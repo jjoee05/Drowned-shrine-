@@ -13,11 +13,11 @@ export function fieldUniforms(F, tex) { return { tField: { value: tex }, uField:
 
 export function terrainMaterial(F, fu, look = {}) {
   const T = groundTextures(), m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0 }), c = (x) => ({ value: x });
-  const G = P.grass.clone().lerp(P.gold, F.L.grassTint * 0.15), un = { tCol: c(T.col), tNor: c(T.nor), ...fu, uSeed: c(F.L.seed), uGrassA: c(P.leaf.clone().lerp(G, 0.45)), uGrassB: c(G), uEarth: c(P.earth), uRock: c(look.rock || P.stone), uRockD: c(P.stoneDark), uMoss: c(P.moss), uPave: c(look.paveColor || P.stone.clone().lerp(P.earth, 0.12)), uMossy: c(look.mossy ?? 1), uBare: c(look.grass === 0 ? 1 : 0), uPaved: c(look.paved ?? 0), uSeamCol: c(P.safe.clone().multiplyScalar(GLOW.seam)), uSeams: c(look.seams || 0), uTime: U.uTime, uWake: U.uWake, uHeal: U.uHeal, uRings: c((look.rings || []).concat(Array(6).fill(new THREE.Vector4(0, 0, 0, 0))).slice(0, 6)) };
-  return keep(patch(m, 'terrain2', (s) => {
+  const G = P.grass.clone().lerp(P.gold, F.L.grassTint * 0.15), un = { tCol: c(T.col), tNor: c(T.nor), ...fu, uSeed: c(F.L.seed), uGrassA: c(P.leaf.clone().lerp(G, 0.45)), uGrassB: c(G), uEarth: c(P.earth), uRock: c(look.rock || P.stone), uRockD: c(P.stoneDark), uMoss: c(P.moss), uPave: c(look.paveColor || P.stone.clone().lerp(P.earth, 0.12)), uMossy: c(look.mossy ?? 1), uBare: c(look.grass === 0 ? 1 : 0), uPaved: c(look.paved ?? 0), uPaveL: c(look.hex ? 5 : 4), uPaveS: c(look.hex ? 0.17 : 0.27), uSeamCol: c(P.safe.clone().multiplyScalar(GLOW.seam)), uSeams: c(look.seams || 0), uTime: U.uTime, uWake: U.uWake, uHeal: U.uHeal, uRings: c((look.rings || []).concat(Array(6).fill(new THREE.Vector4(0, 0, 0, 0))).slice(0, 6)) };
+  return keep(patch(m, 'terrain3', (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(position,1.0)).xyz; vWn = normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
-precision highp sampler2DArray; varying vec3 vWp; varying vec3 vWn; uniform sampler2DArray tCol, tNor; uniform sampler2D tField; uniform vec4 uField; uniform float uBare, uWater, uMossy, uPaved, uSeams, uTime, uWake, uSeed; uniform vec3 uGrassA, uGrassB, uEarth, uRock, uRockD, uMoss, uPave, uSeamCol; uniform vec4 uRings[6];
+precision highp sampler2DArray; varying vec3 vWp; varying vec3 vWn; uniform sampler2DArray tCol, tNor; uniform sampler2D tField; uniform vec4 uField; uniform float uPaveL, uPaveS, uBare, uWater, uMossy, uPaved, uSeams, uTime, uWake, uSeed; uniform vec3 uGrassA, uGrassB, uEarth, uRock, uRockD, uMoss, uPave, uSeamCol; uniform vec4 uRings[6];
 ${HEAL_GLSL}
 float gWet, gRough, gAo; vec3 gN; vec3 gSeam;
 vec4 lay(vec2 uv, float l){ return texture(tCol, vec3(uv, l)); }
@@ -49,8 +49,9 @@ float pv = uPaved * smoothstep(0.45, 0.75, path); float ringLine = 0.0, court = 
 for (int i = 0; i < 6; i++) { vec4 R = uRings[i]; if (R.z < 0.5) continue; vec2 q = p - R.xy; float rr = length(q); float in_ = 1.0 - smoothstep(R.z - 0.8, R.z + 0.3, rr + (mid - 0.5) * 2.2); court = max(court, in_ * R.w);
   float a = atan(q.y, q.x); float band = abs(fract(rr / 3.4) - 0.5) * 3.4; float w = fwidth(rr) + 0.012; float ln = 1.0 - smoothstep(0.02, 0.02 + w, abs(band - 1.62)); float seg = step(0.32, fract(a * 6.0 / 6.2832 * floor(1.0 + rr / 7.0) + floor(rr / 3.4) * 0.37)); ringLine = max(ringLine, ln * seg * in_ * step(3.0, rr)); }
 pv = max(pv, court * (0.75 + 0.25 * step(0.35, macro)));
-vec2 vp = p * 0.3 + (vec2(mid, macro) - 0.5) * 0.05; vec4 v0 = lay(vp, 4.0); vec3 nV = mix(vec3(0.5, 0.5, 1.0), nrm(vp, 4.0), 0.62); float joint = v0.g; vec3 pave = mix(uPave * 0.55, uPave * 1.1, v0.r + (macro - 0.5) * 0.5); vec3 jc = mix(earth * 0.75, mix(moss, pave, 0.3), uMossy * 0.85); float over = smoothstep(0.45, 0.72, mid * 0.55 + macro * 0.5 + joint * 0.25); pave = mix(mix(pave, jc, joint * 0.85), jc, over * 0.85 * uMossy);
-pv = smoothstep(0.25, 0.6, pv + (v0.b - 0.5) * 0.45); col = mix(col, pave, pv); nn = mix(nn, nV, pv); gRough = mix(gRough, 0.82, pv);
+vec2 vp = p * uPaveS + (vec2(mid, macro) - 0.5) * 0.04; vec4 v0 = lay(vp, uPaveL); vec3 nV = mix(vec3(0.5, 0.5, 1.0), nrm(vp, uPaveL), 0.85); float joint = v0.g, sid = v0.a, old = uMossy * smoothstep(0.42, 0.7, mid * 0.6 + macro * 0.5);
+vec3 pave = mix(uPave * 0.5, uPave * 1.15, v0.r + (macro - 0.5) * 0.45); vec3 jc = mix(earth * 0.8, mix(moss, turf, 0.35), clamp(uMossy * 1.1, 0.0, 1.0)); float sunk = step(sid, 0.13 + 0.34 * old) * uMossy; float over = smoothstep(0.5, 0.78, mid * 0.5 + macro * 0.45 + joint * 0.3 + sunk * 0.28); pave = mix(mix(pave, jc, joint * 0.8), jc, over * uMossy);
+pv = smoothstep(0.25, 0.6, pv + (v0.b - 0.5) * 0.45 - sunk * (0.25 + old * 0.75)); col = mix(col, pave, pv); nn = mix(nn, nV, pv * (1.0 - over * 0.6)); gRough = mix(gRough, 0.82, pv);
 gSeam = uSeamCol * ringLine * pv * uSeams * (0.35 + 0.65 * uWake) * (0.7 + 0.3 * sin(uTime * 0.8 + length(p) * 0.4));
 col = mix(col, col * 0.35, ringLine * pv * uSeams * 0.5);
 vec2 hl = healed(p); { vec2 vq = p * 0.55 + (vec2(mid, macro) - 0.5) * 1.6; float vn = abs(lay(vq * 0.12, 2.0).g - 0.5) * 2.0; float vein = smoothstep(0.075, 0.0, vn) * smoothstep(0.35, 0.6, mid); gSeam += uSeamCol * (hl.y * 0.55 + vein * hl.x * 0.55 * (0.7 + 0.3 * sin(uTime * 0.9 + p.x + p.y))); col = mix(col, col * vec3(0.86, 1.12, 0.92), hl.x * 0.7); }
@@ -59,7 +60,7 @@ float cap = wR * smoothstep(0.55, 0.78, wn.y + (k0.b - 0.5) * 0.5) * uMossy; col
 // wet shore: darker and shinier, then the bed fades to deep colour
 float shore = 1.0 - smoothstep(0.0, 0.45, vWp.y - uWater + (e0.b - 0.5) * 0.25); gWet = max(shore, wet * wE * 0.45); col *= mix(1.0, 0.52, gWet); gRough = mix(gRough, 0.3, gWet * 0.85);
 col *= mix(0.86, 1.12, macro); gAo = mix(1.0, nn.z, 0.85);
-vec3 bn = vec3((nn.xy * 2.0 - 1.0), 0.0) * (1.0 - far * 0.6); float kn = wR * -0.62 * (1.0 - far * 0.5); vec3 pn = normalize(wn + vec3(bn.x, 0.0, bn.y) * -0.9 * (1.0 - wR)
+vec3 bn = vec3((nn.xy * 2.0 - 1.0), 0.0) * (1.0 - far * 0.6); float kn = wR * 0.8 * (1.0 - far * 0.5); vec3 pn = normalize(wn + vec3(bn.x, 0.0, bn.y) * 0.95 * (1.0 - wR)
   + kn * (vec3(0.0, nKx.y * 2.0 - 1.0, nKx.x * 2.0 - 1.0) * aw.x + vec3(nKz.x * 2.0 - 1.0, nKz.y * 2.0 - 1.0, 0.0) * aw.z + vec3(nKy.x * 2.0 - 1.0, 0.0, nKy.y * 2.0 - 1.0) * aw.y)); gN = pn;
 diffuseColor.rgb = col * gAo;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRough;')
