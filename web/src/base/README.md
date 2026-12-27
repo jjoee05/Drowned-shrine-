@@ -44,3 +44,13 @@ Everything at home lives in one mesh per surface (`batch.js`). Each vertex has a
 
 `yard.js` holds shapes only; `fort.js` decides where they stand. The wall follows the shore at r 24.9 and opens by itself wherever there is a road, a raid route or a building ring, so moving a road in `levels.js` moves the gate. It has four stages, one per night survived: patched ruin with palisade, whole stone, battlements, lamps and banners. The next stage rises at dawn (`base:walls { level }` when finished). The hall, forge, camp, well, stores, racks and standards look for level, free ground near where they are wanted. No extra draw calls: everything goes into the shared batch.
 `base.fort.taken(x, z, r)` says whether a spot is in use.
+
+## Free building (`craft.js`, `pieces.js`)
+
+There are no fixed places to build any more. Press Build (D-pad down) on open ground at home: a see-through copy appears in front of the player. Left/right on the D-pad chooses, LB/RB turns, RT or X builds, Y takes down, B ends. Walking, looking and jumping stay as they are.
+- **Pieces** (floor, wall, doorway, battlement, stairs, roof) snap to a 3 m grid, 2.7 m a storey. Looking up aims one storey higher. A deck needs a wall under it, or a neighbour that has one. What loses its support falls, with any defence on it, which becomes a ruin to mend.
+- **Defences** go anywhere, turned in steps of 45 degrees, on the ground or on a deck. On a deck they reach a quarter further.
+- Broken timber returns free at dawn, and after a lost night. By day taking a piece down pays back all of its scrap, at night half.
+- Limits: 90 pieces, 24 defences. Saved in `save.data.crafts` as `[kind, i, j, storey, turn, ground]`; free defences keep `x y z yaw`. Old saves still load.
+- `game.base.floorAt(x, z)` is the floor for the player at that spot. Events: `base:craft { player, on }`, `base:crafted { player, type }`, `base:broken { pos, type }`.
+- `game.base.menu(i)` no longer returns `kind: 'build'`, and returns null while building; craft.js draws its own small panel.
