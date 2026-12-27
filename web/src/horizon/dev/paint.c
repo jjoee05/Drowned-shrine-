@@ -29,6 +29,7 @@ static float atS(float*A,float x,float z){ // smooth (cubic) so facets never sho
   BS(wx,a) BS(wy,b) float s=0; for(int q=0;q<4;q++){ float*p=A+(j+q-1)*G+i-1; s+=wy[q]*(p[0]*wx[0]+p[1]*wx[1]+p[2]*wx[2]+p[3]*wx[3]); } return s; }
 static float azOf(float x,float z){ return atan2f(x,-z)*180/PI; } // degrees, 0 toward the moon, 90 east
 static float bump(float a,float c,float w){ float d=fabsf(fmodf(a-c+540,360)-180)/w; return d>=1?0:(1-d*d)*(1-d*d); }
+static float n3(v3 p,int s){ float f=floorf(p.y),t=p.y-f; t=t*t*(3-2*t); return vnoise(p.x+f*17.3f,p.z+f*9.1f,s)*(1-t)+vnoise(p.x+(f+1)*17.3f,p.z+(f+1)*9.1f,s)*t; }
 typedef struct { v3 c; float lit[3]; float T,teal,fall,water,cov; } Px;
 #include "places.h"
 
@@ -88,13 +89,13 @@ static Tree canopy(float x,float z,float dens,float conifer,float g){ // the tal
     float ang=atan2f(z-Z,x-X), lump=1+.16f*sinf(ang*3+r*60)+.11f*sinf(ang*7+r*20); R*=lump; if(d>=R) continue; float q=d/R, top=(con?2.5f:1.45f)*C*.62f*(.7f+.6f*hash2(i,j,65))*sz+C*.3f; float h=con?top*(1-q*.94f):top*(.42f+.58f*sqrtf(1-q*q)); if(layer) h*=.62f/sqrtf(g);
     h*=.66f+.40f*vnoise(x/C*3.6f+i,z/C*3.6f,67)+.22f*vnoise(x/C*9+i,z/C*9,68); if(h>t.h){ t.h=h; t.id=hash2(i,j,66); t.rel=h/top; t.kind=con; float k=con?.62f:q; t.n=nrm(V((x-X)/(d+.01f)*k,con?.75f:sqrtf(1-q*q)+.12f,(z-Z)/(d+.01f)*k)); } } return t; }
 static float ground(float x,float z,float*steep){ float s=slopeAt(x,z); *steep=smooth(.25f,.95f,s); float h=atS(H,x,z); if(place!=STAIR) h*=startAt(x,z); if(!isFlat(x,z,h)) h+=detail(x,z,*steep)*detailK(x,z,h); return base(x,z,h); }
-static float surf(float x,float z,float r,Tree*tr,float*g){ float st; float h=ground(x,z,&st); *g=h; tr->h=0; float d=forest(x,z,h,st); if(d>0.02f){ float gg=layer?(r<4600?1:r<9000?1.5f:2.4f):1; *tr=canopy(x,z,d,coniferAt(x,z,h),gg); h+=tr->h; } return h; }
+static float surf(float x,float z,float r,Tree*tr,float*g){ float st; float h=ground(x,z,&st); *g=h; tr->h=0; float d=forest(x,z,h,st); if(d>0.02f){ float gg=layer?(r<4600?1:r<9000?1.25f:1.7f):1; *tr=canopy(x,z,d,coniferAt(x,z,h),gg); h+=tr->h; } return h; }
 static float airTo(float r,float y){ // how clear the air is: thin everywhere, thick in the valleys
   float y0=eyeY,dy=y-y0, S=FOGH, a=expf(-y0/S), q=fabsf(dy)<.5f?a:S*(expf(-y0/S)-expf(-fmaxf(y,-20)/S))/dy; float od=r*FOGA+r*FOGB*q; return expf(-od); }
 static void shade(float x,float y,float z,float r,Px*o){
   float e=layer?r*.0011f:fmaxf(.7f,r*.0011f), g,g2,st; Tree t,t2; surf(x,z,r,&t,&g); v3 p=V(x,y,z); float gx=(ground(x+e,z,&st)-ground(x-e,z,&st))/(2*e), gz=(ground(x,z+e,&st)-ground(x,z-e,&st))/(2*e); v3 n=nrm(V(-gx,1,-gz)); (void)g2;(void)t2;
   o->teal=o->fall=o->water=0; o->cov=1; float ao=at(AO,x,z); v3 c=skin(p,n,st,g,r,o);
-  if(t.h>.5f&&!o->water){ v3 tn=t.n; float below=clampf((y-g)/fmaxf(t.h,1),0,1); float ns=layer?.14f:.75f; n=nrm(add(add(mul(tn,1.f),mul(n,.35f)),V((vnoise(x*ns,z*ns+y*ns,71)-.5f)*1.5f,(vnoise(x*ns+7,y*ns+z*ns,72)-.5f)*.8f,(vnoise(z*ns+x*ns,y*ns,73)-.5f)*1.5f))); c=leaf(p,t.id,t.kind,g); float dark=.22f+.78f*smooth(.0f,.95f,below*t.rel+.12f); c=mul(c,dark*(.75f+.5f*vnoise(x*(layer?.12f:.9f),z*(layer?.12f:.9f)+y*(layer?.1f:.8f),70))); ao=ao*.5f+.5f; ao*=.55f+.45f*below; }
+  if(t.h>.5f&&!o->water){ v3 tn=t.n; float below=clampf((y-g)/fmaxf(t.h,1),0,1); float ns=layer?.14f:.75f; n=nrm(add(add(mul(tn,1.f),mul(n,.35f)),V((n3(mul(p,ns),71)-.5f)*1.5f,(n3(mul(p,ns),72)-.5f)*.8f,(n3(mul(p,ns),73)-.5f)*1.5f))); c=leaf(p,t.id,t.kind,g); float dark=.22f+.78f*smooth(.0f,.95f,below*t.rel+.12f); c=mul(c,dark*(.75f+.5f*n3(mul(p,layer?.12f:.9f),70))); ao=ao*.5f+.5f; ao*=.55f+.45f*below; }
   c=mul(c,.42f+.58f*ao); o->c=c; for(int s=0;s<3;s++){ float sh=at(SH[s],x,z), v=smooth(-1,1,(y-sh)/(cell*(s==1?1.3f:2.2f))+.35f); o->lit[s]=v*clampf(dot(n,SUN[s])*(o->water?1:1.06f)+.03f,0,1); if(o->cov==2) o->lit[s]=(.25f+.75f*v)*(.10f+.80f*clampf(dot(n,SUN[s])*.8f+.35f,0,1)); } o->cov=1; o->T=airTo(r,y);
 }
 #include "things.h"

@@ -17,7 +17,7 @@ export function createSurface(game, classId, tier = 1) {
     let f = s.fragmentShader;
     f = f.replace('#include <common>', `#include <common>\nvarying vec4 vSurf; varying vec3 vEmb; uniform sampler2D chBrassA, chBrassB, chBoneA, chBoneB; uniform vec3 chThread, chGlow, chCore, chSky; uniform float chBase; uniform vec3 chNow;\n#define chPulse chNow.x\n#define chFlash chNow.y\n#define chTime chNow.z\n float kLum=.028, kMetal=0., chWear=0.; uniform sampler2D chBand, chEmblem; uniform float chPeriod; int sk=0; vec2 chPat=vec2(0.); vec3 chIr=vec3(0.);`);
     f = f.replace('tri(texA,texB,p,n,tile,a,b,tGrad);', `sk=int(vSurf.x+.3);
-      if(sk==1||sk==2){ tri(chBrassA,chBrassB,p,n,sk==1?.36:.75,a,b,tGrad); if(sk==1){ a.rgb=vec3(.72+.34*a.a); kLum=.78; tGrad*=.9; b.b=.52+.3*b.b; } else { kLum=.30; kMetal=1.; tGrad*=.5; } }
+      if(sk==1||sk==2){ tri(chBrassA,chBrassB,p,n,sk==1?.36:.75,a,b,tGrad); if(sk==1){ a.rgb=vec3(.72+.34*a.a); kLum=.78; tGrad*=.9; b.b=.52+.3*b.b; } else { a.rgb=vec3(dot(a.rgb,vec3(.33))); kLum=.30; kMetal=1.; tGrad*=.5; } }
       else if(sk==3||sk==4){ tri(chBoneA,chBoneB,p,n,sk==3?.62:1.6,a,b,tGrad); kLum=.52; if(sk==4){ a.rgb=mix(vec3(.72),a.rgb,.18); kLum=.5; tGrad*=.12; b.b=.56; b.a=1.; } }
       else if(sk==5||sk==7){ float hs=atmNoise(vec2(vEmb.x*(sk==5?230.:150.),vEmb.y*3.))*.65+atmNoise(vec2(vEmb.x*70.,vEmb.y*1.5+9.))*.5; a=vec4(vec3(sqrt(.26+.74*hs)),hs); b=vec4(.5,.5,sk==5?.46+.25*hs:.92,.6+.5*hs); kLum=.86; tGrad=vec3(0.); }
       else if(sk==6){ a=vec4(vec3(.7),.5); b=vec4(.5,.5,.07,1.); kLum=.49; tGrad=vec3(0.); }
