@@ -73,7 +73,7 @@ export function create(game) {
   }
   const api = { engine: null, music: null, begin,
     update(dt) {
-      dt = Math.max(0, dt); const live = game.flow.state !== 'title' && !game.paused && !game.flow.busy; if (live) { bodies(); late.frame(); } if (!E) { if (game.input.players.some((p) => p.jump.down || p.attack.down || p.pause.down || p.dodge.down || p.move.x || p.move.y)) begin(); return; }
+      dt = Math.max(0, dt); const live = game.flow.state !== 'title' && !game.paused && !game.flow.busy; if (live) { bodies(); late.frame(dt); } if (!E) { if (game.input.players.some((p) => p.jump.down || p.attack.down || p.pause.down || p.dodge.down || p.move.x || p.move.y)) begin(); return; }
       if (E.ctx.state === 'suspended' && !document.hidden && (tryAt -= dt) <= 0) { tryAt = 0.5; E.ctx.resume().catch(() => {}); } if (won > 0) won -= dt; if (fightHold > 0) fightHold -= dt; if ((slow -= dt) <= 0) { slow = 0.25; volumes(); score(); weather(0.25); late.slow(); } M.update();
     } };
   return api;
