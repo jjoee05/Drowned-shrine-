@@ -1,0 +1,66 @@
+// Cloth and hair. A sheet is a grid of particles that also act as bones, so the drawn mesh can be as fine as it likes.
+// Each particle is pulled softly toward where the body would carry it, which keeps the designed shape at any frame rate.
+import * as THREE from 'three';
+import { B } from './rig.js';
+const V = new THREE.Vector3(), W = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), RX = new THREE.Vector3(), M = new THREE.Matrix4();
+
+// spec: { name, cols, rows, closed, rest(u, v) -> [x, y, z], bones(u, v) -> [[bone, weight], ...], shape: pull per second at the top and bottom,
+//   gravity, drag, wind, wave (float like seaweed), pins: rows fixed to the body, radius: standoff from the body, hits: names of colliders }
+export function createSheet(spec, rig) {
+  const { cols, rows, closed = false } = spec, n = cols * rows, F = () => new Float32Array(n * 3), p = F(), vel = F(), prev = F(), rest = F(), goal = F(), pins = spec.pins ?? 1;
+  const U = (i) => (closed ? i / cols : cols > 1 ? i / (cols - 1) : 0.5), T = (j) => j / (rows - 1), at = (i, j) => (j * cols + i) * 3, wrap = (i) => (closed ? (i + cols) % cols : Math.max(0, Math.min(cols - 1, i))), follow = [];
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { rest.set(spec.rest(U(i), T(j)), at(i, j)); follow.push(spec.bones(U(i), T(j)).map(([b, w]) => [b, w])); }
+  const links = []; const link = (a, b, k) => { const x = rest[a] - rest[b], y = rest[a + 1] - rest[b + 1], z = rest[a + 2] - rest[b + 2]; links.push(a, b, Math.hypot(x, y, z), k); };
+  for (let j = 1; j < rows; j++) for (let i = 0; i < cols; i++) { link(at(i, j - 1), at(i, j), 1); if (cols > 1) { if (closed || i < cols - 1) { link(at(i, j), at(wrap(i + 1), j), 0.6); link(at(i, j - 1), at(wrap(i + 1), j), 0.25); } if (closed || i > 0) link(at(i, j - 1), at(wrap(i - 1), j), 0.25); } }
+  const L = new Float32Array(links), nl = L.length / 4;
+  // Frame at a grid point: y runs down the sheet, x across it.
+  function frame(src, i, j, ref, out) {
+    const a = at(i, Math.max(0, j - 1)), b = at(i, Math.min(rows - 1, j + 1)), c = at(i, j); Y.set(src[b] - src[a], src[b + 1] - src[a + 1], src[b + 2] - src[a + 2]).normalize();
+    if (cols > 1) { const l = at(wrap(i - 1), j), r = at(wrap(i + 1), j); X.set(src[r] - src[l], src[r + 1] - src[l + 1], src[r + 2] - src[l + 2]); } else X.copy(ref);
+    X.addScaledVector(Y, -X.dot(Y)); if (X.lengthSq() < 1e-7) X.set(1, 0, 0).addScaledVector(Y, -Y.x); X.normalize(); Z.crossVectors(X, Y); return out.makeBasis(X, Y, Z).setPosition(src[c], src[c + 1], src[c + 2]);
+  }
+  const refRest = new THREE.Vector3(...(spec.across || [1, 0, 0])), refBone = follow[0][0][0], inv = []; for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) inv.push(frame(rest, i, j, refRest, new THREE.Matrix4()).clone().invert());
+  let first = true; const local = F();
+  const colliders = (spec.hits || []).map((h) => ({ a: B[h[0]], b: B[h[1]], ra: h[2], rb: h[3] ?? h[2], oa: h[4] || 0, A: new THREE.Vector3(), C: new THREE.Vector3() }));
+  // body: { x, y, z, sin, cos } of the character's root. Particles live in the world so that they lag behind naturally.
+  function step(dt, body, wind, time, floor, energy) {
+    const { x, y, z, s, c } = body;
+    for (let k = 0; k < n; k++) { // where the body wants each particle, in world space
+      V.set(0, 0, 0); for (const [b, w] of follow[k]) { W.set(rest[k * 3] - rig.rest[b].x, rest[k * 3 + 1] - rig.rest[b].y, rest[k * 3 + 2] - rig.rest[b].z).applyQuaternion(rig.quat[b]).add(rig.pos[b]); V.addScaledVector(W, w); }
+      goal[k * 3] = x + V.x * c + V.z * s; goal[k * 3 + 1] = y + V.y; goal[k * 3 + 2] = z - V.x * s + V.z * c;
+    }
+    for (const q of colliders) { for (const [i, out] of [[q.a, q.A], [q.b, q.C]]) { const o = rig.pos[i]; out.set(x + o.x * c + o.z * s, y + o.y, z - o.x * s + o.z * c); } }
+    if (first || Math.hypot(p[0] - goal[0], p[1] - goal[1], p[2] - goal[2]) > 1.6) { p.set(goal); vel.fill(0); first = false; }
+    if (dt <= 0) return write(body);
+    const sub = Math.min(4, Math.max(1, Math.ceil(dt * 75))), h = dt / sub, g = spec.gravity ?? 9.8, drag = Math.exp(-(spec.drag ?? 1.6) * h), wk = (spec.wind ?? 1) * h, wave = spec.wave || 0, [s0, s1] = spec.shape || [40, 6];
+    // Everything pinned moves in steps between last frame and this one, so fast turns do not tear.
+    for (let q = 1; q <= sub; q++) {
+      const f = 1 / (sub - q + 1), tm = time - dt + q * h;
+      for (let k = 0; k < n; k++) {
+        const o = k * 3, j = Math.floor(k / cols), i = k - j * cols; if (j < pins) { p[o] += (goal[o] - p[o]) * f; p[o + 1] += (goal[o + 1] - p[o + 1]) * f; p[o + 2] += (goal[o + 2] - p[o + 2]) * f; continue; }
+        const v = j / (rows - 1), pull = s0 + (s1 - s0) * v, flut = Math.sin(tm * 5.3 + i * 1.3 - j * 1.1) * 0.6 + Math.sin(tm * 9.1 - i * 0.7 - j * 1.7) * 0.4, gust = 0.6 + wind.gust;
+        let ax = (goal[o] - p[o]) * pull + wind.x * (gust + flut * 0.55) * 5 * v * (spec.wind ?? 1), ay = (goal[o + 1] - p[o + 1]) * pull - g + flut * 1.2 * v * (spec.wind ?? 1), az = (goal[o + 2] - p[o + 2]) * pull + wind.z * (gust + flut * 0.55) * 5 * v * (spec.wind ?? 1);
+        if (wave) { const ph = tm * 1.5 - v * 3.4 + i * (spec.phase ?? 0.55); ax += (Math.sin(ph) * c + Math.cos(ph * 0.8) * s * 0.6) * wave * v; ay += Math.cos(ph * 0.9 + 1) * wave * 0.8 * v; az += (Math.cos(ph * 0.8) * c * 0.6 - Math.sin(ph) * s) * wave * v; }
+        if (energy) ay += energy * 16 * v * (0.7 + 0.5 * flut);
+        vel[o] = (vel[o] + ax * h) * drag; vel[o + 1] = (vel[o + 1] + ay * h) * drag; vel[o + 2] = (vel[o + 2] + az * h) * drag;
+        const sp = Math.hypot(vel[o], vel[o + 1], vel[o + 2]); if (sp > 16) { const m = 16 / sp; vel[o] *= m; vel[o + 1] *= m; vel[o + 2] *= m; }
+        prev[o] = p[o]; prev[o + 1] = p[o + 1]; prev[o + 2] = p[o + 2]; p[o] += vel[o] * h; p[o + 1] += vel[o + 1] * h; p[o + 2] += vel[o + 2] * h;
+      }
+      for (let it = 0; it < 3; it++) {
+        for (let k = 0; k < nl; k++) { const a = L[k * 4], b = L[k * 4 + 1], dx = p[b] - p[a], dy = p[b + 1] - p[a + 1], dz = p[b + 2] - p[a + 2], d = Math.hypot(dx, dy, dz) || 1e-5, pa = a < pins * cols * 3, pb = b < pins * cols * 3; if (pa && pb) continue;
+          const e = (d - L[k * 4 + 2]) / d * L[k * 4 + 3], wa = pa ? 0 : pb ? 1 : 0.5, wb = pb ? 0 : pa ? 1 : 0.5; p[a] += dx * e * wa; p[a + 1] += dy * e * wa; p[a + 2] += dz * e * wa; p[b] -= dx * e * wb; p[b + 1] -= dy * e * wb; p[b + 2] -= dz * e * wb; }
+        if (it < 1) continue;
+        for (let k = pins * cols; k < n; k++) { const o = k * 3;
+          for (const q of colliders) { const ex = q.C.x - q.A.x, ey = q.C.y - q.A.y, ez = q.C.z - q.A.z, l2 = ex * ex + ey * ey + ez * ez + 1e-6; let t = ((p[o] - q.A.x) * ex + (p[o + 1] - q.A.y) * ey + (p[o + 2] - q.A.z) * ez) / l2; t = t < 0 ? 0 : t > 1 ? 1 : t; const dx = p[o] - q.A.x - ex * t, dy = p[o + 1] - q.A.y - ey * t, dz = p[o + 2] - q.A.z - ez * t, r = q.ra + (q.rb - q.ra) * t, d2 = dx * dx + dy * dy + dz * dz; if (d2 < r * r && d2 > 1e-8) { const m = r / Math.sqrt(d2) - 1; p[o] += dx * m; p[o + 1] += dy * m; p[o + 2] += dz * m; } }
+          if (p[o + 1] < floor + 0.025) p[o + 1] = floor + 0.025; }
+      }
+      for (let k = pins * cols; k < n; k++) { const o = k * 3; vel[o] = (p[o] - prev[o]) / h; vel[o + 1] = (p[o + 1] - prev[o + 1]) / h; vel[o + 2] = (p[o + 2] - prev[o + 2]) / h; }
+    }
+    write(body);
+  }
+  function write({ x, y, z, s, c }) { for (let k = 0; k < n; k++) { const o = k * 3, dx = p[o] - x, dz = p[o + 2] - z; local[o] = dx * c - dz * s; local[o + 1] = p[o + 1] - y; local[o + 2] = dx * s + dz * c; } }
+  function matrices(arr, start) { RX.copy(refRest).applyQuaternion(rig.quat[refBone]); let k = 0; for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++, k++) frame(local, i, j, RX, M).multiply(inv[k]).toArray(arr, (start + k) * 16); }
+  // Up to four [particle, weight] pairs for a point on the sheet.
+  function weights(u, v, out = []) { out.length = 0; const a = closed ? ((u % 1) + 1) % 1 * cols : Math.max(0, Math.min(1, u)) * (cols - 1), b = Math.max(0, Math.min(1, v)) * (rows - 1), i = Math.min(Math.floor(a), closed ? cols - 1 : Math.max(0, cols - 2)), j = Math.min(Math.floor(b), rows - 2), fu = a - i, fv = b - j; for (const [di, dj, w] of [[0, 0, (1 - fu) * (1 - fv)], [1, 0, fu * (1 - fv)], [0, 1, (1 - fu) * fv], [1, 1, fu * fv]]) if (w > 1e-4) out.push([(j + dj) * cols + wrap(i + di), w]); return out; }
+  return { spec, count: n, step, matrices, weights, shift(dx, dy, dz) { for (let k = 0; k < n; k++) { p[k * 3] += dx; p[k * 3 + 1] += dy; p[k * 3 + 2] += dz; } }, reset() { first = true; } };
+}
