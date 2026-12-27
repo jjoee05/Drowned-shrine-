@@ -11,7 +11,7 @@ void main() {
   float k = c.w, r = k < 0.5 ? mix(e.x, e.y, 1.0 - pow(1.0 - t, 3.0)) : mix(e.x, e.y, t);
   vec3 p = a.xyz + (b.xyz * position.x + c.xyz * position.y) * r * 2.0;
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); vDist = distance(p, cameraPosition);
-  if (k < 2.5 || (k > 3.5 && k < 5.5) || k > 6.5) gl_Position.z -= ((k < 0.5 || abs(k - 2.0) < 0.5 || abs(k - 4.0) < 0.5 || k > 6.5) ? (abs(k - 2.0) < 0.5 ? 0.24 : k > 6.5 ? 0.09 : 0.16) : 0.07) / max(gl_Position.w, 1.0); // rings, danger marks and light sit above long grass
+  if (k < 2.5 || (k > 3.5 && k < 5.5) || k > 6.5) gl_Position.z -= ((k < 0.5 || abs(k - 2.0) < 0.5 || abs(k - 4.0) < 0.5 || k > 6.5) ? (abs(k - 2.0) < 0.5 ? 0.24 : k > 6.5 ? 0.025 : 0.16) : 0.07) / max(gl_Position.w, 1.0); // rings, danger marks and light sit above long grass
   vUv = position.xy * 2.0; vCol = d; vT = t; vKind = k; vSeed = e.z; vP = e.w;
 }`;
 const fragmentShader = /* glsl */`
@@ -52,7 +52,7 @@ void main() {
   else { float s = 1.0 - pow(1.0 - min(1.0, vT * 2.2), 3.0), y = (vUv.y + 1.0) * 0.5, w = 0.32 * (1.0 - y) * smoothstep(0.0, 0.25, y) + 0.03; m = smoothstep(w, w * 0.2, abs(vUv.x)) * step(y, s) * (1.0 - vT) * smoothstep(0.0, 0.3, y); hot = m * m * 0.9; }
   float al = clamp(m, 0.0, 1.0); if (al < 0.004) discard;
   float shade = vKind > 6.5 ? 0.0 : pow(al, 0.4) * 0.5; // a soft dark edge, so light effects still read on pale grass
-  float near = smoothstep(1.2, 4.0, vDist); // never paint over a player's own view
+  float near = smoothstep(0.8, 2.6, vDist); // never paint over a player's own view
   gl_FragColor = vec4((col * m + mix(vec3(1.0), col, 0.2) * hot) * uHdr, max(al * (1.0 - add), shade)) * near;
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

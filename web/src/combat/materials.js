@@ -12,7 +12,7 @@ export function crystal({ color = 'glasswright', part = 'core', rim = 'glasswrig
       #ifdef FACETS
         float ed = smoothstep(0.7, 1.0, vColor.r), crk = smoothstep(0.022, 0.0, abs(fbm(vObj.xy * 2.6 + vObj.z) - 0.5)) * (1.0 - ed), veil = fbm(vObj.xy * vec2(1.6, 5.0) + uTime * 0.06); vec3 split = 0.5 + 0.5 * cos(6.2832 * (cr * 1.6 + veil * 0.7 + vec3(0.0, 0.18, 0.4))); outgoingLight += mix(uRim, vec3(1.0), 0.5) * (ed * 0.95 + crk * 0.5) + uRim * (0.05 + 0.34 * veil * veil) + uRim * split * cr * 0.55; diffuseColor.a += crk * 0.3 + veil * 0.12; diffuseColor.a = max(diffuseColor.a, ed * 0.85 * smoothstep(0.0, 0.2, diffuseColor.a));
       #endif
-      outgoingLight = outgoingLight * 0.9 + (uRim * cr * 1.1 + mix(uRim, vec3(1.0), 0.65) * st * 0.55) * uPow; diffuseColor.a = clamp(diffuseColor.a + diffuseColor.a * (cr * 1.6 + st * 0.9), 0.0, 0.96) * smoothstep(1.4, 4.2, length(vViewPosition)); }
+      outgoingLight = outgoingLight * 0.9 + (uRim * cr * 1.1 + mix(uRim, vec3(1.0), 0.65) * st * 0.55) * uPow; diffuseColor.a = clamp(diffuseColor.a + diffuseColor.a * (cr * 1.6 + st * 0.9), 0.0, 0.96) * smoothstep(0.9, 2.7, length(vViewPosition)); }
     #include <opaque_fragment>`); };
   mat.customProgramCacheKey = () => 'crystal' + facets; mat.crystal = u; return mat;
 }

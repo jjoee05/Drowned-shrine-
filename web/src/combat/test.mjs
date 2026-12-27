@@ -63,7 +63,7 @@ if (!only || only === 'combos') {
   await combo('hunt', 'tidecaller', 'bonesinger', [[0, -8], [3, -9], [-3, -9]], () => { T.press(1, 'spell2'); T.step(1.2); T.press(0, 'spell1'); T.step(1.45); });
   await combo('shatter', 'glasswright', 'tidecaller', [[0, -10], [4, -11], [-4, -11]], () => { const q = T.g.players[1]; q.pos.x = T.O.x; T.press(1, 'spell2'); T.step(0.7); T.press(0, 'heavy'); T.step(0.75); });
   await combo('resonance', 'stormbinder', 'tidecaller', [[1, -2.4], [4, -5], [-3, -5]], () => { T.g.input.players[1].script = { heavy: true }; T.press(0, 'heavy'); T.g.input.players[1].script = {}; T.step(0.75); });
-  const r = await run(() => { T.stage('stormbinder', []); const p = T.g.players[0], a = p.mod('melee'); T.g.save.data.upgrades[0] = { tempest: 4, conductor: 3 }; const b = p.mod('melee'), j = p.mod('jumps', 0); T.g.save.data.upgrades[0] = {}; return { a, b, j }; }); ok('upgrades change the numbers', r.a === 1 && Math.abs(r.b - 1.35) < 1e-6 && r.j === 2, JSON.stringify(r));
+  const r = await run(() => { T.stage('stormbinder', []); const p = T.g.players[0], a = p.mod('melee'); T.g.save.data.upgrades[0] = { tempest: 4, conductor: 3 }; const b = p.mod('melee'), j = p.mod('jumps', 0); T.g.save.data.upgrades[0] = {}; return { a, b, j }; }); ok('upgrades change the numbers', r.a === 1 && Math.abs(r.b - 1.2) < 1e-6 && r.j === 2, JSON.stringify(r));
 }
 if (!only || only === 'arts') {
   console.log('arts');

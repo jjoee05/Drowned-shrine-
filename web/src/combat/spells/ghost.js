@@ -88,7 +88,7 @@ float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * 
 float fbm(vec2 p) { return noise(p) * 0.55 + noise(p * 2.13 + 7.1) * 0.29 + noise(p * 4.41 + 3.7) * 0.16; }
 void main() {
   // Drawn like breath on cold air: strands of coat, slow currents beneath, and edges that keep dissolving and returning.
-  float rim = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.6), near = smoothstep(uNear, uNear + 4.5, length(vV)), low = smoothstep(-0.1, 0.6, vY);
+  float rim = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.6), near = smoothstep(uNear, uNear + 2.6, length(vV)), low = smoothstep(-0.1, 0.6, vY);
   float cur = fbm(vP.zy * vec2(1.7, 2.3) + vec2(uTime * 0.55, -uTime * 0.4) + vP.x * 1.3), coat = noise(vec2(vP.z * 7.0 - uTime * 1.4 + cur * 2.0, vP.y * 38.0 + vP.x * 31.0)), vein = smoothstep(0.05, 0.0, abs(fbm(vP.zy * 3.1 - uTime * 0.18 + vP.x) - 0.5));
   float gone = smoothstep(0.2, 0.46, cur * 0.8 + rim * 0.5 + 0.12 * low), i = (0.07 + rim * (0.65 + 1.3 * cur) + coat * coat * (0.18 + 0.5 * rim) + vein * 0.4 * (1.0 - rim) + pow(cur, 4.0) * 1.2) * uAlpha * near * gone;
   gl_FragColor = vec4(uColor * i + vec3(1.0) * (rim * rim * cur * 0.75 + vein * 0.1) * uAlpha * near * gone, near * gone * (0.3 + rim * 0.4 + coat * 0.16) * uAlpha * mix(0.45, 1.0, low));
@@ -97,7 +97,7 @@ void main() {
 }`;
 export function makeGhost(game, kind, color, scale = 1, herd = 0) {
   const geo = cache[kind] ||= mergeGeometries(MAKE[kind]());
-  const mat = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { uStride: { value: 0 }, uGrow: { value: scale }, uColor: { value: new THREE.Color().set(tint(color)) }, uTime: { value: 0 }, uAlpha: { value: 0 }, uNear: { value: scale > 1.6 ? 4 : 1.2 } }, transparent: true, side: THREE.FrontSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true });
+  const mat = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { uStride: { value: 0 }, uGrow: { value: scale }, uColor: { value: new THREE.Color().set(tint(color)) }, uTime: { value: 0 }, uAlpha: { value: 0 }, uNear: { value: scale > 1.6 ? 2.6 : 0.8 } }, transparent: true, side: THREE.FrontSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true });
   const mesh = herd ? new THREE.InstancedMesh(geo, mat, herd) : new THREE.Mesh(geo, mat); mesh.renderOrder = 15; mesh.frustumCulled = false; game.scene.add(mesh);
   return { mesh, stride(v) { mat.uniforms.uStride.value += v; }, fade(a) { mat.uniforms.uAlpha.value = a; }, tick() { mat.uniforms.uTime.value = game.time; }, dispose() { game.scene.remove(mesh); mat.dispose(); if (herd) mesh.dispose(); } };
 }
