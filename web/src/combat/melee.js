@@ -16,7 +16,7 @@ export function createMelee(S) {
   }
   function start(p, name, setState) {
     const m = WEAPONS[p.classId].moves[name]; if (!m || p.stamina < m.cost * 0.5) return false;
-    p.stamina = Math.max(0, p.stamina - m.cost); p.state = ''; setState(p, m.pose || name); p.move = m; p.moveName = name; p.charge = 0; p.struck = 0; p.aimAt = assist(p, m.reach + 2.6); if (!p.aimAt && p.wish.len > 0.1) p.yaw = p.wish.yaw; return true;
+    p.stamina = Math.max(0, p.stamina - m.cost); p.state = ''; setState(p, m.pose || name); p.move = m; p.moveName = name; p.charge = 0; p.struck = 0; p.aimAt = assist(p, m.reach + 2.6); if (!p.aimAt && p.wish.len > 0.1) p.yaw = p.wish.yaw; if (m.weight > 1.5) fx.gather(p, p.classId, m.weight * 7, m.at, 0.18 + m.weight * 0.14); return true;
   }
   const spread = new THREE.Vector3();
   // Runs one frame of a swing. Returns true when it is over.

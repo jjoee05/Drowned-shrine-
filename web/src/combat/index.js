@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { createFx } from './fx/index.js'; import { createTime } from './time.js'; import { createStatus } from './status.js'; import { createProjectiles } from './projectiles.js';
 import { createMove, DODGE } from './move.js'; import { createMelee } from './melee.js'; import { createSpells } from './spells/index.js'; import { WEAPONS } from './weapons.js';
 import { createArts, FLOW } from './arts.js';
+import { createSlip } from './slip.js';
 import { UPGRADES, createUpgrades } from './upgrades.js';
 import { tint } from './colors.js';
 import { clamp, turn, yawTo } from './util.js';
@@ -30,7 +31,7 @@ export function create(game) {
       S.actors.add({ update(dt) { age += dt; if (age < 0) return false; trail ||= fx.trail(pos, { color: 'danger', width: 0.1, life: 0.3, gain: 1.6 }); const k = clamp((age - 0.35) / 0.5, 0, 1); trail.color('danger', 'safe', k); D.set(to.pos.x, to.pos.y + 1.1, to.pos.z).sub(pos); const d = D.length(); if (k > 0) v.lerp(D.setLength(9 + age * 9), 1 - Math.exp(-7 * k * dt)); else v.y -= 7 * dt; pos.addScaledVector(v, dt); if (k > 0.3 && d < 0.8) { done = true; fx.burst('heal', pos, { count: 0.22 }); return true; } return age > 3; }, dispose() { trail?.stop(); } }); }
   }
   const SRC = { team: 'player' };
-  const S = { game, fx, time, status, projectiles, strike, floors, tint }, arts = (S.arts = createArts(S)), melee = createMelee(S), spells = createSpells(game, S); S.melee = melee;
+  const S = { game, fx, time, status, projectiles, strike, floors, tint }, arts = (S.arts = createArts(S)), melee = createMelee(S), spells = createSpells(game, S); S.melee = melee; S.slip = createSlip(S);
 
   createUpgrades(game);
   for (const p of game.players) {
@@ -58,7 +59,7 @@ export function create(game) {
   function act(p, inp) {
     const w = p.want; if (!w) return false; let ok = false;
     const m = WEAPONS[p.classId].moves;
-    if (w === 'dodge') { if (p.stamina >= DODGE.cost) { move.dodge(p); p.state = ''; setState(p, 'dodge'); ok = true; } }
+    if (w === 'dodge') { if (p.stamina >= DODGE.cost) { move.dodge(p); p.state = ''; setState(p, 'dodge'); S.slip.start(p); ok = true; } }
     else if (w === 'parry') { p.parrying = PARRY.window * p.mod('parry'); p.parried = false; p.state = ''; setState(p, 'parry'); ok = true; }
     else if (w === 'heavy' && p.grounded && (p.finishing = arts.openFoe(p, 4.6))) { ok = melee.start(p, 'finish', setState); if (ok) { p.aimAt = p.finishing; p.invuln = Math.max(p.invuln, 1); } }
     else if (w === 'heavy' && !p.grounded && p.pos.y - move.floorAt(p) > 0.7) { ok = melee.start(p, 'plunge', setState); if (ok) p.vel.y = Math.max(p.vel.y, 3); }
@@ -78,7 +79,7 @@ export function create(game) {
   function hold(p, inp, m, dt) {
     if (m.label === 'plunge') { if (!p.struck && !p.grounded) { p.stateTime = Math.min(p.stateTime, 0.3); if (p.stateTime > 0.16) p.vel.y = Math.min(p.vel.y, -23); } else if (!p.struck) p.stateTime = Math.max(p.stateTime, m.at); return; }
     if (p.state !== 'heavy' || m.label === 'finish' || p.struck || p.classId === 'bonesinger' || !inp.heavy.down || p.stateTime < 0.3 || p.charge >= 1) return; p.stateTime = 0.3; const was = p.charge; p.charge = Math.min(1, p.charge + dt / 0.85); p.yaw = p.wish.len > 0.2 ? turn(p.yaw, p.wish.yaw, 5 * dt) : p.yaw;
-    if ((p.auraIn -= dt) <= 0) { p.auraIn = 0.07; fx.gather(p, p.classId, 2 + p.charge * 4, 0.22); } if (p.charge >= 1 && was < 1) { V.copy(p.pos).y += 1.3; fx.burst('parry', V, { color: p.classId, count: 0.5 }); fx.ring(p.pos, { color: p.classId, radius: 2.2, life: 0.4 }); game.input.rumble(p.index, 0.5, 120); }
+    if ((p.chargeIn = (p.chargeIn || 0) - dt) <= 0) { p.chargeIn = 0.07; fx.gather(p, p.classId, 4 + p.charge * 6, 0.24, 0.35 + p.charge * 0.55); } if (p.charge >= 1 && was < 1) { V.copy(p.pos).y += 1.3; fx.burst('parry', V, { color: p.classId, count: 0.5 }); fx.ring(p.pos, { color: p.classId, radius: 2.2, life: 0.4 }); game.input.rumble(p.index, 0.5, 120); }
   }
   function record(p) { const m = SWING.has(p.state) && !p.bow && p.struck && p.tapeHit !== p.stateId ? melee.moveOf(p) : null; if (m) p.tapeHit = p.stateId; p.tape.push({ t: game.time, x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw: p.yaw, state: p.state, st: p.stateTime, hit: m }); while (p.tape.length && game.time - p.tape[0].t > TAPE) p.tape.shift(); }
 

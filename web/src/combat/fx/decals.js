@@ -7,7 +7,7 @@ const vertexShader = /* glsl */`
 attribute vec4 a; attribute vec4 b; attribute vec4 c; attribute vec4 d; attribute vec4 e;
 uniform float uTime; varying vec2 vUv; varying vec4 vCol; varying float vT, vKind, vSeed, vP;
 void main() {
-  float age = uTime - a.w, t = age / b.w; if (age < 0.0 || t >= 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  float age = uTime - a.w, t = age / b.w; if (b.w <= 0.0 || age < 0.0 || t >= 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   float k = c.w, r = k < 0.5 ? mix(e.x, e.y, 1.0 - pow(1.0 - t, 3.0)) : mix(e.x, e.y, t);
   vec3 p = a.xyz + (b.xyz * position.x + c.xyz * position.y) * r * 2.0;
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
@@ -26,10 +26,12 @@ void main() {
     #include <colorspace_fragment>
     return; }
   else if (vKind < 2.5) { float edge = smoothstep(0.93, 0.96, r) * smoothstep(1.0, 0.985, r), fill = step(r, vT) * (0.16 + 0.3 * smoothstep(vT - 0.12, vT, r)); m = max(edge, fill) * smoothstep(1.0, 0.98, r); hot = edge * 0.3; }
-  else if (vKind < 3.5) { // a crescent that is thickest in the middle, sweeps on, then burns away from the tail
-    float arc = vP, sw = 1.0 - pow(1.0 - min(1.0, vT * 2.6), 3.0), head = mix(-arc, arc * 1.04, sw), along = clamp((an + arc) / (2.0 * arc), 0.0, 1.0), in01 = step(abs(an), arc) * smoothstep(0.0, 0.1, head - an);
-    float thick = 0.4 * pow(sin(along * 3.14159), 0.75) + 0.004, edge = smoothstep(1.0 - thick, 1.0 - thick * 0.25, r) * smoothstep(1.0, 0.975, r), n = noise(vec2(an * 3.0 + vSeed * 9.0, r * 22.0));
-    float burn = smoothstep(vT * 1.7 - 0.95, vT * 1.7 - 0.55, along * 0.75 + n * 0.25); m = in01 * edge * burn * (1.0 - vT * vT) * (0.7 + 0.5 * n); hot = in01 * burn * smoothstep(1.0 - thick * 0.38, 0.985, r) * smoothstep(1.0, 0.98, r) * (1.0 - vT); }
+  else if (vKind < 3.5) { // a blade of light: a bright cutting edge that sweeps through, streaks peeling off behind it
+    float arc = vP, sw = min(1.0, vT * 1.9); sw = sw * sw * (3.0 - 2.0 * sw); float head = mix(-arc, arc * 1.02, sw), back = head - an, along = clamp((an + arc) / (2.0 * arc), 0.0, 1.0), live = step(abs(an), arc) * smoothstep(0.0, 0.07, back);
+    float age = clamp(back / (arc * 1.5), 0.0, 1.0) * 0.55 + smoothstep(0.45, 1.0, vT) * 0.75, shape = pow(max(0.0, sin(along * 3.14159)), 0.6), depth = 0.46 * shape + 0.01, in01 = clamp((1.0 - r) / depth, 0.0, 1.0);
+    float streak = noise(vec2(r * 34.0 + vSeed * 50.0, an * 1.3)), fine = noise(vec2(r * 90.0, an * 2.2 + vSeed * 9.0)); float veil = pow(1.0 - in01, 1.8) * (0.25 + 0.95 * streak * streak + 0.35 * fine * streak), rimw = 0.016 + 0.02 * shape;
+    float edge = smoothstep(1.0 - rimw * 3.0, 1.0 - rimw, r) * smoothstep(1.0, 1.0 - rimw * 0.6, r), tip = smoothstep(0.32, 0.0, back) * (1.0 - smoothstep(0.55, 0.75, vT));
+    float burn = smoothstep(age - 0.25, age + 0.1, 0.35 + 0.65 * streak - age * 0.35); m = live * step(r, 1.0) * (veil * 0.85 + edge * (0.55 + 0.45 * shape)) * burn * (1.0 - vT * vT); hot = live * edge * (0.35 + 1.1 * tip) * burn * (1.0 - vT) + live * tip * veil * 0.55 * step(r, 1.0); }
   else if (vKind < 4.5) { float f = smoothstep(0.0, 0.12, vT) * smoothstep(1.0, 0.85, vT), q = an + uTime * 0.5; float r1 = smoothstep(0.03, 0.0, abs(r - 0.95)), r2 = smoothstep(0.02, 0.0, abs(r - 0.72)); float seg = step(0.35, fract(q * 12.0 / 6.28318)) * step(0.78, r) * step(r, 0.88), spoke = step(0.86, fract((an - uTime * 0.8) * 6.0 / 6.28318)) * step(0.45, r) * step(r, 0.72); m = f * (r1 + r2 + seg * 0.7 + spoke * 0.6 + 0.1 * step(r, 0.95)); }
   else if (vKind < 5.5) { float n = noise(vUv * 3.0 + vSeed * 10.0 + uTime * 0.25), k = smoothstep(1.0, 0.8, r + n * 0.35); float rip = pow(0.5 + 0.5 * sin(r * 26.0 - uTime * 5.0 + n * 6.0), 10.0); m = k * 0.6 * smoothstep(1.0, 0.8, vT) * smoothstep(0.0, 0.08, vT); hot = rip * m * 0.5; }
   else if (vKind > 6.5) { float g = max(0.0, 1.0 - r); m = g * g * (1.0 - vT) * (1.0 - vT) * 0.8; }

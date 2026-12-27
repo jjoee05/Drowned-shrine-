@@ -29,8 +29,8 @@ export function createFx(game) {
     return s;
   }
   // The wind-up: light drawn in toward the hands. who has pos and yaw, time is how long until it goes off.
-  const pullIn = { shape: 'spark', stretch: 0.12, add: 0.6, gain: 1.4 };
-  function gather(who, color, n = 14, time = 0.2) { const x = who.pos.x + Math.sin(who.yaw) * 0.5, y = who.pos.y + 1.3, z = who.pos.z + Math.cos(who.yaw) * 0.5; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, u = rnd(-0.6, 1), s = Math.sqrt(1 - u * u), r = rnd(0.9, 1.9), life = time * rnd(0.7, 1); parts.put(x + Math.cos(a) * s * r, y + u * r, z + Math.sin(a) * s * r, -Math.cos(a) * s * r / life, -u * r / life, -Math.sin(a) * s * r / life, pullIn, life, 0.05, 0.1, color); } }
+  const swell = { add: 0.75, gain: 1.1 }, pullIn = { shape: 'spark', stretch: 0.12, add: 0.6, gain: 1.4 };
+  function gather(who, color, n = 14, time = 0.2, core = 0.5) { const x = who.pos.x + Math.sin(who.yaw) * 0.5, y = who.pos.y + 1.3, z = who.pos.z + Math.cos(who.yaw) * 0.5; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, u = rnd(-0.6, 1), s = Math.sqrt(1 - u * u), r = rnd(0.9, 1.9), life = time * rnd(0.7, 1); parts.put(x + Math.cos(a) * s * r, y + u * r, z + Math.sin(a) * s * r, -Math.cos(a) * s * r / life, -u * r / life, -Math.sin(a) * s * r / life, pullIn, life, 0.09, 0.14, color); } if (core) { parts.put(x, y, z, 0, 0, 0, swell, time, 0.1, core * 1.6, color); parts.put(x, y, z, 0, 0, 0, swell, time, 0.03, core * 0.6, 'parry'); light(who.pos, { color, radius: 1 + core * 4, life: time * 1.6, gain: 0.5 }); } }
   // A pool of coloured light on the ground. Costs nothing extra and stands in for a real light.
   const light = (pos, o = {}) => decals.ground('light', pos, { radius: 4, life: 0.4, gain: 0.45, from: (o.radius ?? 4) * 0.8, ...o });
   // Ground effects. kind: shock, scorch, warn, glyph or puddle.

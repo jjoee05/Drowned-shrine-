@@ -1,10 +1,11 @@
 // Walking, jumping, dodging and standing on things. Feel comes from the numbers at the top.
 import { clamp, turn } from './util.js';
 const RUN = 6.5, ACCEL = 62, BRAKE = 48, AIR = 20, TURN = 15, JUMP = 8.6, UP = 21, DOWN = 32, COYOTE = 0.12, BUFFER = 0.15;
+const MAKERS = ['puzzles', 'enemies', 'base']; // modules that can offer a floor
 export const DODGE = { time: 0.44, safe: 0.3, speed: 15.5, cost: 24 };
 export function createMove(game, fx, floors) {
   // The highest thing the player could be standing on: land, puzzle platforms, or a frozen wave.
-  function floorAt(p) { const y = p.pos.y; let g = game.world.heightAt(p.pos.x, p.pos.z); const f = game.puzzles?.floorAt?.(p.pos.x, p.pos.z); if (f != null && f > g && y >= f - 0.6) g = f; for (const w of floors) { const h = w.floor(p.pos.x, p.pos.z); if (h != null && h > g && y >= h - 0.6) g = h; } return g; }
+  function floorAt(p) { const y = p.pos.y; let g = game.world.heightAt(p.pos.x, p.pos.z); for (let i = 0; i < 3; i++) { const f = game[MAKERS[i]]?.floorAt?.(p.pos.x, p.pos.z); if (f != null && f > g && y >= f - 0.6) g = f; } for (const w of floors) { const h = w.floor(p.pos.x, p.pos.z); if (h != null && h > g && y >= h - 0.6) g = h; } return g; }
   // Stick direction in world space, following the camera. Written into p.wish.
   function read(p, inp) { const yaw = game.cameras.rigs[p.index].yaw, x = -Math.sin(yaw), z = -Math.cos(yaw), w = p.wish; w.x = x * inp.move.y - z * inp.move.x; w.z = z * inp.move.y + x * inp.move.x; w.len = Math.min(1, Math.hypot(w.x, w.z)); w.yaw = Math.atan2(w.x, w.z); }
   // control 0..1: how much say the stick has right now.
