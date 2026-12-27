@@ -54,7 +54,7 @@ export function createBrain(game, kit) {
     let want = 0;
     if (e.age < e.rise) { A.off[1] -= (1 - ease.out(e.age / e.rise)) * e.height * 1.1; }
     else if (e.stagger > 0) { if (!e.reeling) { e.reeling = true; e.act = null; e.slot = null; marks.cancel(e.markId); e.markId = null; D.stop?.(e, kit); A.to(D.poses.reel, 0.14, ease.back); } e.stagger -= dt; if (e.stagger <= 0) { e.reeling = false; A.to(null, 0.35); e.cd = Math.max(e.cd, 0.5); } }
-    else if (e.act) { if (e.act.next(dt).done) { e.act = null; e.slot = null; e.markId = null; e.cd = D.rest * (0.75 + Math.random() * 0.6); } }
+    else if (e.act) { if (e.act.next(dt).done) { e.act = null; e.markId = null; const again = e.elite && !e.chained && Math.random() < 0.55; e.chained = again; if (!again) e.slot = null; e.cd = again ? 0.12 : D.rest * (e.elite ? 0.6 : 1) * (0.75 + Math.random() * 0.6); } }
     else {
       const T = (e.target = pick(e)); if (T) {
         const d = flat(T.pos, e.pos) - T.radius, yaw = yawTo(e.pos, T.pos); let near = T.way ? 0 : T.team === 'build' ? (D.far ? D.far - 2 : D.reach * 0.7 + e.radius) : D.space, turn = 0; e.dist = d;

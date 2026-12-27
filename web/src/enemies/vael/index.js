@@ -9,7 +9,7 @@ import { read, choose } from '../boss.js';
 import { fourLegs } from '../kit/animator.js';
 import { flat, yawTo, wrap } from '../mob.js';
 export const TUNE = {
-  hp: 9500, dmg: 1.2, guard: 1000, armour: 0.5, press: 60, // standing it shrugs off half, and more the longer it is pressed above `press` damage a second. Knocked down it takes `exposed`. So the fall is the window, for every pair alike
+  hp: 11000, dmg: 1.55, guard: 1200, armour: 0.5, press: 45, // standing it shrugs off half, and more the longer it is pressed above `press` damage a second. Knocked down it takes `exposed`. So the fall is the window, for every pair alike
   moonAt: 0.66, machineAt: 0.5, stormAt: 0.2, // phase thresholds, as a share of health
   shield: 0.05, perSeal: 0.08, tires: 90, drink: 0.1, // phase two: damage let through, added per lit seal, and after `tires` seconds the moon burns out and heals Vael
   exposed: 1.4, fall: 4.5, haste: [1, 1, 1.08, 1.28], rest: [0, 1.5, 1.3, 0.75], arena: 24, gentle: 0.7,

@@ -4,7 +4,7 @@ import { createMarks } from './kit/marks.js'; import { createLinks } from './kit
 import { PALETTE } from '../core/art.js'; import { blueprint, instance } from './kit/rigger.js'; import { skin } from './kit/skin.js'; import { animator } from './kit/animator.js';
 import husk from './types/husk.js'; import lanternfox from './types/lanternfox.js'; import bogknight, { shieldbearer } from './types/bogknight.js'; import mirecaller from './types/mirecaller.js'; import wisp from './types/wisp.js'; import brasshound, { runner } from './types/brasshound.js'; import siege from './types/siege.js';
 import { VAEL } from './vael/index.js';
-const TYPES = { husk, lanternfox, bogknight, mirecaller, wisp, brasshound, siege, shieldbearer, runner, 'boss-stag': VAEL };
+const TYPES = { husk, lanternfox, bogknight, mirecaller, wisp, brasshound, siege, giant: siege, shieldbearer, runner, 'boss-stag': VAEL };
 
 export function create(game) {
   const live = [], blues = {}, spare = {}, fading = []; let encounters = [];
