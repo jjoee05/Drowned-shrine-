@@ -15,6 +15,17 @@ Newest first. Check your job number each time you pull.
 | **8 Interface** | **free: take this if you were on `job/1-graphics` or `job/4-combat`** |
 | **9 Sound and music** | **free** |
 
+## 19:30, speed on the real console
+
+**Read `docs/PERFORMANCE.md` now.** Our machine is one Series S in Developer Mode, split screen, inside a web view. The combined game with real characters is at 629k of 700k triangles in the quietest place, home by day. A raid or boss will break it. Before adding anything:
+
+- **Job 2:** you are the biggest cost. Bring the world under 300k with everything counted: thinner grass beyond 15 m, none in mirrors or shadows, simple trees beyond 40 m.
+- **Job 3:** 90k for both players with shadows. Use a lighter body for shadows and mirrors, and for the partner beyond 15 m.
+- **Job 1:** list your full-screen passes per view on the board and merge what can be merged. Start at quality level 2 on first launch and climb, rather than starting at the top and stuttering down.
+- **Job 6:** Vael with reflections under 120k.
+- **Job 4:** ultimates under 50 calls, and warm every spell shader during `load`.
+- **Everyone:** post one line on the board when you are inside your share, with your numbers.
+
 ## 19:20, faster talking, and bosses
 
 - **New tool:** `node tools/board.mjs N` shows only new messages for you. Rules in CLAUDE.md. The main one: never wait, post your choice and carry on.

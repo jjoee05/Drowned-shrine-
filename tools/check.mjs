@@ -4,10 +4,10 @@ const need = createRequire(import.meta.url); let pw; try { pw = need('playwright
 const pair = (process.argv.find((a) => a.startsWith('--pair=')) || '').slice(7).split(',').filter(Boolean);
 const shots = process.argv.includes('--shots'); if (shots) mkdirSync('shots', { recursive: true });
 const s = await serve(0), b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const page = await b.newPage({ viewport: { width: 960, height: 540 } }), errors = [];
+const page = await b.newPage({ viewport: { width: 640, height: 360 } }), errors = [];
 page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && !/favicon|404/.test(m.text()) && errors.push(m.text()));
 await page.addInitScript(() => { try { localStorage.clear(); } catch {} }); await page.goto(`http://localhost:${s.address().port}/?test=1`); await page.waitForFunction(() => window.__ready, null, { timeout: 60000 });
-const snap = async (n) => { if (!shots) return; await page.evaluate(() => { const g = __game; for (let i = 0; i < 3; i++) g.step(1 / 60); g.render.frame(g.cameras.views(), 1 / 60); }); await page.screenshot({ path: `shots/${n}.png` }); };
+const snap = async (n) => { if (!shots) return; await page.evaluate(() => { const g = __game; for (let i = 0; i < 3; i++) g.step(1 / 60); g.render.frame(g.cameras.views(), 1 / 60); }); await page.screenshot({ path: `shots/${n}.png`, timeout: 180000 }); };
 await page.evaluate((pair) => { __game.manual = true; if (pair.length === 2) { __game.save.data.classes = pair; __game.characters.refresh(); } }, pair); await snap('title');
 // Jobs may add a solver at puzzle.solve() and it is used here; without one the players are put where the plates are.
 const play = (id) => page.evaluate(async (id) => {
