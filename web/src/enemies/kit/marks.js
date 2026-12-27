@@ -1,4 +1,4 @@
-// Fair warnings. Ember rings on the ground (job 4's shared warn ring) mean "get out"; a white star means "parry now".
+// Fair warnings. Ember rings on the ground (job 4's shared warn ring) mean "get out"; a white star means "block or dodge now".
 // The stars, eyes, lanterns and the moon's halo are glow sprites, drawn afresh each frame in one draw call.
 import * as THREE from 'three';
 import { PALETTE } from '../../core/art.js';
@@ -26,7 +26,7 @@ export function createMarks(game) {
     return slots;
   }
   function cancel(slots) { if (slots) for (const i of slots) game.combat.fx?.move(i, AWAY); }
-  // star: 0 a glow, 1 a parry star, 0.4 a halo that leaves its middle dark.
+  // star: 0 a glow, 1 a warning star, 0.4 a halo that leaves its middle dark.
   function dot(p, size, c, gain = 1, star = 0) { if (nd >= DOTS) return; const i = nd++ * 4; dp[i] = p.x; dp[i + 1] = p.y; dp[i + 2] = p.z; dp[i + 3] = size; dc[i] = c.r * gain; dc[i + 1] = c.g * gain; dc[i + 2] = c.b * gain; dc[i + 3] = star; }
   // A star never fills more than about a twelfth of the view, however close the enemy is.
   // follow(out) may move the star with the weapon it warns about.

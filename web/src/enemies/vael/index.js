@@ -9,7 +9,7 @@ import { read, choose } from '../boss.js';
 import { fourLegs } from '../kit/animator.js';
 import { flat, yawTo, wrap } from '../mob.js';
 export const TUNE = {
-  hp: 9500, dmg: 1.5, guard: 1150, armour: 0.5, press: 60, // standing it shrugs off half, and more the longer it is pressed above `press` damage a second. Knocked down it takes `exposed`. So the fall is the window, for every pair alike
+  hp: 9500, dmg: 1.7, guard: 1150, armour: 0.5, press: 60, // standing it shrugs off half, and more the longer it is pressed above `press` damage a second. Knocked down it takes `exposed`. So the fall is the window, for every pair alike
   moonAt: 0.66, machineAt: 0.5, stormAt: 0.2, // phase thresholds, as a share of health
   shield: 0.05, perSeal: 0.08, tires: 75, drink: 0.1, // phase two: damage let through, added per lit seal, and after `tires` seconds the moon burns out and heals Vael
   exposed: 1.4, fall: 4.5, haste: [1, 1, 1.08, 1.28], rest: [0, 1.5, 1.3, 0.75], arena: 24, camera: 6.2, gentle: 0.7,
@@ -96,7 +96,7 @@ function animate(b, k, dt) {
 }
 function wide(k, on) { const C = k.game.cameras; for (const r of C.rigs) { const own = C.VIEWS?.[r.view]?.dist ?? r.dist; r.dist = on ? Math.max(own, TUNE.camera) : own; } }
 function update(b, dt, k) {
-  if (!b.watch) wide(k, true); b.last = b.hp;
+  if (!b.watch) wide(k, true); b.before = b.hp;
   b.stagger = 0; b.rate *= Math.exp(-dt / 6); b.hurt = Math.max(0, b.hurt - dt * 7); if (b.phase === 2 && !b.locked) { b.tired += dt; b.call(dt); } if (b.locked) b.invuln = Math.max(b.invuln, 0.1);
   if (b.watch) for (const p of k.game.players) p.invuln = Math.max(p.invuln, 0.2);
   if (b.fallFor && !b.locked && !b.down) { const s = b.fallFor; b.fallFor = 0; b.hop = b.gallop = 0; k.marks.cancel(b.markId); b.markId = null; b.act = fallen(b, k, s); }
@@ -155,10 +155,10 @@ export const VAEL = {
     b.crack = (n) => { const f = b.fx; if (f?.guardMax && !(f.open > 0)) f.guard = Math.max(1, f.guard - n); };
     b.onHit = (h) => {
       // The shared code has already taken the full amount and stopped at zero, so work from the health before the blow.
-      b.hurt = 1; const was = b.last ?? b.maxHp; if (b.down) b.hp = was - h.amount * TUNE.exposed; else { b.rate += h.amount / 6; const hide = Math.min(1, TUNE.press / Math.max(1, b.rate)) ** 0.6; b.hp = was - h.amount * (b.phase === 2 ? TUNE.shield + TUNE.perSeal * b.seals.lit : TUNE.armour) * hide; }
+      b.hurt = 1; const was = b.before ?? b.maxHp; if (b.down) b.hp = was - h.amount * TUNE.exposed; else { b.rate += h.amount / 6; const hide = Math.min(1, TUNE.press / Math.max(1, b.rate)) ** 0.6; b.hp = was - h.amount * (b.phase === 2 ? TUNE.shield + TUNE.perSeal * b.seals.lit : TUNE.armour) * hide; }
       // While the moon is wide open, anything thrown from range bites deeper: the Bonesinger's moment.
       const s = h.source?.player || h.source; if (b.lamp > 1.9 && !b.down && s?.kind === 'player' && flat(s.pos, b.pos) > 7) { b.crack(55); b.anim.world('moon', V); k.fx.burst('glass', V, { color: 'moon', count: 0.7 }); }
-      const floor = b.phase === 1 ? TUNE.moonAt : b.phase === 2 ? TUNE.machineAt : b.stormed ? 0 : TUNE.stormAt; b.hp = Math.max(floor ? b.maxHp * floor - 1 : 0, b.hp); b.last = b.hp;
+      const floor = b.phase === 1 ? TUNE.moonAt : b.phase === 2 ? TUNE.machineAt : b.stormed ? 0 : TUNE.stormAt; b.hp = Math.max(floor ? b.maxHp * floor - 1 : 0, b.hp); b.before = b.hp;
     };
     const offs = [game.events.on('combat:open', ({ target }) => { if (target === b && !b.locked && !b.down) b.fallFor = TUNE.fall; }), game.events.on('spell:combo', () => { if (b.alive && !b.locked && !b.down) { b.crack(45); b.hurt = 1.6; k.fx.ring(b.pos, { color: 'gold', radius: 5, life: 0.4 }); } }), game.events.on('wipe', () => { if (b.alive) { memory.losses++; if (memory.losses >= 5) game.events.emit('enemies:struggle', { losses: memory.losses }); } })];
     b.off = () => { for (const f of offs) f(); offs.length = 0; };
