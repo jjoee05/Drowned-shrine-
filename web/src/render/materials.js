@@ -122,7 +122,7 @@ export function createMaterials(getTex) {
     d.GRAIN = opts.grain === 'x' ? 1 : opts.grain === 'z' ? 2 : 0; d.NSTR = '1.0'; if (opts.glyph) d.GLYPHS = ''; Object.assign((m.defines ||= {}), d);
     const u = { texA: t.a, texB: t.b, mossA: getTex('moss').a, tile: { value: t.metres * (opts.scale || 1) }, metalK: { value: metal ? opts.metalness : K.metal || 0 }, mossAmt: { value: moss }, glyphAmt: { value: opts.glyph || 0 }, wetAmt: { value: opts.wet || 0 }, meanLum: { value: LUM[name] }, tint: { value: new THREE.Color(opts.color ?? 0xffffff) }, sway: { value: sway } };
     if (name === 'ground') { const r = getTex('stone'); u.rockA = r.a; u.rockB = r.b; }
-    m.userData.uniforms = u;
+    Object.defineProperty(m.userData, 'uniforms', { value: u, enumerable: false }); // job 3 reads the pictures from here
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, u);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VPARS).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VMAIN);

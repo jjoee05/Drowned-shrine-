@@ -66,7 +66,7 @@ export function createWaterSystem(game, renderer, noiseTex, sky, moods, lod, bat
     },
     // Draws the mirrored world for one view. Called on alternate frames per view; the stored matrix keeps an older image in place.
     reflect(i, camera, w, h, every) {
-      const V = views[i]; if (i === 0) tick++; if (!primary) return; const turned = V.rt && (V.rt.width !== w || V.rt.height !== h); if (V.rt && !turned && (tick + i) % every !== 0) return; // each player's mirror takes its own turn
+      const V = views[i]; if (i === 0) tick++; if (!primary) return; const turned = V.rt && (V.rt.width !== w || V.rt.height !== h); if (V.rt && !turned && (tick + (i * every >> 1)) % every !== 0) return; // each player's mirror takes its own turn
       if (camera.matrixWorld.elements[13] < primary.level) return;
       if (!V.rt) V.rt = target(w, h, { depthBuffer: true, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); else if (turned) V.rt.setSize(w, h);
       const L = primary.level, c = V.cam; v1.setFromMatrixPosition(camera.matrixWorld); v2.set(0, 0, -1).transformDirection(camera.matrixWorld); up.set(0, 1, 0).transformDirection(camera.matrixWorld);

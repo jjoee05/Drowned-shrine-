@@ -73,7 +73,7 @@ export function create(game) {
       for (let i = 0; i < 2; i++) { const p = game.players[i].pos; atm[40 + i * 4] = p.x; atm[41 + i * 4] = p.y; atm[42 + i * 4] = p.z; atm[43 + i * 4] = moods.now.rim; }
       renderer.setScissorTest(false); tide.update(dt); water.flood = tide.amount; water.update(Math.min(dt, 0.1)); sky.update(dt, time); game.scene.environment = sky.env; game.scene.environmentIntensity = moods.now.ambient * moods.now.envBoost; last.reflectCalls = last.sceneCalls = 0;
       count++; lod.work(game.manual ? 1e4 : 2);
-      sun.plan(views); game.scene.updateMatrixWorld(); lights.gather(moods.now.stars);
+      sun.plan(views); game.scene.matrixWorldAutoUpdate = true; game.scene.updateMatrixWorld(); game.scene.matrixWorldAutoUpdate = false; prepare.tick++; lights.gather(moods.now.stars); // once, not again for every pass
       for (let i = 0; i < views.length; i++) {
         const v = views[i], cam = v.camera, r = v.rect, rx = Math.round(r.x * W), rw = Math.round((r.x + r.w) * W) - rx, ry = Math.round((1 - r.y - r.h) * H), rh = Math.round(r.h * H), sw = Math.max(8, Math.round(rw * q.scale)), sh = Math.max(8, Math.round(rh * q.scale));
         cam.layers.enable(NO_REFLECT); cam.aspect = rw / rh; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); lights.lend(game.players[v.player ?? i].pos);
