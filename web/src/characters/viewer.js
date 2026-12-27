@@ -20,7 +20,7 @@ document.getElementById('bar').textContent = '1 idle  2 run  3 to 5 combo  6 hea
 if (!q.has('test')) {
   const states = { 1: 'idle', 2: 'run', 3: 'attack1', 4: 'attack2', 5: 'attack3', 6: 'heavy', 7: 'cast1', 8: 'ultimate', 9: 'dodge', 0: 'downed' }, len = { attack1: 0.6, attack2: 0.6, attack3: 0.9, heavy: 1.2, cast1: 0.8, ultimate: 1.4, dodge: 0.6 }, moods = ['day', 'dusk', 'night', 'cave', 'boss']; let tier = 1, spin = 0, turning = true, mood = 0, state = 'idle', last = performance.now();
   const fill = () => V.stage(ids.map((id, i) => ({ id, tier, x: i * 8, state, speed: state === 'run' ? 6.5 : 0, stateTime: 0 }))); fill();
-  addEventListener('keydown', (e) => { if (states[e.key]) { state = states[e.key]; for (const c of V.cast) { c.p.state = state; c.p.stateTime = 0; c.p.speed = state === 'run' ? 6.5 : 0; } } if (e.key === 't') { tier = tier % 3 + 1; fill(); } if (e.key === 'm') game.render.setMood(moods[(mood = (mood + 1) % 5)]); if (e.key === ' ') turning = !turning; });
+  addEventListener('keydown', (e) => { if (states[e.key]) { state = states[e.key]; for (const c of V.cast) { c.p.state = state; c.p.stateTime = 0; c.p.speed = state === 'run' ? 6.5 : 0; } } if (e.key === 't') { tier = tier % 4 + 1; fill(); } if (e.key === 'm') game.render.setMood(moods[(mood = (mood + 1) % 5)]); if (e.key === ' ') turning = !turning; });
   const loop = (now) => { const dt = Math.min(0.05, (now - last) / 1000); last = now; if (turning) spin += dt * 0.6; V.step(dt, (c) => { if (len[state] && c.p.stateTime > len[state]) c.p.stateTime = 0; }); V.draw(ids.map((_, i) => ({ who: i, yaw: spin, dist: 4.6 }))); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
 }
 window.ready = true;

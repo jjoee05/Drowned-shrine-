@@ -8,9 +8,11 @@ export function build(R) {
   R.tube([[0, 0.84, 0.0, 0.13, 'hips', 0.11], [0, 0.98, -0.01, 0.17, 'hips', 0.13], [0, 1.14, 0.02, 0.145, 'chest', 0.12], [0, 1.34, 0.05, 0.25, 'chest', 0.18], [0, 1.48, 0.11, 0.24, 'chest', 0.15], [0, 1.55, 0.2, 0.09, 'neck', 0.085]], { sides: 14, sub: 4, col: P.bark, col2: P.stoneDark, m: hot, noise: 0.16, up: [0, 0, 1] });
   for (let i = 0; i < 4; i++) for (const s of [-1, 1]) R.tube([[s * 0.03, 1.2 + i * 0.075, 0.2, 0.016, 'chest'], [s * 0.17, 1.24 + i * 0.075, 0.17, 0.024, 'chest'], [s * (0.25 - i * 0.008), 1.27 + i * 0.07, 0.02, 0.02, 'chest']], { sides: 6, col: P.bone, col2: P.bark, m: [0.75, 0, 0] });
   // A face that is a split wooden mask, lit from inside.
-  R.blob([0, 1.63, 0.29], [0.115, 0.165, 0.13], 'neck', { col: P.bark, col2: P.bark, m: [0.8, 0, 1], nu: 10, nv: 7 });
-  R.sheet(7, 9, (u, v) => { const a = (u - 0.5) * 2.5, y = 0.2 - v * 0.42, w = 0.142 * (1 - Math.pow(Math.max(0, v - 0.45) * 1.35, 2)); const eye = Math.abs(Math.abs(u - 0.5) - 0.19) < 0.09 && Math.abs(v - 0.42) < 0.08 ? 0.05 : 0; return [Math.sin(a) * w, 1.63 + y, 0.29 + Math.cos(a) * (w + 0.02) + 0.02 - Math.abs(y) * 0.1 - eye]; }, { bone: 'neck', col: P.bone, col2: P.bark, thick: 0.022, m: [0.7, 0, 0.3] });
-  for (const s of [-1, 1]) R.blob([s * 0.055, 1.655, 0.425], [0.026, 0.015, 0.02], 'neck', { nu: 8, nv: 5, col: P.sun, m: [0.5, 0, 1] });
+  R.blob([0, 1.62, 0.28], [0.1, 0.13, 0.115], 'neck', { col: P.bark, col2: P.bark, m: [0.8, 0, 1], nu: 10, nv: 7 });
+  R.sheet(18, 16, (u, v) => {
+    const a = (u - 0.5) * 2.7, side = Math.abs(u - 0.5) * 2, y = 0.24 - v * 0.5, taper = 1 - Math.pow(Math.max(0, v - 0.4) * 1.45, 2) * 0.75, w = 0.15 * taper;
+    const slit = Math.abs(side - 0.4) < 0.2 && Math.abs(v - (0.4 - (side - 0.4) * 0.28)) < 0.045 ? 0.045 : 0, brow = Math.exp(-(((v - 0.31) / 0.05) ** 2)) * 0.022, nose = side < 0.13 && v > 0.36 && v < 0.62 ? 0.028 * (v - 0.36) / 0.26 : 0, cheek = Math.exp(-(((v - 0.6) / 0.1) ** 2) - (((side - 0.5) / 0.22) ** 2)) * 0.014;
+    const chip = v > 0.86 ? (v - 0.86) * (Math.sin(u * 23) * 0.28 + Math.sin(u * 41) * 0.16) : v < 0.08 ? (0.08 - v) * Math.sin(u * 17) * 0.5 : 0, r = w + brow + nose + cheek - slit; return [Math.sin(a) * r, 1.63 + y + chip, 0.29 + Math.cos(a) * (r + 0.015) + 0.02 - Math.abs(y) * 0.12]; }, { bone: 'neck', col: P.bone, col2: P.bark, shade: (u, v) => Math.min(1, v * 0.75 + (u > 0.62 ? 0.3 : 0)), thick: 0.02, m: [0.7, 0, 0.16] });
   // Broken branches from the back and one shoulder: the spiked outline.
   const thorns = [[0.2, 1.52, -0.02, 0.44, 1.98, -0.22, 0.055], [0.12, 1.5, -0.1, 0.2, 2.16, -0.36, 0.06], [0.03, 1.46, -0.12, -0.02, 1.96, -0.5, 0.045], [-0.17, 1.48, -0.06, -0.33, 1.82, -0.3, 0.05], [0.26, 1.46, 0.02, 0.6, 1.66, -0.08, 0.04], [-0.22, 1.4, -0.04, -0.46, 1.56, -0.16, 0.035]];
   for (const [a, b, c, d, e, f, w] of thorns) { R.spike([a, b, c], [d, e, f], w, 'chest', { col: P.bark, col2: P.stoneDark, m: bark, bend: [r() * 0.1 - 0.05, 0.02, -0.05], sub: 3 }); R.spike([(a + d) / 2, (b + e) / 2, (c + f) / 2], [(a + d) / 2 + (r() - 0.3) * 0.22, (b + e) / 2 + 0.17, (c + f) / 2 - 0.1], w * 0.5, 'chest', { col: P.bark, m: bark }); }
@@ -24,7 +26,7 @@ export function build(R) {
     for (let i = 0; i < 4; i++) { const a = (i - 1.5) * 0.55; R.spike([s * 0.14, 0.05, 0.02], [s * 0.14 + Math.sin(a) * 0.17, 0.015, 0.04 + Math.cos(a) * 0.2], 0.035, 'foot' + k, { col: P.earth, m: bark, bend: [0, 0.03, 0] }); }
   }
   // What is left of a traveller's cloth.
-  for (const [a, w, len, z] of [[0, 0.3, 0.62, -0.15], [2.5, 0.16, 0.42, 0.13]]) R.sheet(6, 7, (u, v) => { const x = (u - 0.5) * w * (1 + v * 0.35), tear = v > 0.7 ? Math.sin(u * 17 + a) * 0.07 : 0; return [x, 0.98 - v * len + tear * v, z - Math.sign(-z) * (v * 0.13 + Math.sin(u * 9 + a) * 0.018 * (0.4 + v))]; }, { bone: (u, v) => ['rag', 'rag2', z < 0 ? Math.max(0, v * 1.3 - 0.3) : 0], col: P.cloth, col2: P.earth, m: cloth, thick: 0.014 });
+  for (const [a, w, len, z] of [[0, 0.3, 0.62, -0.15], [2.5, 0.16, 0.42, 0.13]]) R.sheet(6, 7, (u, v) => { const x = (u - 0.5) * w * (1 + v * 0.35), tear = v > 0.7 ? Math.sin(u * 17 + a) * 0.07 : 0; return [x, 0.98 - v * len + tear * v, z - Math.sign(-z) * (v * 0.13 + Math.sin(u * 9 + a) * 0.018 * (0.4 + v))]; }, { bone: (u, v) => ['rag', 'rag2', z < 0 ? Math.max(0, v * 1.3 - 0.3) : 0], col: P.waterDeep, col2: P.earth, m: cloth, thick: 0.014 });
 }
 const poses = {
   reel: { root: [-0.12, 0, 0, 0, 0, -0.1], hips: [-0.2, 0.2, 0], chest: [-0.45, 0.35, 0.1], neck: [-0.5, 0.2, 0.2], arml: [-0.3, 0, -0.9], armr: [-0.3, 0, 0.9], forel: [-0.4, 0, 0], forer: [-0.4, 0, 0] },

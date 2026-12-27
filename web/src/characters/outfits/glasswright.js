@@ -18,7 +18,7 @@ export function build({ S, J, K, cloth, tier }) {
   // Fitted coat, ivory yoke, a row of small glass buttons.
   const emb = (rad, y) => (t, a, p) => (p.z < 0 ? [-p.x / rad, (p.y - y) / rad, 2] : [0, 9, 2]);
   K.torso({ from: 0.93, to: 1.475, girth: 0.93, color: plum, ease: 0.013, wear: 0.04, emb: emb(0.092 * k, up(1.255)) });
-  S.loft([[1.52, 0.064, 0.064], [1.49, 0.07, 0.069], [1.465, 0.09, 0.078], [1.445, 0.125, 0.094], [1.42, 0.158, 0.106], [1.395, 0.172, 0.113]].map(([h, w, d]) => ({ p: [0, up(h), -0.012 * k], w: w * k, h: d * k, dir: [0, -1, 0] })), { sides: 30, sq: 0.95, color: ivory, skin: (t, a, p) => K.yoke(p, 0.55), capStart: false, capEnd: false, wear: (t) => (t > 0.9 ? 0.4 : 0.05), move: (p, t, a) => { p.y -= t * t * 0.05 * Math.abs(cos(a)) ** 3; } });
+  S.loft([[1.525, 0.066, 0.066], [1.49, 0.073, 0.073], [1.468, 0.098, 0.088], [1.45, 0.132, 0.106], [1.42, 0.166, 0.124], [1.385, 0.184, 0.137], [1.38, 0.18, 0.13]].map(([h, w, d]) => ({ p: [0, up(h), -0.012 * k], w: w * k, h: d * k, dir: [0, -1, 0] })), { sides: 30, sq: 0.95, color: (t) => (t > 0.84 ? silver : deep), kind: 'leather', skin: (t, a, p) => K.yoke(p, 0.55), capStart: false, capEnd: false, wear: (t) => (t > 0.9 ? 0.4 : 0.05), move: (p, t, a) => { p.y -= t * t * 0.05 * Math.abs(cos(a)) ** 3; } });
   for (let i = 0; i < 6; i++) { const y = up(1.36 - i * 0.052), z = (0.118 - Math.abs(i - 1.5) * 0.004) * k; S.shard([0.012, y - 0.013, z + 0.004], [0.012, y + 0.013, z + 0.004], 0.011, 0.009, { skin: trunk, color: glass, glow: 0.4 }); }
   S.belt({ y: up(1.065), rx: 0.142 * k, rz: 0.104 * k, h: 0.085, t: 0.007, skin: trunk, color: rose, pat: 1, unit: 0.075, kind: 'cloth' }); S.belt({ y: up(1.022), rx: 0.155 * k, rz: 0.114 * k, h: 0.02, t: 0.008, skin: trunk, color: silver, kind: 'metal', wear: 0.5 });
   // Two long coat tails, cut like blades, and a short split front.
@@ -41,7 +41,7 @@ export function build({ S, J, K, cloth, tier }) {
   for (const s of [1, -1]) { const id = add(s); S.solid(pts, tri.map((f) => (s > 0 ? f : [...f].reverse()).map((q) => id[q])), { skin: headSkin, color: (p) => shade(glass, { l: -0.22 + 0.2 * ((p[1] - hy) / HH) }), open: true }); }
   S.tube([[0.004, 0.9, 0.093], [-0.006, 0.72, 0.114], [0.008, 0.6, 0.124], [-0.004, 0.46, 0.123], [0.005, 0.33, 0.121], [-0.002, 0.2, 0.113]].map(([x, y, z]) => [x * k, hy + y * HH, K.hz + z * k]), (t) => 0.0052 * sin(0.25 + t * 2.7), { sides: 6, skin: headSkin, color: C.bone, glow: GLOW.seam * 1.2 });
   // Hanging shards.
-  const N = tier > 2 ? 11 : tier > 1 ? 9 : 7; for (let i = 0; i < N; i++) { const l = (0.34 - Math.abs(i - 2) * 0.03) * (0.9 + r() * 0.2), y = 1.2, sk = S.prop([0, y, -0.5]); S.shard([0, y - l * 0.42, -0.5], [0, y + l * 0.58, -0.5], (0.042 + r() * 0.014) * k, 0.012, { skin: sk, color: shade(glass, { l: -0.1 + r() * 0.12, h: (r() - 0.5) * 0.08 }), mid: 0.32 + r() * 0.2, glow: 0.12 }); }
+  const N = [6, 8, 11, 14][tier - 1]; for (let i = 0; i < N; i++) { const l = (0.34 - Math.abs(i - 2) * 0.03) * (0.9 + r() * 0.2), y = 1.2, sk = S.prop([0, y, -0.5]); S.shard([0, y - l * 0.42, -0.5], [0, y + l * 0.58, -0.5], (0.042 + r() * 0.014) * k, 0.012, { skin: sk, color: shade(glass, { l: -0.1 + r() * 0.12, h: (r() - 0.5) * 0.08 }), mid: 0.32 + r() * 0.2, glow: 0.12 }); }
   return { weapon: blade, offhand: blade };
 }
 function hood(S, K, J, k, cloth) {
@@ -55,7 +55,7 @@ function hood(S, K, J, k, cloth) {
 export function animator({ J, props, up }) {
   let open = 0; const n = props.length, k = J.k;
   return (m, dt) => { const chest = m.rig.quat[B.chest], c = m.rig.pos[B.chest]; open += (Math.max(m.power, m.speed > 5 ? 0.25 : 0) - open) * Math.min(1, dt * 11);
-    for (let i = 0; i < n; i++) { const f = n > 1 ? i / (n - 1) : 0, a = lerp(-0.35, 2.15, f) * (1 + open * 0.28) + sin(m.time * 0.9 + i) * 0.03, r = (0.34 + 0.13 * sin(f * P) + open * 0.12 + sin(m.time * 1.4 + i * 1.7) * 0.014) * k; m.vec.set((-0.04 - sin(a) * r) , up(1.33) - J.chest.y + cos(a) * r, -0.21 * k - 0.035 * (i % 2) - open * 0.05).applyQuaternion(chest).add(c); m.euler.set(0.12 + 0.15 * sin(m.time * 0.7 + i * 2), 0.35 * sin(m.time * 0.5 + i * 1.3), a + 0.12 * sin(i * 5), 'ZXY'); m.quat.setFromEuler(m.euler).premultiply(chest); m.setProp(props[i], m.vec, m.quat, 1 + open * 0.15); } };
+    for (let i = 0; i < n; i++) { const f = n > 1 ? i / (n - 1) : 0, a = lerp(n > 10 ? -2.2 : -0.35, 2.15, f) * (1 + open * 0.28) + sin(m.time * 0.9 + i) * 0.03, r = (0.34 + 0.13 * Math.abs(sin((n > 10 ? 2 : 1) * f * P)) + open * 0.12 + sin(m.time * 1.4 + i * 1.7) * 0.014) * k; m.vec.set((-0.04 - sin(a) * r) , up(1.33) - J.chest.y + cos(a) * r, -0.21 * k - 0.035 * (i % 2) - open * 0.05).applyQuaternion(chest).add(c); m.euler.set(0.12 + 0.15 * sin(m.time * 0.7 + i * 2), 0.35 * sin(m.time * 0.5 + i * 1.3), a + 0.12 * sin(i * 5), 'ZXY'); m.quat.setFromEuler(m.euler).premultiply(chest); m.setProp(props[i], m.vec, m.quat, 1 + open * 0.15); } };
 }
 // Twin blades: a leaf of glass on a dark spine.
 function blade(W, tier) {

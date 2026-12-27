@@ -8,12 +8,13 @@ export function createPerf(game) {
     const f = numbers(), r = game.render?.stats?.() || {}, top = Object.entries(parts).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, v]) => `${k} ${v.toFixed(1)}`).join('  ');
     return `${f.fps} fps   worst 1%: ${f.low}   place: ${game.flow.sceneId || 'title'}\nupdate ${cpu.toFixed(1)} ms   draw calls ${gpu.toFixed(1)} ms   (${top})\nquality ${r.level ?? '-'}   resolution ${Math.round((r.scale ?? 1) * 100)}%   ${game.canvas.width}x${game.canvas.height}\ncalls ${r.calls ?? '-'}   triangles ${Math.round((r.triangles ?? 0) / 1000)}k   textures ${r.textures ?? '-'}   programs ${r.programs ?? '-'}` + (bench ? `\n${bench}` : '');
   }
+  let chip = ''; const gpuName = () => { if (!chip) try { const gl = game.render.renderer.getContext(), x = gl.getExtension('WEBGL_debug_renderer_info'); chip = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)).slice(0, 90); } catch { chip = 'unknown'; } return chip; };
   function show(on) { if (on && !el) { el = document.createElement('pre'); el.style.cssText = 'position:fixed;left:50%;top:5%;transform:translateX(-50%);margin:0;padding:12px 18px;background:#000c;color:#fff;font:24px/1.35 monospace;z-index:99;pointer-events:none;white-space:pre'; document.body.append(el); } if (el) el.hidden = !on; }
   // Visits every place, turns slowly, and leaves one table to photograph.
   async function run() {
     if (bench !== null) return; const rows = []; show(true);
     for (const id of ['home', 'r1-l1', 'r1-l2', 'r1-l3', 'r1-boss']) { bench = `benchmark: ${id}`; await game.flow.go(id); await new Promise((ok) => setTimeout(ok, 2500)); n = i = 0; const t0 = performance.now(); while (performance.now() - t0 < 9000) { for (const g of game.cameras.rigs) g.yaw += 0.012; await new Promise((ok) => requestAnimationFrame(ok)); } const f = numbers(), r = game.render?.stats?.() || {}; rows.push(`${id.padEnd(8)} ${String(f.fps).padStart(3)} fps  worst ${String(f.low).padStart(3)}  quality ${r.level ?? '-'}  update ${cpu.toFixed(1)}  draw ${gpu.toFixed(1)}`); }
-    bench = 'DONE. Please photograph this:\n' + rows.join('\n'); game.events.emit('perf:done', { rows }); await game.flow.go('home');
+    bench = 'DONE. Please photograph this:\n' + rows.join('\n') + '\ngraphics: ' + gpuName(); game.events.emit('perf:done', { rows }); await game.flow.go('home');
   }
   addEventListener('keydown', (e) => { if (e.code === 'F3') { e.preventDefault(); show(!el || el.hidden); } if (e.code === 'F4') run(); });
   return {
