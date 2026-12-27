@@ -47,6 +47,8 @@ export function create(game) {
     links.update(dt); marks.end(dt);
   }
   // Builds every creature this level can call on and draws each once, far below the ground, so nothing is made or compiled in the middle of a fight.
+  // Fights already won stay won if the pair falls later in the same level. Leaving or finishing it starts afresh.
+  const won = { scene: null, ids: new Set() }; game.events.on('encounter:clear', ({ id }) => won.ids.add(id)); game.events.on('level:complete', () => won.ids.clear());
   let warming = 0; const warm = [];
   function prepare() {
     const L = game.world.level, types = new Set(L.kind === 'home' ? ['husk', 'lanternfox', 'bogknight', 'mirecaller', 'wisp', 'brasshound', 'siege', 'shieldbearer', 'runner'] : ['husk']); for (const e of L.encounters) for (const w of e.waves) for (const g of w) types.add(TYPES[g.type] ? g.type : 'husk');
@@ -62,5 +64,5 @@ export function create(game) {
   return { floorAt: (x, z) => kit.boss?.seals?.floorAt(x, z) ?? null, // height of something to stand on, or null
     get losses() { return TYPES['boss-stag'].memory.losses; }, // tries lost to the current boss, for the quiet offer of help after five
     TYPES, spawn, live, update, unload, marks, allClear: () => encounters.every((e) => e.done),
-    load() { encounters = game.world.level.encounters.map((e) => ({ ...e, at: 0, alive: [], on: false, done: false })); prepare(); } };
+    load(id) { if (won.scene !== id) { won.scene = id; won.ids.clear(); } encounters = game.world.level.encounters.map((e) => ({ ...e, at: 0, alive: [], on: false, done: won.ids.has(e.id) })); prepare(); } };
 }
