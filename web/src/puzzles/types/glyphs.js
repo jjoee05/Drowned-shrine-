@@ -1,7 +1,7 @@
 // Glyph Tongue. Six carved words that nobody explains. Say three, one of each frame shape, and the machine does it on its stage. Then it gives the orders. Rules in logic/glyphs.js.
 // Sounds: word (pitch = sign 0..5), breath, obey, cannot, order, right.
 import * as THREE from 'three';
-import { createKit, createSign, glowSet, litMesh, PALETTE, GLOW, damp, ease } from '../kit.js';
+import { createKit, say as prompt, createSign, glowSet, litMesh, PALETTE, GLOW, damp, ease } from '../kit.js';
 import { at, block, lathe, merge, paving, post, weather } from '../geo.js';
 import { KIND, setup, say, valid, route } from '../logic/glyphs.js';
 const TZ = -8.2, LEVEL = [1.7, 3.05, 4.4], COL = [-1.55, 1.55], SLOT = [-1.75, 0, 1.75], SY = 6.35, STAIR = 4.1, TIER = [[-1.9, 0.28], [-3.4, 0.62], [-4.9, 0.96]], BREATH = 6, ORDER = 13;
@@ -12,6 +12,7 @@ const SIGNS = [
 const draw = (n, s, w = 0.045) => merge(SIGNS[n].map((q) => { if (!Array.isArray(q)) return new THREE.TorusGeometry(q.r * s, w * s, 4, Math.max(8, Math.round((q.b - q.a) * 24)), (q.b - q.a) * 6.2832).rotateZ(q.a * 6.2832).translate(q.x * s, q.y * s, 0); const [a, b, c, d] = q, L = Math.hypot(c - a, d - b) * s; return at(new THREE.CylinderGeometry(w * s, w * s, L + w * s, 5), (a + c) / 2 * s, (b + d) / 2 * s, 0, 0, 0, -Math.atan2(c - a, d - b)); }));
 // The three kinds of word are told apart by the shape of their frame: triangle, circle, square.
 const frame = (k, r, w) => (k === 1 ? new THREE.TorusGeometry(r, w, 4, 28) : k === 0 ? new THREE.TorusGeometry(r * 1.25, w, 4, 3).rotateZ(Math.PI / 2).translate(0, -r * 0.12, 0) : new THREE.TorusGeometry(r * 1.25, w, 4, 4).rotateZ(Math.PI / 4));
+const SPEAK = prompt('interact', 'Speak this word');
 export default function glyphs(game, spec, root) {
   const kit = createKit(game, spec, root), { rnd } = kit, W = setup(rnd), V = new THREE.Vector3(); let stage = 0, solved = false, rest = 1.6, goal = 0, state = [...W.start], breath = 0, act = 0, no = 0, order = -1, left = 0, held = 0, good = 0, flash = 0, up = false; const words = [], hit = new Float32Array(6), orb = [LEVEL[state[0]], LEVEL[state[1]]];
   // ---- word stones, three on each side, facing the middle
@@ -34,7 +35,7 @@ export default function glyphs(game, spec, root) {
   const want = () => (order < 0 ? state : say(state, W.orders[order]));
   function update(dt) {
     kit.tick(dt); rest -= dt; no = Math.max(0, no - dt); flash = Math.max(0, flash - dt); const go = rest <= 0 && !solved; const near = [-1, -1];
-    kit.pl.forEach((l, i) => { if (game.players[i].downed) return; let bd = 2; spots.forEach((s, k) => { const d = Math.hypot(l.x - s.x - Math.sin(s.ry) * 0.6, l.z - s.z - Math.cos(s.ry) * 0.6); if (d < bd) { bd = d; near[i] = k; } }); if (near[i] >= 0 && go && stage < 2 && kit.pressed(i) && !(game.players[1 - i].downed && game.input.players[i].interact.pressed)) speak(near[i], i); });
+    kit.pl.forEach((l, i) => { if (game.players[i].downed) return; let bd = 2; spots.forEach((s, k) => { const d = Math.hypot(l.x - s.x - Math.sin(s.ry) * 0.6, l.z - s.z - Math.cos(s.ry) * 0.6); if (d < bd) { bd = d; near[i] = k; } }); if (near[i] >= 0 && go && stage < 2 && act <= 0) kit.act[i] = SPEAK; if (near[i] >= 0 && go && stage < 2 && kit.pressed(i) && !(game.players[1 - i].downed && game.input.players[i].interact.pressed)) speak(near[i], i); });
     if (stage < 2 && go) { if (act > 0) { act -= dt; if (act <= 0) { words.length = 0; const g = W.goals[goal]; if (g[0] === state[0] && g[1] === state[1]) { goal++; flash = 1; kit.advance(); good++; kit.sound('right', 0, TZ, goal); kit.fx('light', kit.toWorld(0, TZ + 1.5, 1.5), { color: 'safe', radius: 7, life: 1.4 }); game.players.forEach((_, i) => kit.rumble(i, 0.4, 200)); rest = 1.2; if (goal === 2 || goal === 4) { up = true; rest = 2.2; } } } } else if (words.length) { breath -= dt; if (breath <= 0) { words.length = 0; kit.sound('breath', 0, TZ); } } }
     if (up && rest < 0.7) { up = false; stage++; good = 0; kit.sound('stage', 0, 0, stage); if (stage === 2) { state = [...W.first]; order = -1; held = 0; } }
     // the machine gives the orders
@@ -52,5 +53,5 @@ export default function glyphs(game, spec, root) {
     for (let guard = 0; guard < 24 && stage < 2; guard++) { run(4, () => { home(); return rest <= 0 && act <= 0 && !up; }); if (stage === 2) break; const r = route(state, W.goals[goal]); if (!r?.length) { run(0.5, home); continue; } for (const w of r[0]) { const k = W.stones.indexOf(w), who = k < 3 ? 0 : 1; run(0.4, () => { home(); by(k); }); game.input.players[who].script = { interact: true }; run(0.05, () => { by(k); }); game.input.players[who].script = null; run(0.05, () => { by(k); }); } run(3, () => { home(); return act <= 0; }); run(0.2, home); }
     run(120, () => { const w = want() || state; stand(0, -STAIR, TIER[w[0]][0], TIER[w[0]][1]); stand(1, STAIR, TIER[w[1]][0], TIER[w[1]][1]); return solved; }); run(0.3);
   }
-  return { get solved() { return solved; }, get hint() { return kit.hint; }, get stage() { return stage; }, update, solve, floorAt: kit.floorAt, kit, dispose: kit.dispose, debug: { W, words, get state() { return state; } } };
+  return { skip() { solved = true; }, get solved() { return solved; }, get hint() { return kit.hint; }, get stage() { return stage; }, update, solve, floorAt: kit.floorAt, kit, dispose: kit.dispose, debug: { W, words, get state() { return state; } } };
 }
