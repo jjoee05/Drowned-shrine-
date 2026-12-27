@@ -2,11 +2,11 @@
 // A vain one is the reverse: it walks only while both players watch it. A statue stops for a moment on an empty plinth; restless ones settle when seen there, vain ones when left alone.
 import { rng } from '../rng.js';
 import { GOOD } from './unwatched.good.js';
-export const FOV = 0.47, SEAT = 0.85, SPEED = 2.7, WAIT = 1.5, TOUCH = 1.05, ROCK = 0.85, SIGHT = 34, CAMD = 3.5; export const view = { d: CAMD };
+export const FOV = 0.47, SEAT = 0.85, SPEED = 2.7, WAIT = 1.5, TOUCH = 1.05, ROCK = 0.85, SIGHT = 34, CAMD = 3.5; export const view = { d: CAMD, fov: FOV };
 export const camFrom = (p, yaw, d = view.d) => ({ x: p.x + Math.sin(yaw) * d, z: p.z + Math.cos(yaw) * d, fx: -Math.sin(yaw), fz: -Math.cos(yaw) });
 const blocked = (ax, az, bx, bz, rocks) => { const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz; for (const r of rocks) { const t = ((r.x - ax) * dx + (r.z - az) * dz) / L; if (t < 0.03 || t > 0.97) continue; const x = ax + dx * t - r.x, z = az + dz * t - r.z; if (x * x + z * z < 0.4) return true; } return false; };
 // pad widens the view a little so nothing is ever caught moving at the edge of the screen.
-export function sees(c, s, rocks, pad = 0.05) { const dx = s.x - c.x, dz = s.z - c.z, d = Math.hypot(dx, dz) || 1e-3; if (d > SIGHT) return false; const f = (dx * c.fx + dz * c.fz) / d; if (d < 0.8) return true; if (f <= 0) return false; if (Math.acos(Math.min(1, f)) > FOV + pad + 0.5 / d) return false; return !blocked(c.x, c.z, s.x, s.z, rocks); }
+export function sees(c, s, rocks, pad = 0.05) { const dx = s.x - c.x, dz = s.z - c.z, d = Math.hypot(dx, dz) || 1e-3; if (d > SIGHT) return false; const f = (dx * c.fx + dz * c.fz) / d; if (d < 0.8) return true; if (f <= 0) return false; if (Math.acos(Math.min(1, f)) > view.fov + pad + 0.5 / d) return false; return !blocked(c.x, c.z, s.x, s.z, rocks); }
 export const statue = (x, z, vain) => ({ x, z, hx: x, hz: z, vain, yaw: 0, seat: -1, wait: 0, moving: false, seen: [false, false], still: 0 });
 // world: { statues, plinths, rocks }. Returns what happened: 'seat' | 'touch' | 'arrive' | null for each statue.
 export function step(w, players, cams, dt, out = []) {

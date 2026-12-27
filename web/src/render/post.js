@@ -49,11 +49,11 @@ void main(){ vec4 m=tex0(tex,uv0); float a=tex0(tex,uv0+vec2(-1,-1)*px).a,b=tex0
   vec2 g=vec2(-((a+b)-(c+d)),(a+c)-(b+d)); float r=max((a+b+c+d)*.03125,.0078); float i=1./(min(abs(g.x),abs(g.y))+r); g=clamp(g*i,-8.,8.)*px; vec3 A=.5*(tex0(tex,uv0-g/6.).rgb+tex0(tex,uv0+g/6.).rgb); vec3 B=A*.5+.25*(tex0(tex,uv0-g*.5).rgb+tex0(tex,uv0+g*.5).rgb); float l=dot(B,vec3(.299,.587,.114)); gl_FragColor=vec4(l<lo||l>hi?A:B,1.); }`;
 
 export function createPost(renderer, moods, soft) {
-  const v = (x) => ({ value: x }), V2 = () => v(new THREE.Vector2()), blank = new THREE.Texture(), m = moods.now, L = 6;
+  const v = (x) => ({ value: x }), V2 = () => v(new THREE.Vector2()), blank = new THREE.Texture(), m = moods.now, L = 4;
   const depth = { depthTex: v(blank), proj: v(new THREE.Vector4()), nf: V2() };
   const ao = pass(AO, { ...depth, px: V2(), radius: v(0.95) }), blur = pass(BLUR, { tex: v(blank), px: V2(), mode: v(0) });
   const shafts = pass(SHAFTS, { ...depth, atm: v(atm), shadowTex: v(blank), shadowMat: v(new THREE.Matrix4()), camMat: v(new THREE.Matrix4()), eye: v(new THREE.Vector3()), mist: v(1), frame: v(0) });
-  const pre = pass(PRE, { tex: v(blank), px: V2() }), down = pass(DOWN, { tex: v(blank), px: V2() }), up = pass(UP, { tex: v(blank), big: v(blank), px: V2(), mixUp: v(0.6) }), fxaa = pass(FXAA, { tex: v(blank), px: V2() });
+  const pre = pass(PRE, { tex: v(blank), px: V2() }), down = pass(DOWN, { tex: v(blank), px: V2() }), up = pass(UP, { tex: v(blank), big: v(blank), px: V2(), mixUp: v(0.62) }), fxaa = pass(FXAA, { tex: v(blank), px: V2() });
   const fin = pass(FINAL, { ...depth, tex: v(blank), aoTex: v(blank), shaftTex: v(blank), bloomTex: v(blank), px: V2(), aoPx: V2(), shPx: V2(), exposure: v(1), bloom: v(0.5), vignette: v(0.2), sat: v(1), contrast: v(1), aoOn: v(1), shOn: v(1), time: v(0), sharp: v(0.35), shadowTint: v(m.shadow), highTint: v(m.high) });
   fin.screen = fxaa.screen = true; // these also draw straight to the television
   let wet = null, main = null, aoA, aoB, shA, shB, ldr = null, bD = [], bU = [], key = '', frame = 0; const vp = new THREE.Vector4();
@@ -61,7 +61,7 @@ export function createPost(renderer, moods, soft) {
     const k = w + 'x' + h + '/' + samples; if (k === key) return; key = k; for (const t of [main, aoA, aoB, shA, shB, ldr, ...bD, ...bU]) { t?.depthTexture?.dispose(); t?.dispose(); }
     wet?.dispose(); wet = null; main = target(w, h, { depthBuffer: true, samples }); main.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
     const s = (d) => [Math.max(2, Math.ceil(w / d)), Math.max(2, Math.ceil(h / d))]; aoA = target(...s(2)); aoB = target(...s(2)); shA = target(...s(4)); shB = target(...s(4)); bD = []; bU = [];
-    for (let i = 0; i < L; i++) { bD.push(target(...s(2 << i))); if (i < L - 1) bU.push(target(...s(2 << i))); }
+    for (let i = 0; i < L; i++) { bD.push(target(...s([2, 5, 14, 40][i]))); if (i < L - 1) bU.push(target(...s([2, 5, 14][i]))); }
     ldr = target(w, h, { type: THREE.UnsignedByteType });
   }
   return {
@@ -71,7 +71,7 @@ export function createPost(renderer, moods, soft) {
       let picture = main.texture; if (tide.active) { wet ||= target(w, h); tide.draw(renderer, wet, main.texture, main.depthTexture, camera, q); picture = wet.texture; }
       F.aoOn.value = q.ao ? 1 : 0; if (q.ao) { ao.u.px.value.set(1 / w, 1 / h); ao.draw(renderer, aoA); blur.u.tex.value = aoA.texture; blur.u.px.value.set(1 / aoA.width, 1 / aoA.height); blur.u.mode.value = 0; blur.draw(renderer, aoB); F.aoTex.value = aoB.texture; F.aoPx.value.set(1 / aoB.width, 1 / aoB.height); }
       const map = sun.shadow.map, sh = q.shafts && map; F.shOn.value = sh ? 1 : 0;
-      if (sh) { const S = shafts.u; S.shadowTex.value = map.texture; S.shadowMat.value.copy(sun.shadow.matrix); S.camMat.value.copy(camera.matrixWorld); S.eye.value.setFromMatrixPosition(camera.matrixWorld); S.mist.value = m.mist; S.frame.value = soft ? 0 : frame++ % 8; shafts.draw(renderer, shA); blur.u.mode.value = 1; blur.u.tex.value = shA.texture; blur.u.px.value.set(1 / shA.width, 1 / shA.height); blur.draw(renderer, shB); blur.u.tex.value = shB.texture; blur.u.px.value.multiplyScalar(2); blur.draw(renderer, shA); F.shaftTex.value = shA.texture; F.shPx.value.set(1 / shA.width, 1 / shA.height); }
+      if (sh) { const S = shafts.u; S.shadowTex.value = map.texture; S.shadowMat.value.copy(sun.shadow.matrix); S.camMat.value.copy(camera.matrixWorld); S.eye.value.setFromMatrixPosition(camera.matrixWorld); S.mist.value = m.mist; S.frame.value = soft ? 0 : frame++ % 8; shafts.draw(renderer, shA); blur.u.mode.value = 1; blur.u.tex.value = shA.texture; blur.u.px.value.set(1 / shA.width, 1 / shA.height); blur.draw(renderer, shB); F.shaftTex.value = shB.texture; F.shPx.value.set(1 / shA.width, 1 / shA.height); }
       pre.u.tex.value = picture; pre.u.px.value.set(1 / w, 1 / h); pre.draw(renderer, bD[0]);
       for (let i = 1; i < L; i++) { down.u.tex.value = bD[i - 1].texture; down.u.px.value.set(1 / bD[i - 1].width, 1 / bD[i - 1].height); down.draw(renderer, bD[i]); }
       for (let i = L - 2; i >= 0; i--) { const src = i === L - 2 ? bD[L - 1] : bU[i + 1]; up.u.tex.value = src.texture; up.u.big.value = bD[i].texture; up.u.px.value.set(1 / src.width, 1 / src.height); up.draw(renderer, bU[i]); }
