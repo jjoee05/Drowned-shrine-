@@ -39,3 +39,8 @@ Everything at home lives in one mesh per surface (`batch.js`). Each vertex has a
 - `node web/src/base/test.mjs` uses every feature of home and fails if anything is wrong.
 - `node web/src/base/play.mjs --kind=all --runs=3` plays real raids with two bots on real controls. **This is the judge of difficulty.** It also counts stuck raiders and wasted shells.
 - `node web/src/base/sim.mjs --economy` is the quick model, and prints the ten-region money table.
+
+## The fortress (`fort.js`, `yard.js`)
+
+`yard.js` holds shapes only; `fort.js` decides where they stand. The wall follows the shore at r 24.9 and opens by itself wherever there is a road, a raid route or a building ring, so moving a road in `levels.js` moves the gate. It has four stages, one per night survived: patched ruin with palisade, whole stone, battlements, lamps and banners. The next stage rises at dawn (`base:walls { level }` when finished). The hall, forge, camp, well, stores, racks and standards look for level, free ground near where they are wanted. No extra draw calls: everything goes into the shared batch.
+`base.fort.taken(x, z, r)` says whether a spot is in use.
