@@ -1,11 +1,11 @@
 // The story's own words on screen: captions, the sentence two players read to each other, place names, letterbox and fades.
-// ui.tell from job 8 is used for captions when it exists. Sizes are in the interface's 1080-high space, so 34 here is 34 px on a television.
+// Captions carry their own soft shade: over snow and bright sky plain words from ui.tell could not be read (seen 22:17). ui.tell is the way back if the stage is missing. Sizes are in the interface's 1080-high space, so 34 here is 34 px on a television.
 import * as icons from '../ui/icons.js';
 const CSS = `<style>
 #story{position:absolute;inset:0;overflow:hidden;font-weight:400;color:var(--foam)}
 #story .no{opacity:0;visibility:hidden}
 #story .hf{position:absolute;top:0;bottom:0;width:50%} #story .hf.b{left:50%}
-#story .tell{position:absolute;left:0;right:0;top:0;padding:150px 90px 90px;text-align:center;transition:opacity .45s ease-out,visibility .45s;background:radial-gradient(ellipse 56% 62% at 50% 52%,color-mix(in srgb,var(--ink) 74%,transparent) 12%,transparent)}
+#story .stl{position:absolute;left:0;right:0;top:0;padding:150px 90px 90px;text-align:center;transition:opacity .45s ease-out,visibility .45s;background:radial-gradient(ellipse 56% 62% at 50% 52%,color-mix(in srgb,var(--ink) 74%,transparent) 12%,transparent)}
 #story .tt{font-size:28px;font-weight:600;color:var(--safe);margin-bottom:10px;text-shadow:0 1px 3px var(--ink),0 0 12px var(--ink)}
 #story .tx{font-size:36px;font-weight:500;line-height:1.32;text-wrap:balance;text-shadow:0 1px 3px var(--ink),0 0 14px var(--ink)}
 #story .rows{display:grid;gap:12px;justify-items:center;margin-top:16px;font-size:38px;font-weight:500;line-height:1.2;text-shadow:0 1px 3px var(--ink),0 0 14px var(--ink)}
@@ -22,15 +22,15 @@ export function createShow(game) {
   let root = null, $ = null; const halves = [], left = [0, 0], shut = [null, null]; let capLeft = 0, asked = ['', ''], fade = 0;
   // The interface is created after us, so its stage is found on first use.
   function ready() {
-    if (root) return true; const stage = document.getElementById('stage'); if (!stage) return false; root = document.createElement('div'); root.id = 'story'; root.innerHTML = CSS + `<div class="bar t"></div><div class="bar u"></div>${['a', 'b'].map((c) => `<div class="hf ${c}"><div class="tell no"></div><div class="ask no"></div></div>`).join('')}<div class="fade"></div><div class="place no"></div><div class="cap no"></div><div class="skip no"></div>`;
-    stage.append(root); $ = (s) => root.querySelector(s); for (const c of ['a', 'b']) halves.push({ tell: $(`.hf.${c} .tell`), ask: $(`.hf.${c} .ask`) }); return true;
+    if (root) return true; const stage = document.getElementById('stage'); if (!stage) return false; root = document.createElement('div'); root.id = 'story'; root.innerHTML = CSS + `<div class="bar t"></div><div class="bar u"></div>${['a', 'b'].map((c) => `<div class="hf ${c}"><div class="stl no"></div><div class="ask no"></div></div>`).join('')}<div class="fade"></div><div class="place no"></div><div class="cap no"></div><div class="skip no"></div>`;
+    stage.append(root); $ = (s) => root.querySelector(s); for (const c of ['a', 'b']) halves.push({ tell: $(`.hf.${c} .stl`), ask: $(`.hf.${c} .ask`) }); return true;
   }
   const words = (node, title, text, color) => { node.innerHTML = '<div class="tt"></div><div class="tx"></div>'; node.children[0].textContent = title || ''; node.children[0].hidden = !title; node.children[1].textContent = text; if (color) node.children[0].style.color = color; };
   const key = (i, b) => { try { return icons.button?.(b, i, game.input.players[i].usingPad) || ''; } catch { return ''; } };
   return {
     // A caption in one half (player 0 or 1) or both. color: for the speaker's name.
     tell({ title, text, who, seconds = 4, player, color }) {
-      game.events.emit('story:line', { title, text, who, player, seconds }); if (game.ui?.tell) { game.ui.tell({ title, text, who, seconds, player, color }); return; } if (!ready()) return;
+      game.events.emit('story:line', { title, text, who, player, seconds }); if (!ready()) { game.ui?.tell?.({ title, text, who, seconds, player }); return; }
       for (let i = 0; i < 2; i++) if (player === undefined || player === i) { words(halves[i].tell, who || title, text, color); halves[i].tell.classList.remove('no'); left[i] = seconds; }
     },
     // One sentence cut in two. Each half shows its own words, and a line of light where the other one speaks.
