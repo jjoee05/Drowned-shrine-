@@ -1,6 +1,6 @@
 // Enemies and bosses. Contract: spawn, live, allClear, TYPES. See README.md in this folder for types, events and how to add a boss.
 import * as THREE from 'three';
-import { createMarks } from './kit/marks.js'; import { createLinks } from './kit/links.js'; import { createBrain } from './mob.js'; import { createRoam } from './roam.js';
+import { createMarks } from './kit/marks.js'; import { createLinks } from './kit/links.js'; import { createBrain } from './mob.js'; import { createRoam, ROAM } from './roam.js';
 import { PALETTE } from '../core/art.js'; import { blueprint, instance, choose } from './kit/rigger.js'; import { skin, hero } from './kit/skin.js'; import { animator } from './kit/animator.js'; import { jolt, direction, take, fling, step as impact } from './kit/impact.js';
 import husk from './types/husk.js'; import lanternfox from './types/lanternfox.js'; import bogknight, { shieldbearer } from './types/bogknight.js'; import mirecaller from './types/mirecaller.js'; import wisp from './types/wisp.js'; import brasshound, { runner } from './types/brasshound.js'; import siege from './types/siege.js';
 import { VAEL } from './vael/index.js';
@@ -73,7 +73,8 @@ export function create(game) {
   const roam = createRoam(game, kit, spawn);
   function prepare() {
     const L = game.world.level, types = new Set(L.kind === 'home' ? ['husk', 'lanternfox', 'bogknight', 'mirecaller', 'wisp', 'brasshound', 'siege', 'shieldbearer', 'runner'] : ['husk']); for (const e of L.encounters) for (const w of e.waves) for (const g of w) types.add(TYPES[g.type] ? g.type : 'husk');
-    for (const t of types) { const D = TYPES[t]; if (D.boss) { warm.push(D.prepare(game)); continue; } const b = body(t); warm.push(b.mesh); (spare[t] ||= []).push({ ...b, type: t }); } for (const m of warm) { m.position.set(game.players[0].pos.x, -80, game.players[0].pos.z); m.traverse((o) => { o.frustumCulled = false; }); game.scene.add(m); } warming = 4;
+    const bodies = [...types], great = ROAM[won.scene]; if (great) bodies.push(great.type, great.type); // the great creature, and one more body for the hound's echo, so nothing is built in the middle of a fight
+    for (const t of bodies) { const D = TYPES[t]; if (D.boss) { warm.push(D.prepare(game)); continue; } const b = body(t); warm.push(b.mesh); (spare[t] ||= []).push({ ...b, type: t }); } for (const m of warm) { m.position.set(game.players[0].pos.x, -80, game.players[0].pos.z); m.traverse((o) => { o.frustumCulled = false; }); game.scene.add(m); } warming = 4;
   }
   function cool() { for (const m of warm) { m.traverse((o) => { o.frustumCulled = true; }); if (!live.some((e) => e.mesh === m)) game.scene.remove(m); } warm.length = 0; warming = 0; }
   function unload() {
