@@ -81,7 +81,7 @@ export function createRig(J, { lefty = false } = {}) {
     // The weapon goes where the hand really is, then the second hand finds the shaft.
     const mi = B.main; pos[mi].subVectors(J['fing' + M], J['hand' + M]).normalize().multiplyScalar(PALM).applyQuaternion(quat[B['hand' + M]]).add(pos[B['hand' + M]]);
     side.set(Math.cos(P.wyaw), 0, -Math.sin(P.wyaw)); Z.crossVectors(side, shaft); m2.makeBasis(side, shaft, Z); quat[mi].setFromRotationMatrix(m2).multiply(tq.setFromAxisAngle(t1.set(0, 1, 0), P.wroll)); mq.copy(quat[mi]);
-    if (P.oon > 0.01) { t1.copy(pos[mi]).addScaledVector(shaft, P.ogrip); off.lerp(t1, P.oon); arm(O, off, P.oel, P.oon > 0.5, shaft, P.obend, P.otwist, P.ocurl); }
+    if (P.oon > 0.01) { t1.copy(pos[mi]).addScaledVector(shaft, P.ogrip); off.lerp(t1, P.oon); arm(O, off, P.oel, P.oon > 0.5, shaft, P.obend, P.otwist, P.ocurl + 0.6 * P.oon); }
     else if (P.ohold > 0.5) { direction(warn, P.oyaw, P.opitch); arm(O, off, P.oel, true, warn, 0, 0, P.ocurl); } else arm(O, off, P.oel, false, shaft, P.obend, P.otwist, P.ocurl);
     const oi = B.off; pos[oi].subVectors(J['fing' + O], J['hand' + O]).normalize().multiplyScalar(PALM).applyQuaternion(quat[B['hand' + O]]).add(pos[B['hand' + O]]);
     direction(warn, P.oyaw, P.opitch); side.set(Math.cos(P.oyaw), 0, -Math.sin(P.oyaw)); Z.crossVectors(side, warn); m2.makeBasis(side, warn, Z); quat[oi].setFromRotationMatrix(m2).multiply(tq.setFromAxisAngle(t1.set(0, 1, 0), P.oroll)); quat[mi].copy(mq);
