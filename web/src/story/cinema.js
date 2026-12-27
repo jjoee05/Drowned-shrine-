@@ -23,10 +23,10 @@ export function createCinema(game, show) {
   }
   return {
     get on() { return !!now; }, get time() { return t; }, get id() { return now?.id || null; }, seek(v) { t = v; }, stop,
-    play(f) { if (now) stop(true); t = 0; line = 0; cut = -1; wantSkip = false; dim = f.dark === false ? 0 : 1; now = { land: 2, y: game.players[0].pos.y, ...f }; for (const r of game.cameras.rigs) r.override = null; game.cameras.rigs.forEach((r, i) => { r.override = (cam) => frame(cam, i); }); game.ui?.cinema?.(true); show.hush(); show.film(true); if (f.title) show.place(...f.title); show.fade(dim); game.events.emit('story:cinematic', { id: f.id, on: true, seconds: f.len }); },
+    play(f) { if (now) stop(true); t = 0; line = 0; cut = -1; wantSkip = false; dim = f.dark === false ? 0 : 1; now = { land: 2, y: game.players[0].pos.y, ...f }; for (const r of game.cameras.rigs) r.override = null; game.cameras.rigs.forEach((r, i) => { r.override = (cam) => frame(cam, i); }); game.ui?.cinema?.(true); show.hush(); show.film(true); show.fade(dim); game.events.emit('story:cinematic', { id: f.id, on: true, seconds: f.len }); },
     update(dt) {
       if (!now) { if (dim > 0) { dim = Math.max(0, dim - dt * 2.6); show.fade(dim); } return; }
-      t += dt; const f = now; for (const p of game.players) { p.invuln = Math.max(p.invuln, 0.3); p.vel.x = p.vel.z = 0; } if (t > 1.2 && t - dt <= 1.2) show.skippable(); if (wantSkip) { stop(true); return; }
+      t += dt; const f = now; for (const p of game.players) { p.invuln = Math.max(p.invuln, 0.3); p.vel.x = p.vel.z = 0; } if (f.title && t > 0.9 && t - dt <= 0.9) show.place(...f.title); if (t > 1.2 && t - dt <= 1.2) show.skippable(); // the loading screen, with the same name on it, is gone by then if (wantSkip) { stop(true); return; }
       while (f.lines && line < f.lines.length && t >= f.lines[line].at) { const q = f.lines[line++]; show.caption(q.text, q.who, q.sec); } if (f.title && t > f.len - f.land * 0.75) show.unplace();
       let d = Math.max(0, 1 - t / 0.9) * (f.dark === false ? 0 : 1); for (const s of f.shots) if (s.from > 0 && !s.flow) d = Math.max(d, 1 - Math.abs(t - s.from) / 0.38); show.fade(ease.inOut(Math.max(0, Math.min(1, d)))); f.tick?.(t, dt); if (t >= f.len) stop(false);
     },
