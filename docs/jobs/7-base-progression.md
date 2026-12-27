@@ -9,3 +9,5 @@
 6. **Economy for ten hours:** a table of income and costs across ten regions with no grinding. Put it in `web/src/base/economy.js` with the reasoning in comments.
 
 Traps: a lost raid never destroys saved buildings, it damages them. Saves from the placeholder must still load. Raids must be winnable by two average players with any class pair.
+
+**Added 19:40:** `docs/DEFENCE.md` is now your main list: the Moon Cannon, tier 3 forms, siege raiders, and proof that it all works.
