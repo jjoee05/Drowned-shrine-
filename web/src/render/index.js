@@ -12,6 +12,8 @@ import { createMaterials } from './materials.js';
 import { createWaterSystem } from './water.js';
 import { createPost } from './post.js';
 import { createQuality } from './quality.js';
+import { createLod } from './lod.js';
+import { createBatch } from './batch.js';
 import { createTide } from './tide.js';
 import { createLights } from './lights.js';
 import { createSun } from './sun.js';
@@ -26,19 +28,19 @@ export function create(game) {
   const gl = renderer.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info'), soft = !new URLSearchParams(location.search).has('hq') && /swiftshader|llvmpipe|software/i.test(dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : '');
   let W = 0, H = 0; const resize = () => { W = innerWidth; H = innerHeight; renderer.setSize(W, H, false); }; addEventListener('resize', resize); resize();
   const noiseTex = noiseTexture(), moods = createMoods(), sky = createSky(renderer, moods, noiseTex, soft), quality = createQuality(game.test || soft), { material, glow } = createMaterials(createTextures(renderer, soft));
-  const water = createWaterSystem(game, renderer, noiseTex, sky, moods), post = createPost(renderer, moods, soft), sun = createSun(game, moods), lights = createLights(game), fog = new THREE.Fog(0xffffff, 1, 1000);
+  const lod = createLod(game), batch = createBatch(game, lod), water = createWaterSystem(game, renderer, noiseTex, sky, moods, lod, batch), post = createPost(renderer, moods, soft), sun = createSun(game, moods), lights = createLights(game), fog = new THREE.Fog(0xffffff, 1, 1000);
   const tide = createTide(game, moods, noiseTex, sky, water.rings);
-  game.scene.add(sky.dome); const info = renderer.info, last = { calls: 0, triangles: 0, reflectCalls: 0, sceneCalls: 0 }; let adopted = null, dressing = null, time = 0, seen = 0, resume = 0; const onePixel = new Uint8Array(4);
+  game.scene.add(sky.dome); const info = renderer.info, last = { calls: 0, triangles: 0, reflectCalls: 0, sceneCalls: 0 }; let adopted = null, dressing = null, time = 0, seen = 0, resume = 0; let count = 0; const onePixel = new Uint8Array(4), eye = new THREE.Vector3();
 
   // The sun, fog and sky belong to this module. Lights that a level made for itself are switched off here unless light.userData.keep is true.
   // Distant mountain meshes stay out of the mirror, so the water can show the drowned city there instead.
   function adopt() {
-    adopted = game.world.level; tide.reset(); const L = adopted, a = L.spawns?.[0], e = L.moon || L.exit; if (a && e) moods.aimMoon(e.x - a.x, e.z - a.z, L.moon?.height); game.scene.background = null; game.scene.fog = fog; dressing?.dispose(); dressing = null;
+    adopted = game.world.level; tide.reset(); lod.forget(); batch.forget(); const L = adopted, a = L.spawns?.[0], e = L.moon || L.exit; if (a && e) moods.aimMoon(e.x - a.x, e.z - a.z, L.moon?.height); game.scene.background = null; game.scene.fog = fog; dressing?.dispose(); dressing = null;
     game.world.root.traverse((o) => { if (!o.userData.keep && (o.isDirectionalLight || o.isHemisphereLight || o.isAmbientLight)) { o.visible = false; o.castShadow = false; } else if (o.name === 'mountains') o.layers.set(NO_REFLECT); });
     dressing = dressPlaceholders(game, api);
   }
   const api = {
-    ownsLight: true, renderer, material, glow, quality, moods, sky, soft, sun: sun.light,
+    ownsLight: true, renderer, material, glow, quality, moods, sky, lod, batch, soft, sun: sun.light,
     setMood(name, seconds = 2) { moods.set(name, seconds); if (name === 'raid') tide.set(1, 9); else if (tide.amount > 0) tide.set(0, 4); },
     // The Drowned Hour on its own: tide(0.4) for a fight, drain() when it is won. setMood('raid') raises it fully, any other mood drains it.
     tide(amount, seconds = 6) { tide.set(amount, seconds); }, drain(seconds = 4) { tide.set(0, seconds); }, get tideAmount() { return tide.amount; },
@@ -46,7 +48,7 @@ export function create(game) {
     createWater: water.createWater, ripple: water.ripple,
     noReflect(o) { o.traverse((c) => c.layers.set(NO_REFLECT)); return o; },
     load(id) { const L = game.world.level; moods.set(L.mood || MOOD_OF[id] || (L.kind === 'boss' ? 'boss' : 'day'), true); adopt(); },
-    unload() { dressing?.dispose(); dressing = null; adopted = null; },
+    unload() { batch.forget(); lod.forget(); dressing?.dispose(); dressing = null; adopted = null; },
     stats: () => ({ level: quality.level, scale: quality.now.scale, frameMs: +quality.ms.toFixed(2), ...last, textures: info.memory.textures, geometries: info.memory.geometries, programs: info.programs.length }),
     frame(views, dt) {
       // Without a graphics card (tests on a server) live frames would queue faster than they can be drawn, and everything after them would
@@ -62,13 +64,14 @@ export function create(game) {
       moods.update(dt); atm[3] = time; const w = game.world.wind; atm[32] = w?.x ?? 0.75; atm[33] = w?.z ?? 0.5; atm[34] = w?.gust ?? Math.max(0, Math.sin(time * 0.7)) * 0.5;
       for (let i = 0; i < 2; i++) { const p = game.players[i].pos; atm[40 + i * 4] = p.x; atm[41 + i * 4] = p.y; atm[42 + i * 4] = p.z; atm[43 + i * 4] = moods.now.rim; }
       renderer.setScissorTest(false); tide.update(dt); water.flood = tide.amount; water.update(Math.min(dt, 0.1)); sky.update(dt, time); game.scene.environment = sky.env; game.scene.environmentIntensity = moods.now.ambient * moods.now.envBoost; last.reflectCalls = last.sceneCalls = 0;
+      count++; lod.work(game.manual ? 1e4 : 2);
       sun.plan(views); game.scene.updateMatrixWorld(); lights.gather(moods.now.stars);
       for (let i = 0; i < views.length; i++) {
         const v = views[i], cam = v.camera, r = v.rect, rx = Math.round(r.x * W), rw = Math.round((r.x + r.w) * W) - rx, ry = Math.round((1 - r.y - r.h) * H), rh = Math.round(r.h * H), sw = Math.max(8, Math.round(rw * q.scale)), sh = Math.max(8, Math.round(rh * q.scale));
         cam.layers.enable(NO_REFLECT); cam.aspect = rw / rh; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); lights.lend(game.players[v.player ?? i].pos);
-        let c = info.render.calls; water.reflect(i, cam, Math.round(sw * q.refl), Math.round(sh * q.refl), q.every); last.reflectCalls += info.render.calls - c;
-        sun.aim(i, renderer); water.bind(i, sun.light); const rt = post.begin(sw, sh, soft ? 0 : q.samples); c = info.render.calls;
-        renderer.setRenderTarget(rt); renderer.clear(); renderer.render(game.scene, cam); last.sceneCalls += info.render.calls - c;
+        sun.aim(i, renderer, lod, batch, q.shadowEvery, count); let c = info.render.calls; water.reflect(i, cam, Math.round(sw * q.refl), Math.round(sh * q.refl), q.every); last.reflectCalls += info.render.calls - c;
+        water.bind(i, sun.light); const rt = post.begin(sw, sh, soft ? 0 : q.samples); c = info.render.calls;
+        eye.setFromMatrixPosition(cam.matrixWorld); batch.use(i, cam, eye, 1.109 / sh, q.slack, 0.0022, 0); lod.use(eye, 1.109 / sh, q.slack, 0, 0.0014); renderer.setRenderTarget(rt); renderer.clear(); renderer.render(game.scene, cam); lod.back(); batch.back(); last.sceneCalls += info.render.calls - c;
         post.finish(cam, sun.light, { x: rx, y: ry, w: rw, h: rh }, soft ? { ...q, fxaa: true } : q, time, tide);
       }
       last.calls = info.render.calls - c0; last.triangles = info.render.triangles - t0; info.autoReset = auto;

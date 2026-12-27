@@ -9,7 +9,8 @@
 
 - State `cannon`: both hands on two grips at 0.48 m apart, 1.08 m high, 0.5 m ahead. Set `player.recoil` to 1 and let it fall to 0 for the kick.
 - Within 3.2 m of each other the pair turn to one another and their emblems wake. `puzzle:solved`, `raid:won` and `level:complete` raise both weapons.
-- Cost: 10k to 21k triangles near, 2.5k to 5.5k in shadows, mirrors, and for a partner beyond 5 m. 12 to 20 draw calls for both players.
+- Four versions of each body, chosen just before each draw: full (own camera), about half (a partner within 5 m), light (beyond), and a rough one from `core/lod.js` for shadows and mirrors (1.6k to 2.6k). Worst pair, side by side at top tier: 65k triangles, 20 calls, everything counted.
+- Cloth: `carry` lets air move along with the body, `shell` keeps legs from ever crossing a skirt, `over` keeps an outer layer outside the one beneath.
 
 | File | What it holds |
 |---|---|

@@ -24,7 +24,7 @@ export class Sculpt {
      up: which way `h` points; sides; skin(t, angle, point) -> weights; kind; color or color(t, angle); shape(t, angle) -> radius multiplier;
      move(point, t, angle) edits the final point; closed: joined ring; caps; hair: true writes strand coordinates; pat: embroidered band */
   loft(rings, o) {
-    const Q = this.detail; if (Q < 1) { // lighter copies keep the outline and lose the small things
+    const Q = o.fine && this.detail > 0.6 ? 1 : this.detail; if (Q < 1) { // lighter copies keep the outline and lose the small things
       let big = 0; for (const r of rings) if (r.w < 0.9) big = Math.max(big, r.w, r.h); if (Q < 0.6 && big > 0 && big < 0.0125 && !o.keep) return null;
       const want = Math.max(o.closed ? 8 : 3, Math.round(rings.length * (Q < 0.6 ? Q : Q + 0.08))); if (rings.length > 4 && want < rings.length) rings = Array.from({ length: want }, (_, i) => rings[Math.round(i / (want - (o.closed ? 0 : 1)) * (rings.length - 1))]).filter((r, i, l) => r !== l[i - 1]); }
     const n = rings.length, sides = Q < 1 ? Math.max(Q < 0.6 ? 4 : 5, Math.round((o.sides || 12) * Q)) : o.sides || 12, up = o.up ? v(o.up) : new THREE.Vector3(0, 0, 1), kind = KIND[o.kind || 'cloth'], base = [], pts = rings.map((r) => v(r.p)), a0 = o.from ?? 0, span = (o.to ?? Math.PI * 2) - a0, full = span > 6.28; let len = 0; this.begin(o.smooth !== false);
@@ -32,7 +32,7 @@ export class Sculpt {
       const a = o.closed ? pts[(i - 1 + n) % n] : pts[Math.max(0, i - 1)], b = o.closed ? pts[(i + 1) % n] : pts[Math.min(n - 1, i + 1)]; T.subVectors(b, a).normalize(); if (rings[i].dir) T.copy(v(rings[i].dir)).normalize(); if (i) len += pts[i].distanceTo(pts[i - 1]);
       U.copy(rings[i].up ? v(rings[i].up) : up).addScaledVector(T, -T.dot(rings[i].up ? v(rings[i].up) : up)); if (U.lengthSq() < 1e-6) U.set(T.y, -T.x, 0); if (U.lengthSq() < 1e-6) U.set(0, 1, 0); U.normalize(); R.crossVectors(U, T); const t = n > 1 ? i / (n - 1) : 0, sq = rings[i].sq ?? o.sq ?? 1;
       for (let s = 0; s <= sides; s++) {
-        const an = a0 + (s / sides) * span, ca = Math.cos(an), sa = Math.sin(an), k = o.shape ? o.shape(t, an) : 1, x = Math.sign(sa) * Math.abs(sa) ** sq * rings[i].w * k, y = Math.sign(ca) * Math.abs(ca) ** sq * rings[i].h * k; // angle 0 is `up`
+        const an = a0 + (o.warp ? o.warp(s / sides) : s / sides) * span, ca = Math.cos(an), sa = Math.sin(an), k = o.shape ? o.shape(t, an) : 1, x = Math.sign(sa) * Math.abs(sa) ** sq * rings[i].w * k, y = Math.sign(ca) * Math.abs(ca) ** sq * rings[i].h * k; // angle 0 is `up`
         P.copy(pts[i]).addScaledVector(R, x).addScaledVector(U, y); o.move?.(P, t, an); const c = typeof o.color === 'function' ? o.color(t, an, P) : o.color || white, r = (rings[i].w + rings[i].h) / 2 * span;
         const e = { glow: typeof o.glow === 'function' ? o.glow(t, an) : o.glow, wear: typeof o.wear === 'function' ? o.wear(t, an) : o.wear, pat: o.pat }; if (o.pat === 1) { e.ex = (s / sides) * Math.round(r / (o.unit || 0.05)); e.ey = t * 2 - 1; } else if (kind === 5 || kind === 7) { e.ex = s / sides * (o.strand || r) + (o.seed || 0); e.ey = len * 6; } if (o.emb) { const q = o.emb(t, an, P); e.ex = q[0]; e.ey = q[1]; e.pat = q[2]; }
         base.push(this.vert(P.x, P.y, P.z, c, kind, e, o.skin(t, an, P)));
@@ -47,7 +47,7 @@ export class Sculpt {
     const prof = [[-1, 0], [-0.8, 0.75], [0, 1], [0.8, 0.75], [1, 0]]; const rings = prof.map(([a, b]) => ({ p: [cx, y + a * h / 2, cz], w: rx + b * t, h: rz + b * t, dir: [0, 1, 0], sq })); // stacked ellipses, so it hugs the waist
     return this.loft(rings, { sides, capStart: false, capEnd: false, ...o, move: (p, tt, an) => { p.y += (p.x - cx) * tiltX + (p.z - cz) * tiltZ + (drop ? drop(an) : 0); o.move?.(p, tt, an); } });
   }
-  tube(points, radius, o) { const f = typeof radius === 'function' ? radius : () => radius, n = points.length; return this.loft(points.map((p, i) => ({ p, w: f(i / (n - 1)), h: f(i / (n - 1)) * (o.flat ?? 1) })), { sides: 7, ...o }); }
+  tube(points, radius, o) { if (o.bend && this.detail > 0.6 && points.length === 3) { const [a, m, b] = points, c = m.map((q, i) => q * 2 - (a[i] + b[i]) / 2); points = [0, 0.2, 0.4, 0.6, 0.8, 1].map((t) => a.map((q, i) => q * (1 - t) ** 2 + 2 * c[i] * t * (1 - t) + b[i] * t * t)); } const f = typeof radius === 'function' ? radius : () => radius, n = points.length; return this.loft(points.map((p, i) => ({ p, w: f(i / (n - 1)), h: f(i / (n - 1)) * (o.flat ?? 1) })), { sides: 7, ...o }); }
   /* Draws a region of a cloth sheet with thickness, folds and a hem. Options: u: [from, to], v: [from, to], nu, nv; thick; lift: metres off the sheet;
      fold(u, v) metres; hem(u) 0..1 shortens the hem; color(u, v), lining(u, v); wear(u, v); kind; emb(u, v) -> [x, y, pattern, glow] */
   panel(sh, o) {
@@ -64,7 +64,7 @@ export class Sculpt {
     return this.end();
   }
   // A pointed lock: fur, feather, leaf or shard of hair. bend is added at the tip.
-  tuft(p, dir, len, width, { bend = [0, -0.3, 0], sides = 4, segs = 3, flat = 0.45, up = [0, 0, 1], kind = 'fur', ...o }) { if (this.detail < 0.6) { if (this.skip++ % 3) return null; width *= 2; segs = 2; sides = 4; } const d = v(dir).normalize(), rings = []; for (let i = 0; i <= segs; i++) { const t = i / segs, q = t * t; rings.push({ p: [p[0] + (d.x * t + bend[0] * q) * len, p[1] + (d.y * t + bend[1] * q) * len, p[2] + (d.z * t + bend[2] * q) * len], w: width * (t < 0.35 ? 0.75 + t * 0.7 : 1.0 * (1 - (t - 0.35) / 0.65) ** 0.8) + 0.0006, h: width * flat * (1 - t * 0.9) + 0.0006 }); } return this.loft(rings, { sides, up, kind, capStart: false, capEnd: false, seed: this.rand() * 9, ...o }); }
+  tuft(p, dir, len, width, { bend = [0, -0.3, 0], sides = 4, segs = 3, flat = 0.45, up = [0, 0, 1], kind = 'fur', root = kind === 'hair' ? 0.4 : 0.75, ...o }) { if (this.detail < 0.6) { if (this.skip++ % 3) return null; width *= 2; segs = 2; sides = 4; } const d = v(dir).normalize(), rings = []; for (let i = 0; i <= segs; i++) { const t = i / segs, q = t * t; rings.push({ p: [p[0] + (d.x * t + bend[0] * q) * len, p[1] + (d.y * t + bend[1] * q) * len, p[2] + (d.z * t + bend[2] * q) * len], w: width * (t < 0.35 ? root + t * (1 - root) / 0.35 : 1.0 * (1 - (t - 0.35) / 0.65) ** 0.8) + 0.0006, h: width * flat * (1 - t * 0.9) + 0.0006 }); } return this.loft(rings, { sides, up, kind, capStart: false, capEnd: false, seed: this.rand() * 9, ...o }); }
   // A lock that lies along the skull and lifts off toward its tip. flow: the way the hair is combed.
   lock(skull, t, a, { flow, len, width, lift = 0.3, bend = [0, -0.3, -0.2], out = 0.006, ...o }) { const p = skull(t, a, out), n = [Math.sin(a) * 0.9, (t - 0.55) * 1.8, Math.cos(a) * 0.9], l = Math.hypot(...n), d = (n[0] * flow[0] + n[1] * flow[1] + n[2] * flow[2]) / (l * l), dir = [0, 1, 2].map((i) => flow[i] - n[i] * d * 0.9 + n[i] / l * lift); return this.tuft(p, dir, len, width, { up: n, bend, kind: 'hair', sides: 5, segs: 4, flat: 0.34, ...o }); }
   // A piece that floats free of the skeleton: rods, shards. It gets its own bone, moved by the class's animate().

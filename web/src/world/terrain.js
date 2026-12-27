@@ -8,17 +8,17 @@ export function fieldTexture(F) { // r height, g path, b wetness, a grass
   const d = new Uint16Array(F.vx * F.vz * 4), h = THREE.DataUtils.toHalfFloat; for (let i = 0; i < F.vx * F.vz; i++) { d[i * 4] = h(F.H[i]); d[i * 4 + 1] = h(F.info[i * 4]); d[i * 4 + 2] = h(F.info[i * 4 + 1]); d[i * 4 + 3] = h(F.info[i * 4 + 2]); }
   const t = new THREE.DataTexture(d, F.vx, F.vz, THREE.RGBAFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return keep(t);
 }
-export function fieldUniforms(F, tex) { return { tField: { value: tex }, uField: { value: new THREE.Vector4(F.x0, F.z0, F.vx, F.vz) }, uWater: { value: F.L.water } }; }
+export function fieldUniforms(F, tex) { return { tField: { value: tex }, uField: { value: new THREE.Vector4(F.x0, F.z0, F.vx, F.vz) }, uWater: { value: F.level ?? F.L.water } }; }
 
 export function terrainMaterial(F, fu, look = {}) {
   const T = groundTextures(), m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0 }), c = (x) => ({ value: x });
-  const G = P.grass.clone().lerp(P.gold, F.L.grassTint * 0.15), un = { tCol: c(T.col), tNor: c(T.nor), ...fu, uSeed: c(F.L.seed), uGrassA: c(P.leaf.clone().lerp(G, 0.45)), uGrassB: c(G), uEarth: c(P.earth), uRock: c(look.rock || P.stone), uRockD: c(P.stoneDark), uMoss: c(P.moss), uPave: c(look.paveColor || P.stone.clone().lerp(P.earth, 0.12)), uMossy: c(look.mossy ?? 1), uBare: c(look.grass === 0 ? 1 : 0), uPaved: c(look.paved ?? 0), tNorm: c(look.normals), uFlat: c(look.own ? 0 : 1), uPaveL: c(look.hex ? 5 : 4), uPaveS: c(look.hex ? 0.17 : 0.27), uSeamCol: c(P.safe.clone().multiplyScalar(GLOW.seam)), uSeams: c(look.seams || 0), uTime: U.uTime, uWake: U.uWake, uHeal: U.uHeal, uRings: c((look.rings || []).concat(Array(6).fill(new THREE.Vector4(0, 0, 0, 0))).slice(0, 6)) };
-  return keep(patch(m, 'terrain4', (s) => {
+  const G = P.grass.clone().lerp(P.gold, F.L.grassTint * 0.15), un = { tCol: c(T.col), tNor: c(T.nor), ...fu, uSeed: c(F.L.seed), uGrassA: c(P.leaf.clone().lerp(G, 0.45)), uGrassB: c(G), uEarth: c(P.earth), uRock: c(look.rock || P.stone), uRockD: c(P.stoneDark), uMoss: c(P.moss), uPave: c(look.paveColor || P.stone.clone().lerp(P.earth, 0.12)), uMossy: c(look.mossy ?? 1), uBare: c(look.grass === 0 ? 1 : 0), uPaved: c(look.paved ?? 0), tNorm: c(look.normals), uFlat: c(look.own ? 0 : 1), uWall: c(look.wall || 0), uFlash: U.uFlash, uCer: c(P.ceramic), uBrass: c(P.brass), uPaveL: c(look.hex ? 5 : 4), uPaveS: c(look.hex ? 0.17 : 0.27), uSeamCol: c(P.safe.clone().multiplyScalar(GLOW.seam)), uSeams: c(look.seams || 0), uTime: U.uTime, uWake: U.uWake, uHeal: U.uHeal, uRings: c((look.rings || []).concat(Array(6).fill(new THREE.Vector4(0, 0, 0, 0))).slice(0, 6)) };
+  return keep(patch(m, 'terrain5', (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(position,1.0)).xyz; vWn = normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
 precision highp sampler2DArray; varying vec3 vWp; varying vec3 vWn; uniform sampler2DArray tCol, tNor; uniform sampler2D tField; uniform vec4 uField; uniform sampler2D tNorm; uniform float uFlat, uPaveL, uPaveS, uBare, uWater, uMossy, uPaved, uSeams, uTime, uWake, uSeed; uniform vec3 uGrassA, uGrassB, uEarth, uRock, uRockD, uMoss, uPave, uSeamCol; uniform vec4 uRings[6];
 ${HEAL_GLSL}
-float gWet, gRough, gAo; vec3 gN; vec3 gSeam;
+float gWet, gRough, gAo, gMetal = 0.0; vec3 gPl = vec3(0.0); uniform float uWall, uFlash; uniform vec3 uCer, uBrass; vec3 gN; vec3 gSeam;
 vec4 lay(vec2 uv, float l){ return texture(tCol, vec3(uv, l)); }
 vec3 nrm(vec2 uv, float l){ return texture(tNor, vec3(uv, l)).xyz; }`)
       .replace('#include <map_fragment>', /* glsl */`
@@ -34,13 +34,13 @@ vec4 e0 = lay(p * 0.42, 1.0); e0.g *= smoothstep(0.4, 0.68, lay(p * 0.037 + 0.7,
 // rock, projected from the side so cliffs never stretch
 vec3 aw = pow(abs(wn), vec3(5.0)); aw /= aw.x + aw.y + aw.z; vec2 ux = vWp.zy * 0.22, uz = vWp.xy * 0.22, uy = p * 0.22;
 vec4 k0 = lay(ux, 2.0) * aw.x + lay(uz, 2.0) * aw.z + lay(uy, 2.0) * aw.y; vec4 k1 = lay(ux * 0.27 + 0.4, 2.0) * aw.x + lay(uz * 0.27, 2.0) * aw.z + lay(uy * 0.27, 2.0) * aw.y;
-float bed = sin(vWp.y * 2.4 + k1.r * 7.0 + p.x * 0.12) * 0.5 + 0.5; float kt = k0.r * 0.55 + k1.r * 0.45; vec3 rock = mix(uRockD, uRock * 1.12, smoothstep(0.15, 0.85, kt)) * (0.72 + 0.4 * bed) * mix(vec3(1.0), vec3(1.12, 1.0, 0.86), k1.g); vec3 nKx = nrm(ux, 2.0), nKz = nrm(uz, 2.0), nKy = nrm(uy, 2.0);
+float bed = sin(vWp.y * (1.3 + macro) + k1.r * 9.0 + p.x * 0.12) * 0.5 + 0.5; float kt = k0.r * 0.55 + k1.r * 0.45; vec3 rock = mix(uRockD, uRock * 1.12, smoothstep(0.15, 0.85, kt)) * (0.86 + 0.2 * bed * (0.4 + k1.b)) * (0.8 + 0.4 * lay(vWp.xz * 0.013 + vWp.y * 0.02, 3.0).b) * mix(vec3(1.0), vec3(1.12, 1.0, 0.86), k1.g); vec3 nKx = nrm(ux, 2.0), nKz = nrm(uz, 2.0), nKy = nrm(uy, 2.0);
 // moss
 vec4 m0 = lay(p * 0.55, 3.0); vec3 moss = mix(uMoss * 0.45, mix(uMoss, uGrassB, 0.35) * 1.15, m0.r) * (0.85 + 0.3 * macro); vec3 nM = nrm(p * 0.55, 3.0);
 // weights, sharpened by each layer's own height
 float wR = smoothstep(0.16, 0.34, slope + (k0.b - 0.5) * 0.16 + (macro - 0.5) * 0.1);
 float path = clamp(fd.g, 0.0, 1.0), wet = clamp(fd.b, 0.0, 1.0); float wE = max(smoothstep(0.3, 0.62, path + (e0.b - 0.4) * 0.5 - (g0.b - 0.4) * 0.35), smoothstep(0.35, 0.8, wet + (mid - 0.5) * 0.5));
-float bare = (1.0 - smoothstep(0.08, 0.35, fd.a)); float wM = uMossy * bare * smoothstep(0.42, 0.6, mid * 0.6 + macro * 0.5 + (m0.b - 0.5) * 0.3) * (1.0 - wE * 0.8);
+float kn = wR * 0.8 * (1.0 - far * 0.5); float bare = (1.0 - smoothstep(0.08, 0.35, fd.a)); float wM = uMossy * bare * smoothstep(0.42, 0.6, mid * 0.6 + macro * 0.5 + (m0.b - 0.5) * 0.3) * (1.0 - wE * 0.8);
 turf = mix(turf, earth * 0.8 + rock * 0.2, uBare); vec3 col = mix(turf, moss, clamp(wM, 0.0, 1.0)); vec3 nn = mix(mix(nT, nE, uBare), nM, wM); gRough = 0.95;
 col = mix(col, earth, wE); nn = mix(nn, nE, wE);
 // paving on paths, and on ringed courts: xz centre, radius, kind
@@ -54,15 +54,22 @@ pv = smoothstep(0.25, 0.6, pv + (v0.b - 0.5) * 0.45 - sunk * (0.25 + old * 0.75)
 gSeam = uSeamCol * ringLine * pv * uSeams * (0.35 + 0.65 * uWake) * (0.7 + 0.3 * sin(uTime * 0.8 + length(p) * 0.4));
 col = mix(col, col * 0.35, ringLine * pv * uSeams * 0.5);
 vec2 hl = healed(p); { vec2 vq = p * 0.55 + (vec2(mid, macro) - 0.5) * 1.6; float vn = abs(lay(vq * 0.12, 2.0).g - 0.5) * 2.0; float vein = smoothstep(0.075, 0.0, vn) * smoothstep(0.35, 0.6, mid); gSeam += uSeamCol * (hl.y * 0.55 + vein * hl.x * 0.55 * (0.7 + 0.3 * sin(uTime * 0.9 + p.x + p.y))); col = mix(col, col * vec3(0.86, 1.12, 0.92), hl.x * 0.7); }
+if (uWall > 0.0 && wR > 0.01) { // the machine's own walls: plates, brass trim, and bands of light that climb one level for each room woken
+ vec2 wx = vec2(vWp.z, vWp.y), wz = vec2(vWp.x, vWp.y); float side = aw.x / max(aw.x + aw.z, 1e-3); vec4 pl = mix(lay(wz * 0.12, 5.0), lay(wx * 0.12, 5.0), side); vec3 pnx = nrm(wx * 0.12, 5.0) * 2.0 - 1.0, pnz = nrm(wz * 0.12, 5.0) * 2.0 - 1.0; float along = mix(vWp.x, vWp.z, step(0.5, side));
+ float gone = smoothstep(0.54, 0.64, macro * 0.55 + mid * 0.3 + k1.r * 0.25 + (pl.a - 0.5) * 0.22) * uWall; float lv = (vWp.y - 2.3) / 3.9, fl = floor(lv + 0.5), dy = abs(lv - fl) * 3.9, onb = step(-0.5, fl) * step(fl, 3.5), fw = fwidth(vWp.y) * 1.2; float trim = (1.0 - smoothstep(0.24, 0.24 + fw, dy)) * onb, slot = (1.0 - smoothstep(0.075, 0.075 + fw, dy)) * onb;
+ vec3 plate = mix(uCer * 1.5, uCer * 3.6, pl.r) * (1.0 - pl.g * 0.7); plate = mix(plate, uBrass * (0.55 + 0.6 * k0.r), trim * (1.0 - slot)); plate = mix(plate, uCer * 0.5, slot); plate = mix(plate, moss * 0.8, smoothstep(0.6, 0.8, mid + (1.0 - smoothstep(0.0, 3.0, vWp.y)) * 0.25) * 0.7);
+ float keep = 1.0 - gone; float awake = smoothstep(fl * 0.25 + 0.02, fl * 0.25 + 0.24, uWake); float dash = step(0.16, fract(along * 0.42 + fl * 0.37)) * (0.75 + 0.25 * sin(along * 0.5 - uTime * 1.6 + fl)); gSeam += uSeamCol * slot * dash * keep * wR * (0.07 + 1.25 * awake + uFlash);
+ rock = mix(rock, plate, keep); gRough = mix(gRough, mix(0.42, 0.95, gone), wR); gMetal = trim * (1.0 - slot) * keep * wR * step(0.35, k0.r); kn *= mix(1.0, 0.0, keep); gPl = (vec3(0.0, pnx.y, pnx.x) * side + vec3(pnz.x, pnz.y, 0.0) * (1.0 - side)) * keep * wR * 0.7; }
 col = mix(col, rock, wR); // moss creeping over the top of rock
 float cap = wR * smoothstep(0.55, 0.78, wn.y + (k0.b - 0.5) * 0.5) * uMossy; col = mix(col, moss, cap * 0.85);
 // wet shore: darker and shinier, then the bed fades to deep colour
 float shore = 1.0 - smoothstep(0.0, 0.45, vWp.y - uWater + (e0.b - 0.5) * 0.25); gWet = max(shore, wet * wE * 0.45); col *= mix(1.0, 0.52, gWet); gRough = mix(gRough, 0.3, gWet * 0.85);
 col *= mix(0.86, 1.12, macro); gAo = mix(1.0, nn.z, 0.85);
-vec3 bn = vec3((nn.xy * 2.0 - 1.0), 0.0) * (1.0 - far * 0.6); float kn = wR * 0.8 * (1.0 - far * 0.5); vec3 pn = normalize(wn + vec3(bn.x, 0.0, bn.y) * 0.95 * (1.0 - wR)
-  + kn * (vec3(0.0, nKx.y * 2.0 - 1.0, nKx.x * 2.0 - 1.0) * aw.x + vec3(nKz.x * 2.0 - 1.0, nKz.y * 2.0 - 1.0, 0.0) * aw.z + vec3(nKy.x * 2.0 - 1.0, 0.0, nKy.y * 2.0 - 1.0) * aw.y)); gN = pn;
+vec3 bn = vec3((nn.xy * 2.0 - 1.0), 0.0) * (1.0 - far * 0.6); vec3 pn = normalize(wn + vec3(bn.x, 0.0, bn.y) * 0.95 * (1.0 - wR)
+  + gPl + kn * (vec3(0.0, nKx.y * 2.0 - 1.0, nKx.x * 2.0 - 1.0) * aw.x + vec3(nKz.x * 2.0 - 1.0, nKz.y * 2.0 - 1.0, 0.0) * aw.z + vec3(nKy.x * 2.0 - 1.0, 0.0, nKy.y * 2.0 - 1.0) * aw.y)); gN = pn;
 diffuseColor.rgb = col * gAo;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRough;')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = gMetal;')
       .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(gN, 0.0)).xyz);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gSeam;');
   }, un));

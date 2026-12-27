@@ -30,15 +30,10 @@ void main(){
   float c=atmClear(cameraPosition,vW); col=mix(atmHaze(-V)*al,col,c); gl_FragColor=vec4(col,al);
 }`;
 
-export function createWaterSystem(game, renderer, noiseTex, sky, moods) {
+export function createWaterSystem(game, renderer, noiseTex, sky, moods, lod, batch) {
   const live = [], ringData = Array.from({ length: RINGS }, () => new THREE.Vector4(0, 0, 9, 0)); let ringAt = 0, primary = null, clock = 0;
   const views = [0, 1].map(() => ({ rt: null, mat: new THREE.Matrix4(), cam: new THREE.PerspectiveCamera(), frame: 0 }));
-  const meshes = [], hidden = [], ws = new THREE.Vector3(); let listed = -99, tick = 0;
-  // Things that would be specks in the mirror, or are too far away to matter there, are skipped while it is drawn.
-  function thin(eye) {
-    if (tick - listed > 90) { listed = tick; meshes.length = 0; game.scene.traverse((o) => { if (o.isMesh && o.name !== 'water' && o.name !== 'sky') meshes.push(o); }); }
-    hidden.length = 0; for (const o of meshes) { if (!o.visible || !o.frustumCulled) continue; if (o.isInstancedMesh && !o.boundingSphere) o.computeBoundingSphere(); const b = o.isInstancedMesh ? o.boundingSphere : o.geometry.boundingSphere || (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere); if (!b) continue; const s = o.matrixWorld.elements, k = Math.hypot(s[0], s[1], s[2]), r = b.radius * k, d = ws.copy(b.center).applyMatrix4(o.matrixWorld).distanceTo(eye); if (d - r > 95 || (r < 22 && r / d < 0.03)) { o.visible = false; hidden.push(o); } }
-  }
+  let tick = 0;
   const plane = new THREE.Plane(), q = new THREE.Vector4(), cp = new THREE.Vector4(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), up = new THREE.Vector3(), walkers = new WeakMap(), blank = new THREE.Texture();
   const bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
 
@@ -79,9 +74,9 @@ export function createWaterSystem(game, renderer, noiseTex, sky, moods) {
       V.mat.multiplyMatrices(bias, c.projectionMatrix).multiply(c.matrixWorldInverse);
       plane.setFromNormalAndCoplanarPoint(v2.set(0, 1, 0), v3.set(0, L - 0.04, 0)).applyMatrix4(c.matrixWorldInverse); cp.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant); const P = c.projectionMatrix.elements;
       q.set((Math.sign(cp.x) + P[8]) / P[0], (Math.sign(cp.y) + P[9]) / P[5], -1, (1 + P[10]) / P[14]); cp.multiplyScalar(2 / cp.dot(q)); P[2] = cp.x; P[6] = cp.y; P[10] = cp.z + 1; P[14] = cp.w; c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
-      thin(v1.setFromMatrixPosition(camera.matrixWorld)); for (const W of live) W.mesh.visible = false; sky.uniforms.reflected.value = 1; atm[35] = 1; atm[17] = 0;
+      batch.use(3, c, v1.setFromMatrixPosition(camera.matrixWorld), 1.1 / h, 2.2, 0.02, 130); lod.use(v1, 1.1 / h, 2, 0, 0.018, primary.level + 0.04); for (const W of live) W.mesh.visible = false; sky.uniforms.reflected.value = 1; atm[35] = 1; atm[17] = 0;
       renderer.setRenderTarget(V.rt); renderer.clear(); renderer.render(game.scene, c);
-      for (const o of hidden) o.visible = true; for (const W of live) W.mesh.visible = true; sky.uniforms.reflected.value = 0; atm[35] = 0; atm[17] = 1;
+      lod.back(); batch.back(); for (const W of live) W.mesh.visible = true; sky.uniforms.reflected.value = 0; atm[35] = 0; atm[17] = 1;
     },
     bind(i, sun) { for (const W of live) { const u = W.u, V = views[i], on = W === primary && V.rt; u.reflOn.value = on ? 1 : 0; if (on) { u.reflTex.value = V.rt.texture; u.reflMat.value.copy(V.mat); } u.ambient.value = moods.now.ambient; const map = sun.shadow.map; u.shadowOn.value = map ? 1 : 0; if (map) { u.shadowTex.value = map.texture; u.shadowMat.value.copy(sun.shadow.matrix); } } },
   };
