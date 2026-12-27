@@ -4,9 +4,8 @@ import { levels } from './levels.js';
 import { createField } from './field.js';
 import { fieldTexture, fieldUniforms, terrainMaterial, buildTerrain } from './terrain.js';
 import { buildGrass } from './grass.js';
-import { buildWater } from './water.js';
 import { createEnv } from './env.js';
-import { U, clearBin } from './shared.js';
+import { U, clearBin, keep } from './shared.js';
 import { dress } from './places/index.js';
 
 export function create(game) {
@@ -30,19 +29,19 @@ export function create(game) {
     F.confine(pos, 0.5 - r * 0.5);
   };
   api.load = (id) => {
-    api.unload(); const L = api.level = levels[id]; F = api.field = createField(L); api.waterLevel = L.water; U.uWake.value = 0;
-    env.set(L.mood, true); game.render?.setMood?.(L.mood); env.build(root, L);
+    api.unload(); const L = api.level = levels[id]; F = api.field = createField(L); F.noReflect = (o) => game.render?.noReflect?.(o) || o; api.waterLevel = L.water; U.uWake.value = 0;
+    game.render?.setMood?.(L.mood, 0); env.build(root, L);
     const ctx = { game, api, root, F, L, U, fu: fieldUniforms(F, fieldTexture(F)), colliders: api.colliders, live, env };
     const look = dress.look(ctx); buildTerrain(F, terrainMaterial(F, ctx.fu, look), root); dress.build(ctx);
-    if (look.grass !== 0) buildGrass(F, ctx.fu, root, look.grass || 1); if (look.water !== null) api.water = buildWater(F, ctx.fu, root, look.water);
+    if (look.grass !== 0) buildGrass(F, ctx.fu, root, look.grass || 1); api.water = game.render.createWater({ size: 1400, level: L.water, x: F.x0 + F.nx / 2, z: F.z0 + F.nz / 2, bedSize: Math.max(F.nx, F.nz), bed: (x, z) => (x < F.x0 || z < F.z0 || x > F.x0 + F.nx || z > F.z0 + F.nz ? L.water - 5 : F.ground(x, z)), ...look.water }); keep(api.water.geometry); keep(api.water.material); root.add(api.water);
+    // The mirror pass only draws what reads in a reflection
+    const mirror = look.mirror || /^(mountains|ruin-stone|ruin-wood|moon|)$/; root.traverse((o) => { if (o.isMesh && o !== api.water && !mirror.test(o.name)) F.noReflect(o); });
     root.traverse((o) => { if (o.matrixAutoUpdate && !o.userData.moves) { o.updateMatrix(); if (o.isMesh) o.matrixAutoUpdate = false; } });
   };
   api.unload = () => { for (const l of live) l.dispose?.(); live.length = 0; root.traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); root.clear(); clearBin(); api.colliders.length = 0; grid.clear(); loose.length = 0; seen = 0; };
-  api.setMood = (n) => env.set(n);
-  for (const [e, m] of [['raid:start', 'night'], ['raid:won', 'day'], ['raid:lost', 'day']]) game.events.on(e, () => env.set(m));
   api.update = (dt) => {
     const t = game.time; U.uTime.value = t; const a = 0.64 + Math.sin(t * 0.05) * 0.5, g = 0.5 + 0.3 * Math.sin(t * 0.31) + 0.2 * Math.sin(t * 0.83 + 1); wind.x = Math.cos(a); wind.z = Math.sin(a); wind.gust = g; U.uWind.value.set(wind.x, wind.z, g, 0);
-    U.uP0.value.copy(game.players[0].pos); U.uP1.value.copy(game.players[1].pos); env.update(dt); for (const l of live) l.update?.(dt, t);
+    U.uP0.value.copy(game.players[0].pos); U.uP1.value.copy(game.players[1].pos); env.update(); for (const l of live) l.update?.(dt, t);
   };
   return api;
 }

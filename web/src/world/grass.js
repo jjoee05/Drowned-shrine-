@@ -10,7 +10,7 @@ function clump(blades, segs, spread, seed) { // tapered curved blades; x = side,
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('blade', new THREE.Float32BufferAttribute(bl, 2)); g.setIndex(idx); return g;
 }
 export function buildGrass(F, fu, root, dens = 1) {
-  const G = P.grass.clone().lerp(P.gold, F.L.grassTint * 0.7);
+  const G = P.grass.clone().lerp(P.gold, F.L.grassTint * 0.22);
   const layer = (R, n, geo, near, far, tall) => {
     const r = rng(R), off = new Float32Array(n * 4), side = Math.ceil(Math.sqrt(n)); for (let i = 0; i < n; i++) { off[i * 4] = ((i % side) + r()) / side; off[i * 4 + 1] = (Math.floor(i / side) + r()) / side; off[i * 4 + 2] = r(); off[i * 4 + 3] = r(); }
     geo.setAttribute('off', new THREE.InstancedBufferAttribute(off, 4)); geo.instanceCount = n; keep(geo);
@@ -27,7 +27,7 @@ void place(){ vec3 f = -vec3(viewMatrix[0][2], 0.0, viewMatrix[2][2]); f = norma
         .replace('#include <begin_vertex>', `vec3 lp = rt * position * vec3(1.0 + gS * 0.35, 1.0, 1.0 + gS * 0.35); lp *= gS; float t = blade.x; vec3 wd = windAt(gRoot, 0.34 * t * t * gS); lp += wd;
  for (int i = 0; i < 2; i++) { vec3 pp = i == 0 ? uP0 : uP1; vec2 dv = gRoot.xz + lp.xz - pp.xz; float dd = length(dv) + 1e-3; float ps = (1.0 - smoothstep(0.25, 1.15, dd)) * (1.0 - smoothstep(0.5, 1.6, abs(pp.y - gRoot.y))); lp.xz += dv / dd * ps * 0.55 * t; lp.y *= 1.0 - ps * 0.62 * t; }
  vec3 transformed = gS < 0.05 ? vec3(0.0, -1e4, 0.0) : gRoot + lp; vB = blade; float br = texture2D(tField, (gRoot.xz * 0.37 - uField.xy) / uField.zw).b; float pt = sin(gRoot.x * 0.11 + sin(gRoot.z * 0.07) * 3.0) * 0.5 + 0.5;
- vTint = mix(uGA, uGB, clamp(blade.y * 0.5 + pt * 0.55, 0.0, 1.0)); vTint = mix(vTint, uGC, smoothstep(0.55, 1.0, t) * (0.3 + 0.5 * off.z)) * (0.42 + 0.8 * t); vTint *= 1.0 + 0.25 * wd.x * 3.0 * t;`);
+ vTint = mix(uGA, uGB, clamp(blade.y * 0.5 + pt * 0.55, 0.0, 1.0)); vTint = mix(vTint, uGC, smoothstep(0.6, 1.0, t) * (0.25 + 0.55 * off.z)) * (0.42 + 0.8 * t); vTint *= 1.0 + 0.25 * wd.x * 3.0 * t;`);
       s.vertexShader = s.vertexShader.replace('uniform vec3 uGA', 'uniform vec3 uGA').replace('#include <shadowmap_vertex>', '#include <shadowmap_vertex>');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vB; varying vec3 vTint; uniform vec3 uSunDir, uSunCol;').replace('#include <map_fragment>', 'diffuseColor.rgb = vTint;')
         .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;')
@@ -36,7 +36,7 @@ void place(){ vec3 f = -vec3(viewMatrix[0][2], 0.0, viewMatrix[2][2]); f = norma
  float bk = pow(max(dot(-geometryViewDir, directionalLights[0].direction), 0.0), 3.0); reflectedLight.directDiffuse += vTint * directionalLights[0].color * (0.05 + bk * 0.4) * vB.x;
  #endif`);
     }, { ...U, ...fu, uGA: { value: P.leaf.clone().lerp(G, 0.3) }, uGB: { value: G }, uGC: { value: P.gold.clone().lerp(P.grass, 0.35 * (1 - F.L.grassTint)) } });
-    const mesh = new THREE.Mesh(geo, m); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.name = 'grass'; root.add(mesh);
+    const mesh = new THREE.Mesh(geo, m); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.name = 'grass'; F.noReflect(mesh); root.add(mesh);
   };
   layer(26, Math.round(1500 * dens), clump(10, 2, 0.46, 3), 0, 17, 1.0);
   layer(76, Math.round(3600 * dens), clump(5, 1, 0.8, 4), 11, 50, 1.15);

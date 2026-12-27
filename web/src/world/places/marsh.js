@@ -5,7 +5,7 @@ import { growTree, leafMaterial } from '../trees.js';
 import { V } from '../kit.js';
 import { scatter } from '../scatter.js';
 import { fireflies, petals, mist, birds, fish } from '../life.js';
-export const look = () => ({ mossy: 0.8, water: { clear: 1.5 } });
+export const look = () => ({ mossy: 0.8, water: { calm: 0.8 } });
 export function build(ctx) {
   const { F, K, L, B, root, colliders, game } = ctx, a = F.by.tree, tx = a.x + 3, tz = a.z - 11.5, ty = F.ground(tx, tz);
   // the Lantern Tree

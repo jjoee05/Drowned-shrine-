@@ -54,7 +54,7 @@ export class Batch {
   // o: { tint, moss, flat } tint multiplies the material colour
   add(kind, m, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0, o = {}) {
     const M = this.top().clone().multiply(new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), V(1, 1, 1))), e = M.elements, C = this.cell, k = kind + '|' + Math.floor(e[12] / C) + '|' + Math.floor(e[14] / C);
-    if (!this.g.has(k)) this.g.set(k, { kind, p: [], n: [], c: [], u: [], i: [] }); const q = this.g.get(k), base = q.p.length / 3, v = V(0, 0, 0), w = V(0, 0, 0), N3 = new THREE.Matrix3().setFromMatrix4(M), t = o.tint ?? 1, moss = kind === 'stone' || kind === 'bone' ? (o.moss ?? this.moss) : 0, F = this.F, ao0 = o.ao ?? 1;
+    if (!this.g.has(k)) this.g.set(k, { kind, p: [], n: [], c: [], u: [], i: [] }); const q = this.g.get(k), base = q.p.length / 3, v = V(0, 0, 0), w = V(0, 0, 0), N3 = new THREE.Matrix3().setFromMatrix4(M), t = o.tint ?? 1, moss = kind === 'stone' || kind === 'bone' ? (o.moss ?? this.moss) * 0.35 : 0, F = this.F, ao0 = o.ao ?? 1;
     for (let i = 0; i < m.p.length; i += 3) {
       v.set(m.p[i], m.p[i + 1], m.p[i + 2]).applyMatrix4(M); w.set(m.n[i], m.n[i + 1], m.n[i + 2]).applyMatrix3(N3).normalize(); q.p.push(v.x, v.y, v.z); q.n.push(w.x, w.y, w.z);
       const h = v.y - F.ground(v.x, v.z), g = Math.min(1, Math.max(0, h / 1.3)), ao = (0.52 + 0.48 * Math.sqrt(g)) * (0.86 + 0.14 * w.y) * ao0, no = noise(v.x * 0.9 + v.y * 0.7, v.z * 0.9 - v.y * 0.5, 5), tone = t * ao * (0.82 + 0.36 * noise(v.x * 0.35 + 9, v.z * 0.35 + v.y * 0.4, 8));

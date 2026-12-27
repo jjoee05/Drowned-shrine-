@@ -1,6 +1,4 @@
 // Dresses each level: shared work first (paths, gates, lamps, plants), then the place's own scenery.
-import * as THREE from 'three';
-import { PALETTE as P } from '../../core/art.js';
 import { Batch } from '../kit.js';
 import { ruins } from '../ruins.js';
 import { seamMaterial, buildLamps, buildGateSkin, waking, secrets } from '../magic.js';
@@ -8,7 +6,7 @@ import { spray } from '../life.js';
 import { keep } from '../shared.js';
 import * as home from './home.js'; import * as marsh from './marsh.js'; import * as stair from './stair.js'; import * as hall from './hall.js'; import * as pool from './pool.js';
 const PLACE = { lake: home, marsh, cliff: stair, hall, pool };
-export function materials(game) { const own = { ceramic: () => new THREE.MeshStandardMaterial({ color: P.ceramic.clone().multiplyScalar(1.7), roughness: 0.42, metalness: 0, vertexColors: true }), seam: () => seamMaterial() }, c = {}; return (k) => (c[k] ||= own[k] ? keep(own[k]()) : game.render.material(k, { vertexColors: true })); }
+export function materials(game) { const own = { seam: () => seamMaterial() }, c = {}; return (k) => (c[k] ||= own[k] ? keep(own[k]()) : game.render.material(k === 'plank' ? 'wood' : k, { vertexColors: true, ...(k === 'plank' ? { grain: 'x' } : {}), ...(k === 'ceramic' || k === 'brass' ? { space: 'local', moss: 0.12 } : {}) })); }
 export const dress = {
   look: (ctx) => PLACE[ctx.L.style].look(ctx),
   build(ctx) {

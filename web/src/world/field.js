@@ -12,12 +12,13 @@ const EDGE = {
     const bed = mix(H, W - 1.1 - 0.5 * n, sm(0.1, 3.4, d)), bank = H + (1 - Math.exp(-d / 9)) * 3.4 * n + (fbm(x * 0.09, z * 0.09, { seed: s + 9, octaves: 3 }) - 0.5) * sm(1, 6, d) * 1.6;
     return mix(bed, bank, land * sm(0, 2, d)) * (1 - far) + far * (3 + 17 * fbm(x * 0.02, z * 0.02, { seed: s + 5, octaves: 4 }));
   },
-  cliff: (x, z, d, H, W, s) => {
+  cliff: (x, z, d0, H, W, s) => {
+    const d = Math.max(0, d0 - 2.6 * sm(0.4, 3, d0) * (1 - Math.abs(fbm(x * 0.13 + 7, z * 0.13, { seed: s + 11, octaves: 3 }) * 2 - 1) * 1.9));
     const n = fbm(x * 0.022, z * 0.022, { seed: s, octaves: 3 }), up = sm(0.47, 0.53, n), r = fbm(x * 0.12, z * 0.12, { seed: s + 3, octaves: 4 });
     const e = sm(0.3, 2.6 + r * 3, d), step2 = sm(6 + r * 5, 9 + r * 6, d), drop = mix(H, Math.max(W - 2, H - 15 - 5 * r), e), rise = H + e * (5.5 + 3 * r) + step2 * (6 + 6 * r) + sm(18, 50, d) * 16 * r;
     return mix(drop, rise, up);
   },
-  hall: (x, z, d, H, W, s) => H + sm(0.6, 2.4, d) * 17 + (fbm(x * 0.15, z * 0.15, { seed: s, octaves: 3 }) - 0.5) * sm(1, 3, d) * 3,
+  hall: (x, z, d0, H, W, s) => { const d = Math.max(0, d0 - 1.7 * sm(0.5, 2, d0) * fbm(x * 0.3, z * 0.3, { seed: s + 11, octaves: 3 })); return H + sm(0.6, 2.4, d) * 17 + (fbm(x * 0.15, z * 0.15, { seed: s, octaves: 3 }) - 0.5) * sm(1, 3, d) * 3; },
   pool: (x, z, d, H, W, s) => { const r = fbm(x * 0.05, z * 0.05, { seed: s, octaves: 4 }); return H + sm(1, 7, d) * (0.9 + r * 1.2) + sm(9, 40, d) * 20 * r * (1 - Math.exp(-(x * x) / 1400) * (z < 0 ? 1 : 0.3)) - (z < 0 ? sm(7, 26, d) * Math.exp(-(x * x) / 1400) * 5 : 0); },
 };
 
@@ -89,5 +90,5 @@ export function createField(L) {
   }
   const infoAt = (x, z, c) => { const i = Math.round(x - x0), j = Math.round(z - z0); return i < 0 || j < 0 || i >= vx || j >= vz ? (c === 3 ? 99 : 0) : info[(j * vx + i) * 4 + c]; };
   const slopeAt = (x, z) => Math.hypot(ground(x + 0.7, z) - ground(x - 0.7, z), ground(x, z + 0.7) - ground(x, z - 0.7)) / 1.4;
-  return { L, areas: A, by, links, x0, z0, nx, nz, vx, vz, H, info, decks, ground, heightAt, infoAt, slopeAt, edge, confine, onLink, linkY };
+  return { noReflect: (o) => o, L, areas: A, by, links, x0, z0, nx, nz, vx, vz, H, info, decks, ground, heightAt, infoAt, slopeAt, edge, confine, onLink, linkY };
 }

@@ -3,7 +3,7 @@ import { PALETTE as P } from '../../core/art.js';
 import { V } from '../kit.js';
 import { scatter } from '../scatter.js';
 import { fireflies, petals, mist, birds, waterfall } from '../life.js';
-export const look = () => ({ mossy: 1, paved: 1, rock: P.stone, water: { clear: 0.9 } });
+export const look = () => ({ mirror: /^(mountains|)$/, mossy: 1, paved: 1, rock: P.stone, water: { calm: 1.2 } });
 export function build(ctx) {
   const { F, K, L } = ctx, TAU = 6.283; ctx.gateScale = 1.35;
   // falls: look around each terrace for a wall of rock above it or a drop below it, and drape water over the real ground
