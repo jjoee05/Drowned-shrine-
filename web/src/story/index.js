@@ -35,7 +35,8 @@ export function createStory(game) {
     if (sceneId === 'home') { if (once('opening') && !old) { start = 'opening'; FIRST.forEach((text, i) => later(i ? 5.2 : 1.6, () => show.tell({ who: HEART, text, seconds: 5 }))); } else if (free() && once('lower')) { start = 'lower'; game.world.water.position.y = game.world.waterLevel + 0.55; } homecoming(); } else if (once('arrive-' + sceneId)) start = 'arrive-' + sceneId;
   });
   game.events.on('scene:leave', () => { cinema.stop(true); stones.stop(); show.hush(); queue.length = 0; start = null; freed = 0; });
-  game.events.on('raid:won', homecoming); game.events.on('world:rest', talk); game.events.on('enemies:freed', () => { if (!game.test && once('ending')) freed = 0.01; });
+  game.events.on('raid:start', () => { stones.stop(); show.hush(); }); game.events.on('raid:won', homecoming); // the night has the screen; lines wait for dawn
+  game.events.on('world:rest', talk); game.events.on('enemies:freed', () => { if (!game.test && once('ending')) freed = 0.01; });
   const api = {
     save, show, stones, cinema, film, get step() { return step(); },
     pages(all = false) {
@@ -49,7 +50,7 @@ export function createStory(game) {
     update(dt) {
       if (start && !(start === 'lower' && reading())) { const id = start; start = null; film(id); } if (freed) { freed += dt; if (freed > 2.2 && !game.cameras.rigs.some((r) => r.override)) { freed = 0; film('ending'); } }
       cinema.update(dt); show.update(dt); stones.update(dt, cinema.on);
-      if (queue.length && !cinema.on && !stones.playing && !reading() && (queue[0].wait -= dt) <= 0) queue.shift().fn();
+      if (queue.length && !cinema.on && !stones.playing && !game.base?.raidActive && !reading() && (queue[0].wait -= dt) <= 0) queue.shift().fn();
     },
   };
   return api;

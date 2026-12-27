@@ -10,7 +10,7 @@ export function build({ S, J, K, cloth, tier }) {
   const { k, up } = K, r = S.rand;
   for (const n of ['L', 'R']) {
     const s = n === 'L' ? 1 : -1;
-    K.leg(n, { color: shade(C.bark, { l: 0.02, wash: C.earth, by: 0.4 }), girth: 1.2, bootColor: hide, boot: 0.36, cuff: 0.012, wrap: { at: [[0.3, 0.15], [0.25, -0.18], [0.2, 0.16], [0.15, -0.12]], color: shade(C.bone, { l: -0.24, s: -0.06 }), kind: 'cloth', h: 0.02 } });
+    K.leg(n, { color: shade(C.bark, { l: 0.02, wash: C.earth, by: 0.4 }), girth: 1.2, cut: 0.78, bootColor: hide, boot: 0.36, cuff: 0.012, wrap: { at: [[0.3, 0.15], [0.25, -0.18], [0.2, 0.16], [0.15, -0.12]], color: shade(C.bone, { l: -0.24, s: -0.06 }), kind: 'cloth', h: 0.02 } });
     for (let i = 0; i < 11; i++) { const a = i / 11 * P * 2, f = J['shin' + n], c = 0.068 * k; S.tuft([f.x + sin(a) * c, f.y * 0.76, f.z - 0.014 + cos(a) * c], [sin(a) * 0.5, -1, cos(a) * 0.5], 0.085, 0.03, { color: shade(fur, { l: (r() - 0.5) * 0.05 }), skin: () => [[B['shin' + n], 1]], up: [sin(a), 0, cos(a)], segs: 2 }); }
     K.sleeve(n, { color: (t) => (t < 0.3 ? fur : tunic), ease: 0.02, girth: 1.12, to: 0.78, rows: 18, wear: 0.06, shape: (t, a) => 1 + 0.045 * sin(t * 40 + cos(a) * 3) * step(0.3, 0.8, t) }); K.sleeve(n, { from: 0.56, to: 0.97, ease: 0.017, girth: 1.08, rows: 8, color: hide, kind: 'leather', wear: 0.4 }); K.hand(n, { color: skin, kind: 'skin', size: 1.14, loose: n === 'L' });
     // Pelt over the shoulder and upper arm. It rides on the arm, so a raised arm stays furred.
@@ -22,7 +22,7 @@ export function build({ S, J, K, cloth, tier }) {
   K.torso({ from: 1.0, to: 1.47, girth: 1.14, ease: 0.016, color: tunic, wear: 0.06, shape: (t, a) => 1 + 0.012 * sin(a * 9 + t * 5) });
   // Tunic skirt, front and back.
   const srest = (u, v) => { const a = u * P * 2, w = v ** 0.9; return [sin(a) * lerp(0.182, 0.27, w) * k, lerp(up(1.04), up(0.56), v), cos(a) * lerp(0.14, 0.245, w) * k]; };
-  const legs = [['hips', 'spine', 0.14], ['thighL', 'shinL', 0.126, 0.092], ['shinL', 'footL', 0.085, 0.07], ['thighR', 'shinR', 0.126, 0.092], ['shinR', 'footR', 0.095, 0.085], ['footL', 'toeL', 0.085, 0.07], ['footR', 'toeR', 0.085, 0.07]];
+  const legs = [['hips', 'spine', 0.14], ['thighL', 'shinL', 0.095, 0.092], ['shinL', 'footL', 0.085, 0.07], ['thighR', 'shinR', 0.095, 0.092], ['shinR', 'footR', 0.095, 0.085], ['footL', 'toeL', 0.085, 0.07], ['footR', 'toeR', 0.085, 0.07]];
   const skirt = cloth({ name: 'skirt', cols: 14, rows: 5, closed: true, pins: 1, rest: srest, lean: 0.55, wind: 0.5, quick: [18, 11], hold: 0.3, bones: (u, v) => { const f = 0.45 * v, l = 0.5 + 0.5 * sin(u * P * 2); return [[B.hips, 1 - f], [B.thighL, f * l], [B.thighR, f * (1 - l)]]; }, hits: legs });
   const sf = (u, v) => 0.012 * step(0, 0.5, v) * sin(u * P * 2 * 13), sh = (u) => 0.95 + 0.05 * sin(u * 40) * sin(u * 17); S.panel(skirt, { nu: 64, nv: 7, color: tunic, lining, fold: sf, hem: sh, thick: 0.012, wear: (u, v) => step(0.8, 1, v) * 0.8 }); S.panel(skirt, { nu: 64, nv: 2, v: [0.74, 0.88], track: true, single: true, lift: 0.003, fold: sf, hem: sh, color: shade(tunic, { l: -0.05 }), emb: (u, v) => [u * 24, ((v / sh(u)) - 0.81) / 0.07, 1] });
   // Belt of braided cord with a carved bone clasp, skulls and charms.

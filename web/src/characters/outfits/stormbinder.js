@@ -23,7 +23,7 @@ export function build({ S, J, K, cloth, tier }) {
   // Two coat halves with a vent at the back.
   const rest = (s) => (u, v) => { const a = s > 0 ? lerp(0.2, P + 0.12, u) : lerp(P - 0.12, 2 * P - 0.2, u), w = v ** 0.85, back = (1 - cos(a)) / 2, rx = lerp(0.152, 0.27, w) * k, rz = lerp(0.112, 0.25, w) * k; return [sin(a) * rx + s * back * v * 0.02, lerp(y0, up(hem), v), cos(a) * rz - 0.004 - back * v * 0.05 - (s > 0 ? 0 : 0.006)]; };
   for (const s of [1, -1]) {
-    const sh = cloth({ name: 'coat', cols: 8, rows: 8, pins: 1, rest: rest(s), lean: 1, wind: 1, bones: (u, v) => { const front = Math.abs((s > 0 ? u : 1 - u) - 0) < 0.4 ? 1 : 0.4, th = 0.28 * front * step(0, 0.35, v); return [[B.hips, 1 - th], [s > 0 ? B.thighL : B.thighR, th]]; }, hits: [['hips', 'spine', 0.12], ['thighL', 'shinL', 0.108, 0.088], ['shinL', 'footL', 0.098, 0.088], ['thighR', 'shinR', 0.108, 0.088], ['shinR', 'footR', 0.098, 0.088]] });
+    const sh = cloth({ name: 'coat', cols: 8, rows: 8, pins: 1, rest: rest(s), lean: 1, wind: 1, bones: (u, v) => { const front = Math.abs((s > 0 ? u : 1 - u) - 0) < 0.4 ? 1 : 0.4, th = 0.28 * front * step(0, 0.35, v); return [[B.hips, 1 - th], [s > 0 ? B.thighL : B.thighR, th]]; }, hits: [['hips', 'spine', 0.142, 0.135], ['thighL', 'shinL', 0.108, 0.088], ['shinL', 'footL', 0.098, 0.088], ['thighR', 'shinR', 0.108, 0.088], ['shinR', 'footR', 0.098, 0.088]] });
     const r = S.rand, notch = Array.from({ length: 34 }, () => r()), cut = (u) => { const x = u * 32, i = Math.floor(x), f = x - i, a = notch[i], b = notch[i + 1] ?? a; return 1 - 0.05 * (a + (b - a) * f) - (a > 0.8 ? 0.13 * (1 - Math.abs(f - 0.5) * 2) : 0) - 0.05 * (0.5 + 0.5 * sin(u * 7 + s)); };
     const fold = (u, v) => 0.017 * k * step(0, 0.5, v) * sin(u * 26 + s) + 0.006 * sin(u * 61 + v * 5) * v;
     S.panel(sh, { nu: 46, nv: 13, hem: cut, fold, thick: 0.013, color: (u, v) => (v > 0.93 ? shade(coat, { l: -0.02, wash: C.earth, by: 0.25 }) : coat), lining: ochre, wear: (u, v) => step(0.82, 1.0, v / cut(u)) * 0.95 + (u < 0.02 || u > 0.98 ? 0.35 : 0) });
@@ -56,10 +56,10 @@ export function build({ S, J, K, cloth, tier }) {
 }
 // The ring drifts, then spins up and opens when power runs through it.
 export function animator({ J, props, up }) {
-  let turn = 0, flare = 0; const R = props.length - 1, k = J.k;
-  return (m, dt) => { const chest = m.rig.quat[B.chest], c = m.rig.pos[B.chest]; flare += (Math.max(m.power, m.speed > 5 ? 0.12 : 0) - flare) * Math.min(1, dt * 9); turn += dt * (0.22 + flare * 5);
-    for (let i = 0; i < R; i++) { const a = turn + i / R * P * 2, bob = sin(m.time * 1.3 + i * 1.9) * 0.012, r = 0.43 * k + flare * 0.13 + bob; m.vec.set(sin(a) * r, up(1.36) - J.chest.y + cos(a) * r, -0.25 * k - flare * 0.05 - bob).applyQuaternion(chest).add(c); m.euler.set(0.14 + flare * 0.25, 0, -a, 'ZXY'); m.quat.setFromEuler(m.euler).premultiply(chest); m.setProp(props[i], m.vec, m.quat, 1); }
-    m.vec.set(0, up(1.36) - J.chest.y, -0.25 * k - flare * 0.08).applyQuaternion(chest).add(c); m.euler.set(0.05 * sin(m.time * 0.7), 0, turn * 0.7, 'XYZ'); m.quat.setFromEuler(m.euler).premultiply(chest); m.setProp(props[R], m.vec, m.quat, 1 + flare * 0.2); };
+  const S = new Float64Array(2); const R = props.length - 1, k = J.k;
+  return (m, dt) => { const chest = m.rig.quat[B.chest], c = m.rig.pos[B.chest]; S[1] += (Math.max(m.power, m.speed > 5 ? 0.12 : 0) - S[1]) * Math.min(1, dt * 9); S[0] += dt * (0.22 + S[1] * 5);
+    for (let i = 0; i < R; i++) { const a = S[0] + i / R * P * 2, bob = sin(m.time * 1.3 + i * 1.9) * 0.012, r = 0.43 * k + S[1] * 0.13 + bob; m.vec.set(sin(a) * r, up(1.36) - J.chest.y + cos(a) * r, -0.25 * k - S[1] * 0.05 - bob).applyQuaternion(chest).add(c); m.euler.set(0.14 + S[1] * 0.25, 0, -a, 'ZXY'); m.quat.setFromEuler(m.euler).premultiply(chest); m.setProp(props[i], m.vec, m.quat, 1); }
+    m.vec.set(0, up(1.36) - J.chest.y, -0.25 * k - S[1] * 0.08).applyQuaternion(chest).add(c); m.euler.set(0.05 * sin(m.time * 0.7), 0, S[0] * 0.7, 'XYZ'); m.quat.setFromEuler(m.euler).premultiply(chest); m.setProp(props[R], m.vec, m.quat, 1 + S[1] * 0.2); };
 }
 function head(S, K, k) {
   const { skull, headSkin, hy, HH } = K; K.head({ color: skin, fine: true });
