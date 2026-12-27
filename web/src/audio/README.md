@@ -11,3 +11,5 @@ No sound files. `bank.js` holds every sound as a recipe, `dsp.js` the tools, `wo
 - Silent with `?test=1` unless `game.audioTest = true` is set before a button is pressed.
 
 **Staged moments (job 4).** `combat:cue {name, pos, player}`. Each sound begins with a breath and a short silence, so send the cue this long *before* the picture lands: `finish.*` 0.17 s, `skytear` 0.42 s, `implode` 0.93 s, `breach` 0.95 s, `toll` 0, `herd` 0 (runs 3.2 s, loudest in the middle). Set `game.combat.cues = true` and the older finisher sound steps aside.
+
+**Later additions.** `late.js` holds the held block (one per class), guard break, rain (follows `world.weather.rain`), building, chests, blasts, champions, memories. A hit with `blocked: true` never plays `hurt`. Add new ones there: a recipe in `recipes()`, a listener in `hear()`.

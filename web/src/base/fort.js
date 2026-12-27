@@ -31,7 +31,7 @@ export function createFort(game, base) {
   const block = (x, z, hx, hz, yaw, top) => { const c = { x, z, hx, hz, yaw, top: h(x, z) + top }; game.world.colliders.push(c); solid.push(c); }, round = (x, z, r, top) => { const c = { x, z, r, top: h(x, z) + top }; game.world.colliders.push(c); solid.push(c); };
   function stand(L, want, r, make, hold, face) { const s = site(L, want[0], want[1], r); if (!s) return null; spots.push(s); const yaw = s.yaw = face ?? Math.atan2(-s.x, -s.z); put(make, s.x, s.z, yaw, -0.03); hold?.(s, yaw); return { ...s, yaw }; }
   return {
-    get level() { return level(); }, spots, get sites() { return spots.length; },
+    get level() { return level(); }, floors: () => spots.slice(0, 2).map((s, i) => ({ x: s.x, z: s.z, hx: i ? 2 : 3.2, hz: i ? 1.6 : 2.9, yaw: s.yaw || 0 })), spots, get sites() { return spots.length; },
     // Anything placed later (the straw knight, flowers) can ask whether a spot is taken.
     taken: (x, z, r = 1) => spots.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + r) || Math.abs(Math.hypot(x, z) - R) < 1.2,
     load(L) {

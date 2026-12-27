@@ -12,11 +12,11 @@ const C = (h) => new THREE.Color(h);
 const EXTRA = {
   // mist: strength of light shafts. mie: glow round the sun. moon: size of the disc in radians, 0 hides it. moonLit: brightness. moonAir: how much daylight veils it.
   // memory: how clearly the water remembers the drowned city. shadow/high: colour grade for dark and bright tones.
-  day:   { rim: 0.34, air: 0.56, low: 0.16, mist: 1.5, mie: 1.25, phys: 0.55, cloud: 0.05, cloudShadow: 0.4, stars: 0, moon: 0.15, moonLit: 0.62, moonAir: 0.42, hills: 1, memory: 0.62, bounce: C(PALETTE.earth).lerp(C(PALETTE.gold), 0.45).multiplyScalar(1.5), shadow: C('#8e98a3'), high: C('#ffd694'), sat: 1.16, contrast: 1.15, bloom: 0.6, vignette: 0.24, envBoost: 2.0 },
-  dusk:  { rim: 0.45, air: 0.5, low: 0.16, mist: 0.9, mie: 1.5, phys: 0.5, cloud: 0.1, cloudShadow: 0.25, stars: 0.12, moon: 0.15, moonLit: 0.75, moonAir: 0.3, hills: 1, memory: 0.85, bounce: C(PALETTE.earth), shadow: C('#7186b0'), high: C('#ffdcb8'), sat: 0.95, contrast: 1.12, bloom: 0.65, vignette: 0.3, envBoost: 2.9 },
-  night: { rim: 0.5, air: 0.6, low: 0.16, mist: 0.7, mie: 0.35, phys: 0, cloud: -0.01, cloudShadow: 0.25, stars: 1, moon: 0.15, moonLit: 0.95, moonAir: 0.06, hills: 1, memory: 1, bounce: C('#3f5f78'), shadow: C('#5f86a8'), high: C('#e6efff'), sat: 0.82, contrast: 1.06, bloom: 0.8, vignette: 0.34, envBoost: 7.4 },
-  cave:  { rim: 0.55, air: 0.6, low: 0.16, mist: 4.5, mie: 0.12, phys: 0, cloud: 0, cloudShadow: -0.85, stars: 0, moon: 0, moonLit: 0, moonAir: 0, hills: 0, memory: 0.9, bounce: C(PALETTE.stoneDark).lerp(C(PALETTE.gold), 0.25), shadow: C('#6f8fb4'), high: C('#ffe2b4'), sat: 0.96, contrast: 1.14, bloom: 0.9, vignette: 0.34, envBoost: 15 },
-  boss:  { rim: 0.6, air: 0.5, low: 0.16, mist: 0.9, mie: 0.5, phys: 0, cloud: 0.03, cloudShadow: 0.3, stars: 0.8, moon: 0.19, moonLit: 1.0, moonAir: 0.05, hills: 1, memory: 1, bounce: C('#3f5f78'), shadow: C('#6d8db8'), high: C('#f2f4ff'), sat: 0.85, contrast: 1.1, bloom: 0.8, vignette: 0.34, envBoost: 3.0 },
+  day:   { rim: 0.34, foe: 0, air: 0.56, low: 0.16, mist: 1.5, mie: 1.25, phys: 0.55, cloud: 0.05, cloudShadow: 0.4, stars: 0, moon: 0.15, moonLit: 0.62, moonAir: 0.42, hills: 1, memory: 0.62, bounce: C(PALETTE.earth).lerp(C(PALETTE.gold), 0.45).multiplyScalar(1.5), shadow: C('#8e98a3'), high: C('#ffd694'), sat: 1.16, contrast: 1.15, bloom: 0.6, vignette: 0.24, envBoost: 2.0 },
+  dusk:  { rim: 0.36, foe: 0.15, air: 0.5, low: 0.16, mist: 0.9, mie: 1.5, phys: 0.5, cloud: 0.1, cloudShadow: 0.25, stars: 0.12, moon: 0.15, moonLit: 0.75, moonAir: 0.3, hills: 1, memory: 0.85, bounce: C(PALETTE.earth), shadow: C('#7186b0'), high: C('#ffdcb8'), sat: 0.95, contrast: 1.12, bloom: 0.65, vignette: 0.3, envBoost: 2.9 },
+  night: { rim: 0.4, foe: 0.5, air: 0.6, low: 0.16, mist: 0.7, mie: 0.35, phys: 0, cloud: -0.01, cloudShadow: 0.25, stars: 1, moon: 0.15, moonLit: 0.95, moonAir: 0.06, hills: 1, memory: 1, bounce: C('#3f5f78'), shadow: C('#5f86a8'), high: C('#e6efff'), sat: 0.82, contrast: 1.06, bloom: 0.8, vignette: 0.34, envBoost: 7.4 },
+  cave:  { rim: 0.42, foe: 0.3, air: 0.6, low: 0.16, mist: 4.5, mie: 0.12, phys: 0, cloud: 0, cloudShadow: -0.85, stars: 0, moon: 0, moonLit: 0, moonAir: 0, hills: 0, memory: 0.9, bounce: C(PALETTE.stoneDark).lerp(C(PALETTE.gold), 0.25), shadow: C('#6f8fb4'), high: C('#ffe2b4'), sat: 0.96, contrast: 1.14, bloom: 0.9, vignette: 0.34, envBoost: 15 },
+  boss:  { rim: 0.5, foe: 0, air: 0.5, low: 0.16, mist: 0.9, mie: 0.5, phys: 0, cloud: 0.03, cloudShadow: 0.3, stars: 0.8, moon: 0.19, moonLit: 1.0, moonAir: 0.05, hills: 1, memory: 1, bounce: C('#3f5f78'), shadow: C('#6d8db8'), high: C('#f2f4ff'), sat: 0.85, contrast: 1.1, bloom: 0.8, vignette: 0.34, envBoost: 3.0 },
 };
 const D = Math.PI / 180, COLOURS = ['sun', 'sky', 'horizon', 'fog', 'bounce', 'shadow', 'high'];
 const full = {};
@@ -25,7 +25,7 @@ for (const [name, m] of Object.entries(MOODS)) {
   full[name] = { ...e, ...m, sun: C(m.sun).lerp(C('#ffffff'), 0), sky: C(m.sky), horizon: C(m.horizon), fog: C(m.fog).lerp(C(m.sky), name === 'day' ? 0.34 : 0.1), sunPower: m.sunPower * (name === 'night' ? 1.4 : 1), fogDensity: m.fogDensity * (name === 'day' ? 0.62 : name === 'dusk' ? 0.8 : name === 'cave' ? 0.6 : 1), dir: new THREE.Vector3(Math.sin(t) * Math.cos(h), Math.sin(h), Math.cos(t) * Math.cos(h)) };
 }
 // The Drowned Hour: night, colder, with silver mist lying low. tide.js adds the black water.
-full.raid = full.raid || { ...full.night, sun: full.night.sun.clone(), sky: full.night.sky.clone().multiplyScalar(0.8), horizon: C('#3a5a6c'), fog: C('#33505e'), dir: full.night.dir.clone(), fogDensity: 0.02, low: 0.42, mist: 1.3, sat: 0.74, vignette: 0.4, rim: 0.55 };
+full.raid = full.raid || { ...full.night, sun: full.night.sun.clone(), sky: full.night.sky.clone().multiplyScalar(0.8), horizon: C('#3a5a6c'), fog: C('#33505e'), dir: full.night.dir.clone(), fogDensity: 0.02, low: 0.42, mist: 1.3, sat: 0.74, vignette: 0.4, rim: 0.4, foe: 0.6 };
 const copy = (a) => { const o = { ...a, dir: a.dir.clone() }; for (const k of COLOURS) o[k] = a[k].clone(); return o; };
 
 export function createMoods() {
@@ -38,7 +38,7 @@ export function createMoods() {
     const a = now.air; atm[8] = f.r * a; atm[9] = f.g * a; atm[10] = f.b * a; atm[11] = now.fogDensity;
     atm[12] = now.low; atm[13] = -1; atm[14] = 6; atm[15] = 0.985;
     atm[27] = now.cloudShadow; atm[31] = now.sunPower * api.dip;
-    atm[36] = s.r; atm[37] = s.g; atm[38] = s.b;
+    atm[49] = now.foe; atm[36] = s.r; atm[37] = s.g; atm[38] = s.b;
   };
   api.set = (name, seconds = 2) => {
     const instant = seconds === true || seconds <= 0; api.SECONDS = instant ? 2 : Math.max(0.1, +seconds || 2);
