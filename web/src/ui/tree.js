@@ -1,8 +1,10 @@
 // Spending essence at the Heart. Each player gets their own half, so both can choose at the same time.
+import { moon } from './mist.js';
 import { button, icon } from './icons.js';
 import { lettering } from './letters.js';
 import { classVars } from './style.js';
-const node = (kind) => `<svg class="k" viewBox="0 0 52 52"><circle cx="26" cy="26" r="${kind === 'far' ? 8 : 13}" fill="${kind === 'own' ? 'var(--foam)' : 'none'}" stroke="var(--foam)" stroke-opacity="${kind === 'far' ? 0.35 : 1}" stroke-width="2.5"/>${kind === 'own' ? '<path d="M20 27L25 32L33 21" fill="none" stroke="var(--ink)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>' : ''}</svg>`;
+const star = 'M26 5C27.5 19 33 24.5 47 26C33 27.5 27.5 33 26 47C24.5 33 19 27.5 5 26C19 24.5 24.5 19 26 5Z';
+const node = (kind) => `<svg class="k k-${kind}" viewBox="0 0 52 52"><path d="${star}"/>${kind === 'next' ? '<circle cx="26" cy="26" r="23" stroke-dasharray="5 7"/>' : ''}</svg>`;
 export function createTree(S) {
   const { game, el, inp, sound } = S, st = [0, 1].map((i) => ({ box: el('div', 'tree panel off fade', S.hud.halves[i].h), on: false, col: 0, at: [0, 0], key: '' }));
   const set = (i) => Object.entries(game.combat.UPGRADES?.[game.players[i].classId] || {}), owned = (i, k) => (game.save.data.upgrades[i] ||= {})[k] | 0;
@@ -21,7 +23,7 @@ export function createTree(S) {
   function draw(i, fresh = '') {
     const s = st[i], P = set(i); if (s.col >= P.length) { drawRelics(s, i); return; } const key = [s.col, s.at.join(), game.save.data.essence, P.map(([k]) => owned(i, k)).join(), inp.raw[i].pad, game.players[i].classId].join('|'); if (key === s.key) return; s.key = key; if (!P.length) return;
     const [pk, path] = P[s.col], n = path.nodes[s.at[s.col]], have = owned(i, pk), pad = inp.raw[i].pad, own = n.tier <= have, next = n.tier === have + 1, poor = n.cost > game.save.data.essence;
-    s.box.style.cssText = classVars(game.players[i].classId); s.box.innerHTML = `<div class="hd"><span>${lettering(game.characters.CLASSES[game.players[i].classId].name)}</span><span class="price es">${icon('essence')}${game.save.data.essence}</span></div><div class="cols">${P.map(([k, p], c) => { const h = owned(i, k); return `<div class="col${c === s.col ? ' on' : ''}"><div class="pn">${lettering(p.name)}</div><div class="ab dim">${p.about}</div>${p.nodes.map((q, j) => `<div class="nd ${q.tier <= h ? 'own' : q.tier > h + 1 ? 'far' : ''}${c === s.col && j === s.at[c] ? ' at' : ''}">${node(q.tier <= h ? 'own' : q.tier > h + 1 ? 'far' : 'next').replace('class="k"', `class="k${fresh === k + q.tier ? ' bought' : ''}"`)}<span>${q.name}</span></div>`).join('')}</div>`; }).join('')}</div>
+    s.box.style.cssText = classVars(game.players[i].classId); s.box.innerHTML = `<div class="moonb">${moon()}</div><div class="hd"><span>${lettering(game.characters.CLASSES[game.players[i].classId].name)}</span><span class="price es">${icon('essence')}${game.save.data.essence}</span></div><div class="cols">${P.map(([k, p], c) => { const h = owned(i, k); return `<div class="col${c === s.col ? ' on' : ''}"><div class="pn">${lettering(p.name)}</div><div class="ab dim">${p.about}</div>${p.nodes.map((q, j) => `<div class="nd ${q.tier <= h ? 'own' : q.tier > h + 1 ? 'far' : ''}${c === s.col && j === s.at[c] ? ' at' : ''}">${node(q.tier <= h ? 'own' : q.tier > h + 1 ? 'far' : 'next').replace('class="k"', `class="k${fresh === k + q.tier ? ' bought' : ''}"`)}<span>${q.name}</span></div>`).join('')}</div>`; }).join('')}</div>
       <div class="det"><div class="r"><b>${n.name}</b><span class="price es${!own && poor ? ' poor' : ''}">${own ? 'Yours' : icon('essence') + n.cost}</span></div><div>${n.text}</div></div><div class="foot">${next ? `<span class="hint">${button('jump', i, pad)} ${poor ? 'Not enough essence' : 'Learn'}</span>` : `<span class="dim">${own ? '' : 'Learn the one above first'}</span>`}<span class="hint">${button('dodge', i, pad)} Close</span>${relics(i).length ? `<span class="hint">${button('next', i, pad)} Relics</span>` : ''}</div>`;
   }
   return { near, close,
