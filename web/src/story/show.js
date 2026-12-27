@@ -28,6 +28,7 @@ export function createShow(game) {
   const words = (node, title, text, color) => { node.innerHTML = '<div class="tt"></div><div class="tx"></div>'; node.children[0].textContent = title || ''; node.children[0].hidden = !title; node.children[1].textContent = text; if (color) node.children[0].style.color = color; };
   const key = (i, b) => { try { return icons.button?.(b, i, game.input.players[i].usingPad) || ''; } catch { return ''; } };
   return {
+    get busy() { return left[0] > 0 || left[1] > 0; },
     // A caption in one half (player 0 or 1) or both. color: for the speaker's name.
     tell({ title, text, who, seconds = 4, player, color }) {
       game.events.emit('story:line', { title, text, who, player, seconds }); if (!ready()) { game.ui?.tell?.({ title, text, who, seconds, player }); return; }
