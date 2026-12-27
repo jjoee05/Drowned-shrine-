@@ -52,7 +52,8 @@ export const ENDING = [
   { at: 15.2, sec: 3.8, who: 'Vael', text: 'Two people stopped it. I saw their hands.' },
   { at: 20.2, sec: 4.2, who: 'Vael', text: 'They were yours.' },
 ];
-export const LOWER = [{ at: 1.0, sec: 3.6, text: 'The sea has let go of a little of the land.' }, { at: 5.2, sec: 3.6, text: 'Nine pieces are still out there.' }];
+export const LOWER = [{ at: 1.2, sec: 4, text: 'The sea has let go of a little of the land.' }, { at: 7.2, sec: 3.6, text: 'Nine pieces are still out there.' }, { at: 12.8, sec: 4, text: 'Past the water, a hill has begun to walk.' }, { at: 17.4, sec: 3.6, text: 'There are lights on its back.' }];
+export const NEXT = ['Amber Steppe', 'Orrun, the Walking Hill']; // the promise of region 2
 export const HEART = 'The Heart';
 // One new line each time you come home or a night ends. Index: steps done.
 export const FIRST = ['Ten old gods each hold a piece of the moon.', 'Vael is the nearest. Past the marsh. Help him let go.']; // said once, after the opening
@@ -85,3 +86,26 @@ export const TALK = {
 };
 export const TALK_LATE = [['', 'Neither of you says it.'], ['', 'You both look at your hands.']]; // after the turn
 export const PLACE_NAMES = { home: 'The Drowned Shrine', 'r1-l1': 'Lantern Marsh', 'r1-l2': 'The Sunken Stair', 'r1-l3': 'Hall of the Quiet Machine', 'r1-boss': 'The Moon Pool' };
+// One line for the loading screen. A list is read in order of progress: steps done 0, 1, 2 and so on; the last one stays.
+export const LOADING = {
+  home: ['Somebody kept a light here for you.', 'The door is open. It always was.', 'The water is quiet tonight.', 'Two cups on the table.', 'The bell remembers every night.', 'The Heart has been humming.', 'The Heart did not sleep.', 'The water is lower than you left it.'],
+  'r1-l1': ['A stag walked here every evening.'], 'r1-l2': ['They carried a moon up these steps.'], 'r1-l3': ['Two chairs. One lever.'], 'r1-boss': ['He was never this big.'],
+};
+// Small things between the fights, so no long walk is empty. link: the path, t: how far along it. say: [which of the two speaks, words]. sight: figures of light, no words.
+export const ECHOES = {
+  'r1-l1': [
+    { id: 'e1a', link: 'start-brook', t: 0.42, say: [[0, 'All the lanterns are lit.'], [1, 'Who lights them?']] }, { id: 'e1b', link: 'brook-meadow', t: 0.5, sight: 'runner' },
+    { id: 'e1c', link: 'meadow-bells', t: 0.5, say: [[1, 'My feet know this path.'], [0, 'So do mine.']] }, { id: 'e1d', link: 'reeds-moons', t: 0.5, sight: 'leaving' },
+    { id: 'e1e', link: 'moons-tree', t: 0.62, say: [[0, 'Did you dream last night?'], [1, 'No. I never have. You?'], [0, 'Never.']] }, { id: 'e1f', link: 'tree-shadow', t: 0.45, say: [[1, 'This fell out of the sky.'], [0, 'It is still warm.']] },
+    { id: 'e1g', link: 'still-hollow', t: 0.42, sight: 'stagwalk' }, { id: 'e1h', link: 'hollow-end', t: 0.6, say: [[0, 'Do you hear him?'], [1, 'I hear everybody.']] }],
+  'r1-l2': [
+    { id: 'e2a', link: 'start-court', t: 0.35, say: [[1, 'Forty-one steps to the first landing.'], [0, 'How do you know?'], [1, 'I do not know.']] }, { id: 'e2b', link: 'court-water', t: 0.5, sight: 'climbers' },
+    { id: 'e2c', link: 'water-falls', t: 0.5, say: [[0, 'Somebody cut a name here.'], [1, 'Read it to me.'], [0, 'It has been rubbed out.']] }, { id: 'e2d', link: 'view-loom', t: 0.5, sight: 'pairwalk' },
+    { id: 'e2e', link: 'loom-ledge', t: 0.5, say: [[1, 'Look how low we started.'], [0, 'Look how low they lived.']] }, { id: 'e2f', link: 'ledge-clock', t: 0.6, sight: 'father' },
+    { id: 'e2g', link: 'clock-rest', t: 0.45, say: [[0, 'What is the first thing you remember?'], [1, 'You. Waking up.'], [0, 'Me too. You.']] }, { id: 'e2h', link: 'crown-end', t: 0.45, say: [[1, 'The moon looks closer from here.'], [0, 'It looks like it is waiting.']] }],
+  'r1-l3': [
+    { id: 'e3a', link: 'start-nave', t: 0.4, say: [[0, 'The lights came on.'], [1, 'We did not touch anything.']] }, { id: 'e3b', link: 'nave-heart', t: 0.55, sight: 'pairwalk' }, { id: 'e3c', link: 'glyphs-heart', t: 0.5, say: [[1, 'I can read some of this.'], [0, 'What does it say?'], [1, 'Good evening.']] },
+    { id: 'e3d', link: 'heart-duet', t: 0.5, say: [[0, 'Everything here has two handles.'], [1, 'It must have been lonely for one.']] }, { id: 'e3e', link: 'heart-rootwire', t: 0.5, sight: 'climbers' }, { id: 'e3f', link: 'unwatched-heart', t: 0.5, say: [[1, 'The statues have no names under them.'], [0, 'Two of them have no faces either.']] },
+    { id: 'e3g', link: 'deep-vault', t: 0.5, sight: 'leaving' }, { id: 'e3h', link: 'vault-end', t: 0.45, say: [[1, 'What if he is angry?'], [0, 'Then we listen first.']] }],
+  'r1-boss': [{ id: 'e4a', link: 'pool-south', t: 0.62, sight: 'children' }],
+};
