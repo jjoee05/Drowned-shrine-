@@ -12,8 +12,8 @@ export function crystal({ color = 'glasswright', part = 'core', rim = 'glasswrig
       #ifndef FACETS
         #ifdef USE_COLOR
         { // ice: frost on its back, old cracks deep inside, light pooling where it is thin
-          vec2 iq = vObj.xz * 0.9 + vObj.y * 0.7; float fl = fbm(vec2(iq.x * 2.2, iq.y * 0.7)), ck = abs(fbm(iq * 1.3 + 3.0) - 0.5), ck2 = abs(noise(iq * 2.7 + 11.0) - 0.5), frost = smoothstep(0.52, 0.8, fbm(vObj.xz * 5.0 + vObj.y * 4.0) * 0.6 + 0.45 * smoothstep(0.2, 0.9, normal.y) + 0.1 * vObj.y - 0.1), glitter = pow(noise(vObj.xz * 60.0 + vObj.y * 40.0 + cv.xy * 9.0), 14.0);
-          outgoingLight *= 0.55 + 0.75 * fl; outgoingLight += uRim * (smoothstep(0.05, 0.0, ck) * 0.55 + smoothstep(0.03, 0.0, ck2) * 0.35 + smoothstep(0.16, 0.0, ck) * 0.16) + uRim * pow(clamp(1.0 - abs(dot(normal, cv)), 0.0, 1.0), 1.5) * 0.35; outgoingLight = mix(outgoingLight, vec3(0.80, 0.93, 0.95) * (0.55 + 0.5 * dot(normal, vec3(0.3, 0.85, 0.3))), frost * 0.8) + vec3(1.0) * glitter * 1.5; }
+          vec2 iq = vObj.xz * 0.9 + vObj.y * 0.7; float up = clamp(vObj.y / 2.7, 0.0, 1.3), fl = fbm(vec2(vObj.x * 3.4, (vObj.z + vObj.y) * 0.45)), ck = abs(fbm(iq * 1.3 + 3.0) - 0.5), ck2 = abs(noise(iq * 2.7 + 11.0) - 0.5), frost = smoothstep(0.62, 1.0, up + (fbm(vec2(vObj.x * 4.0, (vObj.z + vObj.y) * 0.7)) - 0.5) * 1.1), glitter = pow(noise(vObj.xz * 60.0 + vObj.y * 40.0 + cv.xy * 9.0), 14.0);
+          outgoingLight *= 0.35 + 1.05 * fl; outgoingLight = mix(outgoingLight * vec3(0.55, 0.8, 1.0), outgoingLight * 1.15, smoothstep(0.05, 0.75, up)); outgoingLight += uRim * (smoothstep(0.05, 0.0, ck) * 0.55 + smoothstep(0.03, 0.0, ck2) * 0.35 + smoothstep(0.16, 0.0, ck) * 0.16) + uRim * pow(clamp(1.0 - abs(dot(normal, cv)), 0.0, 1.0), 1.5) * 0.35; outgoingLight = mix(outgoingLight, vec3(0.80, 0.93, 0.95) * (0.55 + 0.5 * dot(normal, vec3(0.3, 0.85, 0.3))), frost * 0.8) + vec3(1.0) * glitter * 1.5; }
         #endif
       #endif
       #ifdef FACETS

@@ -41,11 +41,11 @@ export function createLod(game) {
   function measure(o, eye) { // distance to the nearest side, and size
     const b = o.isInstancedMesh ? o.boundingSphere : o.isSkinnedMesh ? null : o.geometry.boundingSphere, s = scaleOf(o); if (!b) { v.setFromMatrixPosition(o.matrixWorld); measure.r = 1.6; } else { v.copy(b.center).applyMatrix4(o.matrixWorld); measure.r = b.radius * s; } measure.s = o.isSkinnedMesh ? 1 : s; return Math.max(0.6, v.distanceTo(eye) - measure.r);
   }
-  // Puts light versions in place. Large pieces of ground bend gently, so a joined cell there changes the shape by far less than its size: they allow 14 times more.
+  // Puts light versions in place. eyes: one viewer, or both when they are drawn together. Large pieces of ground bend gently, so a joined cell there changes the shape by far less than its size: they allow 14 times more.
   // floor: anything wholly below this height is left out (what the water hides). px: metres one pixel covers at one metre. slack: pixels of difference allowed. fixed: one cell size for all (shadows).
-  api.use = (eye, px, slack, fixed = 0, skip = 0, floor = -1e9) => {
+  api.use = (eyes, px, slack, fixed = 0, skip = 0, floor = -1e9) => {
     if (!api.on) return; if (++tick - stamp > 40) { stamp = tick; refresh(); }
-    for (let n = 0; n < list.length; n++) { const o = list[n]; if (!o.visible) continue; const near = measure(o, eye);
+    for (let n = 0; n < list.length; n++) { const o = list[n]; if (!o.visible) continue; let near = measure(o, eyes.isVector3 ? eyes : eyes[0]); if (!eyes.isVector3 && eyes[1]) { near = Math.min(near, Math.max(0.6, v.distanceTo(eyes[1]) - measure.r)); }
       if (skip && o.frustumCulled && measure.r < 20 && measure.r / (near + measure.r) < skip) { o.visible = false; off.push(o); continue; }
       if (floor > -1e8 && !o.isSkinnedMesh && !o.isInstancedMesh && o.frustumCulled && v.y + measure.r > floor) { const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); if (o.matrixWorld.elements[5] > 0.99 && o.matrixWorld.elements[13] + g.boundingBox.max.y * measure.s < floor) { o.visible = false; off.push(o); continue; } }
       const e = entry(o.geometry); if (e.dead || HIDDEN_FX.test(o.name)) continue; const want = fixed ? Math.max(fixed, near * px)  : near * px * (o.isSkinnedMesh ? (skip < 0.01 ? 1.15 : slack * 2.2) : isGround(o) ? slack * 14 : slack); let i = -1; while (i + 1 < CELLS.length && CELLS[i + 1] <= want) i++; if (i < 0) continue;

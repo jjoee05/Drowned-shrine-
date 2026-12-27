@@ -54,7 +54,7 @@ void tri(sampler2D A, sampler2D B, vec3 p, vec3 n, float tl, out vec4 a, out vec
 // Anything between a player and their own camera is thinned with a fine dot pattern, so nobody is ever hidden.
 const FFADE = /* glsl */`
 #if defined(USE_FOG)&&!defined(GROUND)&&!defined(TRANSPARENT_GLASS)
-if(atm[8].w>.5){ vec3 pl=(atm[8].w<1.5?atm[10].xyz:atm[11].xyz)+vec3(0.,1.1,0.), ax=pl-cameraPosition; float L=length(ax); ax/=L; vec3 r=vFogWorld-cameraPosition; float t=dot(r,ax); if(t<L-.9&&vFogWorld.y>pl.y-.85){ float d=length(r-ax*t); float k=smoothstep(.45,1.05,d+max(0.,t-(L-1.6))*.6); if(k<fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard; } }
+if(atm[8].w>.5){ vec3 pl=(int(atm[8].w)+VIEW_ID<2?atm[10].xyz:atm[11].xyz)+vec3(0.,1.1,0.), ax=pl-cameraPosition; float L=length(ax); ax/=L; vec3 r=vFogWorld-cameraPosition; float t=dot(r,ax); if(t<L-.9&&vFogWorld.y>pl.y-.85){ float d=length(r-ax*t); float k=smoothstep(.45,1.05,d+max(0.,t-(L-1.6))*.6); if(k<fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard; } }
 #endif
 `;
 const FMAIN = /* glsl */`

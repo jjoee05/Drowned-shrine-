@@ -102,9 +102,9 @@ namespace DrownedShrine
                 {
                     if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.GpuProcessExited && !playing && tries < 4)
                     {
-                        tries++; Note("graphics restarted at " + (int)(DateTime.Now - began).TotalSeconds + " s, during: " + step.Replace("5 of 5  ", "") + " (" + e.Reason + ", " + e.ExitCode + ")"); core.Reload(); return;
+                        tries++; Note("graphics restarted at " + (int)(DateTime.Now - began).TotalSeconds + " s, during: " + step.Replace("5 of 5  ", "") + " (" + e.Reason + ", " + e.ExitCode + ")"); core.Navigate("https://game.drownedshrine/index.html?safe=1"); return;
                     }
-                    if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.GpuProcessExited && playing) { playing = false; Cover.Visibility = Visibility.Visible; Note("graphics restarted while playing (" + e.Reason + ")"); core.Reload(); return; }
+                    if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.GpuProcessExited && playing) { playing = false; Cover.Visibility = Visibility.Visible; Note("graphics restarted while playing (" + e.Reason + ")"); core.Navigate("https://game.drownedshrine/index.html?safe=1"); return; }
                     Fail("The engine stopped: " + e.ProcessFailedKind + " " + e.Reason + " " + e.ExitCode);
                 };
                 core.NavigationCompleted += (s, e) => { if (e.IsSuccess) { opened = true; Note("page opened"); } else Fail("The page could not open: " + e.WebErrorStatus); };
