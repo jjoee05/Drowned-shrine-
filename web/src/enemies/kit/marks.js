@@ -1,0 +1,36 @@
+// Fair warnings. Ember rings on the ground (job 4's shared warn ring) mean "get out"; a white star means "parry now".
+// The stars, eyes, lanterns and the moon's halo are glow sprites, drawn afresh each frame in one draw call.
+import * as THREE from 'three';
+import { PALETTE } from '../../core/art.js';
+const DOTS = 160, AWAY = { x: 1e4, y: 0, z: 1e4 };
+export function createMarks(game) {
+  const quad = new THREE.InstancedBufferGeometry(); quad.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); quad.setIndex([0, 1, 2, 0, 2, 3]);
+  const dp = new Float32Array(DOTS * 4), dc = new Float32Array(DOTS * 4), ap = new THREE.InstancedBufferAttribute(dp, 4).setUsage(THREE.DynamicDrawUsage), ac = new THREE.InstancedBufferAttribute(dc, 4).setUsage(THREE.DynamicDrawUsage); quad.setAttribute('aP', ap); quad.setAttribute('aC', ac); quad.instanceCount = 0;
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true, // alpha stays 0: pure light, and the frame's own alpha is left alone
+    vertexShader: 'attribute vec4 aP, aC; varying vec2 vQ; varying vec4 vC; void main(){ vQ = position.xy; vC = aC; vec4 mv = viewMatrix * vec4(aP.xyz, 1.); mv.xyz += normalize(-mv.xyz) * min(.25 + aP.w * .85, length(mv.xyz) * .6); mv.xy += position.xy * aP.w; gl_Position = projectionMatrix * mv; }',
+    fragmentShader: `varying vec2 vQ; varying vec4 vC; void main(){ float r = length(vQ), f = max(0., 1. - r); float g = vC.a > .5 ? (pow(max(0., 1. - abs(vQ.x)), 2.5) * smoothstep(.045, 0., abs(vQ.y)) + pow(max(0., 1. - abs(vQ.y)), 2.5) * smoothstep(.045, 0., abs(vQ.x))) * 1.5 + pow(f, 9.) * 2.2 : pow(f, 3.) * .5 + smoothstep(.2, .04, r) * .6; if (g < .003) discard; gl_FragColor = vec4(vC.rgb * g, 0.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+      }` });
+  const dots = new THREE.Mesh(quad, mat); dots.frustumCulled = false; dots.renderOrder = 21; dots.name = 'enemy-glows'; let nd = 0;
+  const flashes = Array.from({ length: 10 }, () => ({ t: 1, life: 0.3, size: 1, p: new THREE.Vector3(), of: null })), at = { x: 0, y: 0, z: 0 };
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), edge = (out, x, z, s, c, l, d, y) => { out.set(x + c * l + s * d, 0, z - s * l + c * d); out.y = Math.max(game.world.heightAt(out.x, out.z), y) + 0.12; };
+  // shape: disc, lane (length r, half width w), cone (length r, half angle w), wave (spreads to r). sec is the time until it hits. Returns a handle for cancel().
+  function mark(shape, x, z, r, sec, o = {}) {
+    const fx = game.combat.fx, slots = [], y = (game.world.waterLevel ?? -99) + 0.03, s = Math.sin(o.yaw || 0), c = Math.cos(o.yaw || 0), put = (d, rad, wait = 0, from) => { at.x = x + s * d; at.z = z + c * d; slots.push(fx.ring(at, { kind: 'warn', color: 'danger', radius: rad, from: from ?? rad * 0.94, life: sec - wait, delay: wait, y })); };
+    if (!fx) return null; if (shape === 'disc') put(0, r); else if (shape === 'wave') put(0, r, 0, 0.2);
+    else if (shape === 'lane') { // two clear edges, with small rings running down the middle to show which way it comes
+      for (const side of [-1, 1]) for (let d = 0; d < r; d += 8) { const e = Math.min(r, d + 8); edge(A, x, z, s, c, side * o.w, d, y); edge(B, x, z, s, c, side * o.w, e, y); fx.beam(A, B, { color: 'danger', width: 0.42, jitter: 0, life: sec * 1.4, gain: 2.2 }); }
+      for (let d = 2.5; d < r - 1; d += 5) put(d, o.w * 0.42, (d / r) * sec * 0.5);
+    } else for (let d = 2; d < r;) { const rad = Math.max(0.7, d * Math.tan(o.w)); put(d, rad, (d / r) * sec * 0.45); d += rad * 2.4; }
+    return slots;
+  }
+  function cancel(slots) { if (slots) for (const i of slots) game.combat.fx?.move(i, AWAY); }
+  function dot(p, size, c, gain = 1, star = 0) { if (nd >= DOTS) return; const i = nd++ * 4; dp[i] = p.x; dp[i + 1] = p.y; dp[i + 2] = p.z; dp[i + 3] = size; dc[i] = c.r * gain; dc[i + 1] = c.g * gain; dc[i + 2] = c.b * gain; dc[i + 3] = star; }
+  // follow(out) may move the star with the weapon it warns about.
+  function flash(p, size = 1, follow = null, life = 0.35) { const f = flashes.find((q) => q.t >= q.life) || flashes[0]; f.t = 0; f.size = size; f.life = life; f.of = follow; f.p.copy(p); }
+  return { mark, cancel, dot, flash, meshes: [dots], begin() { nd = 0; },
+    end(dt) { for (const f of flashes) if (f.t < f.life) { f.t += dt; const k = f.t / f.life; f.of?.(f.p); dot(f.p, f.size * (0.95 - k * 0.45) * Math.min(1, f.t / 0.05), PALETTE.parry, 3.2 * (1 - k * k), 1); }
+      quad.instanceCount = nd; if (nd) { ap.clearUpdateRanges(); ap.addUpdateRange(0, nd * 4); ap.needsUpdate = true; ac.clearUpdateRanges(); ac.addUpdateRange(0, nd * 4); ac.needsUpdate = true; } dots.visible = nd > 0; },
+    clear() { for (const f of flashes) f.t = f.life; nd = 0; quad.instanceCount = 0; } };
+}

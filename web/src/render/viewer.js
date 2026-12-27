@@ -8,8 +8,8 @@ import { create } from './index.js';
 
 const Q = new URLSearchParams(location.search), scene = new THREE.Scene(), root = new THREE.Group(); scene.add(root);
 const smooth = THREE.MathUtils.smoothstep, heightAt = (x, z) => { const d = Math.hypot(x * 0.8 + 4, z + 16); return -2.6 + smooth(d, 9, 30) * 3 + fbm(x * 0.05 + 9, z * 0.05 + 4, { seed: 3 }) * 2.4 * smooth(d, 14, 60) + smooth(d, 48, 95) * 9 * fbm(x * 0.03, z * 0.03, { seed: 8 }); };
-const level = { name: 'viewer', kind: 'home', mood: Q.get('mood') || 'day' }, player = (x, z) => ({ pos: new THREE.Vector3(x, heightAt(x, z), z), radius: 0.5 });
-const game = { THREE, scene, time: 0, paused: false, test: Q.has('still'), canvas: document.getElementById('view'), players: [player(-3, 9), player(2, 8)], entities: { list: [] }, world: { root, level, heightAt, wind: null } };
+const level = { name: 'viewer', kind: 'home', spawns: [{ x: 0, z: 12 }], exit: { x: -2, z: -30, r: 4 }, mood: Q.get('mood') || 'day' }, player = (x, z) => ({ pos: new THREE.Vector3(x, heightAt(x, z), z), radius: 0.5 });
+const game = { THREE, scene, time: 0, paused: false, test: Q.has('still'), canvas: document.getElementById('view'), players: [player(-3, 9), player(2, 8)], entities: { list: [] }, events: { on() {}, emit() {} }, world: { root, level, heightAt, wind: null } };
 game.entities.list = game.players; const R = create(game), M = R.material, r = rng(7);
 const add = (g, m, x, y, z, o = {}) => { const k = new THREE.Mesh(g, m); k.position.set(x, y, z); k.rotation.set(o.rx || 0, o.ry || 0, o.rz || 0); k.castShadow = k.receiveShadow = true; root.add(k); return k; };
 const box = (x, y, z, b = 0.06) => new RoundedBoxGeometry(x, y, z, 3, b), Y = (x, z) => heightAt(x, z);

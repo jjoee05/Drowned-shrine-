@@ -1,36 +1,56 @@
-// PLACEHOLDER, owned by job 6. A walker and a big walker standing in for the boss.
+// Enemies and bosses. Contract: spawn, live, allClear, TYPES. See README.md in this folder for types, events and how to add a boss.
 import * as THREE from 'three';
-const TYPES = { husk: { hp: 40, r: 0.5, speed: 3, dmg: 12, reach: 1.7, wind: 0.6, color: 0x7a4b9e, size: 1 }, 'boss-stag': { hp: 700, r: 1.6, speed: 4, dmg: 24, reach: 3.4, wind: 0.9, color: 0xdfe9ff, size: 2.8 } };
+import { createMarks } from './kit/marks.js'; import { createLinks } from './kit/links.js'; import { createBrain } from './mob.js';
+import { rigger, instance } from './kit/rigger.js'; import { skin } from './kit/skin.js'; import { animator } from './kit/animator.js';
+import husk from './types/husk.js'; import lanternfox from './types/lanternfox.js'; import bogknight from './types/bogknight.js'; import mirecaller from './types/mirecaller.js'; import wisp from './types/wisp.js'; import brasshound from './types/brasshound.js';
+import { VAEL } from './vael/index.js';
+const TYPES = { husk, lanternfox, bogknight, mirecaller, wisp, brasshound, 'boss-stag': VAEL };
+
 export function create(game) {
-  const live = []; let encounters = [];
-  function spawn(type, x, z, opts = {}) {
-    const T = TYPES[type] || TYPES.husk, mat = new THREE.MeshStandardMaterial({ color: T.color, roughness: 0.6 }), mesh = new THREE.Mesh(new THREE.ConeGeometry(0.55 * T.size, 1.8 * T.size, 7), mat); mesh.castShadow = true; game.scene.add(mesh);
-    const e = game.entities.add({ team: 'enemy', kind: type, isBoss: type.startsWith('boss'), hp: T.hp, maxHp: T.hp, radius: T.r, height: 1.8 * T.size, mesh, T, cd: 1, wind: 0, stagger: 0, path: opts.path || null, leg: 0 });
-    e.pos.set(x, game.world.heightAt(x, z), z); e.onDeath = () => { game.scene.remove(mesh); mesh.geometry.dispose(); mat.dispose(); live.splice(live.indexOf(e), 1); game.entities.remove(e); game.save.data.essence += e.isBoss ? 200 : 5; game.save.data.scrap += e.isBoss ? 100 : 4; };
-    e.onHit = (h) => { if (h.source && h.knock && !e.isBoss) { const d = e.pos.clone().sub(h.source.pos).setY(0).normalize(); e.pos.addScaledVector(d, h.knock * 0.15); } mat.emissive.setHex(0xffffff); setTimeout(() => mat.emissive.setHex(0), 70); };
-    live.push(e); if (e.isBoss) game.events.emit('boss:start', { boss: e, name: 'Vael, the Moon-Drowned Stag' }); return e;
+  const live = [], blues = {}, spare = {}, fading = []; let encounters = [];
+  const marks = createMarks(game), links = createLinks(game, marks); for (const m of marks.meshes) game.scene.add(m);
+  const kit = { game, live, marks, links, fx: links.fx, after: links.after, shoot: links.shoot, crowd: (p) => { let n = 0; for (const e of live) if (e.slot === p) n++; return n; } };
+  Object.assign(kit, createBrain(game, kit)); const tasks = []; if (game.test) window.__kit = kit; kit.run = (fn) => tasks.push(fn()); // side scripts that outlive an attack
+
+  function blueprint(type) { if (blues[type]) return blues[type]; const R = rigger(); TYPES[type].build(R); return (blues[type] = { geometry: R.geometry(), bones: R.bones, at: R.at }); }
+  function body(type) {
+    const old = spare[type]?.pop(); if (old) { old.mat.userData.u.uGone.value = 0; old.mesh.castShadow = true; return old; }
+    const mat = skin(TYPES[type].skin), m = instance(blueprint(type), mat); return { mesh: m.mesh, mat, anim: animator(m), type };
   }
-  const wave = (enc) => { for (const g of enc.waves[enc.at]) for (let i = 0; i < g.n; i++) { const a = i / g.n * 6.28; const e = spawn(g.type, enc.x + Math.cos(a) * 5 * (g.n > 1), enc.z + Math.sin(a) * 5 * (g.n > 1)); enc.alive.push(e); } };
+  function reward(e) { game.save.data.essence += Math.round(e.def.essence * (e.elite ? 4 : 1)); game.save.data.scrap += Math.round(e.def.scrap * (e.elite ? 4 : 1)); }
+  // opts: path (makes a raider), power (scales health and damage), elite (a mini-boss), quiet (no rise from the ground).
+  function spawn(type, x, z, opts = {}) {
+    if (!TYPES[type]) type = 'husk'; const D = TYPES[type]; if (D.boss) return D.spawn(game, kit, x, z, opts, { register, reward });
+    const b = body(type), size = (opts.elite ? 1.4 : 1) * (0.94 + Math.random() * 0.12), power = opts.power ?? 1, hp = D.hp * power * (opts.elite ? 5 : 1);
+    const e = game.entities.add({ team: 'enemy', kind: type, isBoss: false, elite: !!opts.elite, hp, maxHp: hp, radius: D.radius * size, height: D.height * size, def: D, T: D, power: (0.6 + power * 0.4) * (opts.elite ? 1.3 : 1), mesh: b.mesh, mat: b.mat, anim: b.anim, stagger: 0, path: opts.path || null, leg: 0, age: 0, rise: opts.quiet ? 0.01 : 0.9, cd: 0.6 + Math.random(), hurt: 0, poise: 0, kx: 0, kz: 0, vx: 0, vz: 0, side: Math.random() < 0.5 ? -1 : 1, act: null, slot: null, target: null, reeling: false, fury: 1, dist: 99 });
+    e.pos.set(x, game.world.heightAt(x, z), z); e.invuln = opts.quiet ? 0 : 0.5; e.yaw = e.path?.[1] ? Math.atan2(e.path[1].x - x, e.path[1].z - z) : Math.atan2(game.players[0].pos.x - x, game.players[0].pos.z - z); e.mesh.scale.setScalar(size); e.mesh.position.copy(e.pos); e.anim.to(null, 0.001); e.anim.sway.lx = x; e.anim.sway.lz = z; e.anim.sway.ly = e.yaw; D.init?.(e, kit);
+    e.onHit = (h) => {
+      e.hurt = 1; e.poise += h.amount * (h.weight ? 0.7 + h.weight * 0.3 : 1); D.onHit?.(e, h, kit); if (h.source?.team === 'player') { const p = h.source.player || h.source; if (p.kind === 'player' && !p.downed && !e.path) e.target = p; }
+      if (h.knock && h.source?.pos && !(D.heavy && e.poise < D.poise)) { const dx = e.pos.x - h.source.pos.x, dz = e.pos.z - h.source.pos.z, d = Math.hypot(dx, dz) || 1, k = h.knock * (e.elite ? 0.4 : 1.4); e.kx += dx / d * k; e.kz += dz / d * k; }
+      if (e.poise > D.poise * (e.elite ? 3 : 1) && !(e.stagger > 0)) { e.poise = 0; e.stagger = D.flinch ?? 0.45; }
+    };
+    e.onDeath = () => { live.splice(live.indexOf(e), 1); marks.cancel(e.markId); D.stop?.(e, kit); D.onDeath?.(e, kit); e.act = null; e.slot = null; game.entities.remove(e); reward(e); e.gone = 0; e.mesh.castShadow = false; e.anim.to(D.poses.fall || D.poses.reel, 0.5); fading.push(e); };
+    live.push(e); game.scene.add(e.mesh); if (!opts.quiet) kit.fx.burst('dust', e.pos, { scale: 1.4, count: 1.6 }); return e;
+  }
+  const register = (e) => { live.push(e); return () => { const i = live.indexOf(e); if (i >= 0) live.splice(i, 1); }; };
+  function wave(enc) { const w = enc.waves[enc.at], total = w.reduce((s, g) => s + g.n, 0); let k = 0; const turn = Math.random() * 6; for (const g of w) for (let i = 0; i < g.n; i++, k++) { const a = turn + (k / total) * 6.283, r = total > 1 ? Math.min(enc.r * 0.55, 4 + total * 0.35) : 0; enc.alive.push(spawn(g.type, enc.x + Math.cos(a) * r, enc.z + Math.sin(a) * r, { elite: g.elite, power: g.power })); } }
   function update(dt) {
+    marks.begin();
     for (const enc of encounters) {
       if (enc.done) continue;
-      if (!enc.on) { if (game.players.some((p) => Math.hypot(p.pos.x - enc.x, p.pos.z - enc.z) < enc.r)) { enc.on = true; wave(enc); } continue; }
-      if (enc.alive.every((e) => !e.alive)) { enc.alive = []; if (++enc.at < enc.waves.length) wave(enc); else { enc.done = true; game.events.emit('encounter:clear', { id: enc.id }); } }
+      if (!enc.on) { if (game.players.some((p) => !p.downed && Math.hypot(p.pos.x - enc.x, p.pos.z - enc.z) < enc.r)) { enc.on = true; wave(enc); } continue; }
+      if (enc.alive.every((e) => !e.alive)) { enc.alive = []; enc.gap = (enc.gap ?? 0.8) - dt; if (enc.gap > 0 && enc.at + 1 < enc.waves.length) continue; enc.gap = 0.8; if (++enc.at < enc.waves.length) wave(enc); else { enc.done = true; game.events.emit('encounter:clear', { id: enc.id }); } }
     }
-    for (const e of [...live]) {
-      const ps = game.players.filter((p) => !p.downed); let t = ps.sort((a, b) => a.pos.distanceTo(e.pos) - b.pos.distanceTo(e.pos))[0];
-      if (e.path) { const b = game.entities.nearest(e.pos, 4, 'build'); if (b) t = b; else if (!t || t.pos.distanceTo(e.pos) > 5) t = { pos: new THREE.Vector3(e.path[e.leg].x, 0, e.path[e.leg].z), radius: 0, way: true }; }
-      if (e.stagger > 0) { e.stagger -= dt; e.wind = 0; } else if (t) {
-        const dx = t.pos.x - e.pos.x, dz = t.pos.z - e.pos.z, d = Math.hypot(dx, dz) || 1; e.cd -= dt;
-        if (e.wind > 0) { e.wind -= dt; if (e.wind <= 0 && d < e.T.reach + t.radius + 0.4) game.entities.damage(t, { amount: e.T.dmg, source: e, type: 'physical', knock: 3, parryable: true }); }
-        else if (t.way && d < 1.5) e.leg = Math.min(e.leg + 1, e.path.length - 1);
-        else if (!t.way && d < e.T.reach + t.radius) { if (e.cd <= 0) { e.wind = e.T.wind; e.cd = 1.8; } } else { e.pos.x += dx / d * e.T.speed * dt; e.pos.z += dz / d * e.T.speed * dt; game.world.collide(e.pos, e.radius); }
-        e.yaw = Math.atan2(dx, dz);
-      }
-      e.pos.y = game.world.heightAt(e.pos.x, e.pos.z); e.mesh.position.set(e.pos.x, e.pos.y + 0.9 * e.T.size, e.pos.z); e.mesh.scale.y = e.wind > 0 ? 1.25 : 1; e.mesh.rotation.z = e.stagger > 0 ? 0.5 : 0;
-    }
+    for (const e of [...live]) if (e.alive) (e.def.boss ? e.def.update : kit.update)(e, dt, kit);
+    for (let i = fading.length - 1; i >= 0; i--) { const e = fading[i]; e.gone += dt; e.anim.begin(dt); e.anim.end(dt); e.mat.userData.u.uHit.value = 0; e.mat.userData.u.uGone.value = Math.max(0, e.gone - 0.25) * 1.1; if (e.gone > 1.25) { game.scene.remove(e.mesh); fading.splice(i, 1); (spare[e.kind] ||= []).push({ mesh: e.mesh, mat: e.mat, anim: e.anim, type: e.kind }); } }
+    for (let i = tasks.length - 1; i >= 0; i--) { const t = tasks[i]; if (t && t.next(dt).done) { const j = tasks.indexOf(t); if (j >= 0) tasks.splice(j, 1); } }
+    links.update(dt); marks.end(dt);
   }
-  return { TYPES, spawn, live, update, allClear: () => encounters.every((e) => e.done),
-    load() { encounters = game.world.level.encounters.map((e) => ({ ...e, at: 0, alive: [], on: false, done: false })); },
-    unload() { for (const e of [...live]) game.scene.remove(e.mesh); live.length = 0; encounters = []; } };
+  function unload() {
+    for (const e of [...live, ...fading]) { game.scene.remove(e.mesh); e.dispose?.(); if (!e.def.boss) (spare[e.kind] ||= []).push({ mesh: e.mesh, mat: e.mat, anim: e.anim, type: e.kind }); }
+    if (kit.boss) { if (kit.boss.dying) kit.boss.dispose(); kit.boss = null; TYPES['boss-stag'].cleanup(); } live.length = fading.length = tasks.length = 0; encounters = []; links.clear(); marks.clear();
+    for (const k in spare) { for (const b of spare[k]) { b.mat.dispose(); b.mesh.skeleton.dispose(); } delete spare[k]; } for (const k in blues) { blues[k].geometry.dispose(); delete blues[k]; }
+  }
+  return { TYPES, spawn, live, update, unload, marks, allClear: () => encounters.every((e) => e.done),
+    load() { encounters = game.world.level.encounters.map((e) => ({ ...e, at: 0, alive: [], on: false, done: false })); } };
 }

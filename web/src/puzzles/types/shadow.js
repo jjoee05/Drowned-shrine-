@@ -25,7 +25,7 @@ export default function shadow(game, spec, root) {
   const kit = createKit(game, spec, root), { rnd } = kit, stages = [0, 1, 2].map((s) => layout(rnd, s)); let stage = 0, phase = 'rise', clock = 0, solved = false;
   // ---- things made of stone
   const rockC = kit.mat('stone'), brass = kit.mat('brass'), seal = [kit.glow(PALETTE.safe, GLOW.hint), kit.glow(PALETTE.safe, GLOW.hint)];
-  kit.mesh(merge([paving(0.5, 2.6, 3, rnd, 0, 0.92), paving(11.6, 13.2, 2, rnd, 0, 0.62)]), kit.mat('stone', { moss: 0.22 }), 0, 0, 0, { cast: false });
+  kit.mesh(merge([paving(0.5, 2.6, 3, rnd, 0, 0.92), paving(11.6, 13.2, 2, rnd, 0, 0.62)]), kit.mat('stone', { moss: 0.04 }), 0, 0, 0, { cast: false });
   const ledge = (s) => { const g = [at(weather(block(LW * 2, H - 0.32, 3.4, 0.08, 2), 0.05, 0.7, 3 + s), 0, (H - 0.32) / 2, 0), at(weather(block(LW * 2 + 0.3, 0.3, 3.7, 0.06, 2), 0.025, 0.5, 8 + s), 0, H - 0.15, 0)]; for (const x of [-LW - 0.05, LW + 0.05]) g.push(at(post(H + 0.9, 0.24, 0.32, x + s + 9), x, 0, s * -1.65)); return merge(g); };
   kit.mesh(ledge(1), rockC, 0, 0, RZ); kit.mesh(ledge(-1), rockC, 0, 0, -RZ);
   { const st = [], n = 9; for (let i = 0; i < n; i++) { const w = (RAMP1 - RAMP0) / n, h = H * (1 - (i + 0.5) / n); st.push(at(weather(block(w + 0.03, h, 2.1, 0.05, 2), 0.02, 0.5, 20 + i), RAMP0 + w * (i + 0.5), h / 2, 0, (rnd() - 0.5) * 0.05)); } kit.mesh(merge(st), rockC, 0, 0, RZ); }
@@ -93,10 +93,15 @@ export default function shadow(game, spec, root) {
     const press = (i, b) => { game.input.players[i].script = { [b]: true }; run(0.07); game.input.players[i].script = null; run(0.07); };
     function cross(who, hold, links, back, aim) { const L = back ? [...links].reverse().map((l) => ({ from: l.to, to: l.from, lamp: l.lamp })) : links; L.forEach((l, k) => { let t = 0; const len = Math.hypot(l.to.x - l.from.x, l.to.z - l.from.z); aim?.(back ? L.length - 1 - k : k); run(1.1, () => { hold?.(l); stand(who, l.from.x, l.from.z, floor(l.from.x, l.from.z)); }); run(40, () => { hold?.(l); const n = Math.min(1, t + 0.17 / len), x = l.from.x + (l.to.x - l.from.x) * n, z = l.from.z + (l.to.z - l.from.z) * n; if (floor(x, z) > H - 1.45 && safe(x, z, 1.5) && (t > 0 || [0.2, 0.5, 0.8].every((q) => safe(l.from.x + (l.to.x - l.from.x) * q, l.from.z + (l.to.z - l.from.z) * q, 1.9)))) t = n; const cx = l.from.x + (l.to.x - l.from.x) * t, cz = l.from.z + (l.to.z - l.from.z) * t; stand(who, cx, cz, floor(cx, cz)); return t >= 1; }); }); }
     const carry = (i) => (l) => { const a = Math.atan2(0, 1); stand(i, l.lamp.x - Math.sin(0.9) * 0.55, l.lamp.z - Math.cos(0.9) * 0.55); W[i].yaw = (spec.yaw || 0) + a; }, seal2 = (i, o) => run(0.8, () => stand(i, 0, RZ * o, H));
-    run(2.6); stand(1, -3.2, 5.4); run(0.1); press(1, 'interact'); if (lamp.by !== 1) return;
-    seal2(0, 1); cross(0, carry(1), stages[0].links, false); seal2(0, -1); run(4.2, () => stand(0, 0, -RZ, H)); cross(0, carry(1), stages[1].links, true); seal2(0, 1); run(4.2, () => stand(0, -0.5, RZ, H));
-    seal2(0, 1); cross(0, carry(1), stages[2].links, false); seal2(0, -1); stand(1, 6, RZ - 2.2); press(1, 'interact'); run(0.6, () => stand(1, 0.4, RZ, H));
-    cross(1, () => {}, stages[2].links, false, (k) => { const want = stages[2].links.length > 1 ? nearestT(spots[k]) : 0; run(20, () => { const d = want - railT; stand(0, Math.abs(d) < 0.012 ? 0 : d > 0 ? 1.55 : -1.55, -RZ + 0.1, H); const s = stages[2].links[k].from; stand(1, s.x, s.z, Math.max(H - 0.5, floor(s.x, s.z))); return Math.abs(d) < 0.012 && Math.abs(railV) < 0.05; }); stand(0, 0, -RZ + 1, H); }); seal2(1, -1); run(0.4);
+    // Arrive first: a puzzle sleeps until someone is near. Then play each stage by what is really happening, trying again after a mistake.
+    run(6, () => { stand(1, -3.2, 5.4); stand(0, 0, RZ, H); return phase === 'play' && lamp.lit > 0.9; }); for (let k = 0; k < 4 && lamp.by !== 1; k++) { stand(1, lamp.x, lamp.z - 1); run(0.1); press(1, 'interact'); }
+    for (let guard = 0; guard < 12 && !solved; guard++) {
+      run(6, () => phase === 'play'); const st = stage, o = from(), done = () => solved || stage !== st || phase !== 'play';
+      if (st < 2) { run(2, () => { stand(0, 0, RZ * o, H); return wisps[0].by === 0; }); cross(0, carry(1), stages[st].links, st === 1); run(2, () => { stand(0, 0, -RZ * o, H); return done(); }); continue; }
+      if (!wisps.some((w) => w.done)) { run(2, () => { stand(0, 0, RZ, H); return wisps.some((w) => w.by === 0); }); cross(0, carry(1), stages[2].links, false); run(2, () => { stand(0, 0, -RZ, H); return wisps.some((w) => w.done); }); }
+      if (!wisps.some((w) => w.done)) continue; if (lamp.by === 1) { stand(1, 6, RZ - 2.2); press(1, 'interact'); } run(2, () => { stand(1, 0, RZ, H); stand(0, 0, -RZ + 1, H); return wisps.some((w) => w.by === 1); });
+      cross(1, () => {}, stages[2].links, false, (k) => { const want = nearestT(spots[k]); run(20, () => { const d = want - railT; stand(0, Math.abs(d) < 0.012 ? 0 : d > 0 ? 1.55 : -1.55, -RZ + 0.1, H); const s = stages[2].links[k].from; stand(1, s.x, s.z, Math.max(H - 0.5, floor(s.x, s.z))); return Math.abs(d) < 0.012 && Math.abs(railV) < 0.05; }); stand(0, 0, -RZ + 1, H); }); run(2, () => { stand(1, 0, -RZ, H); return solved; });
+    } run(0.4);
   }
   const nearestT = (p) => { let b = 0, bd = 9e9; const v = new THREE.Vector3(); for (let i = 0; i <= 400; i++) { curve.getPointAt(i / 400, v); const d = v.distanceToSquared(p); if (d < bd) { bd = d; b = i / 400; } } return b; };
   set(0); posts.forEach((p) => (p.rose = false));
