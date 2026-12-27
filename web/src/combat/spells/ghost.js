@@ -54,7 +54,7 @@ const fragmentShader = /* glsl */`
 uniform vec3 uColor; uniform float uTime, uAlpha; varying vec3 vN, vV; varying float vY;
 void main() {
   float rim = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.8), flow = 0.5 + 0.5 * sin(vY * 9.0 - uTime * 5.0 + vN.x * 3.0), low = smoothstep(-0.1, 0.5, vY + uTime * 0.0);
-  float near = smoothstep(2.0, 6.0, length(vV)); float i = (0.16 + rim * 1.5 + flow * 0.14) * uAlpha * near; gl_FragColor = vec4(uColor * i + vec3(rim * rim * 0.4 * uAlpha * near), near * (0.42 + rim * 0.3) * uAlpha * mix(0.6, 1.0, low));
+  float near = smoothstep(2.0, 6.0, length(vV)); float i = (0.3 + rim * 1.9 + flow * 0.2) * uAlpha * near; gl_FragColor = vec4(uColor * i + vec3(rim * rim * 0.4 * uAlpha * near), near * (0.6 + rim * 0.3) * uAlpha * mix(0.6, 1.0, low));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
