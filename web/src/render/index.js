@@ -1,5 +1,5 @@
 // How the whole game looks. Owned by job 1. See docs/CONTRACTS.md for what must stay.
-//   material(kind, opts)  glow(color, strength)  setMood(name, instant)  createWater({ size, level })  ripple(x, z, strength)
+//   material(kind, opts)  glow(color, strength)  setMood(name, seconds = 2)  createWater({ size, level })  ripple(x, z, strength)
 //   noReflect(object)  leave small things out of mirrors        quality.level, quality.auto, stats()
 import * as THREE from 'three';
 import { atm, installChunks } from './atmosphere.js';
@@ -24,17 +24,17 @@ export function create(game) {
   let W = 0, H = 0; const resize = () => { W = innerWidth; H = innerHeight; renderer.setSize(W, H, false); }; addEventListener('resize', resize); resize();
   const noiseTex = noiseTexture(), moods = createMoods(), sky = createSky(renderer, moods, noiseTex, soft), quality = createQuality(game.test || soft), { material, glow } = createMaterials(createTextures(renderer, soft));
   const water = createWaterSystem(game, renderer, noiseTex, sky, moods), post = createPost(renderer, moods, soft), sun = createSun(game, moods), fog = new THREE.Fog(0xffffff, 1, 1000);
-  game.scene.add(sky.dome); const info = renderer.info, last = { calls: 0, triangles: 0, reflectCalls: 0, sceneCalls: 0 }; let adopted = null, dressing = null, time = 0;
+  game.scene.add(sky.dome); const info = renderer.info, last = { calls: 0, triangles: 0, reflectCalls: 0, sceneCalls: 0 }; let adopted = null, dressing = null, time = 0, seen = 0;
 
-  // The sun, fog and sky belong to this module. Lights that a level made for itself are switched off here.
+  // The sun, fog and sky belong to this module. Lights that a level made for itself are switched off here unless light.userData.keep is true.
   function adopt() {
     adopted = game.world.level; game.scene.background = null; game.scene.fog = fog; dressing?.dispose(); dressing = null;
-    game.world.root.traverse((o) => { if (o.isDirectionalLight || o.isHemisphereLight || o.isAmbientLight) { o.visible = false; o.castShadow = false; } });
+    game.world.root.traverse((o) => { if (!o.userData.keep && (o.isDirectionalLight || o.isHemisphereLight || o.isAmbientLight)) { o.visible = false; o.castShadow = false; } });
     dressing = dressPlaceholders(game, api);
   }
   const api = {
     renderer, material, glow, quality, moods, soft, sun: sun.light,
-    setMood(name, instant = false) { moods.set(name, instant); },
+    setMood(name, seconds = 2) { moods.set(name, seconds); },
     get mood() { return moods.name; },
     createWater: water.createWater, ripple: water.ripple,
     noReflect(o) { o.traverse((c) => c.layers.set(NO_REFLECT)); return o; },
@@ -44,10 +44,10 @@ export function create(game) {
     frame(views, dt) {
       const auto = info.autoReset; info.autoReset = false; if (auto) info.reset(); const c0 = info.render.calls, t0 = info.render.triangles, q = quality.now;
       quality.tick(performance.now()); if (adopted !== game.world.level) adopt(); if (game.scene.fog !== fog) { game.scene.fog = fog; game.scene.background = null; }
-      dt = Math.min(dt || 0, 0.1); if (!game.paused) time += dt; else dt = 0;
+      dt = Math.min(dt || 0, 0.1); const passed = Math.max(0, game.time - seen); seen = game.time; if (game.paused) dt = 0; else if (passed > dt * 1.5) dt = Math.min(passed, 10); time += dt; // game time can run ahead of drawing
       moods.update(dt); atm[3] = time; const w = game.world.wind; atm[32] = w?.x ?? 0.75; atm[33] = w?.z ?? 0.5; atm[34] = w?.gust ?? Math.max(0, Math.sin(time * 0.7)) * 0.5;
       for (let i = 0; i < 2; i++) { const p = game.players[i].pos; atm[40 + i * 4] = p.x; atm[41 + i * 4] = p.y; atm[42 + i * 4] = p.z; }
-      renderer.setScissorTest(false); water.update(dt); sky.update(dt, time); game.scene.environment = sky.env; game.scene.environmentIntensity = moods.now.ambient * moods.now.envBoost; last.reflectCalls = last.sceneCalls = 0;
+      renderer.setScissorTest(false); water.update(Math.min(dt, 0.1)); sky.update(dt, time); game.scene.environment = sky.env; game.scene.environmentIntensity = moods.now.ambient * moods.now.envBoost; last.reflectCalls = last.sceneCalls = 0;
       sun.plan(views);
       for (let i = 0; i < views.length; i++) {
         const v = views[i], cam = v.camera, r = v.rect, rx = Math.round(r.x * W), rw = Math.round((r.x + r.w) * W) - rx, ry = Math.round((1 - r.y - r.h) * H), rh = Math.round(r.h * H), sw = Math.max(8, Math.round(rw * q.scale)), sh = Math.max(8, Math.round(rh * q.scale));

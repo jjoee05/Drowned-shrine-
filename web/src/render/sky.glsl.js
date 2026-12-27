@@ -27,8 +27,8 @@ varying vec2 uv0; uniform vec3 sunDir; uniform float cover, drift; uniform vec2 
 const float LO=900., HI=2300.;
 float shape(vec3 p, int o){ vec3 q=p*.00082; q.xz+=windDir*drift; float h=(p.y-LO)/(HI-LO);
   float big=n3(q*.42+9.), f=0., a=.5; vec3 s=q*2.; for(int i=0;i<5;i++){ if(i>=o) break; f+=a*n3(s); s=s*2.07+vec3(3.1,1.7+drift*.3,2.3); a*=.5; }
-  float base=f*.95+big*1.15-1.12; float prof=smoothstep(0.,.12,h)*(1.-smoothstep(.25,1.,h)*(.55+.45*(1.-big)));
-  return clamp((base+cover*.62)*prof*4.6-(1.-prof)*.35,0.,1.); }
+  float base=f*.95+big*1.25-1.27; float prof=smoothstep(0.,.12,h)*(1.-smoothstep(.25,1.,h)*(.55+.45*(1.-big)));
+  return clamp((base+cover*.42)*prof*4.6-(1.-prof)*.35,0.,1.); }
 void main(){
   float az=uv0.x*2.*PI, e=uv0.y*uv0.y*PI*.5+.012; vec3 d=vec3(sin(az)*cos(e),sin(e),cos(az)*cos(e));
   float t0=LO/d.y, t1=min(HI/d.y,t0+9000.); if(t0>26000.){ gl_FragColor=vec4(0.); return; }
@@ -79,13 +79,13 @@ void main(){
   else { float disc=smoothstep(.99985,.99993,mu); sky+=sunCol*disc*18.*dip*(1.-isEnv)*step(.3,sunPower)*step(.01,hills); }
   if(el>0.&&hills>.01){ vec2 cu=vec2(pan.x,sqrt(el/(PI*.5))); vec4 c=mix(textureLod(cloudA,cu,0.),textureLod(cloudB,cu,0.),cloudMix);
     vec3 cc=c.r*sunCol*(.1+.30*sunPower)*dip+c.g*mix(skyCol,horizonCol,.6)*air*1.25+c.b*sunCol*atm[1].w*.16*dip; sky=sky*(1.-c.a)+cc; }
-  vec3 haze=atmHaze(normalize(vec3(d.x,max(d.y,0.),d.z))); float hz=exp(-max(el,0.)*13.)*.9*step(.01,hills)+exp(-max(el,0.)*3.5)*(1.-step(.01,hills)); sky=mix(sky,haze,clamp(hz,0.,1.));
+  vec3 haze=atmHaze(normalize(vec3(d.x,max(d.y,0.),d.z))); float hz=exp(-max(el,0.)*17.)*.8*step(.01,hills)+exp(-max(el,0.)*3.5)*(1.-step(.01,hills)); sky=mix(sky,haze,clamp(hz,0.,1.));
   if(hills>.01&&el<.32){
-    for(int i=0;i<4;i++){ float k=float(i); vec4 ht=texture2D(hillTex,vec2(pan.x,(k+.5)/4.)); float h=ht.r*(.27-.052*k)*(1.-.15*k)+.004; float aa=fwidth(el)*1.2+.0004;
+    for(int i=0;i<4;i++){ float k=float(i); vec4 ht=texture2D(hillTex,vec2(pan.x,(k+.5)/4.)); float h=ht.r*(.34-.066*k)*(1.-.13*k)+.004; float aa=fwidth(el)*1.2+.0004;
       float m=smoothstep(h+aa,h-aa,el); if(memory>0.&&reflected>.5&&i<3){ vec4 ct=city(az+k*1.3,el-h*.62,k); vec3 cc2=mix(haze,mix(stoneCol*.10,haze,.25),.75-.18*k)+ct.rgb*(1.-.22*k); sky=mix(sky,cc2,ct.a*memory*step(h*.55,el)); }
       float slope=ht.g*2.-1., lit=clamp(dot(normalize(vec2(-slope*1.6,1.)),normalize(vec2(atm[0].x*cos(az)-atm[0].z*sin(az),max(atm[0].y,.15)))),0.,1.);
       float tex=f2(vec2(az*(90.+k*50.),el*420.)); vec3 land=mix(stoneCol,mossCol,smoothstep(.12,.0,el-h*.55+tex*.05)+.15*k)*(.55+.6*tex); vec3 c=land*(sunCol*lit*lit*sunPower*dip*.3+skyCol*ambient*.8);
-      float air=clamp(.93-.15*k+exp(-max(el,0.)*(34.-k*4.))*.55*(.6+.8*f2(vec2(az*9.+time*.006*(k+1.),k*9.))),0.,.985); c=mix(c,haze,air); sky=mix(sky,c,m*hills); } }
+      float air=clamp(.80-.17*k+exp(-max(el,0.)*(30.-k*4.))*.62*(.6+.8*f2(vec2(az*9.+time*.006*(k+1.),k*9.))),0.,.985); c=mix(c,haze,air); sky=mix(sky,c,m*hills); } }
   if(el<0.) sky=mix(haze,isEnv>.5?bounceCol*(ambient*.5+sunPower*dip*atm[0].y*.35):haze,isEnv>.5?smoothstep(0.,-.12,d.y):1.);
   gl_FragColor=vec4(max(sky,0.),0.);
 }`;

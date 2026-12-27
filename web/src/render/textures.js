@@ -4,11 +4,11 @@ import * as THREE from 'three';
 import { PALETTE } from '../core/art.js';
 import { pass, target } from './gpu.js';
 
-export const KIND_LIST = ['stone', 'moss', 'wood', 'brass', 'bark', 'cloth', 'bone', 'ground', 'glass', 'leaf', 'ceramic'];
+export const KIND_LIST = ['stone', 'moss', 'wood', 'brass', 'bark', 'cloth', 'bone', 'ground', 'glass', 'leaf', 'ceramic', 'earth'];
 // metres: size of one tile. bump: strength of relief. metal: 1 for metals (patina turns it off again). axis: 1 when the grain runs up the object.
 export const KIND = {
   stone: { metres: 2.4, bump: 1.15 }, moss: { metres: 1.6, bump: 1.3 }, wood: { metres: 1.6, bump: 0.8 }, brass: { metres: 1.4, bump: 0.55, metal: 1 }, bark: { metres: 1.8, bump: 1.7 }, cloth: { metres: 0.7, bump: 0.5 },
-  bone: { metres: 1.2, bump: 0.5 }, ground: { metres: 3.6, bump: 1.25 }, glass: { metres: 2, bump: 0.18 }, leaf: { metres: 0.8, bump: 0.5 }, ceramic: { metres: 1.6, bump: 0.45 },
+  bone: { metres: 1.2, bump: 0.5 }, ground: { metres: 3.6, bump: 1.25 }, glass: { metres: 2, bump: 0.18 }, leaf: { metres: 0.8, bump: 0.5 }, ceramic: { metres: 1.6, bump: 0.45 }, earth: { metres: 3.2, bump: 1.2 },
 };
 const FRAG = /* glsl */`
 varying vec2 uv0; uniform int kind, stage; uniform float bump, px; uniform vec3 cStone,cStoneD,cMoss,cGrass,cGold,cLeaf,cBark,cEarth,cBrass,cCer,cBone,cCloth,cSafe,cGlass;
@@ -52,6 +52,8 @@ void surf(vec2 u,out vec3 c,out float h,out float r){
     float b=F(vec2(u.x+w.x*.1,u.y),vec2(3.,2.),2.,3); vec4 v=V(u,vec2(12.),3.,1.); float bu=S(.10,.05,v.x)*step(.86,v.z); h=.4+b*.4+bu*.15; c=cGlass*(.86+.2*b); r=.06+.10*S(.55,.7,F(u,vec2(8.),5.,5)); }
   else if(kind==9){ // leaf: veins and mottling
     float vein=S(.05,.0,abs(fract(u.x*6.)-.5)*.4), side=S(.10,.0,abs(fract(u.y*18.+abs(fract(u.x*6.)-.5)*3.)-.5)*.5); float m=F(u,vec2(9.),3.,5); h=.4+m*.2+vein*.2+side*.1; c=mix(cLeaf*.62,cGrass*1.0,S(.3,.72,m)); c=mix(c,cGold*.8,S(.60,.76,F(u,vec2(4.),6.,4))*.55); c*=1.+vein*.25+side*.1; r=.72; }
+  else if(kind==11){ // earth: damp packed mud, footworn, with grit and pebbles
+    float b=F(u+w*.1,vec2(4.),2.,7), g=F(u,vec2(40.),5.,4); vec4 p=V(u,vec2(20.),6.,1.); float peb=S(.36,.16,p.x)*step(.80,p.z); vec4 k=V(u+w*.14,vec2(7.),8.,1.); float cr=S(.05,.0,k.y-k.x)*S(.52,.66,F(u,vec2(4.),9.,4)); h=.25+b*.45+g*.18-cr*.2; c=mix(cEarth*.42,cEarth*1.25,S(.25,.75,b*.6+g*.4))*(1.-cr*.5); c=mix(c,mix(cStoneD,cStone,p.w)*(.7+.4*g),peb); h=mix(h,.5+.3*(1.-p.x),peb*.8); r=.9-.12*S(.55,.7,b); }
   else { // ceramic: dark machine shell, fine crazing, thin parallel seams, worn rim
     vec4 v=V(u+w*.05,vec2(16.),3.,1.); float cz=S(.03,.0,v.y-v.x)*S(.5,.62,F(u,vec2(5.),4.,4)), b=F(u,vec2(5.),5.,6); float se=S(.012,.004,abs(fract(u.y*2.)-.5)*.5)+S(.012,.004,abs(fract(u.y*2.+.06)-.5)*.5); h=.6+b*.12-cz*.1-se*.4; c=mix(cCer*.9,cCer*2.1,b); c=mix(c,cEarth*.5,S(.52,.72,F(u,vec2(6.),7.,6))*.5); c*=1.-se*.6; c+=cz*.02; r=.36+.36*S(.45,.7,b); }
   h=clamp(h,0.,1.); }

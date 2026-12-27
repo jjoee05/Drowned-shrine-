@@ -1,16 +1,17 @@
 // material(kind, opts): the shared surfaces. They are cached, so asking twice returns the same object and costs nothing.
 //   Any MeshStandardMaterial option works. Extra options:
-//   moving: true   pattern sticks to the object. Use for anything that moves or is skinned (default is fixed to the world)
+//   moving: true (or space: 'local')   pattern sticks to the object. Use for anything that moves or is skinned (default is fixed to the world)
 //   grain: 'x'|'y'|'z'   direction of wood, bark and other grain (default 'y', up)       scale: larger number, larger pattern
 //   moss: 0..1   growth on upward faces (stone, wood, bark, brass, ceramic have a little)       wet: 0..1   soaked look anywhere
 //   sway: 0..1   bends with the wind above the object's base and leans away from players (leaf, moss, cloth)
+//   glyph: 0..1   thin teal machine seams that wake as players come near (stone, ceramic, brass, bone)
 //   color   tints the surface and keeps its detail         unique: true   your own copy, for materials you animate
 import * as THREE from 'three';
 import { PALETTE } from '../core/art.js';
 import { KIND } from './textures.js';
 
-const MOSS = { stone: 0.6, wood: 0.35, bark: 0.45, brass: 0.2, ceramic: 0.4 }, WORLD = new Set(['stone', 'ground', 'moss']), FLEX = { leaf: 1 };
-const EXTRAS = ['moving', 'grain', 'scale', 'moss', 'wet', 'sway', 'unique', 'tintOnly'];
+const MOSS = { stone: 0.6, wood: 0.35, bark: 0.45, brass: 0.2, ceramic: 0.4 }, WORLD = new Set(['stone', 'ground', 'moss', 'earth']), FLEX = { leaf: 1 };
+const EXTRAS = ['moving', 'grain', 'scale', 'moss', 'wet', 'sway', 'unique', 'space', 'glyph'];
 
 const VPARS = /* glsl */`
 varying vec3 vTP, vTN; varying float vVar; uniform float sway; uniform vec4 atm[12];
@@ -34,7 +35,7 @@ const VMAIN = /* glsl */`
 #endif
 }`;
 const FPARS = /* glsl */`
-varying vec3 vTP, vTN; varying float vVar; uniform sampler2D texA, texB, mossA; uniform float tile, metalK, mossAmt, wetAmt, meanLum; uniform vec3 tint; vec3 tGrad; float tRough, tAO, tMetal, tH;
+varying vec3 vTP, vTN; varying float vVar; uniform sampler2D texA, texB, mossA; uniform float tile, glyphAmt, metalK, mossAmt, wetAmt, meanLum; uniform vec3 tint; vec3 tGrad; float tRough, tAO, tMetal, tH, tMoss=0.;
 #ifdef GROUND
 uniform sampler2D rockA, rockB;
 #endif
@@ -69,7 +70,7 @@ const FMAIN = /* glsl */`
     float dry=smoothstep(.52,.75,macro); alb*=mix(vec3(1.),vec3(1.24,1.04,.66),dry*.65*(1.-slope)); alb*=.8+.4*atmNoise(vTP.xz*.045+3.); }
 #endif
   vec3 wn=normalize(vec3(0.)+(TRIW*n)); float up=wn.y;
-  if(mossAmt>0.){ vec4 m=textureLod(mossA,vTP.xz*.7+vTP.y*.2,0.); m=texture2D(mossA,vTP.xz*.7+vTP.y*.2); float g=smoothstep(.52,.80,up*.62+macro*.52+(m.a-.5)*.34+(1.-tH)*.18-.34+mossAmt*.32); g*=smoothstep(.02,.25,mossAmt); vec3 mc=m.rgb*m.rgb; alb=mix(alb,mc,g); tGrad*=1.-g*.55; tRough=mix(tRough,.95,g); tAO=mix(tAO,min(tAO,.55+.45*m.a),g); tMetal=1.-g; } else tMetal=1.;
+  if(mossAmt>0.){ vec4 m=textureLod(mossA,vTP.xz*.7+vTP.y*.2,0.); m=texture2D(mossA,vTP.xz*.7+vTP.y*.2); float g=smoothstep(.52,.80,up*.62+macro*.52+(m.a-.5)*.34+(1.-tH)*.18-.34+mossAmt*.32); g*=smoothstep(.02,.25,mossAmt); tMoss=g; vec3 mc=m.rgb*m.rgb; alb=mix(alb,mc,g); tGrad*=1.-g*.55; tRough=mix(tRough,.95,g); tAO=mix(tAO,min(tAO,.55+.45*m.a),g); tMetal=1.-g; } else tMetal=1.;
 #ifdef TINTED
   alb=clamp(dot(alb,vec3(.3,.59,.11))/meanLum,.25,1.9)*tint;
 #endif
@@ -83,6 +84,14 @@ const FMAIN = /* glsl */`
 #endif
   alb*=mix(1.,.52,wet*(1.-tMetal)); tRough=mix(tRough,max(.24,tRough*.36),wet*.85); tGrad*=1.-wet*.35;
   diffuseColor.rgb*=alb; }`;
+// Machine seams: arcs and short parallel runs on a coarse grid, hidden under moss, brighter close to a player.
+const FGLYPH = /* glsl */`
+#if defined(GLYPHS)&&defined(USE_FOG)
+{ vec3 n=abs(normalize(vTN)); vec2 q=n.y>max(n.x,n.z)?vTP.xz:(n.x>n.z?vTP.zy:vTP.xy); q*=.8; vec2 i=floor(q), f=fract(q)-.5; float h=atmHash(i+11.), aa=fwidth(q.x)+fwidth(q.y)+.004, e;
+  if(h<.30){ vec2 c=vec2(h<.15?-.5:.5,-.5); e=abs(length(f-c)-.5); e=min(e,abs(length(f-c)-.42)); } else if(h<.55){ e=max(abs(f.x),0.); e=min(e,max(abs(f.x-.08),abs(f.y)-.28)); } else if(h<.72){ e=abs(length(f)-.27); e=min(e,max(abs(f.x),.27-abs(f.y))); } else e=1.;
+  float l=smoothstep(.013+aa,.013,e)*smoothstep(.5,.1,aa); vec2 dp=vec2(distance(vFogWorld,atm[10].xyz),distance(vFogWorld,atm[11].xyz)); float d=min(dp.x,dp.y); float wake=.22+smoothstep(7.,1.5,d)*(.85+.25*sin(atm[0].w*2.+(q.x+q.y)*2.5)); float show=step(1.-glyphAmt*.75,atmHash(floor(q/2.)+3.))*(1.-smoothstep(.2,.7,tMoss));
+  totalEmissiveRadiance+=vec3(.159,.807,.687)*1.6*l*wake*show; diffuseColor.rgb*=1.-l*show*.6; }
+#endif`;
 const FNORM = /* glsl */`
 {
 #ifdef TRI_LOCAL
@@ -102,15 +111,15 @@ const FLIGHT_END = /* glsl */`
   reflectedLight.indirectDiffuse*=tAO; reflectedLight.indirectSpecular*=mix(tAO,1.,.25); reflectedLight.directDiffuse*=mix(1.,tAO,.35);`;
 
 export function createMaterials(getTex) {
-  const cache = new Map(), LUM = { stone: 0.2, moss: 0.08, wood: 0.07, brass: 0.26, bark: 0.04, cloth: 0.028, bone: 0.5, ground: 0.08, glass: 0.35, leaf: 0.12, ceramic: 0.028 };
+  const cache = new Map(), LUM = { stone: 0.2, moss: 0.08, wood: 0.07, brass: 0.26, bark: 0.04, cloth: 0.028, bone: 0.5, ground: 0.08, glass: 0.35, leaf: 0.12, ceramic: 0.028, earth: 0.07 };
   function make(kind, opts) {
-    const K = KIND[kind] || KIND.stone, name = KIND[kind] ? kind : 'stone', t = getTex(name), moss = opts.moss ?? MOSS[name] ?? 0, local = opts.moving ?? !WORLD.has(name), sway = opts.sway ?? FLEX[name] ?? 0;
+    const K = KIND[kind] || KIND.stone, name = KIND[kind] ? kind : 'stone', t = getTex(name), moss = opts.moss ?? MOSS[name] ?? 0, local = opts.moving ?? (opts.space ? opts.space === 'local' : !WORLD.has(name)), sway = opts.sway ?? FLEX[name] ?? 0;
     const std = {}; for (const k in opts) if (!EXTRAS.includes(k) && k !== 'color') std[k] = opts[k];
     const glass = name === 'glass', m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, ...(glass ? { transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.7 } : {}), ...(name === 'leaf' ? { side: THREE.DoubleSide } : {}), ...std });
     m.name = 'surface:' + name; const rough = opts.roughness !== undefined, metal = opts.metalness !== undefined, d = {};
     if (local) d.TRI_LOCAL = ''; if (sway > 0) d.USE_SWAY = ''; if (name === 'ground') d.GROUND = ''; if (name === 'leaf') d.LEAFY = ''; if (glass) d.GLASSY = ''; if (opts.color !== undefined) d.TINTED = '';
-    d.GRAIN = opts.grain === 'x' ? 1 : opts.grain === 'z' ? 2 : 0; d.NSTR = '1.0'; Object.assign((m.defines ||= {}), d);
-    const u = { texA: t.a, texB: t.b, mossA: getTex('moss').a, tile: { value: t.metres * (opts.scale || 1) }, metalK: { value: metal ? opts.metalness : K.metal || 0 }, mossAmt: { value: moss }, wetAmt: { value: opts.wet || 0 }, meanLum: { value: LUM[name] }, tint: { value: new THREE.Color(opts.color ?? 0xffffff) }, sway: { value: sway } };
+    d.GRAIN = opts.grain === 'x' ? 1 : opts.grain === 'z' ? 2 : 0; d.NSTR = '1.0'; if (opts.glyph) d.GLYPHS = ''; Object.assign((m.defines ||= {}), d);
+    const u = { texA: t.a, texB: t.b, mossA: getTex('moss').a, tile: { value: t.metres * (opts.scale || 1) }, metalK: { value: metal ? opts.metalness : K.metal || 0 }, mossAmt: { value: moss }, glyphAmt: { value: opts.glyph || 0 }, wetAmt: { value: opts.wet || 0 }, meanLum: { value: LUM[name] }, tint: { value: new THREE.Color(opts.color ?? 0xffffff) }, sway: { value: sway } };
     if (name === 'ground') { const r = getTex('stone'); u.rockA = r.a; u.rockB = r.b; }
     m.userData.uniforms = u;
     m.onBeforeCompile = (s) => {
@@ -121,6 +130,7 @@ export function createMaterials(getTex) {
         .replace('#include <roughnessmap_fragment>', rough ? 'float roughnessFactor=clamp(roughness*(.7+.45*tRough),.04,1.);' : 'float roughnessFactor=clamp(tRough,.04,1.);')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=tMetal;')
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + FNORM)
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + FGLYPH)
         .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n' + FLIGHT_END);
     };
     m.customProgramCacheKey = () => 'surface' + JSON.stringify([d, rough, name === 'ground']);
