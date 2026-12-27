@@ -4,8 +4,12 @@
 
 - `models[i].sockets`: `weapon` (the tip, for trails), `grip`, `offhand`, `hand` (the free hand), `chest`, `head`. All are Object3Ds, so `getWorldPosition` works.
 - Moves follow `stateTime`. Blows land at 0.18, 0.16, 0.24 and 0.45 s, spells at the times in `combat/spells`.
-- Outfits change at tier 2 (three nodes in one upgrade path) and tier 3 (six).
+- Outfits change at tier 2 (level 1 of either upgrade path), 3 (level 3) and 4 (level 6).
 - `player.fighting` is set here: true while an enemy is within 13 m. The class then stands on guard.
+
+- State `cannon`: both hands on two grips at 0.48 m apart, 1.08 m high, 0.5 m ahead. Set `player.recoil` to 1 and let it fall to 0 for the kick.
+- Within 3.2 m of each other the pair turn to one another and their emblems wake. `puzzle:solved`, `raid:won` and `level:complete` raise both weapons.
+- Cost: 10k to 21k triangles near, 2.5k to 5.5k in shadows, mirrors, and for a partner beyond 5 m. 12 to 20 draw calls for both players.
 
 | File | What it holds |
 |---|---|
