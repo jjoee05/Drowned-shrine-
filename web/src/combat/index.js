@@ -14,13 +14,13 @@ const FREE = new Set(['idle', 'run', 'jump', 'fall', 'land', 'revive', 'interact
 
 export function create(game) {
   const setState = (p, s) => { if (p.state !== s) { p.state = s; p.stateTime = 0; } };
-  const fx = createFx(game), time = createTime(game), status = createStatus(game, fx), projectiles = createProjectiles(game, fx), floors = new Set(), move = createMove(game, fx, floors);
+  const fx = createFx(game), time = createTime(game), status = createStatus(game, fx), projectiles = createProjectiles(game, fx, { status, strike: (...a) => strike(...a) }), floors = new Set(), move = createMove(game, fx, floors);
 
   // Every hit a player lands comes through here, so weight, colour and rewards stay consistent.
   function strike(e, p, amount, type, o = {}) {
     if (!e?.alive) return 'miss'; const w = o.weight ?? 1; if (status.marked(e)) amount *= 1.25; amount *= (o.melee ? p.mod('melee') : p.mod('spell')) * (1 + arts.level(p) * 0.08); if (arts.isOpen(e) && !o.noGuard) amount *= 1.3;
     const r = game.entities.damage(e, { amount, source: o.from ? { ...SRC, pos: o.from, player: p } : p, type, knock: o.knock ?? 2, parryable: false, weight: w }); if (r === 'miss') return r; if (!o.noGuard) arts.guard(e, o.guard ?? w * 5); arts.flow(p, o.tag);
-    if (!o.melee && w >= 0.8 && !o.quiet) arts.landed(p, amount * 0.45); p.ult = Math.min(p.maxUlt, p.ult + amount * 0.16 * p.mod('ult') * (1 + arts.level(p) * 0.12)); if (o.quiet) return r;
+    if (!o.melee && w >= 0.8 && !o.quiet) arts.landed(p, amount * (p.classId === 'bonesinger' ? 0.9 : 0.4)); p.ult = Math.min(p.maxUlt, p.ult + amount * 0.16 * p.mod('ult') * (1 + arts.level(p) * 0.12)); if (o.quiet) return r;
     V.set(e.pos.x, e.pos.y + e.height * 0.6, e.pos.z); D.set(V.x - p.pos.x, 0.3, V.z - p.pos.z).normalize(); V.addScaledVector(D, -e.radius * 0.7); fx.burst(o.burst || (type === 'storm' ? 'storm' : 'spark'), V, { dir: D, count: 0.5 + w * 0.4 }); if (w >= 1) fx.burst(w > 2 ? 'heavy' : 'spark', V, { dir: D });
     if (o.melee && !o.ghost) { p.freeze = Math.max(p.freeze, 0.03 + w * 0.028); game.cameras.shake(p.index, 0.1 + w * 0.1); game.input.rumble(p.index, clamp(0.2 + w * 0.22, 0, 1), 50 + w * 45); } else if (w > 1.5) game.cameras.shake(p.index, w * 0.07);
     if (r === 'kill') { release(e, p); if (e.isBoss) time.slow(0.15, 1.6); }
