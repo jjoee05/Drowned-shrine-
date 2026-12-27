@@ -8,7 +8,7 @@ import { VERT, FRAG } from './shader.js';
 const PLACES = {
   home: { name: 'home', eye: 4, walls: [1150, 8000], air: 1, sheet: [0.7, 60, 0.34, 0.021] },
   'r1-l1': { name: 'marsh', eye: 5, walls: [900, 7000], air: 1, sheet: [0.9, 60, 0.5, 0.021] },
-  'r1-l2': { name: 'stair', eye: 30, walls: [900, 8000], air: 1, sheet: [2.6, 40, 0.94, 0.012] },
+  'r1-l2': { name: 'stair', eye: 30, walls: [900, 8000], air: 1, sheet: [3.4, 34, 1.7, 0.011] },
   'r1-boss': { name: 'boss', eye: 5, walls: [480, 7500], air: 1, sheet: [0.8, 50, 0.4, 0.021] },
 };
 
@@ -25,6 +25,7 @@ async function picture(name) {
 }
 
 export function createHorizon(game) {
+  if (game.world) game.world.farScenery = false; // job 2 leaves out its own mountains and far trees
   const blank = new THREE.DataTexture(new Uint8Array(4), 1, 1), v = (value) => ({ value }), ref = () => game.render.sky.uniforms; blank.needsUpdate = true;
   let mesh = null, live = [], run = 0, hills = null;
   const u = { atm: v(atm), colourTex: v(blank), lightTex: v(blank), marksTex: v(blank), noiseTex: v(null), centre: v(new THREE.Vector4()), sheet: v(new THREE.Vector4()), look: v(new THREE.Vector4()), teal: v(PALETTE.safe), skyCol: v(null), horizonCol: v(null), ambient: v(1), air: v(1), dip: v(1) };

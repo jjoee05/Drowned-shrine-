@@ -21,7 +21,7 @@ for (const name of ORDER) {
   game[name] = mod.create(game); game[name].name = name; game.modules.push(game[name]);
 }
 window.__tell?.('step Building the world');
-await game.world.load('home');
+await game.world.load('home'); await game.horizon.load('home');
 
 function timed(name, d) { const m = game[name]; if (!m?.update) return; const t = performance.now(); m.update(d); game.perf.part(name, performance.now() - t); }
 function step(dt) {
