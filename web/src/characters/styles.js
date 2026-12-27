@@ -48,7 +48,7 @@ export const STYLES = {
     ultimate: track([[0, {}], [0.2, { wx: -0.05, wy: 1.15, wz: 0.34, wyaw: 0.8, wpitch: 1.2, ox: 0.05, oy: 1.15, oz: 0.34, oyaw: -0.8, opitch: 1.2, hy: -0.22, cpitch: 0.3, npitch: 0.3, cyaw: 0, hyaw: 0, power: 0.7 }], [0.4, { wx: -0.46, wy: 1.72, wz: 0.1, wyaw: -0.9, wpitch: 1.0, ox: 0.46, oy: 1.72, oz: 0.1, oyaw: 0.9, opitch: 1.0, hy: 0.05, cpitch: -0.28, npitch: -0.4, lfpitch: 0.4, rfpitch: 0.4, power: 1 }, 'out'], [0.62, { power: 1 }], [0.8, { wy: 1.12, wx: -0.28, oy: 1.05, ox: 0.24, oz: 0.3, cpitch: 0.1, npitch: 0, hy: -0.09, lfpitch: 0, rfpitch: 0, power: 0.2 }]]),
   },
   tidecaller: { // left-handed: the whip leaves from the left, where job 4 draws it
-    ...strikes('whip'), slip: 'whirl',
+    ...strikes('whip', { deep: 0.72 }), slip: 'whirl',
     stride: 3.0, float: 1,
     stance: { ...feet, lfx: 0.08, rfx: -0.09, lfz: 0.08, rfz: -0.05, wx: 0.3, wy: 0.92, wz: 0.16, wyaw: 0.3, wpitch: -0.35, mel: 0.2, mon: 1, ox: 0.24, oy: 1.12, oz: 0.3, obend: 0.35, otwist: 1.1, ocurl: -0.7, oel: 0.12, npitch: -0.03 },
     guard: { ...wide, lfx: 0.13, rfx: -0.13, hy: -0.06, wx: 0.36, wy: 1.24, wz: 0.12, wyaw: 0.9, wpitch: 0.3, mel: 0.3, mon: 1, ox: 0.16, oy: 1.2, oz: 0.42, obend: 0.7, otwist: 0.3, ocurl: -0.7, oel: 0.2, cyaw: 0.25, hyaw: 0.1, cpitch: 0.05 },
@@ -61,4 +61,4 @@ export const STYLES = {
     ultimate: track([[0, {}], [0.24, { ox: 0.3, oy: 0.86, oz: 0.2, wx: 0.32, wy: 0.88, wz: 0.18, hy: -0.2, cpitch: 0.3, npitch: 0.2, cyaw: 0, hyaw: 0, ocurl: -0.8, power: 0.7 }], [0.5, { ox: 0.5, oy: 1.74, oz: 0.04, obend: 0.8, wx: 0.5, wy: 1.74, wz: 0.04, wpitch: 0.9, hy: 0.05, cpitch: -0.34, npitch: -0.5, lfpitch: 0.5, rfpitch: 0.5, power: 1 }, 'out'], [0.8, { power: 1 }], [1, { ox: 0.24, oy: 1.12, oz: 0.3, wx: 0.36, wy: 1.2, wz: 0.12, wpitch: 0.3, hy: -0.06, cpitch: 0, npitch: 0, lfpitch: 0, rfpitch: 0, power: 0.2 }]]),
   },
 };
-export function evade(P, t, c, m) { const way = m?.dodgeWay || 0; if (c.slip) slip(P, t, way, c.slip); else roll(P, t, way); }
+export function evade(P, t, c, m) { const way = m?.dodgeWay || 0; if (c.slip || Math.abs(way) > 2.2) slip(P, t, way, c.slip); else roll(P, t, way); }

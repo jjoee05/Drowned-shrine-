@@ -23,10 +23,10 @@ const paint = (color) => { const D = {}, c0 = {}, seen = new Map(); color.getHSL
   const k = kind === 0 ? 1 : kind === 7 ? 0.7 : kind === 1 ? 0.62 : 0; if (!k) return c; const key = c.getHex() * 8 + kind, old = seen.get(key); if (old) return old;
   c.getHSL(c0, THREE.SRGBColorSpace); const o = new THREE.Color().setHSL(D.h, Math.min(1, D.s * (c0.l > 0.5 ? 0.55 : 1)), Math.min(0.86, Math.max(0.09, D.l + (c0.l - 0.3) * 0.75)), THREE.SRGBColorSpace), r = c.clone().lerp(o, k); seen.set(key, r); return r; }; };
 
-// Cloth for a mixed outfit. A cloak made to lie on a skirt that is not worn stands a little further off instead.
+// Cloth for a mixed outfit. Whatever hangs from the shoulders or the neck keeps outside every skirt worn (cover in cloth.js).
 export const sew = (S, specs, make) => (spec) => {
   if (S.off) return { start: 0, spec, weights: () => [[0, 1]] };
-  if (spec.over && !specs.includes(spec.over.spec)) { spec.hits = (spec.hits || []).map(([a, b, r, q = r, ...z]) => [a, b, r + 0.05, q + 0.05, ...z]); delete spec.over; }
+  if (S.mixed && /chest|neck/.test(spec.frame || '')) { spec.above = true; delete spec.over; }
   specs.push(spec); return make(spec);
 };
 const FREE = { stormbinder: 'L', bonesinger: 'L', tidecaller: 'R' }; // the hand that is not on the weapon
@@ -35,6 +35,7 @@ export function dressUp(ctx, OUTFITS, host, wear, cast) {
   const { S, K } = ctx, pick = (slot) => { const id = wear?.[slot]; return id && (OUTFITS[id] || PIECES[slot][id]) ? id : host; }, hand = K.hand;
   K.hand = (n, o) => hand(n, { ...o, loose: FREE[host] === n });
   S.dyes = {}; for (const [slot] of SLOTS) { const d = DYES.find((q) => q.id === wear?.dyes?.[slot]); if (d) S.dyes[slot] = paint(d.color); }
+  S.mixed = SLOTS.some(([slot]) => pick(slot) !== host);
   const run = (id) => { const from = (S.props || []).length; S.wear = (slot) => (slot === 'base' ? id === host : pick(slot) === id); S.at('legs'); const made = OUTFITS[id].build(ctx); cast.push({ from, to: (S.props || []).length, animator: OUTFITS[id].animator }); return made; };
   const made = run(host); for (const id in OUTFITS) if (id !== host && SLOTS.some(([slot]) => pick(slot) === id)) run(id);
   S.wear = null; for (const [slot] of SLOTS) { const p = PIECES[slot][pick(slot)]; if (p) { S.at(slot); p.build({ ...ctx, k: K.k, up: K.up, T: upper.tones(host), r: S.rand, bulk: host === 'bonesinger' && pick('chest') === host ? 1.18 : 1 }); } }

@@ -52,6 +52,7 @@ export function createModel(game, classId, tier = 1, wear = null) {
   turnNode.add(body); group.add(turnNode);
   const cloths = p0.specs.map((s, i) => ({ sheet: createSheet(s, rig), start: p0.starts[i] })), P = blank(), shown = blank(), from = blank(), stand = set(blank(), style.stance), guard = set(blank(), { ...style.stance, ...style.guard }), base = blank(), joy = blank();
   for (const c of cloths) if (c.sheet.spec.over) c.sheet.layer(cloths.find((q) => q.sheet.spec === c.sheet.spec.over.spec).sheet);
+  const cape = (c) => !!c.sheet.spec.above, laid = [...cloths.filter((c) => !cape(c)), ...cloths.filter(cape)]; for (const c of cloths) if (cape(c)) c.sheet.cover(cloths.filter((q) => !cape(q) && (q.sheet.spec.frame || 'hips') === 'hips').map((q) => q.sheet)); // what lies on top is laid last
   const m = { group, rig, body, weapon, sockets, material: mat, classId, tier, time: Math.random() * 40, speed: 0, phase: 0, bond: 0, bondTo: 0, look: 0, cheer: 0, strideLen: 3, fall: 0, power: 0, guard: 0, gait: createGait(), dodgeWay: 0, vec: new THREE.Vector3(), quat: new THREE.Quaternion(), euler: new THREE.Euler(), parts: p0 };
   const M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1), scale = new THREE.Vector3(), root = { x: 0, y: 0, z: 0, s: 0, c: 1 };
   m.setProp = (q, pos, quat, k) => { M.compose(pos, quat, scale.setScalar(k)); M2.makeTranslation(-q.rest.x, -q.rest.y, -q.rest.z); M.multiply(M2).toArray(skel.boneMatrices, q.bone * 16); };
@@ -87,7 +88,7 @@ export function createModel(game, classId, tier = 1, wear = null) {
     const total = yaw + shown.spin, wind = game.world?.wind || (still.x = 0.75, still.z = 0.5, still.gust = Math.max(0, Math.sin(now * 0.7)) * 0.5, still); root.s = Math.sin(total); root.c = Math.cos(total); const arr = skel.boneMatrices;
     for (let i = 0; i < NB; i++) { M.compose(rig.pos[i], rig.quat[i], one); M2.makeTranslation(-rig.rest[i].x, -rig.rest[i].y, -rig.rest[i].z); M.multiply(M2).toArray(arr, i * 16); }
     NOW[0] = dt; NOW[1] = root.x; NOW[2] = root.y; NOW[3] = root.z; NOW[4] = root.s; NOW[5] = root.c; NOW[6] = wind.x; NOW[7] = wind.z; NOW[8] = wind.gust; NOW[9] = m.time; NOW[10] = p?.grounded === false ? -1e3 : 0.02; NOW[11] = m.power > 0.35 ? m.power - 0.35 : 0;
-    for (let i = 0; i < cloths.length; i++) { const k = cloths[i]; k.sheet.step(NOW, arr); k.sheet.matrices(arr, k.start); }
+    for (let i = 0; i < laid.length; i++) { const k = laid[i]; k.sheet.step(NOW, arr); k.sheet.matrices(arr, k.start); }
     M.compose(rig.pos[B.main], rig.quat[B.main], one).toArray(arr, wb * 16); M.compose(rig.pos[B.off], rig.quat[B.off], one).toArray(arr, wb * 16 + 16); m.animate?.(m, dt); skel.fresh = true;
     at(mainNode, B.main); at(offNode, B.off); at(sockets.hand, free); at(sockets.chest, B.chest); at(sockets.head, B.head);
   }
