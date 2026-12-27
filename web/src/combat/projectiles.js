@@ -18,7 +18,7 @@ export function createProjectiles(game, fx, hooks) {
     for (const e of game.entities.near(at, b.radius, p.team === 'player' ? 'enemy' : 'player')) { const d = Math.hypot(e.pos.x - at.x, e.pos.z - at.z), k = 1 - 0.55 * Math.min(1, d / b.radius); if (p.source?.kind === 'player') hooks.strike(e, p.source, b.amount * k, 'tide', { knock: b.knock * k, weight: 2.4, burst: 'tide', guard: b.guard ?? 30, from: at }); else game.entities.damage(e, { amount: b.amount * k, source: p.source, type: 'tide', knock: b.knock * k, weight: 2.4, parryable: false }); if (b.soak && e.alive && e.team === 'enemy') hooks.status.soak(e, b.soak); if (e.alive && !e.isBoss && p.team === 'player') e.stagger = Math.max(e.stagger || 0, 0.9 * k); }
     for (const q of game.players) { const near = 1 - Math.hypot(q.pos.x - at.x, q.pos.z - at.z) / 34; if (near > 0) { game.cameras.shake(q.index, near * 0.7); game.input.rumble(q.index, near * 0.9, 220); } } p.onLand?.(at); game.events.emit('combat:blast', { x: at.x, z: at.z, radius: b.radius });
   }
-  function flip(p, by) { p.team = by.team; p.source = by; p.vel.multiplyScalar(-1.25); p.amount *= 1.5; p.life = Math.max(p.life, 2); p.seen.clear(); p.target = null; }
+  function flip(p, by) { p.team = by.team; p.source = by; p.vel.multiplyScalar(-1.25); p.amount *= 1.5; p.life = Math.max(p.life, 2); p.seen.clear(); p.target = null; hooks.refract(p, by); }
   function end(p, hit) { p.trail.stop(); if (p.blast && hit) { live.splice(live.indexOf(p), 1); explode(p); return; } if (hit) fx.burst(p.burst, p.pos, { color: p.color, dir: want.copy(p.vel).normalize() }); live.splice(live.indexOf(p), 1); }
   function update(dt) {
     for (let i = live.length - 1; i >= 0; i--) {
