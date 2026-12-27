@@ -27,12 +27,29 @@ jobs:
           Write-Host "Using SDK $sdk"
           msbuild xbox/DrownedShrine.csproj /restore /p:Configuration=Release /p:Platform=x64 /p:TargetPlatformVersion=$sdk /p:AppxPackageDir="$pwd\out\" /p:AppxPackageSigningEnabled=true /p:PackageCertificateThumbprint=$env:THUMB /v:m
           if ($LASTEXITCODE) { exit 1 }
-      - name: Collect the files to upload to the console
+      - name: Collect and inspect the files to upload to the console
         shell: pwsh
         run: |
           New-Item -ItemType Directory give | Out-Null
-          Get-ChildItem out -Recurse -Include *.msix,*.appx | Where-Object { $_.FullName -notmatch '\\(x86|arm|arm64)\\' } | Copy-Item -Destination give
-          Get-ChildItem give | Format-Table Name, Length
-          if (-not (Get-ChildItem give -Filter DrownedShrine*)) { exit 1 }
+          $game = Get-ChildItem out -Recurse -Include DrownedShrine*.msix, DrownedShrine*.appx | Select-Object -First 1
+          if (-not $game) { throw "No game package was built" }
+          Copy-Item $game give
+          Add-Type -A System.IO.Compression.FileSystem
+          $zip = [IO.Compression.ZipFile]::OpenRead($game.FullName)
+          $names = $zip.Entries.FullName -replace '\\', '/'
+          foreach ($need in 'web/index.html', 'web/src/core/main.js', 'web/vendor/three.module.min.js') { if ($names -notcontains $need) { throw "Missing from the package: $need" } }
+          $names | Where-Object { $_ -match 'WebView2|\.exe$' } | ForEach-Object { "INSIDE $_" }
+          $r = [IO.StreamReader]::new($zip.GetEntry('AppxManifest.xml').Open()); [xml]$m = $r.ReadToEnd(); $r.Close(); $zip.Dispose()
+          $all = Get-ChildItem out -Recurse -Include *.appx, *.msix | Where-Object { $_.FullName -match '\\Dependencies\\x64\\' }
+          foreach ($d in $m.Package.Dependencies.PackageDependency) {
+            $found = $null
+            foreach ($f in $all) {
+              $z = [IO.Compression.ZipFile]::OpenRead($f.FullName); $r = [IO.StreamReader]::new($z.GetEntry('AppxManifest.xml').Open()); [xml]$dm = $r.ReadToEnd(); $r.Close(); $z.Dispose()
+              if ($dm.Package.Identity.Name -eq $d.Name) { $found = $f }
+            }
+            if (-not $found) { throw "Dependency not found: $($d.Name)" }
+            "NEEDS $($d.Name) -> $($found.Name)"; Copy-Item $found give -Force
+          }
+          Get-ChildItem give | ForEach-Object { "GIVE $($_.Name) $($_.Length)" }
       - uses: actions/upload-artifact@v4
         with: { name: DrownedShrine-Xbox, path: give }
