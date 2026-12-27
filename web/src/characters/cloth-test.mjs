@@ -7,9 +7,9 @@
 import { createRequire } from 'node:module'; import { execSync } from 'node:child_process'; import { serve } from '../../../tools/serve.mjs';
 const need = createRequire(import.meta.url); let pw; try { pw = need('playwright'); } catch { pw = need(execSync('npm root -g').toString().trim() + '/playwright'); }
 const [label = 'now', only = '', states = ''] = process.argv.slice(2);
-const s = await serve(8134), b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), page = await b.newPage({ viewport: { width: 320, height: 180 } });
+const s = await serve(+process.env.PORT || 8134), b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), page = await b.newPage({ viewport: { width: 320, height: 180 } });
 page.on('pageerror', (e) => console.log('ERROR', e.message, e.stack?.split('\n')[1] || ''));
-await page.goto('http://localhost:8134/src/characters/viewer.html?test=1'); await page.waitForFunction(() => window.ready, null, { timeout: 90000 });
+await page.goto(`http://localhost:${s.address().port}/src/characters/viewer.html?test=1`); await page.waitForFunction(() => window.ready, null, { timeout: 90000 });
 await page.evaluate(() => {
   const V = window.V, T = V.THREE, NB = 25, sin = Math.sin;
   const RATES = { '60 uneven': [16, 17, 15, 19, 16, 14, 24, 16], '30 uneven': [33, 30, 41, 33, 26, 50, 33], '20 fps': [50, 50, 47, 50], mixed: [8, 33, 16, 50, 12, 16, 50, 25, 7, 42] };
@@ -49,7 +49,7 @@ await page.evaluate(() => {
   // True sizes, a little under the drawn ones.
   const BODY = [['thighL', 'shinL', 0.07, 0.048], ['shinL', 'footL', 0.048, 0.036], ['thighR', 'shinR', 0.07, 0.048], ['shinR', 'footR', 0.048, 0.036], ['armL', 'foreL', 0.05, 0.04], ['foreL', 'handL', 0.04, 0.027], ['armR', 'foreR', 0.05, 0.04], ['foreR', 'handR', 0.04, 0.027], ['hips', 'chest', 0.09, 0.105], ['head', 'head', 0.07, 0.07, 0.1]];
   V.run = (id, name, rate, tier = 2) => {
-    const [len, f, init, ground] = PLANS[name], steps = RATES[rate]; V.game.world.heightAt = ground || (() => 0); V.stage([{ id, tier, x: 0, state: 'idle' }]); const c = V.cast[0], m = c.m, B = {}; init?.(c); ['hips', 'spine', 'chest', 'neck', 'head', 'clavL', 'armL', 'foreL', 'handL', 'fingL', 'clavR', 'armR', 'foreR', 'handR', 'fingR', 'thighL', 'shinL', 'footL', 'toeL', 'thighR', 'shinR', 'footR', 'toeR', 'main', 'off'].forEach((n, i) => (B[n] = i));
+    const [len, f, init, ground] = PLANS[name], steps = RATES[rate]; V.game.world.heightAt = ground || (() => 0); V.stage([{ id, tier, x: 0, state: 'idle', wear: window.WEAR }]); const c = V.cast[0], m = c.m, B = {}; init?.(c); ['hips', 'spine', 'chest', 'neck', 'head', 'clavL', 'armL', 'foreL', 'handL', 'fingL', 'clavR', 'armR', 'foreR', 'handR', 'fingR', 'thighL', 'shinL', 'footL', 'toeL', 'thighR', 'shinR', 'footR', 'toeR', 'main', 'off'].forEach((n, i) => (B[n] = i));
     const R = rigFor(c), arr = m.body.skeleton.boneMatrices, caps = BODY.map(([a, bb, ra, rb, up]) => [B[a], B[bb], ra, rb, up || 0]), out = [0, 0, 0], o = new T.Vector3(), q = new T.Quaternion(), res = { poke: 0, sunk: 0, jump: 0, shake: 0, skate: 0, legs: 99, nan: 0, where: {} }, soles = [null, null]; let slid = 0, planted = 0;
     for (let i = 0; i < 40; i++) V.step(1 / 60); let t = 0, k = 0, last = 'idle', n = 0; const hist = R.sheets.map((s) => ({ a: new Float32Array(s.count * 3), b: new Float32Array(s.count * 3), n: 0, skip: new Uint8Array(s.count) }));
     const worst = (key, val, at) => { if (val > res[key]) { res[key] = val; res.where[key] = at + ' t' + t.toFixed(2); } };
@@ -63,6 +63,7 @@ await page.evaluate(() => {
     res.skate = planted > 0.05 ? slid / planted * 100 : 0; return res; };
   V.plans = Object.keys(PLANS); V.rates = Object.keys(RATES);
 });
+if (process.env.WEAR) await page.evaluate((w) => { window.WEAR = JSON.parse(w); }, process.env.WEAR); // clothes to test: WEAR='{"chest":"plate"}'
 const ids = only && only !== 'all' ? only.split(',') : ['stormbinder', 'bonesinger', 'glasswright', 'tidecaller'], { plans, rates } = await page.evaluate(() => ({ plans: V.plans, rates: V.rates })), total = {};
 for (const id of ids) { const t = { poke: 0, sunk: 0, jump: 0, shake: 0, skate: 0, legs: 99, nan: 0 }, rows = []; for (const plan of states ? states.split(',') : plans) { const r = { poke: 0, sunk: 0, jump: 0, shake: 0, skate: 0, legs: 99, nan: 0, where: {} }; for (const rate of rates) { const q = await page.evaluate(([a, b, c]) => V.run(a, b, c), [id, plan, rate]); for (const k of ['poke', 'sunk', 'jump', 'shake']) if (q[k] > r[k]) { r[k] = q[k]; r.where[k] = q.where[k] + ' @' + rate; } r.nan += q.nan; r.skate = Math.max(r.skate, q.skate); r.legs = Math.min(r.legs, q.legs); } for (const k in t) t[k] = k === 'legs' ? Math.min(t[k], r[k]) : k === 'nan' ? t[k] + r[k] : Math.max(t[k], r[k]); rows.push(`  ${plan.padEnd(10)} poke ${r.poke.toFixed(1).padStart(5)}  sunk ${r.sunk.toFixed(1).padStart(5)}  jump ${r.jump.toFixed(1).padStart(5)}  shake ${r.shake.toFixed(1).padStart(5)}  skate ${r.skate.toFixed(0).padStart(4)}  legs ${r.legs.toFixed(0).padStart(3)}  nan ${r.nan}   ${r.where.poke || ''} | ${r.where.sunk || ''} | ${r.where.jump || ''}`); }
   console.log(`${label} ${id}: poke ${t.poke.toFixed(1)} cm, sunk ${t.sunk.toFixed(1)} cm, jump ${t.jump.toFixed(1)} cm, shake ${t.shake.toFixed(1)} cm, NaN ${t.nan}`); console.log(rows.join('\n')); }
