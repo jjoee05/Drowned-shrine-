@@ -6,7 +6,7 @@ import { lighter } from '../core/lod.js';
 const lists = new WeakMap(), FAR = 15, KEEP = { stone: [0.72, 0.24], bark: [0.7, 0.24], brass: [0.6, 0.2], bone: [0.6, 0.3], glow: [0.65, 0.3], ice: [1, 0.6] };
 function details(kind, g) {
   if (lists.has(g)) return lists.get(g); const full = g.index.array, k = KEEP[kind], cut = (r, error) => { try { const l = lighter(g, r, { error }), a = l.index.array; return a.length ? Uint32Array.from(a) : full; } catch { return full; } }; let near = full, far = full;
-  if (kind === 'leaf') { const keep = []; for (let i = 0; i + 11 < full.length; i += 12) if ((i / 12) % 5 < 3) keep.push(full[i], full[i + 1], full[i + 5], full[i], full[i + 10], full[i + 11]); far = Uint32Array.from(keep); } else if (k && full.length > 90) { near = k[0] < 1 ? cut(k[0], 0.012) : full; far = cut(k[1], 0.06); if (far.length > near.length) far = near; }
+  if (kind === 'leaf') { const keep = []; for (let i = 0; i + 11 < full.length; i += 12) if ((i / 12) % 5 < 3) keep.push(full[i], full[i + 1], full[i + 5], full[i], full[i + 10], full[i + 11]); far = Uint32Array.from(keep); } else if (k && full.length > 90) { near = k[0] < 1 && !g.userData.whole ? cut(k[0], 0.012) : full; far = g.userData.whole ? near : cut(k[1], 0.06); if (far.length > near.length) far = near; }
   const out = [near, far]; lists.set(g, out); return out;
 }
 const MAX = 256, CASTS = new Set(['stone', 'bark']), V = new THREE.Vector3(), N = new THREE.Matrix3(), I4 = new THREE.Matrix4(), EVERYWHERE = new THREE.Sphere(new THREE.Vector3(), 90);
@@ -30,7 +30,7 @@ export function createBatch(game, root, surfaces) {
   const things = []; let turn = 0;
   const level = (q) => { const [a, b] = game.players, d = Math.min(Math.hypot(a.pos.x - q.x, a.pos.z - q.z), Math.hypot(b.pos.x - q.x, b.pos.z - q.z)); return d > FAR + (q.level ? -1 : 1) ? 1 : 0; };
   return {
-    lots,
+    lots, warm(baked) { for (const k in baked) details(k, baked[k]); },
     // A slot for something that moves. free() gives it back.
     owner() { let i = 1; while (i < MAX - 1 && taken[i]) i++; taken[i] = 1; I4.toArray(data, i * 16); tex.needsUpdate = true; return i; },
     free(i) { if (i) taken[i] = 0; }, set(i, m) { m.toArray(data, i * 16); tex.needsUpdate = true; }, hide(i) { data.fill(0, i * 16, i * 16 + 16); tex.needsUpdate = true; },
@@ -47,6 +47,8 @@ export function createBatch(game, root, surfaces) {
     // Looks at a few things each frame and changes their detail as players come and go. At most one surface is written per frame.
     update() { for (let n = 0; n < 12 && things.length; n++) { const q = things[turn = (turn + 1) % things.length], l = level(q); if (l === q.level) continue; q.level = l; for (const p of q.h) { p.level = l; const L = lots.get(p.k); if (L && p.lists[0] !== p.lists[1]) L.dirty = true; } } for (const L of lots.values()) if (L.dirty) { reindex(L); break; } },
     remove(h) { if (!h) return; if (h.thing) things.splice(things.indexOf(h.thing), 1); const touched = new Set(); for (const part of h) { const L = lots.get(part.k), i = L.parts.indexOf(part); if (i >= 0) { L.parts.splice(i, 1); touched.add(part.k); } } for (const k of touched) tidy(k, lots.get(k)); },
+    // Takes many things away with a single tidy.
+    removeAll(list) { const touched = new Set(), gone = new Set(list.flat()); for (const h of list) if (h.thing) things.splice(things.indexOf(h.thing), 1); for (const [k, L] of lots) { const n = L.parts.length; L.parts = L.parts.filter((p) => !gone.has(p)); if (L.parts.length !== n) touched.add(k); } for (const k of touched) tidy(k, lots.get(k)); },
     dispose() { for (const L of lots.values()) { root.remove(L.mesh); L.mesh.geometry.dispose(); L.mesh.material.dispose(); } lots.clear(); tex.dispose(); depth.dispose(); },
   };
 }

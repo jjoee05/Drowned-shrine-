@@ -39,7 +39,7 @@ export function installChunks() {
   const C = THREE.ShaderChunk;
   C.fog_pars_vertex = '#ifdef USE_FOG\nvarying float vFogDepth;\nvarying vec3 vFogWorld;\n#endif';
   C.fog_vertex = '#ifdef USE_FOG\nvFogDepth=-mvPosition.z;\nvFogWorld=cameraPosition+transpose(mat3(viewMatrix))*mvPosition.xyz;\n#endif';
-  C.fog_pars_fragment = '#ifdef USE_FOG\nuniform vec3 fogColor; varying float vFogDepth; varying vec3 vFogWorld;\nuniform float fogNear; uniform float fogFar; uniform float fogDensity;\n' + ATM_GLSL + '\n#endif';
+  C.fog_pars_fragment = '#if defined(USE_FOG)&&!defined(AIR_ONCE)\n#define AIR_ONCE\nuniform vec3 fogColor; varying float vFogDepth; varying vec3 vFogWorld;\nuniform float fogNear; uniform float fogFar; uniform float fogDensity;\n' + ATM_GLSL + '\n#endif';
   // Opaque surfaces keep their share of glow in alpha; the bloom pass reads it, so sunlit white stone never blooms but a lamp does.
   C.fog_fragment = '#ifdef USE_FOG\n#ifdef OPAQUE\ngl_FragColor=atmApply(gl_FragColor,vFogWorld,cameraPosition);\n#else\ngl_FragColor.rgb=atmApply(gl_FragColor,vFogWorld,cameraPosition).rgb;\n#endif\n#endif';
   C.opaque_fragment = C.opaque_fragment + `
@@ -78,9 +78,14 @@ export function installChunks() {
 #endif`);
 // Light from the sky, read from one small saved picture per mood: eight strips from mirror-sharp to fully soft, each a map of all directions.
   // It replaces the general cube lookup, which was the largest single part of every standard shader and took the console's compiler longest.
-  C.cube_uv_reflection_fragment = ''; C.envmap_physical_pars_fragment = `#ifdef USE_ENVMAP
-vec3 skyStrip( vec3 d, float k ) { vec2 u = vec2( atan( d.x, d.z ) * .15915494 + .5, ( k + clamp( asin( clamp( d.y, -1., 1. ) ) * .31830989 + .5, .012, .988 ) ) * .125 ); vec3 c = textureLod( envMap, u, 0. ).rgb; return c * c * 8.; }
-vec3 getIBLIrradiance( const in vec3 normal ) { return PI * skyStrip( inverseTransformDirection( normal, viewMatrix ), 7. ) * envMapIntensity; }
+  C.cube_uv_reflection_fragment = ''; C.envmap_physical_pars_fragment = `#include <fog_pars_fragment>
+#ifdef USE_ENVMAP
+vec3 skyStrip( vec3 d, float k ) { 
+#ifdef USE_FOG
+ if ( atm[0].x < 0. ) d.x = -d.x;
+#endif
+ vec2 u = vec2( atan( d.x, d.z ) * .15915494 + .5, ( k + clamp( asin( clamp( d.y, -1., 1. ) ) * .31830989 + .5, .012, .988 ) ) * .125 ); vec3 c = textureLod( envMap, u, 0. ).rgb; return c * c * 8.; }
+vec3 getIBLIrradiance( const in vec3 normal ) { vec3 c = skyStrip( inverseTransformDirection( normal, viewMatrix ), 7. ); return PI * mix( vec3( dot( c, vec3( .3, .55, .15 ) ) ), c, .62 ) * envMapIntensity; } // shade leans to the sky's colour but is not painted with it
 vec3 getIBLRadiance( const in vec3 viewDir, const in vec3 normal, const in float roughness ) { vec3 r = inverseTransformDirection( normalize( mix( reflect( - viewDir, normal ), normal, roughness * roughness ) ), viewMatrix ); float k = clamp( roughness, 0., 1. ) * 6.999, a = floor( k ); return mix( skyStrip( r, a ), skyStrip( r, min( a + 1., 7. ) ), k - a ) * envMapIntensity; }
 #endif`;
   // Shadow edge: four comparisons blended by position, one texel soft.

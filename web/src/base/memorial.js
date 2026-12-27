@@ -19,7 +19,7 @@ export function createMemorial(game, base) {
   let draw = null, list = [], seeds = [], bloom = -1; const D = () => game.save.data;
   const put = (f, k) => { const y = game.world.heightAt(f.x, f.z); E.set(Math.sin(f.a * 3) * 0.16, f.a, Math.cos(f.a * 5) * 0.16); draw.set(f.i, M.compose(V.set(f.x, y - 0.02, f.z), Q.setFromEuler(E), S.set(f.s * k, f.s * ease.back(Math.min(1, k)), f.s * k))); };
   // Flowers need soil. Anything that would open on paving moves to the nearest earth.
-  const soil = (x, z) => { const G = game.world.groundInfo; if (!G) return true; const q = G(x, z); return q.path < 0.12 && !(q.depth > 0) && !game.world.level.buildNodes.some((n) => Math.hypot(n.x - x, n.z - z) < 1.9); };
+  const soil = (x, z) => { const G = game.world.groundInfo; if (!G) return true; const q = G(x, z); return !base.fort.taken(x, z, 0.4) && q.path < 0.12 && !(q.depth > 0) && !game.world.level.buildNodes.some((n) => Math.hypot(n.x - x, n.z - z) < 1.9); };
   const flower = (x, z, i) => { const r = rng(Math.round(x * 71 + z * 193) + i); if (!soil(x, z)) for (let k = 1; k < 260; k++) { const a = k * 2.4, d = Math.sqrt(k) * 0.75, u = x + Math.cos(a) * d, w = z + Math.sin(a) * d; if (soil(u, w)) { x = u; z = w; break; } } return { x, z, i, a: r() * TAU, s: 1.1 + r() * 0.75, at: 0, up: 1 }; };
   return {
     get seeds() { return seeds.length; }, get count() { return list.length; }, WAVE,
