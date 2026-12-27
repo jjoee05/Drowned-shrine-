@@ -33,7 +33,7 @@ export function create(game) {
   const noiseTex = noiseTexture(), moods = createMoods(), sky = createSky(renderer, moods, noiseTex, soft), quality = createQuality(game.test || soft), known = createMaterials(textures), { material, glow } = known;
   const pair = createPair(renderer, /[?&](single|safe)=1/.test(location.search)), lod = createLod(game), batch = createBatch(game, lod), water = createWaterSystem(game, renderer, noiseTex, sky, moods, lod, batch, pair), post = createPost(renderer, moods, soft), sun = createSun(game, moods), lights = createLights(game), fog = new THREE.Fog(0xffffff, 1, 1000);
   const tide = createTide(game, moods, noiseTex, sky, water.rings);
-  game.scene.add(sky.dome); const info = renderer.info, last = { calls: 0, triangles: 0, reflectCalls: 0, sceneCalls: 0 }; let adopted = null, dressing = null, rims = null, time = 0, seen = 0, resume = 0, preparing = false, grass = 0; let count = 0; const onePixel = new Uint8Array(4), eye = new THREE.Vector3(), eye2 = new THREE.Vector3(), eyes = [], cams = [], fast = {}; let stack = null;
+  game.scene.add(sky.dome); const info = renderer.info, last = { calls: 0, triangles: 0, reflectCalls: 0, sceneCalls: 0 }; let adopted = null, dressing = null, rims = null, time = 0, seen = 0, resume = 0, preparing = false, grass = 0; let count = 0, wetTo = 0; const onePixel = new Uint8Array(4), eye = new THREE.Vector3(), eye2 = new THREE.Vector3(), eyes = [], cams = [], fast = {}; let stack = null;
 
   // The sun, fog and sky belong to this module. Lights that a level made for itself are switched off here unless light.userData.keep is true.
   // Distant mountain meshes stay out of the mirror, so the water can show the drowned city there instead.
@@ -48,12 +48,12 @@ export function create(game) {
     setMood(name, seconds = 2) { moods.set(name, seconds); if (name === 'raid') tide.set(1, 9); else if (tide.amount > 0) tide.set(0, 4); },
     // The Drowned Hour on its own: tide(0.4) for a fight, drain() when it is won. setMood('raid') raises it fully, any other mood drains it.
     tide(amount, seconds = 6) { tide.set(amount, seconds); }, drain(seconds = 4) { tide.set(0, seconds); }, get tideAmount() { return tide.amount; },
-    get mood() { return moods.name; },
+    get mood() { return moods.name; }, get wet() { return wetTo; }, set wet(v) { wetTo = Math.max(0, Math.min(1, +v || 0)); }, // rain: every surface darkens and shines, easing over a few seconds
     createWater: water.createWater, ripple: water.ripple,
     noReflect(o) { o.traverse((c) => c.layers.set(NO_REFLECT)); return o; },
     async load(id) { const L = game.world.level; moods.flip = L.sunSide ?? (id === 'r1-l2' ? -1 : 1); moods.set(L.mood || MOOD_OF[id] || (L.kind === 'boss' ? 'boss' : 'day'), true); adopt(); preparing = true; try { await warm(); } finally { preparing = false; } },
     get multi() { return pair.ok; }, set multi(v) { pair.wish?.(v); }, get multiview() { return pair.ok; }, // draw both views together; a change takes effect at the next place
-    unload() { prepare.cancel(); rims?.(); rims = null; pair.settle?.(() => [...prepare.materials(), ...known.materials()]); batch.forget(); lod.forget(); dressing?.dispose(); dressing = null; adopted = null; },
+    unload() { wetTo = atm[48] = 0; prepare.cancel(); rims?.(); rims = null; pair.settle?.(() => [...prepare.materials(), ...known.materials()]); batch.forget(); lod.forget(); dressing?.dispose(); dressing = null; adopted = null; },
     stats: () => ({ level: quality.level, scale: quality.now.scale, frameMs: +quality.ms.toFixed(2), ...last, textures: info.memory.textures, geometries: info.memory.geometries, programs: info.programs.length, late: prepare.late(), paired: pair.ok }),
     frame(views, dt) {
       if (!prepare.ready && !game.manual) { if (!preparing) { preparing = true; warm().finally(() => { preparing = false; }); } return; } // nothing is drawn with unfinished shaders
@@ -72,9 +72,9 @@ export function create(game) {
       const auto = info.autoReset; info.autoReset = false; if (auto) info.reset(); const c0 = info.render.calls, t0 = info.render.triangles, q = quality.now;
       quality.tick(performance.now()); if (grass !== q.grass) { grass = q.grass; game.world.setDetail?.(grass); } if (adopted !== game.world.level) adopt(); if (game.scene.fog !== fog) { game.scene.fog = fog; game.scene.background = null; }
       dt = Math.min(dt || 0, 0.1); const passed = Math.max(0, game.time - seen); seen = game.time; if (game.paused) dt = 0; else if (passed > dt * 1.5) dt = Math.min(passed, 10); time += dt; // game time can run ahead of drawing
-      moods.update(dt); atm[3] = time; const w = game.world.wind; atm[32] = w?.x ?? 0.75; atm[33] = w?.z ?? 0.5; atm[34] = w?.gust ?? Math.max(0, Math.sin(time * 0.7)) * 0.5;
+      moods.update(dt); atm[3] = time; atm[48] += (wetTo - atm[48]) * (1 - Math.exp(-dt * (wetTo > atm[48] ? 0.5 : 0.12))); const w = game.world.wind; atm[32] = w?.x ?? 0.75; atm[33] = w?.z ?? 0.5; atm[34] = w?.gust ?? Math.max(0, Math.sin(time * 0.7)) * 0.5;
       for (let i = 0; i < 2; i++) { const p = game.players[i].pos; atm[40 + i * 4] = p.x; atm[41 + i * 4] = p.y; atm[42 + i * 4] = p.z; atm[43 + i * 4] = moods.now.rim; }
-      renderer.setScissorTest(false); tide.update(dt); water.flood = tide.amount; water.update(Math.min(dt, 0.1)); sky.update(dt, time); game.scene.environment = sky.env; game.scene.environmentIntensity = moods.now.ambient * moods.now.envBoost; last.reflectCalls = last.sceneCalls = 0;
+      renderer.setScissorTest(false); tide.update(dt); water.flood = tide.amount; water.update(dt); sky.update(dt, time); game.scene.environment = sky.env; game.scene.environmentIntensity = moods.now.ambient * moods.now.envBoost; last.reflectCalls = last.sceneCalls = 0;
       Object.assign(fast, q, { fxaa: true }); count++; post.taa.next(); lod.work(game.manual ? 1e4 : 2);
       sun.plan(views, pair.ok); game.scene.matrixWorldAutoUpdate = true; game.scene.updateMatrixWorld(); game.scene.matrixWorldAutoUpdate = false; prepare.tick++; lights.gather(moods.now.stars); // once, not again for every pass
       if (pair.ok) { // both views together
