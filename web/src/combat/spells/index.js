@@ -2,11 +2,13 @@
 // A spell is { name, cost, at (seconds until it fires), end, range, cast(player, yaw, target), single?, free?(player) }.
 import * as THREE from 'three';
 import { flat, wrap, yawTo } from '../util.js';
+import { createBlows } from './blows.js';
 import { createWoven } from './woven.js';
 import { createCombos } from '../combos.js';
 import { storm } from './storm.js'; import { bone } from './bone.js'; import { glass } from './glass.js'; import { tide } from './tide.js';
 export function createSpells(game, S) {
   const live = [], hits = new Set(); S.kaleidos = new Set(); S.things = { all: new Set(), add(t) { this.all.add(t); return t; }, delete(t) { this.all.delete(t); }, find(kind, pos, r, not) { for (const t of this.all) if (t.kind === kind && t.owner !== not && flat(t.pos, pos) < r) return t; return null; } }; S.combo = createCombos(game, S); const hooks = S;
+  S.blows = createBlows(S);
   S.actors = { add(a) { live.push(a); return a; } };
   S.hand = (p, out) => p.palm ? out.copy(p.palm) : out.set(p.pos.x + Math.sin(p.yaw) * 0.6, p.pos.y + 1.35, p.pos.z + Math.cos(p.yaw) * 0.6);
   S.ahead = (p, yaw, d) => { const v = new THREE.Vector3(p.pos.x + Math.sin(yaw) * d, 0, p.pos.z + Math.cos(yaw) * d); v.y = game.world.heightAt(v.x, v.z); return v; };
@@ -16,18 +18,22 @@ export function createSpells(game, S) {
   S.bestFoe = (pos, range) => S.markedFoe(pos, range) || game.entities.nearest(pos, range, 'enemy');
   S.onPlayerHit = (fn) => { hits.add(fn); return () => hits.delete(fn); };
   const SETS = { stormbinder: storm(hooks), bonesinger: bone(hooks), glasswright: glass(hooks), tidecaller: tide(hooks) }, STATE = { spell1: 'cast1', spell2: 'cast2', ultimate: 'ultimate' }, WOVEN = createWoven(S), SLOT = { cast1: 'spell1', cast2: 'spell2', ultimate: 'ultimate' };
+  // Every ability needs a moment to come back. Fighting well brings it back sooner: see S.hasten.
+  for (const c in SETS) for (const slot of ['spell1', 'spell2']) { const a = SETS[c][slot], b = WOVEN[c][slot]; b.cooldown = a.cooldown; a.cooldownLeft = b.cooldownLeft = (p) => (a.free?.(p) ? 0 : p.cool?.[slot] || 0); }
+  S.hasten = (p, sec) => { if (!p.cool) return; for (const k of ['spell1', 'spell2']) if (p.cool[k] > 0 && (p.cool[k] = Math.max(0, p.cool[k] - sec)) === 0) ready(p, k); };
+  const ready = (p, slot) => { S.fx.ring(p.pos, { color: p.classId, radius: 1.3, life: 0.35, gain: 0.7 }); game.events.emit('spell:ready', { player: p, slot }); };
   function start(p, slot, setState) {
-    const woven = p.weave > 0 && slot !== 'ultimate' && !(p.rod && slot === 'spell2'), sp = (woven ? WOVEN : SETS)[p.classId][slot], free = sp.free?.(p), cost = Math.round((sp.cost || 0) * p.mod('cost')); if (slot === 'ultimate') { if (p.ult < p.maxUlt) return false; p.ult = 0; S.time.slow(0.45, 0.35); game.cameras.shake(p.index, 0.3); } else if (!free) { if (p.mana < cost) { S.fx.burst('dust', p.pos, { count: 0.3 }); return false; } p.mana -= cost; }
+    const woven = p.weave > 0 && slot !== 'ultimate' && !(p.rod && slot === 'spell2'), sp = (woven ? WOVEN : SETS)[p.classId][slot], free = sp.free?.(p), cost = Math.round((sp.cost || 0) * p.mod('cost')); if (slot === 'ultimate') { if (p.ult < p.maxUlt) return false; p.ult = 0; S.time.slow(0.3, 0.5); S.stage.ultimate(p); S.stage.cue('ultimate.' + p.classId, p.pos, p); if (p.classId === 'stormbinder') S.time.after(0.13, () => S.stage.cue('skytear', p.pos, p)); p.invuln = Math.max(p.invuln, 1.1); game.cameras.shake(p.index, 0.3); } else if (!free) { if (p.cool[slot] > 0 || p.mana < cost) { S.fx.burst('dust', p.pos, { count: 0.3 }); return false; } p.mana -= cost; p.cool[slot] = p.coolMax[slot] = SETS[p.classId][slot].cooldown || 6; }
     p.spell = sp; if (woven) { p.weave = 0; game.events.emit('combat:woven', { player: p, name: sp.name }); game.events.emit('spell:combo', { id: 'woven', name: sp.name, players: [p.index] }); S.fx.ring(p.pos, { kind: 'glyph', color: p.classId, radius: 2, life: 0.8, gain: 1.2 }); }
     S.fx.gather(p, p.classId, slot === 'ultimate' ? 46 : woven ? 26 : 14, sp.at); p.state = ''; setState(p, STATE[slot]); p.struck = 0; const cam = game.cameras.rigs[p.index].yaw + Math.PI, look = p.wish.len > 0.3 ? p.wish.yaw : cam;
     p.castAt = sp.range ? S.aim(p, look, sp.range) || S.aim(p, p.yaw, sp.range, 1.2) : null; p.castYaw = p.castAt ? yawTo(p.pos, p.castAt.pos) : p.wish.len > 0.3 ? p.wish.yaw : p.yaw; p.yaw = p.castYaw; return true;
   }
   function run(p) {
-    const slot = SLOT[p.state], sp = p.spell || SETS[p.classId][slot]; if (p.stateTime >= sp.at && !p.struck) { p.struck = 1; const e = p.castAt?.alive ? p.castAt : null; sp.cast(p, p.castYaw, e); p.touch = 6; p.touchHits = 3; S.arts.flow(p, sp.name); game.events.emit('spell', { player: p, slot: slot === 'ultimate' ? 3 : +slot.slice(-1), name: sp.name });
+    const slot = SLOT[p.state], sp = p.spell || SETS[p.classId][slot]; if (p.stateTime >= sp.at && !p.struck) { p.struck = 1; const e = p.castAt?.alive ? p.castAt : null; sp.cast(p, p.castYaw, e); p.touch = 6; p.touchHits = 3; S.perks.cast(p); S.arts.flow(p, sp.name); game.events.emit('spell', { player: p, slot: slot === 'ultimate' ? 3 : +slot.slice(-1), name: sp.name });
       if (!sp.single && slot !== 'ultimate' && [...S.kaleidos].some((k) => flat(k.pos, p.pos) < k.r)) for (const a of [-0.7, 0.7]) S.time.after(0.12, () => { S.fx.burst('glass', S.hand(p, new THREE.Vector3()), { count: 0.6 }); sp.cast(p, p.castYaw + a, S.aim(p, p.castYaw + a, sp.range || 0, 0.7) || e); }); }
     return p.stateTime >= sp.end;
   }
   return { SETS, WOVEN, start, run, live, playerHit(t, h) { for (const f of [...hits]) f(t, h); },
-    update(dt) { S.combo.update(dt); for (let i = live.length - 1; i >= 0; i--) { const a = live[i]; if (a.update(dt)) { live.splice(i, 1); a.dispose?.(); } } },
+    update(dt) { S.combo.update(dt); for (const p of game.players) for (const k of ['spell1', 'spell2']) if (p.cool[k] > 0 && (p.cool[k] -= dt) <= 0) { p.cool[k] = 0; ready(p, k); } for (let i = live.length - 1; i >= 0; i--) { const a = live[i]; if (a.update(dt)) { live.splice(i, 1); a.dispose?.(); } } },
     clear() { for (const a of live.splice(0)) a.dispose?.(); hits.clear(); S.kaleidos.clear(); S.things.all.clear(); S.floors.clear(); S.combo.clear(); } };
 }

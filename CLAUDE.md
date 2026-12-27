@@ -69,6 +69,10 @@ The brothers have asked for this to be outstanding, and for every builder to ove
 - **Do not stop early.** When your list is done, go back to the weakest part of your own work and improve it.
 - **Overachieving means depth, not sprawl.** A frame-rate drop, a broken check, an edit in someone else's folder or an unfinished extra makes the game worse. Say honestly what is not good enough yet.
 
+## Quality gate
+
+Nothing visible merges until you have run `node tools/qa.mjs` (what the brothers really see), compared before and after from the same spot, and the after is clearly better. Faults from the inspector (Claude 5) or the PM come before your own list. The full rules are in `docs/NOTES.md`, 21:15.
+
 ## When something counts as done
 
 Finish fewer things properly. An item is done when it looks right in a screenshot, reads clearly from 3 metres on half a TV, works with a controller, survives restarting the level, and passes the check. In your pull request say what is done, what is not, and what you could not test.

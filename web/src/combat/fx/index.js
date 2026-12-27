@@ -3,23 +3,25 @@ import * as THREE from 'three';
 import { createParticles } from './particles.js';
 import { createStrips } from './strips.js';
 import { createDecals } from './decals.js';
+import { createShapes, createFlashes } from './shapes.js';
+import { createHorns } from './horns.js';
 import { BURSTS } from './presets.js';
 
 export function createFx(game) {
-  const parts = createParticles(game), strips = createStrips(game), decals = createDecals(game);
+  const parts = createParticles(game), strips = createStrips(game), decals = createDecals(game), horns = createHorns(game), shapes = createShapes(game), flashes = createFlashes(game);
   const X = new THREE.Vector3(), Z = new THREE.Vector3(), P = new THREE.Vector3(), Q = new THREE.Vector3(), zero = new THREE.Vector3();
   const rnd = (a, b) => a + Math.random() * (b - a);
 
   function burst(kind, pos, o = zero) {
     const layers = BURSTS[kind] || BURSTS.spark, scale = o.scale || 1, count = o.count || 1, dir = o.dir || zero, floor = game.world?.heightAt ? game.world.heightAt(pos.x, pos.z) : 0;
-    if (layers.light && (o.count ?? 1) >= 0.5) { const r = layers.light * Math.sqrt(scale * count); light(pos, { color: o.color ?? layers[0].color, radius: r, life: 0.45, gain: 0.4 }); }
+    if (layers.light && (o.count ?? 1) >= 0.5) { const r = layers.light * Math.sqrt(scale * count); light(pos, { color: o.color ?? layers[0].color, radius: r, life: 0.45 * Math.max(0.35, api.pace()), gain: 0.27 }); }
     for (const L of layers) {
-      const n = Math.max(1, Math.round(L.n * count)), spread = (L.box || 0) * scale + (o.spread || 0);
+      const n = Math.max(1, Math.round(L.n * count)), quick = L.speed[1] === 0 ? Math.max(0.28, api.pace()) : 1, /* a flash stays a flash in slow motion */ spread = (L.box || 0) * scale + (o.spread || 0);
       for (let i = 0; i < n; i++) {
         const a = Math.random() * 6.283, up = rnd(-1, 1), s = Math.sqrt(1 - up * up), sp = rnd(L.speed[0], L.speed[1]) * scale, f = L.push || 0, r = Math.sqrt(Math.random()) * spread, b = Math.random() * 6.283;
         parts.put(pos.x + Math.cos(b) * r, pos.y + rnd(-0.5, 0.5) * (L.tall || 0) * scale, pos.z + Math.sin(b) * r,
           Math.cos(a) * s * sp + dir.x * f, up * sp * (L.flat ?? 1) + (L.up || 0) * scale + dir.y * f, Math.sin(a) * s * sp + dir.z * f,
-          L.floor ? { ...L, floor } : L, rnd(L.life[0], L.life[1]), L.size[0] * scale * rnd(0.7, 1.3), L.size[1] * scale, o.color && L.tint !== false ? o.color : L.color);
+          L.floor ? { ...L, floor } : L, rnd(L.life[0], L.life[1]) * quick, L.size[0] * scale * rnd(0.7, 1.3), L.size[1] * scale, o.color && L.tint !== false ? o.color : L.color);
       }
     }
   }
@@ -57,6 +59,7 @@ export function createFx(game) {
     hoop(pos, { color: 'safe', radius: radius * 1.5, life: 0.65, width: 0.26, gain: 1.4 }); ring(pos, { color: 'moon', radius: Math.min(5.4, radius), life: 0.4, gain: 1.3 }); ring(pos, { kind: 'scorch', color: 'safe', radius: radius * 0.7, life: 7 }); ring(pos, { kind: 'puddle', color: 'water', add: 0.15, radius: radius * 0.9, life: 6 }); light(pos, { color: 'safe', radius: radius * 2.4, life: 0.8, gain: 0.7 });
     for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.283, r = radius * 0.32, h = (2.4 + Math.random() * 1.8) * size; P.set(pos.x + Math.cos(a) * r, pos.y, pos.z + Math.sin(a) * r); Q.set(pos.x + Math.cos(a) * radius * 0.85, pos.y + h, pos.z + Math.sin(a) * radius * 0.85); strips.beam(P, Q, { color: 'tidecaller', width: 0.3 * size, solid: 0.55, sag: 0.8, tusk: 1, grow: 0.13, life: 0.6, gain: 1 }); }
   }
-  return { hoop, muzzle, blast, burst, gather, light, pierce, halo, beam, ring, slash, trail: strips.trail, move: decals.move, particles: parts, kinds: () => Object.keys(BURSTS),
-    update(dt) { parts.update(); strips.update(dt); decals.update(); }, clear() { parts.clear(); strips.clear(); decals.clear(); } };
+  const api = { pace: () => 1, horn: horns.put, shape: (kind, pos, o = {}) => shapes.put(kind, pos, kind === 'dome' && !o.style ? { ...o, gain: (o.gain ?? 1) / (1 + (o.radius ?? 2) * 0.07) } : o), flash: flashes.put, hoop, muzzle, blast, burst, gather, light, pierce, halo, beam, ring, slash, trail: strips.trail, move: decals.move, particles: parts, kinds: () => Object.keys(BURSTS),
+    update(dt) { parts.update(); strips.update(dt); decals.update(); horns.update(dt); shapes.update(dt); flashes.update(dt); }, clear() { parts.clear(); strips.clear(); decals.clear(); horns.clear(); shapes.clear(); flashes.clear(); } };
+  return api;
 }

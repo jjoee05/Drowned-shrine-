@@ -46,6 +46,9 @@ export const toGeo = (parts, tint = 1) => { const p = [], n = [], u = [], c = []
 
 const G = (a, b, t) => a.clone().lerp(b, t);
 export const SPECIES = {
+  poplar: { h: 13.5, rad: 0.3, kids: [16, 0], len: [0.17, 0], up: 1.5, leaf: 'broad', card: 1.7, per: 4, cols: [P.gold, G(P.gold, P.grass, 0.45), G(P.grass, P.gold, 0.3)], gnarl: 0.05 },
+  maple: { h: 6.6, rad: 0.5, kids: [8, 4], len: [0.82, 0.42], up: 0.16, leaf: 'broad', card: 2.3, per: 5, cols: [G(P.gold, P.danger, 0.28), G(P.gold, P.danger, 0.12), P.gold], gnarl: 0.3 },
+  birch: { h: 11, rad: 0.2, kids: [9, 2], len: [0.3, 0.6], up: 0.75, leaf: 'broad', card: 1.45, per: 4, cols: [G(P.grass, P.gold, 0.25), P.grass, G(P.leaf, P.grass, 0.7)], gnarl: 0.13 },
   oak: { h: 9, rad: 0.42, kids: [6, 4], len: [0.55, 0.5], up: 0.35, leaf: 'broad', card: 2.1, per: 5, cols: [G(P.leaf, P.grass, 0.4), P.grass, G(P.grass, P.gold, 0.35)], gnarl: 0.24 },
   gold: { h: 10, rad: 0.4, kids: [6, 4], len: [0.5, 0.5], up: 0.42, leaf: 'broad', card: 2.0, per: 5, cols: [P.gold, G(P.gold, P.grass, 0.35), G(P.gold, P.danger, 0.12)], gnarl: 0.2 },
   willow: { h: 9.5, rad: 0.5, kids: [7, 3], len: [0.62, 0.42], up: 0.25, leaf: 'strand', card: 3.8, per: 6, cols: [G(P.grass, P.gold, 0.25), P.grass, G(P.leaf, P.grass, 0.5)], gnarl: 0.3 },
