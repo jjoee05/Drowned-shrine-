@@ -41,7 +41,7 @@ void main(){ float z=viewZ(uv0); vec4 s=texture2D(tex,uv0); vec3 c=max(s.rgb,0.)
   if(aoOn>.5){ float o=lowRes(aoTex,aoPx,z,0.).r; float l=dot(c,vec3(.3,.6,.1)); o=mix(o,1.,clamp(s.a,0.,1.)); o=mix(o,1.,smoothstep(.5,2.5,l)*.5); c*=mix(mix(vec3(.10,.14,.20),vec3(1.),o),vec3(o),.55); }
   if(shOn>.5) c+=lowRes(shaftTex,shPx,z,1.).rgb;
   c*=mix(1.,.42,clamp(s.a,0.,1.)); vec3 b=texture2D(bloomTex,uv0).rgb; c+=b*bloom; c*=exposure;
-  float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,sat); vec3 st=shadowTint/dot(shadowTint,vec3(.2126,.7152,.0722)), ht=highTint/dot(highTint,vec3(.2126,.7152,.0722)); c*=mix(mix(vec3(1.),st,.30),mix(vec3(1.),ht,.35),smoothstep(.02,.65,l));
+  float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,sat); vec3 st=shadowTint/dot(shadowTint,vec3(.2126,.7152,.0722)), ht=highTint/dot(highTint,vec3(.2126,.7152,.0722)); c*=mix(mix(vec3(1.),st,.48),mix(vec3(1.),ht,.35),smoothstep(.02,.65,l));
   vec2 q=uv0-.5; q.x*=.82; float vg=1.-vignette*smoothstep(.12,.52,dot(q,q)*1.35); c*=vg; c=aces(c*1.0); c=pow(c,vec3(contrast))*mix(1.,1.03,contrast-1.);
   c=mix(c*12.92,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c)); float n=ign(gl_FragCoord.xy+fract(time)*61.); c+=(n-.5)/170.; gl_FragColor=vec4(c,dot(c,vec3(.299,.587,.114))); }`;
 const FXAA = /* glsl */`varying vec2 uv0; uniform sampler2D tex; uniform vec2 px;
@@ -55,25 +55,26 @@ export function createPost(renderer, moods, soft) {
   const shafts = pass(SHAFTS, { ...depth, atm: v(atm), shadowTex: v(blank), shadowMat: v(new THREE.Matrix4()), camMat: v(new THREE.Matrix4()), eye: v(new THREE.Vector3()), mist: v(1), frame: v(0) });
   const pre = pass(PRE, { tex: v(blank), px: V2() }), down = pass(DOWN, { tex: v(blank), px: V2() }), up = pass(UP, { tex: v(blank), big: v(blank), px: V2(), mixUp: v(0.6) }), fxaa = pass(FXAA, { tex: v(blank), px: V2() });
   const fin = pass(FINAL, { ...depth, tex: v(blank), aoTex: v(blank), shaftTex: v(blank), bloomTex: v(blank), px: V2(), aoPx: V2(), shPx: V2(), exposure: v(1), bloom: v(0.5), vignette: v(0.2), sat: v(1), contrast: v(1), aoOn: v(1), shOn: v(1), time: v(0), sharp: v(0.35), shadowTint: v(m.shadow), highTint: v(m.high) });
-  let main = null, aoA, aoB, shA, shB, ldr = null, bD = [], bU = [], key = '', frame = 0; const vp = new THREE.Vector4();
+  let wet = null, main = null, aoA, aoB, shA, shB, ldr = null, bD = [], bU = [], key = '', frame = 0; const vp = new THREE.Vector4();
   function resize(w, h, samples) {
     const k = w + 'x' + h + '/' + samples; if (k === key) return; key = k; for (const t of [main, aoA, aoB, shA, shB, ldr, ...bD, ...bU]) { t?.depthTexture?.dispose(); t?.dispose(); }
-    main = target(w, h, { depthBuffer: true, samples }); main.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
+    wet?.dispose(); wet = null; main = target(w, h, { depthBuffer: true, samples }); main.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
     const s = (d) => [Math.max(2, Math.ceil(w / d)), Math.max(2, Math.ceil(h / d))]; aoA = target(...s(2)); aoB = target(...s(2)); shA = target(...s(4)); shB = target(...s(4)); bD = []; bU = [];
     for (let i = 0; i < L; i++) { bD.push(target(...s(2 << i))); if (i < L - 1) bU.push(target(...s(2 << i))); }
     ldr = target(w, h, { type: THREE.UnsignedByteType });
   }
   return {
     begin(w, h, samples) { resize(w, h, samples); return main; },
-    finish(camera, sun, rect, q, time) {
+    finish(camera, sun, rect, q, time, tide) {
       const P = camera.projectionMatrix.elements, w = main.width, h = main.height; depth.depthTex.value = main.depthTexture; depth.proj.value.set(1 / P[0], 1 / P[5], P[8], P[9]); depth.nf.value.set(camera.near, camera.far); const F = fin.u;
+      let picture = main.texture; if (tide.active) { wet ||= target(w, h); tide.draw(renderer, wet, main.texture, main.depthTexture, camera, q); picture = wet.texture; }
       F.aoOn.value = q.ao ? 1 : 0; if (q.ao) { ao.u.px.value.set(1 / w, 1 / h); ao.draw(renderer, aoA); blur.u.tex.value = aoA.texture; blur.u.px.value.set(1 / aoA.width, 1 / aoA.height); blur.u.mode.value = 0; blur.draw(renderer, aoB); F.aoTex.value = aoB.texture; F.aoPx.value.set(1 / aoB.width, 1 / aoB.height); }
       const map = sun.shadow.map, sh = q.shafts && map; F.shOn.value = sh ? 1 : 0;
       if (sh) { const S = shafts.u; S.shadowTex.value = map.texture; S.shadowMat.value.copy(sun.shadow.matrix); S.camMat.value.copy(camera.matrixWorld); S.eye.value.setFromMatrixPosition(camera.matrixWorld); S.mist.value = m.mist; S.frame.value = soft ? 0 : frame++ % 8; shafts.draw(renderer, shA); blur.u.mode.value = 1; blur.u.tex.value = shA.texture; blur.u.px.value.set(1 / shA.width, 1 / shA.height); blur.draw(renderer, shB); blur.u.tex.value = shB.texture; blur.u.px.value.multiplyScalar(2); blur.draw(renderer, shA); F.shaftTex.value = shA.texture; F.shPx.value.set(1 / shA.width, 1 / shA.height); }
-      pre.u.tex.value = main.texture; pre.u.px.value.set(1 / w, 1 / h); pre.draw(renderer, bD[0]);
+      pre.u.tex.value = picture; pre.u.px.value.set(1 / w, 1 / h); pre.draw(renderer, bD[0]);
       for (let i = 1; i < L; i++) { down.u.tex.value = bD[i - 1].texture; down.u.px.value.set(1 / bD[i - 1].width, 1 / bD[i - 1].height); down.draw(renderer, bD[i]); }
       for (let i = L - 2; i >= 0; i--) { const src = i === L - 2 ? bD[L - 1] : bU[i + 1]; up.u.tex.value = src.texture; up.u.big.value = bD[i].texture; up.u.px.value.set(1 / src.width, 1 / src.height); up.draw(renderer, bU[i]); }
-      F.tex.value = main.texture; F.bloomTex.value = bU[0].texture; F.px.value.set(1 / w, 1 / h); F.exposure.value = m.exposure * 2.0; F.bloom.value = m.bloom; F.vignette.value = m.vignette; F.sat.value = m.sat; F.contrast.value = m.contrast; F.time.value = soft ? 0 : time; F.sharp.value = q.scale < 0.99 ? 0.6 : 0.28;
+      F.tex.value = picture; F.bloomTex.value = bU[0].texture; F.px.value.set(1 / w, 1 / h); F.exposure.value = m.exposure * 2.0; F.bloom.value = m.bloom; F.vignette.value = m.vignette; F.sat.value = m.sat; F.contrast.value = m.contrast; F.time.value = soft ? 0 : time; F.sharp.value = q.scale < 0.99 ? 0.6 : 0.28;
       renderer.getViewport(vp); const direct = !q.fxaa; if (!direct) { fin.draw(renderer, ldr); fxaa.u.tex.value = ldr.texture; fxaa.u.px.value.set(1 / w, 1 / h); }
       renderer.setRenderTarget(null); renderer.setViewport(rect.x, rect.y, rect.w, rect.h); renderer.setScissor(rect.x, rect.y, rect.w, rect.h); renderer.setScissorTest(true); (direct ? fin : fxaa).draw(renderer, null); renderer.setScissorTest(false);
     },

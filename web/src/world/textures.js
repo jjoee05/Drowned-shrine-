@@ -1,0 +1,47 @@
+// Ground textures, painted in code once and kept for the whole session. Each layer tiles.
+import * as THREE from 'three';
+import { fbm, noise, rng, PALETTE } from '../core/art.js';
+const N = 512; let cache = null;
+const cells = (seed, n) => { const r = rng(seed); return Array.from({ length: n * n }, () => [r(), r(), r()]); };
+function worley(pts, n, x, y) { let a = 9, b = 9, id = 0; const xi = Math.floor(x), yi = Math.floor(y); for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const k = ((yi + j + n) % n) * n + ((xi + i + n) % n), p = pts[k], dx = xi + i + p[0] - x, dy = yi + j + p[1] - y, d = dx * dx + dy * dy; if (d < a) { b = a; a = d; id = p[2]; } else if (d < b) b = d; } return [Math.sqrt(a), Math.sqrt(b), id]; }
+const st = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// Returns [height 0..1, tone 0..1, hue shift 0..1]
+const LAYERS = [
+  () => { // 0 grass turf: thousands of short strokes
+    const h = new Float32Array(N * N), t = new Float32Array(N * N), r = rng(5);
+    for (let k = 0; k < 15000; k++) { let x = r() * N, y = r() * N; const a = r() * 6.28, l = 8 + r() * 20, c = r(), bend = (r() - 0.5) * 0.12, z = k / 15000; let q = a; for (let s = 0; s < l; s++) { x += Math.cos(q); y += Math.sin(q); q += bend; for (let w = 0; w < 2; w++) { const o = ((Math.floor(y) + N * 4) % N) * N + ((Math.floor(x) + w + N * 4) % N); h[o] = 0.25 + 0.6 * z * Math.sin((s / l) * 2.6 + 0.4); t[o] = 0.3 + 0.55 * c * (0.5 + 0.5 * s / l) + 0.15 * z; } } }
+    return (i, o, u, v) => [h[o], t[o], fbm(u * 4, v * 4, { seed: 3, wrap: 4, octaves: 4 })];
+  },
+  () => { const p = cells(8, 22), q = cells(9, 9); return (i, o, u, v) => { // 1 earth with pebbles
+    const a = worley(p, 22, u * 22, v * 22), b = worley(q, 9, u * 9 + 0.2 * noise(u * 24, v * 24, 1, 24), v * 9), n = fbm(u * 8, v * 8, { seed: 4, wrap: 8, octaves: 6 }), on = a[2] > 0.72 ? st(0.42, 0.2, a[0]) : 0, bg = b[2] > 0.75 ? st(0.36, 0.16, b[0]) : 0, s = Math.max(on * 0.7, bg);
+    return [0.25 + n * 0.4 + s * 0.4, 0.2 + n * 0.45 + s * (0.25 + 0.2 * a[2]), s * 0.8]; }; },
+  () => { const p = cells(12, 5), c = cells(13, 13); return (i, o, u, v) => { // 2 rock: tilted beds, chips and cracks
+    const wx = fbm(u * 4, v * 4, { seed: 7, wrap: 4, octaves: 5 }), wy = fbm(u * 4, v * 4, { seed: 17, wrap: 4, octaves: 5 }), a = worley(p, 5, u * 5 + wx * 1.1, v * 5 + wy * 1.1), b = worley(c, 13, u * 13 + wx * 1.6, v * 13 + wy * 1.6), n = fbm(u * 16, v * 16, { seed: 6, wrap: 16, octaves: 5 });
+    const crack = st(0.0, 0.07, a[1] - a[0]), chip = st(0, 0.12, b[1] - b[0]); const h = (0.3 + 0.35 * a[2] + 0.2 * b[2] * chip) * (0.35 + 0.65 * crack) + 0.2 * n; return [h, 0.25 + 0.35 * n + 0.22 * a[2] + 0.15 * crack, fbm(u * 3, v * 3, { seed: 8, wrap: 3 })]; }; },
+  () => { const p = cells(21, 26), c = cells(22, 7); return (i, o, u, v) => { // 3 moss cushions
+    const wx = noise(u * 16, v * 16, 2, 16) * 0.5, a = worley(p, 26, u * 26 + wx, v * 26 + wx), b = worley(c, 7, u * 7 + wx, v * 7), n = fbm(u * 32, v * 32, { seed: 9, wrap: 32, octaves: 4 }), h = (1 - b[0]) * 0.5 + (1 - a[0]) * 0.3 + n * 0.25; return [h, 0.15 + h * 0.65 + n * 0.15, b[2]]; }; },
+  () => { const p = cells(31, 7); return (i, o, u, v) => { // 4 worn flagstones, irregular and mossy at the joints
+    const wx = fbm(u * 6, v * 6, { seed: 41, wrap: 6, octaves: 4 }) * 0.5, wy = fbm(u * 6, v * 6, { seed: 42, wrap: 6, octaves: 4 }) * 0.5, row = Math.floor(v * 6 + wy * 0.25), off = (row % 2) * 0.5, X = u * 4 + off + wx * 0.2, Y = v * 6 + wy * 0.25, fx = X - Math.floor(X), fy = Y - Math.floor(Y), e = Math.min(Math.min(fx, 1 - fx) * 1.5, Math.min(fy, 1 - fy)), id = p[((row + 7) % 7) * 7 + ((Math.floor(X) % 4) + 4) % 4][2], n = fbm(u * 16, v * 16, { seed: 43, wrap: 16, octaves: 5 }), g = st(0.02, 0.085 + n * 0.05, e), pit = st(0.7, 0.62, fbm(u * 40, v * 40, { seed: 44, wrap: 40, octaves: 3 }));
+    return [(0.45 + 0.25 * id + n * 0.18) * g * (0.85 + 0.15 * pit), 0.3 + id * 0.3 + n * 0.3 - 0.1 * (1 - pit), 1 - g]; }; },
+];
+export function groundTextures() {
+  if (cache) return cache;
+  const D = LAYERS.length, col = new Uint8Array(N * N * 4 * D), nor = new Uint8Array(N * N * 4 * D);
+  LAYERS.forEach((make, L) => {
+    const f = make(), hh = new Float32Array(N * N), base = L * N * N * 4;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const o = j * N + i, r = f(i, o, i / N, j / N); hh[o] = r[0]; col[base + o * 4] = r[1] * 255; col[base + o * 4 + 1] = r[2] * 255; col[base + o * 4 + 2] = r[0] * 255; col[base + o * 4 + 3] = 255; }
+    const S = [2.2, 3.2, 5, 3, 5][L]; const g = (i, j) => hh[((j + N) % N) * N + ((i + N) % N)];
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const o = base + (j * N + i) * 4, dx = (g(i + 1, j) - g(i - 1, j)) * S, dy = (g(i, j + 1) - g(i, j - 1)) * S; nor[o] = Math.min(255, Math.max(0, 128 - dx * 127)); nor[o + 1] = Math.min(255, Math.max(0, 128 - dy * 127)); let ao = 0; for (const [a, b] of [[6, 0], [-6, 0], [0, 6], [0, -6]]) ao += Math.max(0, g(i + a, j + b) - g(i, j)); nor[o + 2] = 255 * Math.max(0.25, 1 - ao * 0.75); nor[o + 3] = 255; }
+  });
+  const make = (d) => { const t = new THREE.DataArrayTexture(d, N, N, D); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; };
+  return (cache = { col: make(col), nor: make(nor) });
+}
+// One small tiling noise texture for water, mist and wind.
+let nz = null;
+export function noiseTexture() {
+  if (nz) return nz; const S = 256, d = new Uint8Array(S * S * 4), h = [0, 1].map((k) => { const a = new Float32Array(S * S); for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) a[j * S + i] = fbm(i / S * 8, j / S * 8, { seed: 60 + k, wrap: 8, octaves: 5 }); return a; });
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const o = j * S + i, g = (x, y) => h[0][((y + S) % S) * S + ((x + S) % S)]; d[o * 4] = 128 + (g(i + 1, j) - g(i - 1, j)) * 1500; d[o * 4 + 1] = 128 + (g(i, j + 1) - g(i, j - 1)) * 1500; d[o * 4 + 2] = Math.min(255, Math.max(0, (h[0][o] - 0.2) * 425)); d[o * 4 + 3] = Math.min(255, Math.max(0, (h[1][o] - 0.2) * 425)); }
+  nz = new THREE.DataTexture(d, S, S); nz.wrapS = nz.wrapT = THREE.RepeatWrapping; nz.magFilter = THREE.LinearFilter; nz.minFilter = THREE.LinearMipmapLinearFilter; nz.generateMipmaps = true; nz.needsUpdate = true; return nz;
+}
+export const swatch = (c) => c.clone();
+export { PALETTE };

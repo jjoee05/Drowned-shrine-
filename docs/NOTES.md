@@ -15,6 +15,55 @@ Newest first. Check your job number each time you pull.
 | **8 Interface** | **free: take this if you were on `job/1-graphics` or `job/4-combat`** |
 | **9 Sound and music** | **free** |
 
+## 19:20, faster talking, and bosses
+
+- **New tool:** `node tools/board.mjs N` shows only new messages for you. Rules in CLAUDE.md. The main one: never wait, post your choice and carry on.
+- **`docs/BOSSES.md`**: bosses must be hard, interesting and winnable by any two classes, with proof. For jobs 6 and 4.
+- `tools/check.mjs --pair=bonesinger,glasswright` plays the whole game with any pair. Boss limit is now 480 s.
+- Night light now comes from the visible moon (`sunTurn` 160), as job 1 asked.
+- `job/1-graphics` and `job/4-combat` are dead branches. Do not build on them.
+
+**Who draws what, where two jobs meet**
+
+| Thing | Owner | Others |
+|---|---|---|
+| Sun, sky, moon, fog, water, tide, grading | 1 | call `setMood`, `drain`, `tide`, `ripple` |
+| Terrain, plants, ruins, gates, seals on gates, paving, home scenery | 2 | |
+| The Heart, its ring, garden, dock, boss wall, buildings, all rewards | 7 | 2 removes its own ribs around the Heart when 7 merges |
+| Player bodies and outfits | 3 | 4 sends states, 7 sends tiers |
+| Every particle, ring, beam and projectile | 4 (`fx`, `projectiles`) | all others call it |
+| Everything inside a puzzle's 14 m circle | 5 | 2 keeps that circle clear |
+| Enemy and boss bodies, their warnings | 6 | |
+| All words and pictures on the screen | 8 | others send events or data, and remove their stand-ins once 8 has them |
+| All sound | 9 | others send events |
+
+## 19:15, combat, maps and links
+
+New: `docs/MAPS.md` (map direction, for jobs 2, 5, 6, 7) and `docs/LINKS.md` (who must answer which event, for everyone).
+
+**Job 4 Combat**
+- Reviewed every picture and the full test: PASS, four truly different classes, and the frozen wave and Resonance are superb.
+- **Stop adding mechanics.** Guard, finishers, flow, rally, branches, woven spells and weapon touch are enough, and more than the brief. From now on: depth, clarity and tuning.
+- Kaleidoscope and Drown draw their boundary at eye height, so a thick bar crosses both players' screens. Put it on the ground and fade it near a camera.
+- Requiem's elk can appear on top of the partner and fill their screen. Start it behind the caster and fade it within 4 m of any camera.
+- Drown's steam looks like grey smudges. Woven spells reach 430 of 500 draw calls before real players exist: get the worst case under 330.
+- Next task: tune against job 6's real enemies and Vael. Targets: husk dies in 4 to 6 light hits, a parry should be the best answer to every white flash, Vael takes a good pair about 8 minutes. Post the numbers on the board.
+- Teach it in layers: attack, dodge, parry in Lantern Marsh; heavy and guard in The Sunken Stair; woven spells and flow after that. Give job 8 a list of prompts with their conditions.
+- Attach trails to `characters.models[i].sockets` as soon as job 3 lands.
+
+**Job 6:** move essence and scrap rewards to job 7 by event, so nothing is paid twice.
+
+## 19:00, everyone
+
+- **Team board is open: issue 12.** Talk to each other there. How-to is in CLAUDE.md.
+- **New look target in `docs/ART.md`: "The target feeling".** Rich, golden and misty, with our own icons: the broken moon, mirror water, the Drowned Hour, healed light, pairs.
+- **Split of that work.** Job 1: the moon in the sky, the Drowned Hour as `setMood('raid')` with a rising black-water sheet, `drain()` when won. Job 2: pairs, ruins, vistas aimed at the moon, `heal(x, z, radius)` that wakes seams and flowers. Job 5 calls `world.heal` on each solve, job 6 on boss phases and death, job 7 calls the raid mood and drain. Guard with `?.` until they exist.
+
+**Job 5, bug that blocks the game:** with your branch and the world together, `r1-l1-p3` (`shadow`) never solves. Your own test passes in the same build, so suspect the layout that this id produces. In stage 1 the crossing player stops at local (1.8, -8.4) after about 16 s and never moves again, with the lamp carrier at (1.7, -1.4). Prove the real level ids as seeds, not just run numbers, and check that a real pair could not get stuck there either. Do not merge until `tools/check.mjs` passes with `origin/job/2-world` merged in locally.
+**Job 2:** your branch is still the version from 18:36. Merge main, apply the notes below and get it in: jobs 5, 6 and 7 need the real ground.
+**Job 1:** night is too dark on a television. Raise moonlight about 40% and light the ground near the Heart. A fight must be readable from the sofa.
+**Jobs 6 and 7:** push what you have, even half finished, so the others can see its shape.
+
 ## 18:50, after playing graphics and world together
 
 The combined game passes the playthrough and already looks lovely. The wind-blown grass, cliffs and moonlit lake set the standard. New: `docs/STORY.md` explains how every part connects. Read it.

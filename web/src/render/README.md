@@ -12,3 +12,8 @@
 `setMood(name, seconds = 2)`: `day dusk night cave boss`. A level can set `level.mood`.
 This module owns the sun, sky and fog: do not add them. To keep a sky or sun light of your own, set `light.userData.keep = true`. `noReflect(object)` leaves small things out of mirrors. `stats()` reports cost, `quality.level` (0 best to 7) sets quality by hand.
 Your own shaders get the same air: merge `THREE.UniformsLib.fog`, set `fog: true` and include the four fog chunks.
+
+## The broken moon and the Drowned Hour
+- The moon hangs over the way forward by itself (first spawn toward the exit). Aim it by hand with `level.moon = { x, z, height }`. The water shows it whole, and shows the drowned city: that is the secret, please keep still water in view.
+- `setMood('raid')` brings the Drowned Hour: silver mist and a rising sheet of black water that follows the ground, with a dry circle round the Heart. `drain(seconds = 4)` or any other mood sends it away in teal. `tide(0.4, 6)` raises a little for a fight. `tideAmount` is 0 to 1.
+- Point lights are free to add: the four that matter most to each player are drawn, and adding one never causes a stutter.
