@@ -23,7 +23,7 @@ void surf(vec2 u,out vec3 c,out float h,out float r){
   vec2 w=vec2(F(u,vec2(4.),50.,4),F(u,vec2(4.),60.,4))-.5; h=.5; r=.8; c=vec3(.3);
   if(kind==0){ // stone: broad weathered planes, chips, hairline cracks, pits, lichen
     vec2 q=u+w*.10; float big=F(q,vec2(3.),1.,6), fine=F(u,vec2(48.),5.,4), ridge=R(q,vec2(5.),9.,5); vec4 v=V(u+w*.16,vec2(4.),12.,.95); vec4 v2=V(u+w*.06,vec2(11.),13.,1.);
-    float cr=S(.05,.0,v.y-v.x)*S(.5,.62,F(u,vec2(5.),15.,3)), pit=S(.24,.05,V(u,vec2(38.),17.,1.).x)*S(.5,.66,F(u,vec2(9.),18.,3)), chip=(v2.z-.5)*S(.02,.10,v2.y-v2.x)*S(.42,.6,big);
+    float cr=S(.05,.0,v.y-v.x)*S(.5,.62,F(u,vec2(5.),15.,3)), chip=(v2.z-.5)*S(.02,.10,v2.y-v2.x)*S(.42,.6,big); float pit=0.; { vec4 a=V(u+w*.22,vec2(13.),17.,1.), b=V(u+w.yx*.25,vec2(29.),19.,1.); float zone=S(.56,.72,F(u+w*.2,vec2(5.),18.,4)); pit=max(S(.05+.20*a.z*a.z,.0,a.x+(F(u,vec2(70.),23.,3)-.5)*.16)*step(.55,a.w),S(.04+.16*b.z*b.z,.0,b.x+(F(u,vec2(90.),24.,3)-.5)*.14)*step(.62,b.w))*zone; }
     h=big*.5+ridge*.24+v.z*.10+chip*.10+fine*.10-cr*.30-pit*.13; c=mix(cStoneD,cStone,S(.18,.78,h+.1)); c=mix(c,cStone*vec3(1.13,1.06,.93),S(.45,.75,F(u,vec2(3.),21.,5))*.6); c=mix(c,cStone*vec3(.84,.95,1.05),S(.5,.75,F(u,vec2(4.),22.,5))*.5);
     float li=S(.60,.70,F(q,vec2(9.),25.,5)); c=mix(c,mix(vec3(.50,.52,.42),cGold*.6+.12,step(.72,N(u,vec2(6.),26.))),li*.38); h+=li*.018; c*=.74+.38*fine; c*=1.-cr*.72; c*=1.-pit*.45; r=.92-.16*S(.4,.8,big)+.05*li; }
   else if(kind==1){ // moss: soft cushions with fine fronds and a few golden tips

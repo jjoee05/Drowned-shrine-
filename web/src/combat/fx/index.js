@@ -16,12 +16,12 @@ export function createFx(game) {
     const layers = BURSTS[kind] || BURSTS.spark, scale = o.scale || 1, count = o.count || 1, dir = o.dir || zero, floor = game.world?.heightAt ? game.world.heightAt(pos.x, pos.z) : 0;
     if (layers.light && (o.count ?? 1) >= 0.5) { const r = layers.light * Math.sqrt(scale * count); light(pos, { color: o.color ?? layers[0].color, radius: r, life: 0.45 * Math.max(0.35, api.pace()), gain: 0.27 }); }
     for (const L of layers) {
-      const n = Math.max(1, Math.round(L.n * count)), quick = L.speed[1] === 0 ? Math.max(0.28, api.pace()) : 1, /* a flash stays a flash in slow motion */ spread = (L.box || 0) * scale + (o.spread || 0);
+      const n = Math.max(1, Math.round(L.n * count)), big = L.shape === 'bubble' ? Math.min(0.9, scale) : L.shape === 'spark' ? Math.min(1.3, scale) : scale, /* water stays drops, however big the splash */ quick = L.speed[1] === 0 ? Math.max(0.28, api.pace()) : 1, /* a flash stays a flash in slow motion */ spread = (L.box || 0) * scale + (o.spread || 0);
       for (let i = 0; i < n; i++) {
         const a = Math.random() * 6.283, up = rnd(-1, 1), s = Math.sqrt(1 - up * up), sp = rnd(L.speed[0], L.speed[1]) * scale, f = L.push || 0, r = Math.sqrt(Math.random()) * spread, b = Math.random() * 6.283;
         parts.put(pos.x + Math.cos(b) * r, pos.y + rnd(-0.5, 0.5) * (L.tall || 0) * scale, pos.z + Math.sin(b) * r,
           Math.cos(a) * s * sp + dir.x * f, up * sp * (L.flat ?? 1) + (L.up || 0) * scale + dir.y * f, Math.sin(a) * s * sp + dir.z * f,
-          L.floor ? { ...L, floor } : L, rnd(L.life[0], L.life[1]) * quick, L.size[0] * scale * rnd(0.7, 1.3), L.size[1] * scale, o.color && L.tint !== false ? o.color : L.color);
+          L.floor ? { ...L, floor } : L, rnd(L.life[0], L.life[1]) * quick, L.size[0] * big * rnd(0.6, 1.3), L.size[1] * big, o.color && L.tint !== false ? o.color : L.color);
       }
     }
   }
@@ -31,8 +31,8 @@ export function createFx(game) {
     return s;
   }
   // The wind-up: light drawn in toward the hands. who has pos and yaw, time is how long until it goes off.
-  const swell = { add: 0.75, gain: 1.1 }, pullIn = { shape: 'spark', stretch: 0.12, add: 0.6, gain: 1.4 };
-  function gather(who, color, n = 14, time = 0.2, core = 0.5) { const at = who.tip, x = at ? at.x : who.pos.x + Math.sin(who.yaw) * 0.5, y = at ? at.y : who.pos.y + 1.3, z = at ? at.z : who.pos.z + Math.cos(who.yaw) * 0.5; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, u = rnd(-0.6, 1), s = Math.sqrt(1 - u * u), r = rnd(0.9, 1.9), life = time * rnd(0.7, 1); parts.put(x + Math.cos(a) * s * r, y + u * r, z + Math.sin(a) * s * r, -Math.cos(a) * s * r / life, -u * r / life, -Math.sin(a) * s * r / life, pullIn, life, 0.09, 0.14, color); } if (core) { parts.put(x, y, z, 0, 0, 0, swell, time, 0.1, core * 1.6, color); parts.put(x, y, z, 0, 0, 0, swell, time, 0.03, core * 0.6, 'parry'); light(who.pos, { color, radius: 1 + core * 4, life: time * 1.6, gain: 0.5 }); } }
+  const swell = { add: 0.75, gain: 1.1 }, pullIn = { shape: 'spark', stretch: 0.3, add: 0.7, gain: 1.4 };
+  function gather(who, color, n = 14, time = 0.2, core = 0.5) { const at = who.tip, x = at ? at.x : who.pos.x + Math.sin(who.yaw) * 0.5, y = at ? at.y : who.pos.y + 1.3, z = at ? at.z : who.pos.z + Math.cos(who.yaw) * 0.5; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, u = rnd(-0.6, 1), s = Math.sqrt(1 - u * u), r = rnd(0.9, 1.9), life = time * rnd(0.7, 1); parts.put(x + Math.cos(a) * s * r, y + u * r, z + Math.sin(a) * s * r, -Math.cos(a) * s * r / life, -u * r / life, -Math.sin(a) * s * r / life, pullIn, life, 0.035, 0.05, color); } if (core) { parts.put(x, y, z, 0, 0, 0, swell, time, 0.1, core * 1.6, color); parts.put(x, y, z, 0, 0, 0, swell, time, 0.03, core * 0.6, 'parry'); light(who.pos, { color, radius: 1 + core * 4, life: time * 1.6, gain: 0.5 }); } }
   // A pool of coloured light on the ground. Costs nothing extra and stands in for a real light.
   const light = (pos, o = {}) => decals.ground('light', pos, { radius: 4, life: 0.4, gain: 0.45, from: (o.radius ?? 4) * 0.8, ...o });
   // Ground effects. kind: shock, scorch, warn, glyph or puddle.
