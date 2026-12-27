@@ -45,16 +45,16 @@ The PM checks how everything fits and gives direction through `docs/NOTES.md` an
 - Run it with `node tools/serve.mjs`, then open http://localhost:8080. Useful addresses: `?scene=r1-l1`, `?scene=r1-boss`, `?test=1`. `window.__game` is the live game.
 - `node tools/check.mjs --shots` saves screenshots to `shots/`. **Look at them.** Judge your work by what is on screen, not by the code.
 
-## Performance budget (Series S, installed through Developer Mode)
+## It must run well on an Xbox Series S, in split screen
 
-An app installed this way gets only part of the console. Everything is also drawn twice, once per player.
+**The only machine that matters is a Series S in Developer Mode with two players on one television.** `docs/PERFORMANCE.md` is binding and gives your job its own share of draw calls, triangles and milliseconds. In short:
 
-- 60 fps goal at 1920x1080 total, never below 30. Resolution may scale down before effects are cut.
-- Per player view: 250 draw calls, 350k triangles. Use InstancedMesh for anything repeated.
-- One shadow-casting sun, 2048 map. At most 4 other dynamic lights in view, none with shadows. Fake the rest with emissive and sprites.
-- No new objects or arrays per frame in hot loops. Pool particles, projectiles and vectors.
-- Dispose of geometry, materials and textures in `unload()`.
-- The headless check has no graphics card, so its frame rate means nothing. Report draw calls and triangles from `game.render.renderer.info` instead, and never claim a frame rate you did not measure on real hardware.
+- 60 frames a second, never under 45. A beautiful thing that stutters is not finished.
+- Everything is drawn twice, all game code shares one core, and it all runs inside a web view.
+- Whole game, both views: 500 draw calls, 700k triangles. We are at 90% already, so stay in your share.
+- Nothing allocated per frame, every shader warmed during `load`, everything disposed in `unload()`.
+- One sun with shadows. Other lights only through job 1's pool.
+- No graphics chip here: never claim a frame rate. The brothers measure on the console with the built-in meter (View button).
 
 ## The standard: amazing, not acceptable
 
