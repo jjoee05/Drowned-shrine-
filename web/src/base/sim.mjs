@@ -17,7 +17,7 @@ export const LAYOUTS = {
   3: {
     careless: [[10, 'bolt', 1], [11, 'bolt', 1], [4, 'bolt', 1], [5, 'wall', 1], [8, 'lantern', 1], [9, 'lantern', 1]],
     thoughtful: [[6, 'wall', 2], [7, 'wall', 2], [10, 'wall', 1], [4, 'cannon', 2], [0, 'bolt', 2], [1, 'bolt', 1], [2, 'frost', 1], [3, 'lantern', 1]],
-    battery: [[4, 'cannon', 2], [1, 'cannon', 1], [6, 'wall', 2], [7, 'wall', 1], [10, 'wall', 1], [2, 'bell', 1], [3, 'lantern', 1]],
+    battery: [[4, 'cannon', 2], [2, 'cannon', 1], [6, 'wall', 1], [7, 'wall', 1], [10, 'wall', 1], [1, 'bolt', 1], [3, 'bolt', 1], [0, 'frost', 1]],
     storm: [[0, 'bolt', 2], [1, 'bolt', 2], [4, 'bolt', 2], [2, 'frost', 1], [3, 'frost', 1], [6, 'wall', 1], [7, 'wall', 1], [10, 'wall', 1]],
     pack: [[2, 'kennel', 2], [3, 'kennel', 2], [6, 'wall', 1], [7, 'wall', 1], [10, 'wall', 1], [4, 'bolt', 1], [0, 'ember', 1], [1, 'ember', 1]],
     'only-wall': [[0, 'wall', 2], [1, 'wall', 2], [2, 'wall', 2], [3, 'wall', 2], [4, 'wall', 2], [6, 'wall', 2], [7, 'wall', 2], [10, 'wall', 2]],
