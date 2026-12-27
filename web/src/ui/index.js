@@ -5,7 +5,7 @@ import { createTitle } from './title.js'; import { createSelect } from './select
 import { createRadial } from './radial.js'; import { createTree } from './tree.js'; import { createMenus } from './menus.js'; import { createResults } from './results.js'; import { createTeach } from './teach.js';
 import { lettering } from './letters.js'; import { icon } from './icons.js';
 export function create(game) {
-  const host = document.getElementById('ui'); host.innerHTML = css(); const stage = document.createElement('div'); stage.id = 'stage'; host.append(stage);
+  const host = document.getElementById('ui'); host.innerHTML = css(); for (const w of [400, 600]) document.fonts?.load(`${w} 30px Shrine`); const stage = document.createElement('div'); stage.id = 'stage'; host.append(stage);
   const el = (tag, cls, parent) => { const n = document.createElement(tag); if (cls) n.className = cls; parent?.append(n); return n; };
   const S = { toBuild: () => game.base.built.length < 2 && game.save.data.scrap >= 25, busyFight: (p) => game.enemies.live.some((e) => e.alive && e.pos.distanceToSquared(p.pos) < 225), game, el, stage, w: 1920, hidden: false, sound: (name, player) => game.events.emit('ui:sound', { name, player }) };
   const fit = () => { const k = innerHeight / 1080; S.w = innerWidth / k; stage.style.width = S.w + 'px'; stage.style.transform = `scale(${k})`; }; fit(); addEventListener('resize', fit);
