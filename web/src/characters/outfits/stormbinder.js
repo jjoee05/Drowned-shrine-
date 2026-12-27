@@ -11,7 +11,7 @@ export function build({ S, J, K, cloth, tier }) {
   for (const n of ['L', 'R']) {
     K.leg(n, { color: shade(C.stoneDark, { l: -0.09, wash: C.cloth, by: 0.3 }), girth: 1.02, bootColor: hide, boot: 0.4, cuff: 0.02, wrap: { at: [[0.31, 0.2], [0.24, -0.15], [0.16, 0.12]], color: shade(C.bark, { l: -0.03 }), h: 0.02 } });
     K.sleeve(n, { color: coat, ease: 0.017, wear: (t) => (t > 0.94 ? 0.5 : 0.05), to: 0.9, rows: 22, shape: (t, a) => 1 + 0.05 * sin(t * 46 + cos(a) * 2.4) * Math.exp(-(((t - 0.62) / 0.14) ** 2)) + 0.03 * sin(a * 2 + t * 12) });
-    K.sleeve(n, { from: 0.7, to: 0.93, ease: 0.022, rows: 6, color: ochre, wear: 0.3, extra: (q) => (0.94 - q) * 0.1, sides: 16 }); // turned-back cuff
+    K.sleeve(n, { from: 0.7, to: 0.93, ease: 0.022, rows: 6, color: ochre, wear: 0.3, pat: 1, unit: 0.09, extra: (q) => (0.94 - q) * 0.1, sides: 16 }); // turned-back cuff
     K.sleeve(n, { from: 0.9, to: 1.03, ease: 0.008, rows: 5, color: hide, kind: 'leather', wear: 0.3 }); K.hand(n, { color: hide, size: 1.05, loose: n === 'L' });
     for (const q of [0.955, 0.995]) K.sleeve(n, { from: q, to: q + 0.018, ease: 0.0145, rows: 2, color: C.moon, kind: 'metal', glow: GLOW.seam * 0.55, sides: 14 });
   }
