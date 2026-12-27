@@ -19,7 +19,7 @@ export function createBuildings(game, base) {
   function draw(b) { const l = Math.hypot(b.lean.x, b.lean.z); if (l < 1e-5) W.identity(); else { W.makeRotationAxis(AX.set(b.lean.z / l, 0, -b.lean.x / l), l); V.copy(b.at).applyMatrix4(W); W.setPosition(b.at.x - V.x, b.at.y - V.y, b.at.z - V.z); } base.batch.set(b.owner, W); }
   function stand(b) { const m = base.shapes.get(b.type, b.tier, b.form); b.owner = base.batch.owner(); b.batch = base.batch.add(m.still, upright(b), b.owner); b.parts = m.parts.map((q) => { const o = base.batch.owner(); return { q, o, h: base.batch.add(q.baked, W2.identity(), o, b.at) }; }); draw(b); moveParts(b); }
   function moveParts(b) { const F = frame(b); for (const p of b.parts) base.batch.set(p.o, base.shapes.pose(p.q, b, F, W2)); }
-  function vanish(b) { if (!b.parts) return; base.batch.remove([...b.batch, ...b.parts.flatMap((p) => p.h)]); base.batch.free(b.owner); for (const p of b.parts) base.batch.free(p.o); b.batch = b.parts = null; }
+  function vanish(b) { if (!b.parts) return; base.batch.remove(b.batch); for (const p of b.parts) base.batch.remove(p.h); base.batch.free(b.owner); for (const p of b.parts) base.batch.free(p.o); b.batch = b.parts = null; }
   function heap(b) { b.heap = base.batch.add(rubble, upright(b, b.seed)); }
   function unheap(b) { base.batch.remove(b.heap); b.heap = null; }
   function entity(b, share) {
