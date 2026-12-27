@@ -2,7 +2,7 @@
 import { button } from './icons.js';
 export function createTeach(S) {
   const { game, inp } = S, foe = (p, r) => game.enemies.live.some((e) => e.pos.distanceToSquared(p.pos) < r * r), lvl = () => game.flow.state === 'level' || game.flow.state === 'boss', hit = (b) => (i) => inp.raw[i].hit[b];
-  const calm = (p) => !game.base.raidActive && game.flow.state !== 'boss' && !foe(p, 22);
+  const calm = (p) => S.settled > 4.5 && !game.base.raidActive && game.flow.state !== 'boss' && !foe(p, 22);
   const count = [{}, {}]; game.events.on('camera:view', ({ player }) => { count[player.index].view = 1; });
   const BASICS = [
     ['move', 'move', 'Walk', (p) => calm(p), (i) => Math.hypot(inp.raw[i].move.x, inp.raw[i].move.y) > 0.5], ['look', 'look', 'Look around', (p) => calm(p), (i) => Math.abs(inp.raw[i].look.x) > 0.4],

@@ -1,5 +1,6 @@
 // Brasshound: a dead machine's hunting dog, still running. Fast, always in pairs, and it prefers you alone.
 import { PALETTE as P, ease } from '../../core/art.js';
+import { stamp } from '../kit/great.js';
 import { fourLegs } from '../kit/animator.js';
 import { flat, yawTo } from '../mob.js';
 const brass = [0.42, 1, 0], dark = [0.5, 0, 0.16], ceramic = [0.38, 0, 0];
@@ -27,6 +28,7 @@ export function build(R, bare = false) {
   for (let i = 0; i < 5; i++) R.bone('t' + i, i ? 't' + (i - 1) : 'hip', 0, 1.02 + i * 0.04, -0.62 - i * 0.15); R.tube([[0, 1.0, -0.58, 0.045, 't0'], [0, 1.06, -0.77, 0.034, 't1'], [0, 1.1, -0.92, 0.028, 't2'], [0, 1.14, -1.07, 0.024, 't3'], [0, 1.18, -1.22, 0.02, 't4'], [0, 1.26, -1.4, 0.03, 't4', 0.01]], { sides: 7, col: skin, m: plate, ridge: 0.12, ridges: 4 });
 }
 const poses = {
+  limp: { hip: [0, 0.12, 0], chest: [0, -0.15, 0], neck: [0.2, 0.15, 0], head: [0.1, 0, 0.2], jaw: [0.35, 0, 0], fl1: [-0.6, 0, 0], fr1: [-0.25, 0, 0], hl1: [0.45, 0, 0], hr1: [0.2, 0, 0], fl2: [0.9, 0, 0], fr2: [0.5, 0, 0], hl2: [0.7, 0, 0], hr2: [0.4, 0, 0] },
   reel: { root: [0, 0, 0.35, 0, -0.16, 0], hip: [0, 0.3, 0.2], chest: [-0.1, -0.5, 0], neck: [-0.5, -0.4, 0], head: [0.4, 0, 0.4], jaw: [0.6, 0, 0], fl1: [-0.8, 0, 0], fr1: [0.4, 0, 0], fr2: [0.7, 0, 0] },
   fall: { root: [0, 0, 1.45, 0, -0.66, 0], neck: [0.4, 0.3, 0], fl1: [-0.7, 0, 0], fr1: [-0.3, 0, 0], hl1: [0.6, 0, 0], hr1: [0.3, 0, 0], fl2: [1, 0, 0], hl2: [0.8, 0, 0] },
   coil: { root: [-0.12, 0, 0, 0, -0.3, -0.16], chest: [0.2, 0, 0], neck: [0.1, 0, 0], head: [-0.35, 0, 0], jaw: [0.5, 0, 0], hl1: [-0.75, 0, 0], hr1: [-0.75, 0, 0], hl2: [1.2, 0, 0], hr2: [1.2, 0, 0], hl3: [-0.6, 0, 0], hr3: [-0.6, 0, 0], fl1: [-0.7, 0, -0.1], fr1: [-0.7, 0, 0.1], fl2: [0.9, 0, 0], fr2: [0.9, 0, 0], t0: [0.7, 0, 0], t2: [0.4, 0, 0], earl: [-0.5, 0, 0], earr: [-0.5, 0, 0] },
@@ -45,8 +47,8 @@ function* run(e, k) { // A straight charge down a marked lane.
   e.anim.to(null, 0.1); const seen = new Set(); t = 0; while (t < 0.62) { const dt = yield; t += dt; k.go(e, len / 0.62, dt); k.sweep(e, { reach: 0.8, seen, parry: false, dmg: 15, knock: 5 }); } e.markId = null; k.fx.burst('spark', e.pos, { count: 0.7 }); yield* k.wait(0.35);
 }
 const hound = {
-  name: 'Brasshound', hp: 65, radius: 0.5, height: 1.35, speed: 6.4, dmg: 11, reach: 1.3, space: 5.2, rest: 1.5, gait: 1.5, poise: 33, flinch: 0.45, essence: 6, scrap: 7, circle: 0.75, turn: 9, build, poses, skin: { moss: 0.35, mud: 0.4, bump: 0.02, scale: 1.4 },
-  attacks: [{ run: lunge, max: 5, weight: 3 }, { run, min: 4, max: 9, weight: 1.2 }], siege: (e, k) => k.strike(e, { back: poses.coil, hit: poses.bite, bone: 'head', wind: 0.5, reach: 1.3, arc: 1, parry: false }), stop(e) { e.second = false; },
+  name: 'Brasshound', hp: 65, radius: 0.5, height: 1.35, speed: 6.4, dmg: 11, reach: 1.3, space: 5.2, rest: 1.5, gait: 1.5, topple: 'side', thick: 0.2, poise: 26, flinch: 0.45, essence: 6, scrap: 7, circle: 0.75, turn: 9, build, poses, skin: { moss: 0.35, mud: 0.4, bump: 0.02, scale: 1.4 },
+  attacks: [{ run: stamp(poses.bite, poses.coil), max: 7, weight: 1.6, big: true }, { run: lunge, max: 5, weight: 3 }, { run, min: 4, max: 9, weight: 1.2 }], siege: (e, k) => k.strike(e, { back: poses.coil, hit: poses.bite, bone: 'head', wind: 0.5, reach: 1.3, arc: 1, parry: false }), stop(e) { e.second = false; },
   animate(e, A, w, dt, k) { fourLegs(A, w, Math.min(1, w * 1.1), { stride: 0.75, bob: 0.07 }); const s = A.sway, b = Math.sin(A.time * 2.1); A.set('chest', -0.03, Math.sin(A.time * 0.8) * 0.06); A.set('neck', 0.12 + b * 0.03 + w * 0.15, Math.sin(A.time * 0.7) * 0.2 * (1 - w)); A.set('head', -0.05, 0, Math.sin(A.time * 1.9) * 0.05); A.set('jaw', 0.12 + 0.06 * Math.sin(A.time * 6)); for (let i = 0; i < 5; i++) A.set('t' + i, (i ? 0.12 : 0.1) - s.x * 0.15, s.z * 0.35 + Math.sin(A.time * 3 - i * 0.7) * 0.13); A.set('earl', s.x * -0.3); A.set('earr', s.x * -0.3); },
 };
 export default hound;

@@ -1,5 +1,6 @@
 // Lantern Fox: a marsh spirit that lies. It draws back, waits for you to flinch, and only strikes after the star. Teaches patience.
 import { PALETTE as P, ease } from '../../core/art.js';
+import { stamp } from '../kit/great.js';
 import { fourLegs } from '../kit/animator.js';
 import { yawTo } from '../mob.js';
 import * as THREE from 'three';
@@ -24,6 +25,7 @@ export function build(R) {
   R.bone('lamp', 't5', 0, 1.95, -0.76); R.tube([[0, 1.9, -0.85, 0.016, 't5'], [0, 2.0, -0.76, 0.014, 't5'], [0, 1.95, -0.68, 0.012, 'lamp']], { sides: 6, col: P.brass, m: [0.4, 1, 0] }); R.tube([[0, 1.92, -0.68, 0.03, 'lamp'], [0, 1.87, -0.68, 0.085, 'lamp'], [0, 1.77, -0.68, 0.105, 'lamp'], [0, 1.67, -0.68, 0.08, 'lamp'], [0, 1.63, -0.68, 0.03, 'lamp']], { sides: 10, col: P.sun, m: [0.7, 0, 1], up: [0, 0, 1] }); for (const y of [1.92, 1.63]) R.ring([0, y, -0.68], 0.045, 0.014, 'lamp', { rot: [Math.PI / 2, 0, 0], n: 12, col: P.brass, m: [0.4, 1, 0] }); for (let i = 0; i < 5; i++) { const a = i * 1.257; R.tube([[Math.sin(a) * 0.04, 1.92, -0.68 + Math.cos(a) * 0.04, 0.008, 'lamp'], [Math.sin(a) * 0.112, 1.77, -0.68 + Math.cos(a) * 0.112, 0.009, 'lamp'], [Math.sin(a) * 0.04, 1.63, -0.68 + Math.cos(a) * 0.04, 0.008, 'lamp']], { sides: 4, col: P.brass, m: [0.4, 1, 0] }); }
 }
 const poses = {
+  limp: { hip: [0, 0.1, 0], chest: [0, -0.12, 0], neck: [0.25, 0.1, 0], head: [0.2, 0, 0], fl1: [-0.5, 0, 0], fr1: [-0.2, 0, 0], hl1: [0.4, 0, 0], hr1: [0.15, 0, 0], fl2: [0.8, 0, 0], fr2: [0.5, 0, 0], hl2: [0.6, 0, 0], hr2: [0.3, 0, 0], t0: [-0.3, 0, 0], t1: [-0.4, 0, 0], t2: [-0.4, 0, 0] },
   reel: { root: [0, 0, 0.3, 0, -0.18, 0], hip: [0, 0.4, 0.1], chest: [-0.1, -0.6, 0], neck: [-0.5, -0.3, 0], head: [0.5, 0, 0.5], jaw: [0.4, 0, 0], fr1: [0.4, 0, 0], fr2: [0.8, 0, 0] },
   fall: { root: [0, 0, 1.4, 0, -0.75, 0], neck: [0.5, 0, 0], head: [0.4, 0, 0], fl1: [-0.6, 0, 0], hl1: [0.5, 0, 0], fl2: [1, 0, 0], t1: [-0.5, 0, 0], t2: [-0.6, 0, 0] },
   bow: { root: [0.28, 0, 0, 0, -0.16, -0.12], chest: [0.12, 0, 0], neck: [0.25, 0, 0], head: [-0.75, 0, 0.12], fl1: [-0.95, 0, -0.1], fr1: [-0.95, 0, 0.1], fl2: [0.4, 0, 0], fr2: [0.4, 0, 0], hl1: [-0.25, 0, 0], hr1: [-0.25, 0, 0], t0: [0.35, 0, 0], t2: [-0.2, 0, 0], earl: [-0.7, 0, 0], earr: [-0.7, 0, 0] },
@@ -44,8 +46,8 @@ function* ember(e, k) {
   for (let i = -1; i <= 1; i++) { const y = yawTo(V, T.pos) + i * 0.24; k.shoot({ pos: V, vel: new THREE.Vector3(Math.sin(y) * 9, 3.2, Math.cos(y) * 9), source: e, amount: 8 * e.power, gravity: 7, turn: i ? 0 : 0.8, target: T, glow: 0.42 }); } yield* k.wait(0.3); e.anim.to(null, 0.4); yield* k.wait(0.3); e.fury = 1;
 }
 export default {
-  name: 'Lantern Fox', hp: 85, radius: 0.48, height: 1.45, speed: 5.2, dmg: 14, reach: 1.35, space: 5, rest: 2, gait: 1.7, poise: 39, flinch: 0.4, essence: 7, scrap: 4, circle: 0.7, turn: 8, build, poses, skin: { moss: 0, mud: 0.45, bump: 0.02, scale: 1.8, rimGain: 0.16 },
-  attacks: [{ run: trick, max: 4.8, weight: 3 }, { run: ember, min: 4.5, max: 12, weight: 1.6, free: true }], stop(e) { e.hop = 0; e.fury = 1; },
+  name: 'Lantern Fox', hp: 85, radius: 0.48, height: 1.45, speed: 5.2, dmg: 14, reach: 1.35, space: 5, rest: 2, gait: 1.7, topple: 'side', thick: 0.14, poise: 30, flinch: 0.4, essence: 7, scrap: 4, circle: 0.7, turn: 8, build, poses, skin: { moss: 0, mud: 0.45, bump: 0.02, scale: 1.8, rimGain: 0.16 },
+  attacks: [{ run: stamp(poses.pounce, poses.bow), max: 7, weight: 1.6, big: true }, { run: trick, max: 4.8, weight: 3 }, { run: ember, min: 4.5, max: 12, weight: 1.6, free: true }], stop(e) { e.hop = 0; e.fury = 1; },
   siege: (e, k) => k.strike(e, { back: poses.bow, hit: poses.pounce, bone: 'head', wind: 0.6, reach: 1.35, arc: 1, parry: false }),
   animate(e, A, w) { fourLegs(A, w, Math.min(1, w), { stride: 0.65, bob: 0.06 }); const s = A.sway, b = Math.sin(A.time * 1.8); A.set('neck', b * 0.04 - 0.12 + w * 0.2, Math.sin(A.time * 0.6) * 0.25 * (1 - w)); A.set('head', -w * 0.25, 0, Math.sin(A.time * 0.9) * 0.14 * (1 - w)); A.set('earl', Math.sin(A.time * 5) > 0.93 ? -0.4 : 0); A.set('earr', Math.sin(A.time * 4.3 + 2) > 0.94 ? -0.4 : 0); for (let i = 0; i < 6; i++) A.set('t' + i, s.x * -0.16 - w * 0.1 + Math.sin(A.time * 1.6 - i * 0.6) * 0.06, 0, s.z * 0.2 + Math.sin(A.time * 1.2 - i * 0.7) * 0.12); A.set('lamp', s.x * 0.6 + Math.sin(A.time * 2.2) * 0.12, 0, s.z * -0.8); A.off[1] += e.hop || 0; },
   glow(e, k) { if (e.age < 0.4) return; e.anim.world('lamp', V, 0, -0.18, 0.08); k.marks.dot(V, 0.75 + 0.05 * Math.sin(e.anim.time * 7), P.danger, 0.9 * (e.fury ?? 1)); },

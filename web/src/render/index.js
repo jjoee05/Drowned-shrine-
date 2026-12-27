@@ -16,6 +16,7 @@ import { createQuality } from './quality.js';
 import { createPair } from './pair.js';
 import { createLod } from './lod.js';
 import { createBatch } from './batch.js';
+import { roofLight } from './roof.js';
 import { createTide } from './tide.js';
 import { createLights } from './lights.js';
 import { createSun } from './sun.js';
@@ -32,14 +33,14 @@ export function create(game) {
   const noiseTex = noiseTexture(), moods = createMoods(), sky = createSky(renderer, moods, noiseTex, soft), quality = createQuality(game.test || soft), known = createMaterials(textures), { material, glow } = known;
   const pair = createPair(renderer, /[?&](single|safe)=1/.test(location.search)), lod = createLod(game), batch = createBatch(game, lod), water = createWaterSystem(game, renderer, noiseTex, sky, moods, lod, batch, pair), post = createPost(renderer, moods, soft), sun = createSun(game, moods), lights = createLights(game), fog = new THREE.Fog(0xffffff, 1, 1000);
   const tide = createTide(game, moods, noiseTex, sky, water.rings);
-  game.scene.add(sky.dome); const info = renderer.info, last = { calls: 0, triangles: 0, reflectCalls: 0, sceneCalls: 0 }; let adopted = null, dressing = null, time = 0, seen = 0, resume = 0, preparing = false, grass = 0; let count = 0; const onePixel = new Uint8Array(4), eye = new THREE.Vector3(), eye2 = new THREE.Vector3(), eyes = [], cams = [], fast = {}; let stack = null;
+  game.scene.add(sky.dome); const info = renderer.info, last = { calls: 0, triangles: 0, reflectCalls: 0, sceneCalls: 0 }; let adopted = null, dressing = null, rims = null, time = 0, seen = 0, resume = 0, preparing = false, grass = 0; let count = 0; const onePixel = new Uint8Array(4), eye = new THREE.Vector3(), eye2 = new THREE.Vector3(), eyes = [], cams = [], fast = {}; let stack = null;
 
   // The sun, fog and sky belong to this module. Lights that a level made for itself are switched off here unless light.userData.keep is true.
   // Distant mountain meshes stay out of the mirror, so the water can show the drowned city there instead.
   function adopt() {
     adopted = game.world.level; grass = 0; tide.reset(); lod.forget(); batch.forget(); const L = adopted, a = L.spawns?.[0], e = L.moon || L.exit; if (a && e) moods.aimMoon(e.x - a.x, e.z - a.z, L.moon?.height); game.scene.background = null; game.scene.fog = fog; dressing?.dispose(); dressing = null;
     game.world.root.traverse((o) => { if (!o.userData.keep && (o.isDirectionalLight || o.isHemisphereLight || o.isAmbientLight)) { o.visible = false; o.castShadow = false; } else if (o.name === 'mountains') o.layers.set(NO_REFLECT); });
-    dressing = dressPlaceholders(game, api);
+    rims?.(); rims = roofLight(game.world.root); dressing = dressPlaceholders(game, api);
   }
   const prepare = createPreparer(game, renderer, NO_REFLECT, pair);
   const api = {
@@ -50,9 +51,9 @@ export function create(game) {
     get mood() { return moods.name; },
     createWater: water.createWater, ripple: water.ripple,
     noReflect(o) { o.traverse((c) => c.layers.set(NO_REFLECT)); return o; },
-    async load(id) { const L = game.world.level; moods.set(L.mood || MOOD_OF[id] || (L.kind === 'boss' ? 'boss' : 'day'), true); adopt(); preparing = true; try { await warm(); } finally { preparing = false; } },
+    async load(id) { const L = game.world.level; moods.flip = L.sunSide ?? (id === 'r1-l2' ? -1 : 1); moods.set(L.mood || MOOD_OF[id] || (L.kind === 'boss' ? 'boss' : 'day'), true); adopt(); preparing = true; try { await warm(); } finally { preparing = false; } },
     get multi() { return pair.ok; }, set multi(v) { pair.wish?.(v); }, get multiview() { return pair.ok; }, // draw both views together; a change takes effect at the next place
-    unload() { prepare.cancel(); pair.settle?.(() => [...prepare.materials(), ...known.materials()]); batch.forget(); lod.forget(); dressing?.dispose(); dressing = null; adopted = null; },
+    unload() { prepare.cancel(); rims?.(); rims = null; pair.settle?.(() => [...prepare.materials(), ...known.materials()]); batch.forget(); lod.forget(); dressing?.dispose(); dressing = null; adopted = null; },
     stats: () => ({ level: quality.level, scale: quality.now.scale, frameMs: +quality.ms.toFixed(2), ...last, textures: info.memory.textures, geometries: info.memory.geometries, programs: info.programs.length, late: prepare.late(), paired: pair.ok }),
     frame(views, dt) {
       if (!prepare.ready && !game.manual) { if (!preparing) { preparing = true; warm().finally(() => { preparing = false; }); } return; } // nothing is drawn with unfinished shaders
