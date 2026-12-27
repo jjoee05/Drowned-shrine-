@@ -12,3 +12,5 @@ Everything past walking distance. One mesh, one material, **one draw call** (bot
 - `dev/look.mjs [place] [spot] [--mood=dusk]` photographs it from eye height in the game. `dev/prev.py` shows a painting before it is packed.
 
 Never seen in mirrors: the water remembers the drowned city instead (job 1). The sky's own hills now live only in that mirror.
+
+**The suns are baked in.** `dev/paint.c` (`SUN`) uses day: turn 112, height 20; dusk: 35, 7; night and boss: 160, about 45; mirrored on the Sunken Stair, like `render/moods.js`. The shader tells them apart by height. Change the sun there and the pictures must be painted again.

@@ -1,4 +1,4 @@
-// Fair warnings. Ember rings on the ground (job 4's shared warn ring) mean "get out"; a white star means "block or dodge now".
+// Fair warnings. Ember on the ground (job 4's shared warn ring) means "get out". White on the ground, with a white star, means "block or get out".
 // The stars, eyes, lanterns and the moon's halo are glow sprites, drawn afresh each frame in one draw call.
 import * as THREE from 'three';
 import { PALETTE } from '../../core/art.js';
@@ -25,13 +25,21 @@ export function createMarks(game) {
     } else for (let d = 2; d < r;) { const rad = Math.max(0.7, d * Math.tan(o.w)); put(d, rad, (d / r) * sec * 0.45); d += rad * 2.4; }
     return slots;
   }
+  // The ground a blow will cross, drawn in white: block it or leave. half is half its angle.
+  function fan(x, z, r, yaw, half, sec) {
+    const fx = game.combat.fx, y = (game.world.waterLevel ?? -99) + 0.03, n = Math.max(6, Math.round(half * r * 1.7)); if (!fx) return; const o = { color: 'parry', width: 0.24, jitter: 0, life: sec * 1.15, gain: 1 };
+    for (let i = 0; i < n; i++) { const a = yaw - half + 2 * half * i / n, b = yaw - half + 2 * half * (i + 1) / n; edge(A, x, z, Math.sin(a), Math.cos(a), 0, r, y); edge(B, x, z, Math.sin(b), Math.cos(b), 0, r, y); fx.beam(A, B, o); }
+    for (const a of [yaw - half, yaw + half]) { edge(A, x, z, Math.sin(a), Math.cos(a), 0, r * 0.3, y); edge(B, x, z, Math.sin(a), Math.cos(a), 0, r, y); fx.beam(A, B, { ...o, width: 0.16, gain: 0.7 }); }
+  }
+  // A white ring that stays under someone until the blow comes.
+  function under(p, r, sec) { const fx = game.combat.fx, i = fx.ring(p.pos, { kind: 'warn', color: 'parry', radius: r, from: r * 0.94, life: sec }); return () => fx.move(i, p.pos); }
   function cancel(slots) { if (slots) for (const i of slots) game.combat.fx?.move(i, AWAY); }
   // star: 0 a glow, 1 a warning star, 0.4 a halo that leaves its middle dark.
   function dot(p, size, c, gain = 1, star = 0) { if (nd >= DOTS) return; const i = nd++ * 4; dp[i] = p.x; dp[i + 1] = p.y; dp[i + 2] = p.z; dp[i + 3] = size; dc[i] = c.r * gain; dc[i + 1] = c.g * gain; dc[i + 2] = c.b * gain; dc[i + 3] = star; }
   // A star never fills more than about a twelfth of the view, however close the enemy is.
   // follow(out) may move the star with the weapon it warns about.
   function flash(p, size = 1, follow = null, life = 0.35) { const f = flashes.find((q) => q.t >= q.life) || flashes[0]; f.t = 0; f.size = size; f.life = life; f.of = follow; f.p.copy(p); }
-  return { mark, cancel, dot, flash, meshes: [dots], begin() { nd = 0; },
+  return { mark, fan, under, cancel, dot, flash, meshes: [dots], begin() { nd = 0; },
     end(dt) { for (const f of flashes) if (f.t < f.life) { f.t += dt; const k = f.t / f.life; f.of?.(f.p); dot(f.p, f.size * (0.95 - k * 0.45) * Math.min(1, f.t / 0.05), PALETTE.parry, 1.7 * (1 - k * k), 1); }
       quad.instanceCount = nd; if (nd) { ap.clearUpdateRanges(); ap.addUpdateRange(0, nd * 4); ap.needsUpdate = true; ac.clearUpdateRanges(); ac.addUpdateRange(0, nd * 4); ac.needsUpdate = true; } dots.visible = nd > 0; },
     clear() { for (const f of flashes) f.t = f.life; nd = 0; quad.instanceCount = 0; } };
