@@ -2,10 +2,11 @@
 import * as THREE from 'three';
 import { createSeals } from './seals.js';
 import bells from './types/bells.js';
+import moons from './types/moons.js';
 import shadow from './types/shadow.js';
 import unwatched from './types/unwatched.js';
 import plates from './types/plates.js';
-const types = { plates, bells, shadow, unwatched };
+const types = { plates, bells, moons, shadow, unwatched };
 export function create(game) {
   let live = []; const root = new THREE.Group(); root.name = 'puzzles'; game.scene.add(root); const seals = createSeals(game, game.scene);
   // puzzle:progress says how many stages are finished: { id, stage, of }. stage equals of when it is solved.
