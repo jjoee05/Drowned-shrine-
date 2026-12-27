@@ -9,3 +9,5 @@ No sound files. `bank.js` holds every sound as a recipe, `dsp.js` the tools, `wo
 - **Adding a sound:** send an event and tell job 9, or for puzzles emit `puzzles:sound {name, pitch, pos}`. Unknown names get a soft chime. `game.audio.music.phrase(i)` plays the start of the tune.
 - Volumes: `save.data.settings` `master music effects`. At most 14 effects and 18 notes at once, one shared echo, a limiter at the end.
 - Silent with `?test=1` unless `game.audioTest = true` is set before a button is pressed.
+
+**Staged moments (job 4).** `combat:cue {name, pos, player}`. Each sound begins with a breath and a short silence, so send the cue this long *before* the picture lands: `finish.*` 0.17 s, `skytear` 0.42 s, `implode` 0.93 s, `breach` 0.95 s, `toll` 0, `herd` 0 (runs 3.2 s, loudest in the middle). Set `game.combat.cues = true` and the older finisher sound steps aside.
