@@ -33,7 +33,7 @@ const poses = {
   smash: { root: [0.2, 0, 0, 0, -0.35, 0.3], hips: [0.2, 0, 0], chest: [0.6, 0, 0], neck: [-0.7, 0, 0], arml: [-0.85, 0, 0.15], armr: [-0.85, 0, -0.15], forel: [0.15, 0, 0], forer: [0.15, 0, 0], thighl: [-0.6, 0, 0], thighr: [-0.6, 0, 0], shinl: [0.8, 0, 0], shinr: [0.8, 0, 0] },
 };
 const thud = (k, x, z, f, r) => { for (const p of k.game.players) { const d = Math.hypot(p.pos.x - x, p.pos.z - z); if (d < r) { k.game.cameras.shake(p.index, f * (1 - d / r)); k.game.input.rumble(p.index, f * (1 - d / r), 160); } } };
-// A stone the size of a player, thrown in a high arc. It can be parried straight back.
+// A stone the size of a player, thrown in a high arc. It can be blocked.
 function* hurl(e, k) {
   const T = e.target; e.anim.to(poses.grip, 0.7); yield* k.wait(0.7); e.rock = 1; k.fx.burst('dust', V.set(e.pos.x + Math.sin(e.yaw) * 1.5, e.pos.y + 0.3, e.pos.z + Math.cos(e.yaw) * 1.5), { scale: 1.8 }); e.anim.to(poses.heave, 0.9, ease.inOut); if (T.kind === 'player') k.warn(e, T); let t = 0; while (t < 1.05) { const dt = yield; t += dt; k.face(e, yawTo(e.pos, T.pos), 1.6, dt); }
   if (!T.alive) { e.rock = 0; e.anim.to(null, 0.6); return; } const air = 1.25, G = 15; e.anim.world('rock', V); const tx = T.pos.x, tz = T.pos.z, ty = T.pos.y + (T.team === 'build' ? 0.8 : 0.5); D.set((tx - V.x) / air, (ty - V.y) / air + G * air / 2, (tz - V.z) / air); k.marks.mark('disc', tx, tz, 2.4, air); e.anim.to(poses.hurl, 0.16, ease.out); e.rock = 0; const pw = e.power, dmg = e.def.dmg; k.shoot({ pos: V, vel: D, source: e, amount: dmg * pw, gravity: G, glow: 0.5, radius: 0.8, width: 0.5, burst: 'heavy', life: 3 });
