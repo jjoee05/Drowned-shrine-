@@ -20,8 +20,14 @@ export function create(game) {
     p.ult = Math.min(p.maxUlt, p.ult + amount * 0.16 * p.mod('ult') * (1 + arts.level(p) * 0.12)); if (o.quiet) return r;
     V.set(e.pos.x, e.pos.y + e.height * 0.6, e.pos.z); D.set(V.x - p.pos.x, 0.3, V.z - p.pos.z).normalize(); V.addScaledVector(D, -e.radius * 0.7); fx.burst(o.burst || (type === 'storm' ? 'storm' : 'spark'), V, { dir: D, count: 0.5 + w * 0.4 }); if (w >= 1) fx.burst(w > 2 ? 'heavy' : 'spark', V, { dir: D });
     if (o.melee && !o.ghost) { p.freeze = Math.max(p.freeze, 0.03 + w * 0.028); game.cameras.shake(p.index, 0.1 + w * 0.1); game.input.rumble(p.index, clamp(0.2 + w * 0.22, 0, 1), 50 + w * 45); } else if (w > 1.5) game.cameras.shake(p.index, w * 0.07);
-    if (r === 'kill') { fx.burst('death', V, { scale: Math.min(2.4, e.height / 1.8) }); if (e.isBoss) time.slow(0.15, 1.6); }
+    if (r === 'kill') { release(e, p); if (e.isBoss) time.slow(0.15, 1.6); }
     return r;
+  }
+  // What the drowned leave behind is trapped light: ember that heals to teal in the air and comes home to whoever freed it.
+  function release(e, p) {
+    const n = e.isBoss ? 14 : 3; fx.burst('death', V, { scale: Math.min(2.4, e.height / 1.8) });
+    for (let i = 0; i < n; i++) { const pos = V.clone(), a = i / n * 6.283 + e.id, v = new THREE.Vector3(Math.cos(a) * 3.2, 3.5 + (i % 3), Math.sin(a) * 3.2), to = i % 2 && !game.players[1 - p.index].downed && e.isBoss ? game.players[1 - p.index] : p; let age = -i * 0.03, trail = null, done = false;
+      S.actors.add({ update(dt) { age += dt; if (age < 0) return false; trail ||= fx.trail(pos, { color: 'danger', width: 0.1, life: 0.3, gain: 1.6 }); const k = clamp((age - 0.35) / 0.5, 0, 1); trail.color('danger', 'safe', k); D.set(to.pos.x, to.pos.y + 1.1, to.pos.z).sub(pos); const d = D.length(); if (k > 0) v.lerp(D.setLength(9 + age * 9), 1 - Math.exp(-7 * k * dt)); else v.y -= 7 * dt; pos.addScaledVector(v, dt); if (k > 0.3 && d < 0.8) { done = true; fx.burst('heal', pos, { count: 0.22 }); return true; } return age > 3; }, dispose() { trail?.stop(); } }); }
   }
   const SRC = { team: 'player' };
   const S = { game, fx, time, status, projectiles, strike, floors, tint }, arts = (S.arts = createArts(S)), melee = createMelee(S), spells = createSpells(game, S); S.melee = melee;
@@ -42,6 +48,9 @@ export function create(game) {
     V.copy(target.pos).y += 1.1; fx.burst('ember', V, { count: 0.8 }); setState(target, 'idle'); setState(target, 'hurt'); target.want = null; target.bow = 0;
     if (hit.source?.pos) { D.subVectors(target.pos, hit.source.pos).setY(0).normalize().multiplyScalar((hit.knock || 2) * 1.6); target.vel.x = D.x; target.vel.z = D.z; }
   });
+
+  // Combo names. The interface can take this over by setting game.ui.showsCombos = true.
+  game.events.on('spell:combo', ({ name }) => { if (!game.ui?.showsCombos) game.ui?.say?.(name, 1.5); });
 
   const PRIORITY = ['dodge', 'parry', 'ultimate', 'spell1', 'spell2', 'heavy', 'attack'];
   // Remembers a press for 0.15 s, so a button pushed a moment early still counts.

@@ -4,7 +4,7 @@ const combo = (a, b, c, heavy) => ({ attack1: { at: 0.18, end: 0.44, cost: 8, we
 export const WEAPONS = {
   stormbinder: { type: 'storm', color: 'stormbinder', burst: 'storm', moves: combo( // rod-spear: long and precise
     { dmg: 12, reach: 3.1, arc: 0.6, lunge: 0.9, fx: 'thrust' }, { dmg: 12, reach: 2.8, arc: 1.2, lunge: 0.5, tilt: 0.35, flip: true }, { dmg: 20, reach: 3.6, arc: 0.6, lunge: 1.7, knock: 6, fx: 'thrust' }, { dmg: 42, reach: 3.4, arc: 1.7, lunge: 1.4, knock: 9, tilt: 1.2, ground: true }) },
-  bonesinger: { type: 'spirit', color: 'bonesinger', burst: 'spirit', moves: combo( // staff: wide, slow, heavy
+  bonesinger: { type: 'spirit', gain: 1.6, color: 'bonesinger', burst: 'spirit', moves: combo( // staff: wide, slow, heavy
     { dmg: 14, reach: 2.6, arc: 1.4, lunge: 0.6, tilt: 0.2 }, { dmg: 14, reach: 2.6, arc: 1.4, lunge: 0.6, tilt: -0.25, flip: true }, { dmg: 24, reach: 2.9, arc: 3.1, lunge: 0.5, knock: 7 }, { dmg: 46, reach: 3, arc: 1.3, lunge: 1.2, knock: 10, tilt: 1.35, ground: true }) },
   glasswright: { type: 'glass', color: 'glasswright', burst: 'glass', moves: combo( // twin blades: close, two cuts per swing
     { dmg: 7, twin: true, reach: 2.2, arc: 1.2, lunge: 1.2, tilt: 0.6 }, { dmg: 7, twin: true, reach: 2.2, arc: 1.2, lunge: 1.2, tilt: -0.6, flip: true }, { dmg: 12, twin: true, reach: 2.5, arc: 1.9, lunge: 1.8, tilt: 0.1, knock: 4 }, { dmg: 21, twin: true, reach: 2.6, arc: 1.4, lunge: 3.2, tilt: 0.8, knock: 6 }) },
