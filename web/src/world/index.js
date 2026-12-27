@@ -34,6 +34,9 @@ export function create(game) {
   api.heal = (x, z, radius = 14) => { const near = spots.find((s) => Math.hypot(s.x - x, s.z - z) < 4); if (near) { near.r = Math.max(near.r, radius); near.t = Math.min(near.t, 0.5); return; } const fl = root.getObjectByName('flowers'); if (fl) fl.visible = true; spots[spot % 10] = { x, z, r: radius, t: 0, i: spot % 10 }; spot++; U.uFlash.value = Math.max(U.uFlash.value, 0.6); game.events.emit('world:heal', { x, z, radius }); };
   const grow = (dt) => { for (const s of spots) { s.t = Math.min(1, s.t + dt / (2 + s.r * 0.12)); U.uHeal.value[s.i].set(s.x, s.z, s.r * ease.out(s.t) + 0.01, s.t >= 1 ? 1 : 0.01 + s.t * s.t * 0.98); } };
   game.events.on('encounter:clear', ({ id }) => { const e = api.level.encounters.find((q) => q.id === id); if (e) api.heal(e.x, e.z, api.level.kind === 'boss' ? 40 : 10); });
+  // Things too small to read from here are not drawn. Checked a few at a time, against both players.
+  const far = []; let at = 0;
+  function cull(all) { const n = all ? far.length : Math.min(far.length, 40), a = game.players[0].pos, b = game.players[1].pos; for (let i = 0; i < n; i++) { const m = far[at = (at + 1) % far.length], c = m.userData.mid, d = Math.min(Math.hypot(c.x - a.x, c.z - a.z), Math.hypot(c.x - b.x, c.z - b.z)) - c.w; m.visible = d < m.userData.reach + (m.visible ? 6 : 0); } }
   api.load = (id) => {
     api.unload(); const L = api.level = levels[id]; F = api.field = createField(L); F.noReflect = (o) => game.render?.noReflect?.(o) || o; api.waterLevel = L.water; U.uWake.value = 0; spots.length = 0; spot = 0; for (const h of U.uHeal.value) h.set(0, 0, 0, 0);
     game.render?.setMood?.(L.mood, 0); env.build(root, L);
@@ -42,12 +45,13 @@ export function create(game) {
     buildGrass(F, ctx.fu, root, look.grass ?? 1); api.water = game.render.createWater({ size: 1400, level: L.water, x: F.x0 + F.nx / 2, z: F.z0 + F.nz / 2, bedSize: Math.max(F.nx, F.nz), bed: (x, z) => (x < F.x0 || z < F.z0 || x > F.x0 + F.nx || z > F.z0 + F.nz ? L.water - 5 : F.ground(x, z)), ...look.water }); keep(api.water.geometry); keep(api.water.material); root.add(api.water);
     // The mirror pass only draws what reads in a reflection
     const mirror = look.mirror || /^(mountains|ruin-stone|trunks|leaves|)$/; root.traverse((o) => { if (o.isMesh && o !== api.water && !mirror.test(o.name)) F.noReflect(o); });
+    far.length = 0; root.traverse((o) => { if (!o.userData.reach) return; const s = o.isInstancedMesh ? o.boundingSphere : o.geometry.boundingSphere; o.userData.mid = new THREE.Vector4(s.center.x, s.center.y, s.center.z, s.radius); far.push(o); });
     root.traverse((o) => { if (o.matrixAutoUpdate && !o.userData.moves) { o.updateMatrix(); if (o.isMesh) o.matrixAutoUpdate = false; } });
   };
-  api.unload = () => { for (const l of live) l.dispose?.(); live.length = 0; root.traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); root.clear(); clearBin(); api.colliders.length = 0; grid.clear(); loose.length = 0; seen = 0; };
+  api.unload = () => { for (const l of live) l.dispose?.(); live.length = 0; root.traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); root.clear(); clearBin(); far.length = 0; api.colliders.length = 0; grid.clear(); loose.length = 0; seen = 0; };
   api.update = (dt) => {
     const t = game.time; U.uTime.value = t; const a = 0.64 + Math.sin(t * 0.05) * 0.5, g = 0.5 + 0.3 * Math.sin(t * 0.31) + 0.2 * Math.sin(t * 0.83 + 1); wind.x = Math.cos(a); wind.z = Math.sin(a); wind.gust = g; U.uWind.value.set(wind.x, wind.z, g, 0);
-    U.uP0.value.copy(game.players[0].pos); U.uP1.value.copy(game.players[1].pos); env.update(); grow(dt); for (const l of live) l.update?.(dt, t);
+    U.uP0.value.copy(game.players[0].pos); U.uP1.value.copy(game.players[1].pos); env.update(); grow(dt); cull(); for (const l of live) l.update?.(dt, t);
   };
   return api;
 }
