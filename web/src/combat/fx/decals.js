@@ -11,16 +11,23 @@ void main() {
   float k = c.w, r = k < 0.5 ? mix(e.x, e.y, 1.0 - pow(1.0 - t, 3.0)) : mix(e.x, e.y, t);
   vec3 p = a.xyz + (b.xyz * position.x + c.xyz * position.y) * r * 2.0;
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); vDist = distance(p, cameraPosition);
-  if (k < 2.5 || (k > 3.5 && k < 5.5) || k > 6.5) gl_Position.z -= ((k < 0.5 || abs(k - 2.0) < 0.5 || abs(k - 4.0) < 0.5 || k > 6.5) ? 0.24 : 0.07) / max(gl_Position.w, 1.0); // rings, danger marks and light sit above long grass
+  if (k < 2.5 || (k > 3.5 && k < 5.5) || k > 6.5) gl_Position.z -= ((k < 0.5 || abs(k - 2.0) < 0.5 || abs(k - 4.0) < 0.5 || k > 6.5) ? (abs(k - 2.0) < 0.5 ? 0.24 : k > 6.5 ? 0.025 : 0.16) : 0.07) / max(gl_Position.w, 1.0); // rings, danger marks and light sit above long grass
   vUv = position.xy * 2.0; vCol = d; vT = t; vKind = k; vSeed = e.z; vP = e.w;
 }`;
 const fragmentShader = /* glsl */`
 uniform float uTime, uHdr; varying vec2 vUv; varying vec4 vCol; varying float vT, vKind, vSeed, vP, vDist;
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+float fbm(vec2 p) { return noise(p) * 0.55 + noise(p * 2.13 + 7.1) * 0.29 + noise(p * 4.41 + 3.7) * 0.16; }
+float seg(vec2 p, vec2 a, vec2 b) { vec2 q = p - a, d = b - a; return length(q - d * clamp(dot(q, d) / max(dot(d, d), 1e-4), 0.0, 1.0)); }
+float line(float d, float w, float px) { return smoothstep(w + px, w - px * 0.5, abs(d)); }
+// One letter of the old script: three strokes between points of a small grid, different in every cell.
+float rune(vec2 q, float id) { float d = 9.0; vec2 a = floor(vec2(hash(vec2(id, 1.0)), hash(vec2(id, 2.0))) * vec2(3.0, 3.99)); for (int i = 0; i < 3; i++) { float k = float(i) * 2.0 + 3.0; vec2 b = floor(vec2(hash(vec2(id, k)), hash(vec2(id, k + 1.0))) * vec2(3.0, 3.99)); d = min(d, seg(q, (a - vec2(1.0, 1.5)) * vec2(0.24, 0.2), (b - vec2(1.0, 1.5)) * vec2(0.24, 0.2))); a = b; } return d; }
 void main() {
   float r = length(vUv), an = atan(vUv.x, vUv.y), m = 0.0, hot = 0.0, add = vCol.a; vec3 col = vCol.rgb;
-  if (vKind < 0.5) { float w = mix(0.34, 0.05, vT); m = smoothstep(1.0 - w, 1.0, r) * smoothstep(1.0, 0.97, r) * (1.0 - vT); m *= 0.7 + 0.6 * noise(vec2(an * 5.0, vSeed * 9.0)); hot = m * m * 0.6; }
+  if (vKind < 0.5) { // a front of pressure: a crisp lip, then torn wisps dragging behind it
+    float tw = fbm(vec2(an * 6.0 + vSeed * 20.0, vT * 3.0)), rr = r + (tw - 0.5) * 0.09 * (0.3 + vT), w = mix(0.5, 0.2, vT), tail = smoothstep(0.98 - w, 0.97, rr) * smoothstep(1.0, 0.965, rr), rays = noise(vec2(an * 34.0 + vSeed * 9.0, rr * 3.0 - vT * 4.0)), lip = smoothstep(0.045, 0.0, abs(rr - 0.955));
+    m = (tail * tail * (0.25 + 0.95 * rays * rays) + lip * (0.45 + 0.6 * tw)) * (1.0 - vT) * smoothstep(1.0, 0.985, r); hot = lip * tw * (1.0 - vT) * 0.75; }
   else if (vKind < 1.5) { float n = noise(vUv * 4.0 + vSeed * 20.0) * 0.6 + noise(vUv * 11.0) * 0.4, k = smoothstep(1.0, 0.25, r + n * 0.5); m = k * 0.7 * (1.0 - smoothstep(0.6, 1.0, vT)); float crack = smoothstep(0.07, 0.0, abs(n - 0.5)) * k * max(0.0, 1.0 - vT * 5.0); col = vec3(0.03, 0.03, 0.035); hot = 0.0; gl_FragColor = vec4(col * m + vCol.rgb * crack * 2.0, m); if (m + crack < 0.004) discard;
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -32,13 +39,20 @@ void main() {
     float streak = noise(vec2(r * 34.0 + vSeed * 50.0, an * 1.3)), fine = noise(vec2(r * 90.0, an * 2.2 + vSeed * 9.0)); float veil = pow(1.0 - in01, 1.8) * (0.25 + 0.95 * streak * streak + 0.35 * fine * streak), rimw = 0.016 + 0.02 * shape;
     float edge = smoothstep(1.0 - rimw * 3.0, 1.0 - rimw, r) * smoothstep(1.0, 1.0 - rimw * 0.6, r), tip = smoothstep(0.32, 0.0, back) * (1.0 - smoothstep(0.55, 0.75, vT));
     float burn = smoothstep(age - 0.25, age + 0.1, 0.35 + 0.65 * streak - age * 0.35); m = live * step(r, 1.0) * (veil * 0.85 + edge * (0.55 + 0.45 * shape)) * burn * (1.0 - vT * vT); hot = live * edge * (0.35 + 1.1 * tip) * burn * (1.0 - vT) + live * tip * veil * 0.55 * step(r, 1.0); }
-  else if (vKind < 4.5) { float f = smoothstep(0.0, 0.12, vT) * smoothstep(1.0, 0.85, vT), q = an + uTime * 0.5; float r1 = smoothstep(0.03, 0.0, abs(r - 0.95)), r2 = smoothstep(0.02, 0.0, abs(r - 0.72)); float seg = step(0.35, fract(q * 12.0 / 6.28318)) * step(0.78, r) * step(r, 0.88), spoke = step(0.86, fract((an - uTime * 0.8) * 6.0 / 6.28318)) * step(0.45, r) * step(r, 0.72); m = f * (r1 + r2 + seg * 0.7 + spoke * 0.6 + 0.1 * step(r, 0.95)); }
+  else if (vKind < 4.5) { // an engraved circle: hairlines, a turning band of script, a star of seven, and light moving through the cuts
+    float px = fwidth(r) * 0.9 + 1e-4, draw = smoothstep(0.0, 0.05, vT * 7.0 - fract(an / 6.28318 + 0.5)), f = draw * smoothstep(1.0, 0.86, vT), spin = uTime * 0.16, L = 0.0;
+    L += line(r - 0.972, 0.0065, px) + line(r - 0.945, 0.0022, px) * 0.7 + line(r - 0.745, 0.005, px) + line(r - 0.722, 0.0018, px) * 0.7 + line(r - 0.30, 0.0035, px) * 0.8 + line(r - 0.275, 0.0015, px) * 0.6;
+    float tick = abs(fract((an + spin * 0.5) * 72.0 / 6.28318) - 0.5) / 72.0 * 6.28318 * r; L += line(tick, 0.0018, px) * step(0.9, r) * step(r, 0.945) * 0.8;
+    float cell = (an + spin) * 24.0 / 6.28318, id = mod(floor(cell), 24.0) + floor(vSeed * 97.0) * 24.0; vec2 q = vec2((fract(cell) - 0.5) * 6.28318 * r / 24.0, r - 0.845) / 0.15; float lit = 0.55 + 0.9 * pow(noise(vec2(id * 3.7, uTime * 1.6)), 3.0); L += line(rune(q, id), 0.032, px / 0.15) * step(abs(q.y), 0.5) * lit;
+    float star = 9.0; for (int k = 0; k < 7; k++) { float th = float(k) * 0.8976 - spin * 0.7; star = min(star, abs(dot(vUv, vec2(sin(th), cos(th))) - 0.1606)); } L += line(star, 0.0028, px) * smoothstep(0.725, 0.715, r) * smoothstep(0.295, 0.305, r) * 0.75;
+    float cell2 = (an - spin * 1.7) * 7.0 / 6.28318, id2 = mod(floor(cell2), 7.0) + 300.0 + floor(vSeed * 50.0); vec2 q2 = vec2((fract(cell2) - 0.5) * 6.28318 * r / 7.0, r - 0.205) / 0.13; L += line(rune(q2, id2), 0.04, px / 0.13) * step(abs(q2.y), 0.5) * lit;
+    float wave = 0.6 + 0.8 * fbm(vec2(an * 2.0 + uTime * 0.4, r * 5.0 - uTime * 0.9)), haze = (0.05 + 0.13 * pow(fbm(vUv * 3.0 + uTime * 0.15), 2.0)) * smoothstep(1.0, 0.7, r) + 0.16 * smoothstep(0.1, 0.0, abs(r - 0.96)); m = f * (L * wave + haze); hot = f * pow(min(1.0, L), 2.0) * wave * 0.45; }
   else if (vKind < 5.5) { float n = noise(vUv * 3.0 + vSeed * 10.0 + uTime * 0.25), k = smoothstep(1.0, 0.8, r + n * 0.35); float rip = pow(0.5 + 0.5 * sin(r * 26.0 - uTime * 5.0 + n * 6.0), 10.0); m = k * 0.6 * smoothstep(1.0, 0.8, vT) * smoothstep(0.0, 0.08, vT); hot = rip * m * 0.5; }
   else if (vKind > 6.5) { float g = max(0.0, 1.0 - r); m = g * g * (1.0 - vT) * (1.0 - vT) * 0.8; }
   else { float s = 1.0 - pow(1.0 - min(1.0, vT * 2.2), 3.0), y = (vUv.y + 1.0) * 0.5, w = 0.32 * (1.0 - y) * smoothstep(0.0, 0.25, y) + 0.03; m = smoothstep(w, w * 0.2, abs(vUv.x)) * step(y, s) * (1.0 - vT) * smoothstep(0.0, 0.3, y); hot = m * m * 0.9; }
   float al = clamp(m, 0.0, 1.0); if (al < 0.004) discard;
   float shade = vKind > 6.5 ? 0.0 : pow(al, 0.4) * 0.5; // a soft dark edge, so light effects still read on pale grass
-  float near = smoothstep(1.2, 4.0, vDist); // never paint over a player's own view
+  float near = smoothstep(0.8, 2.6, vDist); // never paint over a player's own view
   gl_FragColor = vec4((col * m + mix(vec3(1.0), col, 0.2) * hot) * uHdr, max(al * (1.0 - add), shade)) * near;
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
