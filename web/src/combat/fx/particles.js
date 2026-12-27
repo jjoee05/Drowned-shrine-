@@ -10,7 +10,7 @@ attribute vec4 a; attribute vec4 b; attribute vec4 c; attribute vec4 d; attribut
 uniform float uTime; varying vec2 vUv; varying vec4 vCol; varying float vT; varying float vShape; varying float vSeed;
 void main() {
   float age = uTime - a.w, t = age / b.w;
-  if (age < 0.0 || t >= 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+  if (b.w <= 0.0 || age < 0.0 || t >= 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   float k = max(e.x, 0.001), reach = (1.0 - exp(-k * age)) / k;
   vec3 p = a.xyz + b.xyz * reach; p.y -= 0.5 * d.z * age * age;
   vec3 v = b.xyz * exp(-k * age); v.y -= d.z * age;

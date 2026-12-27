@@ -29,12 +29,17 @@ export function createFx(game) {
     return s;
   }
   // The wind-up: light drawn in toward the hands. who has pos and yaw, time is how long until it goes off.
-  const pullIn = { shape: 'spark', stretch: 0.12, add: 0.6, gain: 1.4 };
-  function gather(who, color, n = 14, time = 0.2) { const x = who.pos.x + Math.sin(who.yaw) * 0.5, y = who.pos.y + 1.3, z = who.pos.z + Math.cos(who.yaw) * 0.5; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, u = rnd(-0.6, 1), s = Math.sqrt(1 - u * u), r = rnd(0.9, 1.9), life = time * rnd(0.7, 1); parts.put(x + Math.cos(a) * s * r, y + u * r, z + Math.sin(a) * s * r, -Math.cos(a) * s * r / life, -u * r / life, -Math.sin(a) * s * r / life, pullIn, life, 0.05, 0.1, color); } }
+  const swell = { add: 0.75, gain: 1.1 }, pullIn = { shape: 'spark', stretch: 0.12, add: 0.6, gain: 1.4 };
+  function gather(who, color, n = 14, time = 0.2, core = 0.5) { const at = who.tip, x = at ? at.x : who.pos.x + Math.sin(who.yaw) * 0.5, y = at ? at.y : who.pos.y + 1.3, z = at ? at.z : who.pos.z + Math.cos(who.yaw) * 0.5; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, u = rnd(-0.6, 1), s = Math.sqrt(1 - u * u), r = rnd(0.9, 1.9), life = time * rnd(0.7, 1); parts.put(x + Math.cos(a) * s * r, y + u * r, z + Math.sin(a) * s * r, -Math.cos(a) * s * r / life, -u * r / life, -Math.sin(a) * s * r / life, pullIn, life, 0.09, 0.14, color); } if (core) { parts.put(x, y, z, 0, 0, 0, swell, time, 0.1, core * 1.6, color); parts.put(x, y, z, 0, 0, 0, swell, time, 0.03, core * 0.6, 'parry'); light(who.pos, { color, radius: 1 + core * 4, life: time * 1.6, gain: 0.5 }); } }
   // A pool of coloured light on the ground. Costs nothing extra and stands in for a real light.
   const light = (pos, o = {}) => decals.ground('light', pos, { radius: 4, life: 0.4, gain: 0.45, from: (o.radius ?? 4) * 0.8, ...o });
   // Ground effects. kind: shock, scorch, warn, glyph or puddle.
-  const ring = (pos, o = {}) => decals.ground(o.kind || 'shock', pos, o);
+  const ring = (pos, o = {}) => ((o.kind || 'shock') === 'shock' && (o.radius ?? 2) > 5.5 ? hoop(pos, o) : decals.ground(o.kind || 'shock', pos, o));
+  // Anything wide follows the lie of the land as a thin ribbon. A flat disc that size would cut across the players' view.
+  function hoop(pos, o = {}) {
+    const x = pos.x, z = pos.z, r0 = o.from ?? 0.4, r1 = o.radius, n = 4, life = o.life ?? 0.6, h = game.world.heightAt; P.set(x, h(x, z), z);
+    for (let i = 0; i < n; i++) strips.hoop(P, { color: o.color, life, gain: (o.gain ?? 1) * 0.9, width: o.width ?? 0.2, delay: o.delay || 0, a0: i / n * 6.2832, a1: (i + 1) / n * 6.2832, r0, r1, hold: o.hold });
+  }
   // A weapon arc in the air. tilt is the roll of the blade: 0 is flat, positive drops to the right.
   function slash(pos, yaw, o = {}) {
     const c = Math.cos(yaw), s = Math.sin(yaw), t = o.tilt || 0, f = o.flip ? -1 : 1;
@@ -44,7 +49,7 @@ export function createFx(game) {
   // A ring that opens facing forward, as if something punched through the air.
   function pierce(pos, yaw, o = {}) { X.set(Math.cos(yaw), 0, -Math.sin(yaw)); Z.set(0, 1, 0); decals.put('shock', pos.x + Math.sin(yaw), pos.y, pos.z + Math.cos(yaw), X, Z, { life: 0.28, from: 0.15, radius: 0.9, ...o }); }
   // A flat ring at any height, for stacked or rising circles.
-  function halo(pos, o = {}) { X.set(1, 0, 0); Z.set(0, 0, 1); decals.put(o.kind || 'glyph', pos.x, pos.y, pos.z, X, Z, o); }
-  return { burst, gather, light, pierce, halo, beam, ring, slash, trail: strips.trail, move: decals.move, particles: parts, kinds: () => Object.keys(BURSTS),
+  function halo(pos, o = {}) { if ((o.kind || 'glyph') === 'shock' && (o.radius ?? 1) > 4) return hoop(pos, o); X.set(1, 0, 0); Z.set(0, 0, 1); decals.put(o.kind || 'glyph', pos.x, pos.y, pos.z, X, Z, o); }
+  return { hoop, burst, gather, light, pierce, halo, beam, ring, slash, trail: strips.trail, move: decals.move, particles: parts, kinds: () => Object.keys(BURSTS),
     update(dt) { parts.update(); strips.update(dt); decals.update(); }, clear() { parts.clear(); strips.clear(); decals.clear(); } };
 }
