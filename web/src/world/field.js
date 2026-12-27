@@ -94,7 +94,7 @@ export function createField(L) {
     info[o * 4 + 1] = wet;
     let g = sm(0.2, 0.42, n + 0.12) * (1 - sm(0.1, 0.34, info[o * 4])) * (1 - sm(0.55, 0.95, sl)) * sm(0.12, 0.5, h - W); if (L.style === 'hall') g = 0; if (L.style === 'pool') g *= sm(29, 35, Math.hypot(x, z)); 
     for (const a of A) if (a.flat) g *= mix(0.3 + 0.32 * noise(x * 0.45, z * 0.45, 12), 1, sm(a.r - 4, a.r + 1, Math.hypot(x - a.x, z - a.z)));
-    for (const c of L.clearings || []) g *= sm(5.4, 6.4, Math.hypot(x - c.x, z - c.z)); for (const b of L.buildNodes || []) g *= sm(1.6, 2.4, Math.hypot(x - b.x, z - b.z)); info[o * 4 + 2] = g;
+    for (const c of L.clearings || []) g *= sm((c.r || 5.4), (c.r || 5.4) + 1, Math.hypot(x - c.x, z - c.z)); for (const b of L.buildNodes || []) g *= sm(1.6, 2.4, Math.hypot(x - b.x, z - b.z)); info[o * 4 + 2] = g;
   }
   const decks = []; // { x, z, hx, hz, yaw, y0, y1, step } ramps and bridges that stand above the ground
   // Same diagonal as the mesh in terrain.js
