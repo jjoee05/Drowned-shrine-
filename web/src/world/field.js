@@ -1,4 +1,5 @@
 // The height field. Baked once per level to a 1 m grid; the visible mesh uses the same grid and the same triangles, so feet always touch.
+import { landOf } from './highlands.js';
 import { fbm, noise } from '../core/art.js';
 const LIFT = 0.055; // same as paving.js
 const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -10,7 +11,7 @@ const EDGE = {
   lake: (x, z, d, H, W, s) => { const far = sm(48, 100, d + fbm(x * 0.03, z * 0.03, { seed: s, octaves: 3 }) * 26); return mix(mix(H, W - 2.6, sm(0.2, 5, d)), W - 1.2 + far * 3 * fbm(x * 0.02, z * 0.02, { seed: s + 5, octaves: 4 }), far); },
   marsh: (x, z, d, H, W, s) => {
     const n = fbm(x * 0.028, z * 0.028, { seed: s, octaves: 3 }), land = sm(0.55, 0.64, n), far = sm(26, 66, d);
-    const bed = mix(H, W - 1.1 - 0.5 * n, sm(0.1, 3.4, d)), bank = H + (1 - Math.exp(-d / 9)) * 3.4 * n + (fbm(x * 0.09, z * 0.09, { seed: s + 9, octaves: 3 }) - 0.5) * sm(1, 6, d) * 1.6;
+    const high = Math.max(0, H - W - 2), bed = mix(H, W - 1.1 - 0.5 * n, sm(0.1, 3.4 + high * 1.7, d + (fbm(x * 0.2, z * 0.2, { seed: s + 14, octaves: 3 }) - 0.5) * Math.min(7, high))), bank = H + (1 - Math.exp(-d / 9)) * 3.4 * n + (fbm(x * 0.09, z * 0.09, { seed: s + 9, octaves: 3 }) - 0.5) * sm(1, 6, d) * 1.6;
     return mix(bed, bank, land * sm(0, 2, d)) * (1 - far) + far * (W - 1.2 + 3.4 * fbm(x * 0.02, z * 0.02, { seed: s + 5, octaves: 4 }));
   },
   cliff: (x, z, d0, H, W, s) => {
@@ -62,14 +63,14 @@ export function createField(L) {
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const a of A) { x0 = Math.min(x0, a.x - a.r); x1 = Math.max(x1, a.x + a.r); z0 = Math.min(z0, a.z - a.r); z1 = Math.max(z1, a.z + a.r); }
   const pad = L.style === 'hall' ? 12 : 56, nx = Math.ceil((x1 - x0 + pad * 2) / 48) * 48, nz = Math.ceil((z1 - z0 + pad * 2) / 48) * 48; x0 = Math.floor((x0 + x1) / 2 - nx / 2); z0 = Math.floor((z0 + z1) / 2 - nz / 2);
   const vx = nx + 1, vz = nz + 1, H = new Float32Array(vx * vz), info = new Float32Array(vx * vz * 4), done = new Uint8Array(vx * vz); // info: path, wet, grass, edge distance
-  const E = EDGE[L.style];
+  const E = EDGE[L.style], land = landOf(L), J0 = { lake: 40, marsh: 14, cliff: 34, pool: 26 }[L.style], J1 = { lake: 56, marsh: 48, cliff: 54, pool: 50 }[L.style];
   function cell(i, j) {
     const x = x0 + i, z = z0 + j; let m = 1e9, path = 0, flat = 0;
     const ds = []; for (const a of A) { const d = Math.hypot(x - a.x, z - a.z) - a.r; ds.push(a.flat && d < -1 ? d - 6 : d, a.y); m = Math.min(m, d); if (a.flat) flat = Math.max(flat, 1 - sm(-2.5, 0, d)); }
     for (const k of links) { onLink(k, x, z); if (q.t > k.t0 * 0.3 && q.t < 1) ds.push(q.d, linkY(k, q.t)); else ds.push(q.d + 3, linkY(k, q.t)); m = Math.min(m, q.d); if (!k.boards || q.t < k.t0 + 0.02 || q.t > k.t1 - 0.02) path = Math.max(path, 1 - sm(k.w * 0.35, k.w * 0.95, q.side + (noise(x * 0.5, z * 0.5, seed) - 0.5) * 1.5 + (noise(x * 1.7, z * 1.7, seed + 3) - 0.5) * 1.1)); }
     let w = 0, y = 0; for (let n = 0; n < ds.length; n += 2) { const g = Math.exp(-Math.max(ds[n] < -6 ? -7 : 0, ds[n] + 1 - Math.max(0, m)) * 0.9); w += g; y += g * ds[n + 1]; } y /= w;
-    const d = Math.max(0, m), roll = (fbm(x * 0.07, z * 0.07, { seed: seed + 2, octaves: 3 }) - 0.5) * (L.kind === 'home' ? 1.5 : 1.9) * (1 - flat) * sm(0.5, -6, m) * (1 - path * 0.7) * (L.style === 'hall' || L.style === 'pool' ? 0.25 : L.kind === 'home' ? sm(12, 19, Math.hypot(x, z)) : 1);
-    let h = d > 0 ? E(x, z, d, y, W, seed) : y; h += roll;
+    const d = Math.max(0, m), roll = (fbm(x * 0.07, z * 0.07, { seed: seed + 2, octaves: 3 }) - 0.5) * (L.kind === 'home' ? 1.5 : 2.6) * (1 - flat) * sm(0.5, -6, m) * (1 - path * 0.7) * (L.style === 'hall' || L.style === 'pool' ? 0.25 : L.kind === 'home' ? sm(12, 19, Math.hypot(x, z)) : 1);
+    let h = d > 0 ? E(x, z, d, y, W, seed) : y; h += roll; if (land && d > J0) { const g = land.at(x, z), up = sm(W + 1.5, W + 6, g), s = Math.hypot(land.at(x + 3, z) - land.at(x - 3, z), land.at(x, z + 3) - land.at(x, z - 3)) / 6, st = sm(0.28, 0.7, s), cr = 1 - Math.abs(fbm(x * 0.11, z * 0.11, { seed: seed + 81, octaves: 4 }) * 2 - 1), q0 = g / 3.1 + fbm(x * 0.06, z * 0.06, { seed: seed + 83, octaves: 3 }) * 2.2, w0 = q0 - Math.floor(q0), out = sm(J1 + 20, J1, d); h = mix(h, g + up * out * (st * ((Math.floor(q0) + sm(0.6, 0.92, w0) - q0) * 2.9 + (cr - 0.55) * 4.2) + (fbm(x * 0.13, z * 0.13, { seed: seed + 85, octaves: 3 }) - 0.5) * 2.4), sm(J0, J1, d)); }
     for (const k of links) if (k.boards) { onLink(k, x, z); const g = sm(k.t0 + 1 / k.len, k.t0 + 4 / k.len, q.t) * sm(k.t1 - 1 / k.len, k.t1 - 4 / k.len, q.t) * sm(k.w + 6, k.w + 1.5, q.side); if (g > 0) { let inA = 1e9; for (const a of A) inA = Math.min(inA, Math.hypot(x - a.x, z - a.z) - a.r); h = mix(h, Math.min(h, W - 0.75 - 0.3 * noise(x * 0.3, z * 0.3, 4)), g * sm(-0.8, 1.2, inA)); } }
     for (const c of L.courts || []) path = Math.max(path, 1 - sm(c.r - 0.9, c.r + 0.5, Math.hypot(x - c.x, z - c.z) + (noise(x * 0.6, z * 0.6, 7) - 0.5) * 1.8));
     // woodland stands on its own low banks, higher the further from the road, with hollows between
@@ -115,5 +116,5 @@ export function createField(L) {
   }
   const infoAt = (x, z, c) => { const i = Math.round(x - x0), j = Math.round(z - z0); return i < 0 || j < 0 || i >= vx || j >= vz ? (c === 3 ? 99 : 0) : info[(j * vx + i) * 4 + c]; };
   const slopeAt = (x, z) => Math.hypot(ground(x + 0.7, z) - ground(x - 0.7, z), ground(x, z + 0.7) - ground(x, z - 0.7)) / 1.4;
-  return { noReflect: (o) => o, L, areas: A, by, links, x0, z0, nx, nz, vx, vz, H, info, decks, ground, heightAt, infoAt, slopeAt, edge, confine, onLink, linkY, along };
+  return { noReflect: (o) => o, land, L, areas: A, by, links, x0, z0, nx, nz, vx, vz, H, info, decks, ground, heightAt, infoAt, slopeAt, edge, confine, onLink, linkY, along };
 }
