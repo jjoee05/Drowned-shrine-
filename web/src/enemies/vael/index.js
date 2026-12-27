@@ -9,7 +9,7 @@ import { read, choose } from '../boss.js';
 import { fourLegs } from '../kit/animator.js';
 import { flat, yawTo, wrap } from '../mob.js';
 export const TUNE = {
-  hp: 11000, dmg: 1.55, guard: 1200, armour: 0.5, press: 45, // standing it shrugs off half, and more the longer it is pressed above `press` damage a second. Knocked down it takes `exposed`. So the fall is the window, for every pair alike
+  hp: 10500, dmg: 1.42, guard: 1150, armour: 0.5, press: 45, // standing it shrugs off half, and more the longer it is pressed above `press` damage a second. Knocked down it takes `exposed`. So the fall is the window, for every pair alike
   moonAt: 0.66, machineAt: 0.5, stormAt: 0.2, // phase thresholds, as a share of health
   shield: 0.05, perSeal: 0.08, tires: 90, drink: 0.1, // phase two: damage let through, added per lit seal, and after `tires` seconds the moon burns out and heals Vael
   exposed: 1.4, fall: 4.5, haste: [1, 1, 1.08, 1.28], rest: [0, 1.5, 1.3, 0.75], arena: 24, gentle: 0.7,
@@ -125,7 +125,7 @@ export const VAEL = {
     b.onHit = (h) => {
       b.hurt = 1; if (b.down) b.hp -= h.amount * (TUNE.exposed - 1); else { b.rate += h.amount / 6; const hide = Math.min(1, TUNE.press / Math.max(1, b.rate)) ** 0.6; b.hp += h.amount * (1 - (b.phase === 2 ? TUNE.shield + TUNE.perSeal * b.seals.lit : TUNE.armour) * hide); }
       // While the moon is wide open, anything thrown from range bites deeper: the Bonesinger's moment.
-      const s = h.source?.player || h.source; if (b.lamp > 1.9 && !b.down && s?.kind === 'player' && flat(s.pos, b.pos) > 7) { b.crack(20); b.anim.world('moon', V); k.fx.burst('glass', V, { color: 'moon', count: 0.7 }); }
+      const s = h.source?.player || h.source; if (b.lamp > 1.9 && !b.down && s?.kind === 'player' && flat(s.pos, b.pos) > 7) { b.crack(55); b.anim.world('moon', V); k.fx.burst('glass', V, { color: 'moon', count: 0.7 }); }
       const floor = b.phase === 1 ? TUNE.moonAt : b.phase === 2 ? TUNE.machineAt : b.stormed ? 0 : TUNE.stormAt; b.hp = Math.max(floor ? b.maxHp * floor - 1 : 0, b.hp);
     };
     const offs = [game.events.on('combat:open', ({ target }) => { if (target === b && !b.locked && !b.down) b.fallFor = TUNE.fall; }), game.events.on('spell:combo', () => { if (b.alive && !b.locked && !b.down) { b.crack(45); b.hurt = 1.6; k.fx.ring(b.pos, { color: 'gold', radius: 5, life: 0.4 }); } }), game.events.on('wipe', () => { if (b.alive) { memory.losses++; if (memory.losses >= 5) game.events.emit('enemies:struggle', { losses: memory.losses }); } })];
