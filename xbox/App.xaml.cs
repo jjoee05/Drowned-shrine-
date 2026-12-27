@@ -11,6 +11,7 @@ namespace DrownedShrine
         public App()
         {
             InitializeComponent();
+            RequiresPointerMode = ApplicationRequiresPointerMode.WhenRequested; // no cursor unless something asks for one, and nothing does
             // Any fault is written on the television instead of leaving the logo up for ever.
             UnhandledException += (s, e) => { e.Handled = true; MainPage.Current?.Fail("Fault: " + e.Message); };
         }

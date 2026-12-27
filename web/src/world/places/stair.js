@@ -3,7 +3,7 @@ import { PALETTE as P } from '../../core/art.js';
 import { V } from '../kit.js';
 import { scatter } from '../scatter.js';
 import { fireflies, petals, mist, birds, waterfall } from '../life.js';
-export const look = () => ({ mirror: /^(mountains)$/, mossy: 1, paved: 1, rock: P.stone, water: { calm: 1.2 } });
+export const look = () => ({ mirror: /^(mountains)$/, slabs: true, mossy: 1, paved: 1, rock: P.stone, water: { calm: 1.2 } });
 export function build(ctx) {
   const { F, K, L } = ctx, TAU = 6.283; ctx.gateScale = 1.35;
   // falls: look around each terrace for a wall of rock above it or a drop below it, and drape water over the real ground
@@ -19,6 +19,6 @@ export function build(ctx) {
   const E = F.by.end; for (const s of [-1, 1]) { K.column(E.x + s * 6.3, E.z + 4.5, 7, 0.6); K.lantern(E.x + s * 4.4, E.z + 6.4, 1.2, 0.96); }
   for (let i = 0; i < 110; i++) { const x = F.x0 + K.r() * F.nx, z = F.z0 + K.r() * F.nz, d = F.infoAt(x, z, 3); if (d > 0.8 && d < 16 && F.slopeAt(x, z) < 1.4) (K.r() < 0.35 ? K.cluster : K.rock)(x, z, K.R(0.5, 2)); }
   ctx.lampsAlong(8);
-  scatter(ctx, { species: [['pine', 5], ['gold', 1.4], ['oak', 1.4]], trees: 1.35, step: 6.5, nearTo: 7, ferns: 260, reeds: 20, maxSlope: 1.0, farCol: P.leaf });
+  scatter(ctx, { species: [['pine', 4], ['birch', 2], ['gold', 1.2], ['maple', 1], ['oak', 1]], trees: 1.35, step: 6.5, nearTo: 7, ferns: 260, reeds: 20, maxSlope: 1.0, farCol: P.leaf });
   fireflies(ctx, 120, 0.35); petals(ctx, 120, P.grass, P.gold); mist(ctx, 40, 0.45, 2.5, 150); birds(ctx, 30, 0, -20, 48);
 }

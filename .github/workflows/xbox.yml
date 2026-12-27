@@ -1,6 +1,6 @@
 name: Xbox install file
 on:
-  push: { branches: [main, job/0-phone3] }
+  push: { branches: [main, job/0-gpu] }
   workflow_dispatch: {}
 permissions: { contents: write }
 concurrency: { group: 'xbox-${{ github.ref }}', cancel-in-progress: false }
@@ -57,7 +57,7 @@ jobs:
       # One page with plain files, so a phone can download them without unzipping anything.
       - name: Put the files on the phone page
         shell: pwsh
-        env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
+        env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}', PAGE: "${{ github.ref == 'refs/heads/main' && 'xbox-latest' || 'xbox-test' }}" }
         run: |
           New-Item -ItemType Directory phone | Out-Null
           Copy-Item give/DrownedShrine*.msix phone/DrownedShrine.msix
@@ -73,8 +73,8 @@ jobs:
           3. First time only: choose the five Microsoft files. Press Start.
           4. In Dev Home, highlight the game, press View, open View details, and set App type to Game.
           "@ | Set-Content notes.md
-          gh release view xbox-latest *> $null
-          if ($LASTEXITCODE) { gh release create xbox-latest --prerelease --title "Drowned Shrine for Xbox" --notes-file notes.md --target "${{ github.sha }}" }
-          gh release upload xbox-latest (Get-ChildItem phone).FullName --clobber
+          gh release view $env:PAGE *> $null
+          if ($LASTEXITCODE) { gh release create $env:PAGE --prerelease --title "Drowned Shrine for Xbox" --notes-file notes.md --target "${{ github.sha }}" }
+          gh release upload $env:PAGE (Get-ChildItem phone).FullName --clobber
           if ($LASTEXITCODE) { exit 1 }
-          gh release edit xbox-latest --notes-file notes.md
+          gh release edit $env:PAGE --notes-file notes.md

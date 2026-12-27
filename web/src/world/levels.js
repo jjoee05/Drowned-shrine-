@@ -9,6 +9,7 @@ const home = {
   areas: { core: { x: 0, z: 0, r: 26, y: 1.6 }, south: { x: 0, z: 24, r: 12, y: 1.5 }, gate: { x: 0, z: -29, r: 7, y: 2.6 }, west: { x: -60, z: -26, r: 8, y: 1.3 }, east: { x: 60, z: -24, r: 7, y: 2.2 }, back: { x: 8, z: 68, r: 9, y: 1.5 }, garden: { x: -30, z: 22, r: 8, y: 1.3 }, dock: { x: 33, z: 18, r: 6, y: 0.9 } },
   // three different roads for raiders: wide shallows, a narrow bridge, open ground
   links: [['core', 'south', 9], ['core', 'gate', 4.5, { stair: true }], ['core', 'west', 6.5, { ford: true, plain: true }], ['core', 'east', 1.8, { boards: true }], ['south', 'back', 7.5, { bend: 3 }], ['core', 'garden', 3.4, { bend: 7 }], ['core', 'dock', 1.7, { boards: true }], ['south', 'garden', 2.2, { bend: 5 }], ['south', 'dock', 2.2, { bend: -5 }]],
+  courts: [{ x: 0, z: 0, r: 11.4 }, { x: 0, z: 24, r: 5 }, { x: 0, z: -29, r: 5.4 }],
   puzzles: [], encounters: [], secrets: [{ id: 'home-s1', x: -34, z: 25 }, { id: 'home-s2', x: 36.5, z: 19 }], quiet: [{ kind: 'bench', x: -31.5, z: 17.4, yaw: 2.4 }],
   buildNodes: [[-7.5, -8.5], [7.5, -8.5], [-11.5, 3], [11.8, 1], [-7, 11.5], [9, 13], [-17, -9], [17, -8.5], [-19, 5], [19.5, 7], [-3.5, 20.5], [5, 25], [-20.5, -13.5], [20.5, -12.8]].map(([x, z], i) => ({ id: 'n' + i, x, z })),
   raidPaths: [[[-62, -27], [-43, -19], [-24, -10], [-11, -4], [0, 0]], [[62, -25], [42, -16.8], [24, -9.6], [11, -4], [0, 0]], [[8, 70], [6, 46], [1, 27], [0, 12], [0, 0]]].map((p) => p.map(([x, z]) => ({ x, z }))),
@@ -37,6 +38,7 @@ const l2 = {
     ledge: { x: 8, z: -66, r: 15, y: 20 }, clock: { x: -54, z: -92, r: 17, y: 23.5, flat: true }, rest: { x: -34, z: -134, r: 8, y: 26 }, crown: { x: 8, z: -146, r: 14, y: 28 }, end: { x: 2, z: -183, r: 9, y: 31.5 }, s1: { x: 46, z: 74, r: 5, y: 3.4 }, s2: { x: -90, z: -66, r: 5, y: 21 },
   },
   links: [['start', 'court', 4.4, { stair: true }], ['court', 'water', 3.4, { stair: true }], ['water', 'falls', 3.4, { stair: true }], ['falls', 'view', 2.8, { bend: -4 }], ['view', 'loom', 3.2, { stair: true }], ['loom', 'ledge', 3.4, { stair: true }], ['ledge', 'clock', 3.4, { stair: true }], ['clock', 'rest', 2.8, { bend: -4 }], ['rest', 'crown', 3, { bend: 4 }], ['crown', 'end', 4.4, { stair: true }], ['court', 's1', 1.7, { bend: 5, plain: true }], ['clock', 's2', 1.7, { bend: 4, plain: true }]],
+  courts: [{ x: 4, z: 92, r: 6 }, { x: 10, z: 22, r: 5.5 }, { x: 8, z: -66, r: 6 }, { x: 8, z: -146, r: 6 }, { x: 2, z: -183, r: 6 }],
   puzzles: [{ id: 'r1-l2-p1', type: 'water', x: -46, z: 56, yaw: 0 }, { id: 'r1-l2-p2', type: 'loom', x: 64, z: -40, yaw: 0 }, { id: 'r1-l2-p3', type: 'clock', x: -54, z: -92, yaw: 0 }],
   arches: [{ link: 'falls-view', t: 0.32, needs: ['r1-l2-p1'] }, { link: 'ledge-clock', t: 0.24, needs: ['r1-l2-p1', 'r1-l2-p2'] }],
   lifts: [{ a: { x: 1, z: 28 }, b: { x: 12, z: 84 }, needs: 'r1-l2-p1' }, { a: { x: 15, z: -74 }, b: { x: 17.5, z: 16 }, needs: 'r1-l2-p2' }],
