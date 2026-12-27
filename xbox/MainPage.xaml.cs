@@ -21,6 +21,8 @@ namespace DrownedShrine
         {
             try
             {
+                // Sound may start from a controller press, and the console's graphics chip is always used.
+                Environment.SetEnvironmentVariable("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--autoplay-policy=no-user-gesture-required --ignore-gpu-blocklist");
                 await View.EnsureCoreWebView2Async();
                 var core = View.CoreWebView2;
                 core.Settings.AreDefaultContextMenusEnabled = false;
