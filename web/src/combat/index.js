@@ -35,7 +35,7 @@ export function create(game) {
       S.actors.add({ update(dt) { age += dt; if (age < 0) return false; trail ||= fx.trail(pos, { color: 'danger', width: 0.1, life: 0.3, gain: 1.6 }); const k = clamp((age - 0.35) / 0.5, 0, 1); trail.color('danger', 'safe', k); D.set(to.pos.x, to.pos.y + 1.1, to.pos.z).sub(pos); const d = D.length(); if (k > 0) v.lerp(D.setLength(9 + age * 9), 1 - Math.exp(-7 * k * dt)); else v.y -= 7 * dt; pos.addScaledVector(v, dt); if (k > 0.3 && d < 0.8) { done = true; fx.burst('heal', pos, { count: 0.22 }); return true; } return age > 3; }, dispose() { trail?.stop(); } }); }
   }
   const SRC = { team: 'player' };
-  const S = { floorAt: move.floorAt, game, fx, time, status, projectiles, strike, floors, tint }, stage = (S.stage = createStage(S)), perks = (S.perks = createPerks(S)), arts = (S.arts = createArts(S)), melee = createMelee(S), spells = createSpells(game, S); S.melee = melee; S.slip = createSlip(S);
+  const S = { facing: (p) => game.cameras.rigs[p.index].yaw + Math.PI, /* where the player is looking is where everything goes */ floorAt: move.floorAt, game, fx, time, status, projectiles, strike, floors, tint }, stage = (S.stage = createStage(S)), perks = (S.perks = createPerks(S)), arts = (S.arts = createArts(S)), melee = createMelee(S), spells = createSpells(game, S); S.melee = melee; S.slip = createSlip(S);
 
   createUpgrades(game);
   for (const p of game.players) {
@@ -82,7 +82,7 @@ export function create(game) {
   // Holding heavy charges it. A plunge hangs, then drops, and only lands when you do.
   function hold(p, inp, m, dt) {
     if (m.label === 'plunge') { if (!p.struck && !p.grounded) { p.stateTime = Math.min(p.stateTime, 0.3); if (p.stateTime > 0.16) p.vel.y = Math.min(p.vel.y, -23); } else if (!p.struck) p.stateTime = Math.max(p.stateTime, m.at); return; }
-    if (p.state !== 'heavy' || m.label === 'finish' || p.struck || p.classId === 'bonesinger' || !inp.heavy.down || p.stateTime < 0.3 || p.charge >= 1) return; p.stateTime = 0.3; const was = p.charge; p.charge = Math.min(1, p.charge + dt / 0.85); p.yaw = p.wish.len > 0.2 ? turn(p.yaw, p.wish.yaw, 5 * dt) : p.yaw;
+    if (p.state !== 'heavy' || m.label === 'finish' || p.struck || p.classId === 'bonesinger' || !inp.heavy.down || p.stateTime < 0.3 || p.charge >= 1) return; p.stateTime = 0.3; const was = p.charge; p.charge = Math.min(1, p.charge + dt / 0.85); p.yaw = turn(p.yaw, p.aimAt?.alive ? yawTo(p.pos, p.aimAt.pos) : S.facing(p), 6 * dt);
     if ((p.chargeIn = (p.chargeIn || 0) - dt) <= 0) { p.chargeIn = 0.07; fx.gather(p, p.classId, 4 + p.charge * 6, 0.24, 0.35 + p.charge * 0.55); } if (p.charge >= 1 && was < 1) { V.copy(p.pos).y += 1.3; fx.burst('parry', V, { color: p.classId, count: 0.5 }); fx.ring(p.pos, { color: p.classId, radius: 2.2, life: 0.4 }); game.input.rumble(p.index, 0.5, 120); }
   }
   function record(p) { const m = SWING.has(p.state) && !p.bow && p.struck && p.tapeHit !== p.stateId ? melee.moveOf(p) : null; if (m) p.tapeHit = p.stateId; p.tape.push({ t: game.time, x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw: p.yaw, state: p.state, st: p.stateTime, hit: m }); while (p.tape.length && game.time - p.tape[0].t > TAPE) p.tape.shift(); }

@@ -7,8 +7,8 @@ export function createMarks(game) {
   const quad = new THREE.InstancedBufferGeometry(); quad.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); quad.setIndex([0, 1, 2, 0, 2, 3]);
   const dp = new Float32Array(DOTS * 4), dc = new Float32Array(DOTS * 4), ap = new THREE.InstancedBufferAttribute(dp, 4).setUsage(THREE.DynamicDrawUsage), ac = new THREE.InstancedBufferAttribute(dc, 4).setUsage(THREE.DynamicDrawUsage); quad.setAttribute('aP', ap); quad.setAttribute('aC', ac); quad.instanceCount = 0;
   const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true, // alpha stays 0: pure light, and the frame's own alpha is left alone
-    vertexShader: 'attribute vec4 aP, aC; varying vec2 vQ; varying vec4 vC; void main(){ vQ = position.xy; vC = aC; vec4 mv = viewMatrix * vec4(aP.xyz, 1.); mv.xyz += normalize(-mv.xyz) * min(.25 + aP.w * .85, length(mv.xyz) * .6); mv.xy += position.xy * aP.w; gl_Position = projectionMatrix * mv; }',
-    fragmentShader: `varying vec2 vQ; varying vec4 vC; void main(){ float r = length(vQ), f = max(0., 1. - r); float g = vC.a > .5 ? (pow(max(0., 1. - abs(vQ.x)), 2.5) * smoothstep(.045, 0., abs(vQ.y)) + pow(max(0., 1. - abs(vQ.y)), 2.5) * smoothstep(.045, 0., abs(vQ.x))) * 1.5 + pow(f, 9.) * 2.2 : pow(f, 3.) * .5 + smoothstep(.2, .04, r) * .6; if (g < .003) discard; gl_FragColor = vec4(vC.rgb * g, 0.);
+    vertexShader: 'attribute vec4 aP, aC; varying vec2 vQ; varying vec4 vC; void main(){ vQ = position.xy; vC = aC; vec4 mv = viewMatrix * vec4(aP.xyz, 1.); mv.xyz += normalize(-mv.xyz) * min(.25 + aP.w * .85, length(mv.xyz) * .6); float size = aC.a > .5 ? min(aP.w, length(mv.xyz) * .085) : aP.w; vC.rgb *= aC.a > .5 ? 1. : smoothstep(aP.w * .5, aP.w * 1.6, length(mv.xyz)); mv.xy += position.xy * size; gl_Position = projectionMatrix * mv; }',
+    fragmentShader: `varying vec2 vQ; varying vec4 vC; void main(){ float r = length(vQ), f = max(0., 1. - r); float g = vC.a > .5 ? (pow(max(0., 1. - abs(vQ.x)), 2.5) * smoothstep(.045, 0., abs(vQ.y)) + pow(max(0., 1. - abs(vQ.y)), 2.5) * smoothstep(.045, 0., abs(vQ.x))) * 1.5 + pow(f, 9.) * 2.2 : vC.a > .2 ? pow(f, 2.4) * smoothstep(.2, .36, r) * .75 : pow(f, 3.) * .5 + smoothstep(.2, .04, r) * .6; if (g < .003) discard; gl_FragColor = vec4(vC.rgb * g, 0.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }` });
@@ -20,17 +20,19 @@ export function createMarks(game) {
     const fx = game.combat.fx, slots = [], y = (game.world.waterLevel ?? -99) + 0.03, s = Math.sin(o.yaw || 0), c = Math.cos(o.yaw || 0), put = (d, rad, wait = 0, from) => { at.x = x + s * d; at.z = z + c * d; slots.push(fx.ring(at, { kind: 'warn', color: 'danger', radius: rad, from: from ?? rad * 0.94, life: sec - wait, delay: wait, y })); };
     if (!fx) return null; if (shape === 'disc') put(0, r); else if (shape === 'wave') put(0, r, 0, 0.2);
     else if (shape === 'lane') { // two clear edges, with small rings running down the middle to show which way it comes
-      for (const side of [-1, 1]) for (let d = 0; d < r; d += 8) { const e = Math.min(r, d + 8); edge(A, x, z, s, c, side * o.w, d, y); edge(B, x, z, s, c, side * o.w, e, y); fx.beam(A, B, { color: 'danger', width: 0.42, jitter: 0, life: sec * 1.4, gain: 2.2 }); }
+      for (const side of [-1, 1]) for (let d = 0; d < r; d += 8) { const e = Math.min(r, d + 8); edge(A, x, z, s, c, side * o.w, d, y); edge(B, x, z, s, c, side * o.w, e, y); fx.beam(A, B, { color: 'danger', width: o.thin ? 0.16 : 0.26, jitter: 0, life: sec * 1.25, gain: 1.1 }); }
       for (let d = 2.5; d < r - 1; d += 5) put(d, o.w * 0.42, (d / r) * sec * 0.5);
     } else for (let d = 2; d < r;) { const rad = Math.max(0.7, d * Math.tan(o.w)); put(d, rad, (d / r) * sec * 0.45); d += rad * 2.4; }
     return slots;
   }
   function cancel(slots) { if (slots) for (const i of slots) game.combat.fx?.move(i, AWAY); }
+  // star: 0 a glow, 1 a parry star, 0.4 a halo that leaves its middle dark.
   function dot(p, size, c, gain = 1, star = 0) { if (nd >= DOTS) return; const i = nd++ * 4; dp[i] = p.x; dp[i + 1] = p.y; dp[i + 2] = p.z; dp[i + 3] = size; dc[i] = c.r * gain; dc[i + 1] = c.g * gain; dc[i + 2] = c.b * gain; dc[i + 3] = star; }
+  // A star never fills more than about a twelfth of the view, however close the enemy is.
   // follow(out) may move the star with the weapon it warns about.
   function flash(p, size = 1, follow = null, life = 0.35) { const f = flashes.find((q) => q.t >= q.life) || flashes[0]; f.t = 0; f.size = size; f.life = life; f.of = follow; f.p.copy(p); }
   return { mark, cancel, dot, flash, meshes: [dots], begin() { nd = 0; },
-    end(dt) { for (const f of flashes) if (f.t < f.life) { f.t += dt; const k = f.t / f.life; f.of?.(f.p); dot(f.p, f.size * (0.95 - k * 0.45) * Math.min(1, f.t / 0.05), PALETTE.parry, 2.3 * (1 - k * k), 1); }
+    end(dt) { for (const f of flashes) if (f.t < f.life) { f.t += dt; const k = f.t / f.life; f.of?.(f.p); dot(f.p, f.size * (0.95 - k * 0.45) * Math.min(1, f.t / 0.05), PALETTE.parry, 1.7 * (1 - k * k), 1); }
       quad.instanceCount = nd; if (nd) { ap.clearUpdateRanges(); ap.addUpdateRange(0, nd * 4); ap.needsUpdate = true; ac.clearUpdateRanges(); ac.addUpdateRange(0, nd * 4); ac.needsUpdate = true; } dots.visible = nd > 0; },
     clear() { for (const f of flashes) f.t = f.life; nd = 0; quad.instanceCount = 0; } };
 }

@@ -3,7 +3,7 @@
 const L = (o) => ({ n: 10, speed: [1, 3], life: [0.3, 0.6], size: [0.1, 0], color: 'parry', ...o });
 const flash = (color, size, life = 0.075, gain = 1) => L({ n: 1, speed: [0, 0], life: [life, life + 0.02], size: [size, size * 0.55], color, gain, add: 0.8 });
 const star = (color, size, life = 0.12) => L({ n: 1, speed: [0, 0], life: [life, life + 0.03], size: [size * 0.7, size], color, gain: 0.85, add: 0.95, tint: false }), starred = (o) => ({ ...o, shape: 'star' });
-const smoke = (color, o) => L({ n: 5, speed: [0.3, 1.2], life: [0.8, 1.7], size: [0.35, 1.2], color, shape: 'smoke', add: 0, gain: 0.8, drag: 2.5, up: 0.5, spin: 1, tint: false, ...o });
+const smoke = (color, o) => L({ n: 5, speed: [0.3, 1.2], life: [0.8, 1.7], size: [0.35, 1.2], color, shape: 'smoke', add: 0, gain: 1.35, drag: 2.5, up: 0.5, spin: 1, tint: false, ...o });
 const motes = (color, o) => L({ n: 5, speed: [0.2, 0.9], life: [0.9, 1.9], size: [0.07, 0.015], color, up: 0.7, drag: 1.2, box: 0.4, ...o });
 const make = (light, ...layers) => Object.assign(layers, { light });
 export const BURSTS = {
@@ -19,7 +19,7 @@ export const BURSTS = {
   // The four ways to dodge, and to charge.
   mistsplash: make(1.6, L({ n: 18, speed: [1.5, 5], life: [0.3, 0.7], size: [0.075, 0.03], color: 'tidecaller', shape: 'bubble', stretch: 0.1, gravity: 12, up: 2.2, flat: 0.4, add: 0.3, floor: true }), L({ n: 4, speed: [0.5, 1.5], life: [0.3, 0.6], size: [0.3, 0.8], color: 'tidecaller', shape: 'smoke', add: 0.6, gain: 0.35, drag: 3 })),
   heal: make(3, L({ n: 26, speed: [0.2, 1], life: [0.7, 1.6], size: [0.15, 0.02], color: 'safe', up: 2, drag: 0.6, box: 0.7, tall: 1.4 })),
-  ember: make(2.2, L({ n: 20, speed: [1, 5], life: [0.4, 1.2], size: [0.11, 0.02], color: 'danger', up: 1.5, drag: 1.6, gravity: -1, gain: 1.5 }), smoke('ceramic', { n: 2 })),
+  ember: make(2.2, L({ n: 20, speed: [1, 5], life: [0.4, 1.2], size: [0.11, 0.02], color: 'danger', up: 1.5, drag: 1.6, gravity: -1, gain: 1.5 }), smoke('stone', { n: 2 })),
   cloud: make(0, smoke('waterDeep', { n: 3, speed: [0.2, 0.8], life: [0.9, 1.5], size: [1.8, 2.9], flat: 0.2, up: 0, box: 2.4, tall: 0.5, spin: 0.7, gain: 1.1 })),
   aura: make(0, L({ n: 1, speed: [0.1, 0.4], life: [0.5, 1.1], size: [0.11, 0.01], up: 1.5, box: 0.45, tall: 1.2, gain: 1.2 })),
   death: make(3, L({ n: 14, speed: [2, 6], life: [0.25, 0.6], size: [0.12, 0.02], color: 'danger', drag: 2.4, tall: 1.2, box: 0.3, gain: 1.4 }), L({ n: 22, speed: [1, 4], life: [0.8, 1.7], size: [0.14, 0.02], color: 'safe', up: 2, drag: 1.8, tall: 1.4, box: 0.4 }), smoke('stone', { n: 6, speed: [0.6, 2], size: [0.6, 1.8], up: 0.8 })),
