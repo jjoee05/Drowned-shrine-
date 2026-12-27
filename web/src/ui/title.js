@@ -11,27 +11,26 @@ function art(under, mended) {
 }
 export function createTitle(S) {
   const { game, el, inp, sound } = S, root = el('div', 'layer', S.stage), logo = el('div', '', root), menu = el('div', 'menu', root), ask = el('div', 'ask panel off', root), foot = el('div', 'foot sh1', root); root.id = 'title'; logo.id = 'logo';
-  let at = 0, items = [], state = 'menu', swim = 0; const T = game.THREE, look = new T.Vector3();
+  let at = 0, items = [], state = 'menu';
   function draw() {
     const d = game.save.data, freed = d.bossesDone.length > 0, y = freed ? 505 : 212 + Math.min(3, d.levelsDone.length) * 72, uri = (u) => `url("data:image/svg+xml,${encodeURIComponent(art(u, freed))}")`, below = uri(true), n = Math.max(2, Math.round((H - y) / 7)), h = (H - y) / n;
-    let html = `<div class="up" style="height:${y}px;bottom:auto;background:${uri(false).replace(/"/g, '&quot;')} no-repeat"></div>`;
-    html += '<div class="deep">'; for (let i = 0; i < n && y < 500; i++) html += `<div class="slice" style="--a:${((2 + 9 * Math.min(1, i / 16)) * Math.sin(i * 0.42)).toFixed(1)};top:${(y + i * h).toFixed(1)}px;height:${(h + 0.4).toFixed(1)}px;background-image:${below.replace(/"/g, '&quot;')};background-position:30px ${(-y - i * h).toFixed(1)}px;animation-delay:${(-i * 0.16).toFixed(2)}s"></div>`; html += '</div>';
+    // Two still pictures of the drowned part, each bent differently, breathe into one another. Cheap enough for a console, and it reads as water.
+    let html = `<div class="up" style="height:${y}px;bottom:auto;background:${uri(false).replace(/"/g, '&quot;')} no-repeat"></div>`; const bg = below.replace(/"/g, '&quot;');
+    for (const flip of [1, -1]) { html += `<div class="deep ${flip > 0 ? 'd1' : 'd2'}">`; for (let i = 0; i < n && y < 500; i++) html += `<div class="slice" style="left:${(-30 + flip * (2 + 8 * Math.min(1, i / 16)) * Math.sin(i * 0.42 + (flip > 0 ? 0 : 0.9))).toFixed(1)}px;top:${(y + i * h).toFixed(1)}px;height:${(h + 0.4).toFixed(1)}px;background-image:${bg};background-position:30px ${(-y - i * h).toFixed(1)}px"></div>`; html += '</div>'; }
     logo.innerHTML = html + `<div class="glow" style="top:${y}px"></div><div class="line" style="top:${y - 1}px"></div>`;
   }
   function build() {
     const has = game.save.exists() && (game.save.data.levelsDone.length || game.save.data.buildings.length || game.save.data.essence > 0 || game.save.data.started);
     items = [...(has ? [['Continue', () => S.start()]] : []), ['New journey', () => (has ? question() : begin())], ['Settings', () => S.menus.open('settings')], ['Controls', () => S.menus.open('controls')]];
-    menu.innerHTML = items.map(([n]) => `<div class="row"><span class="sh1">${n}</span></div>`).join(''); at = 0; mark();
+    menu.innerHTML = items.map(([n]) => `<div class="row"><span>${n}</span></div>`).join(''); at = 0; mark();
   }
   const footer = () => { const same = inp.raw[0].pad === inp.raw[1].pad && inp.raw[0].pad; foot.innerHTML = same ? `<span class="hint">${button('move', 0, true)} Move</span><span class="hint">${button('jump', 0, true)} Choose</span>` : [0, 1].map((i) => `<span class="hint">${button('jump', i, inp.raw[i].pad)} Player ${i + 1} choose</span>`).join(''); };
   const mark = () => [...menu.children].forEach((c, i) => c.classList.toggle('on', i === at));
   function question() { state = 'ask'; ask.innerHTML = `<div style="font-size:36px;margin-bottom:12px">Leave your old journey behind?</div><div class="dim" style="margin-bottom:24px">Everything you built will be lost.</div><div style="display:flex;justify-content:center;gap:50px"><span class="hint">${button('jump', 0, inp.raw[0].pad)} Begin again</span><span class="hint">${button('dodge', 0, inp.raw[0].pad)} Keep it</span></div>`; ask.classList.remove('off'); menu.classList.add('off'); }
   function begin() { game.save.reset(); state = 'menu'; S.select.open(); }
-  // A slow drift over the lake, always above the ground.
-  function camera(cam, dt) { swim += dt; const w = game.world, L = w.level, c = L.shrine || { x: 0, z: 0 }, a = 0.35 + Math.sin(swim * 0.035) * 0.55, r = 30 + Math.sin(swim * 0.05) * 5, x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r; cam.position.set(x, Math.max(w.heightAt(x, z) + 2.6, 5) + Math.sin(swim * 0.11) * 0.8, z); cam.lookAt(look.set(c.x, w.heightAt(c.x, c.z) + 6.5, c.z)); }
   const api = {
     root, get state() { return state; },
-    show(on) { root.classList.toggle('off', !on); if (on) { draw(); build(); state = 'menu'; ask.classList.add('off'); menu.classList.remove('off'); footer(); game.cameras.rigs[0].override = camera; } else if (game.cameras.rigs[0].override === camera) game.cameras.rigs[0].override = null; },
+    show(on) { root.classList.toggle('off', !on); if (on) { draw(); build(); state = 'menu'; ask.classList.add('off'); menu.classList.remove('off'); footer(); if (game.render) S.shot.set('title'); } },
     update() {
       const pads = inp.raw.map((r) => +r.pad).join(''); if (pads !== api.pads) { api.pads = pads; footer(); }
       for (const r of inp.raw) {

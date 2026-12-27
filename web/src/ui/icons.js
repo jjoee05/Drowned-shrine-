@@ -43,8 +43,8 @@ const HINTS = [[/cannon/i, 'cannon'], [/bolt|spire/i, 'bolt'], [/wall|root/i, 'w
 export const buildingIcon = (id, name = '') => icon(A[id] && id !== 'heart' ? id : HINTS.find(([r]) => r.test(id + ' ' + name))?.[1] || 'hammer');
 
 // Buttons. Controller faces are drawn; the keyboard shows the key.
-const KEY = [{ jump: 'Space', dodge: 'V', attack: 'F', heavy: 'G', interact: 'T', parry: 'R', spell1: '1', spell2: '2', ultimate: '3', build: 'B', prev: 'Z', next: 'X', pause: 'Esc', move: 'W A S D', look: 'Q E' },
-  { jump: 'Num 0', dodge: 'Num .', attack: 'Num 1', heavy: 'Num 2', interact: 'Num 5', parry: 'Num 3', spell1: 'Num 4', spell2: 'Num 6', ultimate: 'Num 8', build: 'Num 9', prev: 'Num 7', next: 'Num +', pause: 'Enter', move: 'Arrows', look: ', .' }];
+const KEY = [{ jump: 'Space', dodge: 'V', attack: 'F', heavy: 'G', interact: 'T', parry: 'R', spell1: '1', spell2: '2', ultimate: '3', build: 'B', prev: 'Z', next: 'X', pause: 'Esc', move: 'W A S D', look: 'Q E', view: 'C' },
+  { jump: 'Num 0', dodge: 'Num .', attack: 'Num 1', heavy: 'Num 2', interact: 'Num 5', parry: 'Num 3', spell1: 'Num 4', spell2: 'Num 6', ultimate: 'Num 8', build: 'Num 9', prev: 'Num 7', next: 'Num +', pause: 'Enter', move: 'Arrows', look: ', .', view: '/' }];
 const FACE = { jump: ['A', 'leaf'], dodge: ['B', 'danger'], attack: ['X', 'cloth'], interact: ['Y', 'gold'] }, SHOULDER = { parry: 'LB', spell1: 'RB', spell2: 'LT', heavy: 'RT' }, PADDIR = { ultimate: 0, next: 90, build: 180, prev: 270 };
 export function button(name, player, pad) {
   if (!pad) return `<b class="btn key">${KEY[player][name]}</b>`;
@@ -52,5 +52,5 @@ export function button(name, player, pad) {
   if (SHOULDER[name]) return `<b class="btn sh ${name === 'spell2' || name === 'heavy' ? 'tr' : ''}">${SHOULDER[name]}</b>`;
   if (name in PADDIR) return `<b class="btn dp"><svg viewBox="0 0 40 40"><path d="M14 3H26V14H37V26H26V37H14V26H3V14H14Z" fill="var(--ceramic)" stroke="var(--stone)" stroke-width="2"/><path d="M14 3H26V14L20 20L14 14Z" fill="var(--bone)" transform="rotate(${PADDIR[name]} 20 20)"/></svg></b>`;
   if (name === 'pause') return '<b class="btn sh"><svg viewBox="0 0 40 40" width="26" height="26"><path d="M8 12H32M8 20H32M8 28H32" stroke="var(--bone)" stroke-width="4" stroke-linecap="round"/></svg></b>';
-  return `<b class="btn stick">${name === 'move' ? 'L' : 'R'}</b>`;
+  return `<b class="btn stick">${name === 'move' ? 'L' : name === 'view' ? 'R↓' : 'R'}</b>`;
 }
