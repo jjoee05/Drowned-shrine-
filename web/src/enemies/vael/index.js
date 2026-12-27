@@ -9,10 +9,10 @@ import { read, choose } from '../boss.js';
 import { fourLegs } from '../kit/animator.js';
 import { flat, yawTo, wrap } from '../mob.js';
 export const TUNE = {
-  hp: 10500, dmg: 1.36, guard: 1150, armour: 0.5, press: 45, // standing it shrugs off half, and more the longer it is pressed above `press` damage a second. Knocked down it takes `exposed`. So the fall is the window, for every pair alike
+  hp: 9500, dmg: 1.5, guard: 1150, armour: 0.5, press: 60, // standing it shrugs off half, and more the longer it is pressed above `press` damage a second. Knocked down it takes `exposed`. So the fall is the window, for every pair alike
   moonAt: 0.66, machineAt: 0.5, stormAt: 0.2, // phase thresholds, as a share of health
-  shield: 0.05, perSeal: 0.08, tires: 90, drink: 0.1, // phase two: damage let through, added per lit seal, and after `tires` seconds the moon burns out and heals Vael
-  exposed: 1.4, fall: 4.5, haste: [1, 1, 1.08, 1.28], rest: [0, 1.5, 1.3, 0.75], arena: 24, gentle: 0.7,
+  shield: 0.05, perSeal: 0.08, tires: 75, drink: 0.1, // phase two: damage let through, added per lit seal, and after `tires` seconds the moon burns out and heals Vael
+  exposed: 1.4, fall: 4.5, haste: [1, 1, 1.08, 1.28], rest: [0, 1.5, 1.3, 0.75], arena: 24, camera: 6.2, gentle: 0.7,
 };
 const memory = { met: false, losses: 0 }; // lasts until the game closes: later tries skip the long entrance
 const HOOF = ['hl3', 'hr3', 'fl3', 'fr3'], V = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
@@ -80,9 +80,11 @@ function animate(b, k, dt) {
   // Each hoof that lands rings the water, so the mirror breaks and settles under it.
   const wl = k.game.world.waterLevel ?? -99; if (b.hop > -1 && b.pos.y < wl) for (let n = 0; n < 4; n++) { A.world(HOOF[n], V, 0, -1.1, 0); const wet = V.y < wl + 0.15; if (wet && !b.wet[n]) { k.game.render.ripple?.(V.x, V.z, 0.7 + run * 0.6); V.y = wl; if (sp > 1) k.fx.burst('tide', V, { count: 0.5 + run, scale: 1 + run }); } b.wet[n] = wet; }
   b.mesh.position.copy(b.pos); b.mesh.rotation.y = b.yaw; const i = b.body.inner.userData.u, c = b.body.coatMat.userData.u; b.shine = damp(b.shine, b.lamp, 5, dt); i.uPulse.value = 0.3 + b.shine * 0.4; i.uHit.value = c.uHit.value = b.hurt * 0.5; c.uGone.value = Math.max(b.burn, b.gone); i.uGone.value = b.gone;
-  if (b.hop > -9 && b.gone < 0.5) { A.world('moon', V); k.marks.dot(V, 3.4 + b.shine * 0.9, P.moon, 0.1 + b.shine * 0.12); }
+  if (b.hop > -9 && b.gone < 0.5) { A.world('moon', V); k.marks.dot(V, 3.4 + b.shine * 0.9, P.moon, 0.16 + b.shine * 0.2, 0.4); }
 }
+function wide(k, on) { const C = k.game.cameras; for (const r of C.rigs) { const own = C.VIEWS?.[r.view]?.dist ?? r.dist; r.dist = on ? Math.max(own, TUNE.camera) : own; } }
 function update(b, dt, k) {
+  if (!b.watch) wide(k, true);
   b.stagger = 0; b.rate *= Math.exp(-dt / 6); b.hurt = Math.max(0, b.hurt - dt * 7); if (b.phase === 2 && !b.locked) { b.tired += dt; b.call(dt); } if (b.locked) b.invuln = Math.max(b.invuln, 0.1);
   if (b.watch) for (const p of k.game.players) p.invuln = Math.max(p.invuln, 0.2);
   if (b.fallFor && !b.locked && !b.down) { const s = b.fallFor; b.fallFor = 0; b.hop = b.gallop = 0; k.marks.cancel(b.markId); b.markId = null; b.act = fallen(b, k, s); }
@@ -93,10 +95,10 @@ function update(b, dt, k) {
 function createGhosts(b, k) {
   const pool = [], used = [];
   function take(x, z, yaw) { const g = pool.pop() || Object.assign(createBody(true), { pos: new THREE.Vector3(), yaw: 0, height: 5, alive: true }); g.pos.set(x, k.game.world.heightAt(x, z), z); g.yaw = yaw; g.hop = -11; g.fade = 0.34; for (const m of [g.inner, g.coatMat]) { m.color.copy(P.moon); m.roughness = 0.5; } g.anim.to(null, 0.001); g.mesh.visible = true; k.game.render.noReflect?.(g.mesh); k.game.scene.add(g.mesh); used.push(g); g.follow = () => {}; return g; }
-  function pose(g, dt, sp) { const A = g.anim, r = sp > 6 ? 1 : 0; A.begin(dt); A.phase += sp * dt * 0.48; if (sp > 0) fourLegs(A, 1, r, { stride: 0.8, bob: 0.4 }); A.set('neck1', 0.3); A.off[1] += g.hop; A.end(dt); g.mesh.position.copy(g.pos); g.mesh.rotation.y = g.yaw; for (const m of [g.inner, g.coatMat]) m.userData.u.uGone.value = g.fade; A.world('moon', V); if (g.hop > -8) k.marks.dot(V, 2.6, P.moon, 0.35 * (1 - g.fade)); }
+  function pose(g, dt, sp) { const A = g.anim, r = sp > 6 ? 1 : 0; A.begin(dt); A.phase += sp * dt * 0.48; if (sp > 0) fourLegs(A, 1, r, { stride: 0.8, bob: 0.4 }); A.set('neck1', 0.3); A.off[1] += g.hop; A.end(dt); g.mesh.position.copy(g.pos); g.mesh.rotation.y = g.yaw; for (const m of [g.inner, g.coatMat]) m.userData.u.uGone.value = g.fade; A.world('moon', V); if (g.hop > -8) k.marks.dot(V, 2.6, P.moon, 0.3 * (1 - g.fade), 0.4); }
   function drop(g) { g.mesh.visible = false; k.game.scene.remove(g.mesh); const i = used.indexOf(g); if (i >= 0) { used.splice(i, 1); pool.push(g); } }
   k.ghost = (x, z, yaw, len, wait) => k.run(function* () {
-    const g = take(x, z, yaw), m = k.marks.mark('lane', x, z, len, wait, { yaw, w: 1.7 }); g.anim.to(K.horns, 0.3); let t = 0; while (t < wait) { const dt = yield; t += dt; g.hop = -11 * (1 - ease.out(Math.min(1, t / (wait * 0.8)))); if (Math.random() < dt * 9) k.fx.burst('tide', g.pos, { scale: 1.8, spread: 1.5 }); pose(g, dt, 0); if (!b.alive) { k.marks.cancel(m); drop(g); return; } }
+    const g = take(x, z, yaw), m = k.marks.mark('lane', x, z, len, wait, { yaw, w: 1.7, thin: true }); g.anim.to(K.horns, 0.3); let t = 0; while (t < wait) { const dt = yield; t += dt; g.hop = -11 * (1 - ease.out(Math.min(1, t / (wait * 0.8)))); if (Math.random() < dt * 9) k.fx.burst('tide', g.pos, { scale: 1.8, spread: 1.5 }); pose(g, dt, 0); if (!b.alive) { k.marks.cancel(m); drop(g); return; } }
     const seen = new Set(), v = 30; let d = 0, puff = 0; while (d < len) { const dt = yield; d += v * dt; g.pos.x += Math.sin(yaw) * v * dt; g.pos.z += Math.cos(yaw) * v * dt; g.pos.y = k.game.world.heightAt(g.pos.x, g.pos.z); if (d > len * 0.8) g.fade = 0.34 + (d / len - 0.8) * 4; puff -= dt; if (puff <= 0) { puff = 0.08; k.fx.burst('tide', g.pos, { scale: 1.7, count: 0.7, spread: 1.2 }); } if (b.alive) k.sweep(b, { x: g.pos.x + Math.sin(yaw) * 2, z: g.pos.z + Math.cos(yaw) * 2, reach: 1.7, seen, parry: false, dmg: 18, knock: 7 }); pose(g, dt, v); } drop(g);
   });
   // The second Vael of the duet attack, beside the other player.
@@ -116,7 +118,7 @@ export const VAEL = {
   spawn(game, k, x, z, opts, { register }) {
     const body = ready || createBody(false, game.render.noReflect), hp = TUNE.hp * (opts.power ?? 1);
     const b = game.entities.add({ team: 'enemy', kind: 'boss-stag', isBoss: true, hp, maxHp: hp, radius: 2.2, height: 5.5, def: VAEL, T: VAEL, power: (opts.power ?? 1) * TUNE.dmg * (game.save.data.gentle ? TUNE.gentle : 1), mesh: body.mesh, body, anim: body.anim, stagger: 0, phase: 1, haste: 1, lamp: 1, shine: 1, hop: -13, gallop: 0, burn: 0, gone: 0, lift: 0, hurt: 0, fallFor: 0, rate: 0, tired: 0, callIn: 4, adds: [], vf: 0, vs: 0, turnHead: 0, wet: [], ready: {}, arena: TUNE.arena, home: { x, z }, act: null, path: null, slot: null, name: VAEL.name, reward: { essence: VAEL.essence, scrap: VAEL.scrap } });
-    ready = null; b.pos.set(x, game.world.heightAt(x, z), z); b.lx = x; b.lz = z; const c = read(b, game); b.yaw = c ? yawTo(b.pos, c.near.pos) : 0; b.invuln = 0.5; b.anim.moonBone = body.mesh.skeleton.bones.find((q) => q.name === 'moon'); b.mesh.position.copy(b.pos).y -= 20; game.scene.add(b.mesh); const leave = register(b);
+    ready = null; b.pos.set(x, game.world.heightAt(x, z), z); b.lx = x; b.lz = z; const c = read(b, game); b.yaw = c ? yawTo(b.pos, c.near.pos) : 0; b.invuln = 0.5; b.anim.moonBone = body.mesh.skeleton.bones.find((q) => q.name === 'moon'); b.mesh.position.copy(b.pos).y -= 20; b.mesh.userData.waterline = game.world.waterLevel ?? -1e3; game.scene.add(b.mesh); const leave = register(b);
     k.say = say(k); k.heal = (hx, hz, r) => game.world.heal?.(hx, hz, r); k.slow = k.links.slow; k.keep = (e) => { const dx = e.pos.x - b.home.x, dz = e.pos.z - b.home.z, d = Math.hypot(dx, dz), R = b.arena - 2; if (d > R) { e.pos.x = b.home.x + dx / d * R; e.pos.z = b.home.z + dz / d * R; } };
     b.ghosts = createGhosts(b, k); b.seals = createSeals(b, k);
     // Wears down the shared guard (job 4). When it breaks, Vael falls and everyone gets a window.
@@ -133,8 +135,8 @@ export const VAEL = {
     // The drowned come to the gaze: small things to pull together, and trouble for whoever is climbing.
     b.call = (dt) => { b.adds = b.adds.filter((e) => e.alive); b.callIn -= dt; if (b.callIn > 0 || b.adds.length >= 2) return; b.callIn = 16; const a = Math.random() * 6.283; for (let i = 0; i < 2; i++) { const e = game.enemies.spawn('husk', b.home.x + Math.sin(a + i * 0.5) * 16, b.home.z + Math.cos(a + i * 0.5) * 16, { power: 0.6 }); e.reward = { essence: 0, scrap: 0 }; e.def = Object.assign(Object.create(e.def), e.reward); b.adds.push(e); } };
     b.dismiss = () => { for (const e of b.adds) if (e.alive) { e.invuln = 0; game.entities.damage(e, { amount: 1e6, source: null, type: 'tide', parryable: false }); } b.adds = []; };
-    b.onDeath = () => { memory.losses = 0; b.off(); b.dismiss(); game.render.tide?.(0); leave(); k.marks.cancel(b.markId); game.entities.remove(b); b.act = null; b.gaze = null; b.dying = true; k.slow(0.2, 1.2); k.run(() => farewell(b, k)); };
-    b.dispose = () => { b.off(); game.render.tide?.(0); b.free?.(); b.ghosts.clear(); b.seals.clear(); b.body.dispose(); };
+    b.onDeath = () => { memory.losses = 0; b.off(); wide(k, false); b.dismiss(); game.render.tide?.(0); leave(); k.marks.cancel(b.markId); game.entities.remove(b); b.act = null; b.gaze = null; b.dying = true; k.slow(0.2, 1.2); k.run(() => farewell(b, k)); };
+    b.dispose = () => { b.off(); wide(k, false); game.render.tide?.(0); b.free?.(); b.ghosts.clear(); b.seals.clear(); b.body.dispose(); };
     k.boss = b; return b;
   },
   memory, cleanup() { ready?.dispose(); ready = null; disposeBlueprint(); },
