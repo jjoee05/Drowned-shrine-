@@ -42,5 +42,5 @@ export default function duet(game, spec, root) {
       run(20, () => { const b = soon(); for (const i of [0, 1]) if (i < G.length) stone(i, L.mirror ? flip(G[i][b]) : G[i][b]); else stand(i, EX[i], EZ, 0.24); return who.every((i) => ghosts[i]) || end(); }); run(BEATS * BEAT * 2.6, () => { const b = soon(); stone(0, P[0][b]); stone(1, P[1][b]); return end(); }); } run(0.3);
   }
   start(0);
-  return { get solved() { return solved; }, get hint() { return kit.hint; }, get stage() { return stage; }, live: true, update, solve, floorAt: kit.floorAt, kit, dispose: kit.dispose, debug: { sets, ghosts, get L() { return L; }, get run8() { return run8; } } };
+  return { skip() { solved = true; }, get solved() { return solved; }, get hint() { return kit.hint; }, get stage() { return stage; }, live: true, update, solve, floorAt: kit.floorAt, kit, dispose: kit.dispose, debug: { sets, ghosts, get L() { return L; }, get run8() { return run8; } } };
 }

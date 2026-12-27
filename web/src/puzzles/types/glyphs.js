@@ -52,5 +52,5 @@ export default function glyphs(game, spec, root) {
     for (let guard = 0; guard < 24 && stage < 2; guard++) { run(4, () => { home(); return rest <= 0 && act <= 0 && !up; }); if (stage === 2) break; const r = route(state, W.goals[goal]); if (!r?.length) { run(0.5, home); continue; } for (const w of r[0]) { const k = W.stones.indexOf(w), who = k < 3 ? 0 : 1; run(0.4, () => { home(); by(k); }); game.input.players[who].script = { interact: true }; run(0.05, () => { by(k); }); game.input.players[who].script = null; run(0.05, () => { by(k); }); } run(3, () => { home(); return act <= 0; }); run(0.2, home); }
     run(120, () => { const w = want() || state; stand(0, -STAIR, TIER[w[0]][0], TIER[w[0]][1]); stand(1, STAIR, TIER[w[1]][0], TIER[w[1]][1]); return solved; }); run(0.3);
   }
-  return { get solved() { return solved; }, get hint() { return kit.hint; }, get stage() { return stage; }, update, solve, floorAt: kit.floorAt, kit, dispose: kit.dispose, debug: { W, words, get state() { return state; } } };
+  return { skip() { solved = true; }, get solved() { return solved; }, get hint() { return kit.hint; }, get stage() { return stage; }, update, solve, floorAt: kit.floorAt, kit, dispose: kit.dispose, debug: { W, words, get state() { return state; } } };
 }

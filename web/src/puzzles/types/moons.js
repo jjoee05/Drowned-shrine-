@@ -59,5 +59,5 @@ export default function moons(game, spec, root) {
     for (let i = 0; i < 160 && !solved; i++) { run(4, () => rest <= 0 && !up); if (solved) break; if (S.ang.every(aligned)) { run(HOLD + 0.6, () => rest > 0 || solved); continue; } const e = i % 2, w = eyes[e].by, o = S.ang[1 - e]; if (w < 0) break; let k = 0; o.forEach((v, j) => { if (Math.abs(v) > Math.abs(o[k])) k = j; }); if (Math.abs(o[k]) < TOL * 0.6) continue; for (let n = 0; n < 3 && eyes[e].pick !== k; n++) tap(w, 'next'); const st = stage; run(5, () => { const v = o[k]; if (Math.abs(v) < 0.02 || stage !== st) return true; key(w, { move: { x: -Math.sign(v) * (e ? -1 : 1) * Math.min(1, Math.max(0.3, Math.abs(v) * 5)), y: 0 } }); return false; }); key(w, null); run(0.5); }
     key(0, null); key(1, null); run(0.3);
   }
-  return { get solved() { return solved; }, get hint() { return kit.hint; }, get stage() { return stage; }, update, solve, floorAt: kit.floorAt, kit, dispose() { eyes.forEach((_, e) => leave(e)); kit.dispose(); }, debug: { eyes, pieces, sit, get S() { return S; } } };
+  return { skip() { solved = true; }, get solved() { return solved; }, get hint() { return kit.hint; }, get stage() { return stage; }, update, solve, floorAt: kit.floorAt, kit, dispose() { eyes.forEach((_, e) => leave(e)); kit.dispose(); }, debug: { eyes, pieces, sit, get S() { return S; } } };
 }

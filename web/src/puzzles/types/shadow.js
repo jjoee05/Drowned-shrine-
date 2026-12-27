@@ -105,6 +105,6 @@ export default function shadow(game, spec, root) {
   }
   const nearestT = (p) => { let b = 0, bd = 9e9; const v = new THREE.Vector3(); for (let i = 0; i <= 400; i++) { curve.getPointAt(i / 400, v); const d = v.distanceToSquared(p); if (d < bd) { bd = d; b = i / 400; } } return b; };
   set(0); posts.forEach((p) => (p.rose = false));
-  return { get solved() { return solved; }, get hint() { return kit.hint; }, get stage() { return stage; }, way: (a, b) => { // up by the stairs of whichever ledge is wanted
+  return { skip() { solved = true; }, get solved() { return solved; }, get hint() { return kit.hint; }, get stage() { return stage; }, way: (a, b) => { // up by the stairs of whichever ledge is wanted
     if (b.y < 2 || a.y > 2.2 || Math.abs(b.z) < 7.5) return null; const s = b.z > 0 ? 1 : -1, x = a.x * s, z = a.z * s; if (z > 0 && x > RAMP0 && Math.abs(z - RZ) < 0.8 && (x < 8.7)) return [1.6 * s, H, RZ * s]; if (z > 6 && x > 7.6) return [8.4 * s, 0, RZ * s]; return [8.5 * s, 0, 7 * s]; }, get live() { return stage === 2; }, state: () => `posts ${posts.map((p) => p.sink.toFixed(1))} rail ${railT.toFixed(2)} strips ${strips.map((q) => (q.a > 0.5 ? 1 : 0)).join('')}`, update, solve, floorAt: kit.floorAt, kit, dispose: kit.dispose, debug: { stages, strips, lamp, posts, wisps, moths, get railT() { return railT; } } };
 }

@@ -58,5 +58,5 @@ export default function unwatched(game, spec, root) {
     run(1); puppets = null;
   }
   open(0);
-  return { get solved() { return solved; }, get hint() { return kit.hint; }, get stage() { return stage; }, live: true, update, solve, floorAt: kit.floorAt, kit, dispose: kit.dispose, debug: { w, L, bodies } };
+  return { skip() { solved = true; }, get solved() { return solved; }, get hint() { return kit.hint; }, get stage() { return stage; }, live: true, update, solve, floorAt: kit.floorAt, kit, dispose: kit.dispose, debug: { w, L, bodies } };
 }

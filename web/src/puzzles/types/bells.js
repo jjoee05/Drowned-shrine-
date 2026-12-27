@@ -73,5 +73,5 @@ export default function bells(game, spec, root) {
       run(4.2, () => stage !== st || solved); run(0.4); }
   }
   show();
-  return { get solved() { return solved; }, get hint() { return kit.hint; }, get stage() { return stage; }, update, solve, floorAt: kit.floorAt, kit, dispose: kit.dispose, debug: { songs, bell, get level() { return level; }, get at() { return at0; } } };
+  return { skip() { solved = true; }, get solved() { return solved; }, get hint() { return kit.hint; }, get stage() { return stage; }, update, solve, floorAt: kit.floorAt, kit, dispose: kit.dispose, debug: { songs, bell, get level() { return level; }, get at() { return at0; } } };
 }
