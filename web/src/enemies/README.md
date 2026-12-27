@@ -54,3 +54,5 @@ An ember light grows over its head while it notices you, and it gives up if you 
 - Every Vael blow is drawn on the ground at least 0.7 s ahead, and once a white fan is shown he no longer turns.
 
 `game.enemies.left()` lists the fights still to win: `[{ id, x, z, r, on }]`. In the hall and in raids, bodies carry an ember edge so they can be found at 25 m.
+
+**The Lantern Mother changes at half health** (`lights.js`), and again every 24 seconds. Her light goes out, dusk falls, and three lights are left. Two hang still; one sways, because it is carried. Strike that one and she is helpless for 3.6 s. Strike a still one and it bursts (orange disc, 0.8 s). After 9 s she comes to you. She cannot be hurt while hidden. Events: `enemies:lightsout`, `enemies:lie {x, z}`, `enemies:found`. Test and film: `node web/src/enemies/dev/lights.mjs`.
