@@ -1,5 +1,6 @@
 // What each building does during a night. Numbers come from data.js, so the simulation and the game agree.
 import * as THREE from 'three';
+import { damp } from '../core/art.js';
 import { BUILDINGS } from './data.js';
 import { createHounds } from './hounds.js';
 const A = new THREE.Vector3(), B = new THREE.Vector3(), D = new THREE.Vector3(), found = []; let stamp = 0;
@@ -11,7 +12,7 @@ export function createPowers(game, base) {
   const chest = (e, v) => v.set(e.pos.x, e.pos.y + e.height * 0.6, e.pos.z);
   const top = (b, v, k = 0.72) => v.set(b.at.x, b.at.y + BUILDINGS[b.type].height * k + (b.tier - 1) * 0.35, b.at.z);
   const ACT = {
-    bolt(b, T) { const F = near(b.at, T.range); if (!F.length) return false; let from = top(b, A), hit = 0; const seen = [...F], mark = ++stamp; for (let i = 0, last = b.at; i <= (T.chain || 0); i++) { let e = null; for (const q of seen) if (q.alive && q.struckBy !== mark && (i === 0 || Math.hypot(q.pos.x - last.x, q.pos.z - last.z) < (status().wet(q) ? 9 : 5))) { e = q; break; } if (!e) break; e.struckBy = mark; chest(e, B); fx().beam(from, B, { color: 'stormbinder', width: i ? 0.13 : 0.22, jitter: 0.55, branches: i ? 1 : 3, life: 0.2 }); fx().burst('storm', B, { count: 0.7 }); wound(b, e, T.dmg * (i ? 0.6 : 1) * (status().wet(e) ? 1.5 : 1), 'storm'); last = e.pos; from = D.copy(B); hit++; } return hit > 0; },
+    bolt(b, T) { const F = near(b.at, T.range); if (!F.length) return false; let from = top(b, A), hit = 0; const seen = [...F], mark = ++stamp; for (let i = 0, last = b.at; i <= (T.chain || 0); i++) { let e = null; for (const q of seen) if (q.alive && q.struckBy !== mark && (i === 0 || Math.hypot(q.pos.x - last.x, q.pos.z - last.z) < (status().wet(q) ? 9 : 5))) { e = q; break; } if (!e) break; e.struckBy = mark; chest(e, B); fx().beam(from, B, { color: 'stormbinder', width: T.rate > 2 ? 0.5 : i ? 0.13 : 0.22, jitter: T.rate > 2 ? 0.8 : 0.55, branches: i ? 1 : 3, life: 0.2 }); fx().burst('storm', B, { count: T.rate > 2 ? 2.5 : 0.7 }); if (T.rate > 2) base.buildings.shake(b.at, 0.3); wound(b, e, T.dmg * (i ? 0.6 : 1) * (status().wet(e) ? 1.5 : 1), 'storm'); last = e.pos; from = D.copy(B); hit++; } return hit > 0; },
     frost(b, T) { const F = near(b.at, T.range); if (!F.length) return false; const deep = T.freeze && b.n % T.freeze === 0; fx().ring(b.at, { color: 'tidecaller', radius: T.range, life: 0.75, gain: 0.8 }); top(b, A, 0.55); fx().burst('tide', A, { count: 1.2, scale: 1.2 }); for (const e of [...F]) { status().soak(e, 4); status().slow(e, deep && !e.isBoss && !e.champion ? 0.05 : e.champion ? 0.8 : T.slow, deep ? 1.3 : 2.2); if (deep) fx().burst('glass', chest(e, B), { color: 'moon', count: 0.6 }); wound(b, e, T.dmg, 'tide'); } return true; },
     mirror(b, T) {
       const F = near(b.at, T.range); if (!F.length) return false; const e = F[0]; b.aim = Math.atan2(e.pos.x - b.at.x, e.pos.z - b.at.z) - b.yaw; cast(b, T, e); if (T.split) for (const o of base.buildings.built) if (o !== b && o.type === 'mirror' && o.ready && !o.ruined && o.tier === 3 && o.at.distanceTo(b.at) < 26 && o.cd > 0.3) { o.aim = Math.atan2(e.pos.x - o.at.x, e.pos.z - o.at.z) - o.yaw; o.fire = 1; o.cd = Math.max(o.cd, 0.9); cast(o, T, e, 0.5); } return true;
@@ -34,7 +35,7 @@ export function createPowers(game, base) {
     update(dt, power) {
       for (let i = burning.length - 1; i >= 0; i--) { const f = burning[i]; f.left -= dt; f.tick -= dt; if (f.left <= 0 || !f.e.alive) { burning.splice(i, 1); continue; } if (f.tick <= 0) { f.tick = 0.5; chest(f.e, A); fx().burst('ember', A, { color: 'sun', count: 0.25 }); wound(f.b, f.e, f.dps * 0.5, 'physical'); } }
       for (const b of base.buildings.built) {
-        if (b.ruined || !b.ready) continue; const T = base.buildings.tierOf(b); b.open *= Math.exp(-(b.open > 0.02 ? 0.55 : 9) * dt); if (T.regen && base.raid.active) b.e.hp = Math.min(b.e.maxHp, b.e.hp + T.regen * dt);
+        if (b.ruined || !b.ready) continue; const T = base.buildings.tierOf(b); if (T.gate) { let near = false; for (const p of game.players) if (Math.hypot(p.pos.x - b.at.x, p.pos.z - b.at.z) < 3.4) near = true; for (const e of game.enemies.live) if (e.alive && Math.hypot(e.pos.x - b.at.x, e.pos.z - b.at.z) < 5) near = false; b.open = damp(b.open, near ? 1 : 0, near ? 5 : 9, dt); } else b.open *= Math.exp(-(b.open > 0.02 ? 0.55 : 9) * dt); if (T.regen && base.raid.active) b.e.hp = Math.min(b.e.maxHp, b.e.hp + T.regen * dt);
         if (b.type === 'kennel') continue; const f = ACT[b.type]; if (!f || power < 0.5) continue; b.cd -= dt; if (b.cd > 0 || (!base.raid.active && b.type !== 'lantern')) continue; b.n++; if (f(b, T)) { b.fire = 1; b.cd = T.rate; } else b.cd = b.type === 'lantern' ? 1 : 0.2;
       }
       hounds.update(dt, power);

@@ -7,7 +7,7 @@ import { atm, installChunks } from './atmosphere.js';
 import { noiseTexture } from './gpu.js';
 import { createMoods } from './moods.js';
 import { createSky } from './sky.js';
-import { createTextures } from './textures.js';
+import { textures } from './textures.js';
 import { createMaterials } from './materials.js';
 import { createWaterSystem } from './water.js';
 import { createPost } from './post.js';
@@ -27,7 +27,7 @@ export function create(game) {
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.toneMapping = THREE.NoToneMapping; renderer.autoClear = false; renderer.setClearColor(0x000000, 0); renderer.setPixelRatio(1);
   const gl = renderer.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info'), soft = !new URLSearchParams(location.search).has('hq') && /swiftshader|llvmpipe|software/i.test(dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : '');
   let W = 0, H = 0; const resize = () => { W = innerWidth; H = innerHeight; renderer.setSize(W, H, false); }; addEventListener('resize', resize); resize();
-  const noiseTex = noiseTexture(), moods = createMoods(), sky = createSky(renderer, moods, noiseTex, soft), quality = createQuality(game.test || soft), { material, glow } = createMaterials(createTextures(renderer, soft));
+  const noiseTex = noiseTexture(), moods = createMoods(), sky = createSky(renderer, moods, noiseTex, soft), quality = createQuality(game.test || soft), { material, glow } = createMaterials(textures);
   const lod = createLod(game), batch = createBatch(game, lod), water = createWaterSystem(game, renderer, noiseTex, sky, moods, lod, batch), post = createPost(renderer, moods, soft), sun = createSun(game, moods), lights = createLights(game), fog = new THREE.Fog(0xffffff, 1, 1000);
   const tide = createTide(game, moods, noiseTex, sky, water.rings);
   game.scene.add(sky.dome); const info = renderer.info, last = { calls: 0, triangles: 0, reflectCalls: 0, sceneCalls: 0 }; let adopted = null, dressing = null, time = 0, seen = 0, resume = 0; let count = 0; const onePixel = new Uint8Array(4), eye = new THREE.Vector3();
@@ -47,7 +47,7 @@ export function create(game) {
     get mood() { return moods.name; },
     createWater: water.createWater, ripple: water.ripple,
     noReflect(o) { o.traverse((c) => c.layers.set(NO_REFLECT)); return o; },
-    load(id) { const L = game.world.level; moods.set(L.mood || MOOD_OF[id] || (L.kind === 'boss' ? 'boss' : 'day'), true); adopt(); },
+    async load(id) { const L = game.world.level; moods.set(L.mood || MOOD_OF[id] || (L.kind === 'boss' ? 'boss' : 'day'), true); adopt();  await warm(); },
     unload() { batch.forget(); lod.forget(); dressing?.dispose(); dressing = null; adopted = null; },
     stats: () => ({ level: quality.level, scale: quality.now.scale, frameMs: +quality.ms.toFixed(2), ...last, textures: info.memory.textures, geometries: info.memory.geometries, programs: info.programs.length }),
     frame(views, dt) {
@@ -57,6 +57,13 @@ export function create(game) {
       draw(views, dt);
     },
   };
+  // Builds every shader the place needs while the screen is still covered. The browser does it in the background, so nothing freezes.
+  const warmCam = new THREE.PerspectiveCamera(58, 1, 0.1, 900), warmTarget = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }); warmCam.layers.enable(NO_REFLECT);
+  async function warm() {
+    sky.update(0, time); game.scene.environment = sky.env; sun.light.color.copy(moods.now.sun); game.scene.updateMatrixWorld(); lights.gather(0); batch.back();
+    const before = renderer.getRenderTarget(); renderer.setRenderTarget(warmTarget); const done = renderer.compileAsync(game.scene, warmCam); renderer.setRenderTarget(before);
+    await Promise.race([done, new Promise((ok) => setTimeout(ok, 15000))]);
+  }
   function draw(views, dt) {
       const auto = info.autoReset; info.autoReset = false; if (auto) info.reset(); const c0 = info.render.calls, t0 = info.render.triangles, q = quality.now;
       quality.tick(performance.now()); if (adopted !== game.world.level) adopt(); if (game.scene.fog !== fog) { game.scene.fog = fog; game.scene.background = null; }
