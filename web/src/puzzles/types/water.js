@@ -58,5 +58,5 @@ export default function water(game, spec, root) {
       run(1.5, hold); }
   }
   begin(0);
-  return { get solved() { return solved; }, get hint() { return kit.hint; }, get stage() { return stage; }, update, solve, floorAt: kit.floorAt, kit, dispose: kit.dispose, debug: { sets, st, get levels() { return levels; }, get gates() { return gates; } } };
+  return { get solved() { return solved; }, get hint() { return kit.hint; }, get stage() { return stage; }, way: (a, b) => { if (a.y > 0.35 || b.y < 0.3 || b.z < FRONT) return null; const q = a.x < 0 ? -1 : 1; if (Math.abs(a.x) < 1.7) return Math.abs(a.z - b.z) < 1.2 ? null : [q * 3.7, 0, a.z]; if (Math.abs(a.z - b.z) < 0.4) return null; return [q * 3.7, 0, Math.abs(a.x) < 3.2 ? a.z : b.z]; }, state: () => `lv ${levels.map((v) => v.toFixed(1))} g ${gates.map(Number)} ledge ${ledge.toFixed(1)} rock ${st.on ? st.by + '@' + [st.x, st.y, st.z].map((v) => v.toFixed(1)) : '-'}`, update, solve, floorAt: kit.floorAt, kit, dispose: kit.dispose, debug: { sets, st, get levels() { return levels; }, get gates() { return gates; } } };
 }

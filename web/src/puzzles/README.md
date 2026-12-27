@@ -1,6 +1,7 @@
 # Puzzles (job 5)
 One file per puzzle in `types/`, its rules with no graphics in `logic/`. `kit.js` holds what they share: puzzle coordinates, floors, bumping, hints, sounds, the solve moment.
 - `node web/src/puzzles/prove.mjs 300` proves every random layout can be solved.
+- `node web/src/puzzles/feet.mjs [type] [--say]` solves them in the real levels with two bots that only use the stick and buttons. **Run this after changing any height, distance or timing.** It found an unfair climb, a missing stair and a beat with no forgiveness.
 - `node web/src/puzzles/test.mjs shadow --runs=6 --shots` solves one in the real game, turned to different angles, and photographs it.
 
 `test.mjs --real` plays every puzzle in the real levels with its real id, twice. Run it with the newest world merged: a puzzle sleeps until a player is within 75 m, which once hid a bug.

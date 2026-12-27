@@ -17,7 +17,7 @@ export const halfWidth = (s, t) => Math.min(1.05, BODY * 1.05 * (1 + t / s.d * 0
 export function inStrip(s, x, z) { if (!s.on) return false; const rx = x - s.x, rz = z - s.z, t = rx * s.dx + rz * s.dz; if (t < 0 || t > s.len) return false; return Math.abs(rx * s.dz - rz * s.dx) < halfWidth(s, t); }
 export const onCap = (p, x, z) => (x - p.x) ** 2 + (z - p.z) ** 2 < CAP * CAP;
 // Can a lantern carrier stand here?
-export function free(x, z, posts) { if (Math.hypot(x, z) > 12.4) return false; if (Math.abs(x) < 3.1 && Math.abs(z) > EDGE - 0.6) return false; if (z > 8.6 && x > 0) return false; return posts.every((p) => Math.hypot(x - p.x, z - p.z) > 1.3); }
+export function free(x, z, posts) { if (Math.hypot(x, z) > 12.4) return false; if (Math.abs(x) < 3.1 && Math.abs(z) > EDGE - 0.6) return false; if ((z > 8.6 && x > 0) || (z < -8.6 && x < 0)) return false; return posts.every((p) => Math.hypot(x - p.x, z - p.z) > 1.3); }
 export const holds = (posts, l, x, z) => Math.abs(z) > EDGE || posts.some((p) => onCap(p, x, z) || inStrip(strip(l, p), x, z));
 const walkable = (posts, l, a, b) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.15); for (let i = 0; i <= n; i++) { const x = a.x + (b.x - a.x) * i / n, z = a.z + (b.z - a.z) * i / n; for (const o of [-0.22, 0.22]) if (!holds(posts, l, x + o, z)) return false; } return true; };
 // For each gap in turn: where to stand with the lantern, and the line to walk. Null if any gap has no answer.
