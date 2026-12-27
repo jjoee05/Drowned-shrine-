@@ -54,9 +54,9 @@ function hood(S, K, J, k, cloth) {
 }
 // Six or more shards in a half-open fan behind the right shoulder. They breathe, and snap wide when power is used.
 export function animator({ J, props, up }) {
-  let open = 0; const n = props.length, k = J.k;
-  return (m, dt) => { const chest = m.rig.quat[B.chest], c = m.rig.pos[B.chest]; open += (Math.max(m.power, m.speed > 5 ? 0.25 : 0) - open) * Math.min(1, dt * 11);
-    for (let i = 0; i < n; i++) { const f = n > 1 ? i / (n - 1) : 0, a = lerp(n > 10 ? -2.2 : -0.35, 2.15, f) * (1 + open * 0.28) + sin(m.time * 0.9 + i) * 0.03, r = (0.34 + 0.13 * Math.abs(sin((n > 10 ? 2 : 1) * f * P)) + open * 0.12 + sin(m.time * 1.4 + i * 1.7) * 0.014) * k; m.vec.set((-0.04 - sin(a) * r) , up(1.33) - J.chest.y + cos(a) * r, -0.21 * k - 0.035 * (i % 2) - open * 0.05).applyQuaternion(chest).add(c); m.euler.set(0.12 + 0.15 * sin(m.time * 0.7 + i * 2), 0.35 * sin(m.time * 0.5 + i * 1.3), a + 0.12 * sin(i * 5), 'ZXY'); m.quat.setFromEuler(m.euler).premultiply(chest); m.setProp(props[i], m.vec, m.quat, 1 + open * 0.15); } };
+  const S = new Float64Array(1); const n = props.length, k = J.k;
+  return (m, dt) => { const chest = m.rig.quat[B.chest], c = m.rig.pos[B.chest]; S[0] += (Math.max(m.power, m.speed > 5 ? 0.25 : 0) - S[0]) * Math.min(1, dt * 11);
+    for (let i = 0; i < n; i++) { const f = n > 1 ? i / (n - 1) : 0, a = lerp(n > 10 ? -2.2 : -0.35, 2.15, f) * (1 + S[0] * 0.28) + sin(m.time * 0.9 + i) * 0.03, r = (0.34 + 0.13 * Math.abs(sin((n > 10 ? 2 : 1) * f * P)) + S[0] * 0.12 + sin(m.time * 1.4 + i * 1.7) * 0.014) * k; m.vec.set((-0.04 - sin(a) * r) , up(1.33) - J.chest.y + cos(a) * r, -0.21 * k - 0.035 * (i % 2) - S[0] * 0.05).applyQuaternion(chest).add(c); m.euler.set(0.12 + 0.15 * sin(m.time * 0.7 + i * 2), 0.35 * sin(m.time * 0.5 + i * 1.3), a + 0.12 * sin(i * 5), 'ZXY'); m.quat.setFromEuler(m.euler).premultiply(chest); m.setProp(props[i], m.vec, m.quat, 1 + S[0] * 0.15); } };
 }
 // Twin blades: a leaf of glass on a dark spine.
 function blade(W, tier) {

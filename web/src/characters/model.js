@@ -5,7 +5,7 @@ import { blank, copy, mix, set } from './pose.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { breathe, clamp, damp, shared } from './moves.js';
 import { STYLES, evade } from './styles.js';
-import { createSheet } from './cloth.js';
+import { NOW, createSheet } from './cloth.js';
 import { createGait } from './feet.js';
 import { Sculpt } from './sculpt.js';
 import { kit } from './body.js';
@@ -57,7 +57,8 @@ export function createModel(game, classId, tier = 1, wear = null) {
   m.setProp = (q, pos, quat, k) => { M.compose(pos, quat, scale.setScalar(k)); M2.makeTranslation(-q.rest.x, -q.rest.y, -q.rest.z); M.multiply(M2).toArray(skel.boneMatrices, q.bone * 16); };
   // Stretches a thin rod between two points: bowstrings and arrows. Its rest shape is 1 cm long, up from its own origin.
   m.setBar = (q, a, b, thick) => { eye.subVectors(b, a); const l = eye.length() || 1e-4; m.quat.setFromUnitVectors(seen.set(0, 1, 0), eye.divideScalar(l)); M.compose(a, m.quat, scale.set(thick, l * 100, thick)); M2.makeTranslation(-q.rest.x, -q.rest.y, -q.rest.z); M.multiply(M2).toArray(skel.boneMatrices, q.bone * 16); };
-  let clock = null, last = 'idle', lastT = 0, fade = 1, fadeTime = 0.1, lean = 0, yawWas = null, drop = 0; const slope = { l: 0, r: 0, lp: 0, rp: 0 }, old = { x: 0, z: 0 };
+  let last = 'idle'; const Z = Float64Array.of(NaN, 0, 1, 0.1, 0, NaN, 0); // time last seen, state time, fade, length of fade, lean, yaw last seen, drop of the hips. Kept in one row so that writing them leaves nothing behind.
+  const slope = { l: 0, r: 0, lp: 0, rp: 0 }, old = { x: 0, z: 0 };
 
   function choose(state, t, p) {
     weapon.visible = state !== 'cannon'; if (offMesh) offMesh.visible = weapon.visible;
@@ -73,28 +74,34 @@ export function createModel(game, classId, tier = 1, wear = null) {
   }
   // state and t come from combat; p supplies position, speed and bow. Works for the Echo's stand-in player too.
   function pose(state, t, p) {
-    const now = game.time, dt = clock === null ? 0 : Math.min(0.1, Math.max(0, now - clock)); clock = now; m.time += dt; const x = group.position.x, y = group.position.y, z = group.position.z, yaw = group.rotation.y; root.x = x; root.y = y; root.z = z;
-    if (dt > 0) { const v = Math.min(12, Math.hypot(x - old.x, z - old.z) / dt); const own = p?.vel && p === m.player, vx = own ? p.vel.x : v ? (x - old.x) / dt : 0, vz = own ? p.vel.z : v ? (z - old.z) / dt : 0; m.speed = damp(m.speed, own ? Math.hypot(vx, vz) : v, 18, dt); m.gait.travel(vx, vz, yaw, dt); if (state === 'dodge' && last !== 'dodge') m.dodgeWay = Math.hypot(vx, vz) > 1 ? Math.atan2(m.gait.lx, m.gait.lz) : 0; if (state === 'run') m.phase += Math.min(v, 9) * dt / m.strideLen; let turn = yawWas === null ? 0 : yaw - yawWas; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); lean = damp(lean, state === 'run' ? clamp(-turn / dt * 0.045 * Math.min(1, m.speed / 5) * m.gait.tz, -0.3, 0.3) : 0, 9, dt); m.turning = damp(m.turning || 0, turn / dt, 14, dt); m.fall = damp(m.fall, state === 'fall' || (state === 'jump' && p?.vel?.y < 0) ? 1 : 0, 7, dt); m.jolt = damp(m.jolt || 0, 0, 11, dt); m.float = damp(m.float || 0, state === 'ultimate' && p?.grounded === false ? 1 : 0, 9, dt); m.cheer = Math.max(0, m.cheer - dt); m.bond = damp(m.bond, m.bondTo, 2.5, dt); m.guard = damp(m.guard, p?.fighting ? 1 : 0, 5, dt); } old.x = x; old.z = z; yawWas = yaw;
-    if (state !== last || t < lastT - 0.001) { copy(from, shown); for (const k of TURNS) from[k] -= Math.round(from[k] / TAU) * TAU; // a full roll or spin ends where it began
-      fade = 0; const quick = /attack|heavy|parry|dodge|hurt|cast|ultimate/.test(state); fadeTime = quick ? 0.06 : /attack|heavy|cast|ultimate|dodge/.test(last) ? 0.16 : state === 'land' ? 0.05 : 0.12; last = state; } lastT = t; m.drawn = 0;
+    const now = game.time, dt = Z[0] !== Z[0] ? 0 : Math.min(0.1, Math.max(0, now - Z[0])); Z[0] = now; m.time += dt; const x = group.position.x, y = group.position.y, z = group.position.z, yaw = group.rotation.y; root.x = x; root.y = y; root.z = z;
+    if (dt > 0) { const v = Math.min(12, Math.sqrt((x - old.x) ** 2 + (z - old.z) ** 2) / dt); const own = p?.vel && p === m.player, vx = own ? p.vel.x : v ? (x - old.x) / dt : 0, vz = own ? p.vel.z : v ? (z - old.z) / dt : 0; m.speed = damp(m.speed, own ? Math.sqrt((vx) ** 2 + (vz) ** 2) : v, 18, dt); m.gait.travel(vx, vz, yaw, dt); if (state === 'dodge' && last !== 'dodge') m.dodgeWay = Math.sqrt((vx) ** 2 + (vz) ** 2) > 1 ? Math.atan2(m.gait.lx, m.gait.lz) : 0; if (state === 'run') m.phase += Math.min(v, 9) * dt / m.strideLen; let turn = Z[5] !== Z[5] ? 0 : yaw - Z[5]; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); Z[4] = damp(Z[4], state === 'run' ? clamp(-turn / dt * 0.045 * Math.min(1, m.speed / 5) * m.gait.tz, -0.3, 0.3) : 0, 9, dt); m.turning = damp(m.turning || 0, turn / dt, 14, dt); m.fall = damp(m.fall, state === 'fall' || (state === 'jump' && p?.vel?.y < 0) ? 1 : 0, 7, dt); m.jolt = damp(m.jolt || 0, 0, 11, dt); m.float = damp(m.float || 0, state === 'ultimate' && p?.grounded === false ? 1 : 0, 9, dt); m.cheer = Math.max(0, m.cheer - dt); m.bond = damp(m.bond, m.bondTo, 2.5, dt); m.guard = damp(m.guard, p?.fighting ? 1 : 0, 5, dt); } old.x = x; old.z = z; Z[5] = yaw;
+    if (state !== last || t < Z[1] - 0.001) { copy(from, shown); for (const k of TURNS) from[k] -= Math.round(from[k] / TAU) * TAU; // a full roll or spin ends where it began
+      Z[2] = 0; const quick = /attack|heavy|parry|dodge|hurt|cast|ultimate/.test(state); Z[3] = quick ? 0.06 : /attack|heavy|cast|ultimate|dodge/.test(last) ? 0.16 : state === 'land' ? 0.05 : 0.12; last = state; } Z[1] = t; m.drawn = 0;
     choose(state, t, p); m.hook?.(P, t); if (state === 'idle') m.gait.stand(P, yaw, m.turning || 0, dt); else m.gait.lift(); if (state !== 'run') m.gait.loose();
     // Into every start and back from every stop.
     if (state === 'run' || state === 'idle' || state === 'land') { const g = m.gait, f = clamp(g.az * 0.011, -0.2, 0.24), q = clamp(g.ax * 0.011, -0.2, 0.2); P.cpitch += f; P.hpitch += f * 0.4; P.hz -= f * 0.12; P.croll -= q; P.hroll -= q * 0.4; P.hx -= q * 0.12; P.hy -= Math.min(0.05, (Math.abs(f) + Math.abs(q)) * 0.2); }
-    if (rig.lefty) P.ox = -P.ox; P.croll += lean; P.hroll += lean * 0.7; P.nroll += lean * 0.35; fade = Math.min(1, fade + dt / fadeTime); if (fade < 1) { const k = fade * fade * (3 - 2 * fade); for (const a of ['wyaw', 'oyaw']) from[a] = P[a] + Math.atan2(Math.sin(from[a] - P[a]), Math.cos(from[a] - P[a])); mix(shown, from, P, k); shown.oon = P.oon > 0.5 || from.oon > 0.5 ? from.oon + (P.oon - from.oon) * k : 0; } else copy(shown, P);
+    if (rig.lefty) P.ox = -P.ox; P.croll += Z[4]; P.hroll += Z[4] * 0.7; P.nroll += Z[4] * 0.35; Z[2] = Math.min(1, Z[2] + dt / Z[3]); if (Z[2] < 1) { const k = Z[2] * Z[2] * (3 - 2 * Z[2]); from.wyaw = P.wyaw + Math.atan2(Math.sin(from.wyaw - P.wyaw), Math.cos(from.wyaw - P.wyaw)); from.oyaw = P.oyaw + Math.atan2(Math.sin(from.oyaw - P.oyaw), Math.cos(from.oyaw - P.oyaw)); mix(shown, from, P, k); shown.oon = P.oon > 0.5 || from.oon > 0.5 ? from.oon + (P.oon - from.oon) * k : 0; } else copy(shown, P);
     ground(state, p, dt); rig.solve(shown); turnNode.rotation.y = shown.spin; m.power = damp(m.power, Math.max(shown.power, p?.ult >= p?.maxUlt && !p?.downed ? 0.3 : 0), 14, dt);
-    const u = mat.outfit; u.chPulse.value = m.power * (0.92 + 0.08 * Math.sin(m.time * 31)); u.chFlash.value = damp(u.chFlash.value, (m.jolt || 0) * 0.5, m.jolt > 0.5 ? 60 : 12, dt); u.chTime.value = m.time;
+    const u = mat.outfit.chNow.value; u.x = m.power * (0.92 + 0.08 * Math.sin(m.time * 31)); u.y = damp(u.y, (m.jolt || 0) * 0.5, m.jolt > 0.5 ? 60 : 12, dt); u.z = m.time;
     const total = yaw + shown.spin, wind = game.world?.wind || (still.x = 0.75, still.z = 0.5, still.gust = Math.max(0, Math.sin(now * 0.7)) * 0.5, still); root.s = Math.sin(total); root.c = Math.cos(total); const arr = skel.boneMatrices;
     for (let i = 0; i < NB; i++) { M.compose(rig.pos[i], rig.quat[i], one); M2.makeTranslation(-rig.rest[i].x, -rig.rest[i].y, -rig.rest[i].z); M.multiply(M2).toArray(arr, i * 16); }
-    const floor = p?.grounded === false ? -1e3 : 0.02, lift = m.power > 0.35 ? m.power - 0.35 : 0; for (const c of cloths) { c.sheet.step(dt, root, wind, m.time, floor, lift * (c.sheet.spec.lift ?? 1), arr); c.sheet.matrices(arr, c.start); }
+    NOW[0] = dt; NOW[1] = root.x; NOW[2] = root.y; NOW[3] = root.z; NOW[4] = root.s; NOW[5] = root.c; NOW[6] = wind.x; NOW[7] = wind.z; NOW[8] = wind.gust; NOW[9] = m.time; NOW[10] = p?.grounded === false ? -1e3 : 0.02; NOW[11] = m.power > 0.35 ? m.power - 0.35 : 0;
+    for (let i = 0; i < cloths.length; i++) { const k = cloths[i]; k.sheet.step(NOW, arr); k.sheet.matrices(arr, k.start); }
     M.compose(rig.pos[B.main], rig.quat[B.main], one).toArray(arr, wb * 16); M.compose(rig.pos[B.off], rig.quat[B.off], one).toArray(arr, wb * 16 + 16); m.animate?.(m, dt); skel.fresh = true;
-    const at = (o, i) => { o.position.copy(rig.pos[i]); o.quaternion.copy(rig.quat[i]); }; at(mainNode, B.main); at(offNode, B.off); at(sockets.hand, B[p0.lefty ? 'handR' : 'handL']); at(sockets.chest, B.chest); at(sockets.head, B.head);
+    at(mainNode, B.main); at(offNode, B.off); at(sockets.hand, free); at(sockets.chest, B.chest); at(sockets.head, B.head);
   }
+  let turnFoot = false; const fit = { l: 1e-9, r: 1e-9, lp: 1e-9, rp: 1e-9 };
+  const free = B[p0.lefty ? 'handR' : 'handL']; function at(o, i) { o.position.copy(rig.pos[i]); o.quaternion.copy(rig.quat[i]); }
+  // Height of the ground at a place given from the body, against the root.
+  function under(h, fx, fz, s, c) { return h(root.x + fx * c + fz * s, root.z - fx * s + fz * c) - root.y; }
   // Puts each foot on the ground under it, and lowers the hips so the lower leg can reach.
   function ground(state, p, dt) {
     const h = game.world?.heightAt, on = h && p?.grounded !== false && state !== 'jump' && state !== 'fall'; let l = 0, r = 0, lp = 0, rp = 0; if (on) {
-      const s = Math.sin(group.rotation.y + shown.spin), c = Math.cos(group.rotation.y + shown.spin), x = root.x, z = root.z, y0 = root.y, f = (fx, fz) => h(x + fx * c + fz * s, z - fx * s + fz * c) - y0; const own = p?.pos ? p.pos.y : y0, stood = own - h(x, z) > 0.12; l = stood ? own - y0 : clamp(f(shown.lfx, shown.lfz), -0.45, 0.45); r = stood ? own - y0 : clamp(f(shown.rfx, shown.rfz), -0.45, 0.45); if (!stood) { lp = clamp((f(shown.lfx, shown.lfz + 0.12) - l) / 0.12, -0.6, 0.6); rp = clamp((f(shown.rfx, shown.rfz + 0.12) - r) / 0.12, -0.6, 0.6); } }
-    const k = state === 'run' ? 24 : 14; slope.l = damp(slope.l, l, k, dt); slope.r = damp(slope.r, r, k, dt); slope.lp = damp(slope.lp, lp, k, dt); slope.rp = damp(slope.rp, rp, k, dt); drop = damp(drop, Math.min(0, slope.l, slope.r), 12, dt);
-    shown.lfy += slope.l; shown.rfy += slope.r; shown.lfpitch -= Math.atan(slope.lp) * (shown.lfy - slope.l < 0.03 ? 1 : 0.4); shown.rfpitch -= Math.atan(slope.rp) * (shown.rfy - slope.r < 0.03 ? 1 : 0.4); shown.hy += drop;
+      const s = Math.sin(group.rotation.y + shown.spin), c = Math.cos(group.rotation.y + shown.spin), x = root.x, z = root.z, y0 = root.y; const own = p?.pos ? p.pos.y : y0, stood = own - h(x, z) > 0.12; turnFoot = !turnFoot; // one foot a frame is enough: the heights are smoothed below
+      if (stood) { fit.l = fit.r = own - y0; fit.lp = fit.rp = 0; } else if (turnFoot) { fit.l = clamp(under(h, shown.lfx, shown.lfz, s, c), -0.45, 0.45); fit.lp = clamp((under(h, shown.lfx, shown.lfz + 0.12, s, c) - fit.l) / 0.12, -0.6, 0.6); } else { fit.r = clamp(under(h, shown.rfx, shown.rfz, s, c), -0.45, 0.45); fit.rp = clamp((under(h, shown.rfx, shown.rfz + 0.12, s, c) - fit.r) / 0.12, -0.6, 0.6); } l = fit.l; r = fit.r; lp = fit.lp; rp = fit.rp; }
+    const k = state === 'run' ? 24 : 14; slope.l = damp(slope.l, l, k, dt); slope.r = damp(slope.r, r, k, dt); slope.lp = damp(slope.lp, lp, k, dt); slope.rp = damp(slope.rp, rp, k, dt); Z[6] = damp(Z[6], Math.min(0, slope.l, slope.r), 12, dt);
+    shown.lfy += slope.l; shown.rfy += slope.r; shown.lfpitch -= Math.atan(slope.lp) * (shown.lfy - slope.l < 0.03 ? 1 : 0.4); shown.rfpitch -= Math.atan(slope.rp) * (shown.rfy - slope.r < 0.03 ? 1 : 0.4); shown.hy += Z[6];
   }
   m.sheets = () => cloths.map((c) => c.sheet.about(c.start)); // for the cloth test
   m.pose = (state, t, p) => { pose(state, t, p); }; p0.users++; m.wearKey = wearKey(wear); m.dispose = () => { if (m.gone) return; m.gone = true; p0.users--; mat.dispose(); skel.dispose(); }; m.reset = () => { for (const c of cloths) c.sheet.reset(); };

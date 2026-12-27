@@ -25,7 +25,10 @@ export function create(game) {
   for (const e of ['puzzle:solved', 'raid:won', 'level:complete']) game.events.on(e, cheer);
   game.events.on('base:learned', ({ player } = {}) => { const i = player?.index ?? player; if (models[i]) models[i].cheer = 2.4; });
   for (const e of ['block', 'parry']) game.events.on(e, ({ target } = {}) => { const i = game.players.indexOf(target); if (models[i]) models[i].jolt = 1; }); // the blow is felt through the weapon
-  function bond() { const [a, b] = game.players, near = a.pos.distanceTo(b.pos) < 3.2 && !a.downed && !b.downed, far = a.pos.distanceTo(b.pos) > 22; for (let i = 0; i < 2; i++) { const p = game.players[i], q = game.players[1 - i], turn = Math.atan2(q.pos.x - p.pos.x, q.pos.z - p.pos.z) - p.yaw; models[i].bondTo = near ? 1 : 0; models[i].apart = near || far ? 0 : 1; models[i].look = Math.atan2(Math.sin(turn), Math.cos(turn)); } }
+  function bond() {
+    const a = game.players[0], b = game.players[1], dx = b.pos.x - a.pos.x, dy = b.pos.y - a.pos.y, dz = b.pos.z - a.pos.z, d2 = dx * dx + dy * dy + dz * dz, near = d2 < 10.24 && !a.downed && !b.downed, there = Math.atan2(dx, dz);
+    for (let i = 0; i < 2; i++) { const m = models[i], turn = there + i * Math.PI - game.players[i].yaw; m.bondTo = near ? 1 : 0; m.apart = near || d2 > 484 ? 0 : 1; m.look = Math.atan2(Math.sin(turn), Math.cos(turn)); }
+  }
   function refresh() { game.players.forEach((p, i) => { p.classId = game.save.data.classes[i]; dress(i); }); }
   if (game.render) refresh(); // render starts last, so in the game the first bodies are made on the first load or update
   return {
@@ -34,8 +37,7 @@ export function create(game) {
       if (!models.length) refresh();
       bond();
       game.players.forEach((p, i) => {
-        if (models[i].classId === p.classId && models[i].tier !== tierOf(i)) dress(i); // bought an upgrade: the outfit changes at once
-        if ((timers[i] -= dt) <= 0) { timers[i] = 0.25; p.fighting = !!game.entities.nearest(p.pos, 13, 'enemy'); } // on guard when something is close
+        if ((timers[i] -= dt) <= 0) { timers[i] = 0.25; p.fighting = !!game.entities.nearest(p.pos, 13, 'enemy'); if (models[i].classId === p.classId && models[i].tier !== tierOf(i)) dress(i); } // on guard when something is close; and an upgrade just bought changes the outfit
         const m = models[i], title = game.flow?.state === 'title' ? (i ? 1 : -1) : 0; m.group.position.copy(p.pos); m.group.position.x += title * 0.95; m.group.position.y = climb(m, p, dt); m.group.rotation.y = p.yaw - title * 0.35; // side by side on the title screen
         m.pose(p.state, p.stateTime, p);
       });

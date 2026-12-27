@@ -95,7 +95,7 @@ static void shade(float x,float y,float z,float r,Px*o){
   float e=layer?r*.0011f:fmaxf(.7f,r*.0011f), g,g2,st; Tree t,t2; surf(x,z,r,&t,&g); v3 p=V(x,y,z); float gx=(ground(x+e,z,&st)-ground(x-e,z,&st))/(2*e), gz=(ground(x,z+e,&st)-ground(x,z-e,&st))/(2*e); v3 n=nrm(V(-gx,1,-gz)); (void)g2;(void)t2;
   o->teal=o->fall=o->water=0; o->cov=1; float ao=at(AO,x,z); v3 c=skin(p,n,st,g,r,o);
   if(t.h>.5f&&!o->water){ v3 tn=t.n; float below=clampf((y-g)/fmaxf(t.h,1),0,1); float ns=layer?.14f:.75f; n=nrm(add(add(mul(tn,1.f),mul(n,.35f)),V((vnoise(x*ns,z*ns+y*ns,71)-.5f)*1.5f,(vnoise(x*ns+7,y*ns+z*ns,72)-.5f)*.8f,(vnoise(z*ns+x*ns,y*ns,73)-.5f)*1.5f))); c=leaf(p,t.id,t.kind,g); float dark=.22f+.78f*smooth(.0f,.95f,below*t.rel+.12f); c=mul(c,dark*(.75f+.5f*vnoise(x*(layer?.12f:.9f),z*(layer?.12f:.9f)+y*(layer?.1f:.8f),70))); ao=ao*.5f+.5f; ao*=.55f+.45f*below; }
-  c=mul(c,.42f+.58f*ao); o->c=c; for(int s=0;s<3;s++){ float sh=at(SH[s],x,z), v=smooth(-1,1,(y-sh)/(cell*(s==1?1.3f:2.2f))+.35f); o->lit[s]=v*clampf(dot(n,SUN[s])*(o->water?1:1.06f)+.03f,0,1); if(o->cov==2) o->lit[s]=v*(.35f+.65f*clampf(dot(n,SUN[s])*.5f+.5f,0,1)); } o->cov=1; o->T=airTo(r,y);
+  c=mul(c,.42f+.58f*ao); o->c=c; for(int s=0;s<3;s++){ float sh=at(SH[s],x,z), v=smooth(-1,1,(y-sh)/(cell*(s==1?1.3f:2.2f))+.35f); o->lit[s]=v*clampf(dot(n,SUN[s])*(o->water?1:1.06f)+.03f,0,1); if(o->cov==2) o->lit[s]=(.25f+.75f*v)*(.10f+.80f*clampf(dot(n,SUN[s])*.8f+.35f,0,1)); } o->cov=1; o->T=airTo(r,y);
 }
 #include "things.h"
 int main(int n,char**a){ (void)n; const char*names[]={"home","marsh","stair","boss"}; for(int i=0;i<4;i++) if(!strcmp(a[1],names[i])) place=i; int fast=n>3?atoi(a[3]):1;

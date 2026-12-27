@@ -48,7 +48,7 @@ export function create(game) {
     setMood(name, seconds = 2) { moods.set(name, seconds); if (name === 'raid') tide.set(1, 9); else if (tide.amount > 0) tide.set(0, 4); },
     // The Drowned Hour on its own: tide(0.4) for a fight, drain() when it is won. setMood('raid') raises it fully, any other mood drains it.
     tide(amount, seconds = 6) { tide.set(amount, seconds); }, drain(seconds = 4) { tide.set(0, seconds); }, get tideAmount() { return tide.amount; },
-    get mood() { return moods.name; }, get wet() { return wetTo; }, set wet(v) { wetTo = Math.max(0, Math.min(1, +v || 0)); }, // rain: every surface darkens and shines, easing over a few seconds
+    get mood() { return moods.name; }, get smooth() { return post.taa.on; }, set smooth(v) { post.taa.on = !!v; post.taa.reset(); }, // blending over time, see taa.js get wet() { return wetTo; }, set wet(v) { wetTo = Math.max(0, Math.min(1, +v || 0)); }, // rain: every surface darkens and shines, easing over a few seconds
     createWater: water.createWater, ripple: water.ripple,
     noReflect(o) { o.traverse((c) => c.layers.set(NO_REFLECT)); return o; },
     async load(id) { const L = game.world.level; moods.flip = L.sunSide ?? (id === 'r1-l2' ? -1 : 1); moods.set(L.mood || MOOD_OF[id] || (L.kind === 'boss' ? 'boss' : 'day'), true); adopt(); preparing = true; try { await warm(); } finally { preparing = false; } },
@@ -68,6 +68,7 @@ export function create(game) {
     moods.update(0); sky.update(0, time); game.scene.environment = sky.env; sun.light.color.copy(moods.now.sun); game.scene.updateMatrixWorld(); lights.gather(0); batch.ready();
     return prepare.start([sky.mirrorDome]);
   }
+  const two = [null, null], folk = (i) => { two[0] = game.players[i].pos; two[1] = game.players[1 - i].pos; return two; }; // this view's own player first
   function draw(views, dt) {
       const auto = info.autoReset; info.autoReset = false; if (auto) info.reset(); const c0 = info.render.calls, t0 = info.render.triangles, q = quality.now;
       quality.tick(performance.now()); if (grass !== q.grass) { grass = q.grass; game.world.setDetail?.(grass); } if (adopted !== game.world.level) adopt(); if (game.scene.fog !== fog) { game.scene.fog = fog; game.scene.background = null; }
@@ -83,14 +84,14 @@ export function create(game) {
         sun.aim(0, renderer, lod, batch, q.shadowEvery, count); let c = info.render.calls; water.reflectPair(cams, Math.round(sw * q.refl), Math.round(sh * q.refl), q.every); last.reflectCalls = info.render.calls - c; water.bindPair(sun.light);
         if (!stack || stack.width !== sw || stack.height !== sh) { stack?.dispose(); stack = pair.stack(sw, sh, false); } c = info.render.calls; eye.setFromMatrixPosition(cams[0].matrixWorld); eye2.setFromMatrixPosition((cams[1] || cams[0]).matrixWorld); eyes[0] = eye; eyes[1] = two ? eye2 : null;
         for (let i = 0; i < n; i++) post.taa.shift(cams[i], i, sw, sh); atm[35] = who + 1; pair.aim(cams); batch.use(0, cams[0], eye, px, q.slack, 0.0022, 0, two ? eye2 : null, pair.sees); lod.use(eyes, px, q.slack, 0, 0.0014); pair.render(game.scene, cams, stack); atm[35] = 0; lod.back(); batch.back(); last.sceneCalls = info.render.calls - c;
-        for (let i = 0; i < n; i++) { const r = views[i].rect, main = post.begin(sw, sh, 0), rx = Math.round(r.x * W); stack.copy(i, main); post.finish(cams[i], sun.light, { x: rx, y: Math.round((1 - r.y - r.h) * H), w: Math.round((r.x + r.w) * W) - rx, h: rh }, fast, time, tide, i, game.players[views[i].player ?? i].pos); post.taa.settle(cams[i]); }
+        for (let i = 0; i < n; i++) { const r = views[i].rect, main = post.begin(sw, sh, 0), rx = Math.round(r.x * W); stack.copy(i, main); post.finish(cams[i], sun.light, { x: rx, y: Math.round((1 - r.y - r.h) * H), w: Math.round((r.x + r.w) * W) - rx, h: rh }, fast, time, tide, i, folk(views[i].player ?? i)); post.taa.settle(cams[i]); }
       } else for (let i = 0; i < views.length; i++) {
         const v = views[i], cam = v.camera, r = v.rect, rx = Math.round(r.x * W), rw = Math.round((r.x + r.w) * W) - rx, ry = Math.round((1 - r.y - r.h) * H), rh = Math.round(r.h * H), sw = Math.max(8, Math.round(rw * q.scale)), sh = Math.max(8, Math.round(rh * q.scale));
         cam.layers.enable(NO_REFLECT); cam.aspect = rw / rh; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); lights.lend(game.players[v.player ?? i].pos);
         sun.aim(i, renderer, lod, batch, q.shadowEvery, count); let c = info.render.calls; water.reflect(i, cam, Math.round(sw * q.refl), Math.round(sh * q.refl), q.every); last.reflectCalls += info.render.calls - c;
         water.bind(i, sun.light); const rt = post.begin(sw, sh, soft ? 0 : q.samples); if (soft || q.fxaa) post.taa.shift(cam, i, sw, sh); c = info.render.calls;
         eye.setFromMatrixPosition(cam.matrixWorld); atm[35] = (v.player ?? i) + 1; batch.use(i, cam, eye, 1.109 / sh, q.slack, 0.0022, 0); lod.use(eye, 1.109 / sh, q.slack, 0, 0.0014); renderer.setRenderTarget(rt); renderer.clear(); renderer.render(game.scene, cam); atm[35] = 0; lod.back(); batch.back(); last.sceneCalls += info.render.calls - c;
-        post.finish(cam, sun.light, { x: rx, y: ry, w: rw, h: rh }, soft ? { ...q, fxaa: true } : q, time, tide, i, game.players[v.player ?? i].pos); post.taa.settle(cam);
+        post.finish(cam, sun.light, { x: rx, y: ry, w: rw, h: rh }, soft ? { ...q, fxaa: true } : q, time, tide, i, folk(v.player ?? i)); post.taa.settle(cam);
       }
       last.calls = info.render.calls - c0; last.triangles = info.render.triangles - t0; info.autoReset = auto;
   }

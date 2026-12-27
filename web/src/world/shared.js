@@ -5,7 +5,7 @@ export const U = {
   atm: { value: atm }, uTime: { value: 0 }, uWind: { value: new THREE.Vector4(0.8, 0.6, 0.5, 0) }, // x, z direction, gust 0..1
   uP0: { value: new THREE.Vector3(0, -99, 0) }, uP1: { value: new THREE.Vector3(0, -99, 0) },
   uHeal: { value: Array.from({ length: 10 }, () => new THREE.Vector4(0, 0, 0, 0)) }, // x, z, radius now, 1 when used
-  uWake: { value: 0 }, uFlash: { value: 0 }, uNight: { value: 0 },
+  uWake: { value: 0 }, uRain: { value: 0 }, uFlash: { value: 0 }, uNight: { value: 0 },
   uSunDir: { value: new THREE.Vector3(0.4, 0.6, 0.3) }, uSunCol: { value: new THREE.Color(1, 0.9, 0.7) }, uSkyCol: { value: new THREE.Color(0.4, 0.6, 0.8) }, uHorizon: { value: new THREE.Color(0.8, 0.85, 0.8) }, uFogCol: { value: new THREE.Color(0.7, 0.8, 0.8) }, uFogDen: { value: 0.0075 },
 };
 export const WIND_GLSL = /* glsl */`
