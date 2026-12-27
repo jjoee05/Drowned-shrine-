@@ -5,17 +5,17 @@ export const DECAL = { shock: 0, scorch: 1, warn: 2, slash: 3, glyph: 4, puddle:
 const CAP = 160, S = 20;
 const vertexShader = /* glsl */`
 attribute vec4 a; attribute vec4 b; attribute vec4 c; attribute vec4 d; attribute vec4 e;
-uniform float uTime; varying vec2 vUv; varying vec4 vCol; varying float vT, vKind, vSeed, vP;
+uniform float uTime; varying vec2 vUv; varying vec4 vCol; varying float vT, vKind, vSeed, vP, vDist;
 void main() {
   float age = uTime - a.w, t = age / b.w; if (b.w <= 0.0 || age < 0.0 || t >= 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
   float k = c.w, r = k < 0.5 ? mix(e.x, e.y, 1.0 - pow(1.0 - t, 3.0)) : mix(e.x, e.y, t);
   vec3 p = a.xyz + (b.xyz * position.x + c.xyz * position.y) * r * 2.0;
-  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); vDist = distance(p, cameraPosition);
   if (k < 2.5 || (k > 3.5 && k < 5.5) || k > 6.5) gl_Position.z -= ((k < 0.5 || abs(k - 2.0) < 0.5 || abs(k - 4.0) < 0.5 || k > 6.5) ? 0.24 : 0.07) / max(gl_Position.w, 1.0); // rings, danger marks and light sit above long grass
   vUv = position.xy * 2.0; vCol = d; vT = t; vKind = k; vSeed = e.z; vP = e.w;
 }`;
 const fragmentShader = /* glsl */`
-uniform float uTime, uHdr; varying vec2 vUv; varying vec4 vCol; varying float vT, vKind, vSeed, vP;
+uniform float uTime, uHdr; varying vec2 vUv; varying vec4 vCol; varying float vT, vKind, vSeed, vP, vDist;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
 void main() {
@@ -38,7 +38,8 @@ void main() {
   else { float s = 1.0 - pow(1.0 - min(1.0, vT * 2.2), 3.0), y = (vUv.y + 1.0) * 0.5, w = 0.32 * (1.0 - y) * smoothstep(0.0, 0.25, y) + 0.03; m = smoothstep(w, w * 0.2, abs(vUv.x)) * step(y, s) * (1.0 - vT) * smoothstep(0.0, 0.3, y); hot = m * m * 0.9; }
   float al = clamp(m, 0.0, 1.0); if (al < 0.004) discard;
   float shade = vKind > 6.5 ? 0.0 : pow(al, 0.4) * 0.5; // a soft dark edge, so light effects still read on pale grass
-  gl_FragColor = vec4((col * m + mix(vec3(1.0), col, 0.2) * hot) * uHdr, max(al * (1.0 - add), shade));
+  float near = smoothstep(1.2, 4.0, vDist); // never paint over a player's own view
+  gl_FragColor = vec4((col * m + mix(vec3(1.0), col, 0.2) * hot) * uHdr, max(al * (1.0 - add), shade)) * near;
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;

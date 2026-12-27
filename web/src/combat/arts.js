@@ -6,7 +6,7 @@ export const FLOW = ['Still', 'Rising', 'Flood', 'Moon-tide'];
 const A = new THREE.Vector3(), B = new THREE.Vector3(), OPEN = 3.4, RALLY = 4;
 
 export function createArts(S) {
-  const { game, fx, time, status } = S, guardOf = (e) => { const s = status.of(e); if (s.guardMax === undefined) { s.guardMax = e.isBoss ? 170 : clamp(18 + e.maxHp * 0.55, 30, 110); s.guard = s.guardMax; s.calm = 0; s.open = 0; s.mark = 0; } return s; };
+  const { game, fx, time, status } = S, guardOf = (e) => { const s = status.of(e); if (s.guardMax === undefined) { s.guardMax = e.isBoss ? 170 : clamp(18 + e.maxHp * 0.45, 30, 130); s.guard = s.guardMax; s.calm = 0; s.open = 0; s.mark = 0; } return s; };
   const chest = (e, out = A) => out.set(e.pos.x, e.pos.y + e.height * 0.6, e.pos.z);
 
   // Guard is a second bar on every enemy. Empty it and they are open: helpless for a moment, and a heavy becomes a finisher.
@@ -49,7 +49,7 @@ export function createArts(S) {
     if (p.classId === 'stormbinder') { let n = 0; for (const q of game.entities.near(e.pos, 5.5, 'enemy')) { if (q === e || n++ > 1) continue; chest(e, A); chest(q, B); fx.beam(A, B, { color: 'stormbinder', width: 0.12, jitter: 0.4, branches: 1 }); S.strike(q, p, 7, 'storm', { knock: 0.5, weight: 0.7 }); } guard(e, 6); }
     else if (p.classId === 'bonesinger') { const y = p.yaw; time.after(0.22, () => { if (!e.alive) return; chest(e); fx.slash(A, y + 2.4, { color: 'bonesinger', radius: 1.7, arc: 1.2, tilt: 0.9, life: 0.3 }); fx.burst('feather', A, { count: 0.5 }); S.strike(e, p, 8, 'spirit', { knock: 1, weight: 0.8, burst: 'spirit' }); status.mark(e, 2.5); }); }
     else if (p.classId === 'glasswright') { const y = p.yaw; time.after(0.3, () => { if (!e.alive) return; chest(e); fx.slash(A, y, { color: 'glasswright', radius: 2, arc: 1.5, tilt: -0.7, life: 0.3 }); S.strike(e, p, power * 0.45, 'glass', { knock: 1, weight: 0.8, burst: 'glass' }); }); }
-    else for (const q of game.players) if (!q.downed && flat(q.pos, p.pos) < 14) { q.hp = Math.min(q.maxHp, q.hp + 2.5); fx.burst('heal', A.copy(q.pos).setY(q.pos.y + 0.6), { count: 0.14 }); }
+    else for (const q of game.players) if (!q.downed && flat(q.pos, p.pos) < 14) { q.hp = Math.min(q.maxHp, q.hp + 1.6); fx.burst('heal', A.copy(q.pos).setY(q.pos.y + 0.6), { count: 0.14 }); }
   }
 
   for (const p of game.players) Object.assign(p, { rally: 0, rallyLeft: 0, flow: 0, recent: [], touch: 0, touchHits: 0, slipped: false, weave: 0 });

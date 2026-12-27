@@ -5,12 +5,12 @@ export function createStatus(game, fx) {
     of,
     soak(e, sec = 6) { of(e).soaked = Math.max(of(e).soaked, sec); },
     mark(e, sec = 10) { of(e).marked = Math.max(of(e).marked, sec); },
-    slow(e, scale, sec) { const s = of(e); s.slow = s.slowed > 0 ? Math.min(s.slow, scale) : scale; s.slowed = Math.max(s.slowed, sec); },
+    slow(e, scale, sec) { if (e.isBoss) scale = 1 - (1 - scale) * 0.25; const s = of(e); s.slow = s.slowed > 0 ? Math.min(s.slow, scale) : scale; s.slowed = Math.max(s.slowed, sec); },
     // Wet means soaked by magic or standing in the level's water.
     wet: (e) => (e.fx?.soaked || 0) > 0 || e.pos.y < game.world.waterLevel,
     marked: (e) => (e.fx?.marked || 0) > 0,
-    // Moves an enemy without the slow undoing it. Bosses are too heavy.
-    shove(e, dx, dz) { if (e.isBoss) return; e.pos.x += dx; e.pos.z += dz; game.world.collide(e.pos, e.radius); const s = of(e); s.lx += dx; s.lz += dz; },
+    // Moves an enemy without the slow undoing it. Bosses feel a quarter of any slow or pull.
+    shove(e, dx, dz) { if (e.isBoss) { dx *= 0.25; dz *= 0.25; } e.pos.x += dx; e.pos.z += dz; game.world.collide(e.pos, e.radius); const s = of(e); s.lx += dx; s.lz += dz; },
     update(dt) {
       for (const e of game.entities.list) {
         const s = e.fx; if (!s || e.team !== 'enemy') continue;

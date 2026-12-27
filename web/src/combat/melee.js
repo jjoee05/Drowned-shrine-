@@ -16,9 +16,11 @@ export function createMelee(S) {
   }
   function start(p, name, setState) {
     const m = WEAPONS[p.classId].moves[name]; if (!m || p.stamina < m.cost * 0.5) return false;
-    p.stamina = Math.max(0, p.stamina - m.cost); p.state = ''; setState(p, m.pose || name); p.move = m; p.moveName = name; p.charge = 0; p.struck = 0; p.aimAt = assist(p, m.reach + 2.6); if (!p.aimAt && p.wish.len > 0.1) p.yaw = p.wish.yaw; if (m.weight > 1.5) fx.gather(p, p.classId, m.weight * 7, m.at, 0.18 + m.weight * 0.14); return true;
+    p.stamina = Math.max(0, p.stamina - m.cost); p.state = ''; setState(p, m.pose || name); p.move = m; p.moveName = name; p.charge = 0; p.struck = 0; ribbon(p, m); p.aimAt = assist(p, m.reach + 2.6); if (!p.aimAt && p.wish.len > 0.1) p.yaw = p.wish.yaw; if (m.weight > 1.5) fx.gather(p, p.classId, m.weight * 7, m.at, 0.18 + m.weight * 0.14); return true;
   }
   const spread = new THREE.Vector3();
+  // A ribbon on the real blade, from wind-up to follow-through.
+  function ribbon(p, m) { const s = game.characters?.models?.[p.index]?.sockets; if (!s?.weapon || m.whip !== undefined) return; const o = { color: p.classId, width: 0.05 + m.weight * 0.03, life: 0.16 + m.weight * 0.03, gain: 1.5 }, a = fx.trail(s.weapon, o), b = m.twin && s.offhand ? fx.trail(s.offhand, o) : null, id = p.swingId = (p.swingId || 0) + 1; S.actors.add({ update: () => p.swingId !== id || p.move !== m || p.stateTime > m.at + 0.2, dispose() { a.stop(); b?.stop(); } }); }
   // Runs one frame of a swing. Returns true when it is over.
   function swing(p, dt, move) {
     const m = moveOf(p), t = p.stateTime, before = t < m.at;

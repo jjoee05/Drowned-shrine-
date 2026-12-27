@@ -47,6 +47,9 @@ export function createStrips(game) {
     const s = take(); s.kind = 'beam'; s.a.copy(a); s.b.copy(b); s.color.set(tint(o.color ?? 'stormbinder')); s.life = o.life ?? 0.22; s.width = o.width ?? 0.16; s.jitter = o.jitter ?? 0; s.solid = o.solid ?? 0; s.sag = o.sag || 0; s.bend = o.bend || 0; s.grow = o.grow || 0; s.tusk = o.tusk || 0; s.gain = o.gain ?? 1.6; s.follow = o.follow || null; jag(s);
     return s;
   }
+  // Part of a circle that opens over the ground. With hold it stays at full size until the end.
+  function hoop(c, o) { const s = take(); s.kind = 'hoop'; s.a.copy(c); s.color.set(tint(o.color ?? 'safe')); s.life = o.life; s.age = -o.delay; s.width = o.width; s.gain = o.gain; s.jitter = 0; s.n = PER; s.a0 = o.a0; s.a1 = o.a1; s.r0 = o.r0; s.r1 = o.r1; s.hold = o.hold || 0; return s; }
+  function drape(s) { const k = s.hold ? 1 - (1 - Math.min(1, s.age / s.hold)) ** 3 : 1 - (1 - s.age / s.life) ** 2.4, r = s.r0 + (s.r1 - s.r0) * k, h = game.world.heightAt, w = game.world.waterLevel ?? -99; for (let i = 0; i < PER; i++) { const a = s.a0 + (s.a1 - s.a0) * i / (PER - 1), x = s.a.x + Math.cos(a) * r, z = s.a.z + Math.sin(a) * r; s.pts[i * 3] = x; s.pts[i * 3 + 1] = Math.max(h(x, z), w) + 0.12; s.pts[i * 3 + 2] = z; } }
   function trail(obj, o = {}) { const s = take(); s.kind = 'trail'; s.obj = obj; s.n = 0; s.color.set(tint(o.color ?? 'stormbinder')); s.life = o.life ?? 0.25; s.width = o.width ?? 0.2; s.solid = o.solid ?? 0; s.gain = o.gain ?? 1.2; s.lift = o.lift || 0; return { color(from, to, k) { s.color.set(tint(from)).lerp(MIX.set(tint(to)), k); }, stop() { s.stopped = true; s.age = 0; s.obj = null; } }; }
   let at = 0;
   function vert(s, i, wd, k, tx, ty, tz) {
@@ -56,7 +59,8 @@ export function createStrips(game) {
     at = 0;
     for (const s of pool) {
       if (!s.on) continue; s.age += dt;
-      if (s.kind === 'beam') { if (s.age >= s.life) { s.on = false; continue; } if (s.follow) { s.follow(s); jag(s); } s.next -= dt; if (s.next <= 0 && s.jitter && !s.follow) { s.next = 0.045; jag(s); } }
+      if (s.kind === 'hoop') { if (s.age < 0) continue; if (s.age >= s.life) { s.on = false; continue; } drape(s); }
+      else if (s.kind === 'beam') { if (s.age >= s.life) { s.on = false; continue; } if (s.follow) { s.follow(s); jag(s); } s.next -= dt; if (s.next <= 0 && s.jitter && !s.follow) { s.next = 0.045; jag(s); } }
       else {
         if (s.stopped && s.age >= s.life) { s.on = false; s.obj = null; continue; }
         s.next -= dt;
@@ -64,15 +68,15 @@ export function createStrips(game) {
       }
       let shown = s.n; if (s.grow && s.age < s.grow) { const g = 1 - (1 - s.age / s.grow) ** 2; shown = Math.max(2, Math.ceil(g * s.n)); }
       if (s.n < 2 || at + s.n * 2 + 4 > MAX_PTS * 2) continue;
-      const fade = s.kind === 'beam' ? 1 - (s.age / s.life) ** 2 : s.stopped ? 1 - s.age / s.life : 1, flick = s.jitter ? 0.7 + Math.random() * 0.5 : 1;
+      const fade = s.kind === 'hoop' ? (s.hold ? Math.min(1, (s.life - s.age) * 2) : 1 - s.age / s.life) : s.kind === 'beam' ? 1 - (s.age / s.life) ** 2 : s.stopped ? 1 - s.age / s.life : 1, flick = s.jitter ? 0.7 + Math.random() * 0.5 : 1;
       for (let i = 0; i < shown; i++) {
         const p = Math.max(0, i - 1) * 3, q = Math.min(shown - 1, i + 1) * 3; let x = s.pts[q] - s.pts[p], y = s.pts[q + 1] - s.pts[p + 1], z = s.pts[q + 2] - s.pts[p + 2]; const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l;
-        const t = i / (shown - 1), taper = s.tusk ? (1 - t) ** 0.7 * (1 + 0.22 * Math.max(0, 1 - t * 7)) : s.kind === 'trail' ? (1 - t) * Math.min(1, 0.15 + i * 0.4) : Math.min(1, Math.min(t, 1 - t) * 6 + 0.25), k = fade * flick * s.gain * (s.kind === 'trail' ? 1 - t : 1);
+        const t = i / (shown - 1), taper = s.kind === 'hoop' ? 1 : s.tusk ? (1 - t) ** 0.7 * (1 + 0.22 * Math.max(0, 1 - t * 7)) : s.kind === 'trail' ? (1 - t) * Math.min(1, 0.15 + i * 0.4) : Math.min(1, Math.min(t, 1 - t) * 6 + 0.25), k = fade * flick * s.gain * (s.kind === 'trail' ? 1 - t : 1);
         if (i === 0) vert(s, i, 0, k, x, y, z); vert(s, i, s.width * taper * (0.5 + 0.5 * fade), k, x, y, z); if (i === shown - 1) vert(s, i, 0, k, x, y, z);
       }
     }
     mesh.visible = at > 0; geo.setDrawRange(0, Math.max(0, at / 2 - 1) * 6);
     if (at) { buf.clearUpdateRanges(); buf.addUpdateRange(0, at * V); buf.needsUpdate = true; }
   }
-  return { mesh, beam, trail, update, clear() { for (const s of pool) { s.on = false; s.obj = null; } mesh.visible = false; } };
+  return { mesh, beam, hoop, trail, update, clear() { for (const s of pool) { s.on = false; s.obj = null; } mesh.visible = false; } };
 }
