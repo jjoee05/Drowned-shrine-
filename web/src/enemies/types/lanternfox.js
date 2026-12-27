@@ -1,5 +1,6 @@
 // Lantern Fox: a marsh spirit that lies. It draws back, waits for you to flinch, and only strikes after the star. Teaches patience.
 import { PALETTE as P, ease } from '../../core/art.js';
+import { stamp } from '../kit/great.js';
 import { fourLegs } from '../kit/animator.js';
 import { yawTo } from '../mob.js';
 import * as THREE from 'three';
@@ -46,7 +47,7 @@ function* ember(e, k) {
 }
 export default {
   name: 'Lantern Fox', hp: 85, radius: 0.48, height: 1.45, speed: 5.2, dmg: 14, reach: 1.35, space: 5, rest: 2, gait: 1.7, topple: 'side', thick: 0.14, poise: 30, flinch: 0.4, essence: 7, scrap: 4, circle: 0.7, turn: 8, build, poses, skin: { moss: 0, mud: 0.45, bump: 0.02, scale: 1.8, rimGain: 0.16 },
-  attacks: [{ run: trick, max: 4.8, weight: 3 }, { run: ember, min: 4.5, max: 12, weight: 1.6, free: true }], stop(e) { e.hop = 0; e.fury = 1; },
+  attacks: [{ run: stamp(poses.pounce, poses.bow), max: 7, weight: 1.6, big: true }, { run: trick, max: 4.8, weight: 3 }, { run: ember, min: 4.5, max: 12, weight: 1.6, free: true }], stop(e) { e.hop = 0; e.fury = 1; },
   siege: (e, k) => k.strike(e, { back: poses.bow, hit: poses.pounce, bone: 'head', wind: 0.6, reach: 1.35, arc: 1, parry: false }),
   animate(e, A, w) { fourLegs(A, w, Math.min(1, w), { stride: 0.65, bob: 0.06 }); const s = A.sway, b = Math.sin(A.time * 1.8); A.set('neck', b * 0.04 - 0.12 + w * 0.2, Math.sin(A.time * 0.6) * 0.25 * (1 - w)); A.set('head', -w * 0.25, 0, Math.sin(A.time * 0.9) * 0.14 * (1 - w)); A.set('earl', Math.sin(A.time * 5) > 0.93 ? -0.4 : 0); A.set('earr', Math.sin(A.time * 4.3 + 2) > 0.94 ? -0.4 : 0); for (let i = 0; i < 6; i++) A.set('t' + i, s.x * -0.16 - w * 0.1 + Math.sin(A.time * 1.6 - i * 0.6) * 0.06, 0, s.z * 0.2 + Math.sin(A.time * 1.2 - i * 0.7) * 0.12); A.set('lamp', s.x * 0.6 + Math.sin(A.time * 2.2) * 0.12, 0, s.z * -0.8); A.off[1] += e.hop || 0; },
   glow(e, k) { if (e.age < 0.4) return; e.anim.world('lamp', V, 0, -0.18, 0.08); k.marks.dot(V, 0.75 + 0.05 * Math.sin(e.anim.time * 7), P.danger, 0.9 * (e.fury ?? 1)); },
