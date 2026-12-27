@@ -20,17 +20,20 @@ const LAYERS = [
     const crack = st(0.0, 0.07, a[1] - a[0]), chip = st(0, 0.12, b[1] - b[0]); const h = (0.3 + 0.35 * a[2] + 0.2 * b[2] * chip) * (0.35 + 0.65 * crack) + 0.2 * n; return [h, 0.25 + 0.35 * n + 0.22 * a[2] + 0.15 * crack, fbm(u * 3, v * 3, { seed: 8, wrap: 3 })]; }; },
   () => { const p = cells(21, 26), c = cells(22, 7); return (i, o, u, v) => { // 3 moss cushions
     const wx = noise(u * 16, v * 16, 2, 16) * 0.5, a = worley(p, 26, u * 26 + wx, v * 26 + wx), b = worley(c, 7, u * 7 + wx, v * 7), n = fbm(u * 32, v * 32, { seed: 9, wrap: 32, octaves: 4 }), h = (1 - b[0]) * 0.5 + (1 - a[0]) * 0.3 + n * 0.25; return [h, 0.15 + h * 0.65 + n * 0.15, b[2]]; }; },
-  () => { const p = cells(31, 7); return (i, o, u, v) => { // 4 worn flagstones, irregular and mossy at the joints
-    const wx = fbm(u * 6, v * 6, { seed: 41, wrap: 6, octaves: 4 }) * 0.5, wy = fbm(u * 6, v * 6, { seed: 42, wrap: 6, octaves: 4 }) * 0.5, row = Math.floor(v * 6 + wy * 0.25), off = (row % 2) * 0.5, X = u * 4 + off + wx * 0.2, Y = v * 6 + wy * 0.25, fx = X - Math.floor(X), fy = Y - Math.floor(Y), e = Math.min(Math.min(fx, 1 - fx) * 1.5, Math.min(fy, 1 - fy)), id = p[((row + 7) % 7) * 7 + ((Math.floor(X) % 4) + 4) % 4][2], n = fbm(u * 16, v * 16, { seed: 43, wrap: 16, octaves: 5 }), g = st(0.02, 0.085 + n * 0.05, e), pit = st(0.7, 0.62, fbm(u * 40, v * 40, { seed: 44, wrap: 40, octaves: 3 }));
-    return [(0.45 + 0.25 * id + n * 0.18) * g * (0.85 + 0.15 * pit), 0.3 + id * 0.3 + n * 0.3 - 0.1 * (1 - pit), 1 - g]; }; },
+  () => { const p = cells(31, 6), c = cells(33, 20); return (i, o, u, v) => { // 4 old flagstones: every one a different size, chipped, joints full of moss. Slot 3 is the slab's own number
+    const wx = fbm(u * 6, v * 6, { seed: 41, wrap: 6, octaves: 4 }) - 0.5, wy = fbm(u * 6, v * 6, { seed: 42, wrap: 6, octaves: 4 }) - 0.5, a = worley(p, 6, u * 6 + wx * 0.55, v * 6 + wy * 0.55), b = worley(c, 20, u * 20 + wx, v * 20 + wy), id = a[2], n = fbm(u * 16, v * 16, { seed: 43, wrap: 16, octaves: 5 }), gap = a[1] - a[0], g = st(0.03, 0.13 + n * 0.05, gap), chip = b[2] > 0.82 ? st(0.3, 0.1, b[0]) * st(0.4, 0.15, gap) : 0;
+    return [(0.42 + 0.3 * id + n * 0.2) * g * (1 - chip * 0.45), 0.24 + id * 0.36 + n * 0.32 - chip * 0.12, 1 - g, id]; }; },
+  () => (i, o, u, v) => { // 5 machine floor: hexagonal plates with an inner groove, worn at the rims
+    const S = 6, X = u * S, Y = v * S * 2 / 1.7320508 * 0.8660254 * 1, r = 1.1547005, q = [X, Y * r]; let best = 9, id = 0; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const yy = Math.round(Y) + b, xx = Math.round(X - (((yy % 2) + 2) % 2) * 0.5) + a, cx = xx + (((yy % 2) + 2) % 2) * 0.5, dx = Math.abs(X - cx), dy = Math.abs(Y - yy) * 0.8660254, d = Math.max(dx, dx * 0.5 + dy * 0.8660254); if (d < best) { best = d; id = noise(((xx % S) + S) % S * 3.7, ((yy % 6) + 6) % 6 * 5.3, 9); } }
+    const n = fbm(u * 24, v * 24, { seed: 47, wrap: 24, octaves: 4 }), g = st(0.5, 0.455, best), groove = st(0.022, 0.0, Math.abs(best - 0.33)) * (id > 0.45 ? 1 : 0); return [(0.55 + 0.22 * id + n * 0.12) * g - groove * 0.2, 0.28 + id * 0.36 + n * 0.28 - groove * 0.15, 1 - g, id]; },
 ];
 export function groundTextures() {
   if (cache) return cache;
   const D = LAYERS.length, col = new Uint8Array(N * N * 4 * D), nor = new Uint8Array(N * N * 4 * D);
   LAYERS.forEach((make, L) => {
     const f = make(), hh = new Float32Array(N * N), base = L * N * N * 4;
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const o = j * N + i, r = f(i, o, i / N, j / N); hh[o] = r[0]; col[base + o * 4] = r[1] * 255; col[base + o * 4 + 1] = r[2] * 255; col[base + o * 4 + 2] = r[0] * 255; col[base + o * 4 + 3] = 255; }
-    const S = [2.2, 3.2, 5, 3, 5][L]; const g = (i, j) => hh[((j + N) % N) * N + ((i + N) % N)];
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const o = j * N + i, r = f(i, o, i / N, j / N); hh[o] = r[0]; col[base + o * 4] = r[1] * 255; col[base + o * 4 + 1] = r[2] * 255; col[base + o * 4 + 2] = r[0] * 255; col[base + o * 4 + 3] = r[3] === undefined ? 255 : r[3] * 255; }
+    const S = [2.2, 3.2, 5, 3, 5, 4][L]; const g = (i, j) => hh[((j + N) % N) * N + ((i + N) % N)];
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const o = base + (j * N + i) * 4, dx = (g(i + 1, j) - g(i - 1, j)) * S, dy = (g(i, j + 1) - g(i, j - 1)) * S; nor[o] = Math.min(255, Math.max(0, 128 - dx * 127)); nor[o + 1] = Math.min(255, Math.max(0, 128 - dy * 127)); let ao = 0; for (const [a, b] of [[6, 0], [-6, 0], [0, 6], [0, -6]]) ao += Math.max(0, g(i + a, j + b) - g(i, j)); nor[o + 2] = 255 * Math.max(0.25, 1 - ao * 0.75); nor[o + 3] = 255; }
   });
   const make = (d) => { const t = new THREE.DataArrayTexture(d, N, N, D); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; };

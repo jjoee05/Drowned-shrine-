@@ -8,13 +8,22 @@ import { createSeals } from './seals.js';
 import { read, choose } from '../boss.js';
 import { fourLegs } from '../kit/animator.js';
 import { flat, yawTo, wrap } from '../mob.js';
-export const TUNE = { hp: 10000, moonAt: 0.66, machineAt: 0.5, shielded: 0.5, exposed: 1.4, poise: 230, fall: 4.5, haste: [1, 1, 1.08, 1.28], rest: [0, 1.5, 1.3, 0.75], arena: 24 };
+export const TUNE = {
+  hp: 9500, dmg: 1.05, guard: 1000, armour: 0.5, press: 60, // standing it shrugs off half, and more the longer it is pressed above `press` damage a second. Knocked down it takes `exposed`. So the fall is the window, for every pair alike
+  moonAt: 0.66, machineAt: 0.5, // phase thresholds, as a share of health
+  shield: 0.05, perSeal: 0.08, tires: 90, drink: 0.1, // phase two: damage let through, added per lit seal, and after `tires` seconds the moon burns out and heals Vael
+  exposed: 1.4, fall: 4.5, haste: [1, 1, 1.08, 1.28], rest: [0, 1.5, 1.3, 0.75], arena: 24, gentle: 0.7,
+};
+const memory = { met: false, losses: 0 }; // lasts until the game closes: later tries skip the long entrance
 const HOOF = ['hl3', 'hr3', 'fl3', 'fr3'], V = new THREE.Vector3(), C = new THREE.Vector3();
 const surface = (k, x, z) => Math.max(k.game.world.heightAt(x, z), k.game.world.waterLevel ?? -99);
 const say = (k) => (t, s = 3) => k.game.ui?.say?.(t, s);
 
 function look(b, k, fn, sec) { // Shared cutscene camera. Always given back.
   const r = k.game.cameras.rigs; let t = 0; for (const q of r) q.override = (cam, dt) => { if (q === r[0]) t += dt; fn(cam, t, q === r[1] ? 1 : -1); }; b.watch = true; return () => { for (const q of r) q.override = null; b.watch = false; };
+}
+function* quickEntrance(b, k) { // A second try starts almost at once.
+  b.locked = true; b.lamp = 1; b.anim.to(K.call, 0.6, ease.out); const y = surface(k, b.pos.x, b.pos.z); let t = 0, roar = false; while (t < 1.9) { const dt = yield; t += dt; b.hop = -13 * (1 - ease.out(Math.min(1, t / 0.9))); if (Math.random() < dt * 12) k.fx.burst('tide', V.set(b.pos.x, y, b.pos.z), { count: 1.4, scale: 2.2, spread: 2.4 }); if (!roar && t > 0.8) { roar = true; k.game.events.emit('boss:start', { boss: b, name: VAEL.name }); k.game.events.emit('enemies:roar', { boss: b }); boom(k, b.pos.x, b.pos.z, 0.8, 40); } } b.hop = 0; b.entered = true; b.locked = false; b.anim.to(null, 0.5);
 }
 function* entrance(b, k) {
   b.locked = true; b.hop = -13; b.lamp = 0.25; b.anim.to(K.drink, 0.01); const { x, z } = b.home, y = b.pos.y;
@@ -26,13 +35,13 @@ function* entrance(b, k) {
     if (step === 0 && t > 1.4) { step = 1; boom(k, x, z, 0.5, 40); } if (step === 1 && t > 5) { step = 2; b.anim.to(K.call, 1.3, ease.inOut); }
     if (step === 2 && t > 6.2) { step = 3; k.game.events.emit('boss:start', { boss: b, name: 'Vael, the Moon-Drowned Stag' }); k.game.events.emit('enemies:roar', { boss: b }); boom(k, x, z, 1, 40); k.fx.ring(b.pos, { color: 'moon', radius: 22, life: 1.6 }); for (let i = 0; i < 5; i++) { V.set(x + Math.sin(i * 1.26) * 5, y + 0.4, z + Math.cos(i * 1.26) * 5); k.fx.burst('tide', V, { scale: 2.4, count: 1.6 }); } } if (step === 3 && t > 8.2) { step = 4; b.anim.to(null, 1.1); }
   }
-  if (step < 3) k.game.events.emit('boss:start', { boss: b, name: 'Vael, the Moon-Drowned Stag' }); b.hop = 0; b.lamp = 1; b.anim.to(null, 0.6); free(); b.free = null; b.entered = true; b.locked = false; yield* k.wait(0.5);
+  if (step < 3) k.game.events.emit('boss:start', { boss: b, name: 'Vael, the Moon-Drowned Stag' }); b.hop = 0; b.lamp = 1; b.anim.to(null, 0.6); free(); b.free = null; b.entered = memory.met = true; b.locked = false; yield* k.wait(0.5);
 }
 function* toMoon(b, k) {
   b.locked = true; b.anim.to(K.call, 0.8, ease.out); b.lamp = 3.5; k.game.events.emit('enemies:phase', { boss: b, phase: 2 }); boom(k, b.pos.x, b.pos.z, 0.8, 40); k.fx.ring(b.pos, { color: 'moon', radius: 24, life: 1.2 }); say(k)('One of you hold its gaze. The other, wake the three seals', 6); yield* k.wait(1.6); b.phase = 2; b.arena = TUNE.arena - 7; k.heal(b.home.x, b.home.z, 9); b.seals.raise(); const c = read(b, k.game); b.gaze = c?.near || null; b.lamp = 1.6; b.anim.to(null, 0.8); yield* k.wait(0.8); b.locked = false;
 }
 function* toMachine(b, k) {
-  b.locked = true; k.heal(b.home.x, b.home.z, 16); b.seals.sink(); b.gaze = null; b.phase = 3; b.arena = TUNE.arena; b.haste = TUNE.haste[3]; k.game.events.emit('enemies:phase', { boss: b, phase: 3 }); b.anim.to(K.reel, 0.4, ease.out); boom(k, b.pos.x, b.pos.z, 1, 40); let t = 0, tick = 0; const g = b.body.coatMat.userData.u; g.uEdge.value = 1.6; const i = b.body.inner.userData.u; g.uGlow.value.copy(P.danger); g.uGlowCore.value.copy(P.sun); b.anim.to(K.rear, 1.1, ease.inOut);
+  b.locked = true; b.dismiss(); if (!b.seals.done) { b.hp = Math.min(b.maxHp, b.hp + b.maxHp * TUNE.drink); k.say('The moon burns out. Vael drinks it back', 4); } else k.heal(b.home.x, b.home.z, 16); b.seals.sink(); b.gaze = null; b.phase = 3; b.arena = TUNE.arena; b.haste = TUNE.haste[3]; k.game.events.emit('enemies:phase', { boss: b, phase: 3 }); b.anim.to(K.reel, 0.4, ease.out); boom(k, b.pos.x, b.pos.z, 1, 40); let t = 0, tick = 0; const g = b.body.coatMat.userData.u; g.uEdge.value = 1.6; const i = b.body.inner.userData.u; g.uGlow.value.copy(P.danger); g.uGlowCore.value.copy(P.sun); b.anim.to(K.rear, 1.1, ease.inOut);
   while (t < 2.8) { const dt = yield; t += dt; tick -= dt; const q = Math.min(1, t / 2.4); b.burn = 0.4 * q; i.uGlow.value.lerpColors(P.moon, P.danger, q); i.uGlowCore.value.lerpColors(P.foam, P.sun, q); b.lamp = 1.5 + Math.random() * 1.2 * (1 - q); if (tick <= 0) { tick = 0.1; V.set(b.pos.x + (Math.random() - 0.5) * 2, b.pos.y + 4 + Math.random() * 3, b.pos.z + (Math.random() - 0.5) * 4); k.fx.burst('ember', V, { scale: 1.8, count: 0.8 }); } if (t > 1.5 && !b.slammed) { b.slammed = true; b.anim.to(K.stomp, 0.2, ease.in); boom(k, b.pos.x, b.pos.z, 1, 40); k.fx.ring(b.pos, { color: 'danger', radius: 18, life: 0.8 }); } }
   b.lamp = 1.2; b.anim.to(null, 0.6); yield* k.wait(0.4); b.locked = false;
 }
@@ -44,7 +53,7 @@ function* stalk(b, k, c) {
   let t = 0; const sec = TUNE.rest[b.phase] * (0.8 + Math.random() * 0.5), side = Math.random() < 0.5 ? -1 : 1, T = c.near; while (t < sec) { const dt = yield; t += dt; const d = flat(T.pos, b.pos), y = yawTo(b.pos, T.pos), v = d > 13 ? 6 : d > 6.5 ? 3 : d < 4 ? -1.8 : 0; k.face(b, y, d > 5 ? 1.7 : 1.1, dt); b.vf = damp(b.vf, v, 3, dt); b.vs = damp(b.vs, d < 12 ? side * 1.5 : 0, 3, dt); b.pos.x += (Math.sin(b.yaw) * b.vf + Math.cos(b.yaw) * b.vs) * dt; b.pos.z += (Math.cos(b.yaw) * b.vf - Math.sin(b.yaw) * b.vs) * dt; } b.vf = b.vs = 0;
 }
 function next(b, k) {
-  if (!b.entered) return entrance(b, k); const f = b.hp / b.maxHp; if (b.phase === 1 && f <= TUNE.moonAt) return toMoon(b, k); if (b.phase === 2 && (b.seals.done || f <= TUNE.machineAt)) return toMachine(b, k);
+  if (!b.entered) return (memory.met ? quickEntrance : entrance)(b, k); const f = b.hp / b.maxHp; if (b.phase === 1 && f <= TUNE.moonAt) return toMoon(b, k); if (b.phase === 2 && (b.seals.done || b.tired > TUNE.tires)) return toMachine(b, k);
   const c = read(b, k.game); if (!c) return k.wait(0.3); if (b.phase === 2 && b.gaze) { c.near = c.far = b.gaze; c.dNear = c.dFar = flat(b.gaze.pos, b.pos); c.up = [b.gaze]; c.behind = null; }
   if ((b.beat = !b.beat)) return stalk(b, k, c); const a = choose(b, ATTACKS, c, k.game.time); if (!a) return stalk(b, k, c); k.game.events.emit('enemies:attack', { enemy: b, id: a.id }); return a.run(b, k, c);
 }
@@ -61,9 +70,9 @@ function animate(b, k, dt) {
   if (b.hop > -9 && b.gone < 0.5) { A.world('moon', V); k.marks.dot(V, 3.4 + b.shine * 0.9, P.moon, 0.1 + b.shine * 0.12); }
 }
 function update(b, dt, k) {
-  b.stagger = 0; b.hurt = Math.max(0, b.hurt - dt * 7); b.poise = Math.max(0, b.poise - dt * 2.5); if (b.locked) b.invuln = Math.max(b.invuln, 0.1);
+  b.stagger = 0; b.rate *= Math.exp(-dt / 6); b.hurt = Math.max(0, b.hurt - dt * 7); if (b.phase === 2 && !b.locked) { b.tired += dt; b.call(dt); } if (b.locked) b.invuln = Math.max(b.invuln, 0.1);
   if (b.watch) for (const p of k.game.players) p.invuln = Math.max(p.invuln, 0.2);
-  if (b.fallFor && !b.locked && !b.down) { const s = b.fallFor; b.fallFor = 0; b.poise = 0; b.hop = b.gallop = 0; k.marks.cancel(b.markId); b.markId = null; b.act = fallen(b, k, s); }
+  if (b.fallFor && !b.locked && !b.down) { const s = b.fallFor; b.fallFor = 0; b.hop = b.gallop = 0; k.marks.cancel(b.markId); b.markId = null; b.act = fallen(b, k, s); }
   if (!b.act) { b.act = next(b, k); const c = read(b, k.game); b.eye = c?.near || b.eye; } if (b.act.next(dt).done) b.act = null;
   k.keep(b); b.pos.y = damp(b.pos.y, k.game.world.heightAt(b.pos.x, b.pos.z), 8, dt); if (b.phase === 2) b.seals.update(dt); animate(b, k, dt);
 }
@@ -89,16 +98,29 @@ function* farewell(b, k) { // It kneels, the moon leaves the antlers, and the wa
 }
 export const VAEL = {
   boss: true, name: 'Vael, the Moon-Drowned Stag', hp: TUNE.hp, essence: 200, scrap: 100, update,
-  spawn(game, k, x, z, opts, { register, reward }) {
+  spawn(game, k, x, z, opts, { register }) {
     const body = createBody(false, game.render.noReflect), hp = TUNE.hp * (opts.power ?? 1);
-    const b = game.entities.add({ team: 'enemy', kind: 'boss-stag', isBoss: true, hp, maxHp: hp, radius: 2.2, height: 5.5, def: VAEL, T: VAEL, power: opts.power ?? 1, mesh: body.mesh, body, anim: body.anim, stagger: 0, phase: 1, haste: 1, lamp: 1, shine: 1, hop: -13, gallop: 0, burn: 0, gone: 0, lift: 0, hurt: 0, poise: 0, fallFor: 0, vf: 0, vs: 0, turnHead: 0, wet: [], ready: {}, arena: TUNE.arena, home: { x, z }, act: null, path: null, slot: null, name: VAEL.name, reward: { essence: VAEL.essence, scrap: VAEL.scrap } });
+    const b = game.entities.add({ team: 'enemy', kind: 'boss-stag', isBoss: true, hp, maxHp: hp, radius: 2.2, height: 5.5, def: VAEL, T: VAEL, power: (opts.power ?? 1) * TUNE.dmg * (game.save.data.gentle ? TUNE.gentle : 1), mesh: body.mesh, body, anim: body.anim, stagger: 0, phase: 1, haste: 1, lamp: 1, shine: 1, hop: -13, gallop: 0, burn: 0, gone: 0, lift: 0, hurt: 0, fallFor: 0, rate: 0, tired: 0, callIn: 4, adds: [], vf: 0, vs: 0, turnHead: 0, wet: [], ready: {}, arena: TUNE.arena, home: { x, z }, act: null, path: null, slot: null, name: VAEL.name, reward: { essence: VAEL.essence, scrap: VAEL.scrap } });
     b.pos.set(x, game.world.heightAt(x, z), z); b.lx = x; b.lz = z; const c = read(b, game); b.yaw = c ? yawTo(b.pos, c.near.pos) : 0; b.invuln = 0.5; b.anim.moonBone = body.mesh.skeleton.bones.find((q) => q.name === 'moon'); b.mesh.position.copy(b.pos).y -= 20; game.scene.add(b.mesh); const leave = register(b);
     k.say = say(k); k.heal = (hx, hz, r) => game.world.heal?.(hx, hz, r); k.slow = k.links.slow; k.keep = (e) => { const dx = e.pos.x - b.home.x, dz = e.pos.z - b.home.z, d = Math.hypot(dx, dz), R = b.arena - 2; if (d > R) { e.pos.x = b.home.x + dx / d * R; e.pos.z = b.home.z + dz / d * R; } };
     b.ghosts = createGhosts(b, k); b.seals = createSeals(b, k);
-    b.onHit = (h) => { b.hurt = 1; if (b.down) { b.hp -= h.amount * (TUNE.exposed - 1); } else { b.poise += h.amount * 0.35 * (h.weight ? 0.6 + h.weight * 0.4 : 1); if (b.phase === 2) b.hp += h.amount * (1 - TUNE.shielded); } const floor = b.phase === 1 ? TUNE.moonAt : b.phase === 2 ? TUNE.machineAt : 0; if (floor) b.hp = Math.max(b.hp, b.maxHp * floor - 1); else b.hp = Math.max(0, b.hp); if (b.poise > TUNE.poise && !b.locked && !b.down) b.fallFor = TUNE.fall; };
-    b.onDeath = () => { leave(); k.marks.cancel(b.markId); game.entities.remove(b); reward(b); b.act = null; b.gaze = null; b.dying = true; k.slow(0.2, 1.2); k.run(() => farewell(b, k)); };
-    b.dispose = () => { b.free?.(); b.ghosts.clear(); b.seals.clear(); b.body.dispose(); };
+    // Wears down the shared guard (job 4). When it breaks, Vael falls and everyone gets a window.
+    const own = game.combat.status?.of?.(b); if (own) { own.guardMax = own.guard = TUNE.guard; own.calm = own.open = own.mark = 0; }
+    b.crack = (n) => { const f = b.fx; if (f?.guardMax && !(f.open > 0)) f.guard = Math.max(1, f.guard - n); };
+    b.onHit = (h) => {
+      b.hurt = 1; if (b.down) b.hp -= h.amount * (TUNE.exposed - 1); else { b.rate += h.amount / 6; const hide = Math.min(1, TUNE.press / Math.max(1, b.rate)) ** 0.6; b.hp += h.amount * (1 - (b.phase === 2 ? TUNE.shield + TUNE.perSeal * b.seals.lit : TUNE.armour) * hide); }
+      // While the moon is wide open, anything thrown from range bites deeper: the Bonesinger's moment.
+      const s = h.source?.player || h.source; if (b.lamp > 1.9 && !b.down && s?.kind === 'player' && flat(s.pos, b.pos) > 7) { b.crack(20); b.anim.world('moon', V); k.fx.burst('glass', V, { color: 'moon', count: 0.7 }); }
+      const floor = b.phase === 1 ? TUNE.moonAt : b.phase === 2 ? TUNE.machineAt : 0; b.hp = Math.max(floor ? b.maxHp * floor - 1 : 0, b.hp);
+    };
+    const offs = [game.events.on('combat:open', ({ target }) => { if (target === b && !b.locked && !b.down) b.fallFor = TUNE.fall; }), game.events.on('spell:combo', () => { if (b.alive && !b.locked && !b.down) { b.crack(45); b.hurt = 1.6; k.fx.ring(b.pos, { color: 'gold', radius: 5, life: 0.4 }); } }), game.events.on('wipe', () => { if (b.alive) { memory.losses++; if (memory.losses >= 5) game.events.emit('enemies:struggle', { losses: memory.losses }); } })];
+    b.off = () => { for (const f of offs) f(); offs.length = 0; };
+    // The drowned come to the gaze: small things to pull together, and trouble for whoever is climbing.
+    b.call = (dt) => { b.adds = b.adds.filter((e) => e.alive); b.callIn -= dt; if (b.callIn > 0 || b.adds.length >= 2) return; b.callIn = 16; const a = Math.random() * 6.283; for (let i = 0; i < 2; i++) { const e = game.enemies.spawn('husk', b.home.x + Math.sin(a + i * 0.5) * 16, b.home.z + Math.cos(a + i * 0.5) * 16, { power: 0.6 }); e.reward = { essence: 0, scrap: 0 }; e.def = Object.assign(Object.create(e.def), e.reward); b.adds.push(e); } };
+    b.dismiss = () => { for (const e of b.adds) if (e.alive) { e.invuln = 0; game.entities.damage(e, { amount: 1e6, source: null, type: 'tide', parryable: false }); } b.adds = []; };
+    b.onDeath = () => { memory.losses = 0; b.off(); b.dismiss(); leave(); k.marks.cancel(b.markId); game.entities.remove(b); b.act = null; b.gaze = null; b.dying = true; k.slow(0.2, 1.2); k.run(() => farewell(b, k)); };
+    b.dispose = () => { b.off(); b.free?.(); b.ghosts.clear(); b.seals.clear(); b.body.dispose(); };
     k.boss = b; return b;
   },
-  cleanup: disposeBlueprint,
+  memory, cleanup: disposeBlueprint,
 };
