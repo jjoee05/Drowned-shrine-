@@ -10,6 +10,8 @@ export function createWarm(S) {
     if (!ball.attributes.color) ball.setAttribute('color', new THREE.BufferAttribute(new Float32Array(ball.attributes.position.count * 3).fill(1), 3));
     add(crystal({ facets: true, part: 'edge' })); add(crystal({ facets: false, part: 'edge' })); add(crystal({ flat: false })); add(crystal({ vertexColors: true, color: 'parry' }));
     const inst = new THREE.InstancedMesh(tiny, crystal({ facets: true, part: 'edge' }), 1); inst.frustumCulled = false; root.add(inst); add(S.waters()); add(S.tears()); add(paneMaterial()); root.scale.setScalar(0.0005);
+    // Echo wears the same crystal on a jointed body, which is a shader of its own.
+    const n = ball.attributes.position.count, jointed = ball.clone(); jointed.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(n * 4), 4)); jointed.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(n * 4).map((_, i) => (i % 4 ? 0 : 1)), 4)); const bone = new THREE.Bone(), body = new THREE.SkinnedMesh(jointed, crystal({ opacity: 0.4, flat: true, color: 'glasswright', part: 'dark' })); body.add(bone); body.bind(new THREE.Skeleton([bone])); body.frustumCulled = false; body.receiveShadow = body.castShadow = true; root.add(body);
     extras = [['wolf'], ['crow', 2], ['moth', 2], ['elk'], ['elk', 2], ['leviathan'], ['bell']].map(([k, herd]) => { const g = makeGhost(game, k, 'bonesinger', 0.0005, herd); g.fade(1); return g; });
   }
   return {
