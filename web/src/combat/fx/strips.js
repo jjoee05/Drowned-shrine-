@@ -70,10 +70,13 @@ export function createStrips(game) {
   function drape(s) { const k = s.hold ? 1 - (1 - Math.min(1, s.age / s.hold)) ** 3 : 1 - (1 - s.age / s.life) ** 2.4, r = s.r0 + (s.r1 - s.r0) * k, h = game.world.heightAt, w = game.world.waterLevel ?? -99; for (let i = 0; i < PER; i++) { const a = s.a0 + (s.a1 - s.a0) * i / (PER - 1), x = s.a.x + Math.cos(a) * r, z = s.a.z + Math.sin(a) * r; s.pts[i * 3] = x; s.pts[i * 3 + 1] = Math.max(h(x, z), w) + 0.12; s.pts[i * 3 + 2] = z; } }
   function trail(obj, o = {}) { const s = take(); s.kind = 'trail'; s.obj = obj; s.n = 0; s.color.set(tint(o.color ?? 'stormbinder')); s.life = o.life ?? 0.25; s.width = (o.width ?? 0.2) * (o.solid ? 1 : 1.7); s.solid = o.solid ?? 0; s.gain = o.gain ?? 1.2; s.lift = o.lift || 0; s.grip = o.grip || null; s.blade = !!o.grip; return { color(from, to, k) { s.color.set(tint(from)).lerp(MIX.set(tint(to)), k); }, stop() { s.stopped = true; s.age = 0; s.obj = null; s.grip = null; } }; }
   // A trail keeps its last four true positions and curves through them, so a fast blade draws an arc, never corners.
+  // A trail is a chain of knots with a curve through them: the last two spans are redrawn as the tip moves on, so a fast swing is an arc and never a row of corners.
+  function curve(r, p, to, D, i0, i1, i2, i3, lead) {
+    for (let k = 0; k < 3; k++) { const b = r[i1 + k], c = r[i2 + k], d = r[i3 + k], a = lead ? p[k] : r[i0 + k]; for (let j = 0; j < D; j++) { const t = j / D; p[(to + j) * 3 + k] = 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); } }
+  }
   function knot(s, r = s.raw, p = s.pts, at = tmp, last = true) {
-    if (!s.n) { for (let i = 0; i < 4; i++) at.toArray(r, i * 3); for (let i = 0; i < 6; i++) at.toArray(p, i * 3); if (last) s.n = 6; return; }
-    r.copyWithin(3, 0, 9); at.toArray(r, 0); p.copyWithin(15, 6, (PER - 3) * 3); if (last) s.n = Math.min(PER, s.n + 3);
-    for (let k = 0; k < 3; k++) { const a = r[k], b = r[3 + k], c = r[6 + k], d = r[9 + k]; p[3 + k] = a; p[6 + k] = b; for (let j = 1; j < 3; j++) { const t = j / 3; p[6 + j * 3 + k] = 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); } p[15 + k] = c; }
+    const D = s.blade ? 4 : 3, start = 2 + 2 * D; if (!s.n) { for (let i = 0; i < 4; i++) at.toArray(r, i * 3); for (let i = 0; i < start; i++) at.toArray(p, i * 3); if (last) s.n = start; return; }
+    r.copyWithin(3, 0, 9); at.toArray(r, 0); p.copyWithin((1 + 2 * D) * 3, (1 + D) * 3, (PER - D) * 3); if (last) s.n = Math.min(PER, s.n + D); curve(r, p, 1 + D, D, 0, 3, 6, 9);
   }
   const low = new THREE.Vector3(); let at = 0, far = 0;
   function vert(s, i, wd, k, tx, ty, tz, mid) {
@@ -88,7 +91,7 @@ export function createStrips(game) {
       else {
         if (s.stopped && s.age >= s.life) { s.on = false; s.obj = null; continue; }
         s.next -= dt;
-        if (s.obj) { s.obj.isVector3 ? tmp.copy(s.obj) : s.obj.getWorldPosition(tmp); tmp.y += s.lift; if (s.next <= 0 || !s.n) { s.next = s.life * 3 / (PER - 1); if (s.grip) { s.grip.getWorldPosition(low); low.lerp(tmp, 0.35); knot(s, s.rawB, s.base, low, false); } knot(s); } if (s.grip) { s.grip.getWorldPosition(low); low.lerp(tmp, 0.35); low.toArray(s.base, 0); } s.pts[0] = tmp.x; s.pts[1] = tmp.y; s.pts[2] = tmp.z; }
+        if (s.obj) { s.obj.isVector3 ? tmp.copy(s.obj) : s.obj.getWorldPosition(tmp); tmp.y += s.lift; if (s.next <= 0 || !s.n) { s.next = s.life * (s.blade ? 4 : 3) / (PER - 1); if (s.grip) { s.grip.getWorldPosition(low); low.lerp(tmp, 0.35); knot(s, s.rawB, s.base, low, false); } knot(s); } if (s.grip) { s.grip.getWorldPosition(low); low.lerp(tmp, 0.35); low.toArray(s.base, 0); } s.pts[0] = tmp.x; s.pts[1] = tmp.y; s.pts[2] = tmp.z; const D = s.blade ? 4 : 3; curve(s.raw, s.pts, 1, D, 0, 0, 3, 6, true); if (s.grip) curve(s.rawB, s.base, 1, D, 0, 0, 3, 6, true); }
       }
       let shown = s.n; if (s.grow && s.age < s.grow) { const g = 1 - (1 - s.age / s.grow) ** 2; shown = Math.max(2, Math.ceil(g * s.n)); }
       if (s.n < 2 || at + s.n * 2 + 4 > MAX_PTS * 2) continue;

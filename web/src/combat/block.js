@@ -4,10 +4,10 @@ import { wrap, yawTo } from './util.js';
 export const BLOCK = { keep: 0.2, heavyKeep: 0.45, arc: 1.75, cost: 0.95, min: 18, raise: 7, drain: 23, rest: 0.7, wait: 0.35, broken: 3, walk: 0.42, reel: 0.85 }; // keep: share of the damage that still gets through. heavyKeep: from ember marks and charges. drain: stamina a second while held (a full bar lasts about 4 s). rest: how long stamina stays still after lowering it. wait, broken: seconds before it can go up again
 const STYLE = { stormbinder: 'light', bonesinger: 'shadow', glasswright: 'glass', tidecaller: 'water' };
 export function createBlock(S) {
-  const { game, fx } = S, wards = [null, null], at = [new THREE.Vector3(), new THREE.Vector3()], V = new THREE.Vector3();
+  const { game, fx } = S, wards = [null, null], at = [new THREE.Vector3(), new THREE.Vector3()], V = new THREE.Vector3(), F = new THREE.Vector3();
   const place = (p) => at[p.index].set(p.pos.x + Math.sin(p.yaw) * 0.42, p.pos.y + 1.12, p.pos.z + Math.cos(p.yaw) * 0.42);
   function lower(p) { if (!p.blocking) return; p.blocking = false; p.guardRest = BLOCK.rest; p.guardWait = Math.max(p.guardWait || 0, BLOCK.wait); wards[p.index]?.end(0.14); wards[p.index] = null; }
-  function crack(p, hit) { lower(p); p.guardWait = BLOCK.broken; p.reel = hit ? BLOCK.reel : BLOCK.reel * 0.6; S.blows.shatter(p.pos, 0.8); fx.burst('heavy', V.copy(at[p.index]), { color: p.classId, scale: 0.8 }); game.events.emit('block:break', { target: p, hit }); }
+  function crack(p, hit) { lower(p); p.guardWait = BLOCK.broken; p.reel = hit ? BLOCK.reel : BLOCK.reel * 0.6; V.copy(at[p.index]); F.set(Math.sin(p.yaw), 0.35, Math.cos(p.yaw)); fx.shape('dome', V, { style: STYLE[p.classId], color: p.classId, radius: 1.55, height: 0.9, pitch: Math.PI / 2, yaw: p.yaw, life: 0.35, from: 0.62, clear: 0.8 }); fx.burst('glass', V, { color: p.classId, dir: F, count: 1.3, scale: 0.9 }); fx.burst('crush', V, { color: p.classId, dir: F, count: 0.6, scale: 0.8 }); fx.flash(V, { color: p.classId, power: 34, range: 7, life: 0.3, up: 0 }); game.events.emit('block:break', { target: p, hit }); }
   return {
     ready: (p) => !(p.guardWait > 0) && p.stamina > BLOCK.min,
     tick(p, dt) { if (p.guardWait > 0) p.guardWait -= dt; if (p.guardRest > 0) p.guardRest -= dt; },

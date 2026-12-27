@@ -37,7 +37,7 @@ Ready-made big hits, for combat's own files: `S.blows.smite splash gate shatter 
 
 ## Block (there is no parry)
 
-Hold LB: `p.blocking` is true, hits from the front do 20% (45% from ember marks and charges) and cost stamina. Empty stamina breaks it and leaves you reeling. `damage()` returns `'block'`. Events: `block { target, hit, cost }`, `block:break { target, hit }`. The state is still named `parry` so its pose keeps working. `'parry'` never fires for players now.
+Hold LB: `p.blocking` is true, hits from the front do 20% (45% from ember marks and charges) and cost stamina. Holding it also drains 23 stamina a second (a full bar lasts about 4 s), raising it costs 7, and stamina does not come back while it is up or for 0.7 s after. Empty stamina breaks it, leaves you reeling and keeps it down for 3 s (`p.guardWait`). `block:break` has `hit: null` when it simply ran out. `damage()` returns `'block'`. Events: `block { target, hit, cost }`, `block:break { target, hit }`. The state is still named `parry` so its pose keeps working. `'parry'` never fires for players now.
 
 ## How fighting works
 
@@ -63,3 +63,7 @@ Events: `combat:open` `combat:finisher` `combat:slip` `combat:flow` `combat:wove
 ## The Moon Cannon (for job 7)
 
 `projectiles.lob({ from, to, time, source, size, blast: { radius, amount, knock, soak, guard }, onLand(pos) })` throws the shell so it lands on `to` after `time` seconds, with its muzzle flash, trail, splash, shake and rumble. Pass the player as `source` when manned, the building's entity otherwise. `fx.muzzle` and `fx.blast` also work alone. Landing sends `combat:blast { x, z, radius }`. For the landing ring use `fx.ring(pos, { kind: 'glyph', color: 'safe' })`.
+
+## A landed blow
+
+`strike()` puts one spark at the contact point, sets `p.freeze` and `e.freeze` (0.06 to 0.13 s, real time), throws the enemy along the swing and calls `stage.nudge(player, direction, power)`, which pushes only the picture. The `hit` record carries `melee: true` and `weight` 1 to 3. Weapon trails take `{ grip }` and draw the whole blade, not a ribbon behind the tip.
