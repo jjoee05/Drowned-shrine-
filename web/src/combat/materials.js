@@ -21,6 +21,7 @@ export function crystal({ color = 'glasswright', part = 'core', rim = 'glasswrig
       #endif
       outgoingLight = outgoingLight * 0.9 + (uRim * cr * 1.1 + mix(uRim, vec3(1.0), 0.65) * st * 0.55) * uPow; diffuseColor.a = clamp(diffuseColor.a + diffuseColor.a * (cr * 1.6 + st * 0.9), 0.0, 0.96) * smoothstep(0.9, 2.7, length(vViewPosition)); }
     #include <opaque_fragment>`); };
+  mat.forceSinglePass = true; // one pass, one shader, both warmed at load: two passes were built again on every cast
   mat.customProgramCacheKey = () => 'crystal' + facets; mat.crystal = u; return mat;
 }
 

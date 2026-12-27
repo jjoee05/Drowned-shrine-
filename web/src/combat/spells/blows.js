@@ -23,6 +23,6 @@ export function createBlows(S) {
     // The ground opens and something steps out of the dark.
     gate(pos, size = 1, o = {}) { const color = o.color ?? 'bonesinger'; A.copy(pos).y -= 0.1; fx.shape('vortex', A, { style: 'shadow', color, radius: 1.1 * size, height: 2.3 * size, life: 0.75, spin: 7 }); fx.shape('crown', A, { style: 'shadow', color, radius: 1.5 * size, height: 1.2 * size, life: 0.8, from: 0.25 }); fx.ring(pos, { kind: 'glyph', color, radius: 1.7 * size, life: 1 }); fx.flash(pos, { color, power: 16 * size, range: 8, life: 0.5 }); },
     // Glass going everywhere at once.
-    shatter(pos, size = 1) { A.copy(pos); fx.shape('dome', A, { style: 'glass', color: 'glasswright', radius: 2.4 * size, life: 0.5, from: 0.2 }); fx.shape('crown', A, { color: 'glasswright', radius: 1.5 * size, height: 1.3 * size, life: 0.4, from: 0.2 }); A.y += 1; fx.burst('glass', A, { count: 1.8 * size, scale: 0.9 + 0.3 * size }); fx.burst('parry', A, { color: 'glasswright', count: 0.5 * size, scale: 0.7 }); fx.flash(pos, { color: 'glasswright', power: 26 * size, range: 9, life: 0.4 }); },
+    shatter(pos, size = 1) { A.copy(pos); fx.shape('dome', A, { style: 'glass', color: 'glasswright', radius: 2.4 * size, life: 0.5, from: 0.2 }); A.y += 1; fx.burst('glass', A, { count: 2.4 * size, scale: 0.9 + 0.3 * size }); fx.burst('parry', A, { color: 'glasswright', count: 0.5 * size, scale: 0.7 }); fx.flash(pos, { color: 'glasswright', power: 26 * size, range: 9, life: 0.4 }); },
   };
 }
