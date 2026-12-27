@@ -5,7 +5,7 @@ import { block, sweep, taper, spun, rock, gem, leaves, move, loft, slab, thin, c
 export const P = (kind, geo) => ({ kind, geo });
 const flat = (v) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); return g; };
 // A roof of overlapping shingles. at(u, v) gives a point on the slope: u across, v from eave (0) to ridge (1). Each has a top and a cut front edge.
-function shingles(at, rows, cols, seed, lift = 0.12) {
+export function shingles(at, rows, cols, seed, lift = 0.12) {
   const k = rng(seed), lots = [[], [], []], a = new THREE.Vector3(), b = new THREE.Vector3(), n = new THREE.Vector3(); a.set(...at(1, 0)).sub(b.set(...at(0, 0))); n.set(...at(0, 1)).sub(b); n.cross(a).normalize(); if (n.y < 0) n.negate();
   for (let r = 0; r < rows; r++) { const c = cols(r); for (let i = 0; i < c; i++) { const v = lots[(k() * 3) | 0], u0 = (i + (r % 2) * 0.5) / c - 0.01, u1 = u0 + 1.02 / c, v0 = r / rows - 0.03 - k() * 0.04, v1 = (r + 1.12) / rows, h = lift * (0.8 + k() * 0.7), q = (u, w, up) => { const p = at(u, Math.min(1.02, w)); return [p[0] + n.x * up, p[1] + n.y * up, p[2] + n.z * up]; }, A = q(u0, v0, h), B = q(u1, v0, h * (0.8 + k() * 0.4)), C = q(u1, v1, 0.01), D = q(u0, v1, 0.01), E = q(u0, v0, -0.03), F = q(u1, v0, -0.03); v.push(...A, ...B, ...C, ...A, ...C, ...D, ...E, ...F, ...B, ...E, ...B, ...A); } }
   // The underside is one dark sheet, so nobody looks up through a roof.
@@ -13,17 +13,17 @@ function shingles(at, rows, cols, seed, lift = 0.12) {
   return [...lots.map((v, i) => P(['shingle', 'shingleB', 'shingleC'][i], lean(flat(fixUp(v))))), P('shingleC', flat(under))];
 }
 // Every top face must look up.
-const lean = (g) => { const n = g.attributes.normal; for (let i = 0; i < n.count; i++) { V.set(n.getX(i), n.getY(i) * 0.42, n.getZ(i)).normalize(); n.setXYZ(i, V.x, V.y, V.z); } return g; }, V = new THREE.Vector3(); // steeper light: slates shed moss
+export const lean = (g) => { const n = g.attributes.normal; for (let i = 0; i < n.count; i++) { V.set(n.getX(i), n.getY(i) * 0.42, n.getZ(i)).normalize(); n.setXYZ(i, V.x, V.y, V.z); } return g; }, V = new THREE.Vector3(); // steeper light: slates shed moss
 function fixUp(v, s = 1) { for (let i = 0; i < v.length; i += 9) { const ny = (v[i + 5] - v[i + 2]) * (v[i + 6] - v[i]) - (v[i + 3] - v[i]) * (v[i + 8] - v[i + 2]); if (ny * s < 0) for (let j = 0; j < 3; j++) { const t = v[i + 3 + j]; v[i + 3 + j] = v[i + 6 + j]; v[i + 6 + j] = t; } } return v; }
 const cone = (r, y0, y1, rows, n, seed) => { const out = []; for (let s = 0; s < n; s++) { const a0 = s / n * TAU, a1 = (s + 1) / n * TAU; out.push(...(shingles((u, w) => { const a = a0 + (a1 - a0) * u, q = r * (1 - w) + 0.03; return [Math.sin(a) * q, y0 + (y1 - y0) * w, Math.cos(a) * q]; }, rows, (row) => (row < rows - 1 ? 2 : 1), seed + s))); } return out; };
 // Cloth is seen from both sides.
 const two = (v) => { const out = v.slice(); for (let i = 0; i < v.length; i += 9) out.push(...v.slice(i, i + 3), ...v.slice(i + 6, i + 9), ...v.slice(i + 3, i + 6)); return flat(out); };
 const post = (x, z, h, r = 0.09, y = -0.2, seed = 1) => P('timber', move(sweep([[0, 0, 0], [0.012, h * 0.5, 0.01], [0, h, 0]], taper(r, r * 0.82), { sides: 7, seg: 4, worn: 0.012, seed }), x, y, z));
 // Sawn timber: twelve triangles, crisp edges, no two quite the same width.
-const sawn = (w, h, d, seed = 1) => { const g = new THREE.BoxGeometry(w, h, d).toNonIndexed(), p = g.attributes.position, k = rng(seed * 17 + 3), a = 1 - k() * 0.07, b = (k() - 0.5) * 0.03; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setX(i, p.getX(i) * a + b * w); g.translate(0, h / 2, 0); g.computeVertexNormals(); g.deleteAttribute('uv'); return g; };
+export const sawn = (w, h, d, seed = 1) => { const g = new THREE.BoxGeometry(w, h, d).toNonIndexed(), p = g.attributes.position, k = rng(seed * 17 + 3), a = 1 - k() * 0.07, b = (k() - 0.5) * 0.03; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setX(i, p.getX(i) * a + b * w); g.translate(0, h / 2, 0); g.computeVertexNormals(); g.deleteAttribute('uv'); return g; };
 const A = new THREE.Vector3(), B = new THREE.Vector3(), TURN = new THREE.Quaternion(), UPWARD = new THREE.Vector3(0, 1, 0);
-const beam = (a, b, r = 0.08) => { B.set(...b).sub(A.set(...a)); const l = B.length(), g = sawn(r * 1.7, l, r * 1.6, 1); g.applyQuaternion(TURN.setFromUnitVectors(UPWARD, B.normalize())); g.translate(...a); return P('timber', g); };
-const board = (w, h, d, x, y, z, seed = 1, ry = 0) => P('timber', move(sawn(w, h, d, seed), x, y, z, 0, ry));
+export const beam = (a, b, r = 0.08) => { B.set(...b).sub(A.set(...a)); const l = B.length(), g = sawn(r * 1.7, l, r * 1.6, 1); g.applyQuaternion(TURN.setFromUnitVectors(UPWARD, B.normalize())); g.translate(...a); return P('timber', g); };
+export const board = (w, h, d, x, y, z, seed = 1, ry = 0) => P('timber', move(sawn(w, h, d, seed), x, y, z, 0, ry));
 const stake = (x, h, lean, r, seed) => P('timber', move(loft([{ p: [0, -0.3, 0], s: r }, { p: [lean, h * 0.86, 0], s: r * 0.86 }, { p: [lean * 1.1, h, 0], s: 0.012 }], circle(6)), x, 0, 0, 0, seed));
 const cloth = (kind, w, h, seed, tail = 0.28) => { const v = [], N = 5, at = (i, u) => { const y = -h * i / N, s = Math.sin(i * 1.15 + seed) * 0.055 * (i / N + 0.3) + Math.sin(u * 5 + i) * 0.02; return [(u - 0.5) * w * (1 - 0.06 * i / N), y, s]; }; for (let i = 0; i < N; i++) for (let j = 0; j < 2; j++) { const a = at(i, j / 2), b = at(i, (j + 1) / 2), c = at(i + 1, j / 2), d = at(i + 1, (j + 1) / 2); if (i === N - 1) { if (j) d[1] -= tail; else c[1] -= tail; } v.push(...a, ...c, ...b, ...b, ...c, ...d); } return P(kind, two(v)); };
 
