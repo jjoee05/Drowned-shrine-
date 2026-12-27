@@ -1,23 +1,64 @@
-// PLACEHOLDER, owned by job 1. Plain forward render of each view. Keep create(), frame(), and the methods below.
+// How the whole game looks. Owned by job 1. See docs/CONTRACTS.md for what must stay.
+//   material(kind, opts)  glow(color, strength)  setMood(name, instant)  createWater({ size, level })  ripple(x, z, strength)
+//   noReflect(object)  leave small things out of mirrors        quality.level, quality.auto, stats()
 import * as THREE from 'three';
+import { atm, installChunks } from './atmosphere.js';
+import { noiseTexture } from './gpu.js';
+import { createMoods } from './moods.js';
+import { createSky } from './sky.js';
+import { createTextures } from './textures.js';
+import { createMaterials } from './materials.js';
+import { createWaterSystem } from './water.js';
+import { createPost } from './post.js';
+import { createQuality } from './quality.js';
+import { createSun } from './sun.js';
+import { dressPlaceholders } from './placeholder.js';
+
+installChunks();
+const NO_REFLECT = 1, MOOD_OF = { 'r1-l2': 'dusk', 'r1-l3': 'cave' };
+
 export function create(game) {
-  const renderer = new THREE.WebGLRenderer({ canvas: game.canvas, antialias: true, powerPreference: 'high-performance' });
-  renderer.shadowMap.enabled = true; renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  let W = 0, H = 0;
-  function resize() { W = innerWidth; H = innerHeight; renderer.setPixelRatio(1); renderer.setSize(W, H, false); }
-  addEventListener('resize', resize); resize();
-  return {
-    renderer,
-    material(kind, opts = {}) { const c = { stone: 0x8d9488, moss: 0x5f7f3b, wood: 0x6d4b33, brass: 0xb58a3e, bark: 0x4a382b, cloth: 0x33507a, bone: 0xe4dcc2, ground: 0x64803f, glass: 0xbfefff }[kind] ?? 0xffffff; return new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, ...opts }); },
-    glow(color = 0x6fe8ff, strength = 2) { return new THREE.MeshStandardMaterial({ color: 0x000000, emissive: color, emissiveIntensity: strength }); },
-    setMood() {},
-    frame(views) {
-      renderer.setScissorTest(true);
-      for (const v of views) {
-        const x = v.rect.x * W, w = v.rect.w * W, h = v.rect.h * H, y = H - v.rect.y * H - h;
-        renderer.setViewport(x, y, w, h); renderer.setScissor(x, y, w, h);
-        v.camera.aspect = w / h; v.camera.updateProjectionMatrix(); renderer.render(game.scene, v.camera);
+  const renderer = new THREE.WebGLRenderer({ canvas: game.canvas, antialias: false, stencil: false, powerPreference: 'high-performance' });
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.toneMapping = THREE.NoToneMapping; renderer.autoClear = false; renderer.setClearColor(0x000000, 0); renderer.setPixelRatio(1);
+  const gl = renderer.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info'), soft = /swiftshader|llvmpipe|software/i.test(dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : '');
+  let W = 0, H = 0; const resize = () => { W = innerWidth; H = innerHeight; renderer.setSize(W, H, false); }; addEventListener('resize', resize); resize();
+  const noiseTex = noiseTexture(), moods = createMoods(), sky = createSky(renderer, moods, noiseTex, soft), quality = createQuality(game.test || soft), { material, glow } = createMaterials(createTextures(renderer, soft));
+  const water = createWaterSystem(game, renderer, noiseTex, sky, moods), post = createPost(renderer, moods, soft), sun = createSun(game, moods), fog = new THREE.Fog(0xffffff, 1, 1000);
+  game.scene.add(sky.dome); const info = renderer.info, last = { calls: 0, triangles: 0, reflectCalls: 0, sceneCalls: 0 }; let adopted = null, dressing = null, time = 0;
+
+  // The sun, fog and sky belong to this module. Lights that a level made for itself are switched off here.
+  function adopt() {
+    adopted = game.world.level; game.scene.background = null; game.scene.fog = fog; dressing?.dispose(); dressing = null;
+    game.world.root.traverse((o) => { if (o.isDirectionalLight || o.isHemisphereLight || o.isAmbientLight) { o.visible = false; o.castShadow = false; } });
+    dressing = dressPlaceholders(game, api);
+  }
+  const api = {
+    renderer, material, glow, quality, moods, soft, sun: sun.light,
+    setMood(name, instant = false) { moods.set(name, instant); },
+    get mood() { return moods.name; },
+    createWater: water.createWater, ripple: water.ripple,
+    noReflect(o) { o.traverse((c) => c.layers.set(NO_REFLECT)); return o; },
+    load(id) { const L = game.world.level; moods.set(L.mood || MOOD_OF[id] || (L.kind === 'boss' ? 'boss' : 'day'), true); adopt(); },
+    unload() { dressing?.dispose(); dressing = null; adopted = null; },
+    stats: () => ({ level: quality.level, scale: quality.now.scale, frameMs: +quality.ms.toFixed(2), ...last, textures: info.memory.textures, geometries: info.memory.geometries, programs: info.programs.length }),
+    frame(views, dt) {
+      const auto = info.autoReset; info.autoReset = false; if (auto) info.reset(); const c0 = info.render.calls, t0 = info.render.triangles, q = quality.now;
+      quality.tick(performance.now()); if (adopted !== game.world.level) adopt(); if (game.scene.fog !== fog) { game.scene.fog = fog; game.scene.background = null; }
+      dt = Math.min(dt || 0, 0.1); if (!game.paused) time += dt; else dt = 0;
+      moods.update(dt); atm[3] = time; const w = game.world.wind; atm[32] = w?.x ?? 0.75; atm[33] = w?.z ?? 0.5; atm[34] = w?.gust ?? Math.max(0, Math.sin(time * 0.7)) * 0.5;
+      for (let i = 0; i < 2; i++) { const p = game.players[i].pos; atm[40 + i * 4] = p.x; atm[41 + i * 4] = p.y; atm[42 + i * 4] = p.z; }
+      renderer.setScissorTest(false); water.update(dt); sky.update(dt, time); game.scene.environment = sky.env; game.scene.environmentIntensity = moods.now.ambient * moods.now.envBoost; last.reflectCalls = last.sceneCalls = 0;
+      sun.plan(views);
+      for (let i = 0; i < views.length; i++) {
+        const v = views[i], cam = v.camera, r = v.rect, rx = Math.round(r.x * W), rw = Math.round((r.x + r.w) * W) - rx, ry = Math.round((1 - r.y - r.h) * H), rh = Math.round(r.h * H), sw = Math.max(8, Math.round(rw * q.scale)), sh = Math.max(8, Math.round(rh * q.scale));
+        cam.layers.enable(NO_REFLECT); cam.aspect = rw / rh; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+        let c = info.render.calls; water.reflect(i, cam, Math.round(sw * q.refl), Math.round(sh * q.refl), q.every); last.reflectCalls += info.render.calls - c;
+        sun.aim(i, renderer); water.bind(i, sun.light); const rt = post.begin(sw, sh, soft ? 0 : q.samples); c = info.render.calls;
+        renderer.setRenderTarget(rt); renderer.clear(); renderer.render(game.scene, cam); last.sceneCalls += info.render.calls - c;
+        post.finish(cam, sun.light, { x: rx, y: ry, w: rw, h: rh }, soft ? { ...q, fxaa: true } : q, time);
       }
+      last.calls = info.render.calls - c0; last.triangles = info.render.triangles - t0; info.autoReset = auto;
     },
   };
+  return api;
 }
