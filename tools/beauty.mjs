@@ -3,10 +3,10 @@ import { createRequire } from 'node:module'; import { execSync } from 'node:chil
 const need = createRequire(import.meta.url); let pw; try { pw = need('playwright'); } catch { pw = need(execSync('npm root -g').toString().trim() + '/playwright'); }
 // scene, seconds to settle, optional pose. dist and yaw move both player cameras.
 const SHOTS = {
-  'home-day': { scene: 'home', yaw: 0.3, pitch: 0.22, dist: 9 }, 'home-raid': { scene: 'home', raid: 6, yaw: -0.4, pitch: 0.3, dist: 9 },
-  'marsh-vista': { scene: 'r1-l1', yaw: 0, pitch: 0.12, dist: 8 }, 'marsh-close': { scene: 'r1-l1', yaw: 2.4, pitch: 0.1, dist: 3.2 },
-  'stair-vista': { scene: 'r1-l2', yaw: 0, pitch: 0.12, dist: 8 }, 'machine-vista': { scene: 'r1-l3', yaw: 0, pitch: 0.12, dist: 8 },
-  fight: { scene: 'r1-l1', fight: true, yaw: 0.5, pitch: 0.28, dist: 7 }, 'boss-arena': { scene: 'r1-boss', fight: true, yaw: 0, pitch: 0.15, dist: 9 },
+  'home-day': { scene: 'home', yaw: 0.3, pitch: 0.16, dist: 3.6 }, 'home-raid': { scene: 'home', raid: 6, yaw: -0.4, pitch: 0.3, dist: 9 },
+  'marsh-vista': { scene: 'r1-l1', yaw: 0, pitch: 0.12, dist: 3.6 }, 'marsh-close': { scene: 'r1-l1', yaw: 2.4, pitch: 0.1, dist: 3.2 },
+  'stair-vista': { scene: 'r1-l2', yaw: 0, pitch: 0.12, dist: 3.6 }, 'machine-vista': { scene: 'r1-l3', yaw: 0, pitch: 0.12, dist: 3.6 },
+  fight: { scene: 'r1-l1', fight: true, yaw: 0.5, pitch: 0.2, dist: 3.6 }, 'boss-arena': { scene: 'r1-boss', fight: true, yaw: 0, pitch: 0.15, dist: 9 },
   'classes-a': { scene: 'home', classes: ['stormbinder', 'bonesinger'], yaw: 2.7, pitch: 0.08, dist: 3.4 }, 'classes-b': { scene: 'home', classes: ['glasswright', 'tidecaller'], yaw: 2.7, pitch: 0.08, dist: 3.4 },
 };
 const only = process.argv[2]; mkdirSync('shots/beauty', { recursive: true });

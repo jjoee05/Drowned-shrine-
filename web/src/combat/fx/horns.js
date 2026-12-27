@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { noise } from '../../core/art.js';
 import { PALETTE } from '../colors.js';
-const CAP = 28, ROWS = 16, SIDES = 12;
+const CAP = 44, ROWS = 16, SIDES = 12;
 
 function horn() {
   const v = [], c = [], idx = [], ivory = new THREE.Color(PALETTE.bone), root = new THREE.Color(PALETTE.stone).multiplyScalar(0.42), stain = new THREE.Color(PALETTE.brass).lerp(new THREE.Color(PALETTE.bark), 0.55), col = new THREE.Color(), up = new THREE.Vector3(), side = new THREE.Vector3(), out = new THREE.Vector3(), P = new THREE.Vector3();
