@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { PALETTE, fbm, noise } from '../core/art.js';
 import { atm } from './atmosphere.js';
-import { triangle, pass, target } from './gpu.js';
+import { triangle } from './gpu.js';
 import { DOME, DOME_VERT } from './sky.glsl.js';
 import { skyPictures as P } from './textures.js';
 
@@ -23,13 +23,12 @@ export function createSky(renderer, moods, noiseTex, soft) {
     discDir: { value: moods.disc }, skyCol: { value: m.sky }, horizonCol: { value: m.horizon }, sunCol: { value: m.sun }, bounceCol: { value: m.bounce }, glowTeal: { value: PALETTE.safe }, stoneCol: { value: PALETTE.stoneDark }, brassCol: { value: PALETTE.brass }, mossCol: { value: PALETTE.leaf } };
   const make = (uniforms, order, defines = {}) => { const mesh = new THREE.Mesh(triangle, new THREE.ShaderMaterial({ vertexShader: DOME_VERT, fragmentShader: DOME, defines, uniforms, depthWrite: false, toneMapped: false })); mesh.frustumCulled = false; mesh.renderOrder = order; mesh.matrixAutoUpdate = false; return mesh; };
   const dome = make(u, 1e4), mirror = make(u, 1e4, { MIRROR: '' }); dome.name = mirror.name = 'sky'; mirror.visible = false; dome.add(mirror);
-  // Ambient light for each mood was measured from this same sky by dev/bake.mjs. Here it is only unpacked into the form three expects.
-  const unpack = pass('varying vec2 uv0; uniform sampler2D tex; void main(){ vec4 c=tex0(tex,uv0); gl_FragColor=vec4(c.rgb*c.rgb*8.,1.); }', { tex: { value: null } }), maps = {};
-  const envOf = (name) => { if (maps[name]) return maps[name]; const t = P['light-' + name] || P['light-day'], rt = target(768, 1024); rt.texture.mapping = THREE.CubeUVReflectionMapping; rt.texture.name = 'PMREM.cubeUv'; unpack.u.tex.value = t; unpack.draw(renderer, rt); return (maps[name] = rt); };
+  // Ambient light for each mood was measured from this same sky by dev/bake.mjs.
+  const envOf = (name) => P['light-' + name] || P['light-day'];
   let env = null;
   function sync() { u.phys.value = m.phys; u.stars.value = m.stars; u.moonSize.value = m.moon; u.moonLit.value = m.moonLit; u.moonAir.value = m.moonAir; u.hills.value = m.hills; u.memory.value = m.memory; u.dip.value = moods.dip; u.ambient.value = m.ambient; u.air.value = m.air; u.sunPower.value = m.sunPower; }
   return {
-    dome, mirrorDome: mirror, uniforms: u, get env() { return env?.texture; },
+    dome, mirrorDome: mirror, uniforms: u, get env() { return env; },
     mirror(on) { dome.material.visible = !on; mirror.visible = on; },
     update(dt, time) {
       sync(); u.time.value = time;
