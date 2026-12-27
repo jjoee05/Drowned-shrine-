@@ -32,19 +32,19 @@ export function createStrips(game) {
   // Fixed pool. A strip is a list of points with a colour; what moves them depends on its kind.
   const pool = Array.from({ length: 96 }, () => ({ on: false, pts: new Float32Array(PER * 3), n: 0, a: new THREE.Vector3(), b: new THREE.Vector3(), color: new THREE.Color(), age: 0, life: 1, width: 0.1, solid: 0, jitter: 0, next: 0, kind: 'beam', obj: null, stopped: false, follow: null, gain: 1 }));
   const tmp = new THREE.Vector3(), dir = new THREE.Vector3(), u = new THREE.Vector3(), w = new THREE.Vector3();
-  function take() { let s = pool.find((q) => !q.on); if (!s) { s = pool.reduce((m, q) => (q.kind !== 'trail' && q.age / q.life > m.age / m.life ? q : m), pool[0]); } s.on = true; s.age = 0; s.next = 0; s.obj = null; s.follow = null; s.stopped = false; s.solid = 0; s.gain = 1; s.sag = 0; return s; }
+  function take() { let s = pool.find((q) => !q.on); if (!s) { s = pool.reduce((m, q) => (q.kind !== 'trail' && q.age / q.life > m.age / m.life ? q : m), pool[0]); } s.on = true; s.age = 0; s.next = 0; s.obj = null; s.follow = null; s.stopped = false; s.solid = 0; s.gain = 1; s.sag = 0; s.bend = 0; return s; }
   function jag(s) {
     dir.subVectors(s.b, s.a); const len = dir.length() || 0.001; dir.divideScalar(len);
     u.set(-dir.z, 0, dir.x); if (u.lengthSq() < 1e-4) u.set(1, 0, 0); u.normalize(); w.crossVectors(dir, u);
-    let ox = 0, oy = 0; const n = s.n = s.jitter ? Math.min(PER, Math.max(6, Math.ceil(len * 2.2))) : s.sag ? PER : 2;
+    let ox = 0, oy = 0; const n = s.n = s.jitter ? Math.min(PER, Math.max(6, Math.ceil(len * 2.2))) : s.sag || s.follow ? PER : 2;
     for (let i = 0; i < n; i++) {
       const t = i / (n - 1), pin = Math.sin(t * Math.PI); ox = ox * 0.55 + (Math.random() - 0.5) * s.jitter; oy = oy * 0.55 + (Math.random() - 0.5) * s.jitter;
-      tmp.copy(s.a).addScaledVector(dir, t * len).addScaledVector(u, ox * pin * 1.6).addScaledVector(w, oy * pin * 1.6); tmp.y += pin * (s.sag || 0);
+      tmp.copy(s.a).addScaledVector(dir, t * len).addScaledVector(u, ox * pin * 1.6).addScaledVector(w, oy * pin * 1.6).addScaledVector(u, pin * (s.bend || 0)); tmp.y += pin * (s.sag || 0);
       s.pts[i * 3] = tmp.x; s.pts[i * 3 + 1] = tmp.y; s.pts[i * 3 + 2] = tmp.z;
     }
   }
   function beam(a, b, o = {}) {
-    const s = take(); s.kind = 'beam'; s.a.copy(a); s.b.copy(b); s.color.set(tint(o.color ?? 'stormbinder')); s.life = o.life ?? 0.22; s.width = o.width ?? 0.16; s.jitter = o.jitter ?? 0; s.solid = o.solid ?? 0; s.sag = o.sag || 0; s.gain = o.gain ?? 1.6; s.follow = o.follow || null; jag(s);
+    const s = take(); s.kind = 'beam'; s.a.copy(a); s.b.copy(b); s.color.set(tint(o.color ?? 'stormbinder')); s.life = o.life ?? 0.22; s.width = o.width ?? 0.16; s.jitter = o.jitter ?? 0; s.solid = o.solid ?? 0; s.sag = o.sag || 0; s.bend = o.bend || 0; s.gain = o.gain ?? 1.6; s.follow = o.follow || null; jag(s);
     return s;
   }
   function trail(obj, o = {}) { const s = take(); s.kind = 'trail'; s.obj = obj; s.n = 0; s.color.set(tint(o.color ?? 'stormbinder')); s.life = o.life ?? 0.25; s.width = o.width ?? 0.2; s.solid = o.solid ?? 0; s.gain = o.gain ?? 1.2; s.lift = o.lift || 0; return { stop() { s.stopped = true; s.age = 0; s.obj = null; } }; }
@@ -56,7 +56,7 @@ export function createStrips(game) {
     at = 0;
     for (const s of pool) {
       if (!s.on) continue; s.age += dt;
-      if (s.kind === 'beam') { if (s.age >= s.life) { s.on = false; continue; } if (s.follow) s.follow(s); s.next -= dt; if (s.next <= 0 && (s.jitter || s.follow)) { s.next = 0.045; jag(s); } }
+      if (s.kind === 'beam') { if (s.age >= s.life) { s.on = false; continue; } if (s.follow) { s.follow(s); jag(s); } s.next -= dt; if (s.next <= 0 && s.jitter && !s.follow) { s.next = 0.045; jag(s); } }
       else {
         if (s.stopped && s.age >= s.life) { s.on = false; s.obj = null; continue; }
         s.next -= dt;

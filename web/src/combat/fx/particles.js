@@ -34,7 +34,7 @@ void main() {
   else if (vShape < 1.5) { m = max(0.0, 1.0 - abs(vUv.x)) * max(0.0, 1.0 - abs(vUv.y)); m *= m; hot = m * m; m *= 2.0; }
   else if (vShape < 2.5) { float tri = max(abs(vUv.x) * (1.2 + vSeed) + vUv.y * 0.5, -vUv.y); m = smoothstep(0.62, 0.56, tri) * (0.35 + 0.65 * smoothstep(0.25, 0.6, tri)); hot = pow(0.5 + 0.5 * sin(vT * 38.0 + vSeed * 40.0), 14.0) * m * 1.4; }
   else if (vShape < 3.5) { m = smoothstep(1.0, 0.86, r) * (0.25 + 0.75 * smoothstep(0.5, 0.95, r)); hot = smoothstep(0.28, 0.1, length(vUv - vec2(-0.35, 0.4))); }
-  else if (vShape < 4.5) { float n = noise(vUv * 2.2 + vSeed * 31.0) * 0.65 + noise(vUv * 5.0 - vSeed * 17.0) * 0.35; m = smoothstep(1.0, 0.1, r + n * 0.55) * 0.75; fade = smoothstep(0.0, 0.15, vT) * (1.0 - vT); }
+  else if (vShape < 4.5) { float n = noise(vUv * 2.2 + vSeed * 31.0) * 0.65 + noise(vUv * 5.0 - vSeed * 17.0) * 0.35; m = smoothstep(0.06, 0.8, (1.0 - r) * (0.35 + n * 1.3)) * 0.6; fade = smoothstep(0.0, 0.15, vT) * (1.0 - vT); }
   else { float w = 0.32 * (1.0 - vUv.y * vUv.y); m = smoothstep(w, w * 0.6, abs(vUv.x + 0.18 * vUv.y * vUv.y)); m *= 0.75 + 0.25 * step(0.06, abs(vUv.x + 0.18 * vUv.y * vUv.y)); }
   float al = clamp(m * fade, 0.0, 1.0); if (al < 0.004) discard;
   gl_FragColor = vec4((vCol.rgb * al + mix(vec3(1.0), vCol.rgb, 0.15) * hot * fade * step(0.05, vCol.a)) * mix(1.0, uHdr, step(0.05, vCol.a)), al * (1.0 - vCol.a));
