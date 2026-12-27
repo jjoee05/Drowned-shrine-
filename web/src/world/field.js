@@ -7,11 +7,11 @@ export const STEP = 0.16; // stair riser
 
 // What lies beyond the walkable shape. d = metres past the edge, H = height of the nearest ground.
 const EDGE = {
-  lake: (x, z, d, H, W, s) => { const far = sm(48, 100, d + fbm(x * 0.03, z * 0.03, { seed: s, octaves: 3 }) * 26); return mix(mix(H, W - 2.6, sm(0.2, 5, d)), W + 3 + far * 15 * fbm(x * 0.02, z * 0.02, { seed: s + 5, octaves: 4 }), far); },
+  lake: (x, z, d, H, W, s) => { const far = sm(48, 100, d + fbm(x * 0.03, z * 0.03, { seed: s, octaves: 3 }) * 26); return mix(mix(H, W - 2.6, sm(0.2, 5, d)), W - 1.2 + far * 3 * fbm(x * 0.02, z * 0.02, { seed: s + 5, octaves: 4 }), far); },
   marsh: (x, z, d, H, W, s) => {
     const n = fbm(x * 0.028, z * 0.028, { seed: s, octaves: 3 }), land = sm(0.55, 0.64, n), far = sm(26, 66, d);
     const bed = mix(H, W - 1.1 - 0.5 * n, sm(0.1, 3.4, d)), bank = H + (1 - Math.exp(-d / 9)) * 3.4 * n + (fbm(x * 0.09, z * 0.09, { seed: s + 9, octaves: 3 }) - 0.5) * sm(1, 6, d) * 1.6;
-    return mix(bed, bank, land * sm(0, 2, d)) * (1 - far) + far * (3 + 17 * fbm(x * 0.02, z * 0.02, { seed: s + 5, octaves: 4 }));
+    return mix(bed, bank, land * sm(0, 2, d)) * (1 - far) + far * (W - 1.2 + 3.4 * fbm(x * 0.02, z * 0.02, { seed: s + 5, octaves: 4 }));
   },
   cliff: (x, z, d0, H, W, s) => {
     const d = Math.max(0, d0 - 2.6 * sm(0.4, 3, d0) * (1 - Math.abs(fbm(x * 0.13 + 7, z * 0.13, { seed: s + 11, octaves: 3 }) * 2 - 1) * 1.9));
@@ -28,7 +28,7 @@ export function createField(L) {
   const A = Object.entries(L.areas).map(([id, a]) => ({ id, ...a })), by = Object.fromEntries(A.map((a) => [a.id, a]));
   const links = L.links.map(([p, q, w, o = {}]) => {
     const a = by[p], b = by[q], dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz), t0 = Math.min(0.45, (a.r - 1) / len), t1 = Math.max(0.55, 1 - (b.r - 1) / len);
-    return { a, b, w, len, dx: dx / len, dz: dz / len, t0, t1, stair: !!o.stair, boards: !!o.boards, key: p + '-' + q, bend: o.stair || o.boards ? 0 : o.bend ?? Math.min(5, len * 0.07) * (p.length % 2 ? 1 : -1), wave: o.stair || o.boards ? 0 : o.wave || 0, ford: !!o.ford, plain: !!o.plain };
+    return { a, b, w, len, dx: dx / len, dz: dz / len, t0, t1, stair: !!o.stair, boards: !!o.boards, key: p + '-' + q, bend: o.stair || o.boards ? 0 : o.bend ?? Math.min(5, len * 0.07) * (p.length % 2 ? 1 : -1), wave: o.stair || o.boards ? 0 : o.wave || 0, ford: !!o.ford, arm: !!o.arm, gallery: o.gallery, rings: !!o.rings, plain: !!o.plain };
   });
   const seed = L.seed, W = L.water;
   // Sideways distance to a link. Unstaired paths curve gently so no path is a straight line.
@@ -72,6 +72,9 @@ export function createField(L) {
     let h = d > 0 ? E(x, z, d, y, W, seed) : y; h += roll;
     for (const k of links) if (k.boards) { onLink(k, x, z); const g = sm(k.t0 + 1 / k.len, k.t0 + 4 / k.len, q.t) * sm(k.t1 - 1 / k.len, k.t1 - 4 / k.len, q.t) * sm(k.w + 6, k.w + 1.5, q.side); if (g > 0) { let inA = 1e9; for (const a of A) inA = Math.min(inA, Math.hypot(x - a.x, z - a.z) - a.r); h = mix(h, Math.min(h, W - 0.75 - 0.3 * noise(x * 0.3, z * 0.3, 4)), g * sm(-0.8, 1.2, inA)); } }
     for (const c of L.courts || []) path = Math.max(path, 1 - sm(c.r - 0.9, c.r + 0.5, Math.hypot(x - c.x, z - c.z) + (noise(x * 0.6, z * 0.6, 7) - 0.5) * 1.8));
+    // a gallery road is cut into a cliff: rock rises on one side, the ground falls away on the other
+    for (const k of links) if (k.gallery) { onLink(k, x, z); const [g0, g1, sd] = k.gallery, s = ((x - q.cx) * -k.dz + (z - q.cz) * k.dx) * sd, e = q.side, on = sm(g0 - 0.12, g0 + 0.02, q.t) * sm(g1 + 0.12, g1 - 0.02, q.t); if (on > 0) { let inA = 1e9; for (const a of A) inA = Math.min(inA, Math.hypot(x - a.x, z - a.z) - a.r); const f = on * sm(-0.5, 3.5, inA), ry = linkY(k, q.t); if (s > 0) h = mix(h, Math.min(h, ry - 13), f * sm(k.w + 0.7, k.w + 2.6, e) * sm(30, 20, e)); else h = mix(h, Math.max(h, ry + 9 + 3 * noise(x * 0.2, z * 0.2, 5)), f * sm(k.w + 1.5, k.w + 4.5, e) * sm(22, 13, e)); } }
+    if (flat > 0 && L.style !== 'hall' && L.style !== 'pool') for (const a of A) if (a.flat) { const e = Math.hypot(x - a.x, z - a.z); if (e < a.r - 1) path = Math.max(path, 0.95 * sm(0.5, 0.64, fbm(x * 0.17 + 3, z * 0.17, { seed: seed + 31, octaves: 3 }) + 0.12 * sm(6, 2, e)) * sm(a.r - 1, a.r - 4, e)); }
     const o = j * vx + i; H[o] = h; info[o * 4] = path; info[o * 4 + 3] = m;
   }
   // Every fourth point first. Between four points that are all far from any road, blending is enough; near roads every metre is worked out.
@@ -85,9 +88,9 @@ export function createField(L) {
     const o = j * vx + i, h = H[o], gx = (at(i + 1, j) - at(i - 1, j)) / 2, gz = (at(i, j + 1) - at(i, j - 1)) / 2, sl = Math.hypot(gx, gz), x = x0 + i, z = z0 + j, n = fbm(x * 0.06, z * 0.06, { seed: seed + 7, octaves: 3 });
     let wet = 1 - sm(0.05, 0.9, h - W); if (L.style === 'hall') wet = sm(0.6, 0.75, n);
     info[o * 4 + 1] = wet;
-    let g = sm(0.2, 0.42, n + 0.12) * (1 - sm(0.1, 0.34, info[o * 4])) * (1 - sm(0.55, 0.95, sl)) * sm(0.12, 0.5, h - W); if (L.style === 'hall' || L.style === 'pool') g *= 0; 
+    let g = sm(0.2, 0.42, n + 0.12) * (1 - sm(0.1, 0.34, info[o * 4])) * (1 - sm(0.55, 0.95, sl)) * sm(0.12, 0.5, h - W); if (L.style === 'hall') g = 0; if (L.style === 'pool') g *= sm(29, 35, Math.hypot(x, z)); 
     for (const a of A) if (a.flat) g *= mix(0.3 + 0.32 * noise(x * 0.45, z * 0.45, 12), 1, sm(a.r - 4, a.r + 1, Math.hypot(x - a.x, z - a.z)));
-    for (const b of L.buildNodes || []) g *= sm(1.6, 2.4, Math.hypot(x - b.x, z - b.z)); info[o * 4 + 2] = g;
+    for (const c of L.clearings || []) g *= sm(5.4, 6.4, Math.hypot(x - c.x, z - c.z)); for (const b of L.buildNodes || []) g *= sm(1.6, 2.4, Math.hypot(x - b.x, z - b.z)); info[o * 4 + 2] = g;
   }
   const decks = []; // { x, z, hx, hz, yaw, y0, y1, step } ramps and bridges that stand above the ground
   // Same diagonal as the mesh in terrain.js
