@@ -4,7 +4,7 @@ A two-player split-screen fantasy game for Xbox Series S, built in Three.js by s
 
 **Deadline: midnight tonight, UK time (27 December). Use all of it.** See `docs/SCHEDULE.md`.
 
-Read in this order: this file, `docs/ART.md`, `docs/DESIGN.md`, `docs/CONTRACTS.md`, `docs/STORY.md` (how the parts connect), `docs/SCHEDULE.md`, then your own brief in `docs/jobs/`. Each time you pull, read `docs/NOTES.md`.
+Read in this order: this file, `docs/ART.md`, `docs/DESIGN.md`, `docs/CONTRACTS.md`, `docs/STORY.md` (how the parts connect), `docs/LINKS.md` (which events you must send and answer), `docs/SCHEDULE.md`, then your own brief in `docs/jobs/`. Each time you pull, read `docs/NOTES.md`.
 
 ## Working with the PM
 

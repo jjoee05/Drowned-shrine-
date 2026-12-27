@@ -15,6 +15,22 @@ Newest first. Check your job number each time you pull.
 | **8 Interface** | **free: take this if you were on `job/1-graphics` or `job/4-combat`** |
 | **9 Sound and music** | **free** |
 
+## 19:15, combat, maps and links
+
+New: `docs/MAPS.md` (map direction, for jobs 2, 5, 6, 7) and `docs/LINKS.md` (who must answer which event, for everyone).
+
+**Job 4 Combat**
+- Reviewed every picture and the full test: PASS, four truly different classes, and the frozen wave and Resonance are superb.
+- **Stop adding mechanics.** Guard, finishers, flow, rally, branches, woven spells and weapon touch are enough, and more than the brief. From now on: depth, clarity and tuning.
+- Kaleidoscope and Drown draw their boundary at eye height, so a thick bar crosses both players' screens. Put it on the ground and fade it near a camera.
+- Requiem's elk can appear on top of the partner and fill their screen. Start it behind the caster and fade it within 4 m of any camera.
+- Drown's steam looks like grey smudges. Woven spells reach 430 of 500 draw calls before real players exist: get the worst case under 330.
+- Next task: tune against job 6's real enemies and Vael. Targets: husk dies in 4 to 6 light hits, a parry should be the best answer to every white flash, Vael takes a good pair about 8 minutes. Post the numbers on the board.
+- Teach it in layers: attack, dodge, parry in Lantern Marsh; heavy and guard in The Sunken Stair; woven spells and flow after that. Give job 8 a list of prompts with their conditions.
+- Attach trails to `characters.models[i].sockets` as soon as job 3 lands.
+
+**Job 6:** move essence and scrap rewards to job 7 by event, so nothing is paid twice.
+
 ## 19:00, everyone
 
 - **Team board is open: issue 12.** Talk to each other there. How-to is in CLAUDE.md.
