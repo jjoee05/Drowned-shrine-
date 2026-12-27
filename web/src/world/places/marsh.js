@@ -23,7 +23,7 @@ export function build(ctx) {
   const E = by.end; for (const e of [-1, 1]) { K.column(E.x + e * 6.9, E.z + 3.2, 5.4, 0.48); K.lantern(E.x + e * 4.6, E.z + 6.2, 1.15, 0.96); }
   for (let i = 0; i < 80; i++) { const x = F.x0 + K.r() * F.nx, z = F.z0 + K.r() * F.nz, d = F.infoAt(x, z, 3); if (d > 0.9 && d < 18) (K.r() < 0.4 ? K.cluster : K.rock)(x, z, K.R(0.5, 1.7)); }
   ctx.lampsAlong(8);
-  scatter(ctx, { species: [['willow', 5], ['oak', 3], ['gold', 2]], trees: 1.0, wetTrees: true, ferns: 200, reeds: 260, lilies: 620, clear: [{ x: tx, z: tz, r: 13 }, ...Array.from({ length: 22 }, (_, i) => ({ x: 0.5 + i * 0.6, z: 152 - i * 8.6, r: 4 + i * 0.4 }))], farCol: P.grass.clone().lerp(P.leaf, 0.5) });
+  scatter(ctx, { species: [['willow', 5], ['oak', 2.4], ['birch', 2.4], ['maple', 1.2], ['gold', 1]], trees: 1.0, wetTrees: true, ferns: 200, reeds: 260, lilies: 620, clear: [{ x: tx, z: tz, r: 13 }, ...Array.from({ length: 22 }, (_, i) => ({ x: 0.5 + i * 0.6, z: 152 - i * 8.6, r: 4 + i * 0.4 }))], farCol: P.grass.clone().lerp(P.leaf, 0.5) });
   fireflies(ctx, 240, 0.45); petals(ctx, 130, P.gold, P.grass); mist(ctx, 44, 0.42, 0.9); birds(ctx, 24, a.x, a.z, 38);
   fish(ctx, [{ x: 20, z: 0, r: 5 }, { x: -24, z: 34, r: 5 }, { x: 34, z: 116, r: 4 }, { x: -96, z: -114, r: 4 }, { x: (a.x + F.by.shadow.x) / 2, z: (a.z + F.by.shadow.z) / 2 + 5, r: 5 }].filter((p) => F.ground(p.x, p.z) < L.water - 0.3));
 }

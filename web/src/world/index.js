@@ -5,6 +5,7 @@ import { levels } from './levels.js';
 import { createField } from './field.js';
 import { fieldTexture, fieldUniforms, normalTexture, terrainMaterial, buildTerrain } from './terrain.js';
 import { buildGrass } from './grass.js';
+import { buildPaving } from './paving.js';
 import { refineTextures } from './textures.js';
 import { createEnv } from './env.js';
 import { U, clearBin, keep } from './shared.js';
@@ -16,6 +17,8 @@ export function create(game) {
   let F = null, live = []; const grid = new Map(), CELL = 8, key = (i, j) => i * 4096 + j;
   api.heightAt = (x, z) => (F ? F.heightAt(x, z) : 0);
   api.groundInfo = (x, z) => ({ path: F.infoAt(x, z, 0), wet: F.infoAt(x, z, 1), grass: F.infoAt(x, z, 2), edge: F.infoAt(x, z, 3), depth: Math.max(0, api.waterLevel - F.heightAt(x, z)) });
+  // How much grass to draw, 0.25..1. For the quality scaler: cheap to call at any time, no rebuild.
+  api.detail = 1; api.setDetail = (v) => { api.detail = Math.min(1, Math.max(0.25, v)); for (const m of root.children) if (m.name === 'grass') m.geometry.instanceCount = Math.round(m.userData.full * api.detail); };
   // For cameras: how far along from -> to the view stays clear of ground and walls, 0..1. Cheap: 14 height lookups.
   api.clear = (from, to, gap = 0.45) => { for (let i = 1; i <= 14; i++) { const t = i / 14, y = from.y + (to.y - from.y) * t; if (api.heightAt(from.x + (to.x - from.x) * t, from.z + (to.z - from.z) * t) + gap > y) return Math.max(0.12, (i - 1) / 14); } return 1; };
   // Colliders are looked up by cell, so a level can have hundreds. Anything pushed onto colliders[] later by another module is found too.
@@ -44,8 +47,8 @@ export function create(game) {
     api.unload(); const L = api.level = levels[id]; F = api.field = createField(L); F.sharp = game.test || seenHome; seenHome = true; F.noReflect = (o) => game.render?.noReflect?.(o) || o; const freed = L.kind === 'home' ? game.save.data.bossesDone.length : 0, water = L.water - Math.min(1.2, freed * 0.55); api.waterLevel = water; U.uWake.value = 0; spots.length = 0; spot = 0; for (const h of U.uHeal.value) h.set(0, 0, 0, 0);
     game.render?.setMood?.(L.mood, 0); env.build(root, L);
     F.level = water; const ctx = { game, api, root, F, L: water === L.water ? L : { ...L, water }, U, fu: fieldUniforms(F, fieldTexture(F)), colliders: api.colliders, live, env };
-    const look = dress.look(ctx); look.normals = ctx.normals = normalTexture(F); buildTerrain(F, terrainMaterial(F, ctx.fu, look), root); dress.build(ctx);
-    buildGrass(F, ctx.fu, root, look.grass ?? 1); api.water = game.render.createWater({ size: 1400, level: water, x: F.x0 + F.nx / 2, z: F.z0 + F.nz / 2, bedSize: Math.max(F.nx, F.nz), bed: (x, z) => (x < F.x0 || z < F.z0 || x > F.x0 + F.nx || z > F.z0 + F.nz ? L.water - 5 : F.ground(x, z)), ...look.water }); keep(api.water.geometry); keep(api.water.material); root.add(api.water);
+    const look = dress.look(ctx); look.normals = ctx.normals = normalTexture(F); buildTerrain(F, terrainMaterial(F, ctx.fu, look), root); dress.build(ctx); if (L.style === 'lake' || L.style === 'cliff') buildPaving(ctx);
+    buildGrass(F, ctx.fu, root, look.grass ?? 1); api.setDetail(api.detail); api.water = game.render.createWater({ size: 1400, level: water, x: F.x0 + F.nx / 2, z: F.z0 + F.nz / 2, bedSize: Math.max(F.nx, F.nz), bed: (x, z) => (x < F.x0 || z < F.z0 || x > F.x0 + F.nx || z > F.z0 + F.nz ? L.water - 5 : F.ground(x, z)), ...look.water }); keep(api.water.geometry); keep(api.water.material); root.add(api.water);
     // The mirror pass only draws what reads in a reflection
     const mirror = look.mirror || /^(terrain|mountains|ruin-stone|trunks|leaves|trees|)$/; root.traverse((o) => { if (o.isMesh && o !== api.water && !mirror.test(o.name)) F.noReflect(o); });
     far.length = 0; root.traverse((o) => { if (!o.userData.reach) return; if (!o.isInstancedMesh && !o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const s = (o.isInstancedMesh ? o.boundingSphere : o.geometry.boundingSphere).clone(); o.updateWorldMatrix(true, false); s.applyMatrix4(o.matrixWorld); o.userData.mid = new THREE.Vector4(s.center.x, s.center.y, s.center.z, s.radius); far.push(o); });

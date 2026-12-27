@@ -10,6 +10,7 @@ Five places from one height field. `levels.js` is the data, `field.js` turns it 
 | `groundInfo(x, z)` | `{ path, wet, grass, edge, depth }`. `depth` is metres of water overhead, for footsteps and splashes |
 | `heal(x, z, radius = 14)` | Teal spreads through the ground and flowers open behind it. Ten spots at a time |
 | `clear(from, to, gap)` | 0..1: how far the line stays above ground and out of walls. For cameras |
+| `setDetail(v)`, `detail` | Grass drawn, 0.25 to 1. Instant, no rebuild. For job 1's quality scaler |
 | `wind {x, z, gust}` | One wind for everything |
 | `lanterns[]` | `{ x, y, z, warn(v) }`. `warn(1)` turns a lantern ember, `warn(0)` turns it back |
 

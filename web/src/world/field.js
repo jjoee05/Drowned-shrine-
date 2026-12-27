@@ -1,5 +1,6 @@
 // The height field. Baked once per level to a 1 m grid; the visible mesh uses the same grid and the same triangles, so feet always touch.
 import { fbm, noise } from '../core/art.js';
+const LIFT = 0.055; // same as paving.js
 const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const mix = (a, b, t) => a + (b - a) * t;
 export const STEP = 0.16; // stair riser
@@ -16,7 +17,8 @@ const EDGE = {
     const d = Math.max(0, d0 - 2.6 * sm(0.4, 3, d0) * (1 - Math.abs(fbm(x * 0.13 + 7, z * 0.13, { seed: s + 11, octaves: 3 }) * 2 - 1) * 1.9));
     const n = fbm(x * 0.022, z * 0.022, { seed: s, octaves: 3 }), up = sm(0.47, 0.53, n), r = fbm(x * 0.12, z * 0.12, { seed: s + 3, octaves: 4 });
     const e = sm(0.3, 2.6 + r * 3, d), step2 = sm(6 + r * 5, 9 + r * 6, d), drop = mix(H, Math.max(W - 2, H - 15 - 5 * r), e), rise = H + e * (5.5 + 3 * r) + step2 * (6 + 6 * r) + sm(18, 50, d) * 16 * r;
-    return mix(drop, rise, up);
+    // shelves: the face steps back every few metres, unevenly, so it has ledges to catch light, moss and trees
+    const f = mix(drop, rise, up), q = f / 2.7 + fbm(x * 0.05, z * 0.05, { seed: s + 21, octaves: 2 }) * 1.7, w = q - Math.floor(q), led = (Math.floor(q) + sm(0.5, 1, w) - q) * 2.7; return f + led * 0.82 * sm(0.8, 3.2, d) * (1 - sm(20, 34, d));
   },
   hall: (x, z, d0, H, W, s) => { const d = Math.max(0, d0 - 1.7 * sm(0.5, 2, d0) * fbm(x * 0.3, z * 0.3, { seed: s + 11, octaves: 3 })); return H + sm(0.6, 2.4, d) * 17 + (fbm(x * 0.15, z * 0.15, { seed: s, octaves: 3 }) - 0.5) * sm(1, 3, d) * 3; },
   pool: (x, z, d, H, W, s) => { const r = fbm(x * 0.05, z * 0.05, { seed: s, octaves: 4 }); return H + sm(1, 7, d) * (0.9 + r * 1.2) + sm(9, 40, d) * 20 * r * (1 - Math.exp(-(x * x) / 1400) * (z < 0 ? 1 : 0.6)) - (z < 0 ? sm(7, 26, d) * Math.exp(-(x * x) / 1400) * 5 : 0); },
@@ -66,9 +68,10 @@ export function createField(L) {
     const ds = []; for (const a of A) { const d = Math.hypot(x - a.x, z - a.z) - a.r; ds.push(a.flat && d < -1 ? d - 6 : d, a.y); m = Math.min(m, d); if (a.flat) flat = Math.max(flat, 1 - sm(-2.5, 0, d)); }
     for (const k of links) { onLink(k, x, z); if (q.t > k.t0 * 0.3 && q.t < 1) ds.push(q.d, linkY(k, q.t)); else ds.push(q.d + 3, linkY(k, q.t)); m = Math.min(m, q.d); if (!k.boards || q.t < k.t0 + 0.02 || q.t > k.t1 - 0.02) path = Math.max(path, 1 - sm(k.w * 0.35, k.w * 0.95, q.side + (noise(x * 0.5, z * 0.5, seed) - 0.5) * 1.4)); }
     let w = 0, y = 0; for (let n = 0; n < ds.length; n += 2) { const g = Math.exp(-Math.max(ds[n] < -6 ? -7 : 0, ds[n] + 1 - Math.max(0, m)) * 0.9); w += g; y += g * ds[n + 1]; } y /= w;
-    const d = Math.max(0, m), roll = (fbm(x * 0.07, z * 0.07, { seed: seed + 2, octaves: 3 }) - 0.5) * 1.1 * (1 - flat) * sm(0.5, -6, m) * (1 - path * 0.7) * (L.kind === 'level' && L.style !== 'hall' ? 1 : 0.3);
+    const d = Math.max(0, m), roll = (fbm(x * 0.07, z * 0.07, { seed: seed + 2, octaves: 3 }) - 0.5) * (L.kind === 'home' ? 1.5 : 1.9) * (1 - flat) * sm(0.5, -6, m) * (1 - path * 0.7) * (L.style === 'hall' || L.style === 'pool' ? 0.25 : L.kind === 'home' ? sm(12, 19, Math.hypot(x, z)) : 1);
     let h = d > 0 ? E(x, z, d, y, W, seed) : y; h += roll;
     for (const k of links) if (k.boards) { onLink(k, x, z); const g = sm(k.t0 + 1 / k.len, k.t0 + 4 / k.len, q.t) * sm(k.t1 - 1 / k.len, k.t1 - 4 / k.len, q.t) * sm(k.w + 6, k.w + 1.5, q.side); if (g > 0) { let inA = 1e9; for (const a of A) inA = Math.min(inA, Math.hypot(x - a.x, z - a.z) - a.r); h = mix(h, Math.min(h, W - 0.75 - 0.3 * noise(x * 0.3, z * 0.3, 4)), g * sm(-0.8, 1.2, inA)); } }
+    for (const c of L.courts || []) path = Math.max(path, 1 - sm(c.r - 0.9, c.r + 0.5, Math.hypot(x - c.x, z - c.z) + (noise(x * 0.6, z * 0.6, 7) - 0.5) * 1.8));
     const o = j * vx + i; H[o] = h; info[o * 4] = path; info[o * 4 + 3] = m;
   }
   // Every fourth point first. Between four points that are all far from any road, blending is enough; near roads every metre is worked out.
@@ -82,7 +85,7 @@ export function createField(L) {
     const o = j * vx + i, h = H[o], gx = (at(i + 1, j) - at(i - 1, j)) / 2, gz = (at(i, j + 1) - at(i, j - 1)) / 2, sl = Math.hypot(gx, gz), x = x0 + i, z = z0 + j, n = fbm(x * 0.06, z * 0.06, { seed: seed + 7, octaves: 3 });
     let wet = 1 - sm(0.05, 0.9, h - W); if (L.style === 'hall') wet = sm(0.6, 0.75, n);
     info[o * 4 + 1] = wet;
-    let g = sm(0.35, 0.56, n + 0.12) * (1 - info[o * 4] * (L.kind === 'home' || L.style === 'cliff' ? 0.78 + 0.2 * noise(x * 0.4, z * 0.4, 3) : 0.97)) * (1 - sm(0.55, 0.95, sl)) * sm(0.12, 0.5, h - W); if (L.style === 'hall' || L.style === 'pool') g *= 0; g *= 1 - (L.kind === 'home' ? 1 - sm(8, 13, Math.hypot(x, z)) : 0);
+    let g = sm(0.2, 0.42, n + 0.12) * (1 - sm(0.1, 0.34, info[o * 4])) * (1 - sm(0.55, 0.95, sl)) * sm(0.12, 0.5, h - W); if (L.style === 'hall' || L.style === 'pool') g *= 0; 
     for (const a of A) if (a.flat) g *= mix(0.12, 1, sm(a.r - 4, a.r + 1, Math.hypot(x - a.x, z - a.z)));
     for (const b of L.buildNodes || []) g *= sm(1.6, 2.4, Math.hypot(x - b.x, z - b.z)); info[o * 4 + 2] = g;
   }
@@ -92,8 +95,9 @@ export function createField(L) {
     const fx = Math.min(nx - 1e-3, Math.max(0, x - x0)), fz = Math.min(nz - 1e-3, Math.max(0, z - z0)), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, o = j * vx + i;
     const a = H[o], b = H[o + 1], c = H[o + vx], e = H[o + vx + 1]; return u + v <= 1 ? a + (b - a) * u + (c - a) * v : e + (c - e) * (1 - u) + (b - e) * (1 - v);
   }
+  const slabs = L.style === 'lake' || L.style === 'cliff', pathAt = (x, z) => { const fx = Math.min(nx - 1e-3, Math.max(0, x - x0)), fz = Math.min(nz - 1e-3, Math.max(0, z - z0)), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, o = (j * vx + i) * 4, p = vx * 4; return (info[o] * (1 - u) + info[o + 4] * u) * (1 - v) + (info[o + p] * (1 - u) + info[o + p + 4] * u) * v; };
   function heightAt(x, z) {
-    let g = ground(x, z);
+    let g = ground(x, z); if (slabs) g += LIFT * sm(0.3, 0.55, pathAt(x, z));
     for (const k of decks) {
       const dx = x - k.x, dz = z - k.z, s = Math.sin(k.yaw), c = Math.cos(k.yaw), lx = dx * c - dz * s, lz = dx * s + dz * c;
       if (Math.abs(lx) > k.hx || Math.abs(lz) > k.hz) continue;
