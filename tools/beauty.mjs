@@ -24,7 +24,7 @@ for (const [name, o] of Object.entries(SHOTS)) {
     const info = g.render.renderer.info; info.autoReset = false; g.render.frame(g.cameras.views(), 1 / 30); info.reset(); g.render.frame(g.cameras.views(), 1 / 30);
     const out = { calls: info.render.calls, tris: info.render.triangles, tex: info.memory.textures }; info.autoReset = true; return out;
   }, o);
-  await page.screenshot({ path: `shots/beauty/${name}.png` });
+  await page.screenshot({ path: `shots/beauty/${name}.png`, timeout: 180000 });
   const over = cost.calls > 500 || cost.tris > 700000; console.log(name.padEnd(14), `calls ${cost.calls}/500`, `triangles ${cost.tris}/700000`, `textures ${cost.tex}`, over ? 'OVER BUDGET' : 'ok');
 }
 await b.close(); s.close(); process.exit(bad ? 1 : 0);
