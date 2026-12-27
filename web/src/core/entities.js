@@ -8,8 +8,11 @@ export function createEntities(game) {
     list.push(ent); return ent;
   }
   function remove(e) { const i = list.indexOf(e); if (i >= 0) list.splice(i, 1); e.alive = false; }
-  function near(pos, range, team) { return list.filter((e) => e.alive && (!team || e.team === team) && Math.hypot(e.pos.x - pos.x, e.pos.z - pos.z) < range + e.radius); }
-  function nearest(pos, range, team) { let best = null, d = Infinity; for (const e of near(pos, range, team)) { const q = e.pos.distanceTo(pos); if (q < d) { d = q; best = e; } } return best; }
+  const within = (e, pos, range, team) => { if (!e.alive || (team && e.team !== team)) return false; const x = e.pos.x - pos.x, z = e.pos.z - pos.z, r = range + e.radius; return x * x + z * z < r * r; };
+  function near(pos, range, team) { const out = []; for (let i = 0; i < list.length; i++) if (within(list[i], pos, range, team)) out.push(list[i]); return out; }
+  // Distance to the closest body's edge, Infinity if none. Makes no garbage: use it for anything asked every frame.
+  function gap(pos, range, team) { let d = Infinity; for (let i = 0; i < list.length; i++) { const e = list[i]; if (!within(e, pos, range, team)) continue; const x = e.pos.x - pos.x, z = e.pos.z - pos.z; d = Math.min(d, Math.sqrt(x * x + z * z) - (e.radius || 0.5)); } return d; }
+  function nearest(pos, range, team) { let best = null, d = Infinity; for (let i = 0; i < list.length; i++) { const e = list[i]; if (!within(e, pos, range, team)) continue; const q = e.pos.distanceTo(pos); if (q < d) { d = q; best = e; } } return best; }
   // hit: { amount, source, type:'physical'|'storm'|'spirit'|'glass'|'tide', knock:number, parryable:boolean }
   // returns 'hit' | 'kill' | 'parry' | 'miss'
   function damage(target, hit) {
@@ -22,7 +25,7 @@ export function createEntities(game) {
     target.alive = false; target.onDeath?.(hit); game.events.emit('death', { target, hit });
     return 'kill';
   }
-  function update(dt) { for (const e of list) { e.invuln = Math.max(0, e.invuln - dt); e.parrying = Math.max(0, e.parrying - dt); } }
+  function update(dt) { for (let i = 0; i < list.length; i++) { const e = list[i]; e.invuln = Math.max(0, e.invuln - dt); e.parrying = Math.max(0, e.parrying - dt); } }
   function clear(keep = () => false) { for (const e of [...list]) if (!keep(e)) remove(e); }
-  return { list, add, remove, near, nearest, damage, update, clear };
+  return { list, add, remove, near, gap, nearest, damage, update, clear };
 }
