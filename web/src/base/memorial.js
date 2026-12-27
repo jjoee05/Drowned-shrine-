@@ -16,7 +16,7 @@ function bloomShape() {
 export function createMemorial(game, base) {
   let draw = null, list = [], seeds = [], bloom = -1; const D = () => game.save.data;
   const put = (f, k) => { const y = game.world.heightAt(f.x, f.z); E.set(Math.sin(f.a * 3) * 0.16, f.a, Math.cos(f.a * 5) * 0.16); draw.set(f.i, M.compose(V.set(f.x, y - 0.02, f.z), Q.setFromEuler(E), S.set(f.s * k, f.s * ease.back(Math.min(1, k)), f.s * k))); };
-  const flower = (x, z, i) => { const r = rng(Math.round(x * 71 + z * 193) + i); return { x, z, i, a: r() * TAU, s: 1.25 + r() * 0.8, at: 0, up: 1 }; };
+  const flower = (x, z, i) => { const r = rng(Math.round(x * 71 + z * 193) + i); return { x, z, i, a: r() * TAU, s: 1.65 + r() * 0.9, at: 0, up: 1 }; };
   return {
     get seeds() { return seeds.length; }, get count() { return list.length; }, WAVE,
     load() { draw = instanced({ petal: bloomShape() }, base.surfaces, MAX, base.root); for (const m of draw.list) game.render.noReflect?.(m); list = (D().flowers || []).slice(-MAX).map(([x, z], i) => flower(x / 10, z / 10, i)); for (const f of list) put(f, 1); seeds = []; bloom = -1; },
