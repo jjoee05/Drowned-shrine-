@@ -12,7 +12,7 @@ export const TUNE = {
   hp: 9500, dmg: 1.7, guard: 1150, armour: 0.5, press: 60, // standing it shrugs off half, and more the longer it is pressed above `press` damage a second. Knocked down it takes `exposed`. So the fall is the window, for every pair alike
   moonAt: 0.66, machineAt: 0.5, stormAt: 0.2, // phase thresholds, as a share of health
   shield: 0.05, perSeal: 0.08, tires: 75, drink: 0.1, // phase two: damage let through, added per lit seal, and after `tires` seconds the moon burns out and heals Vael
-  exposed: 1.4, fall: 4.5, haste: [1, 1, 1.08, 1.28], rest: [0, 1.5, 1.3, 0.75], arena: 24, camera: 6.2, gentle: 0.7,
+  exposed: 1.4, fall: 4.5, haste: [1, 1, 1.08, 1.28], rest: [0, 1.5, 1.3, 0.75], arena: 24, camera: 6.8, gentle: 0.7,
 };
 const memory = { met: false, losses: 0 }; // lasts until the game closes: later tries skip the long entrance
 const HOOF = ['hl3', 'hr3', 'fl3', 'fr3'], V = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
@@ -94,7 +94,7 @@ function animate(b, k, dt) {
   b.mesh.position.copy(b.pos); b.mesh.rotation.y = b.yaw; const i = b.body.inner.userData.u, c = b.body.coatMat.userData.u; b.shine = damp(b.shine, b.lamp, 5, dt); i.uPulse.value = 0.3 + b.shine * 0.4; i.uHit.value = c.uHit.value = b.hurt * 0.5; c.uGone.value = Math.max(b.burn, b.gone); i.uGone.value = b.gone;
   if (b.hop > -9 && b.gone < 0.5 && !b.empty) { A.world('moon', V); k.marks.dot(V, Math.min(5.2, 3.2 + b.shine * 0.6), P.moon, 0.16 + Math.min(3, b.shine) * 0.2, 0.4); }
 }
-function wide(k, on) { const C = k.game.cameras; for (const r of C.rigs) { const own = C.VIEWS?.[r.view]?.dist ?? r.dist; r.dist = on ? Math.max(own, TUNE.camera) : own; } }
+function wide(k, on) { const C = k.game.cameras; for (const r of C.rigs) { const v = C.VIEWS?.[r.view]; if (!v) return; r.dist = on ? Math.max(v.dist, TUNE.camera) : v.dist; r.high = on ? v.high + 1.15 : v.high; } }
 function update(b, dt, k) {
   if (!b.watch) wide(k, true); b.before = b.hp;
   b.stagger = 0; b.rate *= Math.exp(-dt / 6); b.hurt = Math.max(0, b.hurt - dt * 7); if (b.phase === 2 && !b.locked) { b.tired += dt; b.call(dt); } if (b.locked) b.invuln = Math.max(b.invuln, 0.1);

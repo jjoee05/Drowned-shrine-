@@ -15,10 +15,10 @@ export function createBrain(game, kit) {
   function tell(e, bone, size = 1, target = e.target, x = 0, y = 0, z = 0) { e.anim.world(bone, V, x, y, z); marks.flash(V, size, (out) => e.alive && e.anim.world(bone, out, x, y, z)); warn(e, target); game.events.emit('enemies:tell', { enemy: e }); }
   // Everyone an attack can touch: standing players, plus buildings when the attacker is a raider.
   function sweep(e, o) {
-    let landed = 0; const x = o.x ?? e.pos.x, z = o.z ?? e.pos.z, yaw = o.yaw ?? e.yaw;
+    let landed = 0; const big = e.big || 1, x = o.x ?? e.pos.x, z = o.z ?? e.pos.z, yaw = o.yaw ?? e.yaw;
     for (const t of [...game.entities.list]) {
       if (!t.alive || t.team === 'enemy' || (t.team === 'build' && !e.path) || o.seen?.has(t)) continue;
-      const dx = t.pos.x - x, dz = t.pos.z - z, d = Math.hypot(dx, dz); if (d > o.reach + t.radius + (t.team === 'build' ? e.radius + 0.3 : 0) || (o.inner && d < o.inner - t.radius) || (o.arc && d > t.radius + 0.6 && Math.abs(wrap(Math.atan2(dx, dz) - yaw)) > o.arc)) continue;
+      const dx = t.pos.x - x, dz = t.pos.z - z, d = Math.hypot(dx, dz); if (d > o.reach * (o.x == null ? big : 1) + t.radius + (t.team === 'build' ? e.radius + 0.3 : 0) || (o.inner && d < o.inner - t.radius) || (o.arc && d > t.radius + 0.6 && Math.abs(wrap(Math.atan2(dx, dz) - yaw)) > o.arc)) continue;
       const lift = t.pos.y - (o.y ?? game.world.heightAt(t.pos.x, t.pos.z)); if (lift > (o.tall ?? 2.6)) continue;
       const r = game.entities.damage(t, { amount: (o.dmg ?? e.def.dmg) * e.power, source: e, type: 'physical', knock: o.knock ?? 3, parryable: o.parry !== false }); o.seen?.add(t);
       if (r === 'parry') { e.parried = true; return 'parry'; } if (r !== 'miss') landed++;
@@ -34,13 +34,14 @@ export function createBrain(game, kit) {
   function* strike(e, o) {
     const T = e.target, wind = o.wind; e.anim.to(o.back, wind * 0.75, o.backEase || ease.out); let t = 0, told = false;
     while (t < wind) { const dt = yield; t += dt; if (T && t < wind - 0.12) face(e, yawTo(e.pos, T.pos), o.turn ?? 5, dt); if (!told && t >= wind + (o.snap ?? 0.11) - FLASH) { told = true; if (o.parry !== false) tell(e, o.bone, o.star ?? 0.9, T, ...(o.tip || [])); } }
-    e.anim.to(o.hit, o.snap ?? 0.11, ease.out); let s = 0, res = 0, step = o.lunge || 0; if (T && step) step = Math.min(step, Math.max(0, flat(e.pos, T.pos) - e.radius - T.radius - 0.15)); const time = o.snap ?? 0.11;
+    e.anim.to(o.hit, o.snap ?? 0.11, ease.out); let s = 0, res = 0, step = (o.lunge || 0) * (e.big || 1); if (T && step) step = Math.min(step, Math.max(0, flat(e.pos, T.pos) - e.radius - T.radius - 0.15)); const time = o.snap ?? 0.11;
     while (s < time) { const dt = yield; s += dt; go(e, step / time, Math.min(dt, time)); }
     res = sweep(e, o); o.onHit?.(res); if (res === 'parry') { e.anim.to(e.def.poses.reel, 0.12, ease.out); yield* wait(0.5); return res; }
     yield* wait(o.hold ?? 0.22); if (!o.chain) { e.anim.to(null, o.recover ?? 0.4); yield* wait(o.recover ?? 0.4); } return res;
   }
 
   function pick(e) {
+    const own = e.roam?.pick(); if (own !== undefined) return own;
     let best = null, d = 1e9; for (const p of game.players) { if (p.downed || !p.alive) continue; let q = flat(p.pos, e.pos); if (p === e.target) q -= 2.5; q += (kit.crowd(p) - (e.slot === p ? 1 : 0)) * 1.4; if (q < d) { d = q; best = p; } }
     if (!e.path) return best; const D = e.def, last = e.leg === e.path.length - 1;
     if (D.runs) { const s = game.base.shrine; if (last && s?.alive) return s; const n = e.path[e.leg]; way.pos.set(n.x, 0, n.z); if (flat(e.pos, way.pos) < 2.2) e.leg = Math.min(e.leg + 1, e.path.length - 1); return way; } // runners see only the Heart
@@ -63,12 +64,12 @@ export function createBrain(game, kit) {
         if (T.team === 'build') { if (d < (D.far ?? D.reach + e.radius) && e.cd <= 0) e.act = (D.siege || D.attacks[0].run)(e, kit); }
         else if (T.kind === 'player') {
           if (e.cd <= 0 && (e.slot === T || kit.crowd(T) < FLOCK)) { e.slot = T; near = 0.5; } // our turn: close in
-          const go = D.attacks.filter((a) => d >= (a.min || 0) && d <= a.max && (!a.when || a.when(e, kit)) && (a.free || e.slot === T)); if (go.length && e.cd <= 0) { let s = 0; for (const a of go) s += a.weight || 1; s *= Math.random(); for (const a of go) if ((s -= a.weight || 1) <= 0) { e.act = a.run(e, kit); break; } }
+          const go = D.attacks.filter((a) => (!a.big || e.big > 1.25) && d >= (a.min || 0) && d <= a.max * (e.big || 1) && (!a.when || a.when(e, kit)) && (a.free || e.slot === T)); if (go.length && e.cd <= 0) { let s = 0; for (const a of go) s += a.weight || 1; s *= Math.random(); for (const a of go) if ((s -= a.weight || 1) <= 0) { e.act = a.run(e, kit); break; } }
           if (e.slot !== T) turn = e.side * (D.circle ?? 0.5);
         }
         if (!e.act) {
           const band = d - near; let mv = T.way || band > 0.4 ? 1 : band < -0.8 && !e.path ? -0.6 : 0; if (band < 3 && mv > 0 && e.slot !== T && !T.way) mv *= Math.max(0.35, band / 3);
-          want = D.speed * mv; const side = turn * D.speed, fx_ = Math.sin(yaw), fz = Math.cos(yaw); let mx = fx_ * want + fz * side, mz = fz * want - fx_ * side;
+          want = D.speed * mv * (e.pace ?? 1); const side = turn * D.speed, fx_ = Math.sin(yaw), fz = Math.cos(yaw); let mx = fx_ * want + fz * side, mz = fz * want - fx_ * side;
           for (const o of kit.live) if (o !== e) { const dx = e.pos.x - o.pos.x, dz = e.pos.z - o.pos.z, q = Math.hypot(dx, dz) || 0.01, r = (e.radius + o.radius) * 1.5; if (q < r) { mx += dx / q * (r - q) * 4; mz += dz / q * (r - q) * 4; } }
           e.vx = damp(e.vx, mx, 7, dt); e.vz = damp(e.vz, mz, 7, dt); push(e, e.vx * dt, e.vz * dt); if (turn && Math.random() < dt * 0.35) e.side = -e.side; face(e, yaw, D.turn ?? 6, dt);
         }
