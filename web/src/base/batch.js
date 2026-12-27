@@ -9,7 +9,7 @@ function details(kind, g) {
   if (kind === 'leaf') { const keep = []; for (let i = 0; i + 11 < full.length; i += 12) if ((i / 12) % 5 < 3) keep.push(full[i], full[i + 1], full[i + 5], full[i], full[i + 10], full[i + 11]); far = Uint32Array.from(keep); } else if (k && full.length > 90) { near = k[0] < 1 && !g.userData.whole ? cut(k[0], 0.012) : full; far = g.userData.whole ? near : cut(k[1], 0.06); if (far.length > near.length) far = near; }
   const out = [near, far]; lists.set(g, out); return out;
 }
-const MAX = 256, CASTS = new Set(['stone', 'bark', 'wood']), V = new THREE.Vector3(), N = new THREE.Matrix3(), I4 = new THREE.Matrix4(), EVERYWHERE = new THREE.Sphere(new THREE.Vector3(), 90);
+const MAX = 256, CASTS = new Set(['stone', 'wood']), V = new THREE.Vector3(), N = new THREE.Matrix3(), I4 = new THREE.Matrix4(), EVERYWHERE = new THREE.Sphere(new THREE.Vector3(), 90);
 const HEAD = 'attribute float owner; uniform highp sampler2D uOwn; mat4 ownM(){ int o = int(owner + .5); return mat4(texelFetch(uOwn, ivec2(0, o), 0), texelFetch(uOwn, ivec2(1, o), 0), texelFetch(uOwn, ivec2(2, o), 0), texelFetch(uOwn, ivec2(3, o), 0)); }\n';
 export function createBatch(game, root, surfaces) {
   const lots = new Map(), data = new Float32Array(MAX * 16), tex = new THREE.DataTexture(data, 4, MAX, THREE.RGBAFormat, THREE.FloatType), own = { value: tex }, taken = new Uint8Array(MAX); for (let i = 0; i < MAX; i++) I4.toArray(data, i * 16); tex.needsUpdate = true; taken[0] = 1;
