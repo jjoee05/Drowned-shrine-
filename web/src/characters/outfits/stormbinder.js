@@ -56,10 +56,10 @@ export function build({ S, J, K, cloth, tier }) {
 }
 // The ring drifts, then spins up and opens when power runs through it.
 export function animator({ J, props, up }) {
-  let turn = 0, flare = 0; const R = props.length - 1, k = J.k;
-  return (m, dt) => { const chest = m.rig.quat[B.chest], c = m.rig.pos[B.chest]; flare += (Math.max(m.power, m.speed > 5 ? 0.12 : 0) - flare) * Math.min(1, dt * 9); turn += dt * (0.22 + flare * 5);
-    for (let i = 0; i < R; i++) { const a = turn + i / R * P * 2, bob = sin(m.time * 1.3 + i * 1.9) * 0.012, r = 0.43 * k + flare * 0.13 + bob; m.vec.set(sin(a) * r, up(1.36) - J.chest.y + cos(a) * r, -0.25 * k - flare * 0.05 - bob).applyQuaternion(chest).add(c); m.euler.set(0.14 + flare * 0.25, 0, -a, 'ZXY'); m.quat.setFromEuler(m.euler).premultiply(chest); m.setProp(props[i], m.vec, m.quat, 1); }
-    m.vec.set(0, up(1.36) - J.chest.y, -0.25 * k - flare * 0.08).applyQuaternion(chest).add(c); m.euler.set(0.05 * sin(m.time * 0.7), 0, turn * 0.7, 'XYZ'); m.quat.setFromEuler(m.euler).premultiply(chest); m.setProp(props[R], m.vec, m.quat, 1 + flare * 0.2); };
+  const S = new Float64Array(2); const R = props.length - 1, k = J.k;
+  return (m, dt) => { const chest = m.rig.quat[B.chest], c = m.rig.pos[B.chest]; S[1] += (Math.max(m.power, m.speed > 5 ? 0.12 : 0) - S[1]) * Math.min(1, dt * 9); S[0] += dt * (0.22 + S[1] * 5);
+    for (let i = 0; i < R; i++) { const a = S[0] + i / R * P * 2, bob = sin(m.time * 1.3 + i * 1.9) * 0.012, r = 0.43 * k + S[1] * 0.13 + bob; m.vec.set(sin(a) * r, up(1.36) - J.chest.y + cos(a) * r, -0.25 * k - S[1] * 0.05 - bob).applyQuaternion(chest).add(c); m.euler.set(0.14 + S[1] * 0.25, 0, -a, 'ZXY'); m.quat.setFromEuler(m.euler).premultiply(chest); m.setProp(props[i], m.vec, m.quat, 1); }
+    m.vec.set(0, up(1.36) - J.chest.y, -0.25 * k - S[1] * 0.08).applyQuaternion(chest).add(c); m.euler.set(0.05 * sin(m.time * 0.7), 0, S[0] * 0.7, 'XYZ'); m.quat.setFromEuler(m.euler).premultiply(chest); m.setProp(props[R], m.vec, m.quat, 1 + S[1] * 0.2); };
 }
 function head(S, K, k) {
   const { skull, headSkin, hy, HH } = K; K.head({ color: skin, fine: true });
