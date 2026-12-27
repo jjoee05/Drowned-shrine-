@@ -24,7 +24,7 @@ export function create(game) {
   S.inp.onInput(() => { if (game.flow.state === 'title' || game.flow.busy) return; for (let i = 0; i < 2; i++) { S.results.input(i); S.tree.input(i); S.radial.input(i); } });
   return {
     drawsBase: true, showsCombos: true, // jobs 7 and 4 keep their stand-ins quiet
-    say: S.shared.say, banner: S.shared.banner, lettering, icon,
+    say: S.shared.say, tell: S.shared.tell, banner: S.shared.banner, lettering, icon,
     // True while this player is in a menu.
     busy: (i) => !!S.inp.owner[i],
     // Hides everything for a cutscene. Call with false to bring it back.

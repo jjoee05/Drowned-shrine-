@@ -43,6 +43,9 @@ export function seenGrid(game, id, L) {
 // Colour where you have walked, grey where you have not.
 export function compose(ctx, M, G) { const { w, h } = M, t = compose.c && compose.c.width === w && compose.c.height === h ? compose.c : (compose.c = canvas(w, h)), g = t.getContext('2d'); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.filter = 'blur(5px)'; g.drawImage(G.mask(), 0, 0, w, h); g.filter = 'none'; g.globalCompositeOperation = 'source-in'; g.drawImage(M.art, 0, 0); ctx.clearRect(0, 0, w, h); ctx.drawImage(M.dull, 0, 0); ctx.drawImage(t, 0, 0); }
 
+// Where the mist lies: over land you have not walked.
+export function veilMask(M, G) { const c = canvas(Math.round(M.w / 3), Math.round(M.h / 3)), g = c.getContext('2d'); g.drawImage(M.dull, 0, 0, c.width, c.height); g.globalCompositeOperation = 'destination-out'; g.filter = 'blur(3px)'; const m = G.mask(); g.drawImage(m, 0, 0, c.width, c.height); g.drawImage(m, 0, 0, c.width, c.height); return c.toDataURL(); }
+
 // The ten regions, in a drowned sea. Only their outlines are known until you reach them.
 export const REGIONS = [['Mirefall', 0.145, 0.62, 0.088], ['Amber Steppe', 0.31, 0.79, 0.07], ['The Glass Reef', 0.315, 0.5, 0.062], ['Hollow Spires', 0.17, 0.29, 0.066], ['Ashen Orchard', 0.36, 0.23, 0.066], ['The Still', 0.5, 0.37, 0.06], ['Rootdeep', 0.485, 0.66, 0.074], ['Skerry Lights', 0.635, 0.82, 0.055], ['The Upside Lake', 0.655, 0.53, 0.068], ['The First Shrine', 0.69, 0.25, 0.075]];
 export function worldMap(known) {

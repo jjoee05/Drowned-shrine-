@@ -4,7 +4,7 @@ import { icon } from './icons.js';
 import { MAGIC } from '../core/art.js';
 const SEAL = 2 * Math.PI * 16, seal = `<svg class="seal" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16" class="o"/><circle class="c" cx="20" cy="20" r="16" stroke-dasharray="${SEAL}" stroke-dashoffset="${SEAL}" transform="rotate(-90 20 20)"/><circle class="m" cx="20" cy="20" r="17"/></svg>`;
 export function createShared(S) {
-  const two = [0, 1].map((i) => pane(S, i)); return { root: two[0].root, say: (t, s) => two.forEach((p) => p.say(t, s)), banner: (...a) => two.forEach((p) => p.banner(...a)), get boss() { return two[0].boss; }, update: (dt) => two.forEach((p) => p.update(dt)) };
+  const two = [0, 1].map((i) => pane(S, i)); return { root: two[0].root, say: (t, s) => two.forEach((p) => p.say(t, s)), banner: (...a) => two.forEach((p) => p.banner(...a)), get boss() { return two[0].boss; }, tell: (o) => two.forEach((p, i) => { const w = o.player?.index ?? o.player; if (w == null || w === i) p.tell(o); }), update: (dt) => two.forEach((p) => p.update(dt)) };
 }
 function pane(S, side) {
   const { game, el } = S, root = el('div', 'pane', S.hud.halves[side].h), top = el('div', 'topp', root), goal = el('div', 'goal', top), big = el('div', 'big off', top), sayBox = el('div', 'say off', root), ban = el('div', 'ban off', root), combo = el('div', 'combo off', root); let shown = 0;
@@ -16,7 +16,7 @@ function pane(S, side) {
   function onCombo({ name, players }) {
     if (name && players?.length === 1) { const i = players[0]?.index ?? players[0]; if (pend?.text === name) pend = null; if (i === side) S.hud.name(i, name); return; }
     if (!name || (name === lastCombo && performance.now() / 1000 - lastAt < 1)) return; lastCombo = name; lastAt = performance.now() / 1000; if (pend?.text === name) pend = null;
-    const c = game.players.map((p) => '#' + MAGIC[p.classId].edge.getHexString()); combo.innerHTML = `<div class="ct">${name}</div><div class="l" style="--c1:${c[0]};--c2:${c[1]}"></div>`; replay(combo); comboLeft = 1.7;
+    const c = game.players.map((p) => '#' + MAGIC[p.classId].edge.getHexString()); combo.innerHTML = `<div class="ct">${lettering(name)}</div><div class="l" style="--c1:${c[0]};--c2:${c[1]}"></div>`; replay(combo); comboLeft = 1.7;
   }
   game.events.on('combat:combo', onCombo); game.events.on('spell:combo', onCombo);
   game.events.on('enemies:hint', ({ text }) => say(text, 4)); game.events.on('enemies:phase', ({ phase: n }) => { if (boss) boss.uiPhase = n; });
@@ -49,9 +49,11 @@ function pane(S, side) {
     const e = d.essence - purse.essence, s = d.scrap - purse.scrap; if (e || s) { purse.essence = d.essence; purse.scrap = d.scrap; if (e > 0 || s > 0) { got.essence += Math.max(0, e); got.scrap += Math.max(0, s); gain.innerHTML = (got.essence ? `<span class="price es">${icon('essence')}+${got.essence}</span>` : '') + (got.scrap ? `<span class="price">${icon('scrap')}+${got.scrap}</span>` : ''); replay(gain); gainLeft = 2.4; } }
     if (gainLeft > 0 && (gainLeft -= dt) <= 0) { gain.classList.add('off'); got.essence = got.scrap = 0; }
   }
-  return { root, say, banner, get boss() { return boss; },
+  const told = el('div', 'tell off', root); let tellLeft = 0; const tell = ({ title, text, who, seconds = 6 }) => { told.innerHTML = `${title ? `<h4>${lettering(title)}</h4>` : ''}${who ? `<b>${who}</b>` : ''}<p></p>`; told.lastChild.textContent = text || ''; replay(told); tellLeft = seconds; };
+  return { root, tell, say, banner, get boss() { return boss; },
     update(dt) {
       step = dt; flush(); purseWatch(dt); if (left > 0 && (left -= dt) <= 0) sayBox.classList.add('off'); else if (left <= 0) sayBox.classList.add('off');
+      if (tellLeft > 0 && (tellLeft -= dt) <= 0) told.classList.add('off');
       if (banLeft > 0 && (banLeft -= dt) <= 0) ban.classList.add('off'); if (comboLeft > 0 && (comboLeft -= dt) <= 0) combo.classList.add('off');
       if (boss && !boss.alive) boss = null; const show = boss ? 'boss' : game.base.raidActive ? 'raid' : ''; if (show === 'boss') bossBar(); else if (show) raidBar(); if (changed('show', show)) { big.classList.toggle('off', !show); big.style.display = show ? '' : 'none'; goal.style.display = show ? 'none' : ''; } if (!show) { was.big = null; objective(); }
     } };
