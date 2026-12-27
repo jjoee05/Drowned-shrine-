@@ -14,7 +14,7 @@ function detail() {
 // o: scale (detail per metre), glow colour, moss 0..1, mud (height in metres), bump
 export function skin(o = {}) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 });
-  const u = m.userData.u = { uDetail: { value: detail() }, uScale: { value: o.scale ?? 0.9 }, uGlow: { value: (o.glow || PALETTE.danger).clone() }, uGlowCore: { value: (o.core || PALETTE.sun).clone() }, uGain: { value: o.gain ?? GLOW.magic * 0.75 }, uPulse: { value: 1 }, uHit: { value: 0 }, uGone: { value: 0 }, uEdge: { value: 4 }, uMoss: { value: o.moss ?? 0.5 }, uMossCol: { value: PALETTE.moss.clone() }, uMud: { value: new THREE.Vector4(PALETTE.earth.r * 0.6, PALETTE.earth.g * 0.6, PALETTE.earth.b * 0.6, o.mud ?? 0.5) }, uBump: { value: o.bump ?? 0.03 }, uRim: { value: (o.rim || PALETTE.moon).clone().multiplyScalar(o.rimGain ?? 0.1) } };
+  const u = m.userData.u = { uDetail: { value: detail() }, uScale: { value: o.scale ?? 0.9 }, uGlow: { value: (o.glow || PALETTE.danger).clone() }, uGlowCore: { value: (o.core || PALETTE.sun).clone() }, uGain: { value: o.gain ?? GLOW.seam }, uPulse: { value: 1 }, uHit: { value: 0 }, uGone: { value: 0 }, uEdge: { value: 4 }, uMoss: { value: o.moss ?? 0.5 }, uMossCol: { value: PALETTE.moss.clone() }, uMud: { value: new THREE.Vector4(PALETTE.earth.r * 0.6, PALETTE.earth.g * 0.6, PALETTE.earth.b * 0.6, o.mud ?? 0.5) }, uBump: { value: o.bump ?? 0.03 }, uRim: { value: (o.rim || PALETTE.moon).clone().multiplyScalar(o.rimGain ?? 0.1) } };
   if (o.fur) { m.defines.FUR = ''; m.side = THREE.DoubleSide; }
   m.customProgramCacheKey = () => 'drowned-creature' + (o.fur ? '-fur' : '');
   m.onBeforeCompile = (s) => {
@@ -40,7 +40,7 @@ export function skin(o = {}) {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(mix(vMat.x + (cNow.b - .5) * .35, .95, cMoss) - cMud * .35, .12, 1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMat.y * (1. - cMoss) * (1. - cMud * .7) * smoothstep(.25, .45, cH);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      { vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition); float h = cH * uBump; vec3 r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1); vec3 g = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2); normal = normalize(max(abs(det), 1e-9) * normal - g * (1. - smoothstep(14., 34., length(vViewPosition)))); }`)
+      { vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition); float h = cH * uBump * (1. - .65 * vMat.y); vec3 r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1); vec3 g = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2); normal = normalize(max(abs(det), 1e-9) * normal - g * (1. - smoothstep(14., 34., length(vViewPosition)))); }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       { float k = vMat.z, g = k > .95 ? 1. : k <= .01 ? 0. : smoothstep(1. - k * .8, 1.02 - k * .5, cNow.g); totalEmissiveRadiance += mix(uGlow, uGlowCore, (k > .95 ? cNow.r * .16 : g * g * .12)) * g * (k > .95 ? .34 + .5 * cNow.r : .8) * uGain * uPulse;
         float f = 1. - abs(dot(normalize(vViewPosition), normal)); totalEmissiveRadiance += uRim * f * f * f + diffuseColor.rgb * uHit;
