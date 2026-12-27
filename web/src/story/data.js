@@ -23,7 +23,7 @@ export const OPENING = [
 export const STONES = [
   { id: 'home-1', place: 'home', x: -4.6, z: 27, title: 'The First Night', scene: 'arrival', lines: ['Two people walked out of the water here.', 'They held hands until they had to hold the light.'] },
   { id: 'home-2', place: 'home', x: -22, z: 15, after: 1, title: 'A Place for Two', scene: 'table', pair: true, turns: [[0, 'One cup is mine.'], [1, 'One cup is yours.'], [0, 'If I forget which,'], [1, 'drink from both.']] },
-  { id: 'home-3', place: 'home', x: 22, z: 13, after: 3, title: 'The Drowned', scene: 'names', lines: ['The drowned are not monsters. They lost their names.', 'They come at night because your light sounds like someone calling.'] },
+  { id: 'home-3', place: 'home', x: -9, z: 33, after: 3, title: 'The Drowned', scene: 'names', lines: ['The drowned are not monsters. They lost their names.', 'They come at night because your light sounds like someone calling.'] },
   { id: 'home-4', place: 'home', x: 13, z: -16, after: 5, title: 'The Scratched Stone', scene: 'scratch', pair: true, turns: [[0, 'Take our names off the wall.'], [1, 'Then nobody can thank us.'], [0, 'And nobody can blame us.'], [1, 'Will we remember?']] },
   { id: 'home-5', place: 'home', x: 9, z: 33, after: 7, title: 'Under the Waterline', scene: 'arrival2', lines: ['The water has gone down. This stone was under it.', 'It shows two people. They have your walk.'] },
 
@@ -55,6 +55,7 @@ export const ENDING = [
 export const LOWER = [{ at: 1.0, sec: 3.6, text: 'The sea has let go of a little of the land.' }, { at: 5.2, sec: 3.6, text: 'Nine pieces are still out there.' }];
 export const HEART = 'The Heart';
 // One new line each time you come home or a night ends. Index: steps done.
+export const FIRST = ['Ten old gods each hold a piece of the moon.', 'Vael is the nearest. Past the marsh. Help him let go.']; // said once, after the opening
 export const RETURNS = [null,
   'You brought light back. I can feel my edges again.', 'They were not angry tonight. They were looking for their names.',
   'You climbed that stair so easily. Have you been there before?', 'One of the drowned waved at you. Did you see?',
