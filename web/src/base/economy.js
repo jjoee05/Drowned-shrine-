@@ -21,7 +21,9 @@ export const REGIONS = Array.from({ length: 10 }, (_, i) => {
   return { region: r, scrap, essence, scrapIn: sum(scrap), essenceIn: sum(essence), scrapOut: Math.round(sum(scrap) / 1.15) };
 });
 export const START_SCRAP = 60;
-// Paid by this module. Enemies pay for themselves (job 6).
+// Paid by this module. 
+// Enemies carry a listed worth (job 6). It is scaled here so a region pays what the table says: about 60 foes in region 1, and raiders are worth little because there are so many.
+export const FOE = { essence: 0.42, scrap: 0.45, raider: 0.16, elite: 4, boss: { essence: 0.65, scrap: 1 } };
 export const PAY = {
   raid: (n) => 30 + n * 10, essenceRaid: (n) => 6 + n * 2, perfect: 15, // perfect: the shrine was never touched
   secret: 12, fish: 4, harvest: 5, champion: 12,

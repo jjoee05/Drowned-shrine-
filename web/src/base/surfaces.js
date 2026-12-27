@@ -6,7 +6,7 @@ export function createSurfaces(game) {
   const R = game.render, V = { vertexColors: true, moving: true }, cache = {};
   const lamp = (color, strength) => { const m = R.glow(color, strength); m.userData.base = strength; return m; };
   const MAKE = {
-    stone: () => R.material('stone', { ...V, moss: 0.5 }),  earth: () => R.material('earth', V), bark: () => R.material('bark', { ...V, moss: 0.5 }), brass: () => R.material('brass', { ...V, moss: 0.05 }), ceramic: () => R.material('ceramic', { ...V, moss: 0.1, glyph: 0.4 }),
+    slab: () => R.material('stone', { ...V, moss: 0.12, wet: 0.15 }), stone: () => R.material('stone', { ...V, moss: 0.5 }),  earth: () => R.material('earth', V), bark: () => R.material('bark', { ...V, moss: 0.5 }), brass: () => R.material('brass', { ...V, moss: 0.05 }), ceramic: () => R.material('ceramic', { ...V, moss: 0.1, glyph: 0.4 }),
     bone: () => R.material('bone', { ...V, side: THREE.DoubleSide }), leaf: () => R.material('leaf', { ...V, sway: 0.03, side: THREE.DoubleSide }), golden: () => R.material('leaf', { ...V, sway: 0.03, side: THREE.DoubleSide, color: PALETTE.gold }),
     ice: () => R.material('glass', { ...V, color: PALETTE.water.clone().lerp(PALETTE.moon, 0.45), opacity: 0.62, depthWrite: true }), glass: () => R.material('glass', { ...V, opacity: 0.5 }),
     seam: () => lamp(PALETTE.safe, GLOW.seam), heart: () => lamp(PALETTE.safe, GLOW.magic), warm: () => lamp(PALETTE.sun, GLOW.seam), storm: () => lamp(MAGIC.stormbinder.edge, GLOW.magic), spirit: () => lamp(MAGIC.bonesinger.edge, GLOW.seam), omen: () => lamp(PALETTE.danger, GLOW.magic),

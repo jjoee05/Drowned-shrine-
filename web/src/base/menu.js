@@ -1,6 +1,8 @@
 // What each player can do where they stand, as plain data. Job 8 draws it; panel.js draws a simple version until then.
 //   game.base.menu(i) -> null, or { kind: 'build'|'building'|'heart'|'bell'|'fish'|'garden'|'practice', title, text, tier?, tiers?, hp?, items: [{ id, name, text, cost, currency, ok, why }], index, button }
 //   Controls: prev/next moves index, `build` (or `interact` where button says so) does it. Also callable: game.base.choose(i, step), game.base.confirm(i).
+import * as THREE from 'three';
+import { PALETTE, GLOW } from '../core/art.js';
 import { BUILDINGS, ORDER, stageOf, SHRINE } from './data.js';
 const near = (p, o, r) => Math.hypot(o.x - p.pos.x, o.z - p.pos.z) < r;
 export function createMenu(game, base) {
@@ -42,14 +44,20 @@ export function createMenu(game, base) {
     update(dt) {
       for (let i = 0; i < 2; i++) {
         const s = place(i), inp = game.input.players[i], key = s?.key || null; if (key !== was[i]) { was[i] = key; if (s?.kind !== 'build') at[i] = 0; } now[i] = fill(i, s);
-        if (!s) { base.buildings.ghost(i, null); if (inp.next.pressed || inp.prev.pressed) { const k = ORDER.indexOf(api.choice[i]); api.choice[i] = ORDER[(k + (inp.next.pressed ? 1 : ORDER.length - 1)) % ORDER.length]; } continue; }
+        if (!s) { base.buildings.ghost(i, null); reach(i, null); if (inp.next.pressed || inp.prev.pressed) { const k = ORDER.indexOf(api.choice[i]); api.choice[i] = ORDER[(k + (inp.next.pressed ? 1 : ORDER.length - 1)) % ORDER.length]; } continue; }
         if (inp.next.pressed) api.choose(i, 1); if (inp.prev.pressed) api.choose(i, -1); now[i].index = at[i]; const hit = now[i].button === 'interact' ? inp.interact.pressed : inp.build.pressed || (now[i].kind === 'heart' && inp.interact.pressed); if (hit && !(game.players[1 - i].downed && inp.interact.pressed)) api.confirm(i);
         base.buildings.ghost(i, s.kind === 'build' && !base.buildings.at(s.node) ? s.node : null, api.choice[i]);
-        if (s.kind === 'build' || s.kind === 'building') { const R = BUILDINGS[s.building ? s.building.type : api.choice[i]].tiers[s.building ? s.building.tier - 1 : 0].range; now[i].range = R || 0; pulse[i] -= dt; if (R && pulse[i] <= 0) { pulse[i] = 1.6; game.combat.fx.ring({ x: s.node.x, y: 0, z: s.node.z }, { color: 'safe', from: R * 0.9, radius: R, life: 1.5, gain: 0.35 }); } }
+        if (s.kind === 'build' || s.kind === 'building') { const R = BUILDINGS[s.building ? s.building.type : api.choice[i]].tiers[s.building ? s.building.tier - 1 : 0].range; now[i].range = R || 0; reach(i, R ? s.node : null, R); } else reach(i, null);
       }
-    }, unload() { was[0] = was[1] = now[0] = now[1] = null; },
+    }, unload() { was[0] = was[1] = now[0] = now[1] = null; for (let i = 0; i < 2; i++) if (lines[i]) { lines[i].geometry.dispose(); lines[i].material.dispose(); lines[i] = null; } },
   };
-  const pulse = [0, 0];
+  // How far a building reaches: a thin line laid over the ground, with small gaps so it reads as a mark and not a wall.
+  const lines = [null, null], N = 60;
+  function reach(i, node, R) {
+    let m = lines[i]; if (!node) { if (m) m.visible = false; return; }
+    if (!m) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 12), 3)); const idx = []; for (let k = 0; k < N; k++) { const a = k * 4; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(idx); m = lines[i] = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: PALETTE.safe.clone().multiplyScalar(GLOW.hint), transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide })); m.frustumCulled = false; m.renderOrder = 4; base.root.add(m); }
+    m.visible = true; const key = node.id + R; if (m.key === key) return; m.key = key; const p = m.geometry.attributes.position; for (let k = 0; k < N; k++) for (let e = 0; e < 2; e++) { const a = (k + e * 0.62) / N * Math.PI * 2, s = Math.sin(a), c = Math.cos(a); for (let q = 0; q < 2; q++) { const r = R - q * 0.075, x = node.x + s * r, z = node.z + c * r; p.setXYZ(k * 4 + e * 2 + q, x, Math.max(game.world.heightAt(x, z), game.world.waterLevel) + 0.07, z); } } p.needsUpdate = true;
+  }
   function buy(i, q) { const D0 = D(); if (D0.essence < q.cost) return false; D0.essence -= q.cost; D0.upgrades[i] ||= {}; D0.upgrades[i][q.path] = (D0.upgrades[i][q.path] | 0) + 1; game.save.write(); const p = game.players[i], fx = game.combat.fx, at0 = base.heart.point; fx.beam(at0, { x: p.pos.x, y: p.pos.y + 1.1, z: p.pos.z }, { color: p.classId, width: 0.3, life: 0.7, sag: -1.2 }); fx.burst('heal', p.pos, { color: p.classId, count: 2.4 }); fx.ring(p.pos, { color: p.classId, radius: 5, life: 0.8 }); fx.ring(p.pos, { kind: 'glyph', color: p.classId, radius: 2.4, life: 1.6 }); game.cameras.shake(i, 0.3); base.heart.beat(1); game.events.emit('base:learned', { player: p, path: q.path, level: q.level + 1 }); return true; }
   return api;
 }

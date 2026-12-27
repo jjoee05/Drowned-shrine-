@@ -22,7 +22,7 @@ export const CHAMPIONS = [{ type: 'bogknight', name: 'The Toll-Keeper', hp: 420,
 export const RISE = { after: 6, cost: 0.06 };
 // Standing in the shrine's own light mends players, so falling back is always a choice.
 export const AURA = { range: 6.5, heal: 6 };
-export const BREATH = 8; // seconds of quiet after a wave is cleared early
+export const BREATH = 13; // seconds of quiet after a wave is cleared early
 function seeded(s) { return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 
 // plan(3) -> { n, tough, surprise, champion, waves: [{ at, spawns: [{ t, type, path }], paths: [..], count }] }

@@ -11,6 +11,7 @@ import { createHeart } from './heart.js';
 import { createMemorial } from './memorial.js';
 import { createRaid } from './raid.js';
 import { createRelics } from './relics.js';
+import { createRewards } from './rewards.js';
 import { createCalm } from './calm.js';
 import { createMenu } from './menu.js';
 import { createPanel } from './panel.js';
@@ -20,7 +21,7 @@ export function create(game) {
   base.buildings = createBuildings(game, base); base.heart = createHeart(game, base); base.memorial = createMemorial(game, base); base.raid = createRaid(game, base); base.relics = createRelics(game, base); base.powers = createPowers(game, base); base.calm = createCalm(game, base);
   base.place = (node, type, free) => home && base.buildings.place(node, type, free); base.startRaid = () => base.raid.start();
   base.lift = (p, share) => { p.downed = false; p.reviving = 0; p.hp = p.maxHp * share; p.invuln = 1.5; game.combat.setState(p, 'idle'); game.combat.fx.burst('heal', p.pos, { count: 2 }); game.combat.fx.ring(p.pos, { color: 'safe', radius: 4, life: 0.6 }); game.events.emit('revived', { player: p }); };
-  const menu = createMenu(game, base);
+  createRewards(game); const menu = createMenu(game, base);
   const api = {
     // Contract
     BUILDINGS, get built() { return base.buildings.built; }, get shrine() { return base.heart.e; }, get raidActive() { return base.raid.active; }, startRaid: () => base.startRaid(), place: base.place, choice: menu.choice,

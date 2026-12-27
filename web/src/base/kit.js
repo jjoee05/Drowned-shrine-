@@ -56,7 +56,7 @@ export function leaves(n, spread, size, seed = 1, droop = 0.3) {
 export const move = (g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1) => { const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), Array.isArray(s) ? new THREE.Vector3(...s) : new THREE.Vector3(s, s, s)); return g.applyMatrix4(m); };
 
 // Names a model may use, and the few real surfaces they become. The number tints that surface, so ten names cost five draw calls.
-const REAL = { pale: ['stone', 1.14], dark: ['stone', 0.62], carved: ['stone', 1], moss: ['stone', 0.8], wood: ['bark', 1.5], pool: ['ice', 0.7], blossom: ['bone', 1.05] };
+const REAL = { slabDark: ['slab', 0.78], pale: ['stone', 1.14], dark: ['stone', 0.62], carved: ['stone', 1], moss: ['stone', 0.8], wood: ['bark', 1.5], pool: ['ice', 0.7], blossom: ['bone', 1.05] };
 // Joins pieces by surface: { stone: geometry, brass: geometry, ... }. Colour carries soft shade: darker near the ground and under things.
 export function bake(pieces, { shade = 0.6 } = {}) {
   const by = {}, out = {}; for (const p of pieces) { const [k, tint] = REAL[p.kind] || [p.kind, 1]; p.geo.userData.tint = tint; (by[k] ||= []).push(p.geo); }

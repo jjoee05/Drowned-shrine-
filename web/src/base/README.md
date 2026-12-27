@@ -14,7 +14,11 @@ Everything is plain data. Read it every frame if you like: it is reused, not reb
 
 ## For enemies (job 6)
 
-Raiders are spawned with `{ path, raid: true, champion, name, scale }`. Hit points are set here afterwards from `raidplan.js`, so raids stay as measured. Please honour `scale` (1.5 for champions). Path 3 climbs out of the lake.
+Raiders are spawned with `{ path, raid: true, elite, champion, name }`. Hit points are set here afterwards from `raidplan.js`, so raids stay as measured. Path 3 climbs out of the lake.
+
+## Rewards
+
+Only this folder adds essence and scrap (`rewards.js`, amounts in `economy.js`). Each payment sends `base:paid{target, essence, scrap}`. `raid:won` carries the night's pay.
 
 ## Events (for sound and interface)
 
