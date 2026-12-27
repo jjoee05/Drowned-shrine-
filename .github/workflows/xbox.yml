@@ -1,6 +1,6 @@
 name: Xbox install file
 on:
-  push: { branches: [main, job/0-phone2] }
+  push: { branches: [main, job/0-phone3] }
   workflow_dispatch: {}
 permissions: { contents: write }
 concurrency: { group: 'xbox-${{ github.ref }}', cancel-in-progress: false }
@@ -66,7 +66,7 @@ jobs:
           **Newest build: number ${{ github.run_number }}**
 
           **First time on a console:** download all six files below.
-          **Every time after that:** only DrownedShrine.msix.
+          **Every time after that:** only DrownedShrine.msix. **Updating from build 50 or older:** also add Microsoft.UI.Xaml.2.8.appx once.
 
           1. On the phone, on the same Wi-Fi as the Xbox, open the address shown under Remote Access in Dev Home. Accept the warning and sign in.
           2. Press Add. Choose DrownedShrine.msix, then Next.

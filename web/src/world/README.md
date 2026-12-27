@@ -23,3 +23,6 @@ Five places from one height field. `levels.js` is the data, `field.js` turns it 
 
 ## Adding a place
 Add an entry to `levels.js`: `areas` (circles) and `links` (paths: `stair`, `boards`, `ford`, `bend`, `wave`). Collision, terrain, stairs and lanterns follow from those. Then add dressing in `places/`.
+
+## Check it
+`node web/src/world/dev/deeds.mjs` plays every bench, bell, lift, arch and secret with real button input.
