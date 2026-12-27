@@ -67,7 +67,7 @@ export function createPost(renderer, moods, soft) {
   }
   return {
     taa, begin(w, h, samples) { resize(w, h, samples); return main; },
-    finish(camera, sun, rect, q, time, tide, view = 0, me = null) {
+    finish(camera, sun, rect, q, time, tide, view = 0, folk = null) {
       const P = camera.projectionMatrix.elements, w = main.width, h = main.height; depth.depthTex.value = main.depthTexture; depth.proj.value.set(1 / P[0], 1 / P[5], P[8], P[9]); depth.nf.value.set(camera.near, camera.far); const F = fin.u;
       let picture = main.texture; if (tide.active) { wet ||= target(w, h); tide.draw(renderer, wet, main.texture, main.depthTexture, camera, q); picture = wet.texture; }
       F.aoOn.value = q.ao ? 1 : 0; if (q.ao) { ao.u.px.value.set(1 / w, 1 / h); ao.draw(renderer, aoA); blur.u.tex.value = aoA.texture; blur.u.px.value.set(1 / aoA.width, 1 / aoA.height); blur.u.mode.value = 0; blur.draw(renderer, aoB); F.aoTex.value = aoB.texture; F.aoPx.value.set(1 / aoB.width, 1 / aoB.height); }
@@ -77,7 +77,7 @@ export function createPost(renderer, moods, soft) {
       for (let i = 1; i < L; i++) { down.u.tex.value = bD[i - 1].texture; down.u.px.value.set(1 / bD[i - 1].width, 1 / bD[i - 1].height); down.draw(renderer, bD[i]); }
       for (let i = L - 2; i >= 0; i--) { const src = i === L - 2 ? bD[L - 1] : bU[i + 1]; up.u.tex.value = src.texture; up.u.big.value = bD[i].texture; up.u.px.value.set(1 / src.width, 1 / src.height); up.draw(renderer, bU[i]); }
       F.tex.value = picture; F.bloomTex.value = bU[0].texture; F.px.value.set(1 / w, 1 / h); F.exposure.value = m.exposure * 2.0; F.bloom.value = m.bloom; F.vignette.value = m.vignette; F.sat.value = m.sat; F.contrast.value = m.contrast; F.time.value = soft ? 0 : time; F.sharp.value = q.scale < 0.99 ? 0.4 : 0.22;
-      renderer.getViewport(vp); let out = fin; if (q.fxaa) { F.sharp.value = 0; fin.draw(renderer, ldr); const r = taa.draw(view, camera, ldr.texture, depth, me); out = r.fresh ? fxaa : taa.show; out.u.tex.value = r.texture; out.u.px.value.set(1 / w, 1 / h); taa.show.u.time.value = soft ? 0 : time; }
+      renderer.getViewport(vp); let out = fin; if (q.fxaa && !taa.on) { fin.draw(renderer, ldr); out = fxaa; fxaa.u.tex.value = ldr.texture; fxaa.u.px.value.set(1 / w, 1 / h); } else if (q.fxaa) { F.sharp.value = 0; fin.draw(renderer, ldr); const r = taa.draw(view, camera, ldr.texture, depth, folk); out = r.fresh ? fxaa : taa.show; out.u.tex.value = r.texture; out.u.px.value.set(1 / w, 1 / h); taa.show.u.time.value = soft ? 0 : time; }
       renderer.setRenderTarget(null); renderer.setViewport(rect.x, rect.y, rect.w, rect.h); renderer.setScissor(rect.x, rect.y, rect.w, rect.h); renderer.setScissorTest(true); out.draw(renderer, null); renderer.setScissorTest(false);
     },
   };

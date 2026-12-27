@@ -1,7 +1,7 @@
 // Holding block. No timing to learn: face it, hold the button, and most of the hit stops there. It eats stamina the whole time it is up, more with every hit, and an empty bar breaks it open and keeps it down for a while.
 import * as THREE from 'three';
 import { wrap, yawTo } from './util.js';
-export const BLOCK = { keep: 0.2, heavyKeep: 0.45, arc: 1.75, cost: 0.95, min: 18, raise: 7, drain: 23, rest: 0.7, wait: 0.35, broken: 3, walk: 0.42, reel: 0.85 }; // keep: share of the damage that still gets through. heavyKeep: from ember marks and charges. drain: stamina a second while held (a full bar lasts about 4 s). rest: how long stamina stays still after lowering it. wait, broken: seconds before it can go up again
+export const BLOCK = { keep: 0.2, heavyKeep: 0.45, arc: 1.75, cost: 0.95, min: 18, raise: 7, drain: 23, rest: 0.7, wait: 0.35, broken: 3, walk: 0.42, reel: 0.85 }; // keep: share of the damage that still gets through. heavyKeep: from ember marks and charges, which always break the guard: dodge those. drain: stamina a second while held (a full bar lasts about 4 s). rest: how long stamina stays still after lowering it. wait, broken: seconds before it can go up again
 const STYLE = { stormbinder: 'light', bonesinger: 'shadow', glasswright: 'glass', tidecaller: 'water' };
 export function createBlock(S) {
   const { game, fx } = S, wards = [null, null], at = [new THREE.Vector3(), new THREE.Vector3()], V = new THREE.Vector3(), F = new THREE.Vector3();
@@ -21,7 +21,7 @@ export function createBlock(S) {
     // Called before damage is dealt. Returns the softened hit, or null when the block does not count.
     take(p, hit) {
       if (!p.blocking || p.downed || p.invuln > 0) return null; const from = hit.source?.pos || hit.projectile?.pos; if (from && Math.abs(wrap(yawTo(p.pos, from) - p.yaw)) > BLOCK.arc) return null;
-      const big = hit.parryable === false && !hit.projectile, cost = Math.max(6, hit.amount * BLOCK.cost * (big ? 1.3 : 1) / p.mod('parry')), held = p.stamina >= cost; p.stamina = Math.max(0, p.stamina - cost);
+      const big = hit.parryable === false && !hit.projectile, cost = Math.max(6, hit.amount * BLOCK.cost * (big ? 1.3 : 1) / p.mod('parry')), held = !big && p.stamina >= cost; p.stamina = Math.max(0, p.stamina - cost);
       place(p); V.copy(at[p.index]); V.x += Math.sin(p.yaw) * 0.45; V.z += Math.cos(p.yaw) * 0.45; game.cameras.shake(p.index, held ? 0.22 : 0.6); game.input.rumble(p.index, held ? 0.55 : 1, held ? 90 : 260); fx.flash(V, { color: p.classId, power: held ? 26 : 50, range: 7, life: 0.25, up: 0 });
       if (held) { fx.burst('spark', V, { count: 0.9 }); fx.shape('dome', at[p.index], { style: 'glass', color: p.classId, radius: 1.35, height: 0.6, pitch: Math.PI / 2, yaw: p.yaw, life: 0.3, from: 0.6, gain: 1.3, clear: 0.6 }); p.freeze = Math.max(p.freeze, 0.045); game.events.emit('block', { target: p, hit, cost }); }
       else crack(p, hit);
