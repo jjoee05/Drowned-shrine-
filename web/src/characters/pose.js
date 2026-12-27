@@ -1,9 +1,10 @@
 // A pose is a set of named numbers. This file mixes them: key tracks inside a move, and soft blends between states.
+// spin turns the whole body and carries on past a full circle. power 0..1 lights the outfit.
 // h: hips offset and turn. c: chest turn. n: head turn (all in character space, so the gaze stays level by itself).
 // lf / rf: ankle position, turn and heel lift (+) or toe lift (-). w: palm of the weapon hand and the way the weapon points
 // (wpitch 0 is forward, PI/2 is up). o: the other hand. oon 1 puts it on the shaft at ogrip; ohold 1 means it holds its own blade.
 export const CHANNELS = ('hx hy hz hyaw hpitch hroll cyaw cpitch croll nyaw npitch nroll lfx lfy lfz lfyaw lfpitch rfx rfy rfz rfyaw rfpitch knee ' +
-  'wx wy wz wyaw wpitch wroll mel mon mbend mtwist mcurl ox oy oz oyaw opitch oroll oel oon ohold ogrip obend otwist ocurl power').split(' ');
+  'wx wy wz wyaw wpitch wroll mel mon mbend mtwist mcurl ox oy oz oyaw opitch oroll oel oon ohold ogrip obend otwist ocurl spin power').split(' ');
 export const blank = () => Object.fromEntries(CHANNELS.map((k) => [k, 0]));
 export const copy = (out, a) => { for (const k of CHANNELS) out[k] = a[k]; return out; };
 export const mix = (out, a, b, t) => { for (const k of CHANNELS) out[k] = a[k] + (b[k] - a[k]) * t; return out; };

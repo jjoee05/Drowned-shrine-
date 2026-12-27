@@ -1,0 +1,67 @@
+// One character: skeleton, cloth, outfit and weapon, turned into two or three draw calls. See README.md.
+import * as THREE from 'three';
+import { B, NB, createRig, joints } from './rig.js';
+import { blank, copy, mix, set } from './pose.js';
+import { breathe, clamp, damp, shared } from './moves.js';
+import { STYLES, evade } from './styles.js';
+import { createSheet } from './cloth.js';
+import { Sculpt } from './sculpt.js';
+import { kit } from './body.js';
+import { createSurface } from './surface.js';
+import * as stormbinder from './outfits/stormbinder.js'; import * as bonesinger from './outfits/bonesinger.js'; import * as glasswright from './outfits/glasswright.js'; import * as tidecaller from './outfits/tidecaller.js';
+const OUTFITS = { stormbinder, bonesinger, glasswright, tidecaller }, cache = new Map(), TAU = Math.PI * 2, still = { x: 0, z: 0, gust: 0 };
+
+// A skeleton whose matrices are written directly, in the character's own space.
+class Bones extends THREE.Skeleton { constructor(n) { super(Array.from({ length: n }, () => new THREE.Bone()), Array.from({ length: n }, () => new THREE.Matrix4())); this.computeBoneTexture(); } update() { if (this.fresh) { this.boneTexture.needsUpdate = true; this.fresh = false; } } }
+
+function plan(classId, tier) { // the drawn shape is shared by everyone wearing it
+  const key = classId + tier; if (cache.has(key)) return cache.get(key); const O = OUTFITS[classId], J = joints(O.proportions), lefty = !!STYLES[classId].float, S = new Sculpt(classId.length * 7 + tier), specs = [], probe = createRig(J, { lefty });
+  const made = O.build({ S, J, K: kit(S, J), tier, cloth(spec) { specs.push(spec); return S.sheet(createSheet(spec, probe)); } }), keep = (g) => { g.free = g.dispose; g.dispose = () => {}; return g; };
+  const body = keep(S.finish()), W = new Sculpt(3), ends = made.weapon(W, tier) || {}, weapon = keep(W.finish({ occlude: false })); let off = null; if (made.offhand) { const V = new Sculpt(4); made.offhand(V, tier); off = keep(V.finish({ occlude: false })); }
+  const out = { J, lefty, specs, starts: S.sheets.map((s) => s.start), bones: S.bones, props: S.props || [], body, weapon, off, ends }; cache.set(key, out); return out;
+}
+
+export function createModel(game, classId, tier = 1) {
+  const p0 = plan(classId, tier), { J } = p0, style = STYLES[classId], rig = createRig(J, { lefty: p0.lefty }), group = new THREE.Group(), turnNode = new THREE.Group(), mat = createSurface(game, classId), skel = new Bones(p0.bones);
+  const body = new THREE.SkinnedMesh(p0.body, mat); body.bindMode = THREE.DetachedBindMode; body.bind(skel, new THREE.Matrix4()); body.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.1, 0), 2.2); body.castShadow = body.receiveShadow = true; body.name = 'body';
+  const socket = (n) => { const o = new THREE.Object3D(); o.name = n; turnNode.add(o); return o; }, mainNode = socket('main'), offNode = socket('off'), sockets = { weapon: new THREE.Object3D(), hand: socket('hand'), chest: socket('chest'), head: socket('head'), grip: mainNode, offhand: offNode };
+  const weapon = new THREE.Mesh(p0.weapon, mat); weapon.castShadow = weapon.receiveShadow = true; mainNode.add(weapon); sockets.weapon.position.y = p0.ends.tip || 1; mainNode.add(sockets.weapon); let offMesh = null; if (p0.off) { offMesh = new THREE.Mesh(p0.off, mat); offMesh.castShadow = offMesh.receiveShadow = true; offNode.add(offMesh); }
+  turnNode.add(body); group.add(turnNode);
+  const cloths = p0.specs.map((s, i) => ({ sheet: createSheet(s, rig), start: p0.starts[i] })), P = blank(), shown = blank(), from = blank(), stand = set(blank(), style.stance), guard = set(blank(), { ...style.stance, ...style.guard }), base = blank();
+  const m = { group, rig, body, weapon, sockets, material: mat, classId, tier, time: Math.random() * 40, speed: 0, phase: 0, strideLen: 3, fall: 0, power: 0, guard: 0, vec: new THREE.Vector3(), quat: new THREE.Quaternion(), euler: new THREE.Euler(), parts: p0 };
+  const M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1), scale = new THREE.Vector3(), root = { x: 0, y: 0, z: 0, s: 0, c: 1 };
+  m.setProp = (q, pos, quat, k) => { M.compose(pos, quat, scale.setScalar(k)); M2.makeTranslation(-q.rest.x, -q.rest.y, -q.rest.z); M.multiply(M2).toArray(skel.boneMatrices, q.bone * 16); };
+  let clock = null, last = 'idle', lastT = 0, fade = 1, fadeTime = 0.1, lean = 0, yawWas = null, drop = 0; const slope = { l: 0, r: 0, lp: 0, rp: 0 }, old = { x: 0, z: 0 };
+
+  function choose(state, t, p) {
+    copy(base, stand); if (m.guard > 0.001) mix(base, stand, guard, m.guard); copy(P, base); const swing = state === 'attack' ? 'attack1' : state === 'cast' ? 'cast1' : state;
+    if (p?.bow > 0 && style.bow) { style.bow(P, clamp((p.bow - 0.2) / 0.65, 0, 1)); m.drawn = clamp(p.bow / 0.25, 0, 1); return; }
+    if (style[swing] && /attack|heavy|parry|cast|ultimate/.test(swing)) { copy(P, guard); style[swing](P, t, guard); m.guard = 1; return; }
+    if (state === 'dodge') return evade(P, t, style); if (shared(P, state, t, m, style, p)) return; const calm = 1 - m.guard * 0.6; if (m.guard < 0.9) style.idle(P, m.time, m); if (m.guard > 0.001) mix(P, P, guard, m.guard); breathe(P, m.time, calm * 1.1, style.stride * 9);
+  }
+  // state and t come from combat; p supplies position, speed and bow. Works for the Echo's stand-in player too.
+  function pose(state, t, p) {
+    const now = game.time, dt = clock === null ? 0 : Math.min(0.1, Math.max(0, now - clock)); clock = now; m.time += dt; const x = group.position.x, y = group.position.y, z = group.position.z, yaw = group.rotation.y; root.x = x; root.y = y; root.z = z;
+    if (dt > 0) { const v = Math.min(12, Math.hypot(x - old.x, z - old.z) / dt); m.speed = damp(m.speed, p?.vel && p === m.player ? Math.hypot(p.vel.x, p.vel.z) : v, 18, dt); if (state === 'run') m.phase += Math.min(v, 9) * dt / m.strideLen; let turn = yawWas === null ? 0 : yaw - yawWas; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); lean = damp(lean, state === 'run' ? clamp(-turn / dt * 0.045 * Math.min(1, m.speed / 5), -0.3, 0.3) : 0, 9, dt); m.fall = damp(m.fall, state === 'fall' || (state === 'jump' && p?.vel?.y < 0) ? 1 : 0, 7, dt); m.guard = damp(m.guard, p?.fighting ? 1 : 0, 5, dt); } old.x = x; old.z = z; yawWas = yaw;
+    if (state !== last || t < lastT - 0.001) { copy(from, shown); from.spin -= Math.round(from.spin / TAU) * TAU; fade = 0; const quick = /attack|heavy|parry|dodge|hurt|cast|ultimate/.test(state); fadeTime = quick ? 0.06 : /attack|heavy|cast|ultimate|dodge/.test(last) ? 0.16 : state === 'land' ? 0.05 : 0.12; last = state; } lastT = t; m.drawn = 0;
+    choose(state, t, p); if (rig.lefty) P.ox = -P.ox; P.croll += lean; P.hroll += lean * 0.7; P.nroll += lean * 0.35; fade = Math.min(1, fade + dt / fadeTime); if (fade < 1) { const k = fade * fade * (3 - 2 * fade); mix(shown, from, P, k); shown.oon = P.oon > 0.5 || from.oon > 0.5 ? from.oon + (P.oon - from.oon) * k : 0; } else copy(shown, P);
+    ground(state, p, dt); rig.solve(shown); turnNode.rotation.y = shown.spin; m.power = damp(m.power, Math.max(shown.power, p?.ult >= p?.maxUlt && !p?.downed ? 0.3 : 0), 14, dt);
+    const u = mat.outfit; u.chPulse.value = m.power * (0.92 + 0.08 * Math.sin(m.time * 31)); u.chFlash.value = damp(u.chFlash.value, p?.parrying > 0 ? 0.55 : 0, p?.parrying > 0 ? 60 : 12, dt); u.chTime.value = m.time;
+    const total = yaw + shown.spin, wind = game.world?.wind || (still.x = 0.75, still.z = 0.5, still.gust = Math.max(0, Math.sin(now * 0.7)) * 0.5, still); root.s = Math.sin(total); root.c = Math.cos(total); const arr = skel.boneMatrices;
+    for (let i = 0; i < NB; i++) { M.compose(rig.pos[i], rig.quat[i], one); M2.makeTranslation(-rig.rest[i].x, -rig.rest[i].y, -rig.rest[i].z); M.multiply(M2).toArray(arr, i * 16); }
+    const floor = p?.grounded === false ? -1e3 : y; for (const c of cloths) { c.sheet.step(dt, root, wind, m.time, floor, m.power > 0.35 ? (m.power - 0.35) * (c.sheet.spec.lift ?? 1) : 0); c.sheet.matrices(arr, c.start); }
+    m.animate?.(m, dt); skel.fresh = true;
+    const at = (o, i) => { o.position.copy(rig.pos[i]); o.quaternion.copy(rig.quat[i]); }; at(mainNode, B.main); at(offNode, B.off); at(sockets.hand, B[p0.lefty ? 'handR' : 'handL']); at(sockets.chest, B.chest); at(sockets.head, B.head);
+  }
+  // Puts each foot on the ground under it, and lowers the hips so the lower leg can reach.
+  function ground(state, p, dt) {
+    const h = game.world?.heightAt, on = h && p?.grounded !== false && state !== 'jump' && state !== 'fall'; let l = 0, r = 0, lp = 0, rp = 0; if (on) {
+      const s = Math.sin(group.rotation.y + shown.spin), c = Math.cos(group.rotation.y + shown.spin), x = root.x, z = root.z, f = (fx, fz) => h(x + fx * c + fz * s, z - fx * s + fz * c) - h(x, z); l = clamp(f(shown.lfx, shown.lfz), -0.45, 0.45); r = clamp(f(shown.rfx, shown.rfz), -0.45, 0.45); lp = clamp((f(shown.lfx, shown.lfz + 0.12) - l) / 0.12, -0.6, 0.6); rp = clamp((f(shown.rfx, shown.rfz + 0.12) - r) / 0.12, -0.6, 0.6); }
+    const k = state === 'run' ? 24 : 14; slope.l = damp(slope.l, l, k, dt); slope.r = damp(slope.r, r, k, dt); slope.lp = damp(slope.lp, lp, k, dt); slope.rp = damp(slope.rp, rp, k, dt); drop = damp(drop, Math.min(0, slope.l, slope.r), 12, dt);
+    shown.lfy += slope.l; shown.rfy += slope.r; shown.lfpitch -= Math.atan(slope.lp) * (shown.lfy - slope.l < 0.03 ? 1 : 0.4); shown.rfpitch -= Math.atan(slope.rp) * (shown.rfy - slope.r < 0.03 ? 1 : 0.4); shown.hy += drop;
+  }
+  m.pose = (state, t, p) => { pose(state, t, p); }; m.dispose = () => { mat.dispose(); skel.dispose(); }; m.reset = () => { for (const c of cloths) c.sheet.reset(); };
+  // The outfit's own moving parts keep state per model, so ask for a fresh set.
+  m.animate = OUTFITS[classId].animator ? OUTFITS[classId].animator({ J, props: p0.props, tier, up: (n) => n * J.k + J.hips.y - 0.965 * J.k }) : null;
+  return m;
+}

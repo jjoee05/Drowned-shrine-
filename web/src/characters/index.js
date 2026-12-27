@@ -1,21 +1,29 @@
-// PLACEHOLDER, owned by job 3. One capsule per player. build(classId) must return an object with group + pose().
-import * as THREE from 'three';
+// The two travellers. build(classId) makes one character; update() keeps both in step with combat. See README.md.
+import { MAGIC } from '../core/art.js';
+import { createModel } from './model.js';
+const color = (id) => MAGIC[id].edge.getHex();
 export const CLASSES = {
-  stormbinder: { name: 'Stormbinder', color: 0x7db4ff, blurb: 'Chains lightning from foe to foe' },
-  bonesinger: { name: 'Bonesinger', color: 0xd9f2b8, blurb: 'Sings spectral beasts out of the earth' },
-  glasswright: { name: 'Glasswright', color: 0xffb7e6, blurb: 'Bends and copies spells through living mirrors' },
-  tidecaller: { name: 'Tidecaller', color: 0x3fe0c8, blurb: 'Drowns the ground and rides the wave' },
+  stormbinder: { name: 'Stormbinder', color: color('stormbinder'), blurb: 'Chains lightning from foe to foe' },
+  bonesinger: { name: 'Bonesinger', color: color('bonesinger'), blurb: 'Sings spectral beasts out of the earth' },
+  glasswright: { name: 'Glasswright', color: color('glasswright'), blurb: 'Bends and copies spells through living mirrors' },
+  tidecaller: { name: 'Tidecaller', color: color('tidecaller'), blurb: 'Drowns the ground and rides the wave' },
 };
 export function create(game) {
-  const models = [];
-  function build(classId) {
-    const group = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ color: CLASSES[classId].color, roughness: 0.6 });
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.4, 0.9, 6, 14), mat), nose = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 0.5), mat);
-    body.position.y = 0.95; nose.position.set(0, 1.3, 0.4); body.castShadow = true; group.add(body, nose);
-    // pose(state, t, player): state is the player's animation state, t is seconds spent in it.
-    return { group, pose(state, t, p) { group.rotation.x = state === 'dodge' ? 0.8 : state === 'attack' ? Math.sin(Math.min(1, t * 5) * Math.PI) * 0.4 : 0; group.rotation.z = p.downed ? 1.5 : 0; mat.emissive.setHex(p.parrying > 0 ? 0xffffff : 0); mat.emissiveIntensity = 0.6; } };
-  }
-  function refresh() { game.players.forEach((p, i) => { if (models[i]) game.scene.remove(models[i].group); p.classId = game.save.data.classes[i]; models[i] = build(p.classId); game.scene.add(models[i].group); }); }
+  const models = [], timers = [0, 0];
+  // Outfit tier 1 to 3, from the best upgrade path that player has bought into.
+  const tierOf = (i) => { const best = Math.max(0, ...Object.values(game.save?.data.upgrades?.[i] || {}).map((n) => n | 0)); return best >= 6 ? 3 : best >= 3 ? 2 : 1; };
+  function build(classId, tier) { const i = game.players.findIndex((p) => p.classId === classId); return createModel(game, classId, tier ?? tierOf(Math.max(0, i))); }
+  function dress(i) { const p = game.players[i], old = models[i]; if (old) { game.scene.remove(old.group); old.dispose(); } models[i] = createModel(game, p.classId, tierOf(i)); models[i].player = p; models[i].group.position.copy(p.pos); models[i].group.rotation.y = p.yaw; game.scene.add(models[i].group); }
+  function refresh() { game.players.forEach((p, i) => { p.classId = game.save.data.classes[i]; dress(i); }); }
   refresh();
-  return { CLASSES, build, refresh, models, update() { game.players.forEach((p, i) => { const m = models[i]; m.group.position.copy(p.pos); m.group.rotation.y = p.yaw; m.pose(p.state, p.stateTime, p); }); } };
+  return {
+    CLASSES, build, refresh, models, load() { models.forEach((m) => m.reset()); },
+    update(dt) {
+      game.players.forEach((p, i) => {
+        if (models[i].classId === p.classId && models[i].tier !== tierOf(i)) dress(i); // bought an upgrade: the outfit changes at once
+        if ((timers[i] -= dt) <= 0) { timers[i] = 0.25; p.fighting = !!game.entities.nearest(p.pos, 13, 'enemy'); } // on guard when something is close
+        const m = models[i]; m.group.position.copy(p.pos); m.group.rotation.y = p.yaw; m.pose(p.state, p.stateTime, p);
+      });
+    },
+  };
 }
