@@ -63,11 +63,13 @@ vec4 moonDisc(vec3 d){ vec3 m=atm[0].xyz, u=normalize(cross(vec3(0,1,0),m)), v=c
     vec3 core=brassCol*.12*(.5+f2(p*30.))+brassCol*.8*max(ring*.7,spoke*.35)+glowTeal*(ring*step(.6,atmHash(vec2(floor(r*5.),floor(ang*4.))))*1.6+exp(-r*r*18.)*2.); vec4 c=mix(vec4(core,inner),vec4(col*1.9,1.),a); return vec4(c.rgb,max(a,inner)); }
   return vec4(col*2.1,a); }
 // What the water remembers: the city that stood here. Drawn only in reflections.
-vec4 city(float az, float el, float k){ float a=0.; vec3 col=vec3(0.); float s=60.+k*46.; float x=az/(2.*PI)*s, i=floor(x), f=fract(x)-.5;
-  float dens=smoothstep(.34,.62,n2(vec2(i*.13+k*50.,k*9.))); float h=(.035+.2*pow(atmHash(vec2(i,k)),2.2))*dens*(1.-.25*k), w=.2+.24*atmHash(vec2(i,k+3.));
-  float taper=w*(1.-.55*smoothstep(h*.45,h,el))*step(el,h); float cap=step(abs(f),.018)*step(el,h*1.22); float in1=step(abs(f),taper)*step(.001,h); a=max(in1,cap*step(.05,h));
-  vec2 g=vec2(f*26.,el*520.); float lit=step(.62,atmHash(floor(g)+i*3.1+k*17.))*step(.22,fract(g.x))*step(.35,fract(g.y))*in1; float seam=smoothstep(.022,.008,abs(f))*in1;
-  float pulse=.75+.25*sin(time*.6+i*1.7-el*40.); col=glowTeal*(lit*.5+seam*.85*pulse); return vec4(col,a); }
+vec4 city(float az, float el, float k){ float s=38.+k*30., x=az/(2.*PI)*s, a=0.; vec3 col=vec3(0.);
+  for(int j=-1;j<=1;j++){ float i=floor(x)+float(j), iw=mod(i,s), f=x-i-.5+(atmHash(vec2(iw,k+21.))-.5)*.5; float dens=smoothstep(.30,.60,n2(vec2(iw*.23+k*50.,k*9.))); float h=(.05+.30*pow(atmHash(vec2(iw,k)),1.7))*dens*(1.-.16*k); if(h<.02||el>h*1.3) continue; float t=el/h, w=.17+.26*atmHash(vec2(iw,k+3.));
+    float kind=atmHash(vec2(iw,k+8.)); float prof=kind<.5?w*(1.-.28*step(.42,t)-.30*step(.72,t)):w*(.55+.45*cos(min(t,1.)*1.5)); if(kind>.82) prof=max(w*.30,w*1.1*sqrt(max(0.,1.-pow((t-.80)/.17,2.)))*step(abs(t-.80),.17)); // stepped towers, spires, and a few with a round crown
+    float body=step(abs(f),prof)*step(t,1.), mast=step(abs(f),.016)*step(t,1.24); if(body+mast<=0.) continue; a=1.;
+    vec2 g=vec2(f*22.,el*300.); float lit=step(.70,atmHash(floor(g)+iw*3.1+k*17.))*smoothstep(.12,.3,fract(g.x))*smoothstep(.15,.45,fract(g.y))*body; float seam=smoothstep(.030,.010,abs(f))*body, rim=smoothstep(.05,.0,prof-abs(f))*body;
+    float pulse=.55+.45*sin(time*.5+iw*1.7-el*30.); col=glowTeal*(lit*.38+seam*.95*pulse+rim*.10+mast*(1.-body)*.5); }
+  return vec4(col,a); }
 void main(){
   vec3 d=normalize(vDir); float el=asin(clamp(d.y,-1.,1.)), az=atan(d.x,d.z); float ue=.5+.5*sign(el)*sqrt(abs(el)/(PI*.5)); vec2 pan=vec2(fract(az/(2.*PI)),0.);
   float up=clamp(d.y,0.,1.); vec3 sun=atm[0].xyz; float mu=max(dot(d,sun),0.);
@@ -80,12 +82,13 @@ void main(){
   if(el>0.&&hills>.01){ vec2 cu=vec2(pan.x,sqrt(el/(PI*.5))); vec4 c=mix(textureLod(cloudA,cu,0.),textureLod(cloudB,cu,0.),cloudMix);
     vec3 cc=c.r*sunCol*(.1+.30*sunPower)*dip+c.g*mix(skyCol,horizonCol,.6)*air*1.25+c.b*sunCol*atm[1].w*.16*dip; sky=sky*(1.-c.a)+cc; }
   vec3 haze=atmHaze(normalize(vec3(d.x,max(d.y,0.),d.z))); float hz=exp(-max(el,0.)*17.)*.8*step(.01,hills)+exp(-max(el,0.)*3.5)*(1.-step(.01,hills)); sky=mix(sky,haze,clamp(hz,0.,1.));
+  if(memory>0.&&reflected>.5&&hills>.01){ vec2 q=vec2((az+2.75)*cos(el),el-.06); float r=length(q), an=atan(q.y,q.x), keep=smoothstep(.0,.02,abs(fract(an*.62+.13)-.5)-.07); float band=smoothstep(.022,.018,abs(r-.40))*keep, line=smoothstep(.0045,.002,abs(r-.40))*keep+smoothstep(.004,.002,abs(r-.355))*.5*keep; float spoke=smoothstep(.012,.007,abs(fract(an*24./(2.*PI))-.5)*.26*r)*step(abs(r-.378),.022)*keep; sky=mix(sky,mix(haze,skyCol*.10,.45),max(band,spoke*.8)*memory*.9); sky+=glowTeal*line*memory*(.35+.25*sin(time*.4+an*3.)); }
   if(hills>.01&&el<.32){
     for(int i=0;i<4;i++){ float k=float(i); vec4 ht=texture2D(hillTex,vec2(pan.x,(k+.5)/4.)); float h=ht.r*(.34-.066*k)*(1.-.13*k)+.004; float aa=fwidth(el)*1.2+.0004;
-      float m=smoothstep(h+aa,h-aa,el); if(memory>0.&&reflected>.5&&i<3){ vec4 ct=city(az+k*1.3,el-h*.62,k); vec3 cc2=mix(haze,mix(stoneCol*.10,haze,.25),.75-.18*k)+ct.rgb*(1.-.22*k); sky=mix(sky,cc2,ct.a*memory*step(h*.55,el)); }
+      float m=smoothstep(h+aa,h-aa,el); if(memory>0.&&reflected>.5&&i<3){ vec4 ct=city(az+k*1.3,el-h*.45,k); vec3 cc2=mix(haze,skyCol*.10,.34+.20*k)+ct.rgb*(.55+.30*k); sky=mix(sky,cc2,ct.a*memory*step(h*.45,el)); }
       float slope=ht.g*2.-1., lit=clamp(dot(normalize(vec2(-slope*1.6,1.)),normalize(vec2(atm[0].x*cos(az)-atm[0].z*sin(az),max(atm[0].y,.15)))),0.,1.);
       float tex=f2(vec2(az*(90.+k*50.),el*420.)); vec3 land=mix(stoneCol,mossCol,smoothstep(.12,.0,el-h*.55+tex*.05)+.15*k)*(.55+.6*tex); vec3 c=land*(sunCol*lit*lit*sunPower*dip*.3+skyCol*ambient*.8);
-      float air=clamp(.80-.17*k+exp(-max(el,0.)*(30.-k*4.))*.62*(.6+.8*f2(vec2(az*9.+time*.006*(k+1.),k*9.))),0.,.985); c=mix(c,haze,air); sky=mix(sky,c,m*hills); } }
+      float air=clamp(.80-.17*k+exp(-max(el,0.)*(30.-k*4.))*.62*(.55+.9*f2(vec2(az*7.+time*.006*(k+1.),el*60.+k*9.))),0.,.985); c=mix(c,haze,air); sky=mix(sky,c,m*hills); } }
   if(el<0.) sky=mix(haze,isEnv>.5?bounceCol*(ambient*.5+sunPower*dip*atm[0].y*.35):haze,isEnv>.5?smoothstep(0.,-.12,d.y):1.);
   gl_FragColor=vec4(max(sky,0.),0.);
 }`;

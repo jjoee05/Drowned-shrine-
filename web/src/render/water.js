@@ -21,12 +21,12 @@ void main(){
   vec2 uv=vR.xy/vR.w; float s=clamp(10./dist,.12,1.); uv+=N.xz*vec2(.55,1.1)*s*.55; float blur=clamp(dist*.03,0.,1.6)+length(g)*5.; vec3 refl=vec3(0.);
   refl+=textureLod(reflTex,uv,blur).rgb*.5; refl+=textureLod(reflTex,uv+vec2(0.,.006+.02*length(g)),blur+.7).rgb*.25; refl+=textureLod(reflTex,uv-vec2(0.,.006+.02*length(g)),blur+.7).rgb*.25;
   refl=mix(mix(atmHaze(R),skyCol,smoothstep(0.,.5,R.y)),min(refl,vec3(12.)),reflOn);
-  float sh=1.; if(shadowOn>.5){ vec4 sc=shadowMat*vec4(vW+vec3(0.,.05,0.),1.); if(all(lessThan(abs(sc.xyz-.5),vec3(.49)))) sh=step(sc.z-.002,unpackRGBAToDepth(texture2D(shadowTex,sc.xy))); } sh*=atmCloudShadow(vW);
-  vec3 L=atm[0].xyz, sunC=atm[9].rgb*atm[7].w; float nl=max(L.y,0.); vec3 body=atm[7].rgb*1.; float murk=1.-exp(-depth*.85); body*=.75+.5*sh;
+  float sh=1.; if(shadowOn>.5){ vec4 sc=shadowMat*vec4(vW+vec3(0.,.05,0.),1.); if(all(lessThan(abs(sc.xyz-.5),vec3(.49)))) { sh=0.; float an=atmHash(gl_FragCoord.xy)*6.28; for(int i=0;i<4;i++){ float a=an+float(i)*1.571; sh+=.25*step(sc.z-.002,unpackRGBAToDepth(textureLod(shadowTex,sc.xy+vec2(cos(a),sin(a))*.0011,0.))); } } } sh*=atmCloudShadow(vW);
+  vec3 L=atm[0].xyz, sunC=atm[9].rgb*atm[7].w; float nl=max(L.y,0.); vec3 body=atm[7].rgb*1.; float murk=1.-exp(-depth*.62); body*=.75+.5*sh;
   float subs=pow(max(dot(-V,L),0.),3.); body+=atm[7].rgb*sunC*subs*.35*sh;
   vec3 Hh=normalize(L+V); vec2 gl=(N.xz*1.-Hh.xz); float spark=exp(-dot(gl,gl)*900.)*4.+exp(-dot(gl,gl)*90.)*.22; vec3 spec=sunC*spark*sh*F*2.4;
   float edge=smoothstep(0.,.05,depth); float n=wn(vW.xz*3.1+atm[8].xy*atm[0].w*.35)*.6+wn(vW.xz*7.3-atm[0].w*.2)*.4; float lap=.5+.5*sin(depth*34.+atm[0].w*1.1+n*4.); float foam=smoothstep(.20,.02,depth)*smoothstep(.50,.78,n+lap*.22)*.55; foam=clamp(foam+crest*1.4*smoothstep(.45,.8,n),0.,.8);
-  float fa=clamp(foam*inb,0.,1.)*edge; float al=1.-(1.-F)*(1.-murk*.88); al*=edge; vec3 col=(refl*F+body*(1.-F)*murk)*edge+spec*edge; vec3 fc=foamCol*(sunC*nl*sh*.55+skyCol*ambient)*.8; col=mix(col,fc,fa*.7); al=max(al,fa*.7);
+  float fa=clamp(foam*inb,0.,1.)*edge; float al=1.-(1.-F)*(1.-murk*.9); al*=edge; vec3 col=(refl*F+body*(1.-F)*murk)*edge+spec*edge; vec3 fc=foamCol*(sunC*nl*sh*.55+skyCol*ambient)*.8; col=mix(col,fc,fa*.7); al=max(al,fa*.7);
   float c=atmClear(cameraPosition,vW); col=mix(atmHaze(-V)*al,col,c); gl_FragColor=vec4(col,al);
 }`;
 
@@ -36,7 +36,7 @@ export function createWaterSystem(game, renderer, noiseTex, sky, moods) {
   const plane = new THREE.Plane(), q = new THREE.Vector4(), cp = new THREE.Vector4(), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), up = new THREE.Vector3(), walkers = new WeakMap(), blank = new THREE.Texture();
   const bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1);
 
-  function createWater({ size = 200, level = 0, x = 0, z = 0, bed, bedSize, absorb = [0.95, 0.42, 0.34], calm = 1 } = {}) {
+  function createWater({ size = 200, level = 0, x = 0, z = 0, bed, bedSize, absorb = [0.72, 0.34, 0.36], calm = 1 } = {}) {
     const [sx, sz] = Array.isArray(size) ? size : [size, size], bx = Math.min(sx, bedSize || 200), bz = Math.min(sz, bedSize || 200), n = 256, d = new Uint16Array(n * n), height = bed || ((a, b) => game.world.heightAt(a, b));
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) d[j * n + i] = THREE.DataUtils.toHalfFloat(height(x + ((i + 0.5) / n - 0.5) * bx, z + ((j + 0.5) / n - 0.5) * bz));
     const bedTex = new THREE.DataTexture(d, n, n, THREE.RedFormat, THREE.HalfFloatType); bedTex.minFilter = bedTex.magFilter = THREE.LinearFilter; bedTex.needsUpdate = true;
@@ -56,7 +56,7 @@ export function createWaterSystem(game, renderer, noiseTex, sky, moods) {
       clock += dt; for (const r of ringData) if (r.w > 0) { r.z += dt; if (r.z > 3.5) r.w = 0; }
       primary = null; let best = 1e9; for (const W of live) { if (!W.mesh.parent) continue; const e = Math.hypot(W.x - game.players[0].pos.x, W.z - game.players[0].pos.z) - W.hx; if (e < best) { best = e; primary = W; } }
       if (primary) { const m = moods.now, W = primary, k = m.ambient * 0.8 + m.sunPower * moods.dip * 0.16; W.level = W.mesh.position.y; atm[16] = W.level; atm[17] = 1; atm[18] = Math.min(1.5, m.sunPower * 0.34) * moods.dip; atm[19] = 0.32; atm[20] = W.x; atm[21] = W.z; atm[22] = W.hx; atm[23] = W.hz; atm[24] = W.absorb[0]; atm[25] = W.absorb[1]; atm[26] = W.absorb[2];
-        const a = PALETTE.water, b = PALETTE.waterDeep; atm[28] = (a.r * 0.35 + b.r * 0.65) * k; atm[29] = (a.g * 0.35 + b.g * 0.65) * k; atm[30] = (a.b * 0.35 + b.b * 0.65) * k; } else atm[17] = 0;
+        const a = PALETTE.water, b = PALETTE.waterDeep, g = (a.r + a.g + a.b) * 0.05; atm[28] = ((a.r * 0.3 + b.r * 0.4) * 0.62 + g) * k; atm[29] = ((a.g * 0.3 + b.g * 0.4) * 0.62 + g) * k; atm[30] = ((a.b * 0.3 + b.b * 0.4) * 0.5 + g) * k; } else atm[17] = 0;
       if (!primary || dt <= 0) return;
       for (const e of game.entities.list) { // anything wading leaves rings, further apart when it moves slowly
         if (e.pos.y > primary.level - 0.03 || !inside(primary, e.pos)) continue; let w = walkers.get(e); if (!w) walkers.set(e, (w = { x: e.pos.x, z: e.pos.z, wait: 0 }));
