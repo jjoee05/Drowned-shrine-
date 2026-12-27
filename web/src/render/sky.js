@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { PALETTE, fbm, noise } from '../core/art.js';
 import { atm } from './atmosphere.js';
-import { triangle } from './gpu.js';
+import { triangle, pass, target } from './gpu.js';
 import { DOME, DOME_VERT } from './sky.glsl.js';
 import { skyPictures as P } from './textures.js';
 
@@ -21,20 +21,21 @@ export function createSky(renderer, moods, noiseTex, soft) {
   const u = { atm: { value: atm }, noiseTex: { value: noiseTex }, airA: { value: P['air-day'] }, airB: { value: P['air-day'] }, cloudA: { value: P['cloud-day'] }, cloudB: { value: P['cloud-day'] }, drift: { value: 0 }, hillTex: { value: hillTexture() }, cloudMix: { value: 0 },
     phys: { value: 0 }, stars: { value: 0 }, moonSize: { value: 0 }, moonLit: { value: 1 }, moonAir: { value: 0 }, moonTex: { value: P.moon }, moonWhole: { value: P['moon-whole'] }, moonBits: { value: P['moon-pieces'] }, hills: { value: 1 }, memory: { value: 0 }, dip: { value: 1 }, ambient: { value: 1 }, air: { value: 1 }, isEnv: { value: 0 }, reflected: { value: 0 }, time: { value: 0 }, sunPower: { value: 1 },
     discDir: { value: moods.disc }, skyCol: { value: m.sky }, horizonCol: { value: m.horizon }, sunCol: { value: m.sun }, bounceCol: { value: m.bounce }, glowTeal: { value: PALETTE.safe }, stoneCol: { value: PALETTE.stoneDark }, brassCol: { value: PALETTE.brass }, mossCol: { value: PALETTE.leaf } };
-  const make = (uniforms, order) => { const mesh = new THREE.Mesh(triangle, new THREE.ShaderMaterial({ vertexShader: DOME_VERT, fragmentShader: DOME, uniforms, depthWrite: false, toneMapped: false })); mesh.frustumCulled = false; mesh.renderOrder = order; mesh.matrixAutoUpdate = false; return mesh; };
-  const dome = make(u, 1e4); dome.name = 'sky';
-  const envScene = new THREE.Scene(), envU = { ...u, isEnv: { value: 1 }, reflected: { value: 0 } }; envScene.add(make(envU, 0));
-  const pmrem = new THREE.PMREMGenerator(renderer); let env = null, envAge = 0, lastVersion = -1, was = false;
-  const bakeEnv = () => { const next = pmrem.fromScene(envScene, 0, 0.1, 10); env?.dispose(); env = next; };
+  const make = (uniforms, order, defines = {}) => { const mesh = new THREE.Mesh(triangle, new THREE.ShaderMaterial({ vertexShader: DOME_VERT, fragmentShader: DOME, defines, uniforms, depthWrite: false, toneMapped: false })); mesh.frustumCulled = false; mesh.renderOrder = order; mesh.matrixAutoUpdate = false; return mesh; };
+  const dome = make(u, 1e4), mirror = make(u, 1e4, { MIRROR: '' }); dome.name = mirror.name = 'sky'; mirror.visible = false; dome.add(mirror);
+  // Ambient light for each mood was measured from this same sky by dev/bake.mjs. Here it is only unpacked into the form three expects.
+  const unpack = pass('varying vec2 uv0; uniform sampler2D tex; void main(){ vec4 c=tex0(tex,uv0); gl_FragColor=vec4(c.rgb*c.rgb*8.,1.); }', { tex: { value: null } }), maps = {};
+  const envOf = (name) => { if (maps[name]) return maps[name]; const t = P['light-' + name] || P['light-day'], rt = target(768, 1024); rt.texture.mapping = THREE.CubeUVReflectionMapping; rt.texture.name = 'PMREM.cubeUv'; unpack.u.tex.value = t; unpack.draw(renderer, rt); return (maps[name] = rt); };
+  let env = null;
   function sync() { u.phys.value = m.phys; u.stars.value = m.stars; u.moonSize.value = m.moon; u.moonLit.value = m.moonLit; u.moonAir.value = m.moonAir; u.hills.value = m.hills; u.memory.value = m.memory; u.dip.value = moods.dip; u.ambient.value = m.ambient; u.air.value = m.air; u.sunPower.value = m.sunPower; }
   return {
-    dome, uniforms: u, get env() { return env?.texture; },
+    dome, mirrorDome: mirror, uniforms: u, get env() { return env?.texture; },
+    mirror(on) { dome.material.visible = !on; mirror.visible = on; },
     update(dt, time) {
-      sync(); u.time.value = time; const fresh = lastVersion < 0 || (moods.version !== lastVersion && !moods.changing); if (fresh) lastVersion = moods.version;
+      sync(); u.time.value = time;
       const [ca, aa] = of(moods.from), [cb, ab] = of(moods.name); u.cloudA.value = P[ca]; u.cloudB.value = P[cb]; u.airA.value = P[aa]; u.airB.value = P[ab]; u.cloudMix.value = moods.progress;
       u.drift.value = (time * 0.0005) % 1; atm[39] = time * 0.06; // the whole sky turns slowly, and cloud shadows cross the ground
-      envAge += dt; if (fresh || !env || (moods.changing && envAge > 0.2) || (was && !moods.changing)) { envAge = 0; bakeEnv(); }
-      was = moods.changing;
+      env = envOf(moods.progress < 0.5 ? moods.from : moods.name);
     },
   };
 }
