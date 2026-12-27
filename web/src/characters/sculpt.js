@@ -8,7 +8,8 @@ export const lerp = (a, b, t) => a + (b - a) * t, sat = (t) => Math.min(1, Math.
 // Smooth curve through [x, value] pairs.
 export const curve = (pts) => (x) => { let i = 0; while (i < pts.length - 2 && x > pts[i + 1][0]) i++; const [a, p] = pts[i], [b, q] = pts[i + 1], t = sat((x - a) / (b - a)), m0 = i ? (q - pts[i - 1][1]) / (b - pts[i - 1][0]) : (q - p) / (b - a), m1 = i < pts.length - 2 ? (pts[i + 2][1] - p) / (pts[i + 2][0] - a) : (q - p) / (b - a), h = b - a, t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * p + (t3 - 2 * t2 + t) * h * m0 + (3 * t2 - 2 * t3) * q + (t3 - t2) * h * m1; };
 // Small shifts round a palette colour (ART.md allows a little either way). wash mixes toward another palette colour.
-export const shade = (c, { l = 0, h = 0, s = 0, wash = null, by = 0 } = {}) => { const o = new THREE.Color().copy(c); if (wash) o.lerp(wash, by); return o.offsetHSL(h, s, l); };
+const HSL = { h: 0, s: 0, l: 0 };
+export const shade = (c, { l = 0, h = 0, s = 0, wash = null, by = 0 } = {}) => { const o = new THREE.Color().copy(c); if (wash) o.lerp(wash, by); o.getHSL(HSL, THREE.SRGBColorSpace); return o.setHSL(HSL.h + h, sat(HSL.s + s), Math.min(0.9, Math.max(0.17, HSL.l + l)), THREE.SRGBColorSpace); }; // in display space, never pure black
 
 export class Sculpt {
   constructor(seed = 1) { this.pos = []; this.col = []; this.surf = []; this.emb = []; this.si = []; this.sw = []; this.idx = []; this.parts = []; this.rand = rng(seed); this.sheets = []; this.bones = NB; }

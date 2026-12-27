@@ -15,10 +15,11 @@ export function create(game) {
   function build(classId, tier) { const i = game.players.findIndex((p) => p.classId === classId); return createModel(game, classId, tier ?? tierOf(Math.max(0, i))); }
   function dress(i) { const p = game.players[i], old = models[i]; if (old) { game.scene.remove(old.group); old.dispose(); } models[i] = createModel(game, p.classId, tierOf(i)); models[i].player = p; models[i].group.position.copy(p.pos); models[i].group.rotation.y = p.yaw; game.scene.add(models[i].group); }
   function refresh() { game.players.forEach((p, i) => { p.classId = game.save.data.classes[i]; dress(i); }); }
-  refresh();
+  if (game.render) refresh(); // render starts last, so in the game the first bodies are made on the first load or update
   return {
-    CLASSES, build, refresh, models, load() { models.forEach((m) => m.reset()); },
+    CLASSES, build, refresh, models, load() { if (!models.length) refresh(); models.forEach((m) => m.reset()); },
     update(dt) {
+      if (!models.length) refresh();
       game.players.forEach((p, i) => {
         if (models[i].classId === p.classId && models[i].tier !== tierOf(i)) dress(i); // bought an upgrade: the outfit changes at once
         if ((timers[i] -= dt) <= 0) { timers[i] = 0.25; p.fighting = !!game.entities.nearest(p.pos, 13, 'enemy'); } // on guard when something is close
