@@ -8,7 +8,7 @@ import { createCameras } from './cameras.js';
 import { createFlow } from './flow.js';
 import { createPerf } from './perf.js';
 
-const ORDER = ['world', 'characters', 'combat', 'enemies', 'puzzles', 'base', 'ui', 'audio', 'render'];
+const ORDER = ['world', 'characters', 'combat', 'enemies', 'puzzles', 'base', 'story', 'ui', 'audio', 'render'];
 const params = new URLSearchParams(location.search);
 const game = { THREE, scene: new THREE.Scene(), time: 0, dt: 0, paused: false, timeScale: 1, test: params.has('test'), modules: [], canvas: document.getElementById('view') };
 game.events = createEvents(); game.input = createInput(); game.entities = createEntities(game); game.save = createSave();
@@ -31,7 +31,7 @@ function step(dt) {
   game.dt = d; game.time += d;
   if (d > 0) {
     game.entities.update(d);
-    if (game.flow.state !== 'title') for (const m of ['combat', 'enemies', 'puzzles', 'base']) timed(m, d);
+    if (game.flow.state !== 'title') for (const m of ['combat', 'enemies', 'puzzles', 'base', 'story']) timed(m, d);
     timed('characters', d); timed('world', d); game.flow.update(d); game.cameras.update(d);
   }
   timed('ui', dt); timed('audio', dt);
