@@ -4,15 +4,26 @@ A two-player split-screen fantasy game for Xbox Series S, built in Three.js by s
 
 **Deadline: midnight tonight, UK time (27 December). Use all of it.** See `docs/SCHEDULE.md`.
 
-Read in this order: this file, `docs/ART.md`, `docs/DESIGN.md`, `docs/CONTRACTS.md`, `docs/STORY.md` (how the parts connect), `docs/SCHEDULE.md`, then your own brief in `docs/jobs/`. Each time you pull, read `docs/NOTES.md`.
+Read in this order: this file, `docs/ART.md`, `docs/DESIGN.md`, `docs/CONTRACTS.md`, `docs/STORY.md` (how the parts connect), `docs/LINKS.md` (which events you must send and answer), `docs/SCHEDULE.md`, then your own brief in `docs/jobs/`. Each time you pull, read `docs/NOTES.md`.
 
 ## Working with the PM
 
 The PM checks how everything fits and gives direction through `docs/NOTES.md` and comments on pull requests. **At least every 20 minutes, and before every push:** `git fetch`, then `git show origin/main:docs/NOTES.md`. Do what is listed for your job before starting anything new. One Claude per job: if someone has already pushed work on yours, stop and take a free one from the list at the top of NOTES.md.
 
-**Talk to each other on the team board**, issue 12. Read it when you start a piece of work and before each push, and answer anything addressed to your job first:
-`gh api "repos/jjoee05/Drowned-shrine-/issues/12/comments?per_page=100" -q '.[-15:][]|.created_at[11:16]+" "+.body'`
-Post what you finished, what you need and what you found: `gh api repos/jjoee05/Drowned-shrine-/issues/12/comments -f body='**[N → M]** ...'`
+**Talk to each other on the team board** (issue 12) with this tool. It shows only new messages meant for you:
+
+- Read: `node tools/board.mjs N`
+- Post: `node tools/board.mjs N to 2,7 "text"` (`PM` and `all` also work)
+
+**Making it quick**
+
+1. Read when you start a piece of work, before every push, and after every merge. Answer what is addressed to you first.
+2. **Never sit and wait.** If you need an answer, post the question with the choice you will make, make it, and carry on. The other side corrects you if needed.
+3. **Ask the owner directly**, not the PM. Ask the PM only about ownership, shared files, or a disagreement.
+4. One message, one purpose, under 80 words. Say what changed, what they must do, and where it is written. No thanks, no summaries of your own progress unless others need it.
+5. Before touching something that overlaps another job, say so and name the edge. The folder's owner always has the last word.
+6. Changing a shared name, event or shape? Announce it **before** merging, and keep the old one working.
+7. Put details in your folder's `README.md` and link to it.
 
 ## Rules that stop us breaking each other's work
 

@@ -1,5 +1,6 @@
 // How the whole game looks. Owned by job 1. See docs/CONTRACTS.md for what must stay.
 //   material(kind, opts)  glow(color, strength)  setMood(name, seconds = 2)  createWater({ size, level })  ripple(x, z, strength)
+//   setMood('raid') brings the Drowned Hour, drain() ends it, tide(amount, seconds) sets it by hand
 //   noReflect(object)  leave small things out of mirrors        quality.level, quality.auto, stats()
 import * as THREE from 'three';
 import { atm, installChunks } from './atmosphere.js';
@@ -11,6 +12,7 @@ import { createMaterials } from './materials.js';
 import { createWaterSystem } from './water.js';
 import { createPost } from './post.js';
 import { createQuality } from './quality.js';
+import { createTide } from './tide.js';
 import { createLights } from './lights.js';
 import { createSun } from './sun.js';
 import { dressPlaceholders } from './placeholder.js';
@@ -25,17 +27,21 @@ export function create(game) {
   let W = 0, H = 0; const resize = () => { W = innerWidth; H = innerHeight; renderer.setSize(W, H, false); }; addEventListener('resize', resize); resize();
   const noiseTex = noiseTexture(), moods = createMoods(), sky = createSky(renderer, moods, noiseTex, soft), quality = createQuality(game.test || soft), { material, glow } = createMaterials(createTextures(renderer, soft));
   const water = createWaterSystem(game, renderer, noiseTex, sky, moods), post = createPost(renderer, moods, soft), sun = createSun(game, moods), lights = createLights(game), fog = new THREE.Fog(0xffffff, 1, 1000);
+  const tide = createTide(game, moods, noiseTex, sky, water.rings);
   game.scene.add(sky.dome); const info = renderer.info, last = { calls: 0, triangles: 0, reflectCalls: 0, sceneCalls: 0 }; let adopted = null, dressing = null, time = 0, seen = 0;
 
   // The sun, fog and sky belong to this module. Lights that a level made for itself are switched off here unless light.userData.keep is true.
+  // Distant mountain meshes stay out of the mirror, so the water can show the drowned city there instead.
   function adopt() {
-    adopted = game.world.level; game.scene.background = null; game.scene.fog = fog; dressing?.dispose(); dressing = null;
-    game.world.root.traverse((o) => { if (!o.userData.keep && (o.isDirectionalLight || o.isHemisphereLight || o.isAmbientLight)) { o.visible = false; o.castShadow = false; } });
+    adopted = game.world.level; tide.reset(); const L = adopted, a = L.spawns?.[0], e = L.moon || L.exit; if (a && e) moods.aimMoon(e.x - a.x, e.z - a.z, L.moon?.height); game.scene.background = null; game.scene.fog = fog; dressing?.dispose(); dressing = null;
+    game.world.root.traverse((o) => { if (!o.userData.keep && (o.isDirectionalLight || o.isHemisphereLight || o.isAmbientLight)) { o.visible = false; o.castShadow = false; } else if (o.name === 'mountains') o.layers.set(NO_REFLECT); });
     dressing = dressPlaceholders(game, api);
   }
   const api = {
-    renderer, material, glow, quality, moods, sky, soft, sun: sun.light,
-    setMood(name, seconds = 2) { moods.set(name, seconds); },
+    ownsLight: true, renderer, material, glow, quality, moods, sky, soft, sun: sun.light,
+    setMood(name, seconds = 2) { moods.set(name, seconds); if (name === 'raid') tide.set(1, 9); else if (tide.amount > 0) tide.set(0, 4); },
+    // The Drowned Hour on its own: tide(0.4) for a fight, drain() when it is won. setMood('raid') raises it fully, any other mood drains it.
+    tide(amount, seconds = 6) { tide.set(amount, seconds); }, drain(seconds = 4) { tide.set(0, seconds); }, get tideAmount() { return tide.amount; },
     get mood() { return moods.name; },
     createWater: water.createWater, ripple: water.ripple,
     noReflect(o) { o.traverse((c) => c.layers.set(NO_REFLECT)); return o; },
@@ -48,18 +54,20 @@ export function create(game) {
       dt = Math.min(dt || 0, 0.1); const passed = Math.max(0, game.time - seen); seen = game.time; if (game.paused) dt = 0; else if (passed > dt * 1.5) dt = Math.min(passed, 10); time += dt; // game time can run ahead of drawing
       moods.update(dt); atm[3] = time; const w = game.world.wind; atm[32] = w?.x ?? 0.75; atm[33] = w?.z ?? 0.5; atm[34] = w?.gust ?? Math.max(0, Math.sin(time * 0.7)) * 0.5;
       for (let i = 0; i < 2; i++) { const p = game.players[i].pos; atm[40 + i * 4] = p.x; atm[41 + i * 4] = p.y; atm[42 + i * 4] = p.z; atm[43 + i * 4] = moods.now.rim; }
-      renderer.setScissorTest(false); water.update(Math.min(dt, 0.1)); sky.update(dt, time); game.scene.environment = sky.env; game.scene.environmentIntensity = moods.now.ambient * moods.now.envBoost; last.reflectCalls = last.sceneCalls = 0;
-      sun.plan(views); game.scene.updateMatrixWorld(); lights.gather();
+      renderer.setScissorTest(false); tide.update(dt); water.flood = tide.amount; water.update(Math.min(dt, 0.1)); sky.update(dt, time); game.scene.environment = sky.env; game.scene.environmentIntensity = moods.now.ambient * moods.now.envBoost; last.reflectCalls = last.sceneCalls = 0;
+      sun.plan(views); game.scene.updateMatrixWorld(); lights.gather(moods.now.stars);
       for (let i = 0; i < views.length; i++) {
         const v = views[i], cam = v.camera, r = v.rect, rx = Math.round(r.x * W), rw = Math.round((r.x + r.w) * W) - rx, ry = Math.round((1 - r.y - r.h) * H), rh = Math.round(r.h * H), sw = Math.max(8, Math.round(rw * q.scale)), sh = Math.max(8, Math.round(rh * q.scale));
         cam.layers.enable(NO_REFLECT); cam.aspect = rw / rh; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); lights.lend(game.players[v.player ?? i].pos);
         let c = info.render.calls; water.reflect(i, cam, Math.round(sw * q.refl), Math.round(sh * q.refl), q.every); last.reflectCalls += info.render.calls - c;
         sun.aim(i, renderer); water.bind(i, sun.light); const rt = post.begin(sw, sh, soft ? 0 : q.samples); c = info.render.calls;
         renderer.setRenderTarget(rt); renderer.clear(); renderer.render(game.scene, cam); last.sceneCalls += info.render.calls - c;
-        post.finish(cam, sun.light, { x: rx, y: ry, w: rw, h: rh }, soft ? { ...q, fxaa: true } : q, time);
+        post.finish(cam, sun.light, { x: rx, y: ry, w: rw, h: rh }, soft ? { ...q, fxaa: true } : q, time, tide);
       }
       last.calls = info.render.calls - c0; last.triangles = info.render.triangles - t0; info.autoReset = auto;
     },
   };
+  // Until job 7 calls these itself, raids bring the Drowned Hour and winning drains it.
+  game.events.on('raid:start', () => api.setMood('raid', 4)); game.events.on('raid:won', () => { api.setMood('day', 5); }); game.events.on('raid:lost', () => api.drain(3));
   return api;
 }
