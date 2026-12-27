@@ -41,7 +41,7 @@ export function createBrain(game, kit) {
   }
 
   function pick(e) {
-    const own = e.roam?.pick(); if (own !== undefined) return own;
+    const own = e.roam?.pick(); if (own !== undefined) return own; if (e.prefer && !e.prefer.downed) return e.prefer;
     let best = null, d = 1e9; for (const p of game.players) { if (p.downed || !p.alive) continue; let q = flat(p.pos, e.pos); if (p === e.target) q -= 2.5; q += (kit.crowd(p) - (e.slot === p ? 1 : 0)) * 1.4; if (q < d) { d = q; best = p; } }
     if (!e.path) return best; const D = e.def, last = e.leg === e.path.length - 1;
     if (D.runs) { const s = game.base.shrine; if (last && s?.alive) return s; const n = e.path[e.leg]; way.pos.set(n.x, 0, n.z); if (flat(e.pos, way.pos) < 2.2) e.leg = Math.min(e.leg + 1, e.path.length - 1); return way; } // runners see only the Heart
