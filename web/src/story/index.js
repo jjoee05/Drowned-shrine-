@@ -2,7 +2,7 @@
 //   game.story.pages() found journal pages, pages(true) all    .regions ten regions    .film(id) plays a cinematic
 import * as THREE from 'three';
 import { MAGIC, damp } from '../core/art.js';
-import { REGIONS, STONES, RETURNS, HEART, TALK, TALK_LATE, REASONS, PLACE_NAMES, ENDING } from './data.js';
+import { REGIONS, STONES, RETURNS, FIRST, HEART, TALK, TALK_LATE, REASONS, PLACE_NAMES, ENDING } from './data.js';
 import { createShow } from './show.js';
 import { createStones } from './stones.js';
 import { createCinema } from './cinema.js';
@@ -31,7 +31,7 @@ export function createStory(game) {
   };
   game.events.on('scene:enter', ({ sceneId }) => {
     queue.length = 0; freed = 0; if (game.test) { if (sceneId === 'home') save().step = step(); return; } const old = (D().levelsDone || []).length > 0;
-    if (sceneId === 'home') { if (once('opening') && !old) start = 'opening'; else if (free() && once('lower')) start = 'lower'; homecoming(); } else if (once('arrive-' + sceneId)) start = 'arrive-' + sceneId;
+    if (sceneId === 'home') { if (once('opening') && !old) { start = 'opening'; FIRST.forEach((text, i) => later(i ? 5.2 : 1.6, () => show.tell({ who: HEART, text, seconds: 5 }))); } else if (free() && once('lower')) start = 'lower'; homecoming(); } else if (once('arrive-' + sceneId)) start = 'arrive-' + sceneId;
   });
   game.events.on('scene:leave', () => { cinema.stop(true); stones.stop(); show.hush(); queue.length = 0; start = null; freed = 0; });
   game.events.on('raid:won', homecoming); game.events.on('world:rest', talk); game.events.on('enemies:freed', () => { if (!game.test && once('ending')) freed = 0.01; });
