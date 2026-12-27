@@ -18,7 +18,7 @@ export function create(game) {
     const mat = skin(TYPES[type].skin), m = instance(blueprint(type), mat); return { mesh: m.mesh, mat, anim: animator(m), type, gain: mat.userData.u.uGain.value };
   }
   // Job 7 alone pays essence and scrap, from the core `death` event: each enemy carries `reward`. Until that is live this keeps the placeholder working.
-  function reward(e) { if (game.base.paysRewards) return; game.save.data.essence += Math.round(e.def.essence * (e.elite ? 4 : 1)); game.save.data.scrap += Math.round(e.def.scrap * (e.elite ? 4 : 1)); }
+  function reward(e) { if (game.base.paysRewards) return; game.save.data.essence += e.reward.essence; game.save.data.scrap += e.reward.scrap; }
   // opts: path (makes a raider), power (scales health and damage), elite (a mini-boss), quiet (no rise from the ground).
   function spawn(type, x, z, opts = {}) {
     if (!TYPES[type]) type = 'husk'; const D = TYPES[type]; if (D.boss) return D.spawn(game, kit, x, z, opts, { register, reward });
@@ -53,6 +53,7 @@ export function create(game) {
     for (const k in spare) { for (const b of spare[k]) { b.mat.dispose(); b.mesh.skeleton.dispose(); } delete spare[k]; } for (const k in blues) { blues[k].geometry.dispose(); delete blues[k]; }
   }
   return { floorAt: (x, z) => kit.boss?.seals?.floorAt(x, z) ?? null, // height of something to stand on, or null
+    get losses() { return TYPES['boss-stag'].memory.losses; }, // tries lost to the current boss, for the quiet offer of help after five
     TYPES, spawn, live, update, unload, marks, allClear: () => encounters.every((e) => e.done),
     load() { encounters = game.world.level.encounters.map((e) => ({ ...e, at: 0, alive: [], on: false, done: false })); } };
 }
