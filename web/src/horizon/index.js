@@ -6,7 +6,7 @@ import { VERT, FRAG } from './shader.js';
 
 // centre: where the painter stood. eye: metres above the water. walls: distance of the two layers, which sets how they slide as players walk. sheet: height, start, strength and scale of the mist on the water.
 const PLACES = {
-  home: { name: 'home', eye: 4, walls: [1150, 8000], air: 1, sheet: [0.7, 60, 0.34, 0.021] },
+  home: { name: 'home', eye: 4, walls: [1150, 8000], air: 0.62, sheet: [0.7, 60, 0.34, 0.021] },
   'r1-l1': { name: 'marsh', eye: 5, walls: [900, 7000], air: 1, sheet: [0.9, 60, 0.5, 0.021] },
   'r1-l2': { name: 'stair', eye: 30, walls: [900, 8000], air: 1, sheet: [3.4, 34, 1.7, 0.011] },
   'r1-boss': { name: 'boss', eye: 5, walls: [480, 7500], air: 1, sheet: [0.8, 50, 0.4, 0.021] },
