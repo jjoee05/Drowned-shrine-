@@ -6,7 +6,7 @@ export function createLinks(game, marks) {
     fx,
     after(sec, fn) { timers.push({ left: sec, fn }); },
     slow(scale, sec) { game.combat.time?.slow(scale, sec); },
-    // Everything that flies goes through game.combat.projectiles, so parries, mirrors and frozen waves answer it.
+    // Everything that flies goes through game.combat.projectiles, so blocks, mirrors and frozen waves answer it.
     shoot(o) { const p = game.combat.projectiles.fire({ team: 'enemy', color: 'danger', burst: 'ember', type: 'physical', parryable: true, radius: 0.4, life: 5, ...o }); p.glow = o.glow ?? 0.5; return p; },
     update(dt) {
       for (let i = timers.length - 1; i >= 0; i--) { const t = timers[i]; t.left -= dt; if (t.left <= 0) { timers.splice(i, 1); t.fn(); } }
