@@ -18,7 +18,7 @@ function figure(pose, seed) {
 export default function unwatched(game, spec, root) {
   const kit = createKit(game, spec, root), { rnd } = kit, L = layout(rnd), total = STAGES.flat(), w = { rocks: L.rocks, statues: [], plinths: [] }; let stage = 0, solved = false, clock = 0, pause = 0;
   const stone = kit.mat('bone', { color: PALETTE.stone, roughness: 0.82, moss: 0.1 }), brass = kit.mat('brass'), dim = kit.glow(PALETTE.safe, GLOW.hint);
-  kit.mesh(merge([paving(0.4, 2.3, 3, rnd, 0, 0.9), paving(7.6, 8.6, 1, rnd, 0, 0.55), paving(12, 13.4, 2, rnd, 0, 0.8)]), kit.mat('stone', { moss: 0.22 }), 0, 0, 0, { cast: false });
+  kit.mesh(merge([paving(0.4, 2.3, 3, rnd, 0, 0.9), paving(7.6, 8.6, 1, rnd, 0, 0.55), paving(12, 13.4, 2, rnd, 0, 0.8)]), kit.mat('stone', { moss: 0.04 }), 0, 0, 0, { cast: false });
   // Tall broken slabs: cover for you, and for them.
   kit.mesh(merge(L.rocks.map((r, i) => { const g = weather(block(1.45, 3.5, 0.75, 0.12, 4), 0.09, 0.9, 40 + i), p = g.attributes.position, tilt = rnd() - 0.5; for (let k = 0; k < p.count; k++) { const y = p.getY(k) / 3.5 + 0.5, x = p.getX(k); p.setX(k, x * (1 - y * 0.24)); if (y > 0.8) p.setY(k, p.getY(k) - Math.abs(x + tilt * 0.6) * 0.5); } g.computeVertexNormals(); return at(g, r.x, 1.55, r.z, rnd() * 6.28, 0, (rnd() - 0.5) * 0.12); })), kit.mat('stone')); L.rocks.forEach((r) => kit.solids.push({ x: r.x, z: r.z, r: ROCK, top: 3.5 }));
   // Plinths: restless ones are round, vain ones are hexagonal with a mirror of water.
