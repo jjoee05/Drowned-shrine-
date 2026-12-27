@@ -12,6 +12,18 @@ export function createCameras(game) {
   function view(i, n) { const k = (n + VIEWS.length) % VIEWS.length, v = VIEWS[k]; Object.assign(rigs[i], { view: k, dist: v.dist, side: v.side, high: v.high, fov: v.fov }); kept()[i] = k; }
   rigs.forEach((r, i) => view(i, kept()[i] | 0));
   const want = new THREE.Vector3(), look = new THREE.Vector3();
+  // How far from the player towards the camera nothing solid stands in the way, 0..1. Uses the same shapes players bump into, a little fatter.
+  function open(a, b) {
+    const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, len = Math.hypot(dx, dz) || 1e-4; let free = 1;
+    for (const c of game.world.colliders) {
+      if (c.off || c.low) continue; const fat = 0.38, R = (c.r ?? Math.hypot(c.hx, c.hz)) + fat, t = Math.max(0, Math.min(1, ((c.x - a.x) * dx + (c.z - a.z) * dz) / (len * len))), ex = a.x + dx * t - c.x, ez = a.z + dz * t - c.z; if (ex * ex + ez * ez > R * R) continue;
+      const top = c.top ?? game.world.heightAt(c.x, c.z) + 2.6;
+      for (let k = 1; k <= 10; k++) { const q = k / 10; if (q >= free) break; const y = a.y + dy * q; if (y > top + 0.25) continue; const x = a.x + dx * q - c.x, z = a.z + dz * q - c.z; let hit;
+        if (c.r) hit = x * x + z * z < (c.r + fat) ** 2; else { const s = Math.sin(c.yaw || 0), o = Math.cos(c.yaw || 0); hit = Math.abs(x * o - z * s) < c.hx + fat && Math.abs(x * s + z * o) < c.hz + fat; }
+        if (hit) { free = Math.max(0.28, q - 0.1); break; } }
+    }
+    return free;
+  }
   function update(dt) {
     rigs.forEach((r, i) => {
       const p = game.players[i], inp = game.input.players[i];
@@ -23,7 +35,7 @@ export function createCameras(game) {
       look.copy(p.pos); look.y += r.high; look.x += Math.cos(r.yaw) * r.slide; look.z -= Math.sin(r.yaw) * r.slide;
       want.set(Math.sin(r.yaw) * Math.cos(r.pitch), Math.sin(r.pitch), Math.cos(r.yaw) * Math.cos(r.pitch)).multiplyScalar(r.eased).add(look);
       const over = game.world.heightAt(want.x, want.z) + 0.5 - want.y; if (over > 0 && over < 1.4) want.y += over; // gentle ground lifts the camera, a wall brings it closer
-      const free = game.world.clear?.(look, want) ?? 1; r.reach = free < r.reach ? free : r.reach + (free - r.reach) * (1 - Math.exp(-4 * dt)); if (r.reach < 0.999) want.sub(look).multiplyScalar(r.reach).add(look);
+      const free = Math.min(game.world.clear?.(look, want) ?? 1, open(look, want)); r.reach = free < r.reach ? free : r.reach + (free - r.reach) * (1 - Math.exp(-4 * dt)); if (r.reach < 0.999) want.sub(look).multiplyScalar(r.reach).add(look);
       r.camera.position.lerp(want, 1 - Math.exp(-18 * dt));
       r.shake = Math.max(0, r.shake - dt * 2);
       if (r.shake > 0) { const s = r.shake * r.shake * 0.35; r.camera.position.x += (Math.random() - 0.5) * s; r.camera.position.y += (Math.random() - 0.5) * s; }

@@ -15,6 +15,38 @@ Newest first. Check your job number each time you pull.
 | **8 Interface** | **free: take this if you were on `job/1-graphics` or `job/4-combat`** |
 | **9 Sound and music** | **free** |
 
+## 21:15, QUALITY GATE. Read before your next push
+
+The brothers today: "looks like it was made in the 2000s for a Wii" and "I don't want any slop". From now on:
+
+**Nothing visible merges until it passes this.**
+1. Run `node tools/qa.mjs`. It shows what they really see: 1080p, close camera, the console's own quality level. `beauty.mjs` flatters us.
+2. Put before and after pictures from the same spot in the pull request (or say exactly which spot and what changed), and name the weakest thing left.
+3. If the after picture is not clearly better, do not merge. Keep working.
+4. **Claude 5 is the inspector.** When its puzzles are done it plays the whole region and posts faults to their owner as `FAULT place, what, why`. Faults come before anything on your own list. Fix, then reply `FIXED` with the commit.
+5. Fewer things, finished. Do not add a feature while a fault is open.
+
+**What I found at the console's quality level**
+
+| Fault | Owner |
+|---|---|
+| The ground between grass blades is a smooth, blurry carpet with one tint. This is the biggest "old game" signal on screen | 2 |
+| Grass blades are thin, yellow and all lean alike. No clumps, no width, no shading from root to tip | 2 |
+| Willow curtains are straight rectangular strips. They need tapering, curve and leaf shapes | 2 |
+| Dirt path is one brown with evenly spread pebbles and a clean, soft edge | 2 |
+| Stair cliffs look like smooth clay with a stretched crack picture | 2 |
+| Autumn trees across the lake stand in a level row like a fence | 2 |
+| Hall pillars have a camouflage pattern of random patches; the floor is flat, grey and washed out by fog, with nothing to draw the eye | 2, 1 |
+| Shadows and shaded grass turn an even dark green: no bounce light, no contact shade at the lowest level | 1 |
+| Lowest level loses all contact shade. Bake shade into vertex colours so it costs nothing | 1, 2 |
+| Characters look like clean plastic: no dirt, no worn edges, cloth and leather and metal shine alike | 3 |
+| Prompts sit on top of the character ("Walk", "Build here") and stay after the player has walked | 8 |
+| The level name banner is a flat grey bar across both screens | 8 |
+| Enemy sparks for a parry are so big they hide the enemy | 6 |
+| Bell posts, fences and signs are plain dark sticks | 5, 2 |
+
+The PM fixed the camera: it no longer hides players behind lanterns, posts and roofs. Things that hang without a collider still can: **job 1**, please fade anything between the camera and its player with a dither in the shared surface shader.
+
 ## 20:45, THE BROTHERS HAVE PLAYED IT ON THE SERIES S
 
 It runs, two controllers, split screen. **Their words: "crappy", "laggy", "pixelated", "should look like an AAA game", "we asked for Enshrouded-level graphics", "the quality of the work needs to be a lot better".** Treat this as the most important note of the night. What they named are examples of a wider problem, not a list to tick off.
