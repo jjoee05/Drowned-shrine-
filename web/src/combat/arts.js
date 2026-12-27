@@ -36,7 +36,7 @@ export function createArts(S) {
   const damage = game.entities.damage; // wrapped, not replaced: it only listens for dodged hits
   // The Bonesinger wears bone and hide, and stands still to shoot: she takes a little less.
   const TOUGH = { bonesinger: 0.82, glasswright: 0.94 };
-  game.entities.damage = (t, h) => { if (t.kind === 'player' && TOUGH[t.classId] && !h.eased) h = { ...h, amount: h.amount * TOUGH[t.classId], eased: true }; if (t.kind === 'player') { const k = S.perks.ease(t, h); if (k < 1) h = { ...h, amount: h.amount * k }; } const early = t.kind === 'player' && t.state === 'dodge' && t.stateTime < 0.24 && t.alive && !t.downed && t.invuln > 0 && h.source?.team === 'enemy', r = damage(t, h); if (early && r === 'miss') perfectDodge(t, h); return r; };
+  game.entities.damage = (t, h) => { if (t.kind === 'player' && TOUGH[t.classId] && !h.eased) h = { ...h, amount: h.amount * TOUGH[t.classId], eased: true }; if (t.kind === 'player') { const k = S.perks.ease(t, h); if (k < 1) h = { ...h, amount: h.amount * k }; } const kept = t.kind === 'player' ? S.block.take(t, h) : null; if (kept) h = kept; const early = t.kind === 'player' && t.state === 'dodge' && t.stateTime < 0.24 && t.alive && !t.downed && t.invuln > 0 && h.source?.team === 'enemy', r = damage(t, h); if (early && r === 'miss') perfectDodge(t, h); return kept?.blocked && r === 'hit' ? 'block' : r; };
 
   // Using different moves raises flow. Repeating yourself lets it drain, and being hit costs a level.
   function flow(p, tag) {

@@ -22,7 +22,7 @@ Ready-made big hits, for combat's own files: `S.blows.smite splash gate shatter 
 
 ## Also shared
 
-- `game.combat.projectiles.fire({ pos, vel, team: 'enemy', source, amount, color: 'danger', target, turn, gravity })`. **Job 6: use this for anything that flies**, and parries, mirrors and frozen waves will work on it.
+- `game.combat.projectiles.fire({ pos, vel, team: 'enemy', source, amount, color: 'danger', target, turn, gravity })`. **Job 6: use this for anything that flies**, and blocks, mirrors and frozen waves will work on it.
 - `game.combat.status`: `soak(e, s)`, `mark(e, s)`, `slow(e, scale, s)`, `wet(e)`, `marked(e)`.
 - `game.combat.time`: `after(seconds, fn)` and `slow(scale, seconds)`. Game time, so use these and never `setTimeout`.
 - `game.combat.UPGRADES[classId][path].nodes[]` for job 7. Levels are saved as `save.data.upgrades[player][path] = 0..6`.
@@ -30,16 +30,20 @@ Ready-made big hits, for combat's own files: `S.blows.smite splash gate shatter 
 
 ## Cooldowns, commitment and cues
 
-- Abilities cool down for 5 to 11 s: `p.cool.spell1/spell2` seconds left, `p.coolMax`, or `SPELLS[class][slot].cooldown` and `.cooldownLeft(p)`. A third light takes off 1.2 s, a parry or perfect dodge 2 s, a finisher 3 s. `spell:ready { player, slot }` fires when one returns.
+- Abilities cool down for 5 to 11 s: `p.cool.spell1/spell2` seconds left, `p.coolMax`, or `SPELLS[class][slot].cooldown` and `.cooldownLeft(p)`. A third light takes off 1.2 s, a perfect dodge 2 s, a finisher 3 s. `spell:ready { player, slot }` fires when one returns.
 - Heavies and casts cannot be cancelled, and shrug off hits under 30.
 - Attacks, casts and charge go where the camera looks. Soft aim takes over within reach.
 - `combat:cue { name, pos, player }`: `ultimate.<class>`, `skytear` (0.42 s before the sky opens), `skyfall`, `herd`, `dome`, `implode` (0.93 s before), `flood`, `breach` (0.95 s before), `crash`, `toll`, `finish.<class>` (0.17 s before).
+
+## Block (there is no parry)
+
+Hold LB: `p.blocking` is true, hits from the front do 20% (45% from ember marks and charges) and cost stamina. Empty stamina breaks it and leaves you reeling. `damage()` returns `'block'`. Events: `block { target, hit, cost }`, `block:break { target, hit }`. The state is still named `parry` so its pose keeps working. `'parry'` never fires for players now.
 
 ## How fighting works
 
 | Idea | What the player does |
 |---|---|
-| Guard | Every enemy has a hidden guard, `e.fx.guard / guardMax`. Heavies, parries and spells wear it down. Empty, the enemy is **open** (`e.fx.open` seconds, gold sparks overhead) |
+| Guard | Every enemy has a hidden guard, `e.fx.guard / guardMax`. Heavies and spells wear it down. Empty, the enemy is **open** (`e.fx.open` seconds, gold sparks overhead) |
 | Finisher | Heavy near an open enemy. One ending per class, heals 18% |
 | Perfect dodge | Dodge as the blow lands: slow motion, and the next hit is a riposte |
 | Rally | Part of lost health (`player.rally`) returns if you hit something within 4 s |

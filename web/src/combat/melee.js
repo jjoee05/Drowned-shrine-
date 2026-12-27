@@ -1,4 +1,4 @@
-// The light combo, the heavy, parry and riposte, and what every landed hit feels like.
+// The light combo, the heavy and the riposte, and what every landed hit feels like.
 import * as THREE from 'three';
 import { WEAPONS } from './weapons.js';
 import { clamp, flat, turn, wrap, yawTo } from './util.js';
