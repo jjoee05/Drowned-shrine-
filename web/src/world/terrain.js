@@ -80,7 +80,7 @@ export function buildTerrain(F, mat, root) {
   for (let tz = 0; tz < F.nz; tz += TILE) for (let tx = 0; tx < F.nx; tx += TILE) {
     let near = 1e9, low = 1e9; for (let j = 0; j <= TILE; j += 4) for (let i = 0; i <= TILE; i += 4) { const o = (tz + j) * F.vx + tx + i; near = Math.min(near, F.info[o * 4 + 3]); low = Math.max(low === 1e9 ? -1e9 : low, F.H[o]); }
     if (low < F.L.water - 1.6) continue; // drowned out of sight
-    const res = near > 16 ? 4 : 1, w = TILE / res + 1, pos = new Float32Array(w * w * 3), nn = new Float32Array(w * w * 3);
+    const res = near > 12 ? 4 : 1, w = TILE / res + 1, pos = new Float32Array(w * w * 3), nn = new Float32Array(w * w * 3);
     for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) { const a = tx + i * res, b = tz + j * res, o = (j * w + i) * 3, ex = res > 1 ? (i === 0 ? -1 : i === w - 1 ? 1 : 0) : 0, ez = res > 1 ? (j === 0 ? -1 : j === w - 1 ? 1 : 0) : 0; const h = F.H[b * F.vx + a] - (ex || ez ? 0.35 : 0); pos[o] = F.x0 + a + ex; pos[o + 1] = h; pos[o + 2] = F.z0 + b + ez; nor(a, b, n); nn[o] = n.x; nn[o + 1] = n.y; nn[o + 2] = n.z; }
     const g = keep(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setIndex(res === 1 ? adapt(tx, tz) : I[res]); g.computeBoundingSphere();
     const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; g0.add(m);

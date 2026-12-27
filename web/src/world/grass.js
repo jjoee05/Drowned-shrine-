@@ -43,7 +43,7 @@ void place(){ vec3 f = -vec3(viewMatrix[0][2], 0.0, viewMatrix[2][2]); f = norma
     }, { ...U, ...fu, uWaterG: { value: F.L.water }, uFlA: { value: P.foam }, uFlB: { value: P.safe.clone().lerp(P.foam, 0.45) }, uGA: { value: P.leaf.clone().lerp(G, 0.3) }, uGB: { value: G }, uGC: { value: P.gold.clone().lerp(P.grass, 0.35 * (1 - F.L.grassTint)) } });
     const mesh = new THREE.Mesh(geo, m); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.name = 'grass'; F.noReflect(mesh); root.add(mesh); if (bloom) mesh.name = 'flowers'; return mesh;
   };
-  if (dens > 0) layer(26, Math.round(1350 * dens), clump(10, 2, 0.46, 3), 0, 17, 1.0);
-  if (dens > 0) layer(76, Math.round(3000 * dens), clump(5, 1, 0.8, 4), 11, 50, 1.15);
+  if (dens > 0) layer(26, Math.round(1200 * dens), clump(10, 2, 0.46, 3), 0, 17, 1.0);
+  if (dens > 0) layer(76, Math.round(2700 * dens), clump(5, 1, 0.8, 4), 11, 50, 1.15);
   layer(46, 1100, flowers(), 0, 30, 1, true).visible = false;
 }
