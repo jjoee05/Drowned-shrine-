@@ -41,7 +41,7 @@ export function createMelee(S) {
       if (rip) { fx.burst('parry', tip.set(e.pos.x, e.pos.y + e.height * 0.6, e.pos.z)); e.stagger = Math.max(e.stagger || 0, 0.8); } if (W.soaks) status.soak(e, 4 * p.mod('soak')); if (heavy && !ghost) { S.perks.heavy(p, e); S.combo.resonate(p, e); } if (heavy) e.stagger = Math.max(e.stagger || 0, e.isBoss ? 0.12 : 0.6);
     }
     if (heavy && !ghost) S.combo.shatter(p, pos, yaw, m.reach);
-    if (landed && !ghost && p.moveName === 'attack3') p.weave = 1.5;
+    if (landed && !ghost && p.moveName === 'attack3') { p.weave = 1.5; S.hasten(p, 1.2); }
     if (landed && !ghost && side > 0) S.perks.swing(p, p.moveName, yaw, first);
     if (m.quake) quake(p, W, pos, yaw, m);
     if (landed && !ghost) { p.riposte = 0; p.mana = Math.min(p.maxMana, p.mana + 4.5 * landed); }
