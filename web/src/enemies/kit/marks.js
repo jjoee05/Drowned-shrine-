@@ -29,6 +29,8 @@ export function createMarks(game) {
   function fan(x, z, r, yaw, half, sec) {
     const fx = game.combat.fx, y = (game.world.waterLevel ?? -99) + 0.03, n = Math.max(6, Math.round(half * r * 1.7)); if (!fx) return; const o = { color: 'parry', width: 0.24, jitter: 0, life: sec * 1.15, gain: 1 };
     for (let i = 0; i < n; i++) { const a = yaw - half + 2 * half * i / n, b = yaw - half + 2 * half * (i + 1) / n; edge(A, x, z, Math.sin(a), Math.cos(a), 0, r, y); edge(B, x, z, Math.sin(b), Math.cos(b), 0, r, y); fx.beam(A, B, o); }
+    // Two fainter arcs nearer in: whoever stands inside the blow has its edge behind them, and must still see white ahead.
+    if (r > 4) for (const f of [0.42, 0.7]) { const m = Math.max(5, Math.round(n * f)); for (let i = 0; i < m; i++) { const a = yaw - half + 2 * half * i / m, b = yaw - half + 2 * half * (i + 1) / m; edge(A, x, z, Math.sin(a), Math.cos(a), 0, r * f, y); edge(B, x, z, Math.sin(b), Math.cos(b), 0, r * f, y); fx.beam(A, B, { ...o, width: 0.13, gain: 0.55 }); } }
     for (const a of [yaw - half, yaw + half]) { edge(A, x, z, Math.sin(a), Math.cos(a), 0, r * 0.3, y); edge(B, x, z, Math.sin(a), Math.cos(a), 0, r, y); fx.beam(A, B, { ...o, width: 0.16, gain: 0.7 }); }
   }
   // A white ring that stays under someone until the blow comes.

@@ -31,7 +31,8 @@ export function createSheet(spec, rig) {
   const soft = (x) => x * x * (3 - 2 * x); for (let j = 0; j < rows; j++) { amp[j] = (spec.lean ?? 1) * Math.min(1, 0.25 + V(j) * 1.1); sag[j] = (spec.hang ?? 0.6) * (spec.rope ? soft(Math.min(1, V(j) * 3)) : Math.min(1, 0.4 + V(j))); }
   // Body parts it covers, as balls close enough together to read as limbs.
   const balls = []; for (const [a, b, ra, rb = ra, below = 0.3] of spec.hits || []) { const l = rig.rest[B[a]].distanceTo(rig.rest[B[b]]), c = a === b ? 1 : Math.max(2, Math.ceil(l / 0.13) + 1); for (let i = 0; i < c; i++) { const q = c > 1 ? i / (c - 1) : 0; balls.push([B[a], B[b], q, ra + (rb - ra) * q, below]); } }
-  const nh = balls.length, HA = Int32Array.from(balls, (q) => q[0]), HB = Int32Array.from(balls, (q) => q[1]), HT = Float64Array.from(balls, (q) => q[2]), HR = Float64Array.from(balls, (q) => q[3]), HD = Float64Array.from(balls, (q) => q[4]), HV = HR.map((x) => 0.5 / x), HL = Float64Array.from(balls, (q) => (spec.frame && q[0] >= B.thighL && q[0] <= B.toeR ? 0.7 : 0)), C = new Float64Array(nh * 4), near = new Int32Array(cols * (nh + 1)), NA = new Float64Array(cols * (nh + 1));
+  const nh = balls.length, HA = Int32Array.from(balls, (q) => q[0]), HB = Int32Array.from(balls, (q) => q[1]), HT = Float64Array.from(balls, (q) => q[2]), HR = Float64Array.from(balls, (q) => q[3]), HD = Float64Array.from(balls, (q) => q[4]), HV = HR.map((x) => 0.5 / x), HL = Float64Array.from(balls, (q) => (spec.frame && q[0] >= B.thighL && q[0] <= B.toeR ? 0.7 : 0)), C = new Float64Array(nh * 4), near = new Int32Array(cols * (nh + 1)), NA = new Float64Array(cols * (nh + 1)), NM = new Float64Array(cols * (nh + 1)); // NM: how steeply cloth rises to it from above: close by like a box, far out like a tent
+
   const solids = (spec.solids || []).map(([a, b, ra, rb = ra]) => [B[a], B[b], ra, rb]), ns = solids.length, K = new Float64Array(ns * 9);
   // Frames: y runs down the sheet, x across it. The inverse resting frame turns a moved frame into a bone matrix.
   const ref = new THREE.Vector3(...(spec.across || [1, 0, 0])), inv = new Float64Array(n * 12), J = new Float64Array(9);
@@ -49,11 +50,11 @@ export function createSheet(spec, rig) {
   // One spring per row and channel: lean along x, y, z in the world, and turning.
   const X = new Float64Array(rows * 4), XV = new Float64Array(rows * 4), T4 = new Float64Array(4), was = new Float64Array(5); let first = true;
   const q0 = spec.quick?.[0] ?? 14, q1 = spec.quick?.[1] ?? 7, most = spec.max ?? 0.6, windy = spec.wind ?? 1, wave = spec.wave || 0, phase = spec.phase ?? 0.55, hold = spec.hold ?? 0.2, flutter = spec.flutter ?? 0.05, billow = spec.billow ?? 0.06, liftBy = spec.lift ?? 1, settle = -(spec.settle ?? 6);
-  const own = { HV, amp, C, E, FI, FW, gap, HD, HR, inv, K, lead, len, LI, N, NA, near, OI, out, OW, p, R, rest, sag, SC, T4, was, X, XV };
+  const own = { HV, amp, C, E, FI, FW, gap, HD, HR, inv, K, lead, len, LI, N, NA, NM, near, OI, out, OW, p, R, rest, sag, SC, T4, was, X, XV };
   // Everything that changes comes in one row of numbers (see NOW), so that nothing is left behind for the memory cleaner. skin: the finished bone matrices of the skeleton.
   function step(now, skin) {
     const dt = now[0], bx = now[1], by = now[2], bz = now[3], s = now[4], c = now[5], windX = now[6], windZ = now[7], gust = now[8], time = now[9], floor = now[10], energy = now[11] * liftBy;
-    const { HV, rest, p, out, N, E, FI, FW, R, amp, sag, len, C, HR, HD, K, OI, OW, gap, X, XV, T4, was, near, NA, lead, SC } = own; // locals: much faster to reach than the ones outside
+    const { HV, rest, p, out, N, E, FI, FW, R, amp, sag, len, C, HR, HD, K, OI, OW, gap, X, XV, T4, was, near, NA, NM, lead, SC } = own; // locals: much faster to reach than the ones outside
     const fp = rig.pos[frameBone], fq = rig.quat[frameBone], W3 = cols * 3, ox = fp.x, oy = fp.y, oz = fp.z, qx = fq.x, qy = fq.y, qz = fq.z, qw = fq.w;
     const r0 = 1 - 2 * (qy * qy + qz * qz), r1 = 2 * (qx * qy - qz * qw), r2 = 2 * (qx * qz + qy * qw), r3 = 2 * (qx * qy + qz * qw), r4 = 1 - 2 * (qx * qx + qz * qz), r5 = 2 * (qy * qz - qx * qw), r6 = 2 * (qx * qz - qy * qw), r7 = 2 * (qy * qz + qx * qw), r8 = 1 - 2 * (qx * qx + qy * qy);
     // How the frame moves through the world.
@@ -67,7 +68,7 @@ export function createSheet(spec, rig) {
     // Bones, seen from the frame.
     for (let e = 0; e < nb; e++) { const m = used[e] * 16, q = e * 12; for (let k = 0; k < 4; k++) { let a = skin[m + k * 4], b = skin[m + k * 4 + 1], d = skin[m + k * 4 + 2]; if (k === 3) { a -= ox; b -= oy; d -= oz; } R[q + k] = r0 * a + r3 * b + r6 * d; R[q + 4 + k] = r1 * a + r4 * b + r7 * d; R[q + 8 + k] = r2 * a + r5 * b + r8 * d; } }
     for (let i = 0; i < nh; i++) { const a = rig.pos[HA[i]], b = rig.pos[HB[i]], q = HT[i], x = a.x + (b.x - a.x) * q - ox, y = a.y + (b.y - a.y) * q - oy, z = a.z + (b.z - a.z) * q - oz, o = i * 4, X0 = r0 * x + r3 * y + r6 * z, Y0 = r1 * x + r4 * y + r7 * z, Z0 = r2 * x + r5 * y + r8 * z; C[o] = X0; C[o + 1] = Y0; C[o + 2] = Z0; C[o + 3] = X0 * AX + Y0 * AY + Z0 * AZ; }
-    for (let i = 0, w = 0; i < cols; i++, w += nh + 1) { const o = (rows - 1) * W3 + i * 3, nx = N[o], ny = N[o + 1], nz = N[o + 2], least = lead[i]; let m = w; for (let q = 0, e = 0; q < nh; q++, e += 4) { const a = C[e] * nx + C[e + 1] * ny + C[e + 2] * nz + HR[q] - HL[q] * (1 - upright); if (a > least) { near[m] = q; NA[m++] = a; } } near[m] = -1; }
+    for (let i = 0, w = 0; i < cols; i++, w += nh + 1) { const o = (rows - 1) * W3 + i * 3, nx = N[o], ny = N[o + 1], nz = N[o + 2], least = lead[i]; let m = w; for (let q = 0, e = 0; q < nh; q++, e += 4) { const a = C[e] * nx + C[e + 1] * ny + C[e + 2] * nz + HR[q] - (HL[q] || -0.04) * (1 - upright); if (a > least) { near[m] = q; NM[m] = a < 0.2 ? 2 : a > 0.42 ? 0.8 : 2 - (a - 0.2) * 5.4545; NA[m++] = a; } } near[m] = -1; }
     for (let i = 0; i < ns; i++) { const h = solids[i], a = rig.pos[h[0]], b = rig.pos[h[1]], o = i * 9, x = a.x - ox, y = a.y - oy, z = a.z - oz, u = b.x - a.x, v = b.y - a.y, w = b.z - a.z; K[o] = r0 * x + r3 * y + r6 * z; K[o + 1] = r1 * x + r4 * y + r7 * z; K[o + 2] = r2 * x + r5 * y + r8 * z; K[o + 3] = r0 * u + r3 * v + r6 * w; K[o + 4] = r1 * u + r4 * v + r7 * w; K[o + 5] = r2 * u + r5 * v + r8 * w; K[o + 6] = 1 / (u * u + v * v + w * w + 1e-6); K[o + 7] = h[2]; K[o + 8] = h[3] - h[2]; }
     // The world's down, seen from the frame, against the frame's own. Head over heels in a roll, cloth keeps to the body and nothing falls over the head.
     const tuck = frameBone ? 1 : 0.45 + 0.55 * upright, keepTo = frameBone ? hold : hold * upright, dx = -r3, dy = -r4, dz = -r5, rope = !!spec.rope, lift = energy * 0.5, B9 = below?.points, ease = Math.exp(dt * settle);
@@ -89,7 +90,7 @@ export function createSheet(spec, rig) {
         // Out beyond the body: never nearer than the furthest thing on this side, sloping back in above and below it.
         for (let pass = 0; pass < 2; pass++) {
           const h = ex * AX + ey * AY + ez * AZ, here = ex * nx + ey * ny + ez * nz; let far = pass ? here : here + E[k] * ease;
-          for (let w = i * (nh + 1), q = near[w]; q >= 0; q = near[++w]) { let a = NA[w]; if (a <= far) continue; const r = HR[q]; let e = h - C[q * 4 + 3], m = 2; if (e > 0) m = HD[q]; else e = -e; const z0 = m * r; a -= e < z0 ? e * e * HV[q] : m * e - z0 * m * 0.5; if (a > far) far = a; }
+          for (let w = i * (nh + 1), q = near[w]; q >= 0; q = near[++w]) { let a = NA[w]; if (a <= far) continue; const r = HR[q]; let e = h - C[q * 4 + 3], m = NM[w]; if (e > 0) m = HD[q]; else e = -e; const z0 = m * r; a -= e < z0 ? e * e * HV[q] : m * e - z0 * m * 0.5; if (a > far) far = a; }
           if (B9) { let a = 0, b = 0, e2 = 0; for (let e = k * 4, m = e + 4; e < m; e++) { const q = OI[e]; if (q < 0) break; const w = OW[e]; a += B9[q] * w; b += B9[q + 1] * w; e2 += B9[q + 2] * w; } a -= ox; b -= oy; e2 -= oz; const on = (r0 * a + r3 * b + r6 * e2) * nx + (r1 * a + r4 * b + r7 * e2) * ny + (r2 * a + r5 * b + r8 * e2) * nz + gap[k]; if (on > far) far = on; }
           const m = far - here; if (!pass) E[k] = m; if (m <= 1e-4) break; ex += nx * m; ey += ny * m; ez += nz * m;
           // Pushed out, it rides up: the length down the cloth stays the same.

@@ -1,7 +1,7 @@
 // Pause, settings and controls. Either player can steer.
 import { button } from './icons.js';
 import { lettering } from './letters.js';
-const HELP = [['move', 'Walk'], ['look', 'Look around'], ['jump', 'Jump'], ['dodge', 'Dodge'], ['attack', 'Attack, then keep the rhythm'], ['heavy', 'Heavy attack'], ['parry', 'Hold to block'], ['interact', 'Lift partner, use, ring'], ['spell1', 'First spell'], ['spell2', 'Second spell'], ['ultimate', 'Ultimate, when it glows'], ['build', 'Build on a ring'], ['view', 'Camera distance, press the stick']];
+const HELP = [['move', 'Walk'], ['look', 'Look around'], ['jump', 'Jump'], ['dodge', 'Dodge'], ['attack', 'Attack, then keep the rhythm'], ['heavy', 'Heavy attack'], ['parry', 'Hold to block'], ['interact', 'Lift partner, use, ring'], ['spell1', 'First spell'], ['spell2', 'Second spell'], ['ultimate', 'Ultimate, when it glows'], ['build', 'Build, at home'], ['view', 'Camera distance, press the stick']];
 export function createMenus(S) {
   const { game, el, inp, settings, sound } = S, root = el('div', 'layer off fade', S.stage), card = el('div', 'card panel', root); root.id = 'shade'; let page = '', from = '', at = 0, ask = null, fresh = false;
   const foot = (words) => `<div class="foot">${words.map(([b, t]) => `<span class="hint">${button(b, 0, inp.raw[0].pad)} ${t}</span>`).join('')}</div>`;

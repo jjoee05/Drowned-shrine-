@@ -13,10 +13,11 @@ export function createInput() {
   const make = () => ({ move: { x: 0, y: 0 }, look: { x: 0, y: 0 }, script: null, usingPad: false, ...Object.fromEntries(BUTTONS.map((b) => [b, { down: false, pressed: false, released: false }])) });
   const players = [make(), make()];
   const dead = (v) => (Math.abs(v) < 0.18 ? 0 : (v - Math.sign(v) * 0.18) / 0.82);
+  const pads = [], none = {};
   function update() {
-    const pads = [...(navigator.getGamepads?.() || [])].filter((p) => p && p.connected);
+    pads.length = 0; const all = navigator.getGamepads?.(); if (all) for (let i = 0; i < all.length; i++) if (all[i]?.connected) pads.push(all[i]);
     players.forEach((p, i) => {
-      const pad = pads[i], k = KEYS[i], s = p.script || {};
+      const pad = pads[i], k = KEYS[i], s = p.script || none;
       p.usingPad = !!pad;
       let mx = held.has(k.right) - held.has(k.left), my = held.has(k.up) - held.has(k.down), lx = held.has(k.lookR) - held.has(k.lookL), ly = 0;
       if (pad) { mx += dead(pad.axes[0] || 0); my -= dead(pad.axes[1] || 0); lx += dead(pad.axes[2] || 0); ly -= dead(pad.axes[3] || 0); }

@@ -5,7 +5,7 @@ const REACH = [27, 40, 62], SIZE = 2048;
 export function createSun(game, moods) {
   const light = new THREE.DirectionalLight(0xffffff, 3); light.castShadow = true; light.shadow.mapSize.set(SIZE, SIZE); light.shadow.bias = -0.0007; light.shadow.normalBias = 0.055; light.shadow.radius = 1.6;
   Object.assign(light.shadow.camera, { left: -27, right: 27, top: 27, bottom: -27, near: 1, far: 190 }); light.shadow.camera.updateProjectionMatrix(); game.scene.add(light, light.target); light.name = 'sun';
-  const blind = new THREE.PerspectiveCamera(1, 1, 0.1, 0.2), dot = new THREE.WebGLRenderTarget(1, 1); blind.layers.enableAll(); blind.position.set(0, 9e4, 0); blind.lookAt(0, 1e5, 1); blind.updateMatrixWorld();
+  const blind = new THREE.PerspectiveCamera(1, 1, 0.1, 0.2), dot = new THREE.WebGLRenderTarget(1, 1); blind.layers.enableAll(); blind.layers.disable(30); /* parked spell lights (lights.js): seeing them changed the light count and made three rework every material */ blind.position.set(0, 9e4, 0); blind.lookAt(0, 1e5, 1); blind.updateMatrixWorld();
   const mid = new THREE.Vector3(), f = new THREE.Vector3(), r = new THREE.Vector3(), u = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), centres = [new THREE.Vector3(), new THREE.Vector3()], fwd = new THREE.Vector3(); let split = false, count = 1, wide = 0, HALF = REACH[0]; const box = (k) => { wide = k; HALF = REACH[k]; Object.assign(light.shadow.camera, { left: -HALF, right: HALF, top: HALF, bottom: -HALF }); light.shadow.camera.updateProjectionMatrix(); };
   function place(c) {
     f.copy(moods.now.dir); r.crossVectors(Y, f).normalize(); u.crossVectors(f, r); const t = HALF * 2 / SIZE, a = Math.round(c.dot(r) / t) * t, b = Math.round(c.dot(u) / t) * t, d = c.dot(f);
