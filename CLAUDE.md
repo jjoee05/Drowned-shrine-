@@ -2,7 +2,9 @@
 
 A two-player split-screen fantasy game for Xbox Series S, built in Three.js by several Claude sessions at once. Two brothers own it. One session is the project manager (PM). You are probably one of the seven builders.
 
-Read in this order: this file, `docs/DESIGN.md`, `docs/CONTRACTS.md`, then your own brief in `docs/jobs/`.
+**Deadline: midnight tonight, UK time (27 December). Use all of it.** See `docs/SCHEDULE.md`.
+
+Read in this order: this file, `docs/ART.md`, `docs/DESIGN.md`, `docs/CONTRACTS.md`, `docs/SCHEDULE.md`, then your own brief in `docs/jobs/`. Each time you pull, read `docs/NOTES.md`.
 
 ## Rules that stop us breaking each other's work
 
@@ -36,6 +38,8 @@ An app installed this way gets only part of the console. Everything is also draw
 - The headless check has no graphics card, so its frame rate means nothing. Report draw calls and triangles from `game.render.renderer.info` instead, and never claim a frame rate you did not measure on real hardware.
 
 ## The standard: amazing, not acceptable
+
+**One look, shared by all eight of us.** `docs/ART.md` is binding. Use `web/src/core/art.js` for every colour, glow and easing. Run `node tools/beauty.mjs`, score yourself on its six questions, and keep going until every score is 8 or more.
 
 The brothers have asked for this to be outstanding, and for every builder to overachieve. Meeting your list is the starting point.
 
