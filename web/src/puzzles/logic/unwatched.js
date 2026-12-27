@@ -2,8 +2,8 @@
 // A vain one is the reverse: it walks only while both players watch it. A statue stops for a moment on an empty plinth; restless ones settle when seen there, vain ones when left alone.
 import { rng } from '../rng.js';
 import { GOOD } from './unwatched.good.js';
-export const FOV = 0.47, SEAT = 0.85, SPEED = 2.7, WAIT = 1.5, TOUCH = 1.05, ROCK = 0.85, SIGHT = 34, CAMD = 7.2;
-export const camFrom = (p, yaw, d = CAMD) => ({ x: p.x + Math.sin(yaw) * d, z: p.z + Math.cos(yaw) * d, fx: -Math.sin(yaw), fz: -Math.cos(yaw) });
+export const FOV = 0.47, SEAT = 0.85, SPEED = 2.7, WAIT = 1.5, TOUCH = 1.05, ROCK = 0.85, SIGHT = 34, CAMD = 3.5; export const view = { d: CAMD };
+export const camFrom = (p, yaw, d = view.d) => ({ x: p.x + Math.sin(yaw) * d, z: p.z + Math.cos(yaw) * d, fx: -Math.sin(yaw), fz: -Math.cos(yaw) });
 const blocked = (ax, az, bx, bz, rocks) => { const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz; for (const r of rocks) { const t = ((r.x - ax) * dx + (r.z - az) * dz) / L; if (t < 0.03 || t > 0.97) continue; const x = ax + dx * t - r.x, z = az + dz * t - r.z; if (x * x + z * z < 0.4) return true; } return false; };
 // pad widens the view a little so nothing is ever caught moving at the edge of the screen.
 export function sees(c, s, rocks, pad = 0.05) { const dx = s.x - c.x, dz = s.z - c.z, d = Math.hypot(dx, dz) || 1e-3; if (d > SIGHT) return false; const f = (dx * c.fx + dz * c.fz) / d; if (d < 0.8) return true; if (f <= 0) return false; if (Math.acos(Math.min(1, f)) > FOV + pad + 0.5 / d) return false; return !blocked(c.x, c.z, s.x, s.z, rocks); }
@@ -30,7 +30,7 @@ export function attempt(rnd) {
 }
 // Finding a provable layout takes a moment, so the good ones were found ahead of time (prove.mjs bake). Each visit turns and mirrors one, which changes nothing about how it solves.
 export function layout(rnd) {
-  const L = attempt(rng(GOOD[Math.floor(rnd() * GOOD.length)])), a = rnd() * 6.2832, m = rnd() < 0.5 ? -1 : 1, c = Math.cos(a), k = Math.sin(a), turn = (p) => ({ ...p, x: (p.x * c + p.z * k) * m, z: -p.x * k + p.z * c });
+  const L = attempt(rng(GOOD[Math.floor(rnd() * GOOD.length)])), m = rnd() < 0.5 ? -1 : 1, h = L.homes[0], a = Math.atan2(h.x, h.z) - Math.PI + (rnd() < 0.5 ? -1 : 1) * (0.3 + rnd() * 0.16), c = Math.cos(a), k = Math.sin(a), turn = (p) => ({ ...p, x: (p.x * c - p.z * k) * m, z: p.x * k + p.z * c });
   return { rocks: L.rocks.map(turn), plinths: L.plinths.map(turn), homes: L.homes.map(turn), base: L, turn };
 }
 // The bot's plan for a turned layout: worked out before turning, then turned with it.

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { createKit, lightColumn, PALETTE, GLOW, ease, damp } from '../kit.js';
 import { at, block, lathe, merge, paving, weather } from '../geo.js';
-import { layout, step, statue, planFor, planNow, camFrom, STAGES, WAIT, ROCK, CAMD } from '../logic/unwatched.js';
+import { layout, step, statue, planFor, planNow, camFrom, STAGES, WAIT, ROCK, view } from '../logic/unwatched.js';
 const HT = 2.35;
 // A hooded mourner. pose 0 hides its face, pose 1 reaches out. Vain ones stand open-armed and look up.
 function figure(pose, seed) {
@@ -31,7 +31,7 @@ export default function unwatched(game, spec, root) {
   }
   kit.hints = ['They only move when neither of you can see them', 'Stand beyond an empty plinth, look away, and listen for it to stop', 'One of you lures it. The other keeps an eye on the rest'];
   function readViews() {
-    game.players.forEach((p, i) => { const l = kit.pl[i]; pls[i].x = l.x; pls[i].z = l.z; pls[i].out = p.downed; if (puppets) { Object.assign(cams[i], camFrom(pls[i], puppets[i], CAMD)); return; } const cam = game.cameras.rigs[i].camera; cam.updateMatrixWorld(); C.setFromMatrixPosition(cam.matrixWorld); cam.getWorldDirection(F); const dx = C.x - spec.x, dz = C.z - spec.z, c = cams[i], len = Math.hypot(F.x, F.z) || 1; c.x = dx * cy - dz * sy; c.z = dx * sy + dz * cy; c.fx = (F.x * cy - F.z * sy) / len; c.fz = (F.x * sy + F.z * cy) / len; });
+    game.players.forEach((p, i) => { const l = kit.pl[i]; pls[i].x = l.x; pls[i].z = l.z; pls[i].out = p.downed; if (puppets) { Object.assign(cams[i], camFrom(pls[i], puppets[i], game.cameras.rigs[i].dist * 0.96)); return; } const cam = game.cameras.rigs[i].camera; cam.updateMatrixWorld(); C.setFromMatrixPosition(cam.matrixWorld); cam.getWorldDirection(F); const dx = C.x - spec.x, dz = C.z - spec.z, c = cams[i], len = Math.hypot(F.x, F.z) || 1; c.x = dx * cy - dz * sy; c.z = dx * sy + dz * cy; c.fx = (F.x * cy - F.z * sy) / len; c.fz = (F.x * sy + F.z * cy) / len; });
   }
   function update(dt) {
     kit.tick(dt); clock += dt; readViews(); const ready = clock > 1.9 && !solved && !game.players.every((p) => p.downed); if (ready && pause <= 0) step(w, pls, cams, dt, out); else out.length = 0; pause -= dt;
@@ -50,7 +50,7 @@ export default function unwatched(game, spec, root) {
   }
   // Follows the proof: both players stand and look where the bot worked out, in the real game.
   function solve(run) {
-    const plan = planFor(L); if (!plan) return; const V = new THREE.Vector3(), hold = (m, a, b) => { puppets = [a, b]; [m.a, m.b].forEach((p, i) => { kit.toWorld(p.x, p.z, 0, V); const P = game.players[i]; P.pos.copy(V); P.vel.set(0, 0, 0); game.cameras.rigs[i].yaw = [a, b][i] + (spec.yaw || 0); }); };
+    view.d = game.cameras.rigs[0].dist * 0.96; const plan = planFor(L) || []; const V = new THREE.Vector3(), hold = (m, a, b) => { puppets = [a, b]; [m.a, m.b].forEach((p, i) => { kit.toWorld(p.x, p.z, 0, V); const P = game.players[i]; P.pos.copy(V); P.vel.set(0, 0, 0); game.cameras.rigs[i].yaw = [a, b][i] + (spec.yaw || 0); }); };
     for (const m of plan) { const s = () => w.statues[m.statue]; run(9, () => { hold(m, m.ya, m.yb); return s() && clock > 1.8; }); let look = false; run(16, () => { const q = s(); if (q.wait > 0.35) look = true; hold(m, look ? m.look : m.ya, q.vain && look ? m.look : m.yb); return q.seat >= 0; }); if (!s() || s().seat < 0) break; } // anything that went wrong is planned again from where things really are
     for (let guard = 0; guard < 30 && !solved; guard++) { run(4, () => clock > 2.1 && pause <= 0 && w.statues.some((q) => q.seat < 0)); if (solved) break; const m = planNow(w); if (!m) { // no way from here: stir things up from somewhere else, as people do
         const e = guard * 2.4, y = guard * 1.7, z = { a: { x: Math.cos(e) * 10.5, z: Math.sin(e) * 10.5 }, b: { x: Math.cos(e + 0.5) * 11, z: Math.sin(e + 0.5) * 11 } }; run(3.4, () => { hold(z, y, y + 0.4); return pause > 0; }); continue; } const s = w.statues[m.statue]; let look = false; const there = () => [m.a, m.b].every((p, i) => Math.hypot(kit.pl[i].x - p.x, kit.pl[i].z - p.z) < 0.7), at = (p, q) => Math.atan2(p.x - q.x, p.z - q.z), other = w.statues.find((o) => o !== s && o.seat < 0);

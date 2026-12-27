@@ -18,7 +18,8 @@ export function create(game) {
   // puzzle:progress says how many stages are finished: { id, stage, of }. stage equals of when it is solved.
   const report = (p) => { const of = p.of || 3, n = p.solved ? of : Math.min(p.stage || 0, of - 1); if (n > p.told) { p.told = n; if (p.kit) p.kit.idle = 0; game.events.emit('puzzle:progress', { id: p.spec.id, stage: n, of }); } };
   // Mirrors redraw everything, so only the big shapes a puzzle marks with `mirror` are reflected. The rest would cost a hundred draw calls for detail nobody sees.
-  const quiet = (g) => { game.render.noReflect?.(g); g.traverse((o) => { if (o.userData.mirror) o.layers.set(0); }); };
+  // From far off only the big shapes are drawn: the console is limited by how many things we draw, not by how large they are.
+  const DETAIL = 34, quiet = (g) => { game.render.noReflect?.(g); g.traverse((o) => { if (o.userData.mirror) o.layers.set(0); }); g.userData.small = []; g.traverse((o) => { if (o.isMesh && !o.castShadow && !o.userData.mirror) g.userData.small.push([o, o.layers.mask]); }); g.userData.far = false; };
   return {
     types, get live() { return live; }, allSolved: () => live.every((p) => p.solved),
     // World height of anything puzzles let you stand on here, or null.
@@ -26,6 +27,6 @@ export function create(game) {
     load() { seals.reset(); live = game.world.level.puzzles.map((spec) => { const g = new THREE.Group(); g.position.set(spec.x, game.world.heightAt(spec.x, spec.z), spec.z); g.rotation.y = spec.yaw || 0; root.add(g); const p = (types[spec.type] || types.plates)(game, spec, g); p.spec = spec; p.base = g.position.y; p.group = g; p.told = 0; quiet(g); return p; }); },
     unload() { seals.clear(); for (const p of live) p.dispose?.(); live = []; root.clear(); },
     // Puzzles far from both players rest and are not drawn.
-    update(dt) { seals.update(dt); for (const p of live) { const near = game.players.some((q) => Math.hypot(q.pos.x - p.spec.x, q.pos.z - p.spec.z) < 75); p.group.visible = near; if (!near) continue; const was = p.solved; p.update(dt); report(p); if (!was && p.solved) { game.events.emit('puzzle:solved', { id: p.spec.id }); game.world.heal?.(p.spec.x, p.spec.z, 16); seals.send(p.group.position, p.spec.id, live.filter((q) => q.solved).length - 1, live.length); } } },
+    update(dt) { seals.update(dt); for (const p of live) { let d = 1e9; for (const q of game.players) d = Math.min(d, Math.hypot(q.pos.x - p.spec.x, q.pos.z - p.spec.z)); p.group.visible = d < 75; const far = d > DETAIL + (p.group.userData.far ? 0 : 3); if (far !== p.group.userData.far) { p.group.userData.far = far; for (const [o, m] of p.group.userData.small) o.layers.mask = far ? 0 : m; } if (d >= 75) continue; const was = p.solved; p.update(dt); report(p); if (!was && p.solved) { game.events.emit('puzzle:solved', { id: p.spec.id }); game.world.heal?.(p.spec.x, p.spec.z, 16); seals.send(p.group.position, p.spec.id, live.filter((q) => q.solved).length - 1, live.length); } } },
   };
 }
