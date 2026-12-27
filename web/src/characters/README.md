@@ -16,6 +16,8 @@
 |---|---|
 | `rig.js` | 25 bones, two-bone IK for legs and arms |
 | `pose.js`, `moves.js`, `styles.js` | pose channels and blending, shared moves, each class's stance, attacks and spells |
+| `strikes.js`, `clips.js` | the big moves: combo, heavy, block, dodge. Bodies partly from CC0 movement (Quaternius), baked onto our pose channels, bent in time to combat's `at` |
+| `feet.js` | which way the feet go: any direction of travel, turning on the spot, planted feet |
 | `cloth.js` | sheets for coats, cloaks, sleeves, hair, ribbons |
 | `sculpt.js`, `body.js`, `outfits/` | geometry: lofts, panels, tufts; the shared body; each class |
 | `surface.js` | one material for a whole outfit, built on `render.material('cloth', { space: 'local' })` |

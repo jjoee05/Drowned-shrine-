@@ -18,7 +18,11 @@ export function createStage(S) {
     end(p.index); on[p.index] = { fn }; r.override = fn;
   }
   function end(i) { const r = game.cameras.rigs[i]; if (on[i] && r.override === on[i].fn) r.override = null; if (on[i]) r.camera.fov = r.fov ?? 58; on[i] = null; }
+  // The camera takes a little of every blow: pushed along the swing, then drawn back. Only the picture moves, never the aim.
+  const push = [0, 1].map(() => ({ x: new THREE.Vector3(), v: new THREE.Vector3() })), base = game.cameras.update;
+  game.cameras.update = (dt) => { base(dt); const real = Math.min(0.05, dt / Math.max(0.05, game.timeScale)); push.forEach((s, i) => { if (s.x.lengthSq() + s.v.lengthSq() < 1e-7) return; for (let k = 0; k < 2; k++) { s.v.addScaledVector(s.x, -520 * real / 2).multiplyScalar(Math.exp(-26 * real / 2)); s.x.addScaledVector(s.v, real / 2); } game.cameras.rigs[i].camera.position.add(s.x); }); };
   return {
+    nudge(i, dir, power) { push[i].v.addScaledVector(dir, power); },
     shot, cue(name, pos, p) { game.events.emit('combat:cue', { name, pos: pos ? { x: pos.x, y: pos.y, z: pos.z } : null, player: p || null }); },
     ultimate(p) { shot(p, SHOTS[p.classId]); }, finisher(p, e) { const s = e.pos.x > p.pos.x ? 1 : -1; shot(p, { sec: 1.15, turn: [0.75 * s, 0.35 * s], dist: [4.6, 5.4], up: [1.0, 1.9], look: [1.3, 1.5], fov: [44, 54], at: e.pos.clone() }); },
     clear() { end(0); end(1); },

@@ -1,5 +1,6 @@
 // Brasshound: a dead machine's hunting dog, still running. Fast, always in pairs, and it prefers you alone.
 import { PALETTE as P, ease } from '../../core/art.js';
+import { stamp } from '../kit/great.js';
 import { fourLegs } from '../kit/animator.js';
 import { flat, yawTo } from '../mob.js';
 const brass = [0.42, 1, 0], dark = [0.5, 0, 0.16], ceramic = [0.38, 0, 0];
@@ -47,7 +48,7 @@ function* run(e, k) { // A straight charge down a marked lane.
 }
 const hound = {
   name: 'Brasshound', hp: 65, radius: 0.5, height: 1.35, speed: 6.4, dmg: 11, reach: 1.3, space: 5.2, rest: 1.5, gait: 1.5, topple: 'side', thick: 0.2, poise: 26, flinch: 0.45, essence: 6, scrap: 7, circle: 0.75, turn: 9, build, poses, skin: { moss: 0.35, mud: 0.4, bump: 0.02, scale: 1.4 },
-  attacks: [{ run: lunge, max: 5, weight: 3 }, { run, min: 4, max: 9, weight: 1.2 }], siege: (e, k) => k.strike(e, { back: poses.coil, hit: poses.bite, bone: 'head', wind: 0.5, reach: 1.3, arc: 1, parry: false }), stop(e) { e.second = false; },
+  attacks: [{ run: stamp(poses.bite, poses.coil), max: 7, weight: 1.6, big: true }, { run: lunge, max: 5, weight: 3 }, { run, min: 4, max: 9, weight: 1.2 }], siege: (e, k) => k.strike(e, { back: poses.coil, hit: poses.bite, bone: 'head', wind: 0.5, reach: 1.3, arc: 1, parry: false }), stop(e) { e.second = false; },
   animate(e, A, w, dt, k) { fourLegs(A, w, Math.min(1, w * 1.1), { stride: 0.75, bob: 0.07 }); const s = A.sway, b = Math.sin(A.time * 2.1); A.set('chest', -0.03, Math.sin(A.time * 0.8) * 0.06); A.set('neck', 0.12 + b * 0.03 + w * 0.15, Math.sin(A.time * 0.7) * 0.2 * (1 - w)); A.set('head', -0.05, 0, Math.sin(A.time * 1.9) * 0.05); A.set('jaw', 0.12 + 0.06 * Math.sin(A.time * 6)); for (let i = 0; i < 5; i++) A.set('t' + i, (i ? 0.12 : 0.1) - s.x * 0.15, s.z * 0.35 + Math.sin(A.time * 3 - i * 0.7) * 0.13); A.set('earl', s.x * -0.3); A.set('earr', s.x * -0.3); },
 };
 export default hound;
