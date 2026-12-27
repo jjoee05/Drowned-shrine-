@@ -23,7 +23,7 @@ const NO_REFLECT = 1, MOOD_OF = { 'r1-l2': 'dusk', 'r1-l3': 'cave' };
 export function create(game) {
   const renderer = new THREE.WebGLRenderer({ canvas: game.canvas, antialias: false, stencil: false, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false; renderer.toneMapping = THREE.NoToneMapping; renderer.autoClear = false; renderer.setClearColor(0x000000, 0); renderer.setPixelRatio(1);
-  const gl = renderer.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info'), soft = /swiftshader|llvmpipe|software/i.test(dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : '');
+  const gl = renderer.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info'), soft = !new URLSearchParams(location.search).has('hq') && /swiftshader|llvmpipe|software/i.test(dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : '');
   let W = 0, H = 0; const resize = () => { W = innerWidth; H = innerHeight; renderer.setSize(W, H, false); }; addEventListener('resize', resize); resize();
   const noiseTex = noiseTexture(), moods = createMoods(), sky = createSky(renderer, moods, noiseTex, soft), quality = createQuality(game.test || soft), { material, glow } = createMaterials(createTextures(renderer, soft));
   const water = createWaterSystem(game, renderer, noiseTex, sky, moods), post = createPost(renderer, moods, soft), sun = createSun(game, moods), lights = createLights(game), fog = new THREE.Fog(0xffffff, 1, 1000);
