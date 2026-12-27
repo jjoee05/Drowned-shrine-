@@ -3,10 +3,10 @@
 import { flat } from './util.js';
 const ORDER = ['home', 'r1-l1', 'r1-l2', 'r1-l3', 'r1-boss'], foe = (g, p, r) => g.entities.nearest(p.pos, r, 'enemy'), mine = (p) => (d) => (d.player || d.target || d.hit?.source) === p;
 export const LESSONS = [
-  // Lantern Marsh: hit, get out of the way, turn a blow aside.
+  // Lantern Marsh: hit, get out of the way, hold your ground.
   { id: 'attack', from: 'r1-l1', button: 'attack', text: 'Attack', ready: (g, p) => !!foe(g, p, 5), done: (g, p) => p.state === 'attack3' },
   { id: 'dodge', from: 'r1-l1', button: 'dodge', text: 'Dodge the orange marks', ready: (g, p) => !!foe(g, p, 7), done: (g, p) => p.state === 'dodge' && !!foe(g, p, 7) },
-  { id: 'parry', from: 'r1-l1', button: 'parry', text: 'Parry the white flash', ready: (g, p) => !!foe(g, p, 4), done: ['parry', 1], match: mine },
+  { id: 'parry', from: 'r1-l1', button: 'parry', text: 'Hold to block', ready: (g, p) => !!foe(g, p, 5), done: ['block', 1], match: mine },
   { id: 'spell', from: 'r1-l1', button: 'spell1', text: 'Use your magic', ready: (g, p) => p.mana > 60 && !!foe(g, p, 13), done: ['spell', 1], match: mine },
   { id: 'revive', from: 'r1-l1', button: 'interact', text: 'Hold to lift your partner', ready: (g, p) => !p.downed && g.players[1 - p.index].downed, done: (g, p) => p.state === 'revive' },
   // The Sunken Stair: break their guard.

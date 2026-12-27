@@ -31,6 +31,7 @@ export function build(R, door = false) {
 }
 const guard = { arml: [-0.85, 0.45, 0.25], forel: [-0.55, 0.35, 0], shield: [1.35, 0, 0.0] };
 const poses = {
+  limp: { hips: [0.05, 0, 0], chest: [-0.05, 0, 0.05], neck: [0.15, 0.3, 0], arml: [0.1, 0, -0.6], armr: [0.3, 0, 1.0], thighl: [-0.3, 0, -0.1], thighr: [-0.05, 0, 0.12], shinl: [0.5, 0, 0], shinr: [0.1, 0, 0] },
   reel: { root: [-0.15, 0, 0, 0, 0, -0.1], hips: [-0.1, 0.3, 0], chest: [-0.35, -0.4, -0.1], neck: [-0.4, 0, 0.2], arml: [-0.2, 0, -1.1], forel: [-0.3, 0, 0], shield: [0.4, 0, 0], armr: [0.3, 0, 0.8] },
   fall: { root: [1.2, 0, 0, 0, 0.1, 0.4], chest: [0.3, 0, 0], thighl: [-0.4, 0, 0], shinl: [1.3, 0, 0], shinr: [1.6, 0, 0], arml: [-1, 0, -0.6], armr: [-1.2, 0, 0.5] },
   up: { ...guard, hips: [-0.05, -0.35, 0], chest: [-0.22, -0.55, 0], neck: [0, 0.75, 0], armr: [-2.75, 0, 0.35], forer: [-0.8, 0, 0], handr: [-0.4, 0, 0], thighl: [-0.35, 0, 0], thighr: [0.35, 0, 0], shinr: [0.3, 0, 0] },
@@ -44,11 +45,11 @@ function* slam(e, k) {
 }
 const bash = (e, k) => k.strike(e, { back: poses.ram, hit: poses.bash, bone: 'shield', wind: 0.85, snap: 0.14, reach: 1.9, arc: 0.9, lunge: 2.6, dmg: 15, knock: 7, turn: 4, recover: 0.6, star: 1.2 });
 const knight = {
-  name: 'Bog Knight', hp: 190, radius: 0.65, height: 2.4, speed: 2.1, dmg: 18, reach: 2, space: 2.8, rest: 1.5, gait: 2.6, poise: 91, flinch: 1.1, heavy: true, essence: 14, scrap: 12, circle: 0.18, turn: 2.6, build, poses, skin: { moss: 0.85, mud: 0.8, bump: 0.03, scale: 0.9 },
+  name: 'Bog Knight', hp: 190, radius: 0.65, height: 2.4, speed: 2.1, dmg: 18, reach: 2, space: 2.8, rest: 1.5, gait: 2.6, topple: 'back', thick: 0.3, poise: 91, flinch: 1.1, heavy: true, essence: 14, scrap: 12, circle: 0.18, turn: 2.6, build, poses, skin: { moss: 0.85, mud: 0.8, bump: 0.03, scale: 0.9 },
   attacks: [{ run: bash, max: 3, weight: 2 }, { run: slam, max: 3.2, weight: 2 }], siege: slam, stop(e) { e.open = false; },
-  // Damage from the front is given back and the shield rings. Flanking, a parry or its own missed slam opens it up.
+  // Damage from the front is given back and the shield rings. Flanking, a blocked bash or its own missed slam opens it up.
   onHit(e, h, k) {
-    const s = h.source; if (!s?.pos || e.open || e.stagger > 0) return; const a = Math.abs(wrap(yawTo(e.pos, s.pos) - e.yaw)); if (a > 1.05) return; e.hp = Math.min(e.maxHp, e.hp + h.amount * 0.85); e.poise -= h.amount * 0.75; e.hurt = 0.15;
+    const s = h.source; if (!s?.pos || e.open || e.stagger > 0) return; const a = Math.abs(wrap(yawTo(e.pos, s.pos) - e.yaw)); if (a > 1.05) return; e.hp = Math.max(0, (e.before ?? e.maxHp) - h.amount * 0.15); e.poise -= h.amount * 0.75; e.hurt = 0.15;
     e.anim.world('shield', V); D.set(Math.sin(e.yaw), 0.3, Math.cos(e.yaw)); k.fx.burst('spark', V, { dir: D, count: 1.4 }); k.game.events.emit('enemies:block', { enemy: e }); if (!e.told) { e.told = true; k.game.events.emit('enemies:hint', { text: 'The shield only covers its front. Split up' }); }
   },
   animate(e, A, w) { twoLegs(A, w, { stride: 0.5, bob: 0.06, arms: 0.1 }); const b = Math.sin(A.time * 1.3), s = A.sway; for (const n in guard) A.set(n, ...guard[n]); A.set('chest', 0.12 + b * 0.025); A.set('neck', -0.05, Math.sin(A.time * 0.5) * 0.15); A.set('armr', -0.15 + b * 0.03, 0, 0.12); A.set('forer', -0.35); A.set('handr', 0.7); A.set('cape', 0.08 + s.x * 0.5 + b * 0.02, 0, s.z * 0.4); A.set('cape2', s.x * 0.7 + Math.sin(A.time * 2) * 0.04, 0, s.z * 0.3); A.set('skirt', s.x * 0.3, 0, s.z * 0.3); },
