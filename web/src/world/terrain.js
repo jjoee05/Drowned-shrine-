@@ -12,13 +12,13 @@ export function fieldUniforms(F, tex) { return { tField: { value: tex }, uField:
 
 export function terrainMaterial(F, fu, look = {}) {
   const T = groundTextures(!F.sharp), m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0 }), c = (x) => ({ value: x });
-  const G = P.grass.clone().lerp(P.gold, F.L.grassTint * 0.15), un = { tCol: c(T.col), tNor: c(T.nor), ...fu, uSeed: c(F.L.seed), uGrassA: c(P.leaf.clone().lerp(G, 0.45)), uGrassB: c(G), uEarth: c(P.earth), uRock: c(look.rock || P.stone), uRockD: c(P.stoneDark), uMoss: c(P.moss), uPave: c(look.paveColor || P.stone.clone().lerp(P.earth, 0.12)), uMossy: c(look.mossy ?? 1), uBare: c(look.grass === 0 ? 1 : 0), uPaved: c(look.paved ?? 0), tNorm: c(look.normals), uFlat: c(look.own ? 0 : 1), uWall: c(look.wall || 0), uFlash: U.uFlash, uCer: c(P.ceramic), uBrass: c(P.brass), uPaveL: c(look.hex ? 5 : 4), uPaveS: c(look.hex ? 0.17 : 0.27), uSeamCol: c(P.safe.clone().multiplyScalar(GLOW.seam)), uSeams: c(look.seams || 0), uTime: U.uTime, uWake: U.uWake, uHeal: U.uHeal, uRings: c((look.rings || []).concat(Array(6).fill(new THREE.Vector4(0, 0, 0, 0))).slice(0, 6)) };
-  return keep(patch(m, 'terrain5', (s) => {
+  const G = P.grass.clone().lerp(P.gold, F.L.grassTint * 0.15), un = { tCol: c(T.col), tNor: c(T.nor), ...fu, uSeed: c(F.L.seed), uGrassA: c(P.leaf.clone().lerp(G, 0.45)), uGrassB: c(G), uEarth: c(P.earth), uRock: c(look.rock || P.stone), uRockD: c(P.stoneDark), uMoss: c(P.moss), uPave: c(look.paveColor || P.stone.clone().lerp(P.earth, 0.12)), uMossy: c(look.mossy ?? 1), uBare: c(look.grass === 0 ? 1 : 0), uPaved: c(look.paved ?? 0), tNorm: c(look.normals), uFlat: c(look.own ? 0 : 1), uWall: c(look.wall || 0), uBank: c(F.L.style === 'marsh' || F.L.style === 'lake' ? 1 : 0), uFlash: U.uFlash, uCer: c(P.ceramic), uBrass: c(P.brass), uPaveL: c(look.hex ? 5 : 4), uPaveS: c(look.hex ? 0.17 : 0.27), uSeamCol: c(P.safe.clone().multiplyScalar(GLOW.seam)), uSeams: c(look.seams || 0), uTime: U.uTime, uWake: U.uWake, uHeal: U.uHeal, uRings: c((look.rings || []).concat(Array(6).fill(new THREE.Vector4(0, 0, 0, 0))).slice(0, 6)) };
+  return keep(patch(m, 'terrain6', (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(position,1.0)).xyz; vWn = normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
 precision highp sampler2DArray; varying vec3 vWp; varying vec3 vWn; uniform sampler2DArray tCol, tNor; uniform sampler2D tField; uniform vec4 uField; uniform sampler2D tNorm; uniform float uFlat, uPaveL, uPaveS, uBare, uWater, uMossy, uPaved, uSeams, uTime, uWake, uSeed; uniform vec3 uGrassA, uGrassB, uEarth, uRock, uRockD, uMoss, uPave, uSeamCol; uniform vec4 uRings[6];
 ${HEAL_GLSL}
-float gWet, gRough, gAo, gMetal = 0.0; vec3 gPl = vec3(0.0); uniform float uWall, uFlash; uniform vec3 uCer, uBrass; vec3 gN; vec3 gSeam;
+float gWet, gRough, gAo, gMetal = 0.0; vec3 gPl = vec3(0.0); uniform float uWall, uFlash, uBank; uniform vec3 uCer, uBrass; vec3 gN; vec3 gSeam;
 vec4 lay(vec2 uv, float l){ return texture(tCol, vec3(uv, l)); }
 vec3 nrm(vec2 uv, float l){ return texture(tNor, vec3(uv, l)).xyz; }`)
       .replace('#include <map_fragment>', /* glsl */`
@@ -38,8 +38,8 @@ float bed = sin(vWp.y * (1.3 + macro) + k1.r * 9.0 + p.x * 0.12) * 0.5 + 0.5; fl
 // moss
 vec4 m0 = lay(p * 0.55, 3.0); vec3 moss = mix(uMoss * 0.45, mix(uMoss, uGrassB, 0.35) * 1.15, m0.r) * (0.85 + 0.3 * macro); vec3 nM = nrm(p * 0.55, 3.0);
 // weights, sharpened by each layer's own height
-float wR = smoothstep(0.16, 0.34, slope + (k0.b - 0.5) * 0.16 + (macro - 0.5) * 0.1);
-float path = clamp(fd.g, 0.0, 1.0), wet = clamp(fd.b, 0.0, 1.0); float wE = max(smoothstep(0.3, 0.62, path + (e0.b - 0.4) * 0.5 - (g0.b - 0.4) * 0.35), smoothstep(0.35, 0.8, wet + (mid - 0.5) * 0.5));
+float wR = smoothstep(0.16 + uBank * 0.13, 0.34 + uBank * 0.16, slope + (k0.b - 0.5) * 0.16 + (macro - 0.5) * 0.1);
+float bank = uBank * smoothstep(0.09, 0.26, slope + (k0.b - 0.5) * 0.12) * (1.0 - smoothstep(0.7, 2.6, vWp.y - uWater)); float path = clamp(fd.g, 0.0, 1.0), wet = clamp(fd.b, 0.0, 1.0); float wE = max(smoothstep(0.3, 0.62, path + (e0.b - 0.4) * 0.5 - (g0.b - 0.4) * 0.35), smoothstep(0.35, 0.8, wet + (mid - 0.5) * 0.5)); wE = max(wE, bank * 0.8);
 float kn = wR * 0.8 * (1.0 - far * 0.5); float bare = (1.0 - smoothstep(0.08, 0.35, fd.a)); float wM = uMossy * bare * smoothstep(0.42, 0.6, mid * 0.6 + macro * 0.5 + (m0.b - 0.5) * 0.3) * (1.0 - wE * 0.8);
 turf = mix(turf, earth * 0.8 + rock * 0.2, uBare); vec3 col = mix(turf, moss, clamp(wM, 0.0, 1.0)); vec3 nn = mix(mix(nT, nE, uBare), nM, wM); gRough = 0.95;
 col = mix(col, earth, wE); nn = mix(nn, nE, wE);
@@ -47,13 +47,14 @@ col = mix(col, earth, wE); nn = mix(nn, nE, wE);
 float pv = uPaved * smoothstep(0.45, 0.75, path); float ringLine = 0.0, court = 0.0;
 for (int i = 0; i < 6; i++) { vec4 R = uRings[i]; if (R.z < 0.5) continue; vec2 q = p - R.xy; float rr = length(q); float in_ = 1.0 - smoothstep(R.z - 0.8, R.z + 0.3, rr + (mid - 0.5) * 2.2); court = max(court, in_ * R.w);
   float a = atan(q.y, q.x); float band = abs(fract(rr / 3.4) - 0.5) * 3.4; float w = fwidth(rr) + 0.012; float ln = 1.0 - smoothstep(0.02, 0.02 + w, abs(band - 1.62)); float seg = step(0.32, fract(a * 6.0 / 6.2832 * floor(1.0 + rr / 7.0) + floor(rr / 3.4) * 0.37)); ringLine = max(ringLine, ln * seg * in_ * step(3.0, rr)); }
-pv = max(pv, court * (0.75 + 0.25 * step(0.35, macro)));
+pv = max(pv, uWall * 0.95 * smoothstep(0.24, 0.4, macro * 0.6 + mid * 0.45)); pv = max(pv, court * (0.75 + 0.25 * step(0.35, macro)));
 vec2 vp = p * uPaveS + (vec2(mid, macro) - 0.5) * 0.04; vec4 v0 = lay(vp, uPaveL); vec3 nV = mix(vec3(0.5, 0.5, 1.0), nrm(vp, uPaveL), 0.85); float joint = v0.g, sid = v0.a, old = uMossy * smoothstep(0.42, 0.7, mid * 0.6 + macro * 0.5);
 vec3 pave = mix(uPave * 0.5, uPave * 1.15, v0.r + (macro - 0.5) * 0.45); vec3 jc = mix(earth * 0.8, mix(moss, turf, 0.35), clamp(uMossy * 1.1, 0.0, 1.0)); float sunk = step(sid, 0.13 + 0.34 * old) * uMossy; float over = smoothstep(0.5, 0.78, mid * 0.5 + macro * 0.45 + joint * 0.3 + sunk * 0.28); pave = mix(mix(pave, jc, joint * 0.8), jc, over * uMossy);
 pv = smoothstep(0.25, 0.6, pv + (v0.b - 0.5) * 0.45 - sunk * (0.25 + old * 0.75)); col = mix(col, pave, pv); nn = mix(nn, nV, pv * (1.0 - over * 0.6)); gRough = mix(gRough, 0.82, pv);
 gSeam = uSeamCol * ringLine * pv * uSeams * (0.35 + 0.65 * uWake) * (0.7 + 0.3 * sin(uTime * 0.8 + length(p) * 0.4));
 col = mix(col, col * 0.35, ringLine * pv * uSeams * 0.5);
 vec2 hl = healed(p); { vec2 vq = p * 0.55 + (vec2(mid, macro) - 0.5) * 1.6; float vn = abs(lay(vq * 0.12, 2.0).g - 0.5) * 2.0; float vein = smoothstep(0.075, 0.0, vn) * smoothstep(0.35, 0.6, mid); gSeam += uSeamCol * (hl.y * 0.55 + vein * hl.x * 0.55 * (0.7 + 0.3 * sin(uTime * 0.9 + p.x + p.y))); col = mix(col, col * vec3(0.86, 1.12, 0.92), hl.x * 0.7); }
+rock = mix(rock, mix(earth * 0.9, moss * 1.1, smoothstep(0.35, 0.6, mid)) + rock * 0.22, uBank * 0.68);
 if (uWall > 0.0 && wR > 0.01) { // the machine's own walls: plates, brass trim, and bands of light that climb one level for each room woken
  vec2 wx = vec2(vWp.z, vWp.y), wz = vec2(vWp.x, vWp.y); float side = aw.x / max(aw.x + aw.z, 1e-3); vec4 pl = mix(lay(wz * 0.12, 5.0), lay(wx * 0.12, 5.0), side); vec3 pnx = nrm(wx * 0.12, 5.0) * 2.0 - 1.0, pnz = nrm(wz * 0.12, 5.0) * 2.0 - 1.0; float along = mix(vWp.x, vWp.z, step(0.5, side));
  float gone = smoothstep(0.54, 0.64, macro * 0.55 + mid * 0.3 + k1.r * 0.25 + (pl.a - 0.5) * 0.22) * uWall; float lv = (vWp.y - 2.3) / 3.9, fl = floor(lv + 0.5), dy = abs(lv - fl) * 3.9, onb = step(-0.5, fl) * step(fl, 3.5), fw = fwidth(vWp.y) * 1.2; float trim = (1.0 - smoothstep(0.24, 0.24 + fw, dy)) * onb, slot = (1.0 - smoothstep(0.075, 0.075 + fw, dy)) * onb;
@@ -90,7 +91,7 @@ function rtin(F, tol, cut = 1e9) {
 let caster = null; const casterMat = () => (caster ||= new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide, fog: false }));
 export function buildTerrain(F, mat, root) {
   const mesh = (R, m, dy, name) => { for (const t of R.tiles.values()) { const at = new Map(), p = [], idx = []; for (let i = 0; i < t.length; i += 6) { const v = []; for (let k = 0; k < 3; k++) { const x = t[i + k * 2], z = t[i + k * 2 + 1], id = z * 1024 + x; let o = at.get(id); if (o === undefined) { o = p.length / 3; at.set(id, o); p.push(F.x0 + x, R.H(x, z) + dy, F.z0 + z); } v.push(o); } const [a, b, c] = v, up = (p[b * 3 + 2] - p[a * 3 + 2]) * (p[c * 3] - p[a * 3]) - (p[b * 3] - p[a * 3]) * (p[c * 3 + 2] - p[a * 3 + 2]); up > 0 ? idx.push(a, b, c) : idx.push(a, c, b); }
-    const g = keep(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(p.length).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(idx); g.computeBoundingSphere(); const o = new THREE.Mesh(g, m); o.name = name; o.matrixAutoUpdate = false; root.add(o); if (name === 'caster') { o.castShadow = true; g.userData.noLod = true; g.setDrawRange(0, 0); o.onBeforeShadow = () => g.setDrawRange(0, Infinity); o.onAfterShadow = () => g.setDrawRange(0, 0); } else o.receiveShadow = true; } };
+    const g = keep(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(p.length).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(idx); g.computeBoundingSphere(); g.userData.noLod = true; const o = new THREE.Mesh(g, m); o.name = name; o.matrixAutoUpdate = false; root.add(o); if (name === 'caster') { o.castShadow = true; g.userData.noLod = true; g.setDrawRange(0, 0); o.onBeforeShadow = () => g.setDrawRange(0, Infinity); o.onAfterShadow = () => g.setDrawRange(0, 0); } else o.receiveShadow = true; } };
   mesh(rtin(F, (e) => (e < 1 ? 0.014 : e < 6 ? 0.03 + (e - 1) * 0.02 : Math.min(1.2, 0.13 + (e - 6) * 0.04)) * (e > 1.6 && F.L.style === 'cliff' ? 2.6 : 1)), mat, 0, 'terrain');
   if (F.L.style === 'cliff') mesh(rtin(F, (e) => (e < 22 ? 1.7 : 60), 30), casterMat(), -0.9, 'caster'); // cliffs cast through a coarse, sunken stand-in
 }
