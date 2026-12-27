@@ -10,6 +10,7 @@ import { createGait } from './feet.js';
 import { Sculpt } from './sculpt.js';
 import { kit } from './body.js';
 import { createSurface } from './surface.js';
+import { dressUp, sew, wearKey } from './wardrobe/wear.js';
 import { lighter, lodReady } from '../core/lod.js';
 import * as stormbinder from './outfits/stormbinder.js'; import * as bonesinger from './outfits/bonesinger.js'; import * as glasswright from './outfits/glasswright.js'; import * as tidecaller from './outfits/tidecaller.js';
 // The simplifier is a small compiled module. If the console refuses it or is slow to wake it, the game must still start: bodies then use their hand-made light half.
@@ -19,15 +20,15 @@ const OUTFITS = { stormbinder, bonesinger, glasswright, tidecaller }, cache = ne
 // A skeleton whose matrices are written directly, in the character's own space.
 class Bones extends THREE.Skeleton { constructor(n) { super(Array.from({ length: n }, () => new THREE.Bone()), Array.from({ length: n }, () => new THREE.Matrix4())); this.computeBoneTexture(); } update() { if (this.fresh) { this.boneTexture.needsUpdate = true; this.fresh = false; } } }
 
-function plan(classId, tier) { // the drawn shape is shared by everyone wearing it
-  const key = classId + tier; if (cache.has(key)) return cache.get(key); const O = OUTFITS[classId], J = joints(O.proportions), lefty = !!STYLES[classId].float, probe = createRig(J, { lefty });
+function plan(classId, tier, wear) { // the drawn shape is shared by everyone wearing it
+  const key = classId + tier + wearKey(wear); if (cache.has(key)) { const p = cache.get(key); cache.delete(key); cache.set(key, p); return p; } tidy(); const O = OUTFITS[classId], J = joints(O.proportions), lefty = !!STYLES[classId].float, probe = createRig(J, { lefty });
   // Everything is built twice, full and light, into one buffer. Shadows, mirrors and far-off partners draw the light half.
-  function sculpt(detail) { const S = new Sculpt(classId.length * 7 + tier, detail), specs = [], made = O.build({ S, J, K: kit(S, J), tier, cloth(spec) { specs.push(spec); return S.sheet(createSheet(spec, probe)); } }), arm = (f) => { if (!f) return null; const W = new Sculpt(3, detail < 0.6 ? detail : 1); const ends = f(W, tier); return { g: W.finish({ occlude: false }), ends }; }; return { S, specs, g: S.finish(), w: arm(made.weapon), o: arm(made.offhand) }; }
+  function sculpt(detail) { const S = new Sculpt(classId.length * 7 + tier, detail), specs = [], cast = [], made = dressUp({ S, J, K: kit(S, J), tier, cloth: sew(S, specs, (spec) => S.sheet(createSheet(spec, probe))) }, OUTFITS, classId, wear, cast), arm = (f) => { if (!f) return null; const W = new Sculpt(3, detail < 0.6 ? detail : 1); const ends = f(W, tier); return { g: W.finish({ occlude: false }), ends }; }; return { S, specs, cast, g: S.finish(), w: arm(made.weapon), o: arm(made.offhand) }; }
   const hi = sculpt(0.72), lo = sculpt(0.33), S = hi.S, specs = hi.specs, pair = (a, b) => { if (!a) return null; // four index lists over one set of points: full, light, for a partner close by, and for shadows and mirrors
     const mid = simple ? lighter(a, 0.5, { error: 0.012 }) : a, thin = simple ? lighter(b, 0.5, { error: 0.03, sloppy: true }) : b, na = a.attributes.position.count, lists = [[a, 0], [b, na], [mid, 0], [thin, na]], g = mergeGeometries([a, b]), all = []; g.lod = []; for (const [q, off] of lists) { g.lod.push(all.length, q.index.count); for (const i of q.index.array) all.push(i + off); }
     g.setIndex(all); g.userData.noLod = true; g.free = g.dispose; g.dispose = () => {}; return g; }, body = pair(hi.g, lo.g), weapon = pair(hi.w.g, lo.w.g), off = hi.o && pair(hi.o.g, lo.o.g), ends = hi.w.ends || {};
   for (const [g, slot] of [[weapon, 0], [off, 1]]) if (g) g.attributes.skinIndex.array.fill(S.bones + slot);
-  const out = { J, lefty, specs, starts: S.sheets.map((s) => s.start), bones: S.bones + 2, props: S.props || [], panels: S.parts.filter((q) => q.sheet), body, weapon, off, ends }; cache.set(key, out); return out;
+  const out = { J, lefty, specs, starts: S.sheets.map((s) => s.start), bones: S.bones + 2, props: S.props || [], cast: hi.cast, users: 0, panels: S.parts.filter((q) => q.sheet), body, weapon, off, ends }; cache.set(key, out); return out;
 }
 
 // Picks one of the four lists just before each draw. Mirrors do not see layer 1, which is how they are told apart from the players' cameras.
@@ -37,10 +38,12 @@ const half = (g, i) => g.setDrawRange(g.lod[i * 2], g.lod[i * 2 + 1]);
 function lod(mesh, own, both) { const g = mesh.geometry; mesh.onBeforeRender = (r, s, cam) => { eye.setFromMatrixPosition(cam.matrixWorld); seen.setFromMatrixPosition(mesh.matrixWorld); if (!(cam.layers.mask & 2)) return half(g, 3); let d = eye.distanceTo(seen); if (both()) { for (const c of both()) d = Math.min(d, eye.setFromMatrixPosition(c.camera.matrixWorld).distanceTo(seen)); return half(g, d < NEAR ? 0 : 1); } half(g, own(cam) ? (d < NEAR ? 0 : 1) : d < CLOSE ? 2 : 1); }; mesh.onBeforeShadow = () => half(g, 3); return mesh; }
 
 // Shapes one outfit ahead of time, so that putting it on during play costs almost nothing.
-export const prepare = (classId, tier) => { plan(classId, tier); };
+export const prepare = (classId, tier, wear) => { plan(classId, tier, wear); };
+// While someone tries on clothes many shapes are made. Only the last few that nobody wears are kept.
+function tidy() { let idle = [...cache].filter(([, p]) => !p.users); while (idle.length > 6) { const [key, p] = idle.shift(); cache.delete(key); for (const g of [p.body, p.weapon, p.off]) if (g) g.free(); } }
 
-export function createModel(game, classId, tier = 1) {
-  const p0 = plan(classId, tier), { J } = p0, style = STYLES[classId], rig = createRig(J, { lefty: p0.lefty }), group = new THREE.Group(), turnNode = new THREE.Group(), mat = createSurface(game, classId, tier), skel = new Bones(p0.bones);
+export function createModel(game, classId, tier = 1, wear = null) {
+  const p0 = plan(classId, tier, wear), { J } = p0, style = STYLES[classId], rig = createRig(J, { lefty: p0.lefty }), group = new THREE.Group(), turnNode = new THREE.Group(), mat = createSurface(game, classId, tier), skel = new Bones(p0.bones);
   const body = new THREE.SkinnedMesh(p0.body, mat); body.bindMode = THREE.DetachedBindMode; body.bind(skel, new THREE.Matrix4()); body.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.1, 0), 2.2); body.castShadow = body.receiveShadow = true; body.name = 'body'; const own = (cam) => !m.player || !game.cameras || game.cameras.rigs[m.player.index]?.camera === cam; const both = () => (game.render.multiview ? game.cameras?.rigs : null); lod(body, own, both);
   const socket = (n) => { const o = new THREE.Object3D(); o.name = n; turnNode.add(o); return o; }, mainNode = socket('main'), offNode = socket('off'), sockets = { weapon: new THREE.Object3D(), hand: socket('hand'), chest: socket('chest'), head: socket('head'), grip: mainNode, offhand: offNode };
   // Weapons are their own meshes on the last two bones, so everything shares one shader.
@@ -93,8 +96,8 @@ export function createModel(game, classId, tier = 1) {
     shown.lfy += slope.l; shown.rfy += slope.r; shown.lfpitch -= Math.atan(slope.lp) * (shown.lfy - slope.l < 0.03 ? 1 : 0.4); shown.rfpitch -= Math.atan(slope.rp) * (shown.rfy - slope.r < 0.03 ? 1 : 0.4); shown.hy += drop;
   }
   m.sheets = () => cloths.map((c) => c.sheet.about(c.start)); // for the cloth test
-  m.pose = (state, t, p) => { pose(state, t, p); }; m.dispose = () => { mat.dispose(); skel.dispose(); }; m.reset = () => { for (const c of cloths) c.sheet.reset(); };
+  m.pose = (state, t, p) => { pose(state, t, p); }; p0.users++; m.wearKey = wearKey(wear); m.dispose = () => { if (m.gone) return; m.gone = true; p0.users--; mat.dispose(); skel.dispose(); }; m.reset = () => { for (const c of cloths) c.sheet.reset(); };
   // The outfit's own moving parts keep state per model, so ask for a fresh set.
-  m.animate = OUTFITS[classId].animator ? OUTFITS[classId].animator({ J, props: p0.props, tier, up: (n) => n * J.k + J.hips.y - 0.965 * J.k }) : null;
+  const moving = p0.cast.filter((q) => q.to > q.from && q.animator).map((q) => q.animator({ J, props: p0.props.slice(q.from, q.to), tier, up: (n) => n * J.k + J.hips.y - 0.965 * J.k })); m.animate = moving.length ? (o, dt) => { for (const f of moving) f(o, dt); } : null;
   return m;
 }

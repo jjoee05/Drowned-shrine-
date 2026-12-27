@@ -40,6 +40,7 @@ export function createHud(S) {
     if (h.kind === 'home') {
       const base = game.base; if (base.menu) return spot(base.menu(p.index), p); const node = S.radial.nodeFor(p);
       if (!base.raidActive && game.flow.raidDue() && near(h.bell, 2.6)) return { b: 'interact', t: 'Ring in the night' };
+      if (S.wardrobe?.near(p)) return { b: 'interact', t: 'Change clothes' };
       if (S.tree.near(p)) return { b: 'interact', t: 'Spend essence' };
       if (node) return { b: 'build', t: S.radial.at(node) ? 'Tend this defence' : 'Build here' };
     }
