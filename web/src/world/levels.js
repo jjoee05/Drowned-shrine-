@@ -4,7 +4,7 @@ const home = {
   name: 'The Drowned Shrine', kind: 'home', mood: 'day', water: 0, seed: 11, style: 'lake', grassTint: 0.35,
   spawns: [{ x: -2, z: 15 }, { x: 2, z: 15 }], exit: { x: 0, z: -29, r: 4 }, shrine: { x: 0, z: 0 }, bell: { x: 7.5, z: 6 },
   areas: { core: { x: 0, z: 0, r: 26, y: 1.6 }, south: { x: 0, z: 24, r: 11, y: 1.5 }, gate: { x: 0, z: -29, r: 7, y: 2.6 }, west: { x: -58, z: -26, r: 7, y: 1.5 }, east: { x: 58, z: -24, r: 7, y: 1.5 }, back: { x: 8, z: 66, r: 7, y: 1.5 }, garden: { x: -30, z: 22, r: 8, y: 1.3 }, dock: { x: 33, z: 18, r: 6, y: 0.9 } },
-  links: [['core', 'south', 9], ['core', 'gate', 4.5, { stair: true }], ['core', 'west', 3.4], ['core', 'east', 3.4], ['south', 'back', 3.4], ['core', 'garden', 4], ['core', 'dock', 3]],
+  links: [['core', 'south', 9], ['core', 'gate', 4.5, { stair: true }], ['core', 'west', 3.4], ['core', 'east', 3.4], ['south', 'back', 3.4], ['core', 'garden', 4], ['core', 'dock', 1.7, { boards: true }]],
   puzzles: [], encounters: [], secrets: [{ id: 'home-s1', x: -34, z: 25 }, { id: 'home-s2', x: 36.5, z: 19 }],
   buildNodes: [[-7.5, -8.5], [7.5, -8.5], [-11.5, 3], [11.8, 1], [-7, 11.5], [9, 13], [-17, -9], [17, -8.5], [-19, 5], [19.5, 7], [-3.5, 20.5], [5, 25], [-24, -11.5], [24, -10.5]].map(([x, z], i) => ({ id: 'n' + i, x, z })),
   raidPaths: [[[-60, -27], [-42, -19], [-24, -9], [-11, -4], [0, 0]], [[60, -25], [42, -17], [24, -8], [11, -3], [0, 0]], [[8, 68], [4, 44], [0, 26], [0, 12], [0, 0]]].map((p) => p.map(([x, z]) => ({ x, z }))),
@@ -16,7 +16,7 @@ const l1 = {
     start: { x: 0, z: 97, r: 9, y: 4.2 }, meadow: { x: 6, z: 62, r: 15, y: 1.3 }, bells: { x: -30, z: 32, r: 17, y: 0.9, flat: true }, reeds: { x: 16, z: 10, r: 15, y: 0.8 }, moons: { x: 52, z: -16, r: 17, y: 2.4, flat: true },
     tree: { x: 8, z: -46, r: 21, y: 1.5 }, shadow: { x: -38, z: -56, r: 17, y: 1.1, flat: true }, hollow: { x: -24, z: -96, r: 15, y: 1.2 }, end: { x: 4, z: -120, r: 10, y: 2.6 }, s1: { x: -34, z: 80, r: 5, y: 1.4 }, s2: { x: 62, z: -58, r: 5, y: 3 },
   },
-  links: [['start', 'meadow', 3.4], ['meadow', 'bells', 3], ['bells', 'reeds', 2.6], ['meadow', 'reeds', 2.6], ['reeds', 'moons', 3], ['moons', 'tree', 3], ['reeds', 'tree', 2.6], ['tree', 'shadow', 3], ['shadow', 'hollow', 3], ['hollow', 'end', 3.4], ['meadow', 's1', 1.8], ['moons', 's2', 1.8]],
+  links: [['start', 'meadow', 3.4], ['meadow', 'bells', 3], ['bells', 'reeds', 1.9, { boards: true }], ['meadow', 'reeds', 2.6], ['reeds', 'moons', 3], ['moons', 'tree', 3], ['reeds', 'tree', 1.9, { boards: true }], ['tree', 'shadow', 1.9, { boards: true }], ['shadow', 'hollow', 3], ['hollow', 'end', 3.4], ['meadow', 's1', 1.8], ['moons', 's2', 1.8]],
   puzzles: [{ id: 'r1-l1-p1', type: 'bells', x: -30, z: 32, yaw: 0 }, { id: 'r1-l1-p2', type: 'moons', x: 52, z: -16, yaw: 0 }, { id: 'r1-l1-p3', type: 'shadow', x: -38, z: -56, yaw: 0 }],
   encounters: [
     { id: 'r1-l1-e1', x: 6, z: 62, r: 11, waves: [[{ type: 'husk', n: 3 }]] }, { id: 'r1-l1-e2', x: 16, z: 10, r: 11, waves: [[{ type: 'husk', n: 2 }, { type: 'lanternfox', n: 1 }], [{ type: 'lanternfox', n: 2 }]] },

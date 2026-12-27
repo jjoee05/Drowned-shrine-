@@ -21,8 +21,8 @@ export function createEnv(game) {
 void main(){ vec3 d = normalize(vD); float h = max(d.y, 0.0), s = max(dot(d, uSunDir), 0.0); vec3 c = mix(uHorizon, uSky, pow(smoothstep(0.0, 0.62, h), 0.62)); c = mix(uFogCol, c, smoothstep(-0.02, 0.13, d.y));
  c += uSunCol * (pow(s, 5.0) * 0.16 + pow(s, 60.0) * 0.3 + smoothstep(0.9993, 0.9997, s) * 8.0) * (1.0 - uNight * 0.6);
  vec2 q = d.xz / (h + 0.16); float n = texture2D(tN, q * 0.055 + uTime * 0.0011).b * 0.62 + texture2D(tN, q * 0.17 - uTime * 0.0014).a * 0.27 + texture2D(tN, q * 0.51).b * 0.13; float k = smoothstep(0.5, 0.78, n) * smoothstep(0.02, 0.2, h); float lit = smoothstep(0.9, 0.5, n);
- vec3 cl = mix(uSky * 0.6 + uHorizon * 0.25, uHorizon * 0.9 + uSunCol * 0.28 * (0.6 + s), lit); c = mix(c, cl, k * mix(0.82, 0.4, uNight));
- float st = texture2D(tN, q * 1.7).b * texture2D(tN, q * 2.3 + 0.3).a; c += vec3(0.8, 0.9, 1.0) * smoothstep(0.66, 0.74, st) * uNight * (1.0 - k) * smoothstep(0.1, 0.4, h);
+ { vec3 g3 = d * 190.0; vec3 id = floor(g3); float hs = fract(sin(dot(id, vec3(12.99, 78.23, 37.72))) * 43758.5); float sd = length(fract(g3) - 0.5); c += vec3(0.8, 0.9, 1.0) * step(0.9965, hs) * smoothstep(0.42, 0.05, sd) * (0.5 + 0.5 * sin(uTime * 1.3 + hs * 900.0)) * uNight * smoothstep(0.03, 0.3, h) * (1.0 - k) * 1.3; } vec3 cl = mix(uSky * 0.6 + uHorizon * 0.25, uHorizon * 0.9 + uSunCol * 0.28 * (0.6 + s), lit); c = mix(c, cl, k * mix(0.82, 0.4, uNight));
+ float st = texture2D(tN, q * 1.7).b * texture2D(tN, q * 2.3 + 0.3).a; c += vec3(0.8, 0.9, 1.0) * 0.0 * st * (1.0 - k) * smoothstep(0.1, 0.4, h);
  gl_FragColor = vec4(c, 1.0); #include <tonemapping_fragment>
  #include <colorspace_fragment>
 }`.replace('; #include', ';\n#include') }));
@@ -36,7 +36,7 @@ void main(){ vec3 d = normalize(vD); float h = max(d.y, 0.0), s = max(dot(d, uSu
     dir(cur, U.uSunDir.value); U.uSunCol.value.copy(cur.sun).multiplyScalar(cur.sunPower * 0.4); U.uSkyCol.value.copy(cur.sky); U.uHorizon.value.copy(cur.horizon); U.uFogCol.value.copy(cur.fog); U.uFogDen.value = cur.fogDensity;
     U.uNight.value = THREE.MathUtils.clamp(1.4 - cur.sunPower * 0.62, 0, 1);
     if (!api.sun) return;
-    api.sun.color.copy(cur.sun); api.sun.intensity = cur.sunPower; api.hemi.color.copy(cur.sky).lerp(cur.horizon, 0.45); api.hemi.groundColor.copy(P.moss).lerp(cur.fog, 0.3).multiplyScalar(0.55); api.hemi.intensity = cur.ambient * 1.7; api.skyU.value.copy(cur.sky);
+    api.sun.color.copy(cur.sun); api.sun.intensity = cur.sunPower; api.hemi.color.copy(cur.sky).lerp(cur.horizon, 0.45); api.hemi.groundColor.copy(P.moss).lerp(cur.fog, 0.3).multiplyScalar(0.55); api.hemi.intensity = cur.ambient * (api.mood === 'cave' ? 3 : 1.7); api.skyU.value.copy(cur.sky);
     if (game.scene.fog) { game.scene.fog.color.copy(cur.fog); game.scene.fog.density = cur.fogDensity * 0.85; } if (game.render?.renderer) game.render.renderer.toneMappingExposure = cur.exposure;
     // one stable shadow box around both players, moved in whole texels
     const a = game.players[0].pos, b = game.players[1].pos, t = api.sun.target.position, far = Math.hypot(a.x - b.x, a.z - b.z), ext = Math.min(60, 30 + far * 0.5), sc = api.sun.shadow.camera; if (Math.abs(sc.right - ext) > 4) { sc.left = sc.bottom = -ext; sc.right = sc.top = ext; sc.updateProjectionMatrix(); }
