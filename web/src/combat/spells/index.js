@@ -2,9 +2,10 @@
 // A spell is { name, cost, at (seconds until it fires), end, range, cast(player, yaw, target), single?, free?(player) }.
 import * as THREE from 'three';
 import { flat, wrap, yawTo } from '../util.js';
+import { createCombos } from '../combos.js';
 import { storm } from './storm.js'; import { bone } from './bone.js'; import { glass } from './glass.js'; import { tide } from './tide.js';
 export function createSpells(game, S) {
-  const live = [], hits = new Set(); S.kaleidos = new Set(); const hooks = S;
+  const live = [], hits = new Set(); S.kaleidos = new Set(); S.things = { all: new Set(), add(t) { this.all.add(t); return t; }, delete(t) { this.all.delete(t); }, find(kind, pos, r, not) { for (const t of this.all) if (t.kind === kind && t.owner !== not && flat(t.pos, pos) < r) return t; return null; } }; S.combo = createCombos(game, S); const hooks = S;
   S.actors = { add(a) { live.push(a); return a; } };
   S.hand = (p, out) => out.set(p.pos.x + Math.sin(p.yaw) * 0.6, p.pos.y + 1.35, p.pos.z + Math.cos(p.yaw) * 0.6);
   S.ahead = (p, yaw, d) => { const v = new THREE.Vector3(p.pos.x + Math.sin(yaw) * d, 0, p.pos.z + Math.cos(yaw) * d); v.y = game.world.heightAt(v.x, v.z); return v; };
@@ -15,7 +16,7 @@ export function createSpells(game, S) {
   S.onPlayerHit = (fn) => { hits.add(fn); return () => hits.delete(fn); };
   const SETS = { stormbinder: storm(hooks), bonesinger: bone(hooks), glasswright: glass(hooks), tidecaller: tide(hooks) }, STATE = { spell1: 'cast1', spell2: 'cast2', ultimate: 'ultimate' }, SLOT = { cast1: 'spell1', cast2: 'spell2', ultimate: 'ultimate' };
   function start(p, slot, setState) {
-    const sp = SETS[p.classId][slot], free = sp.free?.(p); if (slot === 'ultimate') { if (p.ult < p.maxUlt) return false; p.ult = 0; S.time.slow(0.45, 0.35); game.cameras.shake(p.index, 0.3); } else if (!free) { if (p.mana < sp.cost) { S.fx.burst('dust', p.pos, { count: 0.3 }); return false; } p.mana -= sp.cost; }
+    const sp = SETS[p.classId][slot], free = sp.free?.(p), cost = Math.round((sp.cost || 0) * p.mod('cost')); if (slot === 'ultimate') { if (p.ult < p.maxUlt) return false; p.ult = 0; S.time.slow(0.45, 0.35); game.cameras.shake(p.index, 0.3); } else if (!free) { if (p.mana < cost) { S.fx.burst('dust', p.pos, { count: 0.3 }); return false; } p.mana -= cost; }
     p.state = ''; setState(p, STATE[slot]); p.struck = 0; const cam = game.cameras.rigs[p.index].yaw + Math.PI, look = p.wish.len > 0.3 ? p.wish.yaw : cam;
     p.castAt = sp.range ? S.aim(p, look, sp.range) || S.aim(p, p.yaw, sp.range, 1.2) : null; p.castYaw = p.castAt ? yawTo(p.pos, p.castAt.pos) : p.wish.len > 0.3 ? p.wish.yaw : p.yaw; p.yaw = p.castYaw; return true;
   }
@@ -25,6 +26,6 @@ export function createSpells(game, S) {
     return p.stateTime >= sp.end;
   }
   return { SETS, start, run, live, playerHit(t, h) { for (const f of [...hits]) f(t, h); },
-    update(dt) { for (let i = live.length - 1; i >= 0; i--) { const a = live[i]; if (a.update(dt)) { live.splice(i, 1); a.dispose?.(); } } },
-    clear() { for (const a of live.splice(0)) a.dispose?.(); hits.clear(); S.kaleidos.clear(); S.floors.clear(); } };
+    update(dt) { S.combo.update(dt); for (let i = live.length - 1; i >= 0; i--) { const a = live[i]; if (a.update(dt)) { live.splice(i, 1); a.dispose?.(); } } },
+    clear() { for (const a of live.splice(0)) a.dispose?.(); hits.clear(); S.kaleidos.clear(); S.things.all.clear(); S.floors.clear(); S.combo.clear(); } };
 }

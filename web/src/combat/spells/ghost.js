@@ -1,5 +1,6 @@
 // Spectral animals built in code: one mesh and one draw call each, with legs and wings moved in the shader.
 import * as THREE from 'three';
+import { tint } from '../colors.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // Skins a tube through rings of [x, y, z, halfWidth, halfHeight]. bone = [pivotY, pivotZ, phase, amount]; amount below 0 means a wing.
 function loft(rings, bone = [0, 0, 0, 0], sides = 10) {
@@ -53,13 +54,13 @@ const fragmentShader = /* glsl */`
 uniform vec3 uColor; uniform float uTime, uAlpha; varying vec3 vN, vV; varying float vY;
 void main() {
   float rim = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.8), flow = 0.5 + 0.5 * sin(vY * 9.0 - uTime * 5.0 + vN.x * 3.0), low = smoothstep(-0.1, 0.5, vY + uTime * 0.0);
-  float i = (0.16 + rim * 1.5 + flow * 0.14) * uAlpha; gl_FragColor = vec4(uColor * i + vec3(rim * rim * 0.4 * uAlpha), (0.42 + rim * 0.3) * uAlpha * mix(0.6, 1.0, low));
+  float near = smoothstep(2.0, 6.0, length(vV)); float i = (0.16 + rim * 1.5 + flow * 0.14) * uAlpha * near; gl_FragColor = vec4(uColor * i + vec3(rim * rim * 0.4 * uAlpha * near), near * (0.42 + rim * 0.3) * uAlpha * mix(0.6, 1.0, low));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
 export function makeGhost(game, kind, color, scale = 1) {
   const geo = cache[kind] ||= mergeGeometries(MAKE[kind]());
-  const mat = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { uStride: { value: 0 }, uGrow: { value: scale }, uColor: { value: new THREE.Color(color) }, uTime: { value: 0 }, uAlpha: { value: 0 } }, transparent: true, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true });
+  const mat = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { uStride: { value: 0 }, uGrow: { value: scale }, uColor: { value: new THREE.Color().set(tint(color)) }, uTime: { value: 0 }, uAlpha: { value: 0 } }, transparent: true, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true });
   const mesh = new THREE.Mesh(geo, mat); mesh.renderOrder = 15; mesh.frustumCulled = false; game.scene.add(mesh);
   return { mesh, stride(v) { mat.uniforms.uStride.value += v; }, fade(a) { mat.uniforms.uAlpha.value = a; }, tick() { mat.uniforms.uTime.value = game.time; }, dispose() { game.scene.remove(mesh); mat.dispose(); } };
 }

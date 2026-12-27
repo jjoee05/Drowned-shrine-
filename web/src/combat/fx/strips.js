@@ -1,21 +1,22 @@
 // Lightning, beams, whips and weapon trails: every ribbon in the game is written into one buffer and drawn in one call.
 import * as THREE from 'three';
+import { tint } from '../colors.js';
 const MAX_PTS = 3000, V = 12, PER = 26;
 const vertexShader = /* glsl */`
 attribute vec4 tan4; attribute float side; attribute vec4 col; varying vec4 vCol; varying float vS;
 void main() {
   vec3 dir = cross(tan4.xyz, cameraPosition - position); float l = length(dir);
   vec3 p = position + (l > 1e-5 ? dir / l : vec3(0.0)) * side * tan4.w;
-  vCol = col; vS = side; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+  float near = smoothstep(2.5, 7.0, distance(cameraPosition, position)); vCol = vec4(col.rgb * near, col.a); vS = side; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
 const fragmentShader = /* glsl */`
-varying vec4 vCol; varying float vS;
+uniform float uHdr; varying vec4 vCol; varying float vS;
 void main() {
-  float x = abs(vS), glow = pow(1.0 - x, 2.0), core = smoothstep(0.34, 0.1, x), body = smoothstep(1.0, 0.75, x);
-  float i = max(max(vCol.r, vCol.g), vCol.b); if (i < 0.003) discard;
+  float x = abs(vS), glow = pow(1.0 - x, 1.6), core = smoothstep(0.24, 0.06, x), body = smoothstep(1.0, 0.75, x);
+  float i = min(1.0, max(max(vCol.r, vCol.g), vCol.b)); if (i < 0.003) discard;
   vec3 light = vCol.rgb * glow + vec3(core) * i * 0.85;
   vec3 solid = vCol.rgb * body * (0.55 + 0.45 * smoothstep(-0.9, 0.7, vS)) + vec3(smoothstep(0.12, 0.0, abs(vS - 0.45))) * i * 0.6;
-  gl_FragColor = vec4(mix(light, solid, vCol.a), body * vCol.a * min(1.0, i * 1.5) * 0.8);
+  gl_FragColor = vec4(mix(light * uHdr, solid, vCol.a), mix(glow * 0.62, body * 0.85, vCol.a) * min(1.0, i * 1.5));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -25,8 +26,8 @@ export function createStrips(game) {
   geo.setAttribute('side', new THREE.InterleavedBufferAttribute(buf, 1, 7)); geo.setAttribute('col', new THREE.InterleavedBufferAttribute(buf, 4, 8));
   const idx = new Uint16Array((MAX_PTS - 1) * 6); for (let i = 0; i < MAX_PTS - 1; i++) idx.set([i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2], i * 6);
   geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.setDrawRange(0, 0);
-  const mat = new THREE.ShaderMaterial({ vertexShader, fragmentShader, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true });
-  const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 21; mesh.name = 'fx-strips'; game.scene.add(mesh);
+  const mat = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { uHdr: { value: 1 } }, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true });
+  const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 21; mesh.name = 'fx-strips'; mesh.onBeforeRender = (r) => { mat.uniforms.uHdr.value = r.getRenderTarget() ? 1.7 : 1; mat.uniformsNeedUpdate = true; };  game.scene.add(mesh);
 
   // Fixed pool. A strip is a list of points with a colour; what moves them depends on its kind.
   const pool = Array.from({ length: 96 }, () => ({ on: false, pts: new Float32Array(PER * 3), n: 0, a: new THREE.Vector3(), b: new THREE.Vector3(), color: new THREE.Color(), age: 0, life: 1, width: 0.1, solid: 0, jitter: 0, next: 0, kind: 'beam', obj: null, stopped: false, follow: null, gain: 1 }));
@@ -43,10 +44,10 @@ export function createStrips(game) {
     }
   }
   function beam(a, b, o = {}) {
-    const s = take(); s.kind = 'beam'; s.a.copy(a); s.b.copy(b); s.color.setHex(o.color ?? 0x9fd0ff); s.life = o.life ?? 0.22; s.width = o.width ?? 0.16; s.jitter = o.jitter ?? 0; s.solid = o.solid ?? 0; s.sag = o.sag || 0; s.gain = o.gain ?? 1.6; s.follow = o.follow || null; jag(s);
+    const s = take(); s.kind = 'beam'; s.a.copy(a); s.b.copy(b); s.color.set(tint(o.color ?? 'stormbinder')); s.life = o.life ?? 0.22; s.width = o.width ?? 0.16; s.jitter = o.jitter ?? 0; s.solid = o.solid ?? 0; s.sag = o.sag || 0; s.gain = o.gain ?? 1.6; s.follow = o.follow || null; jag(s);
     return s;
   }
-  function trail(obj, o = {}) { const s = take(); s.kind = 'trail'; s.obj = obj; s.n = 0; s.color.setHex(o.color ?? 0x9fd0ff); s.life = o.life ?? 0.25; s.width = o.width ?? 0.2; s.solid = o.solid ?? 0; s.gain = o.gain ?? 1.2; s.lift = o.lift || 0; return { stop() { s.stopped = true; s.age = 0; s.obj = null; } }; }
+  function trail(obj, o = {}) { const s = take(); s.kind = 'trail'; s.obj = obj; s.n = 0; s.color.set(tint(o.color ?? 'stormbinder')); s.life = o.life ?? 0.25; s.width = o.width ?? 0.2; s.solid = o.solid ?? 0; s.gain = o.gain ?? 1.2; s.lift = o.lift || 0; return { stop() { s.stopped = true; s.age = 0; s.obj = null; } }; }
   let at = 0;
   function vert(s, i, wd, k, tx, ty, tz) {
     for (let e = -1; e <= 1; e += 2) { const o = at * V; data[o] = s.pts[i * 3]; data[o + 1] = s.pts[i * 3 + 1]; data[o + 2] = s.pts[i * 3 + 2]; data[o + 3] = tx; data[o + 4] = ty; data[o + 5] = tz; data[o + 6] = wd; data[o + 7] = e; data[o + 8] = s.color.r * k; data[o + 9] = s.color.g * k; data[o + 10] = s.color.b * k; data[o + 11] = s.solid; at++; }

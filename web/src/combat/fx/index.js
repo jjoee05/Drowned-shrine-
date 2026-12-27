@@ -12,6 +12,7 @@ export function createFx(game) {
 
   function burst(kind, pos, o = zero) {
     const layers = BURSTS[kind] || BURSTS.spark, scale = o.scale || 1, count = o.count || 1, dir = o.dir || zero, floor = game.world?.heightAt ? game.world.heightAt(pos.x, pos.z) : 0;
+    if (layers.light && (o.count ?? 1) >= 0.5) { const r = layers.light * Math.sqrt(scale * count); light(pos, { color: o.color ?? layers[0].color, radius: r, life: 0.45, gain: 0.4 }); }
     for (const L of layers) {
       const n = Math.max(1, Math.round(L.n * count)), spread = (L.box || 0) * scale + (o.spread || 0);
       for (let i = 0; i < n; i++) {
@@ -27,6 +28,8 @@ export function createFx(game) {
     if (o.branches) for (let i = 0; i < o.branches; i++) { const t = rnd(0.2, 0.8), len = a.distanceTo(b) * 0.25; P.lerpVectors(a, b, t); Q.set(P.x + rnd(-len, len), P.y + rnd(-len, len * 0.5), P.z + rnd(-len, len)); strips.beam(P, Q, { ...o, branches: 0, width: (o.width ?? 0.16) * 0.5, life: (o.life ?? 0.22) * 0.7, follow: null }); }
     return s;
   }
+  // A pool of coloured light on the ground. Costs nothing extra and stands in for a real light.
+  const light = (pos, o = {}) => decals.ground('light', pos, { radius: 4, life: 0.4, gain: 0.45, from: (o.radius ?? 4) * 0.8, ...o });
   // Ground effects. kind: shock, scorch, warn, glyph or puddle.
   const ring = (pos, o = {}) => decals.ground(o.kind || 'shock', pos, o);
   // A weapon arc in the air. tilt is the roll of the blade: 0 is flat, positive drops to the right.
@@ -35,6 +38,10 @@ export function createFx(game) {
     X.set(c * Math.cos(t), Math.sin(t), -s * Math.cos(t)).multiplyScalar(f); Z.set(s, o.pitch || 0, c).normalize();
     decals.put(o.kind || 'slash', pos.x, pos.y, pos.z, X, Z, { life: 0.26, from: (o.radius || 2.4) * 0.92, ...o });
   }
-  return { burst, beam, ring, slash, trail: strips.trail, move: decals.move, particles: parts, kinds: () => Object.keys(BURSTS),
+  // A ring that opens facing forward, as if something punched through the air.
+  function pierce(pos, yaw, o = {}) { X.set(Math.cos(yaw), 0, -Math.sin(yaw)); Z.set(0, 1, 0); decals.put('shock', pos.x + Math.sin(yaw), pos.y, pos.z + Math.cos(yaw), X, Z, { life: 0.28, from: 0.15, radius: 0.9, ...o }); }
+  // A flat ring at any height, for stacked or rising circles.
+  function halo(pos, o = {}) { X.set(1, 0, 0); Z.set(0, 0, 1); decals.put(o.kind || 'glyph', pos.x, pos.y, pos.z, X, Z, o); }
+  return { burst, light, pierce, halo, beam, ring, slash, trail: strips.trail, move: decals.move, particles: parts, kinds: () => Object.keys(BURSTS),
     update(dt) { parts.update(); strips.update(dt); decals.update(); }, clear() { parts.clear(); strips.clear(); decals.clear(); } };
 }

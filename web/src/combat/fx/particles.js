@@ -1,6 +1,7 @@
 // One pooled, GPU-moved particle system: 4,000 particles in a single draw call.
 // The CPU only writes a particle once, when it is born. The shader works out where it is from its age.
 import * as THREE from 'three';
+import { tint } from '../colors.js';
 export const SHAPE = { dot: 0, spark: 1, shard: 2, bubble: 3, smoke: 4, feather: 5 };
 const CAP = 4000, STRIDE = 20;
 
@@ -21,10 +22,10 @@ void main() {
   if (e.y > 0.0 && sp > 0.05) { vec2 dir = vv.xy / sp; off = dir * q.y * size * (1.0 + e.y * sp) + vec2(-dir.y, dir.x) * q.x * size; }
   else { float r = e.z * (age + 1.7) ; off = mat2(cos(r), sin(r), -sin(r), cos(r)) * q * size; }
   mv.xy += off; gl_Position = projectionMatrix * mv;
-  vUv = q * 2.0; vCol = c; vT = t; vShape = d.w; vSeed = fract(a.w * 13.7 + e.z * 3.1 + b.x * 7.3);
+  vUv = q * 2.0; vCol = c; if (-mv.z < 1.2 + size) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); } vT = t; vShape = d.w; vSeed = fract(a.w * 13.7 + e.z * 3.1 + b.x * 7.3);
 }`;
 const fragmentShader = /* glsl */`
-uniform float uTime; varying vec2 vUv; varying vec4 vCol; varying float vT; varying float vShape; varying float vSeed;
+uniform float uTime, uHdr; varying vec2 vUv; varying vec4 vCol; varying float vT; varying float vShape; varying float vSeed;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
 void main() {
@@ -36,7 +37,7 @@ void main() {
   else if (vShape < 4.5) { float n = noise(vUv * 2.2 + vSeed * 31.0) * 0.65 + noise(vUv * 5.0 - vSeed * 17.0) * 0.35; m = smoothstep(1.0, 0.1, r + n * 0.55) * 0.75; fade = smoothstep(0.0, 0.15, vT) * (1.0 - vT); }
   else { float w = 0.32 * (1.0 - vUv.y * vUv.y); m = smoothstep(w, w * 0.6, abs(vUv.x + 0.18 * vUv.y * vUv.y)); m *= 0.75 + 0.25 * step(0.06, abs(vUv.x + 0.18 * vUv.y * vUv.y)); }
   float al = clamp(m * fade, 0.0, 1.0); if (al < 0.004) discard;
-  gl_FragColor = vec4(vCol.rgb * al + vec3(1.0) * hot * fade * vCol.a, al * (1.0 - vCol.a));
+  gl_FragColor = vec4((vCol.rgb * al + mix(vec3(1.0), vCol.rgb, 0.15) * hot * fade * step(0.05, vCol.a)) * mix(1.0, uHdr, step(0.05, vCol.a)), al * (1.0 - vCol.a));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -47,16 +48,16 @@ export function createParticles(game) {
   geo.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3)); geo.setIndex([0, 1, 2, 0, 2, 3]);
   'abcde'.split('').forEach((n, i) => geo.setAttribute(n, new THREE.InterleavedBufferAttribute(buf, 4, i * 4)));
   geo.instanceCount = CAP;
-  const mat = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { uTime: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true });
-  const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 20; mesh.name = 'fx-particles'; game.scene.add(mesh);
+  const mat = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { uTime: { value: 0 }, uHdr: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true });
+  const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 20; mesh.name = 'fx-particles'; mesh.onBeforeRender = (r) => { mat.uniforms.uHdr.value = r.getRenderTarget() ? 1.7 : 1; mat.uniformsNeedUpdate = true; };  game.scene.add(mesh);
   data.fill(-1e6); let head = 0, lastDeath = -1; const col = new THREE.Color();
 
   // Writes one particle. Colour is a hex number, add is 0 (solid) to 1 (glowing).
   function put(x, y, z, vx, vy, vz, o, life, s0, s1, hex) {
-    const i = head * STRIDE; col.setHex(hex); const g = o.gain ?? 1;
+    const i = head * STRIDE; col.set(tint(hex)); const g = o.gain ?? 1;
     data[i] = x; data[i + 1] = y; data[i + 2] = z; data[i + 3] = game.time + (o.delay || 0);
     data[i + 4] = vx; data[i + 5] = vy; data[i + 6] = vz; data[i + 7] = life;
-    data[i + 8] = col.r * g; data[i + 9] = col.g * g; data[i + 10] = col.b * g; data[i + 11] = o.add ?? 1;
+    data[i + 8] = col.r * g; data[i + 9] = col.g * g; data[i + 10] = col.b * g; data[i + 11] = o.add ?? 0.6;
     data[i + 12] = s0; data[i + 13] = s1; data[i + 14] = o.gravity || 0; data[i + 15] = SHAPE[o.shape] || 0;
     data[i + 16] = o.drag || 0; data[i + 17] = o.stretch || 0; data[i + 18] = (Math.random() - 0.5) * (o.spin || 0); data[i + 19] = o.floor ?? -1000;
     buf.addUpdateRange(i, STRIDE); if (buf.updateRanges.length > 400) buf.clearUpdateRanges();

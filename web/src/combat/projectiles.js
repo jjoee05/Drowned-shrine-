@@ -4,7 +4,7 @@ export function createProjectiles(game, fx) {
   const live = [], shields = new Set(), mid = new THREE.Vector3(), prev = new THREE.Vector3(), want = new THREE.Vector3();
   // o: { pos, vel, team ('player'|'enemy'), source, amount, type, knock, radius, life, color, width, burst, target, turn, gravity, onHit(entity), parryable }
   function fire(o) {
-    const p = { radius: 0.35, life: 3, amount: 10, type: 'physical', knock: 2, color: 0xffffff, burst: 'spark', turn: 0, gravity: 0, ...o, pos: o.pos.clone(), vel: o.vel.clone(), seen: new Set(), tick: 0 };
+    const p = { radius: 0.35, life: 3, amount: 10, type: 'physical', knock: 2, color: 'parry', burst: 'spark', turn: 0, gravity: 0, ...o, pos: o.pos.clone(), vel: o.vel.clone(), seen: new Set(), tick: 0 };
     p.trail = fx.trail(p.pos, { color: p.color, width: p.width ?? 0.16, life: p.tail ?? 0.18, gain: 2 }); live.push(p); return p;
   }
   function flip(p, by) { p.team = by.team; p.source = by; p.vel.multiplyScalar(-1.25); p.amount *= 1.5; p.life = Math.max(p.life, 2); p.seen.clear(); p.target = null; }
