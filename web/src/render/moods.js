@@ -7,11 +7,11 @@ const C = (h) => new THREE.Color(h);
 const EXTRA = {
   // mist: strength of light shafts. mie: glow round the sun. moon: size of the disc in radians, 0 hides it. moonLit: brightness. moonAir: how much daylight veils it.
   // memory: how clearly the water remembers the drowned city. shadow/high: colour grade for dark and bright tones.
-  day:   { rim: 0.12, air: 0.56, low: 0.16, mist: 1.0, mie: 0.9, phys: 0.55, cloud: 0.05, cloudShadow: 0.45, stars: 0, moon: 0.15, moonLit: 0.62, moonAir: 0.42, hills: 1, memory: 0.62, bounce: C(PALETTE.earth).lerp(C(PALETTE.grass), 0.35), shadow: C('#6f8fb8'), high: C('#ffdca6'), sat: 1.06, contrast: 1.17, bloom: 0.55, vignette: 0.24, envBoost: 1.7 },
-  dusk:  { rim: 0.3, air: 0.5, low: 0.16, mist: 0.9, mie: 1.5, phys: 0.5, cloud: 0.1, cloudShadow: 0.25, stars: 0.12, moon: 0.15, moonLit: 0.75, moonAir: 0.3, hills: 1, memory: 0.85, bounce: C(PALETTE.earth), shadow: C('#7186b0'), high: C('#ffdcb8'), sat: 0.95, contrast: 1.12, bloom: 0.65, vignette: 0.3, envBoost: 2.9 },
-  night: { rim: 0.8, air: 0.6, low: 0.16, mist: 0.7, mie: 0.35, phys: 0, cloud: -0.01, cloudShadow: 0.25, stars: 1, moon: 0.15, moonLit: 0.95, moonAir: 0.06, hills: 1, memory: 1, bounce: C('#3f5f78'), shadow: C('#5f86a8'), high: C('#e6efff'), sat: 0.82, contrast: 1.06, bloom: 0.8, vignette: 0.34, envBoost: 7.4 },
-  cave:  { rim: 0.9, air: 0.75, low: 0.16, mist: 2.2, mie: 0, phys: 0, cloud: 0, cloudShadow: 0, stars: 0, moon: 0, moonLit: 0, moonAir: 0, hills: 0, memory: 0.9, bounce: C(PALETTE.stoneDark), shadow: C('#5b8a92'), high: C('#e8fff4'), sat: 0.72, contrast: 1.08, bloom: 0.9, vignette: 0.4, envBoost: 8 },
-  boss:  { rim: 1.0, air: 0.5, low: 0.16, mist: 0.9, mie: 0.5, phys: 0, cloud: 0.03, cloudShadow: 0.3, stars: 0.8, moon: 0.19, moonLit: 1.0, moonAir: 0.05, hills: 1, memory: 1, bounce: C('#3f5f78'), shadow: C('#6d8db8'), high: C('#f2f4ff'), sat: 0.85, contrast: 1.1, bloom: 0.8, vignette: 0.34, envBoost: 3.0 },
+  day:   { rim: 0.08, air: 0.56, low: 0.16, mist: 1.0, mie: 0.9, phys: 0.55, cloud: 0.05, cloudShadow: 0.45, stars: 0, moon: 0.15, moonLit: 0.62, moonAir: 0.42, hills: 1, memory: 0.62, bounce: C(PALETTE.earth).lerp(C(PALETTE.grass), 0.35), shadow: C('#6f8fb8'), high: C('#ffdca6'), sat: 1.06, contrast: 1.17, bloom: 0.55, vignette: 0.24, envBoost: 1.7 },
+  dusk:  { rim: 0.18, air: 0.5, low: 0.16, mist: 0.9, mie: 1.5, phys: 0.5, cloud: 0.1, cloudShadow: 0.25, stars: 0.12, moon: 0.15, moonLit: 0.75, moonAir: 0.3, hills: 1, memory: 0.85, bounce: C(PALETTE.earth), shadow: C('#7186b0'), high: C('#ffdcb8'), sat: 0.95, contrast: 1.12, bloom: 0.65, vignette: 0.3, envBoost: 2.9 },
+  night: { rim: 0.34, air: 0.6, low: 0.16, mist: 0.7, mie: 0.35, phys: 0, cloud: -0.01, cloudShadow: 0.25, stars: 1, moon: 0.15, moonLit: 0.95, moonAir: 0.06, hills: 1, memory: 1, bounce: C('#3f5f78'), shadow: C('#5f86a8'), high: C('#e6efff'), sat: 0.82, contrast: 1.06, bloom: 0.8, vignette: 0.34, envBoost: 7.4 },
+  cave:  { rim: 0.36, air: 0.75, low: 0.16, mist: 2.2, mie: 0, phys: 0, cloud: 0, cloudShadow: 0, stars: 0, moon: 0, moonLit: 0, moonAir: 0, hills: 0, memory: 0.9, bounce: C(PALETTE.stoneDark), shadow: C('#5b8a92'), high: C('#e8fff4'), sat: 0.72, contrast: 1.08, bloom: 0.9, vignette: 0.4, envBoost: 8 },
+  boss:  { rim: 0.38, air: 0.5, low: 0.16, mist: 0.9, mie: 0.5, phys: 0, cloud: 0.03, cloudShadow: 0.3, stars: 0.8, moon: 0.19, moonLit: 1.0, moonAir: 0.05, hills: 1, memory: 1, bounce: C('#3f5f78'), shadow: C('#6d8db8'), high: C('#f2f4ff'), sat: 0.85, contrast: 1.1, bloom: 0.8, vignette: 0.34, envBoost: 3.0 },
 };
 const D = Math.PI / 180, COLOURS = ['sun', 'sky', 'horizon', 'fog', 'bounce', 'shadow', 'high'];
 const full = {};
@@ -20,12 +20,12 @@ for (const [name, m] of Object.entries(MOODS)) {
   full[name] = { ...e, ...m, sun: C(m.sun).lerp(C('#ffffff'), name === 'cave' ? 0.45 : 0), sky: C(m.sky), horizon: C(m.horizon), fog: C(m.fog).lerp(C(m.sky), name === 'day' ? 0.34 : 0.1), sunPower: m.sunPower * (name === 'night' ? 1.4 : 1), fogDensity: m.fogDensity * (name === 'day' ? 0.62 : name === 'dusk' ? 0.8 : 1), dir: new THREE.Vector3(Math.sin(t) * Math.cos(h), Math.sin(h), Math.cos(t) * Math.cos(h)) };
 }
 // The Drowned Hour: night, colder, with silver mist lying low. tide.js adds the black water.
-full.raid = full.raid || { ...full.night, sun: full.night.sun.clone(), sky: full.night.sky.clone().multiplyScalar(0.8), horizon: C('#3a5a6c'), fog: C('#33505e'), dir: full.night.dir.clone(), fogDensity: 0.02, low: 0.42, mist: 1.3, sat: 0.74, vignette: 0.4, rim: 1 };
+full.raid = full.raid || { ...full.night, sun: full.night.sun.clone(), sky: full.night.sky.clone().multiplyScalar(0.8), horizon: C('#3a5a6c'), fog: C('#33505e'), dir: full.night.dir.clone(), fogDensity: 0.02, low: 0.42, mist: 1.3, sat: 0.74, vignette: 0.4, rim: 0.4 };
 const copy = (a) => { const o = { ...a, dir: a.dir.clone() }; for (const k of COLOURS) o[k] = a[k].clone(); return o; };
 
 export function createMoods() {
   const now = copy(full.day), from = copy(full.day); let to = full.day, t = 1;
-  const api = { disc: new THREE.Vector3(0, 0.3, -0.95).normalize(), name: 'day', now, dip: 1, changing: false, version: 0, SECONDS: 2 };
+  const api = { disc: new THREE.Vector3(0, 0.3, -0.95).normalize(), name: 'day', from: 'day', progress: 1, now, dip: 1, changing: false, version: 0, SECONDS: 2 };
   const write = () => {
     const f = now.fog, s = now.sun;
     atm[0] = now.dir.x; atm[1] = now.dir.y; atm[2] = now.dir.z;
@@ -39,12 +39,12 @@ export function createMoods() {
     const instant = seconds === true || seconds <= 0; api.SECONDS = instant ? 2 : Math.max(0.1, +seconds || 2);
     if (!full[name]) name = 'day';
     if (name === api.name && !instant) return;
-    api.name = name; to = full[name];
+    api.from = instant ? name : api.name; api.name = name; to = full[name];
     for (const k in now) { if (COLOURS.includes(k) || k === 'dir') from[k].copy(now[k]); else from[k] = now[k]; }
     t = instant ? 1 : 0; api.changing = !instant; blend(1 * instant); api.version++;
   };
   function blend(p) {
-    const k = ease.inOut(p), far = from.dir.dot(to.dir) < 0.98;
+    const k = ease.inOut(p); api.progress = k; const far = from.dir.dot(to.dir) < 0.98;
     for (const q in to) { if (COLOURS.includes(q)) now[q].copy(from[q]).lerp(to[q], k); else if (typeof to[q] === 'number') now[q] = from[q] + (to[q] - from[q]) * k; }
     // The old light fades out, moves while dark, and the new one rises, so shadows never sweep or jump.
     if (far) { now.dir.copy(p < 0.5 ? from.dir : to.dir); api.dip = p >= 1 ? 1 : Math.min(1, Math.abs(p - 0.5) * 2.4); } else { now.dir.copy(from.dir).lerp(to.dir, k).normalize(); api.dip = 1; }
