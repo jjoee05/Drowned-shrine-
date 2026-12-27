@@ -29,6 +29,7 @@ export function createPreparer(game, renderer, noReflect) {
   async function settle(first) { // wait until every shader asked for since `first` is finished
     const t = performance.now(); for (;;) { let open = 0; const P = renderer.info.programs; for (let i = first; i < P.length; i++) if (!P[i].isReady()) open++; if (!open || performance.now() - t > PATIENCE) return performance.now() - t; await pause(4); }
   }
+  api.late = () => { let n = 0; for (const p of renderer.info.programs) if (!held.has(p)) n++; return api.ready ? n : 0; }; // shaders built during play: should be 0
   api.cancel = () => { run++; api.ready = false; };
   api.start = async (extra, finish) => {
     const mine = ++run; api.ready = false; const jobs = [...passes.map((p) => () => build(p.scene, p.scene, p.screen)), ...collect(extra).map((o) => () => build(o, game.scene, false))]; let slept = performance.now();

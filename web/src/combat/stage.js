@@ -7,7 +7,7 @@ export function createStage(S) {
   // Moves one player's own camera for a moment. Never takes over from a cutscene, and always hands back smoothly.
   // o: { sec, turn: [from, to] round the player, dist: [a, b], up: [a, b], look: [a, b] height looked at, fov: [a, b], at: a point to share the frame with }
   function shot(p, o) {
-    if (game.save.data.settings?.stillCamera) return; const r = game.cameras.rigs[p.index]; if (r.override && r.override !== on[p.index]?.fn) return; const base = r.camera.fov = 58; let t = 0; const keep = r.yaw, mix = (q, k) => q[0] + (q[1] - q[0]) * k;
+    if (game.save.data.settings?.stillCamera) return; const r = game.cameras.rigs[p.index]; if (r.override && r.override !== on[p.index]?.fn) return; const base = r.camera.fov = r.fov ?? 58; let t = 0; const keep = r.yaw, mix = (q, k) => q[0] + (q[1] - q[0]) * k;
     const fn = (cam, dt) => {
       const real = dt / Math.max(0.05, game.timeScale); t += real; const u = Math.min(1, t / o.sec), k = ease.inOut(u), a = keep + mix(o.turn || [0, 0], k), d = mix(o.dist, k);
       look.set(p.pos.x, p.pos.y + mix(o.look || [1.4, 1.4], k), p.pos.z); if (o.at) { aim.copy(o.at).sub(p.pos).multiplyScalar(0.42); look.x += aim.x; look.z += aim.z; }
@@ -17,7 +17,7 @@ export function createStage(S) {
     };
     end(p.index); on[p.index] = { fn }; r.override = fn;
   }
-  function end(i) { const r = game.cameras.rigs[i]; if (on[i] && r.override === on[i].fn) r.override = null; if (on[i]) r.camera.fov = 58; on[i] = null; }
+  function end(i) { const r = game.cameras.rigs[i]; if (on[i] && r.override === on[i].fn) r.override = null; if (on[i]) r.camera.fov = r.fov ?? 58; on[i] = null; }
   return {
     shot, cue(name, pos, p) { game.events.emit('combat:cue', { name, pos: pos ? { x: pos.x, y: pos.y, z: pos.z } : null, player: p || null }); },
     ultimate(p) { shot(p, SHOTS[p.classId]); }, finisher(p, e) { const s = e.pos.x > p.pos.x ? 1 : -1; shot(p, { sec: 1.15, turn: [0.75 * s, 0.35 * s], dist: [4.6, 5.4], up: [1.0, 1.9], look: [1.3, 1.5], fov: [44, 54], at: e.pos.clone() }); },
