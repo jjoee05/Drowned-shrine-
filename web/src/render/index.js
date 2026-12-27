@@ -28,13 +28,14 @@ export function create(game) {
   game.scene.add(sky.dome); const info = renderer.info, last = { calls: 0, triangles: 0, reflectCalls: 0, sceneCalls: 0 }; let adopted = null, dressing = null, time = 0, seen = 0;
 
   // The sun, fog and sky belong to this module. Lights that a level made for itself are switched off here unless light.userData.keep is true.
+  // Distant mountain meshes stay out of the mirror, so the water can show the drowned city there instead.
   function adopt() {
     adopted = game.world.level; game.scene.background = null; game.scene.fog = fog; dressing?.dispose(); dressing = null;
-    game.world.root.traverse((o) => { if (!o.userData.keep && (o.isDirectionalLight || o.isHemisphereLight || o.isAmbientLight)) { o.visible = false; o.castShadow = false; } });
+    game.world.root.traverse((o) => { if (!o.userData.keep && (o.isDirectionalLight || o.isHemisphereLight || o.isAmbientLight)) { o.visible = false; o.castShadow = false; } else if (o.name === 'mountains') o.layers.set(NO_REFLECT); });
     dressing = dressPlaceholders(game, api);
   }
   const api = {
-    renderer, material, glow, quality, moods, sky, soft, sun: sun.light,
+    ownsLight: true, renderer, material, glow, quality, moods, sky, soft, sun: sun.light,
     setMood(name, seconds = 2) { moods.set(name, seconds); },
     get mood() { return moods.name; },
     createWater: water.createWater, ripple: water.ripple,
