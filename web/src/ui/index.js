@@ -1,4 +1,5 @@
 // The interface (job 8). Everything on screen that is not the world. See README.md for what other modules can use.
+import { moon } from './mist.js';
 import { css } from './style.js'; import { createUiInput } from './input.js'; import { createSettings } from './settings.js';
 import { createTitle } from './title.js'; import { createSelect } from './select.js'; import { createShot } from './shot.js'; import { createBook } from './book.js'; import { createHud } from './hud.js'; import { createShared } from './shared.js';
 import { createRadial } from './radial.js'; import { createTree } from './tree.js'; import { createMenus } from './menus.js'; import { createResults } from './results.js'; import { createTeach } from './teach.js';
@@ -10,7 +11,7 @@ export function create(game) {
   const fit = () => { const k = innerHeight / 1080; S.w = innerWidth / k; stage.style.width = S.w + 'px'; stage.style.transform = `scale(${k})`; }; fit(); addEventListener('resize', fit);
   S.settings = createSettings(game, host); S.inp = createUiInput(game, S.settings.get); S.hud = createHud(S); S.shared = createShared(S); S.radial = createRadial(S); S.tree = createTree(S); S.results = createResults(S); S.teach = createTeach(S);
   S.shot = createShot(S); S.still = (on) => play(!on && begun && !S.hidden); S.title = createTitle(S); S.select = createSelect(S); S.menus = createMenus(S); S.book = createBook(S);
-  const veil = el('div', 'layer off', stage); veil.id = 'veil'; veil.innerHTML = '<svg viewBox="0 0 150 150" fill="none" stroke="var(--safe)" stroke-width="5" stroke-linecap="round"><path d="M75 12A63 63 0 0 1 138 75"/><path d="M75 126A51 51 0 0 1 24 75" opacity=".6"/><circle cx="75" cy="75" r="24"/></svg><div class="to drop"></div>';
+  const veil = el('div', 'layer off', stage); veil.id = 'veil'; veil.innerHTML = `<div class="moonb">${moon()}</div>` + '<svg viewBox="0 0 150 150" fill="none" stroke="var(--safe)" stroke-width="5" stroke-linecap="round"><path d="M75 12A63 63 0 0 1 138 75"/><path d="M75 126A51 51 0 0 1 24 75" opacity=".6"/><circle cx="75" cy="75" r="24"/></svg><div class="to drop"></div>';
   let begun = false, mode = ''; const play = (on) => { S.hud.root.classList.toggle('off', !on); S.shared.root.classList.toggle('off', !on); };
   // The loading screen must be on the glass before the work starts, or it looks like a freeze. flow.busy holds the game still meanwhile.
   const travel = game.flow.go, frame = () => new Promise((r) => requestAnimationFrame(r)); let coming = false;
@@ -38,7 +39,7 @@ export function create(game) {
       if (S.menus.on) { S.menus.update(dt); return; }
       if (game.flow.state === 'title') { if (game.flow.busy) return; if (S.select.on) S.select.update(dt); else S.title.update(dt); return; }
       if (game.flow.busy || game.paused) return;
-      S.settled = (S.settled || 0) + dt; game.save.data.played = (game.save.data.played || 0) + dt; S.book.walk(dt); S.hud.update(dt); S.shared.update(dt); S.radial.update(dt); S.tree.update(dt); S.results.update(dt); S.teach.update(dt);
+      if (!S.hidden) S.settled = (S.settled || 0) + dt; game.save.data.played = (game.save.data.played || 0) + dt; S.book.walk(dt); S.hud.update(dt); S.shared.update(dt); S.radial.update(dt); S.tree.update(dt); S.results.update(dt); if (!S.hidden) S.teach.update(dt);
     },
   };
 }
