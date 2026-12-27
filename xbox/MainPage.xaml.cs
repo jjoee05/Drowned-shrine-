@@ -113,14 +113,31 @@ namespace DrownedShrine
                     var m = e.TryGetWebMessageAsString();
                     if (m == "ready") { playing = true; if (!failed) Cover.Visibility = Visibility.Collapsed; Hold.Focus(FocusState.Programmatic); }
                     else if (m.StartsWith("rumble ")) { var q = m.Split(' '); pads.Rumble(int.Parse(q[1]), double.Parse(q[2], System.Globalization.CultureInfo.InvariantCulture), double.Parse(q[3], System.Globalization.CultureInfo.InvariantCulture)); }
+                    else if (m.StartsWith("save ")) Keep(m.Substring(5));
                     else if (m.StartsWith("step ")) Say("5 of 5  " + m.Substring(5));
                     else if (!playing) Fail(m);
                 };
                 core.SetVirtualHostNameToFolderMapping("game.drownedshrine", Package.Current.InstalledLocation.Path + "\\web", CoreWebView2HostResourceAccessKind.Allow);
+                var kept = Kept(); if (kept != null) await core.AddScriptToExecuteOnDocumentCreatedAsync("window.__saved=" + Windows.Data.Json.JsonValue.CreateStringValue(kept).Stringify());
                 core.Navigate("https://game.drownedshrine/index.html");
                 Hold.Focus(FocusState.Programmatic);
             }
             catch (Exception ex) { Fail(ex.GetType().Name + ": " + ex.Message); }
         }
+
+        // The save is a plain file in the app's own folder on the console. Installing a newer build keeps it, removing the app deletes it.
+        static string Slot(string name) => System.IO.Path.Combine(Windows.Storage.ApplicationData.Current.LocalFolder.Path, name);
+        static void Keep(string text)
+        {
+            try
+            {
+                System.IO.File.WriteAllText(Slot("save.new"), text);
+                if (Whole("save.json") != null) System.IO.File.Copy(Slot("save.json"), Slot("save.bak"), true);
+                System.IO.File.Copy(Slot("save.new"), Slot("save.json"), true);
+            }
+            catch (Exception) { } // the page keeps its own copy as well
+        }
+        static string Whole(string name) { try { var t = System.IO.File.ReadAllText(Slot(name)).Trim(); return t.StartsWith("{") && t.EndsWith("}") ? t : null; } catch (Exception) { return null; } }
+        static string Kept() => Whole("save.json") ?? Whole("save.bak");
     }
 }
