@@ -19,7 +19,7 @@ void main() {
   vec4 mv = viewMatrix * vec4(p, 1.0);
   vec2 q = position.xy; vec2 off;
   vec3 vv = (viewMatrix * vec4(v, 0.0)).xyz; float sp = length(vv.xy);
-  if (e.y > 0.0 && sp > 0.05) { vec2 dir = vv.xy / sp; off = dir * q.y * size * (1.0 + e.y * sp) + vec2(-dir.y, dir.x) * q.x * size; }
+  if (e.y > 0.0 && sp > 0.05) { vec2 dir = vv.xy / sp; off = dir * q.y * size * (1.0 + e.y * sp) + vec2(dir.y, -dir.x) * q.x * size; }
   else { float r = e.z * (age + 1.7) ; off = mat2(cos(r), sin(r), -sin(r), cos(r)) * q * size; }
   mv.xy += off; gl_Position = projectionMatrix * mv;
   if (d.w > 3.5 && d.w < 4.5) { vec4 n = projectionMatrix * vec4(mv.xy, min(mv.z + size * 0.7, -0.2), 1.0); gl_Position.z = n.z / n.w * gl_Position.w; } // smoke is drawn a little nearer, so the ground never slices it
@@ -44,13 +44,13 @@ void main() {
 }`;
 
 export function createParticles(game) {
-  const data = new Float32Array(CAP * STRIDE), buf = new THREE.InstancedInterleavedBuffer(data, STRIDE, 1).setUsage(THREE.DynamicDrawUsage);
+  let whole = false; const data = new Float32Array(CAP * STRIDE), buf = new THREE.InstancedInterleavedBuffer(data, STRIDE, 1).setUsage(THREE.DynamicDrawUsage);
   const geo = new THREE.InstancedBufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3)); geo.setIndex([0, 1, 2, 0, 2, 3]);
   'abcde'.split('').forEach((n, i) => geo.setAttribute(n, new THREE.InterleavedBufferAttribute(buf, 4, i * 4)));
   geo.instanceCount = CAP;
   const mat = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { uTime: { value: 0 }, uHdr: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true });
-  const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 20; mesh.name = 'fx-particles'; mesh.onBeforeRender = (r) => { mat.uniforms.uHdr.value = r.getRenderTarget() ? 1.7 : 1; mat.uniformsNeedUpdate = true; };  game.scene.add(mesh);
+  const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 20; mesh.name = 'fx-particles'; mesh.onBeforeRender = (r) => { whole = false; mat.uniforms.uHdr.value = r.getRenderTarget() ? 1.7 : 1; mat.uniformsNeedUpdate = true; };  game.scene.add(mesh);
   data.fill(-1e6); let head = 0, lastDeath = -1; const col = new THREE.Color();
 
   // Writes one particle. Colour is a hex number, add is 0 (solid) to 1 (glowing).
@@ -61,10 +61,10 @@ export function createParticles(game) {
     data[i + 8] = col.r * g; data[i + 9] = col.g * g; data[i + 10] = col.b * g; data[i + 11] = o.add ?? 0.6;
     data[i + 12] = s0; data[i + 13] = s1; data[i + 14] = o.gravity || 0; data[i + 15] = SHAPE[o.shape] || 0;
     data[i + 16] = o.drag || 0; data[i + 17] = o.stretch || 0; data[i + 18] = (Math.random() - 0.5) * (o.spin || 0); data[i + 19] = o.floor ?? -1000;
-    buf.addUpdateRange(i, STRIDE); if (buf.updateRanges.length > 400) buf.clearUpdateRanges();
+    if (!whole) { buf.addUpdateRange(i, STRIDE); if (buf.updateRanges.length > 400) { buf.clearUpdateRanges(); whole = true; } } // too many pieces: send everything once instead
     buf.needsUpdate = true; head = (head + 1) % CAP; lastDeath = Math.max(lastDeath, data[i + 3] + life);
   }
   return { mesh, put, update() { mat.uniforms.uTime.value = game.time; mesh.visible = game.time < lastDeath; },
-    clear() { data.fill(-1e6); buf.clearUpdateRanges(); buf.needsUpdate = true; lastDeath = -1; },
+    clear() { data.fill(-1e6); buf.clearUpdateRanges(); whole = true; buf.needsUpdate = true; lastDeath = -1; },
     alive() { let n = 0; for (let i = 0; i < CAP; i++) { const age = game.time - data[i * STRIDE + 3]; if (age >= 0 && age < data[i * STRIDE + 7]) n++; } return n; } };
 }
