@@ -28,7 +28,7 @@ export function create(game) {
   const noiseTex = noiseTexture(), moods = createMoods(), sky = createSky(renderer, moods, noiseTex, soft), quality = createQuality(game.test || soft), { material, glow } = createMaterials(createTextures(renderer, soft));
   const water = createWaterSystem(game, renderer, noiseTex, sky, moods), post = createPost(renderer, moods, soft), sun = createSun(game, moods), lights = createLights(game), fog = new THREE.Fog(0xffffff, 1, 1000);
   const tide = createTide(game, moods, noiseTex, sky, water.rings);
-  game.scene.add(sky.dome); const info = renderer.info, last = { calls: 0, triangles: 0, reflectCalls: 0, sceneCalls: 0 }; let adopted = null, dressing = null, time = 0, seen = 0;
+  game.scene.add(sky.dome); const info = renderer.info, last = { calls: 0, triangles: 0, reflectCalls: 0, sceneCalls: 0 }; let adopted = null, dressing = null, time = 0, seen = 0, resume = 0; const onePixel = new Uint8Array(4);
 
   // The sun, fog and sky belong to this module. Lights that a level made for itself are switched off here unless light.userData.keep is true.
   // Distant mountain meshes stay out of the mirror, so the water can show the drowned city there instead.
@@ -49,6 +49,13 @@ export function create(game) {
     unload() { dressing?.dispose(); dressing = null; adopted = null; },
     stats: () => ({ level: quality.level, scale: quality.now.scale, frameMs: +quality.ms.toFixed(2), ...last, textures: info.memory.textures, geometries: info.memory.geometries, programs: info.programs.length }),
     frame(views, dt) {
+      // Without a graphics card (tests on a server) live frames would queue faster than they can be drawn, and everything after them would
+      // time out. There, wait for each one and leave gaps. Frames asked for by hand (game.manual) are always drawn in full.
+      if (soft && !game.manual) { const t = performance.now(); if (t < resume) return; draw(views, dt); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, onePixel); const e = performance.now(); resume = e + Math.min(4000, (e - t) * 3); return; }
+      draw(views, dt);
+    },
+  };
+  function draw(views, dt) {
       const auto = info.autoReset; info.autoReset = false; if (auto) info.reset(); const c0 = info.render.calls, t0 = info.render.triangles, q = quality.now;
       quality.tick(performance.now()); if (adopted !== game.world.level) adopt(); if (game.scene.fog !== fog) { game.scene.fog = fog; game.scene.background = null; }
       dt = Math.min(dt || 0, 0.1); const passed = Math.max(0, game.time - seen); seen = game.time; if (game.paused) dt = 0; else if (passed > dt * 1.5) dt = Math.min(passed, 10); time += dt; // game time can run ahead of drawing
@@ -65,8 +72,7 @@ export function create(game) {
         post.finish(cam, sun.light, { x: rx, y: ry, w: rw, h: rh }, soft ? { ...q, fxaa: true } : q, time, tide);
       }
       last.calls = info.render.calls - c0; last.triangles = info.render.triangles - t0; info.autoReset = auto;
-    },
-  };
+  }
   // Until job 7 calls these itself, raids bring the Drowned Hour and winning drains it.
   game.events.on('raid:start', () => api.setMood('raid', 4)); game.events.on('raid:won', () => { api.setMood('day', 5); }); game.events.on('raid:lost', () => api.drain(3));
   return api;
