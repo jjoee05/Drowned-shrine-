@@ -7,7 +7,7 @@ import { noiseTexture } from './textures.js';
 
 export function createEnv(game) {
   const api = {};
-  api.build = (root, L) => { if (L.style !== 'hall') root.add(mountains(L)); api.update(0); };
+  api.build = (root, L) => { if (L.style !== 'hall' && game.world?.farScenery !== false) root.add(mountains(L)); api.update(0); };
   api.update = () => {
     const m = game.render?.moods; if (!m) return; const n = m.now, dip = m.dip; U.uSunDir.value.copy(n.dir); U.uSunCol.value.copy(n.sun).multiplyScalar(n.sunPower * dip * 0.4); U.uSkyCol.value.copy(n.sky).multiplyScalar(0.6 + n.ambient * 0.5); U.uHorizon.value.copy(n.horizon); U.uFogCol.value.copy(n.fog); U.uFogDen.value = n.fogDensity; U.uNight.value = THREE.MathUtils.clamp(1.4 - n.sunPower * 0.62, 0, 1);
   };

@@ -1,5 +1,6 @@
 // What the two of you just did, shown once back at the shrine. It never blocks: walk away and it fades, or press A.
 import { button, icon } from './icons.js';
+import { lettering } from './letters.js';
 import { classVars } from './style.js';
 const fresh = () => ({ start: 0, foes: [0, 0], guard: [0, 0], hurt: [0, 0], lift: [0, 0], dealt: [0, 0], combos: 0, essence: 0, scrap: 0 });
 export function createResults(S) {
@@ -13,7 +14,7 @@ export function createResults(S) {
   function award(r, i) { const best = (k) => r[k][i] > r[k][1 - i] || (r[k][i] === r[k][1 - i] && r[k][i] > 0 && i === 0), untouched = r.hurt[i] === 0 && r.dealt[i] > 0; return r.lift[i] && best('lift') ? ['hand', 'Never left them behind'] : untouched ? ['star', 'Untouched'] : r.guard[i] > 1 && best('guard') ? ['guard', 'Steady hands'] : best('foes') ? ['sword', 'Cleared the path'] : r.dealt[i] >= r.dealt[1 - i] && r.dealt[i] ? ['star', 'Hit the hardest'] : ['heart', 'Kept the light']; }
   function show(r) {
     const t = Math.round(r.time), rows = [['Drowned freed', 'foes'], ['Parries', 'guard'], ['Damage dealt', 'dealt'], ['Times you lifted them', 'lift']];
-    root.innerHTML = game.players.map((p, i) => { const a = award(r, i); return `<div class="rc ${'ab'[i]}" style="${classVars(p.classId)}"><h2>${r.title}</h2><div class="aw">${icon(a[0])}${a[1]}</div>${rows.map(([n, k]) => `<div class="st"><span>${n}</span><b>${Math.round(r[k][i])}</b></div>`).join('')}<div class="st"><span>Moves made together</span><b>${r.combos}</b></div><div class="st"><span>Time</span><b>${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}</b></div><div class="sum">${r.essence > 0 ? `<span class="price">${icon('essence')}+${r.essence}</span>` : ''}${r.scrap > 0 ? `<span class="price">${icon('scrap')}+${r.scrap}</span>` : ''}${r.perfect ? `<span class="price">${icon('heart')}Untouched Heart</span>` : ''}</div><div class="foot"><span class="hint">${button('jump', i, inp.raw[i].pad)} Continue</span></div></div>`; }).join('');
+    root.innerHTML = game.players.map((p, i) => { const a = award(r, i); return `<div class="rc ${'ab'[i]}" style="${classVars(p.classId)}"><h2>${lettering(r.title)}</h2><div class="aw">${icon(a[0])}${a[1]}</div>${rows.map(([n, k]) => `<div class="st"><span>${n}</span><b>${Math.round(r[k][i])}</b></div>`).join('')}<div class="st"><span>Moves made together</span><b>${r.combos}</b></div><div class="st"><span>Time</span><b>${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}</b></div><div class="sum">${r.essence > 0 ? `<span class="price">${icon('essence')}+${r.essence}</span>` : ''}${r.scrap > 0 ? `<span class="price">${icon('scrap')}+${r.scrap}</span>` : ''}${r.perfect ? `<span class="price">${icon('heart')}Untouched Heart</span>` : ''}</div><div class="foot"><span class="hint">${button('jump', i, inp.raw[i].pad)} Continue</span></div></div>`; }).join('');
     root.classList.remove('off'); left = 12; S.sound('results');
   }
   const hide = () => { left = 0; root.classList.add('off'); };
