@@ -1,23 +1,23 @@
 // The big moves: everything that must read from behind, at arm's length from the camera. Bodies come from real movement (clips.js) where it is better
 // than drawn poses, bent in time so that the blow lands exactly when combat says it does. Weapons and hands are drawn on top, per class.
 import { CLIPS, KEYS } from './clips.js';
-import { track } from './pose.js';
-const N = KEYS.length, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), F = new Float64Array(N), AT = Object.fromEntries(KEYS.map((k, i) => [k, i]));
-const BODY = ['hx', 'hy', 'hz', 'hyaw', 'hpitch', 'hroll', 'cyaw', 'cpitch', 'croll', 'nyaw', 'npitch', 'nroll', 'lfx', 'lfy', 'lfz', 'lfyaw', 'lfpitch', 'rfx', 'rfy', 'rfz', 'rfyaw', 'rfpitch'];
+import { IX, NC, load, store, track } from './pose.js';
+const IX_NYAW = IX.nyaw, IX_CYAW = IX.cyaw, N = KEYS.length, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), F = new Float64Array(N), AT = Object.fromEntries(KEYS.map((k, i) => [k, i]));
 // Reads a clip at any moment, f in its own pictures.
-function read(name, f) { const c = CLIPS[name], n = c.length / N, g = clamp(f, 0, n - 1), i = Math.min(n - 2, Math.floor(g)), u = g - i, o = i * N; for (let k = 0; k < N; k++) F[k] = c[o + k] + (c[o + N + k] - c[o + k]) * u; }
-// Time points: [[seconds, picture], ...], straight between them.
-function when(map, t) { let i = 0; while (i < map.length - 2 && t > map[i + 1][0]) i++; const [a, x] = map[i], [b, y] = map[i + 1]; return x + (y - x) * clamp((t - a) / (b - a), 0, 1); }
+function read(c, f) { const n = c.length / N, g = clamp(f, 0, n - 1), i = Math.min(n - 2, Math.floor(g)), u = g - i, o = i * N; for (let k = 0; k < N; k++) F[k] = c[o + k] + (c[o + N + k] - c[o + k]) * u; }
+// Time points: [seconds, picture, seconds, picture, ...], straight between them.
+const points = (m) => Float64Array.from(m.flat());
+function when(m, t) { let i = 0; while (i < m.length - 4 && t > m[i + 2]) i += 2; return m[i + 1] + (m[i + 3] - m[i + 1]) * clamp((t - m[i]) / (m[i + 2] - m[i]), 0, 1); }
 // Lays the clip over the stance. k: how much of it. The weapon hand and the free hand follow only when asked.
+const BODY = Int32Array.from('hx hy hz hyaw hpitch hroll cyaw cpitch croll nyaw npitch nroll lfx lfy lfz lfyaw lfpitch rfx rfy rfz rfyaw rfpitch'.split(' ').flatMap((n) => [AT[n], IX[n]])), HANDS = Int32Array.from(['w', 'o'].flatMap((h) => [...['x', 'y', 'z', 'dx', 'dy', 'dz'].map((a) => AT[h + a]), ...['x', 'y', 'z', 'yaw', 'pitch'].map((a) => IX[h + a])])), A = new Float64Array(NC);
 function body(P, k, hand, off) {
-  for (const c of BODY) P[c] += (F[AT[c]] - P[c]) * k; P.nyaw += 0.3 * P.cyaw * k;
-  for (const [h, on] of [['w', hand], ['o', off]]) if (on) { for (const a of ['x', 'y', 'z']) P[h + a] += (F[AT[h + a]] - P[h + a]) * k * on; if (h === 'w' || P.ohold) { const x = F[AT[h + 'dx']], y = F[AT[h + 'dy']], z = F[AT[h + 'dz']], l = Math.hypot(x, y, z) || 1; P[h + 'yaw'] = Math.atan2(x, z); P[h + 'pitch'] = Math.asin(clamp(y / l, -1, 1)); } }
+  load(A, P); for (let i = 0; i < BODY.length; i += 2) { const o = BODY[i + 1]; A[o] += (F[BODY[i]] - A[o]) * k; } A[IX_NYAW] += 0.3 * A[IX_CYAW] * k; const held = P.ohold > 0;
+  for (let h = 0; h < 2; h++) { if (h ? !off : !hand) continue; const q = h * 11; for (let a = 0; a < 3; a++) { const o = HANDS[q + 6 + a]; A[o] += (F[HANDS[q + a]] - A[o]) * k; } if (!h || held) { const x = F[HANDS[q + 3]], y = F[HANDS[q + 4]], z = F[HANDS[q + 5]], l = Math.sqrt(x * x + y * y + z * z) || 1; A[HANDS[q + 9]] = Math.atan2(x, z); A[HANDS[q + 10]] = Math.asin(clamp(y / l, -1, 1)); } }
+  store(P, A);
 }
 // Left-handed: the same move in a mirror.
-function mirror(P) {
-  for (const c of ['hx', 'hyaw', 'hroll', 'cyaw', 'croll', 'nyaw', 'nroll', 'wx', 'wyaw', 'spin']) P[c] = -P[c];
-  for (const c of ['x', 'y', 'z', 'yaw', 'pitch']) { const s = c === 'x' || c === 'yaw' ? -1 : 1, a = P['lf' + c], b = P['rf' + c]; P['lf' + c] = b * s; P['rf' + c] = a * s; }
-}
+const FLIP = Int32Array.from('hx hyaw hroll cyaw croll nyaw nroll wx wyaw spin'.split(' '), (n) => IX[n]), SWAP = Int32Array.from(['x', 'y', 'z', 'yaw', 'pitch'].flatMap((c) => [IX['lf' + c], IX['rf' + c], c === 'x' || c === 'yaw' ? -1 : 1]));
+function mirror(P) { load(A, P); for (let i = 0; i < FLIP.length; i++) A[FLIP[i]] = -A[FLIP[i]]; for (let i = 0; i < SWAP.length; i += 3) { const l = SWAP[i], r = SWAP[i + 1], s = SWAP[i + 2], a = A[l]; A[l] = A[r] * s; A[r] = a * s; } store(P, A); }
 // What each hand adds. long: spear and staff, held near the middle so both ends show. whip: flung from the shoulder. twin: a blade in each.
 export function strikes(kind, { deep = 1, wide = 1 } = {}) {
   const lefty = kind === 'whip', twin = kind === 'twin', finish = (P) => { P.oon = 0; if (lefty) mirror(P); };
@@ -27,9 +27,9 @@ export function strikes(kind, { deep = 1, wide = 1 } = {}) {
   const smash = track([[0, {}], [0.13, { hy: -0.36, hz: -0.04, cpitch: 0.5, cyaw: -0.55, hyaw: -0.35, npitch: 0.1, wx: -0.4, wy: 0.86, wz: 0.06, wyaw: -0.7, wpitch: -0.3, ox: -0.05, oy: 0.95, oz: 0.34, ogrip: -0.34, lfz: 0.24, rfz: -0.28, rfpitch: 0.5, power: 0.3 }, 'out'], [0.32, { hy: 0.2, hz: 0.02, cpitch: -0.55, cyaw: -0.25, hyaw: -0.1, hpitch: -0.16, npitch: -0.12, wx: -0.14, wy: 2.02, wz: -0.16, wyaw: 0, wpitch: 2.45, ox: 0.16, oy: 1.98, oz: -0.1, lfy: 0.34, lfz: 0.3, lfpitch: 0.5, rfy: 0.24, rfz: -0.3, rfpitch: 1.15, power: 0.9 }, 'out'],
     [0.45, { hy: -0.5 * deep, hz: 0.34, cpitch: 0.95, cyaw: 0.6, hyaw: 0.4, croll: 0.22, hpitch: 0.35, npitch: 0.1, wx: 0.12, wy: 0.66, wz: 0.62, wyaw: 0.55, wpitch: -0.3, ox: 0.16, oy: 0.8, oz: 0.5, lfy: 0, lfz: 0.72, lfpitch: 0, rfy: 0, rfz: -0.5, rfpitch: 1.1, power: 1 }, 'in'], [0.52, { hy: -0.45 * deep, cpitch: 0.85, cyaw: 0.95, wx: 0.3, wyaw: 1.1 }, 'out'], [0.66, { hy: -0.48 * deep, cpitch: 0.9, power: 0.7 }], [0.95, { hy: -0.1, hz: 0, cpitch: 0.14, croll: 0, hpitch: 0, npitch: 0, cyaw: -0.35, hyaw: -0.25, wx: -0.25, wy: 1.04, wz: 0.1, wyaw: 0.2, wpitch: 0.3, ox: 0.24, oy: 1.02, oz: 0.34, lfz: 0.24, rfz: -0.26, rfpitch: 0, power: 0 }]]);
   // Down from the right shoulder and through to the left hip; then back up the way it came. Two halves of one real sword stroke.
-  const down = [[0, 5], [0.09, 9], [0.18, 13], [0.3, 17], [0.5, 21.5]], up = [[0, 21.5], [0.07, 17], [0.16, 12.2], [0.24, 9.5], [0.45, 7]]; // each cut starts where the one before it ended
+  const down = points([[0, 5], [0.09, 9], [0.18, 13], [0.3, 17], [0.5, 21.5]]), up = points([[0, 21.5], [0.07, 17], [0.16, 12.2], [0.24, 9.5], [0.45, 7]]); // each cut starts where the one before it ended
   function cut(P, t, map, hit, out, lunge) {
-    start(P); const rest = clamp((t - out) / 0.22, 0, 1), k = 1 - rest * rest * (3 - 2 * rest); read('slash', when(map, t)); body(P, k, 1, 1); const go = clamp(t / hit, 0, 1) ** 2 * k; P.hz += lunge * go; P.lfz += lunge * go * 0.7; P.rfz += lunge * go * 0.7; P.cyaw = clamp(P.cyaw * wide, -1.5, 1.75); P.hy *= 1 + (deep - 1) * k;
+    start(P); const rest = clamp((t - out) / 0.22, 0, 1), k = 1 - rest * rest * (3 - 2 * rest); read(CLIPS.slash, when(map, t)); body(P, k, 1, 1); const go = clamp(t / hit, 0, 1) ** 2 * k; P.hz += lunge * go; P.lfz += lunge * go * 0.7; P.rfz += lunge * go * 0.7; P.cyaw = clamp(P.cyaw * wide, -1.5, 1.75); P.hy *= 1 + (deep - 1) * k;
     if (twin) { P.oyaw = P.wyaw + 0.5 * (1 - rest); P.opitch = P.wpitch * 0.6; } P.power = Math.max(0, 1 - Math.abs(t - hit) * 6); finish(P);
   }
   const whole = (tr) => (P, t, g) => { start(P); tr(P, t, P); if (kind === 'long' && tr === smash) { P.oon = 0; } if (twin) { P.oyaw = tr === spin ? 1.9 : P.wyaw - 0.1; P.opitch = P.wpitch; } finish(P); if (kind === 'long' && tr === smash && t < 0.9) P.oon = 1; };
@@ -41,7 +41,7 @@ export function strikes(kind, { deep = 1, wide = 1 } = {}) {
 }
 // A real roll, in whichever direction the player goes. Backwards it runs the other way round.
 export function roll(P, t, way) {
-  const rear = Math.abs(way) > 2.2, k = clamp(t / 0.44, 0, 1), e = clamp((t - 0.36) / 0.16, 0, 1); read('roll', rear ? 25 - k * 20 : 4 + k * 24 + (t > 0.44 ? (t - 0.44) * 30 : 0));
+  const rear = Math.abs(way) > 2.2, k = clamp(t / 0.44, 0, 1), e = clamp((t - 0.36) / 0.16, 0, 1); read(CLIPS.roll, rear ? 25 - k * 20 : 4 + k * 24 + (t > 0.44 ? (t - 0.44) * 30 : 0));
   body(P, 1, 0, 1); P.hy += 0.02; P.hx = P.hz = 0; P.wx = -0.3; P.wy = 0.95 - 0.1 * (1 - e); P.wz = 0.12; P.wyaw = 0.4; P.wpitch = 0.2; P.oon = 0; P.power = 0.6 * (1 - k); P.spin = (rear ? way - Math.PI * Math.sign(way) : way) * (1 - e * e);
 }
 // Long cloaks and robes do not roll: the Bonesinger drives off low, shoulder first, and the Tidecaller whirls through like water round a stone.
