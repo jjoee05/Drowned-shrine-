@@ -82,7 +82,7 @@ vec3 getIBLRadiance( const in vec3 viewDir, const in vec3 normal, const in float
 #endif`;
   // Shadow edge: four comparisons blended by position, one texel soft.
   { const S = C.shadowmap_pars_fragment, a = S.indexOf('float getShadow('), b = S.indexOf('vec2 cubeToUV(', a) ; if (a < 0 || b < 0) throw new Error('shadow shader changed'); C.shadowmap_pars_fragment = S.slice(0, a) + `float getShadow( sampler2D shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord ) {
- vec3 c = shadowCoord.xyz / shadowCoord.w; c.z += shadowBias; vec2 p = c.xy * shadowMapSize - .5, f = fract( p ), t = 1. / shadowMapSize, o = ( floor( p ) + .5 ) * t; if ( c.z > 1. ) return 1.;
+ vec3 c = shadowCoord.xyz / shadowCoord.w; c.z += shadowBias; float g = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ) * 6.2831853; vec2 p = c.xy * shadowMapSize - .5 + vec2( cos( g ), sin( g ) ) * .75, f = fract( p ), t = 1. / shadowMapSize, o = ( floor( p ) + .5 ) * t; if ( c.z > 1. ) return 1.;
  vec4 d = vec4( unpackRGBAToDepth( textureLod( shadowMap, o, 0. ) ), unpackRGBAToDepth( textureLod( shadowMap, o + vec2( t.x, 0. ), 0. ) ), unpackRGBAToDepth( textureLod( shadowMap, o + vec2( 0., t.y ), 0. ) ), unpackRGBAToDepth( textureLod( shadowMap, o + t, 0. ) ) ); vec4 l = step( vec4( c.z ), d );
  f = f * f * ( 3. - 2. * f ); return mix( 1., mix( mix( l.x, l.y, f.x ), mix( l.z, l.w, f.x ), f.y ), shadowIntensity ); }
 ` + S.slice(b).replace(/^/, ''); }

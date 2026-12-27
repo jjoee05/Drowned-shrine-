@@ -51,7 +51,7 @@ export function create(game) {
     noReflect(o) { o.traverse((c) => c.layers.set(NO_REFLECT)); return o; },
     async load(id) { const L = game.world.level; moods.set(L.mood || MOOD_OF[id] || (L.kind === 'boss' ? 'boss' : 'day'), true); adopt(); preparing = true; try { await warm(); } finally { preparing = false; } },
     unload() { prepare.cancel(); batch.forget(); lod.forget(); dressing?.dispose(); dressing = null; adopted = null; },
-    stats: () => ({ level: quality.level, scale: quality.now.scale, frameMs: +quality.ms.toFixed(2), ...last, textures: info.memory.textures, geometries: info.memory.geometries, programs: info.programs.length }),
+    stats: () => ({ level: quality.level, scale: quality.now.scale, frameMs: +quality.ms.toFixed(2), ...last, textures: info.memory.textures, geometries: info.memory.geometries, programs: info.programs.length, late: prepare.late() }),
     frame(views, dt) {
       if (!prepare.ready && !game.manual) { if (!preparing) { preparing = true; warm().finally(() => { preparing = false; }); } return; } // nothing is drawn with unfinished shaders
       // Without a graphics card (tests on a server) live frames would queue faster than they can be drawn, and everything after them would
