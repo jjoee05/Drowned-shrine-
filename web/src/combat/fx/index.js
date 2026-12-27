@@ -1,0 +1,40 @@
+// The effects interface, shared with every other module as game.combat.fx. See README.md in this folder.
+import * as THREE from 'three';
+import { createParticles } from './particles.js';
+import { createStrips } from './strips.js';
+import { createDecals } from './decals.js';
+import { BURSTS } from './presets.js';
+
+export function createFx(game) {
+  const parts = createParticles(game), strips = createStrips(game), decals = createDecals(game);
+  const X = new THREE.Vector3(), Z = new THREE.Vector3(), P = new THREE.Vector3(), Q = new THREE.Vector3(), zero = new THREE.Vector3();
+  const rnd = (a, b) => a + Math.random() * (b - a);
+
+  function burst(kind, pos, o = zero) {
+    const layers = BURSTS[kind] || BURSTS.spark, scale = o.scale || 1, count = o.count || 1, dir = o.dir || zero, floor = game.world?.heightAt ? game.world.heightAt(pos.x, pos.z) : 0;
+    for (const L of layers) {
+      const n = Math.max(1, Math.round(L.n * count)), spread = (L.box || 0) * scale + (o.spread || 0);
+      for (let i = 0; i < n; i++) {
+        const a = Math.random() * 6.283, up = rnd(-1, 1), s = Math.sqrt(1 - up * up), sp = rnd(L.speed[0], L.speed[1]) * scale, f = L.push || 0, r = Math.sqrt(Math.random()) * spread, b = Math.random() * 6.283;
+        parts.put(pos.x + Math.cos(b) * r, pos.y + rnd(-0.5, 0.5) * (L.tall || 0) * scale, pos.z + Math.sin(b) * r,
+          Math.cos(a) * s * sp + dir.x * f, up * sp * (L.flat ?? 1) + (L.up || 0) * scale + dir.y * f, Math.sin(a) * s * sp + dir.z * f,
+          L.floor ? { ...L, floor } : L, rnd(L.life[0], L.life[1]), L.size[0] * scale * rnd(0.7, 1.3), L.size[1] * scale, o.color && L.tint !== false ? o.color : L.color);
+      }
+    }
+  }
+  function beam(a, b, o = {}) {
+    const s = strips.beam(a, b, o);
+    if (o.branches) for (let i = 0; i < o.branches; i++) { const t = rnd(0.2, 0.8), len = a.distanceTo(b) * 0.25; P.lerpVectors(a, b, t); Q.set(P.x + rnd(-len, len), P.y + rnd(-len, len * 0.5), P.z + rnd(-len, len)); strips.beam(P, Q, { ...o, branches: 0, width: (o.width ?? 0.16) * 0.5, life: (o.life ?? 0.22) * 0.7, follow: null }); }
+    return s;
+  }
+  // Ground effects. kind: shock, scorch, warn, glyph or puddle.
+  const ring = (pos, o = {}) => decals.ground(o.kind || 'shock', pos, o);
+  // A weapon arc in the air. tilt is the roll of the blade: 0 is flat, positive drops to the right.
+  function slash(pos, yaw, o = {}) {
+    const c = Math.cos(yaw), s = Math.sin(yaw), t = o.tilt || 0, f = o.flip ? -1 : 1;
+    X.set(c * Math.cos(t), Math.sin(t), -s * Math.cos(t)).multiplyScalar(f); Z.set(s, o.pitch || 0, c).normalize();
+    decals.put(o.kind || 'slash', pos.x, pos.y, pos.z, X, Z, { life: 0.26, from: (o.radius || 2.4) * 0.92, ...o });
+  }
+  return { burst, beam, ring, slash, trail: strips.trail, move: decals.move, particles: parts, kinds: () => Object.keys(BURSTS),
+    update(dt) { parts.update(); strips.update(dt); decals.update(); }, clear() { parts.clear(); strips.clear(); decals.clear(); } };
+}
