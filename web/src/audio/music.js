@@ -34,7 +34,7 @@ export function createMusic(E) {
   return { state: st, L, STEP,
     // Call often. `ahead` is how far to write, so a slow frame never leaves a gap.
     update(ahead = 0.35) {
-      const m = st.mode, was = { ...level }; set('calm', { calm: 0.85, fight: 0.28, raid: 0, boss: 0, hush: 0.25 }[m]); set('tune', { calm: 0.85, hush: 0 }[m] || 0, 1.2, 0.8); set('fight', m === 'fight' ? 0.85 : 0, 0.35, 1.6); set('raid', m === 'raid' ? 0.95 : 0, 0.8, 1.6); set('boss', m === 'boss' ? 1 : 0, 0.5, 2); for (const k in level) if (level[k] < was[k]) quiet[k] = E.ctx.currentTime + 6;
+      const m = st.mode, was = { ...level }; set('calm', { calm: 1.35, fight: 0.4, raid: 0, boss: 0, hush: 0.4 }[m]); set('tune', { calm: 1.4, hush: 0 }[m] || 0, 1.2, 0.8); set('fight', m === 'fight' ? 0.85 : 0, 0.35, 1.6); set('raid', m === 'raid' ? 0.95 : 0, 0.8, 1.6); set('boss', m === 'boss' ? 1 : 0, 0.5, 2); for (const k in level) if (level[k] < was[k]) quiet[k] = E.ctx.currentTime + 6;
       const now = E.ctx.currentTime; if (next < now - 0.2) { next = now + 0.06; } while (next < now + ahead) { play(step, next); step++; next += STEP; }
     },
     // A seal answers with the next few notes of the melody.
