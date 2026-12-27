@@ -17,6 +17,13 @@ const GREAT = {
 };
 // What Vael says the first time he falls in each stage. He is harmless then, so nobody reads while dodging.
 const FALLEN = { 1: 'Who is there? I hear so many of you.', 2: 'A child is calling. I cannot find her.', 3: 'Take it out. Please. I cannot put them down.' };
+// Why waking old machines opens a road: said once, after the very first one. And one line when the two of you turn the sky (job 5's Sky Engine), once per level.
+const MACHINE = ['The machine wakes', 'It was built to guide people to the moon. It still knows the way.'];
+const SKY = {
+  'r1-l1': 'You turned the evening on. The stag used to walk at this hour.',
+  'r1-l2': 'They climbed by these stars. The last ones up were carrying children.',
+  'r1-l3': 'For a moment, the hall thinks the moon is still up.',
+};
 
 export function createThreads(game, { later, show, once, save, step }) {
   const kept = () => (save().names ||= []), E = game.events; let lead = null, phase = 1, spoke = 0;
@@ -31,6 +38,8 @@ export function createThreads(game, { later, show, once, save, step }) {
   });
   // Dawn: the Heart speaks first (index.js), then the name.
   E.on('raid:won', () => { if (game.test) return; if (lead && keep(lead)) { const [name, text] = NAMES[lead]; tell({ title: `${lead} was ${name}`, text, seconds: 6 }, step() < 7 ? 6.4 : 2.4); } lead = null; why(); });
+  E.on('puzzle:solved', () => { if (!game.test && once('machine')) tell({ title: MACHINE[0], text: MACHINE[1], seconds: 5 }, 3.5); });
+  E.on('engine:awake', () => { const id = game.flow.sceneId; if (!game.test && SKY[id] && once('sky-' + id)) tell({ text: SKY[id], seconds: 5.5 }, 2.5); });
   E.on('enemies:phase', (e) => { phase = e.phase; });
   E.on('enemies:fallen', () => { if (game.test || spoke >= phase || !FALLEN[phase]) return; spoke = phase; show.tell({ who: 'Vael', text: FALLEN[phase], seconds: 3.6 }); });
   return { pages: () => kept().map((k) => (NAMES[k] ? { id: 'name-' + k, title: NAMES[k][0], text: `${k}. ${NAMES[k][1]}`, place: 'home', placeName: 'Names given back', found: true } : { id: 'great-' + k, title: k, text: GREAT[k] || '', place: '', placeName: 'Those who stayed', found: true })) };
