@@ -25,10 +25,10 @@ float n3(vec3 x){ vec3 p=floor(x),f=fract(x); f=f*f*(3.-2.*f); vec2 uv=p.xy+vec2
 // Cloud panorama. r: sunlight caught, g: sky light caught, b: silver edge, a: cover. Coloured later, so it stays valid while the mood changes.
 export const CLOUDS = PI + N3 + /* glsl */`
 varying vec2 uv0; uniform vec3 sunDir; uniform float cover, drift; uniform vec2 windDir;
-const float LO=900., HI=2300.;
-float shape(vec3 p, int o){ vec3 q=p*.00125; q.xz+=windDir*drift; float h=(p.y-LO)/(HI-LO);
+const float LO=1000., HI=1720.;
+float shape(vec3 p, int o){ vec3 q=p*vec3(.00105,.0024,.00105); q.xz+=windDir*drift; float h=(p.y-LO)/(HI-LO);
   float big=n3(q*.42+9.), f=0., a=.5; vec3 s=q*2.; for(int i=0;i<5;i++){ if(i>=o) break; f+=a*n3(s); s=s*2.07+vec3(3.1,1.7+drift*.3,2.3); a*=.5; }
-  float base=f*.95+big*1.05-1.17; float prof=smoothstep(0.,.12,h)*(1.-smoothstep(.25,1.,h)*(.55+.45*(1.-big)));
+  float base=f*.95+big*1.05-1.17; float prof=smoothstep(0.,.10,h)*(1.-smoothstep(.30,1.,h)*(.70+.30*(1.-big)));
   return clamp((base+cover*.42)*prof*3.4-(1.-prof)*.35,0.,1.); }
 void main(){
   float az=uv0.x*2.*PI, e=uv0.y*uv0.y*PI*.5+.012; vec3 d=vec3(sin(az)*cos(e),sin(e),cos(az)*cos(e));
@@ -36,8 +36,8 @@ void main(){
   const int S=44; float dt=(t1-t0)/float(S), t=t0+dt*atmH(uv0), T=1., sun=0., amb=0., rim=0.; float mu=dot(d,sunDir);
   float hg=mix(.09/pow(1.0225-.3*mu*1.,1.5)*1.,.30/pow(1.49-1.4*mu,1.5),.4)*3.;
   for(int i=0;i<S;i++){ vec3 p=d*t; float k=shape(p,5);
-    if(k>.01){ float od=0.; float st=70.; for(int j=1;j<=5;j++){ od+=shape(p+sunDir*st,3)*st; st*=1.7; }
-      float a=1.-exp(-k*dt*.0052), beer=max(exp(-od*.0055),exp(-od*.0014)*.32), powder=1.-exp(-k*6.); float h=(p.y-LO)/(HI-LO);
+    if(k>.01){ float od=0.; float st=45.; for(int j=1;j<=5;j++){ od+=shape(p+sunDir*st,3)*st; st*=1.7; }
+      float a=1.-exp(-k*dt*.0095), beer=max(exp(-od*.0055),exp(-od*.0014)*.32), powder=1.-exp(-k*6.); float h=(p.y-LO)/(HI-LO);
       sun+=T*a*beer*mix(1.,powder,.45); amb+=T*a*(.35+.65*h); rim+=T*a*beer*hg; T*=1.-a; if(T<.02) break; }
     t+=dt; }
   float far=exp(-t0*.000075)*smoothstep(26000.,16000.,t0); gl_FragColor=vec4(sun,amb,rim,1.-T)*far;

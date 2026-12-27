@@ -13,7 +13,7 @@ float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)
 const AO = DEPTH + /* glsl */`uniform vec2 px; uniform float radius;
 void main(){ float z=viewZ(uv0); if(z>90.){ gl_FragColor=vec4(1.,z,0.,1.); return; } vec3 p=viewPos(uv0,z); vec2 ex=vec2(px.x,0.), ey=vec2(0.,px.y);
   vec3 a=viewPos(uv0+ex,viewZ(uv0+ex))-p,b=p-viewPos(uv0-ex,viewZ(uv0-ex)),c=viewPos(uv0+ey,viewZ(uv0+ey))-p,d=p-viewPos(uv0-ey,viewZ(uv0-ey)); vec3 n=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(d.z)?c:d));
-  float o=0., an=ign(gl_FragCoord.xy)*6.283; vec2 rs=radius/(z*proj.xy)*.5; rs=min(rs,vec2(.16)); for(int i=0;i<10;i++){ float t=(float(i)+.5)/10., r=sqrt(t); float q=an+float(i)*2.4; vec2 u=uv0+vec2(cos(q),sin(q))*r*rs; vec3 v=viewPos(u,viewZ(u))-p; float l=dot(v,v); o+=max(0.,dot(v,n)-.02-.004*z)/(l+.02)*max(0.,1.-l/(radius*radius*1.6))*sqrt(l+.0001); }
+  float o=0., an=ign(gl_FragCoord.xy)*6.283; vec2 rs=radius/(z*proj.xy)*.5; rs=min(rs,vec2(.16)); for(int i=0;i<10;i++){ float t=(float(i)+.5)/10., r=sqrt(t); float q=an+float(i)*2.4; vec2 u=uv0+vec2(cos(q),sin(q))*r*rs; if(u.x<.002||u.x>.998||u.y<.002||u.y>.998) continue; vec3 v=viewPos(u,viewZ(u))-p; float l=dot(v,v); o+=max(0.,dot(v,n)-.02-.004*z)/(l+.02)*max(0.,1.-l/(radius*radius*1.6))*sqrt(l+.0001); }
   gl_FragColor=vec4(mix(clamp(1.-o*.21,0.,1.),1.,smoothstep(45.,90.,z)),z,0.,1.); }`;
 const BLUR = /* glsl */`varying vec2 uv0; uniform sampler2D tex; uniform vec2 px; uniform float mode;
 void main(){ vec4 c=tex0(tex,uv0); float zc=mode<.5?c.g:c.a; vec4 s=c; float w=1.; for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ if(x==0&&y==0) continue; vec4 t=tex0(tex,uv0+vec2(x,y)*px*1.5); float z=mode<.5?t.g:t.a; float k=exp(-abs(z-zc)/(.06*zc+.05)); s+=t*k; w+=k; } s/=w; if(mode<.5) s.g=zc; else s.a=zc; gl_FragColor=s; }`;
@@ -37,7 +37,7 @@ uniform sampler2D tex, aoTex, shaftTex, bloomTex; uniform vec2 px, aoPx, shPx; u
 vec3 aces(vec3 v){ v=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777)*v; vec3 a=v*(v+.0245786)-.000090537, b=v*(.983729*v+.432951)+.238081; return clamp(mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602)*(a/b),0.,1.); }
 vec4 lowRes(sampler2D t,vec2 p,float z,float ch){ vec2 g=uv0/p-.5, b=(floor(g)+.5)*p; vec4 s=vec4(0.); float w=0.; vec2 f=fract(g); for(int i=0;i<4;i++){ vec2 o=vec2(i&1,i>>1); vec4 c=tex0(t,b+o*p); float zz=ch<.5?c.g:c.a; float k=(mix(1.-f.x,f.x,o.x)*mix(1.-f.y,f.y,o.y)+.001)*exp(-abs(zz-z)/(.05*z+.05))+1e-5; s+=c*k; w+=k; } return s/w; }
 void main(){ float z=viewZ(uv0); vec4 s=tex0(tex,uv0); vec3 c=max(s.rgb,0.);
-  if(sharp>0.){ vec3 a=tex0(tex,uv0+vec2(px.x,0.)).rgb,b=tex0(tex,uv0-vec2(px.x,0.)).rgb,d=tex0(tex,uv0+vec2(0.,px.y)).rgb,e=tex0(tex,uv0-vec2(0.,px.y)).rgb; vec3 lo=min(c,min(min(a,b),min(d,e))),hi=max(c,max(max(a,b),max(d,e))); vec3 av=(a+b+d+e)*.25; c=clamp(c+(c-av)*sharp,mix(lo,c,.4),mix(hi,c,.4)); }
+  if(sharp>0.){ vec3 a=tex0(tex,uv0+vec2(px.x,0.)).rgb,b=tex0(tex,uv0-vec2(px.x,0.)).rgb,d=tex0(tex,uv0+vec2(0.,px.y)).rgb,e=tex0(tex,uv0-vec2(0.,px.y)).rgb; vec3 lo=min(c,min(min(a,b),min(d,e))),hi=max(c,max(max(a,b),max(d,e))); vec3 av=(a+b+d+e)*.25; vec3 nl=min(min(a,b),min(d,e)), nh=max(max(a,b),max(d,e)); float lone=clamp(length(max(c-nh,0.)+max(nl-c,0.))/(length(nh-nl)+.02),0.,1.); c=clamp(c+(c-av)*sharp*.7*(1.-lone),min(nl,c),max(nh,c)); }
   if(aoOn>.5){ float o=lowRes(aoTex,aoPx,z,0.).r; float l=dot(c,vec3(.3,.6,.1)); o=mix(o,1.,clamp(s.a,0.,1.)); o=mix(o,1.,smoothstep(.5,2.5,l)*.5); c*=mix(mix(vec3(.10,.14,.20),vec3(1.),o),vec3(o),.55); }
   if(shOn>.5) c+=lowRes(shaftTex,shPx,z,1.).rgb;
   c*=mix(1.,.42,clamp(s.a,0.,1.)); vec3 b=tex0(bloomTex,uv0).rgb; c+=b*bloom; c*=exposure;
@@ -75,7 +75,7 @@ export function createPost(renderer, moods, soft) {
       pre.u.tex.value = picture; pre.u.px.value.set(1 / w, 1 / h); pre.draw(renderer, bD[0]);
       for (let i = 1; i < L; i++) { down.u.tex.value = bD[i - 1].texture; down.u.px.value.set(1 / bD[i - 1].width, 1 / bD[i - 1].height); down.draw(renderer, bD[i]); }
       for (let i = L - 2; i >= 0; i--) { const src = i === L - 2 ? bD[L - 1] : bU[i + 1]; up.u.tex.value = src.texture; up.u.big.value = bD[i].texture; up.u.px.value.set(1 / src.width, 1 / src.height); up.draw(renderer, bU[i]); }
-      F.tex.value = picture; F.bloomTex.value = bU[0].texture; F.px.value.set(1 / w, 1 / h); F.exposure.value = m.exposure * 2.0; F.bloom.value = m.bloom; F.vignette.value = m.vignette; F.sat.value = m.sat; F.contrast.value = m.contrast; F.time.value = soft ? 0 : time; F.sharp.value = q.scale < 0.99 ? 0.6 : 0.28;
+      F.tex.value = picture; F.bloomTex.value = bU[0].texture; F.px.value.set(1 / w, 1 / h); F.exposure.value = m.exposure * 2.0; F.bloom.value = m.bloom; F.vignette.value = m.vignette; F.sat.value = m.sat; F.contrast.value = m.contrast; F.time.value = soft ? 0 : time; F.sharp.value = q.scale < 0.99 ? 0.4 : 0.22;
       renderer.getViewport(vp); const direct = !q.fxaa; if (!direct) { fin.draw(renderer, ldr); fxaa.u.tex.value = ldr.texture; fxaa.u.px.value.set(1 / w, 1 / h); }
       renderer.setRenderTarget(null); renderer.setViewport(rect.x, rect.y, rect.w, rect.h); renderer.setScissor(rect.x, rect.y, rect.w, rect.h); renderer.setScissorTest(true); (direct ? fin : fxaa).draw(renderer, null); renderer.setScissorTest(false);
     },

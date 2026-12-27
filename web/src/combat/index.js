@@ -35,7 +35,7 @@ export function create(game) {
       S.actors.add({ update(dt) { age += dt; if (age < 0) return false; trail ||= fx.trail(pos, { color: 'danger', width: 0.1, life: 0.3, gain: 1.6 }); const k = clamp((age - 0.35) / 0.5, 0, 1); trail.color('danger', 'safe', k); D.set(to.pos.x, to.pos.y + 1.1, to.pos.z).sub(pos); const d = D.length(); if (k > 0) v.lerp(D.setLength(9 + age * 9), 1 - Math.exp(-7 * k * dt)); else v.y -= 7 * dt; pos.addScaledVector(v, dt); if (k > 0.3 && d < 0.8) { done = true; fx.burst('heal', pos, { count: 0.22 }); return true; } return age > 3; }, dispose() { trail?.stop(); } }); }
   }
   const SRC = { team: 'player' };
-  const S = { game, fx, time, status, projectiles, strike, floors, tint }, stage = (S.stage = createStage(S)), perks = (S.perks = createPerks(S)), arts = (S.arts = createArts(S)), melee = createMelee(S), spells = createSpells(game, S); S.melee = melee; S.slip = createSlip(S);
+  const S = { facing: (p) => game.cameras.rigs[p.index].yaw + Math.PI, /* where the player is looking is where everything goes */ floorAt: move.floorAt, game, fx, time, status, projectiles, strike, floors, tint }, stage = (S.stage = createStage(S)), perks = (S.perks = createPerks(S)), arts = (S.arts = createArts(S)), melee = createMelee(S), spells = createSpells(game, S); S.melee = melee; S.slip = createSlip(S);
 
   createUpgrades(game);
   for (const p of game.players) {
@@ -82,7 +82,7 @@ export function create(game) {
   // Holding heavy charges it. A plunge hangs, then drops, and only lands when you do.
   function hold(p, inp, m, dt) {
     if (m.label === 'plunge') { if (!p.struck && !p.grounded) { p.stateTime = Math.min(p.stateTime, 0.3); if (p.stateTime > 0.16) p.vel.y = Math.min(p.vel.y, -23); } else if (!p.struck) p.stateTime = Math.max(p.stateTime, m.at); return; }
-    if (p.state !== 'heavy' || m.label === 'finish' || p.struck || p.classId === 'bonesinger' || !inp.heavy.down || p.stateTime < 0.3 || p.charge >= 1) return; p.stateTime = 0.3; const was = p.charge; p.charge = Math.min(1, p.charge + dt / 0.85); p.yaw = p.wish.len > 0.2 ? turn(p.yaw, p.wish.yaw, 5 * dt) : p.yaw;
+    if (p.state !== 'heavy' || m.label === 'finish' || p.struck || p.classId === 'bonesinger' || !inp.heavy.down || p.stateTime < 0.3 || p.charge >= 1) return; p.stateTime = 0.3; const was = p.charge; p.charge = Math.min(1, p.charge + dt / 0.85); p.yaw = turn(p.yaw, p.aimAt?.alive ? yawTo(p.pos, p.aimAt.pos) : S.facing(p), 6 * dt);
     if ((p.chargeIn = (p.chargeIn || 0) - dt) <= 0) { p.chargeIn = 0.07; fx.gather(p, p.classId, 4 + p.charge * 6, 0.24, 0.35 + p.charge * 0.55); } if (p.charge >= 1 && was < 1) { V.copy(p.pos).y += 1.3; fx.burst('parry', V, { color: p.classId, count: 0.5 }); fx.ring(p.pos, { color: p.classId, radius: 2.2, life: 0.4 }); game.input.rumble(p.index, 0.5, 120); }
   }
   function record(p) { const m = SWING.has(p.state) && !p.bow && p.struck && p.tapeHit !== p.stateId ? melee.moveOf(p) : null; if (m) p.tapeHit = p.stateId; p.tape.push({ t: game.time, x: p.pos.x, y: p.pos.y, z: p.pos.z, yaw: p.yaw, state: p.state, st: p.stateTime, hit: m }); while (p.tape.length && game.time - p.tape[0].t > TAPE) p.tape.shift(); }
@@ -105,6 +105,8 @@ export function create(game) {
       if (act(p, inp)) control = 0; else if ((p.state === 'interact' || p.state === 'build') && t < 0.4) control = 0.2; }
     if (!p.bow) { if (FREE.has(p.state) || free) move.steer(p, dt, control); else if (control) move.steer(p, dt, control, move.RUN * 0.5); }
     const leapt = move.jump(p, inp, dt, FREE.has(p.state) || (p.state === 'dodge' && p.stateTime > 0.3)), hard = move.settle(p, dt); if (leapt) setState(p, 'jump');
+    if (p.state === 'ultimate') { // the power lifts them off the ground, and drops them when it is spent
+      const sp = p.spell, at = sp?.at || 0.45, end = sp?.end || 0.9, u = p.stateTime, up = clamp((u - 0.06) / (at * 0.85), 0, 1), down = clamp((u - at - 0.1) / Math.max(0.1, end - at - 0.14), 0, 1), h = (p.classId === 'bonesinger' ? 0.55 : 0.95) * (1 - (1 - up) ** 3) * (1 - down * down * down); p.pos.y = move.floorAt(p) + h; p.vel.y = 0; p.grounded = h < 0.02; if (h > 0.05) p.lifted = true; else if (p.lifted && u > at) { p.lifted = false; if (p.classId === 'tidecaller') S.blows.splash(p.pos, 0.8, { jet: 0 }); else fx.shape('crown', p.pos, { style: 'shadow', color: 'stone', radius: 1.5, height: 0.7, life: 0.55, from: 0.3 }); if (p.classId !== 'tidecaller') fx.burst('dust', p.pos, { count: 1.8 }); game.cameras.shake(p.index, 0.25); } } else p.lifted = false;
     if (free && !leapt && !SWING.has(p.state) && !CAST.has(p.state) && p.state !== 'dodge' && p.state !== 'parry' && !p.bow && !((p.state === 'interact' || p.state === 'build') && t < 0.4) || (FREE.has(p.state) && !leapt && !p.bow)) {
       if (!p.grounded) setState(p, p.vel.y > 0 && p.air > 0 ? 'jump' : p.air > COYOTE_POSE ? 'fall' : p.state); else if (hard > 7) setState(p, 'land'); else if (!(p.state === 'land' && p.stateTime < 0.14 && p.wish.len < 0.1) && !((p.state === 'interact' || p.state === 'build') && p.stateTime < 0.4)) setState(p, p.wish.len > 0.1 ? 'run' : 'idle');
     }

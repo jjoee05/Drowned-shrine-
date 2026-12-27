@@ -1,13 +1,13 @@
 // Watches real frame time. A step down must prove that it helped; if it did not, it is undone, because then the processor is the limit and
 // a smaller picture only adds blur. Work for the processor (mirrors, shadows, passes) goes before sharpness.
 const LEVELS = [
-  { scale: 1.0, refl: 0.5, every: 4, shafts: true, ao: true, samples: 4, fxaa: false, shadowEvery: 2, slack: 2.4, grass: 1 },
-  { scale: 0.9, refl: 0.5, every: 4, shafts: true, ao: true, samples: 4, fxaa: false, shadowEvery: 2, slack: 2.4, grass: 1 },
-  { scale: 0.8, refl: 0.4, every: 4, shafts: true, ao: true, samples: 4, fxaa: false, shadowEvery: 2, slack: 2.6, grass: 0.85 },
-  { scale: 0.8, refl: 0.35, every: 8, shafts: true, ao: true, samples: 2, fxaa: true, shadowEvery: 2, slack: 3, grass: 0.7 },
-  { scale: 0.8, refl: 0.33, every: 12, shafts: true, ao: true, samples: 0, fxaa: true, shadowEvery: 3, slack: 3.4, grass: 0.55 },
-  { scale: 0.7, refl: 0.3, every: 12, shafts: false, ao: true, samples: 0, fxaa: true, shadowEvery: 3, slack: 3.6, grass: 0.45 },
-  { scale: 0.62, refl: 0.25, every: 16, shafts: false, ao: false, samples: 0, fxaa: true, shadowEvery: 4, slack: 4, grass: 0.35 },
+  { scale: 1.0, refl: 0.5, every: 3, shafts: true, ao: true, samples: 4, fxaa: false, shadowEvery: 2, slack: 2.4, grass: 1 },
+  { scale: 0.9, refl: 0.5, every: 3, shafts: true, ao: true, samples: 4, fxaa: false, shadowEvery: 2, slack: 2.4, grass: 1 },
+  { scale: 0.8, refl: 0.4, every: 3, shafts: true, ao: true, samples: 4, fxaa: false, shadowEvery: 2, slack: 2.6, grass: 0.85 },
+  { scale: 0.8, refl: 0.35, every: 4, shafts: true, ao: true, samples: 2, fxaa: true, shadowEvery: 2, slack: 3, grass: 0.7 },
+  { scale: 0.8, refl: 0.33, every: 6, shafts: true, ao: true, samples: 0, fxaa: true, shadowEvery: 3, slack: 3.4, grass: 0.55 },
+  { scale: 0.7, refl: 0.3, every: 6, shafts: false, ao: true, samples: 0, fxaa: true, shadowEvery: 3, slack: 3.6, grass: 0.45 },
+  { scale: 0.62, refl: 0.25, every: 8, shafts: false, ao: false, samples: 0, fxaa: true, shadowEvery: 4, slack: 4, grass: 0.35 },
 ];
 const KEY = 'drowned-shrine-quality-2';
 export function createQuality(locked) {
