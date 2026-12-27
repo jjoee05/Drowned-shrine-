@@ -1,0 +1,94 @@
+// The height field. Baked once per level to a 1 m grid; the visible mesh uses the same grid and the same triangles, so feet always touch.
+import { fbm, noise } from '../core/art.js';
+const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const mix = (a, b, t) => a + (b - a) * t;
+export const STEP = 0.16; // stair riser
+
+// What lies beyond the walkable shape. d = metres past the edge, H = height of the nearest ground.
+const EDGE = {
+  lake: (x, z, d, H, W, s) => { const far = sm(48, 100, d + fbm(x * 0.03, z * 0.03, { seed: s, octaves: 3 }) * 26); return mix(mix(H, W - 2.6, sm(0.2, 5, d)), W + 3 + far * 15 * fbm(x * 0.02, z * 0.02, { seed: s + 5, octaves: 4 }), far); },
+  marsh: (x, z, d, H, W, s) => {
+    const n = fbm(x * 0.028, z * 0.028, { seed: s, octaves: 3 }), land = sm(0.55, 0.64, n), far = sm(26, 66, d);
+    const bed = mix(H, W - 1.1 - 0.5 * n, sm(0.1, 3.4, d)), bank = H + (1 - Math.exp(-d / 9)) * 3.4 * n + (fbm(x * 0.09, z * 0.09, { seed: s + 9, octaves: 3 }) - 0.5) * sm(1, 6, d) * 1.6;
+    return mix(bed, bank, land * sm(0, 2, d)) * (1 - far) + far * (3 + 17 * fbm(x * 0.02, z * 0.02, { seed: s + 5, octaves: 4 }));
+  },
+  cliff: (x, z, d0, H, W, s) => {
+    const d = Math.max(0, d0 - 2.6 * sm(0.4, 3, d0) * (1 - Math.abs(fbm(x * 0.13 + 7, z * 0.13, { seed: s + 11, octaves: 3 }) * 2 - 1) * 1.9));
+    const n = fbm(x * 0.022, z * 0.022, { seed: s, octaves: 3 }), up = sm(0.47, 0.53, n), r = fbm(x * 0.12, z * 0.12, { seed: s + 3, octaves: 4 });
+    const e = sm(0.3, 2.6 + r * 3, d), step2 = sm(6 + r * 5, 9 + r * 6, d), drop = mix(H, Math.max(W - 2, H - 15 - 5 * r), e), rise = H + e * (5.5 + 3 * r) + step2 * (6 + 6 * r) + sm(18, 50, d) * 16 * r;
+    return mix(drop, rise, up);
+  },
+  hall: (x, z, d0, H, W, s) => { const d = Math.max(0, d0 - 1.7 * sm(0.5, 2, d0) * fbm(x * 0.3, z * 0.3, { seed: s + 11, octaves: 3 })); return H + sm(0.6, 2.4, d) * 17 + (fbm(x * 0.15, z * 0.15, { seed: s, octaves: 3 }) - 0.5) * sm(1, 3, d) * 3; },
+  pool: (x, z, d, H, W, s) => { const r = fbm(x * 0.05, z * 0.05, { seed: s, octaves: 4 }); return H + sm(1, 7, d) * (0.9 + r * 1.2) + sm(9, 40, d) * 20 * r * (1 - Math.exp(-(x * x) / 1400) * (z < 0 ? 1 : 0.3)) - (z < 0 ? sm(7, 26, d) * Math.exp(-(x * x) / 1400) * 5 : 0); },
+};
+
+export function createField(L) {
+  const A = Object.entries(L.areas).map(([id, a]) => ({ id, ...a })), by = Object.fromEntries(A.map((a) => [a.id, a]));
+  const links = L.links.map(([p, q, w, o = {}]) => {
+    const a = by[p], b = by[q], dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz), t0 = Math.min(0.45, (a.r - 1) / len), t1 = Math.max(0.55, 1 - (b.r - 1) / len);
+    return { a, b, w, len, dx: dx / len, dz: dz / len, t0, t1, stair: !!o.stair, boards: !!o.boards, key: p + '-' + q, bend: o.stair || o.boards ? 0 : Math.min(5, len * 0.07) * (p.length % 2 ? 1 : -1) };
+  });
+  const seed = L.seed, W = L.water;
+  // Sideways distance to a link. Unstaired paths curve gently so no path is a straight line.
+  const q = { t: 0, side: 0, cx: 0, cz: 0, d: 0 };
+  function onLink(k, x, z) {
+    const px = x - k.a.x, pz = z - k.a.z; let t = Math.min(1, Math.max(0, (px * k.dx + pz * k.dz) / k.len));
+    const b = Math.sin(t * Math.PI) * k.bend; q.t = t; q.cx = k.a.x + k.dx * k.len * t - k.dz * b; q.cz = k.a.z + k.dz * k.len * t + k.dx * b;
+    q.side = Math.hypot(x - q.cx, z - q.cz); q.d = q.side - k.w; return q;
+  }
+  const linkY = (k, t) => { const u = Math.min(1, Math.max(0, (t - k.t0) / (k.t1 - k.t0))); return mix(k.a.y, k.b.y, k.stair ? u : u * u * (3 - 2 * u)); };
+  // Signed distance to the walkable shape, negative inside.
+  function edge(x, z) { let m = 1e9; for (const a of A) m = Math.min(m, Math.hypot(x - a.x, z - a.z) - a.r); for (const k of links) m = Math.min(m, onLink(k, x, z).d); return m; }
+  // Keep a walker on the walkable shape: slide it back towards the nearest part.
+  function confine(pos, margin) {
+    let m = 1e9, cx = 0, cz = 0, r = 0;
+    for (const a of A) { const d = Math.hypot(pos.x - a.x, pos.z - a.z) - a.r; if (d < m) { m = d; cx = a.x; cz = a.z; r = a.r; } }
+    if (m <= margin) return;
+    for (const k of links) { onLink(k, pos.x, pos.z); if (q.d < m) { m = q.d; cx = q.cx; cz = q.cz; r = k.w; } }
+    if (m <= margin) return;
+    const dx = pos.x - cx, dz = pos.z - cz, l = Math.hypot(dx, dz) || 1, R = r + margin; pos.x = cx + dx / l * R; pos.z = cz + dz / l * R;
+  }
+  // Grid bounds
+  let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const a of A) { x0 = Math.min(x0, a.x - a.r); x1 = Math.max(x1, a.x + a.r); z0 = Math.min(z0, a.z - a.r); z1 = Math.max(z1, a.z + a.r); }
+  const pad = L.style === 'hall' ? 12 : 56, nx = Math.ceil((x1 - x0 + pad * 2) / 48) * 48, nz = Math.ceil((z1 - z0 + pad * 2) / 48) * 48; x0 = Math.floor((x0 + x1) / 2 - nx / 2); z0 = Math.floor((z0 + z1) / 2 - nz / 2);
+  const vx = nx + 1, vz = nz + 1, H = new Float32Array(vx * vz), info = new Float32Array(vx * vz * 4); // info: path, wet, grass, edge distance
+  const E = EDGE[L.style];
+  for (let j = 0; j < vz; j++) for (let i = 0; i < vx; i++) {
+    const x = x0 + i, z = z0 + j; let m = 1e9, path = 0, flat = 0;
+    const ds = []; for (const a of A) { const d = Math.hypot(x - a.x, z - a.z) - a.r; ds.push(a.flat && d < -1 ? d - 6 : d, a.y); m = Math.min(m, d); if (a.flat) flat = Math.max(flat, 1 - sm(-2.5, 0, d)); }
+    for (const k of links) { onLink(k, x, z); if (q.t > k.t0 * 0.3 && q.t < 1) ds.push(q.d, linkY(k, q.t)); else ds.push(q.d + 3, linkY(k, q.t)); m = Math.min(m, q.d); if (!k.boards || q.t < k.t0 + 0.02 || q.t > k.t1 - 0.02) path = Math.max(path, 1 - sm(k.w * 0.35, k.w * 0.95, q.side + (noise(x * 0.5, z * 0.5, seed) - 0.5) * 1.4)); }
+    let w = 0, y = 0; for (let n = 0; n < ds.length; n += 2) { const g = Math.exp(-Math.max(ds[n] < -6 ? -7 : 0, ds[n] + 1 - Math.max(0, m)) * 0.9); w += g; y += g * ds[n + 1]; } y /= w;
+    const d = Math.max(0, m), roll = (fbm(x * 0.07, z * 0.07, { seed: seed + 2, octaves: 3 }) - 0.5) * 1.1 * (1 - flat) * sm(0.5, -6, m) * (1 - path * 0.7) * (L.kind === 'level' && L.style !== 'hall' ? 1 : 0.3);
+    let h = d > 0 ? E(x, z, d, y, W, seed) : y; h += roll;
+    for (const k of links) if (k.boards) { onLink(k, x, z); const g = sm(k.t0 + 1 / k.len, k.t0 + 4 / k.len, q.t) * sm(k.t1 - 1 / k.len, k.t1 - 4 / k.len, q.t) * sm(k.w + 6, k.w + 1.5, q.side); if (g > 0) { let inA = 1e9; for (const a of A) inA = Math.min(inA, Math.hypot(x - a.x, z - a.z) - a.r); h = mix(h, Math.min(h, W - 0.75 - 0.3 * noise(x * 0.3, z * 0.3, 4)), g * sm(-0.8, 1.2, inA)); } }
+    const o = j * vx + i; H[o] = h; info[o * 4] = path; info[o * 4 + 3] = m;
+  }
+  const at = (i, j) => H[Math.min(vz - 1, Math.max(0, j)) * vx + Math.min(vx - 1, Math.max(0, i))];
+  for (let j = 0; j < vz; j++) for (let i = 0; i < vx; i++) {
+    const o = j * vx + i, h = H[o], gx = (at(i + 1, j) - at(i - 1, j)) / 2, gz = (at(i, j + 1) - at(i, j - 1)) / 2, sl = Math.hypot(gx, gz), x = x0 + i, z = z0 + j, n = fbm(x * 0.06, z * 0.06, { seed: seed + 7, octaves: 3 });
+    let wet = 1 - sm(0.05, 0.9, h - W); if (L.style === 'hall') wet = sm(0.6, 0.75, n);
+    info[o * 4 + 1] = wet;
+    let g = sm(0.35, 0.56, n + 0.12) * (1 - info[o * 4] * 0.97) * (1 - sm(0.55, 0.95, sl)) * sm(0.12, 0.5, h - W); if (L.style === 'hall' || L.style === 'pool') g *= 0; g *= 1 - (L.kind === 'home' ? 1 - sm(8, 13, Math.hypot(x, z)) : 0);
+    for (const a of A) if (a.flat) g *= mix(0.12, 1, sm(a.r - 4, a.r + 1, Math.hypot(x - a.x, z - a.z)));
+    for (const b of L.buildNodes || []) g *= sm(1.6, 2.4, Math.hypot(x - b.x, z - b.z)); info[o * 4 + 2] = g;
+  }
+  const decks = []; // { x, z, hx, hz, yaw, y0, y1, step } ramps and bridges that stand above the ground
+  // Same diagonal as the mesh in terrain.js
+  function ground(x, z) {
+    const fx = Math.min(nx - 1e-3, Math.max(0, x - x0)), fz = Math.min(nz - 1e-3, Math.max(0, z - z0)), i = fx | 0, j = fz | 0, u = fx - i, v = fz - j, o = j * vx + i;
+    const a = H[o], b = H[o + 1], c = H[o + vx], e = H[o + vx + 1]; return u + v <= 1 ? a + (b - a) * u + (c - a) * v : e + (c - e) * (1 - u) + (b - e) * (1 - v);
+  }
+  function heightAt(x, z) {
+    let g = ground(x, z);
+    for (const k of decks) {
+      const dx = x - k.x, dz = z - k.z, s = Math.sin(k.yaw), c = Math.cos(k.yaw), lx = dx * c - dz * s, lz = dx * s + dz * c;
+      if (Math.abs(lx) > k.hx || Math.abs(lz) > k.hz) continue;
+      const t = (lz + k.hz) / (2 * k.hz); let y = mix(k.y0, k.y1, t) + (k.arch || 0) * Math.sin(t * Math.PI); if (k.step) y = k.y0 + Math.sign(k.y1 - k.y0) * k.step * Math.min(k.count, Math.floor(t * k.count) + 1);
+      g = Math.max(g, y);
+    }
+    return g;
+  }
+  const infoAt = (x, z, c) => { const i = Math.round(x - x0), j = Math.round(z - z0); return i < 0 || j < 0 || i >= vx || j >= vz ? (c === 3 ? 99 : 0) : info[(j * vx + i) * 4 + c]; };
+  const slopeAt = (x, z) => Math.hypot(ground(x + 0.7, z) - ground(x - 0.7, z), ground(x, z + 0.7) - ground(x, z - 0.7)) / 1.4;
+  return { noReflect: (o) => o, L, areas: A, by, links, x0, z0, nx, nz, vx, vz, H, info, decks, ground, heightAt, infoAt, slopeAt, edge, confine, onLink, linkY };
+}
