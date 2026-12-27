@@ -89,7 +89,7 @@ export default function shadow(game, spec, root) {
     if (phase === 'rise' && clock > 0.22 * T + 1.6) { phase = 'play'; } lampUpdate(dt); railUpdate(dt); stripUpdate(dt); mothUpdate(dt); const done = wispUpdate(dt);
     // crossed with empty hands: say why nothing happened
     if (phase === 'play' && !solved) { const z = -RZ * from(), far = wisps.some((w) => w.live && !w.done && w.by < 0); if (far) kit.pl.forEach((l, i) => { if (!kit.act[i] && l.y > H - 0.4 && Math.hypot(l.x, l.z - z) < 1.5) kit.act[i] = LEFT; }); }
-    if (phase === 'play' && done >= NEED[stage] && !solved) { if (stage === 2) { solved = true; kit.celebrate(0, -RZ, 1); } else { phase = 'fall'; clock = 0; kit.fx('light', kit.toWorld(0, 0, H), { color: 'safe', radius: 9, life: 1.5 }); } }
+    if (phase === 'play' && done >= NEED[stage] && !solved) { if (stage === 2) { solved = true; lamp.by = -1; kit.celebrate(0, -RZ, 1); } else { phase = 'fall'; clock = 0; kit.fx('light', kit.toWorld(0, 0, H), { color: 'safe', radius: 9, life: 1.5 }); } }
     if (phase === 'fall' && clock > 1.1) { posts.forEach((p) => (p.rose = false)); set(stage + 1); }
   }
   // ---- plays it the way two people would, for the automated check

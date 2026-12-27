@@ -38,7 +38,7 @@ export function create(game) {
   // The sun, fog and sky belong to this module. Lights that a level made for itself are switched off here unless light.userData.keep is true.
   // Distant mountain meshes stay out of the mirror, so the water can show the drowned city there instead.
   function adopt() {
-    adopted = game.world.level; grass = 0; tide.reset(); lod.forget(); batch.forget(); const L = adopted, a = L.spawns?.[0], e = L.moon || L.exit; if (a && e) moods.aimMoon(e.x - a.x, e.z - a.z, L.moon?.height); game.scene.background = null; game.scene.fog = fog; dressing?.dispose(); dressing = null;
+    adopted = game.world.level; quality.settle(); grass = 0; tide.reset(); lod.forget(); batch.forget(); const L = adopted, a = L.spawns?.[0], e = L.moon || L.exit; if (a && e) moods.aimMoon(e.x - a.x, e.z - a.z, L.moon?.height); game.scene.background = null; game.scene.fog = fog; dressing?.dispose(); dressing = null;
     game.world.root.traverse((o) => { if (!o.userData.keep && (o.isDirectionalLight || o.isHemisphereLight || o.isAmbientLight)) { o.visible = false; o.castShadow = false; } else if (o.name === 'mountains') o.layers.set(NO_REFLECT); });
     rims?.(); rims = roofLight(game.world.root); dressing = dressPlaceholders(game, api);
   }
@@ -63,10 +63,11 @@ export function create(game) {
       draw(views, dt);
     },
   };
+  const spare = [glow()].map((m) => new THREE.Mesh(new THREE.BoxGeometry(), m)); // surfaces that first appear during play
   function warm() {
     if (adopted !== game.world.level) adopt(); if (game.scene.fog !== fog) game.scene.fog = fog; game.scene.background = null;
     moods.update(0); sky.update(0, time); game.scene.environment = sky.env; sun.light.color.copy(moods.now.sun); game.scene.updateMatrixWorld(); lights.gather(0); batch.ready();
-    return prepare.start([sky.mirrorDome]);
+    return prepare.start([sky.mirrorDome, ...spare]);
   }
   const two = [null, null], folk = (i) => { two[0] = game.players[i].pos; two[1] = game.players[1 - i].pos; return two; }; // this view's own player first
   function draw(views, dt) {

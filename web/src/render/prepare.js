@@ -22,21 +22,29 @@ export function createPreparer(game, renderer, noReflect, pair) {
       split(o); once(o); if (pair.ok) hook(o);
       const list = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of list) {
         if (m.transparent && m.side === THREE.DoubleSide && !m.forceSinglePass) m.forceSinglePass = true; // otherwise built twice and drawn twice
-        const a = o.geometry?.attributes || {}, k = [m.uuid, o.isInstancedMesh, !!o.instanceColor, o.isSkinnedMesh, !!a.color && a.color.itemSize, !!a.tangent, !!a.normal, !!o.geometry?.morphAttributes?.position, o.receiveShadow].join(); if (!seen.has(k)) seen.set(k, o); }
+        const a = o.geometry?.attributes || {}, k = [m.uuid, o.isInstancedMesh, !!o.instanceColor, o.isSkinnedMesh, !!a.color && a.color.itemSize, !!a.tangent, !!a.normal, !!o.geometry?.morphAttributes?.position, o.receiveShadow, o.castShadow && (o.customDepthMaterial?.uuid || 1)].join(); if (!seen.has(k)) seen.set(k, o); }
     }; game.scene.traverse(look); for (const o of extra) look(o); return [...seen.values()];
   }
   const plain = THREE.Object3D.prototype.onBeforeRender, here = new THREE.Vector3(), eye = new THREE.Vector3();
   // Meshes that choose their own detail by distance get the nearer of the two cameras.
   const hook = (o) => { const f = o.onBeforeRender; if (f === plain || f.paired) return; const g = function (r, s, cam, ...rest) { let c = cam; if (pair.on && pair.cams[1]) { here.setFromMatrixPosition(o.matrixWorld); const a = eye.setFromMatrixPosition(pair.cams[0].matrixWorld).distanceToSquared(here); if (eye.setFromMatrixPosition(pair.cams[1].matrixWorld).distanceToSquared(here) < a) c = pair.cams[1]; } f.call(this, r, s, c, ...rest); }; g.paired = true; o.onBeforeRender = g; };
   const build = (object, light, screen) => { pair.on = pair.ok && light === game.scene; const before = renderer.getRenderTarget(); renderer.setRenderTarget(screen ? null : dot); renderer.compile(object, screen === undefined ? camera : camera, light); renderer.setRenderTarget(before); pair.on = false; };
+  // The shadow picture uses other, smaller shaders. Three picks them while drawing; this makes the same choice early.
+  const SIDE = { [THREE.FrontSide]: THREE.BackSide, [THREE.BackSide]: THREE.FrontSide, [THREE.DoubleSide]: THREE.DoubleSide }, casts = new Map();
+  function shadow(o) {
+    const m = o.material; if (!o.castShadow || !o.isMesh || Array.isArray(m)) return; const side = m.shadowSide ?? SIDE[m.side], cut = m.alphaTest > 0 || !!m.alphaMap || !!(m.map && m.alphaTest > 0), own = o.customDepthMaterial;
+    const key = [own?.uuid, side, cut && m.uuid, o.isInstancedMesh, !!o.instanceColor, o.isSkinnedMesh].join(); let d = own || casts.get(key); if (!d) casts.set(key, (d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }))); else if (!own) return;
+    d.side = side; d.alphaTest = m.alphaTest; d.alphaMap = m.alphaMap || null; d.map = m.map || null; o.material = d; const fog = game.scene.fog; game.scene.fog = null; try { const was = pair.on; pair.on = false; const before = renderer.getRenderTarget(); renderer.setRenderTarget(dot); renderer.compile(o, camera, game.scene); renderer.setRenderTarget(before); pair.on = was; } finally { o.material = m; game.scene.fog = fog; }
+  }
   async function settle(first) { // wait until every shader asked for since `first` is finished
     const t = performance.now(); for (;;) { let open = 0; const P = renderer.info.programs; for (let i = first; i < P.length; i++) if (!P[i].isReady()) open++; if (!open || performance.now() - t > PATIENCE) return performance.now() - t; await pause(4); }
   }
   api.late = () => { let n = 0; for (const p of renderer.info.programs) if (!held.has(p)) n++; return api.ready ? n : 0; }; // shaders built during play: should be 0
+  api.lateNames = () => renderer.info.programs.filter((p) => !held.has(p)).map((p) => [p.name, p.cacheKey.length, p.cacheKey.slice(0, 40), p.cacheKey.slice(-90)].join(' | '));
   api.materials = () => { const all = new Set(twins.values()); game.scene.traverse((o) => { for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) all.add(m); }); return all; };
   api.cancel = () => { run++; api.ready = false; };
   api.start = async (extra, finish) => {
-    const mine = ++run; api.ready = false; const jobs = [...passes.map((p) => () => build(p.scene, p.scene, p.screen)), ...collect(extra).map((o) => () => build(o, game.scene, false))]; let slept = performance.now();
+    const mine = ++run; api.ready = false; casts.clear(); const jobs = [...passes.flatMap((p) => p.screen ? [() => build(p.scene, p.scene, true), () => build(p.scene, p.scene, false)] : [() => build(p.scene, p.scene, false)]), ...collect(extra).flatMap((o) => o.castShadow ? [() => build(o, game.scene, false), () => shadow(o)] : [() => build(o, game.scene, false)])]; let slept = performance.now();
     for (let i = 0; i < jobs.length; i += AT_ONCE) {
       const first = renderer.info.programs.length; for (let k = i; k < Math.min(jobs.length, i + AT_ONCE); k++) jobs[k]();
       if (renderer.info.programs.length > first) { const ms = await settle(first); if (ms > 400) { api.slowest.push([Math.round(ms), renderer.info.programs[first]?.name || jobs.length + ':' + i]); } window.__tell?.(`step Shaders ${Math.min(jobs.length, i + AT_ONCE)} of ${jobs.length}`); }
