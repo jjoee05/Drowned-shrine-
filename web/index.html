@@ -1,12 +1,22 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>The Drowned Shrine</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script>
-<style>html,body{margin:0;height:100%;background:#07131a;overflow:hidden;font-family:Georgia,serif;color:#eef4ee}
+<style>html,body,*{cursor:none!important;touch-action:none}html,body{margin:0;height:100%;background:#07131a;overflow:hidden;font-family:Georgia,serif;color:#eef4ee}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}#ui{position:fixed;inset:0;pointer-events:none}</style>
 </head><body><canvas id="view"></canvas><div id="ui"></div>
 <script>
 // If the game cannot start, say why on the television instead of staying black.
+// Controllers. In the Xbox app they arrive from the app itself (xbox/Pads.cs); in a normal browser from the browser.
+{ try { navigator.gamepadInputEmulation = 'gamepad'; } catch {}
+  const web = navigator.getGamepads?.bind(navigator), BIT = [4, 8, 16, 32, 1024, 2048, 0, 0, 2, 1, 4096, 8192, 64, 128, 256, 512]; let mine = null; // Windows.Gaming.Input bits in standard pad order
+  const off = [];
+  navigator.getGamepads = () => mine || (web ? web() : []);
+  window.chrome?.webview?.addEventListener('message', (e) => { if (typeof e.data !== 'string' || !e.data.startsWith('pads')) return;
+    mine = e.data.split('|').slice(1).map((t, i) => { if (t === '-') return null; const v = t.split(';').map(Number), b = v[0];
+      return { index: i, id: 'Xbox', connected: true, mapping: 'standard', axes: [v[1], v[2], v[3], v[4]], buttons: BIT.map((m, k) => { const x = k === 6 ? v[5] : k === 7 ? v[6] : b & m ? 1 : 0; return { value: x, pressed: k === 6 || k === 7 ? x > 0.3 : x > 0, touched: x > 0 }; }),
+        vibrationActuator: { playEffect(_, o) { clearTimeout(off[i]); __tell('rumble ' + i + ' ' + (o.strongMagnitude || 0).toFixed(2) + ' ' + (o.weakMagnitude || 0).toFixed(2)); off[i] = setTimeout(() => __tell('rumble ' + i + ' 0 0'), o.duration || 100); return Promise.resolve('complete'); } } }; }); });
+  for (const n of ['wheel', 'touchmove', 'gesturestart', 'contextmenu']) addEventListener(n, (e) => e.preventDefault(), { passive: false }); }
 // Times every graphics program the console has to build, because that is what makes the first start slow.
 { const G = window.WebGL2RenderingContext?.prototype, src = new WeakMap(), of = new WeakMap(), list = window.__shaders = []; let live = 0, said = 0;
   if (G) { const ss = G.shaderSource, at = G.attachShader, ln = G.linkProgram, gp = G.getProgramParameter;
