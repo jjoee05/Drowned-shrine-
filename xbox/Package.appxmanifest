@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" IgnorableNamespaces="uap mp">
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:mp="http://schemas.microsoft.com/appx/2014/phone/manifest" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities" IgnorableNamespaces="uap mp rescap">
   <Identity Name="DrownedShrine.Dev" Publisher="CN=DrownedShrineDev" Version="1.0.0.0" />
   <mp:PhoneIdentity PhoneProductId="7b1c2e54-3e0b-4c55-9d0e-5a7c7a3d1f10" PhonePublisherId="00000000-0000-0000-0000-000000000000"/>
   <Properties><DisplayName>The Drowned Shrine</DisplayName><PublisherDisplayName>Drowned Shrine Dev</PublisherDisplayName><Logo>Assets\StoreLogo.png</Logo></Properties>
@@ -8,5 +8,5 @@
   <Applications><Application Id="App" Executable="$targetnametoken$.exe" EntryPoint="DrownedShrine.App">
     <uap:VisualElements DisplayName="The Drowned Shrine" Description="Split-screen fantasy adventure" Square150x150Logo="Assets\Square150.png" Square44x44Logo="Assets\Square44.png" BackgroundColor="#07131a"><uap:DefaultTile Wide310x150Logo="Assets\Wide310.png"/><uap:SplashScreen Image="Assets\Splash.png" BackgroundColor="#07131a"/></uap:VisualElements>
   </Application></Applications>
-  <Capabilities><Capability Name="internetClient" /></Capabilities>
+  <Capabilities><Capability Name="internetClient" /><rescap:Capability Name="expandedResources" /></Capabilities>
 </Package>
