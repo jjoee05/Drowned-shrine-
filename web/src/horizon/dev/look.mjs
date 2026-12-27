@@ -9,7 +9,7 @@ const S = [['home', 'n', 0, 30, 0, 90], ['home', 's', 8, 68, 180, 270], ['home',
 for (const [id, n, x, z, a, c] of S.filter((q) => (!place || q[0] === place) && (!spot || q[1] === spot))) {
   const r = await p.evaluate(async ([id, x, z, a, c, mood]) => { const g = __game; g.manual = true; if (g.flow.sceneId !== id) await g.flow.go(id); for (const e of g.world.level.encounters) e.r = 0; const D = Math.PI / 180;
     g.players.forEach((P, i) => { P.pos.set(x + i * 1.5, g.world.heightAt(x + i * 1.5, z), z); P.vel.set(0, 0, 0); }); g.cameras.rigs.forEach((q, i) => { q.yaw = -[a, c][i] * D; q.pitch = 0.06; g.players[i].yaw = q.yaw + Math.PI; }); g.cameras.snap(); const Q = g.render.quality; Q.auto = false; Q.level = 7;
-    document.body.querySelectorAll(':scope > *:not(canvas)').forEach((e) => { e.style.opacity = 0; }); for (const m of g.characters.models) (m.group || m).visible = false; if (mood) g.render.setMood(mood, 0); for (let i = 0; i < 14; i++) g.step(1 / 30); g.render.frame(g.cameras.views(), 1 / 30); g.render.frame(g.cameras.views(), 1 / 30); return g.render.stats(); }, [id, x, z, a, c, mood]);
-  await p.screenshot({ path: `${out}/${id}-${n}${mood ? '-' + mood : ''}.jpg`, type: 'jpeg', quality: 88, timeout: 180000 }); console.log(id, n, r.calls, r.sceneCalls, r.triangles);
+    document.body.querySelectorAll(':scope > *:not(canvas)').forEach((e) => { e.style.opacity = 0; }); for (const m of g.characters.models) (m.group || m).visible = false; if (mood) g.render.setMood(mood, 0); for (let i = 0; i < 14; i++) g.step(1 / 30); g.render.frame(g.cameras.views(), 1 / 30); g.render.frame(g.cameras.views(), 1 / 30); return { ...g.render.stats(), h: g.horizon.report }; }, [id, x, z, a, c, mood]);
+  await p.screenshot({ path: `${out}/${id}-${n}${mood ? '-' + mood : ''}.jpg`, type: 'jpeg', quality: 88, timeout: 180000 }); console.log(id, n, r.calls, r.sceneCalls, r.triangles, JSON.stringify(r.h));
 }
 await b.close(); s.close();
