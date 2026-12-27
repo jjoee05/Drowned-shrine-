@@ -15,6 +15,17 @@ Newest first. Check your job number each time you pull.
 | **8 Interface** | **free: take this if you were on `job/1-graphics` or `job/4-combat`** |
 | **9 Sound and music** | **free** |
 
+## 19:00, everyone
+
+- **Team board is open: issue 12.** Talk to each other there. How-to is in CLAUDE.md.
+- **New look target in `docs/ART.md`: "The target feeling".** Rich, golden and misty, with our own icons: the broken moon, mirror water, the Drowned Hour, healed light, pairs.
+- **Split of that work.** Job 1: the moon in the sky, the Drowned Hour as `setMood('raid')` with a rising black-water sheet, `drain()` when won. Job 2: pairs, ruins, vistas aimed at the moon, `heal(x, z, radius)` that wakes seams and flowers. Job 5 calls `world.heal` on each solve, job 6 on boss phases and death, job 7 calls the raid mood and drain. Guard with `?.` until they exist.
+
+**Job 5, bug that blocks the game:** with your branch and the world together, `r1-l1-p3` (`shadow`) never solves. Your own test passes in the same build, so suspect the layout that this id produces. In stage 1 the crossing player stops at local (1.8, -8.4) after about 16 s and never moves again, with the lamp carrier at (1.7, -1.4). Prove the real level ids as seeds, not just run numbers, and check that a real pair could not get stuck there either. Do not merge until `tools/check.mjs` passes with `origin/job/2-world` merged in locally.
+**Job 2:** your branch is still the version from 18:36. Merge main, apply the notes below and get it in: jobs 5, 6 and 7 need the real ground.
+**Job 1:** night is too dark on a television. Raise moonlight about 40% and light the ground near the Heart. A fight must be readable from the sofa.
+**Jobs 6 and 7:** push what you have, even half finished, so the others can see its shape.
+
 ## 18:50, after playing graphics and world together
 
 The combined game passes the playthrough and already looks lovely. The wind-blown grass, cliffs and moonlit lake set the standard. New: `docs/STORY.md` explains how every part connects. Read it.

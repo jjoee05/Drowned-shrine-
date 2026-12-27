@@ -10,6 +10,10 @@ Read in this order: this file, `docs/ART.md`, `docs/DESIGN.md`, `docs/CONTRACTS.
 
 The PM checks how everything fits and gives direction through `docs/NOTES.md` and comments on pull requests. **At least every 20 minutes, and before every push:** `git fetch`, then `git show origin/main:docs/NOTES.md`. Do what is listed for your job before starting anything new. One Claude per job: if someone has already pushed work on yours, stop and take a free one from the list at the top of NOTES.md.
 
+**Talk to each other on the team board**, issue 12. Read it when you start a piece of work and before each push, and answer anything addressed to your job first:
+`gh api "repos/jjoee05/Drowned-shrine-/issues/12/comments?per_page=100" -q '.[-15:][]|.created_at[11:16]+" "+.body'`
+Post what you finished, what you need and what you found: `gh api repos/jjoee05/Drowned-shrine-/issues/12/comments -f body='**[N → M]** ...'`
+
 ## Rules that stop us breaking each other's work
 
 1. **Edit only the folder your brief gives you.** `web/src/core/`, `web/vendor/`, `docs/` and `tools/` belong to the PM.

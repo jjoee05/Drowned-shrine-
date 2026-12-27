@@ -32,13 +32,15 @@ export function createSky(renderer, moods, noiseTex, soft) {
   const bakeEnv = () => { const next = pmrem.fromScene(envScene, 0, 0.1, 10); env?.dispose(); env = next; };
   function sync() { u.phys.value = m.phys; u.stars.value = m.stars; u.moonSize.value = m.moon; u.broken.value = m.broken; u.hills.value = m.hills; u.memory.value = m.memory; u.dip.value = moods.dip; u.ambient.value = m.ambient; u.air.value = m.air; u.sunPower.value = m.sunPower; }
   return {
-    dome, uniforms: u, get env() { return env?.texture; },
+    dome, uniforms: u,
+    coverage(cover = m.cloud) { // share of the sky above 10 degrees that is hidden by cloud, for tuning
+      cloudPass.u.cover.value = cover; cloudPass.u.drift.value = drift; cloudPass.draw(renderer, clouds[c]); const d = new Uint16Array(CW * CH * 4); renderer.readRenderTargetPixels(clouds[c], 0, 0, CW, CH, d); let s = 0, w = 0; for (let y = CH >> 2; y < CH; y++) { const e = (y / CH) ** 2 * 1.57, k = Math.cos(e) * (y / CH); if (e < 0.17) continue; for (let x = 0; x < CW; x += 7) { s += k * (THREE.DataUtils.fromHalfFloat(d[(y * CW + x) * 4 + 3]) > 0.35); w += k; } } return s / w; }, get env() { return env?.texture; },
     update(dt, time) {
       sync(); u.time.value = time; const fresh = lastVersion < 0 || (moods.version !== lastVersion && !moods.changing);
       if (fresh || moods.changing || was) { scatterPass.u.haze.value = 0.6 + m.mie; scatterPass.draw(renderer, scatter); }
       drift += dt * 0.0045; atm[39] = drift * 14;
-      if (fresh) { cloudSetup(); if (m.cloud > 0) { cloudPass.draw(renderer, clouds[a]); cloudPass.draw(renderer, clouds[b]); } slice = 0; u.cloudMix.value = 0; lastVersion = moods.version; }
-      else if (m.cloud > 0 && !soft) { // Rebuild one slice each frame, then fade from the last finished sky to the next
+      if (fresh) { cloudSetup(); if (m.hills > 0) { cloudPass.draw(renderer, clouds[a]); cloudPass.draw(renderer, clouds[b]); } slice = 0; u.cloudMix.value = 0; lastVersion = moods.version; }
+      else if (m.hills > 0 && !soft) { // Rebuild one slice each frame, then fade from the last finished sky to the next
         if (slice === 0) cloudSetup(); slices(clouds[c], slice / SLICES, (slice + 1) / SLICES); u.cloudMix.value = ++slice / SLICES;
         if (slice === SLICES) { slice = 0; const t = a; a = b; b = c; c = t; u.cloudMix.value = 0; }
         u.cloudA.value = clouds[a].texture; u.cloudB.value = clouds[b].texture;
