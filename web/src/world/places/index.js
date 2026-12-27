@@ -7,11 +7,11 @@ import { buildQuiet, buildArches, buildLifts, buildBud } from '../quiet.js';
 import { keep } from '../shared.js';
 import * as home from './home.js'; import * as marsh from './marsh.js'; import * as stair from './stair.js'; import * as hall from './hall.js'; import * as pool from './pool.js';
 const PLACE = { lake: home, marsh, cliff: stair, hall, pool };
-export function materials(game) { const own = { seam: () => seamMaterial() }, c = {}; return (k) => (c[k] ||= own[k] ? keep(own[k]()) : game.render.material(k === 'plank' ? 'wood' : k === 'step' ? 'stone' : k, { vertexColors: true, ...(k === 'plank' ? { grain: 'x' } : {}), ...(k === 'ceramic' || k === 'brass' ? { space: 'local', moss: 0.12 } : {}) })); }
+export function materials(game, L) { const dry = L?.style === 'hall'; const own = { seam: () => seamMaterial() }, c = {}; return (k) => (c[k] ||= own[k] ? keep(own[k]()) : game.render.material(k === 'plank' ? 'wood' : k === 'step' ? 'stone' : k, { vertexColors: true, ...(k === 'plank' ? { grain: 'x' } : {}), ...(dry && (k === 'stone' || k === 'step') ? { moss: k === 'step' ? 0 : 0.2 } : {}), ...(k === 'ceramic' || k === 'brass' ? { space: 'local', moss: 0.12 } : {}) })); }
 export const dress = {
   look: (ctx) => PLACE[ctx.L.style].look(ctx),
   build(ctx) {
-    const { game, F, L, root } = ctx, matFor = ctx.matFor = materials(game), B = ctx.B = new Batch(F, matFor), K = ctx.K = ruins(ctx, B);
+    const { game, F, L, root } = ctx, matFor = ctx.matFor = materials(game, L), B = ctx.B = new Batch(F, matFor), K = ctx.K = ruins(ctx, B);
     for (const k of F.links) { if (k.stair) K.stairs(k); if (k.boards) K.boards(k); }
     const order = progress(F, L); for (const a of F.areas) if (a.flat && L.kind === 'level') K.site(a);
     ctx.lampsAlong = (gap = 9) => { for (const k of F.links) { const len = (k.t1 - k.t0) * k.len, n = Math.max(1, Math.round(len / gap)); for (let i = 0; i <= n; i++) { const t = k.t0 + (k.t1 - k.t0) * (i + 0.3) / (n + 0.6), s = (i % 2 ? 1 : -1), { x, z } = F.along(k, t, s * (k.w + (k.stair ? 1.35 : 0.75))); if (k.plain || F.ground(x, z) < L.water + 0.05 || F.slopeAt(x, z) > 0.8 || k.w < 1.85) continue; const p = order(k.a.id) + (order(k.b.id) - order(k.a.id)) * t; K.lantern(x, z, K.R(0.92, 1.12), Math.min(0.97, Math.max(0.02, p))); } } };
