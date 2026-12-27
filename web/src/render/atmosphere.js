@@ -51,10 +51,16 @@ export function installChunks() {
  #endif
 #endif`;
   // Sun: soft fade at the edge of the shadow map, and slow cloud shadows over everything.
+  // Past the shadow map: open sky outdoors; under a roof (cloud shadow below zero) mostly dark.
   C.lights_fragment_begin = C.lights_fragment_begin.replace(
     /directLight\.color \*= \( directLight\.visible && receiveShadow \) \? getShadow\( directionalShadowMap\[ i \][^;]*;/,
     (m) => `{ vec3 sc=vDirectionalShadowCoord[ i ].xyz/vDirectionalShadowCoord[ i ].w; vec2 se=abs(sc.xy-.5)*2.; float sf=smoothstep(.98,.82,max(se.x,se.y)); float sh=1.;
-      ${m.replace('directLight.color *=', 'sh =').replace(/;$/, '')}; directLight.color*=mix(1.,sh,sf); }
+      #ifdef USE_FOG
+      #define SUN_FAR (1.+min(atm[6].w,0.))
+      #else
+      #define SUN_FAR 1.
+      #endif
+      ${m.replace('directLight.color *=', 'sh =').replace(/;$/, '')}; directLight.color*=mix(SUN_FAR,sh,sf); }
       #ifdef USE_FOG
       directLight.color*=atmCloudShadow(vFogWorld);
       #endif`);
@@ -88,11 +94,19 @@ vec3 skyStrip( vec3 d, float k ) {
 vec3 getIBLIrradiance( const in vec3 normal ) { vec3 c = skyStrip( inverseTransformDirection( normal, viewMatrix ), 7. ); return PI * mix( vec3( dot( c, vec3( .3, .55, .15 ) ) ), c, .62 ) * envMapIntensity; } // shade leans to the sky's colour but is not painted with it
 vec3 getIBLRadiance( const in vec3 viewDir, const in vec3 normal, const in float roughness ) { vec3 r = inverseTransformDirection( normalize( mix( reflect( - viewDir, normal ), normal, roughness * roughness ) ), viewMatrix ); float k = clamp( roughness, 0., 1. ) * 6.999, a = floor( k ); return mix( skyStrip( r, a ), skyStrip( r, min( a + 1., 7. ) ), k - a ) * envMapIntensity; }
 #endif`;
-  // Shadow edge: four comparisons blended by position, one texel soft.
+  // Shadow edge: nine comparisons with smooth curve weights, so the edge is soft without grain. Cut-out leaves and grass keep four: they overlap a lot and hide any grain.
   { const S = C.shadowmap_pars_fragment, a = S.indexOf('float getShadow('), b = S.indexOf('vec2 cubeToUV(', a) ; if (a < 0 || b < 0) throw new Error('shadow shader changed'); C.shadowmap_pars_fragment = S.slice(0, a) + `float getShadow( sampler2D shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord ) {
- vec3 c = shadowCoord.xyz / shadowCoord.w; c.z += shadowBias; float g = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ) * 6.2831853; vec2 p = c.xy * shadowMapSize - .5 + vec2( cos( g ), sin( g ) ) * .75, f = fract( p ), t = 1. / shadowMapSize, o = ( floor( p ) + .5 ) * t; if ( c.z > 1. ) return 1.;
+ vec3 c = shadowCoord.xyz / shadowCoord.w; c.z += shadowBias; if ( c.z > 1. ) return 1.; vec2 t = 1. / shadowMapSize;
+#if defined( USE_ALPHATEST ) || defined( USE_INSTANCING )
+ float g = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( .06711056, .00583715 ) ) ) ) * 6.2831853; vec2 p = c.xy * shadowMapSize - .5 + vec2( cos( g ), sin( g ) ) * .75, f = fract( p ), o = ( floor( p ) + .5 ) * t;
  vec4 d = vec4( unpackRGBAToDepth( textureLod( shadowMap, o, 0. ) ), unpackRGBAToDepth( textureLod( shadowMap, o + vec2( t.x, 0. ), 0. ) ), unpackRGBAToDepth( textureLod( shadowMap, o + vec2( 0., t.y ), 0. ) ), unpackRGBAToDepth( textureLod( shadowMap, o + t, 0. ) ) ); vec4 l = step( vec4( c.z ), d );
- f = f * f * ( 3. - 2. * f ); return mix( 1., mix( mix( l.x, l.y, f.x ), mix( l.z, l.w, f.x ), f.y ), shadowIntensity ); }
+ f = f * f * ( 3. - 2. * f ); return mix( 1., mix( mix( l.x, l.y, f.x ), mix( l.z, l.w, f.x ), f.y ), shadowIntensity );
+#else
+ #define SH( X, Y ) step( c.z, unpackRGBAToDepth( textureLod( shadowMap, o + vec2( X, Y ) * t, 0. ) ) )
+ vec2 q = floor( c.xy * shadowMapSize ), f = c.xy * shadowMapSize - q - .5, o = ( q + .5 ) * t; vec3 x = vec3( .5 * ( .5 - f.x ) * ( .5 - f.x ), .75 - f.x * f.x, .5 * ( .5 + f.x ) * ( .5 + f.x ) ), y = vec3( .5 * ( .5 - f.y ) * ( .5 - f.y ), .75 - f.y * f.y, .5 * ( .5 + f.y ) * ( .5 + f.y ) );
+ return mix( 1., y.x * dot( x, vec3( SH( -1., -1. ), SH( 0., -1. ), SH( 1., -1. ) ) ) + y.y * dot( x, vec3( SH( -1., 0. ), SH( 0., 0. ), SH( 1., 0. ) ) ) + y.z * dot( x, vec3( SH( -1., 1. ), SH( 0., 1. ), SH( 1., 1. ) ) ), shadowIntensity );
+#endif
+}
 ` + S.slice(b).replace(/^/, ''); }
   for (const s of Object.values(THREE.ShaderLib)) if (s.uniforms.fogColor) s.uniforms.atm = { value: atm };
   THREE.UniformsLib.fog.atm = { value: atm }; // for ShaderMaterials that merge UniformsLib.fog and set fog: true
