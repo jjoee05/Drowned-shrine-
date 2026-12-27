@@ -26,13 +26,13 @@ export function createSheet(spec, rig) {
   function step(dt, body, wind, time, floor, energy) {
     const { x, y, z, s, c } = body;
     for (let k = 0; k < n; k++) { // where the body wants each particle, in world space
-      V.set(0, 0, 0); for (const [b, w] of follow[k]) { W.set(rest[k * 3] - rig.rest[b].x, rest[k * 3 + 1] - rig.rest[b].y, rest[k * 3 + 2] - rig.rest[b].z).applyQuaternion(rig.quat[b]).add(rig.pos[b]); V.addScaledVector(W, w); }
+      V.set(0, 0, 0); for (let e = 0; e < follow[k].length; e++) { const b = follow[k][e][0], w = follow[k][e][1]; W.set(rest[k * 3] - rig.rest[b].x, rest[k * 3 + 1] - rig.rest[b].y, rest[k * 3 + 2] - rig.rest[b].z).applyQuaternion(rig.quat[b]).add(rig.pos[b]); V.addScaledVector(W, w); }
       goal[k * 3] = x + V.x * c + V.z * s; goal[k * 3 + 1] = y + V.y; goal[k * 3 + 2] = z - V.x * s + V.z * c;
     }
-    for (const q of colliders) { for (const [i, out] of [[q.a, q.A], [q.b, q.C]]) { const o = rig.pos[i]; out.set(x + o.x * c + o.z * s, y + o.y, z - o.x * s + o.z * c); } }
+    for (const q of colliders) { let o = rig.pos[q.a]; q.A.set(x + o.x * c + o.z * s, y + o.y, z - o.x * s + o.z * c); o = rig.pos[q.b]; q.C.set(x + o.x * c + o.z * s, y + o.y, z - o.x * s + o.z * c); }
     if (first || Math.hypot(p[0] - goal[0], p[1] - goal[1], p[2] - goal[2]) > 1.6) { p.set(goal); vel.fill(0); first = false; }
     if (dt <= 0) return write(body);
-    const sub = Math.min(4, Math.max(1, Math.ceil(dt * 75))), h = dt / sub, g = spec.gravity ?? 9.8, drag = Math.exp(-(spec.drag ?? 1.6) * h), wk = (spec.wind ?? 1) * h, wave = spec.wave || 0, [s0, s1] = spec.shape || [40, 6];
+    const sub = Math.min(4, Math.max(1, Math.ceil(dt * 62))), h = dt / sub, g = spec.gravity ?? 9.8, drag = Math.exp(-(spec.drag ?? 1.6) * h), wk = (spec.wind ?? 1) * h, wave = spec.wave || 0, s0 = spec.shape[0], s1 = spec.shape[1];
     // Everything pinned moves in steps between last frame and this one, so fast turns do not tear.
     for (let q = 1; q <= sub; q++) {
       const f = 1 / (sub - q + 1), tm = time - dt + q * h;

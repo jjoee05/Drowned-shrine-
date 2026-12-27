@@ -7,12 +7,10 @@ const v = (a) => new THREE.Vector3(...a), T = new THREE.Vector3(), R = new THREE
 export const lerp = (a, b, t) => a + (b - a) * t, sat = (t) => Math.min(1, Math.max(0, t)), step = (a, b, x) => { const t = sat((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 // Smooth curve through [x, value] pairs.
 export const curve = (pts) => (x) => { let i = 0; while (i < pts.length - 2 && x > pts[i + 1][0]) i++; const [a, p] = pts[i], [b, q] = pts[i + 1], t = sat((x - a) / (b - a)), m0 = i ? (q - pts[i - 1][1]) / (b - pts[i - 1][0]) : (q - p) / (b - a), m1 = i < pts.length - 2 ? (pts[i + 2][1] - p) / (pts[i + 2][0] - a) : (q - p) / (b - a), h = b - a, t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * p + (t3 - 2 * t2 + t) * h * m0 + (3 * t2 - 2 * t3) * q + (t3 - t2) * h * m1; };
-// Small shifts round a palette colour (ART.md allows a little either way). wash mixes toward another palette colour.
-const HSL = { h: 0, s: 0, l: 0 };
-export const shade = (c, { l = 0, h = 0, s = 0, wash = null, by = 0 } = {}) => { const o = new THREE.Color().copy(c); if (wash) o.lerp(wash, by); o.getHSL(HSL, THREE.SRGBColorSpace); return o.setHSL(HSL.h + h, sat(HSL.s + s), Math.min(0.9, Math.max(0.17, HSL.l + l)), THREE.SRGBColorSpace); }; // in display space, never pure black
+export { shade } from './tint.js';
 
 export class Sculpt {
-  constructor(seed = 1) { this.pos = []; this.col = []; this.surf = []; this.emb = []; this.si = []; this.sw = []; this.idx = []; this.parts = []; this.rand = rng(seed); this.sheets = []; this.bones = NB; }
+  constructor(seed = 1, detail = 1) { this.detail = detail; this.skip = 0; this.pos = []; this.col = []; this.surf = []; this.emb = []; this.si = []; this.sw = []; this.idx = []; this.parts = []; this.rand = rng(seed); this.sheets = []; this.bones = NB; }
   // Adds a cloth sheet's particles as extra bones.
   sheet(s) { s.start = this.bones; this.bones += s.count; this.sheets.push(s); return s; }
   vert(x, y, z, c, kind, o, skin) {
@@ -26,10 +24,13 @@ export class Sculpt {
      up: which way `h` points; sides; skin(t, angle, point) -> weights; kind; color or color(t, angle); shape(t, angle) -> radius multiplier;
      move(point, t, angle) edits the final point; closed: joined ring; caps; hair: true writes strand coordinates; pat: embroidered band */
   loft(rings, o) {
-    const n = rings.length, sides = o.sides || 12, up = o.up ? v(o.up) : new THREE.Vector3(0, 0, 1), kind = KIND[o.kind || 'cloth'], base = [], pts = rings.map((r) => v(r.p)), a0 = o.from ?? 0, span = (o.to ?? Math.PI * 2) - a0, full = span > 6.28; let len = 0; this.begin(o.smooth !== false);
+    const Q = this.detail; if (Q < 1) { // lighter copies keep the outline and lose the small things
+      let big = 0; for (const r of rings) if (r.w < 0.9) big = Math.max(big, r.w, r.h); if (Q < 0.6 && big > 0 && big < 0.0125 && !o.keep) return null;
+      const want = Math.max(o.closed ? 8 : 3, Math.round(rings.length * (Q < 0.6 ? Q : Q + 0.08))); if (rings.length > 4 && want < rings.length) rings = Array.from({ length: want }, (_, i) => rings[Math.round(i / (want - (o.closed ? 0 : 1)) * (rings.length - 1))]).filter((r, i, l) => r !== l[i - 1]); }
+    const n = rings.length, sides = Q < 1 ? Math.max(Q < 0.6 ? 4 : 5, Math.round((o.sides || 12) * Q)) : o.sides || 12, up = o.up ? v(o.up) : new THREE.Vector3(0, 0, 1), kind = KIND[o.kind || 'cloth'], base = [], pts = rings.map((r) => v(r.p)), a0 = o.from ?? 0, span = (o.to ?? Math.PI * 2) - a0, full = span > 6.28; let len = 0; this.begin(o.smooth !== false);
     for (let i = 0; i < n; i++) {
       const a = o.closed ? pts[(i - 1 + n) % n] : pts[Math.max(0, i - 1)], b = o.closed ? pts[(i + 1) % n] : pts[Math.min(n - 1, i + 1)]; T.subVectors(b, a).normalize(); if (rings[i].dir) T.copy(v(rings[i].dir)).normalize(); if (i) len += pts[i].distanceTo(pts[i - 1]);
-      U.copy(rings[i].up ? v(rings[i].up) : up).addScaledVector(T, -T.dot(rings[i].up ? v(rings[i].up) : up)); if (U.lengthSq() < 1e-6) U.set(T.y, -T.x, 0); U.normalize(); R.crossVectors(U, T); const t = n > 1 ? i / (n - 1) : 0, sq = rings[i].sq ?? o.sq ?? 1;
+      U.copy(rings[i].up ? v(rings[i].up) : up).addScaledVector(T, -T.dot(rings[i].up ? v(rings[i].up) : up)); if (U.lengthSq() < 1e-6) U.set(T.y, -T.x, 0); if (U.lengthSq() < 1e-6) U.set(0, 1, 0); U.normalize(); R.crossVectors(U, T); const t = n > 1 ? i / (n - 1) : 0, sq = rings[i].sq ?? o.sq ?? 1;
       for (let s = 0; s <= sides; s++) {
         const an = a0 + (s / sides) * span, ca = Math.cos(an), sa = Math.sin(an), k = o.shape ? o.shape(t, an) : 1, x = Math.sign(sa) * Math.abs(sa) ** sq * rings[i].w * k, y = Math.sign(ca) * Math.abs(ca) ** sq * rings[i].h * k; // angle 0 is `up`
         P.copy(pts[i]).addScaledVector(R, x).addScaledVector(U, y); o.move?.(P, t, an); const c = typeof o.color === 'function' ? o.color(t, an, P) : o.color || white, r = (rings[i].w + rings[i].h) / 2 * span;
@@ -50,7 +51,7 @@ export class Sculpt {
   /* Draws a region of a cloth sheet with thickness, folds and a hem. Options: u: [from, to], v: [from, to], nu, nv; thick; lift: metres off the sheet;
      fold(u, v) metres; hem(u) 0..1 shortens the hem; color(u, v), lining(u, v); wear(u, v); kind; emb(u, v) -> [x, y, pattern, glow] */
   panel(sh, o) {
-    const [u0, u1] = o.u || [0, 1], [v0, v1] = o.v || [0, 1], nu = o.nu || 32, nv = o.nv || 12, th = o.thick ?? 0.012, kind = KIND[o.kind || 'cloth'], w = [], rest = sh.spec.rest, side = [[], []], closed = sh.spec.closed && u1 - u0 > 0.999, eps = 1e-3; this.begin();
+    const [u0, u1] = o.u || [0, 1], [v0, v1] = o.v || [0, 1], D8 = this.detail, nu = Math.max(3, Math.round((o.nu || 32) * (D8 < 0.6 ? D8 * 0.8 : D8))), nv = Math.max(1, Math.round((o.nv || 12) * D8)), th = o.thick ?? 0.012, kind = KIND[o.kind || 'cloth'], w = [], rest = sh.spec.rest, side = [[], []], closed = sh.spec.closed && u1 - u0 > 0.999, eps = 1e-3; this.begin();
     const C = new THREE.Vector3(), D = new THREE.Vector3(), N = new THREE.Vector3(), Q = new THREE.Vector3();
     for (const s of o.single ? [0] : [0, 1]) for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
       const u = lerp(u0, u1, i / nu), h = o.hem ? o.hem(u) : 1, vv = o.track ? lerp(v0, v1, j / nv) * h : lerp(v0, v0 + (v1 - v0) * h, j / nv), uu = closed ? u % 1 : u; Q.set(...rest(uu, vv)); C.set(...rest(sh.spec.closed ? (uu + eps) % 1 : Math.min(1, uu + eps), vv)).sub(C.clone().set(...rest(sh.spec.closed ? (uu - eps + 1) % 1 : Math.max(0, uu - eps), vv))); D.set(...rest(uu, Math.min(1, vv + eps))).sub(N.set(...rest(uu, Math.max(0, vv - eps)))); N.crossVectors(D, C).normalize(); if (o.flip) N.negate();
@@ -63,7 +64,7 @@ export class Sculpt {
     return this.end();
   }
   // A pointed lock: fur, feather, leaf or shard of hair. bend is added at the tip.
-  tuft(p, dir, len, width, { bend = [0, -0.3, 0], sides = 4, segs = 3, flat = 0.45, up = [0, 0, 1], kind = 'fur', ...o }) { const d = v(dir).normalize(), rings = []; for (let i = 0; i <= segs; i++) { const t = i / segs, q = t * t; rings.push({ p: [p[0] + (d.x * t + bend[0] * q) * len, p[1] + (d.y * t + bend[1] * q) * len, p[2] + (d.z * t + bend[2] * q) * len], w: width * (t < 0.35 ? 0.75 + t * 0.7 : 1.0 * (1 - (t - 0.35) / 0.65) ** 0.8) + 0.0006, h: width * flat * (1 - t * 0.9) + 0.0006 }); } return this.loft(rings, { sides, up, kind, capStart: false, capEnd: false, seed: this.rand() * 9, ...o }); }
+  tuft(p, dir, len, width, { bend = [0, -0.3, 0], sides = 4, segs = 3, flat = 0.45, up = [0, 0, 1], kind = 'fur', ...o }) { if (this.detail < 0.6) { if (this.skip++ % 3) return null; width *= 2; segs = 2; sides = 4; } const d = v(dir).normalize(), rings = []; for (let i = 0; i <= segs; i++) { const t = i / segs, q = t * t; rings.push({ p: [p[0] + (d.x * t + bend[0] * q) * len, p[1] + (d.y * t + bend[1] * q) * len, p[2] + (d.z * t + bend[2] * q) * len], w: width * (t < 0.35 ? 0.75 + t * 0.7 : 1.0 * (1 - (t - 0.35) / 0.65) ** 0.8) + 0.0006, h: width * flat * (1 - t * 0.9) + 0.0006 }); } return this.loft(rings, { sides, up, kind, capStart: false, capEnd: false, seed: this.rand() * 9, ...o }); }
   // A lock that lies along the skull and lifts off toward its tip. flow: the way the hair is combed.
   lock(skull, t, a, { flow, len, width, lift = 0.3, bend = [0, -0.3, -0.2], out = 0.006, ...o }) { const p = skull(t, a, out), n = [Math.sin(a) * 0.9, (t - 0.55) * 1.8, Math.cos(a) * 0.9], l = Math.hypot(...n), d = (n[0] * flow[0] + n[1] * flow[1] + n[2] * flow[2]) / (l * l), dir = [0, 1, 2].map((i) => flow[i] - n[i] * d * 0.9 + n[i] / l * lift); return this.tuft(p, dir, len, width, { up: n, bend, kind: 'hair', sides: 5, segs: 4, flat: 0.34, ...o }); }
   // A piece that floats free of the skeleton: rods, shards. It gets its own bone, moved by the class's animate().
@@ -72,7 +73,7 @@ export class Sculpt {
   solid(points, faces, o) { this.begin(false); const kind = KIND[o.kind || 'crystal'], mid = new THREE.Vector3(); for (const p of points) mid.add(T.set(...p)); mid.divideScalar(points.length); for (let f of faces) {
     if (!o.open) { const [a, b, c] = f.map((k) => v(points[k])); if (b.clone().sub(a).cross(c.clone().sub(a)).dot(a.clone().sub(mid)) < 0) f = [...f].reverse(); } for (let i = 1; i < f.length - 1; i++) { const at = [f[0], f[i], f[i + 1]].map((k) => { const p = points[k], c = typeof o.color === 'function' ? o.color(p) : o.color || white; return this.vert(p[0], p[1], p[2], c, kind, { glow: typeof o.glow === 'function' ? o.glow(p) : o.glow, wear: o.wear }, o.skin(0, 0, p)); }); this.idx.push(...at); } } return this.end(); }
   // A long gem or blade splinter: pointed at both ends, six facets, the widest place at `mid`.
-  shard(a, b, w, t, o) { const A = v(a), D = v(b).sub(A), L = D.length(), d = D.clone().normalize(), up = o.up ? v(o.up) : new THREE.Vector3(0, 0, 1), r = new THREE.Vector3().crossVectors(d, up).normalize(), n = new THREE.Vector3().crossVectors(r, d), at = (k, x, y) => A.clone().addScaledVector(d, L * k).addScaledVector(r, x * w).addScaledVector(n, y * t).toArray(), m = o.mid ?? 0.35, pts = [a, at(m, 1, 0), at(m * 0.8, 0.3, 1), at(m * 1.15, -0.8, 0.25), at(m * 0.9, -0.55, -0.7), at(m * 1.1, 0.4, -1), b]; return this.solid(pts, [[0, 2, 1], [0, 3, 2], [0, 4, 3], [0, 5, 4], [0, 1, 5], [6, 1, 2], [6, 2, 3], [6, 3, 4], [6, 4, 5], [6, 5, 1]], o); }
+  shard(a, b, w, t, o) { if (this.detail < 0.6 && w < 0.03) return null; const A = v(a), D = v(b).sub(A), L = D.length(), d = D.clone().normalize(), up = o.up ? v(o.up) : new THREE.Vector3(0, 0, 1), r = new THREE.Vector3().crossVectors(d, up).normalize(), n = new THREE.Vector3().crossVectors(r, d), at = (k, x, y) => A.clone().addScaledVector(d, L * k).addScaledVector(r, x * w).addScaledVector(n, y * t).toArray(), m = o.mid ?? 0.35, pts = [a, at(m, 1, 0), at(m * 0.8, 0.3, 1), at(m * 1.15, -0.8, 0.25), at(m * 0.9, -0.55, -0.7), at(m * 1.1, 0.4, -1), b]; return this.solid(pts, [[0, 2, 1], [0, 3, 2], [0, 4, 3], [0, 5, 4], [0, 1, 5], [6, 1, 2], [6, 2, 3], [6, 3, 4], [6, 4, 5], [6, 5, 1]], o); }
 
   finish({ occlude = true } = {}) {
     const n = this.pos.length / 3, nor = new Float32Array(n * 3), pos = this.pos, idx = this.idx, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();

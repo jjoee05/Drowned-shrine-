@@ -40,6 +40,8 @@ export function build({ S, J, K, cloth, tier }) {
   // A strand of vertebrae down the back, and bone toggles along the hem edge.
   for (let i = 0; i < (tier > 1 ? 8 : 6); i++) { const v = 0.115 + i * 0.03, p = crest(0.5, v), sz = 0.034 - i * 0.0024, w = cape.weights(0.5, v).map(([q, x]) => [cape.start + q, x]), sk = () => w, z = p[2] - 0.05 * k + i * 0.004; S.loft([[-1, 0.4], [-0.6, 0.9], [0, 0.65], [0.6, 0.9], [1, 0.4]].map(([t, q]) => ({ p: [0, p[1] + t * 0.015, z], w: sz * q, h: sz * q })), { sides: 9, color: bone, kind: 'bone', skin: sk }); for (const s of [1, -1]) S.tube([[0, p[1], z - 0.01], [s * 0.034, p[1] + 0.006, z - 0.016], [s * 0.062 * (1 - i * 0.07), p[1] - 0.008, z - 0.008]], (t) => 0.0105 * (1 - t * 0.6), { sides: 5, color: bone, kind: 'bone', skin: sk }); }
   head(S, K, J, k, cloth, tier);
+  // Wisps that nest in the antlers once the singer has earned them.
+  for (let i = 0; i < [0, 0, 3, 6][tier - 1]; i++) { const sk = S.prop([0, 2.2, 0]); S.loft([[-0.075, 0.001], [-0.03, 0.007], [0, 0.0165], [0.016, 0.014], [0.026, 0.002]].map(([z, w]) => ({ p: [0.0, 2.2, z], w, h: w })), { sides: 7, color: C.moss, glow: GLOW.magic * 0.6, skin: sk, keep: true }); }
   return { weapon: staff };
 }
 function head(S, K, J, k, cloth, tier) {
@@ -63,6 +65,10 @@ function antler(S, s, at, skin, k, tier) {
   for (const [a, m, b, w] of [[[0.085, 1.1, -0.012], [0.12, 1.16, 0.07], [0.115, 1.38, 0.14], 0.014], [[0.19, 1.3, -0.055], [0.23, 1.32, 0.03], [0.225, 1.6, 0.1], 0.0135], [[0.3, 1.54, -0.08], [0.41, 1.62, -0.05], [0.47, 1.92, -0.02], 0.0125], [[0.35, 1.8, -0.077], [0.27, 1.95, -0.1], [0.235, 2.22, -0.09], 0.0115], [[0.363, 2.05, -0.05], [0.42, 2.16, -0.03], [0.44, 2.4, 0.0], 0.0105]]) S.tube([a, m, b].map(([x, y, z]) => at(s * x * big, y * (0.5 + 0.5 * big), z)), (t) => (w * (1 - t) ** 0.75 + 0.0025) * k, o);
   // Charms on cords: they hang from the lowest fork.
   S.tube([at(s * 0.225, 1.38, -0.055), at(s * 0.227, 1.1, -0.055)], 0.0035 * k, { skin, sides: 4, color: C.bark }); S.tube([at(s * 0.227, 1.12, -0.055), at(s * 0.229, 1.0, -0.055), at(s * 0.227, 0.9, -0.055)], (t) => (0.012 * sin(0.3 + t * 2.5) + 0.002) * k, { skin, sides: 6, color: bone, kind: 'bone' });
+}
+// The wisps circle through the antlers.
+export function animator({ props, up, J }) {
+  const n = props.length, k = J.k; return (m) => { const h = m.rig.pos[B.head], q = m.rig.quat[B.head]; for (let i = 0; i < n; i++) { const a = m.time * (0.5 + m.power * 1.6) + i / n * P * 2, r = (0.36 + 0.05 * sin(m.time * 1.1 + i * 2)) * k * (1 + m.power * 0.3); m.vec.set(sin(a) * r, (0.52 + 0.07 * sin(m.time * 1.3 + i * 1.7)) * k, cos(a) * r * 0.9 - 0.04).applyQuaternion(q).add(h); m.euler.set(0, a, 0.3 * sin(m.time + i), 'YXZ'); m.quat.setFromEuler(m.euler); m.setProp(props[i], m.vec, m.quat, 0.8 + 0.25 * sin(m.time * 2.1 + i) + m.power * 0.4); } };
 }
 // The flute-staff: a long bone with finger holes, a carved fork and a cord that becomes the bowstring.
 function staff(W, tier) {
