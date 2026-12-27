@@ -54,3 +54,14 @@ There are no fixed places to build any more. Press Build (D-pad down) on open gr
 - Limits: 90 pieces, 24 defences. Saved in `save.data.crafts` as `[kind, i, j, storey, turn, ground]`; free defences keep `x y z yaw`. Old saves still load.
 - `game.base.floorAt(x, z)` is the floor for the player at that spot. Events: `base:craft { player, on }`, `base:crafted { player, type }`, `base:broken { pos, type }`.
 - `game.base.menu(i)` no longer returns `kind: 'build'`, and returns null while building; craft.js draws its own small panel.
+
+### Stages, and what makes it a home (`homely.js`)
+
+- In build mode D-pad up changes the list (Structure, Home, Defences), LT improves the piece in front of you: timber, then stone (after one night won), then moonsteel (after two, one moonsteel each). Stronger each time: 1, 2.6, 6. Taking a piece down returns everything it cost, less by day only if it is damaged.
+- **Gate:** opens for a player within 2.5 m, shut and solid otherwise. Event `base:gate { pos, open }`.
+- **Bed:** sleep to be rested, 10% more damage in the next raid. If both players sleep at once a night passes and the garden grows a step, once a visit. `base:sleep { player, on }`.
+- **Chest:** without one, what raiders drop is lost. After a won night it holds scrap, essence and moonsteel (`save.data.steel`). `base:chest { player, pos, scrap, essence, steel }`.
+- **Workbench:** whetstone, moon salt, iron braces, black powder. Each lasts one raid.
+- Fire heals, lamp, table and rug are for looks. Saved in `save.data.fittings`.
+- Hold Interact in a raid to mend a wall or gate.
+- After Vael is freed the Night Bell always offers another night.
