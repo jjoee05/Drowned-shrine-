@@ -44,6 +44,8 @@ export function play(L) {
     for (const s of mine) { const target = open.filter((p) => !p.by && p.vain === s.vain).sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z)); let done = false; for (const p of target) { const m = lure(wv, s, p); if (m) { plan.push({ statue: w.statues.indexOf(s), ...m }); done = true; break; } } if (!done) return null; }
     n += st.length; } return plan;
 }
+// The same plan from wherever everyone is now. Leaves the world untouched. Null if the bot sees no way at this moment.
+export function planNow(w) { const real = w.statues.map((o) => ({ ...o, seen: [...o.seen] })), copy = { rocks: w.rocks, plinths: w.plinths.map((p) => ({ ...p, by: p.by ? 1 : null })), statues: real }; for (let i = 0; i < real.length; i++) { const s = real[i]; if (s.seat >= 0) continue; const o = copy.plinths.filter((p) => !p.by && p.vain === s.vain).sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z)); for (const p of o) { const m = lure(copy, s, p); if (m) return { statue: i, ...m }; } } return null; }
 const YAWS = Array.from({ length: 24 }, (_, i) => i / 24 * 6.2832);
 function lure(w, s, p) {
   const others = w.statues.filter((o) => o !== s && o.seat < 0), dx = p.x - s.x, dz = p.z - s.z, L = Math.hypot(dx, dz); if (L < 1) return null; const ux = dx / L, uz = dz / L; const pts = []; for (let i = 0; i <= 8; i++) pts.push({ x: s.x + dx * i / 8, z: s.z + dz * i / 8 });

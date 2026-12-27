@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { createKit, lightColumn, PALETTE, GLOW, ease, damp } from '../kit.js';
 import { at, block, lathe, merge, paving, weather } from '../geo.js';
-import { layout, step, statue, planFor, camFrom, STAGES, WAIT, ROCK, CAMD } from '../logic/unwatched.js';
+import { layout, step, statue, planFor, planNow, camFrom, STAGES, WAIT, ROCK, CAMD } from '../logic/unwatched.js';
 const HT = 2.35;
 // A hooded mourner. pose 0 hides its face, pose 1 reaches out. Vain ones stand open-armed and look up.
 function figure(pose, seed) {
@@ -51,8 +51,12 @@ export default function unwatched(game, spec, root) {
   // Follows the proof: both players stand and look where the bot worked out, in the real game.
   function solve(run) {
     const plan = planFor(L); if (!plan) return; const V = new THREE.Vector3(), hold = (m, a, b) => { puppets = [a, b]; [m.a, m.b].forEach((p, i) => { kit.toWorld(p.x, p.z, 0, V); const P = game.players[i]; P.pos.copy(V); P.vel.set(0, 0, 0); game.cameras.rigs[i].yaw = [a, b][i] + (spec.yaw || 0); }); };
-    for (const m of plan) { const s = () => w.statues[m.statue]; run(9, () => { hold(m, m.ya, m.yb); return s() && clock > 1.8; }); let look = false; run(16, () => { const q = s(); if (q.wait > 0.35) look = true; hold(m, look ? m.look : m.ya, q.vain && look ? m.look : m.yb); return q.seat >= 0; }); if (s().seat < 0) break; } run(1); puppets = null;
+    for (const m of plan) { const s = () => w.statues[m.statue]; run(9, () => { hold(m, m.ya, m.yb); return s() && clock > 1.8; }); let look = false; run(16, () => { const q = s(); if (q.wait > 0.35) look = true; hold(m, look ? m.look : m.ya, q.vain && look ? m.look : m.yb); return q.seat >= 0; }); if (!s() || s().seat < 0) break; } // anything that went wrong is planned again from where things really are
+    for (let guard = 0; guard < 30 && !solved; guard++) { run(4, () => clock > 2.1 && pause <= 0 && w.statues.some((q) => q.seat < 0)); if (solved) break; const m = planNow(w); if (!m) { // no way from here: stir things up from somewhere else, as people do
+        const e = guard * 2.4, y = guard * 1.7, z = { a: { x: Math.cos(e) * 10.5, z: Math.sin(e) * 10.5 }, b: { x: Math.cos(e + 0.5) * 11, z: Math.sin(e + 0.5) * 11 } }; run(3.4, () => { hold(z, y, y + 0.4); return pause > 0; }); continue; } const s = w.statues[m.statue]; let look = false; const there = () => [m.a, m.b].every((p, i) => Math.hypot(kit.pl[i].x - p.x, kit.pl[i].z - p.z) < 0.7), at = (p, q) => Math.atan2(p.x - q.x, p.z - q.z), other = w.statues.find((o) => o !== s && o.seat < 0);
+      run(7, () => { const to = s.vain ? at(s, kit.pl[0]) : 0; hold(m, s.vain ? to : at(kit.pl[0], s), s.vain ? (other ? at(kit.pl[1], other) : at(s, kit.pl[1])) : at(kit.pl[1], other || s)); return there(); }); run(16, () => { if (s.wait > 0.35) look = true; hold(m, look ? m.look : m.ya, s.vain && look ? m.look : m.yb); return s.seat >= 0 || pause > 0; }); }
+    run(1); puppets = null;
   }
   open(0);
-  return { get solved() { return solved; }, get hint() { return kit.hint; }, get stage() { return stage; }, update, solve, floorAt: kit.floorAt, kit, dispose: kit.dispose, debug: { w, L, bodies } };
+  return { get solved() { return solved; }, get hint() { return kit.hint; }, get stage() { return stage; }, live: true, update, solve, floorAt: kit.floorAt, kit, dispose: kit.dispose, debug: { w, L, bodies } };
 }

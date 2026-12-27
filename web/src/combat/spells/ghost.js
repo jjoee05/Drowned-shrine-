@@ -14,6 +14,7 @@ function loft(rings, bone = [0, 0, 0, 0], sides = 10) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('bone', new THREE.Float32BufferAttribute(b, 4)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 const cache = {};
+const round = (r, y) => [0, y, 0, r, r];
 const MAKE = {
   wolf() {
     const P = [loft([[0, .78, -.72, .03, .03], [0, .8, -.66, .15, .17], [0, .8, -.42, .17, .2], [0, .79, -.1, .15, .18], [0, .82, .2, .2, .26], [0, .9, .42, .19, .25], [0, 1.02, .6, .14, .18], [0, 1.12, .74, .13, .14], [0, 1.13, .86, .12, .12], [0, 1.08, .98, .07, .07], [0, 1.05, 1.13, .05, .05], [0, 1.04, 1.18, .01, .01]], undefined, 14),
@@ -39,32 +40,64 @@ const MAKE = {
     }
     return P;
   },
+  // What lives below: a long-bodied thing with sails for fins. bone amount 9 swims, side to side and up and down.
+  leviathan() {
+    const S = [0, 0, 0, 9], P = [loft([[0, -.1, 5.4, .1, .06], [0, 0, 5.2, .5, .3], [0, .1, 4.6, .8, .62], [0, .2, 3.6, .98, .9], [0, .25, 2.2, 1.0, 1.05], [0, .2, .4, .86, .95], [0, .12, -1.6, .64, .72], [0, .05, -3.6, .4, .46], [0, 0, -5.4, .2, .26], [0, 0, -6.6, .09, .12]], S, 18), loft([[0, -.42, 5.0, .36, .1], [0, -.62, 4.2, .56, .16], [0, -.6, 3.2, .5, .12]], S, 10)];
+    for (const x of [-1, 1]) {
+      P.push(loft([[x * .7, -.1, 3.2, .5, .1], [x * 1.7, -.35, 2.5, .44, .06], [x * 2.8, -.8, 1.4, .3, .04], [x * 3.6, -1.15, .3, .02, .01]], S, 7)); P.push(loft([[x * .1, 0, -6.2, .26, .05], [x * .9, .1, -7.1, .34, .04], [x * 1.9, .35, -8.1, .16, .03], [x * 2.4, .5, -8.7, .01, .01]], S, 6)); P.push(loft([[x * .3, -.1, -2.6, .22, .05], [x * 1.0, -.4, -3.3, .16, .03], [x * 1.5, -.6, -4.0, .01, .01]], S, 5));
+      for (let i = 0; i < 3; i++) P.push(loft([[x * (.5 + i * .1), .05, 5.0 - i * .3, .035, .035], [x * (1.0 + i * .35), -.5 - i * .1, 4.4 - i * .8, .03, .03], [x * (1.1 + i * .5), -1.0, 3.2 - i * 1.3, .004, .004]], S, 5)); // whiskers
+    }
+    for (let i = 0; i < 9; i++) { const t = i / 8, z = 2.9 - t * 7.4, h = (1.35 - Math.abs(t - .3) * 1.5) * .95 + .2, b = .2 + .95 * (1 - t * .85); P.push(loft([[0, b, z, .06, .36], [0, b + h * .55, z - .35, .035, .24], [0, b + h, z - .95, .004, .01]], S, 6)); } // the sail along its back
+    return P;
+  },
+  // The old bell. It hangs mouth down, with bands, a crown and a clapper.
+  bell() {
+    const Y = [[.05, 2.9], [.42, 2.86], [.7, 2.68], [.82, 2.35], [.9, 1.85], [1.02, 1.2], [1.24, .6], [1.5, .2], [1.66, 0], [1.6, -.06], [1.44, .12], [1.16, .58], [.94, 1.2]], P = [loft(Y.map(([r, y]) => round(r, y)), undefined, 28)];
+    for (const [r, y] of [[.97, 1.72], [1.05, 1.3], [1.44, .4]]) P.push(loft([round(r, y - .07), round(r + .07, y), round(r, y + .07)], undefined, 28)); P.push(loft([[0, 1.9, 0, .05, .05], [0, .5, 0, .06, .06], [0, .28, 0, .22, .22], [0, .05, 0, .24, .24], [0, -.14, 0, .1, .1]], undefined, 10));
+    for (const a of [0, 1.05, 2.09]) P.push(loft([[Math.cos(a) * .4, 2.8, Math.sin(a) * .4, .09, .09], [Math.cos(a) * .3, 3.3, Math.sin(a) * .3, .08, .08], [0, 3.5, 0, .1, .1]], undefined, 6)); return P;
+  },
   crow() {
     const P = [loft([[0, 0, -.42, .1, .012], [0, 0, -.2, .05, .03], [0, 0, 0, .09, .09], [0, .03, .16, .07, .08], [0, .07, .26, .055, .055], [0, .05, .36, .02, .02], [0, .03, .43, .002, .002]])];
     for (const x of [-1, 1]) P.push(loft([[x * .05, .03, .04, .15, .02], [x * .3, .06, .06, .16, .016], [x * .55, .04, -.03, .13, .012], [x * .82, 0, -.2, .02, .004]], [.03, 0, 0, -1], 6)); return P;
   },
 };
 const vertexShader = /* glsl */`
-attribute vec4 bone; uniform float uStride, uGrow; varying vec3 vN, vV; varying float vY; 
+attribute vec4 bone; uniform float uStride, uGrow; varying vec3 vN, vV, vP; varying float vY; 
 #include <common>
 void main() {
   vec3 p = position, n = normal;
-  if (bone.w > 0.0) { float f = clamp((bone.x - p.y) / max(bone.x, 0.2), 0.0, 1.0), an = sin(uStride + bone.z) * bone.w * smoothstep(0.0, 0.25, f), s = sin(an), c = cos(an); vec2 q = vec2(p.y - bone.x, p.z - bone.y); p.y = bone.x + q.x * c - q.y * s; p.z = bone.y + q.x * s + q.y * c; p.y += max(0.0, cos(uStride + bone.z)) * f * 0.12 * bone.w * bone.x; }
+  #ifdef USE_INSTANCING
+    float own = instanceMatrix[3].x * 2.7 + instanceMatrix[3].z * 1.9;
+  #else
+    float own = 0.0;
+  #endif
+  if (bone.w > 8.0) { float q = clamp((2.4 - p.z) * 0.13, 0.0, 1.3); p.x += sin(uStride + p.z * 0.5) * 0.85 * q; p.y += cos(uStride * 0.8 + p.z * 0.42) * 0.4 * q; }
+  else if (bone.w > 0.0) { float f = clamp((bone.x - p.y) / max(bone.x, 0.2), 0.0, 1.0), an = sin(uStride + own + bone.z) * bone.w * smoothstep(0.0, 0.25, f), s = sin(an), c = cos(an); vec2 q = vec2(p.y - bone.x, p.z - bone.y); p.y = bone.x + q.x * c - q.y * s; p.z = bone.y + q.x * s + q.y * c; p.y += max(0.0, cos(uStride + own + bone.z)) * f * 0.12 * bone.w * bone.x; }
   else if (bone.w < 0.0) { float an = sin(uStride) * 0.9 * sign(p.x), s = sin(an), c = cos(an); vec2 q = vec2(p.x, p.y - bone.x); p.x = q.x * c - q.y * s; p.y = bone.x + q.x * s + q.y * c; }
-  p.y += abs(sin(uStride * 0.5)) * 0.06 * step(0.5, bone.x + 1.0);
-  vec4 w = modelMatrix * vec4(p * uGrow, 1.0); vY = position.y; vN = normalize(mat3(modelMatrix) * n); vV = cameraPosition - w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
+  p.y += bone.w > 8.0 ? 0.0 : abs(sin((uStride + own) * 0.5)) * 0.06;
+  vec4 lp = vec4(p * uGrow, 1.0);
+  #ifdef USE_INSTANCING
+    lp = instanceMatrix * lp; n = mat3(instanceMatrix) * n;
+  #endif
+  vec4 w = modelMatrix * lp; vY = position.y; vP = position; vN = normalize(mat3(modelMatrix) * n); vV = cameraPosition - w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 const fragmentShader = /* glsl */`
-uniform vec3 uColor; uniform float uTime, uAlpha, uNear; varying vec3 vN, vV; varying float vY;
+uniform vec3 uColor; uniform float uTime, uAlpha, uNear; varying vec3 vN, vV, vP; varying float vY;
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+float fbm(vec2 p) { return noise(p) * 0.55 + noise(p * 2.13 + 7.1) * 0.29 + noise(p * 4.41 + 3.7) * 0.16; }
 void main() {
-  float rim = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.8), flow = pow(0.5 + 0.5 * sin(vY * 13.0 - uTime * 4.0 + vN.x * 5.0 + sin(vY * 31.0) * 0.8), 2.0), low = smoothstep(-0.1, 0.5, vY + uTime * 0.0);
-  float near = smoothstep(uNear, uNear + 4.5, length(vV)); float i = (0.3 + rim * 1.9 + flow * 0.42) * uAlpha * near; gl_FragColor = vec4(uColor * i + vec3(rim * rim * 0.4 * uAlpha * near), near * (0.6 + rim * 0.3) * uAlpha * mix(0.6, 1.0, low));
+  // Drawn like breath on cold air: strands of coat, slow currents beneath, and edges that keep dissolving and returning.
+  float rim = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.6), near = smoothstep(uNear, uNear + 2.6, length(vV)), low = smoothstep(-0.1, 0.6, vY);
+  float cur = fbm(vP.zy * vec2(1.7, 2.3) + vec2(uTime * 0.55, -uTime * 0.4) + vP.x * 1.3), coat = noise(vec2(vP.z * 7.0 - uTime * 1.4 + cur * 2.0, vP.y * 38.0 + vP.x * 31.0)), vein = smoothstep(0.05, 0.0, abs(fbm(vP.zy * 3.1 - uTime * 0.18 + vP.x) - 0.5));
+  float gone = smoothstep(0.2, 0.46, cur * 0.8 + rim * 0.5 + 0.12 * low), i = (0.07 + rim * (0.65 + 1.3 * cur) + coat * coat * (0.18 + 0.5 * rim) + vein * 0.4 * (1.0 - rim) + pow(cur, 4.0) * 1.2) * uAlpha * near * gone;
+  gl_FragColor = vec4(uColor * i + vec3(1.0) * (rim * rim * cur * 0.75 + vein * 0.1) * uAlpha * near * gone, near * gone * (0.3 + rim * 0.4 + coat * 0.16) * uAlpha * mix(0.45, 1.0, low));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
-export function makeGhost(game, kind, color, scale = 1) {
+export function makeGhost(game, kind, color, scale = 1, herd = 0) {
   const geo = cache[kind] ||= mergeGeometries(MAKE[kind]());
-  const mat = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { uStride: { value: 0 }, uGrow: { value: scale }, uColor: { value: new THREE.Color().set(tint(color)) }, uTime: { value: 0 }, uAlpha: { value: 0 }, uNear: { value: scale > 1.6 ? 4 : 1.2 } }, transparent: true, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true });
-  const mesh = new THREE.Mesh(geo, mat); mesh.renderOrder = 15; mesh.frustumCulled = false; game.scene.add(mesh);
-  return { mesh, stride(v) { mat.uniforms.uStride.value += v; }, fade(a) { mat.uniforms.uAlpha.value = a; }, tick() { mat.uniforms.uTime.value = game.time; }, dispose() { game.scene.remove(mesh); mat.dispose(); } };
+  const mat = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { uStride: { value: 0 }, uGrow: { value: scale }, uColor: { value: new THREE.Color().set(tint(color)) }, uTime: { value: 0 }, uAlpha: { value: 0 }, uNear: { value: scale > 1.6 ? 2.6 : 0.8 } }, transparent: true, side: THREE.FrontSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true });
+  const mesh = herd ? new THREE.InstancedMesh(geo, mat, herd) : new THREE.Mesh(geo, mat); mesh.renderOrder = 15; mesh.frustumCulled = false; game.scene.add(mesh);
+  return { mesh, stride(v) { mat.uniforms.uStride.value += v; }, fade(a) { mat.uniforms.uAlpha.value = a; }, tick() { mat.uniforms.uTime.value = game.time; }, dispose() { game.scene.remove(mesh); mat.dispose(); if (herd) mesh.dispose(); } };
 }

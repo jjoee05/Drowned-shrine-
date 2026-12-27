@@ -41,6 +41,7 @@ export function createBatch(game, lod) {
       for (let k = 0; k < L; k++) { const q = X[k]; q.visible = q.count > 0; if (!q.count) continue; q.instanceMatrix.clearUpdateRanges(); q.instanceMatrix.addUpdateRange(0, q.count * 16); q.instanceMatrix.needsUpdate = true; if (q.instanceColor) { q.instanceColor.clearUpdateRanges(); q.instanceColor.addUpdateRange(0, q.count * 3); q.instanceColor.needsUpdate = true; } }
       for (const c of e.cells) if (c.visible) { c.visible = false; hidden.push(c); } }
   };
+  api.ready = () => { if (api.on && !ready) build(); };
   api.back = () => { for (const c of hidden) c.visible = true; hidden.length = 0; for (const g of passes) g.visible = false; };
   api.forget = () => { api.back(); for (const e of groups) for (const X of e.proxies) for (const q of X) q.dispose(); for (const g of passes) g.clear(); for (const g of own) g.dispose(); own.length = 0; groups = []; ready = false; };
   return api;
