@@ -3,14 +3,14 @@
 import * as THREE from 'three';
 import { createKit, say, litMesh, glowSet, lightColumn, PALETTE, GLOW, ease, damp } from '../kit.js';
 import { at, block, lathe, merge, paving, weather } from '../geo.js';
-const TAU = Math.PI * 2, wrap = (a) => a - TAU * Math.floor((a + Math.PI) / TAU), TICKS = 36, ARM = 3.05, TOP = 7.3, NEAR = 0.13;
+const TAU = Math.PI * 2, wrap = (a) => a - TAU * Math.floor((a + Math.PI) / TAU), half = (a) => a - Math.PI * Math.round(a / Math.PI), TICKS = 36, ARM = 3.05, TOP = 7.3, NEAR = 0.13;
 const TAKE = say('interact', 'Take the arm'), HELD = say('interact', 'Let go', 'Push together'), WAIT = say('interact', 'Let go', 'It takes two');
 // What the sky does as each mark locks. The last one stays.
 const SKIES = { 'r1-l1': ['dusk', 'night', 'boss'], 'r1-l2': ['dusk', 'night', 'dusk'], 'r1-l3': [null, null, null] };
 export default function engine(game, spec, root) {
   const kit = createKit(game, spec, root), { rnd } = kit, skies = SKIES[spec.level] || SKIES['r1-l1'], roofed = spec.level === 'r1-l3', top = roofed ? 4.6 : TOP;
   let stage = 0, solved = false, theta = 0.35, v = 0, hold = 0, creak = 0, tickAt = 0, told = -1, clock = 0, spin = 0, wake = 0; const grip = [-1, -1], hp = [0, 0], push = [0, 0], bot = [null, null], face = [0, 0];
-  const marks = [1.9 + rnd() * 0.5, -1.2 - rnd() * 0.6, 1.4 + rnd() * 0.5]; marks[1] += marks[0]; marks[2] += marks[1]; let mark = theta + marks[0]; const start = theta; let from = theta;
+  const marks = [1.25 + rnd() * 0.25, -1.3 - rnd() * 0.2, 1.1 + rnd() * 0.3]; marks[1] += marks[0]; marks[2] += marks[1]; let mark = theta + marks[0]; const start = theta; let from = theta;
   // ---- stone: a worn round floor, a drum for the shaft, and two horns that carry the rings
   const stone = [paving(1.5, 5.3, 4, rnd, 0, 0.94), weather(lathe([[0, 1.0], [0.62, 1.0], [0.78, 0.9], [0.82, 0.72], [1.0, 0.6], [1.06, 0.3], [1.3, 0.2], [1.36, 0], [1.36, -0.5]].reverse(), 20), 0.03, 0.4, 4)];
   // each horn is one leaning tusk of laid stone: courses bite into each other, and brass straps hold the joints
@@ -21,12 +21,16 @@ export default function engine(game, spec, root) {
   const tor = (r, t, a = 64, y = 0) => at(new THREE.TorusGeometry(r, t, 7, a), 0, y, 0, 0, Math.PI / 2), arms = [], lit = [], X = Math.sin, Z = Math.cos;
   for (const s of [1, -1]) { arms.push(at(new THREE.CylinderGeometry(0.075, 0.13, 2.7, 8), 0, 1.16, s * 1.95, 0, s * Math.PI / 2), at(new THREE.CylinderGeometry(0.06, 0.075, 0.85, 8), 0, 1.24, s * 3.16), at(new THREE.SphereGeometry(0.105, 10, 8), 0, 0.8, s * 3.16), at(new THREE.TorusGeometry(0.14, 0.035, 6, 14), 0, 1.16, s * 1.4), at(new THREE.TorusGeometry(0.115, 0.03, 6, 14), 0, 1.16, s * 2.6), at(new THREE.CylinderGeometry(0.03, 0.03, 1.5, 6), 0, 1.5, s * 1.05, 0, s * 0.95)); lit.push(at(new THREE.SphereGeometry(0.1, 10, 8), 0, 1.74, s * 3.16), at(new THREE.TorusGeometry(0.085, 0.02, 5, 14), 0, 1.42, s * 3.16, 0, Math.PI / 2)); }
   arms.push(lathe([[0.5, 0.98], [0.5, 1.08], [0.36, 1.12], [0.34, 1.34], [0.2, 1.5], [0.13, 1.9], [0.11, top - 3.4], [0.22, top - 3.2], [0.09, top - 3.0], [0, top - 2.98]], 14), tor(0.42, 0.05, 28, 1.13), tor(0.2, 0.035, 18, 1.9));
-  arms.push(at(new THREE.BoxGeometry(2.9, 0.05, 0.12), 2.35, 0.34, 0), at(new THREE.CylinderGeometry(0.05, 0.05, 0.8, 6), 0.95, 0.7, 0, 0, 0, 0.5)); lit.push(at(new THREE.ConeGeometry(0.17, 0.62, 4).scale(1, 1, 0.45), 4.05, 0.34, 0, 0, 0, -Math.PI / 2));
+  // a pointer at each end, so both people have one straight ahead of them, behind their partner
+  for (const e of [1, -1]) { arms.push(at(new THREE.BoxGeometry(0.12, 0.05, 1.5), 0, 0.36, e * 3.2), at(new THREE.CylinderGeometry(0.04, 0.05, 0.5, 6), 0, 0.58, e * 3.16)); lit.push(at(new THREE.ConeGeometry(0.17, 0.62, 4).scale(1, 1, 0.45), 0, 0.36, e * 4.1, 0, e * Math.PI / 2)); }
   if (straps.length) kit.mesh(merge(straps), kit.mat('brass'), 0, 0, 0, { mirror: true });
   const rotor = litMesh(kit, 'brass', arms, lit, { mirror: true }); rotor.m.position.set(0, 0, 0);
   // ---- the dial on the floor
   const dial = glowSet(kit, Array.from({ length: TICKS }, (_, i) => { const a = i / TICKS * TAU; return at(new THREE.BoxGeometry(0.1, 0.035, i % 3 ? 0.26 : 0.46), X(a) * 4.72, 0.19, Z(a) * 4.72, a); }));
-  const star = kit.glow(PALETTE.parry, GLOW.magic), target = kit.mesh(merge([at(new THREE.OctahedronGeometry(0.24).scale(0.7, 1.5, 0.7), 0, 0.72, 0), at(new THREE.TorusGeometry(0.42, 0.035, 6, 28), 0, 0.2, 0, 0, Math.PI / 2)]), star, 0, 0, 0, { cast: false });
+  const star = kit.glow(PALETTE.parry, GLOW.magic);
+  // the mark behind you belongs to your partner: it is not drawn right in front of your lens
+  star.onBeforeCompile = (sh) => { sh.vertexShader = 'varying float vFar;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vFar = length(mvPosition.xyz);'); sh.fragmentShader = 'varying float vFar;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (vFar < 3.6) discard;'); }; star.customProgramCacheKey = () => 'engine-mark';
+  const target = kit.mesh(merge([1, -1].flatMap((e) => [at(new THREE.OctahedronGeometry(0.26).scale(0.7, 1.7, 0.7), 0, 1.05, e * 4.72), at(new THREE.TorusGeometry(0.46, 0.04, 6, 28), 0, 0.2, e * 4.72, 0, Math.PI / 2), at(new THREE.CylinderGeometry(0.02, 0.05, 2.6, 5), 0, 2.7, e * 4.72)])), star, 0, 0, 0, { cast: false });
   // ---- the rings: ribs, rivets and a line of old light on each
   const ring = (r, t, n) => { const plain = [new THREE.TorusGeometry(r, t, 8, 72), new THREE.TorusGeometry(r - t * 1.5, t * 0.35, 5, 64), new THREE.TorusGeometry(r + t * 1.25, t * 0.3, 5, 64)], glow = []; for (let i = 0; i < n; i++) { const a = i / n * TAU; plain.push(at(new THREE.BoxGeometry(t * 3.7, t * 1.5, t * 2.7), Math.cos(a) * r, Math.sin(a) * r, 0, 0, 0, a)); const b = a + TAU / n / 2; for (const s of [-1, 1]) glow.push(at(new THREE.BoxGeometry(t * 0.5, r * TAU / n * 0.5, 0.02), Math.cos(b) * r, Math.sin(b) * r, s * t * 1.0, 0, 0, b)); } for (const s of [-1, 1]) plain.push(at(new THREE.CylinderGeometry(t * 0.9, t * 1.3, t * 5, 10), s * (r + t * 1.6), 0, 0, 0, 0, Math.PI / 2)); const L = litMesh(kit, 'brass', plain, glow, { mirror: true }); L.m.position.y = top; return L; };
   const rings = roofed ? [ring(1.9, 0.09, 12), ring(1.45, 0.075, 10)] : [ring(4.35, 0.17, 18), ring(3.45, 0.14, 14), ring(2.6, 0.11, 12)];
@@ -56,26 +60,26 @@ export default function engine(game, spec, root) {
     spin = Math.max(0, spin - dt * 0.28); wake = damp(wake, solved ? 1 : stage * 0.22, 1.6, dt); const drift = solved ? 0.22 : 0; clock += dt * (drift + spin * spin * 2.6); rotor.m.rotation.y = theta;
     rings.forEach((L, i) => { const g = theta * (0.9 - i * 0.22) + clock * (1 - i * 0.24); if (i === 0) L.m.rotation.set(g, 0, 0); else if (i === 1) L.m.rotation.set(0.5 + clock * 0.2, g * 1.3, 0.35); else L.m.rotation.set(g * 1.1, 0.8 - clock * 0.3, g * 0.6); L.set((stage > i || solved ? GLOW.magic : 0.12) + spin * 1.6); });
     heart.rotation.y = theta * 2 + kit.time * 0.3 + clock; core.emissiveIntensity = 0.5 + wake * 2.2 + spin * 2; beam.set(wake > 0.6 ? (wake - 0.6) * 2.4 : 0, kit.time);
-    target.visible = !solved; target.position.set(X(mark) * 4.72, 0.05 + Math.sin(kit.time * 3) * 0.04, Z(mark) * 4.72); target.rotation.y = kit.time * 1.4; target.scale.setScalar(1 + hold * 0.35);
-    const n = theta + Math.PI / 2, d = wrap(mark - n); for (let i = 0; i < TICKS; i++) { const a = i / TICKS * TAU, e = wrap(a - n), between = !solved && Math.sign(e) === Math.sign(d) && Math.abs(e) < Math.abs(d); dial.set(i, solved ? 0.7 + 0.5 * Math.sin(kit.time * 1.6 - i * 0.7) : between ? 0.95 : 0.16); }
+    target.visible = !solved; target.position.y = 0.05 + Math.sin(kit.time * 3) * 0.05; target.rotation.y = mark; star.emissiveIntensity = GLOW.magic * (1 + hold * 1.5);
+    const n = theta, d = half(mark - n); for (let i = 0; i < TICKS; i++) { const a = i / TICKS * TAU, e = half(a - n), between = !solved && Math.sign(e) === Math.sign(d) && Math.abs(e) < Math.abs(d); dial.set(i, solved ? 0.7 + 0.5 * Math.sin(kit.time * 1.6 - i * 0.7) : between ? 0.95 : 0.16); }
     rotor.set(solved ? GLOW.magic : 0.5 + Math.min(1.4, Math.abs(v) * 2.2) + (grip[0] >= 0 && grip[1] >= 0 ? 0.4 : 0) + hold);
   };
   function update(dt) {
     kit.tick(dt); if (solved) { show(dt); return; }
     for (const i of [0, 1]) if (grip[i] >= 0 && game.input.players[i].interact.pressed) kit.pressedHold[i] = true;
     hands(dt);
-    const both = grip[0] >= 0 && grip[1] >= 0, same = both && push[0] * push[1] > 0, w = same ? Math.sign(push[0]) * Math.min(Math.abs(push[0]), Math.abs(push[1])) * 0.62 : 0, d0 = wrap(mark - theta - Math.PI / 2), slow = Math.abs(d0) < NEAR * 1.6 ? 0.55 : 1;
+    const both = grip[0] >= 0 && grip[1] >= 0, same = both && push[0] * push[1] > 0, w = same ? Math.sign(push[0]) * Math.min(Math.abs(push[0]), Math.abs(push[1])) * 0.62 : 0, d0 = half(mark - theta), slow = Math.abs(d0) < NEAR * 1.6 ? 0.55 : 1;
     v = damp(v, w * slow, same ? 3.2 : 7, dt); theta += v * dt; if (stage === 2) mark += (Math.sin(kit.time * 0.6) * 0.09 + 0.17) * (both ? 1 : 0) * dt;
     if (told < stage && Math.abs(theta - from) > 0.3) { told = stage; sky(stage, 9); } // the sun leaves its place as soon as the arms truly move, so shadows sweep the ground while they push
     const strain = !same && (Math.abs(push[0]) > 0.4 || Math.abs(push[1]) > 0.4); if (strain) { creak -= dt; rotor.m.position.x = Math.sin(kit.time * 60) * 0.006; if (creak <= 0) { creak = 1.1; kit.sound('stuck', 0, 0); [0, 1].forEach((i) => Math.abs(push[i]) > 0.4 && kit.rumble(i, 0.2)); } } else rotor.m.position.x = 0;
     if (Math.abs(theta - tickAt) > TAU / TICKS) { tickAt = theta; kit.sound('ratchet', X(theta) * 3, Z(theta) * 3, stage); game.events.emit('engine:turn', { k: Math.min(1, Math.abs(v) / 0.62) }); if (both) game.players.forEach((_, i) => kit.rumble(i, 0.12, 40)); }
-    const d = Math.abs(wrap(mark - theta - Math.PI / 2)), on = both && d < (stage === 2 ? 0.2 : NEAR) && (stage === 2 || Math.abs(v) < 0.09); hold = Math.max(0, Math.min(1, hold + dt * (on ? (stage === 2 ? 0.42 : 1.6) : -0.8))); seat(dt); if (hold >= 1) lock(); show(dt);
+    const d = Math.abs(half(mark - theta)), on = both && d < (stage === 2 ? 0.2 : NEAR) && (stage === 2 || Math.abs(v) < 0.09); hold = Math.max(0, Math.min(1, hold + dt * (on ? (stage === 2 ? 0.42 : 1.6) : -0.8))); seat(dt); if (hold >= 1) lock(); show(dt);
   }
   show(0);
   return {
-    kit, update, get ahead() { return wrap(mark - theta - Math.PI / 2); }, arm: (k) => [X(spot(k)) * ARM, Z(spot(k)) * ARM], holds: (i) => grip[i] >= 0, get held() { return grip.every((q) => q >= 0); }, get stage() { return stage; }, of: 3, get solved() { return solved; }, get hint() { return kit.hint; }, dispose: kit.dispose, floorAt: (x, z) => (Math.hypot(x, z) < 5.3 ? 0.16 : null),
+    kit, update, get ahead() { return half(mark - theta); }, arm: (k) => [X(spot(k)) * ARM, Z(spot(k)) * ARM], holds: (i) => grip[i] >= 0, get held() { return grip.every((q) => q >= 0); }, get stage() { return stage; }, of: 3, get solved() { return solved; }, get hint() { return kit.hint; }, dispose: kit.dispose, floorAt: (x, z) => (Math.hypot(x, z) < 5.3 ? 0.16 : null),
     // Solved before the pair fell: the sky is already turned.
     skip() { stage = 3; solved = true; theta = start + marks[2]; wake = 1; [0, 1, 2].forEach(heal); sky(2, 0.1); },
-    solve(run, put) { let t = 0; put(0, X(spot(0)) * ARM, Z(spot(0)) * ARM); put(1, X(spot(1)) * ARM, Z(spot(1)) * ARM); run(0.1); grip[0] = 0; grip[1] = 1; hp[0] = game.players[0].hp; hp[1] = game.players[1].hp; while (!solved && t < 90) { const d = wrap(mark - theta - Math.PI / 2), go = Math.abs(d) < (stage === 2 ? 0.02 : 0.06) ? 0 : Math.sign(d) * Math.min(1, Math.abs(d) * 3 + 0.25); bot[0] = bot[1] = go; run(1 / 30); t += 1 / 30; } bot[0] = bot[1] = null; return solved; },
+    solve(run, put) { let t = 0; put(0, X(spot(0)) * ARM, Z(spot(0)) * ARM); put(1, X(spot(1)) * ARM, Z(spot(1)) * ARM); run(0.1); grip[0] = 0; grip[1] = 1; hp[0] = game.players[0].hp; hp[1] = game.players[1].hp; while (!solved && t < 90) { const d = half(mark - theta), go = Math.abs(d) < (stage === 2 ? 0.02 : 0.06) ? 0 : Math.sign(d) * Math.min(1, Math.abs(d) * 3 + 0.25); bot[0] = bot[1] = go; run(1 / 30); t += 1 / 30; } bot[0] = bot[1] = null; return solved; },
   };
 }
