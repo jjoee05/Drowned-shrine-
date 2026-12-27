@@ -67,7 +67,7 @@ export function createShapes(game) {
     // from: how open it starts (crown, dome) or how thick it is (crescent). height is the arc in radians for a crescent. Returns a handle with end().
     put(kind, pos, o = {}) {
       const s = pool.find((q) => !q.on) || pool.reduce((m, q) => (q.age / q.life > m.age / m.life ? q : m)), id = ++ids, name = o.color ?? 'stormbinder'; s.on = true; s.id = id; s.age = -(o.delay || 0); s.life = o.life ?? 0.6; s.pos.copy(pos); s.kind = SHAPES[kind] ?? 0; s.style = STYLES[o.style] ?? 0; s.radius = o.radius ?? 2; s.height = o.height ?? (kind === 'dome' ? 1 : 2); s.yaw = o.yaw || 0; s.pitch = o.pitch || 0; s.roll = o.roll || 0; s.seed = Math.random(); s.spin = o.spin ?? 1.5; s.from = o.from ?? (kind === 'crescent' ? 0.42 : 0.12); s.flip = o.flip ? 1 : 0; s.gain = o.gain ?? 1; s.follow = o.follow || null;
-      s.col.set(tint(name)); s.dark.set(MAGIC[name]?.dark ?? tint('waterDeep')); return { pos: s.pos, live: () => s.on && s.id === id, end(sec = 0.3) { if (s.on && s.id === id && s.age < s.life * 0.8) { const left = sec / 0.2; s.life = left; s.age = left * 0.8; } } };
+      s.col.set(tint(name)); s.dark.set(MAGIC[name]?.dark ?? tint(name === 'stone' ? 'stone' : 'waterDeep')); return { pos: s.pos, live: () => s.on && s.id === id, end(sec = 0.3) { if (s.on && s.id === id && s.age < s.life * 0.8) { const left = sec / 0.2; s.life = left; s.age = left * 0.8; } } };
     },
     update(dt) {
       let n = 0; mat.uniforms.uTime.value = game.time % 900; const sun = game.render?.sun; if (sun?.position && sun.target) mat.uniforms.uSun.value.subVectors(sun.position, sun.target.position).normalize();
