@@ -4,7 +4,7 @@
 
 **What does not exist yet:** finished art, the real classes, nine more puzzles, the real boss, sound, a finished interface, and online play. The Xbox install package builds on GitHub (see `xbox/README.md`). Nothing has been tried on a real Xbox.
 
-**How the team works:** seven builders, one folder each, and one project manager who owns the shared code and reviews anything that crosses folders. Start with `CLAUDE.md`, then your brief:
+**How the team works:** nine jobs, one folder each, and one project manager who owns the shared code and reviews anything that crosses folders. Start with `CLAUDE.md`, then your brief:
 
 | Claude | Brief |
 |---|---|
@@ -15,6 +15,8 @@
 | 5 Puzzles | `docs/jobs/5-puzzles.md` |
 | 6 Enemies and bosses | `docs/jobs/6-enemies-bosses.md` |
 | 7 Base, raids and progression | `docs/jobs/7-base-progression.md` |
+| 8 Interface | `docs/jobs/8-interface.md` |
+| 9 Sound and music | `docs/jobs/9-sound.md` |
 
 **If you have fewer Claudes:** start 1, 2, 4 and 6 first, then 3, 5 and 7.
 
