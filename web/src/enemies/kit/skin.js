@@ -14,14 +14,14 @@ function detail() {
 // o: scale (detail per metre), glow colour, moss 0..1, mud (height in metres), bump
 export function skin(o = {}) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 });
-  const u = m.userData.u = { uDetail: { value: detail() }, uScale: { value: o.scale ?? 0.9 }, uGlow: { value: (o.glow || PALETTE.danger).clone() }, uGlowCore: { value: (o.core || PALETTE.sun).clone() }, uGain: { value: o.gain ?? GLOW.magic * 0.75 }, uPulse: { value: 1 }, uHit: { value: 0 }, uGone: { value: 0 }, uMoss: { value: o.moss ?? 0.5 }, uMossCol: { value: PALETTE.moss.clone() }, uMud: { value: new THREE.Vector4(PALETTE.earth.r * 0.6, PALETTE.earth.g * 0.6, PALETTE.earth.b * 0.6, o.mud ?? 0.5) }, uBump: { value: o.bump ?? 0.03 }, uRim: { value: (o.rim || PALETTE.moon).clone().multiplyScalar(o.rimGain ?? 0.1) } };
+  const u = m.userData.u = { uDetail: { value: detail() }, uScale: { value: o.scale ?? 0.9 }, uGlow: { value: (o.glow || PALETTE.danger).clone() }, uGlowCore: { value: (o.core || PALETTE.sun).clone() }, uGain: { value: o.gain ?? GLOW.magic * 0.75 }, uPulse: { value: 1 }, uHit: { value: 0 }, uGone: { value: 0 }, uEdge: { value: 4 }, uMoss: { value: o.moss ?? 0.5 }, uMossCol: { value: PALETTE.moss.clone() }, uMud: { value: new THREE.Vector4(PALETTE.earth.r * 0.6, PALETTE.earth.g * 0.6, PALETTE.earth.b * 0.6, o.mud ?? 0.5) }, uBump: { value: o.bump ?? 0.03 }, uRim: { value: (o.rim || PALETTE.moon).clone().multiplyScalar(o.rimGain ?? 0.1) } };
   if (o.fur) { m.defines.FUR = ''; m.side = THREE.DoubleSide; }
   m.customProgramCacheKey = () => 'drowned-creature' + (o.fur ? '-fur' : '');
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aMat; attribute vec3 aRest; varying vec3 vMat; varying vec3 vRest; varying vec3 vRestN;\n#ifdef FUR\nattribute float aShell; varying float vShell;\n#endif').replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef FUR\nvShell = aShell;\n#endif\nvMat = aMat; vRest = aRest; vRestN = normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vMat; varying vec3 vRest; varying vec3 vRestN; uniform sampler2D uDetail; uniform float uScale, uGain, uPulse, uHit, uGone, uMoss, uBump; uniform vec3 uGlow, uGlowCore, uMossCol, uRim; uniform vec4 uMud;
+      varying vec3 vMat; varying vec3 vRest; varying vec3 vRestN; uniform sampler2D uDetail; uniform float uEdge, uScale, uGain, uPulse, uHit, uGone, uMoss, uBump; uniform vec3 uGlow, uGlowCore, uMossCol, uRim; uniform vec4 uMud;
       #ifdef FUR
       varying float vShell;
       #endif
@@ -44,7 +44,7 @@ export function skin(o = {}) {
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       { float k = vMat.z, g = k > .95 ? 1. : k <= .01 ? 0. : smoothstep(1. - k * .8, 1.02 - k * .5, cNow.g); totalEmissiveRadiance += mix(uGlow, uGlowCore, (k > .95 ? cNow.r * .16 : g * g * .12)) * g * (k > .95 ? .34 + .5 * cNow.r : .8) * uGain * uPulse;
         float f = 1. - abs(dot(normalize(vViewPosition), normal)); totalEmissiveRadiance += uRim * f * f * f + diffuseColor.rgb * uHit;
-        if (uGone > 0.) totalEmissiveRadiance += uGlow * 5. * (1. - smoothstep(0., .07, cH + cFine.r * .2 - uGone * 1.15)); }`);
+        if (uGone > 0.) totalEmissiveRadiance += uGlow * uEdge * (1. - smoothstep(0., .05, cH + cFine.r * .2 - uGone * 1.15)); }`);
   };
   return m;
 }

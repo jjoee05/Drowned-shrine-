@@ -58,14 +58,15 @@ function shells(R, smooth, layers = 7, len = 0.2) {
   const g = R.geometry(), n = g.attributes.position.count, src = g.index.array, out = new THREE.BufferGeometry(), total = layers + 1, a = g.attributes; const grow = (arr, size, T) => { const o = new T(n * total * size); for (let i = 0; i < total; i++) o.set(arr, i * n * size); return o; };
   for (const [k, size, T] of [['normal', 3, Float32Array], ['color', 3, Float32Array], ['aMat', 3, Float32Array], ['aRest', 3, Float32Array], ['skinIndex', 4, Uint8Array], ['skinWeight', 4, Float32Array]]) out.setAttribute(k, new THREE.BufferAttribute(grow(a[k].array, size, T), size));
   const p = grow(a.position.array, 3, Float32Array), sh = new Float32Array(n * total), N = a.normal.array; for (let L = 1; L < total; L++) { const h = L / layers, d = h * len; for (let i = 0; i < n; i++) { const j = (L * n + i) * 3; p[j] += N[i * 3] * d; p[j + 1] += N[i * 3 + 1] * d - h * h * len * 0.75; p[j + 2] += N[i * 3 + 2] * d - h * h * len * 0.6; sh[L * n + i] = h; } }
-  out.setAttribute('position', new THREE.BufferAttribute(p, 3)); out.setAttribute('aShell', new THREE.BufferAttribute(sh, 1)); const idx = Array.from(src), m = smooth * 3; for (let L = 1; L < total; L++) for (let i = 0; i < m; i++) idx.push(src[i] + L * n); out.setIndex(idx); out.boundingSphere = g.boundingSphere.clone(); g.dispose(); return out;
+  out.setAttribute('position', new THREE.BufferAttribute(p, 3)); out.setAttribute('aShell', new THREE.BufferAttribute(sh, 1)); const idx = Array.from(src), m = smooth * 3; for (let L = 1; L < total; L++) for (let i = 0; i < m; i++) idx.push(src[i] + L * n); out.setIndex(idx); out.userData.thin = src.length; out.boundingSphere = g.boundingSphere.clone(); g.dispose(); return out;
 }
 let blue = null;
-export function blueprint() { if (blue) return blue; const M = machine(), C = coat(); blue = { machine: { geometry: M.geometry(), bones: M.bones, at: M.at }, coat: shells(C.R, C.smooth) }; return blue; }
-export function disposeBlueprint() { if (!blue) return; blue.machine.geometry.dispose(); blue.coat.dispose(); blue = null; }
+export function blueprint() { if (blue) return blue; const M = machine(), C = coat(); const coatG = shells(C.R, C.smooth), thin = new THREE.BufferGeometry(); for (const n in coatG.attributes) thin.setAttribute(n, coatG.attributes[n]); thin.setIndex(new THREE.BufferAttribute(coatG.index.array.slice(0, coatG.userData.thin), 1)); // reflections skip the fur layers
+  blue = { machine: { geometry: M.geometry(), bones: M.bones, at: M.at }, coat: coatG, thin }; return blue; }
+export function disposeBlueprint() { if (!blue) return; blue.machine.geometry.dispose(); blue.coat.dispose(); blue.thin.dispose(); blue = null; }
 export function createBody(ghost = false) {
   const B = blueprint(), o = ghost ? { glow: P.moon, core: P.foam, gain: 2.2, moss: 0, mud: 0, bump: 0, scale: 0.35, rim: P.moon, rimGain: 1.5 } : { glow: P.moon, core: P.foam, gain: 2, moss: 0.45, mud: 0.9, bump: 0.05, scale: 0.38, rimGain: 0.2 };
-  const inner = skin(o), coatMat = skin({ ...o, fur: true, moss: ghost ? 0 : 0.5, bump: 0.04 }); const m = instance(B.machine, inner), outer = new THREE.SkinnedMesh(B.coat, coatMat); outer.bind(m.mesh.skeleton, m.mesh.bindMatrix); outer.castShadow = !ghost; outer.receiveShadow = !ghost; m.mesh.castShadow = !ghost; m.mesh.add(outer);
+  const inner = skin(o), coatMat = skin({ ...o, fur: true, moss: ghost ? 0 : 0.5, bump: 0.04 }); const m = instance(B.machine, inner), outer = new THREE.SkinnedMesh(ghost ? B.thin : B.coat, coatMat); outer.bind(m.mesh.skeleton, m.mesh.bindMatrix); outer.castShadow = false; outer.receiveShadow = !ghost; m.mesh.castShadow = !ghost; m.mesh.add(outer);
   outer.boundingSphere = m.mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 6, 1), 12);
   return { mesh: m.mesh, outer, inner, coatMat, anim: animator(m), dispose() { inner.dispose(); coatMat.dispose(); m.mesh.skeleton.dispose(); m.mesh.removeFromParent(); } };
 }
