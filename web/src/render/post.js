@@ -22,7 +22,7 @@ const SHAFTS = DEPTH + ATM_GLSL + /* glsl */`
 #include <packing>
 uniform sampler2D shadowTex; uniform mat4 shadowMat, camMat; uniform vec3 eye; uniform float mist, frame;
 void main(){ float z=viewZ(uv0); vec3 w=(camMat*vec4(viewPos(uv0,z),1.)).xyz, r=w-eye; float L=length(r); r/=L; float len=min(L,48.); float j=ign(gl_FragCoord.xy+frame*5.588); float s=0.; const int S=16; float mu=max(dot(r,atm[0].xyz),0.);
-  for(int i=0;i<S;i++){ float t=(float(i)+j)/float(S); vec3 p=eye+r*len*t; vec4 c=shadowMat*vec4(p,1.); float v=1.; if(all(lessThan(abs(c.xyz-.5),vec3(.495)))) v=step(c.z-.001,unpackRGBAToDepth(textureLod(shadowTex,c.xy,0.)));
+  for(int i=0;i<S;i++){ float t=(float(i)+j)/float(S); vec3 p=eye+r*len*t; vec4 c=shadowMat*vec4(p,1.); float v=1.+min(atm[6].w,0.); if(all(lessThan(abs(c.xyz-.5),vec3(.495)))) v=step(c.z-.001,unpackRGBAToDepth(textureLod(shadowTex,c.xy,0.)));
     float h=exp(-max(p.y-atm[3].y,0.)*.17); float n=.45+1.1*atmNoise(p.xz*.16+vec2(atm[0].w*.12,p.y*.35)); s+=v*atmCloudShadow(p)*h*n*exp(-t*len*.018); }
   s*=len/float(S); float ph=.10+.55*pow(mu,3.)+1.5*pow(mu,16.); gl_FragColor=vec4(atm[9].rgb*atm[7].w*s*ph*mist*.0075,z); }`;
 const PRE = /* glsl */`varying vec2 uv0; uniform sampler2D tex; uniform vec2 px;

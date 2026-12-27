@@ -19,7 +19,7 @@ export function create(game) {
   S.start = () => { game.save.data.started = true; game.save.write(); game.flow.start(); };
   const quiet = () => { for (let i = 0; i < 2; i++) { S.radial.close(i); S.tree.close(i); S.wardrobe.close(i); } S.menus.close(); S.teach.reset(); };
   game.events.on('scene:leave', () => { quiet(); S.results.hide(); S.book.keep(); S.book.close(); S.shot.clear(); });
-  game.events.on('scene:enter', ({ sceneId, level }) => { begun = true; S.select.close(); S.title.show(false); S.shot.clear(); play(true); veil.className = 'layer off'; const n = ['r1-l1', 'r1-l2', 'r1-l3', 'r1-boss'].indexOf(sceneId); S.shared.banner(level.name, n < 0 ? '' : n === 3 ? 'Where Vael sleeps' : 'Mirefall', 3.2); });
+  game.events.on('scene:enter', ({ sceneId, level }) => { begun = true; S.settled = 0; S.select.close(); S.title.show(false); S.shot.clear(); play(true); veil.className = 'layer off'; const n = ['r1-l1', 'r1-l2', 'r1-l3', 'r1-boss'].indexOf(sceneId); S.shared.banner(level.name, n < 0 ? '' : n === 3 ? 'Where Vael sleeps' : 'Mirefall', 3.2); });
   game.events.on('raid:start', quiet); play(false); S.title.show(true); S.settings.apply();
   S.inp.onInput(() => { if (game.flow.state === 'title' || game.flow.busy) return; for (let i = 0; i < 2; i++) { S.results.input(i); S.wardrobe.input(i); S.tree.input(i); S.radial.input(i); } });
   return {
@@ -38,7 +38,7 @@ export function create(game) {
       if (S.menus.on) { S.menus.update(dt); return; }
       if (game.flow.state === 'title') { if (game.flow.busy) return; if (S.select.on) S.select.update(dt); else S.title.update(dt); return; }
       if (game.flow.busy || game.paused) return;
-      game.save.data.played = (game.save.data.played || 0) + dt; S.book.walk(dt); S.hud.update(dt); S.shared.update(dt); S.radial.update(dt); S.tree.update(dt); S.wardrobe.update(dt); S.results.update(dt); S.teach.update(dt);
+      S.settled = (S.settled || 0) + dt; game.save.data.played = (game.save.data.played || 0) + dt; S.book.walk(dt); S.hud.update(dt); S.shared.update(dt); S.radial.update(dt); S.tree.update(dt); S.wardrobe.update(dt); S.results.update(dt); S.teach.update(dt);
     },
   };
 }

@@ -24,6 +24,7 @@ export function create(game) {
   const cheer = () => { for (const m of models) m.cheer = 2.4; };
   for (const e of ['puzzle:solved', 'raid:won', 'level:complete']) game.events.on(e, cheer);
   game.events.on('base:learned', ({ player } = {}) => { const i = player?.index ?? player; if (models[i]) models[i].cheer = 2.4; });
+  for (const e of ['block', 'parry']) game.events.on(e, ({ target } = {}) => { const i = game.players.indexOf(target); if (models[i]) models[i].jolt = 1; }); // the blow is felt through the weapon
   function bond() { const [a, b] = game.players, near = a.pos.distanceTo(b.pos) < 3.2 && !a.downed && !b.downed, far = a.pos.distanceTo(b.pos) > 22; for (let i = 0; i < 2; i++) { const p = game.players[i], q = game.players[1 - i], turn = Math.atan2(q.pos.x - p.pos.x, q.pos.z - p.pos.z) - p.yaw; models[i].bondTo = near ? 1 : 0; models[i].apart = near || far ? 0 : 1; models[i].look = Math.atan2(Math.sin(turn), Math.cos(turn)); } }
   function refresh() { game.players.forEach((p, i) => { p.classId = game.save.data.classes[i]; dress(i); }); }
   if (game.render) refresh(); // render starts last, so in the game the first bodies are made on the first load or update

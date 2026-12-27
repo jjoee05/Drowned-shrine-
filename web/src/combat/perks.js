@@ -9,7 +9,7 @@ export function createPerks(S) {
   const around = (p, r, fn) => { for (const e of game.entities.near(p.pos, r, 'enemy')) fn(e); };
   return {
     bolt,
-    // Something came at this player: dodged late, parried, or landed.
+    // Something came at this player: dodged late, or landed.
     answer(p, foe, power = 36) { if (p.has('eyebolt') && foe?.team === 'enemy' && (p.answered ?? -9) < game.time - 0.8) { p.answered = game.time; time.after(0.1, () => bolt(p, foe, power)); } },
     cast(p) { if (!p.has('ringout')) return; A.copy(p.pos).y += 1.1; fx.burst('glass', A, { count: 2.6, scale: 1.4 }); fx.ring(p.pos, { color: 'glasswright', radius: 5, life: 0.4, gain: 1.4 }); around(p, 4.6, (e) => S.strike(e, p, 18, 'glass', { knock: 6, weight: 1.6, burst: 'glass', guard: 14 })); },
     dodge(p) {
