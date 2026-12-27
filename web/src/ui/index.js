@@ -19,6 +19,7 @@ export function create(game) {
   game.events.on('raid:start', quiet); play(false); S.title.show(true); S.settings.apply();
   S.inp.onInput(() => { if (game.flow.state === 'title' || game.flow.busy) return; for (let i = 0; i < 2; i++) { S.results.input(i); S.tree.input(i); S.radial.input(i); } });
   return {
+    drawsBase: true, showsCombos: true, // jobs 7 and 4 keep their stand-ins quiet
     say: S.shared.say, banner: S.shared.banner, lettering, icon,
     // True while this player is in a menu.
     busy: (i) => !!S.inp.owner[i],
