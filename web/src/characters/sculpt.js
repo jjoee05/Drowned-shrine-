@@ -11,9 +11,12 @@ export { shade } from './tint.js';
 
 export class Sculpt {
   constructor(seed = 1, detail = 1) { this.detail = detail; this.skip = 0; this.pos = []; this.col = []; this.surf = []; this.emb = []; this.si = []; this.sw = []; this.idx = []; this.parts = []; this.rand = rng(seed); this.sheets = []; this.bones = NB; }
+  // Which piece of clothing is being made. Pieces that are not worn are skipped, and each piece can be dyed. See wardrobe/.
+  at(slot) { this.slot = slot; this.off = !!this.wear && !this.wear(slot); this.dye = this.dyes?.[slot] || null; }
   // Adds a cloth sheet's particles as extra bones.
   sheet(s) { s.start = this.bones; this.bones += s.count; this.sheets.push(s); return s; }
   vert(x, y, z, c, kind, o, skin) {
+    if (this.dye && !(o.glow > 0.01)) c = this.dye(c, kind);
     this.pos.push(x, y, z); this.col.push(c.r, c.g, c.b); this.surf.push(kind, 1, o.glow || 0, o.wear || 0); this.emb.push(o.ex || 0, o.ey || 0, o.pat || 0);
     let n = 0, s = 0; for (const [, w] of skin) s += w; const l = skin.length > 4 ? [...skin].sort((a, b) => b[1] - a[1]).slice(0, 4) : skin; if (l !== skin) { s = 0; for (const [, w] of l) s += w; } for (; n < 4; n++) { this.si.push(l[n] ? l[n][0] : 0); this.sw.push(l[n] ? l[n][1] / s : 0); }
     return this.pos.length / 3 - 1;
@@ -24,6 +27,7 @@ export class Sculpt {
      up: which way `h` points; sides; skin(t, angle, point) -> weights; kind; color or color(t, angle); shape(t, angle) -> radius multiplier;
      move(point, t, angle) edits the final point; closed: joined ring; caps; hair: true writes strand coordinates; pat: embroidered band */
   loft(rings, o) {
+    if (this.off) return null;
     const Q = o.fine && this.detail > 0.6 ? 1 : this.detail; if (Q < 1) { // lighter copies keep the outline and lose the small things
       let big = 0; for (const r of rings) if (r.w < 0.9) big = Math.max(big, r.w, r.h); if (Q < 0.6 && big > 0 && big < 0.0125 && !o.keep) return null;
       const want = Math.max(o.closed ? 8 : 3, Math.round(rings.length * (Q < 0.6 ? Q : Q + 0.08))); if (rings.length > 4 && want < rings.length) rings = Array.from({ length: want }, (_, i) => rings[Math.round(i / (want - (o.closed ? 0 : 1)) * (rings.length - 1))]).filter((r, i, l) => r !== l[i - 1]); }
@@ -51,6 +55,7 @@ export class Sculpt {
   /* Draws a region of a cloth sheet with thickness, folds and a hem. Options: u: [from, to], v: [from, to], nu, nv; thick; lift: metres off the sheet;
      fold(u, v) metres; hem(u) 0..1 shortens the hem; color(u, v), lining(u, v); wear(u, v); kind; emb(u, v) -> [x, y, pattern, glow] */
   panel(sh, o) {
+    if (this.off) return null;
     const [u0, u1] = o.u || [0, 1], [v0, v1] = o.v || [0, 1], D8 = this.detail, nu = Math.max(3, Math.round((o.nu || 32) * (D8 < 0.6 ? D8 * 0.8 : D8))), nv = Math.max(1, Math.round((o.nv || 12) * D8)), th = o.thick ?? 0.012, kind = KIND[o.kind || 'cloth'], w = [], rest = sh.spec.rest, side = [[], []], closed = sh.spec.closed && u1 - u0 > 0.999, eps = 1e-3; this.begin();
     const C = new THREE.Vector3(), D = new THREE.Vector3(), N = new THREE.Vector3(), Q = new THREE.Vector3(); Object.assign(this.parts[this.parts.length - 1], { sheet: sh, nu, nv, wrap: closed, flip: !!o.flip }); // for the cloth test
     for (const s of o.single ? [0] : [0, 1]) for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
@@ -68,9 +73,9 @@ export class Sculpt {
   // A lock that lies along the skull and lifts off toward its tip. flow: the way the hair is combed.
   lock(skull, t, a, { flow, len, width, lift = 0.3, bend = [0, -0.3, -0.2], out = 0.006, ...o }) { const p = skull(t, a, out), n = [Math.sin(a) * 0.9, (t - 0.55) * 1.8, Math.cos(a) * 0.9], l = Math.hypot(...n), d = (n[0] * flow[0] + n[1] * flow[1] + n[2] * flow[2]) / (l * l), dir = [0, 1, 2].map((i) => flow[i] - n[i] * d * 0.9 + n[i] / l * lift); return this.tuft(p, dir, len, width, { up: n, bend, kind: 'hair', sides: 5, segs: 4, flat: 0.34, ...o }); }
   // A piece that floats free of the skeleton: rods, shards. It gets its own bone, moved by the class's animate().
-  prop(rest) { const i = this.bones++; (this.props ||= []).push({ bone: i, rest: v(rest) }); return () => [[i, 1]]; }
+  prop(rest) { if (this.off) return () => [[0, 1]]; const i = this.bones++; (this.props ||= []).push({ bone: i, rest: v(rest) }); return () => [[i, 1]]; }
   // A flat-shaded solid from points and faces.
-  solid(points, faces, o) { this.begin(false); const kind = KIND[o.kind || 'crystal'], mid = new THREE.Vector3(); for (const p of points) mid.add(T.set(...p)); mid.divideScalar(points.length); for (let f of faces) {
+  solid(points, faces, o) { if (this.off) return null; this.begin(false); const kind = KIND[o.kind || 'crystal'], mid = new THREE.Vector3(); for (const p of points) mid.add(T.set(...p)); mid.divideScalar(points.length); for (let f of faces) {
     if (!o.open) { const [a, b, c] = f.map((k) => v(points[k])); if (b.clone().sub(a).cross(c.clone().sub(a)).dot(a.clone().sub(mid)) < 0) f = [...f].reverse(); } for (let i = 1; i < f.length - 1; i++) { const at = [f[0], f[i], f[i + 1]].map((k) => { const p = points[k], c = typeof o.color === 'function' ? o.color(p) : o.color || white; return this.vert(p[0], p[1], p[2], c, kind, { glow: typeof o.glow === 'function' ? o.glow(p) : o.glow, wear: o.wear }, o.skin(0, 0, p)); }); this.idx.push(...at); } } return this.end(); }
   // A long gem or blade splinter: pointed at both ends, six facets, the widest place at `mid`.
   shard(a, b, w, t, o) { if (this.detail < 0.6 && w < 0.03) return null; const A = v(a), D = v(b).sub(A), L = D.length(), d = D.clone().normalize(), up = o.up ? v(o.up) : new THREE.Vector3(0, 0, 1), r = new THREE.Vector3().crossVectors(d, up).normalize(), n = new THREE.Vector3().crossVectors(r, d), at = (k, x, y) => A.clone().addScaledVector(d, L * k).addScaledVector(r, x * w).addScaledVector(n, y * t).toArray(), m = o.mid ?? 0.35, pts = [a, at(m, 1, 0), at(m * 0.8, 0.3, 1), at(m * 1.15, -0.8, 0.25), at(m * 0.9, -0.55, -0.7), at(m * 1.1, 0.4, -1), b]; return this.solid(pts, [[0, 2, 1], [0, 3, 2], [0, 4, 3], [0, 5, 4], [0, 1, 5], [6, 1, 2], [6, 2, 3], [6, 3, 4], [6, 4, 5], [6, 5, 1]], o); }
