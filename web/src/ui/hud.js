@@ -82,9 +82,10 @@ export function createHud(S) {
   // What the pair should walk to next at home: the bell, once there is something to defend with. Building needs no marker: it works on any open ground.
   const NEXT = { x: 0, z: 0, r: 3, left: 1, of: 1, icon: 'hammer' };
   function errand(p) {
-    if (game.flow.state !== 'home' || game.base.raidActive || !game.flow.raidDue() || S.results.on || p.downed || inp.owner[p.index]) return null; const L = game.world.level; let best = null, d = 1e9;
-    if (S.toBuild()) return null; { best = L.bell; NEXT.icon = 'bell'; if (best) d = Math.hypot(best.x - p.pos.x, best.z - p.pos.z); }
-    if (!best || d < 3) return null; NEXT.x = best.x; NEXT.z = best.z; return NEXT;
+    const due = game.flow.raidDue();
+    if (game.flow.state !== 'home' || game.base.raidActive || !(due || game.flow.exitOpen && S.tree.can(p.index)) || S.results.on || p.downed || inp.owner[p.index]) return null; const L = game.world.level; let best = null, d = 1e9;
+    if (due && S.toBuild()) return null; { best = due ? L.bell : L.shrine; NEXT.icon = due ? 'bell' : 'heart'; if (best) d = Math.hypot(best.x - p.pos.x, best.z - p.pos.z); }
+    if (!best || d < (due ? 3 : 5)) return null; NEXT.x = best.x; NEXT.z = best.z; return NEXT;
   }
   function point(q, p, w, haven) {
     onoff(q, 'haven', q.haven, !!haven); if (!haven) return; V.set(haven.x, game.world.heightAt(haven.x, haven.z) + 2.4, haven.z).project(game.cameras.rigs[p.index].camera); const behind = V.z > 1; let x = V.x, y = -V.y; if (behind) { x = -x; y = -y; }
