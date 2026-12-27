@@ -11,7 +11,7 @@ void main() {
   float k = c.w, r = k > 7.5 ? e.y : k < 0.5 ? mix(e.x, e.y, 1.0 - pow(1.0 - t, 3.0)) : mix(e.x, e.y, t);
   vec3 p = a.xyz + (b.xyz * position.x + c.xyz * position.y) * r * 2.0;
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); vDist = distance(p, cameraPosition);
-  if (k < 2.5 || (k > 3.5 && k < 5.5) || k > 6.5) gl_Position.z -= ((k < 0.5 || abs(k - 2.0) < 0.5 || abs(k - 4.0) < 0.5 || k > 6.5) ? (abs(k - 2.0) < 0.5 ? 0.24 : k > 6.5 ? 0.025 : 0.16) : 0.07) / max(gl_Position.w, 1.0); // rings, danger marks and light sit above long grass
+  if (k < 2.5 || (k > 3.5 && k < 5.5) || k > 6.5) gl_Position.z -= ((k < 0.5 || abs(k - 2.0) < 0.5 || abs(k - 4.0) < 0.5 || k > 6.5) ? (abs(k - 2.0) < 0.5 ? 0.24 : k > 6.5 ? 0.025 : 0.05) : 0.07) / max(gl_Position.w, 1.0); // rings, danger marks and light sit above long grass
   vUv = position.xy * 2.0; vCol = d; vT = t; vKind = k; vSeed = e.z; vP = e.w;
 }`;
 const fragmentShader = /* glsl */`
