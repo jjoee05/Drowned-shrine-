@@ -7,7 +7,7 @@ import { createWoven } from './woven.js';
 import { createCombos } from '../combos.js';
 import { storm } from './storm.js'; import { bone } from './bone.js'; import { glass } from './glass.js'; import { tide } from './tide.js';
 export function createSpells(game, S) {
-  const live = [], hits = new Set(); S.kaleidos = new Set(); S.things = { all: new Set(), add(t) { this.all.add(t); return t; }, delete(t) { this.all.delete(t); }, find(kind, pos, r, not) { for (const t of this.all) if (t.kind === kind && t.owner !== not && flat(t.pos, pos) < r) return t; return null; } }; S.combo = createCombos(game, S); const hooks = S;
+  const live = [], hits = new Set(); S.kaleidos = new Set(); S.things = { all: new Set(), add(t) { this.all.add(t); return t; }, delete(t) { this.all.delete(t); }, only(kind, owner) { for (const t of this.all) if (t.kind === kind && t.owner === owner) t.over = true; }, /* one of a thing at a time: calling a new one lets the old one go */ find(kind, pos, r, not) { for (const t of this.all) if (t.kind === kind && t.owner !== not && flat(t.pos, pos) < r) return t; return null; } }; S.combo = createCombos(game, S); const hooks = S;
   S.blows = createBlows(S);
   S.actors = { add(a) { live.push(a); return a; } };
   S.hand = (p, out) => p.palm ? out.copy(p.palm) : out.set(p.pos.x + Math.sin(p.yaw) * 0.6, p.pos.y + 1.35, p.pos.z + Math.cos(p.yaw) * 0.6);
