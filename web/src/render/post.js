@@ -77,7 +77,7 @@ export function createPost(renderer, moods, soft) {
       for (let i = 1; i < L; i++) { down.u.tex.value = bD[i - 1].texture; down.u.px.value.set(1 / bD[i - 1].width, 1 / bD[i - 1].height); down.draw(renderer, bD[i]); }
       for (let i = L - 2; i >= 0; i--) { const src = i === L - 2 ? bD[L - 1] : bU[i + 1]; up.u.tex.value = src.texture; up.u.big.value = bD[i].texture; up.u.px.value.set(1 / src.width, 1 / src.height); up.draw(renderer, bU[i]); }
       F.tex.value = picture; F.bloomTex.value = bU[0].texture; F.px.value.set(1 / w, 1 / h); F.exposure.value = m.exposure * 2.0; F.bloom.value = m.bloom; F.vignette.value = m.vignette; F.sat.value = m.sat; F.contrast.value = m.contrast; F.time.value = soft ? 0 : time; F.sharp.value = q.scale < 0.99 ? 0.4 : 0.22;
-      renderer.getViewport(vp); let out = fin; if (q.fxaa) { F.sharp.value = 0; fin.draw(renderer, ldr); const r = taa.draw(view, camera, ldr.texture, depth, folk); out = r.fresh ? fxaa : taa.show; out.u.tex.value = r.texture; out.u.px.value.set(1 / w, 1 / h); taa.show.u.time.value = soft ? 0 : time; }
+      renderer.getViewport(vp); let out = fin; if (q.fxaa && !taa.on) { fin.draw(renderer, ldr); out = fxaa; fxaa.u.tex.value = ldr.texture; fxaa.u.px.value.set(1 / w, 1 / h); } else if (q.fxaa) { F.sharp.value = 0; fin.draw(renderer, ldr); const r = taa.draw(view, camera, ldr.texture, depth, folk); out = r.fresh ? fxaa : taa.show; out.u.tex.value = r.texture; out.u.px.value.set(1 / w, 1 / h); taa.show.u.time.value = soft ? 0 : time; }
       renderer.setRenderTarget(null); renderer.setViewport(rect.x, rect.y, rect.w, rect.h); renderer.setScissor(rect.x, rect.y, rect.w, rect.h); renderer.setScissorTest(true); out.draw(renderer, null); renderer.setScissorTest(false);
     },
   };

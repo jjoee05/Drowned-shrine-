@@ -48,7 +48,7 @@ export function create(game) {
     setMood(name, seconds = 2) { moods.set(name, seconds); if (name === 'raid') tide.set(1, 9); else if (tide.amount > 0) tide.set(0, 4); },
     // The Drowned Hour on its own: tide(0.4) for a fight, drain() when it is won. setMood('raid') raises it fully, any other mood drains it.
     tide(amount, seconds = 6) { tide.set(amount, seconds); }, drain(seconds = 4) { tide.set(0, seconds); }, get tideAmount() { return tide.amount; },
-    get mood() { return moods.name; }, get wet() { return wetTo; }, set wet(v) { wetTo = Math.max(0, Math.min(1, +v || 0)); }, // rain: every surface darkens and shines, easing over a few seconds
+    get mood() { return moods.name; }, get smooth() { return post.taa.on; }, set smooth(v) { post.taa.on = !!v; post.taa.reset(); }, // blending over time, see taa.js get wet() { return wetTo; }, set wet(v) { wetTo = Math.max(0, Math.min(1, +v || 0)); }, // rain: every surface darkens and shines, easing over a few seconds
     createWater: water.createWater, ripple: water.ripple,
     noReflect(o) { o.traverse((c) => c.layers.set(NO_REFLECT)); return o; },
     async load(id) { const L = game.world.level; moods.flip = L.sunSide ?? (id === 'r1-l2' ? -1 : 1); moods.set(L.mood || MOOD_OF[id] || (L.kind === 'boss' ? 'boss' : 'day'), true); adopt(); preparing = true; try { await warm(); } finally { preparing = false; } },
