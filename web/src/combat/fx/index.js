@@ -34,7 +34,7 @@ export function createFx(game) {
   const swell = { add: 0.75, gain: 1.1 }, pullIn = { shape: 'spark', stretch: 0.3, add: 0.7, gain: 1.4 };
   function gather(who, color, n = 14, time = 0.2, core = 0.5) { const at = who.tip, x = at ? at.x : who.pos.x + Math.sin(who.yaw) * 0.5, y = at ? at.y : who.pos.y + 1.3, z = at ? at.z : who.pos.z + Math.cos(who.yaw) * 0.5; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, u = rnd(-0.6, 1), s = Math.sqrt(1 - u * u), r = rnd(0.9, 1.9), life = time * rnd(0.7, 1); parts.put(x + Math.cos(a) * s * r, y + u * r, z + Math.sin(a) * s * r, -Math.cos(a) * s * r / life, -u * r / life, -Math.sin(a) * s * r / life, pullIn, life, 0.035, 0.05, color); } if (core) { parts.put(x, y, z, 0, 0, 0, swell, time, 0.1, core * 1.6, color); parts.put(x, y, z, 0, 0, 0, swell, time, 0.03, core * 0.6, 'parry'); light(who.pos, { color, radius: 1 + core * 4, life: time * 1.6, gain: 0.5 }); } }
   // A pool of coloured light on the ground. Costs nothing extra and stands in for a real light.
-  const light = (pos, o = {}) => decals.ground('light', pos, { radius: 4, life: 0.4, gain: 0.45, from: (o.radius ?? 4) * 0.8, ...o });
+  const light = (pos, o = {}) => { const r = Math.min(5.5, o.radius ?? 4); return decals.ground('light', pos, { life: 0.4, gain: 0.45, ...o, radius: r, from: r * 0.8 }); }; // bigger than this and a flat sheet starts cutting into the hills: use flash instead
   // Ground effects. kind: shock, scorch, warn, glyph or puddle.
   const ring = (pos, o = {}) => ((o.kind || 'shock') === 'shock' && (o.radius ?? 2) > 5.5 ? hoop(pos, o) : decals.ground(o.kind || 'shock', pos, o));
   // Anything wide follows the lie of the land as a thin ribbon. A flat disc that size would cut across the players' view.
