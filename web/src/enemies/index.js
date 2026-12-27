@@ -1,7 +1,7 @@
 // Enemies and bosses. Contract: spawn, live, allClear, TYPES. See README.md in this folder for types, events and how to add a boss.
 import * as THREE from 'three';
 import { createMarks } from './kit/marks.js'; import { createLinks } from './kit/links.js'; import { createBrain } from './mob.js';
-import { rigger, instance } from './kit/rigger.js'; import { skin } from './kit/skin.js'; import { animator } from './kit/animator.js';
+import { PALETTE } from '../core/art.js'; import { rigger, instance } from './kit/rigger.js'; import { skin } from './kit/skin.js'; import { animator } from './kit/animator.js';
 import husk from './types/husk.js'; import lanternfox from './types/lanternfox.js'; import bogknight from './types/bogknight.js'; import mirecaller from './types/mirecaller.js'; import wisp from './types/wisp.js'; import brasshound from './types/brasshound.js';
 import { VAEL } from './vael/index.js';
 const TYPES = { husk, lanternfox, bogknight, mirecaller, wisp, brasshound, 'boss-stag': VAEL };
@@ -14,22 +14,23 @@ export function create(game) {
 
   function blueprint(type) { if (blues[type]) return blues[type]; const R = rigger(); TYPES[type].build(R); return (blues[type] = { geometry: R.geometry(), bones: R.bones, at: R.at }); }
   function body(type) {
-    const old = spare[type]?.pop(); if (old) { old.mat.userData.u.uGone.value = 0; old.mesh.castShadow = true; return old; }
-    const mat = skin(TYPES[type].skin), m = instance(blueprint(type), mat); return { mesh: m.mesh, mat, anim: animator(m), type };
+    const old = spare[type]?.pop(); if (old) { old.mat.userData.u.uGone.value = 0; old.mesh.castShadow = true; const fresh = TYPES[type].skin; old.mat.userData.u.uRim.value.copy(PALETTE.moon).multiplyScalar(fresh.rimGain ?? 0.1); old.mat.userData.u.uGain.value = fresh.gain ?? old.gain; return old; }
+    const mat = skin(TYPES[type].skin), m = instance(blueprint(type), mat); return { mesh: m.mesh, mat, anim: animator(m), type, gain: mat.userData.u.uGain.value };
   }
-  function reward(e) { game.save.data.essence += Math.round(e.def.essence * (e.elite ? 4 : 1)); game.save.data.scrap += Math.round(e.def.scrap * (e.elite ? 4 : 1)); }
+  // Job 7 alone pays essence and scrap, from the core `death` event: each enemy carries `reward`. Until that is live this keeps the placeholder working.
+  function reward(e) { if (game.base.paysRewards) return; game.save.data.essence += Math.round(e.def.essence * (e.elite ? 4 : 1)); game.save.data.scrap += Math.round(e.def.scrap * (e.elite ? 4 : 1)); }
   // opts: path (makes a raider), power (scales health and damage), elite (a mini-boss), quiet (no rise from the ground).
   function spawn(type, x, z, opts = {}) {
     if (!TYPES[type]) type = 'husk'; const D = TYPES[type]; if (D.boss) return D.spawn(game, kit, x, z, opts, { register, reward });
-    const b = body(type), size = (opts.elite ? 1.4 : 1) * (0.94 + Math.random() * 0.12), power = opts.power ?? 1, hp = D.hp * power * (opts.elite ? 5 : 1);
-    const e = game.entities.add({ team: 'enemy', kind: type, isBoss: false, elite: !!opts.elite, hp, maxHp: hp, radius: D.radius * size, height: D.height * size, def: D, T: D, power: (0.6 + power * 0.4) * (opts.elite ? 1.3 : 1), mesh: b.mesh, mat: b.mat, anim: b.anim, stagger: 0, path: opts.path || null, leg: 0, age: 0, rise: opts.quiet ? 0.01 : 0.9, cd: 0.6 + Math.random(), hurt: 0, poise: 0, kx: 0, kz: 0, vx: 0, vz: 0, side: Math.random() < 0.5 ? -1 : 1, act: null, slot: null, target: null, reeling: false, fury: 1, dist: 99 });
-    e.pos.set(x, game.world.heightAt(x, z), z); e.invuln = opts.quiet ? 0 : 0.5; e.yaw = e.path?.[1] ? Math.atan2(e.path[1].x - x, e.path[1].z - z) : Math.atan2(game.players[0].pos.x - x, game.players[0].pos.z - z); e.mesh.scale.setScalar(size); e.mesh.position.copy(e.pos); e.anim.to(null, 0.001); e.anim.sway.lx = x; e.anim.sway.lz = z; e.anim.sway.ly = e.yaw; D.init?.(e, kit);
+    const b = body(type), big = opts.elite || opts.champion, size = (opts.scale || (big ? 1.4 : 1)) * (0.94 + Math.random() * 0.12), power = opts.power ?? 1, hp = D.hp * power * (big ? 5 : 1);
+    const e = game.entities.add({ team: 'enemy', kind: type, isBoss: false, elite: !!big, champion: !!opts.champion, name: opts.name || D.name, reward: { essence: D.essence * (big ? 4 : 1), scrap: D.scrap * (big ? 4 : 1) }, hp, maxHp: hp, radius: D.radius * size, height: D.height * size, def: D, T: D, power: (0.6 + power * 0.4) * (big ? 1.3 : 1), mesh: b.mesh, mat: b.mat, anim: b.anim, gain: b.gain, stagger: 0, path: opts.path || null, leg: 0, age: 0, rise: opts.quiet ? 0.01 : 0.9, cd: 0.6 + Math.random(), hurt: 0, poise: 0, kx: 0, kz: 0, vx: 0, vz: 0, side: Math.random() < 0.5 ? -1 : 1, act: null, slot: null, target: null, reeling: false, fury: 1, dist: 99 });
+    e.pos.set(x, game.world.heightAt(x, z), z); e.invuln = opts.quiet ? 0 : 0.5; if (big) { e.mat.userData.u.uGain.value *= 1.5; e.mat.userData.u.uRim.value.copy(PALETTE.danger).multiplyScalar(0.35); } // champions smoulder e.yaw = e.path?.[1] ? Math.atan2(e.path[1].x - x, e.path[1].z - z) : Math.atan2(game.players[0].pos.x - x, game.players[0].pos.z - z); e.mesh.scale.setScalar(size); e.mesh.position.copy(e.pos); e.anim.to(null, 0.001); e.anim.sway.lx = x; e.anim.sway.lz = z; e.anim.sway.ly = e.yaw; D.init?.(e, kit);
     e.onHit = (h) => {
       e.hurt = 1; e.poise += h.amount * (h.weight ? 0.7 + h.weight * 0.3 : 1); D.onHit?.(e, h, kit); if (h.source?.team === 'player') { const p = h.source.player || h.source; if (p.kind === 'player' && !p.downed && !e.path) e.target = p; }
       if (h.knock && h.source?.pos && !(D.heavy && e.poise < D.poise)) { const dx = e.pos.x - h.source.pos.x, dz = e.pos.z - h.source.pos.z, d = Math.hypot(dx, dz) || 1, k = h.knock * (e.elite ? 0.4 : 1.4); e.kx += dx / d * k; e.kz += dz / d * k; }
       if (e.poise > D.poise * (e.elite ? 3 : 1) && !(e.stagger > 0)) { e.poise = 0; e.stagger = D.flinch ?? 0.45; }
     };
-    e.onDeath = () => { live.splice(live.indexOf(e), 1); marks.cancel(e.markId); D.stop?.(e, kit); D.onDeath?.(e, kit); e.act = null; e.slot = null; game.entities.remove(e); reward(e); e.gone = 0; e.mesh.castShadow = false; e.anim.to(D.poses.fall || D.poses.reel, 0.5); fading.push(e); };
+    e.onDeath = () => { live.splice(live.indexOf(e), 1); marks.cancel(e.markId); D.stop?.(e, kit); D.onDeath?.(e, kit); e.act = null; e.slot = null; game.entities.remove(e); reward(e); e.gone = 0; e.mesh.castShadow = false; e.anim.to(D.poses.fall || D.poses.reel, 0.5); e.elite && game.events.emit('enemies:champion', { enemy: e, down: true }); fading.push(e); };
     live.push(e); game.scene.add(e.mesh); if (!opts.quiet) kit.fx.burst('dust', e.pos, { scale: 1.4, count: 1.6 }); return e;
   }
   const register = (e) => { live.push(e); return () => { const i = live.indexOf(e); if (i >= 0) live.splice(i, 1); }; };
@@ -42,15 +43,16 @@ export function create(game) {
       if (enc.alive.every((e) => !e.alive)) { enc.alive = []; enc.gap = (enc.gap ?? 0.8) - dt; if (enc.gap > 0 && enc.at + 1 < enc.waves.length) continue; enc.gap = 0.8; if (++enc.at < enc.waves.length) wave(enc); else { enc.done = true; game.events.emit('encounter:clear', { id: enc.id }); } }
     }
     for (const e of [...live]) if (e.alive) (e.def.boss ? e.def.update : kit.update)(e, dt, kit);
-    for (let i = fading.length - 1; i >= 0; i--) { const e = fading[i]; e.gone += dt; e.anim.begin(dt); e.anim.end(dt); e.mat.userData.u.uHit.value = 0; e.mat.userData.u.uGone.value = Math.max(0, e.gone - 0.25) * 1.1; if (e.gone > 1.25) { game.scene.remove(e.mesh); fading.splice(i, 1); (spare[e.kind] ||= []).push({ mesh: e.mesh, mat: e.mat, anim: e.anim, type: e.kind }); } }
+    for (let i = fading.length - 1; i >= 0; i--) { const e = fading[i]; e.gone += dt; e.anim.begin(dt); e.anim.end(dt); e.mat.userData.u.uHit.value = 0; e.mat.userData.u.uGone.value = Math.max(0, e.gone - 0.25) * 1.1; if (e.gone > 1.25) { game.scene.remove(e.mesh); fading.splice(i, 1); (spare[e.kind] ||= []).push({ mesh: e.mesh, mat: e.mat, anim: e.anim, type: e.kind, gain: e.gain }); } }
     for (let i = tasks.length - 1; i >= 0; i--) { const t = tasks[i]; if (t && t.next(dt).done) { const j = tasks.indexOf(t); if (j >= 0) tasks.splice(j, 1); } }
     links.update(dt); marks.end(dt);
   }
   function unload() {
-    for (const e of [...live, ...fading]) { game.scene.remove(e.mesh); e.dispose?.(); if (!e.def.boss) (spare[e.kind] ||= []).push({ mesh: e.mesh, mat: e.mat, anim: e.anim, type: e.kind }); }
+    for (const e of [...live, ...fading]) { game.scene.remove(e.mesh); e.dispose?.(); if (!e.def.boss) (spare[e.kind] ||= []).push({ mesh: e.mesh, mat: e.mat, anim: e.anim, type: e.kind, gain: e.gain }); }
     if (kit.boss) { if (kit.boss.dying) kit.boss.dispose(); kit.boss = null; TYPES['boss-stag'].cleanup(); } live.length = fading.length = tasks.length = 0; encounters = []; links.clear(); marks.clear();
     for (const k in spare) { for (const b of spare[k]) { b.mat.dispose(); b.mesh.skeleton.dispose(); } delete spare[k]; } for (const k in blues) { blues[k].geometry.dispose(); delete blues[k]; }
   }
-  return { TYPES, spawn, live, update, unload, marks, allClear: () => encounters.every((e) => e.done),
+  return { floorAt: (x, z) => kit.boss?.seals?.floorAt(x, z) ?? null, // height of something to stand on, or null
+    TYPES, spawn, live, update, unload, marks, allClear: () => encounters.every((e) => e.done),
     load() { encounters = game.world.level.encounters.map((e) => ({ ...e, at: 0, alive: [], on: false, done: false })); } };
 }
