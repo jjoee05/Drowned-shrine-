@@ -75,12 +75,12 @@ export const SCENES = {
 };
 // Seen from a distance beside the road, no words. They walk along +z, the way the players are going.
 const SIGHTS = {
-  runner(B) { const d = [0, 0, 11]; person(B, { h: 1.12, pose: 'offer', hood: false, drift: d }); lantern(B, 0, 0.78, 0.36, 0, d); person(B, { x: -0.7, z: -1.6, h: 0.98, pose: 'point', hood: false, seed: 0.2, drift: d }); },
+  runner(B) { const d = [0, 0, 7]; person(B, { h: 1.12, pose: 'offer', hood: false, drift: d }); lantern(B, 0, 0.78, 0.36, 0, d); person(B, { x: -0.7, z: -1.6, h: 0.98, pose: 'point', hood: false, seed: 0.2, drift: d }); },
   leaving(B) { [[0, 7, 1.74, 'cup'], [0.75, 5.7, 1.62, 'cup'], [-0.35, 4.6, 1.1, 'right'], [0.1, 4.5, 1.64, 'left'], [-0.6, 2.9, 1.7, 'cup']].forEach(([x, z, h, pose], i) => { const d = [0, 0, -5]; person(B, { x, z, h, pose, yaw: Math.PI, bow: 0.55, seed: i * 0.12, drift: d, hood: h > 1.2 }); if (pose === 'cup') B.at(0, 0, 0).as(0, i * 0.12, d).ball(x, 1.16 * h / 1.72, z - 0.42, 0.24, 0.18, 0.2, 9); }); },
   stagwalk(B) { stag(B, { yaw: Math.PI / 2, x: -2, z: 2, lamps: 4, drift: [6, 0, 1.5], s: 1.1 }); },
   climbers(B) { const d = [0, 0, 5]; for (const [x, z, k] of [[-0.95, 0, 0], [0.95, 0, 0.1], [-0.95, -1.5, 0.2], [0.95, -1.5, 0.3]]) person(B, { x, z, pose: 'up', seed: k, drift: d, h: 1.68 + k * 0.2 }); B.at(0, 0, 0).as(1, 0.15, d).ring(0, 2.0, -0.6, 1.05, 0.045, Math.PI / 2).ring(0, 2.02, -0.6, 0.78, 0.02, Math.PI / 2); },
-  pairwalk(B) { const d = [0, 0, 9]; person(B, { x: -0.42, pose: 'right', drift: d }); person(B, { x: 0.42, pose: 'left', seed: 0.1, h: 1.64, drift: d }); },
-  father(B) { const d = [0, 0, 7]; person(B, { x: -0.3, pose: 'right', drift: d }); person(B, { x: 0.42, h: 1.06, pose: 'left', hood: false, seed: 0.1, drift: d }); },
+  pairwalk(B) { const d = [0, 0, 6]; person(B, { x: -0.42, pose: 'right', drift: d }); person(B, { x: 0.42, pose: 'left', seed: 0.1, h: 1.64, drift: d }); },
+  father(B) { const d = [0, 0, 5]; person(B, { x: -0.3, pose: 'right', drift: d }); person(B, { x: 0.42, h: 1.06, pose: 'left', hood: false, seed: 0.1, drift: d }); },
   children(B) { for (let i = 0; i < 6; i++) { const e = i % 2 ? 1 : -1, z = (i >> 1) * 3.4; person(B, { x: e * 2.5, z, yaw: -e * Math.PI / 2, h: 1 + (i % 3) * 0.12, pose: 'offer', hood: false, seed: i * 0.13 }); lantern(B, e * 2.1, 0.74, z, i * 0.13, [0, 0, 0]); } },
 };
 export function buildScene(name) { const B = builder(); (SCENES[name] || SCENES.arrival)(B); return B.motes(34, 2).done(); }
