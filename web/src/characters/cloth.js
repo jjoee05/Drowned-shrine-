@@ -67,7 +67,7 @@ export function createSheet(spec, rig) {
     for (let i = 0, w = 0; i < cols; i++, w += nh + 1) { const o = (rows - 1) * W3 + i * 3, nx = N[o], ny = N[o + 1], nz = N[o + 2], least = lead[i]; let m = w; for (let q = 0, e = 0; q < nh; q++, e += 4) { const a = C[e] * nx + C[e + 1] * ny + C[e + 2] * nz + HR[q] - HL[q] * (1 - upright); if (a > least) { near[m] = q; NA[m++] = a; } } near[m] = -1; }
     for (let i = 0; i < ns; i++) { const h = solids[i], a = rig.pos[h[0]], b = rig.pos[h[1]], o = i * 9, x = a.x - ox, y = a.y - oy, z = a.z - oz, u = b.x - a.x, v = b.y - a.y, w = b.z - a.z; K[o] = r0 * x + r3 * y + r6 * z; K[o + 1] = r1 * x + r4 * y + r7 * z; K[o + 2] = r2 * x + r5 * y + r8 * z; K[o + 3] = r0 * u + r3 * v + r6 * w; K[o + 4] = r1 * u + r4 * v + r7 * w; K[o + 5] = r2 * u + r5 * v + r8 * w; K[o + 6] = 1 / (u * u + v * v + w * w + 1e-6); K[o + 7] = h[2]; K[o + 8] = h[3] - h[2]; }
     // The world's down, seen from the frame, against the frame's own. Head over heels in a roll, cloth keeps to the body and nothing falls over the head.
-    const dx = -r3, dy = -r4, dz = -r5, rope = !!spec.rope, lift = energy * 0.5, B9 = below?.points, ease = Math.exp(-dt * (spec.settle ?? 6));
+    const tuck = frameBone ? 1 : 0.45 + 0.55 * upright, keepTo = frameBone ? hold : hold * upright, dx = -r3, dy = -r4, dz = -r5, rope = !!spec.rope, lift = energy * 0.5, B9 = below?.points, ease = Math.exp(-dt * (spec.settle ?? 6));
     for (let j = 0; j < rows; j++) {
       const A = amp[j] * upright, G = sag[j] * (rope ? 1 : upright), o4 = j * 4, lx = X[o4] * c - X[o4 + 2] * s, ly = X[o4 + 1], lz = X[o4] * s + X[o4 + 2] * c, turn = X[o4 + 3], stir = flutter * (0.4 + 2 * (abs(lx) + abs(lz))) * A;
       let gx = (r0 * lx + r3 * ly + r6 * lz) * A, gy = (r1 * lx + r4 * ly + r7 * lz) * A, gz = (r2 * lx + r5 * ly + r8 * lz) * A; if (rope) { gx += dx * G; gy += dy * G; gz += dz * G; } else { gx += dx * G; gy += (dy + 1) * G; gz += dz * G; }
@@ -77,11 +77,11 @@ export function createSheet(spec, rig) {
         const k = j * cols + i, o = k * 3, rx = rest[o], ry = rest[o + 1], rz = rest[o + 2]; let x = 0, y = 0, z = 0;
         for (let e = 0; e < 3; e++) { const q = FI[o + e]; if (q < 0) break; const w = FW[o + e]; x += w * (R[q] * rx + R[q + 1] * ry + R[q + 2] * rz + R[q + 3]); y += w * (R[q + 4] * rx + R[q + 5] * ry + R[q + 6] * rz + R[q + 7]); z += w * (R[q + 8] * rx + R[q + 9] * ry + R[q + 10] * rz + R[q + 11]); }
         out[o] = x; out[o + 1] = y; out[o + 2] = z; if (j < pins || j === 0) { p[o] = x; p[o + 1] = y; p[o + 2] = z; continue; }
-        const nx = N[o], ny = N[o + 1], nz = N[o + 2], u = o - W3, L = len[k]; let ex = x - out[u], ey = y - out[u + 1], ez = z - out[u + 2], d = keep / (sqrt(ex * ex + ey * ey + ez * ez) || 1);
+        const nx = N[o], ny = N[o + 1], nz = N[o + 2], u = o - W3, L = len[k] * tuck; let ex = x - out[u], ey = y - out[u + 1], ez = z - out[u + 2], d = keep / (sqrt(ex * ex + ey * ey + ez * ez) || 1);
         const m6 = i * 6, side = s1 * SC[m6 + 1] + c1 * SC[m6] + s2 * SC[m6 + 3] - c2 * SC[m6 + 2] + puff, wa = s3 * SC[m6 + 5] + c3 * SC[m6 + 4], wb = (c3 * SC[m6 + 5] - s3 * SC[m6 + 4]) * 0.6;
         // Across the sheet is out x axis.
         const cx = ny * AZ - nz * AY, cy = nz * AX - nx * AZ, cz = nx * AY - ny * AX, ta = wa - tn; ex = ex * d + gx + nx * (side + wb) + cx * ta; ey = ey * d + gy + ny * (side + wb) + cy * ta; ez = ez * d + gz + nz * (side + wb) + cz * ta; d = L / (sqrt(ex * ex + ey * ey + ez * ez) || 1);
-        const ux = p[u], uy = p[u + 1], uz = p[u + 2]; ex = ux + ex * d; ey = uy + ey * d; ez = uz + ez * d; ex += (x - ex) * hold; ey += (y - ey) * hold; ez += (z - ez) * hold;
+        const ux = p[u], uy = p[u + 1], uz = p[u + 2]; ex = ux + ex * d; ey = uy + ey * d; ez = uz + ez * d; ex += (x - ex) * keepTo; ey += (y - ey) * keepTo; ez += (z - ez) * keepTo;
         for (let q = 0; q < ns * 9; q += 9) { const ax = ex - K[q], ay = ey - K[q + 1], az = ez - K[q + 2]; let h = (ax * K[q + 3] + ay * K[q + 4] + az * K[q + 5]) * K[q + 6]; h = h < 0 ? 0 : h > 1 ? 1 : h; const mx = ax - K[q + 3] * h, my = ay - K[q + 4] * h, mz = az - K[q + 5] * h, r = K[q + 7] + K[q + 8] * h, d2 = mx * mx + my * my + mz * mz; if (d2 < r * r && d2 > 1e-7) { const m = r / sqrt(d2) - 1; ex += mx * m; ey += my * m; ez += mz * m; } }
         // Out beyond the body: never nearer than the furthest thing on this side, sloping back in above and below it.
         for (let pass = 0; pass < 2; pass++) {

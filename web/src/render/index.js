@@ -75,22 +75,22 @@ export function create(game) {
       moods.update(dt); atm[3] = time; const w = game.world.wind; atm[32] = w?.x ?? 0.75; atm[33] = w?.z ?? 0.5; atm[34] = w?.gust ?? Math.max(0, Math.sin(time * 0.7)) * 0.5;
       for (let i = 0; i < 2; i++) { const p = game.players[i].pos; atm[40 + i * 4] = p.x; atm[41 + i * 4] = p.y; atm[42 + i * 4] = p.z; atm[43 + i * 4] = moods.now.rim; }
       renderer.setScissorTest(false); tide.update(dt); water.flood = tide.amount; water.update(Math.min(dt, 0.1)); sky.update(dt, time); game.scene.environment = sky.env; game.scene.environmentIntensity = moods.now.ambient * moods.now.envBoost; last.reflectCalls = last.sceneCalls = 0;
-      Object.assign(fast, q, { fxaa: true }); count++; lod.work(game.manual ? 1e4 : 2);
+      Object.assign(fast, q, { fxaa: true }); count++; post.taa.next(); lod.work(game.manual ? 1e4 : 2);
       sun.plan(views, pair.ok); game.scene.matrixWorldAutoUpdate = true; game.scene.updateMatrixWorld(); game.scene.matrixWorldAutoUpdate = false; prepare.tick++; lights.gather(moods.now.stars); // once, not again for every pass
       if (pair.ok) { // both views together
         const n = views.length, r0 = views[0].rect, rw = Math.round(r0.w * W), rh = Math.round(r0.h * H), sw = Math.max(8, Math.round(rw * q.scale)), sh = Math.max(8, Math.round(rh * q.scale)), px = 1.109 / sh; cams.length = 0;
         for (const v of views) { const c = v.camera; c.layers.enable(NO_REFLECT); c.aspect = rw / rh; c.updateProjectionMatrix(); c.updateMatrixWorld(); cams.push(c); } const who = views[0].player ?? 0, two = n > 1; lights.lend(game.players[who].pos, two ? game.players[views[1].player ?? 1].pos : null);
         sun.aim(0, renderer, lod, batch, q.shadowEvery, count); let c = info.render.calls; water.reflectPair(cams, Math.round(sw * q.refl), Math.round(sh * q.refl), q.every); last.reflectCalls = info.render.calls - c; water.bindPair(sun.light);
         if (!stack || stack.width !== sw || stack.height !== sh) { stack?.dispose(); stack = pair.stack(sw, sh, false); } c = info.render.calls; eye.setFromMatrixPosition(cams[0].matrixWorld); eye2.setFromMatrixPosition((cams[1] || cams[0]).matrixWorld); eyes[0] = eye; eyes[1] = two ? eye2 : null;
-        atm[35] = who + 1; pair.aim(cams); batch.use(0, cams[0], eye, px, q.slack, 0.0022, 0, two ? eye2 : null, pair.sees); lod.use(eyes, px, q.slack, 0, 0.0014); pair.render(game.scene, cams, stack); atm[35] = 0; lod.back(); batch.back(); last.sceneCalls = info.render.calls - c;
-        for (let i = 0; i < n; i++) { const r = views[i].rect, main = post.begin(sw, sh, 0), rx = Math.round(r.x * W); stack.copy(i, main); post.finish(cams[i], sun.light, { x: rx, y: Math.round((1 - r.y - r.h) * H), w: Math.round((r.x + r.w) * W) - rx, h: rh }, fast, time, tide); }
+        for (let i = 0; i < n; i++) post.taa.shift(cams[i], i, sw, sh); atm[35] = who + 1; pair.aim(cams); batch.use(0, cams[0], eye, px, q.slack, 0.0022, 0, two ? eye2 : null, pair.sees); lod.use(eyes, px, q.slack, 0, 0.0014); pair.render(game.scene, cams, stack); atm[35] = 0; lod.back(); batch.back(); last.sceneCalls = info.render.calls - c;
+        for (let i = 0; i < n; i++) { const r = views[i].rect, main = post.begin(sw, sh, 0), rx = Math.round(r.x * W); stack.copy(i, main); post.finish(cams[i], sun.light, { x: rx, y: Math.round((1 - r.y - r.h) * H), w: Math.round((r.x + r.w) * W) - rx, h: rh }, fast, time, tide, i, game.players[views[i].player ?? i].pos); post.taa.settle(cams[i]); }
       } else for (let i = 0; i < views.length; i++) {
         const v = views[i], cam = v.camera, r = v.rect, rx = Math.round(r.x * W), rw = Math.round((r.x + r.w) * W) - rx, ry = Math.round((1 - r.y - r.h) * H), rh = Math.round(r.h * H), sw = Math.max(8, Math.round(rw * q.scale)), sh = Math.max(8, Math.round(rh * q.scale));
         cam.layers.enable(NO_REFLECT); cam.aspect = rw / rh; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); lights.lend(game.players[v.player ?? i].pos);
         sun.aim(i, renderer, lod, batch, q.shadowEvery, count); let c = info.render.calls; water.reflect(i, cam, Math.round(sw * q.refl), Math.round(sh * q.refl), q.every); last.reflectCalls += info.render.calls - c;
-        water.bind(i, sun.light); const rt = post.begin(sw, sh, soft ? 0 : q.samples); c = info.render.calls;
+        water.bind(i, sun.light); const rt = post.begin(sw, sh, soft ? 0 : q.samples); if (soft || q.fxaa) post.taa.shift(cam, i, sw, sh); c = info.render.calls;
         eye.setFromMatrixPosition(cam.matrixWorld); atm[35] = (v.player ?? i) + 1; batch.use(i, cam, eye, 1.109 / sh, q.slack, 0.0022, 0); lod.use(eye, 1.109 / sh, q.slack, 0, 0.0014); renderer.setRenderTarget(rt); renderer.clear(); renderer.render(game.scene, cam); atm[35] = 0; lod.back(); batch.back(); last.sceneCalls += info.render.calls - c;
-        post.finish(cam, sun.light, { x: rx, y: ry, w: rw, h: rh }, soft ? { ...q, fxaa: true } : q, time, tide);
+        post.finish(cam, sun.light, { x: rx, y: ry, w: rw, h: rh }, soft ? { ...q, fxaa: true } : q, time, tide, i, game.players[v.player ?? i].pos); post.taa.settle(cam);
       }
       last.calls = info.render.calls - c0; last.triangles = info.render.triangles - t0; info.autoReset = auto;
   }

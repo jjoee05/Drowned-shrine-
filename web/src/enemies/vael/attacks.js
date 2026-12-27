@@ -11,8 +11,11 @@ const boom = (k, x, z, force, r = 14) => { for (const p of k.game.players) { con
 function* turnTo(b, k, at, rate, sec) { let t = 0; while (t < sec && Math.abs(wrap(yawTo(b.pos, at) - b.yaw)) > 0.1) { const dt = yield; t += dt; k.face(b, yawTo(b.pos, at), rate, dt); } }
 // Antler sweep. Heavy, level, and the clearest thing to block in the game.
 export function* sweep(b, k, T, left, o = {}) {
-  const wind = (o.wind ?? 1.0) / b.haste; b.anim.to(left ? K.windL : K.windR, wind * 0.8, ease.out); let t = 0, told = false; k.warn(b, T);
-  while (t < wind) { const dt = yield; t += dt; if (t < wind * 0.75) k.face(b, yawTo(b.pos, T.pos), 1.9, dt); if (!told && t > wind + 0.13 - FLASH) { told = true; k.tell(b, 'head', 5, T, left ? 3.1 : -3.1, 2.6, 0.6); } }
+  const wind = Math.max(1.0, (o.wind ?? 1.0) / b.haste); b.anim.to(left ? K.windL : K.windR, wind * 0.6, ease.out); let t = 0, told = false, shown = false; k.warn(b, T);
+  while (t < wind) {
+    const dt = yield; t += dt; if (!shown) k.face(b, yawTo(b.pos, T.pos), 3, dt); if (!shown && t > wind + 0.13 - 0.8) { shown = true; k.marks.fan(b.pos.x + Math.sin(b.yaw) * 1.2, b.pos.z + Math.cos(b.yaw) * 1.2, 7, b.yaw, 1.25, 0.8); } // from here he no longer turns, so what the ground shows is true
+    if (!told && t > wind + 0.13 - FLASH) { told = true; k.tell(b, 'head', 5, T, left ? 3.1 : -3.1, 2.6, 0.6); }
+  }
   b.anim.to(left ? K.sweepL : K.sweepR, 0.17, ease.out); t = 0; while (t < 0.13) { const dt = yield; t += dt; k.go(b, 9, dt); }
   const r = k.sweep(b, { reach: 6.6, arc: 1.25, dmg: 22, knock: 7, tall: 3.4 }); arc(b, k, left); boom(k, b.pos.x, b.pos.z, 0.35); if (r === 'parry') {  b.anim.to(K.reel, 0.2, ease.out); yield* k.wait(1.1); return r; } yield* k.wait(o.chain ? 0.12 : 0.5); return r;
 }
@@ -26,7 +29,7 @@ function* crash(b, k) { b.gallop = 0; b.crack(420); V.set(b.pos.x + Math.sin(b.y
 function* charge(b, k, c, times = b.phase > 2 ? 2 : 1) {
   for (let n = 0; n < times; n++) {
     const T = n ? c.near : c.far; yield* turnTo(b, k, T.pos, 2.8, 0.9); b.anim.to(K.paw, 0.4); k.warn(b, T); let t = 0; const w0 = 0.55 / b.haste; while (t < w0) { const dt = yield; t += dt; k.face(b, yawTo(b.pos, T.pos), 2.4, dt); }
-    const s = Math.sin(b.yaw), z = Math.cos(b.yaw), len = lane(b, 32), w = 2.3, wait = 0.85 / b.haste; const m = k.marks.mark('lane', b.pos.x, b.pos.z, len, wait, { yaw: b.yaw, w }); b.markId = m; t = 0; let paw = 0; while (t < wait) { const dt = yield; t += dt; paw -= dt; if (paw <= 0) { paw = 0.28; b.anim.world('fl3', V, 0, -1, 0); k.fx.burst('dust', V, { scale: 1.8 }); k.fx.burst('tide', V, {}); } }
+    const s = Math.sin(b.yaw), z = Math.cos(b.yaw), len = lane(b, 32), w = 2.3, wait = Math.max(0.75, 0.85 / b.haste); const m = k.marks.mark('lane', b.pos.x, b.pos.z, len, wait, { yaw: b.yaw, w }); b.markId = m; t = 0; let paw = 0; while (t < wait) { const dt = yield; t += dt; paw -= dt; if (paw <= 0) { paw = 0.28; b.anim.world('fl3', V, 0, -1, 0); k.fx.burst('dust', V, { scale: 1.8 }); k.fx.burst('tide', V, {}); } }
     b.markId = null; b.anim.to(K.horns, 0.18); const seen = new Set(), v = 25 * b.haste; let gone = 0, puff = 0; b.gallop = 1; while (gone < len) { const dt = yield, step = Math.min(v * dt, len - gone); gone += step; A0.set(b.pos.x, b.pos.y + 1, b.pos.z); b.pos.x += s * step; b.pos.z += z * step; if (gone > 3 && blocked(k, A0, V.set(b.pos.x + s * 3, b.pos.y + 1, b.pos.z + z * 3)) === 'stop') { yield* crash(b, k); return; } puff -= dt; if (puff <= 0) { puff = 0.07; k.fx.burst('tide', b.pos, { scale: 1.9, count: 0.8, spread: 1.4 }); boom(k, b.pos.x, b.pos.z, 0.14, 12); } k.sweep(b, { x: b.pos.x + s * 2, z: b.pos.z + z * 2, reach: 2.3, seen, parry: false, dmg: 28, knock: 9 }); if (step <= 0) break; }
     b.gallop = 0; b.anim.to(K.stomp, 0.2); k.fx.burst('dust', b.pos, { scale: 2.6, count: 2 }); t = 0; while (t < 0.35) { const dt = yield; t += dt; const q = 7 * (1 - t / 0.35) * dt; b.pos.x += s * q; b.pos.z += z * q; k.keep(b); } b.anim.to(null, 0.4); yield* k.wait(n + 1 < times ? 0.1 : 0.55);
   }
@@ -37,7 +40,7 @@ const lane = (b, max) => { const s = Math.sin(b.yaw), c = Math.cos(b.yaw), ox = 
 function* stomp(b, k, c) {
   yield* turnTo(b, k, c.near.pos, 2.4, 0.6); const n = b.phase > 2 ? 3 : b.phase > 1 ? 2 : 1; k.warn(b, c.near);
   for (let i = 0; i < n; i++) {
-    const wind = (i ? 0.75 : 1.15) / b.haste; b.anim.to(K.rear, wind * 0.72, ease.out); let t = 0; while (t < wind * 0.35) { const dt = yield; t += dt; k.face(b, yawTo(b.pos, c.near.pos), 1.6, dt); }
+    const wind = Math.max(1.12, (i ? 1.1 : 1.15) / b.haste); b.anim.to(K.rear, wind * 0.72, ease.out); let t = 0; while (t < wind * 0.35) { const dt = yield; t += dt; k.face(b, yawTo(b.pos, c.near.pos), 1.6, dt); }
     const x = b.pos.x + Math.sin(b.yaw) * 2.6, z = b.pos.z + Math.cos(b.yaw) * 2.6; b.markId = k.marks.mark('disc', x, z, 4, wind * 0.65); yield* k.wait(wind * 0.65 - 0.12); b.anim.to(K.stomp, 0.13, ease.in); yield* k.wait(0.12); b.markId = null;
     k.sweep(b, { x, z, reach: 4, parry: false, dmg: 24, knock: 8, tall: 1.5 }); V.set(x, ground(k, x, z) + 0.2, z); k.fx.burst('tide', V, { scale: 3, count: 2.4 }); k.fx.burst('dust', V, { scale: 3, count: 2 }); k.fx.ring(V, { color: 'moon', radius: 6, life: 0.5 }); boom(k, x, z, 0.8, 26); wave(b, k, x, z, 20, 1.5); yield* k.wait(0.28);
   }
@@ -60,7 +63,7 @@ function* reflections(b, k, c) {
   b.anim.to(null, 0.8); yield* k.wait(0.7);
 }
 function* kick(b, k, c) {
-  const T = c.behind, wind = 0.8 / b.haste; b.anim.to(K.kickback, wind * 0.7, ease.out); let t = 0, told = false; k.warn(b, T); while (t < wind) { t += yield; if (!told && t > wind + 0.08 - FLASH) { told = true; k.tell(b, 'hr3', 2.4, T, 0, -1, -0.3); } } b.anim.to(K.kick, 0.12, ease.out); yield* k.wait(0.08);
+  const T = c.behind, wind = 0.8; b.anim.to(K.kickback, wind * 0.7, ease.out); k.marks.fan(b.pos.x, b.pos.z, 6.6, b.yaw + Math.PI, 0.85, wind + 0.08); let t = 0, told = false; k.warn(b, T); while (t < wind) { t += yield; if (!told && t > wind + 0.08 - FLASH) { told = true; k.tell(b, 'hr3', 2.4, T, 0, -1, -0.3); } } b.anim.to(K.kick, 0.12, ease.out); yield* k.wait(0.08);
   const r = k.sweep(b, { reach: 6.2, arc: 0.85, yaw: b.yaw + Math.PI, dmg: 20, knock: 10 }); V.copy(b.pos); V.x -= Math.sin(b.yaw) * 4; V.z -= Math.cos(b.yaw) * 4; V.y += 1.2; k.fx.burst('tide', V, { scale: 2 }); if (r === 'parry') {  b.anim.to(K.reel, 0.25); yield* k.wait(1); return; } yield* k.wait(0.3); b.anim.to(null, 0.5); yield* k.wait(0.4);
 }
 // A leap onto whoever thought they were far enough away.
@@ -85,8 +88,8 @@ function* beam(b, k, c) {
 // Vael splits in two and strikes both of you on the same beat. Block together and it falls.
 export function* duet(b, k, c) {
   const [A, C] = c.near.index === 0 ? [c.near, c.far] : [c.far, c.near]; b.anim.to(K.call, 0.6, ease.out); b.lamp = 3; k.say('Both of you, block as one'); yield* k.wait(0.9); const T = c.near, O = T === A ? C : A;
-  const g = k.twin(O); yield* turnTo(b, k, T.pos, 4, 0.6); const L = Math.random() < 0.5, wind = 1.25; b.anim.to(L ? K.windL : K.windR, 0.8, ease.out); g.anim.to(L ? K.windR : K.windL, 0.8, ease.out); let t = 0, told = false; const got = new Set(), keep = ({ target, hit }) => { if (hit.duet) got.add(target); }, o1 = k.game.events.on('block', keep), o2 = k.game.events.on('parry', keep), off = () => { o1(); o2(); };
-  while (t < wind) { const dt = yield; t += dt; for (const [e, p] of [[b, T], [g, O]]) { const y = yawTo(e.pos, p.pos), d = flat(e.pos, p.pos); if (t < wind - 0.1) { k.face(e, y, 4.5, dt); const q = Math.max(-1, Math.min(1, d - 5)) * 11 * dt; e.pos.x += Math.sin(y) * q; e.pos.z += Math.cos(y) * q; } } g.follow(); if (!told && t > wind + 0.08 - FLASH) { told = true; for (const e of [b, g]) { e.anim.world('head', V, (e === b) === L ? 3.1 : -3.1, 2.6, 0.6); k.marks.flash(V, 5); } for (const p of [T, O]) { V.copy(p.pos).y += 2.6; k.marks.flash(V, 0.9, (o) => { o.copy(p.pos).y += 2.6; }); } k.game.events.emit('enemies:tell', { enemy: b }); } }
+  const g = k.twin(O); yield* turnTo(b, k, T.pos, 4, 0.6); const L = Math.random() < 0.5, wind = 1.25, rings = [T, O].map((p) => k.marks.under(p, 1.7, wind + 0.08)); b.anim.to(L ? K.windL : K.windR, 0.8, ease.out); g.anim.to(L ? K.windR : K.windL, 0.8, ease.out); let t = 0, told = false; const got = new Set(), keep = ({ target, hit }) => { if (hit.duet) got.add(target); }, o1 = k.game.events.on('block', keep), o2 = k.game.events.on('parry', keep), off = () => { o1(); o2(); };
+  while (t < wind) { const dt = yield; t += dt; for (const f of rings) f(); for (const [e, p] of [[b, T], [g, O]]) { const y = yawTo(e.pos, p.pos), d = flat(e.pos, p.pos); if (t < wind - 0.1) { k.face(e, y, 4.5, dt); const q = Math.max(-1, Math.min(1, d - 5)) * 11 * dt; e.pos.x += Math.sin(y) * q; e.pos.z += Math.cos(y) * q; } } g.follow(); if (!told && t > wind + 0.08 - FLASH) { told = true; for (const e of [b, g]) { e.anim.world('head', V, (e === b) === L ? 3.1 : -3.1, 2.6, 0.6); k.marks.flash(V, 5); } for (const p of [T, O]) { V.copy(p.pos).y += 2.6; k.marks.flash(V, 0.9, (o) => { o.copy(p.pos).y += 2.6; }); } k.game.events.emit('enemies:tell', { enemy: b }); } }
   b.anim.to(L ? K.sweepL : K.sweepR, 0.15, ease.out); g.anim.to(L ? K.sweepR : K.sweepL, 0.15, ease.out); yield* k.wait(0.08); for (const p of [T, O]) if (!p.downed) k.game.entities.damage(p, { amount: 32 * b.power, source: b, type: 'physical', knock: 8, parryable: true, duet: true }); off(); arc(b, k, L); boom(k, b.pos.x, b.pos.z, 0.7, 30); g.end();
   b.lamp = 1; b.stagger = 0; if (got.size === 2) { k.say('Struck as one'); k.game.events.emit('enemies:duet', {}); k.slow(0.25, 0.6); V.lerpVectors(T.pos, O.pos, 0.5); V.y += 1; k.fx.ring(V, { color: 'safe', radius: 12, life: 0.8 }); k.fx.burst('parry', V, { scale: 2 }); b.fallFor = 7; return; } yield* k.wait(0.5); b.anim.to(null, 0.6); yield* k.wait(0.5);
 }

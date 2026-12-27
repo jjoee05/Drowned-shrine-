@@ -6,7 +6,7 @@ import { lettering } from './letters.js'; import { icon } from './icons.js';
 export function create(game) {
   const host = document.getElementById('ui'); host.innerHTML = css(); const stage = document.createElement('div'); stage.id = 'stage'; host.append(stage);
   const el = (tag, cls, parent) => { const n = document.createElement(tag); if (cls) n.className = cls; parent?.append(n); return n; };
-  const S = { game, el, stage, w: 1920, hidden: false, sound: (name, player) => game.events.emit('ui:sound', { name, player }) };
+  const S = { toBuild: () => game.base.built.length < 2 && game.save.data.scrap >= 25, busyFight: (p) => game.enemies.live.some((e) => e.alive && e.pos.distanceToSquared(p.pos) < 225), game, el, stage, w: 1920, hidden: false, sound: (name, player) => game.events.emit('ui:sound', { name, player }) };
   const fit = () => { const k = innerHeight / 1080; S.w = innerWidth / k; stage.style.width = S.w + 'px'; stage.style.transform = `scale(${k})`; }; fit(); addEventListener('resize', fit);
   S.settings = createSettings(game, host); S.inp = createUiInput(game, S.settings.get); S.hud = createHud(S); S.shared = createShared(S); S.radial = createRadial(S); S.tree = createTree(S); S.results = createResults(S); S.teach = createTeach(S);
   S.shot = createShot(S); S.still = (on) => play(!on && begun && !S.hidden); S.title = createTitle(S); S.select = createSelect(S); S.menus = createMenus(S); S.book = createBook(S);
@@ -18,8 +18,8 @@ export function create(game) {
   function curtain(id) { const L = game.world.levels?.[id]; veil.querySelector('.to').innerHTML = L ? lettering(L.name) : ''; veil.className = 'layer fadein'; }
   S.start = () => { game.save.data.started = true; game.save.write(); game.flow.start(); };
   const quiet = () => { for (let i = 0; i < 2; i++) { S.radial.close(i); S.tree.close(i); } S.menus.close(); S.teach.reset(); };
-  game.events.on('scene:leave', () => { quiet(); S.results.hide(); S.book.keep(); S.book.close(); S.shot.clear(); });
-  game.events.on('scene:enter', ({ sceneId, level }) => { begun = true; S.settled = 0; S.select.close(); S.title.show(false); S.shot.clear(); play(true); veil.className = 'layer off'; const n = ['r1-l1', 'r1-l2', 'r1-l3', 'r1-boss'].indexOf(sceneId); S.shared.banner(level.name, n < 0 ? '' : n === 3 ? 'Where Vael sleeps' : 'Mirefall', 3.2); });
+  game.events.on('scene:leave', () => { quiet(); S.results.then = null; S.results.hide(); S.book.keep(); S.book.close(); S.shot.clear(); });
+  game.events.on('scene:enter', ({ sceneId, level }) => { begun = true; S.settled = 0; S.select.close(); S.title.show(false); S.shot.clear(); play(true); veil.className = 'layer off'; const n = ['r1-l1', 'r1-l2', 'r1-l3', 'r1-boss'].indexOf(sceneId); const name = () => S.shared.banner(level.name, n < 0 ? '' : n === 3 ? 'Where Vael sleeps' : 'Mirefall', 3.2); if (S.results.on) S.results.then = name; else name(); });
   game.events.on('raid:start', quiet); play(false); S.title.show(true); S.settings.apply();
   S.inp.onInput(() => { if (game.flow.state === 'title' || game.flow.busy) return; for (let i = 0; i < 2; i++) { S.results.input(i); S.tree.input(i); S.radial.input(i); } });
   return {
