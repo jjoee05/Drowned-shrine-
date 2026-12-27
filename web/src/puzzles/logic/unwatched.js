@@ -2,8 +2,8 @@
 // A vain one is the reverse: it walks only while both players watch it. A statue stops for a moment on an empty plinth; restless ones settle when seen there, vain ones when left alone.
 import { rng } from '../rng.js';
 import { GOOD } from './unwatched.good.js';
-export const FOV = 0.47, SEAT = 0.85, SPEED = 2.7, WAIT = 1.5, TOUCH = 1.05, ROCK = 0.85, SIGHT = 34, CAMD = 7.2;
-export const camFrom = (p, yaw, d = CAMD) => ({ x: p.x + Math.sin(yaw) * d, z: p.z + Math.cos(yaw) * d, fx: -Math.sin(yaw), fz: -Math.cos(yaw) });
+export const FOV = 0.47, SEAT = 0.85, SPEED = 2.7, WAIT = 1.5, TOUCH = 1.05, ROCK = 0.85, SIGHT = 34, CAMD = 3.5; export const view = { d: CAMD };
+export const camFrom = (p, yaw, d = view.d) => ({ x: p.x + Math.sin(yaw) * d, z: p.z + Math.cos(yaw) * d, fx: -Math.sin(yaw), fz: -Math.cos(yaw) });
 const blocked = (ax, az, bx, bz, rocks) => { const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz; for (const r of rocks) { const t = ((r.x - ax) * dx + (r.z - az) * dz) / L; if (t < 0.03 || t > 0.97) continue; const x = ax + dx * t - r.x, z = az + dz * t - r.z; if (x * x + z * z < 0.4) return true; } return false; };
 // pad widens the view a little so nothing is ever caught moving at the edge of the screen.
 export function sees(c, s, rocks, pad = 0.05) { const dx = s.x - c.x, dz = s.z - c.z, d = Math.hypot(dx, dz) || 1e-3; if (d > SIGHT) return false; const f = (dx * c.fx + dz * c.fz) / d; if (d < 0.8) return true; if (f <= 0) return false; if (Math.acos(Math.min(1, f)) > FOV + pad + 0.5 / d) return false; return !blocked(c.x, c.z, s.x, s.z, rocks); }
@@ -30,7 +30,7 @@ export function attempt(rnd) {
 }
 // Finding a provable layout takes a moment, so the good ones were found ahead of time (prove.mjs bake). Each visit turns and mirrors one, which changes nothing about how it solves.
 export function layout(rnd) {
-  const L = attempt(rng(GOOD[Math.floor(rnd() * GOOD.length)])), a = rnd() * 6.2832, m = rnd() < 0.5 ? -1 : 1, c = Math.cos(a), k = Math.sin(a), turn = (p) => ({ ...p, x: (p.x * c + p.z * k) * m, z: -p.x * k + p.z * c });
+  const L = attempt(rng(GOOD[Math.floor(rnd() * GOOD.length)])), m = rnd() < 0.5 ? -1 : 1, h = L.homes[0], a = Math.atan2(h.x, h.z) - Math.PI + (rnd() < 0.5 ? -1 : 1) * (0.3 + rnd() * 0.16), c = Math.cos(a), k = Math.sin(a), turn = (p) => ({ ...p, x: (p.x * c - p.z * k) * m, z: p.x * k + p.z * c });
   return { rocks: L.rocks.map(turn), plinths: L.plinths.map(turn), homes: L.homes.map(turn), base: L, turn };
 }
 // The bot's plan for a turned layout: worked out before turning, then turned with it.
@@ -44,6 +44,8 @@ export function play(L) {
     for (const s of mine) { const target = open.filter((p) => !p.by && p.vain === s.vain).sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z)); let done = false; for (const p of target) { const m = lure(wv, s, p); if (m) { plan.push({ statue: w.statues.indexOf(s), ...m }); done = true; break; } } if (!done) return null; }
     n += st.length; } return plan;
 }
+// The same plan from wherever everyone is now. Leaves the world untouched. Null if the bot sees no way at this moment.
+export function planNow(w) { const real = w.statues.map((o) => ({ ...o, seen: [...o.seen] })), copy = { rocks: w.rocks, plinths: w.plinths.map((p) => ({ ...p, by: p.by ? 1 : null })), statues: real }; for (let i = 0; i < real.length; i++) { const s = real[i]; if (s.seat >= 0) continue; const o = copy.plinths.filter((p) => !p.by && p.vain === s.vain).sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z)); for (const p of o) { const m = lure(copy, s, p); if (m) return { statue: i, ...m }; } } return null; }
 const YAWS = Array.from({ length: 24 }, (_, i) => i / 24 * 6.2832);
 function lure(w, s, p) {
   const others = w.statues.filter((o) => o !== s && o.seat < 0), dx = p.x - s.x, dz = p.z - s.z, L = Math.hypot(dx, dz); if (L < 1) return null; const ux = dx / L, uz = dz / L; const pts = []; for (let i = 0; i <= 8; i++) pts.push({ x: s.x + dx * i / 8, z: s.z + dz * i / 8 });

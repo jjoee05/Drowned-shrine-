@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { PALETTE } from '../core/art.js';
 import { atm, ATM_GLSL } from './atmosphere.js';
-import { target } from './gpu.js';
+import { target, TEX0 } from './gpu.js';
 
 const RINGS = 28;
 const VERT = /* glsl */`varying vec3 vW; varying vec4 vR; uniform mat4 reflMat; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vR=reflMat*w; gl_Position=projectionMatrix*viewMatrix*w; }`;
@@ -16,7 +16,7 @@ vec3 waves(vec2 p,float fade){ float t=atm[0].w; vec2 w=atm[8].xy; vec2 g=vec2(0
 void main(){
   vec3 toEye=cameraPosition-vW; float dist=length(toEye); vec3 V=toEye/dist; float gust=smoothstep(.45,.8,atmNoise(vW.xz*.05+atm[8].xy*atm[0].w*.25)); vec2 g=waves(vW.xz,exp(-dist*.05)).xy*(.45+.9*gust*(1.+atm[8].z));
   float crest=0.; for(int i=0;i<${RINGS};i++){ vec4 r=rings[i]; if(r.w<=0.) continue; vec2 d=vW.xz-r.xy; float l=length(d), R=r.z*1.9; float q=l-R; if(abs(q)>1.4) continue; float amp=r.w*exp(-r.z*1.25)*exp(-q*q*7.)/(1.+R*.35); float s=sin(q*17.); g+=d/max(l,.04)*s*amp*.55; crest+=max(cos(q*17.),0.)*amp; }
-  vec3 N=normalize(vec3(-g.x,1.,-g.y)); vec2 bu=(vW.xz-bedRect.xy)/bedRect.zw; float inb=step(max(abs(bu.x-.5),abs(bu.y-.5)),.5); float bed=mix(-6.,texture2D(bedTex,clamp(bu,0.,1.)).r,inb); float depth=max(vW.y-bed,0.);
+  vec3 N=normalize(vec3(-g.x,1.,-g.y)); vec2 bu=(vW.xz-bedRect.xy)/bedRect.zw; float inb=step(max(abs(bu.x-.5),abs(bu.y-.5)),.5); float bed=mix(-6.,tex0(bedTex,clamp(bu,0.,1.)).r,inb); float depth=max(vW.y-bed,0.);
   float cosv=clamp(dot(N,V),0.,1.), F=.02+.98*pow(1.-cosv,5.); F=min(F*1.12+.05,1.); vec3 R=reflect(-V,N); R.y=abs(R.y);
   vec2 uv=vR.xy/vR.w; float s=clamp(10./dist,.12,1.); uv+=N.xz*vec2(.55,1.1)*s*.42; float blur=clamp(dist*.012,0.,.9)+length(g)*4.; vec3 refl=vec3(0.);
   refl+=textureLod(reflTex,uv,blur).rgb*.5; refl+=textureLod(reflTex,uv+vec2(0.,.006+.02*length(g)),blur+.7).rgb*.25; refl+=textureLod(reflTex,uv-vec2(0.,.006+.02*length(g)),blur+.7).rgb*.25;
@@ -42,7 +42,7 @@ export function createWaterSystem(game, renderer, noiseTex, sky, moods, lod, bat
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) d[j * n + i] = THREE.DataUtils.toHalfFloat(height(x + ((i + 0.5) / n - 0.5) * bx, z + ((j + 0.5) / n - 0.5) * bz));
     const bedTex = new THREE.DataTexture(d, n, n, THREE.RedFormat, THREE.HalfFloatType); bedTex.minFilter = bedTex.magFilter = THREE.LinearFilter; bedTex.needsUpdate = true;
     const u = { atm: { value: atm }, reflTex: { value: blank }, reflMat: { value: new THREE.Matrix4() }, noiseTex: { value: noiseTex }, bedTex: { value: bedTex }, bedRect: { value: new THREE.Vector4(x - bx / 2, z - bz / 2, bx, bz) }, rings: { value: ringData }, shadowTex: { value: blank }, shadowMat: { value: new THREE.Matrix4() }, shadowOn: { value: 0 }, foamCol: { value: PALETTE.foam }, skyCol: { value: moods.now.sky }, reflOn: { value: 0 }, ambient: { value: 1 }, calm: { value: calm } };
-    const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: u, transparent: true, depthWrite: true, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
+    const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: TEX0 + FRAG, uniforms: u, forceSinglePass: true, transparent: true, depthWrite: true, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(sx, sz).rotateX(-Math.PI / 2), mat); mesh.position.set(x, level, z); mesh.renderOrder = -10; mesh.name = 'water';
     const W = { mesh, u, level, x, z, hx: sx / 2, hz: sz / 2, absorb }; live.push(W); mesh.userData.water = W; mesh.ripple = ripple;
     const drop = mat.dispose.bind(mat); mat.dispose = () => { const i = live.indexOf(W); if (i >= 0) live.splice(i, 1); if (primary === W) primary = null; bedTex.dispose(); drop(); };
@@ -74,9 +74,9 @@ export function createWaterSystem(game, renderer, noiseTex, sky, moods, lod, bat
       V.mat.multiplyMatrices(bias, c.projectionMatrix).multiply(c.matrixWorldInverse);
       plane.setFromNormalAndCoplanarPoint(v2.set(0, 1, 0), v3.set(0, L - 0.04, 0)).applyMatrix4(c.matrixWorldInverse); cp.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant); const P = c.projectionMatrix.elements;
       q.set((Math.sign(cp.x) + P[8]) / P[0], (Math.sign(cp.y) + P[9]) / P[5], -1, (1 + P[10]) / P[14]); cp.multiplyScalar(2 / cp.dot(q)); P[2] = cp.x; P[6] = cp.y; P[10] = cp.z + 1; P[14] = cp.w; c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
-      batch.use(3, c, v1.setFromMatrixPosition(camera.matrixWorld), 1.1 / h, 2.2, 0.02, 130); lod.use(v1, 1.1 / h, 2, 0, 0.018, primary.level + 0.04); for (const W of live) W.mesh.visible = false; sky.uniforms.reflected.value = 1; atm[35] = 1; atm[17] = 0;
+      batch.use(3, c, v1.setFromMatrixPosition(camera.matrixWorld), 1.1 / h, 2.2, 0.02, 130); lod.use(v1, 1.1 / h, 2, 0, 0.018, primary.level + 0.04); for (const W of live) W.mesh.visible = false; sky.mirror(true); atm[35] = 1; atm[17] = 0;
       renderer.setRenderTarget(V.rt); renderer.clear(); renderer.render(game.scene, c);
-      lod.back(); batch.back(); for (const W of live) W.mesh.visible = true; sky.uniforms.reflected.value = 0; atm[35] = 0; atm[17] = 1;
+      lod.back(); batch.back(); for (const W of live) W.mesh.visible = true; sky.mirror(false); atm[35] = 0; atm[17] = 1;
     },
     bind(i, sun) { for (const W of live) { const u = W.u, V = views[i], on = W === primary && V.rt; u.reflOn.value = on ? 1 : 0; if (on) { u.reflTex.value = V.rt.texture; u.reflMat.value.copy(V.mat); } u.ambient.value = moods.now.ambient; const map = sun.shadow.map; u.shadowOn.value = map ? 1 : 0; if (map) { u.shadowTex.value = map.texture; u.shadowMat.value.copy(sun.shadow.matrix); } } },
   };

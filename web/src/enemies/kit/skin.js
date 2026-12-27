@@ -3,13 +3,13 @@ import * as THREE from 'three';
 import { PALETTE, GLOW, fbm, noise } from '../../core/art.js';
 let tex = null;
 function detail() {
-  if (tex) return tex; const n = 256, d = new Uint8Array(n * n * 4);
+  if (tex) return tex; const n = 512, d = new Uint8Array(n * n * 4);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
     const u = x / n * 8, v = y / n * 8, w = fbm(u, v, { seed: 5, wrap: 8, octaves: 3 }) - 0.5, i = (y * n + x) * 4;
-    const crack = 1 - Math.min(1, Math.abs(noise(u + w * 2.2 + 8, v + w * 2.2 + 8, 11, 8) - 0.5) * 3.4), fib = noise(x / n * 32, y / n * 8, 21, 0) * 0.5 + fbm(u * 2, v * 2, { seed: 9, wrap: 16, octaves: 3 }) * 0.5;
-    d[i] = 255 * fbm(u, v, { seed: 2, wrap: 8, octaves: 5 }); d[i + 1] = 255 * crack; d[i + 2] = 255 * fib; d[i + 3] = 255;
+    const crack = 1 - Math.min(1, Math.abs(noise(u + w * 2.2 + 8, v + w * 2.2 + 8, 11, 8) - 0.5) * 3.4), fib = noise(x / n * 64, y / n * 16, 21, 0) * 0.5 + fbm(u * 2, v * 2, { seed: 9, wrap: 16, octaves: 3 }) * 0.5;
+    d[i] = 255 * fbm(u, v, { seed: 2, wrap: 8, octaves: 6 }); d[i + 1] = 255 * crack; d[i + 2] = 255 * fib; d[i + 3] = 255;
   }
-  tex = new THREE.DataTexture(d, n, n); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.anisotropy = 4; tex.needsUpdate = true; return tex;
+  tex = new THREE.DataTexture(d, n, n); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.anisotropy = 8; tex.needsUpdate = true; return tex;
 }
 // o: scale (detail per metre), glow colour, moss 0..1, mud (height in metres), bump
 export function skin(o = {}) {

@@ -14,13 +14,15 @@ export function createKit(game, spec, root) {
     // Highest thing to stand on at a local spot, as a height above the puzzle's ground, or null.
     floorAt(x, z) { let best = null; for (const f of kit.floors) { const h = f(x, z); if (h != null && (best == null || h > best)) best = h; } return best; },
     own(o) { owned.push(o); return o; },
-    mat(kind, opts = {}) { return game.render.material(kind, opts); },
+    // Stone people stand on is worn bare: moss stays thin, or a ledge reads as lawn from the close camera.
+    mat(kind, opts = {}) { return game.render.material(kind, kind === 'stone' ? { ...opts, moss: Math.min(opts.moss ?? 0.06, 0.06) } : opts); },
     glow(color = PALETTE.safe, strength = GLOW.seam) { return kit.own(game.render.glow(color, strength)); },
     mesh(geo, mat, x = 0, y = 0, z = 0, { cast = true, parent = root, mirror = false } = {}) { const m = new THREE.Mesh(kit.own(geo), mat); m.userData.mirror = mirror; m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = true; parent.add(m); return m; },
     fx(name, ...a) { return game.combat?.fx?.[name]?.(...a); },
     // Sound lives with the PM. pitch is in scale steps, 0 upwards.
     sound(name, x = 0, z = 0, pitch = 0) { game.events.emit('puzzles:sound', { name, pitch, pos: kit.toWorld(x, z, 1), id: spec.id }); },
-    progress() { kit.idle = 0; },
+    // Something good truly happened. Pressing things does not count: a lost pair presses everything, and they are the ones who need the hint.
+    advance() { kit.idle = 0; },
     pressed(i) { const p = game.input.players[i]; return p.interact.pressed || p.attack.pressed; },
     rumble(i, k = 0.3, ms = 90) { game.input.rumble(i, k, ms); },
     get hint() { if (kit.idle < 180 || !kit.hints.length) return ''; return kit.hints[Math.min(kit.hints.length - 1, Math.floor((kit.idle - 180) / 60))]; },
@@ -49,10 +51,12 @@ export function createKit(game, spec, root) {
 // Settings for light that only ever adds. The renderer reads alpha as 'how much this glows', so shaders must finish with gl_FragColor = lightOut(colour).
 export const LIGHT = { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation };
 export const LIGHT_GLSL = 'vec4 lightOut(vec3 c){ return vec4(c, clamp(max(c.r, max(c.g, c.b))*.45, 0., .8)); }\n';
+// One size for all, so every set in the game shares a single shader.
+const GLOWS = 48;
 // Several glowing parts in one draw call. list = geometries; set(i, strength) lights each one by itself.
 export function glowSet(kit, list, color = PALETTE.safe, opts = {}) {
-  const level = { value: new Float32Array(list.length) }, geos = list.map((q, i) => { const n = q.index ? q.toNonIndexed() : q; for (const k of Object.keys(n.attributes)) if (!['position', 'normal', 'uv'].includes(k)) n.deleteAttribute(k); n.setAttribute('part', new THREE.BufferAttribute(new Float32Array(n.attributes.position.count).fill(i), 1)); return n; });
-  const mat = kit.glow(color, 1); mat.onBeforeCompile = (sh) => { sh.uniforms.level = level; sh.vertexShader = 'attribute float part; varying float vPart;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vPart = part;'); sh.fragmentShader = `uniform float level[${list.length}]; varying float vPart;\n` + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n { float lv = level[int(vPart + .5)]; if (lv < .015) discard; totalEmissiveRadiance *= lv; }'); }; mat.customProgramCacheKey = () => 'puzzle-glow-' + list.length;
+  const level = { value: new Float32Array(GLOWS) }, geos = list.map((q, i) => { const n = q.index ? q.toNonIndexed() : q; for (const k of Object.keys(n.attributes)) if (!['position', 'normal', 'uv'].includes(k)) n.deleteAttribute(k); n.setAttribute('part', new THREE.BufferAttribute(new Float32Array(n.attributes.position.count).fill(i), 1)); return n; });
+  const mat = kit.glow(color, 1); mat.onBeforeCompile = (sh) => { sh.uniforms.level = level; sh.vertexShader = 'attribute float part; varying float vPart;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vPart = part;'); sh.fragmentShader = `uniform float level[${GLOWS}]; varying float vPart;\n` + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n { float lv = level[int(vPart + .5)]; if (lv < .015) discard; totalEmissiveRadiance *= lv; }'); }; mat.customProgramCacheKey = () => 'puzzle-glow';
   const m = kit.mesh(mergeGeometries(geos), mat, 0, 0, 0, { cast: false, ...opts }); return { m, get: (i) => level.value[i], set: (i, v) => { level.value[i] = v; } };
 }
 // A solid thing and its glowing marks in one draw call. plain and glow are lists of shapes. Returns { m, set(strength), color }.

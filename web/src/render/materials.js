@@ -70,7 +70,8 @@ const FMAIN = /* glsl */`
     float dry=smoothstep(.52,.75,macro); alb*=mix(vec3(1.),vec3(1.24,1.04,.66),dry*.65*(1.-slope)); alb*=.8+.4*atmNoise(vTP.xz*.045+3.); }
 #endif
   vec3 wn=normalize(vec3(0.)+(TRIW*n)); float up=wn.y;
-  if(mossAmt>0.){ vec4 m=textureLod(mossA,vTP.xz*.7+vTP.y*.2,0.); m=texture2D(mossA,vTP.xz*.7+vTP.y*.2); float g=smoothstep(.52,.80,up*.62+macro*.52+(m.a-.5)*.34+(1.-tH)*.18-.34+mossAmt*.32); g*=smoothstep(.02,.25,mossAmt); tMoss=g; vec3 mc=m.rgb*m.rgb; alb=mix(alb,mc,g); tGrad*=1.-g*.55; tRough=mix(tRough,.95,g); tAO=mix(tAO,min(tAO,.55+.45*m.a),g); tMetal=1.-g; } else tMetal=1.;
+  vec2 mdx=dFdx(vTP.xz*.7+vTP.y*.2), mdy=dFdy(vTP.xz*.7+vTP.y*.2);
+  if(mossAmt>0.){ vec2 mu=vTP.xz*.7+vTP.y*.2; vec4 m=textureGrad(mossA,mu,mdx,mdy); float g=smoothstep(.52,.80,up*.62+macro*.52+(m.a-.5)*.34+(1.-tH)*.18-.34+mossAmt*.32); g*=smoothstep(.02,.25,mossAmt); tMoss=g; vec3 mc=m.rgb*m.rgb; alb=mix(alb,mc,g); tGrad*=1.-g*.55; tRough=mix(tRough,.95,g); tAO=mix(tAO,min(tAO,.55+.45*m.a),g); tMetal=1.-g; } else tMetal=1.;
 #ifdef TINTED
   alb=clamp(dot(alb,vec3(.3,.59,.11))/meanLum,.25,1.9)*tint;
 #endif
@@ -115,7 +116,7 @@ export function createMaterials(getTex) {
   function make(kind, opts) {
     const K = KIND[kind] || KIND.stone, name = KIND[kind] ? kind : 'stone', t = getTex(name), moss = opts.moss ?? MOSS[name] ?? 0, local = opts.moving ?? (opts.space ? opts.space === 'local' : !WORLD.has(name)), sway = opts.sway ?? FLEX[name] ?? 0;
     const std = {}; for (const k in opts) if (!EXTRAS.includes(k) && k !== 'color') std[k] = opts[k];
-    const glass = name === 'glass', m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, ...(glass ? { transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.7 } : {}), ...(name === 'leaf' ? { side: THREE.DoubleSide } : {}), ...std });
+    const glass = name === 'glass', m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, ...(glass ? { transparent: true, forceSinglePass: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.7 } : {}), ...(name === 'leaf' ? { side: THREE.DoubleSide } : {}), ...std });
     m.name = 'surface:' + name; const rough = opts.roughness !== undefined, metal = opts.metalness !== undefined, d = {};
     if (local) d.TRI_LOCAL = ''; if (sway > 0) d.USE_SWAY = ''; if (!local || name === 'leaf') d.NO_RIM = ''; if (name === 'ground') d.GROUND = ''; if (name === 'leaf') d.LEAFY = ''; if (glass) d.GLASSY = ''; if (opts.color !== undefined) d.TINTED = '';
     d.GRAIN = opts.grain === 'x' ? 1 : opts.grain === 'z' ? 2 : 0; d.NSTR = '1.0'; if (opts.glyph) d.GLYPHS = ''; Object.assign((m.defines ||= {}), d);

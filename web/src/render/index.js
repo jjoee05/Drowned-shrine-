@@ -11,6 +11,7 @@ import { textures } from './textures.js';
 import { createMaterials } from './materials.js';
 import { createWaterSystem } from './water.js';
 import { createPost } from './post.js';
+import { createPreparer } from './prepare.js';
 import { createQuality } from './quality.js';
 import { createLod } from './lod.js';
 import { createBatch } from './batch.js';
@@ -30,7 +31,7 @@ export function create(game) {
   const noiseTex = noiseTexture(), moods = createMoods(), sky = createSky(renderer, moods, noiseTex, soft), quality = createQuality(game.test || soft), { material, glow } = createMaterials(textures);
   const lod = createLod(game), batch = createBatch(game, lod), water = createWaterSystem(game, renderer, noiseTex, sky, moods, lod, batch), post = createPost(renderer, moods, soft), sun = createSun(game, moods), lights = createLights(game), fog = new THREE.Fog(0xffffff, 1, 1000);
   const tide = createTide(game, moods, noiseTex, sky, water.rings);
-  game.scene.add(sky.dome); const info = renderer.info, last = { calls: 0, triangles: 0, reflectCalls: 0, sceneCalls: 0 }; let adopted = null, dressing = null, time = 0, seen = 0, resume = 0; let count = 0; const onePixel = new Uint8Array(4), eye = new THREE.Vector3();
+  game.scene.add(sky.dome); const info = renderer.info, last = { calls: 0, triangles: 0, reflectCalls: 0, sceneCalls: 0 }; let adopted = null, dressing = null, time = 0, seen = 0, resume = 0, preparing = false; let count = 0; const onePixel = new Uint8Array(4), eye = new THREE.Vector3();
 
   // The sun, fog and sky belong to this module. Lights that a level made for itself are switched off here unless light.userData.keep is true.
   // Distant mountain meshes stay out of the mirror, so the water can show the drowned city there instead.
@@ -39,30 +40,30 @@ export function create(game) {
     game.world.root.traverse((o) => { if (!o.userData.keep && (o.isDirectionalLight || o.isHemisphereLight || o.isAmbientLight)) { o.visible = false; o.castShadow = false; } else if (o.name === 'mountains') o.layers.set(NO_REFLECT); });
     dressing = dressPlaceholders(game, api);
   }
+  const prepare = createPreparer(game, renderer, NO_REFLECT);
   const api = {
-    ownsLight: true, renderer, material, glow, quality, moods, sky, lod, batch, soft, sun: sun.light,
+    ownsLight: true, renderer, material, glow, quality, moods, sky, lod, batch, prepare, soft, sun: sun.light,
     setMood(name, seconds = 2) { moods.set(name, seconds); if (name === 'raid') tide.set(1, 9); else if (tide.amount > 0) tide.set(0, 4); },
     // The Drowned Hour on its own: tide(0.4) for a fight, drain() when it is won. setMood('raid') raises it fully, any other mood drains it.
     tide(amount, seconds = 6) { tide.set(amount, seconds); }, drain(seconds = 4) { tide.set(0, seconds); }, get tideAmount() { return tide.amount; },
     get mood() { return moods.name; },
     createWater: water.createWater, ripple: water.ripple,
     noReflect(o) { o.traverse((c) => c.layers.set(NO_REFLECT)); return o; },
-    async load(id) { const L = game.world.level; moods.set(L.mood || MOOD_OF[id] || (L.kind === 'boss' ? 'boss' : 'day'), true); adopt();  await warm(); },
-    unload() { batch.forget(); lod.forget(); dressing?.dispose(); dressing = null; adopted = null; },
+    async load(id) { const L = game.world.level; moods.set(L.mood || MOOD_OF[id] || (L.kind === 'boss' ? 'boss' : 'day'), true); adopt(); preparing = true; try { await warm(); } finally { preparing = false; } },
+    unload() { prepare.cancel(); batch.forget(); lod.forget(); dressing?.dispose(); dressing = null; adopted = null; },
     stats: () => ({ level: quality.level, scale: quality.now.scale, frameMs: +quality.ms.toFixed(2), ...last, textures: info.memory.textures, geometries: info.memory.geometries, programs: info.programs.length }),
     frame(views, dt) {
+      if (!prepare.ready && !game.manual) { if (!preparing) { preparing = true; warm().finally(() => { preparing = false; }); } return; } // nothing is drawn with unfinished shaders
       // Without a graphics card (tests on a server) live frames would queue faster than they can be drawn, and everything after them would
       // time out. There, wait for each one and leave gaps. Frames asked for by hand (game.manual) are always drawn in full.
       if (soft && !game.manual) { const t = performance.now(); if (t < resume) return; draw(views, dt); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, onePixel); const e = performance.now(); resume = e + Math.min(4000, (e - t) * 3); return; }
       draw(views, dt);
     },
   };
-  // Builds every shader the place needs while the screen is still covered. The browser does it in the background, so nothing freezes.
-  const warmCam = new THREE.PerspectiveCamera(58, 1, 0.1, 900), warmTarget = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }); warmCam.layers.enable(NO_REFLECT);
-  async function warm() {
-    sky.update(0, time); game.scene.environment = sky.env; sun.light.color.copy(moods.now.sun); game.scene.updateMatrixWorld(); lights.gather(0); batch.back();
-    const before = renderer.getRenderTarget(); renderer.setRenderTarget(warmTarget); const done = renderer.compileAsync(game.scene, warmCam); renderer.setRenderTarget(before);
-    await Promise.race([done, new Promise((ok) => setTimeout(ok, 15000))]);
+  function warm() {
+    if (adopted !== game.world.level) adopt(); if (game.scene.fog !== fog) game.scene.fog = fog; game.scene.background = null;
+    moods.update(0); sky.update(0, time); game.scene.environment = sky.env; sun.light.color.copy(moods.now.sun); game.scene.updateMatrixWorld(); lights.gather(0); batch.ready();
+    return prepare.start([sky.mirrorDome]);
   }
   function draw(views, dt) {
       const auto = info.autoReset; info.autoReset = false; if (auto) info.reset(); const c0 = info.render.calls, t0 = info.render.triangles, q = quality.now;
