@@ -70,7 +70,7 @@ export function createWaterSystem(game, renderer, noiseTex, sky, moods, lod, bat
   // The camera as seen from below the water, cut off exactly at the surface.
   function aimMirror(V, camera) {
     const L = primary.level, c = V.cam; v1.setFromMatrixPosition(camera.matrixWorld); v2.set(0, 0, -1).transformDirection(camera.matrixWorld); up.set(0, 1, 0).transformDirection(camera.matrixWorld);
-    c.position.set(v1.x, 2 * L - v1.y, v1.z); v3.set(c.position.x + v2.x, c.position.y - v2.y, c.position.z + v2.z); c.up.set(up.x, -up.y, up.z); c.lookAt(v3); c.projectionMatrix.copy(camera.projectionMatrix); c.far = camera.far; c.updateMatrixWorld(); c.matrixWorldInverse.copy(c.matrixWorld).invert();
+    c.position.set(v1.x, 2 * L - v1.y, v1.z); v3.set(c.position.x + v2.x, c.position.y - v2.y, c.position.z + v2.z); c.up.set(up.x, -up.y, up.z); c.lookAt(v3); c.projectionMatrix.copy(camera.projectionMatrix); c.projectionMatrix.elements[8] *= -1; /* its sideways axis is reversed: matters only for off-centre lenses (films) */ c.far = camera.far; c.updateMatrixWorld(); c.matrixWorldInverse.copy(c.matrixWorld).invert();
     V.mat.multiplyMatrices(bias, c.projectionMatrix).multiply(c.matrixWorldInverse);
     plane.setFromNormalAndCoplanarPoint(v2.set(0, 1, 0), v3.set(0, L - 0.04, 0)).applyMatrix4(c.matrixWorldInverse); cp.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant); const P = c.projectionMatrix.elements;
     q.set((Math.sign(cp.x) + P[8]) / P[0], (Math.sign(cp.y) + P[9]) / P[5], -1, (1 + P[10]) / P[14]); cp.multiplyScalar(2 / cp.dot(q)); P[2] = cp.x; P[6] = cp.y; P[10] = cp.z + 1; P[14] = cp.w; c.projectionMatrixInverse.copy(c.projectionMatrix).invert();

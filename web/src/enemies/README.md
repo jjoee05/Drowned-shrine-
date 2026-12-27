@@ -46,3 +46,11 @@ One per level, on the side path to a hidden place, so nobody has to meet it. The
 | r1-l3 | The Hall Hound | walks the path to 94,-5; wait until it turns |
 
 An ember light grows over its head while it notices you, and it gives up if you run far enough. `game.enemies.roaming` is the creature. Event: `enemies:roused {enemy, name}`. Time the fights with `node web/src/enemies/dev/roam.mjs`.
+
+## What the ground tells you
+
+- **Orange** (`marks.mark`): leave. It breaks a block.
+- **White** (`marks.fan`, `marks.under`), with a white star just before the blow: block it, or leave.
+- Every Vael blow is drawn on the ground at least 0.7 s ahead, and once a white fan is shown he no longer turns.
+
+`game.enemies.left()` lists the fights still to win: `[{ id, x, z, r, on }]`. In the hall and in raids, bodies carry an ember edge so they can be found at 25 m.
