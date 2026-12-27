@@ -1,0 +1,85 @@
+// Each player's half: bars, magic, partner, warnings from off screen, and the one line that says what a button does here.
+import { icon, button } from './icons.js';
+import { classVars } from './style.js';
+import { lettering } from './letters.js';
+const RING = 2 * Math.PI * 56, MRING = 2 * Math.PI * 36, SLOTS = ['spell1', 'spell2'];
+export function createHud(S) {
+  const { game, el, inp } = S, V = new game.THREE.Vector3(), root = el('div', 'layer', S.stage);
+  const text = (q, k, v) => { if (q.was[k] !== v) { q.was[k] = v; return true; } return false; };
+  const halves = [0, 1].map((i) => {
+    const h = el('div', 'half ' + 'ab'[i], root); h.innerHTML = `<div class="hurt"></div><div class="downed off fade"></div>${'<div class="warnp off">' + icon('warn') + '</div>'}`.replace(/(<div class="warnp.*<\/div>)/, '$1$1$1$1') +
+      `<div class="mate off"><div class="tip"></div><svg class="ring" viewBox="0 0 84 84"><circle cx="42" cy="42" r="40" fill="var(--ink)" fill-opacity=".8"/><circle class="v" cx="42" cy="42" r="36" fill="none" stroke="var(--bone)" stroke-width="6" stroke-dasharray="${MRING}" transform="rotate(-90 42 42)"/></svg><span class="i"></span><div class="far sh1"></div></div>
+      <div class="vit"><div class="med"><div class="full"></div><svg viewBox="0 0 128 128"><circle cx="64" cy="64" r="62" fill="var(--ink)" fill-opacity=".86"/><circle cx="64" cy="64" r="46" fill="none" stroke="var(--edge)" stroke-width="2" opacity=".5"/><path d="M64 6V14M64 114V122M6 64H14M114 64H122" stroke="var(--brass)" stroke-width="4"/><circle cx="64" cy="64" r="56" fill="none" stroke="var(--dark)" stroke-width="9"/><circle class="u" cx="64" cy="64" r="56" fill="none" stroke="var(--edge)" stroke-width="9" stroke-linecap="round" stroke-dasharray="${RING}" stroke-dashoffset="${RING}" transform="rotate(-90 64 64)"/></svg><span class="i"></span><span class="ub"></span></div><div class="bars"><div class="flow"><b></b><b></b><b></b></div><div class="bar hp"><i class="rally"></i><i class="lag"></i><i class="v"></i></div><div class="bar mp"><i class="v"></i></div><div class="bar st"><i class="v"></i></div></div></div>
+      <div class="spells2">${SLOTS.map(() => '<div class="slot"><div class="bg"><div class="fill"></div></div><span class="i"></span><span class="cost sh1"></span><span class="b"></span></div>').join('')}</div>
+      <div class="rev off"><svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="64" fill="none" stroke="var(--ink)" stroke-opacity=".8" stroke-width="16"/><circle class="v" cx="75" cy="75" r="64" fill="none" stroke="var(--safe)" stroke-width="12" stroke-linecap="round" stroke-dasharray="402" stroke-dashoffset="402" transform="rotate(-90 75 75)"/></svg></div>
+      <div class="mine off"></div><div class="prompt teach off"></div><div class="prompt act off"></div>`;
+    const $ = (s) => h.querySelector(s);
+    return { h, hurt: $('.hurt'), downed: $('.downed'), warns: [...h.querySelectorAll('.warnp')], mate: $('.mate'), mv: $('.mate .v'), mi: $('.mate .i'), tip: $('.mate .tip'), far: $('.mate .far'), vit: $('.vit'), med: $('.med'), u: $('.u'), mic: $('.med .i'), ub: $('.ub'), hp: $('.hp .v'), lag: $('.hp .lag'), mp: $('.mp .v'), st: $('.st .v'), slots: [...h.querySelectorAll('.slot')], rev: $('.rev'), revv: $('.rev .v'), act: $('.act'), rally: $('.hp .rally'), flow: [...h.querySelectorAll('.flow b')], own: $('.mine'), ownLeft: 0, alarms: [0, 0, 0].map(() => ({ left: 0, dir: 0 })), teach: $('.teach'), was: {}, pain: 0, painYaw: 0 };
+  });
+  el('div', '', root).id = 'cut';
+  const scale = (q, k, node, v) => { v = Math.round(Math.max(0, Math.min(1, v)) * 200) / 200; if (text(q, k, v)) node.style.transform = `scaleX(${v})`; };
+  const onoff = (q, k, node, v) => { if (text(q, k, v)) node.classList.toggle('off', !v); }, flag = (q, k, node, c, v) => { if (text(q, k, v)) node.classList.toggle(c, v); };
+  const replay = (n, c) => { n.classList.remove(c); void n.offsetWidth; n.classList.add(c); };
+  game.events.on('spell', ({ player, slot }) => { const s = halves[player.index]?.slots[slot - 1]; if (s) replay(s, 'used'); });
+  game.events.on('hit', ({ target, hit }) => { if (target.kind !== 'player') return; const q = halves[target.index]; q.pain = 1; const s = hit.source?.pos; q.painFrom = s ? { x: s.x, z: s.z } : null; });
+  let told = false; game.events.on('enemies:warn', ({ player, dir }) => { told = true; const q = halves[player.index], a = q.alarms.reduce((x, y) => (x.left <= y.left ? x : y)); a.left = 0.75; a.dir = dir - 0; a.yaw = game.cameras.rigs[player.index].yaw; });
+  game.events.on('parry', ({ target }) => { if (target.kind === 'player') replay(halves[target.index].vit, 'flash'); }); game.events.on('combat:slip', ({ player }) => player && replay(halves[player.index].vit, 'flash'));
+  const openFoe = (p) => { for (const e of game.enemies.live) if (e.alive && e.fx?.open > 0 && e.pos.distanceToSquared(p.pos) < 21) return true; return false; };
+  const winding = (e) => e.wind > 0 || e.windup > 0 || e.telegraph > 0 || e.telegraph === true;
+
+  // The most useful thing a button does right now, or null. Order matters.
+  function action(p, mate, q) {
+    const h = game.world.level, near = (o, r) => o && Math.hypot(o.x - p.pos.x, o.z - p.pos.z) < r;
+    if (p.downed) return { t: mate.downed ? 'You both fell' : 'Your partner can lift you', plain: 1 };
+    if (mate.downed && mate.pos.distanceTo(p.pos) < 2.4) return { b: 'interact', t: 'Hold to lift them', hot: 1 };
+    if (openFoe(p)) return { b: 'heavy', t: 'Finish it!', white: 1 };
+    if (p.riposte > 0) return { b: 'attack', t: 'Strike back!', white: 1 };
+    if (h.kind === 'home') {
+      const base = game.base; if (base.menu) return spot(base.menu(p.index), p); const node = S.radial.nodeFor(p);
+      if (!base.raidActive && game.flow.raidDue() && near(h.bell, 2.6)) return { b: 'interact', t: 'Ring in the night' };
+      if (S.tree.near(p)) return { b: 'interact', t: 'Spend essence' };
+      if (node) return { b: 'build', t: S.radial.at(node) ? 'Tend this defence' : 'Build here' };
+    }
+    if (game.flow.exitOpen && near(h.exit, h.exit?.r)) return near(h.exit, h.exit.r) && Math.hypot(mate.pos.x - h.exit.x, mate.pos.z - h.exit.z) > h.exit.r ? { t: 'Wait for your partner', plain: 1 } : null;
+    const z = game.puzzles.live.find((k) => !k.solved && k.spec && Math.hypot(k.spec.x - p.pos.x, k.spec.z - p.pos.z) < 17); return z?.hint ? { t: z.hint, plain: 1 } : null;
+  }
+  // What job 7 says can be done here, in one line.
+  function spot(m, p) {
+    if (!m) return null; const it = m.items?.[m.index], many = m.items?.length > 1;
+    if (m.kind === 'build') return { b: 'build', t: 'Build here' }; if (m.kind === 'building') return { b: 'build', t: m.building?.ruined ? 'Raise it again' : m.title, s: m.building?.ruined ? '' : `Tier ${m.tier || 1} of ${m.tiers || 3}` };
+    if (m.kind === 'heart') return { b: 'interact', t: 'Spend essence' }; if (m.kind === 'bell') return it ? { b: 'interact', t: 'Ring in the night', s: m.text } : null;
+    if (!it) return { t: m.title, s: m.text, plain: 1 }; return { b: m.button, t: it.name, s: m.kind === 'garden' || m.kind === 'practice' || m.kind === 'fish' ? m.text : it.text, side: many, hot: m.urgent };
+  }
+  function partner(q, p, mate, w) {
+    const cam = game.cameras.rigs[p.index].camera; V.copy(mate.pos); V.y += 1.4; const d = mate.pos.distanceTo(p.pos); V.project(cam); const behind = V.z > 1; let x = V.x, y = -V.y; if (behind) { x = -x; y = -y; }
+    const inside = !behind && Math.abs(x) < 0.94 && y > -0.85 && y < 0.8; onoff(q, 'mate', q.mate, (!inside || mate.downed || d > 26) && !S.hidden); flag(q, 'mdown', q.mate, 'down', !!mate.downed);
+    let px, py; if (inside) { px = (x * 0.5 + 0.5) * w; py = (y * 0.5 + 0.5) * 1080 - 90; } else { if (behind && Math.abs(x) < 0.3) x = x < 0 ? -0.3 : 0.3; const k = Math.max(Math.abs(x) / 0.8, Math.abs(y) / 0.42, 1e-3); px = (x / k * 0.5 + 0.5) * w; py = (y / k * 0.5 + 0.47) * 1080; }
+    q.mate.style.transform = `translate(${px.toFixed(1)}px,${py.toFixed(1)}px)`; q.tip.style.transform = `rotate(${(inside ? 90 : Math.atan2(y * 1080, x * w) * 57.3).toFixed(0)}deg)`;
+    const v = Math.round(mate.hp / mate.maxHp * 40) / 40; if (text(q, 'mhp', v)) q.mv.style.strokeDashoffset = MRING * (1 - v); const far = mate.downed ? 'Fallen' : d > 26 ? Math.round(d) + ' m' : ''; if (text(q, 'far', far)) q.far.textContent = far;
+  }
+  function warnings(q, p, dt) {
+    const yaw = game.cameras.rigs[p.index].yaw, cam = game.cameras.rigs[p.index].camera; let n = 0;
+    q.pain = Math.max(0, q.pain - dt * 1.9); const o = Math.round(q.pain * q.pain * 25) / 25; if (text(q, 'pain', o)) q.hurt.style.opacity = o;
+    const put = (x, z) => { if (n > 3) return; const node = q.warns[n++], a = Math.atan2(x - p.pos.x, z - p.pos.z) - (yaw + Math.PI); node.style.transform = `rotate(${(-a * 57.3).toFixed(0)}deg)`; };
+    if (q.pain > 0.3 && q.painFrom) put(q.painFrom.x, q.painFrom.z);
+    for (const a of q.alarms) if ((a.left -= dt) > 0 && n < 4) q.warns[n++].style.transform = `rotate(${(-(a.dir + a.yaw - yaw) * 57.3).toFixed(0)}deg)`;
+    if (!p.downed && !told) for (const e of game.enemies.live) { if (!winding(e) || e.pos.distanceToSquared(p.pos) > 200) continue; V.copy(e.pos); V.y += 1; V.project(cam); if (V.z < 1 && Math.abs(V.x) < 0.95 && Math.abs(V.y) < 1) continue; put(e.pos.x, e.pos.z); }
+    for (let k = 0; k < 4; k++) onoff(q, 'w' + k, q.warns[k], k < n);
+  }
+  return {
+    root, halves, name(i, text) { const q = halves[i]; q.own.innerHTML = `<div class="drop">${lettering(text)}</div>`; replay(q.own, 'in'); q.own.classList.remove('off'); q.ownLeft = 1.4; }, denied(i, slot) { replay(halves[i].slots[slot], 'no'); },
+    update(dt) {
+      const w = S.w / 2;
+      game.players.forEach((p, i) => {
+        const q = halves[i], mate = game.players[1 - i], pad = inp.raw[i].pad;
+        if (text(q, 'class', p.classId + mate.classId + pad)) { q.h.style.cssText = classVars(p.classId); q.mate.style.cssText = classVars(mate.classId); q.mic.innerHTML = icon(p.classId); q.mi.innerHTML = icon(mate.classId); q.ub.innerHTML = button('ultimate', i, pad); const set = game.combat.SPELLS?.[p.classId]; q.slots.forEach((n, k) => { n.querySelector('.i').innerHTML = icon(set?.[SLOTS[k]]?.name); n.querySelector('.b').innerHTML = button(SLOTS[k], i, pad); }); q.was.act = null; }
+        scale(q, 'hp', q.hp, p.downed ? 0 : p.hp / p.maxHp); if (text(q, 'lag', q.was.hp)) q.lag.style.transform = `scaleX(${q.was.hp})`; scale(q, 'rally', q.rally, p.downed ? 0 : (p.hp + (p.rally || 0)) / p.maxHp); const fl = Math.min(3, Math.floor((p.flow || 0) + 0.01)); if (text(q, 'flow', fl)) { q.flow.forEach((b, k) => b.classList.toggle('on', k < fl)); q.flow[0].parentNode.classList.toggle('any', fl > 0); } flag(q, 'woven', q.h, 'woven', p.weave > 0); if (q.ownLeft > 0 && (q.ownLeft -= dt) <= 0) q.own.classList.add('off'); scale(q, 'mp', q.mp, p.mana / p.maxMana); scale(q, 'st', q.st, p.stamina / p.maxStamina); flag(q, 'low', q.vit, 'low', p.hp / p.maxHp < 0.3 && !p.downed);
+        const u = Math.round((p.ult || 0) / (p.maxUlt || 100) * 60) / 60; if (text(q, 'u', u)) q.u.style.strokeDashoffset = RING * (1 - u); flag(q, 'go', q.med, 'go', u >= 1 && !p.downed);
+        const set = game.combat.SPELLS?.[p.classId]; for (let k = 0; k < 2; k++) { const sp = set?.[SLOTS[k]]; if (!sp) continue; const free = !!sp.free?.(p), cost = Math.round((sp.cost || 0) * (p.mod?.('cost') ?? 1)), left = sp.cooldownLeft?.(p) || 0, have = free ? 1 : left ? 1 - left / (sp.cooldown || left) : Math.min(1, p.mana / (cost || 1)), n = q.slots[k], v = Math.round(have * 50) / 50; if (text(q, 'f' + k, v)) n.querySelector('.fill').style.transform = `scaleY(${v})`; flag(q, 'p' + k, n, 'poor', have < 1); const c = free ? 'Go' : String(cost); if (text(q, 'c' + k, c)) n.querySelector('.cost').textContent = c; if (have < 1 && inp.raw[i].hit[SLOTS[k]] && !inp.owner[i] && !p.downed) { replay(n, 'no'); S.sound('deny', i); } }
+        onoff(q, 'downed', q.downed, !!p.downed); const r = mate.downed && !p.downed ? mate.reviving : p.reviving, rv = Math.round((r || 0) * 40) / 40; onoff(q, 'rev', q.rev, rv > 0 && (p.downed || mate.downed)); if (text(q, 'rv', rv)) q.revv.style.strokeDashoffset = 402 * (1 - rv);
+        const a = inp.owner[i] ? null : action(p, mate, q), key = a ? (a.b || '') + a.t + (a.s || '') + (a.side ? 1 : 0) + pad : ''; if (text(q, 'act', key)) { if (a) { q.act.innerHTML = (a.b ? button(a.b, i, pad) : '') + `<span class="tx"><span></span>${a.s ? '<small></small>' : ''}</span>` + (a.side ? button('prev', i, pad) + button('next', i, pad) : ''); q.act.querySelector('.tx').firstChild.textContent = a.t; if (a.s) q.act.querySelector('small').textContent = a.s; q.act.className = 'prompt act' + (a.hot ? ' hot' : '') + (a.white ? ' white' : '') + (a.b ? '' : ' plain'); } else q.act.classList.add('off'); }
+        partner(q, p, mate, w); warnings(q, p, dt);
+      });
+    },
+  };
+}

@@ -47,14 +47,14 @@ export function rock(r, seed, detail = 2, cuts = 9) {
 
 const STONE = P.stone, MR = new THREE.Color(P.moss.r / STONE.r, P.moss.g / STONE.g, P.moss.b / STONE.b);
 export class Batch {
-  constructor(F, matFor) { this.F = F; this.matFor = matFor; this.g = new Map(); this.stack = [new THREE.Matrix4()]; this.moss = 0.75; this.cell = 36; }
+  constructor(F, matFor) { this.F = F; this.matFor = matFor; this.g = new Map(); this.stack = [new THREE.Matrix4()]; this.moss = 0.75; this.cell = 44; }
   push(x, y, z, ry = 0, rx = 0, rz = 0, s = 1) { this.stack.push(this.top().clone().multiply(new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), V(s, s, s)))); return this; }
   pop() { this.stack.pop(); return this; }
   top() { return this.stack[this.stack.length - 1]; }
   // o: { tint, moss, flat } tint multiplies the material colour
   add(kind, m, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0, o = {}) {
-    const M = this.top().clone().multiply(new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), V(1, 1, 1))), e = M.elements, C = this.cell, k = kind + '|' + Math.floor(e[12] / C) + '|' + Math.floor(e[14] / C);
-    if (!this.g.has(k)) this.g.set(k, { kind, p: [], n: [], c: [], u: [], i: [] }); const q = this.g.get(k), base = q.p.length / 3, v = V(0, 0, 0), w = V(0, 0, 0), N3 = new THREE.Matrix3().setFromMatrix4(M), t = o.tint ?? 1, moss = kind === 'stone' || kind === 'bone' ? (o.moss ?? this.moss) * 0.35 : 0, F = this.F, ao0 = o.ao ?? 1;
+    const M = this.top().clone().multiply(new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), V(1, 1, 1))), e = M.elements, C = this.cell, k = this.land ? kind + '|land|' + this.land : kind + '|' + Math.floor(e[12] / C) + '|' + Math.floor(e[14] / C);
+    if (!this.g.has(k)) this.g.set(k, { kind, land: !!this.land, p: [], n: [], c: [], u: [], i: [] }); const q = this.g.get(k), base = q.p.length / 3, v = V(0, 0, 0), w = V(0, 0, 0), N3 = new THREE.Matrix3().setFromMatrix4(M), t = o.tint ?? 1, moss = kind === 'stone' || kind === 'bone' ? (o.moss ?? this.moss) * 0.35 : 0, F = this.F, ao0 = o.ao ?? 1;
     for (let i = 0; i < m.p.length; i += 3) {
       v.set(m.p[i], m.p[i + 1], m.p[i + 2]).applyMatrix4(M); w.set(m.n[i], m.n[i + 1], m.n[i + 2]).applyMatrix3(N3).normalize(); q.p.push(v.x, v.y, v.z); q.n.push(w.x, w.y, w.z);
       const h = v.y - F.ground(v.x, v.z), g = Math.min(1, Math.max(0, h / 1.3)), ao = (0.52 + 0.48 * Math.sqrt(g)) * (0.86 + 0.14 * w.y) * ao0, no = noise(v.x * 0.9 + v.y * 0.7, v.z * 0.9 - v.y * 0.5, 5), tone = t * ao * (0.82 + 0.36 * noise(v.x * 0.35 + 9, v.z * 0.35 + v.y * 0.4, 8));
@@ -64,7 +64,7 @@ export class Batch {
     for (const i of m.i) q.i.push(i + base); return this;
   }
   finish(root) {
-    for (const q of this.g.values()) { const g = keep(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(q.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(q.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(q.c, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(q.u, 2)); g.setIndex(q.i); const m = new THREE.Mesh(g, this.matFor(q.kind)); m.castShadow = q.kind !== 'seam'; m.receiveShadow = true; m.name = 'ruin-' + q.kind; root.add(m); }
+    for (const q of this.g.values()) { const g = keep(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(q.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(q.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(q.c, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(q.u, 2)); g.setIndex(q.i); const m = new THREE.Mesh(g, this.matFor(q.kind)); m.castShadow = q.kind !== 'seam'; m.receiveShadow = true; m.name = 'ruin-' + q.kind; g.computeBoundingSphere(); if (!q.land) m.userData.reach = { stone: 135, seam: 70, wood: 80, plank: 100, brass: 75, ceramic: 100, bark: 80 }[q.kind] || 90; root.add(m); }
     this.g.clear();
   }
 }
