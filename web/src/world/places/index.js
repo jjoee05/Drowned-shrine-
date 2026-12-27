@@ -14,7 +14,7 @@ export function materials(game, L) { const dry = L?.style === 'hall'; const own 
 export const dress = {
   look: (ctx) => PLACE[ctx.L.style].look(ctx),
   build(ctx) {
-    const { game, F, L, root } = ctx, matFor = ctx.matFor = materials(game, L), B = ctx.B = new Batch(F, matFor); if (L.style === 'hall') B.cell = 96; const K = ctx.K = ruins(ctx, B);
+    const { game, F, L, root } = ctx, matFor = ctx.matFor = materials(game, L), B = ctx.B = new Batch(F, matFor); B.cell = L.style === 'hall' ? 96 : 66; const K = ctx.K = ruins(ctx, B);
     for (const k of F.links) { if (k.stair) K.stairs(k); if (k.arm) fallenArm(ctx, k); else if (k.boards) K.boards(k); if (k.gallery) gallery(ctx, k, ...k.gallery); if (k.rings) ringGate(ctx, k); }
     const order = progress(F, L); for (const a of F.areas) if (a.flat && L.kind === 'level') K.site(a);
     ctx.lampsAlong = (gap = 9) => { for (const k of F.links) { const len = (k.t1 - k.t0) * k.len, n = Math.max(1, Math.round(len / gap)); for (let i = 0; i <= n; i++) { const t = k.t0 + (k.t1 - k.t0) * (i + 0.3) / (n + 0.6), s = (i % 2 ? 1 : -1), { x, z } = F.along(k, t, s * (k.w + (k.stair ? 1.35 : 0.75))); if (k.plain || F.ground(x, z) < L.water + 0.05 || F.slopeAt(x, z) > 0.8 || k.w < 1.85) continue; const p = order(k.a.id) + (order(k.b.id) - order(k.a.id)) * t; K.lantern(x, z, K.R(0.92, 1.12), Math.min(0.97, Math.max(0.02, p))); } } };
