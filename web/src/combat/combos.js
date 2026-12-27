@@ -13,7 +13,7 @@ export const COMBOS = {
 };
 export function createCombos(game, S) {
   const { fx, time, status } = S, said = {}, A = new THREE.Vector3(), B = new THREE.Vector3(), other = (p) => game.players[1 - p.index]; let heavies = [];
-  function call(id) { const c = COMBOS[id]; if (game.time - (said[id] ?? -99) < 1.2) return; if (game.time - (said[id] ?? -99) > 6) game.ui?.say?.(c.name, 1.6); said[id] = game.time; game.events.emit('combat:combo', { id, name: c.name }); }
+  function call(id) { const c = COMBOS[id]; if (game.time - (said[id] ?? -99) < 1.2) return; said[id] = game.time; game.events.emit('combat:combo', { id, name: c.name }); game.events.emit('spell:combo', { id, name: c.name, players: [0, 1] }); }
   const S1 = (e, p, dmg, type, o) => S.strike(e, p, dmg, type, o);
   return {
     // Soaked foes take the bolt twice, and it blows outward.

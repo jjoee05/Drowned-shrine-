@@ -11,6 +11,7 @@ import { createMaterials } from './materials.js';
 import { createWaterSystem } from './water.js';
 import { createPost } from './post.js';
 import { createQuality } from './quality.js';
+import { createLights } from './lights.js';
 import { createSun } from './sun.js';
 import { dressPlaceholders } from './placeholder.js';
 
@@ -23,7 +24,7 @@ export function create(game) {
   const gl = renderer.getContext(), dbg = gl.getExtension('WEBGL_debug_renderer_info'), soft = /swiftshader|llvmpipe|software/i.test(dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : '');
   let W = 0, H = 0; const resize = () => { W = innerWidth; H = innerHeight; renderer.setSize(W, H, false); }; addEventListener('resize', resize); resize();
   const noiseTex = noiseTexture(), moods = createMoods(), sky = createSky(renderer, moods, noiseTex, soft), quality = createQuality(game.test || soft), { material, glow } = createMaterials(createTextures(renderer, soft));
-  const water = createWaterSystem(game, renderer, noiseTex, sky, moods), post = createPost(renderer, moods, soft), sun = createSun(game, moods), fog = new THREE.Fog(0xffffff, 1, 1000);
+  const water = createWaterSystem(game, renderer, noiseTex, sky, moods), post = createPost(renderer, moods, soft), sun = createSun(game, moods), lights = createLights(game), fog = new THREE.Fog(0xffffff, 1, 1000);
   game.scene.add(sky.dome); const info = renderer.info, last = { calls: 0, triangles: 0, reflectCalls: 0, sceneCalls: 0 }; let adopted = null, dressing = null, time = 0, seen = 0;
 
   // The sun, fog and sky belong to this module. Lights that a level made for itself are switched off here unless light.userData.keep is true.
@@ -33,7 +34,7 @@ export function create(game) {
     dressing = dressPlaceholders(game, api);
   }
   const api = {
-    renderer, material, glow, quality, moods, soft, sun: sun.light,
+    renderer, material, glow, quality, moods, sky, soft, sun: sun.light,
     setMood(name, seconds = 2) { moods.set(name, seconds); },
     get mood() { return moods.name; },
     createWater: water.createWater, ripple: water.ripple,
@@ -46,12 +47,12 @@ export function create(game) {
       quality.tick(performance.now()); if (adopted !== game.world.level) adopt(); if (game.scene.fog !== fog) { game.scene.fog = fog; game.scene.background = null; }
       dt = Math.min(dt || 0, 0.1); const passed = Math.max(0, game.time - seen); seen = game.time; if (game.paused) dt = 0; else if (passed > dt * 1.5) dt = Math.min(passed, 10); time += dt; // game time can run ahead of drawing
       moods.update(dt); atm[3] = time; const w = game.world.wind; atm[32] = w?.x ?? 0.75; atm[33] = w?.z ?? 0.5; atm[34] = w?.gust ?? Math.max(0, Math.sin(time * 0.7)) * 0.5;
-      for (let i = 0; i < 2; i++) { const p = game.players[i].pos; atm[40 + i * 4] = p.x; atm[41 + i * 4] = p.y; atm[42 + i * 4] = p.z; }
+      for (let i = 0; i < 2; i++) { const p = game.players[i].pos; atm[40 + i * 4] = p.x; atm[41 + i * 4] = p.y; atm[42 + i * 4] = p.z; atm[43 + i * 4] = moods.now.rim; }
       renderer.setScissorTest(false); water.update(Math.min(dt, 0.1)); sky.update(dt, time); game.scene.environment = sky.env; game.scene.environmentIntensity = moods.now.ambient * moods.now.envBoost; last.reflectCalls = last.sceneCalls = 0;
-      sun.plan(views);
+      sun.plan(views); game.scene.updateMatrixWorld(); lights.gather();
       for (let i = 0; i < views.length; i++) {
         const v = views[i], cam = v.camera, r = v.rect, rx = Math.round(r.x * W), rw = Math.round((r.x + r.w) * W) - rx, ry = Math.round((1 - r.y - r.h) * H), rh = Math.round(r.h * H), sw = Math.max(8, Math.round(rw * q.scale)), sh = Math.max(8, Math.round(rh * q.scale));
-        cam.layers.enable(NO_REFLECT); cam.aspect = rw / rh; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+        cam.layers.enable(NO_REFLECT); cam.aspect = rw / rh; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); lights.lend(game.players[v.player ?? i].pos);
         let c = info.render.calls; water.reflect(i, cam, Math.round(sw * q.refl), Math.round(sh * q.refl), q.every); last.reflectCalls += info.render.calls - c;
         sun.aim(i, renderer); water.bind(i, sun.light); const rt = post.begin(sw, sh, soft ? 0 : q.samples); c = info.render.calls;
         renderer.setRenderTarget(rt); renderer.clear(); renderer.render(game.scene, cam); last.sceneCalls += info.render.calls - c;

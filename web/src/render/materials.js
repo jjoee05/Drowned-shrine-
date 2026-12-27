@@ -117,7 +117,7 @@ export function createMaterials(getTex) {
     const std = {}; for (const k in opts) if (!EXTRAS.includes(k) && k !== 'color') std[k] = opts[k];
     const glass = name === 'glass', m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, ...(glass ? { transparent: true, opacity: 0.32, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.7 } : {}), ...(name === 'leaf' ? { side: THREE.DoubleSide } : {}), ...std });
     m.name = 'surface:' + name; const rough = opts.roughness !== undefined, metal = opts.metalness !== undefined, d = {};
-    if (local) d.TRI_LOCAL = ''; if (sway > 0) d.USE_SWAY = ''; if (name === 'ground') d.GROUND = ''; if (name === 'leaf') d.LEAFY = ''; if (glass) d.GLASSY = ''; if (opts.color !== undefined) d.TINTED = '';
+    if (local) d.TRI_LOCAL = ''; if (sway > 0) d.USE_SWAY = ''; if (!local || name === 'leaf') d.NO_RIM = ''; if (name === 'ground') d.GROUND = ''; if (name === 'leaf') d.LEAFY = ''; if (glass) d.GLASSY = ''; if (opts.color !== undefined) d.TINTED = '';
     d.GRAIN = opts.grain === 'x' ? 1 : opts.grain === 'z' ? 2 : 0; d.NSTR = '1.0'; if (opts.glyph) d.GLYPHS = ''; Object.assign((m.defines ||= {}), d);
     const u = { texA: t.a, texB: t.b, mossA: getTex('moss').a, tile: { value: t.metres * (opts.scale || 1) }, metalK: { value: metal ? opts.metalness : K.metal || 0 }, mossAmt: { value: moss }, glyphAmt: { value: opts.glyph || 0 }, wetAmt: { value: opts.wet || 0 }, meanLum: { value: LUM[name] }, tint: { value: new THREE.Color(opts.color ?? 0xffffff) }, sway: { value: sway } };
     if (name === 'ground') { const r = getTex('stone'); u.rockA = r.a; u.rockB = r.b; }

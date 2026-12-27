@@ -1,6 +1,6 @@
 // Conditions on enemies: soaked, marked and slowed. Stored on the entity as e.fx so any module can read them.
 export function createStatus(game, fx) {
-  const of = (e) => (e.fx ||= { soaked: 0, marked: 0, slowed: 0, slow: 1, tick: 0, lx: e.pos.x, lz: e.pos.z });
+  const of = (e) => (e.fx ||= { soaked: 0, marked: 0, slowed: 0, slow: 1, tick: 0, guardMax: undefined, guard: 0, calm: 0, open: 0, mark: 0, lx: e.pos.x, lz: e.pos.z });
   const api = {
     of,
     soak(e, sec = 6) { of(e).soaked = Math.max(of(e).soaked, sec); },
