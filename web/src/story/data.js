@@ -32,7 +32,7 @@ export const STONES = [
   { id: 'l1-3', place: 'r1-l1', x: 22, z: -24, title: 'Supper', scene: 'supper', lines: ['She called her son in to eat.', 'Then she stood at the door, and could not find his name.'] },
   { id: 'l1-4', place: 'r1-l1', x: 6, z: -174, title: 'The Last Walk', scene: 'lastwalk', lines: ['A piece of the moon fell here, still full of voices.', 'The stag swallowed it, so that the sea could not.'] },
 
-  { id: 'l2-1', place: 'r1-l2', x: 11, z: 99, title: 'The Builders', scene: 'builders', lines: ['They lived below the sea, so they built a moon.', 'They named it Lull, because it sang the water to sleep.'] },
+  { id: 'l2-1', place: 'r1-l2', x: 12, z: 101, title: 'The Builders', scene: 'builders', lines: ['They lived below the sea, so they built a moon.', 'They named it Lull, because it sang the water to sleep.'] },
   { id: 'l2-2', place: 'r1-l2', x: 47, z: 1, title: 'What It Burned', scene: 'sleepers', lines: ['A moon needs something to burn.', 'It took one small memory a night from everyone asleep.'] },
   { id: 'l2-3', place: 'r1-l2', x: 1, z: -76, title: 'Past the Slow Clock', scene: 'point', pair: true, turns: [[0, 'Past the slow clock'], [1, 'the path looks finished.'], [0, 'It is not. Go to the edge.'], [1, 'Cast as one.']] },
   { id: 'l2-4', place: 'r1-l2', x: 1, z: -153, title: 'The Carved Name', scene: 'father', lines: ['He carved his daughter\u2019s name so he could not lose it.', 'In the morning he asked who she was.'] },
@@ -40,7 +40,7 @@ export const STONES = [
   { id: 'l3-1', place: 'r1-l3', x: 9, z: 92, title: 'The Watch', scene: 'watch', lines: ['Two keepers watched the moon each night.', 'One could turn it. Only both could stop it.'] },
   { id: 'l3-2', place: 'r1-l3', x: -30, z: 74, title: 'The Long List', scene: 'list', lines: ['They read the list of everything it had taken.', 'It was longer than the stair.'] },
   { id: 'l3-3', place: 'r1-l3', x: 15, z: 14, title: 'Before the Lever', scene: 'lever', pair: true, turns: [[0, 'If we stop it,'], [1, 'the sea comes in.'], [0, 'If we do not,'], [1, 'we forget who we are saving.']] },
-  { id: 'l3-4', place: 'r1-l3', x: 7, z: -116, title: 'Ten Gods', scene: 'gods', lines: ['When the pieces fell, ten gods swallowed them.', 'Not to steal them. To keep every name dry.'] },
+  { id: 'l3-4', place: 'r1-l3', x: 8.5, z: -114.5, title: 'Ten Gods', scene: 'gods', lines: ['When the pieces fell, ten gods swallowed them.', 'Not to steal them. To keep every name dry.'] },
 
   { id: 'boss-1', place: 'r1-boss', x: 5, z: 66, title: 'Before the Pool', scene: 'lanterns', pair: true, turns: [[0, 'He is not angry.'], [1, 'He is full.'], [0, 'Go in gently.'], [1, 'Go in together.']] },
 ];
