@@ -25,25 +25,28 @@ function plan(classId, tier) { // the drawn shape is shared by everyone wearing 
 }
 
 // Picks the full or the light half just before each draw. Mirrors do not see layer 1, which is how they are told apart from the players' cameras.
-const eye = new THREE.Vector3(), seen = new THREE.Vector3(), NEAR = 9.2;
+const eye = new THREE.Vector3(), seen = new THREE.Vector3(), NEAR = 9.5, CLOSE = 5;
 const half = (g, i) => g.setDrawRange(g.lod[i * 2], g.lod[i * 2 + 1]);
-function lod(mesh) { const g = mesh.geometry; mesh.onBeforeRender = (r, s, cam) => { eye.setFromMatrixPosition(cam.matrixWorld); seen.setFromMatrixPosition(mesh.matrixWorld); half(g, cam.layers.mask & 2 && eye.distanceToSquared(seen) < NEAR * NEAR ? 0 : 1); }; mesh.onBeforeShadow = () => half(g, 1); return mesh; }
+function lod(mesh, own) { const g = mesh.geometry; mesh.onBeforeRender = (r, s, cam) => { eye.setFromMatrixPosition(cam.matrixWorld); seen.setFromMatrixPosition(mesh.matrixWorld); half(g, cam.layers.mask & 2 && eye.distanceTo(seen) < (own(cam) ? NEAR : CLOSE) ? 0 : 1); }; mesh.onBeforeShadow = () => half(g, 1); return mesh; }
 
 export function createModel(game, classId, tier = 1) {
   const p0 = plan(classId, tier), { J } = p0, style = STYLES[classId], rig = createRig(J, { lefty: p0.lefty }), group = new THREE.Group(), turnNode = new THREE.Group(), mat = createSurface(game, classId, tier), skel = new Bones(p0.bones);
-  const body = new THREE.SkinnedMesh(p0.body, mat); body.bindMode = THREE.DetachedBindMode; body.bind(skel, new THREE.Matrix4()); body.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.1, 0), 2.2); body.castShadow = body.receiveShadow = true; body.name = 'body'; lod(body);
+  const body = new THREE.SkinnedMesh(p0.body, mat); body.bindMode = THREE.DetachedBindMode; body.bind(skel, new THREE.Matrix4()); body.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.1, 0), 2.2); body.castShadow = body.receiveShadow = true; body.name = 'body'; const own = (cam) => !m.player || !game.cameras || game.cameras.rigs[m.player.index]?.camera === cam; lod(body, own);
   const socket = (n) => { const o = new THREE.Object3D(); o.name = n; turnNode.add(o); return o; }, mainNode = socket('main'), offNode = socket('off'), sockets = { weapon: new THREE.Object3D(), hand: socket('hand'), chest: socket('chest'), head: socket('head'), grip: mainNode, offhand: offNode };
   // Weapons are their own meshes on the last two bones, so everything shares one shader.
-  const hold = (geo, slot) => { const o = new THREE.SkinnedMesh(geo, mat); o.bindMode = THREE.DetachedBindMode; o.bind(skel, new THREE.Matrix4()); o.boundingSphere = body.boundingSphere; o.castShadow = o.receiveShadow = true; o.name = slot ? 'offhand' : 'weapon'; turnNode.add(o); return lod(o); }, wb = p0.bones - 2, weapon = hold(p0.weapon, 0), offMesh = p0.off ? hold(p0.off, 1) : null;
+  const hold = (geo, slot) => { const o = new THREE.SkinnedMesh(geo, mat); o.bindMode = THREE.DetachedBindMode; o.bind(skel, new THREE.Matrix4()); o.boundingSphere = body.boundingSphere; o.castShadow = o.receiveShadow = true; o.name = slot ? 'offhand' : 'weapon'; turnNode.add(o); return lod(o, own); }, wb = p0.bones - 2, weapon = hold(p0.weapon, 0), offMesh = p0.off ? hold(p0.off, 1) : null;
   sockets.weapon.position.y = p0.ends.tip || 1; mainNode.add(sockets.weapon);
   turnNode.add(body); group.add(turnNode);
   const cloths = p0.specs.map((s, i) => ({ sheet: createSheet(s, rig), start: p0.starts[i] })), P = blank(), shown = blank(), from = blank(), stand = set(blank(), style.stance), guard = set(blank(), { ...style.stance, ...style.guard }), base = blank(), joy = blank();
   const m = { group, rig, body, weapon, sockets, material: mat, classId, tier, time: Math.random() * 40, speed: 0, phase: 0, bond: 0, bondTo: 0, look: 0, cheer: 0, strideLen: 3, fall: 0, power: 0, guard: 0, vec: new THREE.Vector3(), quat: new THREE.Quaternion(), euler: new THREE.Euler(), parts: p0 };
   const M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1), scale = new THREE.Vector3(), root = { x: 0, y: 0, z: 0, s: 0, c: 1 };
   m.setProp = (q, pos, quat, k) => { M.compose(pos, quat, scale.setScalar(k)); M2.makeTranslation(-q.rest.x, -q.rest.y, -q.rest.z); M.multiply(M2).toArray(skel.boneMatrices, q.bone * 16); };
+  // Stretches a thin rod between two points: bowstrings and arrows. Its rest shape is 1 cm long, up from its own origin.
+  m.setBar = (q, a, b, thick) => { eye.subVectors(b, a); const l = eye.length() || 1e-4; m.quat.setFromUnitVectors(seen.set(0, 1, 0), eye.divideScalar(l)); M.compose(a, m.quat, scale.set(thick, l * 100, thick)); M2.makeTranslation(-q.rest.x, -q.rest.y, -q.rest.z); M.multiply(M2).toArray(skel.boneMatrices, q.bone * 16); };
   let clock = null, last = 'idle', lastT = 0, fade = 1, fadeTime = 0.1, lean = 0, yawWas = null, drop = 0; const slope = { l: 0, r: 0, lp: 0, rp: 0 }, old = { x: 0, z: 0 };
 
   function choose(state, t, p) {
+    weapon.visible = state !== 'cannon'; if (offMesh) offMesh.visible = weapon.visible;
     copy(base, stand); if (m.guard > 0.001) mix(base, stand, guard, m.guard); copy(P, base); const swing = state === 'attack' ? 'attack1' : state === 'cast' ? 'cast1' : state;
     if (p?.bow > 0 && style.bow) { style.bow(P, clamp((p.bow - 0.2) / 0.65, 0, 1)); m.drawn = clamp(p.bow / 0.25, 0, 1); return; }
     if (style[swing] && /attack|heavy|parry|cast|ultimate/.test(swing)) { copy(P, guard); style[swing](P, t, guard); m.guard = 1; return; }
