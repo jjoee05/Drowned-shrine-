@@ -17,6 +17,10 @@ const MAKE = {
     for (let i = 0; i < 27; i++) { const [a0, a1, r0, r1] = gap(0.84, i / 27 * T, (i + 1) / 27 * T, i % 3 ? 0.98 : 1.09); cells.push([at(r0, a0), at(i % 3 ? r1 : 0.97, a0), at(r1, (a0 + a1) / 2), at(i % 3 ? r1 : 0.97, a1), at(r0, a1)]); }
     return pack(cells, 11);
   },
+  // Closes round one body: small cells, tall and narrow once it is scaled.
+  cocoon() {
+    const g = new THREE.IcosahedronGeometry(1, 2), P = g.attributes.position, cells = []; for (let i = 0; i < P.count; i += 3) { const t = [0, 1, 2].map((k) => [P.getX(i + k), P.getY(i + k), P.getZ(i + k)]), m = [0, 1, 2].map((k) => (t[0][k] + t[1][k] + t[2][k]) / 3), out = 1 + ((i * 7) % 5) * 0.02; cells.push(t.map((q) => q.map((v, k) => (m[k] + (v - m[k]) * 0.9) * out))); } g.dispose(); return pack(cells, 8);
+  },
   vault() {
     const g = new THREE.IcosahedronGeometry(1, 3), P = g.attributes.position, cells = []; for (let i = 0; i < P.count; i += 3) { const t = [0, 1, 2].map((k) => [P.getX(i + k), P.getY(i + k), P.getZ(i + k)]), m = [0, 1, 2].map((k) => (t[0][k] + t[1][k] + t[2][k]) / 3); if (m[1] < 0.03) continue; cells.push(t.map((q) => q.map((v, k) => m[k] + (v - m[k]) * 0.93))); } g.dispose(); return pack(cells, 5);
   },

@@ -2,7 +2,7 @@
 // All of them are one grid bent in the shader, so any number of them is a single draw call.
 import * as THREE from 'three';
 import { tint, MAGIC } from '../colors.js';
-export const SHAPES = { column: 0, crown: 1, dome: 2, vortex: 3, crescent: 4, pool: 5, storm: 6 }, STYLES = { light: 0, water: 1, shadow: 2, glass: 3 };
+export const SHAPES = { column: 0, crown: 1, dome: 2, vortex: 3, crescent: 4, pool: 5, storm: 6, orb: 7 }, STYLES = { light: 0, water: 1, shadow: 2, glass: 3 };
 const CAP = 30, S = 24, AROUND = 56, ALONG = 14;
 const vertexShader = /* glsl */`
 attribute vec4 a, b, c, d, e, f; uniform float uTime;
@@ -18,6 +18,7 @@ void main() {
   else if (k < 3.5) { float r = R * mix(c.w > 0.5 && c.w < 1.5 ? 0.16 : 0.5, 1.0, pow(v, 1.5)) * (1.0 + 0.13 * sin(v * 12.0 - uTime * 9.0 + u)) * min(1.0, t * 5.0 + 0.15), sway = v * 0.35 * R; p = vec3(s * r + sin(uTime * 3.1 + v * 3.0 + seed * 9.0) * sway * 0.5, H * v * min(1.0, t * 5.0), q * r + cos(uTime * 2.7 + v * 2.6) * sway * 0.5); }
   else if (k < 4.5) { float an = (uv.x - 0.5) * 2.0 * H, w = pow(max(0.0, cos((uv.x - 0.5) * 3.0)), 0.7), r = R * (1.0 - v * e.y * w); p = vec3(sin(an) * r, sin(v * 3.14159) * 0.05 * R, cos(an) * r); }
   else if (k < 5.5) { float grow = min(1.0, t * 4.0), r = R * v * (0.35 + 0.65 * grow), sp = 0.12 * sin(u * 3.0 + v * 11.0 - uTime * 7.0); p = vec3(s * r, 0.12 + H * grow * (1.0 - smoothstep(0.86, 1.0, t)) * (smoothstep(0.12, 0.8, v) * (1.0 - smoothstep(0.84, 1.0, v)) * (1.0 + sp * 2.0)), q * r); }
+  else if (k > 6.5) { float ph = v * 3.14159, w = 1.0 + 0.045 * sin(u * 3.0 + uTime * 9.0 + v * 8.0) + 0.03 * sin(u * 5.0 - uTime * 7.0); p = vec3(s * sin(ph), -cos(ph), q * sin(ph)) * R * w; }
   else { float r = R * v; p = vec3(s * r, H * (0.25 - v * v * 0.55 + 0.05 * sin(u * 2.0 + uTime)), q * r); }
   float cy = cos(d.x), sy = sin(d.x), cp = cos(d.y), sp2 = sin(d.y), cr = cos(d.z), sr = sin(d.z);
   p = vec3(p.x * cr - p.y * sr, p.x * sr + p.y * cr, p.z); p = vec3(p.x, p.y * cp - p.z * sp2, p.y * sp2 + p.z * cp); p = vec3(p.x * cy + p.z * sy, p.y, -p.x * sy + p.z * cy);
@@ -31,11 +32,12 @@ void main() {
   float t = vInfo.x, k = vInfo.y, st = vInfo.z, seed = vInfo.w * 17.0, u = vUv.x * 6.2831853, v = vUv.y; vec3 dx = dFdx(vW), dy = dFdy(vW), view = cameraPosition - vW; float dist = length(view); view /= dist; vec3 n = normalize(cross(dx, dy)); if (dot(n, view) < 0.0) n = -n;
   float near = smoothstep(0.7, 2.8, dist), fr = pow(1.0 - clamp(dot(n, view), 0.0, 1.0), 2.0);
   // Everything streams: round the form, up it, or both, at its own speed.
-  float tw = u + vSpin * uTime, coil = k > 2.5 && k < 3.5 ? v * 5.0 : k > 4.5 ? -log(v + 0.06) * (k > 5.5 ? 2.2 : 2.6) : 0.0; float along = k < 0.5 ? v * 2.6 - uTime * 7.0 : k < 1.5 ? v * 3.0 - t * 5.0 : k < 2.5 ? v * 3.0 : k < 3.5 ? v * 4.0 - uTime * 3.0 : k < 4.5 ? v * 2.5 : k < 5.5 ? v * 5.0 + uTime * 1.6 : v * 3.0;
+  float tw = u + vSpin * uTime, coil = k > 2.5 && k < 3.5 ? v * 5.0 : k > 6.5 ? v * 3.0 : k > 4.5 ? -log(v + 0.06) * (k > 5.5 ? 2.2 : 2.6) : 0.0; float along = k < 0.5 ? v * 2.6 - uTime * 7.0 : k < 1.5 ? v * 3.0 - t * 5.0 : k < 2.5 ? v * 3.0 : k < 3.5 ? v * 4.0 - uTime * 3.0 : k < 4.5 ? v * 2.5 : k < 5.5 ? v * 5.0 + uTime * 1.6 : v * 3.0;
   float ang = tw + coil, rad = (k < 0.5 ? 1.3 : k > 3.5 && k < 4.5 ? 0.0 : 2.0) * (st > 0.5 && st < 1.5 ? clamp(vSize * 0.42, 1.0, 2.6) : 1.0); if (st > 0.5 && st < 1.5) along *= clamp(vSize * 0.3, 1.0, 2.0); vec3 q = k > 3.5 && k < 4.5 ? vec3(vUv.x * 5.0 - uTime * 4.0, v * 7.0, seed) : vec3(cos(ang) * rad + seed, sin(ang) * rad, along);
-  float a = n3(q); q += vec3(a, 0.6 - a, a * 0.8) * 0.7; float b = n3(q * 2.3 + vec3(3.1, a * 1.5, 1.7)), c = n3(q * vec3(5.0, 5.0, 3.2) + b * 1.3), f = a * 0.5 + b * 0.32 + c * 0.18;
+  float a = n3(q); q += vec3(a, 0.6 - a, a * 0.8) * 0.7; float b = n3(q * 2.3 + vec3(3.1, a * 1.5, 1.7)), c = n3(q * vec3(5.0, 5.0, 3.2) + b * 1.3), f = a * 0.5 + b * 0.32 + c * 0.18; if (k > 5.5 && k < 6.5) f = 0.5 + (f - 0.5) * 2.3; // a storm has a torn hem
+ 
   float ridge = pow(1.0 - abs(2.0 * b - 1.0), 7.0), gone = t * t, shape = 1.0;
-  if (k < 0.5) shape = (1.0 - v * v) * 1.15 - gone * 1.1; else if (k < 1.5) shape = 1.12 - v * v * 0.75 - gone * 0.95; else if (k < 2.5) shape = 0.75 - gone * 1.0 + fr * 0.3; else if (k < 3.5) shape = 1.05 - abs(v - 0.45) * 0.9 - max(0.0, t - 0.72) * 3.6; else if (k < 4.5) { float w = vFlip > 0.5 ? 1.0 - vUv.x : vUv.x, head = t * 3.4; shape = 1.15 - v * 0.85 - max(0.0, t - 0.2) * 1.5 - (1.0 - w) * max(0.0, t - 0.12) * 1.6 - pow(abs(vUv.x - 0.5) * 2.0, 4.0) * 0.7 - smoothstep(head, head + 0.12, w) * 3.0; } // it is swung, not stamped: the edge travels, and the tail burns off behind it else if (k < 5.5) shape = 1.1 - smoothstep(0.75, 1.0, v) * 0.9 - max(0.0, t - 0.8) * 5.0; else shape = min(1.0, t * 8.0) * 1.15 - smoothstep(0.35, 1.0, v) * 1.15 - max(0.0, t - 0.86) * 8.0;
+  if (k < 0.5) shape = (1.0 - v * v) * 1.15 - gone * 1.1; else if (k < 1.5) shape = 1.12 - v * v * 0.75 - gone * 0.95; else if (k < 2.5) shape = 0.75 - gone * 1.0 + fr * 0.3; else if (k < 3.5) shape = 1.05 - abs(v - 0.45) * 0.9 - max(0.0, t - 0.72) * 3.6; else if (k < 4.5) { float w = vFlip > 0.5 ? 1.0 - vUv.x : vUv.x, head = t * 3.4; shape = 1.15 - v * 0.85 - max(0.0, t - 0.2) * 1.5 - (1.0 - w) * max(0.0, t - 0.12) * 1.6 - pow(abs(vUv.x - 0.5) * 2.0, 4.0) * 0.7 - smoothstep(head, head + 0.12, w) * 3.0; } // it is swung, not stamped: the edge travels, and the tail burns off behind it else if (k > 6.5) shape = min(1.0, t * 10.0) * 1.05 - max(0.0, t - 0.9) * 9.0; else if (k < 5.5) shape = 1.1 - smoothstep(0.75, 1.0, v) * 0.9 - max(0.0, t - 0.8) * 5.0; else shape = min(1.0, t * 8.0) * 1.15 - smoothstep(0.3, 0.98, v) * 1.25 - max(0.0, t - 0.86) * 8.0;
   if (k > 2.5 && k < 3.5 && (st < 0.5 || st > 1.5)) shape = 1.0 - pow(abs(v - 0.42) * 1.9, 2.0) - max(0.0, t - 0.7) * 3.2 - (1.0 - smoothstep(0.05, 0.6, abs(dot(n, view)))) * 0.75;
   if (st > 1.5 && st < 2.5 && k < 1.5) shape -= (1.0 - smoothstep(0.05, 0.55, abs(dot(n, view)))) * 0.4;
   float body = smoothstep(0.36, 0.62, f + shape - 0.62), lip = body * (1.0 - smoothstep(0.62, 0.86, f + shape - 0.62)); if (body < 0.004) discard; vec3 col; float al;
@@ -48,7 +50,7 @@ void main() {
   } else if (st < 2.5) { // shadow: something dark and thick, with light travelling inside it
     float lit = 0.5 + 0.5 * dot(n, uSun), flash = pow(n3(vec3(cos(ang), sin(ang), v * 2.0 + uTime * 6.0 + seed)), 5.0) * 2.6; col = vDark * (0.03 + 0.2 * f * lit) + vCol * (ridge * ridge * 0.3 + lip * 0.22 + flash * (0.25 + ridge)); al = body * (0.55 + 0.4 * f) * (k > 5.5 ? 0.94 : 0.82); col *= al; col += vCol * ridge * flash * body * 0.5 * uHdr;
   } else { // glass: thin, with colour splitting along its curve
-    vec3 split = 0.5 + 0.5 * cos(6.2832 * (fr * 1.4 + f * 0.8 + vec3(0.0, 0.2, 0.42))); float cut = smoothstep(0.04, 0.0, abs(b - 0.5)); col = (vCol * (0.05 + fr * 0.7) + split * fr * 0.35 + vec3(1.0) * cut * 0.5) * body * uHdr; al = body * (0.08 + fr * 0.4 + cut * 0.4);
+    vec3 split = 0.5 + 0.5 * cos(6.2832 * (fr * 1.4 + f * 0.8 + vec3(0.0, 0.2, 0.42))); float cut = smoothstep(0.013, 0.0, abs(b - 0.5)) * (0.25 + fr) + smoothstep(0.02, 0.0, abs(c - 0.5)) * fr * 0.5; col = (vCol * (0.05 + fr * 0.7) + split * fr * 0.35 + vec3(1.0) * cut * 0.5) * body * uHdr; al = body * (0.08 + fr * 0.4 + cut * 0.4);
   }
   gl_FragColor = vec4(col * near, al * near);
   #include <tonemapping_fragment>
@@ -67,7 +69,7 @@ export function createShapes(game) {
     // from: how open it starts (crown, dome) or how thick it is (crescent). height is the arc in radians for a crescent. Returns a handle with end().
     put(kind, pos, o = {}) {
       const s = pool.find((q) => !q.on) || pool.reduce((m, q) => (q.age / q.life > m.age / m.life ? q : m)), id = ++ids, name = o.color ?? 'stormbinder'; s.on = true; s.id = id; s.age = -(o.delay || 0); s.life = o.life ?? 0.6; s.pos.copy(pos); s.kind = SHAPES[kind] ?? 0; s.style = STYLES[o.style] ?? 0; s.radius = o.radius ?? 2; s.height = o.height ?? (kind === 'dome' ? 1 : 2); s.yaw = o.yaw || 0; s.pitch = o.pitch || 0; s.roll = o.roll || 0; s.seed = Math.random(); s.spin = o.spin ?? 1.5; s.from = o.from ?? (kind === 'crescent' ? 0.42 : 0.12); s.flip = o.flip ? 1 : 0; s.gain = o.gain ?? 1; s.follow = o.follow || null;
-      s.col.set(tint(name)); s.dark.set(MAGIC[name]?.dark ?? tint(name === 'stone' ? 'stone' : 'waterDeep')); return { pos: s.pos, live: () => s.on && s.id === id, end(sec = 0.3) { if (s.on && s.id === id && s.age < s.life * 0.8) { const left = sec / 0.2; s.life = left; s.age = left * 0.8; } } };
+      s.col.set(tint(name)); s.dark.set(MAGIC[name]?.dark ?? tint(name === 'stone' ? 'stone' : 'waterDeep')); return { pos: s.pos, size(r) { if (s.id === id) s.radius = r; }, live: () => s.on && s.id === id, end(sec = 0.3) { if (s.on && s.id === id && s.age < s.life * 0.8) { const left = sec / 0.2; s.life = left; s.age = left * 0.8; } } };
     },
     update(dt) {
       let n = 0; mat.uniforms.uTime.value = game.time % 900; const sun = game.render?.sun; if (sun?.position && sun.target) mat.uniforms.uSun.value.subVectors(sun.position, sun.target.position).normalize();

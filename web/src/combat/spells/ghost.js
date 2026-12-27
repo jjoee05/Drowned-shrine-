@@ -60,6 +60,12 @@ const MAKE = {
     for (const [r, y] of [[.97, 1.72], [1.05, 1.3], [1.44, .4]]) P.push(loft([round(r, y - .07), round(r + .07, y), round(r, y + .07)], undefined, 28)); P.push(loft([[0, 1.9, 0, .05, .05], [0, .5, 0, .06, .06], [0, .28, 0, .22, .22], [0, .05, 0, .24, .24], [0, -.14, 0, .1, .1]], undefined, 10));
     for (const a of [0, 1.05, 2.09]) P.push(loft([[Math.cos(a) * .4, 2.8, Math.sin(a) * .4, .09, .09], [Math.cos(a) * .3, 3.3, Math.sin(a) * .3, .08, .08], [0, 3.5, 0, .1, .1]], undefined, 6)); return P;
   },
+  // Paper-lantern wings, four of them, on a furred little body.
+  moth() {
+    const P = [loft([[0, 0, -.2, .02, .02], [0, 0, -.1, .06, .055], [0, .01, .05, .05, .05], [0, .02, .13, .055, .05], [0, .02, .2, .01, .01]], [0, 0, 9, 0], 7)];
+    for (const x of [-1, 1]) { const W = [.02, 0, 0, -1]; P.push(loft([[x * .03, .02, .06, .1, .004], [x * .2, .03, .13, .17, .004], [x * .4, .03, .2, .15, .003], [x * .54, .03, .27, .05, .002]], W, 5)); P.push(loft([[x * .03, .015, -.04, .08, .004], [x * .18, .02, -.14, .13, .004], [x * .3, .02, -.27, .08, .003], [x * .33, .02, -.42, .01, .002]], W, 5)); P.push(loft([[x * .02, .03, .18, .006, .006], [x * .08, .07, .3, .005, .005], [x * .15, .06, .38, .002, .002]], [0, 0, 9, 0], 3)); }
+    return P;
+  },
   // Feather by feather: a spread hand of primaries, a fan of a tail, and a beak like a blade.
   crow() {
     const P = [loft([[0, .01, -.24, .03, .025], [0, .01, -.12, .07, .06], [0, .015, .02, .085, .085], [0, .04, .14, .066, .075], [0, .075, .23, .05, .052], [0, .08, .29, .036, .036], [0, .066, .34, .017, .02], [0, .045, .43, .002, .003]], undefined, 9)], quill = (from, to, w, bone) => P.push(loft([[...from, w * .5, .006], [from[0] * .45 + to[0] * .55, from[1] * .45 + to[1] * .55 + .008, from[2] * .45 + to[2] * .55, w, .005], [...to, .004, .002]], bone, 3));
@@ -110,7 +116,7 @@ void main() {
 }`;
 export function makeGhost(game, kind, color, scale = 1, herd = 0) {
   const geo = cache[kind] ||= mergeGeometries(MAKE[kind]()), solid = kind === 'bell' ? 0.1 : 1, dark = new THREE.Color().set(MAGIC[color]?.dark ?? tint(color)).multiplyScalar(kind === 'bell' ? 0.5 : 0.42);
-  const mat = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { uStride: { value: 0 }, uGrow: { value: scale }, uColor: { value: new THREE.Color().set(tint(color)) }, uDark: { value: dark }, uGlow: { value: kind === 'crow' ? 0.3 : 1 }, uTone: { value: kind === 'bell' ? 3 : kind === 'crow' ? 0.4 : kind === 'leviathan' ? 1.5 : 0.55 }, uSolid: { value: kind === 'leviathan' ? 4 : solid }, uTime: { value: 0 }, uAlpha: { value: 0 }, uNear: { value: scale > 1.6 ? 2.6 : 0.8 } }, transparent: true, depthWrite: kind !== 'bell', side: kind === 'crow' ? THREE.DoubleSide : THREE.FrontSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true });
+  const mat = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { uStride: { value: 0 }, uGrow: { value: scale }, uColor: { value: new THREE.Color().set(tint(color)) }, uDark: { value: dark }, uGlow: { value: kind === 'crow' ? 0.3 : kind === 'moth' ? 1.15 : 1 }, uTone: { value: kind === 'moth' ? 2.2 : kind === 'bell' ? 3 : kind === 'crow' ? 0.4 : kind === 'leviathan' ? 1.5 : 0.55 }, uSolid: { value: kind === 'leviathan' ? 4 : solid }, uTime: { value: 0 }, uAlpha: { value: 0 }, uNear: { value: scale > 1.6 ? 2.6 : 0.8 } }, transparent: true, depthWrite: kind !== 'bell', side: kind === 'crow' || kind === 'moth' ? THREE.DoubleSide : THREE.FrontSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true });
   const mesh = herd ? new THREE.InstancedMesh(geo, mat, herd) : new THREE.Mesh(geo, mat); mesh.renderOrder = 15; mesh.frustumCulled = false; game.scene.add(mesh);
   return { mesh, stride(v) { mat.uniforms.uStride.value += v; }, fade(a) { mat.uniforms.uAlpha.value = a; }, tick() { mat.uniforms.uTime.value = game.time; }, dispose() { game.scene.remove(mesh); mat.dispose(); if (herd) mesh.dispose(); } };
 }
