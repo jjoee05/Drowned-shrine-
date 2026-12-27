@@ -1,9 +1,11 @@
-// Meadows that reach the horizon. Four rings around whichever camera is drawing: single blades at your feet, drawn tufts near,
+// Meadows that reach the horizon. Three rings around whichever camera is drawing: drawn tufts near,
 // wide clumps in the middle, and a soft fringe far away. All of them take their colour from the same formula as the ground, so nothing pops.
 import * as THREE from 'three';
 import { PALETTE as P, rng } from '../core/art.js';
 import { U, WIND_GLSL, HEAL_GLSL, patch, keep } from './shared.js';
 import { groundTextures } from './textures.js';
+// The two greens every meadow and every patch of turf is mixed from
+export const GRASS_A = (G) => P.leaf.clone().lerp(G, 0.16), GRASS_B = (G) => P.leaf.clone().lerp(G, 0.72);
 let atlas = null;
 // 4 columns: short turf, meadow grass, tall seed heads, flowers. Grey is tinted in the shader; colour stays as drawn.
 function tuftAtlas() {
@@ -18,7 +20,6 @@ function tuftAtlas() {
 const geom = (pos, nor, bl, idx) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('blade', new THREE.Float32BufferAttribute(bl, 3)); g.setIndex(idx); return g; };
 // cards crossing at uneven angles, each leaning a little; blade = (height 0..1, u, 0)
 function cards(n, w, segs, spread, seed) { const r = rng(seed), pos = [], nor = [], bl = [], idx = []; for (let k = 0; k < n; k++) { const a = k * Math.PI / n + (r() - 0.5) * 0.5, c = Math.cos(a), s = Math.sin(a), ox = (r() - 0.5) * spread, oz = (r() - 0.5) * spread, lean = (r() - 0.5) * 0.4, h = 0.85 + r() * 0.3; for (let j = 0; j <= segs; j++) { const t = j / segs, o = pos.length / 3; for (const e of [-1, 1]) { pos.push(ox + c * e * w / 2 - s * lean * t * t, h * t, oz + s * e * w / 2 + c * lean * t * t); nor.push(c * e * 0.35, 0.9, s * e * 0.35); bl.push(t, (e + 1) / 2, 0); } if (j < segs) idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); } } return geom(pos, nor, bl, idx); }
-function blades(n, spread, seed) { const r = rng(seed), pos = [], nor = [], bl = [], idx = []; for (let b = 0; b < n; b++) { const a = r() * 6.283, d = Math.sqrt(r()) * spread, ox = Math.cos(a) * d, oz = Math.sin(a) * d, f = r() * 6.283, h = 0.7 + r() * 0.6, w = 0.008 + r() * 0.006, lean = 0.2 + r() * 0.5, fx = Math.cos(f), fz = Math.sin(f), o = pos.length / 3; for (let s = 0; s <= 2; s++) { const t = s / 2, ww = w * (1 - t * t * 0.95), y = h * t * (1 - lean * 0.3 * t), out = lean * h * t * t; for (const k of s === 2 ? [0] : [-1, 1]) { pos.push(ox + fx * out - fz * ww * k, y, oz + fz * out + fx * ww * k); nor.push(-fz * k * 0.4, 0.9, fx * k * 0.4); bl.push(t, 0.5, 1); } } idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2, o + 2, o + 3, o + 4); } return geom(pos, nor, bl, idx); }
 
 export function buildGrass(F, fu, root, dens = 1) {
   const T = groundTextures(true), map = tuftAtlas(), G = P.grass.clone().lerp(P.gold, F.L.grassTint * 0.15);
@@ -39,22 +40,21 @@ void place(){ vec3 f = -vec3(viewMatrix[0][2], 0.0, viewMatrix[2][2]); f = norma
  gK = off.w < smoothstep(0.52, 0.7, drift) * 0.62 ? 3.0 : hi > 0.7 && off.z > 0.62 ? 2.0 : lo > 0.5 || edge < 0.5 ? 0.0 : 1.0; float ht = mix(mix(0.36, 0.62, 1.0 - lo), 1.02, hi) * mix(0.55, 1.0, edge) * (0.8 + 0.4 * off.w); if (gK > 2.5) ht = max(ht, 0.5) * 1.05;
  ${o.heal ? 'float hh = healed(g).x * in_ * step(uWaterG + 0.12, fd.r); k = hh * step(off.z, 0.6 + 0.4 * drift) * (1.0 - smoothstep(18.0, 27.0, d)); gK = 3.0; ht = 0.42 + 0.2 * off.w;' : ''}
  k *= smoothstep(0.9, 2.6, d); gS = k * ht * ${f1(o.tall || 1)}; gRoot = vec3(g.x, fd.r - 0.05, g.y);
- vTint = mix(uGrassA, uGrassB, clamp(0.42 + (macro - 0.5) * 1.3 + (off.z - 0.5) * 0.3, 0.0, 1.0)) * mix(0.86, 1.12, macro) * mix(vec3(1.0), vec3(1.14, 1.04, 0.72), hi * 0.6); }`)
+ vTint = mix(uGrassA, uGrassB, clamp(0.42 + (macro - 0.5) * 1.3 + (off.z - 0.5) * 0.3, 0.0, 1.0)) * mix(0.86, 1.12, macro) * mix(vec3(1.0), vec3(1.1, 1.02, 0.8), hi * 0.5) * mix(vec3(0.84, 0.98, 1.0), vec3(1.06, 1.0, 0.92), fract(off.z * 17.0)); }`)
         .replace('#include <beginnormal_vertex>', 'place(); float ca = cos(off.w * 40.0), sa = sin(off.w * 40.0); mat3 rt = mat3(ca, 0.0, sa, 0.0, 1.0, 0.0, -sa, 0.0, ca); vec3 objectNormal = rt * normal;')
         .replace('#include <begin_vertex>', `vec3 lp = rt * position * vec3(${o.wide || '1.0'}, 1.0, ${o.wide || '1.0'}); lp.y *= gS; lp.xz *= smoothstep(0.0, 0.25, gS); float t = blade.x; lp += windAt(gRoot, 0.3 * t * t * gS);
  ${near > 14 ? '' : `for (int i = 0; i < 2; i++) { vec3 pp = i == 0 ? uP0 : uP1; vec2 dv = gRoot.xz + lp.xz - pp.xz; float dd = length(dv) + 1e-3; float ps = (1.0 - smoothstep(0.2, 1.05, dd)) * (1.0 - smoothstep(0.5, 1.6, abs(pp.y - gRoot.y))); lp.xz += dv / dd * ps * 0.5 * t; lp.y *= 1.0 - ps * 0.7 * t; }`}
  vec3 transformed = gS < 0.04 ? vec3(0.0, -1e4, 0.0) : gRoot + lp; vB = blade; vKind = gK;`);
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vB; varying vec3 vTint; varying float vKind; uniform sampler2D tTuft;').replace('#include <map_fragment>', o.solid ? 'diffuseColor.rgb = vTint * mix(0.45, 1.5, vB.x);' : `vec2 tu = vec2((clamp(vB.y, 0.012, 0.988) + floor(vKind + 0.5)) * 0.25, 1.0 - vB.x); vec4 tx = texture2D(tTuft, tu); vec2 px = fwidth(tu) * vec2(1024.0, 256.0); float mip = max(0.0, log2(max(px.x, px.y))); if (tx.a * (1.0 + mip * 0.32) < 0.45) discard; float sat = max(max(tx.r, tx.g), tx.b) - min(min(tx.r, tx.g), tx.b); diffuseColor.rgb = mix(vTint * tx.g * 2.6 * mix(0.6, 1.1, vB.x), tx.rgb * 0.85, smoothstep(0.06, 0.16, sat));`)
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vB; varying vec3 vTint; varying float vKind; uniform sampler2D tTuft;').replace('#include <map_fragment>', o.solid ? 'diffuseColor.rgb = vTint * mix(0.45, 1.5, vB.x);' : `vec2 tu = vec2((clamp(vB.y, 0.012, 0.988) + floor(vKind + 0.5)) * 0.25, 1.0 - vB.x); vec4 tx = texture2D(tTuft, tu); vec2 px = fwidth(tu) * vec2(1024.0, 256.0); float mip = max(0.0, log2(max(px.x, px.y))); if (tx.a * (1.0 + mip * 0.32) < 0.45) discard; float sat = max(max(tx.r, tx.g), tx.b) - min(min(tx.r, tx.g), tx.b); diffuseColor.rgb = mix(vTint * tx.g * 2.6 * mix(0.42, 1.18, vB.x), tx.rgb * 0.85, smoothstep(0.06, 0.16, sat));`)
         .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
  #if NUM_DIR_LIGHTS > 0
  float bk = pow(max(dot(-geometryViewDir, directionalLights[0].direction), 0.0), 3.0); reflectedLight.directDiffuse += diffuseColor.rgb * directionalLights[0].color * (0.04 + bk * 0.32) * vB.x;
  #endif`);
-    }, { ...U, ...fu, tCol: { get value() { return T.col; } }, tTuft: { value: map }, uWaterG: { value: F.L.water }, uGrassA: { value: P.leaf.clone().lerp(G, 0.45) }, uGrassB: { value: G } });
+    }, { ...U, ...fu, tCol: { get value() { return T.col; } }, tTuft: { value: map }, uWaterG: { value: F.L.water }, uGrassA: { value: GRASS_A(G) }, uGrassB: { value: GRASS_B(G) } });
     const mesh = new THREE.Mesh(geo, m); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.name = o.heal ? 'flowers' : 'grass'; mesh.userData.full = n; F.noReflect(mesh); root.add(mesh); return mesh;
   };
   if (dens > 0) {
-    layer(12, Math.round(650 * dens), blades(6, 0.3, 3), 0, 8, { solid: true, tall: 1.05 });
-    layer(26, Math.round(2100 * dens), cards(3, 0.74, 1, 0.3, 4), 0, 17);
+    layer(26, Math.round(2300 * dens), cards(3, 0.8, 1, 0.3, 4), 0, 17);
     layer(76, Math.round(2900 * dens), cards(2, 1.5, 1, 0.6, 5), 12, 52, { tall: 1.08 });
     layer(210, Math.round(3000 * dens), cards(1, 4.2, 1, 0.8, 6), 44, 150, { tall: 1.15 });
   }

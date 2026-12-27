@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { PALETTE as P, GLOW } from '../core/art.js';
 import { groundTextures } from './textures.js';
+import { GRASS_A, GRASS_B } from './grass.js';
 import { U, HEAL_GLSL, patch, keep } from './shared.js';
 
 export function fieldTexture(F) { // r height, g path, b wetness, a grass
@@ -12,7 +13,7 @@ export function fieldUniforms(F, tex) { return { tField: { value: tex }, uField:
 
 export function terrainMaterial(F, fu, look = {}) {
   const T = groundTextures(!F.sharp), m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0 }), c = (x) => ({ value: x });
-  const G = P.grass.clone().lerp(P.gold, F.L.grassTint * 0.15), un = { tCol: c(T.col), tNor: c(T.nor), ...fu, uSeed: c(F.L.seed), uGrassA: c(P.leaf.clone().lerp(G, 0.45)), uGrassB: c(G), uEarth: c(P.earth), uRock: c(look.rock || P.stone), uRockD: c(P.stoneDark), uMoss: c(P.moss), uPave: c(look.paveColor || P.stone.clone().lerp(P.earth, 0.12)), uMossy: c(look.mossy ?? 1), uBare: c(look.grass === 0 ? 1 : 0), uPaved: c(look.paved ?? 0), tNorm: c(look.normals), uFlat: c(look.own ? 0 : 1), uWall: c(look.wall || 0), uSlabs: c(look.slabs ? 1 : 0), uBank: c(F.L.style === 'marsh' || F.L.style === 'lake' ? 1 : 0), uFlash: U.uFlash, uCer: c(P.ceramic), uBrass: c(P.brass), uPaveL: c(look.hex ? 5 : 4), uPaveS: c(look.hex ? 0.17 : 0.27), uSeamCol: c(P.safe.clone().multiplyScalar(GLOW.seam)), uSeams: c(look.seams || 0), uTime: U.uTime, uWake: U.uWake, uHeal: U.uHeal, uRings: c((look.rings || []).concat(Array(6).fill(new THREE.Vector4(0, 0, 0, 0))).slice(0, 6)) };
+  const G = P.grass.clone().lerp(P.gold, F.L.grassTint * 0.15), un = { tCol: c(T.col), tNor: c(T.nor), ...fu, uSeed: c(F.L.seed), uGrassA: c(GRASS_A(G)), uGrassB: c(GRASS_B(G)), uEarth: c(P.earth), uRock: c(look.rock || P.stone), uRockD: c(P.stoneDark), uMoss: c(P.moss), uPave: c(look.paveColor || P.stone.clone().lerp(P.earth, 0.12)), uMossy: c(look.mossy ?? 1), uBare: c(look.grass === 0 ? 1 : 0), uPaved: c(look.paved ?? 0), tNorm: c(look.normals), uFlat: c(look.own ? 0 : 1), uWall: c(look.wall || 0), uSlabs: c(look.slabs ? 1 : 0), uBank: c(F.L.style === 'marsh' || F.L.style === 'lake' ? 1 : 0), uFlash: U.uFlash, uCer: c(P.ceramic), uBrass: c(P.brass), uPaveL: c(look.hex ? 5 : 4), uPaveS: c(look.hex ? 0.17 : 0.27), uSeamCol: c(P.safe.clone().multiplyScalar(GLOW.seam)), uSeams: c(look.seams || 0), uTime: U.uTime, uWake: U.uWake, uHeal: U.uHeal, uRings: c((look.rings || []).concat(Array(6).fill(new THREE.Vector4(0, 0, 0, 0))).slice(0, 6)) };
   return keep(patch(m, 'terrain7', (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(position,1.0)).xyz; vWn = normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
@@ -66,7 +67,7 @@ if (uWall > 0.0 && wR > 0.01) { // the machine's own walls: plates, brass trim, 
 col = mix(col, rock, wR); // moss creeping over the top of rock
 float cap = wR * max(smoothstep(0.5, 0.74, wn.y + (k0.b - 0.5) * 0.5), smoothstep(0.82, 0.6, wtA + (k1.b - 0.4) * 0.5) * 0.8) * uMossy * (1.0 - uWall); col = mix(col, moss, cap * 0.85);
 // wet shore: darker and shinier, then the bed fades to deep colour
-float shore = 1.0 - smoothstep(0.0, 0.45, vWp.y - uWater + (e0.b - 0.5) * 0.25); gWet = max(shore, wet * wE * 0.45); gWet = max(gWet, gPud); col *= mix(1.0, 0.5, gWet); col = mix(col, vec3(dot(col, vec3(0.33))) * vec3(0.42, 0.4, 0.34), gPud * 0.85); gRough = mix(gRough, 0.3, gWet * 0.85); gRough = mix(gRough, 0.06, gPud);
+float shore = 1.0 - smoothstep(0.0, 0.45, vWp.y - uWater + (e0.b - 0.5) * 0.25); gWet = max(shore, wet * wE * 0.45); gWet = max(gWet, gPud); col *= mix(1.0, 0.5, gWet); col = mix(col, vec3(dot(col, vec3(0.33))) * vec3(0.5, 0.42, 0.3), gPud * 0.9); gRough = mix(gRough, 0.3, gWet * 0.85); gRough = mix(gRough, 0.17, gPud);
 col *= mix(0.86, 1.12, macro); gAo = mix(1.0, nn.z, 0.85) * mix(1.0, wtA, 0.8);
 vec3 bn = vec3((nn.xy * 2.0 - 1.0), 0.0) * (1.0 - far * 0.6); vec3 pn = normalize(wn + vec3(bn.x, 0.0, bn.y) * 0.95 * (1.0 - wR)
   + gPl + kn * (vec3(0.0, nKx.y * 2.0 - 1.0, nKx.x * 2.0 - 1.0) * aw.x + vec3(nKz.x * 2.0 - 1.0, nKz.y * 2.0 - 1.0, 0.0) * aw.z + vec3(nKy.x * 2.0 - 1.0, 0.0, nKy.y * 2.0 - 1.0) * aw.y)); gN = pn;
