@@ -79,7 +79,7 @@ function update(b, dt, k) {
 // Water-born copies. They share Vael's model but are half dissolved and pale.
 function createGhosts(b, k) {
   const pool = [], used = [];
-  function take(x, z, yaw) { const g = pool.pop() || Object.assign(createBody(true), { pos: new THREE.Vector3(), yaw: 0, height: 5, alive: true }); g.pos.set(x, k.game.world.heightAt(x, z), z); g.yaw = yaw; g.hop = -11; g.fade = 0.34; for (const m of [g.inner, g.coatMat]) { m.color.copy(P.moon); m.roughness = 0.5; } g.anim.to(null, 0.001); g.mesh.visible = true; k.game.scene.add(g.mesh); used.push(g); g.follow = () => {}; return g; }
+  function take(x, z, yaw) { const g = pool.pop() || Object.assign(createBody(true), { pos: new THREE.Vector3(), yaw: 0, height: 5, alive: true }); g.pos.set(x, k.game.world.heightAt(x, z), z); g.yaw = yaw; g.hop = -11; g.fade = 0.34; for (const m of [g.inner, g.coatMat]) { m.color.copy(P.moon); m.roughness = 0.5; } g.anim.to(null, 0.001); g.mesh.visible = true; k.game.render.noReflect?.(g.mesh); k.game.scene.add(g.mesh); used.push(g); g.follow = () => {}; return g; }
   function pose(g, dt, sp) { const A = g.anim, r = sp > 6 ? 1 : 0; A.begin(dt); A.phase += sp * dt * 0.48; if (sp > 0) fourLegs(A, 1, r, { stride: 0.8, bob: 0.4 }); A.set('neck1', 0.3); A.off[1] += g.hop; A.end(dt); g.mesh.position.copy(g.pos); g.mesh.rotation.y = g.yaw; for (const m of [g.inner, g.coatMat]) m.userData.u.uGone.value = g.fade; A.world('moon', V); if (g.hop > -8) k.marks.dot(V, 2.6, P.moon, 0.35 * (1 - g.fade)); }
   function drop(g) { g.mesh.visible = false; k.game.scene.remove(g.mesh); const i = used.indexOf(g); if (i >= 0) { used.splice(i, 1); pool.push(g); } }
   k.ghost = (x, z, yaw, len, wait) => k.run(function* () {

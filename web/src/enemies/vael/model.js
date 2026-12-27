@@ -64,7 +64,7 @@ function shells(R, smooth, layers = 5, len = 0.2) {
 }
 let blue = null;
 export function blueprint() {
-  if (blue) return blue; const M = machine(0.8), C = coat(0.8), hair = shells(C.R, C.smooth, 4); blue = { machine: { geometry: join(M.geometry(), machine(0.33).geometry()), bones: M.bones, at: M.at, near: 30 }, coat: hair, thin: join(C.R.geometry(), coat(0.33).R.geometry()) }; return blue;
+  if (blue) return blue; const M = machine(0.8), C = coat(0.8), hair = shells(C.R, C.smooth, 4); hair.userData.noLod = true; blue = { machine: { geometry: join(M.geometry(), machine(0.33).geometry()), bones: M.bones, at: M.at, near: 30 }, coat: hair, thin: join(C.R.geometry(), coat(0.33).R.geometry()) }; return blue;
 }
 export function disposeBlueprint() { if (!blue) return; blue.machine.geometry.dispose(); blue.coat.dispose(); blue.thin.dispose(); blue = null; }
 export function createBody(ghost = false, noReflect = null) {

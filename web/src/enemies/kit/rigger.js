@@ -77,7 +77,7 @@ export function blueprint(build, full = 0.7, light = 0.34) {
 }
 export function join(a, b) {
   const out = new THREE.BufferGeometry(), n = a.attributes.position.count, na = a.index.count, nb = b.index.count; for (const k in a.attributes) { const x = a.attributes[k], y = b.attributes[k], arr = new x.array.constructor(x.array.length + y.array.length); arr.set(x.array); arr.set(y.array, x.array.length); out.setAttribute(k, new THREE.BufferAttribute(arr, x.itemSize)); }
-  const idx = new (n + b.attributes.position.count > 65535 ? Uint32Array : Uint16Array)(na + nb); idx.set(a.index.array); for (let i = 0; i < nb; i++) idx[na + i] = b.index.array[i] + n; out.setIndex(new THREE.BufferAttribute(idx, 1)); out.boundingSphere = a.boundingSphere.clone(); out.userData.ranges = { full: [0, na], light: [na, nb] }; a.dispose(); b.dispose(); return out;
+  const idx = new (n + b.attributes.position.count > 65535 ? Uint32Array : Uint16Array)(na + nb); idx.set(a.index.array); for (let i = 0; i < nb; i++) idx[na + i] = b.index.array[i] + n; out.setIndex(new THREE.BufferAttribute(idx, 1)); out.boundingSphere = a.boundingSphere.clone(); out.userData.noLod = true; out.userData.ranges = { full: [0, na], light: [na, nb] }; a.dispose(); b.dispose(); return out;
 }
 const at = new THREE.Vector3(), eye = new THREE.Vector3();
 // Chooses the version just before each draw: full only for a player's own camera within `near` metres. Costs no extra draw calls.
