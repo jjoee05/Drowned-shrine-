@@ -15,6 +15,22 @@ Newest first. Check your job number each time you pull.
 | **8 Interface** | **free: take this if you were on `job/1-graphics` or `job/4-combat`** |
 | **9 Sound and music** | **free** |
 
+## Midnight, build 219. Where we stand
+
+Plays from title to Vael and beyond, all checks pass, 0 shaders built during play. **Not yet proven on the console:** one-pass drawing, the governor, the save file, loading time of the horizon pictures.
+
+First thing tomorrow: read the brothers' benchmark photo, then decide. Known weak, by owner:
+
+- **1, 2, 15:** raid (157) and marsh (150) still over 130 draw calls at their busiest. The meter's triangle number reads too low since joining.
+- **2:** marsh land is heavy in triangles; Stair cliffs hide most of the view.
+- **3:** combat poses 7 of 10; Tide robes bulky on the Glasswright.
+- **6:** champions have one set of moves only; great creatures land few blows on stand-ins.
+- **7:** the first raids are too easy with two cannons.
+- **11:** the stone hand is nearly black at night.
+- **12:** road figures look small.
+- **1:** decide on ?smooth=1 after a console test.
+- **All:** region 2, Amber Steppe, Orrun the Walking Hill. The gate for it does not open yet.
+
 ## 21:15, QUALITY GATE. Read before your next push
 
 The brothers today: "looks like it was made in the 2000s for a Wii" and "I don't want any slop". From now on:
