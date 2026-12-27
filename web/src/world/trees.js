@@ -20,12 +20,12 @@ function leafAtlas() {
 const CELL = { broad: [0, 0], strand: [0.5, 0], fern: [0, 0.5], pine: [0.5, 0.5] };
 
 export function leafMaterial(sway = 0.16) {
-  const mk = (m) => patch(m, 'leaf' + sway, (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float sway; ${WIND_GLSL}`).replace('#include <project_vertex>', `#include <project_vertex>
+  const mk = (m) => patch(m, 'leaf2' + sway, (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float sway; varying float vNear; ${WIND_GLSL}`).replace('#include <project_vertex>', `#include <project_vertex>
  { vec4 wq = vec4(transformed, 1.0);
  #ifdef USE_INSTANCING
  wq = instanceMatrix * wq;
  #endif
- vec3 w = windAt((modelMatrix * wq).xyz, sway * ${sway.toFixed(3)}); mvPosition.xyz += (viewMatrix * vec4(w, 0.0)).xyz; gl_Position = projectionMatrix * mvPosition; }`);
+ vec3 w = windAt((modelMatrix * wq).xyz, sway * ${sway.toFixed(3)}); mvPosition.xyz += (viewMatrix * vec4(w, 0.0)).xyz; gl_Position = projectionMatrix * mvPosition; vNear = length(mvPosition.xyz); }`); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vNear;'); if (s.fragmentShader.includes('#include <lights_fragment_end>')) s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n{ float dn = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); if (smoothstep(1.6, 5.2, vNear) < dn) discard; }'); // leaves right in front of the lens dissolve
     if (s.fragmentShader.includes('#include <lights_fragment_end>')) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
  #if NUM_DIR_LIGHTS > 0
  float bk = pow(max(dot(-geometryViewDir, directionalLights[0].direction), 0.0), 2.0); reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.05, 1.0, 0.6) * directionalLights[0].color * (0.05 + bk * 0.3);
