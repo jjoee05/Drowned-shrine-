@@ -19,24 +19,32 @@ const EDGE = {
     return mix(drop, rise, up);
   },
   hall: (x, z, d0, H, W, s) => { const d = Math.max(0, d0 - 1.7 * sm(0.5, 2, d0) * fbm(x * 0.3, z * 0.3, { seed: s + 11, octaves: 3 })); return H + sm(0.6, 2.4, d) * 17 + (fbm(x * 0.15, z * 0.15, { seed: s, octaves: 3 }) - 0.5) * sm(1, 3, d) * 3; },
-  pool: (x, z, d, H, W, s) => { const r = fbm(x * 0.05, z * 0.05, { seed: s, octaves: 4 }); return H + sm(1, 7, d) * (0.9 + r * 1.2) + sm(9, 40, d) * 20 * r * (1 - Math.exp(-(x * x) / 1400) * (z < 0 ? 1 : 0.3)) - (z < 0 ? sm(7, 26, d) * Math.exp(-(x * x) / 1400) * 5 : 0); },
+  pool: (x, z, d, H, W, s) => { const r = fbm(x * 0.05, z * 0.05, { seed: s, octaves: 4 }); return H + sm(1, 7, d) * (0.9 + r * 1.2) + sm(9, 40, d) * 20 * r * (1 - Math.exp(-(x * x) / 1400) * (z < 0 ? 1 : 0.6)) - (z < 0 ? sm(7, 26, d) * Math.exp(-(x * x) / 1400) * 5 : 0); },
 };
 
 export function createField(L) {
   const A = Object.entries(L.areas).map(([id, a]) => ({ id, ...a })), by = Object.fromEntries(A.map((a) => [a.id, a]));
   const links = L.links.map(([p, q, w, o = {}]) => {
     const a = by[p], b = by[q], dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz), t0 = Math.min(0.45, (a.r - 1) / len), t1 = Math.max(0.55, 1 - (b.r - 1) / len);
-    return { a, b, w, len, dx: dx / len, dz: dz / len, t0, t1, stair: !!o.stair, boards: !!o.boards, key: p + '-' + q, bend: o.stair || o.boards ? 0 : Math.min(5, len * 0.07) * (p.length % 2 ? 1 : -1) };
+    return { a, b, w, len, dx: dx / len, dz: dz / len, t0, t1, stair: !!o.stair, boards: !!o.boards, key: p + '-' + q, bend: o.stair || o.boards ? 0 : o.bend ?? Math.min(5, len * 0.07) * (p.length % 2 ? 1 : -1), wave: o.stair || o.boards ? 0 : o.wave || 0, ford: !!o.ford, plain: !!o.plain };
   });
   const seed = L.seed, W = L.water;
   // Sideways distance to a link. Unstaired paths curve gently so no path is a straight line.
   const q = { t: 0, side: 0, cx: 0, cz: 0, d: 0 };
+  const SEG = 22; for (const k of links) if (k.bend || k.wave) { k.reach = Math.abs(k.bend) + Math.abs(k.wave); k.pts = new Float32Array((SEG + 1) * 2); for (let i = 0; i <= SEG; i++) { const t = i / SEG, b = Math.sin(t * Math.PI) * k.bend + Math.sin(t * Math.PI * 2) * k.wave; k.pts[i * 2] = k.a.x + k.dx * k.len * t - k.dz * b; k.pts[i * 2 + 1] = k.a.z + k.dz * k.len * t + k.dx * b; } }
+  // On a curve, the true nearest point: a guess from the straight line would snag anyone hugging the edge of a bend.
+  function onCurve(k, x, z) {
+    const P = k.pts; let best = 1e18; for (let i = 0; i < SEG; i++) { const ax = P[i * 2], az = P[i * 2 + 1], ux = P[i * 2 + 2] - ax, uz = P[i * 2 + 3] - az, s = Math.min(1, Math.max(0, ((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz))), cx = ax + ux * s, cz = az + uz * s, d = (x - cx) * (x - cx) + (z - cz) * (z - cz); if (d < best) { best = d; q.t = (i + s) / SEG; q.cx = cx; q.cz = cz; } }
+    q.side = Math.sqrt(best); q.d = q.side - k.w; return q;
+  }
   function onLink(k, x, z) {
-    const px = x - k.a.x, pz = z - k.a.z; let t = Math.min(1, Math.max(0, (px * k.dx + pz * k.dz) / k.len));
-    const b = Math.sin(t * Math.PI) * k.bend; q.t = t; q.cx = k.a.x + k.dx * k.len * t - k.dz * b; q.cz = k.a.z + k.dz * k.len * t + k.dx * b;
+    const px = x - k.a.x, pz = z - k.a.z; let t = Math.min(1, Math.max(0, (px * k.dx + pz * k.dz) / k.len)); if (k.pts && Math.abs(pz * k.dx - px * k.dz) < k.reach + 40) return onCurve(k, x, z);
+    const b = Math.sin(t * Math.PI) * k.bend + Math.sin(t * Math.PI * 2) * k.wave; q.t = t; q.cx = k.a.x + k.dx * k.len * t - k.dz * b; q.cz = k.a.z + k.dz * k.len * t + k.dx * b;
     q.side = Math.hypot(x - q.cx, z - q.cz); q.d = q.side - k.w; return q;
   }
-  const linkY = (k, t) => { const u = Math.min(1, Math.max(0, (t - k.t0) / (k.t1 - k.t0))); return mix(k.a.y, k.b.y, k.stair ? u : u * u * (3 - 2 * u)); };
+  const linkY = (k, t) => { const u = Math.min(1, Math.max(0, (t - k.t0) / (k.t1 - k.t0))); const y = mix(k.a.y, k.b.y, k.stair ? u : u * u * (3 - 2 * u)); return k.ford ? mix(y, W - 0.2, sm(0.05, 0.3, u) * sm(0.95, 0.7, u)) : y; };
+  // A point on a link, `side` metres to its left
+  const along = (k, t, side = 0) => { const b = Math.sin(t * Math.PI) * k.bend + Math.sin(t * Math.PI * 2) * k.wave + side; return { x: k.a.x + k.dx * k.len * t - k.dz * b, z: k.a.z + k.dz * k.len * t + k.dx * b }; };
   // Signed distance to the walkable shape, negative inside.
   function edge(x, z) { let m = 1e9; for (const a of A) m = Math.min(m, Math.hypot(x - a.x, z - a.z) - a.r); for (const k of links) m = Math.min(m, onLink(k, x, z).d); return m; }
   // Keep a walker on the walkable shape: slide it back towards the nearest part.
@@ -68,7 +76,7 @@ export function createField(L) {
     const o = j * vx + i, h = H[o], gx = (at(i + 1, j) - at(i - 1, j)) / 2, gz = (at(i, j + 1) - at(i, j - 1)) / 2, sl = Math.hypot(gx, gz), x = x0 + i, z = z0 + j, n = fbm(x * 0.06, z * 0.06, { seed: seed + 7, octaves: 3 });
     let wet = 1 - sm(0.05, 0.9, h - W); if (L.style === 'hall') wet = sm(0.6, 0.75, n);
     info[o * 4 + 1] = wet;
-    let g = sm(0.35, 0.56, n + 0.12) * (1 - info[o * 4] * 0.97) * (1 - sm(0.55, 0.95, sl)) * sm(0.12, 0.5, h - W); if (L.style === 'hall' || L.style === 'pool') g *= 0; g *= 1 - (L.kind === 'home' ? 1 - sm(8, 13, Math.hypot(x, z)) : 0);
+    let g = sm(0.35, 0.56, n + 0.12) * (1 - info[o * 4] * (L.kind === 'home' || L.style === 'cliff' ? 0.78 + 0.2 * noise(x * 0.4, z * 0.4, 3) : 0.97)) * (1 - sm(0.55, 0.95, sl)) * sm(0.12, 0.5, h - W); if (L.style === 'hall' || L.style === 'pool') g *= 0; g *= 1 - (L.kind === 'home' ? 1 - sm(8, 13, Math.hypot(x, z)) : 0);
     for (const a of A) if (a.flat) g *= mix(0.12, 1, sm(a.r - 4, a.r + 1, Math.hypot(x - a.x, z - a.z)));
     for (const b of L.buildNodes || []) g *= sm(1.6, 2.4, Math.hypot(x - b.x, z - b.z)); info[o * 4 + 2] = g;
   }
@@ -90,5 +98,5 @@ export function createField(L) {
   }
   const infoAt = (x, z, c) => { const i = Math.round(x - x0), j = Math.round(z - z0); return i < 0 || j < 0 || i >= vx || j >= vz ? (c === 3 ? 99 : 0) : info[(j * vx + i) * 4 + c]; };
   const slopeAt = (x, z) => Math.hypot(ground(x + 0.7, z) - ground(x - 0.7, z), ground(x, z + 0.7) - ground(x, z - 0.7)) / 1.4;
-  return { noReflect: (o) => o, L, areas: A, by, links, x0, z0, nx, nz, vx, vz, H, info, decks, ground, heightAt, infoAt, slopeAt, edge, confine, onLink, linkY };
+  return { noReflect: (o) => o, L, areas: A, by, links, x0, z0, nx, nz, vx, vz, H, info, decks, ground, heightAt, infoAt, slopeAt, edge, confine, onLink, linkY, along };
 }
