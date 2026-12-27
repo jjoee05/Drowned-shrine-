@@ -20,7 +20,7 @@ vec4 wall(vec3 o, vec3 d, float R, vec2 span, vec2 strip, vec3 w, vec3 haze){
   float u = atan(p.x, -p.y) / TAU + .5, v = clamp((span.y - el) / (span.y - span.x), .002, .996); vec2 uv = vec2(u, strip.x + v * strip.y), gx = dFdx(uv), gy = dFdy(uv); gx.x -= floor(gx.x + .5); gy.x -= floor(gy.x + .5);
   vec4 q = textureGrad(colourTex, uv, gx * .8, gy * .8); q.a *= smoothstep(span.y, span.y - 1.2, el); if(q.a < .004) return vec4(0.);
   vec3 L = textureGrad(lightTex, uv, gx * .8, gy * .8).rgb; vec4 m = textureGrad(marksTex, uv, gx, gy); float lit = dot(L * L, w);
-  vec3 sun = atm[9].rgb * atm[7].w, col = q.rgb * q.rgb * (sun * lit * .40 + mix(skyCol, horizonCol, .30) * ambient * .62);
+  vec3 sun = atm[9].rgb * atm[7].w, col = q.rgb * q.rgb * (sun * lit * .40 + mix(skyCol, horizonCol, .30) * ambient * (.62 + .55 * step(atm[0].z, 0.)));
   float time = atm[0].w;
   float run = n2(vec2(u * 9000., el * 34. + time * 9.)) * .6 + n2(vec2(u * 21000., el * 90. + time * 24.)) * .4; col *= 1. + m.g * (run - .5) * 1.3; // water falls slowly: it is far away
   float glint = n2(vec2(u * 2600., el * 260.) + time * vec2(.5, .3)); col = mix(col, haze * (.62 + .30 * glint) + sun * .02, m.b * .8);
@@ -39,7 +39,7 @@ void main(){
     gl_FragColor = vec4(col * al, al);
   } else {
     vec3 r = vP - cameraPosition; float D = length(r); vec2 q = (vP.xz + atm[8].xy * atm[0].w * .5) * sheet.w; float n = n2(q) * .5 + n2(q * 2.1 + 9.) * .3 + n2(q * 4.3 + 31.) * .2;
-    float a = smoothstep(sheet.y, sheet.y * 2.6, D) * smoothstep(690., 420., length(vP.xz - centre.xz)) * clamp(smoothstep(.30, .72, n) * sheet.z + max(sheet.z - 1., 0.), 0., .97) * smoothstep(0., 1.2, abs(cameraPosition.y - vP.y));
-    vec3 haze = atmHaze(r / D); vec3 c = mix(haze, horizonCol * ambient * .9 + atm[9].rgb * atm[7].w * .16, .45) * (.86 + .3 * n); gl_FragColor = vec4(c * a, a);
+    float a = smoothstep(sheet.y, sheet.y * 2.6, D) * smoothstep(692., sheet.z > 1. ? 640. : 420., length(vP.xz - centre.xz)) * clamp(smoothstep(.30, .72, n) * sheet.z + max(sheet.z - 1., 0.), 0., .97) * smoothstep(0., 1.2, abs(cameraPosition.y - vP.y));
+    vec3 haze = atmHaze(r / D); vec3 c = mix(haze, horizonCol * ambient * .9 + atm[9].rgb * atm[7].w * .16, .45) * (sheet.z > 1. ? .62 + .62 * n : .86 + .3 * n); gl_FragColor = vec4(c * a, a);
   }
 }`;
