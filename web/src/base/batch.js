@@ -49,6 +49,8 @@ export function createBatch(game, root, surfaces) {
     },
     // Looks at a few things each frame and changes their detail as players come and go. At most one surface is written per frame.
     update() { game.players.forEach((p, i) => { who.value[i].copy(p.pos).y += 1.25; }); for (let n = 0; n < 12 && things.length; n++) { const q = things[turn = (turn + 1) % things.length], l = level(q); if (l === q.level) continue; q.level = l; for (const p of q.h) { p.level = l; const L = lots.get(p.k); if (L && p.lists[0] !== p.lists[1]) L.dirty = true; } } for (const L of lots.values()) if (L.dirty) { reindex(L); break; } },
+    // A thing that has finished moving gives its slot back and stays where it is. Nothing is rebuilt.
+    settle(h) { for (const part of h) { const L = lots.get(part.k), o = L.mesh.geometry.attributes.owner; o.array.fill(0, part.v, part.v + part.nv); if (!L.full) o.addUpdateRange(part.v, part.nv); o.needsUpdate = true; } },
     remove(h) { if (!h) return; if (h.thing) things.splice(things.indexOf(h.thing), 1); const touched = new Set(); for (const part of h) { const L = lots.get(part.k), i = L.parts.indexOf(part); if (i >= 0) { L.parts.splice(i, 1); touched.add(part.k); } } for (const k of touched) tidy(k, lots.get(k)); },
     // Takes many things away with a single tidy.
     removeAll(list) { const touched = new Set(), gone = new Set(list.flat()); for (const h of list) if (h.thing) things.splice(things.indexOf(h.thing), 1); for (const [k, L] of lots) { const n = L.parts.length; L.parts = L.parts.filter((p) => !gone.has(p)); if (L.parts.length !== n) touched.add(k); } for (const k of touched) tidy(k, lots.get(k)); },
