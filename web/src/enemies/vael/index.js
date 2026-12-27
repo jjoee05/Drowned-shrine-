@@ -79,7 +79,7 @@ function update(b, dt, k) {
 // Water-born copies. They share Vael's model but are half dissolved and pale.
 function createGhosts(b, k) {
   const pool = [], used = [];
-  function take(x, z, yaw) { const g = pool.pop() || Object.assign(createBody(true), { pos: new THREE.Vector3(), yaw: 0, height: 5, alive: true }); g.pos.set(x, k.game.world.heightAt(x, z), z); g.yaw = yaw; g.hop = -11; g.fade = 0.34; for (const m of [g.inner, g.coatMat]) { m.color.copy(P.moon); m.roughness = 0.5; } g.anim.to(null, 0.001); g.mesh.visible = true; k.game.scene.add(g.mesh); used.push(g); g.follow = () => {}; return g; }
+  function take(x, z, yaw) { const g = pool.pop() || Object.assign(createBody(true), { pos: new THREE.Vector3(), yaw: 0, height: 5, alive: true }); g.pos.set(x, k.game.world.heightAt(x, z), z); g.yaw = yaw; g.hop = -11; g.fade = 0.34; for (const m of [g.inner, g.coatMat]) { m.color.copy(P.moon); m.roughness = 0.5; } g.anim.to(null, 0.001); g.mesh.visible = true; k.game.render.noReflect?.(g.mesh); k.game.scene.add(g.mesh); used.push(g); g.follow = () => {}; return g; }
   function pose(g, dt, sp) { const A = g.anim, r = sp > 6 ? 1 : 0; A.begin(dt); A.phase += sp * dt * 0.48; if (sp > 0) fourLegs(A, 1, r, { stride: 0.8, bob: 0.4 }); A.set('neck1', 0.3); A.off[1] += g.hop; A.end(dt); g.mesh.position.copy(g.pos); g.mesh.rotation.y = g.yaw; for (const m of [g.inner, g.coatMat]) m.userData.u.uGone.value = g.fade; A.world('moon', V); if (g.hop > -8) k.marks.dot(V, 2.6, P.moon, 0.35 * (1 - g.fade)); }
   function drop(g) { g.mesh.visible = false; k.game.scene.remove(g.mesh); const i = used.indexOf(g); if (i >= 0) { used.splice(i, 1); pool.push(g); } }
   k.ghost = (x, z, yaw, len, wait) => k.run(function* () {
@@ -96,12 +96,14 @@ function* farewell(b, k) { // It kneels, the moon leaves the antlers, and the wa
     animate(b, k, dt); const m = b.anim.moonBone; m.position.y += b.lift; if (b.lift > 0) { m.updateWorldMatrix(true, false); C.setFromMatrixPosition(m.matrixWorld); k.marks.dot(C, 4 + t * 0.5, P.moon, 0.9 * Math.max(0, 1 - (t - 6.6) / 1.6)); } if (step === 2 && t > 5 && !b.healed) { b.healed = true; k.game.events.emit('enemies:freed', { boss: b }); k.heal(b.pos.x, b.pos.z, 34); k.fx.ring(V.copy(b.pos), { color: 'safe', radius: 24, life: 2.4 }); } if (step === 2 && t > 6.4) { free(); step = 3; } }
   if (step < 3) free(); b.free = null; k.game.scene.remove(b.mesh); b.ghosts.clear(); b.seals.clear(); b.body.dispose();
 }
+let ready = null; // built while the level loads, used by the first spawn
 export const VAEL = {
+  prepare(game) { ready ||= createBody(false, game.render.noReflect); return ready.mesh; },
   boss: true, name: 'Vael, the Moon-Drowned Stag', hp: TUNE.hp, essence: 200, scrap: 100, update,
   spawn(game, k, x, z, opts, { register }) {
-    const body = createBody(false, game.render.noReflect), hp = TUNE.hp * (opts.power ?? 1);
+    const body = ready || createBody(false, game.render.noReflect), hp = TUNE.hp * (opts.power ?? 1);
     const b = game.entities.add({ team: 'enemy', kind: 'boss-stag', isBoss: true, hp, maxHp: hp, radius: 2.2, height: 5.5, def: VAEL, T: VAEL, power: (opts.power ?? 1) * TUNE.dmg * (game.save.data.gentle ? TUNE.gentle : 1), mesh: body.mesh, body, anim: body.anim, stagger: 0, phase: 1, haste: 1, lamp: 1, shine: 1, hop: -13, gallop: 0, burn: 0, gone: 0, lift: 0, hurt: 0, fallFor: 0, rate: 0, tired: 0, callIn: 4, adds: [], vf: 0, vs: 0, turnHead: 0, wet: [], ready: {}, arena: TUNE.arena, home: { x, z }, act: null, path: null, slot: null, name: VAEL.name, reward: { essence: VAEL.essence, scrap: VAEL.scrap } });
-    b.pos.set(x, game.world.heightAt(x, z), z); b.lx = x; b.lz = z; const c = read(b, game); b.yaw = c ? yawTo(b.pos, c.near.pos) : 0; b.invuln = 0.5; b.anim.moonBone = body.mesh.skeleton.bones.find((q) => q.name === 'moon'); b.mesh.position.copy(b.pos).y -= 20; game.scene.add(b.mesh); const leave = register(b);
+    ready = null; b.pos.set(x, game.world.heightAt(x, z), z); b.lx = x; b.lz = z; const c = read(b, game); b.yaw = c ? yawTo(b.pos, c.near.pos) : 0; b.invuln = 0.5; b.anim.moonBone = body.mesh.skeleton.bones.find((q) => q.name === 'moon'); b.mesh.position.copy(b.pos).y -= 20; game.scene.add(b.mesh); const leave = register(b);
     k.say = say(k); k.heal = (hx, hz, r) => game.world.heal?.(hx, hz, r); k.slow = k.links.slow; k.keep = (e) => { const dx = e.pos.x - b.home.x, dz = e.pos.z - b.home.z, d = Math.hypot(dx, dz), R = b.arena - 2; if (d > R) { e.pos.x = b.home.x + dx / d * R; e.pos.z = b.home.z + dz / d * R; } };
     b.ghosts = createGhosts(b, k); b.seals = createSeals(b, k);
     // Wears down the shared guard (job 4). When it breaks, Vael falls and everyone gets a window.
@@ -122,5 +124,5 @@ export const VAEL = {
     b.dispose = () => { b.off(); b.free?.(); b.ghosts.clear(); b.seals.clear(); b.body.dispose(); };
     k.boss = b; return b;
   },
-  memory, cleanup: disposeBlueprint,
+  memory, cleanup() { ready?.dispose(); ready = null; disposeBlueprint(); },
 };

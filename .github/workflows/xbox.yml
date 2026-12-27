@@ -1,8 +1,9 @@
 name: Xbox install file
 on:
-  push: { branches: [main, job/0-xbox] }
+  push: { branches: [main, job/0-phone] }
   workflow_dispatch: {}
-permissions: { contents: read }
+permissions: { contents: write }
+concurrency: { group: 'xbox-${{ github.ref }}', cancel-in-progress: true }
 jobs:
   build:
     runs-on: windows-2022
@@ -53,3 +54,27 @@ jobs:
           Get-ChildItem give | ForEach-Object { "GIVE $($_.Name) $($_.Length)" }
       - uses: actions/upload-artifact@v4
         with: { name: DrownedShrine-Xbox, path: give }
+      # One page with plain files, so a phone can download them without unzipping anything.
+      - name: Put the files on the phone page
+        shell: pwsh
+        env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
+        run: |
+          New-Item -ItemType Directory phone | Out-Null
+          Copy-Item give/DrownedShrine*.msix phone/DrownedShrine.msix
+          Copy-Item give/Microsoft*.appx phone/
+          @"
+          **Newest build: number ${{ github.run_number }}**
+
+          **First time on a console:** download all six files below.
+          **Every time after that:** only DrownedShrine.msix.
+
+          1. On the phone, on the same Wi-Fi as the Xbox, open the address shown under Remote Access in Dev Home. Accept the warning and sign in.
+          2. Press Add. Choose DrownedShrine.msix, then Next.
+          3. First time only: choose the five Microsoft files. Press Start.
+          4. In Dev Home, highlight the game, press View, open View details, and set App type to Game.
+          "@ | Set-Content notes.md
+          gh release view xbox-latest *> $null
+          if ($LASTEXITCODE) { gh release create xbox-latest --prerelease --title "Drowned Shrine for Xbox" --notes-file notes.md --target "${{ github.sha }}" }
+          gh release upload xbox-latest (Get-ChildItem phone).FullName --clobber
+          if ($LASTEXITCODE) { exit 1 }
+          gh release edit xbox-latest --notes-file notes.md

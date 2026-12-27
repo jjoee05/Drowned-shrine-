@@ -1,5 +1,5 @@
 // The two travellers. build(classId) makes one character; update() keeps both in step with combat. See README.md.
-import { MAGIC } from '../core/art.js';
+import { MAGIC, damp } from '../core/art.js';
 import { createModel } from './model.js';
 const color = (id) => MAGIC[id].edge.getHex();
 export const CLASSES = {
@@ -10,20 +10,28 @@ export const CLASSES = {
 };
 export function create(game) {
   const models = [], timers = [0, 0];
-  // Outfit tier 1 to 3, from the best upgrade path that player has bought into.
-  const tierOf = (i) => { const best = Math.max(0, ...Object.values(game.save?.data.upgrades?.[i] || {}).map((n) => n | 0)); return best >= 6 ? 3 : best >= 3 ? 2 : 1; };
+  // Four looks: plain, then richer at levels 1, 3 and 6 of the best upgrade path.
+  const tierOf = (i) => { const best = Math.max(0, ...Object.values(game.save?.data.upgrades?.[i] || {}).map((n) => n | 0)); return best >= 6 ? 4 : best >= 3 ? 3 : best >= 1 ? 2 : 1; };
   function build(classId, tier) { const i = game.players.findIndex((p) => p.classId === classId); return createModel(game, classId, tier ?? tierOf(Math.max(0, i))); }
-  function dress(i) { const p = game.players[i], old = models[i]; if (old) { game.scene.remove(old.group); old.dispose(); } models[i] = createModel(game, p.classId, tierOf(i)); models[i].player = p; models[i].group.position.copy(p.pos); models[i].group.rotation.y = p.yaw; game.scene.add(models[i].group); }
+  function dress(i) { const p = game.players[i], old = models[i]; if (old) { game.scene.remove(old.group); old.dispose(); } const cheering = old?.cheer || 0; models[i] = createModel(game, p.classId, tierOf(i)); models[i].cheer = cheering; models[i].player = p; models[i].group.position.copy(p.pos); models[i].group.rotation.y = p.yaw; game.scene.add(models[i].group); }
+  // Steps under the feet are real. The body glides over them; the feet find each one by themselves.
+  function climb(m, p, dt) { const y = p.pos.y; if (m.y === undefined || !p.grounded || Math.abs(m.y - y) > 0.6) return (m.y = p.grounded || m.y === undefined || y > m.y ? y : Math.max(y, m.y - 14 * dt)); return (m.y = damp(m.y, y, 17, dt)); }
+  // A pair: how close they stand, and what they have just done together.
+  const cheer = () => { for (const m of models) m.cheer = 2.4; };
+  for (const e of ['puzzle:solved', 'raid:won', 'level:complete']) game.events.on(e, cheer);
+  game.events.on('base:learned', ({ player } = {}) => { const i = player?.index ?? player; if (models[i]) models[i].cheer = 2.4; });
+  function bond() { const [a, b] = game.players, near = a.pos.distanceTo(b.pos) < 3.2 && !a.downed && !b.downed; for (let i = 0; i < 2; i++) { const p = game.players[i], q = game.players[1 - i], turn = Math.atan2(q.pos.x - p.pos.x, q.pos.z - p.pos.z) - p.yaw; models[i].bondTo = near ? 1 : 0; models[i].look = Math.atan2(Math.sin(turn), Math.cos(turn)); } }
   function refresh() { game.players.forEach((p, i) => { p.classId = game.save.data.classes[i]; dress(i); }); }
   if (game.render) refresh(); // render starts last, so in the game the first bodies are made on the first load or update
   return {
     CLASSES, build, refresh, models, load() { if (!models.length) refresh(); models.forEach((m) => m.reset()); },
     update(dt) {
       if (!models.length) refresh();
+      bond();
       game.players.forEach((p, i) => {
         if (models[i].classId === p.classId && models[i].tier !== tierOf(i)) dress(i); // bought an upgrade: the outfit changes at once
         if ((timers[i] -= dt) <= 0) { timers[i] = 0.25; p.fighting = !!game.entities.nearest(p.pos, 13, 'enemy'); } // on guard when something is close
-        const m = models[i], title = game.flow?.state === 'title' ? (i ? 1 : -1) : 0; m.group.position.copy(p.pos); m.group.position.x += title * 0.95; m.group.rotation.y = p.yaw - title * 0.35; // side by side on the title screen
+        const m = models[i], title = game.flow?.state === 'title' ? (i ? 1 : -1) : 0; m.group.position.copy(p.pos); m.group.position.x += title * 0.95; m.group.position.y = climb(m, p, dt); m.group.rotation.y = p.yaw - title * 0.35; // side by side on the title screen
         m.pose(p.state, p.stateTime, p);
       });
     },
