@@ -15,7 +15,7 @@ const EDGE = {
   },
   cliff: (x, z, d0, H, W, s) => {
     const d = Math.max(0, d0 - 2.6 * sm(0.4, 3, d0) * (1 - Math.abs(fbm(x * 0.13 + 7, z * 0.13, { seed: s + 11, octaves: 3 }) * 2 - 1) * 1.9));
-    const n = fbm(x * 0.022, z * 0.022, { seed: s, octaves: 3 }), up = sm(0.53, 0.59, n), r = fbm(x * 0.12, z * 0.12, { seed: s + 3, octaves: 4 });
+    const n = fbm(x * 0.022, z * 0.022, { seed: s, octaves: 3 }), up = sm(0.47, 0.53, n), r = fbm(x * 0.12, z * 0.12, { seed: s + 3, octaves: 4 });
     const e = sm(0.3, 2.6 + r * 3, d), step2 = sm(6 + r * 5, 9 + r * 6, d), drop = mix(H, Math.max(W - 2, H - 15 - 5 * r), e), rise = H + e * (5.5 + 3 * r) + step2 * (6 + 6 * r) + sm(18, 50, d) * 16 * r;
     // shelves: the face steps back every few metres, unevenly, so it has ledges to catch light, moss and trees
     const f = mix(drop, rise, up), q = f / 2.7 + fbm(x * 0.05, z * 0.05, { seed: s + 21, octaves: 2 }) * 1.7, w = q - Math.floor(q), led = (Math.floor(q) + sm(0.5, 1, w) - q) * 2.7; return f + led * 0.82 * sm(0.8, 3.2, d) * (1 - sm(20, 34, d));
