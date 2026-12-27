@@ -44,7 +44,7 @@ export function createKit(game, spec, root) {
     const col = lightColumn(kit, 0.8, 1.25, 18, root);
     disc.position.y = 0.2; disc.visible = false; col.set(0, 0); disc.renderOrder = col.m.renderOrder = 5; root.add(disc); let left = 0;
     return { go(x, z, s) { uni.t.value = 0; uni.s.value = s; col.m.position.set(x, 0, z); disc.visible = true; left = 4.5; const w = kit.toWorld(x, z, 0.4); kit.fx('burst', 'spirit', w, { count: 2.5, scale: 1.3 }); kit.fx('light', w, { color: 'safe', radius: 11, life: 2.4 }); },
-      update(dt) { if (left <= 0) return; left -= dt; const t = (uni.t.value += dt); col.set(left > 0 ? Math.min(1, t / 0.35) * Math.max(0, Math.min(1, (3.8 - t) / 2.4)) * 1.7 : 0, t); if (left <= 0) disc.visible = false; } };
+      update(dt) { if (left <= 0) return; left -= dt; const t = (uni.t.value += dt); col.set(left > 0 ? Math.min(1, t / 0.35) * Math.max(0, Math.min(1, (3.8 - t) / 2.4)) * (game.world.level?.mood === 'cave' ? 0.7 : 1.7) : 0, t); if (left <= 0) disc.visible = false; } };
   })();
   return kit;
 }
@@ -70,7 +70,7 @@ export function litMesh(kit, kind, plain, glow, opts = {}, matOpts = {}) {
 }
 // A standing column of light with soft sides. Uniforms: a = strength, c = colour.
 export function lightColumn(kit, r0, r1, h, parent, x = 0, y = 0, z = 0) {
-  const mat = new THREE.ShaderMaterial({ ...LIGHT, uniforms: { a: { value: 0 }, c: { value: PALETTE.safe.clone() }, t: { value: 0 } }, vertexShader: 'varying vec2 q; varying float e; void main(){ q = uv; vec4 m = modelViewMatrix*vec4(position, 1.); vec3 n = normalize(normalMatrix*normal); e = abs(dot(normalize(vec3(n.x, 0., n.z)), normalize(vec3(m.x, 0., m.z)))); gl_Position = projectionMatrix*m; }', fragmentShader: LIGHT_GLSL + 'uniform float a, t; uniform vec3 c; varying vec2 q; varying float e; void main(){ float s = .72 + .16*sin(q.x*43.98 + t*.7) + .12*sin(q.x*81.68 - t); gl_FragColor = lightOut(c*a*s*e*e*pow(1. - q.y, 2.)); }' });
+  const mat = new THREE.ShaderMaterial({ ...LIGHT, uniforms: { a: { value: 0 }, c: { value: PALETTE.safe.clone() }, t: { value: 0 } }, vertexShader: 'varying vec2 q; varying float e, w; void main(){ q = uv; vec4 m = modelViewMatrix*vec4(position, 1.); w = length(m.xyz); vec3 n = normalize(normalMatrix*normal); e = abs(dot(normalize(vec3(n.x, 0., n.z)), normalize(vec3(m.x, 0., m.z)))); gl_Position = projectionMatrix*m; }', fragmentShader: LIGHT_GLSL + 'uniform float a, t; uniform vec3 c; varying vec2 q; varying float e, w; void main(){ float s = .72 + .16*sin(q.x*43.98 + t*.7) + .12*sin(q.x*81.68 - t); gl_FragColor = lightOut(c*a*s*e*e*pow(1. - q.y, 2.)*mix(.05, 1., smoothstep(2.6, 9., w))); /* thin for a lens inside or beside it: whoever solves it must see it */ }' });
   const m = kit.mesh(new THREE.CylinderGeometry(r0, r1, h, 36, 1, true).translate(0, h / 2, 0), kit.own(mat), x, y, z, { cast: false, parent }); m.receiveShadow = false; return { m, set(a, time) { mat.uniforms.a.value = a; mat.uniforms.t.value = time; m.visible = a > 0.004; } };
 }
 // What a button does for a player right now. Each frame a puzzle sets kit.act[i] to one of these; the interface shows it.
