@@ -3,23 +3,26 @@ import * as THREE from 'three';
 import { tint } from '../colors.js';
 const MIX = new THREE.Color(), MAX_PTS = 5200, V = 14, PER = 40;
 const vertexShader = /* glsl */`
-attribute vec4 tan4; attribute float side; attribute vec4 col; attribute vec2 run; varying vec4 vCol; varying float vS; varying vec2 vRun;
+attribute vec4 tan4; attribute float side; attribute vec4 col; attribute vec2 run; varying vec4 vCol; varying float vS, vBlade; varying vec2 vRun;
 void main() {
   vec3 dir = cross(tan4.xyz, cameraPosition - position); float l = length(dir);
-  vec3 p = position + (l > 1e-5 ? dir / l : vec3(0.0)) * side * tan4.w;
+  vBlade = step(tan4.w, -0.5); vec3 p = vBlade > 0.5 ? position + tan4.xyz * side : position + (l > 1e-5 ? dir / l : vec3(0.0)) * side * tan4.w; // a blade is given its own two edges
   float near = smoothstep(0.6, 2.0, distance(cameraPosition, position)); vCol = vec4(col.rgb * near, col.a); vS = side; vRun = run; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
 // Three looks. Light (solid 0): a hair-thin white-hot core that wanders, finer filaments beside it, a wide soft halo.
 // Water (solid up to 0.8): a rope of moving current, clear in the middle, foam tearing off its edges. Bone (above 0.8): ridged, cracked, lit from one side.
 const fragmentShader = /* glsl */`
-uniform float uHdr, uTime; varying vec4 vCol; varying float vS; varying vec2 vRun;
+uniform float uHdr, uTime; varying vec4 vCol; varying float vS, vBlade; varying vec2 vRun;
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
 float fbm(vec2 p) { return noise(p) * 0.55 + noise(p * 2.13 + 7.1) * 0.29 + noise(p * 4.41 + 3.7) * 0.16; }
 void main() {
   float i = min(1.0, max(max(vCol.r, vCol.g), vCol.b)); if (i < 0.003) discard;
   float x = min(1.0, abs(vS)), u = vRun.x, seed = vRun.y; vec4 c;
-  if (vCol.a < 0.02) {
+  if (vBlade > 0.5) { // what the steel leaves in the air: brightest where the point went, streaked along its path, gone at the hilt
+    float tip = 0.5 + 0.5 * vS, streak = noise(vec2(vS * 9.0 + seed, u * 0.7)), fine = noise(vec2(vS * 26.0, u * 1.6 + seed)), edge = smoothstep(0.86, 0.99, tip), fade = pow(tip, 2.4) * (0.35 + 0.85 * streak * (0.5 + fine)); vec3 rich = vCol.rgb * vCol.rgb / max(0.2, i) * 1.2;
+    vec3 light = rich * fade * 0.75 + mix(vCol.rgb, vec3(1.0), 0.6) * (edge * 0.9 + pow(fine, 5.0) * tip * 0.6) * i; c = vec4(light * uHdr, clamp(fade * 0.4 + edge * 0.5, 0.0, 0.9) * min(1.0, i * 1.4));
+  } else if (vCol.a < 0.02) {
     float wander = (noise(vec2(u * 5.0 - uTime * 9.0, seed)) - 0.5) * 0.34, core = exp(-abs(vS + wander) * 24.0), hair = exp(-abs(vS + (noise(vec2(u * 2.6 + uTime * 6.0, seed + 9.0)) - 0.5) * 1.3) * 42.0) + exp(-abs(vS - (noise(vec2(u * 3.4 - uTime * 7.0, seed + 23.0)) - 0.5) * 1.5) * 50.0);
     float halo = pow(1.0 - x, 2.6), pulse = 0.72 + 0.5 * noise(vec2(u * 1.7 - uTime * 14.0, seed + 3.0)); vec3 rich = vCol.rgb * vCol.rgb / max(0.2, i) * 1.15; vec3 light = rich * halo * 0.62 * pulse + mix(vCol.rgb, vec3(1.0), 0.7) * core * i * 1.15 + mix(vCol.rgb, vec3(1.0), 0.35) * hair * i * 0.42 * (1.0 - x);
     c = vec4(light * uHdr, clamp(halo * 0.42 + core * 0.6, 0.0, 1.0) * min(1.0, i * 1.5));
@@ -45,9 +48,9 @@ export function createStrips(game) {
   const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 21; mesh.name = 'fx-strips'; mesh.onBeforeRender = (r) => { mat.uniforms.uHdr.value = r.getRenderTarget() ? 1.7 : 1; mat.uniformsNeedUpdate = true; };  game.scene.add(mesh);
 
   // Fixed pool. A strip is a list of points with a colour; what moves them depends on its kind.
-  const pool = Array.from({ length: 96 }, () => ({ on: false, pts: new Float32Array(PER * 3), raw: new Float32Array(12), n: 0, a: new THREE.Vector3(), b: new THREE.Vector3(), color: new THREE.Color(), age: 0, life: 1, width: 0.1, solid: 0, jitter: 0, next: 0, kind: 'beam', obj: null, stopped: false, follow: null, gain: 1 }));
+  const pool = Array.from({ length: 96 }, () => ({ on: false, pts: new Float32Array(PER * 3), raw: new Float32Array(12), base: new Float32Array(PER * 3), rawB: new Float32Array(12), n: 0, a: new THREE.Vector3(), b: new THREE.Vector3(), color: new THREE.Color(), age: 0, life: 1, width: 0.1, solid: 0, jitter: 0, next: 0, kind: 'beam', obj: null, stopped: false, follow: null, gain: 1 }));
   const tmp = new THREE.Vector3(), dir = new THREE.Vector3(), u = new THREE.Vector3(), w = new THREE.Vector3();
-  function take() { let s = pool.find((q) => !q.on); if (!s) { s = pool.reduce((m, q) => (q.kind !== 'trail' && q.age / q.life > m.age / m.life ? q : m), pool[0]); } s.on = true; s.age = 0; s.next = 0; s.obj = null; s.follow = null; s.stopped = false; s.solid = 0; s.gain = 1; s.sag = 0; s.bend = 0; s.grow = 0; s.tusk = 0; s.seed = Math.random() * 90; return s; }
+  function take() { let s = pool.find((q) => !q.on); if (!s) { s = pool.reduce((m, q) => (q.kind !== 'trail' && q.age / q.life > m.age / m.life ? q : m), pool[0]); } s.on = true; s.age = 0; s.next = 0; s.obj = null; s.grip = null; s.follow = null; s.stopped = false; s.solid = 0; s.gain = 1; s.sag = 0; s.bend = 0; s.blade = false; s.grow = 0; s.tusk = 0; s.seed = Math.random() * 90; return s; }
   function jag(s) {
     dir.subVectors(s.b, s.a); const len = dir.length() || 0.001; dir.divideScalar(len);
     u.set(-dir.z, 0, dir.x); if (u.lengthSq() < 1e-4) u.set(1, 0, 0); u.normalize(); w.crossVectors(dir, u);
@@ -65,16 +68,16 @@ export function createStrips(game) {
   // Part of a circle that opens over the ground. With hold it stays at full size until the end.
   function hoop(c, o) { const s = take(); s.kind = 'hoop'; s.a.copy(c); s.color.set(tint(o.color ?? 'safe')); s.life = o.life; s.age = -o.delay; s.width = o.width * 1.7; s.gain = o.gain; s.jitter = 0; s.n = PER; s.a0 = o.a0; s.a1 = o.a1; s.r0 = o.r0; s.r1 = o.r1; s.hold = o.hold || 0; return s; }
   function drape(s) { const k = s.hold ? 1 - (1 - Math.min(1, s.age / s.hold)) ** 3 : 1 - (1 - s.age / s.life) ** 2.4, r = s.r0 + (s.r1 - s.r0) * k, h = game.world.heightAt, w = game.world.waterLevel ?? -99; for (let i = 0; i < PER; i++) { const a = s.a0 + (s.a1 - s.a0) * i / (PER - 1), x = s.a.x + Math.cos(a) * r, z = s.a.z + Math.sin(a) * r; s.pts[i * 3] = x; s.pts[i * 3 + 1] = Math.max(h(x, z), w) + 0.12; s.pts[i * 3 + 2] = z; } }
-  function trail(obj, o = {}) { const s = take(); s.kind = 'trail'; s.obj = obj; s.n = 0; s.color.set(tint(o.color ?? 'stormbinder')); s.life = o.life ?? 0.25; s.width = (o.width ?? 0.2) * (o.solid ? 1 : 1.7); s.solid = o.solid ?? 0; s.gain = o.gain ?? 1.2; s.lift = o.lift || 0; return { color(from, to, k) { s.color.set(tint(from)).lerp(MIX.set(tint(to)), k); }, stop() { s.stopped = true; s.age = 0; s.obj = null; } }; }
+  function trail(obj, o = {}) { const s = take(); s.kind = 'trail'; s.obj = obj; s.n = 0; s.color.set(tint(o.color ?? 'stormbinder')); s.life = o.life ?? 0.25; s.width = (o.width ?? 0.2) * (o.solid ? 1 : 1.7); s.solid = o.solid ?? 0; s.gain = o.gain ?? 1.2; s.lift = o.lift || 0; s.grip = o.grip || null; s.blade = !!o.grip; return { color(from, to, k) { s.color.set(tint(from)).lerp(MIX.set(tint(to)), k); }, stop() { s.stopped = true; s.age = 0; s.obj = null; s.grip = null; } }; }
   // A trail keeps its last four true positions and curves through them, so a fast blade draws an arc, never corners.
-  function knot(s) {
-    const r = s.raw, p = s.pts; if (!s.n) { for (let i = 0; i < 4; i++) tmp.toArray(r, i * 3); for (let i = 0; i < 6; i++) tmp.toArray(p, i * 3); s.n = 6; return; }
-    r.copyWithin(3, 0, 9); tmp.toArray(r, 0); p.copyWithin(15, 6, (PER - 3) * 3); s.n = Math.min(PER, s.n + 3);
+  function knot(s, r = s.raw, p = s.pts, at = tmp, last = true) {
+    if (!s.n) { for (let i = 0; i < 4; i++) at.toArray(r, i * 3); for (let i = 0; i < 6; i++) at.toArray(p, i * 3); if (last) s.n = 6; return; }
+    r.copyWithin(3, 0, 9); at.toArray(r, 0); p.copyWithin(15, 6, (PER - 3) * 3); if (last) s.n = Math.min(PER, s.n + 3);
     for (let k = 0; k < 3; k++) { const a = r[k], b = r[3 + k], c = r[6 + k], d = r[9 + k]; p[3 + k] = a; p[6 + k] = b; for (let j = 1; j < 3; j++) { const t = j / 3; p[6 + j * 3 + k] = 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); } p[15 + k] = c; }
   }
-  let at = 0, far = 0;
-  function vert(s, i, wd, k, tx, ty, tz) {
-    for (let e = -1; e <= 1; e += 2) { const o = at * V; data[o] = s.pts[i * 3]; data[o + 1] = s.pts[i * 3 + 1]; data[o + 2] = s.pts[i * 3 + 2]; data[o + 3] = tx; data[o + 4] = ty; data[o + 5] = tz; data[o + 6] = wd; data[o + 7] = e; data[o + 8] = s.color.r * k; data[o + 9] = s.color.g * k; data[o + 10] = s.color.b * k; data[o + 11] = s.solid; data[o + 12] = far; data[o + 13] = s.seed; at++; }
+  const low = new THREE.Vector3(); let at = 0, far = 0;
+  function vert(s, i, wd, k, tx, ty, tz, mid) {
+    for (let e = -1; e <= 1; e += 2) { const o = at * V; data[o] = mid ? s.mx : s.pts[i * 3]; data[o + 1] = mid ? s.my : s.pts[i * 3 + 1]; data[o + 2] = mid ? s.mz : s.pts[i * 3 + 2]; data[o + 3] = tx; data[o + 4] = ty; data[o + 5] = tz; data[o + 6] = wd; data[o + 7] = e; data[o + 8] = s.color.r * k; data[o + 9] = s.color.g * k; data[o + 10] = s.color.b * k; data[o + 11] = s.solid; data[o + 12] = far; data[o + 13] = s.seed; at++; }
   }
   function update(dt) {
     at = 0; mat.uniforms.uTime.value = game.time % 600;
@@ -85,7 +88,7 @@ export function createStrips(game) {
       else {
         if (s.stopped && s.age >= s.life) { s.on = false; s.obj = null; continue; }
         s.next -= dt;
-        if (s.obj) { s.obj.isVector3 ? tmp.copy(s.obj) : s.obj.getWorldPosition(tmp); tmp.y += s.lift; if (s.next <= 0 || !s.n) { s.next = s.life * 3 / (PER - 1); knot(s); } s.pts[0] = tmp.x; s.pts[1] = tmp.y; s.pts[2] = tmp.z; }
+        if (s.obj) { s.obj.isVector3 ? tmp.copy(s.obj) : s.obj.getWorldPosition(tmp); tmp.y += s.lift; if (s.next <= 0 || !s.n) { s.next = s.life * 3 / (PER - 1); if (s.grip) { s.grip.getWorldPosition(low); low.lerp(tmp, 0.35); knot(s, s.rawB, s.base, low, false); } knot(s); } if (s.grip) { s.grip.getWorldPosition(low); low.lerp(tmp, 0.35); low.toArray(s.base, 0); } s.pts[0] = tmp.x; s.pts[1] = tmp.y; s.pts[2] = tmp.z; }
       }
       let shown = s.n; if (s.grow && s.age < s.grow) { const g = 1 - (1 - s.age / s.grow) ** 2; shown = Math.max(2, Math.ceil(g * s.n)); }
       if (s.n < 2 || at + s.n * 2 + 4 > MAX_PTS * 2) continue;
@@ -93,6 +96,7 @@ export function createStrips(game) {
       far = s.kind === 'trail' ? game.time * 4 : 0; for (let i = 0; i < shown; i++) {
         if (i) far += Math.hypot(s.pts[i * 3] - s.pts[i * 3 - 3], s.pts[i * 3 + 1] - s.pts[i * 3 - 2], s.pts[i * 3 + 2] - s.pts[i * 3 - 1]); const p = Math.max(0, i - 1) * 3, q = Math.min(shown - 1, i + 1) * 3; let x = s.pts[q] - s.pts[p], y = s.pts[q + 1] - s.pts[p + 1], z = s.pts[q + 2] - s.pts[p + 2]; const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l;
         const t = i / (shown - 1), taper = s.kind === 'hoop' ? 1 : s.tusk ? (1 - t) ** 0.7 * (1 + 0.22 * Math.max(0, 1 - t * 7)) : s.kind === 'trail' ? (1 - t) * Math.min(1, 0.15 + i * 0.4) : Math.min(1, Math.min(t, 1 - t) * 6 + 0.25), k = fade * flick * s.gain * (s.kind === 'trail' ? 1 - t : 1);
+        if (s.grip || s.blade) { const j = i * 3, hx = (s.pts[j] - s.base[j]) / 2, hy = (s.pts[j + 1] - s.base[j + 1]) / 2, hz = (s.pts[j + 2] - s.base[j + 2]) / 2; s.mx = s.base[j] + hx; s.my = s.base[j + 1] + hy; s.mz = s.base[j + 2] + hz; if (i === 0) vert(s, i, -2, 0, 0, 0, 0, true); vert(s, i, -1, k, hx, hy, hz, true); if (i === shown - 1) vert(s, i, -2, 0, 0, 0, 0, true); continue; }
         if (i === 0) vert(s, i, 0, k, x, y, z); vert(s, i, s.width * taper * (0.5 + 0.5 * fade), k, x, y, z); if (i === shown - 1) vert(s, i, 0, k, x, y, z);
       }
     }

@@ -21,10 +21,14 @@ export function create(game) {
   // Every hit a player lands comes through here, so weight, colour and rewards stay consistent.
   function strike(e, p, amount, type, o = {}) {
     if (!e?.alive) return 'miss'; const w = o.weight ?? 1; if (status.marked(e)) amount *= 1.25; amount *= (o.melee ? p.mod('melee') : p.mod('spell')) * (1 + arts.level(p) * 0.08); if (arts.isOpen(e) && !o.noGuard) amount *= 1.3;
-    const r = game.entities.damage(e, { amount, source: o.from ? { ...SRC, pos: o.from, player: p } : p, type, knock: o.knock ?? 2, parryable: false, weight: w }); if (r === 'miss') return r; if (!o.noGuard) arts.guard(e, o.guard ?? w * 5); arts.flow(p, o.tag);
+    const r = game.entities.damage(e, { amount, source: o.from ? { ...SRC, pos: o.from, player: p } : p, type, knock: o.knock ?? 2, parryable: false, weight: w, melee: !!o.melee }); if (r === 'miss') return r; if (!o.noGuard) arts.guard(e, o.guard ?? w * 5); arts.flow(p, o.tag);
     if (!o.melee && w >= 0.8 && !o.quiet) arts.landed(p, amount * (p.classId === 'bonesinger' ? 0.9 : 0.4)); p.ult = Math.min(p.maxUlt, p.ult + amount * 0.17 * p.mod('ult') * (1 + arts.level(p) * 0.12)); if (o.quiet) return r;
-    V.set(e.pos.x, e.pos.y + e.height * 0.6, e.pos.z); D.set(V.x - p.pos.x, 0.3, V.z - p.pos.z).normalize(); V.addScaledVector(D, -e.radius * 0.7); fx.burst(o.burst || (type === 'storm' ? 'storm' : 'spark'), V, { dir: D, count: 0.5 + w * 0.4 }); if (w >= 1) fx.burst(w > 2 ? 'heavy' : 'spark', V, { dir: D });
-    if (o.melee && !o.ghost) { p.freeze = Math.max(p.freeze, 0.03 + w * 0.028); game.cameras.shake(p.index, 0.1 + w * 0.1); game.input.rumble(p.index, clamp(0.2 + w * 0.22, 0, 1), 50 + w * 45); } else if (w > 1.5) game.cameras.shake(p.index, w * 0.07);
+    V.set(e.pos.x, e.pos.y + e.height * 0.6, e.pos.z); D.set(V.x - p.pos.x, 0.3, V.z - p.pos.z).normalize(); V.addScaledVector(D, -e.radius * 0.85);
+    if (o.melee) { // one clear event, exactly where steel meets body: a spark, a splash of their own light, and everything stops for a breath
+      if (!o.ghost && p.tip && Math.abs(p.tip.y - V.y) < 1.2) V.y += (clamp(p.tip.y, e.pos.y + 0.3, e.pos.y + e.height * 0.95) - V.y) * 0.7; const heavy = w > 2, side = (o.side || 0) * (heavy ? 0.4 : 1); D.set(D.x + Math.cos(p.yaw) * side, 0.25, D.z - Math.sin(p.yaw) * side).normalize();
+      fx.burst(heavy ? 'crush' : 'cut', V, { dir: D, scale: 0.85 + w * 0.13 }); fx.burst(o.burst || 'spark', V, { dir: D, count: heavy ? 0.7 : 0.3, scale: 0.8 }); fx.flash(V, { color: p.classId, power: 14 + w * 12, range: 5 + w, life: 0.16, up: 0 }); if (heavy) fx.halo(V, { color: p.classId, from: 0.2, radius: 1.5, life: 0.22 });
+      if (!o.ghost) { const stop = 0.045 + w * 0.022; p.freeze = Math.max(p.freeze, stop); e.freeze = Math.max(e.freeze || 0, stop + 0.015); stage.nudge(p.index, D, 0.9 + w * 1.1); game.cameras.shake(p.index, 0.06 + w * 0.07); game.input.rumble(p.index, clamp(0.25 + w * 0.25, 0, 1), 50 + w * 50); }
+    } else { fx.burst(o.burst || (type === 'storm' ? 'storm' : 'spark'), V, { dir: D, count: 0.4 + w * 0.35 }); if (w >= 1) fx.burst(w > 2 ? 'heavy' : 'spark', V, { dir: D, scale: 0.85 }); if (w > 1.5) { game.cameras.shake(p.index, w * 0.07); e.freeze = Math.max(e.freeze || 0, 0.05); } }
     if (r === 'kill') { release(e, p); perks.kill(p, e, o.tag); if (e.isBoss) time.slow(0.15, 1.6); }
     return r;
   }
@@ -58,7 +62,7 @@ export function create(game) {
     const w = p.want; if (!w) return false; let ok = false;
     const m = WEAPONS[p.classId].moves;
     if (w === 'dodge') { if (p.stamina >= DODGE.cost) { move.dodge(p); p.state = ''; setState(p, 'dodge'); S.slip.start(p); perks.dodge(p); ok = true; } }
-    else if (w === 'parry') { if (p.stamina > BLOCK.min) { p.state = ''; setState(p, 'parry'); block.raise(p); ok = true; } }
+    else if (w === 'parry') { if (block.ready(p)) { p.state = ''; setState(p, 'parry'); block.raise(p); ok = true; } }
     else if (w === 'heavy' && p.grounded && (p.finishing = arts.openFoe(p, 4.6))) { ok = melee.start(p, 'finish', setState); if (ok) { p.aimAt = p.finishing; p.invuln = Math.max(p.invuln, 1); } }
     else if (w === 'heavy' && !p.grounded && p.pos.y - move.floorAt(p) > 0.7) { ok = melee.start(p, 'plunge', setState); if (ok) p.vel.y = Math.max(p.vel.y, 3); }
     else if (w === 'heavy' && p.combo > 0 && p.lights > 0) { ok = melee.start(p, 'heavy' + p.lights, setState); if (ok) { p.lights = 0; p.combo = 0; } }
@@ -84,19 +88,19 @@ export function create(game) {
   function player(p, dt) {
     const inp = game.input.players[p.index], mate = game.players[1 - p.index];
     if (p.downed) { move.brake(p, dt); move.settle(p, dt); p.stateTime += dt; const near = !mate.downed && mate.pos.distanceTo(p.pos) < 2.2 && game.input.players[mate.index].interact.down; if (near) { p.reviving += dt / 2 * (mate.has('lifeline') ? 2 : 1); if ((p.auraIn -= dt) <= 0) { p.auraIn = 0.1; fx.burst('heal', V.copy(p.pos).setY(p.pos.y + 0.3), { count: 0.2 }); } if (p.reviving >= 1) { p.downed = false; p.hp = p.maxHp * 0.4; p.invuln = 1.5; setState(p, 'idle'); V.copy(p.pos).y += 0.8; fx.burst('heal', V, { count: 2 }); fx.ring(p.pos, { color: 'safe', radius: 4, life: 0.6 }); game.events.emit('revived', { player: p }); } } else p.reviving = Math.max(0, p.reviving - dt); return; }
-    listen(p, inp, dt); move.read(p, inp); arts.player(p, dt); if (p.freeze > 0) { p.freeze -= dt; return; } // hit-stop: only the one who swung stops, never their partner
-    p.stateTime += dt; p.combo -= dt; p.riposte = Math.max(0, p.riposte - dt); p.stamina = Math.min(p.maxStamina, p.stamina + (p.blocking ? BLOCK.regen : SWING.has(p.state) || p.state === 'dodge' ? 8 : 34) * dt); p.mana = Math.min(p.maxMana, p.mana + 6.5 * p.mod('mana') * dt);
+    listen(p, inp, dt); block.tick(p, dt); move.read(p, inp); arts.player(p, dt); if (p.freeze > 0) { p.freeze -= dt; return; } // hit-stop: only the one who swung stops, never their partner
+    p.stateTime += dt; p.combo -= dt; p.riposte = Math.max(0, p.riposte - dt); p.stamina = Math.min(p.maxStamina, p.stamina + (p.blocking || p.guardRest > 0 ? 0 : SWING.has(p.state) || p.state === 'dodge' ? 8 : 34) * dt); p.mana = Math.min(p.maxMana, p.mana + 6.5 * p.mod('mana') * dt);
     let free = false, control = 1; const st = p.state, t = p.stateTime;
     if (p.bow) draw(p, inp, dt);
     else if (SWING.has(st)) { const m = melee.moveOf(p); control = 0; p.combo = 0.45; hold(p, inp, m, dt); const over = melee.swing(p, dt, move); if (over) { free = true; p.move = null; } else if (st === 'heavy') { if (p.want) p.wantLeft = Math.max(p.wantLeft, 0.06); /* a heavy is a promise: nothing cancels it, but what you press during it comes next */ } else if (p.want === 'dodge' && (t < m.at * 0.6 || p.struck)) act(p, inp); else if (p.struck && t > m.at + 0.12) act(p, inp); }
     else if (CAST.has(st)) { control = 0.25; if (spells.run(p)) free = true; else if (p.want) p.wantLeft = Math.max(p.wantLeft, 0.06); }
     else if (st === 'dodge') { control = 0; move.dodging(p); if (t >= DODGE.time) free = true; else if (t > 0.2 && p.want !== 'dodge') act(p, inp); }
-    else if (st === 'parry') { control = 0.9; p.stateTime = Math.min(p.stateTime, 0.19); block.hold(p); if (p.want && p.want !== 'parry') { if (act(p, inp)) block.lower(p); } else if (!inp.parry.down || !p.blocking) { block.lower(p); free = true; } }
+    else if (st === 'parry') { control = 0.9; p.stateTime = Math.min(p.stateTime, 0.19); if (!block.hold(p, dt)) { p.state = ''; setState(p, 'hurt'); } else if (p.want && p.want !== 'parry') { if (act(p, inp)) block.lower(p); } else if (!inp.parry.down || !p.blocking) { block.lower(p); free = true; } }
     else if (st === 'hurt') { control = 0.1; if (p.reel > 0) { p.reel -= dt; p.stateTime = Math.min(p.stateTime, 0.16); } else if (t >= 0.3) free = true; else if (t > 0.18 && p.want === 'dodge') act(p, inp); }
     else free = true;
     if (free && !FREE.has(p.state)) setState(p, 'idle');
     if (free) { if (mate.downed && inp.interact.down && mate.pos.distanceTo(p.pos) < 2.2) { setState(p, 'revive'); move.brake(p, dt); move.settle(p, dt); return; }
-      if (inp.parry.down && !p.blocking && !p.want && p.stamina > 25) { p.want = 'parry'; p.wantLeft = 0.05; } if (act(p, inp)) control = 0; else if ((p.state === 'interact' || p.state === 'build') && t < 0.4) control = 0.2; }
+      if (inp.parry.down && !p.blocking && !p.want && block.ready(p) && p.stamina > 30) { p.want = 'parry'; p.wantLeft = 0.05; } if (act(p, inp)) control = 0; else if ((p.state === 'interact' || p.state === 'build') && t < 0.4) control = 0.2; }
     if (!p.bow) { if (FREE.has(p.state) || free) move.steer(p, dt, control); else if (control) move.steer(p, dt, control, move.RUN * (p.blocking ? BLOCK.walk : 0.5)); }
     const leapt = move.jump(p, inp, dt, FREE.has(p.state) || (p.state === 'dodge' && p.stateTime > 0.3)), hard = move.settle(p, dt); if (leapt) setState(p, 'jump');
     if (p.state === 'ultimate') { // the power lifts them off the ground, and drops them when it is spent

@@ -20,7 +20,7 @@ export function createMelee(S) {
   }
   const spread = new THREE.Vector3();
   // A ribbon on the real blade, from wind-up to follow-through.
-  function ribbon(p, m) { const s = game.characters?.models?.[p.index]?.sockets; if (!s?.weapon || m.whip !== undefined) return; const o = { color: p.classId, width: 0.05 + m.weight * 0.03, life: 0.16 + m.weight * 0.03, gain: 1.5 }, a = fx.trail(s.weapon, o), b = m.twin && s.offhand ? fx.trail(s.offhand, o) : null, id = p.swingId = (p.swingId || 0) + 1; S.actors.add({ update: () => p.swingId !== id || p.move !== m || p.stateTime > m.at + 0.2, dispose() { a.stop(); b?.stop(); } }); }
+  function ribbon(p, m) { const s = game.characters?.models?.[p.index]?.sockets; if (!s?.weapon || m.whip !== undefined) return; const o = { color: p.classId, life: 0.13 + m.weight * 0.035, gain: 1.35 }, a = fx.trail(s.weapon, { ...o, grip: s.grip }), b = m.twin && s.offhand ? fx.trail(s.offhand, { ...o, grip: s.hand }) : null, id = p.swingId = (p.swingId || 0) + 1; S.actors.add({ update: () => p.swingId !== id || p.move !== m || p.stateTime > m.at + 0.2, dispose() { a.stop(); b?.stop(); } }); }
   // Runs one frame of a swing. Returns true when it is over.
   function swing(p, dt, move) {
     const m = moveOf(p), t = p.stateTime, before = t < m.at;
@@ -36,7 +36,7 @@ export function createMelee(S) {
     const W = WEAPONS[p.classId], pos = ghost?.pos || p.pos, yaw = ghost?.yaw ?? p.yaw, heavy = m.weight > 2; chest.set(pos.x, pos.y + 1.15, pos.z); draw(W, m, pos, yaw, side); let landed = 0, first = null;
     for (const e of game.entities.near(pos, m.reach + (ghost ? 1.2 : 0), 'enemy')) {
       if (Math.abs(e.pos.y - pos.y) > e.height + 1.2 || (flat(pos, e.pos) > e.radius + 0.4 && Math.abs(wrap(yawTo(pos, e.pos) - yaw)) > m.arc + 0.15)) continue;
-      const rip = !ghost && p.riposte > 0; const r = strike(e, p, m.dmg * scale * (rip ? 2.5 : 1), W.type, { knock: m.knock ?? 2, weight: rip ? 3 : m.weight, guard: (m.weight * 9 + (rip ? 26 : 0)) * (m.guard || 1) * (1 + p.charge) * (ghost ? 0.6 : 1), tag: ghost ? null : p.moveName, burst: W.burst, melee: true, ghost: !!ghost, from: pos }); if (r === 'miss') continue; landed++; first ||= e;
+      const rip = !ghost && p.riposte > 0; const r = strike(e, p, m.dmg * scale * (rip ? 2.5 : 1), W.type, { side: (m.whip !== undefined ? m.whip : (m.flip ? 1 : -1) * side) * (m.fx === 'thrust' ? 0 : 1), knock: (m.knock ?? 2) * (heavy ? 1.35 : 1.6), weight: rip ? 3 : m.weight, guard: (m.weight * 9 + (rip ? 26 : 0)) * (m.guard || 1) * (1 + p.charge) * (ghost ? 0.6 : 1), tag: ghost ? null : p.moveName, burst: W.burst, melee: true, ghost: !!ghost, from: pos }); if (r === 'miss') continue; landed++; first ||= e;
       if (!ghost) { S.arts.touch(p, e, m.dmg * scale); S.arts.landed(p, m.dmg * scale); }
       if (rip) { fx.burst('parry', tip.set(e.pos.x, e.pos.y + e.height * 0.6, e.pos.z)); e.stagger = Math.max(e.stagger || 0, 0.8); } if (W.soaks) status.soak(e, 4 * p.mod('soak')); if (heavy && !ghost) { S.perks.heavy(p, e); S.combo.resonate(p, e); } if (heavy) e.stagger = Math.max(e.stagger || 0, e.isBoss ? 0.12 : 0.6);
     }
@@ -58,10 +58,10 @@ export function createMelee(S) {
       if (w) fx.slash(chest, yaw, { color: W.color, radius: m.reach, arc: Math.min(2.8, arc), flip: w > 0, gain: 0.55, life: 0.34 }); return; }
     const big = m.weight > 2, style = W.type === 'spirit' ? 'shadow' : undefined; tip.copy(chest).setY(chest.y - 0.05);
     if (m.fx === 'thrust') { // a lance of light down the line of the spear, and the air it pushed aside
-      tip.x += s * 0.7; tip.z += c * 0.7; fx.shape('column', tip, { color: W.color, radius: 0.2 + m.weight * 0.07, height: m.reach + 0.5, pitch: Math.PI / 2, yaw, life: 0.2 + m.weight * 0.04, spin: 9, gain: 1.1 }); tip.x += s * (m.reach - 0.9); tip.z += c * (m.reach - 0.9); fx.shape('dome', tip, { color: W.color, radius: 0.7 + m.weight * 0.35, pitch: Math.PI / 2, yaw, life: 0.24, from: 0.15 }); fx.pierce(tip, yaw, { color: W.color, radius: 0.4 + m.weight * 0.3 }); return; }
-    const roll = (m.tilt || 0) * side, flip = (m.flip ? -1 : 1) * side < 0, arc = Math.min(2.9, m.arc * 1.15), life = 0.26 + m.weight * 0.06;
-    fx.shape('crescent', tip, { color: W.color, radius: m.reach, height: arc, from: 0.3 + m.weight * 0.07, yaw, roll, flip, life, gain: 1.05 }); if (style) fx.shape('crescent', tip, { style, color: W.color, radius: m.reach * 0.93, height: arc, from: 0.5, yaw, roll, flip, life: life * 1.35 });
-    if (big) { fx.shape('crescent', tip, { color: W.color, radius: m.reach * 0.82, height: arc * 0.9, from: 0.6, yaw, roll: roll + 0.16, flip, life: life * 1.3, delay: 0.03, gain: 0.7 }); fx.flash(tip, { color: W.color, power: 22, range: 8, life: 0.25, up: 0 }); }
+      tip.x += s * 0.7; tip.z += c * 0.7; fx.shape('column', tip, { color: W.color, radius: 0.1 + m.weight * 0.045, height: m.reach + 0.3, pitch: Math.PI / 2, yaw, life: 0.2 + m.weight * 0.04, spin: 9, gain: 1.1 }); tip.x += s * (m.reach - 0.9); tip.z += c * (m.reach - 0.9); if (big) fx.pierce(tip, yaw, { color: W.color, radius: 0.4 + m.weight * 0.3 }); return; }
+    const slim = big ? 0.86 : 0.7, roll = (m.tilt || 0) * side, flip = (m.flip ? -1 : 1) * side < 0, arc = Math.min(2.9, m.arc * 1.15), life = 0.26 + m.weight * 0.06;
+    fx.shape('crescent', tip, { color: W.color, radius: m.reach * slim, height: arc, from: 0.14 + m.weight * 0.06, yaw, roll, flip, life: life * 0.8, gain: 0.85 });
+    if (big && style) fx.shape('crescent', tip, { style, color: W.color, radius: m.reach * 0.8, height: arc, from: 0.4, yaw, roll, flip, life: life * 1.2 });
   }
   // Where a heavy meets the ground: earth thrown up in a ring, and the mark of whoever did it.
   function land(W, at, size) { const sort = W.type; fx.shape('crown', at, { style: 'shadow', color: 'stone', radius: 1.5 * size, height: 0.9 * size, life: 0.6, from: 0.3 }); if (sort === 'storm') { fx.ring(at, { kind: 'sear', color: W.color, radius: 1.6 * size, life: 5 }); fx.shape('column', at, { color: W.color, radius: 0.4 * size, height: 5, life: 0.28, spin: 6 }); } else if (sort === 'tide') S.blows.splash(at, 0.9 * size, { jet: 2 }); else if (sort === 'glass') fx.shape('dome', at, { style: 'glass', color: W.color, radius: 1.8 * size, life: 0.4 }); else fx.shape('crown', at, { style: 'shadow', color: W.color, radius: 1.2 * size, height: 1.7 * size, life: 0.7, from: 0.35 }); }
