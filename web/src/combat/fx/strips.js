@@ -7,7 +7,7 @@ attribute vec4 tan4; attribute float side; attribute vec4 col; attribute vec2 ru
 void main() {
   vec3 dir = cross(tan4.xyz, cameraPosition - position); float l = length(dir);
   vec3 p = position + (l > 1e-5 ? dir / l : vec3(0.0)) * side * tan4.w;
-  float near = smoothstep(0.9, 2.7, distance(cameraPosition, position)); vCol = vec4(col.rgb * near, col.a); vS = side; vRun = run; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+  float near = smoothstep(0.6, 2.0, distance(cameraPosition, position)); vCol = vec4(col.rgb * near, col.a); vS = side; vRun = run; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
 // Three looks. Light (solid 0): a hair-thin white-hot core that wanders, finer filaments beside it, a wide soft halo.
 // Water (solid up to 0.8): a rope of moving current, clear in the middle, foam tearing off its edges. Bone (above 0.8): ridged, cracked, lit from one side.

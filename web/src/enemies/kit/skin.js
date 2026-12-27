@@ -11,23 +11,25 @@ function detail() {
   }
   tex = new THREE.DataTexture(d, n, n); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true; tex.anisotropy = 8; tex.needsUpdate = true; return tex;
 }
+// Anything closer to a camera than `near` metres dissolves in that player's view only, so no creature can hide its target.
 // o: scale (detail per metre), glow colour, moss 0..1, mud (height in metres), bump
 export function skin(o = {}) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 });
-  const u = m.userData.u = { uDetail: { value: detail() }, uScale: { value: o.scale ?? 0.9 }, uGlow: { value: (o.glow || PALETTE.danger).clone() }, uGlowCore: { value: (o.core || PALETTE.sun).clone() }, uGain: { value: o.gain ?? GLOW.seam }, uPulse: { value: 1 }, uHit: { value: 0 }, uGone: { value: 0 }, uEdge: { value: 4 }, uMoss: { value: o.moss ?? 0.5 }, uMossCol: { value: PALETTE.moss.clone() }, uMud: { value: new THREE.Vector4(PALETTE.earth.r * 0.6, PALETTE.earth.g * 0.6, PALETTE.earth.b * 0.6, o.mud ?? 0.5) }, uBump: { value: o.bump ?? 0.03 }, uRim: { value: (o.rim || PALETTE.moon).clone().multiplyScalar(o.rimGain ?? 0.1) } };
+  const u = m.userData.u = { uDetail: { value: detail() }, uScale: { value: o.scale ?? 0.9 }, uGlow: { value: (o.glow || PALETTE.danger).clone() }, uGlowCore: { value: (o.core || PALETTE.sun).clone() }, uGain: { value: o.gain ?? GLOW.seam }, uPulse: { value: 1 }, uHit: { value: 0 }, uGone: { value: 0 }, uNear: { value: o.near ?? 1.5 }, uEdge: { value: 4 }, uMoss: { value: o.moss ?? 0.5 }, uMossCol: { value: PALETTE.moss.clone() }, uMud: { value: new THREE.Vector4(PALETTE.earth.r * 0.6, PALETTE.earth.g * 0.6, PALETTE.earth.b * 0.6, o.mud ?? 0.5) }, uBump: { value: o.bump ?? 0.03 }, uRim: { value: (o.rim || PALETTE.moon).clone().multiplyScalar(o.rimGain ?? 0.1) } };
   if (o.fur) { m.defines.FUR = ''; m.side = THREE.DoubleSide; }
   m.customProgramCacheKey = () => 'drowned-creature' + (o.fur ? '-fur' : '');
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aMat; attribute vec3 aRest; varying vec3 vMat; varying vec3 vRest; varying vec3 vRestN;\n#ifdef FUR\nattribute float aShell; varying float vShell;\n#endif').replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef FUR\nvShell = aShell;\n#endif\nvMat = aMat; vRest = aRest; vRestN = normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vMat; varying vec3 vRest; varying vec3 vRestN; uniform sampler2D uDetail; uniform float uEdge, uScale, uGain, uPulse, uHit, uGone, uMoss, uBump; uniform vec3 uGlow, uGlowCore, uMossCol, uRim; uniform vec4 uMud;
+      varying vec3 vMat; varying vec3 vRest; varying vec3 vRestN; uniform sampler2D uDetail; uniform float uNear, uEdge, uScale, uGain, uPulse, uHit, uGone, uMoss, uBump; uniform vec3 uGlow, uGlowCore, uMossCol, uRim; uniform vec4 uMud;
       #ifdef FUR
       varying float vShell;
       #endif
       vec3 cDetail(float k){ vec3 w = pow(abs(normalize(vRestN)), vec3(4.)); w /= w.x + w.y + w.z; vec3 p = vRest * k; return texture2D(uDetail, p.zy).rgb * w.x + texture2D(uDetail, p.xz).rgb * w.y + texture2D(uDetail, p.xy).rgb * w.z; }
       vec3 cNow; float cMoss;`)
       .replace('#include <color_fragment>', `#include <color_fragment>
+      { float away = smoothstep(uNear * .45, uNear, length(vViewPosition)); if (away < 1. && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) >= away) discard; }
       cNow = cDetail(uScale); vec3 cFine = cDetail(uScale * 3.7); float cH = cNow.r * .65 + cFine.b * .35;
       if (uGone > 0. && cH + cFine.r * .2 < uGone * 1.15) discard;
       #ifdef FUR
