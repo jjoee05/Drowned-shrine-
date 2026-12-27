@@ -2,6 +2,7 @@
 // Each shows its name on screen and sends 'combat:combo' { id, name, players }.
 import * as THREE from 'three';
 import { flat } from './util.js';
+import { makeGhost } from './spells/ghost.js';
 export const COMBOS = {
   thunderhead: { name: 'Thunderhead', pair: ['stormbinder', 'tidecaller'], how: 'Chain a foe soaked by the Tidecaller' },
   stormwolf: { name: 'Storm-Touched Wolf', pair: ['stormbinder', 'bonesinger'], how: 'Cast Chain near a spectral wolf' },
@@ -42,6 +43,8 @@ export function createCombos(game, S) {
     resonate(p, e) {
       heavies = heavies.filter((h) => game.time - h.t < 0.5); const m = heavies.find((h) => h.e === e && h.p !== p); heavies.push({ e, p, t: game.time }); if (!m || !e.alive) return; heavies = []; call('resonance'); const c = e.pos.clone(), q = other(p); time.slow(0.12, 0.42);
       game.players.forEach((k) => { game.cameras.shake(k.index, 0.8); game.input.rumble(k.index, 1, 420); k.mana = Math.min(k.maxMana, k.mana + 30); k.ult = Math.min(k.maxUlt, k.ult + 12); });
+      const bell = makeGhost(game, 'bell', 'gold', 1.35), low = c.y + Math.max(2.3, e.height * 1.05), a0 = Math.random() * 6; let t = 0, rung = false; S.stage.cue('toll', c, p);
+      S.actors.add({ update(dt) { t += dt; const d = Math.min(1, t / 0.09), hang = low + (1 - d) * (1 - d) * 11; bell.mesh.position.set(c.x, hang, c.z); const sw = Math.max(0, t - 0.09); bell.mesh.rotation.set(Math.sin(sw * 5.2) * 0.2 * Math.exp(-sw * 1.1), a0, 0); bell.fade(Math.min(1, t * 14) * Math.min(1, Math.max(0, 2.4 - t)) * 0.62); bell.tick(); if (d >= 1 && !rung) { rung = true; fx.ring(c, { color: 'gold', radius: 15, life: 1, gain: 2, width: 0.45 }); fx.burst('dust', c, { count: 3, scale: 2, spread: 2 }); } return t > 2.4; }, dispose() { fx.burst('heal', A.copy(c).setY(low + 2), { color: 'gold', count: 0.49, scale: 1.6 }); bell.dispose(); } });
       A.copy(c).y += 1.2; fx.burst('parry', A, { count: 1.4, scale: 1.3 }); fx.burst('heavy', A, { color: p.classId }); fx.burst('heavy', A, { color: q.classId }); fx.light(c, { color: 'safe', radius: 13, life: 1.4, gain: 0.35 });
       for (let i = 0; i < 6; i++) { A.set(c.x, c.y + 0.25 + i * 1.05, c.z); fx.halo(A, { color: i % 2 ? p.classId : q.classId, from: 0.6, radius: 4.6 - Math.abs(i - 1.5) * 0.7, life: 1.25 - i * 0.08, delay: i * 0.045, gain: 1.1 }); }
       for (let i = 0; i < 3; i++) time.after(0.08 + i * 0.2, () => { fx.ring(c, { color: i % 2 ? 'gold' : 'safe', radius: 7 + i * 3, life: 0.8, gain: 1.4 }); A.copy(c).y += 0.5; fx.burst('heal', A, { count: 0.49, scale: 1.8 }); fx.burst('heal', A, { count: 0.49, scale: 1.8 }); for (const f of game.entities.near(c, 5 + i * 2.5, 'enemy')) { S1(f, i % 2 ? q : p, f === e ? 34 : 18, i % 2 ? 'spirit' : 'physical', { knock: 7, weight: 2.4 }); f.stagger = Math.max(f.stagger || 0, f.isBoss ? 1.4 : 2.2); } });

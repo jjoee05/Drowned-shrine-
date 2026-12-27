@@ -10,6 +10,9 @@ Everything is plain data. Read it every frame if you like: it is reused, not reb
   - Input is already handled: prev and next move, `button` confirms. To drive it yourself: `choose(i, step)`, `confirm(i)`.
 - `game.base.wave`: null by day. At night `{ n, index, of, seconds, left, heart, warning, next: { in, paths, sides, types, count, surprise, champion }, hush: { left, wells }, champion: { name, hp } }`
 - `game.base.forecast()`: the coming night `{ n, count, types, champion, firstSide, reward }`. `game.base.heart`: `{ hp, maxHp, stage, name }`.
+- `game.base.cannon(i)`: null, or while manned `{ building, form, reload, power, target: {x, y, z}, radius, range, dist }`. `menu(i).use`: what Interact does here, `{ button, text, hold, share }`.
+- `game.base.heart` also has `ward`, `wardMax` and `pulse` (ready to use). `forecast().roads`: enemy kinds per side.
+- At tier 3 the cannon, spire and wall offer `upgrade:a` and `upgrade:b`. `stats(type, tier, form)` in `data.js` gives the numbers in use.
 - `BUILDINGS[id].tiers[n]` has costs and a plain sentence in `gives`. `costs.repair(b)`, `costs.sell(b)`. `relics.RELICS`, `relics.owned()`, `relics.worn(i)`.
 
 ## For enemies (job 6)
@@ -24,8 +27,15 @@ Only this folder adds essence and scrap (`rewards.js`, amounts in `economy.js`).
 
 `base:knock{pos,step,of}` a piece locks in, `base:raised base:upgraded base:repaired base:sold base:ruined{type}` `base:refused{player,item}` `base:choose{player,index}` `base:learned{player,path,level}` `base:relic{player,relic}`
 `base:warn{sides,seconds}` `base:wave{index,of,types}` `base:surprise{kind}` `base:hush{on,good}` `base:well{index}` `base:champion{name,enemy}` `base:heart{hp}` `base:toll{pos,tier}` `base:perfect`
+`base:cannon:charge base:cannon:fire base:cannon:hit{pos}` `base:manned{player,building,on}` `base:mend{player,on}` `base:ward{broken}` `base:pulse{player,pos}` `base:fortified{level}`
 `base:cast base:bite base:reel base:fish{fish,first}` `base:plant base:harvest{kind}`. `raid:won` also carries `perfect scrap essence flowers seconds`.
 
-## Balance
+## Drawing
 
-`node web/src/base/sim.mjs --economy` plays 60 raids per layout with weak, average and good pairs and prints the ten-region money table. It ends in `BALANCE OK` or says what is off. The game reads the same `data.js` and `raidplan.js`.
+Everything at home lives in one mesh per surface (`batch.js`). Each vertex has an owner and each owner a matrix in a small texture, so moving parts cost no extra draw calls. To add a thing: `bake()` its pieces, then `base.batch.add(baked, matrix, owner)`. Full detail near a player, light beyond about 15 m.
+
+## Tests
+
+- `node web/src/base/test.mjs` uses every feature of home and fails if anything is wrong.
+- `node web/src/base/play.mjs --kind=all --runs=3` plays real raids with two bots on real controls. **This is the judge of difficulty.** It also counts stuck raiders and wasted shells.
+- `node web/src/base/sim.mjs --economy` is the quick model, and prints the ten-region money table.
