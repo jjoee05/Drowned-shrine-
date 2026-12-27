@@ -42,5 +42,5 @@ export const spent = (type, tier) => BUILDINGS[type].tiers.slice(0, tier).reduce
 export const sellValue = (type, tier, hpShare = 1) => Math.floor(spent(type, tier) * 0.7 * (0.5 + 0.5 * hpShare)); // moving a building should cost a little, never sting
 export const repairCost = (type, tier, hpShare) => (hpShare >= 0.995 ? 0 : Math.max(1, Math.ceil(spent(type, tier) * 0.35 * (1 - hpShare))));
 // The shrine. Region clears set the stage; see stageOf.
-export const SHRINE = { hp: [320, 380, 450, 530, 620], regions: [0, 1, 3, 6, 9], names: ['The Broken Ring', 'The Ring Remembers', 'The Ring Turns', 'The Standing Court', 'The Shrine in Flower'] };
+export const SHRINE = { hp: [240, 300, 370, 450, 540], regions: [0, 1, 3, 6, 9], names: ['The Broken Ring', 'The Ring Remembers', 'The Ring Turns', 'The Standing Court', 'The Shrine in Flower'] };
 export const stageOf = (save) => { const n = (save.bossesDone || []).length; let s = 0; for (let i = 0; i < 5; i++) if (n >= SHRINE.regions[i]) s = i; return s + 1; };
