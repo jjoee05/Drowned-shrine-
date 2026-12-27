@@ -55,8 +55,8 @@ function fall(b, k, x, z, r, sec) { const y = ground(k, x, z); k.marks.mark('dis
 
 // Reflections of Vael climb out of the pool and run you down. Only the lanes are real.
 function* reflections(b, k, c) {
-  b.anim.to(K.drink, 0.8, ease.inOut); yield* k.wait(0.7); const n = b.phase > 2 ? 4 : 2 + (b.phase > 1); k.fx.ring(b.pos, { kind: 'puddle', color: 'moon', radius: 6, life: 2 });
-  for (let i = 0; i < n; i++) { const T = c.up[i % c.up.length], a = Math.random() * 6.283, R = b.arena - 2, x = b.home.x + Math.cos(a) * R, z = b.home.z + Math.sin(a) * R; k.warn({ pos: V.set(x, 0, z) }, T); k.ghost(x, z, Math.atan2(T.pos.x + T.vel.x * 0.4 - x, T.pos.z + T.vel.z * 0.4 - z), R * 2 - 3, 1.25 / Math.min(1.2, b.haste)); yield* k.wait(0.72 / b.haste); }
+  b.anim.to(K.drink, 0.8, ease.inOut); yield* k.wait(0.7); const n = b.phase > 2 ? 4 : 2 + (b.phase > 1); k.fx.ring(b.pos, { kind: 'puddle', color: 'waterDeep', radius: 6, life: 2 });
+  for (let i = 0; i < n; i++) { const T = c.up[i % c.up.length], a = Math.random() * 6.283, R = b.arena - 2, x = b.home.x + Math.cos(a) * R, z = b.home.z + Math.sin(a) * R; k.warn({ pos: V.set(x, 0, z) }, T); k.ghost(x, z, Math.atan2(T.pos.x + T.vel.x * 0.4 - x, T.pos.z + T.vel.z * 0.4 - z), R * 2 - 3, 1.25 / Math.min(1.2, b.haste)); yield* k.wait(1.25 / b.haste); }
   b.anim.to(null, 0.8); yield* k.wait(0.7);
 }
 function* kick(b, k, c) {
