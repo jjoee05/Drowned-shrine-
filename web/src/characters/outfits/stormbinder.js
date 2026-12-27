@@ -16,14 +16,14 @@ export function build({ S, J, K, cloth, tier }) {
     for (const q of [0.955, 0.995]) K.sleeve(n, { from: q, to: q + 0.018, ease: 0.0145, rows: 2, color: C.moon, kind: 'metal', glow: GLOW.seam * 0.55, sides: 14 });
   }
   const emb = (r, y) => (t, a, p) => (p.z < 0 ? [-p.x / r, (p.y - y) / r, 2] : [0, 9, 2]);
-  K.torso({ from: 0.94, to: 1.48, color: (t, a, p) => (p.z > 0 && Math.abs(p.x) < 0.022 * k ? coatDark : coat), ease: 0.014, emb: emb(0.115 * k, up(1.285)), wear: 0.05 });
-  K.torso({ from: 0.9, to: 1.07, color: coatDark, ease: 0.008 });
+  K.torso({ from: 1.0, to: 1.48, color: (t, a, p) => (p.z > 0 && Math.abs(p.x) < 0.022 * k ? coatDark : coat), ease: 0.014, emb: emb(0.115 * k, up(1.285)), wear: 0.05 });
+  K.torso({ from: 0.985, to: 1.07, color: coatDark, ease: 0.008 });
   // Collar: high at the back, open at the throat, ochre inside.
   for (const inn of [0, 1]) S.loft([[1.452, 0.082, 0.073, -0.016], [1.49, 0.077, 0.074, -0.02], [1.53, 0.086, 0.086, -0.026], [1.572, 0.1, 0.1, -0.032], [1.585, 0.101, 0.101, -0.033]].map(([h, w, d, z]) => ({ p: [0, up(h), z * k], w: (w - inn * 0.007) * k, h: (d - inn * 0.007) * k, dir: [0, 1, 0] })), { sides: 26, from: inn ? 2 * P - 0.55 : 0.55, to: inn ? 0.55 : 2 * P - 0.55, color: inn ? ochre : coat, wear: (t) => (t > 0.9 ? 0.7 : 0.05), skin: (t) => [[B.chest, 1 - 0.45 * t], [B.neck, 0.45 * t]], move: (p, t, a) => { const f = (1 + cos(a)) / 2; p.y -= t * f * 0.06 * k; p.z += t * f * 0.012; } });
   // Two coat halves with a vent at the back.
   const rest = (s) => (u, v) => { const a = s > 0 ? lerp(0.2, P + 0.12, u) : lerp(P - 0.12, 2 * P - 0.2, u), w = v ** 0.85, back = (1 - cos(a)) / 2, rx = lerp(0.152, 0.27, w) * k, rz = lerp(0.112, 0.25, w) * k; return [sin(a) * rx + s * back * v * 0.02, lerp(y0, up(hem), v), cos(a) * rz - 0.004 - back * v * 0.05 - (s > 0 ? 0 : 0.006)]; };
   for (const s of [1, -1]) {
-    const sh = cloth({ cols: 8, rows: 8, pins: 1, rest: rest(s), shell: true, carry: 0.55, shape: [70, 8], drag: 1.5, wind: 1, bones: (u, v) => { const front = Math.abs((s > 0 ? u : 1 - u) - 0) < 0.4 ? 1 : 0.4, th = 0.28 * front * step(0, 0.35, v); return [[B.hips, 1 - th], [s > 0 ? B.thighL : B.thighR, th]]; }, hits: [['thighL', 'shinL', 0.108, 0.088], ['shinL', 'footL', 0.09, 0.072], ['thighR', 'shinR', 0.108, 0.088], ['shinR', 'footR', 0.09, 0.072]] });
+    const sh = cloth({ name: 'coat', cols: 8, rows: 8, pins: 1, rest: rest(s), lean: 1, wind: 1, bones: (u, v) => { const front = Math.abs((s > 0 ? u : 1 - u) - 0) < 0.4 ? 1 : 0.4, th = 0.28 * front * step(0, 0.35, v); return [[B.hips, 1 - th], [s > 0 ? B.thighL : B.thighR, th]]; }, hits: [['hips', 'spine', 0.12], ['thighL', 'shinL', 0.108, 0.088], ['shinL', 'footL', 0.09, 0.072], ['thighR', 'shinR', 0.108, 0.088], ['shinR', 'footR', 0.09, 0.072]] });
     const r = S.rand, notch = Array.from({ length: 34 }, () => r()), cut = (u) => { const x = u * 32, i = Math.floor(x), f = x - i, a = notch[i], b = notch[i + 1] ?? a; return 1 - 0.05 * (a + (b - a) * f) - (a > 0.8 ? 0.13 * (1 - Math.abs(f - 0.5) * 2) : 0) - 0.05 * (0.5 + 0.5 * sin(u * 7 + s)); };
     const fold = (u, v) => 0.017 * k * step(0, 0.5, v) * sin(u * 26 + s) + 0.006 * sin(u * 61 + v * 5) * v;
     S.panel(sh, { nu: 46, nv: 13, hem: cut, fold, thick: 0.013, color: (u, v) => (v > 0.93 ? shade(coat, { l: -0.02, wash: C.earth, by: 0.25 }) : coat), lining: ochre, wear: (u, v) => step(0.82, 1.0, v / cut(u)) * 0.95 + (u < 0.02 || u > 0.98 ? 0.35 : 0) });

@@ -51,6 +51,12 @@ void tri(sampler2D A, sampler2D B, vec3 p, vec3 n, float tl, out vec4 a, out vec
   if(w.y>0.){ smp(A,B,p.xz/tl,k,s,t); a+=s*w.y; b+=t*w.y; q=(t.xy*2.-1.)/max(sqrt(max(1.-dot(t.xy*2.-1.,t.xy*2.-1.),.05)),.3); g+=vec3(q.x,0.,q.y)*w.y; }
   if(w.z>0.){ smp(A,B,p.xy/tl,k,s,t); a+=s*w.z; b+=t*w.z; q=(t.xy*2.-1.)/max(sqrt(max(1.-dot(t.xy*2.-1.,t.xy*2.-1.),.05)),.3); g+=vec3(q.x,q.y,0.)*w.z; } }
 `;
+// Anything between a player and their own camera is thinned with a fine dot pattern, so nobody is ever hidden.
+const FFADE = /* glsl */`
+#if defined(USE_FOG)&&!defined(GROUND)&&!defined(TRANSPARENT_GLASS)
+if(atm[8].w>.5){ vec3 pl=(atm[8].w<1.5?atm[10].xyz:atm[11].xyz)+vec3(0.,1.1,0.), ax=pl-cameraPosition; float L=length(ax); ax/=L; vec3 r=vFogWorld-cameraPosition; float t=dot(r,ax); if(t<L-.9&&vFogWorld.y>pl.y-.85){ float d=length(r-ax*t); float k=smoothstep(.45,1.05,d+max(0.,t-(L-1.6))*.6); if(k<fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard; } }
+#endif
+`;
 const FMAIN = /* glsl */`
 { vec3 p=vTP, n=normalize(vTN); vec4 a,b;
 #if GRAIN==1
@@ -122,12 +128,12 @@ export function createMaterials(getTex) {
     d.GRAIN = opts.grain === 'x' ? 1 : opts.grain === 'z' ? 2 : 0; d.NSTR = '1.0'; if (opts.glyph) d.GLYPHS = ''; Object.assign((m.defines ||= {}), d);
     const u = { texA: t.a, texB: t.b, mossA: getTex('moss').a, tile: { value: t.metres * (opts.scale || 1) }, metalK: { value: metal ? opts.metalness : K.metal || 0 }, mossAmt: { value: moss }, glyphAmt: { value: opts.glyph || 0 }, wetAmt: { value: opts.wet || 0 }, meanLum: { value: LUM[name] }, tint: { value: new THREE.Color(opts.color ?? 0xffffff) }, sway: { value: sway } };
     if (name === 'ground') { const r = getTex('stone'); u.rockA = r.a; u.rockB = r.b; }
-    m.userData.uniforms = u;
+    Object.defineProperty(m.userData, 'uniforms', { value: u, enumerable: false }); // job 3 reads the pictures from here
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, u);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VPARS).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + VMAIN);
       s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_pars_fragment>', '#include <clipping_planes_pars_fragment>\n' + FPARS)
-        .replace('#include <map_fragment>', '#include <map_fragment>\n' + FMAIN.replace('TRIW*n', local ? 'transpose(mat3(viewMatrix))*normalize(vNormal)' : 'n'))
+        .replace('#include <map_fragment>', '#include <map_fragment>\n' + (local && opts.unique ? '' : FFADE) + FMAIN.replace('TRIW*n', local ? 'transpose(mat3(viewMatrix))*normalize(vNormal)' : 'n'))
         .replace('#include <roughnessmap_fragment>', rough ? 'float roughnessFactor=clamp(roughness*(.7+.45*tRough),.04,1.);' : 'float roughnessFactor=clamp(tRough,.04,1.);')
         .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=tMetal;')
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + FNORM)

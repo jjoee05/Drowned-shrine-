@@ -5,9 +5,21 @@ import { passes } from './gpu.js';
 const AT_ONCE = 3, PATIENCE = 30000, pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
 export function createPreparer(game, renderer, noReflect) {
   const camera = new THREE.PerspectiveCamera(58, 1, 0.1, 900), dot = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }), held = new WeakSet(); camera.layers.enable(noReflect);
-  let run = 0; const api = { ready: false, slowest: [] };
+  let run = 0; const api = { ready: false, slowest: [], tick: 0 };
+  // A material shared by single, repeated and skinned objects makes three work out its settings again at every draw. Each kind gets its own copy
+  // of the shared surfaces (render.material), with the same pictures and settings. The same goes for the material that draws shadows.
+  const twins = new Map(), depth = {}, kindOf = (o) => (o.isInstancedMesh ? 'i' : o.isSkinnedMesh ? 's' : '') + (o.instanceColor ? 'c' : '') + (o.geometry?.attributes.color?.itemSize === 4 ? 'a' : '');
+  function split(o) {
+    if (!o.isMesh || Array.isArray(o.material)) return; const m = o.material, k = kindOf(o);
+    if (o.castShadow && k && !o.customDepthMaterial && !m.alphaTest && !m.alphaMap && !m.displacementMap) o.customDepthMaterial = depth[k[0]] ||= new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+    if (!m.userData.shared) return; const base = m.userData.base || m, key = base.uuid + k; if (!base.userData.first) { base.userData.first = k || '-'; return; } if (base.userData.first === (k || '-')) return;
+    if (!twins.has(key)) { const t = base.clone(); t.defines = { ...base.defines }; t.onBeforeCompile = base.onBeforeCompile; t.customProgramCacheKey = base.customProgramCacheKey; t.dispose = () => {}; t.userData = { shared: true, base }; twins.set(key, t); } o.material = twins.get(key);
+  }
+  // Bones are worked out once per picture, not once for each shadow, mirror and view.
+  const once = (o) => { const k = o.skeleton; if (!k || k.frugal) return; k.frugal = true; const work = k.update; let done = -1; k.update = function () { if (done === api.tick) return; done = api.tick; work.call(this); }; };
   function collect(extra) { // one example of every different combination of material and mesh
     const seen = new Map(), look = (o) => {
+      split(o); once(o);
       const list = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []; for (const m of list) {
         if (m.transparent && m.side === THREE.DoubleSide && !m.forceSinglePass) m.forceSinglePass = true; // otherwise built twice and drawn twice
         const a = o.geometry?.attributes || {}, k = [m.uuid, o.isInstancedMesh, !!o.instanceColor, o.isSkinnedMesh, !!a.color && a.color.itemSize, !!a.tangent, !!a.normal, !!o.geometry?.morphAttributes?.position, o.receiveShadow].join(); if (!seen.has(k)) seen.set(k, o); }

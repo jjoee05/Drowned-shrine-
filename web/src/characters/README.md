@@ -10,13 +10,13 @@
 - State `cannon`: both hands on two grips at 0.48 m apart, 1.08 m high, 0.5 m ahead. Set `player.recoil` to 1 and let it fall to 0 for the kick.
 - Within 3.2 m of each other the pair turn to one another and their emblems wake. `puzzle:solved`, `raid:won` and `level:complete` raise both weapons.
 - Four versions of each body, chosen just before each draw: full (own camera), about half (a partner within 5 m), light (beyond), and a rough one from `core/lod.js` for shadows and mirrors (1.6k to 2.6k). Worst pair, side by side at top tier: 65k triangles, 20 calls, everything counted.
-- Cloth: `carry` lets air move along with the body, `shell` keeps legs from ever crossing a skirt, `over` keeps an outer layer outside the one beneath.
+- Cloth is laid out afresh each frame from the pose, never simulated point by point: carried by its bones, tilted by speed, turning, wind and gravity within a fixed angle, then pushed out beyond the body. It cannot tear, and the frame rate does not matter. All settings are described at the top of `cloth.js`. `node web/src/characters/cloth-test.mjs` plays every state for every class at uneven frame rates and prints how far the body shows through. `strip.mjs` photographs a move as a strip, `bench.mjs` times `update()` in the real game.
 
 | File | What it holds |
 |---|---|
 | `rig.js` | 25 bones, two-bone IK for legs and arms |
 | `pose.js`, `moves.js`, `styles.js` | pose channels and blending, shared moves, each class's stance, attacks and spells |
-| `cloth.js` | particle sheets for coats, cloaks, sleeves, hair, ribbons |
+| `cloth.js` | sheets for coats, cloaks, sleeves, hair, ribbons |
 | `sculpt.js`, `body.js`, `outfits/` | geometry: lofts, panels, tufts; the shared body; each class |
 | `surface.js` | one material for a whole outfit, built on `render.material('cloth', { space: 'local' })` |
 | `model.js` | puts it together |

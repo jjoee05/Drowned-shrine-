@@ -5,7 +5,7 @@ import * as THREE from 'three';
 export const ATM_SIZE = 12;
 // vec4 slots: 0 sun direction, time | 1 colour of haze toward the sun, its strength | 2 haze colour, density | 3 height falloff, base height, start, limit
 // 4 water level, on, caustics, wet band | 5 water centre x z, half size x z | 6 water absorption rgb, cloud shadow | 7 water scatter rgb, sun power
-// 8 wind x z, gust, reflection pass | 9 sun colour rgb, cloud drift | 10 player 1 xyz, rim light | 11 player 2 xyz, rim light
+// 8 wind x z, gust, whose view this is (1, 2, or 0 for shadows and mirrors) | 9 sun colour rgb, cloud drift | 10 player 1 xyz, rim light | 11 player 2 xyz, rim light
 export const atm = new Float32Array(ATM_SIZE * 4);
 
 export const ATM_GLSL = /* glsl */`
@@ -55,6 +55,11 @@ export function installChunks() {
       #ifdef USE_FOG
       directLight.color*=atmCloudShadow(vFogWorld);
       #endif`);
+  // Soft contact shade under each traveller, at every quality level: without it they seem to float.
+  C.lights_fragment_end += `
+#if defined(USE_FOG)&&defined(STANDARD)&&!defined(USE_SKINNING)
+  { vec3 a=vFogWorld-atm[10].xyz, b=vFogWorld-atm[11].xyz; vec2 k=vec2(dot(a.xz,a.xz),dot(b.xz,b.xz)); vec2 h=vec2(1.)-smoothstep(vec2(.10),vec2(.45),abs(vec2(a.y,b.y))); vec2 g=(exp(-k*9.)*.55+exp(-k*2.2)*.28)*h; float s=(1.-g.x)*(1.-g.y); reflectedLight.indirectDiffuse*=s; reflectedLight.indirectSpecular*=s; reflectedLight.directDiffuse*=mix(1.,s,.45); }
+#endif`;
   // A cool edge of light on the travellers only, so they never sink into a dark place.
   C.lights_fragment_end += `
 #if defined(USE_FOG)&&defined(STANDARD)&&!defined(NO_RIM)
@@ -68,7 +73,19 @@ export function installChunks() {
 #else
  ${m.slice(head.length)}
 #endif`);
-  C.envmap_physical_pars_fragment = C.envmap_physical_pars_fragment.replace(/textureCubeUV\( envMap, envMapRotation \* worldNormal, 1\.0 \)/, 'vec4( bilinearCubeUV( envMap, envMapRotation * worldNormal, - 2.0 ), 1.0 )'); // the same single level, without testing for a second
+// Light from the sky, read from one small saved picture per mood: eight strips from mirror-sharp to fully soft, each a map of all directions.
+  // It replaces the general cube lookup, which was the largest single part of every standard shader and took the console's compiler longest.
+  C.cube_uv_reflection_fragment = ''; C.envmap_physical_pars_fragment = `#ifdef USE_ENVMAP
+vec3 skyStrip( vec3 d, float k ) { vec2 u = vec2( atan( d.x, d.z ) * .15915494 + .5, ( k + clamp( asin( clamp( d.y, -1., 1. ) ) * .31830989 + .5, .012, .988 ) ) * .125 ); vec3 c = textureLod( envMap, u, 0. ).rgb; return c * c * 8.; }
+vec3 getIBLIrradiance( const in vec3 normal ) { return PI * skyStrip( inverseTransformDirection( normal, viewMatrix ), 7. ) * envMapIntensity; }
+vec3 getIBLRadiance( const in vec3 viewDir, const in vec3 normal, const in float roughness ) { vec3 r = inverseTransformDirection( normalize( mix( reflect( - viewDir, normal ), normal, roughness * roughness ) ), viewMatrix ); float k = clamp( roughness, 0., 1. ) * 6.999, a = floor( k ); return mix( skyStrip( r, a ), skyStrip( r, min( a + 1., 7. ) ), k - a ) * envMapIntensity; }
+#endif`;
+  // Shadow edge: four comparisons blended by position, one texel soft.
+  { const S = C.shadowmap_pars_fragment, a = S.indexOf('float getShadow('), b = S.indexOf('vec2 cubeToUV(', a) ; if (a < 0 || b < 0) throw new Error('shadow shader changed'); C.shadowmap_pars_fragment = S.slice(0, a) + `float getShadow( sampler2D shadowMap, vec2 shadowMapSize, float shadowIntensity, float shadowBias, float shadowRadius, vec4 shadowCoord ) {
+ vec3 c = shadowCoord.xyz / shadowCoord.w; c.z += shadowBias; vec2 p = c.xy * shadowMapSize - .5, f = fract( p ), t = 1. / shadowMapSize, o = ( floor( p ) + .5 ) * t; if ( c.z > 1. ) return 1.;
+ vec4 d = vec4( unpackRGBAToDepth( textureLod( shadowMap, o, 0. ) ), unpackRGBAToDepth( textureLod( shadowMap, o + vec2( t.x, 0. ), 0. ) ), unpackRGBAToDepth( textureLod( shadowMap, o + vec2( 0., t.y ), 0. ) ), unpackRGBAToDepth( textureLod( shadowMap, o + t, 0. ) ) ); vec4 l = step( vec4( c.z ), d );
+ f = f * f * ( 3. - 2. * f ); return mix( 1., mix( mix( l.x, l.y, f.x ), mix( l.z, l.w, f.x ), f.y ), shadowIntensity ); }
+` + S.slice(b).replace(/^/, ''); }
   for (const s of Object.values(THREE.ShaderLib)) if (s.uniforms.fogColor) s.uniforms.atm = { value: atm };
   THREE.UniformsLib.fog.atm = { value: atm }; // for ShaderMaterials that merge UniformsLib.fog and set fog: true
 }

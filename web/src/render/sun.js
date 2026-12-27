@@ -20,7 +20,7 @@ export function createSun(game, moods) {
     },
     // Draws the shadow map on its own, with light versions of everything, before any picture is drawn. Nothing reaches the screen here.
     aim(i, renderer, lod, batch, every, frame) {
-      if (i > 0 && !split) return; if (!split && light.shadow.map && frame % every !== 0) return; place(centres[i]);
+      if (i > 0 && !split) return; if (!split && light.shadow.map && frame % every !== 1 % every) return; place(centres[i]);
       const draw = renderer.renderBufferDirect; renderer.renderBufferDirect = function (cam, ...a) { if (cam !== blind) draw.call(renderer, cam, ...a); };
       batch.use(2, null, centres[i], 0, 0, 0.005, HALF * 1.5); lod.use(centres[i], 0, 0, 0.09, 0.005); renderer.shadowMap.needsUpdate = true; try { renderer.setRenderTarget(dot); renderer.render(game.scene, blind); } finally { renderer.renderBufferDirect = draw; lod.back(); batch.back(); }
     },
