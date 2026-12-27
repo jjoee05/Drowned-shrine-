@@ -1,4 +1,4 @@
-// Fair warnings. Ember rings on the ground (job 4's shared warn ring) mean "get out"; a white star means "parry now".
+// Fair warnings. Ember rings on the ground (job 4's shared warn ring) mean "get out"; a white star means "block or dodge now".
 // The stars, eyes, lanterns and the moon's halo are glow sprites, drawn afresh each frame in one draw call.
 import * as THREE from 'three';
 import { PALETTE } from '../../core/art.js';
@@ -7,8 +7,8 @@ export function createMarks(game) {
   const quad = new THREE.InstancedBufferGeometry(); quad.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); quad.setIndex([0, 1, 2, 0, 2, 3]);
   const dp = new Float32Array(DOTS * 4), dc = new Float32Array(DOTS * 4), ap = new THREE.InstancedBufferAttribute(dp, 4).setUsage(THREE.DynamicDrawUsage), ac = new THREE.InstancedBufferAttribute(dc, 4).setUsage(THREE.DynamicDrawUsage); quad.setAttribute('aP', ap); quad.setAttribute('aC', ac); quad.instanceCount = 0;
   const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true, // alpha stays 0: pure light, and the frame's own alpha is left alone
-    vertexShader: 'attribute vec4 aP, aC; varying vec2 vQ; varying vec4 vC; void main(){ vQ = position.xy; vC = aC; vec4 mv = viewMatrix * vec4(aP.xyz, 1.); mv.xyz += normalize(-mv.xyz) * min(.25 + aP.w * .85, length(mv.xyz) * .6); float size = aC.a > .5 ? min(aP.w, length(mv.xyz) * .085) : aP.w; vC.rgb *= aC.a > .5 ? 1. : smoothstep(aP.w * .5, aP.w * 1.6, length(mv.xyz)); mv.xy += position.xy * size; gl_Position = projectionMatrix * mv; }',
-    fragmentShader: `varying vec2 vQ; varying vec4 vC; void main(){ float r = length(vQ), f = max(0., 1. - r); float g = vC.a > .5 ? (pow(max(0., 1. - abs(vQ.x)), 2.5) * smoothstep(.045, 0., abs(vQ.y)) + pow(max(0., 1. - abs(vQ.y)), 2.5) * smoothstep(.045, 0., abs(vQ.x))) * 1.5 + pow(f, 9.) * 2.2 : vC.a > .2 ? pow(f, 2.4) * smoothstep(.2, .36, r) * .75 : pow(f, 3.) * .5 + smoothstep(.2, .04, r) * .6; if (g < .003) discard; gl_FragColor = vec4(vC.rgb * g, 0.);
+    vertexShader: 'attribute vec4 aP, aC; varying vec2 vQ; varying vec4 vC; varying float vS; void main(){ vQ = position.xy; vC = aC; vS = aP.w; vec4 mv = viewMatrix * vec4(aP.xyz, 1.); mv.xyz += normalize(-mv.xyz) * min(.25 + aP.w * .85, length(mv.xyz) * .6); float size = aC.a > .5 ? min(aP.w, length(mv.xyz) * .085) : aP.w; vC.rgb *= aC.a > .5 ? 1. : smoothstep(aP.w * .5, aP.w * 1.6, length(mv.xyz)); mv.xy += position.xy * size; gl_Position = projectionMatrix * mv; }',
+    fragmentShader: `varying vec2 vQ; varying vec4 vC; varying float vS; void main(){ float r = length(vQ), f = max(0., 1. - r); float g = vC.a > .5 ? (pow(max(0., 1. - abs(vQ.x)), 2.5) * smoothstep(.045, 0., abs(vQ.y)) + pow(max(0., 1. - abs(vQ.y)), 2.5) * smoothstep(.045, 0., abs(vQ.x))) * 1.5 + pow(f, 9.) * 2.2 : vC.a > .2 ? pow(f, 2.4) * smoothstep(.35, 1.15, r * vS) * .75 : pow(f, 3.) * .5 + smoothstep(.2, .04, r) * .6; if (g < .003) discard; gl_FragColor = vec4(vC.rgb * g, 0.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }` });
@@ -26,7 +26,7 @@ export function createMarks(game) {
     return slots;
   }
   function cancel(slots) { if (slots) for (const i of slots) game.combat.fx?.move(i, AWAY); }
-  // star: 0 a glow, 1 a parry star, 0.4 a halo that leaves its middle dark.
+  // star: 0 a glow, 1 a warning star, 0.4 a halo that leaves its middle dark.
   function dot(p, size, c, gain = 1, star = 0) { if (nd >= DOTS) return; const i = nd++ * 4; dp[i] = p.x; dp[i + 1] = p.y; dp[i + 2] = p.z; dp[i + 3] = size; dc[i] = c.r * gain; dc[i + 1] = c.g * gain; dc[i + 2] = c.b * gain; dc[i + 3] = star; }
   // A star never fills more than about a twelfth of the view, however close the enemy is.
   // follow(out) may move the star with the weapon it warns about.

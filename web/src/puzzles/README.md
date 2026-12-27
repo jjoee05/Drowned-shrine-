@@ -12,3 +12,10 @@ Players stand on puzzle surfaces through `game.puzzles.floorAt(x, z)` (world hei
 `game.puzzles.action(i)` says what a button does for player `i` at a puzzle now: `{ b, t, s?, plain? }` or null, in the same shape as the interface uses.
 
 Events: `puzzle:progress { id, stage, of }` each time a stage is finished, `puzzle:solved { id }`, then about 5 s later `puzzles:seal { id, index, of, pos }` when the spark reaches the gate. `index` counts from 0 and `of` is how many seals the gate has. **Job 2:** light seal number `index` on that event. The spark aims 4.2 m above the ground at `level.exit`.
+
+## The Sky Engine (`types/engine.js`)
+
+One great machine per level, beside the route: marsh 24,-36, stair 52,3, hall 0,-7. It is not in `live`, lights no seal and never blocks the gate; reach it with `game.puzzles.engine`.
+Both players take an arm (Interact) and push the same way; the view swings with the arm, so left is always left. Stop on the bright mark, three times. The third mark walks away. One person alone cannot move it.
+The sky starts to turn as soon as the arms move: marsh day, dusk, night, then the great moon; stair dusk, night, then dusk again; hall moonlight, sunset, then full golden day in a place that has been dark for an age. Solved engines survive both players falling.
+Events: `engine:turn {k}` on each click of the dial, `engine:lock {n, x, z}` as mark n (0 to 2) locks, `engine:awake {x, z}` at the end. Sounds (`puzzles:sound`): take, drop, stuck, ratchet, lit, solved.

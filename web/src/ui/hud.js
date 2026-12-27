@@ -1,7 +1,8 @@
 // Each player's half: bars, magic, partner, warnings from off screen, and the one line that says what a button does here.
 import { icon, button } from './icons.js';
 import { classVars } from './style.js';
-const RINGS = 182.2, disc = (cls) => `<svg class="dc" viewBox="0 0 64 64"><circle cx="32" cy="32" r="31" class="bk"/><circle cx="32" cy="32" r="29" class="${cls}" stroke-dasharray="${RINGS}" transform="rotate(-90 32 32)"/></svg>`;
+import { lettering } from './letters.js';
+const RINGS = 182.2, disc = (cls) => `<svg class="dc" viewBox="0 0 64 64"><circle cx="32" cy="32" r="31" class="bk"/><path class="nt" d="M32 -5L35.500 -1L32 3L28.500 -1Z"/><circle cx="32" cy="32" r="29" class="${cls}" stroke-dasharray="${RINGS}" transform="rotate(-90 32 32)"/></svg>`;
 const RING = RINGS, MRING = 2 * Math.PI * 36, SLOTS = ['spell1', 'spell2'];
 export function createHud(S) {
   const { game, el, inp } = S, V = new game.THREE.Vector3(), root = el('div', 'layer', S.stage);
@@ -79,9 +80,9 @@ export function createHud(S) {
   function aim(q, p, w) { const c = game.base.cannon?.(p.index); if (!c?.target) return; V.set(c.target.x, c.target.y, c.target.z).project(game.cameras.rigs[p.index].camera); if (V.z > 1) return; q.sight.style.transform = `translate(${(V.x * 0.5 * w).toFixed(1)}px,${((-V.y * 0.5 + 0.06) * 1080).toFixed(1)}px)`; }
   // The coming night, before the bell is rung: who comes, from where, and what it pays.
   const NAMES = { husk: 'Husk', lanternfox: 'Lantern Fox', bogknight: 'Bog Knight', mirecaller: 'Mirecaller', wisp: 'Wisp', brasshound: 'Brasshound' };
-  const night = (f) => `<div class="nh">Night ${f.n}</div>${f.roads ? Object.entries(f.roads).map(([side, t]) => `<div class="nr road"><span>${side.replace(/^./, (c) => c.toUpperCase())}</span><span class="kinds">${Object.entries(t).map(([k, n]) => `${n} ${NAMES[k] || k}`).join("<br>")}</span></div>`).join('') : Object.entries(f.types || {}).map(([k, n]) => `<div class="nr"><span>${NAMES[k] || k.replace(/^./, (c) => c.toUpperCase())}</span><b>${n}</b></div>`).join('')}${f.champion ? `<div class="nr hot"><span>${f.champion}</span>${icon('drowned')}</div>` : ''}<div class="nf">First: the ${String(f.firstSide || 'dark').replace(/^the /, '')}</div>${f.reward ? `<div class="np"><span class="price es">${icon('essence')}+${f.reward.essence}</span><span class="price">${icon('scrap')}+${f.reward.scrap}</span></div>` : ''}`;
+  const night = (f) => `<div class="nh">${lettering('Night ' + (['one', 'two', 'three', 'four', 'five', 'six'][f.n - 1] || 'falls'))}</div>${f.roads ? Object.entries(f.roads).map(([side, t]) => `<div class="nr road"><span>${side.replace(/^./, (c) => c.toUpperCase())}</span><span class="kinds">${Object.entries(t).map(([k, n]) => `${n} ${NAMES[k] || k}`).join("<br>")}</span></div>`).join('') : Object.entries(f.types || {}).map(([k, n]) => `<div class="nr"><span>${NAMES[k] || k.replace(/^./, (c) => c.toUpperCase())}</span><b>${n}</b></div>`).join('')}${f.champion ? `<div class="nr hot"><span>${f.champion}</span>${icon('drowned')}</div>` : ''}<div class="nf">First: the ${String(f.firstSide || 'dark').replace(/^the /, '')}</div>${f.reward ? `<div class="np"><span class="price es">${icon('essence')}+${f.reward.essence}</span><span class="price">${icon('scrap')}+${f.reward.scrap}</span></div>` : ''}`;
   return {
-    root, halves, name(i, text) { const q = halves[i]; q.own.innerHTML = `${text}`; replay(q.own, 'in'); q.own.classList.remove('off'); q.ownLeft = 1.4; }, denied(i, slot) { replay(halves[i].slots[slot], 'no'); },
+    root, halves, name(i, text) { const q = halves[i]; q.own.innerHTML = lettering(text); replay(q.own, 'in'); q.own.classList.remove('off'); q.ownLeft = 1.4; }, denied(i, slot) { replay(halves[i].slots[slot], 'no'); },
     update(dt) {
       const w = S.w / 2; if (haven && (haven.left -= dt) <= 0) haven = null;
       game.players.forEach((p, i) => {

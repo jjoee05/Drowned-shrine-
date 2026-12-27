@@ -21,13 +21,15 @@ void main(){ float w = n(lp.xz*1.7 + vec2(time*.35, -time*.2))*.6 + n(lp.xz*4.1 
  float edge = smoothstep(.16, .0, abs(q.y - .93)*hw), skirt = smoothstep(1.22, .98, q.y); vec3 c = body*(.45 + 1.5*w*w) + rim*(edge*(.55 + .45*w) + .05*smoothstep(.62, .75, w)); c += burn*hot; gl_FragColor = vec4(c, (.95*smoothstep(.45, 1.05, q.x))*end*show*skirt); }
  #include <fog_fragment>
 }`;
-const TAKE = say('interact', 'Take the lantern'), DROP = say('interact', 'Set it down');
+const TAKE = say('interact', 'Take the lantern'), DROP = say('interact', 'Set it down'), LEFT = { t: 'Your spirit is still on the other side', plain: 1 };
 export default function shadow(game, spec, root) {
   const kit = createKit(game, spec, root), { rnd } = kit, stages = [0, 1, 2].map((s) => layout(rnd, s)); let stage = 0, phase = 'rise', clock = 0, solved = false;
   // ---- things made of stone
   const rockC = kit.mat('stone'), brass = kit.mat('brass'), seal = [kit.glow(PALETTE.safe, GLOW.hint), kit.glow(PALETTE.safe, GLOW.hint)];
   kit.mesh(merge([paving(0.5, 2.6, 3, rnd, 0, 0.92), paving(11.6, 13.2, 2, rnd, 0, 0.62)]), kit.mat('stone', { moss: 0.04 }), 0, 0, 0, { cast: false });
-  const ledge = (s) => { const g = [at(weather(block(LW * 2, H - 0.32, 3.4, 0.08, 2), 0.05, 0.7, 3 + s), 0, (H - 0.32) / 2, 0), at(weather(block(LW * 2 + 0.3, 0.3, 3.7, 0.06, 2), 0.025, 0.5, 8 + s), 0, H - 0.15, 0)]; for (const x of [-LW - 0.05, LW + 0.05]) g.push(at(post(H + 0.9, 0.24, 0.32, x + s + 9), x, 0, s * -1.65)); return merge(g); };
+  // laid stone, not one lump: four courses of worn blocks with open joints round a dark core
+  const courses = (seed) => { const g = [], T = H - 0.32, hs = [0.86, 0.66, 0.6, T - 2.12]; let y = 0, n = 0; hs.forEach((h, r) => { for (const [len, back, turn] of [[LW * 2, 1.7, 0], [LW * 2, -1.7, 0], [2.7, LW, 1], [2.7, -LW, 1]]) { let u = -len / 2; while (u < len / 2 - 0.01) { let w = 0.85 + ((seed * 31 + n * 47 + r * 13) % 23) / 23 * 0.75; if (len / 2 - u - w < 0.6) w = len / 2 - u; const out = Math.sign(back) * (Math.abs(back) - 0.16 + ((n * 29 + seed * 7) % 11) / 11 * 0.05), c = u + w / 2, b = weather(block(w - 0.035, h - 0.03, 0.36, 0.05, 1.2), 0.035, 0.45, seed * 40 + n); g.push(turn ? at(b, out, y + h / 2, c, Math.PI / 2) : at(b, c, y + h / 2, out)); u += w; n++; } } y += h; }); return g; };
+  const ledge = (s) => { const g = [at(new THREE.BoxGeometry(LW * 2 - 0.3, H - 0.4, 3.1), 0, (H - 0.32) / 2, 0), ...courses(3 + s), at(weather(block(LW * 2 + 0.3, 0.3, 3.7, 0.06, 2), 0.025, 0.5, 8 + s), 0, H - 0.15, 0)]; for (const x of [-LW - 0.05, LW + 0.05]) g.push(at(post(H + 0.9, 0.24, 0.32, x + s + 9), x, 0, s * -1.65)); return merge(g); };
   kit.mesh(merge([at(ledge(1), 0, 0, RZ), at(ledge(-1), 0, 0, -RZ)]), rockC, 0, 0, 0, { mirror: true });
   { const st = [], n = 9; for (let i = 0; i < n; i++) { const w = (RAMP1 - RAMP0) / n, h = H * (1 - (i + 0.5) / n); st.push(at(weather(block(w + 0.03, h, 2.1, 0.05, 2), 0.02, 0.5, 20 + i), RAMP0 + w * (i + 0.5), h / 2, 0, (rnd() - 0.5) * 0.05)); } const flip = merge(st.map((q) => at(q.clone(), 0, 0, 0, Math.PI))); kit.mesh(merge([at(merge(st), 0, 0, RZ), at(flip, 0, 0, -RZ)]), rockC); }
   const ringGeo = () => merge([at(new THREE.TorusGeometry(0.72, 0.035, 8, 48), 0, 0, 0, 0, Math.PI / 2), at(new THREE.TorusGeometry(0.5, 0.02, 8, 40, 4.6), 0, 0, 0, 0, Math.PI / 2), ...[0, 1, 2, 3, 4, 5].map((i) => at(new THREE.BoxGeometry(0.02, 0.02, 0.16), Math.cos(i * 1.047) * 0.61, 0, Math.sin(i * 1.047) * 0.61, 1.57 - i * 1.047))]);
@@ -85,6 +87,8 @@ export default function shadow(game, spec, root) {
     kit.tick(dt); rampPush(); timeU.value = kit.time; clock += dt; const T = stages[Math.min(stage, 2)].posts.length;
     posts.forEach((p, i) => { const go = i < T && phase !== 'fall', t = Math.min(1, Math.max(0, (clock - i * 0.22) / 1.5)); p.up = i < T ? (phase === 'rise' ? t : phase === 'fall' ? 1 - Math.min(1, clock / 0.9) : 1) : 0; const e = phase === 'fall' ? 1 - ease.in(1 - p.up) : ease.back(p.up); p.m.visible = p.up > 0.001; const loaded = go && kit.pl.some((l) => Math.abs(l.y - (H - p.sink)) < 0.25 && onCap(p, l.x, l.z)); p.weight = loaded && stage > 0 && !solved ? p.weight + dt : 0; p.sink = p.weight > 5 ? Math.min(1.35, p.sink + dt * 0.4) : Math.max(0, p.sink - dt * 0.9); p.m.position.y = (e - 1) * (H + 1) - p.sink + (p.weight > 4 && p.weight < 5 ? Math.sin(kit.time * 60) * 0.008 : 0); p.solid.off = p.up < 0.5; p.solid.top = H - p.sink; if (phase === 'rise' && t > 0 && !p.rose) { p.rose = true; kit.sound('stone', p.x, p.z, i); kit.fx('burst', 'dust', kit.toWorld(p.x, p.z, 0.1), { count: 1.6, scale: 1.5 }); } });
     if (phase === 'rise' && clock > 0.22 * T + 1.6) { phase = 'play'; } lampUpdate(dt); railUpdate(dt); stripUpdate(dt); mothUpdate(dt); const done = wispUpdate(dt);
+    // crossed with empty hands: say why nothing happened
+    if (phase === 'play' && !solved) { const z = -RZ * from(), far = wisps.some((w) => w.live && !w.done && w.by < 0); if (far) kit.pl.forEach((l, i) => { if (!kit.act[i] && l.y > H - 0.4 && Math.hypot(l.x, l.z - z) < 1.5) kit.act[i] = LEFT; }); }
     if (phase === 'play' && done >= NEED[stage] && !solved) { if (stage === 2) { solved = true; kit.celebrate(0, -RZ, 1); } else { phase = 'fall'; clock = 0; kit.fx('light', kit.toWorld(0, 0, H), { color: 'safe', radius: 9, life: 1.5 }); } }
     if (phase === 'fall' && clock > 1.1) { posts.forEach((p) => (p.rose = false)); set(stage + 1); }
   }
@@ -98,9 +102,9 @@ export default function shadow(game, spec, root) {
     run(6, () => { stand(1, -3.2, 5.4); stand(0, 0, RZ, H); return phase === 'play' && lamp.lit > 0.9; }); for (let k = 0; k < 4 && lamp.by !== 1; k++) { stand(1, lamp.x, lamp.z - 1); run(0.1); press(1, 'interact'); }
     for (let guard = 0; guard < 12 && !solved; guard++) {
       run(6, () => phase === 'play'); const st = stage, o = from(), done = () => solved || stage !== st || phase !== 'play';
-      if (st < 2) { run(2, () => { stand(0, 0, RZ * o, H); return wisps[0].by === 0; }); cross(0, carry(1), stages[st].links, st === 1); run(2, () => { stand(0, 0, -RZ * o, H); return done(); }); continue; }
-      if (!wisps.some((w) => w.done)) { run(2, () => { stand(0, 0, RZ, H); return wisps.some((w) => w.by === 0); }); cross(0, carry(1), stages[2].links, false); run(2, () => { stand(0, 0, -RZ, H); return wisps.some((w) => w.done); }); }
-      if (!wisps.some((w) => w.done)) continue; if (lamp.by === 1) { stand(1, 6, RZ - 2.2); press(1, 'interact'); } run(2, () => { stand(1, 0, RZ, H); stand(0, 0, -RZ + 1, H); return wisps.some((w) => w.by === 1); });
+      if (st < 2) { run(14, () => { stand(0, 0, RZ * o, H); return wisps[0].by === 0; }); cross(0, carry(1), stages[st].links, st === 1); run(2, () => { stand(0, 0, -RZ * o, H); return done(); }); continue; }
+      if (!wisps.some((w) => w.done)) { run(14, () => { stand(0, 0, RZ, H); return wisps.some((w) => w.by === 0); }); cross(0, carry(1), stages[2].links, false); run(2, () => { stand(0, 0, -RZ, H); return wisps.some((w) => w.done); }); }
+      if (!wisps.some((w) => w.done)) continue; if (lamp.by === 1) { stand(1, 6, RZ - 2.2); press(1, 'interact'); } run(14, () => { stand(1, 0, RZ, H); stand(0, 0, -RZ + 1, H); return wisps.some((w) => w.by === 1); });
       cross(1, () => {}, stages[2].links, false, (k) => { const want = nearestT(spots[k]); run(20, () => { const d = want - railT; stand(0, Math.abs(d) < 0.03 ? 0 : d > 0 ? 1.2 : -1.2, -RZ + 0.1, H); const s = stages[2].links[k].from; stand(1, s.x, s.z, Math.max(H - 0.5, floor(s.x, s.z))); return Math.abs(d) < 0.045 && Math.abs(railV) < 0.05; }); stand(0, 0, -RZ + 1, H); }); run(2, () => { stand(1, 0, -RZ, H); return solved; });
     } run(0.4);
   }
