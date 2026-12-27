@@ -19,10 +19,10 @@ export function createEngine(ctx) {
   const api = {
     ctx, load, store, live, notes, get count() { return count; }, get voices() { reap(live); reap(notes); return live.length + notes.length; },
     // semis shifts pitch, v picks a version, otherwise both vary a little so nothing repeats exactly.
-    play(name, { vol = 1, pan = 0, semis = null, v = null, delay = 0 } = {}) {
+    play(name, { vol = 1, pan = 0, semis = null, v = null, delay = 0, stretch = 0 } = {}) {
       const b = BANK[name], s = store[name]; if (!b || !s) return false; const t = ctx.currentTime; if (delay === 0 && t - (last[name] ?? -9) < b.gap) return false; if (vol * b.g < 0.006) return false;
       const buf = s[v ?? Math.floor(Math.random() * b.n)] || s.find(Boolean); if (!buf || !room(live, MAX_FX, b.pri)) return false; last[name] = t + delay;
-      const o = voice(buf, { vol: b.g * vol * (semis === null && b.n > 1 ? 0.88 + Math.random() * 0.24 : 1), pan, rate: semis !== null ? 2 ** (semis / 12) : b.n > 1 ? 0.95 + Math.random() * 0.1 : 1, at: t + delay, wet: b.wet, to: fx }); o.pri = b.pri; live.push(o); return true;
+      const o = voice(buf, { vol: b.g * vol * (semis === null && b.n > 1 ? 0.88 + Math.random() * 0.24 : 1), pan, rate: stretch ? buf.duration / stretch : semis !== null ? 2 ** (semis / 12) : b.n > 1 ? 0.95 + Math.random() * 0.1 : 1, at: t + delay, wet: b.wet, to: fx }); o.pri = b.pri; live.push(o); return true;
     },
     loop(name, pan = 0) { const b = BANK[name], buf = store[name]?.[0]; if (!buf) return null; const o = voice(buf, { vol: 0, pan, loop: true, to: fx, wet: 0.05, rate: 1 + pan * 0.03 }); return { set(v, tau = 0.8) { o.g.gain.setTargetAtTime(v * b.g, ctx.currentTime, tau); }, stop() { o.src.stop(); } }; },
     // One note of the score, from the nearest recording.
