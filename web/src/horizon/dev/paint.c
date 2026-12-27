@@ -59,7 +59,7 @@ static void terrain(void){
       for(int j=0;j<n;j++) for(int i=0;i<n;i++) h[j*n+i]+=(vnoise(i*.5f,j*.5f,lv)-.5f)*dx*.16f; }
     erode(n,dx,h,u,ERK,.45f,TANMAX,(int[]){90,26,10,4}[lv],lv?.5f:1.f); fprintf(stderr,"  erosion %d\n",n);
     if(n==G) break; grow(h,n,t); memcpy(h,t,4L*4*n*n); n*=2; }
-  H=h; FL=u; free(t); { float mx=0; for(int k=0;k<G*G;k++) mx=fmaxf(mx,H[k]); if(!(place==MARSH&&!layer)){ float k=topOf()/mx; fprintf(stderr,"  highest %.0f, scaled by %.2f\n",mx,k); for(int q=0;q<G*G;q++) if(H[q]>0) H[q]*=k; } }
+  H=h; FL=u; free(t); { float mx=0; for(int k=0;k<G*G;k++) mx=fmaxf(mx,H[k]); float k=topOf()/mx; fprintf(stderr,"  highest %.0f, scaled by %.2f\n",mx,k); for(int q=0;q<G*G;q++) if(H[q]>0) H[q]*=k; }
   // shape the finished ground: lakes, towers, cloud
   #pragma omp parallel for
   for(int j=0;j<G;j++) for(int i=0;i<G;i++){ float x=(i-G/2)*cell,z=(j-G/2)*cell; H[j*G+i]=finish(x,z,H[j*G+i]); }
