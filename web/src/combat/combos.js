@@ -12,8 +12,10 @@ export const COMBOS = {
   resonance: { name: 'Resonance', pair: null, how: 'Both land a heavy on the same foe within half a second' },
 };
 export function createCombos(game, S) {
-  const { fx, time, status } = S, said = {}, A = new THREE.Vector3(), B = new THREE.Vector3(), other = (p) => game.players[1 - p.index]; let heavies = [];
-  function call(id) { const c = COMBOS[id]; if (game.time - (said[id] ?? -99) < 1.2) return; said[id] = game.time; game.events.emit('combat:combo', { id, name: c.name }); game.events.emit('spell:combo', { id, name: c.name, players: [0, 1] }); }
+  const { fx, time, status } = S, said = {}, A = new THREE.Vector3(), B = new THREE.Vector3(), other = (p) => game.players[1 - p.index]; let heavies = [], jolt = 0;
+  // A boss feels every combo: its guard cracks, it staggers for a moment, and splinters of gold fly.
+  function call(id) { const boss = game.enemies.live.find((e) => e.isBoss && e.alive && e.pos.distanceTo(game.players[0].pos) < 45); if (boss && game.time - (jolt || -9) > 1.5) { jolt = game.time; S.arts.guard(boss, 110); boss.stagger = Math.max(boss.stagger || 0, 0.3); A.set(boss.pos.x, boss.pos.y + boss.height * 0.6, boss.pos.z); fx.burst('glass', A, { color: 'gold', count: 1.6, scale: 1.8 }); fx.burst('heavy', A, { color: 'gold', scale: 1.5 }); game.events.emit('combat:jolt', { target: boss, id }); }
+    const c = COMBOS[id]; if (game.time - (said[id] ?? -99) < 1.2) return; said[id] = game.time; game.events.emit('combat:combo', { id, name: c.name }); game.events.emit('spell:combo', { id, name: c.name, players: [0, 1] }); }
   const S1 = (e, p, dmg, type, o) => S.strike(e, p, dmg, type, o);
   return {
     // Soaked foes take the bolt twice, and it blows outward.
@@ -44,6 +46,6 @@ export function createCombos(game, S) {
       for (let i = 0; i < 6; i++) { A.set(c.x, c.y + 0.25 + i * 1.05, c.z); fx.halo(A, { color: i % 2 ? p.classId : q.classId, from: 0.6, radius: 4.6 - Math.abs(i - 1.5) * 0.7, life: 1.25 - i * 0.08, delay: i * 0.045, gain: 1.1 }); }
       for (let i = 0; i < 3; i++) time.after(0.08 + i * 0.2, () => { fx.ring(c, { color: i % 2 ? 'gold' : 'safe', radius: 7 + i * 3, life: 0.8, gain: 1.4 }); A.copy(c).y += 0.5; fx.burst('heal', A, { count: 0.49, scale: 1.8 }); fx.burst('heal', A, { count: 0.49, scale: 1.8 }); for (const f of game.entities.near(c, 5 + i * 2.5, 'enemy')) { S1(f, i % 2 ? q : p, f === e ? 34 : 18, i % 2 ? 'spirit' : 'physical', { knock: 7, weight: 2.4 }); f.stagger = Math.max(f.stagger || 0, f.isBoss ? 1.4 : 2.2); } });
     },
-    update() {}, clear() { heavies = []; for (const k in said) delete said[k]; },
+    update() {}, clear() { heavies = []; jolt = 0; for (const k in said) delete said[k]; },
   };
 }

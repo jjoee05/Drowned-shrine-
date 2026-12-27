@@ -3,27 +3,26 @@ import * as THREE from 'three';
 import { PALETTE as P, GLOW } from '../core/art.js';
 import { groundTextures } from './textures.js';
 import { U, HEAL_GLSL, patch, keep } from './shared.js';
-const TILE = 48;
 
 export function fieldTexture(F) { // r height, g path, b wetness, a grass
   const d = new Uint16Array(F.vx * F.vz * 4), h = THREE.DataUtils.toHalfFloat; for (let i = 0; i < F.vx * F.vz; i++) { d[i * 4] = h(F.H[i]); d[i * 4 + 1] = h(F.info[i * 4]); d[i * 4 + 2] = h(F.info[i * 4 + 1]); d[i * 4 + 3] = h(F.info[i * 4 + 2]); }
   const t = new THREE.DataTexture(d, F.vx, F.vz, THREE.RGBAFormat, THREE.HalfFloatType); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return keep(t);
 }
-export function fieldUniforms(F, tex) { return { tField: { value: tex }, uField: { value: new THREE.Vector4(F.x0, F.z0, F.vx, F.vz) }, uWater: { value: F.L.water } }; }
+export function fieldUniforms(F, tex) { return { tField: { value: tex }, uField: { value: new THREE.Vector4(F.x0, F.z0, F.vx, F.vz) }, uWater: { value: F.level ?? F.L.water } }; }
 
 export function terrainMaterial(F, fu, look = {}) {
   const T = groundTextures(), m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0 }), c = (x) => ({ value: x });
-  const G = P.grass.clone().lerp(P.gold, F.L.grassTint * 0.15), un = { tCol: c(T.col), tNor: c(T.nor), ...fu, uSeed: c(F.L.seed), uGrassA: c(P.leaf.clone().lerp(G, 0.45)), uGrassB: c(G), uEarth: c(P.earth), uRock: c(look.rock || P.stone), uRockD: c(P.stoneDark), uMoss: c(P.moss), uPave: c(look.paveColor || P.stone.clone().lerp(P.earth, 0.12)), uMossy: c(look.mossy ?? 1), uBare: c(look.grass === 0 ? 1 : 0), uPaved: c(look.paved ?? 0), uPaveL: c(look.hex ? 5 : 4), uPaveS: c(look.hex ? 0.17 : 0.27), uSeamCol: c(P.safe.clone().multiplyScalar(GLOW.seam)), uSeams: c(look.seams || 0), uTime: U.uTime, uWake: U.uWake, uHeal: U.uHeal, uRings: c((look.rings || []).concat(Array(6).fill(new THREE.Vector4(0, 0, 0, 0))).slice(0, 6)) };
-  return keep(patch(m, 'terrain3', (s) => {
+  const G = P.grass.clone().lerp(P.gold, F.L.grassTint * 0.15), un = { tCol: c(T.col), tNor: c(T.nor), ...fu, uSeed: c(F.L.seed), uGrassA: c(P.leaf.clone().lerp(G, 0.45)), uGrassB: c(G), uEarth: c(P.earth), uRock: c(look.rock || P.stone), uRockD: c(P.stoneDark), uMoss: c(P.moss), uPave: c(look.paveColor || P.stone.clone().lerp(P.earth, 0.12)), uMossy: c(look.mossy ?? 1), uBare: c(look.grass === 0 ? 1 : 0), uPaved: c(look.paved ?? 0), tNorm: c(look.normals), uFlat: c(look.own ? 0 : 1), uWall: c(look.wall || 0), uFlash: U.uFlash, uCer: c(P.ceramic), uBrass: c(P.brass), uPaveL: c(look.hex ? 5 : 4), uPaveS: c(look.hex ? 0.17 : 0.27), uSeamCol: c(P.safe.clone().multiplyScalar(GLOW.seam)), uSeams: c(look.seams || 0), uTime: U.uTime, uWake: U.uWake, uHeal: U.uHeal, uRings: c((look.rings || []).concat(Array(6).fill(new THREE.Vector4(0, 0, 0, 0))).slice(0, 6)) };
+  return keep(patch(m, 'terrain5', (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(position,1.0)).xyz; vWn = normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
-precision highp sampler2DArray; varying vec3 vWp; varying vec3 vWn; uniform sampler2DArray tCol, tNor; uniform sampler2D tField; uniform vec4 uField; uniform float uPaveL, uPaveS, uBare, uWater, uMossy, uPaved, uSeams, uTime, uWake, uSeed; uniform vec3 uGrassA, uGrassB, uEarth, uRock, uRockD, uMoss, uPave, uSeamCol; uniform vec4 uRings[6];
+precision highp sampler2DArray; varying vec3 vWp; varying vec3 vWn; uniform sampler2DArray tCol, tNor; uniform sampler2D tField; uniform vec4 uField; uniform sampler2D tNorm; uniform float uFlat, uPaveL, uPaveS, uBare, uWater, uMossy, uPaved, uSeams, uTime, uWake, uSeed; uniform vec3 uGrassA, uGrassB, uEarth, uRock, uRockD, uMoss, uPave, uSeamCol; uniform vec4 uRings[6];
 ${HEAL_GLSL}
-float gWet, gRough, gAo; vec3 gN; vec3 gSeam;
+float gWet, gRough, gAo, gMetal = 0.0; vec3 gPl = vec3(0.0); uniform float uWall, uFlash; uniform vec3 uCer, uBrass; vec3 gN; vec3 gSeam;
 vec4 lay(vec2 uv, float l){ return texture(tCol, vec3(uv, l)); }
 vec3 nrm(vec2 uv, float l){ return texture(tNor, vec3(uv, l)).xyz; }`)
       .replace('#include <map_fragment>', /* glsl */`
-vec2 p = vWp.xz; vec4 fd = texture2D(tField, (p - uField.xy + 0.5) / uField.zw); vec3 wn = normalize(vWn);
+vec2 p = vWp.xz; vec4 fd = texture2D(tField, (p - uField.xy + 0.5) / uField.zw); vec3 wt = texture2D(tNorm, (p - uField.xy + 0.5) / uField.zw).xyz; vec3 wn = normalize(mix(vWn, vec3(wt.x * 2.0 - 1.004, wt.y, wt.z * 2.0 - 1.004), uFlat));
 vec2 r1 = mat2(0.8, -0.6, 0.6, 0.8) * p; float macro = lay(r1 * 0.021, 2.0).g, mid = lay(p * 0.083 + 0.3, 3.0).b;
 float slope = 1.0 - wn.y; float far = smoothstep(18.0, 60.0, distance(cameraPosition, vWp));
 // turf
@@ -35,13 +34,13 @@ vec4 e0 = lay(p * 0.42, 1.0); e0.g *= smoothstep(0.4, 0.68, lay(p * 0.037 + 0.7,
 // rock, projected from the side so cliffs never stretch
 vec3 aw = pow(abs(wn), vec3(5.0)); aw /= aw.x + aw.y + aw.z; vec2 ux = vWp.zy * 0.22, uz = vWp.xy * 0.22, uy = p * 0.22;
 vec4 k0 = lay(ux, 2.0) * aw.x + lay(uz, 2.0) * aw.z + lay(uy, 2.0) * aw.y; vec4 k1 = lay(ux * 0.27 + 0.4, 2.0) * aw.x + lay(uz * 0.27, 2.0) * aw.z + lay(uy * 0.27, 2.0) * aw.y;
-float bed = sin(vWp.y * 2.4 + k1.r * 7.0 + p.x * 0.12) * 0.5 + 0.5; float kt = k0.r * 0.55 + k1.r * 0.45; vec3 rock = mix(uRockD, uRock * 1.12, smoothstep(0.15, 0.85, kt)) * (0.72 + 0.4 * bed) * mix(vec3(1.0), vec3(1.12, 1.0, 0.86), k1.g); vec3 nKx = nrm(ux, 2.0), nKz = nrm(uz, 2.0), nKy = nrm(uy, 2.0);
+float bed = sin(vWp.y * (1.3 + macro) + k1.r * 9.0 + p.x * 0.12) * 0.5 + 0.5; float kt = k0.r * 0.55 + k1.r * 0.45; vec3 rock = mix(uRockD, uRock * 1.12, smoothstep(0.15, 0.85, kt)) * (0.86 + 0.2 * bed * (0.4 + k1.b)) * (0.8 + 0.4 * lay(vWp.xz * 0.013 + vWp.y * 0.02, 3.0).b) * mix(vec3(1.0), vec3(1.12, 1.0, 0.86), k1.g); vec3 nKx = nrm(ux, 2.0), nKz = nrm(uz, 2.0), nKy = nrm(uy, 2.0);
 // moss
 vec4 m0 = lay(p * 0.55, 3.0); vec3 moss = mix(uMoss * 0.45, mix(uMoss, uGrassB, 0.35) * 1.15, m0.r) * (0.85 + 0.3 * macro); vec3 nM = nrm(p * 0.55, 3.0);
 // weights, sharpened by each layer's own height
 float wR = smoothstep(0.16, 0.34, slope + (k0.b - 0.5) * 0.16 + (macro - 0.5) * 0.1);
 float path = clamp(fd.g, 0.0, 1.0), wet = clamp(fd.b, 0.0, 1.0); float wE = max(smoothstep(0.3, 0.62, path + (e0.b - 0.4) * 0.5 - (g0.b - 0.4) * 0.35), smoothstep(0.35, 0.8, wet + (mid - 0.5) * 0.5));
-float bare = (1.0 - smoothstep(0.08, 0.35, fd.a)); float wM = uMossy * bare * smoothstep(0.42, 0.6, mid * 0.6 + macro * 0.5 + (m0.b - 0.5) * 0.3) * (1.0 - wE * 0.8);
+float kn = wR * 0.8 * (1.0 - far * 0.5); float bare = (1.0 - smoothstep(0.08, 0.35, fd.a)); float wM = uMossy * bare * smoothstep(0.42, 0.6, mid * 0.6 + macro * 0.5 + (m0.b - 0.5) * 0.3) * (1.0 - wE * 0.8);
 turf = mix(turf, earth * 0.8 + rock * 0.2, uBare); vec3 col = mix(turf, moss, clamp(wM, 0.0, 1.0)); vec3 nn = mix(mix(nT, nE, uBare), nM, wM); gRough = 0.95;
 col = mix(col, earth, wE); nn = mix(nn, nE, wE);
 // paving on paths, and on ringed courts: xz centre, radius, kind
@@ -55,40 +54,45 @@ pv = smoothstep(0.25, 0.6, pv + (v0.b - 0.5) * 0.45 - sunk * (0.25 + old * 0.75)
 gSeam = uSeamCol * ringLine * pv * uSeams * (0.35 + 0.65 * uWake) * (0.7 + 0.3 * sin(uTime * 0.8 + length(p) * 0.4));
 col = mix(col, col * 0.35, ringLine * pv * uSeams * 0.5);
 vec2 hl = healed(p); { vec2 vq = p * 0.55 + (vec2(mid, macro) - 0.5) * 1.6; float vn = abs(lay(vq * 0.12, 2.0).g - 0.5) * 2.0; float vein = smoothstep(0.075, 0.0, vn) * smoothstep(0.35, 0.6, mid); gSeam += uSeamCol * (hl.y * 0.55 + vein * hl.x * 0.55 * (0.7 + 0.3 * sin(uTime * 0.9 + p.x + p.y))); col = mix(col, col * vec3(0.86, 1.12, 0.92), hl.x * 0.7); }
+if (uWall > 0.0 && wR > 0.01) { // the machine's own walls: plates, brass trim, and bands of light that climb one level for each room woken
+ vec2 wx = vec2(vWp.z, vWp.y), wz = vec2(vWp.x, vWp.y); float side = aw.x / max(aw.x + aw.z, 1e-3); vec4 pl = mix(lay(wz * 0.12, 5.0), lay(wx * 0.12, 5.0), side); vec3 pnx = nrm(wx * 0.12, 5.0) * 2.0 - 1.0, pnz = nrm(wz * 0.12, 5.0) * 2.0 - 1.0; float along = mix(vWp.x, vWp.z, step(0.5, side));
+ float gone = smoothstep(0.54, 0.64, macro * 0.55 + mid * 0.3 + k1.r * 0.25 + (pl.a - 0.5) * 0.22) * uWall; float lv = (vWp.y - 2.3) / 3.9, fl = floor(lv + 0.5), dy = abs(lv - fl) * 3.9, onb = step(-0.5, fl) * step(fl, 3.5), fw = fwidth(vWp.y) * 1.2; float trim = (1.0 - smoothstep(0.24, 0.24 + fw, dy)) * onb, slot = (1.0 - smoothstep(0.075, 0.075 + fw, dy)) * onb;
+ vec3 plate = mix(uCer * 1.5, uCer * 3.6, pl.r) * (1.0 - pl.g * 0.7); plate = mix(plate, uBrass * (0.55 + 0.6 * k0.r), trim * (1.0 - slot)); plate = mix(plate, uCer * 0.5, slot); plate = mix(plate, moss * 0.8, smoothstep(0.6, 0.8, mid + (1.0 - smoothstep(0.0, 3.0, vWp.y)) * 0.25) * 0.7);
+ float keep = 1.0 - gone; float awake = smoothstep(fl * 0.25 + 0.02, fl * 0.25 + 0.24, uWake); float dash = step(0.16, fract(along * 0.42 + fl * 0.37)) * (0.75 + 0.25 * sin(along * 0.5 - uTime * 1.6 + fl)); gSeam += uSeamCol * slot * dash * keep * wR * (0.07 + 1.25 * awake + uFlash);
+ rock = mix(rock, plate, keep); gRough = mix(gRough, mix(0.42, 0.95, gone), wR); gMetal = trim * (1.0 - slot) * keep * wR * step(0.35, k0.r); kn *= mix(1.0, 0.0, keep); gPl = (vec3(0.0, pnx.y, pnx.x) * side + vec3(pnz.x, pnz.y, 0.0) * (1.0 - side)) * keep * wR * 0.7; }
 col = mix(col, rock, wR); // moss creeping over the top of rock
 float cap = wR * smoothstep(0.55, 0.78, wn.y + (k0.b - 0.5) * 0.5) * uMossy; col = mix(col, moss, cap * 0.85);
 // wet shore: darker and shinier, then the bed fades to deep colour
 float shore = 1.0 - smoothstep(0.0, 0.45, vWp.y - uWater + (e0.b - 0.5) * 0.25); gWet = max(shore, wet * wE * 0.45); col *= mix(1.0, 0.52, gWet); gRough = mix(gRough, 0.3, gWet * 0.85);
 col *= mix(0.86, 1.12, macro); gAo = mix(1.0, nn.z, 0.85);
-vec3 bn = vec3((nn.xy * 2.0 - 1.0), 0.0) * (1.0 - far * 0.6); float kn = wR * 0.8 * (1.0 - far * 0.5); vec3 pn = normalize(wn + vec3(bn.x, 0.0, bn.y) * 0.95 * (1.0 - wR)
-  + kn * (vec3(0.0, nKx.y * 2.0 - 1.0, nKx.x * 2.0 - 1.0) * aw.x + vec3(nKz.x * 2.0 - 1.0, nKz.y * 2.0 - 1.0, 0.0) * aw.z + vec3(nKy.x * 2.0 - 1.0, 0.0, nKy.y * 2.0 - 1.0) * aw.y)); gN = pn;
+vec3 bn = vec3((nn.xy * 2.0 - 1.0), 0.0) * (1.0 - far * 0.6); vec3 pn = normalize(wn + vec3(bn.x, 0.0, bn.y) * 0.95 * (1.0 - wR)
+  + gPl + kn * (vec3(0.0, nKx.y * 2.0 - 1.0, nKx.x * 2.0 - 1.0) * aw.x + vec3(nKz.x * 2.0 - 1.0, nKz.y * 2.0 - 1.0, 0.0) * aw.z + vec3(nKy.x * 2.0 - 1.0, 0.0, nKy.y * 2.0 - 1.0) * aw.y)); gN = pn;
 diffuseColor.rgb = col * gAo;`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRough;')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = gMetal;')
       .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(gN, 0.0)).xyz);')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += gSeam;');
   }, un));
 }
 
+// Right-triangle mesh over the whole field: big triangles where the ground is plain, small ones where it bends, and never a crack between them.
+// tol(edge distance) is the height error allowed, in metres.
+function rtin(F, tol, cut = 1e9) {
+  const n = Math.max(F.nx, F.nz) > 256 ? 512 : 256, w = n + 1, H = (x, z) => F.H[Math.min(F.vz - 1, z) * F.vx + Math.min(F.vx - 1, x)], err = new Float32Array(w * w), scale = new Float32Array(w * w);
+  for (let z = 0; z < w; z++) for (let x = 0; x < w; x++) scale[z * w + x] = x < F.vx && z < F.vz ? 1 / tol(F.info[(z * F.vx + x) * 4 + 3]) : 0.5;
+  const total = n * n * 2 - 2, parents = total - n * n;
+  for (let i = total - 1; i >= 0; i--) { let id = i + 2, ax = 0, ay = 0, bx = 0, by = 0, cx = 0, cy = 0; if (id & 1) bx = by = cx = n; else ax = ay = cy = n; while ((id >>= 1) > 1) { const mx = (ax + bx) >> 1, my = (ay + by) >> 1; if (id & 1) { bx = ax; by = ay; ax = cx; ay = cy; } else { ax = bx; ay = by; bx = cx; by = cy; } cx = mx; cy = my; }
+    const mx = (ax + bx) >> 1, my = (ay + by) >> 1, x3 = mx + my - ay, y3 = my + ax - mx, m = my * w + mx, e = Math.abs((H(ax, ay) + H(bx, by)) / 2 - H(mx, my)) * scale[m]; err[m] = Math.max(err[m], e); if (i < parents) err[m] = Math.max(err[m], err[((ay + cy) >> 1) * w + ((ax + cx) >> 1)], err[((by + cy) >> 1) * w + ((bx + cx) >> 1)]); void x3; void y3; }
+  const tiles = new Map(), T = 128, emit = (ax, ay, bx, by, cx, cy) => { const im = Math.min(F.vx - 1, ax), jm = Math.min(F.vz - 1, ay); if (F.info[(jm * F.vx + im) * 4 + 3] > cut) return; if ((ax >= F.nx && bx >= F.nx && cx >= F.nx) || (ay >= F.nz && by >= F.nz && cy >= F.nz)) return; if (Math.max(H(ax, ay), H(bx, by), H(cx, cy)) < F.L.water - 2.4 && F.L.style !== 'hall') return; const k = (Math.floor((ax + bx + cx) / 3 / T) << 8) | Math.floor((ay + by + cy) / 3 / T); let t = tiles.get(k); if (!t) tiles.set(k, (t = [])); t.push(ax, ay, bx, by, cx, cy); };
+  const walk = (ax, ay, bx, by, cx, cy) => { const mx = (ax + bx) >> 1, my = (ay + by) >> 1; if (Math.abs(ax - cx) + Math.abs(ay - cy) > 1 && err[my * w + mx] > 1) { walk(cx, cy, ax, ay, mx, my); walk(bx, by, cx, cy, mx, my); } else emit(ax, ay, bx, by, cx, cy); };
+  walk(0, 0, n, n, n, 0); walk(n, n, 0, 0, 0, n); return { tiles, H };
+}
 let caster = null; const casterMat = () => (caster ||= new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide, fog: false }));
 export function buildTerrain(F, mat, root) {
-  const g0 = new THREE.Group(), nor = (i, j, out) => { const q = (a, b) => F.H[Math.min(F.vz - 1, Math.max(0, b)) * F.vx + Math.min(F.vx - 1, Math.max(0, a))]; out.set(q(i - 1, j) - q(i + 1, j), 2, q(i, j - 1) - q(i, j + 1)).normalize(); }, n = new THREE.Vector3();
-  const index = (res) => { const w = TILE / res + 1, a = []; for (let j = 0; j < w - 1; j++) for (let i = 0; i < w - 1; i++) { const o = j * w + i; a.push(o, o + w, o + 1, o + 1, o + w, o + w + 1); } return new THREE.BufferAttribute(new Uint16Array(a), 1); };
-  const I = { 1: index(1), 2: index(2), 4: index(4) };
-  // Full detail only where the ground really bends: flat 4 m and 2 m blocks collapse to two triangles. Error stays under 1.2 cm where players walk.
-  const h0 = (a, b) => F.H[b * F.vx + a];
-  function flat(a, b, s) { const e = F.info[((b + s / 2) * F.vx + a + s / 2) * 4 + 3], tol = e < 1.5 ? 0.012 : Math.min(0.09, 0.02 + e * 0.004), p = h0(a, b), q = h0(a + s, b), r = h0(a, b + s), t = h0(a + s, b + s); for (let j = 0; j <= s; j++) for (let i = 0; i <= s; i++) { const u = i / s, v = j / s, y = u + v <= 1 ? p + (q - p) * u + (r - p) * v : t + (r - t) * (1 - u) + (q - t) * (1 - v); if (Math.abs(y - h0(a + i, b + j)) > tol) return false; } return true; }
-  function adapt(tx, tz) { const w = TILE + 1, out = [], quad = (i, j, s) => { const o = j * w + i; out.push(o, o + s * w, o + s, o + s, o + s * w, o + s * w + s); }, cut = (i, j, s) => { if (s === 1 || flat(tx + i, tz + j, s)) quad(i, j, s); else for (const [a, b] of [[0, 0], [s / 2, 0], [0, s / 2], [s / 2, s / 2]]) cut(i + a, j + b, s / 2); }; for (let j = 0; j < TILE; j += 4) for (let i = 0; i < TILE; i += 4) cut(i, j, 4); return new THREE.BufferAttribute(new Uint16Array(out), 1); }
-  for (let tz = 0; tz < F.nz; tz += TILE) for (let tx = 0; tx < F.nx; tx += TILE) {
-    let near = 1e9, low = 1e9; for (let j = 0; j <= TILE; j += 4) for (let i = 0; i <= TILE; i += 4) { const o = (tz + j) * F.vx + tx + i; near = Math.min(near, F.info[o * 4 + 3]); low = Math.max(low === 1e9 ? -1e9 : low, F.H[o]); }
-    if (low < F.L.water - 1.6) continue; // drowned out of sight
-    const res = near > 12 ? 4 : 1, w = TILE / res + 1, pos = new Float32Array(w * w * 3), nn = new Float32Array(w * w * 3);
-    for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) { const a = tx + i * res, b = tz + j * res, o = (j * w + i) * 3, ex = res > 1 ? (i === 0 ? -1 : i === w - 1 ? 1 : 0) : 0, ez = res > 1 ? (j === 0 ? -1 : j === w - 1 ? 1 : 0) : 0; const h = F.H[b * F.vx + a] - (ex || ez ? 0.35 : 0); pos[o] = F.x0 + a + ex; pos[o + 1] = h; pos[o + 2] = F.z0 + b + ez; nor(a, b, n); nn[o] = n.x; nn[o + 1] = n.y; nn[o + 2] = n.z; }
-    const g = keep(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setIndex(res === 1 ? adapt(tx, tz) : I[res]); g.computeBoundingSphere();
-    const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; g0.add(m);
-    if (F.L.style === 'cliff' && near < 14) { // cliffs cast through a coarse stand-in, sunk a little so it never shades itself
-      const c = TILE / 4 + 1, sp = new Float32Array(c * c * 3); for (let j = 0; j < c; j++) for (let i = 0; i < c; i++) { const a = tx + i * 4, b = tz + j * 4, o = (j * c + i) * 3; let h = 1e9; for (let q = -2; q <= 2; q += 2) for (let e = -2; e <= 2; e += 2) h = Math.min(h, F.H[Math.min(F.vz - 1, Math.max(0, b + q)) * F.vx + Math.min(F.vx - 1, Math.max(0, a + e))]); sp[o] = F.x0 + a; sp[o + 1] = h - 0.5; sp[o + 2] = F.z0 + b; }
-      const sg = keep(new THREE.BufferGeometry()); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); sg.setIndex(I[4]); const sm = new THREE.Mesh(sg, casterMat()); sm.castShadow = true; sm.matrixAutoUpdate = false; sm.name = 'caster'; g0.add(sm);
-    }
-  }
-  root.add(g0); return g0;
+  const mesh = (R, m, dy, name) => { for (const t of R.tiles.values()) { const at = new Map(), p = [], idx = []; for (let i = 0; i < t.length; i += 6) { const v = []; for (let k = 0; k < 3; k++) { const x = t[i + k * 2], z = t[i + k * 2 + 1], id = z * 1024 + x; let o = at.get(id); if (o === undefined) { o = p.length / 3; at.set(id, o); p.push(F.x0 + x, R.H(x, z) + dy, F.z0 + z); } v.push(o); } const [a, b, c] = v, up = (p[b * 3 + 2] - p[a * 3 + 2]) * (p[c * 3] - p[a * 3]) - (p[b * 3] - p[a * 3]) * (p[c * 3 + 2] - p[a * 3 + 2]); up > 0 ? idx.push(a, b, c) : idx.push(a, c, b); }
+    const g = keep(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(p.length).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(idx); g.computeBoundingSphere(); const o = new THREE.Mesh(g, m); o.name = name; o.matrixAutoUpdate = false; root.add(o); if (name === 'caster') { o.castShadow = true; g.userData.noLod = true; g.setDrawRange(0, 0); o.onBeforeShadow = () => g.setDrawRange(0, Infinity); o.onAfterShadow = () => g.setDrawRange(0, 0); } else o.receiveShadow = true; } };
+  mesh(rtin(F, (e) => (e < 1 ? 0.014 : e < 6 ? 0.03 + (e - 1) * 0.02 : Math.min(1.2, 0.13 + (e - 6) * 0.04)) * (e > 1.6 && F.L.style === 'cliff' ? 2.6 : 1)), mat, 0, 'terrain');
+  if (F.L.style === 'cliff') mesh(rtin(F, (e) => (e < 22 ? 1.7 : 60), 30), casterMat(), -0.9, 'caster'); // cliffs cast through a coarse, sunken stand-in
 }
+// Smooth normals live in a texture, so shading stays fine however few triangles carry it
+export function normalTexture(F) { const d = new Uint8Array(F.vx * F.vz * 4), q = (a, b) => F.H[Math.min(F.vz - 1, Math.max(0, b)) * F.vx + Math.min(F.vx - 1, Math.max(0, a))]; for (let j = 0; j < F.vz; j++) for (let i = 0; i < F.vx; i++) { const x = q(i - 1, j) - q(i + 1, j), z = q(i, j - 1) - q(i, j + 1), l = Math.hypot(x, 2, z), o = (j * F.vx + i) * 4; d[o] = 128 + x / l * 127; d[o + 1] = 2 / l * 255; d[o + 2] = 128 + z / l * 127; d[o + 3] = 255; } const t = new THREE.DataTexture(d, F.vx, F.vz); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return keep(t); }

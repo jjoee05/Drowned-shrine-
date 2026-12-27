@@ -8,7 +8,7 @@ import { storm } from './storm.js'; import { bone } from './bone.js'; import { g
 export function createSpells(game, S) {
   const live = [], hits = new Set(); S.kaleidos = new Set(); S.things = { all: new Set(), add(t) { this.all.add(t); return t; }, delete(t) { this.all.delete(t); }, find(kind, pos, r, not) { for (const t of this.all) if (t.kind === kind && t.owner !== not && flat(t.pos, pos) < r) return t; return null; } }; S.combo = createCombos(game, S); const hooks = S;
   S.actors = { add(a) { live.push(a); return a; } };
-  S.hand = (p, out) => out.set(p.pos.x + Math.sin(p.yaw) * 0.6, p.pos.y + 1.35, p.pos.z + Math.cos(p.yaw) * 0.6);
+  S.hand = (p, out) => p.palm ? out.copy(p.palm) : out.set(p.pos.x + Math.sin(p.yaw) * 0.6, p.pos.y + 1.35, p.pos.z + Math.cos(p.yaw) * 0.6);
   S.ahead = (p, yaw, d) => { const v = new THREE.Vector3(p.pos.x + Math.sin(yaw) * d, 0, p.pos.z + Math.cos(yaw) * d); v.y = game.world.heightAt(v.x, v.z); return v; };
   // Closest foe to straight ahead within a cone. Used by spells and the bow.
   S.aim = (p, yaw, range, cone = 0.9) => { let best = null, score = Infinity; for (const e of game.entities.near(p.pos, range, 'enemy')) { const off = Math.abs(wrap(yawTo(p.pos, e.pos) - yaw)); if (off > cone) continue; const s = flat(p.pos, e.pos) + off * 12; if (s < score) { score = s; best = e; } } return best; };

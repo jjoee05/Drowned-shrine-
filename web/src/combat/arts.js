@@ -6,7 +6,7 @@ export const FLOW = ['Still', 'Rising', 'Flood', 'Moon-tide'];
 const A = new THREE.Vector3(), B = new THREE.Vector3(), OPEN = 3.4, RALLY = 4;
 
 export function createArts(S) {
-  const { game, fx, time, status } = S, guardOf = (e) => { const s = status.of(e); if (s.guardMax === undefined) { s.guardMax = e.isBoss ? 170 : clamp(18 + e.maxHp * 0.55, 30, 110); s.guard = s.guardMax; s.calm = 0; s.open = 0; s.mark = 0; } return s; };
+  const { game, fx, time, status } = S, guardOf = (e) => { const s = status.of(e); if (s.guardMax === undefined) { s.guardMax = e.isBoss ? 170 : clamp(18 + e.maxHp * 0.45, 30, 130); s.guard = s.guardMax; s.calm = 0; s.open = 0; s.mark = 0; } return s; };
   const chest = (e, out = A) => out.set(e.pos.x, e.pos.y + e.height * 0.6, e.pos.z);
 
   // Guard is a second bar on every enemy. Empty it and they are open: helpless for a moment, and a heavy becomes a finisher.
@@ -20,11 +20,11 @@ export function createArts(S) {
   // One unmistakable ending per class.
   function finish(p, e) {
     const W = WEAPONS[p.classId], c = chest(e, new THREE.Vector3()), at = e.pos.clone(), top = e.height; e.fx.open = 0; time.slow(0.18, 0.4); game.cameras.shake(p.index, 0.7); game.input.rumble(p.index, 1, 260);
-    const dmg = e.isBoss ? 110 : 70 + e.maxHp * 0.4; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.18); p.rally = 0; p.mana = Math.min(p.maxMana, p.mana + 35); fx.burst('heal', A.copy(p.pos).setY(p.pos.y + 0.7), { count: 0.8 }); fx.burst('heavy', c, { color: W.color, scale: 1.3 }); fx.light(at, { color: p.classId, radius: 8, life: 0.7 });
+    const dmg = e.isBoss ? 110 : 70 + e.maxHp * 0.4; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.12); p.rally = 0; p.mana = Math.min(p.maxMana, p.mana + 35); fx.burst('heal', A.copy(p.pos).setY(p.pos.y + 0.7), { count: 0.8 }); fx.burst('heavy', c, { color: W.color, scale: 1.3 }); fx.light(at, { color: p.classId, radius: 8, life: 0.7 });
     if (p.classId === 'stormbinder') { for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.4; A.set(at.x + Math.cos(a) * 3.4, at.y + 0.1, at.z + Math.sin(a) * 3.4); B.copy(A).y += 5.5; fx.beam(B, c, { color: 'stormbinder', width: 0.22, jitter: 0.5, branches: 2, life: 0.4, gain: 2 }); fx.beam(A, c, { color: 'stormbinder', width: 0.12, jitter: 0.4, life: 0.5 }); } fx.ring(at, { kind: 'scorch', color: 'stormbinder', radius: 3, life: 6 }); }
-    if (p.classId === 'bonesinger') { for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283; A.set(at.x + Math.cos(a) * 2.6, at.y + 0.1, at.z + Math.sin(a) * 2.6); B.set(at.x + Math.cos(a + 0.7) * 0.4, at.y + top * 1.3, at.z + Math.sin(a + 0.7) * 0.4); fx.beam(A, B, { color: 'bone', width: 0.24, solid: 0.95, bend: 1.5, life: 0.9, gain: 0.8 }); fx.burst('dust', A, { count: 0.5 }); } fx.burst('feather', c, { count: 3 }); }
+    if (p.classId === 'bonesinger') { for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283; A.set(at.x + Math.cos(a) * 1.9, at.y - 0.2, at.z + Math.sin(a) * 1.9); B.set(at.x + Math.cos(a + 0.7) * 0.25, at.y + top * 1.25, at.z + Math.sin(a + 0.7) * 0.4); const f = A.clone(), t = B.clone(); time.after(i * 0.022, () => { fx.beam(f, t, { color: 'bone', width: 0.2, solid: 0.95, bend: 1.5, tusk: 1, grow: 0.2, life: 1.1, gain: 0.85 }); fx.burst('dust', f, { count: 0.5 }); }); } fx.burst('feather', c, { count: 3 }); }
     if (p.classId === 'glasswright') for (let i = 0; i < 7; i++) time.after(i * 0.035, () => { fx.slash(c, p.yaw + (i - 3) * 0.5, { color: 'glasswright', radius: 2.6 + top * 0.3, arc: 1.7, tilt: i * 0.9, flip: i % 2, life: 0.36, gain: 1.5 }); fx.burst('glass', c, { count: 0.7, scale: 1.3 }); });
-    if (p.classId === 'tidecaller') { for (let i = 0; i < 5; i++) { const a = i * 1.257; A.set(at.x + Math.cos(a) * 1.5, at.y, at.z + Math.sin(a) * 1.5); B.set(at.x - Math.cos(a) * 0.6, at.y + top + 2.6, at.z - Math.sin(a) * 0.6); fx.beam(A, B, { color: 'tidecaller', width: 0.34, solid: 0.7, bend: 2, life: 0.8 }); } fx.burst('tide', c, { count: 4, scale: 1.7 }); fx.ring(at, { kind: 'puddle', color: 'water', add: 0.15, radius: 4, life: 5 }); for (const q of game.entities.near(at, 5, 'enemy')) status.soak(q, 6); }
+    if (p.classId === 'tidecaller') { for (let i = 0; i < 5; i++) { const a = i * 1.257; A.set(at.x + Math.cos(a) * 1.5, at.y, at.z + Math.sin(a) * 1.5); B.set(at.x - Math.cos(a) * 0.6, at.y + top + 2.6, at.z - Math.sin(a) * 0.6); const f = A.clone(), t = B.clone(); time.after(i * 0.03, () => { fx.beam(f, t, { color: 'tidecaller', width: 0.26, solid: 0.6, bend: 2, tusk: 1, grow: 0.28, life: 0.95 }); fx.beam(f, t, { color: 'tidecaller', width: 0.5, bend: 2, tusk: 1, grow: 0.28, life: 0.8, gain: 0.35 }); fx.burst('mistsplash', f); }); } fx.burst('tide', c, { count: 4, scale: 1.7 }); fx.ring(at, { kind: 'puddle', color: 'water', add: 0.15, radius: 4, life: 5 }); for (const q of game.entities.near(at, 5, 'enemy')) status.soak(q, 6); }
     S.strike(e, p, dmg, W.type, { knock: 9, weight: 3, burst: W.burst, noGuard: true, tag: 'finisher' }); for (const q of game.entities.near(at, 4.5, 'enemy')) if (q !== e) { S.strike(q, p, 16, W.type, { knock: 6, weight: 1.4, burst: W.burst, tag: 'finisher' }); guard(q, 14); } game.events.emit('combat:finisher', { player: p, target: e });
   }
 
@@ -34,7 +34,9 @@ export function createArts(S) {
     A.copy(p.pos).y += 1; fx.burst('parry', A, { color: p.classId, count: 0.5 }); fx.ring(p.pos, { color: p.classId, radius: 3.5, life: 0.6 }); fx.halo(A, { kind: 'shock', color: p.classId, radius: 2.4, life: 0.5 }); game.input.rumble(p.index, 0.4, 90); game.events.emit('combat:slip', { player: p, source: hit.source });
   }
   const damage = game.entities.damage; // wrapped, not replaced: it only listens for dodged hits
-  game.entities.damage = (t, h) => { const early = t.kind === 'player' && t.state === 'dodge' && t.stateTime < 0.24 && t.alive && !t.downed && t.invuln > 0 && h.source?.team === 'enemy', r = damage(t, h); if (early && r === 'miss') perfectDodge(t, h); return r; };
+  // The Bonesinger wears bone and hide, and stands still to shoot: she takes a little less.
+  const TOUGH = { bonesinger: 0.82, glasswright: 0.94 };
+  game.entities.damage = (t, h) => { if (t.kind === 'player' && TOUGH[t.classId] && !h.eased) h = { ...h, amount: h.amount * TOUGH[t.classId], eased: true }; const early = t.kind === 'player' && t.state === 'dodge' && t.stateTime < 0.24 && t.alive && !t.downed && t.invuln > 0 && h.source?.team === 'enemy', r = damage(t, h); if (early && r === 'miss') perfectDodge(t, h); return r; };
 
   // Using different moves raises flow. Repeating yourself lets it drain, and being hit costs a level.
   function flow(p, tag) {
@@ -49,15 +51,15 @@ export function createArts(S) {
     if (p.classId === 'stormbinder') { let n = 0; for (const q of game.entities.near(e.pos, 5.5, 'enemy')) { if (q === e || n++ > 1) continue; chest(e, A); chest(q, B); fx.beam(A, B, { color: 'stormbinder', width: 0.12, jitter: 0.4, branches: 1 }); S.strike(q, p, 7, 'storm', { knock: 0.5, weight: 0.7 }); } guard(e, 6); }
     else if (p.classId === 'bonesinger') { const y = p.yaw; time.after(0.22, () => { if (!e.alive) return; chest(e); fx.slash(A, y + 2.4, { color: 'bonesinger', radius: 1.7, arc: 1.2, tilt: 0.9, life: 0.3 }); fx.burst('feather', A, { count: 0.5 }); S.strike(e, p, 8, 'spirit', { knock: 1, weight: 0.8, burst: 'spirit' }); status.mark(e, 2.5); }); }
     else if (p.classId === 'glasswright') { const y = p.yaw; time.after(0.3, () => { if (!e.alive) return; chest(e); fx.slash(A, y, { color: 'glasswright', radius: 2, arc: 1.5, tilt: -0.7, life: 0.3 }); S.strike(e, p, power * 0.45, 'glass', { knock: 1, weight: 0.8, burst: 'glass' }); }); }
-    else for (const q of game.players) if (!q.downed && flat(q.pos, p.pos) < 14) { q.hp = Math.min(q.maxHp, q.hp + 2.5); fx.burst('heal', A.copy(q.pos).setY(q.pos.y + 0.6), { count: 0.14 }); }
+    else for (const q of game.players) if (!q.downed && flat(q.pos, p.pos) < 14) { q.hp = Math.min(q.maxHp, q.hp + 1.1); fx.burst('heal', A.copy(q.pos).setY(q.pos.y + 0.6), { count: 0.14 }); }
   }
 
   for (const p of game.players) Object.assign(p, { rally: 0, rallyLeft: 0, flow: 0, recent: [], touch: 0, touchHits: 0, slipped: false, weave: 0 });
   return {
     guard, isOpen, openFoe, finish, flow, level, touch,
     // Half of what you lose can be won back by hitting something soon.
-    hurt(p, amount) { p.rally = Math.min(p.maxHp - p.hp, amount * 0.6 + p.rally * 0.4); p.rallyLeft = RALLY; const was = level(p); p.flow = Math.max(0, p.flow - 1); p.weave = 0; if (level(p) !== was) game.events.emit('combat:flow', { player: p, level: level(p), name: FLOW[level(p)] }); },
-    landed(p, amount) { if (p.rally > 0) { const back = Math.min(p.rally, 2 + amount * 0.3); p.rally -= back; p.hp = Math.min(p.maxHp, p.hp + back); fx.burst('heal', A.copy(p.pos).setY(p.pos.y + 0.9), { count: 0.12 }); } },
+    hurt(p, amount) { p.rally = Math.min(p.maxHp - p.hp, amount * 0.5 + p.rally * 0.4); p.rallyLeft = RALLY; const was = level(p); p.flow = Math.max(0, p.flow - 1); p.weave = 0; if (level(p) !== was) game.events.emit('combat:flow', { player: p, level: level(p), name: FLOW[level(p)] }); },
+    landed(p, amount) { if (p.rally > 0) { const back = Math.min(p.rally, 1.5 + amount * 0.25); p.rally -= back; p.hp = Math.min(p.maxHp, p.hp + back); fx.burst('heal', A.copy(p.pos).setY(p.pos.y + 0.9), { count: 0.12 }); } },
     player(p, dt) { p.flow = Math.max(0, p.flow - dt * (p.recent.length ? 0.1 : 0.2)); p.rallyLeft -= dt; if (p.rallyLeft <= 0) p.rally = Math.max(0, p.rally - 14 * dt); p.touch = Math.max(0, p.touch - dt); p.weave = Math.max(0, p.weave - dt); if (p.state !== 'dodge') p.slipped = false; },
     update(dt) { for (const e of game.entities.list) { const s = e.fx; if (e.team !== 'enemy' || !s || s.guardMax === undefined) continue; if (s.open > 0) { s.open -= dt; s.mark -= dt; if (s.mark <= 0) { s.mark = 0.09; A.set(e.pos.x, e.pos.y + e.height + 0.45, e.pos.z); fx.burst('aura', A, { color: 'gold', count: 1, scale: 0.9 }); } if (s.open <= 0) s.calm = 0; } else if ((s.calm -= dt) <= 0) s.guard = Math.min(s.guardMax, s.guard + s.guardMax * 0.22 * dt); } },
     reset(p) { Object.assign(p, { rally: 0, rallyLeft: 0, flow: 0, touch: 0, touchHits: 0, weave: 0, slipped: false }); p.recent.length = 0; },

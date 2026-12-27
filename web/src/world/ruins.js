@@ -1,6 +1,6 @@
 // The ruins kit: old-world shapes lean, taper and break; machine shapes are exact arcs, half swallowed by the ground.
 import { rng, noise } from '../core/art.js';
-import { box, sweep, arc, lathe, rock, V } from './kit.js';
+import { box, tread, sweep, arc, lathe, rock, V } from './kit.js';
 const TAU = Math.PI * 2;
 export function ruins(ctx, B) {
   const { F, L, colliders } = ctx, r = rng(L.seed * 7 + 1), R = (a, b) => a + (b - a) * r(), y = (x, z) => F.heightAt(x, z), block = (w, h, d, j = 0.05) => box(w, h, d, Math.min(0.07, h * 0.18), j, r);
@@ -17,7 +17,7 @@ export function ruins(ctx, B) {
   K.column = (x, z, h, rad, broken = 0, lean = 0) => { if (onPath(x, z, rad * 1.35 + 0.3)) return 0;
     const y0 = F.ground(x, z) - 0.25, top = broken ? h * (1 - broken * R(0.45, 0.8)) : h; B.push(x, y0, z, r() * TAU, lean, lean * 0.5);
     B.add('stone', block(rad * 2.9, 0.5, rad * 2.9), 0, 0.2, 0); B.add('stone', lathe([[rad * 1.35, 0.4], [rad * 1.38, 0.62], [rad * 1.12, 0.78], [rad * 1.02, 0.95]], 20));
-    let at = 0.9; while (at < top - 0.2) { const d = Math.min(R(1.1, 1.7), top - at), k = 1 - at / h * 0.16, e = 0.045; B.add('stone', lathe([[rad * k - e, 0], [rad * k, e], [rad * k * 0.985, d - e], [rad * k * 0.985 - e, d]], 16, 0.05), R(-0.02, 0.02), at, R(-0.02, 0.02), r() * TAU, 0, 0, { tint: R(0.86, 1.08) }); at += d; }
+    let at = 0.9; while (at < top - 0.2) { const d = Math.min(R(1.1, 1.7) * (h > 9 ? 2.1 : 1), top - at), k = 1 - at / h * 0.16, e = 0.045; B.add('stone', lathe([[rad * k - e, 0], [rad * k, e], [rad * k * 0.985, d - e], [rad * k * 0.985 - e, d]], h > 9 ? 13 : 14, 0.05), R(-0.02, 0.02), at, R(-0.02, 0.02), r() * TAU, 0, 0, { tint: R(0.86, 1.08) }); at += d; }
     if (!broken) { B.add('stone', lathe([[rad * 0.86, 0], [rad * 1.0, 0.14], [rad * 1.32, 0.34], [rad * 1.36, 0.42]], 20), 0, at, 0); B.add('stone', block(rad * 2.9, 0.36, rad * 2.9), 0, at + 0.58, 0); }
     else { B.add('stone', rock(r, rad * 0.93, 2, 6), 0, at - rad * 0.25, 0); for (let i = 0; i < 3; i++) { const a = r() * TAU, d = rad * R(2, 3.6); K_later.push([x + Math.cos(a) * d, z + Math.sin(a) * d, rad * R(0.35, 0.7)]); } }
     B.pop(); solid(x, z, rad * 1.35); return y0 + at + 0.76;
@@ -32,10 +32,10 @@ export function ruins(ctx, B) {
   };
   // Steps for a stair link, with low broken kerbs, and the deck that heightAt() uses.
   K.stairs = (k) => {
-    const up = k.b.y > k.a.y, lo = up ? k.a : k.b, dir = up ? 1 : -1, t0 = up ? k.t0 : 1 - k.t1, len = (k.t1 - k.t0) * k.len, dy = Math.abs(k.b.y - k.a.y), n = Math.max(2, Math.round(dy / 0.165)), rise = dy / n, tread = len / n, yaw = Math.atan2(k.dx * dir, k.dz * dir), ox = lo.x + k.dx * dir * t0 * k.len, oz = lo.z + k.dz * dir * t0 * k.len;
+    const up = k.b.y > k.a.y, lo = up ? k.a : k.b, dir = up ? 1 : -1, t0 = up ? k.t0 : 1 - k.t1, len = (k.t1 - k.t0) * k.len, dy = Math.abs(k.b.y - k.a.y), n = Math.max(2, Math.round(dy / 0.165)), rise = dy / n, deep = len / n, yaw = Math.atan2(k.dx * dir, k.dz * dir), ox = lo.x + k.dx * dir * t0 * k.len, oz = lo.z + k.dz * dir * t0 * k.len;
     F.decks.push({ x: ox + k.dx * dir * len / 2, z: oz + k.dz * dir * len / 2, hx: k.w + 0.55, hz: len / 2, yaw, y0: lo.y, y1: lo.y + dy, step: rise, count: n });
     B.push(ox, lo.y, oz, yaw); const W = (k.w + 0.5) * 2;
-    for (let i = 0; i < n; i++) { const parts = 2; let at = -W / 2; for (let j = 0; j < parts; j++) { const w = j === parts - 1 ? W / 2 - at : W / parts * R(0.8, 1.2); B.add('stone', box(w - 0.02, 0.5, tread + 0.12, 0.035, 0.012, r), at + w / 2, (i + 1) * rise - 0.25, (i + 0.5) * tread + 0.04, 0, 0, 0, { tint: R(0.88, 1.1), moss: 0.55 }); at += w; } }
+    for (let i = 0; i < n; i++) { const parts = 2; let at = -W / 2; for (let j = 0; j < parts; j++) { const w = j === parts - 1 ? W / 2 - at : W / parts * R(0.8, 1.2); B.add('step', tread(w - 0.02, 0.3, deep + 0.12, 0.035), at + w / 2, (i + 1) * rise, (i + 0.5) * deep + 0.04, 0, 0, 0, { tint: R(0.88, 1.1), moss: 0.55 }); at += w; } }
     for (const s of [-1, 1]) { const m = Math.max(1, Math.round(len / 1.5)); for (let i = 0; i < m; i++) { if (r() < 0.2) continue; const q = (i + 0.5) / m, hh = R(0.45, 0.95); B.add('stone', block(0.55, 0.9 + hh, len / m - 0.05), s * (W / 2 + 0.32), q * dy + hh / 2 - 0.1, q * len, R(-0.03, 0.03), 0, 0, { tint: R(0.85, 1.05) }); } }
     B.pop();
   };
@@ -43,7 +43,7 @@ export function ruins(ctx, B) {
   K.boards = (k) => {
     const len = (k.t1 - k.t0) * k.len + 1.6, cx = k.a.x + k.dx * k.len * (k.t0 + k.t1) / 2, cz = k.a.z + k.dz * k.len * (k.t0 + k.t1) / 2, yaw = Math.atan2(k.dx, k.dz), ya = k.a.y, yb = k.b.y, W = k.w + 0.45;
     F.decks.push({ x: cx, z: cz, hx: W, hz: len / 2, yaw, y0: ya + 0.06, y1: yb + 0.06 }); const at = (t) => ya + (yb - ya) * t; B.push(cx, 0, cz, yaw); const n = Math.round(len / 0.31);
-    for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, w = W * 2 * R(0.94, 1.07); if (r() < 0.02) continue; B.add('plank', box(w, 0.085, len / n - 0.035, 0.018, 0.012, r), R(-0.09, 0.09), at(t) + 0.015 + R(-0.012, 0.012), (t - 0.5) * len, R(-0.03, 0.03), Math.atan2(ya - yb, len), R(-0.008, 0.008), { tint: R(0.72, 1.25), ao: 1.1 }); }
+    for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, w = W * 2 * R(0.94, 1.07); if (r() < 0.02) continue; B.add('plank', tread(w, 0.085, len / n - 0.035, 0.018, true), R(-0.09, 0.09), at(t) + 0.06 + R(-0.012, 0.012), (t - 0.5) * len, R(-0.03, 0.03), Math.atan2(ya - yb, len), R(-0.008, 0.008), { tint: R(0.72, 1.25), ao: 1.1 }); }
     for (const s of [-1, 1]) { B.add('wood', box(0.16, 0.2, len, 0.03), s * W * 0.7, at(0.5) - 0.13, 0, 0, Math.atan2(ya - yb, len), 0, { tint: 0.6 }); const m = Math.round(len / 2.6); let last = null; for (let i = 0; i <= m; i++) { const t = i / m, h = R(0.75, 1.05), px = s * (W + 0.12), z0 = (t - 0.5) * (len - 0.4), top = V(px + R(-0.06, 0.06), at(t) + h, z0 + R(-0.06, 0.06)); B.add('wood', sweep([V(px + R(-0.1, 0.1), at(t) - 2.2, z0), V(px, at(t), z0), top], (q) => 0.105 - q * 0.02, 8), 0, 0, 0, 0, 0, 0, { tint: R(0.7, 0.95) }); if (last) { const mid = last.clone().lerp(top, 0.5); mid.y -= 0.24; B.add('wood', sweep([last, last.clone().lerp(mid, 0.6), mid, top.clone().lerp(mid, 0.6), top].map((q) => q.clone().setY(q.y - 0.1)), () => 0.026, 5, false), 0, 0, 0, 0, 0, 0, { tint: 1.5 }); } last = r() < 0.15 ? null : top; } }
     B.pop();
   };
@@ -53,7 +53,7 @@ export function ruins(ctx, B) {
   };
   // Half-buried machine ring: concentric exact arcs, hexagonal joints, brass inlay and a seam of glyphs
   K.ring = (x, z, Rr, o = {}) => {
-    B.land = Rr > 6.5 ? 'r' + Math.round(x / 90) + Math.round(z / 90) : ''; const { yaw = 0, tilt = 0, sink = Rr * 0.35, a0 = 0, a1 = TAU, w = Rr * 0.11, d = Rr * 0.13, lift = 0, solidAt = true } = o, y0 = (o.y ?? F.ground(x, z)) - sink + lift; B.push(x, y0, z, yaw, tilt, 0); const seg = Math.max(12, Math.round(Rr * 6 * (a1 - a0) / TAU)), ca = Math.ceil((a1 - a0) / (TAU / 12));
+    B.land = Rr > 6.5 ? 'r' + Math.round(x / 90) + Math.round(z / 90) : ''; const { yaw = 0, tilt = 0, sink = Rr * 0.35, a0 = 0, a1 = TAU, w = Rr * 0.11, d = Rr * 0.13, lift = 0, solidAt = true } = o, y0 = (o.y ?? F.ground(x, z)) - sink + lift; B.push(x, y0, z, yaw, tilt, 0); const seg = Math.max(14, Math.round((22 + Rr * 2.4) * (a1 - a0) / TAU)), ca = Math.ceil((a1 - a0) / (TAU / 12));
     B.add('ceramic', arc(Rr, w, d, a0, a1, seg, w * 0.08)); B.add('brass', arc(Rr + w * 0.56, w * 0.14, d * 0.72, a0, a1, seg, 0.02)); B.add('brass', arc(Rr - w * 0.56, w * 0.14, d * 0.72, a0, a1, seg, 0.02));
     for (const s of [-1, 1]) { const q = strip(Rr, w * 0.3, a0, a1, seg); B.push(0, 0, s * (d / 2 + 0.012), s < 0 ? Math.PI : 0); B.add('seam', q.m, 0, 0, 0, 0, 0, 0, { uv: q.uv }); B.pop(); }
     for (let i = 0; i <= ca; i++) { const a = a0 + (a1 - a0) * i / ca; if (a1 - a0 > 6.2 && i === ca) break; B.push(Math.cos(a) * Rr, Math.sin(a) * Rr, 0, 0, 0, a); B.add('brass', lathe([[0.01, -d * 0.62], [w * 0.62, -d * 0.62], [w * 0.7, -d * 0.54], [w * 0.7, d * 0.54], [w * 0.62, d * 0.62], [0.01, d * 0.62]], 6), 0, 0, 0, 0, Math.PI / 2); B.pop(); }

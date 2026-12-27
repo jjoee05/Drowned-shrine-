@@ -1,7 +1,7 @@
 // The home shrine. The view to remember: a colossal broken ring standing in the lake behind the shrine, pouring water back into it.
 import * as THREE from 'three';
 import { PALETTE as P } from '../../core/art.js';
-import { V, arc, sweep } from '../kit.js';
+import { V, arc } from '../kit.js';
 import { scatter } from '../scatter.js';
 import { fireflies, petals, mist, birds, fish, waterfall } from '../life.js';
 export const look = () => ({ mossy: 0.75, paved: 0.9, seams: 1, rings: [new THREE.Vector4(0, 0, 11.2, 1), new THREE.Vector4(0, 24, 4.6, 1), new THREE.Vector4(0, -29, 5, 1)], water: { calm: 0.9 } });
@@ -12,10 +12,8 @@ export function build(ctx) {
   { const a = 2.33, x = 6 + Math.cos(a) * 34 * Math.cos(0.16), y = -9 + Math.sin(a) * 34, z = -104 - Math.cos(a) * 34 * Math.sin(0.16), pts = []; for (let i = 0; i <= 16; i++) { const t = i / 16; pts.push(V(x - 1.6 * Math.sqrt(t) * 1.6, y + 1.4 - t * t * (y + 1.6), z + 1.5 * t)); } waterfall(ctx, pts, V(0.97, 0, 0.2), 4.6); }
   // dais: two low rings of kerb broken at the four ways in
   for (const [r, h, n] of [[11.6, 0.34, 34], [6.2, 0.2, 22]]) for (let i = 0; i < n; i++) { const a = i / n * TAU, x = Math.cos(a) * r, z = Math.sin(a) * r; if (Math.abs(x) < 2.6 || Math.abs(z) < 2.4 || K.r() < 0.1) continue; if (L.buildNodes.some((b) => Math.hypot(b.x - x, b.z - z) < 2)) continue; B.add('stone', K.block(TAU * r / n - 0.05, h + 0.4, 0.6), x, F.ground(x, z) + h / 2 - 0.14, z, -a + Math.PI / 2, 0, 0, { tint: K.R(0.86, 1.06), moss: 0.6 }); }
-  // the Heart's shrine: five curved ribs grown from one plinth, holding up what is left of a machine ring
+  // the Heart's plinth: three worn steps. Job 7's broken ring stands on them
   for (const [rr, hh] of [[3.6, 0.16], [2.9, 0.32], [2.2, 0.48]]) for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; B.add('stone', arc(rr - 0.4, 0.8, hh * 2, a, a + TAU / 12 - 0.02, 3, 0.04), 0, F.ground(0, 0), 0, 0, Math.PI / 2, 0, { tint: K.R(0.9, 1.1), moss: 0.4 }); }
-  for (let i = 0; i < 5; i++) { const a = Math.PI / 2 + Math.PI / 5 + i * TAU / 5, c = Math.cos(a), s = Math.sin(a), y = F.ground(0, 0), pts = [], N = 9, stop = i === 3 ? 6 : N; for (let k = 0; k <= stop; k++) { const t = k / N, r = 3.55 + Math.sin(t * 2.6) * 0.75 - t * t * 2.1; pts.push(V(c * r, y - 0.2 + t * 6.1, s * r)); } B.add('stone', sweep(pts, (t, q) => (0.44 - t * 0.2) * (1 + 0.1 * Math.cos(q * 4)), 10), 0, 0, 0, 0, 0, 0, { tint: K.R(0.92, 1.08) }); K.solid(c * 3.6, s * 3.6, 0.5); B.push(c * 3.6, y, s * 3.6, -a + Math.PI / 2); B.add('stone', K.block(1.25, 0.9, 1.25), 0, 0.3, 0); B.pop(); }
-  K.ring(0, 0, 2.45, { y: F.ground(0, 0) + 5.75, sink: 0, tilt: Math.PI / 2, w: 0.36, d: 0.4, a0: 0.5, a1: 5.9, solidAt: false });
   // inner pillars mark the diagonals and carry light
   for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2, x = Math.cos(a) * 15.2, z = Math.sin(a) * 15.2; K.column(x, z, 5.4, 0.5, i === 2 ? 1 : 0, K.R(-0.02, 0.02)); }
   for (const [x, z] of [[-7.2, 17.2], [6.4, 18.4], [-3.2, -14], [3.2, -14], [-14.5, -2.6], [14.8, -3.8], [-22, -8.4], [22, -7.4], [-8.4, 28], [8.8, 29.4], [-20, 17.4], [19.6, 13.4]]) if (L.buildNodes.every((b) => Math.hypot(b.x - x, b.z - z) > 2.2)) K.lantern(x, z, 1.12, 0);
