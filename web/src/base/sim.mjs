@@ -7,7 +7,7 @@ const arg = (n, d) => { const a = process.argv.find((q) => q.startsWith('--' + n
 const NODES = [[-7.5, -8.5], [7.5, -8.5], [-11.5, 3], [11.8, 1], [-7, 11.5], [9, 13], [-17, -9], [17, -8.5], [-19, 5], [19.5, 7], [-3.5, 20.5], [5, 25], [-24, -11.5], [24, -10.5]];
 const PATHS = [[[-60, -27], [-42, -19], [-24, -9], [-11, -4], [0, 0]], [[60, -25], [42, -17], [24, -8], [11, -3], [0, 0]], [[8, 68], [4, 44], [0, 26], [0, 12], [0, 0]], [[33, 18], [22, 12], [10, 6], [0, 0]]];
 // Skill: damage per second while in reach, how fast they notice trouble, how often they are hit.
-const PLAYER = { weak: { dps: 9, think: 2.2, dodge: 0.45, flee: 25 }, average: { dps: 14, think: 1.3, dodge: 0.62, flee: 38 }, good: { dps: 22, think: 0.7, dodge: 0.82, flee: 45 } };
+const PLAYER = { weak: { dps: 22, think: 1.3, dodge: 0.6, flee: 28 }, average: { dps: 34, think: 0.7, dodge: 0.8, flee: 35 }, good: { dps: 46, think: 0.4, dodge: 0.9, flee: 40 } }; // calibrated against play.mjs, which plays the real game
 // Layouts: [node, type, tier]. `careless` spends the same scrap as `thoughtful` or less.
 export const LAYOUTS = {
   1: { careless: [[10, 'bolt', 1], [4, 'bolt', 1]], thoughtful: [[0, 'wall', 1], [1, 'wall', 1], [2, 'bolt', 1], [3, 'bolt', 1]] },

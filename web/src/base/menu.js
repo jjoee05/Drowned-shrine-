@@ -6,7 +6,7 @@ import { PALETTE, GLOW } from '../core/art.js';
 import { BUILDINGS, ORDER, stageOf, SHRINE } from './data.js';
 const near = (p, o, r) => Math.hypot(o.x - p.pos.x, o.z - p.pos.z) < r;
 export function createMenu(game, base) {
-  const at = [0, 0], open = [false, false], was = [null, null], now = [null, null], D = () => game.save.data, cache = [{}, {}];
+  const fresh = [0, 0], shown = [null, null], at = [0, 0], open = [false, false], was = [null, null], now = [null, null], D = () => game.save.data, cache = [{}, {}];
   const item = (id, name, text, cost, currency, extra) => { const have = currency ? D()[currency] : 0, ok = !cost || have >= cost; return { id, name, text, cost: cost || 0, currency: currency || null, ok, why: ok ? '' : `Needs ${cost - have} more ${currency}`, ...extra }; };
   const buildItems = () => ORDER.map((id) => { const B = BUILDINGS[id]; return item(id, B.name, B.role, B.tiers[0].cost, 'scrap', { hint: B.hint, gives: B.tiers[0].gives }); });
   function buildingItems(b) {
@@ -38,12 +38,12 @@ export function createMenu(game, base) {
     choose(i, step) { const m = now[i]; if (!m?.items.length) return; at[i] = (at[i] + step + m.items.length) % m.items.length; if (m.kind === 'build') api.choice[i] = m.items[at[i]].id; game.events.emit('base:choose', { player: game.players[i], menu: m, index: at[i] }); },
     confirm(i) {
       const m = now[i], q = m?.items[at[i]], p = game.players[i]; if (!q) return false; let ok = false;
-      if (q.ok || m.kind === 'building') { if (m.kind === 'build') ok = base.place(m.node, q.id); else if (m.kind === 'building') { const b = m.building; if (q.id === 'sell' && !(game.time < b.sure)) { b.sure = game.time + 2.5; ok = true; } else ok = base.buildings[q.id]?.(b); } else if (m.kind === 'bell') ok = base.startRaid(); else if (q.path) ok = buy(i, q); else if (q.relic) ok = base.relics.wear(i, q.id.slice(6)); else ok = base.calm.act(i, q.id); }
-      if (ok) { if (p.state === 'idle' || p.state === 'run') game.combat.setState?.(p, m.kind === 'build' || m.kind === 'building' ? 'build' : 'interact'); game.input.rumble(i, 0.4, 70); } else game.events.emit('base:refused', { player: p, item: q }); return !!ok;
+      if (q.ok || m.kind === 'building') { if (m.kind === 'build') ok = base.place(m.node, q.id); else if (m.kind === 'building') { const b = m.building; if (q.id === 'sell' && !game.ui.drawsBase && !(game.time < b.sure)) { b.sure = game.time + 2.5; ok = true; } else ok = base.buildings[q.id]?.(b); } else if (m.kind === 'bell') ok = base.startRaid(); else if (q.path) ok = buy(i, q); else if (q.relic) ok = base.relics.wear(i, q.id.slice(6)); else ok = base.calm.act(i, q.id); }
+      fresh[i] = 0; if (ok) { if (p.state === 'idle' || p.state === 'run') game.combat.setState?.(p, m.kind === 'build' || m.kind === 'building' ? 'build' : 'interact'); game.input.rumble(i, 0.4, 70); } else game.events.emit('base:refused', { player: p, item: q }); return !!ok;
     },
     update(dt) {
       for (let i = 0; i < 2; i++) {
-        const s = place(i), inp = game.input.players[i], key = s?.key || null; if (key !== was[i]) { was[i] = key; if (s?.kind !== 'build') at[i] = 0; } now[i] = fill(i, s);
+        const s = place(i), inp = game.input.players[i], key = s?.key || null; if (key !== was[i]) { was[i] = key; if (s?.kind !== 'build') at[i] = 0; } fresh[i] -= dt; if (key !== shown[i] || fresh[i] <= 0 || s?.urgent) { now[i] = fill(i, s); shown[i] = key; fresh[i] = 0.12; } if (!s) now[i] = null;
         if (!s) { base.buildings.ghost(i, null); reach(i, null); if (inp.next.pressed || inp.prev.pressed) { const k = ORDER.indexOf(api.choice[i]); api.choice[i] = ORDER[(k + (inp.next.pressed ? 1 : ORDER.length - 1)) % ORDER.length]; } continue; }
         if (inp.next.pressed) api.choose(i, 1); if (inp.prev.pressed) api.choose(i, -1); now[i].index = at[i]; const hit = now[i].button === 'interact' ? inp.interact.pressed : inp.build.pressed || (now[i].kind === 'heart' && inp.interact.pressed); if (hit && !(game.players[1 - i].downed && inp.interact.pressed)) api.confirm(i);
         base.buildings.ghost(i, s.kind === 'build' && !base.buildings.at(s.node) ? s.node : null, api.choice[i]);

@@ -1,7 +1,6 @@
-// The surfaces this folder uses, asked from the renderer once. Glows are ours to animate; the rest are shared with the whole game.
+// The surfaces this folder uses, asked from the renderer once. One glow material serves every colour of light at home, so the hush can dim them all together.
 import * as THREE from 'three';
 import { PALETTE, MAGIC, GLOW } from '../core/art.js';
-export const shift = (c, l = 0, s = 0, h = 0) => c.clone().offsetHSL(h, s, l);
 // Spirit flesh: dark and clear in the middle, bright at the outline, with light running through it and feet that fade away.
 function spiritSkin() {
   return new THREE.ShaderMaterial({ transparent: true, depthWrite: true, uniforms: { edge: { value: MAGIC.bonesinger.edge.clone().multiplyScalar(GLOW.seam) }, core: { value: MAGIC.bonesinger.dark }, hot: { value: MAGIC.bonesinger.core }, t: { value: 0 } },
@@ -17,18 +16,16 @@ function spiritSkin() {
     }` });
 }
 export function createSurfaces(game) {
-  const R = game.render, V = { vertexColors: true, moving: true }, cache = {};
-  const lamp = (color, strength) => { const m = R.glow(color, strength); m.userData.base = strength; return m; };
+  const R = game.render, V = { vertexColors: true, moving: true, sway: 0, unique: true }, cache = {}, glows = [];
+  // White-hot where it faces you, coloured at the edge, like render.glow, but the colour comes from each vertex.
+  function glow() { const m = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveIntensity: 1, roughness: 0.4, vertexColors: true }); m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ totalEmissiveRadiance *= vColor.rgb; float f = clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0., 1.), top = max(max(totalEmissiveRadiance.r, totalEmissiveRadiance.g), totalEmissiveRadiance.b); totalEmissiveRadiance = mix(totalEmissiveRadiance * .62, totalEmissiveRadiance + vec3(top) * .32, f * f * f); }'); }; m.customProgramCacheKey = () => 'homeglow'; glows.push(m); return m; }
   const MAKE = {
-    slab: () => R.material('stone', { ...V, moss: 0.12, wet: 0.15 }), stone: () => R.material('stone', { ...V, moss: 0.5 }),  earth: () => R.material('earth', V), bark: () => R.material('bark', { ...V, moss: 0.5 }), brass: () => R.material('brass', { ...V, moss: 0.05 }), ceramic: () => R.material('ceramic', { ...V, moss: 0.1, glyph: 0.4 }),
-    bone: () => R.material('bone', { ...V, side: THREE.DoubleSide }), leaf: () => R.material('leaf', { ...V, sway: 0.03, side: THREE.DoubleSide }), golden: () => R.material('leaf', { ...V, sway: 0.03, side: THREE.DoubleSide, color: PALETTE.gold }),
-    ice: () => R.material('glass', { ...V, color: PALETTE.water.clone().lerp(PALETTE.moon, 0.45), opacity: 0.62, depthWrite: true }), glass: () => R.material('glass', { ...V, opacity: 0.5 }),
-    seam: () => lamp(PALETTE.safe, GLOW.seam), heart: () => lamp(PALETTE.safe, GLOW.magic), warm: () => lamp(PALETTE.sun, GLOW.seam), storm: () => lamp(MAGIC.stormbinder.edge, GLOW.magic), spirit: () => lamp(MAGIC.bonesinger.edge, GLOW.seam), ghost: spiritSkin, omen: () => lamp(PALETTE.danger, GLOW.magic),
+    stone: () => R.material('stone', { ...V, moss: 0.45 }), bark: () => R.material('bark', { ...V, moss: 0.5 }), brass: () => R.material('brass', { ...V, moss: 0.05 }), leaf: () => R.material('leaf', { ...V, side: THREE.DoubleSide }), ice: () => R.material('glass', { ...V, color: PALETTE.water.clone().lerp(PALETTE.moon, 0.45), opacity: 0.62, depthWrite: true }), glow, ghost: spiritSkin,
+    petal: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide, emissive: PALETTE.safe, emissiveIntensity: 0.1 }),
+    bone: () => R.material('bone', { ...V, side: THREE.DoubleSide }),
   };
-  const get = (k) => (cache[k] ||= MAKE[k]?.() || R.material('stone', V));
-  return { get, GLOWS: ['seam', 'heart', 'warm', 'storm', 'spirit'],
-    // 1 is awake, 0 is dark. The hush uses it on everything at once.
-    power(p) { for (const k of this.GLOWS) if (cache[k]) cache[k].emissiveIntensity = cache[k].userData.base * p; }, isGlow: (k) => LIT.has(k),
-    dispose() { for (const k in cache) if (cache[k].userData.base || cache[k].isShaderMaterial) cache[k].dispose(); for (const k in cache) delete cache[k]; } };
+  const own = (k) => (MAKE[k] || MAKE.stone)(), get = (k) => (cache[k] ||= own(k));
+  return { get, own, isGlow: (k) => k === 'glow' || k === 'ghost',
+    // 1 is awake, 0 is dark.
+    power(p) { for (const m of glows) m.emissiveIntensity = p; }, dispose() { for (const k in cache) { cache[k].dispose(); delete cache[k]; } glows.length = 0; } };
 }
-const LIT = new Set(['seam', 'heart', 'warm', 'storm', 'spirit', 'omen', 'ghost']);
