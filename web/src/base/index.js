@@ -1,33 +1,47 @@
-// PLACEHOLDER, owned by job 7. One tower type, one wall, a bell that starts a night raid on the shrine.
+// Home: the Heart, what you build around it, the nights it must survive, and what you do with your days. Owned by job 7. See README.md for the interface data.
 import * as THREE from 'three';
-const BUILDINGS = { bolt: { name: 'Bolt tower', cost: 20, hp: 80, range: 12, dmg: 10, rate: 0.9 }, wall: { name: 'Root wall', cost: 10, hp: 180 } };
+import { damp } from '../core/art.js';
+import { BUILDINGS, ORDER, SHRINE, stageOf } from './data.js';
+import { MERCY, PAY, REGIONS } from './economy.js';
+import { createSurfaces } from './surfaces.js';
+import { createPools } from './pools.js';
+import { createBuildings } from './buildings.js';
+import { createPowers } from './powers.js';
+import { createHeart } from './heart.js';
+import { createMemorial } from './memorial.js';
+import { createRaid } from './raid.js';
+import { createRelics } from './relics.js';
+import { createCalm } from './calm.js';
+import { createMenu } from './menu.js';
+import { createPanel } from './panel.js';
+
 export function create(game) {
-  const root = new THREE.Group(); game.scene.add(root); let built = [], shrine = null, bell = null, queue = [];
-  const api = { BUILDINGS, raidActive: false, choice: ['bolt', 'bolt'], get shrine() { return shrine; }, get built() { return built; } };
-  function place(node, type, free) {
-    const B = BUILDINGS[type]; if (built.some((b) => b.node.id === node.id) || (!free && game.save.data.scrap < B.cost)) return false; if (!free) game.save.data.scrap -= B.cost;
-    const mesh = new THREE.Mesh(type === 'wall' ? new THREE.BoxGeometry(3, 1.6, 0.8) : new THREE.CylinderGeometry(0.5, 0.9, 3, 8), new THREE.MeshStandardMaterial({ color: type === 'wall' ? 0x6b5a34 : 0x3b5f73 })), y = game.world.heightAt(node.x, node.z); mesh.position.set(node.x, y + 1, node.z); mesh.castShadow = true; root.add(mesh);
-    const e = game.entities.add({ team: 'build', kind: type, hp: B.hp, maxHp: B.hp, radius: 1 }); e.pos.set(node.x, y, node.z); const b = { node, type, mesh, e, cd: 0 }; e.onDeath = () => { root.remove(mesh); built = built.filter((q) => q !== b); game.entities.remove(e); store(); }; built.push(b); if (!free) { store(); game.events.emit('build', { type, node }); } return true;
-  }
-  const store = () => { game.save.data.buildings = built.map((b) => ({ node: b.node.id, type: b.type })); game.save.write(); };
-  api.place = place;
-  api.startRaid = () => { if (api.raidActive) return; api.raidActive = true; const n = 4 + game.save.data.raidsWon * 3; queue = Array.from({ length: n }, (_, i) => ({ at: 1 + i * 1.4, path: game.world.level.raidPaths[i % game.world.level.raidPaths.length] })); game.render.setMood('night'); game.events.emit('raid:start', { size: n }); };
-  api.load = () => {
-    const L = game.world.level; if (L.kind !== 'home') return; const y = game.world.heightAt(0, 0);
-    const m = new THREE.Mesh(new THREE.OctahedronGeometry(1.4), new THREE.MeshStandardMaterial({ color: 0x113, emissive: 0x44ddcc, emissiveIntensity: 1.2 })); m.position.set(L.shrine.x, y + 2, L.shrine.z); root.add(m);
-    shrine = game.entities.add({ team: 'build', kind: 'shrine', hp: 300, maxHp: 300, radius: 1.5, onDeath: () => { api.raidActive = false; queue = []; game.events.emit('raid:lost', {}); game.flow.restartIn = 3; } }); shrine.pos.set(L.shrine.x, y, L.shrine.z);
-    bell = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1, 12), new THREE.MeshStandardMaterial({ color: 0xb58a3e, metalness: 0.8, roughness: 0.3 })); bell.position.set(L.bell.x, y + 1.6, L.bell.z); root.add(bell);
-    for (const n of L.buildNodes) { const r = new THREE.Mesh(new THREE.RingGeometry(1, 1.2, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x66ffee })); r.position.set(n.x, game.world.heightAt(n.x, n.z) + 0.1, n.z); root.add(r); }
-    for (const s of game.save.data.buildings) { const n = L.buildNodes.find((q) => q.id === s.node); if (n && BUILDINGS[s.type]) place(n, s.type, true); }
+  const root = new THREE.Group(); root.name = 'base'; game.scene.add(root); const base = { root, power: 1, surfaces: null, pools: null }; let home = false, boss = null;
+  base.buildings = createBuildings(game, base); base.heart = createHeart(game, base); base.memorial = createMemorial(game, base); base.raid = createRaid(game, base); base.relics = createRelics(game, base); base.powers = createPowers(game, base); base.calm = createCalm(game, base);
+  base.place = (node, type, free) => home && base.buildings.place(node, type, free); base.startRaid = () => base.raid.start();
+  base.lift = (p, share) => { p.downed = false; p.reviving = 0; p.hp = p.maxHp * share; p.invuln = 1.5; game.combat.setState(p, 'idle'); game.combat.fx.burst('heal', p.pos, { count: 2 }); game.combat.fx.ring(p.pos, { color: 'safe', radius: 4, life: 0.6 }); game.events.emit('revived', { player: p }); };
+  const menu = createMenu(game, base);
+  const api = {
+    // Contract
+    BUILDINGS, get built() { return base.buildings.built; }, get shrine() { return base.heart.e; }, get raidActive() { return base.raid.active; }, startRaid: () => base.startRaid(), place: base.place, choice: menu.choice,
+    // For the interface (README.md)
+    ORDER, menu: (i) => menu.get(i), choose: menu.choose, confirm: menu.confirm, upgradesFor: (i) => menu.heart(i), get wave() { return base.raid.wave; }, forecast: () => base.raid.forecast(), upgrade: base.buildings.upgrade, repair: base.buildings.repair, sell: base.buildings.sell, costs: { repair: base.buildings.repairCost, sell: base.buildings.sellValue }, relics: base.relics, REGIONS, get heart() { const e = base.heart.e; return { hp: e?.hp ?? 0, maxHp: e?.maxHp ?? 1, stage: stageOf(game.save.data), name: SHRINE.names[stageOf(game.save.data) - 1] }; }, _: base,
   };
-  api.unload = () => { root.clear(); built = []; shrine = bell = null; queue = []; api.raidActive = false; };
+  Object.defineProperty(base, 'wave', { get: () => base.raid.wave }); const panel = createPanel(game, api);
+  const E = game.events;
+  E.on('wipe', () => base.raid.lose('fell')); E.on('boss:start', ({ name }) => { boss = { name, at: game.time }; });
+  E.on('level:complete', ({ sceneId }) => { if (boss && game.flow.state === 'boss') base.calm.record(sceneId, boss.name || 'A god', game.time - boss.at); boss = null; });
+  api.load = () => {
+    const L = game.world.level, d = game.save.data; home = L.kind === 'home'; if (!home) return; d.upgrades ||= [{}, {}]; d.buildings ||= []; d.scrap = Math.max(0, d.scrap | 0); if (game.flow.raidDue() && d.scrap < MERCY && d.buildings.length < 3) d.scrap = MERCY;
+    // Secrets pay a little essence the first time you come home with them.
+    const found = (d.secrets || []).length; if (found > (d.secretsPaid || 0)) { d.essence += (found - (d.secretsPaid || 0)) * PAY.secret; d.secretsPaid = found; game.save.write(); }
+    base.surfaces = createSurfaces(game); base.pools = createPools(base.surfaces, root); base.heart.load(L); if (d.boon) { base.heart.e.maxHp += d.boon; base.heart.e.hp = base.heart.e.maxHp; } base.memorial.load(); base.buildings.load(L.buildNodes); base.calm.load(L); base.power = 1;
+  };
+  E.on('raid:start', () => { if (game.save.data.boon) { game.save.data.boon = 0; game.save.write(); } });
+  api.unload = () => { if (!home) return; home = false; base.raid.unload(); menu.unload(); base.powers.unload(); base.buildings.unload(); base.calm.unload(); base.memorial.unload(); base.heart.unload(); base.pools.dispose(); base.surfaces.dispose(); root.clear(); };
   api.update = (dt) => {
-    const L = game.world.level; if (L.kind !== 'home') return;
-    for (const p of game.players) { const inp = game.input.players[p.index], names = Object.keys(BUILDINGS); if (inp.next.pressed) api.choice[p.index] = names[(names.indexOf(api.choice[p.index]) + 1) % names.length]; if (inp.build.pressed) { const n = L.buildNodes.find((q) => Math.hypot(q.x - p.pos.x, q.z - p.pos.z) < 2.5); if (n) place(n, api.choice[p.index]); } if (inp.interact.pressed && game.flow.raidDue() && Math.hypot(L.bell.x - p.pos.x, L.bell.z - p.pos.z) < 2.5) api.startRaid(); }
-    if (!api.raidActive) return;
-    for (const q of [...queue]) { q.at -= dt; if (q.at <= 0) { queue.splice(queue.indexOf(q), 1); game.enemies.spawn('husk', q.path[0].x, q.path[0].z, { path: q.path }); } }
-    for (const b of built) { const B = BUILDINGS[b.type]; if (!B.dmg) continue; b.cd -= dt; const t = b.cd <= 0 && game.entities.nearest(b.e.pos, B.range, 'enemy'); if (t) { b.cd = B.rate; game.entities.damage(t, { amount: B.dmg, source: b.e, type: 'storm' }); } }
-    if (!queue.length && !game.enemies.live.length) { api.raidActive = false; game.save.data.raidsWon++; game.save.data.scrap += 30; game.save.write(); game.render.setMood('day'); game.events.emit('raid:won', {}); }
+    base.relics.update(dt); panel.update(dt); if (!home) return; const was = base.power; base.power = damp(base.power, base.raid.power, base.raid.power ? 6 : 3, dt); if (Math.abs(was - base.power) > 0.002) base.surfaces.power(0.06 + 0.94 * base.power);
+    base.raid.update(dt); menu.update(dt); base.buildings.update(dt, base.power); base.powers.update(dt, base.power); base.heart.update(dt, base.power); base.memorial.update(dt); base.calm.update(dt);
   };
   return api;
 }
