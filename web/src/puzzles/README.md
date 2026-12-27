@@ -23,3 +23,7 @@ Events: `engine:turn {k}` on each click of the dial, `engine:lock {n, x, z}` as 
 ## First meetings (`meet.js`)
 
 Walking up to a machine for the first time shows its name and one line on that player's half (`game.ui.tell`), never how it works. Not during a fight, not when solved, once per visit. Event: `puzzle:meet {id, type, player}`.
+
+## Halfway saves
+
+Solved puzzles and engines of an unfinished level live in `game.save.data.progress[levelId].puzzles` (ids). Written on every solve, restored on load, removed by `level:complete`. Other jobs may add their own field beside `puzzles`.
