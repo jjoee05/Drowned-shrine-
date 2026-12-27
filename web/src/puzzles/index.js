@@ -17,6 +17,6 @@ export function create(game) {
     load() { seals.reset(); live = game.world.level.puzzles.map((spec) => { const g = new THREE.Group(); g.position.set(spec.x, game.world.heightAt(spec.x, spec.z), spec.z); g.rotation.y = spec.yaw || 0; root.add(g); const p = (types[spec.type] || types.plates)(game, spec, g); p.spec = spec; p.base = g.position.y; p.group = g; p.told = 0; return p; }); },
     unload() { seals.clear(); for (const p of live) p.dispose?.(); live = []; root.clear(); },
     // Puzzles far from both players rest and are not drawn.
-    update(dt) { seals.update(dt); for (const p of live) { const near = game.players.some((q) => Math.hypot(q.pos.x - p.spec.x, q.pos.z - p.spec.z) < 75); p.group.visible = near; if (!near) continue; const was = p.solved; p.update(dt); report(p); if (!was && p.solved) { game.events.emit('puzzle:solved', { id: p.spec.id }); seals.send(p.group.position, p.spec.id, live.filter((q) => q.solved).length - 1, live.length); } } },
+    update(dt) { seals.update(dt); for (const p of live) { const near = game.players.some((q) => Math.hypot(q.pos.x - p.spec.x, q.pos.z - p.spec.z) < 75); p.group.visible = near; if (!near) continue; const was = p.solved; p.update(dt); report(p); if (!was && p.solved) { game.events.emit('puzzle:solved', { id: p.spec.id }); game.world.heal?.(p.spec.x, p.spec.z, 16); seals.send(p.group.position, p.spec.id, live.filter((q) => q.solved).length - 1, live.length); } } },
   };
 }
