@@ -9,7 +9,7 @@ const TYPES = { husk, lanternfox, bogknight, mirecaller, wisp, brasshound, siege
 export function create(game) {
   const live = [], blues = {}, spare = {}, fading = []; let encounters = [];
   const marks = createMarks(game), links = createLinks(game, marks); for (const m of marks.meshes) game.scene.add(m);
-  const kit = { game, live, marks, links, fx: links.fx, after: links.after, shoot: links.shoot, crowd: (p) => { let n = 0; for (const e of live) if (e.slot === p) n++; return n; } };
+  const kit = { ember: PALETTE.danger, game, live, marks, links, fx: links.fx, after: links.after, shoot: links.shoot, crowd: (p) => { let n = 0; for (const e of live) if (e.slot === p) n++; return n; } };
   Object.assign(kit, createBrain(game, kit)); const tasks = []; if (game.test) window.__kit = kit; kit.run = (fn) => tasks.push(fn()); // side scripts that outlive an attack
 
   function blue(type) { if (blues[type]) return blues[type]; return (blues[type] = blueprint(TYPES[type].build)); }
