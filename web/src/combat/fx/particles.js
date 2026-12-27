@@ -22,7 +22,7 @@ void main() {
   if (e.y > 0.0 && sp > 0.05) { vec2 dir = vv.xy / sp; off = dir * q.y * size * (1.0 + e.y * sp) + vec2(dir.y, -dir.x) * q.x * size; }
   else { float r = e.z * (age + 1.7) ; off = mat2(cos(r), sin(r), -sin(r), cos(r)) * q * size; }
   mv.xy += off; gl_Position = projectionMatrix * mv;
-  if (d.w > 3.5 && d.w < 4.5) { vec4 n = projectionMatrix * vec4(mv.xy, min(mv.z + size * 0.7, -0.2), 1.0); gl_Position.z = n.z / n.w * gl_Position.w; } // smoke is drawn a little nearer, so the ground never slices it
+  if (d.w > 3.5 && d.w < 4.5) { vec4 n = projectionMatrix * vec4(mv.xy, min(mv.z + size * 1.3, -0.2), 1.0); gl_Position.z = n.z / n.w * gl_Position.w; } // smoke is drawn a little nearer, so the ground never slices it
   vUv = q * 2.0; vCol = c; if (-mv.z < 1.2 + size) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); } vT = t; vShape = d.w; vSeed = fract(a.w * 13.7 + e.z * 3.1 + b.x * 7.3);
 }`;
 const fragmentShader = /* glsl */`

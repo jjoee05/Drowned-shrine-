@@ -5,7 +5,7 @@ import * as THREE from 'three';
 export const ATM_SIZE = 12;
 // vec4 slots: 0 sun direction, time | 1 colour of haze toward the sun, its strength | 2 haze colour, density | 3 height falloff, base height, start, limit
 // 4 water level, on, caustics, wet band | 5 water centre x z, half size x z | 6 water absorption rgb, cloud shadow | 7 water scatter rgb, sun power
-// 8 wind x z, gust, reflection pass | 9 sun colour rgb, cloud drift | 10 player 1 xyz, bend | 11 player 2 xyz, bend
+// 8 wind x z, gust, reflection pass | 9 sun colour rgb, cloud drift | 10 player 1 xyz, rim light | 11 player 2 xyz, rim light
 export const atm = new Float32Array(ATM_SIZE * 4);
 
 export const ATM_GLSL = /* glsl */`
@@ -55,6 +55,12 @@ export function installChunks() {
       #ifdef USE_FOG
       directLight.color*=atmCloudShadow(vFogWorld);
       #endif`);
+  // A cool edge of light on the travellers only, so they never sink into a dark place.
+  C.lights_fragment_end += `
+#if defined(USE_FOG)&&defined(STANDARD)&&!defined(NO_RIM)
+  for(int i=0;i<2;i++){ vec4 pl=i==0?atm[10]:atm[11]; if(pl.w<=0.) continue; vec2 q=vFogWorld.xz-pl.xz; float hgt=vFogWorld.y-pl.y; if(dot(q,q)>1.7||hgt<.10||hgt>2.7) continue;
+    float e=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.); reflectedLight.directSpecular+=mix(atm[9].rgb,vec3(.40,.63,1.),.5)*pl.w*(pow(e,2.6)*.9+.05)*(.35+.65*clamp((transpose(mat3(viewMatrix))*normal).y*.5+.6,0.,1.))*smoothstep(.10,.5,hgt); }
+#endif`;
   for (const s of Object.values(THREE.ShaderLib)) if (s.uniforms.fogColor) s.uniforms.atm = { value: atm };
   THREE.UniformsLib.fog.atm = { value: atm }; // for ShaderMaterials that merge UniformsLib.fog and set fog: true
 }

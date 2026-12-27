@@ -13,7 +13,7 @@ export function createSun(game, moods) {
   return {
     light,
     plan(views) {
-      count = views.length; light.color.copy(moods.now.sun); light.intensity = moods.now.sunPower * moods.dip;
+      count = views.length; light.color.copy(moods.now.sun); light.intensity = moods.now.sunPower * moods.dip * 1.35;
       for (let i = 0; i < count; i++) { const e = views[i].camera.matrixWorld.elements; fwd.set(-e[8], 0, -e[10]).normalize(); centres[i].copy(game.players[views[i].player ?? i].pos).addScaledVector(fwd, 14); }
       const d = count > 1 ? centres[0].distanceTo(centres[1]) : 0; split = split ? d > 30 : d > 36; if (!split && count > 1) centres[0].lerp(centres[1], 0.5);
     },
