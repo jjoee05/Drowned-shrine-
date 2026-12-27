@@ -50,7 +50,7 @@ export function create(game) {
     get mood() { return moods.name; },
     createWater: water.createWater, ripple: water.ripple,
     noReflect(o) { o.traverse((c) => c.layers.set(NO_REFLECT)); return o; },
-    async load(id) { const L = game.world.level; moods.set(L.mood || MOOD_OF[id] || (L.kind === 'boss' ? 'boss' : 'day'), true); adopt(); preparing = true; try { await warm(); } finally { preparing = false; } },
+    async load(id) { const L = game.world.level; moods.flip = L.sunSide ?? (id === 'r1-l2' ? -1 : 1); moods.set(L.mood || MOOD_OF[id] || (L.kind === 'boss' ? 'boss' : 'day'), true); adopt(); preparing = true; try { await warm(); } finally { preparing = false; } },
     get multi() { return pair.ok; }, set multi(v) { pair.wish?.(v); }, get multiview() { return pair.ok; }, // draw both views together; a change takes effect at the next place
     unload() { prepare.cancel(); pair.settle?.(() => [...prepare.materials(), ...known.materials()]); batch.forget(); lod.forget(); dressing?.dispose(); dressing = null; adopted = null; },
     stats: () => ({ level: quality.level, scale: quality.now.scale, frameMs: +quality.ms.toFixed(2), ...last, textures: info.memory.textures, geometries: info.memory.geometries, programs: info.programs.length, late: prepare.late(), paired: pair.ok }),
