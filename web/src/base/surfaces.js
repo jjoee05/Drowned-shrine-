@@ -20,8 +20,8 @@ export function createSurfaces(game) {
   // White-hot where it faces you, coloured at the edge, like render.glow, but the colour comes from each vertex.
   function glow() { const m = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveIntensity: 1, roughness: 0.4, vertexColors: true }); m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ totalEmissiveRadiance *= vColor.rgb; float f = clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0., 1.), top = max(max(totalEmissiveRadiance.r, totalEmissiveRadiance.g), totalEmissiveRadiance.b); totalEmissiveRadiance = mix(totalEmissiveRadiance * .62, totalEmissiveRadiance + vec3(top) * .32, f * f * f); }'); }; m.customProgramCacheKey = () => 'homeglow'; glows.push(m); return m; }
   const MAKE = {
-    stone: () => R.material('stone', { ...V, moss: 0.45 }), bark: () => R.material('bark', { ...V, moss: 0.5 }), brass: () => R.material('brass', { ...V, moss: 0.05 }), leaf: () => R.material('leaf', { ...V, side: THREE.DoubleSide }), ice: () => R.material('glass', { ...V, color: PALETTE.water.clone().lerp(PALETTE.moon, 0.45), opacity: 0.62, depthWrite: true }), glow, ghost: spiritSkin,
-    petal: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide, emissive: PALETTE.safe, emissiveIntensity: 0.1 }),
+    stone: () => R.material('stone', { ...V, moss: 0.24 }), bark: () => R.material('bark', { ...V, moss: 0.34 }), brass: () => R.material('brass', { ...V, moss: 0.05 }), leaf: () => R.material('leaf', { ...V, side: THREE.DoubleSide }), ice: () => R.material('glass', { ...V, color: PALETTE.water.clone().lerp(PALETTE.moon, 0.45), opacity: 0.62, depthWrite: true }), glow, ghost: spiritSkin,
+    petal: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide, emissive: PALETTE.safe, emissiveIntensity: 0.05 }),
     bone: () => R.material('bone', { ...V, side: THREE.DoubleSide }),
   };
   const own = (k) => (MAKE[k] || MAKE.stone)(), get = (k) => (cache[k] ||= own(k));
