@@ -33,6 +33,7 @@ export function createPreparer(game, renderer, noReflect, pair) {
     const t = performance.now(); for (;;) { let open = 0; const P = renderer.info.programs; for (let i = first; i < P.length; i++) if (!P[i].isReady()) open++; if (!open || performance.now() - t > PATIENCE) return performance.now() - t; await pause(4); }
   }
   api.late = () => { let n = 0; for (const p of renderer.info.programs) if (!held.has(p)) n++; return api.ready ? n : 0; }; // shaders built during play: should be 0
+  api.materials = () => { const all = new Set(twins.values()); game.scene.traverse((o) => { for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) all.add(m); }); return all; };
   api.cancel = () => { run++; api.ready = false; };
   api.start = async (extra, finish) => {
     const mine = ++run; api.ready = false; const jobs = [...passes.map((p) => () => build(p.scene, p.scene, p.screen)), ...collect(extra).map((o) => () => build(o, game.scene, false))]; let slept = performance.now();
@@ -42,7 +43,10 @@ export function createPreparer(game, renderer, noReflect, pair) {
       if (performance.now() - slept > 60) { await pause(0); slept = performance.now(); } if (mine !== run) return false;
     }
     // Keep them. A level change would otherwise throw most away and build them again.
-    for (const p of renderer.info.programs) if (!held.has(p)) { held.add(p); p.usedTimes++; }
+    for (const p of renderer.info.programs) if (!held.has(p)) { held.add(p); p.usedTimes++; p.scene = true; }
+    for (const q of passes) renderer.properties.get(q.material).programs?.forEach((p) => { p.scene = false; });
+    // Shaders that nothing has used for two places are let go, so the number stays level however long the brothers play.
+    const all = renderer.info.programs; for (let i = all.length - 1; i >= 0; i--) { const p = all[i]; if (!held.has(p) || p.usedTimes > 1) { p.idle = 0; continue; } p.idle = (p.idle || 0) + 1; if (p.idle > 2) { all[i] = all[all.length - 1]; all.pop(); held.delete(p); p.destroy(); } }
     finish?.(); api.ready = true; return true;
   };
   return api;

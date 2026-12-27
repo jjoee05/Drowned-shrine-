@@ -155,5 +155,5 @@ export function createMaterials(getTex) {
     m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float f=clamp(dot(normalize(vNormal),normalize(vViewPosition)),0.,1.); totalEmissiveRadiance=mix(totalEmissiveRadiance*.62,totalEmissiveRadiance+vec3(max(max(totalEmissiveRadiance.r,totalEmissiveRadiance.g),totalEmissiveRadiance.b))*.32,f*f*f); }'); };
     m.customProgramCacheKey = () => 'glow'; return m;
   }
-  return { material, glow };
+  return { material, glow, materials: () => cache.values() };
 }
