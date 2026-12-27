@@ -14,9 +14,9 @@ export function createRadial(S) {
   const fromMenu = (i, m) => m.items.map((q, k) => ({ id: m.kind === 'build' ? q.id : null, raw: q.id, name: q.name, ic: m.kind === 'build' ? buildingIcon(q.id, q.name) : icon({ repair: 'hammer', upgrade: 'up', 'upgrade:a': 'star', 'upgrade:b': 'heart', sell: 'close', move: 'link', skyfall: 'star', leviathan: 'heart', storm: 'stormbinder', rod: 'bolt', thorn: 'wall', gate: 'gate' }[q.id] || q.icon || 'up'), cost: q.cost, about: m.kind === 'build' ? q.text : q.gives || q.text, tip: q.hint, sure: q.id === 'sell', no: () => !(game.base.menu(i)?.items[k]?.ok ?? true), go: () => { const n = game.base.menu(i); if (!n || n.kind !== m.kind) return false; game.base.choose(i, k - n.index); return game.base.confirm(i); } }));
   function open(i, node, m) {
     const w = wheels[i], b = !m && at(node); w.node = node; w.kind = m?.kind; w.title = m?.kind === 'building' ? m.title : ''; w.opts = m ? fromMenu(i, m) : b ? tend(b) : Object.entries(game.base.BUILDINGS).map(([id, B]) => ({ id, raw: id, name: B.name, ic: buildingIcon(id, B.name), cost: B.cost || 0, about: words(B), go: () => game.base.place(node, id) })); if (!w.opts.length) { w.node = null; return; }
-    w.at = Math.max(0, w.opts.findIndex((o) => o.id && o.id === game.base.choice?.[i])); w.key = ''; w.sure = -1; inp.take(i, 'wheel'); build(i); w.turn = undefined; w.box.classList.remove('off'); draw(i); sound('open', i);
+    w.at = Math.max(0, w.opts.findIndex((o) => o.id && o.id === game.base.choice?.[i])); w.key = ''; w.sure = -1; inp.take(i, 'wheel'); build(i); w.turn = undefined; S.hud.halves[i].h.classList.add('wheeling'); w.box.classList.remove('off'); draw(i); sound('open', i);
   }
-  function close(i) { wheels[i].node = null; wheels[i].box.classList.add('off'); inp.give(i, 'wheel'); }
+  function close(i) { wheels[i].node = null; wheels[i].box.classList.add('off'); S.hud.halves[i].h.classList.remove('wheeling'); inp.give(i, 'wheel'); }
   // The wheel is built once when it opens. After that only light moves, so nothing restarts or stutters.
   function build(i) {
     const w = wheels[i], n = w.opts.length; w.box.style.setProperty('--mist', `url(${mist()})`);
