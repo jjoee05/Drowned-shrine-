@@ -43,6 +43,7 @@ export function createHud(S) {
     if (h.kind === 'home') {
       const base = game.base; if (base.menu) { const m = base.menu(p.index); return m ? spot(m, p) : S.toBuild() && !base.raidActive && game.flow.raidDue() && !S.hud.halves[p.index].h.classList.contains('wheeling') ? { b: 'build', t: 'Build a defence', s: 'On any open ground' } : null; } const node = S.radial.nodeFor(p);
       if (!base.raidActive && game.flow.raidDue() && near(h.bell, 2.6)) return { b: 'interact', t: 'Ring in the night' };
+      if (S.wardrobe?.near(p)) return { b: 'interact', t: 'Change clothes' };
       if (S.tree.near(p)) return { b: 'interact', t: 'Spend essence' };
       if (node) return { b: 'build', t: S.radial.at(node) ? 'Tend this defence' : 'Build here' };
     }

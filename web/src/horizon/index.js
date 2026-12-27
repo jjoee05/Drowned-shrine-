@@ -62,8 +62,8 @@ export function createHorizon(game) {
     },
     unload() { run++; if (mesh) mesh.visible = false; if (game.flow?.sceneId) free(); }, // from the title the same place comes next: keep it
   };
-  // The older mountains and the repeated far trees make way.
-  function clearOld() { game.world.root.traverse((o) => { if (o.name === 'mountains' || (o.name === 'trees' && o.userData.from === undefined)) { o.visible = false; if (o.userData.reach) o.userData.reach = -1e3; } }); }
+  // The older mountains and the repeated far trees make way. Job 2's shared far trees change as players walk (dynamic) and must stay.
+  function clearOld() { game.world.root.traverse((o) => { if (o.name === 'mountains' || (o.name === 'trees' && o.userData.from === undefined && o.instanceMatrix?.usage === THREE.StaticDrawUsage)) { o.visible = false; if (o.userData.reach) o.userData.reach = -1e3; } }); }
   return api;
 }
 export const create = createHorizon;
