@@ -29,7 +29,7 @@ export function createSpells(game, S) {
     p.castAt = sp.range ? S.aim(p, look, sp.range) || S.aim(p, p.yaw, sp.range, 1.2) : null; p.castYaw = p.castAt ? yawTo(p.pos, p.castAt.pos) : p.wish.len > 0.3 ? p.wish.yaw : p.yaw; p.yaw = p.castYaw; return true;
   }
   function run(p) {
-    const slot = SLOT[p.state], sp = p.spell || SETS[p.classId][slot]; if (p.stateTime >= sp.at && !p.struck) { p.struck = 1; const e = p.castAt?.alive ? p.castAt : null; sp.cast(p, p.castYaw, e); p.touch = 6; p.touchHits = 3; S.perks.cast(p); S.arts.flow(p, sp.name); game.events.emit('spell', { player: p, slot: slot === 'ultimate' ? 3 : +slot.slice(-1), name: sp.name });
+    const slot = SLOT[p.state], sp = p.spell || SETS[p.classId][slot]; if (p.stateTime >= sp.at && !p.struck) { p.struck = 1; const e = p.castAt?.alive ? p.castAt : null; const lifted = p.pos.y; if (slot === 'ultimate') p.pos.y = S.floorAt(p); sp.cast(p, p.castYaw, e); if (slot === 'ultimate') p.pos.y = lifted; if (!sp.single && slot !== 'ultimate') { p.vel.x -= Math.sin(p.castYaw) * 3.4; p.vel.z -= Math.cos(p.castYaw) * 3.4; } /* it kicks */ p.touch = 6; p.touchHits = 3; S.perks.cast(p); S.arts.flow(p, sp.name); game.events.emit('spell', { player: p, slot: slot === 'ultimate' ? 3 : +slot.slice(-1), name: sp.name });
       if (!sp.single && slot !== 'ultimate' && [...S.kaleidos].some((k) => flat(k.pos, p.pos) < k.r)) for (const a of [-0.7, 0.7]) S.time.after(0.12, () => { S.fx.burst('glass', S.hand(p, new THREE.Vector3()), { count: 0.6 }); sp.cast(p, p.castYaw + a, S.aim(p, p.castYaw + a, sp.range || 0, 0.7) || e); }); }
     return p.stateTime >= sp.end;
   }

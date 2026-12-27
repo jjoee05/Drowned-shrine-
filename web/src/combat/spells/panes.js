@@ -30,7 +30,7 @@ void main() {
   float k = clamp(uBuild * 1.7 - rnd.x * 0.7, 0.0, 1.0), in1 = 1.0 - pow(1.0 - k, 3.0), over = in1 + sin(k * 3.14159) * 0.16; vec3 ax = normalize(rnd.xyz - 0.5 + 0.001), out1 = normalize(mid + vec3(0.0001)); vec3 v = position - mid, n = normal;
   float turn = (1.0 - in1) * (4.0 + rnd.y * 5.0) + uBreak * (5.0 + rnd.z * 12.0) + uFall * (3.0 + rnd.y * 9.0) + sin(uTime * (0.7 + rnd.y) + rnd.x * 40.0) * 0.045; v = spin(v, ax, turn); n = spin(n, ax, turn);
   float wave = uHit.w * exp(-pow(length(mid - uHit.xyz) * 1.6 - (1.0 - uHit.w) * 5.0, 2.0) * 1.6); vHot = wave + (1.0 - in1) * 0.8 + uFall * 1.2;
-  vec3 m = mid * mix(1.0, over, 0.6) + (out1 * 0.5 + (rnd.xyz - 0.5) * 1.6) * uSpread * (1.0 - in1) + uDir * wave * 0.22; m += (out1 * (0.6 + rnd.w) + uDir * (0.8 + rnd.y * 1.6) + (rnd.zxy - 0.5) * 1.3) * uBreak * uSpread * 1.25; m.y -= uBreak * uBreak * 1.9 * uSpread;
+  vec3 m = mid * mix(1.0, over, 0.6) + (out1 * 0.5 + vec3((rnd.xy - 0.5) * 1.6, uDir.z > 0.5 ? 0.3 + rnd.z * 1.3 : (rnd.z - 0.5) * 1.6)) * uSpread * (1.0 - in1) + uDir * wave * 0.22; m += (out1 * (0.6 + rnd.w) + uDir * (0.8 + rnd.y * 1.6) + (rnd.zxy - 0.5) * 1.3) * uBreak * uSpread * 1.25; m.y -= uBreak * uBreak * 1.9 * uSpread;
   vec3 p = (m + v * mix(0.15, 1.0, in1) * (1.0 - uBreak * uBreak)) * uSize; vec4 w = modelMatrix * vec4(p, 1.0);
   if (uFall > 0.0 && uCount > 0.0) { vec3 g = uGoal[int(mod(floor(rnd.w * 97.0), uCount))]; float f = clamp(uFall * 1.35 - rnd.x * 0.35, 0.0, 1.0); f = f * f * f; vec3 c = (modelMatrix * vec4(m * uSize, 1.0)).xyz; w.xyz = mix(w.xyz, g + (w.xyz - c) * 0.55, f); }
   vN = normalize(mat3(modelMatrix) * n); vV = cameraPosition - w.xyz; vL = mid; vR = rnd; vE = edge; gl_Position = projectionMatrix * viewMatrix * w;
