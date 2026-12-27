@@ -17,5 +17,5 @@ const made = {}, soft = { repeat: true, mip: true, anisotropy: 8 };
 await Promise.all(Object.keys(KIND).map(async (k) => { try { const [a, b] = await Promise.all([picture(k + '-a', soft), picture(k + '-b', soft)]); made[k] = { a: { value: a }, b: { value: b }, metres: KIND[k].metres }; } catch (e) { console.warn(e.message); made[k] = { a: { value: flat }, b: { value: flat }, metres: 1 }; } }));
 export const textures = (name) => made[name];
 const sky = { repeat: false }, one = async (n, o) => { try { return await picture(n, o); } catch (e) { console.warn(e.message); return flat; } };
-const names = ['moon', 'moon-whole', 'moon-pieces', 'cloud-day', 'cloud-dusk', 'cloud-night', 'cloud-boss', 'air-day', 'air-dusk'], got = await Promise.all(names.map((n) => one(n, sky)));
+const names = ['moon', 'moon-whole', 'moon-pieces', 'cloud-day', 'cloud-dusk', 'cloud-night', 'cloud-boss', 'air-day', 'air-dusk', 'light-day', 'light-dusk', 'light-night', 'light-cave', 'light-boss', 'light-raid'], got = await Promise.all(names.map((n) => one(n, sky)));
 export const skyPictures = Object.fromEntries(names.map((n, i) => [n, got[i]]));

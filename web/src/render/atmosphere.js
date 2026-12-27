@@ -61,6 +61,14 @@ export function installChunks() {
   for(int i=0;i<2;i++){ vec4 pl=i==0?atm[10]:atm[11]; if(pl.w<=0.) continue; vec2 q=vFogWorld.xz-pl.xz; float hgt=vFogWorld.y-pl.y; if(dot(q,q)>.75||hgt<.10||hgt>2.7) continue;
     float e=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.); reflectedLight.directSpecular+=mix(atm[9].rgb,vec3(.40,.63,1.),.5)*pl.w*(pow(e,2.6)*.9+.05)*(.35+.65*clamp((transpose(mat3(viewMatrix))*normal).y*.5+.6,0.,1.))*smoothstep(.10,.5,hgt); }
 #endif`;
+  // Lamps light matt surfaces only, with a little sheen for metal: a fraction of the work of a full light, four times per pixel.
+  C.lights_fragment_begin = C.lights_fragment_begin.replace(/(#if \( NUM_POINT_LIGHTS > 0 \)[\s\S]*?)RE_Direct\( directLight, geometryPosition[^;]*;/, (m, head) => `${head}
+#ifdef STANDARD
+ { float nl=saturate(dot(geometryNormal,directLight.direction)*.92+.08); reflectedLight.directDiffuse+=directLight.color*nl*(BRDF_Lambert(material.diffuseColor)+material.specularColor*.10); }
+#else
+ ${m.slice(head.length)}
+#endif`);
+  C.envmap_physical_pars_fragment = C.envmap_physical_pars_fragment.replace(/textureCubeUV\( envMap, envMapRotation \* worldNormal, 1\.0 \)/, 'vec4( bilinearCubeUV( envMap, envMapRotation * worldNormal, - 2.0 ), 1.0 )'); // the same single level, without testing for a second
   for (const s of Object.values(THREE.ShaderLib)) if (s.uniforms.fogColor) s.uniforms.atm = { value: atm };
   THREE.UniformsLib.fog.atm = { value: atm }; // for ShaderMaterials that merge UniformsLib.fog and set fog: true
 }

@@ -7,7 +7,7 @@ export function createRewards(game) {
   game.events.on('death', ({ target }) => {
     if (target.team !== 'enemy' || target.practice || target.paid) return; target.paid = true; if (seen.target === target && (D().essence !== seen.essence || D().scrap !== seen.scrap)) return;
     const def = target.reward || target.def || {}, k = target.isBoss ? FOE.boss : target.raider ? { essence: FOE.raider, scrap: FOE.raider } : FOE, m = target.elite && !target.raider && !target.reward ? FOE.elite : 1, out = { target, essence: 0, scrap: 0 };
-    for (const c of ['essence', 'scrap']) { carry[c] += (def[c] ?? (target.isBoss ? (c === 'essence' ? 200 : 100) : 5)) * k[c] * m; const n = Math.floor(carry[c] + 1e-6); carry[c] -= n; D()[c] += n; out[c] = n; }
+    for (const c of ['essence', 'scrap']) { carry[c] += (def[c] ?? (target.isBoss ? (c === 'essence' ? 200 : 100) : 5)) * k[c] * m * (c === 'essence' && (D().bossesDone || []).length ? FOE.later : 1); const n = Math.floor(carry[c] + 1e-6); carry[c] -= n; D()[c] += n; out[c] = n; }
     if (out.essence || out.scrap) game.events.emit('base:paid', out);
   });
 }
