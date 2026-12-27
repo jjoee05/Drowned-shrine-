@@ -69,6 +69,19 @@ The brothers have asked for this to be outstanding, and for every builder to ove
 - **Do not stop early.** When your list is done, go back to the weakest part of your own work and improve it.
 - **Overachieving means depth, not sprawl.** A frame-rate drop, a broken check, an edit in someone else's folder or an unfinished extra makes the game worse. Say honestly what is not good enough yet.
 
+## Nobody is finished before midnight
+
+The brothers tried combat after its Claude said it was finished, and it was terrible. So "done" is not a state here. Until 23:30 you run this loop, over and over:
+
+1. **Play your part as a stranger would**, from the player's camera, on the newest main, with other people's work around it. Film it: 12 to 20 pictures in a row, not one good still.
+2. **Score it out of 10** against the best game you know in that area (combat: God of War, Sekiro; places: Enshrouded, Ghost of Tsushima; puzzles: We Were Here, It Takes Two; menus: Destiny 2, Persona 5; bosses: Elden Ring, Shadow of the Colossus). Be a harsh reviewer who paid 70 pounds. First scores above 6 are almost always wrong.
+3. **Write down the three things that cost the most points**, including how it feels, not only how it looks.
+4. **Fix the worst one properly**, even if that means throwing your own work away.
+5. **Film again and compare.** Keep it only if it is clearly better.
+6. Post one line: `LOOP n: area, score before > after, what changed, worst thing left`. Then start again at 1.
+
+If you cannot find anything wrong, look at someone else's area and post them a `FAULT`. Ending your turn with "finished" while time is left is a mistake.
+
 ## Quality gate
 
 Nothing visible merges until you have run `node tools/qa.mjs` (what the brothers really see), compared before and after from the same spot, and the after is clearly better. Faults from the inspector (Claude 5) or the PM come before your own list. The full rules are in `docs/NOTES.md`, 21:15.

@@ -21,7 +21,7 @@ void main(){ float w = n(lp.xz*1.7 + vec2(time*.35, -time*.2))*.6 + n(lp.xz*4.1 
  float edge = smoothstep(.16, .0, abs(q.y - .93)*hw), skirt = smoothstep(1.22, .98, q.y); vec3 c = body*(.45 + 1.5*w*w) + rim*(edge*(.55 + .45*w) + .05*smoothstep(.62, .75, w)); c += burn*hot; gl_FragColor = vec4(c, (.95*smoothstep(.45, 1.05, q.x))*end*show*skirt); }
  #include <fog_fragment>
 }`;
-const TAKE = say('interact', 'Take the lantern'), DROP = say('interact', 'Set it down');
+const TAKE = say('interact', 'Take the lantern'), DROP = say('interact', 'Set it down'), LEFT = { t: 'Your spirit is still on the other side', plain: 1 };
 export default function shadow(game, spec, root) {
   const kit = createKit(game, spec, root), { rnd } = kit, stages = [0, 1, 2].map((s) => layout(rnd, s)); let stage = 0, phase = 'rise', clock = 0, solved = false;
   // ---- things made of stone
@@ -87,6 +87,8 @@ export default function shadow(game, spec, root) {
     kit.tick(dt); rampPush(); timeU.value = kit.time; clock += dt; const T = stages[Math.min(stage, 2)].posts.length;
     posts.forEach((p, i) => { const go = i < T && phase !== 'fall', t = Math.min(1, Math.max(0, (clock - i * 0.22) / 1.5)); p.up = i < T ? (phase === 'rise' ? t : phase === 'fall' ? 1 - Math.min(1, clock / 0.9) : 1) : 0; const e = phase === 'fall' ? 1 - ease.in(1 - p.up) : ease.back(p.up); p.m.visible = p.up > 0.001; const loaded = go && kit.pl.some((l) => Math.abs(l.y - (H - p.sink)) < 0.25 && onCap(p, l.x, l.z)); p.weight = loaded && stage > 0 && !solved ? p.weight + dt : 0; p.sink = p.weight > 5 ? Math.min(1.35, p.sink + dt * 0.4) : Math.max(0, p.sink - dt * 0.9); p.m.position.y = (e - 1) * (H + 1) - p.sink + (p.weight > 4 && p.weight < 5 ? Math.sin(kit.time * 60) * 0.008 : 0); p.solid.off = p.up < 0.5; p.solid.top = H - p.sink; if (phase === 'rise' && t > 0 && !p.rose) { p.rose = true; kit.sound('stone', p.x, p.z, i); kit.fx('burst', 'dust', kit.toWorld(p.x, p.z, 0.1), { count: 1.6, scale: 1.5 }); } });
     if (phase === 'rise' && clock > 0.22 * T + 1.6) { phase = 'play'; } lampUpdate(dt); railUpdate(dt); stripUpdate(dt); mothUpdate(dt); const done = wispUpdate(dt);
+    // crossed with empty hands: say why nothing happened
+    if (phase === 'play' && !solved) { const z = -RZ * from(), far = wisps.some((w) => w.live && !w.done && w.by < 0); if (far) kit.pl.forEach((l, i) => { if (!kit.act[i] && l.y > H - 0.4 && Math.hypot(l.x, l.z - z) < 1.5) kit.act[i] = LEFT; }); }
     if (phase === 'play' && done >= NEED[stage] && !solved) { if (stage === 2) { solved = true; kit.celebrate(0, -RZ, 1); } else { phase = 'fall'; clock = 0; kit.fx('light', kit.toWorld(0, 0, H), { color: 'safe', radius: 9, life: 1.5 }); } }
     if (phase === 'fall' && clock > 1.1) { posts.forEach((p) => (p.rose = false)); set(stage + 1); }
   }
@@ -100,9 +102,9 @@ export default function shadow(game, spec, root) {
     run(6, () => { stand(1, -3.2, 5.4); stand(0, 0, RZ, H); return phase === 'play' && lamp.lit > 0.9; }); for (let k = 0; k < 4 && lamp.by !== 1; k++) { stand(1, lamp.x, lamp.z - 1); run(0.1); press(1, 'interact'); }
     for (let guard = 0; guard < 12 && !solved; guard++) {
       run(6, () => phase === 'play'); const st = stage, o = from(), done = () => solved || stage !== st || phase !== 'play';
-      if (st < 2) { run(2, () => { stand(0, 0, RZ * o, H); return wisps[0].by === 0; }); cross(0, carry(1), stages[st].links, st === 1); run(2, () => { stand(0, 0, -RZ * o, H); return done(); }); continue; }
-      if (!wisps.some((w) => w.done)) { run(2, () => { stand(0, 0, RZ, H); return wisps.some((w) => w.by === 0); }); cross(0, carry(1), stages[2].links, false); run(2, () => { stand(0, 0, -RZ, H); return wisps.some((w) => w.done); }); }
-      if (!wisps.some((w) => w.done)) continue; if (lamp.by === 1) { stand(1, 6, RZ - 2.2); press(1, 'interact'); } run(2, () => { stand(1, 0, RZ, H); stand(0, 0, -RZ + 1, H); return wisps.some((w) => w.by === 1); });
+      if (st < 2) { run(14, () => { stand(0, 0, RZ * o, H); return wisps[0].by === 0; }); cross(0, carry(1), stages[st].links, st === 1); run(2, () => { stand(0, 0, -RZ * o, H); return done(); }); continue; }
+      if (!wisps.some((w) => w.done)) { run(14, () => { stand(0, 0, RZ, H); return wisps.some((w) => w.by === 0); }); cross(0, carry(1), stages[2].links, false); run(2, () => { stand(0, 0, -RZ, H); return wisps.some((w) => w.done); }); }
+      if (!wisps.some((w) => w.done)) continue; if (lamp.by === 1) { stand(1, 6, RZ - 2.2); press(1, 'interact'); } run(14, () => { stand(1, 0, RZ, H); stand(0, 0, -RZ + 1, H); return wisps.some((w) => w.by === 1); });
       cross(1, () => {}, stages[2].links, false, (k) => { const want = nearestT(spots[k]); run(20, () => { const d = want - railT; stand(0, Math.abs(d) < 0.03 ? 0 : d > 0 ? 1.2 : -1.2, -RZ + 0.1, H); const s = stages[2].links[k].from; stand(1, s.x, s.z, Math.max(H - 0.5, floor(s.x, s.z))); return Math.abs(d) < 0.045 && Math.abs(railV) < 0.05; }); stand(0, 0, -RZ + 1, H); }); run(2, () => { stand(1, 0, -RZ, H); return solved; });
     } run(0.4);
   }

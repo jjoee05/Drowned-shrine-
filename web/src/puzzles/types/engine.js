@@ -6,7 +6,7 @@ import { at, block, lathe, merge, paving, weather } from '../geo.js';
 const TAU = Math.PI * 2, wrap = (a) => a - TAU * Math.floor((a + Math.PI) / TAU), half = (a) => a - Math.PI * Math.round(a / Math.PI), TICKS = 36, ARM = 3.05, TOP = 7.3, NEAR = 0.13;
 const TAKE = say('interact', 'Take the arm'), HELD = say('interact', 'Let go', 'Push together'), WAIT = say('interact', 'Let go', 'It takes two');
 // What the sky does as each mark locks. The last one stays.
-const SKIES = { 'r1-l1': ['dusk', 'night', 'boss'], 'r1-l2': ['dusk', 'night', 'dusk'], 'r1-l3': [null, null, null] };
+const SKIES = { 'r1-l1': ['dusk', 'night', 'boss'], 'r1-l2': ['dusk', 'night', 'dusk'], 'r1-l3': ['night', 'dusk', 'day'] };
 export default function engine(game, spec, root) {
   const kit = createKit(game, spec, root), { rnd } = kit, skies = SKIES[spec.level] || SKIES['r1-l1'], roofed = spec.level === 'r1-l3', top = roofed ? 4.6 : TOP;
   let stage = 0, solved = false, theta = 0.35, v = 0, hold = 0, creak = 0, tickAt = 0, told = -1, clock = 0, spin = 0, wake = 0; const grip = [-1, -1], hp = [0, 0], push = [0, 0], bot = [null, null], face = [0, 0];
