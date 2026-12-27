@@ -16,11 +16,11 @@ export const BUILDINGS = {
       b: { name: 'Living Gate', hp: 560, thorns: 5, regen: 14, gate: true, gives: 'Opens for you, shuts on them, and regrows' } } }] },
   // Slow, far and heavy. It cannot reach what is close, so it needs walls. A player can climb on: manned means twice the rate and a third more damage.
   cannon: { name: 'Moon Cannon', role: 'Heavy shells from far away', hint: 'Climb on with Interact. Put walls in front', radius: 1.25, height: 2.8, limit: 2, near: 6, tiers: [
-    { cost: 45, hp: 170, range: 22, dmg: 50, rate: 5.4, blast: 3, shells: 1, gives: 'One slow shell into the thickest crowd' },
-    { cost: 60, hp: 250, range: 23, dmg: 70, rate: 5.2, blast: 3.8, shells: 1, soak: true, gives: 'A bigger blast that soaks' },
-    { cost: 95, hp: 340, range: 25, dmg: 72, rate: 5, blast: 3.8, shells: 1, soak: true, gives: 'Choose its form', forms: {
-      a: { name: 'Skyfall', dmg: 52, blast: 3.4, shells: 3, gives: 'Three shells in a spread' },
-      b: { name: 'Leviathan', dmg: 185, blast: 4.4, rate: 6, pierce: 1.6, gives: 'One huge shell that breaks champions' } } }] },
+    { cost: 45, hp: 170, range: 22, dmg: 40, rate: 5.4, blast: 3, shells: 1, gives: 'One slow shell into the thickest crowd' },
+    { cost: 60, hp: 250, range: 23, dmg: 56, rate: 5.2, blast: 3.8, shells: 1, soak: true, gives: 'A bigger blast that soaks' },
+    { cost: 95, hp: 340, range: 25, dmg: 60, rate: 5, blast: 3.8, shells: 1, soak: true, gives: 'Choose its form', forms: {
+      a: { name: 'Skyfall', dmg: 44, blast: 3.4, shells: 3, gives: 'Three shells in a spread' },
+      b: { name: 'Leviathan', dmg: 152, blast: 4.4, rate: 6, pierce: 1.6, gives: 'One huge shell that breaks champions' } } }] },
   frost: { name: 'Frost Font', role: 'Soaks and slows a wide circle', hint: 'Soaked raiders take double chain lightning', radius: 1, height: 3, tiers: [
     { cost: 25, hp: 100, range: 8, dmg: 4, rate: 1.6, slow: 0.68, gives: 'Cold spray slows and soaks' },
     { cost: 38, hp: 150, range: 9, dmg: 7, rate: 1.4, slow: 0.55, gives: 'Colder and wider' },
