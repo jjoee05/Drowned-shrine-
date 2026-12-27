@@ -11,7 +11,7 @@ export const UPGRADES = {
       N('Copper Blood', 'Spells cost 20% less', { cost: -0.2 }), N('Storm Memory', 'Chain leaves a charge. Your heavy sets them all off', { charge: 1 }), N('Endless Storm', 'Sky Wound lasts longer and ends in a pillar on every foe', { ultTime: 0.4, pillars: 1 })),
     tempest: path('Tempest', 'Arrive like weather',
       N('Thunderstep', 'Blinking burns everyone you pass through', { pass: 1 }), N('Long Reach', 'Weapon hits 20% harder', { melee: 0.2 }), N('There and Back', 'After a blink, blink again to return', { twinrod: 1 }),
-      N('Eye of the Storm', 'Attackers are struck. Far harder if you parry or slip', { eyebolt: 1 }), N('Iron Rain', 'Dash strikes and plunges call down a bolt', { ironrain: 1 }), N('Lightning Rod', 'Blinks hit twice as hard. A kill gives the mana back', { blink: 1, refund: 1 })),
+      N('Eye of the Storm', 'Attackers are struck. Far harder if you slip past them', { eyebolt: 1 }), N('Iron Rain', 'Dash strikes and plunges call down a bolt', { ironrain: 1 }), N('Lightning Rod', 'Blinks hit twice as hard. A kill gives the mana back', { blink: 1, refund: 1 })),
   },
   bonesinger: {
     pack: path('Pack', 'Never hunt alone',
