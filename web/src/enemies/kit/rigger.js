@@ -27,7 +27,7 @@ export function rigger() {
       for (let j = 0; j < sides; j++) {
         const an = (j / sides) * 6.28318, g = o.noise ? 1 + (noise(P.x * 3 + Math.cos(an) * 1.7 + 40, P.y * 3 + Math.sin(an) * 1.7 + P.z * 3 + 40, o.seed || 1) - 0.5) * 2 * o.noise : 1, ridge = o.ridge ? 1 + o.ridge * Math.cos(an * (o.ridges || 5)) : 1;
         q.copy(P).addScaledVector(B, Math.cos(an) * rx * g * ridge).addScaledVector(N, Math.sin(an) * ry * g * ridge);
-        const top = (Math.sin(an) + 1) / 2; row.push(vert(q, a[4], b[4], a[4] === b[4] ? 0 : s, mix(cb, ca, o.along ? 1 - u : top, tmp), m));
+        const lift = Math.max(0, Math.min(1, ((Math.sin(an) + 1) / 2 - 0.08) / 0.4)), top = lift * lift * (3 - 2 * lift); row.push(vert(q, a[4], b[4], a[4] === b[4] ? 0 : s, mix(cb, ca, o.along ? 1 - u : top, tmp), m));
       }
       rows.push(row);
     }
