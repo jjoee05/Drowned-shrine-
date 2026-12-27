@@ -1,18 +1,22 @@
-// PLACEHOLDER, owned by job 5. Registry plus one puzzle: both players hold a plate at once.
+// Puzzles (job 5). A type is (game, spec, root) => { solved, hint, update(dt), solve(run, put), floorAt?, dispose? }. See README.md.
 import * as THREE from 'three';
-const types = {
-  // A puzzle type is (game, spec, root) => { solved, update(dt), hint } ; root is a Group already placed at the spec.
-  plates(game, spec, root) {
-    const spots = [-4, 4].map((x) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.3, 0.2, 24), new THREE.MeshStandardMaterial({ color: 0x334, emissive: 0x2288aa, emissiveIntensity: 0.4 })); m.position.set(x, 0.1, 0); root.add(m); return { m, x: spec.x + x, z: spec.z }; });
-    const P = { solved: false, hint: 'Stand on both plates together', charge: 0, update(dt) {
-      if (P.solved) return; const on = spots.map((s) => game.players.some((p) => !p.downed && Math.hypot(p.pos.x - s.x, p.pos.z - s.z) < 1.3)); spots.forEach((s, i) => (s.m.material.emissiveIntensity = on[i] ? 2.5 : 0.4));
-      P.charge = on[0] && on[1] ? P.charge + dt : 0; if (P.charge > 1) P.solved = true; } }; return P;
-  },
-};
+import { createSeals } from './seals.js';
+import bells from './types/bells.js';
+import shadow from './types/shadow.js';
+import unwatched from './types/unwatched.js';
+import plates from './types/plates.js';
+const types = { plates, bells, shadow, unwatched };
 export function create(game) {
-  let live = []; const root = new THREE.Group(); game.scene.add(root);
-  return { types, get live() { return live; }, allSolved: () => live.every((p) => p.solved),
-    load() { live = game.world.level.puzzles.map((spec) => { const g = new THREE.Group(); g.position.set(spec.x, game.world.heightAt(spec.x, spec.z), spec.z); g.rotation.y = spec.yaw || 0; root.add(g); const p = (types[spec.type] || types.plates)(game, spec, g); p.spec = spec; return p; }); },
-    unload() { for (const p of live) p.dispose?.(); live = []; root.clear(); },
-    update(dt) { for (const p of live) { const was = p.solved; p.update(dt); if (!was && p.solved) game.events.emit('puzzle:solved', { id: p.spec.id }); } } };
+  let live = []; const root = new THREE.Group(); root.name = 'puzzles'; game.scene.add(root); const seals = createSeals(game, game.scene);
+  // puzzle:progress says how many stages are finished: { id, stage, of }. stage equals of when it is solved.
+  const report = (p) => { const of = p.of || 3, n = p.solved ? of : Math.min(p.stage || 0, of - 1); if (n > p.told) { p.told = n; game.events.emit('puzzle:progress', { id: p.spec.id, stage: n, of }); } };
+  return {
+    types, get live() { return live; }, allSolved: () => live.every((p) => p.solved),
+    // World height of anything puzzles let you stand on here, or null.
+    floorAt(x, z) { let best = null; for (const p of live) { if (!p.floorAt) continue; const s = p.spec, dx = x - s.x, dz = z - s.z; if (dx * dx + dz * dz > 225) continue; const c = Math.cos(s.yaw || 0), k = Math.sin(s.yaw || 0), h = p.floorAt(dx * c - dz * k, dx * k + dz * c); if (h != null) { const y = p.base + h; if (best == null || y > best) best = y; } } return best; },
+    load() { seals.reset(); live = game.world.level.puzzles.map((spec) => { const g = new THREE.Group(); g.position.set(spec.x, game.world.heightAt(spec.x, spec.z), spec.z); g.rotation.y = spec.yaw || 0; root.add(g); const p = (types[spec.type] || types.plates)(game, spec, g); p.spec = spec; p.base = g.position.y; p.group = g; p.told = 0; return p; }); },
+    unload() { seals.clear(); for (const p of live) p.dispose?.(); live = []; root.clear(); },
+    // Puzzles far from both players rest and are not drawn.
+    update(dt) { seals.update(dt); for (const p of live) { const near = game.players.some((q) => Math.hypot(q.pos.x - p.spec.x, q.pos.z - p.spec.z) < 75); p.group.visible = near; if (!near) continue; const was = p.solved; p.update(dt); report(p); if (!was && p.solved) { game.events.emit('puzzle:solved', { id: p.spec.id }); game.world.heal?.(p.spec.x, p.spec.z, 16); seals.send(p.group.position, p.spec.id, live.filter((q) => q.solved).length - 1, live.length); } } },
+  };
 }

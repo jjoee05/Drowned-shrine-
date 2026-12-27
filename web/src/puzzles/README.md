@@ -1,0 +1,11 @@
+# Puzzles (job 5)
+One file per puzzle in `types/`, its rules with no graphics in `logic/`. `kit.js` holds what they share: puzzle coordinates, floors, bumping, hints, sounds, the solve moment.
+- `node web/src/puzzles/prove.mjs 300` proves every random layout can be solved.
+- `node web/src/puzzles/test.mjs shadow --runs=6 --shots` solves one in the real game, turned to different angles, and photographs it.
+
+`test.mjs --real` plays every puzzle in the real levels with its real id, twice. Run it with the newest world merged: a puzzle sleeps until a player is within 75 m, which once hid a bug.
+
+Sounds are events for the PM: `puzzles:sound { name, pitch, pos, id }`. `pitch` counts scale steps from 0. Names: `stage stone take drop shadow spirit lost chime solved`, and those listed at the top of each type.
+Players stand on puzzle surfaces through `game.puzzles.floorAt(x, z)` (world height or null), which combat already uses.
+
+Events: `puzzle:progress { id, stage, of }` each time a stage is finished, `puzzle:solved { id }`, then about 5 s later `puzzles:seal { id, index, of, pos }` when the spark reaches the gate. `index` counts from 0 and `of` is how many seals the gate has. **Job 2:** light seal number `index` on that event. The spark aims 4.2 m above the ground at `level.exit`.
