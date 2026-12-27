@@ -21,7 +21,7 @@ export function bounds(L) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (c
 
 // The road ahead (-z) runs to the right, because a television is wide. at(x, z) gives 0..1 across and down.
 export function placeMap(game, L) {
-  const B = bounds(L), W = B.z1 - B.z0, H = B.x1 - B.x0, k = Math.min(4.4, 2100 / W), w = Math.round(W * k), h = Math.round(H * k), art = canvas(w, h), dull = canvas(w, h), g = art.getContext('2d'), gd = dull.getContext('2d'), out = shape(L), world = game.world, road = roads(world, B), water = world.waterLevel ?? -99, id = L.name; let col = 0, prev = null, lo = 1e9, hi = -1e9;
+  const B = bounds(L), W = B.z1 - B.z0, H = B.x1 - B.x0, k = Math.min(3.4, 1650 / W), w = Math.round(W * k), h = Math.round(H * k), art = canvas(w, h), dull = canvas(w, h), g = art.getContext('2d'), gd = dull.getContext('2d'), out = shape(L), world = game.world, road = roads(world, B), water = world.waterLevel ?? -99, id = L.name; let col = 0, prev = null, lo = 1e9, hi = -1e9;
   for (const a of Object.values(L.areas || {})) { const y = world.heightAt(a.x, a.z); lo = Math.min(lo, y); hi = Math.max(hi, y); } lo -= 2; hi = Math.max(hi + 9, lo + 14); const gap = hi - lo > 34 ? 4 : 2;
   const M = { id, w, h, art, dull, ratio: W / H, bounds: B, done: false, at: (x, z) => [(B.z1 - z) / W, (x - B.x0) / H],
     work(ms) {

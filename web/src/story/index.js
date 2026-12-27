@@ -6,6 +6,7 @@ import { REGIONS, STONES, RETURNS, FIRST, HEART, TALK, TALK_LATE, REASONS, PLACE
 import { createShow } from './show.js';
 import { createStones } from './stones.js';
 import { createCinema } from './cinema.js';
+import { createThreads } from './threads.js';
 import { FILMS, arrival } from './films.js';
 import { builder, stag, ghostMaterials } from './figures.js';
 const cap = (s) => s[0].toUpperCase() + s.slice(1), fresh = () => ({ pages: [], seen: {}, talks: 0, step: 0 });
@@ -37,11 +38,13 @@ export function createStory(game) {
   game.events.on('scene:leave', () => { cinema.stop(true); stones.stop(); show.hush(); queue.length = 0; start = null; freed = 0; });
   game.events.on('raid:start', () => { stones.stop(); show.hush(); }); game.events.on('raid:won', homecoming); // the night has the screen; lines wait for dawn
   game.events.on('world:rest', talk); game.events.on('enemies:freed', () => { if (!game.test && once('ending')) freed = 0.01; });
+  const threads = createThreads(game, { later, show, once, save, step }); // after our own listeners, so the Heart speaks first
   const api = {
     save, show, stones, cinema, film, get step() { return step(); },
     pages(all = false) {
       const s = save(), out = [...new Set(D().classes || [])].map((id) => ({ id: 'who-' + id, title: cap(id), text: REASONS[id] || '', place: 'home', placeName: 'Travellers', found: true }));
       for (const q of STONES) { const found = s.pages.includes(q.id); if (found || all) out.push({ id: q.id, title: found ? q.title : '', text: found ? (q.lines || q.turns.map((t) => t[1])).join(' ') : '', place: q.place, placeName: PLACE_NAMES[q.place], found }); }
+      out.push(...threads.pages());
       if (free()) out.push({ id: 'vael', title: 'The Stag Is Free', text: ENDING.slice(2).map((l) => l.text).join(' '), place: 'r1-boss', placeName: PLACE_NAMES['r1-boss'], found: true }); return out;
     },
     get regions() { const f = free(); return REGIONS.map((r, i) => ({ ...r, number: i + 1, state: i === 0 ? (f ? 'free' : 'here') : 'locked' })); },

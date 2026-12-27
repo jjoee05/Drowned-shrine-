@@ -27,6 +27,7 @@ export function createHud(S) {
   let told = false; game.events.on('enemies:warn', ({ player, dir }) => { told = true; const q = halves[player.index], a = q.alarms.reduce((x, y) => (x.left <= y.left ? x : y)); a.left = 0.75; a.dir = dir - 0; a.yaw = game.cameras.rigs[player.index].yaw; });
   game.events.on('parry', ({ target }) => { if (target.kind === 'player') replay(halves[target.index].vit, 'flash'); }); game.events.on('block', ({ target }) => { if (target?.kind === 'player') replay(halves[target.index].vit, 'flash'); }); game.events.on('combat:slip', ({ player }) => player && replay(halves[player.index].vit, 'flash'));
   game.events.on('camera:view', ({ player, name }) => { const q = halves[player.index]; if (!name) return; q.viewn.innerHTML = `${name}`; q.viewn.classList.remove('off'); q.viewLeft = 1.1; });
+  game.events.on('base:craft', ({ player, on }) => { const i = player?.index ?? player; if (halves[i]) halves[i].h.classList.toggle('wheeling', !!on); }); game.events.on('scene:leave', () => halves.forEach((q) => q.h.classList.remove('wheeling')));
   const openFoe = (p) => { for (const e of game.enemies.live) if (e.alive && e.fx?.open > 0 && e.pos.distanceToSquared(p.pos) < 21) return true; return false; };
   const winding = (e) => e.wind > 0 || e.windup > 0 || e.telegraph > 0 || e.telegraph === true;
 
@@ -40,7 +41,7 @@ export function createHud(S) {
     if (haven && Math.hypot(haven.x - p.pos.x, haven.z - p.pos.z) > haven.r) return { t: 'Run to the light', hot: 1, plain: 1 };
     if (p.riposte > 0) return { b: 'attack', t: 'Strike back!', white: 1 };
     if (h.kind === 'home') {
-      const base = game.base; if (base.menu) return spot(base.menu(p.index), p); const node = S.radial.nodeFor(p);
+      const base = game.base; if (base.menu) { const m = base.menu(p.index); return m ? spot(m, p) : S.toBuild() && !base.raidActive && game.flow.raidDue() && !S.hud.halves[p.index].h.classList.contains('wheeling') ? { b: 'build', t: 'Build a defence', s: 'On any open ground' } : null; } const node = S.radial.nodeFor(p);
       if (!base.raidActive && game.flow.raidDue() && near(h.bell, 2.6)) return { b: 'interact', t: 'Ring in the night' };
       if (S.tree.near(p)) return { b: 'interact', t: 'Spend essence' };
       if (node) return { b: 'build', t: S.radial.at(node) ? 'Tend this defence' : 'Build here' };
@@ -77,11 +78,11 @@ export function createHud(S) {
     const go = haven || errand(p); if (go && text(q, 'hic', go.icon || 'heart')) q.haven.querySelector('.i').innerHTML = icon(go.icon || 'heart'); if (go !== haven) return point(q, p, w, go);
     const safe = haven && Math.hypot(haven.x - p.pos.x, haven.z - p.pos.z) < haven.r; onoff(q, 'haven', q.haven, !!haven && !safe && !p.downed); if (!haven || safe || p.downed) return; point(q, p, w, haven);
   }
-  // What the pair should walk to next at home: an empty ring to build on, then the bell.
+  // What the pair should walk to next at home: the bell, once there is something to defend with. Building needs no marker: it works on any open ground.
   const NEXT = { x: 0, z: 0, r: 3, left: 1, of: 1, icon: 'hammer' };
   function errand(p) {
     if (game.flow.state !== 'home' || game.base.raidActive || !game.flow.raidDue() || S.results.on || p.downed || inp.owner[p.index]) return null; const L = game.world.level; let best = null, d = 1e9;
-    if (S.toBuild()) { for (const n of L.buildNodes || []) { if (S.radial.at(n)) continue; const k = Math.hypot(n.x - p.pos.x, n.z - p.pos.z); if (k < d) { d = k; best = n; } } NEXT.icon = 'hammer'; } else { best = L.bell; NEXT.icon = 'bell'; if (best) d = Math.hypot(best.x - p.pos.x, best.z - p.pos.z); }
+    if (S.toBuild()) return null; { best = L.bell; NEXT.icon = 'bell'; if (best) d = Math.hypot(best.x - p.pos.x, best.z - p.pos.z); }
     if (!best || d < 3) return null; NEXT.x = best.x; NEXT.z = best.z; return NEXT;
   }
   function point(q, p, w, haven) {
