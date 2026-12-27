@@ -3,13 +3,13 @@
 import * as THREE from 'three';
 import { lighter } from '../core/lod.js';
 // Two index lists over the same points: `near` with only what the eye would miss taken out, `far` for anything more than about 15 m from both players.
-const lists = new WeakMap(), FAR = 15, KEEP = { stone: [0.72, 0.24], bark: [0.7, 0.24], brass: [0.6, 0.2], bone: [0.6, 0.3], glow: [0.65, 0.3], ice: [1, 0.6] };
+const lists = new WeakMap(), FAR = 15, KEEP = { stone: [0.72, 0.24], bark: [0.7, 0.24], wood: [1, 0.4], brass: [0.6, 0.2], bone: [0.6, 0.3], glow: [0.65, 0.3], ice: [1, 0.6] };
 function details(kind, g) {
   if (lists.has(g)) return lists.get(g); const full = g.index.array, k = KEEP[kind], cut = (r, error) => { try { const l = lighter(g, r, { error }), a = l.index.array; return a.length ? Uint32Array.from(a) : full; } catch { return full; } }; let near = full, far = full;
   if (kind === 'leaf') { const keep = []; for (let i = 0; i + 11 < full.length; i += 12) if ((i / 12) % 5 < 3) keep.push(full[i], full[i + 1], full[i + 5], full[i], full[i + 10], full[i + 11]); far = Uint32Array.from(keep); } else if (k && full.length > 90) { near = k[0] < 1 && !g.userData.whole ? cut(k[0], 0.012) : full; far = g.userData.whole ? near : cut(k[1], 0.06); if (far.length > near.length) far = near; }
   const out = [near, far]; lists.set(g, out); return out;
 }
-const MAX = 256, CASTS = new Set(['stone', 'bark']), V = new THREE.Vector3(), N = new THREE.Matrix3(), I4 = new THREE.Matrix4(), EVERYWHERE = new THREE.Sphere(new THREE.Vector3(), 90);
+const MAX = 256, CASTS = new Set(['stone', 'bark', 'wood']), V = new THREE.Vector3(), N = new THREE.Matrix3(), I4 = new THREE.Matrix4(), EVERYWHERE = new THREE.Sphere(new THREE.Vector3(), 90);
 const HEAD = 'attribute float owner; uniform highp sampler2D uOwn; mat4 ownM(){ int o = int(owner + .5); return mat4(texelFetch(uOwn, ivec2(0, o), 0), texelFetch(uOwn, ivec2(1, o), 0), texelFetch(uOwn, ivec2(2, o), 0), texelFetch(uOwn, ivec2(3, o), 0)); }\n';
 export function createBatch(game, root, surfaces) {
   const lots = new Map(), data = new Float32Array(MAX * 16), tex = new THREE.DataTexture(data, 4, MAX, THREE.RGBAFormat, THREE.FloatType), own = { value: tex }, taken = new Uint8Array(MAX); for (let i = 0; i < MAX; i++) I4.toArray(data, i * 16); tex.needsUpdate = true; taken[0] = 1;
