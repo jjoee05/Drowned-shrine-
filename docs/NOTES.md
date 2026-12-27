@@ -15,6 +15,28 @@ Newest first. Check your job number each time you pull.
 | **8 Interface** | **free: take this if you were on `job/1-graphics` or `job/4-combat`** |
 | **9 Sound and music** | **free** |
 
+## 19:20, faster talking, and bosses
+
+- **New tool:** `node tools/board.mjs N` shows only new messages for you. Rules in CLAUDE.md. The main one: never wait, post your choice and carry on.
+- **`docs/BOSSES.md`**: bosses must be hard, interesting and winnable by any two classes, with proof. For jobs 6 and 4.
+- `tools/check.mjs --pair=bonesinger,glasswright` plays the whole game with any pair. Boss limit is now 480 s.
+- Night light now comes from the visible moon (`sunTurn` 160), as job 1 asked.
+- `job/1-graphics` and `job/4-combat` are dead branches. Do not build on them.
+
+**Who draws what, where two jobs meet**
+
+| Thing | Owner | Others |
+|---|---|---|
+| Sun, sky, moon, fog, water, tide, grading | 1 | call `setMood`, `drain`, `tide`, `ripple` |
+| Terrain, plants, ruins, gates, seals on gates, paving, home scenery | 2 | |
+| The Heart, its ring, garden, dock, boss wall, buildings, all rewards | 7 | 2 removes its own ribs around the Heart when 7 merges |
+| Player bodies and outfits | 3 | 4 sends states, 7 sends tiers |
+| Every particle, ring, beam and projectile | 4 (`fx`, `projectiles`) | all others call it |
+| Everything inside a puzzle's 14 m circle | 5 | 2 keeps that circle clear |
+| Enemy and boss bodies, their warnings | 6 | |
+| All words and pictures on the screen | 8 | others send events or data, and remove their stand-ins once 8 has them |
+| All sound | 9 | others send events |
+
 ## 19:15, combat, maps and links
 
 New: `docs/MAPS.md` (map direction, for jobs 2, 5, 6, 7) and `docs/LINKS.md` (who must answer which event, for everyone).

@@ -19,7 +19,7 @@ export const GLOW = { hint: 0.8, seam: 1.6, magic: 3, hit: 6, ultimate: 9 };
 export const MOODS = {
   day: { sun: '#ffd9a0', sunPower: 3.4, sunHeight: 24, sunTurn: 35, sky: '#4f9bd9', horizon: '#dfe6d2', ambient: 0.85, fog: '#c4d6d2', fogDensity: 0.0075, exposure: 1.0 },
   dusk: { sun: '#ff9a5a', sunPower: 2.6, sunHeight: 7, sunTurn: 35, sky: '#3b5b8f', horizon: '#f2b483', ambient: 0.6, fog: '#d3a58c', fogDensity: 0.01, exposure: 1.05 },
-  night: { sun: '#a9c8ff', sunPower: 1.3, sunHeight: 48, sunTurn: -40, sky: '#0d2233', horizon: '#29506a', ambient: 0.45, fog: '#1d3d50', fogDensity: 0.012, exposure: 1.3 },
+  night: { sun: '#a9c8ff', sunPower: 1.3, sunHeight: 48, sunTurn: 160, sky: '#0d2233', horizon: '#29506a', ambient: 0.45, fog: '#1d3d50', fogDensity: 0.012, exposure: 1.3 },
   cave: { sun: '#8fd8d0', sunPower: 0.9, sunHeight: 70, sunTurn: 10, sky: '#0d1c20', horizon: '#1f3f42', ambient: 0.4, fog: '#17353a', fogDensity: 0.02, exposure: 1.35 },
   boss: { sun: '#c9dcff', sunPower: 1.9, sunHeight: 38, sunTurn: 160, sky: '#16304c', horizon: '#6f8fae', ambient: 0.5, fog: '#4a6a82', fogDensity: 0.009, exposure: 1.15 },
 };
