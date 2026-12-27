@@ -39,6 +39,17 @@ namespace DrownedShrine
             Step.Text = "Stopped at: " + step + ". Please photograph this."; Note(text);
         }
 
+        // Where the engine might live, for the photograph.
+        private static string Look()
+        {
+            var r = "";
+            foreach (var d in new[] { @"C:\Program Files (x86)\Microsoft\EdgeWebView\Application", @"C:\Program Files\Microsoft\EdgeWebView\Application", @"C:\Windows\System32\Microsoft-Edge-WebView", @"C:\Program Files (x86)\Microsoft\Edge\Application" })
+            {
+                try { r += (System.IO.Directory.Exists(d) ? "yes " + string.Join(",", System.IO.Directory.GetDirectories(d)).Replace(d, "") : "no") + " | "; } catch (Exception e) { r += e.GetType().Name + " | "; }
+            }
+            return "looked: " + r;
+        }
+
         private async void Start(object sender, RoutedEventArgs args)
         {
             Loaded -= Start;
@@ -51,17 +62,23 @@ namespace DrownedShrine
                 Application.Current.Resources.MergedDictionaries.Add(new XamlControlsResources()); await Task.Delay(50);
 
                 Say("3 of 5  Finding the engine");
+                ulong mb = Windows.System.MemoryManager.AppMemoryUsageLimit / 1048576;
+                ulong os = ulong.Parse(Windows.System.Profile.AnalyticsInfo.VersionInfo.DeviceFamilyVersion);
+                Note((mb > 2000 ? "type Game, " : "type App, ") + mb + " MB.  system " + ((os >> 16) & 0xFFFF) + "." + (os & 0xFFFF));
                 try { Note("engine " + CoreWebView2Environment.GetAvailableBrowserVersionString()); }
-                catch (Exception ex) { Note("engine version unknown: " + ex.Message); }
+                catch (Exception ex) { Note("engine not listed: 0x" + ex.HResult.ToString("X8")); Note(Look()); }
 
                 Say("4 of 5  Starting the engine");
                 // Sound may start from a controller press, and the console's graphics chip is always used.
                 Environment.SetEnvironmentVariable("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--autoplay-policy=no-user-gesture-required --ignore-gpu-blocklist");
                 view = new WebView2 { HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch };
+                Exception why = null;
+                view.CoreWebView2Initialized += (s, e) => { if (e.Exception != null) why = e.Exception; };
                 Root.Children.Insert(0, view);
                 var ready = view.EnsureCoreWebView2Async().AsTask();
                 if (await Task.WhenAny(ready, Task.Delay(45000)) != ready) { Fail("The engine did not answer within 45 seconds."); return; }
                 await ready;
+                if (view.CoreWebView2 == null) { Fail("The engine is missing or refused to start: " + (why == null ? "no reason given" : "0x" + why.HResult.ToString("X8") + " " + why.Message)); return; }
 
                 Say("5 of 5  Loading the game");
                 var core = view.CoreWebView2;
