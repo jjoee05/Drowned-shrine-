@@ -12,11 +12,11 @@ function stride(P, n, q, reach, contact, lift, kick, width) {
   P[f + 'x'] = P[f + 'x'] * 0.2 + (n === 'l' ? width : -width); P[f + 'z'] = z; P[f + 'y'] = y; P[f + 'yaw'] = (n === 'l' ? 1 : -1) * 0.07; P[f + 'pitch'] = pitch;
 }
 export function run(P, m, c) {
-  const s = clamp(m.speed / 6.5, 0.12, 1.15), strideLen = mix(1.15, c.stride || 3.15, s), contact = mix(0.6, 0.31, s), ph = m.phase, q = ph % 1; m.strideLen = strideLen;
-  const reach = strideLen * contact / 2 * 0.96, lift = mix(0.07, 0.33, s), kick = mix(0.45, 1, s); stride(P, 'l', q, reach, contact, lift, kick, 0.055); stride(P, 'r', (q + 0.5) % 1, reach, contact, lift, kick, 0.055);
-  const w = q * TAU, mid = contact / 2 * TAU, bob = cos((w - mid) * 2), sway = sin(w - mid + Math.PI / 2), swing = cos(w - mid * 0.4); // swing: +1 when the left foot reaches forward
-  P.hy = mix(-0.025, -0.085, s) - bob * mix(0.018, 0.042, s); P.hz = 0.02 * s; P.hx = sway * 0.018; P.hyaw = -swing * mix(0.06, 0.2, s); P.hroll = -sway * mix(0.03, 0.06, s); P.hpitch = mix(0.03, 0.16, s);
-  P.cyaw = swing * mix(0.06, 0.24, s); P.cpitch = mix(0.05, 0.3, s) + cos((w - mid) * 2 + 0.8) * 0.02 * s; P.croll = sway * 0.03; P.npitch = 0.03; P.nyaw = 0;
+  const s = clamp(m.speed / 6.5, 0.12, 1.15), g = m.gait, side = Math.abs(g.tx), strideLen = mix(1.15, c.stride || 3.15, s) * (1 - 0.2 * side - 0.26 * g.back * (1 - side)), contact = mix(0.6, 0.31, s), ph = m.phase, q = ph % 1; m.strideLen = strideLen;
+  const reach = strideLen * contact / 2, lift = mix(0.07, 0.33, s) * (1 - 0.4 * g.back - 0.45 * side), kick = mix(0.45, 1, s) * (1 - 0.35 * side); stride(P, 'l', q, reach, contact, lift, kick, 0.055); stride(P, 'r', (q + 0.5) % 1, reach, contact, lift, kick, 0.055);
+  const w = q * TAU, mid = contact / 2 * TAU, bob = cos((w - mid) * 2), sway = sin(w - mid + Math.PI / 2), swing = cos(w - mid * 0.4) * (g.tz * (1 - 0.35 * g.back)), into = Math.cos(g.hip) * g.tz + Math.sin(g.hip) * g.tx, over = Math.cos(g.hip) * g.tx - Math.sin(g.hip) * g.tz; g.lay(P, q < contact, (q + 0.5) % 1 < contact); // swing: +1 when the left foot reaches forward
+  P.hy = mix(-0.025, -0.085, s) - bob * mix(0.018, 0.042, s); P.hz = 0.02 * s; P.hx = sway * 0.018; P.hyaw = g.hip - swing * mix(0.06, 0.2, s); P.hroll = -sway * mix(0.03, 0.06, s) - over * 0.1 * s; P.hpitch = mix(0.03, 0.16, s) * mix(1, 0.2, g.back) * Math.abs(into);
+  P.cyaw = swing * mix(0.06, 0.24, s); P.cpitch = 0.05 + 0.25 * s * (g.tz > 0 ? g.tz : g.tz * 0.12) + 0.06 * s * side + cos((w - mid) * 2 + 0.8) * 0.02 * s; P.croll = sway * 0.03 - g.tx * 0.12 * s; P.npitch = 0.03; P.nyaw = 0;
   c.carry(P, s, swing, bob);
 }
 // The unarmed arm swings against the legs. n: 'o' or 'w'. side: +1 left, -1 right. amount: +1 in time with the opposite leg.
@@ -34,7 +34,7 @@ export function shared(P, state, t, m, c, p) {
     case 'jump': case 'fall': {
       jump(P, state === 'fall' ? 0.6 : t, P); c.air?.(P, t); const f = m.fall; // m.fall: 0 rising to 1 dropping fast
       if (f > 0) { P.lfy = mix(P.lfy, 0.1, f); P.rfy = mix(P.rfy, 0.22, f); P.lfz = mix(P.lfz, 0.16, f); P.lfpitch = mix(P.lfpitch, 0.55, f); P.rfpitch = mix(P.rfpitch, 0.7, f); P.cpitch = mix(P.cpitch, 0.26, f); P.npitch = 0.25 * f; const fl = sin(m.time * 13) * 0.025 * f; if (!P.oon) { P.ox = mix(P.ox, 0.5, f); P.oy = mix(P.oy, 1.42, f) + fl; P.oz = mix(P.oz, -0.05, f); } P.wy += 0.18 * f; }
-      const lead = clamp(m.speed / 6.5, 0, 1); P.lfz += lead * 0.1; P.rfz -= lead * 0.12; break; }
+      const lead = clamp(m.speed / 6.5, 0, 1); P.lfz += lead * 0.1 * m.gait.tz; P.rfz -= lead * 0.12 * m.gait.tz; P.croll -= lead * 0.1 * m.gait.tx; break; }
     case 'land': land(P, t, P); break;
     case 'hurt': hurt(P, t, P); c.flinch?.(P, t); break;
     case 'downed': { downed(P, t, P); const k = clamp((t - 0.2) / 0.25, 0, 1), b = sin(m.time * 2.4) * 0.012 * k; P.cpitch += b * 1.4; P.hy += b * 0.4; P.oon *= 1 - k; if (!P.ohold) { P.ox = mix(P.ox, 0.2, k); P.oy = mix(P.oy, 0.72, k); P.oz = mix(P.oz, 0.36, k); } c.kneel(P, k); if (p?.reviving > 0) { P.cpitch -= p.reviving * 0.4; P.npitch -= p.reviving * 0.5; P.power = p.reviving; } break; }
