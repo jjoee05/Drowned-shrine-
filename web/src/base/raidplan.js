@@ -2,7 +2,7 @@
 // A raid is five waves and a last one led by a champion. Waves name a path by number: 0 west, 1 east, 2 south, 3 the lake (surprise only).
 export const ROSTER = { // raiders use these numbers whatever the same creature has in a level, so balance stays measured
   husk: { hp: 75, speed: 3, dps: 6.5, worth: 1 }, lanternfox: { hp: 60, speed: 4.6, dps: 5.5, worth: 1 }, wisp: { hp: 45, speed: 3.4, dps: 6, worth: 1, far: true },
-  shieldbearer: { hp: 170, speed: 2.3, dps: 9, worth: 3 }, giant: { hp: 620, speed: 1.5, dps: 34, worth: 8, siege: true },
+  shieldbearer: { hp: 170, speed: 2.3, dps: 9, worth: 3 }, siege: { hp: 620, speed: 1.5, dps: 34, worth: 8, siege: true },
   brasshound: { hp: 70, speed: 4.2, dps: 9, worth: 2 }, mirecaller: { hp: 85, speed: 2.4, dps: 8, worth: 3, far: true }, bogknight: { hp: 200, speed: 2.1, dps: 13, worth: 4 },
 };
 // Points per wave: a gentle start, a breath in the middle, a hard finish. at = seconds after nightfall if nothing is cleared early.
@@ -15,7 +15,7 @@ export const RUN = 1.22; // how much faster a runner is
 export const runners = (n) => Math.min(0.62, [0, 0, 0.26, 0.5][n] ?? 0.5 + n * 0.01);
 const OPEN = { husk: 1, lanternfox: 1, wisp: 2, brasshound: 2, mirecaller: 3, bogknight: 3, shieldbearer: 2 };
 // Until a type exists in the game, this one stands in for it.
-export const STAND_IN = { giant: 'bogknight', shieldbearer: 'bogknight' };
+export const STAND_IN = { siege: 'bogknight', shieldbearer: 'bogknight' };
 // Siege giants outrange the spires and break walls. They are what the Moon Cannon is for: none, one, then two in raid 3.
 const GIANTS = (n) => (n < 2 ? [] : n === 2 ? [4] : n < 6 ? [2, 4] : [2, 4, 5]);
 // Surprises take turns, so no two nights in a row share one.
@@ -40,7 +40,7 @@ export function plan(n, pathCount = 3) {
     let left = Math.max(2, Math.round(total * S.share)), paths;
     if (S.surprise) paths = SURPRISES[kind].paths.filter((p) => p === 3 || p < pathCount);
     else { paths = []; const want = S.paths + (n > 2 && i > 0 ? 1 : 0), all = [...Array(pathCount).keys()].filter((p) => p !== last || want > 1); while (paths.length < Math.min(want, pathCount)) { const p = all.splice(Math.floor(r() * all.length), 1)[0]; paths.push(p); } last = paths[paths.length - 1]; }
-    const spawns = [], giant = GIANTS(n).includes(i); if (giant) { spawns.push({ t: 1.5, type: 'giant', path: paths[0] }); left = Math.max(3, left - ROSTER.giant.worth); }
+    const spawns = [], giant = GIANTS(n).includes(i); if (giant) { spawns.push({ t: 1.5, type: 'siege', path: paths[0] }); left = Math.max(3, left - ROSTER.siege.worth); }
     const lead = pool[Math.floor(r() * pool.length)]; let t = 0, k = 0;
     while (left > 0) {
       const fits = pool.filter((p) => ROSTER[p].worth <= left); let type = i === 0 ? 'husk' : r() < 0.4 && ROSTER[lead].worth <= left ? lead : fits[Math.floor(r() * fits.length)]; if (!type) type = 'husk';
