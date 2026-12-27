@@ -35,7 +35,7 @@
 | Weapon touch | After any spell, the next 3 hits carry something of it |
 | Flow | Varied moves raise `player.flow` 0 to 3 (Still, Rising, Flood, Moon-tide): more damage and ultimate. Being hit costs a level |
 
-Events: `combat:open` `combat:finisher` `combat:slip` `combat:flow` `combat:woven` `combat:combo`. Good places for sound.
+Events: `combat:open` `combat:finisher` `combat:slip` `combat:flow` `combat:woven` `combat:combo`. **`spell:combo { id, name, players }`** carries every name worth showing (pair combos and woven spells). Combat shows them with `ui.say` until the interface sets `game.ui.showsCombos = true`. Good places for sound.
 
 **Job 6:** honour `e.stagger`, keep `e.mesh` or `e.group` on the entity (Stolen Shadow copies it), and use `game.combat.arts.guard(e, amount)` for anything special on a boss.
 

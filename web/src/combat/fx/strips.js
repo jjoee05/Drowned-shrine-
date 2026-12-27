@@ -1,7 +1,7 @@
 // Lightning, beams, whips and weapon trails: every ribbon in the game is written into one buffer and drawn in one call.
 import * as THREE from 'three';
 import { tint } from '../colors.js';
-const MAX_PTS = 3000, V = 12, PER = 26;
+const MIX = new THREE.Color(), MAX_PTS = 3000, V = 12, PER = 26;
 const vertexShader = /* glsl */`
 attribute vec4 tan4; attribute float side; attribute vec4 col; varying vec4 vCol; varying float vS;
 void main() {
@@ -16,7 +16,7 @@ void main() {
   float i = min(1.0, max(max(vCol.r, vCol.g), vCol.b)); if (i < 0.003) discard;
   vec3 light = vCol.rgb * glow + vec3(core) * i * 0.85;
   vec3 solid = vCol.rgb * body * (0.55 + 0.45 * smoothstep(-0.9, 0.7, vS)) + vec3(smoothstep(0.12, 0.0, abs(vS - 0.45))) * i * 0.6;
-  gl_FragColor = vec4(mix(light * uHdr, solid, vCol.a), mix(glow * 0.62, body * 0.85, vCol.a) * min(1.0, i * 1.5));
+  gl_FragColor = vec4(mix(light * uHdr, solid, vCol.a), mix(max(glow * 0.7, body * 0.3), body * 0.85, vCol.a) * min(1.0, i * 1.5));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -47,7 +47,7 @@ export function createStrips(game) {
     const s = take(); s.kind = 'beam'; s.a.copy(a); s.b.copy(b); s.color.set(tint(o.color ?? 'stormbinder')); s.life = o.life ?? 0.22; s.width = o.width ?? 0.16; s.jitter = o.jitter ?? 0; s.solid = o.solid ?? 0; s.sag = o.sag || 0; s.bend = o.bend || 0; s.gain = o.gain ?? 1.6; s.follow = o.follow || null; jag(s);
     return s;
   }
-  function trail(obj, o = {}) { const s = take(); s.kind = 'trail'; s.obj = obj; s.n = 0; s.color.set(tint(o.color ?? 'stormbinder')); s.life = o.life ?? 0.25; s.width = o.width ?? 0.2; s.solid = o.solid ?? 0; s.gain = o.gain ?? 1.2; s.lift = o.lift || 0; return { stop() { s.stopped = true; s.age = 0; s.obj = null; } }; }
+  function trail(obj, o = {}) { const s = take(); s.kind = 'trail'; s.obj = obj; s.n = 0; s.color.set(tint(o.color ?? 'stormbinder')); s.life = o.life ?? 0.25; s.width = o.width ?? 0.2; s.solid = o.solid ?? 0; s.gain = o.gain ?? 1.2; s.lift = o.lift || 0; return { color(from, to, k) { s.color.set(tint(from)).lerp(MIX.set(tint(to)), k); }, stop() { s.stopped = true; s.age = 0; s.obj = null; } }; }
   let at = 0;
   function vert(s, i, wd, k, tx, ty, tz) {
     for (let e = -1; e <= 1; e += 2) { const o = at * V; data[o] = s.pts[i * 3]; data[o + 1] = s.pts[i * 3 + 1]; data[o + 2] = s.pts[i * 3 + 2]; data[o + 3] = tx; data[o + 4] = ty; data[o + 5] = tz; data[o + 6] = wd; data[o + 7] = e; data[o + 8] = s.color.r * k; data[o + 9] = s.color.g * k; data[o + 10] = s.color.b * k; data[o + 11] = s.solid; at++; }

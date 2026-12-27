@@ -53,7 +53,7 @@ export function createMelee(S) {
       for (const [width, solid, gain, life] of [[0.17 + m.weight * 0.05, 0.75, 1, 0.3], [0.4 + m.weight * 0.08, 0, 0.35, 0.36]]) fx.beam(hand, end, { color: W.color, width, solid, gain, life, follow: lash });
       if (w) fx.slash(chest, yaw, { color: W.color, radius: m.reach, arc: Math.min(2.8, arc), flip: w > 0, gain: 0.55, life: 0.34 }); return; }
     if (m.fx === 'thrust') { tip.copy(chest); tip.x += s * m.reach * 0.55; tip.z += c * m.reach * 0.55; fx.slash(tip, yaw, { kind: 'thrust', color: W.color, radius: m.reach * 0.62, gain: 2, life: 0.24 }); fx.slash(tip, yaw, { kind: 'thrust', color: W.color, radius: m.reach * 0.62, gain: 2, life: 0.24, tilt: 1.57 }); fx.pierce(tip, yaw, { color: W.color, radius: 0.5 + m.weight * 0.35 }); return; }
-    fx.slash(chest, yaw, { color: W.color, radius: m.reach, arc: Math.min(2.9, m.arc * 1.15), tilt: (m.tilt || 0) * side, flip: (m.flip ? -1 : 1) * side < 0, gain: 1.2 + m.weight * 0.3, life: 0.2 + m.weight * 0.05 });
+    fx.slash(chest, yaw, { color: W.color, radius: m.reach, arc: Math.min(2.9, m.arc * 1.15), tilt: (m.tilt || 0) * side, flip: (m.flip ? -1 : 1) * side < 0, gain: (1.2 + m.weight * 0.3) * (W.gain || 1), life: 0.2 + m.weight * 0.05 });
   }
   return { NEXT, start, swing, hit, assist, moveOf };
 }
