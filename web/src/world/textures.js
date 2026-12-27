@@ -1,7 +1,7 @@
 // Ground textures, painted in code once and kept for the whole session. Each layer tiles.
 import * as THREE from 'three';
 import { fbm, noise, rng, PALETTE } from '../core/art.js';
-const N = 512; let cache = null;
+let N = 512, cache = null, job = null;
 const cells = (seed, n) => { const r = rng(seed); return Array.from({ length: n * n }, () => [r(), r(), r()]); };
 function worley(pts, n, x, y) { let a = 9, b = 9, id = 0; const xi = Math.floor(x), yi = Math.floor(y); for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const k = ((yi + j + n) % n) * n + ((xi + i + n) % n), p = pts[k], dx = xi + i + p[0] - x, dy = yi + j + p[1] - y, d = dx * dx + dy * dy; if (d < a) { b = a; a = d; id = p[2]; } else if (d < b) b = d; } return [Math.sqrt(a), Math.sqrt(b), id]; }
 const st = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -27,18 +27,28 @@ const LAYERS = [
     const S = 6, X = u * S, Y = v * S * 2 / 1.7320508 * 0.8660254 * 1, r = 1.1547005, q = [X, Y * r]; let best = 9, id = 0; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const yy = Math.round(Y) + b, xx = Math.round(X - (((yy % 2) + 2) % 2) * 0.5) + a, cx = xx + (((yy % 2) + 2) % 2) * 0.5, dx = Math.abs(X - cx), dy = Math.abs(Y - yy) * 0.8660254, d = Math.max(dx, dx * 0.5 + dy * 0.8660254); if (d < best) { best = d; id = noise(((xx % S) + S) % S * 3.7, ((yy % 6) + 6) % 6 * 5.3, 9); } }
     const n = fbm(u * 24, v * 24, { seed: 47, wrap: 24, octaves: 4 }), g = st(0.5, 0.455, best), groove = st(0.022, 0.0, Math.abs(best - 0.33)) * (id > 0.45 ? 1 : 0); return [(0.55 + 0.22 * id + n * 0.12) * g - groove * 0.2, 0.28 + id * 0.36 + n * 0.28 - groove * 0.15, 1 - g, id]; },
 ];
-export function groundTextures() {
-  if (cache) return cache;
-  const D = LAYERS.length, col = new Uint8Array(N * N * 4 * D), nor = new Uint8Array(N * N * 4 * D);
-  LAYERS.forEach((make, L) => {
-    const f = make(), hh = new Float32Array(N * N), base = L * N * N * 4;
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const o = j * N + i, r = f(i, o, i / N, j / N); hh[o] = r[0]; col[base + o * 4] = r[1] * 255; col[base + o * 4 + 1] = r[2] * 255; col[base + o * 4 + 2] = r[0] * 255; col[base + o * 4 + 3] = r[3] === undefined ? 255 : r[3] * 255; }
-    const S = [2.2, 3.2, 5, 3, 5, 4][L]; const g = (i, j) => hh[((j + N) % N) * N + ((i + N) % N)];
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const o = base + (j * N + i) * 4, dx = (g(i + 1, j) - g(i - 1, j)) * S, dy = (g(i, j + 1) - g(i, j - 1)) * S; nor[o] = Math.min(255, Math.max(0, 128 - dx * 127)); nor[o + 1] = Math.min(255, Math.max(0, 128 - dy * 127)); let ao = 0; for (const [a, b] of [[6, 0], [-6, 0], [0, 6], [0, -6]]) ao += Math.max(0, g(i + a, j + b) - g(i, j)); nor[o + 2] = 255 * Math.max(0.25, 1 - ao * 0.75); nor[o + 3] = 255; }
-  });
-  const make = (d) => { const t = new THREE.DataArrayTexture(d, N, N, D); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; };
-  return (cache = { col: make(col), nor: make(nor) });
+// Paints every layer at size n, one row at a time, so it can be spread over many frames.
+function* paint(n) {
+  const D = LAYERS.length, k = n / 512, col = new Uint8Array(n * n * 4 * D), nor = new Uint8Array(n * n * 4 * D);
+  for (let L = 0; L < D; L++) {
+    N = n; const f = LAYERS[L](); yield; const hh = new Float32Array(n * n), base = L * n * n * 4;
+    for (let j = 0; j < n; j++) { N = n; for (let i = 0; i < n; i++) { const o = j * n + i, r = f(i, o, i / n, j / n); hh[o] = r[0]; col[base + o * 4] = r[1] * 255; col[base + o * 4 + 1] = r[2] * 255; col[base + o * 4 + 2] = r[0] * 255; col[base + o * 4 + 3] = r[3] === undefined ? 255 : r[3] * 255; } yield; }
+    const S = [2.2, 3.2, 5, 3, 5, 4][L] * k, g = (i, j) => hh[((j + n) % n) * n + ((i + n) % n)], A = Math.max(1, Math.round(6 * k));
+    for (let j = 0; j < n; j++) { for (let i = 0; i < n; i++) { const o = base + (j * n + i) * 4, h = g(i, j), dx = (g(i + 1, j) - g(i - 1, j)) * S, dy = (g(i, j + 1) - g(i, j - 1)) * S; nor[o] = Math.min(255, Math.max(0, 128 - dx * 127)); nor[o + 1] = Math.min(255, Math.max(0, 128 - dy * 127)); const ao = Math.max(0, g(i + A, j) - h) + Math.max(0, g(i - A, j) - h) + Math.max(0, g(i, j + A) - h) + Math.max(0, g(i, j - A) - h); nor[o + 2] = 255 * Math.max(0.25, 1 - ao * 0.75); nor[o + 3] = 255; } yield; }
+  }
+  return { n, col, nor };
 }
+const run = (g) => { let r; do r = g.next(); while (!r.done); return r.value; };
+function fill(t, d, n) { t.dispose(); t.image = { data: d, width: n, height: n, depth: LAYERS.length }; t.needsUpdate = true; }
+// quick: a small set first, so the title appears sooner. refineTextures() then sharpens it a few milliseconds at a time.
+export function groundTextures(quick = false) {
+  if (cache) { if (!quick) finishTextures(); return cache; }
+  const q = run(paint(quick ? 128 : 512)), make = (d) => { const t = new THREE.DataArrayTexture(d, q.n, q.n, LAYERS.length); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; };
+  cache = { col: make(q.col), nor: make(q.nor) }; if (quick) job = paint(512); return cache;
+}
+const swap = (v) => { fill(cache.col, v.col, v.n); fill(cache.nor, v.nor, v.n); job = null; };
+export function refineTextures(ms = 4) { if (!job) return; const end = performance.now() + ms; do { const r = job.next(); if (r.done) return swap(r.value); } while (performance.now() < end); }
+export function finishTextures() { if (job) swap(run(job)); }
 // One small tiling noise texture for water, mist and wind.
 let nz = null;
 export function noiseTexture() {

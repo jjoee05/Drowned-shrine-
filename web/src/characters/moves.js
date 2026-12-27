@@ -50,5 +50,9 @@ export function shared(P, state, t, m, c, p) {
 // Breath, weight shift and small looks around, on top of whatever standing pose the class has.
 export function breathe(P, time, amount, seed) {
   const b = sin(time * 1.55 + seed), slow = sin(time * 0.41 + seed * 2), look = sin(time * 0.23 + seed) * sin(time * 0.37 + 1); P.hy += b * 0.006 * amount; P.hx += slow * 0.016 * amount; P.hroll += slow * 0.02 * amount; P.cpitch -= b * 0.02 * amount; P.croll -= slow * 0.022 * amount; P.wy += b * 0.008 * amount; P.oy += b * 0.009 * amount; P.nyaw += look * 0.42 * amount; P.npitch += b * 0.012 * amount - Math.abs(look) * 0.05 * amount;
+  // Every few seconds the weight goes over to the other leg: hips slide and tip, shoulders answer, and the free foot resettles on its toes.
+  const s = sin(time * 0.5 + seed * 3), w = soft(clamp(s * 2.6 + 0.5, 0, 1)) * 2 - 1, go = 1 - w * w, k = clamp(amount, 0, 1), l = Math.max(0, -w) * k, r = Math.max(0, w) * k, up = go * 0.022 * k;
+  P.hx += w * 0.034 * k; P.hroll += w * 0.045 * k; P.croll -= w * 0.035 * k; P.hyaw += w * 0.05 * k; P.hy -= 0.008 * k + go * 0.008 * k; P.nroll -= w * 0.02 * k;
+  P.lfz += l * 0.045; P.lfpitch += l * 0.2; P.lfyaw += l * 0.12; P.rfz += r * 0.045; P.rfpitch += r * 0.2; P.rfyaw -= r * 0.12; if (w * Math.cos(time * 0.5 + seed * 3) < 0) P.lfy += up; else P.rfy += up;
 }
 export { damp, clamp, mix, soft };
