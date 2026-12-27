@@ -21,6 +21,10 @@ export function createSheet(spec, rig) {
   }
   const refRest = new THREE.Vector3(...(spec.across || [1, 0, 0])), refBone = follow[0][0][0], inv = []; for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) inv.push(frame(rest, i, j, refRest, new THREE.Matrix4()).clone().invert());
   let first = true; const local = F();
+  // A skirt over a skirt: each particle remembers the point of the lower sheet beneath it and never sinks through.
+  const over = spec.over, OI = over && new Int32Array(n * 4).fill(-1), OW = over && new Float32Array(n * 4), ON = over && new Float32Array(n * 3); let below = null;
+  function layer(sheet) { below = sheet; for (let k = 0; k < n; k++) { const j = Math.floor(k / cols), u = U(k - j * cols), v = T(j), [a, b] = over.at(u, v); sheet.weights(a, b).forEach(([q, w], e) => { OI[k * 4 + e] = q * 3; OW[k * 4 + e] = w; }); const l = Math.hypot(rest[k * 3], rest[k * 3 + 2]) || 1; ON[k * 3] = rest[k * 3] / l; ON[k * 3 + 1] = rest[k * 3 + 2] / l; ON[k * 3 + 2] = over.gap(v); } }
+  function lift(s, c) { const b = below.points; for (let k = pins * cols; k < n; k++) { const o = k * 3; let x = 0, z = 0; for (let e = 0; e < 4; e++) { const q = OI[k * 4 + e]; if (q < 0) break; x += b[q] * OW[k * 4 + e]; z += b[q + 2] * OW[k * 4 + e]; } const nx = ON[o] * c + ON[o + 1] * s, nz = ON[o + 1] * c - ON[o] * s, d = ON[o + 2] - (p[o] - x) * nx - (p[o + 2] - z) * nz; if (d > 0) { const m = Math.min(d, 0.3); p[o] += nx * m; p[o + 2] += nz * m; } } }
   const colliders = (spec.hits || []).map((h) => ({ a: B[h[0]], b: B[h[1]], ra: h[2], rb: h[3] ?? h[2] })), nc = colliders.length * 9, K = new Float32Array(nc);
   // body: { x, y, z, sin, cos } of the character's root. Particles live in the world so that they lag behind naturally.
   const used = [...new Set(follow.flat().map((f) => f[0]))], R = new Float32Array(used.length * 12), idx = follow.map((l) => l.map(([b, w]) => [used.indexOf(b) * 12, w])), FI = new Int32Array(n * 3).fill(-1), FW = new Float32Array(n * 3); idx.forEach((l, k) => l.forEach(([b, w], e) => { FI[k * 3 + e] = b; FW[k * 3 + e] = w; }));
@@ -59,11 +63,12 @@ export function createSheet(spec, rig) {
       }
       for (let k = pins * cols; k < n; k++) { const o = k * 3; vel[o] = (p[o] - prev[o]) / h; vel[o + 1] = (p[o + 1] - prev[o + 1]) / h; vel[o + 2] = (p[o + 2] - prev[o + 2]) / h; }
     }
+    if (below) lift(s, c);
     write(body);
   }
   function write({ x, y, z, s, c }) { for (let k = 0; k < n; k++) { const o = k * 3, dx = p[o] - x, dz = p[o + 2] - z; local[o] = dx * c - dz * s; local[o + 1] = p[o + 1] - y; local[o + 2] = dx * s + dz * c; } }
   function matrices(arr, start) { RX.copy(refRest).applyQuaternion(rig.quat[refBone]); let k = 0; for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++, k++) frame(local, i, j, RX, M).multiply(inv[k]).toArray(arr, (start + k) * 16); }
   // Up to four [particle, weight] pairs for a point on the sheet.
   function weights(u, v, out = []) { out.length = 0; const a = closed ? ((u % 1) + 1) % 1 * cols : Math.max(0, Math.min(1, u)) * (cols - 1), b = Math.max(0, Math.min(1, v)) * (rows - 1), i = Math.min(Math.floor(a), closed ? cols - 1 : Math.max(0, cols - 2)), j = Math.min(Math.floor(b), rows - 2), fu = a - i, fv = b - j; for (const [di, dj, w] of [[0, 0, (1 - fu) * (1 - fv)], [1, 0, fu * (1 - fv)], [0, 1, (1 - fu) * fv], [1, 1, fu * fv]]) if (w > 1e-4) out.push([(j + dj) * cols + wrap(i + di), w]); return out; }
-  return { spec, count: n, step, matrices, weights, shift(dx, dy, dz) { for (let k = 0; k < n; k++) { p[k * 3] += dx; p[k * 3 + 1] += dy; p[k * 3 + 2] += dz; } }, reset() { first = true; } };
+  return { spec, points: p, layer, count: n, step, matrices, weights, shift(dx, dy, dz) { for (let k = 0; k < n; k++) { p[k * 3] += dx; p[k * 3 + 1] += dy; p[k * 3 + 2] += dz; } }, reset() { first = true; } };
 }

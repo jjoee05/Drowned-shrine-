@@ -38,6 +38,7 @@ export function createModel(game, classId, tier = 1) {
   sockets.weapon.position.y = p0.ends.tip || 1; mainNode.add(sockets.weapon);
   turnNode.add(body); group.add(turnNode);
   const cloths = p0.specs.map((s, i) => ({ sheet: createSheet(s, rig), start: p0.starts[i] })), P = blank(), shown = blank(), from = blank(), stand = set(blank(), style.stance), guard = set(blank(), { ...style.stance, ...style.guard }), base = blank(), joy = blank();
+  for (const c of cloths) if (c.sheet.spec.over) c.sheet.layer(cloths.find((q) => q.sheet.spec === c.sheet.spec.over.spec).sheet);
   const m = { group, rig, body, weapon, sockets, material: mat, classId, tier, time: Math.random() * 40, speed: 0, phase: 0, bond: 0, bondTo: 0, look: 0, cheer: 0, strideLen: 3, fall: 0, power: 0, guard: 0, vec: new THREE.Vector3(), quat: new THREE.Quaternion(), euler: new THREE.Euler(), parts: p0 };
   const M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1), scale = new THREE.Vector3(), root = { x: 0, y: 0, z: 0, s: 0, c: 1 };
   m.setProp = (q, pos, quat, k) => { M.compose(pos, quat, scale.setScalar(k)); M2.makeTranslation(-q.rest.x, -q.rest.y, -q.rest.z); M.multiply(M2).toArray(skel.boneMatrices, q.bone * 16); };
