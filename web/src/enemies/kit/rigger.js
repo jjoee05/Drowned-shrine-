@@ -79,11 +79,13 @@ export function join(a, b) {
   const out = new THREE.BufferGeometry(), n = a.attributes.position.count, na = a.index.count, nb = b.index.count; for (const k in a.attributes) { const x = a.attributes[k], y = b.attributes[k], arr = new x.array.constructor(x.array.length + y.array.length); arr.set(x.array); arr.set(y.array, x.array.length); out.setAttribute(k, new THREE.BufferAttribute(arr, x.itemSize)); }
   const idx = new (n + b.attributes.position.count > 65535 ? Uint32Array : Uint16Array)(na + nb); idx.set(a.index.array); for (let i = 0; i < nb; i++) idx[na + i] = b.index.array[i] + n; out.setIndex(new THREE.BufferAttribute(idx, 1)); out.boundingSphere = a.boundingSphere.clone(); out.userData.noLod = true; out.userData.ranges = { full: [0, na], light: [na, nb] }; a.dispose(); b.dispose(); return out;
 }
-const at = new THREE.Vector3(), eye = new THREE.Vector3();
+const eye = new THREE.Vector3();
+// Called once a frame with the players' cameras: a creature is drawn in full when either camera is near, so one draw can serve both views.
+export function choose(mesh, cams) { let d = 1e9; const p = mesh.position; for (const c of cams) { eye.setFromMatrixPosition(c.matrixWorld); d = Math.min(d, eye.distanceTo(p)); } mesh.userData.close = d; }
 // Chooses the version just before each draw: full only for a player's own camera within `near` metres. Costs no extra draw calls.
 export function levels(mesh, near) {
   const g = mesh.geometry, R = g.userData.ranges, set = (r) => g.setDrawRange(r[0], r[1]); mesh.userData.near = near;
-  mesh.onBeforeRender = (r, scene, cam) => { at.setFromMatrixPosition(mesh.matrixWorld); eye.setFromMatrixPosition(cam.matrixWorld); set(eye.y > (mesh.userData.waterline ?? -1e3) && at.distanceTo(eye) < mesh.userData.near ? R.full : R.light); }; mesh.onBeforeShadow = () => set(R.light); mesh.onAfterShadow = () => set(R.full);
+  mesh.onBeforeRender = (r, scene, cam) => { const top = mesh.userData.lead || mesh; set(cam.matrixWorld.elements[13] > (top.userData.waterline ?? -1e3) && (top.userData.close ?? 0) < mesh.userData.near ? R.full : R.light); }; mesh.onBeforeShadow = () => set(R.light); mesh.onAfterShadow = () => set(R.full);
 }
 
 // A fresh skeleton and mesh over shared geometry.

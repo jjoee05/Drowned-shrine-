@@ -1,7 +1,7 @@
 // Enemies and bosses. Contract: spawn, live, allClear, TYPES. See README.md in this folder for types, events and how to add a boss.
 import * as THREE from 'three';
 import { createMarks } from './kit/marks.js'; import { createLinks } from './kit/links.js'; import { createBrain } from './mob.js';
-import { PALETTE } from '../core/art.js'; import { blueprint, instance } from './kit/rigger.js'; import { skin } from './kit/skin.js'; import { animator } from './kit/animator.js';
+import { PALETTE } from '../core/art.js'; import { blueprint, instance, choose } from './kit/rigger.js'; import { skin } from './kit/skin.js'; import { animator } from './kit/animator.js';
 import husk from './types/husk.js'; import lanternfox from './types/lanternfox.js'; import bogknight, { shieldbearer } from './types/bogknight.js'; import mirecaller from './types/mirecaller.js'; import wisp from './types/wisp.js'; import brasshound, { runner } from './types/brasshound.js'; import siege from './types/siege.js';
 import { VAEL } from './vael/index.js';
 const TYPES = { husk, lanternfox, bogknight, mirecaller, wisp, brasshound, siege, giant: siege, shieldbearer, runner, 'boss-stag': VAEL };
@@ -44,11 +44,13 @@ export function create(game) {
     for (const e of [...live]) if (e.alive) (e.def.boss ? e.def.update : kit.update)(e, dt, kit);
     for (let i = fading.length - 1; i >= 0; i--) { const e = fading[i]; e.gone += dt; e.anim.begin(dt); e.anim.end(dt); e.mat.userData.u.uHit.value = 0; e.mat.userData.u.uGone.value = Math.max(0, e.gone - 0.25) * 1.1; if (e.gone > 1.25) { game.scene.remove(e.mesh); fading.splice(i, 1); (spare[e.kind] ||= []).push({ mesh: e.mesh, mat: e.mat, anim: e.anim, type: e.kind, gain: e.gain }); } }
     for (let i = tasks.length - 1; i >= 0; i--) { const t = tasks[i]; if (t && t.next(dt).done) { const j = tasks.indexOf(t); if (j >= 0) tasks.splice(j, 1); } }
+    for (let i = 0; i < 2; i++) eyes[i] = game.cameras.rigs[i].camera; for (const e of live) choose(e.mesh, eyes); for (const e of fading) choose(e.mesh, eyes);
     links.update(dt); marks.end(dt);
   }
   // Builds every creature this level can call on and draws each once, far below the ground, so nothing is made or compiled in the middle of a fight.
   // Fights already won stay won if the pair falls later in the same level. Leaving or finishing it starts afresh.
   const won = { scene: null, ids: new Set() }; game.events.on('encounter:clear', ({ id }) => won.ids.add(id)); game.events.on('level:complete', () => won.ids.clear());
+  const eyes = [];
   let warming = 0; const warm = [];
   function prepare() {
     const L = game.world.level, types = new Set(L.kind === 'home' ? ['husk', 'lanternfox', 'bogknight', 'mirecaller', 'wisp', 'brasshound', 'siege', 'shieldbearer', 'runner'] : ['husk']); for (const e of L.encounters) for (const w of e.waves) for (const g of w) types.add(TYPES[g.type] ? g.type : 'husk');

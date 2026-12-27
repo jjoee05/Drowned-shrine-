@@ -9,9 +9,9 @@ import { read, choose } from '../boss.js';
 import { fourLegs } from '../kit/animator.js';
 import { flat, yawTo, wrap } from '../mob.js';
 export const TUNE = {
-  hp: 10500, dmg: 1.5, guard: 1350, armour: 0.5, press: 45, // standing it shrugs off half, and more the longer it is pressed above `press` damage a second. Knocked down it takes `exposed`. So the fall is the window, for every pair alike
+  hp: 9500, dmg: 1.5, guard: 1150, armour: 0.5, press: 60, // standing it shrugs off half, and more the longer it is pressed above `press` damage a second. Knocked down it takes `exposed`. So the fall is the window, for every pair alike
   moonAt: 0.66, machineAt: 0.5, stormAt: 0.2, // phase thresholds, as a share of health
-  shield: 0.05, perSeal: 0.08, tires: 90, drink: 0.1, // phase two: damage let through, added per lit seal, and after `tires` seconds the moon burns out and heals Vael
+  shield: 0.05, perSeal: 0.08, tires: 75, drink: 0.1, // phase two: damage let through, added per lit seal, and after `tires` seconds the moon burns out and heals Vael
   exposed: 1.4, fall: 4.5, haste: [1, 1, 1.08, 1.28], rest: [0, 1.5, 1.3, 0.75], arena: 24, camera: 6.2, gentle: 0.7,
 };
 const memory = { met: false, losses: 0 }; // lasts until the game closes: later tries skip the long entrance
@@ -118,7 +118,7 @@ export const VAEL = {
   spawn(game, k, x, z, opts, { register }) {
     const body = ready || createBody(false, game.render.noReflect), hp = TUNE.hp * (opts.power ?? 1);
     const b = game.entities.add({ team: 'enemy', kind: 'boss-stag', isBoss: true, hp, maxHp: hp, radius: 2.2, height: 5.5, def: VAEL, T: VAEL, power: (opts.power ?? 1) * TUNE.dmg * (game.save.data.gentle ? TUNE.gentle : 1), mesh: body.mesh, body, anim: body.anim, stagger: 0, phase: 1, haste: 1, lamp: 1, shine: 1, hop: -13, gallop: 0, burn: 0, gone: 0, lift: 0, hurt: 0, fallFor: 0, rate: 0, tired: 0, callIn: 4, adds: [], vf: 0, vs: 0, turnHead: 0, wet: [], ready: {}, arena: TUNE.arena, home: { x, z }, act: null, path: null, slot: null, name: VAEL.name, reward: { essence: VAEL.essence, scrap: VAEL.scrap } });
-    ready = null; b.pos.set(x, game.world.heightAt(x, z), z); b.lx = x; b.lz = z; const c = read(b, game); b.yaw = c ? yawTo(b.pos, c.near.pos) : 0; b.invuln = 0.5; b.anim.moonBone = body.mesh.skeleton.bones.find((q) => q.name === 'moon'); b.mesh.position.copy(b.pos).y -= 20; game.scene.add(b.mesh); const leave = register(b);
+    ready = null; b.pos.set(x, game.world.heightAt(x, z), z); b.lx = x; b.lz = z; const c = read(b, game); b.yaw = c ? yawTo(b.pos, c.near.pos) : 0; b.invuln = 0.5; b.anim.moonBone = body.mesh.skeleton.bones.find((q) => q.name === 'moon'); b.mesh.position.copy(b.pos).y -= 20; b.mesh.userData.waterline = game.world.waterLevel ?? -1e3; game.scene.add(b.mesh); const leave = register(b);
     k.say = say(k); k.heal = (hx, hz, r) => game.world.heal?.(hx, hz, r); k.slow = k.links.slow; k.keep = (e) => { const dx = e.pos.x - b.home.x, dz = e.pos.z - b.home.z, d = Math.hypot(dx, dz), R = b.arena - 2; if (d > R) { e.pos.x = b.home.x + dx / d * R; e.pos.z = b.home.z + dz / d * R; } };
     b.ghosts = createGhosts(b, k); b.seals = createSeals(b, k);
     // Wears down the shared guard (job 4). When it breaks, Vael falls and everyone gets a window.
