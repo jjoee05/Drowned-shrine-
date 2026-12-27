@@ -37,7 +37,7 @@ export function create(game) {
     e.onDeath = (h) => { live.splice(live.indexOf(e), 1); marks.cancel(e.markId); D.stop?.(e, kit); D.onDeath?.(e, kit); e.act = null; e.slot = null; game.entities.remove(e); e.gone = 0; if (D.topple) { fling(e, h, true); e.anim.to(D.poses.limp || D.poses.reel, 0.2); } else e.anim.to(D.poses.fall || D.poses.reel, 0.55); e.elite && game.events.emit('enemies:champion', { enemy: e, down: true }); fading.push(e); };
     live.push(e); game.scene.add(e.mesh); if (!opts.quiet) kit.fx.burst('dust', e.pos, { scale: 1.4, count: 1.6 }); return e;
   }
-  game.events.on('death', ({ target }) => { if (target.roam) keep('roam'); });
+  game.events.on('death', ({ target }) => { if (target.roam) { keep('roam'); roam.over(); } });
   function drop(e) { e.act = null; e.slot = null; e.reeling = false; e.stagger = 0; e.down2 = true; marks.cancel(e.markId); e.markId = null; e.def.stop?.(e, kit); }
   // A blocked star rings the attacker's arm: ordinary enemies lurch and leave an opening, a god's guard cracks a little.
   game.events.on('block', ({ target, hit }) => { const e = hit?.source; if (!e?.alive || e.team !== 'enemy' || hit.projectile || e.isBoss || hit.parryable === false || !e.jolt) return; direction(e, { source: target }); take(e, { weight: 1 }, e.def.heavy || e.elite ? 0.4 : 0.8); if (!e.elite) { drop(e); e.stagger = 0.25; } }); // blocking is plain defence: the blow rebounds, nothing more
