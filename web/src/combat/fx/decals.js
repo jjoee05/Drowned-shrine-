@@ -1,14 +1,14 @@
 // Flat effects: shockwaves, scorch marks, danger rings, glyph circles, puddles and weapon arcs. One draw call.
 import * as THREE from 'three';
 import { tint } from '../colors.js';
-export const DECAL = { shock: 0, scorch: 1, warn: 2, slash: 3, glyph: 4, puddle: 5, thrust: 6, light: 7 };
+export const DECAL = { shock: 0, scorch: 1, warn: 2, slash: 3, glyph: 4, puddle: 5, thrust: 6, light: 7, sear: 8 };
 const CAP = 160, S = 20;
 const vertexShader = /* glsl */`
 attribute vec4 a; attribute vec4 b; attribute vec4 c; attribute vec4 d; attribute vec4 e;
 uniform float uTime; varying vec2 vUv; varying vec4 vCol; varying float vT, vKind, vSeed, vP, vDist;
 void main() {
   float age = uTime - a.w, t = age / b.w; if (b.w <= 0.0 || age < 0.0 || t >= 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
-  float k = c.w, r = k < 0.5 ? mix(e.x, e.y, 1.0 - pow(1.0 - t, 3.0)) : mix(e.x, e.y, t);
+  float k = c.w, r = k > 7.5 ? e.y : k < 0.5 ? mix(e.x, e.y, 1.0 - pow(1.0 - t, 3.0)) : mix(e.x, e.y, t);
   vec3 p = a.xyz + (b.xyz * position.x + c.xyz * position.y) * r * 2.0;
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); vDist = distance(p, cameraPosition);
   if (k < 2.5 || (k > 3.5 && k < 5.5) || k > 6.5) gl_Position.z -= ((k < 0.5 || abs(k - 2.0) < 0.5 || abs(k - 4.0) < 0.5 || k > 6.5) ? (abs(k - 2.0) < 0.5 ? 0.24 : k > 6.5 ? 0.025 : 0.16) : 0.07) / max(gl_Position.w, 1.0); // rings, danger marks and light sit above long grass
@@ -28,6 +28,13 @@ void main() {
   if (vKind < 0.5) { // a front of pressure: a crisp lip, then torn wisps dragging behind it
     float tw = fbm(vec2(an * 6.0 + vSeed * 20.0, vT * 3.0)), rr = r + (tw - 0.5) * 0.09 * (0.3 + vT), w = mix(0.5, 0.2, vT), tail = smoothstep(0.98 - w, 0.97, rr) * smoothstep(1.0, 0.965, rr), rays = noise(vec2(an * 34.0 + vSeed * 9.0, rr * 3.0 - vT * 4.0)), lip = smoothstep(0.045, 0.0, abs(rr - 0.955));
     m = (tail * tail * (0.25 + 0.95 * rays * rays) + lip * (0.45 + 0.6 * tw)) * (1.0 - vT) * smoothstep(1.0, 0.985, r); hot = lip * tw * (1.0 - vT) * 0.75; }
+  else if (vKind > 7.5) { // where lightning went to ground: branching veins that burn white, cool, and leave charcoal
+    vec2 w = vUv * 2.6 + vSeed * 40.0; w += (vec2(noise(w * 1.3), noise(w * 1.3 + 9.0)) - 0.5) * 1.5; float br = an * 2.2 + vSeed * 9.0, v1 = abs(fbm(vec2(br * 1.6, r * 2.0 + vSeed * 7.0) + (w - vUv * 2.6) * 0.25) - 0.5), v2 = abs(noise(w * 1.7) - 0.5), grow = smoothstep(vT * 26.0 + 0.12, vT * 26.0 - 0.12, r), fall = smoothstep(1.0, 0.15, r);
+    float vein = (smoothstep(0.034 * fall + 0.004, 0.0, v1) + smoothstep(0.03 * fall, 0.0, v2) * 0.6 * smoothstep(0.9, 0.3, r)) * fall * grow, wide = (smoothstep(0.13 * fall, 0.0, v1) + smoothstep(0.1 * fall, 0.0, v2) * 0.5) * fall * grow, heat = pow(max(0.0, 1.0 - vT * 3.2), 1.6), ember = pow(noise(w * 3.0 + uTime * 0.6), 3.0) * max(0.0, 1.0 - vT * 1.5), char_ = clamp(wide * 0.42 + vein * 0.25 + smoothstep(0.3, 0.0, r) * 0.3, 0.0, 0.62) * (1.0 - smoothstep(0.65, 1.0, vT)); float nr = smoothstep(0.8, 2.6, vDist);
+    vec3 cc = vec3(0.02, 0.02, 0.026) * char_ + (mix(vCol.rgb, vec3(1.0), 0.7) * vein * (heat * 1.6 + ember * 0.7) + vCol.rgb * wide * heat * 0.6) * uHdr; if (char_ + vein * heat < 0.004) discard; gl_FragColor = vec4(cc * nr, clamp(char_ + vein * heat * 0.4, 0.0, 1.0) * nr);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    return; }
   else if (vKind < 1.5) { float n = noise(vUv * 4.0 + vSeed * 20.0) * 0.6 + noise(vUv * 11.0) * 0.4, k = smoothstep(1.0, 0.25, r + n * 0.5); m = k * 0.7 * (1.0 - smoothstep(0.6, 1.0, vT)); float crack = smoothstep(0.07, 0.0, abs(n - 0.5)) * k * max(0.0, 1.0 - vT * 5.0); col = vec3(0.03, 0.03, 0.035); hot = 0.0; gl_FragColor = vec4(col * m + vCol.rgb * crack * 2.0, m); if (m + crack < 0.004) discard;
     #include <tonemapping_fragment>
     #include <colorspace_fragment>

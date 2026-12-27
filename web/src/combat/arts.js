@@ -19,7 +19,7 @@ export function createArts(S) {
 
   // One unmistakable ending per class.
   function finish(p, e) {
-    const W = WEAPONS[p.classId], c = chest(e, new THREE.Vector3()), at = e.pos.clone(), top = e.height; e.fx.open = 0; time.slow(0.12, 0.55); S.stage.finisher(p, e); game.cameras.shake(p.index, 0.7); game.input.rumble(p.index, 1, 260);
+    const W = WEAPONS[p.classId], c = chest(e, new THREE.Vector3()), at = e.pos.clone(), top = e.height; e.fx.open = 0; S.hasten(p, 3); time.slow(0.12, 0.55); S.stage.finisher(p, e); game.cameras.shake(p.index, 0.7); game.input.rumble(p.index, 1, 260);
     const dmg = e.isBoss ? 110 : 70 + e.maxHp * 0.4; p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.12); p.rally = 0; p.mana = Math.min(p.maxMana, p.mana + 35); fx.burst('heal', A.copy(p.pos).setY(p.pos.y + 0.7), { count: 0.8 }); fx.burst('heavy', c, { color: W.color, scale: 0.62, count: 1.4 }); fx.light(at, { color: p.classId, radius: 6, life: 0.4, gain: 0.3 });
     if (p.classId === 'stormbinder') { for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.4; A.set(at.x + Math.cos(a) * 3.4, at.y + 0.1, at.z + Math.sin(a) * 3.4); B.copy(A).y += 5.5; fx.beam(B, c, { color: 'stormbinder', width: 0.22, jitter: 0.5, branches: 2, life: 0.4, gain: 2 }); fx.beam(A, c, { color: 'stormbinder', width: 0.12, jitter: 0.4, life: 0.5 }); } fx.ring(at, { kind: 'scorch', color: 'stormbinder', radius: 3, life: 6 }); }
     if (p.classId === 'bonesinger') { for (let i = 0; i < 7; i++) { const a = i / 7 * 6.283; A.set(at.x + Math.cos(a) * 1.75, 0, at.z + Math.sin(a) * 1.75); A.y = game.world.heightAt(A.x, A.z) - 0.25; B.set(at.x + Math.cos(a) * 0.95, at.y + top * (1.0 + (i % 3) * 0.16), at.z + Math.sin(a) * 0.95); const f = A.clone(), t = B.clone(); time.after(i * 0.022, () => { fx.horn(f, t, { to: at, grow: 0.09, life: 1.5, fat: 1.15 }); fx.burst('dust', f, { count: 0.5 }); }); } fx.burst('feather', c, { count: 3 }); }
@@ -30,7 +30,7 @@ export function createArts(S) {
 
   // Slip an attack at the last moment and the world hangs. The next hit lands like a riposte.
   function perfectDodge(p, hit) {
-    if (p.slipped) return; p.slipped = true; time.slow(0.22, 0.55); p.invuln = Math.max(p.invuln, 0.5); p.riposte = 1.6; p.stamina = Math.min(p.maxStamina, p.stamina + 30); p.mana = Math.min(p.maxMana, p.mana + 10); p.ult = Math.min(p.maxUlt, p.ult + 5); flow(p, 'slip');
+    if (p.slipped) return; p.slipped = true; S.hasten(p, 2); time.slow(0.22, 0.55); p.invuln = Math.max(p.invuln, 0.5); p.riposte = 1.6; p.stamina = Math.min(p.maxStamina, p.stamina + 30); p.mana = Math.min(p.maxMana, p.mana + 10); p.ult = Math.min(p.maxUlt, p.ult + 5); flow(p, 'slip');
     A.copy(p.pos).y += 1; fx.burst('parry', A, { color: p.classId, count: 0.5 }); fx.ring(p.pos, { color: p.classId, radius: 3.5, life: 0.6 }); fx.halo(A, { kind: 'shock', color: p.classId, radius: 2.4, life: 0.5 }); game.input.rumble(p.index, 0.4, 90); S.perks.answer(p, hit.source); game.events.emit('combat:slip', { player: p, source: hit.source });
   }
   const damage = game.entities.damage; // wrapped, not replaced: it only listens for dodged hits
