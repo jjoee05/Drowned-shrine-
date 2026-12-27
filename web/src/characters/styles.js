@@ -77,4 +77,6 @@ export const STYLES = {
   },
 };
 const dodge = track([[0, { hy: -0.08, cpitch: 0.3 }], [0.07, { hy: -0.34, hz: 0.06, cpitch: 0.95, hpitch: 0.45, npitch: 0.2, lfz: 0.5, lfy: 0.05, lfpitch: -0.2, rfz: -0.62, rfy: 0.04, rfpitch: 1.1, power: 0.6 }, 'out'], [0.24, { hy: -0.36, cpitch: 0.85, lfz: 0.42, lfy: 0, rfz: -0.66 }], [0.44, { hy: -0.12, hz: 0, cpitch: 0.26, hpitch: 0.08, npitch: 0, lfz: 0.2, rfz: -0.2, rfpitch: 0.2, rfy: 0, lfpitch: 0, power: 0 }]]);
-export function evade(P, t, c) { P.oon = 0; c.carry(P, 1, 0.4, 0); P.hyaw = P.cyaw = P.hroll = P.croll = 0; dodge(P, t, P); }
+export function evade(P, t, c, m) { P.oon = 0; c.carry(P, 1, 0.4, 0); P.hyaw = P.cyaw = P.hroll = P.croll = 0; dodge(P, t, P);
+  // The lunge goes where the player goes: the whole body turns into it, or keeps its aim and springs back.
+  const g = m?.gait; if (!g) return; const way = m.dodgeWay, rear = Math.abs(way) > 1.9, k = 1 - soft(clamp((t - 0.26) / 0.18, 0, 1)); P.spin = (rear ? way - Math.PI * Math.sign(way) : way) * k; P.nyaw -= P.spin * 0.5; if (rear) { P.cpitch *= 0.35; P.hpitch *= -0.5; P.hz = -P.hz; const a = P.lfz, b = P.lfpitch; P.lfz = -P.rfz * 0.8; P.rfz = -a; P.lfpitch = P.rfpitch * 0.5; P.rfpitch = Math.max(0, b); } }
