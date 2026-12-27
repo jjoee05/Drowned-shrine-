@@ -24,6 +24,8 @@ export function create(game) {
     const b = body(type), big = opts.elite || opts.champion, size = (opts.scale || (big ? 1.4 : 1)) * (0.94 + Math.random() * 0.12), power = opts.power ?? 1, hp = D.hp * power * (big ? 5 : 1);
     const e = game.entities.add({ team: 'enemy', kind: type, isBoss: false, elite: !!big, big: size > 1.25 ? size : 1, champion: !!opts.champion, name: opts.name || D.name, reward: { essence: D.essence * (big ? 4 : 1), scrap: D.scrap * (big ? 4 : 1) }, hp, maxHp: hp, radius: D.radius * size, height: D.height * size, def: D, T: D, power: (0.6 + power * 0.4) * (big ? 1.3 : 1), mesh: b.mesh, mat: b.mat, anim: b.anim, gain: b.gain, stagger: 0, path: opts.path || null, leg: 0, age: 0, rise: opts.quiet ? 0.01 : 0.9, cd: 0.6 + Math.random(), hurt: 0, poise: 0, kx: 0, kz: 0, vx: 0, vz: 0, side: Math.random() < 0.5 ? -1 : 1, jolt: jolt(), flung: null, act: null, slot: null, target: null, reeling: false, fury: 1, dist: 99 });
     e.pos.set(x, game.world.heightAt(x, z), z); e.invuln = opts.quiet ? 0 : 0.5; if (big) { e.mat.userData.u.uGain.value *= 1.5; e.mat.userData.u.uRim.value.copy(PALETTE.danger).multiplyScalar(0.35); }
+    const dark = e.path ? 1 : game.world.level?.mood === 'cave' ? 0.7 : 0; if (dark) { const u = e.mat.userData.u; u.uGain.value *= 1 + dark * 0.8; u.uRim.value.copy(PALETTE.danger).multiplyScalar(dark * (big ? 0.95 : 0.72)); } // in the dark an ember edge keeps every body readable at 25 m
+
     e.yaw = e.path?.[1] ? Math.atan2(e.path[1].x - x, e.path[1].z - z) : Math.atan2(game.players[0].pos.x - x, game.players[0].pos.z - z); e.mesh.scale.setScalar(size); e.mesh.userData.waterline = game.world.waterLevel ?? -1e3; e.mesh.position.copy(e.pos); e.anim.to(null, 0.001); e.anim.sway.lx = x; e.anim.sway.lz = z; e.anim.sway.ly = e.yaw; D.init?.(e, kit);
     e.onHit = (h) => {
       direction(e, h); const heavyBlow = (h.weight ?? 0) >= 2.4 || h.knock >= 8, give = D.heavy ? (big ? 0.35 : 0.5) : big ? 0.6 : 1; if (h.type !== 'tick') take(e, h, give);
@@ -79,6 +81,7 @@ export function create(game) {
   return { floorAt: (x, z) => kit.boss?.seals?.floorAt(x, z) ?? null, // height of something to stand on, or null
     get losses() { return TYPES['boss-stag'].memory.losses; }, // tries lost to the current boss, for the quiet offer of help after five
     get roaming() { return roam.creature; }, // the level's great creature: { name, roam: { awake } }
-    TYPES, spawn, live, update, unload, marks, allClear: () => encounters.every((e) => e.done),
+    TYPES, spawn, live, update, unload, marks, allClear: () => encounters.every((e) => e.done), left: () => encounters.filter((e) => !e.done).map((e) => ({ id: e.id, x: e.x, z: e.z, r: e.r, on: e.on })), // fights still to win, for the map and the closed gate
+   
     load(id) { if (won.scene !== id) { won.scene = id; won.ids.clear(); } encounters = game.world.level.encounters.map((e) => ({ ...e, at: 0, alive: [], on: false, done: won.ids.has(e.id) })); prepare(); roam.load(id, won.ids.has('roam')); } };
 }
