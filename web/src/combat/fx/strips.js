@@ -1,62 +1,77 @@
 // Lightning, beams, whips and weapon trails: every ribbon in the game is written into one buffer and drawn in one call.
 import * as THREE from 'three';
 import { tint } from '../colors.js';
-const MIX = new THREE.Color(), MAX_PTS = 3000, V = 12, PER = 26;
+const MIX = new THREE.Color(), MAX_PTS = 5200, V = 14, PER = 40;
 const vertexShader = /* glsl */`
-attribute vec4 tan4; attribute float side; attribute vec4 col; varying vec4 vCol; varying float vS;
+attribute vec4 tan4; attribute float side; attribute vec4 col; attribute vec2 run; varying vec4 vCol; varying float vS; varying vec2 vRun;
 void main() {
   vec3 dir = cross(tan4.xyz, cameraPosition - position); float l = length(dir);
   vec3 p = position + (l > 1e-5 ? dir / l : vec3(0.0)) * side * tan4.w;
-  float near = smoothstep(2.5, 7.0, distance(cameraPosition, position)); vCol = vec4(col.rgb * near, col.a); vS = side; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+  float near = smoothstep(2.5, 7.0, distance(cameraPosition, position)); vCol = vec4(col.rgb * near, col.a); vS = side; vRun = run; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
+// Three looks. Light (solid 0): a hair-thin white-hot core that wanders, finer filaments beside it, a wide soft halo.
+// Water (solid up to 0.8): a rope of moving current, clear in the middle, foam tearing off its edges. Bone (above 0.8): ridged, cracked, lit from one side.
 const fragmentShader = /* glsl */`
-uniform float uHdr; varying vec4 vCol; varying float vS;
+uniform float uHdr, uTime; varying vec4 vCol; varying float vS; varying vec2 vRun;
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+float fbm(vec2 p) { return noise(p) * 0.55 + noise(p * 2.13 + 7.1) * 0.29 + noise(p * 4.41 + 3.7) * 0.16; }
 void main() {
-  float x = abs(vS), glow = pow(1.0 - x, 1.6), core = smoothstep(0.24, 0.06, x), body = smoothstep(1.0, 0.75, x);
   float i = min(1.0, max(max(vCol.r, vCol.g), vCol.b)); if (i < 0.003) discard;
-  vec3 light = vCol.rgb * glow + vec3(core) * i * 0.85;
-  vec3 solid = vCol.rgb * body * (0.55 + 0.45 * smoothstep(-0.9, 0.7, vS)) + vec3(smoothstep(0.12, 0.0, abs(vS - 0.45))) * i * 0.6;
-  gl_FragColor = vec4(mix(light * uHdr, solid, vCol.a), mix(max(glow * 0.7, body * 0.3), body * 0.85, vCol.a) * min(1.0, i * 1.5));
+  float x = min(1.0, abs(vS)), u = vRun.x, seed = vRun.y; vec4 c;
+  if (vCol.a < 0.02) {
+    float wander = (noise(vec2(u * 5.0 - uTime * 9.0, seed)) - 0.5) * 0.34, core = exp(-abs(vS + wander) * 24.0), hair = exp(-abs(vS + (noise(vec2(u * 2.6 + uTime * 6.0, seed + 9.0)) - 0.5) * 1.3) * 42.0) + exp(-abs(vS - (noise(vec2(u * 3.4 - uTime * 7.0, seed + 23.0)) - 0.5) * 1.5) * 50.0);
+    float halo = pow(1.0 - x, 2.6), pulse = 0.72 + 0.5 * noise(vec2(u * 1.7 - uTime * 14.0, seed + 3.0)); vec3 light = vCol.rgb * halo * 0.85 * pulse + mix(vCol.rgb, vec3(1.0), 0.82) * core * i * 1.25 + mix(vCol.rgb, vec3(1.0), 0.35) * hair * i * 0.42 * (1.0 - x);
+    c = vec4(light * uHdr, clamp(halo * 0.42 + core * 0.6, 0.0, 1.0) * min(1.0, i * 1.5));
+  } else if (vCol.a < 0.85) {
+    vec2 q = vec2(u * 1.5 - uTime * 5.5, vS * 1.4 + seed); float flow = fbm(q), fine = fbm(vec2(u * 4.6 - uTime * 9.0, vS * 5.0 + seed)), body = smoothstep(1.0, 0.62, x + (flow - 0.45) * 0.75);
+    float bulge = sqrt(max(0.0, 1.0 - x * x)), lit = 0.3 + 0.7 * smoothstep(-0.95, 0.65, vS + (flow - 0.5) * 0.9), spec = pow(max(0.0, 1.0 - abs(vS - 0.42 + (flow - 0.5) * 0.7) * 2.4), 9.0) * smoothstep(0.35, 0.7, fine), foam = smoothstep(0.55, 0.78, fine + x * 0.32) * smoothstep(0.35, 0.9, x + fine * 0.3);
+    vec3 deep = vCol.rgb * vec3(0.16, 0.3, 0.36), col = mix(deep, vCol.rgb * 0.95, lit * (0.35 + 0.75 * flow)) + vec3(0.8, 0.96, 0.93) * (foam * 0.55 + spec * 1.1) * i; c = vec4(col * body, body * mix(0.5, 0.86, max(1.0 - bulge, foam)) * min(1.0, i * 1.5));
+  } else {
+    float ridge = noise(vec2(vS * 11.0 + seed, u * 0.9)), grain = noise(vec2(vS * 34.0, u * 3.0 + seed)), crack = smoothstep(0.035, 0.0, abs(fbm(vec2(u * 2.2 + seed, vS * 2.4)) - 0.5)), body = smoothstep(1.0, 0.93, x);
+    float lit = 0.16 + 0.95 * pow(max(0.0, 0.5 + 0.5 * (vS * 0.86 + (ridge - 0.5) * 0.5)), 1.4), back = pow(x, 5.0) * 0.35; vec3 col = vCol.rgb * (lit * (0.72 + 0.4 * ridge + 0.16 * grain) + back) * (1.0 - crack * 0.6) + vCol.rgb * pow(max(0.0, 1.0 - abs(vS - 0.5) * 3.2), 4.0) * 0.28; c = vec4(col * body, body * min(1.0, i * 1.7));
+  }
+  gl_FragColor = c;
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
 export function createStrips(game) {
   const data = new Float32Array(MAX_PTS * 2 * V), buf = new THREE.InterleavedBuffer(data, V).setUsage(THREE.DynamicDrawUsage), geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.InterleavedBufferAttribute(buf, 3, 0)); geo.setAttribute('tan4', new THREE.InterleavedBufferAttribute(buf, 4, 3));
-  geo.setAttribute('side', new THREE.InterleavedBufferAttribute(buf, 1, 7)); geo.setAttribute('col', new THREE.InterleavedBufferAttribute(buf, 4, 8));
+  geo.setAttribute('side', new THREE.InterleavedBufferAttribute(buf, 1, 7)); geo.setAttribute('col', new THREE.InterleavedBufferAttribute(buf, 4, 8)); geo.setAttribute('run', new THREE.InterleavedBufferAttribute(buf, 2, 12));
   const idx = new Uint16Array((MAX_PTS - 1) * 6); for (let i = 0; i < MAX_PTS - 1; i++) idx.set([i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2], i * 6);
   geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.setDrawRange(0, 0);
-  const mat = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { uHdr: { value: 1 } }, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true });
+  const mat = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { uHdr: { value: 1 }, uTime: { value: 0 } }, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true });
   const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 21; mesh.name = 'fx-strips'; mesh.onBeforeRender = (r) => { mat.uniforms.uHdr.value = r.getRenderTarget() ? 1.7 : 1; mat.uniformsNeedUpdate = true; };  game.scene.add(mesh);
 
   // Fixed pool. A strip is a list of points with a colour; what moves them depends on its kind.
   const pool = Array.from({ length: 96 }, () => ({ on: false, pts: new Float32Array(PER * 3), n: 0, a: new THREE.Vector3(), b: new THREE.Vector3(), color: new THREE.Color(), age: 0, life: 1, width: 0.1, solid: 0, jitter: 0, next: 0, kind: 'beam', obj: null, stopped: false, follow: null, gain: 1 }));
   const tmp = new THREE.Vector3(), dir = new THREE.Vector3(), u = new THREE.Vector3(), w = new THREE.Vector3();
-  function take() { let s = pool.find((q) => !q.on); if (!s) { s = pool.reduce((m, q) => (q.kind !== 'trail' && q.age / q.life > m.age / m.life ? q : m), pool[0]); } s.on = true; s.age = 0; s.next = 0; s.obj = null; s.follow = null; s.stopped = false; s.solid = 0; s.gain = 1; s.sag = 0; s.bend = 0; s.grow = 0; s.tusk = 0; return s; }
+  function take() { let s = pool.find((q) => !q.on); if (!s) { s = pool.reduce((m, q) => (q.kind !== 'trail' && q.age / q.life > m.age / m.life ? q : m), pool[0]); } s.on = true; s.age = 0; s.next = 0; s.obj = null; s.follow = null; s.stopped = false; s.solid = 0; s.gain = 1; s.sag = 0; s.bend = 0; s.grow = 0; s.tusk = 0; s.seed = Math.random() * 90; return s; }
   function jag(s) {
     dir.subVectors(s.b, s.a); const len = dir.length() || 0.001; dir.divideScalar(len);
     u.set(-dir.z, 0, dir.x); if (u.lengthSq() < 1e-4) u.set(1, 0, 0); u.normalize(); w.crossVectors(dir, u);
-    let ox = 0, oy = 0; const n = s.n = s.jitter ? Math.min(PER, Math.max(6, Math.ceil(len * 2.2))) : s.sag || s.bend || s.follow ? PER : 2;
+    let ox = 0, oy = 0, wx = 0, wy = 0; const n = s.n = s.jitter ? Math.min(PER, Math.max(9, Math.ceil(len * 4.2))) : s.sag || s.bend || s.follow ? PER : 2;
     for (let i = 0; i < n; i++) {
-      const t = i / (n - 1), pin = Math.sin(t * Math.PI); ox = ox * 0.55 + (Math.random() - 0.5) * s.jitter; oy = oy * 0.55 + (Math.random() - 0.5) * s.jitter;
+      const t = i / (n - 1), pin = Math.sin(t * Math.PI); wx = wx * 0.82 + (Math.random() - 0.5) * s.jitter * 0.62; wy = wy * 0.82 + (Math.random() - 0.5) * s.jitter * 0.62; ox = wx + (Math.random() - 0.5) * s.jitter * 0.5; oy = wy + (Math.random() - 0.5) * s.jitter * 0.5; // slow wander plus fine splinters
       tmp.copy(s.a).addScaledVector(dir, t * len).addScaledVector(u, ox * pin * 1.6).addScaledVector(w, oy * pin * 1.6).addScaledVector(u, pin * (s.bend || 0)); tmp.y += pin * (s.sag || 0);
       s.pts[i * 3] = tmp.x; s.pts[i * 3 + 1] = tmp.y; s.pts[i * 3 + 2] = tmp.z;
     }
   }
   function beam(a, b, o = {}) {
-    const s = take(); s.kind = 'beam'; s.a.copy(a); s.b.copy(b); s.color.set(tint(o.color ?? 'stormbinder')); s.life = o.life ?? 0.22; s.width = o.width ?? 0.16; s.jitter = o.jitter ?? 0; s.solid = o.solid ?? 0; s.sag = o.sag || 0; s.bend = o.bend || 0; s.grow = o.grow || 0; s.tusk = o.tusk || 0; s.gain = o.gain ?? 1.6; s.follow = o.follow || null; jag(s);
+    const s = take(); s.kind = 'beam'; s.a.copy(a); s.b.copy(b); s.color.set(tint(o.color ?? 'stormbinder')); s.life = o.life ?? 0.22; s.jitter = o.jitter ?? 0; s.solid = o.solid ?? 0; s.width = (o.width ?? 0.16) * (s.solid ? 1 : 1.9); s.sag = o.sag || 0; s.bend = o.bend || 0; s.grow = o.grow || 0; s.tusk = o.tusk || 0; s.gain = o.gain ?? 1.6; s.follow = o.follow || null; jag(s);
     return s;
   }
   // Part of a circle that opens over the ground. With hold it stays at full size until the end.
-  function hoop(c, o) { const s = take(); s.kind = 'hoop'; s.a.copy(c); s.color.set(tint(o.color ?? 'safe')); s.life = o.life; s.age = -o.delay; s.width = o.width; s.gain = o.gain; s.jitter = 0; s.n = PER; s.a0 = o.a0; s.a1 = o.a1; s.r0 = o.r0; s.r1 = o.r1; s.hold = o.hold || 0; return s; }
+  function hoop(c, o) { const s = take(); s.kind = 'hoop'; s.a.copy(c); s.color.set(tint(o.color ?? 'safe')); s.life = o.life; s.age = -o.delay; s.width = o.width * 1.7; s.gain = o.gain; s.jitter = 0; s.n = PER; s.a0 = o.a0; s.a1 = o.a1; s.r0 = o.r0; s.r1 = o.r1; s.hold = o.hold || 0; return s; }
   function drape(s) { const k = s.hold ? 1 - (1 - Math.min(1, s.age / s.hold)) ** 3 : 1 - (1 - s.age / s.life) ** 2.4, r = s.r0 + (s.r1 - s.r0) * k, h = game.world.heightAt, w = game.world.waterLevel ?? -99; for (let i = 0; i < PER; i++) { const a = s.a0 + (s.a1 - s.a0) * i / (PER - 1), x = s.a.x + Math.cos(a) * r, z = s.a.z + Math.sin(a) * r; s.pts[i * 3] = x; s.pts[i * 3 + 1] = Math.max(h(x, z), w) + 0.12; s.pts[i * 3 + 2] = z; } }
-  function trail(obj, o = {}) { const s = take(); s.kind = 'trail'; s.obj = obj; s.n = 0; s.color.set(tint(o.color ?? 'stormbinder')); s.life = o.life ?? 0.25; s.width = o.width ?? 0.2; s.solid = o.solid ?? 0; s.gain = o.gain ?? 1.2; s.lift = o.lift || 0; return { color(from, to, k) { s.color.set(tint(from)).lerp(MIX.set(tint(to)), k); }, stop() { s.stopped = true; s.age = 0; s.obj = null; } }; }
-  let at = 0;
+  function trail(obj, o = {}) { const s = take(); s.kind = 'trail'; s.obj = obj; s.n = 0; s.color.set(tint(o.color ?? 'stormbinder')); s.life = o.life ?? 0.25; s.width = (o.width ?? 0.2) * (o.solid ? 1 : 1.7); s.solid = o.solid ?? 0; s.gain = o.gain ?? 1.2; s.lift = o.lift || 0; return { color(from, to, k) { s.color.set(tint(from)).lerp(MIX.set(tint(to)), k); }, stop() { s.stopped = true; s.age = 0; s.obj = null; } }; }
+  let at = 0, far = 0;
   function vert(s, i, wd, k, tx, ty, tz) {
-    for (let e = -1; e <= 1; e += 2) { const o = at * V; data[o] = s.pts[i * 3]; data[o + 1] = s.pts[i * 3 + 1]; data[o + 2] = s.pts[i * 3 + 2]; data[o + 3] = tx; data[o + 4] = ty; data[o + 5] = tz; data[o + 6] = wd; data[o + 7] = e; data[o + 8] = s.color.r * k; data[o + 9] = s.color.g * k; data[o + 10] = s.color.b * k; data[o + 11] = s.solid; at++; }
+    for (let e = -1; e <= 1; e += 2) { const o = at * V; data[o] = s.pts[i * 3]; data[o + 1] = s.pts[i * 3 + 1]; data[o + 2] = s.pts[i * 3 + 2]; data[o + 3] = tx; data[o + 4] = ty; data[o + 5] = tz; data[o + 6] = wd; data[o + 7] = e; data[o + 8] = s.color.r * k; data[o + 9] = s.color.g * k; data[o + 10] = s.color.b * k; data[o + 11] = s.solid; data[o + 12] = far; data[o + 13] = s.seed; at++; }
   }
   function update(dt) {
-    at = 0;
+    at = 0; mat.uniforms.uTime.value = game.time % 600;
     for (const s of pool) {
       if (!s.on) continue; s.age += dt;
       if (s.kind === 'hoop') { if (s.age < 0) continue; if (s.age >= s.life) { s.on = false; continue; } drape(s); }
@@ -69,8 +84,8 @@ export function createStrips(game) {
       let shown = s.n; if (s.grow && s.age < s.grow) { const g = 1 - (1 - s.age / s.grow) ** 2; shown = Math.max(2, Math.ceil(g * s.n)); }
       if (s.n < 2 || at + s.n * 2 + 4 > MAX_PTS * 2) continue;
       const fade = s.kind === 'hoop' ? (s.hold ? Math.min(1, (s.life - s.age) * 2) : 1 - s.age / s.life) : s.kind === 'beam' ? 1 - (s.age / s.life) ** 2 : s.stopped ? 1 - s.age / s.life : 1, flick = s.jitter ? 0.7 + Math.random() * 0.5 : 1;
-      for (let i = 0; i < shown; i++) {
-        const p = Math.max(0, i - 1) * 3, q = Math.min(shown - 1, i + 1) * 3; let x = s.pts[q] - s.pts[p], y = s.pts[q + 1] - s.pts[p + 1], z = s.pts[q + 2] - s.pts[p + 2]; const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l;
+      far = s.kind === 'trail' ? game.time * 4 : 0; for (let i = 0; i < shown; i++) {
+        if (i) far += Math.hypot(s.pts[i * 3] - s.pts[i * 3 - 3], s.pts[i * 3 + 1] - s.pts[i * 3 - 2], s.pts[i * 3 + 2] - s.pts[i * 3 - 1]); const p = Math.max(0, i - 1) * 3, q = Math.min(shown - 1, i + 1) * 3; let x = s.pts[q] - s.pts[p], y = s.pts[q + 1] - s.pts[p + 1], z = s.pts[q + 2] - s.pts[p + 2]; const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l;
         const t = i / (shown - 1), taper = s.kind === 'hoop' ? 1 : s.tusk ? (1 - t) ** 0.7 * (1 + 0.22 * Math.max(0, 1 - t * 7)) : s.kind === 'trail' ? (1 - t) * Math.min(1, 0.15 + i * 0.4) : Math.min(1, Math.min(t, 1 - t) * 6 + 0.25), k = fade * flick * s.gain * (s.kind === 'trail' ? 1 - t : 1);
         if (i === 0) vert(s, i, 0, k, x, y, z); vert(s, i, s.width * taper * (0.5 + 0.5 * fade), k, x, y, z); if (i === shown - 1) vert(s, i, 0, k, x, y, z);
       }

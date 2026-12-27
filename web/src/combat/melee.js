@@ -32,17 +32,18 @@ export function createMelee(S) {
   function hit(p, m, side, scale = 1, ghost = null) {
     if (m.label === 'finish' && !ghost) { const e = p.finishing; p.finishing = null; if (e?.alive) { draw(WEAPONS[p.classId], m, p.pos, p.yaw, side); S.arts.finish(p, e); S.combo.resonate(p, e); return; } }
     if (!ghost) scale *= 1 + p.charge * 0.9;
-    const W = WEAPONS[p.classId], pos = ghost?.pos || p.pos, yaw = ghost?.yaw ?? p.yaw, heavy = m.weight > 2; chest.set(pos.x, pos.y + 1.15, pos.z); draw(W, m, pos, yaw, side); let landed = 0;
+    const W = WEAPONS[p.classId], pos = ghost?.pos || p.pos, yaw = ghost?.yaw ?? p.yaw, heavy = m.weight > 2; chest.set(pos.x, pos.y + 1.15, pos.z); draw(W, m, pos, yaw, side); let landed = 0, first = null;
     for (const e of game.entities.near(pos, m.reach + (ghost ? 1.2 : 0), 'enemy')) {
       if (Math.abs(e.pos.y - pos.y) > e.height + 1.2 || (flat(pos, e.pos) > e.radius + 0.4 && Math.abs(wrap(yawTo(pos, e.pos) - yaw)) > m.arc + 0.15)) continue;
-      const rip = !ghost && p.riposte > 0; const r = strike(e, p, m.dmg * scale * (rip ? 2.5 : 1), W.type, { knock: m.knock ?? 2, weight: rip ? 3 : m.weight, guard: (m.weight * 9 + (rip ? 26 : 0)) * (m.guard || 1) * (1 + p.charge) * (ghost ? 0.6 : 1), tag: ghost ? null : p.moveName, burst: W.burst, melee: true, ghost: !!ghost, from: pos }); if (r === 'miss') continue; landed++;
+      const rip = !ghost && p.riposte > 0; const r = strike(e, p, m.dmg * scale * (rip ? 2.5 : 1), W.type, { knock: m.knock ?? 2, weight: rip ? 3 : m.weight, guard: (m.weight * 9 + (rip ? 26 : 0)) * (m.guard || 1) * (1 + p.charge) * (ghost ? 0.6 : 1), tag: ghost ? null : p.moveName, burst: W.burst, melee: true, ghost: !!ghost, from: pos }); if (r === 'miss') continue; landed++; first ||= e;
       if (!ghost) { S.arts.touch(p, e, m.dmg * scale); S.arts.landed(p, m.dmg * scale); }
-      if (rip) { fx.burst('parry', tip.set(e.pos.x, e.pos.y + e.height * 0.6, e.pos.z)); e.stagger = Math.max(e.stagger || 0, 0.8); } if (W.soaks) status.soak(e, 4 * p.mod('soak')); if (heavy && !ghost) S.combo.resonate(p, e); if (heavy) e.stagger = Math.max(e.stagger || 0, e.isBoss ? 0.12 : 0.6);
+      if (rip) { fx.burst('parry', tip.set(e.pos.x, e.pos.y + e.height * 0.6, e.pos.z)); e.stagger = Math.max(e.stagger || 0, 0.8); } if (W.soaks) status.soak(e, 4 * p.mod('soak')); if (heavy && !ghost) { S.perks.heavy(p, e); S.combo.resonate(p, e); } if (heavy) e.stagger = Math.max(e.stagger || 0, e.isBoss ? 0.12 : 0.6);
     }
     if (heavy && !ghost) S.combo.shatter(p, pos, yaw, m.reach);
-    if (landed && !ghost && p.moveName === 'attack3') p.weave = 1.1;
+    if (landed && !ghost && p.moveName === 'attack3') p.weave = 1.5;
+    if (landed && !ghost && side > 0) S.perks.swing(p, p.moveName, yaw, first);
     if (m.quake) quake(p, W, pos, yaw, m);
-    if (landed && !ghost) { p.riposte = 0; p.mana = Math.min(p.maxMana, p.mana + 3 * landed); }
+    if (landed && !ghost) { p.riposte = 0; p.mana = Math.min(p.maxMana, p.mana + 4.5 * landed); }
     if (m.ground) { tip.set(pos.x + Math.sin(yaw) * m.reach * 0.7, pos.y, pos.z + Math.cos(yaw) * m.reach * 0.7); fx.ring(tip, { color: W.color, radius: 2.6, life: 0.45, gain: 1.6 }); fx.burst('dust', tip, { count: 2 }); fx.ring(tip, { kind: 'scorch', color: W.color, radius: 1.5, life: 5 }); if (!ghost) { game.cameras.shake(p.index, 0.35); game.input.rumble(p.index, 0.6, 140); } }
   }
   // Force that travels through the ground, a ring at a time.

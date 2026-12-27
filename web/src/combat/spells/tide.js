@@ -2,10 +2,11 @@
 import * as THREE from 'three';
 import { PALETTE, MAGIC, fbm, noise, rng } from '../../core/art.js';
 import { crystal } from '../materials.js';
+import { makeGhost } from './ghost.js';
 import { clamp, flat } from '../util.js';
 const COLOR = 'tidecaller', P = new THREE.Vector3(), Q = new THREE.Vector3();
 export const tide = (S) => {
-  const { game, fx, status, strike, actors, projectiles, floors } = S;
+  const { game, fx, time, status, strike, actors, projectiles, floors } = S;
   // A breaking wave: x across, a climbable slope behind it, a curl at the front. Height at (x, z) is shared by the mesh and the floor.
   const W = 3.6, BACK = -3.2, FRONT = 1.5, TOP = 2.7, side = (x) => 1 - Math.min(1, Math.abs(x) / W) ** 4, lift = (x, z) => { const t = clamp((z - BACK) / (FRONT - BACK), 0, 1); return TOP * t ** 1.35 * (1.7 - 0.7 * t) * side(x) * (0.94 + 0.06 * Math.sin(x * 2.3)); };
   // Ice you would believe: broad facets, foam frozen along the lip, icicles hanging off the curl.
@@ -36,12 +37,14 @@ export const tide = (S) => {
         }` });
   S.waters = () => waterMat(waterUniforms());
   S.waveMesh = () => getWave();
-  return {
-    spell1: { name: 'Undertow', cost: 30, at: 0.24, end: 0.5, range: 13, cast(p, yaw, target) {
-      const c = target ? target.pos.clone() : S.ahead(p, yaw, 6), R = 7.5 * p.mod('reach'); let left = 0.95, tick = 0; fx.ring(c, { color: COLOR, from: R, radius: 0.4, life: 0.6, gain: 1.4 }); fx.ring(c, { kind: 'puddle', color: 'water', add: 0.15, radius: 4, life: 6 }); fx.ring(c, { kind: 'glyph', color: COLOR, radius: R * 0.55, life: 1.1, gain: 0.7 });
+  function pull(p, c, again) {
+      const R = 7.5 * p.mod('reach'); let left = 0.95, tick = 0; fx.ring(c, { color: COLOR, from: R, radius: 0.4, life: 0.6, gain: 1.4 }); fx.ring(c, { kind: 'puddle', color: 'water', add: 0.15, radius: 4, life: 6 }); fx.ring(c, { kind: 'glyph', color: COLOR, radius: R * 0.55, life: 1.1, gain: 0.7 });
       actors.add({ update(dt) { left -= dt; for (const e of game.entities.near(c, R, 'enemy')) { status.soak(e, 7 * p.mod('soak')); const d = flat(e.pos, c); if (d > 1.1) { const k = Math.min(d - 1, 11 * dt) / d, w = 2.4 * dt / d; status.shove(e, (c.x - e.pos.x) * k - (c.z - e.pos.z) * w, (c.z - e.pos.z) * k + (c.x - e.pos.x) * w); } e.stagger = Math.max(e.stagger || 0, e.isBoss ? 0 : 0.12); }
         if ((tick -= dt) <= 0) { tick = 0.06; for (let i = 0; i < 2; i++) { const a = Math.random() * 6.283, r = R * (0.35 + 0.6 * left); P.set(c.x + Math.cos(a) * r, 0, c.z + Math.sin(a) * r); P.y = game.world.heightAt(P.x, P.z) + 0.2; Q.set(c.x - P.x - (c.z - P.z) * 0.7, 0.6, c.z - P.z + (c.x - P.x) * 0.7).normalize(); fx.burst('tide', P, { count: 0.35, dir: Q.multiplyScalar(2.2) }); } }
-        if (left > 0) return false; P.copy(c).y += 0.6; fx.burst('tide', P, { count: 3.5, scale: 1.5 }); fx.ring(c, { color: COLOR, radius: 4, life: 0.45, gain: 1.6 }); for (const e of game.entities.near(c, 3.4, 'enemy')) strike(e, p, 26 * p.mod('undertow'), 'tide', { knock: 0, weight: 1.6, burst: 'tide' }); S.combo.hunt(p, c); return true; } });
+        if (left > 0) return false; P.copy(c).y += 0.6; fx.burst('tide', P, { count: 3.5, scale: 1.5 }); fx.ring(c, { color: COLOR, radius: 4, life: 0.45, gain: 1.6 }); for (const e of game.entities.near(c, 3.4, 'enemy')) strike(e, p, 26 * p.mod('undertow'), 'tide', { knock: 0, weight: 1.6, burst: 'tide' }); S.combo.hunt(p, c); if (p.has('twice') && !again) time.after(0.55, () => pull(p, c, true)); return true; } });
+  }
+  return {
+    spell1: { name: 'Undertow', cost: 30, at: 0.24, end: 0.5, range: 13, cast(p, yaw, target) { pull(p, target ? target.pos.clone() : S.ahead(p, yaw, 6), false);
     } },
     spell2: { name: 'Frozen Wave', cost: 32, at: 0.26, end: 0.55, single: true, cast(p, yaw) {
       const o = S.ahead(p, yaw, 4.1), s = Math.sin(yaw), c = Math.cos(yaw), mat = crystal({ color: 'parry', rim: 'tidecaller', opacity: 0.93, vertexColors: true, roughness: 0.16, rimPower: 0.45 }), m = new THREE.Mesh(getWave(), mat); m.castShadow = true; m.position.copy(o); m.rotation.y = yaw; m.scale.y = 0.01; game.scene.add(m); let left = 9 * p.mod('wave'), age = 0, k = 0, gone = false;
@@ -51,14 +54,22 @@ export const tide = (S) => {
       const shield = { owner: p, block(a, b, q) { if (q.team === 'player') return null; const f = wave.floor(b.x, b.z); if (f == null || b.y > f + 0.1) return null; fx.burst('glass', b, { color: 'foam', count: 0.5 }); return 'stop'; } }; floors.add(wave); projectiles.shields.add(shield); const thing = S.things.add({ kind: 'wave', owner: p, pos: o, yaw, broken: false });
       for (const e of game.entities.near(o, 4.5, 'enemy')) { strike(e, p, 18, 'tide', { knock: 5, weight: 1.8, burst: 'tide' }); status.soak(e, 5); } game.cameras.shake(p.index, 0.35); fx.ring(o, { kind: 'puddle', color: 'water', add: 0.15, radius: 5.5, life: 9 });
       for (let i = 0; i < 6; i++) { const x = (i / 5 - 0.5) * 6; P.set(o.x + c * x + s * FRONT, o.y + 1.6, o.z - s * x + c * FRONT); fx.burst('tide', P, { count: 0.9 }); }
-      actors.add({ update(dt) { left -= dt; age += dt; k = clamp(age / 0.32, 0, 1); k = 1 - (1 - k) ** 2; m.scale.y = Math.max(0.01, k); for (const e of game.enemies.live) if (e.alive && !e.isBoss) wave.push(e); mat.crystal.uPow.value = left < 1 ? 0.5 + Math.abs(Math.sin(left * 14)) * 1.5 : 0.45; if (thing.broken) left = 0; return left <= 0; }, dispose() { if (gone) return; gone = true; floors.delete(wave); S.things.delete(thing); projectiles.shields.delete(shield); for (let i = 0; i < 6; i++) { const x = (i / 5 - 0.5) * 6; P.set(o.x + c * x + s * 0.6, o.y + 1.3, o.z - s * x + c * 0.6); fx.burst('glass', P, { color: 'foam', count: 1.2, scale: 1.3 }); } game.scene.remove(m); mat.dispose(); } });
+      actors.add({ update(dt) { left -= dt; age += dt; k = clamp(age / 0.32, 0, 1); k = 1 - (1 - k) ** 2; m.scale.y = Math.max(0.01, k); for (const e of game.enemies.live) if (e.alive && !e.isBoss) wave.push(e); if (p.has('moonwell') && age > 0.4) for (const q of game.players) if (!q.downed && flat(q.pos, o) < 5) { q.hp = Math.min(q.maxHp, q.hp + 2 * dt); if (Math.random() < dt * 4) fx.burst('heal', P.copy(q.pos).setY(q.pos.y + 0.5), { count: 0.1 }); } mat.crystal.uPow.value = left < 1 ? 0.5 + Math.abs(Math.sin(left * 14)) * 1.5 : 0.45; if (thing.broken) left = 0; return left <= 0; }, dispose() { if (gone) return; gone = true; floors.delete(wave); S.things.delete(thing); projectiles.shields.delete(shield); for (let i = 0; i < 6; i++) { const x = (i / 5 - 0.5) * 6; P.set(o.x + c * x + s * 0.6, o.y + 1.3, o.z - s * x + c * 0.6); fx.burst('glass', P, { color: 'foam', count: 1.2, scale: 1.3 }); } game.scene.remove(m); mat.dispose(); } });
     } },
     ultimate: { name: 'Drown', at: 0.5, end: 1, cast(p) {
       const c = p.pos.clone(), R = 17, u = waterUniforms(); const mat = waterMat(u);
       const g = new THREE.CircleGeometry(R, 72).rotateX(-Math.PI / 2), m = new THREE.Mesh(g, mat); game.scene.add(m); let left = 9 * p.mod('ultTime'), age = 0, tick = 0; fx.ring(c, { color: COLOR, radius: R, life: 1.1, gain: 1.6, width: 0.3 }); fx.burst('tide', P.copy(c).setY(c.y + 1), { count: 5, scale: 2 }); game.players.forEach((q) => game.cameras.shake(q.index, 0.5));
-      for (const e of game.entities.near(c, R, 'enemy')) strike(e, p, 30, 'tide', { knock: 6, weight: 2.4, burst: 'tide' });
+      for (const e of game.entities.near(c, R, 'enemy')) strike(e, p, 18, 'tide', { knock: 6, weight: 2.4, burst: 'tide' });
+      const big = p.has('below') ? 1.35 : 1, beast = makeGhost(game, 'leviathan', COLOR, big), bp = c.clone(), was = new THREE.Vector3(), goal = new THREE.Vector3(), from = new THREE.Vector3(); let swim = Math.random() * 6, leap = -1, wake = 0, struck = false; S.stage.cue('flood', c, p);
       actors.add({ update(dt) { left -= dt; age += dt; const k = clamp(Math.min(age * 1.4, left * 1.2), 0, 1); u.uTime.value = game.time; u.uK.value = k; m.position.set(c.x, c.y - 0.5 + 1.15 * k, c.z); for (const e of game.entities.near(c, R, 'enemy')) { status.soak(e, 3); status.slow(e, 0.4, 0.3); }
-        if ((tick -= dt) <= 0) { tick = 0.5; for (const e of game.entities.near(c, R, 'enemy')) strike(e, p, 5, 'tide', { knock: 0, weight: 0, quiet: true }); for (const q of game.players) if (!q.downed && flat(q.pos, c) < R && Math.hypot(q.vel.x, q.vel.z) > 2) fx.burst('tide', P.copy(q.pos).setY(c.y + 0.6), { count: 0.6 }); } return left <= 0; }, dispose() { game.scene.remove(m); g.dispose(); mat.dispose(); } });
+        if ((tick -= dt) <= 0) { tick = 0.5; for (const e of game.entities.near(c, R, 'enemy')) strike(e, p, 5, 'tide', { knock: 0, weight: 0, quiet: true }); for (const q of game.players) if (!q.downed && flat(q.pos, c) < R && Math.hypot(q.vel.x, q.vel.z) > 2) fx.burst('tide', P.copy(q.pos).setY(c.y + 0.6), { count: 0.6 }); } if (p.has('hightide')) for (const q of game.players) if (!q.downed && flat(q.pos, c) < R) q.hp = Math.min(q.maxHp, q.hp + 2.2 * dt);
+        // It circles with only its sail above the water. Then it does not.
+        was.copy(bp); const LEAP = 1.35; if (leap < 0) { swim += dt * (0.62 + age * 0.05); const r = 9.5 + Math.sin(age * 0.9) * 2.5; bp.set(c.x + Math.cos(swim) * r, c.y + 0.65 * k - 1.25 * big, c.z + Math.sin(swim) * r); if ((wake -= dt) <= 0) { wake = 0.12; fx.burst('mistsplash', P.set(bp.x, c.y + 0.7, bp.z), { count: 0.5 }); fx.ring(P, { color: 'foam', y: c.y + 0.6, radius: 2.4, life: 0.7, gain: 0.5 }); }
+          if (left < LEAP + 0.55) { leap = 0; from.copy(bp); const f = S.bestFoe(c, R) ; goal.copy(f ? f.pos : c); S.stage.cue('breach', bp, p); P.set(bp.x, c.y + 0.8, bp.z); fx.burst('tide', P, { count: 6, scale: 2.4 }); fx.blast(P.setY(c.y + 0.5), 4, 1.3); game.players.forEach((q) => { game.cameras.shake(q.index, 0.5); game.input.rumble(q.index, 0.6, 400); }); } }
+        else if (!struck) { leap += dt; const f = Math.min(1, leap / LEAP), h = Math.sin(f * Math.PI) * 8.5; bp.lerpVectors(from, goal, f); bp.y = from.y + (goal.y - from.y) * f + h; if (Math.random() < dt * 26) fx.burst('tide', P.copy(bp), { count: 0.6, scale: 1.3 });
+          if (f >= 0.93) { struck = true; S.stage.cue('crash', goal, p); time.slow(0.18, 0.35); fx.blast(P.copy(goal).setY(c.y + 0.6), 6, 1.9); fx.burst('heavy', P, { color: COLOR, scale: 2 }); fx.ring(goal, { color: COLOR, radius: 13, life: 0.9, gain: 1.8, width: 0.4 }); game.players.forEach((q) => { game.cameras.shake(q.index, 0.9); game.input.rumble(q.index, 1, 420); }); for (const e of game.entities.near(goal, 5.5, 'enemy')) { strike(e, p, 46 * (big > 1 ? 2 : 1), 'tide', { knock: 9, weight: 3, burst: 'tide' }); S.arts.guard(e, 30); } } }
+        else bp.y -= 9 * dt; beast.mesh.position.copy(bp); P.copy(bp).sub(was); if (P.lengthSq() > 1e-7) { const y = Math.atan2(P.x, P.z); beast.mesh.rotation.set(-Math.atan2(P.y, Math.hypot(P.x, P.z)), y, leap >= 0 ? Math.sin(leap * 3) * 0.35 : 0, 'YXZ'); } beast.stride(dt * (leap < 0 ? 4 : 7)); beast.fade(clamp(Math.min(age - 0.4, left * 3), 0, 1)); beast.tick();
+        return left <= 0; }, dispose() { beast.dispose(); game.scene.remove(m); g.dispose(); mat.dispose(); } });
     } },
   };
 };

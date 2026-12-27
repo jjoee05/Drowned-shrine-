@@ -2,7 +2,7 @@
 // The CPU only writes a particle once, when it is born. The shader works out where it is from its age.
 import * as THREE from 'three';
 import { tint } from '../colors.js';
-export const SHAPE = { dot: 0, spark: 1, shard: 2, bubble: 3, smoke: 4, feather: 5 };
+export const SHAPE = { dot: 0, spark: 1, shard: 2, bubble: 3, smoke: 4, feather: 5, star: 6 };
 const CAP = 4000, STRIDE = 20;
 
 const vertexShader = /* glsl */`
@@ -14,6 +14,7 @@ void main() {
   float k = max(e.x, 0.001), reach = (1.0 - exp(-k * age)) / k;
   vec3 p = a.xyz + b.xyz * reach; p.y -= 0.5 * d.z * age * age;
   vec3 v = b.xyz * exp(-k * age); v.y -= d.z * age;
+  if (abs(d.z) < 3.0) { float ph = a.x * 5.1 + a.z * 3.7 + e.z * 9.0; vec3 curl = vec3(sin(p.y * 2.3 + uTime * 2.1 + ph), sin(p.x * 1.9 + ph * 1.7) * 0.6, cos(p.y * 2.0 - uTime * 1.8 + ph)); p += curl * min(age, 1.2) * 0.2; v += curl * 0.35; } // light things ride the air
   float size = mix(d.x, d.y, t);
   if (p.y < e.w + size * 0.25) { p.y = e.w + size * 0.25; v *= 0.0; }
   vec4 mv = viewMatrix * vec4(p, 1.0);
@@ -27,18 +28,22 @@ void main() {
 }`;
 const fragmentShader = /* glsl */`
 uniform float uTime, uHdr; varying vec2 vUv; varying vec4 vCol; varying float vT; varying float vShape; varying float vSeed;
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+float fbm(vec2 p) { return noise(p) * 0.55 + noise(p * 2.13 + 7.1) * 0.29 + noise(p * 4.41 + 3.7) * 0.16; }
 void main() {
-  float r = length(vUv), m = 0.0, hot = 0.0, fade = 1.0 - vT * vT;
-  if (vShape < 0.5) { m = pow(max(0.0, 1.0 - r), 2.0); hot = pow(max(0.0, 1.0 - r * 2.2), 2.0); }
-  else if (vShape < 1.5) { m = max(0.0, 1.0 - abs(vUv.x)) * max(0.0, 1.0 - abs(vUv.y)); m *= m; hot = m * m; m *= 2.0; }
-  else if (vShape < 2.5) { float tri = max(abs(vUv.x) * (1.2 + vSeed) + vUv.y * 0.5, -vUv.y); m = smoothstep(0.62, 0.56, tri) * (0.35 + 0.65 * smoothstep(0.25, 0.6, tri)); hot = pow(0.5 + 0.5 * sin(vT * 38.0 + vSeed * 40.0), 14.0) * m * 1.4; }
-  else if (vShape < 3.5) { m = smoothstep(1.0, 0.86, r) * (0.25 + 0.75 * smoothstep(0.5, 0.95, r)); hot = smoothstep(0.28, 0.1, length(vUv - vec2(-0.35, 0.4))); }
-  else if (vShape < 4.5) { float n = noise(vUv * 2.2 + vSeed * 31.0) * 0.65 + noise(vUv * 5.0 - vSeed * 17.0) * 0.35; m = smoothstep(0.06, 0.8, (1.0 - r) * (0.35 + n * 1.3)) * 0.6; fade = smoothstep(0.0, 0.15, vT) * (1.0 - vT); }
+  float r = max(1e-4, length(vUv)), m = 0.0, hot = 0.0, shade = 1.0, fade = 1.0 - vT * vT;
+  if (vShape < 0.5) { float g = max(0.0, 1.0 - r); m = g * g * 0.45 + exp(-r * r * 26.0) * 0.9; hot = exp(-r * r * 60.0) * (0.8 + 0.4 * sin(vT * 40.0 + vSeed * 50.0)); }
+  else if (vShape < 1.5) { float hd = 0.5 + 0.5 * vUv.y, w = mix(0.1, 0.62, hd * hd), q = abs(vUv.x) / w; m = exp(-q * q * 2.6) * smoothstep(0.0, 0.75, hd) * smoothstep(1.0, 0.86, hd); hot = exp(-q * q * 11.0) * pow(hd, 3.0) * smoothstep(1.0, 0.88, hd) * 0.9; }
+  else if (vShape < 2.5) { float tri = max(abs(vUv.x) * (1.2 + vSeed) + vUv.y * 0.5, -vUv.y), in01 = smoothstep(0.62, 0.585, tri), face = step(vUv.x * 0.8 + (vSeed - 0.5) * 0.5, vUv.y * 0.35), flash = pow(0.5 + 0.5 * sin(vT * 30.0 + vSeed * 40.0 + face * 1.7), 18.0); m = in01 * (0.22 + 0.3 * face + 0.75 * smoothstep(0.47, 0.6, tri)); hot = in01 * flash * (0.35 + face) + in01 * smoothstep(0.56, 0.61, tri) * 0.35; }
+  else if (vShape < 3.5) { // a bead of water: dark above, bright where the light gathers below, one hard glint
+    float e = smoothstep(1.0, 0.88, r), low = smoothstep(-0.2, -0.95, vUv.y + vUv.x * 0.2); m = e * (0.2 + 0.85 * low + 0.35 * smoothstep(0.72, 0.98, r)); hot = smoothstep(0.24, 0.08, length((vUv - vec2(-0.3, 0.42)) * vec2(1.0, 1.4))) * 1.1 + e * low * 0.25; }
+  else if (vShape < 4.5) { // billowing: lit from the upper left, thin at the rim, eaten away as it ages
+    vec2 q = vUv * 1.7 + vSeed * 31.0 + vec2(0.0, -vT * 0.9); float n = fbm(q), l = fbm(q + vec2(-0.22, 0.26)), dens = smoothstep(0.12 + vT * 0.34, 0.85, (1.0 - r) * (0.45 + n * 1.35)); shade = 0.55 + clamp((n - l) * 3.4, -0.35, 0.75) + 0.25 * smoothstep(-0.8, 0.8, vUv.y - vUv.x); m = dens * 0.62; fade = smoothstep(0.0, 0.12, vT) * (1.0 - vT * vT); }
+  else if (vShape > 5.5) { float an = atan(vUv.y, vUv.x), n = 0.0; for (int i = 0; i < 3; i++) { float k = float(i); n += pow(abs(cos(an * (2.0 + k) + vSeed * (11.0 + k * 7.0))), 34.0 + k * 30.0) * (1.0 - k * 0.22); } m = clamp(n * smoothstep(1.0, 0.1, r) + pow(max(0.0, 1.0 - r * 2.6), 1.5), 0.0, 1.0); hot = pow(max(0.0, 1.0 - r * 2.2), 1.2) + n * smoothstep(0.6, 0.0, r) * 0.7; fade = 1.0 - vT; }
   else { float w = 0.32 * (1.0 - vUv.y * vUv.y); m = smoothstep(w, w * 0.6, abs(vUv.x + 0.18 * vUv.y * vUv.y)); m *= 0.75 + 0.25 * step(0.06, abs(vUv.x + 0.18 * vUv.y * vUv.y)); }
   float al = clamp(m * fade, 0.0, 1.0); if (al < 0.004) discard;
-  gl_FragColor = vec4((vCol.rgb * al + mix(vec3(1.0), vCol.rgb, 0.15) * hot * fade * step(0.05, vCol.a)) * mix(1.0, uHdr, step(0.05, vCol.a)), al * (1.0 - vCol.a));
+  gl_FragColor = vec4((vCol.rgb * shade * al + mix(vec3(1.0), vCol.rgb, 0.15) * hot * fade * step(0.05, vCol.a)) * mix(1.0, uHdr, step(0.05, vCol.a)), al * (1.0 - vCol.a));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;

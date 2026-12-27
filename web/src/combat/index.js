@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { createFx } from './fx/index.js'; import { createTime } from './time.js'; import { createStatus } from './status.js'; import { createProjectiles } from './projectiles.js';
 import { createMove, DODGE } from './move.js'; import { createMelee } from './melee.js'; import { createSpells } from './spells/index.js'; import { WEAPONS } from './weapons.js';
+import { createStage } from './stage.js';
+import { createPerks } from './perks.js';
 import { createArts, FLOW } from './arts.js';
 import { createSlip } from './slip.js';
 import { createWarm } from './warm.js';
@@ -14,16 +16,16 @@ const FREE = new Set(['idle', 'run', 'jump', 'fall', 'land', 'revive', 'interact
 
 export function create(game) {
   const setState = (p, s) => { if (p.state !== s) { p.state = s; p.stateTime = 0; } };
-  const fx = createFx(game), time = createTime(game), status = createStatus(game, fx), projectiles = createProjectiles(game, fx, { status, strike: (...a) => strike(...a) }), floors = new Set(), move = createMove(game, fx, floors);
+  const fx = createFx(game), time = createTime(game), status = createStatus(game, fx), projectiles = createProjectiles(game, fx, { status, strike: (...a) => strike(...a), refract: (...a) => S.perks.refract(...a) }), floors = new Set(), move = createMove(game, fx, floors);
 
   // Every hit a player lands comes through here, so weight, colour and rewards stay consistent.
   function strike(e, p, amount, type, o = {}) {
     if (!e?.alive) return 'miss'; const w = o.weight ?? 1; if (status.marked(e)) amount *= 1.25; amount *= (o.melee ? p.mod('melee') : p.mod('spell')) * (1 + arts.level(p) * 0.08); if (arts.isOpen(e) && !o.noGuard) amount *= 1.3;
     const r = game.entities.damage(e, { amount, source: o.from ? { ...SRC, pos: o.from, player: p } : p, type, knock: o.knock ?? 2, parryable: false, weight: w }); if (r === 'miss') return r; if (!o.noGuard) arts.guard(e, o.guard ?? w * 5); arts.flow(p, o.tag);
-    if (!o.melee && w >= 0.8 && !o.quiet) arts.landed(p, amount * (p.classId === 'bonesinger' ? 0.9 : 0.4)); p.ult = Math.min(p.maxUlt, p.ult + amount * 0.16 * p.mod('ult') * (1 + arts.level(p) * 0.12)); if (o.quiet) return r;
+    if (!o.melee && w >= 0.8 && !o.quiet) arts.landed(p, amount * (p.classId === 'bonesinger' ? 0.9 : 0.4)); p.ult = Math.min(p.maxUlt, p.ult + amount * 0.17 * p.mod('ult') * (1 + arts.level(p) * 0.12)); if (o.quiet) return r;
     V.set(e.pos.x, e.pos.y + e.height * 0.6, e.pos.z); D.set(V.x - p.pos.x, 0.3, V.z - p.pos.z).normalize(); V.addScaledVector(D, -e.radius * 0.7); fx.burst(o.burst || (type === 'storm' ? 'storm' : 'spark'), V, { dir: D, count: 0.5 + w * 0.4 }); if (w >= 1) fx.burst(w > 2 ? 'heavy' : 'spark', V, { dir: D });
     if (o.melee && !o.ghost) { p.freeze = Math.max(p.freeze, 0.03 + w * 0.028); game.cameras.shake(p.index, 0.1 + w * 0.1); game.input.rumble(p.index, clamp(0.2 + w * 0.22, 0, 1), 50 + w * 45); } else if (w > 1.5) game.cameras.shake(p.index, w * 0.07);
-    if (r === 'kill') { release(e, p); if (e.isBoss) time.slow(0.15, 1.6); }
+    if (r === 'kill') { release(e, p); perks.kill(p, e, o.tag); if (e.isBoss) time.slow(0.15, 1.6); }
     return r;
   }
   // What the drowned leave behind is trapped light: ember that heals to teal in the air and comes home to whoever freed it.
@@ -33,7 +35,7 @@ export function create(game) {
       S.actors.add({ update(dt) { age += dt; if (age < 0) return false; trail ||= fx.trail(pos, { color: 'danger', width: 0.1, life: 0.3, gain: 1.6 }); const k = clamp((age - 0.35) / 0.5, 0, 1); trail.color('danger', 'safe', k); D.set(to.pos.x, to.pos.y + 1.1, to.pos.z).sub(pos); const d = D.length(); if (k > 0) v.lerp(D.setLength(9 + age * 9), 1 - Math.exp(-7 * k * dt)); else v.y -= 7 * dt; pos.addScaledVector(v, dt); if (k > 0.3 && d < 0.8) { done = true; fx.burst('heal', pos, { count: 0.22 }); return true; } return age > 3; }, dispose() { trail?.stop(); } }); }
   }
   const SRC = { team: 'player' };
-  const S = { game, fx, time, status, projectiles, strike, floors, tint }, arts = (S.arts = createArts(S)), melee = createMelee(S), spells = createSpells(game, S); S.melee = melee; S.slip = createSlip(S);
+  const S = { game, fx, time, status, projectiles, strike, floors, tint }, stage = (S.stage = createStage(S)), perks = (S.perks = createPerks(S)), arts = (S.arts = createArts(S)), melee = createMelee(S), spells = createSpells(game, S); S.melee = melee; S.slip = createSlip(S);
 
   createUpgrades(game);
   for (const p of game.players) {
@@ -42,12 +44,12 @@ export function create(game) {
   }
   game.events.on('parry', ({ target, hit }) => {
     const s = hit.source; V.set(target.pos.x + Math.sin(target.yaw) * 0.6, target.pos.y + 1.3, target.pos.z + Math.cos(target.yaw) * 0.6); fx.burst('parry', V); fx.ring(target.pos, { color: 'parry', radius: 3, life: 0.35, gain: 1.4 });
-    if (s?.team === 'enemy' && s.alive) arts.guard(s, 34); if (target.kind === 'player') arts.flow(target, 'parry');
+    if (s?.team === 'enemy' && s.alive) arts.guard(s, 34); if (target.kind === 'player') { arts.flow(target, 'parry'); perks.answer(target, s); }
     if (s?.team === 'enemy' && !hit.projectile) { s.stagger = Math.max(s.stagger || 0, s.isBoss ? 0.9 : 1.6); if (target.kind === 'player') target.yaw = yawTo(target.pos, s.pos); }
     if (target.kind !== 'player') return; time.slow(0.25, 0.16); target.invuln = Math.max(target.invuln, 0.35); target.riposte = 1.3; target.mana = Math.min(target.maxMana, target.mana + 20); target.stamina = Math.min(target.maxStamina, target.stamina + 20); target.ult = Math.min(target.maxUlt, target.ult + 6); target.parried = true; game.cameras.shake(target.index, 0.45); game.input.rumble(target.index, 1, 110);
   });
   game.events.on('hit', ({ target, hit }) => {
-    if (target.kind !== 'player') return; spells.playerHit(target, hit); game.input.rumble(target.index, 0.8, 180); game.cameras.shake(target.index, 0.6); target.invuln = 0.5; if (target.hp <= 0) return; arts.hurt(target, hit.amount); target.finishing = null;
+    if (target.kind !== 'player') return; spells.playerHit(target, hit); game.input.rumble(target.index, 0.8, 180); game.cameras.shake(target.index, 0.6); target.invuln = 0.5; if (target.hp <= 0) return; arts.hurt(target, hit.amount); perks.answer(target, hit.source, 12); target.finishing = null;
     V.copy(target.pos).y += 1.1; fx.burst('ember', V, { count: 0.8 }); setState(target, 'idle'); setState(target, 'hurt'); target.want = null; target.bow = 0;
     if (hit.source?.pos) { D.subVectors(target.pos, hit.source.pos).setY(0).normalize().multiplyScalar((hit.knock || 2) * 1.6); target.vel.x = D.x; target.vel.z = D.z; }
   });
@@ -61,12 +63,12 @@ export function create(game) {
   function act(p, inp) {
     const w = p.want; if (!w) return false; let ok = false;
     const m = WEAPONS[p.classId].moves;
-    if (w === 'dodge') { if (p.stamina >= DODGE.cost) { move.dodge(p); p.state = ''; setState(p, 'dodge'); S.slip.start(p); ok = true; } }
+    if (w === 'dodge') { if (p.stamina >= DODGE.cost) { move.dodge(p); p.state = ''; setState(p, 'dodge'); S.slip.start(p); perks.dodge(p); ok = true; } }
     else if (w === 'parry') { p.parrying = PARRY.window * p.mod('parry'); p.parried = false; p.state = ''; setState(p, 'parry'); ok = true; }
     else if (w === 'heavy' && p.grounded && (p.finishing = arts.openFoe(p, 4.6))) { ok = melee.start(p, 'finish', setState); if (ok) { p.aimAt = p.finishing; p.invuln = Math.max(p.invuln, 1); } }
     else if (w === 'heavy' && !p.grounded && p.pos.y - move.floorAt(p) > 0.7) { ok = melee.start(p, 'plunge', setState); if (ok) p.vel.y = Math.max(p.vel.y, 3); }
     else if (w === 'heavy' && p.combo > 0 && p.lights > 0) { ok = melee.start(p, 'heavy' + p.lights, setState); if (ok) { p.lights = 0; p.combo = 0; } }
-    else if (w === 'heavy') { if (p.classId === 'bonesinger' && p.stamina > 8) { p.bow = 0.001; p.state = ''; setState(p, 'heavy'); ok = true; } else ok = melee.start(p, 'heavy', setState); }
+    else if (w === 'heavy') { if (p.classId === 'bonesinger' && p.stamina > 8) { p.bow = p.swift > 0 ? 0.86 : 0.001; p.swift = 0; p.state = ''; setState(p, 'heavy'); ok = true; } else ok = melee.start(p, 'heavy', setState); }
     else if (w === 'attack' && p.state === 'dodge') { ok = melee.start(p, 'dash', setState); if (ok) { p.comboNext = 'attack2'; p.lights = 1; } }
     else if (w === 'attack') { const next = p.combo > 0 ? p.comboNext : 'attack1'; ok = melee.start(p, next, setState); if (ok) { p.comboNext = melee.NEXT[next]; p.lights = +next.slice(-1); } }
     else ok = spells.start(p, w, setState);
@@ -87,9 +89,9 @@ export function create(game) {
 
   function player(p, dt) {
     const inp = game.input.players[p.index], mate = game.players[1 - p.index];
-    if (p.downed) { move.brake(p, dt); move.settle(p, dt); p.stateTime += dt; const near = !mate.downed && mate.pos.distanceTo(p.pos) < 2.2 && game.input.players[mate.index].interact.down; if (near) { p.reviving += dt / 2; if ((p.auraIn -= dt) <= 0) { p.auraIn = 0.1; fx.burst('heal', V.copy(p.pos).setY(p.pos.y + 0.3), { count: 0.2 }); } if (p.reviving >= 1) { p.downed = false; p.hp = p.maxHp * 0.4; p.invuln = 1.5; setState(p, 'idle'); V.copy(p.pos).y += 0.8; fx.burst('heal', V, { count: 2 }); fx.ring(p.pos, { color: 'safe', radius: 4, life: 0.6 }); game.events.emit('revived', { player: p }); } } else p.reviving = Math.max(0, p.reviving - dt); return; }
+    if (p.downed) { move.brake(p, dt); move.settle(p, dt); p.stateTime += dt; const near = !mate.downed && mate.pos.distanceTo(p.pos) < 2.2 && game.input.players[mate.index].interact.down; if (near) { p.reviving += dt / 2 * (mate.has('lifeline') ? 2 : 1); if ((p.auraIn -= dt) <= 0) { p.auraIn = 0.1; fx.burst('heal', V.copy(p.pos).setY(p.pos.y + 0.3), { count: 0.2 }); } if (p.reviving >= 1) { p.downed = false; p.hp = p.maxHp * 0.4; p.invuln = 1.5; setState(p, 'idle'); V.copy(p.pos).y += 0.8; fx.burst('heal', V, { count: 2 }); fx.ring(p.pos, { color: 'safe', radius: 4, life: 0.6 }); game.events.emit('revived', { player: p }); } } else p.reviving = Math.max(0, p.reviving - dt); return; }
     listen(p, inp, dt); move.read(p, inp); arts.player(p, dt); if (p.freeze > 0) { p.freeze -= dt; return; } // hit-stop: only the one who swung stops, never their partner
-    p.stateTime += dt; p.combo -= dt; p.riposte = Math.max(0, p.riposte - dt); p.stamina = Math.min(p.maxStamina, p.stamina + (SWING.has(p.state) || p.state === 'dodge' ? 8 : 34) * dt); p.mana = Math.min(p.maxMana, p.mana + 5 * p.mod('mana') * dt);
+    p.stateTime += dt; p.combo -= dt; p.riposte = Math.max(0, p.riposte - dt); p.stamina = Math.min(p.maxStamina, p.stamina + (SWING.has(p.state) || p.state === 'dodge' ? 8 : 34) * dt); p.mana = Math.min(p.maxMana, p.mana + 6.5 * p.mod('mana') * dt);
     let free = false, control = 1; const st = p.state, t = p.stateTime;
     if (p.bow) draw(p, inp, dt);
     else if (SWING.has(st)) { const m = melee.moveOf(p); control = 0; p.combo = 0.45; hold(p, inp, m, dt); const over = melee.swing(p, dt, move); if (over) { free = true; p.move = null; } else if (p.want === 'dodge' && (t < m.at * 0.6 || p.struck)) act(p, inp); else if (p.struck && t > m.at + (st === 'heavy' ? 0.22 : 0.12)) act(p, inp); }
@@ -111,12 +113,12 @@ export function create(game) {
   // Where the free hand and the weapon tip really are, from the character on screen.
   function reach(p) { const s = game.characters?.models?.[p.index]?.sockets; if (!s?.hand) { p.palm = p.tip = null; return; } p.palmAt ||= new THREE.Vector3(); p.tipAt ||= new THREE.Vector3(); p.palm = s.hand.getWorldPosition(p.palmAt); p.tip = s.weapon ? s.weapon.getWorldPosition(p.tipAt) : p.palm; if (p.palm.distanceToSquared(p.pos) > 16) p.palm = p.tip = null; }
   function update(dt) {
-    time.update(dt); status.update(dt); arts.update(dt);
+    time.update(dt); status.update(dt); arts.update(dt); perks.update(dt);
     for (const p of game.players) { reach(p); const was = p.state, wt = p.stateTime; player(p, dt); if (p.state !== was || p.stateTime < wt) p.stateId = (p.stateId || 0) + 1; if (p.ult >= p.maxUlt && !p.downed && (p.auraIn -= dt) <= 0) { p.auraIn = 0.06; fx.burst('aura', p.pos, { color: WEAPONS[p.classId].color, count: 1 }); } if (p.classId === 'glasswright') record(p); else p.tape.length = 0; }
     for (const p of game.players) if (!p.downed && (p.weave > 0 || arts.level(p) === 3) && (p.weaveIn = (p.weaveIn || 0) - dt) <= 0) { p.weaveIn = p.weave > 0 ? 0.05 : 0.11; fx.burst('aura', S.hand(p, V), { color: p.classId, count: 1, scale: p.weave > 0 ? 1.4 : 0.9 }); }
     spells.update(dt); projectiles.update(dt); fx.update(dt);
   }
   const warm = createWarm(S);
-  function reset() { spells.clear(); projectiles.clear(); time.clear(); fx.clear(); for (const p of game.players) { Object.assign(p, { invuln: 0, parrying: 0, freeze: 0, riposte: 0, bow: 0, want: null, rod: null, combo: 0, lights: 0, charge: 0, move: null, finishing: null, reviving: 0 }); arts.reset(p); p.tape.length = 0; setState(p, 'idle'); } }
-  return { update: warm.wrap(update), setState, fx, time, status, projectiles, strike, WEAPONS, SPELLS: spells.SETS, WOVEN: spells.WOVEN, FLOW, LESSONS, arts, UPGRADES, unload: reset, load() { reset(); warm.start(); } };
+  function reset() { stage.clear(); spells.clear(); projectiles.clear(); time.clear(); fx.clear(); for (const p of game.players) { Object.assign(p, { invuln: 0, parrying: 0, freeze: 0, riposte: 0, bow: 0, want: null, rod: null, combo: 0, lights: 0, charge: 0, move: null, finishing: null, reviving: 0 }); arts.reset(p); p.tape.length = 0; setState(p, 'idle'); } }
+  return { update: warm.wrap(update), setState, fx, time, status, projectiles, strike, WEAPONS, SPELLS: spells.SETS, WOVEN: spells.WOVEN, FLOW, LESSONS, arts, stage, combo: S.combo, UPGRADES, unload: reset, load() { reset(); warm.start(); } };
 }

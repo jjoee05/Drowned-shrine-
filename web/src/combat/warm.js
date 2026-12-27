@@ -8,8 +8,8 @@ export function createWarm(S) {
     root = new THREE.Group(); root.name = 'combat-warm'; const tiny = shard(1, 1, 1), ball = new THREE.IcosahedronGeometry(1, 0), add = (m) => { const o = new THREE.Mesh(m.defines?.FACETS ? tiny : ball, m); o.frustumCulled = false; root.add(o); return o; };
     if (!ball.attributes.color) ball.setAttribute('color', new THREE.BufferAttribute(new Float32Array(ball.attributes.position.count * 3).fill(1), 3));
     add(crystal({ facets: true, part: 'edge' })); add(crystal({ facets: false, part: 'edge' })); add(crystal({ flat: false })); add(crystal({ vertexColors: true, color: 'parry' }));
-    const inst = new THREE.InstancedMesh(tiny, crystal({ facets: true, part: 'edge' }), 1); inst.frustumCulled = false; root.add(inst); add(S.waters()); root.scale.setScalar(0.0005);
-    extras = ['wolf', 'crow', 'elk'].map((k) => { const g = makeGhost(game, k, 'bonesinger', 0.0005); g.fade(1); return g; });
+    const inst = new THREE.InstancedMesh(tiny, crystal({ facets: true, part: 'edge' }), 1); inst.frustumCulled = false; root.add(inst); add(S.waters()); add(S.tears()); root.scale.setScalar(0.0005);
+    extras = [['wolf'], ['crow'], ['elk'], ['elk', 2], ['leviathan'], ['bell']].map(([k, herd]) => { const g = makeGhost(game, k, 'bonesinger', 0.0005, herd); g.fade(1); return g; });
   }
   return {
     start() { if (!root) make(); frames = 5; game.scene.add(root); for (const g of extras) game.scene.add(g.mesh); S.waveMesh?.(); },
