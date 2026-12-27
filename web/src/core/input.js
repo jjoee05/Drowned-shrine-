@@ -1,6 +1,6 @@
 // Turns pads and keyboard into the same per-player shape, so no other module reads hardware.
-export const BUTTONS = ['jump', 'dodge', 'attack', 'heavy', 'interact', 'parry', 'spell1', 'spell2', 'ultimate', 'build', 'prev', 'next', 'pause', 'view'];
-const PAD = { jump: 0, dodge: 1, attack: 2, interact: 3, parry: 4, spell1: 5, spell2: 6, heavy: 7, pause: 9, ultimate: 12, build: 13, prev: 14, next: 15, view: 11 };
+export const BUTTONS = ['jump', 'dodge', 'attack', 'heavy', 'interact', 'parry', 'spell1', 'spell2', 'ultimate', 'build', 'prev', 'next', 'pause', 'view', 'map'];
+const PAD = { jump: 0, dodge: 1, attack: 2, interact: 3, parry: 4, spell1: 5, spell2: 6, heavy: 7, pause: 9, ultimate: 12, build: 13, prev: 14, next: 15, view: 11, map: 8 };
 const KEYS = [
   { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', lookL: 'KeyQ', lookR: 'KeyE', jump: 'Space', dodge: 'KeyV', attack: 'KeyF', heavy: 'KeyG', interact: 'KeyT', parry: 'KeyR', spell1: 'Digit1', spell2: 'Digit2', ultimate: 'Digit3', build: 'KeyB', prev: 'KeyZ', next: 'KeyX', pause: 'Escape', view: 'KeyC' },
   { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', lookL: 'Comma', lookR: 'Period', jump: 'Numpad0', dodge: 'NumpadDecimal', attack: 'Numpad1', heavy: 'Numpad2', interact: 'Numpad5', parry: 'Numpad3', spell1: 'Numpad4', spell2: 'Numpad6', ultimate: 'Numpad8', build: 'Numpad9', prev: 'Numpad7', next: 'NumpadAdd', pause: 'Enter', view: 'NumpadSubtract' },
