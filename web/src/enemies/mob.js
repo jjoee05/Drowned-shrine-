@@ -72,7 +72,7 @@ export function createBrain(game, kit) {
     }
     if (e.act || e.reeling) { e.vx = damp(e.vx, 0, 8, dt); e.vz = damp(e.vz, 0, 8, dt); }
     e.pos.y = damp(e.pos.y, game.world.heightAt(e.pos.x, e.pos.z), 22, dt);
-    const c = Math.cos(e.yaw), s = Math.sin(e.yaw), moved = dt > 0 ? ((e.pos.x - x0) * s + (e.pos.z - z0) * c) / dt : 0, slid = dt > 0 ? Math.hypot(e.pos.x - x0, e.pos.z - z0) / dt : 0; const sp = A.speed(Math.min(14, slid) * (moved < -0.1 ? -1 : 1), dt); A.phase += sp * D.gait * dt; A.drag(e, dt); D.animate(e, A, Math.min(1, Math.abs(sp) / (D.speed * 0.8)), dt, kit); A.end(dt);
+    const c = Math.cos(e.yaw), s = Math.sin(e.yaw), moved = dt > 0 ? ((e.pos.x - x0) * s + (e.pos.z - z0) * c) / dt : 0, slid = dt > 0 ? Math.hypot(e.pos.x - x0, e.pos.z - z0) / dt : 0; const sp = A.speed(Math.min(14, slid) * (moved < -0.1 ? -1 : 1), dt); A.phase += sp * D.gait * dt; A.drag(e, dt); D.animate(e, A, Math.min(1, Math.abs(sp) / (D.speed * 0.8 + 0.01)), dt, kit); A.end(dt);
     const g = e.mesh; g.position.copy(e.pos); g.rotation.y = e.yaw; const u = e.mat.userData.u; u.uHit.value = e.hurt * 1.6; u.uPulse.value = (e.fury ?? 1) * (0.8 + 0.2 * Math.sin(A.time * 2.3)); D.glow?.(e, kit, dt);
   }
   return { update, strike, wait, sweep, tell, warn, face, push, go };

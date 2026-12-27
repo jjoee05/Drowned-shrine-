@@ -5,7 +5,7 @@ import { PALETTE as P, ease } from '../../core/art.js';
 import { POSES as K } from './poses.js';
 import { flat, yawTo, wrap, FLASH } from '../mob.js';
 const V = new THREE.Vector3(), B = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
-const ground = (k, x, z) => k.game.world.heightAt(x, z);
+const ground = (k, x, z) => Math.max(k.game.world.heightAt(x, z), k.game.world.waterLevel ?? -99); // effects sit on the water, not on its bed
 const boom = (k, x, z, force, r = 14) => { for (const p of k.game.players) { const d = Math.hypot(p.pos.x - x, p.pos.z - z); if (d < r) { k.game.cameras.shake(p.index, force * (1 - d / r * 0.7)); k.game.input.rumble(p.index, force * 0.7, 160); } } };
 
 function* turnTo(b, k, at, rate, sec) { let t = 0; while (t < sec && Math.abs(wrap(yawTo(b.pos, at) - b.yaw)) > 0.1) { const dt = yield; t += dt; k.face(b, yawTo(b.pos, at), rate, dt); } }

@@ -14,7 +14,7 @@ function detail() {
 // o: scale (detail per metre), glow colour, moss 0..1, mud (height in metres), bump
 export function skin(o = {}) {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 });
-  const u = m.userData.u = { uDetail: { value: detail() }, uScale: { value: o.scale ?? 0.9 }, uGlow: { value: (o.glow || PALETTE.danger).clone() }, uGlowCore: { value: (o.core || PALETTE.sun).clone() }, uGain: { value: o.gain ?? GLOW.magic }, uPulse: { value: 1 }, uHit: { value: 0 }, uGone: { value: 0 }, uMoss: { value: o.moss ?? 0.5 }, uMossCol: { value: PALETTE.moss.clone() }, uMud: { value: new THREE.Vector4(PALETTE.earth.r * 0.6, PALETTE.earth.g * 0.6, PALETTE.earth.b * 0.6, o.mud ?? 0.5) }, uBump: { value: o.bump ?? 0.03 }, uRim: { value: (o.rim || PALETTE.moon).clone().multiplyScalar(o.rimGain ?? 0.1) } };
+  const u = m.userData.u = { uDetail: { value: detail() }, uScale: { value: o.scale ?? 0.9 }, uGlow: { value: (o.glow || PALETTE.danger).clone() }, uGlowCore: { value: (o.core || PALETTE.sun).clone() }, uGain: { value: o.gain ?? GLOW.magic * 0.75 }, uPulse: { value: 1 }, uHit: { value: 0 }, uGone: { value: 0 }, uMoss: { value: o.moss ?? 0.5 }, uMossCol: { value: PALETTE.moss.clone() }, uMud: { value: new THREE.Vector4(PALETTE.earth.r * 0.6, PALETTE.earth.g * 0.6, PALETTE.earth.b * 0.6, o.mud ?? 0.5) }, uBump: { value: o.bump ?? 0.03 }, uRim: { value: (o.rim || PALETTE.moon).clone().multiplyScalar(o.rimGain ?? 0.1) } };
   if (o.fur) { m.defines.FUR = ''; m.side = THREE.DoubleSide; }
   m.customProgramCacheKey = () => 'drowned-creature' + (o.fur ? '-fur' : '');
   m.onBeforeCompile = (s) => {
@@ -33,7 +33,8 @@ export function skin(o = {}) {
       #ifdef FUR
       { vec3 st = cDetail(uScale * 5.5); if (vShell > 0. && st.b * .62 + cFine.r * .38 < .34 + vShell * .3) discard; diffuseColor.rgb *= .62 + vShell * .62; }
       #endif
-      diffuseColor.rgb *= .55 + cH * .95; diffuseColor.rgb *= 1. - .45 * smoothstep(.8, 1., cNow.g) * (1. - vMat.y);
+      diffuseColor.rgb = pow(diffuseColor.rgb, vec3(.86)) * (.62 + cH * 1.15); diffuseColor.rgb *= 1. - .45 * smoothstep(.8, 1., cNow.g) * (1. - vMat.y);
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.3, .42, .4), vMat.y * smoothstep(.72, .35, cH) * .95); // tarnish
       cMoss = uMoss * (1. - step(.95, vMat.z)) * smoothstep(.35, .8, normalize(vRestN).y + (cNow.r - .5) * 1.4); diffuseColor.rgb = mix(diffuseColor.rgb, uMossCol * (.35 + cFine.b * .9), cMoss * .85);
       float cMud = smoothstep(uMud.w, uMud.w * .25, vRest.y + (cNow.r - .5) * uMud.w); diffuseColor.rgb = mix(diffuseColor.rgb, uMud.rgb * (.5 + cFine.b), cMud * .8);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(mix(vMat.x + (cNow.b - .5) * .35, .95, cMoss) - cMud * .35, .12, 1.);')
@@ -41,7 +42,7 @@ export function skin(o = {}) {
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       { vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition); float h = cH * uBump; vec3 r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1); vec3 g = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2); normal = normalize(max(abs(det), 1e-9) * normal - g * (1. - smoothstep(14., 34., length(vViewPosition)))); }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-      { float k = vMat.z, g = k > .95 ? 1. : k <= .01 ? 0. : smoothstep(1. - k * .8, 1.02 - k * .5, cNow.g); totalEmissiveRadiance += mix(uGlow, uGlowCore, g * g * .55) * g * uGain * uPulse;
+      { float k = vMat.z, g = k > .95 ? 1. : k <= .01 ? 0. : smoothstep(1. - k * .8, 1.02 - k * .5, cNow.g); totalEmissiveRadiance += mix(uGlow, uGlowCore, (k > .95 ? cNow.r * .16 : g * g * .12)) * g * (k > .95 ? .34 + .5 * cNow.r : .8) * uGain * uPulse;
         float f = 1. - abs(dot(normalize(vViewPosition), normal)); totalEmissiveRadiance += uRim * f * f * f + diffuseColor.rgb * uHit;
         if (uGone > 0.) totalEmissiveRadiance += uGlow * 5. * (1. - smoothstep(0., .07, cH + cFine.r * .2 - uGone * 1.15)); }`);
   };

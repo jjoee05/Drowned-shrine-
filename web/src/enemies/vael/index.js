@@ -9,7 +9,8 @@ import { read, choose } from '../boss.js';
 import { fourLegs } from '../kit/animator.js';
 import { flat, yawTo, wrap } from '../mob.js';
 export const TUNE = { hp: 5200, moonAt: 0.66, machineAt: 0.4, shielded: 0.35, exposed: 1.4, poise: 150, fall: 4.5, haste: [1, 1, 1.08, 1.28], rest: [0, 1.5, 1.3, 0.75], arena: 24 };
-const V = new THREE.Vector3(), C = new THREE.Vector3();
+const HOOF = ['hl3', 'hr3', 'fl3', 'fr3'], V = new THREE.Vector3(), C = new THREE.Vector3();
+const surface = (k, x, z) => Math.max(k.game.world.heightAt(x, z), k.game.world.waterLevel ?? -99);
 const say = (k) => (t, s = 3) => k.game.ui?.say?.(t, s);
 
 function look(b, k, fn, sec) { // Shared cutscene camera. Always given back.
@@ -20,7 +21,7 @@ function* entrance(b, k) {
   const free = look(b, k, (cam, t, side) => { const q = ease.inOut(Math.min(1, t / 7.5)), a = b.yaw + side * 0.16 + 0.75 - q * 0.75, d = 13 + q * 6; cam.position.set(x + Math.sin(a) * d, y + 0.9 + q * 3.4, z + Math.cos(a) * d); cam.position.y = Math.max(cam.position.y, k.game.world.heightAt(cam.position.x, cam.position.z) + 0.6); cam.lookAt(x, y + 1.5 + ease.inOut(Math.min(1, t / 6)) * 6.2, z); }, 10); b.free = free;
   let t = 0, ring = 0, step = 0; const skip = () => t > 1.2 && k.game.input.players.some((p) => p.jump.pressed);
   while (t < 9.4 && !skip()) {
-    const dt = yield; t += dt; ring -= dt; if (ring <= 0) { ring = t < 2 ? 0.7 : 0.22; k.fx.ring(b.pos, { color: 'moon', radius: 3 + t * 1.4, life: 1.4, gain: 0.8 }); if (t > 1.6 && t < 6) k.fx.burst('tide', V.copy(b.pos), { count: 1.4, scale: 2.2, spread: 2.6 }); }
+    const dt = yield; t += dt; ring -= dt; if (ring <= 0) { ring = 0.3; V.copy(b.pos).y = surface(k, x, z); if ((b.rings = (b.rings || 0) + 1) % 4 === 1) k.fx.ring(V, { color: 'moon', radius: 4 + t * 1.2, life: 1.6, gain: 0.22, y: V.y }); const ra = t * 5; k.game.render.ripple?.(x + Math.sin(ra) * 2.5, z + Math.cos(ra) * 2.5, 1.2); if (t > 1.6 && t < 6) k.fx.burst('tide', V, { count: 1.4, scale: 2.2, spread: 2.6 }); }
     b.hop = -13 * (1 - ease.inOut(Math.max(0, Math.min(1, (t - 1.4) / 4.2)))); b.lamp = 0.25 + Math.max(0, Math.min(1, (t - 4.6) / 1.2)) * 0.9;
     if (step === 0 && t > 1.4) { step = 1; boom(k, x, z, 0.5, 40); } if (step === 1 && t > 5) { step = 2; b.anim.to(K.call, 1.3, ease.inOut); }
     if (step === 2 && t > 6.2) { step = 3; k.game.events.emit('boss:start', { boss: b, name: 'Vael, the Moon-Drowned Stag' }); k.game.events.emit('enemies:roar', { boss: b }); boom(k, x, z, 1, 40); k.fx.ring(b.pos, { color: 'moon', radius: 22, life: 1.6 }); for (let i = 0; i < 5; i++) { V.set(x + Math.sin(i * 1.26) * 5, y + 0.4, z + Math.cos(i * 1.26) * 5); k.fx.burst('tide', V, { scale: 2.4, count: 1.6 }); } } if (step === 3 && t > 8.2) { step = 4; b.anim.to(null, 1.1); }
@@ -53,6 +54,8 @@ function animate(b, k, dt) {
   A.set('neck1', 0.02 + low * 0.35 + br * 0.02 + run * 0.35, b.turnHead * 0.3); A.set('neck2', low * 0.3 + run * 0.2, b.turnHead * 0.35, b.turnHead * -0.08); A.set('head', 0.12 + low * 0.25 + Math.sin(A.phase * 2) * 0.03 * w - run * 0.2, b.turnHead * 0.3, Math.sin(A.time * 0.5) * 0.05); A.set('jaw', 0.05 + br * 0.03);
   A.set('earl', 0, Math.sin(A.time * 2.3) > 0.9 ? 0.5 : 0.1, 0.12 + s.x * 0.1); A.set('earr', 0, Math.sin(A.time * 1.9 + 1) > 0.9 ? -0.5 : -0.1, -0.12 - s.x * 0.1); A.set('beard', s.x * 0.3 + br * 0.03, 0, s.z * 0.2); A.set('beard2', s.x * 0.4 + Math.sin(A.time * 1.4) * 0.05, 0, s.z * 0.25); for (let i = 0; i < 3; i++) A.set('tail' + i, s.x * 0.2 - run * 0.25, 0, Math.sin(A.time * 1.6 - i * 0.7) * 0.12 + s.z * 0.15);
   A.set('moon', -0.1, A.time * 0.12); A.set('ringa', Math.sin(A.time * 0.4) * 0.15, 0, A.time * 0.35 * b.haste); A.set('ringb', 0, A.time * -0.6 * b.haste, 0.3); A.end(dt);
+  // Each hoof that lands rings the water, so the mirror breaks and settles under it.
+  const wl = k.game.world.waterLevel ?? -99; if (b.hop > -1 && b.pos.y < wl) for (let n = 0; n < 4; n++) { A.world(HOOF[n], V, 0, -1.1, 0); const wet = V.y < wl + 0.15; if (wet && !b.wet[n]) { k.game.render.ripple?.(V.x, V.z, 0.7 + run * 0.6); V.y = wl; if (sp > 1) k.fx.burst('tide', V, { count: 0.5 + run, scale: 1 + run }); } b.wet[n] = wet; }
   b.mesh.position.copy(b.pos); b.mesh.rotation.y = b.yaw; const i = b.body.inner.userData.u, c = b.body.coatMat.userData.u; b.shine = damp(b.shine, b.lamp, 5, dt); i.uPulse.value = 0.35 + b.shine * 0.55; i.uHit.value = c.uHit.value = b.hurt * 0.5; c.uGone.value = Math.max(b.burn, b.gone); i.uGone.value = b.gone;
   if (b.hop > -9 && b.gone < 0.5) { A.world('moon', V); k.marks.dot(V, 3.4 + b.shine * 0.9, P.moon, 0.32 + b.shine * 0.22); }
 }
@@ -87,7 +90,7 @@ export const VAEL = {
   boss: true, name: 'Vael, the Moon-Drowned Stag', hp: TUNE.hp, essence: 200, scrap: 100, update,
   spawn(game, k, x, z, opts, { register, reward }) {
     const body = createBody(), hp = TUNE.hp * (opts.power ?? 1);
-    const b = game.entities.add({ team: 'enemy', kind: 'boss-stag', isBoss: true, hp, maxHp: hp, radius: 2.2, height: 5.5, def: VAEL, T: VAEL, power: opts.power ?? 1, mesh: body.mesh, body, anim: body.anim, stagger: 0, phase: 1, haste: 1, lamp: 1, shine: 1, hop: -13, gallop: 0, burn: 0, gone: 0, lift: 0, hurt: 0, poise: 0, fallFor: 0, vf: 0, vs: 0, turnHead: 0, ready: {}, arena: TUNE.arena, home: { x, z }, act: null, path: null, slot: null, name: VAEL.name });
+    const b = game.entities.add({ team: 'enemy', kind: 'boss-stag', isBoss: true, hp, maxHp: hp, radius: 2.2, height: 5.5, def: VAEL, T: VAEL, power: opts.power ?? 1, mesh: body.mesh, body, anim: body.anim, stagger: 0, phase: 1, haste: 1, lamp: 1, shine: 1, hop: -13, gallop: 0, burn: 0, gone: 0, lift: 0, hurt: 0, poise: 0, fallFor: 0, vf: 0, vs: 0, turnHead: 0, wet: [], ready: {}, arena: TUNE.arena, home: { x, z }, act: null, path: null, slot: null, name: VAEL.name });
     b.pos.set(x, game.world.heightAt(x, z), z); b.lx = x; b.lz = z; const c = read(b, game); b.yaw = c ? yawTo(b.pos, c.near.pos) : 0; b.invuln = 0.5; b.anim.moonBone = body.mesh.skeleton.bones.find((q) => q.name === 'moon'); b.mesh.position.copy(b.pos).y -= 20; game.scene.add(b.mesh); const leave = register(b);
     k.say = say(k); k.slow = k.links.slow; k.keep = (e) => { const dx = e.pos.x - b.home.x, dz = e.pos.z - b.home.z, d = Math.hypot(dx, dz), R = b.arena - 2; if (d > R) { e.pos.x = b.home.x + dx / d * R; e.pos.z = b.home.z + dz / d * R; } };
     b.ghosts = createGhosts(b, k); b.seals = createSeals(b, k);
