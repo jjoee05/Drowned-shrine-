@@ -33,7 +33,7 @@ export function createBrain(game, kit) {
   // One readable strike: draw back, flash, hit, hold, recover. Returns 'parry', or how many it hit.
   function* strike(e, o) {
     const T = e.target, wind = o.wind; e.anim.to(o.back, wind * 0.75, o.backEase || ease.out); let t = 0, told = false;
-    while (t < wind) { const dt = yield; t += dt; if (T && t < wind - 0.12) face(e, yawTo(e.pos, T.pos), o.turn ?? 5, dt); if (!told && t >= wind - FLASH) { told = true; if (o.parry !== false) tell(e, o.bone, o.star ?? 0.9, T, ...(o.tip || [])); } }
+    while (t < wind) { const dt = yield; t += dt; if (T && t < wind - 0.12) face(e, yawTo(e.pos, T.pos), o.turn ?? 5, dt); if (!told && t >= wind + (o.snap ?? 0.11) - FLASH) { told = true; if (o.parry !== false) tell(e, o.bone, o.star ?? 0.9, T, ...(o.tip || [])); } }
     e.anim.to(o.hit, o.snap ?? 0.11, ease.out); let s = 0, res = 0, step = o.lunge || 0; if (T && step) step = Math.min(step, Math.max(0, flat(e.pos, T.pos) - e.radius - T.radius - 0.15)); const time = o.snap ?? 0.11;
     while (s < time) { const dt = yield; s += dt; go(e, step / time, Math.min(dt, time)); }
     res = sweep(e, o); o.onHit?.(res); if (res === 'parry') { e.anim.to(e.def.poses.reel, 0.12, ease.out); yield* wait(0.5); return res; }

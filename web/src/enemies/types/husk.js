@@ -46,7 +46,7 @@ function* leap(e, k) {
 }
 function* flurry(e, k) { if ((yield* swipe(e, k, true, { chain: true, hold: 0.05 })) === 'parry') return; yield* swipe(e, k, false, { wind: 0.62, recover: 0.65 }); }
 export default {
-  name: 'Husk', hp: 45, radius: 0.45, height: 1.85, speed: 3.1, dmg: 12, reach: 1.75, space: 3.6, rest: 1.7, gait: 2.5, poise: 30, flinch: 0.4, essence: 5, scrap: 4, circle: 0.35, build, poses, skin: { moss: 0.55, mud: 0.55, bump: 0.035, scale: 1.1 },
+  name: 'Husk', hp: 75, radius: 0.45, height: 1.85, speed: 3.1, dmg: 12, reach: 1.75, space: 3.6, rest: 1.7, gait: 2.5, poise: 39, flinch: 0.4, essence: 5, scrap: 4, circle: 0.35, build, poses, skin: { moss: 0.55, mud: 0.55, bump: 0.035, scale: 1.1 },
   attacks: [{ run: (e, k) => swipe(e, k, Math.random() < 0.65), max: 2.6, weight: 3 }, { run: flurry, max: 2.5, weight: 1.6 }, { run: leap, min: 3, max: 6.5, weight: 1 }], siege: (e, k) => swipe(e, k, true, { parry: false, wind: 0.6 }),
   stop(e) { e.hop = 0; e.down = 0; },
   animate(e, A, w) { twoLegs(A, w, { stride: 0.55, bob: 0.08, arms: 0.35 }); const b = Math.sin(A.time * 1.7); A.set('chest', 0.3 + w * 0.12 + b * 0.03, 0, Math.sin(A.time * 0.9) * 0.05); A.set('hips', 0.1); A.set('neck', -0.28 + b * 0.05, Math.sin(A.time * 0.6) * 0.15 * (1 - w), Math.sin(A.time * 1.1) * 0.1); A.set('arml', -0.3, 0, -0.18 + b * 0.04); A.set('armr', -0.3, 0, 0.18 - b * 0.04); A.set('forel', -0.45); A.set('forer', -0.4); A.set('handl', -0.3); A.set('handr', -0.3); A.set('thighl', -0.18); A.set('thighr', -0.12); A.set('shinl', 0.3); A.set('shinr', 0.26); A.off[1] -= 0.05; const s = A.sway; A.set('rag', 0.1 + s.x * 0.9 + b * 0.05, 0, s.z * 0.6); A.set('rag2', s.x * 0.8 + 0.05 * Math.sin(A.time * 2.6)); A.off[1] += e.hop || 0; },

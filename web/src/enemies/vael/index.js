@@ -8,7 +8,7 @@ import { createSeals } from './seals.js';
 import { read, choose } from '../boss.js';
 import { fourLegs } from '../kit/animator.js';
 import { flat, yawTo, wrap } from '../mob.js';
-export const TUNE = { hp: 5200, moonAt: 0.66, machineAt: 0.4, shielded: 0.35, exposed: 1.4, poise: 150, fall: 4.5, haste: [1, 1, 1.08, 1.28], rest: [0, 1.5, 1.3, 0.75], arena: 24 };
+export const TUNE = { hp: 10000, moonAt: 0.66, machineAt: 0.5, shielded: 0.5, exposed: 1.4, poise: 230, fall: 4.5, haste: [1, 1, 1.08, 1.28], rest: [0, 1.5, 1.3, 0.75], arena: 24 };
 const HOOF = ['hl3', 'hr3', 'fl3', 'fr3'], V = new THREE.Vector3(), C = new THREE.Vector3();
 const surface = (k, x, z) => Math.max(k.game.world.heightAt(x, z), k.game.world.waterLevel ?? -99);
 const say = (k) => (t, s = 3) => k.game.ui?.say?.(t, s);

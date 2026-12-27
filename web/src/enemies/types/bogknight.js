@@ -43,7 +43,7 @@ function* slam(e, k) {
 }
 const bash = (e, k) => k.strike(e, { back: poses.ram, hit: poses.bash, bone: 'shield', wind: 0.85, snap: 0.14, reach: 1.9, arc: 0.9, lunge: 2.6, dmg: 15, knock: 7, turn: 4, recover: 0.6, star: 1.2 });
 export default {
-  name: 'Bog Knight', hp: 120, radius: 0.65, height: 2.4, speed: 2.1, dmg: 18, reach: 2, space: 2.8, rest: 1.5, gait: 2.6, poise: 70, flinch: 1.1, heavy: true, essence: 14, scrap: 12, circle: 0.18, turn: 2.6, build, poses, skin: { moss: 0.85, mud: 0.8, bump: 0.03, scale: 0.9 },
+  name: 'Bog Knight', hp: 190, radius: 0.65, height: 2.4, speed: 2.1, dmg: 18, reach: 2, space: 2.8, rest: 1.5, gait: 2.6, poise: 91, flinch: 1.1, heavy: true, essence: 14, scrap: 12, circle: 0.18, turn: 2.6, build, poses, skin: { moss: 0.85, mud: 0.8, bump: 0.03, scale: 0.9 },
   attacks: [{ run: bash, max: 3, weight: 2 }, { run: slam, max: 3.2, weight: 2 }], siege: slam, stop(e) { e.open = false; },
   // Damage from the front is given back and the shield rings. Flanking, a parry or its own missed slam opens it up.
   onHit(e, h, k) {

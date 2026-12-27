@@ -12,7 +12,7 @@ function* turnTo(b, k, at, rate, sec) { let t = 0; while (t < sec && Math.abs(wr
 // Antler sweep. Heavy, level, and the clearest thing to parry in the game.
 export function* sweep(b, k, T, left, o = {}) {
   const wind = (o.wind ?? 1.0) / b.haste; b.anim.to(left ? K.windL : K.windR, wind * 0.8, ease.out); let t = 0, told = false; k.warn(b, T);
-  while (t < wind) { const dt = yield; t += dt; if (t < wind * 0.75) k.face(b, yawTo(b.pos, T.pos), 1.9, dt); if (!told && t > wind - FLASH) { told = true; k.tell(b, 'head', 5, T, left ? 3.1 : -3.1, 2.6, 0.6); } }
+  while (t < wind) { const dt = yield; t += dt; if (t < wind * 0.75) k.face(b, yawTo(b.pos, T.pos), 1.9, dt); if (!told && t > wind + 0.13 - FLASH) { told = true; k.tell(b, 'head', 5, T, left ? 3.1 : -3.1, 2.6, 0.6); } }
   b.anim.to(left ? K.sweepL : K.sweepR, 0.17, ease.out); t = 0; while (t < 0.13) { const dt = yield; t += dt; k.go(b, 9, dt); }
   const r = k.sweep(b, { reach: 6.6, arc: 1.25, dmg: 22, knock: 7, tall: 3.4 }); arc(b, k, left); boom(k, b.pos.x, b.pos.z, 0.35); if (r === 'parry') { b.poise += 45; b.anim.to(K.reel, 0.2, ease.out); yield* k.wait(1.1); return r; } yield* k.wait(o.chain ? 0.12 : 0.5); return r;
 }
@@ -57,7 +57,7 @@ function* reflections(b, k, c) {
   b.anim.to(null, 0.8); yield* k.wait(0.7);
 }
 function* kick(b, k, c) {
-  const T = c.behind, wind = 0.8 / b.haste; b.anim.to(K.kickback, wind * 0.7, ease.out); let t = 0, told = false; k.warn(b, T); while (t < wind) { t += yield; if (!told && t > wind - FLASH) { told = true; k.tell(b, 'hr3', 2.4, T, 0, -1, -0.3); } } b.anim.to(K.kick, 0.12, ease.out); yield* k.wait(0.08);
+  const T = c.behind, wind = 0.8 / b.haste; b.anim.to(K.kickback, wind * 0.7, ease.out); let t = 0, told = false; k.warn(b, T); while (t < wind) { t += yield; if (!told && t > wind + 0.08 - FLASH) { told = true; k.tell(b, 'hr3', 2.4, T, 0, -1, -0.3); } } b.anim.to(K.kick, 0.12, ease.out); yield* k.wait(0.08);
   const r = k.sweep(b, { reach: 6.2, arc: 0.85, yaw: b.yaw + Math.PI, dmg: 20, knock: 10 }); V.copy(b.pos); V.x -= Math.sin(b.yaw) * 4; V.z -= Math.cos(b.yaw) * 4; V.y += 1.2; k.fx.burst('tide', V, { scale: 2 }); if (r === 'parry') { b.poise += 35; b.anim.to(K.reel, 0.25); yield* k.wait(1); return; } yield* k.wait(0.3); b.anim.to(null, 0.5); yield* k.wait(0.4);
 }
 // A leap onto whoever thought they were far enough away.
@@ -83,7 +83,7 @@ function* beam(b, k, c) {
 export function* duet(b, k, c) {
   const [A, C] = c.near.index === 0 ? [c.near, c.far] : [c.far, c.near]; b.anim.to(K.call, 0.6, ease.out); b.lamp = 3; k.say('Together. Wait for the star'); yield* k.wait(0.9); const T = c.near, O = T === A ? C : A;
   const g = k.twin(O); yield* turnTo(b, k, T.pos, 4, 0.6); const L = Math.random() < 0.5, wind = 1.25; b.anim.to(L ? K.windL : K.windR, 0.8, ease.out); g.anim.to(L ? K.windR : K.windL, 0.8, ease.out); let t = 0, told = false; const got = new Set(), off = k.game.events.on('parry', ({ target, hit }) => { if (hit.duet) got.add(target); });
-  while (t < wind) { const dt = yield; t += dt; for (const [e, p] of [[b, T], [g, O]]) { const y = yawTo(e.pos, p.pos), d = flat(e.pos, p.pos); if (t < wind - 0.1) { k.face(e, y, 4.5, dt); const q = Math.max(-1, Math.min(1, d - 5)) * 11 * dt; e.pos.x += Math.sin(y) * q; e.pos.z += Math.cos(y) * q; } } g.follow(); if (!told && t > wind - FLASH) { told = true; for (const e of [b, g]) { e.anim.world('head', V, (e === b) === L ? 3.1 : -3.1, 2.6, 0.6); k.marks.flash(V, 5); } for (const p of [T, O]) { V.copy(p.pos).y += 2.6; k.marks.flash(V, 0.9, (o) => { o.copy(p.pos).y += 2.6; }); } k.game.events.emit('enemies:tell', { enemy: b }); } }
+  while (t < wind) { const dt = yield; t += dt; for (const [e, p] of [[b, T], [g, O]]) { const y = yawTo(e.pos, p.pos), d = flat(e.pos, p.pos); if (t < wind - 0.1) { k.face(e, y, 4.5, dt); const q = Math.max(-1, Math.min(1, d - 5)) * 11 * dt; e.pos.x += Math.sin(y) * q; e.pos.z += Math.cos(y) * q; } } g.follow(); if (!told && t > wind + 0.08 - FLASH) { told = true; for (const e of [b, g]) { e.anim.world('head', V, (e === b) === L ? 3.1 : -3.1, 2.6, 0.6); k.marks.flash(V, 5); } for (const p of [T, O]) { V.copy(p.pos).y += 2.6; k.marks.flash(V, 0.9, (o) => { o.copy(p.pos).y += 2.6; }); } k.game.events.emit('enemies:tell', { enemy: b }); } }
   b.anim.to(L ? K.sweepL : K.sweepR, 0.15, ease.out); g.anim.to(L ? K.sweepR : K.sweepL, 0.15, ease.out); yield* k.wait(0.08); for (const p of [T, O]) if (!p.downed) k.game.entities.damage(p, { amount: 30, source: b, type: 'physical', knock: 8, parryable: true, duet: true }); off(); arc(b, k, L); boom(k, b.pos.x, b.pos.z, 0.7, 30); g.end();
   b.lamp = 1; b.stagger = 0; if (got.size === 2) { k.say('Struck as one'); k.game.events.emit('enemies:duet', {}); k.slow(0.25, 0.6); V.lerpVectors(T.pos, O.pos, 0.5); V.y += 1; k.fx.ring(V, { color: 'safe', radius: 12, life: 0.8 }); k.fx.burst('parry', V, { scale: 2 }); b.fallFor = 7; return; } yield* k.wait(0.5); b.anim.to(null, 0.6); yield* k.wait(0.5);
 }
