@@ -36,7 +36,7 @@ export function createStrips(game) {
   function jag(s) {
     dir.subVectors(s.b, s.a); const len = dir.length() || 0.001; dir.divideScalar(len);
     u.set(-dir.z, 0, dir.x); if (u.lengthSq() < 1e-4) u.set(1, 0, 0); u.normalize(); w.crossVectors(dir, u);
-    let ox = 0, oy = 0; const n = s.n = s.jitter ? Math.min(PER, Math.max(6, Math.ceil(len * 2.2))) : s.sag || s.follow ? PER : 2;
+    let ox = 0, oy = 0; const n = s.n = s.jitter ? Math.min(PER, Math.max(6, Math.ceil(len * 2.2))) : s.sag || s.bend || s.follow ? PER : 2;
     for (let i = 0; i < n; i++) {
       const t = i / (n - 1), pin = Math.sin(t * Math.PI); ox = ox * 0.55 + (Math.random() - 0.5) * s.jitter; oy = oy * 0.55 + (Math.random() - 0.5) * s.jitter;
       tmp.copy(s.a).addScaledVector(dir, t * len).addScaledVector(u, ox * pin * 1.6).addScaledVector(w, oy * pin * 1.6).addScaledVector(u, pin * (s.bend || 0)); tmp.y += pin * (s.sag || 0);
