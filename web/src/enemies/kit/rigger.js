@@ -72,7 +72,7 @@ export function rigger(q = 1) {
 }
 
 // Two versions of one creature in the same buffers. ranges.full and ranges.light say which part of the index draws each.
-export function blueprint(build, full = 0.7, light = 0.34) {
+export function blueprint(build, full = 1, light = 0.34) {
   const A = rigger(full), B = rigger(light); build(A); build(B); const g = join(A.geometry(), B.geometry()); return { geometry: g, bones: A.bones, at: A.at };
 }
 export function join(a, b) {

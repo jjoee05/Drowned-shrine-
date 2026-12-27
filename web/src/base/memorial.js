@@ -4,19 +4,23 @@ import * as THREE from 'three';
 import { ease, rng } from '../core/art.js';
 import { TAU } from './kit.js';
 import { instanced } from './pools.js';
-export const MAX = 260, WAVE = 13; // flowers kept, metres per second
+export const MAX = 180, WAVE = 13; // flowers kept, metres per second
 const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), V = new THREE.Vector3(), S = new THREE.Vector3();
-// One flower: two leaves, a stem and nine petals, coloured by hand so it is a single small shape.
+// One flower: a thin stem, two leaves, six cupped petals that bend twice, and a small bright heart. Coloured by hand so it is a single small shape.
 function bloomShape() {
-  const v = [], c = [], tri = (p, q, r, k) => { v.push(...p, ...q, ...r); for (const y of [p, q, r]) c.push(...(k(y))); }, green = () => [0.16, 0.3, 0.12], white = (p) => { const r = Math.min(1, Math.hypot(p[0], p[2]) * 7); return [0.72 + r * 0.3, 1.0, 0.92 + r * 0.05]; }, top = 0.32;
-  for (const a of [0, 1.57]) { const x = Math.cos(a) * 0.012, z = Math.sin(a) * 0.012; tri([-x, 0, -z], [x, 0, z], [x * 0.7, top, z * 0.7], green); tri([-x, 0, -z], [x * 0.7, top, z * 0.7], [-x * 0.7, top, -z * 0.7], green); } for (const a of [0.6, 3.5]) { const s = Math.sin(a), k = Math.cos(a); tri([0, 0.02, 0], [s * 0.1 + k * 0.03, 0.09, k * 0.1 - s * 0.03], [s * 0.2, 0.07, k * 0.2], green); tri([0, 0.02, 0], [s * 0.2, 0.07, k * 0.2], [s * 0.1 - k * 0.03, 0.09, k * 0.1 + s * 0.03], green); }
-  for (let i = 0; i < 9; i++) { const inner = i > 5, a = inner ? (i - 6) / 3 * TAU + 0.5 : i / 6 * TAU, l = inner ? 0.1 : 0.17, up = inner ? 1.05 : 0.4, w = inner ? 0.035 : 0.052, s = Math.sin(a), k = Math.cos(a), at = (r, side, h) => [s * r + k * side, top + h, k * r - s * side], tip = at(l * Math.cos(up), 0, l * Math.sin(up)), m = l * 0.55 * Math.cos(up), h = l * 0.5 * Math.sin(up); tri([0, top, 0], at(m, w, h), tip, white); tri([0, top, 0], tip, at(m, -w, h), white); }
+  const v = [], c = [], top = 0.3, mix = (p, q, t) => p.map((x, i) => x + (q[i] - x) * t), stemC = [0.1, 0.2, 0.08], leafC = [0.16, 0.3, 0.1], base = [0.2, 0.55, 0.5], mid = [0.62, 0.74, 0.86], tip = [0.86, 0.86, 0.92], gold = [1, 0.72, 0.3], tri = (p, q, r, cp, cq, cr) => { v.push(...p, ...q, ...r); c.push(...cp, ...cq, ...cr); };
+  for (const a of [0, 1.57]) { const x = Math.cos(a) * 0.009, z = Math.sin(a) * 0.009; tri([-x, 0, -z], [x, 0, z], [0, top, 0], stemC, stemC, leafC); }
+  for (const a of [0.6, 3.5]) { const s = Math.sin(a), k = Math.cos(a), m1 = [s * 0.09 + k * 0.022, 0.085, k * 0.09 - s * 0.022], m2 = [s * 0.09 - k * 0.022, 0.085, k * 0.09 + s * 0.022], e = [s * 0.19, 0.05, k * 0.19]; tri([0, 0.015, 0], m1, m2, stemC, leafC, leafC); tri(m1, e, m2, leafC, leafC, leafC); }
+  for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + (i % 2) * 0.12, s = Math.sin(a), k = Math.cos(a), lift = i % 2 ? 0.035 : 0, at = (r, side, h) => [s * r + k * side, top + h + lift, k * r - s * side], o = [0, top - 0.012, 0], l1 = at(0.05, 0.03, 0.035), r1 = at(0.05, -0.03, 0.035), l2 = at(0.1, 0.026, 0.05), r2 = at(0.1, -0.026, 0.05), e = at(0.142, 0, 0.034), cm = mix(base, mid, 0.75); tri(o, l1, r1, base, cm, cm); tri(l1, l2, r1, cm, mid, cm); tri(r1, l2, r2, cm, mid, mid); tri(l2, e, r2, mid, tip, mid); }
+  for (let i = 0; i < 3; i++) { const a = i / 3 * TAU, b = a + TAU / 3, r = 0.016, h = top + 0.05; tri([Math.sin(a) * r, h - 0.03, Math.cos(a) * r], [Math.sin(b) * r, h - 0.03, Math.cos(b) * r], [0, h, 0], gold, gold, gold); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex([...Array(v.length / 3).keys()]); return g;
 }
 export function createMemorial(game, base) {
   let draw = null, list = [], seeds = [], bloom = -1; const D = () => game.save.data;
   const put = (f, k) => { const y = game.world.heightAt(f.x, f.z); E.set(Math.sin(f.a * 3) * 0.16, f.a, Math.cos(f.a * 5) * 0.16); draw.set(f.i, M.compose(V.set(f.x, y - 0.02, f.z), Q.setFromEuler(E), S.set(f.s * k, f.s * ease.back(Math.min(1, k)), f.s * k))); };
-  const flower = (x, z, i) => { const r = rng(Math.round(x * 71 + z * 193) + i); return { x, z, i, a: r() * TAU, s: 1.25 + r() * 0.8, at: 0, up: 1 }; };
+  // Flowers need soil. Anything that would open on paving moves to the nearest earth.
+  const soil = (x, z) => { const G = game.world.groundInfo; if (!G) return true; const q = G(x, z); return q.path < 0.12 && !(q.depth > 0) && !game.world.level.buildNodes.some((n) => Math.hypot(n.x - x, n.z - z) < 1.9); };
+  const flower = (x, z, i) => { const r = rng(Math.round(x * 71 + z * 193) + i); if (!soil(x, z)) for (let k = 1; k < 260; k++) { const a = k * 2.4, d = Math.sqrt(k) * 0.75, u = x + Math.cos(a) * d, w = z + Math.sin(a) * d; if (soil(u, w)) { x = u; z = w; break; } } return { x, z, i, a: r() * TAU, s: 1.1 + r() * 0.75, at: 0, up: 1 }; };
   return {
     get seeds() { return seeds.length; }, get count() { return list.length; }, WAVE,
     load() { draw = instanced({ petal: bloomShape() }, base.surfaces, MAX, base.root); for (const m of draw.list) game.render.noReflect?.(m); list = (D().flowers || []).slice(-MAX).map(([x, z], i) => flower(x / 10, z / 10, i)); for (const f of list) put(f, 1); seeds = []; bloom = -1; },

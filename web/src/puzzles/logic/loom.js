@@ -1,7 +1,7 @@
 // Light Loom rules with no graphics. Six crystals stand in a ring. Each sends light on to the next, back to the last, or inwards. A drum with two gaps turns between them and the heart.
 // The heart fills only while light reaches it and its collector faces that way. In the last stage two threads must arrive from opposite sides at once.
 export const N = 6, STEP = Math.PI * 2 / N, CATCH = 0.42, wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-export const STAGES = [{ spin: 0.14, gap: 0.94, need: 14, sources: 1, dead: false }, { spin: 0.2, gap: 0.84, need: 18, sources: 1, dead: true }, { spin: 0.16, gap: 0.9, need: 20, sources: 2, dead: false }];
+export const STAGES = [{ spin: 0.14, gap: 0.94, need: 14, sources: 1, dead: false }, { spin: 0.2, gap: 0.84, need: 18, sources: 1, dead: true }, { spin: 0.12, gap: 0.96, need: 16, sources: 2, dead: false }];
 export const TURNS = [0, 1, -1]; // inwards, onwards, back
 export function setup(rnd, stage) {
   const S = STAGES[stage], s = Math.floor(rnd() * N), dir = rnd() < 0.5 ? -1 : 1; const dead = S.dead ? (s + 2 + Math.floor(rnd() * 3)) % N : -1;
