@@ -1,6 +1,6 @@
 // The two travellers. build(classId) makes one character; update() keeps both in step with combat. See README.md.
 import { MAGIC, damp } from '../core/art.js';
-import { createModel } from './model.js';
+import { createModel, prepare } from './model.js';
 const color = (id) => MAGIC[id].edge.getHex();
 export const CLASSES = {
   stormbinder: { name: 'Stormbinder', color: color('stormbinder'), blurb: 'Chains lightning from foe to foe' },
@@ -24,7 +24,7 @@ export function create(game) {
   function refresh() { game.players.forEach((p, i) => { p.classId = game.save.data.classes[i]; dress(i); }); }
   if (game.render) refresh(); // render starts last, so in the game the first bodies are made on the first load or update
   return {
-    CLASSES, build, refresh, models, load() { if (!models.length) refresh(); models.forEach((m) => m.reset()); },
+    CLASSES, build, refresh, models, load() { if (!models.length) refresh(); models.forEach((m) => m.reset()); if (game.world?.level?.kind === 'home') models.forEach((m) => prepare(m.classId, Math.min(4, m.tier + 1))); },
     update(dt) {
       if (!models.length) refresh();
       bond();
