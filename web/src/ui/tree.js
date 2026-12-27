@@ -25,7 +25,7 @@ export function createTree(S) {
       <div class="det"><div class="r"><b>${n.name}</b><span class="price es${!own && poor ? ' poor' : ''}">${own ? 'Yours' : icon('essence') + n.cost}</span></div><div>${n.text}</div></div><div class="foot">${next ? `<span class="hint">${button('jump', i, pad)} ${poor ? 'Not enough essence' : 'Learn'}</span>` : `<span class="dim">${own ? '' : 'Learn the one above first'}</span>`}<span class="hint">${button('dodge', i, pad)} Close</span>${relics(i).length ? `<span class="hint">${button('next', i, pad)} Relics</span>` : ''}</div>`;
   }
   return { near, close,
-    input(i) { if (st[i].on || inp.owner[i] || game.paused || !(inp.raw[i].hit.interact || (game.base.menu && inp.raw[i].hit.build)) || !near(game.players[i]) || game.players[1 - i].downed) return; const b = game.world.level.bell, p = game.players[i].pos; if (game.flow.raidDue() && b && Math.hypot(b.x - p.x, b.z - p.z) < 2.6) return; inp.swallow(i, 'interact'); inp.swallow(i, 'build'); open(i); },
+    input(i) { if (st[i].on || inp.owner[i] || game.paused || game.players[i].manning || !(inp.raw[i].hit.interact || (game.base.menu && inp.raw[i].hit.build)) || !near(game.players[i]) || game.players[1 - i].downed) return; const b = game.world.level.bell, p = game.players[i].pos; if (game.flow.raidDue() && b && Math.hypot(b.x - p.x, b.z - p.z) < 2.6) return; inp.swallow(i, 'interact'); inp.swallow(i, 'build'); open(i); },
     update() {
       for (let i = 0; i < 2; i++) {
         const s = st[i], r = inp.raw[i]; if (!s.on) continue; if (r.back || !near(game.players[i])) { close(i); sound('back', i); continue; } const P = set(i); if (!P.length) { close(i); continue; }

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { damp } from '../core/art.js';
 import { BUILDINGS, ORDER, SHRINE, stageOf } from './data.js';
 import { MERCY, PAY, REGIONS } from './economy.js';
+import { lodReady } from '../core/lod.js';
 import { createSurfaces } from './surfaces.js';
 import { createBatch } from './batch.js';
 import { createShapes } from './pools.js';
@@ -36,11 +37,11 @@ export function create(game) {
   const E = game.events;
   E.on('wipe', () => base.raid.lose('fell')); E.on('boss:start', ({ name }) => { boss = { name, at: game.time }; });
   E.on('level:complete', ({ sceneId }) => { if (boss && game.flow.state === 'boss') base.calm.record(sceneId, boss.name || 'A god', game.time - boss.at); boss = null; });
-  api.load = () => {
+  api.load = async () => {
     const L = game.world.level, d = game.save.data; home = L.kind === 'home'; if (!home) return; d.upgrades ||= [{}, {}]; d.buildings ||= []; d.scrap = Math.max(0, d.scrap | 0); if (game.flow.raidDue() && d.scrap < MERCY && d.buildings.length < 3) d.scrap = MERCY;
     // Secrets pay a little essence the first time you come home with them.
     const found = (d.secrets || []).length; if (found > (d.secretsPaid || 0)) { d.essence += (found - (d.secretsPaid || 0)) * PAY.secret; d.secretsPaid = found; game.save.write(); }
-    base.surfaces = createSurfaces(game); base.batch = createBatch(game, root, base.surfaces); base.shapes = createShapes(); base.heart.load(L); if (d.boon) { base.heart.e.maxHp += d.boon; base.heart.e.hp = base.heart.e.maxHp; } base.memorial.load(); base.ward.load(L); base.cannons.load(); base.buildings.load(L.buildNodes); base.calm.load(L); base.power = 1; warm();
+    await lodReady; base.surfaces = createSurfaces(game); base.batch = createBatch(game, root, base.surfaces); base.shapes = createShapes(); base.heart.load(L); if (d.boon) { base.heart.e.maxHp += d.boon; base.heart.e.hp = base.heart.e.maxHp; } base.memorial.load(); base.ward.load(L); base.cannons.load(); base.buildings.load(L.buildNodes); base.calm.load(L); base.power = 1; warm();
   };
   // One hidden scrap of everything that only appears later, so the renderer prepares its shaders while the place loads and not in the middle of a fight.
   function warm() { const g = new THREE.Group(), tri = new THREE.BufferGeometry(); g.visible = false; g.name = 'base-warm'; for (const n of ['position', 'normal', 'color']) tri.setAttribute(n, new THREE.BufferAttribute(new Float32Array(9), 3)); const ghost = new THREE.InstancedMesh(tri, base.surfaces.get('ghost'), 1); g.add(ghost); for (const k of ['stone', 'bark', 'brass', 'bone', 'leaf', 'ice', 'glow']) g.add(new THREE.Mesh(tri, base.surfaces.get(k))); root.add(g); const z = new THREE.Matrix4().makeScale(0, 0, 0), one = {}; one.k = tri.clone(); one.k.setIndex([0, 1, 2]); for (const k of ['stone', 'bark', 'brass', 'bone', 'leaf', 'ice', 'glow']) base.batch.add({ [k]: one.k }, z); }
@@ -48,7 +49,7 @@ export function create(game) {
   api.unload = () => { if (!home) return; home = false; base.cannons.unload(); base.ward.unload(); base.raid.unload(); menu.unload(); base.powers.unload(); base.buildings.unload(); base.calm.unload(); base.memorial.unload(); base.heart.unload(); base.shapes.dispose(); base.batch.dispose(); base.surfaces.dispose(); root.clear(); };
   api.update = (dt) => {
     base.relics.update(dt); panel.update(dt); if (!home) return; const was = base.power; base.power = damp(base.power, base.raid.power, base.raid.power ? 6 : 3, dt); if (Math.abs(was - base.power) > 0.002) base.surfaces.power(0.06 + 0.94 * base.power);
-    base.raid.update(dt); menu.update(dt); base.buildings.update(dt, base.power); base.powers.update(dt, base.power); base.cannons.update(dt, base.power); base.hands.update(dt, menu); base.ward.update(dt); base.heart.update(dt, base.power); base.memorial.update(dt); base.calm.update(dt);
+    base.raid.update(dt); menu.update(dt); base.buildings.update(dt, base.power); base.powers.update(dt, base.power); base.cannons.update(dt, base.power); base.hands.update(dt, menu); base.ward.update(dt); base.heart.update(dt, base.power); base.memorial.update(dt); base.batch.update(); base.calm.update(dt);
   };
   return api;
 }

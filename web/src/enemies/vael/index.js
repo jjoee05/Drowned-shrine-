@@ -9,13 +9,13 @@ import { read, choose } from '../boss.js';
 import { fourLegs } from '../kit/animator.js';
 import { flat, yawTo, wrap } from '../mob.js';
 export const TUNE = {
-  hp: 9500, dmg: 1.05, guard: 1000, armour: 0.5, press: 60, // standing it shrugs off half, and more the longer it is pressed above `press` damage a second. Knocked down it takes `exposed`. So the fall is the window, for every pair alike
-  moonAt: 0.66, machineAt: 0.5, // phase thresholds, as a share of health
+  hp: 10500, dmg: 1.36, guard: 1150, armour: 0.5, press: 45, // standing it shrugs off half, and more the longer it is pressed above `press` damage a second. Knocked down it takes `exposed`. So the fall is the window, for every pair alike
+  moonAt: 0.66, machineAt: 0.5, stormAt: 0.2, // phase thresholds, as a share of health
   shield: 0.05, perSeal: 0.08, tires: 90, drink: 0.1, // phase two: damage let through, added per lit seal, and after `tires` seconds the moon burns out and heals Vael
   exposed: 1.4, fall: 4.5, haste: [1, 1, 1.08, 1.28], rest: [0, 1.5, 1.3, 0.75], arena: 24, gentle: 0.7,
 };
 const memory = { met: false, losses: 0 }; // lasts until the game closes: later tries skip the long entrance
-const HOOF = ['hl3', 'hr3', 'fl3', 'fr3'], V = new THREE.Vector3(), C = new THREE.Vector3();
+const HOOF = ['hl3', 'hr3', 'fl3', 'fr3'], V = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
 const surface = (k, x, z) => Math.max(k.game.world.heightAt(x, z), k.game.world.waterLevel ?? -99);
 const say = (k) => (t, s = 3) => k.game.ui?.say?.(t, s);
 
@@ -45,6 +45,18 @@ function* toMachine(b, k) {
   while (t < 2.8) { const dt = yield; t += dt; tick -= dt; const q = Math.min(1, t / 2.4); b.burn = 0.4 * q; i.uGlow.value.lerpColors(P.moon, P.danger, q); i.uGlowCore.value.lerpColors(P.foam, P.sun, q); b.lamp = 1.5 + Math.random() * 1.2 * (1 - q); if (tick <= 0) { tick = 0.1; V.set(b.pos.x + (Math.random() - 0.5) * 2, b.pos.y + 4 + Math.random() * 3, b.pos.z + (Math.random() - 0.5) * 4); k.fx.burst('ember', V, { scale: 1.8, count: 0.8 }); } if (t > 1.5 && !b.slammed) { b.slammed = true; b.anim.to(K.stomp, 0.2, ease.in); boom(k, b.pos.x, b.pos.z, 1, 40); k.fx.ring(b.pos, { color: 'danger', radius: 18, life: 0.8 }); } }
   b.lamp = 1.2; b.anim.to(null, 0.6); yield* k.wait(0.4); b.locked = false;
 }
+// The second wind. The moon burns white and strikes everything, except one small circle of healed light. Reach it together, again and again, and Vael burns itself out.
+function* eclipse(b, k) {
+  b.locked = true; b.stormed = true; b.anim.to(K.call, 0.9, ease.out); b.lamp = 4; k.game.events.emit('enemies:eclipse', { boss: b, on: true }); k.game.render.tide?.(0.5); say(k)('Stand together in the light', 4); boom(k, b.pos.x, b.pos.z, 1, 40); k.fx.ring(b.pos, { color: 'moon', radius: 24, life: 1.2 }); yield* k.wait(1.6);
+  let kept = 0, px = b.pos.x, pz = b.pos.z; for (let i = 0; i < 5; i++) {
+    const sec = 4.6 - i * 0.4, r = 3.4 - i * 0.2; let x = 0, z = 0; for (let n = 0; n < 12; n++) { const a = Math.random() * 6.283, d = 7 + Math.random() * 9; x = b.home.x + Math.sin(a) * d; z = b.home.z + Math.cos(a) * d; if (Math.hypot(x - px, z - pz) > 8 && Math.hypot(x - px, z - pz) < 17 && Math.hypot(x - b.pos.x, z - b.pos.z) > 6) break; } px = x; pz = z;
+    b.safe = { x, z, r }; const y = surface(k, x, z); C.set(x, y, z); k.fx.ring(C, { kind: 'glyph', color: 'safe', radius: r, from: r * 0.7, life: sec, y, gain: 1.6 }); k.fx.light(C, { color: 'safe', radius: r * 2.2, life: sec, gain: 0.7 }); k.game.render.ripple?.(x, z, 1.4); k.game.events.emit('enemies:light', { x, z, r, seconds: sec }); let t = 0, tick = 0;
+    while (t < sec) { const dt = yield; t += dt; tick -= dt; b.lamp = 3 + 3 * (t / sec); for (let q = 0; q < 6; q++) { const a = k.game.time * 0.8 + q * 1.047; V.set(x + Math.sin(a) * r, y + 0.4 + (q % 3) * 0.5, z + Math.cos(a) * r); k.marks.dot(V, 0.4, P.safe, 1.6); } V.set(x, y + 3.2, z); k.marks.dot(V, 1.5, P.safe, 0.6); if (tick <= 0) { tick = 0.16; const a = Math.random() * 6.283, d = Math.random() * 21; V.set(b.home.x + Math.sin(a) * d, 0, b.home.z + Math.cos(a) * d); V.y = surface(k, V.x, V.z); if (Math.hypot(V.x - x, V.z - z) > r + 1) k.fx.burst('storm', V, { color: 'moon', count: 0.35 }); k.fx.burst('heal', C, { count: 0.12, spread: r }); } }
+    let inside = 0; for (const p of k.game.players) { if (p.downed) continue; if (Math.hypot(p.pos.x - x, p.pos.z - z) < r + 0.25) { inside++; continue; } k.game.entities.damage(p, { amount: 34 * b.power, source: b, type: 'storm', knock: 3, parryable: false }); }
+    for (let q = 0; q < 7; q++) { const a = q * 0.9 + i, d = 6 + (q % 3) * 6; V.set(b.home.x + Math.sin(a) * d, 0, b.home.z + Math.cos(a) * d); V.y = surface(k, V.x, V.z); if (Math.hypot(V.x - x, V.z - z) < r + 1.5) continue; B.set(V.x + 1, V.y + 18, V.z); k.fx.beam(B, V, { color: 'moon', width: 1.6, life: 0.3 }); } boom(k, b.home.x, b.home.z, 0.6, 60); if (inside === 2) { kept++; k.fx.ring(C, { color: 'safe', radius: r + 3, life: 0.6 }); k.game.events.emit('enemies:sheltered', { count: kept }); } yield* k.wait(0.45);
+  }
+  b.safe = null; b.lamp = 0.3; k.game.render.tide?.(0); k.game.events.emit('enemies:eclipse', { boss: b, on: false }); b.locked = false; b.fallFor = 4 + kept; yield* k.wait(0.1); // every circle kept together is a second more with it on its knees
+}
 function* fallen(b, k, sec) {
   b.down = true; b.lamp = 0.4; b.anim.to(K.reel, 0.35, ease.out); yield* k.wait(0.35); b.anim.to(K.down, 0.55, ease.in); yield* k.wait(0.5); boom(k, b.pos.x, b.pos.z, 0.7, 26); k.fx.burst('tide', b.pos, { scale: 3, count: 2.5, spread: 2 }); k.fx.burst('dust', b.pos, { scale: 3, count: 2, spread: 2 }); k.game.events.emit('enemies:fallen', { boss: b, seconds: sec }); yield* k.wait(sec); b.down = false; b.lamp = 1; b.anim.to(null, 1.1, ease.inOut); yield* k.wait(1.0);
 }
@@ -54,6 +66,7 @@ function* stalk(b, k, c) {
 }
 function next(b, k) {
   if (!b.entered) return (memory.met ? quickEntrance : entrance)(b, k); const f = b.hp / b.maxHp; if (b.phase === 1 && f <= TUNE.moonAt) return toMoon(b, k); if (b.phase === 2 && (b.seals.done || b.tired > TUNE.tires)) return toMachine(b, k);
+  if (b.phase === 3 && !b.stormed && f <= TUNE.stormAt) return eclipse(b, k);
   const c = read(b, k.game); if (!c) return k.wait(0.3); if (b.phase === 2 && b.gaze) { c.near = c.far = b.gaze; c.dNear = c.dFar = flat(b.gaze.pos, b.pos); c.up = [b.gaze]; c.behind = null; }
   if ((b.beat = !b.beat)) return stalk(b, k, c); const a = choose(b, ATTACKS, c, k.game.time); if (!a) return stalk(b, k, c); k.game.events.emit('enemies:attack', { enemy: b, id: a.id }); return a.run(b, k, c);
 }
@@ -112,16 +125,16 @@ export const VAEL = {
     b.onHit = (h) => {
       b.hurt = 1; if (b.down) b.hp -= h.amount * (TUNE.exposed - 1); else { b.rate += h.amount / 6; const hide = Math.min(1, TUNE.press / Math.max(1, b.rate)) ** 0.6; b.hp += h.amount * (1 - (b.phase === 2 ? TUNE.shield + TUNE.perSeal * b.seals.lit : TUNE.armour) * hide); }
       // While the moon is wide open, anything thrown from range bites deeper: the Bonesinger's moment.
-      const s = h.source?.player || h.source; if (b.lamp > 1.9 && !b.down && s?.kind === 'player' && flat(s.pos, b.pos) > 7) { b.crack(20); b.anim.world('moon', V); k.fx.burst('glass', V, { color: 'moon', count: 0.7 }); }
-      const floor = b.phase === 1 ? TUNE.moonAt : b.phase === 2 ? TUNE.machineAt : 0; b.hp = Math.max(floor ? b.maxHp * floor - 1 : 0, b.hp);
+      const s = h.source?.player || h.source; if (b.lamp > 1.9 && !b.down && s?.kind === 'player' && flat(s.pos, b.pos) > 7) { b.crack(55); b.anim.world('moon', V); k.fx.burst('glass', V, { color: 'moon', count: 0.7 }); }
+      const floor = b.phase === 1 ? TUNE.moonAt : b.phase === 2 ? TUNE.machineAt : b.stormed ? 0 : TUNE.stormAt; b.hp = Math.max(floor ? b.maxHp * floor - 1 : 0, b.hp);
     };
     const offs = [game.events.on('combat:open', ({ target }) => { if (target === b && !b.locked && !b.down) b.fallFor = TUNE.fall; }), game.events.on('spell:combo', () => { if (b.alive && !b.locked && !b.down) { b.crack(45); b.hurt = 1.6; k.fx.ring(b.pos, { color: 'gold', radius: 5, life: 0.4 }); } }), game.events.on('wipe', () => { if (b.alive) { memory.losses++; if (memory.losses >= 5) game.events.emit('enemies:struggle', { losses: memory.losses }); } })];
     b.off = () => { for (const f of offs) f(); offs.length = 0; };
     // The drowned come to the gaze: small things to pull together, and trouble for whoever is climbing.
     b.call = (dt) => { b.adds = b.adds.filter((e) => e.alive); b.callIn -= dt; if (b.callIn > 0 || b.adds.length >= 2) return; b.callIn = 16; const a = Math.random() * 6.283; for (let i = 0; i < 2; i++) { const e = game.enemies.spawn('husk', b.home.x + Math.sin(a + i * 0.5) * 16, b.home.z + Math.cos(a + i * 0.5) * 16, { power: 0.6 }); e.reward = { essence: 0, scrap: 0 }; e.def = Object.assign(Object.create(e.def), e.reward); b.adds.push(e); } };
     b.dismiss = () => { for (const e of b.adds) if (e.alive) { e.invuln = 0; game.entities.damage(e, { amount: 1e6, source: null, type: 'tide', parryable: false }); } b.adds = []; };
-    b.onDeath = () => { memory.losses = 0; b.off(); b.dismiss(); leave(); k.marks.cancel(b.markId); game.entities.remove(b); b.act = null; b.gaze = null; b.dying = true; k.slow(0.2, 1.2); k.run(() => farewell(b, k)); };
-    b.dispose = () => { b.off(); b.free?.(); b.ghosts.clear(); b.seals.clear(); b.body.dispose(); };
+    b.onDeath = () => { memory.losses = 0; b.off(); b.dismiss(); game.render.tide?.(0); leave(); k.marks.cancel(b.markId); game.entities.remove(b); b.act = null; b.gaze = null; b.dying = true; k.slow(0.2, 1.2); k.run(() => farewell(b, k)); };
+    b.dispose = () => { b.off(); game.render.tide?.(0); b.free?.(); b.ghosts.clear(); b.seals.clear(); b.body.dispose(); };
     k.boss = b; return b;
   },
   memory, cleanup() { ready?.dispose(); ready = null; disposeBlueprint(); },
