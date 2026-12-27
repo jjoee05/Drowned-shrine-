@@ -6,13 +6,14 @@ import { createEntities } from './entities.js';
 import { createSave } from './save.js';
 import { createCameras } from './cameras.js';
 import { createFlow } from './flow.js';
+import { createPerf } from './perf.js';
 
 const ORDER = ['world', 'characters', 'combat', 'enemies', 'puzzles', 'base', 'ui', 'audio', 'render'];
 const params = new URLSearchParams(location.search);
 const game = { THREE, scene: new THREE.Scene(), time: 0, dt: 0, paused: false, timeScale: 1, test: params.has('test'), modules: [], canvas: document.getElementById('view') };
 game.events = createEvents(); game.input = createInput(); game.entities = createEntities(game); game.save = createSave();
 game.players = [0, 1].map((i) => game.entities.add({ team: 'player', kind: 'player', index: i, classId: game.save.data.classes[i], vel: new THREE.Vector3(), grounded: true, downed: false, state: 'idle', stateTime: 0, hp: 100, maxHp: 100, mana: 100, maxMana: 100, stamina: 100, maxStamina: 100 }));
-game.cameras = createCameras(game); game.flow = createFlow(game);
+game.cameras = createCameras(game); game.flow = createFlow(game); game.perf = createPerf(game);
 
 for (const name of ORDER) {
   const mod = await import(`../${name}/index.js`);
@@ -20,6 +21,7 @@ for (const name of ORDER) {
 }
 await game.world.load('home');
 
+function timed(name, d) { const m = game[name]; if (!m?.update) return; const t = performance.now(); m.update(d); game.perf.part(name, performance.now() - t); }
 function step(dt) {
   game.input.update();
   if (game.input.players.some((p) => p.pause.pressed) && game.flow.state !== 'title') { game.paused = !game.paused; game.events.emit('pause', { paused: game.paused }); }
@@ -27,15 +29,15 @@ function step(dt) {
   game.dt = d; game.time += d;
   if (d > 0) {
     game.entities.update(d);
-    if (game.flow.state !== 'title') for (const m of ['combat', 'enemies', 'puzzles', 'base']) game[m].update?.(d);
-    game.characters.update?.(d); game.world.update?.(d); game.flow.update(d); game.cameras.update(d);
+    if (game.flow.state !== 'title') for (const m of ['combat', 'enemies', 'puzzles', 'base']) timed(m, d);
+    timed('characters', d); timed('world', d); game.flow.update(d); game.cameras.update(d);
   }
-  game.ui.update?.(dt); game.audio?.update?.(dt);
+  timed('ui', dt); timed('audio', dt);
 }
 let last = performance.now();
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
-  if (!game.manual) { step(dt); if (!game.flow.busy) game.render.frame(game.cameras.views(), dt); }
+  const real = now - last, dt = Math.min(0.05, real / 1000); last = now;
+  if (!game.manual) { const a = performance.now(); step(dt); const b = performance.now(); if (!game.flow.busy) game.render.frame(game.cameras.views(), dt); game.perf.frame(real, b - a, performance.now() - b); }
   requestAnimationFrame(frame);
 }
 window.__game = game; game.step = step; window.__ready = true;
