@@ -37,5 +37,5 @@ export default function rootwire(game, spec, root) {
     for (let guard = 0; guard < 4 && !solved; guard++) { run(5, () => { stand(0, st.L.ends[0][0]); stand(1, st.L.ends[1][0]); return rest <= 0 && !up && hold[0] === 0 && hold[1] === 1; }); const A = st.L.answer, s0 = stage; let t = 0; run(60, () => { t += 1 / 30; for (const k of [0, 1]) { const n = st.line[k].length; let c = A[k][Math.min(n - 1, A[k].length - 1)]; if (t > 0.34 && n < A[k].length) c = A[k][n]; stand(k, c); } if (t > 0.4) t = 0; for (const k of [0, 1]) if (was[k] !== st.line[k].at(-1) && t < 0.05) was[k] = st.line[k].at(-1); return stage !== s0 || solved; }); } run(0.3);
   }
   start(0);
-  return { get solved() { return solved; }, get hint() { return kit.hint; }, get stage() { return stage; }, update, solve, floorAt: kit.floorAt, kit, dispose: kit.dispose, debug: { sets, hold, get st() { return st; } } };
+  return { skip() { solved = true; }, get solved() { return solved; }, get hint() { return kit.hint; }, get stage() { return stage; }, update, solve, floorAt: kit.floorAt, kit, dispose: kit.dispose, debug: { sets, hold, get st() { return st; } } };
 }
