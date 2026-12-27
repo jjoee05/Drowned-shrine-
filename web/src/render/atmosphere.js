@@ -58,7 +58,7 @@ export function installChunks() {
   // A cool edge of light on the travellers only, so they never sink into a dark place.
   C.lights_fragment_end += `
 #if defined(USE_FOG)&&defined(STANDARD)&&!defined(NO_RIM)
-  for(int i=0;i<2;i++){ vec4 pl=i==0?atm[10]:atm[11]; if(pl.w<=0.) continue; vec2 q=vFogWorld.xz-pl.xz; float hgt=vFogWorld.y-pl.y; if(dot(q,q)>1.7||hgt<.10||hgt>2.7) continue;
+  for(int i=0;i<2;i++){ vec4 pl=i==0?atm[10]:atm[11]; if(pl.w<=0.) continue; vec2 q=vFogWorld.xz-pl.xz; float hgt=vFogWorld.y-pl.y; if(dot(q,q)>.75||hgt<.10||hgt>2.7) continue;
     float e=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.); reflectedLight.directSpecular+=mix(atm[9].rgb,vec3(.40,.63,1.),.5)*pl.w*(pow(e,2.6)*.9+.05)*(.35+.65*clamp((transpose(mat3(viewMatrix))*normal).y*.5+.6,0.,1.))*smoothstep(.10,.5,hgt); }
 #endif`;
   for (const s of Object.values(THREE.ShaderLib)) if (s.uniforms.fogColor) s.uniforms.atm = { value: atm };
