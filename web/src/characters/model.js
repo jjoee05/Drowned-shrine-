@@ -26,7 +26,7 @@ function plan(classId, tier) { // the drawn shape is shared by everyone wearing 
     const mid = simple ? lighter(a, 0.5, { error: 0.012 }) : a, thin = simple ? lighter(b, 0.5, { error: 0.03, sloppy: true }) : b, na = a.attributes.position.count, lists = [[a, 0], [b, na], [mid, 0], [thin, na]], g = mergeGeometries([a, b]), all = []; g.lod = []; for (const [q, off] of lists) { g.lod.push(all.length, q.index.count); for (const i of q.index.array) all.push(i + off); }
     g.setIndex(all); g.userData.noLod = true; g.free = g.dispose; g.dispose = () => {}; return g; }, body = pair(hi.g, lo.g), weapon = pair(hi.w.g, lo.w.g), off = hi.o && pair(hi.o.g, lo.o.g), ends = hi.w.ends || {};
   for (const [g, slot] of [[weapon, 0], [off, 1]]) if (g) g.attributes.skinIndex.array.fill(S.bones + slot);
-  const out = { J, lefty, specs, starts: S.sheets.map((s) => s.start), bones: S.bones + 2, props: S.props || [], body, weapon, off, ends }; cache.set(key, out); return out;
+  const out = { J, lefty, specs, starts: S.sheets.map((s) => s.start), bones: S.bones + 2, props: S.props || [], panels: S.parts.filter((q) => q.sheet), body, weapon, off, ends }; cache.set(key, out); return out;
 }
 
 // Picks one of the four lists just before each draw. Mirrors do not see layer 1, which is how they are told apart from the players' cameras.
@@ -74,7 +74,7 @@ export function createModel(game, classId, tier = 1) {
     const u = mat.outfit; u.chPulse.value = m.power * (0.92 + 0.08 * Math.sin(m.time * 31)); u.chFlash.value = damp(u.chFlash.value, p?.parrying > 0 ? 0.55 : 0, p?.parrying > 0 ? 60 : 12, dt); u.chTime.value = m.time;
     const total = yaw + shown.spin, wind = game.world?.wind || (still.x = 0.75, still.z = 0.5, still.gust = Math.max(0, Math.sin(now * 0.7)) * 0.5, still); root.s = Math.sin(total); root.c = Math.cos(total); const arr = skel.boneMatrices;
     for (let i = 0; i < NB; i++) { M.compose(rig.pos[i], rig.quat[i], one); M2.makeTranslation(-rig.rest[i].x, -rig.rest[i].y, -rig.rest[i].z); M.multiply(M2).toArray(arr, i * 16); }
-    const floor = p?.grounded === false ? -1e3 : y; for (const c of cloths) { c.sheet.step(dt, root, wind, m.time, floor, m.power > 0.35 ? (m.power - 0.35) * (c.sheet.spec.lift ?? 1) : 0); c.sheet.matrices(arr, c.start); }
+    const floor = p?.grounded === false ? -1e3 : 0.02, lift = m.power > 0.35 ? m.power - 0.35 : 0; for (const c of cloths) { c.sheet.step(dt, root, wind, m.time, floor, lift * (c.sheet.spec.lift ?? 1), arr); c.sheet.matrices(arr, c.start); }
     M.compose(rig.pos[B.main], rig.quat[B.main], one).toArray(arr, wb * 16); M.compose(rig.pos[B.off], rig.quat[B.off], one).toArray(arr, wb * 16 + 16); m.animate?.(m, dt); skel.fresh = true;
     const at = (o, i) => { o.position.copy(rig.pos[i]); o.quaternion.copy(rig.quat[i]); }; at(mainNode, B.main); at(offNode, B.off); at(sockets.hand, B[p0.lefty ? 'handR' : 'handL']); at(sockets.chest, B.chest); at(sockets.head, B.head);
   }
@@ -85,6 +85,7 @@ export function createModel(game, classId, tier = 1) {
     const k = state === 'run' ? 24 : 14; slope.l = damp(slope.l, l, k, dt); slope.r = damp(slope.r, r, k, dt); slope.lp = damp(slope.lp, lp, k, dt); slope.rp = damp(slope.rp, rp, k, dt); drop = damp(drop, Math.min(0, slope.l, slope.r), 12, dt);
     shown.lfy += slope.l; shown.rfy += slope.r; shown.lfpitch -= Math.atan(slope.lp) * (shown.lfy - slope.l < 0.03 ? 1 : 0.4); shown.rfpitch -= Math.atan(slope.rp) * (shown.rfy - slope.r < 0.03 ? 1 : 0.4); shown.hy += drop;
   }
+  m.sheets = () => cloths.map((c) => c.sheet.about(c.start)); // for the cloth test
   m.pose = (state, t, p) => { pose(state, t, p); }; m.dispose = () => { mat.dispose(); skel.dispose(); }; m.reset = () => { for (const c of cloths) c.sheet.reset(); };
   // The outfit's own moving parts keep state per model, so ask for a fresh set.
   m.animate = OUTFITS[classId].animator ? OUTFITS[classId].animator({ J, props: p0.props, tier, up: (n) => n * J.k + J.hips.y - 0.965 * J.k }) : null;

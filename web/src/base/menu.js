@@ -49,7 +49,7 @@ export function createMenu(game, base) {
         base.buildings.ghost(i, s.kind === 'build' && !base.buildings.at(s.node) ? s.node : null, api.choice[i]);
         if (s.kind === 'build' || s.kind === 'building') { const R = s.building ? stats(s.building.type, s.building.tier, s.building.form).range : BUILDINGS[api.choice[i]].tiers[0].range; if (s.kind === 'build') links(i, s.node, dt); now[i].range = R || 0; reach(i, R ? s.node : null, R); } else reach(i, null);
       }
-    }, unload() { was[0] = was[1] = now[0] = now[1] = null; for (let i = 0; i < 2; i++) if (lines[i]) { lines[i].geometry.dispose(); lines[i].material.dispose(); lines[i] = null; } },
+    }, prepare(node) { for (let i = 0; i < 2; i++) { reach(i, node, 5); reach(i, null); } }, unload() { was[0] = was[1] = now[0] = now[1] = null; for (let i = 0; i < 2; i++) if (lines[i]) { lines[i].geometry.dispose(); lines[i].material.dispose(); lines[i] = null; } },
   };
   // Thin lines from what you are about to place to every neighbour it would help, or that would help it.
   const la = new THREE.Vector3(), lb = new THREE.Vector3(), wait = [0, 0];

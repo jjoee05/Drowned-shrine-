@@ -4,7 +4,7 @@ import { damp, PALETTE, GLOW } from '../core/art.js';
 import { BUILDINGS } from './data.js';
 import { BARREL } from './models.js';
 import { bake, gem } from './kit.js';
-const G = 15, MAX_SHELLS = 12, MANNED = { rate: 0.5, dmg: 1.5 }, UP = new THREE.Vector3(0, 1, 0), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), SEG = 36, BUTTONS = ['jump', 'dodge', 'attack', 'heavy', 'interact', 'parry', 'spell1', 'spell2', 'ultimate', 'build', 'prev', 'next'];
+const G = 15, MAX_SHELLS = 12, MANNED = { rate: 0.5, dmg: 1.95 }, UP = new THREE.Vector3(0, 1, 0), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), SEG = 36, BUTTONS = ['jump', 'dodge', 'attack', 'heavy', 'interact', 'parry', 'spell1', 'spell2', 'ultimate', 'build', 'prev', 'next'];
 export function createCannons(game, base) {
   const shells = [], crews = [null, null], raw = [0, 1].map(() => ({ x: 0, y: 0, lx: 0, ly: 0, fire: false, off: false })), marks = [null, null], fx = () => game.combat.fx, T = (b) => base.buildings.tierOf(b); let slots = [];
   const top = (x, z) => Math.max(game.world.heightAt(x, z), game.world.waterLevel ?? -99); // shells burst on water, not on the lake bed
@@ -67,7 +67,7 @@ export function createCannons(game, base) {
   return {
     crews, shells, climb, leave,
     info(i) { const c = crews[i]; if (!c) return null; const S0 = T(c.b); return { building: c.b, form: c.b.form || null, reload: 1 - Math.max(0, c.b.cd) / (S0.rate * MANNED.rate), power: c.b.e.hp / c.b.e.maxHp, target: { x: c.x, y: top(c.x, c.z), z: c.z }, radius: S0.blast, range: S0.range, dist: c.dist }; },
-    load() { const g = { glow: null }, b = bake([{ kind: 'heart', geo: gem(0.62, 0.27, 5, 0.5, 7).translate(0, -0.31, 0) }], { shade: 0 }); slots = Array.from({ length: MAX_SHELLS }, () => { const o = base.batch.owner(); base.batch.add(b, M.identity(), o); base.batch.hide(o); return o; }); for (const k in b) b[k].dispose(); },
+    load() { const g = { glow: null }, b = bake([{ kind: 'heart', geo: gem(0.62, 0.27, 5, 0.5, 7).translate(0, -0.31, 0) }], { shade: 0 }); slots = Array.from({ length: MAX_SHELLS }, () => { const o = base.batch.owner(); base.batch.add(b, M.identity(), o); base.batch.hide(o); return o; }); for (const k in b) b[k].dispose(); for (let i = 0; i < 2; i++) { mark(i, 0, 0, 3, 1); marks[i].visible = false; } },
     unload() { leave(0); leave(1); for (const s of shells) s.trail.stop(); shells.length = 0; slots = []; for (let i = 0; i < 2; i++) if (marks[i]) { marks[i].geometry.dispose(); marks[i].material.dispose(); marks[i] = null; } },
     update(dt, power) {
       for (let i = 0; i < 2; i++) { const c = crews[i]; if (c && (c.b.ruined || c.b.gone || !c.b.ready || game.players[i].downed)) leave(i, true); }

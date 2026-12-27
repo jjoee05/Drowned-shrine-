@@ -14,6 +14,12 @@ export function ruins(ctx, B) {
   K.rock = (x, z, s, col = s > 0.5, sink = 0.3) => { if (onPath(x, z, s + (col ? 0.6 : 0))) return; const g = rock(r, s, s > 1.4 ? 2 : 1); B.add('stone', g, x, F.ground(x, z) + s * (0.55 - sink), z, r() * TAU, R(-0.3, 0.3), R(-0.3, 0.3), { tint: R(0.8, 1.05) }); if (col) solid(x, z, s * 0.8, F.ground(x, z) + s); };
   K.cluster = (x, z, s) => { if (onPath(x, z, s * 1.7)) return; K.rock(x, z, s); for (let i = 0; i < 4; i++) { const a = r() * TAU, d = s * R(0.9, 1.5); K.rock(x + Math.cos(a) * d, z + Math.sin(a) * d, s * R(0.18, 0.5)); } };
   // Stacked drums, a flared foot and a worn capital. broken: 0 whole, 1 stump
+  K.pillar = (x, z, h, rad, broken = 0) => { if (onPath(x, z, rad * 1.35 + 0.3)) return 0;
+    const y0 = F.ground(x, z) - 0.3, top = broken ? h * R(0.25, 0.5) : h, at = [0]; for (let q = 3.2; q < top - 1.6; q += 3.9) at.push(q); B.push(x, y0, z, r() * TAU);
+    B.add('ceramic', lathe([[rad * 1.75, 0], [rad * 1.75, 0.42], [rad * 1.6, 0.56], [rad * 1.3, 0.66], [rad * 1.22, 0.95]], 12)); B.add('ceramic', lathe([[rad * 1.02, 0.9], [rad, 1.2], [rad * 0.95, top * 0.5], [rad * 0.97, top - 0.2], [rad * 0.8, top]], 24, 0.09));
+    for (const q of at) { B.add('brass', lathe([[rad * 0.98, q + 1.0], [rad * 1.14, q + 1.05], [rad * 1.14, q + 1.27], [rad * 0.98, q + 1.32]], 18)); if (q < top - 3) { const s2 = lathe([[rad * 1.012, q + 1.42], [rad * 1.012, q + 1.62]], 18), uv = []; for (let k = 0; k < s2.p.length / 3; k++) uv.push((k % 19) * 0.42, k > 18 ? 1 : 0); B.add('seam', s2, 0, 0, 0, 0, 0, 0, { uv }); } }
+    if (!broken) B.add('ceramic', lathe([[rad * 0.96, top - 1.5], [rad * 1.2, top - 1.0], [rad * 1.9, top - 0.25], [rad * 2.1, top + 0.4]], 12)); else B.add('stone', rock(r, rad * 0.9, 1, 6), 0, top - rad * 0.2, 0);
+    B.pop(); solid(x, z, rad * 1.6); return y0 + top; };
   K.column = (x, z, h, rad, broken = 0, lean = 0) => { if (onPath(x, z, rad * 1.35 + 0.3)) return 0;
     const y0 = F.ground(x, z) - 0.25, top = broken ? h * (1 - broken * R(0.45, 0.8)) : h; B.push(x, y0, z, r() * TAU, lean, lean * 0.5);
     B.add('stone', block(rad * 2.9, 0.5, rad * 2.9), 0, 0.2, 0); B.add('stone', lathe([[rad * 1.35, 0.4], [rad * 1.38, 0.62], [rad * 1.12, 0.78], [rad * 1.02, 0.95]], 20));

@@ -13,5 +13,5 @@ const jobs = {}; for (const k of KIND_LIST) { const n = BIG.includes(k) ? 1024 :
 for (const [n, l] of [['moon', 0], ['moon-whole', 1], ['moon-pieces', -1]]) jobs[n] = [768, 768, () => moonLayer(renderer, noise, l, 768)];
 for (const n in COVER) jobs['cloud-' + n] = [2048, 512, () => cloudLayer(renderer, noise, dir(n), COVER[n], 2048, 512)];
 for (const [n, h] of [['day', 1.5], ['dusk', 2.1]]) jobs['air-' + n] = [192, 96, () => scatterLayer(renderer, dir(n), h, 192, 96)];
-const moods = createMoods(), sky = createSky(renderer, moods, noise, false); for (const n of ['day', 'dusk', 'night', 'cave', 'boss', 'raid']) jobs['light-' + n] = [768, 1024, () => lightLayer(renderer, sky, moods, n)]; // after the skies: needs their saved pictures
+const moods = createMoods(), sky = createSky(renderer, moods, noise, false); for (const n of ['day', 'dusk', 'night', 'cave', 'boss', 'raid']) jobs['light-' + n] = [128, 512, () => lightLayer(renderer, sky, moods, n)]; // after the skies: needs their saved pictures
 window.jobs = Object.keys(jobs); window.bake = (n) => { const [w, h, f] = jobs[n], d = f(); let s = ''; for (let i = 0; i < d.length; i += 32768) s += String.fromCharCode(...d.subarray(i, i + 32768)); return [w, h, btoa(s)]; }; window.__ready = true;
