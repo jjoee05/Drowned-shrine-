@@ -20,7 +20,8 @@ export function createKit(game, spec, root) {
     fx(name, ...a) { return game.combat?.fx?.[name]?.(...a); },
     // Sound lives with the PM. pitch is in scale steps, 0 upwards.
     sound(name, x = 0, z = 0, pitch = 0) { game.events.emit('puzzles:sound', { name, pitch, pos: kit.toWorld(x, z, 1), id: spec.id }); },
-    progress() { kit.idle = 0; },
+    // Something good truly happened. Pressing things does not count: a lost pair presses everything, and they are the ones who need the hint.
+    advance() { kit.idle = 0; },
     pressed(i) { const p = game.input.players[i]; return p.interact.pressed || p.attack.pressed; },
     rumble(i, k = 0.3, ms = 90) { game.input.rumble(i, k, ms); },
     get hint() { if (kit.idle < 180 || !kit.hints.length) return ''; return kit.hints[Math.min(kit.hints.length - 1, Math.floor((kit.idle - 180) / 60))]; },

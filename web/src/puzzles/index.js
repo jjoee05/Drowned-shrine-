@@ -16,7 +16,7 @@ const types = { plates, bells, clock, duet, glyphs, loom, moons, rootwire, shado
 export function create(game) {
   let live = []; const root = new THREE.Group(); root.name = 'puzzles'; game.scene.add(root); const seals = createSeals(game, game.scene);
   // puzzle:progress says how many stages are finished: { id, stage, of }. stage equals of when it is solved.
-  const report = (p) => { const of = p.of || 3, n = p.solved ? of : Math.min(p.stage || 0, of - 1); if (n > p.told) { p.told = n; game.events.emit('puzzle:progress', { id: p.spec.id, stage: n, of }); } };
+  const report = (p) => { const of = p.of || 3, n = p.solved ? of : Math.min(p.stage || 0, of - 1); if (n > p.told) { p.told = n; if (p.kit) p.kit.idle = 0; game.events.emit('puzzle:progress', { id: p.spec.id, stage: n, of }); } };
   // Mirrors redraw everything, so only the big shapes a puzzle marks with `mirror` are reflected. The rest would cost a hundred draw calls for detail nobody sees.
   const quiet = (g) => { game.render.noReflect?.(g); g.traverse((o) => { if (o.userData.mirror) o.layers.set(0); }); };
   return {
