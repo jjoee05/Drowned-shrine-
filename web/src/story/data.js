@@ -29,11 +29,11 @@ export const STONES = [
 
   { id: 'l1-1', place: 'r1-l1', x: 19, z: 131, title: 'The Evening Walk', scene: 'lanterns', lines: ['Every evening a stag walked this path.', 'Children hung lanterns on his horns, so nobody got lost.'] },
   { id: 'l1-2', place: 'r1-l1', x: 3, z: 91, title: 'What Sleeps in the West', scene: 'point', pair: true, turns: [[0, 'Follow the small path west.'], [1, 'A stone bud sleeps there.'], [0, 'One spell will not wake it.'], [1, 'Two at once will.']] },
-  { id: 'l1-3', place: 'r1-l1', x: 22, z: -24, title: 'Supper', scene: 'supper', lines: ['She called her son in to eat.', 'Then she stood at the door, and could not find his name.'] },
+  { id: 'l1-3', place: 'r1-l1', x: 1, z: -26, title: 'Supper', scene: 'supper', lines: ['She called her son in to eat.', 'Then she stood at the door, and could not find his name.'] },
   { id: 'l1-4', place: 'r1-l1', x: 6, z: -174, title: 'The Last Walk', scene: 'lastwalk', lines: ['A piece of the moon fell here, still full of voices.', 'The stag swallowed it, so that the sea could not.'] },
 
   { id: 'l2-1', place: 'r1-l2', x: 12, z: 101, title: 'The Builders', scene: 'builders', lines: ['They lived below the sea, so they built a moon.', 'They named it Lull, because it sang the water to sleep.'] },
-  { id: 'l2-2', place: 'r1-l2', x: 47, z: 1, title: 'What It Burned', scene: 'sleepers', lines: ['A moon needs something to burn.', 'It took one small memory a night from everyone asleep.'] },
+  { id: 'l2-2', place: 'r1-l2', x: -30, z: -130, title: 'What It Burned', scene: 'sleepers', lines: ['A moon needs something to burn.', 'It took one small memory a night from everyone asleep.'] },
   { id: 'l2-3', place: 'r1-l2', x: 1, z: -76, title: 'Past the Slow Clock', scene: 'point', pair: true, turns: [[0, 'Past the slow clock'], [1, 'the path looks finished.'], [0, 'It is not. Go to the edge.'], [1, 'Cast as one.']] },
   { id: 'l2-4', place: 'r1-l2', x: 1, z: -153, title: 'The Carved Name', scene: 'father', lines: ['He carved his daughter\u2019s name so he could not lose it.', 'In the morning he asked who she was.'] },
 

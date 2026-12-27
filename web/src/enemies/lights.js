@@ -7,7 +7,7 @@ const V = new THREE.Vector3(), LIGHT = { name: 'A light', essence: 0, scrap: 0, 
 // Three places to stand: on open ground near the pair, clear of both players and of each other.
 function places(e, k, near) {
   const W = k.game.world, out = [], y = near.pos.y, wl = W.waterLevel ?? -99;
-  for (const gap of [5, 3.6, 2.8]) for (let i = 0; i < 70 && out.length < 3; i++) {
+  for (const gap of [5, 3.6, 2.8, 2]) for (let i = 0; i < 70 && out.length < 3; i++) {
     const a = Math.random() * 6.283, r = 4.5 + Math.random() * 6.5, x = near.pos.x + Math.sin(a) * r, z = near.pos.z + Math.cos(a) * r, h = W.heightAt(x, z); if (Math.abs(h - y) > 1.4 || h < wl - 0.25) continue; V.set(x, h, z); W.collide(V, 0.7); if (Math.hypot(V.x - x, V.z - z) > 0.05) continue;
     if (k.game.players.some((p) => Math.hypot(p.pos.x - x, p.pos.z - z) < 3) || out.some((q) => Math.hypot(q.x - x, q.z - z) < gap)) continue; out.push({ x, y: h, z });
   }
@@ -21,11 +21,11 @@ export function* lightsOut(e, k) {
   const g = k.game, E = g.entities, near = g.players.filter((p) => !p.downed).sort((a, b) => flat(a.pos, e.pos) - flat(b.pos, e.pos))[0], at = near && places(e, k, near); if (!at) return;
   const u = e.mat.userData.u, day = g.render.mood, lights = []; let t = 0;
   // The tell: she reels, the lantern gutters, the light drains out of the sky. She cannot be hurt from here until she is found.
-  e.hidden = true; { const i = E.list.indexOf(e); if (i >= 0) E.list.splice(i, 1); }
-  e.unveil = () => { e.unveil = null; e.hidden = false; for (const l of lights) if (l.alive) E.remove(l); e.mesh.visible = true; u.uGone.value = 0; e.fury = 1; if (e.alive && !E.list.includes(e)) E.list.push(e); if (g.render.mood === 'dusk' && day !== 'dusk') g.render.setMood(day, 2.5); };
+  e.hidden = true; e.invuln = 60; { const i = E.list.indexOf(e); if (i >= 0) E.list.splice(i, 1); }
+  e.unveil = () => { e.unveil = null; e.hidden = false; e.invuln = 0; for (const l of lights) if (l.alive) E.remove(l); e.mesh.visible = true; u.uGone.value = 0; e.fury = 1; if (e.alive && !E.list.includes(e)) E.list.push(e); if (g.render.mood === 'dusk' && day !== 'dusk') g.render.setMood(day, 2.5); };
   e.anim.to(e.def.poses.reel, 0.25, ease.back); g.events.emit('enemies:roar', { boss: e }); g.events.emit('enemies:lightsout', { enemy: e }); g.render.setMood('dusk', 1.4); for (const p of g.players) if (flat(p.pos, e.pos) < 20) g.cameras.shake(p.index, 0.35);
   while (t < 0.9) { t += yield; e.fury = Math.max(0, 1 - t / 0.8) * (0.6 + 0.4 * Math.sin(t * 60)); } k.fx.burst('dust', e.pos, { scale: 2, count: 2 }); t = 0; while (t < 0.55) { t += yield; u.uGone.value = Math.min(1, t / 0.55); } e.mesh.visible = false; e.fury = 0;
-  g.events.emit('enemies:hint', { text: 'Only the light that sways is carried' }); const real = Math.floor(Math.random() * 3); e.pos.set(at[real].x, at[real].y, at[real].z); e.kx = e.kz = e.vx = e.vz = 0;
+  g.events.emit('enemies:hint', { text: 'Only the light that sways is carried. Listen' }); const real = Math.floor(Math.random() * 3); e.pos.set(at[real].x, at[real].y, at[real].z); e.kx = e.kz = e.vx = e.vz = 0;
   at.forEach((q, i) => { const l = E.add({ kind: 'light', name: 'A light', def: LIGHT, T: LIGHT, radius: 0.9, height: 2.4, hp: 1e6, maxHp: 1e6, stagger: 0, real: i === real, home: q, struck: false, onHit(h) { if (h.type !== 'tick' && h.source?.team === 'player') l.struck = true; } }); l.pos.set(q.x, q.y, q.z); lights.push(l); k.fx.ring(l.pos, { kind: 'glyph', color: 'sun', radius: 1.6, life: SEEK, gain: 0.8 }); });
   let found = false, step = 0; t = 0;
   while (t < SEEK && !found) {
