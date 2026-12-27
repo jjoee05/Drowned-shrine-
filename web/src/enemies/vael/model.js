@@ -17,7 +17,7 @@ const legPts = (n, s, z, k) => { const h = n[0] === 'h', x = s * 0.72; return h 
 
 function machine() {
   const R = rigger(), r = rng(31); skeleton(R);
-  R.tube(spinePts(0.86), { sides: 18, sub: 5, col: P.brass, col2: P.brass, m: brass, ridge: 0.022, ridges: 14 });
+  R.tube(spinePts(0.86), { sides: 16, sub: 3, col: P.brass, col2: P.brass, m: brass, ridge: 0.022, ridges: 14 });
   for (let i = 0; i < 9; i++) { const f = i / 8, z = -2.5 + f * 4.1, y = 5.32 - Math.sin(f * 3) * 0.12, w = 0.77 + Math.sin(f * 3.1) * 0.12; R.ring([0, y, z], w * 0.93, 0.05, z > 0.4 ? 'chest' : z > -1 ? 'spine' : 'pelvis', { ry: 0.09, n: 30, col: i % 2 ? P.ceramic : P.brass, m: i % 2 ? seam : brass }); }
   for (const [n, s, z] of LEGS) {
     const h = n[0] === 'h', x = s * 0.72, pts = legPts(n, s, z, 0.8); R.tube(pts, { sides: 12, sub: 4, col: P.brass, col2: P.ceramic, m: brass, up: [0, 0, 1], ridge: 0.03, ridges: 6 }); const fz = h ? z - 0.24 : z + 0.12;
@@ -34,16 +34,18 @@ function machine() {
     for (let i = 0; i < 5; i++) { const a = beam(0.2 + i * 0.13); R.sheet(3, 6, (u, v) => [a[0] + (u - 0.5) * 0.13 * (1 - v * 0.6) + Math.sin(v * 5 + i) * 0.05, a[1] - 0.05 - v * (0.6 + (i * 37 % 10) * 0.09), a[2] + Math.cos(v * 4 + i) * 0.04], { bone: 'head', col: P.moss, col2: P.leaf, m: fur, thick: 0.02 }); }
   }
   // The broken moon.
-  const M = [0, 11.2, 3.0]; R.blob(M, [0.92, 0.92, 0.92], 'moon', { nu: 26, nv: 18, col: P.bone, m: [0.5, 0, 0.78], noise: 0.05, warp: (p) => { const q = p.x * 0.8 + p.y * 0.45 + p.z * 0.35; if (q > 0.62) { const k = 1 - (q - 0.62) * 1.5; p.multiplyScalar(k); } } });
-  for (let i = 0; i < 5; i++) { const a = r() * 0.8, b = 1.05 + r() * 0.3; R.blob([M[0] + Math.cos(a) * b, M[1] + 0.35 + r() * 0.55, M[2] + 0.2 + r() * 0.5], [0.09 + r() * 0.11, 0.08 + r() * 0.08, 0.1], 'moon', { nu: 7, nv: 5, col: P.bone, m: [0.5, 0, 0.7], noise: 0.35, seed: i }); }
+  const M = [0, 11.2, 3.0], cut = (p) => p.x * 0.5 + p.y * 0.33 + p.z * 0.8;
+  R.blob(M, [0.94, 0.94, 0.94], 'moon', { nu: 26, nv: 16, col: P.bone, col2: P.stone, m: [0.62, 0, 0.34], noise: 0.04, warp: (p) => { const q = cut(p) + Math.sin(p.x * 9 + p.y * 13) * 0.05 + Math.sin(p.z * 17) * 0.03; if (q > 0.34) p.multiplyScalar(0.5 / Math.max(0.5, q + 0.12)); } }); // a third of it is missing
+  R.blob([M[0] + 0.12, M[1] + 0.08, M[2] + 0.2], [0.4, 0.4, 0.4], 'moon', { nu: 14, nv: 9, m: [0.4, 0, 1] }); for (let i = 0; i < 4; i++) R.ring(M, 0.9 - i * 0.03, 0.03, 'moon', { rot: [0.2, 0.55 + i * 0.34, 0.4], ry: 0.05, n: 18, from: -0.7, to: 1.1 + (i % 2) * 0.35, col: i % 2 ? P.ceramic : P.brass, m: i % 2 ? [0.4, 0, 0] : brass }); // ribs across the wound
+  for (let i = 0; i < 5; i++) { const a = r() * 1.1, b = 0.85 + r() * 0.55; R.blob([M[0] + Math.cos(a) * b, M[1] + 0.35 + r() * 0.55, M[2] + 0.2 + r() * 0.5], [0.09 + r() * 0.11, 0.08 + r() * 0.08, 0.1], 'moon', { nu: 7, nv: 5, col: P.bone, col2: P.stone, m: [0.6, 0, 0.3], noise: 0.35, seed: i }); }
   R.ring(M, 1.3, 0.05, 'ringa', { ry: 0.11, n: 44, from: 0.3, to: 5.5, col: P.brass, m: brass }); R.ring(M, 1.44, 0.028, 'ringa', { n: 40, from: 0.9, to: 4.4, m: [0.4, 0, 1] }); for (let i = 0; i < 12; i++) { const a = 0.5 + i * 0.43; R.spike([Math.cos(a) * 1.3, M[1] + Math.sin(a) * 1.3, M[2]], [Math.cos(a) * 1.58, M[1] + Math.sin(a) * 1.58, M[2]], 0.055, 'ringa', { col: P.brass, m: brass, sub: 1 }); } R.ring(M, 1.14, 0.036, 'ringb', { rot: [1.25, 0, 0], ry: 0.075, n: 38, from: 0, to: 4.9, col: P.ceramic, m: seam });
   return R;
 }
 function coat() {
   const R = rigger(), r = rng(5); skeleton(R); const c = { col: P.bone, col2: P.stone, m: fur };
-  R.tube(spinePts(1), { sides: 20, sub: 4, ...c, noise: 0.05 }); for (const [n, s, z] of LEGS) R.tube(legPts(n, s, z, 1.02).slice(0, 5), { sides: 13, sub: 3, ...c, up: [0, 0, 1], noise: 0.06 });
+  R.tube(spinePts(1), { sides: 18, sub: 3, ...c, noise: 0.05 }); for (const [n, s, z] of LEGS) R.tube(legPts(n, s, z, 1.02).slice(0, 5), { sides: 13, sub: 3, ...c, up: [0, 0, 1], noise: 0.06 });
   const smooth = R.count();
-  const tuft = (a, d, w, bn, o = {}) => R.spike(a, [a[0] + d[0], a[1] + d[1], a[2] + d[2]], w, bn, { ...c, sides: 5, sub: 3, bend: [d[0] * 0.22, Math.abs(d[1]) * 0.12, d[2] * 0.1], ...o });
+  const tuft = (a, d, w, bn, o = {}) => R.spike(a, [a[0] + d[0], a[1] + d[1], a[2] + d[2]], w, bn, { ...c, sides: 4, sub: 2, bend: [d[0] * 0.22, Math.abs(d[1]) * 0.12, d[2] * 0.1], ...o });
   // Mane, breast, spine, elbows and hocks: big clumps that give the outline its softness.
   const S = spinePts(1); for (let i = 0; i < 230; i++) { const f = 5 + r() * 3.5, k = Math.min(8, Math.floor(f)), t = f - k, a = S[k], b = S[k + 1] || a, an = r() * 6.283, rx = a[3] + (b[3] - a[3]) * t, ry = a[5] + (b[5] - a[5]) * t, x = Math.sin(an) * rx * 0.94, y = a[1] + (b[1] - a[1]) * t + Math.cos(an) * ry * 0.55, z = a[2] + (b[2] - a[2]) * t + Math.cos(an) * ry * -0.7, L = 0.7 + r() * 0.75; tuft([x, y, z], [x * 0.35 + Math.sin(an) * 0.12, -L * 0.9, -0.22 + (z > a[2] ? 0.35 : -0.2)], 0.09 + r() * 0.08, a[4]); }
   for (let i = 0; i < 26; i++) { const f = i / 25, z = 1.9 - f * 4.7, y = 6.38 - Math.sin(f * 3) * 0.24 - f * 0.1; tuft([(r() - 0.5) * 0.24, y, z], [(r() - 0.5) * 0.3, 0.34 - f * 0.16, -0.75], 0.17, z > 0.3 ? 'chest' : z > -1.1 ? 'spine' : 'pelvis', { col: P.stone, col2: P.bone }); }
@@ -54,19 +56,19 @@ function coat() {
   return { R, smooth };
 }
 // Copies the smooth part of the coat outward in layers. The shader cuts each layer into strands.
-function shells(R, smooth, layers = 7, len = 0.2) {
+function shells(R, smooth, layers = 5, len = 0.2) {
   const g = R.geometry(), n = g.attributes.position.count, src = g.index.array, out = new THREE.BufferGeometry(), total = layers + 1, a = g.attributes; const grow = (arr, size, T) => { const o = new T(n * total * size); for (let i = 0; i < total; i++) o.set(arr, i * n * size); return o; };
   for (const [k, size, T] of [['normal', 3, Float32Array], ['color', 3, Float32Array], ['aMat', 3, Float32Array], ['aRest', 3, Float32Array], ['skinIndex', 4, Uint8Array], ['skinWeight', 4, Float32Array]]) out.setAttribute(k, new THREE.BufferAttribute(grow(a[k].array, size, T), size));
   const p = grow(a.position.array, 3, Float32Array), sh = new Float32Array(n * total), N = a.normal.array; for (let L = 1; L < total; L++) { const h = L / layers, d = h * len; for (let i = 0; i < n; i++) { const j = (L * n + i) * 3; p[j] += N[i * 3] * d; p[j + 1] += N[i * 3 + 1] * d - h * h * len * 0.75; p[j + 2] += N[i * 3 + 2] * d - h * h * len * 0.6; sh[L * n + i] = h; } }
-  out.setAttribute('position', new THREE.BufferAttribute(p, 3)); out.setAttribute('aShell', new THREE.BufferAttribute(sh, 1)); const idx = Array.from(src), m = smooth * 3; for (let L = 1; L < total; L++) for (let i = 0; i < m; i++) idx.push(src[i] + L * n); out.setIndex(idx); out.userData.thin = src.length; out.boundingSphere = g.boundingSphere.clone(); g.dispose(); return out;
+  out.setAttribute('position', new THREE.BufferAttribute(p, 3)); out.setAttribute('aShell', new THREE.BufferAttribute(sh, 1)); const idx = [], m = smooth * 3; for (let L = 1; L < total; L++) for (let i = 0; i < m; i++) idx.push(src[i] + L * n); out.setIndex(idx); out.userData.src = src; out.boundingSphere = g.boundingSphere.clone(); g.dispose(); return out;
 }
 let blue = null;
-export function blueprint() { if (blue) return blue; const M = machine(), C = coat(); const coatG = shells(C.R, C.smooth), thin = new THREE.BufferGeometry(); for (const n in coatG.attributes) thin.setAttribute(n, coatG.attributes[n]); thin.setIndex(new THREE.BufferAttribute(coatG.index.array.slice(0, coatG.userData.thin), 1)); // reflections skip the fur layers
+export function blueprint() { if (blue) return blue; const M = machine(), C = coat(); const coatG = shells(C.R, C.smooth), thin = new THREE.BufferGeometry(); for (const n in coatG.attributes) thin.setAttribute(n, coatG.attributes[n]); thin.setIndex(new THREE.BufferAttribute(coatG.userData.src, 1)); // the skin of the coat; the strands are a second mesh that mirrors and shadows skip
   blue = { machine: { geometry: M.geometry(), bones: M.bones, at: M.at }, coat: coatG, thin }; return blue; }
 export function disposeBlueprint() { if (!blue) return; blue.machine.geometry.dispose(); blue.coat.dispose(); blue.thin.dispose(); blue = null; }
-export function createBody(ghost = false) {
+export function createBody(ghost = false, noReflect = null) {
   const B = blueprint(), o = ghost ? { glow: P.moon, core: P.foam, gain: 2.2, moss: 0, mud: 0, bump: 0, scale: 0.35, rim: P.moon, rimGain: 1.5 } : { glow: P.moon, core: P.foam, gain: 2, moss: 0.45, mud: 0.9, bump: 0.05, scale: 0.38, rimGain: 0.2 };
-  const inner = skin(o), coatMat = skin({ ...o, fur: true, moss: ghost ? 0 : 0.5, bump: 0.04 }); const m = instance(B.machine, inner), outer = new THREE.SkinnedMesh(ghost ? B.thin : B.coat, coatMat); outer.bind(m.mesh.skeleton, m.mesh.bindMatrix); outer.castShadow = false; outer.receiveShadow = !ghost; m.mesh.castShadow = !ghost; m.mesh.add(outer);
-  outer.boundingSphere = m.mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 6, 1), 12);
+  const inner = skin(o), coatMat = skin({ ...o, fur: true, moss: ghost ? 0 : 0.5, bump: 0.04 }); const m = instance(B.machine, inner), outer = new THREE.SkinnedMesh(B.thin, coatMat); outer.bind(m.mesh.skeleton, m.mesh.bindMatrix); outer.castShadow = false; outer.receiveShadow = !ghost; m.mesh.castShadow = !ghost; m.mesh.add(outer); const sphere = new THREE.Sphere(new THREE.Vector3(0, 6, 1), 12); if (!ghost) { const hair = new THREE.SkinnedMesh(B.coat, coatMat); hair.bind(m.mesh.skeleton, m.mesh.bindMatrix); hair.receiveShadow = true; hair.boundingSphere = sphere; noReflect?.(hair); m.mesh.add(hair); }
+  outer.boundingSphere = m.mesh.boundingSphere = sphere;
   return { mesh: m.mesh, outer, inner, coatMat, anim: animator(m), dispose() { inner.dispose(); coatMat.dispose(); m.mesh.skeleton.dispose(); m.mesh.removeFromParent(); } };
 }
