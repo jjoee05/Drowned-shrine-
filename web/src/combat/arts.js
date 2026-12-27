@@ -31,7 +31,7 @@ export function createArts(S) {
   // Slip an attack at the last moment and the world hangs. The next hit lands like a riposte.
   function perfectDodge(p, hit) {
     if (p.slipped) return; p.slipped = true; S.hasten(p, 2); time.slow(0.22, 0.55); p.invuln = Math.max(p.invuln, 0.5); p.riposte = 1.6; p.stamina = Math.min(p.maxStamina, p.stamina + 30); p.mana = Math.min(p.maxMana, p.mana + 10); p.ult = Math.min(p.maxUlt, p.ult + 5); flow(p, 'slip');
-    A.copy(p.pos).y += 1; fx.burst('parry', A, { color: p.classId, count: 0.5 }); fx.ring(p.pos, { color: p.classId, radius: 3.5, life: 0.6 }); fx.halo(A, { kind: 'shock', color: p.classId, radius: 2.4, life: 0.5 }); game.input.rumble(p.index, 0.4, 90); S.perks.answer(p, hit.source); game.events.emit('combat:slip', { player: p, source: hit.source });
+    A.copy(p.pos).y += 1; fx.burst('parry', A, { color: p.classId, count: 0.5 }); fx.ring(p.pos, { color: p.classId, radius: 3.5, life: 0.6 }); fx.shape('dome', p.pos, { style: 'glass', color: p.classId, radius: 1.9, height: 2.3, life: 0.45, from: 0.35, clear: 1 }); game.input.rumble(p.index, 0.4, 90); S.perks.answer(p, hit.source); game.events.emit('combat:slip', { player: p, source: hit.source });
   }
   const damage = game.entities.damage; // wrapped, not replaced: it only listens for dodged hits
   // The Bonesinger wears bone and hide, and stands still to shoot: she takes a little less.
