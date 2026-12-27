@@ -25,10 +25,10 @@ float n3(vec3 x){ vec3 p=floor(x),f=fract(x); f=f*f*(3.-2.*f); vec2 uv=p.xy+vec2
 export const CLOUDS = PI + N3 + /* glsl */`
 varying vec2 uv0; uniform vec3 sunDir; uniform float cover, drift; uniform vec2 windDir;
 const float LO=900., HI=2300.;
-float shape(vec3 p, int o){ vec3 q=p*.00082; q.xz+=windDir*drift; float h=(p.y-LO)/(HI-LO);
+float shape(vec3 p, int o){ vec3 q=p*.00125; q.xz+=windDir*drift; float h=(p.y-LO)/(HI-LO);
   float big=n3(q*.42+9.), f=0., a=.5; vec3 s=q*2.; for(int i=0;i<5;i++){ if(i>=o) break; f+=a*n3(s); s=s*2.07+vec3(3.1,1.7+drift*.3,2.3); a*=.5; }
-  float base=f*.95+big*1.25-1.27; float prof=smoothstep(0.,.12,h)*(1.-smoothstep(.25,1.,h)*(.55+.45*(1.-big)));
-  return clamp((base+cover*.42)*prof*4.6-(1.-prof)*.35,0.,1.); }
+  float base=f*.95+big*1.05-1.17; float prof=smoothstep(0.,.12,h)*(1.-smoothstep(.25,1.,h)*(.55+.45*(1.-big)));
+  return clamp((base+cover*.42)*prof*3.4-(1.-prof)*.35,0.,1.); }
 void main(){
   float az=uv0.x*2.*PI, e=uv0.y*uv0.y*PI*.5+.012; vec3 d=vec3(sin(az)*cos(e),sin(e),cos(az)*cos(e));
   float t0=LO/d.y, t1=min(HI/d.y,t0+9000.); if(t0>26000.){ gl_FragColor=vec4(0.); return; }
@@ -82,7 +82,7 @@ void main(){
   if(el>0.&&hills>.01){ vec2 cu=vec2(pan.x,sqrt(el/(PI*.5))); vec4 c=mix(textureLod(cloudA,cu,0.),textureLod(cloudB,cu,0.),cloudMix);
     vec3 cc=c.r*sunCol*(.1+.30*sunPower)*dip+c.g*mix(skyCol,horizonCol,.6)*air*1.25+c.b*sunCol*atm[1].w*.16*dip; sky=sky*(1.-c.a)+cc; }
   vec3 haze=atmHaze(normalize(vec3(d.x,max(d.y,0.),d.z))); float hz=exp(-max(el,0.)*17.)*.8*step(.01,hills)+exp(-max(el,0.)*3.5)*(1.-step(.01,hills)); sky=mix(sky,haze,clamp(hz,0.,1.));
-  if(memory>0.&&reflected>.5&&hills>.01){ vec2 q=vec2((az+2.75)*cos(el),el-.06); float r=length(q), an=atan(q.y,q.x), keep=smoothstep(.0,.02,abs(fract(an*.62+.13)-.5)-.07); float band=smoothstep(.022,.018,abs(r-.40))*keep, line=smoothstep(.0045,.002,abs(r-.40))*keep+smoothstep(.004,.002,abs(r-.355))*.5*keep; float spoke=smoothstep(.012,.007,abs(fract(an*24./(2.*PI))-.5)*.26*r)*step(abs(r-.378),.022)*keep; sky=mix(sky,mix(haze,skyCol*.10,.45),max(band,spoke*.8)*memory*.9); sky+=glowTeal*line*memory*(.35+.25*sin(time*.4+an*3.)); }
+  if(memory>0.&&reflected>.5&&hills>.01){ sky+=glowTeal*memory*(exp(-max(el,0.)*7.)*.10+.03*exp(-max(el,0.)*3.))*(.6+.8*f2(vec2(az*5.,3.))); vec2 q=vec2((az+2.75)*cos(el),el-.06); float r=length(q), an=atan(q.y,q.x), keep=smoothstep(.0,.02,abs(fract(an*.62+.13)-.5)-.07); float band=smoothstep(.022,.018,abs(r-.40))*keep, line=smoothstep(.0045,.002,abs(r-.40))*keep+smoothstep(.004,.002,abs(r-.355))*.5*keep; float spoke=smoothstep(.012,.007,abs(fract(an*24./(2.*PI))-.5)*.26*r)*step(abs(r-.378),.022)*keep; sky=mix(sky,mix(haze,skyCol*.10,.45),max(band,spoke*.8)*memory*.9); sky+=glowTeal*line*memory*(.35+.25*sin(time*.4+an*3.)); }
   if(hills>.01&&el<.32){
     for(int i=0;i<4;i++){ float k=float(i); vec4 ht=texture2D(hillTex,vec2(pan.x,(k+.5)/4.)); float h=ht.r*(.34-.066*k)*(1.-.13*k)+.004; float aa=fwidth(el)*1.2+.0004;
       float m=smoothstep(h+aa,h-aa,el); if(memory>0.&&reflected>.5&&i<3){ vec4 ct=city(az+k*1.3,el-h*.45,k); vec3 cc2=mix(haze,skyCol*.10,.34+.20*k)+ct.rgb*(.55+.30*k); sky=mix(sky,cc2,ct.a*memory*step(h*.45,el)); }

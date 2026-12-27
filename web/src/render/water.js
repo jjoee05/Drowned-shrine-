@@ -11,14 +11,14 @@ const FRAG = ATM_GLSL + /* glsl */`
 #include <packing>
 varying vec3 vW; varying vec4 vR; uniform sampler2D reflTex, noiseTex, bedTex, shadowTex; uniform mat4 shadowMat; uniform vec4 bedRect; uniform vec4 rings[${RINGS}]; uniform vec3 foamCol, skyCol; uniform float reflOn, ambient, calm, shadowOn;
 float wn(vec2 p){ return textureLod(noiseTex,(floor(p)+smoothstep(0.,1.,fract(p))+.5)/256.,0.).b; }
-vec3 waves(vec2 p,float fade){ float t=atm[0].w; vec2 w=atm[8].xy; vec2 g=vec2(0.); float a=.030*calm; vec2 q=p*.55+w*t*.10; mat2 m=mat2(.8,.6,-.6,.8);
+vec3 waves(vec2 p,float fade){ float t=atm[0].w; vec2 w=atm[8].xy; vec2 g=vec2(0.); float a=.021*calm; vec2 q=p*.55+w*t*.10; mat2 m=mat2(.8,.6,-.6,.8);
   for(int i=0;i<4;i++){ float e=.35, c=wn(q); g+=vec2(wn(q+vec2(e,0.))-c,wn(q+vec2(0.,e))-c)/e*a*(i>1?fade:1.); q=m*q*2.13+w*t*(.16+.1*float(i))+11.; a*=.72; } return vec3(g,0.); }
 void main(){
   vec3 toEye=cameraPosition-vW; float dist=length(toEye); vec3 V=toEye/dist; float gust=smoothstep(.45,.8,atmNoise(vW.xz*.05+atm[8].xy*atm[0].w*.25)); vec2 g=waves(vW.xz,exp(-dist*.05)).xy*(.45+.9*gust*(1.+atm[8].z));
   float crest=0.; for(int i=0;i<${RINGS};i++){ vec4 r=rings[i]; if(r.w<=0.) continue; vec2 d=vW.xz-r.xy; float l=length(d), R=r.z*1.9; float q=l-R; if(abs(q)>1.4) continue; float amp=r.w*exp(-r.z*1.25)*exp(-q*q*7.)/(1.+R*.35); float s=sin(q*17.); g+=d/max(l,.04)*s*amp*.55; crest+=max(cos(q*17.),0.)*amp; }
   vec3 N=normalize(vec3(-g.x,1.,-g.y)); vec2 bu=(vW.xz-bedRect.xy)/bedRect.zw; float inb=step(max(abs(bu.x-.5),abs(bu.y-.5)),.5); float bed=mix(-6.,texture2D(bedTex,clamp(bu,0.,1.)).r,inb); float depth=max(vW.y-bed,0.);
   float cosv=clamp(dot(N,V),0.,1.), F=.02+.98*pow(1.-cosv,5.); F=min(F*1.12+.05,1.); vec3 R=reflect(-V,N); R.y=abs(R.y);
-  vec2 uv=vR.xy/vR.w; float s=clamp(10./dist,.12,1.); uv+=N.xz*vec2(.55,1.1)*s*.55; float blur=clamp(dist*.03,0.,1.6)+length(g)*5.; vec3 refl=vec3(0.);
+  vec2 uv=vR.xy/vR.w; float s=clamp(10./dist,.12,1.); uv+=N.xz*vec2(.55,1.1)*s*.42; float blur=clamp(dist*.012,0.,.9)+length(g)*4.; vec3 refl=vec3(0.);
   refl+=textureLod(reflTex,uv,blur).rgb*.5; refl+=textureLod(reflTex,uv+vec2(0.,.006+.02*length(g)),blur+.7).rgb*.25; refl+=textureLod(reflTex,uv-vec2(0.,.006+.02*length(g)),blur+.7).rgb*.25;
   refl=mix(mix(atmHaze(R),skyCol,smoothstep(0.,.5,R.y)),min(refl,vec3(12.)),reflOn);
   float sh=1.; if(shadowOn>.5){ vec4 sc=shadowMat*vec4(vW+vec3(0.,.05,0.),1.); if(all(lessThan(abs(sc.xyz-.5),vec3(.49)))) { sh=0.; float an=atmHash(gl_FragCoord.xy)*6.28; for(int i=0;i<4;i++){ float a=an+float(i)*1.571; sh+=.25*step(sc.z-.002,unpackRGBAToDepth(textureLod(shadowTex,sc.xy+vec2(cos(a),sin(a))*.0011,0.))); } } } sh*=atmCloudShadow(vW);

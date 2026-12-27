@@ -7,17 +7,17 @@ const C = (h) => new THREE.Color(h);
 const EXTRA = {
   // mist: strength of light shafts. mie: glow round the sun. moon: size of the disc in radians, 0 shows a sun. broken: the machine moon.
   // memory: how clearly the water remembers the drowned city. shadow/high: colour grade for dark and bright tones.
-  day:   { air: 0.56, mist: 0.8, mie: 0.9, phys: 0.55, cloud: 0.42, cloudShadow: 0.45, stars: 0, moon: 0, broken: 0, hills: 1, memory: 0.62, bounce: C(PALETTE.earth).lerp(C(PALETTE.grass), 0.35), shadow: C('#6f8fb8'), high: C('#ffe4bd'), sat: 1.0, contrast: 1.12, bloom: 0.55, vignette: 0.24, envBoost: 1.45 },
-  dusk:  { air: 0.5, mist: 0.9, mie: 1.5, phys: 0.5, cloud: 0.45, cloudShadow: 0.25, stars: 0.12, moon: 0, broken: 0, hills: 1, memory: 0.85, bounce: C(PALETTE.earth), shadow: C('#7186b0'), high: C('#ffdcb8'), sat: 0.95, contrast: 1.1, bloom: 0.65, vignette: 0.3, envBoost: 2.53 },
-  night: { air: 0.6, mist: 0.7, mie: 0.35, phys: 0, cloud: 0.34, cloudShadow: 0.25, stars: 1, moon: 0.055, broken: 0, hills: 1, memory: 1, bounce: C(PALETTE.waterDeep), shadow: C('#5f86a8'), high: C('#e6efff'), sat: 0.82, contrast: 1.06, bloom: 0.8, vignette: 0.34, envBoost: 3.6 },
-  cave:  { air: 0.75, mist: 2.2, mie: 0, phys: 0, cloud: 0, cloudShadow: 0, stars: 0, moon: 0, broken: 0, hills: 0, memory: 0.9, bounce: C(PALETTE.waterDeep), shadow: C('#5b8a92'), high: C('#e8fff4'), sat: 0.72, contrast: 1.08, bloom: 0.9, vignette: 0.4, envBoost: 6.0 },
-  boss:  { air: 0.5, mist: 0.9, mie: 0.5, phys: 0, cloud: 0.42, cloudShadow: 0.3, stars: 0.8, moon: 0.15, broken: 1, hills: 1, memory: 1, bounce: C(PALETTE.waterDeep), shadow: C('#6d8db8'), high: C('#f2f4ff'), sat: 0.85, contrast: 1.1, bloom: 0.8, vignette: 0.34, envBoost: 3.0 },
+  day:   { rim: 0.12, air: 0.56, mist: 0.8, mie: 0.9, phys: 0.55, cloud: 0.05, cloudShadow: 0.45, stars: 0, moon: 0, broken: 0, hills: 1, memory: 0.62, bounce: C(PALETTE.earth).lerp(C(PALETTE.grass), 0.35), shadow: C('#6f8fb8'), high: C('#ffe4bd'), sat: 1.0, contrast: 1.12, bloom: 0.55, vignette: 0.24, envBoost: 1.45 },
+  dusk:  { rim: 0.3, air: 0.5, mist: 0.9, mie: 1.5, phys: 0.5, cloud: 0.1, cloudShadow: 0.25, stars: 0.12, moon: 0, broken: 0, hills: 1, memory: 0.85, bounce: C(PALETTE.earth), shadow: C('#7186b0'), high: C('#ffdcb8'), sat: 0.95, contrast: 1.1, bloom: 0.65, vignette: 0.3, envBoost: 2.53 },
+  night: { rim: 0.8, air: 0.6, mist: 0.7, mie: 0.35, phys: 0, cloud: -0.01, cloudShadow: 0.25, stars: 1, moon: 0.055, broken: 0, hills: 1, memory: 1, bounce: C(PALETTE.waterDeep), shadow: C('#5f86a8'), high: C('#e6efff'), sat: 0.82, contrast: 1.06, bloom: 0.8, vignette: 0.34, envBoost: 3.6 },
+  cave:  { rim: 0.9, air: 0.75, mist: 2.2, mie: 0, phys: 0, cloud: 0, cloudShadow: 0, stars: 0, moon: 0, broken: 0, hills: 0, memory: 0.9, bounce: C(PALETTE.waterDeep), shadow: C('#5b8a92'), high: C('#e8fff4'), sat: 0.72, contrast: 1.08, bloom: 0.9, vignette: 0.4, envBoost: 6.0 },
+  boss:  { rim: 1.0, air: 0.5, mist: 0.9, mie: 0.5, phys: 0, cloud: 0.03, cloudShadow: 0.3, stars: 0.8, moon: 0.15, broken: 1, hills: 1, memory: 1, bounce: C(PALETTE.waterDeep), shadow: C('#6d8db8'), high: C('#f2f4ff'), sat: 0.85, contrast: 1.1, bloom: 0.8, vignette: 0.34, envBoost: 3.0 },
 };
 const D = Math.PI / 180, COLOURS = ['sun', 'sky', 'horizon', 'fog', 'bounce', 'shadow', 'high'];
 const full = {};
 for (const [name, m] of Object.entries(MOODS)) {
   const e = EXTRA[name] || EXTRA.day, h = m.sunHeight * D, t = m.sunTurn * D;
-  full[name] = { ...e, ...m, sun: C(m.sun), sky: C(m.sky), horizon: C(m.horizon), fog: C(m.fog), dir: new THREE.Vector3(Math.sin(t) * Math.cos(h), Math.sin(h), Math.cos(t) * Math.cos(h)) };
+  full[name] = { ...e, ...m, sun: C(m.sun), sky: C(m.sky), horizon: C(m.horizon), fog: C(m.fog).lerp(C(m.sky), name === 'day' ? 0.34 : 0.1), fogDensity: m.fogDensity * (name === 'day' ? 0.62 : name === 'dusk' ? 0.8 : 1), dir: new THREE.Vector3(Math.sin(t) * Math.cos(h), Math.sin(h), Math.cos(t) * Math.cos(h)) };
 }
 const copy = (a) => { const o = { ...a, dir: a.dir.clone() }; for (const k of COLOURS) o[k] = a[k].clone(); return o; };
 
