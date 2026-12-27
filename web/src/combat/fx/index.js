@@ -28,6 +28,9 @@ export function createFx(game) {
     if (o.branches) for (let i = 0; i < o.branches; i++) { const t = rnd(0.2, 0.8), len = a.distanceTo(b) * 0.25; P.lerpVectors(a, b, t); Q.set(P.x + rnd(-len, len), P.y + rnd(-len, len * 0.5), P.z + rnd(-len, len)); strips.beam(P, Q, { ...o, branches: 0, width: (o.width ?? 0.16) * 0.5, life: (o.life ?? 0.22) * 0.7, follow: null }); }
     return s;
   }
+  // The wind-up: light drawn in toward the hands. who has pos and yaw, time is how long until it goes off.
+  const pullIn = { shape: 'spark', stretch: 0.12, add: 0.6, gain: 1.4 };
+  function gather(who, color, n = 14, time = 0.2) { const x = who.pos.x + Math.sin(who.yaw) * 0.5, y = who.pos.y + 1.3, z = who.pos.z + Math.cos(who.yaw) * 0.5; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, u = rnd(-0.6, 1), s = Math.sqrt(1 - u * u), r = rnd(0.9, 1.9), life = time * rnd(0.7, 1); parts.put(x + Math.cos(a) * s * r, y + u * r, z + Math.sin(a) * s * r, -Math.cos(a) * s * r / life, -u * r / life, -Math.sin(a) * s * r / life, pullIn, life, 0.05, 0.1, color); } }
   // A pool of coloured light on the ground. Costs nothing extra and stands in for a real light.
   const light = (pos, o = {}) => decals.ground('light', pos, { radius: 4, life: 0.4, gain: 0.45, from: (o.radius ?? 4) * 0.8, ...o });
   // Ground effects. kind: shock, scorch, warn, glyph or puddle.
@@ -42,6 +45,6 @@ export function createFx(game) {
   function pierce(pos, yaw, o = {}) { X.set(Math.cos(yaw), 0, -Math.sin(yaw)); Z.set(0, 1, 0); decals.put('shock', pos.x + Math.sin(yaw), pos.y, pos.z + Math.cos(yaw), X, Z, { life: 0.28, from: 0.15, radius: 0.9, ...o }); }
   // A flat ring at any height, for stacked or rising circles.
   function halo(pos, o = {}) { X.set(1, 0, 0); Z.set(0, 0, 1); decals.put(o.kind || 'glyph', pos.x, pos.y, pos.z, X, Z, o); }
-  return { burst, light, pierce, halo, beam, ring, slash, trail: strips.trail, move: decals.move, particles: parts, kinds: () => Object.keys(BURSTS),
+  return { burst, gather, light, pierce, halo, beam, ring, slash, trail: strips.trail, move: decals.move, particles: parts, kinds: () => Object.keys(BURSTS),
     update(dt) { parts.update(); strips.update(dt); decals.update(); }, clear() { parts.clear(); strips.clear(); decals.clear(); } };
 }

@@ -11,3 +11,17 @@ export const WEAPONS = {
   tidecaller: { type: 'tide', color: 'tidecaller', burst: 'tide', soaks: true, moves: combo( // water whip: longest reach, light hits, soaks
     { dmg: 10, reach: 4.3, arc: 0.9, lunge: 0.2, whip: 1 }, { dmg: 10, reach: 4.3, arc: 0.9, lunge: 0.2, whip: -1 }, { dmg: 17, reach: 4.8, arc: 1.5, lunge: 0.2, whip: 1, knock: -4 }, { dmg: 36, reach: 5.2, arc: 0.8, lunge: 0.4, whip: 0, knock: 8, ground: true }) },
 };
+
+// Moves that grow out of other moves. The animation is the named state; the numbers change.
+// heavy1, heavy2, heavy3: heavy after one, two or three lights. dash: attack out of a dodge. plunge: heavy in the air. finish: heavy on an open foe.
+for (const W of Object.values(WEAPONS)) {
+  const h = W.moves.heavy, l = W.moves.attack2, whip = h.whip !== undefined;
+  Object.assign(W.moves, {
+    heavy1: { ...h, pose: 'heavy', dmg: h.dmg * 0.8, arc: 3.1, reach: h.reach * 1.05, knock: 11, guard: 1, tilt: 0.12, ground: false, whip: whip ? 1 : undefined, label: 'sweep' },
+    heavy2: { ...h, pose: 'heavy', dmg: h.dmg * 0.9, arc: 0.7, reach: h.reach + 0.6, lunge: 3.6, knock: 3, guard: 2.2, ground: false, fx: whip ? undefined : 'thrust', label: 'breaker' },
+    heavy3: { ...h, pose: 'heavy', dmg: h.dmg * 1.35, arc: 2.2, reach: h.reach + 0.8, knock: 12, guard: 1.5, weight: 3, ground: true, quake: 4.6, label: 'quake' },
+    dash: { ...l, pose: 'attack2', dmg: l.dmg * 1.5, lunge: 3.4, reach: l.reach + 0.5, weight: 1.6, guard: 1.3, label: 'dash' },
+    plunge: { ...h, pose: 'heavy', dmg: h.dmg * 0.9, arc: 3.2, reach: Math.min(3.6, h.reach + 0.4), lunge: 0, knock: 9, guard: 1.7, ground: true, quake: 3.4, label: 'plunge' },
+    finish: { ...h, pose: 'heavy', cost: 0, lunge: 4, at: 0.45, end: 1.05, label: 'finish' },
+  });
+}
