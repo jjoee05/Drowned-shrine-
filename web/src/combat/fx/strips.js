@@ -36,7 +36,7 @@ export function createStrips(game) {
   function jag(s) {
     dir.subVectors(s.b, s.a); const len = dir.length() || 0.001; dir.divideScalar(len);
     u.set(-dir.z, 0, dir.x); if (u.lengthSq() < 1e-4) u.set(1, 0, 0); u.normalize(); w.crossVectors(dir, u);
-    let ox = 0, oy = 0; const n = s.n = s.jitter ? Math.min(PER, Math.max(6, Math.ceil(len * 2.2))) : s.sag || s.follow ? PER : 2;
+    let ox = 0, oy = 0; const n = s.n = s.jitter ? Math.min(PER, Math.max(6, Math.ceil(len * 2.2))) : s.sag || s.bend || s.follow ? PER : 2;
     for (let i = 0; i < n; i++) {
       const t = i / (n - 1), pin = Math.sin(t * Math.PI); ox = ox * 0.55 + (Math.random() - 0.5) * s.jitter; oy = oy * 0.55 + (Math.random() - 0.5) * s.jitter;
       tmp.copy(s.a).addScaledVector(dir, t * len).addScaledVector(u, ox * pin * 1.6).addScaledVector(w, oy * pin * 1.6).addScaledVector(u, pin * (s.bend || 0)); tmp.y += pin * (s.sag || 0);
@@ -66,7 +66,7 @@ export function createStrips(game) {
       const fade = s.kind === 'beam' ? 1 - (s.age / s.life) ** 2 : s.stopped ? 1 - s.age / s.life : 1, flick = s.jitter ? 0.7 + Math.random() * 0.5 : 1;
       for (let i = 0; i < s.n; i++) {
         const p = Math.max(0, i - 1) * 3, q = Math.min(s.n - 1, i + 1) * 3; let x = s.pts[q] - s.pts[p], y = s.pts[q + 1] - s.pts[p + 1], z = s.pts[q + 2] - s.pts[p + 2]; const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l;
-        const t = i / (s.n - 1), taper = s.kind === 'trail' ? 1 - t : Math.min(1, Math.min(t, 1 - t) * 6 + 0.25), k = fade * flick * s.gain * (s.kind === 'trail' ? 1 - t : 1);
+        const t = i / (s.n - 1), taper = s.kind === 'trail' ? (1 - t) * Math.min(1, 0.15 + i * 0.4) : Math.min(1, Math.min(t, 1 - t) * 6 + 0.25), k = fade * flick * s.gain * (s.kind === 'trail' ? 1 - t : 1);
         if (i === 0) vert(s, i, 0, k, x, y, z); vert(s, i, s.width * taper * (0.5 + 0.5 * fade), k, x, y, z); if (i === s.n - 1) vert(s, i, 0, k, x, y, z);
       }
     }
