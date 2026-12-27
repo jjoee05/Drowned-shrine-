@@ -21,7 +21,7 @@ export function createMove(game, fx, floors) {
     if (p.jumping && !inp.jump.down && p.vel.y > 3.5) { p.vel.y = 3.5; p.jumping = false; } // a tap is a hop, a hold is a leap
     return false;
   }
-  function dodge(p) { if (p.wish.len > 0.1) p.yaw = p.wish.yaw; p.stamina -= DODGE.cost; p.invuln = Math.max(p.invuln, DODGE.safe); p.parrying = 0; p.dodgeYaw = p.yaw; fx.burst('dust', p.pos, { count: 1.2 }); }
+  function dodge(p) { if (p.wish.len > 0.1) p.yaw = p.wish.yaw; p.stamina -= DODGE.cost; p.invuln = Math.max(p.invuln, DODGE.safe); p.dodgeYaw = p.yaw; fx.burst('dust', p.pos, { count: 1.2 }); }
   function dodging(p) { const t = clamp(p.stateTime / DODGE.time, 0, 1), s = DODGE.speed * (1 - t) ** 1.4; p.vel.x = Math.sin(p.dodgeYaw) * s; p.vel.z = Math.cos(p.dodgeYaw) * s; }
   // Applies velocity, gravity, walls and ground. Returns landing speed, or 0.
   function settle(p, dt) {

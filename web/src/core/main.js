@@ -8,7 +8,7 @@ import { createCameras } from './cameras.js';
 import { createFlow } from './flow.js';
 import { createPerf } from './perf.js';
 
-const ORDER = ['world', 'characters', 'combat', 'enemies', 'puzzles', 'base', 'ui', 'audio', 'render'];
+const ORDER = ['world', 'characters', 'combat', 'enemies', 'puzzles', 'base', 'ui', 'audio', 'horizon', 'render'];
 const params = new URLSearchParams(location.search);
 const game = { THREE, scene: new THREE.Scene(), time: 0, dt: 0, paused: false, timeScale: 1, test: params.has('test'), modules: [], canvas: document.getElementById('view') };
 game.events = createEvents(); game.input = createInput(); game.entities = createEntities(game); game.save = createSave();
@@ -21,7 +21,7 @@ for (const name of ORDER) {
   game[name] = mod.create(game); game[name].name = name; game.modules.push(game[name]);
 }
 window.__tell?.('step Building the world');
-await game.world.load('home');
+await game.world.load('home'); await game.horizon.load('home');
 
 function timed(name, d) { const m = game[name]; if (!m?.update) return; const t = performance.now(); m.update(d); game.perf.part(name, performance.now() - t); }
 function step(dt) {

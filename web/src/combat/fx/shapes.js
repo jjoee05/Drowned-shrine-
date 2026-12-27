@@ -6,7 +6,7 @@ export const SHAPES = { column: 0, crown: 1, dome: 2, vortex: 3, crescent: 4, po
 const CAP = 30, S = 24, AROUND = 56, ALONG = 14;
 const vertexShader = /* glsl */`
 attribute vec4 a, b, c, d, e, f; uniform float uTime;
-varying vec2 vUv; varying vec3 vCol, vDark, vW; varying vec4 vInfo; varying float vSpin, vFlip, vSize;
+varying vec2 vUv; varying vec3 vCol, vDark, vW; varying vec4 vInfo; varying float vSpin, vFlip, vSize, vClear;
 float h1(float n) { return fract(sin(n) * 43758.5453); }
 float n1(float x) { float i = floor(x), q = fract(x); q = q * q * (3.0 - 2.0 * q); return mix(h1(i), h1(i + 1.0), q); }
 void main() {
@@ -22,10 +22,10 @@ void main() {
   else { float r = R * v; p = vec3(s * r, H * (0.25 - v * v * 0.55 + 0.05 * sin(u * 2.0 + uTime)), q * r); }
   float cy = cos(d.x), sy = sin(d.x), cp = cos(d.y), sp2 = sin(d.y), cr = cos(d.z), sr = sin(d.z);
   p = vec3(p.x * cr - p.y * sr, p.x * sr + p.y * cr, p.z); p = vec3(p.x, p.y * cp - p.z * sp2, p.y * sp2 + p.z * cp); p = vec3(p.x * cy + p.z * sy, p.y, -p.x * sy + p.z * cy);
-  p += a.xyz; vW = p; vUv = uv; vCol = c.rgb; vDark = f.rgb; vInfo = vec4(t, k, c.w, seed); vSpin = e.x; vFlip = e.z; vSize = max(R, H * 0.4); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+  p += a.xyz; vW = p; vUv = uv; vCol = c.rgb; vDark = f.rgb; vInfo = vec4(t, k, c.w, seed); vSpin = e.x; vFlip = e.z; vClear = e.w; vSize = max(R, H * 0.4); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
 const fragmentShader = /* glsl */`
-uniform float uTime, uHdr; uniform vec3 uSun; varying vec2 vUv; varying vec3 vCol, vDark, vW; varying vec4 vInfo; varying float vSpin, vFlip, vSize;
+uniform float uTime, uHdr; uniform vec3 uSun; varying vec2 vUv; varying vec3 vCol, vDark, vW; varying vec4 vInfo; varying float vSpin, vFlip, vSize, vClear;
 float h3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
 void main() {
@@ -52,6 +52,7 @@ void main() {
   } else { // glass: thin, with colour splitting along its curve
     vec3 split = 0.5 + 0.5 * cos(6.2832 * (fr * 1.4 + f * 0.8 + vec3(0.0, 0.2, 0.42))); float cut = smoothstep(0.013, 0.0, abs(b - 0.5)) * (0.25 + fr) + smoothstep(0.02, 0.0, abs(c - 0.5)) * fr * 0.5; col = (vCol * (0.05 + fr * 0.7) + split * fr * 0.35 + vec3(1.0) * cut * 0.5) * body * uHdr; al = body * (0.08 + fr * 0.4 + cut * 0.4);
   }
+  near *= mix(1.0, 0.16 + 0.95 * smoothstep(0.45, 0.02, v), vClear); // clear in the middle, bright at the rim: a ward you can fight through
   gl_FragColor = vec4(col * near, al * near);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -68,13 +69,13 @@ export function createShapes(game) {
     // put('crown', pos, { style, color, radius, height, life, delay, from, spin, yaw, pitch, roll, gain, follow })
     // from: how open it starts (crown, dome) or how thick it is (crescent). height is the arc in radians for a crescent. Returns a handle with end().
     put(kind, pos, o = {}) {
-      const s = pool.find((q) => !q.on) || pool.reduce((m, q) => (q.age / q.life > m.age / m.life ? q : m)), id = ++ids, name = o.color ?? 'stormbinder'; s.on = true; s.id = id; s.age = -(o.delay || 0); s.life = o.life ?? 0.6; s.pos.copy(pos); s.kind = SHAPES[kind] ?? 0; s.style = STYLES[o.style] ?? 0; s.radius = o.radius ?? 2; s.height = o.height ?? (kind === 'dome' ? 1 : 2); s.yaw = o.yaw || 0; s.pitch = o.pitch || 0; s.roll = o.roll || 0; s.seed = Math.random(); s.spin = o.spin ?? 1.5; s.from = o.from ?? (kind === 'crescent' ? 0.42 : 0.12); s.flip = o.flip ? 1 : 0; s.gain = o.gain ?? 1; s.follow = o.follow || null;
-      s.col.set(tint(name)); s.dark.set(MAGIC[name]?.dark ?? tint(name === 'stone' ? 'stone' : 'waterDeep')); return { pos: s.pos, size(r) { if (s.id === id) s.radius = r; }, live: () => s.on && s.id === id, end(sec = 0.3) { if (s.on && s.id === id && s.age < s.life * 0.8) { const left = sec / 0.2; s.life = left; s.age = left * 0.8; } } };
+      const s = pool.find((q) => !q.on) || pool.reduce((m, q) => (q.age / q.life > m.age / m.life ? q : m)), id = ++ids, name = o.color ?? 'stormbinder'; s.on = true; s.id = id; s.age = -(o.delay || 0); s.life = o.life ?? 0.6; s.pos.copy(pos); s.kind = SHAPES[kind] ?? 0; s.style = STYLES[o.style] ?? 0; s.radius = o.radius ?? 2; s.height = o.height ?? (kind === 'dome' ? 1 : 2); s.yaw = o.yaw || 0; s.pitch = o.pitch || 0; s.roll = o.roll || 0; s.seed = Math.random(); s.spin = o.spin ?? 1.5; s.from = o.from ?? (kind === 'crescent' ? 0.42 : 0.12); s.flip = o.flip ? 1 : 0; s.clear = o.clear || 0; s.gain = o.gain ?? 1; s.follow = o.follow || null;
+      s.col.set(tint(name)); s.dark.set(MAGIC[name]?.dark ?? tint(name === 'stone' ? 'stone' : 'waterDeep')); return { pos: s.pos, size(r) { if (s.id === id) s.radius = r; }, pin(k, yaw) { if (s.id === id && s.on) { s.age = k * s.life; s.yaw = yaw; } }, /* pin: hold it at one moment of its life */ live: () => s.on && s.id === id, end(sec = 0.3) { if (s.on && s.id === id && s.age < s.life * 0.8) { const left = sec / 0.2; s.life = left; s.age = left * 0.8; } } };
     },
     update(dt) {
       let n = 0; mat.uniforms.uTime.value = game.time % 900; const sun = game.render?.sun; if (sun?.position && sun.target) mat.uniforms.uSun.value.subVectors(sun.position, sun.target.position).normalize();
       for (const s of pool) { if (!s.on) continue; s.age += dt; if (s.age < 0) continue; if (s.age >= s.life) { s.on = false; s.follow = null; continue; } if (s.follow) s.pos.copy(s.follow); const i = n++ * S;
-        data[i] = s.pos.x; data[i + 1] = s.pos.y; data[i + 2] = s.pos.z; data[i + 3] = s.age / s.life; data[i + 4] = s.radius; data[i + 5] = s.height; data[i + 6] = s.age; data[i + 7] = s.kind; data[i + 8] = s.col.r * s.gain; data[i + 9] = s.col.g * s.gain; data[i + 10] = s.col.b * s.gain; data[i + 11] = s.style; data[i + 12] = s.yaw; data[i + 13] = s.pitch; data[i + 14] = s.roll; data[i + 15] = s.seed; data[i + 16] = s.spin; data[i + 17] = s.from; data[i + 18] = s.flip; data[i + 20] = s.dark.r; data[i + 21] = s.dark.g; data[i + 22] = s.dark.b; }
+        data[i] = s.pos.x; data[i + 1] = s.pos.y; data[i + 2] = s.pos.z; data[i + 3] = s.age / s.life; data[i + 4] = s.radius; data[i + 5] = s.height; data[i + 6] = s.age; data[i + 7] = s.kind; data[i + 8] = s.col.r * s.gain; data[i + 9] = s.col.g * s.gain; data[i + 10] = s.col.b * s.gain; data[i + 11] = s.style; data[i + 12] = s.yaw; data[i + 13] = s.pitch; data[i + 14] = s.roll; data[i + 15] = s.seed; data[i + 16] = s.spin; data[i + 17] = s.from; data[i + 18] = s.flip; data[i + 19] = s.clear; data[i + 20] = s.dark.r; data[i + 21] = s.dark.g; data[i + 22] = s.dark.b; }
       geo.instanceCount = n; mesh.visible = n > 0; if (n) { buf.clearUpdateRanges(); buf.addUpdateRange(0, n * S); buf.needsUpdate = true; }
     },
     clear() { for (const s of pool) { s.on = false; s.follow = null; } mesh.visible = false; geo.instanceCount = 0; },
