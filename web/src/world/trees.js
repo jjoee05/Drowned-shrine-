@@ -47,10 +47,10 @@ export const toGeo = (parts, tint = 1) => { const p = [], n = [], u = [], c = []
 const G = (a, b, t) => a.clone().lerp(b, t);
 export const SPECIES = {
   poplar: { h: 13.5, rad: 0.3, kids: [16, 0], len: [0.17, 0], up: 1.5, leaf: 'broad', card: 1.45, per: 5, cols: [G(P.gold, P.earth, 0.42), G(P.gold, P.leaf, 0.5), G(P.leaf, P.gold, 0.3)], gnarl: 0.05 },
-  maple: { h: 6.6, rad: 0.5, kids: [8, 4], len: [0.82, 0.42], up: 0.16, leaf: 'broad', card: 1.8, per: 7, cols: [G(G(P.gold, P.danger, 0.45), P.earth, 0.4), G(G(P.gold, P.danger, 0.25), P.earth, 0.3), G(P.gold, P.leaf, 0.42)], gnarl: 0.3 },
+  maple: { h: 6.6, rad: 0.5, kids: [8, 4], len: [0.82, 0.42], up: 0.16, leaf: 'broad', card: 2.05, per: 5, cols: [G(G(P.gold, P.danger, 0.45), P.earth, 0.4), G(G(P.gold, P.danger, 0.25), P.earth, 0.3), G(P.gold, P.leaf, 0.42)], gnarl: 0.3 },
   birch: { h: 11, rad: 0.2, kids: [9, 2], len: [0.3, 0.6], up: 0.75, leaf: 'broad', card: 1.3, per: 5, cols: [G(P.leaf, P.gold, 0.3), G(P.leaf, P.grass, 0.4), G(P.leaf, P.grass, 0.15)], gnarl: 0.13 },
-  oak: { h: 9, rad: 0.42, kids: [6, 4], len: [0.55, 0.5], up: 0.35, leaf: 'broad', card: 1.7, per: 7, cols: [G(P.leaf, P.grass, 0.15), G(P.leaf, P.grass, 0.4), G(P.leaf, P.gold, 0.22)], gnarl: 0.24 },
-  gold: { h: 10, rad: 0.4, kids: [6, 4], len: [0.5, 0.5], up: 0.42, leaf: 'broad', card: 1.65, per: 7, cols: [G(P.gold, P.earth, 0.35), G(P.gold, P.leaf, 0.45), G(G(P.gold, P.danger, 0.2), P.earth, 0.3)], gnarl: 0.2 },
+  oak: { h: 9, rad: 0.42, kids: [6, 4], len: [0.55, 0.5], up: 0.35, leaf: 'broad', card: 1.95, per: 5, cols: [G(P.leaf, P.grass, 0.15), G(P.leaf, P.grass, 0.4), G(P.leaf, P.gold, 0.22)], gnarl: 0.24 },
+  gold: { h: 10, rad: 0.4, kids: [6, 4], len: [0.5, 0.5], up: 0.42, leaf: 'broad', card: 1.9, per: 5, cols: [G(P.gold, P.earth, 0.35), G(P.gold, P.leaf, 0.45), G(G(P.gold, P.danger, 0.2), P.earth, 0.3)], gnarl: 0.2 },
   willow: { h: 9.5, rad: 0.5, kids: [7, 3], len: [0.62, 0.42], up: 0.25, leaf: 'strand', card: 3.8, per: 6, cols: [G(P.leaf, P.gold, 0.28), G(P.leaf, P.grass, 0.4), G(P.leaf, P.grass, 0.15)], gnarl: 0.3 },
   pine: { h: 13, rad: 0.36, kids: [15, 0], len: [0.34, 0], up: -0.06, leaf: 'pine', card: 1.75, per: 6, cols: [P.leaf, G(P.leaf, P.grass, 0.3), G(P.leaf, P.moss, 0.6)], gnarl: 0.07 },
   dead: { h: 8, rad: 0.34, kids: [6, 4], len: [0.55, 0.5], up: 0.3, leaf: null, per: 0, gnarl: 0.42 },
