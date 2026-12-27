@@ -14,7 +14,6 @@ static const Fall FALLS[4][14]={
 static float len3(v3 p){ return sqrtf(dot(p,p)); } static float smin(float a,float b,float k){ float h=fmaxf(k-fabsf(a-b),0)/k; return fminf(a,b)-h*h*k*.25f; }
 static float cone(v3 p,v3 a,v3 b,float ra,float rb){ v3 d=sub(b,a),q=sub(p,a); float t=clampf(dot(q,d)/dot(d,d),0,1); return len3(sub(q,mul(d,t)))-(ra+(rb-ra)*t); }
 static float rbox(v3 p,v3 h,float r){ v3 q=V(fmaxf(fabsf(p.x)-h.x,0),fmaxf(fabsf(p.y)-h.y,0),fmaxf(fabsf(p.z)-h.z,0)); return len3(q)+fminf(fmaxf(fabsf(p.x)-h.x,fmaxf(fabsf(p.y)-h.y,fabsf(p.z)-h.z)),0)-r; }
-static float n3(v3 p,int s){ float f=floorf(p.y),t=p.y-f; t=t*t*(3-2*t); return vnoise(p.x+f*17.3f,p.z+f*9.1f,s)*(1-t)+vnoise(p.x+(f+1)*17.3f,p.z+(f+1)*9.1f,s)*t; }
 static int MAT; // 0 stone, 1 ceramic, 2 brass, 3 dark inside
 static float sdHand(v3 p){ float d=cone(p,V(.02f,-1.3f,-.05f),V(0,.05f,0),.40f,.33f); d=smin(d,rbox(sub(p,V(0,.55f,0)),V(.36f,.42f,.06f),.14f),.22f);
   static const float bx[4]={-.40f,-.14f,.12f,.37f},ln[4]={.74f,.95f,.90f,.66f},lean[4]={-.16f,-.03f,.05f,.18f}; for(int i=0;i<4;i++){ v3 a=V(bx[i],1.02f+.05f*(i==1||i==2),.02f); float L=ln[i]; v3 b=add(a,V(lean[i]*L*.5f,L*.44f,.06f)); v3 c=add(b,V(lean[i]*L*.2f,L*.30f,.17f+.03f*i)); v3 e=add(c,V(0,L*.13f,.19f)); float r=.115f-.012f*(i==3); float f=cone(p,a,b,r*1.08f,r); f=smin(f,cone(p,b,c,r*1.04f,r*.9f),.03f); if(i!=2) f=smin(f,cone(p,c,e,r*.93f,r*.72f),.03f); d=smin(d,f,.09f); }
