@@ -49,6 +49,9 @@ export function createBrain(game, kit) {
     const b = game.entities.nearest(e.pos, 2.6 + e.radius, 'build'); if (b && !(best && d < 2.5)) return b; if (best && d < (e.def.aggro ?? 5)) return best;
     const n = e.path[e.leg]; if (e.leg === e.path.length - 1) { const s = game.base.shrine; if (s?.alive) return s; } way.pos.set(n.x, 0, n.z); if (flat(e.pos, way.pos) < 1.8) e.leg = Math.min(e.leg + 1, e.path.length - 1); return way;
   }
+  // Which attack, by weight, among those that fit the distance. Kept apart from update, which runs for everyone every frame and must make no memory.
+  const fits = (a, e, T, d) => (!a.big || e.big > 1.25) && d >= (a.min || 0) && d <= a.max * (e.big || 1) && (!a.when || a.when(e, kit)) && (a.free || e.slot === T), able = [];
+  function begin(e, T, d) { const L = e.def.attacks; let s = 0; able.length = 0; for (const a of L) if (fits(a, e, T, d)) { able.push(a); s += a.weight || 1; } s *= Math.random(); for (const a of able) if ((s -= a.weight || 1) <= 0) { e.act = a.run(e, kit); return; } }
   function update(e, dt) {
     const D = e.def, A = e.anim, I = e.jolt; if (e.freeze > 0) { I.still = Math.max(I.still, e.freeze); e.freeze = 0; } if (I.still > 0) { I.still -= dt; e.mesh.position.x = e.pos.x + Math.sin(I.still * 240) * 0.025; e.mat.userData.u.uHit.value = 1.5; return; } // both bodies stop on contact
     e.age += dt; A.begin(dt); e.hurt = Math.max(0, e.hurt - dt * 6); e.poise = Math.max(0, e.poise - dt * 9); e.cd -= dt; const x0 = e.pos.x, z0 = e.pos.z;
@@ -64,7 +67,7 @@ export function createBrain(game, kit) {
         if (T.team === 'build') { if (d < (D.far ?? D.reach + e.radius) && e.cd <= 0) e.act = (D.siege || D.attacks[0].run)(e, kit); }
         else if (T.kind === 'player') {
           if (e.cd <= 0 && (e.slot === T || kit.crowd(T) < FLOCK)) { e.slot = T; near = 0.5; } // our turn: close in
-          const go = D.attacks.filter((a) => (!a.big || e.big > 1.25) && d >= (a.min || 0) && d <= a.max * (e.big || 1) && (!a.when || a.when(e, kit)) && (a.free || e.slot === T)); if (go.length && e.cd <= 0) { let s = 0; for (const a of go) s += a.weight || 1; s *= Math.random(); for (const a of go) if ((s -= a.weight || 1) <= 0) { e.act = a.run(e, kit); break; } }
+          if (e.cd <= 0) begin(e, T, d);
           if (e.slot !== T) turn = e.side * (D.circle ?? 0.5);
         }
         if (!e.act) {
