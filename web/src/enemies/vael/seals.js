@@ -1,11 +1,11 @@
 // The three seals of phase two: broken towers at the water's edge with stepping stones up to a machine dial. Vael stares at one player; the other wakes the seals by holding Interact.
-// Halfway through the second seal the gaze jumps to the one doing the work, so you have to trade places.
+// Every seal that wakes draws the gaze to whoever woke it, and halfway through the second it jumps early. You keep trading places.
 import * as THREE from 'three';
 import { PALETTE as P, ease, GLOW } from '../../core/art.js';
 import { blueprint, instance } from '../kit/rigger.js';
 import { skin } from '../kit/skin.js';
 import { flat } from '../mob.js';
-const HOLD = 3, REACH = 1.9, TOP = 2.4, DIAL = TOP + 1.75, DZ = -1.35, STEPS = [[0, 2.85, 0.5], [0.6, 2.8, 1.0], [1.2, 2.75, 1.5], [1.8, 2.7, 2.0]].map(([a, r, h]) => ({ x: Math.sin(a) * r, z: Math.cos(a) * r, h, r: 1.0 })), V = new THREE.Vector3(), B = new THREE.Vector3(); let blue = null;
+const HOLD = 4, REACH = 1.9, TOP = 2.4, DIAL = TOP + 1.75, DZ = -1.35, STEPS = [[0, 2.85, 0.5], [0.6, 2.8, 1.0], [1.2, 2.75, 1.5], [1.8, 2.7, 2.0]].map(([a, r, h]) => ({ x: Math.sin(a) * r, z: Math.cos(a) * r, h, r: 1.0 })), V = new THREE.Vector3(), B = new THREE.Vector3(); let blue = null;
 function build(R) {
   const stone = [0.85, 0, 0], brass = [0.42, 1, 0], y = DIAL, z = DZ, up = [0, 0, 1], S = { col: P.stone, col2: P.stoneDark, m: stone, up }; R.bone('root', null, 0, 0, 0); R.bone('dial', 'root', 0, y, z); R.bone('dial2', 'root', 0, y, z);
   // The drum: three courses that have slipped against each other, with a brass band and glyph line between them.
@@ -42,8 +42,8 @@ export function createSeals(b, k) {
         s.mesh.position.y = s.y - (1 - ease.back(up)) * 6; let by = null; if (!s.lit) for (const p of live) if (Math.hypot(p.pos.x - s.x, p.pos.z - s.z) < REACH && p.pos.y > s.y + TOP - 0.5) { if (p === b.gaze) { if (beat && Math.random() < 0.3) k.fx.burst('storm', V.set(s.x, s.y + DIAL, s.z), { count: 0.2, color: 'moon' }); continue; } if (k.game.input.players[p.index].interact.down || p.auto) by = p; else if (!s.told) { s.told = true; k.say('Hold Interact to wake the seal', 3); } }
         if (by) { s.n += dt / HOLD; s.spin += dt * (2 + s.n * 9); if (by.state === 'idle') k.game.combat.setState(by, 'interact'); if (beat) k.fx.burst('heal', V.set(s.x, s.y + TOP + 1, s.z), { count: 0.2 });
           if (!swapped && list.filter((q) => q.lit).length === 1 && s.n > 0.5) { swapped = true; turn(by); k.say('It has seen you. Trade places', 3.5); s.n = 0.5; }
-          if (s.n >= 1) { s.lit = true; k.heal(s.x, s.z, 7); k.fx.burst('heal', V.set(s.x, s.y + DIAL, s.z), { count: 3, scale: 1.6 }); k.fx.ring(V.set(s.x, s.y, s.z), { color: 'safe', radius: 8, life: 0.9 }); b.anim.world('moon', B); V.y += DIAL; k.fx.beam(V, B, { color: 'safe', width: 0.6, life: 0.7 }); S.lit++; b.crack(150); b.hp = Math.max(b.maxHp * 0.5, b.hp - b.maxHp * 0.03); k.game.events.emit('enemies:seal', { lit: list.filter((q) => q.lit).length }); if (list.every((q) => q.lit)) { S.done = true; b.hp = Math.min(b.hp, b.maxHp * 0.5); b.fallFor = 8; k.say('The moon cracks. Strike', 3); } }
-        } else if (!s.lit) s.n = Math.max(0, s.n - dt * 0.08);
+          if (s.n >= 1) { s.lit = true; if (list.some((q) => !q.lit)) turn(by); k.heal(s.x, s.z, 7); k.fx.burst('heal', V.set(s.x, s.y + DIAL, s.z), { count: 3, scale: 1.6 }); k.fx.ring(V.set(s.x, s.y, s.z), { color: 'safe', radius: 8, life: 0.9 }); b.anim.world('moon', B); V.y += DIAL; k.fx.beam(V, B, { color: 'safe', width: 0.6, life: 0.7 }); S.lit++; b.crack(150); b.hp = Math.max(b.maxHp * 0.5, b.hp - b.maxHp * 0.03); k.game.events.emit('enemies:seal', { lit: list.filter((q) => q.lit).length }); if (list.every((q) => q.lit)) { S.done = true; b.hp = Math.min(b.hp, b.maxHp * 0.5); b.fallFor = 8; k.say('The moon cracks. Strike', 3); } }
+        } else if (!s.lit) s.n = Math.max(0, s.n - dt * 0.05);
         s.spin += dt * (s.lit ? 0.8 : 0.1); s.glow += ((s.lit ? 1 : 0.05 + s.n * 0.7) - s.glow) * Math.min(1, dt * 5); s.mat.userData.u.uPulse.value = s.glow; s.bones[1].rotation.z = s.spin * 0.5; s.bones[2].rotation.z = -s.spin; const n = Math.floor(s.n * 12); for (let i = 0; i < 12; i++) if (i < n || s.lit) { const a = i * 0.5236; V.set(Math.cos(a) * 0.92, DIAL + Math.sin(a) * 0.92, DZ + 0.14).applyMatrix4(s.mesh.matrixWorld); k.marks.dot(V, 0.2, P.safe, 1.5); } if (!s.lit) k.marks.dot(V.set(0, DIAL, DZ).applyMatrix4(s.mesh.matrixWorld), 1.1 + Math.sin(k.game.time * 2) * 0.1, P.safe, 0.35);
       }
     },

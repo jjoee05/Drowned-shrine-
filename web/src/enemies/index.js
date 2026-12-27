@@ -2,9 +2,9 @@
 import * as THREE from 'three';
 import { createMarks } from './kit/marks.js'; import { createLinks } from './kit/links.js'; import { createBrain } from './mob.js';
 import { PALETTE } from '../core/art.js'; import { blueprint, instance } from './kit/rigger.js'; import { skin } from './kit/skin.js'; import { animator } from './kit/animator.js';
-import husk from './types/husk.js'; import lanternfox from './types/lanternfox.js'; import bogknight from './types/bogknight.js'; import mirecaller from './types/mirecaller.js'; import wisp from './types/wisp.js'; import brasshound from './types/brasshound.js';
+import husk from './types/husk.js'; import lanternfox from './types/lanternfox.js'; import bogknight, { shieldbearer } from './types/bogknight.js'; import mirecaller from './types/mirecaller.js'; import wisp from './types/wisp.js'; import brasshound, { runner } from './types/brasshound.js'; import siege from './types/siege.js';
 import { VAEL } from './vael/index.js';
-const TYPES = { husk, lanternfox, bogknight, mirecaller, wisp, brasshound, 'boss-stag': VAEL };
+const TYPES = { husk, lanternfox, bogknight, mirecaller, wisp, brasshound, siege, giant: siege, shieldbearer, runner, 'boss-stag': VAEL };
 
 export function create(game) {
   const live = [], blues = {}, spare = {}, fading = []; let encounters = [];
@@ -49,7 +49,7 @@ export function create(game) {
   // Builds every creature this level can call on and draws each once, far below the ground, so nothing is made or compiled in the middle of a fight.
   let warming = 0; const warm = [];
   function prepare() {
-    const L = game.world.level, types = new Set(L.kind === 'home' ? ['husk', 'lanternfox', 'bogknight', 'mirecaller', 'wisp', 'brasshound'] : ['husk']); for (const e of L.encounters) for (const w of e.waves) for (const g of w) types.add(TYPES[g.type] ? g.type : 'husk');
+    const L = game.world.level, types = new Set(L.kind === 'home' ? ['husk', 'lanternfox', 'bogknight', 'mirecaller', 'wisp', 'brasshound', 'siege', 'shieldbearer', 'runner'] : ['husk']); for (const e of L.encounters) for (const w of e.waves) for (const g of w) types.add(TYPES[g.type] ? g.type : 'husk');
     for (const t of types) { const D = TYPES[t]; if (D.boss) { warm.push(D.prepare(game)); continue; } const b = body(t); warm.push(b.mesh); (spare[t] ||= []).push({ ...b, type: t }); } for (const m of warm) { m.position.set(game.players[0].pos.x, -80, game.players[0].pos.z); m.traverse((o) => { o.frustumCulled = false; }); game.scene.add(m); } warming = 4;
   }
   function cool() { for (const m of warm) { m.traverse((o) => { o.frustumCulled = true; }); if (!live.some((e) => e.mesh === m)) game.scene.remove(m); } warm.length = 0; warming = 0; }

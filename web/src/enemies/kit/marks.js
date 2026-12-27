@@ -30,7 +30,7 @@ export function createMarks(game) {
   // follow(out) may move the star with the weapon it warns about.
   function flash(p, size = 1, follow = null, life = 0.35) { const f = flashes.find((q) => q.t >= q.life) || flashes[0]; f.t = 0; f.size = size; f.life = life; f.of = follow; f.p.copy(p); }
   return { mark, cancel, dot, flash, meshes: [dots], begin() { nd = 0; },
-    end(dt) { for (const f of flashes) if (f.t < f.life) { f.t += dt; const k = f.t / f.life; f.of?.(f.p); dot(f.p, f.size * (0.95 - k * 0.45) * Math.min(1, f.t / 0.05), PALETTE.parry, 3.2 * (1 - k * k), 1); }
+    end(dt) { for (const f of flashes) if (f.t < f.life) { f.t += dt; const k = f.t / f.life; f.of?.(f.p); dot(f.p, f.size * (0.95 - k * 0.45) * Math.min(1, f.t / 0.05), PALETTE.parry, 2.3 * (1 - k * k), 1); }
       quad.instanceCount = nd; if (nd) { ap.clearUpdateRanges(); ap.addUpdateRange(0, nd * 4); ap.needsUpdate = true; ac.clearUpdateRanges(); ac.addUpdateRange(0, nd * 4); ac.needsUpdate = true; } dots.visible = nd > 0; },
     clear() { for (const f of flashes) f.t = f.life; nd = 0; quad.instanceCount = 0; } };
 }
