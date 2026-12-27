@@ -20,8 +20,7 @@ export function createMenu(game, base) {
   }
   function place(i) {
     const p = game.players[i], L = game.world.level; if (L.kind !== 'home' || p.downed || p.manning || game.flow.state !== 'home') return null;
-    let node = null, d = 2.9; for (const n of L.buildNodes) { const q = Math.hypot(n.x - p.pos.x, n.z - p.pos.z); if (q < d) { d = q; node = n; } }
-    if (node) { const b = base.buildings.at(node); return b ? { kind: 'building', key: 'b' + node.id, node, building: b } : { kind: 'build', key: 'n' + node.id, node }; }
+    if (base.craft.on(i)) return null; let b = null, d = 2.9; for (const q of base.buildings.built) { const m = Math.hypot(q.at.x - p.pos.x, q.at.z - p.pos.z); if (m < d && Math.abs(q.at.y - p.pos.y) < 1.7) { d = m; b = q; } } if (b) return { kind: 'building', key: 'b' + b.node.id, node: b.node, building: b };
     const w = base.ward.spot(i); if (w) return w; if (!base.raid.active && near(p, L.bell, 2.8)) return { kind: 'bell', key: 'bell' }; if (!base.raid.active && near(p, L.shrine, 6.4)) return { kind: 'heart', key: 'heart' }; return base.raid.active ? null : base.calm.spot(i);
   }
   function fill(i, s) {
@@ -44,12 +43,12 @@ export function createMenu(game, base) {
     update(dt) {
       for (let i = 0; i < 2; i++) {
         const s = place(i), inp = game.input.players[i], key = s?.key || null; if (key !== was[i]) { was[i] = key; if (s?.kind !== 'build') at[i] = 0; } fresh[i] -= dt; if (key !== shown[i] || fresh[i] <= 0 || s?.urgent) { now[i] = fill(i, s); shown[i] = key; fresh[i] = 0.12; } if (!s) now[i] = null;
-        if (!s) { base.buildings.ghost(i, null); reach(i, null); if (inp.next.pressed || inp.prev.pressed) { const k = ORDER.indexOf(api.choice[i]); api.choice[i] = ORDER[(k + (inp.next.pressed ? 1 : ORDER.length - 1)) % ORDER.length]; } continue; }
+        if (!s) { if (base.craft.on(i)) continue; base.buildings.ghost(i, null); reach(i, null); if (inp.build.pressed && !game.players[i].downed && !game.players[i].manning && !game.players[1 - i].downed && game.flow.state === 'home') { base.craft.open(i); continue; } if (inp.next.pressed || inp.prev.pressed) { const k = ORDER.indexOf(api.choice[i]); api.choice[i] = ORDER[(k + (inp.next.pressed ? 1 : ORDER.length - 1)) % ORDER.length]; } continue; }
         if (inp.next.pressed) api.choose(i, 1); if (inp.prev.pressed) api.choose(i, -1); now[i].index = at[i]; const hit = now[i].button === 'interact' ? inp.interact.pressed : inp.build.pressed || (now[i].kind === 'heart' && inp.interact.pressed); if (hit && !(game.players[1 - i].downed && inp.interact.pressed)) api.confirm(i);
         base.buildings.ghost(i, s.kind === 'build' && !base.buildings.at(s.node) ? s.node : null, api.choice[i]);
         if (s.kind === 'build' || s.kind === 'building') { const R = s.building ? stats(s.building.type, s.building.tier, s.building.form).range : BUILDINGS[api.choice[i]].tiers[0].range; if (s.kind === 'build') links(i, s.node, dt); now[i].range = R || 0; reach(i, R ? s.node : null, R); } else reach(i, null);
       }
-    }, prepare(node) { for (let i = 0; i < 2; i++) { reach(i, node, 5); reach(i, null); } }, unload() { was[0] = was[1] = now[0] = now[1] = null; for (let i = 0; i < 2; i++) if (lines[i]) { lines[i].geometry.dispose(); lines[i].material.dispose(); lines[i] = null; } },
+    }, preview(i, node, type, R, dt) { if (!node) { reach(i, null); return; } api.choice[i] = type; links(i, node, dt); reach(i, R ? node : null, R); }, prepare(node) { for (let i = 0; i < 2; i++) { reach(i, node, 5); reach(i, null); } }, unload() { was[0] = was[1] = now[0] = now[1] = null; for (let i = 0; i < 2; i++) if (lines[i]) { lines[i].geometry.dispose(); lines[i].material.dispose(); lines[i] = null; } },
   };
   // Thin lines from what you are about to place to every neighbour it would help, or that would help it.
   const la = new THREE.Vector3(), lb = new THREE.Vector3(), wait = [0, 0];

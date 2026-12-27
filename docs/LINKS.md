@@ -18,3 +18,18 @@ The PM checks this table each time branches are combined. Owners: tick yours in 
 | Class chosen | 8 | 3 rebuilds the model, 4 swaps spells, 7 loads that class's upgrades |
 
 One owner for each reward: **job 7 alone adds essence and scrap.** Others send events.
+
+## Free projects worth using (checked by the PM, 21:45)
+
+Only where they beat what we have. Copy just the files needed, keep the licence text beside them, convert offline, no new package at run time.
+
+| What | From | Licence | For |
+|---|---|---|---|
+| 46 professional body animations: sword, roll, spells, jog, hits, idles | github.com/J-Ponzo/gltf-universal-animation-library (Quaternius) | CC0 | 3, 4 |
+| 40 more body motions, plus dog, dragon, bird, fish, snake, spider rigs with animation | github.com/johnisking/free-3d-game-animations | CC0 | 3, 6, 2 (wildlife) |
+| ez-tree: natural branch growth, many tree kinds, plus rock1-3.glb and three flower .glb files | github.com/dgreenheck/ez-tree, `src/lib`, `src/app/public/models` | MIT | 2 |
+| Real recorded effects: impacts, ambience, magic, interface | github.com/facebookincubator/Meta-open-sound, `corpora/oculus-audio-pack/ogg` (read its ATTRIBUTION.md, take only CC0 ones) | CC0 / CC BY | 9 |
+| 300 designed game sounds as code | github.com/maximilianfeix/plinkfx | CC0 sounds, MIT code | 9 |
+| Photo-scanned paving stones: colour, normal, height, roughness, shade | github.com/struffel/PBR.ONE, `test/test-media/mat-paving-*.jpg` | MIT repository, from ambientCG | 2, 7 |
+
+The texture files inside ez-tree are locked (Git LFS), leave those. Not taken: Jolt and Recast (our levels do not need them), extra post effects (they cost frame time).

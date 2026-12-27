@@ -34,3 +34,15 @@
 **Taking a hit** (`kit/impact.js`): every blow twists the body away and whips the head, heavies (weight 2.4 or knock 8 and up) throw ordinary enemies down, the last blow is a real fall before the light leaves. Give a new type `topple: 'back' | 'side'`, `thick` and a `limp` pose. `node web/src/enemies/dev/hits.mjs husk` films it. `enemies:land{enemy, hard}` is the body hitting the ground.
 
 **Look at it:** `node web/src/enemies/dev/shots.mjs [husk | line | vael | vael-sweep ...]` writes to `shots/enemies/`.
+
+## Great creatures (`roam.js`)
+
+One per level, on the side path to a hidden place, so nobody has to meet it. They never count towards opening the gate, and a beaten one stays beaten until the level is finished.
+
+| Level | Creature | How to avoid it |
+|---|---|---|
+| r1-l1 | The Lantern Mother | she walks the path to 84,-60; stay behind her, or let her pass |
+| r1-l2 | The Stair Warden | asleep beside 48,74; it wakes if you strike it or linger within 4 m |
+| r1-l3 | The Hall Hound | walks the path to 94,-5; wait until it turns |
+
+An ember light grows over its head while it notices you, and it gives up if you run far enough. `game.enemies.roaming` is the creature. Event: `enemies:roused {enemy, name}`. Time the fights with `node web/src/enemies/dev/roam.mjs`.
