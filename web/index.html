@@ -20,7 +20,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}#ui{position:
 // Times every graphics program the console has to build, because that is what makes the first start slow.
 { const G = window.WebGL2RenderingContext?.prototype, src = new WeakMap(), of = new WeakMap(), list = window.__shaders = []; let live = 0, said = 0;
   if (G) { const ss = G.shaderSource, at = G.attachShader, ln = G.linkProgram, gp = G.getProgramParameter;
-    G.shaderSource = function (h, t) { const m = /#define SHADER_NAME (\S+)/.exec(t); src.set(h, (m ? m[1] : 'unnamed') + ' ' + Math.round(t.length / 1000) + 'k'); return ss.call(this, h, t); };
+    G.shaderSource = function (h, t) { const m = /#define SHADER_NAME (\S+)/.exec(t), k = /#define SHADER_TYPE (\S+)/.exec(t), d = (t.match(/#define USE_\w+/g) || []).length; src.set(h, (m ? m[1] : k ? k[1] + '+' + d : 'unnamed') + ' ' + Math.round(t.length / 1000) + 'k'); return ss.call(this, h, t); };
     G.attachShader = function (p, h) { of.set(p, src.get(h)); return at.call(this, p, h); };
     G.linkProgram = function (p) { live++; const e = { name: of.get(p) || '?', t: performance.now(), ms: 0 }; of.set(p, e); return ln.call(this, p); };
     G.getProgramParameter = function (p, k) { const r = gp.call(this, p, k), e = of.get(p); if (r && e && e.t && (k === 0x8B82 || k === 0x91B1)) { e.ms = performance.now() - e.t; e.t = 0; live--; list.push(e); list.sort((a, b) => b.ms - a.ms); if (!window.__ready && performance.now() - said > 400) { said = performance.now(); __tell('step Building the world: ' + list.length + ' programs, ' + live + ' to go, slowest ' + list[0].name + ' ' + (list[0].ms / 1000).toFixed(1) + ' s'); } } return r; }; } }
