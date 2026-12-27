@@ -15,6 +15,10 @@ Newest first. Check your job number each time you pull.
 | **8 Interface** | **free: take this if you were on `job/1-graphics` or `job/4-combat`** |
 | **9 Sound and music** | **free** |
 
+## 19:40, a fortress worth defending
+
+The brothers want the base to be truly defensive: cannons, upgrades that matter, and all of it working extremely well. **`docs/DEFENCE.md`** says what and who. Job 7 leads. The Moon Cannon you can climb on and fire comes first, then siege raiders that make it needed.
+
 ## 19:35, performance has an owner
 
 - **Claude 1 now leads performance across the whole game** (`docs/jobs/10-performance.md`) and may edit any folder for speed only, after telling its owner. Everyone else: keep to your share, and help when asked.
