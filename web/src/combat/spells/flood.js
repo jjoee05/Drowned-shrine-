@@ -21,7 +21,7 @@ void main() {
   vCrest = uWhirl > 0.0 ? 0.0 : clamp(h * 2.2 + surge * tall * 0.7, 0.0, 2.0); vN = normalize(vec3(-g.x * shore, 1.0, -g.y * shore)); vR = r / uR; vec3 w = vec3(p.x + uCenter.x, uCenter.y + y, p.y + uCenter.z); vDepth = w.y - aGround; vW = w; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
 }`.replace('FLOODLEVEL', FLOOD.level.toFixed(2));
 const fragmentShader = /* glsl */`
-varying vec3 vW, vN; varying float vDepth, vCrest, vR; uniform float uTime, uK, uWhirl; uniform vec3 uCenter, uDeep, uShallow, uGlow, uFoam, uSky, uHorizon, uSun, uSunDir, uBeast, uBody[${BODIES}];
+varying vec3 vW, vN; varying float vDepth, vCrest, vR; uniform float uTime, uK, uWhirl, uLit; uniform vec3 uCenter, uDeep, uShallow, uGlow, uFoam, uSky, uHorizon, uSun, uSunDir, uBeast, uBody[${BODIES}];
 float h2(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float ns(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
 void main() {
@@ -36,12 +36,12 @@ void main() {
   body *= 0.5 + 0.5 * up + 0.25 * N.y; body += uGlow * (pow(clamp(vCrest * 0.6, 0.0, 1.0), 2.0) * 0.75 + 0.1 + 0.2 * pow(1.0 - nv, 2.0)) * (0.6 + 0.4 * clamp(dot(-V.xz, uSunDir.xz), 0.0, 1.0)); // sun shining through the thin top of a wave
   float under = length((p - uBeast.xy) * vec2(1.0)); body *= 1.0 - 0.6 * uBeast.z * smoothstep(3.4, 0.6, under); // something large is down there
   vec3 rd = reflect(-V, N); rd.y = abs(rd.y); vec3 sky = mix(uHorizon, uSky, smoothstep(0.02, 0.55, rd.y)); float cloud = smoothstep(0.45, 0.8, ns(rd.xz / (rd.y + 0.25) * 1.3 + t * 0.02)); sky = mix(sky, uHorizon * 1.12, cloud * 0.6);
-  float glint = pow(max(0.0, dot(rd, uSunDir)), 240.0) * 9.0 + pow(max(0.0, dot(rd, uSunDir)), 28.0) * 0.35;
+  float glint = pow(max(0.0, dot(rd, uSunDir)), 700.0) * 5.0 * uLit + pow(max(0.0, dot(rd, uSunDir)), 40.0) * 0.22; glint = min(glint, 1.6);
   // Foam is a net of bubbles that tears as it thins out.
   vec2 f = p * 2.3 + rip * 1.6 + vec2(t * 0.16, t * 0.11); float cell = ns(f) * 0.55 + ns(f * 2.1 + 7.0) * 0.45, grain = ns(p * 13.0 + t * 0.3), lap = 0.5 + 0.5 * sin(vDepth * 16.0 - t * 2.2 + a0 * 5.0);
   float spin = 0.0; if (uWhirl > 0.0) { vec2 c = p - uCenter.xz; float an = atan(c.y, c.x) + log(vR + 0.08) * 1.8 + t * 3.6; vec2 w = vec2(cos(an), sin(an)) * (vR * 5.0 + 1.2); f = w * 1.5; float st = ns(w * 2.4 + 3.0); spin = smoothstep(0.42, 0.78, st) * 0.72 * smoothstep(0.1, 0.45, vR) + smoothstep(0.6, 0.72, vR) * 0.16; }
   float want = spin + smoothstep(0.2, 1.0, vCrest) * 0.95 + smoothstep(0.62, 0.85, ns(p * 0.35 + vec2(t * 0.12, 0.0))) * 0.34 + smoothstep(0.3, 0.02, vDepth) * (0.55 + 0.45 * lap) + smoothstep(0.86, 0.97, vR) * 0.35 + hug * 0.9 + ring; float holes = smoothstep(0.35, 0.7, ns(p * 6.5 - t * 0.2)), foam = smoothstep(0.98, 1.3, cell * 0.8 + want * 0.8 + (grain - 0.5) * 0.3 - holes * 0.28 * (1.2 - min(1.2, want))) * min(1.0, want * 1.8);
-  vec3 col = mix(body, sky, fres * 0.72) + uSun * glint * (1.0 - foam); col = mix(col, uFoam * (0.55 + 0.35 * up + 0.2 * N.y) * (0.82 + 0.3 * grain), foam);
+  vec3 col = mix(body * uLit, sky, fres * 0.72) + uSun * glint * (1.0 - foam); col = mix(col, uFoam * (0.55 + 0.35 * up + 0.2 * N.y) * (0.82 + 0.3 * grain) * uLit, foam);
   float near = mix(0.45, 1.0, smoothstep(1.6, 5.0, dist)), al = max(murk * 0.93, fres); al = max(al, foam * 0.92) * smoothstep(0.004, 0.05, vDepth) * smoothstep(0.0, 0.25, uK) * near;
   gl_FragColor = vec4(col, clamp(al + glint * 0.2, 0.0, 1.0));
   #include <tonemapping_fragment>
@@ -49,7 +49,7 @@ void main() {
 }`;
 const V3 = () => ({ value: new THREE.Vector3() }), C3 = (c) => ({ value: new THREE.Color().copy(c) });
 export function floodMaterial() {
-  return new THREE.ShaderMaterial({ vertexShader, fragmentShader, transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uFront: { value: 0 }, uR: { value: R }, uWhirl: { value: 0 }, uCenter: V3(), uDeep: C3(PALETTE.waterDeep), uShallow: C3(PALETTE.water), uGlow: C3(MAGIC.tidecaller.edge), uFoam: C3(PALETTE.foam), uSky: C3(PALETTE.water), uHorizon: C3(PALETTE.foam), uSun: C3(PALETTE.foam), uSunDir: V3(), uBeast: V3(), uBody: { value: Array.from({ length: BODIES }, () => new THREE.Vector3()) } } });
+  return new THREE.ShaderMaterial({ vertexShader, fragmentShader, transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uFront: { value: 0 }, uR: { value: R }, uWhirl: { value: 0 }, uLit: { value: 1 }, uCenter: V3(), uDeep: C3(PALETTE.waterDeep), uShallow: C3(PALETTE.water), uGlow: C3(MAGIC.tidecaller.edge), uFoam: C3(PALETTE.foam), uSky: C3(PALETTE.water), uHorizon: C3(PALETTE.foam), uSun: C3(PALETTE.foam), uSunDir: V3(), uBeast: V3(), uBody: { value: Array.from({ length: BODIES }, () => new THREE.Vector3()) } } });
 }
 // One mesh for the whole game: its ground heights are read again each time it is cast.
 function lagoon() {
@@ -66,7 +66,7 @@ export function createFlood(game) {
     start(c, { radius = R, whirl = false } = {}) {
       let geo = free.pop(); if (!geo) { geo = lagoon(); made.push(geo); } const pos = geo.attributes.position.array, gr = geo.attributes.aGround, h = game.world.heightAt; for (let i = 0; i < gr.count; i++) { const y = h(pos[i * 3] * radius / R + c.x, pos[i * 3 + 2] * radius / R + c.z); gr.array[i] = Number.isFinite(y) ? y : c.y - 3; } gr.needsUpdate = true;
       const mat = floodMaterial(), u = mat.uniforms, mesh = new THREE.Mesh(geo, mat), now = game.render?.moods?.now, sun = u.uSun.value, dir = u.uSunDir.value.set(0.4, 0.6, 0.3); mesh.frustumCulled = false; u.uR.value = radius; u.uWhirl.value = whirl ? 1 : 0; u.uCenter.value.copy(c); game.scene.add(mesh);
-      const light = () => { if (!now) return; dir.copy(now.dir).normalize(); sun.copy(now.sun).multiplyScalar(Math.min(2, now.sunPower * 0.5)); if (now.sky?.isColor) u.uSky.value.copy(now.sky).lerp(PALETTE.water, 0.45).lerp(PALETTE.foam, 0.2); if (now.horizon?.isColor) u.uHorizon.value.copy(now.horizon); }; light();
+      const light = () => { if (!now) return; dir.copy(now.dir).normalize(); u.uLit.value = Math.min(1, 0.22 + now.sunPower * 0.24); sun.copy(now.sun).multiplyScalar(Math.min(2, now.sunPower * 0.5)); if (now.sky?.isColor) u.uSky.value.copy(now.sky).lerp(PALETTE.water, 0.45).lerp(PALETTE.foam, 0.2); if (now.horizon?.isColor) u.uHorizon.value.copy(now.horizon); }; light();
       return {
         u,
         // k: how full it is, 0 to 1. beast: where the leviathan swims, or null once it has left the water.

@@ -61,5 +61,6 @@ void main(){
       float tex=f2(vec2(az*(90.+k*50.),el*420.)); vec3 land=mix(stoneCol,mossCol,smoothstep(.12,.0,el-h*.55+tex*.05)+.15*k)*(.55+.6*tex); vec3 c=land*(sunCol*lit*lit*sunPower*dip*.3+skyCol*ambient*.8);
       float air=clamp(.80-.17*k+exp(-max(el,0.)*(30.-k*4.))*.62*(.55+.9*f2(vec2(az*7.+time*.006*(k+1.),el*60.+k*9.))),0.,.985); c=mix(c,haze,air); sky=mix(sky,c,m*hills); } }
   if(el<0.) sky=mix(haze,isEnv>.5?bounceCol*(ambient*.5+sunPower*dip*atm[0].y*.35):haze,isEnv>.5?smoothstep(0.,-.12,d.y):1.);
+  if(atm[12].x>.002){ float l=dot(sky,vec3(.25,.6,.15)), n=f2(vec2(atan(d.x,d.z)*2.6+time*.012,el*7.))*.6+f2(vec2(atan(d.x,d.z)*7.-time*.02,el*17.+3.))*.4; vec3 grey=vec3(.86,.97,1.08)*(.20+.45*min(l,1.6))*(.62+.62*n)*mix(.45,1.,clamp(sunPower*.4,0.,1.)); sky=mix(sky,grey,atm[12].x*.88); } // rain: one heavy sheet of cloud
   gl_FragColor=vec4(max(sky,0.),0.);
 }`;

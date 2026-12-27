@@ -31,13 +31,13 @@ const copy = (a) => { const o = { ...a, dir: a.dir.clone() }; for (const k of CO
 export function createMoods() {
   const now = copy(full.day), from = copy(full.day); let to = full.day, t = 1;
   const api = { disc: new THREE.Vector3(0, 0.3, -0.95).normalize(), name: 'day', from: 'day', progress: 1, flip: 1, now, dip: 1, changing: false, version: 0, SECONDS: 2 };
-  const write = () => {
-    const f = now.fog, s = now.sun;
+  let wet = 0; const write = () => { // wet: rain dims the sun and greys the air
+    const f = now.fog, s = now.sun, g = 1 - 0.62 * wet, grey = (f.r * 0.3 + f.g * 0.6 + f.b * 0.1) * 0.9, k = 1 - wet * 0.75;
     atm[0] = now.dir.x; atm[1] = now.dir.y; atm[2] = now.dir.z;
-    const glow = 0.34 * now.sunPower * api.dip / 3.4; atm[4] = s.r * glow; atm[5] = s.g * glow; atm[6] = s.b * glow; atm[7] = now.mie;
-    const a = now.air; atm[8] = f.r * a; atm[9] = f.g * a; atm[10] = f.b * a; atm[11] = now.fogDensity;
+    const glow = g * 0.34 * now.sunPower * api.dip / 3.4; atm[4] = s.r * glow; atm[5] = s.g * glow; atm[6] = s.b * glow; atm[7] = now.mie;
+    const a = now.air; atm[8] = (f.r * k + grey * 0.88 * (1 - k)) * a; atm[9] = (f.g * k + grey * 0.98 * (1 - k)) * a; atm[10] = (f.b * k + grey * 1.08 * (1 - k)) * a; atm[11] = now.fogDensity * (1 + 0.7 * wet);
     atm[12] = now.low; atm[13] = -1; atm[14] = 6; atm[15] = 0.985;
-    atm[27] = now.cloudShadow; atm[31] = now.sunPower * api.dip;
+    atm[27] = now.cloudShadow; atm[31] = now.sunPower * api.dip * g;
     atm[49] = now.foe; atm[36] = s.r; atm[37] = s.g; atm[38] = s.b;
   };
   api.set = (name, seconds = 2) => {
@@ -57,6 +57,7 @@ export function createMoods() {
     if (api.flip < 0) now.dir.x *= -1; // the same sky, mirrored, for a place whose entrance would lie in shade
     write();
   }
+  api.rain = (w) => { if (w < 0.002) w = 0; if (w === wet) return; wet = w; write(); }; Object.defineProperty(api, 'grey', { get: () => 1 - 0.62 * wet });
   api.update = (dt) => { if (t >= 1) return false; t = Math.min(1, t + dt / api.SECONDS); blend(t); api.changing = t < 1; return true; };
   // Hangs the moon over the way forward: from where players enter toward the way out.
   api.aimMoon = (x, z, height = 0.25) => { const l = Math.hypot(x, z) || 1; api.disc.set(x / l, height, z / l).normalize(); };
