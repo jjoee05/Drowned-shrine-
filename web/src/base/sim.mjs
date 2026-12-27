@@ -1,7 +1,7 @@
 // node web/src/base/sim.mjs [--economy] [--nights=6]   Plays raids with careless and thoughtful bases, many times each, using the game's own tables.
 // It is a model: raiders walk real paths, stop at buildings, and two average players run to trouble. It cannot judge how a fight feels.
 import { BUILDINGS, SHRINE, spent } from './data.js';
-import { plan, ROSTER, BREATH, RISE, AURA } from './raidplan.js';
+import { plan, ROSTER, BREATH, RISE, AURA, RUN } from './raidplan.js';
 import { REGIONS, ALL_UPGRADES, START_SCRAP } from './economy.js';
 const arg = (n, d) => { const a = process.argv.find((q) => q.startsWith('--' + n)); return a ? +(a.split('=')[1] ?? 1) : d; };
 const NODES = [[-7.5, -8.5], [7.5, -8.5], [-11.5, 3], [11.8, 1], [-7, 11.5], [9, 13], [-17, -9], [17, -8.5], [-19, 5], [19.5, 7], [-3.5, 20.5], [5, 25], [-24, -11.5], [24, -10.5]];
@@ -25,12 +25,12 @@ export function raid(n, layout, skill = 'average', seed = 1) {
     t += dt; hush -= dt;
     if (wave > 0 && wave < 6 && !foes.length && !queue.length) next = Math.min(next, t + BREATH);
     if (wave < 6 && t >= next) { const w = W.waves[wave++]; for (const q of w.spawns) queue.push({ ...q, at: t + q.t }); if (w.champion) queue.push({ ...w.champion, champ: true, at: t + 4 }); if (w.surprise === 'hush') hush = 14; next = wave < 6 ? t + (W.waves[wave].at - w.at) : 1e9; }
-    for (let i = queue.length - 1; i >= 0; i--) if (queue[i].at <= t) { const q = queue.splice(i, 1)[0], R = ROSTER[q.type], p = PATHS[q.path]; foes.push({ x: p[0][0] + rnd() * 2, z: p[0][1] + rnd() * 2, p, leg: 1, hp: (q.champ ? q.hp : R.hp) * W.tough, dps: q.champ ? q.dps : R.dps, v: R.speed * (q.champ ? 0.75 : 1), slow: 0, k: 1, far: R.far, champ: q.champ, burn: 0, cd: rnd() }); }
+    for (let i = queue.length - 1; i >= 0; i--) if (queue[i].at <= t) { const q = queue.splice(i, 1)[0], R = ROSTER[q.type], p = PATHS[q.path]; foes.push({ x: p[0][0] + rnd() * 2, z: p[0][1] + rnd() * 2, p, leg: 1, hp: (q.champ ? q.hp : R.hp) * W.tough, dps: q.champ ? q.dps : R.dps, v: R.speed * (q.champ ? 0.75 : q.runner ? RUN : 1), slow: 0, k: 1, far: R.far, run: q.runner, champ: q.champ, burn: 0, cd: rnd() }); }
     for (const f of foes) {
       const v = f.v * (f.slow > 0 ? f.k : 1); f.slow -= dt; if (f.burn > 0) { f.burn -= dt; f.hp -= f.burnBy * dt; } const reach = f.far ? 7 : 1.6;
       let tgt = null, bd = 1e9; for (const b of B) { if (b.hp <= 0 || b.low) continue; const d = hyp(b.x - f.x, b.z - f.z) - b.r; if (d < 4 + (f.far ? 3 : 0) && d < bd) { bd = d; tgt = b; } } const ds = hyp(f.x, f.z) - 1.5; if (ds < Math.min(bd, 5)) { bd = ds; tgt = shrine; }
       let man = null; for (const m of men) if (!m.down) { const d = hyp(m.x - f.x, m.z - f.z); if (d < 4 && (!man || d < man.d)) man = { m, d }; }
-      if (man && (!tgt || rnd() < 0.5)) { f.cd -= dt; if (man.d < reach + 0.6 && f.cd <= 0) { f.cd = 1.8; if (rnd() > P.dodge && t > man.m.safe) { man.m.hp -= f.dps * 1.8; man.m.safe = t + 0.5; } } else if (man.d > reach) { f.x += (man.m.x - f.x) / man.d * v * dt; f.z += (man.m.z - f.z) / man.d * v * dt; } continue; }
+      if (man && !f.run && (!tgt || rnd() < 0.5)) { f.cd -= dt; if (man.d < reach + 0.6 && f.cd <= 0) { f.cd = 1.8; if (rnd() > P.dodge && t > man.m.safe) { man.m.hp -= f.dps * 1.8; man.m.safe = t + 0.5; } } else if (man.d > reach) { f.x += (man.m.x - f.x) / man.d * v * dt; f.z += (man.m.z - f.z) / man.d * v * dt; } continue; }
       const q = tgt || { x: f.p[f.leg][0], z: f.p[f.leg][1], way: true }, dx = q.x - f.x, dz = q.z - f.z, d = hyp(dx, dz) || 1;
       if (q.way) { if (d < 1.5) f.leg = Math.min(f.leg + 1, f.p.length - 1); } else if (d < reach + q.r) { q.hp -= f.dps * dt; if (q.T?.thorns) f.hp -= q.T.thorns * dt * 0.7; continue; }
       f.x += dx / d * v * dt; f.z += dz / d * v * dt;

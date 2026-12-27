@@ -4,7 +4,7 @@ import { damp } from '../core/art.js';
 import { bake } from './kit.js';
 import { hound } from './models.js';
 import { instanced } from './pools.js';
-const MAX = 18, M = new THREE.Matrix4(), L = new THREE.Matrix4(), W = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P = new THREE.Vector3(), S = new THREE.Vector3(), LEGS = [[0.13, 0.72, 0.38, 0], [-0.13, 0.72, 0.38, 2.6], [0.12, 0.72, -0.42, 3.4], [-0.12, 0.72, -0.42, 0.8]];
+const MAX = 18, M = new THREE.Matrix4(), L = new THREE.Matrix4(), W = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P = new THREE.Vector3(), S = new THREE.Vector3(), LEGS = [[0.1, 0.76, 0.36, 0], [-0.1, 0.76, 0.36, 2.6], [0.085, 0.78, -0.46, 3.4], [-0.085, 0.78, -0.46, 0.8]];
 export function createHounds(game, base) {
   const pack = []; let body = null, leg = null; const fx = () => game.combat.fx;
   function ready() { if (body) return; const h = hound(); body = instanced(bake(h.body, { shade: 0 }), base.surfaces, MAX, base.root, false); leg = instanced(bake(h.leg, { shade: 0 }), base.surfaces, MAX * 4, base.root, false); }
@@ -15,6 +15,7 @@ export function createHounds(game, base) {
     pack, drop(b) { for (let i = pack.length - 1; i >= 0; i--) if (pack[i].b === b) { hide(pack[i]); pack.splice(i, 1); } },
     update(dt, power) {
       for (const b of base.buildings.built) if (b.type === 'kennel' && b.ready && !b.ruined) { const want = base.buildings.tierOf(b).hounds; let have = 0; for (const h of pack) if (h.b === b) have++; if (have < want) call(b, have); }
+      const skin = body && base.surfaces.get('ghost').uniforms; if (skin) skin.t.value = game.time;
       for (const h of pack) {
         const T = base.buildings.tierOf(h.b); h.size = damp(h.size, power > 0.5 ? 1 : 0, 4, dt); h.cd -= dt; h.think -= dt; if (h.think <= 0 || (h.foe && !h.foe.alive)) { h.think = 0.5; h.foe = null; if (base.raid.active) hunt(h, T); }
         const a = h.b.yaw + (h.k - (T.hounds - 1) / 2) * 0.55 + Math.sin(game.time * 0.2 + h.k) * 0.5, tx = h.foe ? h.foe.pos.x : h.b.at.x + Math.sin(a) * 2.6, tz = h.foe ? h.foe.pos.z : h.b.at.z + Math.cos(a) * 2.6, dx = tx - h.x, dz = tz - h.z, d = Math.hypot(dx, dz), stop = h.foe ? h.foe.radius + 1.1 : 0.4, go = d > stop && power > 0.5 ? (h.foe ? 9.5 : 2.2) : 0; h.run = damp(h.run, go, 7, dt);

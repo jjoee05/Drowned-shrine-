@@ -11,7 +11,7 @@ export function createMenu(game, base) {
   const buildItems = () => ORDER.map((id) => { const B = BUILDINGS[id]; return item(id, B.name, B.role, B.tiers[0].cost, 'scrap', { hint: B.hint, gives: B.tiers[0].gives }); });
   function buildingItems(b) {
     const B = BUILDINGS[b.type], T = B.tiers[b.tier], c = base.buildings.repairCost(b), out = [];
-    if (c) out.push(item('repair', b.ruined ? 'Raise again' : 'Repair', 'Back to full strength', c, 'scrap')); if (T && !b.ruined) out.push(item('upgrade', 'Upgrade', T.gives, T.cost, 'scrap', { ok: D().scrap >= T.cost && b.ready })); out.push(item('sell', 'Take down', `Returns ${base.buildings.sellValue(b)} scrap`, 0)); return out;
+    if (c) out.push(item('repair', b.ruined ? 'Raise again' : 'Repair', 'Back to full strength', c, 'scrap')); if (T && !b.ruined) out.push(item('upgrade', 'Upgrade', T.gives, T.cost, 'scrap', { ok: D().scrap >= T.cost && b.ready })); if (!out.length) out.push({ id: 'rest', name: b.ready ? 'Fully grown' : 'Rising', text: b.ready ? B.tiers[b.tier - 1].gives : 'Stand back', cost: 0, currency: null, ok: false, why: B.hint }); const sure = game.time < b.sure; out.push(item('sell', sure ? 'Press again to take it down' : 'Take down', `Returns ${base.buildings.sellValue(b)} scrap`, 0)); return out;
   }
   function heartItems(i) {
     const p = game.players[i], set = game.combat.UPGRADES?.[p.classId] || {}, mine = D().upgrades[i], out = [];
@@ -22,7 +22,7 @@ export function createMenu(game, base) {
     const p = game.players[i], L = game.world.level; if (L.kind !== 'home' || p.downed || game.flow.state !== 'home') return null;
     let node = null, d = 2.9; for (const n of L.buildNodes) { const q = Math.hypot(n.x - p.pos.x, n.z - p.pos.z); if (q < d) { d = q; node = n; } }
     if (node) { const b = base.buildings.at(node); return b ? { kind: 'building', key: 'b' + node.id, node, building: b } : { kind: 'build', key: 'n' + node.id, node }; }
-    if (!base.raid.active && near(p, L.bell, 2.8)) return { kind: 'bell', key: 'bell' }; if (!base.raid.active && near(p, L.shrine, 4.6)) return { kind: 'heart', key: 'heart' }; return base.raid.active ? null : base.calm.spot(i);
+    if (!base.raid.active && near(p, L.bell, 2.8)) return { kind: 'bell', key: 'bell' }; if (!base.raid.active && near(p, L.shrine, 6.4)) return { kind: 'heart', key: 'heart' }; return base.raid.active ? null : base.calm.spot(i);
   }
   function fill(i, s) {
     if (!s) return null; const m = cache[i]; m.kind = s.kind; m.node = s.node || null; m.building = s.building || null; m.button = 'build'; m.tier = 0; m.hp = null;
@@ -38,7 +38,7 @@ export function createMenu(game, base) {
     choose(i, step) { const m = now[i]; if (!m?.items.length) return; at[i] = (at[i] + step + m.items.length) % m.items.length; if (m.kind === 'build') api.choice[i] = m.items[at[i]].id; game.events.emit('base:choose', { player: game.players[i], menu: m, index: at[i] }); },
     confirm(i) {
       const m = now[i], q = m?.items[at[i]], p = game.players[i]; if (!q) return false; let ok = false;
-      if (q.ok || m.kind === 'building') { if (m.kind === 'build') ok = base.place(m.node, q.id); else if (m.kind === 'building') ok = base.buildings[q.id]?.(m.building); else if (m.kind === 'bell') ok = base.startRaid(); else if (q.path) ok = buy(i, q); else if (q.relic) ok = base.relics.wear(i, q.id.slice(6)); else ok = base.calm.act(i, q.id); }
+      if (q.ok || m.kind === 'building') { if (m.kind === 'build') ok = base.place(m.node, q.id); else if (m.kind === 'building') { const b = m.building; if (q.id === 'sell' && !(game.time < b.sure)) { b.sure = game.time + 2.5; ok = true; } else ok = base.buildings[q.id]?.(b); } else if (m.kind === 'bell') ok = base.startRaid(); else if (q.path) ok = buy(i, q); else if (q.relic) ok = base.relics.wear(i, q.id.slice(6)); else ok = base.calm.act(i, q.id); }
       if (ok) { if (p.state === 'idle' || p.state === 'run') game.combat.setState?.(p, m.kind === 'build' || m.kind === 'building' ? 'build' : 'interact'); game.input.rumble(i, 0.4, 70); } else game.events.emit('base:refused', { player: p, item: q }); return !!ok;
     },
     update(dt) {
