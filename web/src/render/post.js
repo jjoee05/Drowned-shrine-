@@ -41,7 +41,7 @@ void main(){ float z=viewZ(uv0); vec4 s=texture2D(tex,uv0); vec3 c=max(s.rgb,0.)
   if(aoOn>.5){ float o=lowRes(aoTex,aoPx,z,0.).r; float l=dot(c,vec3(.3,.6,.1)); o=mix(o,1.,clamp(s.a,0.,1.)); o=mix(o,1.,smoothstep(.5,2.5,l)*.5); c*=mix(mix(vec3(.10,.14,.20),vec3(1.),o),vec3(o),.55); }
   if(shOn>.5) c+=lowRes(shaftTex,shPx,z,1.).rgb;
   c*=mix(1.,.42,clamp(s.a,0.,1.)); vec3 b=texture2D(bloomTex,uv0).rgb; c+=b*bloom; c*=exposure;
-  float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,sat); vec3 st=shadowTint/dot(shadowTint,vec3(.2126,.7152,.0722)), ht=highTint/dot(highTint,vec3(.2126,.7152,.0722)); c*=mix(mix(vec3(1.),st,.30),mix(vec3(1.),ht,.35),smoothstep(.02,.65,l));
+  float l=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(l),c,sat); vec3 st=shadowTint/dot(shadowTint,vec3(.2126,.7152,.0722)), ht=highTint/dot(highTint,vec3(.2126,.7152,.0722)); c*=mix(mix(vec3(1.),st,.48),mix(vec3(1.),ht,.35),smoothstep(.02,.65,l));
   vec2 q=uv0-.5; q.x*=.82; float vg=1.-vignette*smoothstep(.12,.52,dot(q,q)*1.35); c*=vg; c=aces(c*1.0); c=pow(c,vec3(contrast))*mix(1.,1.03,contrast-1.);
   c=mix(c*12.92,1.055*pow(max(c,1e-5),vec3(1./2.4))-.055,step(.0031308,c)); float n=ign(gl_FragCoord.xy+fract(time)*61.); c+=(n-.5)/170.; gl_FragColor=vec4(c,dot(c,vec3(.299,.587,.114))); }`;
 const FXAA = /* glsl */`varying vec2 uv0; uniform sampler2D tex; uniform vec2 px;
