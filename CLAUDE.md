@@ -1,14 +1,18 @@
 # The Drowned Shrine: read this first
 
-A two-player split-screen fantasy game for Xbox Series S, built in Three.js by several Claude sessions at once. Two brothers own it. One session is the project manager (PM). You are probably one of the seven builders.
+A two-player split-screen fantasy game for Xbox Series S, built in Three.js by several Claude sessions at once. Two brothers own it. One session is the project manager (PM). You are probably one of the builders.
 
 **Deadline: midnight tonight, UK time (27 December). Use all of it.** See `docs/SCHEDULE.md`.
 
-Read in this order: this file, `docs/ART.md`, `docs/DESIGN.md`, `docs/CONTRACTS.md`, `docs/SCHEDULE.md`, then your own brief in `docs/jobs/`. Each time you pull, read `docs/NOTES.md`.
+Read in this order: this file, `docs/ART.md`, `docs/DESIGN.md`, `docs/CONTRACTS.md`, `docs/STORY.md` (how the parts connect), `docs/SCHEDULE.md`, then your own brief in `docs/jobs/`. Each time you pull, read `docs/NOTES.md`.
+
+## Working with the PM
+
+The PM checks how everything fits and gives direction through `docs/NOTES.md` and comments on pull requests. **At least every 20 minutes, and before every push:** `git fetch`, then `git show origin/main:docs/NOTES.md`. Do what is listed for your job before starting anything new. One Claude per job: if someone has already pushed work on yours, stop and take a free one from the list at the top of NOTES.md.
 
 ## Rules that stop us breaking each other's work
 
-1. **Edit only the folder your brief gives you.** `web/src/core/`, `web/src/ui/`, `web/vendor/`, `docs/` and `tools/` belong to the PM.
+1. **Edit only the folder your brief gives you.** `web/src/core/`, `web/vendor/`, `docs/` and `tools/` belong to the PM.
 2. Need something changed elsewhere? Add it to your pull request under "Requests for the PM". Until it lands, work around it inside your folder.
 3. **You have push access, so use it.** Push your branch to GitHub yourself after every working improvement, at least every 30 minutes. Never hand code back in chat for the brothers to upload, and never leave finished work only on your machine. Do not push straight to `main` and never force-push.
    - Open a pull request to `main` as soon as you have a first improvement. If `gh pr create` is refused, use `gh api repos/jjoee05/Drowned-shrine-/pulls -f title='Job N: what changed' -f head='<your branch>' -f base=main -f body='...'`.

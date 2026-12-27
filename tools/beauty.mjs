@@ -10,9 +10,9 @@ const SHOTS = {
   'classes-a': { scene: 'home', classes: ['stormbinder', 'bonesinger'], yaw: 2.7, pitch: 0.08, dist: 3.4 }, 'classes-b': { scene: 'home', classes: ['glasswright', 'tidecaller'], yaw: 2.7, pitch: 0.08, dist: 3.4 },
 };
 const only = process.argv[2]; mkdirSync('shots/beauty', { recursive: true });
-const s = await serve(8124), b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const s = await serve(0), b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await b.newPage({ viewport: { width: 1280, height: 720 } }); let bad = 0; page.on('pageerror', (e) => { bad++; console.log('ERROR', e.message); });
-await page.goto('http://localhost:8124/?test=1'); await page.waitForFunction(() => window.__ready, null, { timeout: 120000 });
+await page.goto(`http://localhost:${s.address().port}/?test=1`); await page.waitForFunction(() => window.__ready, null, { timeout: 120000 });
 for (const [name, o] of Object.entries(SHOTS)) {
   if (only && !name.includes(only)) continue;
   const cost = await page.evaluate(async (o) => {

@@ -2,10 +2,10 @@
 import { createRequire } from 'node:module'; import { execSync } from 'node:child_process'; import { mkdirSync } from 'node:fs'; import { serve } from './serve.mjs';
 const need = createRequire(import.meta.url); let pw; try { pw = need('playwright'); } catch { pw = need(execSync('npm root -g').toString().trim() + '/playwright'); }
 const shots = process.argv.includes('--shots'); if (shots) mkdirSync('shots', { recursive: true });
-const s = await serve(8123), b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const s = await serve(0), b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const page = await b.newPage({ viewport: { width: 960, height: 540 } }), errors = [];
 page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && !/favicon|404/.test(m.text()) && errors.push(m.text()));
-await page.addInitScript(() => { try { localStorage.clear(); } catch {} }); await page.goto('http://localhost:8123/?test=1'); await page.waitForFunction(() => window.__ready, null, { timeout: 60000 });
+await page.addInitScript(() => { try { localStorage.clear(); } catch {} }); await page.goto(`http://localhost:${s.address().port}/?test=1`); await page.waitForFunction(() => window.__ready, null, { timeout: 60000 });
 const snap = async (n) => { if (!shots) return; await page.evaluate(() => { const g = __game; for (let i = 0; i < 3; i++) g.step(1 / 60); g.render.frame(g.cameras.views(), 1 / 60); }); await page.screenshot({ path: `shots/${n}.png` }); };
 await page.evaluate(() => { __game.manual = true; }); await snap('title');
 // Jobs may add a solver at puzzle.solve() and it is used here; without one the players are put where the plates are.
