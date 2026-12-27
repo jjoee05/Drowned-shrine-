@@ -30,7 +30,7 @@ float h3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x *
 float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
 void main() {
   float t = vInfo.x, k = vInfo.y, st = vInfo.z, seed = vInfo.w * 17.0, u = vUv.x * 6.2831853, v = vUv.y; vec3 dx = dFdx(vW), dy = dFdy(vW), view = cameraPosition - vW; float dist = length(view); view /= dist; vec3 n = normalize(cross(dx, dy)); if (dot(n, view) < 0.0) n = -n;
-  float near = smoothstep(0.7, 2.8, dist), fr = pow(1.0 - clamp(dot(n, view), 0.0, 1.0), 2.0);
+  float near = smoothstep(0.55, 2.3, dist), fr = pow(1.0 - clamp(dot(n, view), 0.0, 1.0), 2.0);
   // Everything streams: round the form, up it, or both, at its own speed.
   float tw = u + vSpin * uTime, coil = k > 2.5 && k < 3.5 ? v * 5.0 : k > 6.5 ? v * 3.0 : k > 4.5 ? -log(v + 0.06) * (k > 5.5 ? 2.2 : 2.6) : 0.0; float along = k < 0.5 ? v * 2.6 - uTime * 7.0 : k < 1.5 ? v * 3.0 - t * 5.0 : k < 2.5 ? v * 3.0 : k < 3.5 ? v * 4.0 - uTime * 3.0 : k < 4.5 ? v * 2.5 : k < 5.5 ? v * 5.0 + uTime * 1.6 : v * 3.0;
   float ang = tw + coil, rad = (k < 0.5 ? 1.3 : k > 3.5 && k < 4.5 ? 0.0 : 2.0) * (st > 0.5 && st < 1.5 ? clamp(vSize * 0.42, 1.0, 2.6) : 1.0); if (st > 0.5 && st < 1.5) along *= clamp(vSize * 0.3, 1.0, 2.0); vec3 q = k > 3.5 && k < 4.5 ? vec3(vUv.x * 5.0 - uTime * 4.0, v * 7.0, seed) : vec3(cos(ang) * rad + seed, sin(ang) * rad, along);
