@@ -15,20 +15,20 @@ const EDGE = {
   },
   cliff: (x, z, d0, H, W, s) => {
     const d = Math.max(0, d0 - 2.6 * sm(0.4, 3, d0) * (1 - Math.abs(fbm(x * 0.13 + 7, z * 0.13, { seed: s + 11, octaves: 3 }) * 2 - 1) * 1.9));
-    const n = fbm(x * 0.022, z * 0.022, { seed: s, octaves: 3 }), up = sm(0.47, 0.53, n), r = fbm(x * 0.12, z * 0.12, { seed: s + 3, octaves: 4 });
+    const n = fbm(x * 0.022, z * 0.022, { seed: s, octaves: 3 }), up = sm(0.53, 0.59, n), r = fbm(x * 0.12, z * 0.12, { seed: s + 3, octaves: 4 });
     const e = sm(0.3, 2.6 + r * 3, d), step2 = sm(6 + r * 5, 9 + r * 6, d), drop = mix(H, Math.max(W - 2, H - 15 - 5 * r), e), rise = H + e * (5.5 + 3 * r) + step2 * (6 + 6 * r) + sm(18, 50, d) * 16 * r;
     // shelves: the face steps back every few metres, unevenly, so it has ledges to catch light, moss and trees
     const f = mix(drop, rise, up), q = f / 2.7 + fbm(x * 0.05, z * 0.05, { seed: s + 21, octaves: 2 }) * 1.7, w = q - Math.floor(q), led = (Math.floor(q) + sm(0.5, 1, w) - q) * 2.7; return f + led * 0.82 * sm(0.8, 3.2, d) * (1 - sm(20, 34, d));
   },
   hall: (x, z, d0, H, W, s) => { const d = Math.max(0, d0 - 1.7 * sm(0.5, 2, d0) * fbm(x * 0.3, z * 0.3, { seed: s + 11, octaves: 3 })); return H + sm(0.6, 2.4, d) * 17 + (fbm(x * 0.15, z * 0.15, { seed: s, octaves: 3 }) - 0.5) * sm(1, 3, d) * 3; },
-  pool: (x, z, d, H, W, s) => { const r = fbm(x * 0.05, z * 0.05, { seed: s, octaves: 4 }); return H + sm(1, 7, d) * (0.9 + r * 1.2) + sm(9, 40, d) * 20 * r * (1 - Math.exp(-(x * x) / 1400) * (z < 0 ? 1 : 0.6)) - (z < 0 ? sm(7, 26, d) * Math.exp(-(x * x) / 1400) * 5 : 0); },
+  pool: (x, z, d, H, W, s) => { const r = fbm(x * 0.05, z * 0.05, { seed: s, octaves: 4 }); return H + sm(1, 7, d) * (0.9 + r * 1.2) + sm(9, 40, d) * 9 * r * (1 - Math.exp(-(x * x) / 1400) * (z < 0 ? 1 : 0.6)) - (z < 0 ? sm(7, 26, d) * Math.exp(-(x * x) / 1400) * 5 : 0); },
 };
 
 export function createField(L) {
   const A = Object.entries(L.areas).map(([id, a]) => ({ id, ...a })), by = Object.fromEntries(A.map((a) => [a.id, a]));
   const links = L.links.map(([p, q, w, o = {}]) => {
     const a = by[p], b = by[q], dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz), t0 = Math.min(0.45, (a.r - 1) / len), t1 = Math.max(0.55, 1 - (b.r - 1) / len);
-    return { a, b, w, len, dx: dx / len, dz: dz / len, t0, t1, stair: !!o.stair, boards: !!o.boards, key: p + '-' + q, bend: o.stair || o.boards ? 0 : o.bend ?? Math.min(5, len * 0.07) * (p.length % 2 ? 1 : -1), wave: o.stair || o.boards ? 0 : o.wave || 0, ford: !!o.ford, arm: !!o.arm, gallery: o.gallery, rings: !!o.rings, plain: !!o.plain };
+    return { a, b, w, len, dx: dx / len, dz: dz / len, t0, t1, stair: !!o.stair, boards: !!o.boards, key: p + '-' + q, bend: o.stair || o.boards ? 0 : o.bend ?? Math.min(5, len * 0.07) * (p.length % 2 ? 1 : -1), wave: o.stair || o.boards ? 0 : o.wave || 0, ford: !!o.ford, arm: !!o.arm, gallery: o.gallery, rings: !!o.rings, plain: !!o.plain, wood: o.wood };
   });
   const seed = L.seed, W = L.water;
   // Sideways distance to a link. Unstaired paths curve gently so no path is a straight line.
@@ -72,6 +72,10 @@ export function createField(L) {
     let h = d > 0 ? E(x, z, d, y, W, seed) : y; h += roll;
     for (const k of links) if (k.boards) { onLink(k, x, z); const g = sm(k.t0 + 1 / k.len, k.t0 + 4 / k.len, q.t) * sm(k.t1 - 1 / k.len, k.t1 - 4 / k.len, q.t) * sm(k.w + 6, k.w + 1.5, q.side); if (g > 0) { let inA = 1e9; for (const a of A) inA = Math.min(inA, Math.hypot(x - a.x, z - a.z) - a.r); h = mix(h, Math.min(h, W - 0.75 - 0.3 * noise(x * 0.3, z * 0.3, 4)), g * sm(-0.8, 1.2, inA)); } }
     for (const c of L.courts || []) path = Math.max(path, 1 - sm(c.r - 0.9, c.r + 0.5, Math.hypot(x - c.x, z - c.z) + (noise(x * 0.6, z * 0.6, 7) - 0.5) * 1.8));
+    // woodland stands on its own low banks, higher the further from the road, with hollows between
+    for (const k of links) if (k.wood && L.style === 'marsh') { onLink(k, x, z); if (q.t > 0.02 && q.t < 0.98 && q.d > -0.5 && q.d < 22) { const b = fbm(x * 0.085, z * 0.085, { seed: seed + 17, octaves: 4 }), want = linkY(k, q.t) + sm(0.5, 9, q.d) * (0.3 + 3.4 * b) + (noise(x * 0.45, z * 0.45, 12) - 0.5) * 0.5; h = mix(h, Math.max(h, want), sm(22, 13, q.d) * sm(0.2, 2.5, m) * (L.crags || []).reduce((s, c) => s * sm(5.5, 13, Math.hypot(x - c.x - Math.sin(c.yaw) * 9, z - c.z - Math.cos(c.yaw) * 9)), 1)); } }
+    // a crag: a shoulder of rock with one broken face, and a pool at its foot. yaw is the way the face looks
+    for (const c of L.crags || []) { const ux = x - c.x, uz = z - c.z, u = ux * Math.sin(c.yaw) + uz * Math.cos(c.yaw), v = ux * Math.cos(c.yaw) - uz * Math.sin(c.yaw), n = fbm(x * 0.14, z * 0.14, { seed: seed + 31, octaves: 4 }) - 0.5, big = fbm(x * 0.055 + 3, z * 0.055, { seed: seed + 52, octaves: 2 }) - 0.5, d1 = Math.hypot(Math.min(0, u + 1) * 0.86, v * 0.7) + n * 7 + big * 9, lip = u + n * 3.4 + v * v * 0.02; if (Math.hypot(ux, uz) > c.r * 2.2) continue; const body = 0.55 * sm(c.r * 0.92, c.r * 0.78, d1) + 0.45 * sm(c.r * 0.66, c.r * 0.5, d1 + n * 3), keep = sm(0.8, 3.5, m), raw = c.h * (0.84 + n * 0.35 + big * 0.5) * body * (lip < 1.2 ? 1 : lip < 2.4 ? 0.62 : lip < 3.7 ? 0.3 : 0), rough = (fbm(x * 0.42, z * 0.42, { seed: seed + 44, octaves: 3 }) - 0.5) * 2.6 * sm(0.4, 3, raw), st = raw / 2.1 + n * 1.6, w1 = st - Math.floor(st), ledge = (Math.floor(st) + sm(0.55, 0.95, w1) - st) * 2.1; h += (raw + (ledge * 0.85 + rough) * sm(0.8, 2.6, raw)) * keep; const pd = Math.hypot(u - 6.4, v * 0.8) + n * 2.4; h = mix(h, Math.min(h, W - 0.85), sm(5, 3, pd) * keep); }
     // a gallery road is cut into a cliff: rock rises on one side, the ground falls away on the other
     for (const k of links) if (k.gallery) { onLink(k, x, z); const [g0, g1, sd] = k.gallery, s = ((x - q.cx) * -k.dz + (z - q.cz) * k.dx) * sd, e = q.side, on = sm(g0 - 0.12, g0 + 0.02, q.t) * sm(g1 + 0.12, g1 - 0.02, q.t); if (on > 0) { let inA = 1e9; for (const a of A) inA = Math.min(inA, Math.hypot(x - a.x, z - a.z) - a.r); const f = on * sm(-0.5, 3.5, inA), ry = linkY(k, q.t); if (s > 0) h = mix(h, Math.min(h, ry - 13), f * sm(k.w + 0.7, k.w + 2.6, e) * sm(30, 20, e)); else h = mix(h, Math.max(h, ry + 9 + 3 * noise(x * 0.2, z * 0.2, 5)), f * sm(k.w + 1.5, k.w + 4.5, e) * sm(22, 13, e)); } }
     if (flat > 0 && L.style !== 'hall' && L.style !== 'pool') for (const a of A) if (a.flat) { const e = Math.hypot(x - a.x, z - a.z); if (e < a.r - 1) path = Math.max(path, 0.95 * sm(0.5, 0.64, fbm(x * 0.17 + 3, z * 0.17, { seed: seed + 31, octaves: 3 }) + 0.12 * sm(6, 2, e)) * sm(a.r - 1, a.r - 4, e)); }
