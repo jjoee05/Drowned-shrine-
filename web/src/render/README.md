@@ -17,3 +17,6 @@ Your own shaders get the same air: merge `THREE.UniformsLib.fog`, set `fog: true
 - The moon hangs over the way forward by itself (first spawn toward the exit). Aim it by hand with `level.moon = { x, z, height }`. The water shows it whole, and shows the drowned city: that is the secret, please keep still water in view.
 - `setMood('raid')` brings the Drowned Hour: silver mist and a rising sheet of black water that follows the ground, with a dry circle round the Heart. `drain(seconds = 4)` or any other mood sends it away in teal. `tide(0.4, 6)` raises a little for a fight. `tideAmount` is 0 to 1.
 - Point lights are free to add: the four that matter most to each player are drawn, and adding one never causes a stutter.
+
+## Two views, one set of draws
+Both players' views are drawn together (`pair.js`): each object is handed over once and the graphics card draws it into both pictures. To stay correct, a shader must take the camera only from `viewMatrix`, `projectionMatrix`, `modelViewMatrix`, `normalMatrix` and `cameraPosition`. Do not set per-view uniforms or turn things toward a camera from JavaScript. `onBeforeRender` receives the nearer camera. Add `?single=1` to the address to draw the old way, for comparing.
