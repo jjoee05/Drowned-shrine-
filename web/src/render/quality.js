@@ -1,35 +1,32 @@
-// Watches real frame time. A step down must prove that it helped; if it did not, it is undone, because then the processor is the limit and
-// a smaller picture only adds blur. Then it tries the other way: if a sharper picture costs nothing, the players get it. Work for the processor (mirrors, shadows, passes) goes before sharpness.
-const LEVELS = [
-  { scale: 1.0, refl: 0.5, every: 3, shafts: true, ao: true, samples: 4, fxaa: false, shadowEvery: 2, slack: 2.4, grass: 1 },
-  { scale: 0.9, refl: 0.5, every: 3, shafts: true, ao: true, samples: 4, fxaa: false, shadowEvery: 2, slack: 2.4, grass: 1 },
-  { scale: 0.8, refl: 0.4, every: 3, shafts: true, ao: true, samples: 4, fxaa: false, shadowEvery: 2, slack: 2.6, grass: 0.85 },
-  { scale: 0.8, refl: 0.35, every: 4, shafts: true, ao: true, samples: 2, fxaa: true, shadowEvery: 2, slack: 3, grass: 0.7 },
-  { scale: 0.8, refl: 0.33, every: 6, shafts: true, ao: true, samples: 0, fxaa: true, shadowEvery: 3, slack: 3.4, grass: 0.55 },
-  { scale: 0.7, refl: 0.3, every: 6, shafts: false, ao: true, samples: 0, fxaa: true, shadowEvery: 3, slack: 3.6, grass: 0.45 },
-  { scale: 0.62, refl: 0.25, every: 8, shafts: false, ao: false, samples: 0, fxaa: true, shadowEvery: 4, slack: 4, grass: 0.35 },
+// The governor: keeps the game at 60 by itself. When frames are missed for a second and a half it gives something up, then one more thing
+// each second, least visible first; resolution goes last. It climbs back one step at a time, only after 20 calm seconds, and waits longer
+// each time a climb did not hold, so nothing flickers. If fewer pixels bring no speed, the processor is the limit and the sharp picture returns.
+const LEVELS = [ // refl, every: size and age of the water's mirror. shadowEvery: age of shadows. slack: how early far things simplify.
+  { scale: 1.0, refl: 0.5, every: 2, shafts: true, ao: true, samples: 4, fxaa: false, shadowEvery: 2, slack: 2.4, grass: 1 },
+  { scale: 1.0, refl: 0.45, every: 3, shafts: true, ao: true, samples: 4, fxaa: false, shadowEvery: 3, slack: 2.4, grass: 1 },
+  { scale: 1.0, refl: 0.4, every: 4, shafts: true, ao: true, samples: 4, fxaa: false, shadowEvery: 3, slack: 2.8, grass: 0.85 },
+  { scale: 1.0, refl: 0.35, every: 6, shafts: true, ao: true, samples: 2, fxaa: true, shadowEvery: 3, slack: 3.2, grass: 0.65 },
+  { scale: 1.0, refl: 0.33, every: 6, shafts: false, ao: true, samples: 0, fxaa: true, shadowEvery: 4, slack: 3.6, grass: 0.5 },
+  { scale: 0.85, refl: 0.33, every: 6, shafts: false, ao: true, samples: 0, fxaa: true, shadowEvery: 4, slack: 3.6, grass: 0.5 },
+  { scale: 0.72, refl: 0.3, every: 8, shafts: false, ao: true, samples: 0, fxaa: true, shadowEvery: 4, slack: 4, grass: 0.4 },
+  { scale: 0.6, refl: 0.25, every: 8, shafts: false, ao: false, samples: 0, fxaa: true, shadowEvery: 4, slack: 4, grass: 0.35 },
 ];
-const KEY = 'drowned-shrine-quality-2';
+const SHARP = 4, LAST = LEVELS.length - 1, KEY = 'drowned-shrine-quality-3', MISS = 17.9, CALM = 17.3; // SHARP: the last step that keeps every pixel
 export function createQuality(locked) {
-  let saved = locked ? 0 : 2; if (!locked) try { const k = localStorage.getItem(KEY); if (k !== null) saved = Math.max(0, Math.min(4, k | 0)); } catch {}
-  let level = saved, ms = 16.7, last = 0, slow = 0, fast = 0, wait = 420, trial = 0, dir = 1, before = 0, rest = 0, tryUp = false, patience = 1500; const settle = () => { tryUp = false; rest = patience; patience = Math.min(patience * 2, 24000); }; const keep = () => { try { localStorage.setItem(KEY, level); } catch {} };
+  const START = 3; let level = locked ? 0 : START; if (!locked) try { const k = localStorage.getItem(KEY); if (k !== null) level = Math.max(0, Math.min(LAST, k | 0)); } catch {}
+  let ms = 16.7, last = 0, bad = 0, good = 0, quiet = 2000, patience = 6000, climbed = 0, sharpMs = 0, floor = LAST;
+  const go = (n) => { level = n; bad = good = 0; }, keep = () => { try { localStorage.setItem(KEY, level); } catch {} };
   return {
-    auto: !locked, LEVELS, get level() { return level; }, set level(v) { level = Math.max(0, Math.min(LEVELS.length - 1, v | 0)); }, get now() { return LEVELS[level]; }, get ms() { return ms; },
+    auto: !locked, LEVELS, get level() { return level; }, set level(v) { go(Math.max(0, Math.min(LAST, v | 0))); }, get now() { return LEVELS[level]; }, get ms() { return ms; },
+    settle() { quiet = 2500; bad = good = 0; floor = LAST; ms = 16.7; }, // a new place: ignore the first moments, then judge it afresh
     tick(t) {
-      const d = t - last; last = t; if (d <= 0 || d > 250) return; ms += (d - ms) * 0.05; if (!this.auto) return; if (rest > 0) rest--;
-      if (trial > 0) {
-        if (--trial === 0) {
-          if (dir > 0 && ms > before * 0.95) { level--; keep(); rest = 240; tryUp = true; } // smaller was no faster: undo, the processor is the limit
-          else if (dir < 0 && ms > before * 1.04) { level++; keep(); settle(); } // sharper cost time: undo, and leave it alone, longer each time
-          else if (dir < 0) rest = 120;
-          slow = fast = 0;
-        }
-        return;
-      }
-      if (tryUp && rest === 0) { if (level > 0 && ms > 18.6) { before = ms; dir = -1; level--; keep(); trial = 110; } else settle(); return; }
-      if (ms > 18.6) { slow++; fast = 0; } else { slow = Math.max(0, slow - 2); fast++; }
-      if (slow > 50 && rest === 0 && level < LEVELS.length - 1) { before = ms; dir = 1; level++; keep(); slow = 0; trial = 110; if (fast === 0) wait = Math.min(wait * 1.5, 18000); }
-      else if (fast > wait && level > 0) { level--; keep(); fast = 0; }
+      const d = t - last; last = t; if (d <= 0 || d > 250) return; ms += (d - ms) * 0.05; if (!this.auto) return; if (quiet > 0) { quiet -= d; return; }
+      climbed += d; if (ms > MISS) { bad += d; good = 0; } else { bad = Math.max(0, bad - d * 2); good = ms < CALM ? good + d : 0; }
+      if (bad > 1500 && level < floor) {
+        if (climbed < 8000 && patience < 320000) patience = Math.max(20000, patience * 2); else patience = Math.max(20000, patience); // that climb did not hold
+        if (level === SHARP) sharpMs = ms; go(level + 1); quiet = 0; bad = 500; climbed = 1e9; keep(); // one more second before the next step
+      } else if (bad > 3000 && level === LAST && sharpMs && ms > sharpMs * 0.94) { floor = SHARP; go(SHARP); keep(); } // fewer pixels were no faster
+      else if (good > patience && level > 0) { go(level - 1); climbed = 0; keep(); }
     },
   };
 }

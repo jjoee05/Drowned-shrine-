@@ -40,7 +40,8 @@ export function create(game) {
   game.events.on('death', ({ target }) => { if (target.roam) keep('roam'); });
   function drop(e) { e.act = null; e.slot = null; e.reeling = false; e.stagger = 0; e.down2 = true; marks.cancel(e.markId); e.markId = null; e.def.stop?.(e, kit); }
   // A blocked star rings the attacker's arm: ordinary enemies lurch and leave an opening, a god's guard cracks a little.
-  game.events.on('block', ({ target, hit }) => { const e = hit?.source; if (!e?.alive || e.team !== 'enemy' || hit.projectile) return; if (e.isBoss) { e.crack?.(28); return; } if (hit.parryable === false || !e.jolt) return; direction(e, { source: target }); take(e, { weight: 2 }, e.def.heavy ? 0.5 : 1); drop(e); e.stagger = e.elite ? 0.35 : 0.7; });
+  game.events.on('block', ({ target, hit }) => { const e = hit?.source; if (!e?.alive || e.team !== 'enemy' || hit.projectile || e.isBoss || hit.parryable === false || !e.jolt) return; direction(e, { source: target }); take(e, { weight: 1 }, e.def.heavy || e.elite ? 0.4 : 0.8); if (!e.elite) { drop(e); e.stagger = 0.25; } }); // blocking is plain defence: the blow rebounds, nothing more
+
   const register = (e) => { live.push(e); return () => { const i = live.indexOf(e); if (i >= 0) live.splice(i, 1); }; };
   function wave(enc) { const w = enc.waves[enc.at], total = w.reduce((s, g) => s + g.n, 0); let k = 0; const turn = Math.random() * 6; for (const g of w) for (let i = 0; i < g.n; i++, k++) { const a = turn + (k / total) * 6.283, r = total > 1 ? Math.min(enc.r * 0.55, 4 + total * 0.35) : 0; enc.alive.push(spawn(g.type, enc.x + Math.cos(a) * r, enc.z + Math.sin(a) * r, { elite: g.elite, power: g.power })); } }
   function update(dt) {
@@ -51,7 +52,7 @@ export function create(game) {
       if (enc.alive.every((e) => !e.alive)) { enc.alive = []; enc.gap = (enc.gap ?? 0.8) - dt; if (enc.gap > 0 && enc.at + 1 < enc.waves.length) continue; enc.gap = 0.8; if (++enc.at < enc.waves.length) wave(enc); else { enc.done = true; game.events.emit('encounter:clear', { id: enc.id }); } }
     }
     roam.update(dt);
-    for (const e of [...live]) if (e.alive) (e.def.boss ? e.def.update : kit.update)(e, dt, kit);
+    now.length = 0; for (const e of live) now.push(e); for (const e of now) if (e.alive) (e.def.boss ? e.def.update : kit.update)(e, dt, kit);
     for (let i = fading.length - 1; i >= 0; i--) { // the fall first, with weight; then stillness; then the light leaves
       const e = fading[i], u = e.mat.userData.u; e.gone += dt; kit.push(e, e.kx * dt, e.kz * dt); const k = Math.exp(-5 * dt); e.kx *= k; e.kz *= k; e.pos.y += (game.world.heightAt(e.pos.x, e.pos.z) - e.pos.y) * Math.min(1, dt * 14); e.hurt = Math.max(0, e.hurt - dt * 5); e.anim.begin(dt); impact(e, dt, kit); e.anim.end(dt); e.mesh.position.copy(e.pos);
       u.uHit.value = e.hurt * 1.4; const q = Math.max(0, (e.gone - 1.25) / 1.1); u.uPulse.value = Math.max(0, 1 - e.gone * 0.9) + q * 1.6; u.uGone.value = q; if (q > 0) e.mesh.castShadow = false; if (e.gone > 2.35) { e.flung = null; game.scene.remove(e.mesh); fading.splice(i, 1); (spare[e.kind] ||= []).push({ mesh: e.mesh, mat: e.mat, anim: e.anim, type: e.kind, gain: e.gain }); }
@@ -67,7 +68,7 @@ export function create(game) {
   const won = { scene: null, ids: new Set() }, saved = (id) => { const f = game.save?.data.progress?.[id]?.fights; return Array.isArray(f) ? f : []; };
   function keep(id) { if (won.ids.has(id)) return; won.ids.add(id); if (!game.save || !won.scene || game.world.level?.kind !== 'level') return; const all = (game.save.data.progress ||= {}); (all[won.scene] ||= {}).fights = [...won.ids]; game.save.write(); }
   game.events.on('encounter:clear', ({ id }) => keep(id)); game.events.on('level:complete', ({ sceneId } = {}) => { won.ids.clear(); const all = game.save?.data.progress, at = sceneId || won.scene; if (all?.[at]) delete all[at].fights; });
-  const eyes = [];
+  const eyes = [], now = []; // now: a copy to walk through, because an update may remove someone
   let warming = 0; const warm = [];
   const roam = createRoam(game, kit, spawn);
   function prepare() {

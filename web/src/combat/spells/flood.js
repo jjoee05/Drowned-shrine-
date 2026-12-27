@@ -5,21 +5,23 @@ import { MAGIC, PALETTE } from '../../core/art.js';
 const R = 17, RINGS = 46, SPOKES = 84, BODIES = 6;
 export const FLOOD = { R, level: 0.62, speed: 13 };
 const vertexShader = /* glsl */`
-attribute float aGround; varying vec3 vW, vN; varying float vDepth, vCrest, vR; uniform float uTime, uK, uFront; uniform vec3 uCenter;
+attribute float aGround; varying vec3 vW, vN; varying float vDepth, vCrest, vR; uniform float uTime, uK, uFront, uR, uWhirl; uniform vec3 uCenter;
 // Height of the water above its resting level, with its slope. Each wave is sharpened at the top the way real ones are.
 void wave(vec2 p, vec2 d, float k, float w, float a, inout float h, inout vec2 g) { float f = dot(p, d) * k + uTime * w, s = 0.5 + 0.5 * sin(f), e = s * s * s; h += a * (e * 1.6 - 0.5); g += d * k * a * 2.4 * s * s * cos(f); }
 void main() {
-  vec2 p = position.xz; float r = length(p); vec2 o = p / max(r, 0.01), q = vec2(-o.y, o.x); float h = 0.0; vec2 g = vec2(0.0);
+  vec2 p = position.xz * (uR / 17.0); float r = length(p); vec2 o = p / max(r, 0.01), q = vec2(-o.y, o.x); float h = 0.0; vec2 g = vec2(0.0);
   wave(p, vec2(0.83, 0.55), 0.85, 1.5, 0.13, h, g); wave(p, vec2(-0.45, 0.89), 1.25, -1.9, 0.085, h, g); wave(p, vec2(0.2, -0.98), 2.1, 2.5, 0.045, h, g); wave(p, vec2(-0.94, -0.34), 3.1, -3.1, 0.026, h, g);
   float calm = smoothstep(0.6, 3.2, r); h *= mix(0.35, 1.0, calm); g *= mix(0.35, 1.0, calm);
   // The surge: one tall breaker running outward, steep in front and long behind.
   float x = r - uFront, surge = x > 0.0 ? exp(-x * x * 1.9) : exp(-x * x * 0.16), tall = 1.75 * smoothstep(0.3, 3.0, uFront) * (1.0 - smoothstep(9.0, 17.0, uFront)); h += surge * tall; g += o * (x > 0.0 ? -3.8 * x : -0.32 * x) * surge * tall;
-  float shore = 1.0 - smoothstep(R * 0.8, R, r), wet = 1.0 - smoothstep(-0.2, 2.4, x); // the edge runs out thin instead of ending in a cliff
+  float shore = 1.0 - smoothstep(uR * 0.8, uR, r), wet = 1.0 - smoothstep(-0.2, 2.4, x); // the edge runs out thin instead of ending in a cliff
+  if (uWhirl > 0.0) { // a whirlpool: a spinning bowl with a high rim, ridged by its own current
+    float s = r / uR, turn = atan(p.y, p.x) * 3.0 + 5.0 * log(s + 0.08) + uTime * 11.0, rid = sin(turn), k = smoothstep(0.12, 0.5, s); h = h * 0.4 + rid * 0.1 * k; float up = 1.0 - smoothstep(0.7, 1.0, s); h += 0.62 * smoothstep(0.05, 0.72, s) - 0.5; g = g * 0.4 + o * (s < 0.72 ? 1.3 / uR : -2.6 / uR) + (q * 3.0 + o * 5.0) / max(r, 0.4) * cos(turn) * 0.1 * k; shore = 1.0 - smoothstep(0.76, 1.0, s); wet = 1.0; surge = smoothstep(0.55, 0.78, s) * up; tall = 0.7; }
   float y = mix(-0.35, FLOODLEVEL + h, min(shore, wet) * uK);
-  vCrest = clamp(h * 2.2 + surge * tall * 0.7, 0.0, 2.0); vN = normalize(vec3(-g.x * shore, 1.0, -g.y * shore)); vR = r / R; vec3 w = vec3(p.x + uCenter.x, uCenter.y + y, p.y + uCenter.z); vDepth = w.y - aGround; vW = w; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
-}`.replace('FLOODLEVEL', FLOOD.level.toFixed(2)).replaceAll('R * 0.8, R', `${(R * 0.8).toFixed(1)}, ${R.toFixed(1)}`).replace('r / R', `r / ${R.toFixed(1)}`);
+  vCrest = uWhirl > 0.0 ? 0.0 : clamp(h * 2.2 + surge * tall * 0.7, 0.0, 2.0); vN = normalize(vec3(-g.x * shore, 1.0, -g.y * shore)); vR = r / uR; vec3 w = vec3(p.x + uCenter.x, uCenter.y + y, p.y + uCenter.z); vDepth = w.y - aGround; vW = w; gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
+}`.replace('FLOODLEVEL', FLOOD.level.toFixed(2));
 const fragmentShader = /* glsl */`
-varying vec3 vW, vN; varying float vDepth, vCrest, vR; uniform float uTime, uK; uniform vec3 uCenter, uDeep, uShallow, uGlow, uFoam, uSky, uHorizon, uSun, uSunDir, uBeast, uBody[${BODIES}];
+varying vec3 vW, vN; varying float vDepth, vCrest, vR; uniform float uTime, uK, uWhirl; uniform vec3 uCenter, uDeep, uShallow, uGlow, uFoam, uSky, uHorizon, uSun, uSunDir, uBeast, uBody[${BODIES}];
 float h2(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float ns(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
 void main() {
@@ -37,7 +39,8 @@ void main() {
   float glint = pow(max(0.0, dot(rd, uSunDir)), 240.0) * 9.0 + pow(max(0.0, dot(rd, uSunDir)), 28.0) * 0.35;
   // Foam is a net of bubbles that tears as it thins out.
   vec2 f = p * 2.3 + rip * 1.6 + vec2(t * 0.16, t * 0.11); float cell = ns(f) * 0.55 + ns(f * 2.1 + 7.0) * 0.45, grain = ns(p * 13.0 + t * 0.3), lap = 0.5 + 0.5 * sin(vDepth * 16.0 - t * 2.2 + a0 * 5.0);
-  float want = smoothstep(0.2, 1.0, vCrest) * 0.95 + smoothstep(0.62, 0.85, ns(p * 0.35 + vec2(t * 0.12, 0.0))) * 0.34 + smoothstep(0.3, 0.02, vDepth) * (0.55 + 0.45 * lap) + smoothstep(0.86, 0.97, vR) * 0.35 + hug * 0.9 + ring; float holes = smoothstep(0.35, 0.7, ns(p * 6.5 - t * 0.2)), foam = smoothstep(0.98, 1.3, cell * 0.8 + want * 0.8 + (grain - 0.5) * 0.3 - holes * 0.28 * (1.2 - min(1.2, want))) * min(1.0, want * 1.8);
+  float spin = 0.0; if (uWhirl > 0.0) { vec2 c = p - uCenter.xz; float an = atan(c.y, c.x) + log(vR + 0.08) * 1.8 + t * 3.6; vec2 w = vec2(cos(an), sin(an)) * (vR * 5.0 + 1.2); f = w * 1.5; float st = ns(w * 2.4 + 3.0); spin = smoothstep(0.42, 0.78, st) * 0.72 * smoothstep(0.1, 0.45, vR) + smoothstep(0.6, 0.72, vR) * 0.16; }
+  float want = spin + smoothstep(0.2, 1.0, vCrest) * 0.95 + smoothstep(0.62, 0.85, ns(p * 0.35 + vec2(t * 0.12, 0.0))) * 0.34 + smoothstep(0.3, 0.02, vDepth) * (0.55 + 0.45 * lap) + smoothstep(0.86, 0.97, vR) * 0.35 + hug * 0.9 + ring; float holes = smoothstep(0.35, 0.7, ns(p * 6.5 - t * 0.2)), foam = smoothstep(0.98, 1.3, cell * 0.8 + want * 0.8 + (grain - 0.5) * 0.3 - holes * 0.28 * (1.2 - min(1.2, want))) * min(1.0, want * 1.8);
   vec3 col = mix(body, sky, fres * 0.72) + uSun * glint * (1.0 - foam); col = mix(col, uFoam * (0.55 + 0.35 * up + 0.2 * N.y) * (0.82 + 0.3 * grain), foam);
   float near = mix(0.45, 1.0, smoothstep(1.6, 5.0, dist)), al = max(murk * 0.93, fres); al = max(al, foam * 0.92) * smoothstep(0.004, 0.05, vDepth) * smoothstep(0.0, 0.25, uK) * near;
   gl_FragColor = vec4(col, clamp(al + glint * 0.2, 0.0, 1.0));
@@ -46,7 +49,7 @@ void main() {
 }`;
 const V3 = () => ({ value: new THREE.Vector3() }), C3 = (c) => ({ value: new THREE.Color().copy(c) });
 export function floodMaterial() {
-  return new THREE.ShaderMaterial({ vertexShader, fragmentShader, transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uFront: { value: 0 }, uCenter: V3(), uDeep: C3(PALETTE.waterDeep), uShallow: C3(PALETTE.water), uGlow: C3(MAGIC.tidecaller.edge), uFoam: C3(PALETTE.foam), uSky: C3(PALETTE.water), uHorizon: C3(PALETTE.foam), uSun: C3(PALETTE.foam), uSunDir: V3(), uBeast: V3(), uBody: { value: Array.from({ length: BODIES }, () => new THREE.Vector3()) } } });
+  return new THREE.ShaderMaterial({ vertexShader, fragmentShader, transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uTime: { value: 0 }, uK: { value: 0 }, uFront: { value: 0 }, uR: { value: R }, uWhirl: { value: 0 }, uCenter: V3(), uDeep: C3(PALETTE.waterDeep), uShallow: C3(PALETTE.water), uGlow: C3(MAGIC.tidecaller.edge), uFoam: C3(PALETTE.foam), uSky: C3(PALETTE.water), uHorizon: C3(PALETTE.foam), uSun: C3(PALETTE.foam), uSunDir: V3(), uBeast: V3(), uBody: { value: Array.from({ length: BODIES }, () => new THREE.Vector3()) } } });
 }
 // One mesh for the whole game: its ground heights are read again each time it is cast.
 function lagoon() {
@@ -59,17 +62,18 @@ function lagoon() {
 export function createFlood(game) {
   const free = [], made = [];
   return {
-    start(c) {
-      let geo = free.pop(); if (!geo) { geo = lagoon(); made.push(geo); } const pos = geo.attributes.position.array, gr = geo.attributes.aGround, h = game.world.heightAt; for (let i = 0; i < gr.count; i++) { const y = h(pos[i * 3] + c.x, pos[i * 3 + 2] + c.z); gr.array[i] = Number.isFinite(y) ? y : c.y - 3; } gr.needsUpdate = true;
-      const mat = floodMaterial(), u = mat.uniforms, mesh = new THREE.Mesh(geo, mat), now = game.render?.moods?.now, sun = u.uSun.value, dir = u.uSunDir.value.set(0.4, 0.6, 0.3); mesh.frustumCulled = false; u.uCenter.value.copy(c); game.scene.add(mesh);
+    // whirl: a small spinning pool instead of the rolling flood.
+    start(c, { radius = R, whirl = false } = {}) {
+      let geo = free.pop(); if (!geo) { geo = lagoon(); made.push(geo); } const pos = geo.attributes.position.array, gr = geo.attributes.aGround, h = game.world.heightAt; for (let i = 0; i < gr.count; i++) { const y = h(pos[i * 3] * radius / R + c.x, pos[i * 3 + 2] * radius / R + c.z); gr.array[i] = Number.isFinite(y) ? y : c.y - 3; } gr.needsUpdate = true;
+      const mat = floodMaterial(), u = mat.uniforms, mesh = new THREE.Mesh(geo, mat), now = game.render?.moods?.now, sun = u.uSun.value, dir = u.uSunDir.value.set(0.4, 0.6, 0.3); mesh.frustumCulled = false; u.uR.value = radius; u.uWhirl.value = whirl ? 1 : 0; u.uCenter.value.copy(c); game.scene.add(mesh);
       const light = () => { if (!now) return; dir.copy(now.dir).normalize(); sun.copy(now.sun).multiplyScalar(Math.min(2, now.sunPower * 0.5)); if (now.sky?.isColor) u.uSky.value.copy(now.sky).lerp(PALETTE.water, 0.45).lerp(PALETTE.foam, 0.2); if (now.horizon?.isColor) u.uHorizon.value.copy(now.horizon); }; light();
       return {
         u,
         // k: how full it is, 0 to 1. beast: where the leviathan swims, or null once it has left the water.
         update(k, age, beast) {
-          u.uTime.value = game.time % 600; u.uK.value = k; u.uFront.value = age * FLOOD.speed; light(); if (beast) u.uBeast.value.set(beast.x, beast.z, 1); else u.uBeast.value.z *= 0.9; let i = 0; const all = u.uBody.value;
+          u.uTime.value = game.time % 600; u.uK.value = k; u.uFront.value = whirl ? 99 : age * FLOOD.speed; light(); if (beast) u.uBeast.value.set(beast.x, beast.z, 1); else u.uBeast.value.z *= 0.9; let i = 0; const all = u.uBody.value;
           for (const q of game.players) { const m = Math.min(1, 0.45 + Math.hypot(q.vel.x, q.vel.z) * 0.12); all[i++].set(q.pos.x, q.pos.z, q.downed ? 0 : m); }
-          for (const e of game.enemies.live) { if (i >= BODIES) break; if (e.alive && Math.hypot(e.pos.x - c.x, e.pos.z - c.z) < R) all[i++].set(e.pos.x, e.pos.z, 0.8); } while (i < BODIES) all[i++].z = 0;
+          for (const e of game.enemies.live) { if (i >= BODIES) break; if (e.alive && Math.hypot(e.pos.x - c.x, e.pos.z - c.z) < radius) all[i++].set(e.pos.x, e.pos.z, 0.8); } while (i < BODIES) all[i++].z = 0;
         },
         dispose() { game.scene.remove(mesh); mat.dispose(); free.push(geo); },
       };

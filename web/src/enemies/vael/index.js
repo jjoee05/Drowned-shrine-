@@ -10,12 +10,12 @@ import { read, choose } from '../boss.js';
 import { fourLegs } from '../kit/animator.js';
 import { flat, yawTo, wrap } from '../mob.js';
 export const TUNE = {
-  hp: 6500, dmg: 1.2, guard: 1150, armour: 0.5, press: 60, // standing it shrugs off half, and more the longer it is pressed above `press` damage a second. Knocked down it takes `exposed`. So the fall is the window, for every pair alike
+  hp: 7500, dmg: 1.45, guard: 1700, armour: 0.5, press: 60, // standing it shrugs off half, and more the longer it is pressed above `press` damage a second. Knocked down it takes `exposed`. So the fall is the window, for every pair alike
   moonAt: 0.66, machineAt: 0.5, stormAt: 0.2, // phase thresholds, as a share of health
   shield: 0.05, perSeal: 0.08, tires: 75, drink: 0.1, // phase two: damage let through, added per lit seal, and after `tires` seconds the moon burns out and heals Vael
-  exposed: 1.4, fall: 4.5, haste: [1, 1, 1.08, 1.28], rest: [0, 1.5, 1.3, 0.75], arena: 24, camera: 6.8, gentle: 0.7,
+  exposed: 1.2, fall: 4.5, haste: [1, 1, 1.08, 1.28], rest: [0, 1.5, 1.3, 0.75], arena: 24, camera: 6.8, gentle: 0.7,
 };
-const memory = { met: false, losses: 0 }; // lasts until the game closes: later tries skip the long entrance
+const memory = { met: false, losses: 0 }; export { memory }; // lasts until the game closes: later tries skip the long entrance
 const HOOF = ['hl3', 'hr3', 'fl3', 'fr3'], V = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
 const surface = (k, x, z) => Math.max(k.game.world.heightAt(x, z), k.game.world.waterLevel ?? -99);
 const say = (k) => (t, s = 3) => k.game.ui?.say?.(t, s);
@@ -36,7 +36,7 @@ function* entrance(b, k) {
   const skip = () => t > 1.2 && k.game.input.players.some((p) => p.jump.pressed);
   while (t < 12.2 && !skip()) {
     const dt = yield; t += dt; wake -= dt;
-    if (step === 0 && t > 0.25) { step = 1; M.setMood('cave', 1.8); k.game.events.emit('enemies:beneath', { boss: b }); }
+    if (step === 0 && t > 0.25) { step = 1; M.setMood('night', 1.8); k.game.events.emit('enemies:beneath', { boss: b }); }
     if (t < 5.6) { // it circles in from the edge, slower and closer
       const q = Math.min(1, t / 5.4), e = 1 - (1 - q) ** 1.7, a = start + e * 5.4, r = 19 * (1 - e) + 0.4, px = b.pos.x, pz = b.pos.z; b.pos.x = x + Math.sin(a) * r; b.pos.z = z + Math.cos(a) * r; if (t > 0.05 && dt > 0) k.face(b, Math.atan2(b.pos.x - px, b.pos.z - pz), 5, dt); b.hop = -13.8 + 3.1 * ease.out(Math.min(1, t / 1.6)) - 3.6 * Math.max(0, (t - 4.5) / 1.1); b.lamp = 1.4;
       if (wake <= 0) { wake = 0.09; M.ripple?.(b.pos.x, b.pos.z, 1.5); V.set(b.pos.x, y + 0.1, b.pos.z); k.fx.burst('tide', V, { count: 0.5, scale: 1.1, spread: 1.4 }); for (const p of k.game.players) { const d = flat(p.pos, b.pos); if (d < 12) k.game.cameras.shake(p.index, 0.12 * (1 - d / 12)); } }
@@ -148,7 +148,7 @@ export const VAEL = {
   boss: true, name: 'Vael, the Moon-Drowned Stag', hp: TUNE.hp, essence: 200, scrap: 100, update,
   spawn(game, k, x, z, opts, { register }) {
     const body = ready || createBody(false, game.render.noReflect), hp = TUNE.hp * (opts.power ?? 1);
-    const b = game.entities.add({ team: 'enemy', kind: 'boss-stag', isBoss: true, hp, maxHp: hp, radius: 2.2, height: 5.5, def: VAEL, T: VAEL, power: (opts.power ?? 1) * TUNE.dmg * (game.save.data.gentle ? TUNE.gentle : 1), mesh: body.mesh, body, anim: body.anim, stagger: 0, phase: 1, haste: 1, lamp: 1, shine: 1, hop: -13, gallop: 0, burn: 0, gone: 0, lift: 0, hurt: 0, fallFor: 0, rate: 0, tired: 0, callIn: 4, adds: [], vf: 0, vs: 0, turnHead: 0, wet: [], ready: {}, arena: TUNE.arena, home: { x, z }, act: null, path: null, slot: null, name: VAEL.name, reward: { essence: VAEL.essence, scrap: VAEL.scrap } });
+    const b = game.entities.add({ team: 'enemy', kind: 'boss-stag', isBoss: true, hp, maxHp: hp, radius: 2.2, height: 5.5, def: VAEL, T: VAEL, power: (opts.power ?? 1) * TUNE.dmg * (game.save.data.gentle ? TUNE.gentle : 1) * Math.max(0.7, 1 - 0.1 * Math.max(0, memory.losses - 1)), mesh: body.mesh, body, anim: body.anim, stagger: 0, phase: 1, haste: 1, lamp: 1, shine: 1, hop: -13, gallop: 0, burn: 0, gone: 0, lift: 0, hurt: 0, fallFor: 0, rate: 0, tired: 0, callIn: 4, adds: [], vf: 0, vs: 0, turnHead: 0, wet: [], ready: {}, arena: TUNE.arena, home: { x, z }, act: null, path: null, slot: null, name: VAEL.name, reward: { essence: VAEL.essence, scrap: VAEL.scrap } });
     ready = null; b.pos.set(x, game.world.heightAt(x, z), z); b.lx = x; b.lz = z; const c = read(b, game); b.yaw = c ? yawTo(b.pos, c.near.pos) : 0; b.invuln = 0.5; b.anim.moonBone = body.mesh.skeleton.bones.find((q) => q.name === 'moon'); b.mesh.position.copy(b.pos).y -= 20; b.mesh.userData.waterline = game.world.waterLevel ?? -1e3; game.scene.add(b.mesh); const leave = register(b);
     k.say = say(k); k.heal = (hx, hz, r) => game.world.heal?.(hx, hz, r); k.slow = k.links.slow; k.keep = (e) => { const dx = e.pos.x - b.home.x, dz = e.pos.z - b.home.z, d = Math.hypot(dx, dz), R = b.arena - 2; if (d > R) { e.pos.x = b.home.x + dx / d * R; e.pos.z = b.home.z + dz / d * R; } };
     b.ghosts = createGhosts(b, k); b.seals = createSeals(b, k);

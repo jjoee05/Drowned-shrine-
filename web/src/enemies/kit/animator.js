@@ -30,12 +30,14 @@ export function animator(model) {
 }
 const TAU = 6.28318;
 // Four legs: names are `${pre}1..3` for thigh, shin and foot. run 0..1 blends from a walk to a gallop.
-export function fourLegs(A, amount, run, o = {}) {
-  const off = [0, 0.5, 0.75 - run * 0.65, 0.25 + run * 0.2]; const S = (o.stride ?? 0.5) * amount, names = o.names || ['hl', 'hr', 'fl', 'fr'];
-  for (let i = 0; i < 4; i++) { const p = A.phase + (i === 1 ? 0.5 - run * 0.38 : off[i]) * TAU, s = Math.sin(p), lift = Math.max(0, Math.cos(p)) * amount, hind = i < 2; A.set(names[i] + '1', -s * S - lift * 0.12); A.set(names[i] + '2', lift * (hind ? 0.75 : 1.05) + (hind ? s * S * 0.3 : 0)); A.set(names[i] + '3', hind ? -lift * 0.7 - s * S * 0.25 : lift * 0.7); }
+const LEGS = ['hl', 'hr', 'fl', 'fr'], JOINTS = new Map(), joints = (names) => { let j = JOINTS.get(names); if (!j) JOINTS.set(names, j = names.map((n) => [n + '1', n + '2', n + '3'])); return j; }, NONE = {};
+export function fourLegs(A, amount, run, o = NONE) {
+  const S = (o.stride ?? 0.5) * amount, J = joints(o.names || LEGS);
+  for (let i = 0; i < 4; i++) { const j = J[i], p = A.phase + (i === 0 ? 0 : i === 1 ? 0.5 - run * 0.38 : i === 2 ? 0.75 - run * 0.65 : 0.25 + run * 0.2) * TAU, s = Math.sin(p), lift = Math.max(0, Math.cos(p)) * amount, hind = i < 2; A.set(j[0], -s * S - lift * 0.12); A.set(j[1], lift * (hind ? 0.75 : 1.05) + (hind ? s * S * 0.3 : 0)); A.set(j[2], hind ? -lift * 0.7 - s * S * 0.25 : lift * 0.7); }
   A.off[1] += Math.sin(A.phase * (run > 0.5 ? 1 : 2)) * (o.bob ?? 0.04) * amount; A.set('root', Math.sin(A.phase + 0.6) * 0.1 * run * amount);
 }
-export function twoLegs(A, amount, o = {}) {
-  const S = (o.stride ?? 0.6) * amount; for (const [n, k] of [['l', 0], ['r', Math.PI]]) { const s = Math.sin(A.phase + k), lift = Math.max(0, Math.cos(A.phase + k)) * amount; A.set('thigh' + n, -s * S - lift * 0.25); A.set('shin' + n, lift * 1.0 + 0.12 * amount); A.set('arm' + n, s * S * (o.arms ?? 0.7)); }
+const PAIR = [['thighl', 'shinl', 'arml'], ['thighr', 'shinr', 'armr']];
+export function twoLegs(A, amount, o = NONE) {
+  const S = (o.stride ?? 0.6) * amount; for (let i = 0; i < 2; i++) { const n = PAIR[i], k = i * Math.PI, s = Math.sin(A.phase + k), lift = Math.max(0, Math.cos(A.phase + k)) * amount; A.set(n[0], -s * S - lift * 0.25); A.set(n[1], lift * 1.0 + 0.12 * amount); A.set(n[2], s * S * (o.arms ?? 0.7)); }
   A.off[1] += (Math.abs(Math.cos(A.phase)) - 0.8) * (o.bob ?? 0.07) * amount; A.set('hips', 0, Math.sin(A.phase) * 0.16 * amount, Math.cos(A.phase) * 0.07 * amount); A.set('chest', 0, -Math.sin(A.phase) * 0.24 * amount);
 }
