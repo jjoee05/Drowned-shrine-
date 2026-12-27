@@ -41,6 +41,8 @@ export function shared(P, state, t, m, c, p) {
     case 'revive': { const k = soft(clamp(t / 0.3, 0, 1)); P.hy = mix(P.hy, -0.47, k); P.cpitch = mix(P.cpitch, 0.42, k); P.npitch = mix(P.npitch, 0.4, k); P.lfz = mix(P.lfz, 0.26, k); P.rfz = mix(P.rfz, -0.4, k); P.rfpitch = 1.2 * k; P.oon *= 1 - k; c.kneel(P, k); P.ox = mix(P.ox, 0.1, k); P.oy = mix(P.oy, 0.98, k) + sin(m.time * 3) * 0.015; P.oz = mix(P.oz, 0.5, k); P.obend = 0.5 * k; P.ocurl = -0.6 * k; P.power = 0.6 * k; break; }
     case 'interact': P.oon = 0; reach(P, t, P); break;
     case 'build': P.oon = 0; reach(P, t, P); P.oy += 0.35 * soft(clamp(t / 0.2, 0, 1)); P.power = 0.5; break;
+    // Manning the Moon Cannon: both hands on its grips, weight low, the body riding the kick. player.recoil 1 to 0 after a shot.
+    case 'cannon': { const k = soft(clamp(t / 0.25, 0, 1)), kick = p?.recoil || 0, side = m.rig.lefty ? 1 : -1, sway = sin(m.time * 1.3) * 0.01; P.oon = 0; P.ohold = 0; P.mon = 1 - k; P.wx = mix(P.wx, side * 0.24, k); P.wy = mix(P.wy, 1.08, k) + sway; P.wz = mix(P.wz, 0.5, k) - kick * 0.14; P.ox = mix(P.ox, 0.24, k); P.oy = mix(P.oy, 1.08, k) + sway; P.oz = mix(P.oz, 0.5, k) - kick * 0.14; P.mel = P.oel = 0.35 * k; P.mbend = P.obend = 0.35 * k; P.hy = -0.13 * k - kick * 0.05; P.hz = -0.06 * k - kick * 0.1; P.cpitch = 0.24 * k - kick * 0.3; P.npitch = -0.05 * k; P.cyaw = P.hyaw = 0; P.lfz = 0.22; P.rfz = -0.34; P.rfpitch = 0.3; P.power = 0.35 * k + kick * 0.6; break; }
     default: return false;
   }
   return true;
