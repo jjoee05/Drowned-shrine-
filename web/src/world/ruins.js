@@ -15,10 +15,10 @@ export function ruins(ctx, B) {
   K.cluster = (x, z, s) => { if (onPath(x, z, s * 1.7)) return; K.rock(x, z, s); for (let i = 0; i < 4; i++) { const a = r() * TAU, d = s * R(0.9, 1.5); K.rock(x + Math.cos(a) * d, z + Math.sin(a) * d, s * R(0.18, 0.5)); } };
   // Stacked drums, a flared foot and a worn capital. broken: 0 whole, 1 stump
   K.pillar = (x, z, h, rad, broken = 0) => { if (onPath(x, z, rad * 1.35 + 0.3)) return 0;
-    const y0 = F.ground(x, z) - 0.3, top = broken ? h * R(0.25, 0.5) : h, at = [0]; for (let q = 3.2; q < top - 1.6; q += 3.9) at.push(q); B.push(x, y0, z, r() * TAU);
-    B.add('ceramic', lathe([[rad * 1.75, 0], [rad * 1.75, 0.42], [rad * 1.6, 0.56], [rad * 1.3, 0.66], [rad * 1.22, 0.95]], 12)); B.add('ceramic', lathe([[rad * 1.02, 0.9], [rad, 1.2], [rad * 0.95, top * 0.5], [rad * 0.97, top - 0.2], [rad * 0.8, top]], 24, 0.09));
-    for (const q of at) { B.add('brass', lathe([[rad * 0.98, q + 1.0], [rad * 1.14, q + 1.05], [rad * 1.14, q + 1.27], [rad * 0.98, q + 1.32]], 18)); if (q < top - 3) { const s2 = lathe([[rad * 1.012, q + 1.42], [rad * 1.012, q + 1.62]], 18), uv = []; for (let k = 0; k < s2.p.length / 3; k++) uv.push((k % 19) * 0.42, k > 18 ? 1 : 0); B.add('seam', s2, 0, 0, 0, 0, 0, 0, { uv }); } }
-    if (!broken) B.add('ceramic', lathe([[rad * 0.96, top - 1.5], [rad * 1.2, top - 1.0], [rad * 1.9, top - 0.25], [rad * 2.1, top + 0.4]], 12)); else B.add('stone', rock(r, rad * 0.9, 1, 6), 0, top - rad * 0.2, 0);
+    const y0 = F.ground(x, z) - 0.3, top = broken ? h * R(0.25, 0.5) : h, at = [0]; for (let q = 3.9; q < top - 1.6; q += 5.6) at.push(q); B.push(x, y0, z, r() * TAU);
+    B.add('ceramic', lathe([[rad * 1.75, 0], [rad * 1.75, 0.42], [rad * 1.6, 0.56], [rad * 1.3, 0.66], [rad * 1.22, 0.95]], 8)); B.add('ceramic', lathe([[rad * 1.02, 0.9], [rad, 1.2], [rad * 0.95, top * 0.5], [rad * 0.97, top - 0.2], [rad * 0.8, top]], 16, 0.09));
+    for (const q of at) { B.add('brass', lathe([[rad * 0.98, q + 1.0], [rad * 1.14, q + 1.05], [rad * 1.14, q + 1.27], [rad * 0.98, q + 1.32]], 10)); if (q < top - 3) { const s2 = lathe([[rad * 1.012, q + 1.42], [rad * 1.012, q + 1.62]], 10), uv = []; for (let k = 0; k < s2.p.length / 3; k++) uv.push((k % 11) * 0.76, k > 10 ? 1 : 0); B.add('seam', s2, 0, 0, 0, 0, 0, 0, { uv }); } }
+    if (!broken) B.add('ceramic', lathe([[rad * 0.96, top - 1.5], [rad * 1.2, top - 1.0], [rad * 1.9, top - 0.25], [rad * 2.1, top + 0.4]], 8)); else B.add('stone', rock(r, rad * 0.9, 1, 6), 0, top - rad * 0.2, 0);
     B.pop(); solid(x, z, rad * 1.6); return y0 + top; };
   K.column = (x, z, h, rad, broken = 0, lean = 0) => { if (onPath(x, z, rad * 1.35 + 0.3)) return 0;
     const y0 = F.ground(x, z) - 0.25, top = broken ? h * (1 - broken * R(0.45, 0.8)) : h; B.push(x, y0, z, r() * TAU, lean, lean * 0.5);
@@ -54,7 +54,7 @@ export function ruins(ctx, B) {
     B.pop();
   };
   // Lantern: a leaning stone stele with a hooded head. Returns where its flame sits, so light can be woken along the path.
-  K.lamps = []; K.lantern = (x, z, s = 1, t = 0) => {
+  K.lamps = []; K.lantern = (x, z, s = 1, t = 0) => { if ((L.buildNodes || []).some((b) => Math.hypot(b.x - x, b.z - z) < 4.1)) return;
     const y0 = F.ground(x, z) - 0.12; B.push(x, y0, z, r() * TAU, R(-0.05, 0.05), R(-0.05, 0.05), s); B.add('stone', block(0.72, 0.3, 0.72), 0, 0.14, 0); B.add('stone', lathe([[0.27, 0.25], [0.29, 0.36], [0.19, 0.5], [0.15, 0.95], [0.17, 1.3], [0.32, 1.42], [0.34, 1.5], [0.3, 1.56]], 12)); for (let i = 0; i < 4; i++) B.add('stone', box(0.085, 0.44, 0.085, 0.02), Math.cos(i * TAU / 4) * 0.215, 1.77, Math.sin(i * TAU / 4) * 0.215, i * TAU / 4); B.add('stone', lathe([[0.3, 1.98], [0.46, 2.0], [0.48, 2.06], [0.3, 2.2], [0.13, 2.36], [0.1, 2.44], [0.13, 2.52], [0.01, 2.64]], 12)); B.pop(); K.lamps.push({ x, y: y0 + 1.78 * s, z, s: 0.17 * s, t }); solid(x, z, 0.32 * s);
   };
   // Half-buried machine ring: concentric exact arcs, hexagonal joints, brass inlay and a seam of glyphs

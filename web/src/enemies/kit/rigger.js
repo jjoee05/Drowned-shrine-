@@ -54,7 +54,7 @@ export function rigger(q = 1) {
   // A rounded lump: skull, joint, stone. warp(p) may move each unit-sphere point.
   function blob(c, r, bn, o = {}) {
     if (tiny && r[0] < 0.045 && r[2] < 0.06 && !(o.m?.[2] > 0.95)) return; const nu = few(o.nu || 14, 5), nv = few(o.nv || 9, 3), m = o.m || [0.85, 0, 0], ca = c3(o.col), cb = o.col2 || ca, tmp = {}, p = new THREE.Vector3(), rot = o.rot ? new THREE.Euler(...o.rot) : null, g = [];
-    for (let i = 0; i <= nv; i++) { const row = []; for (let j = 0; j < nu; j++) { const th = (i / nv) * Math.PI, ph = (j / nu) * 6.28318; p.set(Math.sin(th) * Math.sin(ph), Math.cos(th), Math.sin(th) * Math.cos(ph)); const top = (p.y + 1) / 2, k = o.noise ? 1 + (noise(p.x * 2 + 9, p.y * 2 + p.z * 2 + 9, o.seed || 3) - 0.5) * 2 * o.noise : 1; o.warp?.(p); p.set(p.x * r[0] * k, p.y * r[1] * k, p.z * r[2] * k); if (rot) p.applyEuler(rot); p.x += c[0]; p.y += c[1]; p.z += c[2]; row.push(vert(p, bn, bn, 0, mix(cb, ca, top, tmp), m)); } g.push(row); }
+    for (let i = 0; i <= nv; i++) { const row = []; for (let j = 0; j < nu; j++) { const th = (i / nv) * Math.PI, ph = (j / nu) * 6.28318; p.set(Math.sin(th) * Math.sin(ph), Math.cos(th), Math.sin(th) * Math.cos(ph)); const top = (p.y + 1) / 2, k = o.noise ? 1 + (noise(p.x * 2 + 9, p.y * 2 + p.z * 2 + 9, o.seed || 3) - 0.5) * 2 * o.noise : 1; const tone = o.warp?.(p); p.set(p.x * r[0] * k, p.y * r[1] * k, p.z * r[2] * k); if (rot) p.applyEuler(rot); p.x += c[0]; p.y += c[1]; p.z += c[2]; row.push(vert(p, bn, bn, 0, mix(cb, ca, typeof tone === 'number' ? tone : top, tmp), m)); } g.push(row); }
     for (let i = 0; i < nv; i++) for (let j = 0; j < nu; j++) { const a = g[i][j], b = g[i + 1][j], d = g[i][(j + 1) % nu], e = g[i + 1][(j + 1) % nu]; idx.push(a, b, d, b, e, d); }
   }
   // An arc of a circle, for machine parts. rot turns the whole ring.
@@ -79,11 +79,13 @@ export function join(a, b) {
   const out = new THREE.BufferGeometry(), n = a.attributes.position.count, na = a.index.count, nb = b.index.count; for (const k in a.attributes) { const x = a.attributes[k], y = b.attributes[k], arr = new x.array.constructor(x.array.length + y.array.length); arr.set(x.array); arr.set(y.array, x.array.length); out.setAttribute(k, new THREE.BufferAttribute(arr, x.itemSize)); }
   const idx = new (n + b.attributes.position.count > 65535 ? Uint32Array : Uint16Array)(na + nb); idx.set(a.index.array); for (let i = 0; i < nb; i++) idx[na + i] = b.index.array[i] + n; out.setIndex(new THREE.BufferAttribute(idx, 1)); out.boundingSphere = a.boundingSphere.clone(); out.userData.noLod = true; out.userData.ranges = { full: [0, na], light: [na, nb] }; a.dispose(); b.dispose(); return out;
 }
-const at = new THREE.Vector3(), eye = new THREE.Vector3();
+const eye = new THREE.Vector3();
+// Called once a frame with the players' cameras: a creature is drawn in full when either camera is near, so one draw can serve both views.
+export function choose(mesh, cams) { let d = 1e9; const p = mesh.position; for (const c of cams) { eye.setFromMatrixPosition(c.matrixWorld); d = Math.min(d, eye.distanceTo(p)); } mesh.userData.close = d; }
 // Chooses the version just before each draw: full only for a player's own camera within `near` metres. Costs no extra draw calls.
 export function levels(mesh, near) {
   const g = mesh.geometry, R = g.userData.ranges, set = (r) => g.setDrawRange(r[0], r[1]); mesh.userData.near = near;
-  mesh.onBeforeRender = (r, scene, cam) => { at.setFromMatrixPosition(mesh.matrixWorld); eye.setFromMatrixPosition(cam.matrixWorld); set(eye.y > (mesh.userData.waterline ?? -1e3) && at.distanceTo(eye) < mesh.userData.near ? R.full : R.light); }; mesh.onBeforeShadow = () => set(R.light); mesh.onAfterShadow = () => set(R.full);
+  mesh.onBeforeRender = (r, scene, cam) => { const top = mesh.userData.lead || mesh; set(cam.matrixWorld.elements[13] > (top.userData.waterline ?? -1e3) && (top.userData.close ?? 0) < mesh.userData.near ? R.full : R.light); }; mesh.onBeforeShadow = () => set(R.light); mesh.onAfterShadow = () => set(R.full);
 }
 
 // A fresh skeleton and mesh over shared geometry.

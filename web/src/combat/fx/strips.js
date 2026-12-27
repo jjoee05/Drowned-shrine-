@@ -7,7 +7,7 @@ attribute vec4 tan4; attribute float side; attribute vec4 col; attribute vec2 ru
 void main() {
   vec3 dir = cross(tan4.xyz, cameraPosition - position); float l = length(dir);
   vec3 p = position + (l > 1e-5 ? dir / l : vec3(0.0)) * side * tan4.w;
-  float near = smoothstep(0.9, 2.7, distance(cameraPosition, position)); vCol = vec4(col.rgb * near, col.a); vS = side; vRun = run; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+  float near = smoothstep(0.6, 2.0, distance(cameraPosition, position)); vCol = vec4(col.rgb * near, col.a); vS = side; vRun = run; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
 // Three looks. Light (solid 0): a hair-thin white-hot core that wanders, finer filaments beside it, a wide soft halo.
 // Water (solid up to 0.8): a rope of moving current, clear in the middle, foam tearing off its edges. Bone (above 0.8): ridged, cracked, lit from one side.
@@ -21,7 +21,7 @@ void main() {
   float x = min(1.0, abs(vS)), u = vRun.x, seed = vRun.y; vec4 c;
   if (vCol.a < 0.02) {
     float wander = (noise(vec2(u * 5.0 - uTime * 9.0, seed)) - 0.5) * 0.34, core = exp(-abs(vS + wander) * 24.0), hair = exp(-abs(vS + (noise(vec2(u * 2.6 + uTime * 6.0, seed + 9.0)) - 0.5) * 1.3) * 42.0) + exp(-abs(vS - (noise(vec2(u * 3.4 - uTime * 7.0, seed + 23.0)) - 0.5) * 1.5) * 50.0);
-    float halo = pow(1.0 - x, 2.6), pulse = 0.72 + 0.5 * noise(vec2(u * 1.7 - uTime * 14.0, seed + 3.0)); vec3 light = vCol.rgb * halo * 0.85 * pulse + mix(vCol.rgb, vec3(1.0), 0.82) * core * i * 1.25 + mix(vCol.rgb, vec3(1.0), 0.35) * hair * i * 0.42 * (1.0 - x);
+    float halo = pow(1.0 - x, 2.6), pulse = 0.72 + 0.5 * noise(vec2(u * 1.7 - uTime * 14.0, seed + 3.0)); vec3 rich = vCol.rgb * vCol.rgb / max(0.2, i) * 1.15; vec3 light = rich * halo * 0.62 * pulse + mix(vCol.rgb, vec3(1.0), 0.7) * core * i * 1.15 + mix(vCol.rgb, vec3(1.0), 0.35) * hair * i * 0.42 * (1.0 - x);
     c = vec4(light * uHdr, clamp(halo * 0.42 + core * 0.6, 0.0, 1.0) * min(1.0, i * 1.5));
   } else if (vCol.a < 0.85) {
     vec2 q = vec2(u * 1.5 - uTime * 5.5, vS * 1.4 + seed); float flow = fbm(q), fine = fbm(vec2(u * 4.6 - uTime * 9.0, vS * 5.0 + seed)), body = smoothstep(1.0, 0.62, x + (flow - 0.45) * 0.75);
