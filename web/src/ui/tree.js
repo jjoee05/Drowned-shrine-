@@ -26,7 +26,10 @@ export function createTree(S) {
     s.box.style.cssText = classVars(game.players[i].classId); s.box.innerHTML = `<div class="moonb">${moon()}</div><div class="hd"><span>${lettering(game.characters.CLASSES[game.players[i].classId].name)}</span><span class="price es">${icon('essence')}${game.save.data.essence}</span></div><div class="cols">${P.map(([k, p], c) => { const h = owned(i, k); return `<div class="col${c === s.col ? ' on' : ''}"><div class="pn">${lettering(p.name)}</div><div class="ab dim">${p.about}</div>${p.nodes.map((q, j) => `<div class="nd ${q.tier <= h ? 'own' : q.tier > h + 1 ? 'far' : ''}${c === s.col && j === s.at[c] ? ' at' : ''}">${node(q.tier <= h ? 'own' : q.tier > h + 1 ? 'far' : 'next').replace('class="k"', `class="k${fresh === k + q.tier ? ' bought' : ''}"`)}<span>${q.name}</span></div>`).join('')}</div>`; }).join('')}</div>
       <div class="det"><div class="r"><b>${n.name}</b><span class="price es${!own && poor ? ' poor' : ''}">${own ? 'Yours' : icon('essence') + n.cost}</span></div><div>${n.text}</div></div><div class="foot">${next ? `<span class="hint">${button('jump', i, pad)} ${poor ? 'Not enough essence' : 'Learn'}</span>` : `<span class="dim">${own ? '' : 'Learn the one above first'}</span>`}<span class="hint">${button('dodge', i, pad)} Close</span>${relics(i).length ? `<span class="hint">${button('next', i, pad)} Relics</span>` : ''}</div>`;
   }
-  return { near, close,
+  // Can this player learn anything right now? Worked out only when the essence or the class changes.
+  const know = [0, 1].map(() => ({ e: -1, c: '', can: false }));
+  function can(i) { const q = know[i], e = game.save.data.essence, c = game.players[i].classId; if (q.e !== e || q.c !== c) { q.e = e; q.c = c; q.can = set(i).some(([k, p]) => p.nodes.some((n) => n.tier === owned(i, k) + 1 && n.cost <= e)); } return q.can; }
+  return { near, close, can,
     input(i) { if (st[i].on || inp.owner[i] || game.paused || game.players[i].manning || !(inp.raw[i].hit.interact || (game.base.menu && inp.raw[i].hit.build)) || !near(game.players[i]) || game.players[1 - i].downed) return; const b = game.world.level.bell, p = game.players[i].pos; if (game.flow.raidDue() && b && Math.hypot(b.x - p.x, b.z - p.z) < 2.6) return; inp.swallow(i, 'interact'); inp.swallow(i, 'build'); open(i); },
     update() {
       for (let i = 0; i < 2; i++) {
