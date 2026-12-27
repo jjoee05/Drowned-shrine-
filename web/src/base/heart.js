@@ -35,7 +35,8 @@ function bellTree() {
 }
 
 export function createHeart(game, base) {
-  let movers = [], group = null, core = null, shell = null, hoops = [], bell = null, ringNodes = [], beatK = 0, swing = 0, swingV = 0, warned = new Set(), stage = 1, hurtK = 0;
+  let movers = [], group = null, core = null, shell = null, hoops = [], bell = null, ringNodes = [], beatK = 0, swing = 0, swingV = 0, warned = new Set(), stage = 1, hurtK = 0, last = 0; // last: the Heart's strength before the blow now landing
+  
   const fx = () => game.combat.fx;
   // Something that moves: an Object3D to steer it by, drawn from the shared batch.
   const mover = (pieces, parent) => { const o = new THREE.Object3D(), b = bake(pieces, { shade: 0 }); o.slot = base.batch.owner(); base.batch.add(b, M.identity(), o.slot); for (const k in b) b[k].dispose(); parent.add(o); movers.push(o); return o; };
@@ -50,7 +51,7 @@ export function createHeart(game, base) {
       const shrine = new THREE.Group(); shrine.position.set(L.shrine.x, y, L.shrine.z); group.add(shrine); fix(ringModel(stage, game.save.data.raidsWon), L.shrine.x, y, L.shrine.z); if (!game.world.groundInfo) fix(paving((x, z) => h(x + L.shrine.x, z + L.shrine.z)), L.shrine.x, 0, L.shrine.z, 0, 0);
       core = mover([P('heart', move(gem(1.0, 0.24, 4, 0.42, 7), 0, -0.5, 0))], shrine); shell = mover([P('ice', move(gem(1.7 + stage * 0.08, 0.46 + stage * 0.02, 4, 0.42, 7), 0, -0.86, 0)), ...Array.from({ length: 2 + stage * 2 }, (_, i) => P('ice', move(gem(0.24 + (i % 3) * 0.07, 0.06, 70 + i), Math.sin(i * 2.4) * (0.72 + (i % 2) * 0.14), (i % 4) * 0.3 - 0.6, Math.cos(i * 2.4) * (0.72 + (i % 2) * 0.14))))], shrine); api.point.set(L.shrine.x, y + CY, L.shrine.z);
       hoops = [0, 1, 2].slice(0, stage < 3 ? 1 : stage < 5 ? 2 : 3).map((i) => { const g = mover([P('brass', arc(1.62 - i * 0.26, 0.075, 0.12, { from: 0.1 + i * 0.3, len: stage < 3 ? 0.3 + stage * 0.14 : 0.86, seg: 40, bevel: 0.018, worn: 0 }))], shrine); g.position.y = CY; return g; });
-      api.e = game.entities.add({ team: 'build', kind: 'shrine', name: 'The Heart', hp: h0, maxHp: h0, radius: 1.5, height: 5 }); api.e.pos.set(L.shrine.x, y, L.shrine.z); api.e.onHit = (hit) => { hurtK = 1; const k = api.e.hp / api.e.maxHp; fx().burst('spark', api.point, { color: 'safe', count: 1 }); fx().ring(api.e.pos, { color: 'danger', radius: 3.4, life: 0.4 }); game.players.forEach((p) => game.cameras.shake(p.index, 0.12)); game.events.emit('base:heart', { hp: k, hit }); }; api.e.onDeath = () => base.raid.lose();
+      api.e = game.entities.add({ team: 'build', kind: 'shrine', name: 'The Heart', hp: h0, maxHp: h0, radius: 1.5, height: 5 }); api.e.pos.set(L.shrine.x, y, L.shrine.z); last = h0; api.e.onHit = (hit) => { const rest = base.ward.absorb(hit.amount); if (rest < hit.amount) api.e.hp = Math.max(0, last - rest); last = api.e.hp; if (rest <= 0) return; hurtK = 1; const k = api.e.hp / api.e.maxHp; fx().burst('spark', api.point, { color: 'safe', count: 1 }); fx().ring(api.e.pos, { color: 'danger', radius: 3.4, life: 0.4 }); game.players.forEach((p) => game.cameras.shake(p.index, 0.12)); game.events.emit('base:heart', { hp: k, hit }); }; api.e.onDeath = () => base.raid.lose();
       game.world.colliders.push({ x: L.shrine.x, z: L.shrine.z, r: 1.75 }); if (stage > 3) for (let i = 0; i < 5; i++) { const a = (i + 0.5) / 5 * TAU + 0.31; game.world.colliders.push({ x: L.shrine.x + Math.sin(a) * 5.6, z: L.shrine.z + Math.cos(a) * 5.6, r: 0.5 }); }
       const bt = bellTree(), by = h(L.bell.x, L.bell.z), bg = new THREE.Group(); bg.position.set(L.bell.x, by, L.bell.z); bg.rotation.y = Math.atan2(L.spawns[0].x + 2 - L.bell.x, L.spawns[0].z - L.bell.z); fix(bt.still, L.bell.x, by, L.bell.z, bg.rotation.y); bell = mover(bt.bell, bg); bell.position.set(0, 3.2, 0); group.add(bg); { const c = Math.cos(bg.rotation.y), s = Math.sin(bg.rotation.y); game.world.colliders.push({ x: L.bell.x - 1.6 * c, z: L.bell.z + 1.6 * s, r: 0.6 }); }
       // Fourteen places to build: a broken circle of set stones with a thin line of light in it.
@@ -59,7 +60,7 @@ export function createHeart(game, base) {
     },
     unload() { if (group) base.root.remove(group); group = core = shell = bell = null; api.e = null; movers = []; hoops = []; ringNodes = []; warned.clear(); roads = null; },
     update(dt, power) {
-      if (!group) return; const t = game.time, hp = api.e.hp / api.e.maxHp; beatK = damp(beatK, 0, 1.6, dt); hurtK = damp(hurtK, 0, 5, dt);
+      if (!group) return; last = api.e.hp; const t = game.time, hp = api.e.hp / api.e.maxHp; beatK = damp(beatK, 0, 1.6, dt); hurtK = damp(hurtK, 0, 5, dt);
       // Its pulse quickens as it weakens.
       const rate = 1.1 + (1 - hp) * 3.2, pulse = Math.max(0, Math.sin(t * rate * 2)) ** 6 * 0.09, s = 1 + pulse + beatK * 0.7; core.position.set(Math.sin(t * 47) * 0.05 * hurtK, CY + Math.sin(t * 0.8) * 0.09, 0); shell.position.copy(core.position); core.scale.setScalar(s * (0.7 + 0.3 * hp) * (0.35 + 0.65 * power)); core.rotation.y = t * 0.4; shell.rotation.y = -t * 0.17; shell.scale.setScalar(1 + beatK * 0.22 + pulse * 0.4);
       hoops.forEach((g, i) => { if (stage < 3) g.rotation.set(0.25 + Math.sin(t * 0.5) * 0.05, 0.3, 0.4 + Math.sin(t * 0.37) * 0.08); else g.rotation.set(Math.sin(t * 0.23 + i * 2) * 0.7, t * (0.3 + i * 0.12) * (i % 2 ? -1 : 1) + beatK * 2, i * 1.1); });
