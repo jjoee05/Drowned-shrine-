@@ -1,0 +1,90 @@
+// The eight buildings, three tiers each. model(type, tier) -> { still: pieces, parts: [{ at, pieces, spin }] }. Front is +z.
+// Old-world stone and root on the outside, brass machinery waking inside it. Each tier changes the outline, not only the size.
+import { block, sweep, taper, arc, spun, turned, rock, gem, leaves, move, loft, circle, slab, wear, TAU } from './kit.js';
+import { rng } from '../core/art.js';
+const P = (kind, geo) => ({ kind, geo });
+const around = (n, fn, turn = 0) => Array.from({ length: n }, (_, i) => fn((i / n) * TAU + turn, i)).flat();
+const polar = (a, r) => [Math.sin(a) * r, Math.cos(a) * r];
+// A ring of uneven stones where a building meets the ground, so nothing looks placed on top of the grass.
+const footing = (r, n, seed, size = 0.3) => { const k = rng(seed); return around(n, (a, i) => { const q = r * (0.92 + k() * 0.2), [x, z] = polar(a + (k() - 0.5) * 0.3, q), s = size * (0.6 + k() * 0.7); return P(i % 3 ? 'stone' : 'dark', move(rock(s, seed + i, 0.62), x, s * 0.12, z, 0, k() * 6)); }); };
+const plinth = (r, h, seed, kind = 'stone') => P(kind, spun([[r * 1.04, -0.35], [r * 1.05, h * 0.45], [r * 0.98, h * 0.55], [r * 0.88, h * 0.6], [r * 0.87, h * 0.94], [r * 0.8, h]], 14, 0.035, seed));
+// A curved stone rib from the ground to a point, with a teal seam let into its outer face.
+function rib(a, H, r0, r1, w, seed, bulge = 0.3, seam = true) {
+  const at = (t) => { const r = r0 + (r1 - r0) * t + Math.sin(t * Math.PI) * bulge, [x, z] = polar(a + t * 0.18, r); return [x, t * H, z]; }, up = [Math.sin(a), 0, Math.cos(a)], seg = 9, S = (k0, o) => Array.from({ length: seg + 1 }, (_, i) => { const t = i / seg, p = at(t), k = (1 - 0.62 * t ** 1.3) * k0; return { p: [p[0] + up[0] * o * (1 - 0.6 * t), p[1], p[2] + up[2] * o * (1 - 0.6 * t)], s: k }; });
+  const out = [P(seed % 2 ? 'stone' : 'pale', wearLoft(S(1, 0), slab(w, w * 0.72, 0.055), up, seed))]; if (seam) out.push(P('seam', loft(S(1, w * 0.36 - 0.012).slice(2, seg - 1), slab(0.045, 0.035, 0.008), { up }))); return out;
+}
+const wearLoft = (s, sec, up, seed) => wear(loft(s, sec, { up }), 0.028, 2.1, seed);
+const hoop = (R, t, from, len, seed = 1) => arc(R, t, t * 1.5, { from, len, seg: 34, bevel: t * 0.22, worn: 0, seed });
+const flatHoop = (R, t, from, len) => move(hoop(R, t, from, len), 0, 0, 0, Math.PI / 2);
+
+const M = {
+  bolt(t) {
+    const H = [3.1, 3.9, 4.9][t - 1], n = [3, 4, 5][t - 1], still = [plinth(1, 0.42, 3), ...footing(1.12, 9, 21)];
+    around(n, (a, i) => still.push(...rib(a, H * (1 - (i % 2) * 0.16), 0.66, 0.3, 0.44, 5 + i, 0.26)), 0.4);
+    still.push(P('dark', spun([[0.42, 0.3], [0.4, 0.9], [0.25, 1.15], [0.2, H * 0.52], [0.3, H * 0.56], [0.12, H * 0.6]], 8, 0.01)), P('brass', move(flatHoop(0.44, 0.07, 0, 1), 0, 0.95, 0)), P('brass', move(flatHoop(0.31, 0.06, 0, 1), 0, H * 0.5, 0)));
+    if (t > 1) still.push(...around(n, (a) => { const [x, z] = polar(a + 0.6, 0.5); return P('bark', sweep([[x * 2.3, -0.1, z * 2.3], [x * 1.7, 0.6, z * 1.7], [x * 1.25, 1.4, z * 1.5], [x * 0.9, H * 0.55, z * 1.2]], taper(0.11, 0.03), { sides: 6, seg: 9, worn: 0.02 })); }));
+    if (t > 2) still.push(...around(5, (a, i) => { const [x, z] = polar(a + 0.7, 0.62); return P('leaf', move(leaves(16, 0.24, 0.18, 40 + i), x, 1.5 + i * 0.3, z)); }));
+    const core = [P('storm', gem(0.75 + t * 0.12, 0.17 + t * 0.025, 4))], parts = [{ at: [0, H * 0.66, 0], pieces: core, anim: 'float' }];
+    parts.push({ at: [0, H * 0.66 + 0.4, 0], anim: 'gyre', pieces: [P('brass', hoop(0.56, 0.06, 0.05, 0.62)), ...(t > 1 ? [P('brass', move(hoop(0.7, 0.05, 0.4, 0.5), 0, 0, 0, 0, 1.4))] : []), ...(t > 2 ? [P('brass', move(hoop(0.86, 0.05, 0.1, 0.8), 0, 0, 0, 1.2, 0.5)), P('storm', move(gem(0.2, 0.05, 6), 0.86, -0.1, 0))] : [])] }); return { still, parts };
+  },
+  wall(t) {
+    const k = rng(8 + t), H = [1.5, 1.9, 2.4][t - 1], still = []; for (let i = 0; i < 7; i++) still.push(P(i % 2 ? 'stone' : 'dark', move(rock(0.36 + k() * 0.16, 60 + i, 0.72), -1.55 + i * 0.52, 0.1, (k() - 0.5) * 0.35, 0, k() * 6)));
+    for (let i = 0; i < 4 + t; i++) { const x0 = -1.75 + k() * 0.5, x1 = 1.3 + k() * 0.5, h = H * (0.5 + k() * 0.42), s = i % 2 ? 1 : -1, z = (k() - 0.5) * 0.3, f = i % 2; const p = [[x0, -0.2, z], [x0 + 0.45, h * 0.62, z + 0.24 * s], [0, h, z - 0.26 * s], [x1 - 0.5, h * 0.72, z + 0.26 * s], [x1, -0.2, z]]; if (f) for (const q of p) q[0] *= -1; still.push(P('bark', sweep(p, (u) => 0.17 - 0.07 * Math.sin(u * Math.PI) + 0.03 * Math.sin(u * 17 + i), { sides: 7, seg: 16, worn: 0.03, seed: i }))); }
+    const horns = 5 + t; for (let i = 0; i < horns; i++) { const x = -1.45 + i * 2.9 / (horns - 1), h = H * (0.78 + 0.3 * Math.sin(i * 2.3 + 1)), l = 0.35 + k() * 0.25; still.push(P('bark', sweep([[x, -0.2, -0.12], [x + (k() - 0.5) * 0.3, h * 0.5, -0.04], [x + (k() - 0.5) * 0.35, h * 0.85, 0.1], [x + (k() - 0.5) * 0.45, h * 1.08, 0.1 + l]], taper(0.17, 0.025, 0.9), { sides: 7, seg: 10, worn: 0.025, seed: i + 9 }))); }
+    if (t > 1) for (let i = 0; i < 5 + t; i++) { const x = -1.4 + i * 2.8 / (4 + t), y = 0.45 + k() * H * 0.45; still.push(P('bone', sweep([[x, y, 0], [x + 0.04, y + 0.1, 0.34], [x + 0.1 * (k() - 0.5), y + 0.34, 0.66]], taper(0.085, 0.016), { sides: 6, seg: 6 }))); }
+    for (let i = 0; i < 2 + t * 2; i++) still.push(P('leaf', move(leaves(22, 0.34, 0.18, 80 + i), -1.4 + k() * 2.8, H * (0.5 + k() * 0.45), (k() - 0.5) * 0.3)));
+    if (t > 2) for (let i = 0; i < 6; i++) still.push(P('seam', move(gem(0.2, 0.075, 90 + i), -1.3 + i * 0.52, H * (0.55 + k() * 0.35), 0.24, 0.5)), P('blossom', move(leaves(6, 0.05, 0.2, 95 + i, -0.4), -1.3 + i * 0.52, H * 0.62 + k() * 0.4, 0.26, 0.6))); return { still, parts: [] };
+  },
+  frost(t) {
+    const R = [0.82, 0.94, 1.08][t - 1], y = [1.05, 1.15, 1.25][t - 1], still = [plinth(0.86, 0.3, 11), ...footing(1.0, 8, 131, 0.26)];
+    still.push(P('pale', spun([[0.44, 0.2], [0.34, 0.42], [0.27, 0.62], [0.38, y - 0.24]], 12, 0.02)), P('stone', turned([[0.001, y - 0.3], [R * 0.5, y - 0.26], [R * 0.86, y - 0.06], [R, y + 0.16], [R * 1.02, y + 0.24], [R * 0.95, y + 0.29], [R * 0.88, y + 0.24], [R * 0.76, y + 0.08], [0.001, y + 0.02]], 20)), P('pool', move(turned([[R * 0.86, 0], [R * 0.4, 0.015], [0.001, 0.02]], 20), 0, y + 0.18, 0)), P('brass', move(flatHoop(0.36, 0.06, 0, 1), 0, 0.68, 0)));
+    const k = rng(33); for (let i = 0; i < 4 + t * 2; i++) { const a = i / (4 + t * 2) * TAU + k() * 0.4, [x, z] = polar(a, R * 0.95), h = (0.3 + k() * 0.35) * (0.8 + t * 0.2); still.push(P('ice', move(gem(h, h * 0.2, i, 0.25), x, y + 0.14, z, Math.cos(a) * 0.4, 0, -Math.sin(a) * 0.4))); }
+    for (let i = 0; i < 3 + t; i++) { const a = i * 2.1, [x, z] = polar(a, 0.94); still.push(P('ice', move(gem(0.3 + k() * 0.3, 0.09, 20 + i, 0.2), x, 0.1, z, Math.cos(a) * 0.5, 0, -Math.sin(a) * 0.5))); }
+    if (t > 1) still.push(...around(3, (a, i) => { const [x, z] = polar(a, 0.95), [u, v] = polar(a, 0.45); return [P('pale', sweep([[x * 1.05, 0, z * 1.05], [x * 1.35, 1, z * 1.35], [x * 1.12, 1.9 + t * 0.15, z * 1.12], [u, 2.35 + t * 0.2, v]], taper(0.14, 0.05), { section: slab(1.6, 1.2, 0.35), seg: 10, worn: 0.015 }))]; }, 0.5));
+    const parts = [{ at: [0, y + 0.55, 0], anim: 'float', pieces: [P('ice', gem(0.8 + t * 0.16, 0.2 + t * 0.03, 2, 0.45)), P('heart', move(gem(0.42, 0.08, 3, 0.45), 0, 0.22, 0))] }]; if (t > 1) parts.push({ at: [0, y + 0.95, 0], anim: 'spin', pieces: around(t * 2, (a, i) => { const [x, z] = polar(a, 0.5 + (i % 2) * 0.14); return P('ice', move(gem(0.26, 0.055, 50 + i), x, (i % 3) * 0.12 - 0.2, z)); }) }); return { still, parts };
+  },
+  mirror(t) {
+    const H = [2.2, 2.6, 3.0][t - 1], still = [plinth(0.82, 0.34, 17), ...footing(0.94, 7, 171, 0.25)]; still.push(P('carved', block(0.66, H * 0.62, 0.52, { taper: 0.66, tw: 0.5, seed: 4, bevel: 0.07 })), P('stone', move(block(0.62, 0.28, 0.5, { seed: 7, bevel: 0.07 }), 0, H * 0.58, 0, 0, 0.55)), P('brass', move(flatHoop(0.3, 0.08, 0, 1), 0, H * 0.7, 0)), P('brass', spun([[0.12, H * 0.55], [0.09, H * 0.78], [0.13, H * 0.8], [0.05, H * 0.86]], 8, 0)));
+    for (const s of [-1, 1]) still.push(P('bark', sweep([[s * 0.75, -0.1, 0.2], [s * 0.5, 0.5, 0.35], [s * 0.12, 0.95, 0.36], [-s * 0.3, 1.35, 0.1]], taper(0.1, 0.03), { sides: 6, seg: 9, worn: 0.02 })));
+    const pane = (r, h) => [P('glass', move(gem(h, r, 3, 0.42, 6), 0, 0, 0, 0, 0, 0, [1, 1, 0.22])), P('brass', move(arc(h * 0.52, 0.055, 0.11, { from: 0.08, len: 0.84, seg: 30, bevel: 0.015, worn: 0 }), 0, h * 0.48, 0, 0, 0, 0, [0.72, 1.08, 1])), P('seam', move(gem(0.24, 0.05, 8), 0, h * 1.06, 0))];
+    const parts = [{ at: [0, H * 0.86, 0], anim: 'watch', pieces: pane(0.44, 1.35 + t * 0.12) }]; if (t > 1) for (const s of [-1, 1].slice(0, 2)) { still.push(P('brass', sweep([[s * 0.2, H * 0.62, 0], [s * 0.62, H * 0.66, 0], [s * 0.86, H * 0.86, 0]], taper(0.06, 0.035), { sides: 6, seg: 8 }))); }
+    if (t > 1) parts.push({ at: [0, H * 0.86, 0], anim: 'watch', pieces: [-1, 1].flatMap((s) => pane(0.2, 0.68).map((q) => ({ ...q, geo: move(q.geo, s * 0.88, 0.02, 0, 0, s * 0.4) }))) }); if (t > 2) parts.push({ at: [0, H * 0.86 + 0.75, 0], anim: 'gyre', pieces: [P('brass', hoop(1.02, 0.05, 0.1, 0.7)), P('seam', move(gem(0.22, 0.05, 9), 1.02, -0.11, 0))] }); return { still, parts };
+  },
+  ember(t) {
+    const n = 6, R = [0.95, 1.1, 1.28][t - 1], still = [P('dark', spun([[R * 1.1, -0.3], [R * 1.12, 0.05], [R * 1.02, 0.1], [R * 0.95, 0.09]], 24, 0.02)), P('brass', move(flatHoop(R * 0.98, 0.09, 0, 1), 0, 0.1, 0)), ...footing(R * 1.18, 9, 211, 0.17)];
+    if (t > 1) still.push(...around(n * 2, (a) => { const [x, z] = polar(a, R * 1.02); return P('brass', sweep([[x, 0.05, z], [x * 1.12, 0.28, z * 1.12], [x * 1.02, 0.5 + t * 0.06, z * 1.02]], taper(0.06, 0.016), { sides: 5, seg: 5 })); })); if (t > 2) still.push(P('brass', move(flatHoop(R * 0.62, 0.06, 0, 1), 0, 0.14, 0)), ...around(3, (a, i) => { const [x, z] = polar(a, R * 1.3); return P('dark', move(block(0.34, 0.5, 0.24, { seed: i, taper: 0.6 }), x, 0, z, 0, a)); }));
+    // Six ceramic petals that lie shut and spring open. Each is hinged at the rim, so they share one moving part per petal.
+    const petal = () => { const v = []; const w0 = Math.sin(Math.PI / n) * R * 0.84, s = [{ p: [0, 0, 0], s: [w0 * 0.96, 1] }, { p: [0, 0.015, -R * 0.1], s: [w0, 1] }, { p: [0, 0.05, -R * 0.55], s: [w0 * 0.5, 1] }, { p: [0, 0.03, -R * 0.84], s: [0.05, 0.6] }]; v.push(P('ceramic', loft(s, slab(2, 0.07, 0.025), { up: [0, 1, 0] })), P('brass', move(loft(s.map((q) => ({ p: [q.p[0], q.p[1] + 0.035, q.p[2]], s: 1 })), slab(0.05, 0.03, 0.008), { up: [0, 1, 0] })))); return v; };
+    const parts = around(n, (a) => { const [x, z] = polar(a, R * 0.88); return { at: [x, 0.13, z], yaw: a, anim: 'petal', pieces: petal() }; }); parts.push({ at: [0, 0.04, 0], anim: 'well', pieces: [P('warm', gem(0.3 + t * 0.06, 0.24 + t * 0.05, 3, 0.4, 8))] }); return { still, parts };
+  },
+  bell(t) {
+    const H = [2.7, 3.1, 3.6][t - 1], W = [0.95, 1.1, 1.25][t - 1], still = [...footing(1.1, 5, 251, 0.24)];
+    for (const s of [-1, 1]) { still.push(P('stone', wearLoft([[W * 1.02, -0.2, 1.15], [W * 1.02, 0.06, 1.18], [W, 0.3, 1], [W * 0.96, H * 0.4, 0.86], [W * 0.84, H * 0.75, 0.74], [W * 0.8, H * 0.92, 0.68]].map(([x, y, k]) => ({ p: [x * s, y, 0], s: k })), slab(0.46, 0.5, 0.07), [0, 0, 1], 30 + s)), P('seam', loft([[W * 0.99, 0.5], [W * 0.95, H * 0.42], [W * 0.86, H * 0.7]].map(([x, y], i) => ({ p: [x * s, y, 0.235 - i * 0.025], s: 1 })), slab(0.045, 0.05, 0.01)))); if (t > 1) still.push(P('bark', sweep([[s * W * 1.5, -0.1, 0.3], [s * W * 1.2, 0.7, 0.32], [s * W * 0.95, 1.5, 0.28], [s * W * 1.05, H * 0.8, 0.1]], taper(0.1, 0.03), { sides: 6, seg: 9, worn: 0.02 }))); }
+    still.push(P('wood', sweep([[-W * 1.5, H * 1.02, 0], [-W * 0.8, H * 0.94, 0], [0, H * 0.96, 0], [W * 0.8, H * 0.94, 0], [W * 1.5, H * 1.02, 0]], 0.13, { section: slab(1.9, 1.7, 0.4), seg: 14, worn: 0.012 })), P('brass', move(hoop(0.12, 0.05, 0, 1), 0, H * 0.87, 0, 0, Math.PI / 2))); for (const s of [-1, 1]) still.push(P('brass', move(block(0.32, 0.36, 0.3, { bevel: 0.03, worn: 0 }), s * W * 0.8, H * 0.78, 0)));
+    if (t > 2) still.push(P('stone', move(arc(W * 1.02, 0.24, 0.3, { from: 0.06, len: 0.38, seg: 30, seed: 3 }), 0, H * 0.92, 0)), P('seam', move(gem(0.42, 0.11, 6), 0, H * 0.92 + W * 0.7, 0)));
+    const chime = (r) => [P('brass', move(turned([[0.001, 0], [r * 0.22, -0.01], [r * 0.5, -r * 0.18], [r * 0.62, -r * 0.7], [r * 0.7, -r * 1.25], [r * 0.96, -r * 1.66], [r, -r * 1.74], [r * 0.9, -r * 1.76], [r * 0.6, -r * 1.3], [r * 0.5, -r * 0.5], [0.001, -r * 0.3]], 20), 0, -0.1, 0)), P('brass', move(flatHoop(r * 0.68, 0.045, 0, 1), 0, -0.1 - r * 1.05, 0)), P('brass', move(gem(r * 0.9, r * 0.16, 3, 0.2), 0, -0.1 - r * 1.9, 0))];
+    const parts = [{ at: [0, H * 0.88, 0], anim: 'swing', pieces: chime([0.44, 0.52, 0.6][t - 1]) }]; if (t > 1) parts.push({ at: [0, H * 0.95, 0], anim: 'swing', pieces: [-1, 1].flatMap((s) => chime(0.17).map((q) => ({ ...q, geo: move(q.geo, s * W * 1.34, 0.02, 0) }))) }); return { still, parts };
+  },
+  kennel(t) {
+    const L = [1.0, 1.2, 1.4][t - 1], H = [1.5, 1.75, 2.0][t - 1], n = [4, 5, 6][t - 1], still = [...footing(1.35, 10, 291, 0.3)];
+    for (let i = 0; i < n; i++) { const z = 0.75 - i * (1.7 / (n - 1)), k = 1 - 0.1 * i, w = L * k; for (const s of [-1, 1]) still.push(P('bone', sweep([[s * w * 0.92, -0.2, z], [s * w * 1.12, H * 0.42 * k, z - 0.05], [s * w * 0.78, H * 0.86 * k, z - 0.12], [s * 0.04, H * 1.06 * k, z - 0.2 + s * 0.03]], (u) => 0.105 - 0.045 * u, { sides: 7, seg: 10, flat: 1.35 }))); }
+    still.push(P('bark', sweep([[0.05, H * 1.12, 1.0], [0, H * 1.06, 0.4], [-0.04, H * 0.92, -0.4], [0.03, H * 0.5, -1.15], [0.1, -0.1, -1.6]], (u) => 0.13 + 0.04 * Math.sin(u * 14), { sides: 8, seg: 16, worn: 0.03 })));
+    const k = rng(7); for (let i = 0; i < 6; i++) { const s = i % 2 ? 1 : -1, y = 0.3 + (i >> 1) * 0.4; still.push(P('bark', sweep([[s * L * 1.02, y, 0.6], [s * L * 1.12, y + 0.14, 0], [s * L * 0.98, y - 0.05, -0.6], [s * 0.3, y * 0.7, -1.15]], taper(0.085, 0.05), { sides: 6, seg: 10, worn: 0.03, seed: i }))); }
+    still.push(P('dark', move(rock(L * 0.72, 300, 0.5, 2), 0, 0.05, -0.75)), P('spirit', move(gem(0.42, 0.12, 5), 0, 0.42, -0.45)), P('moss', move(rock(L * 0.8, 301, 0.16, 2), 0, 0.02, 0.1)));
+    for (const s of [-1, 1]) still.push(P('bone', sweep([[s * L * 0.95, 0, 0.95], [s * L * 1.25, 0.55, 1.35], [s * L * 1.02, 1.1 + t * 0.12, 1.6], [s * L * 0.6, 1.35 + t * 0.18, 1.62]], taper(0.14, 0.02), { sides: 8, seg: 12 })));
+    if (t > 1) for (const s of [-1, 1]) { still.push(P('bone', sweep([[s * 0.08, H * 1.08, 0.9], [s * 0.5, H * 1.3, 0.8], [s * 0.85, H * 1.62, 0.95]], taper(0.075, 0.02), { sides: 6, seg: 8 })), P('bone', sweep([[s * 0.42, H * 1.25, 0.82], [s * 0.4, H * 1.5, 0.95], [s * 0.48, H * 1.7, 1.1]], taper(0.05, 0.016), { sides: 5, seg: 6 }))); if (t > 2) still.push(P('bone', sweep([[s * 0.65, H * 1.42, 0.85], [s * 1.0, H * 1.5, 0.7], [s * 1.25, H * 1.72, 0.72]], taper(0.05, 0.016), { sides: 5, seg: 6 }))); }
+    for (let i = 0; i < 3 + t * 2; i++) still.push(P('leaf', move(leaves(20, 0.32, 0.18, 320 + i), (k() - 0.5) * 1.3, H * (0.92 + k() * 0.2), 0.5 - k() * 1.4))); return { still, parts: [{ at: [0, H * 0.72, 0.62], anim: 'swing', pieces: [P('spirit', move(gem(0.3, 0.085, 8), 0, -0.35, 0)), P('bark', sweep([[0, 0.3, 0], [0, -0.1, 0]], 0.02, { sides: 5, seg: 2 }))] }] };
+  },
+  lantern(t) {
+    const H = [2.7, 3.1, 3.5][t - 1], still = [P('stone', move(rock(0.52, 351, 0.5, 2), 0, 0.05, 0)), ...footing(0.66, 7, 352, 0.24)]; const hooks = [];
+    const crook = (a, h, r, reach) => { const [x, z] = polar(a, 1), top = h * 0.98; still.push(P('bark', sweep([[-x * 0.05, 0, -z * 0.05], [-x * 0.22, h * 0.34, -z * 0.22], [-x * 0.06, h * 0.7, -z * 0.06], [x * 0.2, top, z * 0.2], [x * reach * 0.72, top * 1.03, z * reach * 0.72], [x * reach, top * 0.9, z * reach], [x * reach * 0.86, top * 0.83, z * reach * 0.86]], taper(r, 0.028, 0.8), { sides: 8, seg: 22, worn: 0.022, seed: t }))); hooks.push([x * reach * 0.93, top * 0.86, z * reach * 0.93]); };
+    crook(0, H, 0.17, 0.75); if (t > 1) crook(2.3, H * 0.78, 0.12, 0.7); if (t > 2) crook(4.2, H * 0.9, 0.12, 0.72); still.push(P('brass', move(flatHoop(0.17, 0.05, 0, 1), 0, H * 0.42, 0, 0.1))); for (let i = 0; i < 2 + t * 2; i++) { const a = i * 2.4; still.push(P('leaf', move(leaves(18, 0.26, 0.17, 360 + i), Math.sin(a) * 0.3, H * (0.72 + (i % 3) * 0.12), Math.cos(a) * 0.3))); }
+    const lamp = (s) => [P('brass', move(spun([[0.17 * s, 0], [0.2 * s, 0.03], [0.2 * s, 0.06], [0.15 * s, 0.08]], 8, 0), 0, -0.68 * s, 0)), P('brass', move(spun([[0.24 * s, 0], [0.2 * s, 0.05], [0.07 * s, 0.2 * s], [0.03, 0.26 * s]], 8, 0), 0, -0.24 * s, 0)), ...around(4, (a) => { const [x, z] = polar(a, 0.175 * s); return P('brass', move(block(0.035, 0.38 * s, 0.035, { bevel: 0.008, worn: 0 }), x, -0.61 * s, z)); }, 0.78), P('heart', move(gem(0.32 * s, 0.1 * s, 7, 0.42, 7), 0, -0.6 * s, 0)), P('brass', sweep([[0, 0.02, 0], [0, -0.1 * s, 0]], 0.02, { sides: 5, seg: 2 }))]; return { still, parts: hooks.map((h, i) => ({ at: h, anim: 'swing', pieces: lamp(i ? 0.95 : 1.3) })) };
+  },
+};
+export const model = (type, tier) => M[type](tier);
+// The hound a kennel sends out: a lean body and one leg, posed by hounds.js. Faces +z.
+export function hound() {
+  const body = [P('spirit', loft([[0, 0.74, -0.62, 0.04], [0, 0.78, -0.5, 0.15], [0, 0.76, -0.2, 0.16], [0, 0.72, 0.15, 0.22], [0, 0.8, 0.42, 0.17], [0, 0.98, 0.6, 0.11], [0, 1.06, 0.74, 0.13], [0, 1.02, 0.9, 0.085], [0, 0.98, 1.08, 0.05]].map(([x, y, z, s]) => ({ p: [x, y, z], s: [s * 0.8, s] })), circle(8), { up: [0, 1, 0] })), P('spirit', sweep([[0, 0.78, -0.55], [0, 0.86, -0.85], [0, 1.05, -1.1], [0, 1.1, -1.4]], taper(0.06, 0.015), { sides: 5, seg: 8 }))];
+  for (const s of [-1, 1]) body.push(P('spirit', sweep([[s * 0.06, 1.12, 0.7], [s * 0.1, 1.3, 0.6], [s * 0.13, 1.42, 0.42]], taper(0.05, 0.012), { sides: 5, seg: 5 }))); return { body, leg: [P('spirit', sweep([[0, 0.05, 0], [0, -0.28, 0.06], [0, -0.42, -0.08], [0, -0.7, 0.02], [0, -0.72, 0.1]], taper(0.075, 0.03), { sides: 5, seg: 8 }))] };
+}

@@ -13,6 +13,7 @@ export function rigger() {
   function vert(p, b0, b1, w, c, m) { pos.push(p.x, p.y, p.z); col.push(c.r, c.g, c.b); mat.push(m[0], m[1], m[2] || 0); si.push(at[b0] ?? 0, at[b1] ?? 0, 0, 0); sw.push(1 - w, w, 0, 0); return pos.length / 3 - 1; }
   const mix = (a, b, t, out) => { out.r = lerp(a.r, b.r, t); out.g = lerp(a.g, b.g, t); out.b = lerp(a.b, b.b, t); return out; };
 
+  // o.axis keeps every cross-section level, for walls and drums.
   // pts: [x, y, z, radius, bone, radiusUp?]. The bone changes smoothly from point to point.
   function tube(pts, o = {}) {
     const sides = o.sides || 10, sub = o.sub ?? 3, closed = !!o.closed, m = o.m || [0.85, 0, 0], ca = c3(o.col), cb = o.col2 || ca, tmp = {};
@@ -21,7 +22,7 @@ export function rigger() {
     for (let i = 0; i <= n; i++) {
       const f = i / sub, k = Math.min(Math.floor(f), pts.length - (closed ? 1 : 2)), t = f - k, a = pts[k], b = pts[(k + 1) % pts.length], u = i / n, s = t * t * (3 - 2 * t);
       curve.getPoint(u, P); if (!closed) { const kk = k / (pts.length - 1), k1 = (k + 1) / (pts.length - 1); curve.getPoint(lerp(kk, k1, t), P); }
-      curve.getTangent(Math.min(0.9999, Math.max(0.0001, u)), T); N.addScaledVector(T, -N.dot(T)); if (N.lengthSq() < 1e-6) N.set(0, 0, 1).addScaledVector(T, -T.z); N.normalize(); B.crossVectors(T, N);
+      curve.getTangent(Math.min(0.9999, Math.max(0.0001, u)), T); if (o.axis) { T.set(...o.axis); P.set(lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)); } N.addScaledVector(T, -N.dot(T)); if (N.lengthSq() < 1e-6) N.set(0, 0, 1).addScaledVector(T, -T.z); N.normalize(); B.crossVectors(T, N);
       const rx = lerp(a[3], b[3], s), ry = lerp(a[5] ?? a[3], b[5] ?? b[3], s), row = [];
       for (let j = 0; j < sides; j++) {
         const an = (j / sides) * 6.28318, g = o.noise ? 1 + (noise(P.x * 3 + Math.cos(an) * 1.7 + 40, P.y * 3 + Math.sin(an) * 1.7 + P.z * 3 + 40, o.seed || 1) - 0.5) * 2 * o.noise : 1, ridge = o.ridge ? 1 + o.ridge * Math.cos(an * (o.ridges || 5)) : 1;
@@ -30,8 +31,8 @@ export function rigger() {
       }
       rows.push(row);
     }
-    for (let i = 0; i < n; i++) for (let j = 0; j < sides; j++) { const a = rows[i][j], b = rows[i][(j + 1) % sides], c = rows[i + 1][j], d = rows[i + 1][(j + 1) % sides]; idx.push(a, b, c, b, d, c); }
-    if (!closed) for (const [row, k, flip] of [[rows[0], 0, 1], [rows[n], pts.length - 1, 0]]) { const e = pts[k], c = vert(P.set(e[0], e[1], e[2]), e[4], e[4], 0, k ? cb : ca, m); for (let j = 0; j < sides; j++) { const a = row[j], b = row[(j + 1) % sides]; flip ? idx.push(c, b, a) : idx.push(c, a, b); } }
+    for (let i = 0; i < n; i++) for (let j = 0; j < sides; j++) { const a = rows[i][j], b = rows[i][(j + 1) % sides], c = rows[i + 1][j], d = rows[i + 1][(j + 1) % sides]; idx.push(a, c, b, b, c, d); }
+    if (!closed) for (const [row, k, flip] of [[rows[0], 0, 1], [rows[n], pts.length - 1, 0]]) { const e = pts[k], c = vert(P.set(e[0], e[1], e[2]), e[4], e[4], 0, k ? cb : ca, m); for (let j = 0; j < sides; j++) { const a = row[j], b = row[(j + 1) % sides]; flip ? idx.push(c, a, b) : idx.push(c, b, a); } }
   }
   const spike = (a, b, r, bn, o = {}) => { const mx = [lerp(a[0], b[0], 0.55) + (o.bend?.[0] || 0), lerp(a[1], b[1], 0.55) + (o.bend?.[1] || 0), lerp(a[2], b[2], 0.55) + (o.bend?.[2] || 0)]; tube([[...a, r, bn], [...mx, r * 0.62, bn], [...b, r * 0.08, bn]], { sides: 6, sub: 2, along: true, ...o }); };
 
