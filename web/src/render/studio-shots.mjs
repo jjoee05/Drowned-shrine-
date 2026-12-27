@@ -1,0 +1,7 @@
+// node web/src/render/studio-shots.mjs "cam=kinds&mood=day" [more...]   Saves shots/studio/*.png
+import { createRequire } from 'node:module'; import { execSync } from 'node:child_process'; import { mkdirSync } from 'node:fs'; import { serve } from '../../../tools/serve.mjs';
+const need = createRequire(import.meta.url); let pw; try { pw = need('playwright'); } catch { pw = need(execSync('npm root -g').toString().trim() + '/playwright'); } mkdirSync('shots/studio', { recursive: true });
+const s = await serve(8131), b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+for (const a of process.argv.slice(2)) { const p = await b.newPage({ viewport: { width: 1280, height: 720 } }), errs = new Set(); p.on('pageerror', (e) => errs.add(e.message)); p.on('console', (m) => /error|warn/.test(m.type()) && !/404|GPU stall/.test(m.text()) && errs.add((m.text().match(/ERROR:.*/g) || [m.text().slice(0, 300)]).slice(0, 4).join(' | ')));
+  const t = Date.now(); await p.goto('http://localhost:8131/src/render/studio.html?still&' + a); try { await p.waitForFunction(() => window.__ready, null, { timeout: 90000 }); const info = await p.evaluate(() => __draw(3)); await p.screenshot({ path: `shots/studio/${a.replace(/[^a-z0-9]+/gi, '-')}.png`, timeout: 90000 }); console.log(a, info.calls, info.triangles, Date.now() - t + 'ms'); } catch (e) { console.log(a, 'FAILED', e.message.slice(0, 200)); } for (const e of errs) console.log('  !', e); await p.close(); }
+await b.close(); s.close();
