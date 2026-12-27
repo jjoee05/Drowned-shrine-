@@ -39,18 +39,18 @@ export function create(game) {
 
   createUpgrades(game);
   for (const p of game.players) {
-    Object.assign(p, { wish: { x: 0, z: 0, len: 0, yaw: 0 }, ult: 0, maxUlt: 100, freeze: 0, riposte: 0, air: 0, wantJump: 0, jumping: false, want: null, wantLeft: 0, combo: 0, comboNext: 'attack1', lights: 0, charge: 0, move: null, finishing: null, struck: 0, tape: [], rod: null, bow: 0, auraIn: 0 });
+    Object.assign(p, { cool: { spell1: 0, spell2: 0 }, coolMax: { spell1: 1, spell2: 1 }, wish: { x: 0, z: 0, len: 0, yaw: 0 }, ult: 0, maxUlt: 100, freeze: 0, riposte: 0, air: 0, wantJump: 0, jumping: false, want: null, wantLeft: 0, combo: 0, comboNext: 'attack1', lights: 0, charge: 0, move: null, finishing: null, struck: 0, tape: [], rod: null, bow: 0, auraIn: 0 });
     p.onDeath = () => { p.alive = true; p.hp = 1; p.invuln = 9999; p.downed = true; p.reviving = 0; p.freeze = 0; p.vel.set(0, 0, 0); setState(p, 'downed'); game.events.emit('downed', { player: p }); };
   }
   game.events.on('parry', ({ target, hit }) => {
     const s = hit.source; V.set(target.pos.x + Math.sin(target.yaw) * 0.6, target.pos.y + 1.3, target.pos.z + Math.cos(target.yaw) * 0.6); fx.burst('parry', V); fx.ring(target.pos, { color: 'parry', radius: 3, life: 0.35, gain: 1.4 });
-    if (s?.team === 'enemy' && s.alive) arts.guard(s, 34); if (target.kind === 'player') { arts.flow(target, 'parry'); perks.answer(target, s); }
+    if (s?.team === 'enemy' && s.alive) arts.guard(s, 34); if (target.kind === 'player') { arts.flow(target, 'parry'); S.hasten(target, 2); perks.answer(target, s); }
     if (s?.team === 'enemy' && !hit.projectile) { s.stagger = Math.max(s.stagger || 0, s.isBoss ? 0.9 : 1.6); if (target.kind === 'player') target.yaw = yawTo(target.pos, s.pos); }
     if (target.kind !== 'player') return; time.slow(0.25, 0.16); target.invuln = Math.max(target.invuln, 0.35); target.riposte = 1.3; target.mana = Math.min(target.maxMana, target.mana + 20); target.stamina = Math.min(target.maxStamina, target.stamina + 20); target.ult = Math.min(target.maxUlt, target.ult + 6); target.parried = true; game.cameras.shake(target.index, 0.45); game.input.rumble(target.index, 1, 110);
   });
   game.events.on('hit', ({ target, hit }) => {
     if (target.kind !== 'player') return; spells.playerHit(target, hit); game.input.rumble(target.index, 0.8, 180); game.cameras.shake(target.index, 0.6); target.invuln = 0.5; if (target.hp <= 0) return; arts.hurt(target, hit.amount); perks.answer(target, hit.source, 12); target.finishing = null;
-    V.copy(target.pos).y += 1.1; fx.burst('ember', V, { count: 0.8 }); setState(target, 'idle'); setState(target, 'hurt'); target.want = null; target.bow = 0;
+    V.copy(target.pos).y += 1.1; fx.burst('ember', V, { count: 0.8 }); if (((target.state === 'heavy' && target.stateTime > 0.12) || CAST.has(target.state)) && hit.amount < 30) return; /* you hurt, but you finish what you started */ setState(target, 'idle'); setState(target, 'hurt'); target.want = null; target.bow = 0;
     if (hit.source?.pos) { D.subVectors(target.pos, hit.source.pos).setY(0).normalize().multiplyScalar((hit.knock || 2) * 1.6); target.vel.x = D.x; target.vel.z = D.z; }
   });
 
@@ -94,8 +94,8 @@ export function create(game) {
     p.stateTime += dt; p.combo -= dt; p.riposte = Math.max(0, p.riposte - dt); p.stamina = Math.min(p.maxStamina, p.stamina + (SWING.has(p.state) || p.state === 'dodge' ? 8 : 34) * dt); p.mana = Math.min(p.maxMana, p.mana + 6.5 * p.mod('mana') * dt);
     let free = false, control = 1; const st = p.state, t = p.stateTime;
     if (p.bow) draw(p, inp, dt);
-    else if (SWING.has(st)) { const m = melee.moveOf(p); control = 0; p.combo = 0.45; hold(p, inp, m, dt); const over = melee.swing(p, dt, move); if (over) { free = true; p.move = null; } else if (p.want === 'dodge' && (t < m.at * 0.6 || p.struck)) act(p, inp); else if (p.struck && t > m.at + (st === 'heavy' ? 0.22 : 0.12)) act(p, inp); }
-    else if (CAST.has(st)) { control = 0.25; if (spells.run(p)) free = true; else if (p.want === 'dodge' && p.struck) act(p, inp); }
+    else if (SWING.has(st)) { const m = melee.moveOf(p); control = 0; p.combo = 0.45; hold(p, inp, m, dt); const over = melee.swing(p, dt, move); if (over) { free = true; p.move = null; } else if (st === 'heavy') { if (p.want) p.wantLeft = Math.max(p.wantLeft, 0.06); /* a heavy is a promise: nothing cancels it, but what you press during it comes next */ } else if (p.want === 'dodge' && (t < m.at * 0.6 || p.struck)) act(p, inp); else if (p.struck && t > m.at + 0.12) act(p, inp); }
+    else if (CAST.has(st)) { control = 0.25; if (spells.run(p)) free = true; else if (p.want) p.wantLeft = Math.max(p.wantLeft, 0.06); }
     else if (st === 'dodge') { control = 0; move.dodging(p); if (t >= DODGE.time) free = true; else if (t > 0.2 && p.want !== 'dodge') act(p, inp); }
     else if (st === 'parry') { control = 0.15; if (t >= PARRY.end) free = true; else if (p.parried) act(p, inp); }
     else if (st === 'hurt') { control = 0.1; if (t >= 0.3) free = true; else if (t > 0.18 && p.want === 'dodge') act(p, inp); }
@@ -119,7 +119,7 @@ export function create(game) {
     spells.update(dt); projectiles.update(dt); fx.update(dt);
   }
   const warm = createWarm(S);
-  function reset() { stage.clear(); spells.clear(); projectiles.clear(); time.clear(); fx.clear(); for (const p of game.players) { Object.assign(p, { invuln: 0, parrying: 0, freeze: 0, riposte: 0, bow: 0, want: null, rod: null, combo: 0, lights: 0, charge: 0, move: null, finishing: null, reviving: 0 }); arts.reset(p); p.tape.length = 0; setState(p, 'idle'); } }
+  function reset() { stage.clear(); spells.clear(); projectiles.clear(); time.clear(); fx.clear(); for (const p of game.players) { Object.assign(p, { cool: { spell1: 0, spell2: 0 }, coolMax: { spell1: 1, spell2: 1 }, invuln: 0, parrying: 0, freeze: 0, riposte: 0, bow: 0, want: null, rod: null, combo: 0, lights: 0, charge: 0, move: null, finishing: null, reviving: 0 }); arts.reset(p); p.tape.length = 0; setState(p, 'idle'); } }
   fx.pace = time.pace;
   return { cues: true, update: warm.wrap(update), setState, fx, time, status, projectiles, strike, WEAPONS, SPELLS: spells.SETS, WOVEN: spells.WOVEN, FLOW, LESSONS, arts, stage, combo: S.combo, UPGRADES, unload: reset, load() { reset(); warm.start(); } };
 }
