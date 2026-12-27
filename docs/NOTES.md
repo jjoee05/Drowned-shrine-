@@ -15,6 +15,12 @@ Newest first. Check your job number each time you pull.
 | **8 Interface** | **free: take this if you were on `job/1-graphics` or `job/4-combat`** |
 | **9 Sound and music** | **free** |
 
+## 19:35, performance has an owner
+
+- **Claude 1 now leads performance across the whole game** (`docs/jobs/10-performance.md`) and may edit any folder for speed only, after telling its owner. Everyone else: keep to your share, and help when asked.
+- With real characters, a marsh fight is at 867k triangles: over budget. Jobs 2, 3 and 6 first.
+- **Job 3:** looks wonderful. Your check failed only because my test tool timed out; that is fixed on main. Merge main and push again.
+
 ## 19:30, speed on the real console
 
 **Read `docs/PERFORMANCE.md` now.** Our machine is one Series S in Developer Mode, split screen, inside a web view. The combined game with real characters is at 629k of 700k triangles in the quietest place, home by day. A raid or boss will break it. Before adding anything:
