@@ -18,7 +18,7 @@ export function createBrain(game, kit) {
     let landed = 0; const x = o.x ?? e.pos.x, z = o.z ?? e.pos.z, yaw = o.yaw ?? e.yaw;
     for (const t of [...game.entities.list]) {
       if (!t.alive || t.team === 'enemy' || (t.team === 'build' && !e.path) || o.seen?.has(t)) continue;
-      const dx = t.pos.x - x, dz = t.pos.z - z, d = Math.hypot(dx, dz); if (d > o.reach + t.radius || (o.inner && d < o.inner - t.radius) || (o.arc && d > t.radius + 0.6 && Math.abs(wrap(Math.atan2(dx, dz) - yaw)) > o.arc)) continue;
+      const dx = t.pos.x - x, dz = t.pos.z - z, d = Math.hypot(dx, dz); if (d > o.reach + t.radius + (t.team === 'build' ? e.radius + 0.3 : 0) || (o.inner && d < o.inner - t.radius) || (o.arc && d > t.radius + 0.6 && Math.abs(wrap(Math.atan2(dx, dz) - yaw)) > o.arc)) continue;
       const lift = t.pos.y - (o.y ?? game.world.heightAt(t.pos.x, t.pos.z)); if (lift > (o.tall ?? 2.6)) continue;
       const r = game.entities.damage(t, { amount: (o.dmg ?? e.def.dmg) * e.power, source: e, type: 'physical', knock: o.knock ?? 3, parryable: o.parry !== false }); o.seen?.add(t);
       if (r === 'parry') { e.parried = true; return 'parry'; } if (r !== 'miss') landed++;
