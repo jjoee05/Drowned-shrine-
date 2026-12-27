@@ -66,7 +66,7 @@ export function createField(L) {
   function cell(i, j) {
     const x = x0 + i, z = z0 + j; let m = 1e9, path = 0, flat = 0;
     const ds = []; for (const a of A) { const d = Math.hypot(x - a.x, z - a.z) - a.r; ds.push(a.flat && d < -1 ? d - 6 : d, a.y); m = Math.min(m, d); if (a.flat) flat = Math.max(flat, 1 - sm(-2.5, 0, d)); }
-    for (const k of links) { onLink(k, x, z); if (q.t > k.t0 * 0.3 && q.t < 1) ds.push(q.d, linkY(k, q.t)); else ds.push(q.d + 3, linkY(k, q.t)); m = Math.min(m, q.d); if (!k.boards || q.t < k.t0 + 0.02 || q.t > k.t1 - 0.02) path = Math.max(path, 1 - sm(k.w * 0.35, k.w * 0.95, q.side + (noise(x * 0.5, z * 0.5, seed) - 0.5) * 1.4)); }
+    for (const k of links) { onLink(k, x, z); if (q.t > k.t0 * 0.3 && q.t < 1) ds.push(q.d, linkY(k, q.t)); else ds.push(q.d + 3, linkY(k, q.t)); m = Math.min(m, q.d); if (!k.boards || q.t < k.t0 + 0.02 || q.t > k.t1 - 0.02) path = Math.max(path, 1 - sm(k.w * 0.35, k.w * 0.95, q.side + (noise(x * 0.5, z * 0.5, seed) - 0.5) * 1.5 + (noise(x * 1.7, z * 1.7, seed + 3) - 0.5) * 1.1)); }
     let w = 0, y = 0; for (let n = 0; n < ds.length; n += 2) { const g = Math.exp(-Math.max(ds[n] < -6 ? -7 : 0, ds[n] + 1 - Math.max(0, m)) * 0.9); w += g; y += g * ds[n + 1]; } y /= w;
     const d = Math.max(0, m), roll = (fbm(x * 0.07, z * 0.07, { seed: seed + 2, octaves: 3 }) - 0.5) * (L.kind === 'home' ? 1.5 : 1.9) * (1 - flat) * sm(0.5, -6, m) * (1 - path * 0.7) * (L.style === 'hall' || L.style === 'pool' ? 0.25 : L.kind === 'home' ? sm(12, 19, Math.hypot(x, z)) : 1);
     let h = d > 0 ? E(x, z, d, y, W, seed) : y; h += roll;

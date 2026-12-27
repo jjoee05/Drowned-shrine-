@@ -17,6 +17,8 @@ export function create(game) {
   let F = null, live = []; const grid = new Map(), CELL = 8, key = (i, j) => i * 4096 + j;
   api.heightAt = (x, z) => (F ? F.heightAt(x, z) : 0);
   api.groundInfo = (x, z) => ({ path: F.infoAt(x, z, 0), wet: F.infoAt(x, z, 1), grass: F.infoAt(x, z, 2), edge: F.infoAt(x, z, 3), depth: Math.max(0, api.waterLevel - F.heightAt(x, z)) });
+  // Baked contact shade: free at every quality level
+  function contact(F, tex, list) { const d = tex.image.data; for (const c of list) { const R = (c.r || Math.max(c.hx, c.hz)) + 1.5, k0 = c.r || 0.5; for (let j = Math.floor(c.z - R - F.z0); j <= c.z + R - F.z0; j++) for (let i = Math.floor(c.x - R - F.x0); i <= c.x + R - F.x0; i++) { if (i < 0 || j < 0 || i >= F.vx || j >= F.vz) continue; let e; const dx = F.x0 + i - c.x, dz = F.z0 + j - c.z; if (c.r) e = Math.hypot(dx, dz) - k0; else { const s = Math.sin(c.yaw || 0), q = Math.cos(c.yaw || 0); e = Math.hypot(Math.max(0, Math.abs(dx * q - dz * s) - c.hx), Math.max(0, Math.abs(dx * s + dz * q) - c.hz)); } const o = (j * F.vx + i) * 4 + 3; d[o] = Math.min(d[o], 255 * Math.min(1, 0.5 + 0.5 * Math.max(0, e) / 1.3)); } } tex.needsUpdate = true; }
   // How much grass to draw, 0.25..1. For the quality scaler: cheap to call at any time, no rebuild.
   api.detail = 1; api.setDetail = (v) => { api.detail = Math.min(1, Math.max(0.25, v)); for (const m of root.children) if (m.name === 'grass') m.geometry.instanceCount = Math.round(m.userData.full * api.detail); };
   // For cameras: how far along from -> to the view stays clear of ground and walls, 0..1. Cheap: 14 height lookups.
@@ -47,7 +49,7 @@ export function create(game) {
     api.unload(); const L = api.level = levels[id]; F = api.field = createField(L); F.sharp = game.test || seenHome; seenHome = true; F.noReflect = (o) => game.render?.noReflect?.(o) || o; const freed = L.kind === 'home' ? game.save.data.bossesDone.length : 0, water = L.water - Math.min(1.2, freed * 0.55); api.waterLevel = water; U.uWake.value = 0; spots.length = 0; spot = 0; for (const h of U.uHeal.value) h.set(0, 0, 0, 0);
     game.render?.setMood?.(L.mood, 0); env.build(root, L);
     F.level = water; const ctx = { game, api, root, F, L: water === L.water ? L : { ...L, water }, U, fu: fieldUniforms(F, fieldTexture(F)), colliders: api.colliders, live, env };
-    const look = dress.look(ctx); look.normals = ctx.normals = normalTexture(F); buildTerrain(F, terrainMaterial(F, ctx.fu, look), root); dress.build(ctx); if (L.style === 'lake' || L.style === 'cliff') buildPaving(ctx);
+    const look = dress.look(ctx); look.normals = ctx.normals = normalTexture(F); buildTerrain(F, terrainMaterial(F, ctx.fu, look), root); dress.build(ctx); contact(F, look.normals, api.colliders); if (L.style === 'lake' || L.style === 'cliff') buildPaving(ctx);
     buildGrass(F, ctx.fu, root, look.grass ?? 1); api.setDetail(api.detail); api.water = game.render.createWater({ size: 1400, level: water, x: F.x0 + F.nx / 2, z: F.z0 + F.nz / 2, bedSize: Math.max(F.nx, F.nz), bed: (x, z) => (x < F.x0 || z < F.z0 || x > F.x0 + F.nx || z > F.z0 + F.nz ? L.water - 5 : F.ground(x, z)), ...look.water }); keep(api.water.geometry); keep(api.water.material); root.add(api.water);
     // The mirror pass only draws what reads in a reflection
     const mirror = look.mirror || /^(terrain|mountains|ruin-stone|trunks|leaves|trees|)$/; root.traverse((o) => { if (o.isMesh && o !== api.water && !mirror.test(o.name)) F.noReflect(o); });
