@@ -28,7 +28,7 @@ export function createShot(S) {
     time += dt; const sway = Math.sin(time * 0.21), breathe = Math.sin(time * 0.33);
     if (mode === 'pause') { const p = game.players[who], a = p.yaw + (front ? 0.42 : 2.62) + sway * 0.16; at.copy(p.pos); at.y += 1.2; to.set(p.pos.x + Math.sin(a) * 4.3, p.pos.y + 1.35 + breathe * 0.08, p.pos.z + Math.cos(a) * 4.3); const free = game.world.clear?.(at, to) ?? 1; if (free < 1) to.sub(at).multiplyScalar(Math.max(0.35, free)).add(at); to.y = Math.max(to.y, game.world.heightAt(to.x, to.z) + 0.35); side.set(Math.cos(a), 0, -Math.sin(a)).multiplyScalar(-0.85); at.add(side); return LENS; }
     spot(0); const z = side.z, y = game.world.heightAt(0, z);
-    if (mode === 'select') { to.set(sway * 0.16, y + 1.12 + breathe * 0.04, z + 5.5); at.set(0, y + 0.7, z); return LENS; }
+    if (mode === 'select') { to.set(sway * 0.16, y + 1.1 + breathe * 0.04, z + 6.3); at.set(0, y + 0.4, z); return LENS; }
     to.set(-0.7 + sway * 0.3, y + 0.92 + breathe * 0.05, z + 5.1); at.set(-1.26 + sway * 0.12, y + 1.28, z); return 33;
   }
   return {

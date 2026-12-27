@@ -42,3 +42,11 @@ export function ringGate(ctx, k) {
   const { F, L, root } = ctx, bodies = []; [0.52, 0.62, 0.72].forEach((t, i) => { const q = F.along(k, t), g = new THREE.Group(), R = 6.5 - i * 0.12; g.position.set(q.x, F.ground(q.x, q.z) + 3.4, q.z); g.rotation.y = Math.atan2(k.dx, k.dz); const spin = new THREE.Group(), b = new Batch({ ground: () => -99, heightAt: () => -99 }, ctx.matFor); b.cell = 1e6; const kk = ruins({ F: b.F, L, colliders: [] }, b); kk.ring(0, 0, R, { y: 0, sink: 0, w: 0.9, d: 1.15, solidAt: false }); for (let j = 0; j < 8; j++) { const a = j / 8 * TAU; b.push(Math.cos(a) * (R - 0.62), Math.sin(a) * (R - 0.62), 0, 0, 0, a); b.add('brass', box(0.5, 0.34, 0.5, 0.07)); b.pop(); } b.finish(spin); g.add(spin); g.traverse((o) => { o.userData.moves = true; }); root.add(g); bodies.push(spin); });
   let v = 0; ctx.live.push({ update(dt) { v = damp(v, U.uWake.value > 0.98 ? 0.5 : U.uWake.value * 0.05, 0.6, dt); bodies.forEach((b, i) => { b.rotation.z += v * dt * (i % 2 ? -1 : 1) * (1 + i * 0.3); }); } });
 }
+
+// The waterfall over a crag: two sheets that leave the lip apart and meet in the pool, with wet boulders at the foot.
+export function crags(ctx) {
+  const { F, K, L } = ctx; for (const c of L.crags || []) { const s = Math.sin(c.yaw), q = Math.cos(c.yaw);
+    for (const [v, w] of [[-1.5, 2.3], [1.3, 3.1]]) { const pts = []; let last = 1e9; for (let i = 0; i <= 34; i++) { const u = -4.5 + i * 0.32, x = c.x + s * u + q * v * (1 - i * 0.012), z = c.z + q * u - s * v * (1 - i * 0.012), y = Math.min(last - 0.012, Math.max(L.water + 0.08, F.ground(x, z) + 0.24)); last = y; pts.push(V(x, y, z)); if (y <= L.water + 0.1) break; } waterfall(ctx, pts, V(q, 0, -s), w); }
+    for (let i = 0; i < 15; i++) { const a = K.r() * 6.283, d = 4.4 + K.r() * 3, x = c.x + s * 6.4 + Math.cos(a) * d, z = c.z + q * 6.4 + Math.sin(a) * d; K.rock(x, z, 0.4 + K.r() * 0.9); }
+  }
+}
