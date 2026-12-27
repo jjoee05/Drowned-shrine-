@@ -14,7 +14,7 @@ export function fieldUniforms(F, tex) { return { tField: { value: tex }, uField:
 export function terrainMaterial(F, fu, look = {}) {
   const T = groundTextures(!F.sharp), m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0 }), c = (x) => ({ value: x });
   const G = P.grass.clone().lerp(P.gold, F.L.grassTint * 0.15), un = { tCol: c(T.col), tNor: c(T.nor), ...fu, uSeed: c(F.L.seed), uGrassA: c(GRASS_A(G)), uGrassB: c(GRASS_B(G)), uEarth: c(P.earth), uRock: c(look.rock || P.stone), uRockD: c(P.stoneDark), uMoss: c(P.moss), uPave: c(look.paveColor || P.stone.clone().lerp(P.earth, 0.12)), uMossy: c(look.mossy ?? 1), uBare: c(look.grass === 0 ? 1 : 0), uPaved: c(look.paved ?? 0), tNorm: c(look.normals), uFlat: c(look.own ? 0 : 1), uWall: c(look.wall || 0), uSlabs: c(look.slabs ? 1 : 0), uBank: c(F.L.style === 'marsh' || F.L.style === 'lake' ? 1 : 0), uFlash: U.uFlash, uCer: c(P.ceramic), uBrass: c(P.brass), uPaveL: c(look.hex ? 5 : 4), uPaveS: c(look.hex ? 0.17 : 0.27), uSeamCol: c(P.safe.clone().multiplyScalar(GLOW.seam)), uSeams: c(look.seams || 0), uTime: U.uTime, uWake: U.uWake, uHeal: U.uHeal, uRings: c((look.rings || []).concat(Array(6).fill(new THREE.Vector4(0, 0, 0, 0))).slice(0, 6)) };
-  return keep(patch(m, 'terrain13', (s) => {
+  return keep(patch(m, 'terrain14', (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(position,1.0)).xyz; vWn = normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
 precision highp sampler2DArray; varying vec3 vWp; varying vec3 vWn; uniform sampler2DArray tCol, tNor; uniform sampler2D tField; uniform vec4 uField; uniform sampler2D tNorm; uniform float uFlat, uPaveL, uPaveS, uBare, uWater, uMossy, uPaved, uSeams, uTime, uWake, uSeed; uniform vec3 uGrassA, uGrassB, uEarth, uRock, uRockD, uMoss, uPave, uSeamCol; uniform vec4 uRings[6];
@@ -28,7 +28,8 @@ vec2 r1 = mat2(0.8, -0.6, 0.6, 0.8) * p; float macro = lay(r1 * 0.021, 2.0).g, m
 float slope = 1.0 - wn.y; float far = smoothstep(18.0, 60.0, distance(cameraPosition, vWp));
 // turf
 vec4 g0 = lay(p * 0.5, 0.0), g1 = lay(r1 * 0.13, 0.0); float gt = mix(g0.r, g1.r, 0.35 + 0.4 * far);
-vec3 turf = mix(uGrassA, uGrassB, clamp(gt * 0.9 + (macro - 0.5) * 1.3 + (g1.g - 0.5) * 0.5, 0.0, 1.0)) * (0.42 + 0.75 * gt);
+vec3 turf = mix(uGrassA, uGrassB, clamp(gt * 0.9 + (macro - 0.5) * 1.3 + (g1.g - 0.5) * 0.5, 0.0, 1.0)) * (0.34 + 0.86 * gt);
+{ float worn = smoothstep(0.5, 0.74, lay(p * 0.045 + 0.37, 3.0).b * 0.62 + mid * 0.42); vec4 lf = lay(p * 0.9 + 0.21, 1.0); float leafs = smoothstep(0.62, 0.8, lf.r) * smoothstep(0.42, 0.66, lay(p * 0.021 + 0.61, 3.0).b); turf = mix(turf, uEarth * (0.42 + 1.0 * gt), worn * 0.6 * (1.0 - uWall)); turf = mix(turf, mix(uEarth, uGrassB, 0.25) * vec3(1.9, 1.25, 0.6) * (0.5 + 0.9 * lf.b), leafs * 0.55 * (1.0 - uWall)); } // bare patches, and last year's leaves
 vec3 nT = nrm(p * 0.5, 0.0);
 // earth
 vec4 e0 = lay(p * 0.42, 1.0); e0.g *= smoothstep(0.4, 0.68, lay(p * 0.037 + 0.7, 3.0).b * 0.6 + macro * 0.5); vec4 e1 = lay(r1 * 0.11, 1.0); vec3 earth = mix(uEarth * 0.6, uEarth * 1.55, mix(e0.r, e1.r, 0.35)); earth = mix(earth, uRock * (0.5 + 0.6 * e0.r), e0.g * 0.75); vec3 nE = nrm(p * 0.42, 1.0);
