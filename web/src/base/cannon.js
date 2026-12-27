@@ -4,7 +4,7 @@ import { damp, PALETTE, GLOW } from '../core/art.js';
 import { BUILDINGS } from './data.js';
 import { BARREL } from './models.js';
 import { bake, gem } from './kit.js';
-const G = 15, MAX_SHELLS = 12, MANNED = { rate: 0.5, dmg: 1.5 }, UP = new THREE.Vector3(0, 1, 0), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), SEG = 36, BUTTONS = ['jump', 'dodge', 'attack', 'heavy', 'interact', 'parry', 'spell1', 'spell2', 'ultimate', 'build', 'prev', 'next'];
+const G = 15, MAX_SHELLS = 12, MANNED = { rate: 0.5, dmg: 1.95 }, UP = new THREE.Vector3(0, 1, 0), A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), SEG = 36, BUTTONS = ['jump', 'dodge', 'attack', 'heavy', 'interact', 'parry', 'spell1', 'spell2', 'ultimate', 'build', 'prev', 'next'];
 export function createCannons(game, base) {
   const shells = [], crews = [null, null], raw = [0, 1].map(() => ({ x: 0, y: 0, lx: 0, ly: 0, fire: false, off: false })), marks = [null, null], fx = () => game.combat.fx, T = (b) => base.buildings.tierOf(b); let slots = [];
   const top = (x, z) => Math.max(game.world.heightAt(x, z), game.world.waterLevel ?? -99); // shells burst on water, not on the lake bed
