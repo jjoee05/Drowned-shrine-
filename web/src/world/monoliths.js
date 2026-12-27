@@ -1,0 +1,40 @@
+// What the broken moon did to the land: stone pillars left standing in the mist, and whole islands of rock pulled loose that never came down.
+// Water still runs off them. One draw call for all the stone; their trees join the far woods, their falls join the other falls.
+import * as THREE from 'three';
+import { rng, fbm, noise, PALETTE as P } from '../core/art.js';
+import { U, keep } from './shared.js';
+import { noiseTexture } from './textures.js';
+import { waterfall } from './life.js';
+import { V } from './kit.js';
+// islands: x, z, height above water, radius. pillars: x, z, height, radius.
+const PLACES = {
+  marsh: { islands: [[-92, 34, 46, 17], [122, 64, 59, 23], [146, -92, 48, 15], [-150, -52, 69, 28], [86, -208, 74, 24], [-70, 150, 53, 12], [104, 84, 42, 6], [-108, 12, 37, 6]], pillars: [[-104, 112, 62, 10], [-122, 98, 84, 12], [-116, 128, 44, 8], [118, 118, 70, 11], [134, 104, 96, 14], [128, -30, 58, 10], [-128, -128, 88, 13], [-140, -112, 60, 10], [84, -130, 72, 12], [98, -142, 50, 8]] },
+  lake: { islands: [[-92, -70, 40, 17], [96, -84, 53, 22], [118, 66, 43, 14], [-124, 54, 62, 26], [-74, -92, 29, 6], [10, 150, 56, 18]], pillars: [[-136, -96, 74, 12], [-122, -112, 52, 9], [146, 14, 84, 13], [134, 30, 56, 9], [70, 132, 64, 10], [-60, 140, 78, 12]] },
+  cliff: { islands: [[104, 66, 53, 20], [-138, 8, 67, 26], [92, -132, 77, 23], [-112, -168, 67, 17], [120, 40, 40, 7], [-120, 30, 46, 7]], pillars: [[122, 14, 82, 12], [136, 0, 60, 9], [-140, -40, 96, 14], [106, -92, 104, 14], [-104, 110, 66, 11]] },
+  pool: { islands: [[-78, -66, 35, 16], [84, -54, 45, 19], [-96, 44, 53, 20], [70, 84, 40, 12], [-62, -82, 26, 6]], pillars: [[-84, -14, 62, 10], [92, 22, 74, 12], [-70, 92, 56, 9]] },
+};
+export function monoliths(ctx, woods) {
+  const { F, L, root } = ctx, D = PLACES[L.style]; if (!D) return; const r = rng(L.seed + 301), pos = [], top = [], idx = [], W = L.water;
+  // One body of rock: rings from the foot up, cut by upright cracks and broken in level beds, like cooled stone.
+  function body(cx, cz, y0, y1, prof, S, ROWS, seed, turf) {
+    const o = pos.length / 3, lean = [(r() - 0.5) * 0.12 * (y1 - y0), (r() - 0.5) * 0.12 * (y1 - y0)], R0 = prof(0.7); let rim = [];
+    for (let j = 0; j <= ROWS; j++) for (let i = 0; i <= S; i++) { const t = j / ROWS, a = i / S * 6.2832, c = Math.cos(a), s = Math.sin(a), y = y0 + (y1 - y0) * t, R = prof(t), big = fbm(c * 1.7 + seed, s * 1.7 + y * 0.05, { seed: 5, octaves: 3 }) - 0.5, crack = 1 - Math.abs(noise(c * 4.2 + seed, s * 4.2 + y * 0.02, 9) * 2 - 1), bed = noise(seed, y * 0.42, 11) - 0.5, fine = noise(c * 9 + seed, s * 9 + y * 0.5, 13) - 0.5, k = R * (1 + big * 1.35 - crack ** 3 * 0.36 + bed * 0.24 + fine * 0.2), x = cx + c * k + lean[0] * t, z = cz + s * k + lean[1] * t, Y = y + (t > 0.97 ? (fbm(x * 0.11, z * 0.11, { seed: 3, octaves: 3 }) - 0.35) * R0 * 0.34 : bed * 0.7); pos.push(x, Y, z); top.push(0); if (j === ROWS) rim.push([x, Y, z]); if (j < ROWS && i < S) { const q = o + j * (S + 1) + i; idx.push(q, q + S + 1, q + 1, q + 1, q + S + 1, q + S + 2); } }
+    // the crown: rings drawn in from the rim, uneven, with turf on it
+    let prev = o + ROWS * (S + 1); const mx = rim.reduce((s, q) => s + q[0], 0) / rim.length, mz = rim.reduce((s, q) => s + q[2], 0) / rim.length, my = rim.reduce((s, q) => s + q[1], 0) / rim.length;
+    for (const f of [0.93, 0.6, 0.02]) { const now = pos.length / 3; rim.forEach(([x, y, z]) => { const X = mx + (x - mx) * f, Z = mz + (z - mz) * f; pos.push(X, y + (my - y) * (1 - f) + R0 * (0.05 + 0.2 * (1 - f)) * (0.5 + fbm(X * 0.09, Z * 0.09, { seed: 21, octaves: 3 })), Z); top.push(turf); }); for (let i = 0; i < S; i++) idx.push(prev + i, now + i, prev + i + 1, prev + i + 1, now + i, now + i + 1); prev = now; }
+    const n = Math.round(R0 * R0 * 0.075); for (let i = 0; i < n; i++) { const a = r() * 6.28, d = Math.sqrt(r()) * 0.74, e = rim[Math.floor(a / 6.2832 * S) % rim.length]; woods.push([mx + (e[0] - mx) * d, my + R0 * 0.12, mz + (e[2] - mz) * d, 4 + r() * 5.5, r()]); } return { rim, mx, mz, my };
+  }
+  for (const [x, z, h, R] of D.pillars) if (F.edge(x, z) > R + 7) { const g = Math.min(F.land.at(x, z), W + 2) - 6, w = 0.85 + r() * 0.3; body(x, z, g, W + h, (t) => R * w * (1.35 - 0.95 * t + 0.5 * Math.max(0, t - 0.66) + 0.7 * (1 - t) ** 5 + 0.13 * Math.sin(t * 11 + x)), 18, 20, r() * 50, 1); }
+  for (const [x, z, h, R] of D.islands) { const b = body(x, z, W + h - R * 1.75, W + h, (t) => R * (0.05 + 0.95 * Math.pow(t, 0.62) * (1 + 0.1 * Math.sin(t * 9))), 22, 15, r() * 50, 1);
+    if (R > 11) for (let k = 0; k < 1 + (R > 19 ? 1 : 0); k++) { // the lip that faces the players
+      let best = null, m = 1e9; for (const q of b.rim) { const d = q[1] + Math.hypot(q[0], q[2]) * 0.09 + (k ? r() * 14 : 0); if (d < m) { m = d; best = q; } } const dx = best[0] - b.mx, dz = best[2] - b.mz, l = Math.hypot(dx, dz), ux = dx / l, uz = dz / l, pts = [], bottom = Math.max(W + 0.2, F.land.at(best[0] + ux * 5, best[2] + uz * 5)); for (let i = 0; i <= 16; i++) { const t = i / 16, y = best[1] + 1.2 - (best[1] - bottom) * Math.max(0, t - 0.06) ** 1.4 * 1.09; pts.push(V(best[0] - ux * 2 + ux * (2.5 + t * 4.5) * Math.min(1, t * 8), Math.max(bottom, y), best[2] - uz * 2 + uz * (2.5 + t * 4.5) * Math.min(1, t * 8))); } waterfall(ctx, pts, V(-uz, 0, ux), 2.2 + R * 0.13, false); }
+    for (let i = 0; i < 3; i++) { const a = r() * 6.28, d = R * (1.15 + r() * 0.8), s = R * (0.05 + r() * 0.09), y = W + h - R * (0.2 + r() * 1.3); body(x + Math.cos(a) * d, z + Math.sin(a) * d, y - s * 1.6, y + s, (t) => s * (0.15 + Math.sin(Math.min(1, t * 1.15) * 2.7)), 7, 5, r() * 50, 0); } } // splinters that hang beside it
+  const g = keep(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('turf', new THREE.Float32BufferAttribute(top, 1)); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere(); g.userData.noLod = true;
+  const m = keep(new THREE.ShaderMaterial({ side: THREE.DoubleSide, fog: false, uniforms: { ...U, uWater: { value: W }, tN: { value: noiseTexture() }, uRock: { value: P.stone }, uDark: { value: P.stoneDark }, uLeaf: { value: P.leaf }, uGrass: { value: P.grass }, uEarth: { value: P.earth }, uGlow: { value: P.safe } }, vertexShader: 'attribute float turf; varying vec3 vW, vN; varying float vT; void main(){ vW = position; vN = normal; vT = turf; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `varying vec3 vW, vN; varying float vT; uniform sampler2D tN; uniform float uNight; uniform vec3 uRock, uDark, uLeaf, uGrass, uEarth, uGlow; ${ctx.airGlsl}
+void main(){ vec3 n = normalize(vN); if (dot(n, cameraPosition - vW) < 0.0) n = -n; float a = texture2D(tN, vec2((vW.x + vW.z) * 0.045, vW.y * 0.014)).b, b = texture2D(tN, vec2((vW.x - vW.z) * 0.13, vW.y * 0.05)).a, bed = texture2D(tN, vec2((vW.x + vW.z * 0.6) * 0.012, vW.y * 0.13)).b, c = texture2D(tN, vW.xz * 0.05).b;
+ vec3 col = mix(uDark * 0.9, uRock * 1.05, smoothstep(0.3, 0.7, a * 0.72 + bed * 0.32)) * (0.55 + 0.85 * b); col = mix(col, uEarth * 1.25, 0.32 * smoothstep(0.5, 0.75, bed)); float crack = smoothstep(0.07, 0.0, abs(a - 0.5)); col *= 1.0 - 0.6 * crack;
+ float green = max(vT * smoothstep(0.35, 0.6, n.y + (c - 0.5) * 0.4), smoothstep(0.42, 0.75, n.y + (b - 0.5) * 0.5)); float drip = smoothstep(0.56, 0.7, a) * smoothstep(-0.2, 0.5, n.y + 0.35) * 0.5; col = mix(col, mix(uLeaf * 0.7, uGrass * 0.8, c) * (0.6 + 0.6 * b), max(green, drip));
+ n = normalize(n + vec3(a - 0.5, (bed - 0.5) * 0.9, b - 0.5) * 1.5 * (1.0 - green)); float sun = max(dot(n, uSunDir), 0.0); col *= uSunCol * sun * 1.15 + uSkyCol * (0.62 + 0.26 * n.y) + uSunCol * 0.07; col += uGlow * crack * smoothstep(0.62, 0.74, c + a * 0.25) * (0.1 + 0.5 * uNight) * (1.0 - green);
+ gl_FragColor = vec4(airy(col, vW), 0.0);\n #include <tonemapping_fragment>\n #include <colorspace_fragment>\n}` })), o = new THREE.Mesh(g, m); o.name = 'monoliths'; o.matrixAutoUpdate = false; F.noReflect(o); root.add(o);
+}

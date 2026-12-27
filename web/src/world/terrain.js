@@ -82,7 +82,7 @@ diffuseColor.rgb = col * gAo;`)
 
 // Right-triangle mesh over the whole field: big triangles where the ground is plain, small ones where it bends, and never a crack between them.
 // tol(edge distance) is the height error allowed, in metres.
-function rtin(F, tol, cut = 1e9) {
+export function rtin(F, tol, cut = 1e9) {
   const n = Math.max(F.nx, F.nz) > 256 ? 512 : 256, w = n + 1, H = (x, z) => F.H[Math.min(F.vz - 1, z) * F.vx + Math.min(F.vx - 1, x)], err = new Float32Array(w * w), scale = new Float32Array(w * w);
   for (let z = 0; z < w; z++) for (let x = 0; x < w; x++) scale[z * w + x] = x < F.vx && z < F.vz ? 1 / tol(F.info[(z * F.vx + x) * 4 + 3]) : 0.5;
   const total = n * n * 2 - 2, parents = total - n * n;
