@@ -9,6 +9,7 @@ Five places from one height field. `levels.js` is the data, `field.js` turns it 
 | `heightAt(x, z)`, `collide(pos, r)`, `colliders[]`, `waterLevel` | As in CONTRACTS.md. A collider may set `off` or `top` (height above which it is ignored) |
 | `groundInfo(x, z)` | `{ path, wet, grass, edge, depth }`. `depth` is metres of water overhead, for footsteps and splashes |
 | `heal(x, z, radius = 14)` | Teal spreads through the ground and flowers open behind it. Ten spots at a time |
+| `clear(from, to, gap)` | 0..1: how far the line stays above ground and out of walls. For cameras |
 | `wind {x, z, gust}` | One wind for everything |
 | `lanterns[]` | `{ x, y, z, warn(v) }`. `warn(1)` turns a lantern ember, `warn(0)` turns it back |
 
