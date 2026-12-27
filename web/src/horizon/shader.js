@@ -14,24 +14,25 @@ varying vec3 vP; varying float vKind;
 uniform sampler2D colourTex, lightTex, marksTex, noiseTex; uniform vec4 centre, sheet; uniform vec4 look; uniform vec3 skyCol, horizonCol, teal; uniform float ambient, air, dip;
 // centre: x, water, z, height of the painter's eye.  sheet: height of the mist, where it begins, strength, scale.  look: distance of the near wall, of the far wall, air, teal
 float n2(vec2 p){ return textureLod(noiseTex, p / 256., 0.).b; }
-vec3 weights(){ float night = step(atm[0].z, 0.), day = clamp((atm[0].y - .139) / .268, 0., 1.); return mix(vec3(day, 1. - day, 0.), vec3(0., 0., 1.), night); }
+float dark(){ return smoothstep(.42, .56, atm[0].y); } // the moon's light stands higher than any sun in moods
+vec3 weights(){ float night = dark(), day = clamp((atm[0].y - .139) / .203, 0., 1.); return mix(vec3(day, 1. - day, 0.), vec3(0., 0., 1.), night); }
 vec4 wall(vec3 o, vec3 d, float R, vec2 span, vec2 strip, vec3 w, vec3 haze){
   float a = dot(d.xz, d.xz), b = dot(o.xz, d.xz), c = dot(o.xz, o.xz) - R * R, t = (-b + sqrt(max(b * b - a * c, 0.))) / a; vec2 p = o.xz + d.xz * t; float el = degrees(atan((o.y + d.y * t) / R));
   float u = atan(p.x, -p.y) / TAU + .5, v = clamp((span.y - el) / (span.y - span.x), .002, .996); vec2 uv = vec2(u, strip.x + v * strip.y), gx = dFdx(uv), gy = dFdy(uv); gx.x -= floor(gx.x + .5); gy.x -= floor(gy.x + .5);
   vec4 q = textureGrad(colourTex, uv, gx * .8, gy * .8); q.a *= smoothstep(span.y, span.y - 1.2, el); if(q.a < .004) return vec4(0.);
   vec3 L = textureGrad(lightTex, uv, gx * .8, gy * .8).rgb; vec4 m = textureGrad(marksTex, uv, gx, gy); float lit = dot(L * L, w);
-  vec3 sun = atm[9].rgb * atm[7].w, col = q.rgb * q.rgb * (sun * lit * .40 + mix(skyCol, horizonCol, .30) * ambient * (.62 + .55 * step(atm[0].z, 0.)));
+  vec3 sun = atm[9].rgb * atm[7].w, col = q.rgb * q.rgb * (sun * lit * .40 + mix(skyCol, horizonCol, .30) * ambient * (.62 + .55 * dark()));
   float time = atm[0].w;
   float run = n2(vec2(u * 9000., el * 34. + time * 9.)) * .6 + n2(vec2(u * 21000., el * 90. + time * 24.)) * .4; col *= 1. + m.g * (run - .5) * 1.3; // water falls slowly: it is far away
   float glint = n2(vec2(u * 2600., el * 260.) + time * vec2(.5, .3)); col = mix(col, haze * (.62 + .30 * glint) + sun * .02, m.b * .8);
   float T = pow(max(m.a, .004), look.z * clamp(atm[2].w / .00465, .75, 2.2)); col = mix(haze, col, T);
-  col += teal * smoothstep(.25, 1., m.r) * look.w * (1. + 1.6 * step(atm[0].z, 0.)) * (.8 + .2 * sin(time * 1.3 + u * 900.));
+  col += teal * smoothstep(.25, 1., m.r) * look.w * (1. + 1.6 * dark()) * (.8 + .2 * sin(time * 1.3 + u * 900.));
   return vec4(col, q.a);
 }
 void main(){
   vec3 w = weights();
   if(vKind < .5){
-    vec3 d = normalize(vP), o = cameraPosition - vec3(centre.x, centre.y + centre.w, centre.z); vec3 haze = atmHaze(d), cool = mix(haze, skyCol * air * .95, .34 * (1. - step(atm[0].z, 0.) * .3));
+    vec3 d = normalize(vP), o = cameraPosition - vec3(centre.x, centre.y + centre.w, centre.z); vec3 haze = atmHaze(d), cool = mix(haze, skyCol * air * .95, .34 * (1. - dark() * .3));
     vec4 f = wall(o, d, look.y, vec2(${FAR.e0.toFixed(1)}, ${FAR.e1.toFixed(1)}), vec2(1. / 3., 2. / 3.), w, cool), n = wall(o, d, look.x, vec2(${NEAR.e0.toFixed(1)}, ${NEAR.e1.toFixed(1)}), vec2(0., 1. / 3.), w, mix(haze, cool, .5));
     vec3 col = f.rgb * f.a * (1. - n.a) + n.rgb * n.a; float al = 1. - (1. - f.a) * (1. - n.a);
     float el = d.y / length(d.xz); float veil = exp(-max(el, 0.) * 85.) * (.55 + .45 * n2(vec2(atan(d.x, -d.z) * 46. + atm[0].w * .05, el * 90.))); col = mix(col, haze, veil * .75 * al); // soft foot of mist where painting and world meet

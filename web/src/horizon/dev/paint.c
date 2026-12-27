@@ -99,7 +99,7 @@ static void shade(float x,float y,float z,float r,Px*o){
 }
 #include "things.h"
 int main(int n,char**a){ (void)n; const char*names[]={"home","marsh","stair","boss"}; for(int i=0;i<4;i++) if(!strcmp(a[1],names[i])) place=i; int fast=n>3?atoi(a[3]):1;
-  for(int s=0;s<3;s++){ float hh=(float[]){24,8,place==BOSS?38:46}[s]*PI/180,t[]={35,35,160}; SUN[s]=V(sinf(t[s]*PI/180)*cosf(hh),sinf(hh),cosf(t[s]*PI/180)*cosf(hh)); } setup();
+  for(int s=0;s<3;s++){ float hh=(float[]){20,8,place==BOSS?38:46}[s]*PI/180,t[]={112,35,160}; SUN[s]=V(sinf(t[s]*PI/180)*cosf(hh)*(place==STAIR?-1:1),sinf(hh),cosf(t[s]*PI/180)*cosf(hh)); } setup();
   for(layer=0;layer<2;layer++){ int HH=layer?1024:512; float e0=layer?-3:-4, pd=360.f/W; seedSet(100+place*17+layer*5); terrain(); fprintf(stderr,"layer %d ground ready\n",layer);
     unsigned char*A=calloc(W*HH,4),*B=calloc(W*HH,3),*C=calloc(W*HH,4); int Rn=HH*SY; float r0=layer?RFAR0:RNEAR0,r1=layer?18500:RNEAR1;
     #pragma omp parallel for schedule(dynamic,16)
