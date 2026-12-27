@@ -1,10 +1,11 @@
 // Light Loom. A thread of light runs round a ring of crystals; a turning drum lets it in only at its gaps; the heart must face it to catch it. Rules in logic/loom.js.
 // Sounds: crystal (pitch = crystal 0..5), catch, slip, hum (pitch 0..7 as the heart fills), lit.
 import * as THREE from 'three';
-import { createKit, createSign, glowSet, lightColumn, litMesh, LIGHT, LIGHT_GLSL, PALETTE, GLOW, damp } from '../kit.js';
+import { createKit, say, createSign, glowSet, lightColumn, litMesh, LIGHT, LIGHT_GLSL, PALETTE, GLOW, damp } from '../kit.js';
 import { at, block, lathe, merge, paving, post, weather } from '../geo.js';
 import { setup, step, play, advise, wrap, N, STEP } from '../logic/loom.js';
 const R = 9.2, DR = 5.1, BY = 2.72, HR = 0.85, TICKS = 16, MAXB = 26, X = (a, r) => Math.sin(a) * r, Zed = (a, r) => Math.cos(a) * r;
+const TURNC = say('interact', 'Turn the crystal');
 export default function loom(game, spec, root) {
   const kit = createKit(game, spec, root), { rnd } = kit, sets = [0, 1, 2].map((s) => setup(rnd, s)), V = new THREE.Vector3(); let stage = 0, w = sets[0], solved = false, clock = 0, rest = 1.5, fed = false, hum = 0, spinShown = 0, flash = 0;
   const beams = [], turnShown = Array.from({ length: N }, () => 0), busy = new Float32Array(N), stone = kit.mat('stone'), tint = [PALETTE.safe, PALETTE.sun];
@@ -30,7 +31,7 @@ export default function loom(game, spec, root) {
   function update(dt) {
     kit.tick(dt); clock += dt; rest -= dt; bm.uniforms.t.value = kit.time; const go = rest <= 0 && !solved;
     // outer ring: the nearest crystal turns one step
-    const near = [-1, -1]; kit.pl.forEach((l, i) => { if (game.players[i].downed) return; let bd = 2.1; for (let k = 0; k < N; k++) { if (k === w.deadAt) continue; const d = Math.hypot(l.x - X(k * STEP, R), l.z - Zed(k * STEP, R)); if (d < bd) { bd = d; near[i] = k; } } const k = near[i]; if (k >= 0 && go && busy[k] <= 0 && kit.pressed(i) && !(game.players[1 - i].downed && game.input.players[i].interact.pressed)) { w.face[k] = (w.face[k] + 1) % 3; busy[k] = 0.3; kit.sound('crystal', X(k * STEP, R), Zed(k * STEP, R), k); kit.rumble(i, 0.25); } });
+    const near = [-1, -1]; kit.pl.forEach((l, i) => { if (game.players[i].downed) return; let bd = 2.1; for (let k = 0; k < N; k++) { if (k === w.deadAt) continue; const d = Math.hypot(l.x - X(k * STEP, R), l.z - Zed(k * STEP, R)); if (d < bd) { bd = d; near[i] = k; } } const k = near[i]; if (k >= 0 && go) kit.act[i] = TURNC; if (k >= 0 && go && busy[k] <= 0 && kit.pressed(i) && !(game.players[1 - i].downed && game.input.players[i].interact.pressed)) { w.face[k] = (w.face[k] + 1) % 3; busy[k] = 0.3; kit.sound('crystal', X(k * STEP, R), Zed(k * STEP, R), k); kit.rumble(i, 0.25); } });
     // inner ring: the horn swings to the far side from whoever walks round it, like a capstan
     let who = -1, wd = 3.7; kit.pl.forEach((l, i) => { const d = Math.hypot(l.x, l.z); if (!game.players[i].downed && d < wd) { wd = d; who = i; } }); if (who >= 0 && go) { const l = kit.pl[who]; let want = Math.atan2(l.x, l.z) + Math.PI; let d = wrap(want - w.theta); if (stage === 2 && Math.abs(d) > Math.PI / 2 && false) d = 0; const v = Math.sign(d) * Math.min(Math.abs(d), 2.6 * dt * Math.min(1, Math.abs(d) * 3 + 0.15)); w.theta += v; }
     if (go) { const done = step(w, dt, beams); if (w.fed !== fed) { fed = w.fed; kit.sound(fed ? 'catch' : 'slip', 0, 0, Math.round(w.charge / w.need * 7)); if (fed) { kit.fx('burst', 'spirit', kit.toWorld(0, 0, BY), { count: 0.7 }); game.players.forEach((_, i) => kit.rumble(i, 0.2)); } } if (fed) { hum -= dt; kit.idle = 0; if (hum <= 0) { hum = 0.5; kit.sound('hum', 0, 0, Math.round(w.charge / w.need * 7)); } }

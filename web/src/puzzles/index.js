@@ -24,6 +24,8 @@ export function create(game) {
   const kept = new Set(); let place = null, again = [];
   game.events.on('level:complete', () => kept.clear());
   return {
+    // For the interface: what player i can do here now, { b: button, t: text, s?: small text, plain? }, or null.
+    action(i) { for (const p of live) { const a = !p.solved && p.kit?.act[i]; if (a) return a; } return null; },
     types, get live() { return live; }, allSolved: () => live.every((p) => p.solved),
     // World height of anything puzzles let you stand on here, or null.
     floorAt(x, z) { let best = null; for (const p of live) { if (!p.floorAt) continue; const s = p.spec, dx = x - s.x, dz = z - s.z; if (dx * dx + dz * dz > 225) continue; const c = Math.cos(s.yaw || 0), k = Math.sin(s.yaw || 0), h = p.floorAt(dx * c - dz * k, dx * k + dz * c); if (h != null) { const y = p.base + h; if (best == null || y > best) best = y; } } return best; },

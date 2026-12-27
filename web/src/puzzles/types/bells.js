@@ -1,10 +1,11 @@
 // Drowned Bells. One strikes, the other raises and lowers the water, which changes every bell's note. Rules in logic/bells.js.
 // The song hangs on a harp of light: one string per note, a bead at the height to match. Sounds: bell (pitch = note 0..7), match, wrong, pump, tide.
 import * as THREE from 'three';
-import { createKit, createSign, glowSet, litMesh, lightColumn, PALETTE, GLOW, ease, damp } from '../kit.js';
+import { createKit, say, createSign, glowSet, litMesh, lightColumn, PALETTE, GLOW, ease, damp } from '../kit.js';
 import { at, block, lathe, merge, paving, post, weather } from '../geo.js';
 import { song, LEVELS, NOTES } from '../logic/bells.js';
 const RISE = 0.85, LEAK = 0.16, NEAR = 1.95, ZH = -10.3, noteY = (n) => 4.15 + n * 0.46, waterY = (l) => 0.34 + l * 0.2, GAP = 16;
+const STRIKE = say('attack', 'Strike the bell'), WAITB = { t: 'Already rung', plain: 1 };
 export default function bells(game, spec, root) {
   const kit = createKit(game, spec, root), { rnd } = kit, songs = [0, 1, 2].map((s) => song(rnd, s)), V = new THREE.Vector3(); let stage = 0, at0 = 0, solved = false, level = 0, clock = 0, since = 0, chord = null, pause = 1.5, pumpT = 0, tide = 0, lastTick = 0;
   const stone = kit.mat('stone'), brass = kit.mat('brass'), wood = kit.mat('wood', { space: 'local' });
@@ -56,7 +57,7 @@ export default function bells(game, spec, root) {
     if (Math.abs(v) > 0.5 && level > 0 && level < LEVELS - 1) { pumpT -= dt; if (pumpT <= 0) { pumpT = 0.4; kit.sound('pump', 0, 9.6, Math.round(level)); } } const tick = Math.round(level); if (tick !== lastTick) { lastTick = tick; kit.sound('tide', 0, 9.6, tick); if (pump.some((p) => p.on)) kit.pl.forEach((l, i) => l.z > 8.4 && kit.rumble(i, 0.25, 60)); }
     water.position.y = waterY(level) + Math.sin(kit.time * 1.7) * 0.006; const frac = Math.abs(level - tick); fill.scale.y = 0.09 + level * 0.36; fillM.emissiveIntensity = damp(fillM.emissiveIntensity, frac < 0.3 ? GLOW.magic : GLOW.hint, 12, dt); wheel.rotation.z += v * dt * 2.2 + (stage === 2 ? Math.sin(tide * 0.5) * dt : 0);
     // striking
-    const reach = [-1, -1]; kit.pl.forEach((l, i) => { if (game.players[i].downed || l.y > 1.5) return; let bd = NEAR + 0.4; spots.forEach((s, k) => { const d = Math.hypot(l.x - s.x, l.z - s.z); if (d < bd) { bd = d; reach[i] = k; } }); if (reach[i] >= 0 && S().bells.includes(reach[i]) && kit.pressed(i) && !(game.players[1 - i].downed && game.input.players[i].interact.pressed)) strike(reach[i], i); });
+    const reach = [-1, -1]; kit.pl.forEach((l, i) => { if (game.players[i].downed || l.y > 1.5) return; let bd = NEAR + 0.4; spots.forEach((s, k) => { const d = Math.hypot(l.x - s.x, l.z - s.z); if (d < bd) { bd = d; reach[i] = k; } }); if (reach[i] >= 0 && S().bells.includes(reach[i]) && !solved) kit.act[i] = bell[reach[i]].used ? WAITB : STRIKE; if (reach[i] >= 0 && S().bells.includes(reach[i]) && kit.pressed(i) && !(game.players[1 - i].downed && game.input.players[i].interact.pressed)) strike(reach[i], i); });
     if (chord && (chord.t -= dt) <= 0) { chord = null; bell.forEach((b) => (b.used = false)); beads.forEach((b) => { if (b.i === at0) { b.hit = false; b.core.visible = false; } }); kit.sound('wrong', 0, ZH); } if (stage === 1 && at0 > 0 && since > GAP && pause < 0) again();
     bell.forEach((q, k) => { const live = S().bells.includes(k); q.vel += (-q.swing * 26 - q.vel * 1.1) * dt; q.swing += q.vel * dt; q.b.rotation.x = q.swing * 0.42; q.flash = Math.max(0, q.flash - dt * 1.6); q.lit = damp(q.lit, solved ? 1 : live && !q.used ? 1 : 0.12, 7, dt); q.L.set(q.lit * (GLOW.seam + 0.25 * Math.sin(kit.time * 2 + k)) + q.flash * GLOW.hit); q.sign.update(dt, live && !q.used && !solved && reach.includes(k), true); });
     // harp

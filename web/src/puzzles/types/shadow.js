@@ -1,7 +1,7 @@
 // Shadow Bridge. One carries the lantern below; its shadows become solid ground for the other. Rules in logic/shadow.js.
 import * as THREE from 'three';
 import { MAGIC } from '../../core/art.js';
-import { createKit, createSign, PALETTE, GLOW, ease, damp } from '../kit.js';
+import { createKit, say, createSign, PALETTE, GLOW, ease, damp } from '../kit.js';
 import { at, block, lathe, merge, paving, post, weather } from '../geo.js';
 import { H, CAP, EDGE, layout, strip, inStrip, onCap, halfWidth, BODY } from '../logic/shadow.js';
 const MOTH = 0.95, LW = 2.5, RAMP0 = 2.5, RAMP1 = 7.6, RZ = 10.2, NEED = [1, 1, 2];
@@ -21,6 +21,7 @@ void main(){ float w = n(lp.xz*1.7 + vec2(time*.35, -time*.2))*.6 + n(lp.xz*4.1 
  float edge = smoothstep(.16, .0, abs(q.y - .93)*hw), skirt = smoothstep(1.22, .98, q.y); vec3 c = body*(.45 + 1.5*w*w) + rim*(edge*(.55 + .45*w) + .05*smoothstep(.62, .75, w)); c += burn*hot; gl_FragColor = vec4(c, (.95*smoothstep(.45, 1.05, q.x))*end*show*skirt); }
  #include <fog_fragment>
 }`;
+const TAKE = say('interact', 'Take the lantern'), DROP = say('interact', 'Set it down');
 export default function shadow(game, spec, root) {
   const kit = createKit(game, spec, root), { rnd } = kit, stages = [0, 1, 2].map((s) => layout(rnd, s)); let stage = 0, phase = 'rise', clock = 0, solved = false;
   // ---- things made of stone
@@ -60,7 +61,7 @@ export default function shadow(game, spec, root) {
     if (lamp.by >= 0) { const p = game.players[lamp.by], l = kit.pl[lamp.by]; if (p.downed) lamp.by = -1; else { const w = Math.sin(kit.time * 6) * 0.03 * Math.min(1, Math.hypot(p.vel.x, p.vel.z) / 4), a = p.yaw - (spec.yaw || 0) + 0.9; lamp.x = damp(lamp.x, l.x + Math.sin(a) * 0.55, 16, dt); lamp.z = damp(lamp.z, l.z + Math.cos(a) * 0.55, 16, dt); lamp.y = damp(lamp.y, l.y + 1.05 + w, 14, dt); if (Math.hypot(l.x, l.z) > 14) { lamp.by = -1; kit.sound('drop', lamp.x, lamp.z); } } } else { const f = kit.floorAt(lamp.x, lamp.z), onP = Math.hypot(lamp.x + 3.2, lamp.z - 6.4) < 0.36; lamp.y = damp(lamp.y, (onP ? 0.75 : f != null && lamp.y > f - 0.2 ? f : 0) + 0.25, 9, dt); }
     let near = -1; kit.pl.forEach((l, i) => { if (game.players[i].downed || lamp.by >= 0) return; if (Math.hypot(l.x - lamp.x, l.z - lamp.z) < 1.9 && Math.abs(l.y - lamp.y) < 1.8) near = i; });
     sign.mesh.position.x = lamp.x; sign.mesh.position.z = lamp.z; sign.update(dt, lamp.by < 0 && !solved, near >= 0); sign.mesh.position.y += lamp.y - 0.2;
-    game.players.forEach((p, i) => { if (!game.input.players[i].interact.pressed || p.downed) return; if (lamp.by === i) { lamp.by = -1; kit.sound('drop', lamp.x, lamp.z); } else if (lamp.by < 0 && Math.hypot(kit.pl[i].x - lamp.x, kit.pl[i].z - lamp.z) < 1.9 && !game.players[1 - i].downed) { lamp.by = i; kit.sound('take', lamp.x, lamp.z); kit.rumble(i, 0.2); } });
+    if (!solved) { if (lamp.by >= 0) kit.act[lamp.by] = DROP; else if (near >= 0) kit.act[near] = TAKE; } game.players.forEach((p, i) => { if (!game.input.players[i].interact.pressed || p.downed) return; if (lamp.by === i) { lamp.by = -1; kit.sound('drop', lamp.x, lamp.z); } else if (lamp.by < 0 && Math.hypot(kit.pl[i].x - lamp.x, kit.pl[i].z - lamp.z) < 1.9 && !game.players[1 - i].downed) { lamp.by = i; kit.sound('take', lamp.x, lamp.z); kit.rumble(i, 0.2); } });
     lamp.lit = damp(lamp.lit, 1, 3, dt); lamp.g.position.set(lamp.x, lamp.y, lamp.z); const fl = 0.93 + 0.07 * Math.sin(kit.time * 11) * Math.sin(kit.time * 7.3); lamp.core.emissiveIntensity = GLOW.magic * lamp.lit * fl; lamp.light.intensity = 26 * lamp.lit * fl;
   }
   function railUpdate(dt) {
