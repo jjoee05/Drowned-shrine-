@@ -2,6 +2,7 @@
 export function createTime(game) {
   const timers = []; let slowLeft = 0, slowScale = 1;
   return {
+    pace: () => (slowLeft > 0 ? Math.min(slowScale, game.timeScale || 1) : 1),
     // Runs fn after a number of game seconds.
     after(sec, fn) { timers.push({ left: sec, fn }); },
     // Slow motion for the whole screen. Both players feel it, so keep it for parries and big moments. sec is real seconds.

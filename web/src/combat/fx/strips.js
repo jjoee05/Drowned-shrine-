@@ -45,7 +45,7 @@ export function createStrips(game) {
   const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 21; mesh.name = 'fx-strips'; mesh.onBeforeRender = (r) => { mat.uniforms.uHdr.value = r.getRenderTarget() ? 1.7 : 1; mat.uniformsNeedUpdate = true; };  game.scene.add(mesh);
 
   // Fixed pool. A strip is a list of points with a colour; what moves them depends on its kind.
-  const pool = Array.from({ length: 96 }, () => ({ on: false, pts: new Float32Array(PER * 3), n: 0, a: new THREE.Vector3(), b: new THREE.Vector3(), color: new THREE.Color(), age: 0, life: 1, width: 0.1, solid: 0, jitter: 0, next: 0, kind: 'beam', obj: null, stopped: false, follow: null, gain: 1 }));
+  const pool = Array.from({ length: 96 }, () => ({ on: false, pts: new Float32Array(PER * 3), raw: new Float32Array(12), n: 0, a: new THREE.Vector3(), b: new THREE.Vector3(), color: new THREE.Color(), age: 0, life: 1, width: 0.1, solid: 0, jitter: 0, next: 0, kind: 'beam', obj: null, stopped: false, follow: null, gain: 1 }));
   const tmp = new THREE.Vector3(), dir = new THREE.Vector3(), u = new THREE.Vector3(), w = new THREE.Vector3();
   function take() { let s = pool.find((q) => !q.on); if (!s) { s = pool.reduce((m, q) => (q.kind !== 'trail' && q.age / q.life > m.age / m.life ? q : m), pool[0]); } s.on = true; s.age = 0; s.next = 0; s.obj = null; s.follow = null; s.stopped = false; s.solid = 0; s.gain = 1; s.sag = 0; s.bend = 0; s.grow = 0; s.tusk = 0; s.seed = Math.random() * 90; return s; }
   function jag(s) {
@@ -53,19 +53,25 @@ export function createStrips(game) {
     u.set(-dir.z, 0, dir.x); if (u.lengthSq() < 1e-4) u.set(1, 0, 0); u.normalize(); w.crossVectors(dir, u);
     let ox = 0, oy = 0, wx = 0, wy = 0; const n = s.n = s.jitter ? Math.min(PER, Math.max(9, Math.ceil(len * 4.2))) : s.sag || s.bend || s.follow ? PER : 2;
     for (let i = 0; i < n; i++) {
-      const t = i / (n - 1), pin = Math.sin(t * Math.PI); wx = wx * 0.82 + (Math.random() - 0.5) * s.jitter * 0.62; wy = wy * 0.82 + (Math.random() - 0.5) * s.jitter * 0.62; ox = wx + (Math.random() - 0.5) * s.jitter * 0.5; oy = wy + (Math.random() - 0.5) * s.jitter * 0.5; // slow wander plus fine splinters
+      const t = i / (n - 1), pin = Math.sin(t * Math.PI); wx = wx * 0.82 + (Math.random() - 0.5) * s.jitter * 0.62; wy = wy * 0.82 + (Math.random() - 0.5) * s.jitter * 0.62; ox = wx + (Math.random() - 0.5) * s.jitter * 0.34; oy = wy + (Math.random() - 0.5) * s.jitter * 0.34; // slow wander plus fine splinters
       tmp.copy(s.a).addScaledVector(dir, t * len).addScaledVector(u, ox * pin * 1.6).addScaledVector(w, oy * pin * 1.6).addScaledVector(u, pin * (s.bend || 0)); tmp.y += pin * (s.sag || 0);
       s.pts[i * 3] = tmp.x; s.pts[i * 3 + 1] = tmp.y; s.pts[i * 3 + 2] = tmp.z;
     }
   }
   function beam(a, b, o = {}) {
-    const s = take(); s.kind = 'beam'; s.a.copy(a); s.b.copy(b); s.color.set(tint(o.color ?? 'stormbinder')); s.life = o.life ?? 0.22; s.jitter = o.jitter ?? 0; s.solid = o.solid ?? 0; s.width = (o.width ?? 0.16) * (s.solid ? 1 : 1.9); s.sag = o.sag || 0; s.bend = o.bend || 0; s.grow = o.grow || 0; s.tusk = o.tusk || 0; s.gain = o.gain ?? 1.6; s.follow = o.follow || null; jag(s);
+    const s = take(); s.kind = 'beam'; s.a.copy(a); s.b.copy(b); s.color.set(tint(o.color ?? 'stormbinder')); s.life = o.life ?? 0.22; s.jitter = o.jitter ?? 0; s.solid = o.solid ?? 0; s.width = (o.width ?? 0.16) * (s.solid ? 1 : 1.55); s.sag = o.sag || 0; s.bend = o.bend || 0; s.grow = o.grow || 0; s.tusk = o.tusk || 0; s.gain = o.gain ?? 1.6; s.follow = o.follow || null; jag(s);
     return s;
   }
   // Part of a circle that opens over the ground. With hold it stays at full size until the end.
   function hoop(c, o) { const s = take(); s.kind = 'hoop'; s.a.copy(c); s.color.set(tint(o.color ?? 'safe')); s.life = o.life; s.age = -o.delay; s.width = o.width * 1.7; s.gain = o.gain; s.jitter = 0; s.n = PER; s.a0 = o.a0; s.a1 = o.a1; s.r0 = o.r0; s.r1 = o.r1; s.hold = o.hold || 0; return s; }
   function drape(s) { const k = s.hold ? 1 - (1 - Math.min(1, s.age / s.hold)) ** 3 : 1 - (1 - s.age / s.life) ** 2.4, r = s.r0 + (s.r1 - s.r0) * k, h = game.world.heightAt, w = game.world.waterLevel ?? -99; for (let i = 0; i < PER; i++) { const a = s.a0 + (s.a1 - s.a0) * i / (PER - 1), x = s.a.x + Math.cos(a) * r, z = s.a.z + Math.sin(a) * r; s.pts[i * 3] = x; s.pts[i * 3 + 1] = Math.max(h(x, z), w) + 0.12; s.pts[i * 3 + 2] = z; } }
   function trail(obj, o = {}) { const s = take(); s.kind = 'trail'; s.obj = obj; s.n = 0; s.color.set(tint(o.color ?? 'stormbinder')); s.life = o.life ?? 0.25; s.width = (o.width ?? 0.2) * (o.solid ? 1 : 1.7); s.solid = o.solid ?? 0; s.gain = o.gain ?? 1.2; s.lift = o.lift || 0; return { color(from, to, k) { s.color.set(tint(from)).lerp(MIX.set(tint(to)), k); }, stop() { s.stopped = true; s.age = 0; s.obj = null; } }; }
+  // A trail keeps its last four true positions and curves through them, so a fast blade draws an arc, never corners.
+  function knot(s) {
+    const r = s.raw, p = s.pts; if (!s.n) { for (let i = 0; i < 4; i++) tmp.toArray(r, i * 3); for (let i = 0; i < 6; i++) tmp.toArray(p, i * 3); s.n = 6; return; }
+    r.copyWithin(3, 0, 9); tmp.toArray(r, 0); p.copyWithin(15, 6, (PER - 3) * 3); s.n = Math.min(PER, s.n + 3);
+    for (let k = 0; k < 3; k++) { const a = r[k], b = r[3 + k], c = r[6 + k], d = r[9 + k]; p[3 + k] = a; p[6 + k] = b; for (let j = 1; j < 3; j++) { const t = j / 3; p[6 + j * 3 + k] = 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); } p[15 + k] = c; }
+  }
   let at = 0, far = 0;
   function vert(s, i, wd, k, tx, ty, tz) {
     for (let e = -1; e <= 1; e += 2) { const o = at * V; data[o] = s.pts[i * 3]; data[o + 1] = s.pts[i * 3 + 1]; data[o + 2] = s.pts[i * 3 + 2]; data[o + 3] = tx; data[o + 4] = ty; data[o + 5] = tz; data[o + 6] = wd; data[o + 7] = e; data[o + 8] = s.color.r * k; data[o + 9] = s.color.g * k; data[o + 10] = s.color.b * k; data[o + 11] = s.solid; data[o + 12] = far; data[o + 13] = s.seed; at++; }
@@ -79,7 +85,7 @@ export function createStrips(game) {
       else {
         if (s.stopped && s.age >= s.life) { s.on = false; s.obj = null; continue; }
         s.next -= dt;
-        if (s.obj) { s.obj.isVector3 ? tmp.copy(s.obj) : s.obj.getWorldPosition(tmp); tmp.y += s.lift; if (s.next <= 0 || !s.n) { s.next = s.life / (PER - 1); s.pts.copyWithin(3, 0, (PER - 1) * 3); s.n = Math.min(PER, s.n + 1); } s.pts[0] = tmp.x; s.pts[1] = tmp.y; s.pts[2] = tmp.z; }
+        if (s.obj) { s.obj.isVector3 ? tmp.copy(s.obj) : s.obj.getWorldPosition(tmp); tmp.y += s.lift; if (s.next <= 0 || !s.n) { s.next = s.life * 3 / (PER - 1); knot(s); } s.pts[0] = tmp.x; s.pts[1] = tmp.y; s.pts[2] = tmp.z; }
       }
       let shown = s.n; if (s.grow && s.age < s.grow) { const g = 1 - (1 - s.age / s.grow) ** 2; shown = Math.max(2, Math.ceil(g * s.n)); }
       if (s.n < 2 || at + s.n * 2 + 4 > MAX_PTS * 2) continue;

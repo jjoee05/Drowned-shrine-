@@ -120,5 +120,6 @@ export function create(game) {
   }
   const warm = createWarm(S);
   function reset() { stage.clear(); spells.clear(); projectiles.clear(); time.clear(); fx.clear(); for (const p of game.players) { Object.assign(p, { invuln: 0, parrying: 0, freeze: 0, riposte: 0, bow: 0, want: null, rod: null, combo: 0, lights: 0, charge: 0, move: null, finishing: null, reviving: 0 }); arts.reset(p); p.tape.length = 0; setState(p, 'idle'); } }
-  return { update: warm.wrap(update), setState, fx, time, status, projectiles, strike, WEAPONS, SPELLS: spells.SETS, WOVEN: spells.WOVEN, FLOW, LESSONS, arts, stage, combo: S.combo, UPGRADES, unload: reset, load() { reset(); warm.start(); } };
+  fx.pace = time.pace;
+  return { cues: true, update: warm.wrap(update), setState, fx, time, status, projectiles, strike, WEAPONS, SPELLS: spells.SETS, WOVEN: spells.WOVEN, FLOW, LESSONS, arts, stage, combo: S.combo, UPGRADES, unload: reset, load() { reset(); warm.start(); } };
 }

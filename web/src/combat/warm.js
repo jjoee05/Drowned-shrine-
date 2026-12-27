@@ -12,7 +12,7 @@ export function createWarm(S) {
     extras = [['wolf'], ['crow'], ['elk'], ['elk', 2], ['leviathan'], ['bell']].map(([k, herd]) => { const g = makeGhost(game, k, 'bonesinger', 0.0005, herd); g.fade(1); return g; });
   }
   return {
-    start() { if (!root) make(); frames = 5; game.scene.add(root); for (const g of extras) game.scene.add(g.mesh); S.waveMesh?.(); },
+    start() { if (!root) make(); frames = 5; game.scene.add(root); for (const g of extras) game.scene.add(g.mesh); S.waveMesh?.(); const c = game.players[0].pos, a = new THREE.Vector3(c.x, c.y + 1, c.z); S.fx.horn(a, a.clone().setY(a.y + 0.002), { life: 0.2 }); },
     wrap: (fn) => (dt) => { if (frames > 0) { const c = game.players[0].pos; root.position.set(c.x, c.y + 1, c.z); for (const g of extras) g.mesh.position.copy(root.position); if (--frames <= 0) { game.scene.remove(root); for (const g of extras) game.scene.remove(g.mesh); } } fn(dt); },
   };
 }
