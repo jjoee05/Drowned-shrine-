@@ -18,6 +18,7 @@ export const STAGE = [null, { name: '', hp: 1, cost: 1, steel: 0, nights: 0 }, {
 const W = C / 2, post = (x, z, h, r = 0.2) => P('timber', move(sawn(r, h, r, x * 7 + z + 3), x, 0, z)), skirt = (w, d, x = 0, z = 0) => P('stone', move(block(w, 0.95, d, { bevel: 0.06, worn: 0.04, seed: 8 }), x, -0.85, z));
 function wall(ground) {
   const out = [post(-W, 0, H), post(W, 0, H), beam([-W, H - 0.09, 0], [W, H - 0.09, 0], 0.11), beam([-W, 0.12, 0], [W, 0.12, 0], 0.11)]; for (let i = 0; i < 6; i++) out.push(board(C / 6 - 0.03, H - 0.24, 0.09, (i + 0.5) * C / 6 - W, 0.12, 0.01 * (i % 2), i + 2));
+  out.push(P('plankB', move(sawn(C - 0.1, H - 0.3, 0.04, 3), 0, 0.14, 0)));
   for (const s of [-1, 1]) out.push(beam([-W + 0.1, 0.3, s * 0.09], [W - 0.1, H - 0.35, s * 0.09], 0.05), beam([-W, H * 0.5, s * 0.08], [W, H * 0.5, s * 0.08], 0.045)); if (ground) out.push(skirt(C + 0.1, 0.42)); return out;
 }
 function door(ground) {
