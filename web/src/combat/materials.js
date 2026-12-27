@@ -1,0 +1,27 @@
+// Glass and ice: a lit surface with a bright rim and drifting inner glints. Works on skinned meshes too, so the Echo can wear it.
+import * as THREE from 'three';
+import { MOODS, rng } from '../core/art.js';
+import { tint, PALETTE } from './colors.js';
+export function crystal({ color = 'glasswright', part = 'core', rim = 'glasswright', opacity = 0.3, rimPower = 1, vertexColors = false, flat = true, roughness = 0.12, facets = false } = {}) {
+  const mat = new THREE.MeshStandardMaterial({ color: tint(color, part), roughness, metalness: 0, transparent: true, opacity, side: THREE.DoubleSide, flatShading: flat, vertexColors: vertexColors || facets }), u = { uRim: { value: new THREE.Color().set(tint(rim)) }, uPow: { value: rimPower }, uTime: { value: 0 }, uSky: { value: new THREE.Color(MOODS.day.horizon) }, uLow: { value: facets ? tint(rim, 'dark') : PALETTE.water }, uEnv: { value: facets ? 0.6 : 0.3 } }; if (facets) mat.defines = { ...mat.defines, FACETS: 1 };
+  mat.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uRim, uSky, uLow; uniform float uPow, uTime, uEnv;').replace('#include <opaque_fragment>', `
+    { vec3 cv = normalize(vViewPosition); float cr = pow(1.0 - abs(dot(normal, cv)), 2.4), gl = dot(normal, vec3(0.5, 0.7, 0.3)) * 5.0 + dot(vViewPosition, vec3(0.5, 1.1, 0.2)) * 1.4 + uTime * 0.35;
+      float st = pow(0.5 + 0.5 * sin(gl), 22.0) + 0.5 * pow(0.5 + 0.5 * sin(gl * 1.7 + 1.3), 34.0);
+      vec3 rf = inverseTransformDirection(reflect(-cv, normal), viewMatrix); vec3 env = mix(uLow, uSky, smoothstep(-0.25, 0.5, rf.y + 0.12 * sin(rf.x * 7.0 + rf.z * 5.0)));
+      float fr = 0.12 + 0.75 * cr; outgoingLight = mix(outgoingLight, env, fr * uEnv);
+      #ifdef FACETS
+        float ed = smoothstep(0.7, 1.0, vColor.r); outgoingLight += mix(uRim, vec3(1.0), ed * 0.3) * ed * 0.9 + uRim * 0.42; diffuseColor.a = max(diffuseColor.a, ed * 0.85 * smoothstep(0.0, 0.2, diffuseColor.a));
+      #endif
+      outgoingLight = outgoingLight * 0.9 + (uRim * cr * 1.1 + mix(uRim, vec3(1.0), 0.65) * st * 0.55) * uPow; diffuseColor.a = clamp(diffuseColor.a + diffuseColor.a * (cr * 1.6 + st * 0.9), 0.0, 0.96); }
+    #include <opaque_fragment>`); };
+  mat.customProgramCacheKey = () => 'crystal' + facets; mat.crystal = u; return mat;
+}
+
+// One shard of broken pane: facets around an off-centre crack, and a bright cut edge that is thick enough to read from the sofa.
+export function shard(w, h, seed = 1) {
+  const r = rng(Math.floor(seed * 97) + 3), n = 7, cx = (r() - 0.5) * w * 0.7, cy = (r() - 0.5) * h * 0.7, v = [], c = [], P = [];
+  for (let i = 0; i < n; i++) { const a = i / n * 6.283 + (r() - 0.5) * 0.5, k = 0.78 + r() * 0.3; P.push([Math.cos(a) * w * k, Math.sin(a) * h * k, (r() - 0.5) * 0.16]); }
+  const inset = (p) => { const l = Math.hypot(p[0] - cx, p[1] - cy), k = 1 - 0.055 / l; return [cx + (p[0] - cx) * k, cy + (p[1] - cy) * k, p[2] + 0.02]; }, tri = (a, b, d, ca, cb, cd) => { v.push(...a, ...b, ...d); for (const q of [ca, cb, cd]) c.push(q, q, q); };
+  for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n], ia = inset(a), ib = inset(b), t = 0.3 + r() * 0.3, mid = [cx, cy, 0.14]; tri(mid, ia, ib, t, t, t); tri(ia, a, b, 1, 1, 1); tri(ia, b, ib, 1, 1, 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.computeVertexNormals(); return g;
+}
