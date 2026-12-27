@@ -19,3 +19,11 @@ One great machine per level, beside the route: marsh 24,-36, stair 52,3, hall 0,
 Both players take an arm (Interact) and push the same way; the view swings with the arm, so left is always left. Stop on the bright mark, three times. The third mark walks away. One person alone cannot move it.
 The sky starts to turn as soon as the arms move: marsh day, dusk, night, then the great moon; stair dusk, night, then dusk again; hall moonlight, sunset, then full golden day in a place that has been dark for an age. Solved engines survive both players falling.
 Events: `engine:turn {k}` on each click of the dial, `engine:lock {n, x, z}` as mark n (0 to 2) locks, `engine:awake {x, z}` at the end. Sounds (`puzzles:sound`): take, drop, stuck, ratchet, lit, solved.
+
+## First meetings (`meet.js`)
+
+Walking up to a machine for the first time shows its name and one line on that player's half (`game.ui.tell`), never how it works. Not during a fight, not when solved, once per visit. Event: `puzzle:meet {id, type, player}`.
+
+## Halfway saves
+
+Solved puzzles and engines of an unfinished level live in `game.save.data.progress[levelId].puzzles` (ids). Written on every solve, restored on load, removed by `level:complete`. Other jobs may add their own field beside `puzzles`.

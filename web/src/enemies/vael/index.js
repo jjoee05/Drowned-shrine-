@@ -1,5 +1,6 @@
 // Vael, the Moon-Drowned Stag. Entrance, three phases, reflections and death. Numbers that set the difficulty are in TUNE.
 import * as THREE from 'three';
+import { direction, jolt, springs, take } from '../kit/impact.js';
 import { PALETTE as P, ease, damp } from '../../core/art.js';
 import { createBody, disposeBlueprint } from './model.js';
 import { POSES as K } from './poses.js';
@@ -9,10 +10,10 @@ import { read, choose } from '../boss.js';
 import { fourLegs } from '../kit/animator.js';
 import { flat, yawTo, wrap } from '../mob.js';
 export const TUNE = {
-  hp: 9500, dmg: 1.7, guard: 1150, armour: 0.5, press: 60, // standing it shrugs off half, and more the longer it is pressed above `press` damage a second. Knocked down it takes `exposed`. So the fall is the window, for every pair alike
+  hp: 6500, dmg: 1.2, guard: 1150, armour: 0.5, press: 60, // standing it shrugs off half, and more the longer it is pressed above `press` damage a second. Knocked down it takes `exposed`. So the fall is the window, for every pair alike
   moonAt: 0.66, machineAt: 0.5, stormAt: 0.2, // phase thresholds, as a share of health
   shield: 0.05, perSeal: 0.08, tires: 75, drink: 0.1, // phase two: damage let through, added per lit seal, and after `tires` seconds the moon burns out and heals Vael
-  exposed: 1.4, fall: 4.5, haste: [1, 1, 1.08, 1.28], rest: [0, 1.5, 1.3, 0.75], arena: 24, camera: 6.2, gentle: 0.7,
+  exposed: 1.4, fall: 4.5, haste: [1, 1, 1.08, 1.28], rest: [0, 1.5, 1.3, 0.75], arena: 24, camera: 6.8, gentle: 0.7,
 };
 const memory = { met: false, losses: 0 }; // lasts until the game closes: later tries skip the long entrance
 const HOOF = ['hl3', 'hr3', 'fl3', 'fr3'], V = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
@@ -88,13 +89,14 @@ function animate(b, k, dt) {
   A.set('neck1', 0.02 + low * 0.35 + br * 0.02 + run * 0.35, b.turnHead * 0.3); A.set('neck2', low * 0.3 + run * 0.2, b.turnHead * 0.35, b.turnHead * -0.08); A.set('head', 0.12 + low * 0.25 + Math.sin(A.phase * 2) * 0.03 * w - run * 0.2, b.turnHead * 0.3, Math.sin(A.time * 0.5) * 0.05); A.set('jaw', 0.05 + br * 0.03);
   A.set('earl', 0, Math.sin(A.time * 2.3) > 0.9 ? 0.5 : 0.1, 0.12 + s.x * 0.1); A.set('earr', 0, Math.sin(A.time * 1.9 + 1) > 0.9 ? -0.5 : -0.1, -0.12 - s.x * 0.1); A.set('beard', s.x * 0.3 + br * 0.03, 0, s.z * 0.2); A.set('beard2', s.x * 0.4 + Math.sin(A.time * 1.4) * 0.05, 0, s.z * 0.25); for (let i = 0; i < 3; i++) A.set('tail' + i, s.x * 0.2 - run * 0.25, 0, Math.sin(A.time * 1.6 - i * 0.7) * 0.12 + s.z * 0.15);
   A.set('moon', -0.1, Math.sin(A.time * 0.22) * 0.5); // the wound stays towards the players
+  { const j = b.jolt; springs(j, dt); A.add('chest', j.x * 0.1, j.y * 0.08, j.z * 0.1); A.add('neck1', j.x * 0.5, j.y * 0.6, j.z * 0.45); A.add('neck2', j.x * 0.4 - j.vx * 0.012, j.y * 0.5, j.z * 0.4); A.add('head', -j.vx * 0.022, -j.vy * 0.02, -j.vz * 0.02); A.add('moon', j.vx * 0.02, 0, j.vz * 0.02); } // a blow runs up his neck
   A.set('ringa', Math.sin(A.time * 0.4) * 0.15, 0, A.time * 0.35 * b.haste); A.set('ringb', 0, A.time * -0.6 * b.haste, 0.3); A.end(dt);
   // Each hoof that lands rings the water, so the mirror breaks and settles under it.
   const wl = k.game.world.waterLevel ?? -99; if (b.hop > -1 && b.pos.y < wl) for (let n = 0; n < 4; n++) { A.world(HOOF[n], V, 0, -1.1, 0); const wet = V.y < wl + 0.15; if (wet && !b.wet[n]) { k.game.render.ripple?.(V.x, V.z, 0.7 + run * 0.6); V.y = wl; if (sp > 1) k.fx.burst('tide', V, { count: 0.5 + run, scale: 1 + run }); } b.wet[n] = wet; }
   b.mesh.position.copy(b.pos); b.mesh.rotation.y = b.yaw; const i = b.body.inner.userData.u, c = b.body.coatMat.userData.u; b.shine = damp(b.shine, b.lamp, 5, dt); i.uPulse.value = 0.3 + b.shine * 0.4; i.uHit.value = c.uHit.value = b.hurt * 0.5; c.uGone.value = Math.max(b.burn, b.gone); i.uGone.value = b.gone;
   if (b.hop > -9 && b.gone < 0.5 && !b.empty) { A.world('moon', V); k.marks.dot(V, Math.min(5.2, 3.2 + b.shine * 0.6), P.moon, 0.16 + Math.min(3, b.shine) * 0.2, 0.4); }
 }
-function wide(k, on) { const C = k.game.cameras; for (const r of C.rigs) { const own = C.VIEWS?.[r.view]?.dist ?? r.dist; r.dist = on ? Math.max(own, TUNE.camera) : own; } }
+function wide(k, on) { const C = k.game.cameras; for (const r of C.rigs) { const v = C.VIEWS?.[r.view]; if (!v) return; r.dist = on ? Math.max(v.dist, TUNE.camera) : v.dist; r.high = on ? v.high + 1.15 : v.high; } }
 function update(b, dt, k) {
   if (!b.watch) wide(k, true); b.before = b.hp;
   b.stagger = 0; b.rate *= Math.exp(-dt / 6); b.hurt = Math.max(0, b.hurt - dt * 7); if (b.phase === 2 && !b.locked) { b.tired += dt; b.call(dt); } if (b.locked) b.invuln = Math.max(b.invuln, 0.1);
@@ -153,7 +155,9 @@ export const VAEL = {
     // Wears down the shared guard (job 4). When it breaks, Vael falls and everyone gets a window.
     const own = game.combat.status?.of?.(b); if (own) { own.guardMax = own.guard = TUNE.guard; own.calm = own.open = own.mark = 0; }
     b.crack = (n) => { const f = b.fx; if (f?.guardMax && !(f.open > 0)) f.guard = Math.max(1, f.guard - n); };
+    b.jolt = jolt();
     b.onHit = (h) => {
+      if (h.type !== 'tick' && h.source?.pos) { direction(b, h); take(b, h, 0.5); b.jolt.still = 0; }
       // The shared code has already taken the full amount and stopped at zero, so work from the health before the blow.
       b.hurt = 1; const was = b.before ?? b.maxHp; if (b.down) b.hp = was - h.amount * TUNE.exposed; else { b.rate += h.amount / 6; const hide = Math.min(1, TUNE.press / Math.max(1, b.rate)) ** 0.6; b.hp = was - h.amount * (b.phase === 2 ? TUNE.shield + TUNE.perSeal * b.seals.lit : TUNE.armour) * hide; }
       // While the moon is wide open, anything thrown from range bites deeper: the Bonesinger's moment.
