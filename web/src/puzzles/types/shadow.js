@@ -25,7 +25,7 @@ export default function shadow(game, spec, root) {
   const kit = createKit(game, spec, root), { rnd } = kit, stages = [0, 1, 2].map((s) => layout(rnd, s)); let stage = 0, phase = 'rise', clock = 0, solved = false;
   // ---- things made of stone
   const rockC = kit.mat('stone'), brass = kit.mat('brass'), seal = [kit.glow(PALETTE.safe, GLOW.hint), kit.glow(PALETTE.safe, GLOW.hint)];
-  kit.mesh(merge([paving(0.5, 2.6, 3, rnd, 0, 0.92), paving(11.6, 13.2, 2, rnd, 0, 0.62)]), rockC, 0, 0, 0, { cast: false });
+  kit.mesh(merge([paving(0.5, 2.6, 3, rnd, 0, 0.92), paving(11.6, 13.2, 2, rnd, 0, 0.62)]), kit.mat('stone', { moss: 0.22 }), 0, 0, 0, { cast: false });
   const ledge = (s) => { const g = [at(weather(block(LW * 2, H - 0.32, 3.4, 0.08, 2), 0.05, 0.7, 3 + s), 0, (H - 0.32) / 2, 0), at(weather(block(LW * 2 + 0.3, 0.3, 3.7, 0.06, 2), 0.025, 0.5, 8 + s), 0, H - 0.15, 0)]; for (const x of [-LW - 0.05, LW + 0.05]) g.push(at(post(H + 0.9, 0.24, 0.32, x + s + 9), x, 0, s * -1.65)); return merge(g); };
   kit.mesh(ledge(1), rockC, 0, 0, RZ); kit.mesh(ledge(-1), rockC, 0, 0, -RZ);
   { const st = [], n = 9; for (let i = 0; i < n; i++) { const w = (RAMP1 - RAMP0) / n, h = H * (1 - (i + 0.5) / n); st.push(at(weather(block(w + 0.03, h, 2.1, 0.05, 2), 0.02, 0.5, 20 + i), RAMP0 + w * (i + 0.5), h / 2, 0, (rnd() - 0.5) * 0.05)); } kit.mesh(merge(st), rockC, 0, 0, RZ); }

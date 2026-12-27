@@ -19,7 +19,7 @@ export const merge = (list) => { const g = mergeGeometries(list.map((q) => { con
 export function paving(r0, r1, rows, rnd, y = 0, keep = 0.9) {
   const out = []; for (let i = 0; i < rows; i++) { const a = r0 + (r1 - r0) * i / rows, b = r0 + (r1 - r0) * (i + 1) / rows - 0.07, n = Math.max(6, Math.round((a + b) * 1.7)), off = rnd() * 6; for (let k = 0; k < n; k++) { if (rnd() > keep) continue; const t0 = (k + 0.03) / n * 6.2832 + off, t1 = (k + 0.97) / n * 6.2832 + off, s = 3, v = [], id = []; const h = 0.1 + rnd() * 0.05, tilt = (rnd() - 0.5) * 0.03, bev = 0.035;
     for (let j = 0; j <= s; j++) { const t = t0 + (t1 - t0) * j / s, ti = t0 + bev / a + (t1 - t0 - 2 * bev / a) * j / s; const c = Math.cos(t), q = Math.sin(t), ci = Math.cos(ti), qi = Math.sin(ti), yy = h + tilt * (j - s / 2); v.push(c * a, -0.12, q * a, ci * (a + bev), yy, qi * (a + bev), ci * (b - bev), yy, qi * (b - bev), c * b, -0.12, q * b); }
-    for (let j = 0; j < s; j++) for (let m = 0; m < 3; m++) { const o = j * 4 + m; id.push(o, o + 1, o + 4, o + 1, o + 5, o + 4); } const e = s * 4; id.push(0, 2, 1, 0, 3, 2, e, e + 1, e + 2, e, e + 2, e + 3);
+    for (let j = 0; j < s; j++) for (let m = 0; m < 3; m++) { const o = j * 4 + m; id.push(o, o + 4, o + 1, o + 1, o + 4, o + 5); } const e = s * 4; id.push(0, 1, 2, 0, 2, 3, e, e + 2, e + 1, e, e + 3, e + 2);
     const g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(v.length / 3 * 2), 2)); g.setIndex(id); const f = g.toNonIndexed(); f.computeVertexNormals(); at(f, 0, y, 0); out.push(f); } } return merge(out);
 }
 // Stone post with a flared foot and head. Top is at y = h.
