@@ -39,10 +39,13 @@ export function createMelee(S) {
   }
   function draw(W, m, pos, yaw, side) {
     const s = Math.sin(yaw), c = Math.cos(yaw);
-    if (m.whip !== undefined) { const n = m.arc > 1.2 ? 3 : 2; for (let i = 0; i < n; i++) { const a = yaw + (i / (n - 1) - 0.5) * m.arc * 1.1 * (m.whip || 0.25); dir.set(pos.x + Math.sin(a) * m.reach, pos.y + 0.7, pos.z + Math.cos(a) * m.reach); tip.set(pos.x + s * 0.5 + c * 0.4, pos.y + 1.3, pos.z + c * 0.5 - s * 0.4); time.after(i * 0.04, whipLash.bind(null, tip.clone(), dir.clone(), W.color, m.weight)); } if (m.whip) fx.slash(chest, yaw, { color: W.color, radius: m.reach, arc: m.arc, flip: m.whip < 0, gain: 0.7, life: 0.3 }); return; }
+    if (m.whip !== undefined) { // one lash whose tip races ahead of its middle
+      const hand = new THREE.Vector3(pos.x + s * 0.5 + c * 0.3, pos.y + 1.35, pos.z + c * 0.5 - s * 0.3), end = new THREE.Vector3(pos.x + s, pos.y + 1, pos.z + c), arc = m.arc * 1.15, w = m.whip, y0 = pos.y; let drop = 0;
+      const lash = (b) => { const k = Math.min(1, b.age / 0.13), e = 1 - (1 - k) ** 3, a = w ? yaw + arc * w * (1 - 2 * e) : yaw, reach = m.reach * (0.7 + 0.3 * Math.sin(Math.min(1, k * 1.2) * 1.57)); b.b.set(pos.x + Math.sin(a) * reach, w ? y0 + 1 - e * 0.25 : y0 + 0.25 + 3 * (1 - e), pos.z + Math.cos(a) * reach); end.copy(b.b); b.bend = -w * (1 - k) * 1.8 - w * 0.35; b.sag = w ? 0.25 : 1.6 * (1 - e * 0.6); if (b.age > drop) { drop += 0.03; fx.burst('tide', end, { count: 0.3, scale: 0.8 }); } };
+      for (const [width, solid, gain, life] of [[0.17 + m.weight * 0.05, 0.75, 1, 0.3], [0.4 + m.weight * 0.08, 0, 0.35, 0.36]]) fx.beam(hand, end, { color: W.color, width, solid, gain, life, follow: lash });
+      if (w) fx.slash(chest, yaw, { color: W.color, radius: m.reach, arc: Math.min(2.8, arc), flip: w > 0, gain: 0.55, life: 0.34 }); return; }
     if (m.fx === 'thrust') { tip.copy(chest); tip.x += s * m.reach * 0.55; tip.z += c * m.reach * 0.55; fx.slash(tip, yaw, { kind: 'thrust', color: W.color, radius: m.reach * 0.62, gain: 2, life: 0.24 }); fx.slash(tip, yaw, { kind: 'thrust', color: W.color, radius: m.reach * 0.62, gain: 2, life: 0.24, tilt: 1.57 }); fx.pierce(tip, yaw, { color: W.color, radius: 0.5 + m.weight * 0.35 }); return; }
     fx.slash(chest, yaw, { color: W.color, radius: m.reach, arc: Math.min(2.9, m.arc * 1.15), tilt: (m.tilt || 0) * side, flip: (m.flip ? -1 : 1) * side < 0, gain: 1.2 + m.weight * 0.3, life: 0.2 + m.weight * 0.05 });
   }
-  function whipLash(a, b, color, weight) { fx.beam(a, b, { color, width: 0.1 + weight * 0.04, solid: 0.7, sag: 0.9, life: 0.3, gain: 1.1 }); fx.burst('tide', b, { count: 0.5, scale: 0.8 }); }
   return { NEXT, start, swing, hit, assist, moveOf };
 }
