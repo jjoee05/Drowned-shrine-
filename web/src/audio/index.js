@@ -1,5 +1,5 @@
 // Sound and music (job 9). Listens to events and the game's state; nothing else needs to call it. See README.md.
-import { createEngine } from './engine.js'; import { createMusic } from './music.js'; import { scale } from './bank.js';
+import { createEngine } from './engine.js'; import { createMusic } from './music.js'; import { scale } from './bank.js'; import { hear } from './late.js';
 const CLASS = { stormbinder: 'storm', bonesinger: 'bone', glasswright: 'glass', tidecaller: 'tide' }, IMPACT = { storm: 'imp.storm', spirit: 'imp.spirit', glass: 'imp.glass', tide: 'imp.tide' };
 const PUZZLE = { bell: 'p.bell', stage: 'p.stage', chime: 'p.note', match: 'p.note', whole: 'p.stage', solved: 'p.stage', comet: 'p.note', stone: 'p.stone', seat: 'p.stone', touch: 'p.soft', grab: 'p.soft', take: 'p.soft', pick: 'p.soft', turn: 'p.grind', grind: 'p.grind', drop: 'p.down', leave: 'p.down', lost: 'p.down', dull: 'p.wrong', wrong: 'p.wrong', shadow: 'p.spirit', spirit: 'p.spirit', arrive: 'p.spirit', pump: 'p.water', tide: 'p.water', gate: 'p.stone', tick: 'ui.move', crystal: 'p.crystal', catch: 'p.crystal', slip: 'p.down', hum: 'p.hum', lit: 'p.stage', throw: 'p.throw', ring: 'p.bell', miss: 'p.wrong', warn: 'p.tock', swap: 'p.swap', breath: 'p.breath', obey: 'p.knot', cannot: 'p.wrong', order: 'p.note', right: 'p.stage', grow: 'p.grow', back: 'p.soft', block: 'p.wrong', bud: 'p.note', knot: 'p.knot', join: 'p.stage', note: 'p.duet', arm: 'p.soft', record: 'p.duet', ghost: 'p.crystal', near: 'p.hum', slosh: 'p.water' }, FIVE = [0, 3, 5, 7, 10];
 const UI = { move: 'ui.move', accept: 'ui.accept', back: 'ui.back', deny: 'ui.deny', open: 'ui.open', ready: 'ui.ready', learn: null, taught: 'ui.taught', results: 'secret' }, SWING = /^(attack|heavy|finish|sweep|break|quake|dash|plunge|lunge)/;
@@ -22,7 +22,7 @@ export function create(game) {
   const mine = (name, p, o = {}) => at(name, null, { pan: p ? (p.index ? 0.28 : -0.28) : 0, ...o }), on = (n, f) => game.events.on(n, f), duck = (d, s) => E?.duck(d, s);
   // --- fighting
   on('hit', ({ target, hit }) => {
-    if (target.kind === 'player') { mine('hurt', target, { vol: 0.7 + Math.min(0.5, hit.amount / 60) }); return; } const w = hit.weight ?? (hit.amount > 30 ? 2.4 : hit.amount > 14 ? 1.4 : 0.8), near = target.pos;
+    if (hit.blocked) return; if (target.kind === 'player') { mine('hurt', target, { vol: 0.7 + Math.min(0.5, hit.amount / 60) }); return; } const w = hit.weight ?? (hit.amount > 30 ? 2.4 : hit.amount > 14 ? 1.4 : 0.8), near = target.pos;
     if (target.team === 'build') { at(target.kind === 'shrine' || target.kind === 'heart' ? 'heart' : 'hit.mid', near, { vol: 0.7 }); return; } if (w < 0.6 && Math.random() < 0.4) return;
     at(/hound|knight/.test(target.kind) ? 'hit.brass' : w > 2 ? 'hit.heavy' : w > 1.2 ? 'hit.mid' : 'hit.light', near, { vol: Math.min(1.2, 0.6 + w * 0.25) }); if (w > 2 && /hound|knight/.test(target.kind)) at('hit.heavy', near, { vol: 0.8 }); if (hit.melee) at('body', near, { vol: 0.45 + w * 0.3, delay: 0.006 }); if (IMPACT[hit.type]) at(IMPACT[hit.type], near, { vol: 0.8, delay: 0.012 }); if (w > 2.4) duck(0.7, 0.4);
   });
@@ -52,6 +52,7 @@ export function create(game) {
   for (const [e, n] of [['charge', 'cannon.charge'], ['fire', 'cannon.fire'], ['hit', 'cannon.hit']]) on('base:cannon:' + e, (d) => { at(n, d.pos || d.at || null, { vol: 1.2 }); if (e !== 'charge') duck(0.5, 0.8); });
   on('ui:sound', ({ name, player }) => { if (UI[name]) mine(UI[name], player == null ? null : game.players[player]); }); on('scene:leave', () => { boss = null; won = 0; fightHold = 0; }); on('pause', () => E && volumes());
 
+  const late = hear({ game, on, at, mine, duck, mixer: () => E, score: () => M });
   function bodies() { // what each body does: swings, jumps, steps
     for (const p of game.players) {
       const w = walk[p.index], fresh = p.stateId !== undefined ? p.stateId !== w.id : p.state !== w.state; if (fresh || p.state !== w.state) { const s = p.state; if (fresh && SWING.test(s)) { const big = !/^attack/.test(s); mine(big ? 'swing.heavy' : 'swing.' + CLASS[p.classId], p, { delay: big ? 0.16 : 0.07 }); } else if (s !== w.state) { if (s === 'dodge') mine('dodge', p); else if (s === 'jump') mine('jump', p); else if (s === 'land') mine('land', p); } } w.state = p.state; w.id = p.stateId;
@@ -72,8 +73,8 @@ export function create(game) {
   }
   const api = { engine: null, music: null, begin,
     update(dt) {
-      dt = Math.max(0, dt); const live = game.flow.state !== 'title' && !game.paused && !game.flow.busy; if (live) bodies(); if (!E) { if (game.input.players.some((p) => p.jump.down || p.attack.down || p.pause.down || p.dodge.down || p.move.x || p.move.y)) begin(); return; }
-      if (E.ctx.state === 'suspended' && !document.hidden && (tryAt -= dt) <= 0) { tryAt = 0.5; E.ctx.resume().catch(() => {}); } if (won > 0) won -= dt; if (fightHold > 0) fightHold -= dt; if ((slow -= dt) <= 0) { slow = 0.25; volumes(); score(); weather(0.25); } M.update();
+      dt = Math.max(0, dt); const live = game.flow.state !== 'title' && !game.paused && !game.flow.busy; if (live) { bodies(); late.frame(dt); } if (!E) { if (game.input.players.some((p) => p.jump.down || p.attack.down || p.pause.down || p.dodge.down || p.move.x || p.move.y)) begin(); return; }
+      if (E.ctx.state === 'suspended' && !document.hidden && (tryAt -= dt) <= 0) { tryAt = 0.5; E.ctx.resume().catch(() => {}); } if (won > 0) won -= dt; if (fightHold > 0) fightHold -= dt; if ((slow -= dt) <= 0) { slow = 0.25; volumes(); score(); weather(0.25); late.slow(); } M.update();
     } };
   return api;
 }

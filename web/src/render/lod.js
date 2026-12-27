@@ -26,7 +26,7 @@ function reduce(g, info, cell) {
 const isGround = (o) => !o.name && !o.isInstancedMesh && !o.isSkinnedMesh && o.geometry.boundingSphere?.radius > 12 && !o.geometry.attributes.uv && !o.geometry.attributes.color;
 
 export function createLod(game) {
-  const known = new WeakMap(), queue = [], list = [], swapped = [], were = [], off = []; let stamp = -999, tick = 0; const api = { on: true, built: 0, ms: 0 };
+  const known = new WeakMap(), queue = [], list = [], swapped = [], were = [], off = []; let stamp = -999, tick = 0; const api = { on: true, built: 0, ms: 0, now: { a: new THREE.Vector3(), b: null, px: 0, slack: 1, fixed: 0, skip: 0, floor: -1e9 } }, second = new THREE.Vector3();
   const tris = (g) => (g.index ? g.index.count : g.attributes.position?.count || 0) / 3;
   function entry(g) { // levels are made on demand, biggest saving first, a little each frame
     let e = known.get(g); if (e) return e; e = { g, info: null, levels: new Array(CELLS.length).fill(null), asked: 0, dead: tris(g) < MIN || !g.attributes.position || g.userData.noLod || g.userData.lod || g.drawRange.count !== Infinity || g.isInstancedBufferGeometry };
@@ -44,6 +44,7 @@ export function createLod(game) {
   // Puts light versions in place. eyes: one viewer, or both when they are drawn together. Large pieces of ground bend gently, so a joined cell there changes the shape by far less than its size: they allow 14 times more.
   // floor: anything wholly below this height is left out (what the water hides). px: metres one pixel covers at one metre. slack: pixels of difference allowed. fixed: one cell size for all (shadows).
   api.use = (eyes, px, slack, fixed = 0, skip = 0, floor = -1e9) => {
+    { const N = api.now, one = eyes.isVector3 ? eyes : eyes[0], two = eyes.isVector3 ? null : eyes[1]; N.a.copy(one); N.b = two ? second.copy(two) : null; N.px = px; N.slack = slack; N.fixed = fixed; N.skip = skip; N.floor = floor; } // for join.js
     if (!api.on) return; if (++tick - stamp > 40) { stamp = tick; refresh(); }
     for (let n = 0; n < list.length; n++) { const o = list[n]; if (!o.visible) continue; let near = measure(o, eyes.isVector3 ? eyes : eyes[0]); if (!eyes.isVector3 && eyes[1]) { near = Math.min(near, Math.max(0.6, v.distanceTo(eyes[1]) - measure.r)); }
       if (skip && o.frustumCulled && measure.r < 20 && measure.r / (near + measure.r) < skip) { o.visible = false; off.push(o); continue; }
