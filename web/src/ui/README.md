@@ -16,3 +16,6 @@ Everything on screen that is not the world. No images or fonts: `letters.js` dra
 **The title** sits under water and surfaces as levels are finished. Freeing Vael clears it and mends the moon in the O.
 
 `node web/src/ui/test.mjs [title | home | fight | boss]` presses real buttons through every screen and writes `shots/ui/*.png` at 1920 x 1080.
+
+## The font
+`font.js` holds **Shrine**, our own reading font in two weights (25 KB), cut from the same strokes as the logo by `make-font.py`. Change a letter there and run `python3 web/src/ui/make-font.py`. Any page can use `font-family: Shrine`.
