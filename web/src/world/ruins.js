@@ -4,7 +4,7 @@ import { box, tread, sweep, arc, lathe, rock, V } from './kit.js';
 const TAU = Math.PI * 2;
 export function ruins(ctx, B) {
   const { F, L, colliders } = ctx, r = rng(L.seed * 7 + 1), R = (a, b) => a + (b - a) * r(), y = (x, z) => F.heightAt(x, z), block = (w, h, d, j = 0.05) => box(w, h, d, Math.min(0.07, h * 0.18), j, r);
-  const solid = (x, z, rad, top) => colliders.push({ x, z, r: rad, top }), wallCol = (x, z, hx, hz, yaw) => colliders.push({ x, z, hx, hz, yaw });
+  const solid = (x, z, rad, top) => colliders.push({ x, z, r: rad, top, low: rad < 0.45 || undefined }), wallCol = (x, z, hx, hz, yaw) => colliders.push({ x, z, hx, hz, yaw });
   // Exact strips of light: a thin glowing line with its u running along the length, used by the seam material
   const strip = (R0, w, a0, a1, segs) => { const p = [], n = [], i = [], uv = []; for (let s = 0; s <= segs; s++) { const a = a0 + (a1 - a0) * s / segs; for (const k of [-1, 1]) { p.push((R0 + k * w / 2) * Math.cos(a), (R0 + k * w / 2) * Math.sin(a), 0); n.push(0, 0, 1); uv.push(a * R0 / (w * 4), (k + 1) / 2); } if (s < segs) i.push(s * 2, s * 2 + 1, s * 2 + 2, s * 2 + 1, s * 2 + 3, s * 2 + 2); } return { m: { p, n, i }, uv }; };
   const line = (len, w) => ({ m: { p: [-len / 2, -w / 2, 0, len / 2, -w / 2, 0, len / 2, w / 2, 0, -len / 2, w / 2, 0], n: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], i: [0, 1, 2, 0, 2, 3] }, uv: [0, 0, len / (w * 4), 0, len / (w * 4), 1, 0, 1] });

@@ -2,7 +2,7 @@
 typedef struct { int kind; float az,r,y,size,yaw,tilt,roll; int layer; } Thing; enum { HAND=1, SHARD, RING, AQUEDUCT, PIECE };
 static const Thing THINGS[4][8]={
   { {HAND,-25,1080,-14,162,.25f,0,0,0},{SHARD,37,8600,560,1050,-.5f,.5f,.35f,1},{PIECE,-49,8200,1000,330,.4f,.9f,.3f,1},{PIECE,18,7000,240,230,1.9f,.4f,1.1f,1},{SHARD,152,9500,700,800,2.2f,-.4f,-.3f,1} },
-  { {RING,-15,8200,-640,2500,.16f,-.34f,.10f,1},{SHARD,30,8200,120,900,-.7f,.6f,.5f,1},{PIECE,-60,6000,40,300,.8f,.3f,.6f,1},{PIECE,120,6600,60,260,2,.5f,.3f,1} },
+  { {RING,-15,8200,-640,2500,1.22f,-.20f,.10f,1},{SHARD,30,8200,120,900,-.7f,.6f,.5f,1},{PIECE,-60,6000,40,300,.8f,.3f,.6f,1},{PIECE,120,6600,60,260,2,.5f,.3f,1} },
   { {AQUEDUCT,-52,860,-24,74,.45f,0,0,0},{AQUEDUCT,42,900,-24,80,-.5f,0,0,0},{RING,168,8200,-420,1300,.3f,-.5f,.12f,1},{SHARD,-32,8800,600,900,.4f,.4f,-.4f,1},{AQUEDUCT,150,900,-10,60,.6f,0,0,0} },
   { {SHARD,-24,7600,520,900,.5f,.4f,.3f,1},{PIECE,28,7000,560,340,.2f,.3f,.8f,1} } };
 typedef struct { float az,top,bot,w; int layer; } Fall; // degrees: where water drops, how high, how wide
