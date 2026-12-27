@@ -35,9 +35,9 @@ void main(){
     vec3 d = normalize(vP), o = cameraPosition - vec3(centre.x, centre.y + centre.w, centre.z); vec3 haze = atmHaze(d), cool = mix(haze, skyCol * air * .95, .34 * (1. - dark() * .3));
     vec4 f = wall(o, d, look.y, vec2(${FAR.e0.toFixed(1)}, ${FAR.e1.toFixed(1)}), vec2(1. / 3., 2. / 3.), w, cool), n = wall(o, d, look.x, vec2(${NEAR.e0.toFixed(1)}, ${NEAR.e1.toFixed(1)}), vec2(0., 1. / 3.), w, mix(haze, cool, .5));
     vec3 col = f.rgb * f.a * (1. - n.a) + n.rgb * n.a; float al = 1. - (1. - f.a) * (1. - n.a);
-    float el = d.y / length(d.xz); float veil = exp(-max(el, 0.) * 85.) * (.55 + .45 * n2(vec2(atan(d.x, -d.z) * 46. + atm[0].w * .05, el * 90.))); col = mix(col, haze, veil * .75 * al); // soft foot of mist where painting and world meet
-    col = mix(col, haze, step(el, 0.)); al = max(al, step(el, 0.));
-    gl_FragColor = vec4(col * al, al);
+    float el = d.y / length(d.xz); float veil = exp(-max(el, 0.) * 85.) * (.55 + .45 * n2(vec2(atan(d.x, -d.z) * 46. + atm[0].w * .05, el * 90.))); col = mix(col, haze * al, veil * (sheet.z > 1. ? .3 : .75)); // soft foot of mist where painting and world meet
+    float under = step(el, 0.) * (1. - al); col += haze * under; al += under;
+    gl_FragColor = vec4(col, al);
   } else {
     vec3 r = vP - cameraPosition; float D = length(r); vec2 q = (vP.xz + atm[8].xy * atm[0].w * .5) * sheet.w; float n = n2(q) * .5 + n2(q * 2.1 + 9.) * .3 + n2(q * 4.3 + 31.) * .2;
     float a = smoothstep(sheet.y, sheet.y * 2.6, D) * smoothstep(692., sheet.z > 1. ? 640. : 420., length(vP.xz - centre.xz)) * clamp(smoothstep(.30, .72, n) * sheet.z + max(sheet.z - 1., 0.), 0., .97) * smoothstep(0., 1.2, abs(cameraPosition.y - vP.y));

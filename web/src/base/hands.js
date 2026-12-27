@@ -6,7 +6,7 @@ export function createHands(game, base) {
   return {
     // For prompts: what Interact would do for player i right now.
     use(i) { const p = game.players[i], b = base.hands.near(p); if (!b || p.downed || p.manning || game.players[1 - i].downed) return null; if (base.raid.active && hurt(b)) return { button: 'interact', text: b.type === 'cannon' ? 'Press to climb on, hold to mend' : 'Hold to mend', hold: b.type !== 'cannon', share: b.e.hp / b.e.maxHp }; return b.type === 'cannon' && !base.cannons.crews.some((c) => c?.b === b) ? { button: 'interact', text: 'Climb on' } : null; },
-    near(p) { let best = null, d = 1.75; for (const b of base.buildings.built) { if (b.ruined || !b.ready || !b.e) continue; if (Math.abs(b.at.y - p.pos.y) > 1.7) continue; const q = Math.hypot(b.at.x - p.pos.x, b.at.z - p.pos.z) - b.e.radius; if (q < d) { d = q; best = b; } } return best; },
+    near(p, only) { let best = null, d = 1.75; for (const b of base.buildings.built) { if (b.ruined || !b.ready || !b.e) continue; if (Math.abs(b.at.y - p.pos.y) > 1.7) continue; const q = Math.hypot(b.at.x - p.pos.x, b.at.z - p.pos.z) - b.e.radius; if (q < d) { d = q; best = b; } } return best || (only ? null : base.craft.hurt(p)); },
     mending: busy,
     update(dt) {
       for (let i = 0; i < 2; i++) {

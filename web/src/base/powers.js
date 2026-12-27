@@ -8,7 +8,7 @@ export function createPowers(game, base) {
   const hounds = createHounds(game, base), shields = new Map(), fx = () => game.combat.fx, status = () => game.combat.status, S = () => game.combat.projectiles?.shields;
   // Raiders in range, nearest first, into one reused list.
   function near(pos, range) { found.length = 0; for (const e of game.enemies.live) { if (!e.alive || e.hidden) continue; const d = Math.hypot(e.pos.x - pos.x, e.pos.z - pos.z) - e.radius; if (d < range) { e.baseD = d; found.push(e); } } return found.sort((p, q) => p.baseD - q.baseD); }
-  const wound = (b, e, amount, type) => game.entities.damage(e, { amount: amount * base.relics.mod('defence'), source: b.e, type, knock: 0, parryable: false });
+  const wound = (b, e, amount, type) => game.entities.damage(e, { amount: amount * base.relics.mod('defence') * base.homely.powder(), source: b.e, type, knock: 0, parryable: false });
   const chest = (e, v) => v.set(e.pos.x, e.pos.y + e.height * 0.6, e.pos.z);
   const top = (b, v, k = 0.72) => v.set(b.at.x, b.at.y + BUILDINGS[b.type].height * k + (b.tier - 1) * 0.35, b.at.z);
   const ACT = {
