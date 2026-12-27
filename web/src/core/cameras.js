@@ -11,7 +11,8 @@ export function createCameras(game) {
       if (r.override) { r.override(r.camera, dt); return; }
       look.copy(p.pos); look.y += 1.5;
       want.set(Math.sin(r.yaw) * Math.cos(r.pitch), Math.sin(r.pitch), Math.cos(r.yaw) * Math.cos(r.pitch)).multiplyScalar(r.dist).add(look);
-      want.y = Math.max(want.y, game.world.heightAt(want.x, want.z) + 0.5);
+      const over = game.world.heightAt(want.x, want.z) + 0.5 - want.y; if (over > 0 && over < 1.4) want.y += over; // gentle ground lifts the camera, a wall brings it closer
+      const free = game.world.clear?.(look, want) ?? 1; if (free < 1) want.sub(look).multiplyScalar(free).add(look);
       r.camera.position.lerp(want, 1 - Math.exp(-12 * dt));
       r.shake = Math.max(0, r.shake - dt * 2);
       if (r.shake > 0) { const s = r.shake * r.shake * 0.35; r.camera.position.x += (Math.random() - 0.5) * s; r.camera.position.y += (Math.random() - 0.5) * s; }

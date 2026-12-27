@@ -3,7 +3,7 @@ import { BANK } from './bank.js'; import { SR, rand } from './dsp.js';
 const MAX_FX = 14, MAX_NOTES = 18;
 export function createEngine(ctx) {
   const gain = (v, to) => { const g = ctx.createGain(); g.gain.value = v; g.connect(to); return g; };
-  const limit = ctx.createDynamicsCompressor(); Object.assign(limit.threshold, { value: -9 }); limit.knee.value = 6; limit.ratio.value = 20; limit.attack.value = 0.002; limit.release.value = 0.18; const trim = gain(0.8, ctx.destination); limit.connect(trim);
+  const limit = ctx.createDynamicsCompressor(); Object.assign(limit.threshold, { value: -9 }); limit.knee.value = 6; limit.ratio.value = 20; limit.attack.value = 0.002; limit.release.value = 0.18; const trim = gain(1.1, ctx.destination); limit.connect(trim);
   const master = gain(0.8, limit), fx = gain(0.9, master), duck = gain(1, master), bright = ctx.createBiquadFilter(), deep = ctx.createBiquadFilter(), music = gain(0.7, deep), echo = ctx.createConvolver(), send = ctx.createGain(); send.connect(echo); echo.connect(gain(0.55, master));
   Object.assign(bright, { type: 'highshelf' }); bright.frequency.value = 2200; bright.gain.value = 5; deep.type = 'lowshelf'; deep.frequency.value = 110; deep.gain.value = -3; deep.connect(bright); bright.connect(duck); // a television is thin at the top and loose at the bottom
   { const n = Math.floor(ctx.sampleRate * 2.6), ir = ctx.createBuffer(2, n, ctx.sampleRate), r = rand(5); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let y = 0; for (let i = 0; i < n; i++) { const t = i / n; y += ((r() * 2 - 1) - y) * (0.6 - 0.45 * t); d[i] = y * (1 - t) ** 3.2 * Math.min(1, i / 400) * 0.6; } } echo.buffer = ir; }

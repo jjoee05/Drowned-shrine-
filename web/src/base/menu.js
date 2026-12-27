@@ -3,15 +3,15 @@
 //   Controls: prev/next moves index, `build` (or `interact` where button says so) does it. Also callable: game.base.choose(i, step), game.base.confirm(i).
 import * as THREE from 'three';
 import { PALETTE, GLOW } from '../core/art.js';
-import { BUILDINGS, ORDER, stageOf, SHRINE } from './data.js';
+import { BUILDINGS, ORDER, stageOf, SHRINE, stats, HELPS, HELP_RANGE } from './data.js';
 const near = (p, o, r) => Math.hypot(o.x - p.pos.x, o.z - p.pos.z) < r;
 export function createMenu(game, base) {
   const fresh = [0, 0], shown = [null, null], at = [0, 0], open = [false, false], was = [null, null], now = [null, null], D = () => game.save.data, cache = [{}, {}];
   const item = (id, name, text, cost, currency, extra) => { const have = currency ? D()[currency] : 0, ok = !cost || have >= cost; return { id, name, text, cost: cost || 0, currency: currency || null, ok, why: ok ? '' : `Needs ${cost - have} more ${currency}`, ...extra }; };
-  const buildItems = () => ORDER.map((id) => { const B = BUILDINGS[id]; return item(id, B.name, B.role, B.tiers[0].cost, 'scrap', { hint: B.hint, gives: B.tiers[0].gives }); });
+  const buildItems = () => ORDER.map((id) => { const B = BUILDINGS[id]; const q = item(id, B.name, B.role, B.tiers[0].cost, 'scrap', { hint: B.hint, gives: B.tiers[0].gives }); if (base.buildings.full(id)) { q.ok = false; q.why = `No more than ${B.limit}`; } return q; });
   function buildingItems(b) {
     const B = BUILDINGS[b.type], T = B.tiers[b.tier], c = base.buildings.repairCost(b), out = [];
-    if (c) out.push(item('repair', b.ruined ? 'Raise again' : 'Repair', 'Back to full strength', c, 'scrap')); if (T && !b.ruined) out.push(item('upgrade', 'Upgrade', T.gives, T.cost, 'scrap', { ok: D().scrap >= T.cost && b.ready })); if (!out.length) out.push({ id: 'rest', name: b.ready ? 'Fully grown' : 'Rising', text: b.ready ? B.tiers[b.tier - 1].gives : 'Stand back', cost: 0, currency: null, ok: false, why: B.hint }); const sure = game.time < b.sure; out.push(item('sell', sure ? 'Press again to take it down' : 'Take down', `Returns ${base.buildings.sellValue(b)} scrap`, 0)); return out;
+    if (c) out.push(item('repair', b.ruined ? 'Raise again' : 'Repair', 'Back to full strength', c, 'scrap')); if (T && !b.ruined) { const cost = base.buildings.upgradeCost(b), ok = D().scrap >= cost && b.ready; if (T.forms) for (const f of ['a', 'b']) out.push(item('upgrade:' + f, T.forms[f].name, T.forms[f].gives, cost, 'scrap', { ok, form: f })); else out.push(item('upgrade', 'Upgrade', T.gives, cost, 'scrap', { ok })); } if (!out.length) out.push({ id: 'rest', name: b.ready ? 'Fully grown' : 'Rising', text: b.ready ? stats(b.type, b.tier, b.form).gives : 'Stand back', cost: 0, currency: null, ok: false, why: B.hint }); const sure = game.time < b.sure; out.push(item('sell', sure ? 'Press again to take it down' : 'Take down', `Returns ${base.buildings.sellValue(b)} scrap`, 0)); return out;
   }
   function heartItems(i) {
     const p = game.players[i], set = game.combat.UPGRADES?.[p.classId] || {}, mine = D().upgrades[i], out = [];
@@ -19,15 +19,15 @@ export function createMenu(game, base) {
     for (const id of base.relics.owned()) { const r = base.relics.info(id), on = base.relics.worn(i) === id; out.push(item('relic:' + id, r.name, r.text, 0, null, { relic: true, worn: on, verb: on ? 'Set down' : 'Carry' })); } return out;
   }
   function place(i) {
-    const p = game.players[i], L = game.world.level; if (L.kind !== 'home' || p.downed || game.flow.state !== 'home') return null;
+    const p = game.players[i], L = game.world.level; if (L.kind !== 'home' || p.downed || p.manning || game.flow.state !== 'home') return null;
     let node = null, d = 2.9; for (const n of L.buildNodes) { const q = Math.hypot(n.x - p.pos.x, n.z - p.pos.z); if (q < d) { d = q; node = n; } }
     if (node) { const b = base.buildings.at(node); return b ? { kind: 'building', key: 'b' + node.id, node, building: b } : { kind: 'build', key: 'n' + node.id, node }; }
-    if (!base.raid.active && near(p, L.bell, 2.8)) return { kind: 'bell', key: 'bell' }; if (!base.raid.active && near(p, L.shrine, 6.4)) return { kind: 'heart', key: 'heart' }; return base.raid.active ? null : base.calm.spot(i);
+    const w = base.ward.spot(i); if (w) return w; if (!base.raid.active && near(p, L.bell, 2.8)) return { kind: 'bell', key: 'bell' }; if (!base.raid.active && near(p, L.shrine, 6.4)) return { kind: 'heart', key: 'heart' }; return base.raid.active ? null : base.calm.spot(i);
   }
   function fill(i, s) {
     if (!s) return null; const m = cache[i]; m.kind = s.kind; m.node = s.node || null; m.building = s.building || null; m.button = 'build'; m.tier = 0; m.hp = null;
     if (s.kind === 'build') { m.items = buildItems(); m.title = m.items[at[i] % m.items.length].name; m.text = 'Choose, then build'; at[i] = ORDER.indexOf(api.choice[i]); if (at[i] < 0) at[i] = 0; }
-    else if (s.kind === 'building') { const b = s.building, B = BUILDINGS[b.type]; m.title = B.name; m.text = b.ruined ? 'In ruins' : B.tiers[b.tier - 1].gives; m.tier = b.tier; m.tiers = 3; m.hp = b.ruined ? 0 : b.e.hp / b.e.maxHp; m.items = buildingItems(b); }
+    else if (s.kind === 'building') { const b = s.building, B = BUILDINGS[b.type]; const st = stats(b.type, b.tier, b.form); m.title = st.name || B.name; m.form = b.form || null; m.use = base.hands.use(i); m.text = b.ruined ? 'In ruins' : st.gives; m.tier = b.tier; m.tiers = 3; m.hp = b.ruined ? 0 : b.e.hp / b.e.maxHp; m.items = buildingItems(b); }
     else if (s.kind === 'heart') { m.title = 'The Heart'; m.text = SHRINE.names[stageOf(D()) - 1]; m.items = heartItems(i); }
     else if (s.kind === 'bell') { const due = game.flow.raidDue(); m.title = 'The Night Bell'; m.button = 'interact'; const f = due ? base.raid.forecast() : null; m.text = due ? `Night ${f.n}: ${f.count} of the drowned` : 'It is quiet. Bring home more light first'; m.forecast = f; m.items = due ? [item('ring', 'Ring the bell', 'Night falls. Hold the Heart until dawn', 0)] : []; }
     else { Object.assign(m, s); m.items ||= []; }
@@ -38,7 +38,7 @@ export function createMenu(game, base) {
     choose(i, step) { const m = now[i]; if (!m?.items.length) return; at[i] = (at[i] + step + m.items.length) % m.items.length; if (m.kind === 'build') api.choice[i] = m.items[at[i]].id; game.events.emit('base:choose', { player: game.players[i], menu: m, index: at[i] }); },
     confirm(i) {
       const m = now[i], q = m?.items[at[i]], p = game.players[i]; if (!q) return false; let ok = false;
-      if (q.ok || m.kind === 'building') { if (m.kind === 'build') ok = base.place(m.node, q.id); else if (m.kind === 'building') { const b = m.building; if (q.id === 'sell' && !game.ui.drawsBase && !(game.time < b.sure)) { b.sure = game.time + 2.5; ok = true; } else ok = base.buildings[q.id]?.(b); } else if (m.kind === 'bell') ok = base.startRaid(); else if (q.path) ok = buy(i, q); else if (q.relic) ok = base.relics.wear(i, q.id.slice(6)); else ok = base.calm.act(i, q.id); }
+      if (q.ok || m.kind === 'building') { if (m.kind === 'build') ok = base.place(m.node, q.id); else if (m.kind === 'building') { const b = m.building; if (q.id === 'sell' && !game.ui.drawsBase && !(game.time < b.sure)) { b.sure = game.time + 2.5; ok = true; } else ok = q.form ? base.buildings.upgrade(b, q.form) : base.buildings[q.id]?.(b); } else if (m.kind === 'bell') ok = base.startRaid(); else if (q.path) ok = buy(i, q); else if (q.relic) ok = base.relics.wear(i, q.id.slice(6)); else if (m.kind === 'ward' || m.kind === 'pulse') ok = base.ward.act(i, q.id); else ok = base.calm.act(i, q.id); }
       fresh[i] = 0; if (ok) { if (p.state === 'idle' || p.state === 'run') game.combat.setState?.(p, m.kind === 'build' || m.kind === 'building' ? 'build' : 'interact'); game.input.rumble(i, 0.4, 70); } else game.events.emit('base:refused', { player: p, item: q }); return !!ok;
     },
     update(dt) {
@@ -47,10 +47,13 @@ export function createMenu(game, base) {
         if (!s) { base.buildings.ghost(i, null); reach(i, null); if (inp.next.pressed || inp.prev.pressed) { const k = ORDER.indexOf(api.choice[i]); api.choice[i] = ORDER[(k + (inp.next.pressed ? 1 : ORDER.length - 1)) % ORDER.length]; } continue; }
         if (inp.next.pressed) api.choose(i, 1); if (inp.prev.pressed) api.choose(i, -1); now[i].index = at[i]; const hit = now[i].button === 'interact' ? inp.interact.pressed : inp.build.pressed || (now[i].kind === 'heart' && inp.interact.pressed); if (hit && !(game.players[1 - i].downed && inp.interact.pressed)) api.confirm(i);
         base.buildings.ghost(i, s.kind === 'build' && !base.buildings.at(s.node) ? s.node : null, api.choice[i]);
-        if (s.kind === 'build' || s.kind === 'building') { const R = BUILDINGS[s.building ? s.building.type : api.choice[i]].tiers[s.building ? s.building.tier - 1 : 0].range; now[i].range = R || 0; reach(i, R ? s.node : null, R); } else reach(i, null);
+        if (s.kind === 'build' || s.kind === 'building') { const R = s.building ? stats(s.building.type, s.building.tier, s.building.form).range : BUILDINGS[api.choice[i]].tiers[0].range; if (s.kind === 'build') links(i, s.node, dt); now[i].range = R || 0; reach(i, R ? s.node : null, R); } else reach(i, null);
       }
     }, unload() { was[0] = was[1] = now[0] = now[1] = null; for (let i = 0; i < 2; i++) if (lines[i]) { lines[i].geometry.dispose(); lines[i].material.dispose(); lines[i] = null; } },
   };
+  // Thin lines from what you are about to place to every neighbour it would help, or that would help it.
+  const la = new THREE.Vector3(), lb = new THREE.Vector3(), wait = [0, 0];
+  function links(i, node, dt) { if ((wait[i] -= dt) > 0) return; wait[i] = 0.45; const t = api.choice[i]; for (const b of base.buildings.built) { if (b.ruined || !(HELPS[t]?.includes(b.type) || HELPS[b.type]?.includes(t)) || Math.hypot(b.node.x - node.x, b.node.z - node.z) > HELP_RANGE) continue; la.set(node.x, game.world.heightAt(node.x, node.z) + 1.3, node.z); lb.set(b.at.x, b.at.y + 1.3, b.at.z); game.combat.fx.beam(la, lb, { color: 'safe', width: 0.05, life: 0.6, sag: 0.9, gain: 1.2 }); } }
   // How far a building reaches: a thin line laid over the ground, with small gaps so it reads as a mark and not a wall.
   const lines = [null, null], N = 60;
   function reach(i, node, R) {
