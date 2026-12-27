@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { PALETTE as P, GLOW } from '../core/art.js';
 import { groundTextures } from './textures.js';
-import { U, patch, keep } from './shared.js';
+import { U, HEAL_GLSL, patch, keep } from './shared.js';
 const TILE = 48;
 
 export function fieldTexture(F) { // r height, g path, b wetness, a grass
@@ -13,11 +13,12 @@ export function fieldUniforms(F, tex) { return { tField: { value: tex }, uField:
 
 export function terrainMaterial(F, fu, look = {}) {
   const T = groundTextures(), m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0 }), c = (x) => ({ value: x });
-  const G = P.grass.clone().lerp(P.gold, F.L.grassTint * 0.15), un = { tCol: c(T.col), tNor: c(T.nor), ...fu, uSeed: c(F.L.seed), uGrassA: c(P.leaf.clone().lerp(G, 0.45)), uGrassB: c(G), uEarth: c(P.earth), uRock: c(look.rock || P.stone), uRockD: c(P.stoneDark), uMoss: c(P.moss), uPave: c(look.paveColor || P.stone.clone().lerp(P.earth, 0.12)), uMossy: c(look.mossy ?? 1), uBare: c(look.grass === 0 ? 1 : 0), uPaved: c(look.paved ?? 0), uSeamCol: c(P.safe.clone().multiplyScalar(GLOW.seam)), uSeams: c(look.seams || 0), uTime: U.uTime, uWake: U.uWake, uRings: c((look.rings || []).concat(Array(6).fill(new THREE.Vector4(0, 0, 0, 0))).slice(0, 6)) };
+  const G = P.grass.clone().lerp(P.gold, F.L.grassTint * 0.15), un = { tCol: c(T.col), tNor: c(T.nor), ...fu, uSeed: c(F.L.seed), uGrassA: c(P.leaf.clone().lerp(G, 0.45)), uGrassB: c(G), uEarth: c(P.earth), uRock: c(look.rock || P.stone), uRockD: c(P.stoneDark), uMoss: c(P.moss), uPave: c(look.paveColor || P.stone.clone().lerp(P.earth, 0.12)), uMossy: c(look.mossy ?? 1), uBare: c(look.grass === 0 ? 1 : 0), uPaved: c(look.paved ?? 0), uSeamCol: c(P.safe.clone().multiplyScalar(GLOW.seam)), uSeams: c(look.seams || 0), uTime: U.uTime, uWake: U.uWake, uHeal: U.uHeal, uRings: c((look.rings || []).concat(Array(6).fill(new THREE.Vector4(0, 0, 0, 0))).slice(0, 6)) };
   return keep(patch(m, 'terrain2', (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(position,1.0)).xyz; vWn = normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
 precision highp sampler2DArray; varying vec3 vWp; varying vec3 vWn; uniform sampler2DArray tCol, tNor; uniform sampler2D tField; uniform vec4 uField; uniform float uBare, uWater, uMossy, uPaved, uSeams, uTime, uWake, uSeed; uniform vec3 uGrassA, uGrassB, uEarth, uRock, uRockD, uMoss, uPave, uSeamCol; uniform vec4 uRings[6];
+${HEAL_GLSL}
 float gWet, gRough, gAo; vec3 gN; vec3 gSeam;
 vec4 lay(vec2 uv, float l){ return texture(tCol, vec3(uv, l)); }
 vec3 nrm(vec2 uv, float l){ return texture(tNor, vec3(uv, l)).xyz; }`)
@@ -52,6 +53,7 @@ vec2 vp = p * 0.3 + (vec2(mid, macro) - 0.5) * 0.05; vec4 v0 = lay(vp, 4.0); vec
 pv = smoothstep(0.25, 0.6, pv + (v0.b - 0.5) * 0.45); col = mix(col, pave, pv); nn = mix(nn, nV, pv); gRough = mix(gRough, 0.82, pv);
 gSeam = uSeamCol * ringLine * pv * uSeams * (0.35 + 0.65 * uWake) * (0.7 + 0.3 * sin(uTime * 0.8 + length(p) * 0.4));
 col = mix(col, col * 0.35, ringLine * pv * uSeams * 0.5);
+vec2 hl = healed(p); { vec2 vq = p * 0.55 + (vec2(mid, macro) - 0.5) * 1.6; float vn = abs(lay(vq * 0.12, 2.0).g - 0.5) * 2.0; float vein = smoothstep(0.075, 0.0, vn) * smoothstep(0.35, 0.6, mid); gSeam += uSeamCol * (hl.y * 0.55 + vein * hl.x * 0.55 * (0.7 + 0.3 * sin(uTime * 0.9 + p.x + p.y))); col = mix(col, col * vec3(0.86, 1.12, 0.92), hl.x * 0.7); }
 col = mix(col, rock, wR); // moss creeping over the top of rock
 float cap = wR * smoothstep(0.55, 0.78, wn.y + (k0.b - 0.5) * 0.5) * uMossy; col = mix(col, moss, cap * 0.85);
 // wet shore: darker and shinier, then the bed fades to deep colour

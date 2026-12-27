@@ -62,7 +62,7 @@ export function ruins(ctx, B) {
   // Moon gate: the way out of every place. A broken stone ring over a machine ring, on a stepped base.
   K.gate = (x, z, yaw = 0, s = 1) => {
     const y0 = F.ground(x, z), Rr = 2.9 * s, cy = Rr * 0.86; B.push(x, y0, z, yaw); const N = 17;
-    for (let i = 0; i < N; i++) { const a = -0.62 + i / N * (Math.PI + 1.24), a1 = -0.62 + (i + 0.97) / N * (Math.PI + 1.24), th = R(0.92, 1.08); if (i === 11 || i === 12) continue; B.add('stone', arc(Rr + 0.62 * s, 0.95 * s * th, 1.15 * s * th, a, a1, 4, 0.07), 0, cy, 0, 0, 0, 0, { tint: R(0.86, 1.08) }); }
+    for (let i = 0; i < N; i++) { const a = -0.62 + i / N * (Math.PI + 1.24), a1 = -0.62 + (i + 0.97) / N * (Math.PI + 1.24), th = R(0.92, 1.08); if (i === 12 || i === 13) continue; B.add('stone', arc(Rr + 0.62 * s, 0.95 * s * th, 1.15 * s * th, a, a1, 4, 0.07), 0, cy, 0, 0, 0, 0, { tint: R(0.86, 1.08) }); }
     B.add('ceramic', arc(Rr, 0.26 * s, 0.7 * s, 0, TAU, 64, 0.03), 0, cy, 0); B.add('brass', arc(Rr - 0.17 * s, 0.07 * s, 0.5 * s, 0, TAU, 64, 0.02), 0, cy, 0);
     for (const q of [-1, 1]) { const m = strip(Rr, 0.13 * s, 0, TAU, 72); B.push(0, cy, q * (0.35 * s + 0.012), q < 0 ? Math.PI : 0); B.add('seam', m.m, 0, 0, 0, 0, 0, 0, { uv: m.uv }); B.pop(); }
     for (const q of [-1, 1]) { B.add('stone', block(1.7 * s, 1.2 * s, 1.9 * s), q * (Rr + 0.75 * s), 0.3 * s, 0, 0, 0, q * -0.04); B.add('stone', block(1.25 * s, 1.3 * s, 1.5 * s), q * (Rr + 0.95 * s), 1.45 * s, 0, 0.05 * q, 0, q * -0.06); B.add('stone', block(1.0 * s, 0.7 * s, 1.2 * s), q * (Rr + 1.02 * s), 2.4 * s, 0, -0.06 * q, 0, q * -0.09); const c = Math.cos(yaw), n = Math.sin(yaw), px = q * (Rr + 0.85 * s); solid(x + px * c, z - px * n, 1.0 * s); }
