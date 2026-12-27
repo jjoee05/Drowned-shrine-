@@ -38,9 +38,9 @@ export const BUILDINGS = {
     { cost: 40, hp: 180, range: 11, dmg: 6, rate: 5, slow: 0.42, hold: 2.8, stagger: 0.5, gives: 'The toll staggers raiders too' },
     { cost: 70, hp: 260, range: 13, dmg: 12, rate: 4.4, slow: 0.35, hold: 3.2, stagger: 0.8, gives: 'A deep toll that breaks an attack' }] },
   kennel: { name: 'Spirit Kennel', role: 'Hounds that hunt by themselves', hint: 'Hounds run to whichever path needs them', radius: 1.2, height: 2.6, tiers: [
-    { cost: 35, hp: 130, range: 22, dmg: 11, rate: 1.1, hounds: 1, gives: 'One spirit hound' },
-    { cost: 50, hp: 190, range: 26, dmg: 14, rate: 1, hounds: 2, gives: 'Two hounds' },
-    { cost: 80, hp: 270, range: 32, dmg: 18, rate: 0.9, hounds: 3, gives: 'A pack of three' }] },
+    { cost: 35, hp: 130, range: 24, dmg: 14, rate: 1.05, hounds: 1, gives: 'One spirit hound' },
+    { cost: 50, hp: 190, range: 28, dmg: 17, rate: 0.95, hounds: 2, gives: 'Two hounds' },
+    { cost: 80, hp: 270, range: 32, dmg: 20, rate: 0.9, hounds: 3, gives: 'A pack of three' }] },
   lantern: { name: 'Mending Lantern', role: 'Heals buildings and both of you', hint: 'Stand in its light to recover', radius: 0.7, height: 3.6, tiers: [
     { cost: 25, hp: 90, range: 8, heal: 4, rate: 1, gives: 'Mends what its light touches' },
     { cost: 40, hp: 140, range: 10, heal: 7, rate: 1, gives: 'Stronger, wider light' },

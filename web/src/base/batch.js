@@ -1,6 +1,14 @@
 // One mesh per surface for everything at home: the Heart's ring, the bell tree, garden walls, every building and every part of them that moves.
 // Each vertex knows its owner, and each owner has a matrix in a small texture, so a hundred moving things cost no extra draw calls.
 import * as THREE from 'three';
+import { lighter } from '../core/lod.js';
+// Two index lists over the same points: `near` with only what the eye would miss taken out, `far` for anything more than about 15 m from both players.
+const lists = new WeakMap(), FAR = 15, KEEP = { stone: [0.72, 0.24], bark: [0.7, 0.24], brass: [0.6, 0.2], bone: [0.6, 0.3], glow: [0.65, 0.3], ice: [1, 0.6] };
+function details(kind, g) {
+  if (lists.has(g)) return lists.get(g); const full = g.index.array, k = KEEP[kind], cut = (r, error) => { try { const l = lighter(g, r, { error }), a = l.index.array; return a.length ? Uint32Array.from(a) : full; } catch { return full; } }; let near = full, far = full;
+  if (kind === 'leaf') { const keep = []; for (let i = 0; i < full.length; i += 6) if ((i / 6) % 5 < 2) for (let j = 0; j < 6 && i + j < full.length; j++) keep.push(full[i + j]); far = Uint32Array.from(keep); } else if (k && full.length > 90) { near = k[0] < 1 ? cut(k[0], 0.012) : full; far = cut(k[1], 0.06); if (far.length > near.length) far = near; }
+  const out = [near, far]; lists.set(g, out); return out;
+}
 const MAX = 256, CASTS = new Set(['stone', 'bark']), V = new THREE.Vector3(), N = new THREE.Matrix3(), I4 = new THREE.Matrix4();
 const HEAD = 'attribute float owner; uniform highp sampler2D uOwn; mat4 ownM(){ int o = int(owner + .5); return mat4(texelFetch(uOwn, ivec2(0, o), 0), texelFetch(uOwn, ivec2(1, o), 0), texelFetch(uOwn, ivec2(2, o), 0), texelFetch(uOwn, ivec2(3, o), 0)); }\n';
 export function createBatch(game, root, surfaces) {
@@ -16,8 +24,12 @@ export function createBatch(game, root, surfaces) {
     if (!L) { L = { v: 0, i: 0, parts: [], mesh: null }; lots.set(key, L); L.mesh = new THREE.Mesh(g, moving(surfaces.own(k), k)); L.mesh.name = 'base-' + k; L.mesh.castShadow = CASTS.has(k); L.mesh.customDepthMaterial = depth; L.mesh.receiveShadow = !surfaces.isGlow(k); L.mesh.frustumCulled = area >= 0; { const own = L; L.mesh.onBeforeRender = () => { own.full = false; }; } L.mesh.matrixAutoUpdate = false; if (key !== 'stone0' && k !== 'glow') game.render.noReflect?.(L.mesh); root.add(L.mesh); }
     else { const old = L.mesh.geometry; for (const n in a) a[n].array.set(old.attributes[n].array.subarray(0, L.v * a[n].itemSize)); g.index.array.set(old.index.array.subarray(0, L.i)); old.dispose(); L.mesh.geometry = g; } L.box ||= new THREE.Box3(); g.boundingSphere = L.ball ||= new THREE.Sphere(); g.userData.noLod = true; L.capV = capV; L.capI = capI; L.full = true; return L;
   }
+  // Writes the index again from the lists each part should show now. Small, and only when something changed.
+  function reindex(L) { const g = L.mesh.geometry, idx = g.index.array; let i = 0; for (const p of L.parts) { const a = p.lists[p.level]; for (let q = 0; q < a.length; q++) idx[i + q] = a[q] + p.v; p.i = i; p.ni = a.length; i += a.length; } L.i = i; g.index.clearUpdateRanges(); g.index.addUpdateRange(0, i); if (L.full) g.index.clearUpdateRanges(); g.index.needsUpdate = true; g.setDrawRange(0, i); L.dirty = false; }
   // Closes the gaps left by things that were taken away.
-  function tidy(k, L) { const g = L.mesh.geometry, at = g.attributes, idx = g.index.array; let v = 0, i = 0; for (const p of L.parts) { if (p.v !== v || p.i !== i) { for (const n in at) { const s = at[n].itemSize; at[n].array.copyWithin(v * s, p.v * s, (p.v + p.nv) * s); } const d = v - p.v; for (let q = 0; q < p.ni; q++) idx[i + q] = idx[p.i + q] + d; } p.v = v; p.i = i; v += p.nv; i += p.ni; } L.v = v; L.i = i; L.full = true; for (const n in at) at[n].clearUpdateRanges(); g.index.clearUpdateRanges(); for (const n in at) at[n].needsUpdate = true; g.index.needsUpdate = true; g.setDrawRange(0, i); }
+  function tidy(k, L) { const at = L.mesh.geometry.attributes; let v = 0; for (const p of L.parts) { if (p.v !== v) for (const n in at) { const s = at[n].itemSize; at[n].array.copyWithin(v * s, p.v * s, (p.v + p.nv) * s); } p.v = v; v += p.nv; } L.v = v; L.full = true; for (const n in at) { at[n].clearUpdateRanges(); at[n].needsUpdate = true; } reindex(L); }
+  const things = []; let turn = 0;
+  const level = (q) => { const [a, b] = game.players, d = Math.min(Math.hypot(a.pos.x - q.x, a.pos.z - q.z), Math.hypot(b.pos.x - q.x, b.pos.z - q.z)); return d > FAR + (q.level ? -1 : 1) ? 1 : 0; };
   return {
     lots,
     // A slot for something that moves. free() gives it back.
@@ -25,10 +37,18 @@ export function createBatch(game, root, surfaces) {
     free(i) { if (i) taken[i] = 0; }, set(i, m) { m.toArray(data, i * 16); tex.needsUpdate = true; }, hide(i) { data.fill(0, i * 16, i * 16 + 16); tex.needsUpdate = true; },
     // baked: { surface: geometry }, placed by matrix. Returns a handle for remove(). The geometry is copied, so it can be reused.
     add(baked, matrix, owner = 0, at = null) {
-      const h = [], e = matrix.elements, area = at ? areaOf(at.x, at.z) : areaOf(e[12], e[14]); N.getNormalMatrix(matrix); for (const kind in baked) { const g = baked[kind], k = CASTS.has(kind) ? kind + area : kind, p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color, x = g.index, L = lot(k, p.count, x.count), to = L.mesh.geometry.attributes, idx = L.mesh.geometry.index; for (let i = 0; i < p.count; i++) { const o = (L.v + i) * 3; V.fromBufferAttribute(p, i).applyMatrix4(matrix); V.toArray(to.position.array, o); V.fromBufferAttribute(n, i).applyMatrix3(N).normalize(); V.toArray(to.normal.array, o); to.owner.array[L.v + i] = owner; } to.color.array.set(c.array.subarray(0, p.count * 3), L.v * 3); for (let i = 0; i < x.count; i++) idx.array[L.i + i] = x.array[i] + L.v;
-        L.box.expandByPoint(V.set((at ? at.x : e[12]) - 2, 0, (at ? at.z : e[14]) - 2)); L.box.expandByPoint(V.set(V.x + 4, 5, V.z + 4)); L.box.getBoundingSphere(L.ball);
-        const part = { k, v: L.v, nv: p.count, i: L.i, ni: x.count }; for (const [a, s, e] of [[to.position, L.v * 3, p.count * 3], [to.normal, L.v * 3, p.count * 3], [to.color, L.v * 3, p.count * 3], [to.owner, L.v, p.count], [idx, L.i, x.count]]) { if (!L.full) a.addUpdateRange(s, e); a.needsUpdate = true; } L.parts.push(part); L.v += p.count; L.i += x.count; L.mesh.geometry.setDrawRange(0, L.i); h.push(part); } return h; },
-    remove(h) { if (!h) return; const touched = new Set(); for (const part of h) { const L = lots.get(part.k), i = L.parts.indexOf(part); if (i >= 0) { L.parts.splice(i, 1); touched.add(part.k); } } for (const k of touched) tidy(k, lots.get(k)); },
+      const h = [], e = matrix.elements, px = at ? at.x : e[12], pz = at ? at.z : e[14], area = areaOf(px, pz), thing = { x: px, z: pz, level: 0, h }; thing.level = level(thing); h.thing = thing; N.getNormalMatrix(matrix);
+      for (const kind in baked) {
+        const g = baked[kind], k = CASTS.has(kind) ? kind + area : kind, p = g.attributes.position, n = g.attributes.normal, c = g.attributes.color, two = details(kind, g), L = lot(k, p.count, g.index.count), to = L.mesh.geometry.attributes, idx = L.mesh.geometry.index, a = two[thing.level];
+        for (let i = 0; i < p.count; i++) { const o = (L.v + i) * 3; V.fromBufferAttribute(p, i).applyMatrix4(matrix); V.toArray(to.position.array, o); V.fromBufferAttribute(n, i).applyMatrix3(N).normalize(); V.toArray(to.normal.array, o); to.owner.array[L.v + i] = owner; } to.color.array.set(c.array.subarray(0, p.count * 3), L.v * 3); for (let i = 0; i < a.length; i++) idx.array[L.i + i] = a[i] + L.v;
+        L.box.expandByPoint(V.set(px - 2, 0, pz - 2)); L.box.expandByPoint(V.set(px + 2, 5, pz + 2)); L.box.getBoundingSphere(L.ball);
+        for (const [b, s, e] of [[to.position, L.v * 3, p.count * 3], [to.normal, L.v * 3, p.count * 3], [to.color, L.v * 3, p.count * 3], [to.owner, L.v, p.count], [idx, L.i, a.length]]) { if (!L.full) b.addUpdateRange(s, e); b.needsUpdate = true; }
+        const part = { k, v: L.v, nv: p.count, i: L.i, ni: a.length, lists: two, level: thing.level }; L.parts.push(part); L.v += p.count; L.i += a.length; L.mesh.geometry.setDrawRange(0, L.i); h.push(part);
+      } things.push(thing); return h;
+    },
+    // Looks at a few things each frame and changes their detail as players come and go. At most one surface is written per frame.
+    update() { for (let n = 0; n < 12 && things.length; n++) { const q = things[turn = (turn + 1) % things.length], l = level(q); if (l === q.level) continue; q.level = l; for (const p of q.h) { p.level = l; const L = lots.get(p.k); if (L && p.lists[0] !== p.lists[1]) L.dirty = true; } } for (const L of lots.values()) if (L.dirty) { reindex(L); break; } },
+    remove(h) { if (!h) return; if (h.thing) things.splice(things.indexOf(h.thing), 1); const touched = new Set(); for (const part of h) { const L = lots.get(part.k), i = L.parts.indexOf(part); if (i >= 0) { L.parts.splice(i, 1); touched.add(part.k); } } for (const k of touched) tidy(k, lots.get(k)); },
     dispose() { for (const L of lots.values()) { root.remove(L.mesh); L.mesh.geometry.dispose(); L.mesh.material.dispose(); } lots.clear(); tex.dispose(); depth.dispose(); },
   };
 }
