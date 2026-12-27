@@ -4,7 +4,7 @@ import { PALETTE as P } from '../../core/art.js';
 import { V, arc } from '../kit.js';
 import { scatter } from '../scatter.js';
 import { fireflies, petals, mist, birds, fish, waterfall } from '../life.js';
-export const look = () => ({ mossy: 0.75, paved: 0.9, seams: 1, rings: [new THREE.Vector4(0, 0, 11.2, 1), new THREE.Vector4(0, 24, 4.6, 1), new THREE.Vector4(0, -29, 5, 1)], water: { calm: 0.9 } });
+export const look = () => ({ slabs: true, mossy: 0.75, paved: 0.9, seams: 1, rings: [new THREE.Vector4(0, 0, 11.2, 1), new THREE.Vector4(0, 24, 4.6, 1), new THREE.Vector4(0, -29, 5, 1)], water: { calm: 0.9 } });
 export function build(ctx) {
   const { F, K, L, B } = ctx, TAU = 6.283; ctx.gateScale = 1.05;
   // the great ring
@@ -22,6 +22,6 @@ export function build(ctx) {
   for (const s of [-1, 1]) { K.column(s * 5.6, -23.6, 6, 0.55, 0, 0.01 * s); K.stele(s * 6, -31.6, 2.6, -s * 0.5); } K.cluster(-24.2, 1, 1.4); K.cluster(23.4, 12.4, 1.1); K.cluster(-9, 32.6, 1.3); K.cluster(9.4, 31.6, 0.9);
   for (let i = 0; i < 46; i++) { const a = K.r() * TAU, d = K.R(26.4, 40), x = Math.cos(a) * d, z = Math.sin(a) * d; const e = F.infoAt(x, z, 3); if (e > 0.9 && e < 9) K.rock(x, z, K.R(0.4, 1.7)); }
   ctx.lampsAlong(12);
-  scatter(ctx, { species: [['gold', 4], ['willow', 2], ['oak', 2]], trees: 1.7, step: 7, ferns: 60, reeds: 110, lilies: 260, nearTo: 14, clear: [{ x: 0, z: 0, r: 17 }, { x: 0, z: 18, r: 7 }, ...L.raidPaths.flat().map((p) => ({ x: p.x, z: p.z, r: 5 })), { x: 0, z: -26, r: 7 }], farCol: P.gold.clone().lerp(P.leaf, 0.55) });
+  scatter(ctx, { species: [['poplar', 3], ['maple', 2.4], ['gold', 2], ['willow', 2], ['oak', 1.4]], trees: 1.7, step: 7, ferns: 60, reeds: 110, lilies: 260, nearTo: 14, clear: [{ x: 0, z: 0, r: 17 }, { x: 0, z: 18, r: 7 }, ...L.raidPaths.flat().map((p) => ({ x: p.x, z: p.z, r: 5 })), { x: 0, z: -26, r: 7 }], farCol: P.gold.clone().lerp(P.leaf, 0.55) });
   fireflies(ctx, 200, 0.4); petals(ctx, 150, P.gold, P.gold.clone().lerp(P.danger, 0.15)); mist(ctx, 40, 0.4, 1, 170); birds(ctx, 26, 0, -40, 36); fish(ctx, [{ x: 40, z: 24, r: 5 }, { x: 28, z: 26, r: 4 }, { x: -40, z: 6, r: 6 }].filter((p) => F.ground(p.x, p.z) < -0.4));
 }
