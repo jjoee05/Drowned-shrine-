@@ -17,6 +17,10 @@ namespace DrownedShrine
         private readonly DispatcherTimer clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         private string step = "Starting";
         private bool playing, failed;
+        private int tries;
+        private bool opened;
+        private readonly Pads pads = new Pads();
+        private static void Swallow(object sender, Windows.UI.Xaml.Input.KeyRoutedEventArgs e) { int k = (int)e.Key; if (k >= 195 && k <= 218) e.Handled = true; }
         private WebView2 view;
 
         public MainPage()
@@ -27,6 +31,11 @@ namespace DrownedShrine
             SystemNavigationManager.GetForCurrentView().BackRequested += (s, e) => e.Handled = true;
             clock.Tick += (s, e) => { if (!playing && !failed) Step.Text = step + "   " + (int)(DateTime.Now - began).TotalSeconds + " s"; };
             clock.Start();
+            // Every controller key stops here. The game gets its input from Pads instead.
+            AddHandler(PreviewKeyDownEvent, new Windows.UI.Xaml.Input.KeyEventHandler(Swallow), true);
+            AddHandler(PreviewKeyUpEvent, new Windows.UI.Xaml.Input.KeyEventHandler(Swallow), true);
+            Window.Current.CoreWindow.PointerCursor = null;
+            Windows.UI.Xaml.Media.CompositionTarget.Rendering += (s, e) => { var c = view?.CoreWebView2; if (c == null || !opened) return; var t = pads.Read(); if (t != null) c.PostWebMessageAsString(t); };
             Loaded += Start;
         }
 
@@ -70,7 +79,7 @@ namespace DrownedShrine
 
                 Say("4 of 5  Starting the engine");
                 // Sound may start from a controller press, and the console's graphics chip is always used.
-                Environment.SetEnvironmentVariable("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--autoplay-policy=no-user-gesture-required --ignore-gpu-blocklist");
+                Environment.SetEnvironmentVariable("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--autoplay-policy=no-user-gesture-required --ignore-gpu-blocklist --disable-gpu-watchdog --disable-gpu-process-crash-limit --disable-features=GpuWatchdog");
                 view = new WebView2 { HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch };
                 Exception why = null;
                 view.CoreWebView2Initialized += (s, e) => { if (e.Exception != null) why = e.Exception; };
@@ -84,18 +93,32 @@ namespace DrownedShrine
                 var core = view.CoreWebView2;
                 core.Settings.AreDefaultContextMenusEnabled = false;
                 core.Settings.IsStatusBarEnabled = false;
-                core.ProcessFailed += (s, e) => Fail("The engine stopped: " + e.ProcessFailedKind);
-                core.NavigationCompleted += (s, e) => { if (e.IsSuccess) Note("page opened"); else Fail("The page could not open: " + e.WebErrorStatus); };
+                core.Settings.IsZoomControlEnabled = false;
+                core.Settings.IsPinchZoomEnabled = false;
+                core.Settings.IsSwipeNavigationEnabled = false;
+                core.Settings.AreBrowserAcceleratorKeysEnabled = false;
+                // The graphics part may give up on a long first build. What it finished is kept on the console, so trying again gets further each time.
+                core.ProcessFailed += (s, e) =>
+                {
+                    if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.GpuProcessExited && !playing && tries < 4)
+                    {
+                        tries++; Note("graphics restarted at " + (int)(DateTime.Now - began).TotalSeconds + " s, during: " + step.Replace("5 of 5  ", "") + " (" + e.Reason + ", " + e.ExitCode + ")"); core.Reload(); return;
+                    }
+                    if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.GpuProcessExited && playing) { playing = false; Cover.Visibility = Visibility.Visible; Note("graphics restarted while playing (" + e.Reason + ")"); core.Reload(); return; }
+                    Fail("The engine stopped: " + e.ProcessFailedKind + " " + e.Reason + " " + e.ExitCode);
+                };
+                core.NavigationCompleted += (s, e) => { if (e.IsSuccess) { opened = true; Note("page opened"); } else Fail("The page could not open: " + e.WebErrorStatus); };
                 core.WebMessageReceived += (s, e) =>
                 {
                     var m = e.TryGetWebMessageAsString();
-                    if (m == "ready") { playing = true; if (!failed) Cover.Visibility = Visibility.Collapsed; view.Focus(FocusState.Programmatic); }
+                    if (m == "ready") { playing = true; if (!failed) Cover.Visibility = Visibility.Collapsed; Hold.Focus(FocusState.Programmatic); }
+                    else if (m.StartsWith("rumble ")) { var q = m.Split(' '); pads.Rumble(int.Parse(q[1]), double.Parse(q[2], System.Globalization.CultureInfo.InvariantCulture), double.Parse(q[3], System.Globalization.CultureInfo.InvariantCulture)); }
                     else if (m.StartsWith("step ")) Say("5 of 5  " + m.Substring(5));
                     else if (!playing) Fail(m);
                 };
                 core.SetVirtualHostNameToFolderMapping("game.drownedshrine", Package.Current.InstalledLocation.Path + "\\web", CoreWebView2HostResourceAccessKind.Allow);
                 core.Navigate("https://game.drownedshrine/index.html");
-                view.Focus(FocusState.Programmatic);
+                Hold.Focus(FocusState.Programmatic);
             }
             catch (Exception ex) { Fail(ex.GetType().Name + ": " + ex.Message); }
         }
