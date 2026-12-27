@@ -35,16 +35,16 @@ vec4 city(float az, float el, float k){ float s=38.+k*30., x=az/(2.*PI)*s, a=0.;
   return vec4(col,a); }
 #endif
 void main(){
-  vec3 d=normalize(vDir); float el=asin(clamp(d.y,-1.,1.)), az=atan(d.x,d.z); float ue=.5+.5*sign(el)*sqrt(abs(el)/(PI*.5)); vec2 pan=vec2(fract(az/(2.*PI)),0.);
+  vec3 d=normalize(vDir); float el=asin(clamp(d.y,-1.,1.)), az=atan(d.x,d.z); float ue=.5+.5*sign(el)*sqrt(abs(el)/(PI*.5)); vec2 pan=vec2(fract(az/(2.*PI)),0.); float side=atm[0].x<0.?-1.:1., pic=fract(pan.x*side); // saved skies have the sun on one side; a mirrored level reads them mirrored
   float up=clamp(d.y,0.,1.); vec3 sun=atm[0].xyz; float mu=max(dot(d,sun),0.);
   vec3 grad=mix(horizonCol,skyCol,1.-exp(-up*6.)); grad=mix(grad,skyCol*(skyCol*.8+.25),smoothstep(.35,1.,up)*.8); grad*=air*1.12;
-  vec3 sc=mix(textureLod(airA,vec2(pan.x,ue),0.).rgb,textureLod(airB,vec2(pan.x,ue),0.).rgb,cloudMix); sc*=sc*4.; float sl=dot(sc,vec3(.3,.6,.1)); vec3 sky=mix(grad,grad*(sc/max(sl,1e-3)*.5+.5)*(.72+sl*.75),phys);
+  vec3 sc=mix(textureLod(airA,vec2(pic,ue),0.).rgb,textureLod(airB,vec2(pic,ue),0.).rgb,cloudMix); sc*=sc*4.; float sl=dot(sc,vec3(.3,.6,.1)); vec3 sky=mix(grad,grad*(sc/max(sl,1e-3)*.5+.5)*(.72+sl*.75),phys);
   sky+=sunCol*(pow(mu,8.)*.12+pow(mu,60.)*.35+pow(mu,700.)*.8)*atm[1].w*dip*(1.-isEnv*.6);
   float w=0.; if(stars>.01) { vec3 st=starField(d)*stars*smoothstep(.02,.3,d.y); sky+=st*(1.-isEnv); }
   float ma=acos(clamp(dot(d,discDir),-1.,1.))/max(moonSize,.001);
   if(moonSize>0.){ vec4 m=moonDisc(d); vec3 lit=m.rgb*mix(sunCol,vec3(1.),.7)*moonLit*dip; vec3 far=mix(lit,sky*m.a,moonAir)+lit*moonAir*.35; sky=sky*(1.-m.a)+far; sky+=mix(sunCol,glowTeal,.25)*(1.-phys*1.2)*(.13*exp(-max(ma-.6,0.)*1.1))*dip*step(.01,stars); }
   if(phys>.01){ float disc=smoothstep(.99985,.99993,mu); sky+=sunCol*disc*18.*dip*(1.-isEnv); }
-  if(el>0.&&hills>.01){ vec2 cu=vec2(pan.x+drift,sqrt(el/(PI*.5))); vec4 c=mix(textureLod(cloudA,cu,0.),textureLod(cloudB,cu,0.),cloudMix); c.b*=c.b*8.;
+  if(el>0.&&hills>.01){ vec2 cu=vec2(pic+drift,sqrt(el/(PI*.5))); vec4 c=mix(textureLod(cloudA,cu,0.),textureLod(cloudB,cu,0.),cloudMix); c.b*=c.b*8.;
     if(moonSize>0.) c*=mix(.16,1.,smoothstep(1.,2.3,ma)); vec3 cs=mix(sunCol,vec3(1.),.45); vec3 cc=c.r*cs*(.1+.30*sunPower)*dip*(stars>.5?.50:1.)+c.g*mix(skyCol,horizonCol,.6)*air*1.25+c.b*sunCol*atm[1].w*.16*dip; sky=sky*(1.-c.a)+cc; }
   vec3 haze=atmHaze(normalize(vec3(d.x,max(d.y,0.),d.z))); float hz=exp(-max(el,0.)*17.)*.8*step(.01,hills)+exp(-max(el,0.)*3.5)*(1.-step(.01,hills)); if(isEnv>.5&&hills<.01) hz=1.; sky=mix(sky,haze,clamp(hz,0.,1.));
 #ifdef MIRROR

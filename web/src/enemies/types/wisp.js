@@ -1,4 +1,4 @@
-// Wisp: a stolen lamp that thinks it is a star. Keeps its distance and throws slow embers. Send them back with a parry or a mirror.
+// Wisp: a stolen lamp that thinks it is a star. Keeps its distance and throws slow embers. Block them, or send them back with a mirror.
 import { PALETTE as P, ease } from '../../core/art.js';
 import { yawTo, flat } from '../mob.js';
 import * as THREE from 'three';

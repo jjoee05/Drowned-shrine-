@@ -1,7 +1,7 @@
 // The brain shared by ordinary enemies and raiders. A type supplies numbers, a model and its attacks; this handles targets, spacing, turns and reactions.
 // Attacks are generator functions in game time: `const dt = yield` waits one frame, so pausing, slow motion and the check all behave.
 import * as THREE from 'three';
-import { ease, damp } from '../core/art.js';
+import { ease, damp } from '../core/art.js'; import { step as body } from './kit/impact.js';
 export const FLASH = 0.35, FLOCK = 2; // seconds of white star before a parryable hit, and most attackers on one player
 const V = new THREE.Vector3(), way = { pos: new THREE.Vector3(), radius: 0, way: true, alive: true, height: 1 };
 export const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -49,10 +49,12 @@ export function createBrain(game, kit) {
     const n = e.path[e.leg]; if (e.leg === e.path.length - 1) { const s = game.base.shrine; if (s?.alive) return s; } way.pos.set(n.x, 0, n.z); if (flat(e.pos, way.pos) < 1.8) e.leg = Math.min(e.leg + 1, e.path.length - 1); return way;
   }
   function update(e, dt) {
-    const D = e.def, A = e.anim; e.age += dt; A.begin(dt); e.hurt = Math.max(0, e.hurt - dt * 6); e.poise = Math.max(0, e.poise - dt * 9); e.cd -= dt; const x0 = e.pos.x, z0 = e.pos.z;
+    const D = e.def, A = e.anim, I = e.jolt; if (I.still > 0) { I.still -= dt; e.mesh.position.x = e.pos.x + Math.sin(I.still * 240) * 0.025; e.mat.userData.u.uHit.value = 1.5; return; } // both bodies stop on contact
+    e.age += dt; A.begin(dt); e.hurt = Math.max(0, e.hurt - dt * 6); e.poise = Math.max(0, e.poise - dt * 9); e.cd -= dt; const x0 = e.pos.x, z0 = e.pos.z;
     if (e.kx || e.kz) { push(e, e.kx * dt, e.kz * dt); const k = Math.exp(-9 * dt); e.kx *= k; e.kz *= k; if (Math.abs(e.kx) + Math.abs(e.kz) < 0.05) e.kx = e.kz = 0; }
     let want = 0;
     if (e.age < e.rise) { A.off[1] -= (1 - ease.out(e.age / e.rise)) * e.height * 1.1; }
+    else if (e.flung) { e.stagger = 0; }
     else if (e.stagger > 0) { if (!e.reeling) { e.reeling = true; e.act = null; e.slot = null; marks.cancel(e.markId); e.markId = null; D.stop?.(e, kit); A.to(D.poses.reel, 0.14, ease.back); } e.stagger -= dt; if (e.stagger <= 0) { e.reeling = false; A.to(null, 0.35); e.cd = Math.max(e.cd, 0.5); } }
     else if (e.act) { if (e.act.next(dt).done) { e.act = null; e.markId = null; const again = e.elite && !e.chained && Math.random() < 0.55; e.chained = again; if (!again) e.slot = null; e.cd = again ? 0.12 : D.rest * (e.elite ? 0.6 : 1) * (0.75 + Math.random() * 0.6); } }
     else {
@@ -72,9 +74,9 @@ export function createBrain(game, kit) {
         }
       }
     }
-    if (e.act || e.reeling) { e.vx = damp(e.vx, 0, 8, dt); e.vz = damp(e.vz, 0, 8, dt); }
+    if (e.act || e.reeling || e.flung) { e.vx = damp(e.vx, 0, 8, dt); e.vz = damp(e.vz, 0, 8, dt); }
     e.pos.y = damp(e.pos.y, game.world.heightAt(e.pos.x, e.pos.z), 22, dt);
-    const c = Math.cos(e.yaw), s = Math.sin(e.yaw), moved = dt > 0 ? ((e.pos.x - x0) * s + (e.pos.z - z0) * c) / dt : 0, slid = dt > 0 ? Math.hypot(e.pos.x - x0, e.pos.z - z0) / dt : 0; const sp = A.speed(Math.min(14, slid) * (moved < -0.1 ? -1 : 1), dt); A.phase += sp * D.gait * dt; A.drag(e, dt); D.animate(e, A, Math.min(1, Math.abs(sp) / (D.speed * 0.8 + 0.01)), dt, kit); A.end(dt);
+    const c = Math.cos(e.yaw), s = Math.sin(e.yaw), moved = dt > 0 ? ((e.pos.x - x0) * s + (e.pos.z - z0) * c) / dt : 0, slid = dt > 0 ? Math.hypot(e.pos.x - x0, e.pos.z - z0) / dt : 0; const sp = A.speed(Math.min(14, slid) * (moved < -0.1 ? -1 : 1), dt); A.phase += sp * D.gait * dt; A.drag(e, dt); D.animate(e, A, e.flung ? 0 : Math.min(1, Math.abs(sp) / (D.speed * 0.8 + 0.01)), dt, kit); if (!body(e, dt, kit) && e.down2) { e.down2 = false; e.cd = Math.max(e.cd, 0.45); } A.end(dt);
     const g = e.mesh; g.position.copy(e.pos); g.rotation.y = e.yaw; const u = e.mat.userData.u; u.uHit.value = e.hurt * 1.6; u.uPulse.value = (e.fury ?? 1) * (0.8 + 0.2 * Math.sin(A.time * 2.3)); D.glow?.(e, kit, dt);
   }
   return { update, strike, wait, sweep, tell, warn, face, push, go };

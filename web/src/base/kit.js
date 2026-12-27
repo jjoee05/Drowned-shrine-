@@ -73,16 +73,18 @@ export const move = (g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1) => {
 // Names a model may use, and the seven real surfaces they become. A number or colour tints that surface. Glows carry their own colour and strength.
 const lit = (c, k) => [c.r * k, c.g * k, c.b * k];
 const REAL = {
+  timber: ['bark', [1.75, 1.5, 1.2]], shingle: ['stone', [0.4, 0.52, 0.58]], shingleB: ['stone', [0.3, 0.4, 0.47]], shingleC: ['stone', [0.24, 0.3, 0.34]], canvas: ['bone', [0.8, 0.72, 0.58]], bannerA: ['bone', [0.2, 0.28, 0.42]], bannerB: ['bone', [0.13, 0.42, 0.4]],
+  window: ['glow', lit(PALETTE.gold, 1.25)],
   pale: ['stone', 1.14], dark: ['stone', 0.62], carved: ['stone', 1], ceramic: ['stone', [0.36, 0.42, 0.47]], earth: ['stone', [0.5, 0.36, 0.24]], slab: ['stone', 0.95], slabDark: ['stone', 0.74], wood: ['bark', 1.5], blossom: ['bone', 1.05], golden: ['leaf', [2.6, 1.5, 0.5]], glass: ['ice', 1.1], pool: ['ice', 0.7],
   seam: ['glow', lit(PALETTE.safe, GLOW.seam)], heart: ['glow', lit(PALETTE.safe, GLOW.magic)], warm: ['glow', lit(PALETTE.sun, GLOW.seam)], storm: ['glow', lit(MAGIC.stormbinder.edge, GLOW.magic)], spirit: ['glow', lit(MAGIC.bonesinger.edge, GLOW.seam)], omen: ['glow', lit(PALETTE.danger, GLOW.magic)],
 };
 // Joins pieces by surface: { stone: geometry, brass: geometry, ... }. Colour carries soft shade: darker near the ground and under things.
-export function bake(pieces, { shade = 0.6, only = null } = {}) {
+export function bake(pieces, { shade = 0.6, only = null, whole = false } = {}) {
   const by = {}, out = {}; for (const p of pieces) { const [k, tint] = REAL[p.kind] || [p.kind, 1]; p.geo.userData.tint = tint; (by[k] ||= []).push(p.geo); }
   for (const kind in by) {
     let nv = 0, ni = 0; for (const g of by[kind]) { nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; } const P = new Float32Array(nv * 3), R = new Float32Array(nv * 3), K = new Float32Array(nv * 3).fill(1), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let v = 0, k = 0;
     for (const g of by[kind]) { const p = g.attributes.position, n = p.count, tint = g.userData.tint; P.set(p.array.subarray(0, n * 3), v * 3); R.set(g.attributes.normal.array.subarray(0, n * 3), v * 3); for (let i = 0; i < n; i++) { const y = p.getY(i), a = 1 - shade * Math.exp(-Math.max(0, y) * 2.6) * 0.75 - (g.attributes.normal.getY(i) < -0.3 ? 0.18 : 0); const q = (v + i) * 3; if (kind === 'glow') { K[q] = tint[0]; K[q + 1] = tint[1]; K[q + 2] = tint[2]; } else for (let j = 0; j < 3; j++) K[q + j] = a * (tint[j] ?? tint); } if (g.index) for (let i = 0; i < g.index.count; i++) I[k++] = g.index.array[i] + v; else for (let i = 0; i < n; i++) I[k++] = i + v; v += n; g.dispose(); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(R, 3)); g.setAttribute('color', new THREE.BufferAttribute(K, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeBoundingSphere(); out[kind] = g;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(R, 3)); g.setAttribute('color', new THREE.BufferAttribute(K, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeBoundingSphere(); g.userData.whole = whole; out[kind] = g;
   }
   return out;
 }

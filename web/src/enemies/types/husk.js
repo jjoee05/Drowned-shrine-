@@ -1,4 +1,4 @@
-// Husk: a drowned traveller grown over with root and bark. Teaches the basics: read the draw back, parry the star, dodge the leap.
+// Husk: a drowned traveller grown over with root and bark. Teaches the basics: read the draw back, block the star, dodge the leap.
 import { PALETTE as P, ease, rng } from '../../core/art.js';
 import { twoLegs } from '../kit/animator.js';
 import { flat, yawTo } from '../mob.js';
@@ -29,6 +29,7 @@ export function build(R) {
   for (const [a, w, len, z] of [[0, 0.3, 0.62, -0.15], [2.5, 0.16, 0.42, 0.13]]) R.sheet(6, 7, (u, v) => { const x = (u - 0.5) * w * (1 + v * 0.35), tear = v > 0.7 ? Math.sin(u * 17 + a) * 0.07 : 0; return [x, 0.98 - v * len + tear * v, z - Math.sign(-z) * (v * 0.13 + Math.sin(u * 9 + a) * 0.018 * (0.4 + v))]; }, { bone: (u, v) => ['rag', 'rag2', z < 0 ? Math.max(0, v * 1.3 - 0.3) : 0], col: P.waterDeep, col2: P.earth, m: cloth, thick: 0.014 });
 }
 const poses = {
+  limp: { hips: [0.1, 0.15, 0.05], chest: [-0.12, -0.1, 0.05], neck: [0.25, 0.35, 0.15], arml: [0.3, 0, -1.15], armr: [0.25, 0, 0.75], forel: [0.1, 0, 0.3], forer: [0.35, 0, 0], thighl: [-0.45, 0, -0.12], thighr: [-0.12, 0, 0.15], shinl: [0.8, 0, 0], shinr: [0.25, 0, 0] },
   reel: { root: [-0.12, 0, 0, 0, 0, -0.1], hips: [-0.2, 0.2, 0], chest: [-0.45, 0.35, 0.1], neck: [-0.5, 0.2, 0.2], arml: [-0.3, 0, -0.9], armr: [-0.3, 0, 0.9], forel: [-0.4, 0, 0], forer: [-0.4, 0, 0] },
   fall: { root: [-0.9, 0, 0.2, 0, 0, -0.3], chest: [-0.4, 0.2, 0], neck: [-0.7, 0, 0.3], arml: [-1.2, 0, -0.9], armr: [-1.2, 0, 0.9], thighl: [-0.6, 0, 0], thighr: [-0.3, 0, 0], shinl: [1.1, 0, 0], shinr: [0.7, 0, 0] },
   backR: { hips: [0.05, -0.35, 0], chest: [0.02, -0.75, -0.12], neck: [-0.15, 0.85, 0], armr: [-1.5, -0.5, 1.5], forer: [-1.0, 0, 0.3], handr: [-0.5, 0, 0], arml: [-0.5, 0, -0.35], forel: [-0.7, 0, 0], thighl: [-0.35, 0, 0], thighr: [0.3, 0, 0], shinr: [0.35, 0, 0] },
@@ -48,7 +49,7 @@ function* leap(e, k) {
 }
 function* flurry(e, k) { if ((yield* swipe(e, k, true, { chain: true, hold: 0.05 })) === 'parry') return; yield* swipe(e, k, false, { wind: 0.62, recover: 0.65 }); }
 export default {
-  name: 'Husk', hp: 75, radius: 0.45, height: 1.85, speed: 3.1, dmg: 12, reach: 1.75, space: 3.6, rest: 1.7, gait: 2.5, poise: 39, flinch: 0.4, essence: 5, scrap: 4, circle: 0.35, build, poses, skin: { moss: 0.55, mud: 0.55, bump: 0.035, scale: 1.1 },
+  name: 'Husk', hp: 75, radius: 0.45, height: 1.85, speed: 3.1, dmg: 12, reach: 1.75, space: 3.6, rest: 1.7, gait: 2.5, topple: 'back', thick: 0.2, poise: 24, flinch: 0.4, essence: 5, scrap: 4, circle: 0.35, build, poses, skin: { moss: 0.55, mud: 0.55, bump: 0.035, scale: 1.1 },
   attacks: [{ run: (e, k) => swipe(e, k, Math.random() < 0.65), max: 2.6, weight: 3 }, { run: flurry, max: 2.5, weight: 1.6 }, { run: leap, min: 3, max: 6.5, weight: 1 }], siege: (e, k) => swipe(e, k, true, { parry: false, wind: 0.6 }),
   stop(e) { e.hop = 0; e.down = 0; },
   animate(e, A, w) { twoLegs(A, w, { stride: 0.55, bob: 0.08, arms: 0.35 }); const b = Math.sin(A.time * 1.7); A.set('chest', 0.3 + w * 0.12 + b * 0.03, 0, Math.sin(A.time * 0.9) * 0.05); A.set('hips', 0.1); A.set('neck', -0.28 + b * 0.05, Math.sin(A.time * 0.6) * 0.15 * (1 - w), Math.sin(A.time * 1.1) * 0.1); A.set('arml', -0.3, 0, -0.18 + b * 0.04); A.set('armr', -0.3, 0, 0.18 - b * 0.04); A.set('forel', -0.45); A.set('forer', -0.4); A.set('handl', -0.3); A.set('handr', -0.3); A.set('thighl', -0.18); A.set('thighr', -0.12); A.set('shinl', 0.3); A.set('shinr', 0.26); A.off[1] -= 0.05; const s = A.sway; A.set('rag', 0.1 + s.x * 0.9 + b * 0.05, 0, s.z * 0.6); A.set('rag2', s.x * 0.8 + 0.05 * Math.sin(A.time * 2.6)); A.off[1] += e.hop || 0; },
