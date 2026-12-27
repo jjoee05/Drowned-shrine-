@@ -1,6 +1,7 @@
 // One night: dusk, five waves, a surprise in the middle, a champion, dawn. What comes is decided in raidplan.js.
 import * as THREE from 'three';
-import { plan, ROSTER, SURPRISES, BREATH, RISE, AURA } from './raidplan.js';
+import { plan, ROSTER, SURPRISES, BREATH, RISE, AURA, RUN } from './raidplan.js';
+import { BUILDINGS } from './data.js';
 import { PAY } from './economy.js';
 const WARN = 7, HUSH = 20, LAST = 275; // seconds of warning, longest hush, and when the sun rises whatever is left
 const V = new THREE.Vector3(), W = new THREE.Vector3();
@@ -11,8 +12,13 @@ export function createRaid(game, base) {
   const types = (w) => [...new Set([...w.spawns.map((s) => s.type), ...(w.champion ? [w.champion.type] : [])])];
   function info(w, i) { return { index: i + 1, of: P.waves.length, paths: w.paths, sides: w.paths.map(sideOf), types: types(w), count: w.count + (w.champion ? 1 : 0), surprise: w.surprise ? SURPRISES[w.surprise] : null, champion: w.champion?.name || null }; }
   function spawn(q) {
-    const p = paths[q.path] || paths[0], j = Math.random() * 2 - 1, e = game.enemies.spawn(q.type, p[0].x + j * 1.5, p[0].z + (Math.random() * 2 - 1) * 1.5, { path: p, raid: true, elite: !!q.champ, champion: !!q.champ, name: q.name }); if (!e) return;
-    const hp = (q.champ ? q.hp : (ROSTER[q.type] || ROSTER.husk).hp) * P.tough; e.hp = e.maxHp = hp; e.raider = true; e.champion = !!q.champ; if (q.champ) { e.name = q.name; champion = e; game.events.emit('base:champion', { enemy: e, name: q.name }); say(q.name, 4); } foes.push(e); if (q.path === 3) { V.copy(e.pos).y += 0.4; fx().burst('tide', V, { count: 2, scale: 1.4 }); }
+    const p = lure(paths[q.path] || paths[0], q), j = Math.random() * 2 - 1, e = game.enemies.spawn(q.type, p[0].x + j * 1.5, p[0].z + (Math.random() * 2 - 1) * 1.5, { path: p, raid: true, power: P.tough, elite: !!q.champ, champion: !!q.champ, name: q.name }); if (!e) return;
+    const hp = (q.champ ? q.hp : (ROSTER[q.type] || ROSTER.husk).hp) * P.tough; e.hp = e.maxHp = hp; e.raider = true; if (q.runner && e.def) { e.def = Object.create(e.def, { aggro: { value: 1.1 }, speed: { value: e.def.speed * RUN } }); e.runner = true; e.trail = 0; } e.champion = !!q.champ; if (q.champ) { e.name = q.name; champion = e; game.events.emit('base:champion', { enemy: e, name: q.name }); say(q.name, 4); } foes.push(e); if (q.path === 3) { V.copy(e.pos).y += 0.4; fx().burst('tide', V, { count: 2, scale: 1.4 }); }
+  }
+  // Walls and buildings draw raiders off the road. A wall within reach of a path always does; other buildings tempt about half of those who pass.
+  function lure(p, q) {
+    if (q.type === 'wisp') return p; let pick = null, seg = 0, top = 0; for (const b of base.buildings.built) { if (b.ruined || BUILDINGS[b.type].low) continue; const wall = b.type === 'wall'; for (let i = 1; i < p.length; i++) { const a = p[i - 1], c = p[i], dx = c.x - a.x, dz = c.z - a.z, k = Math.max(0, Math.min(1, ((b.at.x - a.x) * dx + (b.at.z - a.z) * dz) / (dx * dx + dz * dz || 1))), d = Math.hypot(a.x + dx * k - b.at.x, a.z + dz * k - b.at.z); if (d > (wall ? 8 : 7)) continue; const v = (wall ? 1.6 : Math.random()) + Math.hypot(b.at.x, b.at.z) * 0.01 - (wall ? 0 : 0.5); if (v > top) { top = v; pick = b; seg = i; } } }
+    if (!pick) return p; const out = p.slice(0, seg), l = Math.hypot(pick.at.x, pick.at.z) || 1; out.push({ x: pick.at.x * (1 + 1.2 / l) + (Math.random() - 0.5) * 1.6, z: pick.at.z * (1 + 1.2 / l) + (Math.random() - 0.5) * 1.6 }, ...p.slice(seg)); return out;
   }
   function mark(w) { // the lanterns along a path turn ember, and embers run down it toward the Heart
     base.heart.warn(w.paths); omen = 0; const i = info(w, wave); game.events.emit('base:warn', { ...i, seconds: WARN }); if (!w.surprise) say(w.champion ? 'Something large is coming from the ' + i.sides[0] : `From the ${i.sides.join(' and the ')}`.replace('the the', 'the'), 3); }
@@ -53,7 +59,7 @@ export function createRaid(game, base) {
       if (base.heart.e.hp < base.heart.e.maxHp) touched = true; const w = P.waves[wave]; if (w && !warned && next - t < WARN) { warned = true; mark(w); } if (w && t >= next) begin(w); else if (w && wave && !foes.length && !queue.length) next = Math.min(next, t + BREATH);
       if (warned && w && (omen -= dt) <= 0) { omen = 0.28; twist = (twist + 0.045) % 1; for (const p of w.paths) { along(paths[p], twist, V); fx().burst('aura', V, { color: 'danger', count: 3, scale: 1.6 }); fx().light(V, { color: 'danger', radius: 3, life: 0.8 }); } }
       for (let i = queue.length - 1; i >= 0; i--) if (queue[i].at <= t) spawn(queue.splice(i, 1)[0]); for (let i = foes.length - 1; i >= 0; i--) if (!foes[i].alive) { base.memorial.fell(foes[i].pos); foes.splice(i, 1); }
-      if (hush > 0) hushing(dt); fallen(dt); if (t > LAST) for (const e of [...foes]) { if ((e.burnt = (e.burnt || 0) - dt) < 0) { e.burnt = 0.5; fx().burst('heal', V.copy(e.pos).setY(e.pos.y + 1), { count: 0.4 }); game.entities.damage(e, { amount: e.maxHp * 0.07, source: base.heart.e, type: 'spirit', knock: 0, parryable: false }); } }
+      for (const e of foes) if (e.runner && (e.trail -= dt) < 0) { e.trail = 0.14; fx().burst('aura', V.set(e.pos.x, e.pos.y + 0.9, e.pos.z), { color: 'danger', scale: 1.3 }); } if (hush > 0) hushing(dt); fallen(dt); if (t > LAST) for (const e of [...foes]) { if ((e.burnt = (e.burnt || 0) - dt) < 0) { e.burnt = 0.5; fx().burst('heal', V.copy(e.pos).setY(e.pos.y + 1), { count: 0.4 }); game.entities.damage(e, { amount: e.maxHp * 0.07, source: base.heart.e, type: 'spirit', knock: 0, parryable: false }); } }
       if (wave === P.waves.length && !queue.length && !foes.length) win();
     },
   };
