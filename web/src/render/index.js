@@ -53,7 +53,7 @@ export function create(game) {
     get mood() { return moods.name; }, get smooth() { return post.taa.on; }, set smooth(v) { post.taa.on = !!v; post.taa.reset(); }, // blending over time, see taa.js get wet() { return wetTo; }, set wet(v) { wetTo = Math.max(0, Math.min(1, +v || 0)); }, // rain: every surface darkens and shines, easing over a few seconds
     createWater: water.createWater, ripple: water.ripple,
     noReflect(o) { o.traverse((c) => c.layers.set(NO_REFLECT)); return o; },
-    async load(id) { const L = game.world.level; moods.flip = L.sunSide ?? (id === 'r1-l2' ? -1 : 1); moods.set(L.mood || MOOD_OF[id] || (L.kind === 'boss' ? 'boss' : 'day'), true); adopt(); preparing = true; try { await warm(); } finally { preparing = false; } },
+    async load(id) { const L = game.world.level; moods.flip = L.sunSide ?? (id === 'r1-l2' ? -1 : 1); moods.set(L.mood || MOOD_OF[id] || (L.kind === 'boss' ? 'boss' : 'day'), true); adopt(); preparing = true; try { await warm(); first(); } finally { preparing = false; } },
     get multi() { return pair.ok; }, set multi(v) { pair.wish?.(v); }, get multiview() { return pair.ok; }, // draw both views together; a change takes effect at the next place
     unload() { join.clear(); wetTo = atm[48] = 0; prepare.cancel(); rims?.(); rims = null; pair.settle?.(() => [...prepare.materials(), ...known.materials()]); batch.forget(); lod.forget(); dressing?.dispose(); dressing = null; adopted = null; },
     stats: () => ({ level: quality.level, scale: quality.now.scale, frameMs: +quality.ms.toFixed(2), ...last, textures: info.memory.textures, geometries: info.memory.geometries, programs: info.programs.length, late: prepare.late(), paired: pair.ok }),
@@ -65,6 +65,12 @@ export function create(game) {
       draw(views, dt);
     },
   };
+  // The first picture of a place sends every shape and image to the graphics card. Do it now, behind the loading screen, for all of the
+  // place and not only what the players face, so that neither arriving nor turning round makes the game stutter.
+  function first() {
+    const all = [], level = quality.level, auto = quality.auto; game.scene.traverse((o) => { if (o.frustumCulled && (o.isMesh || o.isPoints || o.isLine)) { o.frustumCulled = false; all.push(o); } });
+    try { quality.auto = false; quality.level = 7; for (let i = 0; i < 2; i++) draw(game.cameras.views(), 0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, onePixel); } finally { for (const o of all) o.frustumCulled = true; quality.level = level; quality.auto = auto; quality.settle(); count = 0; }
+  }
   const spare = [glow()].map((m) => new THREE.Mesh(new THREE.BoxGeometry(), m)); // surfaces that first appear during play
   function warm() {
     if (adopted !== game.world.level) adopt(); if (game.scene.fog !== fog) game.scene.fog = fog; game.scene.background = null;

@@ -32,7 +32,8 @@ static float base(float x,float z,float h){ if(place==STAIR) return fmaxf(h,clou
 static float startAt(float x,float z){ float R=hypotf(x,z),a=layer?RFAR0:RNEAR0; return smooth(a*1.02f,a*(layer?1.4f:1.25f),R); }
 static float forest(float x,float z,float h,float st){ if(startAt(x,z)<.6f) return 0; if(tower(x,z).h>.5f) return 0; float n=fbm(x*(layer?.0011f:.008f),z*(layer?.0011f:.008f),50,4);
   if(place==MARSH&&!layer) return h>.8f?smooth(h>8?.40f:.46f,.58f,n)*.82f:0; if(place==STAIR&&h<cloudAt(x,z)+3) return 0; if(h<1.5f) return 0;
-  float line=place==HOME?1050:place==STAIR?1000:place==BOSS?620:500; line+=(n-.5f)*700; float d=smooth(.36f,.52f,n+.06f)*(1-smooth(.85f,1.25f,st))*(1-smooth(line*.72f,line,layer?h:0)); if(place==BOSS) d*=.42f; return d*.93f; }
+  float line=place==HOME?1050:place==STAIR?1000:place==BOSS?620:500; line+=(n-.5f)*700; float d=smooth(.36f,.52f,n+.06f)*(1-smooth(.85f,1.25f,st))*(1-smooth(line*.72f,line,layer?h:0)); if(layer) d=smooth(.30f,.62f,d); // far woods stand close together, with clear edges
+  if(place==BOSS) d*=.42f; return d*.93f; }
 static float coniferAt(float x,float z,float h){ if(place==MARSH) return layer||h>14?smooth(.42f,.62f,fbm(x*.002f,z*.002f,55,3)+.0006f*h)*.9f:.06f; if(place==BOSS) return 1.1f; float n=fbm(x*.0016f+3,z*.0016f,55,3); return clampf(smooth(.42f,.58f,n+(layer?h*.00030f:h*.0006f))*(place==STAIR?1.2f:.95f),.06f,.96f); }
 static v3 leaf(v3 p,float id,int con,float g){ float st=fbm(p.x*(layer?.0016f:.011f),p.z*(layer?.0016f:.011f),58,3), k=id*.55f+st*.75f-.15f; (void)g; v3 c; if(con){ c=lerp(PINE,V(.055f,.095f,.035f),id); if(place==BOSS) c=mul(c,.8f); return c; }
   if(place==MARSH) return mul(lerp(V(.13f,.19f,.055f),k>.66f?GOLD:LEAF,clampf(k,0,1)*.75f),.75f+.5f*id);
