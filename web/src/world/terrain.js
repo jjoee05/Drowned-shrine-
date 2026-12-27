@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import { PALETTE as P, GLOW } from '../core/art.js';
 import { groundTextures } from './textures.js';
 import { U, HEAL_GLSL, patch, keep } from './shared.js';
-const TILE = 48;
 
 export function fieldTexture(F) { // r height, g path, b wetness, a grass
   const d = new Uint16Array(F.vx * F.vz * 4), h = THREE.DataUtils.toHalfFloat; for (let i = 0; i < F.vx * F.vz; i++) { d[i * 4] = h(F.H[i]); d[i * 4 + 1] = h(F.info[i * 4]); d[i * 4 + 2] = h(F.info[i * 4 + 1]); d[i * 4 + 3] = h(F.info[i * 4 + 2]); }
@@ -13,17 +12,17 @@ export function fieldUniforms(F, tex) { return { tField: { value: tex }, uField:
 
 export function terrainMaterial(F, fu, look = {}) {
   const T = groundTextures(), m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, metalness: 0 }), c = (x) => ({ value: x });
-  const G = P.grass.clone().lerp(P.gold, F.L.grassTint * 0.15), un = { tCol: c(T.col), tNor: c(T.nor), ...fu, uSeed: c(F.L.seed), uGrassA: c(P.leaf.clone().lerp(G, 0.45)), uGrassB: c(G), uEarth: c(P.earth), uRock: c(look.rock || P.stone), uRockD: c(P.stoneDark), uMoss: c(P.moss), uPave: c(look.paveColor || P.stone.clone().lerp(P.earth, 0.12)), uMossy: c(look.mossy ?? 1), uBare: c(look.grass === 0 ? 1 : 0), uPaved: c(look.paved ?? 0), uPaveL: c(look.hex ? 5 : 4), uPaveS: c(look.hex ? 0.17 : 0.27), uSeamCol: c(P.safe.clone().multiplyScalar(GLOW.seam)), uSeams: c(look.seams || 0), uTime: U.uTime, uWake: U.uWake, uHeal: U.uHeal, uRings: c((look.rings || []).concat(Array(6).fill(new THREE.Vector4(0, 0, 0, 0))).slice(0, 6)) };
-  return keep(patch(m, 'terrain3', (s) => {
+  const G = P.grass.clone().lerp(P.gold, F.L.grassTint * 0.15), un = { tCol: c(T.col), tNor: c(T.nor), ...fu, uSeed: c(F.L.seed), uGrassA: c(P.leaf.clone().lerp(G, 0.45)), uGrassB: c(G), uEarth: c(P.earth), uRock: c(look.rock || P.stone), uRockD: c(P.stoneDark), uMoss: c(P.moss), uPave: c(look.paveColor || P.stone.clone().lerp(P.earth, 0.12)), uMossy: c(look.mossy ?? 1), uBare: c(look.grass === 0 ? 1 : 0), uPaved: c(look.paved ?? 0), tNorm: c(look.normals), uFlat: c(look.own ? 0 : 1), uPaveL: c(look.hex ? 5 : 4), uPaveS: c(look.hex ? 0.17 : 0.27), uSeamCol: c(P.safe.clone().multiplyScalar(GLOW.seam)), uSeams: c(look.seams || 0), uTime: U.uTime, uWake: U.uWake, uHeal: U.uHeal, uRings: c((look.rings || []).concat(Array(6).fill(new THREE.Vector4(0, 0, 0, 0))).slice(0, 6)) };
+  return keep(patch(m, 'terrain4', (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(position,1.0)).xyz; vWn = normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', /* glsl */`#include <common>
-precision highp sampler2DArray; varying vec3 vWp; varying vec3 vWn; uniform sampler2DArray tCol, tNor; uniform sampler2D tField; uniform vec4 uField; uniform float uPaveL, uPaveS, uBare, uWater, uMossy, uPaved, uSeams, uTime, uWake, uSeed; uniform vec3 uGrassA, uGrassB, uEarth, uRock, uRockD, uMoss, uPave, uSeamCol; uniform vec4 uRings[6];
+precision highp sampler2DArray; varying vec3 vWp; varying vec3 vWn; uniform sampler2DArray tCol, tNor; uniform sampler2D tField; uniform vec4 uField; uniform sampler2D tNorm; uniform float uFlat, uPaveL, uPaveS, uBare, uWater, uMossy, uPaved, uSeams, uTime, uWake, uSeed; uniform vec3 uGrassA, uGrassB, uEarth, uRock, uRockD, uMoss, uPave, uSeamCol; uniform vec4 uRings[6];
 ${HEAL_GLSL}
 float gWet, gRough, gAo; vec3 gN; vec3 gSeam;
 vec4 lay(vec2 uv, float l){ return texture(tCol, vec3(uv, l)); }
 vec3 nrm(vec2 uv, float l){ return texture(tNor, vec3(uv, l)).xyz; }`)
       .replace('#include <map_fragment>', /* glsl */`
-vec2 p = vWp.xz; vec4 fd = texture2D(tField, (p - uField.xy + 0.5) / uField.zw); vec3 wn = normalize(vWn);
+vec2 p = vWp.xz; vec4 fd = texture2D(tField, (p - uField.xy + 0.5) / uField.zw); vec3 wt = texture2D(tNorm, (p - uField.xy + 0.5) / uField.zw).xyz; vec3 wn = normalize(mix(vWn, vec3(wt.x * 2.0 - 1.004, wt.y, wt.z * 2.0 - 1.004), uFlat));
 vec2 r1 = mat2(0.8, -0.6, 0.6, 0.8) * p; float macro = lay(r1 * 0.021, 2.0).g, mid = lay(p * 0.083 + 0.3, 3.0).b;
 float slope = 1.0 - wn.y; float far = smoothstep(18.0, 60.0, distance(cameraPosition, vWp));
 // turf
@@ -69,26 +68,24 @@ diffuseColor.rgb = col * gAo;`)
   }, un));
 }
 
+// Right-triangle mesh over the whole field: big triangles where the ground is plain, small ones where it bends, and never a crack between them.
+// tol(edge distance) is the height error allowed, in metres.
+function rtin(F, tol, cut = 1e9) {
+  const n = Math.max(F.nx, F.nz) > 256 ? 512 : 256, w = n + 1, H = (x, z) => F.H[Math.min(F.vz - 1, z) * F.vx + Math.min(F.vx - 1, x)], err = new Float32Array(w * w), scale = new Float32Array(w * w);
+  for (let z = 0; z < w; z++) for (let x = 0; x < w; x++) scale[z * w + x] = x < F.vx && z < F.vz ? 1 / tol(F.info[(z * F.vx + x) * 4 + 3]) : 0.5;
+  const total = n * n * 2 - 2, parents = total - n * n;
+  for (let i = total - 1; i >= 0; i--) { let id = i + 2, ax = 0, ay = 0, bx = 0, by = 0, cx = 0, cy = 0; if (id & 1) bx = by = cx = n; else ax = ay = cy = n; while ((id >>= 1) > 1) { const mx = (ax + bx) >> 1, my = (ay + by) >> 1; if (id & 1) { bx = ax; by = ay; ax = cx; ay = cy; } else { ax = bx; ay = by; bx = cx; by = cy; } cx = mx; cy = my; }
+    const mx = (ax + bx) >> 1, my = (ay + by) >> 1, x3 = mx + my - ay, y3 = my + ax - mx, m = my * w + mx, e = Math.abs((H(ax, ay) + H(bx, by)) / 2 - H(mx, my)) * scale[m]; err[m] = Math.max(err[m], e); if (i < parents) err[m] = Math.max(err[m], err[((ay + cy) >> 1) * w + ((ax + cx) >> 1)], err[((by + cy) >> 1) * w + ((bx + cx) >> 1)]); void x3; void y3; }
+  const tiles = new Map(), T = 128, emit = (ax, ay, bx, by, cx, cy) => { const im = Math.min(F.vx - 1, ax), jm = Math.min(F.vz - 1, ay); if (F.info[(jm * F.vx + im) * 4 + 3] > cut) return; if ((ax >= F.nx && bx >= F.nx && cx >= F.nx) || (ay >= F.nz && by >= F.nz && cy >= F.nz)) return; if (Math.max(H(ax, ay), H(bx, by), H(cx, cy)) < F.L.water - 2.4 && F.L.style !== 'hall') return; const k = (Math.floor((ax + bx + cx) / 3 / T) << 8) | Math.floor((ay + by + cy) / 3 / T); let t = tiles.get(k); if (!t) tiles.set(k, (t = [])); t.push(ax, ay, bx, by, cx, cy); };
+  const walk = (ax, ay, bx, by, cx, cy) => { const mx = (ax + bx) >> 1, my = (ay + by) >> 1; if (Math.abs(ax - cx) + Math.abs(ay - cy) > 1 && err[my * w + mx] > 1) { walk(cx, cy, ax, ay, mx, my); walk(bx, by, cx, cy, mx, my); } else emit(ax, ay, bx, by, cx, cy); };
+  walk(0, 0, n, n, n, 0); walk(n, n, 0, 0, 0, n); return { tiles, H };
+}
 let caster = null; const casterMat = () => (caster ||= new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide, fog: false }));
 export function buildTerrain(F, mat, root) {
-  const g0 = new THREE.Group(), nor = (i, j, out) => { const q = (a, b) => F.H[Math.min(F.vz - 1, Math.max(0, b)) * F.vx + Math.min(F.vx - 1, Math.max(0, a))]; out.set(q(i - 1, j) - q(i + 1, j), 2, q(i, j - 1) - q(i, j + 1)).normalize(); }, n = new THREE.Vector3();
-  const index = (res) => { const w = TILE / res + 1, a = []; for (let j = 0; j < w - 1; j++) for (let i = 0; i < w - 1; i++) { const o = j * w + i; a.push(o, o + w, o + 1, o + 1, o + w, o + w + 1); } return new THREE.BufferAttribute(new Uint16Array(a), 1); };
-  const I = { 1: index(1), 2: index(2), 4: index(4) };
-  // Full detail only where the ground really bends: flat 4 m and 2 m blocks collapse to two triangles. Error stays under 1.2 cm where players walk.
-  const h0 = (a, b) => F.H[b * F.vx + a];
-  function flat(a, b, s) { const e = F.info[((b + s / 2) * F.vx + a + s / 2) * 4 + 3], tol = e < 1.5 ? 0.012 : Math.min(0.09, 0.02 + e * 0.004), p = h0(a, b), q = h0(a + s, b), r = h0(a, b + s), t = h0(a + s, b + s); for (let j = 0; j <= s; j++) for (let i = 0; i <= s; i++) { const u = i / s, v = j / s, y = u + v <= 1 ? p + (q - p) * u + (r - p) * v : t + (r - t) * (1 - u) + (q - t) * (1 - v); if (Math.abs(y - h0(a + i, b + j)) > tol) return false; } return true; }
-  function adapt(tx, tz) { const w = TILE + 1, out = [], quad = (i, j, s) => { const o = j * w + i; out.push(o, o + s * w, o + s, o + s, o + s * w, o + s * w + s); }, cut = (i, j, s) => { if (s === 1 || flat(tx + i, tz + j, s)) quad(i, j, s); else for (const [a, b] of [[0, 0], [s / 2, 0], [0, s / 2], [s / 2, s / 2]]) cut(i + a, j + b, s / 2); }; for (let j = 0; j < TILE; j += 4) for (let i = 0; i < TILE; i += 4) cut(i, j, 4); return new THREE.BufferAttribute(new Uint16Array(out), 1); }
-  for (let tz = 0; tz < F.nz; tz += TILE) for (let tx = 0; tx < F.nx; tx += TILE) {
-    let near = 1e9, low = 1e9; for (let j = 0; j <= TILE; j += 4) for (let i = 0; i <= TILE; i += 4) { const o = (tz + j) * F.vx + tx + i; near = Math.min(near, F.info[o * 4 + 3]); low = Math.max(low === 1e9 ? -1e9 : low, F.H[o]); }
-    if (low < F.L.water - 1.6) continue; // drowned out of sight
-    const res = near > 12 ? 4 : 1, w = TILE / res + 1, pos = new Float32Array(w * w * 3), nn = new Float32Array(w * w * 3);
-    for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) { const a = tx + i * res, b = tz + j * res, o = (j * w + i) * 3, ex = res > 1 ? (i === 0 ? -1 : i === w - 1 ? 1 : 0) : 0, ez = res > 1 ? (j === 0 ? -1 : j === w - 1 ? 1 : 0) : 0; const h = F.H[b * F.vx + a] - (ex || ez ? 0.35 : 0); pos[o] = F.x0 + a + ex; pos[o + 1] = h; pos[o + 2] = F.z0 + b + ez; nor(a, b, n); nn[o] = n.x; nn[o + 1] = n.y; nn[o + 2] = n.z; }
-    const g = keep(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setIndex(res === 1 ? adapt(tx, tz) : I[res]); g.computeBoundingSphere();
-    const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; g0.add(m);
-    if (F.L.style === 'cliff' && near < 14) { // cliffs cast through a coarse stand-in, sunk a little so it never shades itself
-      const c = TILE / 4 + 1, sp = new Float32Array(c * c * 3); for (let j = 0; j < c; j++) for (let i = 0; i < c; i++) { const a = tx + i * 4, b = tz + j * 4, o = (j * c + i) * 3; let h = 1e9; for (let q = -2; q <= 2; q += 2) for (let e = -2; e <= 2; e += 2) h = Math.min(h, F.H[Math.min(F.vz - 1, Math.max(0, b + q)) * F.vx + Math.min(F.vx - 1, Math.max(0, a + e))]); sp[o] = F.x0 + a; sp[o + 1] = h - 0.5; sp[o + 2] = F.z0 + b; }
-      const sg = keep(new THREE.BufferGeometry()); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); sg.setIndex(I[4]); const sm = new THREE.Mesh(sg, casterMat()); sm.castShadow = true; sm.matrixAutoUpdate = false; sm.name = 'caster'; g0.add(sm);
-    }
-  }
-  root.add(g0); return g0;
+  const mesh = (R, m, dy, name) => { for (const t of R.tiles.values()) { const at = new Map(), p = [], idx = []; for (let i = 0; i < t.length; i += 6) { const v = []; for (let k = 0; k < 3; k++) { const x = t[i + k * 2], z = t[i + k * 2 + 1], id = z * 1024 + x; let o = at.get(id); if (o === undefined) { o = p.length / 3; at.set(id, o); p.push(F.x0 + x, R.H(x, z) + dy, F.z0 + z); } v.push(o); } const [a, b, c] = v, up = (p[b * 3 + 2] - p[a * 3 + 2]) * (p[c * 3] - p[a * 3]) - (p[b * 3] - p[a * 3]) * (p[c * 3 + 2] - p[a * 3 + 2]); up > 0 ? idx.push(a, b, c) : idx.push(a, c, b); }
+    const g = keep(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(p.length).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); g.setIndex(idx); g.computeBoundingSphere(); const o = new THREE.Mesh(g, m); o.name = name; o.matrixAutoUpdate = false; root.add(o); if (name === 'caster') { o.castShadow = true; g.userData.noLod = true; g.setDrawRange(0, 0); o.onBeforeShadow = () => g.setDrawRange(0, Infinity); o.onAfterShadow = () => g.setDrawRange(0, 0); } else o.receiveShadow = true; } };
+  mesh(rtin(F, (e) => (e < 1 ? 0.014 : e < 6 ? 0.03 + (e - 1) * 0.02 : Math.min(1.2, 0.13 + (e - 6) * 0.04)) * (e > 1.6 && F.L.style === 'cliff' ? 2.6 : 1)), mat, 0, 'terrain');
+  if (F.L.style === 'cliff') mesh(rtin(F, (e) => (e < 22 ? 1.7 : 60), 30), casterMat(), -0.9, 'caster'); // cliffs cast through a coarse, sunken stand-in
 }
+// Smooth normals live in a texture, so shading stays fine however few triangles carry it
+export function normalTexture(F) { const d = new Uint8Array(F.vx * F.vz * 4), q = (a, b) => F.H[Math.min(F.vz - 1, Math.max(0, b)) * F.vx + Math.min(F.vx - 1, Math.max(0, a))]; for (let j = 0; j < F.vz; j++) for (let i = 0; i < F.vx; i++) { const x = q(i - 1, j) - q(i + 1, j), z = q(i, j - 1) - q(i, j + 1), l = Math.hypot(x, 2, z), o = (j * F.vx + i) * 4; d[o] = 128 + x / l * 127; d[o + 1] = 2 / l * 255; d[o + 2] = 128 + z / l * 127; d[o + 3] = 255; } const t = new THREE.DataTexture(d, F.vx, F.vz); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return keep(t); }
