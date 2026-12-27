@@ -42,3 +42,7 @@ Events: `combat:open` `combat:finisher` `combat:slip` `combat:flow` `combat:wove
 ## Check it
 
 `node web/src/combat/test.mjs --shots` tests every move, spell and pair combo and photographs them into `shots/combat/`. Add `--only=move`, a class name, `special`, `combos`, `arts`, `woven` or `mash` (random play, looking for crashes) to run one part.
+
+## The Moon Cannon (for job 7)
+
+`projectiles.lob({ from, to, time, source, size, blast: { radius, amount, knock, soak, guard }, onLand(pos) })` throws the shell so it lands on `to` after `time` seconds, with its muzzle flash, trail, splash, shake and rumble. Pass the player as `source` when manned, the building's entity otherwise. `fx.muzzle` and `fx.blast` also work alone. Landing sends `combat:blast { x, z, radius }`. For the landing ring use `fx.ring(pos, { kind: 'glyph', color: 'safe' })`.
