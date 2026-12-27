@@ -30,7 +30,7 @@ export function createHud(S) {
   // The most useful thing a button does right now, or null. Order matters.
   function action(p, mate, q) {
     const h = game.world.level, near = (o, r) => o && Math.hypot(o.x - p.pos.x, o.z - p.pos.z) < r;
-    if (p.state === 'cannon') return { b: 'heavy', t: 'Fire', s: 'Dodge to climb off' };
+    if (manned(p)) return (game.base.cannon?.(p.index)?.reload || 0) > 0.05 ? { t: 'Loading', s: 'Dodge to climb off', plain: 1 } : { b: 'heavy', t: 'Fire', s: 'Dodge to climb off' };
     if (p.downed) return { t: mate.downed ? 'You both fell' : 'Your partner can lift you', plain: 1 };
     if (mate.downed && mate.pos.distanceTo(p.pos) < 2.4) return { b: 'interact', t: 'Hold to lift them', hot: 1 };
     if (openFoe(p)) return { b: 'heavy', t: 'Finish it!', white: 1 };
@@ -67,6 +67,9 @@ export function createHud(S) {
     if (!p.downed && !told) for (const e of game.enemies.live) { if (!winding(e) || e.pos.distanceToSquared(p.pos) > 200) continue; V.copy(e.pos); V.y += 1; V.project(cam); if (V.z < 1 && Math.abs(V.x) < 0.95 && Math.abs(V.y) < 1) continue; put(e.pos.x, e.pos.z); }
     for (let k = 0; k < 4; k++) onoff(q, 'w' + k, q.warns[k], k < n);
   }
+  const manned = (p) => !p.downed && (p.state === 'cannon' || !!p.manning);
+  // The sight rides on the spot where the shell will land, when job 7 gives one.
+  function aim(q, p, w) { const c = game.base.cannon?.(p.index); if (!c?.target) return; V.set(c.target.x, c.target.y, c.target.z).project(game.cameras.rigs[p.index].camera); if (V.z > 1) return; q.sight.style.transform = `translate(${(V.x * 0.5 * w).toFixed(1)}px,${((-V.y * 0.5 + 0.06) * 1080).toFixed(1)}px)`; }
   // The coming night, before the bell is rung: who comes, from where, and what it pays.
   const NAMES = { husk: 'Husk', lanternfox: 'Lantern Fox', bogknight: 'Bog Knight', mirecaller: 'Mirecaller', wisp: 'Wisp', brasshound: 'Brasshound' };
   const night = (f) => `<div class="nh">${lettering('Night ' + ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'][f.n - 1] || '')}</div>${Object.entries(f.types || {}).map(([k, n]) => `<div class="nr"><span>${NAMES[k] || k.replace(/^./, (c) => c.toUpperCase())}</span><b>${n}</b></div>`).join('')}${f.champion ? `<div class="nr hot"><span>${f.champion}</span>${icon('drowned')}</div>` : ''}<div class="nf">First from the ${String(f.firstSide || 'dark').replace(/^the /, '')}</div>${f.reward ? `<div class="np"><span class="price es">${icon('essence')}+${f.reward.essence}</span><span class="price">${icon('scrap')}+${f.reward.scrap}</span></div>` : ''}`;
@@ -82,7 +85,7 @@ export function createHud(S) {
         const set = game.combat.SPELLS?.[p.classId]; for (let k = 0; k < 2; k++) { const sp = set?.[SLOTS[k]]; if (!sp) continue; const free = !!sp.free?.(p), cost = Math.round((sp.cost || 0) * (p.mod?.('cost') ?? 1)), left = sp.cooldownLeft?.(p) || 0, have = free ? 1 : left ? 1 - left / (sp.cooldown || left) : Math.min(1, p.mana / (cost || 1)), n = q.slots[k], v = Math.round(have * 50) / 50; if (text(q, 'f' + k, v)) n.querySelector('.fill').style.transform = `scaleY(${v})`; flag(q, 'p' + k, n, 'poor', have < 1); const c = free ? 'Go' : String(cost); if (text(q, 'c' + k, c)) n.querySelector('.cost').textContent = c; if (have < 1 && inp.raw[i].hit[SLOTS[k]] && !inp.owner[i] && !p.downed) { replay(n, 'no'); S.sound('deny', i); } }
         onoff(q, 'downed', q.downed, !!p.downed); const r = mate.downed && !p.downed ? mate.reviving : p.reviving, rv = Math.round((r || 0) * 40) / 40; onoff(q, 'rev', q.rev, rv > 0 && (p.downed || mate.downed)); if (text(q, 'rv', rv)) q.revv.style.strokeDashoffset = 402 * (1 - rv);
         const a = inp.owner[i] ? null : action(p, mate, q), key = a ? (a.b || '') + a.t + (a.s || '') + (a.side ? 1 : 0) + pad : ''; if (text(q, 'act', key)) { if (a) { q.act.innerHTML = (a.b ? button(a.b, i, pad) : '') + `<span class="tx"><span></span>${a.s ? '<small></small>' : ''}</span>` + (a.side ? button('prev', i, pad) + button('next', i, pad) : ''); q.act.querySelector('.tx').firstChild.textContent = a.t; if (a.s) q.act.querySelector('small').textContent = a.s; q.act.className = 'prompt act' + (a.hot ? ' hot' : '') + (a.white ? ' white' : '') + (a.b ? '' : ' plain'); } else q.act.classList.add('off'); }
-        onoff(q, 'sight', q.sight, p.state === 'cannon'); const m = !inp.owner[i] && !p.downed && game.base.menu?.(i), f = m && m.kind === 'bell' ? m.forecast : null; onoff(q, 'night', q.night, !!f); if (f && text(q, 'fc', f.n)) q.night.innerHTML = night(f);
+        const gun = manned(p); onoff(q, 'sight', q.sight, gun); if (gun) aim(q, p, w); const m = !inp.owner[i] && !p.downed && game.base.menu?.(i), f = m && m.kind === 'bell' ? m.forecast : null; onoff(q, 'night', q.night, !!f); if (f && text(q, 'fc', f.n)) q.night.innerHTML = night(f);
         partner(q, p, mate, w); warnings(q, p, dt);
       });
     },
