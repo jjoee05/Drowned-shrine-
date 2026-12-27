@@ -19,7 +19,7 @@ export function createSelect(S) {
     get on() { return on; },
     open() {
       on = true; ready = [false, false]; leaving = 0; S.title.show(false); root.classList.remove('off'); game.render?.setMood('dusk', 0.5); game.characters.refresh();
-      const s = game.world.level.spawns; [0, 1].forEach((i) => { const x = s[i].x + (i ? 3 : -3), z = s[i].z; spots[i].set(x, game.world.heightAt(x, z), z); game.players[i].pos.copy(spots[i]); game.players[i].yaw = 0; turn[i] = 0; game.cameras.rigs[i].override = cams[i]; draw(i); });
+      const s = game.world.level.spawns; [0, 1].forEach((i) => { const x = i ? 9 : -9, z = s[i].z + 9; spots[i].set(x, game.world.heightAt(x, z), z); game.players[i].pos.copy(spots[i]); game.players[i].yaw = 0; turn[i] = 0; game.cameras.rigs[i].override = cams[i]; draw(i); });
     },
     close() { if (!on) return; on = false; root.classList.add('off'); game.cameras.rigs.forEach((r, i) => { if (r.override === cams[i]) r.override = null; }); for (const p of game.players) { p.state = 'idle'; p.stateTime = 0; } game.combat.fx?.clear?.(); },
     pads: '', update(dt) {

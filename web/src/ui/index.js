@@ -27,6 +27,7 @@ export function create(game) {
     cinema(on) { S.hidden = on; play(!on && begun); },
     load() {}, unload() {},
     update(dt) {
+      dt = Math.max(0, dt); // the first frame after a long load can arrive with a negative step
       if (game.render && mode === '' ) { mode = 'ready'; S.settings.apply(); if (game.flow.state === 'title' && !game.flow.busy) game.render.setMood('night', true); }
       if (S.menus.on) { S.menus.update(dt); return; }
       if (game.flow.state === 'title') { if (game.flow.busy) return; if (S.select.on) S.select.update(dt); else S.title.update(dt); return; }

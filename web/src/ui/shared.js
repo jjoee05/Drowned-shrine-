@@ -34,7 +34,7 @@ export function createShared(S) {
   function objective() {
     const f = game.flow, L = game.puzzles.live, n = L.length, home = f.state === 'home', done = L.filter((p) => p.solved).length; let html, key;
     if (home) { const d = game.save.data, t = f.raidDue() ? 'Ring the bell' : f.exitOpen ? 'Enter the gate together' : f.nextLevel() ? '' : 'Mirefall is free'; key = `h${d.essence}|${d.scrap}|${t}`; html = `${icon('essence')}<span class="n">${d.essence}</span>${icon('scrap')}<span class="n">${d.scrap}</span>${t ? `<span>${t}</span>` : ''}`; }
-    else { const t = f.exitOpen ? 'Enter the gate together' : done < n ? 'Wake the machines' : 'Clear the drowned'; key = `l${n}|${t}`; html = `${n ? `<span class="seals">${seal.repeat(n)}</span>` : ''}<span>${t}</span>`; }
+    else { const t = f.exitOpen ? 'Enter the gate together' : done < n ? 'Wake the machines' : f.state === 'boss' ? 'Free the old god' : 'Clear the drowned'; key = `l${n}|${t}`; html = `${n ? `<span class="seals">${seal.repeat(n)}</span>` : ''}<span>${t}</span>`; }
     if (changed('goal', key)) { goal.innerHTML = html; was.seals = null; }
     if (!home && n) { let s = ''; for (const p of L) s += p.solved ? '1,' : (Math.round((stages[p.spec?.id] || 0) * 20) / 20) + ','; if (changed('seals', s)) [...goal.querySelectorAll('.seal')].forEach((q, i) => { const p = L[i], v = p.solved ? 1 : stages[p.spec?.id] || 0; q.querySelector('.c').style.strokeDashoffset = SEAL * (1 - v); q.classList.toggle('lit', !!p.solved); }); }
   }
