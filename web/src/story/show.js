@@ -5,7 +5,7 @@ const CSS = `<style>
 #story{position:absolute;inset:0;overflow:hidden;font-weight:400;color:var(--foam)}
 #story .no{opacity:0;visibility:hidden}
 #story .hf{position:absolute;top:0;bottom:0;width:50%} #story .hf.b{left:50%}
-#story .stl{position:absolute;left:0;right:0;top:0;padding:150px 90px 90px;text-align:center;transition:opacity .45s ease-out,visibility .45s;background:radial-gradient(ellipse 56% 62% at 50% 52%,color-mix(in srgb,var(--ink) 74%,transparent) 12%,transparent)}
+#story .stl{position:absolute;left:0;right:0;top:0;padding:150px 90px 130px;text-align:center;transition:opacity .45s ease-out,visibility .45s;background:radial-gradient(closest-side,color-mix(in srgb,var(--ink) 80%,transparent) 18%,color-mix(in srgb,var(--ink) 48%,transparent) 55%,transparent)}
 #story .tt{font-size:28px;font-weight:600;color:var(--safe);margin-bottom:10px;text-shadow:0 1px 3px var(--ink),0 0 12px var(--ink)}
 #story .tx{font-size:36px;font-weight:500;line-height:1.32;text-wrap:balance;text-shadow:0 1px 3px var(--ink),0 0 14px var(--ink)}
 #story .rows{display:grid;gap:12px;justify-items:center;margin-top:16px;font-size:38px;font-weight:500;line-height:1.2;text-shadow:0 1px 3px var(--ink),0 0 14px var(--ink)}
