@@ -12,7 +12,7 @@ Each folder in `web/src/` exports `create(game)` from `index.js` and returns an 
 - `game.input.players[i]`: `move{x,y}`, `look{x,y}`, and buttons `jump dodge attack heavy interact parry spell1 spell2 ultimate build prev next pause`, each `{down, pressed, released}`. `game.input.rumble(i, strength, ms)`. Never read the keyboard or controllers directly.
 - `game.entities`: `add(e)`, `remove(e)`, `near(pos, range, team)`, `nearest(...)`, `damage(target, hit)`. **All damage goes through `damage`.** `hit = {amount, source, type, knock, parryable}`. Teams: `player`, `enemy`, `build`.
 - `game.players[i]`: an entity plus `index classId vel yaw grounded downed state stateTime mana stamina`. Combat owns `state`; characters only read it.
-- Player states: `idle run jump fall land dodge attack1 attack2 attack3 heavy parry cast1 cast2 ultimate hurt downed revive interact build`. (The placeholder uses a few simpler names, `attack` and `cast`. Characters should accept both.)
+- Player states: `cannon` (manning the Moon Cannon) `idle run jump fall land dodge attack1 attack2 attack3 heavy parry cast1 cast2 ultimate hurt downed revive interact build`. (The placeholder uses a few simpler names, `attack` and `cast`. Characters should accept both.)
 - `game.cameras`: `rigs[i]` with `yaw pitch dist override`, and `shake(i, amount)`. Set `override = (camera, dt) => {}` for a cutscene, then set it back to null.
 - `game.flow`: `state` is `title|home|level|boss`, plus `sceneId`, `exitOpen`, `go(id)`, `raidDue()`, `nextLevel()`.
 - `game.save.data`: only add fields and never rename them. Call `game.save.write()` after a change that matters.
@@ -39,7 +39,7 @@ Each folder in `web/src/` exports `create(game)` from `index.js` and returns an 
 `{name, kind, spawns[2], exit{x,z,r}, puzzles[{id,type,x,z,yaw}], encounters[{id,x,z,r,waves[[{type,n}]]}]}`. Home adds `shrine bell buildNodes[] raidPaths[][]`. Level ids: `home r1-l1 r1-l2 r1-l3 r1-boss`.
 
 Puzzle type names: `bells moons loom clock shadow water glyphs unwatched rootwire duet`. Each gets a clear, level circle of 14 m radius. Unknown names fall back to `plates`, so world can place them before they exist.
-Enemy type names: `husk lanternfox bogknight mirecaller wisp brasshound boss-stag`. Unknown names fall back to `husk`.
+Enemy type names: `husk lanternfox bogknight mirecaller wisp brasshound boss-stag`, and for raids `siege shieldbearer runner`. Unknown names fall back to `husk`.
 
 ## Events
 

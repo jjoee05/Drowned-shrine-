@@ -53,15 +53,15 @@ export function ruins(ctx, B) {
   };
   // Half-buried machine ring: concentric exact arcs, hexagonal joints, brass inlay and a seam of glyphs
   K.ring = (x, z, Rr, o = {}) => {
-    const { yaw = 0, tilt = 0, sink = Rr * 0.35, a0 = 0, a1 = TAU, w = Rr * 0.11, d = Rr * 0.13, lift = 0, solidAt = true } = o, y0 = (o.y ?? F.ground(x, z)) - sink + lift; B.push(x, y0, z, yaw, tilt, 0); const seg = Math.max(12, Math.round(Rr * 6 * (a1 - a0) / TAU)), ca = Math.ceil((a1 - a0) / (TAU / 12));
+    B.land = Rr > 6.5 ? 'r' + Math.round(x / 90) + Math.round(z / 90) : ''; const { yaw = 0, tilt = 0, sink = Rr * 0.35, a0 = 0, a1 = TAU, w = Rr * 0.11, d = Rr * 0.13, lift = 0, solidAt = true } = o, y0 = (o.y ?? F.ground(x, z)) - sink + lift; B.push(x, y0, z, yaw, tilt, 0); const seg = Math.max(12, Math.round(Rr * 6 * (a1 - a0) / TAU)), ca = Math.ceil((a1 - a0) / (TAU / 12));
     B.add('ceramic', arc(Rr, w, d, a0, a1, seg, w * 0.08)); B.add('brass', arc(Rr + w * 0.56, w * 0.14, d * 0.72, a0, a1, seg, 0.02)); B.add('brass', arc(Rr - w * 0.56, w * 0.14, d * 0.72, a0, a1, seg, 0.02));
     for (const s of [-1, 1]) { const q = strip(Rr, w * 0.3, a0, a1, seg); B.push(0, 0, s * (d / 2 + 0.012), s < 0 ? Math.PI : 0); B.add('seam', q.m, 0, 0, 0, 0, 0, 0, { uv: q.uv }); B.pop(); }
     for (let i = 0; i <= ca; i++) { const a = a0 + (a1 - a0) * i / ca; if (a1 - a0 > 6.2 && i === ca) break; B.push(Math.cos(a) * Rr, Math.sin(a) * Rr, 0, 0, 0, a); B.add('brass', lathe([[0.01, -d * 0.62], [w * 0.62, -d * 0.62], [w * 0.7, -d * 0.54], [w * 0.7, d * 0.54], [w * 0.62, d * 0.62], [0.01, d * 0.62]], 6), 0, 0, 0, 0, Math.PI / 2); B.pop(); }
-    B.pop(); if (solidAt) for (let i = 0; i <= 40; i++) { const a = a0 + (a1 - a0) * i / 40, ly = Math.sin(a) * Rr, lx = Math.cos(a) * Rr, wy = y0 + ly * Math.cos(tilt), wx = x + lx * Math.cos(yaw) + ly * Math.sin(tilt) * Math.sin(yaw), wz = z - lx * Math.sin(yaw) + ly * Math.sin(tilt) * Math.cos(yaw), g = F.ground(wx, wz); if (wy > g - 0.8 && wy < g + 2.2 && !onPath(wx, wz, 0.4)) solid(wx, wz, w * 0.6 + 0.15); }
+    B.land = ''; B.pop(); if (solidAt) for (let i = 0; i <= 40; i++) { const a = a0 + (a1 - a0) * i / 40, ly = Math.sin(a) * Rr, lx = Math.cos(a) * Rr, wy = y0 + ly * Math.cos(tilt), wx = x + lx * Math.cos(yaw) + ly * Math.sin(tilt) * Math.sin(yaw), wz = z - lx * Math.sin(yaw) + ly * Math.sin(tilt) * Math.cos(yaw), g = F.ground(wx, wz); if (wy > g - 0.8 && wy < g + 2.2 && !onPath(wx, wz, 0.4)) solid(wx, wz, w * 0.6 + 0.15); }
   };
   // Moon gate: the way out of every place. A broken stone ring over a machine ring, on a stepped base.
-  K.gate = (x, z, yaw = 0, s = 1) => {
-    const y0 = F.ground(x, z), Rr = 2.9 * s, cy = Rr * 0.86; B.push(x, y0, z, yaw); const N = 17;
+  K.gate = (x, z, yaw = 0, s = 1, at) => {
+    const y0 = at ?? F.ground(x, z), Rr = 2.9 * s, cy = Rr * 0.86; B.push(x, y0, z, yaw); const N = 17;
     for (let i = 0; i < N; i++) { const a = -0.62 + i / N * (Math.PI + 1.24), a1 = -0.62 + (i + 0.97) / N * (Math.PI + 1.24), th = R(0.92, 1.08); if (i === 12 || i === 13) continue; B.add('stone', arc(Rr + 0.62 * s, 0.95 * s * th, 1.15 * s * th, a, a1, 4, 0.07), 0, cy, 0, 0, 0, 0, { tint: R(0.86, 1.08) }); }
     B.add('ceramic', arc(Rr, 0.26 * s, 0.7 * s, 0, TAU, 64, 0.03), 0, cy, 0); B.add('brass', arc(Rr - 0.17 * s, 0.07 * s, 0.5 * s, 0, TAU, 64, 0.02), 0, cy, 0);
     for (const q of [-1, 1]) { const m = strip(Rr, 0.13 * s, 0, TAU, 72); B.push(0, cy, q * (0.35 * s + 0.012), q < 0 ? Math.PI : 0); B.add('seam', m.m, 0, 0, 0, 0, 0, 0, { uv: m.uv }); B.pop(); }
