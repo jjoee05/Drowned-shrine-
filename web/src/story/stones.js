@@ -50,7 +50,7 @@ export function createStones(game, show, api) {
     const first = !api.save().pages.includes(s.id); if (first) { api.save().pages.push(s.id); game.save.write(); } game.events.emit('story:memory', { id: s.id, title: s.title, pair: !!s.pair, x: s.at.x, y: s.y, z: s.at.z, seconds: play.len, first }); if (s.pair) show.duet(s.title, s.turns, play.len); for (const i of play.who) game.input.rumble(i, 0.25, 180); if (first) game.world.heal?.(s.at.x, s.at.z, 5);
   }
   // While a memory plays the character stands to one side of the picture, so the figures have room.
-  const aside = (on) => { for (const i of play.who) { const r = game.cameras.rigs[i], v = game.cameras.VIEWS?.[r.view]; if (v) r.side = on ? 1.45 : v.side; } };
+  const aside = (on) => { for (const i of play.who) { const r = game.cameras.rigs[i], v = game.cameras.VIEWS?.[r.view]; if (v) r.side = on ? Math.max(1.05, v.side) : v.side; } };
   function end() { if (!play) return; aside(false); for (const o of play.s.people) o.visible = false; ghost.uniforms.uK.value = 0; play = null; }
   const quiet = (p) => !p.downed && !game.base?.raidActive && !game.enemies.live.some((e) => e.alive && e.pos.distanceToSquared(p.pos) < 260);
   function touch() {
