@@ -1,7 +1,7 @@
 // Enemies and bosses. Contract: spawn, live, allClear, TYPES. See README.md in this folder for types, events and how to add a boss.
 import * as THREE from 'three';
 import { createMarks } from './kit/marks.js'; import { createLinks } from './kit/links.js'; import { createBrain } from './mob.js'; import { createRoam } from './roam.js';
-import { PALETTE } from '../core/art.js'; import { blueprint, instance, choose } from './kit/rigger.js'; import { skin } from './kit/skin.js'; import { animator } from './kit/animator.js'; import { jolt, direction, take, fling, step as impact } from './kit/impact.js';
+import { PALETTE } from '../core/art.js'; import { blueprint, instance, choose } from './kit/rigger.js'; import { skin, hero } from './kit/skin.js'; import { animator } from './kit/animator.js'; import { jolt, direction, take, fling, step as impact } from './kit/impact.js';
 import husk from './types/husk.js'; import lanternfox from './types/lanternfox.js'; import bogknight, { shieldbearer } from './types/bogknight.js'; import mirecaller from './types/mirecaller.js'; import wisp from './types/wisp.js'; import brasshound, { runner } from './types/brasshound.js'; import siege from './types/siege.js';
 import { VAEL } from './vael/index.js';
 const TYPES = { husk, lanternfox, bogknight, mirecaller, wisp, brasshound, siege, giant: siege, shieldbearer, runner, 'boss-stag': VAEL };
@@ -37,7 +37,7 @@ export function create(game) {
     e.onDeath = (h) => { live.splice(live.indexOf(e), 1); marks.cancel(e.markId); D.stop?.(e, kit); D.onDeath?.(e, kit); e.act = null; e.slot = null; game.entities.remove(e); e.gone = 0; if (D.topple) { fling(e, h, true); e.anim.to(D.poses.limp || D.poses.reel, 0.2); } else e.anim.to(D.poses.fall || D.poses.reel, 0.55); e.elite && game.events.emit('enemies:champion', { enemy: e, down: true }); fading.push(e); };
     live.push(e); game.scene.add(e.mesh); if (!opts.quiet) kit.fx.burst('dust', e.pos, { scale: 1.4, count: 1.6 }); return e;
   }
-  game.events.on('death', ({ target }) => { if (target.roam) keep('roam'); });
+  game.events.on('death', ({ target }) => { if (target.roam) { keep('roam'); roam.over(); } });
   function drop(e) { e.act = null; e.slot = null; e.reeling = false; e.stagger = 0; e.down2 = true; marks.cancel(e.markId); e.markId = null; e.def.stop?.(e, kit); }
   // A blocked star rings the attacker's arm: ordinary enemies lurch and leave an opening, a god's guard cracks a little.
   game.events.on('block', ({ target, hit }) => { const e = hit?.source; if (!e?.alive || e.team !== 'enemy' || hit.projectile || e.isBoss || hit.parryable === false || !e.jolt) return; direction(e, { source: target }); take(e, { weight: 1 }, e.def.heavy || e.elite ? 0.4 : 0.8); if (!e.elite) { drop(e); e.stagger = 0.25; } }); // blocking is plain defence: the blow rebounds, nothing more
@@ -58,7 +58,7 @@ export function create(game) {
       u.uHit.value = e.hurt * 1.4; const q = Math.max(0, (e.gone - 1.25) / 1.1); u.uPulse.value = Math.max(0, 1 - e.gone * 0.9) + q * 1.6; u.uGone.value = q; if (q > 0) e.mesh.castShadow = false; if (e.gone > 2.35) { e.flung = null; game.scene.remove(e.mesh); fading.splice(i, 1); (spare[e.kind] ||= []).push({ mesh: e.mesh, mat: e.mat, anim: e.anim, type: e.kind, gain: e.gain }); }
     }
     for (let i = tasks.length - 1; i >= 0; i--) { const t = tasks[i]; if (t && t.next(dt).done) { const j = tasks.indexOf(t); if (j >= 0) tasks.splice(j, 1); } }
-    for (let i = 0; i < 2; i++) eyes[i] = game.cameras.rigs[i].camera; for (const e of live) choose(e.mesh, eyes); for (const e of fading) choose(e.mesh, eyes);
+    for (let i = 0; i < 2; i++) eyes[i] = game.cameras.rigs[i].camera; hero(game); for (const e of live) choose(e.mesh, eyes); for (const e of fading) choose(e.mesh, eyes);
     for (const e of live) if (!e.def.boss) e.before = e.hp;
     links.update(dt); marks.end(dt);
   }

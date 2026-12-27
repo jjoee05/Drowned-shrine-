@@ -22,7 +22,7 @@ export function create(game) {
   // How much grass to draw, 0.25..1. For the quality scaler: cheap to call at any time, no rebuild.
   api.detail = 1; api.setDetail = (v) => { api.detail = Math.min(1, Math.max(0.25, v)); for (const m of root.children) if (m.name === 'grass') m.geometry.instanceCount = Math.round(m.userData.full * api.detail); };
   // For cameras: how far along from -> to the view stays clear of ground and walls, 0..1. Cheap: 14 height lookups.
-  api.clear = (from, to, gap = 0.45) => { for (let i = 1; i <= 14; i++) { const t = i / 14, y = from.y + (to.y - from.y) * t; if (api.heightAt(from.x + (to.x - from.x) * t, from.z + (to.z - from.z) * t) + gap > y) return Math.max(0.12, (i - 1) / 14); } return 1; };
+  api.clear = (from, to, gap = 0.2) => { for (let i = 1; i <= 14; i++) { const t = i / 14, y = from.y + (to.y - from.y) * t; if (api.heightAt(from.x + (to.x - from.x) * t, from.z + (to.z - from.z) * t) + gap > y) return Math.max(0.12, (i - 1) / 14); } return 1; };
   // Colliders are looked up by cell, so a level can have hundreds. Anything pushed onto colliders[] later by another module is found too.
   let seen = 0, seenHome = false; const loose = [];
   function index() { for (; seen < api.colliders.length; seen++) { const c = api.colliders[seen], e = (c.r || Math.hypot(c.hx, c.hz)) + 2.2; if (e > 14) { loose.push(c); continue; } for (let i = Math.floor((c.x - e) / CELL); i <= Math.floor((c.x + e) / CELL); i++) for (let j = Math.floor((c.z - e) / CELL); j <= Math.floor((c.z + e) / CELL); j++) { const k = key(i + 2048, j + 2048); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(c); } } }

@@ -6,7 +6,7 @@ export const ATM_SIZE = 13;
 // vec4 slots: 0 sun direction, time | 1 colour of haze toward the sun, its strength | 2 haze colour, density | 3 height falloff, base height, start, limit
 // 4 water level, on, caustics, wet band | 5 water centre x z, half size x z | 6 water absorption rgb, cloud shadow | 7 water scatter rgb, sun power
 // 8 wind x z, gust, whose view this is (1, 2, or 0 for shadows and mirrors) | 9 sun colour rgb, cloud drift | 10 player 1 xyz, rim light | 11 player 2 xyz, rim light
-// 12 rain-wet 0..1 (render.wet), spare
+// 12 rain-wet 0..1 (render.wet), night edge on creatures
 export const atm = new Float32Array(ATM_SIZE * 4);
 
 export const ATM_GLSL = /* glsl */`
@@ -43,7 +43,8 @@ export function installChunks() {
   C.fog_vertex = '#ifdef USE_FOG\n\n#ifdef USE_SKINNING\nvFogDepth=-1.;\n#else\nvFogDepth=1.;\n#endif\nvFogWorld=cameraPosition+transpose(mat3(viewMatrix))*mvPosition.xyz;\n#endif';
   C.fog_pars_fragment = '#if defined(USE_FOG)&&!defined(AIR_ONCE)\n#define AIR_ONCE\nuniform vec3 fogColor; varying float vFogDepth; varying vec3 vFogWorld;\nuniform float fogNear; uniform float fogFar; uniform float fogDensity;\n' + ATM_GLSL + '\n#endif';
   // Opaque surfaces keep their share of glow in alpha; the bloom pass reads it, so sunlit white stone never blooms but a lamp does.
-  C.fog_fragment = '#ifdef USE_FOG\n#ifdef OPAQUE\ngl_FragColor=atmApply(gl_FragColor,vFogWorld,cameraPosition);\n#else\ngl_FragColor.rgb=atmApply(gl_FragColor,vFogWorld,cameraPosition).rgb;\n#endif\n#endif';
+  // A creature standing between the lens and that view's hero is thinned to a third, so a shield never hides the fight.
+  C.fog_fragment = '#ifdef USE_FOG\n#ifdef STANDARD\nif(vFogDepth<0.&&atm[8].w>.5){ vec3 pl=(int(atm[8].w)+VIEW_ID<2?atm[10].xyz:atm[11].xyz)+vec3(0.,1.1,0.), ax=pl-cameraPosition; float L=length(ax); ax/=L; vec3 r=vFogWorld-cameraPosition; float t=dot(r,ax); if(t<L-1.){ float k=max(.3,smoothstep(.7,1.5,length(r-ax*t))); if(k<fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard; } }\n#endif\n#ifdef OPAQUE\ngl_FragColor=atmApply(gl_FragColor,vFogWorld,cameraPosition);\n#else\ngl_FragColor.rgb=atmApply(gl_FragColor,vFogWorld,cameraPosition).rgb;\n#endif\n#endif';
   C.opaque_fragment = C.opaque_fragment + `
 #ifdef OPAQUE
  #ifdef STANDARD
@@ -75,10 +76,10 @@ export function installChunks() {
   C.lights_fragment_end += `
 #if defined(USE_FOG)&&defined(STANDARD)&&!defined(NO_RIM)
   for(int i=0;i<2;i++){ vec4 pl=i==0?atm[10]:atm[11]; if(pl.w<=0.) continue; vec2 q=vFogWorld.xz-pl.xz; float hgt=vFogWorld.y-pl.y; if(dot(q,q)>.75||hgt<.10||hgt>2.7) continue;
-    float e=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.); reflectedLight.directSpecular+=mix(atm[9].rgb,vec3(.40,.63,1.),.5)*pl.w*(pow(e,2.6)*.9+.05)*(.35+.65*clamp((transpose(mat3(viewMatrix))*normal).y*.5+.6,0.,1.))*smoothstep(.10,.5,hgt); }
+    float e=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.); reflectedLight.directSpecular+=mix(atm[9].rgb,vec3(.40,.63,1.),.5)*pl.w*pow(e,4.)*1.15*(.35+.65*clamp((transpose(mat3(viewMatrix))*normal).y*.5+.6,0.,1.))*smoothstep(.10,.5,hgt); }
   // Creatures by night: a moonlit edge that grows with distance, so a dark shape can always be told from dark ground.
-  { float dark=vFogDepth<0.?smoothstep(3.,1.8,atm[7].w):0.; if(dark>0.){ vec2 a=vFogWorld.xz-atm[10].xz,b=vFogWorld.xz-atm[11].xz; if(min(dot(a,a),dot(b,b))>.75){ vec3 wn=transpose(mat3(viewMatrix))*normal; float e=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.), way=length(vViewPosition);
-    reflectedLight.directSpecular+=mix(atm[9].rgb,vec3(.55,.78,1.),.6)*dark*(pow(e,2.)*.8+.10*max(wn.y,0.))*(.35+.65*clamp(wn.y*.5+.6,0.,1.))*smoothstep(1.,14.,way)*.6; } } }
+  { float dark=vFogDepth<0.?atm[12].y:0.; if(dark>0.){ vec2 a=vFogWorld.xz-atm[10].xz,b=vFogWorld.xz-atm[11].xz; if(min(dot(a,a),dot(b,b))>.75){ vec3 wn=transpose(mat3(viewMatrix))*normal; float e=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.), way=length(vViewPosition);
+    reflectedLight.directSpecular+=mix(atm[9].rgb,vec3(.55,.78,1.),.6)*dark*pow(e,3.5)*(.35+.65*clamp(wn.y*.5+.6,0.,1.))*smoothstep(1.,14.,way); } } }
 #endif`;
   // Lamps light matt surfaces only, with a little sheen for metal: a fraction of the work of a full light, four times per pixel.
   C.lights_fragment_begin = C.lights_fragment_begin.replace(/(#if \( NUM_POINT_LIGHTS > 0 \)[\s\S]*?)RE_Direct\( directLight, geometryPosition[^;]*;/, (m, head) => `${head}
