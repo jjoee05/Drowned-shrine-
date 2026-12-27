@@ -47,7 +47,7 @@ export function rock(r, seed, detail = 2, cuts = 9) {
 
 const STONE = P.stone, MR = new THREE.Color(P.moss.r / STONE.r, P.moss.g / STONE.g, P.moss.b / STONE.b);
 export class Batch {
-  constructor(F, matFor) { this.F = F; this.matFor = matFor; this.g = new Map(); this.stack = [new THREE.Matrix4()]; this.moss = 0.75; this.cell = 64; }
+  constructor(F, matFor) { this.F = F; this.matFor = matFor; this.g = new Map(); this.stack = [new THREE.Matrix4()]; this.moss = 0.75; this.cell = 36; }
   push(x, y, z, ry = 0, rx = 0, rz = 0, s = 1) { this.stack.push(this.top().clone().multiply(new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), V(s, s, s)))); return this; }
   pop() { this.stack.pop(); return this; }
   top() { return this.stack[this.stack.length - 1]; }

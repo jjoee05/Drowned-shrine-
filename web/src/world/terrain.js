@@ -30,7 +30,7 @@ vec4 g0 = lay(p * 0.5, 0.0), g1 = lay(r1 * 0.13, 0.0); float gt = mix(g0.r, g1.r
 vec3 turf = mix(uGrassA, uGrassB, clamp(gt * 0.9 + (macro - 0.5) * 1.3 + (g1.g - 0.5) * 0.5, 0.0, 1.0)) * (0.42 + 0.75 * gt);
 vec3 nT = nrm(p * 0.5, 0.0);
 // earth
-vec4 e0 = lay(p * 0.42, 1.0), e1 = lay(r1 * 0.11, 1.0); vec3 earth = mix(uEarth * 0.6, uEarth * 1.55, mix(e0.r, e1.r, 0.35)); earth = mix(earth, uRock * (0.5 + 0.6 * e0.r), e0.g * 0.75); vec3 nE = nrm(p * 0.42, 1.0);
+vec4 e0 = lay(p * 0.42, 1.0); e0.g *= smoothstep(0.4, 0.68, lay(p * 0.037 + 0.7, 3.0).b * 0.6 + macro * 0.5); vec4 e1 = lay(r1 * 0.11, 1.0); vec3 earth = mix(uEarth * 0.6, uEarth * 1.55, mix(e0.r, e1.r, 0.35)); earth = mix(earth, uRock * (0.5 + 0.6 * e0.r), e0.g * 0.75); vec3 nE = nrm(p * 0.42, 1.0);
 // rock, projected from the side so cliffs never stretch
 vec3 aw = pow(abs(wn), vec3(5.0)); aw /= aw.x + aw.y + aw.z; vec2 ux = vWp.zy * 0.22, uz = vWp.xy * 0.22, uy = p * 0.22;
 vec4 k0 = lay(ux, 2.0) * aw.x + lay(uz, 2.0) * aw.z + lay(uy, 2.0) * aw.y; vec4 k1 = lay(ux * 0.27 + 0.4, 2.0) * aw.x + lay(uz * 0.27, 2.0) * aw.z + lay(uy * 0.27, 2.0) * aw.y;
@@ -66,17 +66,26 @@ diffuseColor.rgb = col * gAo;`)
   }, un));
 }
 
+let caster = null; const casterMat = () => (caster ||= new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide, fog: false }));
 export function buildTerrain(F, mat, root) {
   const g0 = new THREE.Group(), nor = (i, j, out) => { const q = (a, b) => F.H[Math.min(F.vz - 1, Math.max(0, b)) * F.vx + Math.min(F.vx - 1, Math.max(0, a))]; out.set(q(i - 1, j) - q(i + 1, j), 2, q(i, j - 1) - q(i, j + 1)).normalize(); }, n = new THREE.Vector3();
   const index = (res) => { const w = TILE / res + 1, a = []; for (let j = 0; j < w - 1; j++) for (let i = 0; i < w - 1; i++) { const o = j * w + i; a.push(o, o + w, o + 1, o + 1, o + w, o + w + 1); } return new THREE.BufferAttribute(new Uint16Array(a), 1); };
   const I = { 1: index(1), 2: index(2), 4: index(4) };
+  // Full detail only where the ground really bends: flat 4 m and 2 m blocks collapse to two triangles. Error stays under 1.2 cm where players walk.
+  const h0 = (a, b) => F.H[b * F.vx + a];
+  function flat(a, b, s) { const e = F.info[((b + s / 2) * F.vx + a + s / 2) * 4 + 3], tol = e < 1.5 ? 0.012 : Math.min(0.09, 0.02 + e * 0.004), p = h0(a, b), q = h0(a + s, b), r = h0(a, b + s), t = h0(a + s, b + s); for (let j = 0; j <= s; j++) for (let i = 0; i <= s; i++) { const u = i / s, v = j / s, y = u + v <= 1 ? p + (q - p) * u + (r - p) * v : t + (r - t) * (1 - u) + (q - t) * (1 - v); if (Math.abs(y - h0(a + i, b + j)) > tol) return false; } return true; }
+  function adapt(tx, tz) { const w = TILE + 1, out = [], quad = (i, j, s) => { const o = j * w + i; out.push(o, o + s * w, o + s, o + s, o + s * w, o + s * w + s); }, cut = (i, j, s) => { if (s === 1 || flat(tx + i, tz + j, s)) quad(i, j, s); else for (const [a, b] of [[0, 0], [s / 2, 0], [0, s / 2], [s / 2, s / 2]]) cut(i + a, j + b, s / 2); }; for (let j = 0; j < TILE; j += 4) for (let i = 0; i < TILE; i += 4) cut(i, j, 4); return new THREE.BufferAttribute(new Uint16Array(out), 1); }
   for (let tz = 0; tz < F.nz; tz += TILE) for (let tx = 0; tx < F.nx; tx += TILE) {
     let near = 1e9, low = 1e9; for (let j = 0; j <= TILE; j += 4) for (let i = 0; i <= TILE; i += 4) { const o = (tz + j) * F.vx + tx + i; near = Math.min(near, F.info[o * 4 + 3]); low = Math.max(low === 1e9 ? -1e9 : low, F.H[o]); }
     if (low < F.L.water - 1.6) continue; // drowned out of sight
-    const res = near > 20 ? 4 : near > 5 ? 2 : 1, w = TILE / res + 1, pos = new Float32Array(w * w * 3), nn = new Float32Array(w * w * 3);
+    const res = near > 16 ? 4 : 1, w = TILE / res + 1, pos = new Float32Array(w * w * 3), nn = new Float32Array(w * w * 3);
     for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) { const a = tx + i * res, b = tz + j * res, o = (j * w + i) * 3, ex = res > 1 ? (i === 0 ? -1 : i === w - 1 ? 1 : 0) : 0, ez = res > 1 ? (j === 0 ? -1 : j === w - 1 ? 1 : 0) : 0; const h = F.H[b * F.vx + a] - (ex || ez ? 0.35 : 0); pos[o] = F.x0 + a + ex; pos[o + 1] = h; pos[o + 2] = F.z0 + b + ez; nor(a, b, n); nn[o] = n.x; nn[o + 1] = n.y; nn[o + 2] = n.z; }
-    const g = keep(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setIndex(I[res]); g.computeBoundingSphere();
-    const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.castShadow = near < 14 && F.L.style === 'cliff'; m.matrixAutoUpdate = false; g0.add(m);
+    const g = keep(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setIndex(res === 1 ? adapt(tx, tz) : I[res]); g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; g0.add(m);
+    if (F.L.style === 'cliff' && near < 14) { // cliffs cast through a coarse stand-in, sunk a little so it never shades itself
+      const c = TILE / 4 + 1, sp = new Float32Array(c * c * 3); for (let j = 0; j < c; j++) for (let i = 0; i < c; i++) { const a = tx + i * 4, b = tz + j * 4, o = (j * c + i) * 3; let h = 1e9; for (let q = -2; q <= 2; q += 2) for (let e = -2; e <= 2; e += 2) h = Math.min(h, F.H[Math.min(F.vz - 1, Math.max(0, b + q)) * F.vx + Math.min(F.vx - 1, Math.max(0, a + e))]); sp[o] = F.x0 + a; sp[o + 1] = h - 0.5; sp[o + 2] = F.z0 + b; }
+      const sg = keep(new THREE.BufferGeometry()); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3)); sg.setIndex(I[4]); const sm = new THREE.Mesh(sg, casterMat()); sm.castShadow = true; sm.matrixAutoUpdate = false; sm.name = 'caster'; g0.add(sm);
+    }
   }
   root.add(g0); return g0;
 }

@@ -11,7 +11,7 @@ export function ruins(ctx, B) {
   const K = { R, y, r, solid, strip, line, block };
   const onPath = (x, z, e) => F.links.some((k) => F.onLink(k, x, z).side < k.w + e) || L.spawns.some((s) => Math.hypot(s.x - x, s.z - z) < 1.6 + e) || (L.buildNodes || []).some((b) => Math.hypot(b.x - x, b.z - z) < 1.7 + e) || L.puzzles.some((q) => Math.hypot(q.x - x, q.z - z) < 14.2 + e); K.onPath = onPath;
 
-  K.rock = (x, z, s, col = s > 0.5, sink = 0.3) => { if (onPath(x, z, s + (col ? 0.6 : 0))) return; const g = rock(r, s, s > 0.55 ? 2 : 1); B.add('stone', g, x, F.ground(x, z) + s * (0.55 - sink), z, r() * TAU, R(-0.3, 0.3), R(-0.3, 0.3), { tint: R(0.8, 1.05) }); if (col) solid(x, z, s * 0.8, F.ground(x, z) + s); };
+  K.rock = (x, z, s, col = s > 0.5, sink = 0.3) => { if (onPath(x, z, s + (col ? 0.6 : 0))) return; const g = rock(r, s, s > 1.4 ? 2 : 1); B.add('stone', g, x, F.ground(x, z) + s * (0.55 - sink), z, r() * TAU, R(-0.3, 0.3), R(-0.3, 0.3), { tint: R(0.8, 1.05) }); if (col) solid(x, z, s * 0.8, F.ground(x, z) + s); };
   K.cluster = (x, z, s) => { if (onPath(x, z, s * 1.7)) return; K.rock(x, z, s); for (let i = 0; i < 4; i++) { const a = r() * TAU, d = s * R(0.9, 1.5); K.rock(x + Math.cos(a) * d, z + Math.sin(a) * d, s * R(0.18, 0.5)); } };
   // Stacked drums, a flared foot and a worn capital. broken: 0 whole, 1 stump
   K.column = (x, z, h, rad, broken = 0, lean = 0) => { if (onPath(x, z, rad * 1.35 + 0.3)) return 0;
@@ -35,7 +35,7 @@ export function ruins(ctx, B) {
     const up = k.b.y > k.a.y, lo = up ? k.a : k.b, dir = up ? 1 : -1, t0 = up ? k.t0 : 1 - k.t1, len = (k.t1 - k.t0) * k.len, dy = Math.abs(k.b.y - k.a.y), n = Math.max(2, Math.round(dy / 0.165)), rise = dy / n, tread = len / n, yaw = Math.atan2(k.dx * dir, k.dz * dir), ox = lo.x + k.dx * dir * t0 * k.len, oz = lo.z + k.dz * dir * t0 * k.len;
     F.decks.push({ x: ox + k.dx * dir * len / 2, z: oz + k.dz * dir * len / 2, hx: k.w + 0.55, hz: len / 2, yaw, y0: lo.y, y1: lo.y + dy, step: rise, count: n });
     B.push(ox, lo.y, oz, yaw); const W = (k.w + 0.5) * 2;
-    for (let i = 0; i < n; i++) { const parts = tread > 0.5 ? 3 : 2; let at = -W / 2; for (let j = 0; j < parts; j++) { const w = j === parts - 1 ? W / 2 - at : W / parts * R(0.8, 1.2); B.add('stone', box(w - 0.02, 0.5, tread + 0.12, 0.035, 0.012, r), at + w / 2, (i + 1) * rise - 0.25, (i + 0.5) * tread + 0.04, 0, 0, 0, { tint: R(0.88, 1.1), moss: 0.55 }); at += w; } }
+    for (let i = 0; i < n; i++) { const parts = 2; let at = -W / 2; for (let j = 0; j < parts; j++) { const w = j === parts - 1 ? W / 2 - at : W / parts * R(0.8, 1.2); B.add('stone', box(w - 0.02, 0.5, tread + 0.12, 0.035, 0.012, r), at + w / 2, (i + 1) * rise - 0.25, (i + 0.5) * tread + 0.04, 0, 0, 0, { tint: R(0.88, 1.1), moss: 0.55 }); at += w; } }
     for (const s of [-1, 1]) { const m = Math.max(1, Math.round(len / 1.5)); for (let i = 0; i < m; i++) { if (r() < 0.2) continue; const q = (i + 0.5) / m, hh = R(0.45, 0.95); B.add('stone', block(0.55, 0.9 + hh, len / m - 0.05), s * (W / 2 + 0.32), q * dy + hh / 2 - 0.1, q * len, R(-0.03, 0.03), 0, 0, { tint: R(0.85, 1.05) }); } }
     B.pop();
   };

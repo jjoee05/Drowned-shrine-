@@ -35,7 +35,7 @@ export function create(game) {
     const look = dress.look(ctx); buildTerrain(F, terrainMaterial(F, ctx.fu, look), root); dress.build(ctx);
     if (look.grass !== 0) buildGrass(F, ctx.fu, root, look.grass || 1); api.water = game.render.createWater({ size: 1400, level: L.water, x: F.x0 + F.nx / 2, z: F.z0 + F.nz / 2, bedSize: Math.max(F.nx, F.nz), bed: (x, z) => (x < F.x0 || z < F.z0 || x > F.x0 + F.nx || z > F.z0 + F.nz ? L.water - 5 : F.ground(x, z)), ...look.water }); keep(api.water.geometry); keep(api.water.material); root.add(api.water);
     // The mirror pass only draws what reads in a reflection
-    const mirror = look.mirror || /^(mountains|ruin-stone|ruin-wood|moon|)$/; root.traverse((o) => { if (o.isMesh && o !== api.water && !mirror.test(o.name)) F.noReflect(o); });
+    const mirror = look.mirror || /^(mountains|ruin-stone|ruin-wood|trunks|leaves|)$/; root.traverse((o) => { if (o.isMesh && o !== api.water && !mirror.test(o.name)) F.noReflect(o); });
     root.traverse((o) => { if (o.matrixAutoUpdate && !o.userData.moves) { o.updateMatrix(); if (o.isMesh) o.matrixAutoUpdate = false; } });
   };
   api.unload = () => { for (const l of live) l.dispose?.(); live.length = 0; root.traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); root.clear(); clearBin(); api.colliders.length = 0; grid.clear(); loose.length = 0; seen = 0; };

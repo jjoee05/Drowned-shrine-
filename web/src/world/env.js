@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { PALETTE as P, fbm } from '../core/art.js';
 import { U, keep } from './shared.js';
+import { ATM_GLSL } from '../render/atmosphere.js';
 import { noiseTexture } from './textures.js';
 
 export function createEnv(game) {
@@ -18,10 +19,10 @@ export function createEnv(game) {
       const rr = R - ring * -16 + (fbm(u * 3, v * 3, { seed: 4 + ring }) - 0.5) * 24; pos.push(cx + Math.cos(a) * rr, base - 6 + h * 1.25, cz + Math.sin(a) * rr); lay.push(k, h / top); if (ring < 2 && i < N) { const o = (k * 3 + ring) * (N + 1) + i; idx.push(o, o + 1, o + N + 1, o + 1, o + N + 2, o + N + 1); } } }
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('lay', new THREE.Float32BufferAttribute(lay, 2)); g.setIndex(idx); g.computeVertexNormals();
     const m = keep(new THREE.ShaderMaterial({ side: THREE.DoubleSide, fog: false, uniforms: { ...U, uLeaf: { value: P.leaf }, uStone: { value: P.stone }, tN: { value: noiseTexture() } }, vertexShader: 'attribute vec2 lay; varying vec2 vL; varying vec3 vN, vW; void main(){ vL = lay; vN = normal; vW = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: /* glsl */`varying vec2 vL; varying vec3 vN, vW; uniform vec3 uLeaf, uStone, uSunDir, uSunCol, uSkyCol, uHorizon, uFogCol; uniform sampler2D tN; uniform float uNight, uTime;
-void main(){ vec3 n = normalize(vN); if (n.y < 0.0) n = -n; float t = texture2D(tN, vW.xz * 0.011 + vW.y * 0.01).b, t2 = texture2D(tN, vec2(atan(vW.x, vW.z) * 6.0, vW.y * 0.03)).a; n = normalize(n + vec3(t - 0.5, 0.0, t2 - 0.5) * 1.2);
+      fragmentShader: /* glsl */`varying vec2 vL; varying vec3 vN, vW; uniform vec3 uLeaf, uStone, uSunDir, uSunCol, uSkyCol; uniform sampler2D tN; uniform float uNight, uTime; ${ATM_GLSL}
+void main(){ vec3 air = atmHaze(normalize(vW - cameraPosition)); vec3 n = normalize(vN); if (n.y < 0.0) n = -n; float t = texture2D(tN, vW.xz * 0.011 + vW.y * 0.01).b, t2 = texture2D(tN, vec2(atan(vW.x, vW.z) * 6.0, vW.y * 0.03)).a; n = normalize(n + vec3(t - 0.5, 0.0, t2 - 0.5) * 1.2);
  vec3 c = mix(uLeaf * 0.8, uStone * 0.7, smoothstep(0.45, 0.8, vL.y + t2 * 0.3 - 0.1)) * (0.6 + 0.6 * t); c *= uSunCol * max(dot(n, uSunDir), 0.0) * 0.9 + uSkyCol * 0.5;
- float d = 0.42 + vL.x * 0.155; float mist = smoothstep(0.42 + 0.1 * vL.x, 0.0, vL.y + (t2 - 0.5) * 0.12); vec3 far = mix(uSkyCol, uHorizon, 0.45 + 0.1 * vL.x); c = mix(c, far, d); c = mix(c, uFogCol, clamp(mist, 0.0, 1.0));
+ float d = 0.42 + vL.x * 0.155; float mist = smoothstep(0.42 + 0.1 * vL.x, 0.0, vL.y + (t2 - 0.5) * 0.12); vec3 far = mix(uSkyCol * (1.0 - 0.75 * uNight), air, 0.55 + 0.12 * vL.x); c = mix(c, far, d); c = mix(c, air, clamp(mist, 0.0, 1.0));
  gl_FragColor = vec4(c, 0.0);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
