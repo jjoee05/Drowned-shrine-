@@ -11,8 +11,14 @@
 | `fx.trail(object, { color, width, life })` | Ribbon behind an Object3D or a Vector3 that you move. Returns `{ stop() }`. Always stop it |
 | `fx.slash(pos, yaw, { color, radius, arc, tilt, flip })` | A weapon arc in the air |
 | `fx.pierce(pos, yaw, opts)`, `fx.halo(pos, opts)` | An upright ring facing forward, and a flat ring at any height |
+| **`fx.shape(kind, pos, { style, color, radius, height, life, delay, from, spin, yaw, pitch, roll, follow })`** | Big 3D forms, any number in **one draw call**. Kinds: `column crown dome vortex crescent pool storm orb`. Styles: `light water shadow glass`. Returns `{ live(), end(), size(r) }` |
+| `fx.flash(pos, { color, power, range, life, flick })` | Real light on the world for an instant, lent by the renderer. Three at a time |
+| `fx.horn(a, b, { to, life, delay, fat })` | A carved horn bursting from the ground at `a` toward `b`. One draw call for all |
+| `fx.ring(pos, { kind: 'sear' })` | Branching burn marks that glow, cool and stay as charcoal |
 
-`color` takes a class name (`'tidecaller'`), `'enemy'`, or a name from `PALETTE` in `core/art.js`. All of it together is 3 draw calls per view. Everything clears itself when a level unloads.
+Ready-made big hits, for combat's own files: `S.blows.smite splash gate shatter crackle` in `spells/blows.js`.
+
+`color` takes a class name (`'tidecaller'`), `'enemy'`, or a name from `PALETTE` in `core/art.js`. All of it together is 5 draw calls per view at most. Everything clears itself when a level unloads.
 
 ## Also shared
 
@@ -21,6 +27,13 @@
 - `game.combat.time`: `after(seconds, fn)` and `slow(scale, seconds)`. Game time, so use these and never `setTimeout`.
 - `game.combat.UPGRADES[classId][path].nodes[]` for job 7. Levels are saved as `save.data.upgrades[player][path] = 0..6`.
 - Players also have `ult`, `maxUlt` (100 is ready), `riposte` (seconds left), `bow` (seconds drawn) for the interface.
+
+## Cooldowns, commitment and cues
+
+- Abilities cool down for 5 to 11 s: `p.cool.spell1/spell2` seconds left, `p.coolMax`, or `SPELLS[class][slot].cooldown` and `.cooldownLeft(p)`. A third light takes off 1.2 s, a parry or perfect dodge 2 s, a finisher 3 s. `spell:ready { player, slot }` fires when one returns.
+- Heavies and casts cannot be cancelled, and shrug off hits under 30.
+- Attacks, casts and charge go where the camera looks. Soft aim takes over within reach.
+- `combat:cue { name, pos, player }`: `ultimate.<class>`, `skytear` (0.42 s before the sky opens), `skyfall`, `herd`, `dome`, `implode` (0.93 s before), `flood`, `breach` (0.95 s before), `crash`, `toll`, `finish.<class>` (0.17 s before).
 
 ## How fighting works
 
@@ -31,7 +44,7 @@
 | Perfect dodge | Dodge as the blow lands: slow motion, and the next hit is a riposte |
 | Rally | Part of lost health (`player.rally`) returns if you hit something within 4 s |
 | Branches | 1 light + heavy: sweep. 2: guard breaker. 3: quake. Dodge + attack: dash strike. Jump + heavy: plunge. Hold heavy: charge (the Bonesinger draws the bow) |
-| Woven spells | Land the third light, then cast within 1.1 s (hands glow): the spell becomes its stranger version, `game.combat.WOVEN` |
+| Woven spells | Land the third light, then cast within 1.5 s (hands glow): the spell becomes its stranger version, `game.combat.WOVEN` |
 | Weapon touch | After any spell, the next 3 hits carry something of it |
 | Flow | Varied moves raise `player.flow` 0 to 3 (Still, Rising, Flood, Moon-tide): more damage and ultimate. Being hit costs a level |
 
