@@ -25,7 +25,7 @@ export function create(game) {
     const e = game.entities.add({ team: 'enemy', kind: type, isBoss: false, elite: !!big, champion: !!opts.champion, name: opts.name || D.name, reward: { essence: D.essence * (big ? 4 : 1), scrap: D.scrap * (big ? 4 : 1) }, hp, maxHp: hp, radius: D.radius * size, height: D.height * size, def: D, T: D, power: (0.6 + power * 0.4) * (big ? 1.3 : 1), mesh: b.mesh, mat: b.mat, anim: b.anim, gain: b.gain, stagger: 0, path: opts.path || null, leg: 0, age: 0, rise: opts.quiet ? 0.01 : 0.9, cd: 0.6 + Math.random(), hurt: 0, poise: 0, kx: 0, kz: 0, vx: 0, vz: 0, side: Math.random() < 0.5 ? -1 : 1, act: null, slot: null, target: null, reeling: false, fury: 1, dist: 99 });
     e.pos.set(x, game.world.heightAt(x, z), z); e.invuln = opts.quiet ? 0 : 0.5; if (big) { e.mat.userData.u.uGain.value *= 1.5; e.mat.userData.u.uRim.value.copy(PALETTE.danger).multiplyScalar(0.35); } // champions smoulder e.yaw = e.path?.[1] ? Math.atan2(e.path[1].x - x, e.path[1].z - z) : Math.atan2(game.players[0].pos.x - x, game.players[0].pos.z - z); e.mesh.scale.setScalar(size); e.mesh.userData.waterline = game.world.waterLevel ?? -1e3; e.mesh.position.copy(e.pos); e.anim.to(null, 0.001); e.anim.sway.lx = x; e.anim.sway.lz = z; e.anim.sway.ly = e.yaw; D.init?.(e, kit);
     e.onHit = (h) => {
-      e.hurt = 1; e.poise += h.amount * (h.weight ? 0.7 + h.weight * 0.3 : 1); D.onHit?.(e, h, kit); if (h.source?.team === 'player') { const p = h.source.player || h.source; if (p.kind === 'player' && !p.downed && !e.path) e.target = p; }
+      e.hurt = 1; e.poise += h.amount * (h.weight ? 0.7 + h.weight * 0.3 : 1); D.onHit?.(e, h, kit); e.last = e.hp; if (h.source?.team === 'player') { const p = h.source.player || h.source; if (p.kind === 'player' && !p.downed && !e.path) e.target = p; }
       if (h.knock && h.source?.pos && !(D.heavy && e.poise < D.poise)) { const dx = e.pos.x - h.source.pos.x, dz = e.pos.z - h.source.pos.z, d = Math.hypot(dx, dz) || 1, k = h.knock * (e.elite ? 0.4 : 1.4); e.kx += dx / d * k; e.kz += dz / d * k; }
       if (e.poise > D.poise * (e.elite ? 3 : 1) && !(e.stagger > 0)) { e.poise = 0; e.stagger = D.flinch ?? 0.45; }
     };
@@ -45,6 +45,7 @@ export function create(game) {
     for (let i = fading.length - 1; i >= 0; i--) { const e = fading[i]; e.gone += dt; e.anim.begin(dt); e.anim.end(dt); e.mat.userData.u.uHit.value = 0; e.mat.userData.u.uGone.value = Math.max(0, e.gone - 0.25) * 1.1; if (e.gone > 1.25) { game.scene.remove(e.mesh); fading.splice(i, 1); (spare[e.kind] ||= []).push({ mesh: e.mesh, mat: e.mat, anim: e.anim, type: e.kind, gain: e.gain }); } }
     for (let i = tasks.length - 1; i >= 0; i--) { const t = tasks[i]; if (t && t.next(dt).done) { const j = tasks.indexOf(t); if (j >= 0) tasks.splice(j, 1); } }
     for (let i = 0; i < 2; i++) eyes[i] = game.cameras.rigs[i].camera; for (const e of live) choose(e.mesh, eyes); for (const e of fading) choose(e.mesh, eyes);
+    for (const e of live) if (!e.def.boss) e.last = e.hp;
     links.update(dt); marks.end(dt);
   }
   // Builds every creature this level can call on and draws each once, far below the ground, so nothing is made or compiled in the middle of a fight.
