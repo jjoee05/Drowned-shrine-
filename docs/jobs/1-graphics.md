@@ -1,5 +1,5 @@
 # Job 1: Graphics engine
-**Folder:** `web/src/render/`. **Branch:** `job/1-graphics`.
+**Folder:** `web/src/render/`. **Branch:** `job/1-graphics`. You have push access: push, open and merge your own pull requests as described in `CLAUDE.md`, rule 3. Aim to overachieve: see "The standard" there.
 
 You decide how the whole game looks. Everyone else uses your materials, so ship those first.
 

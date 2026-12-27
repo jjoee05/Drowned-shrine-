@@ -2,9 +2,9 @@
 
 **What exists:** a complete but plain version of the game loop: title, home, level, night raid, next level, boss, home. Split screen, controllers, saving, four class slots, one puzzle type, one enemy, one stand-in boss and one tower. Every part is a labelled placeholder. An automated playthrough passes.
 
-**What does not exist yet:** finished art, the real classes, nine more puzzles, the real boss, sound, a finished interface, the Xbox install package, and online play. Nothing has been tried on a real Xbox.
+**What does not exist yet:** finished art, the real classes, nine more puzzles, the real boss, sound, a finished interface, and online play. The Xbox install package builds on GitHub (see `xbox/README.md`). Nothing has been tried on a real Xbox.
 
-**How the team works:** seven builders, one folder each, and one project manager who merges. Start with `CLAUDE.md`, then your brief:
+**How the team works:** seven builders, one folder each, and one project manager who owns the shared code and reviews anything that crosses folders. Start with `CLAUDE.md`, then your brief:
 
 | Claude | Brief |
 |---|---|
@@ -20,8 +20,11 @@
 
 ## GitHub steps for a builder
 
-1. Clone the repository and create your branch: `git switch -c job/N-name origin/main` (the exact name is in your brief).
+Every builder has push access to https://github.com/jjoee05/Drowned-shrine-.
+
+1. If your session has a tool for adding a repository, add this one with **push** access. Clone it and create your branch: `git switch -c job/N-name origin/main` (the exact name is in your brief).
 2. Run `node tools/check.mjs` before changing anything. It should print PASS.
-3. Work, check, look at the screenshots, commit, push, and open a pull request to `main` titled `Job N: what changed`.
-4. In the pull request: what is finished, what is not, what could not be tested, and requests for the PM.
-5. Cannot push? Say so straight away and tell your user to connect GitHub to that Claude account with access to this repository. Do not carry on for hours with unsaved work.
+3. Work, check, look at the screenshots, commit, and push your branch yourself. Repeat often.
+4. Open a pull request titled `Job N: what changed`. Say what is finished, what is not, what could not be tested, and any requests for the PM.
+5. Merge it yourself once the check is green and it touches only your folder. The exact commands are in `CLAUDE.md`, rule 3. Anything wider waits for the PM.
+6. If a push is refused, try once more after adding the repository with push access. If it still fails, tell your user the exact error straight away.

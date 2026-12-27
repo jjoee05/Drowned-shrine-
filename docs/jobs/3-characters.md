@@ -1,5 +1,5 @@
 # Job 3: Characters and animation
-**Folder:** `web/src/characters/`. **Branch:** `job/3-characters`.
+**Folder:** `web/src/characters/`. **Branch:** `job/3-characters`. You have push access: push, open and merge your own pull requests as described in `CLAUDE.md`, rule 3. Aim to overachieve: see "The standard" there.
 
 Players look at these backs for ten hours. They must be beautiful from behind.
 

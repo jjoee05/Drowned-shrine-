@@ -1,0 +1,6 @@
+<Page x:Class="DrownedShrine.MainPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:muxc="using:Microsoft.UI.Xaml.Controls" Background="#07131a">
+  <Grid>
+    <muxc:WebView2 x:Name="View" />
+    <TextBlock x:Name="Problem" Visibility="Collapsed" Foreground="White" FontSize="28" TextWrapping="Wrap" Margin="80" VerticalAlignment="Center" />
+  </Grid>
+</Page>
