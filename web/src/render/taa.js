@@ -37,10 +37,11 @@ export function createTaa(renderer) {
   const blend = pass(TAA, { tex: v(blank), old: v(blank), depthTex: v(blank), proj: v(new THREE.Vector4()), nf: V2(), px: V2(), camMat: M(), now: M(), was: M(), keep: v(0), folk: v([new THREE.Vector4(), new THREE.Vector4()]), off: V2() }), show = pass(SHOW, { tex: v(blank), px: V2(), time: v(0) }); show.screen = true;
   const views = [0, 1].map(() => ({ a: null, b: null, n: 0, was: new THREE.Matrix4(), folk: [new THREE.Vector3(), new THREE.Vector3()], eye: new THREE.Vector3(), way: new THREE.Vector3(), seen: -9 })), eye = new THREE.Vector3(), way = new THREE.Vector3(); let turn = 0, shift = OFF[0], frame = 0;
   return {
-    show, next() { frame++; turn = (turn + 1) % STEPS; shift = OFF[turn]; },
+    on: /[?&]smooth=1/.test(location.search), show, next() { // off until it has been measured on the console
+      frame++; turn = (turn + 1) % STEPS; shift = OFF[turn]; },
     // Shifts a camera by part of a pixel just before the scene is drawn. `now` keeps the steady view, and settle() gives it back.
-    shift(cam, i, w, h) { const s = views[i]; (s.now ||= new THREE.Matrix4()).multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); const e = cam.projectionMatrix.elements; e[8] += shift[0] * 2 / w; e[9] += shift[1] * 2 / h; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); },
-    settle(cam) { cam.updateProjectionMatrix(); },
+    shift(cam, i, w, h) { const s = views[i]; (s.now ||= new THREE.Matrix4()).multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); if (!this.on) return; const e = cam.projectionMatrix.elements; e[8] += shift[0] * 2 / w; e[9] += shift[1] * 2 / h; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); },
+    settle(cam) { if (this.on) cam.updateProjectionMatrix(); },
     // Blends one finished view into its history and returns it. A jump of the camera starts afresh.
     draw(i, cam, tex, depth, folk) {
       const s = views[i], w = tex.image.width, h = tex.image.height; if (!s.a || s.a.width !== w || s.a.height !== h) { s.a?.dispose(); s.b?.dispose(); s.a = target(w, h); s.b = target(w, h); s.n = 0; }

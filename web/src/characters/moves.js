@@ -5,22 +5,23 @@ import { track } from './pose.js';
 const TAU = Math.PI * 2, sin = Math.sin, cos = Math.cos, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t, soft = (t) => t * t * (3 - 2 * t);
 
 // One foot through one stride. q 0..1, stance first. Contact slides back exactly as fast as the body moves on, so feet do not skate.
-function stride(P, n, q, reach, contact, lift, kick, width) {
-  const f = n + 'f'; let z, y, pitch;
+const S = new Float64Array(6); // reach, contact, lift, kick, width, phase
+function stride(P, left) {
+  const reach = S[0], contact = S[1], lift = S[2], kick = S[3], width = S[4], q = left ? S[5] : (S[5] + 0.5) % 1; let z = 0.5, y = 0.5, pitch = 0.5;
   if (q < contact) { const t = q / contact; z = mix(reach, -reach, t); y = 0; pitch = t < 0.18 ? mix(-0.3, 0, t / 0.18) * kick : t > 0.55 ? ((t - 0.55) / 0.45) ** 1.6 * 0.95 * kick : 0; }
   else { const t = (q - contact) / (1 - contact), e = t * t * (3 - 2 * t); z = mix(-reach, reach, e) + sin(t * Math.PI) * 0.06; y = lift * sin(Math.min(1, t * 1.02) * Math.PI) ** 1.1 * (1.25 - t * 0.7); pitch = t < 0.35 ? mix(0.95, 1.25, t / 0.35) * kick : mix(1.25, -0.3, soft((t - 0.35) / 0.65)) * kick; }
-  P[f + 'x'] = P[f + 'x'] * 0.2 + (n === 'l' ? width : -width); P[f + 'z'] = z; P[f + 'y'] = y; P[f + 'yaw'] = (n === 'l' ? 1 : -1) * 0.07; P[f + 'pitch'] = pitch;
+  if (left) { P.lfx = P.lfx * 0.2 + width; P.lfz = z; P.lfy = y; P.lfyaw = 0.07; P.lfpitch = pitch; } else { P.rfx = P.rfx * 0.2 - width; P.rfz = z; P.rfy = y; P.rfyaw = -0.07; P.rfpitch = pitch; }
 }
 export function run(P, m, c) {
   const s = clamp(m.speed / 6.5, 0.12, 1.15), g = m.gait, side = Math.abs(g.tx), strideLen = mix(1.15, c.stride || 3.15, s) * (1 - 0.2 * side - 0.26 * g.back * (1 - side)), contact = mix(0.6, 0.31, s), ph = m.phase, q = ph % 1; m.strideLen = strideLen;
-  const reach = strideLen * contact / 2, lift = mix(0.07, 0.33, s) * (1 - 0.4 * g.back - 0.45 * side), kick = mix(0.45, 1, s) * (1 - 0.35 * side); stride(P, 'l', q, reach, contact, lift, kick, 0.055); stride(P, 'r', (q + 0.5) % 1, reach, contact, lift, kick, 0.055);
+  const reach = strideLen * contact / 2, lift = mix(0.07, 0.33, s) * (1 - 0.4 * g.back - 0.45 * side), kick = mix(0.45, 1, s) * (1 - 0.35 * side); S[0] = reach; S[1] = contact; S[2] = lift; S[3] = kick; S[4] = 0.055; S[5] = q; stride(P, true); stride(P, false);
   const w = q * TAU, mid = contact / 2 * TAU, bob = cos((w - mid) * 2), sway = sin(w - mid + Math.PI / 2), swing = cos(w - mid * 0.4) * (g.tz * (1 - 0.35 * g.back)), into = Math.cos(g.hip) * g.tz + Math.sin(g.hip) * g.tx, over = Math.cos(g.hip) * g.tx - Math.sin(g.hip) * g.tz; g.lay(P, q < contact, (q + 0.5) % 1 < contact); // swing: +1 when the left foot reaches forward
   P.hy = mix(-0.025, -0.085, s) - bob * mix(0.018, 0.042, s); P.hz = 0.02 * s; P.hx = sway * 0.018; P.hyaw = g.hip - swing * mix(0.06, 0.2, s); P.hroll = -sway * mix(0.03, 0.06, s) - over * 0.1 * s; P.hpitch = mix(0.03, 0.16, s) * mix(1, 0.2, g.back) * Math.abs(into);
   P.cyaw = swing * mix(0.06, 0.24, s); P.cpitch = 0.05 + 0.25 * s * (g.tz > 0 ? g.tz : g.tz * 0.12) + 0.06 * s * side + cos((w - mid) * 2 + 0.8) * 0.02 * s; P.croll = sway * 0.03 - g.tx * 0.12 * s; P.npitch = 0.03; P.nyaw = 0;
   c.carry(P, s, swing, bob);
 }
 // The unarmed arm swings against the legs. n: 'o' or 'w'. side: +1 left, -1 right. amount: +1 in time with the opposite leg.
-export function pump(P, n, side, s, swing) { const a = swing * side; P[n + 'x'] = side * mix(0.27, 0.24, s); P[n + 'y'] = mix(0.86, 1.0, s) - a * 0.05 + Math.abs(a) * 0.08 * s; P[n + 'z'] = mix(0.06, 0.1, s) - a * mix(0.14, 0.3, s); }
+export function pump(P, n, side, s, swing) { const a = swing * side, x = side * mix(0.27, 0.24, s), y = mix(0.86, 1.0, s) - a * 0.05 + Math.abs(a) * 0.08 * s, z = mix(0.06, 0.1, s) - a * mix(0.14, 0.3, s); if (n === 'o') { P.ox = x; P.oy = y; P.oz = z; } else { P.wx = x; P.wy = y; P.wz = z; } }
 
 const jump = track([[0, { hy: -0.12, cpitch: 0.22, lfy: 0, rfy: 0, lfpitch: 0.5, rfpitch: 0.6 }], [0.09, { hy: 0.06, cpitch: -0.02, lfpitch: 1.0, rfpitch: 1.05, lfz: -0.08, rfz: -0.2 }, 'out'], [0.3, { hy: 0.02, cpitch: 0.16, hpitch: 0.1, lfy: 0.34, lfz: 0.2, lfpitch: 0.35, rfy: 0.12, rfz: -0.26, rfpitch: 1.1 }], [0.6, { lfy: 0.26, lfz: 0.16, rfy: 0.16, rfz: -0.22, cpitch: 0.12 }]]);
 const land = track([[0, { hy: -0.2, hz: -0.03, cpitch: 0.34, hpitch: 0.14, lfy: 0, rfy: 0, lfz: 0.12, rfz: -0.12, lfpitch: 0, rfpitch: 0.15 }], [0.05, { hy: -0.27, cpitch: 0.42 }, 'out'], [0.22, { hy: -0.03, cpitch: 0.08, hpitch: 0.02 }]]);

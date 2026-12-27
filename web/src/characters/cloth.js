@@ -6,6 +6,8 @@
 // Step 3 comes last and is exact, so legs, arms and trunk stay covered at any frame rate, and a jump in place or time cannot tear it.
 import * as THREE from 'three';
 import { B } from './rig.js';
+// What step() is told each frame: seconds passed; root x, y, z, sine and cosine of its turn; wind x, z, gust; time; floor height; power.
+export const NOW = new Float64Array(12);
 const sin = Math.sin, sqrt = Math.sqrt, abs = Math.abs;
 
 /* spec: { name, cols, rows, closed, rest(u, v) -> [x, y, z], bones(u, v) -> [[bone, weight], ...] (up to 3), pins: rows fixed to the body,
@@ -46,18 +48,19 @@ export function createSheet(spec, rig) {
 
   // One spring per row and channel: lean along x, y, z in the world, and turning.
   const X = new Float64Array(rows * 4), XV = new Float64Array(rows * 4), T4 = new Float64Array(4), was = new Float64Array(5); let first = true;
-  const q0 = spec.quick?.[0] ?? 14, q1 = spec.quick?.[1] ?? 7, most = spec.max ?? 0.6, windy = spec.wind ?? 1, wave = spec.wave || 0, phase = spec.phase ?? 0.55, hold = spec.hold ?? 0.2, flutter = spec.flutter ?? 0.05, billow = spec.billow ?? 0.06;
+  const q0 = spec.quick?.[0] ?? 14, q1 = spec.quick?.[1] ?? 7, most = spec.max ?? 0.6, windy = spec.wind ?? 1, wave = spec.wave || 0, phase = spec.phase ?? 0.55, hold = spec.hold ?? 0.2, flutter = spec.flutter ?? 0.05, billow = spec.billow ?? 0.06, liftBy = spec.lift ?? 1, settle = -(spec.settle ?? 6);
   const own = { HV, amp, C, E, FI, FW, gap, HD, HR, inv, K, lead, len, LI, N, NA, near, OI, out, OW, p, R, rest, sag, SC, T4, was, X, XV };
-  // body: { x, y, z, s, c } of the character's root, skin: the finished bone matrices of the skeleton.
-  function step(dt, body, wind, time, floor, energy, skin) {
+  // Everything that changes comes in one row of numbers (see NOW), so that nothing is left behind for the memory cleaner. skin: the finished bone matrices of the skeleton.
+  function step(now, skin) {
+    const dt = now[0], bx = now[1], by = now[2], bz = now[3], s = now[4], c = now[5], windX = now[6], windZ = now[7], gust = now[8], time = now[9], floor = now[10], energy = now[11] * liftBy;
     const { HV, rest, p, out, N, E, FI, FW, R, amp, sag, len, C, HR, HD, K, OI, OW, gap, X, XV, T4, was, near, NA, lead, SC } = own; // locals: much faster to reach than the ones outside
-    const { x: bx, y: by, z: bz, s, c } = body, fp = rig.pos[frameBone], fq = rig.quat[frameBone], W3 = cols * 3, ox = fp.x, oy = fp.y, oz = fp.z, qx = fq.x, qy = fq.y, qz = fq.z, qw = fq.w;
+    const fp = rig.pos[frameBone], fq = rig.quat[frameBone], W3 = cols * 3, ox = fp.x, oy = fp.y, oz = fp.z, qx = fq.x, qy = fq.y, qz = fq.z, qw = fq.w;
     const r0 = 1 - 2 * (qy * qy + qz * qz), r1 = 2 * (qx * qy - qz * qw), r2 = 2 * (qx * qz + qy * qw), r3 = 2 * (qx * qy + qz * qw), r4 = 1 - 2 * (qx * qx + qz * qz), r5 = 2 * (qy * qz - qx * qw), r6 = 2 * (qx * qz - qy * qw), r7 = 2 * (qy * qz + qx * qw), r8 = 1 - 2 * (qx * qx + qy * qy);
     // How the frame moves through the world.
     const wx = bx + ox * c + oz * s, wy = by + oy, wz = bz - ox * s + oz * c; if (first) { was[0] = wx; was[1] = wy; was[2] = wz; was[3] = s; was[4] = c; X.fill(0); XV.fill(0); E.fill(0); first = false; }
     if (dt > 0) {
       let vx = (wx - was[0]) / dt, vy = (wy - was[1]) / dt, vz = (wz - was[2]) / dt, w = (s * was[4] - c * was[3]) / dt; const v2 = vx * vx + vy * vy + vz * vz; if (v2 > 900) vx = vy = vz = 0; else if (v2 > 100) { const m = 10 / sqrt(v2); vx *= m; vy *= m; vz *= m; } w = w > 9 ? 9 : w < -9 ? -9 : w; was[0] = wx; was[1] = wy; was[2] = wz; was[3] = s; was[4] = c;
-      const g = (0.10 + wind.gust * 0.12) * windy; T4[0] = wind.x * g - vx * 0.085; T4[1] = -vy * 0.085; T4[2] = wind.z * g - vz * 0.085; T4[3] = w; const m = sqrt(T4[0] * T4[0] + T4[2] * T4[2]); if (m > most) { T4[0] *= most / m; T4[2] *= most / m; } if (T4[1] > most) T4[1] = most; else if (T4[1] < -most) T4[1] = -most;
+      const g = (0.10 + gust * 0.12) * windy; T4[0] = windX * g - vx * 0.085; T4[1] = -vy * 0.085; T4[2] = windZ * g - vz * 0.085; T4[3] = w; const m = sqrt(T4[0] * T4[0] + T4[2] * T4[2]); if (m > most) { T4[0] *= most / m; T4[2] *= most / m; } if (T4[1] > most) T4[1] = most; else if (T4[1] < -most) T4[1] = -most;
       for (let j = 0; j < rows; j++) { const f = q0 + (q1 - q0) * j / (rows - 1), k = f * f, d = 1 / (1 + dt * 1.5 * f + dt * dt * k); for (let e = 0; e < 4; e++) { const o = j * 4 + e; XV[o] = (XV[o] + dt * k * (T4[e] - X[o])) * d; X[o] += dt * XV[o]; } }
     }
     const upright = r4 < -0.1 ? 0.15 : r4 > 0.5 ? 1 : 0.15 + (r4 + 0.1) * 1.4167; // legs drawn up in a roll do not drag a cloak along
@@ -67,7 +70,7 @@ export function createSheet(spec, rig) {
     for (let i = 0, w = 0; i < cols; i++, w += nh + 1) { const o = (rows - 1) * W3 + i * 3, nx = N[o], ny = N[o + 1], nz = N[o + 2], least = lead[i]; let m = w; for (let q = 0, e = 0; q < nh; q++, e += 4) { const a = C[e] * nx + C[e + 1] * ny + C[e + 2] * nz + HR[q] - HL[q] * (1 - upright); if (a > least) { near[m] = q; NA[m++] = a; } } near[m] = -1; }
     for (let i = 0; i < ns; i++) { const h = solids[i], a = rig.pos[h[0]], b = rig.pos[h[1]], o = i * 9, x = a.x - ox, y = a.y - oy, z = a.z - oz, u = b.x - a.x, v = b.y - a.y, w = b.z - a.z; K[o] = r0 * x + r3 * y + r6 * z; K[o + 1] = r1 * x + r4 * y + r7 * z; K[o + 2] = r2 * x + r5 * y + r8 * z; K[o + 3] = r0 * u + r3 * v + r6 * w; K[o + 4] = r1 * u + r4 * v + r7 * w; K[o + 5] = r2 * u + r5 * v + r8 * w; K[o + 6] = 1 / (u * u + v * v + w * w + 1e-6); K[o + 7] = h[2]; K[o + 8] = h[3] - h[2]; }
     // The world's down, seen from the frame, against the frame's own. Head over heels in a roll, cloth keeps to the body and nothing falls over the head.
-    const tuck = frameBone ? 1 : 0.45 + 0.55 * upright, keepTo = frameBone ? hold : hold * upright, dx = -r3, dy = -r4, dz = -r5, rope = !!spec.rope, lift = energy * 0.5, B9 = below?.points, ease = Math.exp(-dt * (spec.settle ?? 6));
+    const tuck = frameBone ? 1 : 0.45 + 0.55 * upright, keepTo = frameBone ? hold : hold * upright, dx = -r3, dy = -r4, dz = -r5, rope = !!spec.rope, lift = energy * 0.5, B9 = below?.points, ease = Math.exp(dt * settle);
     for (let j = 0; j < rows; j++) {
       const A = amp[j] * upright, G = sag[j] * (rope ? 1 : upright), o4 = j * 4, lx = X[o4] * c - X[o4 + 2] * s, ly = X[o4 + 1], lz = X[o4] * s + X[o4 + 2] * c, turn = X[o4 + 3], stir = flutter * (0.4 + 2 * (abs(lx) + abs(lz))) * A;
       let gx = (r0 * lx + r3 * ly + r6 * lz) * A, gy = (r1 * lx + r4 * ly + r7 * lz) * A, gz = (r2 * lx + r5 * ly + r8 * lz) * A; if (rope) { gx += dx * G; gy += dy * G; gz += dz * G; } else { gx += dx * G; gy += (dy + 1) * G; gz += dz * G; }
