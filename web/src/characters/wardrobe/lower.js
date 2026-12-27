@@ -3,7 +3,7 @@ import { GLOW, PALETTE as C } from '../../core/art.js';
 import { B } from '../rig.js';
 import { lerp, shade, step } from '../sculpt.js';
 const P = Math.PI, sin = Math.sin, cos = Math.cos;
-const LEGS = [['hips', 'spine', 0.13], ['thighL', 'shinL', 0.115, 0.095], ['shinL', 'footL', 0.095, 0.085], ['thighR', 'shinR', 0.115, 0.095], ['shinR', 'footR', 0.095, 0.085]];
+const LEGS = [['hips', 'spine', 0.13], ['thighL', 'shinL', 0.135, 0.12], ['shinL', 'footL', 0.12, 0.112], ['thighR', 'shinR', 0.135, 0.12], ['shinR', 'footR', 0.12, 0.112]];
 // A skirt that hangs from the waist: from and to as body heights, wide at the hem.
 function skirt({ S, k, up, cloth }, { from = 1.05, to = 0.6, top = 0.16, wide = 0.25, open = 0, cols = 13, rows = 5, nu = 54, folds = 13, lean = 0.6, ...o }) {
   const closed = !open, ang = (u) => (closed ? u * P * 2 : lerp(open, 2 * P - open, u)), rest = (u, v) => { const a = ang(u), w = v ** 0.9; return [sin(a) * lerp(top, wide, w) * k, lerp(up(from), up(to), v), cos(a) * lerp(top * 0.77, wide * 0.92, w) * k - 0.02 * v]; };

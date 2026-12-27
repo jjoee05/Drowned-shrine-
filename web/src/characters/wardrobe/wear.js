@@ -26,7 +26,7 @@ const paint = (color) => { const D = {}, c0 = {}, seen = new Map(); color.getHSL
 // Cloth for a mixed outfit. Whatever hangs from the shoulders or the neck keeps outside every skirt worn (cover in cloth.js).
 export const sew = (S, specs, make) => (spec) => {
   if (S.off) return { start: 0, spec, weights: () => [[0, 1]] };
-  if (S.mixed && /chest|neck/.test(spec.frame || '')) { spec.above = true; delete spec.over; }
+  if (S.mixed && /chest|neck/.test(spec.frame || '')) { const more = spec.frame === 'neck' ? 0.065 : 0.058; spec.above = true; delete spec.over; spec.hits = (spec.hits || []).map((h) => (/hips|chest|neck/.test(h[0]) ? [h[0], h[1], h[2] + more, (h[3] ?? h[2]) + more, ...h.slice(4)] : h)); } // room for thicker clothes, a pack or a mantle beneath
   specs.push(spec); return make(spec);
 };
 const FREE = { stormbinder: 'L', bonesinger: 'L', tidecaller: 'R' }; // the hand that is not on the weapon
