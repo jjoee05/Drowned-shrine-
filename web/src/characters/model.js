@@ -33,17 +33,18 @@ function plan(classId, tier) { // the drawn shape is shared by everyone wearing 
 // Picks one of the four lists just before each draw. Mirrors do not see layer 1, which is how they are told apart from the players' cameras.
 const eye = new THREE.Vector3(), seen = new THREE.Vector3(), NEAR = 9.5, CLOSE = 5;
 const half = (g, i) => g.setDrawRange(g.lod[i * 2], g.lod[i * 2 + 1]);
-function lod(mesh, own) { const g = mesh.geometry; mesh.onBeforeRender = (r, s, cam) => { eye.setFromMatrixPosition(cam.matrixWorld); seen.setFromMatrixPosition(mesh.matrixWorld); if (!(cam.layers.mask & 2)) return half(g, 3); const d = eye.distanceTo(seen); half(g, own(cam) ? (d < NEAR ? 0 : 1) : d < CLOSE ? 2 : 1); }; mesh.onBeforeShadow = () => half(g, 3); return mesh; }
+// both(): the two cameras, once one drawing serves both views (render.multiview).
+function lod(mesh, own, both) { const g = mesh.geometry; mesh.onBeforeRender = (r, s, cam) => { eye.setFromMatrixPosition(cam.matrixWorld); seen.setFromMatrixPosition(mesh.matrixWorld); if (!(cam.layers.mask & 2)) return half(g, 3); let d = eye.distanceTo(seen); if (both()) { for (const c of both()) d = Math.min(d, eye.setFromMatrixPosition(c.camera.matrixWorld).distanceTo(seen)); return half(g, d < NEAR ? 0 : 1); } half(g, own(cam) ? (d < NEAR ? 0 : 1) : d < CLOSE ? 2 : 1); }; mesh.onBeforeShadow = () => half(g, 3); return mesh; }
 
 // Shapes one outfit ahead of time, so that putting it on during play costs almost nothing.
 export const prepare = (classId, tier) => { plan(classId, tier); };
 
 export function createModel(game, classId, tier = 1) {
   const p0 = plan(classId, tier), { J } = p0, style = STYLES[classId], rig = createRig(J, { lefty: p0.lefty }), group = new THREE.Group(), turnNode = new THREE.Group(), mat = createSurface(game, classId, tier), skel = new Bones(p0.bones);
-  const body = new THREE.SkinnedMesh(p0.body, mat); body.bindMode = THREE.DetachedBindMode; body.bind(skel, new THREE.Matrix4()); body.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.1, 0), 2.2); body.castShadow = body.receiveShadow = true; body.name = 'body'; const own = (cam) => !m.player || !game.cameras || game.cameras.rigs[m.player.index]?.camera === cam; lod(body, own);
+  const body = new THREE.SkinnedMesh(p0.body, mat); body.bindMode = THREE.DetachedBindMode; body.bind(skel, new THREE.Matrix4()); body.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.1, 0), 2.2); body.castShadow = body.receiveShadow = true; body.name = 'body'; const own = (cam) => !m.player || !game.cameras || game.cameras.rigs[m.player.index]?.camera === cam; const both = () => (game.render.multiview ? game.cameras?.rigs : null); lod(body, own, both);
   const socket = (n) => { const o = new THREE.Object3D(); o.name = n; turnNode.add(o); return o; }, mainNode = socket('main'), offNode = socket('off'), sockets = { weapon: new THREE.Object3D(), hand: socket('hand'), chest: socket('chest'), head: socket('head'), grip: mainNode, offhand: offNode };
   // Weapons are their own meshes on the last two bones, so everything shares one shader.
-  const hold = (geo, slot) => { const o = new THREE.SkinnedMesh(geo, mat); o.bindMode = THREE.DetachedBindMode; o.bind(skel, new THREE.Matrix4()); o.boundingSphere = body.boundingSphere; o.castShadow = o.receiveShadow = true; o.name = slot ? 'offhand' : 'weapon'; turnNode.add(o); return lod(o, own); }, wb = p0.bones - 2, weapon = hold(p0.weapon, 0), offMesh = p0.off ? hold(p0.off, 1) : null;
+  const hold = (geo, slot) => { const o = new THREE.SkinnedMesh(geo, mat); o.bindMode = THREE.DetachedBindMode; o.bind(skel, new THREE.Matrix4()); o.boundingSphere = body.boundingSphere; o.castShadow = o.receiveShadow = true; o.name = slot ? 'offhand' : 'weapon'; turnNode.add(o); return lod(o, own, both); }, wb = p0.bones - 2, weapon = hold(p0.weapon, 0), offMesh = p0.off ? hold(p0.off, 1) : null;
   sockets.weapon.position.y = p0.ends.tip || 1; mainNode.add(sockets.weapon);
   turnNode.add(body); group.add(turnNode);
   const cloths = p0.specs.map((s, i) => ({ sheet: createSheet(s, rig), start: p0.starts[i] })), P = blank(), shown = blank(), from = blank(), stand = set(blank(), style.stance), guard = set(blank(), { ...style.stance, ...style.guard }), base = blank(), joy = blank();
