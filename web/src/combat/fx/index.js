@@ -50,6 +50,13 @@ export function createFx(game) {
   function pierce(pos, yaw, o = {}) { X.set(Math.cos(yaw), 0, -Math.sin(yaw)); Z.set(0, 1, 0); decals.put('shock', pos.x + Math.sin(yaw), pos.y, pos.z + Math.cos(yaw), X, Z, { life: 0.28, from: 0.15, radius: 0.9, ...o }); }
   // A flat ring at any height, for stacked or rising circles.
   function halo(pos, o = {}) { if ((o.kind || 'glyph') === 'shock' && (o.radius ?? 1) > 4) return hoop(pos, o); X.set(1, 0, 0); Z.set(0, 0, 1); decals.put(o.kind || 'glyph', pos.x, pos.y, pos.z, X, Z, o); }
-  return { hoop, burst, gather, light, pierce, halo, beam, ring, slash, trail: strips.trail, move: decals.move, particles: parts, kinds: () => Object.keys(BURSTS),
+  // The Moon Cannon. muzzle: a ring of light and spray along the barrel. blast: a crown of water thrown up around a white heart.
+  function muzzle(pos, vel, size = 1) { const yaw = Math.atan2(vel.x, vel.z); Q.copy(vel).normalize(); burst('parry', pos, { color: 'safe', scale: size * 1.1, count: 0.8, dir: Q }); burst('tide', pos, { scale: size * 1.2, count: 1.4, dir: Q }); for (let i = 0; i < 2; i++) { X.set(Math.cos(yaw), 0, -Math.sin(yaw)); Z.crossVectors(Q, X).normalize(); decals.put('shock', pos.x + Q.x * i * 0.8, pos.y + Q.y * i * 0.8, pos.z + Q.z * i * 0.8, X, Z, { color: i ? 'moon' : 'safe', from: 0.3, radius: (1.8 - i * 0.6) * size, life: 0.35 + i * 0.12, gain: 1.4 }); } light(pos, { color: 'safe', radius: 7 * size, life: 0.5 }); }
+  function blast(pos, radius = 4, size = 1) {
+    P.copy(pos).y += 0.5; const n = 9, a0 = Math.random() * 6; burst('parry', P, { color: 'safe', scale: 1.5 * size, count: 1.2 }); burst('tide', P, { scale: 1.9 * size, count: 3 }); burst('heavy', P, { color: 'moon', scale: 1.4 * size }); burst('dust', P, { scale: 2 * size, count: 1.6, spread: radius * 0.3 });
+    hoop(pos, { color: 'safe', radius: radius * 1.5, life: 0.65, width: 0.26, gain: 1.4 }); ring(pos, { color: 'moon', radius: Math.min(5.4, radius), life: 0.4, gain: 1.3 }); ring(pos, { kind: 'scorch', color: 'safe', radius: radius * 0.7, life: 7 }); ring(pos, { kind: 'puddle', color: 'water', add: 0.15, radius: radius * 0.9, life: 6 }); light(pos, { color: 'safe', radius: radius * 2.4, life: 0.8, gain: 0.7 });
+    for (let i = 0; i < n; i++) { const a = a0 + i / n * 6.283, r = radius * 0.32, h = (2.4 + Math.random() * 1.8) * size; P.set(pos.x + Math.cos(a) * r, pos.y, pos.z + Math.sin(a) * r); Q.set(pos.x + Math.cos(a) * radius * 0.85, pos.y + h, pos.z + Math.sin(a) * radius * 0.85); strips.beam(P, Q, { color: 'tidecaller', width: 0.3 * size, solid: 0.55, sag: 0.8, tusk: 1, grow: 0.13, life: 0.6, gain: 1 }); }
+  }
+  return { hoop, muzzle, blast, burst, gather, light, pierce, halo, beam, ring, slash, trail: strips.trail, move: decals.move, particles: parts, kinds: () => Object.keys(BURSTS),
     update(dt) { parts.update(); strips.update(dt); decals.update(); }, clear() { parts.clear(); strips.clear(); decals.clear(); } };
 }

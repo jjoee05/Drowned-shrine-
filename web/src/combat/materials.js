@@ -12,7 +12,7 @@ export function crystal({ color = 'glasswright', part = 'core', rim = 'glasswrig
       #ifdef FACETS
         float ed = smoothstep(0.7, 1.0, vColor.r); outgoingLight += mix(uRim, vec3(1.0), ed * 0.3) * ed * 0.9 + uRim * 0.42; diffuseColor.a = max(diffuseColor.a, ed * 0.85 * smoothstep(0.0, 0.2, diffuseColor.a));
       #endif
-      outgoingLight = outgoingLight * 0.9 + (uRim * cr * 1.1 + mix(uRim, vec3(1.0), 0.65) * st * 0.55) * uPow; diffuseColor.a = clamp(diffuseColor.a + diffuseColor.a * (cr * 1.6 + st * 0.9), 0.0, 0.96); }
+      outgoingLight = outgoingLight * 0.9 + (uRim * cr * 1.1 + mix(uRim, vec3(1.0), 0.65) * st * 0.55) * uPow; diffuseColor.a = clamp(diffuseColor.a + diffuseColor.a * (cr * 1.6 + st * 0.9), 0.0, 0.96) * smoothstep(1.4, 4.2, length(vViewPosition)); }
     #include <opaque_fragment>`); };
   mat.customProgramCacheKey = () => 'crystal' + facets; mat.crystal = u; return mat;
 }
