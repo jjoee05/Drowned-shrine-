@@ -5,7 +5,9 @@ import { noise } from '../../core/art.js';
 const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const lerp = (a, b, t) => a + (b - a) * t;
 
-export function rigger() {
+// q scales the detail: 1 is as written. Below 0.5 the smallest pieces are left out, for shadows, mirrors and distance.
+export function rigger(q = 1) {
+  const few = (n, least) => Math.max(least, Math.round(n * q)), tiny = q < 0.5;
   const bones = [], at = {}, pos = [], col = [], mat = [], si = [], sw = [], idx = [];
   function bone(name, parent, x, y, z) { at[name] = bones.length; bones.push({ name, parent: parent ? at[parent] : -1, p: new THREE.Vector3(x, y, z) }); }
   const c3 = (c) => c || { r: 1, g: 1, b: 1 };
@@ -16,7 +18,7 @@ export function rigger() {
   // o.axis keeps every cross-section level, for walls and drums.
   // pts: [x, y, z, radius, bone, radiusUp?]. The bone changes smoothly from point to point.
   function tube(pts, o = {}) {
-    const sides = o.sides || 10, sub = o.sub ?? 3, closed = !!o.closed, m = o.m || [0.85, 0, 0], ca = c3(o.col), cb = o.col2 || ca, tmp = {};
+    const thin = tiny && pts.every((k) => k[3] < 0.03); if (thin || (tiny && o.small)) return; const sides = few(o.sides || 10, tiny ? 3 : 4), sub = o.closed ? 1 : few(o.sub ?? 3, 1), closed = !!o.closed, m = o.m || [0.85, 0, 0], ca = c3(o.col), cb = o.col2 || ca, tmp = {};
     const curve = new THREE.CatmullRomCurve3(pts.map(V), closed, 'centripetal'), n = (pts.length - (closed ? 0 : 1)) * sub, rows = [];
     const T = new THREE.Vector3(), N = V(o.up || [0, 1, 0]), B = new THREE.Vector3(), P = new THREE.Vector3(), q = new THREE.Vector3();
     for (let i = 0; i <= n; i++) {
@@ -27,7 +29,7 @@ export function rigger() {
       for (let j = 0; j < sides; j++) {
         const an = (j / sides) * 6.28318, g = o.noise ? 1 + (noise(P.x * 3 + Math.cos(an) * 1.7 + 40, P.y * 3 + Math.sin(an) * 1.7 + P.z * 3 + 40, o.seed || 1) - 0.5) * 2 * o.noise : 1, ridge = o.ridge ? 1 + o.ridge * Math.cos(an * (o.ridges || 5)) : 1;
         q.copy(P).addScaledVector(B, Math.cos(an) * rx * g * ridge).addScaledVector(N, Math.sin(an) * ry * g * ridge);
-        const top = (Math.sin(an) + 1) / 2; row.push(vert(q, a[4], b[4], a[4] === b[4] ? 0 : s, mix(cb, ca, o.along ? 1 - u : top, tmp), m));
+        const lift = Math.max(0, Math.min(1, ((Math.sin(an) + 1) / 2 - 0.08) / 0.4)), top = lift * lift * (3 - 2 * lift); row.push(vert(q, a[4], b[4], a[4] === b[4] ? 0 : s, mix(cb, ca, o.along ? 1 - u : top, tmp), m));
       }
       rows.push(row);
     }
@@ -38,6 +40,8 @@ export function rigger() {
 
   // A curved surface with thickness. fn(u, v) returns [x, y, z].
   function sheet(nu, nv, fn, o = {}) {
+    if (tiny && o.small) return;
+    nu = few(nu, o.wrapU ? 5 : 2); nv = few(nv, 2);
     const m = o.m || [0.8, 0, 0], ca = c3(o.col), cb = o.col2 || ca, tmp = {}, th = o.thick ?? 0.03, P = [], N = [], a = new THREE.Vector3(), b = new THREE.Vector3(), wrapU = !!o.wrapU;
     for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) { const u = i / nu, v = j / nv, p = V(fn(u, v)), e = 0.002; a.copy(V(fn(Math.min(1, u + e), v))).sub(V(fn(Math.max(0, u - e), v))); b.copy(V(fn(u, Math.min(1, v + e)))).sub(V(fn(u, Math.max(0, v - e)))); P.push(p); N.push(new THREE.Vector3().crossVectors(a, b).normalize()); }
     const bn = (u, v) => (typeof o.bone === 'function' ? o.bone(u, v) : [o.bone, o.bone, 0]), W = nv + 1, lay = [];
@@ -49,13 +53,13 @@ export function rigger() {
   }
   // A rounded lump: skull, joint, stone. warp(p) may move each unit-sphere point.
   function blob(c, r, bn, o = {}) {
-    const nu = o.nu || 14, nv = o.nv || 9, m = o.m || [0.85, 0, 0], ca = c3(o.col), cb = o.col2 || ca, tmp = {}, p = new THREE.Vector3(), rot = o.rot ? new THREE.Euler(...o.rot) : null, g = [];
+    if (tiny && r[0] < 0.045 && r[2] < 0.06 && !(o.m?.[2] > 0.95)) return; const nu = few(o.nu || 14, 5), nv = few(o.nv || 9, 3), m = o.m || [0.85, 0, 0], ca = c3(o.col), cb = o.col2 || ca, tmp = {}, p = new THREE.Vector3(), rot = o.rot ? new THREE.Euler(...o.rot) : null, g = [];
     for (let i = 0; i <= nv; i++) { const row = []; for (let j = 0; j < nu; j++) { const th = (i / nv) * Math.PI, ph = (j / nu) * 6.28318; p.set(Math.sin(th) * Math.sin(ph), Math.cos(th), Math.sin(th) * Math.cos(ph)); const top = (p.y + 1) / 2, k = o.noise ? 1 + (noise(p.x * 2 + 9, p.y * 2 + p.z * 2 + 9, o.seed || 3) - 0.5) * 2 * o.noise : 1; o.warp?.(p); p.set(p.x * r[0] * k, p.y * r[1] * k, p.z * r[2] * k); if (rot) p.applyEuler(rot); p.x += c[0]; p.y += c[1]; p.z += c[2]; row.push(vert(p, bn, bn, 0, mix(cb, ca, top, tmp), m)); } g.push(row); }
     for (let i = 0; i < nv; i++) for (let j = 0; j < nu; j++) { const a = g[i][j], b = g[i + 1][j], d = g[i][(j + 1) % nu], e = g[i + 1][(j + 1) % nu]; idx.push(a, b, d, b, e, d); }
   }
   // An arc of a circle, for machine parts. rot turns the whole ring.
   function ring(c, R, r, bn, o = {}) {
-    const n = o.n || 24, a0 = o.from || 0, a1 = o.to ?? 6.28318, E = new THREE.Euler(...(o.rot || [0, 0, 0])), pts = [], p = new THREE.Vector3(), full = a1 - a0 > 6.28;
+    const n = few(o.n || 24, 7), a0 = o.from || 0, a1 = o.to ?? 6.28318, E = new THREE.Euler(...(o.rot || [0, 0, 0])), pts = [], p = new THREE.Vector3(), full = a1 - a0 > 6.28;
     for (let i = 0; i < (full ? n : n + 1); i++) { const a = a0 + (a1 - a0) * (i / n); p.set(Math.cos(a) * R, Math.sin(a) * R, 0).applyEuler(E); pts.push([p.x + c[0], p.y + c[1], p.z + c[2], r, bn, o.ry ?? r]); }
     p.set(0, 0, 1).applyEuler(E); tube(pts, { sides: 6, sub: 1, closed: full, up: [p.x, p.y, p.z], ...o });
   }
@@ -67,11 +71,26 @@ export function rigger() {
   return { bone, tube, spike, sheet, blob, ring, geometry, bones, at, count: () => idx.length / 3 };
 }
 
+// Two versions of one creature in the same buffers. ranges.full and ranges.light say which part of the index draws each.
+export function blueprint(build, full = 0.7, light = 0.34) {
+  const A = rigger(full), B = rigger(light); build(A); build(B); const g = join(A.geometry(), B.geometry()); return { geometry: g, bones: A.bones, at: A.at };
+}
+export function join(a, b) {
+  const out = new THREE.BufferGeometry(), n = a.attributes.position.count, na = a.index.count, nb = b.index.count; for (const k in a.attributes) { const x = a.attributes[k], y = b.attributes[k], arr = new x.array.constructor(x.array.length + y.array.length); arr.set(x.array); arr.set(y.array, x.array.length); out.setAttribute(k, new THREE.BufferAttribute(arr, x.itemSize)); }
+  const idx = new (n + b.attributes.position.count > 65535 ? Uint32Array : Uint16Array)(na + nb); idx.set(a.index.array); for (let i = 0; i < nb; i++) idx[na + i] = b.index.array[i] + n; out.setIndex(new THREE.BufferAttribute(idx, 1)); out.boundingSphere = a.boundingSphere.clone(); out.userData.noLod = true; out.userData.ranges = { full: [0, na], light: [na, nb] }; a.dispose(); b.dispose(); return out;
+}
+const at = new THREE.Vector3(), eye = new THREE.Vector3();
+// Chooses the version just before each draw: full only for a player's own camera within `near` metres. Costs no extra draw calls.
+export function levels(mesh, near) {
+  const g = mesh.geometry, R = g.userData.ranges, set = (r) => g.setDrawRange(r[0], r[1]); mesh.userData.near = near;
+  mesh.onBeforeRender = (r, scene, cam) => { at.setFromMatrixPosition(mesh.matrixWorld); eye.setFromMatrixPosition(cam.matrixWorld); set(eye.y > (mesh.userData.waterline ?? -1e3) && at.distanceTo(eye) < mesh.userData.near ? R.full : R.light); }; mesh.onBeforeShadow = () => set(R.light); mesh.onAfterShadow = () => set(R.full);
+}
+
 // A fresh skeleton and mesh over shared geometry.
 export function instance(blue, material) {
   const list = blue.bones.map((b) => { const o = new THREE.Bone(); o.name = b.name; return o; });
   blue.bones.forEach((b, i) => { if (b.parent >= 0) { list[b.parent].add(list[i]); list[i].position.copy(b.p).sub(blue.bones[b.parent].p); } else list[i].position.copy(b.p); });
-  const mesh = new THREE.SkinnedMesh(blue.geometry, material); mesh.add(list[0]); mesh.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(list)); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = true;
+  const mesh = new THREE.SkinnedMesh(blue.geometry, material); mesh.add(list[0]); mesh.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(list)); mesh.castShadow = true; mesh.receiveShadow = true; mesh.frustumCulled = true; if (blue.geometry.userData.ranges) levels(mesh, blue.near ?? 14);
   mesh.boundingSphere = blue.geometry.boundingSphere.clone(); mesh.boundingSphere.radius *= 1.35; // three would otherwise recompute this from every vertex
   return { mesh, bones: list, at: blue.at, rest: list.map((b) => b.position.clone()) };
 }
