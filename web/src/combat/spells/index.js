@@ -2,6 +2,7 @@
 // A spell is { name, cost, at (seconds until it fires), end, range, cast(player, yaw, target), single?, free?(player) }.
 import * as THREE from 'three';
 import { flat, wrap, yawTo } from '../util.js';
+import { createWoven } from './woven.js';
 import { createCombos } from '../combos.js';
 import { storm } from './storm.js'; import { bone } from './bone.js'; import { glass } from './glass.js'; import { tide } from './tide.js';
 export function createSpells(game, S) {
@@ -14,18 +15,19 @@ export function createSpells(game, S) {
   S.markedFoe = (pos, range) => game.entities.near(pos, range, 'enemy').find((e) => S.status.marked(e)) || null;
   S.bestFoe = (pos, range) => S.markedFoe(pos, range) || game.entities.nearest(pos, range, 'enemy');
   S.onPlayerHit = (fn) => { hits.add(fn); return () => hits.delete(fn); };
-  const SETS = { stormbinder: storm(hooks), bonesinger: bone(hooks), glasswright: glass(hooks), tidecaller: tide(hooks) }, STATE = { spell1: 'cast1', spell2: 'cast2', ultimate: 'ultimate' }, SLOT = { cast1: 'spell1', cast2: 'spell2', ultimate: 'ultimate' };
+  const SETS = { stormbinder: storm(hooks), bonesinger: bone(hooks), glasswright: glass(hooks), tidecaller: tide(hooks) }, STATE = { spell1: 'cast1', spell2: 'cast2', ultimate: 'ultimate' }, WOVEN = createWoven(S), SLOT = { cast1: 'spell1', cast2: 'spell2', ultimate: 'ultimate' };
   function start(p, slot, setState) {
-    const sp = SETS[p.classId][slot], free = sp.free?.(p), cost = Math.round((sp.cost || 0) * p.mod('cost')); if (slot === 'ultimate') { if (p.ult < p.maxUlt) return false; p.ult = 0; S.time.slow(0.45, 0.35); game.cameras.shake(p.index, 0.3); } else if (!free) { if (p.mana < cost) { S.fx.burst('dust', p.pos, { count: 0.3 }); return false; } p.mana -= cost; }
-    p.state = ''; setState(p, STATE[slot]); p.struck = 0; const cam = game.cameras.rigs[p.index].yaw + Math.PI, look = p.wish.len > 0.3 ? p.wish.yaw : cam;
+    const woven = p.weave > 0 && slot !== 'ultimate' && !(p.rod && slot === 'spell2'), sp = (woven ? WOVEN : SETS)[p.classId][slot], free = sp.free?.(p), cost = Math.round((sp.cost || 0) * p.mod('cost')); if (slot === 'ultimate') { if (p.ult < p.maxUlt) return false; p.ult = 0; S.time.slow(0.45, 0.35); game.cameras.shake(p.index, 0.3); } else if (!free) { if (p.mana < cost) { S.fx.burst('dust', p.pos, { count: 0.3 }); return false; } p.mana -= cost; }
+    p.spell = sp; if (woven) { p.weave = 0; game.events.emit('combat:woven', { player: p, name: sp.name }); game.ui?.say?.(sp.name, 1.2); S.fx.ring(p.pos, { kind: 'glyph', color: p.classId, radius: 2, life: 0.8, gain: 1.2 }); }
+    S.fx.gather(p, p.classId, slot === 'ultimate' ? 46 : woven ? 26 : 14, sp.at); p.state = ''; setState(p, STATE[slot]); p.struck = 0; const cam = game.cameras.rigs[p.index].yaw + Math.PI, look = p.wish.len > 0.3 ? p.wish.yaw : cam;
     p.castAt = sp.range ? S.aim(p, look, sp.range) || S.aim(p, p.yaw, sp.range, 1.2) : null; p.castYaw = p.castAt ? yawTo(p.pos, p.castAt.pos) : p.wish.len > 0.3 ? p.wish.yaw : p.yaw; p.yaw = p.castYaw; return true;
   }
   function run(p) {
-    const slot = SLOT[p.state], sp = SETS[p.classId][slot]; if (p.stateTime >= sp.at && !p.struck) { p.struck = 1; const e = p.castAt?.alive ? p.castAt : null; sp.cast(p, p.castYaw, e); game.events.emit('spell', { player: p, slot: slot === 'ultimate' ? 3 : +slot.slice(-1), name: sp.name });
+    const slot = SLOT[p.state], sp = p.spell || SETS[p.classId][slot]; if (p.stateTime >= sp.at && !p.struck) { p.struck = 1; const e = p.castAt?.alive ? p.castAt : null; sp.cast(p, p.castYaw, e); p.touch = 6; p.touchHits = 3; S.arts.flow(p, sp.name); game.events.emit('spell', { player: p, slot: slot === 'ultimate' ? 3 : +slot.slice(-1), name: sp.name });
       if (!sp.single && slot !== 'ultimate' && [...S.kaleidos].some((k) => flat(k.pos, p.pos) < k.r)) for (const a of [-0.7, 0.7]) S.time.after(0.12, () => { S.fx.burst('glass', S.hand(p, new THREE.Vector3()), { count: 0.6 }); sp.cast(p, p.castYaw + a, S.aim(p, p.castYaw + a, sp.range || 0, 0.7) || e); }); }
     return p.stateTime >= sp.end;
   }
-  return { SETS, start, run, live, playerHit(t, h) { for (const f of [...hits]) f(t, h); },
+  return { SETS, WOVEN, start, run, live, playerHit(t, h) { for (const f of [...hits]) f(t, h); },
     update(dt) { S.combo.update(dt); for (let i = live.length - 1; i >= 0; i--) { const a = live[i]; if (a.update(dt)) { live.splice(i, 1); a.dispose?.(); } } },
     clear() { for (const a of live.splice(0)) a.dispose?.(); hits.clear(); S.kaleidos.clear(); S.things.all.clear(); S.floors.clear(); S.combo.clear(); } };
 }
