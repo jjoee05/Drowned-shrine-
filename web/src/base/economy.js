@@ -7,7 +7,7 @@
 // Rules the numbers follow
 //   1. Playing each level once pays for everything the next raid needs. Nothing is ever worth repeating for money: a level only pays in full the first time.
 //   2. The base falls behind if income is hoarded. Income in a region is about 1.15 times what a thoughtful base costs in it, so there is room for two or three mistakes.
-//   3. Selling returns 70%, so trying another layout costs a little and is never a disaster. A lost raid damages buildings: repairs cost at most 35% of their price and never more than a third of a level's scrap.
+//   3. By day, taking a building down returns its full price, so trying another layout is free. A lost raid damages buildings: repairs cost at most 35% of their price and never more than a third of a level's scrap.
 //   4. One upgrade path is finished near region 5 and both near region 10, so there is a new choice after almost every level for the whole game.
 //   5. Calm activities pay about a tenth of a level. They are a rest, not a job, and they pay once per visit home.
 const COST = [40, 60, 100, 140, 190, 280]; // one class path (job 4's upgrade nodes)
