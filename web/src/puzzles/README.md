@@ -5,3 +5,5 @@ One file per puzzle in `types/`, its rules with no graphics in `logic/`. `kit.js
 
 Sounds are events for the PM: `puzzles:sound { name, pitch, pos, id }`. `pitch` counts scale steps from 0. Names: `stage stone take drop shadow spirit lost chime solved`, and those listed at the top of each type.
 Players stand on puzzle surfaces through `game.puzzles.floorAt(x, z)` (world height or null), which combat already uses.
+
+Events: `puzzle:progress { id, stage, of }` each time a stage is finished, `puzzle:solved { id }`, then about 5 s later `puzzles:seal { id, index, of, pos }` when the spark reaches the gate. `index` counts from 0 and `of` is how many seals the gate has. **Job 2:** light seal number `index` on that event. The spark aims 4.2 m above the ground at `level.exit`.
