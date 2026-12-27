@@ -1,5 +1,5 @@
 # Job 2: World and levels
-**Folder:** `web/src/world/`. **Branch:** `job/2-world`.
+**Folder:** `web/src/world/`. **Branch:** `job/2-world`. You have push access: push, open and merge your own pull requests as described in `CLAUDE.md`, rule 3. Aim to overachieve: see "The standard" there.
 
 Build places people want to stop and look at.
 

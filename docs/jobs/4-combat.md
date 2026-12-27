@@ -1,5 +1,5 @@
 # Job 4: Combat, magic and effects
-**Folder:** `web/src/combat/`. **Branch:** `job/4-combat`.
+**Folder:** `web/src/combat/`. **Branch:** `job/4-combat`. You have push access: push, open and merge your own pull requests as described in `CLAUDE.md`, rule 3. Aim to overachieve: see "The standard" there.
 
 This is the heart of the game. It must feel superb with only a placeholder enemy.
 

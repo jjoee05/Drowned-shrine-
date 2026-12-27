@@ -1,5 +1,5 @@
 # Job 5: Puzzles
-**Folder:** `web/src/puzzles/`. **Branch:** `job/5-puzzles`.
+**Folder:** `web/src/puzzles/`. **Branch:** `job/5-puzzles`. You have push access: push, open and merge your own pull requests as described in `CLAUDE.md`, rule 3. Aim to overachieve: see "The standard" there.
 
 Ten puzzles that share nothing but quality. One file each in `types/`, registered in `types`.
 

@@ -8,7 +8,11 @@ Read in this order: this file, `docs/DESIGN.md`, `docs/CONTRACTS.md`, then your 
 
 1. **Edit only the folder your brief gives you.** `web/src/core/`, `web/src/ui/`, `web/vendor/`, `docs/` and `tools/` belong to the PM.
 2. Need something changed elsewhere? Add it to your pull request under "Requests for the PM". Until it lands, work around it inside your folder.
-3. Work on the branch named in your brief. Commit small and push often. Open a pull request to `main` as soon as you have the first working improvement, then keep updating it. Never push to `main` or force-push.
+3. **You have push access, so use it.** Push your branch to GitHub yourself after every working improvement, at least every 30 minutes. Never hand code back in chat for the brothers to upload, and never leave finished work only on your machine. Do not push straight to `main` and never force-push.
+   - Open a pull request to `main` as soon as you have a first improvement. If `gh pr create` is refused, use `gh api repos/jjoee05/Drowned-shrine-/pulls -f title='Job N: what changed' -f head='<your branch>' -f base=main -f body='...'`.
+   - **Merge it yourself** once "Playthrough check" is green, it touches only your own folder, and you have looked at the screenshots. Use a merge commit and keep the branch: `gh api -X PUT repos/jjoee05/Drowned-shrine-/pulls/NUMBER/merge -f merge_method=merge`. Then carry on, on the same branch.
+   - Leave it for the PM if it touches anything outside your folder or changes a contract.
+   - If `main` breaks after your merge, fixing or reverting it comes before anything else.
 4. Before every push: merge the latest `origin/main` into your branch, then run `node tools/check.mjs`. It must print PASS. If it fails because of your change, fix it before pushing. Never edit the check to make it pass.
 5. Placeholder code in your folder is there to be replaced. Keep the exported functions and fields in CONTRACTS.md working, because other modules call them.
 6. Split `index.js` into several files in your folder. Keep files under about 500 lines.
@@ -31,6 +35,17 @@ An app installed this way gets only part of the console. Everything is also draw
 - Dispose of geometry, materials and textures in `unload()`.
 - The headless check has no graphics card, so its frame rate means nothing. Report draw calls and triangles from `game.render.renderer.info` instead, and never claim a frame rate you did not measure on real hardware.
 
-## Quality bar
+## The standard: amazing, not acceptable
+
+The brothers have asked for this to be outstanding, and for every builder to overachieve. Meeting your list is the starting point.
+
+- **Three passes on everything.** Make it work, make it look and feel right, then make it memorable.
+- **Be your own harshest critic.** After each pass, take screenshots from a player's camera, write down the five weakest things you see, and fix them. Do this at least three times.
+- **Add one signature moment** nobody asked for that a player would tell a friend about. It must fit DESIGN.md, stay in your folder and stay in budget.
+- **Never settle for** bare primitives, flat colours, linear motion, weightless hits, empty space, repeated tiles, or anything that looks like a default.
+- **Do not stop early.** When your list is done, go back to the weakest part of your own work and improve it.
+- **Overachieving means depth, not sprawl.** A frame-rate drop, a broken check, an edit in someone else's folder or an unfinished extra makes the game worse. Say honestly what is not good enough yet.
+
+## When something counts as done
 
 Finish fewer things properly. An item is done when it looks right in a screenshot, reads clearly from 3 metres on half a TV, works with a controller, survives restarting the level, and passes the check. In your pull request say what is done, what is not, and what you could not test.
