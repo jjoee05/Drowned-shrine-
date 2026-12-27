@@ -20,15 +20,15 @@ function leafAtlas() {
 const CELL = { broad: [0, 0], strand: [0.5, 0], fern: [0, 0.5], pine: [0.5, 0.5] };
 
 export function leafMaterial(sway = 0.16) {
-  const mk = (m) => patch(m, 'leaf3' + sway, (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float sway; varying float vNear; ${WIND_GLSL}`).replace('#include <project_vertex>', `#include <project_vertex>
+  const mk = (m) => patch(m, 'leaf4' + sway, (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float sway; varying float vNear, vTop; ${WIND_GLSL}`).replace('#include <project_vertex>', `#include <project_vertex>
  { vec4 wq = vec4(transformed, 1.0);
  #ifdef USE_INSTANCING
  wq = instanceMatrix * wq;
  #endif
- vec3 w = windAt((modelMatrix * wq).xyz, sway * ${sway.toFixed(3)}); mvPosition.xyz += (viewMatrix * vec4(w, 0.0)).xyz; gl_Position = projectionMatrix * mvPosition; vNear = length(mvPosition.xyz); }`); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vNear;'); if (s.fragmentShader.includes('#include <lights_fragment_end>')) s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', '{ vec2 lt = fwidth(vMapUv) * 512.0; diffuseColor.a *= 1.0 + max(0.0, log2(max(lt.x, lt.y))) * 0.36; }\n#include <alphatest_fragment>\n{ float dn = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); if (smoothstep(1.6, 5.2, vNear) < dn) discard; }'); // leaves right in front of the lens dissolve
+ vec3 w = windAt((modelMatrix * wq).xyz, sway * ${sway.toFixed(3)}); mvPosition.xyz += (viewMatrix * vec4(w, 0.0)).xyz; gl_Position = projectionMatrix * mvPosition; vNear = length(mvPosition.xyz); vTop = normal.y; }`); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vNear, vTop;').replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= mix(vec3(0.34, 0.36, 0.42), vec3(1.16, 1.1, 1.0), smoothstep(-0.55, 0.75, vTop));'); if (s.fragmentShader.includes('#include <lights_fragment_end>')) s.fragmentShader = s.fragmentShader.replace('#include <alphatest_fragment>', '{ vec2 lt = fwidth(vMapUv) * 512.0; diffuseColor.a *= 1.0 + max(0.0, log2(max(lt.x, lt.y))) * 0.36; }\n#include <alphatest_fragment>\n{ float dn = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); if (smoothstep(1.6, 5.2, vNear) < dn) discard; }'); // leaves right in front of the lens dissolve
     if (s.fragmentShader.includes('#include <lights_fragment_end>')) s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;').replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
  #if NUM_DIR_LIGHTS > 0
- float bk = pow(max(dot(-geometryViewDir, directionalLights[0].direction), 0.0), 2.0); reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.05, 1.0, 0.6) * directionalLights[0].color * (0.05 + bk * 0.3);
+ float bk = pow(max(dot(-geometryViewDir, directionalLights[0].direction), 0.0), 2.0); reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.0, 0.92, 0.55) * directionalLights[0].color * (0.04 + bk * 0.26);
  #endif`); }, { uTime: U.uTime, uWind: U.uWind });
   const map = leafAtlas(); return { mat: keep(mk(new THREE.MeshStandardMaterial({ map, alphaTest: 0.42, side: THREE.DoubleSide, vertexColors: true, roughness: 0.8 }))), depth: keep(mk(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.42, side: THREE.DoubleSide }))) };
 }
@@ -46,12 +46,12 @@ export const toGeo = (parts, tint = 1) => { const p = [], n = [], u = [], c = []
 
 const G = (a, b, t) => a.clone().lerp(b, t);
 export const SPECIES = {
-  poplar: { h: 13.5, rad: 0.3, kids: [16, 0], len: [0.17, 0], up: 1.5, leaf: 'broad', card: 1.7, per: 4, cols: [P.gold, G(P.gold, P.grass, 0.45), G(P.grass, P.gold, 0.3)], gnarl: 0.05 },
-  maple: { h: 6.6, rad: 0.5, kids: [8, 4], len: [0.82, 0.42], up: 0.16, leaf: 'broad', card: 2.3, per: 5, cols: [G(P.gold, P.danger, 0.28), G(P.gold, P.danger, 0.12), P.gold], gnarl: 0.3 },
-  birch: { h: 11, rad: 0.2, kids: [9, 2], len: [0.3, 0.6], up: 0.75, leaf: 'broad', card: 1.45, per: 4, cols: [G(P.grass, P.gold, 0.25), P.grass, G(P.leaf, P.grass, 0.7)], gnarl: 0.13 },
-  oak: { h: 9, rad: 0.42, kids: [6, 4], len: [0.55, 0.5], up: 0.35, leaf: 'broad', card: 2.1, per: 5, cols: [G(P.leaf, P.grass, 0.4), P.grass, G(P.grass, P.gold, 0.35)], gnarl: 0.24 },
-  gold: { h: 10, rad: 0.4, kids: [6, 4], len: [0.5, 0.5], up: 0.42, leaf: 'broad', card: 2.0, per: 5, cols: [P.gold, G(P.gold, P.grass, 0.35), G(P.gold, P.danger, 0.12)], gnarl: 0.2 },
-  willow: { h: 9.5, rad: 0.5, kids: [7, 3], len: [0.62, 0.42], up: 0.25, leaf: 'strand', card: 3.8, per: 6, cols: [G(P.grass, P.gold, 0.25), P.grass, G(P.leaf, P.grass, 0.5)], gnarl: 0.3 },
+  poplar: { h: 13.5, rad: 0.3, kids: [16, 0], len: [0.17, 0], up: 1.5, leaf: 'broad', card: 1.45, per: 5, cols: [G(P.gold, P.earth, 0.42), G(P.gold, P.leaf, 0.5), G(P.leaf, P.gold, 0.3)], gnarl: 0.05 },
+  maple: { h: 6.6, rad: 0.5, kids: [8, 4], len: [0.82, 0.42], up: 0.16, leaf: 'broad', card: 2.05, per: 5, cols: [G(G(P.gold, P.danger, 0.45), P.earth, 0.4), G(G(P.gold, P.danger, 0.25), P.earth, 0.3), G(P.gold, P.leaf, 0.42)], gnarl: 0.3 },
+  birch: { h: 11, rad: 0.2, kids: [9, 2], len: [0.3, 0.6], up: 0.75, leaf: 'broad', card: 1.3, per: 5, cols: [G(P.leaf, P.gold, 0.3), G(P.leaf, P.grass, 0.4), G(P.leaf, P.grass, 0.15)], gnarl: 0.13 },
+  oak: { h: 9, rad: 0.42, kids: [6, 4], len: [0.55, 0.5], up: 0.35, leaf: 'broad', card: 1.95, per: 5, cols: [G(P.leaf, P.grass, 0.15), G(P.leaf, P.grass, 0.4), G(P.leaf, P.gold, 0.22)], gnarl: 0.24 },
+  gold: { h: 10, rad: 0.4, kids: [6, 4], len: [0.5, 0.5], up: 0.42, leaf: 'broad', card: 1.9, per: 5, cols: [G(P.gold, P.earth, 0.35), G(P.gold, P.leaf, 0.45), G(G(P.gold, P.danger, 0.2), P.earth, 0.3)], gnarl: 0.2 },
+  willow: { h: 9.5, rad: 0.5, kids: [7, 3], len: [0.62, 0.42], up: 0.25, leaf: 'strand', card: 3.8, per: 6, cols: [G(P.leaf, P.gold, 0.28), G(P.leaf, P.grass, 0.4), G(P.leaf, P.grass, 0.15)], gnarl: 0.3 },
   pine: { h: 13, rad: 0.36, kids: [15, 0], len: [0.34, 0], up: -0.06, leaf: 'pine', card: 1.75, per: 6, cols: [P.leaf, G(P.leaf, P.grass, 0.3), G(P.leaf, P.moss, 0.6)], gnarl: 0.07 },
   dead: { h: 8, rad: 0.34, kids: [6, 4], len: [0.55, 0.5], up: 0.3, leaf: null, per: 0, gnarl: 0.42 },
   hero: { h: 27, rad: 2.3, kids: [11, 5, 2], len: [0.72, 0.5, 0.45], up: 0.3, leaf: 'strand', card: 6.8, per: 5, cols: [G(P.gold, P.grass, 0.45), G(P.grass, P.gold, 0.3), P.grass], gnarl: 0.32, sides: 16 },

@@ -5,7 +5,7 @@ import { PALETTE as P, rng } from '../core/art.js';
 import { U, WIND_GLSL, HEAL_GLSL, patch, keep } from './shared.js';
 import { groundTextures } from './textures.js';
 // The two greens every meadow and every patch of turf is mixed from
-export const GRASS_A = (G) => P.leaf.clone().lerp(G, 0.16), GRASS_B = (G) => P.leaf.clone().lerp(G, 0.72);
+export const GRASS_A = (G) => P.leaf.clone().lerp(G, 0.12).lerp(P.stoneDark, 0.18), GRASS_B = (G) => P.leaf.clone().lerp(G, 0.58).lerp(P.earth, 0.24);
 let atlas = null;
 // 4 columns: short turf, meadow grass, tall seed heads, flowers. Grey is tinted in the shader; colour stays as drawn.
 function tuftAtlas() {
