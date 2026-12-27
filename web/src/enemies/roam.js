@@ -10,7 +10,7 @@ import { seal, gaze, strikes, open } from './warden.js';
 export const ROAM = {
   'r1-l1': { type: 'lanternfox', name: 'The Lantern Mother', line: 'She has not seen you', scale: 2.2, hp: 5600, way: [[30, -49], [36, -52], [44, -56], [53, -58], [63, -59], [72, -59], [79, -58]], leash: 30, turn: lightsOut, again: 24 },
   'r1-l2': { type: 'siege', name: 'The Stair Warden', line: 'Let it sleep', scale: 1.05, hp: 6000, soft: 0.75, way: [[43.4, 71.4]], sleep: true, yaw: 0.6, leash: 30, turn: seal, again: Infinity, hold: gaze, strikes },
-  'r1-l3': { type: 'brasshound', name: 'The Hall Hound', line: 'Wait until it turns', scale: 2, hp: 5400, way: [[63, 30], [64, 27], [68, 21], [72, 16], [76, 10], [81, 5], [88, 0]], leash: 30, turn: split, again: Infinity, hold: bond },
+  'r1-l3': { type: 'brasshound', name: 'The Hall Hound', line: 'Wait until it turns', scale: 2, hp: 5400, way: [[68, 21], [72, 16], [76, 10], [81, 5], [88, 0]], leash: 30, turn: split, again: Infinity, hold: bond },
 };
 const SEE = 12, HEAR = 4.2, NOTICE = 1.3, FORGET = 4, PAUSE = 2.6, CAP = 120, ARMOUR = 0.5, PRESS = 60;
 export function createRoam(game, kit, spawn) {
@@ -27,8 +27,11 @@ export function createRoam(game, kit, spawn) {
   }
   // How far it has strayed from the nearest part of its path.
   const stray = () => { let d = 1e9; for (const [x, z] of S.way) d = Math.min(d, Math.hypot(e.pos.x - x, e.pos.z - z)); return d; };
+  // Nobody is hunted while they work at a machine that is still asleep. Striking the creature wakes it all the same.
+  function busy(p) { const L = game.world.level?.puzzles; if (L) for (const q of L) { const x = q.x - p.pos.x, z = q.z - p.pos.z; if (x * x + z * z < 289 && !done(q.id)) return true; } return false; }
+  function done(id) { const L = game.puzzles?.live; if (L) for (const q of L) if ((q.spec?.id ?? q.id) === id) return !!q.solved; return false; }
   function update(dt) {
-    if (!e?.alive) return; const R = e.roam; if (R.rest > 0) R.rest -= dt; let near = null, d = 1e9; for (const p of game.players) if (!p.downed && flat(p.pos, e.pos) < d) { d = flat(p.pos, e.pos); near = p; }
+    if (!e?.alive) return; const R = e.roam; if (R.rest > 0) R.rest -= dt; let near = null, d = 1e9; for (const p of game.players) if (!p.downed && (R.awake || !busy(p)) && flat(p.pos, e.pos) < d) { d = flat(p.pos, e.pos); near = p; }
     R.rate *= Math.exp(-dt / 6); if (!R.awake || !S.hold) R.hp = e.hp; if (R.turning && e.act === R.turning) { e.stagger = 0; e.flung = null; } else if (R.turning) { R.turning = null; e.unveil?.(); } // nothing may break off the change: a freeze spell once left her hidden for good
     if (e.hidden) return; if (R.awake && S.turn) { if (!R.turned ? e.hp <= e.maxHp * 0.5 : (R.wait -= dt) <= 0 && !e.act && !(e.stagger > 0)) { R.turned = true; R.wait = S.again; kit.marks.cancel(e.markId); e.markId = null; e.stagger = 0; e.reeling = false; e.flung = null; e.def.stop?.(e, kit); e.invuln = Math.max(e.invuln, 2.2); e.act = R.turning = S.turn(e, kit, spawn); return; } }
     if (S.hold) { R.through = S.hold(e, kit, dt); R.hp = e.hp; }
