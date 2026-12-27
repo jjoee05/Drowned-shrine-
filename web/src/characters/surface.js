@@ -19,7 +19,7 @@ export function createSurface(game, classId, tier = 1) {
     f = f.replace('tri(texA,texB,p,n,tile,a,b,tGrad);', `sk=int(vSurf.x+.5);
       if(sk==1||sk==2){ tri(chBrassA,chBrassB,p,n,sk==1?.36:.75,a,b,tGrad); if(sk==1){ a.rgb=vec3(.72+.34*a.a); kLum=.78; tGrad*=.55; b.b=.52+.3*b.b; } else { kLum=.30; kMetal=1.; tGrad*=.5; } }
       else if(sk==3||sk==4){ tri(chBoneA,chBoneB,p,n,sk==3?.62:1.6,a,b,tGrad); kLum=.52; if(sk==4){ a.rgb=mix(vec3(.72),a.rgb,.18); kLum=.5; tGrad*=.12; b.b=.56; b.a=1.; } }
-      else if(sk==5||sk==7){ float hs=atmNoise(vec2(vEmb.x*(sk==5?230.:150.),vEmb.y*3.))*.65+atmNoise(vec2(vEmb.x*70.,vEmb.y*1.5+9.))*.5; a=vec4(vec3(sqrt(.30+.85*hs)),hs); b=vec4(.5,.5,sk==5?.46+.25*hs:.92,.6+.5*hs); kLum=.86; tGrad=vec3(0.); }
+      else if(sk==5||sk==7){ float hs=atmNoise(vec2(vEmb.x*(sk==5?230.:150.),vEmb.y*3.))*.65+atmNoise(vec2(vEmb.x*70.,vEmb.y*1.5+9.))*.5; a=vec4(vec3(sqrt(.52+.48*hs)),hs); b=vec4(.5,.5,sk==5?.46+.25*hs:.92,.6+.5*hs); kLum=.86; tGrad=vec3(0.); }
       else if(sk==6){ a=vec4(vec3(.7),.5); b=vec4(.5,.5,.07,1.); kLum=.49; tGrad=vec3(0.); }
       else { tri(texA,texB,p,n,tile*.40,a,b,tGrad); tGrad*=.42; float cr=atmNoise(vTP.xy*vec2(9.,5.)+vTP.z*7.), cs=atmNoise(vTP.zy*vec2(23.,9.)+vTP.x*17.); a.rgb*=.90+.16*cr+.06*cs; }`);
     f = f.replace('/meanLum', '/kLum').replace('tMetal*=metalK*', 'tMetal*=kMetal*')

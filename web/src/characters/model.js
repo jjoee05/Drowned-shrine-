@@ -11,7 +11,8 @@ import { kit } from './body.js';
 import { createSurface } from './surface.js';
 import { lighter, lodReady } from '../core/lod.js';
 import * as stormbinder from './outfits/stormbinder.js'; import * as bonesinger from './outfits/bonesinger.js'; import * as glasswright from './outfits/glasswright.js'; import * as tidecaller from './outfits/tidecaller.js';
-await lodReady; // the simplifier is a small compiled module; bodies are made only after it wakes
+// The simplifier is a small compiled module. If the console refuses it or is slow to wake it, the game must still start: bodies then use their hand-made light half.
+const simple = await Promise.race([Promise.resolve(lodReady).then(() => true, () => false), new Promise((r) => setTimeout(r, 1500, false))]);
 const OUTFITS = { stormbinder, bonesinger, glasswright, tidecaller }, cache = new Map(), TAU = Math.PI * 2, still = { x: 0, z: 0, gust: 0 };
 
 // A skeleton whose matrices are written directly, in the character's own space.
@@ -22,7 +23,7 @@ function plan(classId, tier) { // the drawn shape is shared by everyone wearing 
   // Everything is built twice, full and light, into one buffer. Shadows, mirrors and far-off partners draw the light half.
   function sculpt(detail) { const S = new Sculpt(classId.length * 7 + tier, detail), specs = [], made = O.build({ S, J, K: kit(S, J), tier, cloth(spec) { specs.push(spec); return S.sheet(createSheet(spec, probe)); } }), arm = (f) => { if (!f) return null; const W = new Sculpt(3, detail < 0.6 ? detail : 1); const ends = f(W, tier); return { g: W.finish({ occlude: false }), ends }; }; return { S, specs, g: S.finish(), w: arm(made.weapon), o: arm(made.offhand) }; }
   const hi = sculpt(0.72), lo = sculpt(0.33), S = hi.S, specs = hi.specs, pair = (a, b) => { if (!a) return null; // four index lists over one set of points: full, light, for a partner close by, and for shadows and mirrors
-    const mid = lighter(a, 0.5, { error: 0.012 }), thin = lighter(b, 0.5, { error: 0.03, sloppy: true }), na = a.attributes.position.count, lists = [[a, 0], [b, na], [mid, 0], [thin, na]], g = mergeGeometries([a, b]), all = []; g.lod = []; for (const [q, off] of lists) { g.lod.push(all.length, q.index.count); for (const i of q.index.array) all.push(i + off); }
+    const mid = simple ? lighter(a, 0.5, { error: 0.012 }) : a, thin = simple ? lighter(b, 0.5, { error: 0.03, sloppy: true }) : b, na = a.attributes.position.count, lists = [[a, 0], [b, na], [mid, 0], [thin, na]], g = mergeGeometries([a, b]), all = []; g.lod = []; for (const [q, off] of lists) { g.lod.push(all.length, q.index.count); for (const i of q.index.array) all.push(i + off); }
     g.setIndex(all); g.userData.noLod = true; g.free = g.dispose; g.dispose = () => {}; return g; }, body = pair(hi.g, lo.g), weapon = pair(hi.w.g, lo.w.g), off = hi.o && pair(hi.o.g, lo.o.g), ends = hi.w.ends || {};
   for (const [g, slot] of [[weapon, 0], [off, 1]]) if (g) g.attributes.skinIndex.array.fill(S.bones + slot);
   const out = { J, lefty, specs, starts: S.sheets.map((s) => s.start), bones: S.bones + 2, props: S.props || [], body, weapon, off, ends }; cache.set(key, out); return out;
@@ -32,6 +33,9 @@ function plan(classId, tier) { // the drawn shape is shared by everyone wearing 
 const eye = new THREE.Vector3(), seen = new THREE.Vector3(), NEAR = 9.5, CLOSE = 5;
 const half = (g, i) => g.setDrawRange(g.lod[i * 2], g.lod[i * 2 + 1]);
 function lod(mesh, own) { const g = mesh.geometry; mesh.onBeforeRender = (r, s, cam) => { eye.setFromMatrixPosition(cam.matrixWorld); seen.setFromMatrixPosition(mesh.matrixWorld); if (!(cam.layers.mask & 2)) return half(g, 3); const d = eye.distanceTo(seen); half(g, own(cam) ? (d < NEAR ? 0 : 1) : d < CLOSE ? 2 : 1); }; mesh.onBeforeShadow = () => half(g, 3); return mesh; }
+
+// Shapes one outfit ahead of time, so that putting it on during play costs almost nothing.
+export const prepare = (classId, tier) => { plan(classId, tier); };
 
 export function createModel(game, classId, tier = 1) {
   const p0 = plan(classId, tier), { J } = p0, style = STYLES[classId], rig = createRig(J, { lefty: p0.lefty }), group = new THREE.Group(), turnNode = new THREE.Group(), mat = createSurface(game, classId, tier), skel = new Bones(p0.bones);
