@@ -40,7 +40,8 @@ export function create(game) {
   game.events.on('death', ({ target }) => { if (target.roam) keep('roam'); });
   function drop(e) { e.act = null; e.slot = null; e.reeling = false; e.stagger = 0; e.down2 = true; marks.cancel(e.markId); e.markId = null; e.def.stop?.(e, kit); }
   // A blocked star rings the attacker's arm: ordinary enemies lurch and leave an opening, a god's guard cracks a little.
-  game.events.on('block', ({ target, hit }) => { const e = hit?.source; if (!e?.alive || e.team !== 'enemy' || hit.projectile) return; if (e.isBoss) { e.crack?.(28); return; } if (hit.parryable === false || !e.jolt) return; direction(e, { source: target }); take(e, { weight: 2 }, e.def.heavy ? 0.5 : 1); drop(e); e.stagger = e.elite ? 0.35 : 0.7; });
+  game.events.on('block', ({ target, hit }) => { const e = hit?.source; if (!e?.alive || e.team !== 'enemy' || hit.projectile || e.isBoss || hit.parryable === false || !e.jolt) return; direction(e, { source: target }); take(e, { weight: 1 }, e.def.heavy || e.elite ? 0.4 : 0.8); if (!e.elite) { drop(e); e.stagger = 0.25; } }); // blocking is plain defence: the blow rebounds, nothing more
+
   const register = (e) => { live.push(e); return () => { const i = live.indexOf(e); if (i >= 0) live.splice(i, 1); }; };
   function wave(enc) { const w = enc.waves[enc.at], total = w.reduce((s, g) => s + g.n, 0); let k = 0; const turn = Math.random() * 6; for (const g of w) for (let i = 0; i < g.n; i++, k++) { const a = turn + (k / total) * 6.283, r = total > 1 ? Math.min(enc.r * 0.55, 4 + total * 0.35) : 0; enc.alive.push(spawn(g.type, enc.x + Math.cos(a) * r, enc.z + Math.sin(a) * r, { elite: g.elite, power: g.power })); } }
   function update(dt) {

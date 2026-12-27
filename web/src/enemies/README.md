@@ -2,7 +2,7 @@
 
 `game.enemies.spawn(type, x, z, { path, power, elite, quiet })`. Types: `siege shieldbearer runner husk lanternfox bogknight mirecaller wisp brasshound boss-stag`. `path` makes a raider that attacks buildings and the Heart. `elite` is a bigger mini-boss with five times the health. `power` scales health and damage.
 
-**Rules every attack follows.** A white star 0.35 s before a hit means block or dodge. Blocking it makes the attacker lurch and leaves an opening. Ember rings mean move. At most two enemies attack one player at a time.
+**Rules every attack follows.** A white star 0.35 s before a hit means block or dodge. Blocking is plain defence: the attacker's arm rebounds for a quarter of a second, no more. Bosses and champions shrug it off. Ember rings mean move. At most two enemies attack one player at a time.
 
 | Enemy | Teaches |
 |---|---|
