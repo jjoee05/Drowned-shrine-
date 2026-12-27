@@ -59,9 +59,9 @@ export function createField(L) {
   // Grid bounds
   let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const a of A) { x0 = Math.min(x0, a.x - a.r); x1 = Math.max(x1, a.x + a.r); z0 = Math.min(z0, a.z - a.r); z1 = Math.max(z1, a.z + a.r); }
   const pad = L.style === 'hall' ? 12 : 56, nx = Math.ceil((x1 - x0 + pad * 2) / 48) * 48, nz = Math.ceil((z1 - z0 + pad * 2) / 48) * 48; x0 = Math.floor((x0 + x1) / 2 - nx / 2); z0 = Math.floor((z0 + z1) / 2 - nz / 2);
-  const vx = nx + 1, vz = nz + 1, H = new Float32Array(vx * vz), info = new Float32Array(vx * vz * 4); // info: path, wet, grass, edge distance
+  const vx = nx + 1, vz = nz + 1, H = new Float32Array(vx * vz), info = new Float32Array(vx * vz * 4), done = new Uint8Array(vx * vz); // info: path, wet, grass, edge distance
   const E = EDGE[L.style];
-  for (let j = 0; j < vz; j++) for (let i = 0; i < vx; i++) {
+  function cell(i, j) {
     const x = x0 + i, z = z0 + j; let m = 1e9, path = 0, flat = 0;
     const ds = []; for (const a of A) { const d = Math.hypot(x - a.x, z - a.z) - a.r; ds.push(a.flat && d < -1 ? d - 6 : d, a.y); m = Math.min(m, d); if (a.flat) flat = Math.max(flat, 1 - sm(-2.5, 0, d)); }
     for (const k of links) { onLink(k, x, z); if (q.t > k.t0 * 0.3 && q.t < 1) ds.push(q.d, linkY(k, q.t)); else ds.push(q.d + 3, linkY(k, q.t)); m = Math.min(m, q.d); if (!k.boards || q.t < k.t0 + 0.02 || q.t > k.t1 - 0.02) path = Math.max(path, 1 - sm(k.w * 0.35, k.w * 0.95, q.side + (noise(x * 0.5, z * 0.5, seed) - 0.5) * 1.4)); }
@@ -70,6 +70,12 @@ export function createField(L) {
     let h = d > 0 ? E(x, z, d, y, W, seed) : y; h += roll;
     for (const k of links) if (k.boards) { onLink(k, x, z); const g = sm(k.t0 + 1 / k.len, k.t0 + 4 / k.len, q.t) * sm(k.t1 - 1 / k.len, k.t1 - 4 / k.len, q.t) * sm(k.w + 6, k.w + 1.5, q.side); if (g > 0) { let inA = 1e9; for (const a of A) inA = Math.min(inA, Math.hypot(x - a.x, z - a.z) - a.r); h = mix(h, Math.min(h, W - 0.75 - 0.3 * noise(x * 0.3, z * 0.3, 4)), g * sm(-0.8, 1.2, inA)); } }
     const o = j * vx + i; H[o] = h; info[o * 4] = path; info[o * 4 + 3] = m;
+  }
+  // Every fourth point first. Between four points that are all far from any road, blending is enough; near roads every metre is worked out.
+  const C = 4; for (let j = 0; j < vz; j += C) for (let i = 0; i < vx; i += C) cell(i, j);
+  for (let j = 0; j < nz; j += C) for (let i = 0; i < nx; i += C) {
+    const o = [j * vx + i, j * vx + i + C, (j + C) * vx + i, (j + C) * vx + i + C], far = o.every((k) => info[k * 4 + 3] > 15);
+    for (let b = 0; b <= C; b++) for (let a = 0; a <= C; a++) { if ((a === 0 || a === C) && (b === 0 || b === C)) continue; if ((a === C && i + C < nx) || (b === C && j + C < nz)) { if (far) continue; } const k = (j + b) * vx + i + a; if (!far) { if (!done[k]) { done[k] = 1; cell(i + a, j + b); } continue; } if (done[k]) continue; const u = a / C, v = b / C, w = [(1 - u) * (1 - v), u * (1 - v), (1 - u) * v, u * v]; H[k] = info[k * 4 + 3] = 0; for (let q = 0; q < 4; q++) { H[k] += H[o[q]] * w[q]; info[k * 4 + 3] += info[o[q] * 4 + 3] * w[q]; } }
   }
   const at = (i, j) => H[Math.min(vz - 1, Math.max(0, j)) * vx + Math.min(vx - 1, Math.max(0, i))];
   for (let j = 0; j < vz; j++) for (let i = 0; i < vx; i++) {

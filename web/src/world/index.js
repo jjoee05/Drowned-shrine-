@@ -5,6 +5,7 @@ import { levels } from './levels.js';
 import { createField } from './field.js';
 import { fieldTexture, fieldUniforms, normalTexture, terrainMaterial, buildTerrain } from './terrain.js';
 import { buildGrass } from './grass.js';
+import { refineTextures } from './textures.js';
 import { createEnv } from './env.js';
 import { U, clearBin, keep } from './shared.js';
 import { dress } from './places/index.js';
@@ -18,7 +19,7 @@ export function create(game) {
   // For cameras: how far along from -> to the view stays clear of ground and walls, 0..1. Cheap: 14 height lookups.
   api.clear = (from, to, gap = 0.45) => { for (let i = 1; i <= 14; i++) { const t = i / 14, y = from.y + (to.y - from.y) * t; if (api.heightAt(from.x + (to.x - from.x) * t, from.z + (to.z - from.z) * t) + gap > y) return Math.max(0.12, (i - 1) / 14); } return 1; };
   // Colliders are looked up by cell, so a level can have hundreds. Anything pushed onto colliders[] later by another module is found too.
-  let seen = 0; const loose = [];
+  let seen = 0, seenHome = false; const loose = [];
   function index() { for (; seen < api.colliders.length; seen++) { const c = api.colliders[seen], e = (c.r || Math.hypot(c.hx, c.hz)) + 2.2; if (e > 14) { loose.push(c); continue; } for (let i = Math.floor((c.x - e) / CELL); i <= Math.floor((c.x + e) / CELL); i++) for (let j = Math.floor((c.z - e) / CELL); j <= Math.floor((c.z + e) / CELL); j++) { const k = key(i + 2048, j + 2048); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(c); } } }
   function push(c, pos, r) {
     if (c.off || (c.top !== undefined && pos.y > c.top)) return; const dx = pos.x - c.x, dz = pos.z - c.z;
@@ -40,7 +41,7 @@ export function create(game) {
   const far = []; let at = 0;
   function cull(all) { const n = all ? far.length : Math.min(far.length, 40), a = game.players[0].pos, b = game.players[1].pos; for (let i = 0; i < n; i++) { const m = far[at = (at + 1) % far.length], c = m.userData.mid, d = Math.min(Math.hypot(c.x - a.x, c.z - a.z), Math.hypot(c.x - b.x, c.z - b.z)) - c.w; m.visible = d < m.userData.reach + (m.visible ? 6 : 0) && (m.userData.from === undefined || d >= m.userData.from + (m.visible ? 0 : 6)); } }
   api.load = (id) => {
-    api.unload(); const L = api.level = levels[id]; F = api.field = createField(L); F.noReflect = (o) => game.render?.noReflect?.(o) || o; const freed = L.kind === 'home' ? game.save.data.bossesDone.length : 0, water = L.water - Math.min(1.2, freed * 0.55); api.waterLevel = water; U.uWake.value = 0; spots.length = 0; spot = 0; for (const h of U.uHeal.value) h.set(0, 0, 0, 0);
+    api.unload(); const L = api.level = levels[id]; F = api.field = createField(L); F.sharp = game.test || seenHome; seenHome = true; F.noReflect = (o) => game.render?.noReflect?.(o) || o; const freed = L.kind === 'home' ? game.save.data.bossesDone.length : 0, water = L.water - Math.min(1.2, freed * 0.55); api.waterLevel = water; U.uWake.value = 0; spots.length = 0; spot = 0; for (const h of U.uHeal.value) h.set(0, 0, 0, 0);
     game.render?.setMood?.(L.mood, 0); env.build(root, L);
     F.level = water; const ctx = { game, api, root, F, L: water === L.water ? L : { ...L, water }, U, fu: fieldUniforms(F, fieldTexture(F)), colliders: api.colliders, live, env };
     const look = dress.look(ctx); look.normals = ctx.normals = normalTexture(F); buildTerrain(F, terrainMaterial(F, ctx.fu, look), root); dress.build(ctx);
@@ -53,7 +54,7 @@ export function create(game) {
   api.unload = () => { for (const l of live) l.dispose?.(); live.length = 0; root.traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); root.clear(); clearBin(); far.length = 0; api.colliders.length = 0; grid.clear(); loose.length = 0; seen = 0; };
   api.update = (dt) => {
     const t = game.time; U.uTime.value = t; const a = 0.64 + Math.sin(t * 0.05) * 0.5, g = 0.5 + 0.3 * Math.sin(t * 0.31) + 0.2 * Math.sin(t * 0.83 + 1); wind.x = Math.cos(a); wind.z = Math.sin(a); wind.gust = g; U.uWind.value.set(wind.x, wind.z, g, 0);
-    U.uP0.value.copy(game.players[0].pos); U.uP1.value.copy(game.players[1].pos); env.update(); grow(dt); cull(); for (const l of live) l.update?.(dt, t);
+    U.uP0.value.copy(game.players[0].pos); U.uP1.value.copy(game.players[1].pos); env.update(); grow(dt); cull(); refineTextures(4); for (const l of live) l.update?.(dt, t);
   };
   return api;
 }
