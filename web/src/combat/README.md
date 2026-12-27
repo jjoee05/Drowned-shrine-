@@ -37,7 +37,7 @@ Ready-made big hits, for combat's own files: `S.blows.smite splash gate shatter 
 
 ## Block (there is no parry)
 
-Hold LB: `p.blocking` is true, hits from the front do 20% (45% from ember marks and charges) and cost stamina. Holding it also drains 23 stamina a second (a full bar lasts about 4 s), raising it costs 7, and stamina does not come back while it is up or for 0.7 s after. Empty stamina breaks it, leaves you reeling and keeps it down for 3 s (`p.guardWait`). `block:break` has `hit: null` when it simply ran out. `damage()` returns `'block'`. Events: `block { target, hit, cost }`, `block:break { target, hit }`. The state is still named `parry` so its pose keeps working. `'parry'` never fires for players now.
+Hold LB: `p.blocking` is true, hits from the front do 20% (orange blows break it at once and 72% gets through: dodge those) and cost stamina. Holding it also drains 23 stamina a second (a full bar lasts about 4 s), raising it costs 7, and stamina does not come back while it is up or for 0.7 s after. Empty stamina breaks it, leaves you reeling and keeps it down for 3 s (`p.guardWait`). `block:break` has `hit: null` when it simply ran out. `damage()` returns `'block'`. Events: `block { target, hit, cost }`, `block:break { target, hit }`. The state is still named `parry` so its pose keeps working. `'parry'` never fires for players now.
 
 ## How fighting works
 
