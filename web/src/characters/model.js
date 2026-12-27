@@ -18,14 +18,17 @@ function plan(classId, tier) { // the drawn shape is shared by everyone wearing 
   const key = classId + tier; if (cache.has(key)) return cache.get(key); const O = OUTFITS[classId], J = joints(O.proportions), lefty = !!STYLES[classId].float, S = new Sculpt(classId.length * 7 + tier), specs = [], probe = createRig(J, { lefty });
   const made = O.build({ S, J, K: kit(S, J), tier, cloth(spec) { specs.push(spec); return S.sheet(createSheet(spec, probe)); } }), keep = (g) => { g.free = g.dispose; g.dispose = () => {}; return g; };
   const body = keep(S.finish()), W = new Sculpt(3), ends = made.weapon(W, tier) || {}, weapon = keep(W.finish({ occlude: false })); let off = null; if (made.offhand) { const V = new Sculpt(4); made.offhand(V, tier); off = keep(V.finish({ occlude: false })); }
-  const out = { J, lefty, specs, starts: S.sheets.map((s) => s.start), bones: S.bones, props: S.props || [], body, weapon, off, ends }; cache.set(key, out); return out;
+  for (const [g, slot] of [[weapon, 0], [off, 1]]) if (g) g.attributes.skinIndex.array.fill(S.bones + slot);
+  const out = { J, lefty, specs, starts: S.sheets.map((s) => s.start), bones: S.bones + 2, props: S.props || [], body, weapon, off, ends }; cache.set(key, out); return out;
 }
 
 export function createModel(game, classId, tier = 1) {
   const p0 = plan(classId, tier), { J } = p0, style = STYLES[classId], rig = createRig(J, { lefty: p0.lefty }), group = new THREE.Group(), turnNode = new THREE.Group(), mat = createSurface(game, classId), skel = new Bones(p0.bones);
   const body = new THREE.SkinnedMesh(p0.body, mat); body.bindMode = THREE.DetachedBindMode; body.bind(skel, new THREE.Matrix4()); body.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1.1, 0), 2.2); body.castShadow = body.receiveShadow = true; body.name = 'body';
   const socket = (n) => { const o = new THREE.Object3D(); o.name = n; turnNode.add(o); return o; }, mainNode = socket('main'), offNode = socket('off'), sockets = { weapon: new THREE.Object3D(), hand: socket('hand'), chest: socket('chest'), head: socket('head'), grip: mainNode, offhand: offNode };
-  const weapon = new THREE.Mesh(p0.weapon, mat); weapon.castShadow = weapon.receiveShadow = true; mainNode.add(weapon); sockets.weapon.position.y = p0.ends.tip || 1; mainNode.add(sockets.weapon); let offMesh = null; if (p0.off) { offMesh = new THREE.Mesh(p0.off, mat); offMesh.castShadow = offMesh.receiveShadow = true; offNode.add(offMesh); }
+  // Weapons are their own meshes on the last two bones, so everything shares one shader.
+  const hold = (geo, slot) => { const o = new THREE.SkinnedMesh(geo, mat); o.bindMode = THREE.DetachedBindMode; o.bind(skel, new THREE.Matrix4()); o.boundingSphere = body.boundingSphere; o.castShadow = o.receiveShadow = true; o.name = slot ? 'offhand' : 'weapon'; turnNode.add(o); return o; }, wb = p0.bones - 2, weapon = hold(p0.weapon, 0), offMesh = p0.off ? hold(p0.off, 1) : null;
+  sockets.weapon.position.y = p0.ends.tip || 1; mainNode.add(sockets.weapon);
   turnNode.add(body); group.add(turnNode);
   const cloths = p0.specs.map((s, i) => ({ sheet: createSheet(s, rig), start: p0.starts[i] })), P = blank(), shown = blank(), from = blank(), stand = set(blank(), style.stance), guard = set(blank(), { ...style.stance, ...style.guard }), base = blank();
   const m = { group, rig, body, weapon, sockets, material: mat, classId, tier, time: Math.random() * 40, speed: 0, phase: 0, strideLen: 3, fall: 0, power: 0, guard: 0, vec: new THREE.Vector3(), quat: new THREE.Quaternion(), euler: new THREE.Euler(), parts: p0 };
@@ -50,7 +53,7 @@ export function createModel(game, classId, tier = 1) {
     const total = yaw + shown.spin, wind = game.world?.wind || (still.x = 0.75, still.z = 0.5, still.gust = Math.max(0, Math.sin(now * 0.7)) * 0.5, still); root.s = Math.sin(total); root.c = Math.cos(total); const arr = skel.boneMatrices;
     for (let i = 0; i < NB; i++) { M.compose(rig.pos[i], rig.quat[i], one); M2.makeTranslation(-rig.rest[i].x, -rig.rest[i].y, -rig.rest[i].z); M.multiply(M2).toArray(arr, i * 16); }
     const floor = p?.grounded === false ? -1e3 : y; for (const c of cloths) { c.sheet.step(dt, root, wind, m.time, floor, m.power > 0.35 ? (m.power - 0.35) * (c.sheet.spec.lift ?? 1) : 0); c.sheet.matrices(arr, c.start); }
-    m.animate?.(m, dt); skel.fresh = true;
+    M.compose(rig.pos[B.main], rig.quat[B.main], one).toArray(arr, wb * 16); M.compose(rig.pos[B.off], rig.quat[B.off], one).toArray(arr, wb * 16 + 16); m.animate?.(m, dt); skel.fresh = true;
     const at = (o, i) => { o.position.copy(rig.pos[i]); o.quaternion.copy(rig.quat[i]); }; at(mainNode, B.main); at(offNode, B.off); at(sockets.hand, B[p0.lefty ? 'handR' : 'handL']); at(sockets.chest, B.chest); at(sockets.head, B.head);
   }
   // Puts each foot on the ground under it, and lowers the hips so the lower leg can reach.

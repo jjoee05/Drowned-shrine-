@@ -2,39 +2,19 @@
 // cloth, leather, metal, bone, skin, hair or crystal, all from the same shared textures as the world. One draw call per body.
 // Per-vertex data: aSurf = kind, occlusion, glow, wear.   aEmb = position inside an embroidered pattern, and which pattern (0 none, 1 band, 2 emblem).
 import * as THREE from 'three';
+import { patterns } from './patterns.js';
 import { GLOW, MAGIC, PALETTE } from '../core/art.js';
 export const KIND = { cloth: 0, leather: 1, metal: 2, bone: 3, skin: 4, hair: 5, crystal: 6, fur: 7 };
-export const STYLE = { stormbinder: 0, bonesinger: 1, glasswright: 2, tidecaller: 3 };
-
-const PATTERNS = /* glsl */`
-float ln(float d,float w){ float aa=fwidth(d)+.012; return smoothstep(w+aa,w-aa*.3,abs(d)); }
-float arc(vec2 p,vec2 c,float r,float w){ return ln(length(p-c)-r,w); }
-float seg(vec2 p,vec2 a,vec2 b,float w){ vec2 q=p-a,e=b-a; return ln(length(q-e*clamp(dot(q,e)/dot(e,e),0.,1.)),w); }
-// x: thread, y: the part of it that can glow
-vec2 band(vec2 q,int st){ float t=0.,g=0.; float edge=max(ln(abs(q.y)-.86,.06),ln(abs(q.y)-.68,.025)); float x=q.x;
-  if(st==0){ float z=abs(fract(x*.42)-.5)*2.; float k=q.y*.95-(z*1.0-.5); t=max(ln(k,.10),ln(k-.32,.04)*step(abs(q.y),.6)); g=ln(k,.05); }
-  else if(st==1){ float s=sin(x*2.6)*.45; t=max(ln(q.y-s,.085),ln(q.y+s,.085)); vec2 c=vec2((fract(x*2.6/3.1416)-.5)*3.1416/2.6,q.y); g=smoothstep(.17,.09,length(c)); t=max(t,ln(length(c)-.2,.03)); }
-  else if(st==2){ float f=fract(x*.8)*2.-1.; float up=q.y*.5+.5; t=max(ln(up-abs(f),.06),ln(up*.6-abs(f)+.05,.03)); g=smoothstep(.0,.08,up*.42-abs(f)-.08)*step(up,.8); }
-  else { for(int i=-1;i<=1;i++){ vec2 c=vec2((floor(x*.72)+.5+float(i))/.72,-.72); float r=length(q-c); if(r<1.38) t=max(t,max(ln(r-1.25,.075),max(ln(r-.88,.05),ln(r-.5,.05)))); } g=ln(q.y+.72,.03); }
-  return vec2(max(edge,t*step(abs(q.y),.7)),g*step(abs(q.y),.66)); }
-vec2 emblem(vec2 p,int st){ vec2 a=vec2(abs(p.x),p.y); float t=0.,g=0.,r=length(p),an=atan(p.x,p.y);
-  if(st==0){ float gap=step(.16,abs(fract(an/6.2832*3.+.12)-.5)); t=max(ln(r-.86,.045)*gap,ln(r-.66,.022)*step(.22,abs(fract(an/6.2832*3.-.1)-.5))); float bolt=max(seg(p,vec2(.16,.98),vec2(-.13,.12),.045),max(seg(p,vec2(-.13,.12),vec2(.13,.04),.04),seg(p,vec2(.13,.04),vec2(-.12,-.98),.045))); g=bolt; t=max(t,bolt); for(int i=0;i<8;i++){ float b=float(i)*.7854; t=max(t,seg(p,vec2(sin(b),cos(b))*.42,vec2(sin(b),cos(b))*.55,.028)); } }
-  else if(st==1){ t=max(t,seg(a,vec2(.0,-.78),vec2(.13,-.42),.035)); t=max(t,seg(a,vec2(.13,-.42),vec2(.19,-.12),.035)); t=max(t,seg(a,vec2(.19,-.12),vec2(.07,.02),.03)); t=max(t,seg(a,vec2(.19,-.12),vec2(.40,-.02),.03));
-    t=max(t,arc(a,vec2(.04,.52),.50,.04)*step(.02,a.x)*step(a.y,.62)); t=max(t,seg(a,vec2(.44,.22),vec2(.80,.30),.03)); t=max(t,seg(a,vec2(.52,.38),vec2(.74,.72),.03)); t=max(t,seg(a,vec2(.30,.10),vec2(.26,.52),.028)); t=max(t,seg(a,vec2(.53,.6),vec2(.44,.94),.03)); g=max(ln(length(a-vec2(.10,-.2))-.02,.03),max(arc(p,vec2(0.,.55),.16,.03),smoothstep(.07,.03,length(p-vec2(0.,.55))))); t=max(t,g); }
-  else if(st==2){ float s=6.2832/6., b=mod(an+s*.5,s)-s*.5; vec2 k=vec2(sin(b),cos(b))*r; k.x=abs(k.x); t=max(ln(k.y-.84,.03),seg(k,vec2(0.,.0),vec2(.485,.84),.022)); t=max(t,seg(k,vec2(0.,.84),vec2(.27,.46),.022)); t=max(t,seg(k,vec2(0.,.3),vec2(.27,.46),.025)); g=smoothstep(.0,.03,.17-abs(k.x)*1.7-abs(k.y-.56)*.62); t=max(t,ln(.17-abs(k.x)*1.7-abs(k.y-.56)*.62,.02)); }
-  else { float m=max(smoothstep(.62,.59,r)*smoothstep(.50,.53,length(p-vec2(.17,.14))),0.); g=m; t=ln(r-.9,.035); for(int i=0;i<3;i++){ float y=-.30-float(i)*.2; t=max(t,ln(p.y-y-.055*sin(p.x*9.+float(i)*2.),.026)*step(r,.84)*step(.0,.02-m)); } }
-  return vec2(t,g); }
-`;
 
 export function createSurface(game, classId) {
-  const R = game.render, m = R.material('cloth', { space: 'local', vertexColors: true, color: 0xffffff, unique: true, envMapIntensity: 1 }), tex = (k) => R.material(k, { space: 'local' }).userData.uniforms, brass = tex('brass'), bone = tex('bone'), magic = MAGIC[classId];
-  const u = { chBrassA: brass.texA, chBrassB: brass.texB, chBoneA: bone.texA, chBoneB: bone.texB, chThread: { value: new THREE.Color(PALETTE.bone) }, chGlow: { value: new THREE.Color(magic.edge) }, chCore: { value: new THREE.Color(magic.core) }, chStyle: { value: STYLE[classId] }, chPulse: { value: 0 }, chFlash: { value: 0 }, chTime: { value: 0 }, chSky: { value: new THREE.Color(PALETTE.moon) } };
+  const R = game.render, m = R.material('cloth', { space: 'local', vertexColors: true, color: 0xffffff, unique: true, envMapIntensity: 1 }), tex = (k) => R.material(k, { space: 'local' }).userData.uniforms, brass = tex('brass'), bone = tex('bone'), magic = MAGIC[classId], sewn = patterns(classId);
+  const u = { chBrassA: brass.texA, chBrassB: brass.texB, chBoneA: bone.texA, chBoneB: bone.texB, chThread: { value: new THREE.Color(PALETTE.bone) }, chGlow: { value: new THREE.Color(magic.edge) }, chCore: { value: new THREE.Color(magic.core) }, chBand: { value: sewn.band }, chEmblem: { value: sewn.emblem }, chPeriod: { value: 1 / sewn.period }, chPulse: { value: 0 }, chFlash: { value: 0 }, chTime: { value: 0 }, chSky: { value: new THREE.Color(PALETTE.moon) } };
   const base = m.onBeforeCompile, key = m.customProgramCacheKey();
   m.onBeforeCompile = (s, r) => {
     base(s, r); Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aSurf; attribute vec3 aEmb; varying vec4 vSurf; varying vec3 vEmb;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurf=aSurf; vEmb=aEmb;');
     let f = s.fragmentShader;
-    f = f.replace('#include <common>', `#include <common>\nvarying vec4 vSurf; varying vec3 vEmb; uniform sampler2D chBrassA, chBrassB, chBoneA, chBoneB; uniform vec3 chThread, chGlow, chCore, chSky; uniform float chPulse, chFlash, chTime; float kLum=.028, kMetal=0., chWear=0.; uniform int chStyle; int sk=0; vec2 chPat=vec2(0.); vec3 chIr=vec3(0.); ${PATTERNS}`);
+    f = f.replace('#include <common>', `#include <common>\nvarying vec4 vSurf; varying vec3 vEmb; uniform sampler2D chBrassA, chBrassB, chBoneA, chBoneB; uniform vec3 chThread, chGlow, chCore, chSky; uniform float chPulse, chFlash, chTime; float kLum=.028, kMetal=0., chWear=0.; uniform sampler2D chBand, chEmblem; uniform float chPeriod; int sk=0; vec2 chPat=vec2(0.); vec3 chIr=vec3(0.);`);
     f = f.replace('tri(texA,texB,p,n,tile,a,b,tGrad);', `sk=int(vSurf.x+.5);
       if(sk==1||sk==2){ tri(chBrassA,chBrassB,p,n,sk==1?.36:.75,a,b,tGrad); if(sk==1){ a.rgb=vec3(.72+.34*a.a); kLum=.78; tGrad*=.55; b.b=.52+.3*b.b; } else { kLum=.30; kMetal=1.; tGrad*=.5; } }
       else if(sk==3||sk==4){ tri(chBoneA,chBoneB,p,n,sk==3?.62:1.6,a,b,tGrad); kLum=.52; if(sk==4){ a.rgb=mix(vec3(.72),a.rgb,.18); kLum=.5; tGrad*=.12; b.b=.56; b.a=1.; } }
@@ -44,7 +24,7 @@ export function createSurface(game, classId) {
     f = f.replace('/meanLum', '/kLum').replace('tMetal*=metalK*', 'tMetal*=kMetal*')
       .replace('#include <color_fragment>', `
       { vec3 vc=vColor; float n1=atmNoise(vTP.xy*34.+vTP.z*21.), n2=atmNoise(vTP.zy*110.); chWear=smoothstep(.55,.95,vSurf.w+(n1*.6+n2*.4-.5)*.7);
-        if(vEmb.z>.5&&sk!=5&&sk!=7){ chPat=vEmb.z>1.5?emblem(vEmb.xy,chStyle):band(vEmb.xy,chStyle); chPat.x*=.62+.5*n2; vec3 th=chThread*(.75+.4*n2); vc=mix(vc,th/max(diffuseColor.rgb,vec3(.35)),clamp(chPat.x,0.,1.)*.9); tRough=mix(tRough,.5,chPat.x*.6); }
+        if(vEmb.z>.5&&sk!=5&&sk!=7){ chPat=vEmb.z>1.5?texture2D(chEmblem,vEmb.xy/2.1+.5).rg:texture2D(chBand,vec2(vEmb.x*chPeriod,vEmb.y/2.2+.5)).rg*step(abs(vEmb.y),1.05); chPat.x*=.62+.5*n2; vec3 th=chThread*(.75+.4*n2); vc=mix(vc,th/max(diffuseColor.rgb,vec3(.35)),clamp(chPat.x,0.,1.)*.9); tRough=mix(tRough,.5,chPat.x*.6); }
         if(sk==2) vc=mix(vc,vc*1.5+.05,chWear*.7); else if(sk<2) vc=mix(vc,vc*1.55+vec3(.035,.03,.024),chWear*.65); else if(sk==3) vc=mix(vc,vc*1.2,chWear);
         diffuseColor.rgb*=vc; tAO*=vSurf.y; }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
