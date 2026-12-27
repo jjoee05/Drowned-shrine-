@@ -9,7 +9,7 @@ export const WEAPONS = {
   glasswright: { type: 'glass', color: 'glasswright', burst: 'glass', moves: combo( // twin blades: close, two cuts per swing
     { dmg: 7, twin: true, reach: 2.2, arc: 1.2, lunge: 1.2, tilt: 0.6 }, { dmg: 7, twin: true, reach: 2.2, arc: 1.2, lunge: 1.2, tilt: -0.6, flip: true }, { dmg: 12, twin: true, reach: 2.5, arc: 1.9, lunge: 1.8, tilt: 0.1, knock: 4 }, { dmg: 21, twin: true, reach: 2.6, arc: 1.4, lunge: 3.2, tilt: 0.8, knock: 6 }) },
   tidecaller: { type: 'tide', color: 'tidecaller', burst: 'tide', soaks: true, moves: combo( // water whip: longest reach, light hits, soaks
-    { dmg: 10, reach: 4.3, arc: 0.9, lunge: 0.2, whip: 1 }, { dmg: 10, reach: 4.3, arc: 0.9, lunge: 0.2, whip: -1 }, { dmg: 17, reach: 4.8, arc: 1.5, lunge: 0.2, whip: 1, knock: -4 }, { dmg: 36, reach: 5.2, arc: 0.8, lunge: 0.4, whip: 0, knock: 8, ground: true }) },
+    { dmg: 11, reach: 4.3, arc: 0.9, lunge: 0.2, whip: 1 }, { dmg: 11, reach: 4.3, arc: 0.9, lunge: 0.2, whip: -1 }, { dmg: 19, reach: 4.8, arc: 1.5, lunge: 0.2, whip: 1, knock: -4 }, { dmg: 36, reach: 5.2, arc: 0.8, lunge: 0.4, whip: 0, knock: 8, ground: true }) },
 };
 
 // Moves that grow out of other moves. The animation is the named state; the numbers change.

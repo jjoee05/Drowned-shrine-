@@ -36,10 +36,10 @@ const A = {
   // buildings, by id and by shape
   bolt: p('M20 58L26 26H38L44 58M22 46H42') + p('M36 4L28 16H37L30 26'), wall: p('M6 56V34L16 22L26 34V56M22 56V28L32 14L42 28V56M38 56V34L48 22L58 34V56'), frost: p('M32 6V58M10 19L54 45M54 19L10 45M24 10L32 18L40 10M24 54L32 46L40 54'),
   mirror: p('M20 6H46L52 32L42 58H16L12 30Z') + p('M22 44L42 18', 'opacity=".7"'), ember: p('M32 6C36 20 50 26 48 42C46 54 38 58 32 58C24 58 16 52 16 42C16 34 22 32 24 24C28 28 30 30 30 34C34 28 34 16 32 6Z'), ward: p('M14 44C20 38 18 30 19 22C20 12 26 8 32 8C38 8 44 12 45 22C46 30 44 38 50 44Z') + p('M10 54C22 48 42 48 54 54', 'opacity=".7"'),
-  kennel: p('M6 32L32 8L58 32M14 26V56H50V26') + f('M32 34c-7 0-8 8-8 22h16c0-14-1-22-8-22z'), lantern: p('M22 18H42L48 46H16ZM26 18C26 6 38 6 38 18M14 54H50') + f('M32 26l6 8-6 8-6-8z'), hammer: p('M14 22L30 8L42 20L28 34ZM34 28L56 52'),
+  cannon: p('M10 46L42 18L52 28L22 54') + p('M46 12L58 24') + p('M8 58H44', 'opacity=".7"') + f('M20 48m-6 0a6 6 0 1 0 12 0a6 6 0 1 0-12 0'), kennel: p('M6 32L32 8L58 32M14 26V56H50V26') + f('M32 34c-7 0-8 8-8 22h16c0-14-1-22-8-22z'), lantern: p('M22 18H42L48 46H16ZM26 18C26 6 38 6 38 18M14 54H50') + f('M32 26l6 8-6 8-6-8z'), hammer: p('M14 22L30 8L42 20L28 34ZM34 28L56 52'),
 };
 export const icon = (name, cls) => svg(A[name] || A.relic, cls);
-const HINTS = [[/bolt|spire/i, 'bolt'], [/wall|root/i, 'wall'], [/frost|font/i, 'frost'], [/mirror|totem/i, 'mirror'], [/ember|trap/i, 'ember'], [/bell|ward/i, 'ward'], [/spirit|kennel/i, 'kennel'], [/mend|lantern/i, 'lantern']];
+const HINTS = [[/cannon/i, 'cannon'], [/bolt|spire/i, 'bolt'], [/wall|root/i, 'wall'], [/frost|font/i, 'frost'], [/mirror|totem/i, 'mirror'], [/ember|trap/i, 'ember'], [/bell|ward/i, 'ward'], [/spirit|kennel/i, 'kennel'], [/mend|lantern/i, 'lantern']];
 export const buildingIcon = (id, name = '') => icon(A[id] && id !== 'heart' ? id : HINTS.find(([r]) => r.test(id + ' ' + name))?.[1] || 'hammer');
 
 // Buttons. Controller faces are drawn; the keyboard shows the key.
