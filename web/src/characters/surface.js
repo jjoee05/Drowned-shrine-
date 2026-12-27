@@ -20,19 +20,19 @@ export function createSurface(game, classId) {
       else if(sk==3||sk==4){ tri(chBoneA,chBoneB,p,n,sk==3?.62:1.6,a,b,tGrad); kLum=.52; if(sk==4){ a.rgb=mix(vec3(.72),a.rgb,.18); kLum=.5; tGrad*=.12; b.b=.56; b.a=1.; } }
       else if(sk==5||sk==7){ float hs=atmNoise(vec2(vEmb.x*(sk==5?230.:150.),vEmb.y*3.))*.65+atmNoise(vec2(vEmb.x*70.,vEmb.y*1.5+9.))*.5; a=vec4(vec3(sqrt(.30+.85*hs)),hs); b=vec4(.5,.5,sk==5?.46+.25*hs:.92,.6+.5*hs); kLum=.86; tGrad=vec3(0.); }
       else if(sk==6){ a=vec4(vec3(.7),.5); b=vec4(.5,.5,.07,1.); kLum=.49; tGrad=vec3(0.); }
-      else { tri(texA,texB,p,n,tile*.62,a,b,tGrad); tGrad*=.8; }`);
+      else { tri(texA,texB,p,n,tile*.40,a,b,tGrad); tGrad*=.42; float cr=atmNoise(vTP.xy*vec2(9.,5.)+vTP.z*7.), cs=atmNoise(vTP.zy*vec2(23.,9.)+vTP.x*17.); a.rgb*=.90+.16*cr+.06*cs; }`);
     f = f.replace('/meanLum', '/kLum').replace('tMetal*=metalK*', 'tMetal*=kMetal*')
       .replace('#include <color_fragment>', `
       { vec3 vc=vColor; float n1=atmNoise(vTP.xy*34.+vTP.z*21.), n2=atmNoise(vTP.zy*110.); chWear=smoothstep(.55,.95,vSurf.w+(n1*.6+n2*.4-.5)*.7);
         if(vEmb.z>.5&&sk!=5&&sk!=7){ chPat=vEmb.z>1.5?texture2D(chEmblem,vEmb.xy/2.1+.5).rg:texture2D(chBand,vec2(vEmb.x*chPeriod,vEmb.y/2.2+.5)).rg*step(abs(vEmb.y),1.05); chPat.x*=.62+.5*n2; vec3 th=chThread*(.75+.4*n2); vc=mix(vc,th/max(diffuseColor.rgb,vec3(.35)),clamp(chPat.x,0.,1.)*.9); tRough=mix(tRough,.5,chPat.x*.6); }
-        if(sk==2) vc=mix(vc,vc*1.5+.05,chWear*.7); else if(sk<2) vc=mix(vc,vc*1.55+vec3(.035,.03,.024),chWear*.65); else if(sk==3) vc=mix(vc,vc*1.2,chWear);
+        if(sk==2) vc=mix(vc,vc*1.5+.05,chWear*.7); else if(sk<2) vc=mix(vc,vc*1.6+vec3(.03,.026,.02),chWear*.6); else if(sk==3) vc=mix(vc,vc*1.2,chWear);
         diffuseColor.rgb*=vc; tAO*=vSurf.y; }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
       { vec3 cv=normalize(vViewPosition), cn=normalize(vNormal); float fr=1.-clamp(dot(cn,cv),0.,1.), beat=.82+.18*sin(chTime*1.7+vTP.y*5.); 
         float lit=vSurf.z*(sk==6?.35:1.)+chPat.y*(.42+chPulse*1.4)*vSurf.y; vec3 gc=mix(chGlow,chCore,clamp((1.-fr)*(1.-fr)*(vSurf.z>.5?.35:.12)+chPulse*.2,0.,1.)); totalEmissiveRadiance+=gc*gc*1.1*lit*beat*(1.+chPulse*1.1);
         if(sk==6){ float gl=dot(cn,vec3(.5,.7,.3))*5.+vTP.y*6.+chTime*.35; float st=pow(.5+.5*sin(gl),18.)+.5*pow(.5+.5*sin(gl*1.7+1.3),30.); chIr=.5+.5*cos(6.2832*(fr*1.15+vec3(0.,.33,.67)+vTP.y*1.3)); totalEmissiveRadiance+=mix(chGlow,vec3(1.),.4)*(st*.32+fr*fr*.30)*vSurf.y*(1.+chPulse); diffuseColor.rgb*=mix(vec3(1.),chIr*1.5,.35); }
         totalEmissiveRadiance+=vec3(1.)*chFlash*(.15+1.6*fr*fr); }`)
-      .replace('#include <opaque_fragment>', `{ float fr=pow(1.-clamp(dot(normalize(normal),normalize(vViewPosition)),0.,1.),3.); float up=normal.y*.5+.5; vec3 sky=chSky*(sk==0||sk==7||sk==5?.16:.10)*max(.15,dot(reflectedLight.indirectDiffuse,vec3(1.))+dot(reflectedLight.directDiffuse,vec3(.35))+.22); outgoingLight+=sky*fr*vSurf.y*(.55+.6*up);
+      .replace('#include <opaque_fragment>', `{ float fr=pow(1.-clamp(dot(normalize(normal),normalize(vViewPosition)),0.,1.),3.); float up=normal.y*.5+.5; vec3 sky=chSky*(sk==0||sk==7||sk==5?.10:.07)*max(.15,dot(reflectedLight.indirectDiffuse,vec3(1.))+dot(reflectedLight.directDiffuse,vec3(.35))+.22); outgoingLight+=sky*fr*vSurf.y*(.55+.6*up);
         if(sk==4) outgoingLight+=diffuseColor.rgb*vec3(.55,.14,.08)*max(0.,.35-dot(reflectedLight.directDiffuse,vec3(.33)))*.35; }
       #include <opaque_fragment>`);
     s.fragmentShader = f;

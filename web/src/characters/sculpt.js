@@ -33,7 +33,7 @@ export class Sculpt {
       for (let s = 0; s <= sides; s++) {
         const an = a0 + (s / sides) * span, ca = Math.cos(an), sa = Math.sin(an), k = o.shape ? o.shape(t, an) : 1, x = Math.sign(sa) * Math.abs(sa) ** sq * rings[i].w * k, y = Math.sign(ca) * Math.abs(ca) ** sq * rings[i].h * k; // angle 0 is `up`
         P.copy(pts[i]).addScaledVector(R, x).addScaledVector(U, y); o.move?.(P, t, an); const c = typeof o.color === 'function' ? o.color(t, an, P) : o.color || white, r = (rings[i].w + rings[i].h) / 2 * span;
-        const e = { glow: typeof o.glow === 'function' ? o.glow(t, an) : o.glow, wear: typeof o.wear === 'function' ? o.wear(t, an) : o.wear, pat: o.pat }; if (o.pat === 1) { e.ex = (s / sides) * Math.round(r / (o.unit || 0.05)); e.ey = t * 2 - 1; } else if (kind === 5 || kind === 7) { e.ex = s / sides * r + (o.seed || 0); e.ey = len * 6; } if (o.emb) { const q = o.emb(t, an, P); e.ex = q[0]; e.ey = q[1]; e.pat = q[2]; }
+        const e = { glow: typeof o.glow === 'function' ? o.glow(t, an) : o.glow, wear: typeof o.wear === 'function' ? o.wear(t, an) : o.wear, pat: o.pat }; if (o.pat === 1) { e.ex = (s / sides) * Math.round(r / (o.unit || 0.05)); e.ey = t * 2 - 1; } else if (kind === 5 || kind === 7) { e.ex = s / sides * (o.strand || r) + (o.seed || 0); e.ey = len * 6; } if (o.emb) { const q = o.emb(t, an, P); e.ex = q[0]; e.ey = q[1]; e.pat = q[2]; }
         base.push(this.vert(P.x, P.y, P.z, c, kind, e, o.skin(t, an, P)));
       }
     }
@@ -64,6 +64,8 @@ export class Sculpt {
   }
   // A pointed lock: fur, feather, leaf or shard of hair. bend is added at the tip.
   tuft(p, dir, len, width, { bend = [0, -0.3, 0], sides = 4, segs = 3, flat = 0.45, up = [0, 0, 1], kind = 'fur', ...o }) { const d = v(dir).normalize(), rings = []; for (let i = 0; i <= segs; i++) { const t = i / segs, q = t * t; rings.push({ p: [p[0] + (d.x * t + bend[0] * q) * len, p[1] + (d.y * t + bend[1] * q) * len, p[2] + (d.z * t + bend[2] * q) * len], w: width * (t < 0.35 ? 0.75 + t * 0.7 : 1.0 * (1 - (t - 0.35) / 0.65) ** 0.8) + 0.0006, h: width * flat * (1 - t * 0.9) + 0.0006 }); } return this.loft(rings, { sides, up, kind, capStart: false, capEnd: false, seed: this.rand() * 9, ...o }); }
+  // A lock that lies along the skull and lifts off toward its tip. flow: the way the hair is combed.
+  lock(skull, t, a, { flow, len, width, lift = 0.3, bend = [0, -0.3, -0.2], out = 0.006, ...o }) { const p = skull(t, a, out), n = [Math.sin(a) * 0.9, (t - 0.55) * 1.8, Math.cos(a) * 0.9], l = Math.hypot(...n), d = (n[0] * flow[0] + n[1] * flow[1] + n[2] * flow[2]) / (l * l), dir = [0, 1, 2].map((i) => flow[i] - n[i] * d * 0.9 + n[i] / l * lift); return this.tuft(p, dir, len, width, { up: n, bend, kind: 'hair', sides: 5, segs: 4, flat: 0.34, ...o }); }
   // A piece that floats free of the skeleton: rods, shards. It gets its own bone, moved by the class's animate().
   prop(rest) { const i = this.bones++; (this.props ||= []).push({ bone: i, rest: v(rest) }); return () => [[i, 1]]; }
   // A flat-shaded solid from points and faces.
