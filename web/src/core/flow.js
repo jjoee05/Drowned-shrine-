@@ -23,7 +23,7 @@ export function createFlow(game) {
   // Remembers the last place where nothing was near: both on their feet, no enemy within 20 m, outside every unfinished fight.
   function quiet(dt) {
     if ((wait -= dt) > 0 || flow.state !== 'level') return; wait = 0.5; const [a, c] = game.players; if (a.downed || c.downed || !a.grounded || !c.grounded) return; const p = a, q = c;
-    if (Math.hypot(p.pos.x - q.pos.x, p.pos.z - q.pos.z) > 25 || game.entities.near(p.pos, 20, 'enemy').length || game.entities.near(q.pos, 20, 'enemy').length) return;
+    if (Math.hypot(p.pos.x - q.pos.x, p.pos.z - q.pos.z) > 25 || game.entities.gap(p.pos, 20, 'enemy') < 20 || game.entities.gap(q.pos, 20, 'enemy') < 20) return;
     const left = game.enemies.left?.() || []; if (left.some((e) => e.on || Math.hypot(p.pos.x - e.x, p.pos.z - e.z) < (e.r || 12) + 5)) return;
     let to = null, d = Infinity; for (const e of left) { const k = Math.hypot(p.pos.x - e.x, p.pos.z - e.z); if (k < d) { d = k; to = e; } } calm = { x: p.pos.x, z: p.pos.z, yaw: to ? Math.atan2(to.x - p.pos.x, to.z - p.pos.z) : p.yaw };
   }
