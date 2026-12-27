@@ -37,6 +37,15 @@ export function create(game) {
     const a = grid.get(key(Math.floor(pos.x / CELL) + 2048, Math.floor(pos.z / CELL) + 2048)); if (a) for (const c of a) push(c, pos, r); for (const c of loose) push(c, pos, r);
     F.confine(pos, 0.5 - r * 0.5);
   };
+  // Floors players build: call world.clearGrass([{ x, z, hx, hz, yaw }]) with every floor there is now. Grass leaves those boxes and comes back wherever a floor has gone.
+  let ground = null; const mown = new Map();
+  api.clearGrass = (list = []) => {
+    if (!ground || (!list.length && !mown.size)) return; const d = ground.image.data; for (const [o, v] of mown) d[o] = v; mown.clear();
+    for (const c of list) { const s = Math.sin(c.yaw || 0), q = Math.cos(c.yaw || 0), R = Math.hypot(c.hx, c.hz) + 1, G = 0.55; // G: blades read this 1 m grid smoothly, so clear a little past the edge
+      for (let j = Math.max(0, Math.floor(c.z - R - F.z0)); j <= Math.min(F.vz - 1, c.z + R - F.z0); j++) for (let i = Math.max(0, Math.floor(c.x - R - F.x0)); i <= Math.min(F.vx - 1, c.x + R - F.x0); i++) {
+        const dx = F.x0 + i - c.x, dz = F.z0 + j - c.z; if (Math.abs(dx * q - dz * s) > c.hx + G || Math.abs(dx * s + dz * q) > c.hz + G) continue; const o = (j * F.vx + i) * 4 + 3; if (!mown.has(o)) mown.set(o, d[o]); d[o] = 0; } }
+    ground.needsUpdate = true;
+  };
   // Healed light: call world.heal(x, z, radius) where the players succeed. Teal spreads outward through the ground and flowers open behind it.
   const spots = []; let spot = 0;
   api.heal = (x, z, radius = 14) => { const near = spots.find((s) => Math.hypot(s.x - x, s.z - z) < 4); if (near) { near.r = Math.max(near.r, radius); near.t = Math.min(near.t, 0.5); return; } const fl = root.getObjectByName('flowers'); if (fl) fl.visible = true; spots[spot % 10] = { x, z, r: radius, t: 0, i: spot % 10 }; spot++; U.uFlash.value = Math.max(U.uFlash.value, 0.6); game.events.emit('world:heal', { x, z, radius }); };
@@ -48,15 +57,15 @@ export function create(game) {
   api.load = (id) => {
     api.unload(); const L = api.level = levels[id]; F = api.field = createField(L); F.sharp = game.test || seenHome; seenHome = true; F.noReflect = (o) => game.render?.noReflect?.(o) || o; const freed = L.kind === 'home' ? game.save.data.bossesDone.length : 0, water = L.water - Math.min(1.2, freed * 0.55); api.waterLevel = water; U.uWake.value = 0; spots.length = 0; spot = 0; for (const h of U.uHeal.value) h.set(0, 0, 0, 0);
     game.render?.setMood?.(L.mood, 0); env.build(root, L);
-    F.level = water; const ctx = { game, api, root, F, L: water === L.water ? L : { ...L, water }, U, fu: fieldUniforms(F, fieldTexture(F)), colliders: api.colliders, live, env };
+    F.level = water; ground = fieldTexture(F); mown.clear(); const ctx = { game, api, root, F, L: water === L.water ? L : { ...L, water }, U, fu: fieldUniforms(F, ground), colliders: api.colliders, live, env };
     const look = dress.look(ctx); look.normals = ctx.normals = normalTexture(F); buildTerrain(F, terrainMaterial(F, ctx.fu, look), root); dress.build(ctx); contact(F, look.normals, api.colliders); if (L.style === 'lake' || L.style === 'cliff') buildPaving(ctx);
     buildGrass(F, ctx.fu, root, look.grass ?? 1); api.setDetail(api.detail); api.water = game.render.createWater({ size: 1400, level: water, x: F.x0 + F.nx / 2, z: F.z0 + F.nz / 2, bedSize: Math.max(F.nx, F.nz), bed: (x, z) => (x < F.x0 || z < F.z0 || x > F.x0 + F.nx || z > F.z0 + F.nz ? L.water - 5 : F.ground(x, z)), ...look.water }); keep(api.water.geometry); keep(api.water.material); root.add(api.water);
     // The mirror pass only draws what reads in a reflection
-    const mirror = look.mirror || /^(terrain|mountains|ruin-stone|trunks|leaves|trees|)$/; root.traverse((o) => { if (o.isMesh && o !== api.water && !mirror.test(o.name)) F.noReflect(o); });
+    const mirror = look.mirror || /^(terrain|mountains|ruin-stone|trunks|leaves|trees|)$/; root.traverse((o) => { if (o.isMesh && o !== api.water && !mirror.test(o.name)) F.noReflect(o); if (o.name === 'caster') o.layers.set(29); }); // 29: only the shadow camera sees it
     far.length = 0; root.traverse((o) => { if (!o.userData.reach) return; if (!o.isInstancedMesh && !o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const s = (o.isInstancedMesh ? o.boundingSphere : o.geometry.boundingSphere).clone(); o.updateWorldMatrix(true, false); s.applyMatrix4(o.matrixWorld); o.userData.mid = new THREE.Vector4(s.center.x, s.center.y, s.center.z, s.radius); far.push(o); });
     root.traverse((o) => { if (o.matrixAutoUpdate && !o.userData.moves) { o.updateMatrix(); if (o.isMesh) o.matrixAutoUpdate = false; } });
   };
-  api.unload = () => { for (const l of live) l.dispose?.(); live.length = 0; root.traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); root.clear(); clearBin(); far.length = 0; api.colliders.length = 0; grid.clear(); loose.length = 0; seen = 0; };
+  api.unload = () => { ground = null; mown.clear(); for (const l of live) l.dispose?.(); live.length = 0; root.traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); root.clear(); clearBin(); far.length = 0; api.colliders.length = 0; grid.clear(); loose.length = 0; seen = 0; };
   api.update = (dt) => {
     const t = game.time; U.uTime.value = t; const a = 0.64 + Math.sin(t * 0.05) * 0.5, g = 0.5 + 0.3 * Math.sin(t * 0.31) + 0.2 * Math.sin(t * 0.83 + 1); wind.x = Math.cos(a); wind.z = Math.sin(a); wind.gust = g; U.uWind.value.set(wind.x, wind.z, g, 0);
     U.uP0.value.copy(game.players[0].pos); U.uP1.value.copy(game.players[1].pos); env.update(); grow(dt); cull(); refineTextures(4); for (const l of live) l.update?.(dt, t);

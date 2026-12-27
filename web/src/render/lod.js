@@ -3,7 +3,7 @@
 // and mirrors, so nobody should be able to see it. Works on skinned bodies and instanced props too.
 import * as THREE from 'three';
 const CELLS = [0.008, 0.016, 0.035, 0.08, 0.18, 0.4, 1.3, 2.7], MIN = 600, HIDDEN_FX = /^(fx|sky|water|grass)/;
-const v = new THREE.Vector3();
+const v = new THREE.Vector3(), M = new Float64Array(2); // M: radius and scale of what was measured last, kept here so that nothing is made per frame
 
 function analyse(g, keepEdges) { // join points at the same place, and find open edges, which must not move or neighbours would show gaps
   const p = g.attributes.position, n = p.count, idx = g.index, m = idx ? idx.count : n, weld = new Int32Array(n), map = new Map(), Q = 5000;
@@ -26,7 +26,7 @@ function reduce(g, info, cell) {
 const isGround = (o) => !o.name && !o.isInstancedMesh && !o.isSkinnedMesh && o.geometry.boundingSphere?.radius > 12 && !o.geometry.attributes.uv && !o.geometry.attributes.color;
 
 export function createLod(game) {
-  const known = new WeakMap(), queue = [], list = [], swapped = [], were = [], off = []; let stamp = -999, tick = 0; const api = { on: true, built: 0, ms: 0 };
+  const known = new WeakMap(), queue = [], list = [], swapped = [], were = [], off = []; let stamp = -999, tick = 0; const api = { on: true, built: 0, ms: 0, now: { a: new THREE.Vector3(), b: null, px: 0, slack: 1, fixed: 0, skip: 0, floor: -1e9 } }, second = new THREE.Vector3();
   const tris = (g) => (g.index ? g.index.count : g.attributes.position?.count || 0) / 3;
   function entry(g) { // levels are made on demand, biggest saving first, a little each frame
     let e = known.get(g); if (e) return e; e = { g, info: null, levels: new Array(CELLS.length).fill(null), asked: 0, dead: tris(g) < MIN || !g.attributes.position || g.userData.noLod || g.userData.lod || g.drawRange.count !== Infinity || g.isInstancedBufferGeometry };
@@ -39,17 +39,18 @@ export function createLod(game) {
     list.length = 0; const visit = (o, transparent) => { if (o.userData.batched) return; if (o.isMesh && o.geometry?.attributes?.position) { const g = o.geometry.userData.lod ? null : o.geometry; if (g) { if (!o.isSkinnedMesh && !o.isInstancedMesh && !g.boundingSphere) g.computeBoundingSphere(); if (o.isInstancedMesh && !o.boundingSphere) o.computeBoundingSphere(); list.push(o); } } const c = o.children; for (let i = 0; i < c.length; i++) visit(c[i]); }; visit(game.scene);
   }
   function measure(o, eye) { // distance to the nearest side, and size
-    const b = o.isInstancedMesh ? o.boundingSphere : o.isSkinnedMesh ? null : o.geometry.boundingSphere, s = scaleOf(o); if (!b) { v.setFromMatrixPosition(o.matrixWorld); measure.r = 1.6; } else { v.copy(b.center).applyMatrix4(o.matrixWorld); measure.r = b.radius * s; } measure.s = o.isSkinnedMesh ? 1 : s; return Math.max(0.6, v.distanceTo(eye) - measure.r);
+    const b = o.isInstancedMesh ? o.boundingSphere : o.isSkinnedMesh ? null : o.geometry.boundingSphere, s = scaleOf(o); if (!b) { v.setFromMatrixPosition(o.matrixWorld); M[0] = 1.6; } else { v.copy(b.center).applyMatrix4(o.matrixWorld); M[0] = b.radius * s; } M[1] = o.isSkinnedMesh ? 1 : s; return Math.max(0.6, v.distanceTo(eye) - M[0]);
   }
   // Puts light versions in place. eyes: one viewer, or both when they are drawn together. Large pieces of ground bend gently, so a joined cell there changes the shape by far less than its size: they allow 14 times more.
   // floor: anything wholly below this height is left out (what the water hides). px: metres one pixel covers at one metre. slack: pixels of difference allowed. fixed: one cell size for all (shadows).
   api.use = (eyes, px, slack, fixed = 0, skip = 0, floor = -1e9) => {
+    { const N = api.now, one = eyes.isVector3 ? eyes : eyes[0], two = eyes.isVector3 ? null : eyes[1]; N.a.copy(one); N.b = two ? second.copy(two) : null; N.px = px; N.slack = slack; N.fixed = fixed; N.skip = skip; N.floor = floor; } // for join.js
     if (!api.on) return; if (++tick - stamp > 40) { stamp = tick; refresh(); }
-    for (let n = 0; n < list.length; n++) { const o = list[n]; if (!o.visible) continue; let near = measure(o, eyes.isVector3 ? eyes : eyes[0]); if (!eyes.isVector3 && eyes[1]) { near = Math.min(near, Math.max(0.6, v.distanceTo(eyes[1]) - measure.r)); }
-      if (skip && o.frustumCulled && measure.r < 20 && measure.r / (near + measure.r) < skip) { o.visible = false; off.push(o); continue; }
-      if (floor > -1e8 && !o.isSkinnedMesh && !o.isInstancedMesh && o.frustumCulled && v.y + measure.r > floor) { const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); if (o.matrixWorld.elements[5] > 0.99 && o.matrixWorld.elements[13] + g.boundingBox.max.y * measure.s < floor) { o.visible = false; off.push(o); continue; } }
+    for (let n = 0; n < list.length; n++) { const o = list[n]; if (!o.visible) continue; let near = measure(o, eyes.isVector3 ? eyes : eyes[0]); if (!eyes.isVector3 && eyes[1]) { near = Math.min(near, Math.max(0.6, v.distanceTo(eyes[1]) - M[0])); }
+      if (skip && o.frustumCulled && M[0] < 20 && M[0] / (near + M[0]) < skip) { o.visible = false; off.push(o); continue; }
+      if (floor > -1e8 && !o.isSkinnedMesh && !o.isInstancedMesh && o.frustumCulled && v.y + M[0] > floor) { const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); if (o.matrixWorld.elements[5] > 0.99 && o.matrixWorld.elements[13] + g.boundingBox.max.y * M[1] < floor) { o.visible = false; off.push(o); continue; } }
       const e = entry(o.geometry); if (e.dead || HIDDEN_FX.test(o.name)) continue; const want = fixed ? Math.max(fixed, near * px)  : near * px * (o.isSkinnedMesh ? (skip < 0.01 ? 1.15 : slack * 2.2) : isGround(o) ? slack * 14 : slack); let i = -1; while (i + 1 < CELLS.length && CELLS[i + 1] <= want) i++; if (i < 0) continue;
-      if (!e.levels[i]) { if (!(e.asked & (1 << i))) { e.asked |= 1 << i; queue.push([e, i, measure.s]); e.ground = isGround(o); } while (i >= 0 && !e.levels[i]) i--; if (i < 0) continue; }
+      if (!e.levels[i]) { if (!(e.asked & (1 << i))) { e.asked |= 1 << i; queue.push([e, i, M[1]]); e.ground = isGround(o); } while (i >= 0 && !e.levels[i]) i--; if (i < 0) continue; }
       if (e.levels[i] !== o.geometry) { swapped.push(o); were.push(o.geometry); o.geometry = e.levels[i]; } }
   };
   api.back = () => { for (let i = 0; i < swapped.length; i++) swapped[i].geometry = were[i]; swapped.length = were.length = 0; for (let i = 0; i < off.length; i++) off[i].visible = true; off.length = 0; };

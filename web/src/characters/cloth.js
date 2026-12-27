@@ -15,7 +15,7 @@ const sin = Math.sin, sqrt = Math.sqrt, abs = Math.abs;
    lean: how far speed and wind tilt it, max: steepest tilt (tangent), hang: 0..1 how much gravity straightens it when the body bends, hold: 0..1 pull back to the designed shape,
    quick: spring speed at the top and bottom, wind, wave (floats like seaweed), phase, lift (power raises it), rope: hangs freely from a held thing,
    hits: [bone, bone, radius, radius, below] body parts it covers; below: how steeply it falls back in beneath them, part: smallest angle from the front at which the outward direction is taken, so an open front slides aside,
-   solids: body parts that push it from outside, over: { spec, at, gap } the sheet it lies on } */
+   solids: body parts that push it from outside, over: { spec, at, gap } the sheet it lies on, above: true when it must stay outside every skirt worn, whoever made it } */
 export function createSheet(spec, rig) {
   const { cols, rows, closed = false } = spec, n = cols * rows, F = (k = 3) => new Float64Array(n * k), rest = F(), p = F(), out = F(), N = F(), E = new Float64Array(n), pins = spec.pins ?? 1, frameBone = B[spec.frame || 'hips'];
   const U = (i) => (closed ? i / cols : cols > 1 ? i / (cols - 1) : 0.5), V = (j) => j / (rows - 1), wrap = (i) => (closed ? (i + cols) % cols : Math.max(0, Math.min(cols - 1, i))), at = (i, j) => (j * cols + i) * 3, follow = [];
@@ -47,6 +47,15 @@ export function createSheet(spec, rig) {
   const over = spec.over, OI = over && new Int32Array(n * 4).fill(-1), OW = over && F(4), gap = over && new Float64Array(n); let below = null;
   function layer(sheet) { below = sheet; for (let k = 0; k < n; k++) { const j = Math.floor(k / cols), [a, b] = over.at(U(k - j * cols), V(j)); gap[k] = over.gap(V(j)); sheet.weights(a, b).forEach(([q, w], e) => { OI[k * 4 + e] = q * 3; OW[k * 4 + e] = w; }); } }
 
+  // Any sheet above any others, whatever they are: for every column, how far out the cloth beneath reaches at each height. Bands of 7 cm, each reaching into its neighbours.
+  const BANDS = 26, BAND = 0.07, TOP = 0.3, PR = new Float64Array(cols * BANDS); let under = null, clear = 0;
+  function cover(list, gap = 0.055) { under = list.length ? list : null; clear = gap; }
+  function survey(ox, oy, oz, r0, r1, r2, r3, r4, r5, r6, r7, r8) {
+    PR.fill(-1); const last = (rows - 1) * cols * 3; for (let s = 0; s < under.length; s++) { const Q = under[s].points, m = under[s].count * 3; for (let q = 0; q < m; q += 3) {
+      const a = Q[q] - ox, b = Q[q + 1] - oy, d = Q[q + 2] - oz, x = r0 * a + r3 * b + r6 * d, y = r1 * a + r4 * b + r7 * d, z = r2 * a + r5 * b + r8 * d, h = Math.floor((x * AX + y * AY + z * AZ + TOP) / BAND); if (h < 0 || h >= BANDS) continue; const lo = h > 0 ? h - 1 : 0, hi = h < BANDS - 1 ? h + 1 : h;
+      for (let i = 0; i < cols; i++) { const o = last + i * 3, v = x * N[o] + y * N[o + 1] + z * N[o + 2], w = i * BANDS; if (v <= 0) continue; for (let g = lo; g <= hi; g++) if (v > PR[w + g]) PR[w + g] = v; } } }
+  }
+
   // One spring per row and channel: lean along x, y, z in the world, and turning.
   const X = new Float64Array(rows * 4), XV = new Float64Array(rows * 4), T4 = new Float64Array(4), was = new Float64Array(5); let first = true;
   const q0 = spec.quick?.[0] ?? 14, q1 = spec.quick?.[1] ?? 7, most = spec.max ?? 0.6, windy = spec.wind ?? 1, wave = spec.wave || 0, phase = spec.phase ?? 0.55, hold = spec.hold ?? 0.2, flutter = spec.flutter ?? 0.05, billow = spec.billow ?? 0.06, liftBy = spec.lift ?? 1, settle = -(spec.settle ?? 6);
@@ -69,6 +78,7 @@ export function createSheet(spec, rig) {
     for (let e = 0; e < nb; e++) { const m = used[e] * 16, q = e * 12; for (let k = 0; k < 4; k++) { let a = skin[m + k * 4], b = skin[m + k * 4 + 1], d = skin[m + k * 4 + 2]; if (k === 3) { a -= ox; b -= oy; d -= oz; } R[q + k] = r0 * a + r3 * b + r6 * d; R[q + 4 + k] = r1 * a + r4 * b + r7 * d; R[q + 8 + k] = r2 * a + r5 * b + r8 * d; } }
     for (let i = 0; i < nh; i++) { const a = rig.pos[HA[i]], b = rig.pos[HB[i]], q = HT[i], x = a.x + (b.x - a.x) * q - ox, y = a.y + (b.y - a.y) * q - oy, z = a.z + (b.z - a.z) * q - oz, o = i * 4, X0 = r0 * x + r3 * y + r6 * z, Y0 = r1 * x + r4 * y + r7 * z, Z0 = r2 * x + r5 * y + r8 * z; C[o] = X0; C[o + 1] = Y0; C[o + 2] = Z0; C[o + 3] = X0 * AX + Y0 * AY + Z0 * AZ; }
     for (let i = 0, w = 0; i < cols; i++, w += nh + 1) { const o = (rows - 1) * W3 + i * 3, nx = N[o], ny = N[o + 1], nz = N[o + 2], least = lead[i]; let m = w; for (let q = 0, e = 0; q < nh; q++, e += 4) { const a = C[e] * nx + C[e + 1] * ny + C[e + 2] * nz + HR[q] - (HL[q] || -0.04) * (1 - upright); if (a > least) { near[m] = q; NM[m] = a < 0.2 ? 2 : a > 0.42 ? 0.8 : 2 - (a - 0.2) * 5.4545; NA[m++] = a; } } near[m] = -1; }
+    if (under) survey(ox, oy, oz, r0, r1, r2, r3, r4, r5, r6, r7, r8);
     for (let i = 0; i < ns; i++) { const h = solids[i], a = rig.pos[h[0]], b = rig.pos[h[1]], o = i * 9, x = a.x - ox, y = a.y - oy, z = a.z - oz, u = b.x - a.x, v = b.y - a.y, w = b.z - a.z; K[o] = r0 * x + r3 * y + r6 * z; K[o + 1] = r1 * x + r4 * y + r7 * z; K[o + 2] = r2 * x + r5 * y + r8 * z; K[o + 3] = r0 * u + r3 * v + r6 * w; K[o + 4] = r1 * u + r4 * v + r7 * w; K[o + 5] = r2 * u + r5 * v + r8 * w; K[o + 6] = 1 / (u * u + v * v + w * w + 1e-6); K[o + 7] = h[2]; K[o + 8] = h[3] - h[2]; }
     // The world's down, seen from the frame, against the frame's own. Head over heels in a roll, cloth keeps to the body and nothing falls over the head.
     const tuck = frameBone ? 1 : 0.45 + 0.55 * upright, keepTo = frameBone ? hold : hold * upright, dx = -r3, dy = -r4, dz = -r5, rope = !!spec.rope, lift = energy * 0.5, B9 = below?.points, ease = Math.exp(dt * settle);
@@ -91,6 +101,7 @@ export function createSheet(spec, rig) {
         for (let pass = 0; pass < 2; pass++) {
           const h = ex * AX + ey * AY + ez * AZ, here = ex * nx + ey * ny + ez * nz; let far = pass ? here : here + E[k] * ease;
           for (let w = i * (nh + 1), q = near[w]; q >= 0; q = near[++w]) { let a = NA[w]; if (a <= far) continue; const r = HR[q]; let e = h - C[q * 4 + 3], m = NM[w]; if (e > 0) m = HD[q]; else e = -e; const z0 = m * r; a -= e < z0 ? e * e * HV[q] : m * e - z0 * m * 0.5; if (a > far) far = a; }
+          if (under) { const v = (h + TOP) / BAND - 0.5, g = Math.floor(v); if (g >= 0 && g < BANDS - 1) { const a = PR[i * BANDS + g], b = PR[i * BANDS + g + 1], on = (a < 0 ? b : b < 0 ? a : a + (b - a) * (v - g)); if (on > 0 && on + clear > far) far = on + clear; } }
           if (B9) { let a = 0, b = 0, e2 = 0; for (let e = k * 4, m = e + 4; e < m; e++) { const q = OI[e]; if (q < 0) break; const w = OW[e]; a += B9[q] * w; b += B9[q + 1] * w; e2 += B9[q + 2] * w; } a -= ox; b -= oy; e2 -= oz; const on = (r0 * a + r3 * b + r6 * e2) * nx + (r1 * a + r4 * b + r7 * e2) * ny + (r2 * a + r5 * b + r8 * e2) * nz + gap[k]; if (on > far) far = on; }
           const m = far - here; if (!pass) E[k] = m; if (m <= 1e-4) break; ex += nx * m; ey += ny * m; ez += nz * m;
           // Pushed out, it rides up: the length down the cloth stays the same.
@@ -111,5 +122,5 @@ export function createSheet(spec, rig) {
   }
   // Up to four [point, weight] pairs for a place on the sheet.
   function weights(u, v, list = []) { list.length = 0; const a = closed ? ((u % 1) + 1) % 1 * cols : Math.max(0, Math.min(1, u)) * (cols - 1), b = Math.max(0, Math.min(1, v)) * (rows - 1), i = Math.min(Math.floor(a), closed ? cols - 1 : Math.max(0, cols - 2)), j = Math.min(Math.floor(b), rows - 2), fu = a - i, fv = b - j; for (const [di, dj, w] of [[0, 0, (1 - fu) * (1 - fv)], [1, 0, fu * (1 - fv)], [0, 1, (1 - fu) * fv], [1, 1, fu * fv]]) if (w > 1e-4) list.push([(j + dj) * cols + wrap(i + di), w]); return list; }
-  return { about: (start) => ({ start, count: n, rest, name: spec.name, bone: frameBone, fixed: Math.max(1, pins) * cols }), spec, points: out, layer, count: n, step, matrices, weights, reset() { first = true; } };
+  return { about: (start) => ({ start, count: n, rest, name: spec.name, bone: frameBone, fixed: Math.max(1, pins) * cols }), spec, points: out, layer, cover, count: n, step, matrices, weights, reset() { first = true; } };
 }
