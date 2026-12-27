@@ -50,7 +50,7 @@ export function createBrain(game, kit) {
     const n = e.path[e.leg]; if (e.leg === e.path.length - 1) { const s = game.base.shrine; if (s?.alive) return s; } way.pos.set(n.x, 0, n.z); if (flat(e.pos, way.pos) < 1.8) e.leg = Math.min(e.leg + 1, e.path.length - 1); return way;
   }
   function update(e, dt) {
-    const D = e.def, A = e.anim, I = e.jolt; if (I.still > 0) { I.still -= dt; e.mesh.position.x = e.pos.x + Math.sin(I.still * 240) * 0.025; e.mat.userData.u.uHit.value = 1.5; return; } // both bodies stop on contact
+    const D = e.def, A = e.anim, I = e.jolt; if (e.freeze > 0) { I.still = Math.max(I.still, e.freeze); e.freeze = 0; } if (I.still > 0) { I.still -= dt; e.mesh.position.x = e.pos.x + Math.sin(I.still * 240) * 0.025; e.mat.userData.u.uHit.value = 1.5; return; } // both bodies stop on contact
     e.age += dt; A.begin(dt); e.hurt = Math.max(0, e.hurt - dt * 6); e.poise = Math.max(0, e.poise - dt * 9); e.cd -= dt; const x0 = e.pos.x, z0 = e.pos.z;
     if (e.kx || e.kz) { push(e, e.kx * dt, e.kz * dt); const k = Math.exp(-9 * dt); e.kx *= k; e.kz *= k; if (Math.abs(e.kx) + Math.abs(e.kz) < 0.05) e.kx = e.kz = 0; }
     let want = 0;
