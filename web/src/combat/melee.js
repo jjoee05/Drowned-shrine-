@@ -20,7 +20,7 @@ export function createMelee(S) {
   }
   const spread = new THREE.Vector3();
   // A ribbon on the real blade, from wind-up to follow-through.
-  function ribbon(p, m) { const s = game.characters?.models?.[p.index]?.sockets; if (!s?.weapon || m.whip !== undefined) return; const o = { color: p.classId, life: 0.13 + m.weight * 0.035, gain: 1.35 }, id = p.swingId = (p.swingId || 0) + 1, from = Math.max(0, m.at - Math.max(0.09, m.at * 0.35)); let a = null, b = null; /* only the cut itself leaves light, never the wind-up */ S.actors.add({ update: () => { if (!a && p.stateTime >= from && p.move === m) { a = fx.trail(s.weapon, { ...o, grip: s.grip }); if (m.twin && s.offhand) b = fx.trail(s.offhand, { ...o, grip: s.hand }); } return p.swingId !== id || p.move !== m || p.stateTime > m.at + 0.13; }, dispose() { a?.stop(); b?.stop(); } }); }
+  function ribbon(p, m) { const s = game.characters?.models?.[p.index]?.sockets; if (!s?.weapon || m.whip !== undefined) return; const o = { color: p.classId, life: 0.1 + m.weight * 0.02, gain: 1.35, about: p.pos }, id = p.swingId = (p.swingId || 0) + 1, from = Math.max(0, m.at - Math.max(0.09, m.at * 0.35)); let a = null, b = null; /* only the cut itself leaves light, never the wind-up */ S.actors.add({ update: () => { if (!a && p.stateTime >= from && p.move === m) { a = fx.trail(s.weapon, { ...o, grip: s.grip }); if (m.twin && s.offhand) b = fx.trail(s.offhand, { ...o, grip: s.hand }); } return p.swingId !== id || p.move !== m || p.stateTime > m.at + 0.13; }, dispose() { a?.stop(); b?.stop(); } }); }
   // Runs one frame of a swing. Returns true when it is over.
   function swing(p, dt, move) {
     const m = moveOf(p), t = p.stateTime, before = t < m.at;

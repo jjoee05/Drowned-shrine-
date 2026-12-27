@@ -112,9 +112,16 @@ export function create(game) {
   const COYOTE_POSE = 0.1;
   // Where the free hand and the weapon tip really are, from the character on screen.
   function reach(p) { const s = game.characters?.models?.[p.index]?.sockets; if (!s?.hand) { p.palm = p.tip = null; return; } p.palmAt ||= new THREE.Vector3(); p.tipAt ||= new THREE.Vector3(); p.palm = s.hand.getWorldPosition(p.palmAt); p.tip = s.weapon ? s.weapon.getWorldPosition(p.tipAt) : p.palm; if (p.palm.distanceToSquared(p.pos) > 16) p.palm = p.tip = null; }
+  // Two people cannot stand in one place. Each gives way by half, gently, unless something has hold of them.
+  function apart(dt) {
+    const [a, b] = game.players, held = (p, i) => p.lifted || p.manning || p.state === 'ultimate' || p.state === 'revive' || game.puzzles?.engine?.holds?.(i); if (a.downed || b.downed || held(a, 0) || held(b, 1) || Math.abs(a.pos.y - b.pos.y) > 1.3) return;
+    let x = b.pos.x - a.pos.x, z = b.pos.z - a.pos.z, d = Math.hypot(x, z); if (d >= 0.95) return; if (d < 0.02) { x = Math.cos(a.yaw); z = -Math.sin(a.yaw); d = 1; } const k = (0.95 - Math.min(d, 0.95)) * 0.5 * (1 - Math.exp(-16 * dt)) / d;
+    a.pos.x -= x * k; a.pos.z -= z * k; b.pos.x += x * k; b.pos.z += z * k; game.world.collide(a.pos, a.radius); game.world.collide(b.pos, b.radius);
+  }
   function update(dt) {
     time.update(dt); status.update(dt); arts.update(dt); perks.update(dt);
     for (const p of game.players) { reach(p); const was = p.state, wt = p.stateTime; player(p, dt); if (p.state !== was || p.stateTime < wt) p.stateId = (p.stateId || 0) + 1; if (p.ult >= p.maxUlt && !p.downed && (p.auraIn -= dt) <= 0) { p.auraIn = 0.06; fx.burst('aura', p.pos, { color: WEAPONS[p.classId].color, count: 1 }); } if (p.classId === 'glasswright') record(p); else p.tape.length = 0; }
+    apart(dt);
     for (const p of game.players) if (!p.downed && (p.weave > 0 || arts.level(p) === 3) && (p.weaveIn = (p.weaveIn || 0) - dt) <= 0) { p.weaveIn = p.weave > 0 ? 0.05 : 0.11; fx.burst('aura', S.hand(p, V), { color: p.classId, count: 1, scale: p.weave > 0 ? 1.4 : 0.9 }); }
     spells.update(dt); projectiles.update(dt); fx.update(dt);
   }
