@@ -8,7 +8,7 @@ export function createKit(game, spec, root) {
   const seed = spec.seed ?? (game.test ? [...String(spec.id)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) + n - 1 : (Math.random() * 1e9) >>> 0);
   const yaw = spec.yaw || 0, cy = Math.cos(yaw), sy = Math.sin(yaw), base = root.position.y, owned = [], V = new THREE.Vector3();
   const kit = {
-    game, spec, root, seed, rnd: rng(seed), base, floors: [], solids: [], time: 0, idle: 0, hints: [], pl: [new THREE.Vector3(), new THREE.Vector3()],
+    game, spec, root, seed, rnd: rng(seed), base, floors: [], solids: [], time: 0, idle: 0, hints: [], act: [null, null], pl: [new THREE.Vector3(), new THREE.Vector3()],
     toWorld: (x, z, y = 0, out = new THREE.Vector3()) => out.set(spec.x + x * cy + z * sy, base + y, spec.z - x * sy + z * cy),
     toLocal: (p, out) => { const dx = p.x - spec.x, dz = p.z - spec.z; return out.set(dx * cy - dz * sy, p.y - base, dx * sy + dz * cy); },
     // Highest thing to stand on at a local spot, as a height above the puzzle's ground, or null.
@@ -27,7 +27,7 @@ export function createKit(game, spec, root) {
     rumble(i, k = 0.3, ms = 90) { game.input.rumble(i, k, ms); },
     get hint() { if (kit.idle < 180 || !kit.hints.length) return ''; return kit.hints[Math.min(kit.hints.length - 1, Math.floor((kit.idle - 180) / 60))]; },
     tick(dt) {
-      kit.time += dt; let near = false;
+      kit.time += dt; let near = false; kit.act[0] = kit.act[1] = null;
       game.players.forEach((p, i) => { const l = kit.toLocal(p.pos, kit.pl[i]); if (Math.hypot(l.x, l.z) < 15) near = true;
         for (const s of kit.solids) { if (s.off || l.y > s.top - 0.55) continue; let mx = 0, mz = 0; if (s.r) { const dx = l.x - s.x, dz = l.z - s.z, d = Math.hypot(dx, dz) || 1e-3, m = s.r + p.radius; if (d < m) { mx = dx / d * (m - d); mz = dz / d * (m - d); } } else { const dx = l.x - s.x, dz = l.z - s.z, ox = s.hx + p.radius - Math.abs(dx), oz = s.hz + p.radius - Math.abs(dz); if (ox > 0 && oz > 0) { if (ox < oz) mx = Math.sign(dx || 1) * ox; else mz = Math.sign(dz || 1) * oz; } }
           if (mx || mz) { l.x += mx; l.z += mz; kit.toWorld(l.x, l.z, 0, V); p.pos.x = V.x; p.pos.z = V.z; } } });
@@ -57,20 +57,23 @@ const GLOWS = 48;
 export function glowSet(kit, list, color = PALETTE.safe, opts = {}) {
   const level = { value: new Float32Array(GLOWS) }, geos = list.map((q, i) => { const n = q.index ? q.toNonIndexed() : q; for (const k of Object.keys(n.attributes)) if (!['position', 'normal', 'uv'].includes(k)) n.deleteAttribute(k); n.setAttribute('part', new THREE.BufferAttribute(new Float32Array(n.attributes.position.count).fill(i), 1)); return n; });
   const mat = kit.glow(color, 1); mat.onBeforeCompile = (sh) => { sh.uniforms.level = level; sh.vertexShader = 'attribute float part; varying float vPart;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vPart = part;'); sh.fragmentShader = `uniform float level[${GLOWS}]; varying float vPart;\n` + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n { float lv = level[int(vPart + .5)]; if (lv < .015) discard; totalEmissiveRadiance *= lv; }'); }; mat.customProgramCacheKey = () => 'puzzle-glow';
-  const m = kit.mesh(mergeGeometries(geos), mat, 0, 0, 0, { cast: false, ...opts }); return { m, get: (i) => level.value[i], set: (i, v) => { level.value[i] = v; } };
+  const merged = mergeGeometries(geos); merged.userData.noLod = true; const m = kit.mesh(merged, mat, 0, 0, 0, { cast: false, ...opts }); // thin glowing lines break up when simplified
+  return { m, get: (i) => level.value[i], set: (i, v) => { level.value[i] = v; } };
 }
 // A solid thing and its glowing marks in one draw call. plain and glow are lists of shapes. Returns { m, set(strength), color }.
 export function litMesh(kit, kind, plain, glow, opts = {}, matOpts = {}) {
   const tag = (q, v) => { const n = q.index ? q.toNonIndexed() : q; for (const k of Object.keys(n.attributes)) if (!['position', 'normal', 'uv'].includes(k)) n.deleteAttribute(k); n.setAttribute('glowing', new THREE.BufferAttribute(new Float32Array(n.attributes.position.count).fill(v), 1)); return n; };
   const uni = { value: new THREE.Vector3() }, color = PALETTE.safe.clone(), mat = kit.own(kit.mat(kind, { unique: true, ...matOpts })), base = mat.onBeforeCompile, key = mat.customProgramCacheKey();
   mat.onBeforeCompile = function (sh, r) { base.call(this, sh, r); sh.uniforms.uLit = uni; sh.vertexShader = 'attribute float glowing; varying float vLit;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLit = glowing;'); sh.fragmentShader = 'uniform vec3 uLit; varying float vLit;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (vLit > .5) { totalEmissiveRadiance = uLit; diffuseColor.rgb *= .05; }'); }; mat.customProgramCacheKey = () => key + '-lit';
-  const m = kit.mesh(mergeGeometries([...plain.map((q) => tag(q, 0)), ...glow.map((q) => tag(q, 1))]), mat, 0, 0, 0, opts); return { m, color, level: 0, set(v) { this.level = v; uni.value.set(color.r, color.g, color.b).multiplyScalar(v); } };
+  const merged = mergeGeometries([...plain.map((q) => tag(q, 0)), ...glow.map((q) => tag(q, 1))]); merged.userData.noLod = true; const m = kit.mesh(merged, mat, 0, 0, 0, opts); return { m, color, level: 0, set(v) { this.level = v; uni.value.set(color.r, color.g, color.b).multiplyScalar(v); } };
 }
 // A standing column of light with soft sides. Uniforms: a = strength, c = colour.
 export function lightColumn(kit, r0, r1, h, parent, x = 0, y = 0, z = 0) {
   const mat = new THREE.ShaderMaterial({ ...LIGHT, uniforms: { a: { value: 0 }, c: { value: PALETTE.safe.clone() }, t: { value: 0 } }, vertexShader: 'varying vec2 q; varying float e; void main(){ q = uv; vec4 m = modelViewMatrix*vec4(position, 1.); vec3 n = normalize(normalMatrix*normal); e = abs(dot(normalize(vec3(n.x, 0., n.z)), normalize(vec3(m.x, 0., m.z)))); gl_Position = projectionMatrix*m; }', fragmentShader: LIGHT_GLSL + 'uniform float a, t; uniform vec3 c; varying vec2 q; varying float e; void main(){ float s = .72 + .16*sin(q.x*43.98 + t*.7) + .12*sin(q.x*81.68 - t); gl_FragColor = lightOut(c*a*s*e*e*pow(1. - q.y, 2.)); }' });
   const m = kit.mesh(new THREE.CylinderGeometry(r0, r1, h, 36, 1, true).translate(0, h / 2, 0), kit.own(mat), x, y, z, { cast: false, parent }); m.receiveShadow = false; return { m, set(a, time) { mat.uniforms.a.value = a; mat.uniforms.t.value = time; m.visible = a > 0.004; } };
 }
+// What a button does for a player right now. Each frame a puzzle sets kit.act[i] to one of these; the interface shows it.
+export const say = (b, t, s = '') => ({ b, t, s });
 // Something you can press Interact beside: a small bobbing teal sign that brightens when someone is close enough.
 export function createSign(kit, x, y, z) {
   const mat = kit.glow(PALETTE.safe, GLOW.hint), m = kit.mesh(new THREE.OctahedronGeometry(0.13).scale(0.7, 1.25, 0.7), mat, x, y, z, { cast: false }); let on = 0;

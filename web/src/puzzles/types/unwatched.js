@@ -31,7 +31,7 @@ export default function unwatched(game, spec, root) {
   }
   kit.hints = ['They only move when neither of you can see them', 'Stand beyond an empty plinth, look away, and listen for it to stop', 'One of you lures it. The other keeps an eye on the rest'];
   function readViews() {
-    game.players.forEach((p, i) => { const l = kit.pl[i]; pls[i].x = l.x; pls[i].z = l.z; pls[i].out = p.downed; if (puppets) { Object.assign(cams[i], camFrom(pls[i], puppets[i], game.cameras.rigs[i].dist * 0.96)); return; } const cam = game.cameras.rigs[i].camera; cam.updateMatrixWorld(); C.setFromMatrixPosition(cam.matrixWorld); cam.getWorldDirection(F); const dx = C.x - spec.x, dz = C.z - spec.z, c = cams[i], len = Math.hypot(F.x, F.z) || 1; c.x = dx * cy - dz * sy; c.z = dx * sy + dz * cy; c.fx = (F.x * cy - F.z * sy) / len; c.fz = (F.x * sy + F.z * cy) / len; });
+    game.players.forEach((p, i) => { const l = kit.pl[i]; pls[i].x = l.x; pls[i].z = l.z; pls[i].out = p.downed; if (puppets) { Object.assign(cams[i], camFrom(pls[i], puppets[i], game.cameras.rigs[i].dist * 0.96)); return; } const cam = game.cameras.rigs[i].camera; cam.updateMatrixWorld(); C.setFromMatrixPosition(cam.matrixWorld); cam.getWorldDirection(F); view.fov = Math.max(i ? view.fov : 0, Math.atan(Math.tan(cam.fov * Math.PI / 360) * (cam.aspect || 0.89)) + 0.01); const dx = C.x - spec.x, dz = C.z - spec.z, c = cams[i], len = Math.hypot(F.x, F.z) || 1; c.x = dx * cy - dz * sy; c.z = dx * sy + dz * cy; c.fx = (F.x * cy - F.z * sy) / len; c.fz = (F.x * sy + F.z * cy) / len; });
   }
   function update(dt) {
     kit.tick(dt); clock += dt; readViews(); const ready = clock > 1.9 && !solved && !game.players.every((p) => p.downed); if (ready && pause <= 0) step(w, pls, cams, dt, out); else out.length = 0; pause -= dt;
@@ -58,5 +58,5 @@ export default function unwatched(game, spec, root) {
     run(1); puppets = null;
   }
   open(0);
-  return { get solved() { return solved; }, get hint() { return kit.hint; }, get stage() { return stage; }, live: true, update, solve, floorAt: kit.floorAt, kit, dispose: kit.dispose, debug: { w, L, bodies } };
+  return { skip() { solved = true; }, get solved() { return solved; }, get hint() { return kit.hint; }, get stage() { return stage; }, live: true, update, solve, floorAt: kit.floorAt, kit, dispose: kit.dispose, debug: { w, L, bodies } };
 }
