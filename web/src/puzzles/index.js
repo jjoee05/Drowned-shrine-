@@ -2,20 +2,25 @@
 import * as THREE from 'three';
 import { createSeals } from './seals.js';
 import bells from './types/bells.js';
+import clock from './types/clock.js';
+import loom from './types/loom.js';
 import moons from './types/moons.js';
 import shadow from './types/shadow.js';
 import unwatched from './types/unwatched.js';
+import water from './types/water.js';
 import plates from './types/plates.js';
-const types = { plates, bells, moons, shadow, unwatched };
+const types = { plates, bells, clock, loom, moons, shadow, unwatched, water };
 export function create(game) {
   let live = []; const root = new THREE.Group(); root.name = 'puzzles'; game.scene.add(root); const seals = createSeals(game, game.scene);
   // puzzle:progress says how many stages are finished: { id, stage, of }. stage equals of when it is solved.
   const report = (p) => { const of = p.of || 3, n = p.solved ? of : Math.min(p.stage || 0, of - 1); if (n > p.told) { p.told = n; game.events.emit('puzzle:progress', { id: p.spec.id, stage: n, of }); } };
+  // Mirrors redraw everything, so only the big shapes a puzzle marks with `mirror` are reflected. The rest would cost a hundred draw calls for detail nobody sees.
+  const quiet = (g) => { game.render.noReflect?.(g); g.traverse((o) => { if (o.userData.mirror) o.layers.set(0); }); };
   return {
     types, get live() { return live; }, allSolved: () => live.every((p) => p.solved),
     // World height of anything puzzles let you stand on here, or null.
     floorAt(x, z) { let best = null; for (const p of live) { if (!p.floorAt) continue; const s = p.spec, dx = x - s.x, dz = z - s.z; if (dx * dx + dz * dz > 225) continue; const c = Math.cos(s.yaw || 0), k = Math.sin(s.yaw || 0), h = p.floorAt(dx * c - dz * k, dx * k + dz * c); if (h != null) { const y = p.base + h; if (best == null || y > best) best = y; } } return best; },
-    load() { seals.reset(); live = game.world.level.puzzles.map((spec) => { const g = new THREE.Group(); g.position.set(spec.x, game.world.heightAt(spec.x, spec.z), spec.z); g.rotation.y = spec.yaw || 0; root.add(g); const p = (types[spec.type] || types.plates)(game, spec, g); p.spec = spec; p.base = g.position.y; p.group = g; p.told = 0; return p; }); },
+    load() { seals.reset(); live = game.world.level.puzzles.map((spec) => { const g = new THREE.Group(); g.position.set(spec.x, game.world.heightAt(spec.x, spec.z), spec.z); g.rotation.y = spec.yaw || 0; root.add(g); const p = (types[spec.type] || types.plates)(game, spec, g); p.spec = spec; p.base = g.position.y; p.group = g; p.told = 0; quiet(g); return p; }); },
     unload() { seals.clear(); for (const p of live) p.dispose?.(); live = []; root.clear(); },
     // Puzzles far from both players rest and are not drawn.
     update(dt) { seals.update(dt); for (const p of live) { const near = game.players.some((q) => Math.hypot(q.pos.x - p.spec.x, q.pos.z - p.spec.z) < 75); p.group.visible = near; if (!near) continue; const was = p.solved; p.update(dt); report(p); if (!was && p.solved) { game.events.emit('puzzle:solved', { id: p.spec.id }); game.world.heal?.(p.spec.x, p.spec.z, 16); seals.send(p.group.position, p.spec.id, live.filter((q) => q.solved).length - 1, live.length); } } },

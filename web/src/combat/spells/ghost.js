@@ -26,7 +26,11 @@ const MAKE = {
     return P;
   },
   elk() {
-    const P = [loft([[0, 1.5, -1.0, .04, .04], [0, 1.5, -.92, .24, .27], [0, 1.5, -.55, .29, .33], [0, 1.46, 0, .27, .33], [0, 1.48, .5, .29, .4], [0, 1.62, .82, .22, .33], [0, 1.95, 1.05, .16, .24], [0, 2.28, 1.2, .13, .17], [0, 2.42, 1.32, .13, .14], [0, 2.36, 1.52, .1, .1], [0, 2.26, 1.76, .065, .07], [0, 2.23, 1.84, .02, .02]], undefined, 16), loft([[0, 1.62, -.95, .07, .06], [0, 1.45, -1.12, .06, .05], [0, 1.3, -1.16, .005, .005]], undefined, 6)];
+    const P = [loft([[0, 1.5, -1.02, .04, .04], [0, 1.52, -.94, .2, .24], [0, 1.52, -.68, .27, .36], [0, 1.54, -.3, .22, .27], [0, 1.52, .05, .235, .31], [0, 1.52, .4, .28, .43], [0, 1.62, .82, .22, .33], [0, 1.95, 1.05, .16, .24], [0, 2.28, 1.2, .13, .17], [0, 2.42, 1.32, .13, .14], [0, 2.36, 1.52, .1, .1], [0, 2.26, 1.76, .065, .07], [0, 2.23, 1.84, .02, .02]], undefined, 16), loft([[0, 1.62, -.95, .07, .06], [0, 1.45, -1.12, .06, .05], [0, 1.3, -1.16, .005, .005]], undefined, 6)];
+    const lock = (x, y, z, dx, dy, dz, w) => P.push(loft([[x, y, z, w, w * .55], [x + dx * .5, y + dy * .45 - .02, z + dz * .5, w * .8, w * .45], [x + dx, y + dy, z + dz, .004, .004]], undefined, 5));
+    for (let i = 0; i < 26; i++) { const t = (i % 13) / 12, s = i < 13 ? -1 : 1, q = Math.sin(i * 7.3) * .5 + .5; lock(s * (.1 + .1 * (1 - t)), 1.5 + t * .72, .78 + t * .36, s * (.08 + q * .1), -.3 - q * .24, .02 - q * .12, .055 + .02 * q); } // a heavy mane down the throat
+    for (let i = 0; i < 9; i++) { const t = i / 8, q = Math.sin(i * 5.1) * .5 + .5; lock(0, 1.95 + t * .4, .72 + t * .42, (q - .5) * .16, .02 + q * .08, -.3 - q * .12, .05); } // and along the crest
+    for (let i = 0; i < 7; i++) lock((i % 2 ? .1 : -.1), 1.2, .5 - i * .17, (i % 2 ? .05 : -.05), -.2, -.12, .05);
     for (const x of [-1, 1]) {
       const leg = (z, ph) => P.push(loft([[x * .2, 1.5, z, .15, .22], [x * .21, 1.1, z + .03, .1, .13], [x * .21, .78, z - .05, .055, .06], [x * .21, .3, z - .01, .038, .042], [x * .21, .08, z + .04, .055, .065], [x * .21, 0, z + .07, .05, .07]], [1.5, z, ph, .62], 8)); leg(.55, x > 0 ? 0 : .6); leg(-.75, x > 0 ? 3 : 3.6);
       P.push(loft([[x * .1, 2.5, 1.26, .05, .04], [x * .27, 2.52, 1.16, .06, .025], [x * .36, 2.48, 1.12, .004, .004]], undefined, 6));
@@ -51,16 +55,16 @@ void main() {
   vec4 w = modelMatrix * vec4(p * uGrow, 1.0); vY = position.y; vN = normalize(mat3(modelMatrix) * n); vV = cameraPosition - w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 const fragmentShader = /* glsl */`
-uniform vec3 uColor; uniform float uTime, uAlpha; varying vec3 vN, vV; varying float vY;
+uniform vec3 uColor; uniform float uTime, uAlpha, uNear; varying vec3 vN, vV; varying float vY;
 void main() {
-  float rim = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.8), flow = 0.5 + 0.5 * sin(vY * 9.0 - uTime * 5.0 + vN.x * 3.0), low = smoothstep(-0.1, 0.5, vY + uTime * 0.0);
-  float near = smoothstep(2.0, 6.0, length(vV)); float i = (0.3 + rim * 1.9 + flow * 0.2) * uAlpha * near; gl_FragColor = vec4(uColor * i + vec3(rim * rim * 0.4 * uAlpha * near), near * (0.6 + rim * 0.3) * uAlpha * mix(0.6, 1.0, low));
+  float rim = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.8), flow = pow(0.5 + 0.5 * sin(vY * 13.0 - uTime * 4.0 + vN.x * 5.0 + sin(vY * 31.0) * 0.8), 2.0), low = smoothstep(-0.1, 0.5, vY + uTime * 0.0);
+  float near = smoothstep(uNear, uNear + 4.5, length(vV)); float i = (0.3 + rim * 1.9 + flow * 0.42) * uAlpha * near; gl_FragColor = vec4(uColor * i + vec3(rim * rim * 0.4 * uAlpha * near), near * (0.6 + rim * 0.3) * uAlpha * mix(0.6, 1.0, low));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
 export function makeGhost(game, kind, color, scale = 1) {
   const geo = cache[kind] ||= mergeGeometries(MAKE[kind]());
-  const mat = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { uStride: { value: 0 }, uGrow: { value: scale }, uColor: { value: new THREE.Color().set(tint(color)) }, uTime: { value: 0 }, uAlpha: { value: 0 } }, transparent: true, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true });
+  const mat = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { uStride: { value: 0 }, uGrow: { value: scale }, uColor: { value: new THREE.Color().set(tint(color)) }, uTime: { value: 0 }, uAlpha: { value: 0 }, uNear: { value: scale > 1.6 ? 4 : 1.2 } }, transparent: true, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true });
   const mesh = new THREE.Mesh(geo, mat); mesh.renderOrder = 15; mesh.frustumCulled = false; game.scene.add(mesh);
   return { mesh, stride(v) { mat.uniforms.uStride.value += v; }, fade(a) { mat.uniforms.uAlpha.value = a; }, tick() { mat.uniforms.uTime.value = game.time; }, dispose() { game.scene.remove(mesh); mat.dispose(); } };
 }

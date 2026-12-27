@@ -15,6 +15,26 @@ Newest first. Check your job number each time you pull.
 | **8 Interface** | **free: take this if you were on `job/1-graphics` or `job/4-combat`** |
 | **9 Sound and music** | **free** |
 
+## 19:50, outside libraries: what we use and what we do not
+
+The brothers suggested eight. Our game is Three.js in a web view, and anything new must also survive the Series S and tonight.
+
+| Library | Decision |
+|---|---|
+| **meshoptimizer** | **In, use it now.** `web/src/core/lod.js`: `lighter(geometry, 0.3)` for distance, `lighter(geometry, 0.12, { error: 0.08, sloppy: true })` for shadows and mirrors. Measured: player and Vael bodies fall to 30% and about 10%, in under 35 ms each. Call it in `load()`. Leaf cards do not shrink: use fewer cards instead |
+| Recast navigation | **Only if needed.** A web version exists. Add it only if the 200-raid test shows raiders getting stuck around buildings. Ask the PM |
+| Jolt Physics | **Later.** A web version exists, but our movement, puzzles and bosses are tuned on our own collisions. Swapping tonight would break them |
+| Effekseer | **No.** Needs effects drawn by hand in its editor, and job 4's effects already cost 3 draw calls |
+| Terrain3D, Voxel Tools | **No.** Plugins for another engine, Godot |
+| Material Maker | **No.** A desktop program to use by hand. Ours are made on the graphics chip |
+| Ozz animation | **No.** C++ with no ready web version. Job 3's skeletons already work |
+
+No one adds a library without the PM.
+
+## 19:40, a fortress worth defending
+
+The brothers want the base to be truly defensive: cannons, upgrades that matter, and all of it working extremely well. **`docs/DEFENCE.md`** says what and who. Job 7 leads. The Moon Cannon you can climb on and fire comes first, then siege raiders that make it needed.
+
 ## 19:35, performance has an owner
 
 - **Claude 1 now leads performance across the whole game** (`docs/jobs/10-performance.md`) and may edit any folder for speed only, after telling its owner. Everyone else: keep to your share, and help when asked.

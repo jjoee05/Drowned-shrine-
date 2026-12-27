@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { ease } from '../core/art.js';
 import { levels } from './levels.js';
 import { createField } from './field.js';
-import { fieldTexture, fieldUniforms, terrainMaterial, buildTerrain } from './terrain.js';
+import { fieldTexture, fieldUniforms, normalTexture, terrainMaterial, buildTerrain } from './terrain.js';
 import { buildGrass } from './grass.js';
 import { createEnv } from './env.js';
 import { U, clearBin, keep } from './shared.js';
@@ -36,16 +36,16 @@ export function create(game) {
   game.events.on('encounter:clear', ({ id }) => { const e = api.level.encounters.find((q) => q.id === id); if (e) api.heal(e.x, e.z, api.level.kind === 'boss' ? 40 : 10); });
   // Things too small to read from here are not drawn. Checked a few at a time, against both players.
   const far = []; let at = 0;
-  function cull(all) { const n = all ? far.length : Math.min(far.length, 40), a = game.players[0].pos, b = game.players[1].pos; for (let i = 0; i < n; i++) { const m = far[at = (at + 1) % far.length], c = m.userData.mid, d = Math.min(Math.hypot(c.x - a.x, c.z - a.z), Math.hypot(c.x - b.x, c.z - b.z)) - c.w; m.visible = d < m.userData.reach + (m.visible ? 6 : 0); } }
+  function cull(all) { const n = all ? far.length : Math.min(far.length, 40), a = game.players[0].pos, b = game.players[1].pos; for (let i = 0; i < n; i++) { const m = far[at = (at + 1) % far.length], c = m.userData.mid, d = Math.min(Math.hypot(c.x - a.x, c.z - a.z), Math.hypot(c.x - b.x, c.z - b.z)) - c.w; m.visible = d < m.userData.reach + (m.visible ? 6 : 0) && (m.userData.from === undefined || d >= m.userData.from + (m.visible ? 0 : 6)); } }
   api.load = (id) => {
     api.unload(); const L = api.level = levels[id]; F = api.field = createField(L); F.noReflect = (o) => game.render?.noReflect?.(o) || o; api.waterLevel = L.water; U.uWake.value = 0; spots.length = 0; spot = 0; for (const h of U.uHeal.value) h.set(0, 0, 0, 0);
     game.render?.setMood?.(L.mood, 0); env.build(root, L);
     const ctx = { game, api, root, F, L, U, fu: fieldUniforms(F, fieldTexture(F)), colliders: api.colliders, live, env };
-    const look = dress.look(ctx); buildTerrain(F, terrainMaterial(F, ctx.fu, look), root); dress.build(ctx);
+    const look = dress.look(ctx); look.normals = ctx.normals = normalTexture(F); buildTerrain(F, terrainMaterial(F, ctx.fu, look), root); dress.build(ctx);
     buildGrass(F, ctx.fu, root, look.grass ?? 1); api.water = game.render.createWater({ size: 1400, level: L.water, x: F.x0 + F.nx / 2, z: F.z0 + F.nz / 2, bedSize: Math.max(F.nx, F.nz), bed: (x, z) => (x < F.x0 || z < F.z0 || x > F.x0 + F.nx || z > F.z0 + F.nz ? L.water - 5 : F.ground(x, z)), ...look.water }); keep(api.water.geometry); keep(api.water.material); root.add(api.water);
     // The mirror pass only draws what reads in a reflection
-    const mirror = look.mirror || /^(mountains|ruin-stone|trunks|leaves|)$/; root.traverse((o) => { if (o.isMesh && o !== api.water && !mirror.test(o.name)) F.noReflect(o); });
-    far.length = 0; root.traverse((o) => { if (!o.userData.reach) return; const s = o.isInstancedMesh ? o.boundingSphere : o.geometry.boundingSphere; o.userData.mid = new THREE.Vector4(s.center.x, s.center.y, s.center.z, s.radius); far.push(o); });
+    const mirror = look.mirror || /^(terrain|mountains|ruin-stone|trunks|leaves|trees|)$/; root.traverse((o) => { if (o.isMesh && o !== api.water && !mirror.test(o.name)) F.noReflect(o); });
+    far.length = 0; root.traverse((o) => { if (!o.userData.reach) return; if (!o.isInstancedMesh && !o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const s = (o.isInstancedMesh ? o.boundingSphere : o.geometry.boundingSphere).clone(); o.updateWorldMatrix(true, false); s.applyMatrix4(o.matrixWorld); o.userData.mid = new THREE.Vector4(s.center.x, s.center.y, s.center.z, s.radius); far.push(o); });
     root.traverse((o) => { if (o.matrixAutoUpdate && !o.userData.moves) { o.updateMatrix(); if (o.isMesh) o.matrixAutoUpdate = false; } });
   };
   api.unload = () => { for (const l of live) l.dispose?.(); live.length = 0; root.traverse((o) => { if (o.isInstancedMesh) o.dispose(); }); root.clear(); clearBin(); far.length = 0; api.colliders.length = 0; grid.clear(); loose.length = 0; seen = 0; };

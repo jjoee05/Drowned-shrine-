@@ -1,5 +1,6 @@
 // What every puzzle needs: its own coordinates, things to stand on and bump into, hints, sound events and the solve moment.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PALETTE, GLOW, ease, damp, rng } from '../core/art.js';
 const visits = new Map();
 export function createKit(game, spec, root) {
@@ -15,7 +16,7 @@ export function createKit(game, spec, root) {
     own(o) { owned.push(o); return o; },
     mat(kind, opts = {}) { return game.render.material(kind, opts); },
     glow(color = PALETTE.safe, strength = GLOW.seam) { return kit.own(game.render.glow(color, strength)); },
-    mesh(geo, mat, x = 0, y = 0, z = 0, { cast = true, parent = root } = {}) { const m = new THREE.Mesh(kit.own(geo), mat); m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = true; parent.add(m); return m; },
+    mesh(geo, mat, x = 0, y = 0, z = 0, { cast = true, parent = root, mirror = false } = {}) { const m = new THREE.Mesh(kit.own(geo), mat); m.userData.mirror = mirror; m.position.set(x, y, z); m.castShadow = cast; m.receiveShadow = true; parent.add(m); return m; },
     fx(name, ...a) { return game.combat?.fx?.[name]?.(...a); },
     // Sound lives with the PM. pitch is in scale steps, 0 upwards.
     sound(name, x = 0, z = 0, pitch = 0) { game.events.emit('puzzles:sound', { name, pitch, pos: kit.toWorld(x, z, 1), id: spec.id }); },
@@ -48,6 +49,19 @@ export function createKit(game, spec, root) {
 // Settings for light that only ever adds. The renderer reads alpha as 'how much this glows', so shaders must finish with gl_FragColor = lightOut(colour).
 export const LIGHT = { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation };
 export const LIGHT_GLSL = 'vec4 lightOut(vec3 c){ return vec4(c, clamp(max(c.r, max(c.g, c.b))*.45, 0., .8)); }\n';
+// Several glowing parts in one draw call. list = geometries; set(i, strength) lights each one by itself.
+export function glowSet(kit, list, color = PALETTE.safe, opts = {}) {
+  const level = { value: new Float32Array(list.length) }, geos = list.map((q, i) => { const n = q.index ? q.toNonIndexed() : q; for (const k of Object.keys(n.attributes)) if (!['position', 'normal', 'uv'].includes(k)) n.deleteAttribute(k); n.setAttribute('part', new THREE.BufferAttribute(new Float32Array(n.attributes.position.count).fill(i), 1)); return n; });
+  const mat = kit.glow(color, 1); mat.onBeforeCompile = (sh) => { sh.uniforms.level = level; sh.vertexShader = 'attribute float part; varying float vPart;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vPart = part;'); sh.fragmentShader = `uniform float level[${list.length}]; varying float vPart;\n` + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n { float lv = level[int(vPart + .5)]; if (lv < .015) discard; totalEmissiveRadiance *= lv; }'); }; mat.customProgramCacheKey = () => 'puzzle-glow-' + list.length;
+  const m = kit.mesh(mergeGeometries(geos), mat, 0, 0, 0, { cast: false, ...opts }); return { m, get: (i) => level.value[i], set: (i, v) => { level.value[i] = v; } };
+}
+// A solid thing and its glowing marks in one draw call. plain and glow are lists of shapes. Returns { m, set(strength), color }.
+export function litMesh(kit, kind, plain, glow, opts = {}, matOpts = {}) {
+  const tag = (q, v) => { const n = q.index ? q.toNonIndexed() : q; for (const k of Object.keys(n.attributes)) if (!['position', 'normal', 'uv'].includes(k)) n.deleteAttribute(k); n.setAttribute('glowing', new THREE.BufferAttribute(new Float32Array(n.attributes.position.count).fill(v), 1)); return n; };
+  const uni = { value: new THREE.Vector3() }, color = PALETTE.safe.clone(), mat = kit.own(kit.mat(kind, { unique: true, ...matOpts })), base = mat.onBeforeCompile, key = mat.customProgramCacheKey();
+  mat.onBeforeCompile = function (sh, r) { base.call(this, sh, r); sh.uniforms.uLit = uni; sh.vertexShader = 'attribute float glowing; varying float vLit;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vLit = glowing;'); sh.fragmentShader = 'uniform vec3 uLit; varying float vLit;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n if (vLit > .5) { totalEmissiveRadiance = uLit; diffuseColor.rgb *= .05; }'); }; mat.customProgramCacheKey = () => key + '-lit';
+  const m = kit.mesh(mergeGeometries([...plain.map((q) => tag(q, 0)), ...glow.map((q) => tag(q, 1))]), mat, 0, 0, 0, opts); return { m, color, level: 0, set(v) { this.level = v; uni.value.set(color.r, color.g, color.b).multiplyScalar(v); } };
+}
 // A standing column of light with soft sides. Uniforms: a = strength, c = colour.
 export function lightColumn(kit, r0, r1, h, parent, x = 0, y = 0, z = 0) {
   const mat = new THREE.ShaderMaterial({ ...LIGHT, uniforms: { a: { value: 0 }, c: { value: PALETTE.safe.clone() }, t: { value: 0 } }, vertexShader: 'varying vec2 q; varying float e; void main(){ q = uv; vec4 m = modelViewMatrix*vec4(position, 1.); vec3 n = normalize(normalMatrix*normal); e = abs(dot(normalize(vec3(n.x, 0., n.z)), normalize(vec3(m.x, 0., m.z)))); gl_Position = projectionMatrix*m; }', fragmentShader: LIGHT_GLSL + 'uniform float a, t; uniform vec3 c; varying vec2 q; varying float e; void main(){ float s = .72 + .16*sin(q.x*43.98 + t*.7) + .12*sin(q.x*81.68 - t); gl_FragColor = lightOut(c*a*s*e*e*pow(1. - q.y, 2.)); }' });

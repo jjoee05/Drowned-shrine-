@@ -1,13 +1,14 @@
 // Woven spells. Land the third hit of a combo and your next spell within a moment comes out as something stranger.
 // Same button, same cost. Each one changes what the fight is about, not just how much it hurts.
 import * as THREE from 'three';
+import { clone as cloneBody } from 'three/addons/utils/SkeletonUtils.js';
 import { crystal } from '../materials.js';
 import { makeGhost } from './ghost.js';
 import { clamp, flat, turn, yawTo } from '../util.js';
 const A = new THREE.Vector3(), B = new THREE.Vector3();
 export function createWoven(S) {
   const { game, fx, time, status, strike, actors, projectiles, arts } = S, chest = (e, out) => out.set(e.pos.x, e.pos.y + e.height * 0.6, e.pos.z);
-  const pull = (e, to, step, stop = 1.2) => { const d = flat(e.pos, to); if (d > stop && !e.isBoss) status.shove(e, (to.x - e.pos.x) / d * Math.min(step, d - stop), (to.z - e.pos.z) / d * Math.min(step, d - stop)); };
+  const pull = (e, to, step, stop = 1.2) => { const d = flat(e.pos, to); if (d > stop) status.shove(e, (to.x - e.pos.x) / d * Math.min(step, d - stop), (to.z - e.pos.z) / d * Math.min(step, d - stop)); };
 
   const stormbinder = {
     // Up to five foes strung on one web of lightning. Hurt one and the rest feel half of it.
@@ -42,11 +43,13 @@ export function createWoven(S) {
     } },
     // The crow tears off a foe's shadow, and the shadow fights for you.
     spell2: { name: 'Stolen Shadow', cost: 34, at: 0.24, end: 0.5, range: 15, single: true, cast(p, yaw, target) {
-      const e = target || S.bestFoe(p.pos, 15); if (!e) return; const src = e.mesh || e.group; let body; if (src?.clone && !e.isBoss) { try { body = src.clone(true); } catch { body = null; } } const mat = crystal({ part: 'dark', color: 'bonesinger', rim: 'bonesinger', opacity: 0.85, flat: false, roughness: 0.9, rimPower: 1.3 }); const wolf = body ? null : makeGhost(game, 'wolf', 'bonesinger', 1.5); if (body) { body.traverse((o) => { if (o.isMesh) { o.material = mat; o.castShadow = false; } }); game.scene.add(body); }
+      const e = target || S.bestFoe(p.pos, 15); if (!e) return; const src = e.mesh || e.group; let body; if (src?.clone && !e.isBoss) { try { body = cloneBody(src); } catch { body = null; } } const mat = crystal({ part: 'dark', color: 'bonesinger', rim: 'bonesinger', opacity: 0.85, flat: false, roughness: 0.9, rimPower: 1.3 }); const wolf = body ? null : makeGhost(game, 'wolf', 'bonesinger', 1.5); if (body) { body.traverse((o) => { if (o.isMesh) { o.material = mat; o.castShadow = false; } }); game.scene.add(body); }
+      const bones = [], own = []; if (body) { src.traverse((o) => o.isBone && own.push(o)); body.traverse((o) => o.isBone && bones.push(o)); }
       const lift = src ? src.position.y - e.pos.y : 0, pos = e.pos.clone(); let left = 8, face = e.yaw, cd = 0.4, foe = null, puff = 0, jab = 0; chest(e, B); fx.burst('feather', B, { count: 2 }); S.hand(p, A); fx.beam(B, A, { color: 'bonesinger', width: 0.2, bend: 1.4, life: 0.5, solid: 0.5 }); strike(e, p, 14, 'spirit', { knock: 2, weight: 1.2, burst: 'spirit' }); status.slow(e, 0.5, 4); const rim = new THREE.Vector3(), tr = fx.trail(rim, { color: 'bonesinger', width: 0.24, life: 0.35 });
       actors.add({ update(dt) { left -= dt; cd -= dt; jab = Math.max(0, jab - dt * 4); if (!foe?.alive) foe = S.bestFoe(pos, 18); if (foe) { const d = flat(pos, foe.pos), stop = foe.radius + 1.1; face = turn(face, yawTo(pos, foe.pos), 8 * dt); if (d > stop) { const st = Math.min(7.5 * dt, d - stop); pos.x += Math.sin(face) * st; pos.z += Math.cos(face) * st; game.world.collide(pos, 0.4); } else if (cd <= 0) { cd = 1; jab = 1; chest(foe, B); fx.slash(B, face, { color: 'bonesinger', radius: 1.9, arc: 1.4, tilt: 0.5 }); strike(foe, p, 17, 'spirit', { knock: 4, weight: 1.4, burst: 'spirit' }); arts.guard(foe, 9); } } pos.y = game.world.heightAt(pos.x, pos.z);
+          if (e.alive) for (let i = 0; i < bones.length; i++) { bones[i].quaternion.copy(own[i].quaternion); bones[i].position.copy(own[i].position); }
           const g = body || wolf.mesh; g.position.set(pos.x + Math.sin(face) * jab * 0.6, pos.y + (body ? lift : 0), pos.z + Math.cos(face) * jab * 0.6); g.rotation.set(jab * 0.25, face, 0); mat.opacity = 0.82 * clamp(left * 2, 0, 1); if (wolf) { wolf.fade(clamp(left * 2, 0, 1)); wolf.stride(9 * dt); wolf.tick(); } rim.set(pos.x, pos.y + e.height * 0.9, pos.z); if ((puff -= dt) <= 0) { puff = 0.07; fx.burst('aura', A.set(pos.x, pos.y + 0.6, pos.z), { color: 'bonesinger', count: 1, spread: 0.3 }); } return left <= 0; },
-        dispose() { tr.stop(); chest({ pos, height: 1.8 }, A); fx.burst('feather', A, { count: 1.4 }); if (body) game.scene.remove(body); wolf?.dispose(); mat.dispose(); } });
+        dispose() { tr.stop(); chest({ pos, height: 1.8 }, A); fx.burst('feather', A, { count: 1.4 }); if (body) { game.scene.remove(body); body.traverse((o) => o.skeleton?.dispose()); } wolf?.dispose(); mat.dispose(); } });
     } },
   };
 
@@ -82,7 +85,7 @@ export function createWoven(S) {
       const at = p.pos.clone(), R = 8; let left = 8, drop = 0, tick = 0, puff = 0; fx.ring(at, { kind: 'glyph', color: 'safe', radius: R, life: 8, gain: 0.7 }); fx.ring(at, { kind: 'puddle', color: 'water', add: 0.15, radius: R * 0.8, life: 9 });
       actors.add({ update(dt) { left -= dt; for (drop += dt * 110; drop > 1; drop--) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * R, x = at.x + Math.cos(a) * r, z = at.z + Math.sin(a) * r; fx.particles.put(x, at.y + 6 + Math.random(), z, 0.6, -13, 0.3, RAIN, 0.5, 0.1, 0.085, 'moon'); if (Math.random() < 0.16) { A.set(x, 0, z); fx.ring(A, { color: 'tidecaller', from: 0.05, radius: 0.45, life: 0.5, gain: 0.7, delay: 0.45 }); } }
           if ((puff -= dt) <= 0) { puff = 0.2; A.copy(at).y += 6.8; fx.burst('cloud', A, { spread: R * 0.5, count: 0.7 }); }
-          if ((tick -= dt) <= 0) { tick = 0.5; for (const q of game.players) if (flat(q.pos, at) < R) { if (q.downed) q.reviving = Math.min(0.98, q.reviving + 0.12); else { q.hp = Math.min(q.maxHp, q.hp + 2.6); q.stamina = Math.min(q.maxStamina, q.stamina + 6); fx.burst('heal', A.copy(q.pos).setY(q.pos.y + 0.5), { count: 0.16 }); } } for (const e of game.entities.near(at, R, 'enemy')) { status.soak(e, 5); status.slow(e, 0.7, 0.7); arts.guard(e, 3); } } return left <= 0; } });
+          if ((tick -= dt) <= 0) { tick = 0.5; for (const q of game.players) if (flat(q.pos, at) < R) { if (q.downed) q.reviving = Math.min(0.98, q.reviving + 0.12); else { q.hp = Math.min(q.maxHp, q.hp + 1.7); q.stamina = Math.min(q.maxStamina, q.stamina + 6); fx.burst('heal', A.copy(q.pos).setY(q.pos.y + 0.5), { count: 0.16 }); } } for (const e of game.entities.near(at, R, 'enemy')) { status.soak(e, 5); status.slow(e, 0.7, 0.7); arts.guard(e, 3); } } return left <= 0; } });
     } },
   };
   return { stormbinder, bonesinger, glasswright, tidecaller };
