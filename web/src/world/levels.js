@@ -20,8 +20,8 @@ const l1 = {
   name: 'Lantern Marsh', kind: 'level', mood: 'day', water: 0, seed: 23, style: 'marsh', grassTint: 0.5,
   spawns: [{ x: -2, z: 166 }, { x: 2, z: 166 }], exit: { x: 12, z: -186, r: 4 },
   areas: {
-    start: { x: 0, z: 165, r: 9, y: 5.2 }, brook: { x: 24, z: 126, r: 9, y: 2.2 }, meadow: { x: -4, z: 82, r: 15, y: 1.4 }, bells: { x: -58, z: 46, r: 17, y: 0.9, flat: true }, reeds: { x: 14, z: 30, r: 15, y: 0.8 }, moons: { x: 78, z: 6, r: 17, y: 2.4, flat: true },
-    tree: { x: 12, z: -36, r: 21, y: 1.5 }, shadow: { x: -58, z: -58, r: 17, y: 1.1, flat: true }, still: { x: -84, z: -108, r: 9, y: 0.7 }, hollow: { x: -34, z: -144, r: 15, y: 1.2 }, end: { x: 12, z: -184, r: 10, y: 3 }, s1: { x: -52, z: 108, r: 5, y: 1.4 }, s2: { x: 82, z: -58, r: 6, y: 3 },
+    start: { x: 0, z: 165, r: 9, y: 22 }, brook: { x: 24, z: 126, r: 9, y: 13 }, meadow: { x: -4, z: 82, r: 15, y: 4.5 }, bells: { x: -58, z: 46, r: 17, y: 0.9, flat: true }, reeds: { x: 14, z: 30, r: 15, y: 0.8 }, moons: { x: 78, z: 6, r: 17, y: 7.5, flat: true },
+    tree: { x: 12, z: -36, r: 21, y: 1.5 }, shadow: { x: -58, z: -58, r: 17, y: 1.1, flat: true }, still: { x: -84, z: -108, r: 9, y: 0.7 }, hollow: { x: -34, z: -144, r: 15, y: 5 }, end: { x: 12, z: -184, r: 10, y: 12 }, s1: { x: -52, z: 108, r: 5, y: 9 }, s2: { x: 82, z: -58, r: 6, y: 11 },
   },
   links: [['start', 'brook', 3.2, { bend: -7 }], ['brook', 'meadow', 3, { bend: 4, wave: 4, wood: ['oak', 'birch', 'maple'] }], ['meadow', 'bells', 3, { wave: 5 }], ['bells', 'reeds', 1.9, { boards: true }], ['meadow', 'reeds', 2.6, { bend: 4 }], ['reeds', 'moons', 3, { wave: -5, bend: -4 }], ['moons', 'tree', 3, { bend: 7 }], ['reeds', 'tree', 1.9, { boards: true }], ['tree', 'shadow', 2.4, { boards: true, arm: true }], ['shadow', 'still', 2.6, { bend: 5 }], ['still', 'hollow', 2.6, { bend: 5, wave: 4, wood: ['willow', 'oak', 'birch'] }], ['hollow', 'end', 3.2, { wave: -4, bend: -3, wood: ['oak', 'birch', 'maple'] }], ['meadow', 's1', 1.7, { bend: 5, plain: true }], ['tree', 's2', 1.6, { bend: -9, plain: true }]],
   clearings: [{ x: 24, z: -36 }], // job 5's Sky Engine
