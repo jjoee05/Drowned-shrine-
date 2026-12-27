@@ -17,6 +17,7 @@ namespace DrownedShrine
         private readonly DispatcherTimer clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         private string step = "Starting";
         private bool playing, failed;
+        private int tries;
         private WebView2 view;
 
         public MainPage()
@@ -70,7 +71,7 @@ namespace DrownedShrine
 
                 Say("4 of 5  Starting the engine");
                 // Sound may start from a controller press, and the console's graphics chip is always used.
-                Environment.SetEnvironmentVariable("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--autoplay-policy=no-user-gesture-required --ignore-gpu-blocklist");
+                Environment.SetEnvironmentVariable("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--autoplay-policy=no-user-gesture-required --ignore-gpu-blocklist --disable-gpu-watchdog --disable-gpu-process-crash-limit --disable-features=GpuWatchdog");
                 view = new WebView2 { HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Stretch };
                 Exception why = null;
                 view.CoreWebView2Initialized += (s, e) => { if (e.Exception != null) why = e.Exception; };
@@ -84,7 +85,16 @@ namespace DrownedShrine
                 var core = view.CoreWebView2;
                 core.Settings.AreDefaultContextMenusEnabled = false;
                 core.Settings.IsStatusBarEnabled = false;
-                core.ProcessFailed += (s, e) => Fail("The engine stopped: " + e.ProcessFailedKind);
+                // The graphics part may give up on a long first build. What it finished is kept on the console, so trying again gets further each time.
+                core.ProcessFailed += (s, e) =>
+                {
+                    if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.GpuProcessExited && !playing && tries < 4)
+                    {
+                        tries++; Note("graphics restarted at " + (int)(DateTime.Now - began).TotalSeconds + " s, during: " + step.Replace("5 of 5  ", "") + " (" + e.Reason + ", " + e.ExitCode + ")"); core.Reload(); return;
+                    }
+                    if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.GpuProcessExited && playing) { playing = false; Cover.Visibility = Visibility.Visible; Note("graphics restarted while playing (" + e.Reason + ")"); core.Reload(); return; }
+                    Fail("The engine stopped: " + e.ProcessFailedKind + " " + e.Reason + " " + e.ExitCode);
+                };
                 core.NavigationCompleted += (s, e) => { if (e.IsSuccess) Note("page opened"); else Fail("The page could not open: " + e.WebErrorStatus); };
                 core.WebMessageReceived += (s, e) =>
                 {

@@ -14,7 +14,7 @@ export function createPerf(game) {
   async function run() {
     if (bench !== null) return; const rows = []; show(true);
     for (const id of ['home', 'r1-l1', 'r1-l2', 'r1-l3', 'r1-boss']) { bench = `benchmark: ${id}`; await game.flow.go(id); await new Promise((ok) => setTimeout(ok, 2500)); n = i = 0; const t0 = performance.now(); while (performance.now() - t0 < 9000) { for (const g of game.cameras.rigs) g.yaw += 0.012; await new Promise((ok) => requestAnimationFrame(ok)); } const f = numbers(), r = game.render?.stats?.() || {}; rows.push(`${id.padEnd(8)} ${String(f.fps).padStart(3)} fps  worst ${String(f.low).padStart(3)}  quality ${r.level ?? '-'}  update ${cpu.toFixed(1)}  draw ${gpu.toFixed(1)}`); }
-    bench = 'DONE. Please photograph this:\n' + rows.join('\n') + '\ngraphics: ' + gpuName(); game.events.emit('perf:done', { rows }); await game.flow.go('home');
+    bench = 'DONE. Please photograph this:\n' + rows.join('\n') + '\ngraphics: ' + gpuName() + '\nslowest to build: ' + (window.__shaders || []).slice(0, 4).map((e) => e.name + ' ' + (e.ms / 1000).toFixed(1) + 's').join(', '); game.events.emit('perf:done', { rows }); await game.flow.go('home');
   }
   addEventListener('keydown', (e) => { if (e.code === 'F3') { e.preventDefault(); show(!el || el.hidden); } if (e.code === 'F4') run(); });
   return {
