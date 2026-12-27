@@ -1,9 +1,9 @@
 name: Xbox install file
 on:
-  push: { branches: [main, job/0-phone] }
+  push: { branches: [main, job/0-phone2] }
   workflow_dispatch: {}
 permissions: { contents: write }
-concurrency: { group: 'xbox-${{ github.ref }}', cancel-in-progress: true }
+concurrency: { group: 'xbox-${{ github.ref }}', cancel-in-progress: false }
 jobs:
   build:
     runs-on: windows-2022
