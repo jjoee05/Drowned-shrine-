@@ -39,7 +39,7 @@ export function build({ S, J, K, cloth, tier }) {
   const halo = cloth({ cols: 2, rows: 15, pins: 0, rest: arch, shape: [22, 22], gravity: 0, drag: 3.2, wave: 2.2, wind: 0.7, phase: 0, across: [0, 0, 1], bones: (u, v) => [[B.chest, 1]], hits: [['head', 'neck', 0.16]] }); S.panel(halo, { nu: 5, nv: 48, thick: 0.009, color: (u, v) => shade(pearl, { l: -0.1, wash: C.water, by: 0.5 * Math.abs(v - 0.5) * 2 }), lining: shade(C.water, { l: 0.06, s: -0.1 }), hem: () => 1, fold: (u, v) => 0.006 * sin(v * 40) });
   head(S, K, J, k, cloth, tier);
   // The water of the whip: a strand that hangs from the handle.
-  const O = J.off, wrest = (u, v) => [O.x, O.y + 0.16 + v * 1.25, O.z]; const strand = cloth({ cols: 1, rows: 11, pins: 2, rest: wrest, shape: [10, 0], gravity: 3.6, drag: 2.4, wave: 4, wind: 0.5, bones: () => [[B.main, 1]], hits: legs });
+  const O = J.main, wrest = (u, v) => [O.x, O.y + 0.16 + v * 1.25, O.z]; const strand = cloth({ cols: 1, rows: 11, pins: 2, rest: wrest, shape: [10, 0], gravity: 3.6, drag: 2.4, wave: 4, wind: 0.5, bones: () => [[B.main, 1]], hits: legs });
   S.loft(Array.from({ length: 34 }, (_, i) => { const t = i / 33, w = 0.017 * (1 - t * 0.55) * (1 + 0.22 * sin(t * 40)) * (t > 0.97 ? 0.3 : 1); return { p: wrest(0, t), w, h: w }; }), { sides: 8, kind: 'crystal', color: shade(C.water, { l: 0.16 }), glow: (t) => 0.55 + 0.5 * t, skin: (t) => strand.weights(0, t).map(([q, w]) => [strand.start + q, w]) });
   return { weapon: handle };
 }

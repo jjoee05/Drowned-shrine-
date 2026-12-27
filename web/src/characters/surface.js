@@ -28,25 +28,23 @@ vec2 emblem(vec2 p,int st){ vec2 a=vec2(abs(p.x),p.y); float t=0.,g=0.,r=length(
 
 export function createSurface(game, classId) {
   const R = game.render, m = R.material('cloth', { space: 'local', vertexColors: true, color: 0xffffff, unique: true, envMapIntensity: 1 }), tex = (k) => R.material(k, { space: 'local' }).userData.uniforms, brass = tex('brass'), bone = tex('bone'), magic = MAGIC[classId];
-  const u = { chBrassA: brass.texA, chBrassB: brass.texB, chBoneA: bone.texA, chBoneB: bone.texB, chThread: { value: new THREE.Color(PALETTE.bone) }, chGlow: { value: new THREE.Color(magic.edge) }, chCore: { value: new THREE.Color(magic.core) }, chPulse: { value: 0 }, chFlash: { value: 0 }, chTime: { value: 0 }, chSky: { value: new THREE.Color(PALETTE.moon) } };
-  const base = m.onBeforeCompile, key = m.customProgramCacheKey(), style = STYLE[classId];
+  const u = { chBrassA: brass.texA, chBrassB: brass.texB, chBoneA: bone.texA, chBoneB: bone.texB, chThread: { value: new THREE.Color(PALETTE.bone) }, chGlow: { value: new THREE.Color(magic.edge) }, chCore: { value: new THREE.Color(magic.core) }, chStyle: { value: STYLE[classId] }, chPulse: { value: 0 }, chFlash: { value: 0 }, chTime: { value: 0 }, chSky: { value: new THREE.Color(PALETTE.moon) } };
+  const base = m.onBeforeCompile, key = m.customProgramCacheKey();
   m.onBeforeCompile = (s, r) => {
     base(s, r); Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aSurf; attribute vec3 aEmb; varying vec4 vSurf; varying vec3 vEmb;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurf=aSurf; vEmb=aEmb;');
     let f = s.fragmentShader;
-    f = f.replace('#include <common>', `#include <common>\nvarying vec4 vSurf; varying vec3 vEmb; uniform sampler2D chBrassA, chBrassB, chBoneA, chBoneB; uniform vec3 chThread, chGlow, chCore, chSky; uniform float chPulse, chFlash, chTime; float kLum=.028, kMetal=0., chWear=0.; int sk=0; vec2 chPat=vec2(0.); vec3 chIr=vec3(0.); ${PATTERNS}`);
+    f = f.replace('#include <common>', `#include <common>\nvarying vec4 vSurf; varying vec3 vEmb; uniform sampler2D chBrassA, chBrassB, chBoneA, chBoneB; uniform vec3 chThread, chGlow, chCore, chSky; uniform float chPulse, chFlash, chTime; float kLum=.028, kMetal=0., chWear=0.; uniform int chStyle; int sk=0; vec2 chPat=vec2(0.); vec3 chIr=vec3(0.); ${PATTERNS}`);
     f = f.replace('tri(texA,texB,p,n,tile,a,b,tGrad);', `sk=int(vSurf.x+.5);
-      if(sk==1){ tri(chBrassA,chBrassB,p,n,.36,a,b,tGrad); a.rgb=vec3(.72+.34*a.a); kLum=.78; tGrad*=.55; b.b=.52+.3*b.b; }
-      else if(sk==2){ tri(chBrassA,chBrassB,p,n,.75,a,b,tGrad); kLum=.30; kMetal=1.; tGrad*=.5; }
-      else if(sk==3){ tri(chBoneA,chBoneB,p,n,.62,a,b,tGrad); kLum=.52; }
-      else if(sk==4){ tri(chBoneA,chBoneB,p,n,1.6,a,b,tGrad); a.rgb=mix(vec3(.72),a.rgb,.18); kLum=.5; tGrad*=.12; b.b=.56; b.a=1.; }
+      if(sk==1||sk==2){ tri(chBrassA,chBrassB,p,n,sk==1?.36:.75,a,b,tGrad); if(sk==1){ a.rgb=vec3(.72+.34*a.a); kLum=.78; tGrad*=.55; b.b=.52+.3*b.b; } else { kLum=.30; kMetal=1.; tGrad*=.5; } }
+      else if(sk==3||sk==4){ tri(chBoneA,chBoneB,p,n,sk==3?.62:1.6,a,b,tGrad); kLum=.52; if(sk==4){ a.rgb=mix(vec3(.72),a.rgb,.18); kLum=.5; tGrad*=.12; b.b=.56; b.a=1.; } }
       else if(sk==5||sk==7){ float hs=atmNoise(vec2(vEmb.x*(sk==5?230.:150.),vEmb.y*3.))*.65+atmNoise(vec2(vEmb.x*70.,vEmb.y*1.5+9.))*.5; a=vec4(vec3(sqrt(.30+.85*hs)),hs); b=vec4(.5,.5,sk==5?.46+.25*hs:.92,.6+.5*hs); kLum=.86; tGrad=vec3(0.); }
       else if(sk==6){ a=vec4(vec3(.7),.5); b=vec4(.5,.5,.07,1.); kLum=.49; tGrad=vec3(0.); }
       else { tri(texA,texB,p,n,tile*.62,a,b,tGrad); tGrad*=.8; }`);
     f = f.replace('/meanLum', '/kLum').replace('tMetal*=metalK*', 'tMetal*=kMetal*')
       .replace('#include <color_fragment>', `
       { vec3 vc=vColor; float n1=atmNoise(vTP.xy*34.+vTP.z*21.), n2=atmNoise(vTP.zy*110.); chWear=smoothstep(.55,.95,vSurf.w+(n1*.6+n2*.4-.5)*.7);
-        if(vEmb.z>.5&&sk!=5&&sk!=7){ chPat=vEmb.z>1.5?emblem(vEmb.xy,${style}):band(vEmb.xy,${style}); chPat.x*=.62+.5*n2; vec3 th=chThread*(.75+.4*n2); vc=mix(vc,th/max(diffuseColor.rgb,vec3(.35)),clamp(chPat.x,0.,1.)*.9); tRough=mix(tRough,.5,chPat.x*.6); }
+        if(vEmb.z>.5&&sk!=5&&sk!=7){ chPat=vEmb.z>1.5?emblem(vEmb.xy,chStyle):band(vEmb.xy,chStyle); chPat.x*=.62+.5*n2; vec3 th=chThread*(.75+.4*n2); vc=mix(vc,th/max(diffuseColor.rgb,vec3(.35)),clamp(chPat.x,0.,1.)*.9); tRough=mix(tRough,.5,chPat.x*.6); }
         if(sk==2) vc=mix(vc,vc*1.5+.05,chWear*.7); else if(sk<2) vc=mix(vc,vc*1.55+vec3(.035,.03,.024),chWear*.65); else if(sk==3) vc=mix(vc,vc*1.2,chWear);
         diffuseColor.rgb*=vc; tAO*=vSurf.y; }`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -59,6 +57,6 @@ export function createSurface(game, classId) {
       #include <opaque_fragment>`);
     s.fragmentShader = f;
   };
-  m.customProgramCacheKey = () => key + 'outfit' + style; m.outfit = u; u.glowPower = { value: GLOW.seam }; m.name = 'outfit:' + classId;
+  m.customProgramCacheKey = () => key + 'outfit'; m.outfit = u; u.glowPower = { value: GLOW.seam }; m.name = 'outfit:' + classId;
   return m;
 }

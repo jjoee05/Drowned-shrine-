@@ -23,7 +23,8 @@ export function create(game) {
       game.players.forEach((p, i) => {
         if (models[i].classId === p.classId && models[i].tier !== tierOf(i)) dress(i); // bought an upgrade: the outfit changes at once
         if ((timers[i] -= dt) <= 0) { timers[i] = 0.25; p.fighting = !!game.entities.nearest(p.pos, 13, 'enemy'); } // on guard when something is close
-        const m = models[i]; m.group.position.copy(p.pos); m.group.rotation.y = p.yaw; m.pose(p.state, p.stateTime, p);
+        const m = models[i], title = game.flow?.state === 'title' ? (i ? 1 : -1) : 0; m.group.position.copy(p.pos); m.group.position.x += title * 0.95; m.group.rotation.y = p.yaw - title * 0.35; // side by side on the title screen
+        m.pose(p.state, p.stateTime, p);
       });
     },
   };
