@@ -10,7 +10,8 @@ export function createMove(game, fx, floors) {
   function read(p, inp) { const yaw = game.cameras.rigs[p.index].yaw, x = -Math.sin(yaw), z = -Math.cos(yaw), w = p.wish; w.x = x * inp.move.y - z * inp.move.x; w.z = z * inp.move.y + x * inp.move.x; w.len = Math.min(1, Math.hypot(w.x, w.z)); w.yaw = Math.atan2(w.x, w.z); }
   // control 0..1: how much say the stick has right now.
   function steer(p, dt, control = 1, top = RUN) {
-    const w = p.wish, tx = w.x * top, tz = w.z * top, dx = tx - p.vel.x, dz = tz - p.vel.z, d = Math.hypot(dx, dz); if (w.len > 0.1 && control > 0) p.yaw = turn(p.yaw, w.yaw, TURN * control * (p.grounded ? 1 : 0.5) * dt);
+    top *= 1 - 0.09 * (1 - Math.cos(p.wish.yaw - game.cameras.rigs[p.index].yaw - Math.PI)); // sideways a little slower, backwards 18% slower
+    const w = p.wish, tx = w.x * top, tz = w.z * top, dx = tx - p.vel.x, dz = tz - p.vel.z, d = Math.hypot(dx, dz); if (control > 0) p.yaw = turn(p.yaw, game.cameras.rigs[p.index].yaw + Math.PI, TURN * control * dt); // the character always faces the way its camera faces
     const rate = (p.grounded ? (w.len > 0.1 ? ACCEL : BRAKE) : AIR) * control * dt; if (d > 1e-4) { const k = Math.min(1, rate / d); p.vel.x += dx * k; p.vel.z += dz * k; }
   }
   function brake(p, dt, rate = BRAKE) { const v = Math.hypot(p.vel.x, p.vel.z); if (v > 0) { const k = Math.max(0, v - rate * dt) / v; p.vel.x *= k; p.vel.z *= k; } }
