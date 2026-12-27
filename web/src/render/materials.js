@@ -14,7 +14,7 @@ const MOSS = { stone: 0.6, wood: 0.35, bark: 0.45, brass: 0.2, ceramic: 0.4 }, W
 const EXTRAS = ['moving', 'grain', 'scale', 'moss', 'wet', 'sway', 'unique', 'space', 'glyph'];
 
 const VPARS = /* glsl */`
-varying vec3 vTP, vTN; varying float vVar; uniform float sway; uniform vec4 atm[12];
+varying vec3 vTP, vTN; varying float vVar; uniform float sway; uniform vec4 atm[13];
 `;
 const VMAIN = /* glsl */`
 { mat4 im=modelMatrix;
@@ -87,7 +87,7 @@ const FMAIN = /* glsl */`
 #endif
   tMetal*=metalK*(1.-smoothstep(.52,.72,tRough)); float wet=wetAmt;
 #ifdef USE_FOG
-  float wy=vFogWorld.y-atm[4].x; wet=max(wet,atmInWater(vFogWorld)*smoothstep(atm[4].w*(.7+.8*macro),0.,wy));
+  float wy=vFogWorld.y-atm[4].x; wet=max(wet,atmInWater(vFogWorld)*smoothstep(atm[4].w*(.7+.8*macro),0.,wy)); wet=max(wet,atm[12].x*(.45+.55*smoothstep(.35,.7,macro)));
 #endif
   alb*=mix(1.,.52,wet*(1.-tMetal)); tRough=mix(tRough,max(.24,tRough*.36),wet*.85); tGrad*=1.-wet*.35;
   diffuseColor.rgb*=alb; }`;

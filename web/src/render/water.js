@@ -31,7 +31,7 @@ vec3 waves(vec2 p,float fade){ float t=atm[0].w; vec2 w=atm[8].xy; vec2 g=vec2(0
   for(int i=0;i<4;i++){ float e=.35, c=wn(q); g+=vec2(wn(q+vec2(e,0.))-c,wn(q+vec2(0.,e))-c)/e*a*(i>1?fade:1.); q=m*q*2.13+w*t*(.16+.1*float(i))+11.; a*=.72; } return vec3(g,0.); }
 void main(){
   vec3 toEye=cameraPosition-vW; float dist=length(toEye); vec3 V=toEye/dist; float gust=smoothstep(.45,.8,atmNoise(vW.xz*.05+atm[8].xy*atm[0].w*.25)); vec2 g=waves(vW.xz,exp(-dist*.05)).xy*(.45+.9*gust*(1.+atm[8].z));
-  float crest=0.; for(int i=0;i<${RINGS};i++){ vec4 r=rings[i]; if(r.w<=0.) continue; vec2 d=vW.xz-r.xy; float l=length(d), R=r.z*1.9; float q=l-R; if(abs(q)>1.4) continue; float amp=r.w*exp(-r.z*1.25)*exp(-q*q*7.)/(1.+R*.35); float s=sin(q*17.); g+=d/max(l,.04)*s*amp*.55; crest+=max(cos(q*17.),0.)*amp; }
+  float crest=0.; for(int i=0;i<${RINGS};i++){ vec4 r=rings[i]; if(r.w<=0.) continue; vec2 d=vW.xz-r.xy; float l=length(d), R=r.z*1.9; float q=l-R; if(abs(q)>1.4) continue; float amp=r.w*exp(-r.z*2.4)*exp(-q*q*7.)/(1.+R*.35); float s=sin(q*17.); g+=d/max(l,.04)*s*amp*.55; crest+=max(cos(q*17.),0.)*amp; }
   vec3 N=normalize(vec3(-g.x,1.,-g.y)); vec2 bu=(vW.xz-bedRect.xy)/bedRect.zw; float inb=step(max(abs(bu.x-.5),abs(bu.y-.5)),.5); float bed=mix(-6.,tex0(bedTex,clamp(bu,0.,1.)).r,inb); float depth=max(vW.y-bed,0.);
   float cosv=clamp(dot(N,V),0.,1.), F=.02+.98*pow(1.-cosv,5.); F=min(F*1.12+.05,1.); vec3 R=reflect(-V,N); R.y=abs(R.y);
   vec2 uv=vR.xy/vR.w; float s=clamp(10./dist,.12,1.); uv+=N.xz*vec2(.55,1.1)*s*.42; float blur=clamp(dist*.012,0.,.9)+length(g)*4.; vec3 refl=vec3(0.);
@@ -78,14 +78,14 @@ export function createWaterSystem(game, renderer, noiseTex, sky, moods, lod, bat
   return {
     createWater, ripple, live, views, rings: ringData, flood: 0,
     update(dt) {
-      clock += dt; for (const r of ringData) if (r.w > 0) { r.z += dt; if (r.z > 3.5) r.w = 0; }
+      clock += dt; for (const r of ringData) if (r.w > 0) { r.z += dt; if (r.z > 1.8) r.w = 0; }
       primary = null; let best = 1e9; for (const W of live) { if (!W.mesh.parent) continue; const e = Math.hypot(W.x - game.players[0].pos.x, W.z - game.players[0].pos.z) - W.hx; if (e < best) { best = e; primary = W; } }
       if (primary) { const m = moods.now, W = primary, k = m.ambient * 0.8 + m.sunPower * moods.dip * 0.16; W.level = W.mesh.position.y; atm[16] = W.level; atm[17] = 1; atm[18] = Math.min(1.5, m.sunPower * 0.34) * moods.dip; atm[19] = 0.32; atm[20] = W.x; atm[21] = W.z; atm[22] = W.hx; atm[23] = W.hz; atm[24] = W.absorb[0]; atm[25] = W.absorb[1]; atm[26] = W.absorb[2];
         const a = PALETTE.water, b = PALETTE.waterDeep, g = (a.r + a.g + a.b) * 0.05; atm[28] = ((a.r * 0.3 + b.r * 0.4) * 0.62 + g) * k; atm[29] = ((a.g * 0.3 + b.g * 0.4) * 0.62 + g) * k; atm[30] = ((a.b * 0.3 + b.b * 0.4) * 0.5 + g) * k; } else atm[17] = 0;
       if ((!primary && this.flood < 0.3) || dt <= 0) return;
       for (const e of game.entities.list) { // anything wading leaves rings, further apart when it moves slowly
         if (this.flood < 0.3 && (e.pos.y > primary.level - 0.03 || !inside(primary, e.pos))) continue; if (e.team === 'build') continue; let w = walkers.get(e); if (!w) walkers.set(e, (w = { x: e.pos.x, z: e.pos.z, wait: 0 }));
-        const sp = Math.hypot(e.pos.x - w.x, e.pos.z - w.z) / dt; w.x = e.pos.x; w.z = e.pos.z; w.wait -= dt * (0.25 + Math.min(sp, 14)); if (w.wait <= 0 && sp < 40) { w.wait = 1.15; ripple(e.pos.x, e.pos.z, (sp > 0.4 ? 0.34 + sp * 0.05 : 0.16) * Math.min(1.6, e.radius * 2)); }
+        const sp = Math.hypot(e.pos.x - w.x, e.pos.z - w.z) / dt; w.x = e.pos.x; w.z = e.pos.z; w.wait -= dt * (0.25 + Math.min(sp, 14)); if (w.wait <= 0 && sp < 40) { w.wait = 2; ripple(e.pos.x, e.pos.z, (sp > 0.4 ? 0.3 + sp * 0.04 : 0.1) * Math.min(1.6, e.radius * 2)); }
       }
     },
     // Draws the mirrored world for one view. Called on alternate frames per view; the stored matrix keeps an older image in place.
