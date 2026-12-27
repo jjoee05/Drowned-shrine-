@@ -16,7 +16,7 @@ export function create(game) {
   // The loading screen must be on the glass before the work starts, or it looks like a freeze. flow.busy holds the game still meanwhile.
   const travel = game.flow.go, frame = () => new Promise((r) => requestAnimationFrame(r)); let coming = false;
   game.flow.go = async (id) => { if (game.test) return travel(id); if (coming || game.flow.busy) return; coming = true; game.flow.busy = true; curtain(id); const t = performance.now(); while (performance.now() - t < 280) await frame(); game.flow.busy = false; try { await travel(id); } finally { coming = false; } };
-  function curtain(id) { const L = game.world.levels?.[id]; veil.querySelector('.to').innerHTML = L ? lettering(L.name) : ''; veil.className = 'layer fadein'; }
+  function curtain(id) { const L = game.world.levels?.[id]; const line = game.story?.loadingLine?.(id) || ''; veil.querySelector('.to').innerHTML = L ? lettering(L.name) + (line ? `<p>${line}</p>` : '') : ''; veil.className = 'layer fadein'; }
   S.start = () => { game.save.data.started = true; game.save.write(); game.flow.start(); };
   const quiet = () => { for (let i = 0; i < 2; i++) { S.radial.close(i); S.tree.close(i); } S.menus.close(); S.teach.reset(); };
   game.events.on('scene:leave', () => { quiet(); S.results.then = null; S.results.hide(); S.book.keep(); S.book.close(); S.shot.clear(); });
