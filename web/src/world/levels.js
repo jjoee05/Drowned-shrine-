@@ -11,6 +11,7 @@ const home = {
   // three different roads for raiders: wide shallows, a narrow bridge, open ground
   links: [['core', 'south', 9], ['core', 'gate', 4.5, { stair: true }], ['core', 'west', 6.5, { ford: true, plain: true }], ['core', 'east', 1.8, { boards: true }], ['south', 'back', 7.5, { bend: 3 }], ['core', 'garden', 3.4, { bend: 7 }], ['core', 'dock', 1.7, { boards: true }], ['south', 'garden', 2.2, { bend: 5 }], ['south', 'dock', 2.2, { bend: -5 }]],
   courts: [{ x: 0, z: 0, r: 11.4 }, { x: 0, z: 24, r: 5 }, { x: 0, z: -29, r: 5.4 }],
+  clearings: [{ x: 13.3, z: 8.4, r: 2.2 }, { x: -10.6, z: -15.4, r: 3 }, { x: 12.5, z: -16.6, r: 2.6 }], // the mirror, and job 7's hall and forge
   weather: [['still', 90], ['breeze', 50], ['drizzle', 45], ['after', 70]],
   puzzles: [], encounters: [], secrets: [{ id: 'home-s1', x: -34, z: 25 }, { id: 'home-s2', x: 36.5, z: 19 }], quiet: [{ kind: 'bench', x: -31.5, z: 17.4, yaw: 2.4 }],
   buildNodes: [[-7.5, -8.5], [7.5, -8.5], [-11.5, 3], [11.8, 1], [-7, 11.5], [9, 13], [-17, -9], [17, -8.5], [-19, 5], [19.5, 7], [-3.5, 20.5], [5, 25], [-20.5, -13.5], [20.5, -12.8]].map(([x, z], i) => ({ id: 'n' + i, x, z })),
