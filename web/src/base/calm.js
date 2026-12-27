@@ -58,6 +58,8 @@ export function createCalm(game, base) {
         f.bob.position.set(f.px + (f.x - f.px) * k, k < 1 ? p.pos.y + 1.5 + (f.y - p.pos.y - 1.5) * k + Math.sin(k * Math.PI) * 2.2 : f.y - 0.05 + Math.sin(f.t * 2.3) * 0.03 - (f.bite > 0 ? 0.16 + Math.sin(f.t * 40) * 0.05 : 0), f.pz + (f.z - f.pz) * k); if (k >= 1 && !f.wet) { f.wet = true; game.render.ripple?.(f.x, f.z, 0.6); fx().burst('tide', f.bob.position, { count: 0.3 }); } if (Math.hypot(p.pos.x - f.px, p.pos.z - f.pz) > 1.6 || p.downed) reel(i); }
       if (body) { wob.vx += (-wob.x * 150 - wob.vx * 5) * dt; wob.vz += (-wob.z * 150 - wob.vz * 5) * dt; wob.x += wob.vx * dt; wob.z += wob.vz * dt; const lean = swing < 0.5 && swing > 0 ? (0.5 - swing) * -0.5 : swing <= 0 && spar ? 0.3 * Math.max(0, 1 + swing * 4) : 0; leanKnight(wob.x + Math.sin(body.look) * lean, wob.z + Math.cos(body.look) * lean); while (hits.length && game.time - hits[0].t > 5) hits.shift(); if (spar && dummy && !paused) sparring(dt); }
     },
+    // A night slept through: everything in the garden is one step older.
+    pass() { for (const g of D().garden || []) if (g) g.at--; game.save.write(); grow(); },
     record(id, name, seconds) { const all = (D().bossTimes ||= {}), q = (all[id] ||= { name, times: [] }); q.name = name; q.times.push(Math.round(seconds)); q.times.sort((a, b) => a - b); q.times.length = Math.min(3, q.times.length); game.save.write(); },
   };
   const rate = () => (hits.length < 2 ? 0 : Math.round(hits.reduce((s, q) => s + q.a, 0) / Math.max(1, hits[hits.length - 1].t - hits[0].t)));
