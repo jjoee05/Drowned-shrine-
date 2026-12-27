@@ -1,6 +1,6 @@
 // Every effect in the game as a recipe. Tuned to D, the key of the music, so sounds and score agree.
 // name: { g: level, wet: reverb, n: versions, pri: 0-3 (3 is never stolen), gap: shortest time between two, loop, make(r, version) }
-import { make, tone, hiss, strike, pluck, crackle, voice, sat, reverse, add, lowpass, echo, finish, loop } from './dsp.js';
+import { make, tone, hiss, strike, pluck, crackle, voice, sat, reverse, add, lowpass, echo, finish, loop } from './dsp.js'; import { recipes } from './late.js';
 const M = (m) => 440 * 2 ** ((m - 69) / 12), D3 = 50, SCALE = [0, 2, 3, 5, 7, 9, 10, 12]; // D Dorian
 export const scale = (k) => D3 + 12 + SCALE[((k % 7) + 7) % 7] + 12 * Math.floor(k / 7);
 const S = {}, def = (name, o, fn) => { S[name] = { g: 0.6, wet: 0.12, n: 1, pri: 1, gap: 0.04, ...o, make: fn }; };
@@ -176,4 +176,5 @@ I('tom', 50, 0.5, 0.28, (r) => { const o = make(0.55); strike(o, { f: 128, body:
 I('tick', 74, 0.2, 0.2, (r) => { const o = make(0.12); strike(o, { f: 1150, body: 'wood', d: 0.06, g: 1, r }); return finish(o); });
 I('shake', 74, 0.13, 0.12, (r) => { const o = make(0.14); hiss(o, { r, f: 6500, type: 'hp', a: 0.012, d: 0.07, g: 1 }); return finish(o); });
 I('rise', 62, 0.4, 0.4, (r) => { const o = make(2.8); hiss(o, { r, f: 200, f1: 3500, bend: 2, a: 2.5, d: 0.2, g: 1, q: 1.4 }); return finish(o); });
+recipes({ def, M, thump, scale });
 export const BANK = S;
