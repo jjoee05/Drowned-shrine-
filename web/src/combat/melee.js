@@ -10,13 +10,13 @@ export function createMelee(S) {
   const moveOf = (p) => p.move || WEAPONS[p.classId].moves[p.state];
   // Soft lock-on: helps you face what you are already aiming at, and always loses to the stick.
   function assist(p, reach) {
-    const aim = p.wish.len > 0.3 ? p.wish.yaw : p.yaw, cone = p.wish.len > 0.3 ? 0.6 : 1.5; let best = null, score = Infinity;
-    for (const e of game.entities.near(p.pos, reach, 'enemy')) { const off = Math.abs(wrap(yawTo(p.pos, e.pos) - aim)), d = flat(p.pos, e.pos) - e.radius; if (off > cone && d > 1) continue; if (off > 2 && p.wish.len > 0.3) continue; const s = d + off * 2.5; if (s < score) { score = s; best = e; } }
+    const aim = S.facing(p), cone = 1.25; let best = null, score = Infinity;
+    for (const e of game.entities.near(p.pos, reach, 'enemy')) { const off = Math.abs(wrap(yawTo(p.pos, e.pos) - aim)), d = flat(p.pos, e.pos) - e.radius; if (off > cone && d > 1) continue; if (off > 2.3) continue; const s = d + off * 2.5; if (s < score) { score = s; best = e; } }
     return best;
   }
   function start(p, name, setState) {
     const m = WEAPONS[p.classId].moves[name]; if (!m || p.stamina < m.cost * 0.5) return false;
-    p.stamina = Math.max(0, p.stamina - m.cost); p.state = ''; setState(p, m.pose || name); p.move = m; p.moveName = name; p.charge = 0; p.struck = 0; ribbon(p, m); p.aimAt = assist(p, m.reach + 2.6); if (!p.aimAt && p.wish.len > 0.1) p.yaw = p.wish.yaw; if (m.weight > 1.5) fx.gather(p, p.classId, m.weight * 7, m.at, 0.18 + m.weight * 0.14); return true;
+    p.stamina = Math.max(0, p.stamina - m.cost); p.state = ''; setState(p, m.pose || name); p.move = m; p.moveName = name; p.charge = 0; p.struck = 0; ribbon(p, m); p.aimAt = assist(p, m.reach + 2.6); if (!p.aimAt) p.yaw = S.facing(p); if (m.weight > 1.5) fx.gather(p, p.classId, m.weight * 7, m.at, 0.18 + m.weight * 0.14); return true;
   }
   const spread = new THREE.Vector3();
   // A ribbon on the real blade, from wind-up to follow-through.
