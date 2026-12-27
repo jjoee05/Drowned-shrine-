@@ -4,7 +4,13 @@ const rgb = (c, k = 1) => { const q = c.clone().convertLinearToSRGB(); return [q
 const SEA = rgb(PALETTE.waterDeep, 0.62), SHALLOW = rgb(PALETTE.water, 0.95), LOW = rgb(PALETTE.moss, 0.72), HIGH = rgb(PALETTE.bone, 0.92), PATH = rgb(PALETTE.sun, 0.96), INK = rgb(PALETTE.waterDeep, 0.35), FOAM = rgb(PALETTE.foam);
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 export const CELL = 6;
-const SOFT = [[0, 0], [1.1, 0.3], [-1.1, -0.3], [0.3, -1.1], [-0.3, 1.1], [0.8, 0.8], [-0.8, -0.8]]; // rounds off the squares in the ground data
+// Roads, read once on a 1 m grid, blurred, then read back smoothly, so they have no square corners.
+function roads(world, B) {
+  const nx = Math.ceil(B.x1 - B.x0) + 2, nz = Math.ceil(B.z1 - B.z0) + 2; let a = new Float32Array(nx * nz), b = new Float32Array(nx * nz), row = 0;
+  const blur = (s, d, st, n, m, sm) => { for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const o = j * sm + i * st, l = i > 0 ? o - st : o, r = i < n - 1 ? o + st : o, l2 = i > 1 ? l - st : l, r2 = i < n - 2 ? r + st : r; d[o] = (s[o] * 6 + (s[l] + s[r]) * 4 + s[l2] + s[r2]) / 16; } };
+  return { work(until, out) { while (row < nz && performance.now() < until) { for (let i = 0; i < nx; i++) { const x = B.x0 + i, z = B.z0 + row; a[row * nx + i] = out(x, z) < 8 ? world.groundInfo?.(x, z)?.path || 0 : 0; } if (++row === nz) { blur(a, b, 1, nx, nz, nx); blur(b, a, nx, nz, nx, 1); } } return row >= nz; },
+    at(x, z) { const u = x - B.x0, v = z - B.z0, i = Math.min(nx - 2, Math.floor(u)), j = Math.min(nz - 2, Math.floor(v)), s = u - i, t = v - j, o = j * nx + i; return (a[o] * (1 - s) + a[o + 1] * s) * (1 - t) + (a[o + nx] * (1 - s) + a[o + nx + 1] * s) * t; } };
+}
 
 // Distance outside the walkable shape, 0 inside.
 function shape(L) {
@@ -15,16 +21,16 @@ export function bounds(L) { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (c
 
 // The road ahead (-z) runs to the right, because a television is wide. at(x, z) gives 0..1 across and down.
 export function placeMap(game, L) {
-  const B = bounds(L), W = B.z1 - B.z0, H = B.x1 - B.x0, k = Math.min(2.6, 1300 / W), w = Math.round(W * k), h = Math.round(H * k), art = canvas(w, h), dull = canvas(w, h), g = art.getContext('2d'), gd = dull.getContext('2d'), out = shape(L), world = game.world, water = world.waterLevel ?? -99, id = L.name; let col = 0, prev = null, lo = 1e9, hi = -1e9;
+  const B = bounds(L), W = B.z1 - B.z0, H = B.x1 - B.x0, k = Math.min(4.4, 2100 / W), w = Math.round(W * k), h = Math.round(H * k), art = canvas(w, h), dull = canvas(w, h), g = art.getContext('2d'), gd = dull.getContext('2d'), out = shape(L), world = game.world, road = roads(world, B), water = world.waterLevel ?? -99, id = L.name; let col = 0, prev = null, lo = 1e9, hi = -1e9;
   for (const a of Object.values(L.areas || {})) { const y = world.heightAt(a.x, a.z); lo = Math.min(lo, y); hi = Math.max(hi, y); } lo -= 2; hi = Math.max(hi + 9, lo + 14); const gap = hi - lo > 34 ? 4 : 2;
   const M = { id, w, h, art, dull, ratio: W / H, bounds: B, done: false, at: (x, z) => [(B.z1 - z) / W, (x - B.x0) / H],
     work(ms) {
-      const until = performance.now() + ms; while (col < w && performance.now() < until) {
+      const until = performance.now() + ms; if (!road.work(until, out)) { M.part = 0; return false; } while (col < w && performance.now() < until) {
         const im = g.createImageData(1, h), dm = gd.createImageData(1, h), z = B.z1 - (col + 0.5) / k, line = new Float32Array(h + 1); for (let j = 0; j <= h; j++) line[j] = world.heightAt(B.x0 + (j + 0.5) / k, z); prev ||= line;
         for (let j = 0; j < h; j++) {
           const x = B.x0 + (j + 0.5) / k, y = line[j], o = j * 4, d = out(x, z), fade = 1 - step(20, 58, d); let c, deep = water - y;
-          if (deep > 0) { c = mix(SHALLOW, SEA, step(0.1, 2.4, deep)); const s = Math.min(line[j + 1], prev[j]); if (deep < 0.16 && s < y + 0.2) c = mix(c, FOAM, 0.55); }
-          else { const u = clamp((y - lo) / (hi - lo)), light = clamp(0.5 + ((y - prev[j]) * 0.9 + (y - line[j + 1]) * 0.7) * k * 0.42); c = mix(mix(LOW, HIGH, u ** 0.9), INK, 0.34); c = [c[0] * (0.55 + light * 0.8), c[1] * (0.55 + light * 0.8), c[2] * (0.55 + light * 0.8)]; const a = Math.floor(y / gap), b = Math.floor(line[j + 1] / gap), e = Math.floor(prev[j] / gap); if (a !== b || a !== e) c = mix(c, a % 4 ? INK : FOAM, a % 4 ? 0.42 : 0.26); let p = 0; if (d < 6) { for (const [ox, oz] of SOFT) p += world.groundInfo?.(x + ox, z + oz)?.path || 0; p /= SOFT.length; } if (p > 0.3) c = mix(c, PATH, step(0.3, 0.85, p) * 0.72); if (d > 1) c = mix(c, INK, step(1, 9, d) * 0.62); }
+          if (deep > 0) { c = mix(SHALLOW, SEA, step(0.1, 2.4, deep)); if (deep < 0.3) c = mix(c, FOAM, (1 - step(0, 0.3, deep)) * 0.5); }
+          else { const u = clamp((y - lo) / (hi - lo)), light = clamp(0.5 + ((y - prev[j]) * 0.9 + (y - line[j + 1]) * 0.7) * k * 0.42); c = mix(mix(LOW, HIGH, u ** 0.9), INK, 0.34); c = [c[0] * (0.55 + light * 0.8), c[1] * (0.55 + light * 0.8), c[2] * (0.55 + light * 0.8)]; const a = Math.floor(y / gap), b = Math.floor(line[j + 1] / gap), e = Math.floor(prev[j] / gap); if (a !== b || a !== e) c = mix(c, a % 4 ? INK : FOAM, a % 4 ? 0.42 : 0.26); const p = d < 6 ? road.at(x, z) : 0; if (p > 0.28) c = mix(c, PATH, step(0.28, 0.6, p) * 0.72); if (deep > -0.22) c = mix(c, FOAM, step(-0.22, 0, deep) * 0.45); if (d > 1) c = mix(c, INK, step(1, 9, d) * 0.62); }
           im.data[o] = c[0]; im.data[o + 1] = c[1]; im.data[o + 2] = c[2]; im.data[o + 3] = 255 * fade; const q = (c[0] * 0.3 + c[1] * 0.5 + c[2] * 0.2) * 0.5 + 20; dm.data[o] = q * 0.8; dm.data[o + 1] = q * 0.98; dm.data[o + 2] = q * 1.06; dm.data[o + 3] = 255 * fade * 0.8;
         } g.putImageData(im, col, 0); gd.putImageData(dm, col, 0); prev = line; col++;
       } M.part = col / w; return (M.done = col >= w); } };

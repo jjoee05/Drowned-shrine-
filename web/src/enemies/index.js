@@ -24,6 +24,8 @@ export function create(game) {
     const b = body(type), big = opts.elite || opts.champion, size = (opts.scale || (big ? 1.4 : 1)) * (0.94 + Math.random() * 0.12), power = opts.power ?? 1, hp = D.hp * power * (big ? 5 : 1);
     const e = game.entities.add({ team: 'enemy', kind: type, isBoss: false, elite: !!big, big: size > 1.25 ? size : 1, champion: !!opts.champion, name: opts.name || D.name, reward: { essence: D.essence * (big ? 4 : 1), scrap: D.scrap * (big ? 4 : 1) }, hp, maxHp: hp, radius: D.radius * size, height: D.height * size, def: D, T: D, power: (0.6 + power * 0.4) * (big ? 1.3 : 1), mesh: b.mesh, mat: b.mat, anim: b.anim, gain: b.gain, stagger: 0, path: opts.path || null, leg: 0, age: 0, rise: opts.quiet ? 0.01 : 0.9, cd: 0.6 + Math.random(), hurt: 0, poise: 0, kx: 0, kz: 0, vx: 0, vz: 0, side: Math.random() < 0.5 ? -1 : 1, jolt: jolt(), flung: null, act: null, slot: null, target: null, reeling: false, fury: 1, dist: 99 });
     e.pos.set(x, game.world.heightAt(x, z), z); e.invuln = opts.quiet ? 0 : 0.5; if (big) { e.mat.userData.u.uGain.value *= 1.5; e.mat.userData.u.uRim.value.copy(PALETTE.danger).multiplyScalar(0.35); }
+    const dark = e.path ? 1 : game.world.level?.mood === 'cave' ? 0.7 : 0; if (dark) { const u = e.mat.userData.u; u.uGain.value *= 1 + dark * 0.8; u.uRim.value.copy(PALETTE.danger).multiplyScalar(dark * (big ? 0.95 : 0.72)); } // in the dark an ember edge keeps every body readable at 25 m
+
     e.yaw = e.path?.[1] ? Math.atan2(e.path[1].x - x, e.path[1].z - z) : Math.atan2(game.players[0].pos.x - x, game.players[0].pos.z - z); e.mesh.scale.setScalar(size); e.mesh.userData.waterline = game.world.waterLevel ?? -1e3; e.mesh.position.copy(e.pos); e.anim.to(null, 0.001); e.anim.sway.lx = x; e.anim.sway.lz = z; e.anim.sway.ly = e.yaw; D.init?.(e, kit);
     e.onHit = (h) => {
       direction(e, h); const heavyBlow = (h.weight ?? 0) >= 2.4 || h.knock >= 8, give = D.heavy ? (big ? 0.35 : 0.5) : big ? 0.6 : 1; if (h.type !== 'tick') take(e, h, give);
@@ -35,7 +37,7 @@ export function create(game) {
     e.onDeath = (h) => { live.splice(live.indexOf(e), 1); marks.cancel(e.markId); D.stop?.(e, kit); D.onDeath?.(e, kit); e.act = null; e.slot = null; game.entities.remove(e); e.gone = 0; if (D.topple) { fling(e, h, true); e.anim.to(D.poses.limp || D.poses.reel, 0.2); } else e.anim.to(D.poses.fall || D.poses.reel, 0.55); e.elite && game.events.emit('enemies:champion', { enemy: e, down: true }); fading.push(e); };
     live.push(e); game.scene.add(e.mesh); if (!opts.quiet) kit.fx.burst('dust', e.pos, { scale: 1.4, count: 1.6 }); return e;
   }
-  game.events.on('death', ({ target }) => { if (target.roam) won.ids.add('roam'); });
+  game.events.on('death', ({ target }) => { if (target.roam) keep('roam'); });
   function drop(e) { e.act = null; e.slot = null; e.reeling = false; e.stagger = 0; e.down2 = true; marks.cancel(e.markId); e.markId = null; e.def.stop?.(e, kit); }
   // A blocked star rings the attacker's arm: ordinary enemies lurch and leave an opening, a god's guard cracks a little.
   game.events.on('block', ({ target, hit }) => { const e = hit?.source; if (!e?.alive || e.team !== 'enemy' || hit.projectile) return; if (e.isBoss) { e.crack?.(28); return; } if (hit.parryable === false || !e.jolt) return; direction(e, { source: target }); take(e, { weight: 2 }, e.def.heavy ? 0.5 : 1); drop(e); e.stagger = e.elite ? 0.35 : 0.7; });
@@ -60,8 +62,11 @@ export function create(game) {
     links.update(dt); marks.end(dt);
   }
   // Builds every creature this level can call on and draws each once, far below the ground, so nothing is made or compiled in the middle of a fight.
-  // Fights already won stay won if the pair falls later in the same level. Leaving or finishing it starts afresh.
-  const won = { scene: null, ids: new Set() }; game.events.on('encounter:clear', ({ id }) => won.ids.add(id)); game.events.on('level:complete', () => won.ids.clear());
+  // Fights already won stay won until the level is finished, through a fall, a trip home or a restart of the game.
+  // The list is saved with the game beside job 5's puzzles, save.data.progress[level].fights, so quitting halfway loses nothing. The boss is always fought whole.
+  const won = { scene: null, ids: new Set() }, saved = (id) => { const f = game.save?.data.progress?.[id]?.fights; return Array.isArray(f) ? f : []; };
+  function keep(id) { if (won.ids.has(id)) return; won.ids.add(id); if (!game.save || !won.scene || game.world.level?.kind !== 'level') return; const all = (game.save.data.progress ||= {}); (all[won.scene] ||= {}).fights = [...won.ids]; game.save.write(); }
+  game.events.on('encounter:clear', ({ id }) => keep(id)); game.events.on('level:complete', ({ sceneId } = {}) => { won.ids.clear(); const all = game.save?.data.progress, at = sceneId || won.scene; if (all?.[at]) delete all[at].fights; });
   const eyes = [];
   let warming = 0; const warm = [];
   const roam = createRoam(game, kit, spawn);
@@ -79,6 +84,7 @@ export function create(game) {
   return { floorAt: (x, z) => kit.boss?.seals?.floorAt(x, z) ?? null, // height of something to stand on, or null
     get losses() { return TYPES['boss-stag'].memory.losses; }, // tries lost to the current boss, for the quiet offer of help after five
     get roaming() { return roam.creature; }, // the level's great creature: { name, roam: { awake } }
-    TYPES, spawn, live, update, unload, marks, allClear: () => encounters.every((e) => e.done),
-    load(id) { if (won.scene !== id) { won.scene = id; won.ids.clear(); } encounters = game.world.level.encounters.map((e) => ({ ...e, at: 0, alive: [], on: false, done: won.ids.has(e.id) })); prepare(); roam.load(id, won.ids.has('roam')); } };
+    TYPES, spawn, live, update, unload, marks, allClear: () => encounters.every((e) => e.done), left: () => encounters.filter((e) => !e.done).map((e) => ({ id: e.id, x: e.x, z: e.z, r: e.r, on: e.on })), // fights still to win, for the map and the closed gate
+   
+    load(id) { if (won.scene !== id) { won.scene = id; won.ids = new Set(saved(id)); } encounters = game.world.level.encounters.map((e) => ({ ...e, at: 0, alive: [], on: false, done: won.ids.has(e.id) })); prepare(); roam.load(id, won.ids.has('roam')); } };
 }

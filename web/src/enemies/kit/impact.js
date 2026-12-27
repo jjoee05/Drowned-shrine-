@@ -15,10 +15,11 @@ export function fling(e, h, dead) {
   if (e.flung) { e.flung.dead ||= dead; if (dead && e.flung.up) { e.flung.up = 0; e.flung.t = Math.min(e.flung.t, 0.5); } return; }
   const w = Math.min(3, h?.weight ?? 1), i = e.jolt; e.flung = { t: 0, y: 0, v: dead ? 1.6 + w * 0.7 : 2 + w * 0.6, dead: !!dead, landed: 0, tip: 0, up: 0, front: i.lz > 0.35 ? 1 : -1, side: i.lx >= 0 ? -1 : 1 }; const k = dead ? 2.6 + w * 1.5 : 4 + w * 1.3; e.kx = i.wx * k; e.kz = i.wz * k;
 }
+export function springs(i, dt) { for (let n = 0, q = Math.min(dt, 0.05) / 2; n < 2; n++) for (const a of ['x', 'y', 'z']) { i['v' + a] += (-i[a] * K - i['v' + a] * D) * q; i[a] += i['v' + a] * q; } }
 // Returns true while the body is not its own: frozen, in the air or on the ground.
 export function step(e, dt, kit) {
   const i = e.jolt, A = e.anim; i.bones ||= { body: BODY.filter(([b]) => A.has(b)), head: HEAD.filter((b) => A.has(b)) };
-  for (let n = 0, q = Math.min(dt, 0.05) / 2; n < 2; n++) for (const a of ['x', 'y', 'z']) { i['v' + a] += (-i[a] * K - i['v' + a] * D) * q; i[a] += i['v' + a] * q; }
+  springs(i, dt);
   for (const [b, m] of i.bones.body) A.add(b, i.x * m, i.y * m, i.z * m); for (const b of i.bones.head) A.add(b, i.x * 0.45 - i.vx * 0.022, i.y * 0.4 - i.vy * 0.02, i.z * 0.4 - i.vz * 0.02);
   const f = e.flung; if (!f) return false; const T = e.def.topple; f.t += dt; f.v -= 15 * dt; f.y += f.v * dt;
   if (f.y <= 0) { f.y = 0; if (f.v < -0.5) { const hard = -f.v; if (!f.landed) { f.landed = f.t; kit.fx.burst('dust', e.pos, { scale: 0.8 + e.radius, count: 0.7 + hard * 0.12 }); kit.game.events.emit('enemies:land', { enemy: e, hard }); for (const p of kit.game.players) if (Math.hypot(p.pos.x - e.pos.x, p.pos.z - e.pos.z) < 5) kit.game.cameras.shake(p.index, 0.05 + e.radius * 0.1); } f.v = hard > 2.4 ? hard * 0.24 : 0; } else f.v = 0; }
