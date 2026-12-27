@@ -32,7 +32,7 @@ export function create(game) {
       e.hurt = 1; e.poise += h.amount * (h.weight ? 0.7 + h.weight * 0.3 : 1); D.onHit?.(e, h, kit); e.before = e.hp; if (h.source?.team === 'player') { const p = h.source.player || h.source; if (p.kind === 'player' && !p.downed && !e.path) e.target = p; }
       if (h.knock && h.source?.pos && !(D.heavy && e.poise < D.poise)) { const dx = e.pos.x - h.source.pos.x, dz = e.pos.z - h.source.pos.z, d = Math.hypot(dx, dz) || 1, k = h.knock * (e.elite ? 0.4 : 1.4); e.kx += dx / d * k; e.kz += dz / d * k; }
       if (heavyBlow && D.topple && !D.heavy && !big && !e.flung && e.age > e.rise && e.hp > 0) { drop(e); fling(e, h, false); e.poise = 0; e.anim.to(D.poses.limp || D.poses.reel, 0.16); return; }
-      if (e.age < (e.firm || 0)) e.poise = 0; else if (e.poise > D.poise * (e.roam ? 7 : e.elite ? 3 : 1) && !(e.stagger > 0)) { e.poise = 0; if (big) e.firm = e.age + 5; e.stagger = D.flinch ?? 0.45; }
+      if (e.age < (e.firm || 0)) e.poise = 0; else if (e.poise > D.poise * (e.roam ? 16 : e.elite ? 3 : 1) && !(e.stagger > 0)) { e.poise = 0; if (big) e.firm = e.age + 5; e.stagger = D.flinch ?? 0.45; }
     };
     e.onDeath = (h) => { live.splice(live.indexOf(e), 1); marks.cancel(e.markId); D.stop?.(e, kit); D.onDeath?.(e, kit); e.act = null; e.slot = null; game.entities.remove(e); e.gone = 0; if (D.topple) { fling(e, h, true); e.anim.to(D.poses.limp || D.poses.reel, 0.2); } else e.anim.to(D.poses.fall || D.poses.reel, 0.55); e.elite && game.events.emit('enemies:champion', { enemy: e, down: true }); fading.push(e); };
     live.push(e); game.scene.add(e.mesh); if (!opts.quiet) kit.fx.burst('dust', e.pos, { scale: 1.4, count: 1.6 }); return e;

@@ -19,7 +19,7 @@ export function gaze(e, k, dt) {
 }
 // Struck from the front it rings like a gate; from behind it bleeds light.
 export function strikes(e, h, k) {
-  const s = h.source; if (!e.sealed || !s?.pos) return 1; if (Math.abs(wrap(yawTo(e.pos, s.pos) - e.yaw)) > BACK) return 1.4;
+  const s = h.source; if (!e.sealed || !s?.pos) return 1; if (Math.abs(wrap(yawTo(e.pos, s.pos) - e.yaw)) > BACK) return 2;
   if (h.type !== 'tick') { A.copy(s.pos).lerp(e.pos, 0.6); A.y += 1.4; k.fx.burst('spark', A, { count: 0.8 }); k.game.events.emit('enemies:block', { enemy: e }); } return 0.15;
 }
 export function open(e) { e.sealed = false; e.prefer = null; }

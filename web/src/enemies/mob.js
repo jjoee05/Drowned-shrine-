@@ -53,14 +53,14 @@ export function createBrain(game, kit) {
   const fits = (a, e, T, d) => (!a.big || e.big > 1.25) && d >= (a.min || 0) && d <= a.max * (e.big || 1) && (!a.when || a.when(e, kit)) && (a.free || e.slot === T), able = [];
   function begin(e, T, d) { const L = e.def.attacks; let s = 0; able.length = 0; for (const a of L) if (fits(a, e, T, d)) { able.push(a); s += a.weight || 1; } s *= Math.random(); for (const a of able) if ((s -= a.weight || 1) <= 0) { e.act = a.run(e, kit); return; } }
   function update(e, dt) {
-    const D = e.def, A = e.anim, I = e.jolt; if (e.freeze > 0) { I.still = Math.max(I.still, e.freeze); e.freeze = 0; } if (I.still > 0) { I.still -= dt; e.mesh.position.x = e.pos.x + Math.sin(I.still * 240) * 0.025; e.mat.userData.u.uHit.value = 1.5; return; } // both bodies stop on contact
+    const D = e.def, A = e.anim, I = e.jolt; if (e.freeze > 0) { I.still = Math.max(I.still, e.freeze); e.freeze = 0; } if (e.roam && I.still > 0) I.still = 0; if (I.still > 0) { I.still -= dt; e.mesh.position.x = e.pos.x + Math.sin(I.still * 240) * 0.025; e.mat.userData.u.uHit.value = 1.5; return; } // both bodies stop on contact
     e.age += dt; A.begin(dt); e.hurt = Math.max(0, e.hurt - dt * 6); e.poise = Math.max(0, e.poise - dt * 9); e.cd -= dt; const x0 = e.pos.x, z0 = e.pos.z;
     if (e.kx || e.kz) { push(e, e.kx * dt, e.kz * dt); const k = Math.exp(-9 * dt); e.kx *= k; e.kz *= k; if (Math.abs(e.kx) + Math.abs(e.kz) < 0.05) e.kx = e.kz = 0; }
     let want = 0;
     if (e.age < e.rise) { A.off[1] -= (1 - ease.out(e.age / e.rise)) * e.height * 1.1; }
     else if (e.flung) { e.stagger = 0; }
     else if (e.stagger > 0) { if (!e.reeling) { e.reeling = true; e.act = null; e.slot = null; marks.cancel(e.markId); e.markId = null; D.stop?.(e, kit); A.to(D.poses.reel, 0.14, ease.back); } e.stagger -= dt; if (e.stagger <= 0) { e.reeling = false; A.to(null, 0.35); e.cd = Math.max(e.cd, 0.5); } }
-    else if (e.act) { if (e.act.next(dt).done) { e.act = null; e.markId = null; const again = e.elite && !e.chained && Math.random() < 0.55; e.chained = again; if (!again) e.slot = null; e.cd = again ? 0.12 : D.rest * (e.elite ? 0.6 : 1) * (0.75 + Math.random() * 0.6); } }
+    else if (e.act) { if (e.act.next(dt).done) { e.act = null; e.markId = null; const again = e.elite && !e.chained && Math.random() < 0.55; e.chained = again; if (!again) e.slot = null; e.cd = again ? 0.12 : D.rest * (e.roam ? 0.35 : e.elite ? 0.6 : 1) * (0.75 + Math.random() * 0.6); } }
     else {
       const T = (e.target = pick(e)); if (T) {
         const d = flat(T.pos, e.pos) - T.radius, yaw = yawTo(e.pos, T.pos); let near = T.way ? 0 : T.team === 'build' ? (D.far ? D.far - 2 : D.reach * 0.7 + e.radius) : D.space, turn = 0; e.dist = d;
