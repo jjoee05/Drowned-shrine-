@@ -13,7 +13,7 @@ export function createPreparer(game, renderer, noReflect) {
     if (!o.isMesh || Array.isArray(o.material)) return; const m = o.material, k = kindOf(o);
     if (o.castShadow && k && !o.customDepthMaterial && !m.alphaTest && !m.alphaMap && !m.displacementMap) o.customDepthMaterial = depth[k[0]] ||= new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
     if (!m.userData.shared) return; const base = m.userData.base || m, key = base.uuid + k; if (!base.userData.first) { base.userData.first = k || '-'; return; } if (base.userData.first === (k || '-')) return;
-    if (!twins.has(key)) { const t = base.clone(); t.onBeforeCompile = base.onBeforeCompile; t.customProgramCacheKey = base.customProgramCacheKey; t.dispose = () => {}; t.userData = { shared: true, base }; twins.set(key, t); } o.material = twins.get(key);
+    if (!twins.has(key)) { const t = base.clone(); t.defines = { ...base.defines }; t.onBeforeCompile = base.onBeforeCompile; t.customProgramCacheKey = base.customProgramCacheKey; t.dispose = () => {}; t.userData = { shared: true, base }; twins.set(key, t); } o.material = twins.get(key);
   }
   // Bones are worked out once per picture, not once for each shadow, mirror and view.
   const once = (o) => { const k = o.skeleton; if (!k || k.frugal) return; k.frugal = true; const work = k.update; let done = -1; k.update = function () { if (done === api.tick) return; done = api.tick; work.call(this); }; };

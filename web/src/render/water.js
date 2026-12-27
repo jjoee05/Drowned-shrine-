@@ -74,9 +74,9 @@ export function createWaterSystem(game, renderer, noiseTex, sky, moods, lod, bat
       V.mat.multiplyMatrices(bias, c.projectionMatrix).multiply(c.matrixWorldInverse);
       plane.setFromNormalAndCoplanarPoint(v2.set(0, 1, 0), v3.set(0, L - 0.04, 0)).applyMatrix4(c.matrixWorldInverse); cp.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant); const P = c.projectionMatrix.elements;
       q.set((Math.sign(cp.x) + P[8]) / P[0], (Math.sign(cp.y) + P[9]) / P[5], -1, (1 + P[10]) / P[14]); cp.multiplyScalar(2 / cp.dot(q)); P[2] = cp.x; P[6] = cp.y; P[10] = cp.z + 1; P[14] = cp.w; c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
-      batch.use(3, c, v1.setFromMatrixPosition(camera.matrixWorld), 1.1 / h, 2.2, 0.02, 130); lod.use(v1, 1.1 / h, 2, 0, 0.018, primary.level + 0.04); for (const W of live) W.mesh.visible = false; sky.mirror(true); atm[35] = 1; atm[17] = 0;
+      batch.use(3, c, v1.setFromMatrixPosition(camera.matrixWorld), 1.1 / h, 2.2, 0.02, 130); lod.use(v1, 1.1 / h, 2, 0, 0.018, primary.level + 0.04); for (const W of live) W.mesh.visible = false; sky.mirror(true); atm[17] = 0;
       renderer.setRenderTarget(V.rt); renderer.clear(); renderer.render(game.scene, c);
-      lod.back(); batch.back(); for (const W of live) W.mesh.visible = true; sky.mirror(false); atm[35] = 0; atm[17] = 1;
+      lod.back(); batch.back(); for (const W of live) W.mesh.visible = true; sky.mirror(false); atm[17] = 1;
     },
     bind(i, sun) { for (const W of live) { const u = W.u, V = views[i], on = W === primary && V.rt; u.reflOn.value = on ? 1 : 0; if (on) { u.reflTex.value = V.rt.texture; u.reflMat.value.copy(V.mat); } u.ambient.value = moods.now.ambient; const map = sun.shadow.map; u.shadowOn.value = map ? 1 : 0; if (map) { u.shadowTex.value = map.texture; u.shadowMat.value.copy(sun.shadow.matrix); } } },
   };
