@@ -9,7 +9,9 @@ import { createSheet } from './cloth.js';
 import { Sculpt } from './sculpt.js';
 import { kit } from './body.js';
 import { createSurface } from './surface.js';
+import { lighter, lodReady } from '../core/lod.js';
 import * as stormbinder from './outfits/stormbinder.js'; import * as bonesinger from './outfits/bonesinger.js'; import * as glasswright from './outfits/glasswright.js'; import * as tidecaller from './outfits/tidecaller.js';
+await lodReady; // the simplifier is a small compiled module; bodies are made only after it wakes
 const OUTFITS = { stormbinder, bonesinger, glasswright, tidecaller }, cache = new Map(), TAU = Math.PI * 2, still = { x: 0, z: 0, gust: 0 };
 
 // A skeleton whose matrices are written directly, in the character's own space.
@@ -19,15 +21,17 @@ function plan(classId, tier) { // the drawn shape is shared by everyone wearing 
   const key = classId + tier; if (cache.has(key)) return cache.get(key); const O = OUTFITS[classId], J = joints(O.proportions), lefty = !!STYLES[classId].float, probe = createRig(J, { lefty });
   // Everything is built twice, full and light, into one buffer. Shadows, mirrors and far-off partners draw the light half.
   function sculpt(detail) { const S = new Sculpt(classId.length * 7 + tier, detail), specs = [], made = O.build({ S, J, K: kit(S, J), tier, cloth(spec) { specs.push(spec); return S.sheet(createSheet(spec, probe)); } }), arm = (f) => { if (!f) return null; const W = new Sculpt(3, detail < 0.6 ? detail : 1); const ends = f(W, tier); return { g: W.finish({ occlude: false }), ends }; }; return { S, specs, g: S.finish(), w: arm(made.weapon), o: arm(made.offhand) }; }
-  const hi = sculpt(0.72), lo = sculpt(0.33), S = hi.S, specs = hi.specs, pair = (a, b) => { if (!a) return null; const g = mergeGeometries([a, b]); g.lod = [0, a.index.count, a.index.count, b.index.count]; g.free = g.dispose; g.dispose = () => {}; return g; }, body = pair(hi.g, lo.g), weapon = pair(hi.w.g, lo.w.g), off = hi.o && pair(hi.o.g, lo.o.g), ends = hi.w.ends || {};
+  const hi = sculpt(0.72), lo = sculpt(0.33), S = hi.S, specs = hi.specs, pair = (a, b) => { if (!a) return null; // four index lists over one set of points: full, light, for a partner close by, and for shadows and mirrors
+    const mid = lighter(a, 0.5, { error: 0.012 }), thin = lighter(b, 0.5, { error: 0.03, sloppy: true }), na = a.attributes.position.count, lists = [[a, 0], [b, na], [mid, 0], [thin, na]], g = mergeGeometries([a, b]), all = []; g.lod = []; for (const [q, off] of lists) { g.lod.push(all.length, q.index.count); for (const i of q.index.array) all.push(i + off); }
+    g.setIndex(all); g.userData.noLod = true; g.free = g.dispose; g.dispose = () => {}; return g; }, body = pair(hi.g, lo.g), weapon = pair(hi.w.g, lo.w.g), off = hi.o && pair(hi.o.g, lo.o.g), ends = hi.w.ends || {};
   for (const [g, slot] of [[weapon, 0], [off, 1]]) if (g) g.attributes.skinIndex.array.fill(S.bones + slot);
   const out = { J, lefty, specs, starts: S.sheets.map((s) => s.start), bones: S.bones + 2, props: S.props || [], body, weapon, off, ends }; cache.set(key, out); return out;
 }
 
-// Picks the full or the light half just before each draw. Mirrors do not see layer 1, which is how they are told apart from the players' cameras.
+// Picks one of the four lists just before each draw. Mirrors do not see layer 1, which is how they are told apart from the players' cameras.
 const eye = new THREE.Vector3(), seen = new THREE.Vector3(), NEAR = 9.5, CLOSE = 5;
 const half = (g, i) => g.setDrawRange(g.lod[i * 2], g.lod[i * 2 + 1]);
-function lod(mesh, own) { const g = mesh.geometry; mesh.onBeforeRender = (r, s, cam) => { eye.setFromMatrixPosition(cam.matrixWorld); seen.setFromMatrixPosition(mesh.matrixWorld); half(g, cam.layers.mask & 2 && eye.distanceTo(seen) < (own(cam) ? NEAR : CLOSE) ? 0 : 1); }; mesh.onBeforeShadow = () => half(g, 1); return mesh; }
+function lod(mesh, own) { const g = mesh.geometry; mesh.onBeforeRender = (r, s, cam) => { eye.setFromMatrixPosition(cam.matrixWorld); seen.setFromMatrixPosition(mesh.matrixWorld); if (!(cam.layers.mask & 2)) return half(g, 3); const d = eye.distanceTo(seen); half(g, own(cam) ? (d < NEAR ? 0 : 1) : d < CLOSE ? 2 : 1); }; mesh.onBeforeShadow = () => half(g, 3); return mesh; }
 
 export function createModel(game, classId, tier = 1) {
   const p0 = plan(classId, tier), { J } = p0, style = STYLES[classId], rig = createRig(J, { lefty: p0.lefty }), group = new THREE.Group(), turnNode = new THREE.Group(), mat = createSurface(game, classId, tier), skel = new Bones(p0.bones);
@@ -38,6 +42,7 @@ export function createModel(game, classId, tier = 1) {
   sockets.weapon.position.y = p0.ends.tip || 1; mainNode.add(sockets.weapon);
   turnNode.add(body); group.add(turnNode);
   const cloths = p0.specs.map((s, i) => ({ sheet: createSheet(s, rig), start: p0.starts[i] })), P = blank(), shown = blank(), from = blank(), stand = set(blank(), style.stance), guard = set(blank(), { ...style.stance, ...style.guard }), base = blank(), joy = blank();
+  for (const c of cloths) if (c.sheet.spec.over) c.sheet.layer(cloths.find((q) => q.sheet.spec === c.sheet.spec.over.spec).sheet);
   const m = { group, rig, body, weapon, sockets, material: mat, classId, tier, time: Math.random() * 40, speed: 0, phase: 0, bond: 0, bondTo: 0, look: 0, cheer: 0, strideLen: 3, fall: 0, power: 0, guard: 0, vec: new THREE.Vector3(), quat: new THREE.Quaternion(), euler: new THREE.Euler(), parts: p0 };
   const M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), one = new THREE.Vector3(1, 1, 1), scale = new THREE.Vector3(), root = { x: 0, y: 0, z: 0, s: 0, c: 1 };
   m.setProp = (q, pos, quat, k) => { M.compose(pos, quat, scale.setScalar(k)); M2.makeTranslation(-q.rest.x, -q.rest.y, -q.rest.z); M.multiply(M2).toArray(skel.boneMatrices, q.bone * 16); };

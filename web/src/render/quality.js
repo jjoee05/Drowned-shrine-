@@ -1,19 +1,20 @@
 // Watches real frame time and gives up quality in a fixed order: resolution, then reflections, then light shafts and contact shade.
 const LEVELS = [
-  { scale: 1.0, refl: 0.5, every: 2, shafts: true, ao: true, samples: 4, fxaa: false },
-  { scale: 0.9, refl: 0.5, every: 2, shafts: true, ao: true, samples: 4, fxaa: false },
-  { scale: 0.8, refl: 0.5, every: 2, shafts: true, ao: true, samples: 4, fxaa: false },
-  { scale: 0.75, refl: 0.4, every: 2, shafts: true, ao: true, samples: 2, fxaa: true },
-  { scale: 0.75, refl: 0.33, every: 3, shafts: true, ao: true, samples: 0, fxaa: true },
-  { scale: 0.72, refl: 0.25, every: 4, shafts: true, ao: false, samples: 0, fxaa: true },
-  { scale: 0.66, refl: 0.25, every: 4, shafts: false, ao: false, samples: 0, fxaa: true },
-  { scale: 0.55, refl: 0.2, every: 6, shafts: false, ao: false, samples: 0, fxaa: true },
+  { scale: 1.0, refl: 0.5, every: 2, shafts: true, ao: true, samples: 4, fxaa: false, shadowEvery: 1, slack: 2.4 },
+  { scale: 0.9, refl: 0.5, every: 2, shafts: true, ao: true, samples: 4, fxaa: false, shadowEvery: 1, slack: 2.4 },
+  { scale: 0.8, refl: 0.5, every: 2, shafts: true, ao: true, samples: 4, fxaa: false, shadowEvery: 1, slack: 2.6 },
+  { scale: 0.75, refl: 0.4, every: 2, shafts: true, ao: true, samples: 2, fxaa: true, shadowEvery: 1, slack: 3 },
+  { scale: 0.75, refl: 0.33, every: 3, shafts: true, ao: true, samples: 0, fxaa: true, shadowEvery: 2, slack: 3.2 },
+  { scale: 0.72, refl: 0.25, every: 4, shafts: true, ao: false, samples: 0, fxaa: true, shadowEvery: 2, slack: 3.6 },
+  { scale: 0.66, refl: 0.25, every: 4, shafts: false, ao: false, samples: 0, fxaa: true, shadowEvery: 2, slack: 4.2 },
+  { scale: 0.55, refl: 0.2, every: 6, shafts: false, ao: false, samples: 0, fxaa: true, shadowEvery: 2, slack: 5 },
 ];
 const KEY = 'drowned-shrine-quality';
 export function createQuality(locked) {
-  let saved = 0; if (!locked) try { saved = Math.max(0, Math.min(LEVELS.length - 1, (localStorage.getItem(KEY) | 0) - 1)); } catch {}
+  // First launch begins at level 2 and climbs, rather than starting at the top and stuttering down.
+  let saved = locked ? 0 : 2; if (!locked) try { const k = localStorage.getItem(KEY); if (k !== null) saved = Math.max(0, Math.min(LEVELS.length - 1, k | 0)); } catch {}
   const keep = () => { try { localStorage.setItem(KEY, level); } catch {} };
-  let level = saved, ms = 16.7, last = 0, slow = 0, fast = 0, wait = 1200, trial = 0;
+  let level = saved, ms = 16.7, last = 0, slow = 0, fast = 0, wait = 420, trial = 0;
   return {
     auto: !locked, LEVELS, get level() { return level; }, set level(v) { level = Math.max(0, Math.min(LEVELS.length - 1, v | 0)); }, get now() { return LEVELS[level]; }, get ms() { return ms; },
     tick(t) {
