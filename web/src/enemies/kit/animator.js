@@ -21,6 +21,7 @@ export function animator(model) {
       for (let i = 0; i < n; i++) { w[i] = w0[i] + (w1[i] - w0[i]) * Math.max(0, Math.min(1, k)); const j = i * 3; for (let q = 0; q < 3; q++) val[j + q] = from[j + q] + (goal[j + q] - from[j + q]) * k; const a = w[i], b = 1 - a; model.bones[i].rotation.set(base[j] * b + val[j] * a, base[j + 1] * b + val[j + 1] * a, base[j + 2] * b + val[j + 2] * a); }
       const r = model.rest[0]; model.bones[0].position.set(r.x + off[0] + ov[0], r.y + off[1] + ov[1], r.z + off[2] + ov[2]);
     },
+    bone: (b) => model.bones[model.at[b]],
     world(b, out, x = 0, y = 0, z = 0) { model.bones[model.at[b]].updateWorldMatrix(true, false); return out.set(x, y, z).applyMatrix4(model.bones[model.at[b]].matrixWorld); },
   };
   A.smooth = 0; A.speed = (v, dt) => (A.smooth = damp(A.smooth, v, 9, dt)); return A;

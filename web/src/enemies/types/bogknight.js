@@ -4,7 +4,7 @@ import { twoLegs } from '../kit/animator.js';
 import { wrap, yawTo } from '../mob.js';
 import * as THREE from 'three';
 const iron = [0.55, 1, 0], brass = [0.42, 1, 0], ceramic = [0.45, 0, 0.12], cloth = [0.95, 0, 0], V = new THREE.Vector3(), D = new THREE.Vector3();
-export function build(R) {
+export function build(R, door = false) {
   R.bone('root', null, 0, 0, 0); R.bone('hips', 'root', 0, 1.15, 0); R.bone('chest', 'hips', 0, 1.45, 0); R.bone('neck', 'chest', 0, 2.0, 0.12); R.bone('cape', 'chest', 0, 1.92, -0.26); R.bone('cape2', 'cape', 0, 1.35, -0.4); R.bone('skirt', 'hips', 0, 1.1, 0);
   R.tube([[0, 1.02, 0, 0.22, 'hips', 0.18], [0, 1.2, 0, 0.27, 'hips', 0.2], [0, 1.42, 0.02, 0.24, 'chest', 0.2], [0, 1.72, 0.04, 0.4, 'chest', 0.28], [0, 1.92, 0.04, 0.36, 'chest', 0.24], [0, 2.03, 0.08, 0.13, 'neck', 0.12]], { sides: 14, sub: 4, col: P.ceramic, col2: P.stoneDark, m: ceramic, up: [0, 0, 1] });
   for (let i = 0; i < 3; i++) R.sheet(12, 3, (u, v) => { const a = (u - 0.5) * 3.5, w = 0.42 - i * 0.055; return [Math.sin(a) * w * (1 + v * 0.05), 1.92 - i * 0.17 - v * 0.21, 0.03 + Math.cos(a) * (0.3 - i * 0.025) * (1 + v * 0.06)]; }, { bone: 'chest', col: P.stone, col2: P.stoneDark, m: iron, thick: 0.03 });
@@ -23,7 +23,7 @@ export function build(R) {
   R.sheet(16, 5, (u, v) => { const a = u * 6.283, t = v > 0.75 ? Math.sin(u * 60) * 0.05 : 0; return [Math.sin(a) * (0.28 + v * 0.13 + Math.sin(u * 50) * 0.012), 1.2 - v * 0.52 + t, Math.cos(a) * (0.22 + v * 0.13)]; }, { wrapU: true, bone: (u, v) => ['hips', 'skirt', v], col: P.waterDeep, col2: P.earth, m: cloth, thick: 0.016 });
   R.sheet(10, 9, (u, v) => { const x = (u - 0.5) * (0.62 + v * 0.4), t = v > 0.82 ? Math.sin(u * 23) * 0.09 : 0; return [-x, 1.97 - v * 1.35 + t, -0.27 - v * 0.24 + Math.sin(u * 19) * 0.03 * (0.4 + v) - Math.abs(u - 0.5) * -0.16]; }, { bone: (u, v) => (v < 0.45 ? ['cape', 'cape', 0] : ['cape', 'cape2', (v - 0.45) / 0.55]), col: P.moss, col2: P.earth, m: cloth, thick: 0.018 });
   // The shield: a slab of machine door, ribbed like a dial.
-  const S = [-0.62, 1.02, 0.36]; R.bone('shield', 'forel', ...S); R.sheet(12, 14, (u, v) => { const x = (u - 0.5) * 1.02, y = 0.86 - v * 1.72, w = v > 0.62 ? 1 - (v - 0.62) * 1.5 : v < 0.12 ? 0.84 + v * 1.3 : 1; return [S[0] + x * w, S[1] + y, S[2] + 0.13 - x * x * 0.42 - (v - 0.5) ** 2 * 0.1]; }, { bone: 'shield', col: P.stoneDark, col2: P.ceramic, m: [0.5, 1, 0], thick: 0.06 });
+  const S = [-0.62, 1.02, 0.36]; R.bone('shield', 'forel', ...S); R.sheet(12, 14, (u, v) => { const x = (u - 0.5) * (door ? 1.7 : 1.02), y = (door ? 1.12 : 0.86) - v * (door ? 2.1 : 1.72), w = door ? 1 : v > 0.62 ? 1 - (v - 0.62) * 1.5 : v < 0.12 ? 0.84 + v * 1.3 : 1; return [S[0] + x * w, S[1] + y, S[2] + 0.13 - x * x * (door ? 0.16 : 0.42) - (v - 0.5) ** 2 * 0.1]; }, { bone: 'shield', col: P.stoneDark, col2: P.ceramic, m: [0.5, 1, 0], thick: 0.06 });
   for (const x of [-0.36, 0.36]) R.tube([[S[0] + x, S[1] + 0.72, S[2] + 0.12, 0.03, 'shield'], [S[0] + x * 1.05, S[1], S[2] + 0.15, 0.036, 'shield'], [S[0] + x * 0.8, S[1] - 0.6, S[2] + 0.1, 0.028, 'shield']], { sides: 6, col: P.brass, m: brass }); // rails of the old door
   for (const [r, w] of [[0.38, 0.03], [0.26, 0.02], [0.11, 0.03]]) R.ring([S[0], S[1] + 0.12, S[2] + 0.215 - r * 0.13], r, w * 1.25, 'shield', { col: P.brass, m: brass, n: 28, from: r > 0.3 ? 0.5 : 0, to: r > 0.3 ? 5.6 : 6.2832 }); R.ring([S[0], S[1] + 0.12, S[2] + 0.2], 0.185, 0.018, 'shield', { m: [0.4, 0, 1], n: 24, from: 1, to: 4.6 }); for (let i = 0; i < 8; i++) { const a = i * 0.785 + 0.2; R.blob([S[0] + Math.cos(a) * 0.32, S[1] + 0.12 + Math.sin(a) * 0.32, S[2] + 0.17], [0.028, 0.028, 0.028], 'shield', { nu: 6, nv: 4, col: P.brass, m: brass }); } R.blob([S[0] + 0.1, S[1] + 0.85, S[2] + 0.02], [0.32, 0.07, 0.08], 'shield', { col: P.moss, noise: 0.4, m: cloth });
   // The mace: a shrine bell on a root.
@@ -43,7 +43,7 @@ function* slam(e, k) {
   const y = e.yaw, r = 2.1, x = e.pos.x + Math.sin(y) * 1.9, z = e.pos.z + Math.cos(y) * 1.9; e.markId = k.marks.mark('disc', x, z, r, 0.72); yield* k.wait(0.6); e.anim.to(poses.smash, 0.13, ease.in); yield* k.wait(0.12); e.markId = null; k.sweep(e, { x, z, reach: r, parry: false, dmg: 24, knock: 6, tall: 1 }); V.set(x, e.pos.y + 0.2, z); k.fx.burst('dust', V, { scale: 2.2, count: 2 }); k.fx.burst('ember', V, {}); k.fx.ring(V, { kind: 'scorch', color: 'danger', radius: 1.8, life: 2 }); k.fx.ring(V, { color: 'danger', radius: 3.4, life: 0.4 }); for (const p of k.game.players) if (Math.hypot(p.pos.x - x, p.pos.z - z) < 9) k.game.cameras.shake(p.index, 0.4); yield* k.wait(1.05); e.open = false; e.anim.to(null, 0.6); yield* k.wait(0.5);
 }
 const bash = (e, k) => k.strike(e, { back: poses.ram, hit: poses.bash, bone: 'shield', wind: 0.85, snap: 0.14, reach: 1.9, arc: 0.9, lunge: 2.6, dmg: 15, knock: 7, turn: 4, recover: 0.6, star: 1.2 });
-export default {
+const knight = {
   name: 'Bog Knight', hp: 190, radius: 0.65, height: 2.4, speed: 2.1, dmg: 18, reach: 2, space: 2.8, rest: 1.5, gait: 2.6, poise: 91, flinch: 1.1, heavy: true, essence: 14, scrap: 12, circle: 0.18, turn: 2.6, build, poses, skin: { moss: 0.85, mud: 0.8, bump: 0.03, scale: 0.9 },
   attacks: [{ run: bash, max: 3, weight: 2 }, { run: slam, max: 3.2, weight: 2 }], siege: slam, stop(e) { e.open = false; },
   // Damage from the front is given back and the shield rings. Flanking, a parry or its own missed slam opens it up.
@@ -52,4 +52,11 @@ export default {
     e.anim.world('shield', V); D.set(Math.sin(e.yaw), 0.3, Math.cos(e.yaw)); k.fx.burst('spark', V, { dir: D, count: 1.4 }); k.game.events.emit('enemies:block', { enemy: e }); if (!e.told) { e.told = true; k.game.events.emit('enemies:hint', { text: 'The shield only covers its front. Split up' }); }
   },
   animate(e, A, w) { twoLegs(A, w, { stride: 0.5, bob: 0.06, arms: 0.1 }); const b = Math.sin(A.time * 1.3), s = A.sway; for (const n in guard) A.set(n, ...guard[n]); A.set('chest', 0.12 + b * 0.025); A.set('neck', -0.05, Math.sin(A.time * 0.5) * 0.15); A.set('armr', -0.15 + b * 0.03, 0, 0.12); A.set('forer', -0.35); A.set('handr', 0.7); A.set('cape', 0.08 + s.x * 0.5 + b * 0.02, 0, s.z * 0.4); A.set('cape2', s.x * 0.7 + Math.sin(A.time * 2) * 0.04, 0, s.z * 0.3); A.set('skirt', s.x * 0.3, 0, s.z * 0.3); },
+};
+export default knight;
+// Shield bearer: the same guard behind a whole door. It walks ahead of a raid and stops arrows for everyone behind it. Traps, bells and flanking undo it.
+export const shieldbearer = {
+  ...knight, name: 'Shield Bearer', hp: 160, speed: 2.4, dmg: 14, aggro: 3, essence: 10, scrap: 14, rest: 2.4, build: (R) => build(R, true), attacks: [knight.attacks[0]],
+  init(e, k) { const S = k.game.combat.projectiles?.shields; if (!S) return; e.screen = { owner: e, block(a, b, q) { if (q.team !== 'player' || !e.alive || e.stagger > 0) return null; const s = Math.sin(e.yaw), c = Math.cos(e.yaw), f0 = (a.x - e.pos.x) * s + (a.z - e.pos.z) * c - 0.7, f1 = (b.x - e.pos.x) * s + (b.z - e.pos.z) * c - 0.7; if (f0 * f1 > 0) return null; const side = (b.x - e.pos.x) * c - (b.z - e.pos.z) * s; if (Math.abs(side) > 1.1 || b.y > e.pos.y + 2.4) return null; k.game.events.emit('enemies:block', { enemy: e }); return 'stop'; } }; S.add(e.screen); },
+  onDeath(e, k) { k.game.combat.projectiles?.shields.delete(e.screen); },
 };

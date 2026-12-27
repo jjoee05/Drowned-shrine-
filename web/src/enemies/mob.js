@@ -18,7 +18,7 @@ export function createBrain(game, kit) {
     let landed = 0; const x = o.x ?? e.pos.x, z = o.z ?? e.pos.z, yaw = o.yaw ?? e.yaw;
     for (const t of [...game.entities.list]) {
       if (!t.alive || t.team === 'enemy' || (t.team === 'build' && !e.path) || o.seen?.has(t)) continue;
-      const dx = t.pos.x - x, dz = t.pos.z - z, d = Math.hypot(dx, dz); if (d > o.reach + t.radius || (o.inner && d < o.inner - t.radius) || (o.arc && d > t.radius + 0.6 && Math.abs(wrap(Math.atan2(dx, dz) - yaw)) > o.arc)) continue;
+      const dx = t.pos.x - x, dz = t.pos.z - z, d = Math.hypot(dx, dz); if (d > o.reach + t.radius + (t.team === 'build' ? e.radius + 0.3 : 0) || (o.inner && d < o.inner - t.radius) || (o.arc && d > t.radius + 0.6 && Math.abs(wrap(Math.atan2(dx, dz) - yaw)) > o.arc)) continue;
       const lift = t.pos.y - (o.y ?? game.world.heightAt(t.pos.x, t.pos.z)); if (lift > (o.tall ?? 2.6)) continue;
       const r = game.entities.damage(t, { amount: (o.dmg ?? e.def.dmg) * e.power, source: e, type: 'physical', knock: o.knock ?? 3, parryable: o.parry !== false }); o.seen?.add(t);
       if (r === 'parry') { e.parried = true; return 'parry'; } if (r !== 'miss') landed++;
@@ -42,7 +42,9 @@ export function createBrain(game, kit) {
 
   function pick(e) {
     let best = null, d = 1e9; for (const p of game.players) { if (p.downed || !p.alive) continue; let q = flat(p.pos, e.pos); if (p === e.target) q -= 2.5; q += (kit.crowd(p) - (e.slot === p ? 1 : 0)) * 1.4; if (q < d) { d = q; best = p; } }
-    if (!e.path) return best;
+    if (!e.path) return best; const D = e.def, last = e.leg === e.path.length - 1;
+    if (D.runs) { const s = game.base.shrine; if (last && s?.alive) return s; const n = e.path[e.leg]; way.pos.set(n.x, 0, n.z); if (flat(e.pos, way.pos) < 2.2) e.leg = Math.min(e.leg + 1, e.path.length - 1); return way; } // runners see only the Heart
+    if (D.wrecks) { if (best && d < 3.6) return best; let w = null, m = D.far; for (const q of game.entities.list) if (q.team === 'build' && q.alive) { const l = flat(q.pos, e.pos) - (q.kind === 'wall' ? 4 : 0); if (l < m) { m = l; w = q; } } if (w) return w; }
     const b = game.entities.nearest(e.pos, 2.6 + e.radius, 'build'); if (b && !(best && d < 2.5)) return b; if (best && d < (e.def.aggro ?? 5)) return best;
     const n = e.path[e.leg]; if (e.leg === e.path.length - 1) { const s = game.base.shrine; if (s?.alive) return s; } way.pos.set(n.x, 0, n.z); if (flat(e.pos, way.pos) < 1.8) e.leg = Math.min(e.leg + 1, e.path.length - 1); return way;
   }
@@ -52,11 +54,11 @@ export function createBrain(game, kit) {
     let want = 0;
     if (e.age < e.rise) { A.off[1] -= (1 - ease.out(e.age / e.rise)) * e.height * 1.1; }
     else if (e.stagger > 0) { if (!e.reeling) { e.reeling = true; e.act = null; e.slot = null; marks.cancel(e.markId); e.markId = null; D.stop?.(e, kit); A.to(D.poses.reel, 0.14, ease.back); } e.stagger -= dt; if (e.stagger <= 0) { e.reeling = false; A.to(null, 0.35); e.cd = Math.max(e.cd, 0.5); } }
-    else if (e.act) { if (e.act.next(dt).done) { e.act = null; e.slot = null; e.markId = null; e.cd = D.rest * (0.75 + Math.random() * 0.6); } }
+    else if (e.act) { if (e.act.next(dt).done) { e.act = null; e.markId = null; const again = e.elite && !e.chained && Math.random() < 0.55; e.chained = again; if (!again) e.slot = null; e.cd = again ? 0.12 : D.rest * (e.elite ? 0.6 : 1) * (0.75 + Math.random() * 0.6); } }
     else {
       const T = (e.target = pick(e)); if (T) {
-        const d = flat(T.pos, e.pos) - T.radius, yaw = yawTo(e.pos, T.pos); let near = T.way ? 0 : T.team === 'build' ? D.reach * 0.7 + e.radius : D.space, turn = 0; e.dist = d;
-        if (T.team === 'build') { if (d < D.reach + e.radius && e.cd <= 0) e.act = (D.siege || D.attacks[0].run)(e, kit); }
+        const d = flat(T.pos, e.pos) - T.radius, yaw = yawTo(e.pos, T.pos); let near = T.way ? 0 : T.team === 'build' ? (D.far ? D.far - 2 : D.reach * 0.7 + e.radius) : D.space, turn = 0; e.dist = d;
+        if (T.team === 'build') { if (d < (D.far ?? D.reach + e.radius) && e.cd <= 0) e.act = (D.siege || D.attacks[0].run)(e, kit); }
         else if (T.kind === 'player') {
           if (e.cd <= 0 && (e.slot === T || kit.crowd(T) < FLOCK)) { e.slot = T; near = 0.5; } // our turn: close in
           const go = D.attacks.filter((a) => d >= (a.min || 0) && d <= a.max && (!a.when || a.when(e, kit)) && (a.free || e.slot === T)); if (go.length && e.cd <= 0) { let s = 0; for (const a of go) s += a.weight || 1; s *= Math.random(); for (const a of go) if ((s -= a.weight || 1) <= 0) { e.act = a.run(e, kit); break; } }
