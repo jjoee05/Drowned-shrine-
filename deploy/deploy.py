@@ -94,4 +94,4 @@ def test(only=None):
             for m in l.get("messages", []): print("   |", m)
         if not r or r.get("state") != "COMPLETE": bad += 1
     if bad: print("::warning::", bad, "engine tests failed")
-{"setup": setup, "assets": assets, "publish": publish, "test": test, "faults": lambda: test("8_orient")}[sys.argv[1]]()
+{"setup": setup, "assets": assets, "publish": publish, "test": test, "faults": lambda: test("7_light,8_flames")}[sys.argv[1]]()
