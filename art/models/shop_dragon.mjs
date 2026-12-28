@@ -1,0 +1,21 @@
+// dragon_skeleton: hung in flight, 60 long, head to -Z. origin = middle of the back. wires go up 12 from the origin.
+import {PAL,rb,rod,beam,one,metal,dim} from './_shop_lib.mjs';
+export default k=>{const {T,put,merge,ball,limb,cyl,PI,sin,cos,lerp,V}=k;const R=k.rng(5);
+ const sp=new T.CatmullRomCurve3([[1.6,-1.6,-23],[2.2,1.2,-20],[1.2,2.2,-15.5],[0,.8,-11],[0,0,-6],[0,.3,0],[0,0,6],[-.8,-1.2,12],[-2.4,-2,18],[-2.2,-.6,24],[.6,1.2,28.5],[2.4,2.6,31]].map(p=>V(...p)));
+ const rad=t=>t<.25?lerp(.42,.8,t/.25):t<.55?.85:lerp(.85,.1,(t-.55)/.45);const v=[],N=58;
+ for(let i=0;i<N;i++){const t=i/(N-1),p=sp.getPointAt(t),d=sp.getTangentAt(t),r=rad(t),yaw=Math.atan2(d.x,d.z),pit=-Math.asin(d.y);const g=merge(ball(r*.62,r*.55,r*.55,7,5),put(new T.ConeGeometry(r*.34,r*(t<.6?2.1:1.6),4),0,r*1.15,r*.2,.35),put(new T.ConeGeometry(r*.24,r*1.3,4),r*.85,0,.05,0,0,-PI/2-.2),put(new T.ConeGeometry(r*.24,r*1.3,4),-r*.85,0,.05,0,0,PI/2+.2));v.push(put(g,p.x,p.y,p.z,pit,yaw,0))}
+ v.push(put(new T.ConeGeometry(.9,3,4),2.8,3,32,PI/2-.5,.3,0,[1,1,.25]));
+ const rb2=[];for(let i=0;i<13;i++){const t=.29+i*.0225,p=sp.getPointAt(t),w=3.9*sin(lerp(.75,2.75,i/12))+.6,h=w*1.45;for(const s of[-1,1])rb2.push(limb([[p.x+s*.3,p.y+.1,p.z],[p.x+s*w*.75,p.y-.1,p.z+.4],[p.x+s*w,p.y-h*.45,p.z+.8],[p.x+s*w*.72,p.y-h*.9,p.z+.6],[p.x+s*.3,p.y-h*1.02,p.z+.1]],q=>.24*(1-.45*q),12,5))}
+ rb2.push(limb([[0,-5.2,-9.5],[0,-6.3,-6],[0,-6,-2]],()=>.36,8,5));
+ // skull, built around its own origin (neck joint), looking to -Z
+ const sk=[];const S=(g,...a)=>sk.push(put(g,...a));S(ball(1.25,1.1,1.6,14,10),0,.3,-1.3);S(k.deform(new T.SphereGeometry(1,16,12),(x,y,z)=>[x*lerp(1.05,.62,(1-z)/2),y*.72+.12*(z<0?-z:0),z*2.6]),0,.05,-4);S(ball(.42,.3,.5,8,6),.38,.62,-6.1);S(ball(.42,.3,.5,8,6),-.38,.62,-6.1);
+ for(const s of[-1,1]){sk.push(dim(put(ball(.5,.46,.6,10,8),s*1,.55,-2.5),.12),dim(put(ball(.16,.14,.2,6,5),s*.42,.78,-6.5),.15));S(limb([[s*.5,1,-3.6],[s*1.15,1.3,-2.6],[s*1.3,1,-1.5]],t=>.3*(1-.3*t),8,6),0,0,0);
+  S(limb([[s*.8,.9,-.8],[s*1.5,2,.8],[s*1.9,2.4,3],[s*1.5,3.3,4.9]],t=>.5*(1-t*.93),14,7),0,0,0);S(limb([[s*1.1,.1,-.4],[s*2,.2,.8],[s*2.4,.8,2.2]],t=>.32*(1-t*.93),8,6),0,0,0);S(limb([[s*1.1,-.5,-.6],[s*1.05,-1.3,-2.2],[s*.75,-1.6,-4.6],[s*.15,-1.55,-6.4]],t=>.34-.08*t,12,6),0,0,0);
+  for(let i=0;i<8;i++){const z=-3-i*.44,x=s*lerp(.92,.42,i/7);S(new T.ConeGeometry(.12,i%3?.5:.85,5),x,-.55,z,PI,0,0);S(new T.ConeGeometry(.1,.45,5),x*.92,-1.2,z+.1)}}
+ const h=sp.getPointAt(0),skull=put(merge(sk),h.x,h.y,h.z+.3,-.18,-.12,.06,1.12);
+ const wing=[];for(const s of[-1,1]){const sh=[s*1.4,.2,-8],el=[s*9,5.2,-3.5],wr=[s*15.5,4.4,-9.5];const bone=(a,b,r)=>wing.push(limb([a,[lerp(a[0],b[0],.5),lerp(a[1],b[1],.5)+.15,lerp(a[2],b[2],.5)],b],t=>r*(1.25-1.1*sin(t*PI)*.5),8,6));bone(sh,el,.52);bone(el,wr,.4);bone([s*.4,.4,-9],sh,.6);for(const p of[sh,el,wr])wing.push(put(ball(.62,.55,.62,8,6),...p));
+  [[27,1.6,-15,-2],[27,-1,-3,2],[22,-2.6,5,3],[15.5,-3,10,2.6]].forEach(([x,y,z,c],i)=>{const a=wr,b=[s*x,y,z],m=[lerp(a[0],b[0],.45)+s*1.2,lerp(a[1],b[1],.45)+1.8,lerp(a[2],b[2],.45)];wing.push(limb([a,m,b],t=>.27*(1-.8*t),12,5),put(ball(.32,.3,.32,6,5),...m))});wing.push(limb([wr,[s*16.4,5.6,-11.4],[s*15.8,5,-13]],t=>.26*(1-t*.95),8,5))}
+ const leg=[];for(const s of[-1,1])for(const[z,k2]of[[-9,.8],[6.5,1]]){const hp=[s*1.6,-.6,z],kn=[s*4,-4*k2,z+(k2==1?-2.4:2)],an=[s*3.6,-6.4*k2,z+3];const bone=(a,b,r)=>leg.push(limb([a,[lerp(a[0],b[0],.5),lerp(a[1],b[1],.5),lerp(a[2],b[2],.5)],b],t=>r*(1.25-.55*sin(t*PI)),6,6));bone(hp,kn,.42*k2);bone(kn,an,.32*k2);leg.push(put(ball(.5*k2,.45*k2,.5*k2,7,5),...kn),put(ball(1.1*k2,.5,.9,8,5),s*.9,-.5,z));for(let i=-1;i<=1;i++)leg.push(limb([an,[an[0]+i*.6,an[1]-.5,an[2]+1.2],[an[0]+i*.9,an[1]-1.3,an[2]+1.9]],t=>.22*(1-t*.9),6,5))}
+ const wires=[[1.9,1.6,-19],[0,.6,-7],[0,.4,5],[-2.3,-1.6,19]].flatMap(([x,y,z])=>[rod([x,y,z],[x*.5,13,z],.05,5)]);for(const s of[-1,1])wires.push(rod([s*15.5,4.4,-9.5],[s*13,13,-8],.05,5));
+ const B=(sh,o={})=>({color:PAL.bone,slot:'bone',mat:'Limestone',shape:'Block',...o});
+ return [one(k,'dragon_skeleton',20,[['spine',v,B()],['ribs',rb2,B()],['skull',skull,B()],['wings',wing,B()],['legs',leg,B()],['wires',wires,metal('#6b5a3c',{shadow:false})]])]}

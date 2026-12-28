@@ -1,0 +1,124 @@
+// Shared sculpting tools for every person (owner: people). Exports helpers; as a model file it builds nothing.
+// Head space: origin = middle of the skull, front = -Z, +X = the character's right. Everything is single-sided in Roblox, so
+// open cloth is made with cloth(): an outer skin plus a darker lining that meet at the edges.
+import {T,sin,cos,PI,abs,min,max,exp,floor,hypot,sqrt,lerp,cl,ss,V,rng,curve,merge,put,ball,strands,mirror,shade} from '../lib/kit.mjs';
+export default ()=>[];
+export const g3=(x,y,z,a,b,c,r)=>exp(-((x-a)**2+(y-b)**2+(z-c)**2)/(r*r)),g2=(x,y,a,b,r,q=r)=>exp(-(((x-a)/r)**2)-((y-b)/q)**2);
+const X3=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],nrm=a=>{const l=hypot(...a)||1;return[a[0]/l,a[1]/l,a[2]/l]};
+// sculpted grid: normals come from the function itself (finer than the mesh), so few triangles still shade like many.
+// fn(u,v)->[x,y,z]; outward = du x dv (flip to turn round). ao(u,v,p)->0..1, uw/vw warp the sampling 0..1->0..1
+export function S(fn,nu,nv,o={}){const P=[],N=[],C=[],I=[],uw=o.uw||(x=>x),vw=o.vw||(x=>x),e=o.eps||.35,c=o.closed;
+ const at=(u,v)=>fn(c?((u%1)+1)%1:cl(u),cl(v));
+ for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const u=uw(i/nu),v=vw(j/nv),p=fn(u,v),du=e/nu,dv=e/nv;let t1=sub(at(u+du,v),at(u-du,v));const t2=sub(at(u,v+dv),at(u,v-dv));if(hypot(...t1)<1e-5){const w=v<.5?v+dv:v-dv;t1=sub(at(u+du,w),at(u-du,w))}
+  const n=nrm(X3(t1,t2));P.push(...p);N.push(...n);const s=o.ao?cl(o.ao(u,v,p,n)):1;C.push(s,s,s)}
+ // which way is out? along o.out, away from o.from, or away from the middle of the sheet
+ let f=o.flip===undefined?0:o.flip?-1:1;if(!f){const m=o.from||[0,1,2].map(k=>P.reduce((a,x,i)=>i%3==k?a+x:a,0)*3/P.length);let w=0;for(let i=0;i<P.length;i+=3)w+=o.out?N[i]*o.out[0]+N[i+1]*o.out[1]+N[i+2]*o.out[2]:N[i]*(P[i]-m[0])+N[i+1]*(P[i+1]-m[1])+N[i+2]*(P[i+2]-m[2]);f=(w<0?-1:1)*(o.inv?-1:1)}
+ if(f<0)for(let i=0;i<N.length;i++)N[i]*=-1;
+ for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*(nu+1)+i,b=a+1,d=a+nu+1,g=d+1;for(const t of[[a,b,d],[b,g,d]]){const q=t.map(k=>[P[k*3],P[k*3+1],P[k*3+2]]);if(hypot(...X3(sub(q[1],q[0]),sub(q[2],q[0])))<1e-7)continue;f>0?I.push(...t):I.push(t[0],t[2],t[1])}}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));g.setIndex(I);g.f=f;return g}
+// two-sided cloth. t = thickness, lining resolution = nu/ku x nv/kv, eu/ev: which edges are open (thickness closes there)
+export function cloth(fn,nu,nv,o={}){const t=o.t??.03,e=.02,outer=S(fn,nu,nv,o),f=outer.f;const inn=(u,v)=>{const a=(o.closed?1:min(1,min(u,1-u)*(o.k||8)))*min(1,min(v+(o.topOpen===false?1:0),1-v)*(o.k||8)),p=fn(u,v),c=o.closed?x=>((x%1)+1)%1:cl,n=nrm(X3(sub(fn(c(u+e),v),fn(c(u-e),v)),sub(fn(u,cl(v+e)),fn(u,cl(v-e)))));return[p[0]-n[0]*t*a*f,p[1]-n[1]*t*a*f,p[2]-n[2]*t*a*f]};
+ return merge(outer,S(inn,max(3,Math.round(nu/(o.ku||2))),max(2,Math.round(nv/(o.kv||2))),{closed:o.closed,flip:f>0,uw:o.uw,vw:o.vw,ao:()=>o.lin??.5}))}
+// closed ring round the body: r(q,t)->[rx,rz], y(q,t). q=0 is the front
+export const ring=(fn)=>(u,t)=>{const q=u*2*PI-PI,[rx,rz,y,dx=0,dz=0]=fn(q,t);return[-sin(q)*rx+dx,y,-cos(q)*rz+dz]};
+// tube along points with radius fn(t,q)
+export function pipe(pts,rad,seg,rs,o={}){const c=new T.CatmullRomCurve3(pts.map(p=>p.isVector3?p:V(...p))),n=64,fr=c.computeFrenetFrames(n,false),pt=[];for(let i=0;i<=n;i++)pt.push(c.getPointAt(i/n));
+ const L=(A,t)=>{const x=cl(t)*n,i=min(n-1,floor(x)),f=x-i,a=A[i],b=A[i+1];return[lerp(a.x,b.x,f),lerp(a.y,b.y,f),lerp(a.z,b.z,f)]};
+ return S((u,t)=>{const q=u*2*PI,p=L(pt,t),a=L(fr.normals,t),b=L(fr.binormals,t),r=max(1e-4,typeof rad=='function'?rad(t,q):rad),w=o.flat||1;return[p[0]+(a[0]*cos(q)*w+b[0]*sin(q))*r,p[1]+(a[1]*cos(q)*w+b[1]*sin(q))*r,p[2]+(a[2]*cos(q)*w+b[2]*sin(q))*r]},rs,seg,{closed:true,...o})}
+// thick sculpted lock of hair: pts, w = half width, th = half thickness, out = direction the flat face points
+export function lock(pts,w,th,out,seg=5,o={}){const c=new T.CatmullRomCurve3(pts.map(p=>V(...p))),O=V(...out).normalize();const sh=o.sh||(t=>(t<.18?.55+t*2.5:1)*(1-t**2.6*.97));
+ return S((u,t)=>{const p=c.getPoint(t),d=c.getTangent(t),s=V(0,0,0).crossVectors(d,O).normalize(),n=V(0,0,0).crossVectors(s,d),q=u*2*PI,k=sh(t),a=cos(q)*w*k,b=sin(q)*th*k*(1+.25*cos(q*2));return[p.x+s.x*a+n.x*b,p.y+s.y*a+n.y*b,p.z+s.z*a+n.z*b]},o.s2||5,seg,{closed:true,ao:(u,t)=>lerp(o.root??.55,1,ss(0,.6,t))*(o.c||1)*(sin(u*2*PI)<-.2?.6:1)})}
+// ---------- heads ----------
+const E0={x:.152,y:.05,z:-.345,r:.09};
+export const eyeAt=(H)=>({...E0,...(H.eye||{})});
+// H: w,h,d half sizes; jaw 0..1 narrowing, sq square jaw, chin, cheek, brow, bags, lines, temple, recess
+export function head(H0={}){const H={w:.4,h:.53,d:.445,jaw:.22,sq:0,chin:.06,cheek:.09,brow:.11,bags:.028,lines:.012,sock:.17,gaunt:0,mouthY:-.45,mouthW:.2,...H0};
+ // unit direction (front +z here) -> point in head space (front -Z); part: 'head' has the mouth hollow, 'jaw' does not
+ const P=(x,y,z,off=0,part='head')=>{const ax=abs(x),sg=x<0?-1:1,fr=ss(0,.6,z),y0=y;let d=0;
+  d-=H.sock*g3(ax,y,z,.37,.1,.92,.21);d+=H.brow*(g3(ax,y,z,.32,.37,.88,.17)+.5*g3(ax,y,z,.12,.35,.94,.15));d+=H.cheek*g3(ax,y,z,.52,-.16,.83,.25);
+  d+=H.bags*g3(ax,y,z,.36,-.08,.92,.1);d+=fr*H.lines*sin(y*58)*ss(.42,.54,y)*ss(.95,.72,y)*ss(.6,.2,ax);
+  d-=H.gaunt*g3(ax,y,z,.62,-.42,.66,.22);d-=.05*g3(ax,y,z,.86,.3,.42,.25);d+=(H.fore??.07)*g3(x,y,z,0,.62,.78,.42);// temple
+  d-=.035*fr*g2(ax,y,.3+(-.2-y)*.32,-.34,.05,.16);// nose-mouth crease
+  const hol=g2(x,y,0,H.mouthY-.012,H.mouthW*.92,.05)*fr;d-=part=='head'?.17*ss(.25,.8,hol):0;
+  d+=.045*g2(x,y,0,H.mouthY,H.mouthW*1.25,.15)*fr;// muzzle
+  d+=H.chin*g3(x,y,z,0,-.86,.5,.3)-.03*g2(x,y,0,-.62,.2,.05)*fr;
+  const j=ss(-.12,-1,y),sq=H.sq*g3(ax,y,z,.66,-.56,.42,.36);x*=1-H.jaw*j+sq*.32;z*=1-.05*j;y-=sq*.03;
+  if(z<0){z*=1+.1*ss(-.4,.5,y0);}
+  const under=part=='head'?-.035*ss(-.44,-.56,y0)*ss(-.55,.1,z):0;
+  const k=1+d+under;return[x*H.w*k+off*x,y*H.h*(1+d*.25)+off*y,-(z*H.d*k+off*z)]};
+ const dir=(a,p)=>[cos(p)*sin(a),sin(p),cos(p)*cos(a)];
+ const xy=(x,y)=>[x,y,sqrt(max(1e-4,1-x*x-y*y))];
+ const ao=(x,y,z,part)=>{const ax=abs(x),hol=g2(x,y,0,H.mouthY-.012,H.mouthW*.92,.05)*ss(0,.6,z);let s=1-.42*g3(ax,y,z,.36,.13,.92,.17)-.16*g3(ax,y,z,.2,.0,.97,.14)-(part=='jaw'?0:.9*ss(.3,.75,hol));s*=1-.3*ss(-.45,-.95,y)*ss(-.4,.4,z)-.15*g2(ax,y,.3+(-.2-y)*.32,-.36,.05,.16)*ss(0,.6,z);return s-4.4*H.lines*ss(0,.6,z)*max(0,-sin(y*58))*ss(.42,.54,y)*ss(.95,.72,y)*ss(.6,.2,ax)};
+ return{H,P,dir,xy,ao,at:(x,y,off=0,part)=>P(...xy(x,y),off,part)}}
+const lid=(e,sx,top,r,tilt,nu,nv)=>{const c=cos(tilt),s=sin(tilt);return S((u,v)=>{const q=u*2*PI,a=v*(PI/2+.06),x=sin(a)*sin(q)*r,z=sin(a)*cos(q)*r,y=cos(a)*r*(top?1:-1);return[sx*e.x+x,e.y+y*c-z*s,e.z+y*s+z*c]},nu,nv,{closed:true,ao:(u,v,p)=>v>.93?(top?.28:.62):1-.25*ss(.6,.93,v)})};
+// skull + ears + neck + lower lids
+export function skull(M,o={}){const {H,P,dir}=M,e=eyeAt(H),nu=o.nu||34,nv=o.nv||25;const warp=u=>{const s=u*2-1;return .5+.5*Math.sign(s)*(.5*abs(s)+.5*abs(s)**2.1)};
+ const f=(u,v)=>{const a=(u*2-1)*PI,p=(v-.5)*PI;return P(...dir(-a,p))};
+ const ao=(u,v)=>M.ao(...dir((u*2-1)*PI,(v-.5)*PI));
+ const g=[S(f,nu,nv,{closed:true,uw:warp,ao})];
+ for(const s of[-1,1]){const k=o.ear||1;/* ear: a cupped shell with a rolled rim and a lobe */
+  let q=S((u,v)=>{const a=u*2*PI,r=v,rim=exp(-(((r-.82)/.16)**2)),cup=-.075*(1-r*r)*(1-.5*g2(cos(a)*r,sin(a)*r,.1,-.1,.4));const x=cup+.05*rim-.02*r**8,yy=sin(a)*r*.155*(1+.12*sin(a)),zz=-cos(a)*r*.1*(1+.25*sin(a));return[x,yy*k,zz*k]},12,5,{closed:true,out:[1,0,0],ao:(u,v)=>lerp(.42,1,ss(.15,.8,v))});q=merge(q,put(ball(.05,.12*k,.07*k,7,5),-.03,0,.01));q=put(q,(H.w*.985+(o.earOut||0)),-.02+(o.earY||0),.03,-.12,.5,-.12);g.push(s>0?q:mirror(q));g.push(lid(e,s,false,e.r*1.06,o.lowTilt??-.5,12,3))}
+ if(o.neck!==0){const r=o.neck||.175;g.push(S((u,v)=>{const q=u*2*PI-PI;const a=g2(sin(q),cos(q),0,1,.4)*.03*g2(v,0,.62,0,.2,1);const rr=r*(1+.22*(1-v)**2);return[-sin(q)*rr*1.05,lerp(-H.h*.78-.42*(o.neckLen||1),-H.h*.55,v),-cos(q)*(rr+a)+.055+(o.neckZ||0)]},12,4,{closed:true,ao:(u,v)=>lerp(.85,.5,ss(.4,.95,v))}))}
+ return merge(g)}
+// lower face that drops when talking (Jaw bone)
+export function jaw(M,o={}){const {H,at}=M,mY=H.mouthY,A=.74,W=H.mouthW;return S((u,v)=>{const X=(u-.5)*2,x=X*lerp(A,.5,ss(.5,1,v)),ax=abs(x),top=mY-.03+(o.smile??.045)*(ax/W)**2*ss(A,W,ax)+.05*ss(W,A,ax),y=lerp(top,-.93,v),in1=ss(W*1.45,W*.9,ax),ed=min(ss(1,.6,abs(X)),ss(1,.85,v),max(in1,ss(0,.3,v)));
+  const lipb=(.034*exp(-(((v-.075)/.07)**2))-.012*exp(-(((v-.26)/.07)**2)))*in1;return at(x,max(y,-sqrt(max(0,.985-x*x))),lerp(-.05,.006,ed)-.05*in1*ss(.05,0,v)+lipb,'jaw')},20,11,{out:[0,-.2,-1],vw:v=>v**1.45,ao:(u,v)=>{const X=abs((u-.5)*2*A)/W,x=(u-.5)*2*lerp(A,.5,ss(.5,1,v)),y=lerp(mY-.03,-.93,v);return M.ao(x,y,sqrt(max(0,1-x*x-y*y)),'jaw')*(1-(.32*exp(-(((v-.25)/.07)**2))+.45*ss(.04,0,v))*ss(1.5,.8,X))}})}
+// half an upper lip, s=+1 right. Slot lips
+export function lip(M,s,o={}){const {H,at}=M,w=H.mouthW*(o.w||1.18),th=o.th||.034;const g=S((u,v)=>{const q=u*2*PI,t=v,x=t*w,k=sqrt(max(0,1-t**2.4))*(.8+.5*g2(t,0,.32,0,.25,1)),y=H.mouthY+.018+(o.curve??.035)*t*t-.012*exp(-((t/.12)**2))+sin(q)*th*k*1.05;return at(x,y,.006+max(-.02,cos(q)*.03*k))},8,6,{closed:true,ao:(u,v)=>sin(u*2*PI)<-.3?.5:1});return s>0?g:mirror(g)}
+// nose + rosy cheeks. pr = profile from bridge to lip: [height on face y, how far it sticks out, half width]
+export const NOSES={bulb:[[.31,0,.06],[.17,.09,.07],[.03,.2,.1],[-.06,.36,.15],[-.15,.42,.17],[-.225,.36,.155],[-.262,.18,.13],[-.27,0,.12]],
+ hook:[[.33,0,.06],[.21,.12,.075],[.1,.27,.095],[-.04,.36,.11],[-.18,.42,.12],[-.29,.37,.105],[-.275,.18,.125],[-.262,0,.11]],
+ button:[[.24,0,.06],[.08,.05,.065],[-.03,.12,.085],[-.1,.23,.11],[-.165,.25,.12],[-.21,.17,.11],[-.225,.07,.1],[-.23,0,.09]],
+ snub:[[.26,0,.055],[.12,.06,.06],[0,.15,.075],[-.07,.3,.1],[-.13,.33,.115],[-.2,.24,.12],[-.235,.1,.11],[-.24,0,.1]],
+ long:[[.33,0,.055],[.16,.13,.06],[0,.28,.07],[-.13,.46,.085],[-.22,.52,.095],[-.27,.44,.095],[-.27,.2,.1],[-.27,0,.09]],
+ broad:[[.28,0,.08],[.14,.08,.09],[0,.17,.12],[-.09,.28,.17],[-.17,.31,.2],[-.23,.24,.19],[-.25,.1,.16],[-.255,0,.14]]};
+export function nose(M,o={}){const {H,at}=M,n={kind:'bulb',wing:.22,bend:0,cheek:1,k:1,...o},pr=new T.CatmullRomCurve3((n.pr||NOSES[n.kind]).map(p=>V(p[0],p[1]*n.k,p[2]*(n.kw||1))),false,'centripetal');
+ const f=(u,v)=>{const c=pr.getPoint(v),t=(u-.18)/.64,out=t<0?-t/.28:t>1?(t-1)/.28:0,th=(cl(t)-.5)*PI,sg=th<0?-1:1,wg=n.wing*g2(v,abs(th),.74,1.05,.1,.5),x=sin(th)*c.z*(1+wg)+sg*out*.11,h=max(0,c.y)*cos(th)**lerp(2,1,ss(.2,.65,v))*(1-.5*g2(v,abs(th),.86,.62,.05,.3));
+  const ed=min(ss(1,.35,out),ss(0,.12,v),ss(1,.93,v)),p=at(x,c.x,lerp(-.05,.002,ed));return[p[0]+n.bend*h*(.35+v),p[1],p[2]-h*H.d]};
+ const g=[S(f,14,14,{out:[0,0,-1],uw:u=>u,ao:(u,v)=>1-.5*ss(.8,.9,v)-.3*ss(.25,.16,min(u,1-u))*ss(.3,.7,v)})];
+ if(n.cheek)for(const s of[-1,1])g.push(S((u,v)=>{const q=u*2*PI,r=v*.27*(n.cheekR||1);return at(s*(.51+cos(q)*r),-.19+sin(q)*r*.85,lerp(.022,-.03,v**2.2))},14,4,{closed:true,out:[0,0,-1]}));
+ return merge(g)}
+export function eyeball(M,s,o={}){const e=eyeAt(M.H),r=e.r;const g=S((u,v)=>{const q=u*2*PI,a=v*2.2;return[s*e.x+sin(a)*cos(q)*r,e.y+sin(a)*sin(q)*r,e.z-cos(a)*r]},14,7,{closed:true,ao:(u,v)=>1-.18*max(0,sin(u*2*PI))*ss(.05,.4,v)-.25*ss(.3,.5,v)});
+ const hl=S((u,v)=>{const q=u*2*PI,a=v*.15,x=sin(a)*cos(q)-.2,y=sin(a)*sin(q)+.24,z=sqrt(1-x*x-y*y),k=r*lerp(1.075,1.03,v);return[s*e.x+x*k,e.y+y*k,e.z-z*k]},8,2,{closed:true,out:[0,0,-1]});return merge(g,hl)}
+export function iris(M,s,o={}){const e=eyeAt(M.H),r=e.r*1.02,A=o.a||.52,pu=o.pupil||.4;return S((u,v)=>{const q=u*2*PI,a=v*A;return[s*e.x+sin(a)*cos(q)*r,e.y+sin(a)*sin(q)*r,e.z-cos(a)*r*(1+.04*(1-v))]},20,6,{closed:true,out:[0,0,-1],vw:v=>[0,pu*.96,pu*1.06,.6,.8,.92,1][Math.round(v*6)],ao:(u,v)=>v<pu?.02:v>.9?.3:lerp(.62,1,ss(pu,.85,v))*(.82+.18*sin(u*2*PI*10))*(1+.0*sin(u))*lerp(1,.6,max(0,sin(u*2*PI)))})}
+export const lidUp=(M,s,o={})=>lid(eyeAt(M.H),s,true,eyeAt(M.H).r*1.1,o.tilt??.42,14,5);
+export const eyeJoint=(M,c,s)=>{const e=eyeAt(M.H);return[c[0]+s*e.x,c[1]+e.y,c[2]+e.z]};
+// eyebrow: a sculpted tuft with strands combed along it. x0..x1 span, arch, tilt (+ = worried), r thickness, shag
+export function brow(M,s,o={},seed=3){const R=rng(seed),{at}=M,b={x0:.15,x1:.64,y:.36,arch:.075,tilt:0,r:.034,n:13,shag:.25,...o},g=[],pos=t=>[lerp(b.x0,b.x1,t),b.y+b.arch*sin(cl(t*.85+.08)*PI)-b.tilt*t];
+ const core=[];for(let i=0;i<=6;i++){const p=pos(i/6);core.push(at(p[0],p[1],.02))}g.push(pipe(core,t=>b.r*(.25+1*sin(cl(t*.86+.12)*PI)),8,6,{ao:(u,v)=>.62+.25*sin(u*2*PI*3)}));
+ const L=[];for(let i=0;i<b.n;i++){const t=i/b.n*.82,lane=((i*7)%5-2)/2,l=.34*(1-.35*t),w=lane*b.r*1.15,lift=R.r(.4,1)*b.shag*.12,q=(d,off,k)=>{const p=pos(min(1.12,t+d*l*1.6));return at(p[0],p[1]+w*(1-d*.4)*1.2+lift*k,off)};L.push({pts:[q(0,.012,0),q(.35,.048-abs(lane)*.012,.35),q(.7,.046-abs(lane)*.012,.7),q(1.05,.02+b.shag*.05,1)],r:b.r*R.r(.3,.45),c:R.r(.78,1)})}
+ g.push(strands(L,4,3));const m=merge(g);return s>0?m:mirror(m)}
+// scalp cap that follows the skull above a hairline. line(a)->latitude, off thickness, groove n
+export function cap(M,line,o={}){const {P,dir}=M;return S((u,v)=>{const a=(u*2-1)*PI,p=lerp(line(abs(a)),PI/2,v),r=o.groove??.012;return P(...dir(-a,p),lerp(-.02,(o.off||.05)*(1+(o.bump?o.bump(a,p):0)),ss(0,.14,v))+r*sin(a*(o.n||16)+sin(p*5)*1.4)*ss(0,.2,v)*ss(1,.75,v))},o.nu||26,o.nv||7,{closed:true,ao:(u,v)=>.74+.26*sin((u*2-1)*PI*(o.n||16)+sin(lerp(line(abs((u*2-1)*PI)),PI/2,v)*5)*1.4)*ss(1,.7,v)-.25*ss(.2,0,v)})}
+// ---------- hands ---------- right hand hanging: fingers -Y, palm faces -X, thumb forward (-Z). origin = wrist
+const fsweep=(b,ln,r0,crl,splay,zdir,seg,o={})=>{const pts=[[b[0],b[1]+.05,b[2]],b];let p=b.slice(),t=o.t0||0;crl.forEach((c,k)=>{const l=ln*(1-k*.17);for(let j=0;j<2;j++){t+=c/2;p=[p[0]-sin(t)*l/2,p[1]-cos(t)*cos(splay)*l/2,p[2]+(sin(splay)*cos(t)+(o.fz||0))*l/2];pts.push(p)}});const kn=v=>.1*(exp(-(((v-.42)/.05)**2))+exp(-(((v-.7)/.05)**2)));return pipe(pts,t=>r0*(1-.22*t)*(1+kn(t)*(o.knob||1))*(t>.88?sqrt(max(0,1-((t-.88)/.125)**2)):1),seg,o.rs||7,{ao:v=>1})};
+export const HAND={palm:(o={})=>{const k=o.k||1,g=[];g.push(S((u,v)=>{const q=u*2*PI,w=curve([[0,.085],[.25,.115],[.75,.15],[1,.135]])(v),t=curve([[0,.072],[.3,.082],[.8,.066],[1,.045]])(v);const pad=cos(q)<0?.018*g2(v,sin(q),.45,.6,.3,.6):0;return[cos(q)*(t+pad)*1,.06-v*.36,sin(q)*w]},12,5,{closed:true,ao:(u,v)=>cos(u*2*PI)<-.3?.86:1}));
+  g.push(fsweep([-.045,-.13,-.1],.135,.046,[.35,.35,.25],-.62,0,7,{t0:.42,knob:.8}));let m=merge(g);return k==1?m:put(m,0,0,0,0,0,0,k)},
+ fingers:(o={})=>{const g=[],k=o.k||1,L=o.len||1,n=o.count||4;for(let f=0;f<n;f++){const ln=[.125,.142,.132,.105,.12,.1][f]*L,r=[.041,.043,.041,.036,.036,.034][f]*(o.thin||1),c=o.curl||[.28,.42,.3];g.push(fsweep([-.005,-.285+abs(f-1.3)*.012,-.098+f*.066*(4/n)*(n>4?1.12:1)],ln,r,c.map(x=>x*(1+f*.12)),(f-1.4)*.05,0,o.seg||8,{rs:o.rs||6,knob:o.knob||1}));if(o.nail)g.push(ball(.01,.01,.01,3,2))}const m=merge(g);return k==1?m:put(m,0,0,0,0,0,0,k)}};
+// right arm parts hang straight down from the shoulder; origin = joint
+export const sleeve=(len,r,o={})=>S((u,v)=>{const q=u*2*PI-PI,t=v,R=r(t)*(1+(o.fold??.05)*(sin(t*(o.nf||17)+cos(q)*2+(o.ph||0))+.5*sin(q*4+t*7))*ss(0,.15,t)),top=t<.12?sqrt(max(0,1-((.12-t)/.12)**2)):1;return[-sin(q)*R*top*(o.sx||1),lerp(o.up||.12,-len,t),-cos(q)*R*top]},o.nu||12,o.nv||9,{closed:true,ao:(u,v)=>{const q=u*2*PI-PI;return .82+.18*sin(v*(o.nf||17)+cos(q)*2+(o.ph||0)+.6)-(o.end||0)*ss(.85,1,v)}});
+// open bell end of a sleeve with a lining. y0..y1 below joint, r0->r1, drop = how far the back hangs
+export const bell=(y0,y1,r0,r1,o={})=>cloth((u,v)=>{const q=u*2*PI-PI,b=ss(-.2,1,-cos(q)),r=lerp(r0,r1,v**1.3)*(1+.05*sin(q*5+1)*v);return[-sin(q)*r*.92,lerp(y0,y1,v)-(o.drop??.14)*b*v*v,-cos(q)*r+(o.back??.05)*v*v]},o.nu||16,o.nv||5,{closed:true,t:.035,topOpen:false,lin:.42,ku:1.6,kv:1.7});
+// boot, right foot, sole on y=0, ankle joint x,z = 0,0
+export function boot(o={}){const b={l:.58,w:.17,h:.95,r:.17,toe:.13,cuff:.03,...o},g=[];
+ g.push(S((u,v)=>{const q=u*2*PI,z=lerp(.22,-b.l,v),W=curve([[0,.5],[.12,.78],[.4,.74],[.72,1],[.93,.72],[1,.05]])(v)*b.w,H=curve([[0,.15],[.12,.3],[.38,.32],[.62,.21],[.84,.2+b.toe*.45],[1,.05]])(v);const c=cos(q),s=sin(q);return[s*W*(abs(c)>.7?.96:1)+.03*ss(.5,1,v),c>0?.055+c*H*.95:.055+c*.055,z]},12,9,{closed:true,ao:(u,v)=>{const c=cos(u*2*PI);return c<-.05?.42:1-.18*exp(-(((v-.66)/.05)**2))}}));
+ g.push(S((u,v)=>{const q=u*2*PI-PI,f=.05*sin(v*13+cos(q)*1.4)*ss(1,.6,v);const r=lerp(b.r*.98,b.r*1.12+b.cuff*ss(.86,.92,v),v)*(1+f);return[-sin(q)*r*.95,lerp(.16,b.h,v),-cos(q)*r+.035]},11,7,{closed:true,vw:v=>v<.8?v*1.08:lerp(.864,1,(v-.8)/.2),ao:(u,v)=>.86+.14*sin(v*13+.7)-.3*exp(-(((v-.86)/.03)**2))}));
+ g.push(S((u,v)=>{const q=u*2*PI-PI,r=lerp(b.r*1.12+b.cuff,.04,v);return[-sin(q)*r*.95,b.h-.02*sin(v*PI)*0-v*.06,-cos(q)*r+.035]},11,1,{closed:true,ao:()=>.3}));
+ return merge(g)}
+export const leg=(y0,y1,r0,r1,o={})=>S((u,v)=>{const q=u*2*PI-PI,t=v<.12?sqrt(max(0,1-((.12-v)/.12)**2)):v>.92?sqrt(max(0.01,1-((v-.92)/.085)**2)):1,R=lerp(r0,r1,v)*(1+(o.fold??.045)*sin(v*12+cos(q)*1.6))*t;return[-sin(q)*R,lerp(y0,y1,v),-cos(q)*R]},o.nu||10,o.nv||7,{closed:true,ao:(u,v)=>.85+.15*sin(v*12+cos(u*2*PI-PI)*1.6+.5)});
+// a hanging panel of cloth between angles q0..q1 (0 = front, + = character's left... mirrored use both signs)
+export const panel=(q0,q1,prof,folds,o={})=>cloth((u,v)=>{const q=lerp(q0,q1,u),[rx,rz,y]=prof(v,q),f=folds(q,v);return[-sin(q)*(rx+f),y+(o.hem?o.hem(q)*v**3:0),-cos(q)*(rz+f)+(o.dz||0)]},o.nu||16,o.nv||8,{t:o.t??.035,from:[0,1.5,0],ku:o.ku||2.6,kv:o.kv||2.6,topOpen:o.top,lin:o.lin??.4,k:12,ao:(u,v)=>{const q=lerp(q0,q1,u),f=folds(q,v),m=o.amp||.07;return cl(.86+.2*f/m)-(o.trim?0:.0)}});
+export const bodyRing=(fn,nu,nv,o={})=>S(ring(fn),nu,nv,{closed:true,...o});
+export const at3=(g,p)=>put(g,...p);
+export const buckle=(w,h,r)=>{const g=[];for(const[x,y,a,b]of[[0,h/2,w,r],[0,-h/2,w,r],[w/2,0,r,h],[-w/2,0,r,h]])g.push(put(new T.BoxGeometry(a+r*.9,b+r*.9,r*1.4),x,y,0));g.push(put(new T.BoxGeometry(w*.55,r*.7,r*1.6),w*.2,0,-.01));return merge(g)};
+// joints shared by every human. b = {hip,chest,neck,head:[y],sh:[x,y],el,wr,th:[x,y],kn,an}
+export function bones(m,b){m.bone('Root',null,[0,0,0]).bone('Hips','Root',[0,b.hip,0]).bone('Chest','Hips',[0,b.chest,0]).bone('Neck','Chest',[0,b.neck,b.nz||.05]).bone('Head','Neck',[0,b.head,b.hz||.04]);
+ for(const[s,n]of[[1,'R'],[-1,'L']]){m.bone('UpperArm'+n,'Chest',[s*b.sh[0],b.sh[1],b.sz||0]).bone('LowerArm'+n,'UpperArm'+n,[s*b.sh[0],b.el,b.sz||0]).bone('Hand'+n,'LowerArm'+n,[s*b.sh[0],b.wr,b.sz||0]).bone('Fingers'+n,'Hand'+n,[s*b.sh[0],b.wr-.28*(b.hk||1),b.sz||0]).bone('Grip'+n,'Hand'+n,[s*(b.sh[0]-.085*(b.hk||1)),b.wr-.25*(b.hk||1),(b.sz||0)]);
+  m.bone('Thigh'+n,'Hips',[s*b.th[0],b.th[1],0]).bone('Shin'+n,'Thigh'+n,[s*b.th[0],b.kn,0]).bone('Foot'+n,'Shin'+n,[s*b.th[0],b.an,0])}return m}
+// the whole face on the standard bones. c = head centre in model space
+export function face(m,M,c,o={}){const at=g=>put(g,...c),e=eyeAt(M.H),mz=M.at(0,M.H.mouthY,0)[2];
+ m.bone('Jaw','Head',[0,c[1]-.09,c[2]+.06]).bone('Hat','Head',[0,c[1]+M.H.h*.55,c[2]]);
+ for(const[s,n]of[[1,'R'],[-1,'L']]){m.bone('Eye'+n,'Head',eyeJoint(M,c,s)).bone('Lid'+n,'Head',eyeJoint(M,c,s)).bone('Brow'+n,'Head',(p=>[c[0]+p[0],c[1]+p[1],c[2]+p[2]])(M.at(s*.34,.37,0)));
+  m.bone('Mouth'+n,'Head',[0,c[1]+M.H.mouthY*M.H.h,c[2]+mz])}
+ return{at,e}}
+export function eyes(m,M,c,o={}){for(const[s,n]of[[1,'R'],[-1,'L']]){m.piece('eye'+n,'Eye'+n,put(eyeball(M,s),...c),{color:o.white||'#f1e9db',ao:false,shadow:false});m.piece('iris'+n,'Eye'+n,put(iris(M,s,o.iris),...c),{color:o.color||'#5f8a72',slot:o.fixed?undefined:'eyes',ao:false,shadow:false});m.piece('lid'+n,'Lid'+n,put(lidUp(M,s,o),...c),{color:o.skin||'#e0ab8a',slot:o.fixed?undefined:'skin',tint:.94,ao:false,shadow:false})}}

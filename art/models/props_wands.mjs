@@ -1,0 +1,61 @@
+// wand_a … wand_j: worst to best. Axis = Z at y 0; the hand holds the origin (grip centre), pommel ≈ z +0.42, tip ≈ z −2.78 (3.2 long). Bone Tip = the point where magic leaves.
+// Slots: wood, core (Neon seam: recolour with the core's colour), metal. a twig with a leaf · b chewed branch · c former chair leg · d two willow shoots · e fern crook ·
+// f acorn knuckles · g duellist · h thorn · i cathedral with a caged crystal · j the masterwork (gold vine, star pommel).
+import {C,T,V,J,sh,lat,lathe,facet,limb,surf,tube,tor,rod,pin,ball,put,coil,extrude,sprof,twoSided,move,shade,flat,bake,rng,lerp,ss,cl,sin,cos,PI,max,min,abs,exp} from './_props.mjs';
+const up=g=>put(g,0,0,0,-PI/2,0,0),A=-.42,B=2.78,ring=(n,f)=>Array.from({length:n},(_,i)=>f(i/n*2*PI,i));
+const wand=(k,n,tip,wood,core,metal,o)=>{const m=k.model(n,{height:3.2}).bone('Root',null,[0,0,0]).bone('Tip','Root',[tip[0],-0+(tip[2]||0),-(tip[1])]);
+ m.piece('wood','Root',up(J(wood)),{color:o.wood,slot:'wood',mat:'Wood',shape:'Cylinder'}).piece('core','Root',up(J(core)),{color:o.core||'#ffdf9a',slot:'core',mat:'Neon',shape:'Ball',shadow:false,ao:false}).piece('metal','Root',up(J(metal)),{color:o.metal||C.brass,slot:'metal',mat:o.mm||'Metal',shape:'Cylinder',shadow:false});
+ return bake(m,{floor:false,k:.55,res:90,reach:6})};
+// spiral line round the axis with radius r(t), y from a to b
+const helix=(a,b,turns,r,w,seg=60,rs=5,ph=0)=>limb(Array.from({length:Math.ceil(turns*9)+3},(_,i,n=Math.ceil(turns*9)+2)=>{const t=i/n,q=t*turns*2*PI+ph;return[cos(q)*r(t),lerp(a,b,t),sin(q)*r(t)]}),typeof w=='function'?w:()=>w,seg,rs);
+export default k=>{const R=rng(31);const o=[];
+ {// a — a twig. It still has its leaf, and it has been stepped on
+  const P=[[.02,A,0],[-.03,-.1,.02],[.05,.35,-.03],[-.05,.8,.03],[.06,1.2,.05],[.0,1.55,-.02],[.13,1.95,.0],[.06,2.35,.05]],bark=(t,q)=>1+.16*sin(q*3+t*17)+.12*sin(q*7+t*41)+.35*exp(-(((t-.42)/.02)**2))+.25*exp(-(((t-.74)/.018)**2));
+  const br=(p,q,r)=>limb([p,[(p[0]+q[0])/2+.02,(p[1]+q[1])/2,(p[2]+q[2])/2],q],t=>r*(1-.75*t),4,5,(t,q)=>1+.2*sin(q*2+t*9));
+  const splinters=ring(5,(a,i)=>put(rod([0,0,0],[.02*cos(a*3),.12+.09*(i%3),.02*sin(a)],.013,3,.001),.06+cos(a)*.022,2.32,.05+sin(a)*.022,.25*sin(a),0,-.25*cos(a)));
+  o.push(wand(k,'wand_a',[.08,2.5,-.05],[limb(P,t=>lerp(.085,.034,t),30,8,bark),br([.05,.35,-.03],[.33,.62,-.1],.035),br([.06,1.2,.05],[-.17,1.5,.16],.03),br([.13,1.95,0],[.3,2.12,-.05],.022),splinters],
+   [limb([[-.02,.9,.075],[.035,1.05,.095],[.05,1.18,.095]],t=>.014*sin(t*PI)+.002,6,4)],
+   [helix(-.24,.12,5,t=>.104+.004*sin(t*30),.014,50,4),tube([[.07,.1,.05],[.16,.16,.07],[.18,.05,.1],[.24,.02,.09]],.011,8,4)],{wood:'#7a6248',metal:'#c4a878',mm:'Fabric'}));
+  // the leaf is part of the wood piece's charm: separate so that it stays green
+  const lf=twoSided(surf((u,v)=>{const w=sin(cl(v*1.02)*PI)**.8*.11*(1-v*.25);return[(u-.5)*2*w,v*.34,.05*sin(v*3)+abs(u-.5)*.07]},4,7));o[0].piece('leaf','Root',up(put(lf,.33,.6,-.1,.5,.4,-.9)),{color:'#7f8a3d',mat:'Fabric',shape:'Ball',shadow:false})}
+ {// b — whittled with a butter knife: flat facets, a stub, a split end tied with string
+  const f=(t,q)=>1+.13*sin(q*2+t*23)+.1*sin(t*37),sp=s=>flat(limb([[.03,2.0,0],[.03+s*.05,2.2,0],[.03+s*.15,2.5,s*.04],[.03+s*.13,2.72,s*.03]],t=>.045*(1-.75*t),5,4));
+  o.push(wand(k,'wand_b',[.17,2.72,0],[flat(limb([[0,A,0],[.03,0,0],[-.04,.6,.02],[-.02,1.2,-.03],[.07,1.7,0],[.03,2.12,0]],t=>lerp(.125,.055,t)*(t<.02?.8:1),18,5,f)),sp(1),sp(-.8),flat(limb([[-.03,.62,.03],[-.12,.72,.05],[-.17,.75,.06]],t=>.06*(1-.25*t),2,5)),flat(put(ball(.12,.07,.12,5,3),0,A,0))],
+   [limb([[.06,1.28,-.07],[.035,1.42,-.08],[.075,1.56,-.075]],t=>.013,6,4)],
+   [helix(1.92,2.12,4,()=>.066,.014,36,4),helix(-.2,-.02,3,()=>.14,.016,30,4),tube([[.12,-.05,.07],[.2,.02,.12],[.17,-.1,.16]],.013,6,4)],{wood:'#b08a5c',metal:'#d9caa0',mm:'Fabric'}))}
+ {// c — it was a chair leg until Tuesday. Heavy, honest, one nail left in
+  const L=[[0,A-.02],[.12,A-.02],[.15,A+.05],[.15,-.2],[.12,-.14],[.1,-.05],[.115,.1],[.15,.22],[.16,.3],[.11,.4],[.165,.48],[.175,.56],[.12,.64],[.09,.72],[.12,.95],[.13,1.2],[.1,1.5],[.075,1.62],[.12,1.7],[.12,1.78],[.07,1.86],[.075,2.1],[.06,2.5],[.05,2.62],[.055,2.72],[0,2.74]];
+  o.push(wand(k,'wand_c',[.02,2.74,0],[move(lathe(sprof(L,2),14),(x,y,z)=>[x+.02*sin(y*1.4),y,z+.012*y])],[1,2,3].map(i=>put(ball(.012,.05,.012,5,4),.128-.004*i,.9+i*.13,.015+.01*i)),
+   [lat([[.075,2.04],[.09,2.045],[.09,2.18],[.075,2.185]],14).applyMatrix4(new T.Matrix4().makeTranslation(.005,0,.025)),limb([[.1,1.3,0],[.2,1.34,0],[.27,1.42,0]],t=>.017,4,5),put(lathe([[0,-.01],[.045,-.01],[.045,.01],[0,.012]],8),.275,1.435,0,0,0,-.6),lat([[.15,A+.08],[.166,A+.085],[.166,A+.17],[.15,A+.175]],14)],{wood:'#8a5a36',metal:'#5b5c62'}))}
+ {// d — two willow shoots grown round each other; light leaks through the gaps
+  const sep=t=>.088*(1-.72*t)*(1+.35*exp(-(((t-.32)/.09)**2))),sh2=ph=>limb(Array.from({length:30},(_,i)=>{const t=i/29,q=t*5.2*PI+ph,r=sep(t);return[cos(q)*r,lerp(A,B-.05,t),sin(q)*r]}),t=>lerp(.072,.02,t)*(t>.985?.4:1)*(t<.02?.7:1),58,7);
+  const bud=(t,ph)=>{const q=t*5.2*PI+ph,r=sep(t)+.05*(1-t);return put(ball(.026,.06,.026,6,5),cos(q)*r,lerp(A,B,t),sin(q)*r,.5*sin(q),0,-.5*cos(q))};
+  o.push(wand(k,'wand_d',[0,2.76,0],[sh2(0),sh2(PI),bud(.38,.5),bud(.52,PI+.4),bud(.66,.3),bud(.8,PI)],[limb([[0,-.2,0],[0,1,0],[0,2.5,0]],t=>.04*(1-.7*t),10,6)],[helix(-.36,-.24,2.5,()=>.152,.014,26,5),helix(.5,.6,2,()=>.142,.013,22,5)],{wood:'#a99a5e',core:'#d9f0a0',metal:'#b98a4a'}))}
+ {// e — a fern crook: the pommel uncurls like a young frond, carved leaves climb the grip
+  const cr=limb([...Array.from({length:16},(_,i)=>{const t=i/15,q=lerp(-3.6*PI,-.5*PI+.4,t),r=lerp(.035,.2,t);return[.02+cos(q)*r+.04,A-.02+sin(q)*r+.06,0]}),[.1,-.17,0],[.02,-.05,0],[0,.15,0],[0,.5,0],[.02,1.3,.02],[-.01,2.1,0],[0,B,0]].slice(0),t=>t<.35?lerp(.035,.082,ss(0,.35,t)):lerp(.082,.017,ss(.35,1,t)**.8),84,9);
+  const leaf=(y,a,l)=>put(move(ball(.055,l,.022,7,6),(x,yy,z)=>[x*(1-.55*yy/l),yy,z-abs(x)*.25]),cos(a)*.088,y,sin(a)*.088,.12*sin(a),PI/2-a,0);
+  const lv=[];for(let i=0;i<9;i++)lv.push(leaf(.12+i*.085,i*2.4,.13-.006*i));
+  o.push(wand(k,'wand_e',[0,2.78,0],[cr,lv],[helix(.95,2.3,1.6,t=>lerp(.062,.036,t),t=>.011*sin(t*PI)+.002,40,4)],[helix(.84,.93,2,()=>.08,.014,24,5),pin(.06,A+.05,.0,.035)],{wood:'#7c5a34',core:'#b8f0b0',metal:'#c79a50'}))}
+ {// f — acorn knuckles: elder wood swelling and pinching, silver ferrules in the waists
+  const pr=[[0,A-.05],[.03,A-.05],[.07,A],[.06,A+.05]],w=[],cap=[];let y=A+.05,l=.26,r=.125;const mt=[],cs=[];for(let i=0;i<9;i++){const L=l,y0=y;w.push(lathe([[r*.5,y0],[r*1.0,y0+L*.08],[r*1.1,y0+L*.2],[r*1.08,y0+L*.3],[r*.95,y0+L*.33],[r,y0+L*.42],[r*.86,y0+L*.62],[r*.52,y0+L*.92],[r*.45,y0+L]],12));cap.push(...ring(max(4,8-i),a=>sh(put(ball(r*.1,L*.1,r*.2,4,3),cos(a+i)*r*1.08,y0+L*.2,sin(a+i)*r*1.08,0,-a-i,0),.8)));mt.push(tor(r*.5,r*.15,12,5).applyMatrix4(new T.Matrix4().makeRotationX(PI/2)).applyMatrix4(new T.Matrix4().makeTranslation(0,y0+L,0)));y+=L;l*=1.06;r*=.865}
+  o.push(wand(k,'wand_f',[0,2.8,0],[lathe(pr,10),w,cap,lathe([[r*.5,y],[r*.9,y+.05],[r*.5,B],[0,B+.02]],8)],[mt.filter((_,i)=>i%2)],[mt.filter((_,i)=>i%2==0),pin(0,A-.07,0,.045)],{wood:'#4c3a33',core:'#bcd8ff',metal:C.silver}))}
+ {// g — the duellist: eight-sided ebony grip, gold wire, a little swept guard, needle shaft
+  const grip=facet([[0,A],[.06,A],[.1,A+.05],[.085,A+.12],[.105,.0],[.1,.2],[.075,.34],[.0,.34]],8),shaft=lat([[.055,.4],[.07,.46],[.05,.56],[.047,.9],[.056,.94],[.044,.98],[.036,1.7],[.043,1.73],[.033,1.77],[.012,B],[0,B+.01]],10,.006);
+  const guard=[limb([[.07,.37,0],[.2,.36,.01],[.26,.22,.03],[.24,-.05,.04],[.15,-.3,.02],[.05,A+.02,0]],t=>.018*(1+.5*sin(t*PI)),20,6),put(tor(.1,.02,16,6),0,.37,0,PI/2),limb([[-.08,.37,0],[-.17,.4,0],[-.21,.5,0],[-.17,.54,0]],t=>.02*(1-.4*t),9,6)];
+  o.push(wand(k,'wand_g',[0,2.79,0],[grip,shaft],[ring(2,a=>limb([[cos(a)*.05,.6,sin(a)*.05],[cos(a)*.046,.88,sin(a)*.046]],t=>.011*sin(t*PI)+.002,6,4)),ring(2,a=>limb([[cos(a)*.044,1.0,sin(a)*.044],[cos(a)*.036,1.68,sin(a)*.036]],t=>.009*sin(t*PI)+.002,8,4))],[guard,helix(-.27,.3,9,t=>.1+.008*sin(t*3),.008,90,4),lat([[.0,A-.12],[.03,A-.12],[.055,A-.07],[.03,A-.02],[.075,A+.0],[.075,A+.03],[0,A+.03]],10),lat([[.054,.38],[.085,.4],[.085,.44],[.054,.46]],12)],{wood:'#3a2a28',core:'#ffd37a',metal:C.gold}))}
+ {// h — thorn: black briar twisted hard, hooked thorns, sullen light in the groove
+  const P=[[.03,A-.04,0],[.05,-.15,.02],[-.02,.2,0],[.02,.7,.02],[-.015,1.3,0],[.012,2,0],[0,B,0]],rad=t=>lerp(.1,.012,t**.85)*(1+.25*exp(-(((t-.03)/.03)**2)));
+  const c=new T.CatmullRomCurve3(P.map(p=>V(...p)));const th=[];for(let i=0;i<13;i++){const t=.2+i*.056,p=c.getPoint(t),a=i*2.3,r=rad(t),L=.17*(1-t*.65);th.push(limb([[p.x+cos(a)*r*.5,p.y,p.z+sin(a)*r*.5],[p.x+cos(a)*(r+L*.55),p.y+L*.12,p.z+sin(a)*(r+L*.55)],[p.x+cos(a)*(r+L*.85),p.y-L*.42,p.z+sin(a)*(r+L*.85)]],q=>L*.24*(1-q)+.001,5,5))}
+  o.push(wand(k,'wand_h',[0,2.78,0],[limb(P,rad,44,10,(t,q)=>1+.17*cos(2*(q+t*22))),th],[limb(Array.from({length:40},(_,i)=>{const t=.3+i/39*.6,p=c.getPoint(t),q=-t*22+PI/2,r=rad(t)*.99;return[p.x+cos(q)*r,p.y,p.z+sin(q)*r]}),t=>.012*sin(t*PI)+.002,60,4)],[ring(3,(a,i)=>limb([[cos(a)*.13+.04,A-.02,sin(a)*.13],[cos(a+.5)*.13+.04,-.2,sin(a+.5)*.13],[cos(a+1.1)*.115,.05,sin(a+1.1)*.115],[cos(a+1.4)*.085,.26,sin(a+1.4)*.085]],t=>.022*(1-.6*t),12,5)),put(ball(.085,.06,.085,10,6),.03,A-.07,0)],{wood:'#2c2429',core:'#d06bff',metal:'#6d6f78'}))}
+ {// i — the cathedral: a caged crystal, four ribs, fluted shaft, collars like steeples
+  const col=y=>lat([[.05,y-.05],[.09,y-.03],[.075,y],[.1,y+.03],[.055,y+.08]],14,.006,.9),ribs=ring(4,a=>limb([[.03,-.38],[.1,-.3],[.135,-.05],[.12,.2],[.05,.36]].map(([r,y])=>[cos(a)*r,y,sin(a)*r]),t=>.026+.008*sin(t*PI),12,6));
+  const sh0=surf((v,t)=>{const q=v*2*PI,y=lerp(.42,B,t),r=lerp(.075,.012,t**.8)*(1+.13*abs(cos(q*3)));return[sin(q)*r,y,cos(q)*r]},24,14,true);
+  const fl=ring(4,a=>put(extrude([[0,.16],[.035,.08],[.075,.07],[.045,.02],[.03,-.04],[-.03,-.04],[-.045,.02],[-.075,.07],[-.035,.08]],.012,.005),cos(a)*.078,.62,sin(a)*.078,0,PI/2-a,0));
+  o.push(wand(k,'wand_i',[0,2.79,0],[ribs,sh0,lat([[0,A-.02],[.06,A-.02],[.08,A+.03],[.05,A+.08],[0,A+.08]],12)],[put(flat(lathe([[0,-.2],[.05,-.08],[.062,.02],[.04,.12],[0,.22]],6)),0,0,0),ring(3,a=>limb([[cos(a)*.066,.85,sin(a)*.066],[cos(a)*.045,1.9,sin(a)*.045]],t=>.01*sin(t*PI)+.002,8,4))],[col(.44),col(1.98).scale(.62,1,.62),fl,lat([[0,A-.2],[.012,A-.17],[.03,A-.1],[.055,A-.05],[.03,A-.02],[0,A-.02]],10),ring(4,a=>pin(cos(a)*.14,-.05,sin(a)*.14,.026,7)),lat([[.012,2.6],[.024,2.61],[.018,2.7],[0,2.81]],8)],{wood:'#d8c39c',core:'#9fe6ff',metal:C.silver}))}
+ {// j — the masterwork: spiral-fluted heart cherry, a gold vine that climbs it, star pommel, light running the whole length
+  const body=surf((v,t)=>{const q=v*2*PI,y=lerp(A+.02,B-.12,t),base=[[0,.055],[.05,.095],[.13,.108],[.22,.088],[.27,.066],[.3,.09],[.33,.06],[.6,.044],[1,.017]];let i=0;while(i<base.length-2&&t>base[i+1][0])i++;const r=lerp(base[i][1],base[i+1][1],ss(base[i][0],base[i+1][0],t))*(1+.15*sin(q*4+t*34)*(1-ss(.9,1,t)));return[sin(q)*r,y,cos(q)*r]},20,38,true);
+  const rr=y=>y<.35?lerp(.1,.112,ss(-.36,-.1,y))-.03*ss(0,.35,y):lerp(.075,.034,cl((y-.35)/2.2)),vine=limb(Array.from({length:44},(_,i)=>{const t=i/43,y=lerp(-.36,2.35,t),q=t*4.6*2*PI;return[cos(q)*rr(y),y,sin(q)*rr(y)]}),t=>.019*(1-.65*t),84,4);
+  const lv=[];for(let i=0;i<12;i++){const t=.05+i*.078,y=lerp(-.36,2.35,t),q=t*4.6*2*PI+.25,l=.1*(1-t*.6);lv.push(put(move(ball(l*.42,l,.011,5,4),(x,yy,z)=>[x*(1-.6*yy/l),yy,z+abs(x)*.3]),cos(q)*(rr(y)+.022),y+l*.5,sin(q)*(rr(y)+.022),.0,PI/2-q,-.6))}
+  const star=[];for(let i=0;i<5;i++){const a=i/5*2*PI+PI/2;star.push(put(flat(lathe([[0,0],[.032,.0],[.02,.06],[0,.15]],4)),cos(a)*.035,A-.17+sin(a)*.035,0,0,0,a-PI/2))}
+  o.push(wand(k,'wand_j',[0,2.8,0],[body],[put(ball(.05,.05,.05,10,8),0,A-.17,0),helix(.45,2.5,3.3,t=>lerp(.056,.026,t),t=>.013*sin(t*PI)**.5+.002,56,4,2.2)],[vine,lv,star,lat([[.0,A-.04],[.05,A-.04],[.075,A-.01],[.06,A+.03],[0,A+.03]],12,.008),lat([[.018,2.58],[.036,2.6],[.026,2.64],[.03,2.66],[.0,2.82]],8,.006)],{wood:'#7d2f22',core:'#ffe9a8',metal:C.gold}))}
+ return o}

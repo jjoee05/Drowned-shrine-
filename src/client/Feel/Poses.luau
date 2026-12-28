@@ -1,0 +1,137 @@
+--!nonstrict
+-- Pure data and maths for the first-person hands: where each hand rests for every kind of thing it holds, and every action as a few keys. Owner: controls.
+-- Space: the player's eye is the origin, -Z ahead, studs at true size. One pose = {x,y,z (middle of the palm), rx,ry,rz (degrees, whole hand), wx,wy,wz (wrist, degrees), 28 finger numbers}.
+-- Everything is written for the RIGHT hand; the left hand is the mirror image (x, ry, rz, wy, wz change sign), so a left pose with x = 0.7 sits on the left.
+-- Rig bones used (art/models/props_hands.mjs, models hands_right / hands_left): Root > Forearm > Hand > Thumb1>Thumb2, Index1>2>3, Middle1>2>3, Ring1>2>3, Pinky1>2>3, Grip.
+-- No Roblox globals. Tested by tools/tests/feel_poses.luau, looked at with tools/feel_view.mjs.
+local Maths = require("./Maths")
+local Poses = {}
+Poses.joints = { "Thumb1", "Thumb2", "Index1", "Index2", "Index3", "Middle1", "Middle2", "Middle3", "Ring1", "Ring2", "Ring3", "Pinky1", "Pinky2", "Pinky3" }
+local N = 9 + #Poses.joints * 2
+Poses.count = N
+
+-- finger shapes, radians {x, y} per joint in the order above (y = curl towards the palm)
+local shapes = {
+	rest = { -.1, .05, -.05, .15, .02, .28, 0, .38, 0, .22, 0, .36, 0, .45, 0, .26, -.02, .42, 0, .5, 0, .3, -.05, .48, 0, .52, 0, .32 },
+	wand = { -.18, -.1, -.1, .05, 0, .55, 0, .75, 0, .45, 0, 1, 0, 1.25, 0, .7, 0, 1.1, 0, 1.35, 0, .75, 0, 1.15, 0, 1.35, 0, .7 },
+	fist = { -.35, .35, -.35, .55, 0, 1, 0, 1.35, 0, .7, 0, 1.05, 0, 1.4, 0, .75, 0, 1.1, 0, 1.4, 0, .75, 0, 1.15, 0, 1.35, 0, .7 },
+	open = { .15, -.35, 0, 0, .12, -.2, 0, -.12, 0, 0, .02, -.22, 0, -.12, 0, 0, -.08, -.2, 0, -.12, 0, 0, -.2, -.15, 0, -.12, 0, 0 },
+	point = { -.3, .3, -.3, .4, 0, .05, 0, .06, 0, .05, 0, 1.05, 0, 1.4, 0, .75, 0, 1.1, 0, 1.4, 0, .75, 0, 1.15, 0, 1.35, 0, .7 },
+	pinch = { -.25, .25, -.2, .3, 0, .75, 0, .7, 0, .35, 0, .7, 0, .75, 0, .4, 0, .85, 0, .8, 0, .5, 0, .95, 0, .85, 0, .5 },
+	cradle = { .1, -.1, 0, .1, .06, .3, 0, .35, 0, .2, .01, .34, 0, .38, 0, .22, -.05, .38, 0, .4, 0, .24, -.12, .42, 0, .42, 0, .25 },
+}
+Poses.shapes = shapes
+local FIELD = { x = 1, y = 2, z = 3, rx = 4, ry = 5, rz = 6, wx = 7, wy = 8, wz = 9 }
+local function make(t)
+	local p = table.create(N, 0)
+	for k, i in FIELD do p[i] = t[k] or 0 end
+	for i, v in shapes[t.shape or "rest"] do p[9 + i] = v end
+	return p
+end
+
+-- resting poses by what the hand holds. "none" is below the frame: an empty hand shows itself only when it moves or runs.
+Poses.right = {
+	none = make({ x = 0.78, y = -2.15, z = -1.35, rx = 12, ry = 14, rz = -10 }),
+	wand = make({ x = 0.7, y = -0.98, z = -1.95, rx = 14, ry = 14, rz = -12, wx = 6, wy = 4, shape = "wand" }),
+	haft = make({ x = 0.62, y = -1.12, z = -1.85, rx = 6, ry = 22, rz = -14, wx = -14, shape = "fist" }), -- axe, saw, bell, lens: an upright handle in a fist
+	lantern = make({ x = 0.86, y = -0.62, z = -1.95, rx = 16, ry = 16, rz = -62, wx = 0, wy = 6, shape = "fist" }),
+	mug = make({ x = 0.66, y = -1.02, z = -1.8, rx = 14, ry = 26, rz = -4, wx = -12, shape = "fist" }),
+	item = make({ x = 0.46, y = -1.0, z = -1.85, rx = 22, ry = 20, rz = -78, wx = 8, shape = "cradle" }),
+	paper = make({ x = 0.92, y = -0.95, z = -1.75, rx = 26, ry = 24, rz = -30, wx = -10, shape = "pinch" }),
+}
+
+-- actions. R / L = keys {t, offsets from the resting pose…, shape?, ease?}; abs = true means the numbers are the pose itself (used when the resting hand is out of sight).
+-- ease into the key: "soft" (default), "in" (gathers speed), "out" (arrives gently), "snap" (overshoots a little). loop = {from, to}: keeps going until stopped.
+-- hold = t: waits there until stopped. ev = {{t, name}}: "hit", "release", … fired through Viewmodel.event. kick = camera {pitch, yaw, roll}, buzz = {low, high, s}, both at the ev named by `at`.
+Poses.actions = {
+	draw = { dur = 0.62, R = { { 0, y = -1.5, z = 0.5, rx = 40, rz = 30 }, { 0.26, x = -0.12, y = 0.34, z = -0.1, rx = 26, ry = 14, rz = 22, wx = 18, ease = "out" }, { 0.42, x = 0.05, y = 0.04, rx = -9, wx = -12, rz = -8 } }, ev = { { 0.12, "whoosh" } }, blunt = true },
+	stow = { dur = 0.4, R = { { 0.1, y = 0.08, rx = 8 }, { 0.36, y = -1.6, z = 0.4, rx = 34, rz = 20, ease = "in" } }, blunt = true },
+	cast = { dur = 0.5, R = { { 0.07, x = 0.1, y = 0.2, z = 0.3, rx = 30, ry = 6, wx = 24, ease = "out" }, { 0.14, x = -0.22, y = 0.16, z = -0.62, rx = -12, ry = 2, rz = 10, wx = -26, ease = "in" }, { 0.24, x = -0.16, y = 0.1, z = -0.5, rx = -8, rz = 8, wx = -18 } }, L = nil,
+		ev = { { 0.13, "release" } }, kick = { 0.7, 0.15, -0.25 }, buzz = { 0.12, 0.45, 0.11 }, at = "release" },
+	castbig = { dur = 0.8, R = { { 0.06, x = 0.14, y = 0.3, z = 0.42, rx = 36, wx = 30, ease = "out" }, { 0.14, x = -0.3, y = 0.24, z = -0.85, rx = -16, ry = 4, rz = 14, wx = -32, ease = "in" }, { 0.26, x = -0.1, y = 0.42, z = -0.3, rx = 16, rz = 6, wx = 10, ease = "out" }, { 0.5, y = 0.06, z = -0.05, rx = 3 } },
+		ev = { { 0.13, "release" } }, kick = { 2.4, 0.4, -0.9 }, buzz = { 0.6, 0.7, 0.24 }, at = "release" },
+	charge = { dur = 0.5, hold = 0.42, R = { { 0.42, x = 0.12, y = 0.34, z = 0.34, rx = 22, ry = 8, rz = -16, wx = 26, ease = "out" } }, L = { { 0.42, x = 0.34, y = -0.92, z = -1.9, rx = 34, ry = 26, rz = -40, wx = 18, shape = "open", ease = "out" } }, absL = true },
+	ward = { dur = 0.45, hold = 0.2, R = { { 0.2, x = -0.34, y = 0.42, z = -0.12, rx = 34, ry = 34, rz = 46, wx = 16, ease = "snap" } }, L = { { 0.2, x = 0.52, y = -0.56, z = -2.0, rx = 58, ry = 12, rz = -8, wx = 26, shape = "open", ease = "snap" } }, absL = true },
+	wardhit = { dur = 0.3, layer = true, R = { { 0.05, y = -0.06, z = 0.34, rx = 12, ease = "in" }, { 0.16, z = 0.06, rx = 2 } }, L = { { 0.05, y = -0.06, z = 0.34, rx = 12, ease = "in" }, { 0.16, z = 0.06, rx = 2 } }, kick = { 0.9, 0, 0.6 }, buzz = { 0.5, 0.4, 0.16 } },
+	flick = { dur = 0.75, R = { { 0.2, x = 0.16, y = 0.16, z = 0.16, rx = 14, ry = -18, rz = -14, wx = 20 }, { 0.32, x = -0.28, y = 0.2, z = -0.3, rx = 2, ry = 30, rz = 26, wx = -20, ease = "in" }, { 0.48, x = -0.12, y = 0.2, z = -0.22, rx = 12, ry = 10, wx = 6 } }, ev = { { 0.31, "release" } }, buzz = { 0.05, 0.3, 0.08 }, at = "release" },
+	chop = { dur = 0.86, R = { { 0.3, x = 0.3, y = 0.72, z = 0.42, rx = 48, ry = -14, rz = -20, wx = 40, ease = "out" }, { 0.46, x = -0.5, y = -0.05, z = -0.75, rx = -30, ry = 34, rz = 26, wx = -40, ease = "in" }, { 0.52, x = -0.48, y = -0.02, z = -0.66, rx = -26, ry = 32, rz = 24, wx = -34 }, { 0.66, x = -0.3, y = 0.06, z = -0.4, rx = -8, ry = 16, wx = -8 } },
+		L = { { 0.3, x = 0.1, y = -0.6, z = -1.5, rx = 40, ry = 30, rz = -26, wx = 20, shape = "fist", ease = "out" }, { 0.46, x = 0.2, y = -1.35, z = -1.95, rx = -10, ry = 34, rz = -10, shape = "fist", ease = "in" }, { 0.6, x = 0.3, y = -1.4, z = -1.9, rx = 0, ry = 30, shape = "fist" } }, absL = true,
+		ev = { { 0.2, "whoosh" }, { 0.46, "hit" } }, kick = { -2.2, 0.5, 1.1 }, buzz = { 0.75, 0.35, 0.17 }, at = "hit" },
+	saw = { dur = 0.9, loop = { 0.15, 0.85 }, R = { { 0.15, x = -0.16, y = 0.02, z = 0.16, rx = -10, ry = 10, rz = 8 }, { 0.5, x = -0.24, y = -0.06, z = -0.72, rx = -16, ry = 12, rz = 8, ease = "soft" }, { 0.85, x = -0.16, y = 0.02, z = 0.16, rx = -10, ry = 10, rz = 8 } }, ev = { { 0.18, "push" }, { 0.52, "pull" } }, kick = { -0.25, 0, 0.2 }, buzz = { 0.18, 0.1, 0.22 }, at = "push" },
+	offer = { dur = 0.95, hold = 0.45, R = { { 0.16, y = -0.1, z = 0.12, rx = -4 }, { 0.45, x = -0.42, y = 0.34, z = -0.72, rx = 2, ry = 14, rz = -52, wx = -6, ease = "snap" } }, L = { { 0.2, x = 0.7, y = -1.6, z = -1.4, rx = 20, ry = 20, rz = -60, shape = "cradle" }, { 0.45, x = 0.26, y = -0.98, z = -2.05, rx = 14, ry = 24, rz = -80, shape = "cradle", ease = "out" } }, absL = true },
+	take = { dur = 0.8, L = { { 0.26, x = 0.2, y = -0.72, z = -2.5, rx = 14, ry = 14, rz = -64, wx = 4, shape = "open", ease = "out" }, { 0.38, x = 0.22, y = -0.74, z = -2.42, rx = 14, ry = 16, rz = -60, shape = "fist", ease = "in" }, { 0.62, x = 0.5, y = -1.1, z = -1.6, rx = 26, ry = 24, rz = -50, shape = "fist" } }, absL = true, ev = { { 0.36, "hit" } }, buzz = { 0.05, 0.25, 0.07 }, at = "hit" },
+	reach = { dur = 0.5, hold = 0.2, L = { { 0.2, x = 0.3, y = -0.66, z = -2.45, rx = 12, ry = 18, rz = -30, wx = 6, shape = "open", ease = "out" } }, absL = true, ev = { { 0.18, "hit" } }, buzz = { 0, 0.2, 0.05 }, at = "hit" },
+	open = { dur = 0.95, L = { { 0.22, x = 0.34, y = -0.62, z = -2.2, rx = 40, ry = 6, rz = -6, wx = 26, shape = "open", ease = "out" }, { 0.55, x = 0.22, y = -0.6, z = -2.95, rx = 30, ry = 2, rz = -4, wx = 34, shape = "open", ease = "in" }, { 0.72, x = 0.4, y = -0.9, z = -2.4, rx = 24, ry = 10, rz = -10, shape = "rest" } }, absL = true, ev = { { 0.24, "hit" } }, kick = { -0.4, 0, 0 }, buzz = { 0.22, 0.08, 0.14 }, at = "hit" },
+	inspect = { dur = 1.1, hold = 0.6, R = { { 0.6, x = -0.52, y = 0.44, z = 0.12, rx = -6, ry = 52, rz = 4, wx = -8, ease = "out" } }, L = { { 0.6, x = 0.62, y = -0.72, z = -1.95, rx = 24, ry = 44, rz = -50, wx = 6, shape = "pinch", ease = "out" } }, absL = true, turn = true },
+	write = { dur = 1.4, loop = { 0.3, 1.1 }, R = { { 0.3, x = -0.42, y = 0.02, z = -0.2, rx = -26, ry = 18, rz = -22, wx = -14, shape = "pinch" }, { 0.5, x = -0.34, y = 0.05, z = -0.24, rx = -22, ry = 14, rz = -20, wx = -10, shape = "pinch" }, { 0.7, x = -0.27, y = 0.01, z = -0.2, rx = -27, ry = 12, rz = -24, wx = -16, shape = "pinch" }, { 0.9, x = -0.2, y = 0.05, z = -0.25, rx = -22, ry = 8, rz = -20, wx = -9, shape = "pinch" }, { 1.1, x = -0.42, y = 0.02, z = -0.2, rx = -26, ry = 18, rz = -22, wx = -14, shape = "pinch" } } },
+	drink = { dur = 1.9, R = { { 0.5, x = -0.44, y = 0.42, z = 0.36, rx = 6, ry = 22, rz = 14, wx = 2, ease = "soft" }, { 0.8, x = -0.56, y = 0.56, z = 0.66, rx = 44, ry = 30, rz = 26, wx = 18 }, { 1.25, x = -0.56, y = 0.58, z = 0.68, rx = 54, ry = 30, rz = 26, wx = 22 }, { 1.55, x = -0.2, y = 0.14, z = 0.14, rx = 8, ry = 8 } }, ev = { { 0.85, "sip" } }, kick = { 1.6, 0, 0 }, at = "sip" },
+	hurt = { dur = 0.55, layer = true, R = { { 0.08, x = 0.16, y = -0.22, z = 0.26, rx = -10, rz = -16, wx = -14, ease = "in" }, { 0.26, x = 0.06, y = -0.08, z = 0.08, rx = -3, rz = -5 } }, L = { { 0.1, x = 0.52, y = -0.76, z = -1.6, rx = 52, ry = 34, rz = 6, wx = 16, shape = "open", ease = "out" }, { 0.28, x = 0.6, y = -0.95, z = -1.6, rx = 40, ry = 30, shape = "rest" } }, absL = true },
+	climb = { dur = 1.1, loop = { 0.0, 1.1 }, absR = true, absL = true,
+		R = { { 0, x = 0.5, y = 0.1, z = -2.0, rx = 52, ry = 6, rz = 4, wx = -30, shape = "fist" }, { 0.45, x = 0.5, y = -1.2, z = -1.6, rx = 40, ry = 8, rz = 4, wx = -20, shape = "fist" }, { 0.8, x = 0.56, y = -0.2, z = -1.75, rx = 60, ry = 4, wx = 6, shape = "open", ease = "out" }, { 1.1, x = 0.5, y = 0.1, z = -2.0, rx = 52, ry = 6, rz = 4, wx = -30, shape = "fist" } },
+		L = { { 0, x = 0.5, y = -1.0, z = -1.65, rx = 42, ry = 8, rz = 4, wx = -20, shape = "fist" }, { 0.25, x = 0.56, y = -0.2, z = -1.75, rx = 60, ry = 4, wx = 6, shape = "open", ease = "out" }, { 0.55, x = 0.5, y = 0.1, z = -2.0, rx = 52, ry = 6, rz = 4, wx = -30, shape = "fist" }, { 1.1, x = 0.5, y = -1.0, z = -1.65, rx = 42, ry = 8, rz = 4, wx = -20, shape = "fist" } },
+		ev = { { 0.02, "hit" }, { 0.56, "hit" } }, kick = { 0.3, 0, 0.7 }, buzz = { 0.2, 0.1, 0.08 }, at = "hit" },
+	fidget = { dur = 1.7, layer = true, R = { { 0.3, y = 0.05, rx = 4, rz = -10, wx = 6, wz = 14 }, { 0.7, x = -0.05, y = 0.12, rx = 9, rz = 22, wx = -8, wz = -22 }, { 1.15, x = 0.02, y = 0.05, rx = 2, rz = -8, wx = 5, wz = 10 } } },
+}
+
+local eases = {
+	soft = Maths.smooth,
+	["in"] = function(t) return t * t * (1.4 * t - 0.4) end,
+	out = function(t) return 1 - (1 - t) ^ 3 end,
+	snap = Maths.outBack,
+}
+-- key → full pose array, given the resting pose
+local function resolve(key, base, abs)
+	if key.p then return key.p end
+	local p
+	if abs then
+		p = make(key)
+		key.p = p -- does not depend on the resting pose: keep it
+	else
+		p = table.clone(base)
+		for k, i in FIELD do p[i] += key[k] or 0 end
+		if key.shape then for i, v in shapes[key.shape] do p[9 + i] = v end end
+	end
+	return p
+end
+function Poses.lerp(a, b, k, out)
+	out = out or table.create(N)
+	for i = 1, N do out[i] = a[i] + (b[i] - a[i]) * k end
+	return out
+end
+-- the pose of one hand at time t of a track (keys), coming from and going back to `base`
+function Poses.track(keys, dur, t, base, abs, out)
+	local n = #keys
+	local a, ta, b, tb, ease = base, 0, base, dur, "soft"
+	if t < keys[1][1] then
+		b, tb, ease = resolve(keys[1], base, abs), keys[1][1], keys[1].ease or "soft"
+	else
+		for i = n, 1, -1 do
+			if t >= keys[i][1] then
+				a, ta = resolve(keys[i], base, abs), keys[i][1]
+				if i < n then b, tb, ease = resolve(keys[i + 1], base, abs), keys[i + 1][1], keys[i + 1].ease or "soft" end
+				break
+			end
+		end
+	end
+	local k = if tb > ta then Maths.clamp01((t - ta) / (tb - ta)) else 1
+	return Poses.lerp(a, b, eases[ease](k), out)
+end
+-- how each prop sits in the fist: kind (resting pose), grip = {x,y,z, rx,ry,rz} of the prop's origin in the Grip bone (whose -Z runs along the held stick)
+local HELD = {
+	wand = { kind = "wand", grip = { 0, 0, 0, 0, 0, 0 } },
+	axe = { kind = "haft", grip = { 0, 0, 0.9, 90, 0, 0 }, two = true },
+	saw = { kind = "haft", grip = { 0, -0.05, -0.4, 90, 0, 0 } },
+	lantern_hand = { kind = "lantern", grip = { 0, -1.36, 0, 0, 0, 0 }, hang = true },
+	mug = { kind = "mug", grip = { 0, 0, 0, 90, 0, 0 } },
+	mirror_tool = { kind = "haft", grip = { 0, 0, 0.5, 90, 0, 0 } },
+	silver_bell = { kind = "haft", grip = { 0, 0, 0, 90, 0, 0 } },
+	truth_candle = { kind = "haft", grip = { 0, 0, 0, 90, 0, 0 } },
+	quill_ink = { kind = "wand", grip = { 0, 0, 0, 90, 0, 0 } },
+}
+Poses.held = HELD
+function Poses.heldFor(name)
+	if not name then return { kind = "none", grip = { 0, 0, 0, 0, 0, 0 } } end
+	if string.sub(name, 1, 5) == "wand_" and #name == 6 then return HELD.wand end
+	return HELD[name] or { kind = "item", grip = { 0, 0, 0, 0, 0, 0 }, flat = true }
+end
+return Poses

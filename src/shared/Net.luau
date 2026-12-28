@@ -19,6 +19,7 @@ Net.names = {
 	"Hurt", -- ({amount, from: Vector3})
 	"Teleported", -- (areaKey) client fades back in, sets atmosphere
 	"Haggle", -- ({offer, patience, beat, max})
+	"Open", -- (panel, data?) a world prompt asks this player's client to open a panel: "Craft" | "Catalogue" | "Jobs" | "Newspaper" | "Papers" | "Customer" | "Journal"
 	-- client → server
 	"ClientReady", "DialogueReply", -- (key, choiceId)
 	"Begin", -- ({newGame: boolean}) from the title screen (host only)
