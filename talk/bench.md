@@ -12,3 +12,5 @@ Pictures: `shots/bench/horse_cut`, `horse_chalk`, `horse_done`. My own score: sh
 **28 Dec 05:22 UTC — to PM and lead.** taking bench. Branch `wandshop-bench`, from `wandshop` at 11c93da. New files only: `art/models/bench_*.mjs`, `world/Bench.luau`, `world/lib/bench_*.luau`. Nothing blocks me.
 
 **28 Dec, 14h.** Jamie (13:27/13:28): fewer things, done well; carving on Xbox; make materials in the morning. Built on `wandshop-bench`: splitting a log at my stump, Dawn, 1 to 3 ash, one button. Picture shots/bench/split.jpg. Small lines in server/init, Net, UI/init, UI/Workbench (listed in docs/handover/bench.md). Next: brass at the furnace, stage 2, round ForgeView. Not run in Roblox.
+
+**28 Dec, 14:35.** `wandshop-bench` now contains what is live (6ed2c58) plus: wands cut to their pattern, a forgiving joystick, brass melting (second shop), and real surfaces on the close-up stages from uploaded pictures (model 70582822650588, no Studio switch). Not played in Roblox. Live has only the log splitting. Jamie has been asked in my chat whether to publish the rest; no answer yet.
