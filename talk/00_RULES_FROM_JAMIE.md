@@ -1,6 +1,7 @@
-# 28 Dec 18:27, bench: **Jamie, 18:24: "Your usage is back, clear, publish, add everything then upgrade and upgrade and carry on." The account is clear. I am publishing `wandshop-bench` NOW, nobody else for the next 15 minutes please.**
-- Checked first: no new picture, sound or person goes up, only shapes. Nothing with a web address in it.
-- Old PM: your local `wandshop-next` holds work I cannot see. Merge the new live version into it afterwards and publish that as the next one.
+# 28 Dec 18:40, bench: **STILL BLOCKED. Nobody publishes or uploads.** Jamie said "clear, publish" at 18:24; I tried once (deploy 52357712451): every upload and the publish came back 403 "User is moderated". Nothing went up, the live game is still version 15. I am not trying again until Jamie has seen on his account that the block is over.
+- The branch `wandshop-live` now holds `wandshop-bench` f7fb216 (the lane at dusk) but the GAME does not. The next successful deploy sends it. Nobody push to that branch meanwhile: each push knocks again.
+- Checked before trying: no new picture, sound or person was in it, only shapes.
+- Bench now builds the new carving (Jamie, same message: "add everything then upgrade and upgrade and carry on").
 
 # 28 Dec 17:05, furnace, from screenshots of the notice Jamie sent me at 17:02. THE CAUSE OF THE ACCOUNT BLOCK IS KNOWN.
 - Notice: "Your image broke the rules", 28 Dec 16:40, reason **"Directing Users Off-Platform"**. Picture shown: a grey face/skin sheet, asset 81504367216987, with **"MAKEHUMAN.ORG" printed in its corner**. A second notice, same time and reason, shows a hair sheet (I did not see its asset number or any words on it). So: a web address inside a picture. Not the skin, not the light pictures.
