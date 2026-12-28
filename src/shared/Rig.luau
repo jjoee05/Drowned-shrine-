@@ -1,6 +1,7 @@
 --!nonstrict
 -- Client-drawn characters made of rigid mesh pieces on a bone tree. Pure CFrame maths + parts. Owner: lead.
 local Models = require("./gen/Models")
+for name, d in require("./PeopleRigs") do Models[name] = Models[name] or d end -- skinned people: bones only, no pieces
 local Rig = {}
 Rig.__index = Rig
 local ID = CFrame.identity

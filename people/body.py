@@ -37,6 +37,24 @@ for s,S in (('l','L'),('r','R')):
 def rot(a,b): # rotation taking direction a to b
     a=a/np.linalg.norm(a);b=b/np.linalg.norm(b);c=np.cross(a,b);d=a@b
     K=np.array([[0,-c[2],c[1]],[c[2],0,-c[0]],[-c[1],c[0],0]]);return np.eye(3)+K+K@K/(1+d)
+def turn(ax,a):
+    ax=ax/np.linalg.norm(ax);K=np.array([[0,-ax[2],ax[1]],[ax[2],0,-ax[0]],[-ax[1],ax[0],0]]);return np.eye(3)+np.sin(a)*K+(1-np.cos(a))*K@K
+def relax(v,J,curl):
+    """a hand at rest: fingers together and softly curled, more towards the little finger, thumb lying along the index"""
+    w=json.load(open(D+'/rigs/standard/weights.game_engine.json'))['weights'];out=v.copy();mv=np.zeros_like(v)
+    for s in 'lr':
+        P={(i,k):J(f'{s}-finger-{i}-{k}') for i in range(1,6) for k in range(1,5)};mid=P[3,4]-P[3,1];mid/=np.linalg.norm(mid)
+        wide=P[5,1]-P[2,1];wide-=mid*(wide@mid);wide/=np.linalg.norm(wide);palm=np.cross(wide,mid);palm*=-np.sign(palm[1])
+        for i,q in ((1,'thumb'),(2,'index'),(3,'middle'),(4,'ring'),(5,'pinky')):
+            d=P[i,4]-P[i,1];d/=np.linalg.norm(d)
+            if i==1: want=mid*.93-wide*.20+palm*.32;S=rot(d,d*.25+.75*want);bend=(0,.10,.22)
+            else: S=rot(d,d*.2+.8*mid+wide*(-.02,0,.02,.05)[i-2]);bend=[(.20,.30,.18),(.27,.38,.22),(.33,.44,.26),(.36,.46,.28)][i-2]
+            ax=np.cross(mid,palm);R=np.eye(3);p=P[i,1].copy()
+            for k in (1,2,3):
+                R=(S if k==1 else np.eye(3))@R;R=turn(ax,bend[k-1]*curl)@R
+                for a,x in w.get(f'{q}_0{k}_{s}',[]): mv[a]+=x*((v[a]-P[i,k])@R.T+p-v[a])
+                p=p+R@(P[i,k+1]-P[i,k])
+    return out+mv
 def body(spec):
     v0,vt,f,ft,g=base();v=v0.copy()
     gen='male' if spec.get('male',True) else 'female'
@@ -95,6 +113,7 @@ def body(spec):
         jn['Thigh'+S],jn['Shin'+S],jn['Foot'+S]=J(f'{s}-upper-leg'),J(f'{s}-knee'),J(f'{s}-ankle')
         jn['Eye'+S]=J(f'{s}-eye')
     jn['Hips']=J('pelvis');jn['Chest']=J('spine-2') if 'joint-spine-2' in G else (J('pelvis')*.45+J('neck')*.55);jn['Neck']=J('neck');jn['Head']=J('head');jn['Jaw']=J('jaw')
+    v=relax(v,J,spec.get('curl',1.0))
     out=np.zeros_like(v);acc=np.zeros(n);T={}
     for S,x in (('L',-1),('R',1)):
         down=np.array([.10*x,-1,0]);chain=['UpperArm'+S,'LowerArm'+S,'Hand'+S,'Fingers'+S];R=np.eye(3);p=jn[chain[0]].copy();old=p.copy()

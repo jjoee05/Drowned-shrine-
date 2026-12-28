@@ -33,14 +33,14 @@ def cloak(b,J,part,names,under,hem=1.15,seed=4):
     nu,nv=112,40;r=np.random.default_rng(seed);sh=J['UpperArmR'][1]+.16;nk=J['Neck'][1]+.12;u=np.linspace(0,1,nu);t=np.linspace(0,1,nv)
     amp=r.uniform(.5,1.2,12);phs=np.cumsum(r.uniform(.75,1.3,12));out=[]
     def ring(T):
-        g=np.interp(T,[0,.10,.3,1],[.52,.60,.78,.86]);a=(u-.5)*2*(np.pi-g*.62)+np.pi # 0 = front (-z)
+        g=np.interp(T,[0,.09,.13,.17,.22,.32,1],[.52,.62,.95,1.75,2.55,2.95,2.80]);a=(u-.5)*2*(np.pi-g*.62)+np.pi # 0 = front (-z)
         y=np.interp(T,[0,.035,.07,.11,.16,.23,1],[nk+.10,nk+.01,nk-.07,sh+.05,sh-.12,sh-.5,hem]);rx=np.interp(T,[0,.035,.07,.11,.16,.23,.45,1],[.345,.32,.37,.70,.93,1.0,1.03,1.26]);rz=np.interp(T,[0,.035,.07,.11,.16,.23,.45,1],[.36,.33,.36,.45,.53,.58,.64,.94])
         f=np.interp(T,[0,.12,.3,1],[0,.006,.04,.135]);ph=u*2*np.pi*8.5;w=np.sin(ph+1.3*np.sin(ph*.37+T*1.2))+.45*np.sin(ph*2.1+2+T*2);w=np.sign(w)*np.abs(w)**.8
         k=1+f*w/np.maximum(rx,.3);x=np.sin(a)*rx*k;zz=-np.cos(a)*rz*k+.05+np.interp(T,[0,.2,1],[.02,.04,.10]);yy=y+np.interp(T,[0,.1,1],[0,0,.03])*w*.5
         return np.stack([x,yy,zz],1)
     g=np.stack([ring(T) for T in t]);v=g.reshape(-1,3);f=[];ft=[]
     # keep it off the coat: wherever the coat is further out along the same line from the spine, move past it
-    c=under['v'];ca=np.arctan2(c[:,0],-c[:,2]);cr=np.hypot(c[:,0],c[:,2]-.05)
+    sh0=J['UpperArmR'][1];c=under['v'];c=c[~((np.abs(c[:,0])>.62)&(c[:,1]<sh0-.42))];ca=np.arctan2(c[:,0],-c[:,2]);cr=np.hypot(c[:,0],c[:,2]-.05)
     for _ in range(2):
         va=np.arctan2(v[:,0],-v[:,2]);vr=np.hypot(v[:,0],v[:,2]-.05);push=np.zeros(len(v))
         for i in range(len(v)):

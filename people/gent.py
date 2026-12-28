@@ -85,4 +85,9 @@ if __name__=='__main__':
     for k,m in M.items():
         for q in('color','normal','rough'): cv2.imwrite(f'/tmp/wz/pages/{k}_{q}.png',np.clip(m[q],0,255).astype(np.uint8))
         print(k,'uses',round(m['used']*100),'% of its page')
-    glb(out,list(P.values()),M,skeleton(J),PAR)
+    Q=skeleton(J);glb(out,list(P.values()),M,Q,PAR)
+    todo=[k for k in Q];done=[] # parents first
+    while todo:
+        for k in list(todo):
+            if PAR[k] is None or PAR[k] in done: done.append(k);todo.remove(k)
+    open('src/shared/PeopleRigs.luau','w').write('-- written by people/gent.py: skeletons of the skinned people, same bone names as the old customer, so client/Anim/_human can act with them\nreturn {\n\tgent = { height = %.3f, pieces = {}, bones = {\n'%(P['hair']['v'][:,1].max())+''.join('\t\t{ "%s", %s, %.4f, %.4f, %.4f },\n'%(k,'false' if PAR[k] is None else '"%s"'%PAR[k],*Q[k]) for k in done)+'\t} },\n}\n')
