@@ -47,6 +47,7 @@ jobs:
         run: |
           ../bin/lune run tools/materials
           ../bin/rojo build default.project.json -o build/game.rbxl
+          ../bin/lune run tools/pack_place build/game.rbxl
           python3 deploy/deploy.py publish
       - name: Remember ids
         if: always() && env.HAS_KEY == 'true'

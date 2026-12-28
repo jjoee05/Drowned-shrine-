@@ -38,4 +38,17 @@ function M.apply(service: any, roots: { Instance }?): number
 	end
 	return n
 end
+-- a surface whose pictures do not reach this player goes back to the plain Roblox material: never a bare, flat one
+function M.guard(service: any)
+	local back = {}
+	local function heard(text: string)
+		local m = string.match(text, "Failed to load MaterialService%.CW_(%w+)")
+		if not m or back[m] or not M.list[m] then return end
+		back[m] = true
+		pcall(function() service:SetBaseMaterialOverride((Enum.Material :: any)[m], "") end)
+	end
+	local Log = game:GetService("LogService")
+	Log.MessageOut:Connect(heard)
+	pcall(function() for _, l in Log:GetLogHistory() do heard(l.message) end end)
+end
 return M
