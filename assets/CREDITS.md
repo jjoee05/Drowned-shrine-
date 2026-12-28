@@ -19,3 +19,8 @@ assets/textures/leather_*.jpg | https://polyhaven.com/a/brown_leather (copy: git
 assets/textures/cobbles_*.jpg | https://polyhaven.com/a/cobblestone_05 (copy: github.com/zuujis-cc0) | CC0, recoloured to a neutral multiplier
 assets/textures/grass_*.jpg | https://polyhaven.com/a/forrest_ground_01 (copy: github.com/zuujis-cc0) | CC0, recoloured to a neutral multiplier
 assets/textures/ground_*.jpg | https://polyhaven.com/a/brown_mud_leaves_01 (copy: github.com/zuujis-cc0) | CC0, recoloured to a neutral multiplier
+
+People (bodies, skins, clothes and hair; not uploaded yet):
+MakeHuman base body, shape targets and bone weights | https://github.com/makehumancommunity/mpfb2 (src/mpfb/data) | CC0
+MakeHuman skins and eye pictures | https://github.com/ffunch/vrm-avatar-maker (web/assets/textures) | CC0
+Clothes, beard, moustache, hair, brows, eyes: MakeHuman community (Rehman Polanski, toigo and others) | https://github.com/lohanidamodar/makehuman-threejs (data/wardrobe; people/fit.py refuses items marked AGPL) | CC0

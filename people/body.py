@@ -1,7 +1,7 @@
 """Real people. A MakeHuman body (CC0, makehumancommunity/mpfb2) shaped by face and body targets, posed with the arms down, on OUR skeleton's bone names, so that src/client/Anim/_human.luau drives it.
 body(spec) -> dict(v, faces, uv, fuv, groups, joints, W) in studs, y up, facing -Z, right hand at +X. Owner: home lead."""
 import numpy as np, json, gzip, os
-D='/home/claude/makehumancommunity/mpfb2/src/mpfb/data'
+D=os.environ.get('MPFB','/tmp/mh/mpfb2/src/mpfb/data')
 _base=None
 def base():
     global _base
@@ -55,7 +55,7 @@ def body(spec):
         d,n=t.split('/')
         if n.startswith('*'): target(v,f'{d}/l{n[1:]}',w);target(v,f'{d}/r{n[1:]}',w)
         else: target(v,t,w)
-    v=v*np.array([-1,1,-1]) # face -Z
+    raw=v.copy();v=v*np.array([-1,1,-1]) # face -Z
     G={}
     for i,q in enumerate(g): G.setdefault(q,set()).update(f[i])
     J=lambda n: v[sorted(G['joint-'+n])].mean(0)
@@ -118,4 +118,4 @@ def body(spec):
     for k,o in jn.items(): new[k]=T[k][2] if k in T else o
     sc=spec.get('studs',5.65)/(v2[sorted(G['body'])][:,1].max()-v2[sorted(G['body'])][:,1].min())
     o=np.array([0,v2[sorted(G['body'])][:,1].min(),new['Hips'][2]])
-    return dict(v=(v2-o)*sc,faces=f,uv=vt,fuv=ft,g=g,G=G,joints={k:(p-o)*sc for k,p in new.items()},W=W,scale=sc)
+    return dict(v=(v2-o)*sc,faces=f,uv=vt,fuv=ft,g=g,G=G,joints={k:(p-o)*sc for k,p in new.items()},W=W,scale=sc,raw=raw,T=T,o=o)
