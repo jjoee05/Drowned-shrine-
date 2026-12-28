@@ -25,6 +25,7 @@ m.piece('foot','Base',merge(seg(0,9,1),...rags),{color:BK,slot:'bark',mat:'Slate
 m.piece('trunk1','Trunk1',merge(seg(9,18,1),eyR.ring,eyL.ring,...at(J3[0]+.3,J3[1]-.3).map(o=>o.ring)),{color:BK,slot:'bark',mat:'Slate',shape:'Cylinder'});
 m.piece('trunk2','Trunk2',merge(seg(18,27,1),...at(J3[1]-.3,J3[2]).map(o=>o.ring)),{color:BK,slot:'bark',mat:'Slate',shape:'Cylinder'});
 m.piece('trunk3','Trunk3',merge(seg(27,40),...at(J3[2],40).map(o=>o.ring)),{color:BK,slot:'bark',mat:'Slate',shape:'Cylinder'});
+m.bone('Heart','Trunk1',pt(kn(5.2,front,1),.1).toArray());
 // mouth: a crooked split; the dark behind it lies inside the wood (bone Maw) and is pushed out through the bark when it opens
 const cp=(y,da,l)=>pt(kn(y,front+da,1),l);const mo=[];for(const[da,y]of[[-.72,8.5],[-.45,8.05],[-.12,8.2],[.2,7.7],[.5,7.75],[.8,7.2]])mo.push(cp(y,da,.0));const mc=cp(7.95,0,0);
 m.bone('Jaw','Trunk1',mc.toArray()).bone('Maw','Trunk1',mc.toArray());const lips=[1,-1].map(s=>rootlet(mo.map((p,i)=>V(p.x,p.y+s*.07*sin(i/5*PI),p.z-.03)),.085,.05,11,5));

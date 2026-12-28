@@ -5,7 +5,7 @@
 --   reach(loop: bends down, long hand to Aim or LookAt, fingers working) lash(1.3 → idle; the branch sweeps through at 0.55–0.7; attribute Side = 1 its right arm, -1 its left)
 --   plant(1.6 → rooted) hurt(0.8 → idle) offer(loop: kneels, opens its hands, the seam burns; the heartwood is at bone Heart height ~5) die(3.2, holds: the light goes, boughs sink)
 -- Attributes: LookAt (eyes and, when it walks, the lean), Aim, Side, Glow (0..1.3 overrides the seam), Mood ("angry" opens the mouth).
--- Mount bones: HandR/L (twig hand), Jaw, Base, EyeR/L.
+-- Mount bones: Heart (front of the trunk, 5 up), HandR/L (twig hand), Jaw, Base, EyeR/L.
 local B = require("./_beast")
 local V3, A, CF = Vector3.new, CFrame.Angles, CFrame.new
 local sin, cos, rad, min, max, pi = math.sin, math.cos, math.rad, math.min, math.max, math.pi
@@ -249,7 +249,7 @@ return function(rig, s, t, dt)
 		end
 		-- lichen always hangs down
 		local ar = B.rotOf(B.fk(rig, P, "Arm" .. n))
-		P["Moss" .. n] = ar:Inverse():Lerp(CFrame.identity, 0.15) * A(rad(sin(t * 1.3 + sx) * 5 * w * gust - bv.X * 0.15), 0, rad(cos(t * 1.1) * 4 * w * gust - bv.Z * 0.15))
+		P["Moss" .. n] = ar:Inverse():Lerp(CFrame.identity, 0.8) * A(rad(sin(t * 1.3 + sx) * 5 * w * gust - bv.X * 0.15), 0, rad(cos(t * 1.1) * 4 * w * gust - bv.Z * 0.15))
 	end
 	-- roots
 	local bones = rig.d.bones

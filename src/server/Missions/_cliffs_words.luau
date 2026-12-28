@@ -33,7 +33,7 @@ return {
 	shelter = "The flame stands up straight, and has a look round. It'll remember this place.",
 	dropped = "The ember rolls into a crack in the ledge, and swears.",
 	fell = "The cliff lets go of you, and the wind puts you back. It's not being kind. It hadn't finished.",
-	blocked = "You're in the way of the wind. Good.",
+	fetched = "The wind goes down for whoever's been left behind, and puts them back with the rest of you. It likes a full house.",
 	greet = { "Oh, thank goodness, people. I keep the lamp here. There's only the one of me. Is that it? Is that HIM? Your poor hands.", "Up you come, out of that wind. I'm the lamp-keeper. The only one, before you ask. You're never carrying that all the way?" },
 	greet_second = { "Mind the step, it's a long one. I'm the lamp-keeper. There's only the one of me. Has somebody been telling you different?", "Evening. Lamp-keeper. The only one on this cliff. Give your hands a rest, let me take that." },
 	menu = "Two hands held out, and the wind going round you both.",

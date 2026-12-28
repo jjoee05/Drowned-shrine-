@@ -118,6 +118,7 @@ local function play(W, o)
 						W.task.wait(0.3)
 						W.shushed = W.use(p, "finger", {})
 					elseif d.n < 4 and (d.n % #W.players == i - 1 or not W.alive(W.players[d.n % #W.players + 1])) and d.serpent.mode ~= "strike" then
+						if o.way == "echo" and d.n == 2 and not echo then continue end
 						local tune = if o.way == "echo" and echo and not d.fooled then d.echo else d.order
 						ring(d.bells[tune[d.n + 1]], 1)
 					elseif d.n >= 4 then to(p, W.markers.Altar.Position, 4) end
@@ -150,7 +151,7 @@ case("church solo, shushes Miss Glim", 1, { ear = "glim", seed = 9 }, function(r
 case("church solo, gates and greed", 1, { way = "trap", greed = 3, seed = 4 }, function(r, W) T.ok(r.success and r.materials.serpent == 3, "three scales") T.ok(r.flags.allies.serpent == "wronged", "wronged") end)
 case("church pair, far too greedy", 2, { way = "trap", greed = 99, seed = 7 }, function(r, W) T.ok(r.success and r.materials.serpent >= 4, "many scales") T.ok(d(W).phase == "burst", "the gates go") end)
 case("church pair, shut in and let out", 2, { way = "free", seed = 7 }, function(r, W) T.ok(r.success and r.materials.serpent == 1, "one scale") T.ok(r.flags.allies.serpent == "kind", "kind after all") end)
-case("church solo, splashes about", 1, { fast = true, numb = true, seed = 3 }, function(r, W) T.ok((W.strikes or 0) >= 1, "it comes for them") T.ok(W.dmgTaken > 0, "it costs") end)
+case("church solo, splashes about", 1, { fast = true, numb = true, hold = true, seed = 3 }, function(r, W) T.ok((W.strikes or 0) >= 1, "it comes for them") T.ok(W.dmgTaken > 0, "it costs") end)
 case("church pair, one hurries, one creeps", 2, { ear = true, still = true, seed = 11 }, function(r) T.ok(r.success, "wins") end, function(W)
 	W.task.delay(70, function() W.put(W.players[2], W.markers.Exit) end)
 end)

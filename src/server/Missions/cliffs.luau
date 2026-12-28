@@ -97,7 +97,7 @@ local function play(M)
 			if p ~= carrier then
 				local v = (M:pos(p) - at) * FLAT
 				if v.Magnitude < (if d.phase == "wall" then 13 else 7.5) and math.abs(M:pos(p).Y - at.Y) < 7 and v.Magnitude > 0.5 and v.Unit:Dot(-g.dir) > 0.6 then
-					e *= 0.25
+					e *= if d.phase == "wall" then 0.1 else 0.25
 					local s = M:sense(p)
 					if not s.wall then
 						s.wall = true
@@ -164,6 +164,7 @@ local function play(M)
 			end
 			return
 		end
+		if d.busy or d.talk or d.asking then return end -- the weather waits for good manners
 		local g = blowing()
 		local home = sheltered(at)
 		local cup = carrier and cups[carrier]
@@ -220,13 +221,15 @@ local function play(M)
 			local v = (y - s.y) / math.max(dt, 0.02)
 			s.y = y
 			s.t = if v < -26 and v > -400 then s.t + dt else 0
-			if s.t > 0.55 or (d.safe > 0 and y < shelters[math.max(1, d.safe - 1)].Position.Y - 24) then
+			local behind = d.safe > 1 and p ~= carrier and y < shelters[d.safe - 1].Position.Y - 24
+			if s.t > 0.55 or behind then
+				behind = s.t <= 0.55
 				s.t = 0
 				local cf = safeSpot()
 				M:warp(p, CFrame.new(floor(cf.Position)) * cf.Rotation)
 				s.y = M:pos(p).Y
-				M:hurt(p, 12, cf.Position, { noward = true, sure = true })
-				M:toast("fell", "bad")
+				if not behind then M:hurt(p, 12, cf.Position, { noward = true, sure = true }) end
+				M:toast(if behind then "fetched" else "fell", if behind then "info" else "bad")
 				if p == carrier then warm(math.max(0.05, d.heat - 0.2)) end
 			end
 		end
@@ -239,6 +242,7 @@ local function play(M)
 		end
 	end
 	M:every(0.1, function(dt)
+		if d.talk or d.busy then nextGust = math.max(nextGust, 2.5) end
 		if d.windOn and not d.quiet then
 			nextGust -= dt
 			if nextGust <= 0 then
@@ -379,7 +383,12 @@ local function play(M)
 		end
 		K.h = M:prompt(a, { action = "Speak to the lamp-keeper", object = "There's a light up here", hold = 0.2, dist = 10 }, function(p)
 			if busy or K.done then return end
-			busy = true
+			busy, d.talk = true, true
+			if gust and workspace:GetServerTimeNow() < gust.t then
+				gust = nil
+				M:keep("cl_gust", nil)
+				M:cue("cl_gust", {})
+			end
 			a:SetAttribute("LookAt", M:pos(p) + V3(0, 1.5, 0))
 			if not met then
 				met = true
@@ -432,12 +441,11 @@ local function play(M)
 					M:anim(ember, "flare")
 					M:sound("heal", a.Position, { vol = 0.6 })
 					M:toast("give_honest_after", "good")
-					close("helped")
 					escort = a
 					d.escort = true
 					local till = math.min(#climbs, d.leg + 4)
 					if p.Parent and M:isUp(p) then give(p) end
-					M:goal(goalFor())
+					close("helped")
 					M:spawn(function() -- on the windy side, whichever side that is
 						while escort == a and a.Parent and d.leg < till and not d.lost do
 							local dt = M:wait(0.08)
@@ -487,7 +495,7 @@ local function play(M)
 				if wrong then M:toast("no_wrong", "info") else M:say("them", "no_honest", { actor = a }) end
 				close("passed")
 			end
-			busy = false
+			busy, d.talk = false, nil
 		end)
 	end
 	-- ── footsteps ──
@@ -619,7 +627,7 @@ local function play(M)
 		if not d.stalked then d.stalked = true end
 		local k, side, said = 0, M:int(0, 3), 0
 		nextGust = 1e9
-		local wait = 2.5
+		local wait = 3.2
 		while k < 1 and not d.lost do
 			local dt = M:wait(0.1)
 			wait -= dt

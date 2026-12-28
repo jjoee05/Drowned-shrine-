@@ -47,6 +47,38 @@ return function(Kit)
 	kit:box(CF(O + V(0, -0.95, -4)), V(76, 0.1, 58), "Glass", "#6fa6c4", { trans = 0.45, refl = 0.25, collide = false, shadow = false })
 	Set.lanternPole(kit, land.at(10, 98, 200), { shadow = true })
 	Set.ringWall(kit, O, 0, 0, 106, 106, -8, 60, 20)
+	-- ── what stands about: pale trees all round, stones on the knoll, the poachers' fire (not very well hidden), reeds and lilies at the water ──
+	local r = kit.r
+	local function oval(x, z) return math.sqrt((x / 45) ^ 2 + ((z + 4) / 34) ^ 2) end -- the unicorn's ring is 1
+	local keep = { { -4, 114, 10 }, { 0, 96, 13 }, { 6, 84, 10 }, { 10, 72, 9 }, { 4, 61, 9 }, { -2, 50, 9 }, { 10, 98, 9 }, { CAMP[1], CAMP[2], 15 }, { KNOLL[1], KNOLL[2], 17 } }
+	for _, p in { { -30, 78 }, { 40, 70 }, { 80, 44 }, { 84, -30 }, { 30, -78 }, { -22, -76 }, { -84, -26 }, { -78, 44 } } do table.insert(keep, { p[1], p[2], 5 }) end
+	for _, p in { { 66, 6 }, { 72, 28 }, { 62, -34 }, { -74, 22 }, { 18, 56 }, { -34, 52 }, { -66, 4 }, { -40, -36 }, { 14, -52 }, { 54, -10 } } do table.insert(keep, { p[1], p[2], 6 }) end
+	local MOONLIT = { leaves = "#a9bdb6" }
+	Set.scatter(kit, land, { n = 74, x0 = -108, x1 = 108, z0 = -108, z1 = 108, gap = 9.5, keep = keep, region = function(x, z) local R = math.sqrt(x * x + z * z) return R > 70 and R < 108 end, list = {
+		{ "tree_pale", 0.75, 1.15, solid = V(2.2, 16, 2.2), sink = 0.3, lean = 0.2 }, { "tree_pale", 0.6, 0.9, solid = V(2.2, 16, 2.2), sink = 0.3, lean = 0.2 }, { "tree_birch", 0.8, 1.2, solid = V(1.6, 14, 1.6), sink = 0.3, lean = 0.2, colors = MOONLIT }, { "tree_pine", 0.7, 1, solid = V(2, 14, 2), sink = 0.3, lean = 0.1 } } })
+	Set.scatter(kit, land, { n = 9, x0 = -76, x1 = 76, z0 = -66, z1 = 66, gap = 24, keep = keep, region = function(x, z) return oval(x, z) > 1.55 end, list = { { "tree_birch", 0.75, 1, solid = V(1.6, 14, 1.6), sink = 0.3, lean = 0.3, colors = MOONLIT } } })
+	Set.scatter(kit, land, { n = 16, x0 = -84, x1 = 84, z0 = -76, z1 = 76, gap = 13, keep = keep, region = function(x, z) return oval(x, z) > 1.5 end, list = { { "bush_a", 0.9, 1.2 }, { "bush_b", 0.9, 1.2 }, { "fern", 1, 1.6 } } })
+	Set.scatter(kit, land, { n = 26, x0 = -70, x1 = 70, z0 = -56, z1 = 56, gap = 6, region = function(x, z) return pool(x, z) > 25 and oval(x, z) < 1.6 end, list = { { "flowers_a", 0.8, 1.3 }, { "flowers_b", 0.8, 1.3 }, { "grass_tuft", 0.9, 1.5 } } })
+	Set.scatter(kit, land, { n = 15, x0 = -40, x1 = 40, z0 = -34, z1 = 28, gap = 5, region = function(x, z) local p = pool(x, z) return p > 18.5 and p < 21 and math.abs(math.atan2(z + 4, x) - 1.4) > 0.5 end, list = { { "reeds", 0.7, 1.1, sink = 0.4 } } })
+	for i, p in { { -9, -12 }, { 12, 3 }, { 5, -15 }, { -15, 1 } } do kit:prop("lily_pads", CF(O + V(p[1], -0.88, p[2])) * A(0, i * 80, 0), nil, r(0.9, 1.3)) end
+	for i = 1, 7 do -- seven stones; the eighth went for a gatepost
+		local a = i * 45
+		local x, z = KNOLL[1] + math.cos(math.rad(a)) * 9.5, KNOLL[2] + math.sin(math.rad(a)) * 9.5
+		local s = r(0.75, 1.1)
+		kit:prop("standing_stone", land.lean(x, z, a + r(-20, 20), 0.5, -0.5), nil, s)
+		kit:solid(land.at(x, z, a) * CF(0, 5 * s, 0), V(3, 10 * s, 2.4))
+	end
+	kit:prop("tent", land.at(CAMP[1] + 7, CAMP[2] - 3, 250), nil, 0.9)
+	kit:prop("camp_fire", land.at(CAMP[1], CAMP[2] + 1, 0), nil, 0.9)
+	kit:light(land.at(CAMP[1], CAMP[2] + 1, 0) * CF(0, 1.8, 0), { color = "#ff9a4c", range = 26, brightness = 1.6 })
+	kit:prop("crate", land.at(CAMP[1] + 3, CAMP[2] + 8, 25), nil, 1)
+	kit:prop("sack", land.at(CAMP[1] - 1, CAMP[2] + 8, 70), nil, 1)
+	kit:prop("rope_coil", land.at(CAMP[1] + 4, CAMP[2] + 5, 10), nil, 1)
+	kit:prop("log", land.at(CAMP[1] - 5, CAMP[2] - 3, 60), nil, 0.7)
+	for _, p in { { -12, -9, 1.2 }, { -13, 3, 0.9 }, { -8, 12, 1.1 } } do -- between their fire and the glade
+		local cf = land.lean(CAMP[1] + p[1], CAMP[2] + p[2], r(0, 360), 0.3, -0.7)
+		kit:prop("boulder", cf, nil, p[3])
+	end
 	Set.walk(kit, land, trailAt, 0.05, 0.97, "glade path")
 	return Set.finish(kit, "Area_glade")
 end

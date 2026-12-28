@@ -3,7 +3,7 @@
 -- The real map's markers without its rocks (the mock walks on boxes, and this map is a wall): what is tested is the mission, not the footing.
 local T = require("./missions_util")
 local R = require("@lune/roblox")
-local V3, FLAT = R.Vector3.new, R.Vector3.new(1, 0, 1)
+local V3 = R.Vector3.new
 local d = function(W) return W.mod and W.mod.live and W.mod.live.data or {} end
 local function answer(o)
 	return function(q)
@@ -22,7 +22,6 @@ end
 -- o: wise | trusting | rude, check, careless (never turns), choke (always closed), crack, drop, stand (stands on the nest)
 local function play(W, o)
 	o.W = W
-	local dirT = {}
 	table.insert(W.listeners, function(p, name, kind, x) if name == "MissionCue" and kind == "cl_gust" then W.gust = x.t and x or nil end end)
 	for i, p in W.players do
 		W.bot(p, function()
@@ -70,8 +69,12 @@ local function play(W, o)
 								end
 							end
 						elseif x.leg < 12 then
-							if not (x.heat < 0.55 and x.safe > 0 and not o.careless and (W.pos(p) - W.markers["Shelter" .. x.safe].Position).Magnitude < 8 and mind() ~= nil) then
-								W.goTo(p, W.markers["Climb" .. (x.leg + 1)].Position, if mind() then 4 else 8, 3, 0.25)
+							if not (x.heat < 0.55 and x.safe > 0 and not o.careless and (W.pos(p) - W.markers["Shelter" .. x.safe].Position).Magnitude < 6 and mind() ~= nil) then
+								local to = W.markers["Climb" .. (x.leg + 1)].Position
+								if W.goTo(p, to, if mind() then 4 else 8, 3, 0.25) and math.abs(W.pos(p).Y - to.Y) > 5 then -- a ladder
+									W.task.wait(1.5)
+									if p.Parent and W.alive(p) then W.put(p, to) end
+								end
 							end
 						else
 							W.goTo(p, W.markers.Nest.Position, 8, 6, 0.4)
@@ -85,7 +88,6 @@ local function play(W, o)
 					if W.gust then W.goTo(p, W.markers.Nest.Position - W.gust.dir * 7 + V3(i, 0, 0), 12, 1, 0.3) end
 				end
 			end
-			local far = W.pos(p) * FLAT
 			if not o.stand then W.goTo(p, W.markers.Nest.Position + V3(0, 0, 20), 12, 2, 4) end
 			while W.mod.live and W.pos(p).Y > 40 do W.task.wait(0.3) end
 			W.goTo(p, W.markers.Exit, 9, 4, 60)
@@ -118,15 +120,15 @@ case("cliffs solo, met it before and broke it", 1, { wise = true, seed = 11, fla
 case("cliffs, nobody kneels", 2, { sit = true }, function(r) T.ok(not r.success and r.why == "time", "dawn") end)
 case("cliffs, the carrier quits on a bridge", 2, { wise = true, seed = 5 }, function(r) T.ok(r.success, "the other picks it up") end, function(W) when(W, function(x) return (x.leg or 0) >= 5 and x.carrier end, function(x) W.leave(x.carrier) end) end)
 case("cliffs, the carrier goes down", 2, { wise = true, seed = 5 }, function(r) T.ok(r.success, "the other picks it up") end, function(W) when(W, function(x) return (x.leg or 0) >= 7 and x.carrier end, function(x) W.hp[x.carrier] = 0 end) end)
-case("cliffs, the carrier falls off", 1, { wise = true, seed = 5 }, function(r, W) T.ok(r.success and W.fell, "put back, " .. tostring(W.fell)) end, function(W)
+case("cliffs, the carrier falls off", 1, { wise = true, seed = 5 }, function(r, W) T.ok(r.success, "wins") T.ok(string.find(table.concat(W.toasts, " "), "lets go of you"), "put back") end, function(W)
 	when(W, function(x) return (x.leg or 0) >= 7 and x.carrier end, function(x)
 		local p = x.carrier
-		for _ = 1, 12 do
+		W.root(p).Anchored = true -- the bot's own legs would climb back up
+		for k = 1, 14 do
 			local r = W.root(p)
-			if r.Position.Y > 60 then r.CFrame = r.CFrame - V3(0, 5, 0) end
+			if r.Anchored and r.Position.Y > 20 then r.CFrame = r.CFrame - V3(0, 9, 0) end
 			W.task.wait(0.1)
 		end
-		for _, t in W.toasts do if string.find(t, "lets go of you") then W.fell = true end end
 	end)
 end)
 case("cliffs, all down halfway", 3, { wise = true, seed = 5 }, function(r) T.ok(not r.success and r.why == "down" and r.materials.stormpine, "ends, paid a little") end, function(W) when(W, function(x) return (x.leg or 0) >= 6 end, function() for _, p in W.players do W.hp[p] = 0 end end) end)

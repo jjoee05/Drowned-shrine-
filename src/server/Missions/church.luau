@@ -12,7 +12,7 @@ local Actor = Kit.Actor
 local V3, FLAT = Vector3.new, Kit.FLAT
 Kit.Lines.text.church = require("./_church_words")
 local TUNE = {
-	quiet = 0.3, fill = 0.34, cool = 0.24, deep = 1.35, close = 2.6, -- how fast ripples add up: walking about 14 s, running 4 s
+	quiet = 0.3, fill = 0.42, cool = 0.2, deep = 1.35, close = 2.6, -- how fast ripples add up: walking about 9 s, running 3.5 s
 	bite = 28, r = 5.5, reach = 25, warn = 1.35, rest = 7,
 	rise = 0.3, fall = 0.22, slack = 0.26, hum = 6, humMore = 4.5,
 	touch = 12, prise = 0.17, hinge = 0.014, draw = 6,
@@ -250,7 +250,7 @@ local function play(M)
 				d.n += 1
 				if d.tolls > 1 then M:toast("right", "good") end
 				M:goal(if d.n == 4 then "altar" elseif echo then "two" else "bells")
-			elseif d.n == 0 or b.i ~= order[d.n] or not again then -- ringing on while it hums only keeps it there
+			elseif d.n == 0 or b.i ~= order[d.n] or not again or (echo and d.echo[d.n + 1] == b.i) then -- ringing on while it hums only keeps it there
 				angry = true
 				d.wrongs += 1
 				if echo and d.echo[d.n + 1] == b.i then
