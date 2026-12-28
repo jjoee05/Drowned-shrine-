@@ -154,6 +154,32 @@ local function texture(parent, name, trans, tile, color, corner)
 	if corner then Theme.corner(t, corner) end
 	return t
 end
+Theme.texture = texture
+-- one picture laid over x,y,w,h; o = {color, trans, z, rot, slice = margin px, of = picture size, k = slice scale, name}
+function Theme.picture(parent, name, x, y, w, h, o)
+	local id = Theme.image(name)
+	if not id then return nil end
+	o = o or {}
+	local t = new("ImageLabel", { Name = o.name or "Picture", Image = id, ImageTransparency = o.trans or 0, ImageColor3 = o.color or Color3.new(1, 1, 1), Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, h), Rotation = o.rot or 0, ZIndex = o.z or 1 })
+	if o.slice then
+		t.ScaleType = Enum.ScaleType.Slice
+		t.SliceCenter = Rect.new(o.slice, o.slice, o.of - o.slice, o.of - o.slice)
+		t.SliceScale = o.k or 1
+	end
+	t.Parent = parent
+	return t
+end
+-- what a thing lying on the desk throws: a tight dark line where it touches, a wide soft one where it does not. lift = how high it lies. false without the picture
+function Theme.shadow(parent, x, y, w, h, lift, z)
+	lift = lift or 8
+	local function one(k, dx, dy, trans)
+		local m = 34 * k
+		return Theme.picture(parent, "ui_shadow", x + dx - m, y + dy - m, w + m * 2, h + m * 2, { slice = 60, of = 128, k = k, trans = trans, z = z or 1, name = "Shadow" })
+	end
+	if not one(0.22, lift * 0.25, lift * 0.4, 0.35) then return false end
+	one(0.3 + lift / 20, lift * 0.9, lift * 1.5, 0.52)
+	return true
+end
 
 -- ── sound: a UI verb → a region or variant of Shared/gen/Sounds (names agreed with the writer) ─────────────────
 local wants = {
@@ -413,55 +439,70 @@ function Theme.parchment(parent, x, y, w, h, o)
 	local r = Theme.rng((o.seed or 1) + w * 3 + h)
 	local sheet = new("Frame", { BackgroundTransparency = 1, Name = o.name or "Sheet" })
 	place(sheet, x, y, w, h, o)
-	if o.shadow ~= false then
-		local k = math.clamp(math.min(w, h) / 40, 5, 16)
-		box(sheet, k * 0.7, k, w, h, { color = C.shadow, trans = 0.62, corner = 6, z = 1, rot = r(-0.4, 0.4) })
-		box(sheet, k * 1.4, k * 1.9, w - 6, h - 4, { color = C.shadow, trans = 0.82, corner = 10, z = 1, rot = r(-0.6, 0.6) })
-	end
-	if o.deckle ~= false then
-		-- torn edge: many small crooked scraps, a darker layer behind a lighter one, sizes all different
-		local thick = math.clamp(math.min(w, h) / 9, 10, 26)
-		for pass = 1, 2 do
-			local span = math.clamp(math.max(w, h) / (if pass == 1 then 13 else 17), 26, 84)
-			local col, out = if pass == 1 then edge else mid, if pass == 1 then 2.6 else 1
-			for side = 0, 3 do
-				local len = if side % 2 == 0 then w else h
-				local at = 2
-				while at < len - 6 do
-					local L = math.min(span * r(0.45, 1.5), len - at)
-					local d = r(-1, 1.2) * (if pass == 1 then 1.5 else 1.2)
-					local along = at + L / 2
-					local px = if side == 0 or side == 2 then along elseif side == 1 then w - thick / 2 + out + d else thick / 2 - out - d
-					local py = if side == 1 or side == 3 then along elseif side == 0 then thick / 2 - out - d else h - thick / 2 + out + d
-					local q = L + 9
-					box(sheet, px, py, if side % 2 == 0 then q else thick, if side % 2 == 0 then thick else q, { color = col, anchor = { 0.5, 0.5 }, rot = r(-1, 1) * math.min(3.4, 110 / q), corner = 4, z = 1 + pass })
-					at += L
+	if Theme.image("ui_sheet") then -- real paper: a torn sheet, its fibres, and (big sheets) the folds it was carried in
+		local m = math.min(w, h)
+		if o.shadow ~= false then Theme.shadow(sheet, 3, 3, w - 6, h - 6, o.lift or math.clamp(m / 34, 5, 15), 1) end
+		local k = math.clamp(m / 620, 0.16, 0.62)
+		local out = 15 * k - 1
+		Theme.picture(sheet, "ui_sheet", -out, -out, w + out * 2, h + out * 2, { slice = 128, of = 1024, k = k, color = mid:Lerp(light, 0.72), z = 3, name = "Base" })
+		local face = box(sheet, 3, 3, w - 6, h - 6, { z = 4, name = "Face" })
+		if m > 90 then box(face, 0, 0, w - 6, h - 6, { color = edge, grad = { edge }, gradRot = 62, gradTrans = { 1, 0.94, 0.7 }, z = 1 }) end
+		local tile = texture(face, "ui_paper", if m < 90 then 0.3 else 0.05, 512)
+		if tile then tile.ZIndex = 2 end
+		if o.folds ~= false and o.stain ~= false and w > 300 and h > 210 then
+			Theme.picture(face, "ui_folds", 0, 0, w - 6, h - 6, { trans = o.foldTrans or 0.12, z = 3 })
+		end
+	else
+		if o.shadow ~= false then
+			local k = math.clamp(math.min(w, h) / 40, 5, 16)
+			box(sheet, k * 0.7, k, w, h, { color = C.shadow, trans = 0.62, corner = 6, z = 1, rot = r(-0.4, 0.4) })
+			box(sheet, k * 1.4, k * 1.9, w - 6, h - 4, { color = C.shadow, trans = 0.82, corner = 10, z = 1, rot = r(-0.6, 0.6) })
+		end
+		if o.deckle ~= false then
+			-- torn edge: many small crooked scraps, a darker layer behind a lighter one, sizes all different
+			local thick = math.clamp(math.min(w, h) / 9, 10, 26)
+			for pass = 1, 2 do
+				local span = math.clamp(math.max(w, h) / (if pass == 1 then 13 else 17), 26, 84)
+				local col, out = if pass == 1 then edge else mid, if pass == 1 then 2.6 else 1
+				for side = 0, 3 do
+					local len = if side % 2 == 0 then w else h
+					local at = 2
+					while at < len - 6 do
+						local L = math.min(span * r(0.45, 1.5), len - at)
+						local d = r(-1, 1.2) * (if pass == 1 then 1.5 else 1.2)
+						local along = at + L / 2
+						local px = if side == 0 or side == 2 then along elseif side == 1 then w - thick / 2 + out + d else thick / 2 - out - d
+						local py = if side == 1 or side == 3 then along elseif side == 0 then thick / 2 - out - d else h - thick / 2 + out + d
+						local q = L + 9
+						box(sheet, px, py, if side % 2 == 0 then q else thick, if side % 2 == 0 then thick else q, { color = col, anchor = { 0.5, 0.5 }, rot = r(-1, 1) * math.min(3.4, 110 / q), corner = 4, z = 1 + pass })
+						at += L
+					end
 				end
 			end
 		end
-	end
-	local base = box(sheet, 2, 2, w - 4, h - 4, { grad = { light, light, mid }, gradRot = 62, z = 4, corner = 3, name = "Base" })
-	texture(base, "ui_paper", 0.35, 512, nil, 3)
-	if o.stain ~= false then
-		-- darkened rim and a few old stains
-		local e = math.clamp(math.min(w, h) * 0.13, 10, 70)
-		local dim = { 0.45, 0.86, 1 }
-		box(sheet, 2, 2, w - 4, e, { color = edge, grad = { edge }, gradTrans = dim, gradRot = 90, z = 5 })
-		box(sheet, 2, h - 2 - e, w - 4, e, { color = edge, grad = { edge }, gradTrans = { 1, 0.82, 0.35 }, gradRot = 90, z = 5 })
-		box(sheet, 2, 2, e, h - 4, { color = edge, grad = { edge }, gradTrans = dim, gradRot = 0, z = 5 })
-		box(sheet, w - 2 - e, 2, e, h - 4, { color = edge, grad = { edge }, gradTrans = { 1, 0.86, 0.45 }, gradRot = 0, z = 5 })
-		if w > 260 and h > 160 then
-			for i = 1, 3 do
-				local d = r(0.12, 0.34) * math.min(w, h)
-				box(sheet, r(0.1, 0.9) * (w - d), r(0.08, 0.92) * (h - d), d, d * r(0.7, 1), { color = edge, trans = 0.9, corner = 0.5, rot = r(0, 90), z = 5 })
-			end
-			local d = math.clamp(math.min(w, h) * 0.2, 60, 130) -- where somebody stood a mug
-			if o.mug ~= false and r() > 0.45 then
-				local q = box(sheet, r(0.55, 0.92) * (w - d), r(0.6, 0.95) * (h - d), d, d, { corner = 0.5, z = 5 })
-				Theme.stroke(q, 4, edge, 0.72)
-			end
-			for i = 1, math.clamp(math.floor(w * h / 26000), 4, 26) do -- fibres in the paper
-				box(sheet, r(12, w - 40), r(12, h - 12), r(8, 26), 1, { color = edge, trans = r(0.45, 0.75), rot = r(-35, 35), z = 5 })
+		local base = box(sheet, 2, 2, w - 4, h - 4, { grad = { light, light, mid }, gradRot = 62, z = 4, corner = 3, name = "Base" })
+		texture(base, "ui_paper", 0.35, 512, nil, 3)
+		if o.stain ~= false then
+			-- darkened rim and a few old stains
+			local e = math.clamp(math.min(w, h) * 0.13, 10, 70)
+			local dim = { 0.45, 0.86, 1 }
+			box(sheet, 2, 2, w - 4, e, { color = edge, grad = { edge }, gradTrans = dim, gradRot = 90, z = 5 })
+			box(sheet, 2, h - 2 - e, w - 4, e, { color = edge, grad = { edge }, gradTrans = { 1, 0.82, 0.35 }, gradRot = 90, z = 5 })
+			box(sheet, 2, 2, e, h - 4, { color = edge, grad = { edge }, gradTrans = dim, gradRot = 0, z = 5 })
+			box(sheet, w - 2 - e, 2, e, h - 4, { color = edge, grad = { edge }, gradTrans = { 1, 0.86, 0.45 }, gradRot = 0, z = 5 })
+			if w > 260 and h > 160 then
+				for i = 1, 3 do
+					local d = r(0.12, 0.34) * math.min(w, h)
+					box(sheet, r(0.1, 0.9) * (w - d), r(0.08, 0.92) * (h - d), d, d * r(0.7, 1), { color = edge, trans = 0.9, corner = 0.5, rot = r(0, 90), z = 5 })
+				end
+				local d = math.clamp(math.min(w, h) * 0.2, 60, 130) -- where somebody stood a mug
+				if o.mug ~= false and r() > 0.45 then
+					local q = box(sheet, r(0.55, 0.92) * (w - d), r(0.6, 0.95) * (h - d), d, d, { corner = 0.5, z = 5 })
+					Theme.stroke(q, 4, edge, 0.72)
+				end
+				for i = 1, math.clamp(math.floor(w * h / 26000), 4, 26) do -- fibres in the paper
+					box(sheet, r(12, w - 40), r(12, h - 12), r(8, 26), 1, { color = edge, trans = r(0.45, 0.75), rot = r(-35, 35), z = 5 })
+				end
 			end
 		end
 	end
@@ -484,7 +525,8 @@ function Theme.wood(parent, x, y, w, h, o)
 	local f = box(parent, x, y, w, h, { grad = { a, b, a, b, c }, gradRot = if vert then 0 else 90, corner = o.corner or 5, z = o.z, anchor = o.anchor, rot = o.rot, name = o.name or "Wood" })
 	if o.shadow ~= false then Theme.stroke(f, 3, hex("#1b0f07"), 0.15) end
 	local long, wide = if vert then h else w, if vert then w else h
-	local n = math.clamp(math.floor(wide / 9), 3, 34)
+	local real = Theme.image("ui_wood") ~= nil
+	local n = if real then 0 else math.clamp(math.floor(wide / 9), 3, 34)
 	for i = 1, n do -- grain
 		local across = (i - 0.5) / n * wide + r(-3, 3)
 		local len = long * r(0.25, 0.95)
@@ -497,13 +539,19 @@ function Theme.wood(parent, x, y, w, h, o)
 			Theme.corner(g, 0.5)
 		end
 	end
-	if wide > 70 and o.knots ~= false then
+	if wide > 70 and o.knots ~= false and not real then
 		for i = 1, math.clamp(math.floor(w * h / 240000), 1, 4) do
 			local kx, ky = r(0.08, 0.92) * w, r(0.2, 0.8) * h
 			for j = 3, 1, -1 do box(f, kx, ky, (if vert then 7 else 26) * j * 0.6, (if vert then 26 else 7) * j * 0.6, { color = if j == 2 then b else c, trans = 0.6, corner = 0.5, anchor = { 0.5, 0.5 } }) end
 		end
 	end
-	texture(f, "ui_wood", 0.45, 512, nil, 5)
+	if real then -- every board is cut from another part of the tree
+		local hold = box(f, 0, 0, w, h, { clip = true, name = "Grain" })
+		if o.corner ~= 1 then Theme.corner(hold, o.corner or 5) end
+		local ox, oy = math.floor(r(0, 511)), math.floor(r(0, 511))
+		local t = texture(hold, if vert then "ui_wood_v" else "ui_wood", 0, 512, nil, if o.corner == 1 then nil else (o.corner or 5))
+		t.Position, t.Size = UDim2.fromOffset(-ox, -oy), UDim2.fromOffset(w + ox, h + oy)
+	end
 	if o.bevel ~= false then
 		box(f, 0, 0, w, math.min(4, h / 5), { color = hex("#ffd9a0"), trans = 0.62, corner = 3 })
 		box(f, 0, h - math.min(6, h / 5), w, math.min(6, h / 5), { color = hex("#0e0703"), trans = 0.55, corner = 3 })
@@ -521,7 +569,7 @@ function Theme.woodFrame(parent, x, y, w, h, o)
 	local th = o.thick or 34
 	local f = new("Frame", { BackgroundTransparency = 1, Name = "WoodFrame" })
 	place(f, x, y, w, h, o)
-	box(f, 10, 14, w, h, { color = C.shadow, trans = 0.55, corner = 12, z = 1 })
+	if not Theme.shadow(f, 0, 0, w, h, 16, 1) then box(f, 10, 14, w, h, { color = C.shadow, trans = 0.55, corner = 12, z = 1 }) end
 	Theme.wood(f, 0, 0, th, h, { tone = o.tone, vertical = true, seed = 5, z = 2 })
 	Theme.wood(f, w - th, 0, th, h, { tone = o.tone, vertical = true, seed = 9, z = 2 })
 	Theme.wood(f, 0, 0, w, th, { tone = o.tone, seed = 11, z = 3 })
@@ -540,7 +588,12 @@ function Theme.brass(parent, x, y, w, h, o)
 	o = o or {}
 	local f = box(parent, x, y, w, h, { grad = if o.dull then { hex("#b98f4c"), hex("#8d6426"), hex("#6b4715") } else { hex("#f8d98c"), hex("#d9a648"), hex("#b57f2c"), hex("#e0b05a") }, gradRot = 82, corner = o.corner or 8, z = o.z, anchor = o.anchor, rot = o.rot, name = o.name or "Brass" })
 	Theme.stroke(f, 3, hex("#3a2107"), 0.05)
+	texture(f, "ui_brass", 0.1, 512, nil, o.corner or 8)
 	local rim = box(f, 4, 4, w - 8, h - 8, { corner = math.max(2, (o.corner or 8) - 3) })
+	if Theme.image("ui_brass") and h > 34 then -- the plate is bevelled: light along the top edge, dark along the bottom
+		box(f, 6, 2, w - 12, 3, { color = C.white, trans = 0.45, corner = 2 })
+		box(f, 5, h - 5, w - 10, 4, { color = C.shadow, trans = 0.6, corner = 2 })
+	end
 	Theme.stroke(rim, 1.5, hex("#fff1c4"), 0.35)
 	if o.screws ~= false and w > 130 and h > 44 then
 		Theme.nail(f, 17, h / 2, 13, 3)
@@ -563,7 +616,9 @@ function Theme.ribbon(parent, x, y, w, h, o)
 			box(f, if s < 0 then 0 else w - h * 0.3, h * 0.8, h * 0.3, h * 0.3, { color = Theme.shade(col, 0.3), z = 2 })
 		end
 	end
+	Theme.shadow(f, 4, 4, w - 8, h - 8, 5, 0)
 	local m = box(f, 0, 0, w, h, { grad = { Theme.shade(col, 1.25), col, Theme.shade(col, 0.72) }, gradRot = 90, z = 3, corner = 2 })
+	texture(m, "ui_cloth", 0, 200)
 	Theme.stroke(m, 1.5, dk, 0.2)
 	for _, yy in { 5, h - 8 } do box(m, 0, yy, w, 2, { color = C.brass, trans = 0.35 }) end
 	local lab = text(m, o.text or "", 14, 0, w - 28, h, { font = o.font or F.head, size = o.size or h * 0.62, color = o.textColor or C.paperLight, align = "c", v = "m", scaled = true, z = 2 })
@@ -576,22 +631,34 @@ function Theme.waxSeal(parent, cx, cy, d, o)
 	local r = Theme.rng(o.seed or 5)
 	local f = new("Frame", { BackgroundTransparency = 1, Name = o.name or "WaxSeal" })
 	place(f, cx, cy, d, d, { anchor = { 0.5, 0.5 }, z = o.z, rot = o.rot })
-	box(f, d * 0.06, d * 0.09, d, d, { color = C.shadow, trans = 0.6, corner = 0.5, z = 1 })
-	for i = 1, 11 do -- the squeezed-out rim
+	local real = Theme.image("ui_wax1") ~= nil
+	if real then -- poured, pressed and still a little wet
+		local v = 1 + (o.seed or 5) % 2
+		local e = d * 1.12
+		local off = (d - e) / 2
+		Theme.picture(f, "ui_wax_shadow", off + d * 0.03, off + d * 0.055, e, e, { trans = 0.25, z = 1 })
+		Theme.picture(f, "ui_wax" .. v, off, off, e, e, { color = Theme.shade(col, 1.25), z = 2 })
+		Theme.picture(f, "ui_wax_shine" .. v, off, off, e, e, { z = 7, trans = 0.05 })
+	else
+		box(f, d * 0.06, d * 0.09, d, d, { color = C.shadow, trans = 0.6, corner = 0.5, z = 1 })
+	end
+	for i = 1, if real then 0 else 11 do -- the squeezed-out rim
 		local a = i / 11 * math.pi * 2 + r(-0.2, 0.2)
 		local q = d * r(0.26, 0.42)
 		local R = d * 0.5 - q * r(0.3, 0.42)
 		local s = 0.72 + 0.38 * (0.5 - 0.5 * math.sin(a + 0.8))
 		box(f, d / 2 + math.cos(a) * R, d / 2 + math.sin(a) * R, q, q, { color = Theme.shade(col, s), corner = 0.5, anchor = { 0.5, 0.5 }, z = 2 })
 	end
+	if not real then
 	box(f, d * 0.08, d * 0.08, d * 0.84, d * 0.84, { grad = { Theme.shade(col, 1.45), col, Theme.shade(col, 0.72) }, gradRot = 58, corner = 0.5, z = 3 })
 	local dish = box(f, d * 0.18, d * 0.18, d * 0.64, d * 0.64, { grad = { Theme.shade(col, 0.68), Theme.shade(col, 1.02) }, gradRot = 58, corner = 0.5, z = 4 })
 	Theme.stroke(dish, math.max(1, d * 0.018), Theme.shade(col, 1.6), 0.45)
+	end
 	if o.letter then
 		text(f, o.letter, d * 0.18 + d * 0.012, d * 0.18 + d * 0.016, d * 0.64, d * 0.64, { font = o.font or F.head, size = math.min(100, d * 0.5), color = Theme.shade(col, 1.9), align = "c", v = "m", z = 5, trans = 0.35, wrap = false })
 		text(f, o.letter, d * 0.18, d * 0.18, d * 0.64, d * 0.64, { font = o.font or F.head, size = math.min(100, d * 0.5), color = Theme.shade(col, 0.42), align = "c", v = "m", z = 6, wrap = false })
 	end
-	box(f, d * 0.24, d * 0.15, d * 0.2, d * 0.09, { color = C.white, trans = 0.62, corner = 0.5, rot = -32, z = 7 })
+	if not real then box(f, d * 0.24, d * 0.15, d * 0.2, d * 0.09, { color = C.white, trans = 0.62, corner = 0.5, rot = -32, z = 7 }) end
 	f.Parent = parent
 	return f
 end
@@ -698,7 +765,7 @@ local plate = { brass = nil, red = { "#b8433a", "#8c1721", "#5d0c14" }, green = 
 function Theme.brassButton(parent, x, y, w, h, o)
 	o = o or {}
 	local b = Theme.button(parent, x, y, w, h, o)
-	box(b, 4, 7, w, h, { color = C.shadow, trans = 0.55, corner = 10, z = 1 })
+	if not Theme.shadow(b, 2, 2, w - 4, h - 4, 7, 1) then box(b, 4, 7, w, h, { color = C.shadow, trans = 0.55, corner = 10, z = 1 }) end
 	local p = Theme.brass(b, 0, 0, w, h, { z = 2, corner = 9 })
 	p.Name = "Plate"
 	local tcol = C.ink
