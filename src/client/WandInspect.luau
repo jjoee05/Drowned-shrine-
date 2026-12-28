@@ -192,6 +192,11 @@ function WandInspect.show(wand, o)
 		folder:Destroy()
 		return false
 	end
+	local burnt = require(Shared.ForgeMark).look(wand)
+	if burnt then
+		burnt.near = true
+		require(Shared.ForgeMark).dress(rig, burnt)
+	end
 	for _, p in rig.model:GetDescendants() do if p:IsA("BasePart") then p.CanQuery = false end end
 	st = { map = map, marks = marks, S = S, wand = wand, style = style, rig = rig, folder = folder, rest = marks.WandRest.CFrame, lift = 2.2 * S, wobble = CF(), view = "board",
 		canEmpower = o.empower ~= false, lamp = lampSetup(map, marks), conns = {}, t0 = os.clock(), coreBase = colors.core and hex(colors.core) or nil }
