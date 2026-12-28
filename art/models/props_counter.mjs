@@ -43,7 +43,7 @@ export default k=>{const o=[],R=rng(23),add=m=>o.push(m);
  // wand boxes: 2.0 long along Z, label on the −Z end. A wand fits at scale 0.58
  const lab=(x,y,z)=>[put(cb(.3,.19,.012,.004),x,y,z)],labInk=(x,y,z,t)=>[put(text(t,.07,{w:.16}),x,y+.03,z-.009),put(quadsZ([[-.1,0,.1,0,.012],[-.1,-.03,.05,-.03,.01]]),x,y-.03,z-.009)];
  add(mk(k,'wandbox',.32,m=>{m.piece('box','Root',J(put(cb(.4,.2,1.96,.012),0,.1,0),put(lean(cb(.425,.12,2.0,.014),0,.03),0,.25,0)),{color:C.red,mat:'Fabric',slot:'box',shape:'Block'});
-  m.piece('label','Root',J(lab(0,.15,-1.0),put(cb(.02,.33,.012,.004),.0,.155,-.985)),{...pap,...no,slot:'label'});m.piece('ink','Root',J(labInk(0,.15,-1.007,'No.7')),{...inkO});
+  m.piece('label','Root',J(lab(0,.15,-1.0)),{...pap,...no,slot:'label'});m.piece('ink','Root',J(labInk(0,.15,-1.007,'No.7')),{...inkO});
   m.piece('band','Root',J(put(cb(.44,.325,.07,.01),0,.155,.45)),{color:C.old,mat:'Fabric',slot:'ribbon',shape:'Block',...no})}));
  add(mk(k,'wandbox_open',.4,m=>{const t=.022;
   m.piece('box','Root',J(put(cb(.44,.03,2,.01),0,.015,0),[-1,1].map(s=>[put(cb(t,.2,2,.006),s*.21,.11,0),put(cb(.44,.2,t,.006),0,.11,s*.99)]),put(J(put(cb(.47,.025,2.04,.01),0,.0125,0),[-1,1].map(s=>[put(cb(t,.11,2.04,.006),s*.225,.06,0),put(cb(.47,.11,t,.006),0,.06,s*1.01)])),.56,.0,-.12,0,.13,0)),{color:C.red,mat:'Fabric',slot:'box',shape:'Block'});

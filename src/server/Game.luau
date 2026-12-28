@@ -120,6 +120,10 @@ local function moveHouse()
 	Net.all("Cutscene", "ShopUpgrade", { from = from, to = to, name = Items.stages[to].name, seconds = 7 })
 	task.wait(1.4) -- the screen is dark by now
 	for who in table.clone(Cast.actors) do Cast.remove(who) end
+	if Game.assistant then
+		Game.assistant:Destroy()
+		Game.assistant = nil
+	end
 	Economy.clearStock()
 	local old = Cast.shop()
 	Economy.applyStage(to)
@@ -457,6 +461,8 @@ local function begin()
 	end
 	Game.resumed = not fresh and not Economy.dayDone -- the same morning again
 	State.patch({ title = State.NIL })
+	local t = 0
+	while not Players.world and t < 60 do t += task.wait(0.1) end
 	if D.stage ~= 1 then
 		Maps.unload("Shop1")
 		Maps.load(Cast.shop())
@@ -536,10 +542,10 @@ function Game.start()
 	task.spawn(function()
 		Meshes.wait(20)
 		Maps.load("Street")
-		if not begun then Maps.load("Shop1") end
+		Maps.load("Shop1")
+		Players.world = true
 		hook("board", "NightBoard", "Street", { action = "Look for work", object = "Night board", dist = 12 }, function(p) Net.fire(p, "Open", "Jobs", {}) end)
 		updatePrompts()
-		if not begun then for i, p in Players.list() do Players.teleport(p, Cast.spot("PlayerSpawn" .. ((i - 1) % 4 + 1)), "Street") end end
 		Town.start()
 	end)
 end
