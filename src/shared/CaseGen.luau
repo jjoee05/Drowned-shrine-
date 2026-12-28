@@ -138,7 +138,7 @@ local function guiltyClues(rng, chapter, stage, cover, wantSign, story, person, 
 	-- the first shops: what the eye, a question or the paper can tell. The later the shop, the likelier it only shows on the newest things you own
 	if not story and stage >= 3 and num(rng) < 0.2 + 0.1 * stage then
 		local new = {}
-		for _, c in early do for _, t in Items.tools do if t.id == c.channel and t.stage >= stage - 1 then table.insert(new, c) end end end
+		for _, c in early do for _, t in Items.tools do if t.id == c.channel and t.stage >= math.min(stage - 1, 3) then table.insert(new, c) end end end
 		take(new, 1)
 	end
 	if #hinted > 0 and num(rng) < 0.6 then take(hinted, math.min(n, #out + 1)) end
