@@ -2,6 +2,8 @@
 -- Moves the parts of world/Bench.luau to show a running CarveSim. Pure of services: used by src/client/UI/BenchCarve.luau in the game and by tools/bench_pose.luau for pictures, so both show the same. Owner: bench.
 -- It never decides anything: every number comes from the sim.
 --   local rig = Rig.bind(map, { folder, color = Color3 of the wood, step = 1..5 })   folder = where clones and made parts go
+--        step 1 or 2 = no lathe yet: the same cut is made on the SHAVING HORSE, with the whittling knife. The wood lies in the clamp and is pushed along as it is cut; between two strokes
+--        the foot lets go, the hand turns the wood a fifth of the way round, and the clamp bites again. Everything is worked out as if on the lathe and carried over by self.M.
 --   rig:draw(sim, dt, move)            move(parts, cframes). Reads sim.x, edge, v, t, strain, knots, hum, speed, line, lineAlpha, isPaper, trick
 --   rig:camera(sim, aspect) → CFrame, fov          rides along with the chisel; eases back when rig.finish > 0
 --   rig:tip(x, edge) → Vector3          where the edge meets the wood; the top outline of the wand as THIS camera sees it, so that the chisel and the chalk always agree on screen
@@ -49,7 +51,9 @@ function Rig.bind(map, o)
 		return t
 	end
 	self.axis = find("Blank"):GetAttribute("Pivot")
+	self.horse = o.step ~= nil and o.step < 3
 	self.tool, self.treadle, self.rest = grab("Tool", find("Tool"):GetAttribute("Now")), grab("Treadle"), grab("Rest")
+	self:dress(o.step, find, grab, keep)
 	self.down, self.tie = self.treadle.g:GetAttribute("Down"), self.treadle.g:GetAttribute("Tie")
 	local pole = find("Pole")
 	self.tipUp, self.bend, self.pole = pole:GetAttribute("Tip"), pole:GetAttribute("Bend"), {}
@@ -87,14 +91,66 @@ function Rig.bind(map, o)
 	-- embers or lightning under the bark: made only for the two woods that have them
 	self.veins = {}
 	self.cloned = {}
-	-- upgrades the shop has not bought yet stay away; the lathe itself is always needed here
+	if self.horse then -- a length of the same branch beyond the tip, for the clamp to hold
+		self.stock = {}
+		for i = 1, 26 do
+			local t, src = {}, self.slice[(i - 1) % 16 + 1].Raw
+			for _, e in ipairs(src) do
+				local p = e.p:Clone()
+				p.Transparency, p.Parent = 0, self.folder
+				table.insert(t, { p = p, rel = e.rel.Rotation, size = e.size })
+			end
+			self.stock[i] = t
+		end
+		for _, t in self.ends do for _, e in ipairs(t) do e.p.Transparency = 1 end end
+	end
+	-- upgrades the shop has not bought yet stay away
 	if o.step then
 		for _, g in map:GetChildren() do
 			local at = g:GetAttribute("Step")
-			if at and at > max(3, o.step) then for _, p in parts(g) do keep(p) p.Transparency = 1 end end
+			if at and at > o.step then for _, p in parts(g) do keep(p) p.Transparency = 1 end end
 		end
 	end
 	return self
+end
+-- the stage as the shop has it: where the candle, the tools and the key light are at this step
+function Rig:dress(step, find, grab, keep)
+	if not step then return end
+	local S = self.S
+	local function shift(n, attr)
+		local g = find(n)
+		local to = g and g:GetAttribute(attr)
+		if not to then return end
+		local t = grab(n)
+		for _, e in ipairs(t) do e.p.CFrame = to * e.rel end
+	end
+	if step < 2 then shift("Candle", "Stump") end
+	if step < 4 then for _, id in { "gouge", "skew", "flat", "parting", "hook", "scraper", "beader" } do shift("Tool_" .. id, "Block") end end
+	local mark = if step >= 5 then "KeyLamp" elseif step >= 2 then "KeyBench" else "KeyCandle"
+	local lamp, at = find("KeyLight"), find(mark)
+	if lamp and at then
+		if lamp:IsA("BasePart") then keep(lamp) lamp.CFrame = at.CFrame end
+		for _, l in lamp:GetDescendants() do
+			if l:IsA("Light") then
+				local b, r = l.Brightness, l.Range
+				table.insert(self.undo, function() l.Brightness, l.Range = b, r end)
+				l.Brightness, l.Range = at:GetAttribute("Brightness") * (if self.horse then 1.1 else 1), at:GetAttribute("Range")
+			end
+		end
+	end
+	if not self.horse then return end
+	self.arm, self.knife = grab("HorseArm"), grab("Knife")
+	for _, e in ipairs(grab("Twig")) do e.p.Transparency = 1 end
+	-- the wood lies over the ramp, handle towards the rider; the cut is always made at the same spot, just before the ramp
+	local arm = self.arm.pivot * A(0, 0, rad(7))
+	local flat = CF(arm.Position) * CFrame.fromMatrix(V3(0, 0, 0), -arm.RightVector, V3(0, 1, 0), (-arm.RightVector):Cross(V3(0, 1, 0)))
+	self.home = flat * CF(1.42 * S, 0.63 * S, 0)
+	-- the candle's light comes over the maker's left shoulder, so that the clamp throws no shadow on the line still to be cut
+	if lamp and lamp:IsA("BasePart") then lamp.CFrame = CF((self.home * CF(1.0 * S, 1.5 * S, -2.3 * S)).Position) end
+	self:slide(0)
+end
+function Rig:slide(x) -- lathe space → the horse, with the cut at CarveSim x lying at the spot
+	if self.home then self.M = self.home * CF((x * LW - X0) * self.S, 0, 0) * self.axis:Inverse() end
 end
 function Rig:clone(name)
 	local src = self.spawn:FindFirstChild("Prop_bench_" .. name, true)
@@ -115,20 +171,26 @@ function Rig:made(o)
 	p.Parent = self.folder
 	return p
 end
-function Rig:put(p, cf) table.insert(self.ps, p) table.insert(self.cfs, cf) end
-function Rig:place(t, cf, k) -- k = scale
+function Rig:put(p, cf, raw) table.insert(self.ps, p) table.insert(self.cfs, if self.M and not raw then self.M * cf else cf) end
+function Rig:place(t, cf, k, raw) -- k = scale, raw = already where it belongs in the world
 	for _, e in ipairs(t) do
 		if k then
 			e.p.Size = e.size * k
-			self:put(e.p, cf * (e.rel.Rotation + e.rel.Position * k))
-		else self:put(e.p, cf * e.rel) end
+			self:put(e.p, cf * (e.rel.Rotation + e.rel.Position * k), raw)
+		else self:put(e.p, cf * e.rel, raw) end
 	end
 end
 -- ── where things are on screen ────────────────────────────────────────────────────────────────────────────────────────
 local UP = V3(0, cos(PITCH), sin(PITCH)) -- the wand's top outline from the camera's height
 function Rig:at(x) return self.axis.Position - V3(1, 0, 0) * ((x * LW - X0) * self.S) end
-function Rig:tip(x, edge) return self:at(x) + UP * (edge * R0 * self.S) end
+function Rig:edge(x, edge) return self:at(x) + UP * (edge * R0 * self.S) end
+function Rig:tip(x, edge) local p = self:edge(x, edge) return if self.M then self.M * p else p end
 function Rig:camera(sim, aspect)
+	if self.home then self:slide(clamp(sim.x, 0, 1) - (if self.finish then 0.55 * smooth(self.finish / 1.1) else 0)) end -- at the end the wand is drawn back over the ramp to be looked at
+	local cf, fov = self:eye(sim, aspect)
+	return if self.M then self.M * cf else cf, fov
+end
+function Rig:eye(sim, aspect)
 	local S = self.S
 	local wide = 2 * DIST * math.tan(rad(FOV / 2)) * aspect
 	local x = clamp(sim.x, 0, 1)
@@ -139,7 +201,7 @@ function Rig:camera(sim, aspect)
 	if self.finish then
 		local k = smooth(self.finish / 1.1)
 		look = look:Lerp(self:at(0.5) - V3(0, 0.1 * S, 0), k)
-		d, f = DIST + 1.9 * max(1, 1.6 / aspect) * k, FOV + 4 * k
+		d, f = DIST + (if self.horse then 1.3 else 1.9) * max(1, 1.6 / aspect) * k, FOV + (if self.horse then 8 else 4) * k
 	end
 	return rot + look - rot.LookVector * d * S, f
 end
@@ -169,6 +231,12 @@ function Rig:chalk(o, k)
 		self.stub.Transparency = 0
 		self.billetOn = true
 	end
+	local M = self.M or CF()
+	if self.home and not self.billetHome then
+		self.billetHome = {}
+		for _, p in self.billet do self.billetHome[p] = p.CFrame end
+	end
+	if self.billetHome then for p, cf in self.billetHome do p.CFrame = M * cf end end
 	if not k then
 		self.billetOn = false
 		for _, p in self.billet do p.Transparency = 1 end
@@ -189,7 +257,7 @@ function Rig:chalk(o, k)
 			m.set = true
 			local a, b = at(m.l, m.i), at(m.l, m.i + 1)
 			m.p.Size = V3(0.012 * S, 0.004 * S, (b - a).Magnitude + 0.006 * S)
-			m.p.CFrame = CFrame.lookAt((a + b) / 2, b, V3(0, 0, -1))
+			m.p.CFrame = M * CFrame.lookAt((a + b) / 2, b, V3(0, 0, -1))
 		end
 	end
 	local e = min(reach, 2 * (n - 1))
@@ -198,7 +266,7 @@ function Rig:chalk(o, k)
 	local i = clamp(floor(f) + 1, 1, n - 1)
 	local tip = at(l, i):Lerp(at(l, i + 1), f - (i - 1))
 	local d = V3(-0.35, -0.55, -0.75).Unit
-	self.stub.CFrame = CFrame.lookAt(tip + d * 0.1 * S, tip) * A(rad(90), 0, 0)
+	self.stub.CFrame = M * CFrame.lookAt(tip + d * 0.1 * S, tip) * A(rad(90), 0, 0)
 	self.stub.Transparency = if k >= 1 then 1 else 0
 end
 function Rig:bolt()
@@ -256,6 +324,7 @@ function Rig:draw(sim, dt, move)
 	self.clock += dt
 	table.clear(self.ps)
 	table.clear(self.cfs)
+	if self.home then self:slide(clamp(sim.x, 0, 1) - (if self.finish then 0.55 * smooth(self.finish / 1.1) else 0)) end -- at the end the wand is drawn back over the ramp to be looked at
 	-- foot: down slowly, up fast. The pole turns the wood back
 	local run = if self.finish then max(0, 1 - self.finish / 1.5) else 1
 	local pace = (sim.speed or 1) * run
@@ -266,6 +335,13 @@ function Rig:draw(sim, dt, move)
 	self.last = b
 	out.push, out.k = b < PUSH and sim.t > 0, k
 	local ang = -k * TURNS * 2 * pi
+	if self.horse then
+		if out.beat then self.turned = (self.turned or -1) + 1 end
+		local go = if b < PUSH then 0 else smooth((b - PUSH - 0.08) / (1 - PUSH - 0.16))
+		ang = -((self.turned or 0) + go) * 2 * pi / 5
+		self.grip = if b < PUSH then smooth((PUSH - b) / 0.08) * smooth(b / 0.05) else 0 -- 1 = biting
+		if sim.t == 0 then self.grip = 1 elseif self.finish then self.grip = 0 end
+	end
 	if self.finish then -- it comes to rest with the worst slip looking at you
 		local a = nil
 		for _, c in self.cracks do if c.slip then a = -c.a end end
@@ -276,6 +352,10 @@ function Rig:draw(sim, dt, move)
 	end
 	self.angle = -ang
 	local kt = A(rad(-self.down * k), 0, 0)
+	if self.horse then
+		local open = self.arm.g:GetAttribute("Open")
+		self:place(self.arm, self.arm.pivot * A(0, 0, rad(open * 0.5 * (1 - self.grip))), nil, true)
+	else
 	self:place(self.treadle, self.treadle.pivot * kt)
 	local acc = CF()
 	for i, g in self.pole do
@@ -284,6 +364,7 @@ function Rig:draw(sim, dt, move)
 	end
 	stretch(self, self.cordUp, acc * self.tipUp, self.woodUp)
 	stretch(self, self.cordDown, self.woodDown, self.treadle.pivot * kt * self.treadle.pivot:Inverse() * self.tie)
+	end
 	-- wood
 	local spin = self.axis * A(ang, 0, 0)
 	local x = sim.x
@@ -303,15 +384,16 @@ function Rig:draw(sim, dt, move)
 		local cf = spin + self:sway(sim, u) + jig
 		return if snap then snap(u, cf) else cf
 	end
-	for _, t in self.ends do self:place(t, lay(if t.left then 0 else 1)) end
+	if self.stock then for i, t in self.stock do self:place(t, lay(1) * CF(-((N + i - 0.5) / N * LW - X0) * S, 0, 0)) end
+	else for _, t in self.ends do self:place(t, lay(if t.left then 0 else 1)) end end
 	if here <= N and not self.finish then
 		local off = if sim.trick.sway then sim.trick.sway * sin(sim.t * 1.9 + x * 7 + sim.phase) else 0
 		for i = max(1, here - 2), here do self.cuts[i] = if i == here then max(0.06, sim.edge - off) else self.cuts[i] or max(0.06, sim.edge - off) end
 	elseif self.finish then for i = 1, N do self.cuts[i] = self.cuts[i] or (i <= here and self.cuts[i - 1]) or nil end end
-	local eye = self:camera(sim, 1.78)
+	local eye = self:eye(sim, 1.78)
 	if self.billetOn then
 		-- the slices wait inside the billet
-		for _, t in self.ends do self:place(t, self.axis) end
+		if self.stock then for _, t in self.stock do self:place(t, self.axis * CF(-(LW * 1.02 - X0) * S, 0, 0)) end else for _, t in self.ends do self:place(t, self.axis) end end
 		for _, s in self.slice do
 			s.up.Transparency, s.dn.Transparency = 1, 1
 			for _, n in { "Raw", "Cut", "Paper" } do for _, e in ipairs(s[n]) do e.p.Transparency = 1 end end
@@ -370,15 +452,23 @@ function Rig:draw(sim, dt, move)
 	end
 	-- the chisel leans on the rest and turns over it, as it does for a real turner
 	local jx = if self.finish then 0 else sin(self.clock * 90) * (max(0, sim.strain - 0.5) * 0.02 + (sim.hum or 0) * 0.012) * S
-	local tip = self:tip(clamp(x, 0, 1), sim.edge) + V3(jx, 0, 0)
+	local tip = self:edge(clamp(x, 0, 1), sim.edge) + V3(jx, 0, 0)
 	local away = if self.finish then smooth(self.finish / 0.6) else 0
 	tip += V3(0, 0.12, -0.95) * (away * S)
 	local rest = self.rest.pivot.Position
 	local lean = V3(tip.X - 0.17 * S, rest.Y + 0.085 * S - 0.25 * away * S, rest.Z - 0.6 * away * S)
 	local d = (lean - tip).Unit
 	local zed = (V3(0, 1, 0) - d * d.Y).Unit
-	self:place(self.tool, CFrame.fromMatrix(tip + zed * (HOLLOW * S), d:Cross(zed), d, zed))
-	out.tip, out.back = tip, d
+	if self.horse then
+		-- the knife lies across the wood, its edge towards the tip, handle in the near hand. It rocks through each stroke and lifts a hair while the wood is turned
+		local lift = (1 - self.grip) * 0.03 * S
+		local fwd = V3(-1, -0.22 - 0.1 * sin(b / PUSH * pi), 0).Unit
+		local along = (V3(0.12, 0.34, 0.93) - fwd * V3(0.12, 0.34, 0.93):Dot(fwd)).Unit
+		self:place(self.knife, CFrame.fromMatrix(tip + UP * lift + V3(0.07 * S, 0.012 * S, 0) - along * 0.12 * S, along, (-fwd):Cross(along), -fwd))
+		d = V3(0.55, 0.62, -0.55).Unit
+		zed = (V3(0, 1, 0) - d * d.Y).Unit
+	else self:place(self.tool, CFrame.fromMatrix(tip + zed * (HOLLOW * S), d:Cross(zed), d, zed)) end
+	out.tip, out.back = if self.M then self.M * tip else tip, d
 	-- shavings
 	local cutting = out.push and sim.edge < 0.965 and not sim.done and not self.finish
 	local c = self.live
@@ -388,8 +478,9 @@ function Rig:draw(sim, dt, move)
 		if sim:isPaper(x) then for _, e in ipairs(self.live.t) do e.p.Color = C3(0.93, 0.9, 0.83) end end
 	elseif c and (not cutting or c.life > (if (sim.q or 0) > 0.9 then 1.2 else 0.28)) then
 		c.on = false
-		c.pos, c.vel = c.cf.Position, V3((c.r - 0.5) * 1.6, 1.0 + c.r, -1.3 - c.r) * S
-		c.rot = c.cf.Rotation
+		local m = self.M or CF() -- from here on it belongs to the world, not to the wood
+		c.pos, c.vel = m * c.cf.Position, m.Rotation * (V3((c.r - 0.5) * 1.6, 1.0 + c.r, -1.3 - c.r) * S)
+		c.rot = m.Rotation * c.cf.Rotation
 		self.live = nil
 	end
 	out.peel = self.live and self.live.life
@@ -407,13 +498,13 @@ function Rig:draw(sim, dt, move)
 			q.pos += q.vel * dt
 			q.rot = q.rot * A(5 * dt, 3 * dt * (q.r - 0.3), 4 * dt)
 			local lz = (q.pos.Z - self.axis.Position.Z) / S
-			local ground = self.axis.Position.Y - (if lz > -0.5 then 1.13 else 4.08) * S
+			local ground = if self.home then self.home.Y - 2.58 * S else self.axis.Position.Y - (if lz > -0.5 then 1.13 else 4.08) * S
 			if q.pos.Y < ground and q.vel.Y < 0 then
 				q.still = true
 				q.pos = V3(q.pos.X, ground, q.pos.Z)
 				q.rot = A(0, q.r * 6, 0)
 			end
-			self:place(q.t, q.rot + q.pos, q.k)
+			self:place(q.t, q.rot + q.pos, q.k, true)
 		end
 	end
 	veins(self, sim)

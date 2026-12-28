@@ -5,7 +5,8 @@
 -- With a pattern (p.pattern, or p.chain from CraftChain.setup) the blank is first shown square, and that wand's outline is chalked on it (1.9 s, 1.0 s after the first time).
 -- V.result() → { score, slips } for CraftChain.result(work, "carve", ...): where the hand slipped. The slip stays on the wood where it happened.
 -- No bench in the world, or anything missing: the old CarveView, so a craft can never get stuck on this.
--- The map's attribute Tier (1..5, set by the server when the shop buys something) decides which extras stand round the lathe: 4 the rack, 5 the lamp. None = all of it.
+-- p.stage (the shop's stage, Shared/ShopGrowth) decides what there is to work on: 1 = the shaving horse and a knife; 2 = the back workshop brings the bench and the lathe; 3 = the rack; 4 on = the lamp.
+-- The map's attribute Tier (1..5 as in world/Bench.luau) overrules it. Neither = everything.
 local Theme = require("./Theme")
 local Draw = require("./Draw")
 local Sim = require("./CarveSim")
@@ -25,7 +26,7 @@ return function(area, p, kit)
 	local folder = Instance.new("Folder")
 	folder.Name = "BenchCarve"
 	folder.Parent = workspace
-	local okB, rig = pcall(Rig.bind, map, { folder = folder, color = col, step = map:GetAttribute("Tier") })
+	local okB, rig = pcall(Rig.bind, map, { folder = folder, color = col, step = map:GetAttribute("Tier") or (p.stage and ({ 1, 3, 4 })[p.stage] or p.stage and 5) or nil })
 	if not okB then
 		warn("[BenchCarve] " .. tostring(rig))
 		folder:Destroy()
@@ -116,7 +117,7 @@ return function(area, p, kit)
 	puff.Parent = dust
 	dust.Parent = folder
 
-	V.lathe = Theme.sound("lathe", { loop = true })
+	if not rig.horse then V.lathe = Theme.sound("lathe", { loop = true }) end
 	local fin, hiss, live = nil, 0, true
 	local function burst(kind, n, o)
 		local x, y = px(rig:tip(math.clamp(inner.x, 0, 1), inner.edge))
@@ -219,7 +220,7 @@ return function(area, p, kit)
 		puff.Rate = if cutting then 10 + (1 - inner.edge) * 26 else 0
 		-- the lathe's own noises: the foot, the pole, the shaving
 		if out.beat then
-			Theme.sound("step_wood", { vol = 0.3, pitch = 0.62 })
+			Theme.sound("step_wood", { vol = 0.3, pitch = if rig.horse then 1.1 else 0.62 }) -- the treadle, or the clamp biting
 			if inner.strain > 0.45 then Theme.sound("creak", { vol = 0.25 + inner.strain * 0.4, pitch = 1.1 + inner.strain * 0.3 }) end
 		end
 		if cutting then

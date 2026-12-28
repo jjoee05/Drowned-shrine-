@@ -47,7 +47,8 @@ local function run(o)
 		return i
 	end
 	local view = W.require("src/client/UI/BenchCarve")
-	W.mods["src/client/UI/CarveView"] = if o.pattern then function(a, q, k) q.pattern = o.pattern return view(a, q, k) end else view
+	W.mods["src/client/UI/CarveView"] = if o.pattern or o.stage then function(a, q, k) q.pattern, q.stage = o.pattern, o.stage return view(a, q, k) end else view
+	W.mods["src/client/UI/BenchCarve"] = W.mods["src/client/UI/CarveView"] -- the panel asks for it by its own name since the demo branch
 	W.spawn(function()
 		W.UI = scenes.boot(W, { phase = "Dawn", players = { ["1"] = { name = "Jo", coat = 1, ready = false, hp = 100, maxHp = 100, where = "Shop" } }, upgrades = {} })
 		W.fire("CraftBegin", { jobId = "j1", wood = o.wood or "oak", core = "feather", design = { rune = "leaf", handle = "cord", length = 11 }, steps = { "carve" } })
@@ -124,6 +125,11 @@ do -- slips: a clean hand leaves none worth speaking of, a heavy one gouges, a n
 	local shaky = hand(function(s) return { y = if s.t * 6 % 1 < 0.5 then 1 else -1 } end)
 	check(shaky.chatter >= 1, "a shaking hand left no chatter")
 	print("slips: chain " .. (if okc then "checked" else "not on this branch"))
+end
+for stage = 1, 4 do -- the shop as it grows: horse, lathe, rack, lamp
+	local r = run({ wood = if stage == 1 then "twig" else "oak", stage = stage, pattern = "twig" })
+	check(r.rig and (r.rig.horse == true) == (stage == 1), "stage " .. stage .. ": wrong place to carve")
+	check(r.score and math.abs(r.score - r.sim) < 0.002 and r.score > 0.6 and r.worst < 0.002, "stage " .. stage .. ": score " .. tostring(r.score) .. ", finger off by " .. r.worst)
 end
 do -- with a pattern the outline comes first, and nothing is lost by it
 	local r = run({ pattern = "acorn" })
