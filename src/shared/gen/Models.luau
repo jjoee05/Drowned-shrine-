@@ -685,7 +685,7 @@ return {
 {id="lever",bone="Root",pos={0,0.0471,-0.0121},size={0.1001,0.5743,0.089},shape="Cylinder",color="#6b6560",mat="Metal"},
 {id="knob",bone="Root",pos={0.0324,0.3746,-0.0448},size={0.1004,0.1292,0.1},shape="Ball",color="#d9a648",mat="Metal",refl=0.18}}},
 ["forge_tray"]={height=0.4,pack="forge",bones={{"Root",false,0,0,0}},pieces={
-{id="tray",bone="Root",pos={0,0.1785,0.4698},size={1,0.3402,1.0605},shape="Block",color="#4f4a48",mat="CorrodedMetal"},
+{id="tray",bone="Root",pos={0.0021,0.18,0.4698},size={0.9958,0.3373,1.0605},shape="Block",color="#4f4a48",mat="CorrodedMetal"},
 {id="pull",bone="Root",pos={0,0.1193,-0.0741},size={0.2718,0.1522,0.083},shape="Cylinder",color="#a87a36",mat="Metal",refl=0.1,shadow=false},
 {id="ash",bone="Root",pos={0,0.2557,0.4727},size={0.92,0.1665,0.9146},shape="Block",color="#a39b92",mat="Sand"},
 {id="sparks",bone="Root",pos={-0.0589,0.2674,0.2641},size={0.5226,0.0744,0.2921},shape="Ball",color="#ff5a1a",mat="Neon",shadow=false}}},
@@ -790,13 +790,13 @@ return {
 {id="heat7",bone="Root",pos={-0.0001,-0.806,0},size={0.0545,0.172,0.0545},shape="Cylinder",color="#5c5450",mat="CorrodedMetal",slot="neck"},
 {id="shaft",bone="Root",pos={0,-0.3753,0},size={0.126,0.7694,0.065},shape="Cylinder",color="#4a4848",mat="CorrodedMetal",shadow=false},
 {id="handle",bone="Root",pos={0,-0.39,0},size={0.1144,0.5,0.1144},shape="Cylinder",color="#74492f",mat="Wood"},
-{id="ferrule",bone="Root",pos={0,-0.6375,0},size={0.1084,0.095,0.1084},shape="Cylinder",color="#a87a36",mat="Metal",refl=0.1,shadow=false}}},
+{id="ferrule",bone="Root",pos={0,-0.6375,0.0016},size={0.1068,0.095,0.1051},shape="Cylinder",color="#a87a36",mat="Metal",refl=0.1,shadow=false}}},
 ["forge_iron_spark"]={height=1.9,pack="forge",bones={{"Root",false,0,0,0}},pieces={
 {id="face",bone="Root",pos={0,-1.5948,-0.2376},size={0.3803,0.2482,0.02},shape="Block",color="#c4b8ab",mat="Metal",slot="head",shadow=false},
 {id="head",bone="Root",pos={0,-1.5948,-0.1992},size={0.3871,0.2554,0.0784},shape="Block",color="#8d8278",mat="Metal",slot="head"},
 {id="rim",bone="Root",pos={0,-1.5948,-0.1945},size={0.3871,0.2554,0.069},shape="Block",color="#83786e",mat="Metal",slot="head",shadow=false},
 {id="back",bone="Root",pos={0.001,-1.5971,-0.1615},size={0.366,0.212,0.02},shape="Block",color="#6e645b",mat="CorrodedMetal",slot="head",shadow=false},
-{id="plate",bone="Root",pos={-0.0007,-1.5988,-0.1217},size={0.3466,0.22,0.1234},shape="Cylinder",color="#5c5450",mat="CorrodedMetal",slot="neck"},
+{id="plate",bone="Root",pos={-0.0007,-1.5975,-0.1217},size={0.3466,0.2174,0.1234},shape="Cylinder",color="#5c5450",mat="CorrodedMetal",slot="neck"},
 {id="heat1",bone="Root",pos={0.0003,-1.571,-0.0313},size={0.0545,0.1567,0.1375},shape="Cylinder",color="#5c5450",mat="CorrodedMetal",slot="neck"},
 {id="heat2",bone="Root",pos={0.0024,-1.4353,0.0086},size={0.053,0.1176,0.0581},shape="Cylinder",color="#5c5450",mat="CorrodedMetal",slot="neck"},
 {id="heat3",bone="Root",pos={0.0038,-1.3229,0.002},size={0.0505,0.1175,0.0553},shape="Cylinder",color="#5c5450",mat="CorrodedMetal",slot="neck"},
@@ -806,7 +806,7 @@ return {
 {id="heat7",bone="Root",pos={-0.0001,-0.806,0},size={0.0545,0.172,0.0545},shape="Cylinder",color="#5c5450",mat="CorrodedMetal",slot="neck"},
 {id="shaft",bone="Root",pos={0,-0.3753,0},size={0.126,0.7694,0.065},shape="Cylinder",color="#4a4848",mat="CorrodedMetal",shadow=false},
 {id="handle",bone="Root",pos={0,-0.39,0},size={0.1144,0.5,0.1144},shape="Cylinder",color="#74492f",mat="Wood"},
-{id="ferrule",bone="Root",pos={0,-0.6375,0},size={0.1084,0.095,0.1084},shape="Cylinder",color="#a87a36",mat="Metal",refl=0.1,shadow=false}}},
+{id="ferrule",bone="Root",pos={0,-0.6375,0.0016},size={0.1068,0.095,0.1051},shape="Cylinder",color="#a87a36",mat="Metal",refl=0.1,shadow=false}}},
 ["forge_iron_needle"]={height=1.9,pack="forge",bones={{"Root",false,0,0,0}},pieces={
 {id="face",bone="Root",pos={0,-1.62,-0.2377},size={0.3383,0.2566,0.02},shape="Block",color="#c4b8ab",mat="Metal",slot="head",shadow=false},
 {id="head",bone="Root",pos={0,-1.62,-0.1992},size={0.3451,0.2638,0.0784},shape="Block",color="#8d8278",mat="Metal",slot="head"},
@@ -822,7 +822,7 @@ return {
 {id="heat7",bone="Root",pos={-0.0001,-0.806,0},size={0.0545,0.172,0.0545},shape="Cylinder",color="#5c5450",mat="CorrodedMetal",slot="neck"},
 {id="shaft",bone="Root",pos={0,-0.3753,0},size={0.126,0.7694,0.065},shape="Cylinder",color="#4a4848",mat="CorrodedMetal",shadow=false},
 {id="handle",bone="Root",pos={0,-0.39,0},size={0.1144,0.5,0.1144},shape="Cylinder",color="#8d5f3c",mat="Wood"},
-{id="ferrule",bone="Root",pos={0,-0.6375,0},size={0.1084,0.095,0.1084},shape="Cylinder",color="#a87a36",mat="Metal",refl=0.1,shadow=false}}},
+{id="ferrule",bone="Root",pos={0,-0.6375,0.0016},size={0.1068,0.095,0.1051},shape="Cylinder",color="#a87a36",mat="Metal",refl=0.1,shadow=false}}},
 ["forge_iron_clover"]={height=1.9,pack="forge",bones={{"Root",false,0,0,0}},pieces={
 {id="face",bone="Root",pos={0,-1.6347,-0.2378},size={0.2963,0.3952,0.02},shape="Block",color="#c4b8ab",mat="Metal",slot="head",shadow=false},
 {id="head",bone="Root",pos={0,-1.6347,-0.1992},size={0.3031,0.4024,0.0784},shape="Block",color="#8d8278",mat="Metal",slot="head"},
@@ -838,7 +838,7 @@ return {
 {id="heat7",bone="Root",pos={-0.0001,-0.806,0},size={0.0545,0.172,0.0545},shape="Cylinder",color="#5c5450",mat="CorrodedMetal",slot="neck"},
 {id="shaft",bone="Root",pos={0,-0.3753,0},size={0.126,0.7694,0.065},shape="Cylinder",color="#4a4848",mat="CorrodedMetal",shadow=false},
 {id="handle",bone="Root",pos={0,-0.39,0},size={0.1144,0.5,0.1144},shape="Cylinder",color="#a0754a",mat="Wood"},
-{id="ferrule",bone="Root",pos={0,-0.6375,0},size={0.1084,0.095,0.1084},shape="Cylinder",color="#a87a36",mat="Metal",refl=0.1,shadow=false}}},
+{id="ferrule",bone="Root",pos={0,-0.6375,0.0016},size={0.1068,0.095,0.1051},shape="Cylinder",color="#a87a36",mat="Metal",refl=0.1,shadow=false}}},
 ["forge_iron_leaf"]={height=1.9,pack="forge",bones={{"Root",false,0,0,0}},pieces={
 {id="face",bone="Root",pos={0,-1.6221,-0.2377},size={0.2963,0.4204,0.02},shape="Block",color="#c4b8ab",mat="Metal",slot="head",shadow=false},
 {id="head",bone="Root",pos={0,-1.6221,-0.1992},size={0.3031,0.4276,0.0784},shape="Block",color="#8d8278",mat="Metal",slot="head"},
@@ -854,7 +854,7 @@ return {
 {id="heat7",bone="Root",pos={-0.0001,-0.806,0},size={0.0545,0.172,0.0545},shape="Cylinder",color="#5c5450",mat="CorrodedMetal",slot="neck"},
 {id="shaft",bone="Root",pos={0,-0.3753,0},size={0.126,0.7694,0.065},shape="Cylinder",color="#4a4848",mat="CorrodedMetal",shadow=false},
 {id="handle",bone="Root",pos={0,-0.39,0},size={0.1144,0.5,0.1144},shape="Cylinder",color="#8d5f3c",mat="Wood"},
-{id="ferrule",bone="Root",pos={0,-0.6375,0},size={0.1084,0.095,0.1084},shape="Cylinder",color="#a87a36",mat="Metal",refl=0.1,shadow=false}}},
+{id="ferrule",bone="Root",pos={0,-0.6375,0.0016},size={0.1068,0.095,0.1051},shape="Cylinder",color="#a87a36",mat="Metal",refl=0.1,shadow=false}}},
 ["forge_iron_grin"]={height=1.9,pack="forge",bones={{"Root",false,0,0,0}},pieces={
 {id="face",bone="Root",pos={0,-1.6641,-0.2375},size={0.3635,0.2608,0.02},shape="Block",color="#c4b8ab",mat="Metal",slot="head",shadow=false},
 {id="head",bone="Root",pos={0,-1.6641,-0.1992},size={0.3703,0.268,0.0784},shape="Block",color="#8d8278",mat="Metal",slot="head"},
@@ -870,13 +870,13 @@ return {
 {id="heat7",bone="Root",pos={-0.0001,-0.806,0},size={0.0545,0.172,0.0545},shape="Cylinder",color="#5c5450",mat="CorrodedMetal",slot="neck"},
 {id="shaft",bone="Root",pos={0,-0.3753,0},size={0.126,0.7694,0.065},shape="Cylinder",color="#4a4848",mat="CorrodedMetal",shadow=false},
 {id="handle",bone="Root",pos={-0.0003,-0.39,0},size={0.1151,0.5,0.1144},shape="Cylinder",color="#91663f",mat="Wood"},
-{id="ferrule",bone="Root",pos={0,-0.6375,0},size={0.1084,0.095,0.1084},shape="Cylinder",color="#a87a36",mat="Metal",refl=0.1,shadow=false}}},
+{id="ferrule",bone="Root",pos={0,-0.6375,0.0016},size={0.1068,0.095,0.1051},shape="Cylinder",color="#a87a36",mat="Metal",refl=0.1,shadow=false}}},
 ["forge_iron_moon"]={height=1.9,pack="forge",bones={{"Root",false,0,0,0}},pieces={
 {id="face",bone="Root",pos={0.0168,-1.62,-0.2379},size={0.2459,0.3826,0.02},shape="Block",color="#c4b8ab",mat="Metal",slot="head",shadow=false},
 {id="head",bone="Root",pos={0.0168,-1.62,-0.1992},size={0.2527,0.3898,0.0784},shape="Block",color="#8d8278",mat="Metal",slot="head"},
 {id="rim",bone="Root",pos={0.0168,-1.62,-0.1945},size={0.2527,0.3898,0.069},shape="Block",color="#83786e",mat="Metal",slot="head",shadow=false},
 {id="back",bone="Root",pos={0.0171,-1.6198,-0.1615},size={0.2334,0.3695,0.02},shape="Block",color="#6e645b",mat="CorrodedMetal",slot="head",shadow=false},
-{id="plate",bone="Root",pos={-0.0032,-1.62,-0.1218},size={0.1841,0.3498,0.1236},shape="Cylinder",color="#5c5450",mat="CorrodedMetal",slot="neck"},
+{id="plate",bone="Root",pos={-0.0045,-1.62,-0.1218},size={0.1815,0.3498,0.1236},shape="Cylinder",color="#5c5450",mat="CorrodedMetal",slot="neck"},
 {id="heat1",bone="Root",pos={0.0003,-1.571,-0.0313},size={0.0545,0.1567,0.1375},shape="Cylinder",color="#5c5450",mat="CorrodedMetal",slot="neck"},
 {id="heat2",bone="Root",pos={0.0024,-1.4353,0.0086},size={0.053,0.1176,0.0581},shape="Cylinder",color="#5c5450",mat="CorrodedMetal",slot="neck"},
 {id="heat3",bone="Root",pos={0.0038,-1.3229,0.002},size={0.0505,0.1175,0.0553},shape="Cylinder",color="#5c5450",mat="CorrodedMetal",slot="neck"},
@@ -886,7 +886,7 @@ return {
 {id="heat7",bone="Root",pos={-0.0001,-0.806,0},size={0.0545,0.172,0.0545},shape="Cylinder",color="#5c5450",mat="CorrodedMetal",slot="neck"},
 {id="shaft",bone="Root",pos={0,-0.3753,0},size={0.126,0.7694,0.065},shape="Cylinder",color="#4a4848",mat="CorrodedMetal",shadow=false},
 {id="handle",bone="Root",pos={-0.0003,-0.39,0},size={0.1151,0.5,0.1144},shape="Cylinder",color="#a0754a",mat="Wood"},
-{id="ferrule",bone="Root",pos={0,-0.6375,0},size={0.1084,0.095,0.1084},shape="Cylinder",color="#a87a36",mat="Metal",refl=0.1,shadow=false}}},
+{id="ferrule",bone="Root",pos={0,-0.6375,0.0016},size={0.1068,0.095,0.1051},shape="Cylinder",color="#a87a36",mat="Metal",refl=0.1,shadow=false}}},
 ["forge_iron_crown"]={height=1.9,pack="forge",bones={{"Root",false,0,0,0}},pieces={
 {id="face",bone="Root",pos={0,-1.6032,-0.2378},size={0.3803,0.3322,0.02},shape="Block",color="#c4b8ab",mat="Metal",slot="head",shadow=false},
 {id="head",bone="Root",pos={0,-1.6032,-0.1992},size={0.3871,0.3394,0.0784},shape="Block",color="#8d8278",mat="Metal",slot="head"},
@@ -902,7 +902,7 @@ return {
 {id="heat7",bone="Root",pos={-0.0001,-0.806,0},size={0.0545,0.172,0.0545},shape="Cylinder",color="#5c5450",mat="CorrodedMetal",slot="neck"},
 {id="shaft",bone="Root",pos={0,-0.3753,0},size={0.126,0.7694,0.065},shape="Cylinder",color="#4a4848",mat="CorrodedMetal",shadow=false},
 {id="handle",bone="Root",pos={0,-0.39,0},size={0.1144,0.5,0.1144},shape="Cylinder",color="#74492f",mat="Wood"},
-{id="ferrule",bone="Root",pos={0,-0.6375,0},size={0.1084,0.095,0.1084},shape="Cylinder",color="#a87a36",mat="Metal",refl=0.1,shadow=false}}},
+{id="ferrule",bone="Root",pos={0,-0.6375,0.0016},size={0.1068,0.095,0.1051},shape="Cylinder",color="#a87a36",mat="Metal",refl=0.1,shadow=false}}},
 ["forge_rack"]={height=4.4,pack="forge",bones={{"Root",false,0,0,0}},pieces={
 {id="oak",bone="Root",pos={0.0001,2.3325,0.0971},size={2.3609,4.665,0.9441},shape="Block",color="#9a6b45",mat="Wood"},
 {id="hooks",bone="Root",pos={0,3.1325,-0.1623},size={2.14,2.1899,0.3246},shape="Block",color="#4a4848",mat="CorrodedMetal",shadow=false}}},
@@ -915,7 +915,7 @@ return {
 {id="pot",bone="Root",pos={0.0002,0.405,-0.0334},size={0.5097,0.53,0.5806},shape="Cylinder",color="#8f6d55",mat="Concrete"},
 {id="runs",bone="Root",pos={0.0089,0.5098,-0.0464},size={0.4378,0.3009,0.5064},shape="Cylinder",color="#d9a648",mat="Metal",refl=0.15},
 {id="slag",bone="Root",pos={0.0275,0.5643,-0.006},size={0.2477,0.0237,0.3688},shape="Ball",color="#4b4038",mat="Slate",shadow=false},
-{id="trivet",bone="Root",pos={0.3037,0.1876,-0.0381},size={1.1966,0.3603,0.6033},shape="Block",color="#4a4848",mat="CorrodedMetal"}}},
+{id="trivet",bone="Root",pos={0.3007,0.1876,-0.0381},size={1.1906,0.3603,0.6033},shape="Block",color="#4a4848",mat="CorrodedMetal"}}},
 ["forge_bucket"]={height=1.3,pack="forge",bones={{"Root",false,0,0,0}},pieces={
 {id="staves",bone="Root",pos={0.0006,0.4891,-0.0004},size={1.1473,0.9781,1.16},shape="Cylinder",color="#9a7350",mat="Wood"},
 {id="floor",bone="Root",pos={0,0.08,0},size={0.88,0.04,0.88},shape="Cylinder",color="#2a1f18",mat="Wood",shadow=false},

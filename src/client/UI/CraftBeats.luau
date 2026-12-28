@@ -30,7 +30,7 @@ function Beats.play(o)
 	end
 	if o.station and o.station.beat then
 		local ok, taken = pcall(o.station.beat, o.id, o.hints or {}, leave)
-		if ok and taken then return leave end
+		if ok and taken then return if type(taken) == "function" then taken else leave end -- a station may hand back its own "next press" (furnace: first press plunges, the next one skips)
 	end
 	local cx, cy, len = o.w / 2, o.h * 0.5, math.min(1150, o.w * 0.66)
 	f = box(o.area, cx, cy, 1, 1, { z = 6, name = "Beat" })

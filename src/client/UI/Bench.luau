@@ -9,7 +9,7 @@ local Beats = require("./CraftBeats")
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Chain, Link = require(Shared.CraftChain), require(Shared.CraftLink)
 local C, F, box, text = Theme.C, Theme.F, Theme.box, Theme.text
-local views = { carve = require("./CarveView"), core = require("./CoreView"), bind = require("./ForgeBind"), flick = require("./FlickView") }
+local views = { carve = require("./BenchCarve"), core = require("./CoreView"), bind = require("./ForgeBind"), flick = require("./FlickView") }
 local order = { "carve", "core", "bind", "flick" }
 local titles = { carve = "Carve", core = "Core", bind = "Bind", flick = "Flick" }
 local taught = {} -- per visit
@@ -366,7 +366,12 @@ return function(ui, job)
 		local sc = V.sim:score()
 		p.scores[id] = math.floor(sc * 1000 + 0.5) / 1000
 		local before = #work.marks
-		Chain.result(work, id, Link.result(log, id, p.scores[id], V.sim, V.slips))
+		local slips = V.slips
+		if slips == nil and type(V.result) == "function" then -- the live lathe and the furnace report through V.result()
+			local okR, r = pcall(V.result)
+			if okR and type(r) == "table" then slips = r.slips end
+		end
+		Chain.result(work, id, Link.result(log, id, p.scores[id], V.sim, slips))
 		busy = os.clock()
 		task.delay(0.45, function()
 			if not root.Parent then return end
