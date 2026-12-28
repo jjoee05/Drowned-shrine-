@@ -16,17 +16,12 @@ def fetch(id, to):
         import gzip
         b = urllib.request.urlopen(r["location"], timeout=60).read(); b = gzip.decompress(b) if b[:2] == b"\x1f\x8b" else b
         open(to, "wb").write(b); print("got", to, len(b), b[:16]); print(subprocess.run(["../bin/lune", "run", "tools/pack_lab/read", to], capture_output=True, text=True))
-subprocess.run([sys.executable, "tools/pack_lab/glb.py", "squares.glb"], check=True)
-g = upload("squares.glb", "Model", "model/gltf-binary", "SurfaceSquares"); print("GLB MODEL", g)
-if g:
-    time.sleep(20); fetch(g, "squares.rbxm")
-    ask("""local m = game:GetService("InsertService"):LoadAsset(%d) local out = {} for _, d in m:GetDescendants() do table.insert(out, d.ClassName .. ":" .. d.Name) end return table.concat(out, " ")""" % g)
-T = state["textures"]
-r = ask("""local A = game:GetService("AssetService")
-local function img(id) return Content.fromObject(A:CreateEditableImageAsync(Content.fromUri("rbxassetid://" .. id))) end
-local ok, sa = pcall(function() return A:CreateSurfaceAppearanceAsync({ ColorMap = img(%d), NormalMap = img(%d), RoughnessMap = img(%d) }) end)
-if not ok then return "surface: " .. tostring(sa) end
-local m = Instance.new("Model") m.Name = "Baked" sa.Name = "wood" sa.Parent = m
-local ok2, a, b = pcall(function() return A:CreateAssetAsync(m, Enum.AssetType.Model, { CreatorId = %s, CreatorType = Enum.AssetCreatorType.User, Name = "Baked surface", Description = "The Crooked Wand" }) end)
-return "surface ok", tostring(ok2), tostring(a), tostring(b)""" % (T["wood_c"]["id"], T["wood_n"]["id"], T["wood_r"]["id"], state["userId"]))
-if r and len(r) > 3 and str(r[3]).isdigit(): fetch(int(r[3]), "baked.rbxm")
+def read(id, to): # a script may not read TexturePack, but a serialised copy holds it
+    r = ask("""local m = game:GetService("InsertService"):LoadAsset(%d)
+local ok, b = pcall(function() return game:GetService("SerializationService"):SerializeInstancesAsync(m:GetChildren()) end)
+if not ok then return "no", tostring(b) end
+return "yes", buffer.tostring(game:GetService("EncodingService"):Base64Encode(b))""" % id)
+    if r and r[0] == "yes":
+        import base64; open(to, "wb").write(base64.b64decode(r[1])); q = subprocess.run(["../bin/lune", "run", "tools/pack_lab/read", to], capture_output=True, text=True); print("READ", id); print(q.stdout, q.stderr)
+read(118300177756864, "squares.rbxm")
+read(127729765783067, "baked.rbxm")
