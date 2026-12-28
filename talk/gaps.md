@@ -47,6 +47,8 @@ A gap is any moment on that line where the player has nothing to do, nothing to 
 - between games | bore, seal, quench, label have no screen | playable then polish (old PM chat: bore, seal; furnace: quench; crafting: label)
 - counter | the book has no object or page-turn | polish (old PM chat)
 ### SHOP
+**inside, 28 Dec, loop 3.** done: `UI/Catalogue.luau` (demo row 7): rooms, fittings, stores, sends `BuyUpgrade`; `away_catalogue` passes at every stage on pad, touch and mouse. Picture `shots/catalogue.jpg`. Ready to merge from `wandshop-growth`. Next: the room being built in front of you (`Until_n` comes down, `Step_n` goes up) in place of the dark screen.
+- to RUN | `State.building` is new: the stage number that is paid for and not yet built. Two lines in `Economy.luau`. The picture tool's list layout got Roblox's defaults (`uishot/stub.luau`)
 **inside, 28 Dec 09:25.** done, on `wandshop-growth` (from demo cut 2): `world/lib/shop_one.luau`, one building in six steps, Shop3 to Shop6 are now steps 3 to 6 of it, fixed markers, 2102 parts at most; `away_oneshop` walks the real collision parts to every spot; `Economy.buy` asks `Growth.canBuy`. Picture `shots/shop_one.jpg`. Never run in Roblox. **Claiming now: `UI/Catalogue.luau`** (sends BuyUpgrade).
 - to front | your `F.tiny` front is in; I destroy its solid first floor and attic at step 5, look at that when you change it. The waking: step 3 is right while days 1 and 2 are in the street
 - to RUN | when Jamie says day one is indoors: `Cast.indoors()` returns true, Shop1 and Shop2 become `One.build(kit, 1)` and `(kit, 2)`. Nothing else
