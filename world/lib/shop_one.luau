@@ -1,0 +1,321 @@
+--!nocheck
+-- THE ONE SHOP. One building in six steps; each step only ADDS rooms (and takes down what was boarding them up). Owner: shop. Plain version: walls, floors, stairs, furniture, light, every spot proven
+-- reachable by tools/tests/away_oneshop.luau. Layout approved by Jamie 28 Dec 08:28 (tools/drafts/shop_inside, branch wandshop-cover-shop). Order follows the story: see src/shared/ShopGrowth.luau.
+--   One.build(kit, step)   step 1 Front Shop, 2 Workshop, 3 Long Hall, 4 Vault, 5 Upstairs, 6 Crown
+-- Door, Till, Customer, Queue1-3, Bell, Stock1-6 stand at the same place in every step. +X = left hand of somebody entering; door on z = 0.
+-- Everything of step n is in the group Step_n; what comes down when step n opens is in Until_n (so the building of a room can be shown).
+local S, F = require("./shop_lib"), require("./shop_front")
+local One = {}
+local C, NC = S.C, S.NC
+One.UP, One.TOP, One.CELLAR = 13.8, 27.6, -12.9
+local UP, TOP, LOW = One.UP, One.TOP, One.CELLAR
+-- {x, y, z, lookX, lookZ, from step, to step}
+One.marks = {
+	Door = { { -8, 0, 1.6, -6, 14 } }, Till = { { 1, 0, 17.6, 1, 0 } }, Customer = { { 1, 0, 10.2, 1, 20 } }, Queue1 = { { -2.6, 0, 9.2, 1, 13 } }, Queue2 = { { -5.9, 0, 7.9, -2, 10 } }, Queue3 = { { -8.6, 0, 5.6, -4, 9 } },
+	HollowSpot = { { -2.2, 0, 10.4, 1, 17 } }, AmbroseSpot = { { 8.2, 0, 8, 2, 12 } }, CertSpot = { { 1, 3.5, 14.3, 1, 20 } }, Catalogue = { { 5.6, 3.5, 14.6, 5.6, 20 } }, PaperSpot = { { -8, 0.15, 2.8, -8, 12 } }, Bell = { { -5.2, 8, 1.6, -5.2, 12 } },
+	Stock1 = { { -1.7, 3.55, 13.4, -1.7, 0 } }, Stock2 = { { -0.7, 3.55, 13.4, -0.7, 0 } }, Stock3 = { { 0.3, 3.55, 13.4, 0.3, 0 } }, Stock4 = { { 2, 3.4, 0.2, 2, 10 } }, Stock5 = { { 5, 3.4, 0.2, 5, 10 } }, Stock6 = { { 8, 3.4, 0.2, 8, 10 } },
+	SpawnShop1 = { { -8, 0, 17, 0, 8 } }, SpawnShop2 = { { -8, 0, 13.4, 0, 8 } }, SpawnShop3 = { { -4, 0, 18.4, 0, 8 } }, SpawnShop4 = { { 3.6, 0, 19, 0, 8 } },
+	Bench = { { -11.2, 0, 19.8, -11.2, 30, 1, 1 }, { -9.2, 0, 32, -14, 32, 2 } }, Bench2 = { { -7.3, 0, 19.8, -7.3, 30, 1, 1 }, { -1.6, 0, 33.6, 3, 33.6, 2 } }, Bench3 = { { -3.4, 0, 19.6, -3.4, 30, 1, 1 }, { -8, 0, 40.2, -8, 50, 2 } },
+	Bench4 = { { -10.6, 0, 16.4, -14, 16.4, 1, 1 }, { 11.2, 0, 29.8, 11.2, 46, 2 } }, NightDoor = { { -0.6, 0, 43.4, -0.6, 50, 2 } },
+	Hall = { { 29.5, 0, 24, 29.5, 0, 3 } }, Mirror = { { 40.6, 4.5, 14, 30, 14, 3 } }, MirrorSpot = { { 35.6, 0, 14, 42, 14, 3 } }, Vault = { { -7.6, LOW, 15.6, 2, 18, 4 } },
+	FittingRoom = { { 33, 0, 36, 24, 30, 4, 4 }, { 8.6, UP, 3.2, 0, 8, 5 } }, Records = { { -6.8, UP, 6, -6.8, 0, 5 } },
+	Raid1 = { { -8, 0, 3.6, 0, 14, 4 } }, Raid2 = { { 25.5, 0, 6.6, 29.5, 26, 4 } }, Raid3 = { { -0.6, 0, 42.6, -6, 24, 4 } }, Raid4 = { { 36, 0, 40, 20, 12, 4, 4 }, { -6, UP, 9.6, 0, 20, 5 } },
+	Balcony1 = { { 18.2, UP, 30, 30, 25, 6 } }, Balcony2 = { { 40.8, UP, 28, 30, 25, 6 } }, Balcony3 = { { 18, TOP, 20, 30, 25, 6 } }, Balcony4 = { { 41, TOP, 24, 30, 25, 6 } }, FinaleHollow = { { 29.5, 0, 12.4, 29.5, 30, 6 } }, Skeleton = { { 29.5, 36, 25, 29.5, 0, 6 } },
+}
+function One.markers(step)
+	local out = {}
+	for n, l in One.marks do for _, m in l do if step >= (m[6] or 1) and step <= (m[7] or 6) then out[n] = m end end end
+	return out
+end
+One.stair = { x = 10.3, z = 19.6, r = 4 }
+One.hallStair = { x = 38, z = 11.2, r = 4.7 }
+function One.build(kit, step)
+	local V, CF, A, r, pick = kit.V, kit.CF, kit.A, kit.r, kit.pick
+	-- ── tools ───────────────────────────────────────────────────────────────────────────────────────────────
+	local function add(n, fn) if step >= n then kit:group("Step_" .. n, fn) end end
+	local function untilStep(n, from, fn) if step < n and step >= from then kit:group("Until_" .. n, fn) end end
+	local function b(x0, x1, y0, y1, z0, z1, mat, col, o) return kit:box(CF((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), V(x1 - x0, y1 - y0, z1 - z0), mat, col, o) end
+	local function flip(hs, m, s) local l = {} for _, h in hs or {} do table.insert(l, s > 0 and { h[1] - m, h[2] - m, h[3], h[4] } or { m - h[2], m - h[1], h[3], h[4] }) end return l end
+	local function wx(z, x0, x1, y0, y1, th, holes, mat, col) S.wall(kit, CF((x0 + x1) / 2, y0, z), x1 - x0, y1 - y0, th, flip(holes, (x0 + x1) / 2, 1), mat, col) end -- hole = {from, to, low, high}, heights above y0
+	local function wz(x, z0, z1, y0, y1, th, holes, mat, col) S.wall(kit, CF(x, y0, (z0 + z1) / 2) * A(0, 90, 0), z1 - z0, y1 - y0, th, flip(holes, (z0 + z1) / 2, -1), mat, col) end
+	local function beam(p, q, w, h, col, o) S.beam(kit, V(p[1], p[2], p[3]), V(q[1], q[2], q[3]), w, h, "Wood", col or C.dark, o or NC) end
+	local function prop(n, x, y, z, ry, s, solid) -- solid = {w, h, d}
+		kit:prop(n, CF(x, y, z) * A(0, ry or 0, 0), nil, s)
+		if solid then kit:solid(CF(x, y + solid[2] / 2, z) * A(0, ry or 0, 0), V(solid[1], solid[2], solid[3])) end
+	end
+	local BAYS = { "shop_bay_a", "shop_bay_b" }
+	local function bay(x, y, z, ry, n) kit:prop(n or pick(BAYS), CF(x, y, z) * A(0, ry, 0)) kit:solid(CF(x, y + 5.6, z) * A(0, ry, 0) * CF(0, 0, -0.8), V(8.3, 11.2, 2)) end
+	local function lamp(x, y, z, bri, range, shadow) kit:prop("lantern_hang", CF(x, y, z)) kit:light(CF(x, y - 2.4, z), { brightness = bri or 1.1, range = range or 20, shadow = shadow }) end
+	local function boards(x0, x1, y, z0, z1, cols, o) local n = math.max(1, math.floor((x1 - x0) / 2.4 + 0.5)) for i = 0, n - 1 do b(x0 + (x1 - x0) * i / n, x0 + (x1 - x0) * (i + 1) / n, y - 0.5, y, z0, z1, "WoodPlanks", pick(cols), o) end end
+	local function rail(x0, z0, x1, z1, y)
+		local L = math.sqrt((x1 - x0) ^ 2 + (z1 - z0) ^ 2)
+		local n = math.max(1, math.floor(L / 4 + 0.5))
+		local yaw = math.deg(math.atan2(-(z1 - z0), x1 - x0))
+		for i = 0, n - 1 do
+			local k = (i + 0.5) / n
+			kit:prop("shop_rail_short", CF(x0 + (x1 - x0) * k, y, z0 + (z1 - z0) * k) * A(0, yaw, 0), nil, L / n / 4)
+		end
+		kit:solid(CF((x0 + x1) / 2, y + 1.8, (z0 + z1) / 2) * A(0, yaw, 0), V(L, 3.6, 0.4))
+	end
+	-- winding stair: treads you can stand on, a rail on the outside, open at the first tread
+	local function spiral(c, y0, y1, a0, sweep, cap)
+		local n = math.floor((y1 - y0) / 0.92 + 0.5)
+		local dy, da = (y1 - y0) / n, sweep / n
+		kit:post(CF(c.x, (y0 + y1 + cap) / 2, c.z), 0.8, y1 - y0 + cap, "Wood", C.dark)
+		local last
+		for i = 1, n do
+			local a, y = math.rad(a0 + da * (i - 0.5)), y0 + dy * i
+			local at = CF(c.x + math.cos(a) * c.r * 0.53, y - 0.16, c.z + math.sin(a) * c.r * 0.53) * A(0, -math.deg(a), 0)
+			kit:box(at, V(c.r * 0.94, 0.32, 2 * c.r * math.sin(math.rad(math.abs(da) / 2 + 1.5))), "WoodPlanks", i % 2 == 0 and "#6b4a30" or "#624329")
+			local p = { c.x + math.cos(a) * (c.r - 0.15), y, c.z + math.sin(a) * (c.r - 0.15) }
+			kit:post(CF(p[1], y + 1.5, p[3]), 0.14, 3, "Metal", C.iron, NC)
+			local h = { p[1], y + 3.05, p[3] }
+			if last then beam(last, h, 0.3, 0.22) end
+			last = h
+		end
+	end
+	local PL, OAKS, DARKS = "#c2a87c", { "#7a5636", "#8a6442", "#6f4c30" }, { "#4a3020", "#3f2a1d", "#553826" }
+	local st, hs = One.stair, One.hallStair
+	local wellX, wellZ = { st.x - st.r - 0.2, 14.5 }, { st.z - st.r - 0.2, st.z + st.r + 0.2 }
+
+	-- ══ 1 THE FRONT SHOP ═══════════════════════════════════════════════════════════════════════════════════════
+	add(1, function()
+		F.tiny(kit, false)
+		F.west(kit, -15)
+		boards(-14.5, wellX[1], 0, 0.6, 24, { "#6b4830", "#5d3d28", "#744f35" })
+		boards(wellX[1], 14.5, 0, 0.6, wellZ[1], { "#6b4830", "#5d3d28" })
+		wz(-14.75, 0, 24.8, 0, 13.2, 0.5, {}, "Plaster", PL)
+		wz(14.75, 0, 24.8, 0, 13.2, 0.5, { { 9.3, 14.9, 0, 10 } }, "Plaster", PL)
+		wx(24.4, -15, 15, 0, 13.2, 0.8, { { -10.8, -5.2, 0, 10 } }, "Plaster", PL)
+		for _, z in { 9, 15.2 } do b(14, 15.2, 0, 10.5, z - 0.35, z + 0.35, "Wood", C.walnut) end
+		b(14, 15.2, 10, 10.8, 8.6, 15.6, "Wood", C.walnut)
+		for _, x in { -11.1, -4.9 } do b(x - 0.35, x + 0.35, 0, 10.5, 23.7, 25, "Wood", C.walnut) end
+		b(-11.5, -4.5, 10, 10.8, 23.7, 25, "Wood", C.walnut)
+		for _, z in { 1.8, 6.6 } do b(-14.4, 14.4, 11.8, 12.8, z - 0.4, z + 0.4, "Wood", C.walnut, NC) end
+		b(-14.4, 14.4, 11.4, 12.9, 11.7, 12.8, "Wood", C.walnut, NC)
+		b(-14.5, 14.5, 13.2, 13.35, 0.8, 12.3, "WoodPlanks", C.oak, { shadow = false })
+		for x = -12, 12, 4 do b(x - 0.25, x + 0.25, 12.7, 13.2, 1, 12, "Wood", C.oak, NC) end
+		-- panelling
+		for _, q in { { 14.35, 15.6, 24 }, { 14.35, 1, 2 } } do b(q[1], 14.5, 0, 3.8, q[2], q[3], "Wood", C.green, NC) end
+		-- the counter, for good
+		prop("counter_carved", 1, 0, 14, 0, 1, { 12.4, 3.4, 2.7 })
+		for _, x in { -5.9, 7.9 } do prop("column_carved", x, 0, 14, 0, 0.96) kit:solid(CF(x, 6, 14), V(1.2, 12, 1.2)) end
+		kit:prop("till", CF(3.9, 3.4, 14.2) * A(0, 180, 0)) kit:prop("ledger", CF(1, 3.42, 14.5) * A(0, 170, 0), nil, 0.9) kit:prop("quill_ink", CF(2.3, 3.42, 14.6)) kit:prop("scales", CF(-3.8, 3.42, 14), nil, 0.85)
+		kit:prop("wand_cushion", CF(-0.7, 3.42, 13.4)) kit:prop("candle_cluster", CF(5.6, 3.42, 13.6), nil, 0.9)
+		prop("stool", 3.2, 0, 16.4)
+		bay(-2.2, 0, 23.8, 0, "shop_bay_slim") bay(2.6, 0, 23.8, 0, "shop_bay_slim")
+		for i = 0, 1 do bay(-14.3, 0, 7.6 + i * 8.6, -90) end
+		kit:prop("ladder_rail", CF(-12.3, 0, 10) * A(0, -90, 0))
+		-- the hearth, under the front's own chimney
+		for _, z in { 2.9, 8.1 } do b(12.3, 14.5, 0, 5.6, z - 0.65, z + 0.65, "Limestone", "#8b8478") end
+		b(11.8, 14.5, 5.6, 6.4, 1.9, 9, "Wood", C.walnut)
+		b(12.9, 14.5, 6.4, 13.2, 2.6, 8.4, "Brick", "#7a4f3f")
+		b(14.2, 14.5, 0, 5.6, 3.5, 7.5, "Brick", "#2a1f1b")
+		b(11.2, 14.5, 0, 0.25, 2.2, 8.8, "Slate", "#6f675b")
+		for i = -1, 1 do kit:cyl(CF(13.3, 0.7 + math.abs(i) * 0.1, 5.5 + i * 0.5) * A(0, 80 + i * 12, 0), 0.5, 2.4, "Wood", "#3a2a20", NC) end
+		b(12.9, 13.7, 0.5, 0.75, 4.6, 6.4, "Neon", "#d2501a", NC)
+		kit:tag("HearthFire", kit:light(CF(12.4, 2, 5.5), { color = "#ff8a3a", brightness = 2, range = 22, shadow = true, name = "HearthFire" }))
+		kit:prop("clock_wall", CF(12.8, 9.6, 5.5) * A(0, 90, 0), nil, 1.1) kit:prop("teapot_set", CF(13, 6.4, 7) * A(0, 90, 0), nil, 0.8)
+		prop("armchair", 10.6, 0, 9.6, 30, 0.95)
+		prop("table_round", 7.9, 0, 4.4, 0, 0.6) kit:prop("mug", CF(7.9, 1.82, 4.4)) kit:prop("shop_rug", CF(1, 0.02, 8.2))
+		-- the bay: three wands on show, to the street and to the queue
+		b(-0.4, 10.4, 2.85, 3, -2.2, 1.5, "Wood", C.green)
+		for i, w in { "wand_a", "wand_g", "wand_c" } do kit:prop("wand_cushion", CF(-1 + i * 3, 3, -0.9)) kit:prop(w, CF(-1 + i * 3, 3.4, 0.2), nil, 0.7) end
+		kit:prop("coat_stand", CF(-13.2, 0, 2.1), nil, 0.9) kit:prop("umbrella_stand", CF(-11.6, 0, 1.9), nil, 0.8)
+		-- Hollow's wall: his certificates hang where the counter faces them. On the first morning, a nail and a frame
+		kit:prop("certificate_frame", CF(-13, 6.4, 24) * A(0, 0, 0), nil, 0.9)
+		kit:prop("picture_frame", CF(8.4, 6, 23.9)) -- Wilhelmina
+		lamp(1, 12.4, 13, 1.5, 24, true) lamp(-7, 12.6, 6.6, 1.1, 20) lamp(-9.6, 12.8, 15.5, 1, 18) lamp(6.4, 12.6, 4, 0.8, 16)
+		spiral(st, 0, UP, -100, -300, 2.6)
+	end)
+	untilStep(2, 1, function() -- the first bench stands against a boarded arch
+		for i = 0, 8 do kit:box(CF(-8, 0.75 + i * 1.08, 24 - (i % 2) * 0.12) * A(0, 0, r(-4, 4)), V(6.3, 0.9, 0.16), "WoodPlanks", pick({ "#77684f", "#8a7a62", "#6c5f4a" }), { collide = false }) end
+		b(-10.8, -5.2, 0, 10, 24.4, 24.8, "SmoothPlastic", "#0e0b0a")
+		prop("workbench", -11, 0, 22.3, 0, 0.85, { 6.4, 3, 2.6 }) prop("table_round", -6.4, 0, 22.4, 0, 0.8, { 3, 3, 3 }) prop("stove", -3.4, 0, 21.9, 0, 0.8, { 2.4, 5, 2.4 })
+	end)
+	untilStep(3, 1, function() for y = 0, 9 do b(14.6, 14.9, y, y + 0.96, 9.3 + (y % 2) * 0.05, 14.9, "Brick", pick({ "#7a4f3f", "#6d4537", "#855845" })) end end)
+	untilStep(4, 1, function() b(wellX[1], 14.5, -0.35, 0, wellZ[1], wellZ[2], "DiamondPlate", "#3a3634") kit:light(CF(st.x - 1.5, -3, st.z - 1.5), { color = "#7a4b9c", brightness = 0.8, range = 9 }) end)
+	untilStep(5, 1, function()
+		b(-14.5, 14.5, 13.2, 13.35, 12.3, 24.2, "WoodPlanks", C.oak, { shadow = false })
+		b(-14.4, 14.4, 11.8, 12.8, 17.8, 18.6, "Wood", C.walnut, NC)
+		for i = 0, 5 do kit:box(CF(st.x, 13.05, 16.2 + i * 1.3) * A(0, r(-4, 4), 0), V(8.4, 0.14, 1), "WoodPlanks", pick({ "#77684f", "#8a7a62" }), NC) end
+	end)
+	-- the roof behind the front's own, before the upstairs
+	untilStep(5, 1, function() F.rear(kit, -15, 15, 12, 24.8, 13.5, { pitch = 26 }) end)
+
+	-- ══ 2 THE BACK WORKSHOP ════════════════════════════════════════════════════════════════════════════════════
+	add(2, function()
+		for x = 0, 5 do for z = 0, 3 do b(-14.5 + x * 4.83, -9.67 + x * 4.83, -0.5, r(-0.02, 0.02), 24 + z * 5.4, 29.4 + z * 5.4, "Slate", pick({ "#6f675b", "#7a7265", "#645d52" })) end end
+		wz(-14.75, 24.8, 46, 0, 10.5, 0.5, {}, "Brick", "#7a5a4a")
+		wz(14.75, 24.8, 46, 0, 10.5, 0.5, { { 36, 41, 0, 8.6 } }, "Brick", "#7a5a4a")
+		wx(46, -15, 15, 0, 10.5, 0.8, { { -2.6, 1.4, 0, 7.6 }, { 2.8, 7.4, 3.6, 8.8 } }, "Brick", "#7a5a4a")
+		b(-2.6, 1.4, 0, 7.6, 45.8, 46.1, "WoodPlanks", "#5d4a34")
+		S.leaded(kit, CF(5.1, 3.6, 46) * A(0, 180, 0), 4.6, 5.2, 2, { step = 1.5 })
+		for _, s in { -1, 1 } do
+			kit:box(CF(0, 13.4, 35.4 + s * 5.5) * A(s * 29, 0, 0), V(30.4, 0.3, 12.6), "WoodPlanks", "#6b4a30")
+			kit:box(CF(0, 13.75, 35.4 + s * 5.5) * A(s * 29, 0, 0), V(31, 0.3, 13), "RoofShingles", "#6b4a3a")
+		end
+		for i = 0, 5 do local x = -13.8 + i * 5.52 beam({ x, 10.5, 25 }, { x, 16.1, 35.4 }, 0.5, 0.7) beam({ x, 16.1, 35.4 }, { x, 10.5, 45.8 }, 0.5, 0.7) beam({ x, 10.4, 25 }, { x, 10.4, 45.8 }, 0.6, 0.8) end
+		for _, x in { -14.7, 14.7 } do kit:wedge(CF(x, 13.2, 30.1), V(0.5, 5.6, 10.6), "Brick", "#7a5a4a") kit:wedge(CF(x, 13.2, 40.7) * A(0, 180, 0), V(0.5, 5.6, 10.6), "Brick", "#7a5a4a") end
+		-- the fire stands at the end of the line from the street door
+		prop("forge_plain", -8, 0, 43.6, 0, 1.3, { 6, 9, 3.6 })
+		b(-9.6, -6.4, 9.6, 19, 43.8, 45.6, "Brick", "#6d4537")
+		kit:light(CF(-8, 3, 41), { color = "#ff8a3a", brightness = 2.2, range = 22, shadow = true })
+		for _, n in { "bench_plain_bench", "bench_plain_lathe", "bench_plain_rack", "bench_plain_lamp" } do kit:prop(n, CF(-12.4, 0, 32) * A(0, -90, 0)) end
+		kit:solid(CF(-12.6, 2, 32), V(3.4, 4, 9.6))
+		prop("table_round", 2.4, 0, 33.6, 0, 1.4, { 5, 4, 5 })
+		kit:prop("jar_samples", CF(1.2, 4.2, 34.2)) kit:prop("wandbox_open", CF(3.4, 4.2, 32.8) * A(0, 30, 0)) kit:prop("candle_cluster", CF(2.4, 4.2, 33.6)) kit:prop("potion_rack", CF(3, 4.2, 34.8))
+		for i = 0, 2 do kit:cyl(CF(11.2, 4.6, 45.4 - i * 0.05) * A(0, 90, 0), 4.6 - i * 1.5, 0.12, "Wood", i % 2 == 0 and "#8a2f2c" or "#e6d6ae", NC) end
+		b(8.4, 14, 0, 8.4, 45.4, 45.6, "WoodPlanks", "#4a3a2c")
+		rail(8, 32, 8, 43.6, 0)
+		for i = 0, 11 do kit:cyl(CF(1 + (i % 4) * 1.5, 0.8 + math.floor(i / 4) * 1.5, 26.5) * A(0, 90, 0), 0.6, 3.2, "Wood", pick({ "#7a5c40", "#5c4632", "#8a6a48" }), NC) end
+		for _, x in { 0, 3.3, 6.6 } do b(x - 0.2, x + 0.2, 0, 6, 25, 28, "Wood", C.walnut, NC) end
+		kit:solid(CF(3.3, 3, 26.5), V(7, 6, 3.4))
+		prop("barrel", 6.6, 0, 41.8, 0, 0.95, { 2, 3, 2 }) prop("sack", 5.4, 0, 44.4) prop("barrel_wands", -13, 0, 26.6, 0, 1, { 2, 3, 2 })
+		lamp(-9.8, 10, 31.6, 1.2, 20) lamp(2.4, 10, 33.6, 1.3, 20, true) lamp(11, 10, 30.4, 1, 18) lamp(-3.4, 10, 40, 0.9, 16)
+	end)
+	untilStep(3, 2, function() b(14.6, 14.9, 0, 8.6, 36, 41, "WoodPlanks", "#5d4a34") end)
+	if step < 3 then F.yard(kit, 15) end
+
+	-- ══ 3 THE LONG HALL ════════════════════════════════════════════════════════════════════════════════════════
+	local G0, G1, Z0, Z1 = 15.2, 43.4, 3.4, 45.6
+	local eave = step >= 6 and 43.5 or 15
+	local WALL = "#4a382b"
+	add(3, function()
+		boards(G0, G1, 0, Z0, Z1, DARKS)
+		b(14.4, 15.4, -0.5, 0.02, 9.3, 14.9, "Limestone", "#7d766a") b(14.4, 15.4, -0.5, 0.02, 36, 41, "Limestone", "#7d766a") -- thresholds
+		-- the walls stop at a low roof now; the crown carries them up
+		local east, tall = {}, step >= 6
+		for i = 0, 4 do table.insert(east, { 5.6 + i * 8.2, 10.8 + i * 8.2, 3.6, 11.6 }) end
+		wz(43.8, 3, 46, 0, 15, 0.8, east, "WoodPlanks", WALL)
+		wx(3, 15, 44.2, 0, 15, 0.8, { { 21, 38, 3.2, tall and 15 or 12.6 } }, "WoodPlanks", WALL)
+		wx(46, 15, 44.2, 0, 15, 0.8, { { 25, 34, 4, 11.6 } }, "WoodPlanks", WALL)
+		wz(15.2, 24.8, 46, 10.5, 15, 0.4, {}, "WoodPlanks", WALL)
+		wz(15.2, 3, 24.8, 13.2, 15, 0.4, {}, "WoodPlanks", WALL)
+		for _, h in east do S.leaded(kit, CF(43.8, 3.6, (h[1] + h[2]) / 2) * A(0, -90, 0), 5.2, 8, 2, { step = 1.9, frame = "#3a2c24" }) end
+		S.leaded(kit, CF(29.5, 4, 46) * A(0, 180, 0), 9, 7.6, 3, { step = 1.9, frame = "#3a2c24" })
+		if not tall then S.leaded(kit, CF(29.5, 3.2, 3), 17, 9.4, 5, { step = 1.9, frame = "#3a2c24" }) end
+		-- a compass let into the floor: the clear middle where, one night, it will all be settled
+		kit:cyl(CF(29.5, 0.03, 25) * A(0, 0, 90), 14.4, 0.08, "Wood", "#2a1c14", NC) kit:cyl(CF(29.5, 0.06, 25) * A(0, 0, 90), 13.6, 0.08, "Wood", "#6b4a30", NC)
+		for i = 0, 7 do kit:box(CF(29.5, 0.11, 25) * A(0, i * 45, 0) * CF(0, 0, -(i % 2 == 0 and 3.3 or 2)), V(0.55, 0.05, i % 2 == 0 and 6.4 or 3.8), "Metal", C.brass, NC) end
+		for _, z in { 20.4, 29, 37.6 } do bay(15.6, 0, z, -90, z == 37.6 and "shop_bay_slim" or nil) end
+		for _, x in { 20.6, 38.6 } do bay(x, 0, 45.4, 0) end
+		prop("grandfather_clock", 42.6, 0, 27.4, 90, 1.05, { 2.6, 9.6, 1.8 }) prop("display_case", 23.6, 0, 9.6, 0, 1, { 5.2, 4.5, 2.4 }) prop("statue_founder", 29.5, 0, 6.4, 180, 0.72, { 2.6, 7, 2.6 })
+		prop("table_round", 40, 0, 35.8, 0, 1, { 3.6, 3, 3.6 }) kit:prop("globe", CF(40, 3, 35.8)) kit:prop("armchair", CF(39.6, 0, 40) * A(0, 130, 0)) kit:prop("shop_rug", CF(24.6, 0.04, 14.5) * A(0, 90, 0))
+		-- the tall mirror, with a recess behind it: something needs room to stand there
+		b(42.2, 42.6, 0.6, 8.6, 11.9, 16.1, "Wood", C.walnut) b(42.1, 42.2, 1, 8.2, 12.3, 15.7, "Glass", "#a9bccd", { refl = 0.6, name = "MirrorGlass" })
+		for _, z in { 19, 27.6, 36.2 } do for _, x in { 20.6, 38.4 } do prop("column_carved", x, 0, z, 0, 1.08) kit:solid(CF(x, 6.5, z), V(1.5, 13, 1.5)) kit:prop("candle_cluster", CF(x + (x < 30 and 1.3 or -1.3), 7.3, z), nil, 0.8) b(x + (x < 30 and 0.5 or -1.9), x + (x < 30 and 1.9 or -0.5), 7, 7.25, z - 0.4, z + 0.4, "Metal", C.iron, NC) end end
+		kit:light(CF(22.6, 8.6, 23), { brightness = 1.1, range = 22, color = "#ffb870" }) kit:light(CF(36.4, 8.6, 32), { brightness = 1.1, range = 22, color = "#ffb870" })
+		lamp(29.5, 13, 41.6, 1, 20) lamp(18.6, 12.8, 12, 1.1, 20) lamp(35.6, 12.8, 14, 1.2, 20, true)
+	end)
+	untilStep(6, 3, function()
+		b(G0, 44.2, 14.6, 15, 3, 46, "WoodPlanks", "#3f2d22")
+		for z = 6, 44, 6.2 do b(15.4, 43.4, 13.4, 14.6, z - 0.4, z + 0.4, "Wood", "#2f221b", NC) end
+		for _, s in { -1, 1 } do kit:wedge(CF(29.6 + s * 7.3, 18, 24.5) * A(0, -90 * s, 0), V(43.6, 6, 14.6), "Slate", "#4b4a52", { collide = false }) end
+		kit:prop("chandelier", CF(29.5, 14.4, 25), nil, 1.1) kit:light(CF(29.5, 8.8, 25), { brightness = 1.8, range = 30, shadow = true })
+	end)
+
+	-- ══ 4 THE VAULT ════════════════════════════════════════════════════════════════════════════════════════════
+	add(4, function()
+		local ST = { "#6a645b", "#5d584f", "#746d62" }
+		spiral(st, LOW, 0, 220, -300, 0)
+		-- the landing where the way up and the way down meet
+		b(st.x - 1.6, st.x + 2.4, -0.4, 0, wellZ[1], wellZ[1] + 1.5, "WoodPlanks", "#5d3d28")
+		rail(wellX[1], wellZ[1] + 0.2, wellX[1], wellZ[2], 0) rail(wellX[1], wellZ[1], st.x - 1.9, wellZ[1], 0)
+		b(-14.5, 14.5, LOW - 0.6, LOW, 6.8, 24.4, "Cobblestone", "#5a554d")
+		b(-15, 15, LOW, -0.6, 24.2, 24.8, "Slate", ST[1]) b(-15, 0.8, LOW, -0.6, 6.4, 7, "Slate", ST[2]) b(-15, -14.4, LOW, -0.6, 6.4, 24.6, "Slate", ST[3]) b(14.4, 15, LOW, -0.6, 11.6, 24.6, "Slate", ST[2]) b(0.6, 15, LOW, -0.6, 11.4, 12, "Slate", ST[1])
+		wz(0.2, 6.6, 24.4, LOW, -0.6, 1.3, { { 14.6, 20.6, 0, 7.6 } }, "Slate", "#6a645b")
+		for _, z in { 14.4, 20.8 } do b(-0.7, 1.1, LOW, LOW + 8, z - 0.4, z + 0.4, "CorrodedMetal", "#5a4a3a") end b(-0.7, 1.1, LOW + 7.6, LOW + 8.4, 14, 21.2, "CorrodedMetal", "#5a4a3a")
+		kit:prop("vault_door", CF(1.4, LOW, 23) * A(0, 90, 0), nil, 0.62)
+		for i = 0, 6 do
+			local t = math.rad(-108 + i * 36)
+			local x, z = -7.6 - math.cos(t) * 4.9, 15.6 + math.sin(t) * 5.6
+			kit:post(CF(x, LOW + 1.5, z), 1.5, 3, "Limestone", "#8b8478") kit:post(CF(x, LOW + 3.08, z), 1.5, 0.16, "Metal", C.brass, NC)
+			kit:marker("Plinth" .. (i + 1), CF(x, LOW + 3.2, z))
+		end
+		bay(-14, LOW, 15.6, -90, "shop_bay_slim") prop("treasure_pile", -3, LOW, 9.6, 0, 0.7) prop("crate", 3.2, LOW, 13.6, 10, 1, { 2, 2, 2 }) prop("barrel", 5.8, LOW, 13.4, 0, 1, { 2, 3, 2 }) kit:prop("shop_rug", CF(-7.6, LOW + 0.02, 15.6) * A(0, 90, 0), nil, 0.62)
+		for x = -13, -2, 3.6 do for _, s in { -1, 1 } do beam({ x, LOW + 7, 15.6 + s * 8.4 }, { x, -1, 15.6 }, 0.8, 0.7, "#7d766a") end end
+		lamp(-7.6, -2.2, 15.6, 1.4, 22, true) lamp(5, -2.4, 18.4, 1.1, 20) kit:light(CF(st.x, -4, st.z - 3), { brightness = 0.8, range = 12, color = "#ffb870" })
+		b(0.8, wellX[1], -1, -0.52, 12, 24.2, "WoodPlanks", "#4a3323", { shadow = false })
+	end)
+
+	-- ══ 5 UPSTAIRS ═════════════════════════════════════════════════════════════════════════════════════════════
+	local VO = { -10.6, 5.6, 12.8, 20.4 } -- the hole over the counter
+	add(5, function()
+		-- the front's first floor and attic are solid blocks: hollow them out
+		for _, d in kit.model:GetDescendants() do
+			if d:IsA("BasePart") and d.Material.Name == "Plaster" then
+				local z, y = d.Size, d.CFrame.Position.Y
+				if y > 13.3 and z.X > 28 and z.Z > 5 then d:Destroy() end
+			end
+		end
+		boards(-14.5, 14.5, UP, -1.2, VO[3], OAKS)
+		boards(-14.5, VO[1], UP, VO[3], 24, OAKS) boards(VO[1], VO[2], UP, VO[4], 24, OAKS) b(VO[2], wellX[1], UP - 0.5, UP, VO[3], 24, "WoodPlanks", OAKS[1]) b(wellX[1], 14.5, UP - 0.5, UP, VO[3], wellZ[1], "WoodPlanks", OAKS[2])
+		b(11, 14.5, UP - 0.5, UP, wellZ[1], wellZ[1] + 2, "WoodPlanks", OAKS[1]) -- the last stair steps off here
+		local wins = {}
+		for _, x in { -10.8, -3.6, 3.6, 10.8 } do table.insert(wins, { x - 1.6, x + 1.6, 1.9, 6.5 }) end
+		wx(-1.3, -15, 15, 13.2, 21.2, 0.5, wins, "Plaster", PL)
+		wz(-14.75, -1.5, 24.8, 13.2, 21.2, 0.5, {}, "Plaster", PL) wz(14.75, -1.5, 24.8, 13.2, 21.2, 0.5, { { 9.3, 14.9, 0.6, 7.6 } }, "Plaster", PL)
+		wx(24.4, -15, 15, 13.2, 21.2, 0.8, { { -6.4, 4.4, 4.2, 8 } }, "Plaster", PL)
+		-- a gable over the counter, with the great north window
+		for _, s in { -1, 1 } do
+			kit:box(CF(s * 7.4, 25.5, 18.4) * A(0, 0, -s * 29.5), V(17.6, 0.3, 13.2), "WoodPlanks", "#6b4a30", { collide = false }) kit:box(CF(s * 7.4, 25.9, 18.4) * A(0, 0, -s * 29.5), V(18.2, 0.3, 13.8), "RoofShingles", "#6b4a3a", { collide = false })
+			kit:wedge(CF(s * 9.9, 24.1, 24.4) * A(0, -90 * s, 0), V(0.8, 5.8, 10.2), "Plaster", PL)
+		end
+		S.leaded(kit, CF(-1, 17.4, 24.4) * A(0, 180, 0), 10.6, 10.4, 4, { step = 1.5, frame = "#3a2c24" })
+		for _, z in { 13, 17.2, 21.4 } do beam({ -14.4, 21.4, z }, { 14.4, 21.4, z }, 0.6, 0.9) for _, s in { -1, 1 } do beam({ s * 14.4, 21.2, z }, { 0, 29.6, z }, 0.5, 0.7) end end
+		for _, q in { { VO[1], VO[3], VO[2], VO[3] }, { VO[1], VO[3], VO[1], VO[4] }, { VO[1], VO[4], VO[2], VO[4] }, { VO[2], VO[3], VO[2], VO[4] }, { wellX[1], wellZ[1], wellX[1], wellZ[2] }, { wellX[1], wellZ[1], 10.4, wellZ[1] } } do rail(q[1], q[2], q[3], q[4], UP) end
+		kit:prop("chandelier", CF(-2.5, 21.2, 16.6), nil, 1.1) kit:light(CF(-2.5, 15.6, 16.6), { brightness = 1.8, range = 26, shadow = true })
+		-- fitting room
+		kit:cyl(CF(8.6, UP + 0.15, 3.2) * A(0, 0, 90), 6.2, 0.3, "Wood", C.walnut) kit:cyl(CF(8.6, UP + 0.32, 3.2) * A(0, 0, 90), 5.2, 0.06, "Fabric", C.velvet, NC)
+		for i = 0, 11 do local a = math.rad(-30 + i * 20) kit:box(CF(8.6 + math.cos(a) * 4, UP + 3.4, 3.2 - math.sin(a) * 3.8) * A(0, math.deg(a) + 90, 0), V(1.2, 6.8, 0.3), "Fabric", i % 2 == 0 and "#7c1526" or "#681220", { collide = false }) end
+		kit:cyl(CF(8.6, UP + 7, 3.2) * A(0, 0, 90), 8.6, 0.25, "Metal", C.brass, NC)
+		prop("cash_desk", -6.8, UP, 3, 180, 0.9, { 4.4, 4, 2.6 }) kit:prop("records_book", CF(-6.8, UP + 3.2, 3.2)) kit:prop("chair", CF(-6.8, UP, 0.8))
+		for i = 0, 1 do bay(-14.3, UP, 4 + i * 8.6, -90, "shop_bay_low") end
+		kit:prop("silver_bell", CF(-3.6, UP, 23), nil, 1.2) prop("workbench", -5, UP, 23, 0, 0.5) kit:prop("shop_rug", CF(-6.4, UP + 0.02, 8.6), nil, 0.9)
+		lamp(-7, 21, 6.4, 1.1, 20) lamp(9, 21, 9, 1.1, 20) lamp(10.3, 21, 14, 0.8, 16)
+	end)
+	untilStep(6, 5, function() b(14.6, 14.9, UP, 20.8, 9.3, 14.9, "WoodPlanks", "#5d4a34") end) -- a door on to nothing, until there is a balcony
+
+	-- ══ 6 THE CROWN ════════════════════════════════════════════════════════════════════════════════════════════
+	add(6, function()
+		-- the same walls, carried up
+		local up1, up2 = {}, {}
+		for i = 0, 4 do table.insert(up1, { 5.6 + i * 8.2, 10.8 + i * 8.2, 2.6, 11.4 }) table.insert(up2, { 5.8 + i * 8.2, 10.6 + i * 8.2, 17.6, 24.6 }) end
+		wz(43.8, 3, 46, 15, 43.5, 0.8, { table.unpack(up1) }, "WoodPlanks", WALL)
+		wx(3, 15, 44.2, 15, 43.5, 0.8, { { 21, 38, 0, 13.4 } }, "WoodPlanks", WALL)
+		wx(46, 15, 44.2, 15, 43.5, 0.8, { { 25, 34, 2.4, 12 } }, "WoodPlanks", WALL)
+		wz(15.2, 3, 46, 21.2, 43.5, 0.4, {}, "WoodPlanks", WALL) wz(15.2, 24.8, 46, 15, 21.2, 0.4, {}, "WoodPlanks", WALL)
+		S.leaded(kit, CF(29.5, 3.2, 3), 17, 25.2, 5, { step = 2.4, frame = "#3a2c24", transom = 0.8 })
+		for _, h in up1 do S.leaded(kit, CF(43.8, 17.6, (h[1] + h[2]) / 2) * A(0, -90, 0), 5.2, 8.8, 2, { step = 2.2, frame = "#3a2c24" }) end
+		S.leaded(kit, CF(29.5, 17.4, 46) * A(0, 180, 0), 9, 9.6, 3, { step = 2.2, frame = "#3a2c24" })
+		-- first balcony, level with the upstairs
+		local BX, BE, BN = 20.6, 38.4, 40.8
+		boards(14.6, BX, UP, 7.6, Z1, DARKS) boards(BE, G1, UP, 17.8, Z1, DARKS) boards(BX, BE, UP, BN, Z1, DARKS) b(35.6, G1, UP - 0.5, UP, hs.z + hs.r + 0.1, 17.8, "WoodPlanks", DARKS[1])
+		rail(BX, 7.6, BX, BN, UP) rail(BX, BN, BE, BN, UP) rail(BE, 18.2, BE, BN, UP) rail(15.4, 7.6, BX, 7.6, UP) rail(35.6, 16.2, 35.6, 17.8, UP) rail(35.6, 17.9, BE, 17.9, UP)
+		-- second balcony
+		boards(15.4, 20, TOP, 3.4, Z1, DARKS) boards(39, G1, TOP, 16.2, Z1, DARKS) boards(20, 39, TOP, 40, Z1, DARKS) b(36.6, 41.6, TOP - 0.5, TOP, 15.4, 16.2, "WoodPlanks", DARKS[1]) b(36.6, 39, TOP - 0.5, TOP, 16.2, 17.8, "WoodPlanks", DARKS[1])
+		rail(20, 3.6, 20, 40, TOP) rail(20, 40, 39, 40, TOP) rail(39, 18, 39, 40, TOP) rail(36.6, 17.9, 39, 17.9, TOP) rail(36.6, 16.4, 36.6, 17.8, TOP)
+		for _, x in { 20.6, 38.4 } do for _, z in { 19, 27.6, 36.2 } do kit:post(CF(x, UP + 6.7, z), 0.8, 13.4, "Wood", "#2f221b") end end
+		spiral(hs, 0, UP, 150, 300, 0) spiral(hs, UP, TOP, 90, 350, 3)
+		for _, z in { 22, 30.6, 39 } do bay(15.6, UP, z, -90, "shop_bay_far") bay(15.6, TOP, z, -90, "shop_bay_far") end bay(15.6, TOP, 9, -90, "shop_bay_far")
+		for _, x in { 20, 39 } do bay(x, UP, 45.4, 0, "shop_bay_far") bay(x, TOP, 45.4, 0, "shop_bay_far") end
+		kit:prop("ladder_rail", CF(17.5, 0, 24.6) * A(0, -90, 0)) kit:prop("ladder_rail", CF(17.5, TOP, 26) * A(0, -90, 0))
+		-- the roof on its trusses, with a glass lantern in it
+		for _, s in { -1, 1 } do
+			kit:box(CF(29.5 + s * 10.9, 46.1, 24.5) * A(0, 0, -s * 38), V(9.4, 0.4, 43.6), "WoodPlanks", "#3a2a20", { collide = false }) kit:box(CF(29.5 + s * 10.9, 46.6, 24.5) * A(0, 0, -s * 38), V(10, 0.4, 44.6), "Slate", "#4b4a52", { collide = false })
+			for _, q in { { 8.6, 10.4 }, { 40.4, 11.4 } } do kit:box(CF(29.5 + s * 3.7, 51.7, q[1]) * A(0, 0, -s * 38), V(9.4, 0.5, q[2]), "Slate", "#4b4a52", { collide = false }) end
+			kit:box(CF(29.5 + s * 3.7, 51.7, 24.3) * A(0, 0, -s * 38), V(9.4, 0.12, 21), "Glass", "#8fa8d8", { trans = 0.55, collide = false, shadow = false })
+			for i = 0, 7 do kit:box(CF(29.5 + s * 3.7, 51.6, 13.8 + i * 3) * A(0, 0, -s * 38), V(9.4, 0.3, 0.2), "Metal", C.iron, NC) end
+			for _, z in { 3, 46 } do kit:wedge(CF(29.5 + s * 7.3, 49.2, z) * A(0, -90 * s, 0), V(0.8, 11.4, 14.6), "WoodPlanks", WALL) end
+		end
+		for z = 6, 44, 6.4 do for _, s in { -1, 1 } do beam({ 29.5 + s * 14, 43.4, z }, { 29.5, 54.4, z }, 0.6, 0.9, "#2f221b") beam({ 29.5 + s * 13.8, 38.6, z }, { 29.5 + s * 7.6, 48, z }, 0.6, 0.7, "#2f221b") end beam({ 15.6, 43.5, z }, { 43.4, 43.5, z }, 0.6, 1, "#2f221b") end
+		kit:prop("dragon_skeleton", CF(29.5, 36, 25) * A(0, 14, 0), nil, 0.5)
+		kit:prop("chandelier", CF(29.5, 27, 25), nil, 1.9) kit:post(CF(29.5, 35, 25), 0.12, 16, "Metal", C.iron, NC) kit:light(CF(29.5, 18, 25), { brightness = 2.4, range = 42, shadow = true })
+		kit:light(CF(29.5, 46, 24), { color = C.dusk, brightness = 1.4, range = 40 })
+		lamp(18.2, 26.6, 26, 1.1, 22) lamp(41, 26.6, 26, 1, 22) lamp(29.5, 26.6, 43, 1, 20) lamp(18, 39, 24, 1, 22) lamp(41, 39, 30, 1, 22)
+	end)
+	for n, m in One.markers(step) do kit:marker(n, kit.look(V(m[1], m[2], m[3]), V(m[4], m[2], m[5]))) end
+	return kit.model
+end
+return One

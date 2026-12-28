@@ -4,6 +4,7 @@ local Shared = game:GetService("ReplicatedStorage").Shared
 local Net = require(Shared.Net)
 local Actor = require(Shared.Actor)
 local Items = require(Shared.Items)
+local Growth = require(Shared.ShopGrowth)
 local Balance = require(Shared.Balance)
 local WandMath = require(Shared.WandMath)
 local Certificate = require(Shared.Story.Certificate)
@@ -171,6 +172,11 @@ function Economy.buy(p: Player, id: any): boolean
 	if id == "stage" then
 		local cost = Economy.nextStageCost()
 		if not cost or Economy.pendingStage then return false end
+		local ok, why = Growth.canBuy(D, Items.stages) -- the story finds the room first (Shared/ShopGrowth), then coins build it
+		if not ok and why == "hidden" then
+			deny(p, "room_hidden", Growth.next(D, Items.stages).say)
+			return false
+		end
 		if D.coins < cost then
 			deny(p, "too_dear", "Not enough coins yet.")
 			return false
