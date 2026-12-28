@@ -204,7 +204,8 @@ function Bots.add(w, team, name, o)
 				elseif stock() < 5 then craftOne(false) end
 			elseif s.phase == "Closing" then
 				task.wait(1.5)
-				if b.lead() and b.seen.Certificate and b.state.phase == "Closing" then
+				if b.lead() and b.seen.Certificate and b.state.phase == "Closing" and b.shopped ~= s.day then
+					b.shopped = s.day -- one trip an evening: it used to go again on every pass and never saved a coin
 					local nextS = Items.stages[s.stage + 1]
 					if nextS and s.coins >= nextS.cost then
 						send("BuyUpgrade", "stage")
