@@ -25,6 +25,13 @@ Home team keeps: people, creatures (all models + animations, dragon, unicorn, se
 - Mission modules follow the ctx contract in MODULES.md. Creature anim names are documented at the top of src/client/Anim/<name>.luau; if one you need is missing, ask the lead in talk and use the closest meanwhile.
 - No secrets, no external asset ids, no Harry Potter anything. New sounds: list the names and descriptions you need in talk; the home sound designer makes them.
 - Done = report in `docs/reports/<section>.md`: what exists, how it was checked, three critique loops (what was worst, what changed), debts, what the lead must wire up.
+## If a chat runs out of usage
+Any chat can stop without warning, so nobody's work may exist only in their own chat.
+- Push at least every 15 minutes, even unfinished. Keep `docs/handover/<section>.md` current on your branch: done, half-done, next three steps, known bugs.
+- A section with no push for 45 minutes and no "still here" line in talk is **free**. Whoever takes it writes "taking over <section>" in talk, continues on the SAME branch from the handover note, and does not start again.
+- If the first owner comes back they read talk first; if someone took over, they pick another section.
+- If a whole team stops, the other team carries on with the remaining sections in table order. The home team's order: core loop, UI, controls, shops, people, missions, creatures, audio, props.
+
 ## Tools
 Get Rojo 7.8.1, Lune 0.11.2, luau-lsp 1.71.0 and globalTypes.d.luau into `../bin` next to the clone (URLs in .github/workflows/deploy.yml; luau-lsp: github.com/JohnnyMorganz/luau-lsp/releases/download/1.71.0/luau-lsp-linux.zip or -x86_64.zip),
 `npm ci`, `mkdir -p build/maps`, `../bin/lune run world/lib/character`, `node art/build.mjs`, `../bin/lune run world/build <Name>`, `node tools/render.mjs …` (look at your work), `tools/check.sh <filter>`.
