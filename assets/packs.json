@@ -1,7 +1,177 @@
 {
+ "bench_0.glb": {
+  "hash": "bda82b1404775d62a2be32a6204a6abb02046d37",
+  "pieces": 60,
+  "mb": 0.96
+ },
+ "bench_1.glb": {
+  "hash": "54128ddb02ed165aafd4ccf03367a788cc55557b",
+  "pieces": 60,
+  "mb": 0.9
+ },
+ "bench_2.glb": {
+  "hash": "07259e17bd6794c10b0c29d394a8e01270dffe29",
+  "pieces": 60,
+  "mb": 0.82
+ },
+ "bench_3.glb": {
+  "hash": "5da88a50864929388a6bbe4a1d995f5295ff4d8f",
+  "pieces": 60,
+  "mb": 1.41
+ },
+ "bench_4.glb": {
+  "hash": "ebabc75f40bc277c2839e8978617f9dc1b8e9302",
+  "pieces": 8,
+  "mb": 0.26
+ },
+ "core_0.glb": {
+  "hash": "4c03391cd9e06a1c2dd6991448ff56d65a944b54",
+  "pieces": 43,
+  "mb": 1.52
+ },
+ "creatures_0.glb": {
+  "hash": "15e7719d20a6b5824df46e18b3d4fd5affa8567c",
+  "pieces": 60,
+  "mb": 2.39
+ },
+ "creatures_1.glb": {
+  "hash": "68089e5f9c4be32e0e2de6a926a79ed53002afea",
+  "pieces": 60,
+  "mb": 1.05
+ },
+ "creatures_2.glb": {
+  "hash": "cdca32968cde207a6269905178891c229b8902f0",
+  "pieces": 39,
+  "mb": 0.45
+ },
+ "forge_0.glb": {
+  "hash": "fa610f8e1f5ad5ba4a40c750cec34d47dc1457cb",
+  "pieces": 60,
+  "mb": 2.88
+ },
+ "forge_1.glb": {
+  "hash": "17858716d6232bca1519952e93379e845df57670",
+  "pieces": 60,
+  "mb": 1.24
+ },
+ "forge_2.glb": {
+  "hash": "287d1607bee469431902cd2db5d7095515baf5ae",
+  "pieces": 60,
+  "mb": 0.4
+ },
+ "forge_3.glb": {
+  "hash": "103f45de6145bab9650531500c060b5704591fca",
+  "pieces": 25,
+  "mb": 0.51
+ },
+ "front_0.glb": {
+  "hash": "ca8555f555f61e301798b962b4d0fb67c4bd2cea",
+  "pieces": 33,
+  "mb": 7.47
+ },
+ "frontb_0.glb": {
+  "hash": "6850d71ecdd4c0fd78f79ce0ceceed9d8861c8e0",
+  "pieces": 25,
+  "mb": 9.25
+ },
+ "frontc_0.glb": {
+  "hash": "10566358511d422e097c4f5637d89701c6d6337a",
+  "pieces": 60,
+  "mb": 6.95
+ },
+ "frontc_1.glb": {
+  "hash": "173e53bbf1b157fc77276308ab68863bc8ac5f57",
+  "pieces": 5,
+  "mb": 0.25
+ },
+ "nature_0.glb": {
+  "hash": "acd73386bf3359e71ee0f07cf4b2768b56fb6f78",
+  "pieces": 60,
+  "mb": 2.57
+ },
+ "nature_1.glb": {
+  "hash": "5b048a5299112fe64281d7f6b0481fffbe486182",
+  "pieces": 60,
+  "mb": 1.75
+ },
+ "nature_2.glb": {
+  "hash": "b5376c2912cf00738debfad37dcab0a63a25836a",
+  "pieces": 22,
+  "mb": 1.74
+ },
+ "people_0.glb": {
+  "hash": "187dc2897c6f727718d231a0a1536751efab8442",
+  "pieces": 60,
+  "mb": 1.02
+ },
+ "people_1.glb": {
+  "hash": "7d775daf2562e2e37ad0f8d3c101f231660f9c31",
+  "pieces": 60,
+  "mb": 1.08
+ },
+ "people_2.glb": {
+  "hash": "7cde40c05c53b6d30a66735462bd8f85ea274262",
+  "pieces": 60,
+  "mb": 0.62
+ },
+ "people_3.glb": {
+  "hash": "a840c664dad726ea6946bd6317f1ee7d9380322a",
+  "pieces": 57,
+  "mb": 0.5
+ },
  "props_0.glb": {
-  "hash": "3d8d695e05c1834df467115fb5f6c4aa9ac32fc1",
-  "pieces": 3,
-  "mb": 0.05
+  "hash": "b7731218f7e6a7f60ee70926226e65d02a1d55af",
+  "pieces": 60,
+  "mb": 1.13
+ },
+ "props_1.glb": {
+  "hash": "e32491cec78a5c39c93d221b47567fb3d52f9527",
+  "pieces": 60,
+  "mb": 1.32
+ },
+ "props_2.glb": {
+  "hash": "549f6e126c531dfd3281ac10173da8a33d9ba63c",
+  "pieces": 60,
+  "mb": 1.48
+ },
+ "props_3.glb": {
+  "hash": "a147a89f48c092af192b8be73f1972fcc51d94d4",
+  "pieces": 60,
+  "mb": 1.49
+ },
+ "props_4.glb": {
+  "hash": "deccc60000d2dbe2ba11fd2efb29c193a3d02de1",
+  "pieces": 49,
+  "mb": 1.36
+ },
+ "shop_0.glb": {
+  "hash": "bfbe1b82a6e1c47d04de642b65cbaa11793d275c",
+  "pieces": 60,
+  "mb": 2.19
+ },
+ "shop_1.glb": {
+  "hash": "e374cdcaebf083d78bfad736c2a0a10034c9455b",
+  "pieces": 60,
+  "mb": 3.39
+ },
+ "shop_2.glb": {
+  "hash": "d5fb6b02adcb0d64de49886751475de91f6a720d",
+  "pieces": 60,
+  "mb": 1.84
+ },
+ "shop_3.glb": {
+  "hash": "60cc05e1986780e6a2f59771587bace2e8893929",
+  "pieces": 5,
+  "mb": 0.09
+ },
+ "still_0.glb": {
+  "hash": "955910a21ca927e250f46babf76b7dc0cd884835",
+  "pieces": 39,
+  "mb": 3.29
+ },
+ "wandfine_0.glb": {
+  "hash": "3495de6d8e94b5f584642cff3291611bae479ce2",
+  "pieces": 48,
+  "mb": 5.11
  }
 }
