@@ -21,6 +21,7 @@ local Players = require("./Players")
 local Economy = require("./Economy")
 local Cast = require("./Cast")
 local Crafting = require("./Crafting")
+local InspectStage = require("./InspectStage")
 local Patterns = require("./Patterns")
 local Customers = require("./Customers")
 local Night = require("./Night")
@@ -63,7 +64,10 @@ local function dress()
 	local shop = Cast.shop()
 	for i = 1, 4 do
 		hook("craft", if i == 1 then "Bench" else "Bench" .. i, shop, { action = "Make a wand", object = "Bench" }, function(p)
-			if not Crafting.joinAny(p) and not Crafting.busy(p) then Net.fire(p, "Open", "Craft", {}) end
+			if not Crafting.joinAny(p) and not Crafting.busy(p) then
+				InspectStage.want() -- the close-up stages come in while the wand is being chosen
+				Net.fire(p, "Open", "Craft", {})
+			end
 		end)
 	end
 	hook("bell", "Bell", shop, { action = "Open the shop", object = "Bell" }, function(p) Game.ready(p, true) end)

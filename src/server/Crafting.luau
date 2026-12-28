@@ -11,6 +11,7 @@ local Signal = require(Shared.Signal)
 local State = require("./State")
 local Players = require("./Players")
 local Economy = require("./Economy")
+local InspectStage = require("./InspectStage")
 local Cast = require("./Cast")
 local Patterns = require("./Patterns")
 local Crafting = {}
@@ -47,6 +48,7 @@ local function rest(p) if Players.isUp(p) then p:SetAttribute("Anim", "idle") en
 local function drop(j, refund)
 	if jobs[j.id] ~= j then return end
 	jobs[j.id] = nil
+	InspectStage.release()
 	if refund then for id, n in j.cost do Economy.give(id, n) end end
 	for _, p in j.crew do rest(p) end
 	publish()
@@ -54,6 +56,7 @@ end
 local function finish(j)
 	if jobs[j.id] ~= j then return end
 	jobs[j.id] = nil
+	InspectStage.release()
 	for _, p in j.crew do rest(p) end
 	local tutorial = State.data.day == 1 and State.data.flags.firstMade ~= true
 	local scores = {}
@@ -176,6 +179,7 @@ local function start(p, d)
 	serial += 1
 	local j = { id = "j" .. serial, uid = Players.uid(p), makerName = p.DisplayName, crew = { p }, roles = { [Players.uid(p)] = {} }, done = {}, scores = {}, design = design, cost = cost, coop = d.coop == true and #Players.list() > 1, lobby = true, at = workspace:GetServerTimeNow(), t0 = os.clock() }
 	jobs[j.id] = j
+	InspectStage.hold() -- the close-up stages stay in the world while a wand is being made
 	-- everybody makes it: whoever is on their feet gets a step, wherever they are standing
 	if #Players.list() > 1 then
 		for _, q in Players.list() do if q ~= p and #j.crew < 4 and Players.isUp(q) and not Crafting.busy(q) then

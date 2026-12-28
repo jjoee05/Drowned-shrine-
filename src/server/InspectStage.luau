@@ -1,23 +1,68 @@
 --!strict
--- Keeps the close-up stages in the world: the maker's board (world/Inspect.luau, for client/WandInspect.luau), the binding furnace (world/Forge.luau) and the carving
--- bench (world/Bench.luau) when they exist. Owner: away team. In the server boot list after "Maps".
--- They are scenery far from every map: they never unload, cost nothing while nobody looks at them, and hold no game state.
+-- The close-up stages: the maker's board (world/Inspect.luau), the binding furnace (world/Forge.luau), the carving bench (world/Bench.luau) and the threading
+-- desk (world/CoreBench.luau). Owner: away team. In the server boot list after "Maps".
+-- They are the most detailed things in the game and are built at four times life size, so they are NOT kept in the world all the time any more (28 Dec: a phone
+-- standing in shop 1 was carrying all four from the first second). The maker's board stays, because the journal opens it with no word to the server. The three
+-- crafting stages come into the world when somebody opens the workbench or a job starts, and go again a minute after the last job ends.
+--   InspectStage.want()      somebody is about to craft: bring the crafting stages in (does nothing if they are in)
+--   InspectStage.hold()      a job has started: bring them in and keep them
+--   InspectStage.release()   a job has ended
+--   InspectStage.loaded()    are the crafting stages in the world
 local ServerStorage = game:GetService("ServerStorage")
 local Maps = require("./Maps")
 local Meshes = require("./Meshes")
 local InspectStage = {}
 InspectStage.stages = { "Inspect", "Forge", "Bench", "CoreBench" }
-function InspectStage.start()
+InspectStage.always = { Inspect = true } :: { [string]: boolean }
+InspectStage.linger = 60 -- seconds the crafting stages stay after the last job, so a second wand straight away does not wait for them
+local holds, last, up = 0, 0, false
+local function bring(name: string)
+	local store = ServerStorage:FindFirstChild("Maps")
+	if not (store and store:FindFirstChild(name)) or Maps.get(name) then return end
+	local m = Maps.load(name)
+	if m then
+		pcall(function() (m :: any).ModelStreamingMode = Enum.ModelStreamingMode.Persistent end) -- with streaming on, players far away must still get it
+	end
+end
+function InspectStage.want()
+	last = os.clock()
+	if up then return end
+	up = true
 	task.spawn(function()
 		Meshes.wait(20) -- a map copied before the mesh packs are here keeps its placeholder blocks for good
-		local store = ServerStorage:FindFirstChild("Maps")
 		for _, name in InspectStage.stages do
-			if store and store:FindFirstChild(name) then
-				local m = Maps.load(name)
-				if m then
-					pcall(function() (m :: any).ModelStreamingMode = Enum.ModelStreamingMode.Persistent end) -- with streaming on, players far away must still get it
-				end
-			end
+			if up and not InspectStage.always[name] then bring(name) end
+		end
+	end)
+end
+function InspectStage.hold()
+	holds += 1
+	InspectStage.want()
+end
+function InspectStage.release()
+	holds = math.max(0, holds - 1)
+	last = os.clock()
+end
+function InspectStage.loaded(): boolean return up end
+function InspectStage.sweep() -- put the crafting stages away if nobody has needed them for a while. Called every few seconds; tests call it directly
+	if not up or holds > 0 or os.clock() - last < InspectStage.linger then return false end
+	up = false
+	for _, name in InspectStage.stages do
+		if not InspectStage.always[name] then Maps.unload(name) end
+	end
+	return true
+end
+function InspectStage.start()
+	task.spawn(function()
+		Meshes.wait(20)
+		for _, name in InspectStage.stages do
+			if InspectStage.always[name] then bring(name) end
+		end
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(10)
+			InspectStage.sweep()
 		end
 	end)
 end
