@@ -5,7 +5,7 @@
 - Wood: Square, Round, Rough, Finished, and Live (64 slices, chalk line, bark, knots, cracks) which shows whatever CarveSim does.
 - Models: `bench_room`, `bench_top`, `bench_lathe`, `bench_work`, `bench_tools`, `bench_horse`; helpers `bench_lib`.
 - `bench_shop.mjs`: the cheap version for the shop floor, `bench_plain_horse/_bench/_lathe/_rack/_lamp`, in studs. Place all five at the same CFrame. About 8,000 triangles together.
-- Triangles: 88,224 as built, 20,600 at the start; about 91,500 while Live is showing. Largest mesh piece 3,276. 247 visible parts, 2 lights.
+- Triangles: 89,474 as built; more while Live is showing (not counted since the new slices). Largest mesh piece 3,276. 247 visible parts, 2 lights.
 ## Checked
 - All maps build. Every mover was moved by the header's formulas from the attributes alone and looked at (`moved_by_formula.jpg`), except the wedge on the left and the knife, twig and candle.
 - Live wood was driven by the real CarveSim for oak, birch and heartwood (`CARVE="oak,0.55"`).
@@ -15,12 +15,15 @@
 - **For the lead, one line** in `src/client/UI/Bench.luau`: `carve = require("./BenchCarve")`.
 - Optional: set attribute `Tier` on `workspace.Bench` (3 lathe only, 4 with rack, 5 with lamp) when the shop grows. Without it everything shows.
 - Test: `tools/tests/away_benchcarve.luau` (ten woods, pad, keys, touch opening, kindling, no bench, all put back). Pictures of any moment: `tools/bench_pose.sh out.jpg oak,0.45`.
+- **Chain (28 Dec 09:10):** give the view `pattern` or `chain` and the chosen wand's outline is chalked on the square blank first. `V.result()` = `{score, slips}` for `Chain.result(work, "carve", ...)`; slips come from `UI/CarveSlips.luau`, and gouge, crack and chatter stay on the wood. Outlines: `node tools/bench_outline.mjs` after a wand model changes.
+- Film: `lune run tools/bench_film carve oak 24 acorn; python3 tools/bench_sound.py carve; node tools/forge_film.mjs carve --ui --size 1280x720 --sound build/film/carve.wav`.
+- Bark, cut wood, birch paper: 16 different slices of each, so nothing repeats close up. Chalk is a joined, crumbly stroke.
 ## Half-done
 - Before the lathe is bought there is no carving on the shaving horse: the CARVE step always uses the lathe.
 - Sounds are stand-ins (step_wood, creak, shave, lathe).
 ## Next three steps
-1. A film of a whole carve with the panel over it, watched frame by frame.
-2. Own sounds: treadle thump, pole creak, cord whirr, shaving, knot.
+1. Carving on the shaving horse in the first shop, before the lathe is bought.
+2. A whole carve by touch in the bot test; own sounds into the sound pack (made: `tools/bench_sound.py --each`).
 3. Look at it in a real publish: light, frame rate, touch.
 ## Known bugs and debts
 - **Never run in Roblox.** Light, metal shine, Neon, Glass and shadows are only approximated by the viewer. Frame rate not measured.

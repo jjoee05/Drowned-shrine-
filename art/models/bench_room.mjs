@@ -38,8 +38,11 @@ export default k=>{const out=[];const R=rng(411);
   // somebody has kept count of something in charcoal
   const ta=marks(w,'z',.007);for(let r=0;r<2;r++)for(let c=0;c<(r?3:5);c++){const x=6.1-c*.34,y=5.0-r*.36;for(let q=0;q<4;q++)ta.line(x-q*.055,y+R.r(-.01,.01),PI/2+R.r(-.1,.1),.22,.008,q+c*5,{n:3,jit:.1});ta.line(x+.04,y+.03,PI-.62,.27,.008,c+70,{n:3,jit:.1})}
   m.piece('cracks','Root',J(cr.geo(),ta.geo()),{color:'#2e241b',mat:'SmoothPlastic',shape:'Block',shadow:false,ao:false});
+  // trowel sweeps, damp blooms, flaked limewash and splashes of glue and stain behind the bench, where the camera goes close
+  {const li=marks(w,'z',.007),dk=marks(w,'z',.008);for(let i=0;i<70;i++){const x=R.r(-3.2,2.6),y=R.r(3.05,4.7);(i%2?li:dk).line(x,y,R.r(-.5,.5)+(i%5?0:PI/2),R.r(.15,.6),R.r(.0015,.004),i,{n:5,jit:.12})}for(let i=0;i<80;i++){const x=R.r(-3.2,2.6),y=R.r(3.02,4.2)**1;(i%3?li:dk).chip(x,y,R.r(.004,.016),i,1.6)}for(let i=0;i<9;i++){const x=R.r(-2.6,2);dk.line(x,R.r(3.6,4.1),-PI/2,R.r(.15,.5),R.r(.006,.012),i+90,{n:5,jit:.05})}
+  m.piece('limewash','Root',li.geo(),{color:'#bda780',mat:'SmoothPlastic',shape:'Block',shadow:false,ao:false});m.piece('stains','Root',dk.geo(),{color:'#8f7852',mat:'SmoothPlastic',shape:'Block',shadow:false,ao:false})}
   m.piece('posts','Root',J(post.map(([p,w],i)=>put(timber(11,w,.42,{ax:'y',n:34,m:5,f:4.5,sd:i+4,r:.04,rough:.05,py:.1,pz:-.4,v:R.r(.8,1),k:.42,bow:R.r(-.08,.08)}),p,5.5,-.1)),put(timber(20,.5,.4,{n:52,m:5,f:4.4,sd:9,r:.04,rough:.05,k:.42,py:.2,pz:-.5}),0,9.2,-.06),put(timber(4.6,.44,.36,{n:20,m:4,f:4.6,sd:19,rough:.05,k:.42,v:.9}),-6.0,4.62,-.05)),{color:'#59402c',mat:'Wood',shape:'Block',ao:false});
-  out.push(diet(m,{e:.05,cw:.06},{cracks:false,void:false,posts:{e:.08,cw:.09}}))}
+  out.push(diet(m,{e:.05,cw:.06},{cracks:false,void:false,limewash:false,stains:false,posts:{e:.08,cw:.09}}))}
  {// ---- side wall: the same plaster, seldom looked at; looks to -X from x=0, runs z -9..0
   const m=k.model('bench_wall_side',{height:11,...S}).bone('Root',null,[0,0,0]);const g=fix(ok(surf((u,v)=>[.1*(fbm(u*6,v*6,3)-.5),v*11,-9*u],24,20).toNonIndexed()));let s=0;const n=g.attributes.normal;for(let i=0;i<n.count;i++)s+=n.getX(i);const f=s>0?L.flip(g):g;
   m.piece('plaster','Root',tone(f,(x,y,z)=>lerp(.6,1.02,fbm(z*1.3+9,y*1.3,3))*lerp(1,.5,ss(7,10.5,y))*lerp(.65,1,ss(0,2.4,y))),{color:'#b09a74',mat:'SmoothPlastic',shape:'Block',shadow:false,ao:false});

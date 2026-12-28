@@ -217,9 +217,9 @@ return function(Kit)
 		local live = kit:group("Live", function()
 			for i = 1, 64 do
 				local u = (i - 0.5) / 64
-				local cf = ax * CF((1.4 - u * LW) * S, 0, 0) * A(10 * math.sin(i * 0.17), 0, 0)
+				local cf = ax * CF((1.4 - u * LW) * S, 0, 0) 
 				for _, k in { "Raw", "Cut", "Paper" } do
-					local m = put("bench_cell_" .. string.lower(k), cf)
+					local m = put(string.format("bench_cell_%s_%02d", string.lower(k), (i - 1) % 16 + 1), cf)
 					m.Name = k .. "_" .. i
 					local on = sim and ((k == "Cut") == (edges[i] ~= nil)) and (k == "Cut" or (k == "Paper") == sim:isPaper(u))
 					for _, q in m:GetChildren() do
@@ -230,7 +230,10 @@ return function(Kit)
 				end
 				local y = sim and sim:line(u) or 1
 				for s, n in { "Chalk_", "Chalk2_" } do
-					local c = kit:box(ax * CF((1.4 - u * LW) * S, (s == 1 and y or -y) * R0 * S, -R0 * 1.04 * S), V(0.036 * S, 0.011 * S, 0.008 * S), "SmoothPlastic", "#f2eee2", { collide = false, shadow = false, name = n .. i })
+					local c = put("bench_chalk_stroke", ax * CF((1.4 - u * LW) * S, (s == 1 and y or -y) * R0 * S, -R0 * 1.06 * S)):GetChildren()[1]
+					c.Size = V(0.05 * S, 0.016 * S, math.max(c.Size.Z, 0.002))
+					c.Name = n .. i
+					c.CastShadow = false
 					if not sim or edges[i] then
 						c:SetAttribute("Shown", 0)
 						c.Transparency = 1

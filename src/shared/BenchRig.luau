@@ -71,15 +71,13 @@ function Rig.bind(map, o)
 		for _, k in { "Raw", "Cut", "Paper" } do
 			s[k] = grab(find(k .. "_" .. i), self.axis)
 			for _, e in ipairs(s[k]) do
-				if k ~= "Paper" then e.p.Color = shade(o.color, if k == "Cut" then 1.06 + 0.06 * sin(i * 2.7) else 0.56 + 0.018 * sin(i * 1.9) + 0.045 * sin(i * 0.37 + 1)) end
+				if k ~= "Paper" then e.p.Color = shade(o.color, if k == "Cut" then 1.14 else 0.66 + 0.05 * sin(i * 0.37 + 1)) end
 				e.p.Transparency = 1
 			end
 		end
 		s.up, s.dn = find("Chalk_" .. i), find("Chalk2_" .. i)
 		for _, q in { s.up, s.dn } do
 			keep(q)
-			q.Material = Enum.Material.Neon -- it has to be read at a glance in lamplight
-			q.Color = C3(0.9, 0.87, 0.78)
 			q.CastShadow = false
 		end
 		self.slice[i] = s
@@ -152,7 +150,7 @@ function Rig:crack(x)
 end
 function Rig:slip(kind, x)
 	if kind == "crack" then return self:crack(x) end
-	table.insert(self.cracks, { t = self:clone(kind), i = clamp(floor(x * N) + 1, 1, N), slip = true, a = -(self.angle or 0) })
+	table.insert(self.cracks, { t = self:clone(kind), i = clamp(floor(x * N) + 1, 1, N), slip = true, a = (self.angle or 0) })
 end
 -- CHOOSE: somebody has already squared the blank. The chosen wand is chalked on its near face, handle first, and the stub of chalk goes along with the line
 function Rig:chalk(o, k)
@@ -268,6 +266,14 @@ function Rig:draw(sim, dt, move)
 	self.last = b
 	out.push, out.k = b < PUSH and sim.t > 0, k
 	local ang = -k * TURNS * 2 * pi
+	if self.finish then -- it comes to rest with the worst slip looking at you
+		local a = nil
+		for _, c in self.cracks do if c.slip then a = -c.a end end
+		if a then
+			local d = (a - ang + pi) % (2 * pi) - pi
+			ang += d * smooth(self.finish / 1.3)
+		end
+	end
 	self.angle = -ang
 	local kt = A(rad(-self.down * k), 0, 0)
 	self:place(self.treadle, self.treadle.pivot * kt)
@@ -334,15 +340,16 @@ function Rig:draw(sim, dt, move)
 		if c or self.finish then s.up.Transparency, s.dn.Transparency = 1, 1
 		else
 			local a = sim:lineAlpha(u)
-			local y = sim:line(u)
+			local y, y0, y1 = sim:line(u), sim:line(max(0, u - 0.5 / N)), sim:line(min(1, u + 0.5 / N))
 			local mid = self:at(u) + jig
 			local o2 = self:sway(sim, u):Dot(UP) / (R0 * S)
 			for q, h in { y, 2 * o2 - y } do
+				local rise = (y1 - y0) * R0 * (if q == 1 then 1 else -1) -- the strokes join up into one line
 				local at = mid + UP * (h * R0 * S)
 				local d = eye.Position - at
 				local p = if q == 1 then s.up else s.dn
-				self:put(p, eye.Rotation + (at + d.Unit * (R0 * 1.5 * S)))
-				p.Size = V3(0.037, if q == 1 then 0.013 else 0.007, 0.004) * S
+				self:put(p, (eye * CF()).Rotation * A(0, pi, 0) * A(0, 0, math.atan2(-rise, LW / N)) + (at + d.Unit * (R0 * 1.5 * S)))
+				p.Size = V3(math.sqrt((LW / N) ^ 2 + rise ^ 2) * 1.02 * S, (if q == 1 then 0.017 else 0.009) * S, p.Size.Z)
 				p.Transparency = if q == 1 then 1 - a * 0.97 else 1 - a * 0.4
 			end
 		end
@@ -359,7 +366,7 @@ function Rig:draw(sim, dt, move)
 	end
 	for _, c in self.cracks do
 		local u = (c.i - 0.5) / N
-		self:place(c.t, lay(u) * CF(-(u * LW - X0) * S, 0, 0) * A(if c.slip then c.a - 0.5 else 2.4, 0, 0), max(0.25, self.cuts[c.i] or 1) * 1.03)
+		self:place(c.t, lay(u) * CF(-(u * LW - X0) * S, 0, 0) * A(if c.slip then c.a - 0.75 else 2.4, 0, 0), max(0.25, self.cuts[c.i] or 1) * 1.03)
 	end
 	-- the chisel leans on the rest and turns over it, as it does for a real turner
 	local jx = if self.finish then 0 else sin(self.clock * 90) * (max(0, sim.strain - 0.5) * 0.02 + (sim.hum or 0) * 0.012) * S

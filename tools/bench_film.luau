@@ -1,5 +1,5 @@
 --!nocheck
--- lune run tools/bench_film [name] [wood] [fps] → build/film/<name>.json + <name>_ui.json     Owner: bench. Then: python3 tools/bench_sound.py <name> ; node tools/forge_film.mjs <name> --ui --sound build/film/<name>.wav
+-- lune run tools/bench_film [name] [wood] [fps] [pattern] → build/film/<name>.json + <name>_ui.json     Owner: bench. Then: python3 tools/bench_sound.py <name> ; node tools/forge_film.mjs <name> --ui --sound build/film/<name>.wav
 -- A whole carve, played by a bot through the real crafting panel, BenchCarve, BenchRig and CarveSim on the real map, written down frame by frame in forge_film's format. No Roblox.
 local fs, process, serde, luau, R = require("@lune/fs"), require("@lune/process"), require("@lune/serde"), require("@lune/luau"), require("@lune/roblox")
 local name, wood, FPS = process.args[1] or "carve", process.args[2] or "oak", tonumber(process.args[3] or "24")
@@ -28,7 +28,8 @@ W.env.Instance.new = function(c, ...)
 	if c == "ParticleEmitter" then rawset(i, "Emit", function() end) end
 	return i
 end
-W.mods["src/client/UI/CarveView"] = W.require("src/client/UI/BenchCarve")
+local view = W.require("src/client/UI/BenchCarve")
+W.mods["src/client/UI/CarveView"] = function(a, q, k) q.pattern = process.args[4] or "acorn" return view(a, q, k) end
 W.spawn(function()
 	W.UI = scenes.boot(W, { phase = "Dawn", players = { ["1"] = { name = "Jo", coat = 1, ready = false, hp = 100, maxHp = 100, where = "Shop" } }, upgrades = {} })
 	W.fire("CraftBegin", { jobId = "j7", wood = wood, core = "feather", design = { rune = "leaf", handle = "cord", length = 11 }, steps = { "carve" } })
