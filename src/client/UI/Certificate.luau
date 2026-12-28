@@ -154,8 +154,9 @@ return function(ui, d)
 		text(page, "No wand worth naming", gx, by + 12, gw, 50, { font = F.hand, size = 33, color = FADED, v = "m" })
 	end
 	if type(hp) == "table" and hp.name then
-		text(page, "Happiest customer", gx, by + 90, gw, 38, { font = F.print, size = 33, color = PRINT, v = "m" })
-		text(page, `{hp.name}{if hp.text and hp.text ~= "" then ": “" .. hp.text .. "”" else ""}`, gx, by + 130, gw, 84, { font = F.hand, size = 32, color = INK, scaled = true, min = 23 })
+		text(page, "Happiest", gx, by + 86, 150, 40, { font = F.print, size = 33, color = PRINT, v = "m" })
+		text(page, hp.name, gx + 150, by + 86, gw - 150, 40, { font = F.handBold, size = 34, color = INK, v = "m", scaled = true, min = 24, align = "r" })
+		if hp.text and hp.text ~= "" then text(page, `“{hp.text}”`, gx, by + 126, gw, 104, { font = F.hand, size = 37, color = INK, scaled = true, min = 25, lh = 0.92 }) end
 	end
 	-- what he thinks -------------------------------------------------------------------------------------------------
 	local ry = 742

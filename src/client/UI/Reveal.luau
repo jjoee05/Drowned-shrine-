@@ -4,6 +4,7 @@
 -- its name, what it turned out to be, who made it, and every slip that stayed in the wood. Two choices: carry it, or put it in stock.
 -- d = CraftReveal { wand, exploded, by, coop, comment? }. Sends EquipWand(wand.id). If the wand burst there is no close-up, only what it would have been.
 local Theme = require("./Theme")
+local Draw = require("./Draw")
 local C, F, box, text, line = Theme.C, Theme.F, Theme.box, Theme.text, Theme.line
 local W, H = 1800, 984
 return function(ui, d)
@@ -22,24 +23,50 @@ return function(ui, d)
 	-- the label: buff card, clipped corners, a reinforced eyelet and a loop of string going up to the wand
 	local LW, LH = 1120, if burst then 300 else 344
 	local LX, LY = (W - LW) / 2 - 150, H - LH - 36
-	local tag = box(root, LX, LY, LW, LH, { color = C.paper, grad = { C.paperLight, C.paper, C.paperOld }, gradRot = 80, corner = 0.03, stroke = 3, strokeColor = C.paperEdge, z = 5, name = "Label" })
-	tag.Rotation = -1.2
-	box(tag, 34, LH / 2 - 26, 52, 52, { color = C.paperOld, corner = 0.5, stroke = 4, strokeColor = C.paperEdge, z = 6 })
-	box(tag, 48, LH / 2 - 12, 24, 24, { color = C.shadow, corner = 0.5, z = 7 })
-	line(root, LX + 60, LY + LH / 2, LX - 40, LY - 150, 5, C.honey, { z = 4, round = true, name = "String" })
-	local X0, TW = 120, LW - 160
+	local holder = box(root, LX, LY, LW, LH, { z = 5, name = "Hanging", rot = -1.2 }) -- the card and what it throws on the desk turn together
+	Theme.shadow(holder, 0, 0, LW, LH, 16, 1)
+	for i = 3, 1, -1 do box(holder, i, i * 1.6, LW, LH, { color = Theme.shade(C.paperOld, 0.72 + i * 0.04), corner = 16, z = 1 }) end -- thick card, seen along its edge
+	local tag = box(holder, 0, 0, LW, LH, { color = C.paper, grad = { C.paperLight, C.paper, C.paperOld }, gradRot = 72, corner = 16, z = 2, name = "Label" })
+	Theme.texture(tag, "ui_paper", 0.35, 520, Theme.hex("#e6cf9c"), 16) -- fibres
+	for _, q in { { 14, 14, LW - 28, 2 }, { 14, LH - 16, LW - 28, 2 }, { LW - 16, 14, 2, LH - 28 }, { 104, 14, 2, LH - 28 } } do box(tag, q[1], q[2], q[3], q[4], { color = C.inkRed, trans = 0.55, z = 3 }) end -- the printed frame
+	-- the eyelet: a red paper washer, a brass ring, the hole, and the string through it: two strands, one round the other
+	box(tag, 20, LH / 2 - 36, 72, 72, { color = Theme.hex("#a5453a"), corner = 0.5, stroke = 2, strokeColor = Theme.hex("#7a2f28"), z = 6 })
+	box(tag, 33, LH / 2 - 23, 46, 46, { grad = { C.brassLight, C.brass, C.brassDark }, gradRot = 60, corner = 0.5, stroke = 2, strokeColor = C.brassDark, z = 7 })
+	box(tag, 43, LH / 2 - 13, 26, 26, { color = C.shadow, corner = 0.5, stroke = 2, strokeColor = C.brassDark, z = 8 })
+	local function cord(pts, z)
+		for i = 2, #pts do
+			local a, b = pts[i - 1], pts[i]
+			line(root, a[1] + 3, a[2] + 5, b[1] + 3, b[2] + 5, 9, C.shadow, { z = 4, round = true, trans = 0.7 })
+			line(root, a[1], a[2], b[1], b[2], 9, Theme.hex("#8a6a3c"), { z = z, round = true, name = "String" })
+			local n = math.max(1, math.floor(math.sqrt((b[1] - a[1]) ^ 2 + (b[2] - a[2]) ^ 2) / 9))
+			for k = 0, n - 1 do -- the twist
+				local t = (k + 0.5) / n
+				local x, y = a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t
+				line(root, x - 3, y + 2, x + 3, y - 3, 3, Theme.hex("#e2c68c"), { z = z, round = true })
+			end
+		end
+	end
+	local ex, ey = LX + 56, LY + LH / 2 + 12
+	cord({ { ex, ey }, { ex - 34, ey - 40 }, { ex - 62, ey - 104 }, { ex - 66, ey - 180 }, { ex - 40, ey - 262 }, { ex + 6, ey - 330 } }, 9)
+	cord({ { ex + 4, ey - 4 }, { ex - 10, ey - 70 }, { ex - 14, ey - 150 }, { ex - 2, ey - 240 }, { ex + 22, ey - 326 } }, 4)
+	local X0, TW = 132, LW - 176
+	if not shown and not burst then Draw.wand(root, LX + LW * 0.56, LY - 190, 1040, wand, { thick = 118, rot = -3, z = 6 }) end -- no stage behind us: the wand itself, on paper
 	if burst then
 		text(tag, "It burst.", X0, 14, TW, 104, { font = F.title, size = 76, color = C.inkRed, align = "l", v = "m" })
 		text(tag, `It would have been {wand.name or "a wand"}.`, X0, 116, TW, 50, { font = F.body, size = 34, color = C.ink, align = "l", v = "m", scaled = true, min = 22 })
 		text(tag, d.comment or "Sweep it up. The wood remembers, and so will you.", X0, 176, TW, 96, { font = F.hand, size = 34, color = C.inkSoft, align = "l", v = "t", wrap = true })
 	else
-		text(tag, wand.name or "A wand", X0, 18, TW, 88, { font = F.title, size = 72, color = C.ink, align = "l", v = "m", scaled = true, min = 36, name = "Name" })
+		text(tag, wand.name or "A wand", X0, 18, TW - 110, 88, { font = F.title, size = 72, color = C.ink, align = "l", v = "m", scaled = true, min = 36, name = "Name" })
 		local facts = {}
 		if wand.tier then table.insert(facts, tostring(wand.tier)) end
 		if wand.grade then table.insert(facts, `grade {math.floor(wand.grade + 0.5)}`) end
 		if wand.value then table.insert(facts, `worth about {math.floor(wand.value + 0.5)}`) end
 		text(tag, table.concat(facts, "   ·   "), X0, 108, TW, 46, { font = F.bold, size = 34, color = C.inkSoft, align = "l", v = "m", name = "Facts" })
 		box(tag, X0, 160, TW, 3, { color = C.paperEdge, z = 6 })
+		if wand.grade then
+			local g = wand.grade
+			Theme.waxSeal(tag, LW - 74, 74, 104, { color = if g >= 85 then C.wax elseif g >= 45 then C.bottle else Theme.hex("#5a4632"), letter = string.sub(tostring(wand.tier or "?"), 1, 1), seed = math.floor(g), z = 8, rot = 8 })
+		end
 		-- the slips, in the maker's hand. A clean wand says so
 		local marks, y = if type(wand.marks) == "table" then wand.marks else {}, 172
 		if #marks == 0 then

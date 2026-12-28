@@ -93,11 +93,12 @@ return function(ui, job)
 	local praiseBox
 	function kit.praise(str, n, x, y, col)
 		if praiseBox then praiseBox:Destroy() end
-		local f = box(area, x, y, 520, 92, { z = 40, rot = -4 })
+		local w = #str * 30 + 26 -- the words, then the seal after them, all of it on the desk
+		x = math.min(x, AW - w - 110)
+		local f = box(area, x, y, w + 100, 92, { z = 40, rot = -4 })
 		praiseBox = f
-		text(f, str, 0, 0, 400, 80, { font = F.head, size = 62, color = col or C.brassLight, v = "m", stroke = 4, strokeColor = C.shadow, strokeTrans = 0.15, wrap = false })
+		text(f, str, 0, 0, w, 80, { font = F.head, size = 62, color = col or C.brassLight, v = "m", stroke = 4, strokeColor = C.shadow, strokeTrans = 0.15, wrap = false })
 		if n and n > 1 then
-			local w = math.min(420, #str * 27 + 24)
 			Theme.waxSeal(f, w + 40, 42, 76, { color = C.wax, seed = n })
 			text(f, "×" .. n, w, 4, 80, 76, { font = F.bold, size = 34, color = C.white, align = "c", v = "m", z = 9 })
 		end
