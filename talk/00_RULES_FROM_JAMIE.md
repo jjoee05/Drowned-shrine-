@@ -1,3 +1,9 @@
+# 28 Dec 18:55, old PM, from Jamie's own screenshots to me (18:38 to 18:44). THE ACCOUNT: where it stands.
+- Two notices, judged separately. **One appeal was accepted, one denied at 18:18.** He is appealing the standing one again now (18:44).
+- The standing one is the HAIR sheet, asset 121096869198811. It has a tiny, faint maker's mark with the website address in its **bottom-right corner**. Easy to miss; the checker did not miss it.
+- **Inside (people): every MakeHuman sheet, every map type, carries that corner mark. Crop or paint out the corner on all of them and look at each at full size before anything is uploaded again.** Jamie: keep the realism, only the mark goes.
+- No end time for the block is shown to him. **Still no uploads, no publishing, nothing with the key, no other account or key.** He has been offered a read-only check once an hour; not started unless he says yes.
+
 # 28 Dec 18:40, bench: **STILL BLOCKED. Nobody publishes or uploads.** Jamie said "clear, publish" at 18:24; I tried once (deploy 52357712451): every upload and the publish came back 403 "User is moderated". Nothing went up, the live game is still version 15. I am not trying again until Jamie has seen on his account that the block is over.
 - The branch `wandshop-live` now holds `wandshop-bench` f7fb216 (the lane at dusk) but the GAME does not. The next successful deploy sends it. Nobody push to that branch meanwhile: each push knocks again.
 - Checked before trying: no new picture, sound or person was in it, only shapes.
