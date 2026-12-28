@@ -12,7 +12,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Set = require(Shared.MaterialSet)
 local IDS = require(Shared.gen.AssetIds).textures or {}
 local Real = { faces = 0, meshes = 0, sets = 0 }
-local SKIP = { Inspect = true, Forge = true, Bench = true, CoreBench = true, ActorVisuals = true, Actors = true }
+local SKIP = { Inspect = true, Forge = true, Bench = true, CoreBench = true, ActorVisuals = true, Actors = true, LaneMirror = true }
 local NEAR, FAR = 62, 78 -- studs: a mesh is dressed inside NEAR and undressed outside FAR
 local FACES, MESHES = 5000, 900 -- never more than this many
 local SMALL_FACE, SMALL_MESH = 1.4, 0.7
@@ -23,6 +23,14 @@ local fine -- pixels a side for the mesh pictures: full 1024 on a television or 
 local meshes, queue, head = {}, {}, 1
 local function phone() return UserInputService.TouchEnabled and not GuiService:IsTenFootInterface() end
 local function lift(c) return Color3.new(math.min(1, c.R * LIFT), math.min(1, c.G * LIFT), math.min(1, c.B * LIFT)) end
+-- no two boards, stones or tiles of one tone: a few per cent lighter or darker, and a breath warmer or cooler, by where the thing stands
+local function tone(p)
+	local o = p.CFrame.Position
+	local a, b = math.sin(o.X * 12.9 + o.Y * 7.3 + o.Z * 31.7) * 43758.5, math.sin(o.X * 3.1 + o.Y * 27.7 + o.Z * 9.2) * 24634.6
+	local k, w = 1 + ((a - math.floor(a)) - 0.5) * 0.13, ((b - math.floor(b)) - 0.5) * 0.045
+	local c = p.Color
+	return lift(Color3.new(math.clamp(c.R * k * (1 + w), 0, 1), math.clamp(c.G * k, 0, 1), math.clamp(c.B * k * (1 - w), 0, 1)))
+end
 local function uri(id) return "rbxassetid://" .. string.format("%.0f", id) end
 local function rowOf(p)
 	local row = Set.list[p.Material.Name]
@@ -49,37 +57,44 @@ local function block(p, row)
 			t.StudsPerTileU, t.StudsPerTileV = row.studs, row.studs
 			local o = p.CFrame.Position -- neighbours must not show the same knot
 			t.OffsetStudsU, t.OffsetStudsV = (o.X * 1.7 + o.Y) % row.studs, (o.Z * 1.3 + o.Y * 0.7) % row.studs
-			t.Color3, t.Transparency = lift(p.Color), p.Transparency
+			t.Color3, t.Transparency = tone(p), p.Transparency
 			t.Parent = p
 			table.insert(list, t)
 			Real.faces += 1
 		end
 	end
 	if #list == 0 then return end
-	p:GetPropertyChangedSignal("Color"):Connect(function() for _, t in list do t.Color3 = lift(p.Color) end end)
+	p:GetPropertyChangedSignal("Color"):Connect(function() for _, t in list do t.Color3 = tone(p) end end)
 	p:GetPropertyChangedSignal("Transparency"):Connect(function() for _, t in list do t.Transparency = p.Transparency end end)
 	p:GetPropertyChangedSignal("Material"):Connect(function() local on = Set.list[p.Material.Name] == row for _, t in list do t.Parent = if on then p else nil end end)
 	p.Destroying:Connect(function() Real.faces -= #list end)
 end
 -- ── meshes ──
-local function picture(id, n)
-	local big = AssetService:CreateEditableImageAsync(Content.fromUri(uri(id)))
-	if big.Size.X <= n then return big end
-	local img = AssetService:CreateEditableImage({ Size = Vector2.new(n, n) })
-	if not img then error("no memory left for editable images") end
-	img:DrawImageTransformed(Vector2.new(n / 2, n / 2), Vector2.one * (n / big.Size.X), 0, big, { CombineType = Enum.ImageCombineType.Overwrite, PivotPoint = big.Size / 2 })
-	big:Destroy()
+-- editable images have no mip levels: seen from further off, a fine picture turns to sand and fur (Jamie's phone, 28 Dec). So we keep our own: LEVELS of the same picture, each halved again and again
+-- (a halving with bilinear reading is a true average), and a mesh wears the one that suits its distance
+local LEVELS = { { upTo = 11 }, { upTo = 30, size = 128 }, { upTo = math.huge, size = 64 } }
+local function halve(img, n)
+	while img.Size.X > n do
+		local to = math.max(n, math.floor(img.Size.X / 2))
+		local half = AssetService:CreateEditableImage({ Size = Vector2.new(to, to) })
+		if not half then error("no memory left for editable images") end
+		half:DrawImageTransformed(Vector2.new(to / 2, to / 2), Vector2.one * (to / img.Size.X), 0, img, { CombineType = Enum.ImageCombineType.Overwrite, PivotPoint = img.Size / 2 })
+		img:Destroy()
+		img = half
+	end
 	return img
 end
-local function surface(set) -- one a set, made once. false = being made; nil = cannot be
-	if made[set] ~= nil or dead then return made[set] end
-	made[set] = false
+local function picture(id, n) return halve(AssetService:CreateEditableImageAsync(Content.fromUri(uri(id))), n) end
+local function surface(set, level) -- one a set and level, made once. false = being made; nil = cannot be
+	local key0 = set .. (level or 1)
+	if made[key0] ~= nil or dead then return made[key0] end
+	made[key0] = false
 	fine = fine or (if phone() then 512 else 1024)
 	local tried = fine
 	task.spawn(function()
 		local imgs = {}
 		local ok, r = pcall(function()
-			local n, c = fine, {}
+			local n, c = math.min(fine, LEVELS[level or 1].size or fine), {}
 			for key, k in { ColorMap = "c", NormalMap = "n", RoughnessMap = "r", MetalnessMap = "m" } do
 				if IDS[set .. "_" .. k] then
 					local img = picture(IDS[set .. "_" .. k], if k == "r" then n / 2 elseif k == "m" then 64 else n)
@@ -91,13 +106,13 @@ local function surface(set) -- one a set, made once. false = being made; nil = c
 			return AssetService:CreateSurfaceAppearanceAsync(c)
 		end)
 		if ok then
-			made[set] = { look = r, images = imgs } -- the images must live on: the surface is drawn from them
+			made[key0] = { look = r, images = imgs } -- the images must live on: the surface is drawn from them
 			Real.sets += 1
 		else
 			for _, i in imgs do i:Destroy() end
 			if fine > 256 then -- no memory for that much: smaller, and once more
 				fine = math.min(fine, tried / 2)
-				made[set] = nil
+				made[key0] = nil
 				return
 			end
 			dead = true
@@ -106,12 +121,23 @@ local function surface(set) -- one a set, made once. false = being made; nil = c
 	end)
 	return false
 end
-local function dress(e)
-	local s = surface(e.row.set)
+local function levelFor(e, far)
+	if e.big < 1.1 then far += 8 end -- a book, a bottle: its picture is always small on the screen
+	local reach = if phone() then 0.7 else 1
+	for i, l in LEVELS do if far < l.upTo * reach * (if e.level == i then 1.12 else 1) then return i end end -- a little slack, or it would flicker on the line
+	return #LEVELS
+end
+local function dress(e, level)
+	local s = surface(e.row.set, level)
 	if not s then return end
+	if e.sa then
+		e.sa:Destroy()
+		Real.meshes -= 1
+	end
+	e.level = level
 	local sa = s.look:Clone()
 	sa.Name = "Real"
-	sa.Color = lift(e.p.Color)
+	sa.Color = tone(e.p)
 	sa.Parent = e.p
 	e.sa = sa
 	Real.meshes += 1
@@ -119,7 +145,7 @@ end
 local function undress(e)
 	if e.sa then
 		e.sa:Destroy()
-		e.sa = nil
+		e.sa, e.level = nil, nil
 		Real.meshes -= 1
 	end
 end
@@ -128,7 +154,7 @@ local function mesh(p, row)
 	local e = { p = p, row = row, big = p.Size.Magnitude }
 	if e.big < SMALL_MESH then return end
 	table.insert(meshes, e)
-	p:GetPropertyChangedSignal("Color"):Connect(function() if e.sa then e.sa.Color = lift(p.Color) end end)
+	p:GetPropertyChangedSignal("Color"):Connect(function() if e.sa then e.sa.Color = tone(p) end end)
 	p:GetPropertyChangedSignal("Material"):Connect(function()
 		undress(e)
 		e.row = rowOf(p)
@@ -168,7 +194,10 @@ function Real.step(eye, budget) -- a little work a frame
 			meshes[#meshes] = nil
 		else
 			local far = (e.p.CFrame.Position - eye).Magnitude - e.big / 2
-			if e.sa and far > FAR then undress(e) elseif not e.sa and e.row and not dead and far < NEAR and Real.meshes < MESHES then dress(e) end
+			if e.sa and far > FAR then undress(e) elseif e.row and not dead and far < NEAR then
+				local want = levelFor(e, math.max(far, 0))
+				if e.level ~= want and (e.sa or Real.meshes < MESHES) then dress(e, want) end
+			end
 			cursor += 1
 		end
 	end

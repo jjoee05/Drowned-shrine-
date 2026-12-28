@@ -119,7 +119,7 @@ local N, B, S = "number", "boolean", "string"
 local U = { 0, 1 }
 local PART = { Size = "Vector3", CFrame = "CFrame", Position = "Vector3", Color = "Color3", Transparency = { -1, 1 }, Material = "EnumItem", Anchored = B, CanCollide = B, CanQuery = B, CanTouch = B, CastShadow = B, Shape = "EnumItem", TextureID = S, Reflectance = U }
 local PROPS = {
-	Lighting = { ClockTime = { 0, 24 }, Brightness = { 0, 10 }, ExposureCompensation = { -5, 5 }, ShadowSoftness = U, EnvironmentDiffuseScale = U, EnvironmentSpecularScale = U, Ambient = "Color3", OutdoorAmbient = "Color3" },
+	Lighting = { ColorShift_Top = "Color3", ClockTime = { 0, 24 }, Brightness = { 0, 10 }, ExposureCompensation = { -5, 5 }, ShadowSoftness = U, EnvironmentDiffuseScale = U, EnvironmentSpecularScale = U, Ambient = "Color3", OutdoorAmbient = "Color3" },
 	Atmosphere = { Density = U, Offset = U, Haze = { 0, 10 }, Glare = { 0, 10 }, Color = "Color3", Decay = "Color3" },
 	ColorCorrectionEffect = { Saturation = { -1, 1 }, Contrast = { -1, 1 }, Brightness = { -1, 1 }, TintColor = "Color3", Enabled = B },
 	BloomEffect = { Intensity = { 0, 10 }, Size = { 0, 56 }, Threshold = { 0, 4 }, Enabled = B },
