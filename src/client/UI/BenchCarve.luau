@@ -2,12 +2,15 @@
 -- CARVE at the live lathe. Owner: bench. Drop-in for CarveView (same shape: the bench panel calls sim, event, pointer, axis, stepWith, progress, render, stop). Maths: CarveSim, untouched.
 -- The desk is cleared away and the real pole lathe (world/Bench.luau, moved by Shared/BenchRig) fills the picture. The player's line is cut into real turning wood under a real gouge.
 -- When the cut is over the chisel lifts, the lathe runs down and the camera draws back to show what was made; only then does the panel hear that the step is done.
+-- With a pattern (p.pattern, or p.chain from CraftChain.setup) the blank is first shown square, and that wand's outline is chalked on it (1.9 s, 1.0 s after the first time).
+-- V.result() → { score, slips } for CraftChain.result(work, "carve", ...): where the hand slipped. The slip stays on the wood where it happened.
 -- No bench in the world, or anything missing: the old CarveView, so a craft can never get stuck on this.
 -- The map's attribute Tier (1..5, set by the server when the shop buys something) decides which extras stand round the lathe: 4 the rack, 5 the lamp. None = all of it.
 local Theme = require("./Theme")
 local Draw = require("./Draw")
 local Sim = require("./CarveSim")
 local plain = require("./CarveView")
+local Slips = require("./CarveSlips")
 local RS = game:GetService("ReplicatedStorage")
 local C, F, box, text = Theme.C, Theme.F, Theme.box, Theme.text
 local seen = 0
@@ -37,7 +40,21 @@ return function(area, p, kit)
 	local sim = setmetatable({ done = false }, { __index = inner })
 	function sim.score() return inner:score() end
 	function sim.jolt(_, a) inner:jolt(a) end
-	local V = { sim = sim, name = "Carve", say = inner.trick.say, teach = { icon = "updown", text = "Keep the chisel on the chalk line", touch = "Slide a finger up and down: keep the chisel on the chalk line" } }
+	local slips = Slips.new()
+	local V = { sim = sim, slips = slips.list, name = "Carve", say = inner.trick.say, teach = { icon = "updown", text = "Keep the chisel on the chalk line", touch = "Slide a finger up and down: keep the chisel on the chalk line" } }
+
+	function V.result() return { score = inner:score(), slips = slips.list } end
+	-- the outline of the wand they chose
+	local outline, chalkT, chalkLen = nil, 0, if quick then 1.0 else 1.9
+	local pattern = p.pattern or (p.chain and p.chain.pattern)
+	if pattern then
+		pcall(function()
+			local all = require(RS.Shared.WandOutline)
+			local model = require(RS.Shared.Items).wandModel({ pattern = pattern, wood = p.wood })
+			outline = all[model .. "_fine"] or all[model]
+		end)
+	end
+	if outline then rig.wide = 1 end
 
 	-- see through to the lathe
 	local undo = {}
@@ -108,8 +125,11 @@ return function(area, p, kit)
 	local function move(ps, cfs) workspace:BulkMoveTo(ps, cfs, Enum.BulkMoveMode.FireCFrameChanged) end
 
 	function V.stepWith(dt, inp)
-		if inner.done then return {} end
-		return inner:step(dt, inp)
+		if inner.done or outline then return {} end -- not while it is still being chalked
+		local ev = inner:step(dt, inp)
+		local slip = slips:step(inner, dt, ev)
+		if slip and slip.kind ~= "crack" then rig:slip(slip.kind, slip.x) end -- a crack shows itself
+		return ev
 	end
 	function V.event(e)
 		if e.kind == "combo" then
@@ -169,7 +189,30 @@ return function(area, p, kit)
 			rig.finish = fin
 			if fin > (if inner.broken then 1.1 elseif quick then 1.0 else 1.9) then sim.done = true end
 		end
+		if outline then
+			chalkT += dt
+			local k = chalkT / chalkLen
+			if k >= 1.25 or inner.t > 0 then
+				rig:chalk(outline, nil)
+				outline = nil
+				burst("splinter", 10)
+				puff:Emit(12)
+				Theme.sound("knot", { vol = 0.35, pitch = 1.3 })
+			else
+				rig:chalk(outline, k)
+				halo.Visible = false
+				hiss -= dt
+				if hiss <= 0 and k < 1 then
+					hiss = 0.16
+					Theme.sound("paper", { vol = 0.25, pitch = 1.5 })
+				end
+			end
+		elseif rig.wide then
+			rig.wide = if rig.wide > 0.01 then rig.wide * math.exp(-dt * 7) else nil
+			halo.Visible = not fin
+		end
 		rig:draw(inner, dt, move)
+		if outline then return end
 		local out = rig.out
 		dust.CFrame = CFrame.new(out.tip) * CFrame.Angles(-0.7, 0, 0)
 		local cutting = out.peel ~= nil

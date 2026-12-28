@@ -47,7 +47,7 @@ local function run(o)
 		return i
 	end
 	local view = W.require("src/client/UI/BenchCarve")
-	W.mods["src/client/UI/CarveView"] = view
+	W.mods["src/client/UI/CarveView"] = if o.pattern then function(a, q, k) q.pattern = o.pattern return view(a, q, k) end else view
 	W.spawn(function()
 		W.UI = scenes.boot(W, { phase = "Dawn", players = { ["1"] = { name = "Jo", coat = 1, ready = false, hp = 100, maxHp = 100, where = "Shop" } }, upgrades = {} })
 		W.fire("CraftBegin", { jobId = "j1", wood = o.wood or "oak", core = "feather", design = { rune = "leaf", handle = "cord", length = 11 }, steps = { "carve" } })
@@ -97,6 +97,38 @@ end
 do
 	local r = run({ none = true })
 	check(not r.bound and r.score ~= nil, "without a bench CarveView should take over")
+end
+do -- slips: a clean hand leaves none worth speaking of, a heavy one gouges, a nervous one chatters; and they are what CraftChain wants
+	local Slips, Carve = require("../../src/client/UI/CarveSlips"), require("../../src/client/UI/CarveSim")
+	local okc, Chain = pcall(require, "../../src/shared/CraftChain")
+	local function hand(fn)
+		local s, w = Carve.new({ wood = "ash", tier = 2, seed = 3 }), Slips.new()
+		while not s.done do w:step(s, 1 / 60, s:step(1 / 60, fn(s))) end
+		local c = { gouge = 0, crack = 0, chatter = 0 }
+		for _, q in w.list do
+			c[q.kind] += 1
+			check(q.x >= 0 and q.x <= 1, "slip off the wand")
+		end
+		check(#w.list <= Slips.MOST, "too many slips")
+		check(c.crack == math.min(#s.cracks, Slips.MOST) or #s.cracks > 1, "cracks lost")
+		if okc then
+			local work = Chain.result(Chain.new({ pattern = "acorn", wood = "ash", core = "feather", rune = "none" }), "carve", { score = s:score(), slips = w.list })
+			check(#work.carry.thin == c.gouge + c.crack and work.scores.carve == s:score(), "CraftChain got something else")
+		end
+		return c
+	end
+	local clean = hand(function(s) return { target = s:line(math.min(1, s.x + 0.01)) } end)
+	check(clean.gouge + clean.crack + clean.chatter == 0, "a clean hand slipped")
+	local heavy = hand(function(s) return { target = s:line(math.min(1, s.x)) - (if s.x > 0.4 and s.x < 0.47 then 0.3 else 0) } end)
+	check(heavy.gouge >= 1, "digging in left no gouge")
+	local shaky = hand(function(s) return { y = if s.t * 6 % 1 < 0.5 then 1 else -1 } end)
+	check(shaky.chatter >= 1, "a shaking hand left no chatter")
+	print("slips: chain " .. (if okc then "checked" else "not on this branch"))
+end
+do -- with a pattern the outline comes first, and nothing is lost by it
+	local r = run({ pattern = "acorn" })
+	check(r.score and math.abs(r.score - r.sim) < 0.002 and r.score > 0.6, "pattern: score " .. tostring(r.score))
+	check(r.V and r.V.result and r.V.result().score == r.sim, "pattern: V.result")
 end
 for d, was in first do
 	if (d.CFrame.Position - was[1].Position).Magnitude > 1e-3 or (d.Size - was[2]).Magnitude > 1e-3 or d.Color ~= was[3] or math.abs(d.Transparency - was[4]) > 1e-3 or d.Material ~= was[5] then

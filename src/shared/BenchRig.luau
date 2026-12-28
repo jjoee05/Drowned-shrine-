@@ -5,7 +5,8 @@
 --   rig:draw(sim, dt, move)            move(parts, cframes). Reads sim.x, edge, v, t, strain, knots, hum, speed, line, lineAlpha, isPaper, trick
 --   rig:camera(sim, aspect) → CFrame, fov          rides along with the chisel; eases back when rig.finish > 0
 --   rig:tip(x, edge) → Vector3          where the edge meets the wood; the top outline of the wand as THIS camera sees it, so that the chisel and the chalk always agree on screen
---   rig:crack(x)  rig:bolt()            on those events
+--   rig:crack(x)  rig:bolt()            on those events.   rig:slip(kind, x) leaves a gouge, a crack or chatter on the wood for good
+--   rig:chalk(outline, k)               before the cut: the square billet with the wand's outline (Shared/WandOutline) drawn as far as k = 0..1. k = nil: billet away, ready to turn
 --   rig.finish                         seconds since the cut ended (nil while carving): the chisel lifts, the lathe runs down. rig.snapped = x if it is kindling
 --   rig.out                            { push = is the foot pushing, k = 0..1 how far down, beat = true on the frame a push starts, peel = seconds this shaving has been growing or nil }
 --   rig:restore()                      everything as it was built
@@ -136,6 +137,7 @@ function Rig:camera(sim, aspect)
 	local rot = CFrame.fromEulerAnglesYXZ(-PITCH, pi + YAW, 0)
 	local look = self:at(x) - V3(wide * 0.2 * S, 0, 0) + rot.UpVector * (-0.07 * S)
 	local d, f = DIST, FOV
+	if self.wide then look, d = look:Lerp(self:at(0.5), self.wide), d + 1.5 * max(1, 1.6 / aspect) * self.wide end -- while the outline is chalked: the whole blank
 	if self.finish then
 		local k = smooth(self.finish / 1.1)
 		look = look:Lerp(self:at(0.5) - V3(0, 0.1 * S, 0), k)
@@ -147,6 +149,59 @@ function Rig:crack(x)
 	local t = self:clone("crack")
 	local i = clamp(floor(x * N) + 1, 1, N)
 	table.insert(self.cracks, { t = t, i = i, a = self.angle or 0 })
+end
+function Rig:slip(kind, x)
+	if kind == "crack" then return self:crack(x) end
+	table.insert(self.cracks, { t = self:clone(kind), i = clamp(floor(x * N) + 1, 1, N), slip = true, a = -(self.angle or 0) })
+end
+-- CHOOSE: somebody has already squared the blank. The chosen wand is chalked on its near face, handle first, and the stub of chalk goes along with the line
+function Rig:chalk(o, k)
+	local S = self.S
+	if not self.billet then
+		self.billet, self.marks = {}, {}
+		for _, p in parts(self.map:FindFirstChild("Blank", true).Square) do
+			if p:GetAttribute("Mesh") ~= "bench_blank_square__chalk" then
+				p.Transparency = seen(p)
+				if p:GetAttribute("Mesh") == "bench_blank_square__billet" then p.Color = shade(self.color, 1) end
+				table.insert(self.billet, p)
+			end
+		end
+		for i = 1, #o.top - 1 do for _, l in { o.top, o.bottom } do table.insert(self.marks, { p = self:made({ color = C3(0.93, 0.91, 0.84), mat = Enum.Material.SmoothPlastic }), i = i, l = l }) end end
+		self.stub = self:made({ color = C3(0.95, 0.93, 0.87), mat = Enum.Material.SmoothPlastic, size = V3(0.035, 0.2, 0.035) * S })
+		self.stub.Transparency = 0
+		self.billetOn = true
+	end
+	if not k then
+		self.billetOn = false
+		for _, p in self.billet do p.Transparency = 1 end
+		for _, m in self.marks do m.p.Transparency = 1 end
+		self.stub.Transparency = 1
+		return
+	end
+	local hi, lo = -9, 9
+	for i, v in o.top do hi, lo = max(hi, v), min(lo, o.bottom[i]) end
+	local mid, fit, n = (hi + lo) / 2, min(1, 0.32 / (hi - lo)), #o.top
+	local function at(l, i) return self.axis.Position + V3(-((i - 1) / (n - 1) * LW - X0), (l[i] - mid) * fit, -0.194) * S end
+	-- along the top to the tip, and back along the bottom to the handle
+	local reach = clamp(k, 0, 1) * 2 * (n - 1)
+	for _, m in self.marks do
+		local when = if m.l == o.top then m.i else 2 * (n - 1) - m.i + 1
+		m.p.Transparency = if when <= reach then 0.08 else 1
+		if when <= reach and not m.set then
+			m.set = true
+			local a, b = at(m.l, m.i), at(m.l, m.i + 1)
+			m.p.Size = V3(0.012 * S, 0.004 * S, (b - a).Magnitude + 0.006 * S)
+			m.p.CFrame = CFrame.lookAt((a + b) / 2, b, V3(0, 0, -1))
+		end
+	end
+	local e = min(reach, 2 * (n - 1))
+	local l = if e < n - 1 then o.top else o.bottom
+	local f = if e < n - 1 then e else 2 * (n - 1) - e
+	local i = clamp(floor(f) + 1, 1, n - 1)
+	local tip = at(l, i):Lerp(at(l, i + 1), f - (i - 1))
+	local d = V3(-0.35, -0.55, -0.75).Unit
+	self.stub.CFrame = CFrame.lookAt(tip + d * 0.1 * S, tip) * A(rad(90), 0, 0)
+	self.stub.Transparency = if k >= 1 then 1 else 0
 end
 function Rig:bolt()
 	if not self.arcs then
@@ -248,6 +303,17 @@ function Rig:draw(sim, dt, move)
 		for i = max(1, here - 2), here do self.cuts[i] = if i == here then max(0.06, sim.edge - off) else self.cuts[i] or max(0.06, sim.edge - off) end
 	elseif self.finish then for i = 1, N do self.cuts[i] = self.cuts[i] or (i <= here and self.cuts[i - 1]) or nil end end
 	local eye = self:camera(sim, 1.78)
+	if self.billetOn then
+		-- the slices wait inside the billet
+		for _, t in self.ends do self:place(t, self.axis) end
+		for _, s in self.slice do
+			s.up.Transparency, s.dn.Transparency = 1, 1
+			for _, n in { "Raw", "Cut", "Paper" } do for _, e in ipairs(s[n]) do e.p.Transparency = 1 end end
+			s.look = nil
+		end
+		move(self.ps, self.cfs)
+		return
+	end
 	for i, s in self.slice do
 		local u, c = s.u, self.cuts[i]
 		local look = if c then (if c > 0.985 then "Raw" else "Cut") elseif sim:isPaper(u) then "Paper" else "Raw"
@@ -293,7 +359,7 @@ function Rig:draw(sim, dt, move)
 	end
 	for _, c in self.cracks do
 		local u = (c.i - 0.5) / N
-		self:place(c.t, lay(u) * CF(-(u * LW - X0) * S, 0, 0) * A(2.4, 0, 0), max(0.25, self.cuts[c.i] or 1) * 1.03)
+		self:place(c.t, lay(u) * CF(-(u * LW - X0) * S, 0, 0) * A(if c.slip then c.a - 0.5 else 2.4, 0, 0), max(0.25, self.cuts[c.i] or 1) * 1.03)
 	end
 	-- the chisel leans on the rest and turns over it, as it does for a real turner
 	local jx = if self.finish then 0 else sin(self.clock * 90) * (max(0, sim.strain - 0.5) * 0.02 + (sim.hum or 0) * 0.012) * S

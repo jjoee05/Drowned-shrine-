@@ -18,6 +18,12 @@ return function(Kit)
 	local sim = Carve.new({ wood = id, tier = mat.tier, seed = tonumber(env.SEED) or 7 })
 	local function move(ps, cfs) for i, p in ps do p.CFrame = cfs[i] end end
 	local function draw(dt) rig:draw(sim, dt, move) end
+	if mode == "chalk" then -- "oak,0.6,chalk,wand_f_fine": how far the outline has got
+		local o = require("../src/shared/WandOutline")[q[4] or "wand_f_fine"]
+		rig.wide = 1
+		rig:chalk(o, stop)
+		stop = -1
+	elseif mode == "slips" then stop = 1 rig.demo = true end
 	draw(0)
 	local want = function() return sim:line(math.min(1, sim.x)) end
 	while not sim.done and sim.x < math.min(stop, 1.01) do
@@ -27,7 +33,8 @@ return function(Kit)
 		end
 		draw(1 / 60)
 	end
-	if mode == "end" or mode == "snap" then
+	if rig.demo then rig:slip("gouge", 0.42) rig:slip("chatter", 0.6) rig:slip("crack", 0.74) end
+	if mode == "end" or mode == "snap" or mode == "slips" then
 		if sim.broken then rig.snapped = sim.x end
 		for i = 1, 80 do rig.finish = i / 60 draw(1 / 60) end
 	end

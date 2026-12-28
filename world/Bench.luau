@@ -32,7 +32,7 @@
 --   Chalk_i and Chalk2_i are the line: they do NOT turn; put them at Axis * CFrame.new(rest X, +-sim:line(u) * R, -R * 1.04). Fade them with sim:lineAlpha(u). isPaper(u): show Paper_i in place of Raw_i.
 --   Bending wood (sway), a crack or a bolt: offset slice i by a sine along the wand. Knots and cracks: clone Knot and Crack from group Spawn on to slice floor(k.x * 64) + 1; they turn with the blank.
 -- SWAPPING  server/Meshes.luau replaces every part by its real mesh when the map loads (same name, size, place, attributes): look parts up after that, not before.
--- group Spawn (hidden): one of each shaving, chip, dust, knot and crack to clone; attribute Origin = where its own middle is.
+-- group Spawn (hidden): one of each shaving, chip, dust, knot and crack and slip (gouge, chatter) to clone; attribute Origin = where its own middle is.
 -- PLAYED BY  src/shared/BenchRig.luau (moves everything from a CarveSim) and src/client/UI/BenchCarve.luau (the CARVE step). The chisel there cuts on TOP of the wood, as the 2D game shows it.
 return function(Kit)
 	local kit = Kit.new("Bench", 31)
@@ -311,7 +311,7 @@ return function(Kit)
 	kit:group("Fill", function() kit:light(at(-5.2, 6.9, -4.6), { color = "#b4c2f0", brightness = 3.0, range = 60 }) end)
 	-- SPAWN -----------------------------------------------------------------------------------------------------------
 	hide(kit:group("Spawn", function()
-		for i, n in { "shaving_a", "shaving_b", "shaving_c", "chip_a", "chip_b", "chip_c", "dust", "knot", "crack" } do kit:attr(put("bench_" .. n, at(-6 + i, 0.5, -6)), "Origin", at(-6 + i, 0.5, -6)) end
+		for i, n in { "shaving_a", "shaving_b", "shaving_c", "chip_a", "chip_b", "chip_c", "dust", "knot", "crack", "gouge", "chatter" } do kit:attr(put("bench_" .. n, at(-6 + i, 0.5, -6)), "Origin", at(-6 + i, 0.5, -6)) end
 	end))
 	-- CAMERAS ---------------------------------------------------------------------------------------------------------
 	local function cam(name, from, to, fov) return kit:attr(kit:marker(name, look(from, to)), "Fov", fov) end
