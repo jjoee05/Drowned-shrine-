@@ -302,4 +302,12 @@ function F.west(kit, to)
 		button((to - 45) / 2, W - 0.2)
 	end
 end
+-- the street's own lights carry the attribute Front: client/ShopFront dims and flickers those with the hour, and leaves every lamp inside the shop alone
+local tiny = F.tiny
+function F.tiny(kit, boarded)
+	local old = {}
+	for _, d in kit.model:GetDescendants() do if d:IsA("Light") then old[d] = true end end
+	tiny(kit, boarded)
+	for _, d in kit.model:GetDescendants() do if d:IsA("Light") and not old[d] then d:SetAttribute("Front", true) end end
+end
 return F

@@ -138,6 +138,16 @@ local function evening(device, w, h, coop)
 	state({ phase = "Night" }) W.step(1)
 	at(nil, "night falls with the catalogue open")
 	peek("night")
+	state({ jobs = scenes.jobs, votes = {}, timer = 1e6 + 300 })
+	W.fire("Open", "Jobs", {}) W.step(2)
+	if at("Jobs", "the night board") then
+		local note
+		for _, j in scenes.jobs do if j.unlocked and not note then note = find("Job_" .. j.id) end end
+		if press(note, "the night board, first note") and sent("ChooseJob") == 0 then press(find("Go"), "the night board, I'll go") end
+		check(sent("ChooseJob") == 1, tag("the night board | ChooseJob sent " .. sent("ChooseJob") .. " times"))
+		W.press("Back") W.step(1)
+		at(nil, "the night board left with Back")
+	end
 	W.fire("Dialogue", { speaker = "tansy", text = "Mind the roots. They mind you.", key = "k1", auto = 3 }) W.step(4)
 	at(nil, "a line in the night")
 	state({ phase = "Dawn", day = 2 }) W.step(1)
@@ -149,9 +159,9 @@ local NEXT = { Dawn = "Day", Day = "Closing", Closing = "Night", Night = "Dawn" 
 local opened = 0
 local function bells(device, w, h)
 	for phase, after in NEXT do
-		for _, name in { "Craft", "Customer", "Catalogue", "Certificate", "Pause", "Journal", "Reveal", "Burst" } do
+		for _, name in { "Craft", "Customer", "Catalogue", "Certificate", "Pause", "Journal", "Reveal", "Burst", "Jobs", "Newspaper" } do
 			local W = Stub.new({ w = w, h = h, device = device })
-			W.UI = scenes.boot(W, { phase = phase, players = { ["1"] = WANTS.jo }, day = 3, stage = 3, chapter = 3, coins = 90, rep = 50, materials = { twig = 5, ash = 1 }, wands = scenes.wands, upgrades = {}, flags = {}, records = {}, crafting = {}, customersLeft = 2, customer = if phase == "Day" then scenes.customer({}) else nil })
+			W.UI = scenes.boot(W, { phase = phase, players = { ["1"] = WANTS.jo }, day = 3, stage = 3, chapter = 3, coins = 90, rep = 50, materials = { twig = 5, ash = 1 }, wands = scenes.wands, upgrades = {}, flags = {}, records = {}, crafting = {}, customersLeft = 2, jobs = scenes.jobs, votes = {}, customer = if phase == "Day" then scenes.customer({}) else nil })
 			W.step(0.5)
 			if name == "Certificate" then W.fire("Certificate", scenes.cert) elseif name == "Reveal" or name == "Burst" then W.fire("CraftReveal", { wand = scenes.wands.w1, exploded = name == "Burst", by = "Jo" }) else W.UI.open(name, {}) end
 			W.step(2)
