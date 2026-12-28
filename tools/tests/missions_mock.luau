@@ -213,7 +213,7 @@ function Mock.world(o)
 		if deep then for _, c in rawget(s, "_r")._c do local f = methods.FindFirstChild(c, name, true) if f then return f end end end
 		return nil
 	end
-	methods.WaitForChild = function(s, n) return methods.FindFirstChild(s, n) end
+	methods.WaitForChild = function(s, n) return methods.FindFirstChild(s, n) or rawget(rawget(s, "_r"), n) end -- Shared is a field, not a child
 	function methods.FindFirstChildOfClass(s, cl) for _, c in rawget(s, "_r")._c do if c.ClassName == cl then return c end end return nil end
 	methods.FindFirstChildWhichIsA = function(s, cl) for _, c in rawget(s, "_r")._c do if c:IsA(cl) then return c end end return nil end
 	function methods.IsDescendantOf(s, a) local p = s.Parent while p do if p == a then return true end p = p.Parent end return false end
