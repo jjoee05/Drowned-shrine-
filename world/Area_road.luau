@@ -148,7 +148,71 @@ return function(Kit)
 		local e = r(-7.5, 7.5)
 		local cf = land.lean(x - tz * e, z + tx * e, r(0, 360), 1, 0.02)
 		if i % 3 == 0 then kit:cyl(cf * CF(0, 0.05, 0), r(0.05, 0.09), r(0.7, 1.8), "Wood", pick({ "#5a4632", "#6a5238", "#4a3a2a" }), NC)
-		else kit:box(cf * CF(0, 0.03, 0), V(r(0.25, 0.5), 0.03, r(0.18, 0.36)), "LeafyGrass", pick({ "#8a6a34", "#9a5a2c", "#7a6a3a", "#a87a38", "#6a5a34" }), NC) end
+		else kit:ball(cf * CF(0, 0.03, 0), V(r(0.25, 0.5), 0.035, r(0.16, 0.3)), "LeafyGrass", pick({ "#8a6a34", "#9a5a2c", "#7a6a3a", "#a87a38", "#6a5a34" }), NC) end
+	end
+	-- ───────── THE GROUND, close to (Jamie, 28 Dec 18:46: "that ground is still nowhere near enough detail"). Where the player stands and looks, the forest floor is
+	-- built up in layers the way a real one is: moss on the banks, roots breaking the surface, trodden earth and ash at the pitch, then stones, twigs and a litter of leaves
+	local function here(spread) -- a spot near the pitch or on the stretch of road in front of it
+		for _ = 1, 30 do
+			local x, z
+			if kit.R() < 0.6 then
+				local a, d = r(0, 360), math.sqrt(kit.R()) * spread
+				x, z = PX + math.cos(math.rad(a)) * d, PZ - 4 + math.sin(math.rad(a)) * d * 0.8
+			else
+				local rx, rz, _, tx, tz = at(r(0.36, 0.68))
+				local e = r(-11, 11)
+				x, z = rx - tz * e, rz + tx * e
+			end
+			if math.abs(x - PX) > 2.9 or math.abs(z - PZ) > 1.6 then return x, z end -- not under the cart
+		end
+		return PX + 6, PZ - 6
+	end
+	for i = 1, 60 do -- moss: low dark cushions on the banks and between the roots
+		local x, z = here(30)
+		if (near(x, z)) > 5 then
+			local w = r(1.2, 3.6)
+			kit:ball(land.lean(x, z, r(0, 180), 1, -0.22), V(w, r(0.6, 0.8), w * r(0.6, 1)), "Grass", pick({ "#3f5236", "#4a5a3a", "#35482f", "#55603c" }), NC)
+		end
+	end
+	for _, oak in { { PX - 17, PZ + 19, 0.72 }, { PX + 22, PZ + 24, 0.62 } } do -- roots running out from the two great oaks, half in the ground
+		for i = 1, 14 do
+			local a = math.rad(i / 14 * 360 + r(-10, 10))
+			local d0, d1 = 3.5 * oak[3] + r(0, 1), (7 + r(0, 6)) * oak[3] + 2
+			local x0, z0, x1, z1 = oak[1] + math.cos(a) * d0, oak[2] + math.sin(a) * d0, oak[1] + math.cos(a + r(-0.25, 0.25)) * d1, oak[2] + math.sin(a + r(-0.25, 0.25)) * d1
+			local p0, p1 = land.at(x0, z0, 0, 0.05).Position, land.at(x1, z1, 0, -0.22).Position
+			kit:cyl(Kit.look((p0 + p1) / 2, p1) * A(0, 90, 0), r(0.28, 0.55), (p1 - p0).Magnitude, "Wood", pick({ "#3d3026", "#463729", "#352a21" }), NC)
+		end
+	end
+	for i = 1, 26 do -- the pitch itself: earth trodden dark and smooth where we walk every day
+		local a, d = r(0, 360), math.sqrt(kit.R()) * 9
+		Set.patch(kit, land, PX + math.cos(math.rad(a)) * d, PZ - 3 + math.sin(math.rad(a)) * d * 0.7, r(2, 4.5), r(1.6, 3.6), "Mud", pick({ "#3f342a", "#463a2e", "#392f26" }), { t = r(0.7, 0.9), dy = -0.3 }) -- sunk deep: only a shallow crown shows, so no rim
+	end
+	for _, e in { -2.6, 2.6 } do -- the cart's own wheel tracks, in from the road
+		for i = 0, 5 do
+			local cf = land.lean(PX + e + r(-0.15, 0.15), PZ - 2.5 - i * 2.6, 0, 1, 0.0)
+			kit:ball(Kit.look(cf.Position, cf.Position + V(0, 0, 1)), V(r(0.5, 0.7), 0.3, r(2.6, 3.4)), "Mud", pick({ "#33281f", "#3a2e25" }), NC)
+		end
+	end
+	for i = 1, 9 do -- ash and cinders raked out round the fire
+		local a, d = r(0, 360), r(0.9, 2.3)
+		kit:ball(F * CF(math.cos(math.rad(a)) * d, 0.04, math.sin(math.rad(a)) * d), V(r(0.5, 1.3), 0.12, r(0.4, 1)), "Sand", pick({ "#6a6661", "#57534f", "#7a7670", "#3a3734" }), NC)
+	end
+	for i = 1, 150 do -- stones: mostly small, a few to stub a toe on, all part buried
+		local x, z = here(26)
+		local q = if i % 11 == 0 then r(0.6, 1.1) else r(0.12, 0.42)
+		kit:ball(land.lean(x, z, r(0, 360), 0.6, -q * 0.3) * A(r(0, 60), 0, r(0, 60)), V(q, q * r(0.5, 0.8), q * r(0.7, 1.2)), "Slate", pick({ "#6a6862", "#58554f", "#77736a", "#4d4a45", "#6b5f52" }), NC)
+	end
+	for i = 1, 110 do -- twigs and fallen sticks, some forked
+		local x, z = here(26)
+		local cf = land.lean(x, z, r(0, 360), 1, 0.05) * A(0, 0, r(-6, 6))
+		local l = r(0.6, 2.4)
+		kit:cyl(cf, r(0.04, 0.1), l, "Wood", pick({ "#5a4632", "#6a5238", "#4a3a2a", "#75604a" }), NC)
+		if i % 4 == 0 then kit:cyl(cf * CF(l * 0.2, 0, 0) * A(0, r(25, 50), 0) * CF(l * 0.22, 0, 0), 0.04, l * 0.45, "Wood", "#5a4632", NC) end
+	end
+	for i = 1, 460 do -- and over everything, leaves: this year's bright, last year's brown, wet ones nearly black. Curled, never flat
+		local x, z = here(28)
+		local q = r(0.22, 0.48)
+		kit:ball(land.lean(x, z, r(0, 360), 1, 0.03) * A(r(-22, 22), 0, r(-22, 22)), V(q, 0.035, q * r(0.5, 0.7)), "LeafyGrass", pick({ "#8a6a34", "#9a5a2c", "#7a6a3a", "#a87a38", "#6a5a34", "#5a4a30", "#3d3428", "#b08a3c", "#7c4a26" }), NC)
 	end
 	Set.ringWall(kit, O, 0, 0, 112, 112, -10, 60, 20)
 	Set.walk(kit, land, at, 0.1, 0.9, "forest road")

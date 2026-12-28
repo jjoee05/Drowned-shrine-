@@ -69,6 +69,30 @@ local function block(p, row)
 	p:GetPropertyChangedSignal("Material"):Connect(function() local on = Set.list[p.Material.Name] == row for _, t in list do t.Parent = if on then p else nil end end)
 	p.Destroying:Connect(function() Real.faces -= #list end)
 end
+-- ── wedges: the wild land (world/lib/wild_land) is made of them: every triangle of ground is the flat side of a thin wedge, and until 28 Dec those had no picture at all,
+-- so every forest floor was the plain Roblox material (Jamie: "that ground is still nowhere near enough detail"). Only the side that looks up is dressed. Added by the old PM chat
+local function wedge(p, row)
+	local s = p.Size
+	local up = p.CFrame.RightVector.Y
+	if s.Y * s.Z * 0.5 < 3 or math.abs(up) < 0.25 or Real.faces >= FACES then return end
+	local t = Instance.new("Texture")
+	t.Name = "Real"
+	t.Face = if up > 0 then Enum.NormalId.Right else Enum.NormalId.Left
+	t.Texture = uri(IDS[row.set .. "_c"])
+	pcall(function()
+		t.NormalMapContent = Content.fromUri(uri(IDS[row.set .. "_n"]))
+		t.RoughnessMapContent = Content.fromUri(uri(IDS[row.set .. "_r"]))
+	end)
+	t.StudsPerTileU, t.StudsPerTileV = row.studs, row.studs
+	local o = p.CFrame.Position
+	t.OffsetStudsU, t.OffsetStudsV = (o.X * 1.7 + o.Y) % row.studs, (o.Z * 1.3 + o.Y * 0.7) % row.studs
+	t.Color3, t.Transparency = tone(p), p.Transparency
+	t.Parent = p
+	Real.faces += 1
+	p:GetPropertyChangedSignal("Color"):Connect(function() t.Color3 = tone(p) end)
+	p:GetPropertyChangedSignal("Transparency"):Connect(function() t.Transparency = p.Transparency end)
+	p.Destroying:Connect(function() Real.faces -= 1 end)
+end
 -- ── meshes ──
 -- editable images have no mip levels: seen from further off, a fine picture turns to sand and fur (Jamie's phone, 28 Dec). So we keep our own: LEVELS of the same picture, each halved again and again
 -- (a halving with bilinear reading is a true average), and a mesh wears the one that suits its distance
@@ -170,7 +194,7 @@ function Real.take(d) -- true when it was something for us
 	seen[d] = true
 	local row = rowOf(d)
 	if not row then return false end
-	if d:IsA("MeshPart") then mesh(d, row) elseif d:IsA("Part") and d.Shape == Enum.PartType.Block and not d:FindFirstChildWhichIsA("SpecialMesh") then block(d, row) end
+	if d:IsA("MeshPart") then mesh(d, row) elseif d:IsA("WedgePart") then wedge(d, row) elseif d:IsA("Part") and d.Shape == Enum.PartType.Block and not d:FindFirstChildWhichIsA("SpecialMesh") then block(d, row) end
 	return true
 end
 local cursor = 1
