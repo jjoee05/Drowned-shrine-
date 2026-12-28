@@ -14,6 +14,7 @@ local GuiService = game:GetService("GuiService")
 local V3, CF = Vector3.new, CFrame.new
 local Contact = { count = 0, people = 0 }
 local SKIP = { Street = true, Inspect = true, Forge = true, Bench = true, CoreBench = true, ActorVisuals = true, LaneLight = true, LaneMirror = true, Flames = true, Contact = true }
+local PLANT = { fern = true, grass = true, bush = true, tree = true, mushroom = true, roots = true, ivy = true, moss = true } -- growing things sit in the ground: no patch, and they must not use up the count
 local folder, tex = nil, nil
 local small = false
 local maps, walkers = {}, {}
@@ -61,11 +62,11 @@ local function bind(map)
 	if map.Parent ~= workspace or maps[map] ~= set then return end
 	set.folder = Instance.new("Folder")
 	set.folder.Name = map.Name
-	local props = {}
+	local props = {} -- nothing taller than 12 studs: a tree's crown is not its foot
 	for _, m in map:GetDescendants() do
-		if m:IsA("Model") and string.sub(m.Name, 1, 5) == "Prop_" then
+		if m:IsA("Model") and string.sub(m.Name, 1, 5) == "Prop_" and not PLANT[string.match(m.Name, "^Prop_(%a+)") or ""] then
 			local ok, cf, s = pcall(function() return m:GetBoundingBox() end)
-			if ok and s.Y > 0.25 and s.X < 14 and s.Z < 14 and s.X * s.Z > 0.04 then table.insert(props, { m = m, cf = cf, s = s, area = s.X * s.Z }) end
+			if ok and s.Y > 0.25 and s.Y < 12 and s.X < 14 and s.Z < 14 and s.X * s.Z > 0.04 then table.insert(props, { m = m, cf = cf, s = s, area = s.X * s.Z }) end
 		end
 	end
 	table.sort(props, function(a, b) return a.area > b.area end) -- if there are too many, the big ones matter most

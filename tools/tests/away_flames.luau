@@ -98,7 +98,7 @@ local function live(name)
 end
 local function count(root, class, name) local n = 0 for _, d in root:GetDescendants() do if d.ClassName == class and (not name or d.Name == name) then n += 1 end end return n end
 local Kit = require("../../world/lib/Kit")
-for _, name in { "Shop1", "Street", "Shop2" } do
+for _, name in { "Shop1", "Street", "Shop2", "Area_road" } do
 	for _, small in { false, true } do
 		touch = small
 		for _, c in ws:GetChildren() do c:Destroy() end
@@ -155,6 +155,10 @@ for _, name in { "Shop1", "Street", "Shop2" } do
 				check(nights[12].awn >= 1 and nights[21].awn == 0, "the awning glows by day only")
 				check(nights[12].hi < nights[21].hi, "flames matter less by day")
 				if not small then check(nights[21].halos >= 3, "halos at night") end
+			end
+			if name == "Area_road" then
+				check(Fl.count >= 4, "the road's cart has its candles, lanterns and fire: " .. Fl.count)
+				check(Co.count >= 12, "the road's cart props stand on the ground: " .. Co.count)
 			end
 			check(Co.people == 1, "one patch under the one person")
 			check(nights[21].lo > 0.5 and nights[21].hi < 1.2, string.format("map lamps flicker gently %.2f %.2f", nights[21].lo, nights[21].hi))
