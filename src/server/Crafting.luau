@@ -11,6 +11,7 @@ local State = require("./State")
 local Players = require("./Players")
 local Economy = require("./Economy")
 local Cast = require("./Cast")
+local Patterns = require("./Patterns")
 local Crafting = {}
 Crafting.made = Signal.new() -- (wand|nil, player, exploded)
 local STEPS = { "carve", "core", "bind", "flick" }
@@ -24,7 +25,7 @@ Crafting.jobs = jobs
 local function publish()
 	local t = {}
 	for id, j in jobs do
-		t[id] = { maker = j.uid, coop = j.coop, lobby = j.lobby, roles = j.roles, done = j.done, wood = j.design.wood, core = j.design.core, at = j.at }
+		t[id] = { maker = j.uid, coop = j.coop, lobby = j.lobby, roles = j.roles, done = j.done, pattern = j.design.pattern, wood = j.design.wood, core = j.design.core, at = j.at }
 	end
 	State.patch({ crafting = t })
 end
@@ -36,7 +37,7 @@ function Crafting.busy(p: Player?): any -- the job this player works on (nil pla
 end
 local function begin(j, p, steps)
 	Net.fire(p, "CraftBegin", {
-		jobId = j.id, wood = j.design.wood, core = j.design.core, design = { rune = j.design.rune, handle = j.design.handle, length = j.design.length }, steps = steps,
+		jobId = j.id, wood = j.design.wood, core = j.design.core, design = { pattern = j.design.pattern, rune = j.design.rune, handle = j.design.handle, length = j.design.length }, steps = steps,
 		role = if j.coop then ROLES[steps[1]] else nil, coop = j.coop, tutorial = State.data.day == 1 and State.data.flags.firstMade ~= true,
 	})
 	if p.SetAttribute and Players.info(p) then p:SetAttribute("Anim", "work") end
@@ -62,7 +63,7 @@ local function finish(j)
 	local names = {}
 	for _, p in j.crew do table.insert(names, p.DisplayName) end
 	local d = j.design
-	local wand = WandMath.make({ id = Economy.wandId(), wood = d.wood, core = d.core, rune = d.rune, handle = d.handle, length = d.length, scores = scores, maker = if #names > 0 then table.concat(names, " & ") else j.makerName, coop = #j.crew, roll = Cast.rng() })
+	local wand = WandMath.make({ id = Economy.wandId(), wood = d.wood, core = d.core, rune = d.rune, pattern = d.pattern, scores = scores, maker = if #names > 0 then table.concat(names, " & ") else j.makerName, coop = #j.crew, roll = Cast.rng() })
 	local exploded = not tutorial and Balance.explodes(scores)
 	local lead = j.crew[1]
 	for _, p in j.crew do
@@ -82,12 +83,14 @@ local function finish(j)
 	else
 		if not State.data.flags.firstMade then Cast.flag("firstMade", true) end
 		Economy.addWand(wand)
+		if wand.grade >= 60 and not State.data.flags.fine then Cast.flag("fine", true) end
 		local L = Economy.day
 		if not L.best or wand.grade > L.best.grade then L.best = { name = wand.name, tier = wand.tier, grade = wand.grade, maker = wand.maker } end
 		Net.all("FX", if wand.grade >= 78 then "levelup" else "sparkle", at, { color = Items.materials[d.core].color })
 	end
 	Net.all("CraftReveal", { wand = wand, exploded = exploded, by = wand.maker, coop = #j.crew > 1 })
 	publish()
+	Patterns.check()
 	Crafting.made:Fire(if exploded then nil else wand, lead, exploded)
 end
 local function missing(j)
@@ -144,11 +147,18 @@ local function start(p, d)
 	local phase = State.data.phase
 	if phase ~= "Dawn" and phase ~= "Day" and phase ~= "Closing" then return end
 	if Crafting.busy(p) then return end
-	local wood, core, rune, handle = Items.materials[d.wood], Items.materials[d.core or "none"], Items.rune[d.rune or "none"], Items.handle[d.handle or "bare"]
-	local len = tonumber(d.length) or 11
-	if not wood or wood.kind ~= "wood" or not core or core.kind ~= "core" or not rune or not handle or len ~= len then return end
-	if rune.stage > State.data.stage or handle.stage > State.data.stage then return end
-	local design = { wood = wood.id, core = core.id, rune = rune.id, handle = handle.id, length = math.clamp(math.floor(len * 4 + 0.5) / 4, WandMath.minLength, WandMath.maxLength) }
+	local wood, core, rune, pat = Items.materials[d.wood], Items.materials[d.core or "none"], Items.rune[d.rune or "none"], Items.pattern[d.pattern or "twig"]
+	if not wood or wood.kind ~= "wood" or not core or core.kind ~= "core" or not rune or not pat then return end
+	if rune.stage > State.data.stage then return end
+	if not Patterns.known(pat.id) then
+		Cast.toast("pattern_unknown", { shape = pat.name }, "We have no pattern for the {shape} yet.", "bad", nil, { p })
+		return
+	end
+	if not Items.holds(wood.id, pat.id) then
+		Cast.toast("pattern_weak", { shape = pat.name, wood = Items.weakest(pat.id) }, "It creaks. The {shape} needs {wood} or better.", "bad", nil, { p })
+		return
+	end
+	local design = { wood = wood.id, core = core.id, rune = rune.id, pattern = pat.id, handle = pat.grip, length = pat.len }
 	local cost = Items.costOf(design)
 	local ok, short = Economy.has(cost)
 	if not ok then
@@ -232,10 +242,12 @@ end
 function Crafting.assistant(): number
 	if State.data.stage < 5 then return 0 end
 	local a = Balance.assistant[math.min(1, Economy.effect("assistant"))]
+	local shapes = {} -- it copies the simple shapes the shop knows, in wood that holds them
+	for _, q in Items.patterns do if q.row <= 2 and Patterns.known(q.id) and Items.holds(a.wood, q.id) then table.insert(shapes, q.id) end end
 	local runes, made = { "mending", "needle", "clover", "leaf", "spark" }, 0
 	for _ = 1, a.n do
 		local sk = a.skill + (Cast.rng() - 0.5) * 0.16
-		local w = WandMath.make({ id = Economy.wandId(), wood = a.wood, core = a.core, rune = runes[math.min(#runes, 1 + math.floor(Cast.rng() * #runes))], handle = "bare", length = 9 + math.floor(Cast.rng() * 5), scores = { carve = sk, core = sk, bind = sk, flick = sk }, maker = "the assistant", roll = Cast.rng() })
+		local w = WandMath.make({ id = Economy.wandId(), wood = a.wood, core = a.core, rune = runes[math.min(#runes, 1 + math.floor(Cast.rng() * #runes))], pattern = shapes[math.clamp(math.ceil(Cast.rng() * #shapes), 1, #shapes)] or "twig", scores = { carve = sk, core = sk, bind = sk, flick = sk }, maker = "the assistant", roll = Cast.rng() })
 		Economy.addWand(w)
 		made += 1
 	end

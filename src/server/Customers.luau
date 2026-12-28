@@ -17,6 +17,7 @@ local State = require("./State")
 local Players = require("./Players")
 local Economy = require("./Economy")
 local Crafting = require("./Crafting")
+local Patterns = require("./Patterns")
 local Cast = require("./Cast")
 local Customers = {}
 local D = State.data
@@ -112,7 +113,7 @@ local function view(s)
 		id = c.id, name = c.name, look = if type(c.look) == "table" then HttpService:JSONEncode(c.look) else "", want = c.want.text, wantLine = c.wantLine, greeting = c.greeting, budget = c.budget, story = c.special ~= nil, special = c.special,
 		stage = s.stage, questions = qs, answers = s.answers, tools = if c.special == "ambrose" then {} else Items.toolsFor(D.stage), used = s.used, papers = s.papers, clues = s.clues, offer = s.haggle and s.haggle.offer, wandId = s.wandId,
 		haggle = s.haggle and { offer = s.haggle.offer, ask = s.haggle.ask, patience = s.haggle.patience, beat = s.haggle.beat, max = 3, mood = s.haggle.mood } or nil,
-		patience = math.floor(math.max(0, s.patience) * 50 + 0.5) / 50, tested = s.tested, actor = nil, minGrade = c.want.minGrade,
+		patience = math.floor(math.max(0, s.patience) * 50 + 0.5) / 50, tested = s.tested, actor = nil, minGrade = c.want.minGrade, wish = c.wish,
 	}
 end
 local function show(s)
@@ -232,6 +233,7 @@ local function sell(s, wand, price, m, player)
 		Economy.rep(if m > 0.8 then Balance.rep.great else Balance.rep.sold)
 	end
 	State.patch({ flags = D.flags })
+	Patterns.check()
 end
 -- the test flick. returns match, and whether they still want it
 local function test(s, wand, player): number
@@ -307,6 +309,7 @@ local function guards(s, player)
 		Cast.say("brack", Cast.bark("brack_right", { coins = bounty, name = c.name }, "Got one! {coins} coins from the Watch, and a biscuit if I find it."), { mood = "jolly", wait = true })
 		Cast.toast("bounty", { coins = bounty }, "Bounty: {coins}", "good", "guard")
 		history(s, "arrested")
+		Patterns.check()
 		s.e.speed = 7
 		leave(s.e, 7, "BrackSpot")
 		Cast.leave("brack")
@@ -371,7 +374,7 @@ end
 local HAGGLE = { HaggleMove = true, Refuse = true, CallGuards = true }
 local function haggle(s, wand, m, player): (string, number, any)
 	local c = s.case
-	local offer, ask = Balance.offer(wand, m, c.budget, D.rep, Economy.effect("offer"), c.takenMul)
+	local offer, ask = Balance.offer(wand, m, c.budget, D.rep, Economy.effect("offer") + (if c.wish and c.wish == wand.pattern then Balance.fan[Items.pattern[c.wish].row] else 0), c.takenMul)
 	local h = { offer = offer, ask = ask, patience = math.min(1, 0.55 + 0.35 * m + Economy.effect("haggle") * 0.4), beat = 1, mood = "open" }
 	s.haggle, s.stage = h, "haggling"
 	local function push(line)
@@ -596,7 +599,7 @@ local function serveAmbrose(e)
 		for _, w in D.wands do if not wand or w.grade < wand.grade then wand = w end end
 	end
 	if not wand then
-		wand = WandMath.make({ id = Economy.wandId(), wood = "twig", core = "none", rune = "none", handle = "bare", length = 9, scores = { carve = 0.2, core = 0.2, bind = 0.2, flick = 0.2 }, maker = "nobody in particular", roll = 0.1 })
+		wand = WandMath.make({ id = Economy.wandId(), wood = "twig", core = "none", rune = "none", pattern = "twig", scores = { carve = 0.2, core = 0.2, bind = 0.2, flick = 0.2 }, maker = "nobody in particular", roll = 0.1 })
 		Economy.addWand(wand)
 	end
 	local player = a and a.player or Players.list()[1]
@@ -621,6 +624,7 @@ local function serveAmbrose(e)
 	Cast.flag("firstWand", wand)
 	Economy.coins(price)
 	Economy.day.sold += 1
+	D.flags.sold = (D.flags.sold or 0) + 1
 	Economy.day.happySum += 1
 	Economy.day.happyN += 1
 	Economy.day.happiest, Economy.day.happiestV = { name = "Ambrose Wick", text = "It coughed at me!" }, 0.9
@@ -630,6 +634,7 @@ local function serveAmbrose(e)
 	Net.all("FX", "coin", CFrame.new(e.actor.Position + Vector3.new(0, 3.5, 0)), { n = 6 })
 	Net.all("Sound", "coin", e.actor.Position)
 	Cast.toast("sold", { wand = wand.name, coins = price, name = "Ambrose Wick" }, "Sold {wand} for {coins}", "good", "coin")
+	Patterns.check()
 	task.wait(1.5)
 	Cast.actors.ambrose = nil
 	leave(e, 6)

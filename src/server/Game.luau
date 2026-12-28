@@ -21,6 +21,7 @@ local Players = require("./Players")
 local Economy = require("./Economy")
 local Cast = require("./Cast")
 local Crafting = require("./Crafting")
+local Patterns = require("./Patterns")
 local Customers = require("./Customers")
 local Night = require("./Night")
 local Town = require("./Town")
@@ -135,6 +136,7 @@ local function moveHouse()
 	task.wait(5.6)
 	Cast.toast("stage" .. to, { shop = Items.stages[to].name }, "{shop}!", "good", "key")
 	Cast.event("stage" .. to)
+	Patterns.check()
 	Save.write()
 end
 -- ── the morning ────────────────────────────────────────────────────────────────────────────────────────────
@@ -212,7 +214,7 @@ local function planDay(event: string?)
 	end
 	local n = Balance.customers(D.stage, Economy.effect("customers"))
 	local tutorial = D.day == 1
-	local cases = CaseGen.day(rng, D.chapter, D.day, D.stage, if tutorial then 3 else n, { sign = paper.sign, cat = Economy.effect("cat") > 0, chapterDay = D.flags.chapterDay, memory = caseMemory })
+	local cases = CaseGen.day(rng, D.chapter, D.day, D.stage, if tutorial then 3 else n, { sign = paper.sign, cat = Economy.effect("cat") > 0, chapterDay = D.flags.chapterDay, memory = caseMemory, known = D.flags.patterns })
 	if tutorial then
 		local a = CaseGen.new(rng, 1, 1, 1, "ambrose")
 		a.name, a.first, a.special, a.id = "Ambrose Wick", "Ambrose", "ambrose", "ambrose"
@@ -462,8 +464,10 @@ local function begin()
 	if fresh then
 		if loadedSave then Save.archive(loadedSave) end
 		Economy.fresh()
+		Patterns.check(true)
 	else
 		Economy.restore(loadedSave)
+		Patterns.restore((loadedSave.flags or {}).patterns == nil)
 	end
 	Game.resumed = not fresh and not Economy.dayDone -- the same morning again
 	State.patch({ title = State.NIL })

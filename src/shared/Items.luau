@@ -51,7 +51,10 @@ Items.woods = { "twig", "ash", "oak", "birch", "willow", "heartwood", "yew", "st
 Items.cores = { "none", "feather", "whisker", "whisker_given", "unicorn_given", "unicorn_taken", "serpent", "phoenix", "dragon_cinder", "dragon_tempest", "dragon_pale", "dragon_cinder_given", "dragon_tempest_given", "dragon_pale_given" }
 -- the mesh that shows a wand of this wood (art/models wand_a..wand_j)
 for i, id in Items.woods do M[id].model = "wand_" .. string.char(96 + i) end
-function Items.wandModel(wand): string return (M[wand and wand.wood or "twig"] or M.twig).model end
+function Items.wandModel(wand): string -- the pattern gives the shape; wands from before patterns (and shapes without art) keep the shape of their wood
+	local p = wand and wand.pattern and Items.pattern[wand.pattern]
+	return if p and p.art then p.model else (M[wand and wand.wood or "twig"] or M.twig).model
+end
 -- runes: glyph = polyline in a 0..1 square (y down) for the BIND step --------------------------------------------
 Items.runes = {
 	{ id = "none", name = "No rune", cost = 0, stage = 1, aff = aff({}), temper = 0, desc = "Leave it plain. Let the stick speak for itself.", glyph = { { 0.5, 0.1 }, { 0.5, 0.9 } } },
@@ -71,14 +74,51 @@ Items.handles = {
 	{ id = "brass", name = "Brass-capped", stage = 2, aff = aff({ precision = 0.15, power = 0.1 }), temper = 0, grade = 3.5, needs = { brass = 1 }, desc = "Adds weight, dignity, and a small dent in the table." },
 	{ id = "carved", name = "Carved spiral", stage = 4, aff = aff({ precision = 0.12, mischief = 0.12 }), temper = -0.05, grade = 5, needs = { brass = 1, resin = 1 }, desc = "Two evenings' work that everyone will mistake for a screw." },
 }
+-- wand patterns: the SHAPE of a wand, learned as recipes, never bought (docs/drafts/CRAFTING.md, approved 28 Dec). Owner: crafting. ------------------------
+-- learn = {} from the start | {stage=n} | {sold=n} | {caught=n} | {job=id} | {fine=1}; ch = the shop it belongs to (two shops later it turns up by itself)
+-- art = false: the model is not finished, so nobody can learn or make it yet. When wand_x and wand_x_fine exist, set art = true and nothing else.
+-- grip = the old handle that looks most like it (for views that draw a handle); shady = a shape the Hushed like to ask for
+Items.patternRows = { -- finish: added to the best grade; wood: lowest wood tier that holds the shape
+	{ name = "Sticks", finish = 0, wood = 0 }, { name = "Trade", finish = 1.5, wood = 1 }, { name = "Country", finish = 3, wood = 2 },
+	{ name = "Fine", finish = 4, wood = 3 }, { name = "High", finish = 5, wood = 4 }, { name = "Masterwork", finish = 6, wood = 5 },
+}
+Items.patterns = {
+	{ id = "twig", name = "Street Twig", noun = "Twig", row = 1, ch = 1, model = "wand_a", art = true, len = 9, grip = "bare", aff = aff({ nature = 0.1 }), temper = 0, turns = 1, needs = {}, learn = {}, desc = "It fell off a tree. You have improved it slightly." },
+	{ id = "butter", name = "Butter-Knife", noun = "Butter-Knife", row = 1, ch = 1, model = "wand_b", art = true, len = 10, grip = "cord", aff = aff({ luck = 0.2 }), temper = 0.05, turns = 1, needs = {}, learn = { sold = 1 }, desc = "Five flat sides, none of them on speaking terms." },
+	{ id = "chair", name = "Chair Leg", noun = "Chair Leg", row = 2, ch = 1, model = "wand_c", art = true, len = 13, grip = "bare", aff = aff({ power = 0.35 }), temper = 0.1, turns = 2, needs = {}, maker = "Corbin Ashlar", shady = true, learn = { job = "oak" }, desc = "Was holding up an uncle until Tuesday." },
+	{ id = "penny", name = "Penny Wand", noun = "Penny Wand", row = 2, ch = 2, model = "wand_k", art = false, len = 9, grip = "bare", aff = aff({ care = 0.2, precision = 0.2 }), temper = -0.1, turns = 2, needs = {}, maker = "Isolde Farthing", learn = { stage = 2 }, desc = "A penny each, and worth two." },
+	{ id = "twins", name = "Twin Shoots", noun = "Twin Shoots", row = 2, ch = 2, model = "wand_d", art = true, len = 11, grip = "cord", aff = aff({ luck = 0.25, nature = 0.25 }), temper = 0, turns = 3, needs = {}, maker = "Jethro Sallow", learn = { job = "wood" }, desc = "There was only ever one Sallow. He made these in pairs." },
+	{ id = "left", name = "Left-Hander", noun = "Left-Hander", row = 2, ch = 2, model = "wand_l", art = false, len = 11, grip = "resin", aff = aff({ mischief = 0.35 }), temper = 0.1, turns = 3, needs = { resin = 1 }, maker = "Marcus Thole", learn = { job = "bridge" }, desc = "The grip twists the other way, and so does the magic." },
+	{ id = "fern", name = "Fern Crook", noun = "Fern Crook", row = 3, ch = 3, model = "wand_e", art = true, len = 12, grip = "carved", aff = aff({ nature = 0.35, care = 0.1 }), temper = -0.15, turns = 3, needs = {}, maker = "Annis Greenhalgh", learn = { stage = 3 }, desc = "Uncurls a little in spring." },
+	{ id = "acorn", name = "Acorn Knuckles", noun = "Acorn Knuckles", row = 3, ch = 3, model = "wand_f", art = true, len = 11, grip = "brass", aff = aff({ luck = 0.35 }), temper = -0.05, turns = 4, needs = { brass = 1 }, maker = "Old Mother Pell", learn = { job = "glade" }, desc = "Sold by weight." },
+	{ id = "point", name = "Marrow's Balance", noun = "Balance", row = 3, ch = 3, model = "wand_m", art = false, len = 10, grip = "brass", aff = aff({ precision = 0.4 }), temper = -0.05, turns = 3, needs = { brass = 1 }, maker = "Theodora Marrow", learn = { fine = 1 }, desc = "Lies across one finger and stays there." },
+	{ id = "barrow", name = "Barrow Bell", noun = "Barrow Bell", row = 3, ch = 3, model = "wand_n", art = false, len = 12, grip = "cord", aff = aff({ care = 0.35 }), temper = -0.2, turns = 4, needs = { rope = 1 }, maker = "Dob Carraway", learn = { sold = 30 }, desc = "Something inside it rings when you mean well." },
+	{ id = "cat", name = "Cat's Tail", noun = "Cat's Tail", row = 3, ch = 3, model = "wand_o", art = false, len = 13, grip = "resin", aff = aff({ mischief = 0.3, precision = 0.1 }), temper = 0.1, turns = 4, needs = { resin = 1 }, maker = "Hobart Quince", shady = true, learn = { sold = 45 }, desc = "Designed by the nephew. The nephew was a cat." },
+	{ id = "duel", name = "Duellist", noun = "Duellist", row = 4, ch = 4, model = "wand_g", art = true, len = 11, grip = "brass", aff = aff({ power = 0.25, precision = 0.3 }), temper = 0.05, turns = 4, needs = { brass = 1 }, maker = "Septima Vane", shady = true, learn = { stage = 4 }, desc = "Do not ask the price first." },
+	{ id = "song", name = "Songbird", noun = "Songbird", row = 4, ch = 4, model = "wand_p", art = false, len = 10, grip = "brass", aff = aff({ care = 0.3, luck = 0.2 }), temper = -0.2, turns = 5, needs = { brass = 1 }, maker = "Perpetua Glim", learn = { job = "church" }, desc = "She sang while she cut it. It has not stopped." },
+	{ id = "thorn", name = "Thorn", noun = "Thorn", row = 4, ch = 4, model = "wand_h", art = true, len = 13, grip = "resin", aff = aff({ power = 0.3, mischief = 0.25 }), temper = 0.3, turns = 5, needs = { resin = 1 }, shady = true, learn = { caught = 12 }, desc = "Nobody signed this one." },
+	{ id = "mina", name = "The Wilhelmina", noun = "Wilhelmina", row = 5, ch = 5, model = "wand_q", art = false, len = 12, grip = "carved", aff = aff({ care = 0.25, precision = 0.25 }), temper = -0.15, turns = 5, needs = { brass = 1 }, maker = "Wilhelmina Wick", learn = { stage = 5 }, desc = "She did the carving. He says so at last." },
+	{ id = "cathedral", name = "Cathedral", noun = "Cathedral", row = 5, ch = 5, model = "wand_i", art = true, len = 14, grip = "brass", aff = aff({ power = 0.3, care = 0.2 }), temper = 0, turns = 6, needs = { brass = 1 }, maker = "Ambrose Wick", learn = { job = "cliffs" }, desc = "The last wand Ambrose ever made." },
+	{ id = "inside", name = "Inside Job", noun = "Inside Job", row = 5, ch = 5, model = "wand_r", art = false, len = 11, grip = "carved", aff = aff({ precision = 0.25, mischief = 0.25 }), temper = 0, turns = 5, needs = { brass = 1 }, maker = "Lucius Ffoulkes", shady = true, learn = { sold = 110 }, desc = "Signed inside, where nobody would look." },
+	{ id = "master", name = "Our Masterwork", noun = "Masterwork", row = 6, ch = 6, model = "wand_j", art = true, len = 12, grip = "carved", aff = aff({ care = 0.12, power = 0.12, precision = 0.12, luck = 0.12, nature = 0.12, mischief = 0.12 }), temper = -0.05, turns = 6, needs = { brass = 1, moonwater = 1 }, learn = { job = "dragon" }, desc = "No maker's mark on the back. There is a space for yours." },
+}
+Items.pattern = {}
+local JOBNAME = { oak = "The Falling Oak", wood = "The Walking Wood", bridge = "The Bridge Troll", glade = "The Unicorn's Trial", church = "The Drowned Bell", cliffs = "The Last Ember", dragon = "The Dragon" }
+for _, p in Items.patterns do
+	Items.pattern[p.id] = p
+	local row, l = Items.patternRows[p.row], p.learn
+	p.finish, p.rowName = row.finish, row.name
+	p.how = if l.stage then "Move into the next kind of shop" elseif l.job then "Night job: " .. JOBNAME[l.job] elseif l.caught then `Catch {l.caught} of the Hushed` elseif l.fine then "Make your first Fine wand"
+		elseif l.sold == 1 then "Sell your first wand" elseif l.sold then `Sell {l.sold} wands` else "You have always known this one"
+end
 -- shop stages -----------------------------------------------------------------------------------------------
 Items.stages = {
 	{ id = 1, name = "Stool in the street", cost = 0, desc = "One stool, one knife, one bag of twigs.", unlocks = { "Look and talk" } },
 	{ id = 2, name = "Market cart", cost = 60, desc = "It has wheels. Two of them match.", unlocks = { "Check papers" } },
 	{ id = 3, name = "Tiny shop", cost = 260, desc = "A door of our own. Mind the third floorboard.", unlocks = { "Revealing lens", "Back-room workshop" } },
-	{ id = 4, name = "Proper wandshop", cost = 900, desc = "A window, a vault, and customers who wipe their feet.", unlocks = { "Truth candle", "Records book", "Vault" } },
-	{ id = 5, name = "Two floors", cost = 2600, desc = "Stairs! Nobody on Lantern Lane has stairs.", unlocks = { "Silver bell", "An assistant", "Fitting room" } },
-	{ id = 6, name = "Grand emporium", cost = 7000, desc = "Balconies, moving ladders and a dragon hung from the ceiling.", unlocks = { "The Emporium" } },
+	{ id = 4, name = "Proper wandshop", cost = 750, desc = "A window, a vault, and customers who wipe their feet.", unlocks = { "Truth candle", "Records book", "Vault" } },
+	{ id = 5, name = "Two floors", cost = 1700, desc = "Stairs! Nobody on Lantern Lane has stairs.", unlocks = { "Silver bell", "An assistant", "Fitting room" } },
+	{ id = 6, name = "Grand emporium", cost = 3600, desc = "Balconies, moving ladders and a dragon hung from the ceiling.", unlocks = { "The Emporium" } },
 }
 -- examination tools: opened by shop stage
 Items.tools = {
@@ -149,14 +189,44 @@ local function index(list)
 	return r
 end
 Items.rune, Items.handle, Items.upgrade, Items.supply, Items.tool = index(Items.runes), index(Items.handles), index(Items.upgrades), index(Items.supplies), index(Items.tools)
--- everything one wand uses up: {[matId]=n}
+-- everything one wand uses up: {[matId]=n}; design = {wood, core, rune, pattern} (or the old handle)
 function Items.costOf(design): { [string]: number }
 	local r = {}
 	local function use(id, n) if id and id ~= "none" then r[id] = (r[id] or 0) + n end end
 	use(design.wood, 1)
 	use(design.core, 1)
 	for id, n in (Items.rune[design.rune] or {}).needs or {} do use(id, n) end
-	for id, n in (Items.handle[design.handle] or {}).needs or {} do use(id, n) end
+	local p = Items.pattern[design.pattern]
+	for id, n in (p or Items.handle[design.handle] or {}).needs or {} do use(id, n) end
 	return r
+end
+-- is this wood strong enough for that shape?
+function Items.holds(wood: string, pattern: string): boolean
+	local w, p = M[wood], Items.pattern[pattern]
+	if not w or w.kind ~= "wood" or not p then return false end
+	local need = Items.patternRows[p.row].wood
+	return need == 0 or (wood ~= "twig" and w.tier >= need)
+end
+function Items.weakest(pattern: string): string -- the name of the first wood that holds it
+	for _, id in Items.woods do if Items.holds(id, pattern) then return M[id].name end end
+	return "?"
+end
+function Items.patternState(id: string, known: any): string
+	local p = Items.pattern[id]
+	return if not p or not p.art then "hidden" elseif known and known[id] then "known" else "locked"
+end
+-- how far along a pattern is that is learned by counting. flags = State.flags
+function Items.patternProgress(p, flags): (number?, number?)
+	local l = p.learn
+	if l.sold then return math.min(flags.sold or 0, l.sold), l.sold end
+	if l.caught then return math.min(flags.caught or 0, l.caught), l.caught end
+	return nil, nil
+end
+-- has the shop earned it? (art or not). A third try at a night job always finds it; two shops later it turns up by itself
+function Items.patternEarned(p, flags, stage: number): boolean
+	local l = p.learn
+	local job = l.job and (flags.missions or {})[l.job]
+	return next(l) == nil or p.ch <= stage - 2 or (l.stage ~= nil and stage >= l.stage) or (l.sold ~= nil and (flags.sold or 0) >= l.sold) or (l.caught ~= nil and (flags.caught or 0) >= l.caught)
+		or (l.fine ~= nil and flags.fine == true) or (job ~= nil and ((job.n or 0) >= 1 or (job.tries or 0) >= 3))
 end
 return Items

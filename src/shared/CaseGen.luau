@@ -14,6 +14,7 @@ local Papers = require("./Story/Papers")
 local CaseGen = {}
 CaseGen.looks = nil :: any -- the server puts Shared.Looks here (people owner); without it Looks are built from the cover's hints
 local num, int, pick, shuffle, fill = Util.num, Util.int, Util.pick, Util.shuffle, Util.fill
+local WISHES = { "In the {shape} shape, if you know it.", "I had my heart set on a {shape}. I'll manage without.", "My aunt had a {shape}. If there's one about, I'd pay a little more." }
 local FREE = { look = true, talk = true, wandtest = true }
 -- sights that suit the innocent look-alike's own words just as well, so that seeing one settles nothing (the others are only ever drawn on the Hushed: see docs/drafts/ANOMALY.md)
 local SHARED_TELLS = { FrostBreath = true, MothCloak = true }
@@ -134,6 +135,15 @@ local function guiltyClues(rng, chapter, stage, cover, wantSign, story, person, 
 	take(pool, math.max(2, n), true)
 	return out, sign
 end
+-- the shape a customer hopes for, out of those the shop knows. nil = none. known = {[patternId]=day}
+function CaseGen.wish(rng, guilty: boolean, known: any): string?
+	if num(rng) >= Balance.wish.share then return nil end
+	local shady, plain = {}, {}
+	for _, p in Items.patterns do if p.art and known[p.id] then table.insert(if p.shady then shady else plain, p.id) end end
+	if #shady + #plain < 3 then return nil end -- nothing to choose from yet
+	local list = if num(rng) < (if guilty then Balance.wish.shadyHushed else Balance.wish.shady) then shady else plain
+	return pick(rng, if #list > 0 then list elseif #plain > 0 then plain else shady)
+end
 function CaseGen.new(rng, chapter: number, day: number, stage: number, storyId: string?, opts: any?)
 	opts = opts or {}
 	chapter = math.clamp(chapter, 1, 6)
@@ -227,6 +237,10 @@ function CaseGen.new(rng, chapter: number, day: number, stage: number, storyId: 
 		end
 		table.insert(case.clues, e)
 	end
+	if opts.known and not storyId then
+		case.wish = CaseGen.wish(rng, guilty, opts.known)
+		if case.wish then case.wantLine ..= " " .. fill(pick(rng, WISHES), { shape = Items.pattern[case.wish].name }) end
+	end
 	-- the shop cat hisses at about half of the Hushed and at people who smell of fish (more would make him the best detective in the shop); it never adds a second oddity to an innocent
 	if opts.cat and not storyId then case.catHiss = if guilty then num(rng) < 0.45 else (#case.clues == 0 and num(rng) < 0.2) end
 	return case
@@ -257,7 +271,7 @@ function CaseGen.day(rng, chapter: number, day: number, stage: number, n: number
 		if i == 1 or bad >= max or chapter == 1 then g = false
 		elseif i == n and bad == 0 and chapter >= 2 and dayInChapter <= 2 then g = true end -- each new chapter shows its Hushed early
 		local avoid = lately(mem.covers, math.floor(trades * 0.7)) -- the last two thirds of the trades there are
-		local c = CaseGen.new(rng, chapter, day, stage, nil, { guilty = g, sign = opts.sign, cat = opts.cat, avoid = avoid, recent = lately(mem.clues, 14) })
+		local c = CaseGen.new(rng, chapter, day, stage, nil, { guilty = g, sign = opts.sign, cat = opts.cat, avoid = avoid, known = opts.known, recent = lately(mem.clues, 14) })
 		if c.guilty then bad += 1 end
 		remember(mem.covers, c.cover)
 		for _, e in c.clues do remember(mem.clues, e.id) end
