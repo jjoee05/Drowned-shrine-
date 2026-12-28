@@ -88,12 +88,12 @@ export default k=>{const out=[];
     g.push(c.at(put(flat(ball(.03,.03,.03,6,4)),0,cy,0),A),band(c,.355,.005),band(c,.445,.005),band(c,A+.096,.005),band(c,2.705,.004,.4));return g},
    core:c=>[seam(c,-.24,2.62,TW*-.24,.005,TW*(2.62+.24),90),c.at(put(ball(.012,.012,.012,8,5),0,A-.05,.031),A)]}))}
  // a — a twig. Bark with furrows and pale lenticels, three leaf scars, two side shoots, one leaf that has not let go, a snapped end, and string where a hand goes.
- {const rid=(y,q)=>1-abs(2*fbm(q*1.5+y*.9+3,y*3.2,3)-1),node=y=>exp(-(((y-.36)/.03)**2))+exp(-(((y-.9)/.03)**2))+exp(-(((y-1.58)/.03)**2));
-  out.push(fine(k,'wand_a_fine',{seed:2,wood:'#7a6248',contrast:.9,oval:.05,groove:0,fig:{f:9,seed:3},metalColor:'#c4a878',metalMat:'Fabric',coreColor:'#ffdf9a',seg:30,nh:84,ns:70,seg2:26,split:.62,
+ {const rid=(y,q)=>(1-abs(2*fbm(q*3.4+.7*sin(y*2.6)+3,y*1.5+9,3)-1))**2,node=y=>exp(-(((y-.36)/.03)**2))+exp(-(((y-.9)/.03)**2))+exp(-(((y-1.58)/.03)**2));
+  out.push(fine(k,'wand_a_fine',{seed:2,wood:'#7a6248',contrast:.9,oval:.05,groove:0,fig:{f:9,seed:3},metalColor:'#c4a878',metalMat:'Fabric',coreColor:'#ffdf9a',seg:40,nh:84,ns:70,seg2:32,split:.62,
    fx:y=>.045*sin(y*2.1+.4)+.025*sin(y*5.3+1)+.03*ss(2.1,2.7,y),fz:y=>.03*sin(y*3.1+2)+.012*sin(y*7),
    prof:[[0,A],[.05,A+.004],[.082,A+.03],[.086,-.2],[.08,.1],[.076,.3],[.088,.36],[.072,.42],[.068,.8],[.08,.9],[.062,.96],[.056,1.5],[.066,1.58],[.05,1.64],[.045,2.1],[.04,2.55],[.037,2.72],[.033,2.765],[.02,B]],
-   warp:(y,q)=>1+.2*rid(y,q)**1.5-.05*node(y)*cos(q*2)+.03*sin(q*6+y*11)*(1-ss(2.3,2.7,y))-.12*exp(-(((y-1.2)/.12)**2))*max(0,cos(q-.6))**2,
-   tint:(y,q)=>lerp(.34,1.05,rid(y,q))*lerp(1,1.5,ss(.8,.86,n2(q*7+2,y*46)))*lerp(1,.65,node(y)),
+   warp:(y,q)=>.9+.3*rid(y,q)-.05*node(y)*cos(q*2)+.03*sin(q*6+y*11)*(1-ss(2.3,2.7,y))-.12*exp(-(((y-1.2)/.12)**2))*max(0,cos(q-.6))**2,
+   tint:(y,q)=>lerp(.28,1.02,ss(.05,.6,rid(y,q)))*lerp(1,1.5,ss(.8,.86,n2(q*7+2,y*46)))*lerp(1,.6,node(y)),
    metal:c=>[wind(c,-.25,.12,7,.011,0,.45,5),c.bowed(limb([onS(c,.12,7*TAU,.008),onS(c,.17,.6,.05),onS(c,.1,1.0,.12),onS(c,.02,1.2,.16)],()=>.009,10,5)),c.bowed(limb([onS(c,-.25,0,.008),onS(c,-.3,-.5,.04),onS(c,-.27,-.9,.09)],()=>.009,8,5))],
    core:c=>[limb([onS(c,.62,2.2,.004),onS(c,.74,2.35,.006),onS(c,.84,2.3,.004)],t=>.006*sin(t*PI)+.0015,8,4)],
    extra:(m,c)=>{const tw=[],bud=[];for(const[y,q,l,r]of[[.36,.7,.34,.03],[.9,3.6,.42,.028],[1.58,1.9,.22,.02]]){const p0=onS(c,y,q,-.01),p1=onS(c,y+l*.35,q,l*.55),p2=onS(c,y+l*.8,q+.1,l*.8);tw.push(limb([p0,p1,p2],t=>r*(1-.7*t),10,7,(t,a)=>1+.15*sin(a*3+t*8)));bud.push(put(ball(.014,.022,.014,6,5),p2[0],p2[1]+.012,p2[2]),put(ball(.011,.018,.011,6,5),(p1[0]+p2[0])/2+.012,(p1[1]+p2[1])/2,(p1[2]+p2[2])/2))}
@@ -104,7 +104,7 @@ export default k=>{const out=[];
     const p2=onS(c,.36+.34*.8,.8,.34*.8),leaf=surf((u,v)=>{const w=sin(cl(v*1.03)*PI)**.75*.12*(1-.2*v)*(u>.5&&v>.45&&v<.62?.72:1),x=(u-.5)*2*w,vein=abs(sin((v*8+abs(u-.5)*3)*PI));return[x,.03*sin(v*2.6)+abs(u-.5)*.06-.006*vein*ss(0,.2,abs(u-.5))-.01*exp(-(((u-.5)/.06)**2)),v*.36]},10,18);
     m.piece('leaf','Root',c.up(J(put(twoSided(tone(leaf,(x,y,z)=>lerp(.62,1.08,abs(sin((z/.36*8+abs(x)*12)*PI)))*lerp(1,.6,exp(-((x/.008)**2))))),p2[0],p2[1],p2[2],.5,.9,-1.0))),{color:'#7f8a3d',mat:'Fabric',shape:'Ball',shadow:false,ao:false})}}))}
  // h — thorn (stormpine). Black briar wrung like a cloth, eleven hooked thorns, an iron band hammered on, and a sullen light lying in the groove.
- {const TW=2.3,lobe=(y,q)=>1+.24*cos(3*(q-TW*y))*ss(-.42,-.34,y)+.06*cos(2*(q+1.3*y))+.1*(1-abs(2*fbm(q*2+y,y*4,3)-1))+.22*ss(A+.16,A+.05,y)*fbm(q*2.2+4,y*14,3);
+ {const TW=2.3,lobe=(y,q)=>1+.34*cos(3*(q-TW*y))*ss(-.42,-.34,y)*lerp(1,.6,ss(1.6,2.7,y))+.06*cos(2*(q+1.3*y))+.1*(1-abs(2*fbm(q*2+y,y*4,3)-1))+.22*ss(A+.16,A+.05,y)*fbm(q*2.2+4,y*14,3);
   out.push(fine(k,'wand_h_fine',{seed:17,wood:'#2c2429',contrast:.7,oval:0,groove:0,fig:{f:14,seed:8},metalColor:'#6d6f78',coreColor:'#d06bff',seg:36,nh:92,ns:72,seg2:30,split:.6,bend:[.035,.02,.03],
    prof:[[0,A+.01],[.05,A+.012],[.082,A+.04],[.1,A+.09],[.094,A+.15],[.07,A+.2],[.066,-.16],[.08,-.06],[.088,.08],[.084,.22],[.07,.34],[.064,.42],[.07,.48],[.062,.56],[.056,.8],[.05,1.2],[.043,1.7],[.034,2.2],[.024,2.6],[.014,2.74],[.004,B]],
    warp:lobe,tint:(y,q)=>lerp(.4,1.15,.5+.5*cos(3*(q-TW*y)))*lerp(.75,1.05,fbm(q*3,y*9,2)),
@@ -123,7 +123,7 @@ export default k=>{const out=[];
     for(const[y,n,h]of[[.345,10,.05],[.398,8,.04]])for(let i=0;i<n;i++){const a=i/n*TAU,R=c.r(y)*.93,co=new T.ConeGeometry(.011,h,4);co.translate(0,h/2,0);g.push(c.at(put(flat(co),cos(a)*R,y,sin(a)*R),y))}return g},
    core:c=>{const cy=A+.075,cr=lathe([[0,-.075],[.03,-.045],[.052,0],[.03,.05],[0,.085]],6);return[c.at(put(flat(cr),0,cy,0),A),seam(c,.56,2.4,0,.0036,0,50),seam(c,.56,2.4,PI,.0036,0,50)]}}))}
  // b — whittled with a butter knife (ash). Five flat faces that never quite agree, strips of bark the knife missed, a branch stub, and a split end bound with string.
- {const ph=y=>floor(y*3.3+.4)*.9+.25*sin(y*5),fac=(y,q)=>.86*poly(5,q,ph(y))/cos(PI/5)*(1+.045*sin(y*21+q*2));
+ {const ph=y=>{const v=y*2.6+.4,b=floor(v);return(b+ss(.485,.515,v-b))*.85},fac=(y,q)=>.86*poly(5,q,ph(y))/cos(PI/5)*(1-.05*exp(-(((((y*2.6+.4)%1+1)%1-.5)/.07)**2)));
   out.push(fine(k,'wand_b_fine',{seed:4,wood:'#b08a5c',contrast:.82,oval:0,groove:0,fig:{f:12,px:.3,seed:5},metalColor:'#d9caa0',metalMat:'Fabric',coreColor:'#ffdf9a',seg:30,nh:70,ns:60,seg2:25,split:.62,end:2.14,tip:[.1,2.72,0],flat:true,flatShaft:true,
    fx:y=>.03*sin(y*1.9)-.035*ss(.3,.9,y)+.05*ss(1.3,1.9,y),fz:y=>.02*sin(y*2.7+1),
    prof:[[0,A],[.08,A+.004],[.118,A+.03],[.125,-.2],[.115,.1],[.1,.5],[.09,.9],[.078,1.3],[.066,1.7],[.058,2.0],[.055,2.12],[.05,2.14]],
@@ -136,7 +136,7 @@ export default k=>{const out=[];
  {const m=k.model('wand_d_fine',{height:3.2,pack:'wandfine'}).bone('Root',null,[0,0,0]).bone('Tip','Root',[0,0,-2.76]);const TURN=5.2*PI,sep=t=>.088*(1-.72*t)*(1+.35*exp(-(((t-.32)/.09)**2)))*(1-.5*exp(-(((t-.62)/.05)**2)));
   const path=(t,ph)=>{const q=t*TURN+ph,r=sep(t);return[cos(q)*r,lerp(A,B-.05,t),sin(q)*r]};
   const shoot=ph=>tone(limb(Array.from({length:44},(_,i)=>path(i/43,ph)),t=>lerp(.072,.02,t)*(t>.985?.4:1)*(t<.02?.7:1)*(1+.06*exp(-(((t-.2)/.012)**2))+.06*exp(-(((t-.47)/.012)**2))+.05*exp(-(((t-.74)/.012)**2))),170,12,(t,q)=>1+.03*sin(q*5+t*60)+.05*max(0,sin(t*210+q*2))**6),
-    (x,y,z)=>{const dash=ss(.72,.9,n2(Math.atan2(z,x)*2.2+y*3,y*38+ph));return lerp(1.05,.38,dash)*lerp(.88,1.04,n2(x*40+ph,y*9))});
+    (x,y,z)=>{const dash=ss(.6,.78,n2(Math.atan2(z,x)*1.6+y*2,y*30+ph));return lerp(1.05,.26,dash)*lerp(.8,1.05,n2(x*40+ph,y*9))});
   m.piece('wood','Root',up(J(shoot(0))),{color:'#a99a5e',slot:'wood',mat:'Wood',shape:'Cylinder',ao:false});m.piece('shaft','Root',up(J(shoot(PI))),{color:'#a99a5e',slot:'wood',mat:'Wood',shape:'Cylinder',ao:false});
   const bud=(t,ph)=>{const q=t*TURN+ph,r=sep(t)+.045*(1-t),y=lerp(A,B,t);return[put(ball(.02,.055,.02,7,6),cos(q)*r,y,sin(q)*r,.5*sin(q),0,-.5*cos(q)),put(ball(.024,.02,.024,7,4),cos(q)*(r-.012),y-.04,sin(q)*(r-.012))]};
   const peel=(t,ph)=>{const p=path(t,ph),q=t*TURN+ph;return put(twoSided(surf((u,v)=>{const a=v*3.4;return[(u-.5)*.07,.03*(1-cos(a))*(.4+v),.03*sin(a)*(.4+v)]},3,10)),p[0]+cos(q)*.05,p[1],p[2]+sin(q)*.05,0,-q,PI/2)};
