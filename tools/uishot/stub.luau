@@ -650,7 +650,7 @@ function Stub.new(opts)
 		end
 	end
 	-- input helpers for tests ---------------------------------------------------------------------------------
-	local function io(ty, key, state, x, y, z) return { UserInputType = ty, KeyCode = key or R.Enum.KeyCode.Unknown, UserInputState = state or R.Enum.UserInputState.Begin, Position = R.Vector3.new(x or 0, y or 0, z or 0), Delta = R.Vector3.new() } end
+	local function io(ty, key, state, x, y, z) return { UserInputType = ty, KeyCode = key or { Name = "Unknown" }, UserInputState = state or R.Enum.UserInputState.Begin, Position = R.Vector3.new(x or 0, y or 0, z or 0), Delta = R.Vector3.new() } end
 	function W.device(d)
 		uis.last = if d == "touch" then R.Enum.UserInputType.Touch elseif d == "gamepad" then R.Enum.UserInputType.Gamepad1 else R.Enum.UserInputType.Keyboard
 		uis.LastInputTypeChanged:Fire(uis.last)

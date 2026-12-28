@@ -151,12 +151,32 @@ function Draw.hookV(parent, x, y, s, color, o)
 	local f = box(parent, x, y, s * 3.6, s * 1.6, { z = o.z, name = "HookV" })
 	local pts = { { 0, 0.12 }, { 0.1, 0.02 }, { 0.2, 0.1 }, { 0.44, 0.98 }, { 0.5, 1 }, { 0.58, 0.9 }, { 0.88, 0.1 }, { 1.02, 0 }, { 1.14, 0.1 }, { 1.1, 0.3 } }
 	local tail = { { 0.5, 1 }, { 0.8, 1.16 }, { 1.3, 1.24 }, { 1.9, 1.22 }, { 2.5, 1.12 }, { 3, 0.98 }, { 3.28, 1.04 }, { 3.34, 1.24 }, { 3.2, 1.42 }, { 2.98, 1.4 } }
+	for _, q in tail do if o.tail then q[1] = 0.5 + (q[1] - 0.5) * o.tail end end
+	-- a broad steel nib: thick when it is pulled down, a hair when it is pushed up, a little drunk with ink where it rests
 	local segs = {}
-	for i = 2, #pts do
-		local th = if i == 3 or i == 4 then 0.085 elseif i >= 7 then 0.035 else 0.055
-		table.insert(segs, line(f, pts[i - 1][1] * s, pts[i - 1][2] * s, pts[i][1] * s, pts[i][2] * s, math.max(2, th * s), color, { round = true }))
+	local function spline(q, lo, hi, tail_)
+		local n = #q
+		local px, py = q[1][1], q[1][2]
+		local steps = math.max(3, math.floor(s / 16))
+		for i = 1, n - 1 do
+			local p0, p1, p2, p3 = q[math.max(1, i - 1)], q[i], q[i + 1], q[math.min(n, i + 2)]
+			for k = 1, steps do
+				local t = k / steps
+				local t2, t3 = t * t, t * t * t
+				local function f1(c) return 0.5 * (2 * p1[c] + (p2[c] - p0[c]) * t + (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * t2 + (3 * p1[c] - p0[c] - 3 * p2[c] + p3[c]) * t3) end
+				local x, y = f1(1), f1(2)
+				local dx, dy = x - px, y - py
+				local l = math.max(1e-6, math.sqrt(dx * dx + dy * dy))
+				local down = math.clamp((dy / l * 0.8 + dx / l * 0.35), 0, 1)
+				local along = (i - 1 + t) / (n - 1)
+				local w = (lo + (hi - lo) * down ^ 1.4) * (if tail_ then 1 - 0.55 * along else 1)
+				table.insert(segs, line(f, px * s, py * s, x * s, y * s, math.max(1.6, w * s), color, { round = true }))
+				px, py = x, y
+			end
+		end
 	end
-	for i = 2, #tail do table.insert(segs, line(f, tail[i - 1][1] * s, tail[i - 1][2] * s, tail[i][1] * s, tail[i][2] * s, math.max(2, (0.07 - i * 0.004) * s), color, { round = true })) end
+	spline(pts, 0.032, 0.115)
+	spline(tail, 0.045, 0.085, true)
 	return f, segs
 end
 local hands = { round = { "hand", 1, 0 }, cramped = { "child", 0.82, -1 }, looped = { "title", 1, -4 }, hook = { "hollow", 1, -3 } }
