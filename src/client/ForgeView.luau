@@ -193,7 +193,12 @@ function ForgeView.beat(id, hints, done)
 	if id ~= "quench" or not l then return false end
 	hints = type(hints) == "table" and hints or {}
 	if not ForgeView.quench(l.wand, l.rune, { metal = l.metal, depth = l.depth, own = false }) then return false end
-	local s, back = st, if ForgeView.lift then ForgeView.lift() else nil
+	local s, back, moved = st, nil, nil
+	if ForgeView.lift then
+		local a, _, m = ForgeView.lift()
+		back, moved = a, m
+	end
+	s.moved = moved
 	s.after = function()
 		if back then back() end
 		done()
@@ -272,6 +277,7 @@ function ForgeView.show(wand, runeId, o)
 				s.show:brand(s.p)
 			end
 		end
+		if s.moved and s.moved() then return ForgeView.hide() end -- the bench skipped us: never play on top of the next game
 		-- a long hitch must not skip a beat of the show: take it in small steps, and give up on more than a quarter of a second
 		local left = math.min(dt, 0.25)
 		repeat

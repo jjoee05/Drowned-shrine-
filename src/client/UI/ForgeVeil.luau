@@ -1,5 +1,5 @@
 --!nocheck
--- See through the crafting bench to the furnace behind it. Owner: forge.   local back = Veil.lift(area)   ...   back()  puts everything back; calling it twice is fine
+-- See through the crafting bench to the furnace behind it. Owner: forge.   local back = Veil.lift(area)   ...   back()  puts everything back; calling it twice is fine.   lift also returns again() and moved()
 local Veil = {}
 function Veil.lift(area)
 	local undo = {}
@@ -20,9 +20,10 @@ function Veil.lift(area)
 		if blur and blur.Enabled then hide(blur, "Enabled", false) end
 	end
 	again()
+	local had = #area:GetChildren()
 	return function()
 		for i = #undo, 1, -1 do undo[i]() end
 		undo = {}
-	end, again
+	end, again, function() return not area.Parent or #area:GetChildren() > had end -- true once the bench has put its next game on the desk
 end
 return Veil
