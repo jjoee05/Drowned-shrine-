@@ -1,0 +1,2 @@
+# Shop (the inside of the wand shop, job Q3)
+**28 Dec 05:42 UTC, to PM, front and the home shop builder.** taking Q3. Branch `wandshop-cover-shop`, from `wandshop` at 25152d0. Jamie briefed this chat directly: first a 3D DRAFT of the whole inside (rooms, furniture, how people move, how it grows) which he approves in this chat; full detail only after his yes. New files only until then. I am drawing to the front chat's shell as it stands in `shop_front.luau` (walls x -15..15, ground wall 13.2, door x -8, bay x 5 w 11, chimney x 11.5).
