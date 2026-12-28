@@ -11,9 +11,8 @@ export type CustomerView = { -- what every player may know
 	id: string, name: string, look: string, want: string, greeting: string, budget: number, story: boolean,
 	stage: string, -- "arriving" | "talking" | "testing" | "haggling" | "leaving"
 	questions: { { id: string, text: string, asked: boolean } },
-	tools: { string }, papers: { [string]: string }?, clues: { ClueView }, offer: number?, wandId: string?, wish: string?,
+	trade: string, regular: string?, visit: number?, offer: number?, wandId: string?, wish: string?,
 }
-export type ClueView = { id: string, channel: string, text: string, private: boolean, finder: string? } -- never says if it is a red herring
 export type PlayerInfo = { name: string, coat: number, ready: boolean, hp: number, maxHp: number, down: boolean, wandId: string?, where: string }
 export type NightJob = { id: string, kind: string, title: string, blurb: string, area: string, danger: number, reward: string, unlocked: boolean, best: string? }
 export type State = {

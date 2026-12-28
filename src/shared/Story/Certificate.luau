@@ -1,12 +1,12 @@
 --!strict
 -- THE CERTIFICATE (pure). Owner: writer. Payload of Net "Certificate":
--- { day, date, stage, takings, costs, pay, sold, refused, hushedCaught, hushedMissed, innocentsAccused, bestWand? = {name,tier,grade,maker}, happiest? = {name,text},
+-- { day, date, stage, takings, costs, pay, sold, refused, served, exploded, duels, bestWand? = {name,tier,grade,maker}, happiest? = {name,text},
 --   grade = {id,title,line}, awards = { {player, title, text} }, remark (Hollow's handwritten line), postscript?, letterhead, signature = "Vesper Hollow", players = {names} }
 -- Certificate.gradeFor(score 0..100) -> {id,title,line,min}      Certificate.grades (ordered, best first)
 -- Certificate.awards = { {id, title, text, stat, min, low?} }    stat = per-player counter for the day (see STATS); highest (or lowest if low) >= min wins it. Text may hold {player} {n}
---   STATS core counts per player: made exploded sold coins clues questions refused guardsRight guardsWrong downs revives casts forage cracked perfect bestGrade walked early missed haggled charm
+--   STATS core counts per player: made exploded sold coins questions refused duels measured downs revives casts forage cracked perfect bestGrade walked early missed haggled charm
 -- Certificate.pickAwards(rng, stats {[player]={[stat]=n}}, max?) -> awards list
--- Certificate.remark(day, chapter, facts, seen) -> text, id     facts = {name,best,sold,missed,caught,accused,exploded,down,core,n,hour}; seen = {[id]=true} (persist in flags)
+-- Certificate.remark(day, chapter, facts, seen) -> text, id     facts = {name,best,sold,duels,exploded,down,core,n,hour}; seen = {[id]=true} (persist in flags)
 local Util = require("./Util")
 local Certificate = {}
 Certificate.letterhead = "The Guild of Wandmakers  ·  The Guildhall, Tallow Street, Crookwick"
@@ -27,10 +27,9 @@ end
 Certificate.awards = {
 	{ id = "exploder", stat = "exploded", min = 1, title = "Most Wands Exploded", text = "{player}: {n}. The ceiling asks for a word." },
 	{ id = "seller", stat = "sold", min = 2, title = "Silver Tongue", text = "{player} sold {n}, some of them on purpose." },
-	{ id = "eyes", stat = "clues", min = 2, title = "Sharpest Eyes", text = "{player} noticed {n} things that would rather not have been." },
 	{ id = "asker", stat = "questions", min = 4, title = "What's It For?", text = "{player} asked {n} questions and listened to at least two answers." },
-	{ id = "whistle", stat = "guardsRight", min = 1, title = "Rang At The Right Time", text = "{player} rang, and it really was one." },
-	{ id = "sack", stat = "guardsWrong", min = 1, title = "Put A Person In A Sack", text = "{player}. An ordinary person. They had a pie in the oven." },
+	{ id = "duel", stat = "duels", min = 1, title = "Stood In The Road", text = "{player} stood in the road, in the dark, and did not move out of it." },
+	{ id = "head", stat = "measured", min = 1, title = "A Good Head", text = "{player}: seven and three-quarters. It has been written down." },
 	{ id = "no", stat = "refused", min = 1, title = "Said No, Nicely", text = "{player} turned {n} away and still slept." },
 	{ id = "maker", stat = "made", min = 2, title = "Busiest Knife", text = "{player} made {n} wands and a great deal of kindling." },
 	{ id = "careful", stat = "perfect", min = 1, title = "Not A Hair Out", text = "{player} did one step so well the wood said thank you." },
@@ -49,42 +48,30 @@ Certificate.awards = {
 Certificate.remarks = {
 	{ id = "r1_1", chapter = 1, text = "A promising beginning. Do keep going." },
 	{ id = "r1_2", chapter = 1, needs = "exploded", text = "The loud one went up at ten past nine. I was three streets away. I put down my pen." },
-	{ id = "r1_3", chapter = 1, needs = "accused", text = "An innocent person, in a sack. You were sure, I expect. One always is." },
 	{ id = "r1_4", chapter = 1, needs = "down", text = "You fell in the dark last night, and lay looking up for a while. It is peaceful, is it not." },
 	{ id = "r1_5", chapter = 1, text = "You hum while you carve. I noticed it from the corner." },
 	{ id = "r1_6", chapter = 1, text = "{name} looked up tonight before I had made any sound. That is unusual. I shall come from the other side." },
-	{ id = "r2_1", chapter = 2, text = "You have begun to ask people where they have come from. I approve. So few are asked." },
-	{ id = "r2_2", chapter = 2, needs = "missed", text = "One of today's customers was not what they said. You wrapped the parcel beautifully." },
-	{ id = "r2_3", chapter = 2, needs = "caught", text = "You were quite right about that one. It takes a steady nerve to be rude to a stranger." },
-	{ id = "r2_4", chapter = 2, needs = "accused", text = "Oddness is not guilt. I should know. I am not in the least odd." },
+	{ id = "r2_1", chapter = 2, text = "You ask people where they have come from. I approve. So few are asked." },
+	{ id = "r2_3", chapter = 2, needs = "duels", text = "I heard that Mr Crake called. He is not one of mine. I find him noisy." },
 	{ id = "r2_5", chapter = 2, needs = "best", text = "{best} is honest work. It would go through a wall, or a promise." },
 	{ id = "r2_6", chapter = 2, needs = "exploded", text = "Another explosion. I do wish you would not. Everything in the street jumps, and then it starts to talk." },
 	{ id = "r2_7", chapter = 2, text = "I count {n} at the bench and {n} shadows. I always check. It is a habit of the trade." },
 	{ id = "r3_1", chapter = 3, text = "The third stair of a shop like this will generally creak. You have not found the stairs yet. No matter." },
-	{ id = "r3_2", chapter = 3, needs = "missed", text = "You sold to somebody today without liking them. You wrapped it, even so. It is an old custom here." },
-	{ id = "r3_3", chapter = 3, needs = "caught", text = "You counted the lamps on the seal. Most people see a seal and stop." },
 	{ id = "r3_4", chapter = 3, needs = "core", text = "I am told you came home with a {core}. Do lock the door. I say that as a friend of locks." },
-	{ id = "r3_5", chapter = 3, needs = "accused", text = "The constable is very loud with the innocent. With the other sort, she hardly has the chance." },
 	{ id = "r3_6", chapter = 3, text = "{name} sleeps on the left side. There is a crease in the cheek until about noon." },
 	{ id = "r3_7", chapter = 3, needs = "best", text = "{best}. I held it a moment longer than was necessary." },
 	{ id = "r4_1", chapter = 4, text = "A window is a fine thing. It works in both directions." },
 	{ id = "r4_2", chapter = 4, needs = "core", text = "A {core}. I should count it twice, if I were you. I should like to be told it is still there." },
-	{ id = "r4_3", chapter = 4, needs = "caught", text = "That one had practised. It is a great deal of work, being nobody in particular." },
-	{ id = "r4_4", chapter = 4, needs = "missed", text = "That customer failed a test in front of you, and you sold to them. It will come back. They do." },
-	{ id = "r4_5", chapter = 4, needs = "accused", text = "You had one clue, and you were frightened, and you called it two. I have done it myself." },
+	{ id = "r4_3", chapter = 4, needs = "duels", text = "You put the lamps back on. All of them. I counted, from the bridge. I had just got used to it." },
 	{ id = "r4_6", chapter = 4, text = "You have started looking at my hands. They are quite clean." },
 	{ id = "r4_7", chapter = 4, text = "The page is burnt, but the page beneath it has kept the dent of the pen. I would not trouble to look." },
 	{ id = "r5_1", chapter = 5, text = "Good evening. It reads the same as all the others, does it not? That is the nice thing about handwriting." },
-	{ id = "r5_2", chapter = 5, needs = "caught", text = "Another. You need not send them back to me through the constable. I do see the reports. I write them." },
 	{ id = "r5_3", chapter = 5, needs = "core", text = "A {core}. I find I am quite moved. Please keep it out of the damp." },
-	{ id = "r5_4", chapter = 5, needs = "missed", text = "You know precisely what to look for, now, and still one walked out with a parcel. I did not enjoy that as I had expected to." },
-	{ id = "r5_5", chapter = 5, needs = "accused", text = "You see me everywhere. It is flattering. That one was a baker." },
 	{ id = "r5_6", chapter = 5, text = "Seven of my certificates are missing from the stairs. The constable has them on a table. She has jam on the third." },
 	{ id = "r5_7", chapter = 5, text = "You asked me nothing tonight. I noticed. I had an answer ready." },
 	{ id = "r6_1", chapter = 6, text = "It is the finest shop on the Lane. It is the only one, but it would have been the finest." },
 	{ id = "r6_2", chapter = 6, needs = "core", text = "A {core}. I had thought that I should feel something louder." },
-	{ id = "r6_3", chapter = 6, needs = "caught", text = "They were getting quite good. You are better. That was always the arrangement." },
-	{ id = "r6_4", chapter = 6, needs = "missed", text = "Do not be cast down. I got past the best man on the Lane once, and he had a book." },
+	{ id = "r6_3", chapter = 6, needs = "duels", text = "He used to win, you know. Mr Crake. He used to be the one that people wrote to me about." },
 	{ id = "r6_5", chapter = 6, needs = "best", text = "{best}. I should have liked to be the sort of person who came in for that." },
 	{ id = "r6_6", chapter = 6, text = "I shall not need many more of these. The nib is nearly done. So, I think, am I." },
 	{ id = "r6_7", chapter = 6, text = "If you should wish to ask me something, I have found that I would rather like to be asked." },

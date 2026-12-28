@@ -1,13 +1,13 @@
 --!nocheck
 local S = "../../src/shared/Story/"
 local m = {}
-for _, n in { "Util", "Names", "Wants", "Covers", "Clues", "Papers", "Dialogue", "Newspaper", "Certificate", "Jobs", "Tips", "Toasts", "Journal", "Wrong", "Riddles", "Credits" } do
+for _, n in { "Util", "Names", "Wants", "Covers", "Papers", "Regulars", "Remarks", "Crake", "Dialogue", "Newspaper", "Certificate", "Jobs", "Tips", "Toasts", "Journal", "Wrong", "Riddles", "Credits" } do
 	local ok, e = pcall(require, S .. n)
 	if not ok then print("FAIL", n, e) end
 	m[n] = e
 end
 local x = m.Papers.person(math.random, m.Covers.list[1], 5)
-print(x.name, x.papers.issued, m.Papers.today(100).text)
+print(x.name, x.town, m.Papers.today(100).text)
 -- the scenes: every beat has a scene, every scene a way in, every line fits the sheet, every speaker and mood exists
 local bad = 0
 local function fail(...)
@@ -32,7 +32,7 @@ local function lines(id, l)
 		end
 	end
 end
-local used, ids = { ambrose_buys = true, apology = true }, {}
+local used, ids = { ambrose_buys = true }, {}
 for _, b in D.beats do
 	if ids[b.id] then fail("beat twice", b.id) end
 	ids[b.id], used[b.scene] = true, true
@@ -58,21 +58,9 @@ for _, e in m.Journal.story do if e.flag and not FLAGS[e.flag] then jbad += 1 pr
 for id in require("../../src/shared/Items").materials do if not m.Journal.materials[id] then jbad += 1 print("BAD no note", id) end end
 if jbad > 0 then require("@lune/process").exit(1) end
 print("journal OK", #m.Journal.story)
--- the counter: every slip can be checked, every "extra" line landed on a real question
+-- the counter: every "extra" line landed on a real question
 local cbad = 0
-local facts = {}
-for _, f in m.Journal.almanac do facts[f.id] = true end
-for _, c in m.Covers.list do
-	for _, q in c.questions do
-		for _, sl in q.slip do
-			local f = string.match(sl.against, "^fact:(.+)")
-			local pf = string.match(sl.against, "^papers:(.+)")
-			local known = f and facts[f] or pf or sl.against == "town" or sl.against == "trade" or sl.against == "self"
-			if not known then cbad += 1 print("BAD slip cannot be checked", c.id, q.id, sl.against) end
-		end
-		if not c.special and #q.honest + #q.slip < 4 then cbad += 1 print("BAD extra line lost", c.id, q.id) end
-	end
-end
+for _, c in m.Covers.list do for _, q in c.questions do if #q.honest < 1 then cbad += 1 print("BAD question without an answer", c.id, q.id) end end end
 if cbad > 0 then require("@lune/process").exit(1) end
 print("counter OK")
 -- certificates, mishaps, toasts: right ids, no raw {holes}, Hollow never uses a contraction
@@ -85,7 +73,7 @@ for _, r in m.Certificate.remarks do
 	if #r.text > 150 then xfail("remark long", r.id, #r.text) end
 	if string.find(string.gsub(r.text, "'s", ""), "%a'%a") then xfail("remark contraction", r.id) end
 end
-local facts1 = { name = "Ada", best = "The Damp Ash", sold = 3, n = 2, core = "Unicorn hair (given)", caught = 1, missed = 1, accused = 1, exploded = 1, down = 1 }
+local facts1 = { name = "Ada", best = "The Damp Ash", sold = 3, n = 2, core = "Unicorn hair (given)", duels = 1, exploded = 1, down = 1 }
 for ch = 1, 6 do
 	local seen = {}
 	for d = 1, 12 do

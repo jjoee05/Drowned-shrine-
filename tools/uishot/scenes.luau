@@ -210,8 +210,6 @@ S.counter = counter
 local said = { home = "Grey, loud and honest. I miss it already.", tide = "Morning tide, or not at all. The harbour's mud by noon." }
 local function press(name, secs) return function(W) W.click(W.find(name)) W.step(secs or 1.2) end end
 L.counter = counter({ answers = said }, function(W)
-	W.fire("Clue", { id = "lens_shortwords", channel = "lens", text = "Through the lens you can watch the words leave them and fall short, like thrown string.", private = true, finder = "Jo" })
-	W.fire("Clue", { id = "talk_x", channel = "talk", text = "They answered before you had finished asking.", private = false, finder = "Jo" })
 	W.step(3)
 end)
 L.counterfirst = counter({ tools = {} })
@@ -219,22 +217,8 @@ L.countersay = counter({ answers = said }, function(W) W.fire("Dialogue", { spea
 L.haggle = counter({ stage = "haggling", wandId = "w1", haggle = { offer = 48, ask = 62, patience = 0.62, beat = 2, max = 3, mood = "hold" } })
 L.lean = counter({}, function(W) W.press("Next") W.step(1.2) end)
 L.leanfeet = counter({}, function(W) W.press("Prev") W.step(1.2) end)
-L.lens, L.candle, L.bell = counter({}, press("Tool_lens")), counter({}, press("Tool_candle")), counter({}, press("Tool_bell"))
-for _, id in { "candle_blue", "candle_glass", "candle_behind", "candle_tall", "candle_flat", "lens_frost", "lens_shortwords", "lens_singed", "lens_hookmark", "bell_ice", "bell_dumb", "bell_twice", "bell_warm", "bell_sour" } do
-	local tool = string.match(id, "^%a+")
-	for _, bad in { true, false } do
-		L[(if bad then "x_" else "o_") .. id] = counter({}, function(W) -- the test acting out a failed (x) or a harmless (o) result
-			press("Tool_" .. tool)(W)
-			W.step(0.4)
-			W.fire("FX", "fire", nil, { tool = tool, id = id, failed = bad })
-			W.step(if tool == "bell" then 1.3 elseif tool == "lens" then 2.2 elseif bad then 1.5 else 0.6)
-		end)
-	end
-end
-L.papers = counter({ papers = papers, used = { papers = true }, answers = said }, press("Tool_papers"))
-L.papersnear = counter({ papers = papers, used = { papers = true }, answers = said }, function(W) press("Tool_papers")(W) press("Doc")(W) press("Doc")(W) end)
-L.ledger, L.wandbox = counter({}, press("Tool_records")), counter({ tested = { w4 = true } }, press("Offer"))
-L.guards, L.refuse = counter({}, press("Guards", 1.6)), counter({}, press("Refuse", 1.6))
+L.wandbox = counter({ tested = { w4 = true } }, press("Offer"))
+L.refuse = counter({}, press("Refuse", 1.6))
 -- story screens (home): the night board, the Candle, the end
 S.jobs = {
 	{ id = "oak", kind = "legend", title = "The Falling Oak", blurb = "It's been about to fall for ninety years. Help it make up its mind.", area = "Area_oak", danger = 1, reward = "Oak heart-grain", unlocked = true, times = 2 },

@@ -23,7 +23,7 @@ local function setup(o)
 		local st = W.state.data
 		st.records = table.clone(RECORDS)
 		local marks = {}
-		for _, c in W.require("src/shared/Story/Clues.luau").list do if c.sign ~= "false" and (c.channel == "talk" or c.channel == "candle") then marks[c.text] = c.sign end if c.id == "candle_flat" then marks[c.text] = "lie" end end
+		for id, c in W.require("src/server/Missions/_finale_clues.luau").byId do if c.sign ~= "false" then marks[c.text] = c.sign end if id == "candle_flat" then marks[c.text] = "lie" end end
 		local Combat = W.require("src/server/Combat.luau")
 		W.stats = { judged = 0, wrong = 0 }
 		local notes = {} -- what we know about each person, by actor

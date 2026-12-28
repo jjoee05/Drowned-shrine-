@@ -6,7 +6,6 @@ local Items = require("../../src/shared/Items")
 local WandMath = require("../../src/shared/WandMath")
 local Balance = require("../../src/shared/Balance")
 local Wants = require("../../src/shared/Story/Wants")
-local Clues = require("../../src/shared/Story/Clues")
 local Bots = {}
 local byText = {}
 for _, w in Wants.list do byText[w.text] = w end
@@ -61,12 +60,6 @@ function Bots.add(w, team, name, o)
 			elseif rnd() < 0.7 then
 				task.wait(0.5 + rnd())
 				send("DialogueReply", a.key, "next")
-			end
-		elseif ev == "Clue" then
-			local c = b.state.customer
-			if c then
-				team.clues[c.id] = team.clues[c.id] or {}
-				team.clues[c.id][a.id] = a
 			end
 		elseif ev == "CraftBegin" then
 			b.craft = a.jobId
@@ -157,24 +150,10 @@ function Bots.add(w, team, name, o)
 				task.wait(2.5 + rnd() * 2)
 			end
 		end
-		for _, t in c.tools do
-			if still() and not c.used[t] and b.state.customer.patience > 0.35 then
-				send("UseTool", t)
-				task.wait(3 + rnd() * 2)
-			end
-		end
 		if not still() then return end
 		task.wait(1)
-		local n = 0 -- failed tests: the bot reads the result and compares it with the harmless wording; a tired one misreads now and then
-		for cid, v in team.clues[id] or {} do
-			local cl = Clues.byId[cid]
-			local false_ = cl and string.sub(v.text, 1, 14) == string.sub(cl.text, 1, 14) and string.sub(cl.text, 1, 14) ~= string.sub(cl.odd, 1, 14)
-			if cl and string.sub(cl.text, 1, 14) == string.sub(cl.odd, 1, 14) then false_ = #v.text >= 0 and string.find(v.text, string.sub(cl.odd, -10), 1, true) == nil end
-			if false_ then n += 1 end
-		end
-		if n >= 1 then
-			team.right += 1
-			send(if rnd() < 0.7 then "CallGuards" else "Refuse")
+		if rnd() < 0.05 then -- now and then somebody is sent away
+			send("Refuse")
 			task.wait(3)
 			return
 		end

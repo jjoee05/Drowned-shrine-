@@ -6,15 +6,14 @@ local WandMath = require("./WandMath")
 local Balance = {}
 local function clamp(x, a, b) return math.max(a, math.min(b, x)) end
 -- one row per shop stage (= story chapter) ----------------------------------------------------------------------
--- customers per day · budget = what an ordinary purse holds · guilty = share of Hushed · odd = chance (twice for an innocent, once for a Hushed) of a result that only sounds wrong · clues = how many tests a Hushed FAILS, any one is proof · cheat = how often one of them beats the lens, candle or bell the first time · flinch = how often a Hushed objects to the test they fail
--- clues = {min,max} for a Hushed customer · strength = {min,max} of those clues · private = share of clues only one player notices
+-- customers per day · budget = what an ordinary purse holds
 Balance.stage = {
-	{ customers = 4, budget = 17, guilty = 0.00, odd = 0.30, clues = { 2, 3 }, flinch = 0.80, cheat = 0, strength = { 2, 3 }, private = 0.3 },
-	{ customers = 5, budget = 38, guilty = 0.26, odd = 0.30, clues = { 2, 3 }, flinch = 0.80, cheat = 0, strength = { 2, 3 }, private = 0.45 },
-	{ customers = 5, budget = 86, guilty = 0.28, odd = 0.38, clues = { 1, 3 }, flinch = 0.75, cheat = 0.1, strength = { 1, 3 }, private = 0.6 },
-	{ customers = 6, budget = 165, guilty = 0.30, odd = 0.46, clues = { 1, 2 }, flinch = 0.70, cheat = 0.25, strength = { 1, 3 }, private = 0.7 },
-	{ customers = 7, budget = 330, guilty = 0.32, odd = 0.54, clues = { 1, 2 }, flinch = 0.65, cheat = 0.35, strength = { 1, 3 }, private = 0.8 },
-	{ customers = 8, budget = 640, guilty = 0.34, odd = 0.62, clues = { 1, 1 }, flinch = 0.60, cheat = 0.3, strength = { 1, 3 }, private = 0.9 },
+	{ customers = 4, budget = 17 },
+	{ customers = 5, budget = 38 },
+	{ customers = 5, budget = 86 },
+	{ customers = 6, budget = 165 },
+	{ customers = 7, budget = 330 },
+	{ customers = 8, budget = 640 },
 }
 Balance.jobs = { -- night jobs: chapter that opens them, repeat rewards live in the missions
 	order = { "oak", "wood", "bridge", "glade", "church", "cliffs", "dragon" },
@@ -35,7 +34,7 @@ Balance.forage = {
 }
 -- timings (seconds)
 Balance.time = {
-	patience = 170, -- an ignored customer walks off after this; time is not what stops you: every test costs patience too (Items.tools), so from shop 4 on you choose which ones to run
+	patience = 170, -- an ignored customer walks off after this
 	haggleBeat = 25, choice = 30, countdown = 20, allReady = 2, board = 240, lobby = 6,
 	craftSolo = 240, craftCoop = 150, craftMin = 1.6, -- per step
 	closingMax = 420, -- closing never lasts longer if at least somebody is ready
@@ -81,16 +80,16 @@ function Balance.haggle(h, move: string, roll: number, rep: number, kind: number
 end
 -- a shape somebody hopes for: the extra for bringing it, by pattern row. Simple shapes are loved most, so they stay worth making in a grand shop
 Balance.fan = { 0.2, 0.2, 0.12, 0.12, 0.12, 0.12 }
--- share of customers with such a wish (the same for everybody: having one says nothing), and how often it is one of the five shapes the Hushed like
-Balance.wish = { share = 0.25, shady = 0.5, shadyHushed = 0.85 }
+-- share of customers who hope for one of the shapes the shop knows
+Balance.wish = { share = 0.25 }
 function Balance.bounty(stage: number): number return ({ 8, 16, 40, 85, 170, 330 })[stage] end
 -- reputation 0..100
-Balance.rep = { sold = 0.8, great = 1.6, mismatch = -1.2, storm = -1.2, refusedHonest = -1.4, refusedHushed = 0.8, caught = 2.2, accused = -5, apologised = -1.5, ignored = -1, order = 3, orderLost = -3, missed = -1 }
--- Hollow's marks out of 100 for the day. s = {sold, customers, best, caught, missed, accused, happy(0..1), exploded}
+Balance.rep = { sold = 0.8, great = 1.6, mismatch = -1.2, storm = -1.2, refused = -1.4, duelWon = 5, duelLost = -1, duelPaid = -2, deed = 0.6, ignored = -1, order = 3, orderLost = -3 }
+-- Hollow's marks out of 100 for the day. s = {sold, customers, best, duels (won), happy(0..1), exploded}
 function Balance.score(s): number
-	local served = s.sold / math.max(1, s.customers - (s.hushed or 0))
+	local served = s.sold / math.max(1, s.customers)
 	local n = 22 + 34 * clamp(served, 0, 1) + 22 * (s.happy or 0.5) + 14 * (s.best or 0) / 100
-	n += 7 * (s.caught or 0) - 11 * (s.missed or 0) - 12 * (s.accused or 0) - 2 * (s.exploded or 0)
+	n += 8 * (s.duels or 0) - 2 * (s.exploded or 0)
 	return math.floor(clamp(n, 0, 100) + 0.5)
 end
 -- what the "Guild" pays for the certificate

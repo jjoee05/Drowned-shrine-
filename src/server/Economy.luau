@@ -23,7 +23,7 @@ local D = State.data
 local function clamp(x, a, b) return math.max(a, math.min(b, x)) end
 -- ── a fresh shop / a saved shop ────────────────────────────────────────────────────────────────────────────
 function Economy.fresh()
-	State.patch({ day = 0, stage = 1, chapter = 1, coins = 0, rep = 50, materials = { twig = 5, rope = 1 }, wands = {}, upgrades = {}, records = {}, order = State.NIL, flags = { chapterDay = 0, missions = {}, given = {}, taken = {}, darkWands = {}, grudges = {}, caught = 0, missed = 0, accused = 0, sold = 0, hollowCores = 0 }, shopName = "The Crooked Wand" })
+	State.patch({ day = 0, stage = 1, chapter = 1, coins = 0, rep = 50, materials = { twig = 5, rope = 1 }, wands = {}, upgrades = {}, records = {}, order = State.NIL, flags = { chapterDay = 0, missions = {}, given = {}, taken = {}, darkWands = {}, grudges = {}, duels = 0, sold = 0, hollowCores = 0 }, shopName = "The Crooked Wand" })
 	Economy.newDay()
 end
 function Economy.restore(s: any)
@@ -49,9 +49,8 @@ function Economy.collect(): any
 	return { pendingStage = Economy.pendingStage or nil, day = D.day, dayDone = Economy.dayDone, stage = D.stage, coins = D.coins, rep = D.rep, materials = D.materials, wands = D.wands, upgrades = D.upgrades, records = D.records, order = D.order, flags = D.flags, serial = Economy.serial }
 end
 function Economy.newDay()
-	Economy.day = { takings = 0, costs = 0, bounty = 0, sold = 0, refused = 0, caught = 0, missed = 0, accused = 0, exploded = 0, customers = 0, hushed = 0, happySum = 0, happyN = 0, best = nil, happiest = nil, stats = {}, recaps = {}, truths = {}, down = 0, core = nil }
+	Economy.day = { takings = 0, costs = 0, bounty = 0, sold = 0, refused = 0, duels = 0, exploded = 0, customers = 0, happySum = 0, happyN = 0, best = nil, happiest = nil, stats = {}, down = 0, core = nil }
 	Economy.bought = {}
-	Economy.forgave = false
 end
 -- ── numbers ────────────────────────────────────────────────────────────────────────────────────────────────
 function Economy.effect(key: string): number
@@ -59,7 +58,17 @@ function Economy.effect(key: string): number
 	for _, u in Items.upgrades do
 		if D.upgrades[u.id] and u.effect[key] then sum += u.effect[key] * (if u.repeatable then D.flags.lamps or 1 else 1) end
 	end
+	local b = D.flags.boons
+	if b and b.day == D.day and b[key] then sum += b[key] end
 	return sum
+end
+-- something a customer left behind (server/Deeds): works like a small upgrade until the day is over. The same one twice does not add up to more than a good one
+function Economy.boon(key: string, n: number)
+	local b = D.flags.boons
+	if not b or b.day ~= D.day then b = { day = D.day } end
+	b[key] = math.min((b[key] or 0) + n, math.max(b[key] or 0, n * 1.5))
+	D.flags.boons = b
+	State.patch({ flags = D.flags })
 end
 function Economy.coins(n: number, kind: string?)
 	n = math.floor(n + 0.5)
@@ -148,9 +157,7 @@ function Economy.removeWand(id: string): any
 	showStock()
 	return w
 end
--- truth ("hushed"|"honest") stays on the server until the certificate is signed
-function Economy.record(r: any, truth: string?)
-	if truth then table.insert(Economy.day.truths, { r, truth }) end
+function Economy.record(r: any)
 	table.insert(D.records, 1, r)
 	while #D.records > 40 do table.remove(D.records) end
 	State.patch({ records = D.records })
@@ -234,7 +241,7 @@ function Economy.certificate(first: boolean?): any
 	local L = Economy.day
 	local flags = D.flags
 	local best = if L.best then L.best.grade else 0
-	local score = Balance.score({ sold = L.sold, customers = L.customers, hushed = L.hushed, best = best, caught = L.caught, missed = L.missed, accused = L.accused, exploded = L.exploded, happy = if L.happyN > 0 then L.happySum / L.happyN else 0.3 })
+	local score = Balance.score({ sold = L.sold, customers = L.customers, best = best, duels = L.duels, exploded = L.exploded, happy = if L.happyN > 0 then L.happySum / L.happyN else 0.3 })
 	local pay = Balance.pay(D.stage, score, Economy.effect("pay"))
 	flags.remarks = flags.remarks or {}
 	local names = {}
@@ -243,7 +250,7 @@ function Economy.certificate(first: boolean?): any
 		Economy.stat(p, "idle", 0)
 	end
 	local who = names[math.max(1, math.ceil(Cast.rng() * #names))] or "you"
-	local facts = { name = who, best = L.best and L.best.name, sold = L.sold, missed = if L.missed > 0 then L.missed else nil, caught = if L.caught > 0 then L.caught else nil, accused = if L.accused > 0 then L.accused else nil, exploded = if L.exploded > 0 then L.exploded else nil, down = if L.down > 0 then L.down else nil, core = L.core, n = #names, hour = 6 }
+	local facts = { name = who, best = L.best and L.best.name, sold = L.sold, duels = if L.duels > 0 then L.duels else nil, exploded = if L.exploded > 0 then L.exploded else nil, down = if L.down > 0 then L.down else nil, core = L.core, n = #names, hour = 6 }
 	local ok, remark, rid = pcall(Certificate.remark, D.day, D.chapter, facts, flags.remarks)
 	if not ok then remark, rid = "", "" end
 	if rid and rid ~= "" then flags.remarks[rid] = true end
@@ -257,14 +264,11 @@ function Economy.certificate(first: boolean?): any
 	local over = flags.endless == true -- after the end Constable Brack signs, with more enthusiasm than spelling
 	local cert = {
 		day = D.day, date = Papers.today(D.day).text, stage = D.stage, shop = D.shopName, takings = L.takings, costs = L.costs, pay = pay, bounty = L.bounty, sold = L.sold, refused = L.refused,
-		hushedCaught = L.caught, hushedMissed = L.missed, innocentsAccused = L.accused, bestWand = L.best and { name = L.best.name, tier = L.best.tier, grade = L.best.grade, maker = L.best.maker }, happiest = L.happiest,
+		served = L.customers, duels = L.duels, exploded = L.exploded, bestWand = L.best and { name = L.best.name, tier = L.best.tier, grade = L.best.grade, maker = L.best.maker }, happiest = L.happiest,
 		grade = { id = g.id, title = g.title, line = g.line }, score = score, awards = awards, remark = if over then "" else remark, letterhead = if over then "The Crookwick Watch" else Certificate.letterhead,
-		signature = if over then "M. Brack, Constable" else Certificate.signature or "Vesper Hollow", hand = if over then "round" else "hook", players = names, recaps = L.recaps, first = first == true,
+		signature = if over then "M. Brack, Constable" else Certificate.signature or "Vesper Hollow", hand = if over then "round" else "hook", players = names, first = first == true,
 	}
-	-- the day is over: the records may tell the truth now
-	for _, t in L.truths do t[1].truth = t[2] end
-	L.truths = {}
-	State.patch({ records = D.records, flags = flags })
+	State.patch({ flags = flags })
 	Economy.coins(pay, "pay")
 	Net.all("Certificate", cert)
 	return cert

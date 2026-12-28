@@ -62,7 +62,7 @@ local function play(n, sd)
 	end
 	if #team.certs > 0 then
 		local c = team.certs[#team.certs]
-		print(string.format("  last certificate: %s, takings %d costs %d pay %d sold %d caught %d missed %d accused %d", c.grade.title, c.takings, c.costs, c.pay, c.sold, c.hushedCaught, c.hushedMissed, c.innocentsAccused))
+		print(string.format("  last certificate: %s, takings %d costs %d pay %d sold %d of %d, duels %d", c.grade.title, c.takings, c.costs, c.pay, c.sold, c.served, c.duels))
 	end
 	local parts = {}
 	for k, v in w.sent do table.insert(parts, k .. " " .. v) end

@@ -4,8 +4,8 @@ local process = require("@lune/process")
 local Stub, scenes = require("../uishot/stub"), require("../uishot/scenes")
 local bad, seenRows = 0, 0
 local function check(ok, m) if not ok then bad += 1 if bad < 25 then print("FAIL " .. m) end end end
-local cust = { id = "c1", name = "Osric Pell", want = { text = "Something for lighting the stove, that will not argue." }, stage = "talking", clues = { { id = "k1", channel = "look", text = "His breath smokes, and he is standing by the stove." }, { id = "k2", channel = "talk", text = "Says the coach came in on Thursday." } } }
-local TABS = { "today", "signs", "people", "places", "story", "wands", "woods" }
+local cust = { id = "c1", name = "Osric Pell", want = { text = "Something for lighting the stove, that will not argue." }, stage = "talking", questions = { { id = "home", text = "Come far?", asked = true } }, answers = { home = "Saltmarrow." } }
+local TABS = { "today", "faces", "people", "places", "story", "wands", "woods" }
 local function state(ch, o)
 	local s = { phase = "Day", day = 9, stage = math.min(ch, 6), chapter = ch, coins = 90, players = { ["1"] = { name = "Jo", coat = 1, hp = 100, maxHp = 100, where = "Shop" } }, customer = cust, wands = o and o.empty and {} or scenes.wands or {}, materials = { oak = 3, ash = 1, feather = 2, brass = 4 }, flags = { firstWand = true, list_found = true }, records = { { day = 8, name = "Mrs Pobjoy", wand = "The Patient Ash", outcome = "sold", truth = "honest" } }, upgrades = {} }
 	for k, v in o or {} do s[k] = v end
@@ -32,7 +32,7 @@ for _, v in { { "gamepad", 1920, 1080 }, { "touch", 844, 390 }, { "keyboard", 13
 					if v[1] == "touch" then check(math.min(z.X, z.Y) >= 22, `{tag} {t}: {d.Name} is only {math.floor(z.X)}x{math.floor(z.Y)}`) end
 				end
 			end
-			check(n > 0 or t == "signs" or t == "wands" or t == "today", `{tag} {t}: an empty page`)
+			check(n > 0 or t == "faces" or t == "wands" or t == "today", `{tag} {t}: an empty page`)
 			if v[1] == "gamepad" then
 				local s = W.gui.SelectedObject
 				check(s and s:IsDescendantOf(root), `{tag} {t}: the pad has lost its place`)
@@ -40,10 +40,9 @@ for _, v in { { "gamepad", 1920, 1080 }, { "touch", 844, 390 }, { "keyboard", 13
 			W.press("Next")
 			W.step(0.4)
 		end
-		W.fire("Clue", { id = "k9", channel = "look", text = "There is no shadow under him.", private = true })
 		W.fire("State", { customer = cust }, false)
 		W.step(0.4)
-		check(root:FindFirstChild("Row_clue_k9", true) ~= nil, tag .. ": a clue only I have is not in my book")
+		check(root:FindFirstChild("Row_said_home", true) ~= nil, tag .. ": what they answered is not in the book")
 		if ch >= 2 then check(root:FindFirstChild("Margin", true) ~= nil, tag .. ": no line in the margin on day nine") else check(root:FindFirstChild("Margin", true) == nil, tag .. ": a margin line too early") end
 		W.press("Journal")
 		W.step(0.6)
@@ -64,7 +63,7 @@ do -- every entry the writer has made has its own doodle
 	local fs = require("@lune/fs")
 	local src = fs.readFile("src/client/UI/JournalDoodles.luau")
 	local function has(id) return string.find(src, "\t" .. id .. " = ", 1, true) or string.find(src, `["{id}"] = `, 1, true) end
-	for _, l in { D.signs, D.tools, D.towns } do for _, e in l do check(has(e.id), "no doodle for " .. e.id) end end
+	for _, l in { D.towns } do for _, e in l do check(has(e.id), "no doodle for " .. e.id) end end
 	for _, e in D.people do check(has("p_" .. e.id), "no doodle for " .. e.id) end
 end
 print((if bad == 0 then "away_journal: all good" else bad .. " failed") .. `, {seenRows} entries looked at`)

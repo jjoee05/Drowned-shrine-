@@ -32,20 +32,16 @@ do
 	local s = 1
 	local function rng() s = s * 48271 % 2147483647 return s / 2147483647 end
 	local known = { twig = 1, butter = 1, chair = 2, fern = 4, duel = 10, thorn = 16, song = 9 }
-	local c = { [true] = { 0, 0 }, [false] = { 0, 0 } }
-	for i = 1, 40000 do
-		local g = i % 2 == 0
-		local w = CaseGen.wish(rng, g, known)
+	local n = 0
+	for _ = 1, 20000 do
+		local w = CaseGen.wish(rng, known)
 		if w then
 			check(known[w] and Items.pattern[w].art, "a wish for a shape nobody can make: " .. w)
-			c[g][1] += 1
-			if Items.pattern[w].shady then c[g][2] += 1 end
+			n += 1
 		end
 	end
-	check(math.abs(c[true][1] - c[false][1]) < 400, `having a wish gives them away: {c[true][1]} {c[false][1]}`)
-	local lift = c[true][2] / c[false][2]
-	check(lift > 1.4 and lift < 2, "a shady wish should be a hint only, lift " .. lift)
-	check(CaseGen.wish(rng, true, { twig = 1 }) == nil and CaseGen.wish(rng, true, {}) == nil, "a wish before there is a choice")
+	check(math.abs(n / 20000 - require("../../src/shared/Balance").wish.share) < 0.02, "share of wishes " .. n / 20000)
+	check(CaseGen.wish(rng, { twig = 1 }) == nil and CaseGen.wish(rng, {}) == nil, "a wish before there is a choice")
 	local case = CaseGen.new(rng, 3, 9, 3, nil, { known = known })
 	for _ = 1, 60 do if not case.wish then case = CaseGen.new(rng, 3, 9, 3, nil, { known = known }) end end
 	check(case.wish and string.find(case.wantLine, Items.pattern[case.wish].name, 1, true), "the wish is not said aloud")
@@ -108,12 +104,12 @@ do
 	local f = D.flags
 	f.patterns = { twig = 1 }
 	f.missions = { oak = { n = 0, tries = 2 }, glade = { n = 1, tries = 1 } }
-	f.caught = 11
+	f.duels = 0
 	F.check()
-	check(not f.patterns.chair and f.patterns.acorn and not f.patterns.thorn, "two failed tries are not enough, one win is, 11 caught are not")
-	f.missions.oak.tries, f.caught = 3, 12
+	check(not f.patterns.chair and f.patterns.acorn and not f.patterns.thorn, "two failed tries are not enough, one win is, no duel is not")
+	f.missions.oak.tries, f.duels = 3, 1
 	local got = F.check()
-	check(f.patterns.chair and f.patterns.thorn and #got == 2 and #F.check() == 0, "the third try and the twelfth catch")
+	check(f.patterns.chair and f.patterns.thorn and #got == 2 and #F.check() == 0, "the third try and the first duel")
 	State.patch({ stage = 6 })
 	F.check()
 	check(f.patterns.twins and f.patterns.duel and f.patterns.fern and not f.patterns.cathedral and not f.patterns.master, "two shops later the missed ones turn up; the last two rows must be earned")
@@ -123,7 +119,7 @@ do
 	local save = E.collect()
 	E.restore(save) F.restore(save.flags.patterns == nil)
 	check(D.flags.patterns.thorn ~= nil, "patterns survive a save")
-	local before = { day = 14, stage = 4, coins = 50, rep = 70, materials = { ash = 2 }, upgrades = {}, records = {}, flags = { sold = 60, caught = 3, missions = { oak = { n = 1, tries = 1 } } },
+	local before = { day = 14, stage = 4, coins = 50, rep = 70, materials = { ash = 2 }, upgrades = {}, records = {}, flags = { sold = 60, missions = { oak = { n = 1, tries = 1 } } },
 		wands = { w1 = { id = "w1", name = "The Old Oak", wood = "oak", core = "feather", rune = "spark", handle = "brass", length = 13, grade = 64, tier = "Fine", temper = 0, aff = old.aff, value = 9, power = 9, given = false, history = "", maker = "Ada" } } }
 	E.restore(before) F.restore(true)
 	local p = D.flags.patterns

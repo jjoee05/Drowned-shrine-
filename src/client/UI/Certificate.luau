@@ -92,7 +92,7 @@ return function(ui, d)
 	end
 	-- the tallies ------------------------------------------------------------------------------------------------
 	local ty = ly + 238
-	local counts = { { "Wands sold", d.sold or 0, INK }, { "Sent away", d.refused or 0, INK }, { "Hushed caught", d.hushedCaught or 0, C.inkGreen }, { "Hushed served", d.hushedMissed or 0, C.inkRed }, { "Wrongly accused", d.innocentsAccused or 0, C.inkRed } }
+	local counts = { { "Wands sold", d.sold or 0, INK }, { "Sent away", d.refused or 0, INK }, { "Came in", d.served or 0, INK }, { "Wands exploded", d.exploded or 0, C.inkRed }, { "Duels won", d.duels or 0, C.inkGreen } }
 	for i, r in counts do
 		local yy = ty + (i - 1) * 46
 		local none = r[2] == 0

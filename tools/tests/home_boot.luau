@@ -325,6 +325,42 @@ do
 		end
 	end
 end
+-- argument 7 = "duel": on the first day somebody comes to the counter who is an event (server/Visitors), and the real client has to show it: the lights, the lanterns, the lock. Owner: cast
+local VISIT, vis = process.args[7], { dark = 0, out = 0, lamps = 0, lock = 0, back = false }
+if VISIT then
+	S.require("src/server/Visitors.luau").plan = function() return { id = VISIT, after = 1 } end
+	local G, Cast = S.require("src/server/Customers.luau"), S.require("src/server/Cast.luau")
+	local ask = Cast.ask
+	Cast.ask = function(p, q)
+		if q.speaker ~= "crake" then return ask(p, q) end
+		S.task.wait(1)
+		return "fight"
+	end
+	local run = G.runDay
+	G.runDay = function()
+		G.visit = { id = VISIT, after = 1 }
+		return run()
+	end
+end
+local function watch()
+	local V, Duel = W.require("src/client/Visitors"), S.require("src/server/Visits/duel.luau")
+	local M = Duel.mission.live
+	if M and not M.over and M.e and M.e.alive then
+		local p = M:up()[1]
+		if p and M.phase ~= "lock" then M.e:hurt(6, { by = p, at = M.e:center() }) end
+		if M.phase == "dark" and turn_ % 6 == 0 then M.lamps[1 + (turn_ // 6) % 3].e:hurt(1, { by = p }) end
+		if M.phase == "lock" and p then
+			vis.lock += 1
+			local from = M:pos(p)
+			S.require("src/server/Combat.luau").onCast:Fire(p, from, (M.crake.Position + R.Vector3.new(0, 3.5, 0) - from).Unit, 0)
+		end
+	end
+	local out, all = V.count()
+	vis.dark, vis.out, vis.all = math.max(vis.dark, V.level()), math.max(vis.out, out), math.max(vis.all or 0, all)
+	local f = ws:FindFirstChild("PeopleLight")
+	if f then for _, c in f:GetChildren() do if c.Name == "LampLight" then vis.lamps += 1 break end end end
+	if vis.out > 0 and all == 0 then vis.back = true end
+end
 local phases, last, drawn = {}, nil, 0
 local t0 = os.clock()
 local function serious()
@@ -348,6 +384,8 @@ while S.now() < SECONDS and serious() < 12 do
 	maps()
 	sync()
 	turn += 1
+	turn_ = turn
+	if VISIT then watch() end
 	W.step(0.25, 1 / 8)
 	if MONKEY and (turn % 4 == 0 or REAL and last == "Night") then monkey() end
 	forward()
@@ -378,6 +416,10 @@ local function list(t) local r = {} for k, v in t do table.insert(r, k .. " " ..
 print("client sent: " .. list(ignored))
 print("instances alive (screen+world): " .. table.concat(live, " · "))
 print("panels seen: " .. list(panels))
+if VISIT then
+	print(string.format("the visitor: darkness up to %.2f, %d of %d lamps went out, all back on: %s, a lantern seen in %d steps, the lock lasted %d", vis.dark, vis.out, vis.all or 0, tostring(vis.back), vis.lamps, vis.lock))
+	if vis.dark < 0.4 or vis.out < 3 or not vis.back or vis.lamps < 10 or vis.lock < 5 then table.insert(W.errors, "the visitor did not look like one") end
+end
 for _, p in S.problems do table.insert(out, "SERVER " .. tostring(p)) uniq[out[#out]] = 1 end
 for _, k in out do print(`  x{uniq[k]}  {string.sub(k, 1, 300)}`) end
 print(if #W.errors == 0 then "home_boot: all good" else `home_boot: {#W.errors} errors, {#out} different`)

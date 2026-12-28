@@ -210,25 +210,15 @@ local function consequences(): string? -- robberies and curses that are due toda
 	if not event and D.flags.raidNight == D.day - 1 then event = "raid" end -- the Candle prints last night's raid
 	return event
 end
--- what went wrong last night walks in through the door today. Each is set by a night mission, with the day it happened.
-local CAME_HOME = {
-	echoLoose = { "I was singing near your church. You weren't listening, and then you were.", "Good morning. Good morning. Do I say it once?" },
-	politeCrossed = { "Thank you for the use of the bridge. I had been waiting some time for somebody to look away.", "We've met. You were busy. I didn't like to interrupt." },
-	followed = { "You walk very quickly in the dark. I nearly lost you twice.", "You dropped nothing at all on the way home. I checked." },
-}
-local function lastNight(day: any): boolean return type(day) == "number" and day >= D.day - 1 end
 local function planDay(event: string?)
-	-- the paper hints at one sign of the Hushed; today's Hushed favour it. A sign the players saw through last night is the one that counts today
-	local tip = D.flags.hushedTip
-	local learnt = if type(tip) == "table" and lastNight(tip.day) then tip.sign else nil
-	local ok, paper = pcall(Newspaper.issue, D.day, D.chapter, { event = event, rng = rng, sign = learnt })
+	local ok, paper = pcall(Newspaper.issue, D.day, D.chapter, { event = event, rng = rng, duel = if D.flags.duelDay == D.day - 1 then D.flags.duelHow else nil })
 	if not ok then
 		warn("[Game] newspaper: " .. tostring(paper))
 		paper = { headline = "NOTHING HAPPENED", lead = "Our printer is unwell.", articles = {}, date = Papers.today(D.day).text }
 	end
 	local n = Balance.customers(D.stage, Economy.effect("customers"))
 	local tutorial = D.day == 1
-	local cases = CaseGen.day(rng, D.chapter, D.day, D.stage, if tutorial then 3 else n, { sign = paper.sign, cat = Economy.effect("cat") > 0, chapterDay = D.flags.chapterDay, memory = caseMemory, known = D.flags.patterns })
+	local cases = CaseGen.day(rng, D.chapter, D.day, D.stage, if tutorial then 3 else n, { memory = caseMemory, known = D.flags.patterns, people = D.flags.regulars })
 	if tutorial then
 		local a = CaseGen.new(rng, 1, 1, 1, "ambrose")
 		a.name, a.first, a.special, a.id = "Ambrose Wick", "Ambrose", "ambrose", "ambrose"
@@ -237,24 +227,12 @@ local function planDay(event: string?)
 		a.budget = 10
 		table.insert(cases, 1, a)
 	end
-	if Items.anomalies and D.chapter >= 2 and not tutorial then
-		for flag, lines in CAME_HOME do
-			if lastNight(D.flags[flag]) then
-				local c = CaseGen.new(rng, D.chapter, D.day, D.stage, nil, { guilty = true, sign = paper.sign, cat = Economy.effect("cat") > 0, known = D.flags.patterns })
-				c.greeting, c.cameHome = lines[1 + math.floor(rng() * #lines)], flag
-				table.insert(cases, math.min(#cases + 1, 2 + math.floor(rng() * 3)), c)
-				break -- one is plenty
-			end
-		end
-	end
-	for flag in CAME_HOME do D.flags[flag] = nil end
 	local o = D.order
 	if o and o.due <= D.day then
 		local w = Wants.byId[o.wantId] or Wants.list[1]
 		local c = CaseGen.new(rng, D.chapter, D.day, D.stage, "order", { want = w })
 		c.name, c.order = o.from, o
 		c.first = string.match(o.from, "^%S+") or o.from
-		c.papers.name = o.from
 		c.greeting = Cast.bark("order_here", { name = o.from }, "I ordered a wand. It is today. Today has arrived, and so have I.")
 		table.insert(cases, math.min(#cases + 1, 2 + math.floor(rng() * 2)), c)
 	end
@@ -275,6 +253,7 @@ local function planDay(event: string?)
 	paper.wanted = asks
 	State.patch({ paper = paper })
 	Customers.plan(cases)
+	Customers.visit = if tutorial or Game.finaleDue() then nil else require("./Visitors").plan(#cases) -- now and then somebody who is an event
 end
 function Game.finaleDue(): boolean
 	local f = D.flags
@@ -423,7 +402,7 @@ local function ending()
 	Cast.flag("finaleWon", true)
 	Cast.event("ending")
 	local f = D.flags
-	Net.all("Cutscene", "Ending", { seconds = 75, wand = f.firstWand, creatures = f.allies or {}, day = D.day, sold = f.sold, caught = f.caught, accused = f.accused, vanished = Names.vanished })
+	Net.all("Cutscene", "Ending", { seconds = 75, wand = f.firstWand, creatures = f.allies or {}, day = D.day, sold = f.sold, duels = f.duels, vanished = Names.vanished })
 	Cast.goal("ending", {}, "")
 	Cast.flag("endless", true)
 	Economy.dayDone = true
