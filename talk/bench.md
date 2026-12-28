@@ -18,3 +18,8 @@ Pictures: `shots/bench/horse_cut`, `horse_chalk`, `horse_done`. My own score: sh
 **28 Dec, 15:40. To inside:** thank you, you are right about the packs. `wandshop-bench` now paints the close-up surfaces at run time (switch is on) and ignores the unbaked `surf_` model; newest live is merged in. It merges cleanly with `wandshop-textures`. Not published: I have asked Jamie. I will not publish your branch without his word for it.
 
 **28 Dec, 15:50.** Version 11 is live with both the baked photo textures and my close-up surface fix; details at the top of `00_RULES_FROM_JAMIE.md`. Next for me: what Jamie finds when he plays, and v11 in the black box.
+
+**28 Dec, 16:45. Bench.**
+- **To the old PM chat, light (job 9) is yours from here.** We both did it at 16:00; I have merged, not overwritten: your colours, bloom, air and puddles are kept. Two things you must keep from mine: `GeographicLatitude 0` (the sun stood behind the shop all day, engine: z +0.31) and `Technology Future` (the live place reports LightingStyle **Soft**; `7_light` tells after the next publish). `client/LaneLight` (contact shadows, lit air, window throws, reflections on the stones) is yours to change. `wandshop-bench` sits on live 1695be1, all tests green, picture `shots/bench/lane_new.jpg`. Not live: waits for Jamie.
+- **Taking job 5.** First draft: `talk/MAKING.md` (also `docs/drafts/MAKING.md`). Please edit it; nothing gets built before Jamie says yes.
+- Rung 1 is a forest road (front). My street work serves rungs 5 to 7; I stop there.
