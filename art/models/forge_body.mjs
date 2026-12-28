@@ -5,11 +5,13 @@ import * as L from './forge_lib.mjs';
 const {C,T,V,J,ok,sh,chunk,lat,lathe,limb,surf,tube,tor,rod,ball,put,flat,twoSided,bake,diet,rng,lerp,ss,cl,sin,cos,PI,max,min,abs,exp,hypot,floor,text,scroll,TAU,n2,fbm,tone,n3,block,brick,ribbon,arcP,arch,rivet,flip,lump,IRON,BLUED,COPPER}=L;
 const S={pack:'forge'},X=1.3,Z=1.0,Y0=.36,CH=.19,YC=1.4,SILL=.93;
 // how sooty a spot on the front is: a plume climbs from the mouth, a smaller one from the ash hole
-const soot=(x,y)=>cl(1.25*exp(-((x/(.5+.35*max(0,y-1.8)))**2))*ss(1.25,1.95,y)*(.65+.7*fbm(x*5,y*3,3))+.7*exp(-((x/.6)**2)-(((y-.78)/.1)**2)));
+const soot=(x,y)=>cl(1.3*exp(-((x/(.4+.62*max(0,y-1.62)))**2))*ss(1.42,1.98,y+.12*(fbm(x*7,y*2,2)-.5))*(.7+.6*fbm(x*6,y*2.5,3))+.8*exp(-((x/.6)**2)-(((y-.78)/.09)**2)));
+// where the flame licks past the door the brick has been burnt pale: a collar round the mouth, below the soot
+const bleach=(x,y)=>exp(-(((hypot(x,max(0,y-YC)*1.1)-.74)/.2)**2))*ss(.86,1.0,y)*ss(2.0,1.6,y);
 const iron=(x,y,z)=>lerp(.62,1.05,n3(x*9,y*9,z*9,3));
 export default k=>{const out=[];const R=rng(411);
- {const m=k.model('forge_body',{height:5.6,...S}).bone('Root',null,[0,0,0]);const hue=[[],[],[],[]];let sd=3;
-  const add=(g,x,y,front)=>{const v=R.r(.6,1),s=sd;hue[R()<.52?(front?0:3):R()<.62?1:2].push(tone(g,(a,b,c)=>{const pit=lerp(.16,1,ss(.3,.5,n3(a*21+s,b*26,c*21)))*lerp(.8,1.05,n2(a*5+s,b*9)),so=front?soot(a,b):.25*ss(1.4,2.3,b)*fbm(c*4+s,b*3);return v*pit*lerp(1,.03,so)*lerp(.62,1,ss(Y0,Y0+.3,b))}))};
+ {const m=k.model('forge_body',{height:5.6,...S}).bone('Root',null,[0,0,0]);const hue=[[],[],[],[],[],[],[]];let sd=3;
+  const add=(g,x,y,front)=>{const v=R.r(.6,1),s=sd,pp=g.attributes.position;let mx=0,my=0;for(let i=0;i<pp.count;i++){mx+=pp.getX(i)/pp.count;my+=pp.getY(i)/pp.count}const S0=front?soot(mx,my):0,B0=front?bleach(mx,my):0,r0=R(),r1=R();hue[S0>.6?6:S0>.27?5:B0>.42?4:r0<.52?(front?0:3):r1<.62?1:2].push(tone(g,(a,b,c)=>{const pit=lerp(.16,1,ss(.3,.5,n3(a*21+s,b*26,c*21)))*lerp(.8,1.05,n2(a*5+s,b*9)),so=front?soot(a,b):.25*ss(1.4,2.3,b)*fbm(c*4+s,b*3);return v*pit*lerp(1,.03,so)*lerp(.62,1,ss(Y0,Y0+.3,b))}))};
   // one course from a to b of bricks about .5 long, laid in the wall; place() puts the finished brick on its side of the furnace
   const course=(c,a,b,place,n,front)=>{let x=a;const first=c%2?.26:.5;let i=0;while(x<b-.03){let l=(i++?.5:first)+R.r(-.03,.03);if(b-x-l<.16)l=b-x;const w=min(l,b-x)-.032,cx=x+l/2,cy=Y0+(c+.5)*CH;
     const cracked=front&&((c==3&&cx<-.9)||(c==5&&cx<-.9)||(c==7&&cx>.75)||(c==9&&abs(cx)<.4));sd++;
@@ -24,16 +26,16 @@ export default k=>{const out=[];const R=rng(411);
   for(const s of[-1,1])for(let i=0;i<2;i++){sd++;add(put(brick(.265,.222,.3,sd,[3,3,1]),s*.65,SILL+.1175+i*.235,-Z+.1),0,0,true)}
   for(let i=0;i<9;i++){sd++;const a0=(i+.5)/9*PI,key=i==4;add(put(brick(.216,key?.32:.26,key?.34:.3,sd,[3,3,1],{fn:(x,y,z)=>{const a=a0-x/.65,r=.65+y+(key?.03:0);return[cos(a)*r,sin(a)*r,z]}}),0,YC,-Z+.1-(key?.02:0)),0,0,true)}
   // years on the face: hairline cracks creeping out from the mouth, spalls where the glaze has popped off
-  {const face=ok(L.merge(hue[0],hue[1],hue[2])),at0=L.probe(face,'z'),at=(x,y)=>{const h=at0(x,y);return h!==null&&h>Z-.05?h:null},dk=L.scars(at,'z'),lt=L.scars(at,'z',.002);
+  {const face=ok(L.merge(hue[0],hue[1],hue[2],hue[4],hue[5],hue[6])),at0=L.probe(face,'z'),at=(x,y)=>{const h=at0(x,y);return h!==null&&h>Z-.05?h:null},dk=L.scars(at,'z'),lt=L.scars(at,'z',.002);
    for(let i=0;i<34;i++){const a=R.r(-.1,PI+.1),q=R.r(.62,1.15),x=cos(a)*q,y=YC+sin(a)*q*.8;dk.crack(x,y,a+R.r(-.6,.6),R.r(.12,.34),R.r(.0022,.005),i+1)}
    for(let i=0;i<150;i++){const x=R.r(-1.18,1.18),y=R.r(Y0,2.2);dk.chip(x,y,R.r(.004,.013),i)}for(let i=0;i<34;i++){const x=R.r(-1.18,1.18),y=R.r(Y0,2.1);if(soot(x,y)<.25)lt.chip(x,y,R.r(.007,.02),i+3)}
    m.piece('scars','Root',dk.geo(),{color:'#24160f',mat:'SmoothPlastic',shape:'Block',shadow:false,ao:false});m.piece('spalls','Root',lt.geo(),{color:'#c08f64',mat:'Concrete',shape:'Block',shadow:false,ao:false})}
-  const hx=['#b58c62','#a0613f','#8a6650','#b0875e'];hue.forEach((h,i)=>m.piece('bricks'+i,'Root',J(h),{color:hx[i],mat:'Concrete',shape:'Block',ao:false}));
+  const hx=['#b58c62','#a0613f','#8a6650','#b0875e','#cdb48f','#66503f','#2b221d'];hue.forEach((h,i)=>m.piece('bricks'+i,'Root',J(h),{color:hx[i],mat:'Concrete',shape:'Block',ao:false}));
   // mortar: rough beds behind the bricks, open where the mouth and the ash hole are
   const hole=(x,y)=>(abs(x)<.5&&y<.74)||(abs(x)<.56&&y>SILL-.02&&y<YC)||hypot(x,y-YC)<.56;
   const sheet=(nu,nv,W,z,holes)=>{const p=[];const at=(i,j)=>{const x=lerp(-W,W,i/nu),y=lerp(Y0,Y0+10*CH,j/nv);return[x,y,z-.018*fbm(x*14,y*14,2)]};for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const a=at(i,j),b=at(i+1,j),c=at(i+1,j+1),d=at(i,j+1);if(holes&&hole((a[0]+c[0])/2,(a[1]+c[1])/2))continue;p.push(...a,...c,...b,...a,...d,...c)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.computeVertexNormals();return ok(g)};
   const mort=(g,f)=>tone(g,(x,y,z)=>lerp(.5,1,fbm(x*9+z*9,y*9,2))*(f?lerp(1,.06,soot(x,y)):.8));
-  m.piece('mortar','Root',ok(L.merge(mort(sheet(30,20,X,-Z+.052,true),true),mort(ok(surf((u,v)=>{const a=lerp(-.05,1.05,u)*PI,r=lerp(.54,.79,v);return[cos(a)*r,YC+sin(a)*r,-Z-.004-.02*fbm(a*9,r*20,2)]},34,3).toNonIndexed()),true),put(mort(sheet(6,6,Z,-X+.045)),0,0,0,0,PI/2,0),put(mort(sheet(6,6,Z,-X+.045)),0,0,0,0,-PI/2,0),put(mort(sheet(3,3,X,-Z)),0,0,0,0,PI,0))),{color:'#8d7c68',mat:'Concrete',shape:'Block',shadow:false,ao:false});
+  {const M=L.split(ok(L.merge(mort(sheet(30,20,X,-Z+.052,true),true),mort(ok(surf((u,v)=>{const a=lerp(-.05,1.05,u)*PI,r=lerp(.54,.79,v);return[cos(a)*r,YC+sin(a)*r,-Z-.004-.02*fbm(a*9,r*20,2)]},34,3).toNonIndexed()),true),put(mort(sheet(6,6,Z,-X+.045)),0,0,0,0,PI/2,0),put(mort(sheet(6,6,Z,-X+.045)),0,0,0,0,-PI/2,0),put(mort(sheet(3,3,X,-Z)),0,0,0,0,PI,0))),2,(x,y,z)=>z<-Z+.2&&abs(x)<X&&soot(x,y)>.4?1:0);m.piece('mortar','Root',M[0],{color:'#8d7c68',mat:'Concrete',shape:'Block',shadow:false,ao:false});m.piece('mortar_soot','Root',M[1],{color:'#2a211c',mat:'Concrete',shape:'Block',shadow:false,ao:false})}
   // lining: the throat of the fire, courses still showing, glazed by the heat
   const A=arch(.53,SILL-.03,YC,26,4),NA=A.length-1;const LZ=[];for(let c=0;c<6;c++){const z=lerp(-Z+.02,.5,c/6);LZ.push([z,1],[z+.02,1],[z+.032,0],[z+.13,0])}LZ.push([.5,0]);const lin=surf((u,v)=>{const p=A[Math.round(u*NA)],[z,gr]=LZ[Math.round(v*24)],q=1+.035*gr-.035*fbm(p[0]*8+z*5,p[1]*8,2);return[p[0]*q,YC+(p[1]-YC)*q,z]},NA,24);
   const back=surf((u,v)=>{const a=u*TAU,r=v*.72;return[cos(a)*r*.8,1.35+sin(a)*r*.85,.48-.05*fbm(cos(a)*r*6,sin(a)*r*6,2)]},18,5);
@@ -78,7 +80,8 @@ export default k=>{const out=[];const R=rng(411);
   // ---- hood: four-sided at the skirt, round at the neck, drawn in like a bell; plates lapped and riveted up the corners
   const HY=2.36,HH=1.05,hood=(a,t,o=0)=>{const e=ss(0,1,t),q=1-t,w=lerp(.25,1.2,q**1.9*.86+q*.14)+o,d=lerp(.25,.94,q**1.9*.86+q*.14)+o,p=lerp(2,7,(1-e)**1.4),c=cos(a),s=sin(a),r=(abs(c)**p+abs(s)**p)**(-1/p),wr=1+.022*(n3(c*2.2,s*2.2,t*3)-.5)*4*(1-t);return[c*r*w*wr,HY+HH*t-.02*sin(a*4+1)*(1-t),.06*t+s*r*d*wr]};
   const H=J(surf((u,v)=>{const a=u*TAU;return hood(a+.11*sin(4*a)*-1*(1-v),v)},56,20,true));
-  m.piece('hood','Root',tone(H,(x,y,z)=>lerp(.55,1.05,n3(x*5,y*7,z*5,3))*lerp(1,.6,ss(-.6,0,z)*0)*lerp(.72,1,ss(HY,HY+.16,y))*(1-.35*exp(-((x/.35)**2))*ss(3,2.4,y)*(z<0?1:0))),{color:'#6d645d',mat:'CorrodedMetal',shape:'Block'});
+  const stain=(x,y,z)=>{const t=(y-HY)/HH;return z>0?0:cl(1.25*exp(-((x/lerp(.75,.3,t))**2))*ss(1.05,.05,t)*(.45+.9*fbm(x*11+.6*sin(y*4),y*1.3,3)))};
+  m.piece('hood','Root',tone(H,(x,y,z)=>lerp(.42,1.05,n3(x*5,y*7,z*5,3))*lerp(1,.05,stain(x,y,z))*lerp(.5,1,ss(HY,HY+.12,y))*lerp(1,.6,ss(.35,.5,fbm(Math.atan2(z,x)*9,y*.8,2)))),{color:'#a39a90',mat:'CorrodedMetal',shape:'Block'});
   // lay something flat on the front of the hood, at height share t, o out from the skin
   const onHood=(g,x,t,o)=>{const a=hood(-PI/2,t-.08,0),b=hood(-PI/2,t+.08,0),c=hood(-PI/2,t,0),an=Math.atan2(b[2]-a[2],b[1]-a[1]);return put(g,x,c[1]+sin(an)*o,c[2]-cos(an)*o,an,0,.012)};
   const seam=[];for(let i=0;i<4;i++){const a=PI/4+i*PI/2,cor=i==0||i==1?.62:.62;const an=[cor,PI-cor,PI+cor,TAU-cor][i];const pt=t=>{const b=lerp(an,a,ss(.25,.9,t));return hood(b,t,.012)};
@@ -105,7 +108,7 @@ export default k=>{const out=[];const R=rng(411);
     onHood(block(1.0,.2,.02,[4,2,1],.007),0,.27,.03),[-1,1].flatMap(s=>[-1,1].map(q=>onHood(rivet(s*.455,q*.06,-.012,.016,6),0,.27,.03)))),iron),{color:C.old,mat:'Metal',shape:'Cylinder',refl:.1});
   m.piece("words","Root",ok(onHood(text('MIND YOUR SLEEVES',.078,{w:.17}),0,.27,.0425)),{color:'#1c1410',mat:'SmoothPlastic',shape:'Block',shadow:false,ao:false});
   m.piece('words2','Root',J(put(text('SULK',.05,{w:.18}),.21,DY-.215,-.262),put(text('ROAR',.05,{w:.18}),-.21,DY-.215,-.262)),{color:'#d8b98a',mat:'SmoothPlastic',shape:'Block',shadow:false,ao:false});
-  out.push(diet(bake(m,{res:120,k:.55,reach:7}),{},{bricks0:{e:.007,cw:.07},bricks1:{e:.007,cw:.07},bricks3:{e:.02},scars:false,spalls:false,rivets:{e:.0062},flue:{e:.01,cw:.07},hood:{e:.005,cw:.12},mortar:{e:.012,cw:.06},iron:{e:.0095,cw:.03},plates:{e:.008,cw:.03},seams:{e:.01},fluerings:{e:.01},collar:{e:.01},drum:{e:.011}}))}
+  out.push(diet(bake(m,{res:120,k:.55,reach:7}),{},{bricks0:{e:.007,cw:.07},bricks1:{e:.007,cw:.07},bricks3:{e:.02},scars:false,spalls:false,rivets:{e:.0062},flue:{e:.01,cw:.07},hood:{e:.005,cw:.16},mortar:{e:.012,cw:.06},mortar_soot:{e:.012,cw:.06},bricks4:{e:.006,cw:.07},bricks5:{e:.007},bricks6:{e:.007},iron:{e:.0095,cw:.03},plates:{e:.008,cw:.03},seams:{e:.01},fluerings:{e:.013},collar:{e:.01},drum:{e:.011}}))}
  {// ---- the door. Hinge pin at the origin, the plate runs to -X; closed it stands flat against the frame
   const m=k.model('forge_door',{height:1.1,...S}).bone('Root',null,[0,0,0]);const cx=-.72,HW=.6,yc=YC-SILL;
   const hw=y=>y<yc?HW:Math.sqrt(max(0,HW*HW-(y-yc)**2)),xs=[-1,-.93,-.8,-.65,-.5,-.38,-.19,0,.19,.38,.5,.65,.8,.93,1],ys=[.005,.05,.1,.15,.23,.31,.39,yc,.55,.64,.74,.83,.92,.99,1.04,yc+HW-.001];
@@ -129,14 +132,17 @@ export default k=>{const out=[];const R=rng(411);
   m.piece('pins','Root',J([.2,.57].map(y=>[rod([0,y-.17,-.03],[0,y+.16,-.03],.017,8),ball(.03,.03,.03,8,6).translate(0,y+.17,-.03)])),{color:'#8a7a68',mat:'Metal',shape:'Cylinder',shadow:false});
   // inner side: the baffle, standing off on four studs, burnt pale
   m.piece('baffle','Root',tone(J(shift(ribbon([[.36,.09],[.36,.12]],.02,.02)),[[-.36,.1],[.36,.1],[-.33,.62],[.33,.62]].map(([x,y])=>rod([cx+x,y,.02],[cx+x,y,.1],.022,7)),[[-.36],[.36]].map(([x])=>put(block(.17,.72,.022,[2,6,1],.007,{fn:(a,b,c)=>[a,b,c+.008*sin(b*7+x)+.006*n2(a*20,b*12)]}),cx+x,.4,.095)),[[-.36,.1],[.36,.1],[-.36,.45],[.36,.45],[-.25,.72],[.25,.72]].map(([x,y])=>put(rivet(0,0,0,.03,6),cx+x,y,.104,0,PI,0)),put(block(.9,.24,.022,[8,2,1],.007,{fn:(a,b,c)=>[a*(1-.35*ss(-.1,.12,b)),b,c+.008*sin(a*7)+.006*n2(a*12,b*20)]}),cx,.72,.095)),(x,y,z)=>lerp(.45,1.05,n3(x*8,y*8,z*3,3))),{color:'#8a7466',mat:'CorrodedMetal',shape:'Block'});
-  // mica: four sheets, flaked and crazed, and the fire behind them
-  const pane=(z,j)=>[-1,1].flatMap(a=>[0,1].map(b=>twoSided(surf((u,v)=>{const x=(u-.5)*.2,y=(v-.5)*.148;return[cx+a*.112+x,.23+b*.158+y,z+j*n2(x*30+a*5,y*30+b*9)]},4,3))));
-  m.piece('mica','Root',tone(J(pane(-.03,.012)),(x,y)=>lerp(.45,1.05,fbm(x*13,y*22,3))),{color:'#e8a558',mat:'Glass',shape:'Block',trans:.38,refl:.12,shadow:false,ao:false});
-  m.piece('micaglow','Root',J(pane(.012,.004)),{color:'#d8500f',mat:'Neon',shape:'Block',trans:.4,shadow:false,ao:false});
+  // mica: four sheets split by hand, none the same thickness. The fire is low behind them, so the light sits at the bottom and dies toward the middle; every edge is smoked brown
+  // each sheet is a smoked base with two smaller pools of light laid on it, on both faces, edges wandering like a tide mark
+  const mic=[[],[],[],[]];for(const a of[-1,1])for(const b of[0,1]){const sd=a+3+b*7,X0=cx+a*.112,Yc=.232+b*.158,tw=R.r(-.06,.06),tz=(x,y)=>-.012+tw*(x-X0)+.05*tw*(y-Yc);
+   const base=ok(surf((u,v)=>{const x=X0+(u-.5)*.204,y=Yc+(v-.5)*.15;return[x,y,tz(x,y)+.005*n2(x*26+sd,y*26)]},5,4).toNonIndexed());mic[0].push(twoSided(tone(L.fix(base),(x,y)=>lerp(.45,1,fbm(x*18+sd,y*22,3)))));
+   [[1,.092,.066,0,-.002],[2,.07,b?.034:.05,b?-.02:-.012,-.004],[3,b?0:.046,.026,-.03,-.006]].forEach(([k,rx,ry,dy,dz])=>{if(!rx)return;for(const side of[1,-1]){const N=20,c=[X0+.012*sin(sd*k),Yc+dy],q=Array.from({length:N},(_,i)=>{const t=i/N*TAU,r=.95+.45*fbm(cos(t)*1.6+sd*3+k,sin(t)*1.6+sd,3),x=cl(c[0]+cos(t)*rx*r,X0-.101,X0+.101),y=cl(c[1]+sin(t)*ry*r,Yc-.074,Yc+.074);return[x,y,tz(x,y)+dz*side-(side<0?-.006:0)]}),P=[];const C0=[c[0],c[1],tz(...c)+dz*side-(side<0?-.006:0)];for(let i=0;i<N;i++){const A=q[i],B2=q[(i+1)%N];P.push(...(side>0?[C0,B2,A]:[C0,A,B2]).flat())}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.computeVertexNormals();mic[k].push(ok(g))}})}
+  mic.forEach((g,i)=>m.piece(['mica_smoke','mica','micaglow','micahot'][i],'Root',ok(L.merge(g)),{color:['#4a2412','#94420f','#ee5f14','#ffa23e'][i],mat:i?'Neon':'SmoothPlastic',shape:'Block',trans:i==1?.35:0,refl:i<1?.1:0,shadow:false,ao:false}));
+  {const at=L.probe(ok(surf((u,v)=>[cx+(u-.5)*.43,lerp(.155,.468,v),-.026],2,2).toNonIndexed()),'z'),q=L.scars(at,'z',.002);for(let i=0;i<9;i++)q.crack(cx+R.r(-.19,.19),R.r(.18,.42),R.r(0,TAU),R.r(.05,.13),R.r(.0012,.0026),i+300,6);m.piece('micacracks','Root',q.geo(),{color:'#2a140a',mat:'SmoothPlastic',shape:'Block',shadow:false,ao:false})}
   // latch: a lift bar on a pivot, with a coiled-wire handle that stays cool
   m.piece('latch','Root',tone(J(put(block(.4,.05,.03,[4,1,1],.009,{fn:(x,y,z)=>[x,y-.02*ss(-.1,-.2,x),z]}),-1.24,.475,-.115),rivet(-1.1,.475,-.13,.034,9),rod([-1.1,.475,-.02],[-1.1,.475,-.12],.024,8),rod([-1.16,.475,-.12],[-1.16,.475,-.2],.016,7)),iron),{color:'#6d6660',mat:'Metal',shape:'Block'});
   m.piece('grip','Root',J(put(L.coil(.036,0,.3,11,.011,120,5),-1.16,.33,-.225),rod([-1.16,.3,-.225],[-1.16,.655,-.225],.014,7),ball(.026,.026,.026,8,6).translate(-1.16,.66,-.225),ball(.022,.022,.022,8,6).translate(-1.16,.3,-.225)),{color:C.old,mat:'Metal',shape:'Cylinder',refl:.12,shadow:false});
-  out.push(diet(bake(m,{floor:false,res:110,k:.5,reach:6}),{},{mica:false,micaglow:false}))}
+  out.push(diet(bake(m,{floor:false,res:110,k:.5,reach:6}),{},{mica:false,micaglow:false,micahot:false,mica_smoke:false,micacracks:false}))}
  {// ---- damper lever: turns about Z through the origin; points up at rest. Weighted end, brass knob
   const m=k.model('forge_damper',{height:.5,...S}).bone('Root',null,[0,0,0]);
   m.piece('lever','Root',tone(J(limb([[0,-.16,0],[0,-.06,0],[0,.08,0],[.012,.2,-.01],[.03,.33,-.04]],t=>lerp(.03,.017,t),18,8),put(lat([[0,-.02],[.05,-.018],[.055,0],[.05,.018],[0,.02]],14,.005),0,0,-.012,PI/2,0,0),ball(.05,.06,.035,10,7).translate(0,-.18,0),rivet(0,0,-.03,.024,8)),iron),{color:'#6b6560',mat:'Metal',shape:'Cylinder'});
@@ -150,17 +156,17 @@ export default k=>{const out=[];const R=rng(411);
   m.piece('sparks','Root',J([...Array(7)].map((_,i)=>{const x=R.r(-.35,.35),z=R.r(.05,.4);return lump(R.r(.008,.017),i+7,0).translate(x,hp(x,z)+.008,z)})),{color:'#ff5a1a',mat:'Neon',shape:'Ball',shadow:false,ao:false});out.push(diet(m,{e:.007},{ash:{e:.012,cw:.05}}))}
  {// ---- coals. Dead ones at the lip, then ones whose crust has split over a glowing middle, then the white-hot heart. Glow is in three pieces so that it can breathe out of step
   const m=k.model('forge_coals',{height:.6,...S}).bone('Root',null,[0,0,0]);const h=(x,z)=>.02+.2*ss(-.95,-.1,z)*(1-.45*(x/.55)**2)+.07*ss(-.1,.4,z);
-  const crust=[],dead=[],glow=[[],[],[]],small=[];const heat=(x,z)=>exp(-((x/.3)**2)-(((z+.22)/.34)**2));
-  const split=(s,w)=>{const seeds=Array.from({length:8},(_,i)=>{const y=1-(i+.5)/8*2,q=Math.sqrt(1-y*y),a=i*2.39996+s;return[cos(a)*q+R.r(-.25,.25),y+R.r(-.2,.2),sin(a)*q+R.r(-.25,.25)]});return(x,y,z)=>{let a=9,b=9;for(const[p,q,t]of seeds){const d=hypot(x-p,y-q,z-t);if(d<a){b=a;a=d}else if(d<b)b=d}return 1-.34*(1-ss(w*.35,w,b-a))}};
-  let i=0;for(let zi=0;zi<9;zi++)for(let xi=0;xi<7;xi++){i++;const z=-.9+zi*.155+R.r(-.04,.04),x=(xi-3)*.15+(zi%2?.07:0)+R.r(-.03,.03);if(abs(x)>.5)continue;const H=heat(x,z),r=R.r(.07,.105)*(1+.25*(1-H)),y=h(x,z)+r*.35;
-   const ash=(tn,am)=>g=>tone(g,(a,b,c,nx,ny)=>lerp(.06,1,ss(.45,.95,ny)*ss(.35,.7,n2(a*34+i,c*34))*am)*tn*lerp(.8,1.2,n2(a*60,b*60+c*30)));
-   if(H>.05||R()<.35){const f=split(i,lerp(.12,.3,H)),spin=R.r(0,6),P=q=>put(q,x,y,z,0,spin,0);crust.push(ash(1,lerp(1,.35,H))(P(chunk(r*1.12,i,2,{r:f}))));glow[H>.62?2:H>.24?1:0].push(P(chunk(r*lerp(.95,1.02,H),i,1)))}
-   else dead.push(ash(.75,.5)(put(chunk(r*1.1,i,1),x,y,z,0,R.r(0,6),0)))}
-  // little stuff on the sill
-  for(let j=0;j<26;j++){const x=R.r(-.5,.5),z=R.r(-1.0,-.78);small.push(tone(chunk(R.r(.012,.035),j+200,0).translate(x,h(x,z)+.0,z),()=>R.r(.2,.9)))}
-  m.piece('bed','Root',ok(surf((u,v)=>{const x=(u-.5)*1.02,z=lerp(-.8,.42,v);return[x,h(x,z)+.015*sin(x*40)*sin(z*37),z]},18,14).toNonIndexed()),{color:'#b32606',mat:'Neon',shape:'Block',shadow:false,ao:false});
+  // one lump is one surface, its faces sorted by how hot they are: ash on what faces up, black flanks, fire in the splits; the deeper into the heap and the nearer the iron, the more of it burns
+  const crust=[],glow=[[],[],[],[]],small=[];const heat=(x,z)=>exp(-(((x-.02)/.33)**2)-(((z+.34)/.36)**2));
+  const cracks=(s,w)=>{const seeds=Array.from({length:7},(_,i)=>{const y=1-(i+.5)/7*2,q=Math.sqrt(1-y*y),a=i*2.39996+s;return[cos(a)*q+R.r(-.25,.25),y+R.r(-.2,.2),sin(a)*q+R.r(-.25,.25)]});return(x,y,z)=>{const l=hypot(x,y,z)||1;let a=9,b=9;for(const[p,q,t]of seeds){const d=hypot(x/l-p,y/l-q,z/l-t);if(d<a){b=a;a=d}else if(d<b)b=d}return 1-ss(w*.4,w,b-a)}};
+  let i=0;for(let zi=0;zi<9;zi++)for(let xi=0;xi<7;xi++){i++;const z=-.9+zi*.155+R.r(-.04,.04),x=(xi-3)*.15+(zi%2?.07:0)+R.r(-.03,.03);if(abs(x)>.5)continue;const H=heat(x,z),r=R.r(.075,.112)*(1+.2*(1-H)),y=h(x,z)+r*.32,f=cracks(i,lerp(.2,.42,H)),spin=R.r(0,6),fine=H>.06;
+   const g=chunk(r*1.1,i,fine?2:1,{r:(a,b,c)=>1-.22*f(a,b,c)});const parts=L.split(g,5,(a,b,c,nx,ny)=>{const t=1.12*H+f(a,b,c)*(.22+.55*H)-.62*max(0,ny)*(1-.75*H)-.25*ss(0,.12,b)*(1-H)+.3*(n2(a*60+i,b*60+c*41)-.5);return!fine||t<.4?0:t<.58?1:t<.82?2:t<1.06?3:4});
+   parts.forEach((q,b)=>{if(!q)return;q=put(q,x,y,z,0,spin,0);if(b)glow[b-1].push(q);else crust.push(tone(q,(a,b2,c,nx,ny)=>lerp(.03,1,ss(.45,.95,ny)*ss(.28,.75,n2(a*34+i,c*34))*lerp(.8,.6,H))*lerp(.8,1.2,n2(a*60,b2*60+c*30))))})}
+  for(let j=0;j<26;j++){const x=R.r(-.5,.5),z=R.r(-1.0,-.78);small.push(tone(chunk(R.r(.012,.035),j+200,0).translate(x,h(x,z)+.0,z),()=>R.r(.1,.9)))}
+  const bed=ok(surf((u,v)=>{const x=(u-.5)*1.02,z=lerp(-.8,.42,v);return[x,h(x,z)-.01+.015*sin(x*40)*sin(z*37),z]},18,14).toNonIndexed()),bs=L.split(bed,2,(x,y,z)=>heat(x,z)>.3?1:0);
+  m.piece('bed','Root',bs[0],{color:'#a32206',mat:'Neon',shape:'Block',shadow:false,ao:false});m.piece('bed_hot','Root',bs[1],{color:'#ff7a1e',mat:'Neon',shape:'Block',shadow:false,ao:false});
   m.piece('floor','Root',ok(L.fix(block(1.04,.03,.4,[4,1,2],.008))).translate(0,0,-.84),{color:'#3a322d',mat:'Sand',shape:'Block',shadow:false});
-  m.piece('crust','Root',J(crust),{color:'#a89c92',mat:'Slate',shape:'Ball',ao:false,shadow:false});m.piece('dead','Root',J(dead,small),{color:'#9a918a',mat:'Slate',shape:'Ball',ao:false,shadow:false});
-  glow.forEach((g,j)=>m.piece('glow'+j,'Root',J(g),{color:['#c92a08','#f2560f','#ff9a34'][j],mat:'Neon',shape:'Ball',shadow:false,ao:false}));
-  out.push(diet(m,{e:.019,cw:.04}))}
+  m.piece('crust','Root',ok(L.merge(crust)),{color:'#a0958b',mat:'Slate',shape:'Ball',ao:false,shadow:false});m.piece('dead','Root',J(small),{color:'#8f857c',mat:'Slate',shape:'Ball',ao:false,shadow:false});
+  glow.forEach((g,j)=>m.piece('glow'+j,'Root',ok(L.merge(g)),{color:['#8c1505','#ea430c','#ff7d1e','#ffc864'][j],mat:'Neon',shape:'Ball',shadow:false,ao:false}));
+  out.push(diet(m,{e:.011,cw:.05}))}
  return out};
