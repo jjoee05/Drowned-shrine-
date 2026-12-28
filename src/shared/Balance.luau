@@ -6,15 +6,15 @@ local WandMath = require("./WandMath")
 local Balance = {}
 local function clamp(x, a, b) return math.max(a, math.min(b, x)) end
 -- one row per shop stage (= story chapter) ----------------------------------------------------------------------
--- customers per day · budget = what an ordinary purse holds · guilty = share of Hushed · odd = chance (twice for an innocent, once for a Hushed) of a result that only sounds wrong · clues = how many tests a Hushed FAILS, any one is proof · flinch = how often a Hushed objects to the test they fail
+-- customers per day · budget = what an ordinary purse holds · guilty = share of Hushed · odd = chance (twice for an innocent, once for a Hushed) of a result that only sounds wrong · clues = how many tests a Hushed FAILS, any one is proof · cheat = how often one of them beats the lens, candle or bell the first time · flinch = how often a Hushed objects to the test they fail
 -- clues = {min,max} for a Hushed customer · strength = {min,max} of those clues · private = share of clues only one player notices
 Balance.stage = {
-	{ customers = 4, budget = 17, guilty = 0.00, odd = 0.30, clues = { 2, 3 }, flinch = 0.80, strength = { 2, 3 }, private = 0.3 },
-	{ customers = 5, budget = 38, guilty = 0.26, odd = 0.30, clues = { 2, 3 }, flinch = 0.80, strength = { 2, 3 }, private = 0.45 },
-	{ customers = 5, budget = 86, guilty = 0.28, odd = 0.38, clues = { 1, 3 }, flinch = 0.75, strength = { 1, 3 }, private = 0.6 },
-	{ customers = 6, budget = 165, guilty = 0.30, odd = 0.46, clues = { 1, 2 }, flinch = 0.70, strength = { 1, 3 }, private = 0.7 },
-	{ customers = 7, budget = 330, guilty = 0.32, odd = 0.54, clues = { 1, 2 }, flinch = 0.65, strength = { 1, 3 }, private = 0.8 },
-	{ customers = 8, budget = 640, guilty = 0.34, odd = 0.62, clues = { 1, 1 }, flinch = 0.60, strength = { 1, 3 }, private = 0.9 },
+	{ customers = 4, budget = 17, guilty = 0.00, odd = 0.30, clues = { 2, 3 }, flinch = 0.80, cheat = 0, strength = { 2, 3 }, private = 0.3 },
+	{ customers = 5, budget = 38, guilty = 0.26, odd = 0.30, clues = { 2, 3 }, flinch = 0.80, cheat = 0, strength = { 2, 3 }, private = 0.45 },
+	{ customers = 5, budget = 86, guilty = 0.28, odd = 0.38, clues = { 1, 3 }, flinch = 0.75, cheat = 0.1, strength = { 1, 3 }, private = 0.6 },
+	{ customers = 6, budget = 165, guilty = 0.30, odd = 0.46, clues = { 1, 2 }, flinch = 0.70, cheat = 0.25, strength = { 1, 3 }, private = 0.7 },
+	{ customers = 7, budget = 330, guilty = 0.32, odd = 0.54, clues = { 1, 2 }, flinch = 0.65, cheat = 0.35, strength = { 1, 3 }, private = 0.8 },
+	{ customers = 8, budget = 640, guilty = 0.34, odd = 0.62, clues = { 1, 1 }, flinch = 0.60, cheat = 0.3, strength = { 1, 3 }, private = 0.9 },
 }
 Balance.jobs = { -- night jobs: chapter that opens them, repeat rewards live in the missions
 	order = { "oak", "wood", "bridge", "glade", "church", "cliffs", "dragon" },
@@ -35,7 +35,7 @@ Balance.forage = {
 }
 -- timings (seconds)
 Balance.time = {
-	patience = 290, -- an ignored customer walks off after this; time is not what stops you: every test costs patience too (Items.tools), so from shop 4 on you choose which ones to run
+	patience = 170, -- an ignored customer walks off after this; time is not what stops you: every test costs patience too (Items.tools), so from shop 4 on you choose which ones to run
 	haggleBeat = 25, choice = 30, countdown = 20, allReady = 2, board = 240, lobby = 6,
 	craftSolo = 240, craftCoop = 150, craftMin = 1.6, -- per step
 	closingMax = 420, -- closing never lasts longer if at least somebody is ready

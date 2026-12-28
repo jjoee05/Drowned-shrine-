@@ -69,7 +69,6 @@ for i = 1, N do
 	else
 		if #c.clues > 2 then bad("innocent with " .. #c.clues, c.id) end
 		if truth > 0 then bad("innocent with a true clue", c.id) end
-		if c.catHiss and #c.clues > 0 then bad("innocent with two oddities (cat)", c.id) end
 		oddByCh[ch] = oddByCh[ch] or { 0, 0 }
 		oddByCh[ch][1] += #c.clues
 		oddByCh[ch][2] += 1

@@ -225,8 +225,7 @@ for _, id in { "candle_blue", "candle_glass", "candle_behind", "candle_tall", "c
 	for _, bad in { true, false } do
 		L[(if bad then "x_" else "o_") .. id] = counter({}, function(W) -- the test acting out a failed (x) or a harmless (o) result
 			press("Tool_" .. tool)(W)
-			W.click(W.find("Use"))
-			W.step(0.9)
+			W.step(0.4)
 			W.fire("FX", "fire", nil, { tool = tool, id = id, failed = bad })
 			W.step(if tool == "bell" then 1.3 elseif tool == "lens" then 2.2 elseif bad then 1.5 else 0.6)
 		end)

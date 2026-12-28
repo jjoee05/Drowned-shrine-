@@ -279,6 +279,7 @@ return function(ui, args)
 		return b
 	end
 	local function inUse(id) return c ~= nil and (c.used or {})[id] == true end
+	local function canAgain(id) return c ~= nil and (c.again or {})[id] == true end
 	local function drawRow()
 		redraw(row, function()
 			if not c then return end
@@ -311,7 +312,8 @@ return function(ui, args)
 						x += 152
 					elseif t and TOOLS[id] then
 						local b = thing(id, x, 136, ({ lens = "Lens", candle = "Candle", bell = "Bell" })[id], "Tool_" .. id, function() set("hand", id) end, { sound = TOOLS[id].sound })
-						if not talk then Theme.enable(b, false) end
+						if not talk or inUse(id) then Theme.enable(b, false) end
+						if canAgain(id) then text(b, "again?", 0, -30, 136, 34, { font = F.hand, size = 28, color = C.waxCandle, align = "c", v = "m", z = 6, stroke = 2, strokeColor = C.shadow, strokeTrans = 0.3 }) end
 						x += 148
 					end
 				end
@@ -340,23 +342,15 @@ return function(ui, args)
 		Theme.clear(hand, { Tool = true })
 		if not held then return end
 		local t = TOOLS[held.id]
-		local spent = inUse(held.id)
-		local b = Theme.brassButton(hand, W / 2 - 240, H - 120, 480, 92, { name = "Use", text = if spent then "Put it down" else t.hold, size = 42, on = function()
-			if inUse(held.id) or held.sent then return set("counter") end
-			if send("UseTool", held.id) then
-				held.sent = true
-				Theme.sound(t.sound)
-				held.play()
-				heldText()
-			end
-		end })
-		if held.sent and not spent then Theme.enable(b, false) end
-		if not spent then text(hand, t.tip, W / 2 - 500, H - 172, 1000, 44, { font = F.italic, size = 30, color = C.waxCandle, align = "c", v = "m", stroke = 2, strokeColor = C.shadow, strokeTrans = 0.3 }) end
+		-- one press on the counter is the whole test: it is used as soon as it is up, and put down again by itself
+		local b = Theme.brassButton(hand, W / 2 - 200, H - 112, 400, 80, { name = "Use", text = "Put it down", action = "Back", color = "dark", size = 36, on = function() set("counter") end })
+		text(hand, t.tip, W / 2 - 500, H - 164, 1000, 44, { font = F.italic, size = 30, color = C.waxCandle, align = "c", v = "m", stroke = 2, strokeColor = C.shadow, strokeTrans = 0.3 })
 		focus(b)
 	end
 	local function pickUp(id)
 		Theme.clear(hand)
 		held = { id = id, sent = inUse(id) }
+		local mine = held
 		local f = box(hand, W / 2, H / 2, 10, 10, { name = "Tool", z = 2 })
 		if id == "lens" then
 			local d = math.min(680, H * 0.62)
@@ -382,8 +376,16 @@ return function(ui, args)
 		end
 		local home = f.Position
 		f.Position = home + UDim2.fromOffset(120, 700)
-		Theme.tween(f, 0.55, { Position = home }, Enum.EasingStyle.Back)
+		Theme.tween(f, 0.4, { Position = home }, Enum.EasingStyle.Back)
 		heldText()
+		ui.bin:add(task.delay(0.4, function()
+			if held ~= mine or mode ~= "hand" or mine.sent then return end
+			if send("UseTool", id) then
+				mine.sent = true
+				Theme.sound(TOOLS[id].sound)
+				mine.play()
+			end
+		end))
 	end
 
 	-- ── things to read: big paper on the desk, each of which can be brought up to the eyes ───────────────────────────
@@ -738,7 +740,11 @@ return function(ui, args)
 	end
 	-- the server says what the thing in my hand does, the moment it is used (Customers.useTool)
 	ui.bin:add(Net.on("FX", function(_, _, q)
-		if type(q) == "table" and q.tool and mode == "hand" and held and held.show and held.sent and held.id == q.tool then held.show.read(q.id, q.failed == true) end
+		if type(q) == "table" and q.tool and mode == "hand" and held and held.show and held.sent and held.id == q.tool then
+			held.show.read(q.id, q.failed == true)
+			local mine = held
+			ui.bin:add(task.delay(3.4, function() if held == mine and mode == "hand" then set("counter") end end)) -- seen: back to the person
+		end
 	end))
 	ui.bin:add(RunService.RenderStepped:Connect(function(dt) if mode == "hand" and held and held.show then held.show.step(dt, os.clock()) end end))
 	ui.bin:add(Net.on("Toast", function(t) if type(t) == "table" and t.text then slip(t.text, t.tone) end end))
@@ -793,7 +799,7 @@ return function(ui, args)
 				return
 			end
 			if c.papers and not was.papers and mode == "desk" then drawDesk() end
-			if mode == "hand" and held and inUse(held.id) and not (was.used or {})[held.id] then heldText() end
+			if mode == "hand" and held and false then heldText() end
 			if mode == "book" and inUse("records") and not (was.used or {}).records then drawBook() end
 			if mode == "counter" then
 				drawLeft()

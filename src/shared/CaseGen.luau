@@ -43,6 +43,22 @@ local function randomLook(rng, person, hints)
 	}
 	return { groups = groups, colors = {}, scale = 1 }
 end
+-- what the registrar wrote about their looks, and the same with one plain thing wrong: something anybody can see from the other side of a counter
+local BUILD = { tall = "tall", stout = "stout", small = "small", slim = "thin" }
+local OTHER = { tall = { "stout" , "small" }, stout = { "thin", "tall" }, small = { "tall", "stout" }, slim = { "stout" } }
+local BEARD = { none = "no beard", short = "short beard", moustache = "moustache", long = "long beard" }
+local function describe(rng, look, kind)
+	local g = look.groups or {}
+	local build, beard = BUILD[g.body] or "thin", if kind == "m" then BEARD[g.beard or "none"] or "a beard" else nil
+	local function say(b, d) return string.upper(string.sub(b, 1, 1)) .. string.sub(b, 2) .. (if d then ", " .. d else "") end
+	local right = say(build, beard)
+	if beard and num(rng) < 0.5 then
+		local lie = if g.beard == "none" then "long beard" else "no beard"
+		return right, say(build, lie), beard, lie
+	end
+	local lie = pick(rng, OTHER[g.body] or { "stout" })
+	return right, say(lie, beard), build, lie
+end
 -- somebody who is only walking past
 function CaseGen.look(rng)
 	return randomLook(rng, { kind = pick(rng, { "f", "m", "n" }), age = int(rng, 18, 75) }, {})
@@ -119,7 +135,13 @@ local function guiltyClues(rng, chapter, stage, cover, wantSign, story, person, 
 			end
 		end
 	end
-	if #hinted > 0 and num(rng) < 0.6 then take(hinted, 1) end
+	-- the first shops: what the eye, a question or the paper can tell. The later the shop, the likelier it only shows on the newest things you own
+	if not story and stage >= 3 and num(rng) < 0.2 + 0.1 * stage then
+		local new = {}
+		for _, c in early do for _, t in Items.tools do if t.id == c.channel and t.stage >= stage - 1 then table.insert(new, c) end end end
+		take(new, 1)
+	end
+	if #hinted > 0 and num(rng) < 0.6 then take(hinted, math.min(n, #out + 1)) end
 	take(early, math.max(1, n - (if n > 1 and num(rng) < 0.3 then 1 else 0)))
 	take(late, n)
 	take(early, n)
@@ -149,6 +171,11 @@ local FLINCH = {
 	candle = { "Must there be a candle? It's broad daylight.", "I'd stand further off, but there's the candle.", "Somebody ought to snuff that candle. It's a waste of wax." },
 	records = { "There's no need to look me up.", "You keep a book? Of everybody?", "I shouldn't be in the book. I'd remember." },
 	bell = { "Is that bell silver? Leave it where it is.", "I've a headache. No bells, thank you.", "Don't ring that on my account." },
+}
+local CHEAT = {
+	lens = { "One coat, one person in it. The lens shook, though. That might have been you.", "They look just the same through the lens. They were ready for it." },
+	candle = { "The flame stands straight. It took its time about it.", "Nothing. They were holding very still for you." },
+	bell = { "It rings clean. Their hand was on the counter when you rang it.", "A good note. It stops a little early." },
 }
 local HONEST_FLINCH = { "I'm not good with shops.", "Sorry. I always look guilty. My mother says so." }
 -- the shape a customer hopes for, out of those the shop knows. nil = none. known = {[patternId]=day}
@@ -202,6 +229,11 @@ function CaseGen.new(rng, chapter: number, day: number, stage: number, storyId: 
 		want = want, budget = Balance.budget(stage, want.budgetMul, num(rng)), vars = person.vars, look = randomLook(rng, person, cover.look or {}),
 		papers = person.papers, honestPapers = table.clone(person.papers), questions = {}, clues = {}, tells = {}, sign = nil :: string?,
 	}
+	do
+		local right, wrong, rbit, wbit = describe(rng, case.look, person.kind)
+		person.papers.looks, case.papers.looks, case.honestPapers.looks, person.wrongLooks = right, right, right, wrong
+		person.vars.rightbit, person.vars.wrongbit = rbit, wbit
+	end
 	-- the Hushed do not look at the price; neither do a few honest eccentrics, so money alone proves nothing
 	if (if guilty then num(rng) < 0.7 else num(rng) < 0.14) then case.budget = math.floor(case.budget * 1.4 + 0.5) end
 	case.takenMul = if guilty then 3 elseif num(rng) < 0.1 then 2.4 else 0.9
@@ -221,6 +253,20 @@ function CaseGen.new(rng, chapter: number, day: number, stage: number, storyId: 
 		for _, c in chosen do used[c.channel] = true end
 		if guilty then used.talk = true end -- one voice, one story: a lie and a harmless muddle would be read as the same thing
 		for _, c in passes(rng, chapter, stage, cover, person, case.look, opts.recent, k, used) do table.insert(chosen, c) end
+		-- the clever ones have practised: the lens, the candle or the bell comes out clean the first time, a little too well. Do it again and it does not
+		if num(rng) < (if guilty then row.cheat else 0.1) then
+			local list = {}
+			for _, ch in { "lens", "candle", "bell" } do if CaseGen.channels(stage)[ch] and (not guilty or used[ch]) then table.insert(list, ch) end end
+			if guilty then
+				list = {}
+				for c in fails do if CHEAT[c.channel] then table.insert(list, c.channel) end end
+				table.sort(list)
+			end
+			if #list > 0 then
+				local ch = pick(rng, list)
+				case.cheats = { [ch] = pick(rng, CHEAT[ch]) }
+			end
+		end
 		if num(rng) < (if guilty then row.flinch else 0.16) then
 			local tests = {}
 			for ch in FLINCH do if CaseGen.channels(stage)[ch] and (not guilty or used[ch]) then table.insert(tests, ch) end end
@@ -245,7 +291,7 @@ function CaseGen.new(rng, chapter: number, day: number, stage: number, storyId: 
 		end
 	end
 	local qs = shuffle(rng, cover.questions)
-	local nq = math.min(#qs, if stage == 1 then 3 else 4)
+	local nq = math.min(#qs, if stage == 1 then 2 else 3) -- quick: two or three questions, not an interview
 	if slipQ and (table.find(qs, slipQ) or 0) > nq then qs[int(rng, 1, nq)] = slipQ end
 	for i = 1, nq do
 		local q = qs[i]
@@ -273,7 +319,7 @@ function CaseGen.new(rng, chapter: number, day: number, stage: number, storyId: 
 		if case.wish then case.wantLine ..= " " .. Wants.wish(rng, case.wish) end
 	end
 	-- the shop cat hisses at about half of the Hushed and at people who smell of fish (more would make him the best detective in the shop); it never adds a second oddity to an innocent
-	if opts.cat and not storyId then case.catHiss = if guilty then num(rng) < 0.45 else (#case.clues == 0 and num(rng) < 0.2) end
+	if opts.cat and not storyId then case.catHiss = if guilty then num(rng) < 0.45 else num(rng) < 0.22 end
 	return case
 end
 -- a whole day of customers. n people; keeps wants varied, never more than half Hushed, at least one honest first customer

@@ -11,7 +11,7 @@ local Util = require("./Util")
 local Names = require("./Names")
 local Papers = {}
 Papers.quietYear = 297
-Papers.fields = { { id = "name", label = "Name" }, { id = "age", label = "Age" }, { id = "town", label = "Of" }, { id = "trade", label = "Trade" }, { id = "purpose", label = "Wand wanted for" }, { id = "issued", label = "Issued" }, { id = "expires", label = "Good until" }, { id = "number", label = "Number" }, { id = "registrar", label = "Registrar" }, { id = "sign", label = "Signed" } }
+Papers.fields = { { id = "name", label = "Name" }, { id = "age", label = "Age" }, { id = "looks", label = "Described" }, { id = "town", label = "Of" }, { id = "trade", label = "Trade" }, { id = "purpose", label = "Wand wanted for" }, { id = "issued", label = "Issued" }, { id = "expires", label = "Good until" }, { id = "number", label = "Number" }, { id = "registrar", label = "Registrar" }, { id = "sign", label = "Signed" } }
 Papers.seals = { town = { name = "Six-lantern seal", color = "#7c1526", desc = "Six lanterns round a crooked key." }, guild = { name = "Old Guild seal", color = "#3d6f5a", desc = "Eight lamps. Not pressed since 297." }, seven = { name = "Seven-lamp seal", color = "#7a4b9c", desc = "Seven lamps. There has never been a seven-lamp seal." } }
 Papers.towns = {
 	{ name = "Crookwick", prefix = "CW", known = "Lanterns, slopes, arguments." }, { name = "Saltmarrow", prefix = "SM", known = "The sea, and salt out of it." },
@@ -19,6 +19,7 @@ Papers.towns = {
 }
 Papers.registrars = { { name = "Odo Plumb", from = 280, to = 309 }, { name = "Hester Quill", from = 310, to = 399 } }
 Papers.rules = {
+	"Look at the person, then at what the paper says they look like.",
 	"The town seal has six lanterns.",
 	"Hester Quill has been registrar since 310. Before her, Odo Plumb, from 280.",
 	"Nothing was issued in 297. The registry did not open.",
@@ -58,6 +59,7 @@ function Papers.person(rng: any, cover: any, day: number)
 	return { name = n.name, first = n.first, surname = n.surname, kind = n.kind, epithet = n.epithet, age = age, town = town, trade = cover.trade, papers = p, vars = vars, iy = iy, im = im, id = id }
 end
 Papers.forgeries = {
+	face = { id = "face", chapter = 2, strength = 3, field = "looks", why = "The paper describes somebody else.", apply = function(p: any, ctx: any) p.looks = ctx.person.wrongLooks or p.looks end },
 	seal_seven = { id = "seal_seven", chapter = 2, strength = 3, field = "seal", why = "Seven lamps on the seal. The town's has six lanterns.", apply = function(p: any) p.seal = "seven" end },
 	hook = { id = "hook", chapter = 2, strength = 3, field = "sign", why = "The registrar's name, in someone else's hand: a V with a long hooked tail.", apply = function(p: any) p.hand = "hook" end },
 	date_never = { id = "date_never", chapter = 2, strength = 2, field = "issued", why = "Issued on 30 February. There is no such day.", apply = function(p: any, ctx: any)

@@ -110,6 +110,8 @@ Clues.list = {
 		odd = "They flick it like a conductor, with a flourish, and bow.", oddWhy = "Amateur theatricals." },
 	{ id = "papers_seven", channel = "papers", sign = "false", strength = 3, chapter = 2, text = "The seal has seven lamps. Count them again. Seven.", why = "The town's seal has six lanterns. There has never been a seven.",
 		odd = "A tea ring over the seal. Six lanterns, once you count round it.", oddWhy = "Tea.", forgery = "seal_seven" },
+	{ id = "papers_face", channel = "papers", sign = "false", strength = 3, chapter = 2, text = "The paper says '{wrongbit}'. You look up at them, and down again. No.", why = "The paper was written for somebody else's face.",
+		odd = "The paper says '{rightbit}'. It's true, and you can tell it annoyed them.", oddWhy = "An honest registrar.", forgery = "face" },
 	{ id = "papers_hook", channel = "papers", sign = "false", strength = 3, chapter = 2, text = "The registrar's name is right. The hand is not: a V with a long hooked tail.", why = "You have seen that V before. Keep the paper.",
 		odd = "The registrar's signature wanders off its line. She signs four hundred a week.", oddWhy = "A tired registrar.", forgery = "hook" },
 	{ id = "papers_february", channel = "papers", sign = "false", strength = 2, chapter = 2, text = "Issued on the thirtieth of February.", why = "February has never had thirty days, not even here.",

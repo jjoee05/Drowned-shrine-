@@ -111,7 +111,7 @@ local function view(s)
 	for i, q in c.questions do qs[i] = { id = q.id, text = q.text, asked = s.answers[q.id] ~= nil } end
 	return {
 		id = c.id, name = c.name, look = if type(c.look) == "table" then HttpService:JSONEncode(c.look) else "", want = c.want.text, wantLine = c.wantLine, greeting = c.greeting, budget = c.budget, story = c.special ~= nil, special = c.special,
-		stage = s.stage, questions = qs, answers = s.answers, tools = if c.special == "ambrose" then {} else Items.toolsFor(D.stage), used = s.used, papers = s.papers, clues = s.clues, offer = s.haggle and s.haggle.offer, wandId = s.wandId,
+		stage = s.stage, questions = qs, answers = s.answers, tools = if c.special == "ambrose" then {} else Items.toolsFor(D.stage), used = s.used, again = s.again, papers = s.papers, clues = s.clues, offer = s.haggle and s.haggle.offer, wandId = s.wandId,
 		haggle = s.haggle and { offer = s.haggle.offer, ask = s.haggle.ask, patience = s.haggle.patience, beat = s.haggle.beat, max = 3, mood = s.haggle.mood } or nil,
 		patience = math.floor(math.max(0, s.patience) * 50 + 0.5) / 50, tested = s.tested, actor = nil, minGrade = c.want.minGrade, wish = c.wish,
 	}
@@ -165,7 +165,7 @@ local function ask(s, a)
 	annoy(s, 0.07)
 	speak(s, q.answer, nil, "talk")
 	show(s)
-	task.wait(math.min(2.2, 0.6 + #q.answer * 0.02))
+	task.wait(math.min(1.4, 0.4 + #q.answer * 0.012))
 	for _, c in s.case.clues do
 		if c.channel == "talk" and c.question == q.id then find(s, c, if c.private then nil else a.player) end
 	end
@@ -173,11 +173,17 @@ end
 local function useTool(s, a)
 	local t = Items.tool[a.arg]
 	if not t or s.used[t.id] or s.case.special == "ambrose" or not table.find(Items.toolsFor(D.stage), t.id) then return end
-	s.used[t.id] = true
+	-- somebody who has practised passes the first time (CaseGen cheats): the thing can be used once more
+	local cheat = s.case.cheats and s.case.cheats[t.id]
+	local fooled = cheat ~= nil and not s.again[t.id]
+	if fooled then s.again[t.id] = true else
+		s.used[t.id] = true
+		s.again[t.id] = nil
+	end
 	if not (t.id == "papers" and Economy.effect("loupe") > 0) then annoy(s, t.patience) end
 	local actor = s.e.actor
 	local head = actor.Position + Vector3.new(0, 5, 0)
-	local clue = clueOf(s, t.id)
+	local clue = if fooled then nil else clueOf(s, t.id)
 	if t.id == "bell" then ringBell(clue, head) else Net.all("Sound", if t.id == "papers" or t.id == "records" then "paper" else t.id, head) end
 	-- the thing in the player's hand acts out the result (client/UI/Readings)
 	if TOOLFX[t.id] then Net.all("FX", TOOLFX[t.id], CFrame.new(head), { tool = t.id, id = clue and clue.id, failed = clue ~= nil and clue.truth == true }) end
@@ -189,8 +195,9 @@ local function useTool(s, a)
 		Actor.anim(actor, if rng() < 0.5 then "nervous" else "think")
 	end
 	show(s)
-	task.wait(if t.id == "papers" then 2.5 else 1.6)
-	if clue then
+	task.wait(if t.id == "papers" then 1.2 else 1)
+	if fooled then find(s, { id = "cheat_" .. t.id, channel = t.id, text = cheat, private = false }, a.player)
+	elseif clue then
 		if clue.tells and actor.Parent then
 			table.insert(s.case.tells, clue.tells)
 			actor:SetAttribute("Tells", table.concat(s.case.tells, ","))
@@ -437,7 +444,7 @@ local function goal(s)
 end
 local function serve(e)
 	local c = e.case
-	local s = { case = c, e = e, stage = "arriving", answers = {}, used = {}, clues = {}, found = {}, tested = {}, patience = 1, inbox = {}, touched = false, papers = nil, haggle = nil, wandId = nil }
+	local s = { case = c, e = e, stage = "arriving", answers = {}, used = {}, again = {}, clues = {}, found = {}, tested = {}, patience = 1, inbox = {}, touched = false, papers = nil, haggle = nil, wandId = nil }
 	cur = s
 	show(s)
 	local t = 0
@@ -455,8 +462,8 @@ local function serve(e)
 	task.delay(math.min(4, Cast.seconds(c.greeting)), function() if cur == s and s.stage == "talking" and s.lastText == c.greeting then speak(s, c.wantLine, nil, "point") end end)
 	-- things one notices without doing anything
 	local notice = {}
-	for _, cl in c.clues do if cl.channel == "look" then table.insert(notice, { at = 3 + rng() * 4, fn = function() find(s, cl, nil) end }) end end
-	if c.flinch then table.insert(notice, { at = 11 + rng() * 9, fn = function() if s.stage == "talking" then speak(s, c.flinch, nil, "nervous") end end }) end -- where they would rather you did not look
+	for _, cl in c.clues do if cl.channel == "look" then table.insert(notice, { at = 1.5 + rng() * 2, fn = function() find(s, cl, nil) end }) end end
+	if c.flinch then table.insert(notice, { at = 6 + rng() * 6, fn = function() if s.stage == "talking" then speak(s, c.flinch, nil, "nervous") end end }) end -- where they would rather you did not look
 	if c.catHiss then
 		table.insert(notice, { at = 2, fn = function()
 			Net.all("Sound", "cat_hiss", e.actor.Position)
@@ -587,7 +594,7 @@ end
 -- ── Ambrose, day 1: he wants the worst one ─────────────────────────────────────────────────────────────────
 local function serveAmbrose(e)
 	local c = e.case
-	local s = { case = c, e = e, stage = "arriving", answers = {}, used = {}, clues = {}, found = {}, tested = {}, patience = 1, inbox = {} }
+	local s = { case = c, e = e, stage = "arriving", answers = {}, used = {}, again = {}, clues = {}, found = {}, tested = {}, patience = 1, inbox = {} }
 	cur = s
 	show(s)
 	local t = 0

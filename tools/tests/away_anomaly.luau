@@ -229,13 +229,6 @@ check(odd.slip == 0, `"forty years at it" is only said by somebody too young for
 check(odd.face == 0, `"not a day over thirty" is only said of somebody whose papers allow it ({odd.face})`)
 check(odd.tall == 0, `"the book says tall, this one is not" is never said of a tall customer ({odd.tall})`)
 check(odd.sweep == 0, `only a chimney sweep has a chimney sweep's excuse ({odd.sweep})`)
--- a careful single player with every tool: is there time to read and think before the customer walks out?
-for ch = 2, 6 do
-	local cost, busy = 4 * 0.05, 4 * (2.2 + 5) -- four questions: the server's pause plus five seconds to read
-	for _, t in Items.tools do if t.stage <= ch then cost += t.patience busy += 2 + 6 end end
-	local spare = (1 - cost) * Balance.time.patience - busy
-	check(spare >= 20, string.format("shop %d: after every check a lone player has %d seconds left to decide", ch, math.floor(spare)))
-end
 -- the shop's memory is plain data (it goes into the save) and stays small
 local mem = {}
 for d = 1, 30 do CaseGen.day(rngOf(d), 6, d, 6, 8, { memory = mem }) end

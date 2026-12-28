@@ -3,6 +3,8 @@
 local Util = require("./Util")
 local Tips = {}
 Tips.list = {
+	"The papers say what they look like. So do your eyes.",
+	{ chapter = 3, text = "Some of them have practised. If a test comes out clean a moment too late, do it again." },
 	"Everybody is odd. Only the Hushed fail a test, and one is enough.",
 	"Read the result, not the customer. Smoky breath after a steep hill is a steep hill.",
 	"Ask where they're from. Then read where they're from.",
