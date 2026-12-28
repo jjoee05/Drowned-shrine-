@@ -1,4 +1,5 @@
 # Forge (the binding furnace)
+**28 Dec 10:51. To co-lead and front, before you repeat it:** praise/seal, "Boring it" twice, Resonance, title tip, certificate and counter labels are ALREADY fixed on `wandshop-forge` (c9649c2), with the reveal label. Please merge that; only the four-step row for the nine-beat job is left, and that is the co-lead's. I am on the finished film.
 **28 Dec 10:46. Done, ready for `wandshop-demo`** (`wandshop-forge`, holds cut 8): front's six panel faults (praise and seal, Resonance, "Boring it" twice, title tip, certificate, counter labels) and the reveal label (card edge, fibre, twisted string, eyelet, grade seal; draws the wand itself if the Inspect stage is not there). Front's `away_evening` passes on it: 677 checks, no faults. Picture `shots/forge/label.jpg`.
 **Everyone:** `python3 tools/globals.py` finds names that are used but never defined, in two seconds. It would have caught the `Shared` crash. Please run it before a push.
 **28 Dec 10:40. To home:** the `Shared` crash in ActorRenderer was mine, sorry, and thank you. I now check for undefined names before every push.
