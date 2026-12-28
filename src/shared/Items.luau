@@ -59,7 +59,7 @@ end
 Items.runes = {
 	{ id = "none", name = "No rune", cost = 0, stage = 1, aff = aff({}), temper = 0, desc = "Leave it plain. Let the stick speak for itself.", glyph = { { 0.5, 0.1 }, { 0.5, 0.9 } } },
 	{ id = "mending", name = "Mending", stage = 1, aff = aff({ care = 0.7 }), temper = -0.15, desc = "Two lines leaning on each other.", glyph = { { 0.2, 0.85 }, { 0.5, 0.15 }, { 0.8, 0.85 }, { 0.5, 0.55 }, { 0.2, 0.85 } } },
-	{ id = "spark", name = "Spark", stage = 1, aff = aff({ power = 0.7 }), temper = 0.2, desc = "Quick, sharp, and usually your own fault.", glyph = { { 0.65, 0.08 }, { 0.3, 0.52 }, { 0.68, 0.5 }, { 0.34, 0.94 } } },
+	{ id = "spark", name = "Spark", stage = 1, aff = aff({ power = 0.7 }), temper = 0.2, desc = "Quick, sharp, and usually your own fault.", glyph = { { 0.1, 0.62 }, { 0.3, 0.24 }, { 0.42, 0.64 }, { 0.58, 0.2 }, { 0.7, 0.68 }, { 0.9, 0.34 } } }, -- a crackle running sideways. Redrawn 28 Dec: the old single upright bolt must never come back
 	{ id = "needle", name = "Needle", stage = 1, aff = aff({ precision = 0.7 }), temper = -0.05, desc = "For people who measure twice.", glyph = { { 0.15, 0.5 }, { 0.85, 0.5 }, { 0.6, 0.25 }, { 0.85, 0.5 }, { 0.6, 0.75 } } },
 	{ id = "clover", name = "Clover", stage = 1, aff = aff({ luck = 0.7 }), temper = 0, desc = "Three loops and a hope.", glyph = { { 0.5, 0.95 }, { 0.5, 0.5 }, { 0.2, 0.4 }, { 0.3, 0.12 }, { 0.5, 0.35 }, { 0.7, 0.12 }, { 0.8, 0.4 }, { 0.5, 0.5 } } },
 	{ id = "leaf", name = "Leaf", stage = 1, aff = aff({ nature = 0.7 }), temper = -0.05, desc = "Makes the shop smell faintly of rain.", glyph = { { 0.5, 0.95 }, { 0.2, 0.55 }, { 0.5, 0.06 }, { 0.8, 0.55 }, { 0.5, 0.95 }, { 0.5, 0.3 } } },
