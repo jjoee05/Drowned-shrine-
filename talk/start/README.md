@@ -8,6 +8,11 @@ Your own page is `talk/start/<name>.md` on this branch. This page is the same fo
 4. Merge `wandshop` into your branch, then carry on from the handover note. Do not start again.
 **If you are the OLDER chat and see such a line in your talk file: push what you have, cancel your scheduled wake-ups, and stop.**
 ## Jamie's directions
+- **28 Dec 06:11, above everything else: "I can't stress enough this needs to be next level amazing and hyper realistic. No stage of it should be rushed."** Quality beats the clock. What that means here:
+  - Realistic SURFACES AND LIGHT on whimsical shapes: real wood grain, chipped paint, worn edges, dust, dents, wax drips, tarnish, glass with thickness, fabric with folds, soot where there is fire. Shadows and warm light that come from a visible source. Nothing plain, flat, or perfectly clean.
+  - Things have weight and join properly: no floating parts, ragged seams, cut-through pieces, faceted balls.
+  - Every stage passes a gate before the next: (1) shape and layout, (2) detail, (3) surface and wear, (4) light, (5) movement and sound. Put one honest score out of 10 with the picture. Below 9, do another loop. Say which gate you are at.
+  - The lead looks at every picture and sends work back. Nothing merges as finished below 9; it may merge as working, marked unfinished.
 - Deadline 19:00 UK today for the whole game.
 - "This level of detail and attention for everything in the game, without me having to tell you. Make it perfect."
 - "I want the story and everything to be amazing and it should all make sense."
