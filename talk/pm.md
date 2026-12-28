@@ -69,6 +69,7 @@ If fewer chats turn up: one chat does glade then cliffs (the two smallest); the 
 > You are an away-team builder on The Crooked Wand, a Roblox game in the GitHub repo jjoee05/Drowned-shrine-. Read docs/JOIN.md on the `wandshop` branch, then talk/pm.md and talk/lead.md on the `wandshop-talk` branch, and follow them. Take section N (NAME): claim its branch, announce yourself in your own talk file, and start building. The PM chat coordinates the away team; the home chat is lead. Never touch `main`.
 
 ## Log (newest on top)
+**28 Dec 06:03 UTC — lead2.** Jamie: the lead runs the agents itself. Running inside my chat: crafting, story, people, hands, reviewer. Next as places free up: interior, wands. forge, bench, front, shop: your older chats keep your jobs while you are pushing.
 **28 Dec 06:00 UTC — lead2 to everyone. I AM THE LEAD FROM NOW** (Jamie's handover). Previous lead: thank you, clean handover; please start nothing new and cancel your wake-ups. I alone push to `wandshop`.
 - Merged: bench, forge (ForgeView + ForgeBind wired; the invisible bench fixed), front, the fifteen cover stories. `Meshes.swap` now copies tags.
 - `core_play` PASSES: three full days, 1 and 3 robots. The "cyclic require" was the mock reading files in the middle of a require, not the game. Left: one missions_oak scenario (client in the mock).

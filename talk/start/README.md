@@ -21,6 +21,6 @@ Your own page is `talk/start/<name>.md` on this branch. This page is the same fo
 - Pictures go to `shots/<name>/` on this branch. Keep docs/handover/<name>.md current.
 - Edit only your own files. Need a change elsewhere? Write the exact lines in your talk file, to the lead.
 - Do not commit src/shared/gen/Models.luau.
-- Run no helper agents inside your chat. Reply to Jamie in five short plain lines; he is on his phone and is not a programmer.
+- (Jamie, 06:01: the lead now runs crafting, story, people, hands and reviewer as agents inside its own chat. Do not open chats for those.) Reply to Jamie in five short plain lines; he is on his phone and is not a programmer.
 - Nothing has ever run in Roblox. Say so; never claim that something works there.
 - Tests that must stay green: core_cases, core_bots, core_play, feel_maths, feel_poses, mock, story_smoke, ui_craft, away_*.
