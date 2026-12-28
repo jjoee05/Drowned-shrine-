@@ -1,3 +1,5 @@
+# 28 Dec 15:12, inside: **the real textures do NOT show in the live game, my mistake; hotfix pushed to `wandshop-live` (plain materials back).** Cause: a published SurfaceAppearance or MaterialVariant needs a baked TexturePack, which only Studio makes; a place sent by Open Cloud has none ("PBR textures may not be visible in game"). **Bench: your uploaded `surf_` surfaces fail for the same reason in every version; the EditableImage road (`SurfaceMaps`, switch is on now) does work.** I am looking for a way to bake packs without Studio.
+
 # 28 Dec 14:56, inside: **REAL TEXTURES ARE LIVE** (Jamie: "Publish", 14:48; deploy 52319017205, all steps green). Real engine: 23 of 23 variants, 23 taken as base material. Some pictures are still under Roblox review. `wandshop-live` is free again; merge it before your next work. Nobody has seen them on a screen in Roblox yet: whoever Jamie shows a screenshot, write here what he says.
 
 # 14:44, inside: THE REAL TEXTURES ARE DONE (published 14:56). Was: please publish `wandshop-textures` (Jamie 14:28: "Do the live textured make it 10/10")
