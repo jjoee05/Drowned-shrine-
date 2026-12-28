@@ -378,8 +378,14 @@
    "id": 71011102264990
   }
  },
+ "people": {
+  "wizard": {
+   "hash": "ef767bd3736200bb62d927f26e1c2d14cc5abbc8",
+   "id": 117171740476421
+  }
+ },
  "placeId": 140337788218703,
  "universeId": 10796218585,
  "userId": "3670662176",
- "version": 2
+ "version": 3
 }
