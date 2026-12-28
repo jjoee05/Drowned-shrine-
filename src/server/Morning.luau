@@ -1,7 +1,7 @@
 --!nonstrict
 -- MAKING MATERIALS IN THE MORNING (Jamie, 28 Dec 13:28: "stuff to make the materials in the morning, like the furnace later on and whatever earlier"). Owner: bench.
 -- A job is asked for at the workbench (Net Morning { job }), counted here, played on the player's own screen, and paid here. Each player may do each job once a morning.
--- Morning.jobs[id] = { stage = first shop stage, panel = the client panel, pay(q) → { [material] = n }, least = seconds nobody can beat }. The furnace's own job goes in this table when it has a panel.
+-- Morning.jobs[id] = { stage = first shop stage, panel = the client panel, pay(q) → { [material] = n }, least = seconds nobody can beat }.
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Net = require(Shared.Net)
 local Split = require(Shared.SplitSim)
@@ -11,6 +11,7 @@ local Economy = require("./Economy")
 local Morning = {}
 Morning.jobs = {
 	split = { stage = 1, panel = "Split", least = 1.2, pay = function(q) return { ash = Split.lengths(q) } end },
+	brass = { stage = 2, panel = "Melt", least = 4, pay = function(q) return { brass = Split.lengths(q) } end }, -- the furnace: client/UI/Melt
 }
 local open = {} -- [player] = { id, job, at }
 local serial = 0

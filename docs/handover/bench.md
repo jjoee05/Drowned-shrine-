@@ -1,10 +1,12 @@
 # Handover: the carving bench — branch wandshop-bench (updated 28 Dec 06:00 UTC)
-## 28 Dec afternoon: the morning job (newest)
-- DONE: splitting a log at the stump. Workbench shows "Split a log" at Dawn (each player once a morning) and pays 1 to 3 ash. Rules `src/shared/SplitSim`, picture `src/shared/SplitRig` + `art/models/bench_split.mjs` + group Split in `world/Bench`, panel `src/client/UI/Split`, server `src/server/Morning`. One button (A/RT, click/Space, tap). Test `tools/tests/away_morning`, picture `LIGHT=dawn TIER=1 tools/bench_pose.sh out.jpg split,2`.
-- Lines changed in other owners' files: `server/init` (boot list), `shared/Net` (name "Morning"), `UI/init` (panel Split, Dawn only), `UI/Workbench` (the button in drawFoot).
-- NOT run in Roblox. Not tried on a real Xbox (robot controller only). No axe or splitting sound of its own yet.
-- NEXT: 1. surfaces in real Roblox: run-time EditableImage was refused by the experience's settings, so everything there is flat; if Jamie cannot switch it on, bake maps into the GLBs (Meshes.luau must then keep SurfaceAppearance). 2. furnace morning job (brass) at shop stage 2: one row in `Morning.jobs` + a panel round ForgeView. 3. Jamie's answer: carve to the chosen pattern's shape?
-- KNOWN: `home_boot` reports ForgeView "Forge map is not loaded" in the test; not from this job.
+## 28 Dec afternoon (newest). Jamie has no computer: phone and Xbox only. Never ask him to use Studio
+- MORNING JOBS (`src/server/Morning`, one of each per player per Dawn, button at the end of the Workbench): split a log at the stump (1 to 3 ash; `SplitSim`, `SplitRig`, `UI/Split`, `bench_split.mjs`) and, from the second shop, melt brass at the furnace (1 to 3 brass; `UI/Melt` over forge's ForgeView). One button each. Test `tools/tests/away_morning`.
+- CARVING: the wand is cut to the pattern it was ordered in (`Carve.profile`, a little different for every wand); a stick or key only has to push the right way (`input.guide` in CarveSim: clumsy robot 0.34 before, 0.86 now). Test `away_benchcarve`.
+- SURFACES: the live game showed none: painting them at run time is refused by the experience's settings AND SurfaceMaps.meshesHaveUV was false. Now five sets are uploaded as pictures (`assets/surfaces`, `tools/bench_surfaces`), wrapped in model 70582822650588, loaded by server/Meshes into ReplicatedStorage.Surfaces, put on by client/SurfaceMaps on the stages in Moods.stages. Seen in a Roblox render of the shaving horse (`.github/workflows/bench_look.yml`: uploads and asks, never publishes; run it by adding tools/bench_look/go.txt).
+- Lines changed in other owners' files: server/init, server/Meshes, client/SurfaceMaps, shared/Net, UI/init, UI/Workbench, UI/CarveSim, tests/look_cases.
+- NOT played in Roblox, no real Xbox. The finished wand in the hand is still the pattern's model, not the exact one carved. No own sounds for axe and splitting.
+- NEXT: 1. publish when Jamie says so, then read the black box. 2. the same surfaces in the shop rooms (they have the UVs). 3. axe sounds.
+- KNOWN: `home_boot` says "Forge map is not loaded" (older than this work).
 
 ## Done
 - `world/Bench.luau`: the stage, 4x life size at (-7500, 60, 4000). Its header lists every upgrade group, marker, moving group, attribute and formula, and how each CarveSim value shows on the wood.

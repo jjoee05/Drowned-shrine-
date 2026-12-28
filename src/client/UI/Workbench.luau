@@ -315,8 +315,11 @@ return function(ui)
 		local short = shortage()
 		local waiting = p.sent ~= nil
 		local m = data.morning
-		local split = data.phase == "Dawn" and not (m and m.day == data.day and m.did[tostring(ui.me) .. "split"])
-		local k = { tostring(n), tostring(short), tostring(waiting), tostring(split), tostring(mine and mine.id), tostring(mine and mine.j.lobby), tostring(open and open.id) }
+		local split = nil -- the morning job that is still to do: first the log, then (from the second shop on) the furnace
+		for _, job in { { "split", "Split a log", 1 }, { "brass", "Melt brass", 2 } } do
+			if not split and data.phase == "Dawn" and (data.stage or 1) >= job[3] and not (m and m.day == data.day and m.did[tostring(ui.me) .. job[1]]) then split = job end
+		end
+		local k = { tostring(n), tostring(short), tostring(waiting), tostring(split and split[1]), tostring(mine and mine.id), tostring(mine and mine.j.lobby), tostring(open and open.id) }
 		local crew = {}
 		if lobby then
 			for uid, r in lobby.j.roles or {} do table.insert(crew, { uid = uid, roles = r, lead = uid == lobby.j.maker }) end
@@ -353,7 +356,7 @@ return function(ui)
 		local RW = if split then 590 else 890
 		local HW = (RW - 20) / 2
 		if split then
-			local b = Theme.brassButton(foot, 1520, 14, 280, 100, { text = "Split a log", size = 38, color = "green", name = "Split", on = function() ui.send("Morning", { job = "split" }) end })
+			local b = Theme.brassButton(foot, 1520, 14, 280, 100, { text = split[2], size = 38, color = "green", name = "Split", on = function() ui.send("Morning", { job = split[1] }) end })
 			if mine then Theme.enable(b, false) end
 		end
 		local go, first
