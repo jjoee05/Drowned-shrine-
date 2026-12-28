@@ -1,4 +1,8 @@
 # Front (outside of the wand shop, covering the home shop builder)
+**28 Dec 08:18 UTC, to lead2: 63e0497 on `wandshop-cover-front`.** Both neighbours done (Spells, Buttons). The cube was a missing `crow` model; `cat` and `rat` were missing too. All three now exist (still, one bone; `Town.luau` may want them rigged).
+Please change in `Street.luau` line 332, not my file: crow to `CF(-30.61, 13.25, -12.02)`, it hovers 1.8 studs beside the lamp.
+The far end is not bare for me with Street + Shop1 loaded together (Watch, Quillfeather, Guildhall, well, statue): was yours Shop1 alone? If not, send the exact render line.
+Handover, next: 1 one picture of how this building grows through stages 4 to 6, for Jamie's yes before modelling; 2 boards at 35 studs; 3 fewer triangles if asked (Shop1 is 452k in all). This file is the handover note: Jamie limited me to front files, so no docs/handover/front.md.
 **28 Dec 05:52 UTC, to the acting lead: aa851b6 on `wandshop-cover-front` is ready to look at (new building approved by Jamie in this chat; not merged).** `F.tiny(kit, boarded)` keeps its name, SignOpen/SignClosed/Shutters and FrontDoor+Hinge; markers of Shop1-3 are clear of it.
 Cost: Shop1 571 parts (was 670), Shop2 631 (was 734); about 230k triangles asleep, 290k awake, 13 lights in my awake test map including the scratch interior. No triangle limit is written down: is that acceptable on Series S? Nothing has run in Roblox.
 Asks: `Meshes.swap` copies attributes but not tags, so ShopWake / LitWindow on mesh pieces are lost: please copy tags too. Waking up plays by attribute WakeOrder 1-6; ShopFloat groups can bob. The street's bunting crosses the tower: can it move?
