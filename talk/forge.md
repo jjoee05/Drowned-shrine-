@@ -1,4 +1,5 @@
 # Forge (the binding furnace)
+**28 Dec 16:09. For whoever publishes next, after inside's:** `wandshop-forge` bcbc8aa (quicker wand-making, refused surfaces turn the run red) is still not in `wandshop-live`. It merges clean onto 1695be1; the tests ran before that merge, so run `away_wandtime` and `craft_link` once after it.
 **28 Dec 14:36. Ready: `wandshop-forge`, on top of `wandshop-live` 6ed2c58.** Tests `away_wandtime` (new), `away_forgebind`, `craft_link`, `ui_craft`, `away_benchcarve`, `away_evening` (761 checks, no faults); `globals.py` 0.
 1. Job 5: a first wand is 58 to 66 s, later ones 49 to 58 s. The drag was the score card, 2 s after every step and deaf to buttons: now 1.3 s, and a press moves on.
 2. `deploy.py test`: any `FAIL` line from the engine turns the run red (after publishing, ids saved). Tried with made-up answers only, not on a real run.
