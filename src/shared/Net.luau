@@ -30,6 +30,7 @@ Net.names = {
 	"HaggleMove", -- ("hold" | "lower" | "charm")
 	"Refuse", "CallGuards",
 	"CraftStart", -- ({pattern, wood, core, rune, coop})
+	"Morning", -- ({job}) ask for a morning job; ({job, id, q}) hand it in, q 0..1 (server/Morning)
 	"CraftDone", -- ({jobId, carve, core, bind, flick}) each 0..1
 	"BuyUpgrade", -- (upgradeId) "stage" buys the next shop
 	"ChooseJob", -- (jobId)

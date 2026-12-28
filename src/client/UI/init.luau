@@ -17,14 +17,14 @@ local Theme = require("@self/Theme")
 local new = Theme.new
 local UI = { current = nil, assist = 0, changed = Signal.new(), canvas = nil }
 local modules = {
-	Title = "Title", Customer = "Customer", Workbench = "Workbench", Bench = "Bench", Reveal = "Reveal", Certificate = "Certificate", Catalogue = "Catalogue", Jobs = "Jobs",
+	Title = "Title", Customer = "Customer", Workbench = "Workbench", Bench = "Bench", Split = "Split", Reveal = "Reveal", Certificate = "Certificate", Catalogue = "Catalogue", Jobs = "Jobs",
 	Newspaper = "Newspaper", Journal = "Journal", Pause = "Pause", Ending = "Ending",
 }
 local alias = { Craft = "Workbench", Papers = "Customer", JobBoard = "Jobs", Settings = "Pause" }
 -- phases in which a panel may stay up; nil = any but Title and Ending
 local phases = {
 	Title = { Title = true }, Ending = { Ending = true }, Customer = { Day = true, Closing = true, Dawn = true }, Workbench = { Dawn = true, Day = true, Closing = true }, Bench = { Dawn = true, Day = true, Closing = true },
-	Certificate = { Closing = true, Dawn = true }, Catalogue = { Closing = true, Dawn = true, Day = true }, Jobs = { Night = true, Closing = true }, Pause = { Title = true, Dawn = true, Day = true, Closing = true, Night = true, Finale = true, Ending = true },
+	Split = { Dawn = true }, Certificate = { Closing = true, Dawn = true }, Catalogue = { Closing = true, Dawn = true, Day = true }, Jobs = { Night = true, Closing = true }, Pause = { Title = true, Dawn = true, Day = true, Closing = true, Night = true, Finale = true, Ending = true },
 }
 local cur, curName = nil, nil -- the panel that holds the controls
 local parked = nil -- a panel waiting behind a story scene

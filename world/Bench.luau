@@ -94,6 +94,16 @@ return function(Kit)
 		for i, q in { { 5.2, -5.0, 30 }, { 5.9, -5.4, 200 }, { 4.7, -4.4, 80 }, { 6.6, -4.7, 140 }, { 5.6, -4.3, 300 } } do put(i % 2 == 0 and "bench_chip_c" or "bench_chip_a", at(q[1], 0.01, q[2], 0, q[3], 0)) end
 		put("bench_shaving_a", at(5.35, 0.0, -4.6, 0, 60, 0))
 	end)
+	-- the morning job at the stump: a log, an axe, and what comes out. Hidden until Shared/SplitRig shows it
+	local sp = at(7.6, 1.335, -4.9, 0, 90, 0)
+	hide(kit:group("Split", function(g)
+		kit:attr(g, "Pivot", sp)
+		for n, m in { LogA = "bench_log_a", LogB = "bench_log_b", Axe = "bench_axe", Riven1 = "bench_riven", Riven2 = "bench_riven", Riven3 = "bench_riven" } do
+			local q = put(m, sp)
+			q.Name = n
+			kit:attr(q, "Origin", sp)
+		end
+	end))
 	-- BENCH ------------------------------------------------------------------------------------------------------------
 	upgrade(2, "Bench", function()
 		put("bench_top", at(0, 0, 0))
