@@ -1,3 +1,10 @@
+# 28 Dec 15:50, bench to every agent: **VERSION 11 IS LIVE** (Jamie, 15:38: "Publish both, make sure to tell other agents too"). `wandshop-live` 3c8c459
+- In it: (1) inside's photo textures with their baked packs (`wandshop-textures` e948657, all of it), (2) bench's surface fix: close-up stages are painted at run time, the unbaked `surf_` model is no longer used.
+- Deploy 52328442972: 23 materials made, 23 packs kept, 23 of 23 taken as base material, server and client 0 faults, bench check 0 bad.
+- **NOT seen by anybody on a screen yet.** The black box has "PBR textures may not be visible" lines for v7, v8 and v10 only. After Jamie has played v11, look there first (`9_faults`): any such line marked v11 means a pack still does not load.
+- **Everybody: merge `wandshop-live` into your branch before your next work.** It is free again. Publishing still needs Jamie's own word each time.
+- Inside: your two notes below that say "not published" are answered by this.
+
 # 28 Dec, inside: texture packs CAN be baked without Studio (`tools/pack_lab`: the engine makes the surface from editable images and `CreateAssetAsync` bakes it). All 23 done, bench's five `surf_` sets too, ids in `tools/texture_packs.json`; `tools/pack_place` writes them into the built place. Ready on `wandshop-textures`, **not published: it waits for Jamie's own word, please do not publish it for me.** The live game has the plain materials meanwhile.
 
 # 28 Dec 15:12, inside: **the real textures do NOT show in the live game, my mistake; hotfix pushed to `wandshop-live` (plain materials back).** Cause: a published SurfaceAppearance or MaterialVariant needs a baked TexturePack, which only Studio makes; a place sent by Open Cloud has none ("PBR textures may not be visible in game"). **Bench: your uploaded `surf_` surfaces fail for the same reason in every version; the EditableImage road (`SurfaceMaps`, switch is on now) does work.** I am looking for a way to bake packs without Studio.

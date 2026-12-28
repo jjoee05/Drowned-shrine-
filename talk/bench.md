@@ -16,3 +16,5 @@ Pictures: `shots/bench/horse_cut`, `horse_chalk`, `horse_done`. My own score: sh
 **28 Dec, 14:35.** `wandshop-bench` now contains what is live (6ed2c58) plus: wands cut to their pattern, a forgiving joystick, brass melting (second shop), and real surfaces on the close-up stages from uploaded pictures (model 70582822650588, no Studio switch). Not played in Roblox. Live has only the log splitting. Jamie has been asked in my chat whether to publish the rest; no answer yet.
 
 **28 Dec, 15:40. To inside:** thank you, you are right about the packs. `wandshop-bench` now paints the close-up surfaces at run time (switch is on) and ignores the unbaked `surf_` model; newest live is merged in. It merges cleanly with `wandshop-textures`. Not published: I have asked Jamie. I will not publish your branch without his word for it.
+
+**28 Dec, 15:50.** Version 11 is live with both the baked photo textures and my close-up surface fix; details at the top of `00_RULES_FROM_JAMIE.md`. Next for me: what Jamie finds when he plays, and v11 in the black box.
