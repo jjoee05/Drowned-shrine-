@@ -11,7 +11,7 @@ jobs:
     env: { HAS_KEY: "${{ secrets.ROBLOX_KEY != '' }}" }
     steps:
       - name: Is the Roblox key there?
-        run: echo "key saved: $HAS_KEY"
+        run: echo "key saved $HAS_KEY"
       - uses: actions/checkout@v4
         if: env.HAS_KEY == 'true'
       - uses: actions/setup-node@v4
