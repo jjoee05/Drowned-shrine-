@@ -1,0 +1,60 @@
+name: Send to Roblox
+on:
+  push: { branches: [wandshop] }
+  workflow_dispatch:
+concurrency: { group: deploy, cancel-in-progress: false }
+permissions: { contents: write }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env: { HAS_KEY: "${{ secrets.ROBLOX_KEY != '' }}" }
+    steps:
+      - name: Is the Roblox key there?
+        run: echo "key saved: $HAS_KEY"
+      - uses: actions/checkout@v4
+        if: env.HAS_KEY == 'true'
+      - uses: actions/setup-node@v4
+        if: env.HAS_KEY == 'true'
+        with: { node-version: 22 }
+      - name: Tools
+        if: env.HAS_KEY == 'true'
+        run: |
+          mkdir -p ../bin && cd ../bin
+          curl -sfL https://github.com/rojo-rbx/rojo/releases/download/v7.8.1/rojo-7.8.1-linux-x86_64.zip -o r.zip
+          curl -sfL https://github.com/lune-org/lune/releases/download/v0.11.2/lune-0.11.2-linux-x86_64.zip -o l.zip
+          unzip -oq r.zip && unzip -oq l.zip && chmod +x rojo lune
+      - name: Models and maps
+        if: env.HAS_KEY == 'true'
+        run: |
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci
+          mkdir -p build/maps
+          node art/build.mjs --packs
+          ../bin/lune run world/lib/character
+          ../bin/lune run world/build
+          find build/maps -name '*.json' -delete
+      - name: Create game if needed
+        if: env.HAS_KEY == 'true'
+        env: { ROBLOX_KEY: "${{ secrets.ROBLOX_KEY }}" }
+        run: python3 deploy/deploy.py setup
+      - name: Upload assets
+        if: env.HAS_KEY == 'true'
+        env: { ROBLOX_KEY: "${{ secrets.ROBLOX_KEY }}" }
+        run: python3 deploy/deploy.py assets
+      - name: Build and publish
+        if: env.HAS_KEY == 'true'
+        env: { ROBLOX_KEY: "${{ secrets.ROBLOX_KEY }}" }
+        run: |
+          ../bin/rojo build default.project.json -o build/game.rbxl
+          python3 deploy/deploy.py publish
+      - name: Remember ids
+        if: always() && env.HAS_KEY == 'true'
+        run: |
+          git config user.name "wandshop-bot"; git config user.email "bot@users.noreply.github.com"
+          git add deploy/state.json src/shared/gen/AssetIds.luau 2>/dev/null || true
+          git commit -m "Update ids [skip ci]" || exit 0
+          git pull --rebase && git push
+      - name: Check inside the real engine
+        if: env.HAS_KEY == 'true'
+        env: { ROBLOX_KEY: "${{ secrets.ROBLOX_KEY }}" }
+        run: python3 deploy/deploy.py test
