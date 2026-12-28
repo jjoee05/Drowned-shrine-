@@ -46,7 +46,7 @@ return function(area, p, kit)
 			outline = all[model .. "_fine"] or all[model]
 		end)
 	end
-	local inner = Sim.new({ wood = p.wood, tier = p.tier, seed = p.seed, assist = p.assist, skill = p.skill, profile = outline and Sim.profile(outline) })
+	local inner = Sim.new({ wood = p.wood, tier = p.tier, seed = p.seed, assist = p.assist, skill = p.skill, profile = outline and Sim.profile(outline, p.seed or 1) })
 	-- what the panel sees: CarveSim's own numbers, but not "done" until the wand has been looked at
 	local sim = setmetatable({ done = false }, { __index = inner })
 	function sim.score() return inner:score() end
@@ -175,7 +175,7 @@ return function(area, p, kit)
 		local _, y1 = px(rig:tip(at, 1))
 		return { target = math.clamp((y0 - py) / math.max(1, y0 - y1), 0, 1) }
 	end
-	function V.axis(_, y) return { y = y } end
+	function V.axis(_, y) return { y = y, guide = true } end
 	function V.progress() return inner.x end
 	function V.render(dt)
 		if not live then return end

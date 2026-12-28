@@ -1,6 +1,7 @@
 --!nonstrict
 -- Puts real surfaces (Shared/SurfaceGen) on mesh pieces at run time: no uploads, no asset ids. Owner: look. Started by Atmosphere for the close-up stages.
 --   SurfaceMaps.dress(model)     every MeshPart in it, now and later, gets the surface of its Material. Yields the first time (about a second of work, a few ms a frame)
+-- Since 28 Dec the maps come from ReplicatedStorage.Surfaces (uploaded pictures, server/Meshes) when that folder is there: nothing is painted at run time and the switch below is not needed.
 --   SurfaceMaps.meshesHaveUV     FALSE until the mesh packs are exported with art/lib/uv.mjs. Without UVs a map would show as one smeared colour, so nothing is dressed
 -- Needs "Allow Mesh / Image APIs" switched on in the experience's Security settings. If it is off, or the device has no memory to spare, it warns once and the plain materials stay.
 -- The images have no mipmaps: near things only. Never dress a street with it.
@@ -56,6 +57,12 @@ local function setOf(kind) -- waits its turn if somebody is already making it. n
 	while busy[kind] do task.wait() end
 	if dead then return nil end
 	if sets[kind] then return sets[kind] end
+	local shelf = RS:FindFirstChild("Surfaces")
+	local ready = shelf and shelf:FindFirstChild(kind)
+	if ready then
+		sets[kind] = { look = ready, images = {} }
+		return sets[kind]
+	end
 	busy[kind] = true
 	local ok, r = pcall(build, kind)
 	busy[kind] = nil
@@ -109,6 +116,10 @@ function SurfaceMaps.reset() -- gives the memory back (tests)
 	dead = false
 end
 function SurfaceMaps.start()
+	for _ = 1, 120 do -- the server fetches them while the game starts
+		if SurfaceMaps.meshesHaveUV then break end
+		if RS:FindFirstChild("Surfaces") then SurfaceMaps.meshesHaveUV = true else task.wait(0.5) end
+	end
 	if not SurfaceMaps.meshesHaveUV then return end
 	for _, row in Moods.stages do
 		task.spawn(function()

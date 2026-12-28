@@ -13,10 +13,10 @@ def ask(script):
     if r.get("state") != "COMPLETE": print("ENGINE", r.get("state"), json.dumps(r.get("error"))); return None
     return (r.get("output") or {}).get("results")
 done = json.load(open("tools/bench_look/images.json")) if os.path.exists("tools/bench_look/images.json") else {}
-for f in sorted(os.listdir("assets/images")):
+for f in sorted(os.listdir("assets/surfaces")):
     n = f[:-4]
     if f.startswith("surf_") and n not in done:
-        i = upload("assets/images/" + f, "Image", "image/png", n)
+        i = upload("assets/surfaces/" + f, "Image", "image/png", n)
         if i: done[n] = i
 json.dump(done, open("images.json", "w")); print("IMAGES", json.dumps(done))
 keys = sorted({e["k"] for e in json.load(open("tools/bench_look/scene.json"))})

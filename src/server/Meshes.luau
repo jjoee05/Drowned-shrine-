@@ -3,7 +3,7 @@
 local RS = game:GetService("ReplicatedStorage")
 local InsertService = game:GetService("InsertService")
 local Ids = require(RS.Shared.gen.AssetIds) :: any
-local Meshes = {}
+local Meshes = { surfaces = 70582822650588 }
 local folder = Instance.new("Folder")
 folder.Name = "Meshes"
 function Meshes.init()
@@ -40,6 +40,21 @@ function Meshes.init()
 				left -= 1
 			end)
 		end
+		-- real surfaces: five SurfaceAppearances made of uploaded pictures (tools/bench_look), so the game needs no "Mesh / Image APIs" switch. client/SurfaceMaps puts them on.
+		task.spawn(function()
+			if not next(Ids.packs or {}) then return end -- no meshes, nothing to dress
+			for try = 1, 4 do
+				local ok, res = pcall(function() return InsertService:LoadAsset(Meshes.surfaces) end)
+				local shelf = ok and res:FindFirstChild("Surfaces", true)
+				if shelf then
+					shelf.Parent = RS
+					res:Destroy()
+					return
+				end
+				warn(`[Meshes] surfaces try {try}: {res}`)
+				task.wait(2 * try)
+			end
+		end)
 		-- whole people: skinned models (people/export.py), kept as they are in ReplicatedStorage.People
 		local people = Instance.new("Folder")
 		people.Name = "People"

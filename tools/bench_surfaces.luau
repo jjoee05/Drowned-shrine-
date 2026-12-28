@@ -1,4 +1,4 @@
--- lune run tools/bench_surfaces [size] then python3 tools/bench_surfaces.py : the game's own surface maps (Shared/SurfaceGen) as ordinary pictures, assets/images/surf_<kind>_<c|n|r>.png,
+-- lune run tools/bench_surfaces [size] then python3 tools/bench_surfaces.py : the game's own surface maps (Shared/SurfaceGen) as ordinary pictures, assets/surfaces/surf_<kind>_<c|n|r>.png,
 -- so that Roblox needs no "Mesh / Image APIs" switch to show them. Owner: bench. The deploy uploads that folder.
 local fs, process = require("@lune/fs"), require("@lune/process")
 local Gen = require("../src/shared/SurfaceGen")

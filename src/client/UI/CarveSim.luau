@@ -34,6 +34,7 @@ local function smooth(a: number, b: number, x: number): number
 	return t * t * (3 - 2 * t)
 end
 -- p = {wood=id, tier=1..6, seed, assist=0..1, skill=0..0.2}
+Carve.IDLE, Carve.AWAY = 0.7, 0.3 -- how fast a chisel nobody holds drifts back to the line; how fast it leaves when pushed on past it
 function Carve.new(p: any)
 	local tr = Carve.TRICKS[p.wood] or Carve.TRICKS.ash
 	local d = math.clamp(((p.tier or 1) - 1) / 5, 0, 1)
@@ -60,7 +61,8 @@ function Carve.new(p: any)
 end
 -- Jamie, 28 Dec: the wand is cut to the pattern it was ordered in. outline = Shared/WandOutline { top, bottom } in studs → radii a chisel can follow:
 -- a turned wand is round, so half its thickness counts; steps are eased; thick and thin keep their places
-function Carve.profile(outline: any): { number }
+-- seed: no two wands of a pattern are twins; each leaves the bench a little fuller here and slimmer there
+function Carve.profile(outline: any, seed: number?): { number }
 	local n, h = #outline.top, {}
 	for i = 1, n do h[i] = math.max(0.01, (outline.top[i] - outline.bottom[i]) / 2) end
 	for _ = 1, 2 do
@@ -71,6 +73,13 @@ function Carve.profile(outline: any): { number }
 	local lo, hi = math.huge, 0
 	for _, v in h do lo, hi = math.min(lo, v), math.max(hi, v) end
 	for i, v in h do h[i] = 0.17 + 0.61 * ((v - lo) / math.max(1e-3, hi - lo)) ^ 0.8 end
+	if seed then
+		local r = rng(seed)
+		for k = 1, 4 do
+			local at, w, a = 0.08 + (k - 1) * 0.23 + r(0, 0.16), r(0.05, 0.1), r(0.035, 0.075) * (if r(0, 1) < 0.5 then -1 else 1)
+			for i, v in h do h[i] = math.clamp(v + a * bump((i - 1) / (n - 1), at, w), 0.14, 0.84) end
+		end
+	end
 	return h
 end
 -- radius the finished wand should have at x (knots excluded: those are lumps you ride over)
@@ -116,6 +125,16 @@ function Carve.step(self: any, dt: number, input: any): { any }
 	if input.target then
 		local want = (input.target - self.edge) * 13
 		self.v += (math.clamp(want, -2.2 * resp, 2.2 * resp) - self.v) * math.min(1, dt * 16 * resp)
+	elseif input.guide then
+		-- a stick or a key, not a hand on the tool: a push only has to be the right way. The chisel finds the chalk and stays on it; hold on too long and it slowly leaves. Hands off, it follows, but late.
+		local e = self.edge - self:line(math.min(1, x + 0.008))
+		local y = input.y or 0
+		local way = if y > 0.3 then 1 elseif y < -0.3 then -1 else 0
+		local want
+		if way == 0 then want = math.clamp(-e * Carve.IDLE * (if e < 0 then 4 else 1), -0.5, 1) -- too deep: the wood itself pushes the blade out
+		elseif way * e <= 0 then want = math.clamp(-e * 14, -2.4, 2.4)
+		else want = way * (if math.abs(e) < self.tol then Carve.AWAY else 0.8) end
+		self.v += (want * resp - self.v) * math.min(1, dt * 16 * resp)
 	else
 		local y = input.y or 0
 		self.v += (y * math.abs(y) ^ 0.35 * 1.12 - self.v) * math.min(1, dt * 11 * resp)
