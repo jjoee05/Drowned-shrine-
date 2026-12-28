@@ -7,6 +7,7 @@ export default k=>{const M=[],R=rng(41);
  const old=(g,v=1,mud=0)=>{const s=R.r(0,20);return shade(g,(x,y,z)=>v*(1+.06*sin(x*2.3+s)+.05*sin(y*11+z*3+s))*(1-mud*exp(-y/.55)))};
  // one skin, turned to face up and out: two skins in the same place flicker
  const up=g=>{const n=(g.index?g.toNonIndexed():g);n.computeVertexNormals();const p=n.attributes.position,q=n.attributes.normal;let y=0;for(let i=0;i<q.count;i++)y+=q.getY(i);if(y<0){for(const t of Object.values(n.attributes))for(let i=0;i<t.count;i+=3)for(let j=0;j<t.itemSize;j++){const k=(i+1)*t.itemSize+j,l=(i+2)*t.itemSize+j,h=t.array[k];t.array[k]=t.array[l];t.array[l]=h}n.computeVertexNormals()}return n};
+ const up2=g=>twoSided(g);
  const cloth=(c,o={})=>({color:c,mat:'Fabric',shape:'Block',...o});
  { const pale=[],mid=[],dark=[],iron=[],nail=[];const bins=[pale,mid,dark];const any=()=>bins[Math.floor(R.r(0,2.999))];
   // sides: three planks a side, not one of them the same width; the front a little proud, chewed at the ends
@@ -66,4 +67,38 @@ export default k=>{const M=[],R=rng(41);
   const hv=(x,z)=>exp(-((x-.1)**2+(z-.12)**2)/.1);
   const crack=[-.6,1.1,2.9].map((a,i)=>beam([cos(a)*.35,2.19,sin(a)*.35],[cos(a+.08)*rad(-a,2.2)*.98,2.15,sin(a+.08)*rad(-a,2.2)*.98],.03-.006*i,.05));
   M.push(one(k,'cart_stump',2.2,[['bark',shade(bark,(x,y,z)=>{const a=Math.atan2(-z,x);return(.62+.5*abs(sin(a*19+1.3*sin(y*2.6+a*2))))*(1-.4*exp(-y/.3))}),{...wood('#5d4836')}],['face',shade(top,(x,y,z)=>{const r=Math.hypot(x,z);return(.8+.13*sin(r*46+sin(Math.atan2(z,x)*3))+.25*hv(x,z))*(r>.86?.72:1)*(1+.05*sin(Math.atan2(z,x)*24))}),wood('#b08d62')],['cuts',J(cuts,crack),wood('#4b3423',{shadow:false})]]))}
+ // ══ SHOP TWO: the bigger sister. Origin = ground under its middle, front to -Z, counter top at y 3.62 ══════════════════════════════════
+ { const W=9.8,D=2.9,TOP=3.62,B0=1.55,dark=[],mid=[],pale=[],paint=[],gilt=[],iron=[],nail=[],poles=[],tw=[];
+  const rub=(g,v=1)=>{const q=R.r(0,20);return shade(g,(x,y,z)=>v*(1+.07*sin(x*3.1+q)+.05*sin(y*9+q)+.04*sin(x*17+y*5))*(.78+.22*cl((y-B0)/.7)))};
+  // framed front and back: five panels of old green paint, a rolled moulding, a gilt wand carved crooked in the middle one, stars in the rest
+  const n=5,pw=(W-.3)/n;for(const s of[-1,1]){const z=s*(D/2-.08);
+   for(const[y,h]of[[.13,.26],[1.86,.28]])dark.push(old(rb(W,h,.18,0,B0+y,z,0,0,0,.035),1,.12));
+   for(let i=0;i<=n;i++)dark.push(old(rb(.22,1.5,.17,-W/2+.15+pw*i,B0+1,z,0,0,0,.035),R.r(.92,1.08),.12));
+   for(let i=0;i<n;i++){const x=-W/2+.15+pw*(i+.5),a=pw-.24;for(let j=0;j<4;j++)paint.push(rub(rb(a/4-.012,1.44,.06,x-a/2+a/8+j*a/4,B0+1,z-s*.02,0,0,0,.014),R.r(.9,1.1)));
+    if(s<0){for(const t of[-1,1])mid.push(old(put(cy(.045,.045,1.42,7),x+t*(a/2-.04),B0+1,z-.05)),old(put(cy(.045,.045,a,7),x,B0+1+t*.69,z-.05,0,0,PI/2)));
+     if(i==2){gilt.push(shade(tube([[x-.62,B0+.62,z-.09],[x-.25,B0+.82,z-.11],[x-.02,B0+.98,z-.1],[x+.12,B0+1.2,z-.11],[x+.55,B0+1.36,z-.09]],.05,22,8),(a1,y)=>.8+.35*cl((y-B0-.6)/.8)));for(const[q,w,r]of[[.72,1.5,.09],[.86,1.28,.05],[.5,1.56,.045]])gilt.push(...[0,1].map(k2=>put(ball(r*.28,r*1.5,.025,8,5),x+q,B0+w,z-.07,0,0,k2*PI/2)))}
+     else for(let k2=0;k2<8;k2++)gilt.push(shade(put(put(ball(.045,.2,.035,8,5),0,.2,0),x,B0+1,z-.055,0,0,k2*PI/4),()=>k2%2?1.05:.82))}}}
+  for(const s of[-1,1])for(let j=0;j<4;j++)mid.push(old(rb(.13,.48,D-.3,s*(W/2-.1),B0+.27+j*.49,0,0,0,0,.025),R.r(.88,1.1),.15));
+  mid.push(old(rb(W-.2,.12,D-.2,0,B0+.05,0),.6));for(const z of[-.85,.85])dark.push(old(rb(W+.1,.26,.24,0,B0-.13,z,0,0,0,.04),.9,.25));for(const x of[-3.4,0,3.4])dark.push(old(rb(.2,.2,D+.2,x,B0-.34,0,0,0,0,.03),.85,.25));dark.push(old(rb(W+.75,.26,.26,0,1.42,0,0,0,0,.05),.85,.3));
+  // counter: five boards, each its own colour, oiled and rubbed; a lip on the customers' side
+  let z=-D/2-.2;const ws=[.6,.72,.58,.74,.66];ws.forEach((w,i)=>{const q=R.r(0,9);(i%2?mid:pale).push(shade(rb(W+.6+R.r(-.06,.06),.12,w-.018,0,TOP-.06,z+w/2,0,0,0,.025),(x,y,k2)=>(.9+.18*exp(-x*x/9))*(1+.05*sin(k2*13+q)+.04*sin(x*1.3+q))));for(const x of[-W/2+.2,-2.6,0,2.6,W/2-.2])for(const d of[-.16,.16])nail.push(put(cy(.026,.032,.02,7),x+R.r(-.04,.04),TOP+.001,z+w/2+d));z+=w});
+  dark.push(old(rb(W+.66,.17,.09,0,TOP-.07,-D/2-.235,0,0,0,.03)));
+  // props, shafts
+  for(const sx of[-1,1])for(const sz of[-1,1])dark.push(old(beam([sx*3.7,1.45,sz*.9],[sx*3.85,.02,sz*1.25],.24,.24),.9,.35));for(const s of[-1,1])dark.push(old(beam([W/2-.4,1.7,s*.8],[W/2+2.2,2.25,s*.7],.2,.18),1.05));pale.push(shade(put(cy(.09,.09,1.9,10),W/2+2.15,2.24,0,PI/2,0,0),(x,y,k2)=>.85+.3*exp(-k2*k2/.3)));
+  // turned posts, rails, bent ash ribs, a shelf
+  for(const sx of[-1,1])for(const sz of[-1,1])poles.push(old(put(k.lathe([[.14,0],[.14,.3],[.09,.36],[.13,.46],[.085,.6],[.1,2.2],[.085,3.9],[.13,4.05],[.08,4.15],[.12,4.3],[.12,5.1],[0,5.1]],14),sx*4.75,TOP,sz*1.3),R.r(.92,1.08)));
+  const arc=t=>{const z2=lerp(-2.45,2.15,t);return[8.72+1.35*sin(PI*lerp(.13,.9,t))-.45,z2]};
+  for(const sz of[-1,1])dark.push(old(rb(10.6,.2,.16,0,8.62,sz*1.3,0,0,0,.04)));for(const x of[-5.1,-2.55,0,2.55,5.1]){const pts=[];for(let i=0;i<=8;i++){const[y,q]=arc(i/8);pts.push([x,y-.09,q])}poles.push(old(tube(pts,.055,20,7),R.r(.9,1.1)))}
+  for(const sx of[-1,1])for(let i=0;i<4;i++)tw.push(put(tor(.13,.015,12,5),sx*4.75,8.5+i*.035,-1.3,PI/2,0,0));
+  for(const x of[-W/2+.4,W/2-.4]){iron.push(rb(.15,2,.03,x,B0+1,-D/2-.03,0,0,0,.01));for(const y of[.2,1,1.8])nail.push(put(ball(.055,.055,.035,8,5),x,B0+y,-D/2-.055))}
+  M.push(one(k,'cart_big',10.2,[['dark',J(dark),wood('#553923')],['mid',J(mid),wood('#7d5c3d')],['pale',J(pale),wood('#a17c52')],['paint',J(paint),wood('#38584a')],['gilt',J(gilt),{...metal('#b08a45'),shadow:false}],['posts',J(poles),wood('#84643f')],['iron',J(iron),{...metal('#3a3531'),shadow:false}],['nails',J(nail),{...metal('#4a433c'),shadow:false}],['twine',J(tw),cloth('#b79c6b',{shadow:false})]]));
+  // its canopy: bowed over the ribs, sagging between them; a valance in tongues with a worn braid
+  const L=11.3,N=11,ox=[],cr=[],br=[],st=[];
+  const cat=(u,v)=>{const x=(u-.5)*L,E=.16;if(v<E){const t=v/E,q=abs(sin(u*N*PI)),h=(.52+.36*Math.sqrt(q));const[y0,z0]=arc(0);return[x,y0-h*(1-t),z0-.05*(1-t)+.07*sin(x*2.9)*(1-t)]}const t=(v-E)/(1-E),[y,z2]=arc(t),sg=abs(((x+5.1)/2.55%1+1)%1-.5)*2;return[x,y+.02-.13*(1-sg*sg)*sin(PI*cl(t))-.02*sin(x*9),z2]};
+  for(let i=0;i<N;i++){const q=R.r(0,9),v0=R.r(.9,1.06);const g=shade(up2(surf((u,v)=>cat((i+u)/N,v),8,26)),(x,y,z2)=>v0*(1+.05*sin(x*5+z2*3+q)+.04*sin(z2*12+q))*(1+.14*exp(-((z2)**2)/2)));(i%2?cr:ox).push(g);if(i)for(let j=0;j<34;j++){const p=cat(i/N,.02+j/34*.96);st.push(put(bx(.05,.008,.022),p[0],p[1]+.012,p[2],0,R.r(-.4,.4),0))}}
+  for(let i=0;i<110;i++){const p=cat((i+.5)/110,.006);br.push(put(ball(.055,.03,.02,5,3),p[0],p[1],p[2]-.02,0,0,i%2?.5:-.5))}
+  M.push(one(k,'cart_canopy',10.2,[['ox',J(ox),cloth('#66252a')],['cream',J(cr),cloth('#c8b68d')],['braid',J(br),cloth('#a98a4a',{shadow:false})],['stitches',J(st),cloth('#ddcda4',{shadow:false})]]))}
+ // ── a pavement board: two slates in chewed frames, chained so that they cannot slide apart. Front to -Z
+ { const f=[],sl=[],ch=[];for(const s of[-1,1]){const T1=g=>put(g,0,0,s*.62,s*.19,0,0);for(const x of[-1,1])f.push(T1(old(rb(.2,3.4,.12,x*1.05,1.7,0,0,0,0,.03),R.r(.9,1.1),.3)));for(const y of[.55,3.25])f.push(T1(old(rb(2.2,.22,.13,0,y,0,0,0,0,.03),R.r(.9,1.1),.2)));sl.push(T1(shade(put(cb(1.95,2.6,.05,.006),0,1.9,0),(x,y)=>1+.12*sin(x*3+y*2)+.08*sin(y*7-x*4))))}for(let i=0;i<9;i++)ch.push(put(tor(.045,.012,8,4),1.05,.95-.1*sin(i/8*PI),-.42+i*.105,0,i%2?PI/2:0,0));
+  M.push(one(k,'cart_board',3.4,[['frame',J(f),wood('#6a4b30')],['slate',J(sl),{color:'#25292a',mat:'Slate',shape:'Block'}],['chain',J(ch),{...metal('#4a433c'),shadow:false}]]))}
  return M};
