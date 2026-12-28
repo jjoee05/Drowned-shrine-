@@ -95,25 +95,121 @@ function F.front(kit, o)
 	local G = B * CF(0, y, -f) * A(0, 0, r(-0.8, 0.8))
 	return G, W, (o.d or 12) + f, tm, pl, y
 end
--- the little shop, stages 1-3. boarded = as we find it
+-- the little shop, stages 1-3: "A. Wick, Wands" as we find it (boarded = asleep), "The Crooked Wand" once it is ours (awake).
+-- Shape: art/models/front_shop.mjs (the building), front_state.mjs (what differs asleep / awake + loose pieces). Approved elevation: 28 Dec.
+-- Extra tags for code that wants to animate it (nothing depends on them): ShopWake (attribute WakeOrder 1..6: circle, marks, windows, eye, dragon, blossom + star),
+-- ShopFloat (attributes Bob = studs up and down, Phase, Spin = degrees per second), LitWindow (attribute Lit) as everywhere else.
+local ASLEEP = {
+	plaster = "#a89f86", tower = "#4c6076", timber = "#6c5b4c", gold = "#7d6f52", paint = "#6f8877", wand = "#7d756a",
+	dragon = "#767f7d", dragon2 = "#868f8c", belly = "#8f938c", horn = "#a3a498", wing = "#666b6e", crystal = "#5f7d86", moon = "#a3a08c",
+	paneA = "#1a2230", paneB = "#141b27", paneC = "#202a3a", glassA = "#16303a", glassB = "#152036", glassC = "#2b2320", glassD = "#101a2c", glassE = "#1a2e2c", star = "#2a3140",
+}
+-- the building leans: same curve as sway() in art/models/front_lib.mjs (mirrored). x of something that hangs on it at height y
+local function lean(x, y)
+	local d = math.max(0, y - 12)
+	return x - 2.1 * math.sin(d / 8.6) * math.min(1, d / 13)
+end
+local function wake(kit, inst, order)
+	kit:tag("ShopWake", inst)
+	kit:attr(inst, "WakeOrder", order)
+end
+local function float(kit, bob, spin, fn)
+	local g = kit:group("Float", fn)
+	kit:tag("ShopFloat", g)
+	kit:attr(g, "Bob", bob)
+	kit:attr(g, "Phase", kit.r(0, 6))
+	kit:attr(g, "Spin", spin or 0)
+	return g
+end
+local function sparks(kit, cf, size, color, rate, life, fall)
+	local rx = kit.roblox
+	local key = rx.NumberSequenceKeypoint.new
+	return kit:emitter(cf, {
+		Rate = rate, Lifetime = rx.NumberRange.new(life * 0.6, life), Speed = rx.NumberRange.new(0.2, 0.7), SpreadAngle = rx.Vector2.new(180, 180), Rotation = rx.NumberRange.new(0, 360), RotSpeed = rx.NumberRange.new(-40, 40),
+		Color = rx.ColorSequence.new(rx.Color3.fromHex(color)), LightEmission = 0.8, LightInfluence = 0.2, Acceleration = kit.V(0.15, fall, -0.1),
+		Size = rx.NumberSequence.new({ key(0, 0.05), key(0.2, 0.32), key(1, 0.05) }), Transparency = rx.NumberSequence.new({ key(0, 1), key(0.15, 0.1), key(0.8, 0.3), key(1, 1) }),
+	}, size)
+end
 function F.tiny(kit, boarded)
-	local CF, A = kit.CF, kit.A
-	local tiles = S.TILES[1]
-	local G, W, D, tm, pl = F.front(kit, {
-		x0 = -15, x1 = 15, gh = 13.2, door = -8, bays = { { 5, 11 } }, boarded = boarded, crook = 1.5,
-		name = { x = 4.6, y = 13.6, w = 14, text = boarded and "A. W CK — W NDS, est. 15 " or "The Crooked Wand" },
-		storeys = { { h = 8, out = 1.7, wins = 4, kind = "a", lit = not boarded and nil or false, boxes = not boarded and 0.8 or nil } },
-	})
-	local Hh = S.roofSide(kit, G, W, D, 52, tiles, { timber = tm, plaster = pl, seg = 3 })
-	S.dormer(kit, G * CF(-6.5, 1.6, 1.4), tm, pl, tiles)
-	S.dormer(kit, G * CF(6.5, 1.6, 1.4), tm, pl, tiles)
-	S.chimney(kit, G * CF(11.5, Hh * 0.5, 7), 9, { smoke = not boarded, w = 3 })
-	if boarded then
-		kit:box(CF(0, 6.6, 7), kit.V(30, 13.2, 12), "Plaster", "#a89673", { shadow = false })
-		for i, q in { { -11.9, 10.2 }, { 12.6, 7 } } do kit:prop("ivy_patch", CF(q[1], q[2], -0.5)) end
-	else
-		kit:prop("sign_wand", CF(-12.6, 14.4, -2.2))
+	local V, CF, A = kit.V, kit.CF, kit.A
+	local O = CF(0, 0, 0)
+	local stage2 = kit.model.Name == "Shop2" -- the cart's workbench and barrel stand where the crystals grow
+	-- what you bump into (and what the room behind sees of this wall)
+	S.wall(kit, CF(0, 0, 0.5), 30, 12.6, 1, { { -10.5, -5.5, 0, 8.4 }, { -0.5, 10.5, 2.8, 10.6 } }, "Plaster", boarded and "#a89673" or "#cdb48c")
+	kit:solid(CF(5, 5.4, -1.15), V(12, 10.8, 2.3)) kit:solid(CF(-2.75, 6, -0.9), V(2.3, 12, 1.8)) kit:solid(CF(-8, 0.14, -1), V(6.6, 0.28, 2))
+	local base = kit:prop("front_base", O, boarded and { colors = ASLEEP } or nil)
+	for _, p in base:GetChildren() do
+		if string.match(p.Name, "^[ps]%d%d$") or string.match(p.Name, "^star") then
+			kit:tag("LitWindow", p)
+			kit:attr(p, "Lit", not boarded)
+			if not boarded then wake(kit, p, 3) end
+		end
 	end
+	if boarded then
+		kit:prop("front_asleep", O)
+		kit:prop("front_door", CF(-10.31, 0.1, 0.25), { colors = { paint = "#6f8877", gold = "#7d6f52", paneA = "#1a2230", paneB = "#141b27", paneC = "#202a3a" } })
+		kit:box(CF(5, 6.7, 1.05), V(11.4, 8.4, 0.2), "SmoothPlastic", "#0e0b0a") kit:box(CF(-8, 4.3, 1.1), V(5.2, 8.6, 0.2), "SmoothPlastic", "#0e0b0a")
+		kit:box(CF(0, 6.6, 7), V(30, 13.2, 11.6), "Plaster", "#a89673", { shadow = false })
+		S.frame(kit, CF(-7.9, 5.75, -1.42) * A(0, 0, -5), "SHUT. By order. Ask no one.", 1.9, 1.2)
+		kit:prop("front_study", CF(lean(16.6, 44), 44.6, 3) * A(3, 12, -4), { colors = ASLEEP })
+		if not stage2 then for _, q in { { 16.7, -1.3, 0.8, 20 }, { -14.6, -1.3, 0.62, 200 } } do kit:prop("front_crystals", CF(q[1], 0, q[2]) * A(0, q[4], 0), { colors = ASLEEP }, q[3]) end end
+		return
+	end
+	-- awake -----------------------------------------------------------------------------------------------------------
+	local up = kit:prop("front_awake", O)
+	for _, p in up:GetChildren() do
+		local n = p.Name
+		local k = string.match(n, "^marks") and 2 or string.match(n, "^eye") and 4 or string.match(n, "^dragon") and 5 or string.match(n, "^blossom") and 6
+		if k then wake(kit, p, k) end
+	end
+	local hinge = CF(-10.31, 0.1, 0.45)
+	local g = kit:group("FrontDoor", function() kit:prop("front_door", hinge * A(0, -72, 0)) end)
+	kit:attr(g, "Hinge", hinge) -- closed pose; opens by turning -72 deg about Y
+	kit:tag("FrontDoor", g)
+	doorSign(kit, CF(-12, 5.5, -0.95))
+	S.toggle(kit, "Shutters", false, function()
+		for i = 0, 4 do
+			local x = 5 - 4.4 + i * 2.2
+			local z = -1.15 - 1.5 * math.max(0, 1 - ((x - 5) / 5.6) ^ 2)
+			local h = (i == 0 or i == 4) and 6.6 or 7.7
+			kit:box(CF(x, 2.9 + h / 2, z), V(2.15, h, 0.2), "WoodPlanks", "#6b5138", { tilt = 0.4 })
+			for _, y in { 4, 2 + h - 0.6 } do kit:box(CF(x, y, z - 0.14), V(1.9, 0.34, 0.1), "Metal", C.iron) end
+		end
+	end)
+	-- the window display: three wands on velvet, books, a scrying orb on a chain
+	for i, x in { 1.6, 5, 8.4 } do
+		local z = -0.75 - 1.1 * math.max(0, 1 - ((x - 5) / 5.6) ^ 2)
+		kit:prop("wand_cushion", CF(x, 2.86, z) * A(0, 0, 0), nil, 1.35)
+		kit:prop("wand_" .. ({ "g", "j", "e" })[i], CF(x + 1.3, 3.5, z) * A(0, 90, 6), nil, 0.9)
+	end
+	kit:prop("wandbox_stack", CF(3.2, 2.84, 0.1), nil, 1.1) kit:prop("book_stack", CF(6.8, 2.84, 0.1), nil, 1.4) kit:prop("candle_cluster", CF(9.9, 2.84, -0.2), nil, 1) kit:prop("shop_boxrow_a", CF(0.9, 2.84, 0.2), nil, 0.8)
+	kit:post(CF(5, 9.4, -1.1), 0.06, 2.2, "Metal", C.brass, NC) kit:ball(CF(5, 7.6, -1.1), 1.35, "Glass", "#7fe0d4", { trans = 0.25, collide = false, shadow = false }) kit:ball(CF(5, 7.6, -1.1), 0.55, "Neon", "#58b8ac", NC)
+	kit:light(CF(5, 6.8, -0.9), { color = "#ffc27a", brightness = 1.5, range = 18, shadow = true, name = "ShopLight" })
+	kit:light(CF(lean(6.8, 26), 25.5, -5), { color = "#ffce8a", brightness = 0.9, range = 20, name = "ShopLight" }) kit:light(CF(lean(-8.7, 25), 24.6, -5.6), { color = "#ffc27a", brightness = 0.8, range = 16, name = "ShopLight" })
+	S.wallLantern(kit, CF(-13.3, 9.4, -0.6), { r = 17, b = 1.1 }) S.wallLantern(kit, CF(13.2, 9.6, -0.6), { r = 15, b = 0.9 })
+	S.smoke(kit, CF(lean(13.2, 38), 39.6, 3))
+	-- magic: the star in its orrery, the circle on the flagstones, crystals, mushrooms, everything that drifts
+	local star = CF(lean(-4.1, 40.4), 40.4, 0.1)
+	wake(kit, float(kit, 0.15, 8, function() kit:prop("front_orrery", star * A(0, 20, 0)) end), 6)
+	kit:light(star * CF(0, 0, -1.5), { color = "#ffeab0", brightness = 1.6, range = 26, name = "StarLight" })
+	sparks(kit, star, V(5, 4, 5), "#ffeeb8", 7, 4, -0.5) sparks(kit, star * CF(2, 8, 0), V(26, 5, 8), "#a8f0e4", 5, 12, -0.55)
+	wake(kit, kit:prop("front_circle", CF(-4.4, 0.03, -5)), 1) kit:light(CF(-4.4, 1.2, -5), { color = "#58d8c8", brightness = 0.7, range = 12, name = "CircleLight" })
+	for _, q in { { 16.9, -1.5, 1, 20 }, { -14.5, -1.5, 0.85, 200 }, { -0.75, -1.7, 0.42, 80 } } do kit:prop("front_crystals", CF(q[1], 0, q[2]) * A(0, q[4], 0), nil, q[3]) end
+	kit:light(CF(16, 2.4, -3), { color = "#58d8c8", brightness = 0.7, range = 11, name = "CrystalLight" })
+	for _, q in { { 12.4, -1.5, 1, 0 }, { -11.9, -2.2, 0.8, 140 }, { -4.6, -1.5, 0.55, 40 } } do kit:prop("front_mushrooms", CF(q[1], 0, q[2]) * A(0, q[4], 0), nil, q[3]) end
+	float(kit, 0.7, 0, function() kit:prop("front_study", CF(lean(16.6, 44), 44.6, 3) * A(2, 12, -3)) kit:prop("lantern_hang", CF(lean(14.2, 54), 54.6, 1.8), nil, 0.8) end)
+	kit:light(CF(lean(16, 48), 47.6, -1.6), { color = "#ffc27a", brightness = 0.8, range = 13, name = "StudyLight" })
+	local prev
+	for i = 0, 9 do -- chain from the study's keel to the chimney
+		local t = i / 9
+		local p = V(16.2 + (12.2 - 16.2) * t, 39.4 + (37.9 - 39.4) * t - 2.6 * math.sin(t * math.pi), 3)
+		if prev then S.beam(kit, prev, p, 0.13, 0.13, "Metal", C.brass, NC) end
+		prev = p
+	end
+	for i, q in { { 14.2, 33, -3, 1.1 }, { 15.6, 36, -3.6, 0.95 }, { 14.6, 39, -4, 1 }, { 16.2, 42, -3.6, 0.9 }, { 18.6, 20, -5, 1.2 }, { 20, 27, -4, 1.1 }, { -18.6, 38, -5, 1.1 }, { 9.5, 17.5, -7.5, 1.05 }, { -12.6, 21, -8, 1.1 } } do
+		float(kit, 0.45, 0, function() kit:prop("front_book", CF(q[1], q[2], q[3]) * A(kit.r(-45, -20), kit.r(-40, 40), kit.r(-14, 14)), { colors = { cover = kit.pick({ "#8a2030", "#2f6b52", "#2c4a80", "#8a5a22" }) } }, q[4]) end)
+	end
+	for _, q in { { 18, 12.5, -4 }, { 12.8, 20.5, -6.6 }, { 1.2, 16, -8 }, { -13.4, 15.5, -7.6 }, { 19.6, 33, -3 }, { -16, 44, -3 }, { 7.6, 13.6, -8.6 } } do float(kit, 0.35, 0, function() kit:prop("candle", CF(q[1], q[2], q[3]), nil, 1.7) end) end
 end
 -- long back building behind the front roof
 function F.rear(kit, x0, x1, z0, z1, h, o)
