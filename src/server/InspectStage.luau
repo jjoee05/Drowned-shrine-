@@ -4,17 +4,21 @@
 -- They are scenery far from every map: they never unload, cost nothing while nobody looks at them, and hold no game state.
 local ServerStorage = game:GetService("ServerStorage")
 local Maps = require("./Maps")
+local Meshes = require("./Meshes")
 local InspectStage = {}
 InspectStage.stages = { "Inspect", "Forge", "Bench" }
-function InspectStage.init()
-	local store = ServerStorage:FindFirstChild("Maps")
-	for _, name in InspectStage.stages do
-		if store and store:FindFirstChild(name) then
-			local m = Maps.load(name)
-			if m then
-				pcall(function() (m :: any).ModelStreamingMode = Enum.ModelStreamingMode.Persistent end) -- with streaming on, players far away must still get it
+function InspectStage.start()
+	task.spawn(function()
+		Meshes.wait(20) -- a map copied before the mesh packs are here keeps its placeholder blocks for good
+		local store = ServerStorage:FindFirstChild("Maps")
+		for _, name in InspectStage.stages do
+			if store and store:FindFirstChild(name) then
+				local m = Maps.load(name)
+				if m then
+					pcall(function() (m :: any).ModelStreamingMode = Enum.ModelStreamingMode.Persistent end) -- with streaming on, players far away must still get it
+				end
 			end
 		end
-	end
+	end)
 end
 return InspectStage

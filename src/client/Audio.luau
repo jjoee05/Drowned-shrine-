@@ -35,7 +35,20 @@ local function idOf(file)
 	if not id or id == "" or id == 0 then return nil end
 	return if type(id) == "number" then "rbxassetid://" .. id else (if string.match(id, "^%d+$") then "rbxassetid://" .. id else id)
 end
-function Audio.has(name) return regions[name] ~= nil or variants[name] ~= nil end
+-- names the game asks for that have no recording of their own: the nearest one in the box, how loud, how high. A recording made later under the asked name wins by itself.
+local STAND_IN = {
+	shop_bell = { "bell_open" }, shop_open = { "door_open" }, door_bell = { "bell_door" }, raid_bell = { "bell_tower", 1, 1.1 }, whistle = { "phoenix_cry", 0.55, 1.7 }, wand_explode = { "explode" }, wand_good = { "sparkle", 0.9 },
+	hushed_reveal = { "sting_hushed" }, hushed_die = { "curse", 0.8, 0.8 }, cat_hiss = { "serpent_hiss", 0.45, 1.8 }, enemy_cast = { "cast_hushed" }, cast = { "cast_power", 0.8 }, cast_big = { "cast_storm" }, bolt_hit = { "hit_magic" }, bolt_wood = { "hit", 0.7, 0.9 },
+	bolt_pass = { "flick", 0.35, 0.7 }, hit_tick = { "ui_tick", 0.8, 1.2 }, hit_weak = { "hit_magic", 0.8, 1.35 }, tell_bolt = { "wisp", 0.7, 1.2 }, tell_blow = { "creak", 0.6, 0.8 }, foe_down = { "sting_sold", 0.4, 1.2 }, charge = { "charge_loop" }, charge_full = { "ui_ready", 0.8, 1.2 },
+	parry = { "bell_counter", 0.9, 1.5 }, ward_dead = { "ui_error", 0.6 }, ward_ready = { "ward_up", 0.5, 1.3 }, dodged = { "dodge", 0.5, 1.4 }, mend = { "heal", 0.7 }, slam = { "tree_fall", 0.55, 1.7 }, whoosh = { "flick", 0.8, 0.7 },
+	chalk = { "quill", 0.9, 0.7 }, creak_soft = { "creak", 0.4, 0.9 }, grain_read = { "wisp", 0.6, 0.8 }, saw_bind = { "wood_crack", 0.7, 0.7 }, wedge = { "chop", 0.8, 1.3 }, knock_wood = { "hit", 0.8, 0.7 }, rope = { "creak", 0.5, 1.4 }, rope_heave = { "creak", 0.8, 1.1 },
+	wind_gust = { "cast_storm", 0.5, 0.6 }, tree_crash = { "tree_fall" }, tree_split = { "wood_crack", 1, 0.7 }, birds_scatter = { "crow", 0.8, 1.2 }, snore_small = { "cat_purr", 0.6, 1.2 },
+	wight_wake = { "wight_screech", 0.8, 0.8 }, wight_grumble = { "troll_voice", 0.6, 1.3 }, wight_die = { "wood_crack", 0.9, 0.8 }, wight_cry = { "wight_screech", 0.4, 1.6 }, wight_purr = { "cat_purr", 0.8, 0.8 },
+	lens = { "unicorn_chime", 0.5, 1.2 }, candle = { "match_light" }, bell_silver = { "bell_counter", 0.9, 1.6 },
+}
+Audio.standIn = STAND_IN
+local function known(name) return regions[name] ~= nil or variants[name] ~= nil end
+function Audio.has(name) return known(name) or (STAND_IN[name] ~= nil and known(STAND_IN[name][1])) end
 local function take(name)
 	local n = variants[name]
 	if not n then return name end
@@ -100,6 +113,12 @@ function Handle:set(o)
 end
 function Audio.play(name, where, o)
 	o = o or {}
+	local other = not known(name) and STAND_IN[name]
+	if other then
+		o = table.clone(o)
+		o.vol, o.pitch = (o.vol or 1) * (other[2] or 1), (o.pitch or 1) * (other[3] or 1)
+		name = other[1]
+	end
 	local r = regions[take(name)]
 	local id = r and idOf(r.file)
 	if not r or not id or (r.len or 0) <= 0 then return dead end

@@ -36,13 +36,14 @@ function Economy.restore(s: any)
 	State.patch({ day = s.day or 1, stage = stage, chapter = stage, coins = math.max(0, s.coins or 0), rep = clamp(s.rep or 50, 0, 100), materials = mats, wands = wands, upgrades = s.upgrades or {}, records = s.records or {}, order = s.order or State.NIL, flags = flags })
 	Economy.dayDone = s.dayDone == true
 	Economy.serial = s.serial or 0
+	Economy.pendingStage = s.pendingStage == true and stage < 6 -- paid for, not yet built: the next dawn builds it
 	Economy.newDay()
 end
 Economy.dayDone = false -- closing time was reached: a reload goes on with the next dawn
 Economy.serial = 0
 function Economy.collect(): any
 	if D.phase == "Title" or D.day < 1 then return nil end
-	return { day = D.day, dayDone = Economy.dayDone, stage = D.stage, coins = D.coins, rep = D.rep, materials = D.materials, wands = D.wands, upgrades = D.upgrades, records = D.records, order = D.order, flags = D.flags, serial = Economy.serial }
+	return { pendingStage = Economy.pendingStage or nil, day = D.day, dayDone = Economy.dayDone, stage = D.stage, coins = D.coins, rep = D.rep, materials = D.materials, wands = D.wands, upgrades = D.upgrades, records = D.records, order = D.order, flags = D.flags, serial = Economy.serial }
 end
 function Economy.newDay()
 	Economy.day = { takings = 0, costs = 0, bounty = 0, sold = 0, refused = 0, caught = 0, missed = 0, accused = 0, exploded = 0, customers = 0, hushed = 0, happySum = 0, happyN = 0, best = nil, happiest = nil, stats = {}, recaps = {}, truths = {}, down = 0, core = nil }
@@ -263,7 +264,7 @@ end
 function Economy.applyStage(stage: number)
 	State.patch({ stage = stage, chapter = stage })
 	Economy.pendingStage = false
-	D.flags.chapterDay = 0
+	D.flags.chapterDay = if D.phase == "Dawn" then 1 else 0 -- bought in the morning: today is the first day of the chapter
 	State.patch({ flags = D.flags })
 end
 function Economy.start()

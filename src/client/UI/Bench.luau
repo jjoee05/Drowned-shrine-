@@ -493,6 +493,12 @@ return function(ui, job)
 		return true
 	end
 	function p.update(patch) if patch.crafting or patch.players then
+		if patch.crafting and not over and not patch.crafting[job.jobId] then -- the shop moved, or the job ran out of time: the wood is back on the shelf
+			over, running, p.sent = true, false, true
+			Theme.sound("bad", { vol = 0.4 })
+			ui.close()
+			return
+		end
 		drawRail()
 		if over and p.waiting then
 			for _, q in partners() do for _, ro in q.roles do if not q.done[ro] then slipT.Text = `{q.name} is still at it: {string.lower(titles[ro] or ro)}.` end end end
