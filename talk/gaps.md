@@ -46,6 +46,7 @@ A gap is any moment on that line where the player has nothing to do, nothing to 
 - furnace, 09:14 | DONE: mortar no longer swallows the bricks, red brick and firebrick, ash-topped coals, amber door panes; rendered with look's in-game surfaces (`shots/forge/furnace_new.jpg`, 8.5/10). Not in Roblox | polish
 - furnace, 09:34 | done: room, shelf, hidden triangles, full film; next: molten brass, finished rune | polish
 - wand in hand, 09:46 | done on `wandshop-forge`: burnt rune shows in the hand, on the maker's board, on actors given `mark`; Spark's iron was missing on the demo, fixed | playable
+- bind to flick, 09:54 | done: whole run tested on the real bench. Next: what the player sees between them | playable
 - everywhere | surface materials proven in our viewer (`tools/forge_pbr.py`, 12 sets), not in the game | polish, shared with FEEL
 - bench screen | `CraftChain` not called, so steps do not feed each other | playable (crafting agent)
 - between games | bore, seal, quench, label have no screen | playable then polish (old PM chat: bore, seal; furnace: quench; crafting: label)
