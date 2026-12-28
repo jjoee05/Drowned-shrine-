@@ -8,6 +8,7 @@
 local Theme = require("./Theme")
 local Draw = require("./Draw")
 local Sim = require("./BindSim")
+local Veil = require("./ForgeVeil")
 local plain = require("./BindView")
 local RS = game:GetService("ReplicatedStorage")
 local C, F, box, text, line = Theme.C, Theme.F, Theme.box, Theme.text, Theme.line
@@ -43,23 +44,8 @@ return function(area, p, kit)
 		teach = { icon = "press", text = "Squeeze the bellows as the ring closes. Then trace the rune, ahead of the fuse", touch = "Tap as the ring closes. Then trace the rune with a finger" } }
 
 	-- ── see through to the furnace ──────────────────────────────────────────────────────────────────────────────
-	local undo = {}
-	local function hide(i, prop, v)
-		if not i then return end
-		local was = i[prop]
-		i[prop] = v
-		table.insert(undo, function() if i.Parent then i[prop] = was end end)
-	end
-	local root = area
-	while root and root.Name ~= "Bench" do root = root.Parent end
-	hide(root and root:FindFirstChild("Desk"), "Visible", false)
-	local gui = area:FindFirstAncestorOfClass("ScreenGui")
-	local function clearVeil() -- the panel fades its veil and blur in over .3 s: keep them off while we are up
-		local layer = gui and gui.Parent
-		for _, v in if layer then layer:GetDescendants() else {} do if v.Name == "Vignette" and v:IsA("Frame") then hide(v, "Visible", false) end end
-		hide(game:GetService("Lighting"):FindFirstChild("PanelBlur"), "Enabled", false)
-	end
-	clearVeil()
+	local unveil = Veil.lift(area)
+	FV.lift = function() return Veil.lift(area) end -- the bucket beat comes after this view is gone
 
 	-- ── AIR ──────────────────────────────────────────────────────────────────────────────────────────────────
 	local air = box(area, 0, 0, W, H, { z = 6, name = "Air" })
@@ -245,8 +231,7 @@ return function(area, p, kit)
 	end
 	function V.stop()
 		if loop then loop:stop(0.3) end
-		for i = #undo, 1, -1 do undo[i]() end
-		undo = {}
+		unveil()
 		FV.hide()
 	end
 	V.debugPhase = function() return phase, inner end

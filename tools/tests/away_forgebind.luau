@@ -51,6 +51,25 @@ local function run(device, rune, handle, o)
 		W.UI = scenes.boot(W, { phase = "Dawn", players = { ["1"] = { name = "Jo", coat = 1, ready = false, hp = 100, maxHp = 100, where = "Shop" } }, upgrades = {} })
 		W.fire("CraftBegin", { jobId = "j1", wood = "oak", core = "feather", design = { rune = rune, handle = handle, length = 11 }, steps = steps })
 	end)
+	-- one finger: the same object from down to up, as Roblox gives it. It lags and shakes like a thumb on glass
+	local finger, runeBox, runeW
+	local uis = W.services.UserInputService
+	local function touchTo(x, y)
+		if not runeBox or not runeBox.Parent then
+			for _, d in W.playerGui:GetDescendants() do if d.Name == "Rune" then runeBox = d end end
+		end
+		local a, s = runeBox.AbsolutePosition, runeBox.AbsoluteSize
+		runeW = s.X
+		local pos = R.Vector3.new(a.X + x * s.X, a.Y + y * s.Y, 0)
+		if finger then
+			finger.Position = pos
+			uis.InputChanged:Fire(finger, false)
+		else
+			finger = { UserInputType = R.Enum.UserInputType.Touch, KeyCode = R.Enum.KeyCode.World0, UserInputState = R.Enum.UserInputState.Begin, Position = pos, Delta = R.Vector3.zero }
+			uis.InputBegan:Fire(finger, false)
+		end
+	end
+	local function liftFinger() if finger then uis.InputEnded:Fire(finger, false) finger = nil end end
 	local t, went, last, score, simScore = 0, {}, 0, nil, nil
 	while t < (o.limit or 45) do
 		local P = W.panel()
@@ -69,7 +88,13 @@ local function run(device, rune, handle, o)
 				local g = q.pts[math.min(q.n, q.i + 5)]
 				local dx, dy = g[1] - q.x, g[2] - q.y
 				local l = math.max(1e-4, math.sqrt(dx * dx + dy * dy))
-				W.move = W.v2(dx / l * 0.85, -dy / l * 0.85)
+				if device == "touch" then
+					local k = math.min(1, 0.02 / l)
+					local n = 0.012 * math.sin(t * 9)
+					if o.lifts and t % 2 < 0.25 then liftFinger() else touchTo(q.x + dx * k * 1.5 + n, q.y + dy * k * 1.5 + n) end
+				else
+					W.move = W.v2(dx / l * 0.85, -dy / l * 0.85)
+				end
 			end
 			if q.done then simScore = q:score() end
 		end
@@ -81,14 +106,20 @@ local function run(device, rune, handle, o)
 		if d and d.over then break end
 	end
 	check(#W.errors == 0, device .. " " .. rune .. ": " .. table.concat(W.errors, " | "))
-	return { W = W, F = F, went = went, score = score, sim = simScore, show = show, t = t }
+	return { W = W, F = F, went = went, score = score, sim = simScore, show = show, t = t, box = runeW }
 end
 for _, device in { "gamepad", "keyboard", "touch" } do
 	if device == "touch" then
-		-- a finger is not the stick: only look that it opens, pumps and draws
-		local r = run("touch", "leaf", "cord", { w = 1180, h = 820, stopAt = 12 })
-		check(r.went.air, "touch: no air phase")
-		check(r.F.pumps >= 3, "touch: could not pump")
+		for _, w in { { 1180, 820 }, { 844, 390 } } do -- a tablet and a phone
+			for _, lifts in { false, true } do
+				local r = run("touch", "spark", "brass", { w = w[1], h = w[2], lifts = lifts })
+				local n = `touch {w[1]}x{w[2]}{if lifts then ", finger lifted now and then" else ""}`
+				check(r.went.air and r.went.trace and r.F.pumps >= 3, n .. ": phases")
+				check(r.score and r.score[1] > 0.6, n .. ": scores " .. tostring(r.score and r.score[1]))
+				local b = r.box
+				if b then print(string.format("%s: score %.2f, the rune is %d px wide on the glass", n, r.score and r.score[1] or -1, b)) end
+			end
+		end
 	else
 		local r = run(device, "spark", "brass")
 		check(r.went.air and r.went.trace and r.went.show, device .. ": phases")
