@@ -1,0 +1,388 @@
+{
+ "well": {
+  "stone": [
+   "lichen",
+   4,
+   "#d6d1c6"
+  ],
+  "wood": [
+   "beam",
+   4
+  ],
+  "rope": [
+   "jute",
+   1.2,
+   "#e8d9b8"
+  ],
+  "bucket": [
+   "beam",
+   3
+  ]
+ },
+ "notice_board": {
+  "wood": [
+   "beam",
+   4
+  ]
+ },
+ "market_cart": {
+  "wood": [
+   "beam",
+   4
+  ],
+  "wheels": [
+   "beam",
+   3
+  ],
+  "carving": [
+   "beam",
+   3,
+   "#f0d9b0"
+  ],
+  "cloth_a": [
+   "canvas",
+   2.4,
+   "#a8383f"
+  ],
+  "cloth_b": [
+   "canvas",
+   2.4,
+   "#fff2d6"
+  ]
+ },
+ "handcart": {
+  "wood": [
+   "beam",
+   4
+  ],
+  "wheels": [
+   "beam",
+   3
+  ]
+ },
+ "shop_bunting": {
+  "rope": [
+   "jute",
+   1.2
+  ],
+  "flags_a": [
+   "canvas",
+   1.6,
+   "#b0444a"
+  ],
+  "flags_b": [
+   "canvas",
+   1.6,
+   "#f0d089"
+  ]
+ },
+ "shop_washing": {
+  "rope": [
+   "jute",
+   1.2
+  ],
+  "white": [
+   "canvas",
+   2,
+   "#f4ead0"
+  ],
+  "blue": [
+   "canvas",
+   2,
+   "#7f9cc4"
+  ],
+  "red": [
+   "canvas",
+   2,
+   "#c8655c"
+  ]
+ },
+ "plant_pot": {
+  "pot": [
+   "flag",
+   3,
+   "#e08a60"
+  ]
+ },
+ "umbrella_stand": {
+  "sticks": [
+   "beam",
+   3
+  ]
+ },
+ "statue_founder": {
+  "plinth": [
+   "lichen",
+   4,
+   "#d6d1c6"
+  ],
+  "figure": [
+   "lichen",
+   5,
+   "#a9c2b4"
+  ]
+ },
+ "awning": {
+  "cloth_a": [
+   "canvas",
+   2.4,
+   "#5fa086"
+  ],
+  "cloth_b": [
+   "canvas",
+   2.4,
+   "#fff2d6"
+  ]
+ },
+ "cart_tiny": {
+  "pale": [
+   "beam",
+   4.5,
+   "#ead4b4"
+  ],
+  "mid": [
+   "beam",
+   4.5,
+   "#c2a688"
+  ],
+  "dark": [
+   "beam",
+   4.5,
+   "#8f7862"
+  ],
+  "poles": [
+   "beam",
+   4,
+   "#cdb293",
+   "y"
+  ],
+  "twine": [
+   "jute",
+   1.2,
+   "#e8d9b8"
+  ]
+ },
+ "cart_awning": {
+  "cream": [
+   "canvas",
+   2.4,
+   "#fff2d6"
+  ],
+  "green": [
+   "canvas",
+   2.4,
+   "#6f9a80"
+  ],
+  "patches": [
+   "canvas",
+   2.4,
+   "#c07a5c"
+  ]
+ },
+ "cart_cloth": {
+  "cloth": [
+   "canvas",
+   2.4,
+   "#8a3038"
+  ],
+  "trim": [
+   "canvas",
+   2.4,
+   "#f0d89c"
+  ]
+ },
+ "broom": {
+  "handle": [
+   "beam",
+   3,
+   "#d8b98f",
+   "y"
+  ],
+  "birch": [
+   "oak",
+   2,
+   "#d9c4a0"
+  ],
+  "birch2": [
+   "oak",
+   2,
+   "#b89c78"
+  ]
+ },
+ "mug": {
+  "wood": [
+   "beam",
+   2
+  ]
+ },
+ "till": {
+  "wood": [
+   "beam",
+   3
+  ],
+  "drawer": [
+   "beam",
+   3
+  ]
+ },
+ "scales": {
+  "wood": [
+   "beam",
+   3
+  ]
+ },
+ "wand_cushion": {
+  "cloth": [
+   "canvas",
+   1.4,
+   "#b02a3c"
+  ]
+ },
+ "crate": {
+  "planks": [
+   "beam",
+   3.5
+  ],
+  "frame": [
+   "beam",
+   3.5
+  ]
+ },
+ "barrel": {
+  "staves": [
+   "beam",
+   3.5,
+   null,
+   "y"
+  ],
+  "bung": [
+   "beam",
+   2
+  ]
+ },
+ "barrel_wands": {
+  "staves": [
+   "beam",
+   3.5,
+   null,
+   "y"
+  ],
+  "blanks0": [
+   "beam",
+   2,
+   null,
+   "y"
+  ],
+  "blanks1": [
+   "beam",
+   2,
+   null,
+   "y"
+  ],
+  "blanks2": [
+   "beam",
+   2,
+   null,
+   "y"
+  ]
+ },
+ "bucket": {
+  "staves": [
+   "beam",
+   3,
+   null,
+   "y"
+  ],
+  "grip": [
+   "beam",
+   2
+  ]
+ },
+ "stool": {
+  "seat": [
+   "beam",
+   3
+  ],
+  "legs": [
+   "beam",
+   3,
+   null,
+   "y"
+  ],
+  "patch": [
+   "canvas",
+   1.5
+  ]
+ },
+ "basket": {
+  "weave": [
+   "jute",
+   0.8
+  ],
+  "rim": [
+   "jute",
+   0.8
+  ]
+ },
+ "sack": {
+  "cloth": [
+   "jute",
+   1.2,
+   "#e8d9b8"
+  ],
+  "patch": [
+   "canvas",
+   1.5
+  ]
+ },
+ "bench_street": {
+  "slats": [
+   "beam",
+   4
+  ]
+ },
+ "rope_coil": {
+  "rope": [
+   "jute",
+   1,
+   "#e8d9b8"
+  ]
+ },
+ "signpost": {
+  "post": [
+   "beam",
+   4,
+   null,
+   "y"
+  ],
+  "arms": [
+   "board",
+   5
+  ]
+ },
+ "log": {
+  "mat:Wood": [
+   "oak",
+   3,
+   "#d9cbb8"
+  ]
+ },
+ "ledger": {
+  "mat:Leather": [
+   "canvas",
+   1.2
+  ]
+ },
+ "shop_shelf": {
+  "mat:Wood": [
+   "beam",
+   4
+  ]
+ },
+ "counter": {
+  "mat:Wood": [
+   "beam",
+   4
+  ]
+ }
+}

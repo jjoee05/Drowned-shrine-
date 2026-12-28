@@ -21,7 +21,7 @@ return function(kit, S, Kit)
 		local x = r(-88, 84)
 		local z = if i % 3 == 0 then -10.9 + r(-0.3, 0.3) elseif i % 3 == 1 then -29.4 + r(-0.3, 0.3) else r(-27, -12.5)
 		local y = if i % 3 == 2 then 0.015 else -0.1
-		kit:prop(pick({ "lane_leaves_a", "lane_leaves_b" }), CF(x, y, z) * A(0, if i % 3 == 2 then r(0, 360) else pick({ 0, 180 }) + r(-8, 8), 0), nil, 0.7 + R() * 0.55)
+		kit:prop(pick({ "town_drift_a", "town_drift_b" }) --[[ real leaves from photographs (art/models/town_ground.mjs, old PM chat) in place of the flat flakes ]], CF(x, y, z) * A(0, if i % 3 == 2 then r(0, 360) else pick({ 0, 180 }) + r(-8, 8), 0), nil, 0.7 + R() * 0.55)
 	end
 	for _, q in { { 50, -17 }, { -44, -31.8 }, { 12, -4.4 }, { -70, -20 }, { 66, -15.4 } } do kit:prop("lane_straw", CF(q[1], 0.03, q[2]) * A(0, r(0, 360), 0), nil, 1.2) end
 	-- plaster: { house middle, x along it, height, how far the wall stands out, which patch, size }
