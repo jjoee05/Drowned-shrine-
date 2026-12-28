@@ -1,7 +1,7 @@
 --!nonstrict
 -- THE END. Lantern Lane before dawn: thirteen dead shops along the bottom of the screen. The credits go by, and then the names come home, one lamp each, and it gets light. Last, the shop's own account of itself
 -- and one button: tomorrow. Owner: story screens. Opened by client/Story after its film (or for somebody who joins during the end).
--- d = Cutscene "Ending" params { wand = first wand sold, creatures = flags.allies, day, sold, caught, accused }; anything missing is read from State.flags or left out. Words: Story/Credits.
+-- d = Cutscene "Ending" params { wand = first wand sold, creatures = flags.allies, day, sold, duels }; anything missing is read from State.flags or left out. Words: Story/Credits.
 -- One press goes straight to the account; there everybody says ready (ReadyUp). Closes only with the phase: there is nothing behind it to go back to.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Theme = require("./Theme")
@@ -164,7 +164,7 @@ return function(ui, d)
 		local function count(v) return if type(v) == "table" then #v elseif type(v) == "number" then v else 0 end
 		local sold = count(d.sold or flags.sold)
 		if sold == 0 then for _, q in ui.data.records or {} do if q.outcome == "sold" then sold += 1 end end end
-		local rows = { { "Days open", d.day or ui.data.day or 1, C.ink }, { "Wands sold", sold, C.ink }, { "Hushed caught", count(d.caught or flags.caught), C.inkGreen }, { "Innocent people accused", count(d.accused or flags.accused), C.inkRed } }
+		local rows = { { "Days open", d.day or ui.data.day or 1, C.ink }, { "Wands sold", sold, C.ink }, { "Duels won", count(d.duels or flags.duels), C.inkGreen }, { "People who came back", (function() local n = 0 for _, r in flags.regulars or {} do if (r.n or 0) > 1 then n += 1 end end return n end)(), C.ink } }
 		for i, q in rows do
 			local x, y = if i % 2 == 1 then 70 else 620, 186 + ((i - 1) // 2) * 62
 			text(c, q[1], x, y, 380, 54, { font = F.body, size = 32, color = C.inkSoft, v = "m", scaled = true })

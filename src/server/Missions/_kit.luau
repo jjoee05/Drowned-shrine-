@@ -463,6 +463,7 @@ function Kit.mission(def)
 		local m = Kit.new(ctx, def.id)
 		current = m
 		mod.live = m
+		if Kit.setup then Kit.setup(m) end -- a fight in the daytime puts its people in before it starts (server/Visits)
 		Combat.setActive(def.combat ~= false, ctx.players)
 		m:cue("begin", { id = def.id, area = ctx.map and ctx.map.Name })
 		m:_newcomers()

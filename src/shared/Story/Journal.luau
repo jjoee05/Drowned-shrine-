@@ -1,32 +1,16 @@
 --!strict
 -- THE JOURNAL (pure). Owner: writer.
--- Journal.signs / tools / people / towns / almanac = { {id, title, text, chapter?} }     almanac = common knowledge a liar gets wrong (Covers slip.against = "fact:<id>")
+-- Journal.people / towns / almanac = { {id, title, text, chapter?} }     almanac = things everybody knows. The regulars are in Story/Regulars; the notebook draws them itself
 -- Journal.story = { {id, chapter, flag? (unlocked when State.flags[flag]), title, text} }    Journal.unlocked(chapter, flags) -> story entries
 -- Journal.materials[materialId] = { note }  one-line maker's note per wood/core
 local Journal = {}
-Journal.signs = {
-	{ id = "cold", title = "The Cold", text = "They gave up their warmth. Breath that smokes beside a stove. Gloves that stay on to count money. Coins like ice, and tea they won't take, because it would only go cold.", chapter = 2 },
-	{ id = "quiet", title = "The Quiet", text = "They gave up their noise. Boots you never heard. A chest that forgets to rise. The cat notices before you do, and leaves.", chapter = 2 },
-	{ id = "absent", title = "The Absence", text = "They are not altogether here. No shadow, or a late one. They blink after you've finished being surprising. Ask two questions and see which one they answer.", chapter = 2 },
-	{ id = "ash", title = "The Ash", text = "Something burned, and they stood in it. House smoke, not hearth smoke. Fires lean toward them, like dogs.", chapter = 2 },
-	{ id = "false", title = "The Lie", text = "Somebody wrote them a life and they learned it on the way here. New clothes, wrong hands, lovely papers. The papers are the best thing about them.", chapter = 2 },
-} :: { any }
-Journal.tools = {
-	{ id = "look", title = "Looking", text = "Free, and hardly anybody does it. Hands, feet, breath, shadow. Then the hands again.", chapter = 1 },
-	{ id = "talk", title = "Asking", text = "What's it for? Then ask something dull. People prepare for the clever questions.", chapter = 1 },
-	{ id = "test", title = "The test flick", text = "Let them hold it before they pay for it. A wand knows whose hand it's in, and it's a terrible gossip.", chapter = 1 },
-	{ id = "papers", title = "Papers", text = "Six lanterns on the seal. A date that exists. Letters that match the town. And look at how it's signed, not just who by.", chapter = 2 },
-	{ id = "lens", title = "The revealing lens", text = "Shows what's worn on top of what. Found in a drawer, with a splinter and a toffee.", chapter = 3 },
-	{ id = "candle", title = "The truth candle", text = "It leans. Away from a lie, usually. Also away from the door, so shut the door.", chapter = 4 },
-	{ id = "records", title = "The records book", text = "Everyone who bought a wand here up to the winter of 297, with remarks. One corner is burnt.", chapter = 4 },
-	{ id = "bell", title = "The silver bell", text = "Rings true for the living. Goes sour near the Hushed, and near the dentist. We've stopped inviting the dentist.", chapter = 5 },
-} :: { any }
 Journal.people = {
 	{ id = "ambrose", title = "Ambrose Wick", text = "Our first customer. Bought the worst wand we had and thanked us for it. Always gone before the lamps are lit.", chapter = 1 },
 	{ id = "hollow", title = "Inspector Hollow", text = "From the Guild. Comes at six. Signs, pays, and says one thing we think about in bed. We have never heard him arrive.", chapter = 1 },
 	{ id = "pip", title = "Pip Sorrel", text = "Sells the Candle, writes the Candle, is very nearly the whole of the Candle. Keeps accounts. Forgives nobody.", chapter = 1 },
 	{ id = "tansy", title = "Mother Tansy", text = "Keeps the night board. Has a jar for everything, and one jar for what happens after the others.", chapter = 1 },
 	{ id = "brack", title = "Constable Brack", text = "The Watch. All of it. Can be heard coming, which she says is the point.", chapter = 2 },
+	{ id = "crake", title = "Isidor Crake", text = "Puts out every light on the road, and then says good evening. Has a hundred and nine wands on a wall, one from each person he has beaten. Counts to two.", chapter = 2 },
 	{ id = "grumbold", title = "Grumbold", text = "Lives under the bridge, and is under the impression that he is the bridge. Throws rocks. Would like them back.", chapter = 2 },
 } :: { any }
 Journal.towns = {
@@ -51,9 +35,9 @@ Journal.story = {
 	{ id = "s1", title = "The Stool", text = "One stool, one knife, one bag of twigs. It's a start. It's barely a start.", chapter = 1 },
 	{ id = "s_twig", title = "The Worst One", text = "Sold: one hedge twig, to a man in a very large hat. It coughed. He said it was for company.", chapter = 1, flag = "firstWand" },
 	{ id = "s_cert", title = "The First Certificate", text = "It has a letterhead, an address and the most beautiful signature: a V with a long hooked tail. We're pinning it up.", chapter = 1, flag = "seen_hollow_first" },
-	{ id = "s2", title = "The Cart", text = "Four wheels, one of them square. Some of our customers now have something wrong with them that isn't just being customers.", chapter = 2 },
-	{ id = "s_hand", title = "A Lovely Hand", text = "Brack says one person writes all the bad papers. Somebody educated. Somebody with time.", chapter = 2, flag = "seen_c2_dawn1" },
-	{ id = "s_back", title = "It Came Back", text = "A wand we sold put out every candle in a house. We remember the customer. We remember thinking how well he paid.", chapter = 2, flag = "seen_wand_back" },
+	{ id = "s2", title = "The Cart", text = "Four wheels, one of them square. People have started coming back. One of them brought a bun.", chapter = 2 },
+	{ id = "s_hand", title = "Lamps", text = "Brack says that they put lamps out. She says they come at night, for the quiet. We have bought more oil.", chapter = 2, flag = "seen_c2_dawn1" },
+	{ id = "s_back", title = "It Came Back", text = "A wand we sold put out every candle in a house. We remember who took it off us. We remember how politely.", chapter = 2, flag = "seen_wand_back" },
 	{ id = "s_gent", title = "One of Everything", text = "A gentleman keeps asking Tansy for seven cores. Her lantern goes out when he does it.", chapter = 2, flag = "seen_c2_night1" },
 	{ id = "s_jam", title = "A Letter in Jam", text = "Thirteen people went over the bridge in one night without a footstep. One came back, and wiped his boots. The jam is plum.", chapter = 2, flag = "seen_won_bridge" },
 	{ id = "s3", title = "A Door of Our Own", text = "It was Ambrose's shop. It has been shut for fifteen years. The key works if you're sorry.", chapter = 3 },

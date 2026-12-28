@@ -1,8 +1,8 @@
 --!nonstrict
 -- The makers' notebook: what is known, and what has been noticed today. Seven ribbons. Left page the list, right page the entry with a doodle in ink. Owner: furnace chat.
--- Words: Shared/Story/Journal. Reads State (customer, wants, clues, wands, materials, flags, chapter). Sends nothing. d = { tab = "today"|"signs"|"people"|"places"|"story"|"wands"|"woods" }?
+-- Words: Shared/Story/Journal. Reads State (customer, wands, regulars in flags, materials, flags, chapter). Sends nothing. d = { tab = "today"|"faces"|"people"|"places"|"story"|"wands"|"woods" }?
 -- LB and RB turn the ribbons. A dot on a ribbon means something new since it was last opened.
--- Now and then there is a line in the margin that neither of the makers wrote. It is never a clue and never explained.
+-- Now and then there is a line in the margin that neither of the makers wrote. It is never explained.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Net = require(Shared.Net)
 local ClientState = require("../ClientState")
@@ -12,17 +12,7 @@ local Closeup = require("./Closeup")
 local Doodles = require("./JournalDoodles")
 local C, F, box, text, line = Theme.C, Theme.F, Theme.box, Theme.text, Theme.line
 local INK, OTHER = Theme.hex("#231a2b"), Theme.hex("#4d5a3a")
-local NOTE = { look = "Seen", talk = "Said", test = "The test flick", papers = "Papers", lens = "The lens", candle = "The candle", bell = "The bell", records = "The records", note = "Noticed", sound = "Heard" }
 local MARGIN = { "Who left this open?", "We never wrote this page.", "Count the stools again.", "It is not the cat on the stairs.", "Thank you for keeping the lamp lit.", "You were asleep. You looked cold." }
--- clues only this player has: the server sends those once, to him alone
-local mine = {} -- [customerId] = {ClueView}
-Net.on("Clue", function(v)
-	local c = ClientState.data.customer
-	if type(v) ~= "table" or not c or not c.id then return end
-	mine[c.id] = mine[c.id] or {}
-	for _, o in mine[c.id] do if o.id == v.id then return end end
-	table.insert(mine[c.id], v)
-end)
 local seen = {} -- [tab] = how many entries it had when last looked at
 local lastTab = "today"
 
@@ -37,14 +27,10 @@ function LISTS.today(D, J)
 	if c then
 		local want = c.want
 		table.insert(r, { id = "who", title = c.name or "Somebody at the counter", text = if type(want) == "table" then want.text or "" else want or c.wantText or "They have not said what it is for. Ask.", doodle = "talk" })
-		local have = {}
-		for _, set in { c.clues or {}, mine[c.id] or {} } do
-			for _, v in set do
-				if v.text and not have[v.id or v.text] then
-					have[v.id or v.text] = true
-					table.insert(r, { id = "clue_" .. tostring(v.id or #r), title = NOTE[v.channel] or "Noticed", text = v.text, doodle = v.channel, note = if v.private then "Only you noticed this. Say it out loud." else nil, short = true })
-				end
-			end
+		if c.wantLine and c.wantLine ~= "" then table.insert(r, { id = "line", title = "In their words", text = `“{c.wantLine}”`, doodle = "talk", short = true }) end
+		for _, q in c.questions or {} do
+			local a = (c.answers or {})[q.id]
+			if a then table.insert(r, { id = "said_" .. q.id, title = q.text, text = a, doodle = "talk", short = true }) end
 		end
 	end
 	local o = D.order
@@ -53,15 +39,30 @@ function LISTS.today(D, J)
 	end
 	local last = D.records and D.records[1]
 	if last then
-		local how = { sold = "bought", refused = "was sent away with nothing", arrested = "left with Constable Brack", fled = "left in a hurry", left = "got tired of waiting" }
-		table.insert(r, { id = "last", title = "The last one", text = `{last.name or "Somebody"} {how[last.outcome] or "came in"}{if last.outcome == "sold" then ` {last.wand or "a wand"}` else ""}.` .. (if last.truth == "hushed" then " We know now what that was." elseif last.truth == "honest" then " Nothing odd about them. We asked." else ""), doodle = "records" })
+		local how = { sold = "bought", refused = "was sent away with nothing", left = "got tired of waiting" }
+		table.insert(r, { id = "last", title = "The last one", text = `{last.name or "Somebody"} {how[last.outcome] or "came in"}{if last.outcome == "sold" then ` {last.wand or "a wand"}` else ""}.`, doodle = "records" })
 	end
 	return r
 end
-function LISTS.signs(D, J)
-	local ch, r = D.chapter or 1, {}
-	for _, e in upTo(J.signs, ch) do table.insert(r, { id = e.id, title = e.title, text = e.text, doodle = e.id, head = "What gives them away" }) end
-	for _, e in upTo(J.tools, ch) do table.insert(r, { id = e.id, title = e.title, text = e.text, doodle = e.id, head = "Ways of finding out" }) end
+-- the people who keep coming back: how often, what became of the last wand, how far their story has got, and what we have found out that they like
+function LISTS.faces(D)
+	local r = {}
+	local ok, R = pcall(function() return require(Shared.Story.Regulars) end)
+	if not ok then return r end
+	local Items = Draw.items()
+	for _, e in R.list do
+		local m = D.flags and D.flags.regulars and D.flags.regulars[e.id]
+		if m then
+			local how = if m.n == 1 then "Been here once." elseif m.n < 5 then `Been here {m.n} times.` else `Been here {m.n} times. We put the kettle on when we see the hat.`
+			if m.wand then how ..= ` Has {m.wand}.` elseif m.how == "refused" then how ..= " Went home with nothing." end
+			local tale = if (m.told or 0) > 0 then `\n“{e.tale[math.min(m.told, #e.tale)]}”` else `\nWe have never asked: {string.lower(string.sub(e.ask, 1, 1))}{string.sub(e.ask, 2)}`
+			local likes = {}
+			for k in m.liked or {} do table.insert(likes, string.lower((Items.materials[k] or Items.rune[k] or Items.handle[k] or { name = k }).name)) end
+			table.sort(likes)
+			table.insert(r, { id = e.id, title = e.name, text = how .. tale, doodle = "talk", head = `{e.town}`, note = if #likes > 0 then "Has a soft spot for " .. table.concat(likes, " and ") .. "." else nil, day = m.day or 0 })
+		end
+	end
+	table.sort(r, function(a, b) return if a.head == b.head then a.title < b.title else a.head < b.head end)
 	return r
 end
 function LISTS.people(D, J)
@@ -103,7 +104,7 @@ function LISTS.woods(D, J)
 	return r
 end
 local TABS = {
-	{ "today", "Today", "#7c1526", "Nobody at the counter, and nothing on the books." }, { "signs", "Signs", "#27395c", "Nothing to be afraid of yet." }, { "people", "People", "#3d6f5a", "" }, { "places", "Places", "#7a531a", "" },
+	{ "today", "Today", "#7c1526", "Nobody at the counter, and nothing on the books." }, { "faces", "Faces", "#27395c", "Nobody has come back yet. They will." }, { "people", "People", "#3d6f5a", "" }, { "places", "Places", "#7a531a", "" },
 	{ "story", "Our story", "#5d2a1c", "It has not started yet." }, { "wands", "Wands", "#7a4b9c", "No wands in the shop. That will not do." }, { "woods", "Woods", "#5a6b2f", "The shelf is bare. The woods are open at night." },
 }
 

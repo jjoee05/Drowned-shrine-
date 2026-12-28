@@ -8,7 +8,6 @@ Net.names = {
 	"State", -- (patch, full: boolean)
 	"Toast", -- ({text, icon?, tone?="good"|"bad"|"info"})
 	"Dialogue", -- ({speaker, text, mood?, actor?: Part, auto?: seconds, choices?: {{id,text}}, key?}) client replies DialogueReply(key, choiceId)
-	"Clue", -- (ClueView) private clue, only to its finder
 	"CraftBegin", -- ({jobId, wood, core, design, steps, role?, coop})  start the bench minigames
 	"CraftReveal", -- ({wand, exploded: boolean, by: string})
 	"Certificate", -- (certificate table, see Story/Certificate)
@@ -26,10 +25,9 @@ Net.names = {
 	"Begin", -- ({newGame: boolean}) from the title screen (host only)
 	"RingBell", -- open the shop (also available as a prompt)
 	"Ask", -- (questionId)
-	"UseTool", -- (toolId) papers | lens | candle | bell | records
 	"OfferWand", -- (wandId)
 	"HaggleMove", -- ("hold" | "lower" | "charm")
-	"Refuse", "CallGuards",
+	"Refuse",
 	"CraftStart", -- ({pattern, wood, core, rune, coop})
 	"Morning", -- ({job}) ask for a morning job; ({job, id, q}) hand it in, q 0..1 (server/Morning)
 	"CraftDone", -- ({jobId, carve, core, bind, flick}) each 0..1

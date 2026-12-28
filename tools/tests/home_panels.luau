@@ -71,7 +71,6 @@ for _, v in DEV do
 		check(W.UI.current == "Newspaper", m .. ": did not open") clean(W, m)
 		local all = texts(W)
 		for _, s in { q.headline, q.lead, q.articles[1].text, q.articles[2].title, q.ad, q.weather, q.hint, q.date } do check(string.find(all, s, 1, true), `{m}: missing "{s}"`) end
-		check(not string.find(all, "sign", 1, true) or not string.find(all, q.sign .. " sign", 1, true), m .. ": names the sign")
 		tap(W, find(W, "RingIt")) W.step(1)
 		check(W.UI.candle.ringed and #find(W, "Ring"):GetChildren() > 20, m .. ": the ring is not drawn")
 		tap(W, find(W, "FoldUp")) W.step(0.4)
@@ -173,7 +172,7 @@ for id in ids do
 		free(W, m)
 	end
 end
-check(count >= 8, "the server's cutscenes were not found in its source")
+check(count >= 7, "the server's cutscenes were not found in its source")
 do -- hold to skip: a tap is not enough, a hold is
 	for _, dev in { "gamepad", "touch" } do
 		local W = director({ device = dev, state = { phase = "Title", players = two, title = { host = "1", ready = true } } })

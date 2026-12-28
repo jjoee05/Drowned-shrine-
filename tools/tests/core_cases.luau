@@ -1,14 +1,10 @@
 --!nocheck
--- lune run tools/tests/core_cases [n]   CaseGen over thousands of cases + writer content checks. Owner: core.
+-- lune run tools/tests/core_cases [n]   CaseGen over thousands of cases: strangers, regulars, days. Owner: cast (was core).
 local process = require("@lune/process")
 local CaseGen = require("../../src/shared/CaseGen")
 local Balance = require("../../src/shared/Balance")
 local Items = require("../../src/shared/Items")
-Items.anomalies = true -- this file tests the dark-wizard machinery that Jamie switched off in the game on 28 Dec (Items.anomalies). It stays on HERE until its owner cuts that code out; the game itself is checked by away_noanomalies
 local WandMath = require("../../src/shared/WandMath")
-local Covers = require("../../src/shared/Story/Covers")
-local Clues = require("../../src/shared/Story/Clues")
-local Papers = require("../../src/shared/Story/Papers")
 local N = tonumber(process.args[1]) or 6000
 local fails, seen = 0, {}
 local function bad(msg, ex)
@@ -23,103 +19,54 @@ local function rngOf(seed)
 		return s / 2147483647
 	end
 end
-local GIVEAWAY = { "hushed", "guilty", "innocent", "harmless", "red herring", "criminal", "dark wizard", "forged", "liar", "lying" }
-local towns = {}
-for _, t in Papers.towns do towns[t.name] = true end
-local strengthSum, strengthN, cluesByCh, oddByCh, guiltyN = {}, {}, {}, {}, {}
+local Regulars = require("../../src/shared/Story/Regulars")
+local function open(t) return string.find(t, "[{}]") ~= nil end
 for i = 1, N do
 	local rng = rngOf(i)
 	local ch = (i - 1) % 6 + 1
-	local stage = ch
-	local force = nil
-	if (i - 1) // 6 % 2 == 0 then force = true end
-	local c = CaseGen.new(rng, ch, i % 40 + 1, stage, nil, { guilty = force, cat = i % 3 == 0 })
-	local open = CaseGen.channels(stage)
-	local truth, reach, signs, chans = 0, 0, {}, {}
-	for _, e in c.clues do
-		if e.truth then truth += 1 end
-		if open[e.channel] then reach += 1 end
-		signs[e.sign] = (signs[e.sign] or 0) + 1
-		if chans[e.channel] then bad("two clues on one channel", c.id) end
-		chans[e.channel] = true
-		if e.text == "" or string.find(e.text, "{") then bad("empty or unfilled clue text", e.id) end
-		for _, w in GIVEAWAY do if string.find(string.lower(e.text), "%f[%a]" .. w .. "%f[%A]") then bad("clue text gives the answer away: " .. w, e.id .. ": " .. e.text) end end
-		if e.channel == "talk" then
-			local ok = false
-			for _, q in c.questions do if q.id == e.question then ok = true end end
-			if not ok then bad("talk clue without its question", e.id) end
-		end
-	end
+	local r = if i % 2 == 0 then Regulars.list[i % #Regulars.list + 1] else nil
+	local visit = i // 7 % 9
+	local c = CaseGen.new(rng, ch, i % 40 + 1, ch, nil, { regular = r, known = { twig = 1, butter = 1, chair = 1 }, seen = if r then { n = visit, told = visit // 2, wand = "The Damp Ash", how = ({ "sold", "refused", "left" })[i % 3 + 1] } else nil })
+	if c.guilty ~= nil or c.clues ~= nil or c.papers ~= nil then bad("something of the old puzzle is left", c.id) end
 	if #c.questions < 2 then bad("fewer than 2 questions", c.cover) end
-	for _, q in c.questions do
-		if string.find(q.answer .. q.text, "[{}]") then bad("unfilled question/answer", c.cover .. "." .. q.id) end
-	end
-	if c.greeting == "" or c.wantLine == "" then bad("no greeting or want line", c.cover) end
-	if c.guilty then
-		if truth < 1 or truth > 3 then bad("guilty fails " .. truth .. " tests", c.id) end
-		local before = 0
-		for _, e in c.clues do if e.truth and open[e.channel] and e.channel ~= "wandtest" then before += 1 end end
-		if before < 1 then bad("guilty, but no failed test can be found before the sale", c.id) end
-		if #c.clues - truth > 1 then bad("guilty with more than one harmless oddity", c.id) end
-		cluesByCh[ch] = (cluesByCh[ch] or 0) + #c.clues
-		guiltyN[ch] = (guiltyN[ch] or 0) + 1
-		for _, e in c.clues do if not e.truth then continue end
-			strengthSum[ch] = (strengthSum[ch] or 0) + e.strength
-			strengthN[ch] = (strengthN[ch] or 0) + 1
-		end
-	else
-		if #c.clues > 2 then bad("innocent with " .. #c.clues, c.id) end
-		if truth > 0 then bad("innocent with a true clue", c.id) end
-		oddByCh[ch] = oddByCh[ch] or { 0, 0 }
-		oddByCh[ch][1] += #c.clues
-		oddByCh[ch][2] += 1
-		for k, v in c.honestPapers do if c.papers[k] ~= v then bad("innocent papers changed", k) end end
-		if c.papers.name ~= c.name or c.papers.town ~= c.vars.town then bad("innocent papers contradict the person", c.cover) end
-		for _, q in c.questions do -- answers may only name the town on the papers when they say where they are from
-			if q.id == "from" then
-				for t in towns do
-					if t ~= c.papers.town and string.find(q.answer, t, 1, true) then bad("innocent answer names another town", c.cover .. ": " .. q.answer) end
-				end
+	for _, q in c.questions do if q.answer == "" or open(q.answer .. q.text) then bad("unfilled question/answer", c.cover .. "." .. q.id) end end
+	if c.greeting == "" or c.wantLine == "" or open(c.greeting .. c.wantLine) then bad("no greeting or want line", c.cover .. ": " .. c.greeting) end
+	if c.budget < 4 then bad("budget", c.id) end
+	if r and (c.name ~= r.name or c.deed ~= r.deed or c.visit ~= visit + 1) then bad("a regular is not themself", r.id) end
+	if ch >= 3 and c.lamp then bad("a hand lantern under the street lamps", c.id) end
+end
+-- a regular looks the same every time
+for _, r in Regulars.list do
+	local a, b = CaseGen.new(rngOf(3), 2, 5, 2, nil, { regular = r }), CaseGen.new(rngOf(77), 4, 20, 4, nil, { regular = r })
+	if a.look.groups.head ~= b.look.groups.head or a.look.groups.hair ~= b.look.groups.hair or a.look.groups.body ~= b.look.groups.body then bad("another face on the second visit", r.id) end
+end
+for s = 1, 50 do
+	local h = CaseGen.new(rngOf(s), 6, 30, 6, "hollow")
+	if h.name ~= "Vesper Hollow" or #h.questions ~= 4 then bad("Hollow", h.name) end
+	CaseGen.new(rngOf(s), 1, 1, 1, "ambrose")
+end
+-- days: the right number, about two in three known faces, nobody twice in a day, and everybody comes round in the end
+for ch = 1, 6 do
+	local mem, people, met, reg, all = {}, {}, {}, 0, 0
+	for day = 1, 60 do
+		local n = Balance.customers(ch, 0)
+		local d = CaseGen.day(rngOf(day * 13 + ch), ch, day, ch, n, { memory = mem, people = people })
+		if #d ~= n then bad("day size", #d) end
+		local today = {}
+		for _, c in d do
+			all += 1
+			if c.regular then
+				reg += 1
+				if today[c.regular] then bad("the same person twice in a day", c.regular) end
+				today[c.regular], met[c.regular] = true, true
+				people[c.regular] = { n = c.visit, told = c.visit, how = "sold", wand = "x" }
 			end
 		end
 	end
-	if c.budget < 4 then bad("budget", c.id) end
-end
--- honest answers must not use the liar's variables
-for _, c in Covers.list do
-	for _, q in c.questions do
-		for _, a in q.honest do if string.find(a, "{other") then bad("honest answer uses {other..}", c.id .. "." .. q.id) end end
-	end
-end
--- difficulty rises: mean "obviousness" (clues x strength) of the Hushed must fall, odd tells among innocents must grow
-print("chapter  clues/hushed  strength  odd/innocent")
-local prev, prevOdd
-for ch = 1, 6 do
-	local n = 0
-	local cl = cluesByCh[ch] / guiltyN[ch]
-	local st = strengthSum[ch] / strengthN[ch]
-	local od = oddByCh[ch][1] / oddByCh[ch][2]
-	print(string.format("%4d %12.2f %10.2f %12.2f", ch, cl, st, od))
-end
--- story customers
-for _, id in { "hollow", "ambrose" } do
-	for s = 1, 50 do
-		local c = CaseGen.new(rngOf(s), if id == "hollow" then 6 else 1, 30, if id == "hollow" then 6 else 1, id)
-		if id == "hollow" and (#c.clues < 4 or not c.guilty) then bad("Hollow should be covered in clues", #c.clues) end
-		if id == "ambrose" and (c.guilty or #c.clues > 0) then bad("Ambrose must be clean", #c.clues) end
-	end
-end
--- days
-for s = 1, 400 do
-	local ch = s % 6 + 1
-	local n = Balance.customers(ch, 0)
-	local d = CaseGen.day(rngOf(s), ch, s % 30 + 1, ch, n, { chapterDay = s % 4 + 1 })
-	local g = 0
-	for _, c in d do if c.guilty then g += 1 end end
-	if #d ~= n then bad("day size", #d) end
-	if g > math.max(1, n // 2) then bad("too many Hushed in a day", g) end
-	if ch == 1 and g > 0 then bad("Hushed in chapter 1", g) end
-	if d[1].guilty then bad("first customer of the day is Hushed", s) end
+	local never = 0
+	for _, r in Regulars.pool(ch) do if not met[r.id] then never += 1 end end
+	if never > 0 then bad(`{never} regulars never came in sixty days at shop {ch}`, "") end
+	print(string.format("shop %d: %d customers in 60 days, %d%% regulars, %d different", ch, all, 100 * reg / all, #Regulars.pool(ch)))
 end
 -- wands: every want can be satisfied with materials of its chapter; grades and prices are monotone
 local Wants = require("../../src/shared/Story/Wants")

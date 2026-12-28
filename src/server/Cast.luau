@@ -51,6 +51,57 @@ function Cast.path(to: Vector3, from: Vector3?): { Vector3 }
 	table.insert(r, to)
 	return r
 end
+-- the same way, but round the puddles: nobody walks through a sky if they can help it
+local wet = {} -- [map] = { {at, r} }
+local function puddles(name: string)
+	local m = Maps.get(name)
+	if not m then return {} end
+	if not wet[m] then
+		local l = {}
+		for _, p in m:GetDescendants() do
+			if p.Name == "Puddle" and p:IsA("BasePart") then
+				local s = p.Size
+				local r = math.max(s.X, s.Z) / 2
+				if r > 0.8 and r < 7 then table.insert(l, { at = p.Position, r = r * 0.86 }) end
+			end
+		end
+		for k in wet do if not k.Parent then wet[k] = nil end end
+		wet[m] = l
+	end
+	return wet[m]
+end
+function Cast.dry(points: { Vector3 }, from: Vector3): { Vector3 }
+	local FLAT = Vector3.new(1, 0, 1)
+	local r, a = {}, from
+	for _, b in points do
+		local ab = (b - a) * FLAT
+		local len = ab.Magnitude
+		if len > 3 then
+			local dir, side, hits = ab.Unit, nil, {}
+			side = Vector3.new(-dir.Z, 0, dir.X)
+			for _, map in { Cast.shop(), "Street" } do
+				for _, w in puddles(map) do
+					local d = (w.at - a) * FLAT
+					local along, off = d:Dot(dir), d:Dot(side)
+					if along > 1.5 and along < len - 1.5 and math.abs(off) < w.r and math.abs(w.at.Y - a.Y) < 4 then table.insert(hits, { along, off, w.r }) end
+				end
+			end
+			table.sort(hits, function(x, y) return x[1] < y[1] end)
+			local last = 0
+			for _, h in hits do
+				if h[1] - last > 2 and h[3] + math.abs(h[2]) < 9 then -- step to the nearer side of it
+					last = h[1]
+					local out = if h[2] > 0 then h[2] - h[3] - 0.7 else h[2] + h[3] + 0.7
+					local p = a + dir * h[1] + side * out
+					table.insert(r, Vector3.new(p.X, a.Y + (b.Y - a.Y) * (h[1] / len), p.Z))
+				end
+			end
+		end
+		table.insert(r, b)
+		a = b
+	end
+	return r
+end
 -- ── actors ─────────────────────────────────────────────────────────────────────────────────────────────────
 local people: { [BasePart]: boolean } = {} -- everybody who looks at the players
 function Cast.watch(p: BasePart) people[p] = true end
@@ -157,7 +208,7 @@ function Cast.say(speaker: string, text: string, o: any?)
 	waiting[key] = nil
 	if actor and actor.Parent and actor:GetAttribute("Anim") ~= "walk" then Cast.anim(actor, "idle") end
 end
--- asks a question. player = only them, nil = whoever answers first. Always returns a valid id.
+-- asks a question. player = only them, nil = whoever answers first. Always returns a valid id (q.default, or the first one, when nobody answers).
 function Cast.ask(player: any, q: any): string?
 	local choices = q.choices or {}
 	if #choices == 0 then
@@ -184,7 +235,7 @@ function Cast.ask(player: any, q: any): string?
 	end
 	waiting[key] = nil
 	if q.close ~= false then send(w.to, nil) end
-	return w.answer or choices[1].id
+	return w.answer or q.default or choices[1].id
 end
 local lock = false
 local function playLines(lines, actors, vars, id, made)

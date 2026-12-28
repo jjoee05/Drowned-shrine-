@@ -81,18 +81,19 @@ Dialogue.scenes = {
 	},
 	c2_dawn1 = {
 		{ speaker = "brack", mood = "jolly", text = "MORNING! Brack, Constable. That noise was only me knocking. Is the door all right? You've no door. Good!" },
-		{ speaker = "brack", mood = "dry", text = "Now. The Hushed. Folk who've given something up: their warmth, their noise, their shadow. For quiet, they say." },
-		{ speaker = "brack", mood = "dry", text = "They look like anybody, and they want wands. So ask questions. You may ask for papers now, too. Six lanterns on the seal." },
-		{ speaker = "brack", mood = "proud", text = "Odd's allowed. My sister has a tail. But if they fail one test, one, that's not a person any more, and you ring for me. Look at what the test SAYS, mind. Not how it made you feel.", choices = {
-			{ id = "write", text = "Who writes their papers?", reply = { { speaker = "brack", mood = "worried", text = "That's the thing. Somebody with an education. Lovely hand. I'd like to meet the hand." } } },
-			{ id = "tail", text = "Your sister has a tail?", reply = { { speaker = "brack", mood = "proud", text = "Two inches. She shuts drawers with it. PERSON, you see? Lovely girl." } } },
+		{ speaker = "brack", mood = "dry", text = "Now. The Hushed. Folk who've given something up: their warmth, their noise, their name. For quiet, they say." },
+		{ speaker = "brack", mood = "worried", text = "They don't shop. They come at NIGHT, and they put lamps out." },
+		{ speaker = "brack", mood = "worried", text = "And there's a gentleman called Crake. He's not one of them. He's on his own. He puts lamps out as well, but he says good evening first." },
+		{ speaker = "brack", mood = "proud", text = "So. Keep that lantern lit. If the road goes dark from the far end, one lamp at a time, that's not weather. Wands out.", choices = {
+			{ id = "want", text = "What does Mr Crake want?", reply = { { speaker = "brack", mood = "worried", text = "A duel. He collects wands off people he's beaten. I offered him my truncheon. He was very polite about it." } } },
+			{ id = "tail", text = "Can't you arrest him?", reply = { { speaker = "brack", mood = "proud", text = "I did! Twice! He said good evening, and it got dark, and I'd arrested a hedge." } } },
 		} },
 	},
 	c2_closing1 = {
 		{ speaker = "narrator", text = "Your brazier is roaring. He stands a yard away from it, on the side with the draught." },
-		{ speaker = "hollow", mood = "cold", text = "You have begun to ask people for their papers. Very proper. A person's hand is the whole of the person.", choices = {
-			{ id = "his", text = "And have you papers, Inspector?", reply = { { speaker = "hollow", mood = "flat", text = "No." }, { speaker = "hollow", mood = "gentle", text = "I sign them." } } },
-			{ id = "forged", text = "Some of them are forged.", reply = { { speaker = "hollow", mood = "cold", text = "How disappointing for whoever took the trouble. Were they well done?" } } },
+		{ speaker = "hollow", mood = "cold", text = "You write down everybody's name, I see. Very proper. A person's hand is the whole of the person.", choices = {
+			{ id = "his", text = "And what do we write down for you?", reply = { { speaker = "hollow", mood = "flat", text = "Nothing." }, { speaker = "hollow", mood = "gentle", text = "I sign things. It is not the same." } } },
+			{ id = "cold", text = "Come nearer the fire.", reply = { { speaker = "hollow", mood = "cold", text = "You are kind. It does nothing for me. I have never liked to say so to a fire." } } },
 		} },
 		{ speaker = "hollow", mood = "cold", text = "Do keep my certificates. I should like to think of them all together, one day, on a wall." },
 	},
@@ -105,11 +106,11 @@ Dialogue.scenes = {
 		{ speaker = "ambrose", mood = "gentle", text = "Mind him, and pass your inspections, and don't mention me. I owe the Guild for a pudding." },
 	},
 	wand_back = {
-		{ speaker = "brack", mood = "worried", text = "Morning. Not a loud one. I took this off a fellow down Fish Steps. Your mark's on the handle." },
-		{ speaker = "brack", mood = "dry", text = "He'd put out every candle in a house with it. There were people in the house. They're all right. They're whispering." },
-		{ speaker = "brack", mood = "gentle", text = "You weren't to know. Then again, that's what the questions are for.", choices = {
-			{ id = "sorry", text = "We should have asked.", reply = { { speaker = "brack", mood = "warm", text = "You'll ask the next one. That's all a conscience is. It's a notebook." } } },
-			{ id = "money", text = "He paid very well.", reply = { { speaker = "brack", mood = "dry", text = "They do. That's an odd thing too. Write it down with the others." } } },
+		{ speaker = "brack", mood = "worried", text = "Morning. Not a loud one. That wand Mr Crake had off you? It's been seen, down Fish Steps. Your mark's on the handle." },
+		{ speaker = "brack", mood = "dry", text = "Some fellow put out every candle in a house with it. There were people in the house. They're all right. They're whispering." },
+		{ speaker = "brack", mood = "gentle", text = "You weren't to know. It's a good wand. It's only been in bad company.", choices = {
+			{ id = "sorry", text = "We should have held on to it.", reply = { { speaker = "brack", mood = "warm", text = "You'll hold on to the next one. That's all a conscience is. It's a grip." } } },
+			{ id = "money", text = "Crake took it. We lost.", reply = { { speaker = "brack", mood = "dry", text = "Everybody loses to him once. It's who loses twice that I worry about." } } },
 		} },
 	},
 	c2_night1 = {
@@ -159,7 +160,7 @@ Dialogue.scenes = {
 			{ id = "count", text = "That's twelve.", reply = { { speaker = "ambrose", mood = "flat", text = "Is it?" }, { speaker = "ambrose", mood = "sad", text = "So it is. I'll have dropped one. It's a draughty lane." } } },
 			{ id = "gone", text = "What happened to them?", reply = { { speaker = "ambrose", mood = "sad", text = "One night there were lamps over thirteen doors. In the morning there was just weather." } } },
 		} },
-		{ speaker = "ambrose", mood = "warm", text = "Now then! There's a lens in that drawer. She used it for splinters. It does very well on people." },
+		{ speaker = "ambrose", mood = "warm", text = "Now then! There's a lens in that drawer. She used it for splinters. I use it for looking at how things are joined." },
 	},
 	c3_closing1 = {
 		{ speaker = "narrator", text = "He comes in without the bell ringing, and steps over the loose board by the door." },
@@ -225,7 +226,7 @@ Dialogue.scenes = {
 		{ speaker = "brack", mood = "worried", text = "He dropped this. It's a list. Heart of oak, walking heartwood, troll's whisker, unicorn's hair." },
 		{ speaker = "brack", mood = "worried", text = "Serpent's scale, phoenix plume, dragon's heartstring. Seven. That's not shopping. That's somebody building something." },
 		{ speaker = "brack", mood = "dry", text = "Beautiful writing. V at the bottom, with a great long tail to it like a fish-hook. Where have I seen that?", choices = {
-			{ id = "papers", text = "On bad papers. We've had that V.", reply = { { speaker = "brack", mood = "proud", text = "So it's him! The hand! Whoever writes their papers wants seven cores. Well DONE." } } },
+			{ id = "papers", text = "On our certificates. We've had that V.", reply = { { speaker = "brack", mood = "proud", text = "On your CERTIFICATES? Whoever signs those wants seven cores? Well DONE. Oh, dear. Well done." } } },
 			{ id = "home", text = "Closer to home.", flag = "suspects", reply = { { speaker = "brack", mood = "flat", text = "Is it, now." }, { speaker = "brack", mood = "gentle", text = "No, don't tell me. One's never proof. You tell me when it's two, and I'll bring the big whistle." } } },
 			{ id = "nowhere", text = "Couldn't say.", reply = { { speaker = "brack", mood = "warm", text = "Keep your eyes open, then. It's a hand you'd know again." } } },
 		} },
@@ -277,17 +278,17 @@ Dialogue.scenes = {
 		} },
 		{ speaker = "narrator", text = "He puts out one finger and does not quite touch the ink. Then he sits down on the stair, all at once, like washing." },
 		{ speaker = "ambrose", mood = "sad", text = "I'd like to go home now. No. That's what I did the last time." },
-		{ speaker = "ambrose", mood = "sad", text = "In the morning. Fetch the constable, and your drawer of bad papers. And don't let me sit down until I've said it." },
+		{ speaker = "ambrose", mood = "sad", text = "In the morning. Fetch the constable, and all those certificates. And don't let me sit down until I've said it." },
 	},
 	c5_dawn1 = {
 		{ speaker = "ambrose", mood = "flat", text = "Your inspector. He came in here out of the snow, the winter of 297, and asked for something to make a little quiet. So polite." },
 		{ speaker = "ambrose", mood = "sad", text = "I asked him what length. That's the only question I asked. I never said, quiet for whom?" },
 		{ speaker = "ambrose", mood = "sad", text = "He signed my book with that V. By morning there wasn't a maker left on the Lane. I burnt the page. There was no pipe." },
-		{ speaker = "brack", mood = "flat", text = "Certificate. Bad papers. List. Same V, same hook, same hand. One. Two. Three." },
+		{ speaker = "brack", mood = "flat", text = "Certificate. List. The note on the vault. Same V, same hook, same hand. One. Two. Three." },
 		{ speaker = "pip", mood = "frightened", text = "The Guildhall, Tallow Street. That's my pigeons. There isn't a Guild. Who's been coming here every NIGHT?", choices = {
 			{ id = "tea", text = "He won't take tea. He says it would only go cold.", reply = { { speaker = "brack", mood = "flat", text = "Four." }, { speaker = "pip", mood = "frightened", text = "I've sold that man a paper. He said keep the change. It stuck to my hand." } } },
 			{ id = "board", text = "He stepped over the loose board. He knew it was there.", reply = { { speaker = "brack", mood = "flat", text = "Four." }, { speaker = "ambrose", mood = "sad", text = "He caught his foot on it, that first time. He said sorry to it." } } },
-			{ id = "quiet", text = "We've never once heard him arrive.", reply = { { speaker = "brack", mood = "flat", text = "Four." }, { speaker = "brack", mood = "worried", text = "I've been teaching you to spot them. I never thought to ask who you'd already let in." } } },
+			{ id = "quiet", text = "We've never once heard him arrive.", reply = { { speaker = "brack", mood = "flat", text = "Four." }, { speaker = "brack", mood = "worried", text = "I've been telling you to watch the dark. I never thought to ask who was coming in at the door." } } },
 		} },
 		{ speaker = "ambrose", mood = "gentle", text = "And it's thirteen. The one I dropped was Wilhelmina. My sister. She made every wand I ever put my name to." },
 		{ speaker = "brack", mood = "dry", text = "I can't hold him. He signs for my cells. And he's the only soul alive who knows where thirteen people went." },
@@ -318,7 +319,7 @@ Dialogue.scenes = {
 		{ speaker = "ambrose", mood = "warm", text = "He'll have to come to us, in the end. In at the door and up to the counter. And that's the one place you're better than I was." },
 	},
 	c5_closing2 = {
-		{ speaker = "hollow", mood = "cold", text = "You have moved my certificates. They were in order of date. Now they are pinned beside some other papers of mine." },
+		{ speaker = "hollow", mood = "cold", text = "You have moved my certificates. They were in order of date. Now they are pinned beside a list of mine." },
 		{ speaker = "hollow", mood = "gentle", text = "The early ones are better. I was enjoying myself.", choices = {
 			{ id = "why", text = "Why do you want it quiet?", reply = { { speaker = "hollow", mood = "flat", text = "Have you never held your breath in a crowd, and wished?" }, { speaker = "hollow", mood = "gentle", text = "I only did not let it out again." } } },
 			{ id = "where", text = "Where are the thirteen?", reply = { { speaker = "hollow", mood = "flat", text = "Where a voice is, when nobody is speaking. They are not in pain. They are not in anything." } } },
@@ -458,14 +459,6 @@ Dialogue.scenes = {
 		{ speaker = "pip", mood = "worried", text = "Don't touch the doorknob. It's humming. Somebody's been at it in the night, and the wand was one of yours." },
 		{ speaker = "pip", mood = "dry", text = "It'll wear off by tomorrow. Until then the milk's off, the clock's rude and I'm staying out here." },
 	},
-	apology = {
-		{ speaker = "brack", mood = "worried", text = "Ah. No. This one's a person. All the way through. I've met the aunt." },
-		{ speaker = "them", mood = "angry", text = "I was put in a SACK.", choices = {
-			{ id = "sorry", text = "We are very, very sorry.", reply = { { speaker = "brack", mood = "warm", text = "They are, too. Look at them. That's a proper sorry, that is." } } },
-			{ id = "pay", text = "Let us pay you for the trouble.", reply = { { speaker = "brack", mood = "dry", text = "I'd take it. I've seen what they charge." } } },
-			{ id = "blame", text = "The constable was very sure.", reply = { { speaker = "brack", mood = "angry", text = "I was very RUNG FOR." } } },
-		} },
-	},
 } :: { [string]: { any } }
 -- nth counts whole days since the shop last grew. No chapter = whenever it happens. Two beats due together play top to bottom.
 Dialogue.beats = {
@@ -539,15 +532,6 @@ Dialogue.beats = {
 	{ id = "after_night", scene = "after_night", at = "Night", needs = "endless" },
 } :: { any }
 Dialogue.barks = {
-	papers = { "Papers? Here. They were ironed.", "Here. Mind the corner, the baby's had it.", "Somewhere. Hold my goose. I haven't brought the goose. Good.", "There. I look dreadful in it, and it's only writing." },
-	test_good = { "Oh. Oh, that's the one.", "It said hello. Did you hear? It said hello up my ARM.", "I'm not crying. It's got sawdust on it.", "My mother had one like this. She hit my father with it. Happy years.", "Well, that's my Tuesdays sorted." },
-	test_ok = { "It'll do. It very nearly likes me.", "We'll grow into each other. Like in-laws.", "It's a bit formal. I expect it'll loosen up.", "It does the thing. It sighs first, but it does the thing." },
-	hushed_caught = { "He already knows your name.", "You are improving. He said that you would.", "You have stopped nothing. You have only been noticed.", "How loud you are. How loud all of you are.", "We do not mind the cell. It is very quiet in the cell." },
-	brack_right = { "Got one! {coins} coins from the Watch, and a biscuit if I find it.", "THAT'S a Hushed! Would you look at it! {coins} coins, and I'm telling my sister.", "{name}, is it? I don't think it is. {coins} coins to you. Mind your heads, coming through!", "Lovely work. {coins} coins. I'll sit on this one personally." },
-	arrested_innocent = { "Me? I've only come about a wand! I've got a pie in the oven!", "There's been a mistake! I'm on the flower committee!", "I knew this hat was a risk.", "Is it about the goose? It's about the goose. The goose was a LOAN." },
-	brack_wrong = { "{name} is exactly who they say they are. I have met the aunt.", "This one's just odd. I've checked. It goes all the way through." },
-	apology_paid = { "Hm. That does buy a new pie.", "Well. I've been arrested for less. Never been paid for it.", "I accept. I shall also be telling everybody." },
-	apology_over = { "I shall be buying my wands from a stall. A different stall.", "I've never been so upset, and I keep bees.", "I'll say good day. I shan't mean it." },
 	haggle_open = { "I can manage {offer}.", "{offer}. That's the good purse, that is.", "Shall we say {offer}? I've been practising saying {offer}.", "I was told {offer}, and not to come home with a story." },
 	haggle_hold = { "You drive a hard bargain. {offer}, then.", "{offer}. And I'm skipping pudding.", "Oh, you've done this before. {offer}.", "{offer}, and I want it noted that I winced." },
 	haggle_lower = { "Now that is civil. {offer}.", "Well! {offer}. I'll tell people you're soft. Nicely.", "{offer}? I was only going to sulk a bit longer." },
@@ -555,22 +539,20 @@ Dialogue.barks = {
 	haggle_uncharmed = { "Don't you eyelash me. Still {offer}.", "I've been charmed by experts. {offer}.", "That worked on me once. I came home with a donkey. {offer}." },
 	haggle_storm = { "I have never been so insulted by a stick. Good day.", "I'll go home and POINT at things. It's free.", "No! I'd sooner marry it!" },
 	haggle_accept = { "Done.", "Done! Quick, before one of us thinks.", "Done, and shake on it. Other hand. That one's got jam." },
-	cat_hiss = { "The cat has gone flat and hissed. He did that to a hat once, too.", "The cat has left by a window that was shut.", "The cat looks {first} up and down, and goes to stand behind you." },
 	order_wrong = { "It's a nice wand. It is not the wand I ordered.", "I asked for a wand. You've made me a remark.", "It's close. I don't want close. I had close at home." },
 	order_here = { "I ordered a wand. It is today. Today has arrived, and so have I.", "{name}, for the order. I've told everybody. So.", "{name}. You've got something for me. I've cleared a shelf." },
-	hushed_refused = { "How careful of you. We shall remember that you were careful.", "As you wish. He will ask you himself, in the end.", "So many questions. It is not usual. It is not usual at all.", "Good day. You have a lovely loud little shop." },
 	refused = { "Well! I shall tell my sister.", "No? To ME? I'm in the choir!", "Is it the hat?", "I walked here. I'll walk back. But they'll be angry feet." },
 	gave_up = { "I've been standing here so long I've forgotten what I'm angry about.", "My feet are cold and I've made friends with a moth. Good DAY.", "I only came for a stick. There's sticks on the way home." },
 	ambrose_refused = { "Oh, I'll wait. I've nowhere to be until about Thursday.", "Very wise. Never sell to a man in a hat this size. But I should like one.", "You're protecting me from it! That's a lovely thought. The worst one, please." },
 	ambrose_test = { "Marvellous! It does absolutely nothing, and then a small cough. I'll treasure it." },
 	ambrose_pays = { "Nine coins. No, ten. Don't argue, I'm haggling." },
-	brack_robbed = { "The lock was opened with a wand. One of yours, by the maker's mark. {wand}. Who did you sell that to?", "Tidy job. No mess, no noise, and done with {wand}. You sold that to {name}. Remember?" },
+	brack_robbed = { "The lock was opened with a wand. One of yours, by the maker's mark. {wand}. That's the one he took off you, isn't it?", "Tidy job. No mess, no noise, and done with {wand}. You lost that to {name}. Remember?" },
 	hollow_sample = { "The Guild keeps a sample of every great core. For safety. {coins} coins for the {item}?", "You have a {item}. I can hear it from here. {coins} coins, and it need never trouble you again.", "The {item}. {coins} coins. I should give it a very quiet home." },
 	sample_no = { "It isn't for sale.", "No. What's it for?", "The vault says no." },
 	sample_yes = { "Sell it for {coins} coins", "{coins} coins? Done." },
 	hollow_thanks = { "Most public-spirited.", "Thank you. You did not ask what it was for. People so seldom do.", "It has stopped humming already. You see? It was only tired." },
 	hollow_no = { "Of course. One grows attached. I shall ask again when you are tired.", "Quite right. It was only a question.", "Then keep it safe. I mean that more than you know." },
-	raid_wand = { "You made this one yourselves. Do you remember? {wand}.", "{wand}. It was such a cheerful little thing. It took us days to get it to stop.", "You wrapped this one for {name}. {name} says thank you." },
+	raid_wand = { "You made this one yourselves. Do you remember? {wand}.", "{wand}. It was such a cheerful little thing. It took us days to get it to stop.", "{name} had this one off you. {name} says thank you." },
 	job_commission = { "Somebody's waiting on this one. Fetch what it needs, and don't stop to look at owls.", "It's an order. With a date on it. You'd be amazed what gets a person through a bog." },
 	job_forage = { "Sticks and feathers. If it's got a name, leave it be.", "A nice dull night. I recommend them. I've had two.", "Fill the bag. If the bag says no, listen to the bag." },
 	job_oak = { "Another oak. It heard about the last one. It's leaning the other way, out of spite." },

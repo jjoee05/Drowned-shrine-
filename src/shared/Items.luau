@@ -1,12 +1,9 @@
 --!nonstrict
--- Materials, runes, handles, shop stages, upgrades, supplies, tools. Pure data (loads in Lune). Owner: core.
+-- Materials, runes, handles, shop stages, upgrades, supplies. Pure data (loads in Lune). Owner: core.
 -- Items.materials[id] = {id, name, kind="wood"|"core"|"misc", tier=1..6, q=0..1 quality, aff, temper, color="#", desc, area, wild? , given?}
 local Items = {}
--- JAMIE, 28 Dec 18:50: "I've made the decision to get rid of the anomalies completely, focus way more into the other aspects of the game such as progression and the
--- wand making and selling and the night time." So: no customer is a dark wizard, there are no tests to run on them and nobody to ring the watch for. This one switch
--- turns the whole of that off wherever it is read (CaseGen, toolsFor below, server/Customers, server/Game, UI/Customer). The machinery behind it is still in the files,
--- to be cut out by its owners; nothing may switch this back on without Jamie's word.
-Items.anomalies = false
+-- JAMIE, 28 Dec 18:50: "I've made the decision to get rid of the anomalies completely, focus way more into the other aspects of the game such as progression and the wand making
+-- and selling and the night time." So: no customer hides anything, there are no tests to run on them and nobody to ring the watch for. The code went out on wandshop-cast the same night.
 Items.affs = { "care", "power", "precision", "luck", "nature", "mischief" }
 local function aff(t)
 	local r = {}
@@ -80,9 +77,9 @@ Items.handles = {
 	{ id = "carved", name = "Carved spiral", stage = 4, aff = aff({ precision = 0.12, mischief = 0.12 }), temper = -0.05, grade = 5, needs = { brass = 1, resin = 1 }, desc = "Two evenings' work that everyone will mistake for a screw." },
 }
 -- wand patterns: the SHAPE of a wand, learned as recipes, never bought (docs/drafts/CRAFTING.md, approved 28 Dec). Owner: crafting. ------------------------
--- learn = {} from the start | {stage=n} | {sold=n} | {caught=n} | {job=id} | {fine=1}; ch = the shop it belongs to (two shops later it turns up by itself)
+-- learn = {} from the start | {stage=n} | {sold=n} | {duels=n} | {job=id} | {fine=1}; ch = the shop it belongs to (two shops later it turns up by itself)
 -- art = false: the model is not finished, so nobody can learn or make it yet. When wand_x and wand_x_fine exist, set art = true and nothing else.
--- grip = the old handle that looks most like it (for views that draw a handle); shady = a shape the Hushed like to ask for
+-- grip = the old handle that looks most like it (for views that draw a handle)
 Items.patternRows = { -- finish: added to the best grade; wood: lowest wood tier that holds the shape
 	{ name = "Sticks", finish = 0, wood = 0 }, { name = "Trade", finish = 1.5, wood = 1 }, { name = "Country", finish = 3, wood = 2 },
 	{ name = "Fine", finish = 4, wood = 3 }, { name = "High", finish = 5, wood = 4 }, { name = "Masterwork", finish = 6, wood = 5 },
@@ -90,7 +87,7 @@ Items.patternRows = { -- finish: added to the best grade; wood: lowest wood tier
 Items.patterns = {
 	{ id = "twig", name = "Street Twig", noun = "Twig", row = 1, ch = 1, model = "wand_a", art = true, len = 9, grip = "bare", aff = aff({ nature = 0.1 }), temper = 0, turns = 1, needs = {}, learn = {}, desc = "It fell off a tree. You have improved it slightly." },
 	{ id = "butter", name = "Butter-Knife", noun = "Butter-Knife", row = 1, ch = 1, model = "wand_b", art = true, len = 10, grip = "cord", aff = aff({ luck = 0.2 }), temper = 0.05, turns = 1, needs = {}, learn = { sold = 1 }, desc = "Five flat sides, none of them on speaking terms." },
-	{ id = "chair", name = "Chair Leg", noun = "Chair Leg", row = 2, ch = 1, model = "wand_c", art = true, len = 13, grip = "bare", aff = aff({ power = 0.35 }), temper = 0.1, turns = 2, needs = {}, maker = "Corbin Ashlar", shady = true, learn = { job = "oak" }, desc = "Was holding up an uncle until Tuesday." },
+	{ id = "chair", name = "Chair Leg", noun = "Chair Leg", row = 2, ch = 1, model = "wand_c", art = true, len = 13, grip = "bare", aff = aff({ power = 0.35 }), temper = 0.1, turns = 2, needs = {}, maker = "Corbin Ashlar", learn = { job = "oak" }, desc = "Was holding up an uncle until Tuesday." },
 	{ id = "penny", name = "Penny Wand", noun = "Penny Wand", row = 2, ch = 2, model = "wand_k", art = false, len = 9, grip = "bare", aff = aff({ care = 0.2, precision = 0.2 }), temper = -0.1, turns = 2, needs = {}, maker = "Isolde Farthing", learn = { stage = 2 }, desc = "A penny each, and worth two." },
 	{ id = "twins", name = "Twin Shoots", noun = "Twin Shoots", row = 2, ch = 2, model = "wand_d", art = true, len = 11, grip = "cord", aff = aff({ luck = 0.25, nature = 0.25 }), temper = 0, turns = 3, needs = {}, maker = "Jethro Sallow", learn = { job = "wood" }, desc = "There was only ever one Sallow. He made these in pairs." },
 	{ id = "left", name = "Left-Hander", noun = "Left-Hander", row = 2, ch = 2, model = "wand_l", art = false, len = 11, grip = "resin", aff = aff({ mischief = 0.35 }), temper = 0.1, turns = 3, needs = { resin = 1 }, maker = "Marcus Thole", learn = { job = "bridge" }, desc = "The grip twists the other way, and so does the magic." },
@@ -98,13 +95,13 @@ Items.patterns = {
 	{ id = "acorn", name = "Acorn Knuckles", noun = "Acorn Knuckles", row = 3, ch = 3, model = "wand_f", art = true, len = 11, grip = "brass", aff = aff({ luck = 0.35 }), temper = -0.05, turns = 4, needs = { brass = 1 }, maker = "Old Mother Pell", learn = { job = "glade" }, desc = "Sold by weight." },
 	{ id = "point", name = "Marrow's Balance", noun = "Balance", row = 3, ch = 3, model = "wand_m", art = false, len = 10, grip = "brass", aff = aff({ precision = 0.4 }), temper = -0.05, turns = 3, needs = { brass = 1 }, maker = "Theodora Marrow", learn = { fine = 1 }, desc = "Lies across one finger and stays there." },
 	{ id = "barrow", name = "Barrow Bell", noun = "Barrow Bell", row = 3, ch = 3, model = "wand_n", art = false, len = 12, grip = "cord", aff = aff({ care = 0.35 }), temper = -0.2, turns = 4, needs = { rope = 1 }, maker = "Dob Carraway", learn = { sold = 30 }, desc = "Something inside it rings when you mean well." },
-	{ id = "cat", name = "Cat's Tail", noun = "Cat's Tail", row = 3, ch = 3, model = "wand_o", art = false, len = 13, grip = "resin", aff = aff({ mischief = 0.3, precision = 0.1 }), temper = 0.1, turns = 4, needs = { resin = 1 }, maker = "Hobart Quince", shady = true, learn = { sold = 45 }, desc = "Designed by the nephew. The nephew was a cat." },
-	{ id = "duel", name = "Duellist", noun = "Duellist", row = 4, ch = 4, model = "wand_g", art = true, len = 11, grip = "brass", aff = aff({ power = 0.25, precision = 0.3 }), temper = 0.05, turns = 4, needs = { brass = 1 }, maker = "Septima Vane", shady = true, learn = { stage = 4 }, desc = "Do not ask the price first." },
+	{ id = "cat", name = "Cat's Tail", noun = "Cat's Tail", row = 3, ch = 3, model = "wand_o", art = false, len = 13, grip = "resin", aff = aff({ mischief = 0.3, precision = 0.1 }), temper = 0.1, turns = 4, needs = { resin = 1 }, maker = "Hobart Quince", learn = { sold = 45 }, desc = "Designed by the nephew. The nephew was a cat." },
+	{ id = "duel", name = "Duellist", noun = "Duellist", row = 4, ch = 4, model = "wand_g", art = true, len = 11, grip = "brass", aff = aff({ power = 0.25, precision = 0.3 }), temper = 0.05, turns = 4, needs = { brass = 1 }, maker = "Septima Vane", learn = { stage = 4 }, desc = "Do not ask the price first." },
 	{ id = "song", name = "Songbird", noun = "Songbird", row = 4, ch = 4, model = "wand_p", art = false, len = 10, grip = "brass", aff = aff({ care = 0.3, luck = 0.2 }), temper = -0.2, turns = 5, needs = { brass = 1 }, maker = "Perpetua Glim", learn = { job = "church" }, desc = "She sang while she cut it. It has not stopped." },
-	{ id = "thorn", name = "Thorn", noun = "Thorn", row = 4, ch = 4, model = "wand_h", art = true, len = 13, grip = "resin", aff = aff({ power = 0.3, mischief = 0.25 }), temper = 0.3, turns = 5, needs = { resin = 1 }, shady = true, learn = { caught = 12 }, desc = "Nobody signed this one." },
+	{ id = "thorn", name = "Thorn", noun = "Thorn", row = 4, ch = 4, model = "wand_h", art = true, len = 13, grip = "resin", aff = aff({ power = 0.3, mischief = 0.25 }), temper = 0.3, turns = 5, needs = { resin = 1 }, learn = { duels = 1 }, desc = "Nobody signed this one." },
 	{ id = "mina", name = "The Wilhelmina", noun = "Wilhelmina", row = 5, ch = 5, model = "wand_q", art = false, len = 12, grip = "carved", aff = aff({ care = 0.25, precision = 0.25 }), temper = -0.15, turns = 5, needs = { brass = 1 }, maker = "Wilhelmina Wick", learn = { stage = 5 }, desc = "She did the carving. He says so at last." },
 	{ id = "cathedral", name = "Cathedral", noun = "Cathedral", row = 5, ch = 5, model = "wand_i", art = true, len = 14, grip = "brass", aff = aff({ power = 0.3, care = 0.2 }), temper = 0, turns = 6, needs = { brass = 1 }, maker = "Wilhelmina Wick", learn = { job = "cliffs" }, desc = "The last one sold with Ambrose's name on it." },
-	{ id = "inside", name = "Inside Job", noun = "Inside Job", row = 5, ch = 5, model = "wand_r", art = false, len = 11, grip = "carved", aff = aff({ precision = 0.25, mischief = 0.25 }), temper = 0, turns = 5, needs = { brass = 1 }, maker = "Lucius Ffoulkes", shady = true, learn = { sold = 110 }, desc = "Signed inside, where nobody would look." },
+	{ id = "inside", name = "Inside Job", noun = "Inside Job", row = 5, ch = 5, model = "wand_r", art = false, len = 11, grip = "carved", aff = aff({ precision = 0.25, mischief = 0.25 }), temper = 0, turns = 5, needs = { brass = 1 }, maker = "Lucius Ffoulkes", learn = { sold = 110 }, desc = "Signed inside, where nobody would look." },
 	{ id = "master", name = "Our Masterwork", noun = "Masterwork", row = 6, ch = 6, model = "wand_j", art = true, len = 12, grip = "carved", aff = aff({ care = 0.12, power = 0.12, precision = 0.12, luck = 0.12, nature = 0.12, mischief = 0.12 }), temper = -0.05, turns = 6, needs = { brass = 1, moonwater = 1 }, learn = { job = "dragon" }, desc = "No maker's mark on the back. There is a space for yours." },
 }
 Items.pattern = {}
@@ -113,34 +110,18 @@ for _, p in Items.patterns do
 	Items.pattern[p.id] = p
 	local row, l = Items.patternRows[p.row], p.learn
 	p.finish, p.rowName = row.finish, row.name
-	p.how = if l.stage then "Move into the next kind of shop" elseif l.job then "Night job: " .. JOBNAME[l.job] elseif l.caught then `Catch {l.caught} of the Hushed` elseif l.fine then "Make your first Fine wand"
+	p.how = if l.stage then "Move into the next kind of shop" elseif l.job then "Night job: " .. JOBNAME[l.job] elseif l.duels then "Win a duel at your own counter" elseif l.fine then "Make your first Fine wand"
 		elseif l.sold == 1 then "Sell your first wand" elseif l.sold then `Sell {l.sold} wands` else "You have always known this one"
 end
 -- shop stages -----------------------------------------------------------------------------------------------
 Items.stages = {
-	{ id = 1, name = "Stool in the street", cost = 0, desc = "One stool, one knife, one bag of twigs.", unlocks = { "Look and talk" } },
-	{ id = 2, name = "Market cart", cost = 60, desc = "It has wheels. Two of them match.", unlocks = { "Check papers" } },
-	{ id = 3, name = "Tiny shop", cost = 260, desc = "A door of our own. Mind the third floorboard.", unlocks = { "Revealing lens", "Back-room workshop" } },
-	{ id = 4, name = "Proper wandshop", cost = 750, desc = "A window, a vault, and customers who wipe their feet.", unlocks = { "Truth candle", "Records book", "Vault" } },
-	{ id = 5, name = "Two floors", cost = 1700, desc = "Stairs! Nobody on Lantern Lane has stairs.", unlocks = { "Silver bell", "An assistant", "Fitting room" } },
+	{ id = 1, name = "Stool in the street", cost = 0, desc = "One stool, one knife, one bag of twigs.", unlocks = { "A light on the forest road" } },
+	{ id = 2, name = "Market cart", cost = 60, desc = "It has wheels. Two of them match.", unlocks = { "New faces in the queue", "The bridge at night" } },
+	{ id = 3, name = "Tiny shop", cost = 260, desc = "A door of our own. Mind the third floorboard.", unlocks = { "Neighbours", "Back-room workshop" } },
+	{ id = 4, name = "Proper wandshop", cost = 750, desc = "A window, a vault, and customers who wipe their feet.", unlocks = { "Vault", "Finer customers" } },
+	{ id = 5, name = "Two floors", cost = 1700, desc = "Stairs! Nobody on Lantern Lane has stairs.", unlocks = { "An assistant", "Fitting room" } },
 	{ id = 6, name = "Grand emporium", cost = 3600, desc = "Balconies, moving ladders and a dragon hung from the ceiling.", unlocks = { "The Emporium" } },
 }
--- examination tools: opened by shop stage
-Items.tools = {
-	{ id = "papers", name = "Ask for papers", stage = 2, prop = "ledger", patience = 0.08, desc = "Name, trade, address, seal and signature." },
-	{ id = "lens", name = "Revealing lens", stage = 3, prop = "mirror_tool", patience = 0.12, desc = "Shows what the light is being polite about." },
-	{ id = "candle", name = "Truth candle", stage = 4, prop = "truth_candle", patience = 0.12, desc = "Burns oddly near a lie. Also near draughts." },
-	{ id = "records", name = "Records book", stage = 4, prop = "records_book", patience = 0.09, desc = "Everyone who ever bought a wand on this lane." },
-	{ id = "bell", name = "Silver bell", stage = 5, prop = "silver_bell", patience = 0.12, desc = "Its note goes sour around the Hushed. And around dentists." },
-}
-function Items.toolsFor(stage: number): { string }
-	local r = {}
-	if not Items.anomalies then return r end
-	for _, t in Items.tools do
-		if stage >= t.stage then table.insert(r, t.id) end
-	end
-	return r
-end
 -- upgrades: effect = {key=amount}; core adds them up with Economy.effect(key) ------------------------------------
 Items.upgrades = {
 	{ id = "whetstone", name = "Proper whetstone", cost = 22, stage = 1, effect = { skill_carve = 0.07 }, desc = "The knife stops chewing and starts cutting. Easier carving." },
@@ -149,13 +130,13 @@ Items.upgrades = {
 	{ id = "cushion", name = "Velvet wand cushion", cost = 60, stage = 2, effect = { haggle = 0.25 }, desc = "The same twig, but on velvet. Customers haggle more kindly." },
 	{ id = "satchel", name = "Bottomless-ish satchel", cost = 75, stage = 2, effect = { bag = 2 }, desc = "Two more pockets at night. The third one bites." },
 	{ id = "lantern_oil", name = "Whale-free lantern oil", cost = 90, stage = 2, effect = { night = 60 }, desc = "One more minute before dawn." },
-	{ id = "loupe", name = "Clerk's loupe", cost = 150, stage = 3, effect = { loupe = 1 }, desc = "Reading papers no longer annoys anyone." },
+	{ id = "loupe", name = "Clerk's loupe", cost = 150, stage = 3, effect = { offer = 0.04 }, desc = "Customers may look at the joins up close. They pay for what they can see." },
 	{ id = "quilted_coat", name = "Quilted night coats", cost = 180, stage = 3, effect = { hp = 25 }, desc = "Padded against claws, branches and remarks." },
-	{ id = "cat_basket", name = "Basket for the cat", cost = 120, stage = 3, effect = { cat = 1 }, desc = "He has moved in. He hisses at people. He is sometimes right." },
+	{ id = "cat_basket", name = "Basket for the cat", cost = 120, stage = 3, effect = { cat = 1, patience = 0.1 }, desc = "He has moved in. People forget that they are waiting. So does he." },
 	{ id = "vault_lock", name = "Seven-lever vault lock", cost = 420, stage = 4, effect = { robbery = 0.7 }, desc = "Burglars get three levers in and lose heart." },
 	{ id = "owl_post", name = "Owl post box", cost = 480, stage = 4, effect = { orders = 1 }, desc = "Commissions come more often, and pay better." },
 	{ id = "window_display", name = "Window display", cost = 560, stage = 4, effect = { customers = 1, offer = 0.04 }, desc = "A stuffed heron holding your third-best wand." },
-	{ id = "brack_whistle", name = "Brack's second whistle", cost = 340, stage = 4, effect = { forgive = 1 }, desc = "Once a day she will pretend a false alarm was a drill." },
+	{ id = "brack_whistle", name = "Brack's second whistle", cost = 340, stage = 4, effect = { robbery = 0.2 }, desc = "One blast of it, and nobody on the Lane has thought about your till since." },
 	{ id = "assistant_training", name = "Lessons for the assistant", cost = 950, stage = 5, effect = { assistant = 1 }, desc = "Now holds the knife by the right end. Better wands each dawn." },
 	{ id = "treadle_lathe", name = "Treadle lathe", cost = 1200, stage = 5, effect = { skill_carve = 0.05, skill_core = 0.05, skill_bind = 0.05, skill_flick = 0.05 }, desc = "Steadier hands, by way of tired feet." },
 	{ id = "door_charms", name = "Iron door charms", cost = 1000, stage = 5, effect = { wards = 1 }, desc = "Curses slide off. Raiders arrive one fewer and already sneezing." },
@@ -194,7 +175,7 @@ local function index(list)
 	for _, e in list do r[e.id] = e end
 	return r
 end
-Items.rune, Items.handle, Items.upgrade, Items.supply, Items.tool = index(Items.runes), index(Items.handles), index(Items.upgrades), index(Items.supplies), index(Items.tools)
+Items.rune, Items.handle, Items.upgrade, Items.supply = index(Items.runes), index(Items.handles), index(Items.upgrades), index(Items.supplies)
 -- everything one wand uses up: {[matId]=n}; design = {wood, core, rune, pattern} (or the old handle)
 function Items.costOf(design): { [string]: number }
 	local r = {}
@@ -225,14 +206,14 @@ end
 function Items.patternProgress(p, flags): (number?, number?)
 	local l = p.learn
 	if l.sold then return math.min(flags.sold or 0, l.sold), l.sold end
-	if l.caught then return math.min(flags.caught or 0, l.caught), l.caught end
+	if l.duels then return math.min(flags.duels or 0, l.duels), l.duels end
 	return nil, nil
 end
 -- has the shop earned it? (art or not). A third try at a night job always finds it; two shops later it turns up by itself
 function Items.patternEarned(p, flags, stage: number): boolean
 	local l = p.learn
 	local job = l.job and (flags.missions or {})[l.job]
-	return next(l) == nil or p.ch <= stage - 2 or (l.stage ~= nil and stage >= l.stage) or (l.sold ~= nil and (flags.sold or 0) >= l.sold) or (l.caught ~= nil and (flags.caught or 0) >= l.caught)
+	return next(l) == nil or p.ch <= stage - 2 or (l.stage ~= nil and stage >= l.stage) or (l.sold ~= nil and (flags.sold or 0) >= l.sold) or (l.duels ~= nil and (flags.duels or 0) >= l.duels)
 		or (l.fine ~= nil and flags.fine == true) or (job ~= nil and ((job.n or 0) >= 1 or (job.tries or 0) >= 3))
 end
 return Items

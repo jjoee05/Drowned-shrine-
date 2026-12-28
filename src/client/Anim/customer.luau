@@ -4,6 +4,7 @@
 -- TELLS drawn here: NoShadow, Gloves, HiddenMark (hooked V on the back of the left hand; shows when the cuff rides up: offer, take, point, cuff tug), WrongEyes, WrongHands,
 --   StillChest (no breath, no sway), LateBlink (left lid lags), MothCloak, FrostBreath, SmellSmoke, BurntFootprints. (NoReflection, HumBell, CandleBlue are the tools' business.)
 local Human = require("./_human")
+require("./_acts") -- how the light and the road show on people (cast)
 local V3, CF, ANG = Vector3.new, CFrame.new, CFrame.Angles
 local sin, cos, max, min, pi = math.sin, math.cos, math.max, math.min, math.pi
 local UP = Vector3.new(0, 1, 0)

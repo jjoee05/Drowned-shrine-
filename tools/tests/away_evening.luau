@@ -179,9 +179,9 @@ local function bells(device, w, h)
 		end
 	end
 end
--- saying no: refuse, and call the watch
+-- saying no
 local function noes(device, w, h)
-	for _, k in { { "Refuse", "Refuse" }, { "Guards", "CallGuards" } } do
+	for _, k in { { "Refuse", "Refuse" } } do
 		local W = Stub.new({ w = w, h = h, device = device })
 		W.UI = scenes.boot(W, { phase = "Day", players = { ["1"] = WANTS.jo }, day = 3, stage = 3, chapter = 3, coins = 90, rep = 50, materials = {}, wands = scenes.wands, upgrades = {}, flags = {}, records = {}, crafting = {}, customersLeft = 0, customer = scenes.customer({}) })
 		W.step(0.5) W.fire("Open", "Customer", {}) W.step(1.2)

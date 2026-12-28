@@ -28,7 +28,7 @@ gone = {}
 for n in string.gmatch(string.match(read("src/client/init.client.luau"), "local names = (%b{})"), '"(%w+)"') do if not has("src/client/" .. n) then gone[n] = true end end
 fault("client modules on the boot list that do not exist", next(gone) ~= nil, table.concat(sorted(gone), " "))
 gone = {}
-for _, n in { "Ask", "UseTool", "OfferWand", "HaggleMove", "Refuse", "CallGuards", "CraftStart", "BuyUpgrade", "ChooseJob", "ReadyUp", "EquipWand" } do
+for _, n in { "Ask", "OfferWand", "HaggleMove", "Refuse", "CraftStart", "BuyUpgrade", "ChooseJob", "ReadyUp", "EquipWand" } do
 	local hit = false
 	for _, src in client do if string.find(src, 'send%("' .. n .. '"') then hit = true end end
 	if not hit then gone[n] = true end

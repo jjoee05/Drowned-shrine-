@@ -1,9 +1,8 @@
 --!strict
 -- THE CROOKWICK CANDLE (pure). Owner: writer.
--- Newspaper.issue(day, chapter, opts?) -> { number, date, price, headline, lead, articles = { {title, text}, {title, text} }, ad, weather, hint, sign, clue? }
---   opts = { sign? = force a hint about this sign (cold|quiet|absent|ash|false), event? = key of Newspaper.special (e.g. "raid"), rng? }
---   sign = the Mark of the Hushed that today's hint is about: core should favour that sign for today's Hushed customers, so the paper is worth reading.
--- Newspaper.days = 40+ written issues (used by day number, wraps round after the last), Newspaper.hints = { {chapter, sign, text} }, Newspaper.special[event] = {headline, lead}
+-- Newspaper.issue(day, chapter, opts?) -> { number, date, price, headline, lead, articles = { {title, text}, {title, text} }, ad, weather, hint }
+--   opts = { event? = key of Newspaper.special (e.g. "raid"), rng?, duel? = "won"|"lost"|"paid" (last night's news) }
+-- Newspaper.days = 40+ written issues (used by day number, wraps round after the last), Newspaper.hints = { {chapter, text} }, Newspaper.special[event] = {headline, lead}
 local Papers = require("./Papers")
 local Util = require("./Util")
 local Newspaper = {}
@@ -17,7 +16,7 @@ Newspaper.days = {
 	{ headline = "DEPUTY MAYOR SICK ON CARPET", lead = "Official sources call it 'a statement'.", articles = { { title = "Thirteen Lamps", text = "A reader asks why the lamps over the old wandshops are never lit. They have been tried. They don't take." }, { title = "Moths", text = "Bad this year. Round holes in your cloak are moths. We mention it because people have been unkind." } }, ad = "PIES. You know where.", weather = "Frost on the hill. Frost thinking about it here." },
 	{ headline = "MAN HEARS NOTHING", lead = "Mr J. Rumbold woke at three to 'no sound at all, right outside the window'. He shut the window. It helped.", articles = { { title = "Wedding", text = "Miss Yapp to Mr Onions. She will be keeping Yapp." }, { title = "Pond Level", text = "Up one duck." } }, ad = "ROOM TO LET. Quiet. Too quiet. Will throw in a clock.", weather = "Still. Very still. Stop it." },
 	{ headline = "SOUP KITCHEN ON FIRE", lead = "Soup described as 'much improved'. If anybody smells of smoke today, ask them what soup.", articles = { { title = "Handwriting Prize", text = "Nothing this year came near the winning hand of 296, which was signed only with a V. The judges still talk about the tail on it." }, { title = "Bee News", text = "They know what they did." } }, ad = "HAT, wide, wanted for a friend whose friend sat on his. Apply A.W., before dusk.", weather = "Smoke, clearing to soup." },
-	{ headline = "CONSTABLE ARRESTS SCARECROW", lead = "It would not answer her questions. It has been released with an apology and a scarf.", articles = { { title = "A Reminder From The Watch", text = "'One odd thing is a person. I have arrested several persons and I was very embarrassed. TWO, please.' M. Brack." }, { title = "Tallow Street", text = "Residents say the pigeons are 'getting organised'." } }, ad = "TEETH, assorted. No time-wasters.", weather = "Wind. Hold your hat, or somebody's." },
+	{ headline = "CONSTABLE ARRESTS SCARECROW", lead = "It would not answer her questions. It has been released with an apology and a scarf.", articles = { { title = "A Reminder From The Watch", text = "'I have arrested several persons this month and I was very embarrassed. Please stand still when I shout.'" }, { title = "Tallow Street", text = "Residents say the pigeons are 'getting organised'." } }, ad = "TEETH, assorted. No time-wasters.", weather = "Wind. Hold your hat, or somebody's." },
 	{ headline = "NEW BELL FOR ST BRIDE'S? NO.", lead = "The church is under forty feet of water, the committee was reminded, again.", articles = { { title = "Bridge News", text = "Grumbold is said to have a new riddle. Travellers should allow an extra hour." }, { title = "Thank You", text = "To whoever left the turnips. Please stop." } }, ad = "BOOTS, one pair, walked home without owner. Reward for owner.", weather = "Wet at St Bride's." },
 	{ headline = "TREE SEEN AT CROSSROADS", lead = "It was not there on Monday. Witnesses say it 'looked lost'.", articles = { { title = "Registry Hours", text = "Mornings, never Wednesdays. Anybody who says they were stamped on a Wednesday was stamped by somebody else." }, { title = "Cheese Rolls Away", text = "It is thought to have got as far as the bridge, and to be happy." } }, ad = "LOST: tree. Answers to nothing. Apply Oakhanger.", weather = "Leaves, then leaves again." },
 	{ headline = "DEPUTY MAYOR HAS KITTENS", lead = "He was a tom until this morning. The minutes have been corrected.", articles = { { title = "An Appeal", text = "If you crossed the bridge on the Quiet Night, the bridge would like a word. It says it isn't cross." }, { title = "Bun Shortage", text = "There were two buns. There is a shortage of the other one." } }, ad = "PRAM wanted, large. Town Hall.", weather = "Mild, with purring." },
@@ -31,7 +30,7 @@ Newspaper.days = {
 	{ headline = "TOWN CLOCK STRIKES THIRTEEN", lead = "It has never done that before. It did it very gently.", articles = { { title = "Baby", text = "To the Shufflebottoms, a ninth. They are 'surprised'." }, { title = "Nerves", text = "People being looked at hold their breath, drop things and laugh too much. The apothecary calls it 'being people'." } }, ad = "CLOCK OIL. Any. Quickly.", weather = "The usual, one hour later." },
 	{ headline = "SINGING HEARD UNDER WATER", lead = "Bargees at St Bride's report a tune. 'Not a good one,' says bargee, 'but you could tell she meant it.'", articles = { { title = "Pies", text = "Mrs Pobjoy is baking at night and will not say why." }, { title = "Turnips", text = "Again. We know it's you, Mr Grubb." } }, ad = "EARPLUGS, second-hand. No.", weather = "Ripples." },
 	{ headline = "LIGHT SEEN ON TALLOW STREET", lead = "One window of the old Guildhall, a little before six. 'Grey,' says our witness, 'if you can have a grey light.'", articles = { { title = "Sheep", text = "The one from the coach has taken a room." }, { title = "Whist", text = "Mrs Gathercole won. Mrs Gathercole always wins. Mrs Gathercole will be searched next week." } }, ad = "PEN NIB, silver, very fine. FOUND, Tallow Street. Cold to hold.", weather = "Freezing at about six. Then normal." },
-	{ headline = "BUCKET SHORTAGE", lead = "A large woman has bought every bucket in town. She would not say what for. She winked.", articles = { { title = "Draughts", text = "A candle leans for a draught as well as for a liar. Shut the door, light it again, and then be rude." }, { title = "Mountain", text = "Smoking. The mountain has been asked to do it outside." } }, ad = "BUCKETS wanted. Desperate.", weather = "Hot from the north, and it smells of pennies." },
+	{ headline = "BUCKET SHORTAGE", lead = "A large woman has bought every bucket in town. She would not say what for. She winked.", articles = { { title = "Draughts", text = "A candle leans for a draught, and not for a ghost. Shut the door, light it again, and go to bed." }, { title = "Mountain", text = "Smoking. The mountain has been asked to do it outside." } }, ad = "BUCKETS wanted. Desperate.", weather = "Hot from the north, and it smells of pennies." },
 	{ headline = "CROWS LEAVE", lead = "All of them, about teatime, in a line. The one at the back looked round.", articles = { { title = "Deputy Mayor", text = "Has passed her first law. It is about fish." }, { title = "Lost Property", text = "One shadow, gentleman's, long. Will the owner please come in. We would rather not keep it overnight." } }, ad = "CROW'S NEST, vacant.", weather = "No birds. Otherwise pleasant." },
 	{ headline = "MAN MARRIES HAT", lead = "'It was always there for me,' says groom. The hat was unavailable.", articles = { { title = "Bridge", text = "Grumbold has asked the Candle to print that he had a nice week. He had a nice week." }, { title = "School", text = "The infants have learned to count to thirteen. They stop there. Nobody taught them to stop there." } }, ad = "VEIL. Brim to fit.", weather = "Confetti, light." },
 	{ headline = "STATUE UNVEILED", lead = "It was veiled again directly.", articles = { { title = "Coal", text = "Dearer. Everybody is burning a bit more, and nobody likes to say why." }, { title = "Family Names", text = "There are four Hester Mossops in this town and they are all somebody's granddaughter. An old name in an old book proves only that." } }, ad = "PEDESTAL. Would suit cat.", weather = "Draughts." },
@@ -51,45 +50,37 @@ Newspaper.days = {
 	{ headline = "NEWSPAPER GIRL RIGHT ABOUT EVERYTHING", lead = "Says newspaper girl.", articles = { { title = "Bridge", text = "Grumbold's jam count: fourteen. His friend count: he says it's rude to count." }, { title = "Correction", text = "Yesterday was not Wednesday. We were as surprised as you." } }, ad = "PAPER ROUND. Would suit anyone but a pigeon.", weather = "Yes." },
 } :: { any }
 Newspaper.hints = {
-	{ chapter = 1, sign = "cold", text = "A neighbour reports a visitor whose breath smoked beside a lit stove. Out of doors, that's weather. Beside a stove, it isn't." },
-	{ chapter = 1, sign = "quiet", text = "Mrs Mumby had a caller she never heard on the gravel. She had that gravel put down specially." },
-	{ chapter = 1, sign = "absent", text = "A child on Fish Steps clapped at a stranger. He did flinch, says the child, 'but I'd gone in by then'." },
-	{ chapter = 1, sign = "ash", text = "If a person smells of smoke, ask yourself which kind. Pipe is a habit. House is a history." },
-	{ chapter = 1, sign = "false", text = "A ploughman with hands like a pianist was seen buying lunch. The ploughs of this town deserve better." },
-	{ chapter = 2, sign = "cold", text = "Shopkeepers: some coins taken yesterday had stuck to the till. It was frost. Note who keeps their gloves on." },
-	{ chapter = 2, sign = "cold", text = "A man at the tea stall would not take a cup because it would 'only go cold'. It was boiling. Offer people tea." },
-	{ chapter = 2, sign = "quiet", text = "Watch a stranger's coat buttons, says the choirmaster. In and out is a person. Give them a full minute; some are only nervous." },
-	{ chapter = 2, sign = "quiet", text = "Shout at the wall opposite and it shouts back. If it won't shout back for your visitor, wonder why." },
-	{ chapter = 2, sign = "absent", text = "The lamplighter advises looking at the ground in front of people. Not at noon, and not in fog. Then it means something." },
-	{ chapter = 2, sign = "absent", text = "Try two questions, one after the other. Some visitors this week are running one behind." },
-	{ chapter = 2, sign = "ash", text = "There are scorch marks by the pump, in the shape of boots. Soot brushes off. These did not." },
-	{ chapter = 2, sign = "false", text = "The Registrar reminds readers that the town seal has SIX lanterns. Count them." },
-	{ chapter = 2, sign = "false", text = "February has never had thirty days. Somebody's stationery thinks otherwise." },
-	{ chapter = 2, sign = "false", text = "Ask where they've come from, and THEN ask for the papers. In that order. Somebody has to remember which town they are." },
-	{ chapter = 3, sign = "cold", text = "The optician says a lens should not frost over from the far side. From your side, he says, that's just you." },
-	{ chapter = 3, sign = "quiet", text = "Nobody was issued papers in 297, says Hester Quill. The registry never opened. She has checked the dust." },
-	{ chapter = 3, sign = "absent", text = "A visitor left the line for age quite blank. Vain people at least cross something out." },
-	{ chapter = 3, sign = "ash", text = "Moth holes are round. Spark holes have a black edge. The tailor says he can tell, and now so can you." },
-	{ chapter = 3, sign = "false", text = "Odo Plumb retired in 309 and is very happy with his sister. He has signed nothing since but a birthday card." },
-	{ chapter = 3, sign = "false", text = "A small inked V under the collar is not a laundry mark. Laundry marks have a number." },
-	{ chapter = 4, sign = "cold", text = "If your candle goes small and blue, move it away from your visitor. Or move your visitor." },
-	{ chapter = 4, sign = "quiet", text = "A flame that stands dead still in a draughty shop is not good manners. It's fright." },
-	{ chapter = 4, sign = "absent", text = "Old ledgers are worth a look. A face on Fish Steps was in one from 284, and is still thirty." },
-	{ chapter = 4, sign = "ash", text = "A flame leaned to a gentleman on the coach like a dog that knows him. He got off at Lantern Lane." },
-	{ chapter = 4, sign = "false", text = "The Guild's eight-lamp seal has turned up on somebody's papers. That stamp ought to be in a drawer in an empty house." },
-	{ chapter = 4, sign = "false", text = "CW, SM, OH, HT. If the letters on the paper don't match the town, ask which of them is lost." },
-	{ chapter = 5, sign = "cold", text = "A bell rung near a certain lodger sounds as if it's under ice. His landlady has asked for a deposit." },
-	{ chapter = 5, sign = "quiet", text = "If a bell swings and says nothing, take two steps back and ring it again. If it works then, keep walking." },
-	{ chapter = 5, sign = "absent", text = "One ring, two notes, says the vicar. He looked behind his visitor. Nobody. He would rather there had been." },
-	{ chapter = 5, sign = "ash", text = "Silver should not get warm by itself. Check it wasn't in the sun. Then put it down." },
-	{ chapter = 5, sign = "false", text = "Say your own name to a silver bell. Lovely, isn't it? Now ask somebody else to." },
-	{ chapter = 6, sign = "cold", text = "They are getting better at it. Look for the small thing: a glove left on, a cup not taken." },
-	{ chapter = 6, sign = "quiet", text = "They are getting better at it. One has learned to shuffle its feet. It shuffles a little too evenly." },
-	{ chapter = 6, sign = "absent", text = "They are getting better at it. The blink is nearly on time now. Nearly." },
-	{ chapter = 6, sign = "ash", text = "They are getting better at it. Lavender water, a great deal of it, and under the lavender, a house." },
-	{ chapter = 6, sign = "false", text = "They are getting better at it. Such tidy papers. Real people's papers have been sat on." },
+	{ chapter = 1, text = "Oak hits hardest, if you like that in a wand. Ash is gentler, and never argues." },
+	{ chapter = 1, text = "For small careful work, ask for birch or ash. For frightening geese, ask for anything with a whisker in it." },
+	{ chapter = 1, text = "An owl's feather costs an evening under an oak. It makes a wand look before it leaps." },
+	{ chapter = 1, text = "Carve slowly. A knife in a hurry can be heard from this office." },
+	{ chapter = 1, text = "The lamplighter says that a trimmed wick keeps a queue in better temper than any teapot." },
+	{ chapter = 1, text = "A person who buys one good wand tells six people. A person who buys a bad one tells the pump." },
+	{ chapter = 2, text = "Willow bends to everybody. Midwives swear by it, and at it." },
+	{ chapter = 2, text = "A troll will part with a whisker for plum jam. A whisker that was given is lucky. One that was snipped is only strong." },
+	{ chapter = 2, text = "Two pairs of hands make a better wand than one. Four make a better story." },
+	{ chapter = 2, text = "Travellers report a gentleman in black on the forest road, saying good evening to lamps. The lamps do not say it back." },
+	{ chapter = 2, text = "If you lose your light, throw a spell at a lantern. The editor has tried it. The editor would like to apologise to the curate." },
+	{ chapter = 2, text = "Meek wands for the sick, wild ones for the show. Get that the wrong way round and we shall be printing it." },
+	{ chapter = 3, text = "Unicorn hair, if it is GIVEN, hums to the poorly. If it is cut, it knows." },
+	{ chapter = 3, text = "Yew has opinions. Sell it to people who have some of their own." },
+	{ chapter = 3, text = "Moonwater takes the wildness out of almost anything. This paper has asked for a bucket." },
+	{ chapter = 3, text = "Heartwood is still warm when you cut it. Do not leave it alone with the walking sticks." },
+	{ chapter = 3, text = "The best price comes on the second word, not the first. Ask any fishwife. You will not have to ask." },
+	{ chapter = 4, text = "Serpent scale is for the exact. It never dries. Neither will your sleeve." },
+	{ chapter = 4, text = "A sharp customer turns a wand over to look for the bad side. Leave there to be none." },
+	{ chapter = 4, text = "Brass on the handle adds weight, dignity and a small dent in the table." },
+	{ chapter = 4, text = "Mr Crake was seen at the milestone, counting on his gloves. He got to two." },
+	{ chapter = 5, text = "Stormpine and a steady hand. One without the other has been tried, and we are sorry about the vestry." },
+	{ chapter = 5, text = "Phoenix plume makes a wand that is kind and lucky. So does having a phoenix to supper." },
+	{ chapter = 5, text = "There is always somebody who wants the worst wand in the shop. Be nice to him. He may be somebody." },
+	{ chapter = 6, text = "A dragon's heartstring, given, is as strong as one that was taken, and will let you sleep." },
+	{ chapter = 6, text = "Leave a lamp on. It has been in every issue of this paper since the first, and nobody has asked us why." },
 } :: { any }
 Newspaper.special = {
+	duel_won = { headline = "CRAKE BEATEN. LAMPS BACK ON", lead = "He bowed. He was seen to BOW. The wandshop has asked us to say that it was nothing. It was not nothing. Our reporter was in the ditch and saw it all." },
+	duel_lost = { headline = "ROAD DARK FOR AN HOUR", lead = "A gentleman has left the wandshop with a wand he did not pay for. The shop is open. The lantern is lit. This paper thinks that is the front page, actually." },
+	duel_paid = { headline = "DARK GENTLEMAN PAID TO LEAVE", lead = "'Cheaper than a window,' says a customer. The lamps came back on at once. They looked embarrassed." },
 	robbery = { headline = "WANDSHOP ROBBED", lead = "Lock opened, till emptied, teapot untouched. The thief had a wand. Readers may wonder where a person gets a wand." },
 	curse = { headline = "WANDSHOP CURSED", lead = "It is said to be a mild one. The doorknob hummed at our reporter. It knew the tune." },
 	raid = { headline = "WANDSHOP RAIDED", lead = "Doors broken, nerves broken, teapot survives." },
@@ -97,16 +88,14 @@ Newspaper.special = {
 function Newspaper.issue(day: number, chapter: number, opts: any?)
 	local o = opts or {}
 	local d = Newspaper.days[(day - 1) % #Newspaper.days + 1]
-	local pool: { any }, any: { any } = {}, {}
+	local pool: { any } = {}
 	for _, h: any in Newspaper.hints do
 		if h.chapter <= chapter and h.chapter >= math.min(chapter - 2, 4) and (chapter == 1 or h.chapter > 1) then -- old advice goes stale
-			table.insert(any, h)
-			if not o.sign or h.sign == o.sign then table.insert(pool, h) end
+			table.insert(pool, h)
 		end
 	end
-	if #pool == 0 then pool = any end
 	local h: any = if o.rng then Util.pick(o.rng, pool) else pool[(day * 7) % #pool + 1]
-	local s = o.event and Newspaper.special[o.event]
-	return { number = 5470 + day, date = Papers.today(day).text, price = "One penny", headline = s and s.headline or d.headline, lead = s and s.lead or d.lead, articles = d.articles, ad = d.ad, weather = (d :: any).weather or "Changeable, like everyone.", hint = h.text, sign = h.sign, clue = h.clue }
+	local s = (o.event and Newspaper.special[o.event]) or (o.duel and Newspaper.special["duel_" .. o.duel])
+	return { number = 5470 + day, date = Papers.today(day).text, price = "One penny", headline = s and s.headline or d.headline, lead = s and s.lead or d.lead, articles = d.articles, ad = d.ad, weather = (d :: any).weather or "Changeable, like everyone.", hint = h.text }
 end
 return Newspaper

@@ -43,33 +43,6 @@ for _, list in { Items.woods, Items.cores } do
 	end
 end
 print(string.format("  %d patterns, %d shapes exist, %d need art; every vanished wandmaker has one", #P, #P - new, new))
--- the wrong hands: each wand reads one Mark that exists in Clues, and every Mark can be read early
-local Clues = require("../../src/shared/Story/Clues")
-local MARK, first, wanted = { Cold = "cold", Quiet = "quiet", Absence = "absent", Ash = "ash", Lie = "false" }, {}, 0
-for _, p in P do
-	local star, mark, rest = string.match(doc, "\n| " .. string.gsub(p.name, "%p", "%%%0") .. "( ?[^|]*)| ([%a ]+) |([^\n]+)")
-	check(mark, p.name .. ": no line about the wrong hands")
-	if mark then
-		check(mark == "all five" or Clues.signs[MARK[mark]], p.name .. ": no such Mark: " .. mark)
-		check(select(2, string.gsub(rest, "|", "")) == 4, p.name .. ": the line needs wrong hands, honest hand, order, cost")
-		if MARK[mark] then first[mark] = math.min(first[mark] or 9, p.ch) end
-		if string.find(star, "◆", 1, true) then wanted += 1 end
-	end
-end
-for m, sign in MARK do
-	check((first[m] or 9) <= 2, m .. " cannot be read before shop 3")
-	local has = false
-	for _, c in Clues.list do has = has or (c.channel == "wandtest" and c.sign == sign) end
-	check(has, m .. " has no test-flick clue in the game")
-end
-check(wanted == 5, "five shapes the Hushed prefer, have " .. wanted)
-local odds = {}
-for st = 2, 6 do
-	local g, w = Balance.stage[st].guilty, Balance.wish
-	table.insert(odds, math.floor(100 * g * w.shadyHushed / (g * w.shadyHushed + (1 - g) * w.shady) + 0.5))
-end
-print("  a marked order means Hushed in " .. table.concat(odds, ", ") .. "% of cases (shops 2 to 6)")
-for _, o in odds do check(o >= 35 and o <= 55, "an order should be a hint, never proof") end
 -- 2 when they arrive -----------------------------------------------------------------------------------------------
 print("2 when they arrive (day learned, middle of 200 games)")
 local JOBS = Balance.jobs
@@ -77,18 +50,18 @@ local function game(cal, luck, catches, seed)
 	local s = seed * 48271 % 2147483647
 	local function rnd() s = s * 48271 % 2147483647 return s / 2147483647 end
 	for _ = 1, 5 do rnd() end
-	local days, sold, caught, jobs, tries = {}, 0, 0, {}, {}
+	local days, sold, duels, jobs, tries = {}, 0, 0, {}, {}
 	for day = 1, 80 do
 		local st = 1
 		for i, d in cal do if day >= d then st = i end end
 		sold += SOLD[st]
-		caught += CAUGHT[st] * catches
+		duels += 0.09 * catches -- Crake comes about once in eight days, and is beaten more often than not
 		local tonight = nil
 		for _, id in JOBS.order do if JOBS.chapter[id] <= st and not jobs[id] then tonight = id end end
 		for _, p in P do
 			if not days[p.id] then
 				local l = p.learn
-				local got = next(l) == nil or (l.stage and st >= l.stage) or (l.sold and sold >= l.sold) or (l.caught and caught >= l.caught) or (l.job and jobs[l.job]) or (l.fine and st >= 3 and rnd() < 0.3 * luck)
+				local got = next(l) == nil or (l.stage and st >= l.stage) or (l.sold and sold >= l.sold) or (l.duels and duels >= l.duels) or (l.job and jobs[l.job]) or (l.fine and st >= 3 and rnd() < 0.3 * luck)
 				if got or p.ch <= st - 2 then days[p.id] = day end -- two shops later a missed one turns up by itself
 			end
 		end
