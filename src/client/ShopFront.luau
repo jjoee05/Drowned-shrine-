@@ -2,7 +2,8 @@
 -- THE SHOPFRONT, alive. Owner: front (row SHOP). Rules: Shared/ShopHours. Parts: world/lib/shop_front.luau (F.tiny) and every LitWindow in the street.
 -- Reads phase and stage from ClientState and moves this player's copy of the parts: the door opens for whoever comes near and stands open by day, the sign turns, the shutters go up and
 -- come down, windows and lamps follow the hour, the loose magic drifts, and the first time the shop is ours (stage 2 to 3) the whole building wakes, once somebody is in the street to see it.
---   ShopFront.changed:Connect(fn(what))   "door_open" "door_shut" "open" "closed" "waking" "awake"     (for tips, camera, music)
+-- Upgrades that show outside: a ShopToggle group with Key "Up_<upgrade id>" appears when State.upgrades has that id, and is set down with a bump if it was bought just now.
+--   ShopFront.changed:Connect(fn(what))   "bought"  "door_open" "door_shut" "open" "closed" "waking" "awake"     (for tips, camera, music)
 --   ShopFront.wakeNow()                   play the waking again
 -- Looks only: nothing here collides or decides anything, so players cannot get stuck and clients cannot disagree about the game.
 local RS = game:GetService("ReplicatedStorage")
@@ -98,6 +99,43 @@ local function light(k)
 		end
 	end
 end
+local function moveAll(list, cfs) workspace:BulkMoveTo(list, cfs, Enum.BulkMoveMode.FireCFrameChanged) end
+-- what was bought stands there; a new thing drops the last hand's width and settles
+local function upgrades(dt)
+	local have = ClientState.data.upgrades or {}
+	for key, t in shop.toggles do
+		if string.sub(key, 1, 3) == "Up_" then
+			local id = string.sub(key, 4)
+			local on = have[id] and true or false
+			if on and not t.on and S.had and not S.had[id] then
+				t.drop, t.v = 1, 0
+				if not t.rest then
+					t.list, t.rest, t.cfs = parts(t.g), {}, {}
+					for i, p in t.list do t.rest[i] = p.CFrame end
+				end
+			end
+			setToggle(t, on)
+			if t.drop then
+				t.v -= 26 * math.min(dt, 0.05)
+				t.drop += t.v * math.min(dt, 0.05)
+				if t.drop <= 0 then
+					if not t.hit then
+						t.hit = true
+						sound("step_wood", t.rest[1].Position, 0.7, 1)
+						ShopFront.changed:Fire("bought")
+					end
+					t.drop, t.v = 0, -t.v * 0.3
+				end
+				local lift = CF(0, t.drop, 0)
+				for i in t.list do t.cfs[i] = lift * t.rest[i] end
+				moveAll(t.list, t.cfs)
+				if t.hit and t.drop == 0 and t.v < 0.6 then t.drop, t.hit = nil, nil end
+			end
+		end
+	end
+	if not S.had and ClientState.data.phase ~= "Title" then S.had = {} end
+	if S.had then for id, v in have do if v then S.had[id] = true end end end
+end
 local function near(pos, r)
 	for _, p in PlayersS:GetPlayers() do
 		local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
@@ -105,7 +143,6 @@ local function near(pos, r)
 	end
 	return false
 end
-local function moveAll(list, cfs) workspace:BulkMoveTo(list, cfs, Enum.BulkMoveMode.FireCFrameChanged) end
 -- maps come and go, and their pieces arrive over a few frames: bind again whenever the number of pieces has changed
 local function look()
 	for _, name in { "Street", "Shop1", "Shop2", "Shop3", "Shop4", "Shop5", "Shop6" } do
@@ -154,6 +191,7 @@ function ShopFront.step(dt)
 	S.slow -= dt
 	local tick = S.slow <= 0
 	if tick then S.slow = 0.1 end
+	if b then upgrades(dt) end
 	if not (b and b.ours) then if tick then light(nil) end return end
 	local eye = workspace.CurrentCamera and workspace.CurrentCamera.CFrame.Position or b.door.hinge.Position
 	local close = (eye - b.door.hinge.Position).Magnitude < 150

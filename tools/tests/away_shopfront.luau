@@ -58,6 +58,24 @@ local function shown(key) local g = shop3:FindFirstChild("Toggle_" .. key, true)
 run(2)
 check(#warned == 0, "first warning: " .. tostring(warned[1]))
 check(#events == 0, "stage 2 is quiet: " .. table.concat(events, " "))
+-- the sandwich board: hidden, bought in the street with a drop, still there in the next shop and after a rejoin
+local function boardOf(m) local g = m:FindFirstChild("Toggle_Up_sandwich_board", true) local l = {} for _, d in g:GetDescendants() do if d:IsA("BasePart") then table.insert(l, d) end end return l end
+local bp = boardOf(shop2)[1]
+local bpAt = bp.CFrame.Position
+check(bp.Transparency == 1 and not bp.CanCollide, "board hidden until bought")
+set({ upgrades = { sandwich_board = true } }) run(0.1)
+check(bp.Transparency < 0.5 and bp.CFrame.Position.Y > bpAt.Y + 0.3, "board appears above the pavement")
+run(3)
+check((bp.CFrame.Position - bpAt).Magnitude < 0.02 and events[1] == "bought", "and settles where it was built: " .. (bp.CFrame.Position - bpAt).Magnitude)
+do
+	local plan = require("../../world/lib/shop_plan")
+	for _, m in { shop2, build("Shop1") } do
+		local lo, hi
+		for _, p in boardOf(m) do local q = p.CFrame.Position lo = lo and R.Vector3.new(math.min(lo.X, q.X), 0, math.min(lo.Z, q.Z)) or q hi = hi and R.Vector3.new(math.max(hi.X, q.X), 0, math.max(hi.Z, q.Z)) or q end
+		for name, k in plan[m.Name] do if k[2] < 1 then local dx, dz = math.max(lo.X - k[1], k[1] - hi.X, 0), math.max(lo.Z - k[3], k[3] - hi.Z, 0) check(math.sqrt(dx * dx + dz * dz) > 2, m.Name .. " board stands on " .. name) end end
+	end
+end
+events[1] = nil
 -- the shop is bought at closing time and opens as stage 3
 set({ phase = "Closing" }) run(1)
 children.Shop2, children.Shop3 = nil, shop3
@@ -70,6 +88,7 @@ cam.CFrame = R.CFrame.new(0, 6, -24) run(2)
 check(table.find(events, "waking") ~= nil and blossom.Transparency > 0.9, "wakes from the ground up")
 run(9)
 check(table.find(events, "awake") ~= nil and blossom.Transparency < 0.05, "blossom is out at the end")
+check(boardOf(shop3)[1].Transparency < 0.5 and not table.find(events, "bought"), "the board moved house without dropping again")
 -- a day
 local door = shop3:FindFirstChild("FrontDoor", true)
 local leaf

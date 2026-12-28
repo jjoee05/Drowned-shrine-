@@ -131,7 +131,14 @@ local function sparks(kit, cf, size, color, rate, life, fall)
 		Size = rx.NumberSequence.new({ key(0, 0.05), key(0.2, 0.32), key(1, 0.05) }), Transparency = rx.NumberSequence.new({ key(0, 1), key(0.15, 0.1), key(0.8, 0.3), key(1, 1) }),
 	}, size)
 end
+-- bought in the catalogue and seen from the street. Built hidden, as ShopToggle groups with Key "Up_<Items.upgrades id>"; client/ShopFront shows what has been bought. Nothing in them collides.
+local function bought(kit)
+	local name = kit.model.Name
+	local at = name == "Shop1" and { 12.6, -6.2, -14 } or name == "Shop2" and { -13.2, -4.4, 12 } or { -13, -5.6, 14 } -- clear of every marker in lib/shop_plan.luau
+	S.toggle(kit, "Up_sandwich_board", false, function() kit:prop("front_board", kit.CF(at[1], 0, at[2]) * kit.A(0, at[3], 0)) end)
+end
 function F.tiny(kit, boarded)
+	bought(kit)
 	local V, CF, A = kit.V, kit.CF, kit.A
 	local O = CF(0, 0, 0)
 	local stage2 = kit.model.Name == "Shop2" -- the cart's workbench and barrel stand where the crystals grow
