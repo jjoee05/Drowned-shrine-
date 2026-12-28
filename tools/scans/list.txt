@@ -40,3 +40,5 @@ textures-stone-2 mossy_rock 1k
 textures-stone cobblestone_floor_04 1k
 textures-stone-3 rock_surface 1k
 textures-metal rust_coarse_01 1k
+models-furniture painted_wooden_bench 1k
+models-decor-and-art planter_pot_clay 1k

@@ -1,6 +1,6 @@
 // REAL THINGS: objects that are scans of real objects (CC0, Poly Haven), and the few that cannot be had as a scan, modelled with true relief and dressed in photographs. Owner: old PM chat.
 // Jamie, 28 Dec 19:26: "care for the objects like the rope and all of those with that same amount of detail, making them hyper realistic. And then the sign post and everything".
-//   real_crate real_barrel real_bucket real_firepit real_axe real_lantern real_stool real_pot real_basket     scans: tools/scans/props.mjs → art/scans/p_*.bin, sheets wild_kit_a|b|c
+//   real_crate real_barrel real_bucket real_firepit real_axe real_lantern real_stool real_pot real_basket real_seat (a painted street bench, 5.8 long) real_flowerpot     scans: tools/scans/props.mjs → art/scans/p_*.bin, sheets wild_kit_a|b|c
 //   real_rope        a hank of three-strand rope: every strand is in the mesh, the grooves between them are dark, the fibre is a photograph of jute
 //   real_signpost    a hewn post, cracked and weathered grey, four finger boards split at the nails (arms at y 7.6 6.4 5.2 4, yaw 20 -35 100 200: the same places as `signpost`)
 //   real_sack        a full jute sack tied at the neck. real_cloth: washing on a line (hangs down from the origin, 1 wide, 1 long; colour slot `cloth`)
@@ -28,14 +28,14 @@ class Bag{constructor(skin){this.skin=skin;this.P=[];this.N=[];this.U=[];this.C=
   for(let i=0;i<q.length;i+=3)this.tri(q[i],q[i+1],q[i+2]);return this}
  geo(){const g=new T.BufferGeometry();for(const[k,a,n]of[['position',this.P,3],['normal',this.N,3],['color',this.C,3],['uv',this.U,2]])g.setAttribute(k,new T.Float32BufferAttribute(a,n));if(this.skin)g.userData.skin=this.skin;return g}}
 // a scanned thing, s studs to the metre, stood on the ground. `from` = the thing whose middle it shares (a lantern and its glass)
-const scan=(name,s,{from=name,skin=true,c}={})=>{const q=IX[name],o=IX[from],f=fs.readFileSync(D+'p_'+name+'.bin'),b=f.buffer.slice(f.byteOffset,f.byteOffset+f.length),v=new Float32Array(b,0,q.v*8),ix=new Uint16Array(b,q.v*32,q.i),B=new Bag(skin?q.sheet:null),cx=(o.lo[0]+o.hi[0])/2,cz=(o.lo[2]+o.hi[2])/2,y0=o.lo[1],pt=[];
- for(let i=0;i<v.length;i+=8){const p=V((v[i]-cx)*s,(v[i+1]-y0)*s,(v[i+2]-cz)*s),n=V(v[i+3],v[i+4],v[i+5]);pt.push([p,n,v[i+6],v[i+7],c?c(p,n):lerp(.6,1,ss(0,.35,p.y))*lerp(.78,1,ss(-1,.1,n.y))])}
+const scan=(name,s,{from=name,skin=true,c,turn=false}={})=>{const q=IX[name],o=IX[from],f=fs.readFileSync(D+'p_'+name+'.bin'),b=f.buffer.slice(f.byteOffset,f.byteOffset+f.length),v=new Float32Array(b,0,q.v*8),ix=new Uint16Array(b,q.v*32,q.i),B=new Bag(skin?q.sheet:null),cx=(o.lo[0]+o.hi[0])/2,cz=(o.lo[2]+o.hi[2])/2,y0=o.lo[1],pt=[];
+ for(let i=0;i<v.length;i+=8){const p=V((v[i]-cx)*s,(v[i+1]-y0)*s,(v[i+2]-cz)*s),n=V(v[i+3],v[i+4],v[i+5]);if(turn){p.x=-p.x;p.z=-p.z;n.x=-n.x;n.z=-n.z}pt.push([p,n,v[i+6],v[i+7],c?c(p,n):lerp(.6,1,ss(0,.35,p.y))*lerp(.78,1,ss(-1,.1,n.y))])}
  for(let i=0;i<ix.length;i+=3)B.tri(pt[ix[i]],pt[ix[i+1]],pt[ix[i+2]]);return B};
 const tall=(name,s)=>(IX[name].hi[1]-IX[name].lo[1])*s;
 export default k=>{const out=[];
  const mk=(name,h,pieces)=>{const m=k.model(name,{height:+h.toFixed(2),pack:'realprops'});m.bone('Root',null,[0,0,0]);for(const[id,g,o]of pieces)m.piece(id,'Root',g,{shape:'Block',mat:'Wood',...o});out.push(m)};
  // ── scans ──
- for(const[n,s,mat]of[['crate',3.4,'Wood'],['barrel',3.5,'Wood'],['bucket',3.4,'Wood'],['firepit',3.3,'Slate'],['axe',5,'Wood'],['stool',3.6,'Wood'],['pot',3.8,'Metal'],['basket',3.8,'Fabric']])mk('real_'+n,tall(n,s),[['body',scan(n,s).geo(),{mat}]]);
+ for(const[n,s,mat]of[['crate',3.4,'Wood'],['barrel',3.5,'Wood'],['bucket',3.4,'Wood'],['firepit',3.3,'Slate'],['axe',5,'Wood'],['stool',3.6,'Wood'],['pot',3.8,'Metal'],['basket',3.8,'Fabric'],['seat',5,'Wood'],['flowerpot',4.6,'Slate']])mk('real_'+n,tall(n,s),[['body',scan(n,s,{turn:n=='seat'}).geo(),{mat}]]); // the seat is turned to face -Z, as every front in this game does
  { const s=5.4,g=IX.lantern_glass,o=IX.lantern,mid=[(g.lo[0]+g.hi[0])/2-(o.lo[0]+o.hi[0])/2,(g.lo[1]+g.hi[1])/2-o.lo[1],(g.lo[2]+g.hi[2])/2-(o.lo[2]+o.hi[2])/2].map(x=>x*s);
   const fl=new Bag(null).grid((u,v)=>{const a=v*2*PI,r=.085*sin(PI*u**.6)*(1-.55*u);return[mid[0]+cos(a)*r,mid[1]-.12+u*.34,mid[2]+sin(a)*r]},8,10).geo();
   mk('real_lantern',tall('lantern',s),[['body',scan('lantern',s,{c:(p,n)=>lerp(.7,1.05,ss(-1,.4,n.y))}).geo(),{mat:'Metal'}],['glass',scan('lantern_glass',s,{from:'lantern',skin:false}).geo(),{mat:'Glass',color:'#ffd9a0',trans:.6,shadow:false,ao:false}],['flame','Root'&&fl,{color:'#ffb14a',mat:'Neon',slot:'flame',shape:'Ball',shadow:false,ao:false}]])}

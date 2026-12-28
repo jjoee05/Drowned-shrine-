@@ -32,3 +32,4 @@ assets/textures/wild_stone_*, wild_boulder_*, wild_wood_* and art/scans/*.bin | 
 assets/textures/wild_sprays_*, wild_birch_*, wild_pinetrunk_* | cut from https://polyhaven.com/a/island_tree_01, fir_tree_01, pine_tree_01, jacaranda_tree, sakura_bark, bark_brown_02 (copies: github.com/zuujis-cc0) | CC0, laid out as twigs, recoloured
 assets/textures/wild_setts_* and art/scans/relief_setts.bin | https://polyhaven.com/a/cobblestone_floor_04 (copy: github.com/zuujis-cc0) | CC0, graded, wet baked into the joints; the height map is the scan's own
 assets/textures/wild_flag_*, wild_iron_* | https://polyhaven.com/a/rock_surface, rust_coarse_01 (copies: github.com/zuujis-cc0) | CC0, graded
+assets/textures/wild_kit_c_* (two more quarters) and art/scans/p_seat, p_flowerpot .bin | https://polyhaven.com/a/painted_wooden_bench, planter_pot_clay (copies: github.com/zuujis-cc0) | CC0, shapes as scanned

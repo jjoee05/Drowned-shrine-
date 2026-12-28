@@ -2908,6 +2908,10 @@ return {
 {id="body",bone="Root",pos={0,0.553,0},size={1.1474,1.1056,1.1464},shape="Block",color="#ffffff",mat="Metal",skin="kit_b"}}},
 ["real_basket"]={height=0.45,pack="realprops",bones={{"Root",false,0,0,0}},pieces={
 {id="body",bone="Root",pos={0.0002,0.2228,0},size={1.4554,0.4458,1.117},shape="Block",color="#ffffff",mat="Fabric",skin="kit_c"}}},
+["real_seat"]={height=4.45,pack="realprops",bones={{"Root",false,0,0,0}},pieces={
+{id="body",bone="Root",pos={-0.0001,2.2232,-0.0001},size={5.8247,4.4465,2.4827},shape="Block",color="#ffffff",mat="Wood",skin="kit_c"}}},
+["real_flowerpot"]={height=1.02,pack="realprops",bones={{"Root",false,0,0,0}},pieces={
+{id="body",bone="Root",pos={0,0.5103,0},size={1.2236,1.0206,1.2119},shape="Block",color="#ffffff",mat="Slate",skin="kit_c"}}},
 ["real_lantern"]={height=1.59,pack="realprops",bones={{"Root",false,0,0,0}},pieces={
 {id="body",bone="Root",pos={0,0.7942,0},size={0.6584,1.5885,0.5242},shape="Block",color="#ffffff",mat="Metal",skin="kit_b"},
 {id="glass",bone="Root",pos={-0.0004,0.5158,-0.0004},size={0.381,0.3687,0.381},shape="Block",color="#ffd9a0",mat="Glass",trans=0.6,shadow=false},
