@@ -9,18 +9,24 @@
 ## Checked
 - All maps build. Every mover was moved by the header's formulas from the attributes alone and looked at (`moved_by_formula.jpg`), except the wedge on the left and the knife, twig and candle.
 - Live wood was driven by the real CarveSim for oak, birch and heartwood (`CARVE="oak,0.55"`).
+## The CARVE step on the live lathe (28 Dec 08:45)
+- `src/client/UI/BenchCarve.luau`: drop-in for `CarveView`, falls back to it. `src/shared/BenchRig.luau` moves every part from CarveSim's own numbers. CarveSim untouched, no new mechanic.
+- Foot, pole, cord and wood move together; shavings peel off the edge, long when the cut is good, short when it is not, and fall on the bed; cracks, kindling, lightning, embers, birch bark, bending willow, fading chalk. At the end the camera draws back for 1.9 s (1.0 s after the first time).
+- **For the lead, one line** in `src/client/UI/Bench.luau`: `carve = require("./BenchCarve")`.
+- Optional: set attribute `Tier` on `workspace.Bench` (3 lathe only, 4 with rack, 5 with lamp) when the shop grows. Without it everything shows.
+- Test: `tools/tests/away_benchcarve.luau` (ten woods, pad, keys, touch opening, kindling, no bench, all put back). Pictures of any moment: `tools/bench_pose.sh out.jpg oak,0.45`.
 ## Half-done
-- Nothing plays yet: no client script drives the bench, and nothing shows or hides the upgrades.
+- Before the lathe is bought there is no carving on the shaving horse: the CARVE step always uses the lathe.
+- Sounds are stand-ins (step_wood, creak, shave, lathe).
 ## Next three steps
-1. A client view for the CARVE step over the live bench, shaped like `CarveView` (as `ForgeBind` does for BIND).
-2. Shavings that peel off the chisel and join the drift; dust, creak and thump sounds.
-3. Look at it in a real publish and set light brightness there.
+1. A film of a whole carve with the panel over it, watched frame by frame.
+2. Own sounds: treadle thump, pole creak, cord whirr, shaving, knot.
+3. Look at it in a real publish: light, frame rate, touch.
 ## Known bugs and debts
 - **Never run in Roblox.** Light, metal shine, Neon, Glass and shadows are only approximated by the viewer. Frame rate not measured.
 - Live is about 1,500 triangles over the 90,000 aim.
 - The light sits 1.4 studs beside the lamp's flame (before scaling), so that the lamp does not shade the work.
 - Slices show small steps where the radius jumps; the cord's wrap does not turn with the wood.
-- Sway, bolts, surge and a cracked wand have a recipe in the header but have not been looked at.
 - `slim`, `diet`, `block` and friends in `bench_lib` are copies from `forge_lib`.
 ## How to look at it
 `node art/build.mjs && ../bin/lune run world/build Bench && node tools/render.mjs map Bench --light night --fov 34 --size 1280x720 --shot "cam|-7496.4,84,3934|-7497,78.2,4000"`. Before the lune command: STEP=1..5, STAGE=Square, CARVE="oak,0.55". Do not commit `src/shared/gen/Models.luau`.

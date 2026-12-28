@@ -32,7 +32,8 @@
 --   Chalk_i and Chalk2_i are the line: they do NOT turn; put them at Axis * CFrame.new(rest X, +-sim:line(u) * R, -R * 1.04). Fade them with sim:lineAlpha(u). isPaper(u): show Paper_i in place of Raw_i.
 --   Bending wood (sway), a crack or a bolt: offset slice i by a sine along the wand. Knots and cracks: clone Knot and Crack from group Spawn on to slice floor(k.x * 64) + 1; they turn with the blank.
 -- SWAPPING  server/Meshes.luau replaces every part by its real mesh when the map loads (same name, size, place, attributes): look parts up after that, not before.
--- group Spawn (hidden): one of each shaving, chip, dust, Knot and Crack to clone.
+-- group Spawn (hidden): one of each shaving, chip, dust, knot and crack to clone; attribute Origin = where its own middle is.
+-- PLAYED BY  src/shared/BenchRig.luau (moves everything from a CarveSim) and src/client/UI/BenchCarve.luau (the CARVE step). The chisel there cuts on TOP of the wood, as the 2D game shows it.
 return function(Kit)
 	local kit = Kit.new("Bench", 31)
 	local V, CF, A, look = Kit.V, Kit.CF, Kit.A, Kit.look
@@ -253,9 +254,11 @@ return function(Kit)
 			kit:attr(g, "L", LW * S)
 			kit:attr(g, "R", R0 * S)
 			kit:attr(g, "In", inn)
-			kit:attr(g, "Id", "gouge")
-			put("bench_tool_gouge", CF((V(-prog * LW, 0, 0) + inn * ((1 - cut) * R0)) * S) * toolPivot, nil, 0.72)
-			kit:attr(g, "ToolScale", 0.72)
+			kit:attr(g, "Id", "thumbnail")
+			local now = CF((V(-prog * LW, 0, 0) + inn * ((1 - cut) * R0)) * S) * toolPivot
+			kit:attr(g, "Now", now) -- where it stands as built, half way along the wand
+			put("bench_tool_thumbnail", now, nil, 0.84)
+			kit:attr(g, "ToolScale", 0.84)
 		end)
 		-- shavings
 		put("bench_drift", at(-0.5, 0, -1.35, 0, 0, 0))
@@ -281,7 +284,7 @@ return function(Kit)
 				local inRack = rack * CF(x * S, -1.24 * S, -0.45 * S) * A(kit.r(-3, 1), kit.r(-12, 12), kit.r(-2, 2))
 				local inBlock = at(0.1, 2.98, 1.95, 0, 1.5, 0) * CF(x * S, 0.06 * S, 0) * A(kit.r(-7, 2), kit.r(-20, 20), kit.r(-6, 6))
 				local cf = step >= 4 and inRack or inBlock
-				local g = id == "gouge" and inUse or mover("Tool_" .. id, cf, { "bench_tool_" .. id }) -- the gouge is the one in use: group Tool
+				local g = id == "thumbnail" and inUse or mover("Tool_" .. id, cf, { "bench_tool_" .. id }) -- the fingernail gouge is the one in use: group Tool
 				kit:attr(g, "Rack", inRack)
 				kit:attr(g, "Block", inBlock)
 			end
@@ -308,7 +311,7 @@ return function(Kit)
 	kit:group("Fill", function() kit:light(at(-5.2, 6.9, -4.6), { color = "#b4c2f0", brightness = 3.0, range = 60 }) end)
 	-- SPAWN -----------------------------------------------------------------------------------------------------------
 	hide(kit:group("Spawn", function()
-		for i, n in { "shaving_a", "shaving_b", "shaving_c", "chip_a", "chip_b", "chip_c", "dust", "knot", "crack" } do put("bench_" .. n, at(-6 + i, 0.5, -6)) end
+		for i, n in { "shaving_a", "shaving_b", "shaving_c", "chip_a", "chip_b", "chip_c", "dust", "knot", "crack" } do kit:attr(put("bench_" .. n, at(-6 + i, 0.5, -6)), "Origin", at(-6 + i, 0.5, -6)) end
 	end))
 	-- CAMERAS ---------------------------------------------------------------------------------------------------------
 	local function cam(name, from, to, fov) return kit:attr(kit:marker(name, look(from, to)), "Fov", fov) end
