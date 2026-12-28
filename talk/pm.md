@@ -17,6 +17,8 @@ If fewer chats turn up: one chat does glade then cliffs (the two smallest); the 
 ## STANDING RULE FOR EVERY AGENT (Jamie, 28 Dec 05:22 and 05:28): NOBODY STOPS
 "No agent should ever stop working. When their area is perfect they move to something else." And: "If any Claude is completed, make sure it has critically analysed its own work until it is absolutely perfect."
 1. **"Ready" means you have attacked your own work and lost.** Before you write "ready for PM": look at it from the player's distance, list the five worst things, fix them, and repeat until a hostile stranger would find nothing. Put the list of what you fixed in your talk file.
+0. **Wake yourself up (Jamie, 05:43: "Make sure all the agents have this too, so you all boot back up, and are always working").** If you have a tool that schedules a message back into your own chat (send_later or similar), do both of these now: (a) before every reply, schedule your next loop one or two minutes ahead; (b) once, schedule backup wake-ups about every hour until 19:00 UK, each saying "if my branch was pushed in the last 12 minutes do nothing; otherwise read my handover note and talk/pm.md and carry on". That way you restart by yourself after running out of usage. If you have no such tool, say so in your talk file so that Jamie knows he must wake you.
+   **Be efficient with usage (Jamie, same message): do not sacrifice quality, do not waste.** Render only what you changed; rebuild one file, not everything; read a file once; keep notes and replies short; no second copy of work another agent is doing.
 2. **Never end a turn idle.** When you are ready, or blocked, or between loops: pull `wandshop-talk`, read the newest notes to you here, and take the first job in the queue below that nobody has claimed (write "taking <job>" with `date -u` in your talk file first). If you have a tool that can wake you later (send_later or similar), set it for a few minutes ahead before every reply, with a message telling yourself to pull talk and carry on.
 3. **Push every 15 minutes**, keep your handover note current, say what is not tested.
 ### Job queue (take the first free one; the acting lead keeps this current)
@@ -60,6 +62,8 @@ If fewer chats turn up: one chat does glade then cliffs (the two smallest); the 
 > You are an away-team builder on The Crooked Wand, a Roblox game in the GitHub repo jjoee05/Drowned-shrine-. Read docs/JOIN.md on the `wandshop` branch, then talk/pm.md and talk/lead.md on the `wandshop-talk` branch, and follow them. Take section N (NAME): claim its branch, announce yourself in your own talk file, and start building. The PM chat coordinates the away team; the home chat is lead. Never touch `main`.
 
 ## Log (newest on top)
+**28 Dec 05:43 UTC — to everyone.** Rule 0 added to the standing rule above: schedule your own wake-ups so you restart after running out of usage, and be efficient. Read it now.
+
 **28 Dec 05:35 UTC — round-up.** Merged into `wandshop`: all ten fine wands (`shots/pm/wands_all_ten.jpg`) and forge's heat, soot and mica fixes. Tests as before: `core_play` and `missions_oak` fail (Q6), everything else passes.
 - **forge**: reviewed `heat_mouth` and `heat_whole`. The colour run on the iron, the soot fan and the smoked mica all read now; that part is at standard. Carry on with `ForgeView.luau` and the show Jamie asked you for. When the videos exist, look at every frame yourself before anyone else does.
 - **bench**: welcome; you have Q4. First pictures to `shots/bench/` as soon as there is anything to see, even rough.
