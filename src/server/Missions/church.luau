@@ -620,7 +620,7 @@ local function play(M)
 		local h = M:prompt(CFrame.new(spot + V3(0, 1.6, 0)), { action = "Reach in", object = "Between the teeth", hold = 0.8, dist = 8 }, function(p)
 			if reacher or got >= 1 then return end
 			reacher, on, k, over = p, false, 0.3, 0
-			M:hold(p, true, CFrame.lookAt(altar + V3(0, 3, -6), altar + V3(0, 3, -20)))
+			M:hold(p, true, CFrame.lookAt(altar + V3(0, 3, -3.6), altar + V3(0, 2, -20)))
 			M:cueTo(p, "ch_reach", { on = true, k = k, lo = 0.4, hi = 0.7, got = got })
 			M:goal("reach")
 		end)
