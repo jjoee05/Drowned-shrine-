@@ -5,16 +5,16 @@ import * as L from './forge_lib.mjs';
 const {C,T,V,J,ok,sh,chunk,lat,lathe,limb,surf,tube,tor,rod,ball,put,flat,twoSided,bake,diet,rng,lerp,ss,cl,sin,cos,PI,max,min,abs,exp,hypot,floor,text,scroll,TAU,n2,fbm,tone,n3,block,brick,ribbon,arcP,arch,rivet,flip,lump,IRON,BLUED,COPPER}=L;
 const S={pack:'forge'},X=1.3,Z=1.0,Y0=.36,CH=.19,YC=1.4,SILL=.93;
 // how sooty a spot on the front is: a plume climbs from the mouth, a smaller one from the ash hole
-const soot=(x,y)=>cl(exp(-((x/(.5+.35*max(0,y-1.8)))**2))*ss(1.25,1.95,y)*(.65+.7*fbm(x*5,y*3,3))+.7*exp(-((x/.6)**2)-(((y-.78)/.1)**2)));
+const soot=(x,y)=>cl(1.25*exp(-((x/(.5+.35*max(0,y-1.8)))**2))*ss(1.25,1.95,y)*(.65+.7*fbm(x*5,y*3,3))+.7*exp(-((x/.6)**2)-(((y-.78)/.1)**2)));
 const iron=(x,y,z)=>lerp(.62,1.05,n3(x*9,y*9,z*9,3));
 export default k=>{const out=[];const R=rng(411);
  {const m=k.model('forge_body',{height:5.6,...S}).bone('Root',null,[0,0,0]);const hue=[[],[],[],[]];let sd=3;
-  const add=(g,x,y,front)=>{const v=R.r(.6,1),s=sd;hue[R()<.52?(front?0:3):R()<.62?1:2].push(tone(g,(a,b,c)=>{const pit=lerp(.4,1,ss(.3,.52,n3(a*19+s,b*23,c*19)))*lerp(.8,1.05,n2(a*5+s,b*9)),so=front?soot(a,b):.25*ss(1.4,2.3,b)*fbm(c*4+s,b*3);return v*pit*lerp(1,.045,so)*lerp(.62,1,ss(Y0,Y0+.3,b))}))};
+  const add=(g,x,y,front)=>{const v=R.r(.6,1),s=sd;hue[R()<.52?(front?0:3):R()<.62?1:2].push(tone(g,(a,b,c)=>{const pit=lerp(.16,1,ss(.3,.5,n3(a*21+s,b*26,c*21)))*lerp(.8,1.05,n2(a*5+s,b*9)),so=front?soot(a,b):.25*ss(1.4,2.3,b)*fbm(c*4+s,b*3);return v*pit*lerp(1,.03,so)*lerp(.62,1,ss(Y0,Y0+.3,b))}))};
   // one course from a to b of bricks about .5 long, laid in the wall; place() puts the finished brick on its side of the furnace
   const course=(c,a,b,place,n,front)=>{let x=a;const first=c%2?.26:.5;let i=0;while(x<b-.03){let l=(i++?.5:first)+R.r(-.03,.03);if(b-x-l<.16)l=b-x;const w=min(l,b-x)-.032,cx=x+l/2,cy=Y0+(c+.5)*CH;
     const cracked=front&&((c==3&&cx<-.9)||(c==5&&cx<-.9)||(c==7&&cx>.75)||(c==9&&abs(cx)<.4));sd++;
     const tilt=R.r(-.018,.018),dz=R.r(-.02,.016);const lay=g=>place(put(g,0,0,dz,0,R.r(-.02,.02),tilt),cx,cy);
-    if(cracked){const at=R.r(-.08,.08)*w,zig=(y)=>at+.03*(n2(y*55+sd,sd)-.5)+.3*y,hw=w/2;for(const s of[-1,1]){const g=brick(w/2,CH-.026,.12,sd+s,[4,4,0],{fn:(x,y,z)=>{const t=x/(w/2)+.5;return s<0?[lerp(-hw,zig(y)-.006,t),y-.003,z]:[lerp(zig(y)+.006,hw,t),y+.004,z+.008]}});add(lay(g),cx,cy,front)}}
+    if(cracked){const at=R.r(-.08,.08)*w,zig=(y)=>at+.03*(n2(y*55+sd,sd)-.5)+.3*y,hw=w/2;for(const s of[-1,1]){const g=brick(w/2,CH-.026,.12,sd+s,[4,4,0],{r:.007,fn:(x,y,z)=>{const t=x/(w/2)+.5;return s<0?[lerp(-hw,zig(y)-.006,t),y-.003,z]:[lerp(zig(y)+.006,hw,t),y+.004,z+.008]}});add(lay(g),cx,cy,front)}}
     else add(lay(brick(w,CH-.026,.12,sd,n)),cx,cy,front);x+=l}};
   const F=(g,x,y)=>put(g,x,y,-Z+.06),SR=(g,x,y)=>put(put(g,x,y,-X+.06),0,0,0,0,PI/2,0),SL=(g,x,y)=>put(put(g,x,y,-X+.06),0,0,0,0,-PI/2,0);
   for(let c=0;c<10;c++){const ym=Y0+(c+.5)*CH;let g=c<2?.57:c<3?0:ym<YC?.8:abs(ym-YC)<.76?Math.sqrt(.8**2-(ym-YC)**2):0;
@@ -23,6 +23,11 @@ export default k=>{const out=[];const R=rng(411);
   // jambs and arch: wedge bricks, a little proud, black at the lip
   for(const s of[-1,1])for(let i=0;i<2;i++){sd++;add(put(brick(.265,.222,.3,sd,[3,3,1]),s*.65,SILL+.1175+i*.235,-Z+.1),0,0,true)}
   for(let i=0;i<9;i++){sd++;const a0=(i+.5)/9*PI,key=i==4;add(put(brick(.216,key?.32:.26,key?.34:.3,sd,[3,3,1],{fn:(x,y,z)=>{const a=a0-x/.65,r=.65+y+(key?.03:0);return[cos(a)*r,sin(a)*r,z]}}),0,YC,-Z+.1-(key?.02:0)),0,0,true)}
+  // years on the face: hairline cracks creeping out from the mouth, spalls where the glaze has popped off
+  {const face=ok(L.merge(hue[0],hue[1],hue[2])),at0=L.probe(face,'z'),at=(x,y)=>{const h=at0(x,y);return h!==null&&h>Z-.05?h:null},dk=L.scars(at,'z'),lt=L.scars(at,'z',.002);
+   for(let i=0;i<34;i++){const a=R.r(-.1,PI+.1),q=R.r(.62,1.15),x=cos(a)*q,y=YC+sin(a)*q*.8;dk.crack(x,y,a+R.r(-.6,.6),R.r(.12,.34),R.r(.0022,.005),i+1)}
+   for(let i=0;i<150;i++){const x=R.r(-1.18,1.18),y=R.r(Y0,2.2);dk.chip(x,y,R.r(.004,.013),i)}for(let i=0;i<34;i++){const x=R.r(-1.18,1.18),y=R.r(Y0,2.1);if(soot(x,y)<.25)lt.chip(x,y,R.r(.007,.02),i+3)}
+   m.piece('scars','Root',dk.geo(),{color:'#24160f',mat:'SmoothPlastic',shape:'Block',shadow:false,ao:false});m.piece('spalls','Root',lt.geo(),{color:'#c08f64',mat:'Concrete',shape:'Block',shadow:false,ao:false})}
   const hx=['#b58c62','#a0613f','#8a6650','#b0875e'];hue.forEach((h,i)=>m.piece('bricks'+i,'Root',J(h),{color:hx[i],mat:'Concrete',shape:'Block',ao:false}));
   // mortar: rough beds behind the bricks, open where the mouth and the ash hole are
   const hole=(x,y)=>(abs(x)<.5&&y<.74)||(abs(x)<.56&&y>SILL-.02&&y<YC)||hypot(x,y-YC)<.56;
@@ -74,9 +79,13 @@ export default k=>{const out=[];const R=rng(411);
   const HY=2.36,HH=1.05,hood=(a,t,o=0)=>{const e=ss(0,1,t),q=1-t,w=lerp(.25,1.2,q**1.9*.86+q*.14)+o,d=lerp(.25,.94,q**1.9*.86+q*.14)+o,p=lerp(2,7,(1-e)**1.4),c=cos(a),s=sin(a),r=(abs(c)**p+abs(s)**p)**(-1/p),wr=1+.022*(n3(c*2.2,s*2.2,t*3)-.5)*4*(1-t);return[c*r*w*wr,HY+HH*t-.02*sin(a*4+1)*(1-t),.06*t+s*r*d*wr]};
   const H=J(surf((u,v)=>{const a=u*TAU;return hood(a+.11*sin(4*a)*-1*(1-v),v)},56,20,true));
   m.piece('hood','Root',tone(H,(x,y,z)=>lerp(.55,1.05,n3(x*5,y*7,z*5,3))*lerp(1,.6,ss(-.6,0,z)*0)*lerp(.72,1,ss(HY,HY+.16,y))*(1-.35*exp(-((x/.35)**2))*ss(3,2.4,y)*(z<0?1:0))),{color:'#6d645d',mat:'CorrodedMetal',shape:'Block'});
+  // lay something flat on the front of the hood, at height share t, o out from the skin
+  const onHood=(g,x,t,o)=>{const a=hood(-PI/2,t-.08,0),b=hood(-PI/2,t+.08,0),c=hood(-PI/2,t,0),an=Math.atan2(b[2]-a[2],b[1]-a[1]);return put(g,x,c[1]+sin(an)*o,c[2]-cos(an)*o,an,0,.012)};
   const seam=[];for(let i=0;i<4;i++){const a=PI/4+i*PI/2,cor=i==0||i==1?.62:.62;const an=[cor,PI-cor,PI+cor,TAU-cor][i];const pt=t=>{const b=lerp(an,a,ss(.25,.9,t));return hood(b,t,.012)};
    seam.push(limb(Array.from({length:12},(_,j)=>pt(j/11)),()=>.034,24,6,(t,q)=>1+.25*cos(2*q)));if(i>1)for(let j=0;j<9;j++){const t=(j+.5)/9;for(const o of[-.055,.055]){const p=hood(lerp(an,a,ss(.25,.9,t))+o/lerp(1.1,.3,t),t,.01);seam.push(ball(.022,.022,.022,6,4).translate(...p))}}}
   // collar: heat-blued rings where hood becomes flue
+  // a patch over an old burn-through, put on in a hurry by somebody who owned more rivets than patience; and the lap of the lower skirt
+  const pw=.17,ph=.13;seam.push(onHood(block(pw*2,ph*2,.016,[2,2,1],.006,{fn:(x,y,z)=>[x*(1+.12*y/ph),y+.02*x/pw,z]}),-.13,.56,.012),[-1,0,1].flatMap(i=>[-1,1].map(j=>onHood(rivet(i*pw*.78,j*ph*.72,-.008,.017,6),-.13,.56,.012))));
   m.piece('seams','Root',tone(J(seam),iron),{color:'#6a625c',mat:'Metal',shape:'Block',shadow:false});
   const NK=HY+HH;m.piece('collar','Root',J(put(lat([[.25,-.05],[.34,-.04],[.35,0],[.31,.03],[.31,.09],[.34,.12],[.34,.16],[.25,.18]],28),0,NK,.06),[...Array(10)].map((_,i)=>{const a=i/10*TAU;return ball(.02,.02,.02,6,4).translate(cos(a)*.315,NK+.06,.06+sin(a)*.315)})),{color:BLUED,mat:'Metal',shape:'Cylinder',refl:.08});
   // damper drum: cast iron, with a notched quadrant and the only two settings anyone uses
@@ -85,7 +94,7 @@ export default k=>{const out=[];const R=rng(411);
   // flue: copper, dented, seamed, leaning the way everything in Lantern Lane leans
   const FL=t=>{const y=DY+.24+t*2.6;return[.42*ss(.1,.75,t),y,.06+.05*sin(t*5)]};const den=(t,q)=>1-.09*exp(-(((t-.2)/.035)**2)-(((q-4.4)/.5)**2))-.07*exp(-(((t-.52)/.05)**2)-(((q-5.3)/.6)**2))+.008*sin(t*160);
   m.piece('flue','Root',tone(J(limb([...Array(9)].map((_,i)=>FL(i/8)),()=>.235,56,24,den)),(x,y,z)=>lerp(.42,1.06,n3(x*4,y*3.2,z*4,3))*lerp(.55,1,ss(DY+.2,DY+.75,y))),{color:COPPER,mat:'Metal',shape:'Cylinder',refl:.06});
-  const fr=[];for(const t of[.02,.33,.36,.68,.71]){const p=FL(t),q=FL(t+.01),lean=-Math.atan2(q[0]-p[0],q[1]-p[1]);fr.push(put(put(tor(.245,.021,28,6),0,0,0,PI/2,0,0),...p,0,0,lean))}for(let i=0;i<14;i++){const t=.38+i*.021,p=FL(t);fr.push(ball(.013,.013,.013,5,3).translate(p[0]-.08,p[1],p[2]-.222))}
+  const fr=[];for(const t of[.02,.33,.36,.68,.71]){const p=FL(t),q=FL(t+.01),lean=-Math.atan2(q[0]-p[0],q[1]-p[1]);fr.push(put(put(tor(.245,.021,24,5),0,0,0,PI/2,0,0),...p,0,0,lean))}for(let i=0;i<14;i++){const t=.38+i*.021,p=FL(t);fr.push(ball(.013,.013,.013,5,3).translate(p[0]-.08,p[1],p[2]-.222))}
   m.piece('fluerings','Root',J(fr),{color:'#8c4f2e',mat:'Metal',shape:'Cylinder',shadow:false});
   // the wind pipe: brass trumpet that takes the bellows' nozzle, copper bend up into the side at the level of the coals. On -X
   const wp=[[-1.72,.62,-.2],[-1.6,.62,-.2],[-1.5,.66,-.2],[-1.47,.8,-.2],[-1.47,.98,-.2],[-1.44,1.1,-.2],[-1.34,1.14,-.2],[-1.22,1.14,-.2]];
@@ -93,10 +102,10 @@ export default k=>{const out=[];const R=rng(411);
   m.piece('brass','Root',tone(J(put(lat([[.09,0],[.105,.02],[.105,.06],[.095,.08],[.1,.12],[.13,.18],[.17,.22],[.175,.24],[.16,.24],[.11,.17],[.08,.1]],22,.006),-1.68,.62,-.2,0,0,PI/2),put(lat([[.09,0],[.16,.0],[.165,.03],[.11,.045],[.1,.07],[.09,.07]],20,.006),-1.32,1.14,-.2,0,0,PI/2),
     put(tor(.1,.016,18,6),-1.47,.88,-.2,PI/2,0,0),
     // the plate on the sill
-    put(block(.86,.13,.018,[3,1,1],.006),0,.83,-Z-.075),[-1,1].map(s=>rivet(s*.385,.83,-Z-.084,.014,6))),iron),{color:C.old,mat:'Metal',shape:'Cylinder',refl:.1});
-  m.piece('words','Root',put(text('MIND YOUR SLEEVES',.058,{w:.17}),0,.83,-Z-.088),{color:'#1c1410',mat:'SmoothPlastic',shape:'Block',shadow:false,ao:false});
+    onHood(block(1.0,.2,.02,[4,2,1],.007),0,.27,.03),[-1,1].flatMap(s=>[-1,1].map(q=>onHood(rivet(s*.455,q*.06,-.012,.016,6),0,.27,.03)))),iron),{color:C.old,mat:'Metal',shape:'Cylinder',refl:.1});
+  m.piece("words","Root",ok(onHood(text('MIND YOUR SLEEVES',.078,{w:.17}),0,.27,.0425)),{color:'#1c1410',mat:'SmoothPlastic',shape:'Block',shadow:false,ao:false});
   m.piece('words2','Root',J(put(text('SULK',.05,{w:.18}),.21,DY-.215,-.262),put(text('ROAR',.05,{w:.18}),-.21,DY-.215,-.262)),{color:'#d8b98a',mat:'SmoothPlastic',shape:'Block',shadow:false,ao:false});
-  out.push(diet(bake(m,{res:120,k:.55,reach:7})))}
+  out.push(diet(bake(m,{res:120,k:.55,reach:7}),{},{bricks0:{e:.007,cw:.07},bricks1:{e:.007,cw:.07},bricks3:{e:.02},scars:false,spalls:false,rivets:{e:.0062},flue:{e:.01,cw:.07},hood:{e:.005,cw:.12},mortar:{e:.012,cw:.06},iron:{e:.0095,cw:.03},plates:{e:.008,cw:.03},seams:{e:.01},fluerings:{e:.01},collar:{e:.01},drum:{e:.011}}))}
  {// ---- the door. Hinge pin at the origin, the plate runs to -X; closed it stands flat against the frame
   const m=k.model('forge_door',{height:1.1,...S}).bone('Root',null,[0,0,0]);const cx=-.72,HW=.6,yc=YC-SILL;
   const hw=y=>y<yc?HW:Math.sqrt(max(0,HW*HW-(y-yc)**2)),xs=[-1,-.93,-.8,-.65,-.5,-.38,-.19,0,.19,.38,.5,.65,.8,.93,1],ys=[.005,.05,.1,.15,.23,.31,.39,yc,.55,.64,.74,.83,.92,.99,1.04,yc+HW-.001];
@@ -144,14 +153,14 @@ export default k=>{const out=[];const R=rng(411);
   const crust=[],dead=[],glow=[[],[],[]],small=[];const heat=(x,z)=>exp(-((x/.3)**2)-(((z+.22)/.34)**2));
   const split=(s,w)=>{const seeds=Array.from({length:8},(_,i)=>{const y=1-(i+.5)/8*2,q=Math.sqrt(1-y*y),a=i*2.39996+s;return[cos(a)*q+R.r(-.25,.25),y+R.r(-.2,.2),sin(a)*q+R.r(-.25,.25)]});return(x,y,z)=>{let a=9,b=9;for(const[p,q,t]of seeds){const d=hypot(x-p,y-q,z-t);if(d<a){b=a;a=d}else if(d<b)b=d}return 1-.34*(1-ss(w*.35,w,b-a))}};
   let i=0;for(let zi=0;zi<9;zi++)for(let xi=0;xi<7;xi++){i++;const z=-.9+zi*.155+R.r(-.04,.04),x=(xi-3)*.15+(zi%2?.07:0)+R.r(-.03,.03);if(abs(x)>.5)continue;const H=heat(x,z),r=R.r(.07,.105)*(1+.25*(1-H)),y=h(x,z)+r*.35;
-   const ash=(tn,am)=>g=>tone(g,(a,b,c,nx,ny)=>lerp(.1,1,ss(.35,.9,ny)*ss(.3,.62,n2(a*34+i,c*34))*am)*tn*lerp(.8,1.2,n2(a*60,b*60+c*30)));
+   const ash=(tn,am)=>g=>tone(g,(a,b,c,nx,ny)=>lerp(.06,1,ss(.45,.95,ny)*ss(.35,.7,n2(a*34+i,c*34))*am)*tn*lerp(.8,1.2,n2(a*60,b*60+c*30)));
    if(H>.05||R()<.35){const f=split(i,lerp(.12,.3,H)),spin=R.r(0,6),P=q=>put(q,x,y,z,0,spin,0);crust.push(ash(1,lerp(1,.35,H))(P(chunk(r*1.12,i,2,{r:f}))));glow[H>.62?2:H>.24?1:0].push(P(chunk(r*lerp(.95,1.02,H),i,1)))}
-   else dead.push(ash(.9,1)(put(chunk(r*1.1,i,1),x,y,z,0,R.r(0,6),0)))}
+   else dead.push(ash(.75,.5)(put(chunk(r*1.1,i,1),x,y,z,0,R.r(0,6),0)))}
   // little stuff on the sill
   for(let j=0;j<26;j++){const x=R.r(-.5,.5),z=R.r(-1.0,-.78);small.push(tone(chunk(R.r(.012,.035),j+200,0).translate(x,h(x,z)+.0,z),()=>R.r(.2,.9)))}
   m.piece('bed','Root',ok(surf((u,v)=>{const x=(u-.5)*1.02,z=lerp(-.8,.42,v);return[x,h(x,z)+.015*sin(x*40)*sin(z*37),z]},18,14).toNonIndexed()),{color:'#b32606',mat:'Neon',shape:'Block',shadow:false,ao:false});
   m.piece('floor','Root',ok(L.fix(block(1.04,.03,.4,[4,1,2],.008))).translate(0,0,-.84),{color:'#3a322d',mat:'Sand',shape:'Block',shadow:false});
   m.piece('crust','Root',J(crust),{color:'#a89c92',mat:'Slate',shape:'Ball',ao:false,shadow:false});m.piece('dead','Root',J(dead,small),{color:'#9a918a',mat:'Slate',shape:'Ball',ao:false,shadow:false});
   glow.forEach((g,j)=>m.piece('glow'+j,'Root',J(g),{color:['#c92a08','#f2560f','#ff9a34'][j],mat:'Neon',shape:'Ball',shadow:false,ao:false}));
-  out.push(diet(m,{e:.009,cw:.05}))}
+  out.push(diet(m,{e:.019,cw:.04}))}
  return out};
