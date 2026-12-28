@@ -1,8 +1,9 @@
 // The townsfolk. One modular model: hundreds of distinct people come out of its Look groups (see src/shared/Looks.luau).
-// Raw groups: body, outfit, cloak, head, nose, hair, beard, brow, hat, extra. Derived groups (filled by Looks.finish or, failing that, by the
+// Raw groups: body, outfit, cloak, head, nose, hair, beard, brow, hat, extra, trade (a Covers id: see _people_trades.mjs). Derived groups (filled by Looks.finish or, failing that, by the
 // Anim module): fit = outfit_slim|outfit_stout, hairtop = hair style when bare-headed, held, and the tells (fingers, glove, mark, puff, prints, moth, eyes).
 import {T,sin,cos,PI,abs,min,max,exp,sqrt,lerp,cl,ss,V,rng,curve,merge,put,ball,strands,mirror,cyl,lathe,rbox} from '../lib/kit.mjs';
 import * as L from './people_lib.mjs';
+import trades from './_people_trades.mjs';
 const HS=1.13,C=[0,4.99,0],SH=.62,SY=3.95,EL=3.12,WR=2.36,HK=1.08;
 export const HEADS={long:{h:.55,w:.385,chin:.08,jaw:.2,gaunt:.05},round:{w:.45,h:.505,cheek:.15,chin:.03,jaw:.1,brow:.08},square:{sq:.42,jaw:.08,w:.415,brow:.14,mouthW:.23,chin:.09,cheek:.06},young:{h:.5,w:.4,brow:.05,bags:0,lines:0,chin:.05,jaw:.26,cheek:.1,sock:.14}};
 export default function(k){
@@ -18,11 +19,12 @@ export default function(k){
  /* ---- heads ---- */
  const heads={};for(const n in HEADS){const M=heads[n]=L.head(HEADS[n]);P('head_'+n,'Head',at(L.skull(M,{neck:n=='young'?.155:.175})),{...SKIN,group:'head:'+n});P('jaw_'+n,'Jaw',at(L.jaw(M)),{...SKIN,group:'head:'+n})}
  // nose and cheeks sit on their own skull shape: derived group face = head_nose
- for(const n in L.NOSES)for(const h in heads)P(`nose_${h}_${n}`,'Head',at(L.nose(heads[h],{kind:n,cheekR:h=='round'?1.12:h=='square'?.9:1,bend:n=='hook'?.05:0})),{color:"#dfa488",slot:"blush",group:`face:${h}_${n}`});
+ for(const n in L.NOSES)for(const h in heads)P(`nose_${h}_${n}`,'Head',at(L.nose(heads[h],{kind:n,cheekR:h=='round'?1.12:h=='square'?.9:1,bend:n=='hook'?.05:0})),{color:"#e3b08f",slot:"blush",group:`face:${h}_${n}`});
  const E0=h0;L.eyes(m,E0,C,{s:HS});
  const BR={bushy:{r:.042,shag:1,arch:.07,y:.37},soft:{r:.028,arch:.085,y:.36,shag:.2},thin:{r:.018,arch:.12,y:.37,n:7,shag:.1},heavy:{r:.05,arch:.03,y:.34,shag:.5,x0:.09,x1:.68}};
  for(const n in BR)for(const[s,q]of sides)P(`brow${q}_${n}`,'Brow'+q,at(L.brow(E0,s,BR[n],3+s)),{color:'#6b4a30',slot:'hair',tint:.86,group:'brow:'+n});
  for(const[s,q]of sides){P('lip'+q,'Mouth'+q,at(L.lip(E0,s)),{color:'#c98672',slot:'lips',group:'lips:bare'})}
+ P('lip_low','Jaw',at(L.lipLow(E0)),{color:'#c98672',slot:'lips'});
  /* ---- beards: one sculpted sheet of combed locks (deep grooves, ragged tips) with loose strands on top; split in two so the tip can swing ---- */
  {const M=heads.long,A=1.34;
  // X -1..1 round the jaw from ear to ear, v 0 at the skin .. 1 at the tip. o: len, side (length at the ears), nar (how much it gathers), n locks
@@ -45,14 +47,18 @@ export default function(k){
  const cape=(f,b,o)=>L.cap(M,a=>a<1.2?lerp(f,f-.12,ss(0,1.2,a)):lerp(f-.12,b,ss(1.2,1.75,a))+(o?.side||0)*exp(-(((a-1.35)/.18)**2)),o);
  // short: cropped back and sides + a tousled top
  const lk=(R,a,p,len,da,dp,lift,w,o={})=>{const q=[],n=4;for(let i=0;i<n;i++){const t=i/(n-1);q.push(root(a+da*t,p+dp*t,.02+lift*sin(t*PI*.75)*1.0+(o.end||0)*t*t))}return L.lock(q,w,o.th||.035,out(q[1]),4,{c:R.r(.82,1),root:.6,...o})};
- {const R=rng(4),g=[cape(.62,-.42,{off:.055,side:-.28,nu:28,nv:6})],t=[];for(let i=0;i<9;i++){const a=(i/8*2-1)*1.05;t.push(lk(R,a+.1,1.05-abs(a)*.12,0,.18+R.r(-.1,.1),-.42,.1+R()*.03,.085,{end:.03}))}for(let i=0;i<8;i++){const a=R.r(-3,3);t.push(lk(R,a,1.25,0,R.r(-.3,.3),-.45,.07,.09))}
- for(const s of[-1,1])for(let i=0;i<4;i++)g.push(lk(R,s*(1.35+i*.42),.1-i*.03,0,s*.12,-.42,.05,.085));P('hair_short','Head',at(merge(...g)),HO('short'));P('hairtop_short','Head',at(merge(...t)),TO('short'))}
+ {const R=rng(4),g=[cape(.62,-.42,{off:.06,side:-.12,nu:44,nv:8,n:30,groove:.014})],t=[];for(let r=0;r<3;r++)for(let i=0;i<9-r;i++){const n=9-r,a=((i+.5*(r%2))/(n-1)*2-1)*(1.2-.1*r)+.06;t.push(lk(R,a-.12,1.02+r*.17-abs(a)*.12,0,.26+R.r(-.09,.09),-.5+r*.04-R()*.1,.1+r*.03+R()*.03,.062,{end:.02,th:.03}))}
+ for(const s of[-1,1])for(let r=0;r<2;r++)for(let i=0;i<5;i++)g.push(lk(R,s*(1.28+i*.38+r*.2),.42-r*.3-i*.05,0,s*.3,-.42,.05,.06,{th:.025}));P('hair_short','Head',at(merge(...g)),HO('short'));P('hairtop_short','Head',at(merge(...t)),TO('short'))}
  // swept: a proud quiff
  {const R=rng(8),g=[cape(.7,-.5,{off:.06,side:-.3,nv:6,n:22})],t=[];for(let i=0;i<8;i++){const x=(i/7*2-1);t.push(L.lock([root(x*.75,.72,.0),root(x*.7+.06,.86,.15),root(x*.6+.2,1.1,.24-abs(x)*.05),root(x*.5+.75,1.35,.15),root(x*.8+2,1.2,.04)],.095,.05,[0,1,-.4],6,{c:R.r(.84,1),root:.6}))}
  for(const s of[-1,1])for(let i=0;i<4;i++)g.push(lk(R,s*(1.2+i*.3),.35-i*.08,0,s*.55,-.3,.05,.075));P('hair_swept','Head',at(merge(...g)),HO('swept'));P('hairtop_swept','Head',at(merge(...t)),TO('swept'))}
- // curly: heaps of ringlets
- {const R=rng(6),g=[cape(.72,-.55,{off:.06,nv:5})],t=[];const curl=(a,p,r)=>{const c=root(a,p,.05+r*.35);return put(L.S((u,v)=>{const q=u*2*PI,w=(v-.5)*PI,k=r*(1+.07*sin(v*9+q));return[cos(w)*sin(q)*k,sin(w)*k,cos(w)*cos(q)*k]},8,6,{closed:true,ao:(u,v)=>.7+.3*sin(v*13+u*2*PI)}),...c,R.r(-.8,.8),0,R.r(-.9,.9))};
- for(const s of[-1,1])for(let i=0;i<9;i++)g.push(curl(s*(1.22+(i%3)*.62+R.r(-.1,.1)),.28-Math.floor(i/3)*.36-R()*.08,.14+R()*.05));for(let i=0;i<15;i++){const a=i*2.4;t.push(curl(a,i<8?.78+R()*.1:1.15+R()*.2,.15+R()*.05))}
+ // curly: one sculpted mass of swirling clumps (big and small), strand grooves winding into each, corkscrews escaping at the edge
+ {const mass=(n,seed,lo,hi,rad,o={})=>{const R=rng(seed),pts=[];for(let i=0;i<n;i++){const y=lerp(-.75,.99,(i+.5)/n),a=i*2.39996+R.r(-.2,.2);pts.push([sin(a)*sqrt(1-y*y),y,cos(a)*sqrt(1-y*y),R.r(.78,1.25),R.r(0,6),R()<.5?-1:1])}
+  const near=(d)=>{let b=0,h=-1,bd=0;for(let i=0;i<n;i++){const q=pts[i],l=Math.hypot(d[0]-q[0],d[1]-q[1],d[2]-q[2])/(o.R*q[3]);const k=sqrt(max(0,1-l*l))*q[3];if(k>h){h=k;b=i;bd=l}}const q=pts[b],e=[q[2],0,-q[0]],el=Math.hypot(...e)||1,x=((d[0]-q[0])*e[0]+(d[2]-q[2])*e[2])/el,y=d[1]-q[1];return[h,Math.atan2(y,x)*q[5]+bd*4.2+q[4],bd]};
+  return L.S((u,v)=>{const a=(u*2-1)*PI,p=lerp(lo(abs(a)),hi,v),d=M.dir(-a,p),[h,w]=near(d),ed=ss(0,.12,v);return M.P(d[0],d[1],d[2],lerp(-.02,.05+rad*h+.012*sin(w*3)*h,ed))},o.nu||50,o.nv||15,{closed:true,eps:.25,ao:(u,v)=>{const a=(u*2-1)*PI,p=lerp(lo(abs(a)),hi,v),[h,w]=near(M.dir(-a,p));return lerp(.38,1,ss(0,.75,h))*(.84+.16*sin(w*3))}})};
+ const R=rng(6),cork=(a,p,l,r)=>{const q=root(a,p,.09),k=[];for(let i=0;i<=9;i++){const t=i/9,w=t*11+a*3;k.push([q[0]*(1+.12*sin(t*PI))+sin(w)*r*(1-.4*t),q[1]-l*t,q[2]*(1+.1*sin(t*PI))+cos(w)*r*(1-.4*t)])}return L.pipe(k,t=>.042*(1-t**3*.9)*(t<.05?.4:1),18,5,{ao:(u,v)=>.72+.28*sin(u*2*PI)})};
+ const g=[mass(46,3,a=>lerp(.7,-.62,ss(.85,1.35,a)),1.5,.13,{R:.42})],t=[mass(40,8,a=>lerp(.72,.55,ss(.6,1.6,a)),1.56,.2,{R:.44,nv:11})];
+ for(const s of[-1,1])for(let i=0;i<7;i++)g.push(cork(s*lerp(1.2,3,i/6.5),-.3-R()*.12,.26+R()*.16,.045));for(const[a,p,l]of[[-.55,.8,.24],[.2,.84,.2],[.7,.76,.27]])t.push(cork(a,p,l,.035));
  P('hair_curly','Head',at(merge(...g)),HO('curly'));P('hairtop_curly','Head',at(merge(...t)),TO('curly'))}
  // long: curtains past the shoulders, on a bone that lags
  {const R=rng(9),g=[],bk=[cape(.8,-.3,{off:.06,nv:5,nu:20,n:20})];for(const s of[-1,1])for(let i=0;i<9;i++){const a=s*lerp(1.28,3.1,(i+.5)/9),p=R.r(-.05,.45),q=root(a,p,.02),l=R.r(.62,.95),w=R.r(0,6);g.push(L.lock([q,[q[0]*1.17,q[1]-l*.3,q[2]*1.12+.03],[q[0]*1.24+sin(w)*.03,q[1]-l*.7,q[2]*1.12+.05],[q[0]*1.12+sin(w+1)*.05,q[1]-l,q[2]*1.05+.06+cos(w)*.04]],.1,.036,out(q),4,{c:R.r(.75,1),root:.5}))}
@@ -91,6 +97,11 @@ export default function(k){
  P('hat_bonnet_frill','Head',at(merge(...g)),{color:'#efe2c6',slot:'trim',mat:'Fabric',group:'hat:bonnet'})}
  // flat cap
  P('hat_cap','Hat',HT(merge(L.S((u,v)=>{const q=u*2*PI-PI,a=v*PI/2,r=.6*(1+.03*sin(q*8)*sin(a));return[-sin(q)*sin(a)*r*.97,.02+cos(a)*.27*(1-.35*sin(a)*(cos(q)>0?cos(q):0))+.1*(1-sin(a)**6)*0,-cos(q)*sin(a)*r*1.06-.03]},22,7,{closed:true,ao:(u,v)=>.86+.14*cos((u*2*PI-PI)*8)-.2*ss(.92,1,v)}),band(.49,.6,-.05,.03,1.06),L.cloth((u,v)=>{const a=lerp(-1,1,u);return[-sin(a)*lerp(.46,.62,v),-.02-.1*v-.05*a*a*v,-cos(a)*lerp(.5,.92,v**.9)]},10,3,{out:[0,1,0],t:.035,ku:1,kv:1}),put(ball(.045,.03,.045,7,4),0,.3,-.03)),-.02,.05,.3),ho('cap'));
+ // baker's cap: a starched band and a collapsed mushroom
+ P('hat_baker','Hat',HT(L.S((u,v)=>{const q=u*2*PI-PI,p=curve([[0,.485],[.2,.5],[.26,.52],[.5,.74],[.72,.7],[.9,.4],[1,.001]])(v)*(1+.05*sin(q*12)*ss(.2,.4,v)*ss(1,.7,v)),y=curve([[0,-.06],[.2,.13],[.26,.15],[.5,.33],[.72,.5],[.9,.53],[1,.5]])(v);return[-sin(q)*p+.12*ss(.25,.9,v),y-.1*ss(.25,.9,v)*sin(q),-cos(q)*p*1.05+.05*ss(.25,.9,v)]},34,13,{closed:true,ao:(u,v)=>.86+.14*sin((u*2*PI-PI)*12)*ss(.2,.4,v)-.3*exp(-(((v-.24)/.04)**2))}),-.05,.04,.32),ho('baker'));
+ // mortarboard
+ P('hat_mortar','Hat',HT(merge(L.S((u,v)=>{const q=u*2*PI-PI,a=v*PI/2;return[-sin(q)*cos(a)**.6*.49,-.1+.34*v-.05*cos(q)*0,-cos(q)*cos(a)**.6*.53]},20,5,{closed:true}),put(rbox(1.32,.055,1.32,.02),0,.27,0,0,PI/4-.12,0),put(ball(.05,.03,.05,7,4),0,.31,0)),-.1,.07,.32),ho('mortar'));
+ P('hat_mortar_tassel','Hat',HT(merge(L.pipe([[0,.32,0],[-.3,.325,-.12],[-.62,.31,-.24],[-.68,.2,-.27],[-.68,-.02,-.27]],.014,14,4),strands([0,1,2,3,4,5,6].map(i=>({pts:[[-.68,.0,-.27],[-.68+.03*sin(i),-.12,-.27+.03*cos(i)],[-.68+.05*sin(i),-.26,-.27+.05*cos(i)]],r:.022})),2,3),put(ball(.03,.03,.03,6,4),-.68,.0,-.27)),-.1,.07,.32),{color:'#d9a648',slot:'metal',mat:'Fabric',group:'hat:mortar'});
  // hood, worn up
  P('hat_hood','Head',at(L.cloth((u,v)=>{const q=lerp(-2.42,2.42,u),t=v,open=ss(1.5,2.42,abs(q));/* q=0 is the back */const lat=lerp(-1.0,PI/2,t),r=.6*(1+.05*sin(q*5+t*4)),z=cos(q)*cos(lat)*r*1.08;let x=sin(q)*cos(lat)*r*.93,y=sin(lat)*r*1.02+.06;return[x*(1-.0*open),y+.1*ss(.6,1,t)*0-(t<.2?.1*(1-t/.2):0),z-.16*ss(.3,1,t)*0-.05]},22,10,{t:.05,k:14,from:[0,0,.0],lin:.35,topOpen:false,ao:(u,v)=>.86+.14*sin(lerp(-2.42,2.42,u)*5+v*4)})),{...ho('hood'),slot:'cloak',color:'#3d6f5a'})}
  /* ---- clothes ---- */
@@ -139,7 +150,7 @@ export default function(k){
   if(o=='dress')both('lower_dress','LowerArm',R1(merge(L.sleeve(.64,curve([[0,.2],[.3,.16],[1,.135]]),{up:.17,nu:11,nv:6}),L.bell(-.58,-.8,.14,.23,{drop:.06,back:0,nu:16,nv:3}))),c);
   if(o=='apron')both('lower_apron','LowerArm',R1(merge(L.sleeve(.2,()=>.205,{up:.17,nu:11,nv:4}),L.S((u,v)=>{const q=u*2*PI,w=v*2*PI;return[sin(q)*(.17+cos(w)*.05),-.2+sin(w)*.06,cos(q)*(.17+cos(w)*.05)]},12,6,{closed:true,from:[0,-.2,0],ao:(u,v)=>.85}))),c);
   if(o=='traveller')both('lower_traveller','LowerArm',R1(merge(L.sleeve(.62,curve([[0,.19],[1,.16]]),{up:.17,nu:11,nv:7,fold:.07}),L.bell(-.56,-.74,.17,.185,{drop:0,back:0,nu:12,nv:2}))),{...c,slot:'trim',color:'#8a7a55'})}
- both('forearm','LowerArm',R1(L.sleeve(.8,curve([[0,.15],[.35,.148],[1,.088]]),{up:-.12,fold:.0,nu:10,nv:6})),{...SKIN,slot:'hand',group:'outfit:apron'});
+ both('forearm','LowerArm',R1(L.sleeve(.8,curve([[0,.155],[.35,.158],[.8,.105],[.95,.092],[1,.06]]),{up:-.12,fold:.0,nu:10,nv:6})),{...SKIN,slot:'hand',group:'outfit:apron'});
  both('bracer','LowerArm',R1(L.sleeve(.63,()=>.19,{up:-.22,fold:.03,nf:30,nu:11,nv:4})),{color:'#4a2f1d',slot:'belt',mat:'Leather',group:'outfit:traveller'});
  const h=(g)=>put(g,SH,WR,0);both('hand','Hand',h(L.HAND.palm({k:HK})),{...SKIN,slot:'hand'});both('fingers','Fingers',h(L.HAND.fingers({k:HK})),{...SKIN,slot:'hand'});
  // tells: a sixth finger and joints too long; gloves; the hooked-V mark
@@ -182,6 +193,7 @@ export default function(k){
  /* ---- things people hold while trading: Held attribute ---- */
  const W=(n,o)=>({group:'held:'+n,...o});P('held_wand','GripR',put(lathe([[0,-.23],[.03,-.22],[.025,-.18],[.032,-.06],[.027,.04],[.034,.07],[.02,.1],[.015,.55],[.007,.88],[0,.885]],8),X0,Y0,0,-PI/2+.0),W('wand',{color:'#c79a62',slot:'wand',mat:'Wood'}));
  P('held_papers','GripR',put(merge(L.cloth((u,v)=>[(u-.5)*.55,.16+(v-.5)*.72,.03*sin(u*4)+.02*v],6,5,{t:.012,ku:1,kv:1,lin:.9,out:[0,0,1]}),put(cyl(.05,.05,.02,9),.15,-.08,.03,PI/2)),X0-.02,Y0+.05,-.06,-.5,0,0),W('papers',{color:'#ecdcb4',mat:'SmoothPlastic'}));
+ trades(P,{at,gx,gy,SH,EL,HS});
  P('held_purse','GripR',put(merge(L.S((u,v)=>{const q=u*2*PI,r=curve([[0,.02],[.25,.15],[.55,.16],[.8,.05],[1,.1]])(v)*(1+.08*sin(q*6)*v);return[sin(q)*r,-.42+v*.42,cos(q)*r]},12,8,{closed:true,ao:(u,v)=>.85+.15*sin(u*12*PI)})),X0,Y0+.02,0),W('purse',{color:'#7c1526',mat:'Leather'}))}}
  // breath / smoke puffs and scorched footprints for the tells
  [1,2,3].forEach(i=>P('puff'+i,'Puff'+i,put(merge(ball(.13,.1,.12,8,6),put(ball(.09,.08,.09,7,5),.1,.05,.02),put(ball(.08,.07,.08,7,5),-.09,.04,-.03)),0,4.7,-.4),{color:'#dfeaf5',slot:'puff',trans:.62,shadow:false,group:'puff:on',ao:false}));

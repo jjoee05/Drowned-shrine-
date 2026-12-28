@@ -39,7 +39,12 @@ local function each(rig, fn)
 	end
 end
 
-local function hold(rig, m, extra)
+-- what a trade keeps in its left hand (the right is for business). foot = studs from grip to ferrule, or nil if it never touches the floor
+local TOOL = {
+	shepherd = { foot = 2.3 }, lamplighter = { foot = 2.3 }, ratcatcher = { foot = 2.3 }, sweep = { foot = 2.3 }, coachman = { lean = -0.12 },
+	midwife = { hang = true }, schoolmaster = { hang = true, low = true }, clerk = { hug = true },
+}
+local function hold(rig, m, extra, trade)
 	m.rightBusy, m.leftBusy, m.busyArms, m.busyHand = false, false, nil, {}
 	local stick = extra == "staff" and "R" or extra == "cane" and "L"
 	if stick then
@@ -68,6 +73,28 @@ local function hold(rig, m, extra)
 			Human.wrist(T, "L", 0.1, 0.2, 0.85)
 		end
 	end
+	local tool = trade and TOOL[trade]
+	m.tool = tool
+	if tool then
+		m.leftBusy = true
+		m.busyArms = function(T, c)
+			local a = c.m.anim
+			m.toolUp = a ~= "down" and a ~= "sit"
+			if not m.toolUp then return end
+			if tool.hug then
+				Human.hand(T, "L", 0.0, -1.0, -0.62, 1, -0.4, 0.5)
+				Human.wrist(T, "L", 0.1, 0.5, 0.7)
+			elseif tool.hang then
+				if tool.low then Human.hand(T, "L", 0.12, -1.22, -0.3, 0.6, -0.1, 1) else Human.hand(T, "L", 0.12, -0.86, -0.6, 1, -0.3, 0.4) end
+				Human.wrist(T, "L", 0.1, 0.2, 0.9)
+			else
+				local k, mv = c.m.phase * 2 * pi, Human.ss(0.25, 2.2, c.s.speed or 0)
+				Human.hand(T, "L", 0.3, tool.foot and -0.5 or -0.72, -0.62 - 0.22 * cos(k) * mv, 0.8, -0.7, 0.6)
+				Human.wrist(T, "L", 0, 0, 0.95)
+				m.stickLift, m.stickLean = max(0, sin(k)) * 0.22 * mv, -0.12 * cos(k) * mv + (tool.lean or -0.02)
+			end
+		end
+	end
 	if extra == "satchel" then m.skirtRest = 0.12 end
 end
 
@@ -93,6 +120,22 @@ local function after(rig, s, c)
 	elseif g.extra == "basket" then
 		local a, b = Human.pend(m, "bsk", c.dt, m.acc.Z * 0.02 + m.vel.Z * 0.02, -m.acc.X * 0.02 + 0.5 * sin(c.m.phase * 2 * pi) * 0.12 * c.moving, 6.5, 0.12)
 		set("GripL", Human.upright(m.handL, bones.GripL.off.Position, ANG(a, 0, b)))
+	end
+	local tool = m.tool
+	if tool then
+		local off, hand = bones.GripL.off.Position, m.handL
+		if not m.toolUp then
+			set("GripL", ANG(0.25, 0, 0))
+		elseif tool.hang then
+			local a, b = Human.pend(m, "toolP", c.dt, m.acc.Z * 0.02 + m.vel.Z * 0.02, -m.acc.X * 0.02 + 0.06 * sin(c.m.phase * 2 * pi) * c.moving, 6.5, 0.12)
+			set("GripL", Human.upright(hand, off, ANG(a, 0, b)))
+		elseif tool.hug then
+			set("GripL", Human.upright(hand, off, ANG(0.1, 0, 0.03)))
+		else
+			local want = ANG(pi / 2 + (m.stickLean or 0), 0, 0.04)
+			local slide = tool.foot and (hand * off).Y - tool.foot - (m.stickLift or 0) or 0
+			set("GripL", CF(hand.Rotation:Inverse() * (UP * -slide)) * Human.upright(hand, off, want))
+		end
 	end
 	if m.heldNow == "papers" then
 		set("GripR", Human.upright(m.handR, bones.GripR.off.Position, ANG(-0.35, 0, 0.05)))
@@ -190,7 +233,7 @@ local function setup(rig, s)
 	if g.outfit == "dress" then P.stride, P.swing = 0.85, 0.7 end
 	setmetatable(P, { __index = rig.mem.basePersona })
 	m.persona = P
-	hold(rig, m, g.extra)
+	hold(rig, m, g.extra, g.trade)
 	if g.outfit == "dress" then m.skirtRest = 0.2 end
 	m.tellKey = s.tells
 	m.itemsRef = rig.items
