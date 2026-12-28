@@ -46,7 +46,7 @@ return function(Kit)
 	while s < 0.98 * len do
 		local x, z, _, tx, tz = at(s / len)
 		for _, e in { -1.75, 1.75 } do
-			local cf = land.lean(x - tz * e, z + tx * e, 0, 1, 0.0)
+			local cf = land.lean(x - tz * e, z + tx * e, 0, 1, -0.12)
 			kit:ball(Kit.look(cf.Position, cf.Position + V(tx, 0, tz)), V(r(0.7, 1), 0.36, r(3.6, 5)), "Mud", pick({ "#3a2e25", "#332820", "#40332a" }), NC)
 		end
 		if kit.R() < 0.22 then -- standing water in the ruts: dark and smooth, it catches the sky
@@ -94,6 +94,31 @@ return function(Kit)
 	kit:light(F * CF(0, 2.7, 0), { color = "#ff8a3a", brightness = 1.2, range = 15 })
 	kit:prop("lantern_hand", P(-5.8, 0, -2.2)) kit:light(P(-5.8, 1.4, -2.5), { brightness = 0.7, range = 12 })
 	kit:prop("crate", P(-10.6, 0, -9) * A(0, -10, 0)) kit:prop("rope_coil", P(-8.4, 0, -9.6)) kit:prop("sack", P(6.2, 0, -3.4) * A(0, 50, 0), nil, 0.9) kit:prop("broom", P(7.6, 0, -4.4) * A(12, 0, 0))
+	-- where we sleep: a lean-to of patched canvas on a ridge pole, a bedroll under it (Jamie: we live on this road until we can afford better)
+	local function pt(x, y, z) return P(x, y, z).Position end
+	for _, x in { 8.7, 12.5 } do
+		Set.beam(kit, pt(x - 0.25, 0, -1.9), pt(x, 2.62, -1.6), 0.16, 0.16, "Wood", "#4d3c2b", NC) Set.beam(kit, pt(x + 0.25, 0, -1.3), pt(x, 2.62, -1.6), 0.16, 0.16, "Wood", "#463627", NC)
+	end
+	Set.beam(kit, pt(8.3, 2.6, -1.6), pt(12.9, 2.6, -1.6), 0.14, 0.14, "Wood", "#54412e", NC)
+	kit:box(P(10.6, 1.36, -0.36) * A(45, 0, 0), V(4.1, 0.05, 3.5), "Fabric", "#7d6f55", { collide = false }) -- the sheet, ridge to ground at the back
+	kit:box(P(9.9, 1.9, -0.92) * A(45, 0, 4), V(1.1, 0.06, 0.9), "Fabric", "#6a5a48", NC) kit:box(P(11.6, 0.9, 0.12) * A(45, 0, -6), V(0.8, 0.06, 1.2), "Fabric", "#8a6a4a", NC) -- patches
+	kit:box(P(10.6, 1.9, -2.2) * A(-58, 0, 0), V(4.1, 0.05, 1.5), "Fabric", "#75684f", { collide = false }) -- a short front flap
+	kit:cyl(P(10.4, 0.34, -0.9) * A(0, 8, 0), 0.62, 2.7, "Fabric", "#5f4638", NC) kit:cyl(P(10.4, 0.34, -0.9) * A(0, 8, 0) * CF(-1.2, 0, 0), 0.66, 0.34, "Fabric", "#8a7458", NC) -- bedroll and its pillow end
+	kit:box(P(10.5, 0.06, -0.8), V(3.4, 0.08, 2.2), "Fabric", "#4a4034", NC) -- groundsheet
+	kit:prop("mug", P(9.1, 0.02, -2.6), nil, 0.8) kit:prop("candle", P(12, 0.02, -2.5))
+	-- the kettle: a tripod of green poles over the coals, a blackened pot on a chain
+	local apex = (F * CF(0, 3.9, 0)).Position
+	for i = 0, 2 do Set.beam(kit, (F * A(0, i * 120 + 40, 0) * CF(1.5, 0, 0)).Position, apex + V(r(-0.06, 0.06), 0.25, r(-0.06, 0.06)), 0.13, 0.13, "Wood", pick({ "#4a3c2a", "#55442f" }), NC) end
+	kit:post(F * CF(0, 3.35, 0), 0.05, 1.0, "Metal", "#2e2c2a", NC)
+	kit:ball(F * CF(0, 2.62, 0), V(0.86, 0.72, 0.86), "CorrodedMetal", "#262220", NC) kit:cyl(F * CF(0, 2.98, 0) * A(0, 0, 90), 0.6, 0.08, "CorrodedMetal", "#2e2926", NC)
+	-- washing between the lean-to and a pole: two shirts and a cloth, never quite dry
+	local w0, w1 = pt(12.9, 2.75, -1.6), pt(16.2, 2.9, -4.4)
+	Set.beam(kit, pt(16.2, 0, -4.4), w1, 0.15, 0.15, "Wood", "#4d3c2b", NC)
+	Set.rope(kit, w0, w1, { d = 0.05, sag = 0.28, n = 5 })
+	for i, t in { 0.25, 0.5, 0.74 } do
+		local at0 = w0:Lerp(w1, t) - V(0, 0.28 * 4 * t * (1 - t), 0)
+		kit:box(Kit.look(at0 - V(0, 0.5, 0), at0 - V(0, 0.5, 0) + (w1 - w0).Unit:Cross(V(0, 1, 0))) * A(0, 0, r(-4, 4)), V(r(0.7, 1), r(0.8, 1.1), 0.04), "Fabric", ({ "#b8ac94", "#8a5a48", "#9aa08a" })[i], NC)
+	end
 	-- where we are: a milestone at the roadside, and the finger post the cart is pitched by
 	local mx, mz, _, mtx, mtz = at(0.585)
 	local M = land.at(mx - mtz * 6.2, mz + mtx * 6.2, math.deg(math.atan2(mtx, mtz)) + 90, -0.25) * A(-4, 0, 3)
@@ -189,7 +214,7 @@ return function(Kit)
 	end
 	for _, e in { -2.6, 2.6 } do -- the cart's own wheel tracks, in from the road
 		for i = 0, 5 do
-			local cf = land.lean(PX + e + r(-0.15, 0.15), PZ - 2.5 - i * 2.6, 0, 1, 0.0)
+			local cf = land.lean(PX + e + r(-0.15, 0.15), PZ - 2.5 - i * 2.6, 0, 1, -0.13) -- sunk: a track is a hollow, not a sausage
 			kit:ball(Kit.look(cf.Position, cf.Position + V(0, 0, 1)), V(r(0.5, 0.7), 0.3, r(2.6, 3.4)), "Mud", pick({ "#33281f", "#3a2e25" }), NC)
 		end
 	end
