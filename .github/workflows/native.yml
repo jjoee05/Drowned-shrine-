@@ -27,12 +27,13 @@ jobs:
           & "$bin\signtool.exe" sign /fd SHA256 /sha1 $c.Thumbprint NativeTest.msix; if ($LASTEXITCODE) { exit 1 }
           Copy-Item "C:\Program Files (x86)\Microsoft SDKs\Windows Kits\10\ExtensionSDKs\Microsoft.VCLibs\14.0\Appx\Retail\x64\Microsoft.VCLibs.x64.14.00.appx" .
       - name: Start it here and see that it runs
-        shell: pwsh
+        shell: powershell
         continue-on-error: true
         run: |
+          $ErrorActionPreference = 'Continue'
           reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock" /t REG_DWORD /f /v AllowDevelopmentWithoutDevLicense /d 1
-          Add-AppxPackage Microsoft.VCLibs.x64.14.00.appx -ErrorAction SilentlyContinue
-          Add-AppxPackage -Register native/pkg/AppxManifest.xml
+          try { Add-AppxPackage Microsoft.VCLibs.x64.14.00.appx } catch { "VCLibs: $($_.Exception.Message)" }
+          try { Add-AppxPackage -Register native/pkg/AppxManifest.xml } catch { "FAILED register: $($_.Exception.Message)" }
           $f = (Get-AppxPackage NativeTest.Dev).PackageFamilyName; "Installed as $f"
           Start-Process explorer.exe "shell:AppsFolder\$f!App"; Start-Sleep 20
           Get-Process NativeTest -ErrorAction SilentlyContinue | Format-Table Id, WorkingSet64, Responding
