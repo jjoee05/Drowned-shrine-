@@ -26,10 +26,10 @@ Vibration exists (`Feel/Haptics`). A phone has none worth using, so everything i
 - *Feel:* its pull through your fingers, a different rhythm for each core. Just before it surges it goes still. Learn the stillness and you can catch it. *See:* its own light sliding down the walls, and the outside of the wood glowing faintly at the depth it has reached. *Hear:* you hear it inside the wood, muffled, then clearer as it nears the tip.
 - *Settle:* a plug of wax, a thumb on it, and the wood gives one small kick. It is alive now, and you hold it differently: both hands.
 
-**3. BIND (4 to 9 s of tracing).** Exists as the furnace (`ForgeBind`, `ForgeView`): pump, brand, molten brass runs into the rune.
+**3. BIND (length depends on the rune).** Exists as the furnace (`ForgeBind`, `ForgeView`): pump, brand, molten brass runs into the rune.
 - *Feel:* the bellows push back harder as the fire grows. On the wood, the iron sticks a little if you stop. *See:* the line goes black, then brown at the edge; smoke leans away from your breath. *Hear:* the hiss drops when you move too fast and the burn is shallow. *Settle:* quench, steam, and the brass goes from orange to gold.
 
-**4. FLICK (3 to 8 s).** You stand, step back, and hold it out. The room's noise drops away.
+**4. FLICK (3 to 7 s).** You stand, step back, and hold it out. The room's noise drops away.
 - *Feel:* the wand's own beat in your grip, stronger with every good flick. *See:* the lamp flame leans toward the tip on each beat; tools on the rack begin to swing in time. *Hear:* one note joins per good flick, so a perfect run ends on a full chord and a poor one sounds like a dropped drawer.
 - *Reveal:* one second of nothing. Then the wand answers in its core's own way (`WandPower`, exists). Only then the grade, spoken by the label you tie on: name, maker, "Fine".
 - *Failure:* soot, silence, and one leaf coming down. Keep it funny.
@@ -141,7 +141,7 @@ Patterns move the average best sale by less than 2% in every shop; fans add 4 to
 | "I did this forty times, I get it." | The usual. |
 | "Two menus of stuff I don't care about." | Handle and length folded into the pattern. |
 | "I made the crazy wand and it says Poor." | A pattern needs a wood that can hold it. |
-| "Sell 45 wands? That's homework." | Only 3 of 18 count sales, and the wall shows how close you are. Seven come from adventures. |
+| "Sell 45 wands? That's homework." | After the first sale only 3 of 18 count sales, and the wall shows how close you are. Seven come from adventures. |
 | "I failed the unicorn, so that's gone for ever?" | Third try always finds it; missed ones turn up. |
 | "Why would I ever make the old ones?" | Fans. |
 
