@@ -75,6 +75,21 @@ function Show.camera(origin, S, name)
 	return CFrame.lookAt(p(v.from), p(v.to)), v.fov
 end
 
+function Show.pathOf(g)
+	local path = {}
+	if g then
+		local len, acc = 0, 0
+		for i = 2, #g do len += math.sqrt((g[i][1] - g[i - 1][1]) ^ 2 + (g[i][2] - g[i - 1][2]) ^ 2) end
+		for i = 2, #g do
+			local a, b = g[i - 1], g[i]
+			local l = math.sqrt((b[1] - a[1]) ^ 2 + (b[2] - a[2]) ^ 2)
+			local n = max(1, math.floor(l * 9 + 0.5))
+			for j = 0, n - 1 do table.insert(path, { a = { lerp(a[1], b[1], j / n), lerp(a[2], b[2], j / n) }, b = { lerp(a[1], b[1], (j + 1) / n), lerp(a[2], b[2], (j + 1) / n) }, u = (acc + l * j / n) / len }) end
+			acc += l
+		end
+	end
+	return path
+end
 function Show.new(stage, o)
 	o = o or {}
 	local self = setmetatable({}, Show)
@@ -103,19 +118,7 @@ function Show.new(stage, o)
 	self.axis = axis
 	self.out = { bits = {}, flues = {} }
 	-- the rune on the wand: evenly spaced points along the glyph, each with its share of the whole length
-	self.path = {}
-	local g = o.glyph
-	if g then
-		local len, acc = 0, 0
-		for i = 2, #g do len += math.sqrt((g[i][1] - g[i - 1][1]) ^ 2 + (g[i][2] - g[i - 1][2]) ^ 2) end
-		for i = 2, #g do
-			local a, b = g[i - 1], g[i]
-			local l = math.sqrt((b[1] - a[1]) ^ 2 + (b[2] - a[2]) ^ 2)
-			local n = max(1, math.floor(l * 9 + 0.5))
-			for j = 0, n - 1 do table.insert(self.path, { a = { lerp(a[1], b[1], j / n), lerp(a[2], b[2], j / n) }, b = { lerp(a[1], b[1], (j + 1) / n), lerp(a[2], b[2], (j + 1) / n) }, u = (acc + l * j / n) / len }) end
-			acc += l
-		end
-	end
+	self.path = Show.pathOf(o.glyph)
 	if o.short then -- the quick version for an ordinary wand: it had the iron in there already. Two gulps, a hush, and out
 		self.act, self.at, self.gulp = "chew", if (o.gulps or 5) > 3 then 0.62 else 0, nil
 		self.ironT, self.metalT, self.melt, self.fire = 1, 1, 1, 1.1

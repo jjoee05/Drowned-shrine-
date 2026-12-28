@@ -35,6 +35,12 @@ export const lump=(r,sd,det=1,o={})=>{const g=mergeVertices((()=>{const q=new T.
 // charcoal: a chunk split along flat planes, not a ball. o.r carves cracks
 export const chunk=(r,sd,det=1,o={})=>{const N=Array.from({length:11},(_,i)=>{const y=1-(i+.5)/11*2,q=Math.sqrt(1-y*y),a=i*2.39996+sd*1.7;return[cos(a)*q+.35*sin(sd*9.1+i),y+.3*sin(sd*5.3+i*2),sin(a)*q+.35*cos(sd*7.7+i*3),.62+.3*n2(sd*3.1+i,sd)]});
  return lump(r,sd,det,{...o,shape:(x,y,z)=>{let k=1.25;for(const[a,b,c,d]of N){const l=hypot(a,b,c),t=(x*a+y*b+z*c)/l;if(t>.2)k=min(k,d/t)}return k}})};
+// cut a surface into bands along the lines where a field crosses the levels: smooth edges, not a staircase of triangles. f(x,y,z) from place alone, so neighbours agree
+export const bands=(g,levels,f)=>{g=g.index?g.toNonIndexed():g;const p=g.attributes.position,m=g.attributes.normal,c=g.attributes.color,n=levels.length+1,B=Array.from({length:n},()=>[[],[],[]]);
+ const mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);for(let i=0;i<p.count;i+=3){let poly=[0,1,2].map(j=>{const q=i+j;return[p.getX(q),p.getY(q),p.getZ(q),m.getX(q),m.getY(q),m.getZ(q),c?c.getX(q):1]});poly.forEach(v=>v.push(f(v[0],v[1],v[2])));
+  const clip=(P,L,up)=>{const o=[];P.forEach((a,k)=>{const b=P[(k+1)%P.length],A=up?a[7]>=L:a[7]<L,Q=up?b[7]>=L:b[7]<L;if(A)o.push(a);if(A!=Q)o.push(mix(a,b,(L-a[7])/(b[7]-a[7])))});return o};
+  for(let k=0;k<n;k++){let P=poly;if(k>0)P=clip(P,levels[k-1],true);if(k<n-1&&P.length)P=clip(P,levels[k],false);for(let j=1;j+1<P.length;j++)for(const v of[P[0],P[j],P[j+1]]){B[k][0].push(v[0],v[1],v[2]);B[k][1].push(v[3],v[4],v[5]);B[k][2].push(v[6],v[6],v[6])}}}
+ return B.map(([P,N,C2])=>{if(!P.length)return null;const r=new T.BufferGeometry();r.setAttribute('position',new T.Float32BufferAttribute(P,3));r.setAttribute('normal',new T.Float32BufferAttribute(N,3));r.setAttribute('color',new T.Float32BufferAttribute(C2,3));return ok(r)})};
 // square bar twisted like barley sugar: wob for limb()
 export const twist=(turns,t0=0,t1=1)=>(t,q)=>{const a=ss(t0,t1,t)*turns*TAU,b=(((q+a)%(PI/2))+PI/2)%(PI/2)-PI/4;return .8/max(.72,cos(b))};
 // runes straight from the game's own table, so an iron can never differ from the glyph a player traces

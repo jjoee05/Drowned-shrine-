@@ -161,6 +161,30 @@ do -- the bucket, with a button, then by itself
 	tick(7)
 	check(not V.isOpen(), "quench by itself should close")
 end
+do -- the hook the crafting bench calls after BIND
+	local lifted, backs, dones = 0, 0, 0
+	V.lift = function() lifted += 1 return function() backs += 1 end end
+	check(V.beat("seal", {}, function() end) == false, "only the quench is ours")
+	V.show(wand, "leaf", { short = true, metal = true })
+	tick(1)
+	V.hide()
+	tick(1)
+	local press = V.beat("quench", { burn = "neat" }, function() dones += 1 end)
+	check(type(press) == "function" and V.act() == "dunk" and lifted == 1, "beat should start")
+	tick(8)
+	check(dones == 1 and backs == 1 and not V.isOpen(), `beat should end once by itself: {dones} {backs}`)
+	press()
+	check(dones == 1, "a late press must do nothing")
+	press = V.beat("quench", nil, function() dones += 1 end)
+	tick(1)
+	press() -- in it goes
+	tick(0.3)
+	check(dones == 1 and V.isOpen(), "the first press plunges, it does not skip")
+	tick(1.5)
+	press()
+	check(dones == 2 and not V.isOpen(), "the second press should skip")
+	tick(2)
+end
 children.Forge = nil
 check(V.show(wand, "leaf") == false, "no map should mean no show")
 check(#parented == 1, "it should warn once")

@@ -41,6 +41,7 @@ local st: any = nil
 local warned = false
 local meshes: any = nil
 local Camera, Controls, Audio
+local last -- the wand that was here last: the bucket comes after the bench has closed the furnace
 
 local function opt(name)
 	local m = script.Parent:FindFirstChild(name)
@@ -185,6 +186,23 @@ function ForgeView.quench(wand, runeId, o)
 	o.quench, o.wait = true, o.own == true
 	return ForgeView.show(wand, runeId, o)
 end
+-- the crafting bench's hook between two games (CraftBeats: station.beat(id, hints, done)). Plays the wand that was last at the furnace.
+-- Returns false if it can't, else a function for the button: the first press plunges the wand, the next one skips the rest.
+function ForgeView.beat(id, hints, done)
+	local l = last
+	if id ~= "quench" or not l then return false end
+	hints = type(hints) == "table" and hints or {}
+	if not ForgeView.quench(l.wand, l.rune, { metal = l.metal, depth = l.depth, own = false }) then return false end
+	local s, back = st, if ForgeView.lift then ForgeView.lift() else nil
+	s.after = function()
+		if back then back() end
+		done()
+	end
+	return function()
+		if st ~= s then return end
+		if s.show.act == "dunk" and not s.show.wet then s.show:plunge() elseif s.show.act == "rest" or s.show.at > 1.6 then ForgeView.hide() end
+	end
+end
 function ForgeView.brand(p) if st then st.show:brand(p) end end
 
 function ForgeView.hide()
@@ -205,6 +223,7 @@ function ForgeView.hide()
 		if not st then s.rig:restore() end
 	end)
 	ForgeView.changed:Fire("close")
+	if s.after then s.after() end
 end
 
 function ForgeView.show(wand, runeId, o)
@@ -238,6 +257,7 @@ function ForgeView.show(wand, runeId, o)
 	local s = { map = map, S = S, folder = folder, wand = body, rig = rig, pool = {}, flow = {}, conns = {}, density = if quality > 0 and quality < 4 then 0.5 else 1, p = 0 }
 	s.show = Show.new(rig.stage, { metal = o.metal ~= false, short = o.short == true, eager = o.eager == true, gulps = o.gulps, brisk = o.brisk == true, trace = o.trace == true, temper = o.temper, sulky = o.sulky == true, depth = o.depth, keepHot = o.keepHot == true, quench = o.quench == true, wait = o.wait == true, glyph = glyph, grip = Grip[name] or Grip[plain], blend = o.blend or 0.8 })
 	st = s
+	last = { wand = wand, rune = runeId, metal = o.metal ~= false, depth = o.depth }
 	if Camera then Camera.setUIMode(true, "forge") end
 	if Audio and Audio.play then
 		local ok, h = pcall(Audio.play, "amb_fire", nil, { loop = true, vol = 0.6 })
