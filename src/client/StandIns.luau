@@ -54,7 +54,7 @@ local FUR, PALE, DARK, ROSE = "#4a4038", "#d8c7ab", "#2b2520", "#b97b70"
 local cat = {
 	height = 1.5, bones = {
 		{ "Root", false, 0, 0, 0 }, { "Body", "Root", 0, 0.78, 0 }, { "Chest", "Body", 0, 0.8, -0.34 }, { "Head", "Chest", 0, 1.02, -0.62 }, { "Jaw", "Head", 0, 0.98, -0.78 },
-		{ "EarR", "Head", 0.13, 1.24, -0.6 }, { "EarL", "Head", -0.13, 1.24, -0.6 }, { "LegFR", "Chest", 0.14, 0.62, -0.4 }, { "LegFL", "Chest", -0.14, 0.62, -0.4 },
+		{ "EyeR", "Head", 0.1, 1.12, -0.83 }, { "EyeL", "Head", -0.1, 1.12, -0.83 }, { "EarR", "Head", 0.13, 1.24, -0.6 }, { "EarL", "Head", -0.13, 1.24, -0.6 }, { "LegFR", "Chest", 0.14, 0.62, -0.4 }, { "LegFL", "Chest", -0.14, 0.62, -0.4 },
 		{ "LegBR", "Body", 0.15, 0.62, 0.38 }, { "LegBL", "Body", -0.15, 0.62, 0.38 }, { "Tail1", "Body", 0, 0.86, 0.52 }, { "Tail2", "Tail1", 0, 0.9, 0.84 }, { "Tail3", "Tail2", 0, 0.94, 1.14 },
 	}, pieces = {},
 }
@@ -73,10 +73,10 @@ do
 	p("chin", "Jaw", 0, 0.95, -0.83, 0.15, 0.08, 0.12, PALE)
 	p("nose", "Head", 0, 1.045, -0.92, 0.05, 0.035, 0.03, ROSE, { mat = "SmoothPlastic", shadow = false })
 	for s, q in { [1] = "R", [-1] = "L" } do
-		p("eye" .. q, "Head", s * 0.105, 1.12, -0.835, 0.1, 0.1, 0.06, "#e8c24a", { mat = "SmoothPlastic", refl = 0.1, shadow = false })
-		p("pupil" .. q, "Head", s * 0.108, 1.12, -0.862, 0.028, 0.082, 0.02, "#0d0a08", { mat = "SmoothPlastic", refl = 0.15, shadow = false })
-		p("ear" .. q, "Ear" .. q, s * 0.135, 1.31, -0.6, 0.13, 0.22, 0.07, FUR)
-		p("earin" .. q, "Ear" .. q, s * 0.132, 1.29, -0.632, 0.07, 0.14, 0.03, ROSE, { shadow = false })
+		p("eye" .. q, "Eye" .. q, s * 0.105, 1.12, -0.835, 0.1, 0.1, 0.06, "#e8c24a", { mat = "SmoothPlastic", refl = 0.1, shadow = false })
+		p("pupil" .. q, "Eye" .. q, s * 0.108, 1.12, -0.862, 0.028, 0.082, 0.02, "#0d0a08", { mat = "SmoothPlastic", refl = 0.15, shadow = false })
+		p("ear" .. q, "Ear" .. q, s * 0.135, 1.27, -0.6, 0.17, 0.2, 0.08, FUR)
+		p("earin" .. q, "Ear" .. q, s * 0.134, 1.265, -0.634, 0.09, 0.13, 0.03, ROSE, { shadow = false })
 		p("legf" .. q, "LegF" .. q, s * 0.14, 0.36, -0.4, 0.17, 0.62, 0.18, FUR)
 		p("pawf" .. q, "LegF" .. q, s * 0.14, 0.06, -0.44, 0.19, 0.12, 0.25, PALE)
 		p("thigh" .. q, "LegB" .. q, s * 0.17, 0.54, 0.4, 0.22, 0.44, 0.38, FUR)
@@ -87,7 +87,7 @@ do
 	p("tail1", "Tail1", 0, 0.88, 0.68, 0.17, 0.17, 0.42, FUR)
 	p("tail2", "Tail2", 0, 0.92, 0.99, 0.15, 0.15, 0.4, FUR)
 	p("tail3", "Tail3", 0, 0.96, 1.27, 0.13, 0.13, 0.36, DARK)
-	for i, z in { -0.12, 0.08, 0.28 } do p("stripe" .. i, "Body", 0, 0.94, z, 0.42, 0.24, 0.07, DARK) end
+	for i, z in { -0.12, 0.08, 0.28 } do p("stripe" .. i, "Body", 0, 0.9, z, 0.43, 0.27, 0.06, DARK) end
 end
 -- walk is a real cat's: the hind foot lands where the front foot was, four beats, spine and shoulders rolling. States: idle walk sit sleep purr hiss
 local ANG, CF = CFrame.Angles, CFrame.new
@@ -119,6 +119,10 @@ local function catAnim(rig, s, t, dt)
 	P.Chest = CF(0, breath * 0.012, 0) * ANG(-sit * 0.42 - h * 0.25 + sl * 0.05, -sin(ph) * 0.08 * w + sl * 0.5, -sin(ph) * 0.05 * w)
 	P.Head = ANG(k.pitch - sit * 0.34 - sl * 0.5 + h * 0.2 - w * 0.05 + sin(ph * 2 + 0.6) * 0.04 * w, k.yaw * (1 - w * 0.6) + sl * 0.7, sl * 0.4 + sin(t * 0.4) * 0.05)
 	P.Jaw = ANG(-h * 0.7, 0, 0)
+	-- asleep the eyes are shut; awake they close slowly now and then, which is how a cat says it likes you
+	local wink = (t * 0.23 + s.seed * 0.37) % 1
+	local shut = CF(0, 0, 0.09 * max(sl, k.purr * 0.75, if wink < 0.05 then sin(wink * 20 * math.pi) else 0) * (1 - h))
+	P.EyeR, P.EyeL = shut, shut
 	local twitch = max(0, sin(t * 1.7 + s.seed) - 0.96) * 14
 	P.EarR = ANG(h * 0.7, -twitch * 0.5 - h * 0.5, -h * 0.7 - sl * 0.2)
 	P.EarL = ANG(h * 0.7, h * 0.5, h * 0.7 + sl * 0.2)
@@ -132,7 +136,7 @@ local function catAnim(rig, s, t, dt)
 	local lash = if h > 0.3 then 9 else 1.1
 	for i = 1, 3 do -- up like a question mark when walking, wrapped round itself asleep, bolt upright and shaking when cross
 		local up = (0.5 - i * 0.12) * w + h * (if i == 1 then 1.2 else 0.1) + 0.12 * (1 - sl) - sit * (if i == 1 then 0.5 else -0.1)
-		P["Tail" .. i] = ANG(up, sin(t * lash - i * 0.8 + s.seed) * (0.16 + 0.1 * i) * (1 - sl) + sl * 0.85 + sit * 0.3, 0)
+		P["Tail" .. i] = ANG(-up, sin(t * lash - i * 0.8 + s.seed) * (0.16 + 0.1 * i) * (1 - sl) + sl * 0.85 + sit * 0.3, 0)
 	end
 end
 local animals = { cat = { def = cat, anim = catAnim } }
@@ -159,6 +163,8 @@ function StandIns.cast(model, look, attrs)
 	-- what the server asked for wins over the stand-in's own clothes
 	for _, part in { "groups", "colors" } do for k, v in (type(look) == "table" and look[part]) or {} do base[part][k] = v end end
 	if type(look) == "table" and look.scale then base.scale *= look.scale end
+	base.colors.hand = base.colors.hand or base.colors.skin
+	base.colors.blush = base.colors.blush or base.colors.skin
 	return "customer", base, STATES[model]
 end
 return StandIns
