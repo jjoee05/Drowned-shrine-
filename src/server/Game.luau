@@ -99,7 +99,7 @@ local function waitReady(label: string, tick: (() -> boolean?)?, max: number?)
 		local now = workspace:GetServerTimeNow()
 		local l, n = Players.present(), 0
 		for _, p in l do if Players.info(p).ready then n += 1 end end
-		if n == 0 then goAt = nil
+		if n == 0 and not (max and now - started > max) then goAt = nil -- past the limit the countdown runs even if everybody has wandered off
 		elseif n >= #l then goAt = math.min(goAt or math.huge, now + Balance.time.allReady)
 		elseif n * 2 >= #l then goAt = math.min(goAt or math.huge, now + Balance.time.countdown)
 		else goAt = goAt or now + 60 end
@@ -249,7 +249,7 @@ local function planDay(event: string?)
 end
 function Game.finaleDue(): boolean
 	local f = D.flags
-	return D.stage >= 6 and f.dragonDone ~= nil and not f.finaleWon
+	return D.stage >= 6 and f.dragonDone ~= nil and not f.finaleWon and Night.has("finale") -- he does not come before there is a last night to play
 end
 local function tutorialDawn()
 	Cast.goal("tut_bench", {}, "Sit down at the bench and make a wand out of a twig")
@@ -275,9 +275,13 @@ local function dawn()
 	everyoneHome()
 	local twigs = Balance.dawnTwigs(D.stage, D.materials.twig or 0)
 	if twigs > 0 then Economy.give("twig", twigs) end
-	local n = Crafting.assistant()
-	if n > 0 then
-		Cast.toast("assistant", { n = n }, "The assistant has made {n} wands and swept up most of them.", "good", "wand")
+	local n = 0
+	if D.flags.assistedDay ~= D.day then -- once a day, also when the same morning is loaded again
+		D.flags.assistedDay = D.day
+		n = Crafting.assistant()
+	end
+	if D.stage >= 5 then
+		if n > 0 then Cast.toast("assistant", { n = n }, "The assistant has made {n} wands and swept up most of them.", "good", "wand") end
 		if Cast.has("Bench4") and not Game.assistant then
 			Game.assistant = Cast.spawnExtra("assistant", Cast.spot("Bench4"), "work")
 		end
@@ -390,7 +394,7 @@ local function ending()
 	Cast.flag("finaleWon", true)
 	Cast.event("ending")
 	local f = D.flags
-	Net.all("Cutscene", "Ending", { seconds = 75, wand = f.firstWand, creatures = { unicorn = f.unicorn, troll = f.troll, phoenix = f.phoenix, dragon = f.dragon }, day = D.day, sold = f.sold, caught = f.caught, accused = f.accused, vanished = Names.vanished })
+	Net.all("Cutscene", "Ending", { seconds = 75, wand = f.firstWand, creatures = f.allies or {}, day = D.day, sold = f.sold, caught = f.caught, accused = f.accused, vanished = Names.vanished })
 	Cast.goal("ending", {}, "")
 	Cast.flag("endless", true)
 	Economy.dayDone = true
