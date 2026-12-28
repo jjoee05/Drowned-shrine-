@@ -27,7 +27,7 @@ Journal.people = {
 	{ id = "pip", title = "Pip Sorrel", text = "Sells the Candle, writes the Candle, is very nearly the whole of the Candle. Keeps accounts. Forgives nobody.", chapter = 1 },
 	{ id = "tansy", title = "Mother Tansy", text = "Keeps the night board. Has a jar for everything, and one jar for what happens after the others.", chapter = 1 },
 	{ id = "brack", title = "Constable Brack", text = "The Watch. All of it. Can be heard coming, which she says is the point.", chapter = 2 },
-	{ id = "grumbold", title = "Grumbold", text = "Lives under the bridge, and is under the impression that he is the bridge. Likes plum jam, riddles, and being asked.", chapter = 2 },
+	{ id = "grumbold", title = "Grumbold", text = "Lives under the bridge, and is under the impression that he is the bridge. Throws rocks. Would like them back.", chapter = 2 },
 } :: { any }
 Journal.towns = {
 	{ id = "Crookwick", title = "Crookwick", text = "Here. Built on a slope, so everything rolls down to Lantern Lane in the end. Market on Thursday." },

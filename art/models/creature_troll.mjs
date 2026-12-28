@@ -2,6 +2,7 @@
 // Look: groups {hold:'cup'|'jam'|'none'} (Anim/troll.luau sets it); colours: skin, skin2 (hands/face), nose, moss, stone, whisker, scarf, scarf2, cloth, patch, rope, hat, ribbon, eye, tooth, horn
 import * as K from '../lib/kit.mjs';
 import * as B from './_creature_lib.mjs';
+import {photo} from './_photo.mjs';
 const {T,V,lerp,cl,ss,sin,cos,PI,abs,max,min,exp,merge,mirror,put,limb,ball,shade}=K,{sweep,solid,horn,fbm,noise}=B;
 export default function(k){
 const m=k.model('troll',{height:24,pack:'creatures'}),R=K.rng(17);
@@ -130,4 +131,7 @@ side(1,'R');side(-1,'L');
 m.bone('Hold','HandL',[-6.6,3,-3.1]);const H=[-6.45,2.75,-3.5];
 m.piece('cup','Hold',merge(solid(put(K.lathe([[.001,-.42],[.3,-.42],[.34,-.34],[.62,.05],[.72,.42],[.66,.42],[.56,.06],[.001,-.2]],12),...H,0,0,0,1.25)),solid(put(new T.TorusGeometry(.3,.08,5,10),H[0]+.95,H[1]+.05,H[2]))),{color:'#e9e2cf',slot:'china',mat:'SmoothPlastic',refl:.06,group:'hold:cup',shadow:false,shape:'Cylinder'});
 m.piece('jam','Hold',merge(solid(put(K.lathe([[.001,-.6],[.52,-.6],[.6,-.45],[.6,.35],[.46,.55],[.46,.62],[.001,.62]],14),...H))),{color:'#8e1f3a',slot:'jam',mat:'Glass',trans:.12,group:'hold:jam',shadow:false,shape:'Cylinder'});
+// he is made of the hill he sits on: photographed stone with the lichen still on it, real moss, sacking and canvas
+photo(m,{skin:'boulder',slots:['skin','skin2','stone'],tile:7,lift:1.15});photo(m,{skin:'boulder',slots:['nose'],tile:4,tint:'#e0b79c',lift:1.1});photo(m,{skin:'moss',slots:['moss'],tile:4,lift:1.5});
+photo(m,{skin:'jute',slots:['cloth','rope'],tile:2.5});photo(m,{skin:'canvas',slots:['patch'],tile:2.5,tint:'#7f97a8'});photo(m,{skin:'canvas',slots:['scarf'],tile:2,tint:'#b5622d'});photo(m,{skin:'canvas',slots:['scarf2'],tile:2,tint:'#8396a3'});photo(m,{skin:'canvas',slots:['hat'],tile:2.5,tint:'#4d423f'});photo(m,{skin:'canvas',slots:['ribbon'],tile:2.5,tint:'#8f1c30'});
 return m}

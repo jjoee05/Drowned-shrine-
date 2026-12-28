@@ -1,6 +1,7 @@
 // The dragon (3 kinds by Look). Owner: creatures. ~74 long nose to tail, ~90 across the wings, 12 at the back, head rests at 25.
 // Look: groups {type:'cinder'|'tempest'|'pale', wound:'plate'|'open'}; colours: scales, scales2 (head/legs), horn, membrane, claw, eye, pupil, glow (throat+chest), cracks, sail, moss, mouth, teeth, plate, wound
 import * as K from '../lib/kit.mjs';
+import {photo} from './_photo.mjs';
 import * as B from './_creature_lib.mjs';
 const {T,V,lerp,cl,ss,sin,cos,PI,abs,max,min,merge,mirror,put,limb,ball}=K,{sweep,shingle,solid,horn,spike,blade,both,crack}=B;
 export default function(k){
@@ -182,4 +183,5 @@ function sqrt1(x){return Math.sqrt(max(0,x))}
   m.piece('moss_'+n,bn,merge(...g,K.strands(L,3,3)),{color:'#66754a',slot:'moss',mat:'Grass',group:'type:pale',shape:'Block',shadow:false})};
  moss('chest',6.4,8.4,'Chest',16);moss('hips',9.7,11.8,'Hips',16);
  const sc=[];for(const[o,l]of[[0,1],[.055,.8],[.11,.9]])sc.push(crack(SK.S,[[.2+o,.34],[.14+o,.45],[.09+o,.56],[.035+o,.63*l+.07]],.1,.2));m.piece('scars','Head',merge(...sc),{color:'#c98f86',slot:'scar',mat:'SmoothPlastic',group:'type:pale',shadow:false,shape:'Block'})}
+photo(m,{skin:'boulder',slots:['scales','scales2','claw','plate'],tile:5,keep:2.1,lift:1.1});photo(m,{skin:'canvas',slots:['membrane','sail'],tile:9,keep:1.5});photo(m,{skin:'birch',slots:['horn'],tile:4,keep:1.5});photo(m,{skin:'moss',slots:['moss'],tile:4,lift:1.4});
 return m}

@@ -1,196 +1,189 @@
 --!nonstrict
--- The storm cliff as you see and feel it: the ember in your hands, the wind you can see coming, the lamps that go out below you, and the first morning there ever was. Owner: missions (cliffs).
-local Still = require("./_wood_still")
-local V3, FLAT = Vector3.new, Vector3.new(1, 0, 1)
+-- The Last Ember, the part you see and feel. Owner: night. Rules and truth: server/Missions/cliffs. Aiming, pressing and carrying: Missions/_point.
+--   a flame that is as big as what is left of it, and lights your way · beacons that catch with a whump, one above the other, till there is a line of them down the cliff · wind you can see coming, and where from
+local Point = require("./_point")
+local V3, CF, FLAT = Vector3.new, CFrame.new, Vector3.new(1, 0, 1)
 local WIND, FIRE, GOLD = Color3.fromHex("#c9d6e2"), Color3.fromHex("#ff8a3c"), Color3.fromHex("#ffd27a")
-local Players = game:GetService("Players")
 return function(C)
 	local Draw = C.Draw
-	local T = C.Ui and C.Ui.Theme
-	local dark = Still.gutter(C)
-	local meP = Players.LocalPlayer
 	local rng = Random.new()
-	-- ── the ember in somebody's hands ──
-	local ember, by, cup, squeeze = nil, 0, false, 0
-	local light = C:part({ Name = "EmberLight", Size = V3(0.2, 0.2, 0.2), Transparency = 1, CFrame = CFrame.new(0, -500, 0) })
-	local glow = Instance.new("PointLight")
-	glow.Color, glow.Range, glow.Brightness, glow.Shadows = FIRE, 22, 0, true
-	glow.Parent = light
-	local driven = {}
-	local function place()
-		if by == meP.UserId then
-			local eye, look = C:eye()
-			local side = look:Cross(Vector3.yAxis)
-			local fwd = if side.Magnitude > 0.05 then Vector3.yAxis:Cross(side.Unit) else Vector3.zAxis
-			-- low in the picture; closing your hands brings it to your chest
-			local p = eye + look * (2.3 - 0.35 * squeeze) - V3(0, 1.45 + 0.1 * squeeze, 0) + V3(0, math.sin(C:now() * 1.7) * 0.02, 0)
-			return CFrame.lookAt(p, p + fwd)
-		elseif by ~= 0 then
-			for _, p in Players:GetPlayers() do
-				local r = p.UserId == by and p.Character and p.Character:FindFirstChild("HumanoidRootPart")
-				if r then return r.CFrame * CFrame.new(0, 0, -1.4) end
-			end
+	local ember, fires, spark = nil, {}, nil
+	local gust, broken = nil, 0
+	local seq = 5e5
+	local P
+	P = Point(C, { reach = 30, wide = 6, hang = 4.2, low = -0.9, pick = function(t)
+		if t.kind == "fire" or t.kind == "nest" then
+			if #P.held == 0 then return false end
+			return if t.kind == "nest" then 3 elseif t.mem.lit and not spark then false else 2.5
 		end
-		return nil
+		return 2.2
+	end, nothing = function(eye, look)
+		seq += 1
+		local tip = P.tip()
+		local p = P.wand()
+		C:gesture("cast", 1.3)
+		C:sound("cast", nil, { pitch = 1.05, vol = 0.6 })
+		C:fx("cast", CFrame.lookAt(tip, tip + look), { color = p.color, power = 0.15 })
+		C:send("pt", { seq = seq })
+		if gust and not gust.hit and Vector3.new(look.X, 0, look.Z).Unit:Dot(-gust.dir) > 0.5 then -- it breaks, there, on the same frame
+			broken = 1
+			C:shake(0.14, 0.25)
+			C:rumble(0.5, 0.5, 0.12)
+			C:sound("ward_hit", eye - gust.dir * 6, { pitch = 0.9 })
+			C:fx("castHit", CFrame.lookAt(eye - gust.dir * 6, eye), { color = p.color, power = 0.5 })
+		end
+	end, feel = function(t, own, color, at)
+		if t and (t.kind == "fire" or t.kind == "nest") then
+			C:fx("castHit", CF(at), { color = "#ff8a3c", power = 0.6 })
+			if own then C:rumble(0.5, 0.3, 0.15) end
+		end
+	end })
+	P.lifted = function(id, own)
+		if id == "ember" and own then
+			C:hint(nil)
+			C:sound("ember_loop", nil, { vol = 0.4 })
+		end
 	end
+	-- ── the ember ──
+	local lamp = C:part({ Name = "EmberLight", Size = V3(0.2, 0.2, 0.2), Transparency = 1, CFrame = CF(0, -500, 0) })
+	local glow = Instance.new("PointLight")
+	glow.Color, glow.Range, glow.Brightness, glow.Shadows = FIRE, 22, 0, not C.small
+	glow.Parent = lamp
 	C:on("cl_ember", function(d)
-		ember, by = d.actor, d.by
-		if ember and not driven[ember] then
-			driven[ember] = true
-			C:drive(ember, function() return place() end)
+		ember = d.actor
+		if not C.late then C:after(1.5, function() if #P.held == 0 then C:hint("Cast", "Point at the ember. Pick it up") C.taught = false end end) end
+	end)
+	local heat, emberT, beat = 0.6, 0, 0
+	C:frame(function(dt, t)
+		if not ember or not ember.Parent then
+			glow.Brightness = math.max(0, glow.Brightness - dt * 3)
+			return
+		end
+		local a = P.things.ember
+		local at = a and a.cf and a.cf.Position or ember.Position
+		heat += ((ember:GetAttribute("Heat") or 0) - heat) * math.min(1, dt * 4)
+		local fl = 0.88 + 0.12 * math.sin(t * 13) * math.sin(t * 7.3)
+		local k = if spark then 0.12 + 0.1 * math.max(0, math.sin(t * 9)) else heat
+		lamp.CFrame = CF(at + V3(0, 0.9, 0))
+		glow.Brightness, glow.Range = (0.35 + 2.7 * k) * fl, 8 + 22 * k
+		if t > emberT then
+			emberT = t + 0.5 - 0.3 * k
+			C:fx("embers", CF(at + V3(0, 0.6, 0)), { small = true, size = 0.3 + 0.5 * k, time = 0.3 })
+		end
+		if spark and t > beat then
+			beat = t + 0.5
+			C:sound("bench_thump", nil, { vol = 0.6, pitch = 0.6 })
+			C:rumble(0.35, 0, 0.09)
 		end
 	end)
-	-- ── your hands: closed or open ──
-	local grab, air, exposure, ring = nil, 1, 0, nil
-	local function closeRing()
-		if ring then ring.f:Destroy() ring = nil end
+	C:on("cl_spark", function(d)
+		spark = if d.on then true else nil
+		if d.on then
+			C:hint("Cast", "Back to a fire. Quick!")
+			C:shake(0.15, 0.3)
+		else C:hint(nil) end
+	end)
+	-- ── beacons ──
+	local function fire(i, at)
+		local f = fires[i]
+		if f and f.lit then return end
+		f = f or {}
+		f.at, f.lit, f.seed, f.k = at, true, i * 1.9, 0
+		f.lp = C:part({ Size = V3(0.2, 0.2, 0.2), Transparency = 1, CFrame = CF(at + V3(0, 2.4, 0)) })
+		f.l = Instance.new("PointLight")
+		f.l.Color, f.l.Range, f.l.Brightness, f.l.Shadows = FIRE, 34, 0, false
+		f.l.Parent = f.lp
+		fires[i] = f
 	end
-	local function openRing()
-		if ring or not T then return end
-		local f = T.box(C.Ui.stage(), UDim.new(0.5, 0), UDim.new(1, -210), 420, 92, { anchor = { 0.5, 1 }, name = "Hands" })
-		local wood = T.wood(f, 0, 0, 420, 92, { tone = "walnut", seed = 8, corner = 12 })
-		local word = T.text(wood, "", 20, 4, 380, 36, { font = T.F.body, size = 28, color = T.C.paperLight, align = "c", v = "m", scaled = true, z = 6 })
-		local set = T.meter(f, 30, 46, 360, 32, { color = T.C.lantern, z = 6 })
-		ring = { f = f, word = word, set = set }
-	end
-	local function letgo()
-		if grab then grab() grab = nil end
-		cup = false
-		closeRing()
-		C:hint(nil)
-		C:hold(nil)
-	end
-	C:keep(letgo)
-	C:on("cl_carry", function(d)
-		letgo()
-		if not d.on then return end
-		C:hold("none")
-		C:gesture("reach", 0.8)
-		C:rumble(0.3, 0.1, 0.3)
-		openRing()
-		C:hint("Cast", "Hold to close your hands")
-		grab = C:grab({ "Cast", "Ward" }, function(action, down) -- either trigger: whichever hand you think with
-			if action == "Cast" or action == "Ward" then
-				cup = down
-				C:send("cup", { on = down })
-				C:rumble(if down then 0.18 else 0.05, 0.1, 0.06)
-				if not down then C:hint(nil) end
-			end
+	C:on("cl_beacons", function(d)
+		for i, f in d.list do
+			for _, q in P.targets do if q.kind == "fire" and q.at == f.at then q.mem.lit = f.lit end end
+			if f.lit then fire(i, f.at) end
+		end
+	end)
+	P.listed = function() for _, q in P.targets do if q.kind == "fire" then for _, f in fires do if f.lit and f.at == q.at then q.mem.lit = true end end end end end
+	C:on("cl_lit", function(d)
+		fire(d.i, d.at)
+		P.bolt("#ff8a3c", d.from, d.at + V3(0, 1, 0), function()
+			fires[d.i].flare = 1
+			C:fx("fire", CF(d.at + V3(0, 0.6, 0)), { size = 2.6, time = 1.4 })
+			C:fx("embers", CF(d.at + V3(0, 2, 0)), { size = 2 })
+			C:sound("forge_bloom", d.at, { vol = 0.9 })
+			C:shake(0.2, 0.4)
+			C:rumble(0.6, 0.4, 0.25)
 		end)
 	end)
-	C:on("cl_hands", function(d) air, exposure = d.air, d.e end)
-
-	-- ── wind you can see ──
-	local gust, streaks, claw, clawAt = nil, {}, nil, nil
-	for i = 1, 16 do streaks[i] = { p = Draw.stroke(V3(0, -500, 0), V3(1, -500, 0), 0.05, WIND, { trans = 1 }), k = i / 16, o = V3(rng:NextNumber(-13, 13), rng:NextNumber(-4, 6), rng:NextNumber(-13, 13)) } end
-	C:keep(function() for _, s in streaks do Draw.free(s.p) end end)
-	local function dropClaw()
-		if claw then claw:Destroy() end
-		claw = nil
-	end
-	C:keep(dropClaw)
-	C:on("cl_gust", function(d)
-		gust = if d.t then d else nil
-		if gust and C:now() < gust.t then
-			C:rumble(0.06, 0.18, math.max(0.1, gust.t - C:now()))
-			C:after(math.max(0, gust.t - C:now()), function()
-				C:shake(0.22 * d.k, d.time)
-				C:sound("wind_gust", nil, { vol = 0.8, pitch = 0.8 })
-			end)
+	C:frame(function(dt, t)
+		local eye = C:eye()
+		for _, f in fires do
+			if f.l then
+				f.k = math.min(1, f.k + dt * 1.6)
+				f.flare = math.max(0, (f.flare or 0) - dt * 0.8)
+				f.l.Brightness = (2.4 + 4 * f.flare) * f.k * (0.85 + 0.15 * math.sin(t * 11 + f.seed) * math.sin(t * 6.1 + f.seed))
+				if t > (f.puff or 0) then
+					local far = (eye - f.at).Magnitude
+					f.puff = t + (if far > 90 then 1.6 else 0.7)
+					C:fx("fire", CF(f.at + V3(0, 0.7, 0)), { size = if far > 90 then 2.6 else 1.6, time = if far > 90 then 1.7 else 0.8 })
+				end
+			end
 		end
 	end)
-	local function from(dir) -- where it comes from, seen from the middle of the picture: 0 ahead, + to the right
-		local _, look = C:eye()
-		local l, w = look * FLAT, -dir * FLAT
-		if l.Magnitude < 0.05 then return 0 end
-		return math.atan2(l.X * w.Z - l.Z * w.X, l:Dot(w))
-	end
-	local heat = 0
+	-- ── wind you can see ──
+	local streaks = {}
+	for i = 1, if C.small then 12 else 22 do streaks[i] = { p = Draw.stroke(V3(0, -500, 0), V3(1, -500, 0), 0.05, WIND, { trans = 1 }), k = i / 22, o = V3(rng:NextNumber(-13, 13), rng:NextNumber(-4, 6), rng:NextNumber(-13, 13)) } end
+	C:keep(function() for _, s in streaks do Draw.free(s.p) end end)
+	C:on("cl_gust", function(d)
+		gust = { t = d.t, time = d.time, dir = d.dir, k = d.k }
+		broken = 0
+		local left = math.max(0.1, d.t - C:now())
+		C:rumble(0.08, 0.22, left)
+		if (C.gusts or 0) < 3 then
+			C.gusts = (C.gusts or 0) + 1
+			C:hint("Cast", "Turn into the wind. Press")
+			C:after(left, function() if not spark then C:hint(nil) end end)
+		end
+	end)
+	C:on("cl_broke", function(d) if d.left <= 0 then broken = 1 end end)
+	C:on("cl_hit", function(d)
+		if gust then gust.hit = true end
+		C:shake(0.45 * math.min(1, d.k), 0.8)
+		C:rumble(0.8, 0.5, 0.4)
+		C:sound("wind_gust", nil, { vol = 1, pitch = 0.85 })
+		if ember then C:fx("smoke", CF(ember.Position + V3(0, 1, 0)), { small = true }) end
+	end)
 	C:frame(function(dt, t)
-		squeeze += ((if cup then 1 else 0) - squeeze) * math.min(1, dt * 9)
-		if ember and ember.Parent then
-			local cf = place() or ember.CFrame
-			heat += ((ember:GetAttribute("Heat") or 0) - heat) * math.min(1, dt * 5)
-			light.CFrame = cf + V3(0, 0.9, 0)
-			glow.Brightness = (0.4 + 2.2 * heat) * (1 - 0.6 * squeeze) * (0.9 + 0.1 * math.sin(t * 13) * math.sin(t * 7.3))
-			glow.Range = 10 + 16 * heat
-		else glow.Brightness = 0 end
 		local eye = C:eye()
-		local warn = gust and t < gust.t and gust.t - t < 2.4
-		local on = gust and t >= gust.t and t < gust.t + gust.time
-		for _, s in streaks do
-			if (warn or on) and gust then
-				local v = if on then 1 else 0.35
-				s.k += dt * (if on then 2.4 else 0.9)
+		if gust and t > gust.t + gust.time then gust = nil end
+		local on = gust ~= nil and t >= gust.t
+		broken = math.max(0, broken - dt * 0.35)
+		for i, s in streaks do
+			if gust then
+				local v = if on then 1 else 0.45
+				s.k += dt * (if on then 2.4 else 1.1)
 				if s.k > 1 then
 					s.k -= 1
-					s.o = V3(rng:NextNumber(-13, 13), rng:NextNumber(-4, 6), rng:NextNumber(-13, 13))
+					s.o = V3(rng:NextNumber(-11, 11), rng:NextNumber(-4, 6), rng:NextNumber(-11, 11))
 				end
-				local a = eye + s.o + gust.dir * (s.k * 36 - 18)
-				Draw.setStroke(s.p, a, a + gust.dir * (2.5 + 6 * v) + V3(0, math.sin(s.k * 9) * 0.3, 0), 0.05)
-				s.p.Transparency = 1 - 0.5 * v * math.sin(s.k * math.pi)
+				-- it comes from there: before it hits, the streaks gather where it will come from
+				local a = eye + s.o * (if on then 1 else 0.55) + gust.dir * (if on then s.k * 36 - 18 else s.k * 14 - 24)
+				local bend = Vector3.zero
+				if broken > 0 then -- round you, like water round a post
+					local side = gust.dir:Cross(Vector3.yAxis) * (if i % 2 == 0 then 1 else -1)
+					bend = side * 9 * broken * s.k
+				end
+				Draw.setStroke(s.p, a + bend * 0.6, a + gust.dir * (2.5 + 6 * v) + bend + V3(0, math.sin(s.k * 9) * 0.3, 0), 0.05 + 0.03 * v)
+				s.p.Transparency = 1 - 0.6 * v * math.sin(s.k * math.pi) * (1 - 0.6 * broken)
 			else s.p.Transparency = 1 end
 		end
-		-- the claw at the edge of the page: that's where it's coming from
-		local want = if (warn or on) and grab and gust then math.floor(from(gust.dir) / 0.12 + 0.5) else nil
-		if want ~= clawAt then
-			clawAt = want
-			dropClaw()
-			if want and C.Ui then claw = C.Ui.claw(want * 0.12, if on then nil else WIND) end
-		end
-		if ring then
-			ring.set(math.clamp(air, 0, 1), true, if air < 0.25 then T.C.bad else T.C.lantern)
-			local word
-			if on and exposure > 0.45 then word = "Turn your back to it!" elseif on then word = "That's it. Hold it there"
-			elseif cup and air < 0.3 then word = "It can't breathe. Open your hands"
-			elseif warn then word = "Wind coming. Back to it, hands closed"
-			elseif cup then word = "Hands closed. It's using up its air"
-			else word = "Hands open. It's breathing" end
-			if ring.word.Text ~= word then ring.word.Text = word end
-			if on and exposure > 0.3 then C:rumble(0.15 + 0.5 * exposure, 0.35 * exposure, 0.05) end
-		end
 	end)
-
-	-- ── alcoves, lamps, footsteps ──
-	C:on("cl_shelter", function(d)
-		C:sound("ember_loop", d.at, { vol = 0.7 })
-		C:fx("embers", CFrame.new(d.at + V3(0, 3, 0)), { small = true })
-	end)
-	C:on("cl_dark", function(d) -- a lamp goes out: the real one, on this screen, for the rest of the night
-		local map = workspace:FindFirstChild(C.area or "")
-		for _, l in map and map:GetDescendants() or {} do
-			if l:IsA("Light") and l.Parent and l.Parent:IsA("BasePart") and (l.Parent.Position - d.at).Magnitude < 16 then l.Enabled = false end
-		end
-		C:sound("match_light", d.at, { pitch = 0.6 })
-		C:fx("smoke", CFrame.new(d.at + V3(0, 8, 0)), { small = true })
-		if d.me then
-			dark.flash(1.3)
-			C:shake(0.3, 0.7)
-			C:rumble(0.7, 0.2, 0.6)
-		end
-	end)
-	C:on("cl_steps", function(d)
-		C:rumble(0.08 + 0.35 * d.k, 0, 0.08)
-		C:shake(0.03 + 0.07 * d.k, 0.12)
-	end)
-
 	-- ── the nest ──
-	C:on("cl_nest", function(d)
-		C:every(1.4, function() C:fx("embers", CFrame.new(d.at + V3(0, 1.5, 0)), { small = true }) end)
-	end)
-	C:on("cl_broken", function(d)
-		C:shake(0.5, 0.5)
-		C:rumble(0.9, 0.7, 0.3)
-		C:fx("soot", CFrame.new(d.at + V3(0, 1.5, 0)), { size = 1.6 })
-		C:after(1, function() C:sound("thunder", nil, { vol = 0.9 }) end)
-	end)
 	C:on("cl_reborn", function(d)
 		C:after(math.max(0, d.t - C:now()), function() -- the silence before it belongs to the bird
 			C:shake(0.8, 1.6)
 			C:rumble(1, 0.8, 0.9)
-			C:fx("fire", CFrame.new(d.at + V3(0, 1, 0)), { size = 3, time = 1.6 })
-			C:fx("embers", CFrame.new(d.at + V3(0, 3, 0)), { size = 3 })
-			C:fx("feathers", CFrame.new(d.at + V3(0, 5, 0)), { size = 2, color = "#ff8a3c" })
+			C:fx("fire", CF(d.at + V3(0, 1, 0)), { size = 3, time = 1.6 })
+			C:fx("embers", CF(d.at + V3(0, 3, 0)), { size = 3 })
+			C:fx("feathers", CF(d.at + V3(0, 5, 0)), { size = 2, color = "#ff8a3c" })
 			local sun = C:part({ Name = "Sun", Size = V3(0.2, 0.2, 0.2), Transparency = 1, Position = d.at + V3(0, 7, 0) })
 			local l = Instance.new("PointLight")
 			l.Color, l.Range, l.Brightness = GOLD, 60, 9
@@ -201,5 +194,16 @@ return function(C)
 				l.Brightness = 1.2 + 8 * math.exp(-t * 0.8)
 			end)
 		end)
+	end)
+	C:on("cl_all", function() -- and all the way down the cliff they answer
+		for i = #fires, 1, -1 do
+			C:after((#fires - i) * 0.28, function()
+				local f = fires[i]
+				if not f or not f.at then return end
+				f.flare = 1.5
+				C:fx("fire", CF(f.at + V3(0, 1, 0)), { size = 4, time = 1.6 })
+				C:sound("forge_bloom", f.at, { pitch = 0.8 + i * 0.06 })
+			end)
+		end
 	end)
 end
