@@ -135,6 +135,21 @@ do -- with a pattern the outline comes first, and nothing is lost by it
 	local r = run({ pattern = "acorn" })
 	check(r.score and math.abs(r.score - r.sim) < 0.002 and r.score > 0.6, "pattern: score " .. tostring(r.score))
 	check(r.V and r.V.result and r.V.result().score == r.sim, "pattern: V.result")
+	-- every pattern in every wood that holds it can be cut well, by hand speed alone
+	local Carve, Items, Outline = require("../../src/client/UI/CarveSim"), require("../../src/shared/Items"), require("../../src/shared/WandOutline")
+	local lowest, which, many = 1, "", 0
+	for model, o in Outline do
+		local f = Carve.profile(o)
+		for _, wood in { "twig", "ash", "oak", "yew", "ghostwood" } do
+			local s = Carve.new({ wood = wood, tier = 3, seed = 5, profile = f })
+			for _, x in { 0, 0.3, 0.77, 1 } do local y = s:shape(x) check(y == y and y >= 0.13 and y <= 0.86, model .. ": radius " .. y) end
+			while not s.done do s:step(1 / 60, { y = math.clamp((s:line(math.min(1, s.x + 0.012)) - s.edge) * 14, -1, 1) }) end
+			many += 1
+			if s:score() < lowest then lowest, which = s:score(), model .. " in " .. wood end
+		end
+	end
+	print(string.format("patterns: %d cut, the hardest %s scores %.2f", many, which, lowest))
+	check(lowest > 0.55, "a pattern cannot be cut")
 end
 for d, was in first do
 	if (d.CFrame.Position - was[1].Position).Magnitude > 1e-3 or (d.Size - was[2]).Magnitude > 1e-3 or d.Color ~= was[3] or math.abs(d.Transparency - was[4]) > 1e-3 or d.Material ~= was[5] then

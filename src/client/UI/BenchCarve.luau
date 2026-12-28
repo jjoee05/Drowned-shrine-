@@ -36,15 +36,6 @@ return function(area, p, kit)
 	Camera = okC and type(Camera) == "table" and Camera or nil
 	seen += 1
 	local quick = seen > 1 or Theme.calm
-	local inner = Sim.new({ wood = p.wood, tier = p.tier, seed = p.seed, assist = p.assist, skill = p.skill })
-	-- what the panel sees: CarveSim's own numbers, but not "done" until the wand has been looked at
-	local sim = setmetatable({ done = false }, { __index = inner })
-	function sim.score() return inner:score() end
-	function sim.jolt(_, a) inner:jolt(a) end
-	local slips = Slips.new()
-	local V = { sim = sim, slips = slips.list, name = "Carve", say = inner.trick.say, teach = { icon = "updown", text = "Keep the chisel on the chalk line", touch = "Slide a finger up and down: keep the chisel on the chalk line" } }
-
-	function V.result() return { score = inner:score(), slips = slips.list } end
 	-- the outline of the wand they chose
 	local outline, chalkT, chalkLen = nil, 0, if quick then 1.0 else 1.9
 	local pattern = p.pattern or (p.chain and p.chain.pattern)
@@ -55,6 +46,15 @@ return function(area, p, kit)
 			outline = all[model .. "_fine"] or all[model]
 		end)
 	end
+	local inner = Sim.new({ wood = p.wood, tier = p.tier, seed = p.seed, assist = p.assist, skill = p.skill, profile = outline and Sim.profile(outline) })
+	-- what the panel sees: CarveSim's own numbers, but not "done" until the wand has been looked at
+	local sim = setmetatable({ done = false }, { __index = inner })
+	function sim.score() return inner:score() end
+	function sim.jolt(_, a) inner:jolt(a) end
+	local slips = Slips.new()
+	local V = { sim = sim, slips = slips.list, name = "Carve", say = inner.trick.say, teach = { icon = "updown", text = "Keep the chisel on the chalk line", touch = "Slide a finger up and down: keep the chisel on the chalk line" } }
+
+	function V.result() return { score = inner:score(), slips = slips.list } end
 	if outline then rig.wide = 1 end
 
 	-- see through to the lathe
