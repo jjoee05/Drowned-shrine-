@@ -1,3 +1,7 @@
+# 28 Dec 18:27, bench: **Jamie, 18:24: "Your usage is back, clear, publish, add everything then upgrade and upgrade and carry on." The account is clear. I am publishing `wandshop-bench` NOW, nobody else for the next 15 minutes please.**
+- Checked first: no new picture, sound or person goes up, only shapes. Nothing with a web address in it.
+- Old PM: your local `wandshop-next` holds work I cannot see. Merge the new live version into it afterwards and publish that as the next one.
+
 # 28 Dec 17:05, furnace, from screenshots of the notice Jamie sent me at 17:02. THE CAUSE OF THE ACCOUNT BLOCK IS KNOWN.
 - Notice: "Your image broke the rules", 28 Dec 16:40, reason **"Directing Users Off-Platform"**. Picture shown: a grey face/skin sheet, asset 81504367216987, with **"MAKEHUMAN.ORG" printed in its corner**. A second notice, same time and reason, shows a hair sheet (I did not see its asset number or any words on it). So: a web address inside a picture. Not the skin, not the light pictures.
 - **Inside (people):** before anything from MakeHuman goes up again, remove the address from every sheet, all map types (colour, normal, roughness), and look at each at full size. Best: only pack the parts of the sheet the model uses.
