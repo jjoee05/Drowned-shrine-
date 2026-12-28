@@ -15,6 +15,7 @@ local Items = require(Shared.Items)
 local Balance = require(Shared.Balance)
 local Crake = require(Shared.Story.Crake)
 local Kit = require("../Missions/_kit")
+local Stage = require("./_stage")
 local State = require("../State")
 local Players = require("../Players")
 local Economy = require("../Economy")
@@ -24,7 +25,7 @@ local D = State.data
 local V3, CF, FLAT = Vector3.new, CFrame.new, Vector3.new(1, 0, 1)
 local rng = Cast.rng
 local T = { dark = 46, lamp = 13, snuff = 1.5, lockWin = 0.076, lockPull = 0.088, lockTime = 18, tries = 2, hits = 21, ink = "#7d5bd6" }
-local LOOK = { groups = { body = "tall", outfit = "coat", cloak = "long", head = "long", nose = "hook", hair = "swept", beard = "short", brow = "heavy", hat = "wide", extra = "none" },
+local LOOK = { person = "crake", groups = { body = "tall", outfit = "coat", cloak = "long", head = "long", nose = "hook", hair = "swept", beard = "short", brow = "heavy", hat = "wide", extra = "none" },
 	colors = { skin = "#cdbfb0", hair = "#1a1a1d", outfit = "#17191c", cloak = "#101214", hat = "#141517", trim = "#3a3d42", vest = "#23312c", legs = "#17181b", boots = "#0e0e10", eyes = "#b9c4c0" }, scale = 1.07 }
 local Duel: any = { from = 1, gap = 6, weight = 1, TUNE = T }
 
@@ -301,37 +302,6 @@ Duel.mission = Kit.mission({ id = "duel", play = play, finish = function(M, why)
 end })
 
 -- ── everything round it ────────────────────────────────────────────────────────
-local function scatter(line, from: Vector3, axis: Vector3) -- the queue sets its lanterns down and backs off, still watching
-	local put = {}
-	for i, e in line do
-		local a = e.actor
-		if a and a.Parent and not e.gone then
-			if a:GetAttribute("Lamp") then
-				table.insert(put, a.Position)
-				a:SetAttribute("Lamp", nil)
-				e.lamp = true
-			end
-			a:SetAttribute("Mood", "afraid")
-			a:SetAttribute("LookAt", from + V3(0, 4, 0))
-			local to = a.Position - axis * (17 + i * 3) + V3(0, 0, if i % 2 == 0 then 2.5 else -2)
-			e.home = a:GetAttribute("Mood")
-			e.speed, e.was = 9, e.speed
-			task.delay(0.4 * i, function() if not e.gone then e.goal = Kit.face(to, from - to) end end)
-		end
-	end
-	return put
-end
-local function comeBack(line)
-	for _, e in line do
-		if e.actor and e.actor.Parent and not e.gone then
-			e.speed = e.was or e.speed
-			e.spot, e.goal = nil, nil
-			e.actor:SetAttribute("Mood", "happy")
-			e.actor:SetAttribute("LookAt", nil)
-			if e.lamp then e.actor:SetAttribute("Lamp", "hand") end
-		end
-	end
-end
 function Duel.run(q, visit: number)
 	local out = {} -- everything that has to go away again
 	local start, counter = Cast.spot("QueueStart"), Cast.spot("Customer")
@@ -348,7 +318,7 @@ function Duel.run(q, visit: number)
 		D.flags.duelDay, D.flags.duelHow = D.day, how
 		Net.all("MissionCue", "visit_relight", { t0 = workspace:GetServerTimeNow(), from = counter.Position, speed = 26 })
 		Cast.actors.crake = nil
-		task.delay(1, comeBack, q.line)
+		task.delay(1, Stage.comeBack, q.line)
 		return how
 	end
 	-- 1 the lights
@@ -357,7 +327,7 @@ function Duel.run(q, visit: number)
 	Net.all("Sound", "crow", start.Position, { vol = 0.8 })
 	Net.all("Sound", "amb_hush", nil, { vol = 0.5 })
 	Cast.goal("visitor", {}, "Something is coming down the road")
-	local put = scatter(q.line, start.Position, axis)
+	local put = Stage.scatter(q.line, start.Position, axis)
 	Cast.say("narrator", Crake.pick(rng, "hush"), { wait = false })
 	task.wait(2.6)
 	local w = q.line[1]
@@ -404,47 +374,14 @@ function Duel.run(q, visit: number)
 	task.wait(1.6)
 	-- the ground: the road in front of the cart, or the Lane outside the door
 	local ground = if indoors then Cast.spot("Door").Position + V3(0, 0, -15) else counter.Position + V3(0, 0, -7)
-	local ctx: any = { flags = D.flags, day = D.day, chapter = D.chapter, shop = D.stage, rng = rng, level = visit, mercy = if D.flags.duelHow == "lost" then 1 else 0 }
-	local ms: any = { id = "duel", title = Crake.name, objective = "", step = "", bars = {}, haul = {} }
-	local stop = workspace:GetServerTimeNow() + 170
-	local function push() State.patch({ mission = ms, objective = ms.objective }) end
-	function ctx.players() return Players.list() end
-	function ctx.setObjective(_, step)
-		ms.step, ms.objective = step or "", Crake.goals[step or ""] or ""
-		push()
-	end
-	function ctx.setBars(b)
-		ms.bars = b or {}
-		push()
-	end
-	function ctx.toast(text, tone) if text ~= "" then Net.all("Toast", { text = text, tone = tone or "info" }) end end
-	function ctx.fx(name, cf, p) Net.all("FX", name, cf, p) end
-	function ctx.sound(name, pos, p) Net.all("Sound", name, pos, p) end
-	function ctx.say(who, text, o) Cast.say(who, text, { actor = o and o.actor, mood = o and o.mood, wait = false, auto = o and o.auto }) end
-	function ctx.choice(p, c) return Cast.ask(p, c) end
-	function ctx.timeLeft() return math.max(0, stop - workspace:GetServerTimeNow()) end
-	function ctx.ended() return ctx.timeLeft() <= 0 or D.phase ~= "Day" end
+	local ctx = Stage.ctx({ id = "duel", title = Crake.name, goals = Crake.goals, seconds = 170, level = visit, mercy = if D.flags.duelHow == "lost" then 1 else 0 })
 	if indoors then
 		ctx.setObjective(nil, "out")
 		Cast.say("crake", Crake.pick(rng, "outside"), { actor = crake, mood = "cold", wait = false })
 		Actor.walk(crake, Cast.path(ground, crake.Position), 7)
-		local t = 0
-		while t < 14 do -- whoever dawdles finds himself in the road all the same
-			t += task.wait(0.25)
-			local late = false
-			for _, p in Players.list() do
-				local r = Players.root(p)
-				if r and ((r.Position - ground) * FLAT).Magnitude > 20 then late = true end
-			end
-			if not late then break end
-		end
-		for i, p in Players.list() do
-			local r = Players.root(p)
-			if r and ((r.Position - ground) * FLAT).Magnitude > 20 then r.CFrame = Kit.face(ground - axis * 8 + V3(0, 3, (i - 2.5) * 2), axis) end
-		end
+		Stage.gather(ground, axis)
 	end
-	Players.fighting = true
-	Players.autoEquip()
+	Stage.ready()
 	Actor.walk(crake, { ground + axis * 9 }, 6, Kit.face(ground + axis * 9, -axis))
 	-- the lanterns that were left behind: where people stood, or handed out along the road
 	local lamps = {}
@@ -464,10 +401,7 @@ function Duel.run(q, visit: number)
 	Kit.setup = Duel.setup
 	local r = real(ctx)
 	Kit.setup = nil
-	Players.fighting = false
-	State.patch({ mission = State.NIL, objective = "" })
-	for _, p in Players.list() do if not Players.isUp(p) then Players.revive(p) end end
-	Players.restoreAll()
+	Stage.over()
 	-- 6 how it ended
 	local L = Economy.day
 	crake:SetAttribute("Unseen", nil)

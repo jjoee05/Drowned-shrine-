@@ -39,3 +39,10 @@ assets/textures/town_lime_*, town_ochre_*, town_worn_* and art/scans/height_town
 assets/textures/town_brick_*, town_stone_*, town_roof_* and art/scans/height_town_brick, _stone .bin | https://polyhaven.com/a/mixed_brick_wall, castle_brick_01, roof_slates_02 (copies: github.com/zuujis-cc0) | CC0, graded
 assets/textures/town_paint_* | https://polyhaven.com/a/blue_painted_planks (copies: github.com/zuujis-cc0) | CC0, its blue taken out
 assets/textures/town_lamp_* and art/scans/lamp_post.bin | https://polyhaven.com/a/street_lamp_01, street_lamp_02 (copies: github.com/zuujis-cc0) | CC0, shape cut down
+
+People (bodies, skins, clothes and hair; not uploaded yet):
+MakeHuman base body, shape targets and bone weights | https://github.com/makehumancommunity/mpfb2 (src/mpfb/data) | CC0
+MakeHuman skins and eye pictures | https://github.com/ffunch/vrm-avatar-maker (web/assets/textures) | CC0
+Clothes, beard, moustache, hair, brows, eyes: MakeHuman community (Rehman Polanski, toigo and others) | https://github.com/lohanidamodar/makehuman-threejs (data/wardrobe; people/fit.py refuses items marked AGPL) | CC0
+
+- The customers' bodies, faces, clothes and hair (`people/crowd.py`): MakeHuman base mesh, targets and system assets, and community clothes by toigo, rehmanpolanski, donitz, cortu and bth; packs by way of `makehumancommunity/mpfb2`, `makehuman-threejs` and `vrm-avatar-maker`. All CC0. Hats, aprons, shawls, scarves and cloaks are our own.

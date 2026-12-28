@@ -666,6 +666,7 @@ function H.new(persona)
 		local fn = (Pm.anims and Pm.anims[anim]) or A[anim]
 		if anim == "walk" or anim == "run" or not fn then fn = (Pm.anims and Pm.anims.idle) or A.idle end
 		fn(T, c)
+		if Pm.tweak then Pm.tweak(T, c, anim) end -- one person's own habits, before the springs
 		if anim ~= "down" then
 			mood(T, s.mood, 0.8)
 			T.crx += Pm.lean
