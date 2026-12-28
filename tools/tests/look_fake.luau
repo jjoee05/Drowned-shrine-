@@ -70,6 +70,7 @@ end
 function M.VectorToWorldSpace(s, v) return s.XVector * v.X + s.YVector * v.Y + s.ZVector * v.Z end
 function M.VectorToObjectSpace(s, v) return Vector3.new(s.XVector:Dot(v), s.YVector:Dot(v), s.ZVector:Dot(v)) end
 function M.PointToObjectSpace(s, v) return s:VectorToObjectSpace(v - s.Position) end
+function M.Inverse(s) return cf(s:VectorToObjectSpace(-s.Position), Vector3.new(s.XVector.X, s.YVector.X, s.ZVector.X), Vector3.new(s.XVector.Y, s.YVector.Y, s.ZVector.Y), Vector3.new(s.XVector.Z, s.YVector.Z, s.ZVector.Z)) end
 function M.Lerp(a, b, k) return if k < 0.5 then a else b end
 function M.ToEulerAnglesYXZ() return 0, 0, 0 end
 M.__mul = function(a, b)
