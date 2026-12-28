@@ -1,5 +1,5 @@
 """Can texture packs be baked without Studio? Uploads one small model of test squares and asks the engine. Never saves, publishes or changes the game. Owner: inside."""
-import json, subprocess, sys, time, urllib.request
+import json, os, subprocess, sys, time, urllib.request
 src = open("deploy/deploy.py").read().rsplit('\n{"setup"', 1)[0]; exec(src)
 del publish, setup, assets
 def ask(script):
@@ -8,7 +8,7 @@ def ask(script):
     for i in range(60):
         time.sleep(4); r = soft("GET", "/cloud/v2/" + t["path"])
         if r and r.get("state") in ("COMPLETE", "FAILED", "CANCELLED"): break
-    print("ENGINE", r.get("state"), json.dumps(r.get("error") or r.get("output"))[:1500]); return (r.get("output") or {}).get("results")
+    print("ENGINE", r.get("state"), json.dumps(r.get("error") or r.get("output"))[:160]); return (r.get("output") or {}).get("results")
 def fetch(id, to):
     r = soft("GET", f"/asset-delivery-api/v1/assetId/{id}")
     print("DELIVERY", id, json.dumps(r)[:400])
@@ -23,5 +23,29 @@ if not ok then return "no", tostring(b) end
 return "yes", buffer.tostring(game:GetService("EncodingService"):Base64Encode(b))""" % id)
     if r and r[0] == "yes":
         import base64; open(to, "wb").write(base64.b64decode(r[1])); q = subprocess.run(["../bin/lune", "run", "tools/pack_lab/read", to], capture_output=True, text=True); print("READ", id); print(q.stdout, q.stderr)
-read(118300177756864, "squares.rbxm")
-read(127729765783067, "baked.rbxm")
+# bakes one pack a set: the pictures go in as editable images, the engine makes the surface, and creating the asset bakes it
+def bake(sets, pictures):
+    out = {}
+    for n in sets:
+        ids = {k: pictures.get(f"{n}_{c}") for k, c in (("ColorMap", "c"), ("NormalMap", "n"), ("RoughnessMap", "r"), ("MetalnessMap", "m"))}
+        maps = ", ".join(f"{k} = img({v})" for k, v in ids.items() if v)
+        r = ask("""local A = game:GetService("AssetService")
+local function img(id) return Content.fromObject(A:CreateEditableImageAsync(Content.fromUri("rbxassetid://" .. id))) end
+local sa = A:CreateSurfaceAppearanceAsync({ %s })
+local m = Instance.new("Model") m.Name = "Baked" sa.Name = "%s" sa.Parent = m
+local res, id = A:CreateAssetAsync(m, Enum.AssetType.Model, { CreatorId = %s, CreatorType = Enum.AssetCreatorType.User, Name = "Surface %s", Description = "The Crooked Wand" })
+if res ~= Enum.CreateAssetResult.Success then return "no", tostring(res) end
+task.wait(3)
+local b = game:GetService("SerializationService"):SerializeInstancesAsync(game:GetService("InsertService"):LoadAsset(id):GetChildren())
+return "yes", buffer.tostring(game:GetService("EncodingService"):Base64Encode(b))""" % (maps, n, state["userId"], n))
+        if not r or r[0] != "yes": print("FAILED", n, r); continue
+        import base64, re; open("b.rbxm", "wb").write(base64.b64decode(r[1]))
+        q = subprocess.run(["../bin/lune", "run", "tools/pack_lab/read", "b.rbxm"], capture_output=True, text=True).stdout
+        m = re.search(r"pack rbxassetid://(\d+)", q)
+        if m: out[n] = int(m.group(1))
+        else: print("NO PACK", n, q)
+    return out
+T = {k: v["id"] for k, v in state["textures"].items()}
+S = json.load(open("tools/bench_look/images.json")) if os.path.exists("tools/bench_look/images.json") else {k: v["id"] for k, v in state["images"].items() if k.startswith("surf_")}
+packs = bake(sorted({k[:-2] for k in T}), T); packs.update(bake(sorted({k[:-2] for k in S}), S))
+print("PACKS", json.dumps(packs)); print("SURF", json.dumps(S))
