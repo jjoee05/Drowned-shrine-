@@ -1,252 +1,186 @@
 --!nonstrict
--- Grumbold's bridge, the part you see and feel: mist at the far end and somebody in it, the snore that covers your steps, the whisker, the ropes, the bridge coming down. Owner: missions.
-local Still = require("./_wood_still")
-local V3, FLAT = Vector3.new, Vector3.new(1, 0, 1)
-local ROPE, HAIR = Color3.fromHex("#a98556"), Color3.fromHex("#93ad62")
+-- The Bridge Troll, the part you see and feel. Owner: night. Rules and truth: server/Missions/bridge. Aiming, pressing and carrying: Missions/_point.
+--   a rock that hums as it comes, its shadow growing on the ground where it will land · the thump in your hand when you stop it dead · dust, ropes and a very pleased face when it goes home
+local Point = require("./_point")
+local V3, CF, FLAT = Vector3.new, CFrame.new, Vector3.new(1, 0, 1)
 return function(C)
 	local Draw = C.Draw
-	local dark = Still.gutter(C)
-	local B, polite, watch = nil, nil, nil
-	local over, side = Vector3.zAxis, Vector3.xAxis
-	-- ── ropes: drawn here unless the map has its own ──
-	local rails = {}
-	local function dropRail(k)
-		for _, p in rails[k] and rails[k].parts or {} do Draw.free(p) end
-		rails[k] = nil
+	local rocks = {}
+	local P
+	local troll = nil
+	P = Point(C, { reach = 62, hold = true, wide = 5, hang = 6.5, low = 0.4, pick = function(t)
+		if t.kind == "gift" then return 1.5 end
+		local full = #P.held >= P.wand().lift
+		if t.kind == "troll" then return if #P.held > 0 and C:aimingAt(P.at(t)) > 0.9 then 5 else false end
+		if full then return false end
+		local p = P.wand()
+		return if p.wide > 0 then 2.4 elseif p.neat then 1.5 else 1.8
+	end, nothing = function() C:sound("flick", nil, { vol = 0.3 }) end, feel = function(t, own, color, at)
+		if not t then return end
+		if t.kind == "rock" then
+			C:fx("castHit", CFrame.lookAt(at, C:eye()), { color = color, power = 0.35 })
+			C:sound("bolt_hit", at, { pitch = 0.8 })
+			if own then
+				C:shake(0.16, 0.2)
+				C:rumble(0.6, 0.5, 0.12)
+			end
+		elseif t.kind == "troll" then
+			C:sound("cast_big", nil, { pitch = 1.1, vol = 0.8 })
+			if own then
+				C:gesture("castbig", 1.4)
+				C:shake(0.12, 0.2)
+				C:rumble(0.7, 0.4, 0.14)
+			end
+		end
+	end, sure = function(d, own, _)
+		if d.caught ~= nil and own then
+			if d.caught then C:sound("parry", nil, { vol = 0.6 }) end
+			if not C.threw then C:hint("Cast", "Now at the troll") end
+		end
+		if d.throw and own then
+			C.threw = true
+			C:hint(nil)
+		end
+	end })
+	local function fall(r, t) -- where a rock is, by the same sum as the server's
+		local slow = if r.heavy then 1 + 0.5 * (1 - math.max(0, r.left or 1)) else 1
+		r.k = math.max(r.k or 0, math.clamp((t - r.t0) / (r.time * slow), 0, 1))
+		return r.from:Lerp(r.to, r.k) + V3(0, 4 * r.up * r.k * (1 - r.k), 0)
 	end
-	C:keep(function() for k in rails do dropRail(k) end end)
-	C:on("br_begin", function(d)
-		if B then return end
-		B = d
-		over = ((d.b - d.a) * FLAT).Unit
-		side = V3(-over.Z, 0, over.X)
-		if d.polite then
-			polite = Still.hold(C, d.polite, { r = 1.4, h = 5.5, range = 130 })
-			polite.a = d.polite
-		end
-		local map = workspace:FindFirstChild(C.area or "")
-		local span = map and map:FindFirstChild("BridgeSpan", true)
-		if not C.late and (not span or #span:GetDescendants() < 40) then
-			for k, s in { -1, 1 } do
-				local r = { parts = {}, side = s, slack = 0, goal = 0 }
-				for i = 1, 14 do r.parts[i] = Draw.stroke(Vector3.zero, V3(0, 1, 0), 0.3, ROPE, { mat = "Fabric" }) end
-				rails[k] = r
-			end
+	C:on("br_rock", function(d)
+		local r = { id = d.id, actor = d.actor, from = d.from, to = d.to, t0 = d.t0, time = d.time, up = d.up, r = d.r, big = d.big, heavy = d.big, left = 1, state = "air", spin = V3(math.random() * 3 - 1.5, math.random() * 2, math.random() * 3 - 1.5), rot = CFrame.Angles(math.random() * 6, math.random() * 6, 0) }
+		rocks[d.id] = r
+		r.warn = Draw.warn("ring", { at = d.to, r = d.r, color = "#2a2420" })
+		C:drive(d.actor, function(t)
+			local a = P.things[d.id]
+			if a and a.cf and (r.state == "held" or a.by) then return a.cf * r.rot end
+			return r.cf
+		end)
+		P.posOf[d.id] = function() return if r.state == "air" or r.state == "back" then r.pos else nil end
+		if not C.sawRock then
+			C.sawRock = true
+			C:hint("Cast", "Point at the rock. Catch it")
 		end
 	end)
-	local swayT = 0
-	C:frame(function(dt, t)
-		if not B then return end
-		for _, r in rails do
-			r.slack += (r.goal - r.slack) * math.min(1, dt * 4)
-			r.kick = math.max(0, (r.kick or 0) - dt * 1.4)
-			local a, b = B.a + side * r.side * 4.6 + V3(0, 3.6, 0), B.b + side * r.side * 4.6 + V3(0, 3.6, 0)
-			local function at(k)
-				local wave = math.sin(t * 1.1 + k * 5 + r.side) * 0.12 + math.sin(k * 26 - t * 22) * r.kick * 0.9
-				return a:Lerp(b, k) - V3(0, (14.4 + r.slack * 14) * k * (1 - k) + r.slack * 3.4 * (1 - k) ^ 6 - wave, 0)
-			end
-			for i, p in r.parts do Draw.setStroke(p, at((i - 1) / 14), at(i / 14), 0.3) end
-		end
-		-- far end: breath of the ravine. It thins when you look hard, like a word you nearly remember
-		swayT += dt
-		if swayT > 1.7 then
-			swayT = 0
-			local eye = C:eye()
-			if (eye - B.b).Magnitude < 130 then
-				C:fx("mist", CFrame.new(B.b + side * math.sin(t * 0.7) * 6 + V3(0, 1, 0)), { n = 2, size = 1.6 })
-				C:fx("mist", CFrame.new((B.a + B.b) / 2 - V3(0, 16, 0)), { n = 2, size = 2.4 })
-			end
+	C:on("br_heavy", function(d)
+		local r = rocks[d.id]
+		if r then r.left = d.left end
+		if r and r.pos then C:sound("creak", r.pos, { pitch = 0.5, vol = 0.9 }) end
+	end)
+	C:on("pt_lift", function(d)
+		local r = rocks[d.id]
+		if not r then return end
+		r.state = "held"
+		if r.warn then r.warn.stop() r.warn = nil end
+		local a = P.things[d.id]
+		if a and r.pos then -- it stops from the speed it had
+			a.cf = CF(r.pos)
+			a.vel = (r.to - r.from).Unit * 26
 		end
 	end)
-	C:on("br_cut", function(d)
-		local s = (d.at - B.a):Dot(side)
-		for k, r in rails do
-			if r.side * s > 0 then r.goal, r.kick = 1, 1 end
-		end
-		C:fx("woodchips", CFrame.new(d.at + V3(0, 3.4, 0)), {})
-		C:rumble(0.5, 0.3, 0.2)
-	end)
-
-	-- ── the polite one ──
-	local thump = 0
-	C:on("br_noticed", function() C:sound("amb_hush", nil, { vol = 0.35, fade = 0.4 }) end)
-	C:on("br_watch", function(d)
-		watch = C:now()
-		C:after((d.time or 24) + 4, function() watch = nil end)
-	end)
-	C:frame(function(_, t)
-		if not watch or not polite or not polite.a.Parent then return end
+	C:on("br_land", function(d)
+		local r = rocks[d.id]
+		if not r then return end
+		r.state = "ground"
+		r.cf = CF(d.at) * CFrame.Angles(0, r.spin.Y * 9, 0)
+		r.pos = nil
+		if r.warn then r.warn.hit() r.warn = nil end
 		local me = C:me()
-		if not me then return end
-		local near = math.clamp(1 - (polite.a.Position - me.Position).Magnitude / 70, 0, 1)
-		if near > 0.05 and not polite.seen and t > thump then -- behind your back, and nearer: your heart says so
-			thump = t + 1.05 - 0.6 * near
-			C:sound("bench_thump", nil, { vol = 0.25 + 0.6 * near, pitch = 0.52 })
-			C:rumble(0.15 + 0.4 * near, 0, 0.09)
-		end
+		local k = me and math.clamp(1.2 - (me.Position - d.at).Magnitude / 45, 0, 1) or 0
+		C:shake((if d.big then 0.9 else 0.4) * k, 0.4)
+		C:rumble(k, k * 0.6, 0.2)
 	end)
-	C:on("br_passed", function()
-		watch = nil
-		C:hint(nil)
-		dark.flash(0.8)
-		C:shake(0.25, 0.9)
-		C:rumble(0.5, 0.1, 0.6)
-		local me = C:me()
-		if me then C:fx("ghost", me.CFrame, { size = 1.5 }) end
+	C:on("pt_free", function(d)
+		local r = rocks[d.id]
+		if r then r.state, r.cf, r.pos = "ground", d.to, nil end
 	end)
-	C:on("br_gone", function(d)
-		watch = nil
-		C:hint(nil)
-		C:fx("mist", CFrame.new(d.at), { size = 1.4 })
-		C:fx("ghost", CFrame.new(d.at + V3(0, 3, 0)), {})
-	end)
-
-	-- ── the nap ──
-	local snore, ear, last = nil, nil, -1
-	C:on("br_snore", function(d) snore = d last = -1 end)
-	C:frame(function(_, t)
-		if not snore then return end
-		if not snore.actor or not snore.actor.Parent or snore.actor:GetAttribute("Anim") ~= "sleep" and snore.actor:GetAttribute("Anim") ~= "sniff" then return end
-		local x = (t - snore.t0) / snore.period
-		local n = math.floor(x * 2)
-		if n ~= last and x > 0 then
-			last = n
-			local at = snore.actor.Position + V3(0, 9, 0)
-			local eye = C:eye()
-			local d = (eye - at).Magnitude
-			if n % 2 == 0 then -- in: the whole bank leans towards him
-				C:sound("troll_voice", at, { pitch = 0.45, vol = 0.9, rolloff = 90 })
-				if d < 45 then C:shake(0.05, 1.6) C:rumble(0.18, 0, 1.4) end
-			else -- out: moss and dust
-				C:sound("forge_inhale", at, { pitch = 0.6, vol = 0.5, rolloff = 70 })
-				C:fx("dust", CFrame.new(at), { size = 0.8 })
+	C:on("br_back", function(d)
+		local r = rocks[d.id]
+		if not r then return end
+		local a = P.things[d.id]
+		if a then
+			local i = table.find(P.held, d.id)
+			if i then
+				table.remove(P.held, i)
+				if a.cf then d.from = a.cf.Position end
 			end
+			a.by, a.rest = nil, nil
 		end
-	end)
-	C:on("br_ear", function(d)
-		if d.off then
-			if ear then ear.destroy() ear = nil end
-			return
-		end
-		if not ear then ear = C:ui("hush", { label = "How loud we are, and how loud he is" }) end
-		if snore then ear.set(d.noise, d.limit, math.sin((C:now() - snore.t0) / snore.period * 2 * math.pi)) end
-		if d.noise > d.limit and os.clock() - (C.joltT or -9) > 0.6 then
-			C.joltT = os.clock()
-			ear.jolt()
-			C:rumble(0.25, 0.1, 0.1)
-		end
-		local mood = if d.wake > 0.7 then 3 elseif d.wake > 0.35 then 2 else 1
-		if mood ~= C.wakeMood then
-			C.wakeMood = mood
-			ear.label(({ "How loud we are, and how loud he is", "He's stirring. His nose has woken up first", "One eye is thinking about it. STOP" })[mood])
-		end
-	end)
-	C:on("br_clink", function(d)
-		C:fx("sparkle", CFrame.new(d.at + V3(0, 0.5, 0)), { n = 5 })
-		C:shake(0.08, 0.2)
-	end)
-	-- the whisker: a line under strain. Let go inside the window
-	local ui, grab, win, hair = nil, nil, { lo = 0.62, hi = 0.86 }, nil
-	local pulling = 0
-	local function letgo()
-		if grab then grab() grab = nil end
-		if ui then ui.destroy() ui = nil end
-		if hair then Draw.free(hair) hair = nil end
-		C:hint(nil)
-		C:hold(nil)
-	end
-	C:keep(letgo)
-	C:on("br_pull", function(d)
-		if d.on == false then
-			letgo()
-			return
-		elseif d.on then
-			letgo()
-			win.lo, win.hi, pulling = d.lo, d.hi, 0
-			C:hold("none")
-			C:gesture("reach", 1)
-			ui = C:ui("pull", { label = "Lean on it. Let go inside the green, while he snores" })
-			C:hint("Cast", "Hold to pull, let go to pluck")
-			hair = Draw.stroke(Vector3.zero, V3(0, 1, 0), 0.12, HAIR, { mat = "Fabric" })
-			grab = C:grab({ "Cast", "Dodge" }, function(action, down)
-				if action == "Dodge" then
-					if down then C:send("letgo") end
-				else C:send("strain", { on = down }) end
-			end)
-		end
-		if d.k then pulling = d.k end
+		r.state, r.k, r.heavy = "back", 0, nil
+		r.from, r.to, r.t0, r.time, r.up, r.trick = d.from, d.to, C:now(), math.max(0.3, d.t0 + d.time - C:now()), d.up / 4, d.trick
+		r.spin *= 4
+		r.pos = d.from
 	end)
 	C:frame(function(dt, t)
-		if not ui then return end
-		ui.set(pulling, win.lo, win.hi, pulling > win.hi)
-		if pulling > 0.1 then
-			C:rumble(0.1 + 0.5 * pulling, 0.3 * pulling, 0.05)
-			if pulling > win.hi then C:shake(0.1, 0.1) end
-		end
-		if hair and snore and snore.actor then -- from his cheek to your hand, taut as you lean
-			local eye, look = C:eye()
-			local rig = C:rig(snore.actor)
-			local from = rig and (rig:boneCF("WhiskR") or rig:boneCF("Head"))
-			local a = if from then from.Position else snore.actor.Position + V3(0, 9, 0)
-			local b = eye + look * (2.2 - pulling * 0.7) - V3(0, 0.9, 0)
-			local jit = V3(math.sin(t * 47), math.cos(t * 53), 0) * 0.04 * pulling
-			Draw.setStroke(hair, a, b + jit, 0.13 - 0.05 * pulling)
-		end
-	end)
-	C:on("br_plucked", function(d)
-		C:shake(0.12, 0.25)
-		C:rumble(0.7, 0.5, 0.12)
-		local eye, look = C:eye()
-		if d.by == game:GetService("Players").LocalPlayer.UserId then C:fx("sparkle", CFrame.new(eye + look * 2.5), { color = "#93ad62" }) end
-	end)
-
-	-- ── the bridge comes down ──
-	C:on("br_drop", function(d)
-		for _, r in rails do r.goal, r.kick = 1, 1 end
-		local span = C:turnGroup("BridgeSpan")
-		local h = CFrame.new(d.hinge)
-		local th, om, hit = 0, 0.15, 0
-		local stop
-		stop = C:frame(function(dt, t)
-			if t < d.t then return end
-			for _ = 1, 4 do -- a gate falling from its hinge, then one slap against the far wall
-				om += 1.7 * math.cos(th) * dt / 4
-				th += om * dt / 4
-				if th > d.angle then
-					th = d.angle
-					if om > 0.2 then
-						hit += 1
-						if hit == 1 then
-							C:shake(0.7, 0.9)
-							C:rumble(1, 0.6, 0.4)
-							C:sound("tree_crash", d.hinge - V3(0, 40, 0), { vol = 1 })
-							C:fx("dust", CFrame.new(d.hinge - V3(0, 40, 0)), { size = 4 })
-						end
-						om = -om * 0.12
-					else om = 0 end
+		for id, r in rocks do
+			if not r.actor.Parent then
+				if r.warn then r.warn.stop() end
+				rocks[id], P.posOf[id] = nil, nil
+				continue
+			end
+			if r.state == "air" or r.state == "back" then
+				r.pos = fall(r, t)
+				r.rot *= CFrame.Angles(r.spin.X * dt, r.spin.Y * dt, r.spin.Z * dt)
+				r.cf = CF(r.pos) * r.rot
+				if r.warn then r.warn.set(r.k) end
+				if r.state == "air" and r.k > 0.55 and not r.hum then -- it says when
+					r.hum = true
+					C:sound("bolt_pass", r.pos, { pitch = if r.big then 0.4 else 0.6, vol = 1 })
+				end
+				if r.state == "back" and t > (r.puff or 0) then
+					r.puff = t + 0.07
+					C:fx(if r.trick == "burn" then "embers" else "dust", CF(r.pos), { small = true, size = 0.5, time = 0.2 })
 				end
 			end
-			if span then span.set(h * CFrame.fromAxisAngle(d.axis, th) * h:Inverse()) end
-			if hit >= 1 and om == 0 then
-				for k in rails do dropRail(k) end
-				stop()
-			end
-		end)
+		end
 	end)
-	C:on("br_splash", function(d)
-		for i = 1, 5 do C:after(i * 0.08, function() C:fx("splash", CFrame.new(d.at + V3(math.sin(i * 2) * 5, 0, math.cos(i * 2) * 5)), { size = 3 }) end) end
-		C:fx("mist", CFrame.new(d.at + V3(0, 6, 0)), { size = 4 })
+	C:keep(function() for _, r in rocks do if r.warn then r.warn.stop() end end end)
+	-- ── he takes it well ──
+	local span, sway = nil, { a = 0, v = 0 }
+	C:on("br_hit", function(d)
+		local k = if d.big then 1 else 0.45
+		C:shake(0.3 * k, 0.35)
+		C:rumble(0.7 * k, 0.5 * k, 0.16)
+		C:fx("woodchips", CF(d.at), { size = 1.5 })
+		C:sound("hit_stone", d.at, { pitch = 0.75 })
+		if d.trick == "burn" then C:fx("fire", CF(d.at), { size = 1.5, time = 0.8 }) end
+		if d.again then C:after(0.4, function()
+			C:fx("dust", CF(d.at - V3(0, 5, 0)), { size = 1.5 })
+			C:sound("hit_stone", d.at, { pitch = 1.1 })
+			C:shake(0.12, 0.2)
+		end) end
+		sway.v += 2.2 * k
 	end)
-	C:on("br_line", function(d) -- the rope goes down to him, and it goes taut
-		local parts, k = {}, 0
-		for i = 1, 8 do parts[i] = Draw.stroke(Vector3.zero, V3(0, 1, 0), 0.3, ROPE, { mat = "Fabric" }) end
-		C:keep(function() for _, p in parts do Draw.free(p) end end)
-		C:frame(function(dt)
-			k = math.min(1, k + dt * 0.8)
-			for i, p in parts do
-				local a, b = d.a:Lerp(d.b, (i - 1) / 8 * k), d.a:Lerp(d.b, i / 8 * k)
-				Draw.setStroke(p, a + side * math.sin(i) * 0.5 * (1 - k), b + side * math.sin(i + 1) * 0.5 * (1 - k), 0.3)
+	C:on("br_sit", function() -- the whole bridge jumps
+		sway.v += 7
+		C:shake(0.8, 1.1)
+		C:rumble(1, 1, 0.5)
+		for i = 1, 3 do C:after(i * 0.25, function() C:sound("creak", nil, { pitch = 0.6 + i * 0.1, vol = 0.7 }) end) end
+	end)
+	C:frame(function(dt)
+		dt = math.min(dt, 0.05)
+		if math.abs(sway.v) + math.abs(sway.a) < 0.004 then return end
+		span = span or C:turnGroup("BridgeSpan") or { set = function() end, n = 0 }
+		sway.v += (-sway.a * 60 - sway.v * 2.6) * dt
+		sway.a += sway.v * dt
+		if math.abs(sway.v) + math.abs(sway.a) < 0.006 then sway.a, sway.v = 0, 0 end
+		if span.n > 0 then span.set(CF(0, sway.a, 0)) end
+	end)
+	-- the gifts have a little light, so that they can be seen from across a river
+	C:frame(function(_, t)
+		for _, q in P.targets do
+			if q.kind == "gift" and q.actor and q.actor.Parent then
+				if not q.mem.lamp then
+					q.mem.lamp = C:part({ Size = V3(0.1, 0.1, 0.1), Transparency = 1 })
+					local l = Instance.new("PointLight")
+					l.Color, l.Range, l.Shadows = Color3.fromHex("#c9e29a"), 14, false
+					l.Parent = q.mem.lamp
+					q.mem.l = l
+					C:fx("sparkle", CF(P.at(q)), { size = 1.5 })
+				end
+				q.mem.lamp.CFrame = CF(P.at(q))
+				q.mem.l.Brightness = 1.8 + 0.5 * math.sin(t * 3)
 			end
-		end)
+		end
 	end)
 end
