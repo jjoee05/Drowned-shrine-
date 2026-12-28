@@ -35,6 +35,12 @@ A gap is any moment on that line where the player has nothing to do, nothing to 
 - look | bark, cut wood, chalk and wall too smooth close up (realism 1, 4) | polish (bench, doing now)
 - sound | foot, creak, knot and crack are made (`tools/bench_sound.py --each`), not in the sound pack | polish (FEEL)
 - touch | a whole carve by finger never tried | playable (bench)
+- furnace, 08:52 | DONE, tested: QUENCH plays (`ForgeView.quench(wand, rune, {metal, own = true})`, player plunges it, `changed` says "quenched"); BIND reads `chain` (temper colours the fire, cold sulks, wild gulps, short core burns pale). Film `shots/forge/furnace_quench.mp4`. Not run in Roblox
+- HAND-OFF to crafting | after BIND: `Chain.result(work, "bind", V.result())` (score and stalls), then call `ForgeView.quench` and wait for "quenched"; pass `chain = Chain.setup(work, "bind", Items)` in the table ForgeBind gets | playable
+- furnace | tracing the rune with a finger is only tested as far as pumping | playable (furnace, next)
+- in the hand | the burnt rune shows only at the furnace; the wand you carry and sell does not have it | playable (furnace can give the mark builder: `ForgeRig` + `ForgeGrip`)
+- furnace | its 20 own sounds are made but not in the sound build; it plays stand-ins | polish
+- everywhere | surface materials proven in our viewer (`tools/forge_pbr.py`, 12 sets), not in the game | polish, shared with FEEL
 - bench screen | `CraftChain` not called, so steps do not feed each other | playable (crafting agent)
 - between games | bore, seal, quench, label have no screen | playable then polish (old PM chat: bore, seal; furnace: quench; crafting: label)
 - counter | the book has no object or page-turn | polish (old PM chat)
