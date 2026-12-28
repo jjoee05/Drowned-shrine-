@@ -34,6 +34,7 @@ return function(Kit)
 	kit:attr(kit.model, "Scale", S)
 	kit:prop("forge_hearth", at(0, 0, 0), nil, S)
 	kit:prop("forge_wall", at(0, -0.1, 2.0), nil, S)
+	kit:prop("forge_shelf", at(-3.05, 3.15, 1.83), nil, S) -- the smith's shelf on the wall over the bellows, and a mark nobody mentions
 	mover("Body", at(0, 0, 0), { "forge_body" }) -- turns about its foot on the hearth: rattle, lean, lurch. Whatever moves it must carry Door, Damper, Tray and Coals along
 	-- things that move
 	local built = tonumber(env.DOOR) or 112
@@ -95,7 +96,8 @@ return function(Kit)
 	kit:prop("forge_poker", CF(p(1.95, 0.02, -0.95)) * A(9, 0, 10), nil, S)
 	-- light
 	kit:group("Fire", function() kit:light(at(-0.35, 1.8, -2.9), { color = "#ff9d52", brightness = 2.9, range = 52, shadow = true }) end)
-	kit:group("Fill", function() kit:light(at(2.4, 5.2, -5.6), { color = "#a3b7ff", brightness = 4.5, range = 60 }) end)
+	kit:group("Fill", function() kit:light(at(2.4, 5.2, -5.6), { color = "#a3b7ff", brightness = 6, range = 64 }) end)
+	kit:light(at(-4.05, 3.5, 1.3), { color = "#ffb765", brightness = 1.7, range = 15 }) -- the candle stub on the shelf
 	-- where a camera stands
 	local function cam(name, from, to, fov) kit:attr(kit:marker(name, look(from, to)), "Fov", fov) end
 	cam("ForgeCam", p(0.35, 3.3, -11.4), p(0.05, 2.0, 0), 34)

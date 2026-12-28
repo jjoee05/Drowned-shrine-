@@ -33,7 +33,7 @@ export default k=>{const out=[];const R=rng(733);
   m.piece('throat','Root',J(tone(limb([[-.2,.045,0],[-.08,.03,0],[.06,.012,0],[.16,0,0]],t=>lerp(.155,.082,ss(0,.8,t)),20,22,(t,q)=>1+.05*sin(q*9+t*3)*(1-t)),(x,y,z)=>lerp(.4,1,n3(x*14,y*14,z*14)))),{color:'#5b3826',mat:'Leather',shape:'Ball'});
   m.piece('cord','Root',J(put(coil(.105,-.035,.035,5,.0085,54,4),.09,.008,0,0,0,PI/2),put(coil(.13,-.02,.02,3,.0085,36,4),-.045,.026,0,0,0,PI/2)),{color:C.rope,mat:'Fabric',shape:'Cylinder',shadow:false});
   m.piece('nozzle','Root',tone(J(put(lat([[.075,0],[.092,.01],[.092,.05],[.074,.065],[.072,.1],[.084,.115],[.084,.135],[.068,.15],[.056,.34],[.046,.5],[.05,.51],[.05,.535],[.04,.54],[.03,.54],[.03,.4]],24,.005),.13,0,0,0,0,-PI/2)),(x,y,z)=>lerp(1,.45,ss(.4,.67,x))*lerp(.75,1.05,n3(x*9,y*9,z*9))),{color:C.brass,mat:'Metal',shape:'Cylinder',refl:.12});
-  out.push(diet(bake(m,{floor:false,res:110,k:.45,reach:6}),{},{boss:{e:.008},cord:{e:.009},bottom:{e:.03,cw:.03},top:{e:.0075},nozzle:{e:.005}}))}
+  out.push(diet(bake(m,{floor:false,res:110,k:.45,reach:6}),{},{boss:{e:.013},cord:{e:.013},bottom:{e:.03,cw:.03},top:{e:.0105},nozzle:{e:.009}}))}
  {// ---- cradle the bellows lie in: two crossed oak legs and a stretcher, pegged
   const m=k.model('forge_cradle',{height:.6,...S}).bone('Root',null,[0,0,0]);const g=[];const oak=(q)=>tone(q,(x,y,z)=>lerp(1,.5,figure(x*1.2,y,z*1.2,{f:13}))*lerp(.75,1.05,fbm(x*8,y*5+z*8,3)));
   for(const x of[-.55,.62])for(const s of[-1,1]){g.push(put(block(.09,.95,.11,[1,6,1],.016,{fn:(a,b,c)=>[a+.004*sin(b*9),b,c*(1+.12*sin(b*5))]}),x+s*.047,.25,0,s*1.0,0,0))}
@@ -67,7 +67,7 @@ export default k=>{const out=[];const R=rng(733);
   g.push(oak(ribbon([[-1.16,4.38],[-.8,4.43],[-.4,4.55],[0,4.62],[.4,4.55],[.8,4.43],[1.16,4.38]].flatMap((p,i,A)=>i<A.length-1?[p,[(p[0]+A[i+1][0])/2,(p[1]+A[i+1][1])/2+.012]]:[p]),.09,.3).translate(0,0,.07),2,1));
   m.piece('oak','Root',ok(L.merge(g.map(L.fix))),{color:'#9a6b45',mat:'Wood',shape:'Block',ao:false});
   for(const y of[4.15,2.15])for(let i=0;i<4;i++){const x=(i-1.5)*.5;b.push(limb([[x,y+.02,-.06],[x,y+.02,-.15],[x,y-.06,-.2],[x,y-.1,-.25],[x,y-.05,-.31],[x,y+.02,-.31]],t=>lerp(.02,.011,t),16,6),put(block(.07,.12,.02,[1,1,1],.006),x,y+.02,-.075));b.push(rivet(x,y+.055,-.085,.014,6))}
-  m.piece('hooks','Root',tone(J(b),iron),{color:IRON,mat:'CorrodedMetal',shape:'Block',shadow:false});out.push(diet(bake(m,{res:110,k:.5,reach:6}),{},{oak:{e:.014,cw:.04}}))}
+  m.piece('hooks','Root',tone(J(b),iron),{color:IRON,mat:'CorrodedMetal',shape:'Block',shadow:false});out.push(diet(bake(m,{res:110,k:.5,reach:6}),{e:.009},{oak:{e:.016,cw:.05}}))}
  {// ---- tongs, lying down: two reins crossed on a boss rivet, jaws bent to hold a wand's thickness. Along X, jaws to +X
   const m=k.model('forge_tongs',{height:.2,...S}).bone('Root',null,[0,0,0]);const arm=s=>limb([[-1.35,.05,s*.2],[-.9,.05,s*.19],[-.4,.055,s*.1],[0,.06+s*.018,0],[.16,.06,-s*.07],[.3,.06,-s*.115],[.42,.06,-s*.06],[.52,.06,-s*.028],[.7,.06,-s*.03]],t=>t<.03?.03:t>.62?.027:lerp(.019,.027,ss(.2,.6,t)),46,8,(t,q)=>(t>.6?1+.35*cos(2*q):1)*(1+.03*sin(t*70)));
   m.piece('arms','Root',tone(J(arm(1),arm(-1),put(lat([[0,-.055],[.06,-.05],[.066,0],[.06,.05],[.035,.068],[0,.072]],16,.006),0,.06,0),[-1,1].map(s=>put(ball(.044,.044,.044,8,6),-1.36,.05,s*.2)),[...Array(5)].map((_,i)=>put(block(.012,.05,.05,[1,1,1],.003),.5+i*.04,.06,0))),(x,y,z)=>iron(x,y,z)*lerp(1,.5,ss(.35,.7,x))*lerp(1,1.35,ss(-.8,-1.2,x))),{color:'#625c58',mat:'Metal',shape:'Block'});out.push(diet(bake(m,{res:90,k:.45,reach:4})))}
