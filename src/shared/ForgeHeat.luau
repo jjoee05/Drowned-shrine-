@@ -34,5 +34,5 @@ function Heat.hexOf(r: number, g: number, b: number): string
 	return string.format("#%02x%02x%02x", c(r), c(g), c(b))
 end
 -- pieces of forge_iron_<rune>, from the face to the last bare iron before the handle, and how far up each one is (0..1)
-Heat.PIECES = { { "face", 0 }, { "head", 0.07 }, { "heat1", 0.12 }, { "heat2", 0.22 }, { "heat3", 0.33 }, { "heat4", 0.44 }, { "heat5", 0.56 }, { "heat6", 0.7 }, { "heat7", 0.86 } }
+Heat.PIECES = { { "face", 0 }, { "head", 0.07 }, { "rim", 0.16 }, { "back", 0.3 }, { "plate", 0.4 }, { "heat1", 0.42 }, { "heat2", 0.46 }, { "heat3", 0.51 }, { "heat4", 0.57 }, { "heat5", 0.65 }, { "heat6", 0.76 }, { "heat7", 0.88 } }
 return Heat

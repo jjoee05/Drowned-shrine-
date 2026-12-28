@@ -3,6 +3,10 @@
 -- The furnace is magic, has a temper and is a bit of a show-off. Feed it air and it takes the iron and the brass, shuts its door on them, chews, goes quiet, and spits both out.
 --   local show = Show.new(stage, { metal = bool, short = bool, grip = ForgeGrip[wand model], glyph = {{x,y},..}, seed = n })     stage: see ForgeRig.stage(map)
 --        eager = bool (coals already lively: three good squeezes do), gulps = 1..5, brisk = bool (everything after the pumping a third quicker), trace = bool (the wand kept to the left while branding)
+--        temper = CraftChain's word for the core (hot, cold, wild, coiling, light ...): colours its fire and its mood. sulky = bool: slower to warm, quick to take offence
+--        depth = 0..1 how deep the rune takes (a core that sits short burns pale at the end). keepHot = bool: leave the rune glowing, for the bucket
+--        quench = bool: only the last beat. The wand goes over the bucket and waits for show:plunge() (or 1.6 s), then in: steam, the brass goes from orange to gold
+--   show:plunge()                                 into the water, now
 --   show:step(dt) -> events                       call every frame, then read show.out
 --   show:pump(strength 0..1) -> quality 0..1      one squeeze of the bellows. Steady rhythm heats; hammering makes it sulk
 --   show:heat(0..1)                               instead of pumping: say how hot the iron is (the furnace follows)
@@ -26,6 +30,8 @@ Show.VIEWS = {
 	spit = { from = { 0.7, 1.35, -6.7 }, to = { 0.3, 1.25, -1.5 }, fov = 46 },
 	brand = { from = { 0.72, 1.55, -5.35 }, to = { 0.8, 0.42, -2.6 }, fov = 32 },
 	trace = { from = { 0.2, 1.75, -5.7 }, to = { 0.16, 0.36, -2.6 }, fov = 34 },
+	award = { from = { 0.86, 1.02, -4.2 }, to = { 0.93, -0.03, -2.98 }, fov = 30 }, -- as mark, but the wand rides high: the bench lays its score card on the middle of the picture
+	quench = { from = { 1.3, 1.95, -5.75 }, to = { 2.02, 1.22, -2.95 }, fov = 38 },
 	mark = { from = { 0.86, 1.12, -4.15 }, to = { 0.93, 0.2, -2.93 }, fov = 28 },
 }
 -- what the particles are. Sizes and speeds in wand units; the client makes ParticleEmitters of these, the film tool draws them
@@ -38,7 +44,8 @@ Show.FX = {
 	soot = { tex = "smoke", color = "#2a2420", color2 = "#3b332d", size = { 0.12, 0.34, 0.5 }, life = { 0.9, 1.7 }, speed = { 0.4, 1.3 }, spread = 40, accel = { 0, 0.35, 0 }, drag = 1.6, glow = 0, fade = 0.35 },
 	puff = { tex = "smoke", color = "#8d8279", color2 = "#4e4741", size = { 0.12, 0.36, 0.6 }, life = { 1.2, 2.2 }, speed = { 0.5, 1.1 }, spread = 18, accel = { 0.05, 0.4, 0 }, drag = 0.8, glow = 0, fade = 0.5 },
 	brandsmoke = { tex = "smoke", color = "#b8aa9a", color2 = "#6b6058", size = { 0.03, 0.12, 0.26 }, life = { 0.8, 1.7 }, speed = { 0.35, 0.8 }, spread = 14, accel = { 0.02, 0.35, 0 }, drag = 0.9, glow = 0.05, fade = 0.62 },
-	steam = { tex = "smoke", color = "#dfe6ea", color2 = "#b9c4cc", size = { 0.12, 0.4, 0.75 }, life = { 0.8, 1.9 }, speed = { 0.8, 2.2 }, spread = 28, accel = { 0, 0.5, 0 }, drag = 1.6, glow = 0.1, fade = 0.5 },
+	steam = { tex = "smoke", color = "#f2f5f6", color2 = "#cfd8dd", size = { 0.07, 0.26, 0.52 }, life = { 0.7, 1.8 }, speed = { 0.9, 2.9 }, spread = 24, accel = { 0, 0.5, 0 }, drag = 1.6, glow = 0.1, fade = 0.5 },
+	drop = { tex = "smoke", color = "#a9c6d6", color2 = "#7f9fb2", size = { 0.016, 0.013, 0.008 }, life = { 0.35, 0.7 }, speed = { 0.8, 2.6 }, spread = 38, accel = { 0, -6.5, 0 }, drag = 0.3, glow = 0.3, fade = 0.15 },
 	magic = { tex = "spark", color = "#fff2c8", color2 = "#ffb64a", size = { 0.0, 0.03, 0 }, life = { 0.5, 1.3 }, speed = { 0.1, 0.6 }, spread = 180, accel = { 0, 0.12, 0 }, drag = 1.2, glow = 1 },
 	ring = { tex = "smoke", color = "#a3968a", color2 = "#5b524a", size = { 0.16, 0.42, 0.7 }, life = { 0.9, 1.5 }, speed = { 3.4, 3.7 }, spread = 90, flat = true, accel = { 0, 0.15, 0 }, drag = 2.7, glow = 0, fade = 0.3 },
 }
@@ -74,7 +81,7 @@ function Show.new(stage, o)
 	self.st, self.S, self.o = stage, stage.S, o
 	self.metal = o.metal ~= false
 	self.t, self.at, self.act = 0, 0, "arrive"
-	self.fire = 0.3 -- the coals: 0 dead, .35 banked, 1 roaring
+	self.fire = 0.62 -- the coals: 0 dead, .35 banked, 1 roaring
 	self.ironT, self.metalT, self.melt = 0, 0, 0
 	self.lastPump, self.pumps, self.hammer, self.sulk = -9, 0, 0, 0
 	self.puffT, self.brandP, self.brandWant, self.fill = 9, 0, 0, 0
@@ -114,9 +121,16 @@ function Show.new(stage, o)
 		self.ironT, self.metalT, self.melt, self.fire = 1, 1, 1, 1.1
 		self.ironCF, self.dishCF, self.dishJump = stage.firePose, stage.dishFire, 0
 	end
+	if o.quench then
+		self.act, self.at = "dunk", 0
+		self.markT, self.markG, self.fill, self.fire = 0.84, 1, if self.metal then 1 else 0, 0.95
+		self.ironCF, self.dishCF, self.dishJump = stage.hook, stage.dish, 0
+		self.melt, self.sDoor.x = 1, 112
+	end
+	if o.sulky then self.fire = 0.4 end
 	if o.eager and not o.short then self.fire, self.ironT, self.metalT = 0.72, 0.42, 0.5 end
 	self:say("act", self.act)
-	table.insert(self.ev, { kind = "view", name = if o.short then "face" else "whole", seconds = o.blend or 0 })
+	table.insert(self.ev, { kind = "view", name = if o.quench then "quench" elseif o.short then "face" else "whole", seconds = o.blend or 0 })
 	self.ev = self:step(0)
 	return self
 end
@@ -127,7 +141,12 @@ function Show:say(kind, name, o)
 	table.insert(self.ev, e)
 end
 function Show:sound(name, vol, pitch, at) self:say("sound", name, { vol = vol, pitch = pitch, at = at }) end
-function Show:fx(name, at, n) self:say("fx", name, { at = at, n = n }) end
+-- a core colours the fire it is near
+Show.TINT = { cold = "#8fc4ff", coiling = "#5fe0a8", wild = "#c8a4ff", light = "#fff0cf", hot = "#ffc24a", calm = "#f4e6ff" }
+function Show:fx(name, at, n)
+	local hot = name == "flame" or name == "blast" or name == "burst" or name == "magic"
+	self:say("fx", name, { at = at, n = n, tint = if hot then Show.TINT[self.o.temper or ""] else nil })
+end
 function Show:view(name, seconds) self:say("view", name, { seconds = seconds }) end
 function Show:go(act)
 	self.act, self.at = act, 0
@@ -190,13 +209,13 @@ function Show:pump(strength)
 	-- in time = a breath of about .45 to 1 s. Sooner and the leather has not filled
 	local q = if gap > 5 then 0.8 elseif gap < 0.24 then 0 elseif gap < 0.45 then (gap - 0.24) / 0.21 * 0.8 elseif gap < 1.05 then 1 else 0.75
 	self.hammer = if gap < 0.3 then self.hammer + 1 else max(0, self.hammer - 1)
-	self.fire = min(1.12, self.fire + 0.15 * strength * q)
+	self.fire = min(1.12, self.fire + (if self.o.sulky then 0.115 else 0.15) * strength * q)
 	local S, st = self.S, self.st
 	self:sound("bellows", 0.7 * strength, 0.9 + 0.25 * self.fire)
 	self:fx("spark", st.coals * CF(0.05 * S, 0.3 * S, -0.35 * S), math.floor(5 + 16 * strength * q * self.fire))
 	self:fx("flame", st.coals * CF(0.05 * S, 0.22 * S, -0.3 * S), math.floor(4 + 8 * strength * q))
 	self:say("rumble", "pump", { low = 0.15 + 0.25 * strength, high = 0.05, seconds = 0.12 })
-	if self.hammer >= 3 then
+	if self.hammer >= (if self.o.sulky then 2 else 3) then
 		self.hammer, self.sulk = 0, 1.5
 		self.fire = max(0.3, self.fire - 0.35)
 		self:sound("cough", 0.9, 1)
@@ -209,6 +228,7 @@ function Show:pump(strength)
 end
 function Show:heat(x) self.forced = clamp(x, 0, 1) end
 function Show:swallow() if self.act == "stoke" then self:startSwallow() end end
+function Show:plunge() if self.act == "dunk" and not self.wet and self.at > 0.75 then self.wet = self.at end end
 function Show:brand(p) self.brandWant = clamp(p, 0, 1) end
 
 function Show:startSwallow()
@@ -412,13 +432,13 @@ function ACT.brand(self, t, dt)
 	self.pressing = p >= 0.14 and p < 0.88
 	if self.pressing then
 		self.markT = 1
-		self.ironT = max(0.6, self.ironT - dt * 0.14)
+		self.ironT = max(0.8, self.ironT - dt * 0.07)
 	end
 	if was < 0.86 and p >= 0.86 then
 		self:sound("brand_off", 0.7, 1)
 		self:fx("brandsmoke", self:markWorld(), 16)
 	end
-	if was < 0.9 and p >= 0.9 then self:view("mark", 0.8) end
+	if was < 0.9 and p >= 0.9 then self:view(if self.o.trace then "award" else "mark", 0.8) end
 	if p >= 1 then
 		self.pressing = false
 		self:go(if self.metal then "pour" else "cool")
@@ -478,15 +498,15 @@ function ACT.cool(self, t, dt)
 		self:sound("bloom", 0.9, 1)
 		self:fx("magic", self:markWorld(), 14)
 		self:say("rumble", "bloom", { low = 0.2, high = 0.5, seconds = 0.3 })
-		self.sWandLift.v += 1.9
+		self.sWandLift.v += if self.o.trace then 0.5 else 1.9
 	end
 	self.bloom = exp(-max(0, t - 0.1) * 3) * (if t > 0.1 then 1 else 0)
-	self.markT = max(if self.metal then 0 else 0, if t < hold then self.markT else self.markT - dt * 0.34)
+	self.markT = max(if self.o.keepHot then 0.76 else 0, if t < hold then self.markT else self.markT - dt * 0.34)
 	self.wandRoll = 2 * pi * ease((t - 0.12) / 1.0)
-	self.liftWant = 0.34 * ease((t - 0.05) / 0.35) * (1 - ease((t - 0.95) / 0.45))
+	self.liftWant = (if self.o.trace then 0.1 else 0.34) * ease((t - 0.05) / 0.35) * (1 - ease((t - 0.95) / 0.45))
 	if self:passed(1.42) then self:sound("wood_set", 0.6, 1) end
 	-- cold at last, and then the rune answers once, by itself: it is awake
-	self.pulse = if t > 2.35 then sin(clamp((t - 2.35) / 1.1, 0, 1) * pi) ^ 2 else 0
+	self.pulse = if t > 2.35 and not self.o.keepHot then sin(clamp((t - 2.35) / 1.1, 0, 1) * pi) ^ 2 else 0
 	if self:passed(2.4) then
 		self:sound("bloom", 0.35, 0.5)
 		self:say("rumble", "awake", { low = 0.05, high = 0.2, seconds = 0.3 })
@@ -494,6 +514,67 @@ function ACT.cool(self, t, dt)
 	if t >= 3.7 then self:go("done") end
 end
 function ACT.done(self) self.ironCF = self.st.hook end
+-- the last beat: up off the stone, over the bucket, a breath, in. It screams, it steams, and it comes out gold
+function ACT.dunk(self, t, dt)
+	local st, S = self.st, self.S
+	self.doorWant, self.ironCF, self.blobOn = 112, st.hook, false
+	self.fire = toward(self.fire, 0.85, dt * 0.2)
+	if not self.wet and t > (if self.o.wait then 60 else 1.6) then self.wet = t end
+	local a = st.rest
+	-- grip down, tip up, rune to the camera
+	local turn = CFrame.Angles(0, pi - 0.62, 0) * A(pi / 2, 0, 0)
+	local over = CF(st.bucket.Position + V3(0, 1.72 * S, 0)) * turn
+	local k = ease(t / 0.75)
+	local w = if self.wet then t - self.wet else -1
+	local y = 0
+	if w >= 0 then
+		local wind = 0.14 * sin(clamp(w / 0.22, 0, 1) * pi) -- it is lifted a little first: a plunge needs a run-up
+		local down = in3((w - 0.16) / 0.16)
+		local up = ease((w - 1.35) / 0.55)
+		y = wind - 1.18 * down * (1 - up) + 0.03 * ring(w - 1.9, 11, 4)
+	else
+		y = 0.02 * sin(t * 2.4)
+	end
+	local sway = 0.05 * ring(t - 0.7, 7, 2.2) + (if w > 0.32 and w < 1.3 then 0.02 * sin(w * 46) * (1.3 - w) else 0)
+	self.wandAt = CF(a.Position:Lerp(over.Position, k) + V3(0, (0.55 * sin(k * pi) + y) * S, -0.35 * S * sin(k * pi))) * (a - a.Position):Lerp(over - over.Position, ease((t - 0.1) / 0.65)) * A(sway, 0, sway * 0.6)
+	if self:passed(0.05) then self:sound("iron_ring", 0.25, 1.6) end
+	self.steam = 0
+	if w < 0 then
+		self.markT = max(0.72, self.markT - dt * 0.02)
+		return
+	end
+	local top = CF(st.bucket.Position + V3(0, 0.86 * S, 0))
+	if not self.splashed and w >= 0.29 then
+		self.splashed = true
+		self:sound("quench", 1, 1, st.bucket.Position)
+		self:fx("steam", top, 70)
+		self:fx("drop", top, 60)
+		self:say("shake", "quench", { amount = 0.09, seconds = 0.3 })
+		self:say("rumble", "quench", { low = 0.5, high = 0.7, seconds = 0.45 })
+	end
+	if self.splashed then
+		-- it loses its fire fast, then slowly: orange, blood, black; the brass under it comes up yellow
+		self.markT = max(0, self.markT - dt * (0.25 + 1.5 * self.markT))
+		self.steam = 78 * exp(-(w - 0.29) * 1.7)
+	end
+	if not self.out1 and w >= 1.5 then
+		self.out1 = true
+		self:fx("drop", top, 30)
+		self:sound("glug", 0.5, 1.3)
+	end
+	self.drip = if w > 1.6 then 16 * exp(-(w - 1.6) * 1.4) else 0
+	if not self.shone and w >= 2.1 then
+		self.shone = true
+		self:sound("bloom", 0.7, if self.metal then 1 else 0.7)
+		self:fx("magic", self:markWorld(), 16)
+	end
+	self.pulse = if w > 2.1 then sin(clamp((w - 2.1) / 0.8, 0, 1) * pi) ^ 2 * 0.55 else 0
+	if w >= 3.1 then
+		self:say("quenched", "quenched")
+		self:go("rest")
+	end
+end
+function ACT.rest(self, t) self.ironCF, self.doorWant = self.st.hook, 112 end
 
 function Show:passed(x) return self.at - self.dt <= x and self.at > x or (x == 0 and self.at - self.dt < 1e-6 and self.at > 0) end
 function Show:pathPoint(f)
@@ -513,6 +594,8 @@ function Show:flows()
 		{ id = "flue", fx = "puff", at = st.flue, rate = f.flue },
 		{ id = "ember", fx = "ember", at = st.coals * CF(0.05 * S, 0.3 * S, -0.35 * S), rate = f.ember },
 		{ id = "brand", fx = "brandsmoke", at = self:markWorld(), rate = f.brand },
+		{ id = "steam", fx = "steam", at = CF(st.bucket.Position + V3(0, 0.84 * S, 0)), rate = f.steam },
+		{ id = "drip", fx = "drop", at = (self.wandCF or st.rest) * CF(0, 0, 0.36 * S) * A(-pi / 2, 0, 0), rate = f.drip },
 		{ id = "sparkle", fx = "magic", at = self:markWorld(), rate = f.sparkle },
 		{ id = "iron", fx = "spark", at = CF(head.Position), rate = f.iron },
 		{ id = "blob", fx = "magic", at = CF(if self.out.blob then self.out.blob.p else st.mouth.Position), rate = f.blob },
@@ -566,7 +649,7 @@ function Show:step(dt)
 	out.gone = self.gone == true
 	-- dish, bits, pool
 	out.dish = self.dishCF
-	local after = self.act ~= "arrive" and self.act ~= "stoke" and self.act ~= "swallow"
+	local after = self.act ~= "dunk" and self.act ~= "rest" and self.act ~= "arrive" and self.act ~= "stoke" and self.act ~= "swallow"
 	out.dishOn = not after or self.act == "chew" or self.act == "hush"
 	out.metalT = self.metalT
 	local m = self.melt
@@ -585,14 +668,17 @@ function Show:step(dt)
 	-- wand
 	spring(self.sWand, 0, 260, 16, dt)
 	spring(self.sWandLift, self.liftWant, 130, 14, dt)
-	self.wandCF = CF(0, (max(-0.004, self.sWandLift.x) + self.sWand.x * 0.05) * S, 0) * st.rest * A(0, 0, self.wandRoll or 0)
+	self.wandCF = if self.wandAt then self.wandAt else CF(0, (max(-0.004, self.sWandLift.x) + self.sWand.x * 0.05) * S, 0) * st.rest * A(0, 0, self.wandRoll or 0)
 	out.wand = self.wandCF
 	-- rune
-	out.mark = { grow = self.markG, T = self.markT, fill = self.fill, bloom = self.bloom, pulse = self.pulse or 0, wet = if self.metal then self.fill else 0 }
+	out.mark = { depth = self.o.depth or 1, grow = self.markG, T = self.markT, fill = self.fill, bloom = self.bloom, pulse = self.pulse or 0, wet = if self.metal then self.fill else 0 }
 	-- light of the hot thing itself: the iron's face, or the ball of brass when that is nearer the wood
 	local hot = nil
 	if not out.gone and out.ironT > 0.35 then hot = { p = (out.iron * CF(0, -1.62 * S, -0.35 * S)).Position, k = out.ironT ^ 2 } end
 	if out.blob and (self.act == "pour" or not hot) then hot = { p = out.blob.p - V3(0, 0.05 * S, 0.1 * S), k = 0.55 + 0.45 * (self.blobLeft or 1) } end
+	if self.act == "dunk" or self.act == "rest" then
+		hot = { p = self:markWorld() * V3(0, 0.3 * S, 0.2 * S), k = (if self.splashed and not self.out1 then 0.12 else max(0.5, self.markT * 0.9)) + 0.3 * (self.pulse or 0) }
+	end
 	if self.act == "cool" or self.act == "done" then -- the furnace holds a light over its work, to be admired
 		hot = { p = st.rest * V3(0.75 * S, 0.8 * S, -0.1 * S), k = 0.34 + self.bloom * 1.1 + 0.25 * (self.pulse or 0) }
 	end
@@ -603,6 +689,7 @@ function Show:step(dt)
 	f.flue = 2 + 9 * clamp(self.fire - 0.3, 0, 1)
 	f.ember = if out.door > 40 then 3 + 14 * clamp(self.fire - 0.35, 0, 1) else 0
 	f.brand = if self.pressing then 34 else (if self.markT > 0.5 and self.markG > 0.5 then 6 else 0)
+	f.steam, f.drip = self.steam or 0, self.drip or 0
 	f.sparkle = 70 * self.bloom
 	f.iron = if self.trail then 60 else 0
 	f.blob = if out.blob then (if self.act == "spit" then 40 else 5) else 0

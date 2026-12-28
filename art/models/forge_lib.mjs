@@ -17,7 +17,7 @@ export function block(w,h,d,n=[3,1,1],r=.02,o={}){const S=[w,h,d],P=[],I=[];r=mi
  if(o.fn){const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setXYZ(i,...o.fn(p.getX(i),p.getY(i),p.getZ(i)))}g.computeVertexNormals();return ok(g)}
 // a hand-pressed brick: pillowed, pitted, corners knocked off. Its outer face looks to -Z
 export const brick=(w,h,d,sd,n=[3,1,1],o={})=>{const cx=sd%2?1:-1,cy=(sd>>1)%2?1:-1,ch=o.r?0:(sd%5==0?.05:.018);return block(w,h,d,n,o.r||.017,{skip:['+z',...(o.skip||[])],fn:(x,y,z)=>{const k=ss(.1,0,hypot(x-cx*w/2,y-cy*h/2))*ss(0,-d/2,z)*ch;
-  let X=x+(n3(x*7+sd,y*7,z*7)-.5)*.026-cx*k,Y=y+(n3(x*6,y*8+sd,z*6+4)-.5)*.024-cy*k,Z=z+(n3(x*13+sd*3,y*17,z*3,2)-.5)*.06+k*1.4;return o.fn?o.fn(X,Y,Z):[X,Y,Z]}})};
+  let X=x+(n3(x*7+sd,y*7,z*7)-.5)*.014-cx*k,Y=y+(n3(x*6,y*8+sd,z*6+4)-.5)*.014-cy*k,Z=z+(n3(x*13+sd*3,y*17,z*3,2)-.5)*.018+k*1.4;return o.fn?o.fn(X,Y,Z):[X,Y,Z]}})};
 // flat bar swept along a path in the XY plane. pts [[x,y]..]; w across the path, d along Z, centred on z=0
 export function ribbon(pts,w,d,o={}){const n=pts.length,b=min(o.b??.012,w*.4,d*.4),W=w/2,D=d/2,sec=[[-W+b,-D],[W-b,-D],[W,-D+b],[W,D-b],[W-b,D],[-W+b,D],[-W,D-b],[-W,-D+b]];
  const nor=pts.map((p,i)=>{const a=pts[o.closed?(i+n-1)%n:max(0,i-1)],c=pts[o.closed?(i+1)%n:min(n-1,i+1)],dx=c[0]-a[0],dy=c[1]-a[1],l=hypot(dx,dy)||1;return[-dy/l,dx/l]});
@@ -28,7 +28,7 @@ export const arcP=(cx,cy,r,a0,a1,n=16)=>Array.from({length:n+1},(_,i)=>{const a=
 // mouth outline: up one jamb, over the arch, down the other. hw = half width, y0 sill, yc arch centre
 export const arch=(hw,y0,yc,n=20,m=4)=>[...Array.from({length:m},(_,i)=>[hw,lerp(y0,yc,i/m)]),...arcP(0,yc,hw,0,PI,n),...Array.from({length:m},(_,i)=>[-hw,lerp(yc,y0,(i+1)/m)])];
 // rivet: a hammered dome looking to -Z, base on z=0
-export const rivet=(x,y,z,r=.03,s=8)=>{const g=lathe([[r*1.05,0],[r*.86,r*.46],[0,r*.74]],s);g.rotateX(-PI/2);g.rotateZ(x*31+y*17);g.translate(x,y,z);return fix(g)};
+export const rivet=(x,y,z,r=.03,s=10)=>{const g=lathe([[r*1.05,0],[r*.92,r*.36],[r*.52,r*.62],[0,r*.7]],s);g.rotateX(-PI/2);g.rotateZ(x*31+y*17);g.translate(x,y,z);return fix(g)};
 export const flip=g=>{g=(g.index?g.toNonIndexed():g.clone());const p=g.attributes.position;for(const t of Object.values(g.attributes))for(let i=0;i<p.count;i+=3)for(let j=0;j<t.itemSize;j++){const A=t.array,x=(i+1)*t.itemSize+j,y=(i+2)*t.itemSize+j,s=A[x];A[x]=A[y];A[y]=s}const a=g.attributes.normal.array;for(let i=0;i<a.length;i++)a[i]*=-1;return ok(g)};
 // lump of coal: faceted, a little flat, sat at random
 export const lump=(r,sd,det=1,o={})=>{const g=mergeVertices((()=>{const q=new T.IcosahedronGeometry(1,det);q.deleteAttribute('normal');q.deleteAttribute('uv');return q})(),1e-4),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=(o.shape?o.shape(x,y,z)*(.93+.14*n3(x*5+sd,y*5,z*5)):.72+.56*n3(x*1.4+sd*3.7,y*1.4+sd,z*1.4))*r*(o.r?o.r(x,y,z):1);p.setXYZ(i,x*k,y*k*(o.flat??.8),z*k)}g.computeVertexNormals();return o.smooth?ok(g):ok(Q.flat(g))};

@@ -10,6 +10,8 @@
 --   ForgeView.pump(strength 0..1) → quality 0..1  one squeeze of the bellows. A steady beat heats; hammering makes it sulk
 --   ForgeView.heat(0..1)                          instead of pumping: how hot the iron is. At 1 (and the brass melted) the furnace takes over
 --   ForgeView.brand(progress 0..1)                feed it BindSim's progress (sim.i / sim.n): iron down, press and trace, iron up. Then it finishes by itself
+--   ForgeView.quench(wand, runeId, {metal, own, stay}) → bool   the bucket: steam, orange brass to gold. changed "quenched" when it is over
+--        temper, sulky, depth, keepHot   from CraftChain.setup(work, "bind"): see ForgeShow.new
 --   ForgeView.isOpen() → bool   ForgeView.act() → "arrive" "stoke" "swallow" "chew" "hush" "spit" "ready" "brand" "pour" "cool" "done" or nil
 --   ForgeView.state() → { act, at, fire, iron, melt, metal, sulk, last } or nil
 --   ForgeView.hints() → { {action, text}, ... }
@@ -65,12 +67,12 @@ local function anchor(parent)
 	p.Parent = parent
 	return p
 end
-local function emitter(name, S, folder)
+local function emitter(name, S, folder, tint)
 	local f = Show.FX[name]
 	local part = anchor(folder)
 	local e = Instance.new("ParticleEmitter")
 	e.Texture = TEX[f.tex]
-	e.Color = ColorSequence.new(hex(f.color), hex(f.color2))
+	e.Color = ColorSequence.new(hex(tint or f.color), if tint then hex(tint):Lerp(hex(f.color2), 0.6) else hex(f.color2))
 	e.LightEmission, e.LightInfluence = f.glow, if f.glow > 0.5 then 0 else 1
 	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, f.size[1] * 2 * S), NumberSequenceKeypoint.new(0.5, f.size[2] * 2 * S), NumberSequenceKeypoint.new(1, f.size[3] * 2 * S) })
 	local thin = f.fade or 0
@@ -92,16 +94,17 @@ local function emitter(name, S, folder)
 	e.Parent = part
 	return { part = part, e = e }
 end
-local function burst(s, name, at, n)
+local function burst(s, name, at, n, tint)
 	if not Show.FX[name] then return end
 	-- a few of each kind in turn, so that two bursts in one breath do not drag each other about
-	local pool = s.pool[name]
+	local key = name .. (tint or "")
+	local pool = s.pool[key]
 	if not pool then
 		pool = { i = 0 }
-		s.pool[name] = pool
+		s.pool[key] = pool
 	end
 	pool.i = pool.i % 3 + 1
-	pool[pool.i] = pool[pool.i] or emitter(name, s.S, s.folder)
+	pool[pool.i] = pool[pool.i] or emitter(name, s.S, s.folder, tint)
 	local q = pool[pool.i]
 	q.part.CFrame = if typeof(at) == "CFrame" then at else CF(at)
 	q.e:Emit(math.max(1, math.floor(n * s.density + 0.5)))
@@ -136,7 +139,7 @@ local function move(parts, cfs) workspace:BulkMoveTo(parts, cfs, Enum.BulkMoveMo
 local function handle(s, list)
 	for _, e in list do
 		if e.kind == "sound" then sound(e)
-		elseif e.kind == "fx" then burst(s, e.name, e.at, e.n)
+		elseif e.kind == "fx" then burst(s, e.name, e.at, e.n, e.tint)
 		elseif e.kind == "view" then
 			if Camera then
 				local cf, fov = Show.camera(s.rig.stage.origin, s.S, e.name)
@@ -150,7 +153,7 @@ local function handle(s, list)
 		elseif e.kind == "act" then
 			ForgeView.changed:Fire("act", e.name)
 			if e.name == "ready" or e.name == "done" then ForgeView.changed:Fire(e.name) end
-		elseif e.kind == "sulk" or e.kind == "melted" then ForgeView.changed:Fire(e.kind)
+		elseif e.kind == "sulk" or e.kind == "melted" or e.kind == "quenched" then ForgeView.changed:Fire(e.kind)
 		end
 		if st ~= s then return end -- somebody closed it from inside a handler
 	end
@@ -167,12 +170,21 @@ function ForgeView.hints()
 	if not st then return {} end
 	local a, h = st.show.act, {}
 	if a == "stoke" then table.insert(h, { action = "Cast", text = if st.show.sulk > 0 then "Let it get over it" else "Pump, in a steady beat" })
+	elseif a == "dunk" then table.insert(h, { action = "Cast", text = "Into the water" })
 	elseif a == "ready" or a == "brand" then table.insert(h, { action = "Cast", text = "Hold to brand the rune" }) end
 	table.insert(h, { action = "Back", text = if a == "done" then "Take the wand" else "Leave it" })
 	return h
 end
 function ForgeView.pump(strength) return st and st.show:pump(strength or 1) or 0 end
 function ForgeView.heat(x) if st then st.show:heat(x) end end
+function ForgeView.plunge() if st then st.show:plunge() end end
+-- the QUENCH beat by itself, 3 to 5 seconds: true if it is playing. When it is over: changed "quenched", then it closes unless opts.stay.
+-- opts: metal (brass in the rune), depth, own = true (Cast plunges it; it waits for the player)
+function ForgeView.quench(wand, runeId, o)
+	o = table.clone(o or {})
+	o.quench, o.wait = true, o.own == true
+	return ForgeView.show(wand, runeId, o)
+end
 function ForgeView.brand(p) if st then st.show:brand(p) end end
 
 function ForgeView.hide()
@@ -224,7 +236,7 @@ function ForgeView.show(wand, runeId, o)
 	local quality = 1
 	pcall(function() quality = UserSettings():GetService("UserGameSettings").SavedQualityLevel.Value end)
 	local s = { map = map, S = S, folder = folder, wand = body, rig = rig, pool = {}, flow = {}, conns = {}, density = if quality > 0 and quality < 4 then 0.5 else 1, p = 0 }
-	s.show = Show.new(rig.stage, { metal = o.metal ~= false, short = o.short == true, eager = o.eager == true, gulps = o.gulps, brisk = o.brisk == true, trace = o.trace == true, glyph = glyph, grip = Grip[name] or Grip[plain], blend = o.blend or 0.8 })
+	s.show = Show.new(rig.stage, { metal = o.metal ~= false, short = o.short == true, eager = o.eager == true, gulps = o.gulps, brisk = o.brisk == true, trace = o.trace == true, temper = o.temper, sulky = o.sulky == true, depth = o.depth, keepHot = o.keepHot == true, quench = o.quench == true, wait = o.wait == true, glyph = glyph, grip = Grip[name] or Grip[plain], blend = o.blend or 0.8 })
 	st = s
 	if Camera then Camera.setUIMode(true, "forge") end
 	if Audio and Audio.play then
@@ -252,6 +264,7 @@ function ForgeView.show(wand, runeId, o)
 		rig:draw(s.show.out, s.show, move)
 		body:apply(s.show.out.wand)
 		flows(s)
+		if s.show.act == "rest" and not o.stay and s.show.at > 0.5 then ForgeView.hide() end
 	end
 	s.own = o.own == true
 	if s.own then
@@ -260,7 +273,7 @@ function ForgeView.show(wand, runeId, o)
 			table.insert(s.conns, Controls.pressed:Connect(function(action)
 				if st ~= s then return end
 				if action == "Cast" then
-					if s.show.act == "stoke" then ForgeView.pump(1) end
+					if s.show.act == "stoke" then ForgeView.pump(1) elseif s.show.act == "dunk" then ForgeView.plunge() end
 				elseif action == "Back" then ForgeView.hide() end
 			end))
 		end

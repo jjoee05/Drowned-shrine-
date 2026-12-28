@@ -126,7 +126,14 @@ function Rig:draw(out, show, move)
 			e.p.Material = if gl > 0.3 then Enum.Material.Neon else Enum.Material.CorrodedMetal
 		end
 	end
-	if self.other then for _, e in self.other.parts do self:put(e, self.otherHook * e.rel) end end
+	if self.other then
+		for _, e in self.other.parts do self:put(e, self.otherHook * e.rel) end
+		local r0, g0, b0 = Heat.iron(0) -- it was built hot; on its hook it is cold
+		for _, pc in Heat.PIECES do
+			local e = self.other.by[pc[1]]
+			if e then e.p.Color, e.p.Material = C3(r0, g0, b0), Enum.Material.CorrodedMetal end
+		end
+	end
 	-- dish and brass
 	for _, e in G.Dish.parts do
 		self:put(e, out.dish * e.rel)
@@ -194,12 +201,13 @@ function Rig:drawMark(out, show)
 	for i, s in show.path do
 		local e = self.marks[i]
 		if not e then
-			e = { burn = made(self.folder, { name = "Burn" }), fill = made(self.folder, { name = "Inlay" }) }
+			e = { burn = made(self.folder, { name = "Burn" }), fill = made(self.folder, { name = "Inlay" }), halo = made(self.folder, { name = "Scorch", color = C3(0.07, 0.035, 0.02) }) }
+			e.halo.Material = Enum.Material.SmoothPlastic
 			self.marks[i] = e
 		end
 		local on = m.grow > s.u
 		if on then
-			local a, b = show:onGrip(s.a[1], s.a[2], 0.0015), show:onGrip(s.b[1], s.b[2], 0.0015)
+			local a, b = show:onGrip(s.a[1], s.a[2], 0.006), show:onGrip(s.b[1], s.b[2], 0.006)
 			local mid = a:Lerp(b, 0.5)
 			local d = b.Position - a.Position
 			local up = mid.UpVector
@@ -207,6 +215,10 @@ function Rig:drawMark(out, show)
 			local w = 0.026 * S
 			e.burn.Size = V3(w, 0.006 * S, d.Magnitude + w * 0.75)
 			e.burn.CFrame = cf
+			-- the wood browns round the burn: wide and faint, and wider where the iron dwelt at a corner
+			e.halo.Size = V3(w * (2.3 + 0.7 * sin(i * 2.4)), 0.003 * S, d.Magnitude + w * 1.9)
+			e.halo.CFrame = cf * CF(0, -0.0012 * S, 0)
+			e.halo.Transparency = 0.62
 			-- laid down first, cooled first
 			local T = clamp(m.T - 0.14 * (1 - s.u) + 0.5 * m.bloom + (if m.wet > 0 then 0 else 0.62 * m.pulse), 0, 1)
 			if T > 0.36 then
@@ -216,9 +228,10 @@ function Rig:drawMark(out, show)
 				e.burn.Material = Enum.Material.SmoothPlastic
 				e.burn.Color = C3(0.085, 0.045, 0.028):Lerp(C3(0.3, 0.06, 0.03), clamp(T / 0.36, 0, 1))
 			end
-			e.burn.Transparency = 0
+			e.burn.Transparency = clamp((s.u - (m.depth or 1) - 0.05) * 1.6, 0, 0.6) -- a hasty burn is pale at the end
 		else
 			e.burn.Transparency = 1
+			e.halo.Transparency = 1
 		end
 		if m.wet > s.u then
 			e.fill.Size = V3(0.0155 * S, 0.009 * S, e.burn.Size.Z - 0.008 * S)
@@ -239,7 +252,7 @@ function Rig:restore()
 			e.p.CFrame, e.p.Size, e.p.Color, e.p.Material, e.p.Transparency = e.home, e.size, e.color, e.mat, e.trans
 		end
 	end
-	if self.other then for _, e in self.other.parts do e.p.CFrame = e.home end end
+	if self.other then for _, e in self.other.parts do e.p.CFrame, e.p.Color, e.p.Material = e.home, e.color, e.mat end end
 	if self.light then self.light.Brightness = self.lightBase end
 end
 return Rig

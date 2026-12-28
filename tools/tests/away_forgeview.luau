@@ -149,6 +149,18 @@ for w, _ in loadFile("src/shared/Items.luau").materials do
 		tick(1)
 	end
 end
+do -- the bucket, with a button, then by itself
+	local n = #heard
+	check(V.quench(wand, "leaf", { own = true, metal = true }), "quench refused")
+	tick(2.5)
+	check(V.isOpen() and V.act() == "dunk", "quench should wait")
+	ControlsS.pressed:Fire("Cast")
+	tick(5)
+	check(table.find(heard, "quenched", n) ~= nil and not V.isOpen(), "quench should end and close")
+	check(V.quench(wand, "leaf", {}), "second quench refused")
+	tick(7)
+	check(not V.isOpen(), "quench by itself should close")
+end
 children.Forge = nil
 check(V.show(wand, "leaf") == false, "no map should mean no show")
 check(#parented == 1, "it should warn once")

@@ -21,7 +21,10 @@ return function(area, p, kit)
 	if not ok or not okH or type(FV) ~= "table" or not rune or rune.id == "none" then return plain(area, p, kit) end
 	local metal = p.handle == "brass" or p.handle == "carved"
 	local quick = seen >= 1 or Theme.calm
-	if not FV.show({ wood = p.wood, core = p.core, handle = p.handle, rune = p.rune }, p.rune, { metal = metal, eager = quick, brisk = quick, gulps = if quick then 2 else 4, trace = true }) then return plain(area, p, kit) end
+	-- what the core and the bore have done to it (CraftChain.setup(work, "bind"); absent = an ordinary wand)
+	local ch = type(p.chain) == "table" and p.chain or {}
+	local MOOD = { hot = "A hot core: it is eager.", cold = "A cold core: it will sulk. Be patient.", wild = "A wild core: it will gulp.", stubborn = "A stubborn core: warm it slowly.", coiling = "The fire has gone green. That is the serpent." }
+	if not FV.show({ wood = p.wood, core = p.core, handle = p.handle, rune = p.rune }, p.rune, { metal = metal, eager = (quick or ch.eager == true) and not ch.sulky, brisk = quick, gulps = math.clamp((ch.gulps or 2) + (if quick then 0 else 2), 1, 5), trace = true, temper = ch.temper, sulky = ch.sulky == true, depth = ch.depth, keepHot = p.chain ~= nil }) then return plain(area, p, kit) end
 	seen += 1
 
 	local W, H = p.w, p.h
@@ -36,7 +39,7 @@ return function(area, p, kit)
 	local sim = setmetatable({ done = false }, { __index = inner })
 	function sim.score() return inner:score() end
 	function sim.jolt(_, a) inner:jolt(a) end
-	local V = { sim = sim, name = "Bind", say = if metal then `{rune.name}, in brass. Air first, then a steady hand.` else `{rune.name}. Air first, then a steady hand.`,
+	local V = { sim = sim, name = "Bind", say = if MOOD[ch.temper] then `{rune.name}. {MOOD[ch.temper]}` elseif metal then `{rune.name}, in brass. Air first, then a steady hand.` else `{rune.name}. Air first, then a steady hand.`,
 		teach = { icon = "press", text = "Squeeze the bellows as the ring closes. Then trace the rune, ahead of the fuse", touch = "Tap as the ring closes. Then trace the rune with a finger" } }
 
 	-- ── see through to the furnace ──────────────────────────────────────────────────────────────────────────────
@@ -129,6 +132,9 @@ return function(area, p, kit)
 		if phase ~= "trace" then return {} end
 		return inner:step(dt, inp)
 	end
+	-- for Chain.result(work, "bind", V.result())
+	local stalls = 0
+	function V.result() return { score = inner:score(), stalls = stalls } end
 	function V.pointer(px, py, down) return { px = (px - OX) / S, py = (py - OY) / S, down = down } end
 	function V.axis(x, y) return { x = x, y = y } end
 	function V.progress() return if phase == "air" then 0 else inner.i / inner.n end
@@ -138,9 +144,10 @@ return function(area, p, kit)
 				kit.motes:burst("spark", OX + e.x * S, OY + e.y * S, 14, { color = hot(0.95) })
 				Theme.sound("perfect", { pitch = 0.85 + math.min(e.n, 9) * 0.07, vol = 0.8 })
 				kit.rumble(0.1, 0.35, 0.08)
-				if e.n >= 2 then kit.praise(if e.n >= 5 then "Beautifully turned" else "Neat corner", e.n, OX - 40, 10) end
+				if e.n >= 2 then kit.praise(if e.n >= 5 then "Beautifully turned" else "Neat corner", e.n, OX - 470, 40) end
 			else Theme.sound("knot", { vol = 0.4 }) end
 		elseif e.kind == "caught" then
+			stalls += 1
 			kit.shout("The fuse has you. Go!", C.inkRed)
 			Theme.sound("bad")
 			kit.rumble(0.5, 0.3, 0.3)

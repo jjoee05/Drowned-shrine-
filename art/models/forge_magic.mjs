@@ -2,7 +2,7 @@
 // Models: forge_dish (a shallow clay melting dish on a twist of iron, origin at its foot), forge_bit_1..4 (the brass odds and ends that go in it: "a handful of ferrules, one is a thimble"),
 //   forge_pool (the melt: disc of radius 1, height 1, scaled as it spreads), forge_blob (a ball of liquid brass, radius 1). Authored at wand scale.
 import * as L from './forge_lib.mjs';
-const {C,T,V,J,ok,sh,lat,lathe,limb,surf,tor,ball,put,bake,diet,rng,lerp,ss,cl,sin,cos,PI,max,min,abs,exp,hypot,TAU,n2,fbm,tone,n3,lump,IRON}=L;
+const {C,T,V,J,ok,sh,lat,lathe,limb,surf,tor,ball,put,bake,diet,rng,lerp,ss,cl,sin,cos,PI,max,min,abs,exp,hypot,floor,TAU,n2,fbm,tone,n3,lump,IRON}=L;
 const S={pack:'forge'};
 export default k=>{const out=[];const R=rng(55);
  {const m=k.model('forge_dish',{height:.25,...S}).bone('Root',null,[0,0,0]);const lip=(x,y,z)=>{const a=Math.atan2(z,x),s=exp(-(((a+2.2)/.3)**2))*ss(.08,.17,y);return[x*(1+.16*s),y-.012*s,z*(1+.16*s)]};
@@ -19,7 +19,7 @@ export default k=>{const out=[];const R=rng(55);
   const m=k.model('forge_pool',{height:1,...S}).bone('Root',null,[0,0,0]);const N=30,edge=q=>.9+.1*sin(q*3+.6)*.6+.05*sin(q*5+2);
   const g=ok(surf((u,v)=>{const q=u*TAU,r=v*edge(q),h=1-ss(.72,1,v)**2;return[cos(q)*r,h*(.86+.14*n2(cos(q)*r*4+3,sin(q)*r*4)),sin(q)*r]},N,7,true).toNonIndexed());const [melt,skin]=L.split(L.fix(g),2,(x,y,z)=>fbm(x*2.6+7,z*2.6+2,3)>.6?1:0);
   m.piece('melt','Root',melt,{color:'#ffb24a',mat:'Neon',shape:'Cylinder',shadow:false,ao:false});m.piece('skin','Root',skin,{color:'#d9681a',mat:'Neon',shape:'Cylinder',shadow:false,ao:false});out.push(m)}
- {// blob: liquid held together by nothing but showing off. Two sheens so that its wobble reads
-  const m=k.model('forge_blob',{height:2,...S}).bone('Root',null,[0,0,0]);const g=lump(1,9,6,{flat:1,smooth:true,shape:(x,y,z)=>1+.05*sin(x*3+1)*cos(y*2.6)+.04*sin(z*4+x*2)});const [a,b,c]=L.split(g,3,(x,y,z,nx,ny,nz)=>{const s=ny*.7-nz*.5+.16*sin(x*5+z*3);return s>.62?2:s>-.12?1:0});
-  m.piece('heart','Root',lump(1,9,3,{flat:1,smooth:true,shape:()=>.95}),{color:'#ff8a1e',mat:'Neon',shape:'Ball',shadow:false,ao:false});m.piece('low','Root',a,{color:'#e8660f',mat:'Neon',shape:'Ball',shadow:false,ao:false});m.piece('mid','Root',b,{color:'#ffa030',mat:'Neon',shape:'Ball',shadow:false,ao:false});m.piece('top','Root',c,{color:'#ffe2a0',mat:'Neon',shape:'Ball',shadow:false,ao:false});out.push(m)}
+ {// blob: liquid held together by nothing but showing off. One smooth skin in seven close shades, darkest where it cools underneath, a wet highlight where it faces up
+  const m=k.model('forge_blob',{height:2,...S}).bone('Root',null,[0,0,0]);const g=lump(1,9,13,{flat:1,smooth:true,shape:(x,y,z)=>1+.05*sin(x*3+1)*cos(y*2.6)+.04*sin(z*4+x*2)});const NB=7,b=L.split(g,NB,(x,y,z)=>{const s=.5+.5*(y*.72-z*.42+.2*x)+.05*sin(x*4+z*3)+.035*sin(y*7+x*5);return cl(floor(s*NB),0,NB-1)});
+  ['#b8380a','#d9540e','#ee7016','#fb8b22','#ffa436','#ffbf57','#ffe3a6'].forEach((c,i)=>b[i]&&m.piece('s'+i,'Root',b[i],{color:c,mat:'Neon',shape:'Ball',shadow:false,ao:false}));m.piece('heart','Root',lump(1,9,4,{flat:1,smooth:true,shape:()=>.95}),{color:'#f58420',mat:'Neon',shape:'Ball',shadow:false,ao:false});out.push(m)}
  return out};
