@@ -100,9 +100,10 @@ end
 -- Extra tags for code that wants to animate it (nothing depends on them): ShopWake (attribute WakeOrder 1..6: circle, marks, windows, eye, dragon, blossom + star),
 -- ShopFloat (attributes Bob = studs up and down, Phase, Spin = degrees per second), LitWindow (attribute Lit) as everywhere else.
 local ASLEEP = {
+	slateA = "#566a80", slateB = "#4a5a70", slateC = "#5d7470",
 	plaster = "#a89f86", tower = "#4c6076", timber = "#6c5b4c", gold = "#7d6f52", paint = "#6f8877", wand = "#7d756a",
 	dragon = "#767f7d", dragon2 = "#868f8c", belly = "#8f938c", horn = "#a3a498", wing = "#666b6e", crystal = "#5f7d86", moon = "#a3a08c",
-	paneA = "#1a2230", paneB = "#141b27", paneC = "#202a3a", glassA = "#16303a", glassB = "#152036", glassC = "#2b2320", glassD = "#101a2c", glassE = "#1a2e2c", star = "#2a3140",
+	paneA = "#0f141d", paneB = "#0c1018", paneC = "#141a25", glassA = "#0d1c22", glassB = "#0c1320", glassC = "#1a1513", glassD = "#0a101a", glassE = "#101c1a", star = "#1a1f29", amber = "#12161c", teal = "#10181c",
 }
 -- the building leans: same curve as sway() in art/models/front_lib.mjs (mirrored). x of something that hangs on it at height y
 local function lean(x, y)
@@ -138,8 +139,9 @@ function F.tiny(kit, boarded)
 	S.wall(kit, CF(0, 0, 0.5), 30, 12.6, 1, { { -10.5, -5.5, 0, 8.4 }, { -0.5, 10.5, 2.8, 10.6 } }, "Plaster", boarded and "#a89673" or "#cdb48c")
 	kit:solid(CF(5, 5.4, -1.15), V(12, 10.8, 2.3)) kit:solid(CF(-2.75, 6, -0.9), V(2.3, 12, 1.8)) kit:solid(CF(-8, 0.14, -1), V(6.6, 0.28, 2))
 	local base = kit:prop("front_base", O, boarded and { colors = ASLEEP } or nil)
+	kit:prop("front_base2", O, boarded and { colors = ASLEEP } or nil)
 	for _, p in base:GetChildren() do
-		if string.match(p.Name, "^[ps]%d%d$") or string.match(p.Name, "^star") then
+		if string.match(p.Name, "^[ps]%d%d+$") or string.match(p.Name, "^star") then
 			kit:tag("LitWindow", p)
 			kit:attr(p, "Lit", not boarded)
 			if not boarded then wake(kit, p, 3) end
