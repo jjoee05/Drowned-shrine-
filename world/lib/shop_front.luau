@@ -259,7 +259,30 @@ function F.west(kit, to)
 				S.fascia(kit, b * CF(0, 10.05, -0.5), w - 2, "Bagshot's Buttons", { back = "#6a2f2c" })
 			end })
 	end
-	if W > 26 then
+	if to == -15 then -- beside the little shop (stages 1-3): the detailed pair, art/models/front_row.mjs
+		for _, h in {
+			{ x = -23.1, w = 15.8, gh = 10.6, f = { { 8, 1.4 }, { 7, 2.5 } }, lean = 1, model = "front_spells", paint = "#3f6a86", door = -4.6, bay = 2.6, bw = 8.2, bh = 8.7, goods = "books" },
+			{ x = -38, w = 13.8, gh = 11, f = { { 8, 1.5 }, { 7, 2.6 } }, lean = 0.45, model = "front_buttons", paint = "#a8433a", door = 3, bay = -3, bw = 5.4, bh = 9, goods = "cloth" },
+		} do
+			local B = CF(h.x, 0, 0)
+			kit:prop(h.model, B)
+			kit:box(B * CF(0, h.gh / 2, 5.2), V(h.w - 0.3, h.gh, 8), "Plaster", "#8d7a5c") -- body of the house behind its face; follows the lean
+			local y = h.gh
+			for _, f in h.f do
+				local x = lean(0, y + f[1] / 2) * h.lean
+				kit:box(B * CF(x, y + f[1] / 2, 4.9 - f[2] / 2), V(h.w - 1.2, f[1], 7.8 + f[2]), "Plaster", "#8d7a5c")
+				y += f[1]
+			end
+			kit:solid(B * CF(h.bay, 5, -0.8), V(h.bw + 0.4, 10, 1.7)) kit:solid(B * CF(0, 5, 0.6), V(h.w, 10, 1.2))
+			kit:prop("front_door", B * CF(h.door - 2.31, 0.15, -0.05), { colors = { paint = h.paint } })
+			local pane = kit:box(B * CF(h.bay, 2.8 + (h.bh - 3.3) / 2, 0.5), V(h.bw - 0.2, h.bh - 3.3, 0.1), "Neon", "#7a4a22", { shadow = false, collide = false, name = "Pane" })
+			kit:tag("LitWindow", pane) kit:attr(pane, "Lit", true)
+			S.GOODS[h.goods](kit, B * CF(h.bay, 2.86, -0.6), h.bw - 1.2)
+			kit:light(B * CF(h.bay, h.bh - 1.6, -2.6), { color = C.lantern, brightness = 0.9, range = 13, name = "ShopLight" })
+			S.wallLantern(kit, B * CF(h.door + (h.door < 0 and -2.75 or 2.75), 9, -0.6), { r = 13, b = 0.7, scale = 0.7 })
+		end
+		S.chimney(kit, CF(-27, 31, 4), 8, { smoke = true })
+	elseif W > 26 then
 		button(-38 + 0.1, 13.8)
 		S.house(kit, CF((to - 31) / 2, 0, 0), { w = to + 31 - 0.2, gh = 10.6, roof = "side", tiles = 4, plaster = "#c2a27c", crook = 1.5, corb = 2,
 			floors = { { h = 8, wins = 2, kind = "d", out = 1.4 }, { h = 7, wins = 2, kind = "a", out = 1.1, lit = true } }, dormers = { 0 }, chimneys = { { -4, 6, 4, 9 } },
