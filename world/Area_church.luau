@@ -17,6 +17,7 @@ return function(Kit)
 		y = lerp(-7, y, ss(-1, 3, out))
 		return y + 26 * ss(96, 140, R) + 5 * ss(70, 100, R) * ss(20, 60, out)
 	end
+	require("./lib/ground").real(kit, O, function(x, z) return math.min((trail(x, z)), math.max(0, math.sqrt(x * x + z * z) - 45)) end, { hill = "moss" }) -- photographed ground, real plants, rocks and trees
 	local land = Land.new(kit, O, {
 		xs = Land.lines(-150, 150, 24, -84, 84, 14), zs = Land.lines(-142, 154, 24, -98, 112, 14), h = h, jit = 0.2,
 		paint = function(x, y, z, up)
@@ -342,6 +343,7 @@ return function(Kit)
 	Still.way(kit, land, trailAt, trailLen, { from = 0.05, to = 0.86, w = 6, colors = { "#5d6458", "#666a5c", "#565e54" }, stones = 0.5, every = 7, edge = { { "grass_tuft", 0.9, 1.5, { leaf = "#6f8268" } }, { "fern", 0.6, 1, { leaf = "#5f7a5c" } }, { "rock_b", 0.6, 1.1 } } })
 	kit:prop("ruin_arch", land.at(-7, 80, 6, -0.4), { colors = { moss = "#5d7750" } }, 1)
 	for _, s in { -1, 1 } do kit:solid(land.at(-7, 80, 6) * CF(s * 5.3, 3.5, 0), V(2.8, 7.5, 2.2)) end
+	require("./lib/ground").understory(kit, land, { n = 60, x0 = -95, x1 = 95, z0 = -95, z1 = 105, gap = 5.5, region = function(x, z) return (land.y(x, z)) > 0.6 and (trail(x, z)) > 4 and z > 30 end })
 	Still.wayLight(kit, land, 3.5, 70, 160)
 	Set.lantern(kit, at(0, 13.6, 43.2), { brightness = 1.5, range = 26 }) -- over the door
 	kit:prop("boat", at(-13.5, -0.4, 54, 24) * A(4, 0, -9), { colors = { wood = "#5b4c3d" } }, 0.9)

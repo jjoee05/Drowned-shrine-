@@ -28,6 +28,7 @@ return function(Kit)
 		if e > 0 then y += wall * ss(0, 13, e) * (1 + 0.28 * Land.n(x, z, 24, 5)) + 6 * ss(12, 30, e) end
 		return y
 	end
+	require("./lib/ground").real(kit, O, function(x, z) return (near(x, z)) end) -- photographed ground, real plants, rocks and trees
 	local land = Land.new(kit, O, {
 		xs = Land.lines(-112, 112, 15.5, -40, 40, 11.4), zs = Land.lines(-282, 256, 13.6), h = h, jit = 0.2, thick = 3,
 		paint = function(x, y, z, up)

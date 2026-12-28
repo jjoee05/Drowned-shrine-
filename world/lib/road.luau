@@ -26,6 +26,7 @@ return function(Kit, NAME, STEP)
 		y = lerp(y, 0.9, ss(24, 13, pitch(x, z))) -- the pitch is level
 		return y + 32 * ss(104, 142, R) -- hills close the view
 	end
+	Ground.real(kit, O, function(x, z) return math.min(pitch(x, z), math.max(0, (near(x, z)) + math.max(0, math.abs(x) - 45))) end, { hill = "moss" }) -- photographed ground, real plants, rocks and trees
 	local land = Land.new(kit, O, {
 		xs = Land.lines(-150, 150, 24, -104, 104, 12.5), zs = Land.lines(-150, 150, 24, -104, 104, 12.5), h = h,
 		paint = function(x, y, z, up)
@@ -89,13 +90,12 @@ return function(Kit, NAME, STEP)
 
 	-- ───────── the forest. Two great oaks hold the cart between them; the rest is a mixed wood getting darker with distance ─────────
 	local put = { { PX, PZ, 16 } }
-	local function tree(name, x, z, k, lean)
-		local cf = land.lean(x, z, r(0, 360), 0.12, -0.5 * k) * A(r(-lean, lean), 0, r(-lean, lean))
-		Set.prop(kit, name, cf, V(k * r(0.9, 1.08), k * r(0.95, 1.2), k * r(0.9, 1.08)))
-		Set.trunk(kit, land.at(x, z), 2.2 * k, 16)
+	local function off(x, z) return math.min(pitch(x, z), math.max(0, (near(x, z)) + math.max(0, math.abs(x) - 45))) end -- how far from where anybody stands
+	local function tree(kind, x, z, k, lean)
+		Ground.tree(kit, land, kind, x, z, k, off(x, z) + (if pitch(x, z) > 60 then 30 else 0), { lean = lean })
 		table.insert(put, { x, z, 9 })
 	end
-	tree("tree_oak_great", PX - 17, PZ + 19, 0.72, 1) tree("tree_oak_great", PX + 22, PZ + 24, 0.62, 1.5)
+	tree("ancient", PX - 17, PZ + 19, 0.95, 1) tree("ancient", PX + 22, PZ + 24, 0.8, 1.5)
 	local function crowd(name, n, k0, k1, gap, lean, ok)
 		local got, tries = 0, 0
 		while got < n and tries < n * 50 do
@@ -110,23 +110,24 @@ return function(Kit, NAME, STEP)
 			end
 		end
 	end
-	crowd("tree_birch", 16, 0.9, 1.3, 10, 3, function(x, z, d) return d > 7.5 and d < 24 and pitch(x, z) > 20 end) -- pale trunks catch the last light at the roadside
-	crowd("tree_oak", 30, 0.9, 1.45, 15, 2, function(x, z, d) return d > 12 and pitch(x, z) > 24 end)
-	crowd("tree_dead", 3, 0.9, 1.2, 30, 5, function(x, z, d) return d > 10 and d < 40 and pitch(x, z) > 30 end)
-	Still.pines(kit, land, { n = 46, x0 = -108, x1 = 108, z0 = -106, z1 = 106, s0 = 0.7, s1 = 1.15, gap = 12, placed = put, ok = function(x, z) return (near(x, z)) > 26 and pitch(x, z) > 30 end })
-	for i = 1, 40 do
-		local a = i / 40 * 2 * math.pi + r(-0.05, 0.05)
-		Still.pine(kit, land, math.cos(a) * r(117, 136), math.sin(a) * r(117, 136), r(1.05, 1.5))
+	crowd("birch", 16, 0.9, 1.3, 10, 3, function(x, z, d) return d > 7.5 and d < 24 and pitch(x, z) > 20 end) -- pale trunks catch the last light at the roadside
+	crowd("oak", 30, 0.9, 1.45, 15, 2, function(x, z, d) return d > 12 and pitch(x, z) > 24 end)
+	crowd("bare", 3, 0.8, 1.1, 30, 5, function(x, z, d) return d > 10 and d < 40 and pitch(x, z) > 30 end)
+	crowd("pine", 46, 0.75, 1.15, 11, 1.5, function(x, z, d) return d > 26 and pitch(x, z) > 30 end)
+	for i = 1, 46 do -- the ridge
+		local a = i / 46 * 2 * math.pi + r(-0.05, 0.05)
+		Ground.tree(kit, land, if i % 5 == 0 then "oak" else "pine", math.cos(a) * r(114, 136), math.sin(a) * r(114, 136), r(1, 1.45), 999, { solid = false })
 	end
 	-- undergrowth, windfalls and stones: thick in the wood, thin where feet and wheels go
 	local keep = { { PX, PZ, 15 } }
 	Set.scatter(kit, land, { n = 190, x0 = -106, x1 = 106, z0 = -104, z1 = 104, gap = 5.5, keep = keep, region = function(x, z) return (near(x, z)) > 6.5 end, list = {
 		{ "fern", 0.8, 1.6, lean = 0.7, colors = { leaf = "#566b4a" } }, { "fern", 0.8, 1.4, lean = 0.7, colors = { leaf = "#6f7248" } }, { "bush_a", 0.7, 1.3, colors = { leaf = "#44543c" } }, { "bush_b", 0.7, 1.2, colors = { leaf = "#525a3c" } },
-		{ "grass_tuft", 1, 1.9, lean = 0.8, colors = { leaf = "#6b7350" } }, { "grass_tuft", 0.9, 1.6, lean = 0.8, colors = { leaf = "#7c7550" } }, 
+		{ "grass_tuft", 1, 1.9, lean = 0.8, colors = { leaf = "#6b7350" } }, { "grass_tuft", 0.9, 1.6, lean = 0.8, colors = { leaf = "#7c7550" } }, { "rock_b", 0.6, 1.8, lean = 0.8, sink = 0.3 },
 	} })
 	Set.scatter(kit, land, { n = 18, x0 = -100, x1 = 100, z0 = -100, z1 = 100, gap = 22, keep = keep, region = function(x, z) return (near(x, z)) > 9 end, list = {
-		{ "roots", 0.9, 1.4, lean = 0.9 }, 
+		{ "log", 0.8, 1.1, lean = 1, colors = { moss = "#55704a" } }, { "roots", 0.9, 1.4, lean = 0.9 }, { "stump", 0.7, 1.1, lean = 0.6 }, { "boulder", 0.5, 0.9, lean = 0.5, sink = 0.6, colors = { moss = "#55704a" } },
 	} })
+	Ground.understory(kit, land, { n = 150, x0 = -95, x1 = 95, z0 = -95, z1 = 105, gap = 6, region = function(x, z) return (near(x, z)) > 6.5 and pitch(x, z) > 11 and (pitch(x, z) < 62 or (near(x, z)) < 26) end })
 	-- the ground itself is the ground chat's (world/lib/ground.luau, made from scans). My balls, patches, twigs and leaves are gone: do not add them back
 	Ground.cover(kit, land, { x0 = -40, x1 = 46, z0 = -30, z1 = 44, max = 36, gap = 6.5, focus = { { PX, PZ - 3, 21 }, { PX, PZ - 12, 17 } }, kind = function(x, z)
 		if (near(x, z)) < 6.2 then return nil end

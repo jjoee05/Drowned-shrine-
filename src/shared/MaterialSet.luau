@@ -21,6 +21,7 @@ M.skins = {
 	-- scanned objects, four to a sheet (art/models/real_props.mjs, tools/scans/props.mjs), and what wood, cloth, rope and old stone are made of (old PM chat)
 	kit_a = { set = "wild_kit_a", studs = 8, fine = 1024 }, kit_b = { set = "wild_kit_b", studs = 8, fine = 1024 }, kit_c = { set = "wild_kit_c", studs = 8, fine = 1024 },
 	plank = { set = "wild_plank", studs = 6, fine = 512 }, beam = { set = "wild_beam", studs = 6, fine = 512 }, board = { set = "wild_board", studs = 6, fine = 512 }, jute = { set = "wild_jute", studs = 2, fine = 512 }, canvas = { set = "wild_canvas", studs = 3, fine = 512 }, lichen = { set = "wild_lichen", studs = 6, fine = 512 },
+	birch = { set = "wild_birch", studs = 8, fine = 512 }, sprays = { set = "wild_sprays", studs = 8, fine = 1024 }, pinetrunk = { set = "wild_pinetrunk", studs = 8, fine = 512 },
 } :: { [string]: { set: string, studs: number, fine: number } }
 function M.name(material: string): string return "CW_" .. material end
 -- every server and client: our variants become the base materials. If the engine will not have that, each part is given its variant by name instead. Returns how many took

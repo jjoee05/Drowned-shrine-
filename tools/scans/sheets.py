@@ -56,7 +56,7 @@ def straight(b,flip=False): # a photographed blade pulled straight and filled to
         if len(xs)<5: continue
         run=np.split(xs,np.flatnonzero(np.diff(xs)>2)+1);xs=max(run,key=len);a,z=xs[0]+1,max(xs[0]+3,xs[-1]-1);t=np.linspace(a,z,48).astype(np.float32)[None];q=np.full_like(t,y);R.append([cv2.remap(v,t,q,cv2.INTER_LINEAR) for v in(c,nn,r)])
     return [np.concatenate([q[i] for q in R]) for i in range(3)]
-for i,(n,b,g) in enumerate((('blade_a',(905,190,965,900),dict(mul=.8,sat=.85)),('blade_b',(140,280,185,790),dict(mul=.72,sat=.9)),('blade_c',(355,260,410,700),dict(mul=.68,sat=.8)),('blade_dry',(795,265,850,600),dict(mul=.72,sat=.9)),('blade_dead',(460,360,500,740),dict(mul=.6,sat=.85)))):
+for i,(n,b,g) in enumerate((('blade_a',(905,190,965,900),dict(mul=.42,sat=1.15,tint='#eef4d8')),('blade_b',(140,280,185,790),dict(mul=.38,sat=1.2,tint='#eef4d8')),('blade_c',(355,260,410,700),dict(mul=.36,sat=1.1,tint='#eef4d8')),('blade_dry',(795,265,850,600),dict(mul=.40,sat=1.0,tint='#fff0d8')),('blade_dead',(460,360,500,740),dict(mul=.34,sat=.95)))):
     c,nn,r=straight(b);k.put(256+i*48,512,48,512,grade(c,**g),nn,r);cell[n]=[256+i*48,512,48,512]
 T=maps('dry_branches_medium_01');c,nn,r,_=crop(T,(270,30,345,980));k.put(496,512,64,512,grade(c,mul=1,sat=1.1),nn,r);cell['twig']=[496,512,64,512]
 c,nn,r,_=crop(T,(560,30,630,980));k.put(560,512,64,512,grade(c,mul=1.1,sat=1.1),nn,r);cell['twig_b']=[560,512,64,512]
@@ -72,7 +72,7 @@ k.put(640,512,384,384,grade(mo,mul=.86,sat=.62,tint='#f4f6e2'),v*.5+.5,np.full((
 P=maps('periwinkle_plant','2k');c,nn,r,ao=crop(P,(145,430,300,700));k.put(640,896,128,128,grade(ramp(c,('#2b1c12','#6d4a2c','#a67f4e')),mul=1),nn,r);cell['small']=[640,896,128,128]
 k.save('leaves',92);json.dump(cell,open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../art/scans/leafsheet.json'),'w'))
 # ── stones, and wood ──
-for n,m,g in(('stone','rock_moss_set_02',dict(mul=.95,sat=.9)),('boulder','rock_moss_set_01',dict(mul=.95,sat=.8))): c,nn,r,ao=maps(m);k=Sheet();k.put(0,0,1024,1024,grade(c,**g),nn,r);k.save(n)
+for n,m,g in(('stone','rock_moss_set_02',dict(mul=.95,sat=.9)),('boulder','mossy_rock',dict(mul=.85,sat=.75))): c,nn,r,ao=maps(m);k=Sheet();k.put(0,0,1024,1024,grade(c,**g),nn,r);k.save(n)
 k=Sheet()
 for i,(m,g) in enumerate((('root_cluster_01',dict(mul=.8,sat=.75)),('tree_stump_01',dict(mul=.85,sat=.85)),('dry_branches_medium_01',dict(mul=1,sat=1)),('bark_debris_01',dict(mul=.8,sat=.8)))): c,nn,r,ao=maps(m);k.put(i%2*512,i//2*512,512,512,grade(c,**g),nn,r)
 k.save('wood')

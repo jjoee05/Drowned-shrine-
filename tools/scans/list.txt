@@ -31,3 +31,9 @@ textures-wood-2 old_planks_02 1k
 textures-textiles-and-leather-2 hessian_380 1k
 textures-textiles-and-leather-2 rough_linen 1k
 textures-stone-2 lichen_rock 1k
+models-nature-3 jacaranda_tree 1k
+models-nature-4 pine_tree_01 1k
+models-nature-2 fir_tree_01 1k
+models-nature-2 island_tree_01 1k
+textures-wood-3 sakura_bark 1k
+textures-stone-2 mossy_rock 1k

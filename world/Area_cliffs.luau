@@ -50,6 +50,7 @@ return function(Kit)
 		return "Slate", Land.mix("#5e6472", "#858a92", 0.45 + k)
 	end)
 	-- shingle beach and sea bed
+	require("./lib/ground").real(kit, O, function(x, z) return 12 end) -- photographed ground, real plants, rocks and trees
 	local beach = Land.new(kit, O, {
 		xs = Land.lines(-130, 130, 20, -60, 60, 15), zs = Land.lines(-22, 140, 15), jit = 0.2,
 		h = function(x, z) return lerp(3.4, -5, ss(26, 72, z + 6 * fbm(x, z, 30, 2))) + 0.8 * fbm(x, z, 18, 1) + 5 * ss(50, 110, math.abs(x)) end,

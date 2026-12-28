@@ -28,3 +28,5 @@ assets/textures/wild_kit_b_* and art/scans/p_axe, p_lantern, p_lantern_glass, p_
 assets/textures/wild_kit_c_* and art/scans/p_basket.bin | https://polyhaven.com/a/wicker_basket_01 (copy: github.com/zuujis-cc0) | CC0, shape cut down
 assets/textures/wild_plank_*, wild_beam_*, wild_board_* | https://polyhaven.com/a/weathered_planks, rough_wood, old_planks_02 (copies: github.com/zuujis-cc0) | CC0, graded
 assets/textures/wild_jute_*, wild_canvas_*, wild_lichen_* | https://polyhaven.com/a/hessian_380, rough_linen, lichen_rock (copies: github.com/zuujis-cc0) | CC0, graded (the linen to undyed)
+assets/textures/wild_stone_*, wild_boulder_*, wild_wood_* and art/scans/*.bin | https://polyhaven.com/a/rock_moss_set_02, rock_moss_set_01, mossy_rock, root_cluster_01, tree_stump_01, dry_branches_medium_01, bark_debris_01 (copies: github.com/zuujis-cc0) | CC0, shapes cut down, graded
+assets/textures/wild_sprays_*, wild_birch_*, wild_pinetrunk_* | cut from https://polyhaven.com/a/island_tree_01, fir_tree_01, pine_tree_01, jacaranda_tree, sakura_bark, bark_brown_02 (copies: github.com/zuujis-cc0) | CC0, laid out as twigs, recoloured

@@ -26,6 +26,7 @@ return function(Kit)
 		y = lerp(y, -6.5, ss(34, 13, hd))
 		return y + 26 * ss(110, 146, R)
 	end
+	require("./lib/ground").real(kit, O, function(x, z) return (near(x, z)) end, { hill = "moss" }) -- photographed ground, real plants, rocks and trees
 	local land = Land.new(kit, O, {
 		xs = Land.lines(-150, 150, 24, -102, 102, 12.5), zs = Land.lines(-150, 150, 24, -102, 112, 12.5), h = h,
 		paint = function(x, y, z, up)
@@ -49,6 +50,8 @@ return function(Kit)
 	for i = 1, 4 do land.mark("Arrive" .. i, ({ -3, 2, -6, 5 })[i], ({ 100, 100, 104, 104 })[i], -28, 72) end
 	for i, p in { { -44, 84 }, { -82, 48 }, { -24, -12 }, { 38, 28 }, { 78, -34 }, { 10, -70 }, { -58, -62 }, { 30, 62 } } do land.mark("Forage" .. i, p[1], p[2], 0, 0) end
 	Set.lanternPole(kit, land.at(9, 104, 200), { shadow = true, color = "#ffd9a0" })
+	require("./lib/ground").cover(kit, land, { x0 = -100, x1 = 100, z0 = -100, z1 = 112, max = 34, focus = { { 0, 100, 13 }, { STOPS[1][1], STOPS[1][2], 11 }, { STOPS[2][1], STOPS[2][2], 11 }, { STOPS[3][1], STOPS[3][2], 11 }, { STOPS[4][1], STOPS[4][2], 11 }, { STOPS[5][1], STOPS[5][2], 11 }, { STOPS[6][1], STOPS[6][2], 11 }, { HEART[1], HEART[2], 12 } }, kind = function(x, z) if (near(x, z)) < 3.5 then return nil end return if fbm(x, z, 20, 6) > 0.1 then "leaf" else "moss" end }) -- ground close to, where people stand
+	require("./lib/ground").understory(kit, land, { n = 150, x0 = -95, x1 = 95, z0 = -95, z1 = 105, gap = 5.5, region = function(x, z) return (near(x, z)) > 4.5 and (near(x, z)) < 34 end })
 	-- ───────── what stands still ─────────
 	local r = kit.r
 	local TREES = { { 12, 82 }, { -14, 90 }, { -46, 74 }, { -50, 48 }, { -86, 28 }, { -56, 14 }, { -40, -16 }, { -8, 22 }, { 14, 32 }, { 44, 10 }, { 82, -14 }, { 58, -44 }, { 30, -76 }, { -6, -58 } }
