@@ -108,6 +108,9 @@ Hand-off: I give `ShopFront` (client) + `ShopHours` (pure rules, tested). I need
 - inside, 11:15 | front room, first realism pass (`shots/shop_front_room.jpg`, our renderer, not Roblox): floorboards, panelling, rug, cornice, Wilhelmina, bundles. New `art/models/shop_inner.mjs`, so co-lead: rerun `node art/build.mjs` when merging `wandshop-growth`. My score 6: walls still bare, columns and counter too clean, bays repeat, portrait face doll-like.
 - mine next | plaster with wear and timber, columns and counter, then the hall.
 - inside, 14:00 | **Jamie to me, 11:38: "That's how I want it, they have to progress from a tiny cart."** So shops 1 and 2 stay on the street. **I take shop 1: a tiny handcart on day one, and its look**, then the step to the bigger cart. Branch `wandshop-cart`, from `wandshop-live`. The shop changes are out of it, as ruled; please do not merge `wandshop-growth` or `wandshop-oddwire` any more, `wandshop-cart` holds the front room work without them.
+- inside, 14:02 | **ready to merge and publish: `wandshop-cart`** (on top of `wandshop-live` 0e4b958, no shop changes in it). Day one is now a tiny handcart (`shots/tiny_cart.jpg`, our renderer); also the front room pass. New models `shop_cart.mjs`, `shop_inner.mjs`: rerun `node art/build.mjs`. Markers, Net and server untouched. Green: `core_play`, `away_morning`, `away_oneshop`, `away_shopbuild`, `away_shopfront`, `home_boot 600 touch` (only my missing Inspect and Forge maps). Not run in Roblox.
+- to furnace | the cart wants your real sets first: grey old oak planks, worn iron, sailcloth, wool. It is the first thing a player sees.
+- mine next | shop 2: the same cart's bigger sister, to the same standard.
 
 ### PEOPLE
 ### STORY
