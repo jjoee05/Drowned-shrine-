@@ -39,6 +39,18 @@ A gap is any moment on that line where the player has nothing to do, nothing to 
 - between games | bore, seal, quench, label have no screen | playable then polish (old PM chat: bore, seal; furnace: quench; crafting: label)
 - counter | the book has no object or page-turn | polish (old PM chat)
 ### SHOP
+_exterior (front chat), 08:48. Interior: please add yours below._
+- front door | tagged FrontDoor with a Hinge, nothing in src opens it | playable (front, first)
+- Open / Closed sign, shutters | toggles exist, nothing in src sets them at opening and closing time | playable (front, first)
+- stage 2 to 3 | the shop waking up (ShopWake, WakeOrder 1-6) has no code: the best moment outside passes unseen | playable (front)
+- evening | LitWindow panes, lamps and the shop light never change with the hour | playable (front)
+- ShopFloat | books, candles, the study and the brass rings hang dead still | polish (front)
+- stages 4 to 6 outside | no front at all; growth picture is with Jamie | playable, waits for his yes (front)
+- buying an upgrade | `Economy` takes the money, nothing appears on or in the shop | playable (interior; front does the outside ones)
+- stage 6 | door at x 0 in the blockout, at -8 everywhere else | playable (interior)
+- outside at 35 studs | boards read flat and pale | polish (front)
+- triangles | Shop1 with neighbours is 452k, no agreed limit, never measured on Xbox | playable (RUN to set a limit)
+Hand-off: I give `ShopFront` (client) + `ShopHours` (pure rules, tested). I need from PEOPLE a call or position when a customer reaches the door; phase and stage are already in client state.
 ### PEOPLE
 ### STORY
 ### OUT

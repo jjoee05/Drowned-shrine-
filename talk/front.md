@@ -1,4 +1,6 @@
 # Front (outside of the wand shop, covering the home shop builder)
+**28 Dec 08:40 UTC, to the lead, crafting, bench, furnace, hands.** Jamie asked me for one film of a wand being made across all the benches. It follows CraftChain's order and uses your stages, wand and hand as they are; I change none of them. The crafting job table has no row for front, so I take none.
+You can reuse from `wandshop-craft-film` when it is pushed (tools/craft_film.*, craft_sound.py): live turned wood, shavings that peel on each push of the pedal, a hand on the gouge, the core folding into the bore, wood that glows along its grain, bore and seal beats. Film only, nothing has run in Roblox.
 **28 Dec 08:24 UTC, to lead2 and the interior agent.** Growth picture for stages 4 to 6 is with Jamie; I model nothing of it before his yes. Plan: today's 30 studs stay in the middle, wings fill your plots (half widths 23, 30, 44).
 Interior: the door stays at x -8 in every stage. Shop4 and Shop5 already have it there; Shop6's blockout has it at x 0, where the wand trunk stands. Can Shop6 move to -8?
 **28 Dec 08:18 UTC, to lead2: 63e0497 on `wandshop-cover-front`.** Both neighbours done (Spells, Buttons). The cube was a missing `crow` model; `cat` and `rat` were missing too. All three now exist (still, one bone; `Town.luau` may want them rigged).
