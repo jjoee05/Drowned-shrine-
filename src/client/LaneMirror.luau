@@ -15,6 +15,7 @@ local MOST = { phone = 900, full = 1900 }
 local LEVEL = -0.07 -- the water
 local folder, beds, water, lamps = nil, {}, {}, {}
 local queue, small, wanted = {}, false, true
+local copies, slow, calm, cuts = {}, 0, 0, 0 -- what hangs down there, most important first; seconds spent below a good frame rate; how often it has been thinned
 local people, watch = {}, 1 -- [a person drawn by ActorRenderer] = { from = parts, to = their copies }
 function LaneMirror.flip(cf: CFrame): CFrame
 	local p, x, y, z = cf.Position, cf.XVector, cf.YVector, cf.ZVector
@@ -46,6 +47,7 @@ local function copy(p: BasePart)
 	c.Reflectance = 0
 	c.CFrame = LaneMirror.flip(p.CFrame)
 	c.Parent = folder
+	table.insert(copies, c)
 	LaneMirror.count += 1
 end
 local function clear()
@@ -58,6 +60,8 @@ local function clear()
 	table.clear(lamps)
 	table.clear(queue)
 	table.clear(people)
+	table.clear(copies)
+	slow, calm = 0, 0
 end
 local function build(street)
 	clear()
@@ -165,11 +169,40 @@ local function crowd(dt)
 	end
 	if #ps > 0 then workspace:BulkMoveTo(ps, cfs, Enum.BulkMoveMode.FireCFrameChanged) end
 end
+-- a smooth street matters more than a full reflection. Four seconds of poor frames, and the less important half of the copies goes, twice at most; after that the water is only dark glass.
+-- It never comes back by itself in the same visit: a picture that keeps changing is worse than a plain one
+function LaneMirror.thin()
+	cuts += 1
+	if cuts > 2 then
+		clear()
+		wanted = false
+		return
+	end
+	local keep = math.ceil(#copies / 2)
+	for i = #copies, keep + 1, -1 do
+		copies[i]:Destroy()
+		copies[i] = nil
+	end
+	LaneMirror.count = #copies
+end
+local function pace(dt)
+	if #queue > 0 or not beds[1] then return end -- still being hung up
+	calm += dt
+	if calm < 6 then return end -- arriving is always rough
+	local limit = if small then 1 / 27 else 1 / 48
+	slow = if dt > limit then slow + dt else math.max(0, slow - dt * 0.5)
+	if slow > 4 then
+		slow, calm = 0, 0
+		LaneMirror.thin()
+	end
+end
 local wait = 0
 local function step(dt)
 	if not folder then return end
+	pace(dt)
+	if not folder then return end
 	for _ = 1, (if small then 14 else 30) do -- a little a frame: nobody should feel it being built
-		local p = table.remove(queue)
+		local p = table.remove(queue, 1)
 		if not p then break end
 		if p.Parent then copy(p) end
 	end

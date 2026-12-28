@@ -18,3 +18,8 @@ Later places add one thing each: furnace (rune and quench), brass, lathe, long b
 **What it needs:** (1) the wand you carved must be the wand you hold and sell: today the finished wand is the pattern's own model. The bench already draws the wood in 64 slices, so this can be done, but it touches selling, the hand and saving. (2) One new carving game in place of CarveSim; core and flick are rebuilt on what is there. (3) Pad, touch and mouse from the first day.
 
 **Order if Jamie says yes:** carving first, alone, until he likes it on his Xbox. Then the core. Then the flick.
+
+## Added by the old PM chat, 28 Dec 17:15 (agreed, bench)
+1. **The answer comes at the instant of contact, three ways at once:** sound, ribbon and a push in the hand on the same frame. A deep cut holds still for a breath before the ribbon falls. No two pulls sound alike.
+2. **An end you can feel without a meter:** when the shape matches the sample the knife's note changes and the grain shows clean along the whole length. One pull more starts to cost.
+3. **Phone first, and a friend's job:** the pull is a thumb drawn down the right half of the screen, tried there from the first day. A second player steadies and turns the wood: alone it works, together it is quicker and funnier.
