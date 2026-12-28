@@ -7,7 +7,7 @@ local Study = require("./_dragon_study")
 local Combat, Actor = Kit.Combat, Kit.Actor
 local V3, FLAT = Vector3.new, Kit.FLAT
 local Fight = {}
-local TUNE = { wings = 100, wingN = { 1, 1.3, 1.6, 1.9 }, plate = 440, chip = 0.35, body = 0.1, tired = 170, high = 40 }
+local TUNE = { wings = 128, wingN = { 1, 1.3, 1.6, 1.9 }, plate = 600, chip = 0.35, body = 0.1, tired = 170, high = 40 }
 Fight.TUNE = TUNE
 -- handholds from the tip of the broken wing to the old wound, seen from the dragon
 Fight.holds = { V3(-21, 3.5, 3), V3(-15, 8, 2), V3(-9, 13, 0), V3(-2.5, 17.6, 0), V3(1.8, 17, -5), V3(3.6, 15.6, -8.6) }
@@ -109,18 +109,34 @@ function Fight.play(M, hunt)
 		lastT = best
 		return best and M:feet(best), best
 	end
+	local function breath(n) -- everybody still standing gets their breath back between two parts of the fight
+		local ok, pl = pcall(function() return require("../Players") end)
+		for _, p in M:up() do
+			if ok and pl.heal then pl.heal(p, n + d.mercy * 5) end
+			M:fx("heal", CFrame.new(M:feet(p)), { small = true })
+		end
+	end
 	local function scaleDmg(n) return n * (1 - d.mercy * 0.08) end
 
 	-- ───────────── in the air ─────────────
 	local vel = Vector3.zero
 	-- flies towards `at` for up to `sec`; true when it was brought down
-	local function fly(at, speed, sec, o)
+	local fly
+	function fly(at, speed, sec, o): any
 		o = o or {}
 		local t0 = 0
 		while t0 < sec do
 			local dt = task.wait(0.05)
 			t0 += dt
 			if not F.e.alive then return true end
+			if F.stung and not o.stung then -- a bolt in the wing: away, and up
+				F.stung = nil
+				A.soon = nil
+				vel += Kit.unit((a.Position - mid) * FLAT) * 26 + V3(0, 20, 0)
+				task.wait(0.35)
+				fly(a.Position + Kit.unit((a.Position - mid) * FLAT, Vector3.xAxis) * 20 + V3(0, 26, 0), 44, 1.6, { stung = true })
+				return not F.e.alive, true
+			end
 			local goal = if type(at) == "function" then at() else at
 			local v = goal - a.Position
 			local want = Kit.unit(v) * math.min(speed, v.Magnitude * 1.6)
@@ -188,11 +204,15 @@ function Fight.play(M, hunt)
 		return fly(from + dir * 110 + V3(0, 24, 0), 52, 3, { grip = 2.6 })
 	end
 	local function air(share)
+		d.flights = (d.flights or 0) + 1
 		F.phase = "air"
 		M:goal("air_" .. kind)
 		a:SetAttribute("Flying", true)
 		F.e = Combat.enemy(a, { hp = TUNE.wings * TUNE.wingN[Combat.scale().n] * share, radius = 11, height = 14, parryStun = 0, slack = 26, onHit = function(e, info)
-			if e.alive and info.bolt then Actor.anim(a, "hurt") end
+			if e.alive and info.bolt then
+				Actor.anim(a, "hurt")
+				F.stung = true
+			end
 		end })
 		F.e.filter = function(_, n, info)
 			if info.bolt then return n end
@@ -243,6 +263,7 @@ function Fight.play(M, hunt)
 		a:SetAttribute("Flying", nil)
 		Actor.move(a, Kit.face(to, look), 0)
 		Actor.anim(a, "grounded")
+		breath(25)
 		M:cue("shake", { k = 1, time = 1.4 })
 		M:sound("dragon_step", to, { pitch = 0.7 })
 		for i = 1, 5 do M:fx("dust", CFrame.new(to + V3(math.cos(i * 1.26) * 12, 0, math.sin(i * 1.26) * 12)), { size = 4 }) end
@@ -260,7 +281,7 @@ function Fight.play(M, hunt)
 	end
 	local conn = Combat.onParry:Connect(function(_, src) if F.phase == "foot" and src == F.e then expose(2.4) end end)
 	table.insert(M._conns, conn)
-	local function broken() return not F.e.alive end
+	local function broken() return not F.e.alive or F.up end
 	-- waits; true when something knocked it flat or the plate went
 	local function pause(sec)
 		local t0 = 0
@@ -373,6 +394,7 @@ function Fight.play(M, hunt)
 		pause(2.3)
 	end
 	local function foot()
+		F.up = nil
 		F.phase = "foot"
 		M:goal("foot_" .. kind)
 		local max = TUNE.plate * Combat.scale().hp
@@ -382,6 +404,7 @@ function Fight.play(M, hunt)
 				F.frac = e.hp / e.max
 				if F.frac < 0.5 and not F.half then
 					F.half = true
+					F.up = d.flights < 2 -- one more time into the air, and this time it means it
 					M:toast("plate_half", "good")
 					M:sound("crack", a.Position + V3(0, 12, 0))
 				end
@@ -434,6 +457,16 @@ function Fight.play(M, hunt)
 				attack(n)
 			end
 		end
+		if F.up and F.e.alive then
+			F.e:remove()
+			F.phase = "up"
+			F.sitReq, F.exposed = nil, 0
+			a:SetAttribute("Glow", nil)
+			M:bars({})
+			breath(15)
+			roar(3)
+			return false
+		end
 		F.phase = "broken"
 		F.frac = 0
 		hunt.plate = 0.4
@@ -448,6 +481,7 @@ function Fight.play(M, hunt)
 		M:bars({})
 		M:cue("dr_lanes_out", { all = true })
 		table.clear(A.lanes)
+		return true
 	end
 
 	-- ───────────── on its back ─────────────
@@ -457,7 +491,7 @@ function Fight.play(M, hunt)
 		a:SetAttribute("Glow", nil)
 		local riders, holds = {}, Fight.holds
 		F.riders = riders
-		local buck = { t = -99, len = 1.15 }
+		local buck = { t = -99, len = 1.15, n = 0, need = 0 }
 		local function place(p, r)
 			local o = holds[r.i] + V3(0, 0, (r.slot - 1) * 1.6)
 			M:hold(p, true, a.CFrame * CFrame.new(o + V3(0, 3, 0)))
@@ -512,7 +546,7 @@ function Fight.play(M, hunt)
 				M:sound("creak", M:pos(p), { pitch = 1.3 })
 				if r.i == #holds then M:toast("reached", "info") end
 			elseif t1 - (d.struck or -9) > 0.75 then -- the wound: three strikes, each in the quiet
-				if d.strikes == 2 and t1 < buck.t + buck.len then return end
+				if d.strikes == 2 and buck.n < buck.need then return end
 				d.struck = t1
 				d.strikes += 1
 				M:cue("dr_strike_hit", { n = d.strikes, by = p.UserId, actor = a })
@@ -520,8 +554,8 @@ function Fight.play(M, hunt)
 				M:sound("dragon_hurt", a.Position)
 				if d.strikes == 2 then
 					M:toast("last", "bad")
-					buck.t = math.min(buck.t, t1 + 1.2) -- one last heave first
-					if buck.t < t1 then buck.t = t1 + 1.2 end
+					buck.need = buck.n + 1 -- one last heave first
+					buck.t = t1 + 1.2
 					M:cue("dr_buck", { t = workspace:GetServerTimeNow() + 1.2, len = buck.len, last = true })
 					buck.told = true
 				end
@@ -571,6 +605,7 @@ function Fight.play(M, hunt)
 					local calm = d.distract and t1 - d.distract < 3 -- friends on the ground keep its mind off you
 					buck.t = t1 + M:rand(2.5, 3.6) + (if calm then 1.3 else 0) + d.mercy * 0.3
 					buck.told, buck.hit = false, {}
+					buck.n += 1
 				end
 				local list = {}
 				for p, r in riders do table.insert(list, { who = p.UserId, i = r.i, grip = r.grip }) end
@@ -656,7 +691,10 @@ function Fight.play(M, hunt)
 	end
 
 	air(1)
-	foot()
+	if not foot() then
+		air(0.6)
+		foot()
+	end
 	climb()
 	return quiet()
 end

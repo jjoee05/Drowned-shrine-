@@ -88,7 +88,7 @@ function Arena.new(M, F)
 			end
 			for _, p in M:up() do
 				local f = M:feet(p)
-				if math.abs(f.Y - l.a.Y) < 6 and segDist(f * FLAT, l.a * FLAT, l.b * FLAT) < l.w / 2 then M:hurt(p, TUNE.laneTick * (1 - 0.5 * (F.answer[p] or 0)), nil, { tick = true, noward = true }) end
+				if not M:isHeld(p) and math.abs(f.Y - l.a.Y) < 6 and segDist(f * FLAT, l.a * FLAT, l.b * FLAT) < l.w / 2 then M:hurt(p, TUNE.laneTick * (1 - 0.5 * (F.answer[p] or 0)), nil, { tick = true, noward = true }) end
 			end
 		end
 	end)
@@ -97,11 +97,12 @@ function Arena.new(M, F)
 	-- ── water butts ──
 	if kind == "cinder" then
 		for i, at in spots("Butt", 50, 0.5, 4) do
+			local butt = M:actor("water_butt", CFrame.new(at) * CFrame.Angles(0, i * 1.7, 0), nil, nil, "butt")
 			local h
 			h = M:prompt(CFrame.new(at + V3(0, 3, 0)), { action = "Kick it over", object = "Water butt", hold = 0.35, dist = 10 }, function(p)
 				h.enable(false)
 				local toFire = Kit.unit((F.a.Position - at) * FLAT)
-				M:keep("dr_thing" .. i, { i = i, on = false, dir = toFire, at = at })
+				M:keep("dr_thing" .. i, { i = i, on = false, dir = toFire, at = at, actor = butt })
 				M:sound("splash", at)
 				M:fx("splash", CFrame.new(at + V3(0, 1, 0)), { size = 3 })
 				local out = {}
@@ -118,11 +119,11 @@ function Arena.new(M, F)
 					F.sit(6)
 				elseif #out > 0 then M:toast("doused", "good") end
 				task.wait(TUNE.refill - M.data.mercy * 4)
-				M:keep("dr_thing" .. i, { i = i, on = true, at = at })
+				M:keep("dr_thing" .. i, { i = i, on = true, at = at, actor = butt })
 				h.enable(true)
 			end)
 			things[i] = at
-			M:keep("dr_thing" .. i, { i = i, on = true, at = at })
+			M:keep("dr_thing" .. i, { i = i, on = true, at = at, actor = butt })
 		end
 	end
 	-- ── lightning ──
@@ -130,23 +131,24 @@ function Arena.new(M, F)
 	if kind == "tempest" then
 		for i, at in spots("Rod", 42, 0.2, 4) do
 			local r = { at = at, up = false }
+			local pole = M:actor("storm_rod", CFrame.new(at) * CFrame.Angles(0, i * 1.7, 0), nil, nil, "rod")
 			rods[i] = r
 			r.h = M:prompt(CFrame.new(at + V3(0, 3, 0)), { action = "Raise the rod", object = "Lightning rod", hold = 0.8, dist = 9 }, function(p)
 				r.h.enable(false)
 				r.up = true
 				M:toast("rod_up", "info")
 				M:sound("chain", at)
-				M:keep("dr_thing" .. i, { i = i, on = true, at = at })
+				M:keep("dr_thing" .. i, { i = i, on = true, at = at, actor = pole })
 				r.t = os.clock()
 				A.soon = true
 				while r.up and os.clock() - r.t < TUNE.rodUp do task.wait(0.25) end
 				r.up = false
-				M:keep("dr_thing" .. i, { i = i, on = false, at = at })
+				M:keep("dr_thing" .. i, { i = i, on = false, at = at, actor = pole })
 				task.wait(9)
 				r.h.enable(true)
 			end)
 			things[i] = at
-			M:keep("dr_thing" .. i, { i = i, on = false, at = at })
+			M:keep("dr_thing" .. i, { i = i, on = false, at = at, actor = pole })
 		end
 	end
 	M:keep("dr_things", { list = things, type = kind })
@@ -305,6 +307,7 @@ function Arena.new(M, F)
 	M:every(0.25, function() -- somebody at a ballista went down or went home
 		for i, b in bal do
 			local p = b.man
+			if p and p.Parent then M:cue("dr_bal_aim", { i = i, d = (M:look(p)), who = p.UserId }) end
 			if p and (not p.Parent or not M:isUp(p)) then
 				if p.Parent then letgo(p, true) else
 					b.man, b.k = nil, 0

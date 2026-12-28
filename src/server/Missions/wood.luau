@@ -4,12 +4,13 @@
 --   small = not good at this · wrong = one tree more than there was: no creak, two tells that agree, and from Path3 on a seam of its own, steady and cold, that leads the other way. One honest walker (the twin) has one of the same tells.
 -- Lay a hand on a tree (only you are told what you feel), then chalk it if you are sure. Right: gone, like a breath let out. Wrong: it chalks you back.
 -- Cues: wood_begin wood_seen(small) wood_room wood_near wood_fold wood_touch wood_chalk wood_gone gutter wood_breath wood_me wood_open       Inputs: hands {on}  letgo {}
+-- The two with lights walk backwards, to see whether you are coming: the seam is on their front.
 -- Actor attributes the client draws by: Seam "warm"|"cold", Tells "frost,float,bare", Chalk, Caught, Small, Scale
 local Kit = require("./_kit")
 local Eyes = require("./_wood_eyes")
 local Actor = Kit.Actor
 local V3, FLAT = Vector3.new, Kit.FLAT
-local MODEL = "tree_pale" -- the pale tree with knots like eyes: every tree in here is one, so at first glance nothing is odd
+local MODEL, TALL = "walking_tree", 33 -- every tree in here is the same pale kind, so at first glance nothing is odd. Anims: rooted creep frozen offer
 local TUNE = {
 	range = 80, lead = 8.5, creep = 6.2, fill = 9, ring = 6.5, close = 11.5, crowd = 3, squeeze = 0.13, ease = 0.4, nerve = 1.15, shy = 8, fold = 14, touch = 20, reach = 5,
 	near = 25, breath = 4.6, fillUp = 0.17, spill = 0.07,
@@ -88,9 +89,9 @@ local function play(M)
 	end
 	local pairs2 = M:pick({ { "frost", "float" }, { "frost", "bare" }, { "float", "bare" } })
 	local function plant(kind, cf, tells)
-		local scale = if kind == "small" then 0.14 elseif kind == "heart" then 0.78 else M:rand(0.66, 0.84)
-		local a = M:actor(MODEL, CFrame.new(M:ground(cf.Position)) * cf.Rotation, { Look = { scale = scale }, Scale = scale, Tells = table.concat(tells or {}, ","), Small = kind == "small" or nil, Seam = kind == "heart" and "warm" or nil }, nil, "tree")
-		local t = { a = a, kind = kind, tells = tells or {}, r = if kind == "small" then 0.8 else 2.2, h = 46 * scale, stare = 0, shy = 0, walked = 0, seen = true, bold = M:rand(0.85, 1.15) }
+		local scale = if kind == "small" then 0.17 elseif kind == "heart" then 0.78 else M:rand(0.66, 0.84)
+		local a = M:actor(MODEL, CFrame.new(M:ground(cf.Position)) * cf.Rotation, { Look = { scale = scale, groups = if kind == "heart" then { seam = "on" } else nil }, Anim = "rooted", Scale = scale, Tells = table.concat(tells or {}, ","), Small = kind == "small" or nil, Seam = kind == "heart" and "warm" or nil }, nil, "tree")
+		local t = { a = a, kind = kind, tells = tells or {}, r = if kind == "small" then 1 else 3, h = TALL * scale, stare = 0, shy = 0, walked = 0, seen = true, bold = M:rand(0.85, 1.15) }
 		table.insert(trees, t)
 		return t
 	end
@@ -111,6 +112,10 @@ local function play(M)
 
 	-- ── hands and chalk ──
 	local function tellOnly(p, key) Kit.Net.fire(p, "Toast", { text = M:line(key), tone = "info" }) end -- only the hand on the bark knows
+	local function kindle(t, seam) -- a seam lit or put out
+		t.a:SetAttribute("Seam", seam)
+		t.a:SetAttribute("Look", game:GetService("HttpService"):JSONEncode({ scale = t.a:GetAttribute("Scale"), groups = { seam = if seam then "on" else "off" } }))
+	end
 	local function gone(t)
 		local i = table.find(trees, t)
 		if i then table.remove(trees, i) end
@@ -179,10 +184,15 @@ local function play(M)
 			local v = (from - o.a.Position) * FLAT
 			if o ~= t and v.Magnitude < 4.5 and v.Magnitude > 0.01 then push += v.Unit * (4.5 - v.Magnitude) end
 		end
-		local left = M:step(t.a, to + push * 2, speed, dt, { turn = 5 })
+		local face = if t.a:GetAttribute("Seam") and M:nearest(from) then M:feet((M:nearest(from))) else nil
+		local left = M:step(t.a, to + push * 2, speed, dt, { turn = 5, look = face })
 		local s = ((t.a.Position - from) * FLAT).Magnitude
 		t.walked += s
 		t.moving = s > 0.05
+		if t.moving then
+			t.movedAt = os.clock()
+			M:anim(t.a, "creep")
+		end
 		if t.kind ~= "wrong" and t.walked > (if t.kind == "small" then 2.5 else 6) and os.clock() - creakT > 0.22 then
 			t.walked, creakT = 0, os.clock()
 			M:sound(if t.kind == "small" then "step_grass" else "creak", t.a.Position, { vol = 0.55, pitch = if t.kind == "small" then 1.6 else M:rand(0.6, 0.85) })
@@ -200,7 +210,7 @@ local function play(M)
 		if not p then return end
 		if t.angry and now > t.angry and d.phase ~= "gone" then -- it has been handled, or followed: it comes
 			if t.a:GetAttribute("Seam") then
-				t.a:SetAttribute("Seam", nil)
+				kindle(t, nil)
 				M:toast("lured", "bad")
 			end
 			t.hunt = t.hunt or p
@@ -227,7 +237,7 @@ local function play(M)
 		end
 		if d.stop >= 3 and now > (t.calm or 0) then -- its own light, going the other way
 			if not t.a:GetAttribute("Seam") then
-				t.a:SetAttribute("Seam", "cold")
+				kindle(t, "cold")
 				if not d.two then
 					d.two = true
 					M:toast("two", "info")
@@ -254,7 +264,7 @@ local function play(M)
 		local to = stops[d.stop + 1]
 		if not to then return end
 		if d.lead then
-			if go(t, to, (TUNE.lead + easy) * (1 + 0.3 * (M:count() - 1)), dt) < 1.5 then
+			if go(t, to, (TUNE.lead + easy) * (1 + 0.35 * (M:count() - 1)), dt) < 1.5 then
 				d.stop += 1
 				d.lead = false
 				t.wait = now + 1
@@ -297,7 +307,7 @@ local function play(M)
 		-- whom does each walker want? the nearest few to every person come closer
 		local want = {}
 		local cross = (d.cross or 0) > now or d.took == "lot"
-		local each = math.max(2, (if #ups <= 1 then 3 elseif #ups == 2 then 3 else 2) + (if d.stop >= 4 then 1 else 0) + (if cross then 1 else 0))
+		local each = math.max(2, (if #ups <= 2 then 3 elseif #ups == 3 then 2 else 1) + (if d.stop >= 4 then 1 else 0) + (if cross then 1 else 0))
 		if d.stop >= 1 and d.phase ~= "leave" and d.phase ~= "heart" then
 			for _, p in ups do
 				local l = {}
@@ -311,9 +321,15 @@ local function play(M)
 		for _, t in table.clone(trees) do
 			if t.dead then continue end
 			local by, bd = Eyes.anyone(M, t.a.Position, t.r, t.h, TUNE.range)
+			if by and t.kind == "heart" and #ups > 2 then -- three or four pairs of eyes are nearly everywhere: the light only minds being looked AT (every screen holds it still by itself)
+				local at = false
+				for _, p in ups do if Eyes.sees(M, p, t.a.Position, t.r, t.h, TUNE.range) and Eyes.gaze(M, p, t.a.Position + V3(0, 5, 0)) > 0.88 then at = true end end
+				if not at then by = nil end
+			end
 			if by then
 				if not t.seen then
 					t.seen = true
+					if t.a:GetAttribute("Anim") == "creep" then M:anim(t.a, "frozen") end
 					if t.kind == "small" and t.moving and bd < 26 and now - (d.smallT or -9) > 6 then
 						d.smallT = now
 						caught += 1
@@ -332,6 +348,7 @@ local function play(M)
 				continue
 			end
 			t.seen, t.stare = false, 0
+			if t.movedAt and now - t.movedAt > 5 and t.a:GetAttribute("Anim") ~= "rooted" then M:anim(t.a, "rooted") end
 			t.moving = false
 			local k = if d.dark then 2 else 1
 			if t.kind == "heart" then heartStep(t, dt * k, now) elseif t.kind == "small" then smallStep(t, dt * k) elseif t.kind == "wrong" then wrongStep(t, dt * k, now) else walkerStep(t, dt * k, now, want[t], if cross then 2.5 else 0) end
@@ -342,7 +359,7 @@ local function play(M)
 			for _, t in trees do if t.kind == "walker" and t.shy < now and ((t.a.Position - me) * FLAT).Magnitude < TUNE.close then n += 1 end end
 			local s: number = d.squeeze[p] or 0
 			local tight = d.phase ~= "heart" and d.phase ~= "leave" and n >= TUNE.crowd
-			local add: number = if tight then dt * TUNE.squeeze * (n - TUNE.crowd + 1) * (1 - easy * 0.2) else -dt * TUNE.ease
+			local add: number = if tight then dt * TUNE.squeeze * (math.min(n, TUNE.crowd + 2) - TUNE.crowd + 1) * (1 - easy * 0.2) else -dt * TUNE.ease
 			s = math.clamp(s + add, 0, 1)
 			if s ~= (d.squeeze[p] or 0) then
 				if s >= 1 then
@@ -406,6 +423,7 @@ local function play(M)
 	d.phase = "heart"
 	heart.a:SetAttribute("Home", true)
 	heart.h1.destroy()
+	M:anim(heart.a, "rooted")
 	M:goal("heart")
 	M:sound("tree_groan", heartAt)
 	M:waitFor(function() local _, pd = M:nearest(heartAt) return pd < 30 end, 90)
@@ -430,8 +448,8 @@ local function play(M)
 	local lay = M:prompt(CFrame.new(heart.a.Position + V3(0, 3, 0)), { action = "Lay both hands on the seam", object = "It's holding still for you", hold = 0.4, dist = 9 }, function(p)
 		if d.breather or d.k >= 1 then return end
 		d.breather = p
-		front = Kit.unit((M:pos(p) - heart.a.Position) * FLAT, front)
-		local at = M:ground(heart.a.Position + front * 3.4)
+		front = Kit.unit(heart.a.CFrame.LookVector * FLAT, front) -- the seam is on its front
+		local at = M:ground(heart.a.Position + front * 4.2)
 		M:hold(p, true, CFrame.lookAt(at + V3(0, 3, 0), V3(heart.a.Position.X, at.Y + 3, heart.a.Position.Z)))
 		M:cueTo(p, "wood_me", { on = true })
 		M:goal("breathe")
@@ -469,6 +487,7 @@ local function play(M)
 	M:bars({})
 	M:keep("wood_breath", nil)
 	M:cue("wood_open", { actor = heart.a })
+	M:anim(heart.a, "offer")
 	M:sound("heal", heartAt)
 	local taker = d.breather or M:nearest(heartAt)
 	if d.breather then off(d.breather) end
@@ -476,10 +495,11 @@ local function play(M)
 	if taker then c = M:choice(taker, { speaker = "narrator", key = "offer", choices = { { id = "gift", text = M:line("offer_take") }, { id = "lot", text = M:line("offer_lot") } } }, { timeout = 28, default = "gift" }) end
 	d.took = c
 	M.prize = reward(M)
-	M:fx("heal", CFrame.new(heartAt + V3(0, 4, 0)))
+	M:fx("heal", CFrame.new(heart.a.Position + V3(0, 4, 0)))
+	M:spawn(function() M:wait(2.5) M:anim(heart.a, "rooted") end)
 	if c == "lot" then
 		M:ally("wood", "wronged")
-		heart.a:SetAttribute("Seam", nil)
+		kindle(heart, nil)
 		M:toast("taken_lot", "bad")
 		M:sound("tree_groan", heartAt, { vol = 1, pitch = 0.7 })
 		M:goal("run")

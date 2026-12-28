@@ -28,7 +28,7 @@ m.piece('trunk3','Trunk3',merge(seg(27,40),...at(J3[2],40).map(o=>o.ring)),{colo
 // mouth: a crooked split; the dark behind it lies inside the wood (bone Maw) and is pushed out through the bark when it opens
 const cp=(y,da,l)=>pt(kn(y,front+da,1),l);const mo=[];for(const[da,y]of[[-.72,8.5],[-.45,8.05],[-.12,8.2],[.2,7.7],[.5,7.75],[.8,7.2]])mo.push(cp(y,da,.0));const mc=cp(7.95,0,0);
 m.bone('Jaw','Trunk1',mc.toArray()).bone('Maw','Trunk1',mc.toArray());const lips=[1,-1].map(s=>rootlet(mo.map((p,i)=>V(p.x,p.y+s*.07*sin(i/5*PI),p.z-.03)),.085,.05,11,5));
-m.piece('mouth','Maw',merge(...[[-.36,.12,.3,.3],[.1,.02,.42,.36],[.52,-.3,.3,.26]].map(([da,dy,a,b])=>{const c=cp(8+dy,da,-.42);return solid(put(ball(a,b,.22,9,6),c.x,c.y,c.z))})),{color:'#2b2a2c',slot:'dark',shadow:false});
+m.piece('mouth','Maw',shade(solid(K.limb(mo.map((p,i)=>{const c=cp([8.5,8.02,8.12,7.68,7.68,7.2][i],[-.62,-.42,-.12,.2,.46,.7][i],-.66);return c}),t=>.3*sin(PI*cl(t,.06,.94))**.6*(1+.18*sin(t*17)),12,8)),()=>1),{color:'#1f1d1e',slot:'dark',shadow:false});
 m.piece('lip_top','Trunk1',lips[0],{color:B2,slot:'bark',mat:'Slate',shadow:false,shape:'Block'});m.piece('lip_low','Jaw',lips[1],{color:B2,slot:'bark',mat:'Slate',shadow:false,shape:'Block'});
 m.piece('holes','Trunk1',merge(eyR.hole,eyL.hole,...at(J3[0]+.3,J3[1]-.3).map(o=>o.hole)),{color:'#2b2a2c',slot:'dark',shadow:false,shape:'Block'});m.piece('holes2','Trunk2',merge(...at(J3[1]-.3,J3[2]).map(o=>o.hole)),{color:'#2b2a2c',slot:'dark',shadow:false,shape:'Block'});
 // eyes: wet amber, shut behind lids of bark
