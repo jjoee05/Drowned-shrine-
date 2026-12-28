@@ -135,6 +135,46 @@ do -- with a pattern the outline comes first, and nothing is lost by it
 	local r = run({ pattern = "acorn" })
 	check(r.score and math.abs(r.score - r.sim) < 0.002 and r.score > 0.6, "pattern: score " .. tostring(r.score))
 	check(r.V and r.V.result and r.V.result().score == r.sim, "pattern: V.result")
+	-- every pattern in every wood that holds it can be cut well, by hand speed alone
+	local Carve, Items, Outline = require("../../src/client/UI/CarveSim"), require("../../src/shared/Items"), require("../../src/shared/WandOutline")
+	local lowest, which, many = 1, "", 0
+	for model, o in Outline do
+		local f = Carve.profile(o)
+		for _, wood in { "twig", "ash", "oak", "yew", "ghostwood" } do
+			local s = Carve.new({ wood = wood, tier = 3, seed = 5, profile = f })
+			for _, x in { 0, 0.3, 0.77, 1 } do local y = s:shape(x) check(y == y and y >= 0.13 and y <= 0.86, model .. ": radius " .. y) end
+			while not s.done do s:step(1 / 60, { y = math.clamp((s:line(math.min(1, s.x + 0.012)) - s.edge) * 14, -1, 1) }) end
+			many += 1
+			if s:score() < lowest then lowest, which = s:score(), model .. " in " .. wood end
+		end
+	end
+	print(string.format("patterns: %d cut, the hardest %s scores %.2f", many, which, lowest))
+	check(lowest > 0.55, "a pattern cannot be cut")
+	-- no two wands alike: every pattern against every other, and two of the same pattern
+	local shapes, near, who = {}, 9, ""
+	for model, o in Outline do table.insert(shapes, { model, Carve.profile(o, 11) }) table.insert(shapes, { model .. "'", Carve.profile(o, 12) }) end
+	for i, a in shapes do for j = i + 1, #shapes do
+		local d = 0
+		for k, v in a[2] do d = math.max(d, math.abs(v - shapes[j][2][k])) end
+		if d < near then near, who = d, a[1] .. " and " .. shapes[j][1] end
+	end end
+	print(string.format("shapes: %d, the most alike are %s, %.2f of the blank apart", #shapes, who, near))
+	check(near > 0.04, "two wands look the same")
+	-- a joystick needs no delicate hand (Jamie, 28 Dec): full pushes only, 0.18 s late
+	local sum, count, least = 0, 0, 1
+	for model, o in Outline do for _, wood in { "twig", "oak", "yew", "emberwood", "ghostwood" } do
+		local s, late = Carve.new({ wood = wood, tier = 3, seed = 5, profile = Carve.profile(o, count) }), {}
+		while not s.done do
+			local e = s.edge - s:line(math.min(1, s.x + 0.01))
+			table.insert(late, if math.abs(e) > 0.06 then -math.sign(e) else 0)
+			s:step(1 / 60, { y = if #late > 11 then table.remove(late, 1) else 0, guide = true })
+		end
+		sum += s:score()
+		count += 1
+		least = math.min(least, s:score())
+	end end
+	print(string.format("clumsy joystick: %.2f on average, %.2f at worst", sum / count, least))
+	check(sum / count > 0.75 and least > 0.45, "the joystick is too delicate")
 end
 for d, was in first do
 	if (d.CFrame.Position - was[1].Position).Magnitude > 1e-3 or (d.Size - was[2]).Magnitude > 1e-3 or d.Color ~= was[3] or math.abs(d.Transparency - was[4]) > 1e-3 or d.Material ~= was[5] then

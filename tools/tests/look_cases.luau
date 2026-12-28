@@ -166,6 +166,24 @@ do
 	FAKE.run(1)
 	assert(#oak:GetChildren() == 1, "dressed twice")
 	Maps.reset()
+	do -- surfaces made of uploaded pictures (ReplicatedStorage.Surfaces) are used instead of painting, and follow the piece just the same
+		local shelf = Instance.new("Folder")
+		shelf.Name = "Surfaces"
+		local ready = Instance.new("SurfaceAppearance")
+		ready.Name, ready.Parent = "leather", shelf
+		shelf.Parent = game:GetService("ReplicatedStorage")
+		local other = Instance.new("Model")
+		other.Parent = ws
+		local h = Instance.new("MeshPart")
+		h.Material, h.Color, h.Parent = Enum.Material.Leather, Color3.fromHex("#5a3a2a"), other
+		task.spawn(Maps.dress, other)
+		FAKE.run(1)
+		assert(#h:GetChildren() == 1 and h:GetChildren()[1].Name == "leather", "the uploaded surface was not used")
+		h.Color = Color3.fromHex("#201008")
+		assert(h:GetChildren()[1].Color.R < 0.2, "the uploaded surface follows the colour")
+		shelf:Destroy()
+		Maps.reset()
+	end
 	FAKE.budget.left = 1000 -- a phone with no memory to spare keeps the plain materials
 	local poor = Instance.new("Model")
 	poor.Parent = ws
