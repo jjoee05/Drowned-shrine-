@@ -3,6 +3,8 @@
 return function(Kit)
 	local Land, Set = require("./lib/wild_land"), require("./lib/wild_set")
 	local kit = Kit.new("Area_glade", 41)
+	local Night = require("./lib/night_ground")
+	Night.begin(kit)
 	local V, CF, A = Kit.V, Kit.CF, Kit.A
 	local O = Kit.offset("Area_glade")
 	local ss, fbm, lerp = Land.ss, Land.fbm, Land.lerp
@@ -23,13 +25,13 @@ return function(Kit)
 	end
 	local land = Land.new(kit, O, {
 		xs = Land.lines(-148, 148, 24, -96, 96, 12), zs = Land.lines(-148, 148, 24, -96, 104, 12), h = h,
-		paint = function(x, y, z, up)
+		paint = Night.paint(function(x, y, z, up)
 			local n = fbm(x, z, 28, 6)
 			if up < 0.73 then return "Slate", Land.mix("#7a8798", "#667183", 0.5 + n) end
 			if pool(x, z) < 21 then return "Sand", Land.mix("#8fa3ad", "#7c93a4", 0.5 + n) end
 			if math.sqrt((x - CAMP[1]) ^ 2 + (z - CAMP[2]) ^ 2) < 15 then return "Ground", "#7a6a55" end
 			return "Grass", Land.mix("#8fa79c", "#a9b8b4", 0.5 + n)
-		end,
+		end, 0.6),
 	})
 	land.pool = pool
 	kit:marker("Pool", CF(O + V(0, -0.9, -4)))
@@ -80,5 +82,9 @@ return function(Kit)
 		kit:prop("boulder", cf, nil, p[3])
 	end
 	Set.walk(kit, land, trailAt, 0.05, 0.97, "glade path")
+	-- underfoot, where people stand: the forest road's own ground
+	Night.cover(kit, land, { focus = { { 1, 92, 11 }, { 26, -32, 9 }, { 37, 14, 9 }, { -26, 24, 9 }, { -42, 0, 9 }, { -8, -36, 9 }, { 10, 31, 8 }, { CAMP[1], CAMP[2], 10 } }, max = 42, skip = function(x, z) return pool(x, z) < 21 or trail(x, z) < 4 end, kind = function(x, z)
+		return if (x - CAMP[1]) ^ 2 + (z - CAMP[2]) ^ 2 < 100 then "mud" elseif fbm(x, z, 20, 9) > 0.2 then "leaf" else "moss"
+	end })
 	return Set.finish(kit, "Area_glade")
 end

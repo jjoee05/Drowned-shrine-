@@ -5,6 +5,8 @@
 return function(Kit)
 	local Land, Set = require("./lib/wild_land"), require("./lib/wild_set")
 	local kit = Kit.new("Area_church", 53)
+	local Night = require("./lib/night_ground")
+	Night.begin(kit)
 	local V, CF, A, look = Kit.V, Kit.CF, Kit.A, Kit.look
 	local O = Kit.offset("Area_church")
 	local ss, fbm, lerp = Land.ss, Land.fbm, Land.lerp
@@ -19,13 +21,13 @@ return function(Kit)
 	end
 	local land = Land.new(kit, O, {
 		xs = Land.lines(-150, 150, 24, -84, 84, 14), zs = Land.lines(-142, 154, 24, -98, 112, 14), h = h, jit = 0.2,
-		paint = function(x, y, z, up)
+		paint = Night.paint(function(x, y, z, up)
 			local n = fbm(x, z, 28, 6)
 			if y < -6 then return nil end
 			if up < 0.74 then return "Slate", Land.mix("#5c6b6c", "#6f7a76", 0.5 + n) end
 			if y < -0.3 then return "Mud", Land.mix("#4f5d52", "#5b6658", 0.5 + n) end
 			return "Grass", Land.mix("#56725f", "#6f8265", 0.4 + n)
-		end,
+		end, 0.4),
 	})
 	-- ───────── floors: nave, outer aisles, canals with ramps, ambulatory. Flags of every size, some heaved, none level with its neighbour ─────────
 	local r = kit.r
@@ -366,5 +368,7 @@ return function(Kit)
 	Set.lanternPole(kit, land.at(11, 100, 200), { shadow = true })
 	Set.wall(kit, O, { { -80, -96 }, { -84, 40 }, { -60, 98 }, { -20, 110 }, { 24, 110 }, { 60, 98 }, { 84, 40 }, { 80, -96 }, { -80, -96 } }, -12, 60, 4)
 	Set.walk(kit, land, trailAt, 0.05, 0.97, "church path")
+	-- underfoot, where people stand: the forest road's own ground
+	Night.cover(kit, land, { focus = { { 4, 96, 13 }, { -5, 78, 10 }, { 0, 58, 10 } }, max = 26, skip = function(x, z) return trail(x, z) < 4 or land.y(x, z) < -0.6 end })
 	return Set.finish(kit, "Area_church")
 end

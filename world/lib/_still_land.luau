@@ -41,6 +41,17 @@ end
 -- trodden earth: many thin scuffs over one another, never a row of plates
 function S.tread(kit, land, at, len, o)
 	local w, s = o.w or 6.5, (o.from or 0) * len
+	if kit.photo then -- the scanned, trodden earth of the cart's pitch, with the marks of boots in it
+		local Ground = require("./ground")
+		local k = math.clamp(w / 7.5, 0.45, 1)
+		while s < (o.to or 1) * len do
+			local x, z, _, tx, tz = at(s / len)
+			local _, n = land.y(x, z)
+			if not n or n.Y > 0.86 then Ground.piece(kit, land, kit.pick({ "floor_mud_a", "floor_mud_b", "floor_mud_c" }), x, z, math.deg(math.atan2(tx, tz)) + kit.r(-40, 40), k * kit.r(0.92, 1.08), kit.r(-0.02, 0.02)) end
+			s += 8.4 * k
+		end
+		return
+	end
 	while s < (o.to or 1) * len do
 		local x, z, _, tx, tz = at(s / len)
 		local off = kit.r(-0.3, 0.3) * w

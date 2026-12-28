@@ -56,7 +56,7 @@ function Set.lanternPole(kit, cf, o)
 	kit:post(cf * CF(0, h / 2 - 0.4, 0) * A(1.5, 0, -2), 0.55, h + 0.8, "Wood", "#4d3824", { vary = 0.1 })
 	kit:box(cf * CF(0.9, h - 0.3, 0) * A(0, 0, 8), V(2.9, 0.4, 0.4), "Wood", "#5d4129", {})
 	kit:box(cf * CF(0.55, h - 1.2, 0) * A(0, 0, 48), V(1.7, 0.28, 0.28), "Wood", "#5d4129", { shadow = false })
-	kit:ball(cf * CF(-0.1, 0.1, 0.1), V(1.9, 1, 1.7), "Slate", "#5a5f66", { vary = 0.1 })
+	if o.foot ~= false then kit:ball(cf * CF(-0.1, 0.1, 0.1), V(1.9, 1, 1.7), "Slate", "#5a5f66", { vary = 0.1 }) end -- foot = false: the caller sets a real stone there
 	Set.lantern(kit, cf * CF(2.0, h - 0.15, 0), o)
 	Set.trunk(kit, cf, 0.8, h)
 end

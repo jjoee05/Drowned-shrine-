@@ -4,6 +4,8 @@
 return function(Kit)
 	local Land, Set = require("./lib/wild_land"), require("./lib/wild_set")
 	local kit = Kit.new("Area_mountain", 71)
+	local Night = require("./lib/night_ground")
+	Night.begin(kit, true)
 	local V, CF, A, look = Kit.V, Kit.CF, Kit.A, Kit.look
 	local O = Kit.offset("Area_mountain")
 	local ss, fbm, lerp = Land.ss, Land.fbm, Land.lerp
@@ -30,7 +32,7 @@ return function(Kit)
 	end
 	local land = Land.new(kit, O, {
 		xs = Land.lines(-112, 112, 15.5, -40, 40, 11.4), zs = Land.lines(-282, 256, 13.6), h = h, jit = 0.2, thick = 3,
-		paint = function(x, y, z, up)
+		paint = Night.paint(function(x, y, z, up)
 			local n = fbm(x, z, 26, 6)
 			if outside(x, z) > 27 then return nil end
 			if z > 132 then
@@ -42,7 +44,7 @@ return function(Kit)
 			elseif z > -66 then return "Slate", Land.mix("#565c72", "#6b6f86", 0.5 + n) end
 			if up < 0.7 then return "Basalt", Land.mix("#4d4a50", "#6a6260", 0.5 + n) end
 			return "Slate", Land.mix("#6b5f58", "#5a5356", 0.5 + n)
-		end,
+		end, 0.4),
 	})
 	land.mark("Farm", -6, 190, 14, 136)
 	land.mark("Cave", 2, 14, 0, 0)
@@ -103,5 +105,7 @@ return function(Kit)
 		end
 	end
 	Set.walk(kit, land, at, 0.05, 0.93, "mountain route")
+	-- underfoot, where people stand: the forest road's own ground
+	Night.cover(kit, land, { focus = { { 1, 224, 12 }, { -4, 184, 13 }, { 14, 184, 8 }, { 0, 205, 9 } }, max = 30, skip = function(x, z) return (near(x, z)) < 2 end, kind = function(x, z) return if fbm(x, z, 18, 3) > 0.1 then "mud" else "moss" end })
 	return Set.finish(kit, "Area_mountain")
 end

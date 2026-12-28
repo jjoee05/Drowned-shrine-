@@ -4,6 +4,8 @@
 return function(Kit)
 	local Land, Set = require("./lib/wild_land"), require("./lib/wild_set")
 	local kit = Kit.new("Area_cliffs", 61)
+	local Night = require("./lib/night_ground")
+	Night.begin(kit, true)
 	local V, CF, A, look = Kit.V, Kit.CF, Kit.A, Kit.look
 	local O = Kit.offset("Area_cliffs")
 	local ss, fbm, lerp = Land.ss, Land.fbm, Land.lerp
@@ -53,11 +55,11 @@ return function(Kit)
 	local beach = Land.new(kit, O, {
 		xs = Land.lines(-130, 130, 20, -60, 60, 15), zs = Land.lines(-22, 140, 15), jit = 0.2,
 		h = function(x, z) return lerp(3.4, -5, ss(26, 72, z + 6 * fbm(x, z, 30, 2))) + 0.8 * fbm(x, z, 18, 1) + 5 * ss(50, 110, math.abs(x)) end,
-		paint = function(x, y, z, up)
+		paint = Night.paint(function(x, y, z, up)
 			local n = fbm(x, z, 20, 4)
-			if y < 0.6 then return "Sand", Land.mix("#6f7478", "#5f686e", 0.5 + n) end
-			return "Pebble", Land.mix("#8a8a86", "#75797c", 0.5 + n)
-		end,
+			if y < 0.6 then return "Mud", Land.mix("#6f7478", "#5f686e", 0.5 + n) end -- wet shingle and silt
+			return "Ground", Land.mix("#8a8a86", "#75797c", 0.5 + n)
+		end),
 	})
 	kit:box(CF(O + V(0, -0.1, 340)), V(1200, 0.4, 760), "Glass", "#2c4a5c", { trans = 0.18, refl = 0.2, collide = false, shadow = false, name = "Sea" })
 	-- summit plateau
@@ -69,11 +71,11 @@ return function(Kit)
 			local d = math.sqrt((x / 1.15) ^ 2 + (z - NEST[2]) ^ 2)
 			return TOP + 1.4 * fbm(x, z, 24, 2) * ss(10, 24, d) + 3 * ss(18, 9, d) + 16 * ss(40, 58, math.sqrt(x * x + math.min(0, z - NEST[2]) ^ 2)) * (0.7 + 0.5 * Land.n(x, z, 17, 4)) * ss(-80, -96, z)
 		end,
-		paint = function(x, y, z, up)
+		paint = Night.paint(function(x, y, z, up)
 			local n = fbm(x, z, 20, 4)
 			if up < 0.75 then return "Slate", Land.mix("#6a707c", "#8a8f96", 0.5 + n) end
 			return n > 0.05 and "Grass" or "Slate", n > 0.05 and "#7a8468" or "#7d828a"
-		end,
+		end, 0.4),
 	})
 	local function pt(x, y, out) return O + V(x, y, face(x, y) + (out or 0)) end
 	for i = 2, #R do
@@ -176,5 +178,8 @@ return function(Kit)
 	Set.scatter(kit, summit, { n = 16, x0 = -44, x1 = 44, z0 = -160, z1 = -84, gap = 7, keep = { { 0, -118, 19 }, { 28, -80, 12 } }, list = { { "boulder", 0.5, 1 }, { "rock_a", 1, 2 }, { "tree_twisted", 0.5, 0.8 } } })
 	Set.wall(kit, O, { { -76, 0 }, { -76, 74 }, { 76, 74 }, { 76, 0 } }, -12, 60, 4)
 	Set.wall(kit, O, { { -58, -70 }, { -58, -165 }, { 58, -165 }, { 58, -70 } }, 240, 320, 4)
+	-- underfoot, where people stand: the forest road's own ground
+	Night.cover(kit, beach, { focus = { { 4, 30, 16 }, { 24, 14, 12 }, { -20, 14, 12 }, { 40, 2, 8 } }, max = 26, bare = true, kind = function() return "mud" end })
+	Night.cover(kit, summit, { focus = { { 0, -118, 14 }, { 14, -94, 8 } }, max = 12, bare = true, kind = function() return "moss" end })
 	return Set.finish(kit, "Area_cliffs")
 end

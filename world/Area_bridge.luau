@@ -4,6 +4,8 @@
 return function(Kit)
 	local Land, Set, Still = require("./lib/wild_land"), require("./lib/wild_set"), require("./lib/_still_land")
 	local kit = Kit.new("Area_bridge", 31)
+	local Night = require("./lib/night_ground")
+	Night.begin(kit)
 	local V, CF, A = Kit.V, Kit.CF, Kit.A
 	local O = Kit.offset("Area_bridge")
 	local ss, fbm, lerp = Land.ss, Land.fbm, Land.lerp
@@ -31,13 +33,13 @@ return function(Kit)
 	end
 	local land = Land.new(kit, O, {
 		xs = Land.lines(-118, 118, 17, -34, 51, 5.7), zs = Land.lines(-128, 128, 15, -39, 39, 6), h = h, jit = 0.2, thick = 3,
-		paint = function(x, y, z, up)
+		paint = Night.paint(function(x, y, z, up)
 			local n = fbm(x, z, 26, 6)
 			if y < -56 then return "Slate", Land.mix("#4c6468", "#3f5358", 0.5 + n) end
 			if up < 0.72 then return "Slate", Land.mix("#62697f", "#7b7f8c", 0.5 + n + y / 90) end
 			if y < -10 then return "Ground", Land.mix("#7a6a55", "#6b6257", 0.5 + n) end
 			return "Grass", Land.mix("#4f6f55", "#6e7f56", 0.4 + n)
-		end,
+		end, 0.35),
 	})
 	-- ───────── the bridge ─────────
 	local r = kit.r
@@ -200,5 +202,7 @@ return function(Kit)
 	Set.scatter(kit, land, { n = 10, x0 = -80, x1 = 80, z0 = -100, z1 = 102, gap = 26, region = function(x, z) return bank(x, z) and trail(x, z) > 10 and trailN(x, z) > 10 end, list = { { "boulder", 0.6, 1, lean = 0.5, sink = 0.6 }, { "log", 0.8, 1.1, lean = 1 }, { "stump", 0.7, 1.1, lean = 0.6 } } })
 	Set.wall(kit, O, { { -84, 60 }, { -84, 104 }, { 84, 104 }, { 84, 60 } }, -10, 60, 4)
 	Set.wall(kit, O, { { -84, -60 }, { -84, -104 }, { 84, -104 }, { 84, -60 } }, -10, 60, 4)
+	-- underfoot, where people stand: the forest road's own ground
+	Night.cover(kit, land, { focus = { { 3, 92, 12 }, { 0, 48, 12 }, { 0, -47, 12 }, { -4, 70, 8 }, { 4, -70, 8 } }, max = 34, skip = function(x, z) return math.abs(z) < 42 or trail(x, z) < 4 or trailN(x, z) < 4 end })
 	return Set.finish(kit, "Area_bridge")
 end

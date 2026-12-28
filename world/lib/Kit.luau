@@ -159,6 +159,10 @@ end
 function Kit:tag(tag, inst) inst:AddTag(tag) return inst end
 function Kit:attr(inst, k, v) inst:SetAttribute(k, v) return inst end
 function Kit:prop(name, cf, look, scale)
+	local swap = self.swap and self.swap[name] -- an old shape that has a scanned one now (lib/night_ground)
+	if swap then
+		name, look, scale = self.pick(swap.list), nil, (scale or 1) * swap.k
+	end
 	Models = Models or require("../../src/shared/gen/Models")
 	local m = Models[name]
 	scale = scale or 1
@@ -169,7 +173,7 @@ function Kit:prop(name, cf, look, scale)
 	look = look or {}
 	return self:group("Prop_" .. name, function()
 		for _, pc in m.pieces do
-			local ok = true
+			local ok = not (swap and swap.bare and pc.id == "litter")
 			if pc.group then
 				local s, op = string.match(pc.group, "^(.-):(.+)$")
 				ok = look.groups ~= nil and look.groups[s] == op

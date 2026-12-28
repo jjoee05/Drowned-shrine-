@@ -3,6 +3,8 @@
 return function(Kit)
 	local Land, Set, Still = require("./lib/wild_land"), require("./lib/wild_set"), require("./lib/_still_land")
 	local kit = Kit.new("Area_wood", 23)
+	local Night = require("./lib/night_ground")
+	Night.begin(kit)
 	local V, CF, A = Kit.V, Kit.CF, Kit.A
 	local O = Kit.offset("Area_wood")
 	local ss, fbm, lerp = Land.ss, Land.fbm, Land.lerp
@@ -28,11 +30,11 @@ return function(Kit)
 	end
 	local land = Land.new(kit, O, {
 		xs = Land.lines(-150, 150, 24, -102, 102, 12.5), zs = Land.lines(-150, 150, 24, -102, 112, 12.5), h = h,
-		paint = function(x, y, z, up)
+		paint = Night.paint(function(x, y, z, up)
 			local n = fbm(x, z, 26, 6)
 			if up < 0.74 then return "Slate", Land.mix("#6e7a80", "#59636b", 0.5 + n) end
 			return "LeafyGrass", Land.mix("#5d7a72", "#7d8a86", 0.5 + n)
-		end,
+		end, 0.45),
 	})
 	for i, s in STOPS do
 		local nx = STOPS[i + 1] or HEART
@@ -111,5 +113,12 @@ return function(Kit)
 	Set.scatter(kit, land, { n = 9, x0 = -96, x1 = 96, z0 = -96, z1 = 96, gap = 30, keep = keep, region = function(x, z) local q = near(x, z) return q > 6 and q < 16 end, list = { { "mushroom_glow", 0.5, 0.8, lean = 0.6 } } })
 	Set.ringWall(kit, O, 0, 0, 114, 114, -10, 60, 20)
 	Set.walk(kit, land, at, 0.05, 0.97, "wood path")
+	-- underfoot, where people stand: the forest road's own ground
+	do
+		local focus = { { 1, 101, 11 } }
+		for _, s in STOPS do table.insert(focus, { s[1], s[2], 11 }) end
+		table.insert(focus, { HEART[1], HEART[2], 12 })
+		Night.cover(kit, land, { focus = focus, max = 40, skip = function(x, z) return near(x, z) < 4 end })
+	end
 	return Set.finish(kit, "Area_wood")
 end
