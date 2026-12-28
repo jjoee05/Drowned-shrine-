@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>The Drowned Shrine</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/jsm/"}}</script>
+<style>html,body,*{cursor:none!important;touch-action:none}html,body{margin:0;height:100%;background:#07131a;overflow:hidden;font-family:Georgia,serif;color:#eef4ee}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}#ui{position:fixed;inset:0;pointer-events:none}</style>
+</head><body><canvas id="view"></canvas><div id="ui"></div>
+<script>
+// If the game cannot start, say why on the television instead of staying black.
+// Controllers. In the Xbox app they arrive from the app itself (xbox/Pads.cs); in a normal browser from the browser.
+{ try { navigator.gamepadInputEmulation = 'gamepad'; } catch {}
+  const web = navigator.getGamepads?.bind(navigator), BIT = [4, 8, 16, 32, 1024, 2048, 0, 0, 2, 1, 4096, 8192, 64, 128, 256, 512]; let mine = null; // Windows.Gaming.Input bits in standard pad order
+  const off = [];
+  navigator.getGamepads = () => mine || (web ? web() : []);
+  window.chrome?.webview?.addEventListener('message', (e) => { if (typeof e.data !== 'string' || !e.data.startsWith('pads')) return;
+    mine = e.data.split('|').slice(1).map((t, i) => { if (t === '-') return null; const v = t.split(';').map(Number), b = v[0];
+      return { index: i, id: 'Xbox', connected: true, mapping: 'standard', axes: [v[1], v[2], v[3], v[4]], buttons: BIT.map((m, k) => { const x = k === 6 ? v[5] : k === 7 ? v[6] : b & m ? 1 : 0; return { value: x, pressed: k === 6 || k === 7 ? x > 0.3 : x > 0, touched: x > 0 }; }),
+        vibrationActuator: { playEffect(_, o) { clearTimeout(off[i]); __tell('rumble ' + i + ' ' + (o.strongMagnitude || 0).toFixed(2) + ' ' + (o.weakMagnitude || 0).toFixed(2)); off[i] = setTimeout(() => __tell('rumble ' + i + ' 0 0'), o.duration || 100); return Promise.resolve('complete'); } } }; }); });
+  for (const n of ['wheel', 'touchmove', 'gesturestart', 'contextmenu']) addEventListener(n, (e) => e.preventDefault(), { passive: false }); }
+// Times every graphics program the console has to build, because that is what makes the first start slow.
+{ const G = window.WebGL2RenderingContext?.prototype, src = new WeakMap(), of = new WeakMap(), list = window.__shaders = []; let live = 0, said = 0;
+  if (G) { const ss = G.shaderSource, at = G.attachShader, ln = G.linkProgram, gp = G.getProgramParameter;
+    G.shaderSource = function (h, t) { const m = /#define SHADER_NAME (\S+)/.exec(t), k = /#define SHADER_TYPE (\S+)/.exec(t), d = (t.match(/#define USE_\w+/g) || []).length; src.set(h, (m ? m[1] : k ? k[1] + '+' + d : 'unnamed') + ' ' + Math.round(t.length / 1000) + 'k'); return ss.call(this, h, t); };
+    G.attachShader = function (p, h) { of.set(p, src.get(h)); return at.call(this, p, h); };
+    G.linkProgram = function (p) { live++; const e = { name: of.get(p) || '?', t: performance.now(), ms: 0 }; of.set(p, e); return ln.call(this, p); };
+    G.getProgramParameter = function (p, k) { const r = gp.call(this, p, k), e = of.get(p); if (r && e && e.t && (k === 0x8B82 || k === 0x91B1)) { e.ms = performance.now() - e.t; e.t = 0; live--; list.push(e); list.sort((a, b) => b.ms - a.ms); if (!window.__ready && performance.now() - said > 400) { said = performance.now(); __tell('step Building the world: ' + list.length + ' programs, ' + live + ' to go, slowest ' + list[0].name + ' ' + (list[0].ms / 1000).toFixed(1) + ' s'); } } return r; }; } }
+window.__tell = (t) => { try { window.chrome?.webview?.postMessage(t); } catch {} };
+{ const show = (t) => { if (window.__ready) return; __tell(t); let e = document.getElementById('oops'); if (!e) { e = document.createElement('pre'); e.id = 'oops'; e.style.cssText = 'position:fixed;inset:8%;margin:0;font:26px/1.5 monospace;color:#fff;white-space:pre-wrap;z-index:999'; document.body.append(e); e.textContent = 'The game could not start. Please photograph this:\n\n'; } e.textContent += t + '\n'; };
+  addEventListener('error', (e) => show(e.message ? e.message + '  ' + (e.filename || '').split('/').pop() + ':' + e.lineno : 'Could not load ' + (e.target?.src || e.target?.href || 'a file')), true); addEventListener('unhandledrejection', (e) => show(String(e.reason?.stack || e.reason))); setTimeout(() => show('Still loading after 120 seconds.  ' + navigator.userAgent), 120000); }
+</script>
+<script type="module" src="./src/core/main.js"></script></body></html>

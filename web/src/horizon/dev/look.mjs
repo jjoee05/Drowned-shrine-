@@ -1,0 +1,15 @@
+// node web/src/horizon/dev/look.mjs [place] [spot] [--mood=night] [--out=dir] [--old]  Photographs the distance in four directions from walking height and high places, at half-view size.
+import { createRequire } from 'node:module'; import { execSync } from 'node:child_process'; import { mkdirSync } from 'node:fs'; import { serve } from '../../../../tools/serve.mjs';
+const arg = (k, d) => (process.argv.find((a) => a.startsWith(`--${k}=`)) || `--${k}=${d}`).split('=')[1], [place, spot] = process.argv.slice(2).filter((a) => !a.startsWith('--')), out = arg('out', 'shots/horizon'), mood = arg('mood', ''); mkdirSync(out, { recursive: true });
+const pw = createRequire(import.meta.url)(execSync('npm root -g').toString().trim() + '/playwright'), s = await serve(0), b = await pw.chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
+p.on('pageerror', (e) => console.log('ERR', e.message)); p.on('console', (m) => /error|warn/.test(m.type()) && console.log(m.text().slice(0, 900)));
+await p.goto(`http://localhost:${s.address().port}/?test=1&hq=1`); await p.waitForFunction(() => window.__ready, null, { timeout: 120000 });
+// place, spot, x, z, yaws in degrees: 0 looks toward the moon (-z)
+const S = [['home', 'n', 0, 30, 0, 90], ['home', 's', 8, 68, 180, 270], ['home', 'gate', 14, -8, 40, 315], ['r1-l1', 'start', 0, 165, 0, 60], ['r1-l1', 'tree', 24, -40, 0, 90], ['r1-l1', 'back', -4, 82, 180, 270], ['r1-l2', 'start', 0, 133, 0, 90], ['r1-l2', 'crown', 8, -146, 180, 90], ['r1-l2', 'view', 52, 4, 270, 200], ['r1-l2', 'west', -90, -66, 270, 215], ['r1-l2', 'low', 46, 74, 90, 150], ['r1-l3', 'heart', 0, 20, 0, 180], ['r1-boss', 'south', 0, 70, 0, 90], ['r1-boss', 'pool', 0, 10, 180, 270]];
+for (const [id, n, x, z, a, c] of S.filter((q) => (!place || q[0] === place) && (!spot || q[1] === spot))) {
+  const r = await p.evaluate(async ([id, x, z, a, c, mood]) => { const g = __game; g.manual = true; if (g.flow.sceneId !== id) await g.flow.go(id); for (const e of g.world.level.encounters) e.r = 0; const D = Math.PI / 180;
+    g.players.forEach((P, i) => { P.pos.set(x + i * 1.5, g.world.heightAt(x + i * 1.5, z), z); P.vel.set(0, 0, 0); }); g.cameras.rigs.forEach((q, i) => { q.yaw = -[a, c][i] * D; q.pitch = 0.06; g.players[i].yaw = q.yaw + Math.PI; }); g.cameras.snap(); const Q = g.render.quality; Q.auto = false; Q.level = 7;
+    document.body.querySelectorAll(':scope > *:not(canvas)').forEach((e) => { e.style.opacity = 0; }); for (const m of g.characters.models) (m.group || m).visible = false; if (mood) g.render.setMood(mood, 0); for (let i = 0; i < 14; i++) g.step(1 / 30); g.render.frame(g.cameras.views(), 1 / 30); g.render.frame(g.cameras.views(), 1 / 30); return { ...g.render.stats(), h: g.horizon.report }; }, [id, x, z, a, c, mood]);
+  await p.screenshot({ path: `${out}/${id}-${n}${mood ? '-' + mood : ''}.jpg`, type: 'jpeg', quality: 88, timeout: 180000 }); console.log(id, n, r.calls, r.sceneCalls, r.triangles, JSON.stringify(r.h));
+}
+await b.close(); s.close();
