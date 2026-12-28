@@ -42,7 +42,6 @@ A gap is any moment on that line where the player has nothing to do, nothing to 
 - HAND-OFF to crafting, 08:59 | quench now answers your hook: `ForgeView.beat("quench", hints, done)`. One line in `CraftBeats.luau` (after the pcall): `if ok and taken then return if type(taken) == "function" then taken else leave end`, so the first press plunges the wand and the next one skips | playable
 - HAND-OFF, the rune stays on the wand | `ForgeMark` (`away_forgemark`). `Viewmodel`: in `makeRig` after `Rig.new`: `require(Shared.ForgeMark).dress(rig, look.mark)`, and in `holdWand` pass `{ colors = colors, mark = require(Shared.ForgeMark).look(wand) }`. `ActorRenderer` line 38 the same with `look.mark` (customers and counter put `mark = ForgeMark.look(wand)` in Look). `WandInspect` line 190: `local m = ForgeMark.look(wand) if m then m.near = true end ForgeMark.dress(rig, m)` | playable
 - furnace, 08:59 | DONE, tested: tracing with a finger on tablet and phone sizes, also when the finger lifts (bot 0.80 to 0.84) | playable
-- furnace | its 20 own sounds are made but not in the sound build; it plays stand-ins | polish
 - furnace, 09:14 | DONE: mortar no longer swallows the bricks, red brick and firebrick, ash-topped coals, amber door panes; rendered with look's in-game surfaces (`shots/forge/furnace_new.jpg`, 8.5/10). Not in Roblox | polish
 - furnace, 09:34 | done: room, shelf, hidden triangles, full film; next: molten brass, finished rune | polish
 - wand in hand, 09:46 | done on `wandshop-forge`: burnt rune shows in the hand, on the maker's board, on actors given `mark`; Spark's iron was missing on the demo, fixed | playable
@@ -105,7 +104,7 @@ Hand-off: I give `ShopFront` (client) + `ShopHours` (pure rules, tested). I need
 **look agent, 28 Dec, read from the code at fb54dd2. Nothing here has run in Roblox.**
 - boot | `src/client/Atmosphere.luau` does not exist: no dawn, day or night light, every phase looks the same | DONE on wandshop-look, not run in Roblox
 - boot | `src/client/FX/init.luau` does not exist: about 25 calls (coin, chop, dust, cast, heal, ward) draw nothing | DONE on wandshop-look, not run in Roblox
-- whole game | `gen/Sounds.luau` has no files and `audio/build.py` is missing, so the game is silent | playable (free: **taken by furnace chat, 10:02**: `audio/build.py`; look: your sound wishes still go under FEEL)
+- whole game, 10:12 | done (furnace chat): `audio/build.py`, 288 sounds, 10 cues, on `wandshop-forge`. Needs a listen by a person, and the first deploy for the ids | playable
 - workbench | `UI/Bench.luau:40` sizes its canvas by scale, so the crafting desk is drawn at zero size (found by forge, fix is one line) | playable (MAKE or lead)
 - boot | `src/client/Story.luau` does not exist: cutscenes (Travel, ShopUpgrade) have no director | playable (STORY; FEEL gives Camera.cutscene)
 - close-ups, 09:14 | UV export READY, waiting for the owner of `art/build.mjs` (lead, or co-lead for the demo): take `art/lib/uv.mjs` from `wandshop-look`, then `git apply docs/handover/forge_uv.patch` (on `wandshop-forge`, 4 small edits). Measured on all 1,707 meshes: none missing, none broken, triangles unchanged, vertices +18%, packs 70 to 93 MB, 2.9% of the area stretched. Check with `node tools/forge_uvcheck.mjs`. Needs a fresh upload of the packs | polish

@@ -1,4 +1,7 @@
 # Forge (the binding furnace)
+**28 Dec 10:12. The game has sound, ready for `wandshop-demo`** (branch `wandshop-forge`). Every name in `gen/Sounds.luau` is made, plus furnace and bench voices; ten music cues rendered. `python3 audio/build.py` makes it all; 7 files, 19 MB in `assets/audio`, which `deploy.py` already uploads. `review_faults` now says the silence is fixed.
+Not proven: nobody has listened yet, only pictures and numbers (`tools/sound_sheet.py`); not in Roblox; ids appear only after the first deploy, so until then the game stays silent. Tour: `shots/forge/sound_tour.mp4`.
+**Everyone:** need a sound? One line here: name, what it is, how long. Furnace stage uses its own voices now.
 **28 Dec 10:02. Taking the game's sound:** `audio/build.py`, every name in `gen/Sounds.luau`, then the names the bench and furnace made. Furnace itself is in good shape. Shout here if you have started on it.
 **28 Dec 09:54.** Bind, bucket, flick now play through the real bench by test, watched or skipped; if the bench skips, the furnace closes itself. Holds demo at 5ab157b. Stage 93.5k triangles.
 **Co-lead, still open:** `wandshop-demo` has no `forge_iron_spark` (0 in Models.luau at 09:51): merge `wandshop-forge`, run the full build. **Crafting, still open:** the one line in `CraftBeats.luau`, so the first press plunges the wand instead of skipping.
