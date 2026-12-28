@@ -26,7 +26,7 @@ export default k=>{const{T,V,rng,limb,merge,put,shade,lerp,ss,sin,cos,PI,exp,abs
  m.piece('trunk','Top',merge(crease(trunk,18),shade(lip,()=>.85)),{color:'#80664b',slot:'bark',mat:'Wood',shape:'Cylinder'});
  m.piece('branches','Top',shade(merge(bits),(x,y,z,nx,ny)=>lerp(.7,1,ss(-.6,.6,ny))),{color:'#74604a',slot:'bark',mat:'Wood'});
  const c=tips.filter(t=>t.depth==2||(t.depth==1)).map(t=>({p:[t.p.x,t.p.y+.8,t.p.z],r:[R.r(5.6,7.8),R.r(3.3,4.5),R.r(5.6,7.8)]}));for(let i=c.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[c[i],c[j]]=[c[j],c[i]]}
- const use=[];for(const q of c){if(use.every(u=>Math.hypot(u.p[0]-q.p[0],(u.p[1]-q.p[1])*1.4,u.p[2]-q.p[2])>7.2))use.push(q)}for(const q of use)q.n=Math.floor((12200/use.length-80)/4);
+ const use=[];for(const q of c){if(use.every(u=>Math.hypot(u.p[0]-q.p[0],(u.p[1]-q.p[1])*1.4,u.p[2]-q.p[2])>7.2))use.push(q)}for(const q of use)q.n=Math.floor((10300/use.length-80)/4);
  console.log('  oak clusters',use.length);const A=use.filter((_,i)=>i%2),B=use.filter((_,i)=>!(i%2));
  m.piece('leaves','Top',leaves(R,A,{size:3.1,wide:.6}),{color:'#b0702c',slot:'leaf',mat:'LeafyGrass'});m.piece('leaves2','Top',leaves(R,B,{size:3.1,wide:.6}),{color:'#c98f35',slot:'leaf2',mat:'LeafyGrass'});
  return m}

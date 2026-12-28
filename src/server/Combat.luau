@@ -452,7 +452,7 @@ local function onMissionInput(player, kind, p)
 	elseif kind == "look" then
 		if finite(p.d) and p.d.Magnitude > 0.5 then
 			s.look, s.lookT = p.d.Unit, t
-			s.fov = if type(p.f) == "number" and p.f == p.f then math.clamp(p.f, 40, 110) else 80
+			s.fov = if type(p.f) == "number" and p.f == p.f then math.clamp(p.f, 40, 125) else 80
 		end
 	elseif kind == "wand" then
 		player:SetAttribute("WandOut", p.out == true or nil)

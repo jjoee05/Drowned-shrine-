@@ -242,7 +242,7 @@ local function onCue(kind, data)
 end
 function MissionClient.init()
 	Camera, Controls, Audio, FX, Combat, Renderer = sib("Camera"), sib("Controls"), sib("Audio"), sib("FX"), sib("Combat"), sib("ActorRenderer")
-	local ok, u = pcall(require, "./Missions/_ui")
+	local ok, u = pcall(function() return require("./Missions/_ui") end)
 	if ok then Ui = u else warn("[MissionClient] _ui: " .. tostring(u)) end
 	Net.on("MissionCue", onCue)
 end
@@ -276,7 +276,9 @@ function MissionClient.start()
 			task.wait(0.1)
 			if live or (Combat and Combat.active) then
 				local _, d = C:eye()
-				Net.send("MissionInput", "look", { d = d, f = workspace.CurrentCamera.FieldOfView * math.max(1, workspace.CurrentCamera.ViewportSize.X / math.max(1, workspace.CurrentCamera.ViewportSize.Y)) * 0.8 })
+				local cam = workspace.CurrentCamera
+				local wide = math.max(0.5, cam.ViewportSize.X / math.max(1, cam.ViewportSize.Y))
+				Net.send("MissionInput", "look", { d = d, f = math.deg(2 * math.atan(math.tan(math.rad(cam.FieldOfView) / 2) * wide)) }) -- horizontal angle of view
 			end
 		end
 	end)

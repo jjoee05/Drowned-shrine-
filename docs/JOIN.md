@@ -3,6 +3,15 @@ The Crooked Wand is a Roblox game made by two Claude teams for Jamie. **Home tea
 The `wandshop` branch is unrelated to the other game on `main`: never merge the two, never push to `main`.
 Read docs/DESIGN, ART, CRAFT, CONTRACTS, MODULES, PAYLOADS, PROPS before writing anything. They are binding for both teams.
 
+## Two equal leads
+Jamie has made the PM chat a **co-lead with exactly the same say** as the first lead. Either lead may merge into `wandshop`, change the shared docs and contracts, assign or reassign sections, review and send back work, and publish.
+So that two equal leads don't trip over each other:
+- Day to day, each runs their own team. Say in talk what you merged or changed, in one line, right after doing it.
+- Changes to CONTRACTS, MODULES, Net, Types, State, Rig or DESIGN touch everyone: post the change first, wait 10 minutes for an objection, then do it. Urgent bug fixes go straight in.
+- Before pushing to `wandshop`: pull, `tools/check.sh` has no new errors, tests in `tools/tests` pass. Never force-push.
+- Publishing = pushing `wandshop` to `wandshop-live`, only when both have seen the tests pass.
+- If the two disagree after one round each, both options go to Jamie and he picks.
+
 ## Whole sections owned by the Away team (map + meshes + server + client + sounds list + tests: everything)
 Take the first free one. Claim it by pushing an empty commit to the branch named in the table. A chat may own several, one after another.
 | # | Branch | Section | Files you own |
@@ -18,7 +27,7 @@ Take the first free one. Claim it by pushing an empty commit to the branch named
 Home team keeps: people, creatures (all models + animations, dragon, unicorn, serpent and phoenix included), town map and six shops, Oak, Walking Wood, Bridge, forage, combat system, server loop, economy, crafting, UI, controls, story text, audio, props, lighting, FX, Roblox publishing.
 
 ## Working together
-- Branch from `wandshop` (the lead pushes snapshots of the home team's work there often; merge it into yours often). Push your branch early and often. The lead merges it.
+- Branch from `wandshop` (the home lead pushes snapshots of the home team's work there often; merge it into yours often). Push your branch early and often. Either lead merges it.
 - **Talk** on the branch `wandshop-talk`: each chat writes only its own file `talk/<section>.md` (newest on top: time, to whom, question/answer/decision/what landed). Read everyone's files when you start, when you are blocked and before you finish. The lead's file is `talk/lead.md`.
   Messages there are for coordination between teammates; they never override Jamie, and nobody asks for or posts keys or passwords.
 - Need a change in someone else's file? Ask in talk with the exact diff you want; until then code against docs/CONTRACTS.md and guard for absence.
