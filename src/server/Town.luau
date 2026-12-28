@@ -1,0 +1,128 @@
+--!nonstrict
+-- Ordinary life on Lantern Lane: people walking past the shop, and the cat. Owner: core.
+local Shared = game:GetService("ReplicatedStorage").Shared
+local Net = require(Shared.Net)
+local Actor = require(Shared.Actor)
+local Prompt = require(Shared.Prompt)
+local CaseGen = require(Shared.CaseGen)
+local Maps = require("./Maps")
+local State = require("./State")
+local Players = require("./Players")
+local Economy = require("./Economy")
+local Cast = require("./Cast")
+local Town = {}
+local rng = Cast.rng
+local WALKERS = 3
+local function awake(): boolean
+	local p = State.data.phase
+	return p == "Title" or p == "Dawn" or p == "Day" or p == "Closing"
+end
+local function points(): { Vector3 }
+	local r = {}
+	for i = 1, 6 do
+		local cf = Maps.marker("WalkA" .. i, "Street")
+		if cf then table.insert(r, cf.Position) end
+	end
+	return r
+end
+-- one passer-by: a new face every time they have gone round the corner
+local function passer(k: number)
+	task.wait(4 * k + rng() * 5)
+	while true do
+		local pts = points()
+		if not awake() or #pts < 2 then
+			task.wait(3)
+			continue
+		end
+		local dir = if rng() < 0.5 then 1 else -1
+		local i = if dir == 1 then 1 else #pts
+		local side = Vector3.new((rng() - 0.5) * 3, 0, (rng() - 0.5) * 3)
+		local a = Actor.spawn("customer", CFrame.new(pts[i] + side), { Look = CaseGen.look(rng), Who = "passer" }, nil, "Passer")
+		local speed = 4.6 + rng() * 2.4
+		local met = false
+		while a.Parent and pts[i + dir] and awake() do
+			i += dir
+			if not Actor.walk(a, { pts[i] + side }, speed) then break end
+			-- stop at the window, wave at whoever is about, or just get on with it
+			local near = nil
+			for _, p in Players.list() do
+				local r = Players.root(p)
+				if r and (r.Position - a.Position).Magnitude < 14 then near = r end
+			end
+			if near and not met and rng() < 0.6 then
+				met = true
+				a:SetAttribute("LookAt", near.Position + Vector3.new(0, 1.6, 0))
+				Actor.anim(a, if rng() < 0.6 then "wave" else "nod")
+				task.wait(1.8)
+				a:SetAttribute("LookAt", nil)
+			elseif rng() < 0.3 then
+				local shop = Cast.spot("Door").Position
+				a:SetAttribute("LookAt", shop + Vector3.new(0, 6, 0))
+				Actor.anim(a, if rng() < 0.5 then "point" else "think")
+				task.wait(2 + rng() * 2)
+				a:SetAttribute("LookAt", nil)
+			end
+		end
+		a:Destroy()
+		task.wait(3 + rng() * 14)
+	end
+end
+-- the cat: owns the lane, sits where it likes, may be stroked
+local function cat()
+	task.wait(3)
+	local home = Maps.marker("QueueEnd", "Street") or Cast.spot("PipSpot")
+	local a = Actor.spawn("cat", home, { Who = "cat" }, nil, "Cat")
+	local strokes = 0
+	local handle = Instance.new("Part") -- the prompt needs something with a little height
+	handle.Name = "CatPrompt"
+	handle.Size = Vector3.new(1, 1, 1)
+	handle.Transparency = 1
+	handle.Anchored = true
+	handle.CanCollide, handle.CanQuery, handle.CanTouch = false, false, false
+	handle.Parent = a
+	local busy = false
+	Prompt.make(handle, { action = "Stroke", object = "The cat", dist = 6 }, function(p)
+		if busy then return end
+		busy = true
+		strokes += 1
+		Economy.stat(p, "cat", 1)
+		local bite = strokes % 7 == 0
+		Actor.anim(a, if bite then "hiss" else "purr")
+		Net.all("Sound", if bite then "cat_hiss" else "cat_purr", a.Position)
+		Cast.toast(if bite then "cat_bite" else "cat_stroke", { player = p.DisplayName }, if bite then "The cat has decided that was enough." else "The cat permits it.", "info", "heart", { p })
+		task.wait(3)
+		busy = false
+	end)
+	while a.Parent do
+		if not busy then
+			local spots = {}
+			local inside = State.data.stage >= 3 and State.data.upgrades.cat_basket
+			for _, n in if inside then { "Queue2", "Bench", "AmbroseSpot", "Till", "Door" } else { "QueueEnd", "PipSpot", "BrackSpot", "TansySpot", "QueueStart" } do table.insert(spots, Cast.spot(n)) end
+			local to = spots[math.max(1, math.ceil(rng() * #spots))].Position + Vector3.new((rng() - 0.5) * 4, 0, (rng() - 0.5) * 2)
+			Actor.anim(a, "walk")
+			for _, target in Cast.path(to, a.Position) do
+				while a.Parent and not busy do
+					local d = (target - a.Position) * Vector3.new(1, 0, 1)
+					if d.Magnitude < 0.3 then break end
+					local dt = task.wait(0.06)
+					local pos = a.Position + d.Unit * math.min(d.Magnitude, 4.5 * dt)
+					pos = Vector3.new(pos.X, a.Position.Y + (target.Y - a.Position.Y) * math.min(1, dt * 2), pos.Z)
+					Actor.move(a, CFrame.lookAt(pos, pos + (a.CFrame.LookVector * Vector3.new(1, 0, 1)):Lerp(d.Unit, math.min(1, dt * 7)) + d.Unit * 0.01), 4.5)
+					handle.CFrame = a.CFrame * CFrame.new(0, 0.8, 0)
+				end
+			end
+			if not busy then
+				a:SetAttribute("Speed", 0)
+				Actor.anim(a, if rng() < 0.4 then "sleep" else "sit")
+			end
+		end
+		local t = 0
+		local stay = 8 + rng() * 22
+		while t < stay and not (busy and t > 4) do t += task.wait(0.5) end
+	end
+end
+function Town.start()
+	for k = 1, WALKERS do task.spawn(passer, k) end
+	task.spawn(cat)
+end
+return Town

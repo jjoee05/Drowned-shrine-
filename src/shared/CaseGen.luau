@@ -39,6 +39,10 @@ local function randomLook(rng, person, hints)
 	}
 	return { groups = groups, colors = {}, scale = 1 }
 end
+-- somebody who is only walking past
+function CaseGen.look(rng)
+	return randomLook(rng, { kind = pick(rng, { "f", "m", "n" }), age = int(rng, 18, 75) }, {})
+end
 -- can this slip be judged at this shop stage?
 local function slipOk(slip, stage) return stage >= 2 or not string.match(slip.against or "", "^papers") end
 -- does the cover have a question whose slip can be used?

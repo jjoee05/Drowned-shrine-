@@ -77,6 +77,7 @@ function Economy.stat(p: any, key: string, n: number, how: string?)
 		s = {}
 		Economy.day.stats[name] = s
 	end
+	n = math.floor(n * 10 + 0.5) / 10
 	if how == "max" then s[key] = math.max(s[key] or 0, n) else s[key] = (s[key] or 0) + n end
 end
 -- ── materials ──────────────────────────────────────────────────────────────────────────────────────────────

@@ -43,9 +43,8 @@ Poses.right = {
 -- ease into the key: "soft" (default), "in" (gathers speed), "out" (arrives gently), "snap" (overshoots a little). loop = {from, to}: keeps going until stopped.
 -- hold = t: waits there until stopped. ev = {{t, name}}: "hit", "release", … fired through Viewmodel.event. kick = camera {pitch, yaw, roll}, buzz = {low, high, s}, both at the ev named by `at`.
 Poses.actions = {
-	draw = { dur = 0.62, R = { { 0, y = -1.5, z = 0.5, rx = 40, rz = 30 }, { 0.26, x = -0.12, y = 0.34, z = -0.1, rx = 26, ry = 14, rz = 22, wx = 18, ease = "out" }, { 0.42, x = 0.05, y = 0.04, rx = -9, wx = -12, rz = -8 } }, ev = { { 0.12, "whoosh" } }, blunt = true },
-	stow = { dur = 0.4, R = { { 0.1, y = 0.08, rx = 8 }, { 0.36, y = -1.6, z = 0.4, rx = 34, rz = 20, ease = "in" } }, blunt = true },
-	cast = { dur = 0.5, R = { { 0.07, x = 0.1, y = 0.2, z = 0.3, rx = 30, ry = 6, wx = 24, ease = "out" }, { 0.14, x = -0.2, y = 0.18, z = -0.62, rx = -4, ry = -9, rz = 8, wx = -9, ease = "in" }, { 0.24, x = -0.15, y = 0.14, z = -0.5, rx = 0, ry = -7, rz = 6, wx = -3 } }, L = nil,
+	draw = { dur = 0.62, R = { { 0, y = -1.5, z = 0.5, rx = 40, rz = 30 }, { 0.26, x = -0.12, y = 0.34, z = -0.1, rx = 26, ry = 14, rz = 22, wx = 18, ease = "out" }, { 0.42, x = 0.05, y = 0.04, rx = -9, wx = -12, rz = -8 } }, ev = { { 0.12, "whoosh" } } },
+	cast = { dur = 0.5, R = { { 0.07, x = 0.1, y = 0.2, z = 0.3, rx = 30, ry = 6, wx = 24, ease = "out" }, { 0.14, x = -0.2, y = 0.18, z = -0.62, rx = -4, ry = -9, rz = 8, wx = -9, ease = "in" }, { 0.24, x = -0.15, y = 0.14, z = -0.5, rx = 0, ry = -7, rz = 6, wx = -3 } },
 		ev = { { 0.13, "release" } }, kick = { 0.7, 0.15, -0.25 }, buzz = { 0.12, 0.45, 0.11 }, at = "release" },
 	castbig = { dur = 0.8, R = { { 0.06, x = 0.14, y = 0.3, z = 0.42, rx = 36, wx = 30, ease = "out" }, { 0.14, x = -0.28, y = 0.26, z = -0.85, rx = -6, ry = -10, rz = 12, wx = -10, ease = "in" }, { 0.26, x = -0.1, y = 0.42, z = -0.3, rx = 16, rz = 6, wx = 10, ease = "out" }, { 0.5, y = 0.06, z = -0.05, rx = 3 } },
 		ev = { { 0.13, "release" } }, kick = { 2.4, 0.4, -0.9 }, buzz = { 0.6, 0.7, 0.24 }, at = "release" },
@@ -69,6 +68,7 @@ Poses.actions = {
 		R = { { 0, x = 0.72, y = 0.12, z = -2.15, rx = 30, ry = 4, rz = 84, wx = -18, shape = "fist" }, { 0.45, x = 0.72, y = -1.25, z = -1.8, rx = 26, ry = 6, rz = 80, wx = -14, shape = "fist" }, { 0.8, x = 0.8, y = -0.35, z = -1.8, rx = 50, ry = 4, rz = 82, wx = 10, shape = "open", ease = "out" }, { 1.1, x = 0.72, y = 0.12, z = -2.15, rx = 30, ry = 4, rz = 84, wx = -18, shape = "fist" } },
 		L = { { 0, x = 0.72, y = -1.25, z = -1.8, rx = 26, ry = 6, rz = 80, wx = -14, shape = "fist" }, { 0.25, x = 0.8, y = -0.35, z = -1.8, rx = 50, ry = 4, rz = 82, wx = 10, shape = "open", ease = "out" }, { 0.55, x = 0.72, y = 0.12, z = -2.15, rx = 30, ry = 4, rz = 84, wx = -18, shape = "fist" }, { 1.1, x = 0.72, y = -1.25, z = -1.8, rx = 26, ry = 6, rz = 80, wx = -14, shape = "fist" } },
 		ev = { { 0.02, "hit" }, { 0.56, "hit" } }, kick = { 0.3, 0, 0.7 }, buzz = { 0.2, 0.1, 0.08 }, at = "hit" },
+	nudge = { dur = 0.42, layer = true, R = { { 0.14, x = -0.12, y = 0.1, z = -0.34, rx = -4, ease = "out" }, { 0.24, x = -0.1, y = 0.08, z = -0.3 } }, ev = { { 0.14, "hit" } }, buzz = { 0, 0.2, 0.05 }, at = "hit" }, -- a small push when both hands are full
 	fidget = { dur = 1.7, layer = true, R = { { 0.3, y = 0.05, rx = 4, rz = -10, wx = 6, wz = 14 }, { 0.7, x = -0.05, y = 0.12, rx = 9, rz = 22, wx = -8, wz = -22 }, { 1.15, x = 0.02, y = 0.05, rx = 2, rz = -8, wx = 5, wz = 10 } } },
 }
 

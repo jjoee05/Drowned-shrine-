@@ -8,9 +8,9 @@ export const noise=(x,y,z,s=0)=>{const i=Math.floor(x),j=Math.floor(y),k=Math.fl
  return lerp(lerp(lerp(H(0,0,0),H(1,0,0),u),lerp(H(0,1,0),H(1,1,0),u),v),lerp(lerp(H(0,0,1),H(1,0,1),u),lerp(H(0,1,1),H(1,1,1),u),v),w)*2-1};
 const geo=(P,N,C)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('normal',new T.Float32BufferAttribute(N,3));g.setAttribute('color',new T.Float32BufferAttribute(C,3));return g};
 // closed triangle soup collector: tri(a,b,c, na,nb,nc, ca,cb,cc) adds front AND back
-export class Cards{constructor(){this.P=[];this.N=[];this.C=[]}
+export class Cards{constructor(soft){this.soft=soft;this.P=[];this.N=[];this.C=[]}
  tri(a,b,c,n,ca=1,cb=ca,cc=ca){const e=V(0,0,0).crossVectors(b.clone().sub(a),c.clone().sub(a));if(e.dot(n)<0)[b,c,cb,cc]=[c,b,cc,cb];
-  for(const p of[a,b,c])this.P.push(p.x,p.y,p.z);e.normalize().multiplyScalar(e.dot(n)<0?.03:-.03);for(const p of[a,c,b])this.P.push(p.x+e.x,p.y+e.y,p.z+e.z);for(let i=0;i<3;i++)this.N.push(n.x,n.y,n.z);const m=n.clone().multiplyScalar(.35).add(V(0,-.5,0)).normalize();for(let i=0;i<3;i++)this.N.push(m.x,m.y,m.z);for(const c of[ca,cb,cc,ca*.72,cc*.72,cb*.72])this.C.push(c,c,c)}
+  for(const p of[a,b,c])this.P.push(p.x,p.y,p.z);{const w=this.soft?.008:.03;e.normalize().multiplyScalar(e.dot(n)<0?w:-w)};for(const p of[a,c,b])this.P.push(p.x+e.x,p.y+e.y,p.z+e.z);for(let i=0;i<3;i++)this.N.push(n.x,n.y,n.z);const m=this.soft?n:n.clone().multiplyScalar(.35).add(V(0,-.5,0)).normalize();for(let i=0;i<3;i++)this.N.push(m.x,m.y,m.z);const b_=this.soft?.88:.72;for(const c of[ca,cb,cc,ca*b_,cc*b_,cb*b_])this.C.push(c,c,c)}
  geo(){return geo(this.P,this.N,this.C)}}
 export function blob(R,rx,ry,rz,d=1,k=.18){const g=new T.IcosahedronGeometry(1,d),s=R()*99;const q=deform(g,(x,y,z)=>{const m=1+k*noise(x*1.7+s,y*1.7,z*1.7)+k*.5*noise(x*4+s,y*4,z*4);return[x*rx*m,y*ry*m,z*rz*m]});return q}
 // one leaf-spray: a bent kite, length l, width w, at p pointing along dir, facing n
@@ -41,4 +41,6 @@ export function toes(R,{n=6,r=1.4,len=4,rr=.5,rise=1.6,rs=6,seg=6,dip=.5}){const
 export function rock(R,rx,ry,rz,{d=2,cuts=9,strata=0,rough=.1,sink=.25,keep=.62}={}){const planes=[];for(let i=0;i<cuts;i++){const n=V(R.r(-1,1),R.r(-.5,1),R.r(-1,1)).normalize();planes.push([n,R.r(keep,.95)])}const s=R()*99;
  let g=new T.IcosahedronGeometry(1,d);g=deform(g,(x,y,z)=>{const p=V(x,y,z);for(const[n,k]of planes){const o=p.dot(n)-k;if(o>0)p.addScaledVector(n,-o)}let m=1+rough*noise(p.x*2.2+s,p.y*2.2,p.z*2.2);if(strata)m*=1+.09*sin(p.y*strata+noise(p.x*2+s,0,p.z*2)*1.5);return[p.x*rx*m,(p.y+1-sink)*ry*m,p.z*rz*m]});
  return shade(flat(g),(x,y,z,nx,ny)=>lerp(.62,1,ss(-.1,ry*.6,y))*(.9+.1*ny))}
+// highest point of geometry g above (x,z)
+export function topOf(g,x,z){const q=g.index?g.toNonIndexed():g,p=q.attributes.position;let y=-1e9;for(let i=0;i<p.count;i+=3){const ax=p.getX(i),az=p.getZ(i),bx=p.getX(i+1),bz=p.getZ(i+1),cx=p.getX(i+2),cz=p.getZ(i+2),d=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);if(abs(d)<1e-9)continue;const u=((bz-cz)*(x-cx)+(cx-bx)*(z-cz))/d,v=((cz-az)*(x-cx)+(ax-cx)*(z-cz))/d,w=1-u-v;if(u>=0&&v>=0&&w>=0)y=max(y,u*p.getY(i)+v*p.getY(i+1)+w*p.getY(i+2))}return y}
 export const tint=(g,f)=>shade(g,()=>f);

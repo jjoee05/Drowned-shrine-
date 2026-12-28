@@ -303,7 +303,7 @@ function M:onCast(fn) table.insert(self._casts, fn) end
 function M:line(key, vars) return Lines.get(self.id .. "." .. key, vars, self.ctx.rng) end
 function M:goal(step, vars) -- objective ribbon: the writer's line for this step, or ours
 	self.goalKey = step
-	pcall(self.ctx.setObjective, Lines.goal(self.id, step, vars))
+	pcall(self.ctx.setObjective, Lines.goal(self.id, step, vars), step)
 end
 function M:bars(list) pcall(self.ctx.setBars, list or {}) end
 function M:toast(key, tone, vars)
@@ -388,7 +388,10 @@ function M:warp(p, cf)
 		self:cueTo(p, "warp", { look = cf.LookVector })
 	end
 end
-function M:give(mat, n, p) pcall(self.ctx.give, mat, n or 1, p) end
+function M:give(mat, n, p) -- into p's bag (four slots); false when it is full
+	local ok, r = pcall(self.ctx.give, mat, n or 1, p)
+	return ok and r ~= false
+end
 -- ── dice, memory ──
 function M:rand(a, b)
 	local r = self.ctx.rng
@@ -416,9 +419,9 @@ function M:ally(who, how)
 	a[who] = how
 	self:flag("allies", a)
 end
-function M:award(p, title)
+function M:award(p, title, text)
 	self.awards = self.awards or {}
-	table.insert(self.awards, { player = p.Name, uid = tostring(p.UserId), title = title })
+	table.insert(self.awards, { player = p, name = p.Name, title = title, text = text })
 end
 -- the job is done: point at the lantern, let people pick up what they want, then return
 function M:home(seconds)

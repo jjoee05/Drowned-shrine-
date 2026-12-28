@@ -466,6 +466,7 @@ function Stub.new(opts)
 	local remotes = {}
 	W.gui = W.inst("GuiService")
 	local gsProxy = W.gui
+	W.gui._p.PreferredTextSize = R.Enum.PreferredTextSize.Medium
 	local modCache = {}
 	local env
 	local modMeta = {}
@@ -576,6 +577,24 @@ function Stub.new(opts)
 		table.insert(W.sounds, n)
 		return { alive = true, stop = function() end, set = function() end }
 	end, music = function() end, voice = function() return { alive = true, stop = function() end, set = function() end } end, duck = function() end, ambience = function() end }
+	local ctl = { context = "play", device = opts.device or "gamepad", pressed = signal(W), released = signal(W), deviceChanged = signal(W), rumble = function() end, down = {} }
+	W.controls = ctl
+	W.move = V2.new(0, 0)
+	W.look = V2.new(0, 0)
+	function ctl.setContext(c) ctl.context = c end
+	function ctl.axis(n) return if n == "Move" then W.move else W.look end
+	function ctl.isDown(a) return ctl.down[a] == true end
+	function ctl.value(a) return if ctl.down[a] then 1 else 0 end
+	function ctl.glyph() return "A" end
+	function W.press(a) -- a tap of an action
+		ctl.down[a] = true
+		ctl.pressed:Fire(a)
+		ctl.down[a] = nil
+		ctl.released:Fire(a, 0.1)
+	end
+	W.mods["src/client/Controls"] = ctl
+	W.mods["src/client/Camera"] = { setUIMode = function(on) W.uiMode = on end, shake = function(a) W.shaken = (W.shaken or 0) + a end, kick = function() end, punchFov = function() end }
+	W.mods["src/client/Hud"] = { show = function(on) W.hud = on end }
 	-- clock ---------------------------------------------------------------------------------------------------
 	function W.step(sec, dt)
 		dt = dt or 1 / 60

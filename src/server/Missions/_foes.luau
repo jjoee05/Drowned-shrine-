@@ -242,7 +242,7 @@ function Foes.wave(M, spots, plan, o)
 	o.group = o.group or {}
 	local k, i = Combat.scale().count, M:int(0, #spots - 1)
 	for _, e in plan do
-		for _ = 1, math.max(1, math.floor(e[2] * k + 0.5)) do
+		for _ = 1, if e[2] <= 0 then 0 else math.max(1, math.floor(e[2] * k + 0.5)) do
 			i += 1
 			local at = spots[(i - 1) % #spots + 1]
 			Foes.spawn(M, e[1], Kit.face(M:ground(at.Position + V3(M:rand(-3, 3), 0, M:rand(-3, 3))), at.LookVector), o)

@@ -57,7 +57,7 @@ local function finish(j)
 	local scores = {}
 	for _, s in STEPS do
 		local v = j.scores[s] or 0.3
-		scores[s] = math.clamp(v + Economy.effect("skill_" .. s), if tutorial then 0.3 else 0, 1)
+		scores[s] = math.clamp(v + Economy.effect("skill_" .. s) - (if State.data.flags.cursed == State.data.day then 0.08 else 0), if tutorial then 0.3 else 0, 1)
 	end
 	local names = {}
 	for _, p in j.crew do table.insert(names, p.DisplayName) end

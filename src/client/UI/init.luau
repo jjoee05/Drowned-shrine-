@@ -45,7 +45,7 @@ local function allowed(name)
 	if p then return p[ph] == true end
 	return ph ~= "Title" and ph ~= "Ending"
 end
-local held = false
+local held, hudHidden = false, false
 local function grab(on, context, full, amount)
 	local Controls, Camera, Hud = optional("Controls"), optional("Camera"), optional("Hud")
 	if on then
@@ -55,7 +55,11 @@ local function grab(on, context, full, amount)
 		if Controls and Controls.setContext and (Controls.context == "ui" or Controls.context == "craft") then Controls.setContext("play") end
 		if Camera and Camera.setUIMode then Camera.setUIMode(false, "panel") end
 	end
-	if Hud and Hud.show and (on and full or not on) and held ~= on then pcall(Hud.show, not (on and full)) end
+	local hide = on and full == true
+	if Hud and Hud.show and hide ~= hudHidden then
+		hudHidden = hide
+		pcall(Hud.show, not hide)
+	end
 	held = on
 	dim(on and (amount or 0) > 0, amount)
 	if blur then

@@ -447,7 +447,7 @@ local function serve(e)
 			find(s, { id = "cat", channel = "look", text = Cast.bark("cat_hiss", c.vars, "The cat has gone flat and hissed. He did that to a hat once, too."), private = false }, nil)
 		end })
 	end
-	local span = Balance.time.patience * (1 + Economy.effect("patience"))
+	local span = Balance.time.patience * (1 + Economy.effect("patience")) * (if D.flags.cursed == D.day then 0.7 else 1)
 	s.tick = function(dt)
 		if s.stage == "talking" then
 			local slow = if Crafting.busy() then 0.45 else 1
