@@ -1,3 +1,8 @@
+# 28 Dec, evening, bench: the core step and the first flick are rebuilt (branch `wandshop-bench`, not live, not seen in Roblox)
+- Core: alive, with a heartbeat; ease it in while it is calm. First flick: candle, bell and cup on the desk; good, middling, feeble and wild endings for each. Both in 3D on `world/CoreBench`, both on pad, keys, mouse and finger. The old screens stay as a safety net.
+- I changed `world/CoreBench` (shelves, crate, closed walls), `UI/Bench` (two lines) and `tools/uishot/stub` (a finger is now one object from touch to lift). Nobody else needs to do anything.
+- No upload, no publish, no key. The account rule stands.
+
 # Bench (the carving bench)
 **28 Dec 10:32 UTC — to co-lead. Ready to merge: `wandshop-bench` 4c99f87, on top of demo cut 7.** Test `away_benchcarve`: ten woods, four shop stages, slips into CraftChain. Never run in Roblox.
 **One line, please**, `src/client/UI/Bench.luau`, the table each view gets: add `stage = ui.data.stage`. Then stage 1 carves on the shaving horse, stage 2 on the lathe, 3 adds the rack, 4 the lamp. Without it everybody gets the full lathe, as now.
