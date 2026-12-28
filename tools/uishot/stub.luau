@@ -23,6 +23,8 @@ slurp("src/shared")
 slurp("src/client")
 local serde = require("@lune/serde")
 local Stub = {}
+Stub.images = {}
+if fs.isDir("assets/images") then for _, n in fs.readDir("assets/images") do if string.find(n, "%.png$") then table.insert(Stub.images, (string.gsub(n, "%.png$", ""))) end end end
 local function signal(world)
 	local s = { _l = {}, _w = {} }
 	function s:Connect(fn)
@@ -573,6 +575,11 @@ function Stub.new(opts)
 		return { Disconnect = function() handlers[n][table.find(handlers[n], fn) or 0] = nil end }
 	end, send = function(n, ...) table.insert(W.sent, { n, ... }) end }
 	function W.fire(n, ...) for _, fn in handlers[n] or {} do W.spawn(fn, ...) end end
+	if opts.images ~= false then -- as after an upload: every painted picture has an id
+		local im = {}
+		for _, f in Stub.images do im[f] = "shot://" .. f end
+		W.mods["src/shared/gen/AssetIds"] = { packs = {}, audio = {}, images = im }
+	end
 	W.mods["src/client/Audio"] = { has = function() return true end, play = function(n)
 		table.insert(W.sounds, n)
 		return { alive = true, stop = function() end, set = function() end }
@@ -737,7 +744,11 @@ function Stub.new(opts)
 				end
 			end
 		end
-		if i._c == "ImageLabel" or i._c == "ImageButton" then n.img = tostring(raw(i, "Image")) end
+		if i._c == "ImageLabel" or i._c == "ImageButton" then 
+			local st, ts, sc = raw(i, "ScaleType").Name, raw(i, "TileSize"), raw(i, "SliceCenter")
+			n.img = { s = string.gsub(tostring(raw(i, "Image")), "^shot://", ""), o = 1 - raw(i, "ImageTransparency"), c = hex(raw(i, "ImageColor3")), m = st, tw = ts.X.Offset * i._s, th = ts.Y.Offset * i._s, sl = st == "Slice" and sc.Min.X or 0, k = raw(i, "SliceScale") * i._s }
+			if n.img.s == "" then n.img = nil end
+		end
 		for _, c in i._ch do
 			if c._c == "UICorner" then
 				local r = raw(c, "CornerRadius")
