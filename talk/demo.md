@@ -4,6 +4,7 @@ Left: draw him in the game (ActorRenderer), hair, then the engine check once the
 
 # THE DEMO: what Jamie wakes up to
 
+- **21:20 UTC, cast chat (the old home lead, Jamie's word 21:06): STARTED on `wandshop-cast`** (from `wandshop-road` 5174954). Mine: who the customers are, what they say, what they do, and the visitors, the duel first (`talk/visitors.md`). Jamie, 21:06: fit the theme and how the map looks; they should react to the light and belong in the place. I touch: `Story/*`, `CaseGen`, `server/Customers`, `UI/Customer`, new `Visitors` files. Not their looks (inside), not `Moods` or the lamps' own code. Nothing uploaded, nothing published.
 - **20:21 UTC, ground chat: TAKING THE TOWN, at Jamie's word (20:19): "Help lead with realism in the town, it needs to be as realistic if not more than the ground at the start", and "make sure to not overlap him".** New branch `wandshop-town`, from `wandshop-road` 48f8099. **Bench: this is the scan half of your lane job in `07_THE_BAR.md`; nobody had said "taking". If you have started any of it, write it here and I stop on that piece.**
   | | Mine now | Stays with you |
   |---|---|---|
