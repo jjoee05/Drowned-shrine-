@@ -4,12 +4,10 @@ local Still = require("./_wood_still")
 local V3, FLAT = Vector3.new, Vector3.new(1, 0, 1)
 local WARM, PALE = Color3.fromHex("#ffb45e"), Color3.fromHex("#cfe6e4")
 local CHALK, FROST = Color3.fromHex("#f3e9d2"), Color3.fromHex("#d9ecf2")
--- the trunk of tree_pale, foot to crown, at scale 1: height, middle x, middle z, radius (measured on the model)
-local TRUNK = { { 1, -0.1, -0.2, 1.9 }, { 2.6, -0.45, -0.68, 1.5 }, { 5.6, -0.73, -0.94, 1.3 }, { 8.6, -1.08, -0.99, 1.17 }, { 11.6, -1.51, -0.82, 1.06 }, { 14.6, -1.92, -0.68, 0.97 }, { 17.6, -2.17, -0.79, 0.88 }, { 20.6, -2.3, -1.41, 0.84 } }
-local function at(i, a, out) -- a point on the bark, in the tree's own space
-	local q = TRUNK[i]
-	local r = q[4] + (out or 0.05)
-	return V3(q[2] + math.sin(a) * r, q[1], q[3] - math.cos(a) * r)
+-- a point on the bark of walking_tree at scale 1 (measured on the model: about 1.85 round a slightly crooked middle between 4 and 9 studs up); a = 0 is its front
+local function bark(y, a, out)
+	local r = 1.8 + (out or 0)
+	return V3(0.4 + math.sin(a) * r, y, 0.12 - math.cos(a) * r)
 end
 return function(C)
 	local Draw = C.Draw
@@ -17,50 +15,33 @@ return function(C)
 	local dark = Still.gutter(C)
 	local breath, breathed = nil, 0
 
-	-- ── a seam: two cracks of light, front and back, so that it can be followed from behind ──
-	local function seam(t)
-		t.strokes = {}
-		for s = 1, 2 do
-			for i = 1, 7 do
-				local p = Draw.stroke(Vector3.zero, V3(0, 1, 0), 0.2, WARM, { trans = 1 })
-				t.strokes[(s - 1) * 7 + i] = p
-				C:keep(function() Draw.free(p) end)
-			end
-		end
-		t.lamp = C:part({ Size = V3(0.1, 0.1, 0.1), Transparency = 1 })
-		local l = Instance.new("PointLight")
-		l.Range, l.Brightness, l.Shadows = 24, 0, false
-		l.Parent = t.lamp
-		t.light = l
-	end
+	-- ── the seams: the model has the crack of light down its front, this makes it live ──
 	local function drawSeam(t, dt, now)
 		local kind = t.a:GetAttribute("Seam")
+		if not kind and not t.lamp then return end
+		if not t.lamp then
+			t.lamp = C:part({ Size = V3(0.1, 0.1, 0.1), Transparency = 1 })
+			local l = Instance.new("PointLight")
+			l.Range, l.Brightness, l.Shadows = 24, 0, false
+			l.Parent = t.lamp
+			t.light = l
+		end
 		t.glow = (t.glow or 0) + ((if kind then 1 else 0) - (t.glow or 0)) * math.min(1, dt * (if kind then 1.2 else 5))
-		if t.glow < 0.01 and not t.strokes then return end
-		if not t.strokes then seam(t) end
 		if kind then t.seamKind = kind end
-		-- the honest light breathes: slow, in and out, never quite the same twice. The other one is as steady as paint, and does not reach the ground
-		local b = 0.93
+		-- the honest light breathes: slow, in and out, never quite the same twice, and it lights the ground. The other one is as steady as paint, and does not
+		local b = 0.6
 		if t.seamKind == "warm" then
 			if breath and breath.actor == t.a then b = 0.5 - 0.5 * math.cos((now - breath.t0) / breath.period * 2 * math.pi) else b = 0.5 + 0.5 * math.sin(now * 1.35 + 0.35 * math.sin(now * 0.47)) end
-			b = 0.22 + 0.78 * b
 		end
-		local col = if t.seamKind == "warm" then WARM else WARM:Lerp(PALE, 0.42)
-		local wide = (0.12 + 0.14 * b + 0.5 * (t.open or 0)) * t.scale
-		for s = 1, 2 do
-			local a0 = (s - 1) * 2.9
-			for i = 1, 7 do
-				local p = t.strokes[(s - 1) * 7 + i]
-				local taper = math.sin((i - 0.5) / 7 * math.pi) ^ 0.6
-				Draw.setStroke(p, t.cf:PointToWorldSpace(at(i, a0 + i * 0.13 + 0.12 * math.sin(i * 2.2)) * t.scale), t.cf:PointToWorldSpace(at(i + 1, a0 + (i + 1) * 0.13 + 0.12 * math.sin((i + 1) * 2.2)) * t.scale), wide * taper)
-				p.Color = col:Lerp(Color3.new(1, 1, 1), 0.25 * b)
-				p.Transparency = 1 - t.glow * (0.35 + 0.65 * b)
-			end
+		local g = math.floor(t.glow * (if t.seamKind == "warm" then 0.18 + 1.05 * b + 0.3 * (t.open or 0) else 0.8) * 40) / 40
+		if g ~= t.lastGlow then
+			t.lastGlow = g
+			t.a:SetAttribute("Glow", g) -- on this screen only
 		end
-		t.lamp.CFrame = t.cf * CFrame.new(-0.6 * t.scale, 6 * t.scale, -2.6 * t.scale)
-		t.light.Color = col
-		t.light.Brightness = t.glow * (if t.seamKind == "warm" then 0.5 + 1.8 * b else 0.35)
-		t.light.Range = if t.seamKind == "warm" then 16 + 10 * b else 9
+		t.lamp.CFrame = t.cf * CFrame.new(0.4 * t.scale, 6 * t.scale, -3.4 * t.scale)
+		t.light.Color = if t.seamKind == "warm" then WARM else WARM:Lerp(PALE, 0.42)
+		t.light.Brightness = t.glow * (if t.seamKind == "warm" then 0.4 + 2.1 * b else 0.3)
+		t.light.Range = if t.seamKind == "warm" then 16 + 10 * b else 7
 	end
 	-- ── the tells ──
 	local function frost(t) -- fern-frost over the roots: short pale strokes that fork
@@ -68,7 +49,7 @@ return function(C)
 		for i = 1, 11 do
 			local a = i / 11 * 2 * math.pi + math.sin(i * 7) * 0.2
 			local d, e = V3(math.sin(a), 0, math.cos(a)), V3(math.sin(a + 0.5), 0, math.cos(a + 0.5))
-			local r1, r2 = 1.5 + 0.3 * math.sin(i * 3), 2.6 + 0.7 * math.sin(i * 5)
+			local r1, r2 = 2.6 + 0.4 * math.sin(i * 3), 4.8 + 1.1 * math.sin(i * 5)
 			table.insert(t.frost, { d * r1 + V3(0, 0.5, 0), d * r2 + V3(0, 0.12, 0), 0.16 })
 			table.insert(t.frost, { d * (r1 + 0.6) + V3(0, 0.3, 0), d * (r1 + 0.7) + e * 0.8 + V3(0, 0.1, 0), 0.1 })
 		end
@@ -80,19 +61,18 @@ return function(C)
 	local function setUp(a, i)
 		local t = { a = a, i = i, scale = a:GetAttribute("Scale") or 0.75, small = a:GetAttribute("Small") == true, tells = {}, lean = 0, wob = 0, caught = a:GetAttribute("Caught") or 0, cf = a.CFrame, seed = i * 1.7 }
 		for w in string.gmatch(a:GetAttribute("Tells") or "", "[^,]+") do t.tells[w] = true end
-		t.h = Still.hold(C, a, { r = if t.small then 1 else 2.4, h = 46 * t.scale, pose = function(cf, seen, now)
+		t.h = Still.hold(C, a, { r = if t.small then 1 else 2.4, h = 33 * t.scale, pose = function(cf, seen, now)
 			-- frozen in the middle of a step: the trunk leans the way it was going, one side of the roots off the ground
-			local up = 0
-			if t.tells.float then up = 0.34 end
+			local up = if t.tells.float then 0.4 else 0
 			local side = if t.foot then 1 else -1
-			local tilt = t.lean * (if t.small then 0.3 else 0.055)
+			local tilt = t.lean * (if t.small then 0.26 else 0.03)
 			local w = if t.small and t.wob > 0.01 then math.sin(now * 17) * 0.1 * t.wob else 0
 			t.cf = cf * CFrame.new(0, up + tilt * (if t.small then 1.2 else 2), 0) * CFrame.Angles(-tilt * 0.7, 0, side * tilt + w)
 			return t.cf
 		end })
 		if t.tells.frost then frost(t) end
 		-- you can not walk through them (only on your own screen, and never while you stand inside one)
-		t.block = C:part({ Size = V3(2.6 * t.scale + 0.4, 14, 2.6 * t.scale + 0.4), Transparency = 1 })
+		t.block = C:part({ Size = V3(3.6 * t.scale + 0.3, 14, 3.6 * t.scale + 0.3), Transparency = 1 })
 		trees[i], byActor[a] = t, t
 	end
 	C:on("wood_begin", function(d)
@@ -124,7 +104,7 @@ return function(C)
 				if not t.gone then
 					t.gone = true
 					t.block.CanCollide = false
-					for _, l in { t.strokes or {}, t.chalk or {} } do for _, p in l do Draw.free(p) end end
+					for _, p in t.chalk or {} do Draw.free(p) end
 					for _, f in t.frost or {} do Draw.free(f[4]) end
 					if t.light then t.light.Brightness = 0 end
 				end
@@ -143,6 +123,10 @@ return function(C)
 			end
 			t.wob = math.max(0, t.wob - dt * 0.22)
 			drawSeam(t, dt, now)
+			if h.dist < 34 and now > (t.eyeT or 0) then -- they watch you back
+				t.eyeT = now + 0.2 + t.seed % 0.2
+				t.a:SetAttribute("LookAt", (C:eye()))
+			end
 			for _, f in t.frost or {} do Draw.setStroke(f[4], t.cf:PointToWorldSpace(f[1] * t.scale), t.cf:PointToWorldSpace(f[2] * t.scale), f[3]) end
 			-- honest trees drop a leaf now and then
 			if h.dist < 45 and not t.tells.bare and not t.small and now > (t.leafT or now + t.seed % 5) then
@@ -151,7 +135,7 @@ return function(C)
 			elseif not t.leafT then t.leafT = now + t.seed % 6 end
 			-- its shape is solid, unless you happen to be standing in it
 			t.block.CFrame = CFrame.new(t.cf.Position + V3(0, 7, 0))
-			t.block.CanCollide = not t.small and ((t.cf.Position - mine) * FLAT).Magnitude > 2.4 * t.scale + 1.4
+			t.block.CanCollide = not t.small and ((t.cf.Position - mine) * FLAT).Magnitude > 2.6 * t.scale + 1.4
 			if t.a:GetAttribute("Chalk") and not t.chalk then
 				t.chalk = {}
 				for s = 1, 2 do
@@ -166,7 +150,7 @@ return function(C)
 				for s = 1, 2 do
 					for k = 1, 2 do
 						local e, a0 = if k == 1 then 1 else -1, (s - 1) * math.pi
-						Draw.setStroke(t.chalk[(s - 1) * 2 + k], t.cf:PointToWorldSpace((at(3, a0 - 0.45 * e, 0.12) - V3(0, 0.9, 0)) * t.scale), t.cf:PointToWorldSpace((at(3, a0 + 0.45 * e, 0.12) + V3(0, 0.9, 0)) * t.scale), 0.17)
+						Draw.setStroke(t.chalk[(s - 1) * 2 + k], t.cf:PointToWorldSpace(bark(5.6, a0 - 0.42 * e, 0.2) * t.scale), t.cf:PointToWorldSpace(bark(7.4, a0 + 0.42 * e, 0.2) * t.scale), 0.17)
 					end
 				end
 			end

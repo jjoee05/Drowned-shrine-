@@ -12,9 +12,8 @@ local AN = { 0.5, 0.5 }
 -- where the drawing is, and where its note is pinned
 local PLACES = {
 	Area_mountain = { 200, 250, 214, 92 }, Area_glade = { 590, 226, 590, 86 }, Area_cliffs = { 968, 232, 936, 84 },
-	Area_wood = { 176, 512, 190, 392 }, Area_bridge = { 560, 470, 574, 350 }, Area_church = { 906, 548, 916, 418 }, Area_oak = { 352, 590, 0, 0 }, Street = { 650, 640, 0, 0 },
+	Area_wood = { 176, 512, 190, 392 }, Area_bridge = { 560, 470, 574, 350 }, Area_church = { 906, 548, 916, 418 }, Area_oak = { 404, 660, 424, 560 }, Street = { 650, 640, 0, 0 },
 }
-PLACES.Area_oak[3], PLACES.Area_oak[4] = 384, 494
 local DANGER = { [0] = "None to speak of", "A twisted ankle", "Bruises", "Real", "Write to somebody", "Tansy won't watch" }
 -- she talks while you look. Never about anything she could be held to
 local HECKLE = {
@@ -70,7 +69,7 @@ local function wave(f, x, y, w, col)
 end
 local function drawMap(f)
 	-- the sea, washed in with cold tea
-	local coast = { { 1050, -6 }, { 1030, 60 }, { 1056, 130 }, { 1024, 190 }, { 1038, 262 }, { 1012, 330 }, { 1040, 420 }, { 1078, 500 }, { 1062, 600 }, { 1092, 700 }, { 1080, 806 } }
+	local coast = { { 1050, 9 }, { 1030, 60 }, { 1056, 130 }, { 1024, 190 }, { 1038, 262 }, { 1012, 330 }, { 1040, 420 }, { 1078, 500 }, { 1062, 600 }, { 1092, 700 }, { 1080, 790 } }
 	for i = 2, #coast do
 		local a, b = coast[i - 1], coast[i]
 		local n = 6
@@ -95,7 +94,7 @@ local function drawMap(f)
 	peak(f, 98, 330, 170, 128, true)
 	peak(f, 300, 322, 150, 104, true)
 	peak(f, 196, 344, 236, 196, true)
-	for i = 0, 5 do box(f, 206 + i * 11 + math.sin(i * 1.7) * 9, 140 - i * 6, 15 + i * 5, 13 + i * 4, { corner = 0.5, anchor = AN, stroke = 2, strokeColor = FAINT, strokeTrans = 0.12 * i, z = 1 }) end
+	for i = 0, 5 do box(f, 222 + i * 23 + math.sin(i * 1.7) * 5, 152 - i * 3, 15 + i * 5, 12 + i * 3, { corner = 0.5, anchor = AN, stroke = 2, strokeColor = FAINT, strokeTrans = 0.12 * i, z = 1 }) end
 	box(f, 178, 292, 22, 11, { corner = 0.5, stroke = 2.4, strokeColor = INK, color = hex("#d98b2b"), anchor = AN, z = 3 })
 	box(f, 178, 292, 3, 11, { color = INK, anchor = AN, z = 4 })
 	-- the walking wood: some of the trees have footprints
@@ -104,8 +103,8 @@ local function drawMap(f)
 	box(f, 178, 522, 7, 24, { color = C.lantern, corner = 0.5, anchor = AN, z = 4 })
 	for i = 0, 4 do for s = 0, 1 do box(f, 196 + i * 20 + s * 8, 588 + i * 7 + s * 9, 5, 9, { color = INK, corner = 0.5, rot = 60, z = 2 }) end end
 	-- the oak, leaning, as it has for ninety years
-	line(f, 352, 640, 372, 578, 11, INK, { round = true, z = 2 })
-	for _, q in { { 384, 552, 62 }, { 352, 566, 44 }, { 414, 570, 46 }, { 396, 584, 40 } } do box(f, q[1], q[2], q[3], q[3] * 0.86, { color = hex("#c3b06f"), corner = 0.5, anchor = AN, stroke = 3, strokeColor = INK, z = 2 }) end
+	line(f, 392, 726, 414, 664, 11, INK, { round = true, z = 2 })
+	for _, q in { { 426, 640, 64 }, { 392, 652, 48 }, { 458, 656, 48 }, { 438, 672, 42 } } do box(f, q[1], q[2], q[3], q[3] * 0.86, { color = hex("#c3b06f"), corner = 0.5, anchor = AN, stroke = 3, strokeColor = INK, z = 2 }) end
 	-- the bridge. It would like to be drawn larger
 	for i = 0, 8 do
 		local a = math.pi * (1 - i / 8)
@@ -135,14 +134,14 @@ local function drawMap(f)
 	pen(f, { { 712, 590 }, { 724, 562 }, { 736, 590 } }, 4, INK)
 	-- the roads, trodden
 	local gate = { 650, 640 }
-	for _, r in { { gate, { 566, 610 }, { 470, 636 }, { 392, 640 } }, { { 470, 636 }, { 340, 668 }, { 210, 600 } }, { gate, { 616, 566 }, { 582, 500 } }, { { 572, 446 }, { 520, 372 }, { 566, 300 } }, { { 520, 372 }, { 420, 310 }, { 306, 344 } }, { { 566, 450 }, { 740, 400 }, { 826, 300 }, { 890, 240 } }, { gate, { 770, 616 }, { 838, 578 } } } do
+	for _, r in { { gate, { 560, 716 }, { 480, 734 }, { 402, 732 } }, { { 402, 732 }, { 300, 700 }, { 210, 610 } }, { gate, { 616, 566 }, { 582, 500 } }, { { 572, 446 }, { 520, 372 }, { 566, 300 } }, { { 520, 372 }, { 420, 310 }, { 306, 344 } }, { { 566, 450 }, { 740, 400 }, { 826, 300 }, { 890, 240 } }, { gate, { 770, 616 }, { 838, 578 } } } do
 		for i = 2, #r do Theme.dashes(f, r[i - 1][1], r[i - 1][2], r[i][1], r[i][2], 3, hex("#8e1d1d"), { dash = 11, gap = 9, z = 1, trans = 0.25 }) end
 	end
 	-- her remarks
 	local function note(str, x, y, w, rot, size) text(f, str, x, y, w, 40, { font = F.hand, size = size or 25, color = FAINT, rot = rot or 0, scaled = true, min = 20, z = 3 }) end
 	note("sea (cold)", 1036, 404, 92, 78, 24)
 	note("mind the edge", 838, 318, 170, -6)
-	note("he's not in", 430, 512, 120, -12)
+	note("he IS in", 632, 500, 100, -8)
 	note("home", 778, 650, 80, 5)
 	-- a rose with too many norths
 	local cx, cy = 1010, 716
@@ -180,11 +179,11 @@ return function(ui, d)
 	local face = box(side, 0, 0, 592, 640, { name = "Read" })
 	local go = Theme.brassButton(root, 1262, 676, 548, 92, { name = "Go", text = "I'll go", action = nil, color = "green", size = 46, sound = "seal", z = 6, on = function() p.vote() end })
 	-- Tansy, under her lantern
-	local talk = Theme.parchment(root, 1240, 800, 592, 188, { seed = 12, tone = "green", rot = -0.5, z = 4, mug = false, stain = false })
-	Theme.waxSeal(talk, 70, 92, 108, { color = hex("#5a6b30"), letter = "T", seed = 9 })
-	text(talk, "Mother Tansy", 138, 12, 420, 38, { font = F.head, size = 32, color = hex("#4c5a24"), v = "m" })
-	local said = text(talk, "", 138, 52, 430, 124, { font = F.hand, size = 31, color = C.ink, scaled = true, min = 23 })
-	local clock = text(root, "", 34, 0, 226, 44, { font = F.hand, size = 29, color = C.waxCandle, v = "m", z = 8, stroke = 1.5, strokeColor = C.shadow, strokeTrans = 0.4, scaled = true })
+	local talk = Theme.parchment(root, 1240, 818, 592, 172, { seed = 12, tone = "green", rot = -0.5, z = 4, mug = false, stain = false })
+	Theme.waxSeal(talk, 70, 88, 104, { color = hex("#5a6b30"), letter = "T", seed = 9 })
+	text(talk, "Mother Tansy", 138, 8, 420, 38, { font = F.head, size = 32, color = hex("#4c5a24"), v = "m" })
+	local said = text(talk, "", 138, 46, 430, 116, { font = F.hand, size = 31, color = C.ink, scaled = true, min = 23 })
+	local clock = text(root, "", 1262, 770, 548, 42, { font = F.hand, size = 31, color = C.waxCandle, align = "c", v = "m", z = 8, stroke = 1.5, strokeColor = C.shadow, strokeTrans = 0.4, scaled = true })
 	local typing, lastLine, count, spoke = nil, nil, {}, 0
 	local function tansy(kind)
 		local l = HECKLE[kind]
@@ -276,7 +275,8 @@ return function(ui, d)
 		if j.unlocked == false then
 			Theme.sound("bad", { vol = 0.6 })
 			if notes[j.id] then Theme.shake(notes[j.id].b, 8, 0.3) end
-			return tansy("locked")
+			tansy("locked")
+			return
 		end
 		if mine() == j.id then return end
 		ui.send("ChooseJob", j.id)
@@ -301,7 +301,8 @@ return function(ui, d)
 			local b = Theme.button(parent, cx, cy, w, h, { anchor = AN, z = 10, name = "Job_" .. id, rot = r(-2.6, 2.6), sound = "paper", hover = function(on) if on then select(id) end end, on = function()
 				if Theme.device() == "touch" and tapped ~= id then
 					tapped = id
-					return select(id)
+					select(id)
+					return
 				end
 				select(id, true)
 				p.vote(id)

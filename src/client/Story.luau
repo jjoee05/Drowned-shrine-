@@ -223,8 +223,8 @@ films.Intro = { phases = { Title = true, Dawn = true }, seconds = 14, play = fun
 	film:after(0.25, function() black(false, 1.6) end)
 	local till = marker("Till")
 	local s = if till then till.Position else V3(-3.5, 0, -3.6)
-	local path = { V3(-80, 15, -22), V3(-52, 11, -20.5), V3(-24, 7.4, -20.5), V3(s.X + 5.5, 5, -18.5), V3(s.X + 3, 4.3, -13.6) }
-	local aims = { V3(-44, 9, -15), V3(-20, 8, -14), V3(4, 6.4, -9), V3(s.X, 3.2, s.Z - 1), V3(s.X, 2.7, s.Z - 2) }
+	local path = { V3(-70, 14, -21.6), V3(-50, 11, -20.5), V3(-24, 7.4, -20.5), V3(s.X + 5.5, 5, -18.5), V3(s.X + 3, 4.3, -13.6) }
+	local aims = { V3(-36, 9, -15), V3(-18, 8, -14), V3(4, 6.4, -9), V3(s.X, 3.2, s.Z - 1), V3(s.X, 2.7, s.Z - 2) }
 	local n = #path - 1
 	local function at(l, u)
 		local i = math.clamp(math.floor(u), 0, n - 1)
@@ -240,7 +240,7 @@ films.Intro = { phases = { Title = true, Dawn = true }, seconds = 14, play = fun
 	call("Audio", "music", "dawn", 2)
 	film.music = true
 	film:say(1, "Lantern Lane, Crookwick.", 2.6)
-	film:say(4.3, "Thirteen wandshops. Not one lamp lit since the winter of 297.", 3.3)
+	film:say(4.3, "Thirteen wandshops. All shut since the winter of 297.", 3.3)
 	film:say(8.4, "And, as of this morning, a stool.", 2.8)
 	film.after_ = function() call("Audio", "music", nil, 2) end
 	return true
@@ -306,8 +306,7 @@ end }
 -- from the Lane, at night, towards our own door: what they see
 films.Raid = { phases = { Night = true, Finale = true }, seconds = 3, play = function(film)
 	local door = marker("Raid1") or marker("Door")
-	if not door then return false end
-	local d = V3(door.Position.X, 0, math.min(door.Position.Z, 1))
+	local d = if door then V3(door.Position.X, 0, math.min(door.Position.Z, 1)) else V3(-8, 0, 0) -- the door has never been anywhere else
 	film.cutBack = true
 	veil.BackgroundTransparency = 0
 	black(false, 0.5)

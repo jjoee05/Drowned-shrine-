@@ -1,6 +1,6 @@
 --!nocheck
 -- lune run tools/tests/missions_dragon [case filter] [talk]     The Dragon Hunt, all three nights, all three kinds, played by bots.
-local fs = require("@lune/fs")
+local fs, process = require("@lune/fs"), require("@lune/process")
 local T = require("./missions_util")
 local V3 = require("@lune/roblox").Vector3.new
 local FLAT, CF = V3(1, 0, 1), require("@lune/roblox").CFrame
@@ -22,7 +22,7 @@ local function hunt(stage, kind, x)
 	for k, v in x or {} do h[k] = v end
 	return { dragonHunt = h }
 end
-local function data(W) return W.mod.live and W.mod.live.data or {} end
+local function data(W) return W.mod and W.mod.live and W.mod.live.data or {} end
 
 -- ── night 1 ──
 local function track(W, o)
@@ -34,7 +34,7 @@ local function track(W, o)
 			while true do
 				if (over[p] or 0) > W.t and not o.careless then
 					if x_type(W) == "tempest" then W.goTo(p, W.pos(p) + V3(math.sin(W.t) * 9, 0, math.cos(W.t) * 9), 12, 1, 0.8) else W.task.wait(0.2) end
-				elseif o.careless and (over[p] or 0) > W.t then W.goTo(p, W.pos(p) + V3(math.sin(W.t) * 9, 0, 0), 16, 1, 0.8)
+				elseif o.careless and (over[p] or 0) > W.t then W.task.wait(0.05) W.goTo(p, W.pos(p) + V3(math.sin(W.t) * 9, 0, 0), 16, 1, 0.8)
 				elseif i == 1 and W.findPrompt("old ewe") then
 					local e = W.findPrompt("old ewe")
 					W.goTo(p, e.Parent.Position, 14, 18, 20)
@@ -69,7 +69,7 @@ local function study(W, o)
 				if W.t < freeze + 0.2 and not o.careless then W.task.wait(0.2) continue end
 				local lair = W.markers.Lair
 				local g = M.goalKey
-				if g == "slip" or g == "run" then W.goTo(p, W.markers.Cave, if g == "run" then 16 else 6, 5, 2) continue end
+				if g == "slip" or g == "run" then W.goTo(p, W.markers.Cave, if g == "run" then 16 else 6, 5, 2) W.task.wait(0.1) continue end
 				local done = false
 				for k, s in { "throat", "Count", "along the wing", "scale out" } do
 					if done or (k - 1) % #W.players ~= i - 1 and #W.players > 1 and W.t < 120 then continue end
@@ -92,6 +92,12 @@ end
 -- ── night 3 ── a player who dodges most warnings, aims with a little error, and uses the toys
 local function fight(W, o)
 	o = o or {}
+	if process.args[2] == "trace" then
+		local C = W.require("src/server/Combat.luau")
+		local hurt = C.hurt
+		C.hurt = function(p, n, from, x) local r = hurt(p, n, from, x) if r == "hit" then local F = data(W).F print("   hit", math.floor(W.t), F and F.phase, x and x.kind or "lane", math.floor(n), p:GetAttribute("Busy")) end return r end
+	end
+	if process.args[2] == "trace" then W.task.spawn(function() while true do W.task.wait(5) local F = data(W).F if F then print(math.floor(W.t), F.phase, F.a:GetAttribute("Anim"), F.e and math.floor(F.e.hp), F.exposed - W.t, F.sitReq, W.pos(W.players[1]) - F.a.Position, W.hp[W.players[1]], F.A and F.A.bal[1].k) end end end) end
 	local tells, buck, ride, bal, stones = {}, nil, {}, {}, {}
 	table.insert(W.listeners, function(p, n, k, x)
 		if n ~= "MissionCue" then return end
@@ -101,8 +107,9 @@ local function fight(W, o)
 		elseif k == "dr_bal_me" then bal[p] = x.on and x or nil
 		elseif k == "dr_stones" then stones[p] = x.n end
 	end)
-	local function danger(at)
+	local function danger(at, crossing)
 		for x, till in tells do
+			if crossing and x.r == 0 then continue end
 			if till < W.t then tells[x] = nil continue end
 			local d = (at - x.at) * FLAT
 			if x.shape == "line" then
@@ -131,7 +138,7 @@ local function fight(W, o)
 				if o.still then W.task.wait(1) continue end
 				if M.goalKey == "arena" then W.goTo(p, mid + V3(i * 5 - 12, 0, 55), 14, 4, 20) continue end
 				if not F then W.task.wait(0.3) continue end
-				local run = (not o.brave) and danger(me - V3(0, 3, 0))
+				local run = (not o.brave) and danger(me - V3(0, 3, 0), F.phase == "air" and W.findPrompt("ballista") ~= nil)
 				if bal[p] then
 					if run then W.input(p, "letgo", {}) continue end
 					local b = d.arena.man(p)
