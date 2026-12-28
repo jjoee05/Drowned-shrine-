@@ -44,7 +44,7 @@ return function(Kit)
 	for i = 0, 2 do local p = CF(2.6 + i * 4.6, 0, -11.9 + 0.3 * i) kit:post(p * CF(0, 1.5, 0), 0.24, 3, "Metal", C.brass, { collide = false }) kit:post(p * CF(0, 0.1, 0), 0.9, 0.2, "Metal", C.brass, NC) kit:ball(p * CF(0, 3.1, 0), 0.4, "Metal", C.brass, NC) end
 	for i = 0, 1 do for k = 0, 3 do local f = function(t) return CF(2.6 + (i + t) * 4.6, 2.75 - 1.6 * (t - t * t) * 2, -11.9 + 0.3 * (i + t)).Position end S.beam(kit, f(k / 4), f((k + 1) / 4), 0.2, 0.2, "Fabric", C.velvet, NC) end end
 	kit:prop("crate", CF(-12.6, 0, -4) * A(0, 12, 0)) kit:prop("crate", CF(-12.4, 2, -4.1) * A(0, -14, 0), nil, 0.8) kit:prop("shop_boxrow_a", CF(-12.8, 0, -6.2) * A(0, 80, 0), nil, 0.8) kit:prop("barrel", CF(-14, 0, -2)) kit:prop("umbrella_stand", CF(-10.9, 0, -1.3))
-	kit:prop("newspaper_stack", CF(-8, 0.2, -1.6), nil, 0.7) kit:prop("cat", T * CF(-1.2, 7.7, 1.2) * A(0, 160, 0)) kit:prop("stool", CF(-3, 0, -3) * A(0, 20, 0))
+	kit:prop("newspaper_stack", CF(-8, 0.2, -1.6), nil, 0.7) kit:prop("cat_sit", T * CF(-1.2, 7.7, 1.2) * A(0, 160, 0)) kit:prop("stool", CF(-3, 0, -3) * A(0, 20, 0))
 	kit:prop("shop_bunting", CF(-3, 13.4, -4.6) * A(0, 4, 0), nil, 0.72)
 	P.place(kit, "Shop2")
 	return kit.model
