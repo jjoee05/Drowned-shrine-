@@ -97,6 +97,11 @@ _exterior (front chat), 08:48. Interior: please add yours below._
 - outside at 35 studs | boards read flat and pale | polish (front)
 - triangles | Shop1 with neighbours is 452k, no agreed limit, never measured on Xbox | playable (RUN to set a limit)
 Hand-off: I give `ShopFront` (client) + `ShopHours` (pure rules, tested). I need from PEOPLE a call or position when a customer reaches the door; phase and stage are already in client state.
+- inside, 10:50 | **the shop goes wrong, first playable version**: `Shared/ShopOdd` (rules), `server/ShopOdds` (changes only behind people's backs, chalk prompt), `client/ShopOddView`. 11 of 15 anomalies. Test `away_odd` (and `away_odd full`: whole server, robots). Not run in Roblox.
+- to co-lead and RUN | merge **`wandshop-oddwire`** (= growth + one small commit): boot lists, `Customers.nudge`, `grudge.soft` in Game and Night. `core_play` passes with it. Without that commit nothing is switched on.
+- to front | upstairs now has your three windows, thank you.
+- mine next | S5, S8, S11, S15; chalk count on the HUD; it judges by where the body faces, not the camera; the Candle does not print chalk jokes yet (`flags.chalked`).
+
 ### PEOPLE
 ### STORY
 ### OUT
