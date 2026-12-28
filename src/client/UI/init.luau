@@ -259,6 +259,11 @@ function UI.init()
 			end
 		end)
 	end
+	task.defer(function() -- the notebook has to hear private clues before the counter is opened for the first time
+		if mods["@Customer"] then return end
+		local ok, m = pcall(function() return require(script:FindFirstChild("Customer")) end)
+		if ok and type(m) == "function" then mods["@Customer"] = m end
+	end)
 	Net.on("Open", function(name, data) UI.open(name, data) end)
 	Net.on("CraftBegin", function(job)
 		if curName == "Bench" and cur.more and cur.more(job) then return end
@@ -267,6 +272,10 @@ function UI.init()
 	Net.on("CraftReveal", function(r)
 		if type(r) ~= "table" then return end
 		if curName == "Bench" and cur.reveal and cur.reveal(r) then return end
+		-- everybody is told, but only those who made it stop what they are doing to look
+		local mine = false
+		for _, n in string.split(r.by or "", " & ") do if n == Players.LocalPlayer.DisplayName then mine = true end end
+		if cur and not mine then return end
 		UI.open("Reveal", r)
 	end)
 	Net.on("Certificate", function(c)

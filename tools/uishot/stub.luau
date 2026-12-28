@@ -23,6 +23,7 @@ slurp("src/shared")
 slurp("src/client")
 local serde = require("@lune/serde")
 local Stub = {}
+local NOKEY = { Name = "Unknown" } -- Lune's KeyCode has no Unknown
 Stub.images = {}
 if fs.isDir("assets/images") then for _, n in fs.readDir("assets/images") do if string.find(n, "%.png$") then table.insert(Stub.images, (string.gsub(n, "%.png$", ""))) end end end
 local function signal(world)
@@ -650,7 +651,7 @@ function Stub.new(opts)
 		end
 	end
 	-- input helpers for tests ---------------------------------------------------------------------------------
-	local function io(ty, key, state, x, y, z) return { UserInputType = ty, KeyCode = key or R.Enum.KeyCode.Unknown, UserInputState = state or R.Enum.UserInputState.Begin, Position = R.Vector3.new(x or 0, y or 0, z or 0), Delta = R.Vector3.new() } end
+	local function io(ty, key, state, x, y, z) return { UserInputType = ty, KeyCode = key or NOKEY, UserInputState = state or R.Enum.UserInputState.Begin, Position = R.Vector3.new(x or 0, y or 0, z or 0), Delta = R.Vector3.new() } end
 	function W.device(d)
 		uis.last = if d == "touch" then R.Enum.UserInputType.Touch elseif d == "gamepad" then R.Enum.UserInputType.Gamepad1 else R.Enum.UserInputType.Keyboard
 		uis.LastInputTypeChanged:Fire(uis.last)

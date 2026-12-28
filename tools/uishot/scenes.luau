@@ -124,6 +124,43 @@ L.workcore = function(W)
 end
 L.workrune = function(W) boot(W, { phase = "Day", players = two, stage = 2, materials = { twig = 2, rope = 1 } }) W.fire("Open", "Craft", {}) W.step(0.6) W.press("Next") W.press("Next") W.step(0.8) end
 L.workhandle = function(W) L.workbench(W) for _ = 1, 3 do W.press("Next") end W.step(0.8) end
+local papers = { name = "Sorrel Dankworth", age = "26", town = "Saltmarrow", trade = "Fishwife", purpose = "Keeping the catch fresh", issued = "11 June 311", expires = "11 June 313", number = "SM-1323", registrar = "Hester Quill", sign = "Hester Quill", hand = "round", seal = "town" }
+S.papers = papers
+function S.customer(o)
+	local c = { id = "c7", name = "Sorrel Dankworth", look = "", want = "Keeps the rain off", wantLine = "For washing day. Just the one day. I'm not greedy.", greeting = "Morning.", budget = 40, story = false, stage = "talking", tools = { "papers", "lens", "candle", "records", "bell" }, used = {}, clues = {}, tested = {}, patience = 0.8, answers = {},
+		questions = { { id = "home", text = "What's Saltmarrow like?" }, { id = "from", text = "Come far?" }, { id = "coach", text = "How did you get here?" }, { id = "tide", text = "When do the boats go out?" } } }
+	for k, v in o or {} do c[k] = v end
+	return c
+end
+local function wand(id, name, wood, core, rune, handle, tier, grade, temper, aff) return { id = id, name = name, wood = wood, core = core, rune = rune, handle = handle, length = 11, grade = grade, tier = tier, temper = temper, aff = aff, value = 30, power = 9, given = false, history = "", maker = "Jo" } end
+S.wands = { w1 = wand("w1", "The Mossy Ash", "ash", "feather", "leaf", "cord", "Decent", 52, -0.2, { care = 0.7, nature = 0.9, precision = 0.5 }), w2 = wand("w2", "The Stout Oak", "oak", "whisker", "spark", "brass", "Fine", 66, 0.5, { power = 1.6, mischief = 0.6 }), w3 = wand("w3", "The Kindly Willow", "willow", "unicorn_given", "mending", "resin", "Superb", 81, -0.9, { care = 1.8, nature = 0.6 }), w4 = wand("w4", "The Sideways Twig", "twig", "none", "none", "bare", "Dud", 14, 0.1, { mischief = 0.3, nature = 0.3 }) }
+local function counter(o, more)
+	return function(W)
+		local st = { phase = "Day", day = 9, stage = 5, players = two, customersLeft = 3, wands = S.wands, customer = S.customer(o), records = { { day = 8, name = "Odo Fenn", wand = "The Drowsy Willow", outcome = "sold" }, { day = 8, name = "Hetty Crake", outcome = "refused" }, { day = 7, name = "Silas Marl", outcome = "arrested" }, { day = 6, name = "Sorrel Dankworth", wand = "The Rain-fed Birch", outcome = "sold" } } }
+		boot(W, st)
+		W.fire("Open", "Customer", {})
+		W.step(1.2)
+		if more then more(W) end
+	end
+end
+S.counter = counter
+local said = { home = "Grey, loud and honest. I miss it already.", tide = "Morning tide, or not at all. The harbour's mud by noon." }
+local function press(name, secs) return function(W) W.click(W.find(name)) W.step(secs or 1.2) end end
+L.counter = counter({ answers = said }, function(W)
+	W.fire("Clue", { id = "lens_shortwords", channel = "lens", text = "Through the lens you can watch the words leave them and fall short, like thrown string.", private = true, finder = "Jo" })
+	W.fire("Clue", { id = "talk_x", channel = "talk", text = "They answered before you had finished asking.", private = false, finder = "Jo" })
+	W.step(3)
+end)
+L.counterfirst = counter({ tools = {} })
+L.countersay = counter({ answers = said }, function(W) W.fire("Dialogue", { speaker = "Sorrel Dankworth", text = "Morning tide, or not at all. The harbour's mud by noon.", key = "z", auto = 9 }) W.step(3) end)
+L.haggle = counter({ stage = "haggling", wandId = "w1", haggle = { offer = 48, ask = 62, patience = 0.62, beat = 2, max = 3, mood = "hold" } })
+L.lean = counter({}, function(W) W.press("Next") W.step(1.2) end)
+L.leanfeet = counter({}, function(W) W.press("Prev") W.step(1.2) end)
+L.lens, L.candle, L.bell = counter({}, press("Tool_lens")), counter({}, press("Tool_candle")), counter({}, press("Tool_bell"))
+L.papers = counter({ papers = papers, used = { papers = true }, answers = said }, press("Tool_papers"))
+L.papersnear = counter({ papers = papers, used = { papers = true }, answers = said }, function(W) press("Tool_papers")(W) press("Doc")(W) press("Doc")(W) end)
+L.ledger, L.wandbox = counter({}, press("Tool_records")), counter({ tested = { w4 = true } }, press("Offer"))
+L.guards, L.refuse = counter({}, press("Guards", 1.6)), counter({}, press("Refuse", 1.6))
 S.list = L
 function S.run(name, w, h, device)
 	local W = Stub.new({ w = w, h = h, device = device })
