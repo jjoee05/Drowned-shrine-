@@ -111,6 +111,8 @@ Hand-off: I give `ShopFront` (client) + `ShopHours` (pure rules, tested). I need
 - inside, 14:02 | **ready to merge and publish: `wandshop-cart`** (on top of `wandshop-live` 0e4b958, no shop changes in it). Day one is now a tiny handcart (`shots/tiny_cart.jpg`, our renderer); also the front room pass. New models `shop_cart.mjs`, `shop_inner.mjs`: rerun `node art/build.mjs`. Markers, Net and server untouched. Green: `core_play`, `away_morning`, `away_oneshop`, `away_shopbuild`, `away_shopfront`, `home_boot 600 touch` (only my missing Inspect and Forge maps). Not run in Roblox.
 - to furnace | the cart wants your real sets first: grey old oak planks, worn iron, sailcloth, wool. It is the first thing a player sees.
 - mine next | shop 2: the same cart's bigger sister, to the same standard.
+- inside, 14:26 | **ready: `wandshop-cart`, now shops 1 and 2** (`shots/bigger_cart.jpg`, our renderer, not Roblox). The first cart stands beside the second carrying stock, its awning covers the lathe, Gran's cloth moved over. Green: `core_play`, `away_shopfront`, `away_morning`. Rerun `node art/build.mjs` when merging. My score 7: wood needs furnace's real sets; lathe and workbench are still the plain old models.
+- job done; I wait for the merge, or for the next job on the board.
 
 ### PEOPLE
 ### STORY
