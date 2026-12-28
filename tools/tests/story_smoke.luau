@@ -8,3 +8,42 @@ for _, n in { "Util", "Names", "Wants", "Covers", "Clues", "Papers", "Dialogue",
 end
 local x = m.Papers.person(math.random, m.Covers.list[1], 5)
 print(x.name, x.papers.issued, m.Papers.today(100).text)
+-- the scenes: every beat has a scene, every scene a way in, every line fits the sheet, every speaker and mood exists
+local bad = 0
+local function fail(...)
+	bad += 1
+	print("BAD", ...)
+end
+local D = m.Dialogue
+local MOOD = {}
+for w in string.gmatch("warm jolly dry worried sad angry cold sly proud frightened gentle flat wonder", "%a+") do MOOD[w] = true end
+local function lines(id, l)
+	for _, x in l do
+		if not m.Names.speakers[x.speaker] then fail(id, "speaker", x.speaker) end
+		if x.mood and not MOOD[x.mood] then fail(id, "mood", x.mood) end
+		if #x.text > 135 then fail(id, #x.text, x.text) end
+		if x.speaker == "hollow" and string.find(string.gsub(x.text, "'s", ""), "%a'%a") then fail(id, "Hollow uses a contraction", x.text) end
+		local ids = {}
+		for _, c in x.choices or {} do
+			if ids[c.id] then fail(id, "choice twice", c.id) end
+			ids[c.id] = true
+			if #c.text > 60 then fail(id, "long choice", c.text) end
+			lines(id, c.reply or {})
+		end
+	end
+end
+local used, ids = { ambrose_buys = true, apology = true }, {}
+for _, b in D.beats do
+	if ids[b.id] then fail("beat twice", b.id) end
+	ids[b.id], used[b.scene] = true, true
+	if not D.scenes[b.scene] then fail("no scene", b.scene) end
+end
+for id, l in D.scenes do
+	if not used[id] then fail("nobody plays", id) end
+	lines(id, l)
+end
+if bad > 0 then
+	print("story_smoke FAILED", bad)
+	require("@lune/process").exit(1)
+end
+print("story_smoke OK")
