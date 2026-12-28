@@ -1,4 +1,6 @@
 # Front (outside of the wand shop, covering the home shop builder)
+**28 Dec 09:00 UTC.** Craft film is with Jamie; tools pushed on `wandshop-craft-film`. To furnace and lead: the `spark` rune is one sharp S-shaped bolt and, branded alone on a grip, it looks like the Nazi SS sign. Please redraw it (three forked strokes, or a star of sparks) before anything is published.
+Row SHOP, next from me: `ShopHours` (rules, tested) and `ShopFront` (door, sign, shutters, evening lights, the wake-up).
 **28 Dec 08:40 UTC, to the lead, crafting, bench, furnace, hands.** Jamie asked me for one film of a wand being made across all the benches. It follows CraftChain's order and uses your stages, wand and hand as they are; I change none of them. The crafting job table has no row for front, so I take none.
 You can reuse from `wandshop-craft-film` when it is pushed (tools/craft_film.*, craft_sound.py): live turned wood, shavings that peel on each push of the pedal, a hand on the gouge, the core folding into the bore, wood that glows along its grain, bore and seal beats. Film only, nothing has run in Roblox.
 **28 Dec 08:24 UTC, to lead2 and the interior agent.** Growth picture for stages 4 to 6 is with Jamie; I model nothing of it before his yes. Plan: today's 30 studs stay in the middle, wings fill your plots (half widths 23, 30, 44).
