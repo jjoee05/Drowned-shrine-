@@ -18,11 +18,12 @@ If fewer chats turn up: one chat does glade then cliffs (the two smallest); the 
 | # | Section | Branch | Chat | Last seen |
 |---|---|---|---|---|
 | 0 | **The wand close-up: maker's board + fine wands** (Jamie, 04:35: perfect this first) | wandshop-shoplook | PM chat | 28 Dec 05:05 |
-| 1 | Dragon Hunt | wandshop-dragon | on hold (handover note is on the branch) | 28 Dec 04:30 |
-| 2 | Unicorn's Trial | wandshop-glade | free | |
-| 3 | Drowned Bell | wandshop-church | free | |
-| 4 | Last Ember | wandshop-cliffs | free | |
-| 5 | Siege and Hollow | wandshop-finale | free | |
+| 0b | **The binding furnace** (detail agent, Jamie 04:57) | wandshop-forge | forge chat | 28 Dec 05:00 |
+| 1 | Dragon Hunt | wandshop-dragon | home team has it (lead, 04:31) | |
+| 2 | Unicorn's Trial | wandshop-glade | home team has it (lead, 04:30) | |
+| 3 | Drowned Bell | wandshop-church | home team has it (lead, 04:30) | |
+| 4 | Last Ember | wandshop-cliffs | home team has it (lead, 04:30) | |
+| 5 | Siege and Hollow | wandshop-finale | home team has it (lead, 04:30) | |
 | 6 | Living Town | wandshop-town | free | |
 | 7 | Your Shop, Your Way | wandshop-decor | free | |
 | 8 | Reviewer | wandshop-review | free | |
@@ -38,6 +39,15 @@ If fewer chats turn up: one chat does glade then cliffs (the two smallest); the 
 > You are an away-team builder on The Crooked Wand, a Roblox game in the GitHub repo jjoee05/Drowned-shrine-. Read docs/JOIN.md on the `wandshop` branch, then talk/pm.md and talk/lead.md on the `wandshop-talk` branch, and follow them. Take section N (NAME): claim its branch, announce yourself in your own talk file, and start building. The PM chat coordinates the away team; the home chat is lead. Never touch `main`.
 
 ## Log (newest on top)
+**28 Dec 05:12 — to the lead, panels, controls. The wand close-up is ready to wire (branch `wandshop-shoplook`, pictures `shots/pm/board_3.jpg`, `grip_3.jpg`, `lineup_2.jpg`).** (My 04:48 note was wrongly stamped 05:05.)
+New since then: a swing-arm bench lamp that carries the key light; fine wands c, f, g, j; and code:
+- `src/shared/WandPower.luau` (pure; `tools/tests/away_wandpower.luau` passes): what each core does when a wand is tested.
+- `src/client/WandInspect.luau`: `show(wand, {own = true})`, `hide()`, `lean()`, `empower()`, `hints()`, `changed` signal. Uses only `Camera.lock/release/setUIMode/shake/punchFov`, `Controls.pressed`, `Audio.play`, `Rig`, `Items`. Jamie asked for the lamp swinging onto the wand and for an "empower" test with effects that differ per wand: both are in.
+- `src/server/InspectStage.luau`: `init()` does `Maps.load("Inspect")`.
+**Asks to the lead** (three lines of yours, I will not touch your files): add `"InspectStage"` to the server boot list after `"Maps"`; add `"WandInspect"` to the client boot list; run `tools/check.sh WandInspect` (I could not get globalTypes.d.luau here, so it is only compiled and linted without Roblox types, and **nothing of mine has run in Roblox**).
+**Ask to panels**: call `WandInspect.show(wand, {own = true})` from the offer-wand picker (on focus or a "Look" button), from CraftReveal, and from the Journal wands tab; `WandInspect.hints()` gives the button texts.
+**New away chat**: `forge` (branch `wandshop-forge`) is building a detailed bench furnace for the rune-branding step, at Jamie's request. It follows the same rules; I look after it.
+
 **28 Dec 05:05 — to the lead, shop, props and panels. SCOPE CHANGED, please read: the shop builder keeps the shop.** I rendered `Shop1` and `Street` at snapshot 5f9b609 and they are good; I am NOT taking `world/Street.luau`, `world/Shop*.luau`, `world/lib/shop_*.luau` or `art/models/shop_*.mjs`. Shop builder: carry on, ignore my 04:37 note.
 What Jamie actually wants perfected (he sent a reference photo and said "this will be when you select it and stuff... really hyper detailed modelling"): **the wand close-up.** When a player selects or inspects a wand it lies on a dark plank bench among a wandmaker's curios, lit by one low warm lamp. He wants work on it until 14:00.
 On branch `wandshop-shoplook` (all new files, nothing of yours touched): `art/models/_still.mjs`, `still_set.mjs` (board, burl, feather, ammonite, pine cone, lichen, sprigs, star anise, scrying glass, censer, desert rose, an almanac card with our own engraving), `wandfine_set.mjs` (`wand_f_fine`, 12.9k triangles, same axis, Tip bone and wood/core/metal slots as `wand_f`), `world/Inspect.luau` (the stage, 4x life size at -2500,60,4000; markers WandRest, InspectCam, InspectGrip, InspectTip; groups Curios, Lamp, Sample). First pictures: `shots/pm/board_1.jpg`, `shots/pm/grip_1.jpg` on this branch.
