@@ -1,261 +1,231 @@
 --!nonstrict
--- The unicorn's glade as you see and feel it: the score of hoofprints you walk by, empty hands, hoofbeats that may be missing, light on the water that may be missing, the hand and the nose. Owner: missions (glade).
-local Still = require("./_wood_still")
-local V3, FLAT = Vector3.new, Vector3.new(1, 0, 1)
-local MOON, TAR, WARM = Color3.fromHex("#dfe9ff"), Color3.fromHex("#4a3b2a"), Color3.fromHex("#ffe2b0")
+-- The Unicorn, the part you see and feel. Owner: night. Rules and truth: server/Missions/glade. Aiming and pressing: Missions/_point.
+--   a light that drops from your wand and settles in the grass, and the grass lit round it · wire that only shows when light is on it · its own light, brighter the more it trusts you · your breath, held
+local Point = require("./_point")
+local V3, CF, FLAT = Vector3.new, CFrame.new, Vector3.new(1, 0, 1)
+local MOON, WIRE = Color3.fromHex("#dfe8ff"), Color3.fromHex("#c9d2d8")
 return function(C)
 	local Draw = C.Draw
-	local T = C.Ui and C.Ui.Theme
-	Still.gutter(C)
-	local centre, uni = nil, nil
-	local walkers = {} -- actors with hooves: { a, last, run }
-	local function hooves(a) if a then walkers[a] = walkers[a] or { last = a.Position, run = 0 } end end
-	C:on("gl_begin", function(d)
-		centre, uni = d.centre, d.actor
-		hooves(uni)
-	end)
-	C:on("gl_calm", function(d) C:hold(if d.on then "none" else nil) end)
-
-	-- ── the score: two rows of prints running to a line. Top: what it's about to do. Bottom: what you did ──
-	local score, strip, mine = nil, nil, {}
-	local W, AHEAD, BEHIND = 760, 3.4, 2.6
-	local function X(t, now) return 40 + (t - now + BEHIND) / (AHEAD + BEHIND) * (W - 80) end
-	local function closeStrip()
-		if strip then strip.f:Destroy() strip = nil end
-	end
-	C:keep(closeStrip)
-	local function openStrip()
-		if strip or not T then return end
-		local s = C.Ui.stage()
-		local f = T.box(s, UDim.new(0.5, 0), UDim.new(1, -210), W, 150, { anchor = { 0.5, 1 }, name = "Hoofprints" })
-		local page = T.parchment(f, 0, 0, W, 150, { tone = "old", seed = 31 })
-		T.text(page, "It", 14, 26, 60, 40, { font = T.F.hand, size = 32, color = T.C.ink, v = "m" })
-		T.text(page, "You", 14, 86, 60, 40, { font = T.F.hand, size = 32, color = T.C.ink, v = "m" })
-		local x = X(0, 0)
-		T.line(f, x, 14, x, 136, 5, T.C.wax, { round = true, z = 9 })
-		strip = { f = f, prints = {}, word = T.text(f, "", 0, -46, W, 40, { font = T.F.hand, size = 34, color = T.C.paperLight, align = "c", v = "m", z = 9 }) }
-		for i = 1, 40 do
-			local p = T.box(f, 0, 0, 15, 21, { anchor = { 0.5, 0.5 }, corner = 0.5, color = T.C.ink, z = 7 })
-			p.Visible = false
-			strip.prints[i] = p
+	local uni, pool, water = nil, nil, 0
+	local lights, wires = {}, {}
+	local phase = "lead"
+	local P
+	P = Point(C, { reach = 60, wide = 3, pick = function(t)
+		if t.kind == "hair" then return 3 end
+		return true
+	end, ground = function(eye, look)
+		if phase ~= "lead" or look.Y > 0.15 then return nil end
+		local hit = Draw.ray(eye, look * 66)
+		if hit then return (hit.Position - eye).Magnitude > 2 and hit.Position or nil end
+		for i = 2, 32 do -- nothing straight ahead: feel for the ground along the way
+			local at = eye + look * i * 2
+			local g = Draw.ground(at, 6, 12)
+			if g.Y > at.Y then return g end
 		end
-	end
-	C:on("gl_score", function(d)
-		score = if #d.segs > 0 then d.segs else nil
-		if not score then closeStrip() end
-	end)
-	local function on(t) -- is it walking at that moment?
-		local r = false
-		for _, s in score or {} do if s.t <= t then r = s.on end end
-		return r
-	end
-	local stepT, was, myLast = 0, nil, nil
-	C:frame(function(dt, now)
-		if not score then return end
-		openStrip()
-		local me = C:me()
-		local going = false
-		if me then
-			going = myLast ~= nil and ((me.Position - myLast) * FLAT).Magnitude / math.max(dt, 1e-3) > 2.2
-			myLast = me.Position
+		return nil
+	end, feel = function(t, own, color, at)
+		if t and t.kind == "wire" then
+			C:fx("castHit", CF(at), { color = color, power = 0.2 })
+			C:sound("rope", at, { pitch = 1.5 })
+			local w = wires[t.id]
+			if w then w.ring = 1 end
+			if own then C:rumble(0.4, 0.5, 0.09) end
+		elseif not t then
+			C:fx("sparkle", CF(at + V3(0, 0.4, 0)), { small = true, color = color })
+			C:sound("wisp", at, { pitch = 1.3, vol = 0.6 })
+			if own then C:rumble(0.12, 0.3, 0.06) end
 		end
-		stepT += dt
-		if stepT > 0.3 then
-			stepT = 0
-			table.insert(mine, { t = now, on = going })
-			while mine[1] and mine[1].t < now - BEHIND do table.remove(mine, 1) end
-		end
-		local s = on(now)
-		if was ~= nil and s ~= was then C:rumble(0.12, 0.28, if s then 0.07 else 0.14) end
-		was = s
-		if not strip then return end
-		local n = 0
-		local function put(x, y, good, wide)
-			n += 1
-			local p = strip.prints[n]
-			if not p then return end
-			p.Visible = true
-			p.Position = UDim2.fromOffset(x, y)
-			p.Size = UDim2.fromOffset(if wide then 9 else 15, if wide then 9 else 21)
-			p.BackgroundColor3 = if good == nil then T.C.ink elseif good then T.C.good else T.C.bad
-		end
-		local g = 0.3
-		for i = math.ceil((now - BEHIND) / g), math.floor((now + AHEAD) / g) do
-			local t = i * g
-			put(X(t, now), 46 + (if i % 2 == 0 then 8 else -8), nil, not on(t))
-		end
-		for i, m in mine do put(X(m.t, now), 106 + (if i % 2 == 0 then 8 else -8), m.on == on(m.t), not m.on) end
-		for i = n + 1, #strip.prints do strip.prints[i].Visible = false end
-		local soon = on(now + 0.7)
-		local word = if soon ~= s then (if soon then "it's lifting a foot…" else "it's slowing…") else (if s then "walk" else "stand still")
-		if strip.word.Text ~= word then strip.word.Text = word end
-	end)
-
-	-- ── hooves, and the light it leaves on the water ──
-	local pair, lights = nil, {}
-	local function dark()
-		for _, l in lights do for _, p in l do Draw.free(p) end end
-		table.clear(lights)
-	end
-	C:keep(dark)
-	C:on("gl_two", function(d)
-		pair = d
-		hooves(d.real)
-		hooves(d.wrong)
-		dark()
-		for i, a in { d.real, d.wrong } do
-			if a and not a:GetAttribute("Absent") then
-				lights[a] = {}
-				for k = 1, 5 do lights[a][k] = Draw.stroke(Vector3.zero, V3(1, 0, 0), 0.2, MOON, { trans = 0.35 }) end
+	end })
+	C:on("un_begin", function(d)
+		uni, pool = d.actor, d.pool
+		if not C.beam then -- the one place where the moon gets through
+			C.beam = true
+			local high = d.moon + V3(12, 58, 10)
+			local p = C:part({ Size = V3(0.2, 0.2, 0.2), Transparency = 1, CFrame = CFrame.lookAt(high, d.moon) })
+			local s = Instance.new("SpotLight")
+			s.Face, s.Angle, s.Range, s.Color, s.Brightness, s.Shadows = Enum.NormalId.Front, 34, 60, Color3.fromHex("#bccdff"), 5, not C.small
+			s.Parent = p
+			local clear = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0.94), NumberSequenceKeypoint.new(0.75, 0.93), NumberSequenceKeypoint.new(1, 1) })
+			for i = 1, if C.small then 2 else 4 do
+				local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+				a0.Parent, a1.Parent = p, p
+				local off = V3(math.cos(i * 1.9) * 2.6, 0, math.sin(i * 1.9) * 2.6)
+				a0.WorldPosition, a1.WorldPosition = high + off * 0.4, d.moon + off
+				local b = Instance.new("Beam")
+				b.Attachment0, b.Attachment1, b.Width0, b.Width1, b.Segments, b.FaceCamera = a0, a1, 4, 10, 1, true
+				b.LightEmission, b.LightInfluence, b.Color, b.Transparency = 0.6, 0, ColorSequence.new(Color3.fromHex("#b9caff")), clear
+				b.Parent = p
 			end
 		end
-		C:sound("amb_hush", nil, { vol = 0.4, fade = 0.5 })
+		if not C.late then C:after(1.2, function() C:hint("Cast", "Put a light on the grass near it") end) end
 	end)
-	C:on("gl_twoEnd", function()
-		pair = nil
-		dark()
+	-- ── lights on the ground ──
+	local function put(id, d)
+		local core = C:part({ Size = V3(0.34, 0.34, 0.34), Shape = Enum.PartType.Ball, Material = Enum.Material.Neon, Color = Draw.color(d.color):Lerp(MOON, 0.55) })
+		local l = Instance.new("PointLight")
+		l.Color, l.Range, l.Brightness, l.Shadows = Draw.color(d.color):Lerp(MOON, 0.3), 17, 0, false
+		l.Parent = core
+		lights[id] = { core = core, l = l, from = d.at, t0 = d.t0, till = d.till, dir = d.dir, float = d.float, k = 0, seed = math.random() * 6 }
+	end
+	C:on("un_light", function(d) put(d.id, d) end)
+	C:on("un_off", function(d)
+		local q = lights[d.id]
+		if not q then return end
+		q.off = true
+		if d.eaten and uni then -- it goes into the unicorn, a mote at a time
+			q.eaten = true
+			C:fx("magicTrail", CF(q.core.Position), { color = "#dfe8ff", to = uni.Position + V3(0, 6, 0), time = 0.5 })
+			C:fx("sparkle", CF(uni.Position + V3(0, 7, 0)), { size = 1.2, color = "#dfe8ff" })
+		end
 	end)
 	C:frame(function(dt, t)
-		for a, w in walkers do
-			if not a.Parent then
-				walkers[a] = nil
+		for id, q in lights do
+			q.k += ((if q.off then 0 else 1) - q.k) * math.min(1, dt * (if q.off then 5 else 7))
+			if q.off and q.k < 0.03 then
+				q.core:Destroy()
+				lights[id] = nil
 				continue
 			end
-			local step = ((a.Position - w.last) * FLAT).Magnitude
-			w.last = a.Position
-			if step > 20 then continue end
-			w.run += step
-			if w.run > (if step / math.max(dt, 1e-3) > 14 then 5 else 2.6) then
-				w.run = 0
-				if not a:GetAttribute("Quiet") then
-					C:sound("hoof", a.Position, { vol = 0.75, rolloff = 75, pitch = 1.1 })
-					C:fx("sparkle", CFrame.new(a.Position + V3(0, 0.2, 0)), { small = true, color = "#dfe9ff" })
-				end
-			end
-		end
-		if pair and centre then
-			for a, l in lights do
-				if a.Parent then
-					local v = (centre - a.Position) * FLAT
-					local dir = if v.Magnitude > 0.1 then v.Unit else Vector3.xAxis
-					local side = V3(-dir.Z, 0, dir.X)
-					for k, p in l do -- a white shape, upside down and in pieces, as still water does it
-						local at = V3(a.Position.X, centre.Y + 0.05, a.Position.Z) + dir * (6 + k * 2.1) + side * math.sin(t * 1.3 + k * 1.7) * 0.35
-						local wide = (2.6 - k * 0.38) * (0.85 + 0.15 * math.sin(t * 2.1 + k))
-						Draw.setStroke(p, at - side * wide, at + side * wide, 0.16)
-					end
-				end
-			end
+			local at = q.from
+			if q.float > 0 then at = Draw.ground(q.from + q.dir * q.float * math.clamp((t - q.t0) / 5, 0, 1) + V3(0, 3, 0), 4, 20) end
+			if q.eaten and uni then at = at:Lerp(uni.Position + V3(0, 6, 0), 1 - q.k) end
+			q.core.CFrame = CF(at + V3(0, 0.55 + 0.16 * math.sin(t * 2.4 + q.seed), 0))
+			local left = q.till - t
+			local dim = if left < 3 then 0.45 + 0.55 * math.abs(math.sin(t * 7)) else 1 -- about to go out
+			q.l.Brightness = 2.3 * q.k * dim
+			q.core.Size = V3(0.34, 0.34, 0.34) * math.max(0.05, q.k)
 		end
 	end)
-
-	-- ── bushes with boots ──
-	local bushes = {}
-	C:on("gl_bush", function(d)
-		if not d.actor then return end
-		bushes[d.actor] = if d.gone then nil else d.actor.Position
-		if d.gone then C:rumble(0.3, 0.2, 0.12) end
-	end)
-	C:every(0.55, function()
-		for a, last in bushes do
-			if not a.Parent then bushes[a] = nil elseif (a.Position - last).Magnitude > 0.5 then
-				bushes[a] = a.Position
-				C:fx("leafburst", CFrame.new(a.Position + V3(0, 1, 0)), { small = true })
-			end
+	-- ── wire: a peg, a loop, a glint. Only seen where there is light on it ──
+	local function drawWire(w)
+		if w.s then return end
+		w.s = {}
+		local n, r = 10, 0.62
+		for i = 1, n do
+			local a, b = (i - 1) / n * 2 * math.pi, i / n * 2 * math.pi
+			local c = w.at + V3(0, 0.85, 0)
+			local x = V3(math.cos(w.turn), 0, math.sin(w.turn))
+			table.insert(w.s, Draw.stroke(c + x * math.cos(a) * r + V3(0, math.sin(a) * r, 0), c + x * math.cos(b) * r + V3(0, math.sin(b) * r, 0), 0.035, WIRE, { mat = "Metal", trans = 1 }))
 		end
-	end)
-	-- the net: tarred string over its back
-	local net = nil
-	local function dropNet()
-		for _, p in net and net.s or {} do Draw.free(p) end
-		net = nil
+		table.insert(w.s, Draw.stroke(w.at + V3(0, 0.25, 0), w.at + V3(math.cos(w.turn) * 1.7, 0.02, math.sin(w.turn) * 1.7), 0.035, WIRE, { mat = "Metal", trans = 1 }))
+		w.peg = Draw.stroke(w.at + V3(math.cos(w.turn) * 1.7, -0.2, math.sin(w.turn) * 1.7), w.at + V3(math.cos(w.turn) * 1.85, 0.7, math.sin(w.turn) * 1.85), 0.16, Color3.fromHex("#5b4633"), { mat = "Wood" })
 	end
-	C:keep(dropNet)
-	C:on("gl_net", function(d)
-		if not d.on then
-			dropNet()
+	local function dropWire(w)
+		for _, s in w.s or {} do Draw.free(s) end
+		if w.peg then Draw.free(w.peg) end
+		w.s, w.peg = nil, nil
+	end
+	C:keep(function() for _, w in wires do dropWire(w) end end)
+	C:on("un_wire", function(d)
+		local w = wires[d.id]
+		if d.how == "snapped" then
+			if w then
+				C:sound("rope_snap", w.at, { pitch = 1.3 })
+				C:fx("sparkle", CF(w.at + V3(0, 0.8, 0)), { small = true })
+				dropWire(w)
+				wires[d.id] = nil
+			end
 			return
 		end
-		if net or not d.actor then return end
-		net = { a = d.actor, s = {} }
-		for i = 1, 14 do net.s[i] = Draw.stroke(Vector3.zero, V3(0, 1, 0), 0.09, TAR, { mat = "Fabric" }) end
-		C:shake(0.2, 0.3)
-		C:rumble(0.6, 0.3, 0.25)
-	end)
-	C:frame(function(_, t)
-		if not net or not net.a.Parent then return end
-		local cf = net.a.CFrame
-		for i = 1, 7 do -- ribs over the back, ropes along it
-			local z = -3.6 + i * 0.95
-			local j = math.sin(t * 9 + i) * 0.12
-			Draw.setStroke(net.s[i], (cf * CFrame.new(-2.4, 1.2, z)).Position, (cf * CFrame.new(0.2 + j, 6.7, z + j)).Position, 0.09)
-			Draw.setStroke(net.s[7 + i], (cf * CFrame.new(0.2 + j, 6.7, z + j)).Position, (cf * CFrame.new(2.4, 1.2, z + 0.4)).Position, 0.09)
+		if not w then
+			w = { at = d.at, turn = #d.id * 1.7 + d.at.X, ring = 0, show = 0 }
+			wires[d.id] = w
+			drawWire(w)
+		end
+		if d.how == "shown" then w.known = true end
+		if d.how == "caught" then
+			w.known, w.caught = true, true
+			C:shake(0.2, 0.3)
+			C:rumble(0.8, 0.4, 0.25)
+			C:hint("Cast", "Snap the wire at its leg")
+			C:sound("chain", w.at, { pitch = 1.2 })
 		end
 	end)
-
-	-- ── your hand, its nose ──
-	local hand, grab, ringS, glow = nil, nil, {}, 0
-	local function off()
-		hand = nil
-		if grab then grab() grab = nil end
-		for _, p in ringS do Draw.free(p) end
-		table.clear(ringS)
+	C:frame(function(dt, t)
+		local eye = C:eye()
+		for _, w in wires do
+			w.ring = math.max(0, w.ring - dt * 3)
+			local lit = if w.known then 1 else 0
+			for _, q in lights do lit = math.max(lit, q.k * math.clamp(1.7 - (q.core.Position - w.at).Magnitude / 9, 0, 1)) end
+			lit = math.max(lit, math.clamp(1.4 - (eye - w.at).Magnitude / 16, 0, 0.75))
+			w.show += (lit - w.show) * math.min(1, dt * 5)
+			local glint = 0.12 * math.max(0, math.sin(t * 1.9 + w.turn)) ^ 8 -- now and then the moon finds it
+			local tr = 1 - math.clamp(w.show * (0.8 + 0.2 * math.sin(t * 6)) + glint + w.ring, 0, 1)
+			for _, s in w.s or {} do s.Transparency = tr end
+			if w.caught and t > (w.jerk or 0) then
+				w.jerk = t + 0.8
+				C:sound("chain", w.at, { pitch = 1.4, vol = 0.5 })
+			end
+		end
+	end)
+	-- ── how it feels about you ──
+	local wary = 0
+	C:on("un_wary", function(d)
+		wary = C:now() + d.time
+		C:sound("sting_name", nil, { vol = 0.25, pitch = 1.3 })
+		C:rumble(0.5, 0, 0.12)
+		C:hint("Move", "Stand still")
+	end)
+	local function calm()
+		wary = 0
 		C:hint(nil)
 	end
-	C:keep(off)
-	C:on("gl_hand", function(d)
-		if d.off then
-			off()
-			return
-		elseif d.at then
-			off()
-			hand = { t0 = d.t0, at = d.at, side = d.side, k = 0, ok = false }
-			C:gesture("reach", 0.7)
-			C:hint("Cast", "Hold out your hand, and follow its nose")
-			for i = 1, 12 do ringS[i] = Draw.stroke(Vector3.zero, V3(0, 1, 0), 0.05, MOON, { trans = 0.2 }) end
-			grab = C:grab({ "Cast" }, function(_, down)
-				if hand then hand.down = down end
-				C:send("hand", { on = down })
-			end)
-		elseif hand then
-			hand.k, hand.ok = d.k, d.ok
-		end
+	C:on("un_calm", calm)
+	C:on("un_bolt", function(d)
+		calm()
+		C:shake(0.15, 0.3)
+		C:fx("leafburst", CF(uni and uni.Position or d.from), { size = 1.2 })
 	end)
-	local tickT = 0
-	C:frame(function(dt, now)
-		if not hand then return end
-		local t = now - hand.t0
-		local nose = hand.at + hand.side * (0.75 * math.sin(t * 1.15)) + V3(0, 0.42 * math.sin(t * 1.9 + 1), 0) -- the server judges by the same line
-		glow += ((if hand.ok then 1 else 0) - glow) * math.min(1, dt * 7)
-		local r = 0.5 - 0.22 * glow
-		local out = (nose - C:eye())
-		local fwd = if out.Magnitude > 0.1 then out.Unit else Vector3.zAxis
-		local right = fwd:Cross(Vector3.yAxis).Unit
-		local up = right:Cross(fwd)
-		local n = #ringS
-		for i, p in ringS do -- closes round the nose, and lights up as far as you've got
-			local a, b = (i - 1) / n * 2 * math.pi, i / n * 2 * math.pi
-			Draw.setStroke(p, nose + (right * math.sin(a) + up * math.cos(a)) * r, nose + (right * math.sin(b) + up * math.cos(b)) * r, 0.03 + 0.03 * glow)
-			p.Color = if i / n <= hand.k + 0.01 then WARM else MOON
+	local lamp = C:part({ Size = V3(0.1, 0.1, 0.1), Transparency = 1 })
+	local glow = Instance.new("PointLight")
+	glow.Color, glow.Range, glow.Brightness, glow.Shadows = MOON, 16, 0, false
+	glow.Parent = lamp
+	local beat = 0
+	C:frame(function(_, t)
+		if not uni or not uni.Parent then
+			glow.Brightness = 0
+			return
 		end
-		tickT -= dt
-		if tickT <= 0 then
-			tickT = 0.9
-			if hand.ok then
-				C:rumble(0.16, 0.05, 0.3) -- it breathes into your palm
-				C:fx("mist", CFrame.new(nose), { small = true, size = 0.3 })
+		local tr = uni:GetAttribute("Trust") or 0
+		lamp.CFrame = CF(uni.Position + V3(0, 6.5, 0))
+		glow.Range = 13 + 9 * tr + 8 * water
+		glow.Brightness = (if t < wary then 0.5 else 0.8 + 1.4 * tr) * (0.9 + 0.1 * math.sin(t * 1.6)) + water
+		if (t < wary or phase == "still") and t > beat then -- your own heart, while you hold your breath
+			local d = (uni.Position - C:eye()).Magnitude
+			if d < 30 then
+				beat = t + (if phase == "still" then 0.75 + d / 40 else 0.5)
+				C:sound("bench_thump", nil, { vol = 0.4, pitch = 0.6 })
+				C:rumble(0.16, 0, 0.07)
 			end
 		end
 	end)
-	C:on("gl_given", function(d)
-		C:rumble(0.3, 0.5, 0.5)
-		C:sound("unicorn_chime", nil, { vol = 0.9 })
-		for i = 1, 8 do C:after(i * 0.12, function() C:fx("sparkle", CFrame.new(d.at + V3(math.sin(i * 0.8) * i, 0.4, math.cos(i * 0.8) * i)), { color = "#dfe9ff" }) end) end
+	-- ── the pool wakes up ──
+	C:on("un_water", function(d)
+		phase = "still"
+		C:hint("Move", "Stand still")
+		C:after(5, function() C:hint(nil) end)
+		local p = C:part({ Size = V3(0.1, 0.1, 0.1), Transparency = 1, CFrame = CF(d.pool + V3(0, 3, 0)) })
+		local l = Instance.new("PointLight")
+		l.Color, l.Range, l.Brightness, l.Shadows = MOON, 46, 0, false
+		l.Parent = p
+		C:frame(function(dt, t)
+			water = math.min(1, water + dt / 2.5)
+			l.Brightness = 2.2 * water * (0.88 + 0.12 * math.sin(t * 0.9))
+		end)
+		local a = 0
+		C:every(0.7, function() -- rings run out over the water, and light with them
+			a += 2.4
+			C:fx("ringPulse", CF(V3(d.at.X, d.pool.Y + 0.15, d.at.Z) + V3(math.cos(a) * 2, 0, math.sin(a) * 2)), { color = "#dfe8ff", size = 2 })
+			C:fx("mist", CF(d.pool + V3(math.cos(a) * 11, 0.4, math.sin(a) * 9)), { size = 1.4 })
+		end)
 	end)
-	C:on("gl_taken", function(d)
-		C:shake(0.5, 0.5)
-		C:rumble(0.9, 0.6, 0.4)
-		C:fx("ghost", CFrame.new(d.at + V3(0, 4, 0)), {})
-		C:sound("sting_wrong", nil, { vol = 0.7 })
+	C:on("un_gift", function(d)
+		phase = "gift"
+		C:hint(nil)
+		C:rumble(0.3, 0.2, 0.5)
+		C:fx("heal", CF(d.at), { color = "#dfe8ff" })
+		C:sound("unicorn_chime", d.at, { pitch = 0.8 })
+		C:after(1, function() if #P.held == 0 then C:hint("Cast", "Take it") end end)
 	end)
+	P.lifted = function(_, own) if own then C:hint(nil) end end
 end
