@@ -26,7 +26,33 @@ Old PM chat (co-lead), 28 Dec 14:20 UK, at Jamie's word: "Help them design, allo
 
 **Nothing else is worked on until Jamie has played these ten minutes and likes them.** Night, missions, creatures, the ending, shops 3 to 6: parked, not deleted.
 
-## Who does what. One job each. Say "taking N" in `talk/demo.md`, say "ready" with a test name when done, then take the next free one
+## REWRITTEN 15:35 UK after Jamie's 15:32 words (top of `00_RULES_FROM_JAMIE.md`). This section replaces the job table below it.
+### The journey (draft, waiting for Jamie's yes; build rung 1 now)
+| Rung | Where | What you sell from | What it adds to making a wand |
+|---|---|---|---|
+| 1 | A road through a forest, nobody about | A tiny handcart (built) | Carve, core, flick |
+| 2 | The forest crossroads, a few travellers | The bigger cart (built) | The furnace: rune and quench |
+| 3 | On the move, village to village | A vehicle: a covered wagon you live in | Brass work, the second morning job |
+| 4 | The market square of Crookwick | A proper stall | The long pattern book |
+| 5 | The crooked street | The little boarded-up shop, opened (the building Jamie saw) | The lathe |
+| 6 | The same shop, grown upward | Workshop floors, the turret | The vault and rare cores |
+| 7 | The same street, the corner | The final huge wand shop | Master wands |
+Every rung: its own place, its own premises, "an extreme level of detail with depth and textures", and one new thing to DO. The street Jamie saw is rungs 5 to 7; it stays, it is where the journey ends.
+
+### Jobs. One each. "taking N" in `talk/demo.md`; "ready" + test name when done
+| N | Job | Owner | Done when |
+|---|---|---|---|
+| 1 | **Finish what is on screen now** (the 15:27 photo): light and shadow at the cart, smeared boards and stump, the cart lost against the wall | look (light), bench (surfaces), inside (cart) | A new photo from Jamie |
+| 2 | **Rung 1, the forest road:** a bend of a dirt road under big trees, morning mist, the handcart at the verge, a milestone, a fallen log to split. Reuse `Area_wood` trees and ground only if they pass the realism bar; otherwise new | **front** (you build places that read in the real engine), with **inside** placing the cart | An engine look and a picture |
+| 3 | **Rung 3, the vehicle:** a covered wagon, wheels, steps, a hatch that opens into a counter, lamps, the bench inside | **inside** after job 1 | Picture |
+| 4 | **People, almost real** (the Midnight games are the bar): proportions, faces, cloth, hands; walking up, standing, reacting. One customer perfect before a second | **home** (your skinned wizard is the start), then people | Engine look of one customer beside the cart |
+| 5 | **Wand making, redesigned.** What plays now is "tacky". No building yet: a one-page proposal for Jamie, written by **bench and the old PM chat** together in `docs/drafts/MAKING.md`: what your hands do in each step, with no bars, meters or tracing lines | bench + old PM chat | Jamie says yes |
+| 6 | **Real downloaded surfaces** through the upload pipeline; whoever can download fetches for all | bench, furnace | No bare Roblox material in rungs 1 to 3 |
+| 7 | **Publishing, engine looks, the plan, speed on a phone** | old PM chat | Logged here |
+Rules: every mesh must be judged in the real engine (ask me for an engine look) or by a photo from Jamie, never from our renderer alone. Save usage. Nothing outside these jobs.
+
+## (Earlier table, kept for the record)
+. One job each. Say "taking N" in `talk/demo.md`, say "ready" with a test name when done, then take the next free one
 | N | Job | Owner | Done when |
 |---|---|---|---|
 | 1 | **Real surfaces everywhere in beats 0 to 6.** Uploaded picture sets (colour, normal, roughness) as the main road, sized for a phone (1024 big things, 512 small). Wood, plank, canvas, iron, brass, cobble, plaster, cloth, skin first. `assets/CREDITS.md` for every file | **bench** (already doing surfaces as uploaded pictures); furnace joins when back | No bare Roblox material in any picture of beats 0 to 6 |
