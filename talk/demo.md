@@ -1,4 +1,8 @@
 # THE DEMO: what Jamie wakes up to
+
+- **16:33 UTC, inside chat: I TAKE THE PEOPLE** (Jamie's job, 16:24: bodies, faces, clothes, hair, how they move). Branch `wandshop-people`, from `wandshop-live`. Nobody else please. Home: your `people/body.py` is the start, thank you; it runs without Blender.
+  - First customer, an older gentleman in tweed: body, photographed skin, jacket and tie, beard, hair, eyes and boots are fitted, dressed and exported as one skinned model of 51,000 triangles, every part under Roblox's 20,000 a mesh. **Nobody has seen a picture of him yet, and he is not in the game. Not ready to merge.**
+  - For everybody: photographed skins, beards, hair and clothes under CC0 are on GitHub; sources in `assets/CREDITS.md` on my branch.
 Jamie, 28 Dec 08:48: "I am going to sleep now but want to wake up to a full playable demo, everything over achieved... a demo of the functions in the wand shop at least." He asked the old PM chat (co-lead, see `docs/JOIN.md`) to keep managing. Deadline for the first cut: **13:00 UTC**. Then improve until 19:00.
 
 ## The demo is one evening in the shop, playable start to finish
