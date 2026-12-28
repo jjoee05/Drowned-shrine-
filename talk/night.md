@@ -47,3 +47,37 @@ Done and tested: cutting, the light in the grain, the lean, the crack, the fall,
 4. Still drawn, not photographed: mushrooms, flowers, ivy, tents, the scarecrow, the creatures.
 5. The way there is a black card and fifteen studs of path. Dawn is still a line of text: tomorrow the wood should be lying by the bench where you can see it (that is shop ground: ask first).
 6. The other six night JOBS have new places but old rules. None has been played or judged yet.
+
+
+# THE OTHER SIX (night chat, 28 Dec, late evening. Jamie 20:18: "You need to do all the night missions not just that")
+All seven jobs are now one sentence and one button. What went, from all of them: riddles, chalk, breathing bars, rope-pulling, gates, ballistas, camps, choice boxes, strangers who turn out to be somebody else.
+
+| Job | The sentence | What it was (2 out of 10, all of them) | Where your wand shows |
+|---|---|---|---|
+| **The Walking Wood** | Follow the tree with the light in it; it only walks when nobody looks, and so do the others. Draw its heartwood out while they close in behind you, and get it home | 14 trees with tells, chalk, an "elbow room" meter, a breathing bar, a choice box. The wand did nothing | A flash roots a tree: how long, how many, and what else |
+| **The Bridge Troll** | He throws rocks at you. Catch them with your wand and throw them back | Riddles, jam, sneaking, cutting ropes | How hard it goes back; owl feather carries two; dragon core sets the rock alight |
+| **The Unicorn** | Lay a trail of light and lead it round to the moon, without frightening it | A copying dance, poachers, two unicorns | The one night the GENTLEST wand is best. A loud light near it and it bolts |
+| **The Drowned Bell** | The serpent is blind: ring a bell to send it away, and pull its scales out while it's gone. The last one is still on it | A singer, a false singer, gates, ropes, levers | How long the bell keeps it, how fast a scale comes |
+| **The Last Ember** | Carry the dying ember up the cliff, light every beacon, and break the wind on your wand | Hands open, hands closed, two strangers, a wall | How much of a gust it breaks, how long the flame lasts |
+| **The Dragon** | When its chest burns, hit it there; when it falls, draw a heartstring out | THREE nights: sheep, study, camp, ballistas, climbing, a knife | Damage, and what the core does to the plate |
+
+**Played by bots** (server alone, 1 to 4 players, leavers, idlers, cheats; then the real client code with its own aim and one button). Seconds from arrival to dawn, one player who plays well; a person will take about twice that:
+| | street twig | ash + feather | late wand |
+|---|---|---|---|
+| Wood | 95 | 95 | 93 |
+| Bridge | 75 | 64 | 55 |
+| Unicorn | 47 | 44 | 46 |
+| Bell | 73 | 62 | 42 |
+| Ember | 97 (lowest flame 0.34) | 97 (0.56) | 97 (0.68) |
+| Dragon | not tried | 165 | 130 |
+
+**Looks:** the walking trees wear photographed birch, Grumbold is lichened stone with real moss, the three dragons have three hides, the church, the bridge and the crater wear stone and timber photographs, and the glade's pool has a shore. Pictures `shots/night/six_*.jpg`, `all_six.jpg`.
+
+**Honest faults**
+1. Nobody has felt any of it. Loudness, shake, how hard the troll is to hit back: judgement, not play.
+2. The unicorn is the shortest job. If it is as good as it sounds it can be longer; if not, that is why it is short.
+3. The pale dragon is more olive than pale: the photograph under it is dark.
+4. Still drawn, not photographed: unicorn, serpent and phoenix, flowers, mushrooms, lily pads, ivy, the hanging lanterns, the ladders (plain timber boxes with a wood surface).
+5. The way there is still a black card, and dawn is still a line of text.
+6. Weight on a phone: unmeasured.
+7. The finale still asks for things that no longer happen (it was already failing 33 of its checks before this).
