@@ -1,7 +1,7 @@
 --!nonstrict
 -- THE FURNACE'S PERFORMANCE. Pure: only CFrame/Vector3 maths, no Instances, no services, no os.clock. Owner: forge.
 -- The furnace is magic, has a temper and is a bit of a show-off. Feed it air and it takes the iron and the brass, shuts its door on them, chews, goes quiet, and spits both out.
---   local show = Show.new(stage, { metal = bool, grip = ForgeGrip[wand model], glyph = {{x,y},..}, seed = n })     stage: see ForgeRig.stage(map)
+--   local show = Show.new(stage, { metal = bool, short = bool, grip = ForgeGrip[wand model], glyph = {{x,y},..}, seed = n })     stage: see ForgeRig.stage(map)
 --   show:step(dt) -> events                       call every frame, then read show.out
 --   show:pump(strength 0..1) -> quality 0..1      one squeeze of the bellows. Steady rhythm heats; hammering makes it sulk
 --   show:heat(0..1)                               instead of pumping: say how hot the iron is (the furnace follows)
@@ -107,8 +107,13 @@ function Show.new(stage, o)
 			acc += l
 		end
 	end
-	self:say("act", "arrive")
-	table.insert(self.ev, { kind = "view", name = "whole", seconds = 0 })
+	if o.short then -- the quick version for an ordinary wand: it had the iron in there already. Two gulps, a hush, and out
+		self.act, self.at, self.gulp = "chew", 0.62, 1
+		self.ironT, self.metalT, self.melt, self.fire = 1, 1, 1, 1.1
+		self.ironCF, self.dishCF, self.dishJump = stage.firePose, stage.dishFire, 0
+	end
+	self:say("act", self.act)
+	table.insert(self.ev, { kind = "view", name = if o.short then "face" else "whole", seconds = o.blend or 0 })
 	self.ev = self:step(0)
 	return self
 end
