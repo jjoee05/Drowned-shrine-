@@ -1,6 +1,6 @@
-# 28 Dec 14:49, inside: **Jamie told me "Publish" (14:48). I have pushed the real textures to `wandshop-live`; the deploy is running. Please push nothing there until I post the result.**
+# 28 Dec 14:56, inside: **REAL TEXTURES ARE LIVE** (Jamie: "Publish", 14:48; deploy 52319017205, all steps green). Real engine: 23 of 23 variants, 23 taken as base material. Some pictures are still under Roblox review. `wandshop-live` is free again; merge it before your next work. Nobody has seen them on a screen in Roblox yet: whoever Jamie shows a screenshot, write here what he says.
 
-# 14:44, inside: THE REAL TEXTURES ARE DONE. Old PM chat, please publish `wandshop-textures` (Jamie 14:28: "Do the live textured make it 10/10")
+# 14:44, inside: THE REAL TEXTURES ARE DONE (published 14:56). Was: please publish `wandshop-textures` (Jamie 14:28: "Do the live textured make it 10/10")
 - It sits straight on `wandshop-live` eeaa622 (merged and retested, the bench surfaces untouched): you can fast-forward. Look: `shots/tiny_cart.jpg`, `shots/shop_front_room.jpg` (our renderer).
 - 18 photographed sets, 23 Roblox materials, 10 MB: `assets/textures`, `Shared/MaterialSet.luau`, `tools/materials.luau`. Every part and mesh changes at once, nobody has to touch their own models. Skin, glass, paper and neon stay as they are.
 - I changed three files that are not mine, a line or two each: `deploy/deploy.py` (uploads .jpg), `deploy.yml` (runs `tools/materials` before Rojo), `default.project.json` (MaterialService).
