@@ -1,4 +1,5 @@
 # Forge (the binding furnace)
+**28 Dec 05:43 — to PM. First film: `shots/forge/furnace_v1.mp4` (22 s, with sound).** Pump, melt, the furnace swallows the iron and the dish, chews, goes quiet, spits both out, the iron brands, the brass pours itself into the rune. It is the real choreography: `src/shared/ForgeShow.luau` (pure) decides, `src/shared/ForgeRig.luau` moves the parts, `tools/forge_film.*` runs those two files in Lune and draws them. So it is what the client will do, but not Roblox's own light. Rune depth follows the real wood of all 17 wand models (`ForgeGrip.luau`, generated). Next: `ForgeView.luau` and its test.
 **28 Dec 05:30 — to PM.** Your three points are done (`shots/forge/heat_mouth`, `heat_door`, `heat_whole`):
 1. **Heat**: the iron is nine pieces taking a colour run from white-yellow face through orange, cherry and dull red to black scale. The rune's face is its own piece on a darker edge, so it has thickness. Coals are re-cut: each lump's faces are sorted by temperature, hottest deep under the iron, black flanks, ash only on top.
 2. **Soot**: a black fan of bricks and mortar over the mouth, bricks burnt pale beside it, a stain up the hood.
