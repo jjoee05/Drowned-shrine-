@@ -12,6 +12,8 @@ local clamp, exp, sin, cos, pi, max, min = math.clamp, math.exp, math.sin, math.
 local H = {}
 H.__index = H
 H.LENGTH = 14.6
+H.CLEAR = { "still_orb" } -- props of the board that stand where the arm comes in; put them aside while the hand is out
+H.CANDLE = { color = "#ffc890", brightness = 0.9, range = 6 } -- range in wand units
 H.VIEW = rad(-65) -- the viewer looks this far to the right of where the wand points
 
 local function smooth(u) return u * u * u * (u * (6 * u - 15) + 10) end
@@ -42,14 +44,15 @@ H.chan = chan
 
 -- ── how the wand lies in the hand ───────────────────────────────────────────────────────────────────────────────────
 -- hand space (see art/models/hands_fine.mjs): a line across the finger pads, 53 degrees off the forearm toward the thumb
-local HOLD_AT, HOLD_DIR = V3(-0.47, 0.1, -0.95), V3(-0.1, 0.8, -0.59).Unit
+local HOLD_AT, HOLD_DIR = V3(-0.45, 0.1, -0.87), V3(-0.1, 0.8, -0.59).Unit
 local HOLD = CFrame.lookAt(HOLD_AT, HOLD_AT + HOLD_DIR, V3(1, 0, 0))
 -- along the wand from HOLD_AT (+ toward the pommel): thumb, index, middle, ring, pinky
-local ALONG = { -0.13, -0.24, -0.03, 0.18, 0.37 }
+local ALONG = { -0.2, -0.3, -0.1, 0.1, 0.3 }
 -- where the grip sits on each wand, so that fingers miss guards, thorns and shoots
-local SHIFT = { a = 0.0, b = 0.0, c = 0.0, d = 0.0, e = 0.02, f = 0.0, g = 0.06, h = 0.02, i = 0.0, j = 0.0 }
-local PINCH = { 180 - 34, 34, 34, 30, 26 } -- on the board: from above, because the burl is in the way below
-local FULL = { 186, -6, -12, -18, -24 } -- in the hand
+local SHIFT = { a = 0.0, b = 0.0, c = 0.0, d = 0.0, e = 0.02, f = 0.0, g = 0.13, h = 0.02, i = 0.0, j = 0.0 }
+H.SHIFT = SHIFT
+local PINCH = { 180 - 28, 34, 34, 30, 26 } -- on the board: from above, because the burl is in the way below
+local FULL = { 166, -2, -4, -4, -4 } -- in the hand
 for _, t in { PINCH, FULL } do for i, v in t do t[i] = rad(v) end end
 local OPEN = { { -0.12, -0.34, -0.1, 0.05 }, { 0.08, 0.36, 0.42, 0.14 }, { 0.01, 0.42, 0.5, 0.18 }, { -0.06, 0.5, 0.56, 0.22 }, { -0.16, 0.56, 0.56, 0.24 } }
 local LOOSE = { { 0, -0.12, 0.1, 0.12 }, { 0.03, 0.42, 0.55, 0.22 }, { 0, 0.55, 0.66, 0.28 }, { -0.03, 0.66, 0.74, 0.32 }, { -0.08, 0.74, 0.74, 0.34 } }
@@ -63,8 +66,8 @@ local HOLDS = {
 	{ { T.touch - 0.34, 0.34, 1, "h" }, { T.free + 0.04, 0.4, 0, "s" } },
 	{ { T.touch - 0.3, 0.32, 1, "h" }, { T.free, 0.4, 0, "s" } },
 	{ { T.touch - 0.22, 0.32, 1, "h" }, { T.free - 0.05, 0.4, 0, "s" } },
-	{ { T.lift + 0.1, 0.5, 1, "s" }, { T.land - 0.3, 0.4, 0, "s" } },
-	{ { T.lift + 0.24, 0.55, 1, "s" }, { T.land - 0.42, 0.4, 0, "s" } },
+	{ { T.lift + 0.3, 0.55, 1, "s" }, { T.down + 0.32, 0.5, 0, "s" } },
+	{ { T.lift + 0.44, 0.6, 1, "s" }, { T.down + 0.2, 0.5, 0, "s" } },
 }
 -- a finger that lets go for a moment to take a better hold: { finger, start, seconds, height }
 local WALK = {
@@ -87,7 +90,32 @@ function H.new(name, rest, S)
 	local hand = r * self.hold:Inverse()
 	local rx, ry, rz = hand:ToEulerAnglesYXZ()
 	self.home = { a = math.deg(ry), b = math.deg(rx), s = math.deg(rz), p = hand * HOLD_AT }
+	self.tipLow = (r * V3(0, 0, -2.78)).Y
 	self:score()
+	-- where each finger goes on THIS wand: near its natural place, but not on a thorn or a ridge
+	self.spot = {}
+	for i, f in HandPose.fingers do
+		local q = {}
+		for k, base in { PINCH[i], FULL[i] } do
+			local list, W = {}, self.hold
+			for dz = -3, 3 do
+				for da = -3, 3 do
+					local z, al = ALONG[i] + self.shift + dz * 0.018, base + da * 0.09
+					table.insert(list, { z, al, HandPose.reach(sk, z, al, f.pr) + 0.004 * math.abs(dz) + 0.004 * math.abs(da) })
+				end
+			end
+			table.sort(list, function(a, b) return a[3] < b[3] end)
+			local best = 1e9
+			for n = 1, 16 do -- the smoothest places first; then the one the whole finger fits
+				local c = list[n]
+				local _, miss, wall = HandPose.solve(i, sk, W, c[1], c[2], 0)
+				local cost = c[3] + miss * 8 + wall * 8
+				if cost < best then best, q[k] = cost, { c[1], c[2] } end
+			end
+		end
+		self.spot[i] = q
+	end
+	self.keys = {}
 	return self
 end
 
@@ -107,16 +135,15 @@ function H:score()
 	C.b = chan(h.b + 10, { { 0.2, 1.0, h.b, "d" }, { T.lift + 0.1, 1.2, 8 }, { T.weigh - 0.4, 0.9, 4 }, { T.sight - 0.2, 1.2, 2 }, { T.flick - 0.15, 0.45, 22 }, { T.flick + 0.22, 0.5, 2, "o" }, { T.down - 0.05, 1.15, h.b }, { T.free + 0.35, 0.9, h.b + 14 } })
 	C.s = chan(h.s - 16, { { 0.25, 0.95, h.s, "d" }, { T.lift - 0.02, 0.45, h.s + 7, "s" }, { T.lift + 0.32, 1.35, 38, "s" }, { T.turn + 0.75, 1.5, -6 }, { T.weigh - 0.6, 1.05, -72, "a" }, { T.sight - 0.15, 1.2, -84 }, { T.flick - 0.12, 0.5, -20, "a" }, { T.flick + 0.26, 0.5, 18, "o" }, { T.down - 0.15, 1.2, h.s }, { T.free + 0.4, 1.0, h.s - 24 } })
 	-- the wand turned between the finger tips, pads riding with the wood
-	C.roll = chan(0, { { T.turn + 0.35, 0.8, 34, "a" }, { T.turn + 1.35, 1.0, -30, "s" }, { T.sight + 0.95, 1.15, 32, "s" }, { T.flick - 0.25, 0.5, 0, "s" } })
-	C.grip = chan(0, { { T.lift + 0.62, 0.7, 1, "s" }, { T.down + 0.2, 0.75, 0, "s" } })
+	C.roll = chan(0, { { T.turn + 0.35, 0.8, 26, "a" }, { T.turn + 1.35, 1.0, -22, "s" }, { T.sight + 0.95, 1.15, 24, "s" }, { T.flick - 0.25, 0.5, 0, "s" } })
 	C.slack = chan(0, { { T.lift + 0.1, 0.5, 1 }, { T.weigh + 0.1, 0.3, 2.6 }, { T.weigh + 1.6, 0.5, 1 }, { T.land - 0.45, 0.4, 0 } })
 	C.hold = {}
 	for i, m in HOLDS do C.hold[i] = chan(0, m) end
 	C.loose = chan(1, { { 0.35, 0.7, 0, "s" }, { T.free + 0.35, 0.9, 1, "s" } })
 	-- the eye
 	C.ex = chan(-0.95, { { T.lift, 1.6, -0.75 }, { T.sight - 0.3, 1.4, -0.86 }, { T.flick, 1.2, -0.8 }, { T.down, 1.5, -0.95 } })
-	C.ey = chan(2.45, { { T.lift, 1.6, 2.3 }, { T.sight - 0.3, 1.4, 2.12 }, { T.flick, 1.2, 2.3 }, { T.down, 1.5, 2.45 } })
-	C.ez = chan(3.5, { { T.lift, 1.6, 3.6 }, { T.sight - 0.3, 1.4, 3.35 }, { T.down, 1.5, 3.5 } })
+	C.ey = chan(2.65, { { T.lift, 1.6, 2.3 }, { T.sight - 0.3, 1.4, 2.12 }, { T.flick, 1.2, 2.3 }, { T.down, 1.5, 2.65 } })
+	C.ez = chan(4.0, { { T.lift, 1.6, 4.5 }, { T.sight - 0.3, 1.4, 3.6 }, { T.flick - 0.1, 1.1, 4.4 }, { T.down, 1.5, 4.0 } })
 	C.ep = chan(-33, { { T.lift + 0.1, 1.6, -21 }, { T.sight - 0.3, 1.4, -12 }, { T.flick - 0.1, 1.2, -19 }, { T.down - 0.1, 1.5, -33 } })
 	C.ew = chan(2, { { T.lift + 0.2, 1.6, 0 }, { T.weigh - 0.3, 1.2, -4 }, { T.sight - 0.2, 1.3, 1 }, { T.down, 1.5, 2 } })
 	C.fov = chan(40, { { T.sight - 0.2, 1.4, 36 }, { T.flick, 1.2, 40 } })
@@ -130,8 +157,86 @@ local function handAt(self, t)
 	local p = V3(C.x(t) + 0.006 * sin(t * 1.9) * live, C.y(t) + 0.011 * sin(t * 1.45 + 1) * live, C.z(t))
 	return CF(p) * rot * CF(-HOLD_AT), p
 end
+-- which finger, where, how firmly at time t
+function H:touch(i, t, roll)
+	local C = self.C
+	local on, up, gi = clamp(C.hold[i](t), 0, 1), 0, 1
+	for _, w in WALK do
+		if w[1] == i then
+			local u = (t - w[2]) / w[3]
+			if u > 0 and u < 1 then up = w[4] * sin(u * pi) ^ 2 end
+		end
+	end
+	local ride = 1
+	if i <= 3 then -- the pad changes place only while it is off the wood
+		local a, b = WALK[4 - i], WALK[3 + i]
+		gi = smooth(clamp((t - a[2]) / a[3], 0, 1)) * (1 - smooth(clamp((t - b[2]) / b[3], 0, 1)))
+	else -- while the wand is rolled the two small fingers open a little and let it pass
+		ride = 0
+		local r = C.roll
+		up += 0.03 * smooth(clamp((math.abs(r(t + 0.1) - r(t)) + math.abs(r(t) - r(t - 0.1))) / 1.2, 0, 1))
+	end
+	if i > 3 then up += 0.035 * smooth(clamp((C.slack(t) - 1) / 0.6, 0, 1)) end -- and they let go to feel how heavy it is
+	local p, f = self.spot[i][1], self.spot[i][2]
+	return on, up, p[2] + (f[2] - p[2]) * gi + roll * ride, p[1] + (f[1] - p[1]) * gi
+end
+local RATE = 24
+-- finding where every joint goes is slow (about .3 ms a finger), so it is done once, 24 times a second along the whole performance, each answer starting from the last; h:at then reads between them.
+-- h:prepare(n) works out n of these moments and says how much is done, 0..1. Call it while the lamp swings round. h:at does the rest by itself if it has to.
+function H:prepare(n)
+	local keys, last = self.keys, math.ceil(H.LENGTH * RATE)
+	while #keys <= last and n > 0 do
+		n -= 1
+		local k = {}
+		table.insert(keys, k)
+		self:at((#keys - 1) / RATE, k)
+	end
+	return (#keys) / (last + 1)
+end
+function H:fingers(o, keys)
+	local t = o.t
+	local loose = self.C.loose(t)
+	local a, b, c, d, u
+	if not keys then
+		local last = #self.keys
+		if last * 1 < math.ceil(H.LENGTH * RATE) + 1 then self:prepare(1e9) last = #self.keys end
+		local v = t * RATE
+		local k = math.floor(v)
+		u = v - k
+		a, b, c, d = self.keys[max(k, 1)], self.keys[min(k + 1, last)], self.keys[min(k + 2, last)], self.keys[min(k + 3, last)]
+	end
+	for i, f in HandPose.fingers do
+		local on, up, al, z = self:touch(i, t, o.roll)
+		local x = {}
+		if keys then
+			local before = #self.keys > 1 and self.keys[#self.keys - 1][i]
+			if on > 0 then
+				local q, miss = HandPose.solve(i, self.sk, o.W, z, al, o.roll, up, before and before.q)
+				keys[i] = { q = q, miss = miss }
+			else keys[i] = { q = nil, miss = 0 } end
+		else
+			local q, p1, p2 = nil, b[i], c[i]
+			if p1.q or p2.q then
+				q = {}
+				local y1, y2 = p1.q or p2.q, p2.q or p1.q
+				local y0, y3 = a[i].q or y1, d[i].q or y2
+				for k = 1, 4 do -- a smooth curve through the four nearest
+					local m1, m2 = (y2[k] - y0[k]) * 0.5, (y3[k] - y1[k]) * 0.5
+					local e = y2[k] - y1[k]
+					q[k] = y1[k] + u * (m1 + u * (3 * e - 2 * m1 - m2 + u * (m1 + m2 - 2 * e)))
+				end
+			end
+			for k = 1, 4 do
+				local y = OPEN[i][k] + (LOOSE[i][k] - OPEN[i][k]) * loose
+				x[k] = if q then y + (q[k] - y) * on else y
+			end
+			o.x[i], o.on[i], o.miss[i] = x, if up > 0 then 0 else on, max(p1.miss, p2.miss)
+			HandPose.bones(f, x, o.pose)
+		end
+	end
+end
 local RELAX = 0.02
-function H:at(t)
+function H:at(t, keys) -- keys is for H:prepare only
 	local C, S = self.C, self.S
 	t = clamp(t, 0, H.LENGTH)
 	local hand, p = handAt(self, t)
@@ -157,7 +262,7 @@ function H:at(t)
 		if slack > 0 then
 			local l = (hand * W):VectorToObjectSpace(lag + V3(0, 0.9, 0)) -- a little of it is always there
 			local k = RELAX * 0.5 * slack
-			local m = 0.085 * min(slack, 1.6)
+			local m = 0.045 * min(slack, 2.2)
 			local px, py = m * math.tanh(-l.Y * k / m), m * math.tanh(l.X * k / m)
 			local at = CF(0, 0, ALONG[1] + self.shift - 0.04)
 			W = W * at * A(px, py, 0) * at:Inverse()
@@ -167,35 +272,20 @@ function H:at(t)
 		if t >= T.land and t < T.land + 0.7 then lie = lie * A(0, 0, 0.018 * sin((t - T.land) * 24) * exp(-(t - T.land) * 8)) end -- it rocks once as it finds the burl
 		W = hand:ToObjectSpace(lie)
 	end
-	local o = { t = t, x = {}, miss = {}, alpha = {}, z = {}, on = {}, pose = {}, roll = if held then roll else 0, W = W }
-	for _, a in ACTS do if t >= a[1] then o.act = a[2] end end
-	local g = C.grip(t)
-	local loose = C.loose(t)
-	for i, f in HandPose.fingers do
-		local on = clamp(C.hold[i](t), 0, 1)
-		local up, gi = 0, g
-		for _, w in WALK do
-			if w[1] == i then
-				local u = (t - w[2]) / w[3]
-				if u > 0 and u < 1 then up = w[4] * sin(u * pi) ^ 2 end
-			end
+	if held then -- the tip leaves the board last and comes back to it first; it never goes through
+		local far = (hand * W) * V3(0, 0, -2.78)
+		local d = far - p
+		local under = self.tipLow - far.Y
+		if under > 0 then
+			local flat = V3(d.X, 0, d.Z)
+			local fix = CFrame.fromAxisAngle(V3(-d.Z, 0, d.X).Unit, math.atan2(d.Y + under, flat.Magnitude) - math.atan2(d.Y, flat.Magnitude))
+			hand = CF(p) * fix * CF(-p) * hand
 		end
-		-- the pad changes place only while it is off the wood
-		if i <= 3 then
-			local a, b = WALK[4 - i], WALK[3 + i]
-			gi = smooth(clamp((t - a[2]) / a[3], 0, 1)) * (1 - smooth(clamp((t - b[2]) / b[3], 0, 1)))
-		end
-		local al = PINCH[i] + (FULL[i] - PINCH[i]) * gi + o.roll
-		local x, y = {}, {}
-		for k = 1, 4 do y[k] = OPEN[i][k] + (LOOSE[i][k] - OPEN[i][k]) * loose end
-		if on > 0 then
-			local q, miss = HandPose.solve(i, self.sk, W, ALONG[i] + self.shift, al, o.roll, up)
-			for k = 1, 4 do x[k] = y[k] + (q[k] - y[k]) * on end
-			o.miss[i] = miss
-		else x = y end
-		o.x[i], o.alpha[i], o.z[i], o.on[i] = x, al, ALONG[i] + self.shift, if up > 0 then 0 else on
-		HandPose.bones(f, x, o.pose)
 	end
+	local o = { t = t, x = {}, miss = {}, on = {}, pose = {}, roll = if held then roll else 0, W = W }
+	for _, a in ACTS do if t >= a[1] then o.act = a[2] end end
+	self:fingers(o, keys)
+	if keys then return o end
 	local wand = hand * W * A(0, 0, o.roll)
 	if not held then wand = hand * W end
 	-- the arm: the elbow stays near the body and the forearm points from it to the wrist
@@ -217,6 +307,7 @@ function H:at(t)
 	local breathe = V3(0.006 * sin(t * 0.9), 0.012 * sin(t * 1.45), 0)
 	o.cam = out(CF(V3(C.ex(t), C.ey(t), C.ez(t)) + breathe) * A(0, rad(C.ew(t)), 0) * A(rad(C.ep(t)), 0, 0))
 	o.fov = C.fov(t)
+	o.candle = out(CF(C.ex(t) - 1.5, 1.5, 2.6)).Position -- the light the viewer stands in: a wand held up is above the lamp's beam
 	return o
 end
 

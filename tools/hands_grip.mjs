@@ -8,7 +8,8 @@ for(const l of 'abcdefghij'){const n=`wand_${l}_fine`,d=JSON.parse(fs.readFileSy
   for(let i=0;i<p.p.length;i+=9){const v=[0,1,2].map(j=>[0,1,2].map(k=>p.p[i+j*3+k]+p.pos[k]));if(Math.max(...v.map(a=>a[2]))<-1.3)continue;
    // walk over the triangle finely and splat the farthest point into its cell (maximum: a pad rides on ridges, it does not fill grooves)
    const e=Math.max(...[0,1,2].map(a=>Math.hypot(...[0,1,2].map(k=>v[a][k]-v[(a+1)%3][k])))),m=Math.max(1,Math.ceil(e/.008));
-   for(let a=0;a<=m;a++)for(let b=0;b<=m-a;b++){const u=a/m,w=b/m,q=[0,1,2].map(k=>v[0][k]+(v[1][k]-v[0][k])*u+(v[2][k]-v[0][k])*w),r=Math.hypot(q[0],q[1]);mr=Math.max(mr,r);
+   for(let a=0;a<=m;a++)for(let b=0;b<=m-a;b++){const u=a/m,w=b/m,q=[0,1,2].map(k=>v[0][k]+(v[1][k]-v[0][k])*u+(v[2][k]-v[0][k])*w),r=Math.hypot(q[0],q[1]);if(l=='a'&&p.id=='metal'&&r>.15)continue; // a loose end of string: it gives way
+    mr=Math.max(mr,r);
     const zi=(Z0-q[2])/DZ,ai=((Math.atan2(q[1],q[0])/(2*Math.PI)*NA)+NA)%NA,z=Math.round(zi);if(z<0||z>=NZ)continue;const c=z*NA+Math.round(ai)%NA;R[c]=Math.max(R[c],r)}}
   seen.push(p.id+':'+mr.toFixed(2))}
  // cells with nothing in them: neighbours round the ring
