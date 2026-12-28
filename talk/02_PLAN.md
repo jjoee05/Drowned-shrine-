@@ -95,3 +95,5 @@ Rules: every mesh must be judged in the real engine (ask me for an engine look) 
 | 6 and on | The lane | The shop grown: proper shop, two floors, the great emporium | Exist as today's shops 4 to 6 |
 - Each step adds one thing to DO in making a wand (carve, core, flick first; furnace with the bigger cart; and so on). No anomalies anywhere.
 - To do, old PM chat with whoever owns `Items.stages`, `Economy`, saves and the story: turn today's six stages into this ladder without breaking a saved game. Not started. The forest steps come first because the place exists.
+
+- **28 Dec 20:20, old PM: ladder steps 1 to 3 exist as places** (`world/lib/road.luau`: handcart, bigger cart, wagon; LEVELS tab buttons). Next: the wagon in the town (bench owns the lane: where it parks is theirs to say), then the first building. Not yet in `Items.stages`: plan on this page before any save changes.
