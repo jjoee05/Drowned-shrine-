@@ -12,7 +12,7 @@ local WandMath = require(Shared.WandMath)
 local ClientState = require("../ClientState")
 local Me = require("../Feel/Me")
 local V3, CF, FLAT = Vector3.new, CFrame.new, Vector3.new(1, 0, 1)
-local AMBER, WOOD = Color3.fromHex("#ffb04a"), Color3.fromHex("#c08a52")
+local AMBER = Color3.fromHex("#ffb04a")
 local SPEED = 190 -- studs a second: a spell you see go, never one you wait for
 return function(C)
 	local Draw = C.Draw
@@ -160,7 +160,10 @@ return function(C)
 	local lamp = Instance.new("PointLight")
 	lamp.Color, lamp.Range, lamp.Brightness, lamp.Shadows = AMBER, 9, 0, false
 	lamp.Parent = seamLamp
+	local tint = {}
 	local function clearSeam()
+		for p, c in tint do p.Color = c end
+		table.clear(tint)
 		for _, s in seam.strokes do Draw.free(s.p) end
 		seam.strokes, seam.id, seam.k = {}, nil, 0
 		lamp.Brightness = 0
@@ -197,6 +200,7 @@ return function(C)
 			end
 		end
 		seamLamp.CFrame = CF(at + open * 0.8)
+		for _, n in { Oak.name(id), Oak.name(id, true) } do if parts[n] then tint[parts[n]] = parts[n].Color end end
 		C:sound("grain_read", at, { vol = 0.35, pitch = 1.1 })
 	end
 	C:keep(clearSeam)
@@ -205,6 +209,7 @@ return function(C)
 		seam.k = math.min(1, seam.k + dt * 3)
 		local beat = 0.75 + 0.25 * math.sin(t * 5.2)
 		lamp.Brightness = seam.k * (1.5 + 0.9 * beat)
+		for p, c in tint do p.Color = c:Lerp(AMBER, seam.k * 0.4 * beat) end
 		for _, s in seam.strokes do s.p.Transparency = 1 - seam.k * (0.55 + 0.45 * math.sin(t * 5.2 - s.off)) end
 	end)
 
@@ -268,11 +273,14 @@ return function(C)
 		st.full = d.full
 		for i = 1, Oak.N do st.hp[i] = d.full end
 		tree = tree or "stand"
-		C:every(0.5, function() -- the map may still be arriving
+		local calm = 0
+		C:every(0.5, function() -- the map may still be arriving, a few pieces at a time: look until nothing new has come for three seconds
+			local n = #top
 			if not gather() then return nil end
 			showAll(tree == "down")
 			measure()
-			return if next(parts) and parts.trunk then false else nil
+			calm = if #top == n then calm + 1 else 0
+			return if parts.trunk and calm >= 6 then false else nil
 		end)
 	end)
 	C:on("oak_bite", function(d)
@@ -294,7 +302,7 @@ return function(C)
 
 	-- ── point and press ──
 	local held, seq, nextAt, down, bolts = {}, math.random(1, 9e5), 0, false, {}
-	local target, logs, logT = nil, {}, 0
+	local target, logs = nil, {}
 	local cart = nil
 	local function aimTree()
 		if not foot or tree ~= "stand" then return nil end

@@ -122,7 +122,7 @@ function OakCut.wand(w, combat) -- w = wand record or nil; combat = WandMath.com
 	local power, precise, mischief, care = a.power or 0, a.precision or 0, a.mischief or 0, a.care or 0
 	local c = combat or { dmg = 9, rate = 1.9, color = "#ffd58a" }
 	return {
-		bite = c.dmg, rate = clamp(c.rate, 1.4, 3.4), color = c.color,
+		bite = c.dmg, rate = clamp(c.rate, 1.4, 3.4), color = if w and w.core and w.core ~= "none" then c.color else "#ffdca6",
 		wide = if power >= 0.6 then clamp(power * 0.5, 0.3, 0.7) else 0, -- a strong wood takes the neighbours too
 		stray = clamp((mischief - precise) * 0.6, 0, 0.35), -- a twig hits what it likes
 		neat = precise >= 0.45, -- finds the grain more easily: the light stays longer

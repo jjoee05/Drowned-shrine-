@@ -53,7 +53,7 @@ local function play(M)
 	-- what is in your hand, and what it will do out here
 	local function tell(p)
 		local pr, w = profile(M, p)
-		if M.ctx.net and w then pcall(M.ctx.net.fire, p, "Toast", { text = w.name .. ". " .. Oak.words(w, pr), tone = "info", icon = "wand" }) end
+		if M.ctx.net then pcall(M.ctx.net.fire, p, "Toast", { text = (if w then w.name else "Gran's old stick") .. ". " .. Oak.words(w, pr), tone = "info", icon = "wand" }) end
 	end
 	M:spawn(function()
 		task.wait(1.2)

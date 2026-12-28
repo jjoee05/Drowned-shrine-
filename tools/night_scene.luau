@@ -4,6 +4,7 @@ local fs, serde, roblox = require("@lune/fs"), require("@lune/serde"), require("
 local Oak = require("../src/shared/OakCut")
 local Models = require("../src/shared/gen/Models")
 local V, CF = roblox.Vector3.new, roblox.CFrame
+local BARK = require("@lune/process").args[1]
 local function n(v) return math.round(v * 1000) / 1000 end
 local function scene(name, st, o)
 	local model = roblox.deserializeModel(fs.readFile("build/maps/Area_oak.rbxm"))[1]
@@ -38,7 +39,9 @@ local function scene(name, st, o)
 			if tr < 1 then
 				local shape = d.ClassName == "Part" and d.Shape.Name or d.ClassName
 				if d:FindFirstChildOfClass("SpecialMesh") then shape = "Ball" elseif d:FindFirstChildOfClass("CylinderMesh") then shape = "Upright" end
-				add(cf, d.Size, d.Color:ToHex(), d.Material.Name, tr, mesh, shape, d.CastShadow)
+				local mat = d.Material.Name
+				if BARK and p and (string.sub(p, 1, 2) == "b_" or p == "stump" or p == "roots" or p == "trunk" or p == "trunk_high") then mat = BARK end
+				add(cf, d.Size, d.Color:ToHex(), mat, tr, mesh, shape, d.CastShadow)
 			end
 			for _, l in d:GetChildren() do if l:IsA("Light") then
 				local q = d.CFrame.Position
@@ -49,10 +52,25 @@ local function scene(name, st, o)
 	local function prop(m, cf) for _, pc in Models[m].pieces do add(cf * CF.new(pc.pos[1], pc.pos[2], pc.pos[3]), V(pc.size[1], pc.size[2], pc.size[3]), string.gsub(pc.color, "#", ""), pc.mat, 0, m .. "__" .. pc.id) end end
 	for _, b in o.billets or {} do prop(b[1], b[2]) end
 	if o.lamp then table.insert(lights, { p = { o.lamp.X, o.lamp.Y, o.lamp.Z }, d = { 0, -1, 0 }, k = "ffc48a", b = 1.9, r = 30, kind = "PointLight", a = 0, sh = false }) end
+	if o.fall then
+		local at = V(2466, 1, 4000)
+		local q = at + V(-14, 52, -10)
+		local d = (at - q).Unit
+		table.insert(lights, 1, { p = { q.X, q.Y, q.Z }, d = { d.X, d.Y, d.Z }, k = "b4c8ff", b = 3.2, r = 60, kind = "SpotLight", a = 62, sh = true })
+	end
 	if o.seam then
 		local x, y, z, fx, fz = Oak.centre(o.seam)
 		local q = foot * V(fx * 1.03, y, fz * 1.03)
-		for i = 1, 5 do add(CF.new(q + V(0, (i - 3) * 0.26, ((i * 7) % 5 - 2) * 0.12)) * CF.Angles(0.5 * ((i % 2) * 2 - 1), 0, 0), V(0.05, 0.42, 0.05), "ffb04a", "Neon", 0, nil, "Block", false) end
+local out = V(fx, 0, fz).Unit
+		local side = V(-out.Z, 0, out.X)
+		for l = 1, 3 do
+			local p0 = q - out * 0.25 + side * ((l - 2) * 0.55) - V(0, 0.6, 0)
+			for j = 1, 4 do
+				local p1 = p0 + V(0, 0.32, 0) + side * (((l * 7 + j * 5) % 7 / 7 - 0.45) * 0.3)
+				add(CF.new((p0 + p1) / 2, p1), V(0.07, 0.05, 0.36), "b8661c", "Neon", 0, nil, "Block", false)
+				p0 = p1
+			end
+		end
 		table.insert(lights, { p = { q.X - 0.5, q.Y, q.Z }, d = { 0, -1, 0 }, k = "ffa040", b = 2.2, r = 9, kind = "PointLight", a = 0, sh = false })
 	end
 	fs.writeFile("build/maps/" .. name .. ".json", serde.encode("json", { name = name, parts = parts, lights = lights, markers = {} }))
@@ -72,9 +90,9 @@ local bed = kit:FindFirstChild("Bed").CFrame
 local down = {}
 for i = 1, 4 do table.insert(down, { "night_billet", CF.new(2500 - 18 - i * 7, 0.6, 4000 + (if i % 2 == 0 then 9 else -9)) * CF.Angles(0, i, 0) }) end
 table.insert(down, { "night_billet_heart", CF.new(2478, 1.4, 4009) * CF.Angles(0, 0.4, 0) })
-scene("Oak_fall", deep, { fall = 95, billets = down, lamp = V(2478, 6, 4018) })
+scene("Oak_fall", deep, { fall = 98.5, billets = down, lamp = V(2478, 6, 4018) })
 local load = {}
 for i, q in { { 0, 0, -0.7 }, { 0, 0, 0 }, { 0, 0, 0.7 }, { 0, 0.62, -0.35 } } do table.insert(load, { "night_billet", bed * CF.new(q[1], q[2], q[3]) * CF.Angles(i * 0.4, (i % 2 - 0.5) * 0.12, 0) }) end
 table.insert(load, { "night_billet_heart", bed * CF.new(0.1, 0.66, 0.4) * CF.Angles(0.2, 0.05, 0) })
-scene("Oak_home", deep, { fall = 95, billets = load })
+scene("Oak_home", deep, { fall = 98.5, billets = load })
 print("scenes written")
