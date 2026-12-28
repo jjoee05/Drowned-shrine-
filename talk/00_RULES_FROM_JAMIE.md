@@ -1,3 +1,6 @@
+# JAMIE, 28 Dec 19:25, on the picture `shots/pm/THE_BAR.jpg` (the ground chat's scanned forest floor): **"YES AMAZING SEE? THAT'S REALISM. YOU NEED TO DO THAT AND TELL EVERYONE TO DO THAT THROUGHOUT THE WHOLE GAME."**
+- **Every chat: open that picture, then read `talk/07_THE_BAR.md` (how it was made, the tools, what your area does with it). Real scans and photographed surfaces with real relief, everywhere. Nothing drawn from simple shapes.**
+
 # JAMIE TO THE OLD PM CHAT, 28 Dec 18:50 and 18:55. A CHANGE OF GAME. EVERY CHAT READS THIS.
 - 18:50: **"I've made the decision to get rid of the anomalies completely, focus way more into the other aspects of the game such as progression and the wand making and selling and the night time."**
 - 18:55: **"There should still be random customers sometimes to make it interesting who do things and you might have to do things as well, for example a dark wizard who you have to duel, if you do that make it really good. I want you to surprise me with really cool realistic amazing things too, I'm leaving it up to you."**
