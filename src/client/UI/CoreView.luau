@@ -92,8 +92,9 @@ return function(area, p, kit)
 			if not sim.failed then kit.flash(Theme.shade(col, 1.3), 0.5) end
 		end
 	end
-	function V.pointer(px, py, down)
-		if not down then return { x = 0, y = 0 } end
+	V.noTouchPress = true -- on glass only the Pinch button pinches
+	function V.pointer(px, py, down, mouse)
+		if not down and not mouse then return { x = 0, y = 0 } end
 		local dx, dy = (px - CX) / (R * 0.75), (CY - py) / (R * 0.75)
 		local l = math.sqrt(dx * dx + dy * dy)
 		if l > 1.9 then return { x = 0, y = 0 } end -- a finger on a button is not a pull

@@ -116,6 +116,7 @@ function UI.isOpen(name)
 	end
 	return cur ~= nil
 end
+function UI.panel() return cur end -- the open panel's own table (tests)
 function UI.busy() return cur ~= nil or UI.sceneUp == true end
 function UI.open(name, data)
 	local asked = name
