@@ -146,6 +146,7 @@ do
 		return p
 	end
 	local oak, glow, plain = piece("Wood", "#80583a"), piece("Metal", "#4a4848"), piece("Fabric", "#7c1526")
+	Maps.meshesHaveUV = false
 	Maps.dress(map)
 	FAKE.run(1)
 	assert(#oak:GetChildren() == 0, "meshes have no UVs yet: nothing may be dressed")
@@ -172,6 +173,9 @@ do
 		local ready = Instance.new("SurfaceAppearance")
 		ready.Name, ready.Parent = "leather", shelf
 		shelf.Parent = game:GetService("ReplicatedStorage")
+		shelf:SetAttribute("Baked", true)
+		local paint = Gen.make
+		Gen.make = function() error("not allowed here") end
 		local other = Instance.new("Model")
 		other.Parent = ws
 		local h = Instance.new("MeshPart")
@@ -182,6 +186,7 @@ do
 		h.Color = Color3.fromHex("#201008")
 		assert(h:GetChildren()[1].Color.R < 0.2, "the uploaded surface follows the colour")
 		shelf:Destroy()
+		Gen.make = paint
 		Maps.reset()
 	end
 	FAKE.budget.left = 1000 -- a phone with no memory to spare keeps the plain materials

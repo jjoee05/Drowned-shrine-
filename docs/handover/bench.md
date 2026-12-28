@@ -2,10 +2,10 @@
 ## 28 Dec afternoon (newest). Jamie has no computer: phone and Xbox only. Never ask him to use Studio
 - MORNING JOBS (`src/server/Morning`, one of each per player per Dawn, button at the end of the Workbench): split a log at the stump (1 to 3 ash; `SplitSim`, `SplitRig`, `UI/Split`, `bench_split.mjs`) and, from the second shop, melt brass at the furnace (1 to 3 brass; `UI/Melt` over forge's ForgeView). One button each. Test `tools/tests/away_morning`.
 - CARVING: the wand is cut to the pattern it was ordered in (`Carve.profile`, a little different for every wand); a stick or key only has to push the right way (`input.guide` in CarveSim: clumsy robot 0.34 before, 0.86 now). Test `away_benchcarve`.
-- SURFACES: the live game showed none: painting them at run time is refused by the experience's settings AND SurfaceMaps.meshesHaveUV was false. Now five sets are uploaded as pictures (`assets/surfaces`, `tools/bench_surfaces`), wrapped in model 70582822650588, loaded by server/Meshes into ReplicatedStorage.Surfaces, put on by client/SurfaceMaps on the stages in Moods.stages. Seen in a Roblox render of the shaving horse (`.github/workflows/bench_look.yml`: uploads and asks, never publishes; run it by adding tools/bench_look/go.txt).
+- SURFACES (28 Dec 15:35): painted at run time by client/SurfaceMaps on the stages in Moods.stages; the experience allows it since 14:00 (engine check 2_surfaces OK). The uploaded set (model 70582822650588) was live in version 5 but has no baked TexturePack, so the live game very likely did not draw it; it is only used now if the folder carries the attribute Baked. Baked packs for all five exist in tools/texture_packs.json on wandshop-textures (inside). My Roblox thumbnail of the horse did not prove the live game.
 - Lines changed in other owners' files: server/init, server/Meshes, client/SurfaceMaps, shared/Net, UI/init, UI/Workbench, UI/CarveSim, tests/look_cases.
 - NOT played in Roblox, no real Xbox. The finished wand in the hand is still the pattern's model, not the exact one carved. No own sounds for axe and splitting.
-- LIVE: everything here, version 5, commit 6dd2c32, published 28 Dec about 14:35 on Jamie's yes. Engine checks clean (deploy/engine_tests/6_bench). To go back: publish 6ed2c58 again.
+- LIVE: all but the 15:35 surface fix (waits for Jamie). Newest live 1eecb27 is merged here.
 - NEXT: 1. what Jamie finds when he plays; read the black box. 2. the same surfaces in the shop rooms (they have the UVs). 3. axe sounds.
 - KNOWN: `home_boot` says "Forge map is not loaded" (older than this work).
 

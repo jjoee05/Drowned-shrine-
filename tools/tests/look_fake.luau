@@ -146,6 +146,7 @@ function Instance.new(class)
 end
 OBJ.__index = function(s, k)
 	if methods[k] then return methods[k] end
+	if k == "ChildAdded" then return { Connect = function() return { Disconnect = function() end } end } end
 	if k == "DescendantAdded" then return { Connect = function(_, f)
 		rawset(s, "_added", f)
 		return { Disconnect = function() end }
