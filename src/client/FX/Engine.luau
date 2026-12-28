@@ -110,6 +110,8 @@ local function build(spec)
 	e.LightInfluence = spec.lit or 0
 	e.Brightness = spec.bright or 1
 	e.ZOffset = spec.z or 0
+	if spec.wind then e.WindAffectsDrag = true end -- workspace.GlobalWind, set by Atmosphere: smoke, snow and embers lean together
+	if spec.down then e.EmissionDirection = Enum.NormalId.Bottom end
 	if spec.squash then e.Squash = seq(spec.squash) end
 	if spec.orient then e.Orientation = Enum.ParticleOrientation[spec.orient] end
 	local c = spec.col or "#ffffff"
@@ -197,6 +199,42 @@ function Engine.stream(spec, where, rate, o)
 			return true
 		end
 		l.att.WorldCFrame = at * turn
+		return false
+	end)
+	return h
+end
+
+-- the same, born all through a box instead of at a point: snow, mist, rain. o = {size = Vector3, lift = studs above where, color, scale}
+function Engine.field(spec, where, rate, o)
+	local l = build(spec)
+	dress(l, o)
+	local p = Instance.new("Part")
+	p.Name = "Field"
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Transparency = true, false, false, false, false, 1
+	p.Size = o.size or V3(60, 2, 60)
+	l.e.Parent = p
+	l.att:Destroy()
+	l.e.Shape = Enum.ParticleEmitterShape.Box
+	l.e.Rate = rate * AMOUNT[Engine.quality]
+	l.e.Enabled = true
+	p.Parent = folder
+	local on = true
+	local h = {}
+	function h.stop()
+		if not on then return end
+		on = false
+		l.e.Enabled = false
+		task.delay(spec.life[2] + 0.2, function() p:Destroy() end)
+	end
+	function h.rate(k) l.e.Rate = rate * k * AMOUNT[Engine.quality] end
+	run(function()
+		if not on then return true end
+		local at = Engine.where(where)
+		if not at then
+			h.stop()
+			return true
+		end
+		p.CFrame = CF(at.Position + V3(0, o.lift or 0, 0))
 		return false
 	end)
 	return h
