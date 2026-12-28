@@ -17,6 +17,7 @@ Growth.rooms = {
 	{ id = "upstairs", name = "Upstairs", was = "a stair to a nailed-down hatch", found = "The drowned bell rang, and something upstairs answered. There is no upstairs.", gate = { job = "church" }, hint = "Ring the drowned bell and listen at home.", gives = "Fitting room, silver bell, an assistant" },
 	{ id = "crown", name = "The Crown", was = "the hall's low roof", found = "Wilhelmina's drawing, on the back of a bill for glue: ladders, balconies, and a place for the bones.", gate = { job = "cliffs" }, hint = "Carry the last ember home.", gives = "Two balconies, moving ladders, the glass lantern, the dragon" },
 } :: { Room }
+Growth.STREET = 2 -- how many of the first steps are still played in the street (stool, cart). 0 once Jamie says that day one is indoors
 Growth.PATIENCE = 5 -- days in one chapter after which the story finds the next room by itself
 Growth.TRIES = 3
 function Growth.found(D: any, n: number): boolean

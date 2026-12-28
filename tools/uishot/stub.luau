@@ -350,7 +350,7 @@ function Stub.new(opts)
 		end
 		local maxy = 0
 		if ll then
-			local vert = raw(ll, "FillDirection").Name == "Vertical"
+			local vert = (raw(ll, "FillDirection") == nil or raw(ll, "FillDirection").Name == "Vertical")
 			local gap = raw(ll, "Padding").Offset * own
 			local total, n = 0, 0
 			for _, e in list do if raw(e[1], "Visible") then
@@ -359,7 +359,7 @@ function Stub.new(opts)
 				n += 1
 			end end
 			total += gap * math.max(0, n - 1)
-			local ha, va = raw(ll, "HorizontalAlignment").Name, raw(ll, "VerticalAlignment").Name
+			local ha, va = (raw(ll, "HorizontalAlignment") or { Name = "Left" }).Name, (raw(ll, "VerticalAlignment") or { Name = "Top" }).Name
 			local cur = if vert then iy + (va == "Center" and (ih - total) / 2 or va == "Bottom" and ih - total or 0) else ix + (ha == "Center" and (iw - total) / 2 or ha == "Right" and iw - total or 0)
 			for _, e in list do if raw(e[1], "Visible") then
 				local c = e[1]

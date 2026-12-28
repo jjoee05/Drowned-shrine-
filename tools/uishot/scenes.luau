@@ -138,6 +138,10 @@ local function cert(o, secs)
 	end
 end
 L.certificate = cert()
+local function cata(o, act) return function(W) boot(W, closing(o)) W.fire("Open", "Catalogue", {}) W.step(1.2) if act then act(W) end end end
+L.catalogue = cata({ stage = 3, coins = 812, flags = { missions = { glade = { n = 1, tries = 1 } } } })
+L.cataloguehint = cata({ stage = 4, coins = 40, flags = { missions = {} } })
+L.cataloguestreet = cata({ stage = 2, chapter = 2, coins = 300, upgrades = {}, flags = { missions = { wood = { n = 1, tries = 1 } } } })
 L.certificatemid = cert(nil, 6.9)
 L.certificatebrack = cert({ hand = "round", signature = "M. Brack, Constable", letterhead = "The Crookwick Watch", remark = "", awards = {}, bounty = 0, hushedMissed = 2, sold = 17, score = 20, grade = { title = "Troll-brained", line = "With apologies to trolls." } })
 -- the selling half ------------------------------------------------------------------------------------------------------------------

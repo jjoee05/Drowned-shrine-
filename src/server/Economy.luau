@@ -38,6 +38,7 @@ function Economy.restore(s: any)
 	Economy.dayDone = s.dayDone == true
 	Economy.serial = s.serial or 0
 	Economy.pendingStage = s.pendingStage == true and stage < 6 -- paid for, not yet built: the next dawn builds it
+	State.patch({ building = if Economy.pendingStage then stage + 1 else State.NIL })
 	Economy.newDay()
 end
 Economy.dayDone = false -- closing time was reached: a reload goes on with the next dawn
@@ -183,6 +184,7 @@ function Economy.buy(p: Player, id: any): boolean
 		end
 		Economy.coins(-cost)
 		Economy.pendingStage = true
+		State.patch({ building = D.stage + 1 }) -- the catalogue shows the room as ordered; over as soon as the stage gets there
 		Cast.toast("stage_bought", { player = p.DisplayName, shop = Items.stages[D.stage + 1].name }, "{player} has signed for {shop}!", "good", "key")
 		return true
 	end
