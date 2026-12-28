@@ -24,25 +24,65 @@
   "pieces": 59,
   "mb": 0.8
  },
+ "church_0.glb": {
+  "hash": "cf452b9255e688e6b5b621cdc03e5c3ee60519a1",
+  "pieces": 48,
+  "mb": 6.14
+ },
  "core_0.glb": {
   "hash": "dc8b618d893ef33c38285a35eba7c97cdd61ac70",
   "pieces": 43,
   "mb": 1.97
  },
  "creatures_0.glb": {
-  "hash": "05200088382192dc59f456ceb51e1d5186f9b23b",
+  "hash": "87cd5ce83a21fbff7ef156004f74c6509a02ac94",
   "pieces": 60,
-  "mb": 2.95
+  "mb": 1.91
  },
  "creatures_1.glb": {
-  "hash": "5745191b2b343161f316bd5abf95e8f5d4820a0c",
+  "hash": "9eddc6f030eb673df33989dd39cfb7d3e809b697",
   "pieces": 60,
-  "mb": 1.35
+  "mb": 2.3
  },
  "creatures_2.glb": {
-  "hash": "73bac9ff99bedfcf1797731cdb116436d4f264d7",
-  "pieces": 39,
-  "mb": 0.65
+  "hash": "31a79ca5736cf2e1dda4df4acaef26a0a51c863e",
+  "pieces": 60,
+  "mb": 1.3
+ },
+ "creatures_3.glb": {
+  "hash": "067faefd8b61a2e78aced74c49bed34fc942a257",
+  "pieces": 60,
+  "mb": 1.19
+ },
+ "creatures_4.glb": {
+  "hash": "11941b666a657773e7701dc0870177440ddeb1f5",
+  "pieces": 60,
+  "mb": 1.05
+ },
+ "creatures_5.glb": {
+  "hash": "5601dd216f0f351c2f08ba106f0adc242bb7a06f",
+  "pieces": 60,
+  "mb": 0.71
+ },
+ "creatures_6.glb": {
+  "hash": "03bb57abf6465d9ce6fb16dfccc857a5dce19e59",
+  "pieces": 60,
+  "mb": 1.13
+ },
+ "creatures_7.glb": {
+  "hash": "17f31ad6d9671a1c954cd73d7784601b9c3366fb",
+  "pieces": 60,
+  "mb": 1.03
+ },
+ "creatures_8.glb": {
+  "hash": "6d731df738102c7fbbf72e0f0cbf8f7055329f5d",
+  "pieces": 60,
+  "mb": 0.96
+ },
+ "creatures_9.glb": {
+  "hash": "22919162fb0e18188e30ea26080c501c6e3a1824",
+  "pieces": 20,
+  "mb": 0.18
  },
  "forge_0.glb": {
   "hash": "d59978c46861a8c30614a5879ad6745026a292f8",
@@ -90,14 +130,14 @@
   "mb": 11.45
  },
  "frontc_0.glb": {
-  "hash": "6dc65e325434453342ae3f9bd615c49a28b18c25",
+  "hash": "cdab4275c407d973f0cab8471f83af7d95c02c9d",
   "pieces": 60,
-  "mb": 8.63
+  "mb": 8.52
  },
  "frontc_1.glb": {
-  "hash": "96a3f9847573434d00f065c902126d263a077a41",
-  "pieces": 5,
-  "mb": 0.35
+  "hash": "b431d5416cb2377b8c3cfed2199b7ca03e6ebec9",
+  "pieces": 6,
+  "mb": 0.37
  },
  "handfine_0.glb": {
   "hash": "98631fd88172b928d2b2a5686bc3904ef5f22908",
@@ -105,19 +145,19 @@
   "mb": 2.21
  },
  "nature_0.glb": {
-  "hash": "2736b84567d76052569ae667a5f5ffadc06552c5",
+  "hash": "3fed5d578bd7ad3dad4fdec621190d1dc20d8844",
   "pieces": 60,
-  "mb": 3.54
+  "mb": 4.61
  },
  "nature_1.glb": {
-  "hash": "a2e0f4ce6156bcd9e4c29b118bcb09c4cdb8e73f",
+  "hash": "e4bd06ce0960bf1299e01e7b7e45e47ba52e2a1f",
   "pieces": 60,
-  "mb": 2.29
+  "mb": 3
  },
  "nature_2.glb": {
-  "hash": "439207680e58d8951d9585ed7206d310134d10a7",
-  "pieces": 22,
-  "mb": 2.29
+  "hash": "27a7cd0593187c29338ed1144a08832cae3abdae",
+  "pieces": 47,
+  "mb": 3.61
  },
  "people_0.glb": {
   "hash": "db27278188e7e1b4dae6f2120c64dd7b3c3bf122",
@@ -150,7 +190,7 @@
   "mb": 0.26
  },
  "props_0.glb": {
-  "hash": "61d1abefad0288ae175667368fcf2fce1262031e",
+  "hash": "e22e1e44f530ade17da131157ea735a267d2db6a",
   "pieces": 60,
   "mb": 1.62
  },
@@ -170,7 +210,7 @@
   "mb": 2.28
  },
  "props_4.glb": {
-  "hash": "366780ef6e259ac64bfff42698b97036d78a3b35",
+  "hash": "7fdf2e79bdda6684bf7a4572748985d6f3f44f2b",
   "pieces": 49,
   "mb": 1.95
  },
@@ -180,19 +220,19 @@
   "mb": 3.04
  },
  "shop_1.glb": {
-  "hash": "446442b1559db904619ca9ebddf7a095a6180285",
+  "hash": "c5a9cb8c2d17fd67430f5891c53845329c199379",
   "pieces": 60,
-  "mb": 4.27
+  "mb": 2.58
  },
  "shop_2.glb": {
-  "hash": "05554393719b24e1b7244e9ca21fedb491881e08",
+  "hash": "7fbfc48c39eec5d0b18c5763aecf9030de794e00",
   "pieces": 60,
-  "mb": 2.5
+  "mb": 5.67
  },
  "shop_3.glb": {
-  "hash": "39fdc649fbc216abb3a7a01b10b009b4c76be3ff",
-  "pieces": 5,
-  "mb": 0.11
+  "hash": "0e53ec74e7ccb20fb6dc040115f1514f2ef9ba4e",
+  "pieces": 51,
+  "mb": 2.29
  },
  "still_0.glb": {
   "hash": "a9729d48cd0083bd942f3114d451e347461bab91",
@@ -200,7 +240,7 @@
   "mb": 4.7
  },
  "wandfine_0.glb": {
-  "hash": "c5c50fb6337f8852f7217da8cf58f22384ca05f0",
+  "hash": "366eb737fa115c59fa4a0486c713ebd07ced034f",
   "pieces": 48,
   "mb": 6.66
  }

@@ -1,0 +1,383 @@
+{
+ "audio": {
+  "amb": {
+   "hash": "55ad2fc6a35b1bcc5a7003286e4ae58365b2c224",
+   "id": 110305532318357
+  },
+  "music1": {
+   "hash": "9555b98615b68c2bc1b03fee64d757bfdbe8e261",
+   "id": 108890631232893
+  },
+  "music2": {
+   "hash": "5ee93fa34d5d39d5df8ed492400a26699d615c62",
+   "id": 122365441953293
+  },
+  "music3": {
+   "hash": "a8359cff3f0fc0d1d5426d7188b571b06af79844",
+   "id": 122035432256477
+  },
+  "music4": {
+   "hash": "202fbb2f5468791de443e9f5dfbea87d24c1a2e6",
+   "id": 93490709960098
+  },
+  "sfx1": {
+   "hash": "935e0b7483b56aeab7ae99ec496fc95f7dbdb20b",
+   "id": 124583149571420
+  },
+  "sfx2": {
+   "hash": "dcc90e34526e7ce13a4bc56f226943816ac0db22",
+   "id": 82689054926549
+  }
+ },
+ "images": {
+  "ui_brass": {
+   "hash": "de771308911edaca8e2eb6eaf2d0f61389448709",
+   "id": 77366752208763
+  },
+  "ui_cloth": {
+   "hash": "487aaa0bf569b72447d0c38895d1946cb6f5b13d",
+   "id": 103293824059506
+  },
+  "ui_folds": {
+   "hash": "2d48171a15f8593a9aea02e1fc1b668c43500153",
+   "id": 135590084580951
+  },
+  "ui_paper": {
+   "hash": "c086566d923414c276085ffb06f438e308f56fb6",
+   "id": 111849107085402
+  },
+  "ui_shadow": {
+   "hash": "2d773ab26d254088a7a31bcbf39a8116f8eef079",
+   "id": 98849250714153
+  },
+  "ui_sheet": {
+   "hash": "9b0ae69fc2eaa414645ec8592f9dc59b6a075466",
+   "id": 120031363003049
+  },
+  "ui_wand_a_fit": {
+   "hash": "1546c2c9de1151a8f3364f3f927eb088c28882a1",
+   "id": 111661082485864
+  },
+  "ui_wand_a_wood": {
+   "hash": "f9d47dda337747fc88c2138f49f4fa9889638c88",
+   "id": 137159956471095
+  },
+  "ui_wand_b_fit": {
+   "hash": "34308c340cd3bbb23b7d70241bfdc07f08b4492b",
+   "id": 105242413615740
+  },
+  "ui_wand_b_wood": {
+   "hash": "799941f8778d5af130e68216d19ba8475b5fba73",
+   "id": 96775037686124
+  },
+  "ui_wand_c_fit": {
+   "hash": "5b478e0bdebcd55ff91f31a8d3572755cccecde2",
+   "id": 139086785987819
+  },
+  "ui_wand_c_wood": {
+   "hash": "23eed0a96350ba8278793027dda3468d06bb0706",
+   "id": 139498925505315
+  },
+  "ui_wand_d_core": {
+   "hash": "a4cb25183efd0c3fd29907d16a87089a07a97e74",
+   "id": 98612260738371
+  },
+  "ui_wand_d_fit": {
+   "hash": "71d9830e4ddaff68ca738af8e1229c9486508d0b",
+   "id": 127386705638710
+  },
+  "ui_wand_d_wood": {
+   "hash": "849433bfeef0b20d698c0d6d8b173efbba5439e9",
+   "id": 118013600025816
+  },
+  "ui_wand_e_core": {
+   "hash": "ea50753c17561dfbcc7c6db355767029299d8cfb",
+   "id": 90884166873080
+  },
+  "ui_wand_e_fit": {
+   "hash": "01058297652cb20f3b91ebd47fab1eeadff19353",
+   "id": 72305959826631
+  },
+  "ui_wand_e_wood": {
+   "hash": "bf147acc054c4b327a7dab9bceb1ca3a4a030c9c",
+   "id": 110463161310486
+  },
+  "ui_wand_f_fit": {
+   "hash": "1550d9becb2577a9c6b7e5da61a07f77474b3f74",
+   "id": 110107300318131
+  },
+  "ui_wand_f_wood": {
+   "hash": "464e0d91a346fa7810f7232a57360e4ab350290d",
+   "id": 117103848391775
+  },
+  "ui_wand_g_fit": {
+   "hash": "ab188a4b7ef926f071e67c33b40bf36260133ca6",
+   "id": 130635422401195
+  },
+  "ui_wand_g_wood": {
+   "hash": "c3a99fee8c912807d183c54e0447ebc34c1d5b40",
+   "id": 105093956245369
+  },
+  "ui_wand_h_core": {
+   "hash": "ceac23ea8436913b80eb4c1e7de82a93e5c78b1b",
+   "id": 85786858506783
+  },
+  "ui_wand_h_fit": {
+   "hash": "e79ff4eedbb63b16c4f164da8f004f406d298ade",
+   "id": 98660212121810
+  },
+  "ui_wand_h_wood": {
+   "hash": "0687eb82ca4cc7afa4c58e2e7224adbb5cb4f62a",
+   "id": 104187701623110
+  },
+  "ui_wand_i_core": {
+   "hash": "d3d42d9cb755bf3ddbcfa57d27c4befe29990a55",
+   "id": 104765237354891
+  },
+  "ui_wand_i_fit": {
+   "hash": "76776e65c6fa6d093e40817222799441f44b61b9",
+   "id": 84421328948305
+  },
+  "ui_wand_i_wood": {
+   "hash": "5ad69e04a989f8d379ae639f2ca7f458f0e92dff",
+   "id": 135342245961342
+  },
+  "ui_wand_j_fit": {
+   "hash": "bf307fce466021211a0265f6ed3fa18424045294",
+   "id": 73999757171255
+  },
+  "ui_wand_j_wood": {
+   "hash": "8f3d6e7852a1821846f6a47a95181f633b12ff22",
+   "id": 85143373595588
+  },
+  "ui_wax1": {
+   "hash": "18625ef70cee9444b94c1d0f6c141cb65cfdf79b",
+   "id": 97438207965547
+  },
+  "ui_wax2": {
+   "hash": "9878d0bc715bfd8897d39a82f3e7a4be7a3cdb89",
+   "id": 123334670111392
+  },
+  "ui_wax_shadow": {
+   "hash": "8d2d26bbbd8f44c9d22265ef01021deb17759989",
+   "id": 115409779590953
+  },
+  "ui_wax_shine1": {
+   "hash": "f0fd9cbb70b248bb8ce397e4e662a7b1d9449907",
+   "id": 73011220134203
+  },
+  "ui_wax_shine2": {
+   "hash": "f51aa7d634a63a86455134ac6a98b1411a603aab",
+   "id": 137719001761899
+  },
+  "ui_wood": {
+   "hash": "d0fcbdd84556e9c31c6b750dbcb5c91b13a6da3d",
+   "id": 96444058421372
+  },
+  "ui_wood_v": {
+   "hash": "024d1b6c510a8157d0dd673c8d0b1de098a678c9",
+   "id": 125295355138289
+  }
+ },
+ "packs": {
+  "bench_0": {
+   "hash": "d9a8095354d20d806a816ab5153c0479bd0738ef",
+   "id": 97545689740093
+  },
+  "bench_1": {
+   "hash": "465f86b066e98f893f9a26ef3b19530e9912f3a7",
+   "id": 77293199216242
+  },
+  "bench_2": {
+   "hash": "c7aeaf72674e9fd61b0cc538ee4304d022ae940e",
+   "id": 137049019235116
+  },
+  "bench_3": {
+   "hash": "fad7143363598975cded803d150f640c953b814a",
+   "id": 104622763334498
+  },
+  "bench_4": {
+   "hash": "5a9107c3a4ee390f497a567fda808ac4ebc8e2fd",
+   "id": 74763843253426
+  },
+  "church_0": {
+   "hash": "cf452b9255e688e6b5b621cdc03e5c3ee60519a1",
+   "id": 105858303452787
+  },
+  "core_0": {
+   "hash": "dc8b618d893ef33c38285a35eba7c97cdd61ac70",
+   "id": 133491712006002
+  },
+  "creatures_0": {
+   "hash": "87cd5ce83a21fbff7ef156004f74c6509a02ac94",
+   "id": 109173676995161
+  },
+  "creatures_1": {
+   "hash": "9eddc6f030eb673df33989dd39cfb7d3e809b697",
+   "id": 97130771690282
+  },
+  "creatures_2": {
+   "hash": "31a79ca5736cf2e1dda4df4acaef26a0a51c863e",
+   "id": 101660242736865
+  },
+  "creatures_3": {
+   "hash": "067faefd8b61a2e78aced74c49bed34fc942a257",
+   "id": 138001111489559
+  },
+  "creatures_4": {
+   "hash": "11941b666a657773e7701dc0870177440ddeb1f5",
+   "id": 121532285378277
+  },
+  "creatures_5": {
+   "hash": "5601dd216f0f351c2f08ba106f0adc242bb7a06f",
+   "id": 82686960736930
+  },
+  "creatures_6": {
+   "hash": "03bb57abf6465d9ce6fb16dfccc857a5dce19e59",
+   "id": 132249378414814
+  },
+  "creatures_7": {
+   "hash": "17f31ad6d9671a1c954cd73d7784601b9c3366fb",
+   "id": 126962932615889
+  },
+  "creatures_8": {
+   "hash": "6d731df738102c7fbbf72e0f0cbf8f7055329f5d",
+   "id": 75433549835830
+  },
+  "creatures_9": {
+   "hash": "22919162fb0e18188e30ea26080c501c6e3a1824",
+   "id": 75188668719211
+  },
+  "forge_0": {
+   "hash": "d59978c46861a8c30614a5879ad6745026a292f8",
+   "id": 122324717983906
+  },
+  "forge_1": {
+   "hash": "9a8163234c35211973a7781d4767a05b6b6ec704",
+   "id": 131094923223790
+  },
+  "forge_2": {
+   "hash": "c915bc8e38f04dadd4182edda284572e90e300af",
+   "id": 97260530503829
+  },
+  "forge_3": {
+   "hash": "bbf4247c1666c1b7e7b6f22c6b77e80ca6cdfa23",
+   "id": 140475694693129
+  },
+  "forge_4": {
+   "hash": "0657b6ecd27bca1a623f5ee24606b3e6559238f0",
+   "id": 139758152846425
+  },
+  "front_0": {
+   "hash": "6bfe927466705a7ef92c5828a81e892bfa66d09a",
+   "id": 82770241730484
+  },
+  "frontb_0": {
+   "hash": "fb7eb5b2f530ae660df551b7238ff0b21bfb7562",
+   "id": 116875509915704
+  },
+  "frontc_0": {
+   "hash": "cdab4275c407d973f0cab8471f83af7d95c02c9d",
+   "id": 135518994071672
+  },
+  "frontc_1": {
+   "hash": "b431d5416cb2377b8c3cfed2199b7ca03e6ebec9",
+   "id": 79652437907441
+  },
+  "frontd_0": {
+   "hash": "22cacb1a2fa74b4d84bc24d5e23f4907dd96a73b",
+   "id": 71246307672370
+  },
+  "frontd_1": {
+   "hash": "dddba456855c17cc56290f64ee4d7e74baafaf3e",
+   "id": 129222696245378
+  },
+  "handfine_0": {
+   "hash": "98631fd88172b928d2b2a5686bc3904ef5f22908",
+   "id": 98919962073762
+  },
+  "nature_0": {
+   "hash": "3fed5d578bd7ad3dad4fdec621190d1dc20d8844",
+   "id": 100023545394439
+  },
+  "nature_1": {
+   "hash": "e4bd06ce0960bf1299e01e7b7e45e47ba52e2a1f",
+   "id": 77595748480893
+  },
+  "nature_2": {
+   "hash": "27a7cd0593187c29338ed1144a08832cae3abdae",
+   "id": 138457137755573
+  },
+  "people_0": {
+   "hash": "db27278188e7e1b4dae6f2120c64dd7b3c3bf122",
+   "id": 137423840683468
+  },
+  "people_1": {
+   "hash": "af2df61867b0de4072b2d504af8f70697557ebca",
+   "id": 118702281609325
+  },
+  "people_2": {
+   "hash": "33df06aa1e82967cbd9111ddbf1ab23e256d3be1",
+   "id": 75228146706232
+  },
+  "people_3": {
+   "hash": "a7dd9a2962e663ef436351f6b9c313784dacb371",
+   "id": 87340878877320
+  },
+  "people_4": {
+   "hash": "57fcde4ea3d8cc3af787ee8da813360e544f39d5",
+   "id": 106574319729824
+  },
+  "people_5": {
+   "hash": "5728b8777d237e1c80c50eae885ab594619e8bf9",
+   "id": 100915195227965
+  },
+  "props_0": {
+   "hash": "e22e1e44f530ade17da131157ea735a267d2db6a",
+   "id": 131947380340327
+  },
+  "props_1": {
+   "hash": "44db4ddba2fe940f3a5b419ee0302f637202eced",
+   "id": 110727436871759
+  },
+  "props_2": {
+   "hash": "5bf018ce5088d5e0077af5aa0791a812f4352a01",
+   "id": 99886145317268
+  },
+  "props_3": {
+   "hash": "49429314761319beb872b03699c1508eaf86048f",
+   "id": 131201605579851
+  },
+  "props_4": {
+   "hash": "7fdf2e79bdda6684bf7a4572748985d6f3f44f2b",
+   "id": 112301635963369
+  },
+  "shop_0": {
+   "hash": "abc90a9731946bdb40ef321540d26889a3c07932",
+   "id": 106146065364591
+  },
+  "shop_1": {
+   "hash": "c5a9cb8c2d17fd67430f5891c53845329c199379",
+   "id": 114816086015037
+  },
+  "shop_2": {
+   "hash": "7fbfc48c39eec5d0b18c5763aecf9030de794e00",
+   "id": 139448863853630
+  },
+  "shop_3": {
+   "hash": "0e53ec74e7ccb20fb6dc040115f1514f2ef9ba4e",
+   "id": 99136145043921
+  },
+  "still_0": {
+   "hash": "a9729d48cd0083bd942f3114d451e347461bab91",
+   "id": 135527614280232
+  },
+  "wandfine_0": {
+   "hash": "366eb737fa115c59fa4a0486c713ebd07ced034f",
+   "id": 71011102264990
+  }
+ },
+ "placeId": 140337788218703,
+ "universeId": 10796218585,
+ "version": 2
+}
