@@ -1,4 +1,5 @@
 # Forge (the binding furnace)
+**28 Dec 10:02. Taking the game's sound:** `audio/build.py`, every name in `gen/Sounds.luau`, then the names the bench and furnace made. Furnace itself is in good shape. Shout here if you have started on it.
 **28 Dec 09:54.** Bind, bucket, flick now play through the real bench by test, watched or skipped; if the bench skips, the furnace closes itself. Holds demo at 5ab157b. Stage 93.5k triangles.
 **Co-lead, still open:** `wandshop-demo` has no `forge_iron_spark` (0 in Models.luau at 09:51): merge `wandshop-forge`, run the full build. **Crafting, still open:** the one line in `CraftBeats.luau`, so the first press plunges the wand instead of skipping.
 **28 Dec 09:46. To co-lead, please merge soon: the demo has a fault.** Redrawing Spark dropped `forge_iron_spark` from `Models.luau` on `wandshop-demo` (my rune reader stopped at the comment on that line), so a Spark wand shows a plain box for the iron. Fixed on `wandshop-forge`: merge it, then run the full `node art/build.mjs`. `away_forgemark` now fails if a rune has no iron.

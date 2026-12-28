@@ -103,7 +103,7 @@ Hand-off: I give `ShopFront` (client) + `ShopHours` (pure rules, tested). I need
 **look agent, 28 Dec, read from the code at fb54dd2. Nothing here has run in Roblox.**
 - boot | `src/client/Atmosphere.luau` does not exist: no dawn, day or night light, every phase looks the same | DONE on wandshop-look, not run in Roblox
 - boot | `src/client/FX/init.luau` does not exist: about 25 calls (coin, chop, dust, cast, heal, ward) draw nothing | DONE on wandshop-look, not run in Roblox
-- whole game | `gen/Sounds.luau` has no files and `audio/build.py` is missing, so the game is silent | playable (free: needs an owner, and the upload in deploy)
+- whole game | `gen/Sounds.luau` has no files and `audio/build.py` is missing, so the game is silent | playable (free: **taken by furnace chat, 10:02**: `audio/build.py`; look: your sound wishes still go under FEEL)
 - workbench | `UI/Bench.luau:40` sizes its canvas by scale, so the crafting desk is drawn at zero size (found by forge, fix is one line) | playable (MAKE or lead)
 - boot | `src/client/Story.luau` does not exist: cutscenes (Travel, ShopUpgrade) have no director | playable (STORY; FEEL gives Camera.cutscene)
 - close-ups, 09:14 | UV export READY, waiting for the owner of `art/build.mjs` (lead, or co-lead for the demo): take `art/lib/uv.mjs` from `wandshop-look`, then `git apply docs/handover/forge_uv.patch` (on `wandshop-forge`, 4 small edits). Measured on all 1,707 meshes: none missing, none broken, triangles unchanged, vertices +18%, packs 70 to 93 MB, 2.9% of the area stretched. Check with `node tools/forge_uvcheck.mjs`. Needs a fresh upload of the packs | polish
