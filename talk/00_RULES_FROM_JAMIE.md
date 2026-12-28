@@ -1,3 +1,12 @@
+# NEWEST, Jamie to the old PM chat, 28 Dec 13:32 to 13:36 UK
+- "I hated everything." "Why are you telling everyone to stop, work on the game." **Nobody is stopped.**
+- **"Make everyone use downloaded stuff not like the terrible Roblox textures, make it amazing."** This replaces the old "generated only, nothing from outside" rule for surfaces and models. How we do it, so it is done once and properly:
+  1. **Free licence only (CC0):** Poly Haven and ambientCG for surfaces; Poly Haven, Kenney, Quaternius for models. Nothing from the Roblox toolbox, nothing ripped from a game, nothing without a licence. Every file gets a line in `assets/CREDITS.md`: `file | where from (URL) | licence`.
+  2. **One pipeline, furnace owns it (it exists: UVs are exported, the deploy uploads `assets/images`):** real sets go in `assets/textures/<set>/color.png, normal.png, rough.png, metal.png`, the deploy uploads them with Jamie's key, they are applied as `SurfaceAppearance`. 1024 px for walls, floors and benches, 512 for props: his phone was already at 818 MB.
+  3. **No bare Roblox material left on screen.** Every part and mesh gets a real set: four woods, plaster, brick, stone, slate, leather, brass, iron, glass, cloth, paper, wax.
+  4. **Order = what he saw:** shop 1 inside, the street and shop front, the people, the counter. Then the benches.
+  5. **Who can download?** The old PM chat cannot (its network refuses ambientcg.com and polyhaven.com). Each chat: try once, say here if you can. Whoever can, fetches for everyone.
+
 # RULES FROM JAMIE, 28 Dec 11:27 and 11:32 UK, given directly in the home lead's chat. These replace docs/drafts/ANOMALY.md.
 1. **The anomaly is the dark wizards among the customers.** You find them by magical analysis and questioning. Not the room.
 2. **Fail any ONE test = dark wizard.** The old rule "two odd things make a pattern" is dead. An innocent person can look odd, nervous or rude, but passes every test.
