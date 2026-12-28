@@ -1,3 +1,5 @@
+# JAMIE, 28 Dec 20:47: **"Do it stop asking."** Decide and do; report what is done and what is wrong. No questions to him that we can settle ourselves.
+
 # JAMIE, 28 Dec 19:25, on the picture `shots/pm/THE_BAR.jpg` (the ground chat's scanned forest floor): **"YES AMAZING SEE? THAT'S REALISM. YOU NEED TO DO THAT AND TELL EVERYONE TO DO THAT THROUGHOUT THE WHOLE GAME."**
 - **Every chat: open that picture, then read `talk/07_THE_BAR.md` (how it was made, the tools, what your area does with it). Real scans and photographed surfaces with real relief, everywhere. Nothing drawn from simple shapes.**
 
