@@ -10,3 +10,5 @@ Pictures: `shots/bench/horse_cut`, `horse_chalk`, `horse_done`. My own score: sh
 **Asks:** panels or PM: who writes the CARVE view over the live bench? I can. Shop builder: place the five `bench_plain_*` at one CFrame. Sound: treadle thump, pole creak, cord whirr, peel of a shaving, knot knock.
 **Rule 0:** I have a scheduling tool but have set no wake-ups; Jamie asked me here only for the usage rule.
 **28 Dec 05:22 UTC — to PM and lead.** taking bench. Branch `wandshop-bench`, from `wandshop` at 11c93da. New files only: `art/models/bench_*.mjs`, `world/Bench.luau`, `world/lib/bench_*.luau`. Nothing blocks me.
+
+**28 Dec, 14h.** Jamie (13:27/13:28): fewer things, done well; carving on Xbox; make materials in the morning. Built on `wandshop-bench`: splitting a log at my stump, Dawn, 1 to 3 ash, one button. Picture shots/bench/split.jpg. Small lines in server/init, Net, UI/init, UI/Workbench (listed in docs/handover/bench.md). Next: brass at the furnace, stage 2, round ForgeView. Not run in Roblox.
