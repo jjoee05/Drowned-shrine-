@@ -8,6 +8,34 @@ return function(Kit)
 	local src = luau.load(fs.readFile("src/shared/BenchRig.luau"), { debugName = "BenchRig", environment = { CFrame = R.CFrame, Vector3 = R.Vector3, Color3 = R.Color3, Enum = R.Enum, Instance = R.Instance } })()
 	local Carve, Items = require("../src/client/UI/CarveSim"), require("../src/shared/Items")
 	local q = string.split(env.POSE or "oak,0.5", ",")
+	if q[1] == "heart" then -- "heart,feather,4": the living core, 4 seconds in, by a hand that listens
+		m = require("./CoreBench")(Kit)
+		local Sim = require("../src/client/UI/HeartSim")
+		local P2 = luau.load(fs.readFile("src/shared/HeartRig.luau"), { debugName = "HeartRig", environment = { CFrame = R.CFrame, Vector3 = R.Vector3 } })()
+		local s, late, clock = Sim.new({ core = q[2], tier = 1, seed = 5 }), {}, 0
+		while s.t < tonumber(q[3]) and not s.done do
+			table.insert(late, s.fear < 0.32)
+			s:step(1 / 60, { push = if #late > 15 and table.remove(late, 1) then 1 else 0 })
+			clock += 1 / 60
+		end
+		for _, n in P2.AWAY do local g = m:FindFirstChild(n, true) if g then for _, d in g:GetDescendants() do if d:IsA("BasePart") then d.Transparency = 1 end end end end
+		local f = P2.frames(m)
+		local kit = Kit.new("Living", 1)
+		kit:group("Alive", function() kit:prop(P2.MODEL[s.kind], R.CFrame.new(), nil, 1) end)
+		local bits = {}
+		for _, d in kit.model.Alive:GetDescendants() do if d:IsA("BasePart") then table.insert(bits, { part = d, pos = d.CFrame.Position, size = d.Size }) end end
+		P2.place(bits, P2.core(f, s, clock), f.S, P2.fold(s))
+		for _, l in P2.LIGHTS do kit:light(R.CFrame.new(f.mouth.Position + l[1] * f.S), { color = l[2], brightness = l[3], range = l[4] * f.S }) end
+		kit:prop(env.WAND or "wand_f_fine", f.stand, nil, f.S)
+		local at, b, r = P2.glow(f, s)
+		kit:light(at, { color = "#ffd9a0", brightness = b, range = r })
+		for _, c in kit.model:GetChildren() do c.Parent = m end
+		print("heart", s.t, s.depth, s.fear)
+		local cf, fov = P2.camera(f, s, clock, tonumber(env.ASPECT) or 16 / 9)
+		local t = cf.Position + cf.LookVector * 10
+		fs.writeFile("build/bench_pose.txt", string.format("%.3f %.3f,%.3f,%.3f %.3f,%.3f,%.3f", fov, cf.X, cf.Y, cf.Z, t.X, t.Y, t.Z))
+		return m
+	end
 	if q[1] == "shave" then -- "shave,14": the new carving, 14 seconds in, by a careful hand. "shave,99": done
 		local Sim, Carve = require("../src/client/UI/ShaveSim"), require("../src/client/UI/CarveSim")
 		local wood = env.WOOD or "ash"

@@ -684,10 +684,18 @@ function Stub.new(opts)
 		local t = ty or R.Enum.UserInputType.MouseButton1
 		if state == "down" then
 			W.mouseDown = true
-			uis.InputBegan:Fire(io(t, nil, nil, x, y), false)
+			W.finger = io(t, nil, nil, x, y) -- one finger is one object from the touch to the lift, as in the engine
+			uis.InputBegan:Fire(W.finger, false)
 		elseif state == "up" then
 			W.mouseDown = false
-			uis.InputEnded:Fire(io(t, nil, R.Enum.UserInputState.End, x, y), false)
+			local i = io(t, nil, R.Enum.UserInputState.End, x, y)
+			if ty and W.finger then
+				local f = W.finger
+				f.Position, f.UserInputState = i.Position, i.UserInputState
+				i = f
+			end
+			W.finger = nil
+			uis.InputEnded:Fire(i, false)
 		else
 			uis.InputChanged:Fire(io(if ty then t else R.Enum.UserInputType.MouseMovement, nil, R.Enum.UserInputState.Change, x, y), false)
 		end

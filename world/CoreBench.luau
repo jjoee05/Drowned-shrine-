@@ -26,6 +26,21 @@ return function(Kit)
 	kit:box(at(0, -0.35, 0), V(70, 0.3, 70), "Slate", "#0d0b0a", { shadow = false })
 	-- the wall behind: dark boards, so no sky shows
 	for i = -4, 4 do kit:box(at(i * 1.9, 5, -3.9), V(1.86 * S, 12 * S, 0.3 * S), "WoodPlanks", "#2a1d16", { vary = 0.08, shadow = false }) end
+	kit:box(at(0, 5, -4.2), V(90, 14 * S, 0.3), "Slate", "#0d0b0a", { shadow = false }) -- nothing of the sky between the boards, nor past them
+	kit:box(at(-10, 5, 2), V(0.3, 14 * S, 60), "Slate", "#0d0b0a", { shadow = false })
+	kit:box(at(10, 5, 2), V(0.3, 14 * S, 60), "Slate", "#0d0b0a", { shadow = false })
+	-- two shelves of the trade behind the work, out of the light's reach but not out of the eye's
+	for _, y in { 1.55, 3.45, 5.35 } do
+		kit:box(at(0, y, -3.3), V(15 * S, 0.13 * S, 1.1 * S), "WoodPlanks", "#4a3322", { shadow = false })
+		for _, x in { -5.2, -1.6, 2.2, 5.8 } do kit:box(at(x, y - 0.22, -3.62), V(0.12 * S, 0.34 * S, 0.42 * S), "Wood", "#3a281b", { shadow = false }) end
+	end
+	local ROW = {
+		{ "book_stack", -4.4, 1, 1.3 }, { "wandbox_stack", -3.1, 1, 1.15 }, { "bottle_a", 0.75, 1, 1.15 }, { "bottle_c", 1.25, 1, 1.05 }, { "wandbox_stack", 2.3, 1, 1.05 }, { "book_stack", 3.75, 1, 1.2 }, { "bottle_b", 4.6, 1, 1.2 }, { "wandbox_stack", 5.6, 1, 1.1 },
+		{ "wandbox_stack", -4.6, 2, 1.1 }, { "bottle_b", -3.4, 2, 1.25 }, { "book_stack", -2.45, 2, 1.25 }, { "still_orb", 0.85, 2, 0.72 }, { "bottle_a", 1.7, 2, 1.2 }, { "jar_samples", 2.6, 2, 1.15 }, { "wandbox_stack", 3.9, 2, 1.15 }, { "book_stack", 5.3, 2, 1.2 },
+	}
+	for _, r in ROW do kit:prop(r[1], at(r[2], (if r[3] == 1 then 1.55 else 3.45) + 0.065, -3.25 + kit.r(-0.08, 0.08), kit.r(-14, 14)), nil, r[4] * S) end
+	kit:light(at(2.2, 3.1, -2.1), { name = "ShelfLight", color = "#ffb870", brightness = 1.1, range = 4.5 * S })
+	kit:light(at(-3.6, 3.3, -2.2), { name = "ShelfLight2", color = "#ffb060", brightness = 0.7, range = 4 * S })
 	kit:box(at(-0.2, 0.012, 0.1, 8), V(2.6 * S, 0.02, 1.9 * S), "Leather", "#3a2a22", { shadow = false, collide = false }) -- the work mat, cut and stained
 	-- the stand and the wand in it. Tip in the socket (0.26 up), so the grip is 2.78 above that and the pommel 0.42 above the grip
 	local base = V(-0.25, 0, -0.1)
@@ -57,12 +72,9 @@ return function(Kit)
 	kit:prop("core_candle", at(-2.05, 0.02, -0.9, 0), nil, S * 1.2)
 	kit:light(at(-2.05, 0.5, -0.9), { name = "CandleLight", color = "#ffb060", brightness = 0.9, range = 2.4 * S })
 	-- the lamp: same one as the maker's board, foot at the back left, hood over the cup
-	-- it stands on three old ledgers so that the hood clears the top of the wand
+	-- it stands on a crate so that the hood clears the top of the wand
 	local foot = V(-2.3, 2.1, -1.7)
-	for i, b in { { 0.0, "#4a2a22", 8 }, { 0.7, "#2f3d33", -6 }, { 1.4, "#3a3142", 14 } } do
-		kit:box(at(foot.X, b[1] + 0.35, foot.Z, b[3]), V(1.5 * S, 0.62 * S, 1.15 * S), "Leather", b[2], { vary = 0.05 })
-		kit:box(at(foot.X, b[1] + 0.35, foot.Z, b[3]) * CF(0.04 * S, 0, 0.03 * S), V(1.46 * S, 0.5 * S, 1.13 * S), "Plaster", "#8f8468", { shadow = false, collide = false })
-	end
+	kit:prop("crate", at(foot.X, 0, foot.Z, 12), nil, 1.005 * S)
 	local pivot, aim = foot + V(0, 1.9, 0), V(base.X, 2.6, base.Z)
 	local reach = Kit.look(O + pivot * S, O + V(aim.X, pivot.Y, aim.Z) * S)
 	kit:prop("still_lamp_base", at(foot.X, foot.Y, foot.Z, 20), nil, S)
