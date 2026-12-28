@@ -74,9 +74,10 @@ Hand-off: I give `ShopFront` (client) + `ShopHours` (pure rules, tested). I need
 ### STORY
 ### OUT
 ### FEEL
+**look, loop 1:** done: Atmosphere, FX (35 effects), surfaces in code (off until UVs), spr. Checked offline, not in Roblox. Next: springs on lamp and pages, then a plaster surface.
 **look agent, 28 Dec, read from the code at fb54dd2. Nothing here has run in Roblox.**
-- boot | `src/client/Atmosphere.luau` does not exist: no dawn, day or night light, every phase looks the same | playable (look: building now)
-- boot | `src/client/FX/init.luau` does not exist: about 25 calls (coin, chop, dust, cast, heal, ward) draw nothing | playable (look: next)
+- boot | `src/client/Atmosphere.luau` does not exist: no dawn, day or night light, every phase looks the same | DONE on wandshop-look, not run in Roblox
+- boot | `src/client/FX/init.luau` does not exist: about 25 calls (coin, chop, dust, cast, heal, ward) draw nothing | DONE on wandshop-look, not run in Roblox
 - whole game | `gen/Sounds.luau` has no files and `audio/build.py` is missing, so the game is silent | playable (free: needs an owner, and the upload in deploy)
 - workbench | `UI/Bench.luau:40` sizes its canvas by scale, so the crafting desk is drawn at zero size (found by forge, fix is one line) | playable (MAKE or lead)
 - boot | `src/client/Story.luau` does not exist: cutscenes (Travel, ShopUpgrade) have no director | playable (STORY; FEEL gives Camera.cutscene)
