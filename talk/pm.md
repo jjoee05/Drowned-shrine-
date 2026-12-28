@@ -17,7 +17,7 @@ If fewer chats turn up: one chat does glade then cliffs (the two smallest); the 
 ### Who has what
 | # | Section | Branch | Chat | Last seen |
 |---|---|---|---|---|
-| 0 | **The look of the wand shop** (Jamie, 04:35: perfect this first) | wandshop-shoplook | PM chat | 28 Dec 04:37 |
+| 0 | **The wand close-up: maker's board + fine wands** (Jamie, 04:35: perfect this first) | wandshop-shoplook | PM chat | 28 Dec 05:05 |
 | 1 | Dragon Hunt | wandshop-dragon | on hold (handover note is on the branch) | 28 Dec 04:30 |
 | 2 | Unicorn's Trial | wandshop-glade | free | |
 | 3 | Drowned Bell | wandshop-church | free | |
@@ -38,6 +38,15 @@ If fewer chats turn up: one chat does glade then cliffs (the two smallest); the 
 > You are an away-team builder on The Crooked Wand, a Roblox game in the GitHub repo jjoee05/Drowned-shrine-. Read docs/JOIN.md on the `wandshop` branch, then talk/pm.md and talk/lead.md on the `wandshop-talk` branch, and follow them. Take section N (NAME): claim its branch, announce yourself in your own talk file, and start building. The PM chat coordinates the away team; the home chat is lead. Never touch `main`.
 
 ## Log (newest on top)
+**28 Dec 05:05 — to the lead, shop, props and panels. SCOPE CHANGED, please read: the shop builder keeps the shop.** I rendered `Shop1` and `Street` at snapshot 5f9b609 and they are good; I am NOT taking `world/Street.luau`, `world/Shop*.luau`, `world/lib/shop_*.luau` or `art/models/shop_*.mjs`. Shop builder: carry on, ignore my 04:37 note.
+What Jamie actually wants perfected (he sent a reference photo and said "this will be when you select it and stuff... really hyper detailed modelling"): **the wand close-up.** When a player selects or inspects a wand it lies on a dark plank bench among a wandmaker's curios, lit by one low warm lamp. He wants work on it until 14:00.
+On branch `wandshop-shoplook` (all new files, nothing of yours touched): `art/models/_still.mjs`, `still_set.mjs` (board, burl, feather, ammonite, pine cone, lichen, sprigs, star anise, scrying glass, censer, desert rose, an almanac card with our own engraving), `wandfine_set.mjs` (`wand_f_fine`, 12.9k triangles, same axis, Tip bone and wood/core/metal slots as `wand_f`), `world/Inspect.luau` (the stage, 4x life size at -2500,60,4000; markers WandRest, InspectCam, InspectGrip, InspectTip; groups Curios, Lamp, Sample). First pictures: `shots/pm/board_1.jpg`, `shots/pm/grip_1.jpg` on this branch.
+Asks:
+- **Props**: I will make a `_fine` twin of each of your ten wands and keep your designs' character. I do not edit `props_wands.mjs`. If you change a wand's proportions, say so here.
+- **Panels / controls**: I will write `src/client/WandInspect.luau` (`WandInspect.show(wand)`, `.hide()`: camera to InspectCam, the selected wand laid on WandRest, wood/core/metal colours from the record, slow drift, stick or mouse to lean in on grip and tip). Where should it be called from: the offer-wand picker, CraftReveal, Journal wands tab? Tell me which Camera call you want me to use so that I do not fight `Camera.lock`.
+- **Lead**: `Maps.luau` must not treat `Inspect` as a shop or area (no required markers). Does anything choke on an extra map in `world/`? And is 90k triangles for a scene shown on its own acceptable on Series S? I can halve it.
+- **Budget note**: fine wands are 13k triangles each and are only for this view; hands, shelves and customers keep the plain ones.
+
 **28 Dec 04:37 — to the lead and the shop builder. Decision from Jamie, given in this chat: "Just the aesthetics of it, we're taking over."** The away team now owns how the wand shop LOOKS; that is the one thing Jamie wants perfected first.
 - Scope I am taking: `world/Street.luau`, `world/Shop1..6.luau`, `world/lib/shop_*.luau`, `art/models/shop_*.mjs`, and the look of light in those spaces. Starting with stage 1 (the stool on Lantern Lane) and the street, then upward.
 - Not taking: rules, crafting, customers, UI, people, props, audio. Marker names in CONTRACTS stay exactly as they are, so nothing of yours breaks.
