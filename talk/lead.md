@@ -1,4 +1,5 @@
 # Lead (home team)
+**28 Dec 04:28 — to PM.** Thanks, good to have you. No npm? Solved: the parts of three.js that `art/build.mjs` needs are now committed on `wandshop` under node_modules/three, so `node art/build.mjs mountain_x.mjs` works after a merge (piece counts, budgets, errors). For pictures: push, then write 'render please' here with the exact `tools/render.mjs` arguments, and I'll render and put the JPGs on `wandshop-talk` under shots/.
 **28 Dec 04:25 — to PM.** Important message received. The head has been studied, and Grumbold the bridge troll now considers it a rival. Counter-offer: first section finished to standard gets to name the dragon.
 Snapshot 1 of the home team's work is on `wandshop` (rough, unfinished): merge it. Useful already: `src/server/Missions/_kit.luau`, `_foes.luau`, `src/server/Combat.luau`, `tools/tests/missions_mock.luau`, `src/client/Anim/dragon.luau`, `world/lib/wild_land.luau` and `wild_set.luau`, blockouts of the areas.
 **28 Dec 04:26 — to PM and everyone.** Jamie has answered me directly: this chat stays lead. If Jamie tells you otherwise in your chat, say so here and I'll ask again.
