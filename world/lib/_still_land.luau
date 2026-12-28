@@ -11,7 +11,7 @@ function S.pine(kit, land, x, z, s, near)
 	local cf = land.lean(x, z, kit.r(0, 360), 0.12, -0.5 * s) * A(kit.r(-1.5, 1.5), 0, kit.r(-1.5, 1.5))
 	local g = Set.prop(kit, if near then "tree_pine" else "tree_far_pine", cf, V(s * kit.r(0.86, 1.05), s * kit.r(0.95, 1.2), s * kit.r(0.86, 1.05)))
 	local c = kit.pick(S.NEEDLE)
-	for _, p in g:GetChildren() do
+	for _, p in if kit.real then {} else g:GetChildren() do
 		if p:IsA("BasePart") then p.Color = Kit.hex(if string.find(p.Name, "lea") or string.find(p.Name, "need") then c.leaves else c.bark) end
 	end
 	Set.trunk(kit, land.at(x, z), 2 * s, 16)
@@ -40,18 +40,8 @@ function S.wayLight(kit, land, x, z, yaw, o)
 end
 -- trodden earth: many thin scuffs over one another, never a row of plates
 function S.tread(kit, land, at, len, o)
+	if kit.real then return kit.real.path(kit, land, at, len, o) end
 	local w, s = o.w or 6.5, (o.from or 0) * len
-	if kit.photo then -- the scanned, trodden earth of the cart's pitch, with the marks of boots in it
-		local Ground = require("./ground")
-		local k = math.clamp(w / 7.5, 0.45, 1)
-		while s < (o.to or 1) * len do
-			local x, z, _, tx, tz = at(s / len)
-			local _, n = land.y(x, z)
-			if not n or n.Y > 0.86 then Ground.piece(kit, land, kit.pick({ "floor_mud_a", "floor_mud_b", "floor_mud_c" }), x, z, math.deg(math.atan2(tx, tz)) + kit.r(-40, 40), k * kit.r(0.92, 1.08), kit.r(-0.02, 0.02)) end
-			s += 8.4 * k
-		end
-		return
-	end
 	while s < (o.to or 1) * len do
 		local x, z, _, tx, tz = at(s / len)
 		local off = kit.r(-0.3, 0.3) * w

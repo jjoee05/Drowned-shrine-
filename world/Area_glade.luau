@@ -3,8 +3,6 @@
 return function(Kit)
 	local Land, Set = require("./lib/wild_land"), require("./lib/wild_set")
 	local kit = Kit.new("Area_glade", 41)
-	local Night = require("./lib/night_ground")
-	Night.begin(kit)
 	local V, CF, A = Kit.V, Kit.CF, Kit.A
 	local O = Kit.offset("Area_glade")
 	local ss, fbm, lerp = Land.ss, Land.fbm, Land.lerp
@@ -23,15 +21,16 @@ return function(Kit)
 		y = lerp(y, -3.4, ss(24, 14, p))
 		return y + 28 * ss(100, 142, R)
 	end
+	require("./lib/ground").real(kit, O, function(x, z) return math.max(0, math.sqrt(x * x + z * z) - 66) end, { hill = "moss" }) -- photographed ground, real plants, rocks and trees
 	local land = Land.new(kit, O, {
 		xs = Land.lines(-148, 148, 24, -96, 96, 12), zs = Land.lines(-148, 148, 24, -96, 104, 12), h = h,
-		paint = Night.paint(function(x, y, z, up)
+		paint = function(x, y, z, up)
 			local n = fbm(x, z, 28, 6)
 			if up < 0.73 then return "Slate", Land.mix("#7a8798", "#667183", 0.5 + n) end
-			if pool(x, z) < 21 then return "Sand", Land.mix("#8fa3ad", "#7c93a4", 0.5 + n) end
+			if pool(x, z) < 21 then return "Mud", Land.mix("#8fa3ad", "#7c93a4", 0.5 + n) end
 			if math.sqrt((x - CAMP[1]) ^ 2 + (z - CAMP[2]) ^ 2) < 15 then return "Ground", "#7a6a55" end
 			return "Grass", Land.mix("#8fa79c", "#a9b8b4", 0.5 + n)
-		end, 0.6),
+		end,
 	})
 	land.pool = pool
 	kit:marker("Pool", CF(O + V(0, -0.9, -4)))
@@ -46,9 +45,11 @@ return function(Kit)
 	land.mark("Exit", 10, 98, 0, 40)
 	for i = 1, 4 do land.mark("Arrive" .. i, ({ 0, 5, -4, 7 })[i], ({ 91, 90, 95, 94 })[i], 0, 0) end
 	for i, p in { { -30, 78 }, { 40, 70 }, { 80, 44 }, { 84, -30 }, { 30, -78 }, { -22, -76 }, { -84, -26 }, { -78, 44 } } do land.mark("Forage" .. i, p[1], p[2], 0, 0) end
-	kit:box(CF(O + V(0, -0.95, -4)), V(76, 0.1, 58), "Glass", "#6fa6c4", { trans = 0.45, refl = 0.25, collide = false, shadow = false })
+	kit:box(CF(O + V(0, -0.95, -4)), V(76, 0.1, 58), "Glass", "#10161d", { trans = 0.1, refl = 0.34, collide = false, shadow = false })
 	Set.lanternPole(kit, land.at(10, 98, 200), { shadow = true })
 	Set.ringWall(kit, O, 0, 0, 106, 106, -8, 60, 20)
+	require("./lib/ground").cover(kit, land, { x0 = -100, x1 = 100, z0 = -100, z1 = 112, max = 26, focus = { { 3, 92, 12 }, { 0, 34, 14 }, { -40, 0, 9 }, { 40, 0, 9 }, { CAMP[1], CAMP[2], 12 } }, kind = function(x, z) if pool(x, z) < 25 then return nil end return if math.sqrt((x - CAMP[1]) ^ 2 + (z - CAMP[2]) ^ 2) < 12 then "mud" else "moss" end }) -- ground close to, where people stand
+	require("./lib/ground").understory(kit, land, { n = 120, x0 = -95, x1 = 95, z0 = -95, z1 = 105, gap = 6.5, region = function(x, z) return pool(x, z) > 27 and math.sqrt((x - CAMP[1]) ^ 2 + (z - CAMP[2]) ^ 2) > 13 and x * x + z * z < 8100 end })
 	-- ── what stands about: pale trees all round, stones on the knoll, the poachers' fire (not very well hidden), reeds and lilies at the water ──
 	local r = kit.r
 	local function oval(x, z) return math.sqrt((x / 45) ^ 2 + ((z + 4) / 34) ^ 2) end -- the unicorn's ring is 1
@@ -82,9 +83,5 @@ return function(Kit)
 		kit:prop("boulder", cf, nil, p[3])
 	end
 	Set.walk(kit, land, trailAt, 0.05, 0.97, "glade path")
-	-- underfoot, where people stand: the forest road's own ground
-	Night.cover(kit, land, { focus = { { 1, 92, 11 }, { 26, -32, 9 }, { 37, 14, 9 }, { -26, 24, 9 }, { -42, 0, 9 }, { -8, -36, 9 }, { 10, 31, 8 }, { CAMP[1], CAMP[2], 10 } }, max = 42, skip = function(x, z) return pool(x, z) < 21 or trail(x, z) < 4 end, kind = function(x, z)
-		return if (x - CAMP[1]) ^ 2 + (z - CAMP[2]) ^ 2 < 100 then "mud" elseif fbm(x, z, 20, 9) > 0.2 then "leaf" else "moss"
-	end })
 	return Set.finish(kit, "Area_glade")
 end

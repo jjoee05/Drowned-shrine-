@@ -3,8 +3,8 @@
 -- black against the last light, 45 studs off. West of it lies soft ground between two lanterns, where it ought to fall; everywhere else is rock.
 -- Groups: Oak > Prop_night_oak (all its pieces, by name: art/models/night_oak.mjs). At the start the wood behind the bark is not drawn; client/Missions/oak opens it up as it is cut.
 -- Markers: Oak (foot of the trunk), LaneA LaneB (the lanterns), Cart (faces the oak), Bed (where the wood lies on the cart), Hollow, OwlRail, Exit (at the cart), Arrive1-4, Forage1-8.
--- Underfoot: the ground chat's kit (lib/ground: scans and photographs) where people stand: the cart's ruts, the lane, round the foot of the oak. Rock: scans (night_rock_*).
--- The forest trees, ferns and bushes are still the first week's: the ground chat's come in by name (TREES below).
+-- Underfoot: the ground chat's kit (lib/ground: scans and photographs) where people stand: the cart's ruts, the lane, round the foot of the oak. 
+-- Trees, plants and the land's photographs: Ground.real, one switch for the whole map.
 return function(Kit)
 	local Land, Set, Still = require("./lib/wild_land"), require("./lib/wild_set"), require("./lib/_still_land")
 	local Ground = require("./lib/ground")
@@ -26,6 +26,7 @@ return function(Kit)
 		y = lerp(y, 5, ss(13, 9, d)) -- and so does the oak
 		return y - 0.4 * ss(5, 2, (near(x, z))) + 34 * ss(104, 142, far)
 	end
+	Ground.real(kit, O, function(x, z) return math.min((near(x, z)), math.max(0, math.sqrt(x * x + z * z) - 46)) end, { hill = "moss" }) -- real trees, plants and photographs from here on
 	local land = Land.new(kit, O, {
 		xs = Land.lines(-150, 150, 24, -92, 92, 11.5), zs = Land.lines(-150, 150, 24, -92, 104, 11.5), h = h,
 		paint = function(x, y, z, up)
@@ -53,13 +54,12 @@ return function(Kit)
 	-- ───────── the way it ought to fall: two lanterns, and a bed of leaves ─────────
 	for i, z in { 16, -16 } do
 		land.mark(if i == 1 then "LaneA" else "LaneB", -40, z, 0, 0)
-		Set.lanternPole(kit, land.at(-40, z, if i == 1 then 90 else -90), { h = 7.5, brightness = 2, range = 22, shadow = true, foot = false })
-		kit:prop("night_rock_d", land.lean(-40.6, z + (if i == 1 then 0.8 else -0.8), i * 130, 0.6, 0), nil, 0.55)
+		Set.lanternPole(kit, land.at(-40, z, if i == 1 then 90 else -90), { h = 7.5, brightness = 2, range = 22, shadow = true })
 	end
 	-- ───────── rock wherever it ought not to ─────────
 	local put = { { 0, 0, 16 }, { CX, CZ, 13 } }
 	for _, q in { { 34, -14, 1 }, { 30, 13, 0.8 }, { 47, 4, 1.15 }, { 12, -36, 0.95 }, { -10, -41, 0.8 }, { 27, -34, 0.7 }, { 20, 34, 0.75 }, { 38, 30, 0.9 }, { 58, -20, 1.2 }, { 8, 50, 0.5 }, { -34, -36, 0.8 }, { -42, 40, 0.7 } } do
-kit:prop("night_rock_" .. pick({ "a", "b", "c" }), land.lean(q[1], q[2], r(0, 360), 0.7, 0), nil, q[3])
+kit:prop("boulder", land.lean(q[1], q[2], r(0, 360), 0.6, -0.5 * q[3]), nil, q[3])
 		kit:solid(land.at(q[1], q[2]) * CF(0, 2.2 * q[3], 0), V(7, 5.5, 6) * q[3])
 		table.insert(put, { q[1], q[2], 8 * q[3] })
 	end
@@ -80,7 +80,7 @@ kit:prop("night_rock_" .. pick({ "a", "b", "c" }), land.lean(q[1], q[2], r(0, 36
 	for i = 1, 4 do land.mark("Arrive" .. i, ({ -6, -1, -9, 3 })[i], ({ 58, 60, 62, 63 })[i], 0, 0) end
 	for i, p in { { -48, 60 }, { 46, 58 }, { 64, 26 }, { 62, -34 }, { 20, -62 }, { -40, -58 }, { -74, 28 }, { 24, 14 } } do land.mark("Forage" .. i, p[1], p[2], 0, 0) end
 	-- ───────── the forest round it. The clearing is as wide as the oak is tall: nothing has ever dared to grow nearer ─────────
-	local TREES = { oak = "tree_oak", birch = "tree_birch", dead = "tree_dead", fern = "fern", bush = "bush_a" } -- the ground chat's *_real go here
+	local TREES = { oak = "tree_oak", birch = "tree_birch", dead = "tree_dead", fern = "fern", bush = "bush_a" } -- Ground.real puts the real twin of each
 	local function clear(x, z) return math.sqrt(x * x + z * z) > (if math.abs(z) < 24 and x < 0 then 88 else 62) and near(x, z) > 7 and math.sqrt((x - CX) ^ 2 + (z - CZ) ^ 2) > 15 end
 	local function tree(name, x, z, k, lean, colors)
 		local cf = land.lean(x, z, r(0, 360), 0.12, -0.5 * k) * A(r(-lean, lean), 0, r(-lean, lean))
@@ -101,8 +101,8 @@ kit:prop("night_rock_" .. pick({ "a", "b", "c" }), land.lean(q[1], q[2], r(0, 36
 			end
 		end
 	end
-	crowd(TREES.birch, 16, 0.8, 1.2, 9, 3, function(_, _, d) return d < 78 end, { leaf = "#8a6f35", leaf2 = "#7a6232" })
-	crowd(TREES.oak, 26, 0.8, 1.25, 13, 2, function(_, _, d) return d > 68 end, { leaf = "#5e4a28", leaf2 = "#6b5229" })
+	crowd(TREES.birch, 16, 0.8, 1.2, 9, 3, function(_, _, d) return d < 78 end)
+	crowd(TREES.oak, 26, 0.8, 1.25, 13, 2, function(_, _, d) return d > 68 end)
 	crowd(TREES.dead, 4, 0.9, 1.2, 30, 5, function(_, _, d) return d < 84 end)
 	Still.pines(kit, land, { n = 44, x0 = -110, x1 = 110, z0 = -110, z1 = 112, s0 = 0.75, s1 = 1.2, gap = 11, placed = put, ok = function(x, z) return clear(x, z) and math.sqrt(x * x + z * z) > 74 end })
 	for i = 1, 44 do
@@ -111,8 +111,8 @@ kit:prop("night_rock_" .. pick({ "a", "b", "c" }), land.lean(q[1], q[2], r(0, 36
 		if near(x, z) > 7 then Still.pine(kit, land, x, z, r(1.1, 1.6)) end
 	end
 	Set.scatter(kit, land, { n = 150, x0 = -100, x1 = 100, z0 = -100, z1 = 104, gap = 5, keep = { { CX, CZ, 8 }, { 0, 0, 13 } }, region = function(x, z) return near(x, z) > 5 and lane(x, z) < 0.2 end, list = {
-		{ TREES.fern, 0.7, 1.4, lean = 0.7, colors = { leaf = "#5c5f38" } }, { TREES.fern, 0.7, 1.2, lean = 0.7, colors = { leaf = "#6f5a30" } }, { TREES.bush, 0.6, 1.0, colors = { leaf = "#434a32" } },
-		{ "grass_tuft", 1, 1.8, lean = 0.8, colors = { leaf = "#6a6a44" } }, { "grass_tuft", 0.9, 1.6, lean = 0.8, colors = { leaf = "#776444" } }, { "night_rock_d", 0.5, 1.1, lean = 0.8, sink = 0.05 },
+		{ TREES.fern, 0.7, 1.4, lean = 0.7 }, { TREES.fern, 0.7, 1.2, lean = 0.7 }, { TREES.bush, 0.6, 1.0 },
+		{ "grass_tuft", 1, 1.8, lean = 0.8 }, { "grass_tuft", 0.9, 1.6, lean = 0.8 }, { "rock_b", 0.6, 1.6, lean = 0.8, sink = 0.2 },
 	} })
 	-- ───────── underfoot: the ruts our cart made, leaves deep in the lane, trodden earth where we stopped, moss on the hill ─────────
 	Ground.road(kit, land, at, len, { from = 0.42, to = 0.66 })
@@ -122,6 +122,7 @@ kit:prop("night_rock_" .. pick({ "a", "b", "c" }), land.lean(q[1], q[2], r(0, 36
 		if ((x - CX) / 6.5) ^ 2 + ((z - CZ + 2) / 5.5) ^ 2 < 1 then return "mud" end
 		return if lane(x, z) > 0.15 or fbm(x, z, 22, 6) > 0.16 then "leaf" else "moss"
 	end })
+	Ground.understory(kit, land, { n = 90, x0 = -98, x1 = 98, z0 = -98, z1 = 104, gap = 6.5, region = function(x, z) return near(x, z) > 5 and lane(x, z) < 0.1 and math.sqrt(x * x + z * z) > 20 and math.sqrt((x - CX) ^ 2 + (z - CZ) ^ 2) > 10 end })
 	Set.ringWall(kit, O, 0, 0, 108, 112, -8, 70, 20)
 	Set.walk(kit, land, at, 0.4, 0.97, "oak path")
 	return Set.finish(kit, "Area_oak")

@@ -53,10 +53,16 @@ end
 function Set.lanternPole(kit, cf, o)
 	o = o or {}
 	local h = o.h or 9
+	if kit.real then -- a real pole: a young tree with its bark on, a branch left for an arm, stones packed round the foot (art/models/night_dress)
+		kit:prop("night_pole", cf, nil, h / 9)
+		Set.lantern(kit, cf * CF(2.35 * h / 9, h * 0.905, 0), o)
+		Set.trunk(kit, cf, 0.8, h)
+		return
+	end
 	kit:post(cf * CF(0, h / 2 - 0.4, 0) * A(1.5, 0, -2), 0.55, h + 0.8, "Wood", "#4d3824", { vary = 0.1 })
 	kit:box(cf * CF(0.9, h - 0.3, 0) * A(0, 0, 8), V(2.9, 0.4, 0.4), "Wood", "#5d4129", {})
 	kit:box(cf * CF(0.55, h - 1.2, 0) * A(0, 0, 48), V(1.7, 0.28, 0.28), "Wood", "#5d4129", { shadow = false })
-	if o.foot ~= false then kit:ball(cf * CF(-0.1, 0.1, 0.1), V(1.9, 1, 1.7), "Slate", "#5a5f66", { vary = 0.1 }) end -- foot = false: the caller sets a real stone there
+	kit:ball(cf * CF(-0.1, 0.1, 0.1), V(1.9, 1, 1.7), "Slate", "#5a5f66", { vary = 0.1 })
 	Set.lantern(kit, cf * CF(2.0, h - 0.15, 0), o)
 	Set.trunk(kit, cf, 0.8, h)
 end
@@ -142,10 +148,12 @@ end
 -- soft irregular ground patches (squashed ellipsoids half sunk into the ground): hides facets, draws paths, moss, leaf litter
 function Set.patch(kit, land, x, z, w, d, mat, color, o)
 	o = o or {}
+	if kit.real and kit.real.patch(kit, land, x, z, w, d, mat, color, o) then return nil end
 	return kit:ball(land.lean(x, z, kit.r(0, 180), 1, (o.dy or 0) - 0.06), V(w, o.t or 0.62, d), mat, color, { collide = false, shadow = false, vary = o.vary or 0.06 })
 end
 -- a trodden path along a Land.path point function. o: from, to, step, w, mat, colors, stones
 function Set.trail(kit, land, at, len, o)
+	if kit.real then return kit.real.path(kit, land, at, len, o) end
 	local s = (o.from or 0) * len
 	while s < (o.to or 1) * len do
 		local x, z, _, tx, tz = at(s / len)

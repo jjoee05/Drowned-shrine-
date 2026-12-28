@@ -23,7 +23,7 @@ Kit.roblox = roblox
 function Kit.A(x, y, z) return CFr.Angles(math.rad(x or 0), math.rad(y or 0), math.rad(z or 0)) end
 function Kit.look(a, b) return CFr.new(a, b) end
 function Kit.hex(s) return C3.fromHex(s) end
-local AREAS = { "Area_oak", "Area_wood", "Area_bridge", "Area_glade", "Area_church", "Area_cliffs", "Area_mountain", "Area_road", "Area_road2" }
+local AREAS = { "Area_oak", "Area_wood", "Area_bridge", "Area_glade", "Area_church", "Area_cliffs", "Area_mountain", "Area_road" }
 Kit.areas = AREAS
 function Kit.offset(name) return V3.new((table.find(AREAS, name) or 0) * 2500, 0, 4000) end
 local Models
@@ -48,6 +48,7 @@ end
 local function col(c) return type(c) == "string" and C3.fromHex(c) or c or C3.new(0.6, 0.5, 0.4) end
 function Kit:_part(class, cf, size, mat, color, o)
 	o = o or {}
+	if self.real and class == "WedgePart" and o.name == "Ground" then mat, color, o = self.real.land(mat, color, o) end -- world/lib/ground: photographed ground
 	local p = I.new(class)
 	if o.name then p.Name = o.name end
 	if o.tilt then cf = cf * Kit.A(self.r(-o.tilt, o.tilt), self.r(-o.tilt, o.tilt), self.r(-o.tilt, o.tilt)) end
@@ -159,11 +160,9 @@ end
 function Kit:tag(tag, inst) inst:AddTag(tag) return inst end
 function Kit:attr(inst, k, v) inst:SetAttribute(k, v) return inst end
 function Kit:prop(name, cf, look, scale)
-	local swap = self.swap and self.swap[name] -- an old shape that has a scanned one now (lib/night_ground)
-	if swap then
-		name, look, scale = self.pick(swap.list), nil, (scale or 1) * swap.k
-	end
 	Models = Models or require("../../src/shared/gen/Models")
+	local tint = nil
+	if self.real then name, look, scale, tint = self.real.prop(self, Models, name, cf, look, scale) end -- world/lib/ground: the real twin of a plant, a rock, a tree
 	local m = Models[name]
 	scale = scale or 1
 	if not m then
@@ -173,7 +172,7 @@ function Kit:prop(name, cf, look, scale)
 	look = look or {}
 	return self:group("Prop_" .. name, function()
 		for _, pc in m.pieces do
-			local ok = not (swap and swap.bare and pc.id == "litter")
+			local ok = true
 			if pc.group then
 				local s, op = string.match(pc.group, "^(.-):(.+)$")
 				ok = look.groups ~= nil and look.groups[s] == op
@@ -182,6 +181,7 @@ function Kit:prop(name, cf, look, scale)
 				local size = V3.new(pc.size[1], pc.size[2], pc.size[3]) * scale
 				local at = cf * CFr.new(pc.pos[1] * scale, pc.pos[2] * scale, pc.pos[3] * scale)
 				local color = (pc.slot and look.colors and look.colors[pc.slot]) or pc.color
+				if tint and pc.skin then color = if pc.slot and tint[pc.slot] then tint[pc.slot] else pc.color end
 				local p
 				if pc.shape == "Ball" then p = self:ball(at, size, pc.mat, color, { collide = false })
 				else

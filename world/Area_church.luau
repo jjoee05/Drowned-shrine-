@@ -5,8 +5,6 @@
 return function(Kit)
 	local Land, Set = require("./lib/wild_land"), require("./lib/wild_set")
 	local kit = Kit.new("Area_church", 53)
-	local Night = require("./lib/night_ground")
-	Night.begin(kit)
 	local V, CF, A, look = Kit.V, Kit.CF, Kit.A, Kit.look
 	local O = Kit.offset("Area_church")
 	local ss, fbm, lerp = Land.ss, Land.fbm, Land.lerp
@@ -19,15 +17,16 @@ return function(Kit)
 		y = lerp(-7, y, ss(-1, 3, out))
 		return y + 26 * ss(96, 140, R) + 5 * ss(70, 100, R) * ss(20, 60, out)
 	end
+	require("./lib/ground").real(kit, O, function(x, z) return math.min((trail(x, z)), math.max(0, math.sqrt(x * x + z * z) - 45)) end, { hill = "moss" }) -- photographed ground, real plants, rocks and trees
 	local land = Land.new(kit, O, {
 		xs = Land.lines(-150, 150, 24, -84, 84, 14), zs = Land.lines(-142, 154, 24, -98, 112, 14), h = h, jit = 0.2,
-		paint = Night.paint(function(x, y, z, up)
+		paint = function(x, y, z, up)
 			local n = fbm(x, z, 28, 6)
 			if y < -6 then return nil end
 			if up < 0.74 then return "Slate", Land.mix("#5c6b6c", "#6f7a76", 0.5 + n) end
 			if y < -0.3 then return "Mud", Land.mix("#4f5d52", "#5b6658", 0.5 + n) end
 			return "Grass", Land.mix("#56725f", "#6f8265", 0.4 + n)
-		end, 0.4),
+		end,
 	})
 	-- ───────── floors: nave, outer aisles, canals with ramps, ambulatory. Flags of every size, some heaved, none level with its neighbour ─────────
 	local r = kit.r
@@ -344,6 +343,7 @@ return function(Kit)
 	Still.way(kit, land, trailAt, trailLen, { from = 0.05, to = 0.86, w = 6, colors = { "#5d6458", "#666a5c", "#565e54" }, stones = 0.5, every = 7, edge = { { "grass_tuft", 0.9, 1.5, { leaf = "#6f8268" } }, { "fern", 0.6, 1, { leaf = "#5f7a5c" } }, { "rock_b", 0.6, 1.1 } } })
 	kit:prop("ruin_arch", land.at(-7, 80, 6, -0.4), { colors = { moss = "#5d7750" } }, 1)
 	for _, s in { -1, 1 } do kit:solid(land.at(-7, 80, 6) * CF(s * 5.3, 3.5, 0), V(2.8, 7.5, 2.2)) end
+	require("./lib/ground").understory(kit, land, { n = 60, x0 = -95, x1 = 95, z0 = -95, z1 = 105, gap = 5.5, region = function(x, z) return (land.y(x, z)) > 0.6 and (trail(x, z)) > 4 and z > 30 end })
 	Still.wayLight(kit, land, 3.5, 70, 160)
 	Set.lantern(kit, at(0, 13.6, 43.2), { brightness = 1.5, range = 26 }) -- over the door
 	kit:prop("boat", at(-13.5, -0.4, 54, 24) * A(4, 0, -9), { colors = { wood = "#5b4c3d" } }, 0.9)
@@ -368,7 +368,7 @@ return function(Kit)
 	Set.lanternPole(kit, land.at(11, 100, 200), { shadow = true })
 	Set.wall(kit, O, { { -80, -96 }, { -84, 40 }, { -60, 98 }, { -20, 110 }, { 24, 110 }, { 60, 98 }, { 84, 40 }, { 80, -96 }, { -80, -96 } }, -12, 60, 4)
 	Set.walk(kit, land, trailAt, 0.05, 0.97, "church path")
-	-- underfoot, where people stand: the forest road's own ground
-	Night.cover(kit, land, { focus = { { 4, 96, 13 }, { -5, 78, 10 }, { 0, 58, 10 } }, max = 26, skip = function(x, z) return trail(x, z) < 4 or land.y(x, z) < -0.6 end })
+	-- underfoot, where people stand: the cart's own ground (Jamie, 28 Dec 19:42)
+	require("./lib/ground").cover(kit, land, { x0 = -14, x1 = 18, z0 = 46, z1 = 110, max = 24, gap = 7.6, focus = { { 4, 96, 13 }, { -5, 78, 9 }, { 0, 58, 9 } }, kind = function(x, z) if trail(x, z) < 3.5 or (land.y(x, z)) < -0.4 then return nil end return if kit.R() < 0.4 then "leaf" else "moss" end })
 	return Set.finish(kit, "Area_church")
 end

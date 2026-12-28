@@ -16,3 +16,9 @@ textures-ground-and-terrain-4 mud_forest 1k
 textures-ground-and-terrain-2 forest_ground_04 1k
 textures-wood bark_brown_02 1k
 textures-wood-3 pine_bark 1k
+models-nature-3 jacaranda_tree 1k
+models-nature-4 pine_tree_01 1k
+models-nature-2 fir_tree_01 1k
+models-nature-2 island_tree_01 1k
+textures-wood-3 sakura_bark 1k
+textures-stone-2 mossy_rock 1k

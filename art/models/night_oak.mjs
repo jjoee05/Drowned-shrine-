@@ -1,10 +1,10 @@
 // THE GREAT OAK OF THE FIRST NIGHT JOB (owner: night). Local space and cutting lines = src/shared/OakCut.luau: change both or neither.
 // night_oak: stump (bark, roots, torn top) · heart · 48 blocks of bark b_<sector>_<row> · 144 blocks of wood c_<sector>_<ring>_<row> · Top (falls): trunk, limbs, leaves, the hollow; burst = the
 //   lower trunk split open from end to end, shown lying down (its gash faces +X; the map turns it) · splinters (stump, after the fall).
-// bark = the photographed oak bark (skin 'oak'), leaves = photographed leaves (skin 'leaves'), rocks = scans (skin 'boulder', 'stone'): the bar of talk/07_THE_BAR.md. Fresh wood = the photographed Wood.
-// night_rock_a..d: scanned boulders with their own rubble at the foot. night_billet: one split length of oak, lies along X, 4.2 long. night_billet_heart: the same from the middle of the tree, with the light still in it.
+// bark = the photographed oak bark (skin 'oak'), crown = photographed sprays (skin 'sprays'): the bar of talk/07_THE_BAR.md. Fresh wood = the photographed Wood.
+// night_billet: one split length of oak, lies along X, 4.2 long. night_billet_heart: the same from the middle of the tree, with the light still in it.
 import {noise,bark} from './_nature.mjs';
-import {Bag,scan} from './_wild.mjs';
+import {Bag} from './_wild.mjs';
 import fs from 'fs';import path from 'path';
 const CELL=JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname,'../scans/leafsheet.json')));
 export default k=>{const{T,V,rng,limb,merge,put,shade,lerp,ss,sin,cos,PI,exp,abs,min,max,surf,cl}=k;const TAU=2*PI;const out=[];
@@ -63,19 +63,11 @@ export default k=>{const{T,V,rng,limb,merge,put,shade,lerp,ss,sin,cos,PI,exp,abs
  {const a=1.72,r=outer(a,14.5)-.2;const lip=put(new T.TorusGeometry(1.25,.5,8,22),cos(a)*r,14.5,sin(a)*r,0,PI/2-a,0,[.85,1.35,1]);m.piece('hollow_lip','Top',wear(shade(lip,(x,y,z,nx,ny)=>lerp(.5,1,ss(-1,.6,ny))),'oak',(x,y,z)=>[x/3,y/3,0]),{...BARK});m.piece('hollow','Top',put(new T.CircleGeometry(1.2,20),cos(a)*(r+.12),14.5,sin(a)*(r+.12),0,PI/2-a,0,[.85,1.35,1]),{color:'#0d0a08',mat:'SmoothPlastic',ao:false,shadow:false})}
  const c=tips.filter(t=>t.depth>=1).map(t=>({p:[t.p.x,t.p.y+.5,t.p.z],r:[R.r(3.6,5.6),R.r(2.2,3.2),R.r(3.6,5.6)]}));for(let i=c.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[c[i],c[j]]=[c[j],c[i]]}
  const use=[];for(const q of c)if(use.every(u=>Math.hypot(u.p[0]-q.p[0],(u.p[1]-q.p[1])*1.4,u.p[2]-q.p[2])>4.6))use.push(q);console.log('  night oak clusters',use.length);
- const FALL=['tan','russet','brown','rust','ochre','russet','brown','tan'];const ys=use.map(q=>q.p[1]),lo=min(...ys),hi=max(...ys);
- for(let g=0;g<4;g++){const B=new Bag(R,'leaves'),mine=use.filter((_,i)=>i%4==g),n=Math.floor(4600/mine.length);for(const q of mine)for(let i=0;i<n;i++){const u=1-2*(i+.5)/n,t=i*2.39996+R()*.8,w=Math.sqrt(max(0,1-u*u)),N=V(w*cos(t),u,w*sin(t)),rr=R.r(.35,1.05),p=V(q.p[0]+N.x*q.r[0]*rr,q.p[1]+N.y*q.r[1]*rr,q.p[2]+N.z*q.r[2]*rr);
-  const d=V(R.r(-1,1),R.r(-1.1,.5),R.r(-1,1)).addScaledVector(N,.5).normalize(),sd=V(0,0,0).crossVectors(d,V(R.r(-1,1),1,R.r(-1,1))).normalize(),l=R.r(.85,1.5),h=l*R.r(.3,.42);const up2=V(0,0,0).crossVectors(sd,d).normalize();if(up2.y<0)up2.negate();const nn=N.clone().multiplyScalar(.8).addScaledVector(up2,.5).add(V(0,.25,0)).normalize();
-  const[cx,cy,cw,ch]=CELL[R.pick(FALL)].map(v=>v/1024),k=lerp(.34,1,.45*ss(-.8,.9,N.y)+.3*ss(lo,hi,p.y)+.25*rr)*R.r(.8,1.1);const a=[p,nn,cx+cw*.5,cy+ch*.95,k*.7],b=[p.clone().addScaledVector(d,l*.48).addScaledVector(sd,h).addScaledVector(up2,l*.12),nn,cx+cw*.95,cy+ch*.45,k],c=[p.clone().addScaledVector(d,l).addScaledVector(up2,-l*.06),nn,cx+cw*.5,cy+ch*.05,k],e=[p.clone().addScaledVector(d,l*.48).addScaledVector(sd,-h).addScaledVector(up2,l*.12),nn,cx+cw*.05,cy+ch*.45,k];
-  const dk=o=>[o[0],o[1],o[2],o[3],o[4]*.7];B.tri(a,b,c);B.tri(a,c,e);B.tri(dk(a),dk(c),dk(b));B.tri(dk(a),dk(e),dk(c))}m.piece('leaves'+(g+1),'Top',B.geo(),{color:'#d8b48c',slot:'leaf',mat:'LeafyGrass',ao:false})}
+ const FALL=['tan','russet','brown','rust','ochre','russet','brown','tan'],AUT=['oak_rus','oak_bro','oak_bro','oak_gold','oak_rus'];const ys=use.map(q=>q.p[1]),lo=min(...ys),hi=max(...ys);
+ for(let g=0;g<4;g++){const B=new Bag(R,'sprays'),mine=use.filter((_,i)=>i%4==g),n=Math.floor(325/mine.length*4);for(const q of mine)for(let i=0;i<n;i++){const u=1-2*(i+.5)/n,t=i*2.39996+R()*.8,w=Math.sqrt(max(0,1-u*u)),N=V(w*cos(t),u,w*sin(t)),rr=R.r(.3,.95),p=V(q.p[0]+N.x*q.r[0]*rr,q.p[1]+N.y*q.r[1]*rr,q.p[2]+N.z*q.r[2]*rr);
+  const d=N.clone().multiplyScalar(.8).add(V(R.r(-1,1),R.r(-1,.5),R.r(-1,1))).normalize(),fc=V(R.r(-1,1),R.r(-.4,1)*(i%2?1:-1),R.r(-1,1)).addScaledVector(N,i%3?.5:-.4).normalize(),nn=N.clone().multiplyScalar(.7).add(V(0,.35,0)).addScaledVector(fc,.35).normalize();
+  B.spray(R.pick(AUT),p,d,fc,R.r(2.1,3.3),{n:nn,c:lerp(.36,1,.5*rr+.3*ss(lo,hi,p.y)+.2*ss(-.8,.9,N.y))*R.r(.82,1.08),cup:.2})}m.piece('leaves'+(g+1),'Top',B.geo(),{color:'#ffffff',slot:'leaf',mat:'LeafyGrass',ao:false})}
  out.push(m);
- // ── rock: scanned boulders, sunk, with rubble and leaves gathered at the foot of them
- for(const[i,q]of[['a',[['boulder_a',0,0,7.5,0],['boulder_d',4.2,2.2,4,2]]],['b',[['boulder_b',0,0,8.5,1],['boulder_e',-4.4,1.8,3.6,.4]]],['c',[['boulder_c',0,0,6.4,2.2],['boulder_f',3.4,-2.6,4.4,1]]],['d',[['boulder_f',0,0,3.4,.6]]]]){const Q=rng(900+i.charCodeAt(0)),r=k.model('night_rock_'+i,{height:4,pack:'nature'});r.bone('Root',null,[0,0,0]);const B=new Bag(Q,'boulder'),S=new Bag(Q,'stone'),L=new Bag(Q,'leaves');
-  for(const[n,x,z,sz,yaw]of q){const h=scan(n).size[1]*sz;B.scan(n,{at:V(x,-h*.24,z),yaw,s:sz,c:(p,nn)=>lerp(.38,1,ss(-.15,h*.3,p.y))*lerp(.72,1,ss(-.6,.4,nn.y))});for(let j=0;j<11;j++){const a=Q()*TAU,d=sz*Q.r(.44,.62),t=Q.r(.25,1);S.scan((t>.8?'stone_':'pebble_')+Q.pick([...'abcdefg']),{at:V(x+cos(a)*d,-.16*t,z+sin(a)*d*.85),yaw:Q()*TAU,s:t,c:p=>lerp(.4,.95,ss(-.05,.3,p.y))})}
-   for(let j=0;j<46;j++){const a=Q()*TAU,d=sz*Q.r(.42,.6);L.leaf(Q.pick(FALL),V(x+cos(a)*d,.05+Q()*.08,z+sin(a)*d*.85),Q()*TAU,V(Q.r(-.4,.4),1,Q.r(-.4,.4)).normalize(),Q.r(.35,.6),{curl:Q.r(.1,.6),fold:Q.r(.1,.6),lobes:Q()<.4?3:0,st:4,c:Q.r(.6,1)})}}
-  r.piece('rock','Root',B.geo(),{mat:'Slate'});r.piece('stones','Root',S.geo(),{mat:'Slate',shadow:false});r.piece('litter','Root',L.geo(),{mat:'LeafyGrass',shadow:false});out.push(r)}
- // the scanned stump and the scanned bank of roots, the size of the old drawn ones
- for(const[n,src,s,h]of[['night_stump','stump',6.4,.1],['night_roots','roots_bank',8,.12]]){const w=k.model(n,{height:2.6,pack:'nature'});w.bone('Root',null,[0,0,0]);const B=new Bag(rng(77),'wood'),H=scan(src).size[1]*s;B.scan(src,{at:V(0,-H*h,0),s,c:(p,nn)=>lerp(.4,1.05,ss(-.1,H*.35,p.y))*lerp(.7,1,ss(-.6,.4,nn.y))});w.piece('wood','Root',B.geo(),{mat:'Wood'});out.push(w)}
  // ── what you carry: a quarter of the trunk's heart, riven along the grain. Bark on its round back
  const riven=(name,heart)=>{const b=k.model(name,{height:1.5,pack:'nature'});b.bone('Root',null,[0,0,0]);const L=4.2,Q=rng(heart?31:30);
   const prof=(u,x)=>{/* a wedge of the round: point down-left, back up */const t=u*3;let p;if(t<1)p=[lerp(-.74,.74,t),-.45];else if(t<2)p=[lerp(.74,.14,t-1),lerp(-.45,.8,t-1)];else p=[lerp(.14,-.74,t-2),lerp(.8,-.45,t-2)];const n=.09*noise(p[0]*2,x*.5,p[1]*2,1)+.05*noise(p[0]*6,x*.7,p[1]*6,2);return[p[0]*(1+n),p[1]*(1+n)+.05*sin(x*.8)]};
