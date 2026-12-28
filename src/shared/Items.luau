@@ -125,9 +125,10 @@ Items.tools = {
 	{ id = "papers", name = "Ask for papers", stage = 2, prop = "ledger", patience = 0.08, desc = "Name, trade, address, seal and signature." },
 	{ id = "lens", name = "Revealing lens", stage = 3, prop = "mirror_tool", patience = 0.12, desc = "Shows what the light is being polite about." },
 	{ id = "candle", name = "Truth candle", stage = 4, prop = "truth_candle", patience = 0.12, desc = "Burns oddly near a lie. Also near draughts." },
-	{ id = "records", name = "Records book", stage = 4, prop = "records_book", patience = 0.09, desc = "Everyone who ever bought a wand on this lane." },
+	{ id = "records", name = "Records book", stage = 99, prop = "records_book", patience = 0.09, desc = "Everyone who ever bought a wand on this lane." },
 	{ id = "bell", name = "Silver bell", stage = 5, prop = "silver_bell", patience = 0.12, desc = "Its note goes sour around the Hushed. And around dentists." },
 }
+-- papers, then one new test a shop: lens 3, candle 4, bell 5. The ledger is put away.
 function Items.toolsFor(stage: number): { string }
 	local r = {}
 	for _, t in Items.tools do
@@ -187,6 +188,11 @@ local function index(list)
 	local r = {}
 	for _, e in list do r[e.id] = e end
 	return r
+end
+do -- only the few that change something you can feel; the rest are put away
+	local keep, few = { sandwich_board = true, teapot = true, satchel = true, lantern_oil = true }, {}
+	for _, u in Items.upgrades do if keep[u.id] then table.insert(few, u) end end
+	Items.shelved, Items.upgrades = Items.upgrades, few
 end
 Items.rune, Items.handle, Items.upgrade, Items.supply, Items.tool = index(Items.runes), index(Items.handles), index(Items.upgrades), index(Items.supplies), index(Items.tools)
 -- everything one wand uses up: {[matId]=n}; design = {wood, core, rune, pattern} (or the old handle)

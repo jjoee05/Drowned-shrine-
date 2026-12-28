@@ -161,6 +161,10 @@ function StandIns.cast(model, look, attrs)
 	-- what the server asked for wins over the stand-in's own clothes
 	for _, part in { "groups", "colors" } do for k, v in (type(look) == "table" and look[part]) or {} do base[part][k] = v end end
 	if type(look) == "table" and look.scale then base.scale *= look.scale end
+	-- who plays them among the real people (client/SkinRig); the tint puts them in their own clothes
+	base.person = if model == "apprentice" then ({ "lad", "lass", "merchant", "wizard" })[((tonumber(attrs:GetAttribute("Coat")) or 1) - 1) % 4 + 1] else ({ hollow = "merchant", brack = "merchant", pip = "lass", tansy = "lady" })[model]
+	base.tint = ({ hollow = { Cloth = "#6b7078", Hair = "#a9adb3" }, brack = { Cloth = "#8fa0d8" }, tansy = { Cloth = "#b6c48a" } })[model]
+	if base.person then base.groups.body = if base.person == "merchant" and model ~= "hollow" then "stout" else "slim" end
 	return "customer", base, STATES[model]
 end
 return StandIns

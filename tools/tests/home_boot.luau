@@ -112,8 +112,44 @@ local remotes, meshes = W.inst("Folder"), W.inst("Folder")
 meshes.Name = "Meshes"
 meshes:SetAttribute("Ready", true)
 local rsOld = sv.ReplicatedStorage
+-- one real person, as the importer builds them, for every name
+local peopleF = W.inst("Folder")
+do
+	local ok, j = pcall(function() return require("@lune/serde").decode("json", fs.readFile("assets/people/wizard.json")) end)
+	if ok then
+		M.ScaleTo = function() end
+		M.GetHeight = function() return 5.6 end
+		local clone = M.Clone
+		for _, name in { "wizard", "merchant", "lad", "lady", "lass" } do
+			local m, base = W.inst("Model"), W.inst("Part")
+			m.Name, base.Name = name, "RootPart"
+			base.Parent = m
+			local made = {}
+			local function bone(n)
+				if made[n] then return made[n] end
+				local q = j[n]
+				local b = W.inst("Bone")
+				b.Name = n
+				local par = q[1] and bone(q[1])
+				local p0 = if q[1] then j[q[1]] else { 0, 0, 0, 0 }
+				b.CFrame = if q[1] then R.CFrame.new(q[2] - p0[2], q[3] - p0[3], q[4] - p0[4]) else R.CFrame.Angles(0, math.pi, 0)
+				b.Position = b.CFrame.Position
+				b.Parent = par or base
+				made[n] = b
+				return b
+			end
+			for n in j do bone(n) end
+			for _, x in { "Skin", "Cloth", "Hair" } do
+				local p = W.inst("MeshPart")
+				p.Name, p.Parent = x, m
+				W.inst("SurfaceAppearance").Parent = p
+			end
+			m.Parent = peopleF
+		end
+	end
+end
 sv.ReplicatedStorage = setmetatable({}, { __index = function(_, k)
-	if k == "WaitForChild" or k == "FindFirstChild" then return function(_, n) if n == "Meshes" then return meshes end return rsOld:WaitForChild(n) end end
+	if k == "WaitForChild" or k == "FindFirstChild" then return function(_, n) if n == "Meshes" then return meshes elseif n == "People" then return peopleF end return rsOld:WaitForChild(n) end end
 	if k == "Meshes" then return meshes end
 	return rsOld[k]
 end })
@@ -376,6 +412,12 @@ end
 print(`\nphases {table.concat(phases, " ")} · {inbox} messages reached the client · most actors {most}, drawn {drawn} · client sent {#W.sent} · {W.instances} instances · {string.format("%.0f", os.clock() - t0)} s`)
 local function list(t) local r = {} for k, v in t do table.insert(r, k .. " " .. v) end table.sort(r) return table.concat(r, ", ") end
 print("client sent: " .. list(ignored))
+for _, m in W.sent do if m[1] == "Fault" and m[2] == "fault" then print("   told: " .. string.sub(tostring(m[3]), 1, 200)) end end
+do
+	local real = 0
+	for _, e in AR.live do if e.rig.skin then real += 1 end end
+	print("real people on stage: " .. real)
+end
 print("instances alive (screen+world): " .. table.concat(live, " · "))
 print("panels seen: " .. list(panels))
 for _, p in S.problems do table.insert(out, "SERVER " .. tostring(p)) uniq[out[#out]] = 1 end

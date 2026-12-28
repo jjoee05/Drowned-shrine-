@@ -394,6 +394,11 @@ local HAGGLE = { HaggleMove = true, Refuse = true, CallGuards = true }
 local function haggle(s, wand, m, player): (string, number, any)
 	local c = s.case
 	local offer, ask = Balance.offer(wand, m, c.budget, D.rep, Economy.effect("offer") + (if c.wish and c.wish == wand.pattern then Balance.fan[Items.pattern[c.wish].row] else 0), c.takenMul)
+	do -- no haggling (Jamie, 28 Dec: too many concepts): they name a fair price and pay it
+		speak(s, Cast.bark("haggle_open", { offer = offer, first = c.first }, `{offer} coins. Done.`), nil, "take")
+		task.wait(1)
+		return "sold", offer, player
+	end
 	local h = { offer = offer, ask = ask, patience = math.min(1, 0.55 + 0.35 * m + Economy.effect("haggle") * 0.4), beat = 1, mood = "open" }
 	s.haggle, s.stage = h, "haggling"
 	local function push(line)

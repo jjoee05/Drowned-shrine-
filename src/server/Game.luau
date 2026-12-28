@@ -68,7 +68,7 @@ local function dress()
 	end
 	hook("bell", "Bell", shop, { action = "Open the shop", object = "Bell" }, function(p) Game.ready(p, true) end)
 	hook("catalogue", "Catalogue", shop, { action = "Browse", object = "Catalogue" }, function(p) Net.fire(p, "Open", "Catalogue", {}) end)
-	hook("paper", "PaperSpot", shop, { action = "Read", object = "The Crookwick Candle" }, function(p) Net.fire(p, "Open", "Newspaper", {}) end)
+	if false then hook("paper", "PaperSpot", shop, { action = "Read", object = "The Crookwick Candle" }, function(p) Net.fire(p, "Open", "Newspaper", {}) end) end -- put away
 	hook("till", "Till", shop, { action = "Serve", object = "Counter" }, function(p) if D.customer then Net.fire(p, "Open", "Customer", {}) end end)
 	hook("cert", "CertSpot", shop, { action = "Read again", object = "Certificate" }, function(p) if lastCert then Net.fire(p, "Certificate", lastCert) end end)
 	updatePrompts()
@@ -143,6 +143,7 @@ end
 -- ── the morning ────────────────────────────────────────────────────────────────────────────────────────────
 local CAP = { 28, 38, 50, 60, 70, 78 } -- what an order may ask for at each stage
 local function newOrder()
+	do return end -- special orders are put away (Jamie, 28 Dec)
 	if D.order or D.day < 3 or rng() > 0.4 + 0.3 * Economy.effect("orders") then return end
 	local list = {}
 	D.flags.orders = D.flags.orders or {}

@@ -52,7 +52,8 @@
     "EnvironmentSpecularScale": 1,
     "ClockTime": 17.6,
     "LightingStyle": "Realistic",
-    "PrioritizeLightingQuality": true
+    "PrioritizeLightingQuality": true,
+    "Technology": "Unified"
    }
   },
   "SoundService": {
@@ -69,6 +70,11 @@
   "Players": {
    "$properties": {
     "CharacterAutoLoads": false
+   }
+  },
+  "MaterialService": {
+   "$properties": {
+    "Use2022Materials": true
    }
   }
  }

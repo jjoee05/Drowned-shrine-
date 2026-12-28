@@ -245,7 +245,7 @@ function UI.init()
 			if Dialogue.action(a) then return end
 			if a == "Pause" then
 				if curName == "Pause" then UI.close("Pause") elseif curName ~= "Bench" and curName ~= "Title" and not UI.sceneUp then UI.open("Pause") end
-			elseif a == "Journal" then
+			elseif a == "Journal" and false then -- put away
 				if curName == "Journal" then UI.close("Journal") elseif not cur and not UI.sceneUp then UI.open("Journal") end
 			elseif cur then
 				local p = cur

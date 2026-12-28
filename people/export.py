@@ -7,7 +7,7 @@ name=sys.argv[1];S=SPECS[name];OUT='/home/claude/ws/assets/people';os.makedirs(O
 clear();studio((620,860),28);b=body(S['body']);J=b['joints'];C=S['colors'];ev=b['v'][sorted(b['G']['helper-r-eye'])];er=(ev[:,1].max()-ev[:,1].min())/2;bv=b['v'][sorted(b['G']['body'])]
 M=dict(skin=K.skin(C['skin'],J['EyeR'],bv[bv[:,1]>J['Jaw'][1]][:,2].min()),eye=K.eye(C['eye'],(J['EyeR'][0],J['EyeR'][1],er)),coat=K.cloth('coat',C['coat']),waistcoat=K.cloth('waistcoat',C['waistcoat'],'linen'),trousers=K.cloth('trousers',C['trousers']),leather=K.cloth('leather',C['leather'],'leather'),felt=K.cloth('felt',C['felt'],'felt'),hair=K.hair(C['hair']),brass=K.brass())
 def ctr(f): return b['v'][f].mean(0)
-sel=[i for i,g in enumerate(b['g']) if g=='body' and ((ctr(b['faces'][i])[1]>J['Neck'][1]-.40 and abs(ctr(b['faces'][i])[0])<.42) or (abs(ctr(b['faces'][i])[0])>.5 and ctr(b['faces'][i])[1]<J['HandR'][1]+.20))]
+sel=[i for i,g in enumerate(b['g']) if g=='body' and ((ctr(b['faces'][i])[1]>J['Neck'][1]-.40 and abs(ctr(b['faces'][i])[0])<.42) or (abs(ctr(b['faces'][i])[0])>.5 and ctr(b['faces'][i])[1]>1.6 and ctr(b['faces'][i])[1]<J['HandR'][1]+.20))]
 objs=[]
 def add(nm,v,f,W,mat,uv=None,fuv=None,group='Cloth'):
     o=mesh(nm,v,f,M[mat],uv,fuv);src=list(o['src'])
@@ -20,22 +20,22 @@ def add(nm,v,f,W,mat,uv=None,fuv=None,group='Cloth'):
     o['grp']=group;objs.append(o);return o
 add('skin',b['v'],[b['faces'][i] for i in sel],b['W'],'skin',b['uv'],[b['fuv'][i] for i in sel],'Skin')
 add('eyes',b['v'],[f for f,g in zip(b['faces'],b['g']) if g in('helper-l-eye','helper-r-eye')],b['W'],'eye',b['uv'],[f for f,g in zip(b['fuv'],b['g']) if g in('helper-l-eye','helper-r-eye')],'Skin')
-for p in getattr(dress,S['outfit'])(b):
+for p in getattr(dress,S['outfit'])(b,S.get('opt',{})):
     o=add(p.name,p.v,p.f,p.W,p.mat,group='Hair' if p.mat=='hair' else 'Cloth')
     if p.uv:
         l=o.data.uv_layers.new(name='uv');k=0
         for q in p.uv:
             for c in q: l.data[k].uv=c;k+=1
     elif not o.data.uv_layers: o.data.uv_layers.new(name='uv')
-shot(f'/tmp/{name}_a.jpg',(1.6,3.9,-15),(0,3.35,0),30);shot(f'/tmp/{name}_b.jpg',(1.3,5.3,-5),(0.05,5.2,0),26)
+if len(sys.argv)>2: shot(f'/tmp/{name}_a.jpg',(1.6,3.9,-15),(0,3.35,0),30);shot(f'/tmp/{name}_b.jpg',(1.3,5.3,-5),(0.05,5.2,0),26)
 if len(sys.argv)>2: sys.exit()
 # join by group, lay out the atlas, bake
-s=bpy.context.scene;s.cycles.samples=12;s.render.bake.margin=6;fin=[]
+s=bpy.context.scene;s.cycles.samples=6;s.render.bake.margin=6;fin=[]
 names={g:[o.name for o in objs if o['grp']==g] for g in('Skin','Cloth','Hair')}
 for grp,res in (('Skin',1024),('Cloth',1024),('Hair',1024)):
     L=[bpy.data.objects[q] for q in names[grp]];bpy.ops.object.select_all(action='DESELECT')
     for o in L: o.select_set(True)
-    bpy.context.view_layer.objects.active=L[0];bpy.ops.object.join();o=bpy.context.object;o.name=grp
+    bpy.context.view_layer.objects.active=L[0];bpy.ops.object.join();o=bpy.context.object;o.name=grp;o.data.name=grp
     m=o.data;m.uv_layers.new(name='bake');m.uv_layers['bake'].active=True;m.uv_layers['bake'].active_render=False;m.uv_layers['uv'].active_render=True
     bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT')
     if grp=='Skin': # the face deserves most of the page
@@ -82,4 +82,4 @@ bpy.ops.export_scene.gltf(filepath=f'{OUT}/{name}.glb',export_format='GLB',use_s
 json.dump({k:[p or False,*[round(float(x),4) for x in q]] for k,(p,q) in BP.items()},open(f'{OUT}/{name}.json','w'))
 print(os.path.getsize(f'{OUT}/{name}.glb')/1e6,'MB')
 # what the game will show: baked maps only
-s.cycles.samples=28;shot(f'/tmp/{name}_c.jpg',(1.6,3.9,-15),(0,3.35,0),30);shot(f'/tmp/{name}_d.jpg',(1.3,5.3,-5),(0.05,5.2,0),26)
+if 0: shot(f'/tmp/{name}_c.jpg',(1.6,3.9,-15),(0,3.35,0),30);shot(f'/tmp/{name}_d.jpg',(1.3,5.3,-5),(0.05,5.2,0),26)

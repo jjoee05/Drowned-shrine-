@@ -116,4 +116,6 @@ function Looks.pc(coat)
 	return Looks.finish({ groups = { body = "slim", outfit = "coat", cloak = "none", head = "young", nose = ({ "snub", "button", "long", "snub" })[i], hair = ({ "short", "braids", "curly", "swept" })[i], beard = "none", brow = "soft", hat = "none", extra = "none" },
 		colors = { skin = SKIN[({ 2, 5, 3, 1 })[i]], outfit = INK[i], hair = HAIR[({ 3, 1, 2, 5 })[i]], eyes = EYES[i] }, scale = 0.95 })
 end
+Looks.ambrose.person, Looks.ambrose.tint = "wizard", { Cloth = "#cdbfe6" } -- who plays them among the real people (client/SkinRig)
+Looks.assistant.person = "lad"
 return Looks

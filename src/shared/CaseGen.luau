@@ -31,17 +31,33 @@ local function upTo(list, chapter)
 	end
 	return if #r > 0 then r else list
 end
+-- the real people there are (people/people.py): who can play this customer, and what a registrar would write about them
+local PEOPLE = {
+	{ id = "wizard", kind = "m", from = 52, to = 99, body = "tall", beard = "long" }, { id = "merchant", kind = "m", from = 32, to = 66, body = "stout", beard = "moustache" }, { id = "lad", kind = "m", from = 16, to = 44, body = "slim", beard = "none" },
+	{ id = "lady", kind = "f", from = 42, to = 99, body = "slim", beard = "none" }, { id = "lass", kind = "f", from = 16, to = 48, body = "small", beard = "none" },
+}
+local TINTS = { "#ffffff", "#ffe2c4", "#d6e2ff", "#e9d2e4", "#cfe3cf", "#d9cdbd", "#b9c0cc", "#f0d6d0" }
+local function cast(rng, person, look)
+	local can = {}
+	for _, p in PEOPLE do if (person.kind == "n" or p.kind == person.kind) and person.age >= p.from and person.age <= p.to then table.insert(can, p) end end
+	if #can == 0 then return look end
+	local p = pick(rng, can)
+	look.person = p.id
+	look.groups.body, look.groups.beard, look.groups.stache = p.body, p.beard, nil
+	look.tint = { Cloth = pick(rng, TINTS), Hair = pick(rng, { "#ffffff", "#ffffff", "#e6d2bd", "#c9b8a8" }) }
+	return look
+end
 local function randomLook(rng, person, hints)
 	if CaseGen.looks then
 		local ok, look = pcall(CaseGen.looks.random, rng, { kind = person.kind, age = person.age, outfit = hints.outfit, hat = hints.hat, extra = hints.extra, groups = hints })
-		if ok and type(look) == "table" then return look end
+		if ok and type(look) == "table" and look.groups then return cast(rng, person, look) end
 	end
 	local groups = {
 		body = pick(rng, { "slim", "stout", "tall", "small" }), outfit = hints.outfit or pick(rng, { "robe", "coat", "dress", "apron", "traveller" }),
 		cloak = pick(rng, { "none", "none", "short", "long" }), head = pick(rng, { "long", "round", "square", "young" }), hat = hints.hat or pick(rng, { "none", "pointy", "wide", "cap" }),
 		beard = if person.kind == "m" then pick(rng, { "none", "short", "moustache", "long" }) else "none", extra = hints.extra or "none", hair = "short", nose = "big",
 	}
-	return { groups = groups, colors = {}, scale = 1 }
+	return cast(rng, person, { groups = groups, colors = {}, scale = 1 })
 end
 -- what the registrar wrote about their looks, and the same with one plain thing wrong: something anybody can see from the other side of a counter
 local BUILD = { tall = "tall", stout = "stout", small = "small", slim = "thin" }
@@ -291,7 +307,7 @@ function CaseGen.new(rng, chapter: number, day: number, stage: number, storyId: 
 		end
 	end
 	local qs = shuffle(rng, cover.questions)
-	local nq = math.min(#qs, if stage == 1 then 2 else 3) -- quick: two or three questions, not an interview
+	local nq = math.min(#qs, if stage <= 2 then 2 else 3) -- quick: two or three questions, not an interview
 	if slipQ and (table.find(qs, slipQ) or 0) > nq then qs[int(rng, 1, nq)] = slipQ end
 	for i = 1, nq do
 		local q = qs[i]

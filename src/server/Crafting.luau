@@ -15,9 +15,9 @@ local Cast = require("./Cast")
 local Patterns = require("./Patterns")
 local Crafting = {}
 Crafting.made = Signal.new() -- (wand|nil, player, exploded)
-local STEPS = { "carve", "core", "bind", "flick" }
+local STEPS = { "carve", "core", "flick" } -- Jamie, 28 Dec: far fewer steps. The furnace step ("bind") is out; it scores as the average of the others
 local SPLIT = { -- who does what with n crafters
-	[1] = { { 1, 2, 3, 4 } }, [2] = { { 1, 3 }, { 2, 4 } }, [3] = { { 1, 4 }, { 2 }, { 3 } }, [4] = { { 1 }, { 2 }, { 3 }, { 4 } },
+	[1] = { { 1, 2, 3 } }, [2] = { { 1, 3 }, { 2 } }, [3] = { { 1 }, { 2 }, { 3 } }, [4] = { { 1 }, { 2 }, { 3 }, {} },
 }
 local ROLES = { carve = "Carver", core = "Threader", bind = "Binder", flick = "Flicker" }
 local jobs: { [string]: any } = {}
@@ -61,6 +61,7 @@ local function finish(j)
 		local v = j.scores[s] or 0.3
 		scores[s] = math.clamp(v + Economy.effect("skill_" .. s) - (if State.data.flags.cursed == State.data.day then 0.08 else 0), if tutorial then 0.3 else 0, 1)
 	end
+	scores.bind = (scores.carve + scores.core + scores.flick) / 3
 	local names = {}
 	for _, p in j.crew do table.insert(names, p.DisplayName) end
 	local d = j.design
@@ -114,6 +115,10 @@ local function launch(j)
 	for i, p in j.crew do
 		local mine = {}
 		for _, k in split[i] do table.insert(mine, STEPS[k]) end
+		if #mine == 0 then
+			j.roles[Players.uid(p)] = {}
+			continue -- a fourth pair of hands watches
+		end
 		j.roles[Players.uid(p)] = mine
 		begin(j, p, mine)
 	end

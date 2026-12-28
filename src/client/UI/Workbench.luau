@@ -10,7 +10,7 @@ local C, F, box, text = Theme.C, Theme.F, Theme.box, Theme.text
 local Items = Draw.items()
 local SW, SH = 1860, 1020
 local last = { wood = nil, core = nil, rune = "none", handle = "bare", length = 11 } -- the wand made before, offered again
-local STEPS = { { "carve", "Carver" }, { "core", "Threader" }, { "bind", "Binder" }, { "flick", "Flicker" } }
+local STEPS = { { "carve", "Carver" }, { "core", "Threader" }, { "flick", "Charger" } }
 
 -- ── what there is to choose. option = { id, name, desc, icon(parent,cx,cy,s), n (in stock) | nil, off = why not, hidden = never met } ────────────
 local function supplyOf(id, stage)
@@ -114,6 +114,7 @@ local SLOTS = {
 	end },
 }
 
+while #SLOTS > 2 do table.remove(SLOTS) end -- wood and core: that is a wand (Jamie, 28 Dec). Rune, handle, length and the pattern book are put away
 return function(ui)
 	local data = ui.data
 	local root = box(ui.canvas, 0, 0, 0, 0, { name = "Workbench" })
@@ -148,6 +149,7 @@ return function(ui)
 
 	Theme.ribbon(stage, 60, 14, 470, 68, { text = "Make a wand", z = 6 })
 	local bookButton = Theme.brassButton(stage, 560, 12, 340, 72, { text = "The pattern book", size = 34, name = "BookButton", on = function() if p.book then p.book() end end })
+	bookButton.Visible = false
 	Theme.closeButton(stage, SW - 44, 48, function() ui.close() end)
 	-- left: the parts of a wand
 	local rail = box(stage, 20, 112, 430, 740, { z = 4, name = "Rail" })

@@ -305,8 +305,6 @@ return function(ui, args)
 						local b = thing("papers", x, 148, "Papers", "Tool_papers", function() p.papers() end, { sound = "paper", s = 110 })
 						if not c.papers and (not talk or waitingFor("UseToolpapers")) then Theme.enable(b, false) end
 						x += 160
-						thing("almanac", x, 140, "Almanac", "Almanac", function() set("desk") end, { sound = "page" })
-						x += 152
 					elseif id == "records" then
 						thing("records", x, 140, "Ledger", "Tool_records", function() set("book") end, { sound = "page" })
 						x += 152

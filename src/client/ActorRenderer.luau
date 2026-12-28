@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
 local Shared = RS:WaitForChild("Shared")
 local Rig = require(Shared.Rig)
+local SkinRig = require("./SkinRig")
 local StandIns = require("./StandIns")
 local ClientState = require("./ClientState")
 local ActorRenderer = {}
@@ -58,7 +59,8 @@ local function add(inst, getRoot, attrs)
 	if live[inst] then return end
 	local part = attrs:GetAttribute("Model") or "apprentice" -- who they are; model = who is drawn
 	local model, look, states = StandIns.cast(part, decode(attrs:GetAttribute("Look")), attrs)
-	local rig = Rig.new(model, look, folder, meshes)
+	local rig = if model == "customer" and type(look) == "table" and look.person then SkinRig.new(look.person, look, folder, meshes) else nil
+	rig = rig or Rig.new(model, look, folder, meshes)
 	if not rig then
 		warn("[Actor] unknown model " .. tostring(model))
 		return
@@ -67,13 +69,18 @@ local function add(inst, getRoot, attrs)
 	local e = { inst = inst, rig = rig, attrs = attrs, getRoot = getRoot, conns = {}, cf = nil, anim = animFor(model), states = states }
 	e.s = { anim = "idle", animT = 0, speed = 0, tells = {}, seed = attrs:GetAttribute("Seed") or 1, attr = function(n) return attrs:GetAttribute(n) end }
 	setTells(e, attrs:GetAttribute("Tells"))
+	if rig.shadow then rig:shadow(not e.s.tells.NoShadow) end
 	table.insert(e.conns, attrs:GetAttributeChangedSignal("Look"):Connect(function()
 		local _, l = StandIns.cast(part, decode(attrs:GetAttribute("Look")), attrs)
 		rig.look = l
+		if rig.tint then rig:tint() end
 		rig.scale = rig.look.scale or 1
 		rig:_rebuild()
 	end))
-	table.insert(e.conns, attrs:GetAttributeChangedSignal("Tells"):Connect(function() setTells(e, attrs:GetAttribute("Tells")) end))
+	table.insert(e.conns, attrs:GetAttributeChangedSignal("Tells"):Connect(function()
+		setTells(e, attrs:GetAttribute("Tells"))
+		if rig.shadow then rig:shadow(not e.s.tells.NoShadow) end
+	end))
 	table.insert(e.conns, attrs:GetAttributeChangedSignal("Holding"):Connect(function() carry(e) end))
 	carry(e)
 	live[inst] = e
