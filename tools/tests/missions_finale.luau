@@ -99,6 +99,9 @@ local function setup(o)
 							if not mine and d.twin and not d.twin.done and i == 1 then for _, c in { d.twin.inside, d.twin.door } do if c.state == "waiting" and not (notes[c.a] and notes[c.a].done and c.fresh) then mine = mine or c end end end
 						end
 						if mine and mine.h and mine.h.alive then W.use(p, mine.h.prompt, { timeout = 8 }) repeat task.wait(0.2) until not (d.talking or {})[p] else W.fight(p) end
+					elseif d.stage <= 2 and (function() for _, q in W.players do if q ~= p and not W.alive(q) then return q end end end)() and not danger(W.pos(p) - V3(0, 3, 0)) and W.t > hushT[2] and M.goalKey ~= "opening" then
+						for _, q in W.players do if not W.alive(q) then Combat.mend(q, p, 0.34) break end end -- a warm spell at a friend on the floor
+						task.wait(0.5)
 					elseif d.stage == 1 then
 						local e = d.hollowE
 						local hx = d.hollow.Position
@@ -151,8 +154,8 @@ local function setup(o)
 						elseif not d.who and p == (W.players[1]) then W.use(p, "twig", { timeout = 6 })
 						elseif d.who and o.shout and ring then
 							local dist = ((W.pos(d.who) - d.hollow.Position) * FLAT).Magnitude
-							if dist - (W.t - ring.t) * ring.speed < 10 then
-								local k = (math.floor(ring.t * 10) + i) % 2
+							local gap = dist - (W.t - ring.t) * ring.speed
+							if gap > 0 and gap < 10 then
 								if cl then cl.press("Cast", 0.05) else W.input(p, "shout", {}) end
 							end
 						end

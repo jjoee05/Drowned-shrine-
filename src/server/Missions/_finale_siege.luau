@@ -15,7 +15,7 @@ local okL, Looks = pcall(require, Shared.Looks)
 local Combat, Actor = Kit.Combat, Kit.Actor
 local V3, FLAT = Vector3.new, Kit.FLAT
 local Siege = {}
-local TUNE = { time = { 62, 66, 70 }, good = 11, wrong = -13, lost = -8, drain = 0.32 }
+local TUNE = { time = { 55, 60, 64 }, good = 11, wrong = -13, lost = -8, drain = 0.32 }
 Siege.TUNE = TUNE
 -- what each Mark shows on the body, says, and does to a candle
 local MARKS = {
@@ -90,7 +90,7 @@ end
 local function shelter(M, k) -- by the fire side of the front room, out of the way
 	local a, b = M:marker("SpawnShop2").Position, M:marker("SpawnShop1").Position
 	local side = V3(-1, 0, 0) * (if a.X < M:marker("Till").Position.X then 1 else -1)
-	return M:ground(a:Lerp(b, ((k - 1) % 4) / 3 * 1.6) + side * (1.5 + (k % 2) * 2.2) + V3(0, 1, 0), 4)
+	return M:ground(a:Lerp(b, ((k - 1) % 5) / 4 * 1.9) + side * (0.4 + (k % 2) * 1.9) + V3(0, 1, 0), 4)
 end
 local function fireSide(M, c)
 	local d = M.data
@@ -184,7 +184,7 @@ local function talk(M, c, p)
 		if not asked.book and not c.twin then table.insert(cs, { id = "book", text = M:line("book") }) end
 		table.insert(cs, { id = "leave", text = M:line("leave") })
 		local left = math.clamp(d.deadline - os.clock(), 2, 25)
-		local r = M:choice(p, { speaker = c.name, text = found, actor = c.a, choices = cs, auto = left }, { timeout = left + 0.5, default = "leave" })
+		local r = M:choice(p, { speaker = if found == c.greet then c.name else "narrator", text = found, actor = c.a, choices = cs, auto = left }, { timeout = left + 0.5, default = "leave" })
 		if r == "leave" or c.state ~= "waiting" then break end
 		if r == "in" then letIn(M, c, p) break elseif r == "out" then turnOut(M, c) break elseif r == "keep" then twinChoice(M, c) break end
 		asked[r] = true
@@ -212,10 +212,10 @@ local function make(M, bad, cf)
 	character(M, c, bad)
 	return c
 end
-local function promptFor(M, c)
+local function promptFor(M, c, at) -- at chest height, where they stand
 	local d = M.data
-	c.h = M:prompt(c.a, { action = "Speak to them", object = c.name, dist = 8 }, function(p)
-		if d.talking[p] then return end -- one conversation at a time; friends may question the same person
+	c.h = M:prompt(CFrame.new((at or c.a.Position) + V3(0, 3.4, 0)), { action = "Speak to them", object = c.name, dist = 8 }, function(p)
+		if d.talking[p] or c.state ~= "waiting" then return end -- one conversation at a time; friends may question the same person
 		d.talking[p] = c
 		talk(M, c, p)
 		d.talking[p] = nil
@@ -230,7 +230,7 @@ local function arrive(M, c, spot, i)
 		c.a:SetAttribute("Mood", if c.bad then "cold" else "afraid")
 	end, H.facing(cf.Position, M:marker("Till").Position))
 	c.spot, c.i = cf, i
-	promptFor(M, c)
+	promptFor(M, c, cf.Position)
 end
 local function foeFrom(M, c, kind, at, group, hp)
 	return Foes.spawn(M, kind, at, { look = c and c.look, hp = hp, group = group, wandColor = "#b46bff" })
@@ -289,7 +289,7 @@ local function fight(M, k)
 	local helped = k == 2 and Allies.troll(M, list)
 	if #list == 0 then M:toast("nobody", "good") M:wait(1.5) end
 	local t = 0
-	while Foes.count(list) > 0 and t < 50 and not helped do
+	while Foes.count(list) > 0 and t < 42 and not helped do
 		local dt = M:wait(0.25)
 		t += dt
 		if t > 6 then H.voices(M, -TUNE.drain * dt * math.min(3, Foes.count(list))) end
@@ -427,6 +427,7 @@ function Siege.run(M)
 	table.sort(d.pool, function(a, b) return (a.wand and 0 or 1) < (b.wand and 0 or 1) end)
 	local again = (M.flags.finaleReached or 0) >= 2
 	for k = if again then 2 else 1, 3 do -- a second night starts nearer to where the last one ended
+		if k == 3 and M:left() < 400 then break end -- the duel needs its six minutes: a slow night gets a shorter queue
 		queue(M, k)
 		rest(M, k)
 	end

@@ -37,7 +37,7 @@ local function gather(M, mid)
 	end, 22)
 	local entry = M:marker("FinaleHollow").Position
 	for i, p in M:players() do
-		if not near(p) then M:warp(p, H.facing(M:ground(entry + V3((i - 2.5) * 2.4, 0, -2)), mid)) end
+		if not near(p) then M:warp(p, H.facing(M:ground(entry + V3((i - 2.5) * 1.5, 0, -2)), mid)) end
 	end
 end
 
@@ -60,6 +60,7 @@ local function manners(M, hollow, mid)
 		M:fx("sparkle", CFrame.new(hollow.Position + V3(0, 3.4, 0)))
 		M:cue("shake", { k = 0.3, time = 0.4 })
 		H.voices(M, 4)
+		H.heal(M, 12)
 	end
 	e = untouchable(M, hollow, { onHit = function(_, info)
 		if open or info.parry then -- his own bolt, sent back with compliments, counts at any time
@@ -147,7 +148,7 @@ local function manners(M, hollow, mid)
 	local plan = { { "bow", "sign", "shush" }, { "bow", "sign", "bow" }, { "shush", "bow", "sign", "bow" } }
 	if Allies.dragon(M, hollow) then button(nil) end
 	local round, missed = 0, 0
-	while d.buttons < TUNE.buttons do
+	while d.buttons < (if M:left() < 220 then math.max(1, d.buttons) else TUNE.buttons) do -- late: he has a watch too
 		round += 1
 		hits = 0
 		local had = d.buttons
@@ -195,7 +196,7 @@ local function which(M, hollow, mid)
 	H.film(M, "WhichOne", { seconds = 2.6, at = mid + V3(0, 5, 0), title = M:line("which_title"), text = M:line("which_text") })
 	hollow:Destroy()
 	M:goal("which")
-	while d.found < TUNE.faces do
+	while d.found < (if M:left() < 120 then math.max(1, d.found) else TUNE.faces) do
 		local round = d.found + 1
 		local n = math.min(6, 3 + round - 1 + (if Combat.scale().n >= 3 then 1 else 0) + (if uni == "wronged" then 1 else 0) - (if easy >= 2 then 1 else 0))
 		local spots = M:shuffle(H.spots(M, mid, n, 6))
@@ -323,7 +324,7 @@ local function twig(M, mid)
 	M:sound("cast_hushed", hollow.Position)
 	for i, p in M:players() do
 		p:SetAttribute("NoWand", true)
-		M:warp(p, Kit.face(M:ground(near + V3((i - 2.5) * 2.2, 0, 0) - dir * 1), dir))
+		M:warp(p, Kit.face(M:ground(near + V3((i - 2.5) * 1.5, 0, 0) - dir * 1), dir))
 	end
 	H.heal(M, 100, true)
 	local loud = d.voices
@@ -417,7 +418,7 @@ local function twig(M, mid)
 			slowT -= dt
 			if slowT <= 0 then
 				slowT = 0.2
-				M:cueTo(who, "slow", { k = if cup then TUNE.cupped else TUNE.carry + easy * 0.05, time = 0.5 })
+				M:cueTo(who, "slow", { k = if cup then TUNE.cupped else TUNE.carry + math.min(0.24, (easy + d.falls) * 0.06), time = 0.5 })
 			end
 			local dist = ((M:pos(who) - hollow.Position) * FLAT).Magnitude
 			if ring then
@@ -426,22 +427,27 @@ local function twig(M, mid)
 					ring = nil
 					local friend = nil
 					for p, t in shouts do if os.clock() - t < 1.1 and p ~= who then friend = p end end
+					for p in shouts do if p ~= friend then lastShout[p] = nil end end -- everybody at once is one shout; the others get theirs back
+					table.clear(shouts)
 					if friend then
-						shouts[friend] = nil
 						d.shouts[friend] = (d.shouts[friend] or 0) + 1
 						M:toast("shout", "good", { player = friend.DisplayName or friend.Name })
 						M:push(friend, dir * -16 + V3(0, 6, 0), 0.3)
 						M:cueTo(who, "fin_cup", { ok = true, left = d.breath })
-					elseif cup then M:cueTo(who, "fin_cup", { ok = true, left = d.breath }) else
+						d.breath = math.min(TUNE.breath, d.breath + 0.34)
+					elseif cup then
+						d.breath = math.min(TUNE.breath, d.breath + 0.34)
+						M:cueTo(who, "fin_cup", { ok = true, left = d.breath })
+					else
 						d.breath -= 1
 						M:cueTo(who, "fin_cup", { ok = false, left = d.breath })
 						M:push(who, dir * -14, 0.3)
-						if d.breath > 0 then M:toast("twig_dim", "bad") end
+						if d.breath >= 0.5 then M:toast("twig_dim", "bad") end
 					end
 				end
 			end
 			H.bars(M, { label = "The twig's breath", value = math.max(0, d.breath), max = TUNE.breath, color = "#93ad62" })
-			if d.breath <= 0 then
+			if d.breath < 0.5 then
 				d.breath = TUNE.breath
 				d.falls += 1
 				local p = who

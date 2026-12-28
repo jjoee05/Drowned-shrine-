@@ -73,15 +73,9 @@ function H.spots(M, mid, n, gap, radii)
 	end
 	return r
 end
--- a person of the story who may already stand in the shop (core keeps them) or is made for tonight
+-- a person of the story. Whoever core left standing here is on the way out: ours takes the same place and stays the night
 function H.person(M, who, model, cf, attrs)
-	for _, a in Actor.folder():GetChildren() do
-		if a:GetAttribute("Who") == who and a.Parent then
-			Actor.move(a, cf, 0)
-			M:anim(a, "idle")
-			return a
-		end
-	end
+	for _, a in Actor.folder():GetChildren() do if a:GetAttribute("Who") == who then a:Destroy() end end
 	attrs.Who = who
 	return M:actor(model, cf, attrs, nil, who)
 end
