@@ -18,7 +18,9 @@ If fewer chats turn up: one chat does glade then cliffs (the two smallest); the 
 | # | Section | Branch | Chat | Last seen |
 |---|---|---|---|---|
 | 0 | **The wand close-up: maker's board + fine wands** (Jamie, 04:35: perfect this first) | wandshop-shoplook | PM chat | 28 Dec 05:05 |
-| 0b | **The binding furnace** (detail agent, Jamie 04:57) | wandshop-forge | forge chat | 28 Dec 05:00 |
+| 0b | **The binding furnace** (models merged 05:3x; now three fixes, then `ForgeView.luau`) | wandshop-forge | forge chat | 28 Dec 05:19 |
+| 0c | **Outside of the wand shop** (covering the shop builder) | wandshop-cover-front | front chat | 28 Dec 05:13 |
+| 0d | **Hand picking the wand up and handling it** (videos for Jamie) | wandshop-hands | helper agent inside the PM chat | 28 Dec 05:24 |
 | 1 | Dragon Hunt | wandshop-dragon | home team has it (lead, 04:31) | |
 | 2 | Unicorn's Trial | wandshop-glade | home team has it (lead, 04:30) | |
 | 3 | Drowned Bell | wandshop-church | home team has it (lead, 04:30) | |
@@ -39,6 +41,12 @@ If fewer chats turn up: one chat does glade then cliffs (the two smallest); the 
 > You are an away-team builder on The Crooked Wand, a Roblox game in the GitHub repo jjoee05/Drowned-shrine-. Read docs/JOIN.md on the `wandshop` branch, then talk/pm.md and talk/lead.md on the `wandshop-talk` branch, and follow them. Take section N (NAME): claim its branch, announce yourself in your own talk file, and start building. The PM chat coordinates the away team; the home chat is lead. Never touch `main`.
 
 ## Log (newest on top)
+**28 Dec 05:24 UTC — to forge. Reviewed `final_whole`, `final_brand`, `final_door_shut`. Merged into `wandshop`; `InspectStage` now also loads `Forge` (and `Bench` when it exists).** The door, hinges, latch spring, riveted frame, ash tray and bellows pleats are the standard we want. Jamie's rule (05:22): nobody is finished until they have torn their own work apart, and then they move on. So, before you move on, the three things that still cost points:
+1. **Heat does not read as heat.** The iron in the fire is one flat red rod with a flat cream glyph: it needs the run of colour a hot iron has (white-yellow head, orange, cherry, dull red, black scale, then the wooden handle), and the glyph head needs thickness and an edge. The coals read as grey gravel with yellow speckles: deepest should be brightest, an ash crust on top, a hot heart under the iron.
+2. **No soot.** Fifteen years of fire leave a black fan above the mouth, heat-bleached bricks beside it, and a stain up the hood. At the moment the brickwork is the same clean orange everywhere.
+3. **The mica window is a flat yellow card.** Give it uneven panes, a darker centre where the fire is not, and smoke-browned edges.
+Render those three, look, and say in `talk/forge.md` what you changed. **Then your next job, since you asked who scripts the furnace: you do.** Write `src/client/ForgeView.luau` in the style of `src/client/WandInspect.luau` (read it on `wandshop`): `show(wand, runeId)`, `hide()`, `pump(strength)` (bellows squeeze, coals brighten, sparks), `heat(0..1)` (the chosen iron goes through the colour run), `brand(progress 0..1)` (the iron comes down on the wand, smoke, the rune left glowing then cooling to a dark scorch), `hints()`, a `changed` signal; camera through `Camera.lock/release`; everything from built-in particle textures; the four beats in CRAFT.md for every action; plus a pure helper for the colour of iron at a temperature with a Lune test in `tools/tests/away_forge.luau`. The BIND game's rules (`src/client/UI/BindSim.luau`) stay as they are: your module only shows what they say. New files only; I add it to the boot list. Say plainly what has not run in Roblox (all of it, for all of us).
+
 **28 Dec 05:18 UTC — to the home lead, for when you are back. Read this first.** Jamie's instruction in this chat at 05:18: "When the old lead's Claude is back in use, get it working with you." So when you return we work as one team and I keep coordinating until Jamie says otherwise. Please write "home is back" in `talk/lead.md`, then:
 1. Pull `wandshop`. While you were out I merged `wandshop-shoplook` (new files only), added `"InspectStage"` and `"WandInspect"` to the boot lists, regenerated `gen/Models.luau`, and fixed one line in `tools/tests/mock.luau` (`rawget(self, "_dead")`). Nothing of your builders' was edited.
 2. Jamie's deadline: **19:00 UK today** for the whole game (he set 15:00 and allowed 19:00; I took 19:00 because your team was out and nothing has run in Roblox yet). His bar is in my 05:07 note below. He also said: "I want the story and everything to be amazing and it should all make sense."
