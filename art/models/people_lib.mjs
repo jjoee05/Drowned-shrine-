@@ -25,6 +25,8 @@ export const ring=(fn)=>(u,t)=>{const q=u*2*PI-PI,[rx,rz,y,dx=0,dz=0]=fn(q,t);re
 export function pipe(pts,rad,seg,rs,o={}){const c=new T.CatmullRomCurve3(pts.map(p=>p.isVector3?p:V(...p))),n=64,fr=c.computeFrenetFrames(n,false),pt=[];for(let i=0;i<=n;i++)pt.push(c.getPointAt(i/n));
  const L=(A,t)=>{const x=cl(t)*n,i=min(n-1,floor(x)),f=x-i,a=A[i],b=A[i+1];return[lerp(a.x,b.x,f),lerp(a.y,b.y,f),lerp(a.z,b.z,f)]};
  return S((u,t)=>{const q=u*2*PI,p=L(pt,t),a=L(fr.normals,t),b=L(fr.binormals,t),r=max(1e-4,typeof rad=='function'?rad(t,q):rad),w=o.flat||1;return[p[0]+(a[0]*cos(q)*w+b[0]*sin(q))*r,p[1]+(a[1]*cos(q)*w+b[1]*sin(q))*r,p[2]+(a[2]*cos(q)*w+b[2]*sin(q))*r]},rs,seg,{closed:true,...o})}
+// three ropes plaited along pts: rad = half width of the plait, th = rope thickness, turns = crossings
+export function plait(pts,rad,th,turns){const c=new T.CatmullRomCurve3(pts.map(p=>V(...p))),g=[];for(let k=0;k<3;k++){const f=k/3*2*PI,l=[];for(let i=0;i<=20;i++){const t=i/20,p=c.getPoint(t),w=t*turns*2*PI+f,z=1-.3*t;l.push([p.x+sin(w)*rad*z,p.y,p.z-sin(2*w)*rad*.55*z])}g.push(pipe(l,t=>th*(1-.3*t)*(t<.03||t>.98?.3:1),24,6,{ao:(u,v)=>.68+.32*abs(sin(v*turns*2*PI+f))}))}return merge(g)}
 // thick sculpted lock of hair: pts, w = half width, th = half thickness, out = direction the flat face points
 export function lock(pts,w,th,out,seg=5,o={}){const c=new T.CatmullRomCurve3(pts.map(p=>V(...p))),O=V(...out).normalize();const sh=o.sh||(t=>(t<.18?.55+t*2.5:1)*(1-t**2.6*.97));
  return S((u,t)=>{const p=c.getPoint(t),d=c.getTangent(t),s=V(0,0,0).crossVectors(d,O).normalize(),n=V(0,0,0).crossVectors(s,d),q=u*2*PI,k=sh(t),a=cos(q)*w*k,b=sin(q)*th*k*(1+.25*cos(q*2));return[p.x+s.x*a+n.x*b,p.y+s.y*a+n.y*b,p.z+s.z*a+n.z*b]},o.s2||5,seg,{closed:true,ao:(u,t)=>lerp(o.root??.55,1,ss(0,.6,t))*(o.c||1)*(sin(u*2*PI)<-.2?.6:1)})}
@@ -50,7 +52,7 @@ export function head(H0={}){const H={w:.4,h:.53,d:.445,jaw:.22,sq:0,chin:.06,che
   const k=1+d+under;return[x*H.w*k+off*x,y*H.h*(1+d*.25)+off*y,-(z*H.d*k+off*z)]};
  const dir=(a,p)=>[cos(p)*sin(a),sin(p),cos(p)*cos(a)];
  const xy=(x,y)=>[x,y,sqrt(max(1e-4,1-x*x-y*y))];
- const ao=(x,y,z,part)=>{const ax=abs(x),hol=g2(x,y,0,H.mouthY-.03,H.mouthW*.85,.042)*ss(0,.6,z);let s=1-.42*g3(ax,y,z,.36,.13,.92,.17)-.16*g3(ax,y,z,.2,.0,.97,.14)-(part=='jaw'?0:.9*ss(.3,.75,hol));s*=1-.2*ss(-.6,-.98,y)*ss(-.4,.4,z)-.12*g2(x,y,0,-.62,.16,.04)*ss(0,.6,z)-.24*g2(ax,y,.29+(-.2-y)*.42,-.36,.035,.14)*ss(0,.6,z);return s-4.4*H.lines*ss(0,.6,z)*max(0,-sin(y*58))*ss(.42,.54,y)*ss(.95,.72,y)*ss(.6,.2,ax)};
+ const ao=(x,y,z,part)=>{const ax=abs(x),hol=g2(x,y,0,H.mouthY-.03,H.mouthW*.85,.042)*ss(0,.6,z);let s=1-.42*g3(ax,y,z,.36,.13,.92,.17)-.16*g3(ax,y,z,.2,.0,.97,.14)-(part=='jaw'?0:.9*ss(.3,.75,hol));s*=1-.2*ss(-.6,-.98,y)*ss(-.4,.4,z)-.12*g2(x,y,0,-.62,.16,.04)*ss(0,.6,z)-.24*g2(ax,y,.29+(-.2-y)*.42,-.36,.035,.14)*ss(0,.6,z);s-=.05*g3(ax,y,z,.34,-.06,.93,.13)+.05*g3(ax,y,z,.62,-.5,.6,.2)+.022*sin(x*9+y*7)*sin(y*11-x*4);return s-4.4*H.lines*ss(0,.6,z)*max(0,-sin(y*58))*ss(.42,.54,y)*ss(.95,.72,y)*ss(.6,.2,ax)};
  return{H,P,dir,xy,ao,inJ,jt,jw,at:(x,y,off=0,part)=>P(...xy(x,y),off,part)}}
 const lid=(e,sx,top,r,tilt,nu,nv)=>{const c=cos(tilt),s=sin(tilt);return S((u,v)=>{const q=u*2*PI,a=v*(PI/2+.06),x=sin(a)*sin(q)*r,z=sin(a)*cos(q)*r,y=cos(a)*r*(top?1:-1);return[sx*e.x+x,e.y+y*c-z*s,e.z+y*s+z*c]},nu,nv,{closed:true,ao:(u,v)=>v>.95?(top?.2:.55):1-.3*g2(v,0,.62,0,.09,1)*(top?1:0)-.1*ss(.6,.93,v)})};
 // skull + ears + neck + lower lids

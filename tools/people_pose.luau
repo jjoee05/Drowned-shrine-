@@ -23,6 +23,7 @@ local out = {}
 for _, q in serde.decode("json", process.args[1]) do
 	local model = q.model or "customer"
 	local anim = load("src/client/Anim/" .. model .. ".luau")
+	local parts = {}
 	local x = q.seed or 1
 	local rng = function() x = (x * 1664525 + 1013904223) % 4294967296; return x / 4294967296 end
 	for _ = 1, 3 do rng() end
@@ -30,7 +31,16 @@ for _, q in serde.decode("json", process.args[1]) do
 	for k, v in q.groups or {} do look.groups[k] = v end
 	if q.groups and model == "customer" then Looks.finish(look) end
 	local rig = setmetatable({ name = model, d = Rig.def(model), look = look, scale = look.scale or 1, pose = {}, world = {}, mem = {}, items = {}, root = R.CFrame.new(),
-		showGroup = function(self, k, v) self.look.groups[k] = v end, setColor = function(self, k, v) self.look.colors[k] = v end, pieces = function() return {} end }, Rig)
+		showGroup = function(self, k, v) self.look.groups[k] = v end, setColor = function(self, k, v) self.look.colors[k] = v end, pieces = function(self, k)
+			local l = {}
+			for _, p in self.d.pieces do
+				if p.id == k or p.slot == k or p.bone == k then
+					parts[p.id] = parts[p.id] or {}
+					table.insert(l, parts[p.id])
+				end
+			end
+			return l
+		end }, Rig)
 	local s = { anim = q.anim or "idle", animT = 0, speed = q.speed or 0, tells = {}, seed = q.seed or 1, mood = q.mood, attr = function(n) return (q.attrs or {})[n] end, root = R.CFrame.new() }
 	for _, n in q.tells or {} do s.tells[n] = true end
 	if q.lookAt then s.lookAt = R.Vector3.new(q.lookAt[1], q.lookAt[2], q.lookAt[3]) end
@@ -43,6 +53,6 @@ for _, q in serde.decode("json", process.args[1]) do
 	rig:solve(R.CFrame.new())
 	local w = {}
 	for n, cf in rig.world do w[n] = { cf:GetComponents() } end
-	table.insert(out, { look = look, scale = rig.scale, world = w })
+	table.insert(out, { look = look, scale = rig.scale, world = w, parts = parts })
 end
 print(serde.encode("json", out))

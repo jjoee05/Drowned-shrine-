@@ -30,7 +30,7 @@ local T = {
 	shepherd = { body = { "tall", "slim" }, head = { "long", "square" }, groups = { outfit = "traveller", hat = "wide", extra = "none", cloak = "none" }, outfit = { "#6d7048", "#7a6242" }, trim = { "#a08a5e", "#8f7a58" }, hat = { "#6e5a3c", "#7d6a48" }, legs = { "#5a4c3a" } },
 	fishwife = { body = { "stout", "stout", "small" }, head = { "round", "square" }, groups = { outfit = "apron", hat = "bonnet", extra = "none", cloak = "none" }, outfit = { "#7f95a0", "#a8927a", "#5f7f86" }, vest = { "#3b4f52", "#4d463c" }, hat = { "#b9ad92", "#8a3f36" }, trim = { "#e6dcc4" }, legs = { "#3c4348" } },
 	lamplighter = { body = { "tall", "slim" }, head = { "long", "young" }, groups = { outfit = "coat", hat = "top", extra = "none", cloak = "none" }, outfit = { "#27395c", "#2f4a4a" }, vest = { "#a8792f", "#7c4a2c" }, hat = { "#26242c" }, trim = { "#d9a648" }, legs = { "#3a3a44" } },
-	schoolmaster = { body = { "slim", "tall" }, head = { "long" }, groups = { outfit = "coat", hat = "mortar", extra = "glasses", cloak = "long" }, outfit = { "#4a4438", "#5a4a36" }, vest = { "#6d6048" }, hat = { "#25222b" }, cloak = { "#25222b", "#2b2433" }, legs = { "#38332c" } },
+	schoolmaster = { body = { "slim", "tall" }, head = { "long" }, groups = { outfit = "coat", hat = "mortar", extra = "glasses", cloak = "none" }, outfit = { "#4a4438", "#5a4a36" }, vest = { "#6d6048" }, hat = { "#25222b" }, cloak = { "#25222b", "#2b2433" }, legs = { "#38332c" } },
 	charcoal = { body = { "slim", "small", "stout" }, head = { "square", "long" }, groups = { outfit = "traveller", hat = "hood", extra = "none", cloak = "none" }, outfit = { "#4a4038", "#54463a" }, trim = { "#5d5145", "#4f4a44" }, cloak = { "#594838", "#4b4a42" }, legs = { "#2f2b28" }, soot = 0.24 },
 	coachman = { body = { "stout", "tall" }, head = { "square", "round" }, groups = { outfit = "coat", hat = "top", extra = "scarf", cloak = "none" }, outfit = { "#5a3a26", "#3f4a3a", "#5e2a2a" }, vest = { "#b08a4c" }, hat = { "#3a2a22" }, trim = { "#b2432f", "#c98f3a" }, cloak = { "#6b4530", "#4a5a44", "#7a3530" }, legs = { "#c9b48c" } },
 	clerk = { body = { "small", "slim" }, head = { "young", "long", "round" }, groups = { outfit = "coat", hat = "none", extra = "glasses", cloak = "none" }, outfit = { "#5a5f72", "#6a5a4a" }, vest = { "#3d4256" }, legs = { "#44424c" } },
@@ -57,11 +57,11 @@ function Looks.finish(look)
 	g.cape = g.cloak ~= "none" and g.cloak .. "_" .. fit or nil
 	g.face = g.head .. "_" .. g.nose
 	g.hairtop = g.hat == "none" and g.hair or nil
-	g.lips = g.beard == "none" and "bare" or nil
+	g.lips = g.beard == "none" and (g.head == "long" and "bare" or "bare_" .. g.head) or nil
 	g.stache = g.beard ~= "none" and (g.beard == "braided" and "curl" or "full") or nil
 	local skin = c.skin or SKIN[2]
-	c.blush = c.blush or mix(skin, "#b8503c", 0.12)
-	c.lips = c.lips or mix(skin, "#96403a", 0.42)
+	c.blush = c.blush or mix(skin, "#b8503c", 0.05)
+	c.lips = c.lips or mix(skin, "#96403a", 0.5)
 	c.hand = c.hand or skin
 	return look
 end

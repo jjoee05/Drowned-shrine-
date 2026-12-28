@@ -25,7 +25,7 @@ local function complete(rig)
 		cape = g.cloak and g.cloak ~= "none" and g.cloak .. "_" .. fit or nil,
 		face = g.head and g.nose and g.head .. "_" .. g.nose,
 		hairtop = (not g.hat or g.hat == "none") and g.hair or nil,
-		lips = (not g.beard or g.beard == "none") and "bare" or nil,
+		lips = (not g.beard or g.beard == "none") and ((not g.head or g.head == "long") and "bare" or "bare_" .. g.head) or nil,
 		stache = g.beard and g.beard ~= "none" and (g.beard == "braided" and "curl" or "full") or nil,
 		brow = g.brow or "soft",
 	}
