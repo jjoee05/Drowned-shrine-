@@ -237,7 +237,7 @@ local function planDay(event: string?)
 		a.budget = 10
 		table.insert(cases, 1, a)
 	end
-	if D.chapter >= 2 and not tutorial then
+	if Items.anomalies and D.chapter >= 2 and not tutorial then
 		for flag, lines in CAME_HOME do
 			if lastNight(D.flags[flag]) then
 				local c = CaseGen.new(rng, D.chapter, D.day, D.stage, nil, { guilty = true, sign = paper.sign, cat = Economy.effect("cat") > 0, known = D.flags.patterns })

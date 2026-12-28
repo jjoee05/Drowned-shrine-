@@ -200,7 +200,7 @@ function CaseGen.new(rng, chapter: number, day: number, stage: number, storyId: 
 		cover = pick(rng, list)
 	end
 	local guilty
-	if storyId == "hollow" then guilty = true elseif storyId then guilty = false elseif opts.guilty ~= nil then guilty = opts.guilty else guilty = num(rng) < row.guilty end
+	if not Items.anomalies then guilty = false elseif storyId == "hollow" then guilty = true elseif storyId then guilty = false elseif opts.guilty ~= nil then guilty = opts.guilty else guilty = num(rng) < row.guilty end
 	local person = Papers.person(rng, cover, day)
 	-- want ---------------------------------------------------------------------------------------------------
 	local want = opts.want
@@ -247,7 +247,7 @@ function CaseGen.new(rng, chapter: number, day: number, stage: number, storyId: 
 	local fails = {}
 	for _, c in chosen do fails[c] = true end
 	if not storyId then
-		local odd, k = if opts.odd ~= nil then opts.odd else row.odd, 0
+		local odd, k = if not Items.anomalies then 0 elseif opts.odd ~= nil then opts.odd else row.odd, 0
 		for _ = 1, if guilty then 1 else 2 do if num(rng) < odd then k += 1 end end
 		local used = {}
 		for _, c in chosen do used[c.channel] = true end

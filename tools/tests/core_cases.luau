@@ -4,6 +4,7 @@ local process = require("@lune/process")
 local CaseGen = require("../../src/shared/CaseGen")
 local Balance = require("../../src/shared/Balance")
 local Items = require("../../src/shared/Items")
+Items.anomalies = true -- this file tests the dark-wizard machinery that Jamie switched off in the game on 28 Dec (Items.anomalies). It stays on HERE until its owner cuts that code out; the game itself is checked by away_noanomalies
 local WandMath = require("../../src/shared/WandMath")
 local Covers = require("../../src/shared/Story/Covers")
 local Clues = require("../../src/shared/Story/Clues")
