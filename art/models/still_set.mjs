@@ -7,13 +7,15 @@ const S={pack:'still'};
 export default k=>{const out=[];const R=rng(1907);
  {// ---- board: six old planks, each with its own grain, a knot or two, worn edges, gaps you could lose a coin in
   const m=k.model('still_board',{height:.3,...S}).bone('Root',null,[0,0,0]);const NU=24,NV=48,W=1.22,L=7.6,G=.035;
-  const mk=i=>{const x0=(i-3)*(W+G)+G/2,z0=-L/2+R.r(-.12,.12),z1=L/2+R.r(-.12,.12),sd=R.r(0,90),kn=Array.from({length:i%2?1:2},()=>[x0+R.r(.25,W-.25),R.r(z0+1,z1-1),R.r(.07,.13)]);
+  const scores=[[-1.9,.6,.5,.87,1.5],[-1.75,.75,.45,.9,1.1],[1.3,-1.2,-.3,.95,1.7],[.2,2.3,.8,.6,.9],[2.4,.2,.1,1,1.2]],cup=[-.35,2.55,.4];
+  const mark=(x,z)=>{let m=0;for(const[sx,sz,dx,dz,l]of scores){const n=hypot(dx,dz),ux=dx/n,uz=dz/n,t=(x-sx)*ux+(z-sz)*uz,d=abs((x-sx)*uz-(z-sz)*ux);if(t>0&&t<l)m=max(m,(1-ss(.012,.045,d))*sin(t/l*PI)**.4)}return m};
+  const mk=i=>{const x0=(i-3)*(W+G)+G/2,z0=-L/2+R.r(-.12,.12),z1=L/2+R.r(-.12,.12),sd=R.r(0,90),hue=R.r(.8,1.12),kn=Array.from({length:i%2?1:2},()=>[x0+R.r(.3,W-.3),R.r(z0+1,z1-1),R.r(.1,.18)]);
    const across=j=>{const e=min(j,NU-j);return e==0?[j<NU/2?0:W,-.26]:e==1?[j<NU/2?.004:W-.004,-.03]:e==2?[j<NU/2?.03:W-.03,-.006]:[lerp(.07,W-.07,(j-3)/(NU-6)),0]};
-   const fig=(x,z)=>{let g=(x-x0)*6.4+1.5*fbm((x-x0)*1.3+sd,z*.3+sd,3)+.4*sin(z*.7+sd),core=0;for(const[kx,kz,kr]of kn){const dx=x-kx,dz=(z-kz)*.42,d=hypot(dx,dz);g+=1.5*(dx>0?1:-1)*exp(-(d*d)/(kr*kr*5));core=max(core,1-ss(kr*.35,kr*1.1,d))}
-    const line=ss(.5,.95,.5+.5*sin(g*TAU));return[line,core]};
+   const fig=(x,z)=>{let g=(x-x0)*6.4+1.5*fbm((x-x0)*1.3+sd,z*.3+sd,3)+.4*sin(z*.7+sd),core=0,ring=0;for(const[kx,kz,kr]of kn){const dx=x-kx,dz=(z-kz)*.5,d=hypot(dx,dz);g+=2.2*(dx>0?1:-1)*exp(-(d*d)/(kr*kr*6));core=max(core,1-ss(kr*.45,kr*1.05,d));ring=max(ring,(1-ss(kr*.9,kr*1.6,d))*(.5+.5*sin(d/kr*14)))}
+    const line=max(ss(.5,.95,.5+.5*sin(g*TAU))*(1-core),ring*.8);return[line,core]};
    const geo=surf((u,v)=>{const j=Math.round(u*NU),n=Math.round(v*NV),[ax,ay]=across(j),x=x0+ax,z=lerp(z0,z1,v);if(n==0||n==NV)return[x,-.26,z+(n==0?.004:-.004)];const[line,core]=fig(x,z);const e=min(j,NU-j);
-     return[x,ay-(e<2?0:.013*line+.02*core+.012*fbm(x*2.6+sd,z*6,2))-(n==1||n==NV-1?.03:0),z]},NU,NV);
-   return tone(geo,(x,y,z)=>{if(y<-.028)return .34;const[line,core]=fig(x,z);return lerp(1,.52,line)*lerp(1,.42,core)*lerp(.78,1.06,fbm(x*.7+sd,z*.25+sd,2))*lerp(.72,1,ss(0,.05,min(x-x0,x0+W-x)))})};
+     return[x,ay-(e<2?0:.013*line+.026*core+.012*fbm(x*2.6+sd,z*6,2)+.014*mark(x,z))-(n==1||n==NV-1?.03:0),z]},NU,NV);
+   return tone(geo,(x,y,z)=>{if(y<-.03)return .34;const[line,core]=fig(x,z),cr=hypot(x-cup[0],z-cup[1]);return hue*lerp(1,.5,line)*lerp(1,.36,core)*lerp(.78,1.06,fbm(x*.7+sd,z*.25+sd,2))*lerp(.72,1,ss(0,.05,min(x-x0,x0+W-x)))*lerp(1,.5,mark(x,z))*lerp(1,.74,(1-ss(.0,.05,abs(cr-cup[2])))*(.6+.4*n2(x*9,z*9)))})};
   for(let p=0;p<3;p++)m.piece('planks'+p,'Root',J(mk(p*2),mk(p*2+1)),{color:'#3d2a1f',mat:'Wood',shape:'Block',ao:false});
   // three hand-forged nail heads, sunk a little
   m.piece('nails','Root',J([[-3.1,-2.9],[-.55,-3.05],[1.9,-2.95],[-1.8,3.0],[.7,3.1],[3.2,2.9]].map(([x,z])=>put(flat(ball(.045,.02,.045,6,3)),x+.6,-.004,z))),{color:'#2a2726',mat:'CorrodedMetal',shape:'Ball',shadow:false});out.push(m)}
@@ -21,7 +23,9 @@ export default k=>{const out=[];const R=rng(1907);
   const m=k.model('still_burl',{height:.3,...S}).bone('Root',null,[0,0,0]);const rid=(x,y,z)=>{const v=1-abs(2*fbm(x*5+z*2.1+3,y*7-z*4.3+1,4)-1);return v*v};
   const disp=(x,y,z)=>.74+.3*fbm(x*3.1+y*2+5,z*3.4-y*1.5,2)+.16*sin(x*9+z*4)*sin(z*8-1)+.26*rid(x,y,z);
   const g=deform(ball(.36,.15,.27,56,34),(x,y,z)=>{const f=disp(x,y,z),sad=.06*exp(-(((x-.02)/.14)**2))*ss(0,.08,y);return[x*f,max(-.01,y*f-sad)+.115,z*f]});
-  m.piece('root','Root',J(tone(g,(x,y,z)=>{const c=rid(x/1.0,(y-.115),z);return lerp(.36,1.1,c)*lerp(.8,1.08,fbm(x*16,z*16+y*20,2))*lerp(.5,1,ss(-.02,.08,y))})),{color:'#57382a',mat:'Wood',shape:'Ball'});out.push(m)}
+  m.piece('root','Root',J(tone(g,(x,y,z)=>{const c=rid(x/1.0,(y-.115),z);return lerp(.36,1.1,c)*lerp(.8,1.08,fbm(x*16,z*16+y*20,2))*lerp(.5,1,ss(-.02,.08,y))})),{color:'#57382a',mat:'Wood',shape:'Ball'});
+  const stubs=[[.3,.1,.16,.58,.06,.3],[-.34,.08,-.1,-.6,.05,-.22],[-.1,.09,.24,-.2,.04,.5]],st=[],cut=[];for(const[x,y,z,ex,ey,ez]of stubs){st.push(limb([[x*.6,y+.03,z*.6],[x,y,z],[ex,ey,ez]],t=>lerp(.085,.05,t),8,10,(t,q)=>1+.12*sin(q*5+t*7)));const d=V(ex-x,ey-y,ez-z).normalize(),g=new T.CircleGeometry(.05,10);g.applyQuaternion(new T.Quaternion().setFromUnitVectors(V(0,0,1),d));g.translate(ex+d.x*.001,ey+d.y*.001,ez+d.z*.001);cut.push(tone(g,(a,b,c)=>.7+.3*sin(hypot(a-ex,b-ey,c-ez)*260)))}
+  m.piece('stubs','Root',J(st),{color:'#4d3226',mat:'Wood',shape:'Cylinder'});m.piece('cuts','Root',J(cut),{color:'#b48c62',mat:'Wood',shape:'Cylinder',shadow:false,ao:false});out.push(m)}
  {// ---- feather: quill, rachis, two vanes of barbs with the splits a real one gets, down at the base
   const m=k.model('still_feather',{height:.2,...S}).bone('Root',null,[0,0,0]);const LEN=2.7,arc=t=>[.16*sin(t*PI*.9)-.05*t,.035+.05*sin(t*PI)*(1-t*.3),t*LEN];
   const splits=[.34,.58,.8].map(t=>[t+R.r(-.01,.01),R.r(.004,.007)]),NV=110,NA=7;
@@ -47,10 +51,10 @@ export default k=>{const out=[];const R=rng(1907);
   const m=k.model('still_lichen',{height:.4,...S}).bone('Root',null,[0,0,0]);
   const clump=(cx,cz,sz,n)=>{const L=[];const grow=(p,d,len,rad,dep)=>{const q=[p[0]+d[0]*len,max(.015,p[1]+d[1]*len),p[2]+d[2]*len],mid=[(p[0]+q[0])/2+R.r(-.015,.015),(p[1]+q[1])/2+R.r(0,.02),(p[2]+q[2])/2+R.r(-.015,.015)];L.push({pts:[p,mid,q],r:rad,c:lerp(.5,1.05,cl(q[1]/(sz*.55)))});
     if(dep>0)for(let i=0;i<2;i++){const e=[d[0]+R.r(-1,1),d[1]*.75+R.r(-.2,.6),d[2]+R.r(-1,1)],l=hypot(...e)||1;grow(q,e.map(v=>v/l),len*R.r(.62,.8),rad*.76,dep-1)}};
-   for(let i=0;i<n;i++){const a=i*2.39996,r0=sz*.62*Math.sqrt((i+.5)/n),e=[cos(a)*.45*r0/sz,1,sin(a)*.45*r0/sz],l=hypot(...e);grow([cx+cos(a)*r0,.008,cz+sin(a)*r0*.8],e.map(v=>v/l),sz*R.r(.15,.22),.021,3)}return strands(L,3,3)};
-  m.piece('tuft_a','Root',clump(0,0,.46,28),{color:'#a9b29b',mat:'Fabric',shape:'Ball',ao:false});
-  m.piece('tuft_b','Root',clump(.66,-.2,.4,26),{color:'#9fa993',mat:'Fabric',shape:'Ball',ao:false});
-  m.piece('tuft_c','Root',clump(-.5,.28,.34,24),{color:'#b6bba5',mat:'Fabric',shape:'Ball',ao:false});out.push(m)}
+   for(let i=0;i<n;i++){const a=i*2.39996,r0=sz*.62*Math.sqrt((i+.5)/n),e=[cos(a)*.45*r0/sz,1,sin(a)*.45*r0/sz],l=hypot(...e);grow([cx+cos(a)*r0,.008,cz+sin(a)*r0*.8],e.map(v=>v/l),sz*R.r(.15,.22),.017,3)}return strands(L,3,4)};
+  m.piece('tuft_a','Root',clump(0,0,.46,21),{color:'#a9b29b',mat:'Fabric',shape:'Ball',ao:false});
+  m.piece('tuft_b','Root',clump(.66,-.2,.4,20),{color:'#9fa993',mat:'Fabric',shape:'Ball',ao:false});
+  m.piece('tuft_c','Root',clump(-.5,.28,.34,19),{color:'#b6bba5',mat:'Fabric',shape:'Ball',ao:false});out.push(m)}
  {// ---- dried sprigs: heather gone purple-brown, tansy gone mustard
   const m=k.model('still_sprig',{height:.2,...S}).bone('Root',null,[0,0,0]);const st=[],ba=[],bb=[],lf=[];
   const sprig=(x0,z0,ang,len,buds,kind)=>{const c=cos(ang),s=sin(ang),P=t=>[x0+c*len*t-s*.08*sin(t*5),.03+.03*sin(t*PI),z0+s*len*t+c*.08*sin(t*5)];st.push(limb([0,.25,.5,.75,1].map(P),t=>lerp(.014,.006,t),14,5));
@@ -76,10 +80,12 @@ export default k=>{const out=[];const R=rng(1907);
   m.piece('lid','Root',J(put(lat([[.33,0],[.35,.01],[.35,.04],[.31,.06],[.25,.14],[.15,.21],[.07,.24],[.05,.27],[.075,.3],[.09,.34],[.06,.385],[.02,.4],[0,.4]],36,.006),.015,.56,0,.05,.3,0)),{color:'#a67d34',mat:'Metal',shape:'Cylinder',refl:.12});
   m.piece('holes','Root',J(holes),{color:'#14100c',mat:'SmoothPlastic',shape:'Ball',shadow:false,ao:false});
   m.piece('bands','Root',J([.2,.3,.47].map((y,i)=>put(tor([.345,.402,.36][i],.008,36,4),0,y,0,PI/2,0,0))),{color:'#6b4f1f',mat:'Metal',shape:'Cylinder',shadow:false});out.push(m)}
- {// ---- desert rose: a fist of sand-crystal blades
+ {// ---- desert rose: sand crystal grown in thin standing blades that cut through each other
   const m=k.model('still_rose',{height:.6,...S}).bone('Root',null,[0,0,0]);const bl=[];
-  for(let i=0;i<44;i++){const a=R.r(0,TAU),e=R.r(.15,1.35),r=R.r(.1,.26),d=R.r(0,.22);bl.push(put(tone(ball(r,.02+r*.05,r*R.r(.7,1),12,5),(x,y,z)=>lerp(.62,1.04,ss(.2,1,hypot(x,z)/r))),cos(a)*d,.2+cos(e)*.12,sin(a)*d,e*cos(a*3),a,e*sin(a*2+1)))}
-  m.piece('blades','Root',J(bl),{color:'#8d7a64',mat:'Sandstone',shape:'Ball'});m.piece('core','Root',J(deform(ball(.24,.16,.22,10,6),(x,y,z)=>[x,max(0,y+.14),z])),{color:'#6f6152',mat:'Sandstone',shape:'Ball'});out.push(m)}
+  for(let i=0;i<58;i++){const az=R.r(0,TAU),d=.24*Math.sqrt(R()),pa=R.r(0,TAU),tilt=R.r(.55,1.45)*(R()<.5?1:-1),r=lerp(.2,.09,d/.24)*R.r(.8,1.25);
+   const g=tone(deform(ball(r,.012+r*.035,r*R.r(.75,1),14,4),(x,y,z)=>[x,y+.018*sin(x*14+i)*sin(z*11),z]),(x,y,z)=>lerp(.55,1.12,ss(.3,1,hypot(x,z)/r))*lerp(.85,1.05,n2(x*30+i,z*30)));
+   bl.push(put(put(g,0,0,0,tilt,0,0),cos(pa)*d,.07+r*.45,sin(pa)*d*.85,0,az,0))}
+  m.piece('blades','Root',J(bl),{color:'#a08c72',mat:'Sandstone',shape:'Ball'});m.piece('core','Root',J(deform(ball(.25,.13,.21,12,6),(x,y,z)=>[x,max(0,y+.1),z])),{color:'#6f6152',mat:'Sandstone',shape:'Ball'});out.push(m)}
  {// ---- almanac card: our own engraving, a crooked wand across a horned moon. Ink is raised a hair so it reads in any light
   const m=k.model('still_card',{height:.05,...S}).bone('Root',null,[0,0,0]);const W=1.9,H=3.0,L=[];
   const curl=(x,z)=>.012+.07*ss(.55,1,(x/(W/2)+z/(H/2))/2+.35)**2+.004*sin(x*5+z*3);

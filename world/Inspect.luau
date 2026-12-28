@@ -17,7 +17,7 @@ return function(Kit)
 	local pommel, tip = V(0.78, 0.3, -1.72), V(-1.16, 0.045, 0.82)
 	local dir = (tip - pommel).Unit
 	kit:marker("WandRest", look(O + (pommel + dir * 0.42) * S, O + tip * S))
-	kit:group("Curios", function()
+	if not require("@lune/process").env.LINEUP then kit:group("Curios", function()
 		kit:prop("still_burl", at(0.56, 0, -1.3, 35), nil, S)
 		kit:prop("still_lichen", at(0.95, 0, -1.95, 20), nil, S)
 		kit:prop("still_lichen", at(1.6, 0, -0.5, 200), nil, S * 0.8)
@@ -30,16 +30,33 @@ return function(Kit)
 		kit:prop("still_anise", at(0.75, 0, 0.6, 15), nil, S * 1.2)
 		kit:prop("still_pinecone", at(1.7, 0, 1.05, 0), nil, S * 0.9)
 		kit:prop("still_sprig", at(0.1, 0, 1.6, -8), nil, S)
-	end)
+	end) end
 	kit:group("Lamp", function()
 		kit:light(CF(O + V(-5.2, 3.4, -4.2) * S) * Kit.look(V(0, 0, 0), V(5.2, -3.4, 4.2)), { kind = "Spot", angle = 70, color = "#ffd2a0", brightness = 2.6, range = 60, shadow = true })
 		kit:light(at(3.6, 3.2, 3.4), { color = "#8fa8ff", brightness = 0.35, range = 44 })
 		kit:light(at(1.7, 1.7, 0.1), { color = "#ffcf9c", brightness = 0.8, range = 16 })
+		kit:light(at(-0.6, 4.6, 3.6), { color = "#ffe6c8", brightness = 0.55, range = 46 })
 	end)
 	kit:marker("InspectCam", look(O + V(-0.15, 7.6, 2.5) * S, O + V(-0.1, 0, -0.25) * S))
 	kit:marker("InspectGrip", look(O + V(1.5, 1.5, -0.2) * S, O + V(0.55, 0.3, -1.4) * S))
 	kit:marker("InspectTip", look(O + V(-2.2, 1.2, 1.9) * S, O + V(-0.9, 0.1, 0.5) * S))
-	-- stand-in wand so that the board can be judged in the viewer; the game hides this group and lays the selected wand on WandRest
-	kit:group("Sample", function() kit:prop("wand_f_fine", look(O + (pommel + dir * 0.42) * S, O + tip * S), nil, S) end)
+	-- stand-in wand so that the board can be judged in the viewer; the game hides this group and lays the selected wand on WandRest.
+	-- Build-time switches for looking at the work: WAND=wand_g_fine picks the sample, LINEUP="wand_f_fine,wand_g_fine" lays several side by side.
+	local env = require("@lune/process").env
+	local woods = { a = "#8a6a48", b = "#c9b48a", c = "#9a6c3f", d = "#e4dcc8", e = "#b7a878", f = "#a4502f", g = "#c0602c", h = "#5d6f66", i = "#7a2f1e", j = "#dfe3e6" }
+	local function lookOf(name) local l = string.match(name, "^wand_(%a)") return env.OWN and nil or { colors = { wood = woods[l] } } end
+	kit:group("Sample", function()
+		if env.LINEUP then
+			local i = 0
+			for name in string.gmatch(env.LINEUP, "[%w_]+") do
+				local x = -1.6 + i * 0.62
+				kit:prop(name, look(O + V(x + 0.5, 0.14, -1.3) * S, O + V(x - 0.5, 0.1, 1.7) * S), lookOf(name), S)
+				i += 1
+			end
+		else
+			local name = env.WAND or "wand_f_fine"
+			kit:prop(name, look(O + (pommel + dir * 0.42) * S, O + tip * S), lookOf(name), S)
+		end
+	end)
 	return kit.model
 end
