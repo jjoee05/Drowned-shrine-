@@ -32,3 +32,18 @@ for name,rows in KIT.items():
 for name,m,g in(('plank','weathered_planks',dict(mul=1.05,sat=.9)),('beam','rough_wood',dict(mul=.9,sat=.9,tint=(1,.97,.92))),('board','old_planks_02',dict(mul=1,sat=.9)),
   ('jute','hessian_380',dict(mul=.95,sat=.8,tint=(1,.96,.88))),('canvas','rough_linen',dict(mul=1.12,sat=0,tint=(1,.94,.82))),('lichen','lichen_rock',dict(mul=1.25,sat=.7,tint=(1,.98,.92)))):
     c,n,r=maps(m);save(name,grade(c,**g),n,r,90)
+# ── THE TOWN'S GROUND (art/models/town_ground.mjs): setts with their real relief, flagstones. Wet lies in the joints: the roughness sheet is low where the stone is low ──
+def disp(m):
+    f=sorted(glob.glob(f'{S}{m}/1k/**/*_disp_1k.*',recursive=True));d=cv2.imread(f[0],cv2.IMREAD_UNCHANGED).astype(np.float32)
+    if d.ndim==3: d=d[...,0]
+    lo,hi=np.percentile(d,[3,97]);return np.clip((d-lo)/(hi-lo+1e-6),0,1)
+if glob.glob(S+'cobblestone_floor_04/1k'):
+    c,n,r=maps('cobblestone_floor_04');h=disp('cobblestone_floor_04');hs=cv2.GaussianBlur(h,(0,0),3)
+    wet=1-np.clip((hs-.25)/.4,0,1)                                   # 1 in the joints and the hollows, 0 on the crowns
+    c=grade(c,mul=.8,sat=.78,tint=(1,.97,.92))*(1-.38*wet[...,None]) # wet stone is darker
+    save('setts',c,n,np.clip(r*(1-.8*wet)+.06,.08,1),90)
+    cv2.resize((h*255).astype(np.uint8),(512,512),interpolation=cv2.INTER_AREA).tofile(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../art/scans/relief_setts.bin'))
+if glob.glob(S+'rock_surface/1k'):
+    c,n,r=maps('rock_surface');save('flag',grade(c,mul=1.25,sat=.45,tint=(1,.97,.9)),n,np.clip(r*.8,.1,1),90)
+if glob.glob(S+'rust_coarse_01/1k'):  # old iron: drains, lamp posts, hinges, railings
+    c,n,r=maps('rust_coarse_01');save('iron',grade(c,mul=.42,sat=.45,tint=(.95,.97,1)),n,np.clip(r*.75,.15,1),90)

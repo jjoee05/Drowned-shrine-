@@ -37,3 +37,6 @@ models-nature-2 fir_tree_01 1k
 models-nature-2 island_tree_01 1k
 textures-wood-3 sakura_bark 1k
 textures-stone-2 mossy_rock 1k
+textures-stone cobblestone_floor_04 1k
+textures-stone-3 rock_surface 1k
+textures-metal rust_coarse_01 1k

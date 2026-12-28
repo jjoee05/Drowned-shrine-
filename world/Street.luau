@@ -15,29 +15,50 @@ return function(Kit)
 
 	------------------------------------------------ ground
 	require("./lib/lane_road")(kit, S, Kit) -- ground, road stones and the water that lies in them
-	for _, z in { -10.9, -29.4 } do -- gutters: dark wet channel, kerb stones on both sides
-		box(CF(0, -0.62, z), V(200, 1, 1.1), "Slate", "#2f3238", { refl = 0.06 })
+	-- gutters, kerbs and pavements to THE BAR (old PM chat, 28 Dec, Jamie: "work on the ground of when you move to the town"): art/models/town_ground.mjs. Every kerb and flag is its own stone
+	local function lay(name, cf, look)
+		local g = kit:prop(name, cf, look)
+		for _, p in g:GetChildren() do if p:IsA("BasePart") then p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false end end
+		return g
+	end
+	local STONE = { "#d8d4ca", "#c9c4b8", "#e0dacd", "#bdb8ad" }
+	local KERB = { a = 2.8, b = 3.4, c = 4.0, d = 4.4 }
+	for _, z in { -10.9, -29.4 } do
+		local s = z > -20 and 1 or -1
+		box(CF(0, -0.78, z + s * 0.75), V(200, 1, 2.6), "Ground", "#241f1a", { collide = false, shadow = false, skin = "mud" }) -- the earth the kerbs are bedded in
+		for i = 0, 15 do
+			lay(if s > 0 then "town_gutter_wide" else "town_gutter", CF(-93.75 + i * 12.5, -0.075, if s > 0 then -11.1 else z))
+			-- what gathers in a gutter and grows at a kerb: more of it where nobody sweeps
+			if kit.R() < 0.75 then lay(pick({ "town_drift_a", "town_drift_b" }), CF(-93.75 + i * 12.5 + r(-3, 3), -0.13, (if s > 0 then -11.0 else z) + r(-0.1, 0.1)) * A(0, pick({ 0, 180 }), 0)) end
+			for n = 0, 1 do if kit.R() < 0.8 then lay(pick({ "town_joint_a", "town_joint_b" }), CF(-96.9 + i * 12.5 + n * 6.25 + r(-1, 1), 0.0, z + s * 1.42) * A(0, pick({ 0, 180 }), 0)) end end
+		end
 		local x = -99
 		while x < 99 do
-			local l = r(2.6, 4.4)
-			local s = z > -20 and 1 or -1
-			box(CF(x + l / 2, -0.36, z + s * 0.95), V(l - 0.1, 0.95, 0.85), "Limestone", pick({ "#988e7e", "#8a8173", "#a0937f" }), { tilt = 0.8, vary = 0.05 })
-			x += l
+			local key = pick({ "a", "b", "c", "d" })
+			local l = KERB[key]
+			lay("town_kerb_" .. key, CF(x + l / 2, r(-0.012, 0.012), z + s * 0.95) * A(r(-0.7, 0.7), pick({ 0, 180 }) + r(-0.5, 0.5), r(-0.5, 0.5)), { colors = { stone = pick(STONE) } })
+			x += l + 0.035
 		end
 	end
-	for _, b in { { -9.55, 0, 3 }, { -34, -30.8, 1 } } do -- flagged pavements
+	local FLAG = { a = 3.6, b = 4.6, c = 5.6, d = 6.6, e = 7.4 }
+	local WARM = { "#cfc8ba", "#c2baa9", "#d6cdbb", "#b9b2a4", "#c8bda8" }
+	for _, b in { { -9.55, 0, 3 }, { -34, -30.8, 1 } } do -- flagged pavements on a bed of earth: what shows in the joints is that earth
 		local rows = b[3]
 		local d = (b[2] - b[1]) / rows
+		box(CF(0, -0.34, (b[1] + b[2]) / 2), V(200, 0.2, b[2] - b[1] + 0.1), "Ground", "#2a241d", { collide = false, shadow = false, skin = "mud" })
 		for j = 0, rows - 1 do
 			local x = -99 + r(0, 2)
 			while x < 99 do
-				local l = r(3.6, 7.5)
-				box(CF(x + l / 2, -0.5 + r(-0.02, 0.03), b[1] + (j + 0.5) * d), V(l - 0.08, 1, d - 0.08), "Slate", pick({ "#8d8576", "#7f786c", "#978d7b", "#86796a" }), { vary = 0.05, shadow = false })
-				x += l
+				local key = pick({ "a", "b", "c", "d", "e" })
+				local l = FLAG[key]
+				lay("town_flag_" .. key, CF(x + l / 2, r(-0.012, 0.014), b[1] + (j + 0.5) * d) * A(0, pick({ 0, 180 }), 0), { colors = { stone = pick(WARM) } })
+				x += l + 0.06
 			end
 		end
 	end
-	for _, x in { -36, 21, 58 } do box(CF(x, -0.06, -10.9), V(2.2, 0.12, 1), "CorrodedMetal", "#3a3431", NC) for i = -3, 3 do box(CF(x + i * 0.3, 0.02, -10.9), V(0.1, 0.08, 0.95), "Metal", "#1c1918", NC) end end
+	for _, x in { -36, 21, 58 } do lay("town_drain", CF(x, -0.1, -11.1)) end
+	-- moss and grass in the joints of the pavement, thickest against the house fronts
+	for i = 1, 46 do lay(pick({ "town_joint_a", "town_joint_b" }), CF(r(-96, 96), 0.0, pick({ -0.2, -0.25, -3.18, -6.37, -33.85, -6.37, -0.2 }) + r(-0.03, 0.03)) * A(0, pick({ 0, 180 }), 0)) end
 
 	------------------------------------------------ the opposite row (what the shop looks at)
 	S.house(kit, opp(-83), { w = 19, gh = 11, roof = "gable", tiles = 1, side = { -1 }, lit = true, plaster = "#c2a27c",
