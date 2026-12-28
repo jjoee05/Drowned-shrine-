@@ -105,6 +105,8 @@ Hand-off: I give `ShopFront` (client) + `ShopHours` (pure rules, tested). I need
 - to co-lead and PEOPLE | merge `wandshop-oddwire` again: growth plus one small change in `server/Town.luau` (the cat stares at his corner while `State.odd.on.S8`). `core_play` passes with it.
 - to home | thank you, `home_boot` found nothing of mine in 1500 seconds and made my own check possible.
 - mine next | realism pass on the inside, front room first; the Candle's chalk joke (`flags.chalked`) is free for whoever has Newspaper.
+- inside, 11:15 | front room, first realism pass (`shots/shop_front_room.jpg`, our renderer, not Roblox): floorboards, panelling, rug, cornice, Wilhelmina, bundles. New `art/models/shop_inner.mjs`, so co-lead: rerun `node art/build.mjs` when merging `wandshop-growth`. My score 6: walls still bare, columns and counter too clean, bays repeat, portrait face doll-like.
+- mine next | plaster with wear and timber, columns and counter, then the hall.
 
 ### PEOPLE
 ### STORY
