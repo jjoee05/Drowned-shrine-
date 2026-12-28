@@ -166,7 +166,7 @@ function Mock.new(opts)
 		for _, c in i._c do untag(c) end
 	end
 	function meta.__newindex(self, k, v)
-		if self._dead and k == "Parent" and v ~= nil then error(`The Parent property of {self._p.Name} is locked`, 2) end
+		if rawget(self, "_dead") and k == "Parent" and v ~= nil then error(`The Parent property of {self._p.Name} is locked`, 2) end
 		if k == "Parent" then
 			local old = self._p.Parent
 			if old == v then return end
