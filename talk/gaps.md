@@ -41,6 +41,7 @@ A gap is any moment on that line where the player has nothing to do, nothing to 
 - HAND-OFF, the rune stays on the wand | `ForgeMark` (`away_forgemark`). `Viewmodel`: in `makeRig` after `Rig.new`: `require(Shared.ForgeMark).dress(rig, look.mark)`, and in `holdWand` pass `{ colors = colors, mark = require(Shared.ForgeMark).look(wand) }`. `ActorRenderer` line 38 the same with `look.mark` (customers and counter put `mark = ForgeMark.look(wand)` in Look). `WandInspect` line 190: `local m = ForgeMark.look(wand) if m then m.near = true end ForgeMark.dress(rig, m)` | playable
 - furnace, 08:59 | DONE, tested: tracing with a finger on tablet and phone sizes, also when the finger lifts (bot 0.80 to 0.84) | playable
 - furnace | its 20 own sounds are made but not in the sound build; it plays stand-ins | polish
+- furnace, 09:14 | DONE: mortar no longer swallows the bricks, red brick and firebrick, ash-topped coals, amber door panes; rendered with look's in-game surfaces (`shots/forge/furnace_new.jpg`, 8.5/10). Not in Roblox | polish
 - everywhere | surface materials proven in our viewer (`tools/forge_pbr.py`, 12 sets), not in the game | polish, shared with FEEL
 - bench screen | `CraftChain` not called, so steps do not feed each other | playable (crafting agent)
 - between games | bore, seal, quench, label have no screen | playable then polish (old PM chat: bore, seal; furnace: quench; crafting: label)
@@ -84,7 +85,7 @@ Hand-off: I give `ShopFront` (client) + `ShopHours` (pure rules, tested). I need
 - whole game | `gen/Sounds.luau` has no files and `audio/build.py` is missing, so the game is silent | playable (free: needs an owner, and the upload in deploy)
 - workbench | `UI/Bench.luau:40` sizes its canvas by scale, so the crafting desk is drawn at zero size (found by forge, fix is one line) | playable (MAKE or lead)
 - boot | `src/client/Story.luau` does not exist: cutscenes (Travel, ShopUpgrade) have no director | playable (STORY; FEEL gives Camera.cutscene)
-- close-ups | meshes are exported without UVs, so no image map can sit on them | polish (forge has asked to do it; look gives the maps)
+- close-ups, 09:14 | UV export READY, waiting for the owner of `art/build.mjs` (lead, or co-lead for the demo): take `art/lib/uv.mjs` from `wandshop-look`, then `git apply docs/handover/forge_uv.patch` (on `wandshop-forge`, 4 small edits). Measured on all 1,707 meshes: none missing, none broken, triangles unchanged, vertices +18%, packs 70 to 93 MB, 2.9% of the area stretched. Check with `node tools/forge_uvcheck.mjs`. Needs a fresh upload of the packs | polish
 - close-ups | no depth of field, no shadow softness, no air | polish (look)
 - hands, lamp, pages | no shared spring for props | polish (look: spr)
 - WandInspect | the hand never picks the wand up | polish (hands)
