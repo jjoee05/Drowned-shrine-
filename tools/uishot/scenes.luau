@@ -144,6 +144,22 @@ L.cataloguehint = cata({ stage = 4, coins = 40, flags = { missions = {} } })
 L.cataloguestreet = cata({ stage = 2, chapter = 2, coins = 300, upgrades = {}, flags = { missions = { wood = { n = 1, tries = 1 } } } })
 L.certificatemid = cert(nil, 6.9)
 L.certificatebrack = cert({ hand = "round", signature = "M. Brack, Constable", letterhead = "The Crookwick Watch", remark = "", awards = {}, bounty = 0, hushedMissed = 2, sold = 17, score = 20, grade = { title = "Troll-brained", line = "With apologies to trolls." } })
+-- every wand pattern on one sheet, as Draw.wand draws it (furnace chat)
+L.wandshapes = function(W)
+	local T, D = W.require("src/client/UI/Theme"), W.require("src/client/UI/Draw")
+	local pg = T.parchment(T.canvas(T.new("ScreenGui", { Name = "T", Parent = W.playerGui })), 60, 50, 1800, 980, { seed = 3 })
+	local Items, n = D.items(), 0
+	local woods, cores, runes = { "twig", "ash", "oak", "willow", "birch", "yew", "heartwood", "emberwood", "ghostwood", "stormpine" }, { "none", "feather", "whisker", "serpent", "phoenix", "unicorn_given" }, { "spark", "leaf", "moon", "none", "crown" }
+	for _, p in Items.patterns do
+		if p.art then
+			n += 1
+			local x, y = if n % 2 == 1 then 460 else 1340, 110 + (n - 1) // 2 * 185
+			D.wand(pg, x, y, 760, { pattern = p.id, wood = woods[n], core = cores[n % 6 + 1], rune = runes[n % 5 + 1], id = p.id }, { thick = 74 })
+			T.text(pg, p.name, x - 370, y + 46, 500, 40, { font = T.F.hand, size = 30 })
+		end
+	end
+	W.step(0.3)
+end
 -- the notebook (furnace chat)
 local function journal(tab, o) return function(W) boot(W, closing({ phase = "Day", day = 9, chapter = 4, stage = 4, materials = { oak = 3, ash = 1, feather = 2, whisker = 1, brass = 4 }, flags = { firstWand = true, seen_c2_dawn1 = true, seen_wand_back = true, seen_c3_dawn1 = true, list_found = true }, customer = { id = "c1", name = "Osric Pell", stage = "talking", want = { text = "Something for lighting the stove, that will not argue." }, clues = { { id = "k1", channel = "look", text = "His breath smokes, and he is standing by the stove." }, { id = "k2", channel = "talk", text = "Says the coach came in on Thursday." } } }, records = { { day = 8, name = "Mrs Pobjoy", wand = "The Patient Ash", outcome = "sold", truth = "honest" } } })) W.fire("Open", "Journal", { tab = tab }) W.step(1.4) end end
 for _, t in { "today", "signs", "people", "places", "story", "wands", "woods" } do L["journal_" .. t] = journal(t) end
@@ -208,6 +224,22 @@ L.papers = counter({ papers = papers, used = { papers = true }, answers = said }
 L.papersnear = counter({ papers = papers, used = { papers = true }, answers = said }, function(W) press("Tool_papers")(W) press("Doc")(W) press("Doc")(W) end)
 L.ledger, L.wandbox = counter({}, press("Tool_records")), counter({ tested = { w4 = true } }, press("Offer"))
 L.guards, L.refuse = counter({}, press("Guards", 1.6)), counter({}, press("Refuse", 1.6))
+-- story screens (home): the night board, the Candle, the end
+S.jobs = {
+	{ id = "oak", kind = "legend", title = "The Falling Oak", blurb = "It's been about to fall for ninety years. Help it make up its mind.", area = "Area_oak", danger = 1, reward = "Oak heart-grain", unlocked = true, times = 2 },
+	{ id = "wood", kind = "legend", title = "The Walking Wood", blurb = "One of them has a light in it. Don't blink all at once.", area = "Area_wood", danger = 2, reward = "Walking heartwood", unlocked = true, times = 0 },
+	{ id = "bridge", kind = "legend", title = "The Bridge Troll", blurb = "His name is Grumbold. He's not angry, he's lonely. It looks the same from underneath.", area = "Area_bridge", danger = 2, reward = "A troll's whisker", unlocked = true, times = 1 },
+	{ id = "glade", kind = "legend", title = "The Unicorn's Trial", blurb = "It does what you do. So be somebody worth copying.", area = "Area_glade", danger = 2, reward = "A unicorn's hair", unlocked = true, times = 0 },
+	{ id = "church", kind = "legend", title = "The Drowned Bell", blurb = "Ring it and the serpent comes. Ring it wrong and the serpent comes to you.", area = "Area_church", danger = 3, reward = "A drowned serpent's scale", unlocked = true, times = 0 },
+	{ id = "cliffs", kind = "legend", title = "The Last Ember", blurb = "Something is dying at the bottom of the cliff that ought to be at the top. Mind the wind.", area = "Area_cliffs", danger = 4, reward = "A phoenix's plume", unlocked = true, times = 0 },
+	{ id = "dragon", kind = "legend", title = "The Dragon", blurb = "I've no advice. I've a very good view from here, and I'm keeping it.", area = "Area_mountain", danger = 5, reward = "A dragon's heartstring", unlocked = false, times = 0 },
+	{ id = "forage", kind = "forage", title = "A Quiet Forage", blurb = "Sticks, feathers, resin. Nothing with a name. Take a basket and don't be clever.", area = "Area_church", danger = 0, reward = "Woods, feathers, odds and ends", unlocked = true, times = 4 },
+	{ id = "commission", kind = "commission", title = "The Attic Door", blurb = "It's been locked since I was a girl. Last night somebody tried the handle. From the inside.", area = "Area_wood", danger = 1, reward = "Walking heartwood", unlocked = true, times = 0 },
+	{ id = "rest", kind = "rest", title = "Go To Bed", blurb = "Sleep's free. Shut the window. If somebody outside says your name, they can say it in the morning.", area = "Street", danger = 0, reward = "A night's sleep, most of it", unlocked = true, times = 0 },
+}
+local function night(o, act) return function(W) local s = { phase = "Night", players = two, day = 6, stage = 5, chapter = 5, jobs = S.jobs, votes = { ["2"] = "wood" }, timer = 1e6 + 300 } for k, v in o or {} do s[k] = v end boot(W, s) W.fire("Open", "Jobs", {}) W.step(3.2) if act then act(W) end end end
+L.jobs = night(nil, function(W) W.panel().vote("wood") W.fire("State", { votes = { ["1"] = "wood", ["2"] = "wood" }, countdown = { at = 1e6 + 118, label = "Setting off", ready = 2, need = 2 } }, false) W.step(1.4) end)
+L.jobsearly = night({ stage = 1, votes = {}, jobs = { S.jobs[1], (function() local j = table.clone(S.jobs[2]) j.unlocked = false return j end)(), S.jobs[8], S.jobs[10] } })
 S.list = L
 function S.run(name, w, h, device)
 	local W = Stub.new({ w = w, h = h, device = device })

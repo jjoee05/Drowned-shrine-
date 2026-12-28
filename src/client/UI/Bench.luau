@@ -322,7 +322,7 @@ return function(ui, job)
 			Theme.tween(m.m, 0.3, { Size = UDim2.fromOffset(if k == id then 98 else 84, if k == id then 98 else 84) }, Enum.EasingStyle.Back)
 		end
 		dimF.BackgroundTransparency = 1
-		V = views[id](area, { w = AW, h = AH, wood = job.wood, core = job.core, rune = design.rune, handle = design.handle, tier = math.max(if id == "carve" then wood.tier or 1 elseif id == "core" or id == "flick" then core.tier or 1 else math.max(wood.tier or 1, core.tier or 1), 1), seed = seed + i, assist = ui.assist(), skill = skillFor(id), id = job.jobId, pattern = design.pattern, chain = Chain.setup(work, id, Draw.items()) }, kit)
+		V = views[id](area, { w = AW, h = AH, wood = job.wood, core = job.core, rune = design.rune, handle = design.handle, tier = math.max(if id == "carve" then wood.tier or 1 elseif id == "core" or id == "flick" then core.tier or 1 else math.max(wood.tier or 1, core.tier or 1), 1), seed = seed + i, assist = ui.assist(), skill = skillFor(id), id = job.jobId, pattern = design.pattern, stage = ui.data.stage, chain = Chain.setup(work, id, Draw.items()) }, kit)
 		log = Link.new()
 		head.Text = if id == "carve" then `Carving {string.lower(wood.name)}` elseif id == "core" then (if job.core == "none" then "Stuffing it with string" else `Threading: {string.lower(core.name)}`) elseif id == "bind" then "Binding the rune" else "The first flick"
 		slipT.Text = V.say or ""
@@ -353,7 +353,7 @@ return function(ui, job)
 		head.Text = "On the cushion"
 		local w = box(area, AW / 2, AH / 2, 10, 10, { z = 5 })
 		Theme.parchment(w, -600, -130, 1200, 260, { seed = 21, tone = "old", rot = 1 })
-		Draw.wand(w, 0, 0, 1000, { wood = job.wood, core = job.core, rune = design.rune, handle = design.handle, id = job.jobId }, { thick = 84, rot = -1.5, z = 4 })
+		Draw.wand(w, 0, 0, 1000, { wood = job.wood, core = job.core, rune = design.rune, handle = design.handle, pattern = design.pattern, id = job.jobId }, { thick = 84, rot = -1.5, z = 4 })
 		local l = partners()
 		slipT.Text = "It is making up its mind."
 		for _, q in l do for _, ro in q.roles do if not q.done[ro] then slipT.Text = `{q.name} is still at it: {string.lower(titles[ro] or ro)}.` end end end

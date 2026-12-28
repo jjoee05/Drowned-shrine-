@@ -173,7 +173,7 @@ return function(ui)
 		if try and not try.o.off then d[try.slot] = try.o.id end
 		local w = WandMath.preview(d)
 		text(out, "What will come of it", 34, 18, 432, 48, { font = F.head, size = 38, scaled = true })
-		Draw.wand(out, 250, 116, 300 + (d.length - 8) * 17, { wood = d.wood, core = d.core, rune = d.rune, handle = d.handle, id = "preview" }, { z = 4, thick = 34, slices = 30 })
+		Draw.wand(out, 250, 116, 300 + (d.length - 8) * 17, { wood = d.wood, core = d.core, rune = d.rune, handle = d.handle, pattern = d.pattern, id = "preview" }, { z = 4, thick = 34, slices = 30 })
 		text(out, "It will be good at", 34, 164, 432, 38, { font = F.italic, size = 28, color = C.inkSoft, v = "m" })
 		if #Draw.topAffs(w.aff, 3) == 0 then
 			text(out, "Not very much, as it stands.", 34, 206, 432, 44, { font = F.hand, size = 32 })

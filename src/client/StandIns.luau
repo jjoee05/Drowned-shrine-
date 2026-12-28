@@ -8,6 +8,8 @@ local StandIns = {}
 local sin, cos, max, exp = math.sin, math.cos, math.max, math.exp
 
 -- groups and colours are the customer's own (art/models/people_customer.mjs); each silhouette follows docs/DESIGN.md
+-- the four named people and the players are cast from the townspeople's own kit on purpose: nothing is missing when they appear
+local CAST = { hollow = true, brack = true, pip = true, tansy = true, apprentice = true }
 local LOOKS = {
 	hollow = { -- thin, immaculate, grey: nothing on him has ever been creased
 		groups = { body = "tall", outfit = "coat", cloak = "long", head = "long", nose = "hook", hair = "swept", beard = "none", brow = "thin", hat = "top", extra = "cane" },
@@ -148,7 +150,7 @@ function StandIns.cast(model, look, attrs)
 	if Models[model] then return model, look, nil end
 	if not warned[model] then
 		warned[model] = true
-		warn(`[Actor] no model "{model}" yet: a stand-in plays the part`)
+		if not (CAST[model]) then warn(`[Actor] no model "{model}" yet: a stand-in plays the part`) end
 	end
 	local animal = animals[model]
 	if animal then

@@ -18,12 +18,13 @@
 - **Chain (28 Dec 09:10):** give the view `pattern` or `chain` and the chosen wand's outline is chalked on the square blank first. `V.result()` = `{score, slips}` for `Chain.result(work, "carve", ...)`; slips come from `UI/CarveSlips.luau`, and gouge, crack and chatter stay on the wood. Outlines: `node tools/bench_outline.mjs` after a wand model changes.
 - Film: `lune run tools/bench_film carve oak 24 acorn; python3 tools/bench_sound.py carve; node tools/forge_film.mjs carve --ui --size 1280x720 --sound build/film/carve.wav`.
 - Bark, cut wood, birch paper: 16 different slices of each, so nothing repeats close up. Chalk is a joined, crumbly stroke.
+- **First shop (28 Dec 10:45):** with `stage = 1` the same cut is made on the shaving horse with the whittling knife: chalked billet, knife stroke, clamp opens, wood turned a fifth, clamp bites. Stage 2 (Back Workshop) = bench and lathe, 3 = rack, 4 on = lamp; candle, tools and key light move by themselves (`BenchRig:dress`). Look at it: `TIER=1 tools/bench_pose.sh out.jpg twig,0.4`.
 ## Half-done
-- Before the lathe is bought there is no carving on the shaving horse: the CARVE step always uses the lathe.
+- `UI/Bench.luau` does not pass `stage` to its views yet; until it does everybody carves on the full lathe.
 - Sounds are stand-ins (step_wood, creak, shave, lathe).
 ## Next three steps
-1. Carving on the shaving horse in the first shop, before the lathe is bought.
-2. A whole carve by touch in the bot test; own sounds into the sound pack (made: `tools/bench_sound.py --each`).
+1. A whole carve played by finger in the bot test.
+2. Own sounds into the sound pack (made: `tools/bench_sound.py --each`).
 3. Look at it in a real publish: light, frame rate, touch.
 ## Known bugs and debts
 - **Never run in Roblox.** Light, metal shine, Neon, Glass and shadows are only approximated by the viewer. Frame rate not measured.

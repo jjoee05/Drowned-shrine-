@@ -14,7 +14,7 @@ return function(Kit)
 	local mat = Items.materials[id]
 	local n = 3
 	local rnd = { NextNumber = function() n = (n * 48271) % 2147483647 return n / 2147483647 end }
-	local rig = src.bind(m, { folder = folder, color = Kit.hex(mat.color), step = tonumber(env.STEP), random = rnd })
+	local rig = src.bind(m, { folder = folder, color = Kit.hex(mat.color), step = tonumber(env.TIER), random = rnd })
 	local sim = Carve.new({ wood = id, tier = mat.tier, seed = tonumber(env.SEED) or 7 })
 	local function move(ps, cfs) for i, p in ps do p.CFrame = cfs[i] end end
 	local function draw(dt) rig:draw(sim, dt, move) end
@@ -39,6 +39,10 @@ return function(Kit)
 		for i = 1, 80 do rig.finish = i / 60 draw(1 / 60) end
 	end
 	local a = tonumber(env.ASPECT) or 16 / 9
+	if env.FAR then -- step back: the whole horse
+		local cf = rig:camera(sim, a)
+		rig.camera = function() return cf * R.CFrame.new(-2, 2.5, 11), 44 end
+	end
 	local cf, fov = rig:camera(sim, a)
 	local t = cf.Position + cf.LookVector * 10
 	fs.writeFile("build/bench_pose.txt", string.format("%.3f %.3f,%.3f,%.3f %.3f,%.3f,%.3f", fov, cf.X, cf.Y, cf.Z, t.X, t.Y, t.Z))
