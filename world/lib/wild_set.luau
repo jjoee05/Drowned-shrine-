@@ -53,6 +53,12 @@ end
 function Set.lanternPole(kit, cf, o)
 	o = o or {}
 	local h = o.h or 9
+	if kit.real then -- a real pole: a young tree with its bark on, a branch left for an arm, stones packed round the foot (art/models/night_dress)
+		kit:prop("night_pole", cf, nil, h / 9)
+		Set.lantern(kit, cf * CF(2.35 * h / 9, h * 0.905, 0), o)
+		Set.trunk(kit, cf, 0.8, h)
+		return
+	end
 	kit:post(cf * CF(0, h / 2 - 0.4, 0) * A(1.5, 0, -2), 0.55, h + 0.8, "Wood", "#4d3824", { vary = 0.1 })
 	kit:box(cf * CF(0.9, h - 0.3, 0) * A(0, 0, 8), V(2.9, 0.4, 0.4), "Wood", "#5d4129", {})
 	kit:box(cf * CF(0.55, h - 1.2, 0) * A(0, 0, 48), V(1.7, 0.28, 0.28), "Wood", "#5d4129", { shadow = false })

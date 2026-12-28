@@ -12,6 +12,14 @@ return function(kit, land, M)
 	-- a stain with a ragged edge: one big patch hides under a crown of small ones
 	local function splat(x, z, size, mat, cols, o)
 		o = o or {}
+		if kit.real then -- no blobs (Jamie, 28 Dec 18:59). Burnt earth is trodden earth gone black; drifts and bare rock are the land's own photograph
+			if mat == "Snow" or mat == "Slate" or mat == "Basalt" then return end
+			if size > 6 and land.y(x, z) then
+				local g = require("./ground").piece(kit, land, kit.pick({ "floor_mud_a", "floor_mud_b", "floor_mud_c" }), x, z, r(0, 360), size / 9, 0.02)
+				for _, p in g:GetChildren() do if p.Name == "soil" or p.Name == "stones" then p.Color = kit.pick({ Kit.hex("#5a504a"), Kit.hex("#6b5f56") }) elseif p.Name == "litter" then p.Color = Kit.hex("#4a3c34") end end
+			end
+			return
+		end
 		if land.y(x, z) then
 			patch(x, z, size * r(0.8, 1), size * r(0.6, 0.85), mat, kit.pick(cols), { t = o.t or 0.5, dy = o.dy })
 			for i = 1, o.n or 6 do

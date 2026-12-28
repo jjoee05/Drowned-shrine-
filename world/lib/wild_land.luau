@@ -122,6 +122,7 @@ function Land.sheet(kit, O, ni, nj, at, out, thick, paint)
 				local n = (q[2] - q[1]):Cross(q[3] - q[1]).Unit
 				if n:Dot(out) < 0 then n = -n end
 				local mat, color, o = paint((q[1] + q[2] + q[3]) / 3, n)
+				if mat and kit.real then mat, color, o = kit.real.land(mat, color, o or {}) end -- rock faces wear the photograph too
 				if mat then Land.tri(kit, q[1] + O, q[2] + O, q[3] + O, n, thick, mat, color, o or { vary = 0.03, name = "Ground" }) end
 			end
 		end

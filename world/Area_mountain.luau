@@ -38,8 +38,8 @@ return function(Kit)
 				if up < 0.7 then return "Slate", Land.mix("#5a5450", "#6b625a", 0.5 + n) end
 				return n > 0.1 and "Ground" or "Grass", Land.mix("#5a4a3c", "#6b6240", 0.5 + n)
 			elseif z > 6 then
-				if up < 0.7 then return "Slate", Land.mix("#6f7d92", "#8593a6", 0.5 + n) end
-				return "Snow", Land.mix("#c3d2e6", "#aebfd6", 0.5 + n)
+				local bare = Land.ss(0.86, 0.42, up) -- snow thins as the slope steepens, instead of stopping at the edge of a triangle
+				return if bare > 0.8 then "Slate" else "Snow", Land.mix("#9fafc6", "#8c9cb4", 0.5 + n):Lerp(Kit.hex("#4c5464"), bare)
 			elseif z > -66 then return "Slate", Land.mix("#565c72", "#6b6f86", 0.5 + n) end
 			if up < 0.7 then return "Basalt", Land.mix("#4d4a50", "#6a6260", 0.5 + n) end
 			return "Slate", Land.mix("#6b5f58", "#5a5356", 0.5 + n)
@@ -104,5 +104,7 @@ return function(Kit)
 		end
 	end
 	Set.walk(kit, land, at, 0.05, 0.93, "mountain route")
+	-- underfoot, where people stand: the cart's own ground (Jamie, 28 Dec 19:42)
+	require("./lib/ground").cover(kit, land, { x0 = -20, x1 = 24, z0 = 168, z1 = 238, max = 26, gap = 7.6, focus = { { 1, 224, 12 }, { -4, 184, 12 }, { 14, 184, 7 }, { 0, 205, 8 } }, kind = function(x, z) if (near(x, z)) < 1.5 then return nil end return if fbm(x, z, 18, 3) > 0.1 then "mud" else "moss" end })
 	return Set.finish(kit, "Area_mountain")
 end

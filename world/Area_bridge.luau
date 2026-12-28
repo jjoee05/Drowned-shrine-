@@ -202,5 +202,7 @@ return function(Kit)
 	Set.scatter(kit, land, { n = 10, x0 = -80, x1 = 80, z0 = -100, z1 = 102, gap = 26, region = function(x, z) return bank(x, z) and trail(x, z) > 10 and trailN(x, z) > 10 end, list = { { "boulder", 0.6, 1, lean = 0.5, sink = 0.6 }, { "log", 0.8, 1.1, lean = 1 }, { "stump", 0.7, 1.1, lean = 0.6 } } })
 	Set.wall(kit, O, { { -84, 60 }, { -84, 104 }, { 84, 104 }, { 84, 60 } }, -10, 60, 4)
 	Set.wall(kit, O, { { -84, -60 }, { -84, -104 }, { 84, -104 }, { 84, -60 } }, -10, 60, 4)
+	-- underfoot, where people stand: the cart's own ground (Jamie, 28 Dec 19:42)
+	require("./lib/ground").cover(kit, land, { x0 = -14, x1 = 18, z0 = -76, z1 = 104, max = 32, gap = 7.6, focus = { { 3, 92, 12 }, { 0, 50, 11 }, { 0, -49, 11 }, { -6, 70, 7 } }, kind = function(x, z) if math.abs(z) < 43 or math.min((trail(x, z)), (trailN(x, z))) < 3.5 then return nil end return if kit.R() < 0.4 then "leaf" else "moss" end })
 	return Set.finish(kit, "Area_bridge")
 end

@@ -12,10 +12,10 @@ local function scene(name, st, o)
 	local foot = mk:FindFirstChild("Oak").CFrame
 	local parts, lights = {}, {}
 	local fall = o.fall and CF.new(foot.Position + V(-5, 5.5, 0)) * CF.Angles(0, 0, math.rad(o.fall)) * CF.new(foot.Position + V(-5, 5.5, 0)):Inverse()
-	local function add(cf, size, color, mat, trans, mesh, shape, shadow)
+	local function add(cf, size, color, mat, trans, mesh, shape, shadow, skin)
 		local c = { cf:GetComponents() }
 		for i, v in c do c[i] = n(v) end
-		table.insert(parts, { s = shape or "Block", z = { n(size.X), n(size.Y), n(size.Z) }, c = c, k = color, m = mat, t = trans or 0, r = 0, e = mesh, sh = shadow ~= false })
+		table.insert(parts, { s = shape or "Block", z = { n(size.X), n(size.Y), n(size.Z) }, c = c, k = color, m = mat, t = trans or 0, r = 0, e = mesh, q = skin, sh = shadow ~= false })
 	end
 	local TOP = { trunk = 1, trunk_high = 1, limbs = 1, hollow = 1, hollow_lip = 1, leaves1 = 1, leaves2 = 1, leaves3 = 1, leaves4 = 1, top_end = 1, burst = 1, burst_wood = 1, burst_splinters = 1 }
 	for _, d in model:GetDescendants() do
@@ -41,7 +41,7 @@ local function scene(name, st, o)
 				if d:FindFirstChildOfClass("SpecialMesh") then shape = "Ball" elseif d:FindFirstChildOfClass("CylinderMesh") then shape = "Upright" end
 				local mat = d.Material.Name
 				if BARK and p and (string.sub(p, 1, 2) == "b_" or p == "stump" or p == "roots" or p == "trunk" or p == "trunk_high") then mat = BARK end
-				add(cf, d.Size, d.Color:ToHex(), mat, tr, mesh, shape, d.CastShadow)
+				add(cf, d.Size, d.Color:ToHex(), mat, tr, mesh, shape, d.CastShadow, d:GetAttribute("Skin"))
 			end
 			for _, l in d:GetChildren() do if l:IsA("Light") then
 				local q = d.CFrame.Position
@@ -49,7 +49,7 @@ local function scene(name, st, o)
 			end end
 		end
 	end
-	local function prop(m, cf) for _, pc in Models[m].pieces do add(cf * CF.new(pc.pos[1], pc.pos[2], pc.pos[3]), V(pc.size[1], pc.size[2], pc.size[3]), string.gsub(pc.color, "#", ""), pc.mat, 0, m .. "__" .. pc.id) end end
+	local function prop(m, cf) for _, pc in Models[m].pieces do add(cf * CF.new(pc.pos[1], pc.pos[2], pc.pos[3]), V(pc.size[1], pc.size[2], pc.size[3]), string.gsub(pc.color, "#", ""), pc.mat, 0, m .. "__" .. pc.id, nil, nil, pc.skin) end end
 	for _, b in o.billets or {} do prop(b[1], b[2]) end
 	if o.lamp then table.insert(lights, { p = { o.lamp.X, o.lamp.Y, o.lamp.Z }, d = { 0, -1, 0 }, k = "ffc48a", b = 1.9, r = 30, kind = "PointLight", a = 0, sh = false }) end
 	if o.fall then

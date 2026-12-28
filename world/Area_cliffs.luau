@@ -6,6 +6,7 @@ return function(Kit)
 	local kit = Kit.new("Area_cliffs", 61)
 	local V, CF, A, look = Kit.V, Kit.CF, Kit.A, Kit.look
 	local O = Kit.offset("Area_cliffs")
+	require("./lib/ground").real(kit, O, function(x, z) return 12 end) -- photographed ground, real plants, rocks and trees
 	local ss, fbm, lerp = Land.ss, Land.fbm, Land.lerp
 	local TOP = 256
 	local r = kit.r
@@ -50,14 +51,13 @@ return function(Kit)
 		return "Slate", Land.mix("#5e6472", "#858a92", 0.45 + k)
 	end)
 	-- shingle beach and sea bed
-	require("./lib/ground").real(kit, O, function(x, z) return 12 end) -- photographed ground, real plants, rocks and trees
 	local beach = Land.new(kit, O, {
 		xs = Land.lines(-130, 130, 20, -60, 60, 15), zs = Land.lines(-22, 140, 15), jit = 0.2,
 		h = function(x, z) return lerp(3.4, -5, ss(26, 72, z + 6 * fbm(x, z, 30, 2))) + 0.8 * fbm(x, z, 18, 1) + 5 * ss(50, 110, math.abs(x)) end,
 		paint = function(x, y, z, up)
 			local n = fbm(x, z, 20, 4)
-			if y < 0.6 then return "Sand", Land.mix("#6f7478", "#5f686e", 0.5 + n) end
-			return "Pebble", Land.mix("#8a8a86", "#75797c", 0.5 + n)
+			if y < 0.6 then return "Mud", Land.mix("#6f7478", "#5f686e", 0.5 + n) end
+			return "Ground", Land.mix("#8a8a86", "#75797c", 0.5 + n)
 		end,
 	})
 	kit:box(CF(O + V(0, -0.1, 340)), V(1200, 0.4, 760), "Glass", "#2c4a5c", { trans = 0.18, refl = 0.2, collide = false, shadow = false, name = "Sea" })
@@ -177,5 +177,8 @@ return function(Kit)
 	Set.scatter(kit, summit, { n = 16, x0 = -44, x1 = 44, z0 = -160, z1 = -84, gap = 7, keep = { { 0, -118, 19 }, { 28, -80, 12 } }, list = { { "boulder", 0.5, 1 }, { "rock_a", 1, 2 }, { "tree_twisted", 0.5, 0.8 } } })
 	Set.wall(kit, O, { { -76, 0 }, { -76, 74 }, { 76, 74 }, { 76, 0 } }, -12, 60, 4)
 	Set.wall(kit, O, { { -58, -70 }, { -58, -165 }, { 58, -165 }, { 58, -70 } }, 240, 320, 4)
+	-- underfoot, where people stand: the cart's own ground (Jamie, 28 Dec 19:42)
+	require("./lib/ground").cover(kit, beach, { x0 = -34, x1 = 44, z0 = -8, z1 = 48, max = 24, gap = 7.6, focus = { { 4, 30, 15 }, { 24, 14, 11 }, { -20, 14, 11 } }, kind = function() return "mud" end })
+	require("./lib/ground").cover(kit, summit, { x0 = -16, x1 = 26, z0 = -134, z1 = -82, max = 12, gap = 7.6, focus = { { 0, -118, 14 }, { 14, -94, 8 } }, kind = function() return "moss" end })
 	return Set.finish(kit, "Area_cliffs")
 end
