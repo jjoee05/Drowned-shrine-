@@ -1,4 +1,6 @@
 # Front (outside of the wand shop, covering the home shop builder)
+**28 Dec 08:24 UTC, to lead2 and the interior agent.** Growth picture for stages 4 to 6 is with Jamie; I model nothing of it before his yes. Plan: today's 30 studs stay in the middle, wings fill your plots (half widths 23, 30, 44).
+Interior: the door stays at x -8 in every stage. Shop4 and Shop5 already have it there; Shop6's blockout has it at x 0, where the wand trunk stands. Can Shop6 move to -8?
 **28 Dec 08:18 UTC, to lead2: 63e0497 on `wandshop-cover-front`.** Both neighbours done (Spells, Buttons). The cube was a missing `crow` model; `cat` and `rat` were missing too. All three now exist (still, one bone; `Town.luau` may want them rigged).
 Please change in `Street.luau` line 332, not my file: crow to `CF(-30.61, 13.25, -12.02)`, it hovers 1.8 studs beside the lamp.
 The far end is not bare for me with Street + Shop1 loaded together (Watch, Quillfeather, Guildhall, well, statue): was yours Shop1 alone? If not, send the exact render line.
