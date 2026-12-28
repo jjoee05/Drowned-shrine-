@@ -156,6 +156,83 @@ Covers.list = {
 			{ id = "last", text = "What became of the last one you bought?", honest = { "It broke. Thirteen was rather more than it was made for." }, slip = { { text = "I have never had occasion to use it.", why = "Thirteen dead lamps say he used it once.", against = "self" } } },
 		} },
 }
+-- A second layer for every cover. honest = innocent people who sound guilty; slip = lies that nearly pass and can always be checked (papers, almanac, common sense).
+local more: { [string]: any } = {
+	baker = { greeting = { "I've been told I stare. It's the ovens. I'm waiting for you to rise." }, honest = { from = "Why, who's asking? Sorry. {town}. I've been up since three and everything sounds like an accusation.", oven = "Nobody. It's out. It's been out since Tuesday. I don't want to talk about Tuesday." }, slip = {
+		hours = { text = "Six, with the sun. You need the light to see the dough.", why = "Bread is on the counter by six. It is made in the dark.", against = "trade" },
+		best = { text = "Wednesday's market cobs. I bake double.", why = "Market day is Thursday.", against = "fact:market" },
+	} },
+	midwife = { greeting = { "Don't tell me your birthday. I'll only remember it." }, honest = { from = "{town}. Or I was this morning. I've been in four kitchens since.", night = "I haven't slept since Sunday, I can see colours round you, and I've just put salt in my own tea. So, yes.", basket = "I'd sooner not say. No. It's cake. I was hoping nobody would ask." }, slip = {
+		count = { text = "Four hundred and six. All of them boys.", why = "Four hundred and six births, and not one girl. That is not a career. That is a number somebody gave her.", against = "trade" },
+		fee = { text = "A guinea, in advance.", why = "A guinea is half a year's rent. Nobody who has been in those kitchens would ask it.", against = "trade" },
+	} },
+	shepherd = { greeting = { "You're standing on my shadow. No, you're all right. Stay there. It's company." }, honest = { from = "High Tarn. I've not spoken to a person since August. Am I doing it right?", count = "Two hundred and twelve. I say goodnight to them by name. It takes until morning.", dog = "She died in March. I still whistle. Something comes. I don't look round." }, slip = {
+		shear = { text = "April, soon as the lambs are down.", why = "April in High Tarn is still snow. Shearing is June.", against = "fact:shearing" },
+		hill = { text = "Quiet, once you're above the trees.", why = "There are no trees at High Tarn to get above.", against = "town" },
+	} },
+	fishwife = { greeting = { "I'm cold to the elbow, dear, don't shake. Forty years in a bucket of ice." }, honest = { from = "Saltmarrow. Sniff. There. Nobody'd forge that.", knife = "I could do you in four seconds. A herring, I mean. I meant a herring." }, slip = {
+		tide = { text = "Four o'clock, every afternoon. You could set your watch.", why = "The tide moves on by the best part of an hour each day. No two days have the same four o'clock.", against = "trade" },
+		coach = { text = "Yesterday's coach. Monday's always half empty.", why = "The Saltmarrow coach runs Tuesdays and Fridays. There is no Monday coach.", against = "fact:coach" },
+		home = { text = "Very pretty from up in the elms.", why = "Nothing at Saltmarrow grows taller than a man.", against = "town" },
+	} },
+	lamplighter = { greeting = { "I counted thirty-two coming up here. I don't like that. There's thirty-one." }, honest = { from = "Crookwick. I talk to them, you know. The lamps. They're better listeners than some.", hour = "When it's time. I don't have a watch. I get a feeling in this tooth." }, slip = {
+		lamps = { text = "Thirty-one. Forty-four, with the shops.", why = "The thirteen shop lamps have not been lit since 297. Nobody on the round counts them any more.", against = "fact:shoplamps" },
+		order = { text = "Top of the Lane, down to the bridge. Saves the legs.", why = "The lamps are lit from the bridge end up. He would be walking home in the dark.", against = "fact:lamps" },
+		snuff = { text = "I leave them for the day man.", why = "There is no day man. There is him.", against = "trade" },
+	} },
+	schoolmaster = { greeting = { "Don't slouch. Oh, I am sorry. I can't turn it off." }, honest = { from = "{town}. Is that right? Yes. It's been a long term.", pupils = "Thirty-one on the register. Thirty in the room. One I've never seen, but the work comes in." }, slip = {
+		sums = { text = "Sixty-three. And eight eights are sixty-six.", why = "Eight eights are sixty-four. He offered it, too. He wanted to look like a schoolmaster.", against = "trade" },
+		age = { text = "I taught your registrar her letters. Miss Quill sat at the front.", why = "Hester Quill has been registrar since 310, and the papers say he is {age}. Ask him when.", against = "papers:age" },
+		holiday = { text = "August, for the seaside.", why = "The children of this county spend August in a field. They break up for harvest.", against = "trade" },
+	} },
+	charcoal = { greeting = { "I'll stand by the door. I smoulder." }, honest = { from = "Oakhanger. I've not been in a room since Easter. How do you stand it, with the lid on?", wood = "You can hear which is which when they burn. Oak complains. Birch laughs. I'm on my own a lot.", cough = "It stopped in the night once. I lay there waiting for it. Worst hour of my life." }, slip = {
+		clamp = { text = "Two days, if you keep it burning bright.", why = "A clamp that burns bright is a bonfire. It smoulders for five days or you have ash.", against = "trade" },
+		water = { text = "I fetch it up from the mill.", why = "A mill needs a river. Oakhanger has one well.", against = "town" },
+	} },
+	coachman = { greeting = { "Don't stand behind me. Sorry. That's for horses." }, honest = { from = "Saltmarrow. I think. I've been asleep since the milestone. The horses brought me.", team = "Four. There were five this morning, when I counted in the fog. I didn't harness five.", fare = "Sixpence. A gentleman gave me a gold piece on Friday. It burnt my hand, it was so cold. I threw it off the bridge." }, slip = {
+		days = { text = "Tuesdays and Thursdays. I'm in for the market.", why = "The coach runs Tuesdays and Fridays. It misses the market, and everyone complains of it.", against = "fact:coach" },
+		tarn = { text = "Only in summer, when the road's dry.", why = "There is no coach road to High Tarn, wet or dry.", against = "fact:coach" },
+	} },
+	clerk = { greeting = { "I have brought my own pen. One hears things." }, honest = { from = "Crookwick. Is that a trap? It says so on the paper. I wrote the paper.", seal = "Six. I dreamed there were seven. I woke up and went and counted. At the office. In my nightshirt." }, slip = {
+		who = { text = "Miss Quill. She took over from Mr Plumb in 305.", why = "Odo Plumb signed until 309. Hester Quill began in 310. A clerk would know it in his sleep.", against = "papers:registrar" },
+		hours = { text = "Mornings. Wednesday's our busy day.", why = "The registry is shut on Wednesdays.", against = "fact:registry" },
+		year = { text = "There's the one drawer. January, before it all happened.", why = "Nothing was issued in 297. The registry never opened, January or any other month.", against = "papers:issued" },
+	} },
+	apothecary = { greeting = { "Your left eye's bigger. Has it always been? Good. I'll stop looking." }, honest = { from = "{town}. Forgive me if I sway. I test everything myself.", remedy = "For yours or for the one behind you? My mistake. That's a coat.", garden = "Everything. I sing to the nightshade. It's coming on beautifully, and the cat won't go near me." }, slip = {
+		poison = { text = "A little arsenic, for the rats. Nobody's ever asked me to write it down.", why = "The poison book is the law. Every ounce, every name.", against = "trade" },
+		hours = { text = "Mornings, except market day. Wednesday, isn't it?", why = "Market day is Thursday, and it is the best day an apothecary has.", against = "fact:market" },
+	} },
+	gravedigger = { greeting = { "Eleven inches round the collar. Sorry. I measure. It isn't personal." }, honest = { from = "{town}. I live with four hundred people and I've not had a cross word in years.", night = "I've been asked to. Gentleman, very polite. Wanted thirteen dug and nothing put in them. I said no. He thanked me.", quiet = "Too quiet. I put my ear to the ground last week. I know it's quiet DOWN there. It was quieter." }, slip = {
+		depth = { text = "Six foot. Four in winter, when the ground's hard.", why = "It is six in every weather. That is why he has a pickaxe.", against = "trade" },
+		bells = { text = "They did for my grandfather. Three years back, that'd be.", why = "St Bride's flooded in 301. Nobody has rung those bells on purpose since.", against = "fact:bells" },
+	} },
+	ratcatcher = { greeting = { "They like me. That's the awful part." }, honest = { from = "{town}. Underneath it. I came up for you specially. It's very bright, isn't it?", pay = "Twopence a dozen. I've been paid not to come back, too. That was a wedding.", dog = "Bishop. He won't come in. He's never not come in. No, no, I'm sure it's the cat." }, slip = {
+		method = { text = "Poison down, and home for my tea.", why = "Poisoned rats die in the wall and he'd not get a tail for one of them. He is paid by the tail.", against = "trade" },
+		worst = { text = "The Guild Hall, last winter. They left me a good dinner out.", why = "The Guild Hall has been shut since 297. There was nobody to leave a dinner.", against = "fact:guild" },
+	} },
+	bargee = { greeting = { "I've not blinked since the lock. You get out of the way of it." }, honest = { from = "{town}, it says. I can't read it. Does it say {town}? Then that's me.", cargo = "Coal. And a box I was paid to carry and not to ask. I asked. It's hats.", swim = "No. I fell in once. It was very quiet. I don't care to talk about how nice it was." }, slip = {
+		horse = { text = "Two of them, one each bank.", why = "There is one towpath. The other bank is hedges.", against = "trade" },
+		bridge = { text = "Twice a week. You drop a penny in for him.", why = "What he takes is jam. A penny goes in the water, and he throws it back.", against = "town" },
+	} },
+	tinker = { greeting = { "I'll pay in coins. Real ones. Why did I say real?" }, honest = { from = "Depends who's asking and what they're owed. {town}. It's {town}. Put it down as {town}.", mend = "I'd a kettle once that screamed when it was empty. I couldn't mend that. I buried it.", road = "Over the bridge. He asked me a riddle and I got it right, and he looked so sad I went back and got it wrong." }, slip = {
+		tin = { text = "Lead, mostly, and brass to make it run.", why = "Brass melts far hotter than any tinker's fire. It is tin that makes solder run.", against = "trade" },
+		market = { text = "I'll stop on for it. Wednesday, they told me.", why = "Market day is Thursday. A tinker lives by it.", against = "fact:market" },
+	} },
+	sweep = { greeting = { "I leave footprints. They're only soot. Rub one if you like. People have started asking me to." }, honest = { from = "{town}. I came over the roofs. Is that not how people come?", soot = "I keep some. In jars. By street. Don't look at me like that, it's a hobby.", season = "Too busy. Everybody wants a fire, and then they want it bigger. Nobody says what they've heard." }, slip = {
+		brush = { text = "Holly bush on a rope, same as everybody.", why = "Holly on a rope takes two people, one on the roof and one at the hearth. He works alone.", against = "trade" },
+		lamp = { text = "About six. I wave to the lamplighter on his way out to light them.", why = "At six in the morning he is putting them out.", against = "fact:lamps" },
+	} },
+}
+for _, c: any in Covers.list do
+	local m = more[c.id]
+	if m then
+		for _, g in m.greeting do table.insert(c.greeting, g) end
+		for _, q in c.questions do
+			if m.honest[q.id] then table.insert(q.honest, m.honest[q.id]) end
+			if m.slip[q.id] then table.insert(q.slip, m.slip[q.id]) end
+		end
+	end
+end
 Covers.byId = {} :: { [string]: any }
 for _, c in Covers.list do Covers.byId[c.id] = c end
 return Covers

@@ -58,3 +58,20 @@ for _, e in m.Journal.story do if e.flag and not FLAGS[e.flag] then jbad += 1 pr
 for id in require("../../src/shared/Items").materials do if not m.Journal.materials[id] then jbad += 1 print("BAD no note", id) end end
 if jbad > 0 then require("@lune/process").exit(1) end
 print("journal OK", #m.Journal.story)
+-- the counter: every slip can be checked, every "extra" line landed on a real question
+local cbad = 0
+local facts = {}
+for _, f in m.Journal.almanac do facts[f.id] = true end
+for _, c in m.Covers.list do
+	for _, q in c.questions do
+		for _, sl in q.slip do
+			local f = string.match(sl.against, "^fact:(.+)")
+			local pf = string.match(sl.against, "^papers:(.+)")
+			local known = f and facts[f] or pf or sl.against == "town" or sl.against == "trade" or sl.against == "self"
+			if not known then cbad += 1 print("BAD slip cannot be checked", c.id, q.id, sl.against) end
+		end
+		if not c.special and #q.honest + #q.slip < 4 then cbad += 1 print("BAD extra line lost", c.id, q.id) end
+	end
+end
+if cbad > 0 then require("@lune/process").exit(1) end
+print("counter OK")
