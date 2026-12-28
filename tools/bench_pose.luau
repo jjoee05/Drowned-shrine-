@@ -8,6 +8,36 @@ return function(Kit)
 	local src = luau.load(fs.readFile("src/shared/BenchRig.luau"), { debugName = "BenchRig", environment = { CFrame = R.CFrame, Vector3 = R.Vector3, Color3 = R.Color3, Enum = R.Enum, Instance = R.Instance } })()
 	local Carve, Items = require("../src/client/UI/CarveSim"), require("../src/shared/Items")
 	local q = string.split(env.POSE or "oak,0.5", ",")
+	if q[1] == "wake" then -- "wake,2,neat,0.4": the first flick: the second thing, thrown neatly, 0.4 s after it was hit. "wake,1,draw": the wand drawn back, singing
+		m = require("./CoreBench")(Kit)
+		local P2 = luau.load(fs.readFile("src/shared/WakeRig.luau"), { debugName = "WakeRig", environment = { CFrame = R.CFrame, Vector3 = R.Vector3 } })()
+		for _, n in P2.AWAY do for _, g in m:GetDescendants() do if g.Name == n then for _, d in g:GetDescendants() do if d:IsA("BasePart") then d.Transparency = 1 end end end end end
+		local f, kit, at = P2.frames(m), Kit.new("Living", 1), tonumber(q[2])
+		local s = if q[3] == "draw" then { state = "draw", held = 1.3, fill = 1, over = 0, flown = 0 } else { state = "flown", held = 1.3, fill = 0, over = 0, flown = 0.2 + tonumber(q[4]) }
+		for i, t in P2.THINGS do
+			local cf, sc = P2.rest(f, i)
+			local off, more = R.CFrame.new(), { flame = 0 }
+			if i == at and s.state == "flown" then off, more = P2.act(i, q[3], tonumber(q[4])) elseif i < at then off, more = P2.act(i, "neat", 9) end
+			kit:group("Thing" .. i, function() kit:prop(t.model, cf * R.CFrame.new(off.Position * f.S) * (off - off.Position), nil, sc) end)
+			if i == 1 then
+				for _, d in kit.model.Thing1:GetDescendants() do if d:IsA("BasePart") and d.Name == "flame" then
+					local k = more.flame or 0
+					if k < 0.02 then d.Transparency = 1 else local z = d.Size d.Size = R.Vector3.new(z.X * k ^ 0.6, z.Y * k, z.Z * k ^ 0.6) d.CFrame = d.CFrame * R.CFrame.new(0, z.Y * (k - 1) / 2, 0) end
+				end end
+				if (more.flame or 0) > 0 then kit:light(cf * R.CFrame.new(0.2 * f.S, 1.1 * f.S, 0.3 * f.S), { color = "#ffb060", brightness = 1.4 * math.min(2, more.flame), range = 3 * f.S }) end
+			end
+		end
+		local asp = tonumber(env.ASPECT) or 16 / 9
+		local cf, fov = P2.camera(f, s, at, asp)
+		local w, sc = P2.wand(f, cf, s, at, 1)
+		kit:prop(env.WAND or "wand_f_fine", w, nil, sc)
+		kit:light(R.CFrame.new(P2.tip(w, sc)), { color = "#ffe2b0", brightness = if s.state == "draw" then 1.6 else 0.3, range = 1.6 * f.S })
+		for _, l in P2.LIGHTS do kit:light(R.CFrame.new(f.desk + l[1] * f.S), { color = l[2], brightness = l[3], range = l[4] * f.S }) end
+		for _, c in kit.model:GetChildren() do c.Parent = m end
+		local t = cf.Position + cf.LookVector * 10
+		fs.writeFile("build/bench_pose.txt", string.format("%.3f %.3f,%.3f,%.3f %.3f,%.3f,%.3f", fov, cf.X, cf.Y, cf.Z, t.X, t.Y, t.Z))
+		return m
+	end
 	if q[1] == "heart" then -- "heart,feather,4": the living core, 4 seconds in, by a hand that listens
 		m = require("./CoreBench")(Kit)
 		local Sim = require("../src/client/UI/HeartSim")

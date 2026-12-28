@@ -74,3 +74,13 @@
 - `slim`, `diet`, `block` and friends in `bench_lib` are copies from `forge_lib`.
 ## How to look at it
 `node art/build.mjs && ../bin/lune run world/build Bench && node tools/render.mjs map Bench --light night --fov 34 --size 1280x720 --shot "cam|-7496.4,84,3934|-7497,78.2,4000"`. Before the lune command: STEP=1..5, STAGE=Square, CARVE="oak,0.55". Do not commit `src/shared/gen/Models.luau`.
+
+
+## 28 Dec, evening: the core and the first flick, redesigned (branch only; NOTHING of this has run in Roblox)
+- **Core, "it is alive"**: `UI/HeartSim` (rules), `Shared/HeartRig` (places), `UI/HeartView` (screen), test `tools/tests/away_heart`. Hold to ease it in while its heart is slow; let go when it races. Pushed in a fright it jumps out (depth -.24, `hits` +2, so CraftChain's "bruised from four on" = two jumps). Falls back to `CoreView` if the desk or a model is missing.
+- **First flick**: `UI/WakeSim`, `Shared/WakeRig`, `UI/WakeView`, test `tools/tests/away_wake`. Candle, bell, cup. Hold to fill, let go when it sings: neat; else fair, weak or wild, each thing with its own four endings (`WakeRig.act`). `chain.steady` shortens the song. Falls back to `FlickView`.
+- Both on `world/CoreBench` (now with two shelves of stock, a crate under the lamp, closed walls). Controls for both: stick down, or hold A / RT, Space / S, mouse or finger held.
+- Pictures: `tools/bench_pose.sh out.jpg "heart,phoenix,4" 960x540`, `"wake,2,wild,0.4"`, `"wake,1,draw"`.
+- `tools/uishot/stub`: a finger is one object from touch to lift, as in the engine.
+- To look at first when it runs in Roblox: brightness of `HeartFill*` / `WakeFill*`, size of the halo at the tip, the glow streak in front of the wood, whether resizing the feather every frame is smooth on a phone.
+- Not done: the shape you carved is not yet the wand you hold and sell.
