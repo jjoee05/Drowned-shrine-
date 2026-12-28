@@ -1,5 +1,5 @@
 // LANTERN LANE GETS HEIGHT (Jamie, 28 Dec 15:47: "the street needs layers, textures, height"). Owner: bench. Placed by world/lib/lane_rise.luau. Studs, y = 0 is the ground, fronts look to -Z.
-// lane_setts_a/_b (a 12.5 x 5.65 patch of real rounded road stones)   lane_home_a.._d (crooked houses for the hill behind, about 2,000 triangles)   lane_bridge (a row of rooms on beams across the lane, 31 long)
+// lane_shore_a.._c (a road slab with the hole of a puddle in it)   lane_home_a.._d (crooked houses for the hill behind, about 2,000 triangles)   lane_bridge (a row of rooms on beams across the lane, 31 long)
 // lane_stacks (a whole small town piled up a rock, 150 high: the thing at the end of the street)   lane_balcony   lane_pipe   lane_ivy
 import * as L from './bench_lib.mjs';
 const {T,ok,merge,surf,limb,rng,lerp,ss,sin,cos,PI,max,min,abs,hypot,fbm,n2,tone,n3}=L;
@@ -54,12 +54,10 @@ export default k=>{const out=[];const mk=(n,h)=>k.model(n,{height:h,pack:'lane'}
   // the mill on top: four sails nobody has ever seen stop
   {const M=m4(0,H+34,-9);o.tm.push(box(2.4,2.4,5,M));for(let i=0;i<4;i++){const S=mul(M,m4(0,0,-2.6,0,.35+i*PI/2));o.tm.push(box(.7,20,.5,mul(S,m4(0,10,0))));for(let j=0;j<7;j++)o.tm.push(box(4.2,.3,.3,mul(S,m4(1.7,5+j*2.2,0))));o.pl.push(box(3.4,14,.12,mul(S,m4(2.1,11.6,-.1)),1.1))}}
   out.push(put(m,o,{pl:'#c4ad86',rf:'#5b4540',far:1}))}
- // ---- road stones
- for(const n of['a','b']){const R=rng(n=='a'?11:23),l=[],W=12.5,D=5.65,rows=7;for(let j=0;j<rows;j++){let x=-W/2;const z=-D/2+D*(j+.5)/rows;while(x<W/2-.25){const w=min(W/2-x,.82+R()*.55),d=D/rows,cx=x+w/2,h=.055+.05*R()-(R()<.05?.07:0),tx=(R()-.5)*.05,tz=(R()-.5)*.05,c=lerp(.62,1.18,R()),g=.05,P=[],a=w/2-g,b=d/2-g,ia=a*.68,ib=b*.66,Y=(px,pz,y)=>[cx+px,y+px*tx+pz*tz,z+pz];
-    const o1=[[-a,-b],[a,-b],[a,b],[-a,b]].map(q=>Y(...q,-.03)),i1=[[-ia,-ib],[ia,-ib],[ia,ib],[-ia,ib]].map(q=>Y(...q,h)),t=Y(0,0,h+.028);for(let i=0;i<4;i++){const q=(i+1)%4;P.push(o1[i],i1[i],i1[q],o1[i],i1[q],o1[q],i1[i],t,i1[q])}
-    const e=new T.BufferGeometry();e.setAttribute('position',new T.Float32BufferAttribute(P.flat(),3));const No=P.map(p=>{const v=[(p[0]-cx)/w*1.5,.8,(p[2]-z)/d*1.5],q=hypot(...v);return v.map(s=>s/q)}).flat();const f=ok(e);f.setAttribute('normal',new T.Float32BufferAttribute(No,3));l.push(tone(f,(px,py)=>c*lerp(.5,1,ss(-.03,.06,py))));x+=w}}
-  mk1('lane_setts_'+n,l)}
- function mk1(n,l){const m=mk(n,.3);m.piece('stones','Root',merge(...l),{color:'#756c63',refl:.07,...ST});out.push(m)}
+ // ---- the shore of a puddle: a slab of road 12.5 x 5.65 with an irregular hole in it, sinking a little towards the water. What is seen through the hole is client/LaneMirror's
+ for(const[n,sd,sx,sz]of[['a',3,.74,.7],['b',8,.6,.76],['c',15,.8,.55]]){const W=12.5,D=5.65,N=72,g=ok(surf((u,v)=>{const q=u*PI*2,c=cos(q),s=sin(q),k=1/max(abs(c)/(W/2),abs(s)/(D/2)),ox=c*k,oz=s*k,w=1+.34*(fbm(c*1.3+sd,s*1.3+sd*.7,3)-.5)*2+.1*sin(q*3+sd)+.05*sin(q*7+sd*2),ix=c*W/2*sx*min(1.16,w),iz=s*D/2*sz*min(1.2,w),t=v;return[lerp(ox,ix,t),.015-.1*t*t+.012*(n2(u*40,v*6)-.5)*sin(PI*t),lerp(oz,iz,t)]},N,9).toNonIndexed());
+  let up=0;const No=g.attributes.normal;for(let i=0;i<No.count;i++)up+=No.getY(i);const f=up<0?L.flip(g):g;const m=mk('lane_shore_'+n,.3);
+  m.piece('road','Root',tone(f,(x,y,z)=>lerp(1,.5,ss(.0,-.07,y-.015))),{color:'#6f685f',mat:'Cobblestone',shape:'Block',ao:false,shadow:false});out.push(m)}
  // ---- balcony: origin at the wall, floor level, looks to -Z
  {const R=rng(9),o=bag(),lf=[],pots=[];for(let i=0;i<9;i++)o.tm.push(box(.82,.18,2.5,m4(-3.4+i*.85,0,-1.2,0,(R()-.5)*.03),lerp(.75,1.25,R())));for(const x of[-3.3,3.3]){o.tm.push(box(.4,.45,2.7,m4(x,-.3,-1.25)));o.tm.push(box(.34,3,.34,m4(x,-1.4,-1.1,0,0,.75),.9))}
   for(const x of[-3.6,0,3.6])o.tm.push(box(.36,3.3,.36,m4(x,1.6,-2.35),1.05));o.tm.push(box(7.7,.3,.45,m4(0,3.05,-2.35,0,.006),1.2));o.tm.push(box(7.4,.22,.28,m4(0,.5,-2.35)));for(let i=0;i<14;i++){if(abs(-3.25+i*.5)<.2)continue;o.tm.push(box(.13,2.5,.13,m4(-3.25+i*.5,1.75,-2.35,0,(R()-.5)*(R()<.2?.35:.04)),lerp(.8,1.2,R())))}for(const s of[-1,1]){o.tm.push(box(.24,.26,2.3,m4(s*3.6,3.05,-1.2)));for(let i=0;i<4;i++)o.tm.push(box(.13,2.5,.13,m4(s*3.6,1.75,-.4-i*.5)))}

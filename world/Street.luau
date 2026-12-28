@@ -14,12 +14,7 @@ return function(Kit)
 	local function our(x) return CF(x, 0, OUR) end
 
 	------------------------------------------------ ground
-	box(CF(0, -1.6, 20), V(330, 2, 190), "Ground", "#3f3529")
-	for i = 0, 15 do
-		for j = 0, 2 do
-			box(CF(-94 + i * 12.5 + 6.25 - 6.25, -0.5 + r(-0.03, 0.03), -26 + j * 5.65), V(12.5, 1, 5.65), "Cobblestone", pick({ "#7a7268", "#6e675f", "#837a6d", "#69645f" }), { vary = 0.05 })
-		end
-	end
+	require("./lib/lane_road")(kit, S, Kit) -- ground, road stones and the water that lies in them
 	for _, z in { -10.9, -29.4 } do -- gutters: dark wet channel, kerb stones on both sides
 		box(CF(0, -0.62, z), V(200, 1, 1.1), "Slate", "#2f3238", { refl = 0.06 })
 		local x = -99
@@ -41,11 +36,6 @@ return function(Kit)
 				x += l
 			end
 		end
-	end
-	for _, q in { { -20, -22, 6, 3.4 }, { 14, -26, 4.6, 2.6 }, { 38, -17, 7, 3 }, { -55, -20, 5.4, 3 }, { 62, -24, 5, 2.8 }, { 3, -13.4, 3.4, 1.8 } } do
-		local p = kit:post(CF(q[1], 0.035, q[2]) * A(0, r(0, 60), 0), 1, 0.05, "Glass", "#30343d", { refl = 0.3, trans = 0.25, collide = false, shadow = false })
-		p.Size = V(0.05, q[3], q[4])
-		p.Name = "Puddle" -- client/Puddles makes a mirror of it
 	end
 	for _, x in { -36, 21, 58 } do box(CF(x, -0.06, -10.9), V(2.2, 0.12, 1), "CorrodedMetal", "#3a3431", NC) for i = -3, 3 do box(CF(x + i * 0.3, 0.02, -10.9), V(0.1, 0.08, 0.95), "Metal", "#1c1918", NC) end end
 
@@ -284,7 +274,7 @@ return function(Kit)
 	------------------------------------------------ street furniture and small stories
 	for _, q in { { -62, -11.9 }, { -30.5, -12.1 }, { 21.5, -12.1 }, { 47, -12 }, { 76, -11.9 }, { -74, -28.2 }, { -11.6, -28.3 }, { 24.4, -28.3 }, { 62.6, -28.2 } } do
 		kit:prop("lamp_post", CF(q[1], 0, q[2]) * A(0, r(0, 360), r(-1.2, 1.2))) kit:solid(CF(q[1], 6, q[2]), V(0.9, 12, 0.9))
-		kit:light(CF(q[1], 11.2, q[2]), { brightness = 1.5, range = 27, shadow = q[1] == -11.6 or q[1] == 21.5, name = "StreetLight" })
+		kit:light(CF(q[1], 11.2, q[2]), { color = "#ffb066", brightness = 3.6, range = 36, shadow = q[1] == -11.6 or q[1] == 21.5, name = "StreetLight" })
 	end
 	-- newspaper corner: Pip's upturned-crate stand under the lamp
 	do
@@ -320,6 +310,7 @@ return function(Kit)
 	kit:prop("cat_sit", CF(45.2, 0, -4) * A(0, 30, 0)) kit:prop("crow", CF(-28.8, 13.3, -12.1) * A(0, 60, 0)) kit:prop("rat", CF(-32.4, 0, -40) * A(0, 200, 0))
 	-- walls that stop players at both ends and behind the rows
 	kit:solid(CF(-98, 15, -17), V(1, 30, 40)) kit:solid(CF(0, 25, -36.5) * CF(0, 6, 0), V(0.1, 0.1, 0.1))
+	require("./lib/lane_age")(kit.model, kit.R, Kit)
 	P.place(kit, "Street")
 	return kit.model
 end

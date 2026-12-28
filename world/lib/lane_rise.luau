@@ -4,12 +4,6 @@ return function(kit, S, Kit)
 	local V, CF, A, r, pick = Kit.V, Kit.CF, Kit.A, kit.r, kit.pick
 	local NC = { collide = false }
 	local function opp(x) return CF(x, 0, -34) * A(0, 180, 0) end
-	-- the road: rounded stones on every slab of the old flat road
-	for i = 0, 15 do
-		for j = 0, 2 do
-			kit:prop(pick({ "lane_setts_a", "lane_setts_b" }), CF(-94 + i * 12.5, 0, -26 + j * 5.65) * A(0, pick({ 0, 180 }), 0), { colors = {} })
-		end
-	end
 	-- rooms across the lane, one at each side of our plot: the street goes under them
 	kit:prop("lane_bridge", CF(51.5, 17.6, -17) * A(0, 90, 0))
 	kit:prop("lane_bridge", CF(-53.5, 18.8, -17) * A(0, -90, 0))

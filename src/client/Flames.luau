@@ -19,7 +19,7 @@ local UserInputService = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
 local V3, CF = Vector3.new, CFrame.new
 local Flames = { count = 0 }
-local SKIP = { Inspect = true, Forge = true, Bench = true, CoreBench = true, ActorVisuals = true, LaneLight = true, Flames = true, Contact = true } -- the close-up stages are lit by hand, four times life size
+local SKIP = { Inspect = true, Forge = true, Bench = true, CoreBench = true, ActorVisuals = true, LaneLight = true, LaneMirror = true, Flames = true, Contact = true } -- the close-up stages are lit by hand, four times life size
 local TAKE = 2.5 -- studs: a lamp this near a flame is that flame's lamp
 local folder, hold, Images = nil, nil, {}
 local small = false

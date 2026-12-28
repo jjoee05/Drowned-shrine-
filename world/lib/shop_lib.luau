@@ -9,7 +9,7 @@ S.NC = NC
 S.TIMBER = { "#54402f", "#463527", "#5f4a37", "#4f3c2c" }
 S.PLASTER = { "#d6bf90", "#c9b183", "#cdb48c", "#b8a075", "#d8c6a0", "#c2a27c" }
 S.TILES = { { "#8a4a34", "#7a3f2e", "#95553a" }, { "#5d5a62", "#504e58", "#6a666c" }, { "#6b4a3a", "#5c3f33", "#775541" }, { "#4c5a56", "#43504e", "#566661" } }
-S.GLOW = { "#a8642c", "#b87636", "#96582a", "#a86e3c" }
+S.GLOW = { "#857257", "#7a6a52", "#8c7552", "#746650" }
 function S.init(Kit) V, CF, A, look = Kit.V, Kit.CF, Kit.A, Kit.look end
 
 -- beam between two world points
@@ -266,22 +266,34 @@ function S.bay(kit, cf, W, H, o)
 	local n = math.max(2, math.floor(W / 3))
 	for i = 1, n do kit:box(cf * CF(-W / 2 + (i - 0.5) * W / n, rh / 2 + 0.05, -dp - 0.05), V(W / n - 0.6, rh - 1, 0.16), "Wood", o.paint or C.green, { vary = 0.12, collide = false, shadow = false }) end
 	kit:box(cf * CF(0, rh, -dp / 2 - 0.15), V(W + 0.6, 0.3, dp + 0.5), "Wood", o.paint or C.green)
-	kit:box(cf * CF(0, rh + (H - rh) / 2, -0.12), V(W - 0.3, H - rh, 0.12), "Neon", o.glow or "#8a5527", { shadow = false, collide = false, name = "Pane" })
+	-- the room behind the glass: a lamp hangs high in it, so the wall is bright at the top and sinks into shade; a shelf, a door frame and a hanging cloth break it up. Never one flat card
+	do
+		local h = H - rh
+		local x0 = (kit.R() - 0.5) * W * 0.4
+		kit:box(cf * CF(0, rh + h / 2, -0.12), V(W - 0.3, h, 0.12), "Plaster", kit.pick({ "#a8906a", "#9c8763", "#b09a78" }), { shadow = false, collide = false, name = "Pane" })
+		kit:light(cf * CF(x0, rh + h * 0.82, -1.15), { color = "#ffb96f", brightness = 2.6, range = 8.5, name = "ShopLight" }) -- the lamp in the window: it lights the wall, the goods and the pavement in front
+		kit:ball(cf * CF(x0, rh + h * 0.84, -0.8), V(0.34, 0.42, 0.34), "Neon", "#c9a878", { shadow = false, collide = false })
+		kit:post(cf * CF(x0, rh + h * 0.95, -0.8), 0.05, h * 0.12, "Metal", "#2a241e", NC)
+		kit:box(cf * CF(0, rh + h * 0.62, -0.42), V(W - 0.6, 0.12, 0.5), "Wood", "#3a2a1c", NC)
+		for i = 1, math.floor(W / 0.9) do
+			local t = 0.35 + kit.R() * 0.75
+			kit:box(cf * CF(-W / 2 + 0.5 + i * 0.86 + kit.r(-0.15, 0.15), rh + h * 0.62 + 0.06 + t / 2, -0.42), V(0.24 + kit.R() * 0.4, t, 0.3), "Wood", kit.pick({ "#2a2018", "#3b2f26", "#4a3a2a", "#2d2a2c", "#523a28" }), NC)
+		end
+	end
 	for _, s in { -1, 1 } do kit:box(cf * CF(s * (W / 2 - 0.18), rh + (H - rh) / 2, -dp + 0.18), V(0.42, H - rh, 0.42), "Wood", o.paint or C.green) end
 	for i = 1, n - 1 do kit:box(cf * CF(-W / 2 + i * W / n, rh + (H - rh) / 2, -dp + 0.14), V(0.2, H - rh, 0.24), "Wood", o.paint or C.green, NC) end
 	kit:box(cf * CF(0, H - 1.5, -dp + 0.14), V(W, 0.2, 0.24), "Wood", o.paint or C.green, NC)
-	kit:box(cf * CF(0, rh + (H - rh) / 2, -dp + 0.1), V(W - 0.5, H - rh, 0.06), "Glass", "#cfd8e6", { trans = 0.8, shadow = false, refl = 0.08 })
+	kit:box(cf * CF(0, rh + (H - rh) / 2, -dp + 0.1), V(W - 0.5, H - rh, 0.06), "Glass", "#232a33", { trans = 0.86, shadow = false, refl = 0.14 })
 	kit:box(cf * CF(0, H + 0.2, -dp / 2 - 0.1), V(W + 0.5, 0.55, dp + 0.5), "Wood", tm)
 	if o.roof ~= false then
 		kit:wedge(cf * CF(0, H + 0.8, -dp / 2 - 0.15), V(W + 0.8, 0.8, dp + 0.8), "RoofShingles", o.roof or "#5a4238", { collide = false })
 	end
 	if o.goods then S.GOODS[o.goods](kit, cf * CF(0, rh + 0.18, -dp / 2 - 0.1), W - 1.2) end
-	if o.light ~= false then kit:light(cf * CF(0, H - 1, -dp - 0.6), { color = C.lantern, brightness = 0.9, range = 13, name = "ShopLight" }) end
 end
 function S.fascia(kit, cf, W, text, o)
 	o = o or {}
 	kit:box(cf * CF(0, 0, -0.25), V(W + 0.5, 1.9, 0.5), "Wood", o.trim or C.dark, { collide = false })
-	kit:text(cf * CF(0, 0, -0.56), V(W, 1.45, 0.14), text, { back = o.back or C.green, color = o.color or "#ecd193", font = o.font })
+	kit:text(cf * CF(0, 0, -0.56), V(W, 1.45, 0.14), text, { back = o.back or C.green, color = o.color or "#c2a669", font = o.font })
 	kit:box(cf * CF(0, 1.05, -0.45), V(W + 1, 0.32, 1), "Wood", o.trim or C.dark, { collide = false })
 end
 function S.hang(kit, cf, text, o) -- hanging sign on a bracket, cf on the wall. readable from both ends of the street
