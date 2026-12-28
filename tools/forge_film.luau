@@ -62,7 +62,7 @@ if name == "play" then
 	while not show and n < 300 do W.step(1 / 60) n += 1 end
 	if not show then print("the panel never opened the furnace:", table.concat(W.errors, " | "), W.UI and W.UI.current) process.exit(1) end
 else
-	begin({ metal = metal })
+	begin({ metal = metal, quench = name == "quench", temper = process.args[7] })
 end
 local wandParts = {}
 for _, d in wandG:GetDescendants() do if d:IsA("BasePart") then table.insert(wandParts, { p = d, rel = map.Markers.WandRest.CFrame:ToObjectSpace(d.CFrame) }) end end
@@ -71,6 +71,7 @@ for _, d in wandG:GetDescendants() do if d:IsA("BasePart") then table.insert(wan
 local SCRIPTS = {
 	full = { len = 23, pump = function(at) return 0.62 end },
 	play = { len = 40 },
+	quench = { len = 6.5 },
 	sulk = { len = 9, pump = function(at) return if at < 1.2 then 0.62 elseif at < 2.4 then 0.16 elseif at < 4.2 then 9 else 0.62 end },
 }
 local sc = SCRIPTS[name] or SCRIPTS.full
@@ -141,14 +142,14 @@ while t < sc.len do
 		for _, e in show:step(dt) do -- luacheck: the panel may only read what this leaves
 			if e.kind == "fx" then
 				local at = typeof(e.at) == "CFrame" and e.at or R.CFrame.new(e.at)
-				table.insert(fr.fx, { e.name, { at.X, at.Y, at.Z }, { at.UpVector.X, at.UpVector.Y, at.UpVector.Z }, e.n })
+				table.insert(fr.fx, { e.name, { at.X, at.Y, at.Z }, { at.UpVector.X, at.UpVector.Y, at.UpVector.Z }, e.n, e.tint })
 			elseif e.kind == "sound" then table.insert(fr.snd, { e.name, e.vol or 1, e.pitch or 1 })
 			elseif e.kind == "shake" then fr.shake = { e.amount, e.seconds }
 			elseif e.kind == "view" then
 				local cf, fov = Show.camera(rig.stage.origin, rig.S, e.name)
 				local from = cam and cam.now or { cf, fov }
 				cam = { from = from, to = { cf, fov }, t = 0, len = e.seconds or 0 }
-			elseif e.kind == "act" then table.insert(acts, { n3(t), e.name }) if e.name == "done" and not W then endAt = t end end
+			elseif e.kind == "act" then table.insert(acts, { n3(t), e.name }) if (e.name == "done" or e.name == "rest") and not W then endAt = t end end
 		end
 		t += dt
 		cam.t += dt

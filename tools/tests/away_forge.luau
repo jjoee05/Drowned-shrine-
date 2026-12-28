@@ -49,7 +49,7 @@ for n in string.gmatch(string.match(fs.readFile("src/client/ForgeView.luau"), "l
 local function good(cf) for _, v in { cf:GetComponents() } do if v ~= v or math.abs(v) > 1e5 then return false end end return true end
 local ACTS = { "arrive", "stoke", "swallow", "chew", "hush", "spit", "ready", "brand", "pour", "cool", "done" }
 local function run(name, glyph, grip, o, dt, limit)
-	local show = Show.new(rig.stage, { metal = o.metal, short = o.short, glyph = glyph, grip = grip })
+	local show = Show.new(rig.stage, { metal = o.metal, short = o.short, glyph = glyph, grip = grip, temper = o.temper, sulky = o.sulky, eager = o.eager, gulps = o.gulps, keepHot = o.keepHot })
 	local t, seen, order, pumped, brandAt, sulks, prev, prevB = 0, {}, 0, 0, nil, 0, nil, nil
 	while show.act ~= "done" and t < limit do
 		if show.act == "stoke" then
@@ -109,6 +109,34 @@ end
 for _, dt in { 1 / 20, 1 / 30, 1 / 144 } do run("dt " .. dt, glyphOf("moon"), Grip.wand_j_fine, { metal = true }, dt, 60) end
 run("no metal", glyphOf("leaf"), Grip.wand_c_fine, { metal = false }, 1 / 60, 60)
 run("heat()", glyphOf("leaf"), Grip.wand_c_fine, { metal = true, heat = true }, 1 / 60, 60)
+-- 2b the quench: goes in, comes out cold and gold, and waits for the player when asked to
+do
+	for _, wait in { false, true } do
+		local show = Show.new(rig.stage, { metal = true, quench = true, wait = wait, glyph = glyphOf("spark"), grip = Grip.wand_f_fine })
+		local t, low, over, was, hotAt = 0, 99, false, nil, nil
+		while t < 9 and show.act ~= "rest" do
+			for _, e in show:step(1 / 60) do if e.kind == "quenched" then over = true end if e.kind == "fx" then check(Show.FX[e.name], "quench fx " .. e.name) end end
+			t += 1 / 60
+			if wait and t > 3 then
+				if not hotAt then hotAt = show.out.mark.T check(show.act == "dunk" and not show.wet, "it should wait for the player") end
+				show:plunge()
+			end
+			check(good(show.out.wand), "quench NaN")
+			if was then check((show.out.wand.Position - was).Magnitude < 2.2, "the wand jumps " .. (show.out.wand.Position - was).Magnitude) end
+			was = show.out.wand.Position
+			low = math.min(low, (was.Y - rig.stage.bucket.Position.Y) / rig.S)
+		end
+		check(over, "never quenched")
+		check(low < 0.62, "the rune never went under water: " .. low)
+		check(show.out.mark.T < 0.05, "still hot after the bucket")
+		check(t < (if wait then 7.5 else 5.2), "the quench takes " .. t)
+	end
+	for temper, o in { hot = { eager = true }, cold = { sulky = true }, wild = { gulps = 4 }, coiling = {} } do
+		o.metal, o.temper, o.keepHot = true, temper, true
+		local show = run("temper " .. temper, glyphOf("leaf"), Grip.wand_c_fine, o, 1 / 60, 80)
+		check(show.out.mark.T > 0.5, temper .. ": the rune should still glow for the bucket")
+	end
+end
 -- 3 hammering the bellows makes it sulk and is slower than keeping time
 do
 	local show = Show.new(rig.stage, { metal = true })

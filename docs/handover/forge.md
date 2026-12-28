@@ -13,9 +13,7 @@
 ## Real materials (28 Dec 08:39, Jamie 08:34: "extremely cheap, not hyper realistic")
 `python3 tools/forge_pbr.py` makes ten tileable surface sets (clay, sand, iron, steel, copper, oak, leather, stone, coal, heat: colour, normal, roughness/metal) in build/pbr. `node tools/forge_film.mjs <film> --pbr` shows them. PROOF ONLY: the game does not use them yet. Way in: one MaterialVariant per set in MaterialService, pieces name it, images uploaded by deploy. Honest score 7/10; left: hot coals still show triangles, rust too even, hood and door not yet looked at.
 ## Next three steps
-0. Materials into the game (needs the lead: upload in deploy.py, `variant` on a piece). Then row "Furnace" in docs/handover/craftsteps.md (branch wandshop-craftsteps): read chain hints in BIND, and the QUENCH beat, `ForgeView.quench()`.
-1. Touch tracing on film.
-2. Q5 on branch `wandshop-core`: model the six cores (feather, whisker, hair, scale, ember, heartstring). Models only: nothing is wired until the lead says Jamie has approved the crafting draft.
-3. Stage is a little over 90,000 triangles with the melting models: trim if a phone struggles.
+1. Finger tracing at the furnace, tested. 2. The rune on the wand you carry (hand over the mark builder). 3. Materials into the game: talk/realism.md suggests building them at run time (CreateSurfaceAppearanceAsync), which needs no upload; must be proven in Roblox.
+QUENCH: `ForgeView.quench`. Film: `lune run tools/forge_film quench`, then forge_film.mjs quench --pbr.
 ## Known bugs and debts
 - Nothing here has run in Roblox: light, Neon, particles, sounds and frame rate need checking there.

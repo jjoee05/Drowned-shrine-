@@ -228,7 +228,7 @@ function Rig:drawMark(out, show)
 				e.burn.Material = Enum.Material.SmoothPlastic
 				e.burn.Color = C3(0.085, 0.045, 0.028):Lerp(C3(0.3, 0.06, 0.03), clamp(T / 0.36, 0, 1))
 			end
-			e.burn.Transparency = 0
+			e.burn.Transparency = clamp((s.u - (m.depth or 1) - 0.05) * 1.6, 0, 0.6) -- a hasty burn is pale at the end
 		else
 			e.burn.Transparency = 1
 			e.halo.Transparency = 1
