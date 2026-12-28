@@ -24,6 +24,8 @@ A gap is any moment on that line where the player has nothing to do, nothing to 
 
 ## Gap lists (one heading per row, newest on top)
 ### MAKE
+- bench loop 09:18 | done: film `shots/bench/carving.mp4` shows outline, cut, score. Lead: rebuild models and mesh packs after merging `wandshop-bench` | next: the first wand on the shaving horse
+- choose | on the first go the "Carve" help card sits over the chalked outline; show it after `V` has finished chalking, or lower | polish (crafting)
 - bench loop 08:56 | done: chalked outline, slips, bark, grain, joined chalk line | next: the first wand on the shaving horse
 **Carving bench (choose, carve), 28 Dec 08:55.** On `wandshop-bench`, tested in Lune, never run in Roblox. Film: `shots/bench/carving.mp4`.
 - carve | the live lathe is not switched on: `Bench.luau` line 9, `carve = require("./BenchCarve")` | playable (lead or crafting)
