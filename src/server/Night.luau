@@ -390,6 +390,7 @@ function Night.raid(grudge, wanted: boolean?): boolean
 		Cast.toast("raid_lost", { coins = lost }, "They got into the vault: {coins} coins gone.", "bad", "skull")
 	end
 	Cast.flag("raids", (D.flags.raids or 0) + 1)
+	Cast.flag("raidNight", D.day)
 	return true
 end
 -- ── the whole night ────────────────────────────────────────────────────────────────────────────────────────

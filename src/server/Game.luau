@@ -200,6 +200,7 @@ local function consequences(): string? -- robberies and curses that are due toda
 	end
 	D.flags.grudges = rest
 	State.patch({ flags = D.flags })
+	if not event and D.flags.raidNight == D.day - 1 then event = "raid" end -- the Candle prints last night's raid
 	return event
 end
 local function planDay(event: string?)
