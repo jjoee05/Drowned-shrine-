@@ -11,7 +11,7 @@ local C3, CFr, Enum = Kit.roblox.Color3, Kit.roblox.CFrame, Kit.roblox.Enum
 local fs, serde = require("@lune/fs"), require("@lune/serde")
 local T = {}
 local WALLS = "art/scans/town_walls.json"
-local BOWLS = { a = { { 1.4, 3.2, 3.1, 1.7 } }, b = { { -2.2, -3.4, 2.4, 1.5 }, { 3.4, 5.2, 1.5, 1 } }, c = {}, d = { { 0.5, -0.4, 2, 1.2 } } } -- as in town_set.mjs
+local BOWLS = { a = { { 1.2, 3.4, 4.2, 2.3 }, { -3.6, -2.6, 1.9, 1.1 } }, b = { { -1.8, -3.4, 3.5, 2.1 }, { 3.2, 4.9, 2.2, 1.4 } }, c = {}, d = { { 0.5, -0.6, 2.9, 1.7 } } } -- as in town_set.mjs
 local function hash(p, k) -- 0..1 by where a thing stands: the same every build
 	local v = math.sin(p.X * 12.9 + p.Y * 78.2 + p.Z * 37.7 + (k or 0) * 11.3) * 43758.5
 	return v - math.floor(v)
@@ -40,12 +40,14 @@ local function tint(c, skin, at)
 		local k = 1.55 * (0.9 + 0.1 * v)
 		local g = (c.R + c.G + c.B) / 3 -- years of sun: a third of the colour gone
 		return rgb((c.R * 0.72 + g * 0.28) * k, (c.G * 0.72 + g * 0.28) * k, (c.B * 0.72 + g * 0.28) * k)
+	elseif skin == "cloth" then
+		return rgb(c.R * 1.5, c.G * 1.5, c.B * 1.5)
 	elseif skin == "tiles" then
 		return rgb(c.R * 1.75 * v + 0.05, c.G * 1.75 * v + 0.05, c.B * 1.75 * v + 0.05)
 	end
 	local m = math.max(c.R, c.G, c.B, 0.01)
-	local soft = 0.45
-	v = 0.82 + 0.18 * hash(at, 2)
+	local soft = if skin == "roof" then 0.6 elseif skin == "brick" or skin == "rubble" then 0.3 else 0.35
+	v = (if skin == "roof" then 0.6 else 0.86) + 0.14 * hash(at, 2)
 	return rgb((c.R / m * soft + 1 - soft) * v, (c.G / m * soft + 1 - soft) * v, (c.B / m * soft + 1 - soft) * v)
 end
 local function near(list, x) -- the nearest by proportion
@@ -112,6 +114,20 @@ function T.real(kit, _, o)
 		if a < 0.35 then return end
 		local skin = if painted(p.Color) then "paint" else "beam"
 		solid(p)
+		local s = p.Size
+		if c > 1.2 and b > 1.9 and a / b < 7 and math.abs(p.CFrame.UpVector.Y) > 0.9 and s.Y > 1.4 and s.Y < 4 then -- the box under a shop window
+			if s.Z > s.X then turn(p, p.CFrame.LookVector, p.CFrame.UpVector, s.Z, s.Y, s.X) end
+			local n = near({ 2, 4, 7, 11 }, p.Size.X / p.Size.Y * 2.7)
+			local foot, size, cf = nil, p.Size, p.CFrame
+			local mw, ms = Models[`town_case_{n}`].pieces[1], Models[`town_case_{n}`].pieces[2]
+			foot = kit:box(cf * CF(ms.pos[1] / n * size.X, ms.pos[2] / 2.7 * size.Y, ms.pos[3] / 2.4 * size.Z), V(ms.size[1] / n * size.X, ms.size[2] / 2.7 * size.Y, ms.size[3] / 2.4 * size.Z), "Limestone", "#a09c94", { collide = false, shadow = false })
+			wear(foot, `town_case_{n}`, "stone", "slab")
+			p.Size = V(mw.size[1] / n * size.X, mw.size[2] / 2.7 * size.Y, mw.size[3] / 2.4 * size.Z)
+			p.CFrame = cf * CF(mw.pos[1] / n * size.X, mw.pos[2] / 2.7 * size.Y, mw.pos[3] / 2.4 * size.Z)
+			p.CanCollide = false
+			if wear(p, `town_case_{n}`, "wood", skin) then count.planks += 1 end
+			return
+		end
 		if b > 1.25 and b / c > 2.4 or (b > 1.9 and c > 1.2) then -- a board wall, a door, the box under a window: boards side by side
 			local n = near({ 2, 4, 7 }, b / 0.8)
 			local L = near({ 3, 6, 12 }, a / (b / n))
@@ -135,7 +151,7 @@ function T.real(kit, _, o)
 		local flat = b / c > 1.8
 		local L = near(if flat then { 1, 2, 4, 8, 16 } else { 1, 2, 4, 8, 16 }, if flat then a / c else a / math.sqrt(b * c))
 		turn(p, l[1][2], l[3][2], a, c, b)
-		if wear(p, `town_block_{L}_{if flat then 3 else 1}`, "stone", "lichen") then count.stone += 1 end
+		if wear(p, `town_block_{L}_{if flat then 3 else 1}`, "stone", "slab") then count.stone += 1 end
 	end
 	local function tiles(p)
 		local cf, s = p.CFrame, p.Size
@@ -143,14 +159,18 @@ function T.real(kit, _, o)
 		local up, row, run, width
 		if alongZ then up, run, width = -cf.LookVector, s.Z, s.X else up, run, width = cf.RightVector, s.X, s.Z end
 		if up.Y < 0 then up = -up end
-		if run > 4.8 or width < 1.4 or s.Y > 0.7 then return end
+		if run > 4.8 or width < 1.4 or s.Y > 0.7 then
+			p:SetAttribute("Skin", "roof")
+			p.Color = tint(p.Color, "roof", p.CFrame.Position)
+			return
+		end
 		row = cf.UpVector:Cross(up) -- x of the course: y cross z
 		p.Size = V(width, math.max(s.Y, 0.34), run)
 		p.CFrame = CFr.fromMatrix(cf.Position, row, cf.UpVector, up)
 		if wear(p, `town_tiles_{num(near({ 2.4, 4, 6.5, 10, 14, 19 }, width))}`, "tiles", "lichen", "tiles") then count.tiles += 1 end
 	end
 	-- old props for the scanned ones the old PM chat made, and for photographed twins
-	local REAL = { barrel = "real_barrel", crate = "real_crate", bucket = "real_bucket", basket = "real_basket", stool = "real_stool", sack = "real_sack", lamp_post = "town_lamp" }
+	local REAL = { barrel = "real_barrel", crate = "real_crate", bucket = "real_bucket", basket = "real_basket", stool = "real_stool", sack = "real_sack", lamp_post = "town_lamp", lane_tuft_a = "town_weed_a", lane_tuft_b = "town_weed_b", lane_leaves_a = "town_drift_a", lane_leaves_b = "town_drift_b", lane_ivy = "town_ivy", flower_box = "town_flowers" }
 	local WIDE = { crate = 2.4 / 2.4, basket = 1.5 }
 	local groups, parts = {}, {}
 	for _, d in kit.model:GetDescendants() do
@@ -168,8 +188,9 @@ function T.real(kit, _, o)
 			if p then
 				local k = p.Size.Y / math.max(pc.size[2], 0.02)
 				local cf = p.CFrame * CF(pc.pos[1] * k, pc.pos[2] * k, pc.pos[3] * k):Inverse()
-				kit:prop(new, cf, nil, k * old.height / Models[new].height * (WIDE[name] or 1) * (if name == "crate" then 0.86 elseif name == "basket" then 0.5 else 1))
-				for _, q in g:GetChildren() do inProp[q] = true end
+				local put = kit:prop(new, cf, nil, k * old.height / Models[new].height * (WIDE[name] or 1) * (if string.sub(name, 1, 9) == "lane_tuft" then 1.05 elseif string.sub(name, 1, 11) == "lane_leaves" then 2.6 else 1) * (if name == "crate" then 0.86 elseif name == "basket" then 0.5 else 1))
+				local bloom, was = put:FindFirstChild("bloom_a"), g:FindFirstChild("bloom_a")
+				if bloom and was then bloom.Color = rgb(was.Color.R * 1.7, was.Color.G * 1.55, was.Color.B * 1.55) end
 				g:Destroy()
 				count.props += 1
 				continue
@@ -193,6 +214,15 @@ function T.real(kit, _, o)
 		end
 	end
 	for _, p in parts do
+		if not inProp[p] and p.Name == "Pane" and p.Material.Name == "Neon" and p:GetAttribute("Lit") and p.Size.Y > 2 then -- a lit window upstairs is somebody's room: a half curtain drawn across, things on the sill
+			local s, at = p.Size, p.CFrame.Position
+			local q = hash(at, 7)
+			if q < 0.62 then
+				local c = kit:box(p.CFrame * CF(0, -s.Y * 0.27, -0.09), V(s.X * 0.99, s.Y * 0.44, 0.09), "Fabric", ({ "#a08058", "#94765a", "#8a7a60" })[math.floor(hash(at, 8) * 3) + 1], { collide = false, shadow = false })
+				wear(c, "town_curtain_a", "cloth", "canvas", "cloth")
+			end
+			if q > 0.4 then kit:prop(({ "town_sill_a", "town_sill_b", "town_sill_c" })[math.floor(hash(at, 9) * 3) + 1], p.CFrame * CF(0, -s.Y / 2 + 0.05, -0.13), nil, s.X / 3) end
+		end
 		if inProp[p] or p:GetAttribute("Mesh") or p.Transparency > 0.05 or p.Name == "Pane" or p.Name == "Solid" or p:FindFirstChildOfClass("SurfaceGui") or p:FindFirstChildOfClass("SpecialMesh") or p:FindFirstChildOfClass("CylinderMesh") then continue end
 		local m, s, at = p.Material.Name, p.Size, p.CFrame.Position
 		if o.lane and at.Y < 0.2 and math.abs(at.X) < 101 and at.Z > -34.05 and at.Z < 0 and (m == "Slate" or m == "Limestone" or m == "Cobblestone") and (s.Y > 0.9 or m == "Cobblestone") then -- the old lane: gutters, kerbs, flags, slabs
@@ -205,7 +235,17 @@ function T.real(kit, _, o)
 			if m == "Plaster" and s.Y > 2 and s.Z > 2 then
 				local house = CF(math.floor(at.X / 11), 0, math.floor(at.Z / 20)).Position
 				wall(p, "gable", PLASTER[math.floor(hash(house, 4) * #PLASTER) + 1])
+			elseif m == "RoofShingles" and s.Y < 1.6 and s.Z < 5 and s.X > 2 then -- the little roof over a bay: a course of real tiles laid on its slope
+				local run = math.sqrt(s.Y * s.Y + s.Z * s.Z)
+				local q = kit:box(p.CFrame * A(-math.deg(math.atan2(s.Y, s.Z)), 0, 0), V(s.X, 0.34, run + 0.2), "RoofShingles", p.Color, { collide = false })
+				tiles(q)
+				p.Color = C3.fromHex("#2a231d")
 			end
+			continue
+		end
+		if m == "Fabric" and p.ClassName == "Part" and s.Z < 0.07 and s.Y > 1.8 and s.X < 1.6 then -- a curtain
+			p.Size = V(s.X * 1.15, s.Y, 0.16)
+			wear(p, if hash(at, 6) > 0.5 then "town_curtain_a" else "town_curtain_b", "cloth", "canvas", "cloth")
 			continue
 		end
 		if p.ClassName ~= "Part" or p.Shape ~= Enum.PartType.Block then continue end
@@ -226,7 +266,29 @@ function T.real(kit, _, o)
 			elseif s.Y > 1.5 then
 				wall(p, "wall", "brick")
 			else stone(p) end
-		elseif m == "Slate" and s.X * s.Y * s.Z < 60 then stone(p) end
+		elseif m == "Slate" and s.X * s.Y * s.Z < 60 then stone(p)
+		elseif m == "Slate" then
+			p:SetAttribute("Skin", "roof")
+			p.Color = tint(p.Color, "roof", at)
+		end
+	end
+	-- painted boards that carry a name: the paint is a photograph too. The land outside is earth
+	for _, p in parts do
+		if not p.Parent then continue end
+		if p:FindFirstChildOfClass("SurfaceGui") and (p.Material.Name == "Wood" or p.Material.Name == "WoodPlanks") and not p:GetAttribute("Skin") then
+			p:SetAttribute("Skin", "paint")
+			p.Color = tint(p.Color, "paint", p.CFrame.Position)
+		elseif p.Material.Name == "Cobblestone" and not p:GetAttribute("Mesh") and p.ClassName == "Part" and p.Size.X * p.Size.Z > 20 then
+			p:SetAttribute("Skin", "cobble")
+			p.Color = C3.new(0.95, 0.93, 0.9)
+		elseif p.Material.Name == "Ground" and p.Size.X > 20 then
+			p:SetAttribute("Skin", "mud")
+			p.Color = C3.new(0.82, 0.8, 0.78)
+		end
+	end
+	for _, g in kit.model:GetDescendants() do -- unlit panes of the houses far off are dark
+		if g:IsA("BasePart") and g.Name == "lit" and g.Material.Name == "Neon" and g:GetAttribute("Mesh") then g.Color = C3.fromHex(({ "#d98c3a", "#c97a2e", "#e3a052", "#b86a2a" })[math.floor(hash(g.CFrame.Position, 5) * 4) + 1]) end
+		if g:IsA("BasePart") and g.Name == "glass" and g:GetAttribute("Mesh") and string.find(g:GetAttribute("Mesh"), "lane_home") then g.Color = C3.fromHex("#141a22") end
 	end
 	local shores = {}
 	for _, d in kit.model:GetChildren() do if o.lane and string.sub(d.Name, 1, 15) == "Prop_lane_shore" then table.insert(shores, d) end end
@@ -245,6 +307,7 @@ end
 local ROW = { "town_road_c", "town_road_b", "town_road_d", "town_road_a", "town_road_c", "town_road_b" }
 function T.lane(kit)
 	local r = kit.r
+	kit:box(CF(0, -0.42, -5.2), V(200, 0.2, 11.6), "Ground", "#2a241d", { collide = false, shadow = false }) kit:box(CF(0, -0.42, -31.6), V(200, 0.2, 5.4), "Ground", "#2a241d", { collide = false, shadow = false }) -- nothing shows between two stones but earth
 	kit:solid(CF(0, -0.75, -4.6), V(200, 1.5, 9.9)) kit:solid(CF(0, -0.75, -32.4), V(200, 1.5, 3.3))
 	for i = 0, 15 do
 		local x = -93.75 + i * 12.5

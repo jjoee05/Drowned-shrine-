@@ -57,3 +57,4 @@ models-architecture large_castle_door 1k
 models-industrial-and-infrastructure modular_metal_gutter 1k
 textures-wood blue_painted_planks 1k
 textures-wood-4 wood_planks_grey 1k
+textures-brick-and-block-3 old_sandstone_02 1k

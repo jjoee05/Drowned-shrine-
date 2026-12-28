@@ -70,6 +70,8 @@ for i in range(1100):
 gx=np.roll(mh,-1,1)-np.roll(mh,1,1);gy=np.roll(mh,-1,0)-np.roll(mh,1,0);v=np.dstack([np.ones_like(gx),gy*1.6,-gx*1.6]);v/=np.linalg.norm(v,axis=2,keepdims=True)
 k.put(640,512,384,384,grade(mo,mul=.86,sat=.62,tint='#f4f6e2'),v*.5+.5,np.full((N,N),.95,np.float32));cell['moss']=[640,512,384,384]
 P=maps('periwinkle_plant','2k');c,nn,r,ao=crop(P,(145,430,300,700));k.put(640,896,128,128,grade(ramp(c,('#2b1c12','#6d4a2c','#a67f4e')),mul=1),nn,r);cell['small']=[640,896,128,128]
+for n_ in('tan','russet','dark','ochre','rust','brown','green','pale'): # the leaves were scanned waxy: as they were, lamplight made foil of them
+    x_,y_,w_,h_=[int(v) for v in cell[n_]];k.r[y_:y_+h_,x_:x_+w_]=.46+.5*k.r[y_:y_+h_,x_:x_+w_]
 k.save('leaves',92);json.dump(cell,open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../art/scans/leafsheet.json'),'w'))
 # ── stones, and wood ──
 for n,m,g in(('stone','rock_moss_set_02',dict(mul=.95,sat=.9)),('boulder','mossy_rock',dict(mul=.85,sat=.75))): c,nn,r,ao=maps(m);k=Sheet();k.put(0,0,1024,1024,grade(c,**g),nn,r);k.save(n)

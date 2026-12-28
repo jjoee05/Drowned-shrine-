@@ -26,11 +26,20 @@ def labels(n,c): # which stone each point belongs to, 0 = joint: stones are brig
         if a and b and f_(int(a))!=f_(int(b)): par[f_(int(b))]=f_(int(a))
     u=np.vectorize(f_)(c);ids={v:i%250+1 for i,v in enumerate(sorted(set(u.ravel())-{0}))};o=np.vectorize(lambda v:ids.get(v,0))(u).astype(np.uint8);o.tofile(SC+f'label_town_{n}.bin');print(n,len(ids),'stones, joints',round((o==0).mean(),2))
 # the lane: mossy setts, wet after rain: darker, and smooth where water lies between them
-c,n,r,ao=maps('cobblestone_floor_04');d=height('cobble','cobblestone_floor_04',.85);labels('cobble',c);D=cv2.resize(d,(1024,1024),interpolation=cv2.INTER_CUBIC);out('cobble',grade(even(c,.5),mul=.60,sat=.62,tint='#eef0f2',gamma=1.12),n,np.clip(r*(.42+.22*D),.16,.8))
+c,n,r,ao=maps('cobblestone_floor_04');d=height('cobble','cobblestone_floor_04',.85);labels('cobble',c);D=cv2.resize(d,(1024,1024),interpolation=cv2.INTER_CUBIC);out('cobble',grade(even(c,.5),mul=.72,sat=.72,tint='#f2f1ee',gamma=1.12),n,np.clip(r*(.62+.34*D),.3,.92))
 c,n,r,ao=maps('stone_pavers');d=height('flag','stone_pavers',.6);out('flag',grade(even(c,.5),mul=1.45,sat=.5,tint='#f4f2ee',gamma=1.05),n,np.clip(r*.62,.2,.85))
-for nm,src,g in(('lime','white_rough_plaster',dict(mul=.74,sat=.8,tint='#fff2dc',gamma=1.1)),('ochre','rough_plaster_broken',dict(mul=.92,sat=.62,tint='#fff6ea')),('worn','damaged_plaster',dict(mul=.86,sat=.72,tint='#fff6ea'))): c,n,r,ao=maps(src);height(nm,src);out(nm,grade(even(c,.35),**g),n,r)
+for nm,src,g in(('lime','white_rough_plaster',dict(mul=.92,sat=.8,tint='#fff2dc',gamma=1.1)),('ochre','rough_plaster_broken',dict(mul=1.22,sat=.55,tint='#fff8f0')),('worn','damaged_plaster',dict(mul=1.12,sat=.7,tint='#fff6ea'))): c,n,r,ao=maps(src);height(nm,src);out(nm,grade(even(c,.35),**g),n,r)
 c,n,r,ao=maps('mixed_brick_wall');d=height('brick','mixed_brick_wall',.7);g=c.max(2);w=np.clip((cv2.GaussianBlur(g,(0,0),2)-.55)/.12,0,1)[...,None];c=c*(1-w*.55);out('brick',grade(even(c,.4),mul=.9,sat=.8),n,r)
 c,n,r,ao=maps('castle_brick_01');d=height('stone','castle_brick_01',.7);out('stone',grade(even(c,.4),mul=.8,sat=.42,tint='#f6f3ee'),n,r)
+c,n,r,ao=maps('roof_slates_02');out('roof',grade(even(c,.45),mul=1.15,sat=.45),n,r) # for roofs too far off or too odd to be laid tile by tile
+# cut stone with no joints in it: eight faces, 512 x 256 each. Upper four: the chiselled fronts of old sandstone blocks; lower four: paving worn flat by feet. All one grey, so that they can stand in one wall
+k=Sheet();A=maps('old_sandstone_02');P=maps('stone_pavers');q=lambda M,b:crop(M[:3],[v*1000 for v in b])
+GR=dict(sat=.22,tint='#f3f0ea')
+def face(M,b,mul):
+    c,n,r=q(M,b);g=(c@np.float32([.11,.59,.30]));lo=cv2.GaussianBlur(g,(0,0),45)[...,None];return grade(c*(.45+.55*g.mean()/np.maximum(lo,.05)),mul=mul/max(g.mean(),.05),**GR),n,r
+for i,b in enumerate(((.245,.215,.745,.385),(.13,.415,.63,.585),(.35,.625,.85,.775),(.36,.03,.78,.18))): c,n,r=face(A,b,.33);k.put(i%2*512,i//2*256,512,256,c,n,np.clip(r*.95,.45,1))
+for i,b in enumerate(((.135,.02,.44,.235),(.47,.02,.775,.235),(.13,.53,.42,.735),(.30,.27,.60,.48))): c,n,r=face(P,b,.36);k.put(i%2*512,512+i//2*256,512,256,c,n,np.clip(r*.62,.28,.85))
+out('slab',k.c,k.n,k.r)
 # old paint: the photograph of painted boards with its blue taken out, so that the shop's own colour can go on; where the paint has gone the wood stays brown
 c,n,r,ao=maps('blue_painted_planks');hsv=cv2.cvtColor(np.clip(c,0,1).astype(np.float32),cv2.COLOR_BGR2HSV);bare=1-np.clip((hsv[...,1]-.10)/.12,0,1)*((hsv[...,0]>150)&(hsv[...,0]<260));bare=cv2.GaussianBlur(bare.astype(np.float32),(0,0),1.2)[...,None];g=(c@np.float32([.11,.59,.30]))[...,None];lo=cv2.GaussianBlur(g[...,0],(0,0),14)[...,None];g=np.clip(g/np.maximum(lo,.05),.3,1.5)*.66;bare=bare*np.clip((cv2.GaussianBlur(bare[...,0],(0,0),7)[...,None]-.55)*2.2,0,.7);c=np.clip(g*(1-bare)+np.clip(g*.5,0,1)*np.float32([.6,.8,1])*bare,0,1);c,r=np.ascontiguousarray(np.rot90(c)),np.ascontiguousarray(np.rot90(r));n=np.rot90(n).copy();x,y=n[...,2].copy(),n[...,1].copy();n[...,2],n[...,1]=1-y,x;out('paint',c,n,np.clip(r*.8,0,1)) # the grain runs up the picture, as in the other woods
 # the two scanned street lamps, side by side

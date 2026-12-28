@@ -47,6 +47,7 @@ end
 local SIDES = { { "Top", "X", "Z" }, { "Bottom", "X", "Z" }, { "Front", "X", "Y" }, { "Back", "X", "Y" }, { "Left", "Z", "Y" }, { "Right", "Z", "Y" } }
 local function block(p, row)
 	local list, s = {}, p.Size
+	local own = skinOf(p) ~= nil
 	local at = p.CFrame.Position
 	local d = (at - (Real.eye or at)).Magnitude
 	local least = if d < 45 then SMALL_FACE elseif d < 90 then 5 else 16 -- a far wall is worth a picture, a far batten is not
@@ -64,14 +65,14 @@ local function block(p, row)
 			t.StudsPerTileU, t.StudsPerTileV = row.studs, row.studs
 			local o = p.CFrame.Position -- neighbours must not show the same knot
 			t.OffsetStudsU, t.OffsetStudsV = (o.X * 1.7 + o.Y) % row.studs, (o.Z * 1.3 + o.Y * 0.7) % row.studs
-			t.Color3, t.Transparency = tone(p), p.Transparency
+			t.Color3, t.Transparency = if own then p.Color else tone(p), p.Transparency
 			t.Parent = p
 			table.insert(list, t)
 			Real.faces += 1
 		end
 	end
 	if #list == 0 then return end
-	p:GetPropertyChangedSignal("Color"):Connect(function() for _, t in list do t.Color3 = tone(p) end end)
+	p:GetPropertyChangedSignal("Color"):Connect(function() for _, t in list do t.Color3 = if own then p.Color else tone(p) end end)
 	p:GetPropertyChangedSignal("Transparency"):Connect(function() for _, t in list do t.Transparency = p.Transparency end end)
 	p:GetPropertyChangedSignal("Material"):Connect(function() local on = Set.list[p.Material.Name] == row for _, t in list do t.Parent = if on then p else nil end end)
 	p.Destroying:Connect(function() Real.faces -= #list end)
