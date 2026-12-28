@@ -5,9 +5,9 @@ for name, id in ids do
 	if not ok then print("LOAD FAIL", name, m) continue end
 	print("PERSON", name)
 	local function tree(i, d)
-		if d > 6 then return end
+		if d > 5 and not i:IsA("Bone") then return end
 		local s = string.rep("  ", d) .. i.ClassName .. " " .. i.Name
-		if i:IsA("BasePart") then s ..= ` size {i.Size} pos {i.Position}` elseif i:IsA("Bone") then s ..= ` pos {i.Position} rot {i.Orientation}` elseif i:IsA("SurfaceAppearance") then s ..= ` {i.ColorMap ~= ""} {i.NormalMap ~= ""} {i.RoughnessMap ~= ""}` end
+		if i:IsA("BasePart") then s ..= ` size {i.Size} pos {i.Position}` elseif i:IsA("Bone") then s ..= ` pos {i.Position} rot {i.Orientation}` elseif i:IsA("SurfaceAppearance") then s ..= "" end
 		print(s)
 		for _, c in i:GetChildren() do tree(c, d + 1) end
 	end
