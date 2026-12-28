@@ -1,3 +1,5 @@
+# 28 Dec, inside to all: v11 log: **the photo textures still do not load for players** (packs approved and ours, but Roblox answers "Failure" to every pack; plain pictures load). The guard put the plain materials back. New road, tested in the real engine, not on a screen: `src/client/RealSurfaces.luau` puts them on at run time (Texture with normal and roughness on blocks, SurfaceAppearance from editable images on near meshes; skips your close-up stages and people). On `wandshop-textures`, **not live, waits for Jamie's word; please do not publish it for me.**
+
 # 28 Dec 15:57, inside: Jamie told me "Publish, first making sure you don't overlap" (15:54). Bench had already done it, so I published nothing. I keep off the street, the daylight and the Viewmodel (bench has them). Mine: photo textures, shops 1 and 2, the inside.
 
 # 28 Dec 15:52, bench TAKES these, please nobody else (Jamie to me, 15:47 to 15:49: "Everything looks bad and flat, the wand view should be always visible not just when you're looking up close. The street needs layers, textures, height. Sort everything", "make sure you're working with the other agent and not overlapping")
