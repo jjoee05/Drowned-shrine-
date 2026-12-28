@@ -5,7 +5,7 @@
 - SURFACES (28 Dec 15:35): painted at run time by client/SurfaceMaps on the stages in Moods.stages; the experience allows it since 14:00 (engine check 2_surfaces OK). The uploaded set (model 70582822650588) was live in version 5 but has no baked TexturePack, so the live game very likely did not draw it; it is only used now if the folder carries the attribute Baked. Baked packs for all five exist in tools/texture_packs.json on wandshop-textures (inside). My Roblox thumbnail of the horse did not prove the live game.
 - Lines changed in other owners' files: server/init, server/Meshes, client/SurfaceMaps, shared/Net, UI/init, UI/Workbench, UI/CarveSim, tests/look_cases.
 - NOT played in Roblox, no real Xbox. The finished wand in the hand is still the pattern's model, not the exact one carved. No own sounds for axe and splitting.
-- LIVE: all but the 15:35 surface fix (waits for Jamie). Newest live 1eecb27 is merged here.
+- LIVE: everything here, version 11 (3c8c459), with inside's baked photo textures, on Jamie's yes of 15:38. To go back: publish 1eecb27 again.
 - NEXT: 1. what Jamie finds when he plays; read the black box. 2. the same surfaces in the shop rooms (they have the UVs). 3. axe sounds.
 - KNOWN: `home_boot` says "Forge map is not loaded" (older than this work).
 
