@@ -220,6 +220,18 @@ L.haggle = counter({ stage = "haggling", wandId = "w1", haggle = { offer = 48, a
 L.lean = counter({}, function(W) W.press("Next") W.step(1.2) end)
 L.leanfeet = counter({}, function(W) W.press("Prev") W.step(1.2) end)
 L.lens, L.candle, L.bell = counter({}, press("Tool_lens")), counter({}, press("Tool_candle")), counter({}, press("Tool_bell"))
+for _, id in { "candle_blue", "candle_glass", "candle_behind", "candle_tall", "candle_flat", "lens_frost", "lens_shortwords", "lens_singed", "lens_hookmark", "bell_ice", "bell_dumb", "bell_twice", "bell_warm", "bell_sour" } do
+	local tool = string.match(id, "^%a+")
+	for _, bad in { true, false } do
+		L[(if bad then "x_" else "o_") .. id] = counter({}, function(W) -- the test acting out a failed (x) or a harmless (o) result
+			press("Tool_" .. tool)(W)
+			W.click(W.find("Use"))
+			W.step(0.9)
+			W.fire("FX", "fire", nil, { tool = tool, id = id, failed = bad })
+			W.step(if tool == "bell" then 1.3 elseif tool == "lens" then 2.2 elseif bad then 1.5 else 0.6)
+		end)
+	end
+end
 L.papers = counter({ papers = papers, used = { papers = true }, answers = said }, press("Tool_papers"))
 L.papersnear = counter({ papers = papers, used = { papers = true }, answers = said }, function(W) press("Tool_papers")(W) press("Doc")(W) press("Doc")(W) end)
 L.ledger, L.wandbox = counter({}, press("Tool_records")), counter({ tested = { w4 = true } }, press("Offer"))

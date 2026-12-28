@@ -13,6 +13,7 @@ local Draw = require("./Draw")
 local Things = require("./Things")
 local Regard = require("./Regard")
 local Closeup = require("./Closeup")
+local Readings = require("./Readings")
 local C, F, box, text, line, hex = Theme.C, Theme.F, Theme.box, Theme.text, Theme.line, Theme.hex
 local Items = Draw.items()
 
@@ -334,7 +335,7 @@ return function(ui, args)
 	end
 
 	-- ── a tool in the hand ───────────────────────────────────────────────────────────────────────────────────────
-	local held -- {id, sent, play, sour}
+	local held -- {id, sent, play, show = Readings}
 	local function heldText()
 		Theme.clear(hand, { Tool = true })
 		if not held then return end
@@ -364,31 +365,20 @@ return function(ui, args)
 			line(r, d + d * 0.37, d + d * 0.36, d + d * 0.9, d + d * 0.94, 46, hex("#7d3b26"), { round = true, z = 2 })
 			Things.ring(r, d, d, d, 26, 4)
 			held.play = function() Theme.pop(r, 1.08, 0.6) end
+			held.show = Readings.lens(r, d, d, d * 0.94)
 		elseif id == "candle" then
 			local h = box(f, W * 0.2, 90, 400, 600, { anchor = { 0.5, 0.5 } })
-			local setC, cf = Things.candle(h, 200, 300, 520, 3)
-			local glow = box(h, 200, 0, 620, 620, { color = C.lantern, trans = 0.9, corner = 0.5, anchor = { 0.5, 0.5 }, z = 1 })
-			held.play = function()
-				Theme.tween(h, 0.9, { Position = UDim2.fromOffset(W * 0.1, 40) }, Enum.EasingStyle.Sine)
-				Theme.tween(glow, 0.8, { BackgroundTransparency = 0.8 })
-			end
-			held.sour = function()
-				setC(0.96, true)
-				glow.BackgroundColor3 = hex("#4d78ff")
-				local fl = cf:FindFirstChild("Flame")
-				if fl then Theme.tween(fl, 1.2, { Rotation = -16 }, Enum.EasingStyle.Sine) end
-			end
+			local _, cf = Things.candle(h, 200, 300, 520, 3)
+			local drawn = cf:FindFirstChild("Flame")
+			if drawn then drawn.Visible = false end
+			held.show = Readings.candle(h, 200, 166, 140)
+			held.play = function() Theme.tween(h, 0.9, { Position = UDim2.fromOffset(W * 0.1, 40) }, Enum.EasingStyle.Sine) end
 		else
 			local b = Things.bell(f, W * 0.17, 150, 420, 3)
 			held.play = function()
 				for i = 0, 5 do task.delay(i * 0.16, function() if b.Parent then Theme.tween(b, 0.16, { Rotation = (if i % 2 == 0 then 24 else -24) * (1 - i / 6) }, Enum.EasingStyle.Sine) end end) end
-				for i = 1, 3 do
-					local r = box(f, W * 0.17, 230, 120, 120, { corner = 0.5, anchor = { 0.5, 0.5 }, z = 2 })
-					local s = Theme.stroke(r, 5, C.white, 0.35)
-					Theme.tween(r, 1.3, { Size = UDim2.fromOffset(900, 900) }, Enum.EasingStyle.Quad, nil, i * 0.2)
-					Theme.tween(s, 1.3, { Transparency = 1 }, nil, nil, i * 0.2)
-				end
 			end
+			held.show = Readings.bell(f, b, W * 0.17, 230)
 		end
 		local home = f.Position
 		f.Position = home + UDim2.fromOffset(120, 700)
@@ -737,7 +727,6 @@ return function(ui, args)
 	function p.noted(v)
 		fresh[v.id] = true
 		Theme.sound("clue", { vol = 0.6 })
-		if mode == "hand" and held and held.sour and v.channel == held.id then held.sour() end
 		if mode == "book" then drawBook() end
 		drawRight()
 		if p.tucked and mode ~= "box" then -- the notebook comes up to be written in, and goes again
@@ -747,6 +736,11 @@ return function(ui, args)
 			ui.bin:add(task.delay(4.2, function() if p.tucked and p.lastNote == v.id then Theme.tween(right, 0.4, { Position = UDim2.fromOffset(W + 60, 0) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In) end end))
 		end
 	end
+	-- the server says what the thing in my hand does, the moment it is used (Customers.useTool)
+	ui.bin:add(Net.on("FX", function(_, _, q)
+		if type(q) == "table" and q.tool and mode == "hand" and held and held.show and held.sent and held.id == q.tool then held.show.read(q.id, q.failed == true) end
+	end))
+	ui.bin:add(RunService.RenderStepped:Connect(function(dt) if mode == "hand" and held and held.show then held.show.step(dt, os.clock()) end end))
 	ui.bin:add(Net.on("Toast", function(t) if type(t) == "table" and t.text then slip(t.text, t.tone) end end))
 
 	-- nobody at the counter: the next one, or the end of the queue

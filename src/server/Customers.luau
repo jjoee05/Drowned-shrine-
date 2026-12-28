@@ -145,6 +145,17 @@ end
 local function clueOf(s, channel) for _, c in s.case.clues do if c.channel == channel then return c end end return nil end
 -- ── actions ────────────────────────────────────────────────────────────────────────────────────────────────
 local TOOLFX = { lens = "sparkle", candle = "fire", bell = "bell" }
+-- what the silver bell sounds like beside this customer: { seconds, pitch, volume } per note. nil = one clean note
+local NOTES = {
+	bell_ice = { { { 1.0, 0.82, 0.45 } }, { { 0, 0.95, 1 } } }, bell_dumb = { {}, { { 0, 0.55, 0.3 } } }, bell_twice = { { { 0, 1, 1 }, { 1.05, 0.84, 0.45 } }, { { 0, 1, 1 }, { 0.55, 1, 1 } } },
+	bell_sour = { { { 0, 0.71, 1 }, { 0.02, 0.755, 0.9 } }, { { 0, 1, 1 }, { 0.9, 0.71, 0.4 } } },
+}
+local function ringBell(clue, at)
+	local set = clue and NOTES[clue.id]
+	for _, n in if set then set[if clue.truth then 1 else 2] else { { 0, 1, 1 } } do
+		task.delay(n[1], function() Net.all("Sound", "bell_silver", at, { pitch = n[2], volume = n[3] }) end)
+	end
+end
 local function ask(s, a)
 	local q = nil
 	for _, x in s.case.questions do if x.id == a.arg then q = x end end
@@ -167,8 +178,9 @@ local function useTool(s, a)
 	local actor = s.e.actor
 	local head = actor.Position + Vector3.new(0, 5, 0)
 	local clue = clueOf(s, t.id)
-	Net.all("Sound", if t.id == "bell" then "bell_silver" elseif t.id == "papers" or t.id == "records" then "paper" else t.id, head)
-	if TOOLFX[t.id] then Net.all("FX", TOOLFX[t.id], CFrame.new(head), { tool = t.id, sour = nil }) end
+	if t.id == "bell" then ringBell(clue, head) else Net.all("Sound", if t.id == "papers" or t.id == "records" then "paper" else t.id, head) end
+	-- the thing in the player's hand acts out the result (client/UI/Readings)
+	if TOOLFX[t.id] then Net.all("FX", TOOLFX[t.id], CFrame.new(head), { tool = t.id, id = clue and clue.id, failed = clue ~= nil and clue.truth == true }) end
 	if t.id == "papers" then
 		Actor.anim(actor, "offer")
 		s.papers = s.case.papers
