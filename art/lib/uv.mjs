@@ -10,7 +10,9 @@ const {abs,min,max,PI,round,sqrt,atan2,hypot}=Math,dot=(a,b)=>a[0]*b[0]+a[1]*b[1
 // longest direction of a cloud of points: power iteration on the covariance
 function axis(P){const m=[0,0,0];for(const p of P)for(let k=0;k<3;k++)m[k]+=p[k]/P.length;const C=[[0,0,0],[0,0,0],[0,0,0]];for(const p of P)for(let i=0;i<3;i++)for(let j=0;j<3;j++)C[i][j]+=(p[i]-m[i])*(p[j]-m[j]);
  const d=[C[0][0],C[1][1],C[2][2]];let v=[.02,.03,.04];v[d.indexOf(max(...d))]=1;for(let k=0;k<40;k++)v=unit(C.map(r=>dot(r,v)));const snap=v.findIndex(x=>abs(x)>.995);if(snap>=0)v=[0,1,2].map(i=>i==snap?1:0);return[m,v]}
-export function addUV(g,mat){if(g.index)g=g.toNonIndexed();const p=g.attributes.position,N=p.count,uv=new Float32Array(N*2),t=TILE[KIND[mat]]||1.4,at=i=>[p.getX(i),p.getY(i),p.getZ(i)];
+// fine = how much smaller the pattern is: a wand is held up to the eye, so its grain must be a wand's grain, not a plank's
+export const fineOf=model=>/^wand_/.test(model)?.32:1;
+export function addUV(g,mat,fine=1){if(g.index)g=g.toNonIndexed();const p=g.attributes.position,N=p.count,uv=new Float32Array(N*2),t=(TILE[KIND[mat]]||1.4)*fine,at=i=>[p.getX(i),p.getY(i),p.getZ(i)];
  const key=new Map(),id=new Int32Array(N),par=[];const find=a=>{while(par[a]!=a)a=par[a]=par[par[a]];return a};
  for(let i=0;i<N;i++){const k=at(i).map(v=>round(v*2000)).join();let q=key.get(k);if(q==null){q=par.length;key.set(k,q);par.push(q)}id[i]=q}
  for(let i=0;i<N;i+=3){const a=find(id[i]);par[find(id[i+1])]=a;par[find(id[i+2])]=find(a)}

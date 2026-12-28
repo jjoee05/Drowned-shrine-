@@ -34,7 +34,7 @@ local function begin(o)
 	return show
 end
 -- "play": the real bench panel (Bench + ForgeBind + BindSim) in the UI stub, played by a decent bot; its rectangles are written down beside the furnace
-local W, uiFrames = nil, {}
+local W, uiFrames, beat, label = nil, {}, nil, nil
 if name == "play" then
 	W = require("./uishot/stub").new({ w = 1920, h = 1080, device = process.args[6] or "gamepad" })
 	local scenes = require("./uishot/scenes") -- out here: Lune cannot require inside a coroutine
@@ -45,6 +45,12 @@ if name == "play" then
 	function FV.show(_, _, o) if process.args[7] == "again" then o.eager, o.brisk, o.gulps = true, true, 2 end begin(o) return true end
 	function FV.hide() end
 	function FV.pump(k) return show:pump(k) end
+	function FV.beat(id, _, done) -- the bucket, then the finished wand's label
+		if id ~= "quench" then return false end
+		begin({ metal = metal, quench = true })
+		beat = { done = done, back = FV.lift and FV.lift() }
+		return function() end
+	end
 	function FV.brand(p) show:brand(p) end
 	function FV.state() return { act = show.act, at = show.at, fire = show.out.coal, iron = show.ironT, melt = show.melt, metal = show.metal, sulk = show.sulk, last = show.puffT } end
 	W.mods["src/client/ForgeView"] = FV
@@ -114,7 +120,7 @@ while t < sc.len do
 	local fr = { d = {}, fx = {}, snd = {}, flows = {} }
 	for _ = 1, sub do
 		if W then -- the bot
-			local d = W.UI and W.UI.current == "Bench" and W.panel().debug()
+			local d = W.UI and W.UI.current == "Bench" and W.panel() and W.panel().debug()
 			W.move = W.v2(0, 0)
 			if d and d.running and d.V then
 				local phase, q = d.V.debugPhase()
@@ -158,11 +164,23 @@ while t < sc.len do
 		cam.now = { cam.from[1]:Lerp(cam.to[1], k), cam.from[2] + (cam.to[2] - cam.from[2]) * k }
 	end
 	if W then
+		if beat and not label and show.act == "rest" and show.at > 0.7 then
+			label = t
+			if beat.back then beat.back() end
+			beat.done()
+			W.fire("CraftReveal", { wand = { id = "w9", name = "The Eager Yew", pattern = "acorn", wood = "yew", core = "phoenix", rune = rune, handle = "brass", length = 11, grade = 91, tier = "Masterpiece", value = 214, maker = "Jo", marks = {} }, by = "Jo", exploded = false, coop = false })
+			table.insert(acts, { n3(t), "label" })
+			endAt = t + 3.6
+		end
 		table.insert(uiFrames, W.dump())
-		if W.UI and W.UI.current ~= "Bench" or (W.panel() and W.panel().debug().over) then endAt = endAt or t end
+		if not beat and not label and t > 32 then endAt = endAt or t end
 	end
 	rig:draw(show.out, show, move)
 	for _, w in wandParts do w.p.CFrame = show.out.wand * w.rel end
+	if label then -- the board is its own stage in the game: here the hanging wand steps aside for it
+		for _, w in wandParts do w.p.Transparency = 1 end
+		for _, q in made:GetDescendants() do if q:IsA("BasePart") then q.Transparency = 1 end end
+	end
 	scan(fr)
 	for _, f in show:flows() do if f.rate > 0 then table.insert(fr.flows, { f.id, f.fx, { f.at.X, f.at.Y, f.at.Z }, { f.at.UpVector.X, f.at.UpVector.Y, f.at.UpVector.Z }, f.rate }) end end
 	local c = { cam.now[1]:GetComponents() }

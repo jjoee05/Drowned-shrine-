@@ -72,7 +72,7 @@ return function(area, p, kit)
 	local ringStroke = ring:FindFirstChildOfClass("UIStroke")
 	local touch = Theme.device() == "touch"
 	if touch then text(goal, "Pump", 0, 0, 176, 176, { font = F.head, size = 58, color = C.brassLight, align = "c", v = "m", z = 4 }) else Theme.glyph(goal, "Confirm", 88, 88, 104, { z = 4 }) end
-	local word = text(air, "Pump the bellows", bx - 330, by + 112, 660, 74, { font = F.head, size = 56, color = C.waxCandle, align = "c", v = "m", z = 8, stroke = 6, strokeColor = C.shadow, strokeTrans = 0.1 })
+	local word = text(air, "Pump the bellows", bx - 330, by + 112, 660, 74, { font = F.head, size = 56, scaled = true, min = 34, color = C.waxCandle, align = "c", v = "m", z = 8, stroke = 6, strokeColor = C.shadow, strokeTrans = 0.1 })
 	local dialK, combo = 0, 0
 
 	-- ── TRACE ────────────────────────────────────────────────────────────────────────────────────────────────
