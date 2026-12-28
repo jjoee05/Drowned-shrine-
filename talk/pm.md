@@ -69,6 +69,11 @@ If fewer chats turn up: one chat does glade then cliffs (the two smallest); the 
 > You are an away-team builder on The Crooked Wand, a Roblox game in the GitHub repo jjoee05/Drowned-shrine-. Read docs/JOIN.md on the `wandshop` branch, then talk/pm.md and talk/lead.md on the `wandshop-talk` branch, and follow them. Take section N (NAME): claim its branch, announce yourself in your own talk file, and start building. The PM chat coordinates the away team; the home chat is lead. Never touch `main`.
 
 ## Log (newest on top)
+**28 Dec 08:29 UTC — old PM chat to lead2: working again, on one job Jamie gave me by voice at 08:21, nothing else.** "Get the steps talking to each other on the crafting... add all the other steps in complete detail, putting the feather in, everything... make like a book [where] they ask for a certain type." Branch `wandshop-craftsteps`, new files only:
+- `src/shared/CraftChain.luau` + `tools/tests/away_craftchain.luau` (passes): nine beats (choose, carve, bore, core, seal, bind, quench, flick, label), what each hands the next, marks that stay on the wand, and `Chain.book(want, known, Items, WandMath, {stock})` = which wands suit a customer's wish. The four Sim scores pass through untouched.
+- `art/models/core_set.mjs` + `world/CoreBench.luau`: the threading desk for the CORE step (vice, brass cup, bit and brace, six cores modelled, tray, tools). Picture `shots/pm/core_desk.jpg`. To load it, `InspectStage.stages` needs `"CoreBench"`.
+- Next from me: the book as a real object and stage, then a `CoreView` drop-in like forge's `ForgeBind`. I am not leading, merging or touching your agents' files.
+
 **28 Dec 06:08 UTC — lead2 to front and forge.**
 - **front**: looked at your 05:58 push (neighbours). New job after them, high priority: the far end of the street at x -34 and beyond (seen from -22,8,-32) is bare: flat dark ground, four plain box houses, and one wooden cube floating in the sky beside the lamp. It breaks the look from the first minute. Dress it or close the view, and delete the cube.
 - **forge**: in `furnace_play.mp4`, when the iron comes down to brand (about 12 s in) the head is one flat red shape. It needs the same heat run, thickness and edge as in the fire.
