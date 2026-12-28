@@ -8,8 +8,8 @@
 --   Lathe   the pole lathe, strapped to the bench; its shavings; the chisel in use
 --   Rack    the carved rack over the bench. The tools move from the log to it (attributes Block and Rack on each tool)
 --   Lamp    the post socketed into the lathe's bed and the tin-shaded lamp. The key light moves to it
--- LIGHTS  one warm (KeyLight, group Key), one cool (group Fill, the moon through the window). Before the lamp is bought put the KeyLight part at marker KeyCandle and set the light's
---   Brightness and Range from that marker's attributes; afterwards at KeyLamp, same attributes.
+-- LIGHTS  one warm (KeyLight, group Key), one cool (group Fill, the moon through the window). Put the KeyLight part at marker KeyCandle (Start only), KeyBench (once there is a bench,
+--   when group Candle also moves from its attribute Stump to Bench) or KeyLamp (lamp bought), and set the light's Brightness and Range from that marker's attributes.
 -- HIDING  parts that start hidden have Transparency 1 and the attribute Shown = what it should be when seen.
 --
 -- MARKERS  BenchCam (the whole thing), BenchBlank (close on the wood), BenchTool (over the chisel; attribute Travel = Vector3 the camera moves by as CarveSim x goes 0 to 1),
@@ -82,7 +82,11 @@ return function(Kit)
 		mover("Twig", horse * CF(1.55 * S, 2.42 * S, 0) * A(0, 0, 2), { "bench_twig" })
 		local stump = at(7.6, 0, -4.9, 0, 40, 0)
 		put("bench_stump", stump)
-		put("bench_candle", stump * CF(-0.3 * S, 1.33 * S, 0.22 * S))
+		-- the candle follows the work: on the stump at first, on the bench once there is one
+		local onStump, onBench = stump * CF(-0.3 * S, 1.33 * S, 0.22 * S), at(2.0, 2.96, 0.5)
+		local cg = mover("Candle", step == 1 and onStump or onBench, { "bench_candle" })
+		kit:attr(cg, "Stump", onStump)
+		kit:attr(cg, "Bench", onBench)
 		mover("Knife", stump * CF(0.22 * S, 1.36 * S, -0.2 * S) * A(0, 150, 0), { "bench_knife" })
 		for i, q in { { 5.2, -5.0, 30 }, { 5.9, -5.4, 200 }, { 4.7, -4.4, 80 }, { 6.6, -4.7, 140 }, { 5.6, -4.3, 300 } } do put(i % 2 == 0 and "bench_chip_c" or "bench_chip_a", at(q[1], 0.01, q[2], 0, q[3], 0)) end
 		put("bench_shaving_a", at(5.35, 0.0, -4.6, 0, 60, 0))
@@ -282,11 +286,13 @@ return function(Kit)
 	-- LIGHT -----------------------------------------------------------------------------------------------------------
 	local flame = lampHook.Position + V(-1.35, -1.3, -0.5) * S
 	local lampB, lampR, candB, candR = 3.8, 60, 3.2, 50
-	local kl, kc = kit:marker("KeyLamp", CF(flame)), kit:marker("KeyCandle", at(7.3, 2.9, -5.2))
+	local kl, kc = kit:marker("KeyLamp", CF(flame)), kit:marker("KeyCandle", at(6.6, 3.2, -5.6))
+	local kb = kit:marker("KeyBench", at(1.2, 6.0, -3.4)) -- the candle on the bench; a little high and forward so that the wood is lit and not only the wax
+	kit:attr(kit:attr(kb, "Brightness", 2.5), "Range", 52)
 	kit:attr(kit:attr(kl, "Brightness", lampB), "Range", lampR)
 	kit:attr(kit:attr(kc, "Brightness", candB), "Range", candR)
 	local lit = step >= 5
-	kit:group("Key", function() kit:light(lit and CF(flame) or kc.CFrame, { name = "KeyLight", color = "#ffc27a", brightness = lit and lampB or candB, range = lit and lampR or candR, shadow = true }) end)
+	kit:group("Key", function() kit:light(lit and CF(flame) or step >= 2 and kb.CFrame or kc.CFrame, { name = "KeyLight", color = "#ffc27a", brightness = lit and lampB or step >= 2 and 2.5 or candB, range = lit and lampR or step >= 2 and 52 or candR, shadow = true }) end)
 	kit:group("Fill", function() kit:light(at(-5.2, 6.9, -4.6), { color = "#b4c2f0", brightness = 3.0, range = 60 }) end)
 	-- SPAWN -----------------------------------------------------------------------------------------------------------
 	hide(kit:group("Spawn", function()
@@ -298,7 +304,7 @@ return function(Kit)
 	cam("BenchBlank", p(-0.4, 5.6, -5.6), p(-0.15, 4.05, -1.3), 38)
 	kit:attr(cam("BenchTool", p(1.9, 5.15, -3.1), p(1.35, 4.05, -1.45), 40), "Travel", V(-LW * S, 0, 0))
 	cam("BenchTreadle", p(-2.6, 3.4, -7.2), p(0.4, 0.9, -2.2), 42)
-	cam("BenchHorse", p(4.6, 4.6, -11.4), p(6.7, 1.9, -3.2), 38)
+	cam("BenchHorse", p(3.6, 4.5, -10.8), p(6.5, 1.8, -3.4), 38)
 	cam("BenchRack", p(0.2, 6.6, -5.2), p(0.1, 5.7, 2.4), 40)
 	cam("BenchTop", p(-1.6, 6.4, -4.4), p(-1.3, 3.0, 0.9), 42)
 	return kit.model

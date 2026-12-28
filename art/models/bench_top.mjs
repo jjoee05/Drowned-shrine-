@@ -15,8 +15,8 @@ export default k=>{const out=[];const R=rng(77);
   const all=ok(merge(...pl)),at=probe(all,'y'),af=probe(pl[0],'z'),kf=[],pg=[],d=marks(at,'y',.0035),p=marks(at,'y',.003),fr=marks(af,'z',.004);
   for(let i=0;i<90;i++)d.line(R.r(-4.8,4.2),R.r(-.28,2.25),R.r(-.03,.03),R.r(.3,1.7),R.r(.0025,.007),i,{n:5,jit:.05});       // open grain
   for(let i=0;i<34;i++)d.line(R.r(-3.7,-2.2),R.r(.0,.8),R.r(-1.1,1.1)+(i%3?0:PI/2),R.r(.15,.6),R.r(.003,.006),i+200,{n:3,jit:.05});// knife strokes
-  for(const[x,l]of[[-1.02,.36],[-.9,.22],[-.84,.4],[-.63,.28],[-.2,.17],[2.62,.3],[2.7,.44]]){const d0=.06+l*.3,P=[];for(let i=0;i<=3;i++)P.push([x,lerp(2.96-d0,2.95,i/3),-(af(x,lerp(2.96-d0,2.95,i/3))??.35)-.004]);for(let i=0;i<=4;i++){const z=lerp(-.33,-.33+l,i/4);P.push([x+.01*i/4,(at(x,z)??3)+.004,z])}kf.push(L.strip(P.map(p=>({p,w:[.012,0,0]}))))}// kerfs over the front edge
-  for(let i=0;i<60;i++)fr.line(R.r(-4.8,4),R.r(2.65,2.95),R.r(-.02,.02),R.r(.3,1.5),R.r(.003,.007),i,{n:5,jit:.05});
+  for(const[x,l]of[[-1.02,.36],[-.9,.22],[-.84,.4],[-.63,.28],[-.2,.17],[2.62,.3],[2.7,.44]]){const d0=.06+l*.3,P=[];for(let i=0;i<=3;i++)P.push([x,lerp(2.93-d0,2.9,i/3),-(af(x,lerp(2.93-d0,2.9,i/3))??.35)-.004]);for(let i=0;i<=4;i++){const z=lerp(-.335,-.33+l,(i/4)**1.6);P.push([x+.01*i/4,(at(x,z)??3)+.004,z])}kf.push(L.strip(P.map(p=>({p,w:[.012,0,0]}))))}// kerfs over the front edge
+  for(let i=0;i<60;i++)fr.line(R.r(-4.8,4),R.r(2.63,2.86),R.r(-.02,.02),R.r(.3,1.5),R.r(.003,.007),i,{n:5,jit:.05});
   const worm=[];for(let i=0;i<46;i++){const c=R.pick([[3.9,1.9],[-.3,2.05],[1.6,.3]]);d.chip(c[0]+R.r(-.4,.4),c[1]+R.r(-.2,.2),R.r(.007,.012),i,1)}
   for(let i=0;i<26;i++)d.chip(3.35+R.r(-.5,.5),.55+R.r(-.35,.35),R.r(.006,.016),i+60);
   for(const x of[-4.2,.1,4.3])for(const[a,b]of PL.slice(0,3))pg.push(put(L.flat(ball(.055,.012,.055,8,2)),x+a*.1,at(x+a*.1,(a+b)/2),(a+b)/2));
