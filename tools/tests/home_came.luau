@@ -14,7 +14,6 @@ for i, flag in { "followed", "echoLoose", "politeCrossed" } do
 	w.runUntil(function() return D.phase == "Night" and D.day >= 1 end, 3000)
 	D.stage, D.chapter = 3, 3
 	D.flags[flag], D.flags.hushedTip = D.day, { sign = "quiet", day = D.day }
-	D.flags.chalked = "The tall clock"
 	local day = D.day
 	w.runUntil(function() return D.day > day and #(C.today or {}) > 0 end, 3000)
 	w.run(2)
@@ -22,7 +21,6 @@ for i, flag in { "followed", "echoLoose", "politeCrossed" } do
 	for _, c in C.today do if c.cameHome == flag then n += 1 check(c.guilty, flag .. " is one of the Hushed") check(#c.greeting > 10, "says something") end end
 	check(n == 1, `{flag}: {n} came home`)
 	check(D.paper.sign == "quiet", "the paper is about the sign you learnt: " .. tostring(D.paper.sign))
-	check(string.find(D.paper.articles[2].title, "Chalks") ~= nil, "chalk joke printed")
 	check(D.flags[flag] == nil, "used up")
 	check(#w.problems == 0, "problems: " .. tostring(w.problems[1]))
 end

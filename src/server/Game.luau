@@ -244,12 +244,6 @@ local function planDay(event: string?)
 		end
 	end
 	for flag in CAME_HOME do D.flags[flag] = nil end
-	local chalked = D.flags.chalked
-	if type(chalked) == "string" and type(paper.articles) == "table" then
-		local thing = string.gsub(chalked, "^[Tt]he ", "")
-		paper.articles[2] = { title = `Wandshop Chalks Own {string.upper(string.sub(thing, 1, 1))}{string.sub(thing, 2)}`, text = "It had done nothing. Staff were seen backing away from it slowly. It has been wiped down and is said to be bearing up." }
-		D.flags.chalked = nil
-	end
 	local o = D.order
 	if o and o.due <= D.day then
 		local w = Wants.byId[o.wantId] or Wants.list[1]

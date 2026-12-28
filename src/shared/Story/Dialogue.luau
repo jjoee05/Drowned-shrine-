@@ -83,7 +83,7 @@ Dialogue.scenes = {
 		{ speaker = "brack", mood = "jolly", text = "MORNING! Brack, Constable. That noise was only me knocking. Is the door all right? You've no door. Good!" },
 		{ speaker = "brack", mood = "dry", text = "Now. The Hushed. Folk who've given something up: their warmth, their noise, their shadow. For quiet, they say." },
 		{ speaker = "brack", mood = "dry", text = "They look like anybody, and they want wands. So ask questions. You may ask for papers now, too. Six lanterns on the seal." },
-		{ speaker = "brack", mood = "proud", text = "One odd thing is a person. My sister has a tail. Two odd things that agree is a pattern, and then you ring for me.", choices = {
+		{ speaker = "brack", mood = "proud", text = "Odd's allowed. My sister has a tail. But if they fail one test, one, that's not a person any more, and you ring for me. Look at what the test SAYS, mind. Not how it made you feel.", choices = {
 			{ id = "write", text = "Who writes their papers?", reply = { { speaker = "brack", mood = "worried", text = "That's the thing. Somebody with an education. Lovely hand. I'd like to meet the hand." } } },
 			{ id = "tail", text = "Your sister has a tail?", reply = { { speaker = "brack", mood = "proud", text = "Two inches. She shuts drawers with it. PERSON, you see? Lovely girl." } } },
 		} },

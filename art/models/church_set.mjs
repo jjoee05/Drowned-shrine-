@@ -5,10 +5,10 @@
 import {noise} from './_nature.mjs';
 export default k=>{const{T,V,rng,merge,put,shade,lerp,ss,sin,cos,PI,min,max,abs,sqrt,surf,ball,cyl,lathe,tube,deform}=k;const out=[];
  const start=(n,h)=>{const m=k.model(n,{height:h,pack:'church'});m.bone('Root',null,[0,0,0]);out.push(m);return m};
- const STONE={color:'#8b948f',slot:'stone',mat:'Limestone',shape:'Block'},SH=['#3f6f9e','#a03a3c','#b8893a'];
+ const STONE={color:'#8b948f',slot:'stone',mat:'Limestone',shape:'Block'},SH=['#1d3f66','#5e1a20','#6b4a16'];
  const tone=(g,v)=>shade(g,()=>v);
  // the tide's mark: black below, slimed to a wandering line, dry and pale above; dirt runs down from the top
- const tide=g=>shade(g,(x,y,z)=>{const l=2.3+.7*noise(x*.35,0,z*.35)+.25*noise(x*1.7,1,z);return lerp(lerp(.42,.6,ss(-2,.6,y)),lerp(.86,1,.5+.5*noise(x*.5,y*.16,z*.5)),ss(l-.35,l+.25,y))});
+ const tide=g=>shade(g,(x,y,z)=>{const l=2.3+.7*noise(x*.35,0,z*.35)+.25*noise(x*1.7,1,z);return lerp(lerp(.3,.46,ss(-2,.6,y)),lerp(.84,1,.5+.5*noise(x*.5,y*.16,z*.5)),ss(l-.7,l+.5,y))});
  const block=(R,w,h,d,j=.07)=>{const g=new T.BoxGeometry(w,h,d);const s=R()*99;return tone(deform(g.toNonIndexed(),(x,y,z)=>[x+j*noise(x*3+s,y*3,z*3),y+j*noise(x*3,y*3+s,z*3+5),z+j*1.5*noise(x*3+9,y*3,z*3+s)]),R.r(.76,1))};
  const fl=g=>k.flat(g);
  const arcX=(a,ys)=>y=>y<=ys?a:(y-ys<a*1.732?sqrt(max(0,4*a*a-(y-ys)**2))-a:0); // half width of a pointed opening
@@ -24,9 +24,10 @@ export default k=>{const{T,V,rng,merge,put,shade,lerp,ss,sin,cos,PI,min,max,abs,
  const bars=(R,pts,t,d,keep=1)=>{const g=[];for(let i=1;i<pts.length;i++){if(R()>keep)continue;const[a,b]=[pts[i-1],pts[i]],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);if(L<.02)continue;g.push(put(new T.CylinderGeometry(t*.72,t*.72,L+t*.6,4,1).rotateY(PI/4).scale(1,1,d/t),(a[0]+b[0])/2,(a[1]+b[1])/2,0,0,0,Math.atan2(dy,dx)-PI/2))}return g};
  const ring=(x,y,r,n=18,a0=0,a1=2*PI)=>Array.from({length:n+1},(_,i)=>[x+cos(a0+(a1-a0)*i/n)*r,y+sin(a0+(a1-a0)*i/n)*r]);
  // what is left of the glass. inside(x,y)=true where glass was; keep(x,y)=chance
- const shards=(R,m,x0,x1,y0,y1,inside,keep,cell=.8,z=0)=>{const g=[[],[],[]];for(let y=y0;y<y1;y+=cell*1.15)for(let x=x0;x<x1;x+=cell){const X=x+cell/2,Y=y+cell*.55;if(!inside(X,Y)||R()>keep(X,Y))continue;const s=()=>R.r(-.2,.2)*cell,w=cell*.5,h=cell*.56;const P=[[-w+s(),-h+s()],[w+s(),-h+s()],[w+s(),h+s()],[-w+s(),h+s()]];if(R()<.3)P.splice(R()*4|0,1);
-   const G=k.extrude(P,.07,0);g[(noise(X*.7,Y*.7,3)*1.6+1.5+R.r(-.5,.5))|0]?.push(put(G,X,Y,z,R.r(-.05,.05),R.r(-.05,.05)))}
-  g.forEach((q,i)=>q.length&&m.piece('glass'+(i+1),'Root',shade(fl(merge(q)),(x,y,z)=>.55+.45*noise(x*2,y*2,1)),{color:SH[i],slot:'glass'+(i+1),mat:'Neon',trans:.25,shape:'Block',shadow:false,ao:false}))};
+ const shards=(R,m,x0,x1,y0,y1,inside,keep,cell=.8,z=0)=>{const g=[[],[],[]],nx=Math.round((x1-x0)/cell),ny=Math.round((y1-y0)/(cell*1.2)),P=[];for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++)P.push([x0+(x1-x0)*i/nx+R.r(-.3,.3)*cell,y0+(y1-y0)*j/ny+R.r(-.32,.32)*cell]);
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,q=[P[a],P[a+1],P[a+nx+2],P[a+nx+1]],f=R()<.5;for(const t of f?[[0,1,2],[0,2,3]]:[[0,1,3],[1,2,3]]){const v=t.map(n=>q[n]),X=(v[0][0]+v[1][0]+v[2][0])/3,Y=(v[0][1]+v[1][1]+v[2][1])/3;
+   if(!v.every(n=>inside(n[0],n[1]))||R()>keep(X,Y))continue;const G=k.extrude(v.map(n=>[lerp(X,n[0],.9)-X,lerp(Y,n[1],.9)-Y]),.07,0);g[max(0,min(2,(noise(X*.8,Y*.8,3)*2.4+1.5+R.r(-.6,.6))|0))].push(tone(put(G,X,Y,z,R.r(-.04,.04),R.r(-.04,.04)),R.r(.4,1)))}}
+  g.forEach((q,i)=>q.length&&m.piece('glass'+(i+1),'Root',merge(q),{color:SH[i],slot:'glass'+(i+1),mat:'Neon',trans:.3,shape:'Block',shadow:false,ao:false}))};
  // rags of weed hanging at the tide mark. list of [x,z,normal angle,length]
  const weed=(R,L,y=1.7)=>merge(L.map(([x,z,a,l])=>{const n=[];for(let i=0;i<4;i++){const w=R.r(.16,.34),q=l*R.r(.5,1.1),o=R.r(-.55,.55),dy=R.r(-.4,.4);n.push(surf((u,v)=>[(u-.5)*w*(1-.7*v)+o+.12*sin(v*7+i),y+dy-q*v,-.06-.13*sin(v*PI)-.03*sin(u*PI)],2,5))}
    const g=merge(n.flatMap(q=>[q,k.mirror(k.mirror(q)).scale(1,1,1)]));return put(shade(g,(X,Y)=>lerp(.5,1,ss(y-l,y+.3,Y))),x,0,z,0,a,0)}));
@@ -52,13 +53,13 @@ export default k=>{const{T,V,rng,merge,put,shade,lerp,ss,sin,cos,PI,min,max,abs,
  for(const b of[0,1]){const R=rng(61+b),m=start(b?'church_clere_b':'church_clere',34);const hw=arcX(2.2,26),top=b?(x=>24+4*ss(1,-7,x)+3*ss(4,7,x)+1.4*noise(x*.7,2,0)):null;
   const g=[wall({w:14,y0:20.3,y1:32.6,d:1.9,R,top,open:[{x:0,hw,lo:22.6}]}),along(R,head(2.2,26,.35,0,22.6),.62,2.4,17,0,u=>b&&u>.25&&u<.8)];if(!b)for(let i=0;i<5;i++)g.push(fl(put(block(R,2.76,.7,2.8,.05),-5.6+i*2.8,32.9,0)));
   for(const s of[-1,1])g.push(put(cyl(.3,.34,b?5:11,8),s*7,b?23:26.4,-1.15),put(lathe([[0,-.9],[.2,-.6],[.5,0],[.5,.2],[0,.2]],8),s*7,20.9,-1.15));m.piece('stone','Root',tide(merge(g)),STONE);
-  if(!b){m.piece('tracery','Root',fl(merge(bars(R,[[0,22.6],[0,26],[0,27.6]],.28,.5),bars(R,head(1.1,25.4,-.08,-1.1),.22,.4),bars(R,head(1.1,25.4,-.08,1.1),.22,.4),bars(R,ring(0,28.3,.62,12),.2,.4))),{...STONE,color:'#9aa29b'});shards(R,m,-2.2,2.2,22.7,29.6,(x,y)=>abs(x)<hw(y)-.1,(x,y)=>.1+.5*ss(24,28,y),.75)}}
+  if(!b){m.piece('tracery','Root',fl(merge(bars(R,[[0,22.6],[0,26],[0,27.6]],.28,.5),bars(R,head(1.1,25.4,-.08,-1.1),.22,.4),bars(R,head(1.1,25.4,-.08,1.1),.22,.4),bars(R,ring(0,28.3,.62,12),.2,.4))),{...STONE,color:'#9aa29b'});shards(R,m,-2.2,2.2,22.7,29.6,(x,y)=>abs(x)<hw(y)-.1,(x,y)=>.1+.5*ss(24,28,y),.9)}}
  {const R=rng(71),m=start('church_west',46);const hw=arcX(5,6),r=5.6,cy=25;const rose=y=>sqrt(max(0,r*r-(y-cy)**2));
   const g=[wall({w:24,y0:-6,y1:46,d:2.4,R,top:x=>x<4?45.5-abs(x)*1.02+.6*noise(x,1,0):lerp(41.4,30,ss(4,8,x))+1.2*noise(x,2,0),open:[{x:0,hw,lo:-1.9},{x:0,hw:rose,lo:cy-r}]})];
   g.push(along(R,ring(0,cy,r+.35,28),.85,2.9,30),along(R,head(5,6,.38,0,-2.4),.75,2.5,27));for(let i=0;i<8;i++)g.push(fl(put(block(R,2.95,.6,2.75,.05),-10.4+i*2.97,17,.02)));
   for(const s of[-1,1])g.push(put(lathe([[.5,-2.4],[.5,-1.4],[.34,-1.2],[.34,5],[.55,5.6],[.6,6],[0,6]],8),s*4.9,0,1.05),put(lathe([[.5,-2.4],[.5,-1.4],[.34,-1.2],[.34,5],[.55,5.6],[.6,6],[0,6]],8),s*4.9,0,-1.05));m.piece('stone','Root',tide(merge(g)),STONE);
   const t=[];const gone=a=>a>4.9&&a<5.9;for(let i=0;i<12;i++){const a=i/12*2*PI;t.push(...bars(R,gone(a)?[[cos(a)*3.9,cy+sin(a)*3.9],[cos(a)*r,cy+sin(a)*r]]:[[cos(a)*1.3,cy+sin(a)*1.3],[cos(a)*3.4,cy+sin(a)*3.4],[cos(a)*r,cy+sin(a)*r]],.3,.6));const b=a+PI/12;if(!gone(b))t.push(...bars(R,ring(cos(b)*4.35,cy+sin(b)*4.35,1.05,10),.2,.45))}t.push(...bars(R,ring(0,cy,1.3,14),.34,.7),...bars(R,ring(0,cy,.55,8),.2,.4));
-  m.piece('tracery','Root',fl(merge(t)),{...STONE,color:'#9aa29b'});shards(R,m,-r,r,cy-r,cy+r,(x,y)=>Math.hypot(x,y-cy)<r-.2,(x,y)=>{const a=(Math.atan2(y-cy,x)+2*PI)%(2*PI);return gone(a)?.08:.62},.72);
+  m.piece('tracery','Root',fl(merge(t)),{...STONE,color:'#9aa29b'});shards(R,m,-r,r,cy-r,cy+r,(x,y)=>Math.hypot(x,y-cy)<r-.2,(x,y)=>{const a=(Math.atan2(y-cy,x)+2*PI)%(2*PI);return gone(a)?.08:.66},.95);
   m.piece('weed','Root',weed(R,[[-10,-1.3,0,2.4],[-7.4,-1.3,0,2],[7,-1.3,0,2.4],[10,-1.3,0,1.8],[-8,1.4,PI,1.8]]),WEED)}
  {const R=rng(81),m=start('church_east',46);const a=8.4,ys=16,hw=arcX(a,ys);
   const g=[wall({w:24,y0:-6,y1:45,d:2.4,R,top:x=>45-abs(x+1)*1.05-3*ss(1,6,x)+noise(x,1,4),open:[{x:0,hw,lo:4.6}]}),along(R,head(a,ys,.45,0,4.6),.95,3,42),...[0,1,2,3,4,5,6].map(i=>fl(put(block(R,2.7,.8,3.4),-8.1+i*2.7,4.2,0)))];m.piece('stone','Root',tide(merge(g)),STONE);
@@ -66,7 +67,7 @@ export default k=>{const{T,V,rng,merge,put,shade,lerp,ss,sin,cos,PI,min,max,abs,
   for(let i=0;i<5;i++){const x=-a+w*(i+.5);if(i<3)t.push(...bars(R,head(w/2,15.4,-.05,x),.28,.6));else if(i==4)t.push(...bars(R,head(w/2,15.4,-.05,x).slice(6),.28,.6))}
   t.push(...bars(R,ring(0,23.4,3.5,24),.42,.8),...bars(R,ring(-4.9,19.8,1.45,14),.3,.6),...bars(R,ring(4.9,19.8,1.45,14,-.6,2.6),.3,.6));for(let i=0;i<6;i++){const q=i/6*2*PI+.52;t.push(...bars(R,ring(cos(q)*2.15,23.4+sin(q)*2.15,1.02,10),.22,.5))}
   m.piece('tracery','Root',fl(merge(t)),{...STONE,color:'#9aa29b'});
-  shards(R,m,-a,a,4.8,30.4,(x,y)=>abs(x)<hw(y)-.2,(x,y)=>{const d=Math.hypot(x-2.6,y-10.5);return(.2+.62*ss(9,22,y)+.25*ss(-4,-8,x))*ss(4,7.5,d)},.86)}
+  shards(R,m,-a,a,4.8,30.4,(x,y)=>abs(x)<hw(y)-.2,(x,y)=>{const d=Math.hypot(x-2.6,y-10.5);return(.2+.62*ss(9,22,y)+.25*ss(-4,-8,x))*ss(4,7.5,d)},1.05)}
  {const m=start('church_truss',46),R=rng(91);const beam=(a,b,w,d)=>{const L=Math.hypot(b[0]-a[0],b[1]-a[1]);return put(k.rbox(w,L,d,.08),(a[0]+b[0])/2,(a[1]+b[1])/2,0,0,0,Math.atan2(b[1]-a[1],b[0]-a[0])-PI/2)};const g=[];
   for(const s of[-1,1]){g.push(beam([s*11.6,32.8],[s*.1,44.2],.9,1),beam([s*11.6,33.1],[s*6.6,33.1],.9,1.1),beam([s*6.7,33],[s*6.7,38],.8,.9),beam([s*11.2,28.6],[s*11.2,33],.7,.9));const p=[];for(let i=0;i<=6;i++){const q=i/6*PI/2;p.push([s*(11-4.4*(1-cos(q))),28.8+4*sin(q)])}for(let i=1;i<7;i++)g.push(beam(p[i-1],p[i],.55,.7));const r=[];for(let i=0;i<=6;i++){const q=i/6*PI/2;r.push([s*(6.6*cos(q)),33.4+6*sin(q)])}for(let i=1;i<7;i++)g.push(beam(r[i-1],r[i],.55,.7));g.push(put(ball(.55,.7,.55,8,6),s*6.7,32.2,0))}
   g.push(beam([-5,39.4],[5,39.4],.8,.9),beam([0,39.4],[0,44],.7,.7));m.piece('wood','Root',shade(merge(g),(x,y,z)=>.7+.3*noise(x,y*.6,z*2)),{color:'#4a4038',slot:'wood',mat:'Wood',shape:'Block'})}
@@ -83,4 +84,13 @@ export default k=>{const{T,V,rng,merge,put,shade,lerp,ss,sin,cos,PI,min,max,abs,
   m.piece('pipes','Root',shade(merge(p),(x,y,z)=>.62+.38*noise(x*3,y*.5,z)+.1),{color:'#8c918c',slot:'pipe',mat:'Metal',shape:'Block',refl:.06});m.piece('mouths','Root',merge(gl),{color:'#15181a',mat:'Slate',shape:'Block',shadow:false});
   const keys=[];for(let r=0;r<2;r++)for(let i=0;i<18;i++)if(R()>.12)keys.push(put(k.rbox(.17,.1,.6,.02),-1.6+i*.19,2.42+r*.32,-3+r*.5,R()<.15?.12:0));m.piece('keys','Root',merge(keys),{color:'#cfc8ae',mat:'SmoothPlastic',shape:'Block',shadow:false})}
  {const m=start('church_buttress',15),R=rng(101);const g=[];for(const[y0,y1,d]of[[-5,4,4.4],[4,10,3.2],[10,14,2]]){let y=y0;while(y<y1-.1){const h=min(1.4,y1-y);g.push(fl(put(block(R,2.3,h-.06,d),R.r(-.05,.05),y+h/2,d/2)));y+=h}g.push(fl(put(block(R,2.6,.35,1.8,.05),0,y1+.35,d-.75,.75)))}m.piece('stone','Root',tide(merge(g)),STONE)}
+ // a dry stone: worn flags on two courses of ashlar. Origin = middle of the TOP. moss where nobody kneels
+ const plinth=(name,seed,w,d,nx,nz)=>{const R=rng(seed),m=start(name,.3),g=[tone(put(k.rbox(w-.8,2.9,d-.8,.05),0,-1.62,0),.3)];
+  for(let row=0;row<2;row++)for(const[L,D,sw]of[[w,d,0],[d,w,1]])for(const s of[-1,1]){const n=max(2,Math.round(L/(w>9?3.4:2.3)));let x=-L/2;for(let i=0;i<n;i++){const bw=i==n-1?L/2-x:L/n*R.r(.75,1.25);const q=k.rbox(bw-.09,1.02,.9,.13);const b=deform(q.index?q.toNonIndexed():q,(X,Y,Z)=>[X+.07*noise(X*2+x,Y*2,Z*2+seed),Y+.05*noise(X*2,Y*2+x,Z),Z+.09*noise(X*2,Y*2,Z*2+x)]);const f=lerp(.42,.8,row)*R.r(.8,1);const at=[x+bw/2,-2.05+row*1.08,s*(D/2-.42)+R.r(-.07,.07)];g.push(tone(sw?put(b,at[2],at[1],at[0],0,PI/2+R.r(-.03,.03)):put(b,...at,0,R.r(-.03,.03)),f));x+=bw}}
+  const P=[];for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){const e=i%nx&&1,f=j%nz&&1;P.push([-w/2+w*i/nx+R.r(-.24,.24)*(e?w/nx:.35),-d/2+d*j/nz+R.r(-.24,.24)*(f?d/nz:.35)])}
+  const M=[];for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,q=[P[a],P[a+1],P[a+nx+2],P[a+nx+1]],X=q.reduce((t,v)=>t+v[0],0)/4,Z=q.reduce((t,v)=>t+v[1],0)/4;const n=[];q.forEach((v,t)=>{const o=q[(t+1)%4],pv=q[(t+3)%4],c=R.r(.08,.24);n.push([lerp(v[0],pv[0],c)-X,lerp(v[1],pv[1],c)-Z],[v[0]-X+(X-v[0])*.05,v[1]-Z+(Z-v[1])*.05],[lerp(v[0],o[0],c)-X,lerp(v[1],o[1],c)-Z])});const G=k.extrude(n.map(v=>[v[0]*.955,v[1]*.955]),.36,.07);const mid=1-min(1,Math.hypot(X/(w/2),Z/(d/2)));
+   g.push(shade(put(G,X,-.27+R.r(-.05,.05)-.05*mid,Z,PI/2+R.r(-.018,.018),R.r(-.018,.018)),(x,y,z,nx_,ny)=>(ny>.8?1:.6)*lerp(.62,1,.5+.5*noise(x*.6,z*.6,seed))*lerp(.78,1,ss(0,.5,min(w/2-abs(x),d/2-abs(z))/1.2))));if(R()<.55){const v=q[R()*4|0],o=q[R()*4|0],t=R.r(.1,.4);M.push(put(k.ball(R.r(.1,.2),.07,R.r(.3,.8),6,3),lerp(v[0],o[0],t),-.05,lerp(v[1],o[1],t),0,Math.atan2(o[0]-v[0],o[1]-v[1])))}}
+  for(let i=0;i<8;i++){const s=R()<.5?-1:1,e=R()<.5;M.push(put(k.ball(R.r(.5,1.1),R.r(.18,.4),.22,7,5),e?R.r(-.45,.45)*w:s*w*.5,R.r(-1.1,-.3),e?s*d*.5:R.r(-.45,.45)*d,0,e?0:PI/2))}
+  m.piece('stone','Root',merge(g),{...STONE,color:'#6a726b'});m.piece('moss','Root',merge(M),{color:'#33402b',slot:'weed',mat:'Grass',shape:'Block',shadow:false})};
+ plinth('church_stone',111,6.5,6,3,3);plinth('church_stone_b',117,6,7,2,3);plinth('church_altar',123,20,14,5,4);
  return out}

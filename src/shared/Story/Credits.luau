@@ -31,7 +31,7 @@ Credits.list = {
 	{ kind = "name", text = "Marcus Thole", sub = "Thole's Under the Bridge. Made left-handed wands for a left-handed town." },
 	{ kind = "name", text = "Wilhelmina Wick", sub = "A. Wick, Wands. Ambrose's sister. She did the carving. He has never said so." },
 	{ kind = "gap", text = "" },
-	{ kind = "line", text = "One odd thing is a person." },
+	{ kind = "line", text = "Everybody is odd." },
 	{ kind = "line", text = "No goose was returned during the making of this game." },
 	{ kind = "line", text = "Leave a lamp on." },
 } :: { any }

@@ -55,20 +55,19 @@ for i = 1, N do
 	end
 	if c.greeting == "" or c.wantLine == "" then bad("no greeting or want line", c.cover) end
 	if c.guilty then
-		if truth < 2 or truth > 4 then bad("guilty clue count " .. truth, c.id) end
-		if reach < 1 then bad("guilty but nothing reachable", c.id) end
-		if reach < 2 then bad("guilty with under 2 reachable clues", c.id) end
-		local most = 0
-		for _, n in signs do most = math.max(most, n) end
-		if most < 2 then bad("guilty clues do not agree on a sign", `ch{ch}`) end
+		if truth < 1 or truth > 3 then bad("guilty fails " .. truth .. " tests", c.id) end
+		local before = 0
+		for _, e in c.clues do if e.truth and open[e.channel] and e.channel ~= "wandtest" then before += 1 end end
+		if before < 1 then bad("guilty, but no failed test can be found before the sale", c.id) end
+		if #c.clues - truth > 1 then bad("guilty with more than one harmless oddity", c.id) end
 		cluesByCh[ch] = (cluesByCh[ch] or 0) + #c.clues
 		guiltyN[ch] = (guiltyN[ch] or 0) + 1
-		for _, e in c.clues do
+		for _, e in c.clues do if not e.truth then continue end
 			strengthSum[ch] = (strengthSum[ch] or 0) + e.strength
 			strengthN[ch] = (strengthN[ch] or 0) + 1
 		end
 	else
-		if #c.clues > 1 then bad("innocent with " .. #c.clues, c.id) end
+		if #c.clues > 2 then bad("innocent with " .. #c.clues, c.id) end
 		if truth > 0 then bad("innocent with a true clue", c.id) end
 		if c.catHiss and #c.clues > 0 then bad("innocent with two oddities (cat)", c.id) end
 		oddByCh[ch] = oddByCh[ch] or { 0, 0 }

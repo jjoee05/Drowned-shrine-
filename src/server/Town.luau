@@ -99,7 +99,7 @@ local function cat()
 			local inside = State.data.stage >= 3 and State.data.upgrades.cat_basket
 			for _, n in if inside then { "Queue2", "Bench", "AmbroseSpot", "Till", "Door" } else { "QueueEnd", "PipSpot", "BrackSpot", "TansySpot", "QueueStart" } do table.insert(spots, Cast.spot(n)) end
 			local to = spots[math.max(1, math.ceil(rng() * #spots))].Position + Vector3.new((rng() - 0.5) * 4, 0, (rng() - 0.5) * 2)
-			local corner = if State.data.odd and (State.data.odd.on or {}).S8 then Maps.marker("CatCorner", Cast.shop()) else nil -- ShopOdds: he sees somebody there
+			local corner = nil
 			if corner then to = corner.Position + Vector3.new(4, 0, -3) end
 			Actor.anim(a, "walk")
 			for _, target in Cast.path(to, a.Position) do

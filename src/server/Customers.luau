@@ -151,7 +151,7 @@ local function ask(s, a)
 	if not q or s.answers[q.id] then return end
 	Economy.stat(a.player, "questions", 1)
 	s.answers[q.id] = q.answer
-	annoy(s, 0.05)
+	annoy(s, 0.07)
 	speak(s, q.answer, nil, "talk")
 	show(s)
 	task.wait(math.min(2.2, 0.6 + #q.answer * 0.02))
@@ -196,7 +196,7 @@ local function recap(s, outcome: string)
 end
 local function history(s, outcome, wand, price)
 	local truth = if s.case.guilty then "hushed" else "honest"
-	Economy.record({ day = D.day, name = s.case.name, look = nil, wand = wand and wand.name, tier = wand and wand.tier, price = price, outcome = outcome, truth = if outcome == "arrested" or outcome == "accused" then truth else nil }, truth)
+	Economy.record({ day = D.day, name = s.case.name, look = s.case.look, wand = wand and wand.name, tier = wand and wand.tier, price = price, outcome = outcome, truth = if outcome == "arrested" or outcome == "accused" then truth else nil }, truth)
 	recap(s, outcome)
 end
 local function sell(s, wand, price, m, player)
@@ -420,7 +420,7 @@ local function goal(s)
 	elseif D.day == 1 then
 		Cast.goal("tut_offer", v, "Offer {first} the wand that suits the job")
 	else
-		Cast.goal(if D.stage == 1 then "day" else "day_hushed", v, if D.stage == 1 then "Serve the queue" else "Serve the queue. Two odd things make a pattern")
+		Cast.goal(if D.stage == 1 then "day" else "day_hushed", v, if D.stage == 1 then "Serve the queue" else "Serve the queue. Odd is allowed. One failed test is not")
 	end
 end
 local function serve(e)
@@ -444,6 +444,7 @@ local function serve(e)
 	-- things one notices without doing anything
 	local notice = {}
 	for _, cl in c.clues do if cl.channel == "look" then table.insert(notice, { at = 3 + rng() * 4, fn = function() find(s, cl, nil) end }) end end
+	if c.flinch then table.insert(notice, { at = 11 + rng() * 9, fn = function() if s.stage == "talking" then speak(s, c.flinch, nil, "nervous") end end }) end -- where they would rather you did not look
 	if c.catHiss then
 		table.insert(notice, { at = 2, fn = function()
 			Net.all("Sound", "cat_hiss", e.actor.Position)
@@ -715,7 +716,6 @@ function Customers.clear()
 	cur = nil
 	State.patch({ customer = State.NIL, customersLeft = 0 })
 end
-function Customers.nudge(n: number) if cur then annoy(cur, n) show(cur) end end -- somebody wasted chalk in front of the customer (ShopOdds)
 function Customers.current(): any return cur end -- tests and other server modules only: holds the truth
 function Customers.plan(cases: { any })
 	Customers.today = cases

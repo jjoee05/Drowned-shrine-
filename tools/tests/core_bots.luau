@@ -6,6 +6,7 @@ local Items = require("../../src/shared/Items")
 local WandMath = require("../../src/shared/WandMath")
 local Balance = require("../../src/shared/Balance")
 local Wants = require("../../src/shared/Story/Wants")
+local Clues = require("../../src/shared/Story/Clues")
 local Bots = {}
 local byText = {}
 for _, w in Wants.list do byText[w.text] = w end
@@ -164,9 +165,14 @@ function Bots.add(w, team, name, o)
 		end
 		if not still() then return end
 		task.wait(1)
-		local n = 0
-		for _ in team.clues[id] or {} do n += 1 end
-		if n >= 2 then
+		local n = 0 -- failed tests: the bot reads the result and compares it with the harmless wording; a tired one misreads now and then
+		for cid, v in team.clues[id] or {} do
+			local cl = Clues.byId[cid]
+			local false_ = cl and string.sub(v.text, 1, 14) == string.sub(cl.text, 1, 14) and string.sub(cl.text, 1, 14) ~= string.sub(cl.odd, 1, 14)
+			if cl and string.sub(cl.text, 1, 14) == string.sub(cl.odd, 1, 14) then false_ = #v.text >= 0 and string.find(v.text, string.sub(cl.odd, -10), 1, true) == nil end
+			if false_ then n += 1 end
+		end
+		if n >= 1 then
 			team.right += 1
 			send(if rnd() < 0.7 then "CallGuards" else "Refuse")
 			task.wait(3)

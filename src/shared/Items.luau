@@ -122,11 +122,11 @@ Items.stages = {
 }
 -- examination tools: opened by shop stage
 Items.tools = {
-	{ id = "papers", name = "Ask for papers", stage = 2, prop = "ledger", patience = 0.06, desc = "Name, trade, address, seal and signature." },
-	{ id = "lens", name = "Revealing lens", stage = 3, prop = "mirror_tool", patience = 0.12, desc = "Shows what the light is being polite about." },
-	{ id = "candle", name = "Truth candle", stage = 4, prop = "truth_candle", patience = 0.12, desc = "Burns oddly near a lie. Also near draughts." },
-	{ id = "records", name = "Records book", stage = 4, prop = "records_book", patience = 0.04, desc = "Everyone who ever bought a wand on this lane." },
-	{ id = "bell", name = "Silver bell", stage = 5, prop = "silver_bell", patience = 0.12, desc = "Its note goes sour around the Hushed. And around dentists." },
+	{ id = "papers", name = "Ask for papers", stage = 2, prop = "ledger", patience = 0.10, desc = "Name, trade, address, seal and signature." },
+	{ id = "lens", name = "Revealing lens", stage = 3, prop = "mirror_tool", patience = 0.18, desc = "Shows what the light is being polite about." },
+	{ id = "candle", name = "Truth candle", stage = 4, prop = "truth_candle", patience = 0.18, desc = "Burns oddly near a lie. Also near draughts." },
+	{ id = "records", name = "Records book", stage = 4, prop = "records_book", patience = 0.11, desc = "Everyone who ever bought a wand on this lane." },
+	{ id = "bell", name = "Silver bell", stage = 5, prop = "silver_bell", patience = 0.18, desc = "Its note goes sour around the Hushed. And around dentists." },
 }
 function Items.toolsFor(stage: number): { string }
 	local r = {}

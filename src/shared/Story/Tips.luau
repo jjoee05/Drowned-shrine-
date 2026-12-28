@@ -3,8 +3,8 @@
 local Util = require("./Util")
 local Tips = {}
 Tips.list = {
-	"One odd thing is a person. Two odd things is a pattern.",
-	"Two odd things that don't agree are just an odd person having a bad day.",
+	"Everybody is odd. Only the Hushed fail a test, and one is enough.",
+	"Read the result, not the customer. Smoky breath after a steep hill is a steep hill.",
 	"Ask where they're from. Then read where they're from.",
 	"A nervous answer is usually an honest one. Liars have practised.",
 	"Offer people tea. Watch what they do about it.",

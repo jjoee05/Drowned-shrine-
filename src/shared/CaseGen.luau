@@ -2,8 +2,10 @@
 -- Makes one customer: who they are, what they want, what they answer, and what is odd about them. Pure. Owner: core.
 -- case = {id, name, first, kind, special?, guilty, cover, sign?, want={id,text,aff,temper,minGrade,budgetMul,lines,thanks}, wantLine, greeting, budget, look (table), vars,
 --   papers, honestPapers, questions={{id,text,answer,clue?=index}}, clues={{id,channel,sign,strength,text,why,private,tells?,question?,truth=bool}}, tells={names visible at once}}
--- A Hushed customer: 2..4 clues with truth=true, at least two of them share a sign, at least two can be found with what the shop owns.
--- An innocent: at most one clue, truth=false, worded as something with a harmless reason.
+-- THE RULE (Jamie, 28 Dec): a customer who fails any ONE test is a dark wizard. A failed test is a clue with truth=true.
+-- A Hushed customer fails 1 to 3 tests (fewer in later chapters), all on tests the shop owns, at least one before the sale. May also have one harmless oddity.
+-- An innocent passes everything: up to two clues with truth=false, which sound odd and have a harmless reason.
+-- case.flinch = something they say when they would rather not be tested: it points at the test a Hushed fails, but the shy say such things too.
 local Balance = require("./Balance")
 local Items = require("./Items")
 local Util = require("./Story/Util")
@@ -90,50 +92,65 @@ local function forgeryOk(c, chapter)
 	local f = c.forgery and Papers.forgeries[c.forgery]
 	return f ~= nil and (f.chapter or 1) <= chapter
 end
--- clues for a Hushed customer: distinct channels, two or more with the same sign
+-- the tests a Hushed customer FAILS. Jamie's rule: any ONE failed test is a dark wizard. row.clues says how many they fail: several in the early shops, one in the last.
+-- Always on different tests, always at least one that can be found before a wand changes hands. The paper's sign (wantSign) is favoured for the first.
 local function guiltyClues(rng, chapter, stage, cover, wantSign, story, person, look, recent)
 	local row = Balance.stage[math.clamp(chapter, 1, 6)]
 	local open = CaseGen.channels(stage)
 	local canSlip = #slipQuestions(cover, stage, person) > 0
-	local pool, bySign = {}, {}
+	local need = math.max(2, chapter)
+	local early, hinted, late = {}, {}, {} -- before the sale / those of the paper's sign / only at the test flick
 	for _, c in Clues.list do
-		local need = math.max(2, chapter)
 		if open[c.channel] and (c.chapter or 1) <= need and forgeryOk(c, need) and (not c.slip or canSlip) and fits(c, person, look, cover, true) and (c.strength >= row.strength[1] and c.strength <= row.strength[2] or story) then
-			table.insert(pool, c)
-			bySign[c.sign] = bySign[c.sign] or { list = {}, ch = {}, n = 0 }
-			local b = bySign[c.sign]
-			table.insert(b.list, c)
-			if c.channel ~= "wandtest" and not b.ch[c.channel] then -- the wand test comes too late to be one of the two that matter
-				b.ch[c.channel] = true
-				b.n += 1
+			if c.channel == "wandtest" then table.insert(late, c) else
+				table.insert(early, c)
+				if c.sign == wantSign then table.insert(hinted, c) end
 			end
 		end
 	end
-	local signs = {}
-	for s, b in bySign do if b.n >= 2 then table.insert(signs, s) end end
-	table.sort(signs)
-	local sign = nil
-	if wantSign and table.find(signs, wantSign) and num(rng) < 0.6 then sign = wantSign elseif #signs > 0 then sign = pick(rng, signs) end
 	local n = if story then 6 else int(rng, row.clues[1], row.clues[2])
 	local out, used = {}, {}
-	local function take(list, max, allowTest)
+	local function take(list, max)
 		for _, c in fresh(rng, list, recent) do
 			if #out >= max then return end
-			if not used[c.channel] and (allowTest or c.channel ~= "wandtest") then
+			if not used[c.channel] then
 				used[c.channel] = true
 				table.insert(out, c)
 			end
 		end
 	end
-	if sign then
-		take(bySign[sign].list, 2, false)
-		-- mostly the same sign, sometimes a stray
-		if num(rng) < 0.7 then take(bySign[sign].list, n, true) end
-	end
-	take(pool, math.max(2, n), #out >= 2)
-	take(pool, math.max(2, n), true)
-	return out, sign
+	if #hinted > 0 and num(rng) < 0.6 then take(hinted, 1) end
+	take(early, math.max(1, n - (if n > 1 and num(rng) < 0.3 then 1 else 0)))
+	take(late, n)
+	take(early, n)
+	return out, out[1] and out[1].sign
 end
+-- results that only SOUND wrong: the harmless wording of a clue, on tests that are passed. Honest people have them, and so do the Hushed, so a strange remark is never the answer by itself: what it says is.
+local function passes(rng, chapter, stage, cover, person, look, recent, n, used)
+	local open, list, out = CaseGen.channels(stage), {}, {}
+	for _, c in Clues.list do
+		if open[c.channel] and not used[c.channel] and c.odd and c.odd ~= "" and (c.chapter or 1) <= math.max(2, chapter) and fits(c, person, look, cover, false) then table.insert(list, c) end
+	end
+	for _, c in fresh(rng, list, recent) do
+		if #out >= n then break end
+		if not used[c.channel] then
+			used[c.channel] = true
+			table.insert(out, c)
+		end
+	end
+	return out
+end
+-- somebody would rather you did not do that. Mostly the Hushed, about the very test they fail; now and then an honest person who is only shy. It says where to look, never what is there.
+local FLINCH = {
+	look = { "Is there something on my face?", "You needn't stare. I'm only standing here.", "Would you mind looking at the wands instead?" },
+	talk = { "I didn't know there would be questions.", "Do you ask everybody all this?", "Let's not talk about me. Let's talk about wands." },
+	papers = { "You won't need my papers, surely. For a wand?", "They're in the other coat. No, they're here. Do you have to?", "The last shop didn't ask for papers." },
+	lens = { "What's that glass for?", "Is that a lens? Put it down, would you. It's rude.", "I don't care to be looked at through things." },
+	candle = { "Must there be a candle? It's broad daylight.", "I'd stand further off, but there's the candle.", "Somebody ought to snuff that candle. It's a waste of wax." },
+	records = { "There's no need to look me up.", "You keep a book? Of everybody?", "I shouldn't be in the book. I'd remember." },
+	bell = { "Is that bell silver? Leave it where it is.", "I've a headache. No bells, thank you.", "Don't ring that on my account." },
+}
+local HONEST_FLINCH = { "I'm not good with shops.", "Sorry. I always look guilty. My mother says so." }
 -- the shape a customer hopes for, out of those the shop knows. nil = none. known = {[patternId]=day}
 function CaseGen.wish(rng, guilty: boolean, known: any): string?
 	if num(rng) >= Balance.wish.share then return nil end
@@ -194,19 +211,33 @@ function CaseGen.new(rng, chapter: number, day: number, stage: number, storyId: 
 	local chosen = {}
 	if guilty then
 		chosen, case.sign = guiltyClues(rng, chapter, stage, cover, opts.sign, storyId == "hollow", person, case.look, opts.recent)
-	elseif not storyId and num(rng) < (if opts.odd ~= nil then opts.odd else row.odd) then
-		local open, list = CaseGen.channels(stage), {}
-		for _, c in Clues.list do
-			if open[c.channel] and c.odd and c.odd ~= "" and (c.chapter or 1) <= math.max(2, chapter) and fits(c, person, case.look, cover, false) then table.insert(list, c) end
+	end
+	local fails = {}
+	for _, c in chosen do fails[c] = true end
+	if not storyId then
+		local odd, k = if opts.odd ~= nil then opts.odd else row.odd, 0
+		for _ = 1, if guilty then 1 else 2 do if num(rng) < odd then k += 1 end end
+		local used = {}
+		for _, c in chosen do used[c.channel] = true end
+		if guilty then used.talk = true end -- one voice, one story: a lie and a harmless muddle would be read as the same thing
+		for _, c in passes(rng, chapter, stage, cover, person, case.look, opts.recent, k, used) do table.insert(chosen, c) end
+		if num(rng) < (if guilty then row.flinch else 0.16) then
+			local tests = {}
+			for ch in FLINCH do if CaseGen.channels(stage)[ch] and (not guilty or used[ch]) then table.insert(tests, ch) end end
+			if guilty then
+				tests = {}
+				for c in fails do if FLINCH[c.channel] then table.insert(tests, c.channel) end end
+			end
+			table.sort(tests)
+			if #tests > 0 then case.flinch = if not guilty and num(rng) < 0.35 then pick(rng, HONEST_FLINCH) else pick(rng, FLINCH[pick(rng, tests)]) end
 		end
-		if #list > 0 then chosen = { fresh(rng, list, opts.recent)[1] } end
 	end
 	-- questions ----------------------------------------------------------------------------------------------
 	local slipQ, slip = nil, nil
 	local noAge = false -- a lie about years needs an age on the papers to be caught by
-	for _, c in chosen do if c.forgery == "no_age" then noAge = true end end
+	for _, c in chosen do if fails[c] and c.forgery == "no_age" then noAge = true end end
 	for _, c in chosen do
-		if c.slip and guilty then
+		if c.slip and fails[c] then
 			local list = {}
 			for _, x in slipQuestions(cover, stage, person) do if not (noAge and x.slips[1].against == "papers:age") then table.insert(list, x) end end
 			local s = pick(rng, list)
@@ -222,17 +253,18 @@ function CaseGen.new(rng, chapter: number, day: number, stage: number, storyId: 
 		table.insert(case.questions, { id = q.id, text = fill(q.text, person.vars), answer = fill(a, person.vars) })
 	end
 	for _, c in chosen do
-		local e = { id = c.id, channel = c.channel, sign = c.sign, strength = c.strength, truth = guilty, private = c.private == true or num(rng) < row.private,
-			text = fill(if guilty then c.text else c.odd, person.vars), why = fill((if guilty then c.why else c.oddWhy) or "", person.vars), tells = nil :: string?, question = nil :: string? }
-		if c.tells and (guilty or c.oddTells or SHARED_TELLS[c.tells]) then
+		local bad = fails[c] == true
+		local e = { id = c.id, channel = c.channel, sign = c.sign, strength = c.strength, truth = bad, private = c.private == true or num(rng) < row.private,
+			text = fill(if bad then c.text else c.odd, person.vars), why = fill((if bad then c.why else c.oddWhy) or "", person.vars), tells = nil :: string?, question = nil :: string? }
+		if c.tells and (bad or c.oddTells or SHARED_TELLS[c.tells]) then
 			e.tells = c.tells
 			if c.channel == "look" then table.insert(case.tells, c.tells) end
 		end
-		if c.channel == "papers" and guilty then case.papers = Papers.forge(rng, person, c.forgery, day) end
+		if c.channel == "papers" and bad then case.papers = Papers.forge(rng, person, c.forgery, day) end
 		if c.channel == "talk" then
 			local at = if slipQ then nil else case.questions[int(rng, 1, #case.questions)].id
 			e.question = if slipQ and c.slip then slipQ.id else at or case.questions[1].id
-			if slip and c.slip then e.why = fill(slip.why or c.why or "", person.vars) end
+			if slip and c.slip and bad then e.why = fill(slip.why or c.why or "", person.vars) end
 		end
 		table.insert(case.clues, e)
 	end

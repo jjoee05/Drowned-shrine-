@@ -70,7 +70,7 @@ Certificate.remarks = {
 	{ id = "r4_1", chapter = 4, text = "A window is a fine thing. It works in both directions." },
 	{ id = "r4_2", chapter = 4, needs = "core", text = "A {core}. I should count it twice, if I were you. I should like to be told it is still there." },
 	{ id = "r4_3", chapter = 4, needs = "caught", text = "That one had practised. It is a great deal of work, being nobody in particular." },
-	{ id = "r4_4", chapter = 4, needs = "missed", text = "Two things did not agree about that customer, and you let them not agree. It will come back. They do." },
+	{ id = "r4_4", chapter = 4, needs = "missed", text = "That customer failed a test in front of you, and you sold to them. It will come back. They do." },
 	{ id = "r4_5", chapter = 4, needs = "accused", text = "You had one clue, and you were frightened, and you called it two. I have done it myself." },
 	{ id = "r4_6", chapter = 4, text = "You have started looking at my hands. They are quite clean." },
 	{ id = "r4_7", chapter = 4, text = "The page is burnt, but the page beneath it has kept the dent of the pen. I would not trouble to look." },
