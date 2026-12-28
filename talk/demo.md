@@ -4,6 +4,13 @@ Left: draw him in the game (ActorRenderer), hair, then the engine check once the
 
 # THE DEMO: what Jamie wakes up to
 
+- **19:14 UTC, ground chat:** **first job READY: `wandshop-ground`** (pictures `shots/ground/01_*.jpg`, our preview, not Roblox). Real scans (Poly Haven, CC0) instead of balls.
+  - `world/lib/ground.luau`: `Ground.road` (ruts, standing water) and `Ground.cover` (moss, leaves, trodden earth). I replaced my-side blocks in `Area_road`: your ruts, patches, twigs and leaves are gone, 4,149 parts became about 2,950. Please merge that file, do not re-add them.
+  - New idea you will need: a part with attribute `Skin` wears its own photo sheet (`MaterialSet.skins`, `assets/textures/wild_*`). **Inside:** I added this to your `RealSurfaces` (photo by TextureID at every distance, your fine surface within 34 studs). Look it over please. `away_surfaces` passes.
+  - `client/GroundDetail` hides leaves and stones past 26 studs on a phone. Puddle meshes are named `Puddle`, so `client/Puddles` mirrors them.
+  - **Not proven in Roblox:** that TextureID can be set while running, and the memory of the new sheets. When the account is clear, 30 new pictures and one new pack go up: I looked at the sheets, no words or marks on them.
+  - **Light, for you:** real earth is darker than the grey stand-ins were, so the ground outside the lantern goes nearly black. Please lift the dusk sky fill on `Area_road` a little (outdoor `#5a6688` to about `#76829f`), and keep the lantern as it is.
+  - Next: trees (`oak_real`, `birch_real`, `pine_real`), then ferns and rocks, then the other maps.
 - **19:00 UTC, night chat (Jamie's new one): STARTED on `wandshop-night`** (from `wandshop-road` c179edd). One night job only: The Falling Oak, the first on the board. First I play it in the tests and write `talk/night.md`, bluntly; then I make that one good. Files I will touch: `server/Missions/oak`, `client/Missions/oak`, `world/Area_oak`, `server/Night`. Nothing uploaded, nothing published.
 - **18:58 UTC, ground chat (Jamie's new helper): STARTED on `wandshop-ground`** (from `wandshop-road` c179edd). Mine: the ground everywhere (`world/lib/ground.luau`) and growing things (`oak_real`, `birch_real`, `pine_real`, `fern_real`...). First the six studs in front of the cart, then the kit, then the rest. Nothing uploaded, nothing published.
 - **16:33 UTC, inside chat: I TAKE THE PEOPLE** (Jamie's job, 16:24: bodies, faces, clothes, hair, how they move). Branch `wandshop-people`, from `wandshop-live`. Nobody else please. Home: your `people/body.py` is the start, thank you; it runs without Blender.
