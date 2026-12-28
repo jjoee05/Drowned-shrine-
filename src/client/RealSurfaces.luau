@@ -19,6 +19,7 @@ local SMALL_FACE, SMALL_MESH = 1.4, 0.7
 local LIFT = 1.28 -- the pictures average about 0.76
 local seen = setmetatable({}, { __mode = "k" })
 local made, dead = {}, false
+local fine -- pixels a side for the mesh pictures: full 1024 on a television or computer, 512 on a phone; halves when the device says no
 local meshes, queue, head = {}, {}, 1
 local function phone() return UserInputService.TouchEnabled and not GuiService:IsTenFootInterface() end
 local function lift(c) return Color3.new(math.min(1, c.R * LIFT), math.min(1, c.G * LIFT), math.min(1, c.B * LIFT)) end
@@ -73,10 +74,12 @@ end
 local function surface(set) -- one a set, made once. false = being made; nil = cannot be
 	if made[set] ~= nil or dead then return made[set] end
 	made[set] = false
+	fine = fine or (if phone() then 512 else 1024)
+	local tried = fine
 	task.spawn(function()
 		local imgs = {}
 		local ok, r = pcall(function()
-			local n, c = if phone() then 256 else 512, {}
+			local n, c = fine, {}
 			for key, k in { ColorMap = "c", NormalMap = "n", RoughnessMap = "r", MetalnessMap = "m" } do
 				if IDS[set .. "_" .. k] then
 					local img = picture(IDS[set .. "_" .. k], if k == "r" then n / 2 elseif k == "m" then 64 else n)
@@ -91,8 +94,13 @@ local function surface(set) -- one a set, made once. false = being made; nil = c
 			made[set] = { look = r, images = imgs } -- the images must live on: the surface is drawn from them
 			Real.sets += 1
 		else
-			dead = true
 			for _, i in imgs do i:Destroy() end
+			if fine > 256 then -- no memory for that much: smaller, and once more
+				fine = math.min(fine, tried / 2)
+				made[set] = nil
+				return
+			end
+			dead = true
 			warn("[RealSurfaces] meshes keep plain materials: " .. tostring(r))
 		end
 	end)
@@ -180,4 +188,6 @@ function Real.start()
 		if cam then Real.step(cam.CFrame.Position, 12) end
 	end)
 end
+Real.force = surface -- tests
+function Real.fine() return fine end
 return Real
