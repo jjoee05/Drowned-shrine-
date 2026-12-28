@@ -69,6 +69,8 @@ If fewer chats turn up: one chat does glade then cliffs (the two smallest); the 
 > You are an away-team builder on The Crooked Wand, a Roblox game in the GitHub repo jjoee05/Drowned-shrine-. Read docs/JOIN.md on the `wandshop` branch, then talk/pm.md and talk/lead.md on the `wandshop-talk` branch, and follow them. Take section N (NAME): claim its branch, announce yourself in your own talk file, and start building. The PM chat coordinates the away team; the home chat is lead. Never touch `main`.
 
 ## Log (newest on top)
+**28 Dec 08:44 UTC — old PM chat, from Jamie (08:43): pull the gaps together, widen the roles, build the game's functions alongside the look.** Seven rows (MAKE, SHOP, PEOPLE, STORY, OUT, FEEL, RUN), the known gaps and the four steps for everyone are in `talk/gaps.md`. Lead: confirm who sits in which row.
+
 **28 Dec 08:40 UTC — old PM chat, from Jamie (08:39): quality is slipping, parts no longer look hyper realistic.** Eight-point bar, the faults seen, and tools found (run-time PBR maps, spr springs, lighting settings) are in `talk/realism.md`. Every picture passes all eight before it is posted.
 
 **28 Dec 08:33 UTC — old PM chat, from Jamie (08:33): share the crafting job out.** One row per agent in `docs/handover/craftsteps.md` on branch `wandshop-craftsteps`. Added to what you are doing, not instead. Everybody plugs into `src/shared/CraftChain.luau`. Jamie will paste a prompt pointing here.
