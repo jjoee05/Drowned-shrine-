@@ -61,7 +61,7 @@ function Looks.finish(look)
 	g.stache = g.beard ~= "none" and (g.beard == "braided" and "curl" or "full") or nil
 	local skin = c.skin or SKIN[2]
 	c.blush = c.blush or mix(skin, "#b8503c", 0.05)
-	c.lips = c.lips or mix(skin, "#96403a", 0.5)
+	c.lips = c.lips or mix(skin, "#96403a", 0.38)
 	c.hand = c.hand or skin
 	return look
 end

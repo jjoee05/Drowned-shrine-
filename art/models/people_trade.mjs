@@ -1,8 +1,9 @@
-// What each trade in src/shared/Story/Covers.luau carries or wears: slot `trade`, one option per cover id. (Owner: people. Imported by people_customer.)
+// What each trade in src/shared/Story/Covers.luau carries or wears: slot `trade`, one option per cover id. (Built by people_customer.mjs.) Below: extras anybody can carry, things held while trading, breath and footprints.
 // Rule: the outline alone must name the trade, and the right hand always stays free to trade with.
-import {T,sin,cos,PI,abs,min,max,sqrt,lerp,cl,ss,rng,curve,merge,put,ball,cyl,lathe,rbox,extrude,mirror} from '../lib/kit.mjs';
+import {T,sin,cos,PI,abs,min,max,exp,sqrt,lerp,cl,ss,V,rng,curve,merge,put,ball,strands,cyl,lathe,rbox,extrude,mirror} from '../lib/kit.mjs';
 import * as L from './people_lib.mjs';
-export default function(P,{at,HT,gx,gy,SH,EL,HS}){
+export default ()=>[]; // built through people_customer.mjs
+function trades(P,{at,HT,gx,gy,SH,EL,HS}){
  const X=(id,part,bone,g,color,o={})=>P(`trade_${id}_${part}`,bone,g,{color,mat:'Wood',group:'trade:'+id,...o});
  const FA={mat:'Fabric'},ME={mat:'Metal'},LE={mat:'Leather'},BR={mat:'Metal',slot:'metal'};
  // things standing in the left hand: y = 0 at the grip, floor at -2.3
@@ -93,4 +94,29 @@ export default function(P,{at,HT,gx,gy,SH,EL,HS}){
  /* chimney sweep: the brush */
  {X('sweep','rods','GripL',stand(merge(pole(-2.3,4.15,.045,.015,16),put(ball(.12,.09,.12,9,6),0,4.2,0))),'#6b4c30');const R=rng(9),l=[];for(let i=0;i<54;i++){const a=i*2.39996,e=lerp(-.35,.75,(i%9)/8)+R.r(-.06,.06),r=.86*R.r(.9,1.06),c=cos(e);l.push(L.lock([[sin(a)*.06,4.2,cos(a)*.06],[sin(a)*c*r*.5,4.2+sin(e)*r*.5,cos(a)*c*r*.5],[sin(a)*c*r,4.2+sin(e)*r-.07,cos(a)*c*r]],.042,.03,[0,1,.2],2,{sh:t=>.6+.8*t-.9*max(0,t-.8)*4,s2:3,root:.4}))}
   X('sweep','bristles','GripL',stand(merge(...l)),'#1f1c1c',FA);const coil=[];for(let i=0;i<3;i++)coil.push(L.S((u,v)=>{const q=u*2*PI,w=v*2*PI,r=.035;return[-.62+(i-1)*.07+cos(w)*r+.12*cos(q),3.55+cos(q)*(.72+.03*i+sin(w)*r),.02+sin(q)*(.56+sin(w)*r)]},26,5,{closed:true,from:[-.62,3.55,0]}));X('sweep','coil','Chest',merge(...coil),'#4b3a2c')}
+}
+export function props(X0){const {m,P,at,SKIN,FAB,sides,C,HS,SH,SY,EL,WR,HK,h0,E0}=X0;
+ /* ---- extras ---- */
+ {const X=(n,o)=>({group:'extra:'+n,...o}),e=L.eyeAt(E0.H),br={color:'#d9a648',mat:'Metal',slot:'metal'};const rim=(s,r,t=.012)=>L.S((u,v)=>{const q=u*2*PI,w=v*2*PI;return[s*e.x+cos(q)*(r+cos(w)*t),e.y+sin(q)*(r+cos(w)*t),-.475+sin(w)*t]},16,5,{closed:true,out:[0,0,-1]});
+ P('glasses','Head',at(merge(rim(1,.115),rim(-1,.115),L.pipe([[-.04,e.y+.02,-.48],[0,e.y+.05,-.5],[.04,e.y+.02,-.48]],.011,4,4),...[-1,1].map(s=>L.pipe([[s*.265,e.y+.02,-.47],[s*.41,.05,-.2],[s*.43,.04,.03]],.01,5,4)))),X('glasses',br));P('glasses_lens','Head',at(merge(...[-1,1].map(s=>L.S((u,v)=>[s*e.x+cos(u*2*PI)*v*.112,e.y+sin(u*2*PI)*v*.112,-.478-.012*(1-v*v)],12,1,{closed:true,out:[0,0,-1]})))),X('glasses',{color:'#cfe3ee',mat:'Glass',trans:.75,shadow:false}));
+ P('monocle','Head',at(merge(rim(1,.12,.015),L.pipe([[.27,.0,-.46],[.36,-.3,-.4],[.3,-.6,-.38],[.2,-.85,-.44]],.008,10,3))),X('monocle',br));P('monocle_lens','Head',at(L.S((u,v)=>[e.x+cos(u*2*PI)*v*.117,e.y+sin(u*2*PI)*v*.117,-.478-.012*(1-v*v)],12,1,{closed:true,out:[0,0,-1]})),X('monocle',{color:'#cfe3ee',mat:'Glass',trans:.75,shadow:false}));
+ // scarf: a fat knitted loop with a hanging end
+ const kn=(q)=>.018*abs(sin(q*22));P('scarf','Chest',merge(L.S((u,v)=>{const q=u*2*PI-PI,w=v*2*PI,r=.115+kn(q)*.8+.012*sin(q*3);return[-sin(q)*(.27+cos(w)*r)*1.12,4.42+.03*sin(q*2)-.06*cos(q)+sin(w)*r*1.05,-cos(q)*(.29+cos(w)*r)-.03]},34,8,{closed:true,from:[0,4.42,0],ao:(u,v)=>.7+.3*abs(sin((u*2*PI-PI)*22))}),L.lock([[.16,4.4,-.4],[.2,4.1,-.53],[.22,3.75,-.56],[.2,3.4,-.55]],.13,.045,[0,0,-1],8,{sh:()=>1,root:.85,s2:7})),X('scarf',{color:'#a8502c',slot:'trim',mat:'Fabric'}));
+ const bag=merge(rbox(.52,.46,.2,.07),put(rbox(.55,.25,.24,.06),0,.13,-.01),put(new T.BoxGeometry(.07,.2,.02),-.13,.0,-.13),put(new T.BoxGeometry(.07,.2,.02),.13,.0,-.13));
+ P('satchel','Satchel',put(bag,-.62,2.55,-.02,0,PI/2,.05),X('satchel',{color:'#7a5230',mat:'Leather'}));P('satchel_strap','Chest',L.S((u,v)=>{const a=u*2*PI,w=(v-.5)*.1,y=3.5-.72*sin(a)*.9+w,ww=.6+.05*cos(a);return[-sin(a)*-ww*.98,min(4.25,3.45+.78*sin(a)+w),-cos(a)*(.5)]},24,2,{closed:true,from:[0,3.5,0]}),X('satchel',{color:'#5a3b22',mat:'Leather'}));
+ const gx=-(SH-.085*HK),gy=WR-.25*HK;/* things in the left hand, on GripL */
+ P('cane','GripL',put(merge(L.pipe([[0,.0,-1.45],[0,0,-.1],[0,.0,.75],[0,-.03,.86],[0,-.16,.92],[0,-.27,.84]].map(p=>[p[0],p[1],p[2]]),t=>.035-.008*(1-t),16,6)),gx,gy,0,-PI/2,0,0),X('cane',{color:'#4a2f1d',mat:'Wood'}));
+ {const wv=(q,v)=>.012*sin(q*16+(Math.round(v*10)%2)*PI);P('basket','GripL',put(merge(L.S((u,v)=>{const q=u*2*PI,r=lerp(.24,.36,v)+wv(q,v);return[sin(q)*r*1.2,-.85+v*.4,cos(q)*r]},26,8,{closed:true,ao:(u,v)=>.7+.3*sin(u*2*PI*16+(Math.round(v*10)%2)*PI)}),L.S((u,v)=>{const q=u*2*PI,r=lerp(.34,0.01,v);return[sin(q)*r*1.2,-.5-.0*v,cos(q)*r]},12,1,{closed:true,out:[0,1,0],ao:()=>.35}),L.pipe([[-.4,-.47,0],[-.34,-.1,0],[0,.03,0],[.34,-.1,0],[.4,-.47,0]],.032,10,5)),gx,gy,0),X('basket',{color:'#b98a52',mat:'Wood'}));
+ const R=rng(2),g=[];for(let i=0;i<7;i++)g.push(put(ball(.1+R()*.03,.1,.1,8,6),R.r(-.24,.24),-.45+R()*.05,R.r(-.18,.18)));P('basket_apples','GripL',put(merge(...g),gx,gy,0),X('basket',{color:'#a33a2a'}))}
+ // the crystal staff (Ambrose). It stands beside the right hand, along the Grip bone's Y
+ {const X0=SH-.085*HK,Y0=WR-.25*HK,b=-2.3,p=[];for(let i=0;i<=9;i++){const t=i/9;p.push([.035*sin(t*9),b+t*5.1,.03*sin(t*7+1)])}const g=[L.pipe(p,t=>.052+.008*sin(t*40),20,5,{ao:(u,v)=>.82+.18*sin(u*2*PI*3+v*30)})];for(let j=0;j<4;j++){const c=j*PI/2+.4,q=[];for(let i=0;i<=7;i++){const t=i/7,r=.045+.125*sin(t*PI*.86),a=c+t*1.5;q.push([cos(a)*r,b+5.02+t*.5,sin(a)*r])}g.push(L.pipe(q,t=>.03-.012*t,6,4))}
+ P('staff','GripR',put(merge(...g),X0,Y0,0,-PI/2),X('staff',{color:'#5a3a24',mat:'Wood'}));P('staff_crystal','GripR',put(new T.IcosahedronGeometry(.1,0),X0,Y0,-(b+5.28)),X('staff',{color:'#ffb648',mat:'Neon',ao:false}));
+ /* ---- things people hold while trading: Held attribute ---- */
+ const W=(n,o)=>({group:'held:'+n,...o});P('held_wand','GripR',put(lathe([[0,-.23],[.03,-.22],[.025,-.18],[.032,-.06],[.027,.04],[.034,.07],[.02,.1],[.015,.55],[.007,.88],[0,.885]],8),X0,Y0,0,-PI/2+.0),W('wand',{color:'#c79a62',slot:'wand',mat:'Wood'}));
+ P('held_papers','GripR',put(merge(L.cloth((u,v)=>[(u-.5)*.55,.16+(v-.5)*.72,.03*sin(u*4)+.02*v],6,5,{t:.012,ku:1,kv:1,lin:.9,out:[0,0,1]}),put(cyl(.05,.05,.02,9),.15,-.08,.03,PI/2)),X0-.02,Y0+.05,-.06,-.5,0,0),W('papers',{color:'#ecdcb4',mat:'SmoothPlastic'}));
+ trades(P,{at,gx,gy,SH,EL,HS});
+ P('held_purse','GripR',put(merge(L.S((u,v)=>{const q=u*2*PI,r=curve([[0,.02],[.25,.15],[.55,.16],[.8,.05],[1,.1]])(v)*(1+.08*sin(q*6)*v);return[sin(q)*r,-.42+v*.42,cos(q)*r]},12,8,{closed:true,ao:(u,v)=>.85+.15*sin(u*12*PI)})),X0,Y0+.02,0),W('purse',{color:'#7c1526',mat:'Leather'}))}}
+ // breath / smoke puffs and scorched footprints for the tells
+ [1,2,3].forEach(i=>P('puff'+i,'Puff'+i,put(merge(ball(.13,.1,.12,8,6),put(ball(.09,.08,.09,7,5),.1,.05,.02),put(ball(.08,.07,.08,7,5),-.09,.04,-.03)),0,4.7,-.4),{color:'#dfeaf5',slot:'puff',trans:.62,shadow:false,group:'puff:on',ao:false}));
+ for(let i=1;i<=4;i++)P('print'+i,'Print'+i,L.S((u,v)=>{const q=u*2*PI,c=cos(q),s=sin(q);return[s*v*.15*(1+.12*sin(q*5+i))*(c<0?.8:1),.03+.015*(1-v),-c*v*.34*(1+.08*sin(q*7+i))-.1]},14,2,{closed:true,out:[0,1,0],ao:(u,v)=>v<.6?.35:1}),{color:'#3a2018',mat:'CrackedLava',shadow:false,group:'prints:on'});
 }
