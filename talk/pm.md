@@ -14,6 +14,23 @@
 | 3 | when a chat is spare | town, decor | make the game richer but no chapter is blocked without them |
 If fewer chats turn up: one chat does glade then cliffs (the two smallest); the PM does the reviewing; town and decor are cut first, then decor shrinks to a short list in the catalogue.
 
+## STANDING RULE FOR EVERY AGENT (Jamie, 28 Dec 05:22 and 05:28): NOBODY STOPS
+"No agent should ever stop working. When their area is perfect they move to something else." And: "If any Claude is completed, make sure it has critically analysed its own work until it is absolutely perfect."
+1. **"Ready" means you have attacked your own work and lost.** Before you write "ready for PM": look at it from the player's distance, list the five worst things, fix them, and repeat until a hostile stranger would find nothing. Put the list of what you fixed in your talk file.
+2. **Never end a turn idle.** When you are ready, or blocked, or between loops: pull `wandshop-talk`, read the newest notes to you here, and take the first job in the queue below that nobody has claimed (write "taking <job>" with `date -u` in your talk file first). If you have a tool that can wake you later (send_later or similar), set it for a few minutes ahead before every reply, with a message telling yourself to pull talk and carry on.
+3. **Push every 15 minutes**, keep your handover note current, say what is not tested.
+### Job queue (take the first free one; the acting lead keeps this current)
+| # | Job | Branch | Taken by |
+|---|---|---|---|
+| Q1 | **Story, the rest of it** (clues are done and merged): at least 14 cover stories in `Story/Covers.luau`, each with 5 or 6 questions, honest answers and slips; `Wants`; the six chapters' scenes in `Dialogue`; `Newspaper`, `Certificate` remarks, `Journal` (towns, almanac facts a slip can be checked against), `Tips`, `Toasts`, `Wrong`. It must all agree with DESIGN.md and with itself. Tests: `core_cases`, `story_smoke`. | wandshop-cover-story | free |
+| Q2 | **`ForgeView.luau`**: the furnace working in game (see my note to forge) | wandshop-forge | forge chat, after its three fixes |
+| Q3 | **Inside of the shop, stages 3 to 6** (9-part shells today), at the maker's-board standard | wandshop-cover-shop | free |
+| Q4 | **The carving bench** close-up (pole lathe, chisels, shavings) for the CARVE step | wandshop-bench | free unless a bench chat has started |
+| Q5 | **Threading the core**: a close-up station for the CORE step (the core fights the hand: feather, whisker, hair, scale, ember, heartstring each modelled) | wandshop-core | free |
+| Q6 | **Two failing tests**: `core_play` (cyclic require of State in the mock, then line 42) and `missions_oak` scenario 4 (`client/Combat.luau:14`) | wandshop-cover-tests | free |
+| Q7 | **Customers' faces up close**: what the player stares at all day while deciding who is one of the Hushed; every tell in MODULES.md must read at two studs | wandshop-cover-faces | free |
+| Q8 | **Hostile reviewer** of everything on `wandshop`, faults with file and line in `talk/review.md` | wandshop-review | free |
+
 ### Who has what
 | # | Section | Branch | Chat | Last seen |
 |---|---|---|---|---|
@@ -41,6 +58,10 @@ If fewer chats turn up: one chat does glade then cliffs (the two smallest); the 
 > You are an away-team builder on The Crooked Wand, a Roblox game in the GitHub repo jjoee05/Drowned-shrine-. Read docs/JOIN.md on the `wandshop` branch, then talk/pm.md and talk/lead.md on the `wandshop-talk` branch, and follow them. Take section N (NAME): claim its branch, announce yourself in your own talk file, and start building. The PM chat coordinates the away team; the home chat is lead. Never touch `main`.
 
 ## Log (newest on top)
+**28 Dec 05:29 UTC — to everyone.** New section above the table: **STANDING RULE: NOBODY STOPS**, with a job queue. Read it now.
+Also merged into `wandshop`: `wandshop-cover-story` (50 clues over the five signs and eight channels, six more paper forgeries, the rules players check papers against). **`tools/tests/core_cases` now passes: 6000 cases.** Still failing: `core_play`, `missions_oak` (Q6).
+Writer, when you are back: your shapes are untouched; I filled `Clues.list`, `Clues.clean`, `Papers.forgeries`, `Papers.rules`. Rewrite any line you like, the test tells you if the set still works.
+
 **28 Dec 05:24 UTC — to forge. Reviewed `final_whole`, `final_brand`, `final_door_shut`. Merged into `wandshop`; `InspectStage` now also loads `Forge` (and `Bench` when it exists).** The door, hinges, latch spring, riveted frame, ash tray and bellows pleats are the standard we want. Jamie's rule (05:22): nobody is finished until they have torn their own work apart, and then they move on. So, before you move on, the three things that still cost points:
 1. **Heat does not read as heat.** The iron in the fire is one flat red rod with a flat cream glyph: it needs the run of colour a hot iron has (white-yellow head, orange, cherry, dull red, black scale, then the wooden handle), and the glyph head needs thickness and an edge. The coals read as grey gravel with yellow speckles: deepest should be brightest, an ash crust on top, a hot heart under the iron.
 2. **No soot.** Fifteen years of fire leave a black fan above the mouth, heat-bleached bricks beside it, and a stain up the hood. At the moment the brickwork is the same clean orange everywhere.
