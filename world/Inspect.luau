@@ -3,7 +3,7 @@
 -- one warm lamp low on the left and a little cold sky from the right. Built four times life size, far from every map, so that light, shadow and wood grain hold up
 -- with the camera a hand's width away. Owner: away team (shop look).
 -- Markers: WandRest (put the wand model here: grip at the marker, tip along its look vector, scale S), InspectCam (whole board), InspectGrip (close on the handle), InspectTip.
--- Attribute Scale on the model = S. Groups: Curios (everything but the board, hide for a plain view), Lamp.
+-- Attribute Scale on the model = S. Groups: Curios (everything but the board, hide for a plain view), LampArm (swings, see below), Lamp (fill lights), Sample.
 return function(Kit)
 	local kit = Kit.new("Inspect", 19)
 	local V, CF, A, look = Kit.V, Kit.CF, Kit.A, Kit.look
@@ -21,7 +21,7 @@ return function(Kit)
 		kit:prop("still_burl", at(0.56, 0, -1.3, 35), nil, S)
 		kit:prop("still_lichen", at(0.95, 0, -1.95, 20), nil, S)
 		kit:prop("still_lichen", at(1.6, 0, -0.5, 200), nil, S * 0.8)
-		kit:prop("still_rose", at(-1.25, 0, -2.05, 40), nil, S * 0.9)
+		kit:prop("still_rose", at(-1.0, 0, -1.7, 40), nil, S * 0.9)
 		kit:prop("still_censer", at(-0.3, 0, -2.3, 0), nil, S * 0.8)
 		kit:prop("still_orb", at(2.1, 0, -1.8, 0), nil, S * 0.8)
 		kit:prop("still_card", at(-1.5, 0, 0.3, 169), nil, S * 0.62)
@@ -31,11 +31,22 @@ return function(Kit)
 		kit:prop("still_pinecone", at(1.7, 0, 1.05, 0), nil, S * 0.9)
 		kit:prop("still_sprig", at(0.1, 0, 1.6, -8), nil, S)
 	end) end
+	-- The lamp. Its foot stands off the top left corner; the arm swings round the post. LampPivot = top of the post, looking the way the arm reaches when the lamp is ON.
+	-- Everything in group LampArm (hood, lens, the key light) turns about LampPivot's Y axis; attribute SwingOff = degrees to turn it away when the board is dark.
+	local foot = V(-2.95, 0, -3.05)
+	local pivot, aim = foot + V(0, 1.9, 0), V(-0.25, 0.12, -0.5)
+	local reach = Kit.look(O + pivot * S, O + V(aim.X, pivot.Y, aim.Z) * S)
+	kit:prop("still_lamp_base", at(foot.X, 0, foot.Z, 20), nil, S)
+	kit:attr(kit:marker("LampPivot", reach), "SwingOff", 62)
+	kit:group("LampArm", function()
+		kit:prop("still_lamp_arm", reach, nil, S)
+		local head = reach * CF(0, -0.06 * S, -1.22 * S)
+		kit:light(CF(head.Position) * Kit.look(V(0, 0, 0), O + aim * S - head.Position) * CF(0, 0, -0.9), { name = "KeyLight", kind = "Spot", angle = 86, color = "#ffd2a0", brightness = 3.2, range = 60, shadow = true })
+	end)
 	kit:group("Lamp", function()
-		kit:light(CF(O + V(-5.2, 3.4, -4.2) * S) * Kit.look(V(0, 0, 0), V(5.2, -3.4, 4.2)), { kind = "Spot", angle = 70, color = "#ffd2a0", brightness = 2.6, range = 60, shadow = true })
 		kit:light(at(3.6, 3.2, 3.4), { color = "#8fa8ff", brightness = 0.35, range = 44 })
-		kit:light(at(1.7, 1.7, 0.1), { color = "#ffcf9c", brightness = 0.8, range = 16 })
-		kit:light(at(-0.6, 4.6, 3.6), { color = "#ffe6c8", brightness = 0.55, range = 46 })
+		kit:light(at(1.7, 1.7, 0.1), { color = "#ffcf9c", brightness = 0.6, range = 16 })
+		kit:light(at(-0.6, 4.6, 3.6), { color = "#ffe6c8", brightness = 0.5, range = 46 })
 	end)
 	kit:marker("InspectCam", look(O + V(-0.15, 7.6, 2.5) * S, O + V(-0.1, 0, -0.25) * S))
 	kit:marker("InspectGrip", look(O + V(1.5, 1.5, -0.2) * S, O + V(0.55, 0.3, -1.4) * S))

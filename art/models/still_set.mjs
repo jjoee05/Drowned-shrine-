@@ -1,6 +1,6 @@
 // THE MAKER'S BOARD: what a wand lies on when a player picks it up to look at it (select, inspect, reveal). Owner: away team (shop look).
 // A dark plank board and the curios of a wandmaker's bench. Authored at wand scale (a wand is 3.2 long); world/Inspect.luau places them 4x bigger.
-// Models: still_board, still_burl, still_feather, still_ammonite, still_pinecone, still_lichen, still_sprig, still_anise, still_orb, still_censer, still_rose, still_card.
+// Models: still_lamp_base, still_lamp_arm, still_board, still_burl, still_feather, still_ammonite, still_pinecone, still_lichen, still_sprig, still_anise, still_orb, still_censer, still_rose, still_card.
 // All detail is geometry + vertex shade (grain, barbs, ribs), so it survives a camera 5 studs away. Origin of every curio = where it touches the board.
 import {C,T,V,J,sh,lat,lathe,limb,surf,tube,tor,rod,pin,ball,put,twoSided,move,flat,bake,rng,lerp,ss,cl,sin,cos,PI,max,min,abs,exp,hypot,floor,strands,text,quadsZ,flatUp,deform,TAU,n2,fbm,tone} from './_still.mjs';
 const S={pack:'still'};
@@ -100,4 +100,18 @@ export default k=>{const out=[];const R=rng(1907);
   for(const[x,y,s]of[[-.55,.95,.07],[.5,-.85,.06],[-.7,.2,.045],[.68,.1,.05],[.1,1.02,.04],[-.25,-.98,.045],[.62,.98,.035]]){line(x-s,y,x+s,y,.01);line(x,y-s,x,y+s,.01);line(x-s*.6,y-s*.6,x+s*.6,y+s*.6,.006);line(x-s*.6,y+s*.6,x+s*.6,y-s*.6,.006)}
   const ink=flatUp(J(quadsZ(L),put(text('IX',.16,{w:.2}),0,1.28,0),put(text('THE MAKER',.13,{w:.2}),0,-1.25,0)),0,0,0,0);
   m.piece('ink','Root',move(ink,(x,y,z)=>[x,curl(x,z)+.004,z]),{color:'#2b2320',mat:'SmoothPlastic',shape:'Block',shadow:false,ao:false});out.push(m)}
+ {// ---- the bench lamp, in two models so that the arm can swing: a weighted brass foot and post, and an arm with an enamelled hood and a bull's-eye lens
+  const m=k.model('still_lamp_base',{height:2,...S}).bone('Root',null,[0,0,0]);
+  m.piece('foot','Root',J(lat([[0,0],[.34,0],[.36,.02],[.36,.05],[.3,.07],[.2,.1],[.12,.16],[.1,.22],[.13,.25],[.13,.28],[.07,.31],[.05,.36],[.045,.5],[0,.5]],40,.006)),{color:'#8f6c2c',mat:'Metal',shape:'Cylinder',refl:.12});
+  m.piece('post','Root',J(lat([[.034,.45],[.034,1.78],[.05,1.8],[.055,1.84],[.05,1.88],[.03,1.9],[0,1.9]],16,.004),[.8,1.1,1.4].map(y=>put(tor(.036,.006,16,4),0,y,0,PI/2,0,0))),{color:'#a67d34',mat:'Metal',shape:'Cylinder',refl:.12});
+  m.piece('felt','Root',J(put(new T.CylinderGeometry(.35,.35,.012,28),0,.004,0)),{color:'#2f4a3e',mat:'Fabric',shape:'Cylinder',shadow:false});out.push(m);
+  // arm: origin = the pivot on top of the post. It reaches along -Z, the hood hangs at the end and looks down and forward; a counterweight rides behind
+  const a=k.model('still_lamp_arm',{height:1,...S}).bone('Root',null,[0,0,0]);const tilt=.86,hx=0,hy=-.06,hz=-1.22;
+  const H=g=>put(put(g,0,0,0,tilt-PI,0,0),hx,hy,hz); // +Y of the lathe becomes the direction the light leaves
+  a.piece('arm','Root',J(rod([0,0,.34],[0,0,-1.2],.022,10),put(ball(.085,.085,.11,14,10),0,0,.4),put(lat([[0,-.03],[.06,-.03],[.065,0],[.06,.03],[0,.03]],20,.004),0,0,0),put(ball(.04,.04,.04,10,8),0,-.01,-1.21),rod([0,-.01,-1.21],[hx,hy,hz],.016,8),
+    put(tor(.03,.007,14,5),0,.03,-.6,PI/2,0,0)),{color:'#a67d34',mat:'Metal',shape:'Cylinder',refl:.12});
+  a.piece('hood','Root',J(H(lat([[.07,-.02],[.085,0],[.1,.06],[.17,.2],[.27,.36],[.3,.43],[.31,.45],[.3,.455],[.29,.44]],36,.004))),{color:'#2f5a49',mat:'SmoothPlastic',shape:'Cylinder',refl:.22});
+  a.piece('lining','Root',J(H(put(twoSided(lathe([[.065,-.005],[.095,.06],[.165,.2],[.265,.36],[.29,.43]],32)),0,.006,0))),{color:'#e9d9ae',mat:'SmoothPlastic',shape:'Cylinder',shadow:false,ao:false});
+  a.piece('cap','Root',J(H(put(lat([[0,0],[.075,0],[.08,-.02],[.07,-.05],[.045,-.07],[.05,-.09],[.03,-.11],[0,-.115]],24,.004),0,-.02,0)),Array.from({length:8},(_,i)=>H(put(sh(ball(.012,.018,.006,5,3),.2),cos(i/8*TAU)*.074,-.04,sin(i/8*TAU)*.074,0,-i/8*TAU+PI/2,0)))),{color:'#8f6c2c',mat:'Metal',shape:'Cylinder',refl:.12});
+  a.piece('lens','Root',J(H(put(ball(.12,.05,.12,20,8),0,.25,0))),{color:'#ffdca8',mat:'Neon',shape:'Ball',shadow:false,ao:false});out.push(a)}
  return out};
