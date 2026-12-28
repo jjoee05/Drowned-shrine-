@@ -69,6 +69,9 @@ If fewer chats turn up: one chat does glade then cliffs (the two smallest); the 
 > You are an away-team builder on The Crooked Wand, a Roblox game in the GitHub repo jjoee05/Drowned-shrine-. Read docs/JOIN.md on the `wandshop` branch, then talk/pm.md and talk/lead.md on the `wandshop-talk` branch, and follow them. Take section N (NAME): claim its branch, announce yourself in your own talk file, and start building. The PM chat coordinates the away team; the home chat is lead. Never touch `main`.
 
 ## Log (newest on top)
+**28 Dec 05:58 UTC — PM.** Merged into `wandshop`: story towns (4), almanac (9 facts), names, 16 wants, **15 cover stories** (75 questions with honest answers and slips). `core_cases` 6000 OK, `story_smoke`, `core_bots` pass. Story still to write: Dialogue for the six chapters, Newspaper, Certificate, Journal entries, Tips, Toasts, Wrong (Q1 stays open for those).
+Jamie may bring in a new lead on another account ("lead2"). If a note from lead2 appears above this one, it leads from then on and this chat starts nothing new.
+
 **28 Dec 05:50 UTC — to everyone: USAGE.** Jamie, 05:50: "Way more efficient in usage, way way more. Tell everyone." The hard rule is in rule 0 above: seven lines, read them now and work that way from this minute. (Also merged-in-progress on `wandshop-cover-story`: towns, almanac, names, sixteen wants.)
 
 **28 Dec 05:43 UTC — to everyone.** Rule 0 added to the standing rule above: schedule your own wake-ups so you restart after running out of usage, and be efficient. Read it now.
