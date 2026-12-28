@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
 local Rig = require(RS:WaitForChild("Shared").Rig)
+local StandIns = require("./StandIns")
 local ActorRenderer = {}
 local live = {} -- [Instance] = entry
 ActorRenderer.live = live
@@ -17,7 +18,7 @@ local function animFor(model)
 		local ok, fn = false, nil
 		if f then ok, fn = pcall(require, f) end
 		if f and not ok then warn("[Anim] " .. model .. ": " .. tostring(fn)) end
-		anims[model] = ok and fn or false
+		anims[model] = ok and fn or StandIns.anim(model) or false
 	end
 	return anims[model]
 end
@@ -32,17 +33,19 @@ local function setTells(e, s)
 end
 local function add(inst, getRoot, attrs)
 	if live[inst] then return end
-	local model = attrs:GetAttribute("Model") or "apprentice"
-	local rig = Rig.new(model, decode(attrs:GetAttribute("Look")), folder, meshes)
+	local part = attrs:GetAttribute("Model") or "apprentice" -- who they are; model = who is drawn
+	local model, look, states = StandIns.cast(part, decode(attrs:GetAttribute("Look")), attrs)
+	local rig = Rig.new(model, look, folder, meshes)
 	if not rig then
 		warn("[Actor] unknown model " .. tostring(model))
 		return
 	end
-	local e = { inst = inst, rig = rig, attrs = attrs, getRoot = getRoot, conns = {}, cf = nil, anim = animFor(model) }
+	local e = { inst = inst, rig = rig, attrs = attrs, getRoot = getRoot, conns = {}, cf = nil, anim = animFor(model), states = states }
 	e.s = { anim = "idle", animT = 0, speed = 0, tells = {}, seed = attrs:GetAttribute("Seed") or 1, attr = function(n) return attrs:GetAttribute(n) end }
 	setTells(e, attrs:GetAttribute("Tells"))
 	table.insert(e.conns, attrs:GetAttributeChangedSignal("Look"):Connect(function()
-		rig.look = decode(attrs:GetAttribute("Look"))
+		local _, l = StandIns.cast(part, decode(attrs:GetAttribute("Look")), attrs)
+		rig.look = l
 		rig.scale = rig.look.scale or 1
 		rig:_rebuild()
 	end))
@@ -105,6 +108,7 @@ function ActorRenderer.start()
 			e.skip = (e.skip or 0) + 1
 			if dist > 40 and cam.CFrame.LookVector:Dot((root.Position - cpos).Unit) < -0.2 and e.skip % 6 ~= 0 then continue end
 			s.anim = e.attrs:GetAttribute("Anim") or "idle"
+			if e.states then s.anim = e.states[s.anim] or s.anim end
 			s.animT = math.max(0, now - (e.attrs:GetAttribute("AnimT0") or now))
 			s.lookAt = e.attrs:GetAttribute("LookAt")
 			s.aim = e.attrs:GetAttribute("Aim")

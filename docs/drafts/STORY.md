@@ -37,7 +37,7 @@ Before ch5 nobody says it. In ch4 a player may answer Brack "Closer to home": sh
 4 **The Proper Shop.** Records book, burnt corner → 5. Raid; list of seven in a lovely hand → 5, 6. "He was always civil" → 5.
 5 **Two Floors.** Upstairs is Wilhelmina's room. Certificates up the stairs; Ambrose reads one. Next dawn, confession and match. Hollow knows we know → 6.
 6 **The Emporium.** The seventh core. He comes in by the front door as a customer, and is asked the question Ambrose did not ask. Refused *or served*, he starts the last night.
-**Finale.** The twig coughs in the middle of the biggest silence there is. A silence with a cough in it is not a silence. It breaks.
+**Finale.** He has six cores by him, hears the seventh in the shop, and needs the last warm bench on the Lane to finish at. The twig coughs in the middle of the biggest silence there is. A silence with a cough in it is not a silence. It breaks when Hollow, at last, asks somebody what a wand is for.
 **Ending.** Thirteen names light on the sign, Wilhelmina's last, and somebody is humming upstairs. Names come home first; people take longer, and like a lamp left on. → endless: the dead lamps.
 **After.** Brack signs the certificate. The Guild is whoever is in the shop.
 

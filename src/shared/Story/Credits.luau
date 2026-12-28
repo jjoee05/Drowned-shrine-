@@ -1,5 +1,38 @@
 --!strict
 -- CREDITS (pure). Owner: writer. Credits.list = { {kind="title"|"role"|"line"|"name"|"gap", text, sub?} } in order. "name" = a vanished wandmaker lighting up.
 local Credits = {}
-Credits.list = { { kind = "title", text = "The Crooked Wand" }, { kind = "role", text = "Wands", sub = "You, mostly" } } :: { any }
+Credits.list = {
+	{ kind = "title", text = "The Crooked Wand", sub = "A shop, in the end" },
+	{ kind = "gap", text = "" },
+	{ kind = "role", text = "Wands", sub = "You, mostly" },
+	{ kind = "role", text = "Worst wand", sub = "Also you. It saved everybody" },
+	{ kind = "role", text = "Hat", sub = "Ambrose Wick" },
+	{ kind = "role", text = "News, hints and pigeons", sub = "Pip Sorrel" },
+	{ kind = "role", text = "Buckets", sub = "Constable Marigold Brack" },
+	{ kind = "role", text = "Lantern, soup, the ninth jar", sub = "Mother Tansy" },
+	{ kind = "role", text = "Bridge", sub = "Grumbold" },
+	{ kind = "role", text = "Deputy Mayor", sub = "The cat" },
+	{ kind = "role", text = "Marrow, with door", sub = "Mrs Oddie" },
+	{ kind = "role", text = "Ducks", sub = "Ducks" },
+	{ kind = "role", text = "Certificates", sub = "V. Hollow. We kept them. The writing is lovely" },
+	{ kind = "gap", text = "" },
+	{ kind = "line", text = "Names come home first." },
+	{ kind = "name", text = "Perpetua Glim", sub = "Glim & Daughter. Sang to the lathe. The lathe kept better time." },
+	{ kind = "name", text = "Corbin Ashlar", sub = "Ashlar's. Never once gave change." },
+	{ kind = "name", text = "Theodora Marrow", sub = "Marrow's Fine Points. Balanced every wand on one finger before she would sell it." },
+	{ kind = "name", text = "Jethro Sallow", sub = "Sallow & Sallow. There was only ever one Sallow. He liked the sign." },
+	{ kind = "name", text = "Old Mother Pell", sub = "The Bent Twig. Sold wands by weight and was right to." },
+	{ kind = "name", text = "Lucius Ffoulkes", sub = "Ffoulkes, Late of the Guild. Signed his work inside, where nobody would look." },
+	{ kind = "name", text = "Annis Greenhalgh", sub = "Greenhalgh's Yard. Seasoned her wood for nine years and her apprentices for ten." },
+	{ kind = "name", text = "Dob Carraway", sub = "Carraway's Barrow. No shop. A barrow, a bell and the best willow in the county." },
+	{ kind = "name", text = "Septima Vane", sub = "Vane's. Would not sell to anyone who asked the price first." },
+	{ kind = "name", text = "Hobart Quince", sub = "Quince & Nephew. The nephew was a cat." },
+	{ kind = "name", text = "Isolde Farthing", sub = "The Penny Wand. A penny each. She said a good wand should cost what a loaf does." },
+	{ kind = "name", text = "Marcus Thole", sub = "Thole's Under the Bridge. Made left-handed wands for a left-handed town." },
+	{ kind = "name", text = "Wilhelmina Wick", sub = "A. Wick, Wands. Ambrose's sister. She did the carving. He has never said so." },
+	{ kind = "gap", text = "" },
+	{ kind = "line", text = "One odd thing is a person." },
+	{ kind = "line", text = "No goose was returned during the making of this game." },
+	{ kind = "line", text = "Leave a lamp on." },
+} :: { any }
 return Credits
