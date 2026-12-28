@@ -29,7 +29,7 @@ local function play(W, o)
 				local x = d(W)
 				if x.phase == "find" then W.goTo(p, x.uni.Position, 9, 30, 0.5)
 				elseif x.phase == "dance" then
-					if o.run then W.goTo(p, x.uni.Position, 15, 4, 0.5) continue end
+					if o.run then W.goTo(p, x.uni.Position + V3(math.sin(W.t) * 25, 0, math.cos(W.t) * 25), 15, 0.5, 0.4) continue end
 					if o.cast and not W.casted then W.casted = true W.send(p, "Cast", { origin = W.pos(p) + V3(0, 1.6, 0), dir = V3(0, 0, -1), charge = 0, seq = 1 }) end
 					local on = false
 					for _, s in x.segs or {} do if s.t <= 1000 + W.t then on = s.on end end
@@ -67,10 +67,12 @@ local function play(W, o)
 					W.lookAt(p, h.at + h.side * (0.75 * math.sin(t * 1.15)) + V3(0, 0.42 * math.sin(t * 1.9 + 1), 0))
 				end
 			end
-			while W.mod.live and (o.cut or d(W).lost) and W.fight(p) do end
-			W.task.wait(1)
-			while W.fight(p) do end
-			W.goTo(p, W.markers.Exit, 9, 4, 60)
+			while W.mod.live and p.Parent and W.alive(p) do
+				if not W.fight(p) then
+					local v = (W.markers.Exit.Position - W.pos(p)) * V3(1, 0, 1)
+					if v.Magnitude > 5 and W.t > (W.endT or 0) then W.goTo(p, W.markers.Exit, 9, 4, 0.5) else W.task.wait(0.3) end
+				end
+			end
 		end)
 	end
 end

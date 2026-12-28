@@ -395,7 +395,7 @@ return function(rig, s, t, dt)
 	for _, n in { "R", "L" } do
 		local sx = n == "R" and 1 or -1
 		local ax = V3(cos(1.2), 0, sin(1.2) * sx)
-		P["Lid" .. n] = CFrame.fromAxisAngle(ax, -rad(82 * lid))
+		P["Lid" .. n] = CFrame.fromAxisAngle(ax, -rad(76 * lid))
 		P["Eye" .. n] = A(0, math.clamp(ly * lw - gy, -0.3, 0.3), 0)
 		local e = n == "R" and q.er or q.el
 		if trust then e = lerp(e - 0.7 * (1 - trust), max(e, 0.5), trust) end

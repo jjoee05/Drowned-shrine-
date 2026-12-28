@@ -20,8 +20,8 @@ local function lay(c)
 	local out, prev, need, have = { c[1] }, c[1], L, 0
 	for i = 1, #c - 1 do
 		local p0, p1, p2, p3 = c[i - 1] or c[i] * 2 - c[i + 1], c[i], c[i + 1], c[i + 2] or c[i + 1] * 2 - c[i]
-		for j = 1, 10 do
-			local u = j / 10
+		for j = 1, 7 do
+			local u = j / 7
 			local u2, u3 = u * u, u * u * u
 			local p = (p1 * 2 + (p2 - p0) * u + (p0 * 2 - p1 * 5 + p2 * 4 - p3) * u2 + (p1 * 3 - p0 - p2 * 3 + p3) * u3) * 0.5
 			local d = (p - prev).Magnitude

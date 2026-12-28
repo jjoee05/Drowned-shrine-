@@ -15,7 +15,7 @@ local TUNE = {
 	quiet = 0.3, fill = 0.34, cool = 0.24, deep = 1.35, close = 2.6, -- how fast ripples add up: walking about 14 s, running 4 s
 	bite = 28, r = 5.5, reach = 25, warn = 1.35, rest = 7,
 	rise = 0.3, fall = 0.22, slack = 0.26, hum = 6, humMore = 4.5,
-	touch = 18, prise = 0.17, hinge = 0.014, draw = 6,
+	touch = 12, prise = 0.17, hinge = 0.014, draw = 6,
 }
 local GLIM = { groups = { body = "tall", outfit = "dress", cloak = "none", head = "round", nose = "button", hair = "bun", beard = "none", hat = "none", extra = "scarf" }, colors = { skin = "#b7c6c4", outfit = "#4d6b6c", hair = "#6f7f80", trim = "#93a9a5", eyes = "#dfeee9" } }
 local function reward(M)
@@ -94,7 +94,7 @@ local function play(M)
 	end
 	local function inCell() return W.between(S.s, gates[1].s, gates[2].s) end -- the water behind the altar
 	local function wet(p) return M:feet(p).Y < level - 0.7 and M:pos(p).Z < bells[1].cf.Position.Z + 27 end
-	local function release(p) end -- filled in below: takes hands off ropes and out of mouths
+	local release: any = function() end -- filled in below: takes hands off ropes and out of mouths
 
 	-- ── the bite ──
 	local function strike(pick, quick)
@@ -236,6 +236,7 @@ local function play(M)
 	-- a bell that has been rung hums, and what hums can be found
 	function tollFn(b, p, loud)
 		local now = os.clock()
+		local again = b.hum > now
 		b.hum = now + TUNE.hum + TUNE.humMore * loud
 		b.still.enable(true)
 		d.tolls += 1
@@ -249,7 +250,7 @@ local function play(M)
 				d.n += 1
 				if d.tolls > 1 then M:toast("right", "good") end
 				M:goal(if d.n == 4 then "altar" elseif echo then "two" else "bells")
-			elseif d.n == 0 or b.i ~= order[d.n] then -- ringing the last one again only keeps it there
+			elseif d.n == 0 or b.i ~= order[d.n] or not again then -- ringing on while it hums only keeps it there
 				angry = true
 				d.wrongs += 1
 				if echo and d.echo[d.n + 1] == b.i then
@@ -259,7 +260,7 @@ local function play(M)
 			end
 		end
 		S.ring = { b = b, loud = loud, angry = angry or (S.ring ~= nil and S.ring.b == b and S.ring.angry) }
-		if S.mode == "roam" or S.mode == "hunt" or S.mode == "listen" or S.mode == "go" then
+		if S.mode == "roam" or S.mode == "hunt" or S.mode == "listen" and (W.near(b.cf.Position) - S.s) % W.len > 1 or S.mode == "go" then
 			S.mode = "go"
 			S.up = false
 		end
@@ -295,7 +296,7 @@ local function play(M)
 		local g = gates[i]
 		g.shut = shut
 		g.moved = os.clock()
-		M:keep("ch_gates", { gates[1].shut, gates[2].shut, i = i, t = clock() })
+		M:keep("ch_gates", { shut = { gates[1].shut, gates[2].shut }, i = i, t = clock() })
 		M:sound(if shut then "gate" else "chain", M:marker("Gate" .. i).Position, { vol = 0.9 })
 		if g.group then
 			M:spawn(function()
@@ -326,7 +327,7 @@ local function play(M)
 	local function sing(a, notes, flat, vol)
 		local t0 = clock() + 0.3
 		M:cue("ch_sing", { a = a, notes = notes, t = t0, gap = 0.95, flat = flat, vol = vol })
-		M:anim(a, "offer")
+		M:anim(a, if flat then "talk" else "offer") -- the lovely one holds out her hands. Her mouth is a little open, and stays so
 		M:wait(0.95 * #notes + 0.6)
 		if a.Parent then M:anim(a, "idle") end
 	end
@@ -428,7 +429,7 @@ local function play(M)
 		if not p or now < echoNext then return end
 		if Eyes.anyone(M, echo.Position, 1.4, 6, 90) then return end
 		if pd < 9 and now - d.echoT > 14 and now > (d.touchT or 0) then
-			d.touchT, echoNext = now + 26, now + 5
+			d.touchT, echoNext = now + 26 + 14 * (d.touched or 0), now + 5
 			d.touched = (d.touched or 0) + 1
 			local back = M:look(p) * FLAT
 			moveEcho(M:pos(p) - Kit.unit(back) * 3.4, back)
@@ -454,7 +455,7 @@ local function play(M)
 		local best, bh = nil, 0
 		for _, p in M:up() do
 			local h = d.heat[p] or 0
-			if h > bh and not M:isHeld(p) and (wet(p) or S.up) then best, bh = p, h end
+			if h > bh and (wet(p) or S.up or ringers[p]) then best, bh = p, h end
 		end
 		return best, bh
 	end
@@ -473,9 +474,9 @@ local function play(M)
 		for _, p in M:up() do -- ripples
 			local h, n, w = d.heat[p] or 0, M:noise(p), wet(p)
 			local listening = S.up and near(p) < 27
-			if M:isHeld(p) then n = 0 end
-			if awake and (w or listening) and n > TUNE.quiet then
-				h += dt * (n - TUNE.quiet + 0.04) * TUNE.fill * (if M:feet(p).Y < level - 3 then TUNE.deep else 1) * (if listening then TUNE.close else 1) * (1 - 0.15 * easy)
+			if ringers[p] then n = if listening then 0.45 else TUNE.quiet + 0.001 elseif M:isHeld(p) then n = 0 end -- nobody can ring and hide
+			if awake and (w or listening or ringers[p]) and n > TUNE.quiet then
+				h += dt * (n - TUNE.quiet + (if ringers[p] and not listening then 0 else 0.04)) * TUNE.fill * (if M:feet(p).Y < level - 3 then TUNE.deep else 1) * (if listening then TUNE.close else 1) * (1 - 0.15 * easy)
 			else h -= dt * TUNE.cool end
 			h = Kit.clamp01(h)
 			d.heat[p] = h
@@ -497,20 +498,29 @@ local function play(M)
 		S.speed = 0
 		if S.mode == "roam" then
 			local p, h = hottest()
+			if d.n >= 4 and d.phase == "bells" then S.mode = "altar" end
 			S.want = if h > 0.5 then 0.15 elseif now % 23 < 6 then 0.4 else 3.4
 			if p and h >= 1 and now > S.cool then
 				S.mode, S.prey = "hunt", p
 			elseif p and h > 0.5 then swim(W.near(M:pos(p)), 10, dt)
 			else
-				local _, blocked = swim((S.s + S.dir * 20) % W.len, 6.5, dt)
-				if blocked then S.dir = -S.dir end
-				if S.dir ~= S.was then S.was = S.dir end
+				if now > (S.visitT or 0) then -- it goes to see who is there, and then goes by
+					S.visitT = now + M:rand(14, 24)
+					local q = M:up()[1] and M:pick(M:up())
+					S.visit = q and d.phase ~= "wade" and (W.near(M:pos(q)) + S.dir * 24) % W.len or nil
+				end
+				local left, blocked = 0, false
+				if S.visit then
+					left, blocked = swim(S.visit, 8.5, dt)
+					if left < 1 then S.visit = nil end
+				else left, blocked = swim((S.s + S.dir * 20) % W.len, 6.5, dt) end
+				if blocked then S.dir, S.visit = -S.dir, nil end
 			end
 		elseif S.mode == "hunt" then
 			local p = S.prey
 			S.want = 0.15
-			if not table.find(M:up(), p) or not wet(p) and near(p) > 20 then S.mode, S.cool = "roam", now + 3 else
-				local left, blocked = swim(W.near(M:pos(p)), if d.phase == "burst" then 19 else 16, dt)
+			if not table.find(M:up(), p) or not wet(p) and (d.heat[p] or 0) < 0.45 then S.mode, S.cool = "roam", now + 3 else
+				local left, blocked = swim(W.near(M:pos(p)), if d.phase == "burst" then 21 else 19, dt)
 				if left < 2 or near(p) < 15 or blocked then
 					if near(p) < TUNE.reach + TUNE.r then strike(function() return table.find(M:up(), p) and M:pos(p) or nil end) else S.mode, S.cool = "roam", now + 3 end
 				end
@@ -588,7 +598,7 @@ local function play(M)
 
 	-- ── KIND: a hand in its mouth ──
 	local reacher, on = nil, false
-	function release(p)
+	release = function(p)
 		offRope(p)
 		if reacher == p then
 			reacher, on = nil, false

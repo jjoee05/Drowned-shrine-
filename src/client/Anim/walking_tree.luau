@@ -172,10 +172,12 @@ return function(rig, s, t, dt)
 	local frozen = name == "frozen"
 	if frozen and mem.last then -- not a twig moves. Then, when it thinks you have stopped looking so hard, it shuts its eyes
 		mem.hold = (mem.hold or 0) + dt
+		if mem.hold < 3 and mem.still or mem.hold > 4.6 then return end -- the pose stands as it is: costs nothing
+		mem.still = true
 		dt, t = 0, mem.t or t
 		name = mem.anim
 	else
-		mem.hold = nil
+		mem.hold, mem.still = nil, nil
 		if frozen then name = "rooted" end
 	end
 	if not ANIM[name] then name = "rooted" end

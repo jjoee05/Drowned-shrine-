@@ -17,7 +17,7 @@ m.piece('beak','Head',merge(solid(K.limb([h(0,.0,-.24),h(0,.03,-.42),h(0,-.03,-.
 m.piece('beak2','Jaw',solid(K.limb([h(0,-.07,-.2),h(0,-.08,-.4),h(0,-.1,-.54)],t=>.075*(1-t**1.6*.9),5,7)),{color:'#b9822c',slot:'beak',tint:.85,shadow:false});
 for(const[n,s]of[['R',1],['L',-1]]){const l=n.toLowerCase(),e=h(s*.175,.06,-.1);m.bone('Eye'+n,'Head',e).bone('Lid'+n,'Head',e);const f=(g,o=0)=>put(g,e[0]+s*o,e[1],e[2]-o*.35,0,-s*1.2,0);
  m.piece('eye_'+l,'Eye'+n,solid(f(ball(.072,.072,.05,10,7),.008)),{color:'#ffb52e',slot:'eye',refl:.15,shadow:false});m.piece('pupil_'+l,'Eye'+n,merge(solid(f(ball(.036,.036,.022,8,5),.05))),{color:'#140a08',slot:'pupil',refl:.25,shadow:false});
- m.piece('lid_'+l,'Lid'+n,both(f(K.surf((u,v)=>{const a=lerp(-1.5,1.5,u),b=lerp(-.4,1.2,v);return[.088*sin(a),.086*cos(b)*(.4+.6*cos(a)),-.082*sin(b)*(.2+.8*cos(a))-.004]},6,4),.008)),{color:'#5d3d37',slot:'lid',shadow:false,shape:'Block'});
+ m.piece('lid_'+l,'Lid'+n,both(f(K.surf((u,v)=>{const a=lerp(-1.5,1.5,u),b=lerp(-1.25,.95,v);return[.088*sin(a),.086*cos(b)*(.4+.6*cos(a)),-.082*sin(b)*(.2+.8*cos(a))-.004]},6,6),.008)),{color:'#5d3d37',slot:'lid',shadow:false,shape:'Block'});
  const hp=[s*.28,1.5,.12],kn=[s*.32,1.05,-.08],an=[s*.31,.62,.3],ft=[s*.3,.12,.08];m.bone('Thigh'+n,'Body',hp).bone('Shin'+n,'Thigh'+n,kn).bone('Tars'+n,'Shin'+n,an).bone('Foot'+n,'Tars'+n,ft);
  m.piece('shin_'+l,'Shin'+n,solid(K.limb([[kn[0],1.12,-.1],kn,an,[an[0],.58,.32]],t=>.085*(1-.35*t),5,7)),{color:'#b9822c',slot:'leg',shadow:false});m.piece('tars_'+l,'Tars'+n,solid(K.limb([[an[0],.66,.32],an,ft,[ft[0],.08,.06]],t=>.055*(1+.25*sin(t*PI*3)*.4),6,6)),{color:'#d9a53c',slot:'leg',shadow:false});
  const toe=[],cl2=[];for(const[a,L]of[[-.5,.3],[0,.36],[.5,.3],[PI,.24]]){const d=[sin(a),-cos(a)];toe.push(solid(K.limb([[ft[0],.12,.08],[ft[0]+d[0]*L*.5,.1,.08+d[1]*L*.5],[ft[0]+d[0]*L,.05,.08+d[1]*L]],t=>.042*(1-.3*t),4,5)));cl2.push(horn([[ft[0]+d[0]*L*.95,.06,.08+d[1]*L*.95],[ft[0]+d[0]*(L+.08),.07,.08+d[1]*(L+.08)],[ft[0]+d[0]*(L+.15),0,.08+d[1]*(L+.15)]],.034,{seg:3,rs:5}))}
@@ -38,10 +38,10 @@ for(const form of['dying','reborn']){const D=form=='dying',G=F[form],q=(id)=>id+
  // wings
  for(const[n,s]of[['R',1],['L',-1]]){const X=G2=>s>0?G2:mirror(G2),l=n.toLowerCase(),sh=[.4,2.02,-.3],el=[1.35,2.12,.02],wr=[2.5,2.2,-.28],b=v=>[v[0]*s,v[1],v[2]];if(D)m.bone('Arm'+n,'Body',b(sh)).bone('Fore'+n,'Arm'+n,b(el)).bone('Hand'+n,'Fore'+n,b(wr)).bone('Prim'+n,'Hand'+n,b(wr));
   const rag=D?.75:0,skip=()=>D&&R()<.34,A1=[],F1=[],F2=[],H1=[],H2=[],P1=[],P2=[],A2=[];
-  A1.push(solid(K.limb([sh,[.9,2.1,-.1],el],t=>.12-.03*t,4,6)));
+  A1.push(solid(K.limb([sh,[.9,2.08,-.06],el],t=>.075-.02*t,4,6)));for(let i=0;i<8;i++){const t=(i+.3)/8;A1.push(feather({p:[lerp(sh[0],el[0],t),lerp(2.06,2.13,t),lerp(-.47,-.13,t)],d:[.45,.25,1],n:up,l:.42,w:.2,bend:.5,c:R.r(.85,1),seg:3}))}
   for(let r=0;r<3;r++)for(let i=0;i<6;i++){if(skip())continue;const t=(i+.5*(r%2)+.3)/6;A1.push(feather({p:[lerp(sh[0],el[0],t),lerp(2.1,2.17,t)+.05-r*.03,lerp(-.42,-.1,t)+r*.17],d:[.1,-.1,1],n:up,l:.5+.12*r,w:.24,c:R.r(.8,1),rag,seg:3,two:r==2}))}
   for(let i=0;i<4;i++){if(skip())continue;A2.push(feather({p:[lerp(.45,1.3,i/3),2.06,.05],d:[.05,-.08,1],n:up,l:D?1.0:1.45,w:.36,c:R.r(.75,.95),rag,b:.8}));}
-  F1.push(solid(K.limb([el,[1.95,2.2,-.16],wr],t=>.095-.02*t,4,6)));
+  F1.push(solid(K.limb([el,[1.95,2.17,-.13],wr],t=>.055-.01*t,4,6)));for(let i=0;i<10;i++){const t=(i+.2)/10;F1.push(feather({p:[lerp(el[0],wr[0],t),lerp(2.13,2.2,t),lerp(-.13,-.42,t)],d:[.5,.22,1],n:up,l:.38,w:.17,bend:.5,c:R.r(.85,1),seg:3}))}
   for(let r=0;r<3;r++)for(let i=0;i<8;i++){if(skip())continue;const t=(i+.5*(r%2)+.2)/8;F1.push(feather({p:[lerp(el[0],wr[0],t),2.2+.03*t+.05-r*.03,lerp(-.08,-.38,t)+r*.17],d:[.12+.15*t,-.1,1],n:up,l:.46+.14*r,w:.22,c:R.r(.8,1),rag,seg:3,two:r==2}))}
   for(let i=0;i<8;i++){if(skip())continue;const t=(i+.4)/8,f={p:[lerp(el[0],wr[0],t),2.12+.05*t-.004*i,lerp(.05,-.22,t)],d:[.06+.26*t,-.06,1],n:up,l:(D?1.2:1.75)+.25*t,w:.33,c:R.r(.75,1),rag,bend:.1};F2.push(feather({...f,b:D?1:.78}));if(!D)P2.push(feather({...f,a:.74,seg:2}))}
   H1.push(solid(K.limb([wr,[2.8,2.2,-.36],[3.1,2.19,-.32]],t=>.07*(1-.6*t),3,5)));for(let i=0;i<7;i++){if(skip())continue;const t=i/6;H1.push(feather({p:[lerp(2.45,3.05,t),2.26,-.36+.04*t],d:[.3+.9*t,-.06,1-.35*t],n:up,l:.6+.1*t,w:.2,c:R.r(.8,1),rag,seg:3}))}

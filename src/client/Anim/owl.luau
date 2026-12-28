@@ -147,7 +147,7 @@ return function(rig, s, t, dt)
 	B.setRot(rig, P, "Head", A(0, rad(q.hy) * (1 - lw) + gy, 0) * A(rad(q.hp) + gp, 0, rad(q.hr) * (1 - 0.5 * lw)))
 	P.Head = CF(q.hx, q.h, q.hz) * B.rotOf(P.Head)
 	local lid = math.clamp(max(q.lid, B.blink(t, s.seed, 5.2)), -0.1, 1)
-	P.LidR = A(-rad(82 * lid), 0, 0)
+	P.LidR = A(-rad(68 * lid), 0, 0)
 	P.LidL = P.LidR
 	P.Tail = A(rad(q.tail), 0, 0)
 	B.wings(P, rig.d.bones, q, SHUTS)

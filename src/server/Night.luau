@@ -236,7 +236,7 @@ function Night.play(def): any
 			if m.kind == "core" and m.tier >= 4 then Economy.day.core = m.name end
 		end
 	end
-	log.tries += 1
+	if not result.progress then log.tries += 1 end -- a job that takes several nights (the dragon): a good night that is not the last is neither won nor lost
 	if result.success then
 		log.n += 1
 		if result.best then log.best = result.best end
@@ -248,7 +248,7 @@ function Night.play(def): any
 	State.patch({ flags = flags, mission = State.NIL, timer = State.NIL })
 	Players.fighting = false
 	Night.live = nil
-	return { success = result.success == true, why = live.why or "done", wiped = wiped, list = list, haul = live.haul }
+	return { success = result.success == true, progress = result.progress, why = live.why or "done", wiped = wiped, list = list, haul = live.haul }
 end
 -- brings everybody back and tidies the area away
 local function goHome(def)
@@ -447,7 +447,7 @@ function Night.run()
 			end
 		end
 	end
-	Night.last = { id = id, success = r.success, why = r.why }
+	Night.last = { id = id, success = r.success, progress = r.progress, why = r.why }
 	State.patch({ jobs = {} })
 	Cast.leave("tansy")
 	goHome(def)

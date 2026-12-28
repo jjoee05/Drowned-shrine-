@@ -44,7 +44,7 @@ const hn=[];for(const s of[1,-1]){for(const[x,y,z,a,b,c,r]of[[.85,.95,-1.75,1.25
 m.piece('horns','Head',merge(...hn),{color:SP,slot:'spine',mat:'Slate',shadow:false,shape:'Block'});
 for(const[n,s]of[['R',1],['L',-1]]){const l=n.toLowerCase(),e=h(s*1.02,.5,-2.2);m.bone('Eye'+n,'Head',e).bone('Lid'+n,'Head',e);const f=(g,o=0)=>put(g,e[0]+s*o*.86,e[1]+o*.2,e[2]-o*.45,0,-s*1.05,0);
  m.piece('eye_'+l,'Eye'+n,solid(f(ball(.27,.25,.2,12,8))),{color:'#c8ffd8',slot:'eye',mat:'Neon',shadow:false,ao:false});m.piece('pupil_'+l,'Eye'+n,solid(f(ball(.035,.19,.05,6,6),.19)),{color:'#0e1a16',slot:'pupil',shadow:false});
- m.piece('lid_'+l,'Lid'+n,both(f(K.surf((u,v)=>{const a=lerp(-1.5,1.5,u),b=lerp(-.5,1.12,v);return[.34*sin(a),.31*cos(b)*(.35+.65*cos(a)),-.3*sin(b)*(.2+.8*cos(a))-.02]},8,5))),{color:'#6d5228',slot:'lid',mat:'Metal',shadow:false});
+ m.piece('lid_'+l,'Lid'+n,both(f(K.surf((u,v)=>{const a=lerp(-1.5,1.5,u),b=lerp(-1.25,.95,v);return[.34*sin(a),.31*cos(b)*(.35+.65*cos(a)),-.3*sin(b)*(.2+.8*cos(a))-.02]},8,6))),{color:'#6d5228',slot:'lid',mat:'Metal',shadow:false});
  // ear fins
  const r=V(...h(s*1.18,.1,-.45));m.bone('Frill'+n,'Head',r.toArray());const sp=[0,1,2,3,4,5].map(j=>{const a=lerp(1.15,-.95,j/5),q=[2.0,2.7,3,2.8,2.3,1.6][j];return[r.clone().add(V(0,.55-j*.22,.1)),r.clone().add(V(s*(.55+.4*cos(a))*q*.55,sin(a)*q,cos(a)*q*.72+.3))]});
  m.piece('frill_'+l,'Frill'+n,web(sp,.28),{color:'#b0613a',slot:'frill',trans:.1,shadow:false,shape:'Block',ao:false});m.piece('frillsp_'+l,'Frill'+n,merge(...sp.map(([a,b])=>spike(a,b.clone().lerp(a,-.1),.09,4))),{color:SP,slot:'spine',shadow:false,shape:'Block'});

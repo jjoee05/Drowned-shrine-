@@ -7,7 +7,8 @@ local Mock, Bots, Stub = require("./mock"), require("./core_bots"), require("../
 local SECONDS, DEVICE, BOTS = tonumber(process.args[1]) or 900, process.args[2] or "gamepad", tonumber(process.args[3]) or 1
 local function signal(W) return W.ev(W.inst("Folder"), "Destroying") end
 -- ── the server ──
-local S = Mock.new({ seed = 3, modules = Bots.missions(nil, 0.85), quiet = true })
+local REAL = process.args[6] -- a mission's id: every night is that job, with its real server and client code
+local S = Mock.new({ seed = 3, modules = if REAL then {} else Bots.missions(nil, 0.85), quiet = true })
 -- ── the client ──
 local W = Stub.new({ device = DEVICE, touch = DEVICE == "touch", images = false, w = DEVICE == "touch" and 1180 or 1920, h = DEVICE == "touch" and 820 or 1080 })
 for _, m in { "Audio", "Controls", "Camera", "Hud" } do W.mods["src/client/" .. m] = nil end
@@ -209,6 +210,14 @@ maps()
 local team = Bots.team()
 for i = 1, BOTS do Bots.add(S, team, ({ "Jo", "Barnaby", "Cressida", "Dudley" })[i], { skill = 0.72 }) end
 local first = team.bots[1]
+if REAL then
+	local Night = S.require("src/server/Night.luau")
+	local Jobs, was = S.require("src/shared/Story/Jobs.luau"), Night.jobs
+	Night.jobs = function()
+		local j = Jobs[REAL] or {}
+		return { { id = REAL, title = j.title or REAL, area = j.area or ("Area_" .. REAL), danger = 1, reward = {}, text = "test", unlocked = true, blurb = "test", kind = "legend" } }
+	end
+end
 local inner = first.receive or first.handle
 local mirror = {}
 local function conv(v)
@@ -324,7 +333,7 @@ end
 local function count(i) local n = 1 for _, c in i:GetChildren() do n += count(c) end return n end
 local live = {}
 local spent, nextLog = { server = 0, client = 0 }, 0
-local connections = 0
+local turn = 0
 while S.now() < SECONDS and serious() < 12 do
 	if S.now() >= nextLog then
 		nextLog = S.now() + 200
@@ -336,8 +345,9 @@ while S.now() < SECONDS and serious() < 12 do
 	c0 = os.clock()
 	maps()
 	sync()
+	turn += 1
 	W.step(0.25, 1 / 8)
-	if MONKEY then monkey() end
+	if MONKEY and (turn % 4 == 0 or REAL and last == "Night") then monkey() end
 	forward()
 	spent.client += os.clock() - c0
 	sv.RunService.PreSimulation:Fire(0.125)

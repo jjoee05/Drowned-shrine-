@@ -295,8 +295,8 @@ local FADE = { rebirth = 0.15, call = 0.1, takeoff = 0.06, land = 0.2, fly = 0.1
 local DYING = { huddle = true, flicker = true, hop = true }
 local COLD, HOT, WHITE = { 0.2, 0.1, 0.08 }, { 1, 0.42, 0.13 }, { 1, 0.86, 0.5 }
 -- where each feathered part lies when the wing is shut, in the body's space (right side)
-local SHUT = A(rad(-9), 0, 0) * A(0, 0, rad(-80))
-local SHUTS = { CF(0.42, 2.24, -0.34) * SHUT, CF(0.52, 2.38, -0.2) * SHUT, CF(0.46, 2.2, 0.22) * SHUT, -47 }
+local SHUT = A(rad(1), 0, 0) * A(0, 0, rad(-69))
+local SHUTS = { CF(0.36, 2.2, -0.34) * SHUT, CF(0.38, 2.28, -0.2) * SHUT, CF(0.4, 2.06, 0.16) * SHUT, -40 }
 
 return function(rig, s, t, dt)
 	dt = min(dt, 0.1)
@@ -346,7 +346,7 @@ return function(rig, s, t, dt)
 	local lid = math.clamp(max(q.lid, B.blink(t, s.seed, 3.4)), 0, 1)
 	for _, n in { "R", "L" } do
 		local sx = n == "R" and 1 or -1
-		P["Lid" .. n] = CFrame.fromAxisAngle(V3(cos(1.2), 0, sin(1.2) * sx), -rad(80 * lid))
+		P["Lid" .. n] = CFrame.fromAxisAngle(V3(cos(1.2), 0, sin(1.2) * sx), -rad(74 * lid))
 	end
 	B.wings(P, bones, q, SHUTS)
 	-- tail and plumes: streamers in flight, a train on the ground

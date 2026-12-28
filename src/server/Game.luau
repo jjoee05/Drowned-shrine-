@@ -306,7 +306,7 @@ local function dawn()
 	Cast.goal("dawn", { day = D.day }, "Make wands, then ring the bell to open")
 	local last = Night.last
 	Night.last = nil
-	if last then Cast.event((if last.success then "won:" else "lost:") .. last.id) end
+	if last and not last.progress then Cast.event((if last.success then "won:" else "lost:") .. last.id) end
 	if event then Cast.event(event) end
 	if Game.morningNews then
 		local who = Game.morningNews[1]
