@@ -6,9 +6,23 @@
 local Puddles = {}
 local done = {}
 local enabled = true
+local wetTex = nil -- the ground round standing water is wet too: darker, with a soft edge (assets/images/fx_blob.png). It also hides the hard rim of the mirror
+local function wet(p)
+	if not wetTex then return nil end
+	local s = math.max(p.Size.Y, p.Size.Z) -- a disc lying down: its width is Y and Z
+	local w = Instance.new("Part")
+	w.Name, w.Size, w.CFrame = "WetGround", Vector3.new(s * 1.7, 0.02, s * 1.7), CFrame.new(p.CFrame.Position - Vector3.new(0, 0.012, 0))
+	w.Anchored, w.CanCollide, w.CanQuery, w.CanTouch, w.CastShadow, w.Transparency = true, false, false, false, false, 1
+	local e = Instance.new("Decal")
+	e.Face, e.Texture, e.Transparency = Enum.NormalId.Top, wetTex, 0.5
+	e.Parent = w
+	w.Parent = p
+	return w
+end
 local function dress(p)
 	if done[p] or not p:IsA("BasePart") or p.Name ~= "Puddle" then return end
 	done[p] = { trans = p.Transparency, refl = p.Reflectance }
+	pcall(wet, p)
 	local ok = pcall(function()
 		p.Material = Enum.Material.Glass
 		p.Transparency = 3
@@ -35,6 +49,10 @@ function Puddles.on(yes)
 end
 function Puddles.count() local n = 0 for _ in done do n += 1 end return n end
 function Puddles.start()
+	pcall(function()
+		local id = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").gen.AssetIds).images.fx_blob
+		if id then wetTex = "rbxassetid://" .. string.format("%.0f", id) end
+	end)
 	for _, d in workspace:GetDescendants() do dress(d) end
 	workspace.DescendantAdded:Connect(function(d)
 		if d.Name == "Puddle" then task.defer(dress, d) end
