@@ -180,31 +180,7 @@ return function(Kit, NAME, STEP)
 		kit:prop("real_barrel", P(-5.4, 0, -9.4) * A(0, 60, 0), nil, 0.85) kit:prop("real_sack", P(-4.7, 0, -3) * A(0, 130, 0), nil, 1) kit:prop("real_basket", P(4.6, 0, -3.2) * A(0, 20, 0), nil, 1.3)
 	else -- ───────── STEP 3: THE WAGON (art/models/shop_wagon.mjs): a living wagon on four wheels, the hatch open, the flap down as the counter ─────────
 		local T = B * CF(3.0, 0, -0.4)
-		kit:prop("wagon_body", T) kit:prop("wagon_top", T)
-		kit:solid(T * CF(0, 3.4, 0), V(13.2, 6.8, 4.4)) kit:solid(T * CF(0, 1.8, -2.85), V(9, 3.6, 1.5)) kit:solid(T * CF(10, 1, 0), V(7, 2, 2.8))
-		for _, ex in { -1, 1 } do for _, ez in { -1, 1 } do
-			kit:prop(if ex * ez > 0 then "cart_wheel_a" else "cart_wheel_b", T * CF(ex * 4.3, 1.74, ez * 2.62) * A(0, 90 * ez, 0) * A(ex * 31 + ez * 12, 0, 0), nil, 1.45)
-		end end
-		-- on the counter
-		kit:prop("till", T * CF(-3.2, 3.62, -2.5) * A(0, 170, 0), nil, 0.8) kit:prop("scales", T * CF(-1.9, 3.62, -2.5) * A(0, 10, 0), nil, 0.8)
-		kit:prop("wand_cushion", T * CF(0, 3.62, -3.0)) kit:prop("wandbox_open", T * CF(1.4, 3.62, -2.6) * A(0, 60, 0), nil, 0.85)
-		kit:prop("ledger", T * CF(-4.0, 3.62, -3.05) * A(0, 195, 0), nil, 0.7) kit:prop("quill_ink", T * CF(0.6, 3.62, -2.4), nil, 0.9) kit:prop("coin_pile", T * CF(-2.4, 3.62, -3.1), nil, 0.5)
-		kit:prop("shop_boxrow_b", T * CF(3.1, 3.62, -2.5), nil, 0.7) kit:prop("candle_cluster", T * CF(4.0, 3.62, -3.1), nil, 0.9) kit:light(T * CF(4.0, 4.7, -3.1), { color = "#ffa24d", brightness = 1.3, range = 8 })
-		kit:prop("counter_bell", T * CF(2.4, 3.62, -3.2), nil, 1.1)
-		-- inside, seen through the hatch: two shelves of boxed wands along the back wall, a lamp from the hoops
-		for i, y in { 3.9, 5.0 } do
-			kit:box(T * CF(0, y, 1.62), V(11.6, 0.12, 0.85), "Wood", "#c9b08f", { collide = false, skin = "beam" })
-			for n, kk in { "a", "b", "a" } do kit:prop("shop_boxrow_" .. (if i == 1 then kk else (if kk == "a" then "b" else "a")), T * CF(-4.1 + (n - 1) * 4.1, y + 0.06, 1.62), nil, 0.9) end
-		end
-		kit:prop("real_lantern", T * CF(1.4, 6.6, 0.5) * A(0, 40, 0)) kit:light(T * CF(1.4, 6.4, 0.2), { color = "#ffb46b", brightness = 2.2, range = 14, shadow = true })
-		kit:light(T * CF(-3.4, 5.6, 0.2), { color = "#ffa860", brightness = 1.1, range = 10 })
-		-- under the awning
-		for _, x in { -3.4, 3.4 } do
-			kit:prop("real_lantern", T * CF(x, 5.05, -3.8) * A(0, x * 20, 0))
-			kit:light(T * CF(x, 5.5, -4.25), { color = "#ffb46b", brightness = if x < 0 then 2.2 else 1.5, range = 17 }) -- no shadow from these: the lantern's own cage would throw a black disc on the awning
-		end
-		kit:text(T * CF(0, 7.62, -2.5) * A(-9, 0, 0) * A(0, 0, -0.8), V(6.6, 0.95, 0.12), "The Crooked Wand", { back = "#5b4029", color = "#f0dfb4", mat = "Wood", font = "Fondamento" })
-		kit:text(T * CF(-5.5, 5.2, -2.18) * A(0, 0, 3), V(1.7, 0.36, 0.05), "wands, properly", { back = "#9c7850", color = "#3a2618", mat = "Wood", font = "Kalam" })
+		require("./wagon_pitch")(kit, Kit, T) -- the wagon and everything on and in it: the same in the forest and in the town
 		kit:prop("real_crate", P(8.6, 0, -10.1) * A(0, 8, 0)) kit:prop("real_bucket", P(8.2, 1.19, -10.1) * A(0, 50, 0), nil, 0.8)
 		kit:prop("real_barrel", P(-2.5, 0, -10.2) * A(0, 60, 0), nil, 0.85) kit:prop("real_basket", P(-4.4, 0, -10.6) * A(0, 20, 0), nil, 1.3) kit:prop("real_sack", P(-5.2, 0, -8.6) * A(0, 130, 0), nil, 1)
 	end

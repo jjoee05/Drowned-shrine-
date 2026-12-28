@@ -9,7 +9,7 @@ let S=null;if(process.argv[2]){S=(await import(path.resolve(process.argv[2]))).M
 const L={
  crate:['wooden_crate_01',null,0,'kit_a',[0,0]],barrel:['wine_barrel_01',null,0,'kit_a',[1,0]],bucket:['wooden_bucket_01',null,0,'kit_a',[0,1]],firepit:['stone_fire_pit',null,0,'kit_a',[1,1]],
  axe:['wooden_axe',null,0,'kit_b',[0,0]],lantern:['Lantern_01','brass',9000,'kit_b',[1,0]],lantern_glass:['Lantern_01','glass',0,'kit_b',[1,0]],stool:['painted_wooden_stool',null,0,'kit_b',[0,1]],pot:['brass_pot_01',null,0,'kit_b',[1,1]],
- basket:['wicker_basket_01',null,7000,'kit_c',[0,0]],
+ basket:['wicker_basket_01',null,7000,'kit_c',[0,0]],seat:['painted_wooden_bench',null,0,'kit_c',[1,0]],flowerpot:['planter_pot_clay',null,0,'kit_c',[0,1]],
 };
 const index={};
 for(const[name,[model,want,tris,sheet,cell]]of Object.entries(L)){

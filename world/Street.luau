@@ -15,29 +15,50 @@ return function(Kit)
 
 	------------------------------------------------ ground
 	require("./lib/lane_road")(kit, S, Kit) -- ground, road stones and the water that lies in them
-	for _, z in { -10.9, -29.4 } do -- gutters: dark wet channel, kerb stones on both sides
-		box(CF(0, -0.62, z), V(200, 1, 1.1), "Slate", "#2f3238", { refl = 0.06 })
+	-- gutters, kerbs and pavements to THE BAR (old PM chat, 28 Dec, Jamie: "work on the ground of when you move to the town"): art/models/town_ground.mjs. Every kerb and flag is its own stone
+	local function lay(name, cf, look)
+		local g = kit:prop(name, cf, look)
+		for _, p in g:GetChildren() do if p:IsA("BasePart") then p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false end end
+		return g
+	end
+	local STONE = { "#d8d4ca", "#c9c4b8", "#e0dacd", "#bdb8ad" }
+	local KERB = { a = 2.8, b = 3.4, c = 4.0, d = 4.4 }
+	for _, z in { -10.9, -29.4 } do
+		local s = z > -20 and 1 or -1
+		box(CF(0, -0.78, z + s * 0.75), V(200, 1, 2.6), "Ground", "#241f1a", { collide = false, shadow = false, skin = "mud" }) -- the earth the kerbs are bedded in
+		for i = 0, 15 do
+			lay(if s > 0 then "town_gutter_wide" else "town_gutter", CF(-93.75 + i * 12.5, -0.075, if s > 0 then -11.1 else z))
+			-- what gathers in a gutter and grows at a kerb: more of it where nobody sweeps
+			if kit.R() < 0.75 then lay(pick({ "town_drift_a", "town_drift_b" }), CF(-93.75 + i * 12.5 + r(-3, 3), -0.13, (if s > 0 then -11.0 else z) + r(-0.1, 0.1)) * A(0, pick({ 0, 180 }), 0)) end
+			for n = 0, 1 do if kit.R() < 0.8 then lay(pick({ "town_joint_a", "town_joint_b" }), CF(-96.9 + i * 12.5 + n * 6.25 + r(-1, 1), 0.0, z + s * 1.42) * A(0, pick({ 0, 180 }), 0)) end end
+		end
 		local x = -99
 		while x < 99 do
-			local l = r(2.6, 4.4)
-			local s = z > -20 and 1 or -1
-			box(CF(x + l / 2, -0.36, z + s * 0.95), V(l - 0.1, 0.95, 0.85), "Limestone", pick({ "#988e7e", "#8a8173", "#a0937f" }), { tilt = 0.8, vary = 0.05 })
-			x += l
+			local key = pick({ "a", "b", "c", "d" })
+			local l = KERB[key]
+			lay("town_kerb_" .. key, CF(x + l / 2, r(-0.012, 0.012), z + s * 0.95) * A(r(-0.7, 0.7), pick({ 0, 180 }) + r(-0.5, 0.5), r(-0.5, 0.5)), { colors = { stone = pick(STONE) } })
+			x += l + 0.035
 		end
 	end
-	for _, b in { { -9.55, 0, 3 }, { -34, -30.8, 1 } } do -- flagged pavements
+	local FLAG = { a = 3.6, b = 4.6, c = 5.6, d = 6.6, e = 7.4 }
+	local WARM = { "#cfc8ba", "#c2baa9", "#d6cdbb", "#b9b2a4", "#c8bda8" }
+	for _, b in { { -9.55, 0, 3 }, { -34, -30.8, 1 } } do -- flagged pavements on a bed of earth: what shows in the joints is that earth
 		local rows = b[3]
 		local d = (b[2] - b[1]) / rows
+		box(CF(0, -0.34, (b[1] + b[2]) / 2), V(200, 0.2, b[2] - b[1] + 0.1), "Ground", "#2a241d", { collide = false, shadow = false, skin = "mud" })
 		for j = 0, rows - 1 do
 			local x = -99 + r(0, 2)
 			while x < 99 do
-				local l = r(3.6, 7.5)
-				box(CF(x + l / 2, -0.5 + r(-0.02, 0.03), b[1] + (j + 0.5) * d), V(l - 0.08, 1, d - 0.08), "Slate", pick({ "#8d8576", "#7f786c", "#978d7b", "#86796a" }), { vary = 0.05, shadow = false })
-				x += l
+				local key = pick({ "a", "b", "c", "d", "e" })
+				local l = FLAG[key]
+				lay("town_flag_" .. key, CF(x + l / 2, r(-0.012, 0.014), b[1] + (j + 0.5) * d) * A(0, pick({ 0, 180 }), 0), { colors = { stone = pick(WARM) } })
+				x += l + 0.06
 			end
 		end
 	end
-	for _, x in { -36, 21, 58 } do box(CF(x, -0.06, -10.9), V(2.2, 0.12, 1), "CorrodedMetal", "#3a3431", NC) for i = -3, 3 do box(CF(x + i * 0.3, 0.02, -10.9), V(0.1, 0.08, 0.95), "Metal", "#1c1918", NC) end end
+	for _, x in { -36, 21, 58 } do lay("town_drain", CF(x, -0.1, -11.1)) end
+	-- moss and grass in the joints of the pavement, thickest against the house fronts
+	for i = 1, 46 do lay(pick({ "town_joint_a", "town_joint_b" }), CF(r(-96, 96), 0.0, pick({ -0.2, -0.25, -3.18, -6.37, -33.85, -6.37, -0.2 }) + r(-0.03, 0.03)) * A(0, pick({ 0, 180 }), 0)) end
 
 	------------------------------------------------ the opposite row (what the shop looks at)
 	S.house(kit, opp(-83), { w = 19, gh = 11, roof = "gable", tiles = 1, side = { -1 }, lit = true, plaster = "#c2a27c",
@@ -64,8 +85,8 @@ return function(Kit)
 				S.wallLantern(kit, b * CF(s * 3.5, 10.6, -0.3), { light = false })
 			end
 			S.hang(kit, b * CF(9.9, 15.6, -1.8), "The Third Elbow", { len = 4.4, back = "#2e4a5e", color = "#ecd193" })
-			kit:prop("barrel", b * CF(3.9, 0, -3.4)) kit:prop("barrel", b * CF(-3.6, 0, -2.7)) kit:prop("mug", b * CF(3.8, 2.9, -3.5)) kit:prop("mug", b * CF(-3.4, 2.9, -2.8)) kit:prop("cheese_plate", b * CF(-3.9, 2.9, -2.9), nil, 0.8)
-			kit:prop("bench_street", b * CF(7, 0, -3.6) * A(0, 0, 0), { colors = { paint = "#5a3d2a" } })
+			kit:prop("real_barrel", b * CF(3.9, 0, -3.4) * A(0, 40, 0), nil, 0.95) kit:prop("real_barrel", b * CF(-3.6, 0, -2.7) * A(0, 200, 0), nil, 0.95) kit:prop("mug", b * CF(3.8, 2.9, -3.5)) kit:prop("mug", b * CF(-3.4, 2.9, -2.8)) kit:prop("cheese_plate", b * CF(-3.9, 2.9, -2.9), nil, 0.8)
+			kit:prop("real_seat", b * CF(7, 0, -3.6))
 		end })
 	-- Smothers' Passage, the side alley x -37.8 .. -31.4: narrows, climbs, turns away behind a gate
 	do
@@ -82,7 +103,7 @@ return function(Kit)
 		box(a * CF(0, 7.8, 22.4), V(6.4, 0.24, 0.24), "Metal", C.iron) box(a * CF(0, 4.2, 22.4), V(6.4, 0.24, 0.24), "Metal", C.iron) kit:solid(a * CF(0, 7, 22.4), V(6.6, 8, 0.4))
 		S.wallLantern(kit, a * CF(3.2, 11, 9) * A(0, 90, 0), { r = 18 })
 		kit:prop("shop_washing", a * CF(0, 19.5, 6) , nil, 0.42) kit:prop("shop_washing", a * CF(0, 23, 12) * A(0, 0, 0), nil, 0.42)
-		kit:prop("crate", a * CF(-2, 0, 9) * A(0, 20, 0)) kit:prop("barrel", a * CF(2, 0, 11)) kit:prop("broom", a * CF(-2.9, 0, 11) * A(0, 90, 8)) kit:prop("cat_sit", a * CF(-2, 2, 9), nil, 1)
+		kit:prop("real_crate", a * CF(-2, 0, 9) * A(0, 20, 0)) kit:prop("real_barrel", a * CF(2, 0, 11), nil, 0.95) kit:prop("broom", a * CF(-2.9, 0, 11) * A(0, 90, 8)) kit:prop("cat_sit", a * CF(-2, 1.2, 9), nil, 1)
 		kit:text(a * CF(-3.3, 9, -0.3), V(0.1, 0.1, 0.1), "", {})
 		S.frame(kit, a * CF(2.6, 9.4, -0.55), "Smothers' Passage", 3, 0.9)
 		-- arch over the mouth
@@ -140,7 +161,7 @@ return function(Kit)
 			box(CF(27.6, 1.6, -38) * A(0, 14, 0), V(5, 3.2, 1.8), "WoodPlanks", "#5b4632") box(CF(27.6, 3.3, -38) * A(0, 14, 0), V(5.6, 0.3, 2.3), "Wood", "#7a5a3c")
 			for i, n in { "jar_samples", "bottle_a", "jar_samples", "candle_cluster", "bottle_c" } do kit:prop(n, CF(27.6, 3.45, -38) * A(0, 14, 0) * CF(-2.2 + i * 0.8, 0, r(-0.4, 0.4)), { colors = { glass = pick({ "#5f8a55", "#8a7a35", "#6a4a7a" }) } }, 1.3) end
 			kit:light(CF(28, 5, -36.5), { brightness = 0.8, range = 12, name = "StreetLight" })
-			kit:prop("mushroom_cluster", CF(25, 0, -36), nil, 1) kit:prop("stool", CF(30.6, 0, -39.4)) kit:prop("basket", CF(43.6, 0, -35.8)) kit:prop("sack", CF(43.4, 0, -38), nil, 1.1) kit:prop("map_scroll", CF(28.8, 3.45, -37.4) * A(0, 30, 0)) kit:prop("crow", CF(31, 9, -37.2) * A(0, 170, 0))
+			kit:prop("mushroom_cluster", CF(25, 0, -36), nil, 1) kit:prop("real_stool", CF(30.6, 0, -39.4)) kit:prop("real_basket", CF(43.6, 0, -35.8), nil, 1.3) kit:prop("real_sack", CF(43.4, 0, -38), nil, 1.1) kit:prop("map_scroll", CF(28.8, 3.45, -37.4) * A(0, 30, 0)) kit:prop("crow", CF(31, 9, -37.2) * A(0, 170, 0))
 			kit:prop("lantern_hang", CF(34, 12.2, -35.4)) kit:light(CF(34, 9.8, -34.6), { brightness = 1.3, range = 20, name = "StreetLight" })
 		end })
 	S.house(kit, opp(54.2), { corb = 2, w = 17.4, gh = 11, roof = "gable", tiles = 1, plaster = "#d6bf90",
@@ -193,7 +214,7 @@ return function(Kit)
 				kit:light(p * CF(0, 0.4, -0.8), { color = "#8fb0ff", brightness = 0.8, range = 13, name = "StreetLight" })
 			end
 			S.frame(kit, b * CF(4.9, 5.4, -0.2), "WANTED: whoever keeps taking the WANTED signs", 2, 2.8)
-			kit:prop("bench_street", b * CF(-8, 0, -2), { colors = { paint = "#33466e" } }) kit:prop("barrel", b * CF(10.6, 0, -1.8))
+			kit:prop("real_seat", b * CF(-8, 0, -2)) kit:prop("real_barrel", b * CF(10.6, 0, -1.8) * A(0, 110, 0), nil, 0.95)
 			-- stocks
 			local s = b * CF(8.4, 0, -3.4) for _, x in { -2, 2 } do box(s * CF(x, 2, 0), V(0.5, 4, 0.6), "Wood", tm) end box(s * CF(0, 3.3, 0), V(4.4, 1.5, 0.35), "Wood", "#6b4a32") for _, x in { -1.2, 0, 1.2 } do kit:cyl(s * CF(x, 3.3, 0) * A(0, 90, 0), x == 0 and 0.8 or 0.45, 0.42, "Wood", "#17100c", NC) end
 		end })
@@ -279,7 +300,7 @@ return function(Kit)
 	-- newspaper corner: Pip's upturned-crate stand under the lamp
 	do
 		local n = CF(-27, 0, -5.2)
-		kit:prop("crate", n * CF(-1.2, 0, 0.6), nil, 1.1) kit:prop("crate", n * CF(1.3, 0, 0.8) * A(0, 12, 0)) box(n * CF(0, 2.35, 0.5) * A(0, 0, 1), V(5.6, 0.28, 2.4), "WoodPlanks", "#7a5a3c")
+		kit:prop("real_barrel", n * CF(-1.6, 0, 0.6), nil, 0.72) kit:prop("real_barrel", n * CF(1.6, 0, 0.7) * A(0, 112, 0), nil, 0.72) box(n * CF(0, 2.35, 0.5) * A(0, 0, 1), V(5.6, 0.28, 2.4), "WoodPlanks", "#7a5a3c")
 		kit:prop("newspaper_stack", n * CF(-1.6, 2.5, 0.4)) kit:prop("newspaper_stack", n * CF(0.2, 2.5, 0.6) * A(0, 9, 0), nil, 1.1) kit:prop("coin_pile", n * CF(1.6, 2.5, 0.2), nil, 0.6) kit:prop("mug", n * CF(2.2, 2.5, 0.8))
 		for _, x in { -2.8, 2.8 } do box(n * CF(x, 4, 1.8), V(0.3, 8, 0.3), "Wood", C.walnut) end
 		kit:text(n * CF(0, 7, 1.7) * A(0, 0, -1), V(6.2, 1.7, 0.25), "The CANDLE — one penny, two for the truth", { back = "#8a2f2c", color = "#f3e1b8" })
@@ -288,18 +309,18 @@ return function(Kit)
 		kit:prop("shop_boxrow_b", n * CF(3.9, 0, 1.2) * A(0, 90, 0), nil, 0.7)
 	end
 	kit:prop("postbox", CF(22.6, 0, -8)) kit:solid(CF(22.6, 2.5, -8), V(2.2, 5, 2.2))
-	kit:prop("well", CF(-68.5, 0, -22)) kit:solid(CF(-68.5, 1.6, -22), V(4.6, 3.2, 4.6))
-	kit:prop("bench_street", CF(40.4, 0, -6.4), nil) kit:prop("handcart", CF(65, 0, -14.6) * A(0, 68, 0)) kit:prop("barrel", CF(64.2, 1.9, -14.4), nil, 0.85) kit:prop("sack", CF(66, 1.9, -14.9), nil, 0.9)
-	kit:prop("bench_street", CF(-14.6, 0, -30.4) * A(0, 180, 0), { colors = { paint = "#6b3a3a" } })
-	kit:prop("crate", CF(8.6, 0, -31.2) * A(0, 15, 0)) kit:prop("crate", CF(8.9, 2, -31.3) * A(0, -8, 0), nil, 0.8) kit:prop("bucket", CF(6.6, 0, -31)) kit:prop("broom", CF(7.2, 0, -32.4) * A(-9, 0, 0))
-	kit:prop("plant_pot", CF(4.6, 0, -31.6)) kit:prop("plant_pot", CF(-1.4, 0, -31.6), { colors = { pot = "#4f6b7a" } }) kit:prop("plant_pot", CF(44.4, 0, -2), nil, 1.2)
+	kit:prop("real_well", CF(-68.5, 0, -22)) kit:prop("real_bucket", CF(-68.0, 2.42, -21.75) * A(0, 30, 0), nil, 0.8) kit:solid(CF(-68.5, 1.6, -22), V(4.6, 3.2, 4.6))
+	kit:prop("real_seat", CF(40.4, 0, -6.4)) kit:prop("handcart", CF(65, 0, -14.6) * A(0, 68, 0)) kit:prop("real_barrel", CF(64.2, 1.9, -14.4), nil, 0.8) kit:prop("real_sack", CF(66, 1.9, -14.9), nil, 0.9)
+	kit:prop("real_seat", CF(-14.6, 0, -32.5) * A(0, 180, 0))
+	kit:prop("real_crate", CF(8.6, 0, -31.2) * A(0, 15, 0)) kit:prop("real_crate", CF(8.9, 1.19, -31.3) * A(0, -8, 0), nil, 0.85) kit:prop("real_bucket", CF(6.4, 0, -31) * A(0, 70, 0), nil, 0.85) kit:prop("broom", CF(7.2, 0, -32.4) * A(-9, 0, 0))
+	for _, q in { { 4.6, -32.6, 1.5 }, { -1.4, -32.6, 1.3 }, { 44.4, -2, 1.7 } } do kit:prop("real_flowerpot", CF(q[1], 0, q[2]) * A(0, q[1] * 40, 0), nil, q[3]) kit:prop("fern_real", CF(q[1], 0.75 * q[3], q[2]) * A(0, q[1] * 70, 0), nil, 0.42 * q[3]) end
 	-- market stall (Tuesdays), east on our side
 	do
 		local s = CF(50.6, 0, -21.6) * A(0, 180 + 6, 0) * CF(0, 0, -2)
-		kit:prop("market_cart", s, { colors = { cloth = "#3d5f78", wheel = "#5b4632" } }, 0.86) kit:solid(s * CF(0, 1.6, 0), V(9, 3.2, 2.8))
+		kit:prop("real_stall", s, { colors = { cloth = "#6f9cc0" } }, 0.86) for _, e in { -1, 1 } do kit:prop(if e > 0 then "cart_wheel_a" else "cart_wheel_b", s * CF(2.5, 1.34, e * 1.72) * A(0, 90 * e, 0) * A(e * 40, 0, 0), nil, 1.12) end kit:solid(s * CF(0, 1.6, 0), V(9, 3.2, 2.8))
 		for i = 0, 9 do kit:ball(s * CF(-3.6 + (i % 5) * 0.75, 3.3 + math.floor(i / 5) * 0.4, -0.5 + (i % 2) * 0.5), 0.66, "SmoothPlastic", pick({ "#b8482f", "#8aa04a", "#c98a2f" }), NC) end
 		for i = 0, 4 do kit:ball(s * CF(1 + i * 0.7, 3.4, r(-0.5, 0.4)), V(0.7, 0.55, 0.7), "SmoothPlastic", pick({ "#7a4a6e", "#c9a03f" }), NC) end
-		kit:prop("jam_jar", s * CF(3.6, 3.15, -0.5), nil, 1.2) kit:prop("jam_jar", s * CF(3.0, 3.15, 0.2), { colors = { jam = "#c98a2f" } }, 1.2) kit:prop("basket", s * CF(-5.6, 0, -1.4), nil, 1.2) kit:prop("sack", s * CF(5.6, 0, -1.2))
+		kit:prop("jam_jar", s * CF(3.6, 3.15, -0.5), nil, 1.2) kit:prop("jam_jar", s * CF(3.0, 3.15, 0.2), { colors = { jam = "#c98a2f" } }, 1.2) kit:prop("real_basket", s * CF(-5.6, 0, -1.4), nil, 1.4) kit:prop("real_sack", s * CF(5.6, 0, -1.2))
 		kit:text(s * CF(0, 1.7, -1.35), V(4.4, 1, 0.06), "Jam · Troll-Approved", { back = "#5b4632" })
 	end
 	for _, q in { { -8, 23, -17, 0 }, { 36, 24, -17, 6 }, { -44, 24, -17, -4 } } do -- pennants and bulbs across the lane

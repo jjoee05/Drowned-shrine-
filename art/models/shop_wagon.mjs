@@ -7,7 +7,7 @@ const h1=n=>{const s=sin(n*127.1+3.7)*43758.5453;return s-floor(s)};
 const h3=(x,y,z)=>{const s=sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-floor(s)};
 const vn=(x,y,z)=>{const xi=floor(x),yi=floor(y),zi=floor(z),f=t=>t*t*(3-2*t),u=f(x-xi),v=f(y-yi),w=f(z-zi);let r=0;for(let i=0;i<8;i++){const a=i&1,b=i>>1&1,c=i>>2&1;r+=h3(xi+a,yi+b,zi+c)*(a?u:1-u)*(b?v:1-v)*(c?w:1-w)}return r*2-1};
 const fbm=(x,y,z)=>vn(x,y,z)*.6+vn(x*2.1+7,y*2.1,z*2.1)*.28+vn(x*4.3,y*4.3+3,z*4.3)*.12;
-class Bag{constructor(skin){this.skin=skin;this.P=[];this.N=[];this.U=[];this.C=[];this.n=0}
+export class Bag{constructor(skin){this.skin=skin;this.P=[];this.N=[];this.U=[];this.C=[];this.n=0}
  tri(a,b,c){for(const[p,n,u,w,k]of[a,b,c]){this.P.push(p.x,p.y,p.z);this.N.push(n.x,n.y,n.z);this.U.push(u,w);const g=cl(k,0,1.25);this.C.push(g,g,g)}}
  get tris(){return this.P.length/9}
  grid(f,nu,nv,o={}){const e=1e-3,pt=(u,v)=>V(...f(u,v)),rows=[];let last=V(0,1,0);
