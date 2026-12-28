@@ -230,7 +230,8 @@ return function(Kit)
 				end
 				local y = sim and sim:line(u) or 1
 				for s, n in { "Chalk_", "Chalk2_" } do
-					local c = put("bench_chalk_stroke", ax * CF((1.4 - u * LW) * S, (s == 1 and y or -y) * R0 * S, -R0 * 1.06 * S)):GetChildren()[1]
+					local st = put("bench_chalk_stroke", ax * CF((1.4 - u * LW) * S, (s == 1 and y or -y) * R0 * S, -R0 * 1.06 * S))
+					local c = st:FindFirstChildWhichIsA("BasePart") or kit:box(ax * CF((1.4 - u * LW) * S, (s == 1 and y or -y) * R0 * S, -R0 * 1.06 * S), V(0.2, 0.06, 0.01), "SmoothPlastic", "#e6e0d0", { collide = false, shadow = false }) -- models not rebuilt yet: a plain bar
 					c.Size = V(0.05 * S, 0.016 * S, math.max(c.Size.Z, 0.002))
 					c.Name = n .. i
 					c.CastShadow = false
