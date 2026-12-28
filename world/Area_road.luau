@@ -192,13 +192,6 @@ return function(Kit)
 		end
 		return PX + 6, PZ - 6
 	end
-	for i = 1, 60 do -- moss: low dark cushions on the banks and between the roots
-		local x, z = here(30)
-		if (near(x, z)) > 5 then
-			local w = r(1.2, 3.6)
-			kit:ball(land.lean(x, z, r(0, 180), 1, -0.22), V(w, r(0.6, 0.8), w * r(0.6, 1)), "Grass", pick({ "#3f5236", "#4a5a3a", "#35482f", "#55603c" }), NC)
-		end
-	end
 	for _, oak in { { PX - 17, PZ + 19, 0.72 }, { PX + 22, PZ + 24, 0.62 } } do -- roots running out from the two great oaks, half in the ground
 		for i = 1, 14 do
 			local a = math.rad(i / 14 * 360 + r(-10, 10))
@@ -208,20 +201,14 @@ return function(Kit)
 			kit:cyl(Kit.look((p0 + p1) / 2, p1) * A(0, 90, 0), r(0.28, 0.55), (p1 - p0).Magnitude, "Wood", pick({ "#3d3026", "#463729", "#352a21" }), NC)
 		end
 	end
-	for i = 1, 26 do -- the pitch itself: earth trodden dark and smooth where we walk every day
-		local a, d = r(0, 360), math.sqrt(kit.R()) * 9
-		Set.patch(kit, land, PX + math.cos(math.rad(a)) * d, PZ - 3 + math.sin(math.rad(a)) * d * 0.7, r(2, 4.5), r(1.6, 3.6), "Mud", pick({ "#3f342a", "#463a2e", "#392f26" }), { t = r(0.7, 0.9), dy = -0.3 }) -- sunk deep: only a shallow crown shows, so no rim
-	end
 	for _, e in { -2.6, 2.6 } do -- the cart's own wheel tracks, in from the road
 		for i = 0, 5 do
 			local cf = land.lean(PX + e + r(-0.15, 0.15), PZ - 2.5 - i * 2.6, 0, 1, -0.13) -- sunk: a track is a hollow, not a sausage
 			kit:ball(Kit.look(cf.Position, cf.Position + V(0, 0, 1)), V(r(0.5, 0.7), 0.3, r(2.6, 3.4)), "Mud", pick({ "#33281f", "#3a2e25" }), NC)
 		end
 	end
-	for i = 1, 9 do -- ash and cinders raked out round the fire
-		local a, d = r(0, 360), r(0.9, 2.3)
-		kit:ball(F * CF(math.cos(math.rad(a)) * d, 0.04, math.sin(math.rad(a)) * d), V(r(0.5, 1.3), 0.12, r(0.4, 1)), "Sand", pick({ "#6a6661", "#57534f", "#7a7670", "#3a3734" }), NC)
-	end
+	-- (Jamie, 28 Dec 18:59: "you're still doing Roblox like things, such as circles of texture on the floor". The moss cushions, trodden patches and ash discs are gone:
+	-- nothing on this ground is a blob any more. Real moss, mud and puddles are meshes with photographed surfaces: the ground helper's job, talk/05_HELPER_BRIEF.md)
 	for i = 1, 150 do -- stones: mostly small, a few to stub a toe on, all part buried
 		local x, z = here(26)
 		local q = if i % 11 == 0 then r(0.6, 1.1) else r(0.12, 0.42)
