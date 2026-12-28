@@ -9,6 +9,15 @@
 -- w.spawn(fn)                    a thread on the fake scheduler (w.task.wait inside);  w.require("src/server/State.luau")  the module instance the server uses
 -- w.problems                     every warn() and every error that escaped a thread
 local fs, luau, serde, roblox = require("@lune/fs"), require("@lune/luau"), require("@lune/serde"), require("@lune/roblox")
+-- every source is read before anything runs: fs.readFile yields, and a yield in the middle of a require lets two threads load the same module ("cyclic require")
+local SRC = {}
+local function slurp(dir)
+	for _, n in fs.readDir(dir) do
+		local q = dir .. "/" .. n
+		if fs.isDir(q) then slurp(q) elseif string.match(n, "%.luau$") then SRC[q] = fs.readFile(q) end
+	end
+end
+slurp("src")
 local Mock = {}
 local V3, CF = roblox.Vector3, roblox.CFrame
 function Mock.new(opts)
@@ -225,7 +234,7 @@ function Mock.new(opts)
 	end
 	function Inst:GetFullName() return self._p.Name end
 	function Inst:Destroy()
-		if self._dead then return end
+		if rawget(self, "_dead") then return end
 		untag(self)
 		for _, c in table.clone(self._c) do c:Destroy() end
 		self.Parent = nil
@@ -593,7 +602,7 @@ function Mock.new(opts)
 			if seg == ".." then table.remove(parts) elseif seg ~= "." then table.insert(parts, seg) end
 		end
 		local p = table.concat(parts, "/")
-		return if fs.isFile(p .. ".luau") or (opts.modules and opts.modules[p .. ".luau"]) then p .. ".luau" else p .. "/init.luau"
+		return if SRC[p .. ".luau"] or fs.isFile(p .. ".luau") or (opts.modules and opts.modules[p .. ".luau"]) then p .. ".luau" else p .. "/init.luau"
 	end
 	function load(path)
 		local got = loaded[path]
@@ -611,7 +620,7 @@ function Mock.new(opts)
 				if not f then error("require of something that is not a module: " .. x._p.Name, 2) end
 				return load(f)
 			end }, { __index = env })
-			local ok, fn = pcall(luau.load, fs.readFile(path), { environment = e, injectGlobals = false, debugName = path })
+			local ok, fn = pcall(luau.load, SRC[path] or fs.readFile(path), { environment = e, injectGlobals = false, debugName = path })
 			if not ok then
 				loaded[path] = nil
 				error(`cannot compile {path}: {fn}`, 0)

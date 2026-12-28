@@ -6,7 +6,7 @@ local Theme = require("./Theme")
 local Draw = require("./Draw")
 local Motes = require("./Motes")
 local C, F, box, text = Theme.C, Theme.F, Theme.box, Theme.text
-local views = { carve = require("./CarveView"), core = require("./CoreView"), bind = require("./BindView"), flick = require("./FlickView") }
+local views = { carve = require("./CarveView"), core = require("./CoreView"), bind = require("./ForgeBind"), flick = require("./FlickView") }
 local order = { "carve", "core", "bind", "flick" }
 local titles = { carve = "Carve", core = "Core", bind = "Bind", flick = "Flick" }
 local taught = {} -- per visit
@@ -37,7 +37,7 @@ return function(ui, job)
 	local cs = ui.canvas.Size
 	local cw, chh = cs.X.Offset, cs.Y.Offset
 	local root = box(ui.canvas, 0, 0, 0, 0, { name = "Bench" })
-	root.Size = UDim2.fromScale(1, 1)
+	root.Size = UDim2.fromOffset(cw, chh)
 	Theme.desk(root, -40, -40, cw + 80, chh + 80, { z = 1, planks = 6 })
 	local stage = Theme.stage(root, 1880, 1050, { z = 3, pad = 0 })
 	local design = job.design or {}
