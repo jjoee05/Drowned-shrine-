@@ -252,7 +252,7 @@ return function(Kit)
 		for i, w in { 16, 12.4, 9, 6, 3.4 } do box(t * CF(0, 69 + i * 4 - 2, 0) * A(0, i * 1.5, 0), V(w, 4.4, w), "Slate", i % 2 == 0 and "#4d5158" or "#565b62", { collide = false }) end
 		for _, a in { 0, 90, 180, 270 } do kit:wedge(t * A(0, a, 0) * CF(0, 73, -7.2), V(12, 8, 5), "Slate", "#454950", NC) end
 		kit:prop("weather_vane", t * CF(0, 88.4, 0) * A(0, 30, 0), nil, 1.7)
-		kit:prop("statue_founder", CF(-84.5, 0, -30.2) * A(0, -120, 0), nil, 0.95) kit:solid(CF(-84.5, 5, -30.2), V(4.6, 10, 4.6))
+		box(CF(-84.5, 1.6, -30.2) * A(0, -120, 0), V(4.4, 3.2, 4.4), "Limestone", "#8d877b") box(CF(-84.5, 3.3, -30.2) * A(0, -120, 0), V(4.9, 0.36, 4.9), "Limestone", "#97907f") kit:prop("real_statue", CF(-84.5, 3.45, -30.2) * A(0, -120, 0)) -- the founder: a scanned bronze (Poly Haven gothic_statue, CC0) on a stone plinth kit:solid(CF(-84.5, 5, -30.2), V(4.6, 10, 4.6))
 		S.frame(kit, g * CF(6.4 + 4, 10.6, -0.3), "CLOSED for the afternoon", 3, 1.4) -- fifteen years ago
 		for _, z in { 4.7, -38.7 } do box(CF(-97, 14, z), V(6, 28, 9), "Brick", "#6b4f42") end
 	end
@@ -309,15 +309,15 @@ return function(Kit)
 		kit:prop("shop_boxrow_b", n * CF(3.9, 0, 1.2) * A(0, 90, 0), nil, 0.7)
 	end
 	kit:prop("postbox", CF(22.6, 0, -8)) kit:solid(CF(22.6, 2.5, -8), V(2.2, 5, 2.2))
-	kit:prop("well", CF(-68.5, 0, -22)) kit:solid(CF(-68.5, 1.6, -22), V(4.6, 3.2, 4.6))
+	kit:prop("real_well", CF(-68.5, 0, -22)) kit:prop("real_bucket", CF(-68.0, 2.42, -21.75) * A(0, 30, 0), nil, 0.8) kit:solid(CF(-68.5, 1.6, -22), V(4.6, 3.2, 4.6))
 	kit:prop("real_seat", CF(40.4, 0, -6.4)) kit:prop("handcart", CF(65, 0, -14.6) * A(0, 68, 0)) kit:prop("real_barrel", CF(64.2, 1.9, -14.4), nil, 0.8) kit:prop("real_sack", CF(66, 1.9, -14.9), nil, 0.9)
 	kit:prop("real_seat", CF(-14.6, 0, -32.5) * A(0, 180, 0))
 	kit:prop("real_crate", CF(8.6, 0, -31.2) * A(0, 15, 0)) kit:prop("real_crate", CF(8.9, 1.19, -31.3) * A(0, -8, 0), nil, 0.85) kit:prop("real_bucket", CF(6.4, 0, -31) * A(0, 70, 0), nil, 0.85) kit:prop("broom", CF(7.2, 0, -32.4) * A(-9, 0, 0))
-	kit:prop("plant_pot", CF(4.6, 0, -31.6)) kit:prop("plant_pot", CF(-1.4, 0, -31.6), { colors = { pot = "#4f6b7a" } }) kit:prop("plant_pot", CF(44.4, 0, -2), nil, 1.2)
+	for _, q in { { 4.6, -32.6, 1.5 }, { -1.4, -32.6, 1.3 }, { 44.4, -2, 1.7 } } do kit:prop("real_flowerpot", CF(q[1], 0, q[2]) * A(0, q[1] * 40, 0), nil, q[3]) kit:prop("fern_real", CF(q[1], 0.75 * q[3], q[2]) * A(0, q[1] * 70, 0), nil, 0.42 * q[3]) end
 	-- market stall (Tuesdays), east on our side
 	do
 		local s = CF(50.6, 0, -21.6) * A(0, 180 + 6, 0) * CF(0, 0, -2)
-		kit:prop("market_cart", s, { colors = { cloth = "#3d5f78", wheel = "#5b4632" } }, 0.86) kit:solid(s * CF(0, 1.6, 0), V(9, 3.2, 2.8))
+		kit:prop("real_stall", s, { colors = { cloth = "#6f9cc0" } }, 0.86) for _, e in { -1, 1 } do kit:prop(if e > 0 then "cart_wheel_a" else "cart_wheel_b", s * CF(2.5, 1.34, e * 1.72) * A(0, 90 * e, 0) * A(e * 40, 0, 0), nil, 1.12) end kit:solid(s * CF(0, 1.6, 0), V(9, 3.2, 2.8))
 		for i = 0, 9 do kit:ball(s * CF(-3.6 + (i % 5) * 0.75, 3.3 + math.floor(i / 5) * 0.4, -0.5 + (i % 2) * 0.5), 0.66, "SmoothPlastic", pick({ "#b8482f", "#8aa04a", "#c98a2f" }), NC) end
 		for i = 0, 4 do kit:ball(s * CF(1 + i * 0.7, 3.4, r(-0.5, 0.4)), V(0.7, 0.55, 0.7), "SmoothPlastic", pick({ "#7a4a6e", "#c9a03f" }), NC) end
 		kit:prop("jam_jar", s * CF(3.6, 3.15, -0.5), nil, 1.2) kit:prop("jam_jar", s * CF(3.0, 3.15, 0.2), { colors = { jam = "#c98a2f" } }, 1.2) kit:prop("real_basket", s * CF(-5.6, 0, -1.4), nil, 1.4) kit:prop("real_sack", s * CF(5.6, 0, -1.2))
@@ -332,6 +332,7 @@ return function(Kit)
 	-- walls that stop players at both ends and behind the rows
 	kit:solid(CF(-98, 15, -17), V(1, 30, 40)) kit:solid(CF(0, 25, -36.5) * CF(0, 6, 0), V(0.1, 0.1, 0.1))
 	require("./lib/lane_wear")(kit, S, Kit)
+	require("./lib/town").real(kit, Kit, { lane = false }) -- every plain block wears its real twin (ground chat; world/lib/town.luau). lane = false: the ground is the old PM chat's (art/models/town_ground.mjs), so the town's own road, gutters and flags are not laid over it. The layout above is bench's and is not touched
 	require("./lib/lane_age")(kit.model, kit.R, Kit)
 	P.place(kit, "Street")
 	return kit.model

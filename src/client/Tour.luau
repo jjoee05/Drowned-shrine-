@@ -49,7 +49,7 @@ local function build()
 	list = Instance.new("Frame")
 	list.Name = "Levels"
 	list.AnchorPoint, list.Position = Vector2.new(0, 0.5), UDim2.new(0, 40, 0.5, 0)
-	list.Size = UDim2.fromOffset(340, 52 * (n + 4) + 46)
+	list.Size = UDim2.fromOffset(340, 52 * (n + 5) + 46)
 	list.BackgroundColor3, list.BackgroundTransparency, list.Visible = Color3.fromRGB(20, 14, 10), 0.2, false
 	local c = Instance.new("UICorner")
 	c.CornerRadius, c.Parent = UDim.new(0, 10), list
@@ -64,12 +64,12 @@ local function build()
 		b.Activated:Connect(function() Net.send("Tour", i) show(false) end)
 		first = first or b
 	end
-	for i, e in { { "road", "Forest road: the handcart" }, { "road2", "Forest road: the bigger cart" }, { "road3", "Forest road: the wagon" } } do
+	for i, e in { { "road", "Forest road: the handcart" }, { "road2", "Forest road: the bigger cart" }, { "road3", "Forest road: the wagon" }, { "wagon", "The lane: the wagon" } } do
 		local b = button("new   " .. e[2], 40 + (n + i - 1) * 52, 46, list, Color3.fromRGB(52, 44, 24))
 		b.Name = "Road" .. i
 		b.Activated:Connect(function() Net.send("Tour", e[1]) show(false) end)
 	end
-	local home = button("My game (put it back)", 40 + (n + 3) * 52, 46, list, Color3.fromRGB(34, 60, 40))
+	local home = button("My game (put it back)", 40 + (n + 4) * 52, 46, list, Color3.fromRGB(34, 60, 40))
 	home.Name = "Home"
 	home.Activated:Connect(function() Net.send("Tour", "home") show(false) end)
 	list.Parent = gui

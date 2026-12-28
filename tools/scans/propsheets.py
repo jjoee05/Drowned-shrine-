@@ -22,7 +22,7 @@ def save(name,c,n,r,q=92):
     cv2.imwrite(f'{OUT}wild_{name}_r.jpg',cv2.resize((np.clip(r,.05,1)*255).astype(np.uint8),(512,512),interpolation=cv2.INTER_AREA),[1,86]);print('wild_'+name)
 KIT={'kit_a':[('wooden_crate_01',{},{}),('wine_barrel_01',{},{}),('wooden_bucket_01',{},{}),('stone_fire_pit',{},dict(mul=.8,sat=.8))],
      'kit_b':[('wooden_axe',{},{}),('Lantern_01',dict(pre='brass'),dict(mul=1.15)),('painted_wooden_stool',{},dict(mul=.8,sat=.9,tint=(1,.95,.86))),('brass_pot_01',{},dict(mul=.62,sat=.8,tint=(.9,.84,.74)))],
-     'kit_c':[('wicker_basket_01',{},{}),('painted_wooden_bench',{},dict(mul=.95,sat=.85)),('planter_pot_clay',{},dict(mul=.9,sat=.8))]}
+     'kit_c':[('wicker_basket_01',{},{}),('painted_wooden_bench',{},dict(mul=.95,sat=.85)),('planter_pot_clay',{},dict(mul=.9,sat=.8)),('gothic_statue',{},dict(mul=1.1,sat=.7))]}
 for name,rows in KIT.items():
     C=np.zeros((1024,1024,3),np.float32);N=np.tile(np.float32([1,.5,.5]),(1024,1024,1));R=np.ones((1024,1024),np.float32)*.8
     for i,(m,kw,g) in enumerate(rows):

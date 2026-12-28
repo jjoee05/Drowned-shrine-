@@ -39,7 +39,7 @@ export default k=>{const out=[];
   for(const e of[0,1])B.grid((u,v)=>{const p=pf(e,v*PI),q=pf(e,PI/2);return[p[0]+(e?1:-1)*.03*sin(PI*u),lerp(p[1],-.2,1-u),lerp(p[2],0,1-u)]},3,12,{e:.003,uv:(u,v)=>[u*.1+sd,v*.3],c:.6});
   mk('town_kerb_'+'abcd'[i],.6,[['stone',B,{color:'#d8d4ca',slot:'stone'}]])}
  // flagstones: each its own stone, dished where feet fall, arrises gone, lying a little out of true
- for(const[i,len]of[3.6,4.6,5.6,6.6,7.4].entries()){const B=new Bag('flag'),sd=i*5.1+2,Dp=3.1,m=.05,tx=(h3(sd,1,2)-.5)*.012,tz=(h3(sd,3,4)-.5)*.02;
+ for(const[i,len]of[3.6,4.6,5.6,6.6,7.4].entries()){const B=new Bag('flagstone'),sd=i*5.1+2,Dp=3.1,m=.05,tx=(h3(sd,1,2)-.5)*.012,tz=(h3(sd,3,4)-.5)*.02;
   B.grid((u,v)=>{const mu=1/22,mv=1/14,uu=cl((u-mu)/(1-2*mu)),vv=cl((v-mv)/(1-2*mv)),out=(u<mu*.5||u>1-mu*.5||v<mv*.5||v>1-mv*.5)?1:0,rag=.035*fbm(uu*len*1.3+sd,vv*Dp*1.3,sd),x=(uu-.5)*(len-rag*2*abs(uu-.5)*2),z=(vv-.5)*(Dp-rag*2*abs(vv-.5)*2),e=min(uu,1-uu)*len<min(vv,1-vv)*Dp?min(uu,1-uu)*len:min(vv,1-vv)*Dp;
     const crack=i==2?.025*exp(-((z-(x*.35+.3*sin(x*1.7)))**2)/.0012):0;
     return[x,-.05*(1-ss(0,.14,e))**2-.02*(1-(2*x/len)**2)*(1-(2*z/Dp)**2)*(.5+h3(sd,5,6))+x*tx+z*tz+.007*fbm(x*3,z*3,sd)-crack-.3*out,z]},22,14,{e:.004,up:true,uv:(u,v,p)=>[p.x/5+sd*.37,p.z/5+sd*.61],

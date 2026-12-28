@@ -14,6 +14,7 @@ return function(Kit)
 	for _, e in { -1, 1 } do for _, z in { -2.62, 2.62 } do kit:wedge(T * CF(e * 4.3 + 0.9, 0.16, z), V(0.5, 0.32, 0.6), "Wood", "#c9b08f", { collide = false, skin = "beam" }) end end -- chocks: the lane slopes
 	kit:prop("real_barrel", T * CF(-7.6, 0, -1.2) * A(0, 60, 0), nil, 0.9) kit:prop("real_crate", T * CF(-8.2, 0, 1.4) * A(0, 80, 0)) kit:prop("real_sack", T * CF(-7.3, 0, 0.6) * A(0, 130, 0), nil, 0.9)
 	kit:prop("real_bucket", T * CF(7.2, 0, -2.2) * A(0, 50, 0), nil, 0.85) kit:prop("real_basket", T * CF(-6.6, 0, -2.6) * A(0, 20, 0), nil, 1.3)
+	require("./lib/town").real(kit, Kit, { lane = false }) -- the shut shop behind wears real timber, stone and tiles (ground chat's world/lib/town.luau)
 	kit:marker("Cart", T) kit:marker("Arrive1", T * CF(0, 3, -9) * A(0, 180, 0))
 	return kit.model
 end

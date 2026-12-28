@@ -99,7 +99,7 @@
  },
  "plant_pot": {
   "pot": [
-   "flag",
+   "flagstone",
    3,
    "#e08a60"
   ]
@@ -383,6 +383,226 @@
   "mat:Wood": [
    "beam",
    4
+  ]
+ },
+ "postbox": {
+  "body": [
+   "iron",
+   3,
+   "#ff8474"
+  ],
+  "foot": [
+   "iron",
+   3,
+   "#b9b4ad"
+  ],
+  "slot": [
+   "iron",
+   3,
+   "#6a6460"
+  ]
+ },
+ "lamp_post": {
+  "iron": [
+   "iron",
+   3,
+   "#b9bcc2",
+   "y"
+  ],
+  "head": [
+   "iron",
+   3,
+   "#b9bcc2"
+  ]
+ },
+ "front_base": {
+  "mat:Wood": [
+   "beam",
+   4
+  ],
+  "mat:Plaster": [
+   "lime",
+   6
+  ],
+  "mat:Limestone": [
+   "rubble",
+   6
+  ],
+  "mat:Slate": [
+   "roof",
+   6
+  ],
+  "mat:Fabric": [
+   "canvas",
+   2.4
+  ],
+  "mat:Leather": [
+   "canvas",
+   1.6
+  ]
+ },
+ "front_base2": {
+  "mat:Wood": [
+   "beam",
+   4
+  ],
+  "mat:Plaster": [
+   "lime",
+   6
+  ],
+  "mat:Limestone": [
+   "rubble",
+   6
+  ],
+  "mat:Slate": [
+   "roof",
+   6
+  ],
+  "mat:Fabric": [
+   "canvas",
+   2.4
+  ],
+  "mat:Leather": [
+   "canvas",
+   1.6
+  ]
+ },
+ "front_door": {
+  "mat:Wood": [
+   "beam",
+   4
+  ],
+  "mat:Plaster": [
+   "lime",
+   6
+  ],
+  "mat:Limestone": [
+   "rubble",
+   6
+  ],
+  "mat:Slate": [
+   "roof",
+   6
+  ],
+  "mat:Fabric": [
+   "canvas",
+   2.4
+  ],
+  "mat:Leather": [
+   "canvas",
+   1.6
+  ]
+ },
+ "front_spells": {
+  "mat:Wood": [
+   "beam",
+   4
+  ],
+  "mat:Plaster": [
+   "lime",
+   6
+  ],
+  "mat:Limestone": [
+   "rubble",
+   6
+  ],
+  "mat:Slate": [
+   "roof",
+   6
+  ],
+  "mat:Fabric": [
+   "canvas",
+   2.4
+  ],
+  "mat:Leather": [
+   "canvas",
+   1.6
+  ]
+ },
+ "front_buttons": {
+  "mat:Wood": [
+   "beam",
+   4
+  ],
+  "mat:Plaster": [
+   "lime",
+   6
+  ],
+  "mat:Limestone": [
+   "rubble",
+   6
+  ],
+  "mat:Slate": [
+   "roof",
+   6
+  ],
+  "mat:Fabric": [
+   "canvas",
+   2.4
+  ],
+  "mat:Leather": [
+   "canvas",
+   1.6
+  ]
+ },
+ "front_asleep": {
+  "mat:Wood": [
+   "beam",
+   4
+  ],
+  "mat:Plaster": [
+   "lime",
+   6
+  ],
+  "mat:Limestone": [
+   "rubble",
+   6
+  ],
+  "mat:Slate": [
+   "roof",
+   6
+  ],
+  "mat:Fabric": [
+   "canvas",
+   2.4
+  ],
+  "mat:Leather": [
+   "canvas",
+   1.6
+  ]
+ },
+ "front_study": {
+  "mat:Wood": [
+   "beam",
+   4
+  ],
+  "mat:Plaster": [
+   "lime",
+   6
+  ],
+  "mat:Limestone": [
+   "rubble",
+   6
+  ],
+  "mat:Slate": [
+   "roof",
+   6
+  ],
+  "mat:Fabric": [
+   "canvas",
+   2.4
+  ],
+  "mat:Leather": [
+   "canvas",
+   1.6
+  ],
+  "rock0": [
+   "rubble",
+   6
+  ],
+  "walls0": [
+   "rubble",
+   6
   ]
  }
 }
