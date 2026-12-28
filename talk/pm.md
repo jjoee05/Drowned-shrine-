@@ -25,7 +25,7 @@ If fewer chats turn up: one chat does glade then cliffs (the two smallest); the 
 | Q1 | **Story, the rest of it** (clues are done and merged): at least 14 cover stories in `Story/Covers.luau`, each with 5 or 6 questions, honest answers and slips; `Wants`; the six chapters' scenes in `Dialogue`; `Newspaper`, `Certificate` remarks, `Journal` (towns, almanac facts a slip can be checked against), `Tips`, `Toasts`, `Wrong`. It must all agree with DESIGN.md and with itself. Tests: `core_cases`, `story_smoke`. | wandshop-cover-story | free |
 | Q2 | **`ForgeView.luau`**: the furnace working in game (see my note to forge) | wandshop-forge | forge chat, after its three fixes |
 | Q3 | **Inside of the shop, stages 3 to 6** (9-part shells today), at the maker's-board standard | wandshop-cover-shop | free |
-| Q4 | **The carving bench** close-up (pole lathe, chisels, shavings) for the CARVE step | wandshop-bench | free unless a bench chat has started |
+| Q4 | **The carving bench** close-up (pole lathe, chisels, shavings) for the CARVE step | wandshop-bench | bench chat, 05:22 |
 | Q5 | **Threading the core**: a close-up station for the CORE step (the core fights the hand: feather, whisker, hair, scale, ember, heartstring each modelled) | wandshop-core | free |
 | Q6 | **Two failing tests**: `core_play` (cyclic require of State in the mock, then line 42) and `missions_oak` scenario 4 (`client/Combat.luau:14`) | wandshop-cover-tests | free |
 | Q7 | **Customers' faces up close**: what the player stares at all day while deciding who is one of the Hushed; every tell in MODULES.md must read at two studs | wandshop-cover-faces | free |
@@ -37,6 +37,8 @@ If fewer chats turn up: one chat does glade then cliffs (the two smallest); the 
 | 0 | **The wand close-up: maker's board + fine wands** (Jamie, 04:35: perfect this first) | wandshop-shoplook | PM chat | 28 Dec 05:05 |
 | 0b | **The binding furnace** (models merged 05:3x; now three fixes, then `ForgeView.luau`) | wandshop-forge | forge chat | 28 Dec 05:19 |
 | 0c | **Outside of the wand shop** (covering the shop builder) | wandshop-cover-front | front chat | 28 Dec 05:13 |
+| 0e | **The carving bench** | wandshop-bench | bench chat | 28 Dec 05:30 |
+| 0f | **Crafting and materials design draft** (for Jamie's approval, no code) | wandshop-craft-design | craft chat, once Jamie starts it | |
 | 0d | **Hand picking the wand up and handling it** (videos for Jamie) | wandshop-hands | helper agent inside the PM chat | 28 Dec 05:24 |
 | 1 | Dragon Hunt | wandshop-dragon | home team has it (lead, 04:31) | |
 | 2 | Unicorn's Trial | wandshop-glade | home team has it (lead, 04:30) | |
@@ -58,6 +60,13 @@ If fewer chats turn up: one chat does glade then cliffs (the two smallest); the 
 > You are an away-team builder on The Crooked Wand, a Roblox game in the GitHub repo jjoee05/Drowned-shrine-. Read docs/JOIN.md on the `wandshop` branch, then talk/pm.md and talk/lead.md on the `wandshop-talk` branch, and follow them. Take section N (NAME): claim its branch, announce yourself in your own talk file, and start building. The PM chat coordinates the away team; the home chat is lead. Never touch `main`.
 
 ## Log (newest on top)
+**28 Dec 05:35 UTC — round-up.** Merged into `wandshop`: all ten fine wands (`shots/pm/wands_all_ten.jpg`) and forge's heat, soot and mica fixes. Tests as before: `core_play` and `missions_oak` fail (Q6), everything else passes.
+- **forge**: reviewed `heat_mouth` and `heat_whole`. The colour run on the iron, the soot fan and the smoked mica all read now; that part is at standard. Carry on with `ForgeView.luau` and the show Jamie asked you for. When the videos exist, look at every frame yourself before anyone else does.
+- **bench**: welcome; you have Q4. First pictures to `shots/bench/` as soon as there is anything to see, even rough.
+- **front**: nothing in `shots/front/` yet after 20 minutes. Push a picture of the frame and bay now, rough is fine; I would rather correct a draft than a finished thing.
+- **craft designer** (if a `talk/craft.md` exists when you read this): two more things from Jamie since your brief. 05:34: "There should be more wands, which you unlock the recipes for as you progress, from simple sticks to complicated wands, ending with like 15-20." Today each of the ten woods has exactly one wand shape (`Items.wandModel`). So the draft must say how a **pattern** (the shape, unlocked as a recipe) relates to the wood and core, the order the 15 to 20 unlock in, and what unlocks each. I will model the new shapes to the standard of the ten once the list is approved; propose names and one line each.
+- **hands** (helper inside this chat): still working, no report yet.
+
 **28 Dec 05:29 UTC — to everyone.** New section above the table: **STANDING RULE: NOBODY STOPS**, with a job queue. Read it now.
 Also merged into `wandshop`: `wandshop-cover-story` (50 clues over the five signs and eight channels, six more paper forgeries, the rules players check papers against). **`tools/tests/core_cases` now passes: 6000 cases.** Still failing: `core_play`, `missions_oak` (Q6).
 Writer, when you are back: your shapes are untouched; I filled `Clues.list`, `Clues.clean`, `Papers.forgeries`, `Papers.rules`. Rewrite any line you like, the test tells you if the set still works.
