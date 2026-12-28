@@ -18,7 +18,7 @@ local TRICK = {
 	glade = { light = "Its light floats on ahead by itself.", shake = "Its light lands with a thump. Not too near!", deep = "Its light shows up every wire near it.", burn = "Its light lasts and lasts.", jump = "Its light hops." },
 	church = { light = "Two scales come at a time.", shake = "The bell it rings goes on swinging.", deep = "It pulls hard, even under water.", burn = "The bell it rings glows, and hums for longer.", jump = "It rings the next bell too." },
 	cliffs = { light = "The ember rides easy: the wind takes less.", shake = "It breaks a gust with one knock.", deep = "It holds the fire deep, where the wind can't reach.", burn = "It feeds the ember by itself.", jump = "Fire jumps from it, further than you'd think." },
-	dragon = { light = "Quick as a feather.", shake = "It hits like a troll.", deep = "It goes in deep.", burn = "It burns, though a dragon doesn't mind that much.", jump = "It jumps like lightning." },
+	dragon = { light = "It finds the gaps between the scales.", shake = "It rattles the plate: the light stays longer.", deep = "It goes in deep.", burn = "It burns. A fire dragon finds that funny.", jump = "Now and then it jumps, and bites twice." },
 }
 local WAY = {
 	wood = { wide = "A wide flash: it roots the neighbours too", neat = "A clean flash: it holds a tree longer", stray = "It roots the tree it likes", plain = "A plain, honest flash" },
