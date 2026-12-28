@@ -96,8 +96,8 @@ T.case("church, splashes about in front of it", { map = "Area_church", players =
 	W.bot(W.players[1], function(p)
 		while not d(W).S do W.task.wait(0.1) end
 		while W.mod.live and W.alive(p) and (d(W).strikes or 0) < 2 and W.t < 80 do
-			W.goTo(p, W.origin + V3(9, -2, -10), 15, 2, 4)
-			W.goTo(p, W.origin + V3(-9, -2, 10), 15, 2, 4)
+			W.root(p).CFrame = R.CFrame.new(W.origin + V3(8 * math.sin(W.t * 1.7), 1, 3 + 8 * math.cos(W.t * 1.7))) -- (the test's floor is the water: walk him in by hand)
+			W.task.wait(0.1)
 		end
 		T.ok((d(W).strikes or 0) > 0, "it comes for you")
 		-- and standing still loses it
