@@ -1,0 +1,515 @@
+--!nonstrict
+-- The workbench at work: hosts the four hand games one after another, teaches them once, keeps partners in sight, sends CraftDone. Owner: panels.
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Theme = require("./Theme")
+local Draw = require("./Draw")
+local Motes = require("./Motes")
+local C, F, box, text = Theme.C, Theme.F, Theme.box, Theme.text
+local views = { carve = require("./CarveView"), core = require("./CoreView"), bind = require("./BindView"), flick = require("./FlickView") }
+local order = { "carve", "core", "bind", "flick" }
+local titles = { carve = "Carve", core = "Core", bind = "Bind", flick = "Flick" }
+local taught = {} -- per visit
+local AW, AH = 1840, 720
+local verdicts = { { 0.94, "Masterly" }, { 0.84, "Lovely work" }, { 0.68, "That will do nicely" }, { 0.5, "It'll do" }, { 0.3, "Hm" }, { 0, "Oh dear" } }
+local function verdict(s)
+	for _, v in verdicts do if s >= v[1] then return v[2] end end
+	return "Oh dear"
+end
+-- a tiny picture of a rune, a knife, a thread or a spark for the step medals
+local function stepIcon(f, id, cx, cy, s, col)
+	local L = Theme.line
+	if id == "carve" then
+		L(f, cx - s * 0.36, cy + s * 0.34, cx, cy - s * 0.02, s * 0.2, col, { round = true })
+		L(f, cx, cy - s * 0.02, cx + s * 0.36, cy - s * 0.38, s * 0.12, col, { round = true })
+	elseif id == "core" then
+		for i = 0, 6 do
+			local a, b = i / 7, (i + 1) / 7
+			L(f, cx - s * 0.4 + a * s * 0.8, cy + math.sin(a * 9) * s * 0.18, cx - s * 0.4 + b * s * 0.8, cy + math.sin(b * 9) * s * 0.18, s * 0.11, col, { round = true })
+		end
+	elseif id == "bind" then Draw.poly(f, Draw.runeGlyph("leaf"), cx - s * 0.42, cy - s * 0.42, s * 0.84, s * 0.1, col)
+	else for i = 0, 3 do
+		local a = i * math.pi / 4
+		L(f, cx - math.cos(a) * s * 0.4, cy - math.sin(a) * s * 0.4, cx + math.cos(a) * s * 0.4, cy + math.sin(a) * s * 0.4, s * 0.08, col, { round = true })
+	end end
+end
+return function(ui, job)
+	local cs = ui.canvas.Size
+	local cw, chh = cs.X.Offset, cs.Y.Offset
+	local root = box(ui.canvas, 0, 0, 0, 0, { name = "Bench" })
+	root.Size = UDim2.fromScale(1, 1)
+	Theme.desk(root, -40, -40, cw + 80, chh + 80, { z = 1, planks = 6 })
+	local stage = Theme.stage(root, 1880, 1050, { z = 3, pad = 0 })
+	local design = job.design or {}
+	local wood, core = Draw.mat(job.wood), Draw.mat(job.core)
+	local p = { root = root, style = "rise", context = "craft", full = true, dim = 0.7, scores = {}, openSound = "drawer" }
+	local steps = {}
+	for _, s in order do if table.find(job.steps or order, s) then table.insert(steps, s) end end
+	-- header: what is on the bench
+	local plate = Theme.brass(stage, 940, 8, 700, 84, { anchor = { 0.5, 0 }, z = 5 })
+	local head = text(plate, "", 50, 0, 600, 82, { font = F.head, size = 48, align = "c", v = "m", scaled = true, z = 5, stroke = 1, strokeColor = C.brassLight, strokeTrans = 0.5 })
+	local medals = {}
+	for i, id in order do
+		local x = 60 + (i - 1) * 104
+		local m = box(stage, x, 50, 84, 84, { grad = { C.brassLight, C.brass, C.brassDark }, gradRot = 55, corner = 0.5, anchor = { 0.5, 0.5 }, stroke = 3, strokeColor = Theme.hex("#2a1606"), z = 5 })
+		local face = box(m, 9, 9, 66, 66, { grad = { Theme.hex("#4d311d"), Theme.hex("#1c1009") }, corner = 0.5 })
+		stepIcon(face, id, 33, 33, 46, C.honey)
+		if i < 4 then box(stage, x + 52, 50, 24, 6, { color = C.brassDark, anchor = { 0, 0.5 }, z = 4 }) end
+		local mine = table.find(steps, id) ~= nil
+		local veil = box(m, 0, 0, 84, 84, { color = Theme.hex("#120a05"), trans = 0.35, corner = 0.5, z = 9 })
+		medals[id] = { m = m, veil = veil, mine = mine }
+	end
+	local area = box(stage, 20, 128, AW, AH, { z = 4, name = "Area" })
+	-- bottom: the trick of this wood or core, progress ruler, help
+	local ruler = Theme.wood(stage, 440, 872, 1000, 34, { tone = "pale", z = 5, corner = 4, knots = false })
+	for i = 0, 40 do box(ruler, 10 + i * 24.5, 0, 2, if i % 5 == 0 then 18 else 10, { color = C.ink, trans = 0.2, z = 4 }) end
+	local slider = Theme.brass(ruler, 0, 17, 20, 52, { anchor = { 0.5, 0.5 }, screws = false, corner = 5, z = 6 })
+	local slip = box(stage, 940, 984, 1100, 92, { anchor = { 0.5, 0.5 }, z = 6, rot = -0.5 })
+	local slipC = Theme.parchment(slip, 0, 0, 1100, 92, { seed = 9, mug = false })
+	local slipT = text(slipC, "", 30, 6, 1040, 80, { font = F.hand, size = 38, align = "c", v = "m", scaled = true })
+	local motes = Motes.new(stage, 110)
+	motes.layer.Position = UDim2.fromOffset(20, 128)
+	local flashF = box(root, 0, 0, 0, 0, { color = C.white, trans = 1, z = 50 })
+	flashF.Size = UDim2.fromScale(1, 1)
+	local dimF = box(area, -200, -200, AW + 400, AH + 400, { color = C.shadow, trans = 1, z = 3 })
+	local Controls, Camera = ui.optional("Controls"), ui.optional("Camera")
+	local kit = { motes = motes }
+	function kit.shake(px, t) Theme.shake(area, px, t) end
+	function kit.flash(c, a)
+		if Theme.calm then a *= 0.35 end
+		flashF.BackgroundColor3 = c
+		flashF.BackgroundTransparency = 1 - a
+		Theme.tween(flashF, 0.5, { BackgroundTransparency = 1 })
+	end
+	function kit.dim(a) Theme.tween(dimF, 0.4, { BackgroundTransparency = 1 - a }) end
+	function kit.rumble(a, b, t) if Controls and Controls.rumble then pcall(Controls.rumble, a, b, t) end end
+	local praiseBox
+	function kit.praise(str, n, x, y, col)
+		if praiseBox then praiseBox:Destroy() end
+		local f = box(area, x, y, 520, 92, { z = 40, rot = -4 })
+		praiseBox = f
+		text(f, str, 0, 0, 400, 80, { font = F.head, size = 62, color = col or C.brassLight, v = "m", stroke = 4, strokeColor = C.shadow, strokeTrans = 0.15, wrap = false })
+		if n and n > 1 then
+			local w = math.min(420, #str * 27 + 24)
+			Theme.waxSeal(f, w + 40, 42, 76, { color = C.wax, seed = n })
+			text(f, "×" .. n, w, 4, 80, 76, { font = F.bold, size = 34, color = C.white, align = "c", v = "m", z = 9 })
+		end
+		Theme.pop(f, 1.5, 0.28)
+		Theme.tween(f, 0.9, { Position = f.Position + UDim2.fromOffset(10, -26) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		task.delay(0.95, function()
+			if praiseBox == f then praiseBox = nil end
+			f:Destroy()
+		end)
+	end
+	function kit.shout(str, col)
+		local w = math.clamp(#str * 21 + 90, 240, 900)
+		local f = box(area, AW / 2, 34, w, 78, { anchor = { 0.5, 0.5 }, z = 42, rot = 1.2 })
+		local c = Theme.parchment(f, 0, 0, w, 78, { seed = #str, tone = "white", mug = false, stain = false })
+		text(c, str, 20, 0, w - 40, 76, { font = F.handBold, size = 42, color = col or C.ink, align = "c", v = "m", scaled = true })
+		Theme.pop(f, 0.4, 0.3)
+		task.delay(1.15, function()
+			if f.Parent then
+				Theme.tween(f, 0.25, { Position = f.Position + UDim2.fromOffset(0, -150) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+				task.delay(0.26, function() f:Destroy() end)
+			end
+		end)
+	end
+	local buttons = {}
+	function kit.actionButton(label, x, y, w, h, fn, whole) -- big thumb button on touch, a hint with the glyph elsewhere
+		local touch = Theme.device() == "touch"
+		local b
+		if touch and not whole then
+			b = Theme.brassButton(area, x, y, w, h, { text = label, color = "green", on = fn, z = 30 })
+			b.Selectable = false
+		elseif not touch then
+			b = box(area, x, y, w, h, { z = 30 })
+			Theme.glyph(b, "Confirm", w / 2, h * 0.36, 74)
+			text(b, label, 0, h * 0.74, w, 44, { font = F.head, size = 34, color = C.honey, align = "c" })
+		else b = box(area, 0, 0, 1, 1) end
+		table.insert(buttons, b)
+		return b
+	end
+	-- partners -----------------------------------------------------------------------------------------------
+	local rail = box(stage, 1860, 0, 380, 110, { anchor = { 1, 0 }, z = 6, name = "Partners" })
+	local function partners()
+		local c = (ui.data.crafting or {})[job.jobId]
+		local out = {}
+		for uid, roles in c and c.roles or {} do
+			if uid ~= ui.me then
+				local q = (ui.data.players or {})[uid]
+				if q then table.insert(out, { name = q.name, coat = q.coat or 1, roles = roles, done = c.done or {} }) end
+			end
+		end
+		table.sort(out, function(a, b) return a.coat < b.coat end)
+		return out
+	end
+	local railSig
+	local function drawRail()
+		local l = partners()
+		local s = ""
+		for _, q in l do
+			s ..= q.name
+			for _, ro in q.roles do s ..= ro .. tostring(q.done[ro]) end
+		end
+		if s == railSig then return end
+		railSig = s
+		Theme.clear(rail)
+		for i, q in l do
+			local x = 380 - i * 122
+			local col = Theme.ink[(q.coat - 1) % 4 + 1]
+			local all = true
+			for _, ro in q.roles do if not q.done[ro] then all = false end end
+			Theme.waxSeal(rail, x + 60, 42, 72, { color = col, letter = string.upper(string.sub(q.name or "?", 1, 1)), seed = i })
+			text(rail, if all then "Done" else titles[q.roles[1]] or "", x, 80, 120, 36, { font = F.hand, size = 28, color = if all then C.brassLight else C.waxCandle, align = "c" })
+			if all then Theme.sound("tick") end
+		end
+		for id, m in medals do
+			local c = (ui.data.crafting or {})[job.jobId]
+			if c and c.done and c.done[id] and not m.stamped and not m.mine then
+				m.stamped = true
+				Theme.pop(m.m, 1.3)
+				m.veil.BackgroundTransparency = 0.6
+			end
+		end
+	end
+	drawRail()
+	-- one step -----------------------------------------------------------------------------------------------
+	local V, running, over, busy = nil, false, false, 0
+	local pointer = { x = 0, y = 0, down = false, at = -9 }
+	local axisAt = 0
+	local brace = nil
+	local nextBrace = 5
+	local function skillFor(id)
+		local s = 0
+		for uid, on in ui.data.upgrades or {} do
+			local u = on and Draw.items().upgrade and Draw.items().upgrade[uid]
+			if u and u.effect then s += u.effect["skill_" .. id] or 0 end
+		end
+		return math.min(0.2, s)
+	end
+	local seed = Draw.hash(tostring(job.jobId or "x"))
+	local function toArea(pos)
+		local a, s = area.AbsolutePosition, area.AbsoluteSize
+		return (pos.X - a.X) / math.max(1, s.X) * AW, (pos.Y - a.Y) / math.max(1, s.Y) * AH
+	end
+	local function track(i, down)
+		pointer.x, pointer.y = toArea(i.Position)
+		pointer.at = os.clock()
+		pointer.mouse = i.UserInputType ~= Enum.UserInputType.Touch
+		if down ~= nil then pointer.down = down end
+	end
+	ui.bin:add(UserInputService.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+			if i.UserInputType == Enum.UserInputType.Touch and pointer.down and pointer.touch and pointer.touch ~= i then return end -- the second finger is for buttons
+			pointer.touch = i
+			track(i, true)
+		end
+	end))
+	ui.bin:add(UserInputService.InputChanged:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseMovement or (i.UserInputType == Enum.UserInputType.Touch and i == pointer.touch) then track(i) end
+	end))
+	ui.bin:add(UserInputService.InputEnded:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i == pointer.touch then
+			pointer.down = false
+			pointer.touch = nil
+		end
+	end))
+	local function gather()
+		local mv = if Controls and Controls.axis then Controls.axis("Move") else Vector2.zero
+		if mv.Magnitude > 0.06 then axisAt = os.clock() end
+		local dv = Theme.device()
+		local usePointer = dv == "touch" or (dv == "keyboard" and pointer.at > axisAt)
+		if usePointer and pointer.at > 0 then return V.pointer(pointer.x, pointer.y, pointer.down, pointer.mouse and dv ~= "touch") end
+		return V.axis(mv.X, mv.Y)
+	end
+	local startStep, finishAll
+	local function teach(first, go)
+		local t = V.teach
+		local w, h = 900, 330
+		local f = box(area, AW / 2, AH / 2, w, h, { anchor = { 0.5, 0.5 }, z = 45, name = "Teach" })
+		local c = Theme.parchment(f, 0, 0, w, h, { seed = 12, mug = false })
+		text(c, titles[steps[p.at]], 40, 22, w - 80, 76, { font = F.title, size = 66, align = "c", v = "m" })
+		local touch = Theme.device() == "touch"
+		text(c, if touch then t.touch else t.text, 300, 104, w - 350, 150, { font = F.body, size = 40, v = "m", scaled = true })
+		-- a little moving hand shows how
+		local demo = box(c, 60, 100, 200, 180, { color = Theme.hex("#cfae72"), corner = 14, stroke = 3, strokeColor = C.inkFaint })
+		local dot = box(demo, 100, 90, 1, 1, { z = 3 })
+		if touch then
+			box(dot, 0, 0, 50, 50, { color = C.inkSoft, trans = 0.25, corner = 0.5, anchor = { 0.5, 0.5 } })
+		else
+			Theme.glyph(dot, if t.icon == "press" then "Confirm" else "Stick", 0, 0, 66, {})
+		end
+		local path = box(demo, 0, 0, 200, 180, { z = 2 })
+		if t.icon == "updown" then
+			for i = 0, 9 do Theme.line(path, 10 + i * 18, 90 + math.sin(i * 0.7) * 36, 10 + (i + 1) * 18, 90 + math.sin((i + 1) * 0.7) * 36, 4, C.white, { round = true }) end
+		elseif t.icon == "circle" then box(path, 100, 90, 110, 110, { corner = 0.5, anchor = { 0.5, 0.5 }, stroke = 4, strokeColor = C.white })
+		elseif t.icon == "trace" then Draw.poly(path, Draw.runeGlyph("mending"), 40, 30, 120, 5, C.white) end
+		local ring = if t.icon == "press" then box(path, 100, 90, 10, 10, { corner = 0.5, anchor = { 0.5, 0.5 }, stroke = 6, strokeColor = C.white }) else nil
+		if t.second and not touch then
+			Theme.glyph(c, "Confirm", 330, 276, 52)
+			text(c, t.second, 368, 250, 470, 52, { font = F.hand, size = 34, v = "m", color = C.inkSoft, scaled = true })
+		end
+		Theme.open(f, "drop", true)
+		Theme.sound("paper")
+		local t0 = os.clock()
+		local need = if first then 2.6 else 1.1
+		local gone = false
+		local con
+		local function leave()
+			if gone then return end
+			gone = true
+			con:Disconnect()
+			Theme.close(f, "down", function() f:Destroy() end, true)
+			go()
+		end
+		p.skipTeach = function() if os.clock() - t0 > 0.45 then leave() end end
+		con = RunService.RenderStepped:Connect(function()
+			local e = os.clock() - t0
+			if t.icon == "updown" then dot.Position = UDim2.fromOffset(100 + math.sin(e * 1.3) * 60, 90 + math.sin((100 + math.sin(e * 1.3) * 60 - 10) / 18 * 0.7) * 36)
+			elseif t.icon == "circle" then dot.Position = UDim2.fromOffset(100 + math.sin(e * 5) * 40 * math.exp(-(e % 1.6) * 2), 90 + math.cos(e * 4) * 34 * math.exp(-(e % 1.6) * 2))
+			elseif t.icon == "trace" then
+				local g = Draw.runeGlyph("mending")
+				local k = (e * 1.5) % (#g - 1)
+				local a, b, u = g[math.floor(k) + 1], g[math.floor(k) + 2], k % 1
+				dot.Position = UDim2.fromOffset(40 + (a[1] + (b[1] - a[1]) * u) * 120, 30 + (a[2] + (b[2] - a[2]) * u) * 120)
+			elseif ring then
+				local k = 1 - e % 1
+				ring.Size = UDim2.fromOffset(66 + k * 90, 66 + k * 90)
+			end
+			if e > need then leave() end
+		end)
+		ui.bin:add(con)
+	end
+	local tagOfStep
+	local function stampStep(id, score, done)
+		local w = 560
+		local f = box(area, AW / 2, AH / 2, w, 190, { anchor = { 0.5, 0.5 }, z = 46, rot = -3 })
+		local c = Theme.parchment(f, 0, 0, w, 190, { seed = 15, tone = "white", mug = false })
+		text(c, verdict(score), 30, 18, w - 200, 90, { font = F.title, size = 62, v = "m", scaled = true })
+		Draw.pips(c, 34, 142, math.floor(score * 5 + 0.5), 5, 34, C.wax, 2)
+		Theme.open(f, "drop", true)
+		Theme.sound("paper")
+		task.delay(0.34, function()
+			if not f.Parent then return end
+			local col = if score >= 0.84 then C.wax elseif score >= 0.5 then C.bottle else Theme.hex("#5a4632")
+			local s = Theme.waxSeal(f, w - 96, 96, 136, { color = col, letter = tostring(math.floor(score * 100 + 0.5)), seed = 6, z = 8, rot = 9 })
+			Theme.pop(s, 2.4, 0.22)
+			Theme.sound("seal")
+			kit.rumble(0.7, 0.3, 0.12)
+			task.delay(0.12, function() motes:burst("wax", AW / 2 + w / 2 - 96, AH / 2, 14) end)
+			Theme.shake(area, 8, 0.2)
+		end)
+		tagOfStep = f
+		task.delay(1.5, function()
+			if f.Parent then Theme.close(f, "left", function() f:Destroy() end, true) end
+			done()
+		end)
+	end
+	startStep = function(i)
+		p.at = i
+		local id = steps[i]
+		for _, b in buttons do b:Destroy() end
+		buttons = {}
+		for k, m in medals do
+			m.veil.BackgroundTransparency = if k == id then 1 elseif p.scores[k] then 0.75 else 0.35
+			Theme.tween(m.m, 0.3, { Size = UDim2.fromOffset(if k == id then 98 else 84, if k == id then 98 else 84) }, Enum.EasingStyle.Back)
+		end
+		dimF.BackgroundTransparency = 1
+		V = views[id](area, { w = AW, h = AH, wood = job.wood, core = job.core, rune = design.rune, handle = design.handle, tier = math.max(if id == "carve" then wood.tier or 1 elseif id == "core" or id == "flick" then core.tier or 1 else math.max(wood.tier or 1, core.tier or 1), 1), seed = seed + i, assist = ui.assist(), skill = skillFor(id), id = job.jobId }, kit)
+		head.Text = if id == "carve" then `Carving {string.lower(wood.name)}` elseif id == "core" then (if job.core == "none" then "Stuffing it with string" else `Threading: {string.lower(core.name)}`) elseif id == "bind" then "Binding the rune" else "The first flick"
+		slipT.Text = V.say or ""
+		Theme.pop(slip, 0.8)
+		V.render(0)
+		local first = job.tutorial == true and not taught[id] or not taught[id]
+		taught[id] = true
+		teach(first, function()
+			running = true
+			Theme.sound("good", { vol = 0.4 })
+		end)
+	end
+	local function wipe()
+		if V then V.stop() end
+		V = nil
+		for _, c in area:GetChildren() do if c ~= dimF and c.Name ~= "Teach" then c:Destroy() end end
+		praiseBox = nil
+	end
+	finishAll = function()
+		over = true
+		local msg = { jobId = job.jobId }
+		for k, v in p.scores do msg[k] = v end
+		if not p.sent then
+			p.sent = true
+			ui.send("CraftDone", msg)
+		end
+		head.Text = "On the cushion"
+		local w = box(area, AW / 2, AH / 2, 10, 10, { z = 5 })
+		Theme.parchment(w, -600, -130, 1200, 260, { seed = 21, tone = "old", rot = 1 })
+		Draw.wand(w, 0, 0, 1000, { wood = job.wood, core = job.core, rune = design.rune, handle = design.handle, id = job.jobId }, { thick = 84, rot = -1.5, z = 4 })
+		local l = partners()
+		slipT.Text = "It is making up its mind."
+		for _, q in l do for _, ro in q.roles do if not q.done[ro] then slipT.Text = `{q.name} is still at it: {string.lower(titles[ro] or ro)}.` end end end
+		p.waiting = os.clock()
+		Theme.pop(slip, 0.8)
+	end
+	local function endStep()
+		running = false
+		local id = steps[p.at]
+		local sc = V.sim:score()
+		p.scores[id] = math.floor(sc * 1000 + 0.5) / 1000
+		busy = os.clock()
+		task.delay(0.45, function()
+			if not root.Parent then return end
+			stampStep(id, sc, function()
+				if not root.Parent then return end
+				wipe()
+				if steps[p.at + 1] then startStep(p.at + 1) else finishAll() end
+			end)
+		end)
+	end
+	-- a partner leans on the bench: brace for a small reward, or lose your line for a moment
+	local function braceStart(name)
+		local f = box(area, 330, 210, 470, 150, { anchor = { 0.5, 0.5 }, z = 43, rot = -4 })
+		local c = Theme.parchment(f, 0, 0, 470, 150, { tone = "rose", seed = 5, mug = false })
+		text(c, "Brace!", 26, 8, 300, 70, { font = F.title, size = 58, color = C.inkRed, v = "m" })
+		text(c, `{name} is hammering`, 26, 80, 330, 54, { font = F.hand, size = 32, scaled = true, v = "m" })
+		local b = Theme.button(f, 350, 24, 104, 104, { z = 9, on = function() if brace then brace.hit() end end })
+		b.Selectable = false
+		if Theme.device() == "touch" then Theme.waxSeal(b, 52, 52, 100, { letter = "!" }) else Theme.glyph(b, "Alt", 52, 52, 88) end
+		Theme.open(f, "left", true)
+		Theme.sound("knot", { pitch = 0.8, vol = 0.6 })
+		brace = { t = 1.05, f = f }
+		local function fin(ok)
+			brace = nil
+			Theme.close(f, "left", function() f:Destroy() end, true)
+			nextBrace = 3.6
+			if ok then
+				p.braced = (p.braced or 0) + 1
+				Theme.sound("wood")
+				kit.shout("Held", C.inkGreen)
+			elseif V then
+				V.sim:jolt(0.09)
+				kit.shake(18, 0.3)
+				Theme.sound("thump")
+			end
+		end
+		brace.hit = function() fin(true) end
+		brace.miss = function() fin(false) end
+	end
+	ui.bin:add(RunService.RenderStepped:Connect(function(dt)
+		dt = math.min(dt, 1 / 20)
+		if V then
+			if running then
+				local inp = gather()
+				if V.feed then V.feed(inp) end
+				-- fixed small steps, so a slow frame plays the same game
+				local n = math.max(1, math.ceil(dt / (1 / 60) - 0.01))
+				for k = 1, n do
+					local evs = if V.stepWith then V.stepWith(dt / n, inp) else V.sim:step(dt / n, inp)
+					if k == 1 then inp.pinch, inp.press = nil, nil end
+					for _, e in evs do V.event(e) end
+				end
+				if job.coop and #steps < 4 then
+					if brace then
+						brace.t -= dt
+						if brace.t <= 0 then brace.miss() end
+					else
+						nextBrace -= dt
+						if nextBrace <= 0 and V.progress() < 0.85 then
+							local l = partners()
+							local who
+							for _, q in l do for _, ro in q.roles do if not q.done[ro] then who = q.name end end end
+							if who then braceStart(who) else nextBrace = 4 end
+						end
+					end
+				end
+				if V.sim.done then
+					if brace then brace.hit() end
+					endStep()
+				end
+			end
+			if V then
+				V.render(dt)
+				slider.Position = UDim2.new(0, 10 + 980 * V.progress(), 0, 17)
+			end
+		elseif over and p.waiting and os.clock() - p.waiting > 25 then
+			p.waiting = nil
+			ui.close()
+		end
+	end))
+	-- steady hands
+	local assistB = Theme.button(stage, 1500, 948, 350, 74, { z = 8, name = "Assist", sound = "press", on = function() p.toggleAssist() end })
+	local ac = Theme.parchment(assistB, 0, 0, 350, 74, { seed = 3, tone = "old", mug = false, stain = false })
+	local al = text(ac, "", 64, 0, 270, 72, { font = F.hand, size = 31, v = "m", scaled = true })
+	Theme.glyph(assistB, "Extra", 36, 37, 46)
+	assistB.Selectable = false
+	local function assistText() al.Text = if ui.assist() > 0 then "Steady hands: on" else "Steady hands: off" end
+	assistText()
+	function p.toggleAssist()
+		ui.UI.setAssist(ui.assist() == 0)
+		assistText()
+		Theme.pop(assistB, 1.08)
+		if p.at and not running and not p.scores[steps[p.at]] and V and V.sim.t == 0 then -- not begun yet: takes effect now
+			local i = p.at
+			if p.skipTeach then p.skipTeach() end
+			running = false
+			wipe()
+			startStep(i)
+		end
+	end
+	function p.action(a)
+		if a == "Extra" then return p.toggleAssist() end
+		if a == "Alt" and brace then return brace.hit() end
+		if not running then
+			if a == "Confirm" or a == "Cast" or a == "Interact" then if p.skipTeach then p.skipTeach() end end
+			return
+		end
+		if a == "Confirm" or a == "Cast" or a == "Alt" then
+			if V and V.press and not (a == "Cast" and Theme.device() == "touch" and V.noTouchPress) then V.press() end
+		end
+	end
+	function p.back()
+		if not over then
+			Theme.shake(slip, 10, 0.3)
+			slipT.Text = "Half a wand is worse than none. Finish it."
+			Theme.sound("bad", { vol = 0.5 })
+			return true
+		end
+		return p.waiting ~= nil and os.clock() - p.waiting < 6
+	end
+	-- somebody left the bench: their steps are ours now
+	function p.more(j)
+		if j.jobId ~= job.jobId then return false end
+		local extra = {}
+		for _, s in order do if table.find(j.steps or {}, s) and p.scores[s] == nil and not table.find(steps, s) then table.insert(extra, s) end end
+		for _, s in extra do
+			table.insert(steps, s)
+			medals[s].mine = true
+		end
+		if #extra > 0 and over then
+			over, p.waiting, p.sent = false, nil, false
+			wipe()
+			startStep(#steps - #extra + 1)
+		end
+		return true
+	end
+	function p.update(patch) if patch.crafting or patch.players then
+		drawRail()
+		if over and p.waiting then
+			for _, q in partners() do for _, ro in q.roles do if not q.done[ro] then slipT.Text = `{q.name} is still at it: {string.lower(titles[ro] or ro)}.` end end end
+		end
+	end end
+	function p.forced() -- the phase ended under our hands: hand in what there is
+		if p.sent then return end
+		p.sent = true
+		local msg = { jobId = job.jobId }
+		for _, s in steps do msg[s] = p.scores[s] or (V and steps[p.at] == s and V.sim:score() * V.progress()) or 0 end
+		ui.send("CraftDone", msg)
+	end
+	function p.destroy()
+		if V then V.stop() end
+		motes:destroy()
+	end
+	p.debug = function() return { V = V, running = running, over = over, steps = steps } end
+	task.delay(0.35, function() if root.Parent then startStep(1) end end)
+	return p
+end

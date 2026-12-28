@@ -66,6 +66,51 @@ function L.say(W)
 	W.fire("Dialogue", { speaker = "tansy", text = "Mind the roots. They mind you.", key = "k1", auto = 20 })
 	W.step(4)
 end
+-- plays a bench step with a decent bot up to a point, then holds still for the photograph
+local function bench(step, wood, core, rune, secs, opts)
+	return function(W)
+		opts = opts or {}
+		local players = table.clone(two)
+		local UI = boot(W, { phase = "Dawn", players = players, upgrades = {}, crafting = opts.coop and { j7 = { maker = "1", coop = true, roles = { ["1"] = { step }, ["2"] = { "flick" } }, done = {} } } or nil })
+		W.fire("CraftBegin", { jobId = "j7", wood = wood, core = core, design = { rune = rune, handle = "cord", length = 11 }, steps = { step }, coop = opts.coop })
+		W.step(opts.teach or 3.6)
+		if not opts.teach then S.play(W, UI, secs, opts.bad) end
+	end
+end
+function S.play(W, UI, secs, bad) -- drives whatever step is up, through the real input path
+	local t = 0
+	while t < secs do
+		local d = UI.current == "Bench" and W.panel().debug()
+		if d and d.running and d.V then
+			local s = d.V.sim
+			if d.V.name == "Carve" then W.move = W.v2(0, math.clamp((s:line(math.min(1, s.x + 0.02)) - s.edge) * 6 - (bad or 0), -1, 1))
+			elseif d.V.name == "Core" then
+				W.move = W.v2(math.clamp(-s.px * 2.4 - s.vx * 0.35, -1, 1), math.clamp(-s.py * 2.4 - s.vy * 0.35, -1, 1))
+				if s.wind > 0.6 and not bad then W.press("Confirm") end
+			elseif d.V.name == "Bind" then
+				local q = s.pts[math.min(s.n, s.i + 5)]
+				local dx, dy = q[1] - s.x, q[2] - s.y
+				local l = math.max(1e-4, math.sqrt(dx * dx + dy * dy))
+				W.move = W.v2(dx / l * 0.85, -dy / l * 0.85)
+			else
+				local b = s.beats[s.i]
+				if b and s.t >= b.at - 0.02 then W.press("Confirm") end
+			end
+		else W.move = W.v2(0, 0) end
+		W.step(1 / 60)
+		t += 1 / 60
+	end
+end
+L.carve = bench("carve", "oak", "whisker", "clover", 5)
+L.carvebad = bench("carve", "yew", "whisker", "clover", 3.2, { bad = 0.55 })
+L.carveteach = bench("carve", "ash", "feather", "spark", 0, { teach = 1.6 })
+L.core = bench("core", "willow", "phoenix", "leaf", 3.1)
+L.corewind = bench("core", "birch", "dragon_cinder", "leaf", 1.45, { bad = 1 })
+L.corefeather = bench("core", "ash", "feather", "leaf", 2.6, { coop = true })
+L.bind = bench("bind", "birch", "dragon_tempest", "crown", 5.2)
+L.bind2 = bench("bind", "willow", "unicorn_given", "clover", 2.2)
+L.flick = bench("flick", "ash", "phoenix", "spark", 3.55)
+L.benchend = bench("carve", "twig", "none", "none", 8.6)
 S.list = L
 function S.run(name, w, h, device)
 	local W = Stub.new({ w = w, h = h, device = device })
