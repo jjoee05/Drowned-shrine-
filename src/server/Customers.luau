@@ -450,7 +450,7 @@ local function serve(e)
 			find(s, { id = "cat", channel = "look", text = Cast.bark("cat_hiss", c.vars, "The cat has gone flat and hissed. He did that to a hat once, too."), private = false }, nil)
 		end })
 	end
-	local span = Balance.time.patience * (1 + Economy.effect("patience")) * (if D.flags.cursed == D.day then 0.7 else 1)
+	local span = Balance.time.patience * (1 + Economy.effect("patience")) * (if D.flags.cursed == D.day then (if D.flags.curseSoft then 0.85 else 0.7) else 1)
 	s.tick = function(dt)
 		if s.stage == "talking" then
 			local slow = if Crafting.busy() then 0.45 else 1
@@ -715,6 +715,7 @@ function Customers.clear()
 	cur = nil
 	State.patch({ customer = State.NIL, customersLeft = 0 })
 end
+function Customers.nudge(n: number) if cur then annoy(cur, n) show(cur) end end -- somebody wasted chalk in front of the customer (ShopOdds)
 function Customers.current(): any return cur end -- tests and other server modules only: holds the truth
 function Customers.plan(cases: { any })
 	Customers.today = cases

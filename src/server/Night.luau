@@ -358,7 +358,7 @@ function Night.raid(grudge, wanted: boolean?): boolean
 	Net.all("Sound", "raid_bell")
 	Cast.toast("raid", { name = grudge and grudge.name or "The Hushed" }, "The lamps are going out along the lane. They are coming here.", "bad", "skull")
 	task.wait(3)
-	local calm = Economy.effect("wards")
+	local calm = Economy.effect("wards") + (if grudge and grudge.soft then 1 else 0)
 	local mod = Kit.mission({ id = "raid", area = Cast.shop(), minutes = 3, play = function(M)
 		local spots = M:markers("Raid", 4)
 		local vault = if M:has("Vault") then M:marker("Vault").Position else spots[1].Position
