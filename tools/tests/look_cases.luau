@@ -64,6 +64,14 @@ do
 		camera.CFrame = CFrame.lookAt(spot + Vector3.new(-2, 12, 4), spot + Vector3.new(-2, 0, 0)) -- leans in
 		FAKE.run(3)
 		assert(math.abs(lens.FocusDistance - math.sqrt(12 ^ 2 + 4 ^ 2)) < 0.8, `{row.name} did not refocus: {lens.FocusDistance}`)
+		if row.also then -- looks up from the wand at the coals: the focus goes with it
+			local g = Instance.new("Model")
+			g.Name, g.Parent = "Coals", map
+			g:SetAttribute("Pivot", CFrame.new(spot + Vector3.new(0, 4, -20)))
+			camera.CFrame = CFrame.lookAt(spot + Vector3.new(0, 6, 10), spot + Vector3.new(0, 4, -20))
+			FAKE.run(3)
+			assert(math.abs(lens.FocusDistance - 30) < 1, "the coals are not sharp: " .. lens.FocusDistance)
+		end
 		camera.CFrame = CFrame.new(0, 5, -20)
 		FAKE.run(0.3)
 		assert(A.key == "Night" and not lens.Enabled, "the night did not come back")
@@ -115,5 +123,57 @@ do
 	table.clear(FAKE.warnings)
 	print(`effects: {n} plays, no warnings, pools hold`)
 end
-if LOOK_SURFACES then LOOK_SURFACES() end
+-- 3. SURFACES
+do
+	local Gen, Maps = loadModule("Shared.SurfaceGen"), loadModule("Client.SurfaceMaps")
+	for _, kind in Gen.kinds do
+		local m = Gen.make(kind, 64)
+		assert(Gen.tile[kind], kind)
+		local sum, same = 0, true
+		for i = 0, 64 * 64 * 4 - 4, 4 do
+			assert(buffer.readu8(m.color, i + 3) == 255 and buffer.readu8(m.normal, i + 2) > 127, kind .. ": bad texel")
+			sum += buffer.readu8(m.color, i + 1)
+			if buffer.readu32(m.color, i) ~= buffer.readu32(m.color, 0) then same = false end
+		end
+		sum /= 64 * 64
+		assert(sum > 90 and sum < 235 and not same, `{kind}: average {sum}`)
+	end
+	local map = Instance.new("Model")
+	map.Name, map.Parent = "Forge2", ws
+	local function piece(material, color)
+		local p = Instance.new("MeshPart")
+		p.Material, p.Color, p.Parent = Enum.Material[material], Color3.fromHex(color), map
+		return p
+	end
+	local oak, glow, plain = piece("Wood", "#80583a"), piece("Metal", "#4a4848"), piece("Fabric", "#7c1526")
+	Maps.dress(map)
+	FAKE.run(1)
+	assert(#oak:GetChildren() == 0, "meshes have no UVs yet: nothing may be dressed")
+	Maps.meshesHaveUV = true
+	task.spawn(Maps.dress, map)
+	FAKE.run(20)
+	assert(#oak:GetChildren() == 1 and #glow:GetChildren() == 1 and #plain:GetChildren() == 0)
+	local late = piece("Leather", "#5a3a2a")
+	FAKE.run(8)
+	assert(#late:GetChildren() == 1, "a piece that arrives later")
+	oak.Color = Color3.fromHex("#201008")
+	assert(oak:GetChildren()[1].Color.R < 0.2, "the surface follows the piece's colour")
+	glow.Material = Enum.Material.Neon -- the iron heats up: no surface may hide the glow
+	assert(#glow:GetChildren() == 0)
+	glow.Material = Enum.Material.Metal
+	assert(#glow:GetChildren() == 1)
+	Maps.dress(map)
+	FAKE.run(1)
+	assert(#oak:GetChildren() == 1, "dressed twice")
+	Maps.reset()
+	FAKE.budget.left = 1000 -- a phone with no memory to spare keeps the plain materials
+	local poor = Instance.new("Model")
+	poor.Parent = ws
+	local q = Instance.new("MeshPart")
+	q.Material, q.Parent = Enum.Material.Wood, poor
+	task.spawn(Maps.dress, poor)
+	FAKE.run(5)
+	assert(#q:GetChildren() == 0 and #FAKE.warnings == 1, table.concat(FAKE.warnings, " | "))
+	print("surfaces: five kinds, colour and heat followed, no memory survived")
+end
 print("ALL GOOD")

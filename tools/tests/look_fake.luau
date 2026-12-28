@@ -145,6 +145,10 @@ function Instance.new(class)
 end
 OBJ.__index = function(s, k)
 	if methods[k] then return methods[k] end
+	if k == "DescendantAdded" then return { Connect = function(_, f)
+		rawset(s, "_added", f)
+		return { Disconnect = function() end }
+	end } end
 	if k == "Name" then return rawget(s, "_n") end
 	if k == "Parent" then return rawget(s, "_parent") end
 	if k == "ClassName" then return rawget(s, "_c") end
@@ -170,6 +174,11 @@ OBJ.__newindex = function(s, k, v)
 		if old then table.remove(old._k, table.find(old._k, s)) end
 		rawset(s, "_parent", v)
 		if v then table.insert(v._k, s) end
+		local up = v
+		while up do
+			if rawget(up, "_added") then rawget(up, "_added")(s) end
+			up = rawget(up, "_parent")
+		end
 		return
 	end
 	local def = PROPS[s._c][k] or error(`{s._c}.{tostring(k)} does not exist`)
@@ -180,6 +189,7 @@ OBJ.__newindex = function(s, k, v)
 		assert(typeof(v) == def, `{s._c}.{k} wants {def}, got {typeof(v)}`)
 	end
 	s._p[k] = v
+	for _, e in rawget(s, "_sig") or {} do if e[1] == k then e[2]() end end
 end
 function methods.FindFirstChild(s, n, deep)
 	for _, c in s._k do
@@ -208,6 +218,14 @@ function methods.Emit(s, n)
 	FAKE.emitted = (FAKE.emitted or 0) + n
 end
 function methods.Clear() end
+function methods.GetPropertyChangedSignal(s, k)
+	assert(PROPS[s._c][k], `{s._c}.{k} does not exist`)
+	if not rawget(s, "_sig") then rawset(s, "_sig", {}) end
+	return { Connect = function(_, f)
+		table.insert(s._sig, { k, f })
+		return { Disconnect = function() end }
+	end }
+end
 function methods.Destroy(s)
 	s.Parent = nil
 	rawset(s, "_dead", true)
@@ -323,6 +341,7 @@ local loaded, stubs = {}, {}
 local function proxy(path) return setmetatable({ _path = path }, { __index = function(t, k)
 	if k == "WaitForChild" or k == "FindFirstChild" then return function(_, n) return proxy(path .. "." .. n) end end
 	if k == "GetAttribute" then return function() return nil end end
+	if k == "Parent" then return proxy((string.gsub(path, "%.[^.]+$", ""))) end
 	return proxy(path .. "." .. k)
 end }) end
 local loadModule

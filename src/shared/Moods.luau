@@ -72,19 +72,21 @@ function Moods.pick(phase: string, area: string?, progress: number?): (string, M
 end
 
 -- CLOSE-UPS. Which stages there are, the thing on each that must be sharp, and how shallow the picture is.
--- a = marker where the subject starts; length = studs along its look vector at scale 1 (0 = a point). far, near = blur strengths 0..1; depth = half the sharp zone, in life-size studs.
+-- also = groups with a Pivot that can be the subject instead: the one nearest the middle of the picture wins.
+-- at = marker where the subject starts; length = studs along its look vector at scale 1 (0 = a point). far, near = blur strengths 0..1; depth = half the sharp zone, in life-size studs.
 Moods.stages = {
 	{ name = "Inspect", at = "WandRest", length = 2.9, far = 0.32, near = 0.4, depth = 0.55 },
-	{ name = "Forge", at = "WandRest", length = 2.0, far = 0.2, near = 0.3, depth = 1.5 },
+	{ name = "Forge", at = "WandRest", also = { "Coals", "Bellows" }, length = 2.0, far = 0.2, near = 0.3, depth = 1.5 },
 	{ name = "Bench", at = "BenchBlank", group = "Blank", length = 0, far = 0.24, near = 0.3, depth = 1.2 },
 	{ name = "CoreBench", at = "CoreMouth", length = 2.6, far = 0.3, near = 0.35, depth = 0.8 },
-} :: { { name: string, at: string, group: string?, length: number, far: number, near: number, depth: number } }
+} :: { { name: string, at: string, group: string?, also: { string }?, length: number, far: number, near: number, depth: number } }
 Moods.reach = 45 -- a camera within this many life-size studs of the subject is looking at the stage
 
--- Distance along the view at which the segment a → a + dir * length comes closest to the middle of the picture. All in the camera's own space: x right, y up, z = depth ahead.
-function Moods.focus(ax: number, ay: number, az: number, dx: number, dy: number, dz: number, length: number): number
+-- → depth, miss (0 = dead centre). Distance along the view at which the segment a → a + dir * length comes closest to the middle of the picture. All in the camera's own space: x right, y up, z = depth ahead.
+function Moods.focus(ax: number, ay: number, az: number, dx: number, dy: number, dz: number, length: number): (number, number)
 	local q = dx * dx + dy * dy
 	local t = if q > 1e-6 then math.clamp(-(ax * dx + ay * dy) / q, 0, length) else 0
-	return math.max(az + dz * t, 0.5)
+	local x, y, z = ax + dx * t, ay + dy * t, math.max(az + dz * t, 0.5)
+	return z, math.sqrt(x * x + y * y) / z
 end
 return Moods

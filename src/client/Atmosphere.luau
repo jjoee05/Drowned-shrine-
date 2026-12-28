@@ -100,7 +100,17 @@ local function focus(cam, dt)
 	local cf = subject(row, stage.map)
 	if not cf then return end
 	local a, d = cam:PointToObjectSpace(cf.Position), cam:VectorToObjectSpace(cf.LookVector)
-	local z = Moods.focus(a.X, a.Y, -a.Z, d.X, d.Y, -d.Z, row.length * S)
+	local z, miss = Moods.focus(a.X, a.Y, -a.Z, d.X, d.Y, -d.Z, row.length * S)
+	if a.Z > 0 then miss = 9 end -- behind the camera
+	for _, name in row.also or {} do
+		local g = stage.map:FindFirstChild(name, true)
+		local pivot = g and g:GetAttribute("Pivot")
+		if typeof(pivot) == "CFrame" then
+			local b = cam:PointToObjectSpace(pivot.Position)
+			local z2, miss2 = Moods.focus(b.X, b.Y, -b.Z, 0, 0, 0, 0)
+			if b.Z < 0 and miss2 < miss then z, miss = z2, miss2 end
+		end
+	end
 	if focusAt and math.abs(focusAt - z) < 0.05 * S then return end
 	local first = focusAt == nil
 	focusAt = z
@@ -168,6 +178,11 @@ function Atmosphere.init()
 			if patch.phase == "Dawn" or patch.phase == "Day" then most = 0 end
 		end
 		if patch.phase or patch.customersLeft then refresh(if full then 0 elseif patch.phase then 8 else 12) end
+	end)
+	task.spawn(function() -- real surfaces for the close-up stages, made a little at a time
+		local ok, maps = pcall(require, script.Parent:WaitForChild("SurfaceMaps"))
+		if ok then ok, maps = pcall(maps.start) end
+		if not ok then warn("[Atmosphere] surfaces: " .. tostring(maps)) end
 	end)
 	RunService:BindToRenderStep("Atmosphere", Enum.RenderPriority.Camera.Value + 2, step) -- after GameCamera (+1)
 end

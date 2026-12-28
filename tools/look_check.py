@@ -13,5 +13,5 @@ for k,f in MODS.items():
     if os.path.exists(f):src+=f'MODULES["{k}"] = function(script, require, game, workspace, task, warn, RunService)\n{re.sub(r"^--!.*$","",open(f).read(),flags=re.M)}\nend\n'
 src+=open('tools/tests/look_cases.luau').read()
 with tempfile.NamedTemporaryFile('w',suffix='.luau',delete=False) as t:t.write(src)
-r=subprocess.run([exe,t.name],capture_output=True,text=True);os.unlink(t.name);print(r.stdout,end='');print(r.stderr[-3000:],end='')
+os.makedirs("build",exist_ok=True);r=subprocess.run([exe,t.name],capture_output=True,text=True);open("build/look_check.luau","w").write(src);os.unlink(t.name);print(r.stdout,end='');print(r.stderr[-3000:],end='')
 sys.exit(0 if r.returncode==0 and 'ALL GOOD' in r.stdout else 1)
