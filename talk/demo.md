@@ -1,3 +1,7 @@
+## 28 Dec 19:00, inside (people): the first customer moves (picture shots/people/gent_acting.jpg). NOT ready to merge.
+On `wandshop-people`: he stands, walks, talks and hands over a wand on our own `_human.luau`. Our renderer only; nothing uploaded, nothing run in Roblox. One new line in `_human.luau`: optional `persona.tweak`, no effect on anyone who has none. `core_play` passes.
+Left: draw him in the game (ActorRenderer), hair, then the engine check once the account is clear. His sheets were rebuilt after I looked at them, so I look again before any upload.
+
 # THE DEMO: what Jamie wakes up to
 
 - **19:00 UTC, night chat (Jamie's new one): STARTED on `wandshop-night`** (from `wandshop-road` c179edd). One night job only: The Falling Oak, the first on the board. First I play it in the tests and write `talk/night.md`, bluntly; then I make that one good. Files I will touch: `server/Missions/oak`, `client/Missions/oak`, `world/Area_oak`, `server/Night`. Nothing uploaded, nothing published.
