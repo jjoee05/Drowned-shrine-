@@ -48,7 +48,10 @@ do
 	check(CaseGen.wish(rng, true, { twig = 1 }) == nil and CaseGen.wish(rng, true, {}) == nil, "a wish before there is a choice")
 	local case = CaseGen.new(rng, 3, 9, 3, nil, { known = known })
 	for _ = 1, 60 do if not case.wish then case = CaseGen.new(rng, 3, 9, 3, nil, { known = known }) end end
-	check(case.wish and string.find(case.wantLine, Items.pattern[case.wish].name, 1, true), "the wish is not said aloud")
+	-- said in a person's own words, as a hint ("chair-leg thick"): one of the lines written for that shape, whole
+	local said = false
+	for _, l in require("../../src/shared/Story/Wants").wishes[case.wish or ""] or {} do if string.find(case.wantLine, l, 1, true) then said = true end end
+	check(said, "the wish is not said aloud: " .. tostring(case.wish) .. " / " .. tostring(case.wantLine))
 	check(CaseGen.new(rng, 3, 9, 3).wish == nil and CaseGen.new(rng, 1, 1, 1, "ambrose", { known = known }).wish == nil, "a wish where there should be none")
 end
 -- the real server
@@ -75,9 +78,11 @@ do
 	E.give("oak", 9) E.give("ash", 9) E.give("feather", 9) E.give("twig", 9) E.give("brass", 9)
 	local function try(d)
 		C.stopAll()
-		local before = D.materials.feather
+		local before, was = D.materials.feather, D.phase
+		D.phase = "Dawn" -- wands are made in the morning only (Jamie, 28 Dec)
 		w.send(b.player, "CraftStart", d)
 		w.run(0.3)
+		D.phase = was
 		local j = C.busy(b.player)
 		local r = j and table.clone(j.design)
 		if j then check(D.materials.feather == before - 1, "a wand costs its feather") else check(D.materials.feather == before, "a refused wand must cost nothing") end
