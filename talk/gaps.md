@@ -32,4 +32,16 @@ A gap is any moment on that line where the player has nothing to do, nothing to 
 ### STORY
 ### OUT
 ### FEEL
+**look agent, 28 Dec, read from the code at fb54dd2. Nothing here has run in Roblox.**
+- boot | `src/client/Atmosphere.luau` does not exist: no dawn, day or night light, every phase looks the same | playable (look: building now)
+- boot | `src/client/FX/init.luau` does not exist: about 25 calls (coin, chop, dust, cast, heal, ward) draw nothing | playable (look: next)
+- whole game | `gen/Sounds.luau` has no files and `audio/build.py` is missing, so the game is silent | playable (free: needs an owner, and the upload in deploy)
+- workbench | `UI/Bench.luau:40` sizes its canvas by scale, so the crafting desk is drawn at zero size (found by forge, fix is one line) | playable (MAKE or lead)
+- boot | `src/client/Story.luau` does not exist: cutscenes (Travel, ShopUpgrade) have no director | playable (STORY; FEEL gives Camera.cutscene)
+- close-ups | meshes are exported without UVs, so no image map can sit on them | polish (forge has asked to do it; look gives the maps)
+- close-ups | no depth of field, no shadow softness, no air | polish (look)
+- hands, lamp, pages | no shared spring for props | polish (look: spr)
+- WandInspect | the hand never picks the wand up | polish (hands)
+- phone | touch layout, frame rate and memory never measured | playable (needs Roblox)
+**Hand-off:** FEEL gives `Atmosphere.closeUp(key)`, `FX.play(name, where, params)`, `SurfaceMaps.dress(model)`. FEEL needs UVs in the glb (forge).
 ### RUN
