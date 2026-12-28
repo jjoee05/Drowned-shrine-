@@ -124,6 +124,11 @@ local function fight(W, o)
 		return nil
 	end
 	W.danger = danger
+	local function crank(p) if o.pad then W.clients[p].press("Ward", 0.04) else W.input(p, "crank", {}) end end
+	local function loose(p, d) if o.pad then W.clients[p].look = d W.clients[p].press("Cast", 0.04) else W.input(p, "loose", { d = d }) end end
+	local function letgo(p) if o.pad then W.clients[p].press("Dodge", 0.04) else W.input(p, "letgo", {}) end end
+	local function grip(p, on) if o.pad then W.clients[p].controls[if on then "pressed" else "released"]:Fire("Ward", 0.2) else W.input(p, "grip", { on = on }) end end
+	local function up(p) if o.pad then W.clients[p].press("Cast", 0.04) else W.input(p, "climb", {}) end end
 	local mid = W.markers.Arena.Position
 	for i, p in W.players do
 		W.bot(p, function()
@@ -140,9 +145,9 @@ local function fight(W, o)
 				if not F then W.task.wait(0.3) continue end
 				local run = (not o.brave) and danger(me - V3(0, 3, 0), F.phase == "air" and W.findPrompt("ballista") ~= nil)
 				if bal[p] then
-					if run then W.input(p, "letgo", {}) continue end
+					if run then letgo(p) continue end
 					local b = d.arena.man(p)
-					if b and b.k < 0.7 then W.input(p, "crank", {}) W.task.wait(0.2) elseif b then
+					if b and b.k < 0.7 then crank(p) W.task.wait(0.2) elseif b then
 						local cf = F.a.CFrame
 						local at, from = (cf * CF.new(0, 14, 0)).Position, b.at + V3(0, 5, 0)
 						local dist = (at - from).Magnitude
@@ -150,7 +155,7 @@ local function fight(W, o)
 						local v = F.vlast and (at - F.vlast.at) / math.max(0.01, W.t - F.vlast.t) or V3(0, 0, 0)
 						F.vlast = { at = at, t = W.t }
 						if v.Magnitude < 22 and dist < 120 then -- waits for the pause
-							W.input(p, "loose", { d = (at + v * fly + V3(0, 8 * fly * fly, 0) - from).Unit })
+							loose(p, (at + v * fly + V3(0, 8 * fly * fly, 0) - from).Unit)
 						end
 						W.task.wait(0.1)
 					end
@@ -159,8 +164,8 @@ local function fight(W, o)
 					if not r then W.task.wait(0.1) continue end
 					local hold = buck and W.t > buck.t - 0.35 and W.t < buck.t + buck.len + 0.05
 					if o.clumsy and M:rand() < 0.5 then hold = false end
-					if hold ~= r.hold then W.input(p, "grip", { on = hold == true }) end
-					if not hold then W.input(p, "climb", {}) end
+					if hold ~= r.hold then grip(p, hold == true) end
+					if not hold then up(p) end
 				elseif run then
 					W.goTo(p, me + run * 12, 16, 1, 0.5)
 				elseif M.goalKey == "choose" then
@@ -269,4 +274,13 @@ T.case("nobody chooses", { map = A, players = 1, seed = 13, flags = hunt(3, "pal
 end, function(r) T.ok(r.success and r.materials.dragon_pale_given == 1, "it decides") end)
 T.case("everybody leaves", { map = A, players = 2, seed = 14, flags = hunt(3, "tempest") }, "dragon", function(W) fight(W) W.task.delay(60, function() for _, p in table.clone(W.players) do W.leave(p) end end) end, function(r, W) T.ok(r.why == "gone" and W.took < 70, "ends at once") end)
 T.case("a new hunt picks a kind not met yet", { map = A, players = 1, seed = 15, flags = { dragonHunt = { stage = 1, met = { cinder = "given", pale = "taken" } } } }, "dragon", function(W) end, function(r, W) T.ok(W.flags.dragonType == "tempest", "tempest") end, 1)
+-- the real client code runs along with every kind and every night: no error in a frame, a cue, a widget; the ballista and the climb are worked with buttons
+for k, kind in KINDS do
+	T.case("client: track " .. kind, { map = A, players = 1, seed = 40 + k, flags = hunt(1, kind) }, "dragon", function(W) W.client(W.players[1]) track(W) end, function(r, W) T.ok(r.progress == "track", "tracked") names(W) end)
+	T.case("client: study " .. kind, { map = A, players = 1, seed = 50 + k, flags = hunt(2, kind) }, "dragon", function(W) W.client(W.players[1]) study(W) end, function(r, W) T.ok(r.progress == "study", "studied") names(W) end)
+	T.case("client: fight " .. kind, { map = A, players = 2, seed = 60 + k, flags = hunt(3, kind), answer = answers(kind, if k == 2 then "take" else "accept") }, "dragon", function(W)
+		for _, p in W.players do W.client(p) end
+		fight(W, { pad = true })
+	end, function(r, W) T.ok(r.success, "wins with the buttons") names(W) end)
+end
 T.done()

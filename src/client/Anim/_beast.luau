@@ -169,6 +169,26 @@ function B.step(ph, duty)
 	local e = x * x * (3 - 2 * x)
 	return e - 0.5, sin(pi * x) ^ 0.8, true
 end
+-- a bird's wings: bones Arm/Fore/Hand/Prim + R|L on Body, modelled spread along X with the feathers toward +Z.
+-- q.f 0 spread .. 1 folded, q.e raise (deg), q.e2 more of it at the outer joints, q.tw twist, q.dl droop of the left one. shut = {arm, fore, hand CFrames of the folded right wing in model space, yaw of the primaries}
+function B.wings(P, bones, q, shut)
+	local a0, f0, h0 = bones.ArmR.pos, bones.ForeR.pos, bones.HandR.pos
+	for _, n in { "R", "L" } do
+		local left = n == "L"
+		local f = clamp(q.f - (left and q.dl * 0.1 or 0), 0, 1)
+		local e = q.e + (left and q.dl * -9 or 0)
+		f = f * f * (3 - 2 * f)
+		local lift = CFrame.Angles(0, 0, rad(e))
+		local arm = CF(a0) * lift * CFrame.Angles(rad(-q.tw * 0.5), 0, 0)
+		local fore = arm * CF(f0 - a0) * CFrame.Angles(0, 0, rad(q.e2 * 0.5)) * CFrame.Angles(rad(-q.tw * 0.3), 0, 0)
+		local hand = fore * CF(h0 - f0) * CFrame.Angles(0, 0, rad(q.e2 * 0.7)) * CFrame.Angles(rad(-q.tw * 0.5), 0, 0)
+		arm, fore, hand = arm:Lerp(shut[1] * lift, f), fore:Lerp(shut[2] * lift, f), hand:Lerp(shut[3] * lift, f)
+		local A1, F1, H1 = CF(a0):Inverse() * arm, (arm * CF(f0 - a0)):Inverse() * fore, (fore * CF(h0 - f0)):Inverse() * hand
+		local P1 = CFrame.Angles(0, rad(shut[4] * f), rad(q.e2 * 0.25 * (1 - f)))
+		if left then A1, F1, H1, P1 = B.mirror(A1), B.mirror(F1), B.mirror(H1), B.mirror(P1) end
+		P["Arm" .. n], P["Fore" .. n], P["Hand" .. n], P["Prim" .. n] = A1, F1, H1, P1
+	end
+end
 function B.setGlow(rig, slot, c)
 	local m = rig.mem
 	m.cols = m.cols or {}

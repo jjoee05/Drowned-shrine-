@@ -323,13 +323,23 @@ local function serious()
 end
 local function count(i) local n = 1 for _, c in i:GetChildren() do n += count(c) end return n end
 local live = {}
+local spent, nextLog = { server = 0, client = 0 }, 0
+local connections = 0
 while S.now() < SECONDS and serious() < 12 do
+	if S.now() >= nextLog then
+		nextLog = S.now() + 200
+		print(string.format("  t=%4d %-8s server %5.1f s client %5.1f s  screen %d world %d", S.now(), tostring(last), spent.server, spent.client, count(W.playerGui), count(ws)))
+	end
+	local c0 = os.clock()
 	S.run(0.25)
+	spent.server += os.clock() - c0
+	c0 = os.clock()
 	maps()
 	sync()
 	W.step(0.25, 1 / 8)
 	if MONKEY then monkey() end
 	forward()
+	spent.client += os.clock() - c0
 	sv.RunService.PreSimulation:Fire(0.125)
 	sv.RunService.PostSimulation:Fire(0.125)
 	local ph = S.require("src/server/State.luau").data.phase

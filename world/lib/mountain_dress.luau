@@ -9,6 +9,19 @@ return function(kit, land, M)
 	local function solid(cf, x, y, z) kit:solid(cf * CF(0, y / 2, 0), V(x, y, z)) end
 	local function patch(x, z, w, d, mat, col, o) Set.patch(kit, land, x, z, w, d, mat, col, o or {}) end
 
+	-- a stain with a ragged edge: one big patch hides under a crown of small ones
+	local function splat(x, z, size, mat, cols, o)
+		o = o or {}
+		if land.y(x, z) then
+			patch(x, z, size * r(0.8, 1), size * r(0.6, 0.85), mat, kit.pick(cols), { t = o.t or 0.5, dy = o.dy })
+			for i = 1, o.n or 6 do
+				local a, d = i / (o.n or 6) * 6.28 + r(-0.4, 0.4), size * r(0.36, 0.56)
+				local w = size * r(0.18, 0.46)
+				patch(x + math.cos(a) * d, z + math.sin(a) * d * 0.8, w, w * r(0.6, 1), mat, kit.pick(cols), { t = o.t and o.t * 0.7 or 0.42, dy = o.dy })
+			end
+		end
+	end
+
 	-- ───────── the farm: one straight line of fire through all of it ─────────
 	local house = land.at(-37, 193, -62, -0.3)
 	kit:prop("farmhouse_burnt", house, nil, 1)
@@ -25,8 +38,11 @@ return function(kit, land, M)
 		local k = i / 15
 		local x, z = Land.lerp(ax, bx, k), Land.lerp(az, bz, k)
 		if outside(x, z) < -1 then
-			patch(x + r(-1, 1), z + r(-1, 1), r(8, 11), r(6.5, 9), "Ground", kit.pick({ "#1d1917", "#241e1b", "#2b2320" }), { yaw = r(0, 90) })
-			if i % 4 == 1 then kit:light(land.at(x, z, 0, 0.8), { color = "#ff6a2c", brightness = 0.8, range = 9 }) end
+			splat(x + r(-1, 1), z + r(-1, 1), r(7, 9), "Ground", { "#1d1917", "#241e1b", "#2b2320", "#38302a" }, { n = 5 })
+			if i % 3 == 1 then
+				kit:light(land.at(x, z, 0, 1), { color = "#ff6a2c", brightness = 1.8, range = 15 })
+				for _ = 1, 6 do kit:box(land.lean(x + r(-3, 3), z + r(-3, 3), r(0, 360), 1, 0.03), V(r(0.3, 1.1), 0.12, r(0.2, 0.4)), "Neon", kit.pick({ "#ff6a24", "#c93a14" }), { collide = false, shadow = false }) end
+			end
 			if i % 2 == 0 then kit:prop("rock_c", land.at(x + r(-3, 3), z + r(-3, 3), r(0, 360), -0.1), { colors = { rock = "#2c2725" } }, r(0.6, 1)) end
 		end
 	end
@@ -51,7 +67,10 @@ return function(kit, land, M)
 			if not down then kit:solid(cf * CF(0, 1.8, 0), V(6.4, 4, 0.6)) end
 		end
 	end
-	for i = 1, 7 do patch(px + r(-8, 8), pz + r(-7, 7), r(3, 7), r(3, 6), "Grass", kit.pick({ "#8d7a45", "#7a6a3e" })) end
+	splat(px, pz, 13, "Ground", { "#54452f", "#5e4d33", "#493c2b" }, { n = 9 }) -- trodden to mud, with straw in it
+	for _ = 1, 16 do kit:prop("grass_tuft", land.at(px + r(-9, 9), pz + r(-8, 8), r(0, 360), -0.5), { colors = { leaf = kit.pick({ "#a58d4c", "#8d7a45" }) } }, r(0.5, 0.9)) end
+	Set.lanternPole(kit, land.at(px - 13, pz - 6, 120), { brightness = 2 })
+	Set.lanternPole(kit, land.at(9.5, 189, -30), { brightness = 1.8 })
 	Set.prop(kit, "scarecrow", land.at(21, 160, 190), 1)
 	Set.prop(kit, "axe", land.at(-20, 199, 40, 1.4) * A(28, 0, 160), 1)
 	for _, p in { { -20, 201, 1.1 }, { 4, 201, 0.9 } } do kit:prop("stump", land.at(p[1], p[2], r(0, 360), -0.1), nil, p[3]) end
@@ -64,16 +83,17 @@ return function(kit, land, M)
 	end
 	local farm = function(x, z) return outside(x, z) < -3 and near(x, z) > 6 and ((x - px) ^ 2 + (z - pz) ^ 2) > 180 and ((x + 37) ^ 2 + (z - 193) ^ 2) > 300 and ((x + 9) ^ 2 + (z - 178) ^ 2) > 60 and ((x - 16) ^ 2 + (z - 186) ^ 2) > 60 end
 	Set.scatter(kit, land, { n = 34, x0 = -68, x1 = 68, z0 = 138, z1 = 238, gap = 6, region = farm, list = { { "grass_tuft", 0.8, 1.4, colors = { leaf = "#7d7443" } }, { "grass_tuft", 0.7, 1.2 }, { "rock_a", 0.6, 1.5 }, { "rock_b", 0.7, 1.6 }, { "bush_a", 0.6, 0.9, colors = { leaf = "#5d4c30" } }, { "stump", 0.7, 1 } } })
-	Set.trail(kit, land, at, M.len, { from = 0.03, to = 0.2, step = 5, w = 6, mat = "Ground", colors = { "#4b3d31", "#564638", "#43372d" } })
+	Set.trail(kit, land, at, M.len, { from = 0.03, to = 0.2, step = 5, w = 6, mat = "Ground", colors = { "#54473a", "#5a4c3c", "#4f4337" } })
 
 	-- ───────── the pass: snow over slate, pines that stop where the wind starts ─────────
 	local pass = function(x, z) return z > 14 and z < 134 and outside(x, z) < -1 and near(x, z) > 5.4 end
 	Set.scatter(kit, land, { n = 26, x0 = -44, x1 = 44, z0 = 12, z1 = 132, gap = 6, region = pass, list = { { "rock_a", 0.8, 1.8 }, { "rock_b", 0.8, 1.7 }, { "tree_pine", 0.22, 0.4 }, { "boulder", 0.3, 0.5, solid = V(6, 6, 6) } } })
-	Set.scatter(kit, land, { n = 24, x0 = -62, x1 = 62, z0 = 26, z1 = 142, gap = 9, region = function(x, z) local e = outside(x, z) return e > 6 and e < 24 end, list = { { "tree_pine", 0.5, 0.95 }, { "tree_pine", 0.6, 1 }, { "crag_b", 0.9, 1.6, sink = 1 }, { "tree_dead", 0.6, 0.9 } } })
+	Set.scatter(kit, land, { n = 24, x0 = -62, x1 = 62, z0 = 26, z1 = 142, gap = 9, region = function(x, z) local e = outside(x, z) return e > 6 and e < 24 end, list = { { "tree_pine", 0.5, 0.95 }, { "tree_pine", 0.6, 1 }, { "cliff_chunk_a", 0.7, 1.2, sink = 5 }, { "tree_dead", 0.6, 0.9 } } })
 	for i = 1, 16 do -- drifts
 		local x, z, _, tx, tz = at(0.22 + i / 16 * 0.36)
 		local s = i % 2 == 0 and 1 or -1
-		patch(x - tz * s * r(6.5, 9), z + tx * s * r(6.5, 9), r(7, 12), r(5, 8), "Snow", kit.pick({ "#dbe5f3", "#cfdcee" }), { t = r(1.6, 2.8) })
+		local w = r(5.5, 7.5)
+		splat(x - tz * s * w, z + tx * s * w, r(5, 7), "Snow", { "#c9d7ea", "#bccbe0", "#d2deee" }, { t = r(0.7, 1.1), n = 7 })
 	end
 	for i, t in { 0.27, 0.39, 0.52 } do -- somebody marked the way, long ago
 		local x, z, _, tx, tz = at(t)
@@ -119,7 +139,7 @@ return function(kit, land, M)
 		if not gate and not bed then
 			kit:prop(i % 3 == 0 and "crag_b" or "crag_a", land.at(x, z, r(0, 360), -3), { colors = { rock = kit.pick({ "#4c484d", "#544e50", "#454650" }) } }, i % 3 == 0 and r(1.4, 2) or r(1, 1.5))
 		end
-		if i % 2 == 0 then kit:prop("crag_a", CF(O + V(math.cos(a) * 96, M.FLOOR + 38 + r(-3, 5), M.AZ + math.sin(a) * 96)) * A(r(-6, 6), r(0, 360), r(-6, 6)), nil, r(1.2, 1.9)) end
+		if i % 2 == 0 and not gate and not (z < M.AZ - 30 and math.abs(x) < 58) then kit:prop("crag_a", CF(O + V(math.cos(a) * 92, M.FLOOR + 8, M.AZ + math.sin(a) * 92)) * A(r(-4, 4), r(0, 360), r(-4, 4)), nil, r(2.2, 2.9)) end
 	end
 	-- the floor remembers being a volcano: cracks that still glow, set into long scorches
 	for i, c in { { -58, -120, 24, 34 }, { 52, -92, 200, 30 }, { -14, -208, 100, 34 }, { 56, -186, 130, 28 }, { -62, -170, 80, 26 }, { 10, -84, 175, 20 } } do
@@ -135,19 +155,25 @@ return function(kit, land, M)
 		end
 		if i % 2 == 1 then kit:emitter(land.at(x, z, 0, 0.6), { Texture = "rbxasset://textures/particles/smoke_main.dds", Rate = 3, Lifetime = Kit.roblox.NumberRange.new(3, 5), Speed = Kit.roblox.NumberRange.new(1.5, 3), Size = Kit.roblox.NumberSequence.new(1.5, 5), Transparency = Kit.roblox.NumberSequence.new({ Kit.roblox.NumberSequenceKeypoint.new(0, 0.8), Kit.roblox.NumberSequenceKeypoint.new(1, 1) }), Color = Kit.roblox.ColorSequence.new(Kit.hex("#8a8288")) }, V(3, 0.4, 3)) end
 	end
-	for _ = 1, 22 do -- scorches, ash and blown snow break up the floor
-		local a, d = r(0, 6.28), math.sqrt(r(0.02, 1)) * 66
-		patch(math.cos(a) * d, M.AZ + math.sin(a) * d, r(8, 18), r(6, 12), kit.pick({ "Basalt", "Slate", "Ground" }), kit.pick({ "#3a3436", "#453d3c", "#5d5350", "#302b2d" }), { yaw = r(0, 180) })
+	for i = 1, 13 do -- scorches and ash break up the floor
+		local a, d = i * 2.4, math.sqrt(i / 13) * 60
+		splat(math.cos(a) * d, M.AZ + math.sin(a) * d, r(8, 14), kit.pick({ "Basalt", "Slate" }), { "#4a4244", "#524847", "#443c3f", "#594e4b" }, { n = 7 })
 	end
-	for i = 1, 11 do
-		local a = i / 11 * 6.28 + 0.2
-		patch(math.cos(a) * 69, M.AZ + math.sin(a) * 69, r(9, 15), r(6, 9), "Snow", "#b9c6da", { t = r(1, 2), yaw = math.deg(-a) + 90 })
+	for i = 1, 24 do -- a causeway: the same columns, worn down to paving
+		local a, d = i / 24 * 6.28, i % 3 == 0 and r(34, 46) or r(56, 70)
+		local x, z = math.cos(a) * d, M.AZ + math.sin(a) * d
+		if math.abs(x) > 14 or z < M.AZ then Set.prop(kit, "crag_b", land.at(x, z, r(0, 360), i % 3 == 0 and -0.75 or -0.5), V(r(0.8, 1.2), 0.085, r(0.8, 1.2)), { rock = kit.pick({ "#5a5254", "#4d474b", "#645957" }), snow = kit.pick({ "#675d5c", "#5c5355", "#726662" }) }) end
+	end
+	for i = 1, 12 do
+		local a = i / 12 * 6.28 + 0.2
+		splat(math.cos(a) * 70, M.AZ + math.sin(a) * 70, r(6, 9), "Snow", { "#a9b7cd", "#9dabc4", "#b6c3d6" }, { t = r(0.6, 0.9), n = 7 })
 	end
 	for i = 1, 5 do -- three claws, dragged
 		local a, d = i * 1.9, 30 + i * 6
 		local cf = land.at(math.cos(a) * d, M.AZ + math.sin(a) * d, i * 67)
 		for k = -1, 1 do kit:box(cf * CF(k * 1.3, 0.03, math.abs(k) * 0.8) * A(0, k * 4, 0), V(0.42, 0.12, r(8, 12)), "Basalt", "#191617", { collide = false, shadow = false }) end
 	end
+	for _, s in { -1, 1 } do Set.lanternPole(kit, land.at(s * 37, -88, s * 90 + 90), { brightness = 2.2, range = 30 }) end -- somebody has kept the ballistas in order
 	local ribs = land.at(60, -150, 8, -0.4)
 	kit:prop("ribs_great", ribs, nil, 1)
 	kit:solid(ribs * CF(0, 11, 2), V(2, 3, 22))
@@ -155,7 +181,7 @@ return function(kit, land, M)
 	for i, p in { { -42, -128 }, { 44, -142 }, { -30, -186 }, { 27, -186 } } do -- which toy stands here depends on who lives here
 		land.mark("Butt" .. i, p[1], p[2], 0, M.AZ)
 		land.mark("Rod" .. i, p[1], p[2], 0, M.AZ)
-		patch(p[1], p[2], 7, 7, "Slate", "#4a4547")
+		splat(p[1], p[2], 6, "Slate", { "#6b6266", "#5e565b" }, { n = 6 })
 	end
 
 	-- ───────── the lair: nine hundred years of things that shone ─────────
@@ -172,6 +198,10 @@ return function(kit, land, M)
 			if outside(s * (math.cos(a) * 37), -234 - math.sin(a) * 30 + 22) > -4 then kit:prop("crag_a", cf, nil, r(1.1, 1.5)) end
 		end
 		kit:light(land.at(s * 16, -250, 0, 6), { color = "#ffb566", brightness = 2.2, range = 34 })
+	end
+	for i = 1, 4 do local a = i * 1.57 + 0.6 kit:light(CF(O + V(math.cos(a) * 44, M.FLOOR + 26, M.AZ + math.sin(a) * 44)), { color = "#8fa4e0", brightness = 0.9, range = 58 }) end -- moonlight in the bowl
+	for i = -3, 3 do -- the back wall of the lair, out of the reach of anybody's head
+		kit:prop("crag_a", CF(O + V(i * 15, M.FLOOR - 2, -277 + math.abs(i) * 5.5)) * A(0, i * 47, 0), nil, r(1.8, 2.5))
 	end
 	kit:light(land.at(0, -214, 0, 12), { color = "#ffa050", brightness = 1.2, range = 40 })
 end

@@ -20,7 +20,7 @@ local function defaults()
 		er = 0.4, el = 0.4, t1 = 0, t2 = 0, ts = 0, glow = 0.55, wind = 0,
 		-- feet: offsets from rest, p = hoof tip (− toe down), c = cannon/knee freedom for hind legs
 		frx = 0, fry = 0, frz = 0, frp = 0, flx = 0, fly = 0, flz = 0, flp = 0, hrx = 0, hry = 0, hrz = 0, hrp = 0, hrc = 0, hlx = 0, hly = 0, hlz = 0, hlp = 0, hlc = 0,
-		lie = 0,
+		lie = 0, curl = 0, -- curl: neck laid round to the left flank, along the ground
 	}
 end
 local ANIM = {}
@@ -267,9 +267,8 @@ function ANIM.sleep(q, c)
 	local b = breathe(q, t, 0.85, 1.8)
 	lying(q, 1)
 	q.look = 0
-	q.n1, q.n2, q.n3 = -14, -16, -22
-	q.ny = 135 -- nose back along its own flank
-	q.hp, q.hy, q.hr = -34 + b * 1.4, 0, 0
+	q.curl = 1 -- nose back along its own flank
+	q.hp, q.hy, q.hr = -26 + b * 1.4, 0, -12
 	q.lid = 1
 	q.er, q.el = -0.5, -0.4 + 0.9 * bump(0, 0.06, 0.12, 0.3, t % 4.7)
 	q.t1, q.t2, q.ts = -12, 6, 20
@@ -384,8 +383,12 @@ return function(rig, s, t, dt)
 	for i, n in { "n1", "n2", "n3" } do
 		P["Neck" .. i] = A(rad(q[n]) + gp * 0.12, 0, 0) * A(0, ny * (i == 1 and 0.38 or 0.31), 0)
 	end
+	if q.curl > 0 then
+		for i, a in { { 62, -34 + 2 * sin(t * 0.85) }, { 122, -58 }, { 160, -84 } } do B.setRot(rig, P, "Neck" .. i, A(0, rad(a[1]), 0) * A(rad(a[2]), 0, 0), q.curl) end
+	end
 	local yaw = rad(q.yaw + q.cy)
 	B.setRot(rig, P, "Head", A(0, yaw + rad(q.ny + (q.hy - q.ny)) * (1 - 0.85 * lw) + gy, 0) * A(rad(q.hp) * (1 - 0.5 * lw) + gp * 0.8, 0, rad(q.hr)))
+	if q.curl > 0 then B.setRot(rig, P, "Head", A(0, rad(172), 0) * A(rad(q.hp), 0, rad(q.hr)), q.curl) end
 	mem.headPos = B.fk(rig, P, "Head").Position
 	P.Jaw = A(-rad(max(0, q.jaw)), 0, 0)
 	local lid = math.clamp(max(q.lid, B.blink(t, s.seed, 4.2)), 0, 1)

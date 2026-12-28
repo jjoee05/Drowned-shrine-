@@ -98,6 +98,7 @@ function Arena.new(M, F)
 	if kind == "cinder" then
 		for i, at in spots("Butt", 50, 0.5, 4) do
 			local butt = M:actor("water_butt", CFrame.new(at) * CFrame.Angles(0, i * 1.7, 0), nil, nil, "butt")
+			M:solid(CFrame.new(at + V3(0, 2.4, 0)), V3(3.4, 4.8, 3.4))
 			local h
 			h = M:prompt(CFrame.new(at + V3(0, 3, 0)), { action = "Kick it over", object = "Water butt", hold = 0.35, dist = 10 }, function(p)
 				h.enable(false)

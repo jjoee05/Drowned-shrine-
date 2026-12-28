@@ -266,7 +266,7 @@ return function(C)
 				if lanes[d.id] ~= l then return end
 				local FX = require("../FX")
 				local h = FX.play(if fire then "fire" else "sparkle", CF(at), { time = d.time, size = if fire then 2.6 else 1.6, color = if fire then nil else color })
-				table.insert(l.fires, function() h.stop() end)
+				if h then table.insert(l.fires, function() h.stop() end) end
 			end)
 		end
 		for _, s in { 1, -1 } do -- where it is safe to stand must be plain on a small screen
