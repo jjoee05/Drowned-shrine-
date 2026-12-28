@@ -121,11 +121,11 @@ function SurfaceMaps.start()
 		if RS:FindFirstChild("Surfaces") then SurfaceMaps.meshesHaveUV = true else task.wait(0.5) end
 	end
 	if not SurfaceMaps.meshesHaveUV then return end
-	for _, row in Moods.stages do
-		task.spawn(function()
-			local map = workspace:WaitForChild(row.name, 120)
-			if map then SurfaceMaps.dress(map) end
-		end)
-	end
+	-- the crafting stages come and go (server/InspectStage): every new copy is dressed when it arrives
+	local names = {}
+	for _, row in Moods.stages do names[row.name] = true end
+	local function arrived(map) if names[map.Name] then task.spawn(SurfaceMaps.dress, map) end end
+	workspace.ChildAdded:Connect(arrived)
+	for _, map in workspace:GetChildren() do arrived(map) end
 end
 return SurfaceMaps

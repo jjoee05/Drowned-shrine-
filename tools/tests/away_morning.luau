@@ -137,6 +137,21 @@ do
 	is("a lie", true, 3, turn("Dawn", 4, 99))
 	is("too quick", true, 1, turn("Dawn", 5, 1, 0.1))
 	is("nonsense", true, 0, turn("Dawn", 6, "x"))
+	do -- the stage stays while somebody works at it, and is let go afterwards, also when the job is never handed in
+		local Stage = w.require("src/server/InspectStage.luau")
+		local held = 0
+		local hold, release = Stage.hold, Stage.release
+		Stage.hold = function() held += 1 hold() end
+		Stage.release = function() held -= 1 release() end
+		is("held", true, 3, turn("Dawn", 20, 1))
+		check(held == 0, "the stage is still held after the job: " .. held)
+		State.patch({ phase = "Dawn", day = 21 })
+		w.send(p, "Morning", { job = "split" })
+		w.run(1)
+		check(held == 1, "the stage is not held during the job: " .. held)
+		w.run(130)
+		check(held == 0, "a job left lying holds the stage for good: " .. held)
+	end
 	kind, what = "brass", "brass"
 	State.patch({ stage = 1 })
 	is("brass in the first shop", false, 0, turn("Dawn", 7, 1))

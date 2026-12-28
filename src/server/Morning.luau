@@ -8,6 +8,7 @@ local Split = require(Shared.SplitSim)
 local State = require("./State")
 local Players = require("./Players")
 local Economy = require("./Economy")
+local InspectStage = require("./InspectStage") -- the stump and the furnace must stay in the world while somebody works at them
 local Morning = {}
 Morning.jobs = {
 	split = { stage = 1, panel = "Split", least = 1.2, pay = function(q) return { ash = Split.lengths(q) } end },
@@ -15,6 +16,14 @@ Morning.jobs = {
 }
 local open = {} -- [player] = { id, job, at }
 local serial = 0
+Morning.longest = 120 -- seconds after which a job that was never handed in lets go of the stage
+local function let(p, o) -- once only
+	if o.held then
+		o.held = false
+		InspectStage.release()
+	end
+	if open[p] == o then open[p] = nil end
+end
 function Morning.left(uid: string, job: string): boolean
 	local m = State.data.morning
 	return not (m and m.day == State.data.day and m.did[uid .. job])
@@ -29,13 +38,17 @@ local function ask(p, job)
 	m.did[uid .. job] = true -- counted when it is begun, so that a bad start cannot be thrown away and tried again
 	State.patch({ morning = m })
 	serial += 1
-	open[p] = { id = serial, job = job, at = os.clock() }
+	if open[p] then let(p, open[p]) end
+	local o = { id = serial, job = job, at = os.clock(), held = true }
+	open[p] = o
+	InspectStage.hold()
+	task.delay(Morning.longest, function() if o.held then let(p, o) end end)
 	Net.fire(p, "Open", j.panel, { id = serial, seed = serial * 31 + State.data.day * 7 })
 end
 local function done(p, d)
 	local o = open[p]
 	if not o or d.id ~= o.id or d.job ~= o.job then return end
-	open[p] = nil
+	let(p, o)
 	local j = Morning.jobs[o.job]
 	local q = d.q
 	if type(q) ~= "number" or q ~= q then return end
@@ -49,6 +62,6 @@ function Morning.start()
 		Players.touch(p)
 		if d.id == nil then ask(p, d.job) else done(p, d) end
 	end)
-	game:GetService("Players").PlayerRemoving:Connect(function(p) open[p] = nil end)
+	game:GetService("Players").PlayerRemoving:Connect(function(p) if open[p] then let(p, open[p]) end end)
 end
 return Morning

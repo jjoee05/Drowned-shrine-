@@ -5,6 +5,7 @@
 - SURFACES: the live game showed none: painting them at run time is refused by the experience's settings AND SurfaceMaps.meshesHaveUV was false. Now five sets are uploaded as pictures (`assets/surfaces`, `tools/bench_surfaces`), wrapped in model 70582822650588, loaded by server/Meshes into ReplicatedStorage.Surfaces, put on by client/SurfaceMaps on the stages in Moods.stages. Seen in a Roblox render of the shaving horse (`.github/workflows/bench_look.yml`: uploads and asks, never publishes; run it by adding tools/bench_look/go.txt).
 - Lines changed in other owners' files: server/init, server/Meshes, client/SurfaceMaps, shared/Net, UI/init, UI/Workbench, UI/CarveSim, tests/look_cases.
 - NOT played in Roblox, no real Xbox. The finished wand in the hand is still the pattern's model, not the exact one carved. No own sounds for axe and splitting.
+- LIVE since 13:52 (put there by the home chat, merged at b1aac57): only the log splitting. The rest waits for Jamie's yes. Stage hold/release added for the new InspectStage.
 - NEXT: 1. publish when Jamie says so, then read the black box. 2. the same surfaces in the shop rooms (they have the UVs). 3. axe sounds.
 - KNOWN: `home_boot` says "Forge map is not loaded" (older than this work).
 
