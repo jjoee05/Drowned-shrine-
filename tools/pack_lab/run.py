@@ -69,6 +69,23 @@ for _, q in { "ColorMapContent", "NormalMapContent", "RoughnessMapContent", "Met
 try("Texture normal id", function() (tx :: any).NormalMapContent = Content.fromUri("rbxassetid://%d") end)
 try("Texture rough id", function() (tx :: any).RoughnessMapContent = Content.fromUri("rbxassetid://%d") end)
 return table.concat(out, " | ")""" % (T["wood_c"], T["wood_n"], T["wood_r"], T["wood_c"], T["wood_c"], T["wood_n"], T["wood_r"])); print("LIVE", r)
+elif open("tools/pack_lab/go.txt").read().startswith("real"): # the very client file on the published shop 1 and street
+    code = open("src/client/RealSurfaces.luau").read().replace("--!nonstrict", "")
+    r = ask("local Real = (function()\n" + code + """\nend)()
+local maps = game:GetService("ServerStorage").Maps
+local t, made = os.clock(), {}
+local n = { Part = 0, MeshPart = 0 }
+for _, name in { "Street", "Shop1" } do local m = maps:FindFirstChild(name) or workspace:FindFirstChild(name) if m then if m.Parent ~= workspace then m = m:Clone() m.Parent = workspace end
+	for _, d in m:GetDescendants() do if d:IsA("BasePart") then if Real.take(d) then n[d:IsA("MeshPart") and "MeshPart" or "Part"] += 1 end end end end end
+-- the shop is boxes and markers here: its meshes are put in by the running game, so make a few by hand
+local meshes = 0
+for _, id in require(game:GetService("ReplicatedStorage").Shared.gen.AssetIds).packs do
+	if meshes < 40 then local ok, r = pcall(function() return game:GetService("InsertService"):LoadAsset(id) end) if ok then r.Parent = workspace for _, d in r:GetDescendants() do if d:IsA("MeshPart") and meshes < 40 and d.Size.Magnitude > 1 then d.Material = Enum.Material[({ "Wood", "Metal", "Fabric", "Brick", "Limestone" })[meshes % 5 + 1]] if Real.take(d) then meshes += 1 end end end end end
+end
+local work = os.clock() - t
+for _ = 1, 40 do Real.step(Vector3.new(0, 5, 0), 12) task.wait(0.25) end
+local far = workspace:FindFirstChildWhichIsA("Texture", true)
+return "taken", n.Part, n.MeshPart, "faces", Real.faces, "work ms", math.round(work * 1000), "mesh sets", Real.sets, "meshes dressed", Real.meshes, "of", meshes, far and tostring(far.NormalMapContent.Uri) or "no texture" """); print("REAL", r)
 else: # why does a player not get them? ask for the pictures and the packs one by one
     for u in ("rbxassetid://%s", "https://assetdelivery.roblox.com/v1/asset/?id=%s"):
         ids = [("pack_wood", packs["wood"]), ("pack_brick", packs["brick"]), ("first_pack", 108568671899152)] + [("img_" + k, T[k]) for k in ("wood_c", "wood_n", "wood_r", "brick_c")]
