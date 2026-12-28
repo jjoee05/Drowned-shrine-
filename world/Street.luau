@@ -252,7 +252,7 @@ return function(Kit)
 		for i, w in { 16, 12.4, 9, 6, 3.4 } do box(t * CF(0, 69 + i * 4 - 2, 0) * A(0, i * 1.5, 0), V(w, 4.4, w), "Slate", i % 2 == 0 and "#4d5158" or "#565b62", { collide = false }) end
 		for _, a in { 0, 90, 180, 270 } do kit:wedge(t * A(0, a, 0) * CF(0, 73, -7.2), V(12, 8, 5), "Slate", "#454950", NC) end
 		kit:prop("weather_vane", t * CF(0, 88.4, 0) * A(0, 30, 0), nil, 1.7)
-		kit:prop("statue_founder", CF(-84.5, 0, -30.2) * A(0, -120, 0), nil, 0.95) kit:solid(CF(-84.5, 5, -30.2), V(4.6, 10, 4.6))
+		box(CF(-84.5, 1.6, -30.2) * A(0, -120, 0), V(4.4, 3.2, 4.4), "Limestone", "#8d877b") box(CF(-84.5, 3.3, -30.2) * A(0, -120, 0), V(4.9, 0.36, 4.9), "Limestone", "#97907f") kit:prop("real_statue", CF(-84.5, 3.45, -30.2) * A(0, -120, 0)) -- the founder: a scanned bronze (Poly Haven gothic_statue, CC0) on a stone plinth kit:solid(CF(-84.5, 5, -30.2), V(4.6, 10, 4.6))
 		S.frame(kit, g * CF(6.4 + 4, 10.6, -0.3), "CLOSED for the afternoon", 3, 1.4) -- fifteen years ago
 		for _, z in { 4.7, -38.7 } do box(CF(-97, 14, z), V(6, 28, 9), "Brick", "#6b4f42") end
 	end
@@ -332,6 +332,7 @@ return function(Kit)
 	-- walls that stop players at both ends and behind the rows
 	kit:solid(CF(-98, 15, -17), V(1, 30, 40)) kit:solid(CF(0, 25, -36.5) * CF(0, 6, 0), V(0.1, 0.1, 0.1))
 	require("./lib/lane_wear")(kit, S, Kit)
+	require("./lib/town").real(kit, Kit, { lane = false }) -- every plain block wears its real twin (ground chat; world/lib/town.luau). lane = false: the ground is the old PM chat's (art/models/town_ground.mjs), so the town's own road, gutters and flags are not laid over it. The layout above is bench's and is not touched
 	require("./lib/lane_age")(kit.model, kit.R, Kit)
 	P.place(kit, "Street")
 	return kit.model

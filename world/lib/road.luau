@@ -49,8 +49,8 @@ return function(Kit, NAME, STEP)
 	-- the chopping block, and beside it the windfall we are working through: a whole fallen trunk
 	-- (every thing here is a scan of a real thing or dressed in a photograph: art/models/real_props.mjs, talk/07_THE_BAR.md)
 	local function pole(a, b) local l = (b - a).Magnitude return kit:prop("real_pole", Kit.look((a + b) / 2, b) * A(-90, 0, 0) * CF(0, -l / 2, 0), nil, l / 5) end
-	kit:prop("cart_stump", P(-7, 0, -6.8)) kit:solid(P(-7, 1.1, -6.8), V(2, 2.2, 2))
-	kit:prop("real_axe", P(-6.9, 2.38, -6.75) * A(0, 60, 0) * A(128, 0, 0) * CF(0, -2.85, -0.42)) -- its edge in the block, the helve in the air
+	kit:prop("cart_stump", P(-7, -0.2, -6.8)) kit:solid(P(-7, 1, -6.8), V(2, 2, 2)) -- sunk a little: between its roots the bark arches up, and that must not show
+	kit:prop("real_axe", P(-6.9, 2.18, -6.75) * A(0, 60, 0) * A(128, 0, 0) * CF(0, -2.85, -0.42)) -- its edge in the block, the helve in the air
 	for i = 0, 6 do -- split firewood, stacked two deep against the block; two that fell off
 		local row, n = i < 4 and 0 or 1, i < 4 and i or i - 4
 		kit:prop("real_billet", P(-9.9 + r(-0.12, 0.12), row * 0.57, -5.5 + n * 0.72 + row * 0.36) * A(r(-4, 4) + row * 180 * 0, r(-7, 7), r(-3, 3)), nil, r(0.92, 1.05))
