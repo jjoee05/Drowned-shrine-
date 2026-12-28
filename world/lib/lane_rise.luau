@@ -30,7 +30,7 @@ return function(kit, S, Kit)
 		kit:box(CF((x0 + x1) / 2, y / 2 - 1, z - d / 2), V(w, y, d), "Ground", "#46402f", { collide = false, shadow = false })
 		kit:box(CF((x0 + x1) / 2, y / 2 - 0.6, z + 0.3), V(w, y + 0.8, 1), "Rock", "#6a665c", { collide = false, shadow = false })
 	end
-	for _, t in { { -56, 9, 20 }, { -76, 21, 22 }, { -98, 35, 26 } } do
+	for _, t in { { -62, 19, 24 } } do -- one step is all that shows over the row; more would only cost
 		terrace(t[1], t[2], t[3], -112, 118)
 		local x = -104 + r(0, 6)
 		while x < 112 do

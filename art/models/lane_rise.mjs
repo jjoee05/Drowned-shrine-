@@ -30,11 +30,11 @@ export default k=>{const out=[];const mk=(n,h)=>k.model(n,{height:h,pack:'lane'}
    else{wall(o,mul(F,m4(0,0,-D/2)),W,fh,R,{wins:max(1,Math.round(W/5)),lit,lite});wall(o,mul(F,m4(W/2,0,0,-PI/2)),D,fh,R,{plain:R()<.5,wins:1,lit,lite});wall(o,mul(F,m4(-W/2,0,0,PI/2)),D,fh,R,{plain:R()<.5,wins:1,lit,lite})}
    y+=fh;if(f<floors-1){W+=.9;D+=.9;if(!lite)for(let i=0;i<4;i++)o.tm.push(box(.4,.5,1.4,mul(M,m4(-W/2+W*(i+.5)/4,y-.2,-D/2+.35)),.7))}}
   const H=rh||D*.95;turn?roof(o,mul(M,m4(0,y,0,PI/2)),D,W,H,R,{lite}):roof(o,mul(M,m4(0,y,0)),W,D,H,R,{lite});chimney(o,mul(M,m4((R()<.5?-1:1)*W*.28,y+H*.3,D*.12)),H*.95,R,lite);return y+H}
- function put(m,o,c={}){const P=(id,l,s)=>{if(!l.length)return;let part=[],n=0,i=0;const flush=()=>{if(part.length)m.piece(id+(i++||''),'Root',ok(merge(...part)),s);part=[];n=0};for(const g of l){const t=g.attributes.position.count/3;if(n+t>7600)flush();part.push(g);n+=t}flush()};
+ function put(m,o,c={}){const P=(id,l,s)=>{if(!l.length)return;if(c.far)s={...s,shadow:false};let part=[],n=0,i=0;const flush=()=>{if(part.length)m.piece(id+(i++||''),'Root',ok(merge(...part)),s);part=[];n=0};for(const g of l){const t=g.attributes.position.count/3;if(n+t>7600)flush();part.push(g);n+=t}flush()};
   P('plaster',o.pl,{color:c.pl||'#cdb48c',mat:'Plaster',shape:'Block',ao:false});P('timber',o.tm,{...TM,color:c.tm||TM.color});P('roof',o.rf,{color:c.rf||'#6b4438',mat:'RoofShingles',shape:'Block',ao:false});P('stone',o.st,{color:c.st||'#8f8778',mat:'Limestone',shape:'Block',ao:false});P('brick',o.br,{color:'#7a4c3c',mat:'Brick',shape:'Block',ao:false});
   P('glass',o.gl,{color:'#2c3440',mat:'Glass',shape:'Block',ao:false,refl:.25,shadow:false});P('lit',o.lit,{color:'#f0b55e',mat:'Neon',shape:'Block',ao:false,shadow:false});return m}
  // ---- houses of the hill
- [['a',11,10,2,'#cdb48c','#6b4438',0],['b',9,11,3,'#b8a075','#4a4e57',1],['c',14,10,2,'#d8c6a0','#5a4038',0],['d',8,9,3,'#c2a27c','#6f4a36',1]].forEach(([n,w,d,f,pl,rf,turn],i)=>{const o=bag();home(o,m4(0,0,0),w,d,f,rng(31+i*7),{turn,rh:i==1?13:0});out.push(put(mk('lane_home_'+n,34),o,{pl,rf}))});
+ [['a',11,10,2,'#cdb48c','#6b4438',0],['b',9,11,3,'#b8a075','#4a4e57',1],['c',14,10,2,'#d8c6a0','#5a4038',0],['d',8,9,3,'#c2a27c','#6f4a36',1]].forEach(([n,w,d,f,pl,rf,turn],i)=>{const o=bag();home(o,m4(0,0,0),w,d,f,rng(31+i*7),{turn,rh:i==1?13:0});out.push(put(mk('lane_home_'+n,34),o,{pl,rf,far:1}))});
  // ---- rooms across the lane. origin = middle of the underside; length along X
  {const R=rng(77),o=bag(),Ln=31,D=9;for(const z of[-3.6,0,3.6])o.tm.push(box(Ln+1.4,.95,.8,m4(0,.45,z),.85));for(let i=0;i<16;i++)o.tm.push(box(1.7,.25,D+.6,m4(-Ln/2+Ln*(i+.5)/16,1.05,0,0,(R()-.5)*.02),lerp(.7,1.2,R())));
   for(const e of[-1,1])for(const z of[-3.6,3.6]){let q=null;for(let i=0;i<=8;i++){const a=i/8*PI/2,x=e*(Ln/2-sin(a)*8.2),y=-7.6+(1-cos(a))*7.8;if(q){const l=hypot(x-q[0],y-q[1]);o.tm.push(box(l+.2,.75,.7,m4((x+q[0])/2,(y+q[1])/2,z,0,Math.atan2(y-q[1],x-q[0])),.95))}q=[x,y]}o.tm.push(box(.8,8,.8,m4(e*(Ln/2-.1),-3.6,z),.8))}
@@ -53,13 +53,13 @@ export default k=>{const out=[];const mk=(n,h)=>k.model(n,{height:h,pack:'lane'}
   for(let i=0;i<70;i++){const t=i/70,y=3+t*(H-12),q=t*PI*2*3.35,r=rad(y,q)+1.6;o.tm.push(box(3.6,.5,7.2,m4(cos(q)*r,y,sin(q)*r,-q-PI/2+PI/2,0,.07),lerp(.7,1.1,R())))}
   // the mill on top: four sails nobody has ever seen stop
   {const M=m4(0,H+34,-9);o.tm.push(box(2.4,2.4,5,M));for(let i=0;i<4;i++){const S=mul(M,m4(0,0,-2.6,0,.35+i*PI/2));o.tm.push(box(.7,20,.5,mul(S,m4(0,10,0))));for(let j=0;j<7;j++)o.tm.push(box(4.2,.3,.3,mul(S,m4(1.7,5+j*2.2,0))));o.pl.push(box(3.4,14,.12,mul(S,m4(2.1,11.6,-.1)),1.1))}}
-  out.push(put(m,o,{pl:'#c4ad86',rf:'#5b4540'}))}
+  out.push(put(m,o,{pl:'#c4ad86',rf:'#5b4540',far:1}))}
  // ---- road stones
  for(const n of['a','b']){const R=rng(n=='a'?11:23),l=[],W=12.5,D=5.65,rows=7;for(let j=0;j<rows;j++){let x=-W/2;const z=-D/2+D*(j+.5)/rows;while(x<W/2-.25){const w=min(W/2-x,.82+R()*.55),d=D/rows,cx=x+w/2,h=.055+.05*R()-(R()<.05?.07:0),tx=(R()-.5)*.05,tz=(R()-.5)*.05,c=lerp(.62,1.18,R()),g=.05,P=[],a=w/2-g,b=d/2-g,ia=a*.68,ib=b*.66,Y=(px,pz,y)=>[cx+px,y+px*tx+pz*tz,z+pz];
     const o1=[[-a,-b],[a,-b],[a,b],[-a,b]].map(q=>Y(...q,-.03)),i1=[[-ia,-ib],[ia,-ib],[ia,ib],[-ia,ib]].map(q=>Y(...q,h)),t=Y(0,0,h+.028);for(let i=0;i<4;i++){const q=(i+1)%4;P.push(o1[i],i1[i],i1[q],o1[i],i1[q],o1[q],i1[i],t,i1[q])}
     const e=new T.BufferGeometry();e.setAttribute('position',new T.Float32BufferAttribute(P.flat(),3));const No=P.map(p=>{const v=[(p[0]-cx)/w*1.5,.8,(p[2]-z)/d*1.5],q=hypot(...v);return v.map(s=>s/q)}).flat();const f=ok(e);f.setAttribute('normal',new T.Float32BufferAttribute(No,3));l.push(tone(f,(px,py)=>c*lerp(.5,1,ss(-.03,.06,py))));x+=w}}
   mk1('lane_setts_'+n,l)}
- function mk1(n,l){const m=mk(n,.3);m.piece('stones','Root',merge(...l),{color:'#7d746a',...ST});out.push(m)}
+ function mk1(n,l){const m=mk(n,.3);m.piece('stones','Root',merge(...l),{color:'#756c63',refl:.07,...ST});out.push(m)}
  // ---- balcony: origin at the wall, floor level, looks to -Z
  {const R=rng(9),o=bag(),lf=[],pots=[];for(let i=0;i<9;i++)o.tm.push(box(.82,.18,2.5,m4(-3.4+i*.85,0,-1.2,0,(R()-.5)*.03),lerp(.75,1.25,R())));for(const x of[-3.3,3.3]){o.tm.push(box(.4,.45,2.7,m4(x,-.3,-1.25)));o.tm.push(box(.34,3,.34,m4(x,-1.4,-1.1,0,0,.75),.9))}
   for(const x of[-3.6,0,3.6])o.tm.push(box(.36,3.3,.36,m4(x,1.6,-2.35),1.05));o.tm.push(box(7.7,.3,.45,m4(0,3.05,-2.35,0,.006),1.2));o.tm.push(box(7.4,.22,.28,m4(0,.5,-2.35)));for(let i=0;i<14;i++){if(abs(-3.25+i*.5)<.2)continue;o.tm.push(box(.13,2.5,.13,m4(-3.25+i*.5,1.75,-2.35,0,(R()-.5)*(R()<.2?.35:.04)),lerp(.8,1.2,R())))}for(const s of[-1,1]){o.tm.push(box(.24,.26,2.3,m4(s*3.6,3.05,-1.2)));for(let i=0;i<4;i++)o.tm.push(box(.13,2.5,.13,m4(s*3.6,1.75,-.4-i*.5)))}

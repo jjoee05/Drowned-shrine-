@@ -54,7 +54,9 @@
     "EnvironmentDiffuseScale": 1,
     "EnvironmentSpecularScale": 1,
     "ClockTime": 17.6,
+    "Technology": "Future",
     "LightingStyle": "Realistic",
+    "GeographicLatitude": 0,
     "PrioritizeLightingQuality": true
    }
   },

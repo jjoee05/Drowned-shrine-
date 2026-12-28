@@ -15,7 +15,7 @@ do
 	A.init()
 	assert(A.key == "Title")
 	patch({ phase = "Dawn" })
-	assert(near(Lighting.ClockTime, 6.7), "the first morning is a cut")
+	assert(near(Lighting.ClockTime, Moods.list.Dawn.clock), "the first morning is a cut")
 	patch({ phase = "Day", customersLeft = 8 })
 	local last = Lighting.ClockTime
 	for left = 8, 0, -1 do -- the sun only ever goes forward through a shop day
@@ -26,7 +26,7 @@ do
 			last = Lighting.ClockTime
 		end
 	end
-	assert(near(last, 16.6), "evening at the last customer, got " .. last)
+	assert(near(last, Moods.list.DayLate.clock), "evening at the last customer, got " .. last)
 	for _, p in { "Closing", "Night", "Dawn", "Finale", "Ending" } do
 		patch({ phase = p })
 		FAKE.run(9)
