@@ -3282,6 +3282,15 @@ return {
 {id="dial",bone="Root",pos={0,0,-0.2},size={12,12,0.4},shape="Block",color="#ffd79a",mat="Neon",shadow=false},
 {id="marks",bone="Root",pos={0,0,-0.35},size={12.8,12.8,0.8},shape="Block",color="#4a3526",mat="Metal"},
 {id="hands",bone="Root",pos={0.3758,1.75,-0.75},size={3.424,6.3649,0.3},shape="Block",color="#241a16",mat="Metal"}}},
+["wagon_body"]={height=6.7,pack="wagon",bones={{"Root",false,0,0,0}},pieces={
+{id="walls",bone="Root",pos={0.6814,5.8832,0},size={14.4965,6.3736,4.3525},shape="Block",color="#d8b991",mat="Wood",skin="beam"},
+{id="deck",bone="Root",pos={0.7057,3.0982,-0.7299},size={14.3996,1.0908,5.7084},shape="Block",color="#e4cba6",mat="Wood",skin="beam"},
+{id="frame",bone="Root",pos={3.5745,3.3753,-0.8238},size={20.651,6.8151,6.6489},shape="Block",color="#a58a6c",mat="Wood",skin="beam"},
+{id="paint",bone="Root",pos={0.0001,4.8047,-0.9787},size={13.4009,4.2216,6.4874},shape="Block",color="#6fa493",mat="Wood",skin="board"},
+{id="iron",bone="Root",pos={0,4.269,-1.2052},size={9.2606,5.0381,5.4804},shape="Block",color="#2e2926",mat="CorrodedMetal",shadow=false}}},
+["wagon_top"]={height=9.2,pack="wagon",bones={{"Root",false,0,0,0}},pieces={
+{id="hoops",bone="Root",pos={0,7.8295,0},size={12.95,2.659,4.4779},shape="Block",color="#c9b08f",mat="Wood",shadow=false,skin="beam"},
+{id="canvas",bone="Root",pos={0,7.7526,-0.0001},size={13.76,2.9008,4.6554},shape="Block",color="#f1e4c6",mat="Fabric",skin="canvas"}}},
 ["still_board"]={height=0.3,pack="still",bones={{"Root",false,0,0,0}},pieces={
 {id="planks0",bone="Root",pos={-2.51,-0.1456,-0.0329},size={2.475,0.2888,7.7415},shape="Block",color="#3d2a1f",mat="Wood"},
 {id="planks1",bone="Root",pos={0,-0.1452,0.017},size={2.475,0.2897,7.7226},shape="Block",color="#3d2a1f",mat="Wood"},
