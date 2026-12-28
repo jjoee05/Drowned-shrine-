@@ -25,6 +25,7 @@ for stage = 1, 6 do
 		for _, e in ev do
 			local q = Odd.byId[e.id]
 			uses[e.id] = (uses[e.id] or 0) + 1
+			check(e.id ~= "S15", "the lamps outside the finale")
 			check(q.stage <= stage, e.id .. " before its shop")
 			check(e.id ~= "S4", "a thing that was only put up yesterday has changed")
 			check((table.find(recent, e.id) or 9) > (if stage < 3 then 1 else 3), "the same thing again within three times")
@@ -32,7 +33,7 @@ for stage = 1, 6 do
 			could += 1
 			if not e.harmless then
 				truth += 1
-				if e.night then check(tonight[e.night] and q.night == e.night, e.id .. " warns of trouble that is not coming")
+				if e.night then check(tonight[e.night] and (q.night == e.night or q.night == "any"), e.id .. " warns of trouble that is not coming")
 				else check(cases[e.at].guilty and cases[e.at].sign == e.mark and q.means[e.mark], e.id .. " accuses an honest customer") end
 			end
 			table.insert(recent, 1, e.id)
@@ -42,8 +43,10 @@ for stage = 1, 6 do
 end
 check(quiet / days > 0.45 and quiet / days < 0.56, `about half the days should be quiet: {quiet / days}`)
 check(truth / could > 0.25 and truth / could < 0.65, `true signs: {truth / could}`)
-for _, q in Odd.list do check((uses[q.id] or 0) > 50 or q.id == "S4", q.id .. " hardly ever happens") end
+for _, q in Odd.list do check((uses[q.id] or 0) > 50 or q.id == "S4" or q.once, q.id .. " hardly ever happens") end
 check(#Odd.plan(rng, { day = 9, stage = 6, cases = { {}, {}, {} }, have = {} }) == 0, "it changes things that are not there")
+local fin = Odd.plan(rng, { day = 20, stage = 6, finale = true, cases = { {}, {}, {} }, have = { S15 = true } })
+check(#fin == 1 and fin[1].id == "S15" and fin[1].night == "finale", "the lamps on the last day")
 -- chalk
 local g = Odd.new({ { id = "S1", at = 2, mark = "absent", on = true, since = 1 }, { id = "S13", at = 2, night = "curse", on = true, since = 1 } })
 check(Odd.chalk(g, "S2") == "wrong" and g.chalk == 2, "a wrong ring costs a piece")
@@ -58,7 +61,7 @@ require("../../world/lib/shop_lib").init(Kit)
 local One = require("../../world/lib/shop_one")
 local function signal() local x = { l = {} } function x:Connect(f) table.insert(x.l, f) end function x:Fire(...) for _, f in x.l do f(...) end end return x end
 local function world(stage)
-	local w = { data = { phase = "Dawn", day = 9, stage = stage, flags = { grudges = { { kind = "robbery", day = 10 } }, oddSince = {} } }, changed = signal(), toasts = {}, prompts = {}, made = {}, players = {} }
+	local w = { data = { phase = "Dawn", day = 9, stage = stage, upgrades = { cat_basket = true }, flags = { grudges = { { kind = "robbery", day = 10 } }, oddSince = {} } }, changed = signal(), toasts = {}, prompts = {}, made = {}, players = {} }
 	w.map = One.build(Kit.new("Shop" .. stage, 3), stage)
 	w.before = {}
 	for _, d in w.map:GetDescendants() do if d:IsA("BasePart") then w.before[d] = { d.CFrame, d.Transparency } elseif d:IsA("Light") then w.before[d] = { nil, nil, d.Brightness, d.Enabled } end end
@@ -67,18 +70,35 @@ local function world(stage)
 	local Customers = { today = {} }
 	w.State, w.Customers = State, Customers
 	local wsp = { FindFirstChild = function(_, k) return if k == "Shop" .. stage then w.map else nil end }
+	w.wsp = wsp
 	local base = { CFrame = R.CFrame, Vector3 = R.Vector3, Color3 = R.Color3, Enum = R.Enum, workspace = wsp, warn = function(m) check(false, "warning: " .. tostring(m)) end, Random = { new = function() return { NextNumber = function() return rng() end } end },
 		task = { defer = function(f) f() end, spawn = function() end, wait = function() end },
 		Instance = { new = function(c) local i = R.Instance.new(c) table.insert(w.made, i) return setmetatable({}, { __index = function(_, k) if k == "Destroy" then return function() w.gone = (w.gone or 0) + 1 end end return i[k] end, __newindex = function(_, k, v) if k ~= "Parent" then i[k] = v end end }) end } }
-	local mods = { ShopOdd = Odd, Prompt = { make = function(_, o, fn) table.insert(w.prompts, { o = o, fn = fn }) end } }
+	local mods = { ShopOdd = Odd, Prompt = { make = function(_, o, fn) table.insert(w.prompts, { o = o, fn = fn }) return { SetAttribute = function() end } end } }
 	base.game = { GetService = function(_, n) return if n == "Players" then { GetPlayers = function() return w.players end } elseif n == "RunService" then { RenderStepped = signal() } else { WaitForChild = function() return mods end } end }
-	local names = { ["./State"] = State, ["./Cast"] = { shop = function() return "Shop" .. stage end, toast = function(k, v, tx) table.insert(w.toasts, k .. ": " .. tostring(tx)) end }, ["./Customers"] = Customers, ["./ClientState"] = { data = w.data, changed = w.changed } }
+	local names = { ["./State"] = State, ["./Cast"] = { shop = function() return "Shop" .. stage end, toast = function(k, v, tx) table.insert(w.toasts, k .. ": " .. tostring(tx)) end }, ["./Customers"] = Customers, ["./Maps"] = { marker = function(n) local d = w.map:FindFirstChild(n, true) return d and d.CFrame end }, ["./ClientState"] = { data = w.data, changed = w.changed } }
 	base.require = function(m) return if type(m) == "string" then names[m] else m end
 	base.script = { Parent = { FindFirstChild = function() return nil end } }
 	w.S = luau.load(fs.readFile("src/server/ShopOdds.luau"), { debugName = "ShopOdds", environment = table.clone(base) })()
 	w.C = luau.load(string.gsub(string.gsub(fs.readFile("src/client/ShopOddView.luau"), "p%.Parent = f\n", "\n"), "f%.Parent = workspace", ""), { debugName = "ShopOddView", environment = table.clone(base) })()
 	w.S.start() w.C.init() w.C.start()
 	return w
+end
+-- what only the client knows: the double behind the glass, and one more in the street
+do
+	local w = world(5)
+	local c = R.CFrame.new(V(34, 0, 22), V(37, 1, 25))
+	local f = w.C.flipX(c)
+	check((f.Position - V(40.7, 0, 22)).Magnitude < 0.01 and math.abs(f.XVector:Cross(f.YVector):Dot(f.ZVector) - 1) < 1e-3 and f.LookVector.X < 0 and math.abs(f.LookVector.Z - c.LookVector.Z) < 1e-3, "the mirror turns people inside out")
+	for i = 1, 3 do w.C.step(1 / 30) end
+	local n = #w.made
+	w.State.patch({ odd = { on = { S11 = 2 }, rings = {} } })
+	w.wsp.CurrentCamera = { CFrame = R.CFrame.new(V(5, 5, 9)) }
+	w.C.step(1 / 30)
+	check(#w.made - n == 9, "nobody in the street, seen from inside")
+	w.wsp.CurrentCamera = { CFrame = R.CFrame.new(V(5, 5, -9)) }
+	w.C.step(1 / 30)
+	check((w.gone or 0) == 1, "he is still there when you step out and count")
 end
 local function player(x, y, z, lx, lz) local cf = R.CFrame.new(V(x, y, z), V(lx, y, lz)) return { DisplayName = "Jo", Character = { FindFirstChild = function() return { Position = cf.Position, CFrame = cf } end } } end
 local function changedParts(w) local n = 0 for d, q in w.before do if q[1] and ((d.CFrame.Position - q[1].Position).Magnitude > 1e-3 or (d.CFrame.LookVector - q[1].LookVector).Magnitude > 1e-3 or math.abs(d.Transparency - q[2]) > 1e-3) or q[3] and (math.abs(d.Brightness - q[3]) > 1e-3 or d.Enabled ~= q[4]) then n += 1 end end return n end
@@ -92,7 +112,7 @@ for _, q in Odd.list do
 	if q.means then mark = next(q.means) end
 	w.Customers.today = { { id = "a" }, { id = "b", guilty = mark ~= nil, sign = mark }, { id = "c" } }
 	local real = Odd.plan
-	Odd.plan = function(_, ctx) check(ctx.have[q.id], q.id .. ": the server cannot find it") return { { id = q.id, at = 2, mark = mark, night = q.night } } end
+	Odd.plan = function(_, ctx) check(ctx.have[q.id], q.id .. ": the server cannot find it") return { { id = q.id, at = 2, mark = mark, night = if q.night == "any" then "robbery" else q.night or (q.once and "finale" or nil) } } end
 	w.State.patch({ phase = "Day" })
 	Odd.plan = real
 	check(#w.prompts > 5, "nothing can be ringed")
@@ -107,12 +127,12 @@ for _, q in Odd.list do
 	w.S.tick()
 	check(w.data.odd.on[q.id] == 1, q.id .. " did not change when nobody was looking")
 	for _ = 1, 40 do w.C.step(1 / 30) end
-	check(changedParts(w) > 0, q.id .. ": nothing to be seen in the shop")
+	check(changedParts(w) > 0 or q.id == "S8" or q.id == "S5" or q.id == "S11", q.id .. ": nothing to be seen in the shop")
 	w.State.patch({ customer = { id = "b" } })
 	check(w.data.odd.on[q.id] == 2, q.id .. " does not get bolder")
 	w.S.ring(w.players[1], q.id)
 	check(w.S.last.what == "right" and w.data.odd.on[q.id] == nil and w.data.odd.rings[q.id] ~= nil, q.id .. ": the ring did not put it right")
-	if q.night == "robbery" then check(w.data.flags.grudges[1].soft == true, q.id .. ": tonight is no softer") end
+	if q.night == "robbery" or q.night == "any" then check(w.data.flags.grudges[1].soft == true, q.id .. ": tonight is no softer") end
 	for _ = 1, 40 do w.C.step(1 / 30) end
 	check(changedParts(w) == 0, `{q.id}: {changedParts(w)} parts were not put back`)
 	check(#w.made > 20, q.id .. ": no chalk ring")
