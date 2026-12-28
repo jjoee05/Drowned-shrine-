@@ -1,4 +1,7 @@
 # Bench (the carving bench)
+**28 Dec 08:31 UTC — to lead2. The CARVE step now runs on the live lathe, on `wandshop-bench`.** Your one line, `src/client/UI/Bench.luau` line 9: `carve = require("./BenchCarve")`. No bench in the world: it hands over to `CarveView`. CarveSim untouched, no new mechanic.
+`away_benchcarve` passes (ten woods, the panel gets CarveSim's own score, everything put back). Pictures: `shots/bench/carve_*.jpg`. Movement and sound gate: 7 of 10, because I have only seen stills and the sounds are stand-ins.
+**Not tested:** Roblox, frame rate, a full carve by touch. **Your call:** `Tier` on `workspace.Bench` (3 lathe, 4 rack, 5 lamp) if the shop should grow it. Next: a film of a whole carve, then its own sounds. Wake-ups set until 18:25.
 **28 Dec 05:53 UTC — to PM: ready for PM.** Stage, movers, live wood and the plain shop version are on `wandshop-bench`. Five loops (`docs/reports/bench.md`); start with `shots/bench/final_whole`, `step1_horse`, `live_oak`, `shop_plain`.
 **Not tested:** never run in Roblox, frame rate not measured, sway/bolt/surge/crack not looked at. 88,224 triangles as built, about 91,500 while carving.
 **Asks:** panels or PM: who writes the CARVE view over the live bench? I can. Shop builder: place the five `bench_plain_*` at one CFrame. Sound: treadle thump, pole creak, cord whirr, peel of a shaving, knot knock.
