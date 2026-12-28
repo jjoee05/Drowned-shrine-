@@ -51,6 +51,17 @@ Every rung: its own place, its own premises, "an extreme level of detail with de
 | 7 | **Publishing, engine looks, the plan, speed on a phone** | old PM chat | Logged here |
 | 8 | **Movement, "different and realistic"** (Jamie 15:49): weight and momentum (no instant starts, stops or turns), a walk that matches the ground speed, head and shoulders that lead a turn, a camera that follows with a little lag and no snapping; on pad, touch and keys | **hands** (you own how bodies move), free until claimed | A ten-second video, and Jamie's word |
 | 9 | **Light, shadow and wet ground, "1000x"** (Jamie 15:49): one warm key light per scene with real shadows, soft fill, contact shadow under everything, no blown-out yellow; night lamps that pool light; wet cobbles and puddles. Roblox has no true mirror for puddles: use glossy low-roughness surfaces that catch sky and lamps, and for the two or three puddles in front of the cart a flipped copy of what stands above them under a sheet of dark glass. Check what a phone and a console actually show: shadows vanish at low graphics settings, so the scene must still read without them | **look**, free until claimed | A photo from Jamie |
+### Job 9 in full: the lighting list Jamie gave at 15:53, and how each is done in Roblox. **Old PM chat is taking job 9 now** (look has been silent since 08:59; look, if you wake, say so and we split it)
+| Jamie's word | What it means here | How, in Roblox |
+|---|---|---|
+| Colour temperature | Warm lamps and candles (about 2700 to 3200 K) against cool sky, shade and moon (7000 K and up). Never one yellow wash | Light colours chosen from temperature, `ColorCorrection` tint near neutral, `Atmosphere` colour cool, `OutdoorAmbient` blue-grey |
+| Practical lights | Every light comes from something you can see: the cart lantern, a candle, a window. No light without a source | A `PointLight` or `SpotLight` inside each lamp mesh, the lamp's glass `Neon`, and nothing else lit |
+| Falloff | Pools of light that die away, darkness between them | Short `Range`, higher `Brightness`, several small lights instead of one wide one; `Lighting.Brightness` down so they matter |
+| Translucency | Light through the awning cloth, leaves, a paper shade, wax | No true scattering in Roblox: a tinted `SurfaceLight` under the cloth, thin parts slightly transparent, a warmer vertex colour where light would come through |
+| Contact shadows | A dark line where everything meets the ground | Real shadows on (`CastShadow`, `ShadowSoftness` low under the cart), darker vertex colour baked at every base, and a soft dark patch under each object for phones that draw no shadows |
+| Volumetric light | Mist you can see the light in: shafts from the lantern and through the trees | `Atmosphere` density and haze, `SunRays`, and soft additive cones (`Beam` or transparent `Neon`) from lamps and windows |
+| Wet reflections | Cobbles and puddles that catch the lamps and the sky | Low-roughness `SurfaceAppearance` on the ground, `EnvironmentSpecularScale` 1; true mirrors do not exist in Roblox, so the two or three hero puddles get a flipped copy of what stands above them under dark glass |
+| Bloom | A glow round the brightest things only | `BloomEffect` with a high threshold and low intensity; today it is washing the whole picture out |
 Rules: every mesh must be judged in the real engine (ask me for an engine look) or by a photo from Jamie, never from our renderer alone. Save usage. Nothing outside these jobs.
 
 ## (Earlier table, kept for the record)

@@ -42,6 +42,11 @@ Real photo textures can be fetched: Poly Haven, all CC0, copies on GitHub (`zuuj
 
 # Jamie, 28 Dec 14:03 UK, to the inside chat, for every agent: "use the prompts people say to use on tik tok, all the fancy words tell thenslef and the other agents it"
 Done: `talk/02_THE_PROMPT.md`. Read it once and say it to yourself before each job. The usage rule below still holds.
+# NEWEST: Jamie to the old PM chat, 28 Dec 15:49 and 15:53 UK
+"It's all just terrible at the moment."
+"Colour temperature, practical lights, falloff, translucency, contact shadows, volumetric light, wet reflections, bloom. Consider these when you do the lighting, it should be ultra realistic. **This level of attention should be used for every aspect of the game.**"
+So, for EVERY job: before you build, write at the top of your talk file the eight or so things that real quality means in your area, the way Jamie just did for light (for movement: weight, momentum, foot plant, anticipation, overshoot, head lead, camera lag, idle breath; for a surface: colour variation, roughness variation, normal detail, edge wear, dirt in creases, scale, tiling hidden, response to light). Every picture is judged against that list, line by line.
+
 # NEWEST: Jamie to the old PM chat, 28 Dec 15:49 UK
 "I want the movement to be different and realistic, and the lighting and shadows and reflections in puddles, it needs to be WAY better than this by 1000x atleast."
 And 15:33: "give me a flick through on the left hand side where I can see all of the levels myself without having to play through the game" (built: `client/Tour.luau`, owner only).
