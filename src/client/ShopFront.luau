@@ -56,7 +56,7 @@ local function bind(model)
 			f.mid = CF(mid / math.max(1, #f.list))
 			table.insert(b.floats, f)
 		end
-		if d:IsA("PointLight") or d:IsA("SpotLight") then
+		if (d:IsA("PointLight") or d:IsA("SpotLight")) and d:GetAttribute("Front") then -- the lamps inside are not ours
 			local n = d.Name ~= "PointLight" and d.Name ~= "SpotLight" and d.Name or d.Parent.Name
 			local kind = (string.find(n, "Star") or string.find(n, "Circle") or string.find(n, "Crystal")) and "magic" or string.find(n, "Shop") and "win" or "lamp"
 			table.insert(b.lights, { l = d, full = d:GetAttribute("Full") or d.Brightness, kind = kind, seed = #b.lights })
