@@ -23,3 +23,8 @@ assets/textures/wild_moss_*, wild_leaf_*, wild_mud_*, wild_road_* | https://poly
 assets/textures/wild_oak_*, wild_pine_* | https://polyhaven.com/a/bark_brown_02, pine_bark (copies: github.com/zuujis-cc0) | CC0, graded
 assets/textures/wild_leaves_* | cut from the leaf photographs of https://polyhaven.com/a/shrub_01, weed_plant_02, periwinkle_plant, fern_02, grass_medium_02, moss_01, dry_branches_medium_01 (copies: github.com/zuujis-cc0) | CC0, recoloured
 assets/textures/wild_stone_*, wild_boulder_*, wild_wood_* and art/scans/*.bin | https://polyhaven.com/a/rock_moss_set_02, rock_moss_set_01, root_cluster_01, tree_stump_01, dry_branches_medium_01, bark_debris_01 (copies: github.com/zuujis-cc0) | CC0, shapes cut down, graded
+assets/textures/wild_kit_a_* and art/scans/p_crate, p_barrel, p_bucket, p_firepit .bin | https://polyhaven.com/a/wooden_crate_01, wine_barrel_01, wooden_bucket_01, stone_fire_pit (copies: github.com/zuujis-cc0) | CC0, four to a sheet, shapes as scanned
+assets/textures/wild_kit_b_* and art/scans/p_axe, p_lantern, p_lantern_glass, p_stool, p_pot .bin | https://polyhaven.com/a/wooden_axe, Lantern_01, painted_wooden_stool, brass_pot_01 (copies: github.com/zuujis-cc0) | CC0, graded, the lantern's shape cut down
+assets/textures/wild_kit_c_* and art/scans/p_basket.bin | https://polyhaven.com/a/wicker_basket_01 (copy: github.com/zuujis-cc0) | CC0, shape cut down
+assets/textures/wild_plank_*, wild_beam_*, wild_board_* | https://polyhaven.com/a/weathered_planks, rough_wood, old_planks_02 (copies: github.com/zuujis-cc0) | CC0, graded
+assets/textures/wild_jute_*, wild_canvas_*, wild_lichen_* | https://polyhaven.com/a/hessian_380, rough_linen, lichen_rock (copies: github.com/zuujis-cc0) | CC0, graded (the linen to undyed)
