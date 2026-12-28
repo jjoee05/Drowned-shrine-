@@ -11,13 +11,14 @@
 --   Bellows  Pivot = the hinge. Pieces top, boss, trim_top: motion Angles(0, 0, Open * k), k 0 (full) to 0.8 (squeezed). Pieces pleat1..4: the same times (i - 0.5) / 4. The rest stay.
 --   Damper   motion Angles(0, 0, rad(a)); it is built at ROAR; take 60 degrees off to reach SULK.
 --   Irons    one model per rune, Iron_<id>, each with Pivot (its ring) and Hook (CFrame where it hangs). Iron_spark starts in the fire. FirePose on the group = Pivot for any iron in the coals.
---            To heat an iron: head piece Material Neon, Color from Cold to Hot (attributes on the group); neck piece Color to #c23a12.
---   Coals    pieces glow0 (outer, deep red), glow1, glow2 (the heart), bed: breathe their Color out of step, all brighter when the bellows close.
+--            To heat an iron: ForgeHeat.PIECES names its pieces from face to handle; Heat.iron(Heat.along(t, share)) gives colour and glow.
+--   Coals    pieces glow0 (deep red) to glow3 (the heart), bed, bed_hot: breathe their Color out of step, all brighter when the bellows close.
 --   Tray     slides along its Pivot's look vector.
 return function(Kit)
 	local kit = Kit.new("Forge", 23)
 	local V, CF, A, look = Kit.V, Kit.CF, Kit.A, Kit.look
 	local env = require("@lune/process").env -- build-time switch for looking at the work: DOOR=0 shuts the door
+	local Heat = require("../src/shared/ForgeHeat")
 	local S = 4
 	local O = V(-5000, 60, 4000)
 	local function p(x, y, z) return O + V(x, y, z) * S end
@@ -51,8 +52,6 @@ return function(Kit)
 	local fire = CF(p(0.04, 1.37, -0.55)) * A(-118, 0, 0) * A(0, 176, 0) * CF(0, 1.62 * S, 0)
 	kit:group("Irons", function(g)
 		kit:attr(g, "FirePose", fire)
-		kit:attr(g, "Cold", Kit.hex("#c4b8ab"))
-		kit:attr(g, "Hot", Kit.hex("#ff9a3c"))
 		for i, id in { "mending", "spark", "needle", "clover", "leaf", "grin", "moon", "crown" } do
 			local col, row = (i - 1) % 4, i > 4 and 1 or 0
 			local hook = rack * CF((1.5 - col) * 0.5 * S, ((row == 0 and 4.15 or 2.15) - 0.045) * S, -0.27 * S) * A(kit.r(-2, 1), kit.r(-5, 5), kit.r(-2.5, 2.5))
@@ -60,10 +59,12 @@ return function(Kit)
 			local iron = mover("Iron_" .. id, cf, { "forge_iron_" .. id })
 			kit:attr(iron, "Hook", hook)
 			if id == "spark" then
-				for _, d in iron:GetDescendants() do
-					if d.Name == "head" or d.Name == "neck" then
-						d.Material = Kit.Enum.Material[d.Name == "head" and "Neon" or "SmoothPlastic"]
-						d.Color = Kit.hex(d.Name == "head" and "#ff9a3c" or "#c23a12")
+				for _, pc in Heat.PIECES do
+					local d = iron:FindFirstChild(pc[1], true)
+					if d then
+						local r, g, b, glow = Heat.iron(Heat.along(1, pc[2]))
+						d.Color = Kit.hex(Heat.hexOf(r, g, b))
+						if glow > 0.3 then d.Material = Kit.Enum.Material.Neon end
 					end
 				end
 			end
