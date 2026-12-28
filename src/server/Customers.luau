@@ -408,7 +408,7 @@ local function haggle(s, wand, m, player): (string, number, any)
 	while h.beat <= 3 do
 		local a = nextAction(s, Balance.time.haggleBeat, HAGGLE)
 		if not a then break end -- nobody answers: they take the wand at their own price
-		if a.kind == "Refuse" then result, by = "refuse", a.player break elseif a.kind == "CallGuards" then result, by = "guards", a.player break end
+		if a.kind == "Refuse" then result, by = "refuse", a.player break elseif a.kind == "CallGuards" and Items.anomalies then result, by = "guards", a.player break end
 		local r = Balance.haggle(h, a.arg, rng(), D.rep, Economy.effect("haggle"))
 		if a.arg == "charm" then Economy.stat(a.player, "charm", 1) end
 		if r == "hold" or r == "charmed" then Economy.stat(a.player, "haggled", 1) end
@@ -500,7 +500,7 @@ local function serve(e)
 			elseif a.kind == "UseTool" then useTool(s, a)
 			elseif a.kind == "Refuse" then outcome = "refused"
 				s.by = a.player
-			elseif a.kind == "CallGuards" then outcome = "guards"
+			elseif a.kind == "CallGuards" and Items.anomalies then outcome = "guards"
 				s.by = a.player
 			elseif a.kind == "OfferWand" then
 				local wand = D.wands[a.arg]

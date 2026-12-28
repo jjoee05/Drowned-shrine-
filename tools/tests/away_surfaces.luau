@@ -29,6 +29,7 @@ local function run(limit)
 		local p = { Parent = ws, Size = R.Vector3.new(size, size, size), CFrame = R.CFrame.new(0, 0, z), Material = R.Enum.Material.Wood, Color = R.Color3.new(.5, .4, .3), TextureID = "" }
 		function p:IsA(c) return c == "BasePart" or c == "MeshPart" end
 		function p:FindFirstChildWhichIsA() return nil end
+		function p:GetAttribute(k) return p[k] end
 		function p:GetPropertyChangedSignal() return sig end
 		table.insert(list, p) M.take(p) return p
 	end

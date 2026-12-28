@@ -32,7 +32,14 @@ local function tone(p)
 	return lift(Color3.new(math.clamp(c.R * k * (1 + w), 0, 1), math.clamp(c.G * k, 0, 1), math.clamp(c.B * k * (1 - w), 0, 1)))
 end
 local function uri(id) return "rbxassetid://" .. string.format("%.0f", id) end
+local function skinOf(p) -- a photo sheet of its own, in its own colours (Shared/MaterialSet.skins): nothing is lifted, and it has its picture at every distance
+	local s = p:GetAttribute("Skin")
+	local row = s and Set.skins[s]
+	return if row and IDS[row.set .. "_c"] then row else nil
+end
 local function rowOf(p)
+	local skin = skinOf(p)
+	if skin then return skin end
 	local row = Set.list[p.Material.Name]
 	return if row and IDS[row.set .. "_c"] then row else nil
 end
@@ -86,10 +93,12 @@ local function wedge(p, row)
 	t.StudsPerTileU, t.StudsPerTileV = row.studs, row.studs
 	local o = p.CFrame.Position
 	t.OffsetStudsU, t.OffsetStudsV = (o.X * 1.7 + o.Y) % row.studs, (o.Z * 1.3 + o.Y * 0.7) % row.studs
-	t.Color3, t.Transparency = tone(p), p.Transparency
+	local own = skinOf(p) ~= nil
+	t.Color3, t.Transparency = if own then p.Color else tone(p), p.Transparency
+	if own then t.OffsetStudsU, t.OffsetStudsV = (o.X * 1.7) % row.studs, (o.Z * 1.3) % row.studs end
 	t.Parent = p
 	Real.faces += 1
-	p:GetPropertyChangedSignal("Color"):Connect(function() t.Color3 = tone(p) end)
+	p:GetPropertyChangedSignal("Color"):Connect(function() t.Color3 = if own then p.Color else tone(p) end)
 	p:GetPropertyChangedSignal("Transparency"):Connect(function() t.Transparency = p.Transparency end)
 	p.Destroying:Connect(function() Real.faces -= 1 end)
 end
@@ -109,7 +118,7 @@ local function halve(img, n)
 	return img
 end
 local function picture(id, n) return halve(AssetService:CreateEditableImageAsync(Content.fromUri(uri(id))), n) end
-local function surface(set, level) -- one a set and level, made once. false = being made; nil = cannot be
+local function surface(set, level, cap) -- one a set and level, made once. false = being made; nil = cannot be
 	local key0 = set .. (level or 1)
 	if made[key0] ~= nil or dead then return made[key0] end
 	made[key0] = false
@@ -118,7 +127,7 @@ local function surface(set, level) -- one a set and level, made once. false = be
 	task.spawn(function()
 		local imgs = {}
 		local ok, r = pcall(function()
-			local n, c = math.min(fine, LEVELS[level or 1].size or fine), {}
+			local n, c = math.min(fine, cap or fine, LEVELS[level or 1].size or fine), {}
 			for key, k in { ColorMap = "c", NormalMap = "n", RoughnessMap = "r", MetalnessMap = "m" } do
 				if IDS[set .. "_" .. k] then
 					local img = picture(IDS[set .. "_" .. k], if k == "r" then n / 2 elseif k == "m" then 64 else n)
@@ -152,7 +161,7 @@ local function levelFor(e, far)
 	return #LEVELS
 end
 local function dress(e, level)
-	local s = surface(e.row.set, level)
+	local s = surface(e.row.set, level, e.row.fine)
 	if not s then return end
 	if e.sa then
 		e.sa:Destroy()
@@ -161,7 +170,7 @@ local function dress(e, level)
 	e.level = level
 	local sa = s.look:Clone()
 	sa.Name = "Real"
-	sa.Color = tone(e.p)
+	sa.Color = if e.own then e.p.Color else tone(e.p)
 	sa.Parent = e.p
 	e.sa = sa
 	Real.meshes += 1
@@ -175,10 +184,13 @@ local function undress(e)
 end
 local function mesh(p, row)
 	if p:FindFirstChildWhichIsA("SurfaceAppearance") or p.TextureID ~= "" then return end
-	local e = { p = p, row = row, big = p.Size.Magnitude }
+	local own = skinOf(p) ~= nil
+	-- the plain photograph first: it needs no editable picture, has every size of itself built in, and stays when the finer surface is taken off far away or is refused altogether
+	if own then pcall(function() p.TextureID = uri(IDS[row.set .. "_c"]) end) end
+	local e = { p = p, row = row, big = p.Size.Magnitude, own = own }
 	if e.big < SMALL_MESH then return end
 	table.insert(meshes, e)
-	p:GetPropertyChangedSignal("Color"):Connect(function() if e.sa then e.sa.Color = tone(p) end end)
+	p:GetPropertyChangedSignal("Color"):Connect(function() if e.sa then e.sa.Color = if e.own then p.Color else tone(p) end end)
 	p:GetPropertyChangedSignal("Material"):Connect(function()
 		undress(e)
 		e.row = rowOf(p)
@@ -218,7 +230,8 @@ function Real.step(eye, budget) -- a little work a frame
 			meshes[#meshes] = nil
 		else
 			local far = (e.p.CFrame.Position - eye).Magnitude - e.big / 2
-			if e.sa and far > FAR then undress(e) elseif e.row and not dead and far < NEAR then
+			if e.own and far > 34 then undress(e) -- its own photograph carries on from here, softened properly by the engine
+			elseif e.sa and far > FAR then undress(e) elseif e.row and not dead and far < NEAR then
 				local want = levelFor(e, math.max(far, 0))
 				if e.level ~= want and (e.sa or Real.meshes < MESHES) then dress(e, want) end
 			end

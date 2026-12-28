@@ -2,6 +2,11 @@
 -- Materials, runes, handles, shop stages, upgrades, supplies, tools. Pure data (loads in Lune). Owner: core.
 -- Items.materials[id] = {id, name, kind="wood"|"core"|"misc", tier=1..6, q=0..1 quality, aff, temper, color="#", desc, area, wild? , given?}
 local Items = {}
+-- JAMIE, 28 Dec 18:50: "I've made the decision to get rid of the anomalies completely, focus way more into the other aspects of the game such as progression and the
+-- wand making and selling and the night time." So: no customer is a dark wizard, there are no tests to run on them and nobody to ring the watch for. This one switch
+-- turns the whole of that off wherever it is read (CaseGen, toolsFor below, server/Customers, server/Game, UI/Customer). The machinery behind it is still in the files,
+-- to be cut out by its owners; nothing may switch this back on without Jamie's word.
+Items.anomalies = false
 Items.affs = { "care", "power", "precision", "luck", "nature", "mischief" }
 local function aff(t)
 	local r = {}
@@ -130,6 +135,7 @@ Items.tools = {
 }
 function Items.toolsFor(stage: number): { string }
 	local r = {}
+	if not Items.anomalies then return r end
 	for _, t in Items.tools do
 		if stage >= t.stage then table.insert(r, t.id) end
 	end

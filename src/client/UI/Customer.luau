@@ -328,6 +328,7 @@ return function(ui, args)
 			if c.special ~= "ambrose" then
 				local a = thing("slate", W - 402, 172, "Refuse", "Refuse", function() set("weigh", "Refuse") end, { s = 116 })
 				local g = thing("pull", W - 214, 180, "The watch", "Guards", function() set("weigh", "CallGuards") end, { s = 118, sound = "press" })
+				if not Items.anomalies then g.Visible = false end -- nobody to ring the watch for any more (Jamie, 28 Dec 18:50)
 				if not (talk or c.stage == "haggling") then
 					Theme.enable(a, false)
 					Theme.enable(g, false)

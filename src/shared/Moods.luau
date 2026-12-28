@@ -56,6 +56,8 @@ Moods.list = {
 	CloseUp = mood({ clock = 0, bright = 0, exposure = 0.1, soft = 0.45, diffuse = 0.35, specular = 0.85, ambient = "#14110f", outdoor = "#14110f", density = 0.12, offset = 0, haze = 0, glare = 0, air = "#1c1816", decay = "#0c0a09", contrast = 0.09, bloom = 0.45, bloomAt = 1.5, rays = 0 }),
 } :: { [string]: Mood }
 
+Moods.list.Area_road2 = Moods.list.Area_road -- the same road with the bigger cart
+
 function Moods.mix(a: Mood, b: Mood, k: number): Mood
 	local o = {} :: any
 	for key, x in a :: any do

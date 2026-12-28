@@ -19,3 +19,7 @@ assets/textures/leather_*.jpg | https://polyhaven.com/a/brown_leather (copy: git
 assets/textures/cobbles_*.jpg | https://polyhaven.com/a/cobblestone_05 (copy: github.com/zuujis-cc0) | CC0, recoloured to a neutral multiplier
 assets/textures/grass_*.jpg | https://polyhaven.com/a/forrest_ground_01 (copy: github.com/zuujis-cc0) | CC0, recoloured to a neutral multiplier
 assets/textures/ground_*.jpg | https://polyhaven.com/a/brown_mud_leaves_01 (copy: github.com/zuujis-cc0) | CC0, recoloured to a neutral multiplier
+assets/textures/wild_moss_*, wild_leaf_*, wild_mud_*, wild_road_* | https://polyhaven.com/a/forest_leaves_02, forest_leaves_03, mud_forest, forest_ground_04 (copies: github.com/zuujis-cc0) | CC0, graded darker and duller
+assets/textures/wild_oak_*, wild_pine_* | https://polyhaven.com/a/bark_brown_02, pine_bark (copies: github.com/zuujis-cc0) | CC0, graded
+assets/textures/wild_leaves_* | cut from the leaf photographs of https://polyhaven.com/a/shrub_01, weed_plant_02, periwinkle_plant, fern_02, grass_medium_02, moss_01, dry_branches_medium_01 (copies: github.com/zuujis-cc0) | CC0, recoloured
+assets/textures/wild_stone_*, wild_boulder_*, wild_wood_* and art/scans/*.bin | https://polyhaven.com/a/rock_moss_set_02, rock_moss_set_01, root_cluster_01, tree_stump_01, dry_branches_medium_01, bark_debris_01 (copies: github.com/zuujis-cc0) | CC0, shapes cut down, graded

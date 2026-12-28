@@ -23,7 +23,7 @@ Kit.roblox = roblox
 function Kit.A(x, y, z) return CFr.Angles(math.rad(x or 0), math.rad(y or 0), math.rad(z or 0)) end
 function Kit.look(a, b) return CFr.new(a, b) end
 function Kit.hex(s) return C3.fromHex(s) end
-local AREAS = { "Area_oak", "Area_wood", "Area_bridge", "Area_glade", "Area_church", "Area_cliffs", "Area_mountain", "Area_road" }
+local AREAS = { "Area_oak", "Area_wood", "Area_bridge", "Area_glade", "Area_church", "Area_cliffs", "Area_mountain", "Area_road", "Area_road2" }
 Kit.areas = AREAS
 function Kit.offset(name) return V3.new((table.find(AREAS, name) or 0) * 2500, 0, 4000) end
 local Models
@@ -63,6 +63,7 @@ function Kit:_part(class, cf, size, mat, color, o)
 	p.Color = c
 	p.TopSurface = Enum.SurfaceType.Smooth
 	p.BottomSurface = Enum.SurfaceType.Smooth
+	if o.skin then p:SetAttribute("Skin", o.skin) end
 	if o.trans then p.Transparency = o.trans end
 	if o.refl then p.Reflectance = o.refl end
 	if o.shadow == false then p.CastShadow = false end
@@ -191,6 +192,7 @@ function Kit:prop(name, cf, look, scale)
 				if pc.trans then p.Transparency = pc.trans end
 				if pc.shadow == false or size.Magnitude < 0.8 then p.CastShadow = false end
 				p:SetAttribute("Mesh", name .. "__" .. pc.id)
+				if pc.skin then p:SetAttribute("Skin", pc.skin) end -- a photo sheet of its own (Shared/MaterialSet.skins)
 				p:AddTag("MeshSwap")
 			end
 		end
