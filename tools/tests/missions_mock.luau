@@ -18,6 +18,8 @@ local function scan(dir)
 end
 scan("src")
 local JSON = {}
+-- client modules the mock plays itself (see `fakes` in W.client): found even while the real file is not written yet. review_gaps.luau reports the ones that are missing.
+local STANDIN = { ["src/client/FX"] = "src/client/FX/init.luau" }
 
 function Mock.world(o)
 	local W = { warnings = {}, cues = {}, fxCount = 0, t = 0, opts = o }
@@ -144,6 +146,11 @@ function Mock.world(o)
 		if isa[class] and table.find(isa[class], "BasePart") then
 			raw.Size, raw.CFrame, raw.Transparency, raw.Anchored, raw.CanCollide = V3(1, 1, 1), CF.new(), 0, false, true
 			raw.AssemblyLinearVelocity = V3(0, 0, 0)
+		elseif isa[class] and table.find(isa[class], "GuiObject") then -- Roblox's own starting values
+			raw.Position, raw.Size, raw.Rotation, raw.Visible, raw.ZIndex = R.UDim2.new(), R.UDim2.new(), 0, true, 1
+			raw.AnchorPoint, raw.BackgroundTransparency = R.Vector2.new(), 0
+			raw.AbsolutePosition, raw.AbsoluteSize = R.Vector2.new(), R.Vector2.new(100, 100)
+		elseif class == "UIScale" then raw.Scale = 1
 		elseif class == "ScreenGui" or class == "BillboardGui" then raw.AbsoluteSize = R.Vector2.new(1920, 1080)
 		elseif class == "Trail" or class == "ParticleEmitter" then raw.Clear = function() end raw.Emit = function() end
 		elseif class == "RemoteEvent" then raw.OnServerEvent, raw.OnClientEvent = signal(), signal()
@@ -192,7 +199,7 @@ function Mock.world(o)
 			if not r._alive and v ~= nil then error("The Parent property of " .. r.Name .. " is locked", 2) end
 			return reparent(s, v)
 		end
-		if k == "Position" then
+		if k == "Position" and typeof(v) == "Vector3" then -- a part; a GuiObject's Position is a UDim2 and is simply kept
 			r.CFrame = CF.new(v)
 			return
 		end
@@ -354,6 +361,7 @@ function Mock.world(o)
 	local function load(path) return loadWith(path, env, cache) end
 	function tree(path)
 		return setmetatable({}, { __index = function(t, k)
+			if k == "_path" and STANDIN[path] then return STANDIN[path] end
 			if k == "_path" then return FILES[path .. ".luau"] and path .. ".luau" or FILES[path .. "/init.luau"] and path .. "/init.luau" or nil end
 			if k == "FindFirstChild" then return function(_, n) return (FILES[path .. "/" .. n .. ".luau"] or DIRS[path .. "/" .. n]) and tree(path .. "/" .. n) or nil end end
 			if k == "WaitForChild" then return function(_, n) return tree(path .. "/" .. n) end end
