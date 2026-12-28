@@ -8,11 +8,17 @@ export function createFlow(game) {
   flow.go = async (sceneId) => {
     if (flow.busy) return; flow.busy = true;
     game.events.emit('scene:leave', { from: flow.sceneId });
-    for (const m of game.modules) m.unload?.();
+    for (const m of game.modules) try { m.unload?.(); } catch (e) { console.error('unload', e); }
     game.entities.clear((e) => e.team === 'player');
     flow.sceneId = sceneId; flow.exitOpen = false; flow.restartIn = 0;
     flow.state = sceneId === 'home' ? 'home' : sceneId.endsWith('boss') ? 'boss' : 'level';
-    for (const m of game.modules) await m.load?.(sceneId);
+    // One part that fails or never answers must not leave the brothers on the loading screen: say what it was and carry on without it.
+    for (const m of game.modules) {
+      if (!m.load) continue; const name = Object.keys(game).find((k) => game[k] === m) || 'part', limit = m === game.render ? 600000 : 40000; let timer; game.events.emit('loading', { part: name });
+      try { await Promise.race([m.load(sceneId), new Promise((ok, no) => { timer = setTimeout(() => no(new Error('no answer')), limit); })]); }
+      catch (e) { console.error('load', name, e); window.__faults = [...(window.__faults || []), `${sceneId} ${name}: ${e?.message || e}`].slice(-5); game.events.emit('loading', { part: name, fault: e?.message || String(e) }); }
+      finally { clearTimeout(timer); }
+    }
     // After a fall both wake on the last quiet spot before the fight, facing it. Won fights and solved puzzles stay won.
     const b = back?.scene === sceneId ? back : null, spawns = b ? [{ x: b.x - Math.cos(b.yaw) * 1.1, z: b.z + Math.sin(b.yaw) * 1.1 }, { x: b.x + Math.cos(b.yaw) * 1.1, z: b.z - Math.sin(b.yaw) * 1.1 }] : game.world.level.spawns; back = null; calm = null;
     game.players.forEach((p, i) => { p.pos.set(spawns[i].x, game.world.heightAt(spawns[i].x, spawns[i].z), spawns[i].z); p.vel.set(0, 0, 0); p.yaw = b ? b.yaw : Math.PI; const r = game.cameras.rigs[i]; r.yaw = p.yaw - Math.PI; r.pitch = 0.13; p.hp = p.maxHp; p.alive = true; p.downed = false; });

@@ -46,6 +46,7 @@ export function createPreparer(game, renderer, noReflect, pair) {
   api.start = async (extra, finish) => {
     const mine = ++run; api.ready = false; casts.clear(); const jobs = [...passes.flatMap((p) => p.screen ? [() => build(p.scene, p.scene, true), () => build(p.scene, p.scene, false)] : [() => build(p.scene, p.scene, false)]), ...collect(extra).flatMap((o) => o.castShadow ? [() => build(o, game.scene, false), () => shadow(o)] : [() => build(o, game.scene, false)])]; let slept = performance.now();
     for (let i = 0; i < jobs.length; i += AT_ONCE) {
+      game.events.emit('loading', { part: 'render', done: i, of: jobs.length });
       const first = renderer.info.programs.length; for (let k = i; k < Math.min(jobs.length, i + AT_ONCE); k++) jobs[k]();
       if (renderer.info.programs.length > first) { const ms = await settle(first); if (ms > 400) { api.slowest.push([Math.round(ms), renderer.info.programs[first]?.name || jobs.length + ':' + i]); } window.__tell?.(`step Shaders ${Math.min(jobs.length, i + AT_ONCE)} of ${jobs.length}`); }
       if (performance.now() - slept > 60) { await pause(0); slept = performance.now(); } if (mine !== run) return false;
