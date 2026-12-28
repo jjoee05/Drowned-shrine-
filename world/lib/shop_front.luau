@@ -158,7 +158,7 @@ function F.west(kit, to)
 			ground = function(b, tm)
 				S.door(kit, b * CF(w / 2 - 3.9, 0, 0), { simple = true, paint = "#8a3f3a", timber = tm })
 				S.bay(kit, b * CF(-3, 0, 0), w - 8.4, 9, { paint = "#8a3f3a", goods = "cloth", timber = tm })
-				S.fascia(kit, b * CF(0, 10.3, -0.5), w - 2, "Bagshot's Buttons", { back = "#6a2f2c" })
+				S.fascia(kit, b * CF(0, 10.05, -0.5), w - 2, "Bagshot's Buttons", { back = "#6a2f2c" })
 			end })
 	end
 	if W > 26 then
@@ -168,7 +168,7 @@ function F.west(kit, to)
 			ground = function(b, tm)
 				S.door(kit, b * CF(-4.6, 0, 0), { simple = true, paint = "#3d5a6b", timber = tm })
 				S.bay(kit, b * CF(2.6, 0, 0), 8.4, 8.6, { paint = "#3d5a6b", goods = "books", timber = tm })
-				S.fascia(kit, b * CF(0, 9.9, -0.5), 13.4, "Spells, Second-hand", { back = "#2c4552" })
+				S.fascia(kit, b * CF(0, 9.65, -0.5), 13.4, "Spells, Second-hand", { back = "#2c4552" })
 			end })
 	else
 		button((to - 45) / 2, W - 0.2)

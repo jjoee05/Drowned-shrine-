@@ -80,6 +80,56 @@ T.case("oak solo, careful", { map = "Area_oak", players = 1, seed = 3 }, "oak", 
 T.case("oak trio, careful", { map = "Area_oak", players = 3, seed = 5 }, "oak", function(W) play(W, { read = true, skill = 0.9, steer = true, knock = 3 }) end, function(r) T.ok(r.success, "wins") end)
 T.case("oak trio, careless, takes the heart", { map = "Area_oak", players = 3, seed = 8, answer = function(t) return t.choices[#t.choices].id end }, "oak", function(W) play(W, { notch = 28, skill = 0.3, knock = 5 }) end,
 	function(r, W) T.ok(r.success and r.materials.oak >= 6, "still gets wood") T.ok(W.flags.allies.wights == "wronged", "wronged") T.ok(W.mod.live.data.fought, "had to fight") end)
+-- the real client code plays: grain by grazing look, the swing, the saw, the ropes
+T.case("oak solo through the real client", { map = "Area_oak", players = 1, seed = 12 }, "oak", function(W)
+	local p = W.players[1]
+	local cl = W.client(p)
+	W.bot(p, function()
+		local d = function() return W.mod.live and W.mod.live.data end
+		while not d() or not d().reads do W.task.wait(0.2) end
+		local M = W.mod.live
+		local g
+		table.insert(W.listeners, function(_, _, k, x) if k == "oak_grain" then g = x end end)
+		local C = cl.mission.live
+		local oak = W.markers.Oak.Position
+		for deg = 40, 320, 20 do -- walk round the trunk looking along the bark
+			local a = math.rad(deg)
+			W.goTo(p, oak + V3(math.sin(a) * 19, 0, math.cos(a) * 19), 14, 1, 6)
+			for k = -30, 30, 15 do
+				local b = math.rad(deg + k * 1.6)
+				cl.lookAt(oak + V3(math.sin(b) * 11, 4, math.cos(b) * 11))
+				W.task.wait(0.35)
+			end
+		end
+		T.ok(d().reads >= 1, "client read the grain (" .. d().reads .. ")")
+		W.goTo(p, W.markers.Notch.Position, 14, 2, 20)
+		W.use(p, "Chalk", { stay = true })
+		W.task.wait(0.3)
+		while d().depth < 1 do
+			cl.lookAt(W.markers.Notch.Position + V3(8, 4, 0))
+			cl.press("Cast")
+			W.task.wait(0.35)
+		end
+		T.ok(d().chops > 2, "client chopped")
+		while W.t < 330 and not d().cradle do
+			if p:GetAttribute("Busy") and d().saw and d().saw.p < 1 then
+				local b = d().saw.beats[d().saw.i - 1] or d().saw.beats[d().saw.i]
+				if b and not b.done and math.abs(b.t - 1000 - W.t) < 0.05 then cl.press(b.side == 1 and "Cast" or "Ward") end
+				W.task.wait(0.03)
+			elseif p:GetAttribute("Busy") then cl.press("Cast") W.task.wait(0.45)
+			elseif W.findPrompt("wedge") then W.use(p, "wedge", { timeout = 8 }) W.task.wait(0.2)
+			elseif W.findPrompt("Take this end") then W.use(p, "Take this end", { timeout = 8 }) W.task.wait(0.2)
+			elseif W.findPrompt("Haul") then W.use(p, "Haul", { timeout = 6 }) W.task.wait(0.1)
+			elseif W.findPrompt("Look in the stump") then W.use(p, "Look in", { timeout = 15 })
+			else
+				local foe
+				for _, e in W.require("src/server/Combat.luau").enemies do foe = e end
+				if foe then cl.lookAt(foe:center()) cl.press("Cast", 0.1) else W.task.wait(0.2) end
+			end
+		end
+		W.goTo(p, W.markers.Exit, 14, 4, 40)
+	end)
+end, function(r, W) T.ok(r.success, "wins") T.ok(W.mod.live.data.saw.q / math.max(1, W.mod.live.data.saw.n) > 0.6, "clean strokes " .. W.mod.live.data.saw.q / math.max(1, W.mod.live.data.saw.n)) end)
 T.case("oak, nobody lifts a finger", { map = "Area_oak", players = 2, seed = 4 }, "oak", function() end, function(r) T.ok(r ~= nil, "ends") end)
 T.case("oak, everyone leaves", { map = "Area_oak", players = 2, seed = 4 }, "oak", function(W) W.task.delay(20, function() for _, p in table.clone(W.players) do W.leave(p) end end) end, function(r, W) T.ok(r.why == "gone" and W.took < 30, "ends at once") end)
 T.case("oak, all knocked out while sawing", { map = "Area_oak", players = 2, seed = 4 }, "oak", function(W)

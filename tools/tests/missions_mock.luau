@@ -133,6 +133,7 @@ function Mock.world(o)
 	-- ── instances ──
 	local isa = {
 		Part = { "BasePart", "PVInstance" }, MeshPart = { "BasePart" }, WedgePart = { "BasePart" }, Folder = {}, Model = { "PVInstance" }, PointLight = { "Light" }, SpotLight = { "Light" }, Player = {},
+		Frame = { "GuiObject" }, TextLabel = { "GuiObject" }, TextButton = { "GuiObject", "GuiButton" }, ImageLabel = { "GuiObject" }, ScrollingFrame = { "GuiObject" }, CanvasGroup = { "GuiObject" },
 	}
 	local tags, tagSignals = {}, {}
 	local I = {}
@@ -143,6 +144,8 @@ function Mock.world(o)
 		if isa[class] and table.find(isa[class], "BasePart") then
 			raw.Size, raw.CFrame, raw.Transparency, raw.Anchored, raw.CanCollide = V3(1, 1, 1), CF.new(), 0, false, true
 			raw.AssemblyLinearVelocity = V3(0, 0, 0)
+		elseif class == "ScreenGui" or class == "BillboardGui" then raw.AbsoluteSize = R.Vector2.new(1920, 1080)
+		elseif class == "Trail" or class == "ParticleEmitter" then raw.Clear = function() end raw.Emit = function() end
 		elseif class == "RemoteEvent" then raw.OnServerEvent, raw.OnClientEvent = signal(), signal()
 		elseif class == "ProximityPrompt" then
 			raw.Triggered, raw.Enabled, raw.MaxActivationDistance, raw.HoldDuration = signal(), true, 9, 0
@@ -234,6 +237,7 @@ function Mock.world(o)
 	function methods.GetAttribute(s, k) return rawget(s, "_r")._a[k] end
 	function methods.GetAttributes(s) return table.clone(rawget(s, "_r")._a) end
 	function methods.GetAttributeChangedSignal(s, k) local r = rawget(s, "_r") r._as[k] = r._as[k] or signal() return r._as[k] end
+	methods.Clear = nil
 	methods.GetPropertyChangedSignal = methods.GetAttributeChangedSignal
 	function methods.PivotTo(s, cf)
 		local r = rawget(s, "_r")
@@ -282,6 +286,10 @@ function Mock.world(o)
 	-- ── services ──
 	local workspace = new("Model")
 	workspace.Name = "Workspace"
+	local camPart = new("Camera")
+	camPart.CFrame, camPart.FieldOfView, camPart.ViewportSize = CF.new(), 72, R.Vector2.new(1920, 1080)
+	workspace.CurrentCamera = camPart
+	rawget(workspace, "_r").BulkMoveTo = function(_, parts, cfs) assert(#parts == #cfs) end
 	rawget(workspace, "_r").GetServerTimeNow = function() return 1000 + W.t end
 	W.workspace = workspace
 	local boxes = {}
@@ -321,12 +329,14 @@ function Mock.world(o)
 	-- ── module loader ──
 	local cache = {}
 	local env
-	local function load(path)
+	local tree
+	local function loadWith(path, env, cache)
+		local function load(path) return loadWith(path, env, cache) end
 		if cache[path] then return cache[path].v end
 		if not FILES[path] then error("no file " .. path) end
 		local dir = string.match(path, "^(.*)/[^/]+$")
 		local e = table.clone(env)
-		e.script = setmetatable({ Name = string.match(path, "([^/]+)%.luau$") }, { __index = function() return nil end })
+		e.script = { Name = string.match(path, "([^/]+)%.luau$"), Parent = tree(string.gsub(dir, "/init$", "")) }
 		e.require = function(x)
 			if type(x) == "table" and x._path then return load(x._path) end
 			if type(x) ~= "string" then error("mock require: " .. tostring(x)) end
@@ -340,7 +350,9 @@ function Mock.world(o)
 		cache[path] = { v = fn() }
 		return cache[path].v
 	end
-	local function tree(path)
+	W._loadWith = loadWith
+	local function load(path) return loadWith(path, env, cache) end
+	function tree(path)
 		return setmetatable({}, { __index = function(t, k)
 			if k == "_path" then return FILES[path .. ".luau"] and path .. ".luau" or FILES[path .. "/init.luau"] and path .. "/init.luau" or nil end
 			if k == "FindFirstChild" then return function(_, n) return (FILES[path .. "/" .. n .. ".luau"] or DIRS[path .. "/" .. n]) and tree(path .. "/" .. n) or nil end end
@@ -361,7 +373,7 @@ function Mock.world(o)
 			function r:NextInteger(a, b) return math.min(b, a + math.floor(r:NextNumber() * (b - a + 1))) end
 			return r
 		end },
-		NumberSequence = R.NumberSequence, ColorSequence = R.ColorSequence, NumberRange = R.NumberRange, TweenInfo = { new = function() return {} end },
+		UDim = R.UDim, Font = R.Font, Rect = R.Rect, NumberSequenceKeypoint = R.NumberSequenceKeypoint, ColorSequenceKeypoint = R.ColorSequenceKeypoint, NumberSequence = R.NumberSequence, ColorSequence = R.ColorSequence, NumberRange = R.NumberRange, TweenInfo = { new = function() return {} end },
 		game = { GetService = function(_, n) return W.services[n] or error("mock: no service " .. n) end, IsLoaded = function() return true end },
 		os = setmetatable({ clock = function() return W.t end, time = os.time }, { __index = os }), time = function() return W.t end, tick = function() return W.t end,
 		print = print, warn = function(...)
@@ -377,6 +389,72 @@ function Mock.world(o)
 		setmetatable = setmetatable, getmetatable = getmetatable, rawget = rawget, rawset = rawset, rawequal = rawequal, rawlen = rawlen, unpack = table.unpack, newproxy = newproxy, _VERSION = _VERSION,
 	}
 	W.require = load
+	-- ── a client: runs the real MissionClient, mission part, Combat, _ui and Theme for one bot ──
+	W.clients = {}
+	function W.client(p)
+		local cl = { frames = {}, net = {}, look = V3(0, 0, -1) }
+		W.clients[p] = cl
+		local sig = load("src/shared/Signal.luau")
+		local none = setmetatable({}, { __index = function() return function() return nil end end })
+		local controls = setmetatable({ pressed = sig.new(), released = sig.new(), deviceChanged = sig.new(), device = "gamepad", context = "play", isDown = function() return false end }, getmetatable(none))
+		cl.controls = controls
+		local function eye() local c = p.Character local r = c and c:FindFirstChild("HumanoidRootPart") return r and r.Position + V3(0, 2, 0) or V3(0, 0, 0) end
+		local camera = setmetatable({ mode = "play", uiMode = false, cframe = CF.new(), ray = function() return eye(), cl.look end, face = function(d) cl.look = d.Unit end }, getmetatable(none))
+		local live = setmetatable({}, { __index = function(_, inst) return typeof(inst) == "userdata" and nil or (type(inst) == "table" and inst.CFrame and { cf = inst.CFrame, rig = { boneCF = function() return nil end }, getRoot = function() return inst.CFrame end }) or nil end })
+		local fakes = {
+			Camera = camera, Controls = controls, ActorRenderer = { live = live, rigOf = function() return nil end },
+			Viewmodel = setmetatable({ play = function() return 0.25 end, tip = function() return eye() + cl.look end }, getmetatable(none)),
+			Settings = { get = function(k) return ({ shake = 1, bob = 1, fov = 72 })[k] end }, Audio = { play = function(n) assert(type(n) == "string") W.soundNames = W.soundNames or {} W.soundNames[n] = true return { stop = function() end, set = function() end } end },
+			FX = { play = function(n, at) assert(type(n) == "string" and (typeof(at) == "CFrame" or typeof(at) == "Vector3" or type(at) == "table"), "FX.play " .. tostring(n)) W.fxNames = W.fxNames or {} W.fxNames[n] = true end },
+			ClientState = { data = load("src/server/State.luau").data, changed = sig.new() },
+			["Feel/Me"] = { info = function() return { wandId = "w" .. p.UserId } end, down = function() return (W.hp[p] or 100) <= 0 end, module = function() return { play = function() return { stop = function() end, set = function() end } end } end, sound = function() end, fx = function() end },
+		}
+		local net = { on = function(n, fn) cl.net[n] = cl.net[n] or {} table.insert(cl.net[n], fn) return { Disconnect = function() end } end, send = function(n, ...) W.send(p, n, ...) end }
+		local ccache = { ["src/shared/Net.luau"] = { v = net } }
+		for k, v in fakes do ccache["src/client/" .. k .. ".luau"] = { v = v } end
+		ccache["src/client/FX/init.luau"], ccache["src/client/FX.luau"] = { v = fakes.FX }, { v = fakes.FX }
+		local services = table.clone(W.services)
+		services.Players = setmetatable({ LocalPlayer = p }, { __index = W.services.Players })
+		services.RunService = { IsServer = function() return false end, IsClient = function() return true end, Heartbeat = signal(), RenderStepped = signal(), BindToRenderStep = function(_, n, _, fn) cl.frames[n] = fn end, UnbindFromRenderStep = function(_, n) cl.frames[n] = nil end }
+		services.GuiService = setmetatable({}, { __index = function() return nil end })
+		services.UserInputService = setmetatable({ LastInputTypeChanged = signal(), GetLastInputType = function() return R.Enum.UserInputType.Gamepad1 end, GamepadEnabled = true }, { __index = function() return nil end })
+		services.TweenService = { Create = function(_, inst, _, props) return { Play = function() for k, v in props do inst[k] = v end end, Cancel = function() end, Completed = signal() } end }
+		local gui = p:FindFirstChild("PlayerGui") or new("Folder")
+		gui.Name = "PlayerGui"
+		gui.Parent = p
+		local e2 = table.clone(env)
+		e2.game = { GetService = function(_, n) return services[n] or error("mock client: no service " .. n) end, IsLoaded = function() return true end }
+		cl.load = function(path) return W._loadWith(path, e2, ccache) end
+		local rem = {}
+		table.insert(W.listeners, function(q, name, ...) if q == p then for _, fn in cl.net[name] or {} do fn(...) end end end)
+		cl.combat = cl.load("src/client/Combat.luau")
+		cl.mission = cl.load("src/client/MissionClient.luau")
+		for _, m in { cl.combat, cl.mission } do if m.init then m.init() end end
+		for _, m in { cl.combat, cl.mission } do if m.start then m.start() end end
+		function cl.press(a, hold)
+			controls.pressed:Fire(a)
+			if hold ~= false then
+				task.wait(hold or 0.05)
+				controls.released:Fire(a, hold or 0.05)
+			end
+		end
+		function cl.lookAt(at) cl.look = (at - eye()).Unit end
+		task.spawn(function()
+			while p.Parent do
+				local dt = task.wait(1 / 30)
+				services.RunService.RenderStepped:Fire(dt)
+				services.RunService.Heartbeat:Fire(dt)
+				for n, fn in cl.frames do
+					local ok, err = pcall(fn, dt)
+					if not ok then
+						table.insert(W.warnings, "FRAME " .. n .. ": " .. tostring(err))
+						cl.frames[n] = nil
+					end
+				end
+			end
+		end)
+		return cl
+	end
 	-- ── the map ──
 	local map = new("Model")
 	map.Name = o.map or "Area_none"

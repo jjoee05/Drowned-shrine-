@@ -260,6 +260,7 @@ S.GOODS = {
 function S.bay(kit, cf, W, H, o)
 	o = o or {}
 	local tm, dp = o.timber or C.dark, o.dp or 2.4
+	H -= 0.5
 	local rh = 2.7
 	kit:box(cf * CF(0, rh / 2, -dp / 2), V(W, rh, dp), "Wood", tm)
 	local n = math.max(2, math.floor(W / 3))
@@ -272,7 +273,7 @@ function S.bay(kit, cf, W, H, o)
 	kit:box(cf * CF(0, rh + (H - rh) / 2, -dp + 0.1), V(W - 0.5, H - rh, 0.06), "Glass", "#cfd8e6", { trans = 0.8, shadow = false, refl = 0.08 })
 	kit:box(cf * CF(0, H + 0.2, -dp / 2 - 0.1), V(W + 0.5, 0.55, dp + 0.5), "Wood", tm)
 	if o.roof ~= false then
-		kit:wedge(cf * CF(0, H + 1.05, -dp / 2 - 0.15), V(W + 0.8, 1.3, dp + 0.8), "RoofShingles", o.roof or "#5a4238", { collide = false })
+		kit:wedge(cf * CF(0, H + 0.8, -dp / 2 - 0.15), V(W + 0.8, 0.8, dp + 0.8), "RoofShingles", o.roof or "#5a4238", { collide = false })
 	end
 	if o.goods then S.GOODS[o.goods](kit, cf * CF(0, rh + 0.18, -dp / 2 - 0.1), W - 1.2) end
 	if o.light ~= false then kit:light(cf * CF(0, H - 1, -dp - 0.6), { color = C.lantern, brightness = 0.9, range = 13, name = "ShopLight" }) end

@@ -26,7 +26,7 @@ m.piece('belly','Spine',merge(mott(belly),navel),{color:SK2,slot:'skin2',mat:'Sl
 m.piece('stones','Chest',merge(...stones),{color:'#6f6d66',slot:'stone',mat:'Rock',shape:'Block'});
 // moss: blankets that follow the back + hanging strands
 const mk=(u,t)=>{const n=fbm(u*9+3,t*11,2);return u>.02&&u<.48&&n>.36+.5*ss(.2,.62,t)?.6+n*.9:0};
-const ragged=[];for(const s of[-1,1])for(let i=0;i<8;i++){const a=i/7*PI,p=V(s*(5.1+.5*sin(a)),19-i*.2,1.7-i*.42),l=R.r(1.4,3.2);ragged.push({pts:[p,p.clone().add(V(s*.75,-l*.4,0)),p.clone().add(V(s*.8,-l,-.1))],r:R.r(.2,.36),c:R.r(.75,1)})}
+const ragged=[];for(const s of[-1,1])for(let i=0;i<8;i++){const a=i/7*PI,p=V(s*(4.9+.7*sin(a)),19.75-i*.13-.3*cos(a)**2,2-i*.5),l=R.r(1.7,3.6);ragged.push({pts:[p,p.clone().add(V(s*1.5,-l*.28,0)),p.clone().add(V(s*(2.05-.2*abs(i-3.5)*.3),-l,-.1))],r:R.r(.3,.5),c:R.r(.75,1)})}for(let i=0;i<9;i++){const x=R.r(-1.7,1.7),y=R.r(14.6,16.6),z=-3.75-.12*(16.6-y)+abs(x)*.12,l=R.r(.7,1.4);ragged.push({pts:[[x,y,z+.25],[x,y-l*.4,z-.3],[x*1.05,y-l,z-.12]],r:R.r(.13,.22),c:R.r(.7,1)})}
 m.piece('moss','Chest',merge(B.shingle(TS.S,.06,.6,13,30,{lift:.38,len:2.6,R,mask:mk,wd:.75,jit:.2,shade:.6}),B.shingle(TS.S,.08,.6,9,21,{lift:.62,len:3.1,R,mask:(u,t)=>mk(u+.07,t+.04),wd:.6,jit:.2}),K.strands(ragged,4,3)),{color:'#5f7a3a',slot:'moss',mat:'Grass',shape:'Block'});
 // little garden: toadstools, a fern and a nest
 const caps=[],stems=[];for(const[x,y,z,h,r]of[[-2.4,21.2,1.1,1,.55],[-1.75,21.6,1.7,.7,.38],[-2.9,20.9,.5,.6,.32],[3.1,20.2,2.9,.85,.45],[3.8,19.9,3.2,.55,.3]]){stems.push(solid(limb([[x,y-.4,z],[x+.05,y+h*.5,z],[x+.16,y+h,z-.05]],t=>r*(.34-.1*t),2,5)));caps.push(solid(put(K.lathe([[.001,.55],[.5,.42],[1,-.12],[.8,-.1],[.001,.05]],8),x+.16,y+h,z-.05,.12,0,-.15,r)))}

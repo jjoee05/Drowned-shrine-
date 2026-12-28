@@ -9,6 +9,7 @@
 --   C:grab({"Cast","Ward",…}, fn(action, down, heldSeconds)) → release()     the buttons are yours; wand casting is off meanwhile
 --   C:me() → HumanoidRootPart?  C:eye() → pos, dir  C:now() server time  C:aimingAt(pos) → cosine  C:prompting()
 --   C:rig(actorPart) → Rig?  C:drive(actorPart, fn(t) → CFrame?) moves an actor exactly by formula instead of following the server  C:turnGroup(name) → {set(cf), home}
+--   C:hold(prop | nil) puts a thing in the player's hand, nil gives the wand back   C:gesture(viewmodelAction, speed?) → seconds until it lands   C:easy() → bool "steady hands" setting
 --   C:part(props) C:keep(instance|connection|function) C:sound(name, where, o) C:fx(name, where, params) C:shake(amount, time) C:rumble(low, high, time) C:hint(action, text) / C:hint(nil)
 -- Also here for everyone: cues push {v,time} slow {k,time} warp {look} shake {k,time} look {at,time}, and the 10 Hz view report ("look" {d,f}) the server judges by.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -26,7 +27,7 @@ local function sib(name) -- a sibling module that may be missing while others ar
 	if not ok then warn("[MissionClient] " .. name .. ": " .. tostring(m)) end
 	return ok and type(m) == "table" and m or nil
 end
-local Camera, Controls, Audio, FX, Combat, Renderer, Ui
+local Camera, Controls, Audio, FX, Combat, Renderer, Ui, Viewmodel, Settings, ClientState
 local C = {}
 C.__index = C
 C.Draw = Draw
@@ -117,6 +118,18 @@ function C:sound(name, where, o) if Audio and Audio.play then return Audio.play(
 function C:fx(name, where, params) if FX and FX.play then FX.play(name, where, params) end end
 function C:shake(k, t) if Camera and Camera.shake then Camera.shake(k, t) end end
 function C:rumble(a, b, t) if Controls and Controls.rumble then Controls.rumble(a, b, t) end end
+function C:hold(name)
+	if not Viewmodel or self._prop == name then return end
+	self._prop = name
+	if name then Viewmodel.hold(name) else
+		local d = ClientState and ClientState.data
+		local i = d and (d.players or {})[tostring(me.UserId)]
+		Viewmodel.stop()
+		Viewmodel.holdWand(i and i.wandId and not me:GetAttribute("NoWand") and d.wands[i.wandId] or nil)
+	end
+end
+function C:gesture(name, speed) return if Viewmodel then Viewmodel.play(name, { speed = speed or 1 }) else 0.2 end
+function C:easy() return Settings ~= nil and Settings.get("craftAssist") == true end
 function C:ui(kind, o)
 	if not Ui then return nil end
 	local w = Ui[kind](o or {})
@@ -158,6 +171,7 @@ function C:destroy()
 	if Combat and Combat.suspend then Combat.suspend(false, "mission") end
 	if Controls and Controls.setButtons then Controls.setButtons(nil) end
 	self:hint(nil)
+	if self._prop then self:hold(nil) end
 	for i = #self._keep, 1, -1 do
 		local x = self._keep[i]
 		local ty = typeof(x)
@@ -242,6 +256,7 @@ local function onCue(kind, data)
 end
 function MissionClient.init()
 	Camera, Controls, Audio, FX, Combat, Renderer = sib("Camera"), sib("Controls"), sib("Audio"), sib("FX"), sib("Combat"), sib("ActorRenderer")
+	Viewmodel, Settings, ClientState = sib("Viewmodel"), sib("Settings"), sib("ClientState")
 	local ok, u = pcall(function() return require("./Missions/_ui") end)
 	if ok then Ui = u else warn("[MissionClient] _ui: " .. tostring(u)) end
 	Net.on("MissionCue", onCue)

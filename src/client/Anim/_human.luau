@@ -1,0 +1,1008 @@
+--!nonstrict
+-- Shared acting for every person. Owner: people. Pure maths (CFrame/Vector3/math only), so tools/pose can run it.
+--
+-- HOW IT WORKS. An anim is a small function that writes TARGETS (where the hips, chest, head, hands, brows want to be). Every target is then
+-- chased by its own spring: hips are heavy, hands quick, wrists loose. That gives blending between anims, overlap and follow-through for free.
+-- Arms and legs are solved by two-bone IK; feet stay planted in the world and take real steps when the body turns or drifts away from them.
+-- Hems, cloak, beard, hat tip, hair, basket and satchel are pendulums driven by the real acceleration of the joint they hang from.
+--
+-- ANIMS (all people): idle walk run talk nod shake think wave offer take flick laugh angry nervous cast hurt down sit work bow point
+--   One-shots that settle back into standing by themselves: nod shake flick laugh? (no, loops) hurt bow take(ends holding the thing to the chest).
+--   Beats: flick snaps at 0.45 s, cast releases at 0.30 s, take grabs at 0.45 s, bow is lowest at 0.7 s, down hits the floor at 0.75 s.
+-- ATTRIBUTES read here: LookAt, Aim (point/cast direction), Mood (happy sad angry nervous sly afraid surprised proud tired kind cold), SeatHeight (studs, for sit; default 1.75).
+-- PERSONA (table passed to Human.new): posture numbers, energy, blink, breath, own anims, fidgets, after(ctx).
+local H = {}
+local V3, CF, ANG = Vector3.new, CFrame.new, CFrame.Angles
+local sin, cos, abs, max, min, exp, pi, sqrt, acos, atan2, asin, floor = math.sin, math.cos, math.abs, math.max, math.min, math.exp, math.pi, math.sqrt, math.acos, math.atan2, math.asin, math.floor
+local clamp = math.clamp
+local ZERO, ID = V3(0, 0, 0), CFrame.identity
+
+local function ss(a, b, x)
+	x = clamp((x - a) / (b - a), 0, 1)
+	return x * x * (3 - 2 * x)
+end
+local function lerp(a, b, t) return a + (b - a) * t end
+local function pulse(t, a, b, c, d) return ss(a, b, t) * (1 - ss(c, d, t)) end -- up a..b, hold, down c..d
+local function hash(n) -- 0..1, repeatable
+	local x = sin(n * 127.1 + 311.7) * 43758.5453
+	return x - floor(x)
+end
+local function noise(x, seed) -- smooth -1..1
+	local i = floor(x)
+	local f = x - i
+	f = f * f * (3 - 2 * f)
+	return lerp(hash(i + seed * 17.3), hash(i + 1 + seed * 17.3), f) * 2 - 1
+end
+H.ss, H.lerp, H.pulse, H.hash, H.noise = ss, lerp, pulse, hash, noise
+
+-- channel = {rest, stiffness (rad/s), damping}. arms: *R / *L, x = outwards, y from shoulder height, z forward negative, in arm units (1.59 studs = full reach)
+local CH = {
+	hx = { 0, 8, 0.75 }, hy = { 0, 10, 0.75 }, hz = { 0, 8, 0.75 }, hrx = { 0, 8, 0.75 }, hry = { 0, 7, 0.75 }, hrz = { 0, 8, 0.75 },
+	crx = { 0, 8.5, 0.62 }, cry = { 0, 7.5, 0.62 }, crz = { 0, 8, 0.62 },
+	nrx = { 0, 10, 0.6 }, nry = { 0, 8.5, 0.7 }, nrz = { 0, 8, 0.6 },
+	shR = { 0, 10, 0.6 }, shL = { 0, 10, 0.6 },
+	brR = { 0, 15, 0.7 }, brL = { 0, 15, 0.7 }, btR = { 0, 15, 0.8 }, btL = { 0, 15, 0.8 }, lid = { 0, 18, 0.9 }, smR = { 0, 12, 0.75 }, smL = { 0, 12, 0.75 }, jaw = { 0, 34, 0.8 },
+}
+for _, s in { "R", "L" } do
+	CH["ax" .. s] = { 0.22, 11, 0.62 }
+	CH["ay" .. s] = { -1.5, 11, 0.62 }
+	CH["az" .. s] = { -0.12, 11, 0.62 }
+	CH["px" .. s] = { 0.55, 9, 0.8 } -- which way the elbow points
+	CH["py" .. s] = { -0.1, 9, 0.8 }
+	CH["pz" .. s] = { 1, 9, 0.8 }
+	CH["wr" .. s] = { 0, 13, 0.5 } -- wrist bend (+ = fingers forward/up)
+	CH["wy" .. s] = { 0, 13, 0.6 } -- wrist side bend
+	CH["tw" .. s] = { 0, 11, 0.65 } -- forearm twist (+ = palm turns up / forward)
+	CH["gr" .. s] = { 0.12, 15, 0.8 } -- finger curl 0 open .. 1 fist
+end
+local LIST = {}
+for n, c in CH do table.insert(LIST, { n, c[1], c[2], c[3] }) end
+
+-- set one hand: x out, y, z, then optional elbow direction
+local function hand(T, s, x, y, z, px, py, pz)
+	T["ax" .. s], T["ay" .. s], T["az" .. s] = x, y, z
+	if px then T["px" .. s], T["py" .. s], T["pz" .. s] = px, py, pz end
+end
+local function wrist(T, s, wr, tw, gr, wy)
+	T["wr" .. s], T["tw" .. s], T["gr" .. s], T["wy" .. s] = wr, tw or 0, gr or T["gr" .. s], wy or 0
+end
+-- hanging arm by angles: pitch forward, abduct outwards, elbow bend
+local function hang(T, s, pitch, abd, bend, c)
+	local u, l = c.m.ul, c.m.ll
+	local a = pitch + bend
+	local down = u * cos(pitch) + l * cos(a)
+	hand(T, s, 0.0 + abd * down, -down * cos(abd), -(u * sin(pitch) + l * sin(a)), 0.45, -0.1, 1)
+end
+H.hand, H.wrist, H.hang = hand, wrist, hang
+
+local MOODS = { -- brow lift, brow tilt (+ = worried, - = cross), lid (+ wide, - narrow), smile, head pitch, chest pitch
+	happy = { 0.35, 0.1, 0.0, 0.8, 0.03, 0.02 }, kind = { 0.2, 0.25, -0.1, 0.55, -0.02, 0 }, sad = { 0.05, 0.9, -0.35, -0.6, -0.16, -0.06 }, angry = { -0.7, -0.9, -0.1, -0.6, -0.06, -0.06 },
+	nervous = { 0.45, 0.85, 0.3, -0.25, -0.04, -0.05 }, sly = { -0.15, -0.35, -0.42, 0.45, -0.05, 0 }, afraid = { 0.8, 1, 0.55, -0.5, 0.04, 0.06 }, surprised = { 1, 0.25, 0.6, 0, 0.05, 0.05 },
+	proud = { 0.25, -0.1, -0.2, 0.45, 0.1, 0.08 }, tired = { -0.1, 0.45, -0.5, -0.2, -0.12, -0.07 }, cold = { -0.05, -0.1, -0.12, 0.1, 0.03, 0.02 }, suspicious = { -0.1, -0.3, -0.4, -0.2, -0.03, -0.02 },
+}
+local function mood(T, name, k)
+	local m = MOODS[name or ""]
+	if not m then return end
+	k = k or 1
+	T.brR += m[1] * k
+	T.brL += m[1] * k
+	T.btR += m[2] * k
+	T.btL += m[2] * k
+	T.lid += m[3] * k
+	T.smR += m[4] * k
+	T.smL += m[4] * k
+	T.nrx += m[5] * k
+	T.crx += m[6] * k
+end
+H.mood = mood
+local function skew(T, k) T.brR += 0.5 * k; T.brL -= 0.35 * k end -- one eyebrow up
+
+local function syllables(t, seed) -- mouth 0..1: words of two to five beats, pauses between phrases
+	local p = t * 0.42 + seed
+	local talk = ss(0.12, 0.2, p % 1) -- short breath at each phrase start
+	local beat = 0.5 + 0.5 * sin(t * 21 + 3 * noise(t * 2.3, seed))
+	return talk * (0.25 + 0.75 * beat) * (0.55 + 0.45 * noise(t * 4.1, seed + 5)), talk
+end
+
+local A = {}
+H.anims = A
+function A.idle(T, c)
+	local m, P = c.m, c.P
+	local w = m.weight -- -1..1: which leg carries him
+	T.hx, T.hrz, T.crz, T.nrz = 0.11 * w * P.sway, 0.05 * w * P.sway, -0.06 * w * P.sway, 0.03 * w
+	T.hry, T.cry = 0.06 * w, -0.05 * w
+	hang(T, "R", 0.02 + 0.03 * w, 0.13 + P.girth * 0.1, 0.28, c)
+	hang(T, "L", 0.02 - 0.03 * w, 0.13 + P.girth * 0.1, 0.28, c)
+	local f = m.fidget
+	if f and c.fidgets then
+		local fn = H.fidget[f.name]
+		if fn then fn(T, c, f.t) end
+	end
+end
+-- little habits, played now and then while idle; t runs 0..3
+H.fidget = {
+	chin = function(T, c, t)
+		local k = pulse(t, 0, 0.5, 2.1, 2.8)
+		hand(T, "R", lerp(T.axR, -0.42, k), lerp(T.ayR, 0.2, k), lerp(T.azR, -0.62, k), 0.8, -0.8, 0.3)
+		wrist(T, "R", 0.3 * k + 0.12 * sin(t * 5) * k, 0.4 * k, 0.45)
+		T.nrx -= 0.05 * k
+		T.nrz += 0.07 * k
+		skew(T, 0.6 * k)
+	end,
+	hat = function(T, c, t) -- settle the hat
+		local k = pulse(t, 0, 0.45, 1.0, 1.7)
+		hand(T, "R", lerp(T.axR, -0.12, k), lerp(T.ayR, 1.02, k), lerp(T.azR, -0.55, k), 1, 0.1, 0.2)
+		wrist(T, "R", 0.2 * k, 0.2 * k, 0.5)
+		T.nrx += 0.09 * pulse(t, 0.4, 0.6, 0.8, 1.1) - 0.05 * k
+		T.hatTug = 0.12 * pulse(t, 0.45, 0.62, 0.8, 1.05)
+	end,
+	hands = function(T, c, t) -- rubs his hands together
+		local k = pulse(t, 0, 0.4, 2.0, 2.7)
+		local r = 0.05 * sin(t * 15) * k
+		for i, s in { "R", "L" } do
+			local e = i == 1 and 1 or -1
+			hand(T, s, lerp(T["ax" .. s], -0.56, k), lerp(T["ay" .. s], -0.62, k), lerp(T["az" .. s], -0.72 + r * e, k), 1, -0.2, 0.4)
+			wrist(T, s, 0.15 * k, 0.25 * k, 0.2)
+		end
+		T.nrx -= 0.12 * k
+		T.smR += 0.25 * k
+		T.smL += 0.25 * k
+	end,
+	toes = function(T, c, t) -- rocks on his toes, hands behind the back
+		local k = pulse(t, 0, 0.5, 2.3, 2.9)
+		local r = max(0, sin(t * 5.2)) * k
+		for _, s in { "R", "L" } do hand(T, s, lerp(T["ax" .. s], -0.42, k), lerp(T["ay" .. s], -1.05, k), lerp(T["az" .. s], 0.42, k), 1, 0, 0.6) end
+		T.hy += 0.12 * r
+		T.tiptoe = r
+		T.crx += 0.05 * k
+	end,
+	crane = function(T, c, t) -- stretches to see past somebody
+		local k = pulse(t, 0, 0.45, 1.7, 2.4)
+		T.hx += 0.14 * k * c.m.side
+		T.crz -= 0.12 * k * c.m.side
+		T.hy += 0.05 * k
+		T.nrx += 0.06 * k
+		T.glanceY = -0.75 * k * c.m.side
+		T.brR += 0.4 * k
+		T.brL += 0.4 * k
+	end,
+	cuff = function(T, c, t) -- tugs the left cuff straight
+		local k = pulse(t, 0, 0.4, 1.3, 2.0)
+		hand(T, "L", lerp(T.axL, -0.3, k), lerp(T.ayL, -0.65, k), lerp(T.azL, -0.75, k), 1, -0.3, 0.4)
+		hand(T, "R", lerp(T.axR, -0.75, k), lerp(T.ayR, -0.6 + 0.05 * sin(t * 9) * k, k), lerp(T.azR, -0.72, k), 1, -0.3, 0.4)
+		wrist(T, "R", 0.1, 0.4 * k, 0.7 * k + 0.12)
+		T.nrx -= 0.2 * k
+		T.glanceP = -0.5 * k
+		T.markShow = k
+	end,
+}
+function A.talk(T, c)
+	A.idle(T, c)
+	local t, e = c.at, c.P.energy
+	local j, talking = syllables(t, c.seed)
+	T.jaw = max(0, j)
+	-- a gesture per phrase, the hands take turns; beats land on stressed syllables
+	local ph = t * 0.42 + c.seed
+	local i, f = floor(ph), ph % 1
+	local k = pulse(f, 0.12, 0.3, 0.72, 0.98) * (0.55 + 0.45 * hash(i + 3))
+	local beat = max(0, sin(t * 7.3 + noise(t, 2))) * k
+	local s = hash(i) > (c.leftBusy and 2 or 0.55) and "L" or "R"
+	if c.rightBusy then s = c.leftBusy and nil or "L" end
+	local kind = floor(hash(i + 0.5) * 3)
+	if s then
+		local open = 0.1 + 0.25 * hash(i + 7)
+		hand(T, s, lerp(T["ax" .. s], open, k), lerp(T["ay" .. s], -0.5 + 0.16 * e * beat, k), lerp(T["az" .. s], -0.85 - 0.1 * beat, k), 0.8, -0.7, 0.5)
+		wrist(T, s, 0.25 * beat, 0.9 * k, 0.1 + (kind == 1 and 0.4 or 0.05) * k)
+		if kind == 2 and not (c.leftBusy or c.rightBusy) then -- both hands: "this big"
+			local o = s == "R" and "L" or "R"
+			hand(T, o, lerp(T["ax" .. o], open, k), lerp(T["ay" .. o], -0.5 + 0.12 * e * beat, k), lerp(T["az" .. o], -0.8, k), 0.8, -0.7, 0.5)
+			wrist(T, o, 0.2 * beat, 0.9 * k, 0.1)
+		end
+	end
+	T.crx -= 0.05 * k * e
+	T.cry += (s == "L" and -0.08 or 0.08) * k * e
+	T.nrx += 0.05 * talking * sin(t * 5.1) * e - 0.05 * beat
+	T.nry += 0.07 * noise(t * 1.3, c.seed + 1)
+	T.nrz += 0.07 * noise(t * 0.9, c.seed + 2)
+	T.brR += 0.35 * beat + 0.2 * noise(t * 1.1, c.seed + 3)
+	T.brL += 0.35 * beat + 0.1 * noise(t * 1.4, c.seed + 4)
+	T.smR += 0.18 + 0.2 * talking * noise(t * 5, 3)
+	T.smL += 0.18 + 0.2 * talking * noise(t * 5, 4)
+end
+function A.nod(T, c)
+	A.idle(T, c)
+	local t = c.at
+	local d = exp(-t * 1.5) * (t < 1.5 and 1 or 0)
+	T.nrx += -0.34 * sin(t * 10.5) * d
+	T.crx += -0.05 * sin(t * 10.5 - 0.6) * d
+	T.smR += 0.4
+	T.smL += 0.4
+	T.brR += 0.3 * d
+	T.brL += 0.3 * d
+end
+function A.shake(T, c)
+	A.idle(T, c)
+	local t = c.at
+	local d = exp(-t * 1.1) * (t < 2 and 1 or 0)
+	T.nry += 0.5 * sin(t * 9) * d
+	T.cry -= 0.06 * sin(t * 9 - 0.7) * d
+	T.nrx -= 0.08 * d
+	T.lid -= 0.3 * d
+	T.brR -= 0.3 * d
+	T.brL -= 0.3 * d
+	T.smR -= 0.3
+	T.smL -= 0.3
+end
+function A.think(T, c)
+	A.idle(T, c)
+	local t = c.at
+	T.hx, T.hrz, T.crz = 0.1, 0.05, -0.05
+	T.crx -= 0.03
+	hand(T, "L", -0.62, -0.72, -0.5, 1, -0.4, 0.3) -- left arm folded, right elbow resting on it
+	wrist(T, "L", 0.2, 0.3, 0.4)
+	local tap = max(0, sin(t * 6.5)) * ss(0.2, 0.5, sin(t * 0.9))
+	if not c.rightBusy then
+		hand(T, "R", -0.44, 0.16 + 0.02 * tap, -0.6, 0.75, -1, 0)
+		wrist(T, "R", 0.35 + 0.2 * tap, 0.35, 0.55)
+	end
+	T.nrx += 0.1
+	T.nrz += 0.13
+	T.nry += 0.12
+	T.glanceP, T.glanceY = 0.42, -0.35 + 0.5 * noise(t * 0.45, c.seed) -- eyes hunt the ceiling
+	T.brR += 0.55
+	T.brL -= 0.3
+	T.smR -= 0.35
+	T.lid -= 0.05
+end
+function A.wave(T, c)
+	A.idle(T, c)
+	local t = c.at
+	local w = sin(t * 10.5)
+	local s = c.rightBusy and "L" or "R"
+	hand(T, s, 0.36 + 0.24 * w, 0.62, -0.36, 1, -0.6, 0.2)
+	wrist(T, s, 0.05, 1.5, 0, 0.45 * sin(t * 10.5 - 1.1))
+	T.crz += (s == "R" and -0.07 or 0.07)
+	T.nrz += (s == "R" and 0.1 or -0.1) + 0.03 * w
+	T.hy += 0.02 * abs(w)
+	T.brR += 0.6
+	T.brL += 0.6
+	T.smR += 0.9
+	T.smL += 0.9
+end
+function A.offer(T, c)
+	A.idle(T, c)
+	local t = c.at
+	local k = ss(0, 0.5, t)
+	hand(T, "R", -0.24, lerp(-0.7, -0.44, k) + 0.012 * sin(t * 2.2), -lerp(0.5, 1.22, k), 0.7, -0.9, 0.4)
+	wrist(T, "R", 0.12, 1.1, c.held and 0.5 or 0.05)
+	T.crx -= 0.12 * k
+	T.hrx -= 0.05 * k
+	T.cry += 0.14 * k
+	T.hz -= 0.1 * k
+	T.brR += 0.45
+	T.brL += 0.45
+	T.smR += 0.35
+	T.smL += 0.35
+	T.markShow = k
+end
+function A.take(T, c)
+	A.idle(T, c)
+	local t = c.at
+	local out, back = ss(0, 0.36, t), ss(0.52, 1.05, t)
+	hand(T, "R", lerp(-0.2, -0.42, back), lerp(lerp(-0.8, -0.42, out), -0.45, back), -lerp(lerp(0.4, 1.28, out), 0.72, back), 0.7, -0.9, 0.4)
+	wrist(T, "R", 0.1 + 0.3 * back, lerp(0.5, 0.9, out), t < 0.4 and 0 or 0.75)
+	if back > 0 then -- the other hand comes over to admire it
+		hand(T, "L", lerp(0.2, -0.32, back), lerp(-1.4, -0.52, back), -lerp(0.2, 0.74, back), 0.8, -0.8, 0.4)
+		wrist(T, "L", 0.2, 0.9 * back, 0.3)
+	end
+	T.crx -= 0.13 * out * (1 - back) + 0.02
+	T.hz -= 0.12 * out * (1 - back)
+	T.nrx -= 0.26 * back
+	T.glanceP = -0.55 * back
+	T.brR += 0.5 * out
+	T.brL += 0.5 * out
+	T.smR += 0.6 * back
+	T.smL += 0.6 * back
+	T.markShow = out
+	T.stiff = 1.35
+end
+function A.flick(T, c)
+	A.idle(T, c)
+	local t = c.at
+	local wind, snap, rest = ss(0, 0.32, t), ss(0.4, 0.5, t), ss(1.1, 1.8, t)
+	local k = wind - snap
+	local w = snap * (1 - rest)
+	hand(T, "R", lerp(0.0, 0.35, k) - 0.1 * w, lerp(-0.6, 0.5, k) + 0.28 * w, -(0.65 + 0.6 * w - 0.5 * k), 0.9, -0.5, 0.3)
+	wrist(T, "R", 0.9 * k - 0.25 * w, 0.35, 0.8)
+	hand(T, "L", lerp(0.2, 0.62, wind * (1 - rest)), lerp(-1.4, -0.75, wind * (1 - rest)), 0.05, 0.6, 0, 1)
+	T.cry += 0.3 * k - 0.26 * w
+	T.crx += 0.1 * k - 0.12 * w
+	T.hz += 0.09 * k - 0.12 * w
+	T.hy -= 0.08 * k + 0.03 * w
+	T.lid += 0.25 * k - 0.45 * pulse(t, 0.4, 0.46, 0.6, 0.8) + 0.5 * pulse(t, 0.7, 0.9, 1.4, 1.9)
+	T.brR += 0.7 * snap - 0.4 * k
+	T.brL += 0.7 * snap - 0.4 * k
+	T.jaw = 0.55 * pulse(t, 0.55, 0.7, 1.2, 1.6)
+	T.stiff = t > 0.38 and t < 0.9 and 2.4 or 1.4
+end
+function A.laugh(T, c)
+	A.idle(T, c)
+	local t = c.at
+	local k = ss(0, 0.4, t)
+	local ha = abs(sin(t * 8.6)) * (0.65 + 0.35 * noise(t * 0.8, c.seed))
+	T.crx += (0.13 + 0.06 * ha) * k
+	T.nrx += (0.2 + 0.1 * ha) * k
+	T.hy -= 0.05 * ha
+	T.shR += 0.09 * ha
+	T.shL += 0.09 * ha
+	T.jaw = (0.45 + 0.5 * ha) * k
+	T.smR += 1.1 * k
+	T.smL += 1.1 * k
+	T.lid -= 0.75 * k
+	T.brR += 0.5 * k
+	T.brL += 0.5 * k
+	T.btR += 0.2
+	T.btL += 0.2
+	hand(T, "L", -0.52 - 0.0 * ha, -0.75 + 0.05 * ha, -0.52 - c.P.girth * 0.35, 1, -0.4, 0.3) -- holds his belly
+	wrist(T, "L", 0.3, 0.3, 0.15)
+	if not c.rightBusy then
+		hand(T, "R", 0.16, -0.85 + 0.12 * ha, -0.42 - c.P.girth * 0.2, 1, -0.2, 0.5)
+		wrist(T, "R", 0.2, 0.5, 0.2)
+	end
+	T.nrz += 0.08 * sin(t * 1.7)
+end
+function A.angry(T, c)
+	A.idle(T, c)
+	local t = c.at
+	local jab = max(0, sin(t * 8)) * ss(-0.2, 0.4, sin(t * 1.7))
+	mood(T, "angry", 1)
+	T.crx -= 0.1
+	T.hz -= 0.05
+	T.shR += 0.08
+	T.shL += 0.08
+	hand(T, "L", 0.18, -1.0, -0.12, 1, 0, 0.5) -- fist on the hip
+	wrist(T, "L", -0.6, -0.6, 0.9)
+	if not c.rightBusy then
+		hand(T, "R", -0.1, -0.15 + 0.1 * jab, -0.75 - 0.22 * jab, 0.9, -0.8, 0.2) -- the finger wags
+		wrist(T, "R", 0.25 - 0.5 * jab, 0.5, 0.55)
+	end
+	T.nrx -= 0.1 * jab
+	T.nry += 0.06 * sin(t * 4)
+	T.jaw = 0.6 * max(0, syllables(t, c.seed)) + 0.1
+end
+function A.nervous(T, c)
+	A.idle(T, c)
+	local t = c.at
+	local q = noise(t * 2.6, c.seed)
+	mood(T, "nervous", 1)
+	T.shR += 0.14
+	T.shL += 0.14
+	T.crx -= 0.07
+	T.hx += 0.07 * noise(t * 1.1, c.seed + 9)
+	local r = 0.05 * sin(t * 7 + q)
+	if not c.rightBusy then
+		hand(T, "R", -0.55, -0.58 + r, -0.66, 1, -0.6, 0.3) -- wrings his hands
+		wrist(T, "R", 0.5 + r * 5, 0.2 + r * 6, 0.65)
+	end
+	if not c.leftBusy then
+		hand(T, "L", -0.5, -0.63 - r, -0.58, 1, -0.6, 0.3)
+		wrist(T, "L", 0.4 - r * 5, 0.5, 0.45)
+	end
+	T.nrx -= 0.05
+	local d = floor(t * 1.4 + c.seed)
+	T.glanceY = hash(d) > 0.45 and (hash(d + 0.3) - 0.5) * 1.8 or nil
+	T.jaw = 0.12 * ss(0.5, 0.8, noise(t * 3, 4))
+end
+function A.cast(T, c)
+	A.idle(T, c)
+	local t = c.at
+	local wind, go, rest = ss(0, 0.2, t), ss(0.24, 0.32, t), ss(0.75, 1.25, t)
+	local k, w = wind - go, go * (1 - rest)
+	local ay, ap = c.aimYaw, c.aimPitch
+	hand(T, "R", lerp(-0.1, 0.42, k) - 0.32 * w - ay * 0.6 * w, lerp(-0.45, 0.45, k) + (0.32 + ap * 0.9) * w, -(0.6 + 0.88 * w - 0.75 * k), 0.8, -0.4, 0.6)
+	wrist(T, "R", 0.7 * k - 0.35 * w, 0.2, 0.85)
+	hand(T, "L", 0.45, lerp(-1.1, -0.35, max(k, w)), 0.38 * w - 0.35 * k, 0.6, -0.4, 1)
+	wrist(T, "L", -0.3 * w, 0.8, 0.05)
+	T.cry += 0.45 * k + 0.55 * w * 0.6 + ay * 0.5
+	T.hry += 0.15 * k + ay * 0.3
+	T.crx += 0.08 * k - 0.13 * w
+	T.hz += 0.14 * k - 0.2 * w
+	T.hy -= 0.16
+	T.lunge = 0.6
+	mood(T, "angry", 0.7)
+	T.lid += 0.25
+	T.jaw = 0.5 * w
+	T.stiff = 2.2
+	T.fight = true
+end
+function A.hurt(T, c)
+	A.idle(T, c)
+	local t = c.at
+	local k = exp(-t * 2.4) * ss(0, 0.05, t)
+	T.crx -= 0.55 * k
+	T.crz += 0.25 * k * c.m.side
+	T.cry += 0.3 * k * c.m.side
+	T.hz += 0.38 * k
+	T.hy -= 0.22 * k
+	T.nrx += 0.35 * k
+	T.lid -= 1.3 * k
+	T.btR += 0.9 * k
+	T.btL += 0.9 * k
+	T.smR -= 1 * k
+	T.smL -= 1 * k
+	T.jaw = 0.7 * k
+	T.hatHop = 0.3 * k
+	for _, s in { "R", "L" } do
+		hand(T, s, lerp(T["ax" .. s], -0.2, k), lerp(T["ay" .. s], 0.05, k), lerp(T["az" .. s], -0.62, k), 1, -0.3, 0.2)
+		wrist(T, s, -0.4 * k, 1.2 * k, 0.1)
+	end
+	T.stiff = 2
+end
+function A.down(T, c) -- knees go, then over on to the side; breathing continues
+	local t = c.at
+	local k1, k2 = ss(0, 0.4, t), ss(0.3, 0.78, t)
+	local breathe = sin(c.t * 1.7) * 0.02
+	T.lie = k2
+	T.hy = -lerp(0.9 * k1, c.m.hip - 0.42, k2)
+	T.hz = 0.25 * k1 + 0.1 * k2
+	T.hrx = 0.25 * k1 * (1 - k2)
+	T.crx = -0.3 * k1 * (1 - k2) - 0.2 * k2 + breathe
+	T.nrx = -0.35 * k1 + 0.05 * k2
+	T.nrz = 0.25 * k2
+	T.lid = -1.6 * ss(0.4, 0.9, t)
+	T.btR, T.btL = 0.6, 0.6
+	T.smR, T.smL = -0.4, -0.4
+	T.jaw = 0.25 * k2
+	hand(T, "R", lerp(0.3, -0.35, k2), lerp(-0.9, -0.35, k2), lerp(-0.4, -0.85, k2), 0.5, -0.5, 0.5)
+	hand(T, "L", lerp(0.4, 0.15, k2), lerp(-0.8, 0.35, k2), lerp(-0.3, -0.8, k2), 0.6, 0, 0.6)
+	wrist(T, "R", 0.4, 0.3, 0.35)
+	wrist(T, "L", 0.3, 0.6, 0.3)
+	T.stiff = 1.5
+	T.noLook = true
+end
+function A.sit(T, c)
+	local t = c.at
+	T.sit = 1
+	T.hy = -(c.m.hip - (c.s.attr("SeatHeight") or 1.75) / c.scale - 0.32)
+	T.hz = 0.15
+	T.hrx = 0.06
+	T.crx = 0.02 + 0.03 * noise(t * 0.3, c.seed)
+	T.crz = 0.04 * noise(t * 0.23, c.seed + 1)
+	for _, s in { "R", "L" } do
+		hand(T, s, -0.06, -1.02, -0.72, 0.9, -0.2, 0.6) -- hands on the knees
+		wrist(T, s, 0.5, 0.1, 0.25)
+	end
+	T.axR += 0.02 * sin(t * 1.2)
+end
+function A.work(T, c) -- whittling at a bench: long strokes away, short pulls back, blows the dust off
+	A.idle(T, c)
+	local t = c.at
+	local u = (t * 1.15) % 1
+	local st = u < 0.62 and ss(0, 0.62, u) or 1 - ss(0.62, 1, u)
+	local blow = pulse(t % 7.4, 5.7, 6.0, 6.5, 6.8)
+	T.crx -= 0.2 + 0.05 * st + 0.06 * blow
+	T.hrx -= 0.05
+	T.nrx -= 0.26 + 0.06 * blow
+	T.cry += 0.1 * (st - 0.5)
+	hand(T, "L", -0.44, -0.66, -0.78, 1, -0.3, 0.4)
+	wrist(T, "L", 0.2, 0.7, 0.8)
+	hand(T, "R", -0.36 + 0.14 * st, -0.6 - 0.05 * sin(u * pi) + 0.1 * blow, -(0.62 + 0.38 * st * (1 - blow)), 0.9, -0.4, 0.6)
+	wrist(T, "R", 0.25 - 0.3 * st, 0.15, 0.85)
+	T.glanceP, T.glanceY = -0.6, 0.05 * sin(t * 2)
+	T.lid -= 0.15
+	T.brR -= 0.2
+	T.brL -= 0.2
+	T.smR += 0.35 * (1 - blow) -- tongue-in-the-corner concentration
+	T.jaw = 0.25 * blow
+end
+function A.bow(T, c)
+	A.idle(T, c)
+	local t = c.at
+	local k = pulse(t, 0.1, 0.7, 1.05, 1.75)
+	T.hrx -= 0.42 * k
+	T.crx -= 0.42 * k
+	T.nrx -= 0.22 * k - 0.1 * pulse(t, 0, 0.12, 0.15, 0.3)
+	T.hz += 0.3 * k
+	T.hy -= 0.06 * k
+	if not c.rightBusy then
+		hand(T, "R", lerp(T.axR, -0.5, k), lerp(T.ayR, -0.55, k), lerp(T.azR, -0.62, k), 1, -0.3, 0.4) -- hand on heart
+		wrist(T, "R", 0.3 * k, 0.2 * k, 0.12)
+	end
+	hand(T, "L", lerp(T.axL, 0.5, k), lerp(T.ayL, -0.95, k), lerp(T.azL, 0.55, k), 0.6, 0, 1) -- the other sweeps out behind
+	wrist(T, "L", -0.3 * k, 0.6 * k, 0.05)
+	T.lid -= 0.7 * k
+	T.smR += 0.3
+	T.smL += 0.3
+end
+function A.point(T, c)
+	A.idle(T, c)
+	local t = c.at
+	local k = ss(0.05, 0.4, t)
+	local ay, ap = c.aimYaw, c.aimPitch
+	local s = (ay > 0.5 or c.rightBusy) and "L" or "R"
+	local e = s == "R" and 1 or -1
+	local bob = 0.02 * sin(t * 6) * exp(-max(0, t - 0.5))
+	hand(T, s, -0.1 * k - e * sin(ay) * 1.45 * k, lerp(-0.9, 0.02 + 1.3 * sin(ap) + bob, k), -cos(ay) * lerp(0.4, 1.5, k), 0.7, -0.6, 0.5)
+	wrist(T, s, 0.05, 0.25, 0.35)
+	T.cry += clamp(ay, -1, 1) * 0.45 * k
+	T.crx -= 0.05 * k
+	T.hry += ay * 0.15 * k
+	T.brR += 0.35
+	T.brL += 0.35
+	T.pointing = s
+	T.markShow = s == "L" and k or 0
+end
+
+-- ===== solver =====
+local function limbIK(S, P, pole, l1, l2, flip)
+	local d = P - S
+	local dist = clamp(d.Magnitude, abs(l1 - l2) + 0.03, (l1 + l2) * 0.9985)
+	local dir = d.Magnitude > 1e-4 and d.Unit or V3(0, -1, 0)
+	local a = acos(clamp((l1 * l1 + dist * dist - l2 * l2) / (2 * l1 * dist), -1, 1))
+	local pp = pole - dir * pole:Dot(dir)
+	if pp.Magnitude < 1e-3 then pp = V3(0.01, 0, flip and -1 or 1) end
+	pp = pp.Unit
+	local u = dir * cos(a) + pp * sin(a)
+	local w = ((S + dir * dist) - (S + u * l1)).Unit
+	local X = pp:Cross(dir)
+	if flip then X = -X end
+	local Y1, Y2 = -u, -w
+	return CFrame.fromMatrix(ZERO, X, Y1, X:Cross(Y1)), CFrame.fromMatrix(ZERO, X, Y2, X:Cross(Y2)), u, w
+end
+local function pend(m, key, dt, tx, tz, w, z) -- two-axis pendulum angle; returns pitch, roll
+	local p = m[key]
+	if not p then
+		p = { tx, tz, 0, 0 }
+		m[key] = p
+	end
+	p[3] += (w * w * (tx - p[1]) - 2 * z * w * p[3]) * dt
+	p[4] += (w * w * (tz - p[2]) - 2 * z * w * p[4]) * dt
+	p[1] += p[3] * dt
+	p[2] += p[4] * dt
+	return p[1], p[2]
+end
+local DEF = { -- persona defaults
+	sway = 1, energy = 1, girth = 0, lean = 0, neck = 0, head = 0, breath = 1, breathRate = 1.75, blink = { 2.2, 5.5 }, stance = 1, gaze = 1, bounce = 1, swing = 1, stride = 1, tall = 0, torso = 0, headFirst = false, lids = 0, brows = 0,
+	fidgets = { "chin", "hands", "crane", "toes" },
+}
+
+local function init(rig, P, s)
+	local m, b = rig.mem, rig.d.bones
+	m.human = true
+	m.chest0, m.neck0, m.head0 = b.Chest.off.Position, b.Neck.off.Position, b.Head.off.Position
+	m.hip = b.Hips.pos.Y
+	m.sh = { R = b.UpperArmR.pos - b.Chest.pos, L = b.UpperArmL.pos - b.Chest.pos }
+	m.ul, m.ll = (b.LowerArmR.pos - b.UpperArmR.pos).Magnitude, (b.HandR.pos - b.LowerArmR.pos).Magnitude
+	m.k = (m.ul + m.ll) / 1.59
+	m.ul /= m.k
+	m.ll /= m.k
+	m.th = { R = b.ThighR.pos - b.Hips.pos, L = b.ThighL.pos - b.Hips.pos }
+	m.l1, m.l2, m.ankle = (b.ShinR.pos - b.ThighR.pos).Magnitude, (b.FootR.pos - b.ShinR.pos).Magnitude, b.FootR.pos.Y
+	m.x, m.v = {}, {}
+	m.foot = {}
+	m.phase = hash(s.seed)
+	m.weight, m.nextShift = hash(s.seed + 1) > 0.5 and 1 or -1, 2
+	m.side = hash(s.seed + 2) > 0.5 and 1 or -1
+	m.nextFidget, m.fidgetN = 3 + 5 * hash(s.seed + 3), 0
+	m.gy, m.gp, m.gyT, m.gpT, m.nextGaze = 0, 0, 0, 0, 0
+	m.blinkAt, m.blink = 1 + 2 * hash(s.seed + 4), 9
+	m.vel, m.acc = ZERO, ZERO
+	m.clock = 0
+	m.has = {}
+	for n in b do m.has[n] = true end
+end
+
+function H.new(persona)
+	local P = setmetatable(persona or {}, { __index = DEF })
+	return function(rig, s, t, dt)
+		local m = rig.mem
+		dt = clamp(dt, 1e-3, 1 / 24)
+		if not m.human then init(rig, P, s) end
+		m.clock += dt
+		local clock, seed, scale, pose, has = m.clock, (s.seed or 1) % 997, rig.scale, rig.pose, m.has
+		local Pm = m.persona or P -- a model may swap persona per Look (customer does)
+		-- ---- motion of the root in the world ----
+		local root = s.root
+		local speed = s.speed or 0
+		local inv = CFrame.fromMatrix(ZERO, root.XVector, root.YVector, root.ZVector):Inverse()
+		local wv = m.lastRoot and (root.Position - m.lastRoot.Position) / dt or ZERO
+		if wv.Magnitude > 60 then wv = ZERO end
+		local lv = inv * wv
+		if lv.Magnitude < 0.05 and speed > 0.5 then lv = V3(0, 0, -speed) end
+		local yawRate = 0
+		if m.lastRoot then
+			local r = m.lastRoot:ToObjectSpace(root)
+			yawRate = clamp(atan2(-r.LookVector.X, -r.LookVector.Z) / dt, -8, 8)
+		end
+		m.yawRate = lerp(m.yawRate or 0, yawRate, 1 - exp(-dt * 12))
+		local v0 = m.vel
+		m.vel = v0:Lerp(lv, 1 - exp(-dt * 14))
+		m.acc = m.acc:Lerp((m.vel - v0) / dt, 1 - exp(-dt * 10))
+		m.lastRoot = root
+		-- ---- anim bookkeeping ----
+		local anim = s.anim or "idle"
+		if anim ~= m.anim then
+			m.prev, m.anim, m.t0 = m.anim, anim, clock
+			m.fidget = nil
+			m.side = -m.side
+		end
+		local at = (s.animT and s.animT > 0) and s.animT or clock - m.t0
+		if clock > m.nextShift then
+			m.weight = hash(clock) > 0.25 and -m.weight or m.weight * 0.3
+			if abs(m.weight) < 0.05 then m.weight = m.side end
+			m.nextShift = clock + 3.5 + 5 * hash(clock + seed)
+		end
+		if m.fidget then
+			m.fidget.t += dt
+			if m.fidget.t > 3 then m.fidget = nil end
+		elseif anim == "idle" and speed < 0.4 and clock > m.nextFidget then
+			m.fidgetN += 1
+			m.nextFidget = clock + 7 + 9 * hash(clock * 1.7 + seed)
+			local l = Pm.fidgets
+			if #l > 0 then m.fidget = { name = l[1 + floor(hash(m.fidgetN * 3.3 + seed) * #l * 0.999)], t = 0 } end
+		end
+		local moving = ss(0.25, 2.2, speed)
+		if anim == "down" or anim == "sit" then moving = 0 end
+		local running = ss(9, 13, speed)
+		-- ---- targets ----
+		local T = {}
+		for i = 1, #LIST do T[LIST[i][1]] = LIST[i][2] end
+		local c = m.ctx
+		if not c then
+			c = { m = m }
+			m.ctx = c
+		end
+		c.P, c.s, c.t, c.at, c.seed, c.scale, c.rig, c.dt = Pm, s, clock, at, seed, scale, rig, dt
+		c.fidgets = speed < 0.4
+		c.held = m.held
+		c.rightBusy, c.leftBusy = m.rightBusy, m.leftBusy
+		c.aimYaw, c.aimPitch = 0, 0
+		local headW = m.headPos or V3(0, m.hip + 2, 0)
+		local aim = s.aim or s.lookAt
+		if aim then
+			local d = root:PointToObjectSpace(aim) / scale - V3(0, headW.Y - 0.8, 0)
+			c.aimYaw, c.aimPitch = clamp(atan2(-d.X, -d.Z), -1.5, 1.5), clamp(atan2(d.Y, sqrt(d.X * d.X + d.Z * d.Z)), -0.9, 0.9)
+		end
+		local fn = (Pm.anims and Pm.anims[anim]) or A[anim]
+		if anim == "walk" or anim == "run" or not fn then fn = (Pm.anims and Pm.anims.idle) or A.idle end
+		fn(T, c)
+		if anim ~= "down" then
+			mood(T, s.mood, 0.8)
+			T.crx += Pm.lean
+			T.nrx += Pm.head - Pm.lean * 0.8
+		end
+		T.lid += Pm.lids
+		T.brR += Pm.brows
+		T.brL += Pm.brows
+		-- ---- walk and run ----
+		local cyc = 1.9 + 0.25 * speed * Pm.stride + m.l1 - 1.17
+		m.phase = (m.phase + speed * dt / scale / cyc) % 1
+		local ph = m.phase * 2 * pi
+		if moving > 0 then
+			local mv, rn, B = moving, running, Pm.bounce
+			local amp = mv * lerp(0.75, 1.05, clamp(speed / 8, 0, 1))
+			T.hy += mv * (lerp(-0.08 - 0.055 * cos(2 * ph - 0.35) * B, -0.2 + 0.15 * sin(2 * ph + 0.9) * B, rn))
+			T.hx = T.hx * (1 - mv) - mv * lerp(0.1, 0.03, rn) * sin(ph + 0.35) * Pm.sway
+			T.hrz = T.hrz * (1 - mv) - amp * 0.06 * sin(ph + 0.2) * Pm.sway
+			T.hry = T.hry * (1 - mv) - amp * lerp(0.13, 0.2, rn) * cos(ph)
+			T.crz = T.crz * (1 - mv) + amp * 0.05 * sin(ph - 0.1) * Pm.sway
+			T.cry = T.cry * (1 - mv) + amp * lerp(0.2, 0.34, rn) * cos(ph - 0.25)
+			T.hrx -= mv * lerp(0.03, 0.12, rn)
+			T.crx -= mv * lerp(0.035, 0.16, rn) + amp * 0.025 * cos(2 * ph)
+			T.nrx += mv * (lerp(0.03, 0.18, rn) + 0.03 * cos(2 * ph - 0.9))
+			for _, k in { "R", "L" } do
+				if not ((k == "R" and m.rightBusy) or (k == "L" and m.leftBusy) or (T.pointing == k) or T.fight) then
+					local sw = -cos(ph + (k == "R" and 0 or pi) - 0.2) * amp * Pm.swing
+					local X, Y, Z = T["ax" .. k], T["ay" .. k], T["az" .. k]
+					local keep = (anim == "walk" or anim == "run" or anim == "idle") and 1 or 0.35
+					hang(T, k, sw * lerp(0.42, 0.75, rn) + 0.05, 0.14 + Pm.girth * 0.1 + 0.06 * rn, lerp(0.35, 1.5, rn) + max(0, sw) * 0.35, c)
+					local w = mv * keep
+					T["ax" .. k], T["ay" .. k], T["az" .. k] = lerp(X, T["ax" .. k] - 0.12 * rn, w), lerp(Y, T["ay" .. k], w), lerp(Z, T["az" .. k], w)
+					T["gr" .. k] = lerp(T["gr" .. k], lerp(0.2, 0.75, rn), w)
+				end
+			end
+			T.stiff = max(T.stiff or 1, 1 + mv * lerp(0.9, 1.6, rn))
+		end
+		if m.busyArms then m.busyArms(T, c) end -- staff, basket, cane…
+		-- ---- where to look: the eyes jump first, the head follows, the chest comes last ----
+		local gy, gp
+		if T.glanceY or T.glanceP then
+			gy, gp = T.glanceY or 0, T.glanceP or 0
+		elseif s.lookAt and not T.noLook then
+			local d = root:PointToObjectSpace(s.lookAt) / scale - headW
+			gy, gp = atan2(-d.X, -d.Z), atan2(d.Y, sqrt(d.X * d.X + d.Z * d.Z))
+			if abs(gy) > 2.3 then gy = 0 end
+			gy, gp = clamp(gy, -1.45, 1.45), clamp(gp, -0.8, 0.8)
+			if clock > (m.awayAt or 0) and not Pm.stare then -- nobody stares without a break
+				if clock > (m.awayAt or 0) + 0.5 + 0.5 * hash(floor(clock)) then m.awayAt = clock + 3 + 5 * hash(clock + 2) end
+				gy += 0.28 * m.side
+				gp -= 0.12
+			end
+		else
+			if clock > m.nextGaze then
+				m.nextGaze = clock + 0.9 + 3 * hash(clock * 3.1 + seed)
+				local far = moving > 0.5 and 0.35 or 1
+				m.wy, m.wp = (hash(clock + 5) - 0.5) * 1.5 * far, (hash(clock + 6) - 0.45) * 0.45 * far
+			end
+			gy, gp = m.wy or 0, m.wp or 0
+		end
+		if T.noLook then gy, gp = 0, 0 end
+		if abs(gy - m.gyT) + abs(gp - m.gpT) > 0.09 and clock > (m.sacc or 0) then
+			if abs(gy - m.gyT) > 0.5 and m.blink > 1 and not Pm.noBlink then m.blink = 0 end -- people blink on big glances
+			m.gyT, m.gpT, m.sacc = gy, gp, clock + 0.11
+		end
+		local ek = 1 - exp(-dt * 34)
+		m.gy += (m.gyT - m.gy) * ek
+		m.gp += (m.gpT - m.gp) * ek
+		local lk = T.lie and 0 or 1
+		T.nry += m.gyT * 0.6 * Pm.gaze * lk
+		T.nrx += m.gpT * 0.62 * Pm.gaze * lk
+		T.cry += m.gyT * 0.17 * Pm.gaze * lk * (1 - moving * 0.6)
+		-- ---- springs ----
+		local x, v, stiff = m.x, m.v, T.stiff or 1
+		for i = 1, #LIST do
+			local l = LIST[i]
+			local n = l[1]
+			local w, z, target = l[3] * (stiff > 1 and i > 0 and stiff or 1), l[4], T[n]
+			if w * dt > 1.1 then w = 1.1 / dt end
+			local xi, vi = x[n], v[n]
+			if not xi then xi, vi = target, 0 end
+			vi += (w * w * (target - xi) - 2 * z * w * vi) * dt
+			xi += vi * dt
+			x[n], v[n] = xi, vi
+		end
+		-- ---- breathing ----
+		local br = sin(clock * Pm.breathRate + seed) * Pm.breath * (1 + 0.8 * running)
+		local lie = T.lie or 0
+		m.lie = lerp(m.lie or 0, lie, 1 - exp(-dt * 14))
+		-- ---- trunk ----
+		local tall, torso = Pm.tall, Pm.torso
+		local hips = CF(x.hx, m.hip + tall + x.hy + 0.006 * br, x.hz) * ANG(0, x.hry, 0) * ANG(x.hrx, 0, x.hrz)
+		if m.lie > 0.001 then hips = CF(0, 0, 0) * CF(hips.Position) * ANG(0, 0.35 * m.lie, 0) * ANG(0, 0, -1.42 * m.lie * m.side) * ANG(x.hrx, 0, 0) end
+		local function set(bone, cf) pose[bone] = scale == 1 and cf or CF(cf.Position * scale) * cf.Rotation end
+		set("Hips", CF(0, -m.hip, 0) * hips)
+		local chestP = CF(0, torso + 0.016 * br, 0) * ANG(0, x.cry, 0) * ANG(x.crx + 0.014 * br, 0, x.crz)
+		set("Chest", chestP)
+		local chest = hips * CF(m.chest0) * chestP
+		-- the neck shares the turn with the head
+		local ny, nx, nz = clamp(x.nry, -1.25, 1.25), clamp(x.nrx, -0.85, 0.75), x.nrz
+		local neckP = CF(0, Pm.neckUp or 0, 0) * ANG(0, ny * 0.35, 0) * ANG(nx * 0.35 + Pm.neck, 0, nz * 0.4)
+		local headP = ANG(0, ny * 0.65, 0) * ANG(nx * 0.65 - Pm.neck - 0.02 * br, 0, nz * 0.6)
+		set("Neck", neckP)
+		set("Head", headP)
+		local head = chest * CF(m.neck0) * neckP * CF(m.head0) * headP
+		m.headPos = head * V3(0, 0.5, 0)
+		-- ---- face ----
+		m.blink += dt
+		if clock > m.blinkAt and not Pm.noBlink and m.blink > 0.5 then
+			m.blink = 0
+			m.blinkAt = clock + lerp(Pm.blink[1], Pm.blink[2], hash(clock * 5.7))
+			if hash(clock * 9.1) > 0.82 then m.blinkAt = clock + 0.32 end -- a double blink
+		end
+		local function lidShut(d) return d < 0.07 and d / 0.07 or max(0, 1 - (d - 0.07) / 0.13) end
+		local bR, bL = lidShut(m.blink), lidShut(m.blink)
+		if s.tells and s.tells.LateBlink then bL = m.blink > 0.27 and lidShut((m.blink - 0.27) * 0.55) or (m.blink < 0.2 and 0 or 0) end
+		local lid = clamp(x.lid, -1.9, 0.9)
+		local ht = head.LookVector
+		local hy, hp = atan2(-ht.X, -ht.Z), asin(clamp(ht.Y, -1, 1))
+		local ey, ep = clamp(m.gy - hy, -0.55, 0.55), clamp(m.gp - hp, -0.42, 0.42)
+		if lie > 0 then ey, ep = 0, -0.2 end
+		ey += 0.018 * noise(clock * 2.1, seed + 4)
+		ep += 0.012 * noise(clock * 1.7, seed + 5)
+		if Pm.headFirst then ey, ep = clamp(m.eyeStill and ey or 0, -0.1, 0.1), ep * 0.3 end
+		for _, k in { "R", "L" } do
+			local e = k == "R" and 1 or -1
+			local b = k == "R" and bR or bL
+			set("Eye" .. k, ANG(ep, 0, 0) * ANG(0, ey - e * 0.025, 0))
+			local open = 0.42 * lid + 0.55 * max(0, ep) + 0.5 * min(0, ep)
+			local bt = x["bt" .. k]
+			set("Lid" .. k, ANG(lerp(clamp(open, -0.95, 0.4), -0.98, b), 0, e * (-0.16 * bt) * (1 - b)))
+			local br2 = x["br" .. k]
+			set("Brow" .. k, CF(0, 0.062 * clamp(br2, -1.1, 1.3) - 0.022 * b, 0) * ANG(0, 0, -e * 0.3 * clamp(bt, -1.2, 1.2)))
+			local sm = clamp(x["sm" .. k], -1.2, 1.3)
+			set("Mouth" .. k, CF(0, 0.012 * sm, 0) * ANG(0, 0, e * 0.24 * sm))
+		end
+		local jaw = clamp(x.jaw, 0, 1.1)
+		set("Jaw", ANG(-0.2 * jaw, 0, 0))
+		-- ---- arms ----
+		local lowerR, lowerL
+		for _, k in { "R", "L" } do
+			local e = k == "R" and 1 or -1
+			local S0 = m.sh[k]
+			local up = x["sh" .. k] + 0.012 * br
+			local S = V3(S0.X, S0.Y + up, S0.Z)
+			local K = m.k
+			local tgt = V3(S0.X + e * x["ax" .. k] * K, S0.Y + x["ay" .. k] * K, S0.Z + x["az" .. k] * K)
+			-- raised arms lift the shoulder with them
+			local lift = clamp((x["ay" .. k] + 0.35) * 0.09, 0, 0.13)
+			S += V3(0, lift, 0)
+			local r1, r2 = limbIK(S, tgt, V3(e * x["px" .. k], x["py" .. k], x["pz" .. k]), m.ul * K, m.ll * K)
+			set("UpperArm" .. k, CF(0, up + lift, 0) * r1)
+			set("LowerArm" .. k, r1:Inverse() * r2)
+			-- loose wrist: the hand trails behind quick moves
+			local hv = V3(e * v["ax" .. k], v["ay" .. k], v["az" .. k]) * K
+			local lag = clamp(hv:Dot(r2.ZVector) * 0.055, -0.55, 0.55)
+			local mark = (k == "L" and T.markShow or 0)
+			local hp2 = ANG(0, e * x["tw" .. k], 0) * ANG(x["wr" .. k] + lag, 0, e * x["wy" .. k])
+			if m.busyHand and m.busyHand[k] then hp2 = m.busyHand[k](chest * CF(S) * r2.Rotation, c) or hp2 end
+			set("Hand" .. k, hp2)
+			set("Fingers" .. k, ANG(0, 0, -e * 1.25 * clamp(x["gr" .. k], -0.1, 1.05)))
+			local elbow = chest * CF(S) * r1 * V3(0, -m.ul * K, 0)
+			local wristCF = CF(elbow) * (chest.Rotation * r2) * CF(0, -m.ll * K, 0) * hp2
+			m["hand" .. k] = wristCF
+			m["up" .. k] = r1
+		end
+		-- ---- legs: planted feet ----
+		local w1 = m.wide or 0
+		local lunge = T.lunge or 0
+		local plant = {}
+		for i, k in { "R", "L" } do
+			local e = k == "R" and 1 or -1
+			local f = m.foot[k]
+			local st = m.th[k].X * e * (Pm.stance or 1) + 0.05 + w1
+			local want = V3(e * (st + 0.1 * lunge), 0, (e > 0 and -0.35 or 0.45) * lunge + (e == m.side and -0.06 or 0.05))
+			local wantYaw = -e * (0.16 + 0.1 * lunge)
+			if not f then
+				f = { p = root * (want * scale), y = wantYaw, lift = 0, st = nil }
+				m.foot[k] = f
+				f.yw = 0
+			end
+			-- standing: keep the foot where it is in the world; step when it is too far off
+			local lp = root:PointToObjectSpace(f.p) / scale
+			f.y = f.y - yawRate * dt
+			local off = (lp - want) * V3(1, 0, 1)
+			local other = m.foot[k == "R" and "L" or "R"]
+			if f.st then
+				f.st += dt / 0.27
+				local q = ss(0, 1, f.st)
+				lp = f.from:Lerp(want, q)
+				f.y = lerp(f.fy, wantYaw, q)
+				f.lift = sin(min(1, f.st) * pi) * 0.17
+				if f.st >= 1 then f.st, f.lift = nil, 0 end
+			elseif (off.Magnitude > 0.2 or abs(f.y - wantYaw) > 0.3) and not (other and other.st) and moving < 0.4 then
+				f.st, f.from, f.fy = 0, V3(lp.X, 0, lp.Z), f.y
+			end
+			local pos, pitch, yaw = V3(lp.X, f.lift, lp.Z), -f.lift * 1.2, f.y
+			if off.Magnitude > 1.6 then pos, yaw = want, wantYaw end
+			if moving > 0 then -- the gait: ground speed and foot speed match, so feet do not skate
+				local p = (m.phase + (k == "R" and 0 or 0.5)) % 1
+				local stance = lerp(0.6, 0.37, running)
+				local a = cyc * stance / 2
+				local gx, gz, y, pt = e * st * lerp(0.55, 0.35, running), 0, 0, 0
+				if p < stance then
+					local q = p / stance
+					gz = lerp(-a, a, q)
+					pt = 0.32 * (1 - ss(0, 0.2, q)) - 0.75 * ss(0.58, 1, q)
+				else
+					local q = (p - stance) / (1 - stance)
+					local eq = q - sin(2 * pi * q) / (2 * pi) * 0.55
+					gz = lerp(a, -a, eq)
+					y = lerp(0.34, 0.62, running) * sin(pi * min(1, q * 1.04)) ^ 1.2 * (1 - 0.25 * q)
+					pt = lerp(-0.75, 0.32, ss(0.05, 0.85, q)) - 0.35 * running * sin(pi * q)
+				end
+				-- strafing/backwards: steer the gait along the real direction of travel
+				local d = m.vel * V3(1, 0, 1)
+				local dir = d.Magnitude > 0.8 and d.Unit or V3(0, 0, -1)
+				local gp3 = V3(gx, 0, 0) + dir * -gz * 1 + V3(0, y + 0.42 * max(0, -pt) * 0.55, 0.04)
+				pos = pos:Lerp(gp3, moving)
+				pitch = lerp(pitch, pt, moving)
+				yaw = lerp(yaw, -e * 0.07, moving)
+				f.st = nil
+				f.y = yaw
+				lp = V3(pos.X, 0, pos.Z)
+			end
+			if T.sit then pos, pitch, yaw = V3(e * (st + 0.08), 0, -0.82 - (e == m.side and 0.12 or 0)), 0, -e * 0.12 end
+			if T.tiptoe then pos += V3(0, 0.16 * T.tiptoe, 0); pitch -= 0.38 * T.tiptoe end
+			f.p = root * (V3(lp.X, 0, lp.Z) * scale)
+			local hipJ = hips * m.th[k]
+			local foot
+			if m.lie > 0.02 then -- on the ground: relaxed, one knee drawn up
+				local b1, b2 = (e == m.side) and 0.75 or 0.25, (e == m.side) and -1.15 or -0.45
+				local r1, r2 = ANG(b1, 0, e * 0.06), ANG(b2, 0, 0)
+				pose["Thigh" .. k] = (pose["Thigh" .. k] or ID):Lerp(r1, 1 - exp(-dt * 11))
+				pose["Shin" .. k] = (pose["Shin" .. k] or ID):Lerp(r2, 1 - exp(-dt * 11))
+				pose["Foot" .. k] = (pose["Foot" .. k] or ID):Lerp(ANG(-0.5, 0, 0), 1 - exp(-dt * 11))
+				plant[k] = { 0, 0 }
+			else
+				local ank = pos + V3(0, m.ankle, 0)
+				local hr = hips.Rotation
+				local hi = hr:Inverse()
+				local l1, l2 = m.l1 * (1 + tall / (m.l1 + m.l2)), m.l2 * (1 + tall / (m.l1 + m.l2))
+				-- if the leg cannot reach, come up on the toes rather than stretch
+				local reach = (ank - hipJ).Magnitude - (l1 + l2) * 0.996
+				if reach > 0 then
+					local up = min(0.35, reach * 1.25)
+					ank += V3(0, up, 0)
+					pitch -= up * 1.1
+				end
+				local r1, r2, u, w = limbIK(ZERO, hi * (ank - hipJ), hi * V3(e * 0.16 - sin(yaw) * 0.6, 0, -1), l1, l2, true)
+				set("Thigh" .. k, r1)
+				set("Shin" .. k, CF(0, -(l1 - m.l1), 0) * (r1:Inverse() * r2))
+				local desired = ANG(0, yaw, 0) * ANG(pitch, 0, 0)
+				set("Foot" .. k, CF(0, -(l2 - m.l2), 0) * ((hr * r2):Inverse() * desired))
+				local wu = hr * u
+				local dn = max(0.3, hipJ.Y - ank.Y)
+				plant[k] = { atan2(-wu.Z, -wu.Y), atan2(-(ank.Z - hipJ.Z), dn), (ank.X - hipJ.X) / dn }
+			end
+			m["footCF" .. k] = CF(pos)
+		end
+		-- ---- cloth, hair and hats ----
+		local acc, vel = m.acc, m.vel
+		local bodyV = m.lastHips and (hips.Position - m.lastHips) / dt or ZERO
+		m.bodyA = (m.bodyA or ZERO):Lerp(m.lastBodyV and (bodyV - m.lastBodyV) / dt or ZERO, 1 - exp(-dt * 18))
+		m.lastHips, m.lastBodyV = hips.Position, bodyV
+		local ax, az = clamp(acc.X + m.bodyA.X * 0.5, -40, 40), clamp(acc.Z + m.bodyA.Z * 0.5, -40, 40)
+		local drag = clamp(vel.Z * 0.026, -0.5, 0.4) -- walking forward (−Z) blows cloth back (−pitch)
+		local swirl = clamp(m.yawRate, -6, 6)
+		local wind = 0.012 * noise(clock * 0.6, seed) + 0.008 * sin(clock * 1.3 + seed)
+		local flat = 1 - m.lie
+		local function hangBone(bone, key, parentPitch, parentRoll, k, w, z, lo, hi, extraRoll, extraPitch)
+			if not has[bone] then return 0, 0 end
+			local tx = -parentPitch * 0.85 * flat + (drag + az * 0.011) * k + wind + (extraPitch or 0)
+			local tz = -parentRoll * 0.85 * flat - (vel.X * 0.02 + ax * 0.01) * k + (extraRoll or 0)
+			local a, b = pend(m, key, dt, tx, tz, w, z)
+			local q = m[key]
+			if lo and a < lo then a = lo; q[1] = lo; q[3] = max(q[3], 0) end
+			if hi and a > hi then a = hi; q[1] = hi; q[3] = min(q[3], 0) end
+			set(bone, ANG(a, 0, b))
+			return a, b
+		end
+		local hipP, hipR = x.hrx, x.hrz
+		local chP, chR = hipP + x.crx, hipR + x.crz
+		if not m.skirtRest then m.skirtRest = 0.12 end
+		local rs = m.skirtRest
+		local sitK = T.sit and 0.8 or 1
+		local fR = max(plant.R[1], plant.R[2]) * sitK - rs - hipP * 0
+		local fL = max(plant.L[1], plant.L[2]) * sitK - rs - hipP * 0
+		hangBone("SkirtFR", "sFR", hipP, hipR, 0.55, 11, 0.38, max(-0.12, fR), nil, 0.03 * abs(swirl) + max(0, (plant.R[3] or 0)) * 0.5, 0.03 * abs(swirl))
+		hangBone("SkirtFL", "sFL", hipP, hipR, 0.55, 10.4, 0.38, max(-0.12, fL), nil, -0.03 * abs(swirl) + min(0, (plant.L[3] or 0)) * 0.5, 0.03 * abs(swirl))
+		local bk = min(plant.R[1], plant.R[2], plant.L[1], plant.L[2]) + rs + 0.03
+		local sB = hangBone("SkirtB", "sB", hipP, hipR, 0.9, 9, 0.32, nil, min(0.05, bk) + (T.sit and 0.3 or 0), -0.04 * swirl, -0.04 * abs(swirl) - (T.sit and 0.12 or 0))
+		-- raised or spread arms carry the cloak with them
+		local function armOut(k) return clamp(-(m["up" .. k].YVector.X) * (k == "R" and 1 or -1) - 0.2, 0, 1) end
+		local oR, oL = armOut("R"), armOut("L")
+		local cb = min(0.02, sB * 0.8 + 0.06, bk * 0.7 + 0.06) + max(0, -chP) * 0.85
+		hangBone("CloakBR", "cBR", chP, chR, 1.15, 7.2, 0.27, nil, cb, 0.32 * oR - 0.05 * swirl, -0.06 * abs(swirl) - 0.1 * running)
+		hangBone("CloakBL", "cBL", chP, chR, 1.1, 6.8, 0.27, nil, cb, -0.32 * oL - 0.05 * swirl, -0.06 * abs(swirl) - 0.1 * running)
+		local fc = max(0, fR, fL) * 0.55
+		hangBone("CloakFR", "cFR", chP, chR, 0.5, 8.5, 0.32, max(-0.04 - chP * 0.5, fc), 0.9, 0.1 * oR, 0.02)
+		hangBone("CloakFL", "cFL", chP, chR, 0.5, 8.1, 0.32, max(-0.04 - chP * 0.5, fc), 0.9, -0.1 * oL, 0.02)
+		-- head things feel the head's own motion
+		local hpos = head.Position
+		local hvv = m.lastHead and (hpos - m.lastHead) / dt or ZERO
+		m.headA = (m.headA or ZERO):Lerp(m.lastHV and (hvv - m.lastHV) / dt or ZERO, 1 - exp(-dt * 16))
+		m.lastHead, m.lastHV = hpos, hvv
+		local hyr = m.lastHY and clamp((hy - m.lastHY) / dt, -9, 9) or 0
+		m.lastHY = hy
+		m.hyr = lerp(m.hyr or 0, hyr, 1 - exp(-dt * 14))
+		local ha = V3(clamp(acc.X + m.headA.X, -45, 45), clamp(m.headA.Y, -45, 45), clamp(acc.Z + m.headA.Z, -45, 45))
+		local hr = atan2(head.XVector.Y, head.YVector.Y)
+		if lie > 0 then hr, hp = 0, 0 end
+		local function headBone(bone, key, grav, k, w, z, lo, hi, base)
+			if not has[bone] then return end
+			local tx = -hp * grav + (drag * 0.8 + ha.Z * 0.012) * k + (base or 0)
+			local tz = -hr * grav - ha.X * 0.01 * k + m.hyr * 0.045 * k
+			local a, b = pend(m, key, dt, tx, tz, w, z)
+			a, b = clamp(a, lo, hi), clamp(b, -0.5, 0.5)
+			set(bone, ANG(a, 0, b))
+		end
+		headBone("Beard1", "b1", 0.45, 0.45, 11, 0.35, -0.12, 0.6, 0.05 * jaw + max(0, -hp) * 0.25)
+		headBone("Beard2", "b2", 0.3, 0.9, 8.5, 0.24, -0.25, 0.7, max(0, -hp) * 0.2)
+		headBone("HairB", "hb", 0.55, 0.8, 8.8, 0.3, -0.5, 0.12)
+		if has.HatTip then -- the tip whips the other way: it stands up instead of hanging
+			local a, b = pend(m, "ht", dt, -ha.Z * 0.02 - drag * 0.9 + 0.012 * ha.Y, ha.X * 0.018 - m.hyr * 0.07, 9.5, 0.17)
+			set("HatTip", ANG(clamp(a, -0.7, 0.7), 0, clamp(b, -0.7, 0.7)))
+		end
+		if has.Hat then
+			local h = pend(m, "hat", dt, clamp(-ha.Y * 0.0016, 0, 0.12) + (T.hatHop or 0), 0, 16, 0.45)
+			set("Hat", CF(0, max(-0.03, h) - (T.hatTug or 0) * 0.35, 0) * ANG((T.hatTug or 0) * 1.1 - max(0, h) * 0.5, 0, max(0, h) * 0.8 * m.side))
+		end
+		hangBone("Satchel", "sat", hipP, hipR, 0.8, 8, 0.25, -0.5, 0.5, 0.05)
+		c.T, c.x, c.hips, c.chest, c.head, c.set, c.moving, c.running, c.speed, c.swirl, c.br, c.hv = T, x, hips, chest, head, set, moving, running, speed, swirl, br, hvv
+		if Pm.after then Pm.after(rig, s, c) end
+	end
+end
+-- keeps a held thing upright in the world: returns the Grip pose. tilt = CFrame rotation wanted in root space, swing (rad) optional
+function H.upright(handCF, gripOff, want) return (handCF * CF(gripOff)).Rotation:Inverse() * want end
+H.pend = pend
+return H

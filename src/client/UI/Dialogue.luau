@@ -96,7 +96,7 @@ local function show(d)
 		hint.Visible = false
 		if choices then
 			local bw, bh, gap = 760, 76, 16
-			local col = box(root, w - bw - 10, -((bh + gap) * #choices) - 52, bw, (bh + gap) * #choices, { name = "Choices", z = 7 })
+			local col = box(root, w - bw + 236, -((bh + gap) * #choices) - 52, bw, (bh + gap) * #choices, { name = "Choices", z = 7 })
 			col.Visible = false
 			local first
 			for i, ch in choices do
