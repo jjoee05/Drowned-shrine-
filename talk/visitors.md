@@ -3,7 +3,7 @@
 *Cast chat, 28 Dec. Jamie, 18:55: "There should still be random customers sometimes to make it interesting who do things and you might have to do things as well, for example a dark wizard who you have to duel, if you do that make it really good. I want you to surprise me with really cool realistic amazing things too."*
 
 **What makes one:** it starts with the *place* changing (light, water, sound), before anybody speaks. You have to do something back, all of you at once. Under two minutes. It can be lost, and losing leaves a story, never a dead end. The next day people talk about it.
-**How often:** from day 3, about one in five or six days, in the second half of the day, never two in three days, never the same one twice in a row (`server/Visitors.plan`).
+**How often (since 21:52, Jamie wants more):** small ones from day 2, the duel from day 3, about every second or third day, in the second half of the day, never two in three days, never the same one twice in a row (`server/Visitors.plan`).
 **To add one:** a file in `src/server/Visits/` with `run(q, visit)`, its name in `LIST`. The fight kit, the darkness, the lanterns and the wave of lamps are there to be used again.
 
 | | Who | What happens to the place | What you do | State |
@@ -16,3 +16,14 @@
 | 6 | **The wand that came home** | Something taps on the counter. It is one you sold, by itself, wet through, and it is frightened | Follow it into the trees, to whoever dropped it | idea |
 
 **Crake, for whoever draws him (inside):** tall, narrow, fifty-odd, dressed to be looked at in the dark: black wool, black gloves, one good button; a wide hat that hides his eyes until he bows. Nothing of him shines. Tidy, tired, very polite. Actor attribute `Who = "crake"`.
+
+## The small ones (built, 28 Dec 22:36): `src/server/Visits/small.luau`
+| Who | What you do |
+|---|---|
+| **Rafe**, eighteen, wants a practice duel | Fight him, teach him, or send him home |
+| **Granny**, who only wants to know whether it still works | Stand well back, or say no |
+| **The thief** | He has one off the counter and runs for the trees. Stop him |
+| **Wisps** | They come for the lantern. Swat them or lose the light |
+| **Bark wights** | Two of them, out of the wood, for the wands |
+| **A unicorn** | Stand still. It comes to the light and leaves something |
+| **A troll** | Wants to buy the lot, or jam |
