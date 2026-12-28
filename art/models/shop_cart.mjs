@@ -1,6 +1,7 @@
 // Day one: a tiny handcart, second-hand twice over. Origin = ground under its middle, front (customers) to -Z, counter top at y 2.62. Owner: inside (row SHOP).
 // cart_tiny: bed of odd planks, two spoked wheels that do not match, shafts and a prop leg to the shopkeeper's side, Gran's cloth, a patched awning on four thin poles.
 import {bx,rb,cy,one,wood,metal,rod,beam} from './_shop_lib.mjs';
+import {photo} from './_real.mjs';
 import {surf,twoSided,cb,put,J,shade,ball,tor,tube,rng,lerp,cl,sin,cos,PI,abs,exp,min,max} from './_props.mjs';
 export default k=>{const M=[],R=rng(41);
  const W=4.7,D=2.1,TOP=2.62,B0=1.32; // bed bottom
@@ -41,8 +42,8 @@ export default k=>{const M=[],R=rng(41);
   ir.push(mud(surf((u,v)=>{const a=v*2*PI,q=u*2*PI,ro=r+.0+.02*cos(q),x=.085*max(-1,min(1,1.5*sin(q)));return[x,cos(a)*ro,sin(a)*ro]},8,44),1));
   for(let i=0;i<n;i++){const a=(i+.5)/n*2*PI,l=r-.32,odd=sp&&i==3;sk.push(mud(put(put(shade(cy(.036,.056,l,8),()=>odd?1.35:R.r(.92,1.08)),0,.16+l/2,0),0,0,0,a,0,0)));if(odd)for(let j=0;j<6;j++)tw.push(put(put(tor(.058,.012,10,5),0,.5+j*.028,0,PI/2,0,0),0,0,0,a,0,0))}
   hub.push(put(k.lathe([[0,-.2],[.12,-.2],[.13,-.12],[.19,-.08],[.2,.08],[.14,.13],[.12,.24],[.08,.27],[0,.27]],18),0,0,0,0,0,-PI/2));ir.push(put(tor(.135,.014,18,6),.17,0,0,0,PI/2,0),put(tor(.2,.014,18,6),.0,0,0,0,PI/2,0),put(cy(.05,.05,.1,10),.3,0,0,0,0,PI/2));
-  M.push(one(k,name,2*r,[['felloe',J(fe),wood(paint)],['spokes',J(sk),wood(paint,{shadow:false})],['hub',J(hub),wood('#5b4029')],['tyre',J(ir),metal('#38332f')],...(tw.length?[['twine',J(tw),cloth('#b79c6b',{shadow:false})]]:[])]))};
- wheel('cart_wheel_a',1.2,12,false,'#7a2f2a');wheel('cart_wheel_b',1.2,10,true,'#6d5a3f');
+  M.push(one(k,name,2*r,[['felloe',photo(J(fe),'beam',3,{grain:'y'}),wood(paint)],['spokes',photo(J(sk),'beam',3,{grain:'y'}),wood(paint,{shadow:false})],['hub',photo(J(hub),'beam',3),wood('#a88e74')],['tyre',J(ir),metal('#38332f')],...(tw.length?[['twine',J(tw),cloth('#b79c6b',{shadow:false})]]:[])]))};
+ wheel('cart_wheel_a',1.2,12,false,'#b0605a');wheel('cart_wheel_b',1.2,10,true,'#c4ad8c');
  // ── the awning: old sailcloth in seven strips, sun-bleached, hanging between its two rails, with patches sewn on. Same origin as the cart
  { const L=W+.75,N=7,cr=[],gr=[],pt=[],st=[];const z0=-D/2-.95,z1=D/2+.28;
   const at=(u,v)=>{const x=(u-.5)*L,q=v;let z,y;const edge=.17; // v: 0 = the hanging front edge, .17 = front rail, 1 = back rail
@@ -66,7 +67,7 @@ export default k=>{const M=[],R=rng(41);
   const cuts=[];for(let i=0;i<11;i++)cuts.push(rb(R.r(.2,.5),.012,.018,.1+R.r(-.4,.4),2.185,.05+R.r(-.4,.4),0,R.r(0,3),0,.004));
   const hv=(x,z)=>exp(-((x-.1)**2+(z-.12)**2)/.1);
   const crack=[-.6,1.1,2.9].map((a,i)=>beam([cos(a)*.35,2.19,sin(a)*.35],[cos(a+.08)*rad(-a,2.2)*.98,2.15,sin(a+.08)*rad(-a,2.2)*.98],.03-.006*i,.05));
-  M.push(one(k,'cart_stump',2.2,[['bark',shade(bark,(x,y,z)=>{const a=Math.atan2(-z,x);return(.62+.5*abs(sin(a*19+1.3*sin(y*2.6+a*2))))*(1-.4*exp(-y/.3))}),{...wood('#5d4836')}],['face',shade(top,(x,y,z)=>{const r=Math.hypot(x,z);return(.8+.13*sin(r*46+sin(Math.atan2(z,x)*3))+.25*hv(x,z))*(r>.86?.72:1)*(1+.05*sin(Math.atan2(z,x)*24))}),wood('#b08d62')],['cuts',J(cuts,crack),wood('#4b3423',{shadow:false})]]))}
+  M.push(one(k,'cart_stump',2.2,[['bark',photo(shade(bark,(x,y,z)=>{const a=Math.atan2(-z,x);return(.62+.5*abs(sin(a*19+1.3*sin(y*2.6+a*2))))*(1-.4*exp(-y/.3))}),'oak',2.4,{grain:'y'}),{...wood('#d9cbb8')}],['face',photo(shade(top,(x,y,z)=>{const r=Math.hypot(x,z);return(.8+.13*sin(r*46+sin(Math.atan2(z,x)*3))+.25*hv(x,z))*(r>.86?.72:1)*(1+.05*sin(Math.atan2(z,x)*24))}),'beam',1.7),wood('#f0d3a4')],['cuts',J(cuts,crack),wood('#4b3423',{shadow:false})]]))}
  // ══ SHOP TWO: the bigger sister. Origin = ground under its middle, front to -Z, counter top at y 3.62 ══════════════════════════════════
  { const W=9.8,D=2.9,TOP=3.62,B0=1.55,dark=[],mid=[],pale=[],paint=[],gilt=[],iron=[],nail=[],poles=[],tw=[];
   const rub=(g,v=1)=>{const q=R.r(0,20);return shade(g,(x,y,z)=>v*(1+.07*sin(x*3.1+q)+.05*sin(y*9+q)+.04*sin(x*17+y*5))*(.78+.22*cl((y-B0)/.7)))};
@@ -91,13 +92,13 @@ export default k=>{const M=[],R=rng(41);
   for(const sz of[-1,1])dark.push(old(rb(10.6,.2,.16,0,8.62,sz*1.3,0,0,0,.04)));for(const x of[-5.1,-2.55,0,2.55,5.1]){const pts=[];for(let i=0;i<=8;i++){const[y,q]=arc(i/8);pts.push([x,y-.09,q])}poles.push(old(tube(pts,.055,20,7),R.r(.9,1.1)))}
   for(const sx of[-1,1])for(let i=0;i<4;i++)tw.push(put(tor(.13,.015,12,5),sx*4.75,8.5+i*.035,-1.3,PI/2,0,0));
   for(const x of[-W/2+.4,W/2-.4]){iron.push(rb(.15,2,.03,x,B0+1,-D/2-.03,0,0,0,.01));for(const y of[.2,1,1.8])nail.push(put(ball(.055,.055,.035,8,5),x,B0+y,-D/2-.055))}
-  M.push(one(k,'cart_big',10.2,[['dark',J(dark),wood('#553923')],['mid',J(mid),wood('#7d5c3d')],['pale',J(pale),wood('#a17c52')],['paint',J(paint),wood('#38584a')],['gilt',J(gilt),{...metal('#b08a45'),shadow:false}],['posts',J(poles),wood('#84643f')],['iron',J(iron),{...metal('#3a3531'),shadow:false}],['nails',J(nail),{...metal('#4a433c'),shadow:false}],['twine',J(tw),cloth('#b79c6b',{shadow:false})]]));
+  M.push(one(k,'cart_big',10.2,[['dark',photo(J(dark),'beam',4.5),wood('#8f7862')],['mid',photo(J(mid),'beam',4.5,{shift:.31}),wood('#c2a688')],['pale',photo(J(pale),'beam',4.5,{shift:.57}),wood('#ead4b4')],['paint',photo(J(paint),'board',5),wood('#5f8f7c')],['gilt',J(gilt),{...metal('#b08a45'),shadow:false}],['posts',photo(J(poles),'beam',4,{grain:'y'}),wood('#cdb293')],['iron',J(iron),{...metal('#3a3531'),shadow:false}],['nails',J(nail),{...metal('#4a433c'),shadow:false}],['twine',J(tw),cloth('#b79c6b',{shadow:false})]]));
   // its canopy: bowed over the ribs, sagging between them; a valance in tongues with a worn braid
   const L=11.3,N=11,ox=[],cr=[],br=[],st=[];
   const cat=(u,v)=>{const x=(u-.5)*L,E=.16;if(v<E){const t=v/E,q=abs(sin(u*N*PI)),h=(.52+.36*Math.sqrt(q));const[y0,z0]=arc(0);return[x,y0-h*(1-t),z0-.05*(1-t)+.07*sin(x*2.9)*(1-t)]}const t=(v-E)/(1-E),[y,z2]=arc(t),sg=abs(((x+5.1)/2.55%1+1)%1-.5)*2;return[x,y+.02-.13*(1-sg*sg)*sin(PI*cl(t))-.02*sin(x*9),z2]};
   for(let i=0;i<N;i++){const q=R.r(0,9),v0=R.r(.9,1.06);const g=shade(up2(surf((u,v)=>cat((i+u)/N,v),8,26)),(x,y,z2)=>v0*(1+.05*sin(x*5+z2*3+q)+.04*sin(z2*12+q))*(1+.14*exp(-((z2)**2)/2)));(i%2?cr:ox).push(g);if(i)for(let j=0;j<34;j++){const p=cat(i/N,.02+j/34*.96);st.push(put(bx(.05,.008,.022),p[0],p[1]+.012,p[2],0,R.r(-.4,.4),0))}}
   for(let i=0;i<110;i++){const p=cat((i+.5)/110,.006);br.push(put(ball(.055,.03,.02,5,3),p[0],p[1],p[2]-.02,0,0,i%2?.5:-.5))}
-  M.push(one(k,'cart_canopy',10.2,[['ox',J(ox),cloth('#66252a')],['cream',J(cr),cloth('#c8b68d')],['braid',J(br),cloth('#a98a4a',{shadow:false})],['stitches',J(st),cloth('#ddcda4',{shadow:false})]]))}
+  M.push(one(k,'cart_canopy',10.2,[['ox',photo(J(ox),'canvas',2.4),cloth('#a43a3c')],['cream',photo(J(cr),'canvas',2.4,{shift:.4}),cloth('#fff2d6')],['braid',J(br),cloth('#a98a4a',{shadow:false})],['stitches',J(st),cloth('#ddcda4',{shadow:false})]]))}
  // ── a pavement board: two slates in chewed frames, chained so that they cannot slide apart. Front to -Z
  { const f=[],sl=[],ch=[];for(const s of[-1,1]){const T1=g=>put(g,0,0,s*.62,s*.19,0,0);for(const x of[-1,1])f.push(T1(old(rb(.2,3.4,.12,x*1.05,1.7,0,0,0,0,.03),R.r(.9,1.1),.3)));for(const y of[.55,3.25])f.push(T1(old(rb(2.2,.22,.13,0,y,0,0,0,0,.03),R.r(.9,1.1),.2)));sl.push(T1(shade(put(cb(1.95,2.6,.05,.006),0,1.9,0),(x,y)=>1+.12*sin(x*3+y*2)+.08*sin(y*7-x*4))))}for(let i=0;i<9;i++)ch.push(put(tor(.045,.012,8,4),1.05,.95-.1*sin(i/8*PI),-.42+i*.105,0,i%2?PI/2:0,0));
   M.push(one(k,'cart_board',3.4,[['frame',J(f),wood('#6a4b30')],['slate',J(sl),{color:'#25292a',mat:'Slate',shape:'Block'}],['chain',J(ch),{...metal('#4a433c'),shadow:false}]]))}

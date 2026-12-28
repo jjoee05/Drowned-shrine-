@@ -582,7 +582,7 @@ end
 function Game.tour(p: Player, to: any)
 	if not owner(p) then return end
 	-- rung 1 of the journey, not in the game's own run yet: the owner is set down on the forest road (world/Area_road) and brought back by any other choice
-	local roads = { road = "Area_road", road2 = "Area_road2" }
+	local roads = { road = "Area_road", road2 = "Area_road2", road3 = "Area_road3" }
 	local info = Players.info(p)
 	local was = info and (info :: any).where
 	if type(to) == "string" and roads[to] then
@@ -593,7 +593,7 @@ function Game.tour(p: Player, to: any)
 		for _, other in roads do if other ~= map then Maps.unload(other) end end
 		return
 	end
-	if was == "Area_road" or was == "Area_road2" then
+	if was == "Area_road" or was == "Area_road2" or was == "Area_road3" then
 		Players.teleport(p, Cast.spot("SpawnShop1"), Cast.shop())
 		task.delay(2, function() for _, m in roads do Maps.unload(m) end end)
 	end
