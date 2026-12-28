@@ -48,6 +48,7 @@ local function run(o)
 	end
 	local view = W.require("src/client/UI/BenchCarve")
 	W.mods["src/client/UI/CarveView"] = if o.pattern or o.stage then function(a, q, k) q.pattern, q.stage = o.pattern, o.stage return view(a, q, k) end else view
+	W.mods["src/client/UI/ShaveView"] = W.mods["src/client/UI/CarveView"] -- the new carving (away_shave) keeps this one as its fallback
 	W.mods["src/client/UI/BenchCarve"] = W.mods["src/client/UI/CarveView"] -- the panel asks for it by its own name since the demo branch
 	W.spawn(function()
 		W.UI = scenes.boot(W, { phase = "Dawn", players = { ["1"] = { name = "Jo", coat = 1, ready = false, hp = 100, maxHp = 100, where = "Shop" } }, upgrades = {} })

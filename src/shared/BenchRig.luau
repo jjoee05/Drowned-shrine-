@@ -12,6 +12,7 @@
 --   rig.finish                         seconds since the cut ended (nil while carving): the chisel lifts, the lathe runs down. rig.snapped = x if it is kindling
 --   rig.out                            { push = is the foot pushing, k = 0..1 how far down, beat = true on the frame a push starts, peel = seconds this shaving has been growing or nil }
 --   rig:restore()                      everything as it was built
+-- o.shave = true: the new carving (UI/ShaveSim, which has sim.cut and sim.want). Always on the horse, the whole wand in the picture, the wood lies still and the knife travels: drawn towards the handle it cuts.
 local V3, CF, A, C3 = Vector3.new, CFrame.new, CFrame.Angles, Color3.new
 local sin, cos, rad, pi, min, max, clamp, floor = math.sin, math.cos, math.rad, math.pi, math.min, math.max, math.clamp, math.floor
 local N, R0, LW, X0 = 64, 0.2, 3.2, 1.4 -- slices, stock radius, wand length and where the handle starts, in studs before scaling (world/Bench.luau)
@@ -51,7 +52,8 @@ function Rig.bind(map, o)
 		return t
 	end
 	self.axis = find("Blank"):GetAttribute("Pivot")
-	self.horse = o.step ~= nil and o.step < 3
+	self.shave = o.shave == true
+	self.horse = self.shave or o.step ~= nil and o.step < 3
 	self.tool, self.treadle, self.rest = grab("Tool", find("Tool"):GetAttribute("Now")), grab("Treadle"), grab("Rest")
 	self:dress(o.step, find, grab, keep)
 	self.down, self.tie = self.treadle.g:GetAttribute("Down"), self.treadle.g:GetAttribute("Tie")
@@ -149,8 +151,21 @@ function Rig:dress(step, find, grab, keep)
 	if lamp and lamp:IsA("BasePart") then lamp.CFrame = CF((self.home * CF(1.0 * S, 1.5 * S, -2.3 * S)).Position) end
 	self:slide(0)
 end
+local STILL = 0.56 -- where the wood lies when it is the knife that moves
 function Rig:slide(x) -- lathe space → the horse, with the cut at CarveSim x lying at the spot
+	if self.shave then x = STILL end
 	if self.home then self.M = self.home * CF((x * LW - X0) * self.S, 0, 0) * self.axis:Inverse() end
+end
+function Rig:sample() -- where a finished wand of the same pattern lies to be looked at: on the seat, under the work. → CFrame of a wand model (handle at the origin, tip towards -Z), its scale
+	local S = self.S
+	local a, b = self.M * self:at(0), self.M * self:at(1)
+	local way = (b - a).Unit
+	local flat = V3(way.X, 0, way.Z).Unit
+	local near = flat:Cross(V3(0, 1, 0)) -- towards the eye or away from it, whichever side the eye is on
+	local eye = self:camera({ x = 0.5 }, 1.78).Position
+	if near:Dot(eye - a) < 0 then near = -near end
+	local at = a:Lerp(b, 0.3) + V3(0, -0.665 * S, 0) + near * 0.1 * S
+	return CFrame.lookAt(at, at + flat + near * 0.1), 0.66 * S
 end
 function Rig:clone(name)
 	local src = self.spawn:FindFirstChild("Prop_bench_" .. name, true)
@@ -197,6 +212,11 @@ function Rig:eye(sim, aspect)
 	local rot = CFrame.fromEulerAnglesYXZ(-PITCH, pi + YAW, 0)
 	local look = self:at(x) - V3(wide * 0.2 * S, 0, 0) + rot.UpVector * (-0.07 * S)
 	local d, f = DIST, FOV
+	if self.shave then
+		look = self:at(0.53 + (x - 0.5) * 0.08) - V3(0, 0.1 * S, 0)
+		d = DIST + 1.3 * max(1, 1.62 / aspect)
+		return rot + look - rot.LookVector * d * S, f + 4
+	end
 	if self.wide then look, d = look:Lerp(self:at(0.5), self.wide), d + 1.5 * max(1, 1.6 / aspect) * self.wide end -- while the outline is chalked: the whole blank
 	if self.finish then
 		local k = smooth(self.finish / 1.1)
@@ -341,6 +361,16 @@ function Rig:draw(sim, dt, move)
 		ang = -((self.turned or 0) + go) * 2 * pi / 5
 		self.grip = if b < PUSH then smooth((PUSH - b) / 0.08) * smooth(b / 0.05) else 0 -- 1 = biting
 		if sim.t == 0 then self.grip = 1 elseif self.finish then self.grip = 0 end
+		if self.shave then -- the player's own pulls, not a foot keeping time
+			b = 0.3
+			self.turn = (self.turn or 0) + (sim.turns - (self.turn or 0)) * min(1, dt * 9)
+			ang = -self.turn * 2 * pi / 5 - (if self.finish then self.finish * 0.7 else 0)
+			local bite = if sim.pulling then 1 else 0
+			self.held = (self.held or 0) + (bite - (self.held or 0)) * min(1, dt * 16)
+			self.grip = self.held
+			out.beat, out.push = sim.pulling and not self.was, sim.pulling
+			self.was = sim.pulling
+		end
 	end
 	if self.finish then -- it comes to rest with the worst slip looking at you
 		local a = nil
@@ -386,7 +416,8 @@ function Rig:draw(sim, dt, move)
 	end
 	if self.stock then for i, t in self.stock do self:place(t, lay(1) * CF(-((N + i - 0.5) / N * LW - X0) * S, 0, 0)) end
 	else for _, t in self.ends do self:place(t, lay(if t.left then 0 else 1)) end end
-	if here <= N and not self.finish then
+	if self.shave then for i = 1, N do self.cuts[i] = sim.cut[i] end
+	elseif here <= N and not self.finish then
 		local off = if sim.trick.sway then sim.trick.sway * sin(sim.t * 1.9 + x * 7 + sim.phase) else 0
 		for i = max(1, here - 2), here do self.cuts[i] = if i == here then max(0.06, sim.edge - off) else self.cuts[i] or max(0.06, sim.edge - off) end
 	elseif self.finish then for i = 1, N do self.cuts[i] = self.cuts[i] or (i <= here and self.cuts[i - 1]) or nil end end
@@ -413,8 +444,16 @@ function Rig:draw(sim, dt, move)
 		for _, e in ipairs(s[look]) do
 			if look == "Cut" then
 				local a, d = self.cuts[i - 1] or c, self.cuts[i + 1] or c
-				local w = if i >= here - 1 and not self.finish then c else c * 0.6 + (a + d) * 0.2 -- the gouge's next pass takes the edge off a step
+				local w = if self.shave then c * 0.34 + (a + d) * 0.23 + ((self.cuts[i - 2] or a) + (self.cuts[i + 2] or d)) * 0.1 elseif i >= here - 1 and not self.finish then c else c * 0.6 + (a + d) * 0.2 -- the gouge's next pass takes the edge off a step
 				e.p.Size = V3(e.size.X, e.size.Y * w, e.size.Z * w)
+				if self.shave then -- rough wood is dull and dark; where the wand is reached the grain shows clean
+					local left = clamp((c - sim.want[i]) / 0.3, 0, 1)
+					local k = floor((1.16 - 0.4 * left + 0.035 * sin(i * 2.7)) * 40 + 0.5) / 40
+					if s.k ~= k then
+						s.k = k
+						e.p.Color = shade(self.color, k)
+					end
+				end
 			end
 			self:put(e.p, cf * e.rel)
 		end
@@ -461,10 +500,11 @@ function Rig:draw(sim, dt, move)
 	local zed = (V3(0, 1, 0) - d * d.Y).Unit
 	if self.horse then
 		-- the knife lies across the wood, its edge towards the tip, handle in the near hand. It rocks through each stroke and lifts a hair while the wood is turned
-		local lift = (1 - self.grip) * 0.03 * S
-		local fwd = V3(-1, -0.22 - 0.1 * sin(b / PUSH * pi), 0).Unit
+		local lift = (1 - self.grip) * (if self.shave then 0.11 else 0.03) * S
+		local way = if self.shave then 1 else -1 -- drawn to the maker, or pushed away
+		local fwd = V3(way, -0.22 - 0.1 * sin(b / PUSH * pi), 0).Unit
 		local along = (V3(0.12, 0.34, 0.93) - fwd * V3(0.12, 0.34, 0.93):Dot(fwd)).Unit
-		self:place(self.knife, CFrame.fromMatrix(tip + UP * lift + V3(0.07 * S, 0.012 * S, 0) - along * 0.12 * S, along, (-fwd):Cross(along), -fwd))
+		self:place(self.knife, CFrame.fromMatrix(tip + UP * lift + V3(-way * 0.07 * S, 0.012 * S, 0) - along * 0.12 * S, along, (-fwd):Cross(along), -fwd))
 		d = V3(0.55, 0.62, -0.55).Unit
 		zed = (V3(0, 1, 0) - d * d.Y).Unit
 	else self:place(self.tool, CFrame.fromMatrix(tip + zed * (HOLLOW * S), d:Cross(zed), d, zed)) end
@@ -476,7 +516,7 @@ function Rig:draw(sim, dt, move)
 		local good = (sim.q or 0) > 0.9
 		self.live = self:peel(if sim:isPaper(x) then "shaving_b" elseif good then (if self.rnd:NextNumber() < 0.6 then "shaving_c" else "shaving_a") else "shaving_b")
 		if sim:isPaper(x) then for _, e in ipairs(self.live.t) do e.p.Color = C3(0.93, 0.9, 0.83) end end
-	elseif c and (not cutting or c.life > (if (sim.q or 0) > 0.9 then 1.2 else 0.28)) then
+	elseif c and (not cutting or c.life > (if self.shave then 9 elseif (sim.q or 0) > 0.9 then 1.2 else 0.28)) then
 		c.on = false
 		local m = self.M or CF() -- from here on it belongs to the world, not to the wood
 		c.pos, c.vel = m * c.cf.Position, m.Rotation * (V3((c.r - 0.5) * 1.6, 1.0 + c.r, -1.3 - c.r) * S)

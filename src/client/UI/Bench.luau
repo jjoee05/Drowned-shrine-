@@ -9,7 +9,7 @@ local Beats = require("./CraftBeats")
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Chain, Link = require(Shared.CraftChain), require(Shared.CraftLink)
 local C, F, box, text = Theme.C, Theme.F, Theme.box, Theme.text
-local views = { carve = require("./BenchCarve"), core = require("./CoreView"), bind = require("./ForgeBind"), flick = require("./FlickView") }
+local views = { carve = require("./ShaveView"), core = require("./CoreView"), bind = require("./ForgeBind"), flick = require("./FlickView") }
 local order = { "carve", "core", "bind", "flick" }
 local titles = { carve = "Carve", core = "Core", bind = "Bind", flick = "Flick" }
 local taught = {} -- per visit

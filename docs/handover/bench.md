@@ -1,4 +1,12 @@
 # Handover: the carving bench — branch wandshop-bench (updated 28 Dec 06:00 UTC)
+## 28 Dec 19:00: the new carving (newest; NOT live, the account is still blocked: one try at 18:29, everything 403)
+- Jamie, 18:24: "clear, publish, add everything then upgrade and upgrade and carry on". Taken as his yes to `docs/drafts/MAKING.md`, carving first.
+- `src/client/UI/ShaveSim` (rules, pure), `src/client/UI/ShaveView` (panel), `Shared/BenchRig` with `o.shave` (the wood lies still, the knife travels, the wand of the pattern lies on the seat as a sample). `UI/Bench` now opens ShaveView; BenchCarve and CarveView stay as fallbacks.
+- One stick: left or down draws the knife and cuts, right carries it back. Finger: stroke towards the handle. No line, meter, strain or clock. Slowly over knots or it tears. It ends by itself when the wood is right and the hand rests, or on Confirm.
+- Test hands: careful 0.96 in 15 s, somebody who only pulls 0.82, a thumb 0.80, never stopping 0.01, jiggling 0.15. Test `away_shave`; picture `TIER=1 tools/bench_pose.sh out.jpg shave,9`.
+- `V.result().shape` = the 64 radii. NEXT: 1. that shape becomes the wand in the hand, on the counter and in the save. 2. the core, then the flick, as in MAKING. 3. publish when the account is really clear: `wandshop-live` already holds f7fb216, so the next good deploy sends the lane.
+- `home_boot`: all good for the first time (inside's and the old PM's merges).
+
 ## 28 Dec 17:20: the lane at dusk (newest; NOT live: all uploads are stopped until Jamie has read Roblox's notice)
 - Jamie, 16:47, with phone screenshots of version 15 (`shots/live/` on the talk branch): "absolutely terrible"; wants dusk, street lamps lighting everything, real objects in the puddles, every surface like a real street.
 - MIRROR: `client/LaneMirror` + `world/lib/lane_road` + `lane_shore_a..c`. Eight puddles are holes in the road; the street, the cart and their lamps are cloned upside down under it on the player's machine. Phone 900 parts and 7 lamps, console 2,600 and 15. No people in it yet. Until it is built a dark bed closes the holes. Test `away_lanemirror`; picture `tools/bench_lane.sh`.

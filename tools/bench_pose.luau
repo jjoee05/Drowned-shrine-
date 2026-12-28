@@ -8,6 +8,35 @@ return function(Kit)
 	local src = luau.load(fs.readFile("src/shared/BenchRig.luau"), { debugName = "BenchRig", environment = { CFrame = R.CFrame, Vector3 = R.Vector3, Color3 = R.Color3, Enum = R.Enum, Instance = R.Instance } })()
 	local Carve, Items = require("../src/client/UI/CarveSim"), require("../src/shared/Items")
 	local q = string.split(env.POSE or "oak,0.5", ",")
+	if q[1] == "shave" then -- "shave,14": the new carving, 14 seconds in, by a careful hand. "shave,99": done
+		local Sim, Carve = require("../src/client/UI/ShaveSim"), require("../src/client/UI/CarveSim")
+		local wood = env.WOOD or "ash"
+		local folder, n = R.Instance.new("Folder"), 3
+		folder.Parent = m
+		local rig = src.bind(m, { folder = folder, color = Kit.hex(Items.materials[wood].color), step = tonumber(env.TIER), shave = true, random = { NextNumber = function() n = (n * 48271) % 2147483647 return n / 2147483647 end } })
+		local s = Sim.new({ wood = wood, tier = 2, seed = 4, profile = Carve.profile(require("../src/shared/WandOutline")[env.WAND or "wand_f_fine"], 4) })
+		local back, goal = true, 0.97
+		while s.t < tonumber(q[2]) and not s.done do
+			if s.x >= goal - 0.02 then back = false elseif s.x < 0.03 then
+				back, goal = true, 0
+				for i = 64, 1, -1 do if s.cut[i] - s.want[i] > 0.06 then goal = math.min(0.97, i / 64 + 0.05) break end end
+			end
+			s:step(1 / 60, { move = if s.ready then 0 elseif back then 1 elseif s.near > 0.1 then -0.55 else -1 })
+			rig:draw(s, 1 / 60, function(ps, cfs) for i, p in ps do p.CFrame = cfs[i] end end)
+		end
+		if s.done then for i = 1, 70 do rig.finish = i / 60 rig:draw(s, 1 / 60, function(ps, cfs) for j, p in ps do p.CFrame = cfs[j] end end) end end
+		print("shave", s.t, s.pulls, s:score())
+		do
+			local at, k = rig:sample()
+			local kit = Kit.new("Sample", 1)
+			kit:prop(env.WAND or "wand_f_fine", at, nil, k)
+			for _, c in kit.model:GetChildren() do c.Parent = m end
+		end
+		local cf, fov = rig:camera(s, tonumber(env.ASPECT) or 16 / 9)
+		local t = cf.Position + cf.LookVector * 10
+		fs.writeFile("build/bench_pose.txt", string.format("%.3f %.3f,%.3f,%.3f %.3f,%.3f,%.3f", fov, cf.X, cf.Y, cf.Z, t.X, t.Y, t.Z))
+		return m
+	end
 	if q[1] == "split" then -- "split,3": the morning log after three good blows; "split,0" the axe hanging; "split,9" the lengths on the stump
 		local Sim = require("../src/shared/SplitSim")
 		local rs = luau.load(fs.readFile("src/shared/SplitRig.luau"), { debugName = "SplitRig", environment = { CFrame = R.CFrame, Vector3 = R.Vector3, Color3 = R.Color3, Enum = R.Enum, Instance = R.Instance } })()
