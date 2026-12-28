@@ -4,6 +4,7 @@ local Shared = game:GetService("ReplicatedStorage").Shared
 local Net = require(Shared.Net)
 local Actor = require(Shared.Actor)
 local Items = require(Shared.Items)
+local ForgeMark = require(Shared.ForgeMark) -- the burnt rune shows on the wands on the counter (furnace, 28 Dec)
 local Growth = require(Shared.ShopGrowth)
 local Balance = require(Shared.Balance)
 local WandMath = require(Shared.WandMath)
@@ -118,7 +119,7 @@ local function showStock()
 		end
 		if w and not shown[i] then
 			local cf = Maps.marker("Stock" .. i, Cast.shop())
-			if cf then shown[i] = { id = w.id, part = Actor.spawn(Items.wandModel(w), cf, { Look = { groups = {}, colors = {}, scale = 1 }, WandId = w.id }, nil, "StockWand") } end
+			if cf then shown[i] = { id = w.id, part = Actor.spawn(Items.wandModel(w), cf, { Look = { groups = {}, colors = {}, scale = 1, mark = ForgeMark.look(w) }, WandId = w.id }, nil, "StockWand") } end
 		end
 	end
 end

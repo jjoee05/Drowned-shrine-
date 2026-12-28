@@ -45,7 +45,7 @@ return function(Kit)
 	kit:prop("lantern_hand", CF(-5.8, 0, -2.2)) kit:light(CF(-5.8, 1.4, -2.5), { brightness = 0.7, range = 12 })
 	-- hand bell on the umbrella pole
 	kit:box(CF(2.75, 5.3, -5.8) * A(0, 0, 0), V(0.1, 0.1, 1.2), "Metal", C.iron, NC) kit:prop("counter_bell", CF(3, 4.8, -6.4), nil, 1.1)
-	kit:prop("newspaper_stack", CF0(-8, 0.2, -1.6), nil, 0.7) kit:prop("cat", CF(9.4, 0, -2.4) * A(0, 30, 0)) kit:prop("broom", CF(12, 0, -1.4) * A(12, 0, 0))
+	kit:prop("newspaper_stack", CF0(-8, 0.2, -1.6), nil, 0.7) kit:prop("cat_sit", CF(9.4, 0, -2.4) * A(0, 30, 0)) kit:prop("broom", CF(12, 0, -1.4) * A(12, 0, 0))
 	P.place(kit, "Shop1")
 	return kit.model
 end
