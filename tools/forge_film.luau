@@ -42,7 +42,7 @@ if name == "play" then
 	local stage0 = T.stage
 	T.stage = function(c, ...) if c.Size.X.Offset == 0 then c.Size = R.UDim2.fromOffset(1920, 1080) end return stage0(c, ...) end -- Bench hands over a frame sized by scale (reported 28 Dec): without this the stage has scale 0
 	local FV = {}
-	function FV.show(_, _, o) begin(o) return true end
+	function FV.show(_, _, o) if process.args[7] == "again" then o.eager, o.brisk, o.gulps = true, true, 2 end begin(o) return true end
 	function FV.hide() end
 	function FV.pump(k) return show:pump(k) end
 	function FV.brand(p) show:brand(p) end

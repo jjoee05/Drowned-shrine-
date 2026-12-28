@@ -14,12 +14,12 @@ export default k=>{const out=[];const R=rng(977);
    fl[i%2].push(tone(L.fix(ok(g.toNonIndexed())),(x,y,z)=>v*lerp(.55,1.05,fbm(x*3+sd,z*3,4))*lerp(1,.07,burn(x,z))*lerp(.35,1,ss(-.06,-.02,y))*lerp(.3,1,ss(0,.03,crack(x,z)))))}
   {const at=L.probe(ok(L.merge(...fl)),'y'),dk=L.scars(at,'y',.004),lt=L.scars(at,'y',.003);for(let j=0;j<18;j++)dk.crack(R.r(-5.5,5.5),R.r(-3.6,-.9),R.r(0,TAU),R.r(.35,1.3),R.r(.004,.009),j+50,11);
    for(let j=0;j<90;j++)dk.chip(R.r(-5.5,5.5),R.r(-3.6,-.9),R.r(.006,.02),j);for(let j=0;j<70;j++)lt.chip(R.r(-5.5,5.5),R.r(-3.6,-.9),R.r(.01,.03),j+9);
-   m.piece('scars','Root',dk.geo(),{color:'#1c1614',mat:'SmoothPlastic',shape:'Block',shadow:false,ao:false});m.piece('spalls','Root',lt.geo(),{color:'#7f7469',mat:'Slate',shape:'Block',shadow:false,ao:false})}
+   m.piece('scars','Root',dk.geo(),{color:'#1c1614',mat:'SmoothPlastic',shape:'Block',shadow:false,ao:false});m.piece('spalls','Root',lt.geo(),{color:'#5f564e',mat:'Slate',shape:'Block',shadow:false,ao:false})}
   fl.forEach((f,j)=>m.piece('flags'+j,'Root',ok(L.merge(f)),{color:['#83776a','#6f675f'][j],mat:'Slate',shape:'Block',ao:false,shadow:false}));
   m.piece('joints','Root',put(block(15.6,.1,6,[1,1,1],.01),0,-.17,-.7),{color:'#241f1c',mat:'Slate',shape:'Block',shadow:false});
   // swept-up nothing: clinker, brick crumbs, flakes of scale, a bent nail
   const bits=[];for(let j=0;j<44;j++){const a=R.r(0,TAU),q=R.r(.2,1)**1.5*2.2,x=cos(a)*q*1.1+.2,z=-1.75+sin(a)*q*.55;if(z>-1.15&&abs(x)<1.6)continue;const r=R.r(.012,.05)*(q<1?1.2:.8);bits.push(tone(put(chunk(r,j+400,r>.04?1:0,{flat:.65}),x,r*.35-.02,z,0,R.r(0,6),0),()=>R.r(.25,.9)))}
-  m.piece('bits','Root',J(bits),{color:'#7a6e66',mat:'Slate',shape:'Ball',shadow:false,ao:false});
+  m.piece('bits','Root',J(bits),{color:'#4a423c',mat:'Slate',shape:'Ball',shadow:false,ao:false});
   m.piece('beam','Root',tone(block(15.6,.34,.3,[50,5,2],.035,{fn:(x,y,z)=>[x,y+.02*sin(x*1.3)+.018*fbm(x*1.2,z*8,2),z+.02*sin(x*2.1)-.012*L.figure(.3+y,x*.6,z,{f:14})]}),(x,y,z)=>lerp(1,.45,L.figure(z*1.2+.4,x*.7,y,{f:15,wob:1.6}))*lerp(.7,1.05,fbm(x*3,y*9+z*9,3))).translate(0,-.17,-3.88),{color:'#5b3d29',mat:'Wood',shape:'Block',ao:false});
   out.push(diet(m,{e:.028,cw:.055},{beam:{e:.015,cw:.06},scars:false,spalls:false,bits:{e:.015}}))}
  {// ---- wall: coursed rubble, darker as it climbs to where the smoke goes

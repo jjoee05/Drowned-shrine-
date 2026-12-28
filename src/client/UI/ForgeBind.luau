@@ -138,7 +138,7 @@ return function(area, p, kit)
 				kit.motes:burst("spark", OX + e.x * S, OY + e.y * S, 14, { color = hot(0.95) })
 				Theme.sound("perfect", { pitch = 0.85 + math.min(e.n, 9) * 0.07, vol = 0.8 })
 				kit.rumble(0.1, 0.35, 0.08)
-				if e.n >= 2 then kit.praise(if e.n >= 5 then "Beautifully turned" else "Neat corner", e.n, OX - 40, 10) end
+				if e.n >= 2 then kit.praise(if e.n >= 5 then "Beautifully turned" else "Neat corner", e.n, OX - 470, 40) end
 			else Theme.sound("knot", { vol = 0.4 }) end
 		elseif e.kind == "caught" then
 			kit.shout("The fuse has you. Go!", C.inkRed)

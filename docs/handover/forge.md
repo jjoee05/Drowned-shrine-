@@ -11,8 +11,8 @@
 ## Half-done
 - Touch tracing at the furnace is only tested as far as pumping.
 ## Next three steps
-1. First two seconds are too dark; the iron hides the rune while it brands; stage is a little over 90,000 triangles with the melting models.
-2. The repeat visit (short show) has a test but nobody has watched it on film.
-3. Then the next free job in talk/pm.md.
+1. Touch tracing on film.
+2. Q5 on branch `wandshop-core`: model the six cores (feather, whisker, hair, scale, ember, heartstring). Models only: nothing is wired until the lead says Jamie has approved the crafting draft.
+3. Stage is a little over 90,000 triangles with the melting models: trim if a phone struggles.
 ## Known bugs and debts
 - Nothing here has run in Roblox: light, Neon, particles, sounds and frame rate need checking there.

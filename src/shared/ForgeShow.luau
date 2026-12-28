@@ -26,6 +26,7 @@ Show.VIEWS = {
 	spit = { from = { 0.7, 1.35, -6.7 }, to = { 0.3, 1.25, -1.5 }, fov = 46 },
 	brand = { from = { 0.72, 1.55, -5.35 }, to = { 0.8, 0.42, -2.6 }, fov = 32 },
 	trace = { from = { 0.2, 1.75, -5.7 }, to = { 0.16, 0.36, -2.6 }, fov = 34 },
+	award = { from = { 0.86, 1.02, -4.2 }, to = { 0.93, -0.03, -2.98 }, fov = 30 }, -- as mark, but the wand rides high: the bench lays its score card on the middle of the picture
 	mark = { from = { 0.86, 1.12, -4.15 }, to = { 0.93, 0.2, -2.93 }, fov = 28 },
 }
 -- what the particles are. Sizes and speeds in wand units; the client makes ParticleEmitters of these, the film tool draws them
@@ -74,7 +75,7 @@ function Show.new(stage, o)
 	self.st, self.S, self.o = stage, stage.S, o
 	self.metal = o.metal ~= false
 	self.t, self.at, self.act = 0, 0, "arrive"
-	self.fire = 0.3 -- the coals: 0 dead, .35 banked, 1 roaring
+	self.fire = 0.62 -- the coals: 0 dead, .35 banked, 1 roaring
 	self.ironT, self.metalT, self.melt = 0, 0, 0
 	self.lastPump, self.pumps, self.hammer, self.sulk = -9, 0, 0, 0
 	self.puffT, self.brandP, self.brandWant, self.fill = 9, 0, 0, 0
@@ -412,13 +413,13 @@ function ACT.brand(self, t, dt)
 	self.pressing = p >= 0.14 and p < 0.88
 	if self.pressing then
 		self.markT = 1
-		self.ironT = max(0.6, self.ironT - dt * 0.14)
+		self.ironT = max(0.8, self.ironT - dt * 0.07)
 	end
 	if was < 0.86 and p >= 0.86 then
 		self:sound("brand_off", 0.7, 1)
 		self:fx("brandsmoke", self:markWorld(), 16)
 	end
-	if was < 0.9 and p >= 0.9 then self:view("mark", 0.8) end
+	if was < 0.9 and p >= 0.9 then self:view(if self.o.trace then "award" else "mark", 0.8) end
 	if p >= 1 then
 		self.pressing = false
 		self:go(if self.metal then "pour" else "cool")
