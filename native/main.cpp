@@ -40,7 +40,7 @@ struct App : implements<App, IFrameworkViewSource, IFrameworkView> {
     auto dx = dev.as<IDXGIDevice>(); com_ptr<IDXGIAdapter> ad; check_hresult(dx->GetAdapter(ad.put())); DXGI_ADAPTER_DESC ds; ad->GetDesc(&ds); wchar_t b[200]; swprintf_s(b, L"%.60s  level %x", ds.Description, (int)got); gpu = b;
     com_ptr<IDXGIFactory2> fac; check_hresult(ad->GetParent(IID_PPV_ARGS(fac.put())));
     DXGI_SWAP_CHAIN_DESC1 sd{}; sd.Width = W; sd.Height = H; sd.Format = DXGI_FORMAT_B8G8R8A8_UNORM; sd.SampleDesc.Count = 1; sd.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT; sd.BufferCount = 2; sd.SwapEffect = DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL; sd.Scaling = DXGI_SCALING_STRETCH;
-    check_hresult(fac->CreateSwapChainForCoreWindow(dev.get(), get_unknown(w), &sd, nullptr, chain.put())); check_hresult(chain->GetBuffer(0, IID_PPV_ARGS(back.put())));
+    check_hresult(fac->CreateSwapChainForCoreWindow(dev.get(), winrt::get_unknown(w), &sd, nullptr, chain.put())); check_hresult(chain->GetBuffer(0, IID_PPV_ARGS(back.put())));
     D3D11_TEXTURE2D_DESC td{}; td.Width = W; td.Height = H; td.MipLevels = td.ArraySize = 1; td.SampleDesc.Count = 4; td.Format = DXGI_FORMAT_B8G8R8A8_UNORM; td.BindFlags = D3D11_BIND_RENDER_TARGET; check_hresult(dev->CreateTexture2D(&td, nullptr, color.put())); td.Format = DXGI_FORMAT_D32_FLOAT; td.BindFlags = D3D11_BIND_DEPTH_STENCIL; check_hresult(dev->CreateTexture2D(&td, nullptr, depth.put()));
     check_hresult(dev->CreateRenderTargetView(color.get(), nullptr, rtv.put())); check_hresult(dev->CreateDepthStencilView(depth.get(), nullptr, dsv.put()));
     check_hresult(dev->CreateVertexShader(g_vs, sizeof(g_vs), nullptr, vs.put())); check_hresult(dev->CreatePixelShader(g_ps, sizeof(g_ps), nullptr, ps.put()));
