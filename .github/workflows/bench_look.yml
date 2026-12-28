@@ -1,0 +1,16 @@
+name: Bench look (test upload, never publishes)
+on:
+  push: { branches: [wandshop-bench], paths: [tools/bench_look/go.txt] }
+permissions: { contents: read }
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: git fetch -q origin wandshop-live && git show origin/wandshop-live:deploy/state.json > deploy/state.json
+      - run: |
+          mkdir -p ../bin && cd ../bin
+          curl -sfL https://github.com/lune-org/lune/releases/download/v0.11.2/lune-0.11.2-linux-x86_64.zip -o l.zip && unzip -oq l.zip && chmod +x lune
+      - env: { ROBLOX_KEY: "${{ secrets.ROBLOX_KEY }}" }
+        run: python3 -u tools/bench_look/run.py
