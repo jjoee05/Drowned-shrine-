@@ -188,7 +188,7 @@ local function stepTopRight(dt)
 	sky.set(dialT, dialNight, dialTop, dialLow)
 	sky.word.Text = WORD[d.phase] or ""
 	sky.num.Text = "Day " .. tostring(math.max(1, d.day or 1))
-	local right = -margin.x
+	local right = -margin.x - (if small then 76 else 0) -- on a phone the Book and Pause buttons stand in the top right corner (Feel/Touch): the day coin used to cover them (Jamie's screenshot, 28 Dec 16:47)
 	local up = margin.y - (1 - visible) * 300
 	sky.frame.Position = UDim2.new(1, right - 148, 0, up)
 	-- purse
@@ -252,6 +252,7 @@ local function stepTopRight(dt)
 	end
 	candle.out += ((if candle.timer then 1 else 0) - candle.out) * Maths.damp(6, dt)
 	candle.frame.Position = UDim2.new(1, right - 148 - 178, 0, up - 6 - (1 - candle.out) * 240)
+	candle.frame.Visible = candle.out > 0.02 -- put away means gone: on a phone its foot still hung into the picture (Jamie's screenshot, 28 Dec 16:47)
 	-- "Setting off in 5"
 	local cd = d.countdown
 	local on = type(cd) == "table" and type(cd.at) == "number" and cd.at - now > 0 and cd.at - now < 30
@@ -266,6 +267,7 @@ local function stepTopRight(dt)
 	end
 	count.out += ((if on then 1 else 0) - count.out) * Maths.damp(9, dt)
 	count.frame.Position = UDim2.new(0.5, 0, 0, margin.y + 40 - (1 - count.out * visible) * 220)
+	count.frame.Visible = count.out * visible > 0.02
 end
 
 -- ── party ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -766,6 +768,7 @@ local function step(dt)
 	stepParty(dt)
 	bars.out += ((if bars.on then 1 else 0) - bars.out) * Maths.damp(8, dt)
 	bars.frame.Position = UDim2.new(0.5, 0, 0, margin.y + (if small then 96 else 6) - (1 - bars.out * visible) * 330)
+	bars.frame.Visible = bars.out * visible > 0.02
 	stepTags(dt)
 end
 function Hud.init()

@@ -35,7 +35,20 @@ return function(Kit)
 	kit:prop("crate", CF(-10.6, 0, -7) * A(0, -10, 0)) kit:prop("jar_samples", CF(-11, 2, -7.1)) kit:prop("bottle_b", CF(-10.1, 2, -6.8)) kit:prop("rope_coil", CF(-9.6, 0, -8.4))
 	kit:prop("barrel", CF(6.6, 0, -6.2), nil, 0.9) kit:prop("candle", CF(6.9, 2.6, -6.3)) kit:prop("map_scroll", CF(6.5, 2.6, -6.1) * A(0, 20, 0), nil, 0.5)
 	-- brazier
-	kit:cyl(CF(-9.6, 1.1, -2.6) * A(0, 0, 90), 1.7, 1.4, "CorrodedMetal", "#3f3733") kit:cyl(CF(-9.6, 1.85, -2.6) * A(0, 0, 90), 1.4, 0.12, "Neon", "#d2601e", NC) for i = 0, 2 do kit:post(CF(-9.6, 0.3, -2.6) * A(0, i * 120, 0) * CF0(0.6, 0, 0) * A(0, 0, 12), 0.14, 0.9, "Metal", C.iron, NC) end
+	kit:cyl(CF(-9.6, 1.1, -2.6) * A(0, 0, 90), 1.7, 1.4, "CorrodedMetal", "#3f3733") kit:cyl(CF(-9.6, 1.8, -2.6) * A(0, 0, 90), 1.42, 0.1, "Basalt", "#141110", NC)
+	-- a bed of coals, not an orange lid (Jamie's phone screenshot, 28 Dec: a flat glowing disc). Black lumps with embers between them; the middle ember is named
+	-- "flame" so client/Flames takes the brazier's lamp: it breathes, gets its hot centre and its halo
+	for i = 1, 22 do
+		local a, d = r(0, 360), math.sqrt(kit.R()) * 0.58
+		local s = r(0.2, 0.36)
+		kit:ball(CF(-9.6 + math.cos(math.rad(a)) * d, 1.88 + r(0, 0.1), -2.6 + math.sin(math.rad(a)) * d) * A(r(0, 90), r(0, 90), 0), V(s, s * r(0.6, 0.9), s * r(0.8, 1.1)), "Basalt", pick({ "#17120f", "#1e1714", "#2a211c", "#120e0c" }), { collide = false, shadow = false })
+	end
+	for i = 1, 9 do
+		local a, d = r(0, 360), math.sqrt(kit.R()) * 0.5
+		local s = r(0.12, 0.2)
+		kit:ball(CF(-9.6 + math.cos(math.rad(a)) * d, 1.86 + r(0, 0.05), -2.6 + math.sin(math.rad(a)) * d), V(s, s * 0.7, s), "Neon", pick({ "#ff6a14", "#ff8a24", "#e8480c", "#ffb04a" }), { collide = false, shadow = false, name = "ember" })
+	end
+	kit:ball(CF(-9.6, 1.9, -2.6), V(0.3, 0.18, 0.26), "Neon", "#ff7a1c", { collide = false, shadow = false, name = "flame" }) for i = 0, 2 do kit:post(CF(-9.6, 0.3, -2.6) * A(0, i * 120, 0) * CF0(0.6, 0, 0) * A(0, 0, 12), 0.14, 0.9, "Metal", C.iron, NC) end
 	kit:light(CF(-9.6, 2.7, -2.6), { color = "#ff8a3a", brightness = 1, range = 15 })
 	-- (the glass-disc puddles are gone: on a phone they drew as flat dark blue blobs, Jamie's screenshot 28 Dec 16:47. True mirrored puddles: bench, client/LaneMirror)
 	kit:prop("lantern_hand", CF(-5.8, 0, -2.2)) kit:light(CF(-5.8, 1.4, -2.5), { brightness = 0.7, range = 12 })
