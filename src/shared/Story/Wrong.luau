@@ -1,6 +1,10 @@
 --!strict
 -- COMIC WAND MISMATCHES (pure). Owner: writer. What happens when the test flick goes wrong.
--- Wrong.list = {
+-- Wrong.list = { {id, aff? (the wand is too strong in this affinity), any?=true (fits every wand), text (what happens), say (customer's line), fx (FX name), sound (Sounds region), size 1..3 (how bad)} }
+-- Wrong.pick(rng, wand?, badness 0..1) -> entry
+local Util = require("./Util")
+local Wrong = {}
+Wrong.list = {
 	{ id = "hat", aff = "nature", text = "Their hat takes root and flowers.", say = "It's never looked better, and I hate that.", fx = "leafburst", sound = "wand_nature", size = 1 },
 	{ id = "boots", aff = "nature", text = "Their boots sprout. The left one is a leek.", say = "I'll have to be watered.", fx = "leafburst", sound = "wand_nature", size = 2 },
 	{ id = "bees", aff = "nature", text = "A hive arrives, fully staffed, and looks round for somewhere to put it.", say = "Don't anybody be a flower.", fx = "leafburst", sound = "wand_nature", size = 3 },
