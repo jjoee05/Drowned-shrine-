@@ -42,6 +42,10 @@ Real photo textures can be fetched: Poly Haven, all CC0, copies on GitHub (`zuuj
 
 # Jamie, 28 Dec 14:03 UK, to the inside chat, for every agent: "use the prompts people say to use on tik tok, all the fancy words tell thenslef and the other agents it"
 Done: `talk/02_THE_PROMPT.md`. Read it once and say it to yourself before each job. The usage rule below still holds.
+# NEWEST: Jamie to the old PM chat, 28 Dec 15:49 UK
+"I want the movement to be different and realistic, and the lighting and shadows and reflections in puddles, it needs to be WAY better than this by 1000x atleast."
+And 15:33: "give me a flick through on the left hand side where I can see all of the levels myself without having to play through the game" (built: `client/Tour.luau`, owner only).
+
 # NEWEST: Jamie to the old PM chat, 28 Dec 15:32 UK, after seeing the real game the right way round for the first time
 "I like it but yes needs a lot of work. After that make the next levels, so a bigger cart, then like a vehicle idk then yk carry on, making each an extreme level of detail with depth and textures. Also in the midnight games they have like almost realistic people. I want it like that. Also the mechanics to make the wand are still tacky and I'm not liking the game. Also we should start our journey on a random street in a forest, then we upgrade location and cart slowly progress until that final huge wand shop."
 What that changes is in `02_PLAN.md` (rewritten 15:35). In short: the look is liked, keep it and deepen it; the journey starts on a forest road and moves place as well as cart; people must be almost real; **wand making as it plays now is not liked and gets redesigned before anyone polishes it.**
