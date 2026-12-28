@@ -479,12 +479,12 @@ function ACT.cool(self, t, dt)
 		self:sound("bloom", 0.9, 1)
 		self:fx("magic", self:markWorld(), 14)
 		self:say("rumble", "bloom", { low = 0.2, high = 0.5, seconds = 0.3 })
-		self.sWandLift.v += 1.9
+		self.sWandLift.v += if self.o.trace then 0.5 else 1.9
 	end
 	self.bloom = exp(-max(0, t - 0.1) * 3) * (if t > 0.1 then 1 else 0)
 	self.markT = max(if self.metal then 0 else 0, if t < hold then self.markT else self.markT - dt * 0.34)
 	self.wandRoll = 2 * pi * ease((t - 0.12) / 1.0)
-	self.liftWant = 0.34 * ease((t - 0.05) / 0.35) * (1 - ease((t - 0.95) / 0.45))
+	self.liftWant = (if self.o.trace then 0.1 else 0.34) * ease((t - 0.05) / 0.35) * (1 - ease((t - 0.95) / 0.45))
 	if self:passed(1.42) then self:sound("wood_set", 0.6, 1) end
 	-- cold at last, and then the rune answers once, by itself: it is awake
 	self.pulse = if t > 2.35 then sin(clamp((t - 2.35) / 1.1, 0, 1) * pi) ^ 2 else 0

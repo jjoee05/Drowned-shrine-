@@ -207,7 +207,7 @@ function Rig:drawMark(out, show)
 		end
 		local on = m.grow > s.u
 		if on then
-			local a, b = show:onGrip(s.a[1], s.a[2], 0.0015), show:onGrip(s.b[1], s.b[2], 0.0015)
+			local a, b = show:onGrip(s.a[1], s.a[2], 0.006), show:onGrip(s.b[1], s.b[2], 0.006)
 			local mid = a:Lerp(b, 0.5)
 			local d = b.Position - a.Position
 			local up = mid.UpVector
