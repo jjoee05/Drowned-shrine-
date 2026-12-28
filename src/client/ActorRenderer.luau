@@ -5,7 +5,8 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
-local Rig = require(RS:WaitForChild("Shared").Rig)
+local Shared = RS:WaitForChild("Shared")
+local Rig = require(Shared.Rig)
 local StandIns = require("./StandIns")
 local ActorRenderer = {}
 local live = {} -- [Instance] = entry
