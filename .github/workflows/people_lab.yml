@@ -1,0 +1,13 @@
+name: People lab (test upload, never publishes)
+on:
+  push: { branches: [wandshop-people], paths: [tools/people_lab/go.txt] }
+permissions: { contents: read }
+jobs:
+  lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: git fetch -q origin wandshop-live && git show origin/wandshop-live:deploy/state.json > deploy/state.json
+      - env: { ROBLOX_KEY: "${{ secrets.ROBLOX_KEY }}" }
+        run: python3 -u tools/people_lab/run.py
