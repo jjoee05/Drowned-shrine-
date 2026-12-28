@@ -75,3 +75,33 @@ for _, c in m.Covers.list do
 end
 if cbad > 0 then require("@lune/process").exit(1) end
 print("counter OK")
+-- certificates, mishaps, toasts: right ids, no raw {holes}, Hollow never uses a contraction
+local xbad = 0
+local function xfail(...)
+	xbad += 1
+	print("BAD", ...)
+end
+for _, r in m.Certificate.remarks do
+	if #r.text > 150 then xfail("remark long", r.id, #r.text) end
+	if string.find(string.gsub(r.text, "'s", ""), "%a'%a") then xfail("remark contraction", r.id) end
+end
+local facts1 = { name = "Ada", best = "The Damp Ash", sold = 3, n = 2, core = "Unicorn hair (given)", caught = 1, missed = 1, accused = 1, exploded = 1, down = 1 }
+for ch = 1, 6 do
+	local seen = {}
+	for d = 1, 12 do
+		local t, id = m.Certificate.remark(d, ch, facts1, seen)
+		seen[id] = true
+		if t == "" or string.find(t, "[{}]") then xfail("remark", id, t) end
+	end
+end
+local FXN = {}
+for w in string.gmatch("cast castHit ward wardBreak chop woodchips sparkle explodeWand soot coin levelup wax smoke confetti splash fire breathFire breathStorm lightning dust snow leafburst glowrune heal revive ghost curse mist embers feathers ringPulse shadowBurst footstepDust bell magicTrail", "%a+") do FXN[w] = true end
+local okS, Snd = pcall(require, "../../src/shared/gen/Sounds")
+local sndText = require("@lune/fs").readFile("src/shared/gen/Sounds.luau")
+for _, w in m.Wrong.list do
+	if not FXN[w.fx] then xfail("fx", w.id, w.fx) end
+	if not string.find(sndText, "\t" .. w.sound .. " =") and not string.find(sndText, "\t" .. w.sound .. "_1 =") then xfail("sound", w.id, w.sound) end
+end
+for a in { care = 1, power = 1, precision = 1, luck = 1, nature = 1, mischief = 1 } do for _, b in { 0, 0.5, 1 } do m.Wrong.pick(math.random, { aff = { [a] = 1 } }, b) end end
+if xbad > 0 then require("@lune/process").exit(1) end
+print("certificate, wrong OK", #m.Certificate.remarks, #m.Wrong.list, #m.Tips.list)

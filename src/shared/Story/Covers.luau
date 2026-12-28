@@ -160,6 +160,7 @@ Covers.list = {
 local more: { [string]: any } = {
 	baker = { greeting = { "I've been told I stare. It's the ovens. I'm waiting for you to rise." }, honest = { from = "Why, who's asking? Sorry. {town}. I've been up since three and everything sounds like an accusation.", oven = "Nobody. It's out. It's been out since Tuesday. I don't want to talk about Tuesday." }, slip = {
 		hours = { text = "Six, with the sun. You need the light to see the dough.", why = "Bread is on the counter by six. It is made in the dark.", against = "trade" },
+		rise = { text = "Salt. The more salt, the higher it goes.", why = "Salt holds dough down. That is what it is for.", against = "trade" },
 		best = { text = "Wednesday's market cobs. I bake double.", why = "Market day is Thursday.", against = "fact:market" },
 	} },
 	midwife = { greeting = { "Don't tell me your birthday. I'll only remember it." }, honest = { from = "{town}. Or I was this morning. I've been in four kitchens since.", night = "I haven't slept since Sunday, I can see colours round you, and I've just put salt in my own tea. So, yes.", basket = "I'd sooner not say. No. It's cake. I was hoping nobody would ask." }, slip = {
