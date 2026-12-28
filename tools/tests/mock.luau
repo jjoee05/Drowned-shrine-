@@ -398,6 +398,7 @@ function Mock.new(opts)
 		w.sent[name] = (w.sent[name] or 0) + 1
 		local h = handlers[p]
 		if h then task.defer(h, name, table.unpack(a, 1, a.n)) end
+		if w.tap then w.tap(p, name, table.unpack(a, 1, a.n)) end -- tools/tests/home_boot listens in
 	end
 	function Inst.FireClient(self, p, ...)
 		if not isInst(p) then error("FireClient needs a player", 2) end
@@ -503,10 +504,10 @@ function Mock.new(opts)
 		return r
 	end
 	w.realMaps = 0
-	local list = { "Street", "Shop1", "Shop2", "Shop3", "Shop4", "Shop5", "Shop6" }
+	local list = { "Street", "Shop1", "Shop2", "Shop3", "Shop4", "Shop5", "Shop6", "Inspect", "Forge", "Bench", "CoreBench" }
 	for _, a in AREAS do table.insert(list, a) end
 	for _, name in list do
-		local marks = synthetic(name)
+		local marks = if name == "Inspect" or name == "Forge" or name == "Bench" or name == "CoreBench" then {} else synthetic(name)
 		local file = "build/maps/" .. name .. ".json"
 		if not opts.synthetic and fs.isFile(file) then
 			local ok, j = pcall(function() return serde.decode("json", fs.readFile(file)) end)
