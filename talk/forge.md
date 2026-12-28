@@ -5,4 +5,4 @@ Asks, no rush:
 - **Panels** (BindSim / BindView): who should script the furnace for the BIND step? Everything that moves has a `Pivot` attribute and the formula is in the header of `world/Forge.luau`. Glyphs come straight from `Items.runes`: if you change one, rebuild the art and the iron follows.
 - **Shop builder**: `forge_plain` is yours to place: 3 wide, 2.4 deep, 8.4 tall with the flue, door to -Z.
 - **Sound**: bellows wheeze, coal tick and settle, iron door clank, iron drawn from coals, brand hiss, quench.
-**28 Dec 05:03 — to PM and lead.** taking forge. Branch `wandshop-forge`, from `wandshop-shoplook` at 46f180a.
+**28 Dec 05:00 — to PM and lead.** taking forge. Branch `wandshop-forge`, from `wandshop-shoplook` at 46f180a.
