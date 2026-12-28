@@ -77,6 +77,9 @@ def glb(path,parts,mats,joints,parents):
     open(path,'wb').write(struct.pack('<III',0x46546C67,2,20+len(j)+8+len(buf))+struct.pack('<II',len(j),0x4E4F534A)+j+struct.pack('<II',len(buf),0x004E4942)+bytes(buf));print(path,round(os.path.getsize(path)/1e6,1),'MB',sum(len(p['i'])//3 for p in parts),'tris',{p['name']:len(p['i'])//3 for p in parts})
 PAR={'Root':None,'Hips':'Root','Chest':'Hips','Neck':'Chest','Head':'Neck','Jaw':'Head'}
 for S in 'RL': PAR.update({'UpperArm'+S:'Chest','LowerArm'+S:'UpperArm'+S,'Hand'+S:'LowerArm'+S,'Fingers'+S:'Hand'+S,'Thigh'+S:'Hips','Shin'+S:'Thigh'+S,'Foot'+S:'Shin'+S,'Eye'+S:'Head','Lid'+S:'Head','Brow'+S:'Head','Mouth'+S:'Head'})
+for q in('FL','FR','BL','BR'): PAR['Cloak'+q]='Chest'
+for q in('SkirtFL','SkirtFR','SkirtB'): PAR[q]='Hips'
+PAR.update({'Hat':'Head','HatTip':'Hat','HairB':'Head','Beard1':'Jaw','Beard2':'Beard1','GripR':'HandR','GripL':'HandL'})
 def skeleton(J):
     j={'Root':np.zeros(3)};
     for k in PAR:
@@ -85,4 +88,13 @@ def skeleton(J):
         elif k[:3]=='Lid': j[k]=J['Eye'+k[-1]]
         elif k[:4]=='Brow': j[k]=J['Eye'+k[-1]]+np.array([0,.13,-.08])
         elif k[:5]=='Mouth': j[k]=np.array([0,J['Jaw'][1],J['EyeR'][2]])
+        elif k[:5]=='Cloak': j[k]=np.array([(.42 if k[-1]=='R' else -.42),J['UpperArmR'][1]-.30,(-.18 if k[5]=='F' else .28)])
+        elif k=='SkirtB': j[k]=J['Hips']+np.array([0,.15,.3])
+        elif k[:6]=='SkirtF': j[k]=J['Hips']+np.array([.22 if k[-1]=='R' else -.22,.15,-.25])
+        elif k=='Hat': j[k]=J['EyeR']*np.array([0,1,0])+np.array([0,.3,.02])
+        elif k=='HatTip': j[k]=J['EyeR']*np.array([0,1,0])+np.array([0,1.1,.08])
+        elif k=='HairB': j[k]=np.array([0,J['EyeR'][1],.2])
+        elif k=='Beard1': j[k]=np.array([0,J['Jaw'][1]-.22,J['EyeR'][2]])
+        elif k=='Beard2': j[k]=np.array([0,J['Jaw'][1]-.42,J['EyeR'][2]])
+        elif k[:4]=='Grip': j[k]=J['Hand'+k[-1]]+np.array([-.05 if k[-1]=='R' else .05,-.28,-.10])
     return {k:np.asarray(j[k],float) for k in PAR}
