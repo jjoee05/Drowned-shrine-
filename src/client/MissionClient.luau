@@ -9,6 +9,7 @@
 --   C:grab({"Cast","Ward",…}, fn(action, down, heldSeconds)) → release()     the buttons are yours; wand casting is off meanwhile
 --   C:me() → HumanoidRootPart?  C:eye() → pos, dir  C:now() server time  C:aimingAt(pos) → cosine  C:prompting()
 --   C:rig(actorPart) → Rig?  C:drive(actorPart, fn(t) → CFrame?) moves an actor exactly by formula instead of following the server  C:turnGroup(name) → {set(cf), home}
+--   C.uid my UserId   C.small a phone: fewer loose bits   C:tip() → where the wand's tip seems to be
 --   C:hold(prop | nil) puts a thing in the player's hand, nil gives the wand back   C:gesture(viewmodelAction, speed?) → seconds until it lands   C:easy() → bool "steady hands" setting
 --   C:part(props) C:keep(instance|connection|function) C:sound(name, where, o) C:fx(name, where, params) C:shake(amount, time) C:rumble(low, high, time) C:hint(action, text) / C:hint(nil)
 -- Also here for everyone: cues push {v,time} slow {k,time} warp {look} shake {k,time} look {at,time}, and the 10 Hz view report ("look" {d,f}) the server judges by.
@@ -129,6 +130,7 @@ function C:hold(name)
 	end
 end
 function C:gesture(name, speed) return if Viewmodel then Viewmodel.play(name, { speed = speed or 1 }) else 0.2 end
+function C:tip() return if Viewmodel and Viewmodel.tip then Viewmodel.tip() else nil end
 function C:easy() return Settings ~= nil and Settings.get("craftAssist") == true end
 function C:ui(kind, o)
 	if not Ui then return nil end
@@ -188,7 +190,7 @@ function C:destroy()
 end
 local function begin(d)
 	if live then live:destroy() end
-	local c = setmetatable({ id = d.id, late = d.late, area = d.area, _on = {}, _frames = {}, _keep = {}, _grabs = {}, folder = Instance.new("Folder") }, C)
+	local c = setmetatable({ id = d.id, late = d.late, area = d.area, _on = {}, _frames = {}, _keep = {}, _grabs = {}, folder = Instance.new("Folder"), uid = me.UserId, small = Controls ~= nil and Controls.device == "touch" }, C)
 	c.folder.Name = "Mission_" .. d.id
 	c.folder.Parent = workspace
 	c.Ui = Ui

@@ -397,6 +397,7 @@ function Mock.world(o)
 		setmetatable = setmetatable, getmetatable = getmetatable, rawget = rawget, rawset = rawset, rawequal = rawequal, rawlen = rawlen, unpack = table.unpack, newproxy = newproxy, _VERSION = _VERSION,
 	}
 	W.require = load
+	W.instance = new
 	-- ── a client: runs the real MissionClient, mission part, Combat, _ui and Theme for one bot ──
 	W.clients = {}
 	function W.client(p)
