@@ -24,6 +24,7 @@ local Crafting = require("./Crafting")
 local Customers = require("./Customers")
 local Night = require("./Night")
 local Town = require("./Town")
+local caseMemory = {} -- trades and remarks met lately, so that days do not repeat each other (CaseGen fills it)
 local Game = {}
 local D = State.data
 local rng = Cast.rng
@@ -210,7 +211,7 @@ local function planDay(event: string?)
 	end
 	local n = Balance.customers(D.stage, Economy.effect("customers"))
 	local tutorial = D.day == 1
-	local cases = CaseGen.day(rng, D.chapter, D.day, D.stage, if tutorial then 3 else n, { sign = paper.sign, cat = Economy.effect("cat") > 0, chapterDay = D.flags.chapterDay })
+	local cases = CaseGen.day(rng, D.chapter, D.day, D.stage, if tutorial then 3 else n, { sign = paper.sign, cat = Economy.effect("cat") > 0, chapterDay = D.flags.chapterDay, memory = caseMemory })
 	if tutorial then
 		local a = CaseGen.new(rng, 1, 1, 1, "ambrose")
 		a.name, a.first, a.special, a.id = "Ambrose Wick", "Ambrose", "ambrose", "ambrose"
