@@ -29,6 +29,7 @@ return function(Kit)
 		local gd, gy = goat(x, z)
 		return lerp(y, gy, ss(7.5, 3.6, gd))
 	end
+	require("./lib/ground").real(kit, O, function(x, z) return math.min((trail(x, z)), (trailN(x, z)), (goat(x, z))) end) -- photographed ground, real plants, rocks and trees
 	local land = Land.new(kit, O, {
 		xs = Land.lines(-118, 118, 17, -34, 51, 5.7), zs = Land.lines(-128, 128, 15, -39, 39, 6), h = h, jit = 0.2, thick = 3,
 		paint = function(x, y, z, up)
@@ -186,6 +187,7 @@ return function(Kit)
 	Still.way(kit, land, trailAt, trailLen, { from = 0.05, to = 1, w = 6.5, colors = { "#6b6a4e", "#716b50", "#66654b", "#756f54" }, every = 6, edge = { { "grass_tuft", 0.9, 1.5 }, { "flowers_a", 0.7, 1.1 }, { "rock_a", 0.7, 1.3 }, { "fern", 0.6, 1 } } })
 	Still.way(kit, land, trailNAt, trailNLen, { from = 0, to = 0.95, w = 6, colors = { "#62634a", "#69654c", "#5d5e47" }, every = 7, edge = { { "grass_tuft", 0.9, 1.5 }, { "rock_b", 0.7, 1.4 }, { "fern", 0.7, 1.1 } } })
 	kit:prop("signpost", land.at(9, 47, 200, -0.3), nil, 0.8)
+	require("./lib/ground").understory(kit, land, { n = 70, x0 = -95, x1 = 95, z0 = -95, z1 = 105, gap = 6, region = function(x, z) return math.abs(z) > 47 and math.min((trail(x, z)), (trailN(x, z))) > 4.5 and math.min((trail(x, z)), (trailN(x, z))) < 40 end })
 	Still.wayLight(kit, land, -14, 66, 80)
 	Still.wayLight(kit, land, -9, -58, -40, { brightness = 0.7, range = 16 })
 	local put = {}

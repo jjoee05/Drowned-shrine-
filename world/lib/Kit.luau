@@ -48,6 +48,7 @@ end
 local function col(c) return type(c) == "string" and C3.fromHex(c) or c or C3.new(0.6, 0.5, 0.4) end
 function Kit:_part(class, cf, size, mat, color, o)
 	o = o or {}
+	if self.real and class == "WedgePart" and o.name == "Ground" then mat, color, o = self.real.land(mat, color, o) end -- world/lib/ground: photographed ground
 	local p = I.new(class)
 	if o.name then p.Name = o.name end
 	if o.tilt then cf = cf * Kit.A(self.r(-o.tilt, o.tilt), self.r(-o.tilt, o.tilt), self.r(-o.tilt, o.tilt)) end
@@ -160,6 +161,8 @@ function Kit:tag(tag, inst) inst:AddTag(tag) return inst end
 function Kit:attr(inst, k, v) inst:SetAttribute(k, v) return inst end
 function Kit:prop(name, cf, look, scale)
 	Models = Models or require("../../src/shared/gen/Models")
+	local tint = nil
+	if self.real then name, look, scale, tint = self.real.prop(self, Models, name, cf, look, scale) end -- world/lib/ground: the real twin of a plant, a rock, a tree
 	local m = Models[name]
 	scale = scale or 1
 	if not m then
@@ -178,6 +181,7 @@ function Kit:prop(name, cf, look, scale)
 				local size = V3.new(pc.size[1], pc.size[2], pc.size[3]) * scale
 				local at = cf * CFr.new(pc.pos[1] * scale, pc.pos[2] * scale, pc.pos[3] * scale)
 				local color = (pc.slot and look.colors and look.colors[pc.slot]) or pc.color
+				if tint and pc.skin then color = if pc.slot and tint[pc.slot] then tint[pc.slot] else pc.color end
 				local p
 				if pc.shape == "Ball" then p = self:ball(at, size, pc.mat, color, { collide = false })
 				else

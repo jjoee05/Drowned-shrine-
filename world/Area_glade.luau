@@ -21,6 +21,7 @@ return function(Kit)
 		y = lerp(y, -3.4, ss(24, 14, p))
 		return y + 28 * ss(100, 142, R)
 	end
+	require("./lib/ground").real(kit, O, function(x, z) return math.max(0, math.sqrt(x * x + z * z) - 66) end, { hill = "moss" }) -- photographed ground, real plants, rocks and trees
 	local land = Land.new(kit, O, {
 		xs = Land.lines(-148, 148, 24, -96, 96, 12), zs = Land.lines(-148, 148, 24, -96, 104, 12), h = h,
 		paint = function(x, y, z, up)
@@ -47,6 +48,8 @@ return function(Kit)
 	kit:box(CF(O + V(0, -0.95, -4)), V(76, 0.1, 58), "Glass", "#6fa6c4", { trans = 0.45, refl = 0.25, collide = false, shadow = false })
 	Set.lanternPole(kit, land.at(10, 98, 200), { shadow = true })
 	Set.ringWall(kit, O, 0, 0, 106, 106, -8, 60, 20)
+	require("./lib/ground").cover(kit, land, { x0 = -100, x1 = 100, z0 = -100, z1 = 112, max = 26, focus = { { 3, 92, 12 }, { 0, 34, 14 }, { -40, 0, 9 }, { 40, 0, 9 }, { CAMP[1], CAMP[2], 12 } }, kind = function(x, z) if pool(x, z) < 25 then return nil end return if math.sqrt((x - CAMP[1]) ^ 2 + (z - CAMP[2]) ^ 2) < 12 then "mud" else "moss" end }) -- ground close to, where people stand
+	require("./lib/ground").understory(kit, land, { n = 120, x0 = -95, x1 = 95, z0 = -95, z1 = 105, gap = 6.5, region = function(x, z) return pool(x, z) > 27 and math.sqrt((x - CAMP[1]) ^ 2 + (z - CAMP[2]) ^ 2) > 13 and x * x + z * z < 8100 end })
 	-- ── what stands about: pale trees all round, stones on the knoll, the poachers' fire (not very well hidden), reeds and lilies at the water ──
 	local r = kit.r
 	local function oval(x, z) return math.sqrt((x / 45) ^ 2 + ((z + 4) / 34) ^ 2) end -- the unicorn's ring is 1

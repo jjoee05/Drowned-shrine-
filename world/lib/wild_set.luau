@@ -142,10 +142,12 @@ end
 -- soft irregular ground patches (squashed ellipsoids half sunk into the ground): hides facets, draws paths, moss, leaf litter
 function Set.patch(kit, land, x, z, w, d, mat, color, o)
 	o = o or {}
+	if kit.real and kit.real.patch(kit, land, x, z, w, d, mat, color, o) then return nil end
 	return kit:ball(land.lean(x, z, kit.r(0, 180), 1, (o.dy or 0) - 0.06), V(w, o.t or 0.62, d), mat, color, { collide = false, shadow = false, vary = o.vary or 0.06 })
 end
 -- a trodden path along a Land.path point function. o: from, to, step, w, mat, colors, stones
 function Set.trail(kit, land, at, len, o)
+	if kit.real then return kit.real.path(kit, land, at, len, o) end
 	local s = (o.from or 0) * len
 	while s < (o.to or 1) * len do
 		local x, z, _, tx, tz = at(s / len)
