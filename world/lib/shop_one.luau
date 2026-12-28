@@ -145,9 +145,16 @@ function One.build(kit, step)
 		-- S2: the price board. One word
 		odd("PriceBoard", "S2", function()
 			b(-4.6, -1, 8.3, 11.3, 1.26, 1.38, "Wood", C.walnut)
+			local function line(y, h, t, c) return kit:text(CF(-2.8, y, 1.46) * A(0, 180, 0), V(3.3, h, 0.08), t, { back = "#23302b", color = c or "#e9e2cf", font = "Kalam", mat = "Slate" }) end
+			line(10.7, 0.9, "WANDS", "#f3d58a")
+			line(9.9, 0.7, "no haggling before nine")
 			for _, w in { { "Right_S2", true, "honest wood" }, { "Wrong_S2", false, "hollow wood" } } do
-				S.toggle(kit, w[1], w[2], function() kit:text(CF(-2.8, 9.8, 1.46) * A(0, 180, 0), V(3.3, 2.7, 0.08), "WANDS\nno haggling before nine\n" .. w[3] .. "\nyou break it, it was broken", { back = "#23302b", color = "#e9e2cf", font = "Kalam", mat = "Slate" }) end)
+				S.toggle(kit, w[1], w[2], function()
+					local p = line(9.2, 0.7, w[3])
+					p:FindFirstChildOfClass("SurfaceGui").Enabled = w[2] -- see-through wood does not hide its writing
+				end)
 			end
+			line(8.65, 0.4, "you break it, it was broken")
 		end)
 		-- S3: two lanterns that can go cold
 		-- S4: Wilhelmina, hung so that the counter sees her; she has a back to turn
@@ -286,7 +293,7 @@ function One.build(kit, step)
 			local at = CF(-6.1, 3.3, 17.6) * A(-24, -90, 0)
 			kit:box(at, V(2.1, 0.14, 1.5), "Leather", "#5a2a1e", NC) kit:box(at * CF(0, 0.1, 0), V(1.96, 0.1, 1.38), "SmoothPlastic", "#eadfbd", NC)
 			for _, w in { { "Right_S10", true, "Tuesday\nMrs Tallow, ash and feather\nMr Quill, oak\n" }, { "Wrong_S10", false, "Tuesday\nMrs Tallow, ash and feather\nMr Quill, oak\nthe one who comes today" } } do
-				S.toggle(kit, w[1], w[2], function() kit:text(at * CF(0, 0.17, 0) * A(90, 0, 180), V(1.8, 1.24, 0.03), w[3], { back = "#efe5c6", color = "#2a2140", font = "Kalam", mat = "SmoothPlastic" }) end)
+				S.toggle(kit, w[1], w[2], function() local p = kit:text(at * CF(0, 0.17, 0) * A(90, 0, 180), V(1.8, 1.24, 0.03), w[3], { back = "#efe5c6", color = "#2a2140", font = "Kalam", mat = "SmoothPlastic" }) p:FindFirstChildOfClass("SurfaceGui").Enabled = w[2] end)
 			end
 		end)
 		kit:prop("vault_door", CF(1.4, LOW, 23) * A(0, 90, 0), nil, 0.62)
@@ -316,7 +323,7 @@ function One.build(kit, step)
 		boards(-14.5, VO[1], UP, VO[3], 24, OAKS) boards(VO[1], VO[2], UP, VO[4], 24, OAKS) b(VO[2], wellX[1], UP - 0.5, UP, VO[3], 24, "WoodPlanks", OAKS[1]) b(wellX[1], 14.5, UP - 0.5, UP, VO[3], wellZ[1], "WoodPlanks", OAKS[2])
 		b(11, 14.5, UP - 0.5, UP, wellZ[1], wellZ[1] + 2, "WoodPlanks", OAKS[1]) -- the last stair steps off here
 		local wins = {}
-		for _, x in { -10.8, -3.6, 3.6, 10.8 } do table.insert(wins, { x - 1.6, x + 1.6, 1.9, 6.5 }) end
+		for i, x in { 3.4, 6.4, 9.4 } do table.insert(wins, { x - 1.2, x + 1.2, 1.7, if i == 2 then 6.6 else 6 }) end -- the three in front's gable, measured from her mesh
 		wx(-1.3, -15, 15, 13.2, 21.2, 0.5, wins, "Plaster", PL)
 		wz(-14.75, -1.5, 24.8, 13.2, 21.2, 0.5, {}, "Plaster", PL) wz(14.75, -1.5, 24.8, 13.2, 21.2, 0.5, { { 9.3, 14.9, 0.6, 7.6 } }, "Plaster", PL)
 		wx(24.4, -15, 15, 13.2, 21.2, 0.8, { { -6.4, 4.4, 4.2, 8 } }, "Plaster", PL)

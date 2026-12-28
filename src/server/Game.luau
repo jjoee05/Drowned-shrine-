@@ -174,10 +174,10 @@ local function consequences(): string? -- robberies and curses that are due toda
 			table.insert(rest, g)
 		elseif g.kind == "robbery" and event ~= "robbery" then
 			event = "robbery"
-			local lost = Balance.robbery(D.coins, D.stage, Economy.effect("robbery"))
+			local lost = math.floor(Balance.robbery(D.coins, D.stage, Economy.effect("robbery")) * (if g.soft then 0.5 else 1)) -- soft: ShopOdds, they saw it coming
 			if lost > 0 then Economy.coins(-lost) end
 			local stolen = nil
-			if rng() > Economy.effect("robbery") then
+			if not g.soft and rng() > Economy.effect("robbery") then
 				for _, w in D.wands do if not stolen or w.grade > stolen.grade then stolen = w end end
 			end
 			if stolen and next(D.wands, next(D.wands)) ~= nil and rng() < 0.6 then
@@ -192,7 +192,7 @@ local function consequences(): string? -- robberies and curses that are due toda
 			if Economy.effect("wards") > 0 then
 				Cast.toast("curse_off", {}, "Something slid off the door charms in the night. There is a stain.", "good", "guard")
 			else
-				D.flags.cursed = D.day
+				D.flags.cursed, D.flags.curseSoft = D.day, g.soft == true
 				event = event or "curse"
 				Net.all("FX", "curse", Cast.spot("Till"), {})
 				Cast.toast("cursed", { wand = g.wand.name }, "Somebody has cursed the shop with one of our own wands. Hands shake, tea sulks, customers fidget. It wears off by tomorrow.", "bad", "skull")
