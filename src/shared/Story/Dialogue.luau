@@ -283,7 +283,7 @@ Dialogue.scenes = {
 		{ speaker = "ambrose", mood = "sad", text = "In the morning. Fetch the constable, and your drawer of bad papers. And don't let me sit down until I've said it." },
 	},
 	c5_dawn1 = {
-		{ speaker = "ambrose", mood = "flat", text = "He came in out of the snow, the winter of 297. He wanted something to make a little quiet. He was so polite." },
+		{ speaker = "ambrose", mood = "flat", text = "Your inspector. He came in here out of the snow, the winter of 297, and asked for something to make a little quiet. So polite." },
 		{ speaker = "ambrose", mood = "sad", text = "I asked him what length. That's the only question I asked. I never said, quiet for whom?" },
 		{ speaker = "ambrose", mood = "sad", text = "He signed my book with that V. By morning there wasn't a maker left on the Lane. I burnt the page. There was no pipe." },
 		{ speaker = "brack", mood = "flat", text = "Certificate. Bad papers. List. Same V, same hook, same hand. One. Two. Three." },
@@ -294,7 +294,7 @@ Dialogue.scenes = {
 		} },
 		{ speaker = "ambrose", mood = "gentle", text = "And it's thirteen. The one I dropped was Wilhelmina. My sister. She made every wand I ever put my name to." },
 		{ speaker = "brack", mood = "dry", text = "I can't hold him. He signs for my cells. And he's the only soul alive who knows where thirteen people went." },
-		{ speaker = "brack", mood = "gentle", text = "He needs a seventh core, and he needs you to fetch it. So tonight he'll come at six. And you'll say good evening." },
+		{ speaker = "brack", mood = "gentle", text = "And that list was his. Seven cores, and he needs you to fetch the last. So he'll come at six, as usual. And you'll say good evening." },
 	},
 	c5_suspects = {
 		{ speaker = "brack", mood = "proud", text = "'Closer to home,' you said, over my list. You'd got him. You'd got him THEN." },
@@ -312,7 +312,7 @@ Dialogue.scenes = {
 	},
 	c5_dawn2 = {
 		{ speaker = "ambrose", mood = "gentle", text = "I slept in the chair. It's the first night I've spent here since. The house still ticks when it cools. She used to answer it." },
-		{ speaker = "ambrose", mood = "worried", text = "The one she made him had a single good core, and it could only find makers. Seven would find every wand there is." },
+		{ speaker = "ambrose", mood = "worried", text = "The wand we sold him had one good core, and it only silenced the makers. One with seven would silence every wand there is." },
 		{ speaker = "ambrose", mood = "worried", text = "The midwife's. The one that lights the harbour. That duck-smelling twig of mine. All in one night, and nobody left to make more.", choices = {
 			{ id = "stop", text = "Then we stop fetching cores.", reply = { { speaker = "ambrose", mood = "gentle", text = "And he waits. He waited fifteen years for a stool." } } },
 			{ id = "alive", text = "The makers. Are they dead?", reply = { { speaker = "ambrose", mood = "flat", text = "I was sure of it. I was so sure I never went to look." }, { speaker = "ambrose", mood = "wonder", text = "But Tansy says there's singing under the water at St Bride's. She says it's flat. Perpetua was always flat." } } },
@@ -387,7 +387,7 @@ Dialogue.scenes = {
 	},
 	won_dragon = {
 		{ speaker = "pip", mood = "wonder", text = "You did it. The whole mountain's gone quiet. Not HIS quiet. The nice kind. Like after a big dinner." },
-		{ speaker = "ambrose", mood = "worried", text = "Then it's today. He'll queue. He'll take his hat off, and he'll ask for a wand, the way he did before." },
+		{ speaker = "ambrose", mood = "worried", text = "Then it's today. Hollow. He'll queue. He'll take his hat off, and he'll ask for a wand, the way he did before." },
 		{ speaker = "ambrose", mood = "gentle", text = "And he won't hide a thing. No step, no breath, no shadow. He never did hide. We only never added him up.", choices = {
 			{ id = "ask", text = "Then we ask him everything.", reply = { { speaker = "ambrose", mood = "proud", text = "Everything I didn't. And ask him who it's quiet FOR." } } },
 			{ id = "shut", text = "We could stay shut.", reply = { { speaker = "ambrose", mood = "gentle", text = "I did that. It doesn't keep him out. It only keeps you in." } } },
@@ -402,12 +402,12 @@ Dialogue.scenes = {
 	finale = {
 		{ speaker = "narrator", text = "The lamps on the Lane will not light tonight. The lamplighter has tried them twice, and gone home, and locked his door." },
 		{ speaker = "hollow", mood = "cold", text = "I had forgotten how it is to stand in a queue. The woman in front of me told me about her knees. I listened to all of it." },
-		{ speaker = "hollow", mood = "flat", text = "Six I have by me. The seventh is somewhere in this shop. I can hear it from here. They want finishing at a warm bench." },
-		{ speaker = "hollow", mood = "flat", text = "I made sure, once, that there would only ever be one of those at a time." },
+		{ speaker = "hollow", mood = "flat", text = "Six I have by me. The seventh is somewhere in this shop. I can hear it from here." },
+		{ speaker = "hollow", mood = "flat", text = "They want binding into one wand, at a warm bench. Yours is the only one left on the Lane. I saw to that." },
 		{ speaker = "ambrose", mood = "angry", text = "Vesper. So that's what the V is. I never asked you that, either. Well, it's past my bedtime, and I'm not going home." },
 		{ speaker = "hollow", mood = "gentle", text = "Mr Wick. I left one maker on this Lane, so that there might one day be another wand. I went by the name on the sign." },
 		{ speaker = "hollow", mood = "flat", text = "I left the wrong Wick." },
-		{ speaker = "ambrose", mood = "sad", text = "I know. I've had fifteen years of knowing." },
+		{ speaker = "ambrose", mood = "sad", text = "She made them. I only held the door. I've had fifteen years of knowing it." },
 		{ speaker = "hollow", mood = "cold", text = "When the last lamp is dark I shall come in. You have been the best company I have had. Good night. I mean that." },
 		{ speaker = "brack", mood = "jolly", text = "ELEVEN BUCKETS, VESPER!" },
 	},
@@ -424,7 +424,7 @@ Dialogue.scenes = {
 	ending = {
 		{ speaker = "narrator", text = "It is the largest silence ever made. It has swallowed the bells, the river, your own heart. And in the middle, a hedge twig coughs." },
 		{ speaker = "hollow", mood = "wonder", text = "What was that?" },
-		{ speaker = "ambrose", mood = "warm", text = "That's my wand. It's the worst one they ever made." },
+		{ speaker = "ambrose", mood = "warm", text = "That's my wand. They sold it me the first morning. It's the worst one they ever made." },
 		{ speaker = "hollow", mood = "wonder", text = "But what is it for?" },
 		{ speaker = "ambrose", mood = "gentle", text = "Company." },
 		{ speaker = "narrator", text = "He tries not to. He has been holding that breath for fifteen years. It gets away from him, and it is a laugh." },

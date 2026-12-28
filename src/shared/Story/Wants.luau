@@ -44,4 +44,30 @@ Wants.list = {
 }
 Wants.byId = {} :: { [string]: any }
 for _, w in Wants.list do Wants.byId[w.id] = w end
+-- the SHAPE some customers hope for: Wants.wishes[pattern id in Items.patterns] = { ways of saying it }. Said after the want line. The honest and the Hushed say exactly the same
+-- things, so a wish proves nothing. Each line holds the one detail that tells the shapes apart.   Wants.wish(rng, id) -> string ("" when there is none)
+Wants.wishes = {
+	twig = { "I don't want a clever one. I want one that still looks like it fell off something.", "Have you a plain twig? My first was a twig. I was happy with that one." },
+	butter = { "My gran's had flat sides, like a butter-knife. She did butter toast with it.", "A butter-knife sort of a one, if you've got it. Then it won't roll off the table." },
+	chair = { "My uncle's looked like the leg off a chair. It was the leg off a chair.", "I'd like it chair-leg thick. I've big hands and I drop things." },
+	penny = { "My mother kept a penny wand in the button tin. I'd know one if I saw it.", "Do they still do them for a penny? Not the price. The kind." },
+	twins = { "I saw one once with two shoots, side by side, like twins in a bed. I've thought about it since.", "One that forks. Two shoots off the one stem. I'm one of two myself." },
+	left = { "I'm left-handed. You wouldn't think a stick would mind. They mind.", "Everything I pick up was made for my sister. Is there one that goes the other way round?" },
+	fern = { "There was one in the window with its end curled over, like a fern before it's awake.", "Something with a crook to it. A ferny sort of crook. It looks as if it's listening." },
+	acorn = { "I like something to count when I'm nervous. Have you one with acorns down it?", "My nan's had knuckles on it like acorns. You could find it in the dark." },
+	point = { "I'll want to lay it across one finger. If it stays there, we'll talk.", "A balanced one. I can't be doing with a wand that leans." },
+	barrow = { "There was a man with a barrow, when I was small. His wands had a bell in. You never saw it. You heard it.", "One that rings, very faintly, when you're being good. It'd be nice to be told." },
+	cat = { "I'd like one that curls at the end when it's pleased. Like a cat's tail.", "Our cat died. I don't want another cat. But if you had one with a bit of a tail to it." },
+	duel = { "I want to look like somebody you wouldn't start on. A duelling sort of wand. I shan't duel.", "My grandfather fought a duel with one. He lost, but everyone said how nice it looked." },
+	song = { "They say there was one that sang while you held it. Like a bird that's got in.", "It's very quiet at home since. Have you one that hums a tune?" },
+	thorn = { "A prickly one. All thorn. Then nobody will ask to borrow it.", "I grow roses. I'd like one that would understand." },
+	mina = { "I don't know what you'd call it. Whoever made it had small hands and took her time.", "There was a wand here once that fitted as though I'd been measured. I've missed it for years." },
+	cathedral = { "I'd like to look up at it. Is that silly? All points and arches, like a cathedral.", "One like a church, but that you can put in your pocket." },
+	inside = { "I had one that was plain outside, and somebody had carved the inside. I only found out when it broke. I cried.", "I'd like there to be something in it that only I know about." },
+	master = { "I'll have the one you'd keep. You looked at a shelf just then. That one.", "Not whichever's best. Whichever's most yours." },
+} :: { [string]: { string } }
+function Wants.wish(rng: any, id: string): string
+	local l = Wants.wishes[id]
+	return if l then require("./Util").pick(rng, l) else ""
+end
 return Wants
