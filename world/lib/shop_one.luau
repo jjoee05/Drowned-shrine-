@@ -169,6 +169,7 @@ function One.build(kit, step)
 		S.toggle(kit, "Up_cat_basket", false, function() kit:prop("basket", CF(10.4, 0, 12.6), nil, 1.5) kit:cyl(CF(10.4, 0.7, 12.6) * A(0, 0, 90), 1.7, 0.3, "Fabric", C.velvet, NC) end)
 		kit:marker("CatBasket", CF(10.4, 0.8, 12.6) * A(0, 60, 0)) kit:marker("CatCorner", CF(-13.2, 0, 22.8))
 		-- S11: coats by the window; S16 of the list: the bell on its spring
+		kit:marker("OddWindow", CF(5, 5.6, 0.4))
 		odd("DoorBell", "bell", function() b(-5.4, -5, 8.9, 9, 0.95, 1.9, "Metal", C.brass, NC) kit:prop("counter_bell", CF(-5.2, 8.1, 1.9), nil, 0.9) end, CF(-5.2, 8.95, 1.9))
 		-- by the till: this morning's photograph, and three pieces of chalk
 		odd("DawnPhoto", "photo", function() kit:prop("picture_frame", CF(5, 3.4, 14.7) * A(-12, 160, 0), nil, 0.42) end, CF(5, 3.4, 14.7))
@@ -260,7 +261,7 @@ function One.build(kit, step)
 			b(37.3, 43.4, 0, 0.4, 21, 25.4, "Wood", C.dark) b(37.3, 43.4, 8.8, 9.4, 21, 25.4, "Wood", C.walnut)
 			for _, z in { 21, 25.1 } do b(37.3, 43.4, 0, 9, z, z + 0.3, "Wood", C.walnut) end
 			b(37.1, 37.5, 0, 9, 20.8, 21.7, "Wood", C.walnut) b(37.1, 37.5, 0, 9, 24.7, 25.6, "Wood", C.walnut) b(37.1, 37.5, 0, 0.8, 21.7, 24.7, "Wood", C.walnut)
-			b(37.35, 37.42, 0.8, 8.8, 21.7, 24.7, "Glass", "#a9bccd", { refl = 0.6, name = "MirrorGlass" })
+			b(37.35, 37.42, 0.8, 8.8, 21.7, 24.7, "Glass", "#a9bccd", { refl = 0.35, trans = 0.35, name = "MirrorGlass" })
 		end)
 		for _, z in { 19, 27.6, 36.2 } do for _, x in { 20.6, 38.4 } do prop("column_carved", x, 0, z, 0, 1.08) kit:solid(CF(x, 6.5, z), V(1.5, 13, 1.5)) kit:prop("candle_cluster", CF(x + (x < 30 and 1.3 or -1.3), 7.3, z), nil, 0.8) b(x + (x < 30 and 0.5 or -1.9), x + (x < 30 and 1.9 or -0.5), 7, 7.25, z - 0.4, z + 0.4, "Metal", C.iron, NC) end end
 		kit:light(CF(22.6, 8.6, 23), { brightness = 1.1, range = 22, color = "#ffb870" }) kit:light(CF(36.4, 8.6, 32), { brightness = 1.1, range = 22, color = "#ffb870" })
@@ -385,6 +386,24 @@ function One.build(kit, step)
 		for _, z in { 22, 30.6, 39 } do bay(15.6, UP, z, -90, "shop_bay_far") bay(15.6, TOP, z, -90, "shop_bay_far") end bay(15.6, TOP, 9, -90, "shop_bay_far")
 		for _, x in { 20, 39 } do bay(x, UP, 45.4, 0, "shop_bay_far") bay(x, TOP, 45.4, 0, "shop_bay_far") end
 		kit:prop("ladder_rail", CF(17.5, 0, 24.6) * A(0, -90, 0)) kit:prop("ladder_rail", CF(17.5, TOP, 26) * A(0, -90, 0))
+		-- S15: thirteen dead lamps along the balcony's edge, one for each shop that stood here before
+		kit:cyl(CF(29.5, 9.7, 40.4), 0.14, 17.2, "Metal", C.iron, NC)
+		for i = 0, 2 do kit:post(CF(22 + i * 7.5, 11.3, 40.4), 0.1, 3.2, "Metal", C.iron, NC) end
+		odd("DeadLamps", "S15", function()
+			for i = 0, 12 do
+				local x = 21.5 + i * 1.333
+				kit:post(CF(x, 9.35, 40.4), 0.05, 0.7, "Metal", C.iron, NC) kit:post(CF(x, 8.98, 40.4), 0.62, 0.12, "Metal", C.iron, NC) kit:post(CF(x, 8.45, 40.4), 0.46, 0.95, "Glass", "#2b2a28", { trans = 0.25, collide = false }) kit:post(CF(x, 7.93, 40.4), 0.62, 0.12, "Metal", C.iron, NC)
+				kit:post(CF(x, 8.15, 40.4), 0.12, 0.4, "SmoothPlastic", "#171412", NC)
+				b(x - 0.6, x + 0.6, 7.25, 7.7, 40.36, 40.44, "Metal", "#6b5530", NC)
+			end
+		end)
+		S.toggle(kit, "Wrong_S15", false, function()
+			for i, n in { "Orla Penhallow", "J. Quennell", "Tib Marrow", "Hesper Vane", "Old Dunstan", "Isolde Pike", "NOBODY YET", "Corwin Ashe", "Widow Larch", "Ned Fallow", "Prudence Hale", "A. Thorne", "Lowell Grig" } do
+				local p = kit:text(CF(20.167 + i * 1.333, 7.475, 40.33), V(1.2, 0.45, 0.05), n, { back = "#6b5530", color = "#f6e3a8", font = "Fondamento", mat = "Metal" })
+				p.Name = "Name" .. i
+				p:FindFirstChildOfClass("SurfaceGui").Enabled = false
+			end
+		end)
 		-- the roof on its trusses, with a glass lantern in it
 		for _, s in { -1, 1 } do
 			kit:box(CF(29.5 + s * 10.9, 46.1, 24.5) * A(0, 0, -s * 38), V(9.4, 0.4, 43.6), "WoodPlanks", "#3a2a20", { collide = false }) kit:box(CF(29.5 + s * 10.9, 46.6, 24.5) * A(0, 0, -s * 38), V(10, 0.4, 44.6), "Slate", "#4b4a52", { collide = false })

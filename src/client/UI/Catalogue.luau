@@ -84,6 +84,7 @@ return function(ui, d)
 				p.refresh()
 			end })
 			local known = st ~= "later"
+			if id == "hall" and known then box(b, 78, 10, q[3] - 156, 34, { color = C.paper, z = 9 }) end -- its bookcases leave no bare wall for a name
 			text(b, if known then Growth.rooms[n].name else "?", 8, if id == "vault" then 4 else 8, q[3] - 16, 34, { font = F.handBold, size = 27, color = if st == "later" then C.inkFaint elseif st == "next" then C.inkRed else INK, align = "c", v = "m", scaled = true, min = 18, z = 3 })
 			buttons[n] = b
 		end

@@ -20,19 +20,23 @@ Odd.list = {
 	{ id = "S2", stage = 1, name = "The price board", room = "front", means = { ["false"] = true }, yes = "The word changes back while your hand is still on it.", no = "Rain has run the chalk." },
 	{ id = "S3", stage = 1, name = "The lantern", room = "front", means = { cold = true }, yes = "The light comes back into it, all at once.", no = "Low on oil. It wanted filling." },
 	{ id = "S4", stage = 3, name = "The portrait", room = "front", means = ANY, yes = "She turns round to face the room. She looks relieved.", no = "The door slammed. She hangs by one nail." },
+	{ id = "S5", stage = 3, name = "The tall mirror", room = "hall", means = { absent = true }, yes = "It hurries, and is you again.", no = "Dirty glass. It wanted wiping." },
 	{ id = "S6", stage = 3, name = "The wand boxes", room = "front", night = "robbery", yes = "It stops breathing. Something wanted what is in it.", no = "A mouse. It leaves by the skirting." },
 	{ id = "S7", stage = 3, name = "The third floorboard", room = "front", night = "robbery", yes = "Whoever was under it has gone. There is a crowbar.", no = "It has always creaked." },
+	{ id = "S8", stage = 3, name = "The cat's corner", room = "front", night = "any", yes = "He walks through the corner, tail up. Whatever sat there has left to tell the others.", no = "A spider. He would like it dealt with." },
 	{ id = "S9", stage = 4, name = "The tall clock", room = "front", means = { quiet = true, absent = true }, yes = "It ticks forwards again.", no = "It wanted winding." },
 	{ id = "S10", stage = 4, name = "The records book", room = "front", means = { ["false"] = true }, yes = "The last line fades as you ring it. Nobody here wrote that.", no = "One of you did write it. Ask who." },
+	{ id = "S11", stage = 4, name = "The front window", room = "front", means = ANY, yes = "From the step you count one fewer. It has stopped waiting.", no = "The coat stand, in the glass." },
 	{ id = "S12", stage = 5, name = "The stairs", room = "upstairs", night = "raid", yes = "Fifteen steps. There were sixteen this morning.", no = "You counted the landing." },
 	{ id = "S13", stage = 5, name = "The blank wall", room = "upstairs", night = "curse", yes = "Plaster, and nothing but plaster. Your chalk mark is on it.", no = "The cupboard, with the lamp left on inside." },
+	{ id = "S15", stage = 6, once = true, name = "The dead lamps", room = "hall", yes = "It will not rub off. Vesper Hollow has your names.", no = "" },
 	{ id = "S14", stage = 6, name = "The dragon's skull", room = "crown", means = ANY, yes = "The skull swings back to where it hung.", no = "The draught from the big door." },
 }
 Odd.byId = {}
 for _, q in Odd.list do Odd.byId[q.id] = q end
 local function pick(rng, l) return l[math.min(#l, math.floor(rng() * #l) + 1)] end
 function Odd.allowed(q, ctx): boolean
-	if q.stage > ctx.stage or not (ctx.have and ctx.have[q.id]) then return false end
+	if q.once or q.stage > ctx.stage or not (ctx.have and ctx.have[q.id]) then return false end
 	local n = 0
 	for _, x in Odd.list do if x.stage <= ctx.stage and ctx.have[x.id] then n += 1 end end
 	local at = table.find(ctx.recent or {}, q.id)
@@ -41,6 +45,7 @@ function Odd.allowed(q, ctx): boolean
 end
 function Odd.plan(rng, ctx)
 	local n = #ctx.cases
+	if ctx.finale and ctx.have and ctx.have.S15 then return { { id = "S15", at = 1, night = "finale" } } end -- once, on the day he comes: nothing else competes with it
 	if ctx.day <= 2 or n < 2 then return {} end
 	if rng() < Odd.QUIET then return {} end
 	local out, rooms = {}, {}
@@ -53,7 +58,7 @@ function Odd.plan(rng, ctx)
 					local c = ctx.cases[i]
 					if q.means and c.guilty and c.sign and q.means[c.sign] then table.insert(yes, { id = q.id, at = i, mark = c.sign }) end
 				end
-				if q.night and (ctx.tonight or {})[q.night] then table.insert(yes, { id = q.id, at = 2 + math.floor(rng() * (n - 1)), night = q.night }) end
+				if q.night and (if q.night == "any" then next(ctx.tonight or {}) else (ctx.tonight or {})[q.night]) then table.insert(yes, { id = q.id, at = 2 + math.floor(rng() * (n - 1)), night = if q.night == "any" then next(ctx.tonight) else q.night }) end
 				table.insert(no, { id = q.id, at = 2 + math.floor(rng() * (n - 1)), harmless = true })
 			end
 		end
