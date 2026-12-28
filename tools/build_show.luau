@@ -1,0 +1,46 @@
+--!nocheck
+-- lune run tools/build_show <step> <t,t,t…> → build/maps/Grow<step>_<i>.json + the camera of each moment, for tools/render.mjs. Owner: shop. t = seconds after the room begins to rise
+local fs, process, serde, luau, R = require("@lune/fs"), require("@lune/process"), require("@lune/serde"), require("@lune/luau"), require("@lune/roblox")
+local step, times = tonumber(process.args[1]), string.split(process.args[2] or "0.5,1.5,2.5,4.2", ",")
+local env = { CFrame = R.CFrame, Vector3 = R.Vector3 }
+local Show = luau.load(fs.readFile("src/shared/BuildShow.luau"), { debugName = "BuildShow", environment = env })()
+local Kit = require("../world/lib/Kit")
+require("../world/lib/shop_lib").init(Kit)
+local One = require("../world/lib/shop_one")
+local function n(v) return math.round(v * 1000) / 1000 end
+for i, ts in times do
+	local t = tonumber(ts)
+	local model = One.build(Kit.new("Grow", 3), step)
+	local group = model:FindFirstChild("Step_" .. step)
+	local units = {}
+	for _, c in group:GetChildren() do
+		local e, lo, hi = { parts = {} }, R.Vector3.new(1e9, 1e9, 1e9), R.Vector3.new(-1e9, -1e9, -1e9)
+		local ps = c:IsA("BasePart") and { c } or {}
+		for _, d in c:GetDescendants() do if d:IsA("BasePart") then table.insert(ps, d) end end
+		for _, p in ps do if p.Transparency < 1 then
+			table.insert(e.parts, p)
+			local a, s = p.CFrame.Position, p.Size / 2
+			lo, hi = R.Vector3.new(math.min(lo.X, a.X - s.X), math.min(lo.Y, a.Y - s.Y), math.min(lo.Z, a.Z - s.Z)), R.Vector3.new(math.max(hi.X, a.X + s.X), math.max(hi.Y, a.Y + s.Y), math.max(hi.Z, a.Z + s.Z))
+		end end
+		if #e.parts > 0 then e.pos, e.size, e.prop, e.lamp = (lo + hi) / 2, hi - lo, c:IsA("Model"), string.find(c.Name, "lantern") or string.find(c.Name, "chandelier") or string.find(c.Name, "candle") table.insert(units, e) end
+	end
+	for k, q in Show.plan(units, step) do
+		local seen, off = Show.at(q, t)
+		local u = units[k]
+		local at = R.CFrame.new(u.pos) * off * R.CFrame.new(-u.pos)
+		for _, p in u.parts do p.CFrame = at * p.CFrame if seen <= 0 then p.Transparency = 1 end end
+	end
+	local parts, lights = {}, {}
+	for _, d in model:GetDescendants() do if d:IsA("BasePart") and d.Parent.Name ~= "Markers" then
+		local c = { d.CFrame:GetComponents() }
+		for j, v in c do c[j] = n(v) end
+		local shape = d.ClassName == "Part" and d.Shape.Name or d.ClassName
+		if d:FindFirstChildOfClass("SpecialMesh") then shape = "Ball" elseif d:FindFirstChildOfClass("CylinderMesh") then shape = "Upright" end
+		if d.Transparency < 1 then table.insert(parts, { s = shape, z = { n(d.Size.X), n(d.Size.Y), n(d.Size.Z) }, c = c, k = d.Color:ToHex(), m = d.Material.Name, t = n(d.Transparency), r = n(d.Reflectance), e = d:GetAttribute("Mesh"), w = d.CastShadow and 1 or 0 }) end
+		if t > 3.4 or not d:IsDescendantOf(group) then for _, l in d:GetChildren() do if l:IsA("Light") then table.insert(lights, { p = { c[1], c[2], c[3] }, d = { -c[6], -c[9], -c[12] }, k = l.Color:ToHex(), b = l.Brightness, r = l.Range, kind = l.ClassName, a = 90, w = l.Shadows and 1 or 0 }) end end end
+	end end
+	fs.writeFile(`build/maps/Grow{step}_{i}.json`, serde.encode("json", { name = "Grow", parts = parts, lights = lights, markers = {} }))
+	local cf, fov = Show.camera(step, 1.6 + t)
+	local p, q = cf.Position, cf.Position + cf.LookVector * 10
+	print(`Grow{step}_{i} s|{n(p.X)},{n(p.Y)},{n(p.Z)}|{n(q.X)},{n(q.Y)},{n(q.Z)} {math.round(fov)}`)
+end

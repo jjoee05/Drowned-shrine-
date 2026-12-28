@@ -184,6 +184,8 @@ function One.build(kit, step)
 	add(3, function()
 		boards(G0, G1, 0, Z0, Z1, DARKS)
 		b(14.4, 15.4, -0.5, 0.02, 9.3, 14.9, "Limestone", "#7d766a") b(14.4, 15.4, -0.5, 0.02, 36, 41, "Limestone", "#7d766a") -- thresholds
+		-- panelling over the flank of the front, which comes a hand's breadth into this room
+		b(15.4, 16.1, 0, 13.4, 3.4, 9, "WoodPlanks", WALL) b(15.4, 16.1, 10.1, 13.4, 9, 12.4, "WoodPlanks", WALL)
 		-- the walls stop at a low roof now; the crown carries them up
 		local east, tall = {}, step >= 6
 		for i = 0, 4 do table.insert(east, { 5.6 + i * 8.2, 10.8 + i * 8.2, 3.6, 11.6 }) end
@@ -257,6 +259,11 @@ function One.build(kit, step)
 		wx(-1.3, -15, 15, 13.2, 21.2, 0.5, wins, "Plaster", PL)
 		wz(-14.75, -1.5, 24.8, 13.2, 21.2, 0.5, {}, "Plaster", PL) wz(14.75, -1.5, 24.8, 13.2, 21.2, 0.5, { { 9.3, 14.9, 0.6, 7.6 } }, "Plaster", PL)
 		wx(24.4, -15, 15, 13.2, 21.2, 0.8, { { -6.4, 4.4, 4.2, 8 } }, "Plaster", PL)
+		-- a ceiling under the front's two roofs; the timber casing is where their valley comes through (front_base, x -8..-3.6, down to 20.2)
+		b(-14.5, 14.5, 23.4, 23.6, -1.2, 12, "WoodPlanks", "#6b4a30", { shadow = false })
+		b(-8.4, -3.2, 19.9, 23.4, -1, 12, "Wood", C.walnut) b(12.2, 14.5, 18.9, 23.4, -1, 12, "WoodPlanks", "#6b4a30")
+		b(-14.5, 14.5, 21.2, 23.6, -1.55, -1.05, "Plaster", PL) for _, s2 in { -1, 1 } do b(s2 * 14.75 - 0.25, s2 * 14.75 + 0.25, 21.2, 23.6, -1.5, 12, "Plaster", PL) kit:wedge(CF(s2 * 5.45, 26.5, 11.9) * A(0, -90 * s2, 0), V(0.3, 6, 10.9), "Plaster", PL) end
+		for _, z in { 2.6, 7.4 } do b(-14.4, 12.2, 22.5, 23.4, z - 0.35, z + 0.35, "Wood", C.walnut, NC) end
 		-- a gable over the counter, with the great north window
 		for _, s in { -1, 1 } do
 			kit:box(CF(s * 7.4, 25.5, 18.4) * A(0, 0, -s * 29.5), V(17.6, 0.3, 13.2), "WoodPlanks", "#6b4a30", { collide = false }) kit:box(CF(s * 7.4, 25.9, 18.4) * A(0, 0, -s * 29.5), V(18.2, 0.3, 13.8), "RoofShingles", "#6b4a3a", { collide = false })
@@ -289,6 +296,7 @@ function One.build(kit, step)
 		S.leaded(kit, CF(29.5, 3.2, 3), 17, 25.2, 5, { step = 2.4, frame = "#3a2c24", transom = 0.8 })
 		for _, h in up1 do S.leaded(kit, CF(43.8, 17.6, (h[1] + h[2]) / 2) * A(0, -90, 0), 5.2, 8.8, 2, { step = 2.2, frame = "#3a2c24" }) end
 		S.leaded(kit, CF(29.5, 17.4, 46) * A(0, 180, 0), 9, 9.6, 3, { step = 2.2, frame = "#3a2c24" })
+		b(15.4, 18.5, 19.8, 24.3, 3.4, 12.8, "Wood", "#2f221b") -- the front's eave, boxed in
 		-- first balcony, level with the upstairs
 		local BX, BE, BN = 20.6, 38.4, 40.8
 		boards(14.6, BX, UP, 7.6, Z1, DARKS) boards(BE, G1, UP, 17.8, Z1, DARKS) boards(BX, BE, UP, BN, Z1, DARKS) b(35.6, G1, UP - 0.5, UP, hs.z + hs.r + 0.1, 17.8, "WoodPlanks", DARKS[1])

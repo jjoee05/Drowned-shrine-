@@ -147,6 +147,7 @@ return function(ui)
 	settle()
 
 	Theme.ribbon(stage, 60, 14, 470, 68, { text = "Make a wand", z = 6 })
+	local bookButton = Theme.brassButton(stage, 560, 12, 340, 72, { text = "The pattern book", size = 34, name = "BookButton", on = function() if p.book then p.book() end end })
 	Theme.closeButton(stage, SW - 44, 48, function() ui.close() end)
 	-- left: the parts of a wand
 	local rail = box(stage, 20, 112, 430, 740, { z = 4, name = "Rail" })
@@ -384,7 +385,7 @@ return function(ui)
 		if p.sent or shortage() then return end
 		last = table.clone(design)
 		Theme.sound("stamp")
-		p.send({ wood = design.wood, core = design.core, rune = design.rune, handle = design.handle, length = design.length, coop = coop })
+		p.send({ pattern = design.pattern, wood = design.wood, core = design.core, rune = design.rune, handle = design.handle, length = design.length, coop = coop })
 	end
 	function p.action(a) if a == "Next" then p.show(at + 1, true) elseif a == "Prev" then p.show(at - 1, true) end end
 	function p.update(patch, full)
@@ -397,6 +398,27 @@ return function(ui)
 			if name and Theme.device() == "gamepad" then GuiService.SelectedObject = grid:FindFirstChild(name) or p.first end
 		elseif patch.customer or patch.order then drawOut() end
 		if patch.materials or patch.crafting or patch.players or full then drawFoot() end
+	end
+	-- the pattern book (UI/Book): opens at what the customer asked for; a page sets pattern, wood and core, and everything can still be changed here
+	function p.book()
+		if p.bookUp then return end
+		local okB, Book = pcall(function() return require("./Book") end)
+		if not okB or type(Book) ~= "function" then return end
+		local cust, order = data.customer, data.order
+		local want = if cust and cust.want and cust.special ~= "ambrose" then cust.want elseif order then order.want else nil
+		local wantText = if type(want) == "table" then want.text else want
+		local entry = nil -- the client is told the wish in words only; the book knows every wish by heart
+		local okW, Wants = pcall(function() return require(Shared.Story.Wants) end)
+		if okW and wantText then for _, e in Wants.list do if e.text == wantText then entry = e end end end
+		p.bookUp = Book(ui, stage, { want = entry, wantText = wantText, known = (data.flags or {}).patterns, stock = data.materials,
+			Items = Items, WandMath = WandMath, onClose = function() p.bookUp = nil end,
+			onPick = function(page)
+				p.bookUp = nil
+				design.pattern, design.wood, design.core = page.pattern, page.wood, page.core
+				settle()
+				p.show(at, false)
+				drawFoot()
+			end })
 	end
 	p.debug = function() return { design = design, at = at, slots = SLOTS } end
 	p.show(1, false)

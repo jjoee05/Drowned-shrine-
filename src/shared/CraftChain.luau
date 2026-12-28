@@ -142,46 +142,62 @@ function Chain.book(want, known, Items, WandMath, opts)
 			table.insert(locked, { pattern = pat.id, name = "?", locked = true, row = pat.rowName, hint = pat.how or pat.learnText or "Not learned yet." })
 			continue
 		end
-		local best
+		-- every wood and core in stock that this pattern can be made of, best first (a plainer one wins a near tie: the book does not send a dragon to light a candle)
+		local cands = {}
+		local m = Items.materials
 		for _, wood in Items.woods do
 			if Items.holds(wood, pat.id) and have(wood) then
 				for _, core in Items.cores do
 					if have(core) then
-						local m = Items.materials
 						local fit = dot(want.aff, pat.aff) + dot(want.aff, m[wood] and m[wood].aff) + dot(want.aff, m[core] and m[core].aff)
 						if type(want.temper) == "number" then fit -= 0.5 * math.abs(want.temper - ((m[wood] and m[wood].temper or 0) + (m[core] and m[core].temper or 0) + (pat.temper or 0))) end
-						-- a plainer wood or core wins a near tie: the book does not send a dragon to light a candle
 						local dear = 0.04 * ((m[wood] and m[wood].tier or 1) + (m[core] and m[core].tier or 1))
-						if not best or fit - dear > best.raw - best.dear then best = { raw = fit, dear = dear, wood = wood, core = core } end
+						table.insert(cands, { score = fit - dear, wood = wood, core = core })
 					end
 				end
 			end
 		end
-		if best then
-			local mm = Items.materials
-			local page = { pattern = pat.id, name = pat.name, maker = pat.maker, wood = best.wood, core = best.core, rune = "none", locked = false, fit = clamp(best.raw / 3, 0, 1), why = {},
-				cost = (mm[best.wood] and mm[best.wood].tier or 1) + (mm[best.core] and mm[best.core].tier or 1) + (pat.row or 1) }
-			local ok, wand = pcall(WandMath.make, { wood = best.wood, core = best.core, rune = "none", pattern = pat.id, scores = { carve = skill, core = skill, bind = skill, flick = skill }, maker = "" })
-			if ok and type(wand) == "table" then
-				page.grade, page.tier = wand.grade, wand.tier
-				local ok2, f, reasons = pcall(WandMath.match, wand, want)
-				if ok2 and type(f) == "number" then
-					page.fit = clamp(f, 0, 1)
-					for _, r in reasons or {} do if type(r) == "string" then table.insert(page.why, r) elseif type(r) == "table" and r.text then table.insert(page.why, r.text) end end
-				end
-			end
-			if want.minGrade and page.grade and page.grade < want.minGrade then table.insert(page.why, "They are fussy. This may not be good enough for them.") end
-			table.insert(pages, page)
+		table.sort(cands, function(x, y) if x.score ~= y.score then return x.score > y.score end if x.wood ~= y.wood then return x.wood < y.wood end return x.core < y.core end)
+		if #cands > 0 then table.insert(pages, { pattern = pat.id, name = pat.name, maker = pat.maker, rune = "none", locked = false, why = {}, cands = cands, row = pat.row or 1 }) end
+	end
+	-- one recipe per page, and no two pages the same wood and core while there is another that would do: the book offers choices, not one answer four times
+	local used = {}
+	local function fill(page, c)
+		page.wood, page.core = c.wood, c.core
+		local mm = Items.materials
+		page.cost = (mm[c.wood] and mm[c.wood].tier or 1) + (mm[c.core] and mm[c.core].tier or 1) + page.row
+		page.fit = clamp(c.score / 3, 0, 1)
+		local ok, wand = pcall(WandMath.make, { wood = c.wood, core = c.core, rune = "none", pattern = page.pattern, scores = { carve = skill, core = skill, bind = skill, flick = skill }, maker = "" })
+		if ok and type(wand) == "table" then
+			page.grade, page.tier = wand.grade, wand.tier
+			local ok2, f = pcall(WandMath.match, wand, want)
+			if ok2 and type(f) == "number" then page.fit = clamp(f, 0, 1) end
 		end
 	end
-	table.sort(pages, function(a, b)
+	for _, page in pages do fill(page, page.cands[1]) end
+	local function order(a, b)
 		local fa, fb = math.floor(a.fit * 10 + 0.5), math.floor(b.fit * 10 + 0.5) -- near enough is equal; then the cheaper page first
 		if fa ~= fb then return fa > fb end
 		if a.cost ~= b.cost then return a.cost < b.cost end
 		return a.pattern < b.pattern
-	end)
+	end
+	table.sort(pages, order)
 	local out = {}
-	for i = 1, math.min(#pages, opts.max or 6) do table.insert(out, pages[i]) end
+	for i = 1, math.min(#pages, opts.max or 6) do
+		local page = pages[i]
+		for j = 1, math.min(#page.cands, 6) do
+			local c = page.cands[j]
+			if not used[c.wood .. "+" .. c.core] and (j == 1 or c.score >= page.cands[1].score - 0.6) then
+				if j > 1 then fill(page, c) end
+				break
+			end
+		end
+		used[page.wood .. "+" .. page.core] = true
+		if want.minGrade and page.grade and page.grade < want.minGrade then table.insert(page.why, "They are fussy. This may not be good enough for them.") end
+		page.cands, page.row = nil, nil
+		table.insert(out, page)
+	end
+	table.sort(out, order) -- swapping a recipe can change the fit
 	for _, l in locked do table.insert(out, l) end
 	return out
 end
