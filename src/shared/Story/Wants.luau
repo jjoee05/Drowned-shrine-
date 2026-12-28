@@ -39,6 +39,8 @@ Wants.list = {
 		lines = { "Luck. Not a lot. I'd settle for less bad.", "For cards. For legitimate cards.", "Something that tips things my way, just slightly, where nobody would mind." }, thanks = { "I found a penny on your step on the way in. It's started already.", "It twitched! Lucky twitch. I'm having that." } },
 	{ id = "undo", chapter = 5, text = "Takes things apart", aff = { care = 0, power = 0.8, precision = 0.9, luck = 0, nature = 0, mischief = 0.3 }, temper = 0.3, budgetMul = 2.1, hush = true, minGrade = 60,
 		lines = { "I need something unmade. Carefully.", "To undo a thing that was done. You needn't know what.", "A wand for endings. Tidy ones." }, thanks = { "Precise. Good. He will be pleased.", "Exactly as described. You have a gift. Mind who you give it to." } },
+	{ id = "unmaking", special = true, chapter = 6, text = "The last wand anybody will need", aff = { care = 0, power = 0.8, precision = 0.9, luck = 0, nature = 0, mischief = 0.3 }, temper = 0, budgetMul = 2.2,
+		lines = { "I should like your best wand. I have brought everything else.", "One wand. The last one, I think. I shall try to deserve it." }, thanks = { "Thank you. You have been better company than I expected to need.", "It is beautifully made. I am so sorry." } },
 }
 Wants.byId = {} :: { [string]: any }
 for _, w in Wants.list do Wants.byId[w.id] = w end

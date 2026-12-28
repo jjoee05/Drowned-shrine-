@@ -267,7 +267,8 @@ function UI.init()
 	Net.on("CraftReveal", function(r)
 		if type(r) ~= "table" then return end
 		if curName == "Bench" and cur.reveal and cur.reveal(r) then return end
-		UI.open("Reveal", r)
+		local bench = curName == "Bench"
+		if not UI.open("Reveal", r) and bench and curName == "Bench" then UI.close("Bench") end -- nothing to show it on: at least give the hands back
 	end)
 	Net.on("Certificate", function(c)
 		if type(c) == "table" then

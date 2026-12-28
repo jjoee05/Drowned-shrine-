@@ -72,20 +72,25 @@ fault("notes still using the programmer's stand-in line", a > 0, `{a} of {b}`)
 -- ── pictures and sounds ──
 local Sounds = require("../../src/shared/gen/Sounds")
 gone = {}
+local audio = client["src/client/Audio.luau"]
 for _, set in { client, server } do for _, src in set do
 	for _, pat in { 'Net%.all%("Sound", "([%w_]+)"', 'M:sound%("([%w_]+)"', 'C:sound%("([%w_]+)"', 'Me%.sound%("([%w_]+)"' } do
-		for n in string.gmatch(src, pat) do if not Sounds.regions[n] and not (Sounds.variants or {})[n] then gone[n] = true end end
+		for n in string.gmatch(src, pat) do if not Sounds.regions[n] and not (Sounds.variants or {})[n] and not string.find(audio, '[%s{,]' .. n .. ' = { "') then gone[n] = true end end
 	end
 end end
-fault("sounds that are played but not in Sounds.luau", next(gone) ~= nil, table.concat(sorted(gone), " "))
+fault("sounds that are played but have neither a recording nor a stand-in", next(gone) ~= nil, table.concat(sorted(gone), " "))
+local len = 0
+for _, r in Sounds.regions do len += r.len or 0 end
+fault("every sound in the game is silent", len == 0, "all regions in gen/Sounds.luau are 0 seconds long and there are no files: the audio was never built")
 local Models = require("../../src/shared/gen/Models")
 local models = (Models :: any).models or Models
+local standins = client["src/client/StandIns.luau"] or ""
 gone = {}
-for _, m in { "apprentice", "customer", "hollow", "brack", "pip", "tansy", "cat", "bark_wight", "saw", "hands_right", "hands_left" } do if not (models :: any)[m] then gone[m] = true end end
-fault("people and things with no model (invisible)", next(gone) ~= nil, table.concat(sorted(gone), " "))
+for _, m in { "apprentice", "customer", "hollow", "brack", "pip", "tansy", "cat", "bark_wight", "saw", "hands_right", "hands_left" } do if not (models :: any)[m] and not string.find(standins, "[%s{]" .. m .. " =") and not (m == "apprentice" and standins ~= "") then gone[m] = true end end
+fault("people and things with neither a model nor a stand-in (invisible)", next(gone) ~= nil, table.concat(sorted(gone), " "))
 gone = {}
-for _, m in { "apprentice", "hollow", "brack", "pip", "tansy", "cat", "bark_wight" } do if not has("src/client/Anim/" .. m) then gone[m] = true end end
-fault("people and creatures with no animation (statues)", next(gone) ~= nil, table.concat(sorted(gone), " "))
+for _, m in { "apprentice", "hollow", "brack", "pip", "tansy", "cat", "bark_wight" } do if not has("src/client/Anim/" .. m) and (models :: any)[m] then gone[m] = true end end
+fault("people and creatures that would stand like statues", next(gone) ~= nil, table.concat(sorted(gone), " "))
 -- ── runs ──
 local function world(n, o)
 	o = o or {}

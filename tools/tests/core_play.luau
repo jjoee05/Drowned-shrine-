@@ -25,6 +25,12 @@ local function play(n, sd)
 	for i = 1, n do Bots.add(w, team, NAMES[i], { skill = 0.72 }) end
 	local State = w.require("src/server/State.luau")
 	local D = State.data
+	local E, served = w.require("src/server/Economy.luau"), 0 -- the records book keeps only 40, so count customers as they are written in
+	local record = E.record
+	E.record = function(...)
+		served += 1
+		return record(...)
+	end
 	local phases, phase, t0, mark = {}, nil, 0, {}
 	local maxActors = 0
 	local host = team.bots[1]
@@ -43,10 +49,11 @@ local function play(n, sd)
 		if #w.problems > 25 then break end
 	end
 	print("  " .. table.concat(phases, " "))
-	print(string.format("  reached day %d in %d game minutes · certificates %d · wands revealed %d · records %d · most actors %d · real maps %d", D.day, w.now() // 60, #team.certs, #team.reveals, #D.records, maxActors, w.realMaps))
+	print(string.format("  reached day %d in %d game minutes · certificates %d · wands revealed %d · customers %d · most actors %d · real maps %d", D.day, w.now() // 60, #team.certs, #team.reveals, served, maxActors, w.realMaps))
 	check(D.day > days, "did not get through the days (phase " .. D.phase .. ")")
 	check(#team.certs >= days, "certificates")
-	check(#D.records >= days * 3, "customers served")
+	check(served >= days * 3, `customers served: {served}`)
+	check(#D.records <= 40, "the records book should stop at 40")
 	check(maxActors < 45, "too many actors")
 	check(#w.problems == 0, #w.problems .. " warnings or errors")
 	-- the replicated state of every client equals the server's

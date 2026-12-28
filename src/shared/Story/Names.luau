@@ -33,7 +33,7 @@ Names.speakers = {
 	ambrose = { name = "Ambrose Wick", color = "#6fae7c" }, hollow = { name = "Inspector Hollow", color = "#9aa3ad" },
 	brack = { name = "Constable Brack", color = "#d9a648" }, pip = { name = "Pip Sorrel", color = "#e08a4a" },
 	tansy = { name = "Mother Tansy", color = "#8fa35a" }, grumbold = { name = "Grumbold", color = "#8a9a86" },
-	hushed = { name = "The Hushed", color = "#7a4b9c" }, narrator = { name = "", color = "#dcb884" }, you = { name = "You", color = "#f3e1b8" },
+	hushed = { name = "The Hushed", color = "#7a4b9c" }, them = { name = "An Innocent Person", color = "#c98a5a" }, narrator = { name = "", color = "#dcb884" }, you = { name = "You", color = "#f3e1b8" },
 }
 function Names.make(rng: any, kind: string?)
 	local k = kind or Util.pick(rng, { "f", "m", "f", "m", "n" })
