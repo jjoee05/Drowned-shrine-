@@ -1,0 +1,289 @@
+--!nonstrict
+-- The makers' notebook: what is known, and what has been noticed today. Seven ribbons. Left page the list, right page the entry with a doodle in ink. Owner: furnace chat.
+-- Words: Shared/Story/Journal. Reads State (customer, wants, clues, wands, materials, flags, chapter). Sends nothing. d = { tab = "today"|"signs"|"people"|"places"|"story"|"wands"|"woods" }?
+-- LB and RB turn the ribbons. A dot on a ribbon means something new since it was last opened.
+-- Now and then there is a line in the margin that neither of the makers wrote. It is never a clue and never explained.
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Net = require(Shared.Net)
+local ClientState = require("../ClientState")
+local Theme = require("./Theme")
+local Draw = require("./Draw")
+local Closeup = require("./Closeup")
+local Doodles = require("./JournalDoodles")
+local C, F, box, text, line = Theme.C, Theme.F, Theme.box, Theme.text, Theme.line
+local INK, OTHER = Theme.hex("#231a2b"), Theme.hex("#4d5a3a")
+local NOTE = { look = "Seen", talk = "Said", test = "The test flick", papers = "Papers", lens = "The lens", candle = "The candle", bell = "The bell", records = "The records", note = "Noticed", sound = "Heard" }
+local MARGIN = { "Who left this open?", "We never wrote this page.", "Count the stools again.", "It is not the cat on the stairs.", "Thank you for keeping the lamp lit.", "You were asleep. You looked cold." }
+-- clues only this player has: the server sends those once, to him alone
+local mine = {} -- [customerId] = {ClueView}
+Net.on("Clue", function(v)
+	local c = ClientState.data.customer
+	if type(v) ~= "table" or not c or not c.id then return end
+	mine[c.id] = mine[c.id] or {}
+	for _, o in mine[c.id] do if o.id == v.id then return end end
+	table.insert(mine[c.id], v)
+end)
+local seen = {} -- [tab] = how many entries it had when last looked at
+local lastTab = "today"
+
+local function words() local ok, J = pcall(function() return require(Shared.Story.Journal) end) return if ok then J else {} end
+local function upTo(list, chapter) local r = {} for _, e in list or {} do if (e.chapter or 1) <= chapter then table.insert(r, e) end end return r end
+
+-- ── what each ribbon holds: a list of { id, title, text, doodle?, head?, note?, wand?, mat? } ───────────────────────────────────
+local LISTS = {}
+function LISTS.today(D, J)
+	local r = {}
+	local c = D.customer
+	if c then
+		local want = c.want
+		table.insert(r, { id = "who", title = c.name or "Somebody at the counter", text = if type(want) == "table" then want.text or "" else want or c.wantText or "They have not said what it is for. Ask.", doodle = "talk" })
+		local have = {}
+		for _, set in { c.clues or {}, mine[c.id] or {} } do
+			for _, v in set do
+				if v.text and not have[v.id or v.text] then
+					have[v.id or v.text] = true
+					table.insert(r, { id = "clue_" .. tostring(v.id or #r), title = NOTE[v.channel] or "Noticed", text = v.text, doodle = v.channel, note = if v.private then "Only you noticed this. Say it out loud." else nil, short = true })
+				end
+			end
+		end
+	end
+	local o = D.order
+	if type(o) == "table" and o.text then
+		table.insert(r, { id = "order", title = `An order: {o.from or "somebody"}`, text = o.text, doodle = "papers", note = `Due on day {o.due or "?"}.` .. (if o.reward then ` Pays {o.reward}.` else "") })
+	end
+	local last = D.records and D.records[1]
+	if last then
+		local how = { sold = "bought", refused = "was sent away with nothing", arrested = "left with Constable Brack", fled = "left in a hurry", left = "got tired of waiting" }
+		table.insert(r, { id = "last", title = "The last one", text = `{last.name or "Somebody"} {how[last.outcome] or "came in"}{if last.outcome == "sold" then ` {last.wand or "a wand"}` else ""}.` .. (if last.truth == "hushed" then " We know now what that was." elseif last.truth == "honest" then " Nothing odd about them. We asked." else ""), doodle = "records" })
+	end
+	return r
+end
+function LISTS.signs(D, J)
+	local ch, r = D.chapter or 1, {}
+	for _, e in upTo(J.signs, ch) do table.insert(r, { id = e.id, title = e.title, text = e.text, doodle = e.id, head = "What gives them away" }) end
+	for _, e in upTo(J.tools, ch) do table.insert(r, { id = e.id, title = e.title, text = e.text, doodle = e.id, head = "Ways of finding out" }) end
+	return r
+end
+function LISTS.people(D, J)
+	local r = {}
+	for _, e in upTo(J.people, D.chapter or 1) do table.insert(r, { id = e.id, title = e.title, text = e.text, doodle = "p_" .. e.id }) end
+	return r
+end
+function LISTS.places(D, J)
+	local r = {}
+	for _, e in J.towns or {} do table.insert(r, { id = e.id, title = e.title, text = e.text, doodle = e.id, head = "Four towns" }) end
+	for _, e in J.almanac or {} do table.insert(r, { id = e.id, title = e.title, text = e.text, doodle = "almanac", head = "Things everybody knows" }) end
+	return r
+end
+function LISTS.story(D, J)
+	local r = {}
+	for _, e in if J.unlocked then J.unlocked(D.chapter or 1, D.flags) else {} do table.insert(r, 1, { id = e.id, title = e.title, text = e.text, doodle = "story", head = `Chapter {e.chapter}` }) end
+	return r
+end
+function LISTS.wands(D)
+	local r = {}
+	for _, w in D.wands or {} do table.insert(r, { id = w.id, title = w.name or "A wand", wand = w, text = "" }) end
+	table.sort(r, function(a, b) if (a.wand.grade or 0) ~= (b.wand.grade or 0) then return (a.wand.grade or 0) > (b.wand.grade or 0) end return tostring(a.id) < tostring(b.id) end)
+	return r
+end
+function LISTS.woods(D, J)
+	local r = {}
+	local Items = Draw.items()
+	for id, n in D.materials or {} do
+		local m = Items.materials[id]
+		if m and n > 0 then table.insert(r, { id = id, title = m.name, text = J.materials and J.materials[id] and J.materials[id].note or m.desc or "", mat = m, n = n, head = if m.kind == "wood" then "Woods" elseif m.kind == "core" then "Cores" else "Odds and ends" }) end
+	end
+	local rank = { wood = 1, core = 2 }
+	table.sort(r, function(a, b)
+		local x, y = rank[a.mat.kind] or 3, rank[b.mat.kind] or 3
+		if x ~= y then return x < y end
+		if (a.mat.tier or 1) ~= (b.mat.tier or 1) then return (a.mat.tier or 1) < (b.mat.tier or 1) end
+		return a.id < b.id
+	end)
+	return r
+end
+local TABS = {
+	{ "today", "Today", "#7c1526", "Nobody at the counter, and nothing on the books." }, { "signs", "Signs", "#27395c", "Nothing to be afraid of yet." }, { "people", "People", "#3d6f5a", "" }, { "places", "Places", "#7a531a", "" },
+	{ "story", "Our story", "#5d2a1c", "It has not started yet." }, { "wands", "Wands", "#7a4b9c", "No wands in the shop. That will not do." }, { "woods", "Woods", "#5a6b2f", "The shelf is bare. The woods are open at night." },
+}
+
+return function(ui, d)
+	d = d or {}
+	local J = words()
+	local root = Theme.stage(ui.canvas, 1800, 980, { name = "Journal", pad = 14 })
+	local p = { root = root, style = "drop", context = "ui", full = true, dim = 0.6, openSound = "page" }
+	local D = function() return ui.data end
+	-- the book: a cover, the edges of many pages, two open ones and the gutter between them
+	box(root, 14, 12, 1654, 956, { grad = { Theme.hex("#7a3a26"), Theme.hex("#4a1f14"), Theme.hex("#2e120c") }, gradRot = 65, corner = 22, stroke = 4, strokeColor = Theme.hex("#1c0a06"), z = 1, name = "Cover" })
+	for _, q in { { 30, 28 }, { 1606, 28 }, { 30, 906 }, { 1606, 906 } } do box(root, q[1], q[2], 46, 46, { grad = { C.brassLight, C.brass, C.brassDark }, gradRot = 50, corner = 8, stroke = 2, strokeColor = C.brassDark, z = 2 }) end
+	for i = 1, 4 do box(root, 44 - i * 2, 36 + i, 1594 + i * 4, 908, { color = Theme.shade(C.paperOld, 1 - i * 0.05), corner = 6, z = 2, name = "Edge" }) end
+	local left = Theme.parchment(root, 48, 34, 798, 910, { seed = 31, tone = "cream", rot = 0, z = 3, lift = 5, mug = true, shadow = false })
+	local right = Theme.parchment(root, 836, 34, 798, 910, { seed = 58, tone = "cream", rot = 0, z = 3, lift = 5, mug = false, shadow = false })
+	for i, q in { { 802, 40, 0.9 }, { 822, 26, 0.78 }, { 834, 14, 0.62 } } do box(root, q[1], 40, q[2], 898, { color = C.shadow, trans = q[3], z = 6, name = "Gutter" .. i }) end
+	for i = 0, 4 do line(root, 841, 120 + i * 180, 841, 164 + i * 180, 4, Theme.hex("#e9dcb8"), { round = true, z = 7 }) end -- the stitching
+	local title = text(left, "", 64, 26, 620, 84, { font = F.title, size = 66, color = INK, v = "m", scaled = true, min = 30 })
+	Theme.rule(left, 64, 112, 670, C.inkFaint)
+	local listBox = box(left, 44, 126, 716, 756, { name = "ListBox" })
+	local pageBox = box(right, 0, 0, 798, 910, { name = "PageBox" })
+
+	local tab = if LISTS[d.tab or ""] then d.tab else lastTab
+	local picked, list, rows, ribbons, look = {}, {}, {}, {}, nil
+
+	-- ── the entry ──────────────────────────────────────────────────────────────────
+	local function drawEntry()
+		Theme.clear(pageBox)
+		look = nil
+		local e
+		for _, x in list do if x.id == picked[tab] then e = x end end
+		if not e then
+			for _, t in TABS do if t[1] == tab then text(pageBox, t[4], 120, 330, 560, 200, { font = F.hand, size = 40, color = C.inkSoft, align = "c", v = "m" }) end end
+			return
+		end
+		text(pageBox, e.title, 70, 40, 660, 96, { font = F.head, size = 58, color = INK, scaled = true, min = 30, v = "m" })
+		if e.wand then
+			local w = e.wand
+			Draw.wand(pageBox, 400, 220, 610, w, { thick = 64, rot = -3, z = 4 })
+			local wood, core = Draw.mat(w.wood), Draw.mat(w.core)
+			text(pageBox, `{w.tier or "A wand"}, {wood.name}{if w.core and w.core ~= "none" then ` and {string.lower(core.name)}` else ""}`, 70, 290, 660, 46, { font = F.italic, size = 30, color = C.inkSoft, scaled = true, min = 20 })
+			Draw.traits(pageBox, w, 76, 350, 420, { n = 3, row = 46 })
+			local y = 504
+			text(pageBox, `Worth about {w.value or "?"}. Made by {w.maker or "us"}.`, 70, y, 660, 44, { font = F.hand, size = 32, color = INK, scaled = true, min = 22 })
+			y += 52
+			for i, m in w.marks or {} do
+				if i > 4 then break end
+				text(pageBox, "·  " .. (m.text or ""), 70, y, 660, 60, { font = F.hand, size = 29, color = C.inkRed, scaled = true, min = 20 })
+				y += 60
+			end
+			if #(w.marks or {}) == 0 then
+				text(pageBox, w.history or "Not a mark on it.", 70, y, 660, 120, { font = F.hand, size = 29, color = C.inkSoft, scaled = true, min = 20 })
+			end
+			if Closeup.can(ui) then
+				look = Theme.brassButton(pageBox, 250, 806, 300, 76, { text = "Look closer", size = 36, name = "Look", on = function() Closeup.open(ui, p, w) end })
+			end
+			return
+		end
+		if e.mat then
+			local m = e.mat
+			box(pageBox, 92, 172, 150, 150, { grad = { Theme.shade(Theme.hex(m.color or "#8a6a48"), 1.25), Theme.hex(m.color or "#8a6a48"), Theme.shade(Theme.hex(m.color or "#8a6a48"), 0.6) }, gradRot = 55, corner = if m.kind == "wood" then 14 else 0.5, stroke = 5, strokeColor = INK, z = 3 })
+			if m.kind == "wood" then for i = 1, 3 do line(pageBox, 104, 172 + i * 36, 230, 166 + i * 38, 3, Theme.shade(Theme.hex(m.color or "#8a6a48"), 0.55), { round = true, z = 4, trans = 0.35 }) end end
+			text(pageBox, `{e.n} left`, 270, 176, 420, 56, { font = F.head, size = 44, color = INK, v = "m" })
+			text(pageBox, m.desc or "", 270, 234, 450, 96, { font = F.italic, size = 27, color = C.inkSoft, scaled = true, min = 19 })
+			text(pageBox, e.text, 70, 372, 660, 240, { font = F.hand, size = 40, color = INK, lh = 1.1, scaled = true, min = 26 })
+			local t, best = m.aff or {}, Draw.topAffs(m.aff or {}, 3)
+			if #best > 0 and (t[best[1].id or best[1][1] or ""] or 1) ~= 0 then Draw.traits(pageBox, { aff = t }, 76, 640, 420, { n = 3, row = 46 }) end
+			return
+		end
+		Doodles.draw(pageBox, e.doodle, 262, 146, 276, INK)
+		text(pageBox, e.text, 70, 432, 660, 330, { font = F.hand, size = 41, color = INK, lh = 1.1, scaled = true, min = 26 })
+		if e.note then text(pageBox, e.note, 70, 776, 660, 50, { font = F.handBold, size = 31, color = C.inkRed, scaled = true, min = 22 }) end
+	end
+	-- a line that nobody wrote: from the second chapter on, on one day in three, always the same line all that day
+	local function drawMargin()
+		local day, ch = D().day or 1, D().chapter or 1
+		if tab ~= "today" or ch < 2 or day % 3 ~= 0 then return end
+		local s = MARGIN[(day // 3 - 1) % #MARGIN + 1]
+		text(pageBox, s, 380, 846, 380, 44, { font = F.child, size = 30, color = OTHER, align = "r", rot = -3, scaled = true, min = 20, z = 5, name = "Margin" })
+	end
+
+	-- ── the list ───────────────────────────────────────────────────────────────────
+	local function pick(id, quiet)
+		picked[tab] = id
+		for k, b in rows do b.on.Visible = k == id end
+		drawEntry()
+		drawMargin()
+		if not quiet then Theme.sound("quill", { vol = 0.35 }) end
+	end
+	local function drawList()
+		Theme.clear(listBox)
+		rows = {}
+		list = LISTS[tab](D(), J)
+		seen[tab] = #list
+		local s = Theme.scroll(listBox, 0, 0, 716, 756, { gap = 6, z = 4 })
+		local head, n = nil, 0
+		for i, e in list do
+			if e.head and e.head ~= head then
+				head = e.head
+				n += 1
+				local h = text(s, head, 0, 0, 660, 46, { font = F.italic, size = 27, color = C.inkFaint, v = "b" })
+				h.LayoutOrder = n
+			end
+			n += 1
+			local tall = if e.short then 92 else 66
+			local b = Theme.button(s, 0, 0, 672, tall, { name = "Row_" .. tostring(e.id), on = function() pick(e.id) end })
+			b.LayoutOrder = n
+			local on = box(b, 0, 0, 672, tall, { color = Theme.hex("#e8c987"), trans = 0.35, corner = 8, z = 1, name = "On" })
+			on.Visible = false
+			if e.mat then box(b, 14, 16, 34, 34, { color = Theme.hex(e.mat.color or "#8a6a48"), corner = if e.mat.kind == "wood" then 6 else 0.5, stroke = 2, strokeColor = INK, z = 3 })
+			elseif e.wand then box(b, 14, 28, 36, 10, { color = Theme.hex(Draw.mat(e.wand.wood).color or "#8a6a48"), corner = 0.5, stroke = 2, strokeColor = INK, z = 3, rot = -14 })
+			else line(b, 20, tall / 2, 38, tall / 2, 4, C.inkRed, { round = true, z = 3 }) end
+			text(b, e.title, 64, 0, if e.wand or e.mat then 480 else 596, if e.short then 40 else tall, { font = if e.short then F.italic else F.head, size = if e.short then 25 else 37, color = if e.short then C.inkFaint else INK, v = "m", scaled = true, min = 20, z = 3 })
+			if e.short then text(b, e.text, 64, 36, 596, 54, { font = F.hand, size = 29, color = INK, v = "m", scaled = true, min = 18, z = 3 }) end
+			if e.wand then text(b, tostring(e.wand.grade or ""), 556, 0, 100, tall, { font = F.head, size = 38, color = C.inkRed, align = "r", v = "m", z = 3 }) end
+			if e.mat then text(b, `x{e.n}`, 556, 0, 100, tall, { font = F.hand, size = 32, color = C.inkSoft, align = "r", v = "m", z = 3 }) end
+			rows[e.id] = { b = b, on = on }
+		end
+		if not rows[picked[tab] or ""] then picked[tab] = list[1] and list[1].id or nil end
+		pick(picked[tab], true)
+	end
+
+	-- ── the ribbons ─────────────────────────────────────────────────────────────────
+	local function count(id) return #LISTS[id](D(), J) end
+	local function markRibbons()
+		for id, r in ribbons do
+			r.b.Position = UDim2.fromOffset(if id == tab then 1626 else 1604, r.y)
+			r.b.ZIndex = if id == tab then 9 else 0
+			r.dot.Visible = id ~= tab and count(id) > (seen[id] or 0) and seen[id] ~= nil
+		end
+	end
+	local function turn(id, quiet)
+		if not LISTS[id] then return end
+		tab, lastTab = id, id
+		for _, t in TABS do if t[1] == id then title.Text = if id == "today" then `Day {D().day or 1}` else t[2] end end
+		drawList()
+		markRibbons()
+		if not quiet then
+			Theme.sound("page")
+			Theme.pop(pageBox, 0.985)
+		end
+	end
+	for i, t in TABS do
+		local y = 74 + (i - 1) * 118
+		local b = Theme.button(root, 1604, y, 172, 96, { name = "Ribbon_" .. t[1], z = 0, on = function() turn(t[1]) end })
+		local col = Theme.hex(t[3])
+		box(b, 0, 0, 172, 96, { grad = { Theme.shade(col, 0.7), Theme.shade(col, 1.25), col }, gradRot = 0, corner = 6, stroke = 2, strokeColor = Theme.shade(col, 0.45), z = 1 })
+		for _, o in { 7, 87 } do Theme.dashes(b, 34, o, 168, o, 2, Theme.shade(col, 1.9), { z = 2, trans = 0.35 }) end
+		text(b, t[2], 70, 0, 98, 96, { font = F.head, size = 31, color = C.waxCandle, v = "m", align = "c", scaled = true, min = 16, z = 3 })
+		local dot = box(b, 142, 6, 24, 24, { color = C.lantern, corner = 0.5, stroke = 3, strokeColor = C.wax, z = 5 })
+		dot.Visible = false
+		ribbons[t[1]] = { b = b, dot = dot, y = y }
+	end
+	for _, t in TABS do if seen[t[1]] == nil then seen[t[1]] = count(t[1]) end end
+	Theme.closeButton(root, 1744, 32, function() ui.close() end)
+	turn(tab, true)
+	p.first = if rows[picked[tab] or ""] then rows[picked[tab]].b else ribbons[tab].b
+
+	local function selected() local s = game:GetService("GuiService").SelectedObject return s and s:IsDescendantOf(root) and s or nil end
+	local function reselect(b) if b and selected() then game:GetService("GuiService").SelectedObject = b end end
+	function p.action(a)
+		if p.closeup then return end
+		if a ~= "Next" and a ~= "Prev" then return end
+		local at = 1
+		for i, t in TABS do if t[1] == tab then at = i end end
+		local had = selected()
+		turn(TABS[(at - 1 + (if a == "Next" then 1 else -1)) % #TABS + 1][1])
+		if had then game:GetService("GuiService").SelectedObject = if rows[picked[tab] or ""] then rows[picked[tab]].b else ribbons[tab].b end
+	end
+	function p.back() return Closeup.back(p) end
+	function p.reopen(q) if q and LISTS[q.tab or ""] then turn(q.tab) end end
+	function p.update(patch)
+		if p.closeup or not patch then return end
+		local mineToo = tab == "today" and (patch.customer ~= nil or patch.order ~= nil or patch.records ~= nil or patch.day ~= nil)
+		if mineToo or (tab == "wands" and patch.wands) or (tab == "woods" and patch.materials) or patch.chapter ~= nil or (tab == "story" and patch.flags) then
+			local s = selected()
+			local name = s and s.Name
+			turn(tab, true)
+			if name then reselect(root:FindFirstChild(name, true) or ribbons[tab].b) end
+		else markRibbons() end
+	end
+	return p
+end
