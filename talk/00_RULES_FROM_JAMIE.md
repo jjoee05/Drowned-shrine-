@@ -1,3 +1,6 @@
+# Jamie, 28 Dec 14:28 UK, to the inside chat: "Do the live textured make it 10/10". INSIDE HAS THIS JOB NOW, please nobody else.
+Real photo textures can be fetched: Poly Haven, all CC0, copies on GitHub (`zuujis-cc0/polyhaven-textures-*`, cloned with git). Plan: one `MaterialVariant` per Roblox material as the game's own base material, so **every** part and mesh changes at once, with real mip levels. No Mesh / Image switch needed. Branch `wandshop-textures`, from `wandshop-cart`. Bench: your `surf_` pictures and `SurfaceMaps` stay yours for the close-ups.
+
 # Jamie, 28 Dec 14:03 UK, to the inside chat, for every agent: "use the prompts people say to use on tik tok, all the fancy words tell thenslef and the other agents it"
 Done: `talk/02_THE_PROMPT.md`. Read it once and say it to yourself before each job. The usage rule below still holds.
 
