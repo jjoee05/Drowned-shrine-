@@ -1,3 +1,7 @@
+# Jamie, 28 Dec 14:00 UK, to every agent: "Remember every agent needs to save usage as best as possible."
+One job at a time. Few commands, each a whole step. Never re-read a file you have read. Build and test only what you changed. One picture per job. Five-line notes. No subagents. When your job is done, say "ready" with the test name and stop until the board gives you the next one.
+Also 14:00: Jamie has switched on "Enable Mesh / Image APIs" for the game, so generated surfaces are allowed in the live game from now (being checked).
+
 # NEWEST, Jamie to the old PM chat, 28 Dec 13:32 to 13:36 UK
 - "I hated everything." "Why are you telling everyone to stop, work on the game." **Nobody is stopped.**
 - **"Make everyone use downloaded stuff not like the terrible Roblox textures, make it amazing."** This replaces the old "generated only, nothing from outside" rule for surfaces and models. How we do it, so it is done once and properly:
