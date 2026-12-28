@@ -10,25 +10,26 @@ const box=(w,h,d,M,k=1)=>{const g=ok(new T.BoxGeometry(w,h,d).toNonIndexed().app
 export default k=>{const out=[];const mk=(n,h)=>k.model(n,{height:h,pack:'lane'}).bone('Root',null,[0,0,0]);
  const bag=()=>({pl:[],tm:[],rf:[],gl:[],lit:[],st:[],br:[]});
  // one timber-framed wall, w wide, h high, standing on M, looking to -Z
- function wall(o,M,w,h,R,{wins=2,plain=false,lit=.4}={}){
+ function wall(o,M,w,h,R,{wins=2,plain=false,lit=.4,lite=0}={}){
   o.pl.push(box(w,h,.3,mul(M,m4(0,h/2,0)),lerp(.82,1.05,R())));const t=.42,z=-.28,B=(bw,bh,x,y,rz=0)=>o.tm.push(box(bw,bh,.4,mul(M,m4(x,y,z,0,rz)),lerp(.75,1.15,R())));
   B(w+.3,.55,0,.3);B(w+.3,.5,0,h-.2);for(const s of[-1,1])B(t*1.3,h,s*(w/2-.2),h/2);
+  if(lite){if(plain){B(t,h,0,h/2);return}for(let i=0;i<wins;i++){const x=-w/2+w/wins*(i+.5);(R()<lit?o.lit:o.gl).push(box(1.7,h*.42,.2,mul(M,m4(x,h*.55,-.25))));B(2.2,.3,x,h*.3)}return}
   if(plain){B(t,h,0,h/2);B(w,t*.8,0,h*.52);B(t*.8,h*.62,w*.26,h*.28,.9);B(t*.8,h*.62,-w*.26,h*.28,-.9);return}
   const cell=w/wins;for(let i=0;i<wins;i++){const x=-w/2+cell*(i+.5),ww=min(2.7,cell*.55),wh=h*.44,y=h*.56;if(i)B(t,h,x-cell/2,h/2,(R()-.5)*.05);
    (R()<lit?o.lit:o.gl).push(box(ww,wh,.12,mul(M,m4(x,y,-.2))));for(const s of[-1,1]){B(.28,wh+.5,x+s*ww/2,y);B(ww+.7,.3,x,y+s*wh/2)}B(.12,wh,x,y);B(ww,.12,x,y+wh*.12);
    if(R()<.55)for(const s of[-1,1])o.tm.push(box(ww*.5,wh+.2,.14,mul(M,m4(x+s*(ww*.78),y,-.42,s*.25)),1.35)); // shutters
    const q=R();if(q<.4){B(t*.8,h*.36,x-cell*.33,h*.17,.55);B(t*.8,h*.36,x+cell*.33,h*.17,-.55)}else if(q<.7){B(t*.7,h*.36,x-cell*.18,h*.17,.7);B(t*.7,h*.36,x+cell*.18,h*.17,-.7)}}}
  // a gable roof: every course of tiles is its own slab, so the slope has steps and a sag. ridge along X, over a box w x d, height rh
- function roof(o,M,w,d,rh,R,{n=9,over=1.1}={}){const sag=.05*w*.12;for(const s of[-1,1]){const hy=hypot(d/2+over,rh),a=Math.atan2(rh,d/2+over);for(let i=0;i<n;i++){const v=(i+.5)/n,segs=3;for(let j=0;j<segs;j++){const u=(j+.5)/segs-.5,x=u*(w+over*2),y=rh*v-sag*(1-4*u*u)*(.4+v)+.12,z=s*(d/2+over)*(1-v);
+ function roof(o,M,w,d,rh,R,{n=9,over=1.1,lite=0}={}){if(lite)n=4;const sag=.05*w*.12;for(const s of[-1,1]){const hy=hypot(d/2+over,rh),a=Math.atan2(rh,d/2+over);for(let i=0;i<n;i++){const v=(i+.5)/n,segs=lite?1:3;for(let j=0;j<segs;j++){const u=(j+.5)/segs-.5,x=u*(w+over*2),y=rh*v-sag*(1-4*u*u)*(.4+v)+.12,z=s*(d/2+over)*(1-v);
     o.rf.push(box((w+over*2)/segs+.04,.2,hy/n*1.28,mul(M,m4(x+(R()-.5)*.12,y,z,0,(R()-.5)*.03,s*(a-.07))),lerp(.62,1.12,R())))}}
    for(const e of[-1,1]){o.tm.push(box(.3,.6,hy+.3,mul(M,m4(e*(w/2+over*.9),rh/2-.15,s*(d/2+over)/2,0,0,s*a)),.8))}}
   o.rf.push(box(w+over*2,.4,.5,mul(M,m4(0,rh+.15-sag,0)),.7));for(const e of[-1,1]){const g=new T.BufferGeometry(),x=e*(w/2-.05);const P=e>0?[[x,0,-d/2],[x,rh*.96,0],[x,0,d/2]]:[[x,0,d/2],[x,rh*.96,0],[x,0,-d/2]];g.setAttribute('position',new T.Float32BufferAttribute(P.flat(),3));g.computeVertexNormals();o.pl.push(ok(g.applyMatrix4(M)));o.tm.push(box(.3,rh*.8,.4,mul(M,m4(x+e*.12,rh*.4,0)),.9));o.tm.push(box(.3,.4,d*.5,mul(M,m4(x+e*.12,rh*.42,0)),.9))}}
- function chimney(o,M,h,R){const y0=0;for(let i=0;i<6;i++)o.br.push(box(1.9-(i%2)*.06,h/6+.02,1.7-(i%2)*.06,mul(M,m4((R()-.5)*.06,y0+h/6*(i+.5),0,(R()-.5)*.05)),lerp(.7,1.1,R())));o.br.push(box(2.4,.4,2.2,mul(M,m4(0,h,0)),.75));for(const x of[-.5,.5])o.br.push(ok(new T.CylinderGeometry(.24,.32,1.3,7).toNonIndexed().applyMatrix4(mul(M,m4(x,h+.8,0,0,(R()-.5)*.15)))))}
- function home(o,M,w,d,floors,R,{fh=7.4,rh=0,lit=.4,stone=true,turn=0}={}){let y=0,W=w,D=d;for(let f=0;f<floors;f++){const F=mul(M,m4((R()-.5)*.3,y,0,0,(R()-.5)*.014));
+ function chimney(o,M,h,R,lite){if(lite){o.br.push(box(1.5,h,1.4,mul(M,m4(0,h/2,0)),.9));return}const y0=0;for(let i=0;i<6;i++)o.br.push(box(1.9-(i%2)*.06,h/6+.02,1.7-(i%2)*.06,mul(M,m4((R()-.5)*.06,y0+h/6*(i+.5),0,(R()-.5)*.05)),lerp(.7,1.1,R())));o.br.push(box(2.4,.4,2.2,mul(M,m4(0,h,0)),.75));for(const x of[-.5,.5])o.br.push(ok(new T.CylinderGeometry(.24,.32,1.3,7).toNonIndexed().applyMatrix4(mul(M,m4(x,h+.8,0,0,(R()-.5)*.15)))))}
+ function home(o,M,w,d,floors,R,{fh=7.4,rh=0,lit=.4,stone=true,turn=0,lite=0}={}){let y=0,W=w,D=d;for(let f=0;f<floors;f++){const F=mul(M,m4((R()-.5)*.3,y,0,0,(R()-.5)*.014));
    if(f==0&&stone){for(let r=0;r<5;r++)for(let i=0;i<6;i++){const l=W/6;o.st.push(box(l-.12,fh/5-.1,.5,mul(F,m4(-W/2+l*(i+.5)+(r%2?.3:-.3)*(i&&i<5?1:0),fh/5*(r+.5),-D/2+(R()-.5)*.1)),lerp(.7,1.12,R())))}o.st.push(box(W-.2,fh,D-.3,mul(F,m4(0,fh/2,.1)),.62));o.gl.push(box(1.9,3,.2,mul(F,m4(W*.22,4,-D/2-.24))));o.tm.push(box(2.6,5.6,.3,mul(F,m4(-W*.2,2.8,-D/2-.25)),.9))}
-   else{wall(o,mul(F,m4(0,0,-D/2)),W,fh,R,{wins:max(1,Math.round(W/5)),lit});wall(o,mul(F,m4(W/2,0,0,-PI/2)),D,fh,R,{plain:R()<.5,wins:1,lit});wall(o,mul(F,m4(-W/2,0,0,PI/2)),D,fh,R,{plain:R()<.5,wins:1,lit})}
-   y+=fh;if(f<floors-1){W+=.9;D+=.9;for(let i=0;i<4;i++)o.tm.push(box(.4,.5,1.4,mul(M,m4(-W/2+W*(i+.5)/4,y-.2,-D/2+.35)),.7))}}
-  const H=rh||D*.95;turn?roof(o,mul(M,m4(0,y,0,PI/2)),D,W,H,R):roof(o,mul(M,m4(0,y,0)),W,D,H,R);chimney(o,mul(M,m4((R()<.5?-1:1)*W*.28,y+H*.3,D*.12)),H*.95,R);return y+H}
+   else{wall(o,mul(F,m4(0,0,-D/2)),W,fh,R,{wins:max(1,Math.round(W/5)),lit,lite});wall(o,mul(F,m4(W/2,0,0,-PI/2)),D,fh,R,{plain:R()<.5,wins:1,lit,lite});wall(o,mul(F,m4(-W/2,0,0,PI/2)),D,fh,R,{plain:R()<.5,wins:1,lit,lite})}
+   y+=fh;if(f<floors-1){W+=.9;D+=.9;if(!lite)for(let i=0;i<4;i++)o.tm.push(box(.4,.5,1.4,mul(M,m4(-W/2+W*(i+.5)/4,y-.2,-D/2+.35)),.7))}}
+  const H=rh||D*.95;turn?roof(o,mul(M,m4(0,y,0,PI/2)),D,W,H,R,{lite}):roof(o,mul(M,m4(0,y,0)),W,D,H,R,{lite});chimney(o,mul(M,m4((R()<.5?-1:1)*W*.28,y+H*.3,D*.12)),H*.95,R,lite);return y+H}
  function put(m,o,c={}){const P=(id,l,s)=>{if(!l.length)return;let part=[],n=0,i=0;const flush=()=>{if(part.length)m.piece(id+(i++||''),'Root',ok(merge(...part)),s);part=[];n=0};for(const g of l){const t=g.attributes.position.count/3;if(n+t>7600)flush();part.push(g);n+=t}flush()};
   P('plaster',o.pl,{color:c.pl||'#cdb48c',mat:'Plaster',shape:'Block',ao:false});P('timber',o.tm,{...TM,color:c.tm||TM.color});P('roof',o.rf,{color:c.rf||'#6b4438',mat:'RoofShingles',shape:'Block',ao:false});P('stone',o.st,{color:c.st||'#8f8778',mat:'Limestone',shape:'Block',ao:false});P('brick',o.br,{color:'#7a4c3c',mat:'Brick',shape:'Block',ao:false});
   P('glass',o.gl,{color:'#2c3440',mat:'Glass',shape:'Block',ao:false,refl:.25,shadow:false});P('lit',o.lit,{color:'#f0b55e',mat:'Neon',shape:'Block',ao:false,shadow:false});return m}
@@ -43,12 +44,12 @@ export default k=>{const out=[];const mk=(n,h)=>k.model(n,{height:h,pack:'lane'}
   out.push(put(mk('lane_bridge',26),o,{pl:'#c9a878',rf:'#5d3f35'}))}
  // ---- the Stacks: a town that ran out of ground and went up
  {const R=rng(5),o=bag(),H=104,rad=(y,q)=>lerp(44,17,ss(0,1,y/H))*(1+.16*(n2(q*1.6+3,y*.05)-.5)+.1*sin(q*3+y*.07))-3.2*((y/13)%1);
-  const rock=ok(surf((u,v)=>{const q=u*PI*2,y=v*H,r=rad(y,q)+2.4*(fbm(cos(q)*3+5,sin(q)*3+y*.12,3)-.5);return[cos(q)*r,y,sin(q)*r]},56,48).toNonIndexed());
+  const rock=ok(surf((u,v)=>{const q=u*PI*2,y=v*H,r=rad(y,q)+2.4*(fbm(cos(q)*3+5,sin(q)*3+y*.12,3)-.5);return[cos(q)*r,y,sin(q)*r]},44,34).toNonIndexed());
   let nn=0;const N=rock.attributes.normal,P=rock.attributes.position;for(let i=0;i<P.count;i++)nn+=N.getX(i)*P.getX(i)+N.getZ(i)*P.getZ(i);const rk=nn<0?L.flip(rock):rock;
   const m=mk('lane_stacks',150);m.piece('rock','Root',tone(rk,(x,y,z)=>lerp(.55,1.15,fbm(x*.09+z*.07,y*.16,4))*lerp(1,.8,(y/13)%1)),{color:'#5c5a58',mat:'Rock',shape:'Block',ao:false});
   o.st.push(ok(new T.CylinderGeometry(17,18,2,18).toNonIndexed().applyMatrix4(m4(0,H,0))));
-  for(let i=0;i<26;i++){const t=i/26,y=8+t*(H-16),q=t*PI*2*3.35+.4,r=rad(y,q)-1.5,w=7+R()*3;home(o,mul(m4(cos(q)*r,y-1.5,sin(q)*r,-q-PI/2),m4(0,0,0)),w,7.5,1+(R()<.5?1:0)+(R()<.25?1:0),R,{fh:5.4,lit:.6,stone:false,turn:R()<.5?1:0})}
-  for(let i=0;i<9;i++){const q=i/9*PI*2,r=i%3?10.5:4;home(o,m4(cos(q)*r,H+.6,sin(q)*r,-q-PI/2),7,7,i%3?2:4,R,{fh:6,lit:.6,stone:false,turn:i%2,rh:i%3?0:13})}
+  for(let i=0;i<26;i++){const t=i/26,y=8+t*(H-16),q=t*PI*2*3.35+.4,r=rad(y,q)-1.5,w=7+R()*3;home(o,mul(m4(cos(q)*r,y-1.5,sin(q)*r,-q-PI/2),m4(0,0,0)),w,7.5,1+(R()<.5?1:0)+(R()<.25?1:0),R,{fh:5.4,lite:1,lit:.6,stone:false,turn:R()<.5?1:0})}
+  for(let i=0;i<9;i++){const q=i/9*PI*2,r=i%3?10.5:4;home(o,m4(cos(q)*r,H+.6,sin(q)*r,-q-PI/2),7,7,i%3?2:4,R,{fh:6,lite:1,lit:.6,stone:false,turn:i%2,rh:i%3?0:13})}
   for(let i=0;i<70;i++){const t=i/70,y=3+t*(H-12),q=t*PI*2*3.35,r=rad(y,q)+1.6;o.tm.push(box(3.6,.5,7.2,m4(cos(q)*r,y,sin(q)*r,-q-PI/2+PI/2,0,.07),lerp(.7,1.1,R())))}
   // the mill on top: four sails nobody has ever seen stop
   {const M=m4(0,H+34,-9);o.tm.push(box(2.4,2.4,5,M));for(let i=0;i<4;i++){const S=mul(M,m4(0,0,-2.6,0,.35+i*PI/2));o.tm.push(box(.7,20,.5,mul(S,m4(0,10,0))));for(let j=0;j<7;j++)o.tm.push(box(4.2,.3,.3,mul(S,m4(1.7,5+j*2.2,0))));o.pl.push(box(3.4,14,.12,mul(S,m4(2.1,11.6,-.1)),1.1))}}
