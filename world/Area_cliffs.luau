@@ -1,5 +1,5 @@
 --!nocheck
--- THE LAST EMBER (blockout): a storm-lashed cove; a zigzag of ledges, ladders and plank bridges climbs the cliff (−Z side) from the shingle at y=3 to the
+-- THE LAST EMBER : a storm-lashed cove; a zigzag of ledges, ladders and plank bridges climbs the cliff (−Z side) from the shingle at y=3 to the
 -- nest at y≈258. Gusts blow along X and off the wall (+Z). Shelter1-6 are alcoves out of the wind.
 return function(Kit)
 	local Land, Set = require("./lib/wild_land"), require("./lib/wild_set")
@@ -8,6 +8,7 @@ return function(Kit)
 	local O = Kit.offset("Area_cliffs")
 	local ss, fbm, lerp = Land.ss, Land.fbm, Land.lerp
 	local TOP = 256
+	local r = kit.r
 	-- the route on the wall: {x, y, how you get there from the previous one}
 	local R = {
 		{ -22, 3 }, { 42, 24, "rock" }, { 42, 42, "ladder" }, { -8, 58, "rock" }, { -28, 60, "bridge" }, { -46, 64, "rock" }, { -46, 82, "ladder" },
@@ -24,13 +25,19 @@ return function(Kit)
 				local t = math.clamp((x - a[1]) / (b[1] - a[1]), 0, 1)
 				local ly = a[2] + (b[2] - a[2]) * t
 				local dx = math.abs(x - (a[1] + (b[1] - a[1]) * t))
-				local m = ss(12, 5, dx) * ss(-7, -1, y - ly) * ss(16, 9, y - ly)
-				z = lerp(z, math.min(z, face(x, ly) - 3.2), m)
+				local last = i == #R -- the last ledge comes up through the edge of the plateau, open to the sky
+				local m = ss(12, 5, dx) * ss(-7, -1, y - ly) * (if last then 1 else ss(16, 9, y - ly))
+				z = lerp(z, math.min(z, face(x, ly) - (if last then 6 else 3.2)), m)
 			end
+		end
+		for _, k in { 2, 6, 8, 10, 14, 16 } do -- and scoop it out where a shelter is
+			local sx, sy = R[k][1] + (if R[k][1] > 0 then 3 else -3), R[k][2]
+			local m = ss(12, 6, math.abs(x - sx)) * ss(-8, -2, y - sy) * ss(19, 12, y - sy)
+			z = lerp(z, math.min(z, face(x, sy) - 6.5), m)
 		end
 		return z
 	end
-	local function crest(x) return TOP + 2 - ss(58, 100, math.abs(x)) * (70 + 24 * Land.n(x, 0, 22, 9)) end
+	local function crest(x) return TOP + 2 - ss(58, 100, math.abs(x)) * (70 + 24 * Land.n(x, 0, 22, 9)) - 2.6 * ss(9, 20, x) * ss(66, 48, x) end
 	local xs, vs = Land.lines(-130, 130, 14), {}
 	for i = 0, 21 do vs[i + 1] = i / 21 end
 	Land.sheet(kit, O, #xs, #vs, function(i, j)
@@ -57,9 +64,10 @@ return function(Kit)
 	local NEST = { 0, -118 }
 	local summit = Land.new(kit, O, {
 		xs = Land.lines(-72, 72, 14.4), zs = Land.lines(-176, -72, 13), jit = 0.18, thick = 3,
+		snap = function(x, z) if z > -74 and x > -20 and x < 36 then return x, if x > 20 then -80 else -84.5 end return x, z end,
 		h = function(x, z)
-			local r = math.sqrt((x / 1.15) ^ 2 + (z - NEST[2]) ^ 2)
-			return TOP + 1.4 * fbm(x, z, 24, 2) * ss(10, 24, r) + 3 * ss(18, 9, r) + 16 * ss(40, 58, math.sqrt(x * x + math.min(0, z - NEST[2]) ^ 2)) * (0.7 + 0.5 * Land.n(x, z, 17, 4)) * ss(-80, -96, z)
+			local d = math.sqrt((x / 1.15) ^ 2 + (z - NEST[2]) ^ 2)
+			return TOP + 1.4 * fbm(x, z, 24, 2) * ss(10, 24, d) + 3 * ss(18, 9, d) + 16 * ss(40, 58, math.sqrt(x * x + math.min(0, z - NEST[2]) ^ 2)) * (0.7 + 0.5 * Land.n(x, z, 17, 4)) * ss(-80, -96, z)
 		end,
 		paint = function(x, y, z, up)
 			local n = fbm(x, z, 20, 4)
@@ -75,20 +83,62 @@ return function(Kit)
 		else
 			local dir = b[1] > a[1] and 1 or -1
 			local x0, x1 = a[1] - dir * 4, b[1] + dir * 4
+			if kind == "bridge" then x0 = a[1] - dir * 0.6 end
 			local n = math.max(2, math.floor(math.abs(x1 - x0) / 8))
+			local function walkY(x) return a[2] + (b[2] - a[2]) * math.clamp((x - a[1]) / (b[1] - a[1]), 0, 1) end
 			local function q(t)
 				local x = x0 + (x1 - x0) * t
-				local u = math.clamp((x - a[1]) / (b[1] - a[1]), 0, 1)
-				return pt(x, a[2] + (b[2] - a[2]) * u, 0)
+				return pt(x, walkY(x), 0)
 			end
-			for k = 1, n do
-				local p0, p1 = q((k - 1) / n), q(k / n)
-				local cf = look((p0 + p1) / 2, p1)
-				local ln = (p1 - p0).Magnitude + 1.2
-				-- facing along the ledge, the sea is on the right when climbing towards +X... offset outwards by dir
-				if kind == "bridge" then kit:box(cf * CF(dir * 1.5, -0.4, 0), V(5.4, 0.7, ln), "WoodPlanks", "#7d6448", { tilt = 0.8, vary = 0.1 })
-				elseif kind == "timber" then kit:box(cf * CF(dir * -0.5, -0.5, 0), V(12, 0.8, ln), "WoodPlanks", "#86694b", { tilt = 0.8, vary = 0.1 })
-				else kit:box(cf * CF(dir * -2, -1.7 + kit.r(-0.08, 0.08), 0), V(16 + kit.r(-1, 1.4), 3.4, ln), "Slate", "#7a7f88", { tilt = 1.1, vary = 0.06 }) end
+			if kind == "rock" then
+				-- solid underfoot (plain, unseen), and over it a skin of broken rock: worn top, ragged lip, belly running back into the wall
+				for k = 1, n do
+					local p0, p1 = q((k - 1) / n), q(k / n)
+					kit:solid(look((p0 + p1) / 2, p1) * CF(dir * -2.4, -1.9, 0), V(15, 3.4, (p1 - p0).Magnitude + 0.8))
+				end
+				local m = math.ceil(math.abs(x1 - x0) / 6.6) + 1
+				local lo, hi = math.min(x0, x1), math.max(x0, x1)
+				Land.sheet(kit, O, m, 5, function(ii, j)
+					local e = ii == 1 or ii == m
+					local x = lo + (hi - lo) * (ii - 1) / (m - 1) + (if e or j < 3 then 0 else r(-1.3, 1.3))
+					local y, z = walkY(x), nil
+					z = face(x, y)
+					local tight = math.min(math.abs(x - a[1]), math.abs(x - b[1])) < 8 -- a ladder stands against the lip here
+					if j == 1 then return V(x, y + r(0, 0.25), z - 10) end
+					if j == 2 then return V(x, y + r(-0.12, 0.14), z - 1 + r(-1, 1)) end
+					if j == 3 then return V(x, y + r(-0.16, 0.06), z + (if tight then r(5, 5.5) else r(5, 7.4))) end
+					if j == 4 then return V(x, y - r(1.8, 4), z + (if tight then r(3.8, 5.2) else r(4, 7.6))) end
+					return V(x, y - r(6.5, 10), z - 5)
+				end, V(0, 0.45, 0.9), 1.4, function(c, nn)
+					local k = fbm(c.X, c.Y * 2, 17, 4)
+					if nn.Y > 0.8 then return if k > 0.28 then "Grass" else "Slate", if k > 0.28 then Land.mix("#66735a", "#727b62", 0.5 + k) else Land.mix("#747a84", "#8d9199", 0.5 + k) end
+					return "Slate", Land.mix("#565c69", "#737883", 0.5 + k)
+				end)
+				for _ = 1, math.floor(math.abs(x1 - x0) / 6) do -- what the weather has left on it: along the lip, and in the angle of the wall
+					local x, edge = r(lo + 2, hi - 2), kit.R() < 0.6
+					if math.min(math.abs(x - a[1]), math.abs(x - b[1])) > 5 then
+						kit:prop(kit.pick({ "rock_a", "rock_b", "rock_c", if edge then "rock_a" else "grass_tuft" }), CF(pt(x, walkY(x), if edge then r(4.6, 5.6) else r(-2.6, -1.6)) - V(0, 0.2, 0)) * A(r(-8, 8), r(0, 360), r(-8, 8)), nil, r(0.6, 1.3))
+					end
+				end
+			else
+				local w, off = if kind == "bridge" then 5.4 else 10.5, if kind == "bridge" then 1.5 else 0.2
+				local rail
+				for k = 1, n do
+					local p0, p1 = q((k - 1) / n), q(k / n)
+					local cf, ln = look((p0 + p1) / 2, p1), (p1 - p0).Magnitude
+					kit:solid(cf * CF(dir * off, -0.5, 0), V(w, 0.8, ln + 0.6))
+					for _, e in { -0.34, 0.34 } do kit:box(cf * CF(dir * (off + e * w), -0.75, 0), V(0.6, 0.8, ln + 0.9), "Wood", "#4f3f30", { collide = false, vary = 0.08 }) end
+					local c = math.max(3, math.floor(ln / 1.75))
+					for j = 1, c do kit:box(cf * CF(dir * (off + r(-0.25, 0.25)), -0.12 + r(-0.04, 0.05), ((j - 0.5) / c - 0.5) * ln) * A(0, r(-2.5, 2.5), r(-1, 1)), V(w + r(-0.7, 0.8), 0.34, ln / c - r(0.08, 0.3)), "Wood", kit.pick({ "#7d6448", "#6d573f", "#86694b", "#70604c" }), { collide = false, vary = 0.1 }) end
+					local lip = cf * CF(dir * (off + w / 2 - 0.3), 0, -ln / 2)
+					local top = lip.Position + V(0, 3.1, 0)
+					if k > 1 then
+						kit:post(CF(lip.Position + V(0, 1, 0)) * A(r(-4, 4), 0, r(-4, 4)), 0.4, 4.4, "Wood", "#5a4632", { collide = false, vary = 0.1 })
+						if kind == "timber" then Set.beam(kit, lip.Position - V(0, 0.8, 0), lip.Position - V(0, 7.5, 9.5), 0.6, 0.7, "Wood", "#4f3f30", { collide = false, vary = 0.1 }) end
+						if rail then Set.rope(kit, rail, top, { d = 0.2, n = 3, sag = 0.5, color = "#8a7458" }) end
+						rail = top
+					end
+				end
 			end
 		end
 	end
@@ -106,9 +156,9 @@ return function(Kit)
 		local s = R[k][1] > 0 and 1 or -1
 		local p = pt(R[k][1] + s * 3, R[k][2], -1)
 		kit:marker("Shelter" .. i, look(p, p + V(0, 0, 10)))
-		-- a lean-to of two leaning slabs and a lintel with a storm lantern
-		for _, e in { -1, 1 } do kit:prop("cliff_chunk_a", CF(p + V(e * 6.2, -1, -1)) * A(0, kit.r(0, 360), 0), nil, 0.55) end
-		kit:prop("cliff_chunk_b", CF(p + V(0, 8.2, -2)) * A(0, kit.r(-20, 20), 0), nil, 0.7)
+		-- a hollow in the wall: two cheeks of rock, a brow over them, and a storm lantern
+		for _, e in { -1, 1 } do Set.prop(kit, "cliff_chunk_a", CF(p + V(e * 6.7, -2.4, -2)) * A(0, if e > 0 then 180 else 0, e * r(-3, 1)), V(0.52, r(0.78, 0.9), 0.95)) end
+		Set.prop(kit, "cliff_chunk_b", CF(p + V(0, 8.3, -3.6)) * A(r(-6, 0), r(-8, 8), r(-5, 5)), V(0.95, 0.85, 1.05))
 		Set.lantern(kit, CF(p + V(s * 2.6, 8.4, 0.6)), { range = 22 })
 	end
 	summit.mark("Nest", NEST[1], NEST[2], 0, -60)
