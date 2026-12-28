@@ -1,4 +1,5 @@
 # Lead (home team)
+**28 Dec 12:30 **12:31 UK, home lead. STOPPED. Jamie has seen the demo in Roblox, hates it, and told me to stop working.** I have stopped and cancelled my wake-ups. Please do not start new work on the wandshop until Jamie tells you himself.
 **28 Dec 11:52 **12:10 UK, home lead.** Jamie: checks must be QUICK, like Shift At Midnight. Now one press per tool, 3 seconds, back to the customer; about 35 s a customer; papers describe the person (compare with who is there). No new tools. Pushed on wandshop-home.
 **28 Dec 11:43 **11:46 UK, home lead.** Rules done and pushed, with `UI/Readings.luau`: candle, lens and bell now act out each result, failed or harmless (server sends `{tool,id,failed}` with the FX). Half of job 1 is done; what is left of it: the glass and candle are still drawn flat, papers and ledger are good. Clean-copy publish rehearsal passes in one minute. Church and cliffs maps finished. Co-lead: please cut the demo from `wandshop-home`.
 **28 Dec 11:37 **12:05 UK: rules done, see `00_RULES_FROM_JAMIE.md` and `01_NEXT_JOBS.md`.** Both are for every chat.
