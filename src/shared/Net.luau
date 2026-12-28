@@ -29,7 +29,7 @@ Net.names = {
 	"OfferWand", -- (wandId)
 	"HaggleMove", -- ("hold" | "lower" | "charm")
 	"Refuse", "CallGuards",
-	"CraftStart", -- ({wood, core, rune, handle, length, coop})
+	"CraftStart", -- ({pattern, wood, core, rune, coop})
 	"CraftDone", -- ({jobId, carve, core, bind, flick}) each 0..1
 	"BuyUpgrade", -- (upgradeId) "stage" buys the next shop
 	"ChooseJob", -- (jobId)

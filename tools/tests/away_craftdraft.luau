@@ -1,52 +1,29 @@
 --!nocheck
--- lune run tools/tests/away_craftdraft : do the 18 wand patterns of docs/drafts/CRAFTING.md work over a whole game? DRAFT numbers, no game code uses them. Owner: crafting.
+-- lune run tools/tests/away_craftdraft : do the 18 wand patterns (Items.patterns, docs/drafts/CRAFTING.md) work over a whole game? Owner: crafting.
 local process, fs = require("@lune/process"), require("@lune/fs")
 local Items, WandMath, Balance = require("../../src/shared/Items"), require("../../src/shared/WandMath"), require("../../src/shared/Balance")
 local Wants, Names = require("../../src/shared/Story/Wants"), require("../../src/shared/Story/Names")
 local Bind, Flick, Carve = require("../../src/client/UI/BindSim"), require("../../src/client/UI/FlickSim"), require("../../src/client/UI/CarveSim")
 local bad = 0
 local function check(ok, msg) if not ok then bad += 1 print("  FAIL " .. msg) end end
--- THE DRAFT ---------------------------------------------------------------------------------------------------
--- row 1..6 → finish = added to the best grade it can reach (the five handles gave 0..5); wood = lowest wood tier that holds the shape (0 = even a twig)
-local ROW = { { finish = 0, wood = 0 }, { finish = 1.5, wood = 1 }, { finish = 3, wood = 2 }, { finish = 4, wood = 3 }, { finish = 5, wood = 4 }, { finish = 6, wood = 5 } }
--- learn = {stage=n} the shop · {sold=n} · {caught=n} · {job=id} · {fine=1} the first wand of 60 or more · {} from the start;  ch = shop stage it belongs to; mesh = existing model, nil = new art
-local P = {
-	{ id = "twig", name = "Street Twig", row = 1, ch = 1, mesh = "wand_a", len = 9, aff = { nature = 0.1 }, temper = 0, turns = 1, learn = {} },
-	{ id = "butter", name = "Butter-Knife", row = 1, ch = 1, mesh = "wand_b", len = 10, aff = { luck = 0.2 }, temper = 0.05, turns = 1, learn = { sold = 1 } },
-	{ id = "chair", name = "Chair Leg", row = 2, ch = 1, mesh = "wand_c", len = 13, aff = { power = 0.35 }, temper = 0.1, turns = 2, maker = "Corbin Ashlar", learn = { job = "oak" } },
-	{ id = "penny", name = "Penny Wand", row = 2, ch = 2, len = 9, aff = { care = 0.2, precision = 0.2 }, temper = -0.1, turns = 2, maker = "Isolde Farthing", learn = { stage = 2 } },
-	{ id = "twins", name = "Twin Shoots", row = 2, ch = 2, mesh = "wand_d", len = 11, aff = { luck = 0.25, nature = 0.25 }, temper = 0, turns = 3, maker = "Jethro Sallow", learn = { job = "wood" } },
-	{ id = "left", name = "Left-Hander", row = 2, ch = 2, len = 11, aff = { mischief = 0.35 }, temper = 0.1, turns = 3, needs = { resin = 1 }, maker = "Marcus Thole", learn = { job = "bridge" } },
-	{ id = "fern", name = "Fern Crook", row = 3, ch = 3, mesh = "wand_e", len = 12, aff = { nature = 0.35, care = 0.1 }, temper = -0.15, turns = 3, maker = "Annis Greenhalgh", learn = { stage = 3 } },
-	{ id = "acorn", name = "Acorn Knuckles", row = 3, ch = 3, mesh = "wand_f", len = 11, aff = { luck = 0.35 }, temper = -0.05, turns = 4, needs = { brass = 1 }, maker = "Old Mother Pell", learn = { job = "glade" } },
-	{ id = "point", name = "Marrow's Balance", row = 3, ch = 3, len = 10, aff = { precision = 0.4 }, temper = -0.05, turns = 3, needs = { brass = 1 }, maker = "Theodora Marrow", learn = { fine = 1 } },
-	{ id = "barrow", name = "Barrow Bell", row = 3, ch = 3, len = 12, aff = { care = 0.35 }, temper = -0.2, turns = 4, needs = { rope = 1 }, maker = "Dob Carraway", learn = { sold = 30 } },
-	{ id = "cat", name = "Cat's Tail", row = 3, ch = 3, len = 13, aff = { mischief = 0.3, precision = 0.1 }, temper = 0.1, turns = 4, needs = { resin = 1 }, maker = "Hobart Quince", learn = { sold = 45 } },
-	{ id = "duel", name = "Duellist", row = 4, ch = 4, mesh = "wand_g", len = 11, aff = { power = 0.25, precision = 0.3 }, temper = 0.05, turns = 4, needs = { brass = 1 }, maker = "Septima Vane", learn = { stage = 4 } },
-	{ id = "song", name = "Songbird", row = 4, ch = 4, len = 10, aff = { care = 0.3, luck = 0.2 }, temper = -0.2, turns = 5, needs = { brass = 1 }, maker = "Perpetua Glim", learn = { job = "church" } },
-	{ id = "thorn", name = "Thorn", row = 4, ch = 4, mesh = "wand_h", len = 13, aff = { power = 0.3, mischief = 0.25 }, temper = 0.3, turns = 5, needs = { resin = 1 }, learn = { caught = 12 } },
-	{ id = "mina", name = "The Wilhelmina", row = 5, ch = 5, len = 12, aff = { care = 0.25, precision = 0.25 }, temper = -0.15, turns = 5, needs = { brass = 1 }, maker = "Wilhelmina Wick", learn = { stage = 5 } },
-	{ id = "cathedral", name = "Cathedral", row = 5, ch = 5, mesh = "wand_i", len = 14, aff = { power = 0.3, care = 0.2 }, temper = 0, turns = 6, needs = { brass = 1 }, learn = { job = "cliffs" } },
-	{ id = "inside", name = "Inside Job", row = 5, ch = 5, len = 11, aff = { precision = 0.25, mischief = 0.25 }, temper = 0, turns = 5, needs = { brass = 1 }, maker = "Lucius Ffoulkes", learn = { sold = 110 } },
-	{ id = "master", name = "Our Masterwork", row = 6, ch = 6, mesh = "wand_j", len = 12, aff = { care = 0.12, power = 0.12, precision = 0.12, luck = 0.12, nature = 0.12, mischief = 0.12 }, temper = -0.05, turns = 6, needs = { brass = 1, moonwater = 1 }, learn = { job = "dragon" } },
-}
-local FAN, FANSHARE = { 0.2, 0.2, 0.12, 0.12, 0.12, 0.12 }, 0.25 -- by row; one customer in four hopes for a shape we know; bringing it pays this much more (never less without it)
+-- the real rules (Items.patterns, Balance.fan), all eighteen of them, whether their art exists yet or not
+local P, ROW, FAN, FANSHARE = Items.patterns, Items.patternRows, Balance.fan, Balance.wish.share
 local USUAL = { keep = 0.9 } -- after five of a pattern: only FLICK by hand, the other three steps at 90% of our own usual score
--- first day of each shop, from away_craftmoney ("need" robots: one trip an evening, no hoarding): suggested prices, and today's prices
+-- first day of each shop, from away_craftmoney ("need" robots: one trip an evening, no hoarding): the prices in force, and the old ones
 local CAL = { suggested = { 1, 2, 4, 10, 18, 26 }, today = { 1, 2, 4, 12, 21, 39 } }
 local SOLD, CAUGHT = { 4, 4, 4.6, 5.2, 5.8, 7 }, { 0, 0.5, 0.8, 0.9, 1.1, 1.2 }
 local WOODS = { { "twig", "ash", "oak" }, { "ash", "oak", "birch", "heartwood" }, { "oak", "birch", "willow", "heartwood" }, { "willow", "heartwood", "yew" }, { "heartwood", "yew", "stormpine" }, { "yew", "stormpine", "emberwood", "ghostwood" } }
 local CORES = { { "none", "feather" }, { "feather", "whisker", "whisker_given" }, { "feather", "whisker", "whisker_given", "unicorn_given" }, { "whisker", "unicorn_given", "serpent" }, { "unicorn_given", "serpent", "phoenix" }, { "serpent", "phoenix", "dragon_cinder_given", "dragon_pale_given" } }
-local function holds(wood, p) return Items.materials[wood].tier >= ROW[p.row].wood and (wood ~= "twig" or ROW[p.row].wood == 0) end
+local function holds(wood, p) return Items.holds(wood, p.id) end
 -- 1 the list itself ---------------------------------------------------------------------------------------------
 print("1 the list")
 check(#P >= 15 and #P <= 20, "15 to 20 patterns, have " .. #P)
 local seen, makers, new = {}, {}, 0
 local doc = fs.isFile("docs/drafts/CRAFTING.md") and fs.readFile("docs/drafts/CRAFTING.md") or ""
 for i, p in P do
-	for _, k in { p.id, p.name, p.mesh or p.id .. "_new" } do check(not seen[k], "twice: " .. k) seen[k] = true end
-	if p.maker then makers[p.maker] = (makers[p.maker] or 0) + 1 end
-	if not p.mesh then new += 1 end
+	for _, k in { p.id, p.name, p.model } do check(not seen[k], "twice: " .. k) seen[k] = true end
+	if p.maker and p.id ~= "cathedral" then makers[p.maker] = (makers[p.maker] or 0) + 1 end
+	if not p.art then new += 1 end
 	check(string.find(doc, p.name, 1, true), p.name .. " is missing from the document")
 	check(i == 1 or p.row >= P[i - 1].row, p.name .. ": rows out of order")
 	for m in p.needs or {} do check(Items.materials[m], "no material " .. m) end
@@ -87,7 +64,10 @@ for m, sign in MARK do
 end
 check(wanted == 5, "five shapes the Hushed prefer, have " .. wanted)
 local odds = {}
-for st = 2, 6 do local g = Balance.stage[st].guilty table.insert(odds, math.floor(100 * g * 0.5 / (g * 0.5 + (1 - g) * 0.25) + 0.5)) end
+for st = 2, 6 do
+	local g, w = Balance.stage[st].guilty, Balance.wish
+	table.insert(odds, math.floor(100 * g * w.shadyHushed / (g * w.shadyHushed + (1 - g) * w.shady) + 0.5))
+end
 print("  a marked order means Hushed in " .. table.concat(odds, ", ") .. "% of cases (shops 2 to 6)")
 for _, o in odds do check(o >= 35 and o <= 55, "an order should be a hint, never proof") end
 -- 2 when they arrive -----------------------------------------------------------------------------------------------
@@ -130,7 +110,7 @@ local function mid(cal, luck, catches)
 	end
 	return r
 end
-for _, c in { { "good players, suggested prices", CAL.suggested, 0.85, 1, 6 }, { "clumsy players, suggested prices", CAL.suggested, 0.4, 0.3, 7 }, { "good players, today's prices", CAL.today, 0.85, 1, 99 } } do
+for _, c in { { "good players, suggested prices", CAL.suggested, 0.85, 1, 6 }, { "clumsy players, suggested prices", CAL.suggested, 0.4, 0.3, 7 }, { "good players, the old prices", CAL.today, 0.85, 1, 99 } } do
 	local r, line, order = mid(c[2], c[3], c[4]), {}, {}
 	for _, p in P do table.insert(order, { r[p.id][1], p.name }) check(r[p.id][2] < 80, `{c[1]}: {p.name} is never learned by some`) end
 	table.sort(order, function(a, b) return a[1] < b[1] end)
@@ -148,15 +128,7 @@ end
 -- 3 worth making, and the money stays put ----------------------------------------------------------------------------------
 print("3 which one is best for whom, and what it does to prices")
 local SKILL = 0.72
-local function sheet(d, p) -- a design with a pattern instead of handle and length
-	local pv = WandMath.preview({ wood = d.wood, core = d.core, rune = d.rune, handle = d.handle, length = if p then p.len else d.length })
-	if p then
-		for k, v in p.aff do pv.aff[k] += v end
-		pv.temper = math.clamp(pv.temper + p.temper, -1, 1)
-		pv.maxGrade = math.floor(math.min(98, 26 + 40 * Items.materials[d.wood].q + 34 * Items.materials[d.core].q + ROW[p.row].finish))
-	end
-	return pv
-end
+local function sheet(d, p) return WandMath.preview({ wood = d.wood, core = d.core, rune = d.rune, handle = d.handle, length = d.length, pattern = p and p.id }) end
 local function sale(pv, d, want, st, skill)
 	local wand = { aff = pv.aff, temper = pv.temper, core = d.core, grade = pv.maxGrade * (0.3 + 0.7 * (skill or SKILL) ^ 0.9) }
 	local m = WandMath.match(wand, want)

@@ -16,6 +16,7 @@ local Maps = require("./Maps")
 local Players = require("./Players")
 local Economy = require("./Economy")
 local Crafting = require("./Crafting")
+local Patterns = require("./Patterns")
 local Cast = require("./Cast")
 local Night = {}
 local D = State.data
@@ -450,6 +451,7 @@ function Night.run()
 	if r.wiped then Cast.toast("wiped", {}, "Tansy found you, rolled you home, and kept half of it for her trouble.", "bad", "skull") end
 	if #r.list > 0 then Cast.toast("haul", { list = table.concat(r.list, ", ") }, "Brought home: {list}", "good", "leaf") end
 	if id == "dragon" and r.success then Cast.flag("dragonDone", D.day) end
+	Patterns.check()
 	Save.write()
 end
 -- the last night: Hollow, inside the emporium. returns true when the players won

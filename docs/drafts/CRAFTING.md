@@ -1,4 +1,6 @@
-# Making a wand (DRAFT for Jamie's approval; nothing here is built)
+# Making a wand (approved by Jamie, 28 Dec 06:17: four choices, new prices, ten shapes first)
+**Built (rules only):** patterns, costs, unlocks, saves, prices, customers' wishes (`Items.patterns`, `server/Patterns`, `PAYLOADS.md`). **Not built:** everything you see and feel in section 2, the pattern wall, the wrong-hands table in section 5, the usual, the lamp holder.
+Until the other eight shapes have models they cannot be learned, so at launch new shapes are sparse late on: in five robot games the longest wait was 6 to 14 days (it is 5 with all eighteen).
 Numbers: `tools/tests/away_craftdraft.luau` (patterns), `tools/tests/away_craftmoney.luau` (money). "Exists" means it is in the repo. Nothing has run in Roblox.
 
 ## 1. The idea in five lines
@@ -111,7 +113,7 @@ This is an anomaly game. Making a wand is how you learn what *right* looks like;
 - **Patterns add no new clues.** Only a customer who already has a test-flick clue shows one (five exist in `Clues`, one for each Mark: Cold, Quiet, Absence, Ash, Lie). The pattern decides how clearly it shows. A wand that **reads** that Mark shows it to everyone at the counter. Any other wand shows it to one player, who has to say it aloud.
 - **So the wand you hand over is a question.** Suspect the Cold? Offer the Chair Leg. It may be the wrong wand for the job, and a bad match costs patience and perhaps the ceiling.
 - **Never proof.** Honest people cause a look-alike (column four). A clean flick clears nobody. It counts as one clue of strength 2, as now.
-- **The order is a hint, not a clue.** Half of the Hushed name one of the five shapes marked ◆; so does one honest customer in four. With today's share of Hushed in the queue, a ◆ order means 41 to 51% Hushed, depending on the shop. Enough to look harder, not enough to ring the bell.
+- **The order is a hint, not a clue.** One customer in four hopes for a shape, Hushed or not. Among honest people half of those name one of the five shapes marked ◆; among the Hushed it is 85%. A ◆ order means Hushed in 37 to 47% of cases, depending on the shop. Enough to look harder, not enough to ring the bell.
 
 | wand | reads | in the wrong hands | an honest hand can also | who asks for it, and what the order gives away | if the Hushed walk out with it |
 |---|---|---|---|---|---|
@@ -164,7 +166,7 @@ Same server, same prices, one habit changed (2 robots, seeds 1, 2, 3):
 | once, and does not hoard | 4, 5, 4 | 11, 13, 11 | 22, 24, 18 | 40, 38, 39 |
 
 Cutting the price does not cure the robot: at 750 it still never got there. So **900 is payable**.
-The late prices are a separate matter: even a sensible robot needs 17 days in the two-floor shop to reach the Emporium. **Suggested: 750, 1,700, 3,600** (from 900, 2,600, 7,000). Sensible robots then arrive about day 10, 18 and 26: (2 robots) 11/12/11, 17/21/18, 26/30/23; (1 robot) 10, 17, 28; (4 robots) 8, 16, 21.
+The late prices are a separate matter: even a sensible robot needs 17 days in the two-floor shop to reach the Emporium. **Now in force: 750, 1,700, 3,600** (from 900, 2,600, 7,000). Sensible robots then arrive about day 10, 18 and 26: (2 robots) 11/12/11, 17/21/18, 26/30/23; (1 robot) 10, 17, 28; (4 robots) 8, 16, 21.
 Fixed in tools/tests: `core_bots` now shops once an evening (the "as now" row above is the old habit, still there as `away_craftmoney old`). `core_play` failed every run over 13 days because it counted the records book, which keeps only 40; it now counts customers.
 Patterns move the average best sale by less than 2% in every shop; fans add 4 to 5%.
 

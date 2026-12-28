@@ -79,6 +79,10 @@ function Balance.haggle(h, move: string, roll: number, rep: number, kind: number
 	end
 	return "accept"
 end
+-- a shape somebody hopes for: the extra for bringing it, by pattern row. Simple shapes are loved most, so they stay worth making in a grand shop
+Balance.fan = { 0.2, 0.2, 0.12, 0.12, 0.12, 0.12 }
+-- share of customers with such a wish (the same for everybody: having one says nothing), and how often it is one of the five shapes the Hushed like
+Balance.wish = { share = 0.25, shady = 0.5, shadyHushed = 0.85 }
 function Balance.bounty(stage: number): number return ({ 8, 16, 40, 85, 170, 330 })[stage] end
 -- reputation 0..100
 Balance.rep = { sold = 0.8, great = 1.6, mismatch = -1.2, storm = -1.2, refusedHonest = -1.4, refusedHushed = 0.8, caught = 2.2, accused = -5, apologised = -1.5, ignored = -1, order = 3, orderLost = -3, missed = -1 }

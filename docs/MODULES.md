@@ -1,8 +1,8 @@
 # Who builds what, and the seams between them
 ## server core (owner: **core**) — src/server/{Save,Players,Economy,Customers,Crafting,Night,Game}.luau, src/shared/{WandMath,Items,Balance}.luau, src/shared/CaseGen.luau, tests in tools/tests/core_*.luau (Lune)
 - `Items`: `Items.materials[id] = {name, kind="wood"|"core"|"misc", tier=1..6, aff=Affinity, temper, color="#", desc, area}`. Fixed ids — woods: twig, ash, oak, birch, willow, yew, heartwood(Walking Wood), stormpine, emberwood, ghostwood. cores: none, feather(owl), whisker(troll), unicorn_given, unicorn_taken, serpent, phoenix, dragon_cinder, dragon_tempest, dragon_pale (+ `_given` variants for troll and dragons). misc: jam, rope, resin, moonwater, brass.
-  Also `Items.runes`, `Items.handles`, `Items.upgrades` (each {id,name,cost,stage,desc,effect}).
-- `WandMath` (pure): `make{wood,core,rune,handle,length,scores={carve,core,bind,flick},maker,coop} → Wand`, `match(wand, want) → 0..1, reasons{}`, `price(wand,rep)`, `tier(grade)`, `combat(wand) → {dmg,rate,speed,color,ward,charge}`.
+  Also `Items.runes`, `Items.patterns`, `Items.handles` (old wands and grips only), `Items.upgrades` (each {id,name,cost,stage,desc,effect}).
+- `WandMath` (pure): `make{wood,core,rune,pattern,scores={carve,core,bind,flick},maker,coop} → Wand`, `match(wand, want) → 0..1, reasons{}`, `price(wand,rep)`, `tier(grade)`, `combat(wand) → {dmg,rate,speed,color,ward,charge}`.
 - `Customers` runs the queue of Actors (model customer), the dialogue and tool flow, sale, consequences. `CaseGen` (pure): `CaseGen.new(rng, chapter, day, stage, storyId?) → case` with name, look, want, papers, questions→answers, clues, guilty. A Hushed customer has 2–4 agreeing clues; an innocent ≤ 1 odd tell.
 - Texts come from `Shared/Story/*` (owner writer). Never hard-code prose; if a text is missing fall back to a short sensible line.
 - `Game` = phases Title→Dawn→Day→Closing→Night→Dawn…, Finale, Ending. `Game.setPhase(p)`. `Economy`: coins, rep, stats for the certificate, upgrades, shop stage change (Maps.unload/load + move players + Cutscene "ShopUpgrade").

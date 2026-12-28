@@ -40,13 +40,13 @@ A full cycle is about 12–15 minutes. No bankruptcy, no save loss. Everything w
 |1|Stool in the street|0|4|look + talk checks|
 |2|Market cart|60|5|papers check|
 |3|Tiny shop|260|5|door, counter, back-room workshop, revealing lens|
-|4|Proper wandshop|900|6|window, vault, truth candle, records book|
-|5|Two floors|2600|7|staircase, big workshop, fitting room, silver bell, assistant (makes basic wands)|
-|6|Grand emporium|7000|8|balconies, spiral stair, moving ladders, thousands of boxes, dragon skeleton|
+|4|Proper wandshop|750|6|window, vault, truth candle, records book|
+|5|Two floors|1700|7|staircase, big workshop, fitting room, silver bell, assistant (makes basic wands)|
+|6|Grand emporium|3600|8|balconies, spiral stair, moving ladders, thousands of boxes, dragon skeleton|
 
 ## Wands
-Wood + core + length + rune + handle → affinities (care, power, precision, luck, nature, mischief), temper (−1 gentle … +1 wild), grade 0–100:
-Dud <20, Poor <40, Decent <60, Fine <78, Superb <92, Masterpiece. Customers ask in story terms ("something gentle, for healing").
+Pattern + wood + core + rune → affinities (care, power, precision, luck, nature, mischief), temper (−1 gentle … +1 wild), grade 0–100:
+Dud <20, Poor <40, Decent <60, Fine <78, Superb <92, Masterpiece. 18 **patterns** (the shape, its length and grip) are learned as recipes, never bought, and need a wood strong enough; any pattern goes with any such wood. Ten at launch, eight more as their models are finished. List and unlocks: `Items.patterns`, docs/drafts/CRAFTING.md. Customers ask in story terms ("something gentle, for healing").
 Selling: ask → choose wand → test flick (bad match = comic disaster) → haggle (3 beats) → sold.
 **Crafting ≈ 40 s, 4 skill steps**: CARVE (lathe pressure follows grain; too hard cracks) → CORE (thread it in while it fights; each core has its own
 behaviour) → BIND (trace the rune before the glow fades) → FLICK (timing; reveals grade). Woods/cores change the behaviour of steps.
