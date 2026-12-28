@@ -111,6 +111,35 @@ L.bind = bench("bind", "birch", "dragon_tempest", "crown", 5.2)
 L.bind2 = bench("bind", "willow", "unicorn_given", "clover", 2.2)
 L.flick = bench("flick", "ash", "phoenix", "spark", 3.55)
 L.benchend = bench("carve", "twig", "none", "none", 8.6)
+-- ── certificate … ending ─────────────────────────────────────────────────────────────────────────────────
+S.wands = {
+	w1 = { id = "w1", name = "The Unruly Fallen Oak", wood = "oak", core = "whisker", rune = "spark", handle = "brass", length = 12, grade = 81, tier = "Superb", temper = 0.5, aff = { care = 0.1, power = 0.9, precision = 0.15, luck = 0.2, nature = 0.3, mischief = 0.55 }, value = 96, power = 60, given = false, maker = "Marlow", history = "Made on day 6. It has already broken a cup." },
+	w2 = { id = "w2", name = "The Patient Ash", wood = "ash", core = "feather", rune = "mending", handle = "cord", length = 10, grade = 55, tier = "Decent", temper = -0.3, aff = { care = 0.8, power = 0, precision = 0.5, luck = 0.25, nature = 0.1, mischief = 0 }, value = 31, power = 22, given = false, maker = "Jo", history = "" },
+	w3 = { id = "w3", name = "A Sideways Twig", wood = "twig", core = "none", rune = "none", handle = "bare", length = 8, grade = 12, tier = "Dud", temper = 0.1, aff = { care = 0, power = 0, precision = 0, luck = 0, nature = 0.3, mischief = 0.3 }, value = 3, power = 4, given = false, maker = "Jo", history = "" },
+	w4 = { id = "w4", name = "The Kindly Unicorn Birch", wood = "birch", core = "unicorn_given", rune = "clover", handle = "resin", length = 13, grade = 93, tier = "Masterpiece", temper = -0.7, aff = { care = 1, power = 0.1, precision = 0.6, luck = 0.7, nature = 0.5, mischief = 0 }, value = 240, power = 70, given = true, maker = "Jo & Marlow", history = "The hair was given, not taken." },
+}
+S.cert = { day = 6, date = "6 October 312", stage = 3, shop = "The Crooked Wand", takings = 187, costs = 46, pay = 38, bounty = 25, sold = 4, refused = 1, hushedCaught = 1, hushedMissed = 0, innocentsAccused = 0, bestWand = { name = "The Unruly Fallen Oak", tier = "Superb", grade = 81, maker = "Marlow" },
+	happiest = { name = "Dorcas Nettleship", text = "It lit the stove before I had asked. I have not been that surprised since the wedding." }, grade = { id = "fine", title = "Commendable", line = "The Guild has seen worse. It has seen a good deal worse." }, score = 74,
+	awards = { { player = "Jo", title = "Silver Tongue", text = "Jo sold 3, some of them on purpose." }, { player = "Marlow", title = "Most Wands Exploded", text = "Marlow: 2. The ceiling asks for a word." }, { player = "Marlow", title = "Sharpest Eye", text = "Marlow noticed five things and mentioned four." } },
+	remark = "You hum while you carve. I noticed it from the corner. Do not stop on my account.", letterhead = "The Guild of Wandmakers  ·  The Guildhall, Tallow Street, Crookwick", signature = "Vesper Hollow", hand = "hook", players = { "Jo", "Marlow" }, recaps = {}, first = false }
+local function closing(o)
+	local s = { phase = "Closing", players = two, day = 6, stage = 3, chapter = 3, coins = 212, rep = 61, wands = S.wands, upgrades = { whetstone = true, teapot = true, sandwich_board = true, cushion = true }, flags = {}, countdown = { at = 1e6 + 118, label = "Locking up", ready = 1, need = 2 } }
+	for k, v in o or {} do s[k] = v end
+	return s
+end
+S.closing = closing
+local function cert(o, secs)
+	return function(W)
+		boot(W, closing())
+		local c = table.clone(S.cert)
+		for k, v in o or {} do c[k] = v end
+		W.fire("Certificate", c)
+		W.step(secs or 11)
+	end
+end
+L.certificate = cert()
+L.certificatemid = cert(nil, 6.9)
+L.certificatebrack = cert({ hand = "round", signature = "M. Brack, Constable", letterhead = "The Crookwick Watch", remark = "", awards = {}, bounty = 0, hushedMissed = 2, sold = 17, score = 20, grade = { title = "Troll-brained", line = "With apologies to trolls." } })
 S.list = L
 function S.run(name, w, h, device)
 	local W = Stub.new({ w = w, h = h, device = device })
