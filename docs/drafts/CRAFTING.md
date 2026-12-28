@@ -1,6 +1,6 @@
 # Making a wand (approved by Jamie, 28 Dec 06:17: four choices, new prices, ten shapes first)
 **Built (rules only):** patterns, costs, unlocks, saves, prices, customers' wishes (`Items.patterns`, `server/Patterns`, `PAYLOADS.md`). **Not built:** everything you see and feel in section 2, the pattern wall, the wrong-hands table in section 5, the usual, the lamp holder.
-Until the other eight shapes have models they cannot be learned, so at launch new shapes are sparse late on: in five robot games the longest wait was 6 to 14 days (it is 5 with all eighteen).
+Until the other eight shapes have models they cannot be learned, so at launch new shapes are sparse late on: in five robot games the longest wait was 9 to 14 days (it is 5 with all eighteen).
 Numbers: `tools/tests/away_craftdraft.luau` (patterns), `tools/tests/away_craftmoney.luau` (money). "Exists" means it is in the repo. Nothing has run in Roblox.
 
 ## 1. The idea in five lines
