@@ -1,11 +1,11 @@
 --!nocheck
 -- lune run tools/tests/away_craftmoney <policy> [days] [bots] [seed] : same server, same robots, one habit changed: how they spend at closing. Owner: crafting.
--- policies: now (core_bots untouched: it goes shopping again on every pass until closing ends) · once (same shares, ONE trip an evening) · save (one trip, a quarter on supplies, only cheap extras) · need (like save, and never buys what there are six of already)
+-- policies: once (core_bots untouched: one trip an evening) · old (its first habit: again on every pass until closing ends) · save (one trip, a quarter on supplies, only cheap extras) · need (like save, and never buys what there are six of already)
 -- fifth argument: prices to try for shops 3-6, "260,900,2600,7000". Any sixth argument prints the ledger by source line.
 local process, fs, luau = require("@lune/process"), require("@lune/fs"), require("@lune/luau")
 local Mock = require("./mock")
 local Items, WandMath, Wants = require("../../src/shared/Items"), require("../../src/shared/WandMath"), require("../../src/shared/Story/Wants")
-local policy, days, nb, seed = process.args[1] or "now", tonumber(process.args[2]) or 16, tonumber(process.args[3]) or 2, tonumber(process.args[4]) or 3
+local policy, days, nb, seed = process.args[1] or "once", tonumber(process.args[2]) or 16, tonumber(process.args[3]) or 2, tonumber(process.args[4]) or 3
 local try = string.split(process.args[5] or "260,900,2600,7000", ",")
 for i = 3, 6 do Items.stages[i].cost = tonumber(try[i - 2]) end
 local src = fs.readFile("tools/tests/core_bots.luau")
@@ -14,9 +14,7 @@ local function swap(a, b)
 	assert(i, "core_bots changed, cannot find: " .. a)
 	src = string.sub(src, 1, i - 1) .. b .. string.sub(src, j + 1)
 end
-if policy ~= "now" then
-	swap('if b.lead() and b.seen.Certificate and b.state.phase == "Closing" then', 'if b.lead() and b.seen.Certificate and b.state.phase == "Closing" and b.shopped ~= s.day then b.shopped = s.day')
-end
+if policy == "old" then swap(" and b.shopped ~= s.day then", " then") end
 if policy == "need" then swap('x.mat ~= "jam"', '(b.state.materials[x.mat] or 0) < 6 and x.mat ~= "jam"') end
 if policy == "save" or policy == "need" then
 	swap("b.state.coins * 0.45", "b.state.coins * 0.25")

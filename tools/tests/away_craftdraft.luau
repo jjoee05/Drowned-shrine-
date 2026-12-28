@@ -66,6 +66,30 @@ for _, list in { Items.woods, Items.cores } do
 	end
 end
 print(string.format("  %d patterns, %d shapes exist, %d need art; every vanished wandmaker has one", #P, #P - new, new))
+-- the wrong hands: each wand reads one Mark that exists in Clues, and every Mark can be read early
+local Clues = require("../../src/shared/Story/Clues")
+local MARK, first, wanted = { Cold = "cold", Quiet = "quiet", Absence = "absent", Ash = "ash", Lie = "false" }, {}, 0
+for _, p in P do
+	local star, mark, rest = string.match(doc, "\n| " .. string.gsub(p.name, "%p", "%%%0") .. "( ?[^|]*)| ([%a ]+) |([^\n]+)")
+	check(mark, p.name .. ": no line about the wrong hands")
+	if mark then
+		check(mark == "all five" or Clues.signs[MARK[mark]], p.name .. ": no such Mark: " .. mark)
+		check(select(2, string.gsub(rest, "|", "")) == 4, p.name .. ": the line needs wrong hands, honest hand, order, cost")
+		if MARK[mark] then first[mark] = math.min(first[mark] or 9, p.ch) end
+		if string.find(star, "◆", 1, true) then wanted += 1 end
+	end
+end
+for m, sign in MARK do
+	check((first[m] or 9) <= 2, m .. " cannot be read before shop 3")
+	local has = false
+	for _, c in Clues.list do has = has or (c.channel == "wandtest" and c.sign == sign) end
+	check(has, m .. " has no test-flick clue in the game")
+end
+check(wanted == 5, "five shapes the Hushed prefer, have " .. wanted)
+local odds = {}
+for st = 2, 6 do local g = Balance.stage[st].guilty table.insert(odds, math.floor(100 * g * 0.5 / (g * 0.5 + (1 - g) * 0.25) + 0.5)) end
+print("  a marked order means Hushed in " .. table.concat(odds, ", ") .. "% of cases (shops 2 to 6)")
+for _, o in odds do check(o >= 35 and o <= 55, "an order should be a hint, never proof") end
 -- 2 when they arrive -----------------------------------------------------------------------------------------------
 print("2 when they arrive (day learned, middle of 200 games)")
 local JOBS = Balance.jobs

@@ -1,7 +1,8 @@
 # Making a wand (DRAFT for Jamie's approval; nothing here is built)
 Numbers: `tools/tests/away_craftdraft.luau` (patterns), `tools/tests/away_craftmoney.luau` (money). "Exists" means it is in the repo. Nothing has run in Roblox.
 
-## 1. The idea in four lines
+## 1. The idea in five lines
+- This is a game about spotting the Hushed. Making a wand teaches your hands how it should behave, so you notice when it does not (section 5).
 - You choose **pattern, wood, core, rune**. Pattern = the shape you carve. Wood = how it cuts. Core = how it fights. Rune = what it is for.
 - Patterns are **recipes you find**, 18 of them, never bought. Any pattern goes with any wood strong enough to hold it.
 - Thirteen patterns belonged to the thirteen wandmakers who vanished on the Quiet Night (`Names.vanished`). Learning one brings a name back.
@@ -104,7 +105,40 @@ Today `Items.wandModel` gives each wood one shape, so ten woods are ten wands fo
 **Story.** On the back of each maker's board is their mark. The Quiet Night stops being a number and becomes thirteen people whose hands you have copied. In the ending their names light on the sign; the ones whose pattern you learned light first. Thorn's back is scraped clean, with one long hooked tail left (Hollow's signature, for sharp players).
 **Learning one is a scene of about five seconds:** the board is put in your hands, you turn it over, read the name, and hang it on its peg. The peg was already there, with a clean patch on the wall where a board used to be.
 
-## 5. How it grows with the one shop
+## 5. What wands are for: catching the Hushed
+This is an anomaly game. Making a wand is how you learn what *right* looks like; the customer's test flick is where you see it go wrong.
+- **Your own FLICK is the lesson.** You feel, see and hear how that wand answers an honest hand, minutes before a stranger holds it. That is why "the usual" never skips the FLICK.
+- **Patterns add no new clues.** Only a customer who already has a test-flick clue shows one (five exist in `Clues`, one for each Mark: Cold, Quiet, Absence, Ash, Lie). The pattern decides how clearly it shows. A wand that **reads** that Mark shows it to everyone at the counter. Any other wand shows it to one player, who has to say it aloud.
+- **So the wand you hand over is a question.** Suspect the Cold? Offer the Chair Leg. It may be the wrong wand for the job, and a bad match costs patience and perhaps the ceiling.
+- **Never proof.** Honest people cause a look-alike (column four). A clean flick clears nobody. It counts as one clue of strength 2, as now.
+- **The order is a hint, not a clue.** Half of the Hushed name one of the five shapes marked ◆; so does one honest customer in four. With today's share of Hushed in the queue, a ◆ order means 41 to 51% Hushed, depending on the shop. Enough to look harder, not enough to ring the bell.
+
+| wand | reads | in the wrong hands | an honest hand can also | who asks for it, and what the order gives away | if the Hushed walk out with it |
+|---|---|---|---|---|---|
+| Street Twig | Quiet | its leaf shakes and makes no sound | leaf sticks: jam on their fingers | people with no money; a rich coat asking for a twig is odd | a robber waves it at you; you are nearly insulted |
+| Butter-Knife | Ash | the string at the tip singes with no spark | string smells of their pipe | first-timers and grandparents | comes back as a robbery, half burnt |
+| Chair Leg ◆ | Cold | frost creeps out from the nail | nail sweats on a wet day | carters and smiths; "starts fires" from soft hands is worth a question | a raid: it breaks doors |
+| Penny Wand | Lie | the penny in the grip shows tails, whichever way it is turned | penny is loose; it rattles | the careful and the poor; ask what they paid for the last one | a robbery, and small change scattered to mock you |
+| Twin Shoots | Absence | one shoot lights and the other points at somebody who is not there | shoots disagree when the holder cannot decide | couples, twins, gamblers | a curse that arrives twice |
+| Left-Hander | Lie | goes stiff for a person who claims to be left-handed | sulks for right-handers who admit it | left-handed people: watch which hand signs the papers | a robbery from the side you were not watching |
+| Fern Crook | Ash | the frond browns at the edge and curls tight | droops for anyone who has not eaten | gardeners and healers; look at their fingernails | a curse: everything green in the shop wilts |
+| Acorn Knuckles | Cold | silver bands cloud over, and stay clouded | clouds for a moment, then clears | the hopeful and the superstitious | a curse of small bad luck |
+| Marrow's Balance | Absence | tips as if nobody were holding the other end | tips for shaky hands, and shakes with them | clerks, surgeons; "quietens a room" is the wrong job for it | a curse, aimed very exactly |
+| Barrow Bell | Quiet | swings, and does not ring | rings dull through mittens | nurses, parents; a stranger with nobody to look after | a curse; that night no bell in the shop rings |
+| Cat's Tail ◆ | Cold | hangs limp: cats like warm hands | bristles for dog owners | actors and pranksters; "opens what's stuck" with no lock to describe | a robbery through the cat flap |
+| Duellist ◆ | Lie | the grip fits a hold they say they never learned | fits badly for beginners who say so | guards and fencers; ask who taught them, then ask again | a raid; its captain fights with it |
+| Songbird | Quiet | stops in the middle of a note | hiccups when they laugh | singers and lonely people | a curse: a tune nobody can stop humming |
+| Thorn ◆ | Ash | **behaves perfectly.** The thorns lie flat for them | pricks nearly everyone, and they say ow | collectors, the very brave; anyone who knows not to flinch | a raid, and the hardest hitter you will meet at night |
+| The Wilhelmina | Absence | the carved fingers on the grip do not close | close slowly round cold or tired hands | menders and widows; Ambrose goes quiet when it is asked for | a curse, and Ambrose will not come in the next day |
+| Cathedral | Ash | the crystal fills with smoke that does not clear | mist from breath, gone at once | healers and officials; ask which hospital | a raid with their own light to see by |
+| Inside Job ◆ | Lie | the hidden signature glows through, back to front | glows faintly for proud people | lawyers and locksmiths; "takes things apart", but what things? | a robbery that gets past one lever of the vault lock |
+| Our Masterwork | all five | shows whichever Mark they carry | is patient with everybody | almost nobody dares; the one who asks politely is the one to fear | the worst raid in the game, with your own mark on it |
+
+**What it costs later** uses what exists: a robbery, curse or raid one or two days on, and a night enemy with that very wand (`grudges`, `darkWands`). Two small changes: the shape, not a dice roll, picks which of the three it is, so players can learn the rule; and raids still wait for shop 4 (before that a "raid" shape brings a robbery). The Hushed also pay more at the till, so the sale is a temptation.
+**Morning after:** the closing recap already says why each clue was there. It adds one line: "You had the Chair Leg on the shelf. It would have told you."
+**To agree with the anomaly agent** (`docs/drafts/ANOMALY.md` was not on its branch when this was written): the five Marks and their strengths are theirs; this table only says how a wand shows them.
+
+## 6. How it grows with the one shop
 Everything is added to the same room; nothing is swapped.
 | shop | joins the workshop (exists unless marked) | what changes at the bench |
 |---|---|---|
@@ -115,26 +149,26 @@ Everything is added to the same room; nothing is swapped.
 | Two floors | tool rack, lamp stand, furnace at full size | shapes with 5 and 6 turns |
 | Emporium | the eighteenth peg gets its own little roof (new) | your mark goes on the back of the last board |
 
-## 6. Keeping it good on day 25 (about 150 wands)
+## 7. Keeping it good on day 25 (about 150 wands)
 - **The usual.** After five of one pattern, the bench offers to do it for you up to the last step: your hands blur through it in 4 seconds, then you do the FLICK yourself. Those three steps score 90% of your own usual. The wand is worth about 14% less than by hand. By hand is always better, never compulsory.
 - **Fans.** One customer in four hopes for a shape you know ("my mother had one with a crook"). Bring it and they pay 12% more; for a stick or a trade shape 20%, because they are fond of it. Without it they pay the normal price. This keeps the Penny Wand alive in the Emporium.
 - **Together.** Two to four players split the four steps as now. The one who waits holds the lamp: where they point it, the chalk shows clearer. (New, small, not tested.)
 
-## 7. The money
+## 8. The money
 **Stage 4 never comes because of the robots, not the price.** The robot shopper in `core_bots.luau` spends 45% of the purse on supplies, and does it again on every pass until closing time ends. In shop 3 it earns about 300 a day and spends about 290 on supplies. After 40 days it owns about 950 unused materials and has still not saved 900.
 Same server, same prices, one habit changed (2 robots, seeds 1, 2, 3):
 | robot | tiny shop | proper shop (900) | two floors (2,600) | emporium (7,000) |
 |---|---|---|---|---|
-| as now | day 5, 23, 16 | never, never, never | never | never |
+| as it was | day 5, 23, 16 | never, never, never | never | never |
 | shops once an evening | 5, 6, 5 | 16, 16, 15 | 33, 35, 36 | not in 40 days |
 | once, and does not hoard | 4, 5, 4 | 11, 13, 11 | 22, 24, 18 | 40, 38, 39 |
 
 Cutting the price does not cure the robot: at 750 it still never got there. So **900 is payable**.
 The late prices are a separate matter: even a sensible robot needs 17 days in the two-floor shop to reach the Emporium. **Suggested: 750, 1,700, 3,600** (from 900, 2,600, 7,000). Sensible robots then arrive about day 10, 18 and 26: (2 robots) 11/12/11, 17/21/18, 26/30/23; (1 robot) 10, 17, 28; (4 robots) 8, 16, 21.
-Lines for the lead, not mine to edit: `core_bots.luau`, closing: `if b.lead() and … and b.shopped ~= s.day then b.shopped = s.day`. And `core_play.luau` fails every run over 13 days for a reason that is not the game: it wants 3 records a day, but the records book keeps only 40.
+Fixed in tools/tests: `core_bots` now shops once an evening (the "as now" row above is the old habit, still there as `away_craftmoney old`). `core_play` failed every run over 13 days because it counted the records book, which keeps only 40; it now counts customers.
 Patterns move the average best sale by less than 2% in every shop; fans add 4 to 5%.
 
-## 8. I attacked it
+## 9. I attacked it
 **As a bored 13-year-old**
 | complaint | what changed |
 |---|---|
@@ -156,10 +190,10 @@ Patterns move the average best sale by less than 2% in every shop; fans add 4 to
 | Feel by vibration excludes phones. | Every message is also seen and heard. |
 | Eight new models twice over is a lot of art before 19:00. | Ships in two halves: ten patterns on existing shapes first. The eight others join as their art is finished; their pegs wait. |
 
-## 9. What it would take
+## 10. What it would take
 1. Core: `Items.patterns`, `pattern` on a design, `wandModel` by pattern, unlock flags, save. 2. Panels: chalk line from the outline, four choices instead of six, the usual. 3. Bench: the CARVE view on the live bench (does not exist yet). 4. Wands: eight shapes, plus fine versions. 5. Shop: pattern wall. 6. Writer: eighteen board backs, fan lines. 7. Sound: shaving hiss that follows the cut.
 
-## 10. Not known
+## 11. Not known
 - Nothing here has been played by a person or run in Roblox. How it *feels* is a claim until someone holds a controller.
 - Robots are given a made-up skill of 0.72 and pretend night jobs. Real players will be slower and less even.
 - CORE's 9 seconds is a guess. The pattern calendar, sales a day and catches a day are averages from robot runs.
