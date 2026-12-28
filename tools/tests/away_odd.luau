@@ -150,7 +150,7 @@ if process.args[1] == "full" then
 		where = table.clone(spots)
 	end
 	local all = { days = 0, on = 0, right = 0, wrong = 0, harmless = 0, lookedAt = 0 }
-	for seed = 1, 3 do
+	for seed = 1, 7 do
 		local w = Mock.new({ seed = seed, modules = Bots.missions(nil, 0.9), quiet = true })
 		w.boot()
 		local team = Bots.team()

@@ -101,18 +101,19 @@ local function mirror(dt, bold)
 		for i, c in cfs do cfs[i] = flipX(c) end
 		workspace:BulkMoveTo(d.rig._parts, cfs, Enum.BulkMoveMode.FireCFrameChanged)
 	end
-	for p in doubles do if not p.Parent then dropDouble(p) end end
+	local here = Players:GetPlayers()
+	for p in doubles do if not table.find(here, p) then dropDouble(p) end end -- he has left the game
 end
 -- ── S11: from inside, one more in the street than from the step. He is only there for eyes behind the glass ─────────────────────────────
 local waiting = nil
-local function figure()
+local function figure(at)
 	local f = Instance.new("Model")
 	f.Name = "OneMore"
 	local function p(shape, size, cf)
 		local q = Instance.new("Part")
 		q.Shape, q.Size, q.Material, q.Color = shape, size, Enum.Material.Fabric, Color3.fromHex("#1a1a22")
 		q.Anchored, q.CanCollide, q.CanQuery, q.CanTouch, q.CastShadow = true, false, false, false, false
-		q.CFrame = cf
+		q.CFrame = CF(at) * cf
 		q.Parent = f
 	end
 	local B, C = Enum.PartType.Ball, Enum.PartType.Cylinder
@@ -135,9 +136,7 @@ local function oneMore(bold)
 	end
 	if waiting and waiting.k == bold then return end
 	if waiting then waiting.m:Destroy() end
-	waiting = { m = figure(), k = bold }
-	local at = V3(6.4, 0, ({ -9, -6.6, -4.2 })[bold]) -- nearer the glass with every customer
-	for _, q in waiting.m:GetChildren() do q.CFrame = CF(at) * q.CFrame end
+	waiting = { m = figure(V3(6.4, 0, ({ -9, -6.6, -4.2 })[bold])), k = bold } -- nearer the glass with every customer
 	waiting.m.Parent = workspace
 end
 local CENTRE = V3(1, 5, 12)
@@ -265,4 +264,6 @@ function View.start()
 	ClientState.changed:Connect(function(p) if p.odd ~= nil or p.stage ~= nil then View.apply(false) end end)
 	RunService.RenderStepped:Connect(View.step)
 end
+function View.debugDoubles() local n = 0 for _ in doubles do n += 1 end return n end
+function View.debugAt() for _, d in doubles do return d.rig._cfs[1] and d.rig._cfs[1].Position end return nil end
 return View
