@@ -49,7 +49,7 @@ function F.front(kit, o)
 		S.frame(kit, d * CF(0.2, 5.9, -0.85) * A(0, 0, -5), "SHUT. By order. Ask no one.", 1.9, 1.2)
 		kit:box(d * CF(0, 4.3, 1.1), V(5.2, 8.6, 0.2), "SmoothPlastic", "#0e0b0a")
 	else
-		local g = kit:group("FrontDoor", function() kit:prop("door_shop", d * CF(-2.45, 0.02, 0.9) * A(0, o.ajar or -72, 0), { colors = { paint = paint } }) end)
+		local g = kit:group("FrontDoor", function() kit:prop(o.leaf or "door_shop", d * CF(-2.45, 0.02, 0.9) * A(0, o.ajar or -72, 0), { colors = { paint = paint } }) end)
 		kit:attr(g, "Hinge", d * CF(-2.45, 0.02, 0.9)) -- closed pose; opens by turning -72 deg about Y
 		kit:tag("FrontDoor", g)
 		doorSign(kit, d * CF(3.9, 5.6, -0.62))
@@ -137,6 +137,27 @@ local function bought(kit)
 	local at = name == "Shop1" and { 12.6, -6.2, -14 } or name == "Shop2" and { -13.2, -4.4, 12 } or { -13, -5.6, 14 } -- clear of every marker in lib/shop_plan.luau
 	S.toggle(kit, "Up_sandwich_board", false, function() kit:prop("front_board", kit.CF(at[1], 0, at[2]) * kit.A(0, at[3], 0)) end)
 end
+-- THE SHOP AWAKE, REAL (stages 3 to 6): a timber-framed front from F.front, two jettied storeys as a thin face in front of the rooms, a tiled roof. Same door, same bay, same holes as before,
+-- so the rooms behind fit. What wakes: the lantern over the name (WakeOrder 6). What floats: three wands turning in the window, because it is that kind of shop.
+function F.awake(kit)
+	local V, CF, A = kit.V, kit.CF, kit.A
+	local G, W, D, tm, pl = F.front(kit, { x0 = -15, x1 = 15, gh = 12.6, door = -8, bays = { { 5, 11 } }, d = 0.4, leaf = "front_door", timber = "#4a3a2c", plaster = "#cdb48c", paint = "#2f5a48",
+		name = { x = 5, y = 14.1, w = 13, text = "The Crooked Wand" },
+		storeys = { { h = 8.5, wins = 4, kind = "a", out = 1.3, lit = true, boxes = 0.5 }, { h = 7, wins = 3, kind = "b", out = 1.0, lit = true } } })
+	S.roofSide(kit, G, W, D + 6, 50, S.TILES[2], { timber = tm, plaster = pl })
+	S.chimney(kit, G * CF(9, 3, 4), 8, { smoke = true })
+	for i, x in { 1.6, 5, 8.4 } do
+		kit:prop("wand_cushion", CF(x, 2.86, -1.4), nil, 1.35)
+		float(kit, 0.12, 14, function() kit:prop("wand_" .. ({ "g", "j", "e" })[i], CF(x, 4.7, -1.4) * A(0, 90, 20), nil, 0.9) end)
+	end
+	kit:prop("wandbox_stack", CF(3.2, 2.84, -0.5), nil, 1.1) kit:prop("candle_cluster", CF(9.6, 2.84, -0.7), nil, 1) kit:prop("shop_boxrow_a", CF(0.9, 2.84, -0.4))
+	kit:light(CF(5, 6.8, -0.9), { color = "#ffc27a", brightness = 1.5, range = 18, shadow = true, name = "ShopLight" })
+	S.wallLantern(kit, CF(13.2, 9.6, -0.6), { r = 15, b = 0.9 })
+	kit:light(CF(1.2, 5.2, -1.6), { color = "#ffb070", brightness = 0.8, range = 9, name = "ShopLight" }) kit:light(CF(8.8, 5.2, -1.6), { color = "#ffb070", brightness = 0.8, range = 9, name = "ShopLight" }) -- the candles in the window
+	local lan = kit:prop("real_lantern", CF(-3.6, 12.3, -2.7) * A(0, 30, 0))
+	for _, p in lan:GetChildren() do if p:IsA("BasePart") then wake(kit, p, 6) end end
+	kit:light(CF(-3.6, 12.7, -3), { color = "#ffb46b", brightness = 1.6, range = 16, name = "StarLight" })
+end
 -- THE SHUT SHOP, REAL: a house of the lane (S.house; a map that ends with Town.real gives it real timber, plaster and tiles), dark, door and bay boarded these fifteen years
 function F.shut(kit)
 	local V, CF, A = kit.V, kit.CF, kit.A
@@ -157,7 +178,8 @@ function F.tiny(kit, boarded)
 	local V, CF, A = kit.V, kit.CF, kit.A
 	local O = CF(0, 0, 0)
 	local stage2 = kit.model.Name == "Shop2" -- the cart's workbench and barrel stand where the crystals grow
-	if boarded then F.shut(kit) return end -- stages 1 and 2: a real shut house, not the cartoon shell (Jamie, 28 Dec 21:41, 21:56; old PM chat)
+	if boarded then F.shut(kit) else F.awake(kit) end
+	if true then return end -- the cartoon shell below is no longer built (Jamie, 28 Dec 21:56); kept for its measurements until the real front is settled -- stages 1 and 2: a real shut house, not the cartoon shell (Jamie, 28 Dec 21:41, 21:56; old PM chat)
 	-- what you bump into (and what the room behind sees of this wall)
 	S.wall(kit, CF(0, 0, 0.5), 30, 12.6, 1, { { -10.5, -5.5, 0, 8.4 }, { -0.5, 10.5, 2.8, 10.6 } }, "Plaster", boarded and "#a89673" or "#cdb48c")
 	kit:solid(CF(5, 5.4, -1.15), V(12, 10.8, 2.3)) kit:solid(CF(-2.75, 6, -0.9), V(2.3, 12, 1.8)) kit:solid(CF(-8, 0.14, -1), V(6.6, 0.28, 2))

@@ -424,6 +424,7 @@ function One.build(kit, step)
 		lamp(18.2, 26.6, 26, 1.1, 22) lamp(41, 26.6, 26, 1, 22) lamp(29.5, 26.6, 43, 1, 20) lamp(18, 39, 24, 1, 22) lamp(41, 39, 30, 1, 22)
 	end)
 	for n, m in One.markers(step) do kit:marker(n, kit.look(V(m[1], m[2], m[3]), V(m[4], m[2], m[5]))) end
+	require("./town").real(kit, Kit, { lane = false }) -- the front and the neighbours wear real timber, plaster and tiles (ground chat's world/lib/town.luau; added by the old PM chat)
 	return kit.model
 end
 return One
