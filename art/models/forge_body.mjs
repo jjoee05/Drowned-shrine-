@@ -70,7 +70,7 @@ export default k=>{const out=[];const R=rng(411);
   // door frame: heavy arched bar, its lip burnt thin; sill shelf with a worn dip where irons have rested
   I.push(ribbon(arch(.555,SILL,YC,22,4),.09,.07,{z:(t,p)=>-.012*sin(t*19)}).translate(0,0,-Z-.065));
   for(let i=0;i<9;i++){const a=(i+.5)/9*PI;RV.push(rivet(cos(a)*.555,YC+sin(a)*.555,-Z-.1,.02,6))}
-  I.push(put(block(1.42,.06,.42,[14,1,5],.016,{fn:(x,y,z)=>[x,y-.022*exp(-(((x-.04)/.1)**2))*(y>0?1:0)*ss(.1,-.15,z)-.03*ss(0,-.2,z)*(.6+.4*sin(x*4)),z-.015*sin(x*7)]}),0,.905,-Z-.12));
+  I.push(put(block(1.42,.06,.42,[14,1,5],.016,{fn:(x,y,z)=>[x,y-.022*exp(-(((x-.15)/.1)**2))*(y>0?1:0)*ss(.1,-.15,z)-.03*ss(0,-.2,z)*(.6+.4*sin(x*4)),z-.015*sin(x*7)]}),0,.905,-Z-.12));
   for(const s of[-1,1])I.push(put(ribbon([[0,0],[.0,-.1],[.04,-.18],[.12,-.24],[.2,-.25]].map(([a,b])=>[a,b]),.03,.05),s*.6,.9,-Z-.27,0,PI/2,0));
   // fixed halves of the hinges, and the catch for the latch
   for(const y of[1.13,1.5]){I.push(rod([.72,y-.135,-1.15],[.72,y-.05,-1.15],.036,10));I.push(rod([.72,y+.05,-1.15],[.72,y+.135,-1.15],.036,10));for(const q of[-.092,.092])I.push(put(block(.2,.07,.045,[2,1,1],.01),.82,y+q,-1.1));I.push(put(block(.12,.34,.05,[1,2,1],.012),.93,y,-1.06));for(const q of[-.12,.12])RV.push(rivet(.93,y+q,-1.085,.022))}
@@ -157,7 +157,7 @@ export default k=>{const out=[];const R=rng(411);
  {// ---- coals. Dead ones at the lip, then ones whose crust has split over a glowing middle, then the white-hot heart. Glow is in three pieces so that it can breathe out of step
   const m=k.model('forge_coals',{height:.6,...S}).bone('Root',null,[0,0,0]);const h=(x,z)=>.02+.2*ss(-.95,-.1,z)*(1-.45*(x/.55)**2)+.07*ss(-.1,.4,z);
   // one lump is one surface, its faces sorted by how hot they are: ash on what faces up, black flanks, fire in the splits; the deeper into the heap and the nearer the iron, the more of it burns
-  const crust=[],glow=[[],[],[],[]],small=[];const heat=(x,z)=>exp(-(((x-.02)/.33)**2)-(((z+.34)/.36)**2));
+  const crust=[],glow=[[],[],[],[]],small=[];const heat=(x,z)=>exp(-(((x-.08)/.35)**2)-(((z+.34)/.36)**2));
   const cracks=(s,w)=>{const seeds=Array.from({length:7},(_,i)=>{const y=1-(i+.5)/7*2,q=Math.sqrt(1-y*y),a=i*2.39996+s;return[cos(a)*q+R.r(-.25,.25),y+R.r(-.2,.2),sin(a)*q+R.r(-.25,.25)]});return(x,y,z)=>{const l=hypot(x,y,z)||1;let a=9,b=9;for(const[p,q,t]of seeds){const d=hypot(x/l-p,y/l-q,z/l-t);if(d<a){b=a;a=d}else if(d<b)b=d}return 1-ss(w*.4,w,b-a)}};
   let i=0;for(let zi=0;zi<9;zi++)for(let xi=0;xi<7;xi++){i++;const z=-.9+zi*.155+R.r(-.04,.04),x=(xi-3)*.15+(zi%2?.07:0)+R.r(-.03,.03);if(abs(x)>.5)continue;const H=heat(x,z),r=R.r(.075,.112)*(1+.2*(1-H)),y=h(x,z)+r*.32,f=cracks(i,lerp(.2,.42,H)),spin=R.r(0,6),fine=H>.06;
    const g=chunk(r*1.1,i,fine?2:1,{r:(a,b,c)=>1-.22*f(a,b,c)});const parts=L.split(g,5,(a,b,c,nx,ny)=>{const t=1.12*H+f(a,b,c)*(.22+.55*H)-.62*max(0,ny)*(1-.75*H)-.25*ss(0,.12,b)*(1-H)+.3*(n2(a*60+i,b*60+c*41)-.5);return!fine||t<.4?0:t<.58?1:t<.82?2:t<1.06?3:4});

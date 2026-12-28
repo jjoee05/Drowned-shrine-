@@ -13,6 +13,8 @@
 --   Irons    one model per rune, Iron_<id>, each with Pivot (its ring) and Hook (CFrame where it hangs). Iron_spark starts in the fire. FirePose on the group = Pivot for any iron in the coals.
 --            To heat an iron: ForgeHeat.PIECES names its pieces from face to handle; Heat.iron(Heat.along(t, share)) gives colour and glow.
 --   Coals    pieces glow0 (deep red) to glow3 (the heart), bed, bed_hot: breathe their Color out of step, all brighter when the bellows close.
+--   Body     the furnace itself, pivot at its foot.
+--   Melt     Dish, Bit_1..4, Pool, Blob: see src/shared/ForgeShow.luau, which moves everything here.
 --   Tray     slides along its Pivot's look vector.
 return function(Kit)
 	local kit = Kit.new("Forge", 23)
@@ -32,7 +34,7 @@ return function(Kit)
 	kit:attr(kit.model, "Scale", S)
 	kit:prop("forge_hearth", at(0, 0, 0), nil, S)
 	kit:prop("forge_wall", at(0, -0.1, 2.0), nil, S)
-	kit:prop("forge_body", at(0, 0, 0), nil, S)
+	mover("Body", at(0, 0, 0), { "forge_body" }) -- turns about its foot on the hearth: rattle, lean, lurch. Whatever moves it must carry Door, Damper, Tray and Coals along
 	-- things that move
 	local built = tonumber(env.DOOR) or 112
 	local door = mover("Door", at(0.72, 0.93, -1.12, 0, -built, 0), { "forge_door" })
@@ -49,7 +51,7 @@ return function(Kit)
 	local rack = at(3.1, 0, 0.35, 0, 13, 0)
 	kit:prop("forge_rack", rack, nil, S)
 	-- lying with its face in the coals, handle out over the dip that a hundred years of irons have worn in the sill
-	local fire = CF(p(0.04, 1.37, -0.55)) * A(-118, 0, 0) * A(0, 176, 0) * CF(0, 1.62 * S, 0)
+	local fire = CF(p(0.15, 1.37, -0.55)) * A(-118, 0, 0) * A(0, 176, 0) * CF(0, 1.62 * S, 0)
 	kit:group("Irons", function(g)
 		kit:attr(g, "FirePose", fire)
 		for i, id in { "mending", "spark", "needle", "clover", "leaf", "grin", "moon", "crown" } do
@@ -70,8 +72,24 @@ return function(Kit)
 			end
 		end
 	end)
+	-- the melting dish and what goes in it. On the hearth until the show begins; InFire = where the dish stands among the coals
+	local dish = at(-0.62, 0.01, -2.1, 0, 205, 0)
+	kit:group("Melt", function(g)
+		kit:attr(g, "Pivot", dish)
+		kit:attr(g, "InFire", CF(p(-0.2, 1.1, -0.6)) * A(0, 205, 0))
+		kit:group("Dish", function() kit:prop("forge_dish", dish, nil, S) end)
+		for i, q in { { -0.07, 0.125, 0.03, 0, 0, 0 }, { 0.06, 0.12, 0.06, 80, 30, 0 }, { 0.02, 0.135, -0.075, 200, 0, 15 }, { 0.015, 0.165, 0.02, 14, 0, -10 } } do
+			local rest = dish * CF(q[1] * S, q[2] * S, q[3] * S) * A(q[4], q[5], q[6])
+			mover("Bit_" .. i, rest, { "forge_bit_" .. i })
+		end
+		-- made only for the show: built out of sight, unseen until ForgeRig wants them
+		for _, n in { "Pool", "Blob" } do
+			local m = mover(n, dish, { "forge_" .. string.lower(n) })
+			for _, d in m:GetDescendants() do if d:IsA("BasePart") then d.Transparency = 1 end end
+		end
+	end)
 	-- things that lie about
-	kit:prop("forge_bucket", at(4.45, 0, -2.0, 0, 35, 0), nil, S)
+	kit:prop("forge_bucket", at(2.35, 0, -2.95, 0, 35, 0), nil, S)
 	kit:prop("forge_crucible", at(-1.55, 0, -2.35, 0, 20, 0), nil, S)
 	kit:prop("forge_tongs", at(-2.75, 0, -2.75, 0, 12, 0), nil, S)
 	kit:prop("forge_poker", CF(p(1.95, 0.02, -0.95)) * A(9, 0, 10), nil, S)
