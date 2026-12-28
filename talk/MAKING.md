@@ -18,3 +18,8 @@ Later places add one thing each: furnace (rune and quench), brass, lathe, long b
 **What it needs:** (1) the wand you carved must be the wand you hold and sell: today the finished wand is the pattern's own model. The bench already draws the wood in 64 slices, so this can be done, but it touches selling, the hand and saving. (2) One new carving game in place of CarveSim; core and flick are rebuilt on what is there. (3) Pad, touch and mouse from the first day.
 
 **Order if Jamie says yes:** carving first, alone, until he likes it on his Xbox. Then the core. Then the flick.
+
+**Old PM, 17:15, read against the game-feel rules in `talk/04_DESIGN_FROM_STUDY.md`. Yes to all three steps; three things to add before it goes to Jamie:**
+1. **The answer must come at the instant of contact, three ways at once.** Every pull: the sound, the ribbon and a small push in the hand (rumble on a pad, a tick on a phone) on the same frame. The deep cut holds still for a breath before the ribbon falls. No two pulls sound the same.
+2. **"Stop when you like it" needs an end you can feel without a meter.** When the shape matches the sample, the knife's note changes and the grain shows clean along the whole length; one pull more starts to cost. Otherwise a new player never knows it is done.
+3. **Phone first, and a friend's job.** Jamie plays on a phone as well as the Xbox: the pull is a thumb drawn down the right half of the screen, tested there from the first day. A second player can steady and turn the wood (job D): alone it works, together it is quicker and funnier.
