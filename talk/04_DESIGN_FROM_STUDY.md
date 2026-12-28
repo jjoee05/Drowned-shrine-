@@ -40,3 +40,8 @@ Old PM chat, 28 Dec 16:45. Jamie sent a video (16:26) and said "do what he says"
 - UI: Essential UI Tips & Tricks (Roblox Studio); Making Good UI is EASY, People Are Just Lazy; The Art of Game UI.
 - Money: Make MORE ROBUX Without More Players in Your Game; How I made 23M ROBUX this year as a small roblox developer.
 - Fun: Secrets of Game Feel and Juice; Juice it or lose it; How To Think Like A Game Designer; How to make your game 2X as fun.
+
+## Added 17:05: one video read in full (Jamie signed in to YouTube in the cloud browser)
+"Make Your Roblox Game Look 10x Better With Lighting" (314 thousand views). What it teaches, in order: (1) switch the lighting style to Realistic before anything else: it alone gives far better shadows (this is exactly the fault we had: the place was in the old flat mode); (2) nudge brightness and tune the two ambient colours, one for shade and one for outdoors; (3) atmosphere density about 0.3 to 0.4, a little pale glare and a little darker haze for depth without fog; (4) a bit more bloom so only bright things stand out, and a touch of sun rays when the sun is low; (5) colour correction last and most important: a faint tint and, above all, contrast; (6) variety: give neighbouring parts three or four similar textures and slightly different tones at random, so nothing repeats.
+Ours against it: 1 fixed today; 2 to 5 are in Shared/Moods already; **6 is the one we do weakest: walls and boards of one flat tone. Inside (textures): vary tone a few per cent per plank, stone and tile.**
+Reading videos this way is very dear (each step returns the whole page): one short video cost about as much as an hour of building. I stopped at one and asked Jamie whether he wants more.
