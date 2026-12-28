@@ -10,7 +10,7 @@ export default k=>{const out=[];
    // slate: chipped, with old chalk wiped into it
    const S=new Soup(),nx=22,ny=24,x0=-W/2+.2,x1=W/2-.2,y0=.72,y1=H-.32,f=(i,j)=>{const x=lerp(x0,x1,i/nx),y=lerp(y0,y1,j/ny);return[x,y,-.02-.02*n2(x*3,y*3)]},c=(i,j)=>.62+.5*n2(i*.22+3,j*.09+i*.05)+.28*n2(i*.9,j*.8);
    for(let i=0;i<nx;i++)for(let j=0;j<ny;j++)S.quad(f(i,j),f(i+1,j),f(i+1,j+1),f(i,j+1),[c(i,j),c(i+1,j),c(i+1,j+1),c(i,j+1)],[0,0,-1]);add(slate,S.geo());
-   add(gold,letters('WANDS.',.265,dx=>(u,v,t)=>[dx+u,2.55+v+.03*sin((dx+u)*3),-.06+t*.4]));
+   add(gold,letters('WANDS.',.34,dx=>(u,v,t)=>[dx+u,2.55+v+.03*sin((dx+u)*3),-.06+t*.4]));
    // a wand in chalk, its tip throwing stars, and an arrow to the door
    const line=(p,w)=>limb(p.map(a=>[a[0],a[1],-.055]),t=>w*(1-.35*abs(sin(t*9+p[0][0]*7))),18,5);
    add(chalk,line([[.72,1.2],[.1,1.62],[-.42,1.98]],.034));add(chalk,line([[.76,1.17],[.6,1.28],[.46,1.38]],.062));
