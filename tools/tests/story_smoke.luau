@@ -105,3 +105,13 @@ end
 for a in { care = 1, power = 1, precision = 1, luck = 1, nature = 1, mischief = 1 } do for _, b in { 0, 0.5, 1 } do m.Wrong.pick(math.random, { aff = { [a] = 1 } }, b) end end
 if xbad > 0 then require("@lune/process").exit(1) end
 print("certificate, wrong OK", #m.Certificate.remarks, #m.Wrong.list, #m.Tips.list)
+-- riddles: four different answers, the right one is accepted when typed, a hint for each; every group of lines is there
+local rbad = 0
+for _, r in m.Riddles.list do
+	local s, n = {}, 0
+	for _, o in r.options do if not s[o] then n += 1 end s[o] = true end
+	if n ~= 4 or not r.hint or not m.Riddles.check(r, r.options[r.answer]) then rbad += 1 print("BAD riddle", r.id) end
+end
+for k in string.gmatch("greet again jam_ask jam_yes jam_no sneak_caught ropes_cut all_right all_wrong bye friend whisker", "[%a_]+") do if not m.Riddles.lines[k] then rbad += 1 print("BAD no lines", k) end end
+if rbad > 0 then require("@lune/process").exit(1) end
+print("riddles OK", #m.Riddles.list, "credits", #m.Credits.list)
