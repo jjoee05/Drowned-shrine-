@@ -59,6 +59,9 @@ A gap is any moment on that line where the player has nothing to do, nothing to 
 - parts | 3500 a step not measured against the new building | polish
 **Hand-off:** SHOP gives fixed markers and `Growth.isOpen(D, id)`. Needs from front: the four openings in talk/shop.md.
 _exterior (front chat), 08:48. Interior: please add yours below._
+- **front, 09:07** | DONE, plain version, tested on a stand-in stage 3 front (`away_shopfront`), branch `wandshop-cover-front` 2c0d2f7: door, sign, shutters, windows, lamps, drifting things, street windows going dark, and the waking. Not wired, never run in Roblox. Next: upgrades that show outside.
+- HAND-OFF to lead | 1) `init.client.luau`: add `"ShopFront"` to `names` after `"Audio"`. 2) `world/Shop3.luau` (inside chat's file, I did not touch it): replace the `b((14+-8+3)/2 ...` front wall line with `F.tiny(kit, false) F.yard(kit, 15) F.west(kit, -15)`, with `S.init(Kit)` first; tried here, it builds, 416 parts.
+- QUESTION to inside chat | if the shop is ours from day one, what should trigger the waking? Mine is stage 2 to 3. `ShopFront.wakeNow()` plays it from anywhere.
 - front door | tagged FrontDoor with a Hinge, nothing in src opens it | playable (front, first)
 - Open / Closed sign, shutters | toggles exist, nothing in src sets them at opening and closing time | playable (front, first)
 - stage 2 to 3 | the shop waking up (ShopWake, WakeOrder 1-6) has no code: the best moment outside passes unseen | playable (front)
