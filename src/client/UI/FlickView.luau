@@ -33,14 +33,14 @@ return function(area, p, kit)
 	box(mark, 0, 0, R0 * 2, R0 * 2, { corner = 0.5, stroke = 2, strokeColor = C.white, strokeTrans = 0.3 })
 	local pivot = box(area, TX, TY + 420, 1, 1, { z = 7, name = "Swing" })
 	local arm = box(pivot, 0, 0, 1, 1, { rot = 0 })
-	Draw.wand(arm, 0, -210, 420, { wood = p.wood, core = p.core, handle = p.handle, rune = p.rune, id = p.id }, { rot = -90, thick = 46 })
+	Draw.wand(arm, 0, -210, 420, { wood = p.wood, core = p.core, handle = p.handle, rune = p.rune, pattern = p.pattern, id = p.id }, { rot = -90, thick = 46 })
 	local pool = {}
 	for i = 1, 5 do
 		local f = box(area, TX, TY, 10, 10, { corner = 0.5, anchor = { 0.5, 0.5 }, stroke = 10, strokeColor = col, z = 5 })
 		pool[i] = { f = f, s = f:FindFirstChildOfClass("UIStroke") }
 	end
 	local set = Theme.meter(area, 54, 520, 300, 44, { color = col, z = 20 })
-	text(area, "Resonance", 54, 566, 300, 44, { font = F.head, size = 32, color = C.honey, align = "c", z = 20 })
+	text(area, "Resonance", 54, 470, 300, 46, { font = F.head, size = 36, color = C.honey, align = "c", z = 20 })
 	kit.actionButton("Flick", W - 300, 420, 210, 108, function() V.press() end, true)
 	local side, ang, angV, pow = 1, 0, 0, 0
 	function V.press() V.pressed = true end

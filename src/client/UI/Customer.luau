@@ -274,7 +274,7 @@ return function(ui, args)
 		o = o or {}
 		local b = Theme.button(row, x, -14, w, 158, { name = name, lift = 1.07, z = 3, sound = o.sound or "wood", on = on })
 		Things[o.art or id](b, w / 2, 58, o.s or 104, 3, o.wand)
-		Things.tag(b, label, w / 2, 112, w - 4)
+		Things.tag(b, label, w / 2, 106, w + 8, { h = 52, size = 38 })
 		return b
 	end
 	local function inUse(id) return c ~= nil and (c.used or {})[id] == true end
@@ -300,7 +300,7 @@ return function(ui, args)
 				for _, id in c.tools or {} do
 					local t = Items.tool[id]
 					if id == "papers" then
-						local b = thing("papers", x, 148, if c.papers then "Papers" else "Ask papers", "Tool_papers", function() p.papers() end, { sound = "paper", s = 110 })
+						local b = thing("papers", x, 148, "Papers", "Tool_papers", function() p.papers() end, { sound = "paper", s = 110 })
 						if not c.papers and (not talk or waitingFor("UseToolpapers")) then Theme.enable(b, false) end
 						x += 160
 						thing("almanac", x, 140, "Almanac", "Almanac", function() set("desk") end, { sound = "page" })
@@ -324,7 +324,7 @@ return function(ui, args)
 			end
 			if c.special ~= "ambrose" then
 				local a = thing("slate", W - 402, 172, "Refuse", "Refuse", function() set("weigh", "Refuse") end, { s = 116 })
-				local g = thing("pull", W - 214, 180, "Call the watch", "Guards", function() set("weigh", "CallGuards") end, { s = 118, sound = "press" })
+				local g = thing("pull", W - 214, 180, "The watch", "Guards", function() set("weigh", "CallGuards") end, { s = 118, sound = "press" })
 				if not (talk or c.stage == "haggling") then
 					Theme.enable(a, false)
 					Theme.enable(g, false)

@@ -144,6 +144,22 @@ L.cataloguehint = cata({ stage = 4, coins = 40, flags = { missions = {} } })
 L.cataloguestreet = cata({ stage = 2, chapter = 2, coins = 300, upgrades = {}, flags = { missions = { wood = { n = 1, tries = 1 } } } })
 L.certificatemid = cert(nil, 6.9)
 L.certificatebrack = cert({ hand = "round", signature = "M. Brack, Constable", letterhead = "The Crookwick Watch", remark = "", awards = {}, bounty = 0, hushedMissed = 2, sold = 17, score = 20, grade = { title = "Troll-brained", line = "With apologies to trolls." } })
+-- every wand pattern on one sheet, as Draw.wand draws it (furnace chat)
+L.wandshapes = function(W)
+	local T, D = W.require("src/client/UI/Theme"), W.require("src/client/UI/Draw")
+	local pg = T.parchment(T.canvas(T.new("ScreenGui", { Name = "T", Parent = W.playerGui })), 60, 50, 1800, 980, { seed = 3 })
+	local Items, n = D.items(), 0
+	local woods, cores, runes = { "twig", "ash", "oak", "willow", "birch", "yew", "heartwood", "emberwood", "ghostwood", "stormpine" }, { "none", "feather", "whisker", "serpent", "phoenix", "unicorn_given" }, { "spark", "leaf", "moon", "none", "crown" }
+	for _, p in Items.patterns do
+		if p.art then
+			n += 1
+			local x, y = if n % 2 == 1 then 460 else 1340, 110 + (n - 1) // 2 * 185
+			D.wand(pg, x, y, 760, { pattern = p.id, wood = woods[n], core = cores[n % 6 + 1], rune = runes[n % 5 + 1], id = p.id }, { thick = 74 })
+			T.text(pg, p.name, x - 370, y + 46, 500, 40, { font = T.F.hand, size = 30 })
+		end
+	end
+	W.step(0.3)
+end
 -- the notebook (furnace chat)
 local function journal(tab, o) return function(W) boot(W, closing({ phase = "Day", day = 9, chapter = 4, stage = 4, materials = { oak = 3, ash = 1, feather = 2, whisker = 1, brass = 4 }, flags = { firstWand = true, seen_c2_dawn1 = true, seen_wand_back = true, seen_c3_dawn1 = true, list_found = true }, customer = { id = "c1", name = "Osric Pell", stage = "talking", want = { text = "Something for lighting the stove, that will not argue." }, clues = { { id = "k1", channel = "look", text = "His breath smokes, and he is standing by the stove." }, { id = "k2", channel = "talk", text = "Says the coach came in on Thursday." } } }, records = { { day = 8, name = "Mrs Pobjoy", wand = "The Patient Ash", outcome = "sold", truth = "honest" } } })) W.fire("Open", "Journal", { tab = tab }) W.step(1.4) end end
 for _, t in { "today", "signs", "people", "places", "story", "wands", "woods" } do L["journal_" .. t] = journal(t) end

@@ -6,6 +6,7 @@
 --   coin(parent, cx, cy, d, z) · coins(parent, n, cx, cy, size, {color}) → Frame,label · candle(parent, cx, bottom, h) → set(0..1) · sprig corners
 local Theme = require("./Theme")
 local Carve = require("./CarveSim")
+local Shapes = require("./WandShapes")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local C, F, box, text, line = Theme.C, Theme.F, Theme.box, Theme.text, Theme.line
 local Draw = {}
@@ -64,10 +65,60 @@ function Draw.topAffs(aff, n)
 	return l
 end
 
+-- a wand in its own shape: the outline of the real model (WandShapes, measured from the meshes), in slices lit from above. w.id = "h" or o.turned: the plain turned stick below, for showing a handle or a length
+local function shaped(parent, x, y, len, w, o)
+	local Items = Draw.items()
+	local shape = Items.wandModel and Shapes[Items.wandModel(w)]
+	if not shape or w.id == "h" or o.turned then return nil end
+	local wood, core = Theme.hex(Draw.mat(w.wood).color or "#8a6a48"), Theme.hex(Draw.mat(w.core).color or "#ffffff")
+	local thick = o.thick or len * 0.085
+	local k = math.clamp(thick / (shape.h * len), 0.55, 1.5) * len -- a slim wand is drawn a little stouter, never a different shape
+	local f = box(parent, x, y, len, thick, { anchor = { 0.5, 0.5 }, rot = o.rot, z = o.z, name = "Wand" })
+	local cy = thick / 2 - shape.mid * k
+	local grads = {}
+	for i, q in shape.kinds do
+		local c = if q == "wood" then wood elseif q == "core" then Theme.shade(core, 1.15) else Theme.hex(q)
+		grads[i] = if q == "core" then { Theme.shade(core, 1.5), c, Theme.shade(core, 0.8) } else { Theme.shade(c, 1.5), Theme.shade(c, 1.08), Theme.shade(c, 0.42) }
+	end
+	local s = shape.s
+	-- the picture, if it has been uploaded: greys tinted by the wood, the fittings in their own colours
+	local n = Items.wandModel(w)
+	local px, ph = cy + shape.y0 * k, (shape.y1 - shape.y0) * k
+	local pic = Theme.image("ui_" .. n .. "_wood") ~= nil
+	if pic then
+		if o.shadow ~= false then Theme.picture(f, "ui_" .. n .. "_wood", len * 0.012, px + thick * 0.13, len, ph, { color = C.shadow, trans = 0.62, z = 1 }) end
+		Theme.picture(f, "ui_" .. n .. "_wood", 0, px, len, ph, { color = Theme.shade(wood, 1.35), z = 2 })
+		if shape.core then Theme.picture(f, "ui_" .. n .. "_core", 0, px, len, ph, { color = if not w.core or w.core == "none" then Theme.shade(wood, 0.8) else Theme.shade(core, 1.3), z = 2 }) end
+		Theme.picture(f, "ui_" .. n .. "_fit", 0, px, len, ph, { z = 3 })
+	end
+	local bare = not w.core or w.core == "none"
+	for i = 1, if pic then 0 else #s, 5 do
+		local x0, x1, y0, y1, q = s[i], s[i + 1], s[i + 2], s[i + 3], s[i + 4]
+		if o.shadow ~= false and (x1 - x0) * len >= 3 and y1 > 0 then box(f, x0 * len + len * 0.012, cy + y1 * k, (x1 - x0) * len + 1, thick * 0.13, { color = C.shadow, trans = 0.76, z = 1 }) end
+		local g = if bare and shape.kinds[q] == "core" then grads[1] else grads[q]
+		local h = math.max(2, (y1 - y0) * k)
+		box(f, x0 * len - 0.4, cy + y0 * k, (x1 - x0) * len + 1.2, h, { grad = g, gradRot = 90, z = if shape.kinds[q] == "wood" then 2 else 3, corner = if (x0 <= 0.001 or x1 >= 0.999) and h > 5 then 3 else nil })
+	end
+	if not bare then
+		local tx, ty = len * 0.99, cy
+		for i = #s - 4, 1, -5 do if s[i + 1] >= 0.985 then ty = cy + (s[i + 2] + s[i + 3]) / 2 * k break end end
+		box(f, tx, ty, thick * 0.2, thick * 0.2, { color = Theme.shade(core, 1.3), corner = 0.5, anchor = { 0.5, 0.5 }, z = 4 })
+		if o.glow ~= false then for i = 1, 3 do box(f, tx, ty, thick * (0.25 + i * 0.36), thick * (0.25 + i * 0.36), { color = core, trans = 0.66 + i * 0.09, corner = 0.5, anchor = { 0.5, 0.5 }, z = 3 }) end end
+	end
+	if w.rune and w.rune ~= "none" and len > 200 then
+		local a, b = 0, 0 -- the wood just there
+		for i = 1, #s, 5 do if s[i] <= shape.rune and s[i + 1] >= shape.rune then a, b = math.min(a, s[i + 2]), math.max(b, s[i + 3]) end end
+		local z = math.clamp((b - a) * k * 0.62, 12, thick * 0.6)
+		Draw.poly(f, Draw.runeGlyph(w.rune), shape.rune * len - z / 2, cy + (a + b) / 2 * k - z / 2, z, math.max(2, z / 11), C.brassLight, { z = 5 })
+	end
+	return f
+end
 -- a turned wand: thin slices of one long profile, lit from above
 function Draw.wand(parent, x, y, len, w, o)
 	o = o or {}
 	w = w or {}
+	local real = shaped(parent, x, y, len, w, o)
+	if real then return real end
 	local wood, core = Draw.mat(w.wood), Draw.mat(w.core)
 	local col = Theme.hex(wood.color or "#8a6a48")
 	local thick = o.thick or len * 0.085
