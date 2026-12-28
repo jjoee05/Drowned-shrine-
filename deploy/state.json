@@ -30,6 +30,26 @@
   }
  },
  "images": {
+  "fx_blob": {
+   "hash": "ade4f101f4160fd9c4b67b67b0c0f9609a35f383",
+   "id": 83278388299286
+  },
+  "fx_edge": {
+   "hash": "cb1dc04e5dbd750cc1802424f9cb5e98b6b5c278",
+   "id": 74504367064466
+  },
+  "fx_glow": {
+   "hash": "7a8323c108ff9213494181ca882762db4b30d25b",
+   "id": 140650645518328
+  },
+  "fx_shaft": {
+   "hash": "dcfabd60cb4dd91f586b141ed01ccdbf3eab7a37",
+   "id": 94493490128288
+  },
+  "fx_streak": {
+   "hash": "92c6b6dc9e7575c11b2f3d1a7615743cd43822da",
+   "id": 98202271625061
+  },
   "ui_brass": {
    "hash": "de771308911edaca8e2eb6eaf2d0f61389448709",
    "id": 77366752208763
@@ -300,6 +320,10 @@
   "handfine_0": {
    "hash": "87b65b06ee180ff40443901593cbd4cac957357f",
    "id": 74978888638095
+  },
+  "lane_0": {
+   "hash": "7d5cc3fe562b625a90600bf62d2c88a2728d24e9",
+   "id": 85480092600164
   },
   "nature_0": {
    "hash": "936638c9d2d50c94d518dcbdf71a10354af28325",
@@ -617,5 +641,5 @@
  },
  "universeId": 10796218585,
  "userId": "3670662176",
- "version": 14
+ "version": 15
 }
