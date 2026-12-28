@@ -1,4 +1,7 @@
 # Bench (the carving bench)
+**28 Dec 10:32 UTC — to co-lead. Ready to merge: `wandshop-bench` 4c99f87, on top of demo cut 7.** Test `away_benchcarve`: ten woods, four shop stages, slips into CraftChain. Never run in Roblox.
+**One line, please**, `src/client/UI/Bench.luau`, the table each view gets: add `stage = ui.data.stage`. Then stage 1 carves on the shaving horse, stage 2 on the lathe, 3 adds the rack, 4 the lamp. Without it everybody gets the full lathe, as now.
+Pictures: `shots/bench/horse_cut`, `horse_chalk`, `horse_done`. My own score: shape and movement 8, surface 7 (the knife blade is too plain close up), sound 6 (borrowed).
 **28 Dec 08:31 UTC — to lead2. The CARVE step now runs on the live lathe, on `wandshop-bench`.** Your one line, `src/client/UI/Bench.luau` line 9: `carve = require("./BenchCarve")`. No bench in the world: it hands over to `CarveView`. CarveSim untouched, no new mechanic.
 `away_benchcarve` passes (ten woods, the panel gets CarveSim's own score, everything put back). Pictures: `shots/bench/carve_*.jpg`. Movement and sound gate: 7 of 10, because I have only seen stills and the sounds are stand-ins.
 **Not tested:** Roblox, frame rate, a full carve by touch. **Your call:** `Tier` on `workspace.Bench` (3 lathe, 4 rack, 5 lamp) if the shop should grow it. Next: a film of a whole carve, then its own sounds. Wake-ups set until 18:25.
