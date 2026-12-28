@@ -2,6 +2,7 @@
 -- THE FURNACE'S PERFORMANCE. Pure: only CFrame/Vector3 maths, no Instances, no services, no os.clock. Owner: forge.
 -- The furnace is magic, has a temper and is a bit of a show-off. Feed it air and it takes the iron and the brass, shuts its door on them, chews, goes quiet, and spits both out.
 --   local show = Show.new(stage, { metal = bool, short = bool, grip = ForgeGrip[wand model], glyph = {{x,y},..}, seed = n })     stage: see ForgeRig.stage(map)
+--        eager = bool (coals already lively: three good squeezes do), gulps = 1..5, brisk = bool (everything after the pumping a third quicker), trace = bool (the wand kept to the left while branding)
 --   show:step(dt) -> events                       call every frame, then read show.out
 --   show:pump(strength 0..1) -> quality 0..1      one squeeze of the bellows. Steady rhythm heats; hammering makes it sulk
 --   show:heat(0..1)                               instead of pumping: say how hot the iron is (the furnace follows)
@@ -24,6 +25,7 @@ Show.VIEWS = {
 	face = { from = { -0.35, 1.55, -5.5 }, to = { -0.05, 1.75, -1.0 }, fov = 40 },
 	spit = { from = { 0.7, 1.35, -6.7 }, to = { 0.3, 1.25, -1.5 }, fov = 46 },
 	brand = { from = { 0.72, 1.55, -5.35 }, to = { 0.8, 0.42, -2.6 }, fov = 32 },
+	trace = { from = { 0.2, 1.75, -5.7 }, to = { 0.16, 0.36, -2.6 }, fov = 34 },
 	mark = { from = { 0.86, 1.12, -4.15 }, to = { 0.93, 0.2, -2.93 }, fov = 28 },
 }
 -- what the particles are. Sizes and speeds in wand units; the client makes ParticleEmitters of these, the film tool draws them
@@ -108,10 +110,11 @@ function Show.new(stage, o)
 		end
 	end
 	if o.short then -- the quick version for an ordinary wand: it had the iron in there already. Two gulps, a hush, and out
-		self.act, self.at, self.gulp = "chew", 0.62, 1
+		self.act, self.at, self.gulp = "chew", if (o.gulps or 5) > 3 then 0.62 else 0, nil
 		self.ironT, self.metalT, self.melt, self.fire = 1, 1, 1, 1.1
 		self.ironCF, self.dishCF, self.dishJump = stage.firePose, stage.dishFire, 0
 	end
+	if o.eager and not o.short then self.fire, self.ironT, self.metalT = 0.72, 0.42, 0.5 end
 	self:say("act", self.act)
 	table.insert(self.ev, { kind = "view", name = if o.short then "face" else "whole", seconds = o.blend or 0 })
 	self.ev = self:step(0)
@@ -215,6 +218,7 @@ function Show:startSwallow()
 end
 
 local ACT = {}
+local BRISK = { arrive = true, swallow = true, chew = true, hush = true, pour = true, cool = true }
 -- the iron comes off its hook by itself, the dish hops up off the hearth, the door opens to let them in
 function ACT.arrive(self, t, dt)
 	local st, S = self.st, self.S
@@ -296,9 +300,10 @@ function ACT.chew(self, t, dt)
 	local st, S = self.st, self.S
 	self.gone, self.doorWant = true, 0
 	local beat = 0.29
+	local last = clamp(self.o.gulps or 5, 1, 5) - 1
 	local i = math.floor(t / beat)
-	local amp = 0.35 + 0.65 * min(1, i / 4)
-	if i ~= self.gulp and i <= 4 then
+	local amp = 0.35 + 0.65 * min(1, i / max(1, last))
+	if i ~= self.gulp and i <= last then
 		self.gulp = i
 		self.sHop.v += 2.6 * amp
 		self.sLean.v += (if i % 2 == 0 then 1 else -1) * 1.7 * amp
@@ -314,7 +319,7 @@ function ACT.chew(self, t, dt)
 	self.jolt = 0.012 * amp
 	self.spin = (self.spin or 0) + dt * 900 * amp
 	self.fire = 1.15 + 0.25 * sin(t / beat * pi) ^ 2
-	if t >= beat * 5 + 0.05 then self:go("hush") end
+	if t >= beat * (last + 1) + 0.05 then self:go("hush") end
 end
 -- nothing at all. It leans back. The fire goes low. One tick of cooling iron
 function ACT.hush(self, t, dt)
@@ -365,7 +370,7 @@ function ACT.spit(self, t, dt)
 	self.blobStretch = 0.5 * (1 - b) + 0.25 * ring(t - 1.0, 16, 4)
 	if self:passed(0.95) then
 		self:sound("iron_ring", 0.6, 1)
-		self:view("brand", 0.7)
+		self:view(if self.o.trace then "trace" else "brand", 0.7)
 	end
 	if t >= 1.5 then self:go("ready") end
 end
@@ -515,6 +520,7 @@ function Show:flows()
 end
 
 function Show:step(dt)
+	if self.o.brisk and BRISK[self.act] then dt *= 1.4 end
 	self.dt = dt
 	self.t += dt
 	self.at += dt

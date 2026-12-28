@@ -4,12 +4,14 @@
 -- over the wand. The iron brands the rune, the brass pours itself in.
 --   ForgeView.show(wand, runeId, opts?) → bool   wand = a Wand record (Types.luau) or a design { wood, core, handle }. opts:
 --        metal = false     no brass (a plain burnt rune)            short = true   the 4-second opening: already heating, two gulps, out it comes
+--        eager, gulps, brisk, trace     see ForgeShow.new: how long and how loud; `trace` leaves the right of the picture free for a rune panel
 --        own = true        handles the buttons itself: Cast = bellows, then hold Cast to brand, Back = leave
 --   ForgeView.hide()                              back to the player's eyes, stage put back as it was
 --   ForgeView.pump(strength 0..1) → quality 0..1  one squeeze of the bellows. A steady beat heats; hammering makes it sulk
 --   ForgeView.heat(0..1)                          instead of pumping: how hot the iron is. At 1 (and the brass melted) the furnace takes over
 --   ForgeView.brand(progress 0..1)                feed it BindSim's progress (sim.i / sim.n): iron down, press and trace, iron up. Then it finishes by itself
 --   ForgeView.isOpen() → bool   ForgeView.act() → "arrive" "stoke" "swallow" "chew" "hush" "spit" "ready" "brand" "pour" "cool" "done" or nil
+--   ForgeView.state() → { act, at, fire, iron, melt, metal, sulk, last } or nil
 --   ForgeView.hints() → { {action, text}, ... }
 --   ForgeView.changed:Connect(fn(what, data))     "open", "act" (data = its name), "ready" (call brand now), "sulk", "melted", "done", "close"
 -- It never touches the BIND rules: UI/BindSim decides how well the rune was traced, this only shows it. If the stage is missing it warns once and does nothing.
@@ -156,6 +158,11 @@ end
 
 function ForgeView.isOpen() return st ~= nil end
 function ForgeView.act() return st and st.show.act or nil end
+-- for whoever draws a dial: fire 0..1.2 (coals), iron 0..1, melt 0..1, sulk seconds left, last = seconds since the last squeeze, at = seconds into this act
+function ForgeView.state()
+	local s = st and st.show
+	return s and { act = s.act, at = s.at, fire = s.out.coal, iron = s.ironT, melt = s.melt, metal = s.metal, sulk = s.sulk, last = s.puffT } or nil
+end
 function ForgeView.hints()
 	if not st then return {} end
 	local a, h = st.show.act, {}
@@ -217,7 +224,7 @@ function ForgeView.show(wand, runeId, o)
 	local quality = 1
 	pcall(function() quality = UserSettings():GetService("UserGameSettings").SavedQualityLevel.Value end)
 	local s = { map = map, S = S, folder = folder, wand = body, rig = rig, pool = {}, flow = {}, conns = {}, density = if quality > 0 and quality < 4 then 0.5 else 1, p = 0 }
-	s.show = Show.new(rig.stage, { metal = o.metal ~= false, short = o.short == true, glyph = glyph, grip = Grip[name] or Grip[plain], blend = o.blend or 0.8 })
+	s.show = Show.new(rig.stage, { metal = o.metal ~= false, short = o.short == true, eager = o.eager == true, gulps = o.gulps, brisk = o.brisk == true, trace = o.trace == true, glyph = glyph, grip = Grip[name] or Grip[plain], blend = o.blend or 0.8 })
 	st = s
 	if Camera then Camera.setUIMode(true, "forge") end
 	if Audio and Audio.play then
