@@ -21,6 +21,7 @@ Net.names = {
 	"Haggle", -- ({offer, patience, beat, max})
 	"Open", -- (panel, data?) a world prompt asks this player's client to open a panel: "Craft" | "Catalogue" | "Jobs" | "Newspaper" | "Papers" | "Customer" | "Journal"
 	-- client → server
+	"Tour", -- (stage: number | "home") the owner only: look at any shop stage without playing to it; nothing is saved meanwhile
 	"ClientReady", "DialogueReply", -- (key, choiceId)
 	"Begin", -- ({newGame: boolean}) from the title screen (host only)
 	"RingBell", -- open the shop (also available as a prompt)

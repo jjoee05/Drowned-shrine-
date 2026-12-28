@@ -6,7 +6,7 @@ pcall(function() -- real photographed surfaces for every material
 	Set.apply(game:GetService("MaterialService"), { workspace })
 	Set.guard(game:GetService("MaterialService"))
 end)
-local names = { "Faults", "ClientState", "Settings", "Audio", "ShopFront", "Atmosphere", "FX", "ActorRenderer", "Camera", "ShopBuild", "Controls", "Viewmodel", "WandInspect", "ForgeView", "Combat", "Hud", "UI", "MissionClient", "Story" }
+local names = { "Faults", "ClientState", "Settings", "Audio", "ShopFront", "Atmosphere", "FX", "ActorRenderer", "Camera", "ShopBuild", "Controls", "Viewmodel", "WandInspect", "ForgeView", "Combat", "Hud", "Tour", "UI", "MissionClient", "Story" }
 local mods = {}
 for _, n in names do
 	local s = script:FindFirstChild(n)

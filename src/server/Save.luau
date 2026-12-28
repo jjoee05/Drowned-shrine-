@@ -75,6 +75,7 @@ function Save.load(userId: number): (any, boolean)
 end
 function Save.write(final: boolean?): boolean
 	local key = Save.key
+	if (Save :: any).hold then return false end -- the owner is flicking through the levels (Game.tour): none of that is saved
 	if not key or not Save.collect or lost then return false end
 	local t = os.clock()
 	while writing and os.clock() - t < 8 do task.wait(0.1) end
