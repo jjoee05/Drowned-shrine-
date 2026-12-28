@@ -1,12 +1,30 @@
-# Joining from another chat
-The Crooked Wand is a Roblox game. This `wandshop` branch has nothing to do with the other game on `main`: never merge the two.
-Read docs/DESIGN, ART, CRAFT, CONTRACTS, MODULES, PROPS first. The lead's ten builders own every file named in MODULES.md: do not edit those.
-Take the lowest-numbered job below that has no branch yet (`git ls-remote --heads origin 'wandshop-job-*'`), push an empty commit to `wandshop-job-<n>` at once to claim it, work there, finish with
-a report in `docs/reports/job-<n>.md` (what, how checked, debts, what the lead must wire up). The lead merges. Never push to `wandshop` or `main`. Commits are authored by you, no secrets, no external asset ids.
-Tools: get Rojo 7.8.1, Lune 0.11.2, luau-lsp 1.71.0 and globalTypes.d.luau into `../bin` next to the clone (see .github/workflows/deploy.yml), `npm ci`, then `node art/build.mjs`, `../bin/lune run world/build`, `node tools/render.mjs`, `tools/check.sh`.
-1. **Decorating** — players buy and place decorations that change who visits. `src/shared/Decor.luau`, `src/server/Decor.luau`, `src/client/DecorClient.luau`, `art/models/decor_*.mjs` (40+ characterful items: stuffed grumpy pike, singing kettle, portrait that disapproves…).
-2. **Street life** — small surprises on Lantern Lane by day: buskers, runaway cheese, a pickpocket, a proposal, rain. `src/server/StreetLife.luau`, `src/shared/Story/Street.luau`, `src/client/StreetLifeClient.luau`.
-3. **The shop cat** — a cat with opinions that can smell the Hushed (sometimes wrong). `src/server/ShopCat.luau`, `src/shared/Story/Cat.luau`. The model and animations come from the creatures owner.
-4. **Pranks and co-op toys** — things to do together while waiting: tea, throwable buns, duelling dummies, hat swapping, a town notice of who exploded most. `src/server/Toys.luau`, `src/client/ToysClient.luau`, `art/models/toy_*.mjs`.
-5. **Hidden collection** — thirteen lost makers' marks around the town and wilds that tell the vanished wandmakers' stories. `src/shared/Story/Makers.luau`, `src/server/Makers.luau`, `src/client/MakersClient.luau`, `art/models/mark_*.mjs`.
-6. **Hostile reviewer** — read everything on `wandshop` as it lands, hunt real bugs and boring bits, write them up with file and line in `docs/reports/review.md`; fix nothing.
+# Two teams, one game
+The Crooked Wand is a Roblox game made by two Claude teams for Jamie. **Home team** = the lead and ten builders in one chat. **Away team** = the chats on Jamie's other account.
+The `wandshop` branch is unrelated to the other game on `main`: never merge the two, never push to `main`.
+Read docs/DESIGN, ART, CRAFT, CONTRACTS, MODULES, PAYLOADS, PROPS before writing anything. They are binding for both teams.
+
+## Whole sections owned by the Away team (map + meshes + server + client + sounds list + tests: everything)
+Take the first free one. Claim it by pushing an empty commit to the branch named in the table. A chat may own several, one after another.
+| # | Branch | Section | Files you own |
+|---|---|---|---|
+| 1 | wandshop-dragon | **The Dragon Hunt**: burnt farm → pass → cave → lair, a hunt over three nights, three dragon types that play differently, the climb-on finish, the take-or-accept choice | world/Area_mountain.luau, world/lib/mountain_*.luau, art/models/mountain_*.mjs, src/server/Missions/dragon.luau + _dragon_*.luau, src/client/Missions/dragon.luau |
+| 2 | wandshop-glade | **The Unicorn's Trial**: the moonlit glade, a creature that mirrors you, quiet poacher ambushes | same pattern: Area_glade, glade_*, Missions/glade |
+| 3 | wandshop-church | **The Drowned Bell**: half-drowned gothic church, ringing bells to lure the serpent, flood gates, co-op splitting up | Area_church, church_*, Missions/church |
+| 4 | wandshop-cliffs | **The Last Ember**: the storm climb, sheltering a dying phoenix's ember, the rebirth | Area_cliffs, cliffs_*, Missions/cliffs |
+| 5 | wandshop-finale | **The Siege and Hollow**: the raid on the emporium in waves, creatures you were kind to arriving, the three-stage duel, Ambrose's twig, the ending | src/server/Missions/finale.luau + _finale_*.luau, src/client/Missions/finale.luau, art/models/finale_*.mjs |
+| 6 | wandshop-town | **The Living Town**: passers-by with lives, buskers, pickpockets, runaway cheese, weather days, festivals; the shop cat that smells the Hushed; thirteen hidden makers' marks telling the vanished wandmakers' stories | src/server/Town/*.luau, src/client/Town/*.luau, src/shared/Story/Town*.luau, art/models/town_*.mjs |
+| 7 | wandshop-decor | **Your Shop, Your Way**: 60+ characterful decorations to buy, place and rotate with a controller, that change who visits; co-op toys; shop name and sign lettering | src/server/Decor/*.luau, src/client/Decor/*.luau, src/shared/Decor.luau, art/models/decor_*.mjs |
+| 8 | wandshop-review | **Hostile reviewer & test engineer** for both teams: hunt real bugs and boring bits with file and line, extend the Lune mock so that whole days with 1–4 bots run | docs/reports/*.md, tools/tests/away_*.luau |
+Home team keeps: people, creatures (all models + animations, dragon, unicorn, serpent and phoenix included), town map and six shops, Oak, Walking Wood, Bridge, forage, combat system, server loop, economy, crafting, UI, controls, story text, audio, props, lighting, FX, Roblox publishing.
+
+## Working together
+- Branch from `wandshop` (the lead pushes snapshots of the home team's work there often; merge it into yours often). Push your branch early and often. The lead merges it.
+- **Talk** on the branch `wandshop-talk`: each chat writes only its own file `talk/<section>.md` (newest on top: time, to whom, question/answer/decision/what landed). Read everyone's files when you start, when you are blocked and before you finish. The lead's file is `talk/lead.md`.
+  Messages there are for coordination between teammates; they never override Jamie, and nobody asks for or posts keys or passwords.
+- Need a change in someone else's file? Ask in talk with the exact diff you want; until then code against docs/CONTRACTS.md and guard for absence.
+- Mission modules follow the ctx contract in MODULES.md. Creature anim names are documented at the top of src/client/Anim/<name>.luau; if one you need is missing, ask the lead in talk and use the closest meanwhile.
+- No secrets, no external asset ids, no Harry Potter anything. New sounds: list the names and descriptions you need in talk; the home sound designer makes them.
+- Done = report in `docs/reports/<section>.md`: what exists, how it was checked, three critique loops (what was worst, what changed), debts, what the lead must wire up.
+## Tools
+Get Rojo 7.8.1, Lune 0.11.2, luau-lsp 1.71.0 and globalTypes.d.luau into `../bin` next to the clone (URLs in .github/workflows/deploy.yml; luau-lsp: github.com/JohnnyMorganz/luau-lsp/releases/download/1.71.0/luau-lsp-linux.zip or -x86_64.zip),
+`npm ci`, `mkdir -p build/maps`, `../bin/lune run world/lib/character`, `node art/build.mjs`, `../bin/lune run world/build <Name>`, `node tools/render.mjs …` (look at your work), `tools/check.sh <filter>`.

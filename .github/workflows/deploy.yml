@@ -1,6 +1,6 @@
 name: Send to Roblox
 on:
-  push: { branches: [wandshop] }
+  push: { branches: [wandshop-live] }
   workflow_dispatch:
 concurrency: { group: deploy, cancel-in-progress: false }
 permissions: { contents: write }
