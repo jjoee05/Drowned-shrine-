@@ -90,7 +90,7 @@ while t < 45 do
 	end
 	for i = heard + 1, #W.sounds do if #frames > 0 then table.insert(fr.snd, { W.sounds[i], 1, 1 }) end end
 	heard = #W.sounds
-	if V and bound and bound.out.tip then
+	if V and bound then
 		local s, o = V.debugSim, bound.out
 		scan(fr)
 		local cf, fov = bound:camera(s, 16 / 9)
