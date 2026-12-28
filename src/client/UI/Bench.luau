@@ -260,7 +260,7 @@ return function(ui, job)
 		Theme.open(f, "drop", true)
 		Theme.sound("paper")
 		local t0 = os.clock()
-		local need = if first then 2.6 else 1.1
+		local need = if first then 2.6 else 0.7
 		local gone = false
 		local con
 		local function leave()
@@ -297,7 +297,7 @@ return function(ui, job)
 		Draw.pips(c, 34, 142, math.floor(score * 5 + 0.5), 5, 34, C.wax, 2)
 		Theme.open(f, "drop", true)
 		Theme.sound("paper")
-		task.delay(0.34, function()
+		task.delay(0.24, function()
 			if not f.Parent then return end
 			local col = if score >= 0.84 then C.wax elseif score >= 0.5 then C.bottle else Theme.hex("#5a4632")
 			local s = Theme.waxSeal(f, w - 96, 96, 136, { color = col, letter = tostring(math.floor(score * 100 + 0.5)), seed = 6, z = 8, rot = 9 })
@@ -308,10 +308,17 @@ return function(ui, job)
 			Theme.shake(area, 8, 0.2)
 		end)
 		tagOfStep = f
-		task.delay(1.5, function()
+		-- it used to hold every player for a second and a half after every step: now a glance is enough, and a press moves on (not in the first moment: that press belonged to the game)
+		local shown, gone = os.clock(), false
+		local function on()
+			if gone then return end
+			gone = true
+			skipBeat = nil
 			if f.Parent then Theme.close(f, "left", function() f:Destroy() end, true) end
 			done()
-		end)
+		end
+		skipBeat = function() if os.clock() - shown > 0.35 then on() end end
+		task.delay(1.05, on)
 	end
 	startStep = function(i)
 		p.at = i
@@ -374,7 +381,7 @@ return function(ui, job)
 		end
 		Chain.result(work, id, Link.result(log, id, p.scores[id], V.sim, slips))
 		busy = os.clock()
-		task.delay(0.45, function()
+		task.delay(0.22, function()
 			if not root.Parent then return end
 			stampStep(id, sc, function()
 				if not root.Parent then return end
