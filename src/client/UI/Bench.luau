@@ -322,7 +322,7 @@ return function(ui, job)
 			Theme.tween(m.m, 0.3, { Size = UDim2.fromOffset(if k == id then 98 else 84, if k == id then 98 else 84) }, Enum.EasingStyle.Back)
 		end
 		dimF.BackgroundTransparency = 1
-		V = views[id](area, { w = AW, h = AH, wood = job.wood, core = job.core, rune = design.rune, handle = design.handle, tier = math.max(if id == "carve" then wood.tier or 1 elseif id == "core" or id == "flick" then core.tier or 1 else math.max(wood.tier or 1, core.tier or 1), 1), seed = seed + i, assist = ui.assist(), skill = skillFor(id), id = job.jobId, pattern = design.pattern, chain = Chain.setup(work, id, Draw.items()) }, kit)
+		V = views[id](area, { w = AW, h = AH, wood = job.wood, core = job.core, rune = design.rune, handle = design.handle, tier = math.max(if id == "carve" then wood.tier or 1 elseif id == "core" or id == "flick" then core.tier or 1 else math.max(wood.tier or 1, core.tier or 1), 1), seed = seed + i, assist = ui.assist(), skill = skillFor(id), id = job.jobId, pattern = design.pattern, stage = ui.data.stage, chain = Chain.setup(work, id, Draw.items()) }, kit)
 		log = Link.new()
 		head.Text = if id == "carve" then `Carving {string.lower(wood.name)}` elseif id == "core" then (if job.core == "none" then "Stuffing it with string" else `Threading: {string.lower(core.name)}`) elseif id == "bind" then "Binding the rune" else "The first flick"
 		slipT.Text = V.say or ""
