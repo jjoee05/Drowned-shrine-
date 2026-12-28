@@ -26,19 +26,19 @@ export default k=>{const out=[];const R=rng(88);const mk=(n,h)=>k.model(n,{heigh
   const g=lay(rf,1.42,-1.86,46,44,{f:13,sd:5});const bk=(x,y,z)=>ss(.6,.7,n2(x*.9+4,Math.atan2(z,y)*1.1+3));m.piece('stock','Root',tone(g,(x,y,z)=>lerp(1,.45+.2*fbm(x*8,y*30+z*30,2),bk(x,y,z))),{...wood});
   const af=probe(g,'z'),at=probe(g,'y'),c=marks(af,'z',.005),t=marks(at,'y',.005);for(const q of[c,t]){q.line(1.38,0,PI,3.2,.008,5,{n:60,jit:.03,even:true});for(const u of[.05,.31,.44,.73])q.line(wx(u),-.07,PI/2,.14,.0065,u*9,{n:3,jit:.05,even:true})}m.piece('chalk','Root',J(c.geo(),t.geo()),chalk);out.push(diet(m,{e:.0032,cw:.045},{chalk:false}))}
  {// ---- roughed: the shape is in there, ringed by the gouge; torn fibre round one knot, a rag of bark at the tail
-  const m=mk('bench_blank_rough',.4);const rf=(x,q)=>{const u=cl(ux(x));return R0*(min(.95,shape(u)*.92+.16)+.024*abs(((x*13+q/TAU*1)%1+1)%1*2-1)+.05*exp(-(((u-.52)/.018)**2))*max(0,cos(q-3.6)))*(1+.02*(n2(q*3,x*9)-.5))};
-  const g=lay(rf,1.42,-1.86,150,18,{f:14,sd:4,k:.66});m.piece('stock','Root',tone(g,(x,y,z)=>lerp(.72,1.08,abs(((x*13)%1+1)%1*2-1))*lerp(1,.45,exp(-(((ux(x)-.52)/.016)**2))*max(0,cos(Math.atan2(z,y)-3.6)))),{...wood});out.push(diet(m,{e:.0026,cw:.06}))}
+  const m=mk('bench_blank_rough',.4);const rf=(x,q)=>{const u=cl(ux(x));return R0*(min(.95,shape(u)*.92+.16)+.024*abs(((x*9+q/TAU*1)%1+1)%1*2-1)+.05*exp(-(((u-.52)/.018)**2))*max(0,cos(q-3.6)))*(1+.02*(n2(q*3,x*9)-.5))};
+  const g=lay(rf,1.42,-1.86,112,16,{f:11,sd:4,k:.42});m.piece('stock','Root',tone(g,(x,y,z)=>lerp(.72,1.08,abs(((x*9)%1+1)%1*2-1))*lerp(1,.45,exp(-(((ux(x)-.52)/.016)**2))*max(0,cos(Math.atan2(z,y)-3.6)))),{...wood});out.push(diet(m,{e:.004,cw:.1}))}
  {// ---- finished: burnished with a handful of its own shavings. Beads crisp, three burnt lines made with a wire
   const m=mk('bench_blank_finished',.4);const G=[.27,.35,.475],rf=(x)=>{const u=cl(ux(x));let r=shape(u)*R0;for(const a of G)r-=.006*exp(-(((u-a)/.0032)**2));return max(.012,r)};
   const xs=L.rings(x=>rf(-x),-1.42,1.86,130).map(x=>-x),g=surf((a,t)=>{const x=xs[Math.round(t*130)],q=a*TAU,r=rf(x);return[x,cos(q)*r,sin(q)*r]},20,130,true);
-  m.piece('stock','Root',tone(fix(g),(x,y,z)=>1.05*gr({f:15,sd:6,k:.6})(x,y,z)*(1-.72*max(...G.map(a=>exp(-(((ux(x)-a)/.004)**2)))))),{...wood,refl:.03});out.push(diet(m,{e:.0016,cw:.05}))}
+  m.piece('stock','Root',tone(fix(g),(x,y,z)=>1.05*gr({f:11,sd:6,k:.42})(x,y,z)*(1-.72*max(...G.map(a=>exp(-(((ux(x)-a)/.004)**2)))))),{...wood,refl:.03});out.push(diet(m,{e:.0016,cw:.05}))}
  {// ---- the spool the cord bites on, black from it, and the nub at the far centre
   const m=mk('bench_blank_spool',.5);const g=turned([[.0,1.40],[.15,1.41],[.17,1.45],[.225,1.49],[.24,1.53],[.21,1.57],[.2,1.72],[.21,1.87],[.24,1.91],[.23,1.96],[.17,2.0],[.12,2.05],[.03,2.06]],{seg:18,n:34,f:11,sd:3,k:.6,wear:(x,y,z)=>lerp(1,.42,exp(-(((y-1.72)/.12)**4)))});m.piece('spool','Root',put(g,0,0,0,0,0,-PI/2),{...wood});out.push(diet(m,{e:.003,cw:.06}));
   const t=mk('bench_blank_tail',.3);t.piece('nub','Root',lay((x)=>x>-1.88?.03+.06*ss(-1.8,-1.88,x):.09,-1.79,-1.96,8,12,{f:12}),{...wood});out.push(t)}
  {// ---- cells for the live game
   const cell=(n,opt,seg,rf,sh)=>{const m=mk(n,.4),h=.0262;const g=surf((a,t)=>{const j=Math.round(t*3),q=a*TAU,x=[-h,-h*.55,h*.55,h][j],r=rf(q)*(j%3?1:.965);return[x,cos(q)*r,sin(q)*r]},seg,3,true);const c=[-1,1].map(s=>{const d=new T.CircleGeometry(1,seg),p=d.attributes.position;for(let i=0;i<p.count;i++){const l=hypot(p.getX(i),p.getY(i)),q=Math.atan2(p.getY(i),p.getX(i)),r=l<.01?0:rf(q)*.965;p.setXYZ(i,s*h,cos(q)*r,sin(q)*r)}d.computeVertexNormals();return d});m.piece('slice','Root',tone(J(g,c),(x,y,z)=>sh(Math.atan2(z,y),hypot(y,z))),opt);out.push(m)};
   const ln=(q,a,w)=>exp(-((((q-a+PI*3)%TAU-PI)/w)**2));
-  cell('bench_cell_cut',{...wood},18,()=>R0,(q,r)=>(r<R0*.9?.7:1)*(1-.42*max(ln(q,.4,.1),ln(q,1.5,.16),ln(q,2.9,.09),ln(q,4.1,.2),ln(q,5.3,.1)))*(.9+.14*cos(q*2+1)));
+  cell('bench_cell_cut',{...wood},18,()=>R0,(q,r)=>(r<R0*.9?.7:1)*(1-.55*max(ln(q,.4,.1),ln(q,1.5,.16),ln(q,2.9,.09),ln(q,4.1,.2),ln(q,5.3,.1)))*(.9+.14*cos(q*2+1)));
   cell('bench_cell_raw',{...raw},18,q=>R0*(1.0+.03*cos(q*5+.4)+.02*cos(q*9)),(q,r)=>(r<R0*.9?1:lerp(.55,1.1,.5+.5*cos(q*5+.4))*(1-.5*max(ln(q,.9,.12),ln(q,3.2,.2),ln(q,5,.1)))));
   cell('bench_cell_paper',{color:'#eee6d4',mat:'SmoothPlastic',shape:'Cylinder',ao:false},18,q=>R0*(1.02+.012*cos(q*4)),(q,r)=>r<R0*.9?.8:1-.75*max(ln(q,.7,.12),ln(q,2.6,.2),ln(q,4.6,.14)))}
  {// ---- knot: a boss of end grain with its rings, dark at the heart; crack: a real wedge of darkness with lifted lips
@@ -56,8 +56,8 @@ export default k=>{const out=[];const R=rng(88);const mk=(n,h)=>k.model(n,{heigh
   m.piece('dust','Root',J(tone(fix(g),(x,y,z)=>lerp(.7,1.05,n2(x*30,z*30))),fl),{...sco,color:'#d6b27e'});out.push(diet(m,{e:.004,cw:.08}))}
  {// ---- the drift under the bed: a season of it, trodden flat in front, fresh curls on top
   const m=mk('bench_drift',.6);const H=(x,z)=>.62*exp(-(((x+.2)/1.25)**2)-((z/.62)**2))*(.75+.5*fbm(x*2,z*2,2))+.3*exp(-(((x-1.5)/.6)**2)-(((z-.25)/.45)**2))+.05*fbm(x*6,z*6,2)*exp(-((x/2.3)**4)-((z/1.1)**4));
-  const NX=40,NZ=18;const g=surf((u,v)=>{const x=lerp(-2.7,2.7,u),z=lerp(-1.35,1.35,v);return[x,H(x,z)-.03,z]},NX,NZ);m.piece('heap','Root',tone(fix(ok(g.toNonIndexed())),(x,y,z)=>lerp(.35,.95,fbm(x*9,z*9,2))*lerp(.7,1,ss(0,.4,y))),{...sco,color:'#b28c5c'});
-  const lo=[[],[]];for(let i=0;i<44;i++){const a=R.r(0,TAU),r=R()**.7,x=cos(a)*r*2.1-.1,z=sin(a)*r*.95,t=R.r(1.3,3.4),b=R.r(.07,.15),g=cs(curl(t,b*.5,b,R.r(.2,.7),R.r(.04,.085),i,Math.round(t*8),0),i);lo[i%2].push(put(g,x,H(x,z)+b*.45-.02,z,R.r(-.4,.4),R.r(0,TAU),R.r(-.4,.4)))}
+  const NX=40,NZ=18;const g=surf((u,v)=>{const x=lerp(-2.7,2.7,u),z=lerp(-1.35,1.35,v);return[x,H(x,z)*1.1-.085+.05*(fbm(x*5+3,z*5,2)-.5),z]},NX,NZ);m.piece('heap','Root',tone(fix(ok(g.toNonIndexed())),(x,y,z)=>lerp(.35,.95,fbm(x*9,z*9,2))*lerp(.7,1,ss(0,.4,y))),{...sco,color:'#8f6c45'});
+  const lo=[[],[]];for(let i=0;i<38;i++){const a=R.r(0,TAU),r=R()**.7,x=cos(a)*r*2.1-.1,z=sin(a)*r*.95,t=R.r(1.3,3.4),b=R.r(.07,.15),g=cs(curl(t,b*.5,b,R.r(.2,.7),R.r(.04,.085),i,Math.round(t*8),0),i);lo[i%2].push(put(g,x,H(x,z)+b*.45-.02,z,R.r(-.4,.4),R.r(0,TAU),R.r(-.4,.4)))}
   for(let i=0;i<110;i++){const a=R.r(0,TAU),r=R()**.6,x=cos(a)*r*2.9-.1,z=sin(a)*r*1.45;lo[i%2].push(put(chip(R.r(.07,.2),R.r(.018,.04),R.r(.01,.05),i),x,max(0,H(x,z)-.02),z,R.r(-.25,.25),R.r(0,6),R.r(-.25,.25)))}
-  lo.forEach((l,i)=>m.piece('curls'+i,'Root',ok(merge(l)),{...sco,color:['#e9cda0','#cfa871'][i]}));out.push(diet(m,{e:.012,cw:.07},{curls0:{e:.006,cw:.12},curls1:{e:.006,cw:.12}}))}
+  lo.forEach((l,i)=>m.piece('curls'+i,'Root',ok(merge(l)),{...sco,color:['#e9cda0','#cfa871'][i]}));out.push(diet(m,{e:.016,cw:.09},{curls0:{e:.006,cw:.12},curls1:{e:.006,cw:.12}}))}
  return out};

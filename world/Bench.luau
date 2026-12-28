@@ -21,7 +21,7 @@
 --   CordUp / CordDown   one part each, stretched between two points: from the pole's tip (attribute Tip on group Pole, carry it along with Pole6) to the wood (attribute Wood), and from the wood to the
 --               treadle (attribute Tie on group Treadle, carry it along). Size.Y = the distance, CFrame = the middle, up vector along the cord. CordWrap stays still: the wood turns inside it.
 --   Rest        slides in to the work along its Pivot's look vector, 0 to 0.12 * S; take it off for sanding.
---   Tool        the chisel in use. Pivot = its cutting edge touching the wood at CarveSim x = 0, edge = 1. Motion = CFrame.new(-x * L, 0, (1 - edge) * R) in WORLD axes; attributes L and R on the group. Tilt it
+--   Tool        the chisel in use. Pivot = its cutting edge touching the wood at CarveSim x = 0, edge = 1. Move it in WORLD axes by  Vector3.new(-x * L, 0, 0) + In * (1 - edge) * R ; attributes L, R and In on the group. Tilt it
 --               a few degrees about the Pivot with the stick. To use another one, take any Tool_<id> to the same Pivot. Attributes Block and Rack = where it lives.
 --   PoppetR     slides along X to let the blank out (attribute Out). Wedge1, Wedge2: knock along their Pivot's look vector, 0 to 0.25 * S.
 --   ViceJaw, ViceScrew  slide together along Z, the screw also turns: Angles(0, 0, a), 0.1 * S per turn.
@@ -70,14 +70,17 @@ return function(Kit)
 	upgrade(1, "Start", function()
 		put("bench_floor", at(0, 0, 0))
 		put("bench_wall", at(0, 0, 2.6))
+		put("bench_wall_side", at(9.6, 0, 2.6))
+		put("bench_wall_side", at(9.6, 0, -6.35))
+		put("bench_wall_side", at(-9.3, 0, -6.4, 0, 180, 0))
 		put("bench_window", at(-5.75, 4.95, 2.6))
 		put("bench_beam", at(0, 9.6, 0.5))
-		local horse = at(6.3, 0, -2.9, 0, 118, 0)
+		local horse = at(6.75, 0, -2.95, 0, 158, 0)
 		put("bench_horse", horse)
 		local arm = horse * CF(1.0 * S, 1.98 * S, 0)
 		kit:attr(mover("HorseArm", arm * A(0, 0, -7), { "bench_horse_arm" }), "Open", 16)
 		mover("Twig", horse * CF(1.55 * S, 2.42 * S, 0) * A(0, 0, 2), { "bench_twig" })
-		local stump = at(7.7, 0, -5.0, 0, 40, 0)
+		local stump = at(7.6, 0, -4.9, 0, 40, 0)
 		put("bench_stump", stump)
 		put("bench_candle", stump * CF(-0.3 * S, 1.33 * S, 0.22 * S))
 		mover("Knife", stump * CF(0.22 * S, 1.36 * S, -0.2 * S) * A(0, 150, 0), { "bench_knife" })
@@ -109,7 +112,7 @@ return function(Kit)
 		kit:attr(mover("PoppetR", at(-2.52, bed.Y, bed.Z), { "bench_poppet_r" }), "Out", V(-0.35 * S, 0, 0))
 		mover("Wedge1", at(2.6, bed.Y - 0.72, bed.Z), { "bench_wedge" })
 		mover("Wedge2", at(-2.52, bed.Y - 0.72, bed.Z), { "bench_wedge" })
-		mover("Rest", at(0, 3.97, -1.94, 0, 180, 0), { "bench_rest" })
+		mover("Rest", at(0, 3.875, -1.94, 0, 180, 0), { "bench_rest" })
 		-- the treadle: hinge under the bench, board out in front
 		local up, down = 16, 2
 		local hinge = at(0, 0.2, 0.35)
@@ -121,7 +124,7 @@ return function(Kit)
 		kit:attr(tr, "Tie", tie)
 		-- the pole: six lengths, bent by its own weight; swung so that its tip stands over the cord
 		local N, len, sag = 6, 5.3 / 6 * S, 1.2 + 1.6 * tread
-		local butt = p(-1.7, 7.75, 2.25)
+		local butt = p(-2.75, 8.0, 2.25)
 		local target = p(1.8, 8.75 - 0.42 * tread, -1.54)
 		local chain, acc = {}, CF(0, 0, 0)
 		for i = 1, N do
@@ -224,16 +227,19 @@ return function(Kit)
 		kit.cur = bl.Parent
 		-- chisel at work. Its edge is on the wood where the cut has got to
 		local d = V(-0.16, -0.3, -1).Unit
+		local inn = V(0, -math.sin(math.rad(38)), math.cos(math.rad(38))) -- it meets the wood on the near side, 38 degrees above the axis
 		local zed = (V(0, 1, 0) - d * d.Y).Unit
-		toolPivot = Kit.roblox.CFrame.fromMatrix(O + (axis + V(1.4, 0, -R0)) * S, d:Cross(zed), d, zed)
+		toolPivot = Kit.roblox.CFrame.fromMatrix(O + (axis + V(1.4, 0, 0) - inn * R0) * S, d:Cross(zed), d, zed)
 		local prog, cut = 0.55, 0.66
 		if sim then prog, cut = sim.x, sim.edge end
 		local tg = kit:group("Tool", function(g)
 			kit:attr(g, "Pivot", toolPivot)
 			kit:attr(g, "L", LW * S)
 			kit:attr(g, "R", R0 * S)
+			kit:attr(g, "In", inn)
 			kit:attr(g, "Id", "gouge")
-			put("bench_tool_gouge", CF(V(-prog * LW, 0, (1 - cut) * R0) * S) * toolPivot)
+			put("bench_tool_gouge", CF((V(-prog * LW, 0, 0) + inn * ((1 - cut) * R0)) * S) * toolPivot, nil, 0.72)
+			kit:attr(g, "ToolScale", 0.72)
 		end)
 		-- shavings
 		put("bench_drift", at(-0.5, 0, -1.35, 0, 0, 0))
@@ -267,32 +273,32 @@ return function(Kit)
 	end)
 	-- LAMP ------------------------------------------------------------------------------------------------------------
 	local post = V(3.62, 2.4, -1.3)
-	local turn = 34
-	local lampHook = CF(O + post * S) * A(0, turn, 0) * CF(0, 6.42 * S - 2.4 * S, -2.1 * S)
+	local turn = 14
+	local lampHook = CF(O + post * S) * A(0, turn, 0) * CF(0, 7.6 * S - 2.4 * S, -2.1 * S)
 	upgrade(5, "LampStand", function()
 		put("bench_lamp_post", CF(O + V(post.X, 0, post.Z) * S) * A(0, turn, 0))
 		mover("Lamp", lampHook, { "bench_lamp" })
 	end)
 	-- LIGHT -----------------------------------------------------------------------------------------------------------
-	local flame = lampHook.Position + V(0, -1.35, -0.35) * S
-	local lampB, lampR, candB, candR = 3.2, 58, 2.6, 46
+	local flame = lampHook.Position + V(-1.35, -1.3, -0.5) * S
+	local lampB, lampR, candB, candR = 3.8, 60, 3.2, 50
 	local kl, kc = kit:marker("KeyLamp", CF(flame)), kit:marker("KeyCandle", at(7.3, 2.9, -5.2))
 	kit:attr(kit:attr(kl, "Brightness", lampB), "Range", lampR)
 	kit:attr(kit:attr(kc, "Brightness", candB), "Range", candR)
 	local lit = step >= 5
 	kit:group("Key", function() kit:light(lit and CF(flame) or kc.CFrame, { name = "KeyLight", color = "#ffc27a", brightness = lit and lampB or candB, range = lit and lampR or candR, shadow = true }) end)
-	kit:group("Fill", function() kit:light(at(-5.2, 6.9, -4.6), { color = "#9fb4ff", brightness = 2.6, range = 60 }) end)
+	kit:group("Fill", function() kit:light(at(-5.2, 6.9, -4.6), { color = "#b4c2f0", brightness = 3.0, range = 60 }) end)
 	-- SPAWN -----------------------------------------------------------------------------------------------------------
 	hide(kit:group("Spawn", function()
 		for i, n in { "shaving_a", "shaving_b", "shaving_c", "chip_a", "chip_b", "chip_c", "dust", "knot", "crack" } do put("bench_" .. n, at(-6 + i, 0.5, -6)) end
 	end))
 	-- CAMERAS ---------------------------------------------------------------------------------------------------------
 	local function cam(name, from, to, fov) return kit:attr(kit:marker(name, look(from, to)), "Fov", fov) end
-	cam("BenchCam", p(0.3, 5.9, -14), p(0.35, 4.45, 0), 36)
+	cam("BenchCam", p(0.9, 6.0, -16.5), p(0.75, 4.55, 0), 34)
 	cam("BenchBlank", p(-0.4, 5.6, -5.6), p(-0.15, 4.05, -1.3), 38)
 	kit:attr(cam("BenchTool", p(1.9, 5.15, -3.1), p(1.35, 4.05, -1.45), 40), "Travel", V(-LW * S, 0, 0))
 	cam("BenchTreadle", p(-2.6, 3.4, -7.2), p(0.4, 0.9, -2.2), 42)
-	cam("BenchHorse", p(2.6, 4.3, -11.2), p(6.5, 1.9, -3.2), 38)
+	cam("BenchHorse", p(4.6, 4.6, -11.4), p(6.7, 1.9, -3.2), 38)
 	cam("BenchRack", p(0.2, 6.6, -5.2), p(0.1, 5.7, 2.4), 40)
 	cam("BenchTop", p(-1.6, 6.4, -4.4), p(-1.3, 3.0, 0.9), 42)
 	return kit.model
