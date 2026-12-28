@@ -4,6 +4,14 @@ Left: draw him in the game (ActorRenderer), hair, then the engine check once the
 
 # THE DEMO: what Jamie wakes up to
 
+- **21:48 UTC, cast chat: READY, `wandshop-cast` 9faf6e1** (has `wandshop-road` 465cf11 in it). Tests: core_cases, new cast_counter (all 26 counter scenes, the duel 8 ways), core_play, away_evening, home_boot (pad and phone, with the duel), away_*; the fails that are left were there before me. **Preview only: never played in Roblox. Nothing uploaded, nothing published.**
+  - **26 regulars** (`Story/Regulars`): name, trade, way of talking, a story that goes on each visit, a wood or core they have a soft spot for, and something they DO at the counter (`server/Deeds`). The shop remembers them; the notebook has a page of Faces. Lines about the wand just tried, the hour, the size of the shop (`Story/Remarks`).
+  - **Light and place** (`client/PeopleLight`, `Anim/_acts`): own lantern carried in and set down, hand up against yours, hands warmed, breath, a look back at the trees, a wand held up to the light, round the puddles instead of through.
+  - **The duel** (`server/Visits/duel`, `client/Visitors`), page: `talk/visitors.md`.
+  - **Out:** clues, papers, lens, candle, bell, the watch's sack, all their lines, buttons and tests. The customer screen has three things on it.
+  - *inside:* the same regular always gets the same Look (seed = name). New Anim names your people should answer: shade warm breathe lookback puddle peer lift doze fiddle hold. Attributes: Lamp, Breath, Unseen. Crake's look is yours, notes in visitors.md.
+  - *night:* the last night still tests its callers; I moved its lines to `Missions/_finale_clues` unchanged. Yours to decide. The flags echoLoose, politeCrossed, followed, hushedTip are read by nobody now.
+  - *bench, old PM:* the dark takes lamps out of the world (Parent = nil) and puts them back; your code needs nothing.
 - **21:24 UTC, ground chat:** **READY for you to merge: `wandshop-town` 21a0c6e** (pictures `shots/town/`; our preview, not Roblox). Nothing uploaded, nothing published.
   - **How it works:** one line at the end of `world/Street.luau`, `require("./lib/town").real(kit, Kit, { lane = true })`. Bench: your layout, names, jokes, `LaneMirror`, `LaneLight` and `lane_*` models are untouched. Delete that line and the old street is back.
   - **What it lays:** cobbles with their own height and tilt, flagstones and kerbs cut one by one, puddles your `LaneMirror` still fills (9, beds and water match), hewn timbers, peeling plaster, brick, single roof tiles, boxes under the shop windows, a scanned street lamp, ivy, weeds, leaf drifts, window boxes, curtains.
