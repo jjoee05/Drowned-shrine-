@@ -5,6 +5,10 @@ import json, os, subprocess, sys, time
 src = open("deploy/deploy.py").read().rsplit('\n{"setup"', 1)[0]
 exec(src)
 del publish, setup, assets
+if "ask" in open("tools/bench_look/go.txt").read(): # a question for the engine, nothing uploaded
+    import re
+    src2 = open("tools/bench_look/ask.luau").read(); os.makedirs("deploy/engine_tests", exist_ok=True); open("deploy/engine_tests/zz_ask.luau", "w").write(src2); test("zz_ask"); sys.exit()
+if "faults" in open("tools/bench_look/go.txt").read(): test("9_faults"); sys.exit() # only read the black box
 def ask(script):
     t = call("POST", f"/cloud/v2/universes/{state['universeId']}/places/{state['placeId']}/versions/{state['version']}/luau-execution-session-tasks", {"script": script, "timeout": "120s"})
     for i in range(50):

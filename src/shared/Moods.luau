@@ -2,6 +2,8 @@
 -- What the light is like, for each time of day, place and close-up. Pure data and maths, no Roblox globals. Owner: look. Applied by client/Atmosphere.luau.
 -- Moods.pick(phase, area, progress) → key, mood     Moods.mix(a, b, k) → mood     Moods.focus(...) → depth of the sharp plane
 -- One rule: a warm source you can see, a cool sky against it, and air in between.
+-- 28 Dec, bench (Jamie: "everything looks flat"): the sun used to stand behind the shop all day (engine: direction z +0.31), so no front ever had sun on it. default.project.json now sets
+-- GeographicLatitude 0: the light comes from the street side (z -0.40) and rakes the fronts from the left in the morning, from the right in the evening. Less fill, less haze, harder edge, cooler shade.
 export type RGB = { number } -- 0..1
 export type Mood = {
 	clock: number, bright: number, exposure: number, soft: number, diffuse: number, specular: number, ambient: RGB, outdoor: RGB,
@@ -30,12 +32,12 @@ local function mood(o: { [string]: any }): Mood
 end
 Moods.base = BASE
 Moods.list = {
-	Title = mood({ clock = 18.15, bright = 1.4, exposure = -0.1, ambient = "#262838", outdoor = "#525d8c", density = 0.28, haze = 1.3, glare = 0.2, air = "#8c93c0", decay = "#b08a70", tint = "#fff6ec", contrast = 0.14, bloom = 0.35, bloomAt = 1.8, soft = 0.3, sun = "#ffb878" }),
-	Dawn = mood({ clock = 6.7, bright = 1.5, exposure = -0.12, ambient = "#2a2e3c", outdoor = "#6d7da6", density = 0.27, haze = 1.3, glare = 0.2, air = "#c9cfdd", decay = "#c9a383", tint = "#fff7ee", sat = 0.04, contrast = 0.14, soft = 0.28, rays = 0.12, bloom = 0.25, bloomAt = 2, sun = "#ffc890" }),
-	DayEarly = mood({ clock = 9.4, density = 0.24, soft = 0.25, tint = "#fffaf2", outdoor = "#7886a8", sun = "#ffe9cc" }),
-	DayLate = mood({ clock = 16.6, bright = 1.9, exposure = -0.05, density = 0.26, haze = 1.3, glare = 0.2, air = "#d6cdc0", decay = "#b08a66", tint = "#fff6ea", outdoor = "#6f7aa0", contrast = 0.12, soft = 0.3, rays = 0.08, sun = "#ffd09a" }),
-	Closing = mood({ clock = 17.85, bright = 1.3, exposure = -0.1, ambient = "#2c2622", outdoor = "#55608e", density = 0.28, haze = 1.4, glare = 0.25, air = "#9a93b8", decay = "#b8805a", tint = "#fff5e8", contrast = 0.14, bloom = 0.4, bloomAt = 1.7, soft = 0.3, sun = "#ffa868" }),
-	Night = mood({ clock = 21.5, bright = 1.1, exposure = 0.15, ambient = "#1d2030", outdoor = "#39446c", density = 0.36, haze = 1.2, glare = 0, air = "#3d4a72", decay = "#1a2038", sat = -0.06, contrast = 0.1, tint = "#eef1ff", bloom = 0.55, bloomAt = 1.5, soft = 0.3, rays = 0, sun = "#a8b8e8" }),
+	Title = mood({ clock = 16.95, bright = 2.4, diffuse = 0.75, contrast = 0.12, ambient = "#1a1a26", outdoor = "#505c8a", density = 0.3, haze = 1.5, glare = 0.4, air = "#8c93c0", decay = "#c58b62", tint = "#fff3e4", bloom = 0.45, bloomAt = 1.5, soft = 0.5, sun = "#ffbe84" }),
+	Dawn = mood({ exposure = 0.05, clock = 9.2, bright = 3.3, diffuse = 0.85, contrast = 0.13, sat = 0.04, ambient = "#1b1c28", outdoor = "#69779c", density = 0.29, haze = 1.25, glare = 0.3, air = "#c3c6d6", decay = "#e0a06e", tint = "#fff3e4", soft = 0.16, rays = 0.11, bloom = 0.5, bloomAt = 1.45, sun = "#ffdcb4" }),
+	DayEarly = mood({ clock = 10.2, bright = 3.3, diffuse = 0.85, contrast = 0.12, sat = 0.03, ambient = "#1f2028", outdoor = "#707d9c", density = 0.25, haze = 0.8, soft = 0.13, tint = "#fff7ec", rays = 0.06, bloomAt = 1.5, sun = "#ffe9cc" }),
+	DayLate = mood({ clock = 15.2, bright = 3, diffuse = 0.8, contrast = 0.13, ambient = "#1e1b22", outdoor = "#646f94", density = 0.27, haze = 1.2, glare = 0.3, air = "#dccdb8", decay = "#b98a5e", tint = "#fff1dc", soft = 0.18, rays = 0.1, bloom = 0.45, bloomAt = 1.45, sun = "#ffdcb0" }),
+	Closing = mood({ clock = 16.6, bright = 2.6, diffuse = 0.75, contrast = 0.14, ambient = "#1b1720", outdoor = "#4d5988", density = 0.3, haze = 1.5, glare = 0.5, air = "#9a93b8", decay = "#d0824e", tint = "#fff0dc", bloom = 0.45, bloomAt = 1.5, soft = 0.5, sun = "#ffb878" }),
+	Night = mood({ clock = 21.5, bright = 1.1, exposure = 0.15, diffuse = 0.8, ambient = "#0f121e", outdoor = "#2d3a66", density = 0.33, haze = 1, glare = 0, air = "#33406a", decay = "#1a2038", sat = -0.06, contrast = 0.1, tint = "#eef1ff", bloom = 0.6, bloomAt = 1.35, soft = 0.35, rays = 0, sun = "#a8b8e8" }),
 	Finale = mood({ clock = 23.8, bright = 0.8, exposure = 0.05, ambient = "#221c2c", outdoor = "#403a5c", density = 0.42, haze = 2, air = "#4a4460", decay = "#241a30", sat = -0.2, contrast = 0.16, tint = "#f0ecfa", bloom = 0.9, bloomAt = 1.1, soft = 0.2, rays = 0 }),
 	Ending = mood({ clock = 6.5, bright = 2.2, ambient = "#3a332f", outdoor = "#8e8a98", density = 0.3, haze = 2.4, glare = 0.7, air = "#f0d8bc", decay = "#e0a06a", sat = 0.05, tint = "#fff2dd", soft = 0.6, rays = 0.1 }),
 	Area_oak = mood({ clock = 17.4, bright = 1.9, ambient = "#33291f", outdoor = "#7a6a5e", density = 0.34, haze = 2.2, glare = 0.6, air = "#e0b98a", decay = "#a8683a", tint = "#fff0d8", soft = 0.5, rays = 0.1 }),

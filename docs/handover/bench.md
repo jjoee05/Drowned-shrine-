@@ -1,11 +1,18 @@
 # Handover: the carving bench — branch wandshop-bench (updated 28 Dec 06:00 UTC)
-## 28 Dec afternoon (newest). Jamie has no computer: phone and Xbox only. Never ask him to use Studio
+## 28 Dec 16:30: the street, the light, the wand (newest; NOT live yet)
+- STREET: `art/models/lane_rise.mjs`, `world/lib/lane_rise.luau`, one call in `world/Street.luau` (it replaces the two loops of plain box houses). Real road stones, two rows of rooms across the lane, balconies, rain pipes, ivy, houses up the hill, the Stacks on their rock. Nothing collides. 165,000 triangles on top of 488,000.
+- LIGHT: the engine said two things. (1) The sun stood BEHIND the shop all day (direction z +0.31): no front ever had sun. `default.project.json` now sets GeographicLatitude 0 (z -0.40) and `Shared/Moods` moves the hours so that the sun clears the opposite roofs: shop front lit, opposite row in shade with lit windows. (2) The published place reports LightingStyle Soft though the project says Realistic; `Technology = Future` is added as the likely missing half. NOT PROVEN: read the line of `deploy/engine_tests/7_light` after the next publish. If it still says Soft, that is the first thing to solve.
+- `client/LaneLight`: window throws, lamp level by hour, contact shadows, lit air under lamps, sun shafts, dust, reflections on the stones at the true mirror point. Pictures `assets/images/fx_*.png` (first upload with the next publish). A phone gets only shadows and lamps. Test `away_lanelight`. Never seen in Roblox.
+- WAND: `client/Viewmodel` keeps the wand in the right hand by day too (Gran's twig before the first one), with the `_fine` model except on phones.
+- KNOWN: `away_hands` 8 FAILED, the same before this work. Drafts (versionType=Saved) to test lighting were refused by a safety check; do not retry unless Jamie asks for it.
+
+## 28 Dec afternoon. Jamie has no computer: phone and Xbox only. Never ask him to use Studio
 - MORNING JOBS (`src/server/Morning`, one of each per player per Dawn, button at the end of the Workbench): split a log at the stump (1 to 3 ash; `SplitSim`, `SplitRig`, `UI/Split`, `bench_split.mjs`) and, from the second shop, melt brass at the furnace (1 to 3 brass; `UI/Melt` over forge's ForgeView). One button each. Test `tools/tests/away_morning`.
 - CARVING: the wand is cut to the pattern it was ordered in (`Carve.profile`, a little different for every wand); a stick or key only has to push the right way (`input.guide` in CarveSim: clumsy robot 0.34 before, 0.86 now). Test `away_benchcarve`.
 - SURFACES (28 Dec 15:35): painted at run time by client/SurfaceMaps on the stages in Moods.stages; the experience allows it since 14:00 (engine check 2_surfaces OK). The uploaded set (model 70582822650588) was live in version 5 but has no baked TexturePack, so the live game very likely did not draw it; it is only used now if the folder carries the attribute Baked. Baked packs for all five exist in tools/texture_packs.json on wandshop-textures (inside). My Roblox thumbnail of the horse did not prove the live game.
 - Lines changed in other owners' files: server/init, server/Meshes, client/SurfaceMaps, shared/Net, UI/init, UI/Workbench, UI/CarveSim, tests/look_cases.
 - NOT played in Roblox, no real Xbox. The finished wand in the hand is still the pattern's model, not the exact one carved. No own sounds for axe and splitting.
-- LIVE: all but the 15:35 surface fix (waits for Jamie). Newest live 1eecb27 is merged here.
+- LIVE: everything here, version 11 (3c8c459), with inside's baked photo textures, on Jamie's yes of 15:38. To go back: publish 1eecb27 again.
 - NEXT: 1. what Jamie finds when he plays; read the black box. 2. the same surfaces in the shop rooms (they have the UVs). 3. axe sounds.
 - KNOWN: `home_boot` says "Forge map is not loaded" (older than this work).
 

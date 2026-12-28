@@ -13,7 +13,7 @@
 --   Viewmodel.glow(amount, seconds, color?)   a flash at the wand tip
 --   Viewmodel.tip() → Vector3          the wand tip where it seems to be in the world (start bolts here). Viewmodel.event:Connect(fn(action, name)) name = "release" | "hit" | "whoosh" | …
 --   Viewmodel.show(on, key?)           hide the hands for a reason of your own
--- At night the wand you carry is drawn by itself, and the lantern in the night areas (attribute NoWand on the player keeps the wand away).
+-- The wand you carry is always in the right hand (before you have made one: Gran's), and the lantern in the night areas (attribute NoWand on the player keeps the wand away).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
@@ -149,7 +149,9 @@ function Viewmodel.holdWand(wand)
 	local core = Items.materials[wand.core]
 	local colors = {}
 	if core and wand.core ~= "none" then colors.core = core.color end
-	Viewmodel.hold(Items.wandModel(wand), { colors = colors, mark = require(Shared:WaitForChild("ForgeMark")).look(wand) })
+	local model = Items.wandModel(wand)
+	if Controls.device ~= "touch" and Rig.exists(model .. "_fine") then model ..= "_fine" end -- the one made for close looking; a phone keeps the light one
+	Viewmodel.hold(model, { colors = colors, mark = require(Shared:WaitForChild("ForgeMark")).look(wand) })
 end
 function Viewmodel.lantern(on)
 	lampOn = on == true
@@ -409,15 +411,17 @@ end
 
 -- ── by itself ───────────────────────────────────────────────────────────────────────────────────────────────
 local autoWand = nil
+local GRAN = { wood = "twig", core = "none", rune = "none", handle = "bare", length = 9 }
 local function refresh()
 	local d = ClientState.data
-	local night = d.phase == "Night" or d.phase == "Finale"
 	local me = Me.info()
-	local id = night and me and not me.down and not Players.LocalPlayer:GetAttribute("NoWand") and me.wandId or nil
-	if not (id and d.wands and d.wands[id]) then id = nil end
+	-- Jamie, 28 Dec: the wand is always in the hand, not only at night. Before the first wand is made it is Gran's old one
+	local want = me ~= nil and not me.down and not Players.LocalPlayer:GetAttribute("NoWand")
+	local id = want and me.wandId or nil
+	if not (id and d.wands and d.wands[id]) then id = if want then "gran" else nil end
 	if id ~= autoWand then -- only on a change, so that a mission may put something else in the hand
 		autoWand = id
-		Viewmodel.holdWand(if id then d.wands[id] else nil)
+		Viewmodel.holdWand(if id == "gran" then GRAN elseif id then d.wands[id] else nil)
 	end
 	local lamp = d.phase == "Night" and me ~= nil and string.sub(me.where or "", 1, 5) == "Area_"
 	if lamp ~= lampOn then Viewmodel.lantern(lamp) end

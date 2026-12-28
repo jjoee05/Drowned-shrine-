@@ -271,21 +271,8 @@ return function(Kit)
 		for _, z in { -36, 2 } do box(CF(108, 11, z), V(26, 22, 9), "Rock", "#4d4a44") end
 		kit:solid(CF(105, 10, -17), V(1, 20, 34))
 	end
-	------------------------------------------------ skyline
-	for i, q in { { -70, -62, 16, 34 }, { -48, -68, 20, 40 }, { -28, -60, 13, 33 }, { -6, -66, 18, 41 }, { 12, -60, 14, 35 }, { 31, -70, 22, 42 }, { 52, -62, 15, 36 }, { 74, -66, 20, 39 }, { 94, -58, 16, 44 } } do
-		local f = CF(q[1], 0, q[2]) * A(0, 180 + r(-8, 8), 0)
-		box(f * CF(0, q[4] / 2, 0), V(q[3], q[4], 14), "Plaster", pick({ "#8d7d5f", "#7f7058", "#968362" }))
-		for _, s in { -1, 1 } do kit:wedge(f * CF(0, q[4] + 6, s * 3.8) * A(0, s < 0 and 0 or 180, 0), V(q[3] + 2, 12, 7.6), "RoofShingles", pick({ "#5a4038", "#474a52", "#4f3a33" })) end
-		box(f * CF(q[3] * 0.3, q[4] + 9, -2), V(2.6, 11, 2.4), "Brick", "#6e4c3f")
-		for k = 0, 1 do local p = box(f * CF((k - 0.5) * q[3] * 0.45, q[4] - 4, -7.05), V(2, 3, 0.1), "Neon", "#94602e", NC) kit:tag("LitWindow", p) end
-	end
-	for _, q in { { 62, 62, 18, 30 }, { 84, 48, 16, 34 }, { 40, 104, 20, 32 }, { 64, 96, 15, 40 }, { 92, 84, 22, 37 }, { 12, 112, 18, 36 }, { -20, 110, 22, 33 }, { -52, 104, 17, 38 }, { 112, 66, 18, 45 } } do -- roofs to the north (side windows look at these)
-		local f = CF(q[1], 0, q[2]) * A(0, r(-20, 20), 0)
-		box(f * CF(0, q[4] / 2, 0), V(q[3], q[4], 13), "Plaster", pick({ "#776a54", "#6d614e", "#80735a" }))
-		for _, s in { -1, 1 } do kit:wedge(f * CF(0, q[4] + 6.5, s * 3.6) * A(0, s < 0 and 0 or 180, 0), V(q[3] + 2, 13, 7.2), "RoofShingles", pick({ "#4f3a35", "#3f434c", "#473631" })) end
-		box(f * CF(-q[3] * 0.3, q[4] + 9, -2), V(2.4, 11, 2.4), "Brick", "#5e4338")
-		for k = 0, 3 do local p = box(f * CF((k % 2 - 0.5) * q[3] * 0.45, q[4] - 5 - math.floor(k / 2) * 9, -6.55), V(2, 3.2, 0.1), "Neon", pick({ "#a8702e", "#8a5a2a" }), NC) kit:tag("LitWindow", p) end
-	end
+	------------------------------------------------ skyline: the hill behind, the town on its rock, and everything that hangs over the lane (Jamie, 28 Dec: layers, textures, height)
+	require("./lib/lane_rise")(kit, S, Kit)
 	do -- a drowned-looking church spire to the south and hills with the mountain behind the gate
 		local s = CF(66, 0, -112)
 		box(s * CF(0, 28, 0), V(14, 56, 14), "Limestone", "#6f6a62") for i = 0, 5 do box(s * CF(0, 58 + i * 5, 0) * A(0, i * 4, 0), V(13 - i * 2.2, 5.2, 13 - i * 2.2), "Slate", "#3f444d", { collide = false }) end box(s * CF(0, 46, 7.1), V(3, 8, 0.2), "Neon", "#6e5a3a", NC)
