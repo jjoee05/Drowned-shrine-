@@ -30,12 +30,12 @@ export default k=>{const out=[];const R=rng(411);
    for(let i=0;i<34;i++){const a=R.r(-.1,PI+.1),q=R.r(.62,1.15),x=cos(a)*q,y=YC+sin(a)*q*.8;dk.crack(x,y,a+R.r(-.6,.6),R.r(.12,.34),R.r(.0022,.005),i+1)}
    for(let i=0;i<150;i++){const x=R.r(-1.18,1.18),y=R.r(Y0,2.2);dk.chip(x,y,R.r(.004,.013),i)}for(let i=0;i<34;i++){const x=R.r(-1.18,1.18),y=R.r(Y0,2.1);if(soot(x,y)<.25)lt.chip(x,y,R.r(.007,.02),i+3)}
    m.piece('scars','Root',dk.geo(),{color:'#24160f',mat:'SmoothPlastic',shape:'Block',shadow:false,ao:false});m.piece('spalls','Root',lt.geo(),{color:'#c08f64',mat:'Concrete',shape:'Block',shadow:false,ao:false})}
-  const hx=['#b58c62','#a0613f','#8a6650','#b0875e','#cdb48f','#66503f','#2b221d'];hue.forEach((h,i)=>m.piece('bricks'+i,'Root',J(h),{color:hx[i],mat:'Concrete',shape:'Block',ao:false}));
+  const hx=['#a07d5e','#8f6048','#7c6250','#987658','#b39d80','#5c4a3d','#2b2420'];hue.forEach((h,i)=>m.piece('bricks'+i,'Root',J(h),{color:hx[i],mat:'Concrete',shape:'Block',ao:false}));
   // mortar: rough beds behind the bricks, open where the mouth and the ash hole are
   const hole=(x,y)=>(abs(x)<.5&&y<.74)||(abs(x)<.56&&y>SILL-.02&&y<YC)||hypot(x,y-YC)<.56;
   const sheet=(nu,nv,W,z,holes)=>{const p=[];const at=(i,j)=>{const x=lerp(-W,W,i/nu),y=lerp(Y0,Y0+10*CH,j/nv);return[x,y,z-.018*fbm(x*14,y*14,2)]};for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const a=at(i,j),b=at(i+1,j),c=at(i+1,j+1),d=at(i,j+1);if(holes&&hole((a[0]+c[0])/2,(a[1]+c[1])/2))continue;p.push(...a,...c,...b,...a,...d,...c)}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.computeVertexNormals();return ok(g)};
   const mort=(g,f)=>tone(g,(x,y,z)=>lerp(.5,1,fbm(x*9+z*9,y*9,2))*(f?lerp(1,.06,soot(x,y)):.8));
-  {const M=L.split(ok(L.merge(mort(sheet(30,20,X,-Z+.052,true),true),mort(ok(surf((u,v)=>{const a=lerp(-.05,1.05,u)*PI,r=lerp(.54,.79,v);return[cos(a)*r,YC+sin(a)*r,-Z-.004-.02*fbm(a*9,r*20,2)]},34,3).toNonIndexed()),true),put(mort(sheet(6,6,Z,-X+.045)),0,0,0,0,PI/2,0),put(mort(sheet(6,6,Z,-X+.045)),0,0,0,0,-PI/2,0),put(mort(sheet(3,3,X,-Z)),0,0,0,0,PI,0))),2,(x,y,z)=>z<-Z+.2&&abs(x)<X&&soot(x,y)>.4?1:0);m.piece('mortar','Root',M[0],{color:'#8d7c68',mat:'Concrete',shape:'Block',shadow:false,ao:false});m.piece('mortar_soot','Root',M[1],{color:'#2a211c',mat:'Concrete',shape:'Block',shadow:false,ao:false})}
+  {const M=L.split(ok(L.merge(mort(sheet(44,34,X,-Z+.016,true),true),mort(ok(surf((u,v)=>{const a=lerp(-.05,1.05,u)*PI,r=lerp(.54,.79,v);return[cos(a)*r,YC+sin(a)*r,-Z-.03-.014*fbm(a*9,r*20,2)]},34,3).toNonIndexed()),true),put(mort(sheet(6,6,Z,-X+.045)),0,0,0,0,PI/2,0),put(mort(sheet(6,6,Z,-X+.045)),0,0,0,0,-PI/2,0),put(mort(sheet(3,3,X,-Z)),0,0,0,0,PI,0))),2,(x,y,z)=>z<-Z+.2&&abs(x)<X&&soot(x,y)>.4?1:0);m.piece('mortar','Root',M[0],{color:'#8d7c68',mat:'Concrete',shape:'Block',shadow:false,ao:false});m.piece('mortar_soot','Root',M[1],{color:'#2a211c',mat:'Concrete',shape:'Block',shadow:false,ao:false})}
   // lining: the throat of the fire, courses still showing, glazed by the heat
   const A=arch(.53,SILL-.03,YC,26,4),NA=A.length-1;const LZ=[];for(let c=0;c<6;c++){const z=lerp(-Z+.02,.5,c/6);LZ.push([z,1],[z+.02,1],[z+.032,0],[z+.13,0])}LZ.push([.5,0]);const lin=surf((u,v)=>{const p=A[Math.round(u*NA)],[z,gr]=LZ[Math.round(v*24)],q=1+.035*gr-.035*fbm(p[0]*8+z*5,p[1]*8,2);return[p[0]*q,YC+(p[1]-YC)*q,z]},NA,24);
   const back=surf((u,v)=>{const a=u*TAU,r=v*.72;return[cos(a)*r*.8,1.35+sin(a)*r*.85,.48-.05*fbm(cos(a)*r*6,sin(a)*r*6,2)]},18,5);
@@ -157,10 +157,10 @@ export default k=>{const out=[];const R=rng(411);
  {// ---- coals. Dead ones at the lip, then ones whose crust has split over a glowing middle, then the white-hot heart. Glow is in three pieces so that it can breathe out of step
   const m=k.model('forge_coals',{height:.6,...S}).bone('Root',null,[0,0,0]);const h=(x,z)=>.02+.2*ss(-.95,-.1,z)*(1-.45*(x/.55)**2)+.07*ss(-.1,.4,z);
   // one lump is one surface, its faces sorted by how hot they are: ash on what faces up, black flanks, fire in the splits; the deeper into the heap and the nearer the iron, the more of it burns
-  const crust=[],glow=[[],[],[],[]],small=[];const heat=(x,z)=>exp(-(((x-.08)/.35)**2)-(((z+.34)/.36)**2));
+  const emb=[[],[],[],[]];const crust=[],glow=[[],[],[],[]],small=[];const heat=(x,z)=>exp(-(((x-.08)/.35)**2)-(((z+.34)/.36)**2));
   const cracks=(s,w)=>{const seeds=Array.from({length:7},(_,i)=>{const y=1-(i+.5)/7*2,q=Math.sqrt(1-y*y),a=i*2.39996+s;return[cos(a)*q+R.r(-.25,.25),y+R.r(-.2,.2),sin(a)*q+R.r(-.25,.25)]});return(x,y,z)=>{const l=hypot(x,y,z)||1;let a=9,b=9;for(const[p,q,t]of seeds){const d=hypot(x/l-p,y/l-q,z/l-t);if(d<a){b=a;a=d}else if(d<b)b=d}return 1-ss(w*.4,w,b-a)}};
   let i=0;for(let zi=0;zi<9;zi++)for(let xi=0;xi<7;xi++){i++;const z=-.9+zi*.155+R.r(-.04,.04),x=(xi-3)*.15+(zi%2?.07:0)+R.r(-.03,.03);if(abs(x)>.5)continue;const H=heat(x,z),r=R.r(.075,.112)*(1+.2*(1-H)),y=h(x,z)+r*.32,f=cracks(i,lerp(.2,.42,H)),spin=R.r(0,6),fine=H>.06;
-   const g=chunk(r*1.1,i,fine?2:1,{r:(a,b,c)=>1-.22*f(a,b,c)});const parts=L.split(g,5,(a,b,c,nx,ny)=>{const t=1.12*H+f(a,b,c)*(.22+.55*H)-.62*max(0,ny)*(1-.75*H)-.25*ss(0,.12,b)*(1-H)+.3*(n2(a*60+i,b*60+c*41)-.5);return!fine||t<.4?0:t<.58?1:t<.82?2:t<1.06?3:4});
+   {const w=put(chunk(r*1.12,i+90,2),x,y,z,0,spin,0);emb[H>.6?3:H>.3?2:H>.07?1:0].push(tone(w,(a,b,c,nx,ny)=>lerp(.55,1,ss(-.4,.8,ny))))}const g=chunk(r*1.1,i,fine?2:1,{r:(a,b,c)=>1-.22*f(a,b,c)});const parts=L.split(g,5,(a,b,c,nx,ny)=>{const t=1.12*H+f(a,b,c)*(.22+.55*H)-.62*max(0,ny)*(1-.75*H)-.25*ss(0,.12,b)*(1-H)+.3*(n2(a*60+i,b*60+c*41)-.5);return!fine||t<.4?0:t<.58?1:t<.82?2:t<1.06?3:4});
    parts.forEach((q,b)=>{if(!q)return;q=put(q,x,y,z,0,spin,0);if(b)glow[b-1].push(q);else crust.push(tone(q,(a,b2,c,nx,ny)=>lerp(.03,1,ss(.45,.95,ny)*ss(.28,.75,n2(a*34+i,c*34))*lerp(.8,.6,H))*lerp(.8,1.2,n2(a*60,b2*60+c*30))))})}
   for(let j=0;j<26;j++){const x=R.r(-.5,.5),z=R.r(-1.0,-.78);small.push(tone(chunk(R.r(.012,.035),j+200,0).translate(x,h(x,z)+.0,z),()=>R.r(.1,.9)))}
   const bed=ok(surf((u,v)=>{const x=(u-.5)*1.02,z=lerp(-.8,.42,v);return[x,h(x,z)-.01+.015*sin(x*40)*sin(z*37),z]},18,14).toNonIndexed()),bs=L.split(bed,2,(x,y,z)=>heat(x,z)>.3?1:0);
@@ -168,5 +168,7 @@ export default k=>{const out=[];const R=rng(411);
   m.piece('floor','Root',ok(L.fix(block(1.04,.03,.4,[4,1,2],.008))).translate(0,0,-.84),{color:'#3a322d',mat:'Sand',shape:'Block',shadow:false});
   m.piece('crust','Root',ok(L.merge(crust)),{color:'#a0958b',mat:'Slate',shape:'Ball',ao:false,shadow:false});m.piece('dead','Root',J(small),{color:'#8f857c',mat:'Slate',shape:'Ball',ao:false,shadow:false});
   glow.forEach((g,j)=>m.piece('glow'+j,'Root',ok(L.merge(g)),{color:['#8c1505','#ea430c','#ff7d1e','#ffc864'][j],mat:'Neon',shape:'Ball',shadow:false,ao:false}));
-  out.push(diet(m,{e:.011,cw:.05}))}
+  out.push(diet(m,{e:.011,cw:.05}));
+  // the same heap for when surfaces carry their own fire (tools/forge_pbr.py, set "ember"): whole lumps sorted by heat, the glow shows through the splits in the surface
+  const m2=k.model('forge_embers',{height:.6,...S}).bone('Root',null,[0,0,0]);emb.forEach((g,j)=>m2.piece('e'+j,'Root',ok(L.merge(g)),{color:['#5a5552','#9a3a1a','#e85a18','#ffa040'][j],mat:'Slate',shape:'Ball',shadow:false,ao:false}));out.push(diet(m2,{e:.008}))}
  return out};

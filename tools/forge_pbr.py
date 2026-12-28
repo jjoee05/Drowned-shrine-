@@ -12,11 +12,12 @@ def cells(seed,n,ax=1.,ay=1.): # tileable worley: distance to nearest, gap to se
 def warp(h,seed,amt,f=6):
     u,v=np.meshgrid(np.arange(N,dtype=np.float32),np.arange(N,dtype=np.float32));return cv2.remap(h,(u+(no(seed,1,f)-.5)*amt)%N,(v+(no(seed+1,1,f)-.5)*amt)%N,cv2.INTER_LINEAR,borderMode=cv2.BORDER_WRAP)
 def mixc(a,b,t):return np.array(a)*(1-t[...,None])+np.array(b)*t[...,None]
-def save(name,col,h,rough,metal,strength):
+def save(name,col,h,rough,metal,strength,glow=None):
     gx=(np.roll(h,-1,1)-np.roll(h,1,1))*strength;gy=(np.roll(h,-1,0)-np.roll(h,1,0))*strength;n=np.stack([-gx,gy,np.ones_like(h)],-1);n/=np.linalg.norm(n,axis=-1,keepdims=True)
     # crevices are darker: a little cavity baked into the colour
     cav=np.clip(1+(h-cv2.GaussianBlur(np.tile(h,(3,3)),(0,0),7)[N:2*N,N:2*N])*2.2,.45,1.25);col=np.clip(col*cav[...,None],0,1)
     w=lambda f,a:cv2.imwrite(f'{out}/{name}_{f}.jpg',cv2.cvtColor((np.clip(a,0,1)*255).astype(np.uint8),cv2.COLOR_RGB2BGR),[cv2.IMWRITE_JPEG_QUALITY,93])
+    if glow is not None: w('e',np.repeat(np.clip(glow,0,1)[...,None],3,-1))
     w('c',col);w('n',n*.5+.5);w('r',np.stack([np.ones_like(h),np.clip(rough,.05,1),np.clip(metal*np.ones_like(h),0,1)],-1))
 one=np.ones((N,N),np.float32)
 # clay: grog specks, blow holes, drag lines from the mould, hair cracks. Colours are multipliers round 1 (the piece keeps its own hue)
@@ -26,7 +27,7 @@ save('clay',c,h,.86+.12*g,0,5.)
 # mortar / ash: sharp sand
 d,e,i=cells(21,16000);s=no(22,80,500,.1);h=.5+.35*(.5-d)*(i>.3)+.35*(s-.5);save('sand',mixc([.62,.6,.58],[1,.97,.92],np.clip(i*.6+s*.5,0,1)),h,.96*one,0,4.5)
 # cast iron: sand-cast skin, pits, rust that creeps out of the pits, bare metal where hands go
-p=no(31,50,420,.55);d,e,i=cells(32,2600);pit=ss(.26,.08,d)*(i>.8);ru=ss(.56,.80,no(33,3,120,.95)+.16*pit+.12*(p-.5));sc=no(35,8,500,.4,1,60);h=.5+.16*(p-.5)-.22*pit+.10*ru*(no(36,60,400,.2)-.2)+.02*sc
+p=no(31,50,420,.55);d,e,i=cells(32,2600);pit=ss(.26,.08,d)*(i>.8);ru=ss(.60,.86,.62*no(33,1,7,1.)+.38*no(39,8,200,.6)+.10*pit+.10*ss(.55,.7,no(33,1,7,1.)));sc=no(35,8,500,.4,1,60);h=.5+.16*(p-.5)-.22*pit+.10*ru*(no(36,60,400,.2)-.2)+.02*sc
 c=mixc([.66,.66,.68],[.92,.92,.94],p*.6+.4*no(38,2,30));c=c*(1-.8*ru[...,None])+.8*ru[...,None]*mixc([.42,.27,.18],[.80,.50,.30],no(37,12,300,.6));save('iron',c,h,.46+.16*p+.36*ru,1-.85*ru,4.)
 # wrought / hammered steel: planished facets, scale, long scratches
 d,e,i=cells(41,420);f=ss(0,.9,1-d);sc=no(42,6,512,.5,1,80);sl=ss(.54,.66,no(43,4,90,.7));h=.5+.18*f+.14*sl*no(44,60,300,.2)+.10*(sc-.5);save('steel',mixc([.72,.72,.75],[1,1,1],f*.6+sc*.4)*(1-.45*sl[...,None]),h,.30+.2*sc+.4*sl,1-.6*sl,3.2)
@@ -44,4 +45,10 @@ b1=warp(no(81,3,120,1.0,1,3),82,50);b2=no(83,40,500,.4);d,e,i=cells(84,14);cr=ss
 r1=no(91,20,512,.3,30,1);sp=ss(.05,0,warp(cells(92,130,1,2.4)[1],93,14,30));h=.5+.35*(r1-.5)-.45*sp;ash=ss(.5,.72,no(94,6,200,.6));save('coal',mixc([.5,.5,.53],[1.,.98,.96],r1*.6+ash*.4)*.62*(1-.6*sp[...,None]),h,.45+.45*ash+.1*r1,0,4.5)
 # heat: how unevenly a glowing thing glows (colour multiplier): dark flakes of scale, bright splits
 fl=ss(.50,.74,warp(no(101,10,220,.8),102,14,40));sp=ss(.03,0,warp(cells(103,500)[1],104,14,40));f=np.clip(.95-.42*fl+.12*sp+.75*(no(105,2,40,.9)-.5),.22,1.25)/1.25;save('heat',np.stack([f**.6,f**1.15,f**1.5],-1),.5-.12*fl,.9*one,0,3.)
+# ember: ash skin over burning wood. The glow lives in the splits and dies out toward the middle of each plate
+d,g1,i1=cells(111,150,1,1.7);g1=warp(g1,112,26,24);g2=warp(cells(113,900,1,1.5)[1],114,16,40);fb=no(115,20,512,.3,24,1);pat=no(116,2,16,.9);wide=.05+.30*ss(.35,.75,pat)
+gl=ss(wide,wide*.12,g1)*.95+.55*ss(.09,.0,g2)*ss(.3,.7,pat);gl=np.clip(gl*(.75+.5*fb)+.10*ss(.55,.8,pat),0,1);ash=ss(.45,.7,no(117,10,220,.7)+.12*(g1-.3));h=.5+.5*ss(0,.3,g1)-.2+.2*(fb-.5)+.10*ash*(no(118,80,500,.2)-.3)
+save('ember',mixc([.16,.15,.15],[.78,.74,.70],ash*(.55+.45*fb)),h,.92-.2*(1-ash),0,4.5,gl)
+# mica: thin flakes, smoke stains creeping in, hair crazing
+f1=warp(np.floor(no(121,1,14,1.)*9)/9,122,20,30);st=ss(.42,.8,no(123,1,10,1.1));cz=ss(.02,0,warp(cells(124,120)[1],125,20,30));save('mica',mixc([1.,.93,.84],[.40,.22,.12],np.clip(st*.8+cz*.6,0,1)),.5+.12*f1-.1*cz,.16+.35*st,0,2.5,np.clip((.35+.9*f1)*(1-.75*st)*(1-.6*cz),0,1))
 print(len(os.listdir(out)),'maps')

@@ -28,7 +28,7 @@ export const arcP=(cx,cy,r,a0,a1,n=16)=>Array.from({length:n+1},(_,i)=>{const a=
 // mouth outline: up one jamb, over the arch, down the other. hw = half width, y0 sill, yc arch centre
 export const arch=(hw,y0,yc,n=20,m=4)=>[...Array.from({length:m},(_,i)=>[hw,lerp(y0,yc,i/m)]),...arcP(0,yc,hw,0,PI,n),...Array.from({length:m},(_,i)=>[-hw,lerp(yc,y0,(i+1)/m)])];
 // rivet: a hammered dome looking to -Z, base on z=0
-export const rivet=(x,y,z,r=.03,s=8)=>{const g=lathe([[r*1.05,0],[r*.86,r*.46],[0,r*.74]],s);g.rotateX(-PI/2);g.rotateZ(x*31+y*17);g.translate(x,y,z);return fix(g)};
+export const rivet=(x,y,z,r=.03,s=10)=>{const g=lathe([[r*1.05,0],[r*.92,r*.36],[r*.52,r*.62],[0,r*.7]],s);g.rotateX(-PI/2);g.rotateZ(x*31+y*17);g.translate(x,y,z);return fix(g)};
 export const flip=g=>{g=(g.index?g.toNonIndexed():g.clone());const p=g.attributes.position;for(const t of Object.values(g.attributes))for(let i=0;i<p.count;i+=3)for(let j=0;j<t.itemSize;j++){const A=t.array,x=(i+1)*t.itemSize+j,y=(i+2)*t.itemSize+j,s=A[x];A[x]=A[y];A[y]=s}const a=g.attributes.normal.array;for(let i=0;i<a.length;i++)a[i]*=-1;return ok(g)};
 // lump of coal: faceted, a little flat, sat at random
 export const lump=(r,sd,det=1,o={})=>{const g=mergeVertices((()=>{const q=new T.IcosahedronGeometry(1,det);q.deleteAttribute('normal');q.deleteAttribute('uv');return q})(),1e-4),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),k=(o.shape?o.shape(x,y,z)*(.93+.14*n3(x*5+sd,y*5,z*5)):.72+.56*n3(x*1.4+sd*3.7,y*1.4+sd,z*1.4))*r*(o.r?o.r(x,y,z):1);p.setXYZ(i,x*k,y*k*(o.flat??.8),z*k)}g.computeVertexNormals();return o.smooth?ok(g):ok(Q.flat(g))};
