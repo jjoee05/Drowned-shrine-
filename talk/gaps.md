@@ -24,6 +24,17 @@ A gap is any moment on that line where the player has nothing to do, nothing to 
 
 ## Gap lists (one heading per row, newest on top)
 ### MAKE
+**Carving bench (choose, carve), 28 Dec 08:55.** On `wandshop-bench`, tested in Lune, never run in Roblox. Film: `shots/bench/carving.mp4`.
+- carve | the live lathe is not switched on: `Bench.luau` line 9, `carve = require("./BenchCarve")` | playable (lead or crafting)
+- choose | the chalked outline is built, but no view is given `chain` (or `pattern`), so it never shows | playable (crafting)
+- carve | slips are ready: `V.result()` = `{score, slips}` for `Chain.result(work, "carve", ...)`; nobody calls it | playable (crafting)
+- carve | the wood is cut to CarveSim's own random shape, not to the chosen pattern | playable, but it changes a rule: **needs Jamie's yes**
+- first shop | the humble shaving horse is only scenery: the first wand is carved on the lathe | playable (bench)
+- growing | nothing sets `Tier` on `workspace.Bench` (3 lathe, 4 rack, 5 lamp) when the shop buys something | playable (SHOP gives, bench has it)
+- shop floor | the plain lathe (`bench_plain_*`) stands still while a friend carves | polish (bench, once SHOP has placed it)
+- look | bark, cut wood, chalk and wall too smooth close up (realism 1, 4) | polish (bench, doing now)
+- sound | foot, creak, knot and crack are made (`tools/bench_sound.py --each`), not in the sound pack | polish (FEEL)
+- touch | a whole carve by finger never tried | playable (bench)
 - bench screen | `CraftChain` not called, so steps do not feed each other | playable (crafting agent)
 - between games | bore, seal, quench, label have no screen | playable then polish (old PM chat: bore, seal; furnace: quench; crafting: label)
 - counter | the book has no object or page-turn | polish (old PM chat)
