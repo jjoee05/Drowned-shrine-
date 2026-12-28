@@ -12,14 +12,14 @@ export default k=>{const out=[];const R=rng(77);
    pl.push(board({x:[-4.9+R.r(-.05,.05),4.9+R.r(-.05,.05)],z:[a,b],y:3,t:.4,r:.045,nx:88,nz:15,rows:3,holes:i==0?dogs.map(x=>[x,.12,.085,.3]):[],h,
     s:L.woody({f:4.7,py:3-R.r(1.2,2.2),pz:(a+b)/2+R.r(-.2,.2),sd,v,k:.45,kn,wear:(x,y,z)=>lerp(1,1.3,work(x,z))*lerp(1,.1,ss(.25,.8,burn(x,z)))*lerp(1,1.25,cut(x,z)*n2(x*14,z*14))*lerp(.4,1,ss(-.02,.05,min(z-a,b-z)+(i==0&&z<0?.1:0)))*lerp(1,.6,ss(2.95,2.6,y))})}))});
   pl.forEach((g,i)=>m.piece('plank'+i,'Root',g,{color:['#93683f','#855d39','#7d5736'][i],mat:'Wood',shape:'Block',ao:false}));
-  const all=ok(merge(...pl)),at=probe(all,'y'),af=probe(pl[0],'z'),kf=[],d=marks(at,'y',.0035),p=marks(at,'y',.003),fr=marks(af,'z',.004);
+  const all=ok(merge(...pl)),at=probe(all,'y'),af=probe(pl[0],'z'),kf=[],pg=[],d=marks(at,'y',.0035),p=marks(at,'y',.003),fr=marks(af,'z',.004);
   for(let i=0;i<90;i++)d.line(R.r(-4.8,4.2),R.r(-.28,2.25),R.r(-.03,.03),R.r(.3,1.7),R.r(.0025,.007),i,{n:5,jit:.05});       // open grain
   for(let i=0;i<34;i++)d.line(R.r(-3.7,-2.2),R.r(.0,.8),R.r(-1.1,1.1)+(i%3?0:PI/2),R.r(.15,.6),R.r(.003,.006),i+200,{n:3,jit:.05});// knife strokes
   for(const[x,l]of[[-1.02,.36],[-.9,.22],[-.84,.4],[-.63,.28],[-.2,.17],[2.62,.3],[2.7,.44]]){const d0=.06+l*.3,P=[];for(let i=0;i<=3;i++)P.push([x,lerp(2.96-d0,2.95,i/3),-(af(x,lerp(2.96-d0,2.95,i/3))??.35)-.004]);for(let i=0;i<=4;i++){const z=lerp(-.33,-.33+l,i/4);P.push([x+.01*i/4,(at(x,z)??3)+.004,z])}kf.push(L.strip(P.map(p=>({p,w:[.012,0,0]}))))}// kerfs over the front edge
   for(let i=0;i<60;i++)fr.line(R.r(-4.8,4),R.r(2.65,2.95),R.r(-.02,.02),R.r(.3,1.5),R.r(.003,.007),i,{n:5,jit:.05});
   const worm=[];for(let i=0;i<46;i++){const c=R.pick([[3.9,1.9],[-.3,2.05],[1.6,.3]]);d.chip(c[0]+R.r(-.4,.4),c[1]+R.r(-.2,.2),R.r(.007,.012),i,1)}
   for(let i=0;i<26;i++)d.chip(3.35+R.r(-.5,.5),.55+R.r(-.35,.35),R.r(.006,.016),i+60);
-  for(const x of[-4.2,.1,4.3])for(const[a,b]of PL.slice(0,3))d.chip((x+a*.1),(a+b)/2,.045,5,1);
+  for(const x of[-4.2,.1,4.3])for(const[a,b]of PL.slice(0,3))pg.push(put(L.flat(ball(.055,.012,.055,8,2)),x+a*.1,at(x+a*.1,(a+b)/2),(a+b)/2));
   m.piece('scars','Root',J(d.geo(),fr.geo(),kf),{color:'#1a100a',mat:'SmoothPlastic',shape:'Block',shadow:false,ao:false});
   // glue: two pot rings, drips with a shine
   const gl=marks(at,'y',.004);gl.arc(1.95,.98,.27,.016,.3,5.6,4);gl.arc(2.2,1.12,.27,.01,1,4.1,9);gl.arc(-.35,1.7,.21,.012,0,6.1,2);
@@ -28,7 +28,7 @@ export default k=>{const out=[];const R=rng(77);
   for(let i=0;i<16;i++)p.line(R.r(-3.3,-2.5),R.r(.1,.6),R.r(-1,1),R.r(.1,.3),R.r(.004,.008),i,{n:3});for(let i=0;i<14;i++)p.chip(R.r(-4.5,4.5),-.3+R.r(0,.05),R.r(.015,.04),i);
   m.piece('fresh','Root',p.geo(),{color:'#d3a56c',mat:'SmoothPlastic',shape:'Block',shadow:false,ao:false});
   // legs, rails, pegs, shelf
-  const lg=[],pg=[];for(const x of[-4.3,4.3])for(const z of[-.02,1.95])lg.push(put(timber(2.6,.5,.46,{ax:'y',n:12,m:4,f:4.6,sd:x+z*3,py:.1,pz:-.3,r:.04,rough:.03,k:.45,v:.9,wear:(a,y)=>lerp(.55,1,ss(-1.3,-.8,y))}),x,1.3,z));
+  const lg=[];for(const x of[-4.3,4.3])for(const z of[-.02,1.95])lg.push(put(timber(2.6,.5,.46,{ax:'y',n:12,m:4,f:4.6,sd:x+z*3,py:.1,pz:-.3,r:.04,rough:.03,k:.45,v:.9,wear:(a,y)=>lerp(.55,1,ss(-1.3,-.8,y))}),x,1.3,z));
   for(const z of[.0,1.95])lg.push(put(timber(8.7,.38,.2,{n:34,m:4,f:4.8,sd:z+5,rough:.03,k:.45,v:.86}),0,2.4,z),put(timber(8.7,.3,.2,{n:30,m:3,f:4.8,sd:z+8,rough:.03,k:.45,v:.8}),0,.62,z));
   for(const x of[-4.3,4.3])lg.push(put(timber(2.0,.34,.2,{ax:'z',n:8,m:3,sd:x,k:.45,v:.86}),x,2.4,1));
   m.piece('frame','Root',J(lg),{color:'#6d4b31',mat:'Wood',shape:'Block',ao:false});
@@ -40,7 +40,7 @@ export default k=>{const out=[];const R=rng(77);
    const g=tone(limb(P,()=>r,10,8,(t,q)=>1+.12*(n2(q*3+i,t*9)-.5)+.25*exp(-((((t-.5)*l-kx)/.07)**2))*max(0,cos(q-1))),(a,b,c)=>lerp(.5,1.05,fbm(a*2+i,b*14+c*14,3)));st.push(put(g,x,y,z,0,a,0));
    for(const s of[-1,1]){const c=new T.CircleGeometry(r*.97,9);c.rotateY(s*PI/2);en.push(put(tone(J(c),(a,b,c)=>hypot(b,c)<r*.2?.6:1),x+s*l/2*cos(a),y,z-s*l/2*sin(a),0,a,0))}}
   m.piece('bark','Root',J(st),{color:'#5e4a38',mat:'Wood',shape:'Block',ao:false});m.piece('sawn','Root',J(en),{color:'#c79c68',mat:'Wood',shape:'Block',shadow:false,ao:false});
-  out.push(diet(m,{e:.0065,cw:.05},{scars:false,glue:false,fresh:false,pegs:false,plank1:{e:.009,cw:.06},plank2:{e:.009,cw:.06},shelf:{e:.02},frame:{e:.026,cw:.07},bark:{e:.02,cw:.1},sawn:false}))}
+  out.push(diet(m,{e:.0065,cw:.05},{scars:false,glue:false,fresh:false,pegs:false,plank1:{e:.009,cw:.06},plank2:{e:.009,cw:.06},shelf:{e:.02},frame:{e:.045,cw:.09},bark:{e:.02,cw:.1},sawn:false}))}
  {// ---- vice. Axis of the screw = Z, origin where it meets the bench's front face
   const jaw=(sd,v)=>block(1.05,1.55,.24,[8,12,3],.05,{fn:(x,y,z)=>{const t=(y+.775)/1.55,w=lerp(.72,1,ss(.15,.75,t));return[x*w,y-.05*ss(.3,.55,abs(x))*(y>0?1:0)+.012*n3(x*4+sd,y*4,z*4),z-(z<0?.05*ss(.4,1,t)*(1-ss(.93,1,t)):0)]}});
   const shd=(sd,v)=>L.woody({ax:'y',f:5,sd,py:.15,pz:-.4,v,k:.45,wear:(x,y,z)=>lerp(1,1.25,ss(.45,.75,y))*lerp(.55,1,ss(.14,.24,hypot(x,y+.05)))});

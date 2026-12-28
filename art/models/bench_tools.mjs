@@ -10,10 +10,12 @@ export default k=>{const out=[];const R=rng(5150);const mk=(n,h)=>k.model(n,{hei
  // forged blade: a = -1..1 across. nose(a) = how far back the edge is there, curv = depth of the flute, bl = length of the ground bevel
  const blade=({w,th=.045,bl=.16,nose=()=>0,curv=0,neck=.055,tw=.7})=>{const M=8,wt=y=>lerp(1,neck/(w/2)/1.2,ss(LB*tw,LB*.97,y)),zc=(a,y)=>-curv*(1-a*a)*(1-ss(LB*tw,LB*.95,y)),X=(a,y)=>a*w/2*wt(y);
   const face=(ya,yb,off,n)=>ok(surf((u,v)=>{const a=u*2-1,y=lerp(ya(a),yb(a),v);return[X(a,y),y,zc(a,y)-off(v,y)]},M,n).toNonIndexed());const t=(y)=>th*lerp(1,1.35,ss(LB*tw,LB,y));
-  const side=s=>ok(surf((u,v)=>{const y0=nose(s)+bl,y=lerp(nose(s),LB,v**1.3),q=min(1,(y-nose(s))/bl);return[X(s,y),y,zc(s,y)-u*t(y)*q]},1,14).toNonIndexed());const fx=(g,z)=>{const n=g.attributes.normal;let s=0;for(let i=0;i<n.count;i++)s+=n.getZ(i);return s*z<0?flip(g):g};const fs=(g,x)=>{const n=g.attributes.normal;let s=0;for(let i=0;i<n.count;i++)s+=n.getX(i);return s*x<0?flip(g):g};
+  const t0=y=>th*lerp(1,1.35,ss(LB*tw,LB,y));const side=s=>ok(surf((u,v)=>{const y0=nose(s)+bl,y=lerp(nose(s),LB,v**1.3),q=min(1,(y-nose(s))/bl);return[X(s,y),y,zc(s,y)-u*t(y)*q]},1,14).toNonIndexed());const fx=(g,z)=>{const n=g.attributes.normal;let s=0;for(let i=0;i<n.count;i++)s+=n.getZ(i);return s*z<0?flip(g):g};const fs=(g,x)=>{const n=g.attributes.normal;let s=0;for(let i=0;i<n.count;i++)s+=n.getX(i);return s*x<0?flip(g):g};
   const back=fx(face(nose,()=>LB,()=>0,7),1),bev=fx(face(nose,a=>nose(a)+bl,v=>v*th,2),-1),front=fx(face(a=>nose(a)+bl,()=>LB,(v,y)=>t(y),7),-1);
-  const old=(x,y,z)=>lerp(1.12,.42,ss(.35,1.15,y))*lerp(.82,1.04,n2(w*40,y*6));
-  return{steel:tone(ok(merge(back,front,fs(side(1),1),fs(side(-1),-1))),old),edge:tone(bev,(x,y,z)=>lerp(1.0,.72,ss(0,1,(y-nose(cl(x/(w/2),-1,1)))/bl))*lerp(.9,1.05,n2(x*70,3)))}};
+  const old=(x,y,z)=>lerp(1.12,.34,ss(.45,.95,y+.05*sin(x*30+w*9)))*lerp(.82,1.04,n2(w*40,y*6));
+  const lip=tone(ok(surf((u,v)=>{const a=u*2-1,y=nose(a)+v*.02;return[X(a,y),y,zc(a,y)+.0025]},M,1).toNonIndexed()),()=>1);fx(lip,1);
+  const sc=[];for(let i=0;i<11;i++){const a0=R.r(-.8,.8),y0=R.r(.2,.7),l=R.r(.08,.35),s=i%2?1:-1,w2=.006;const P=[0,.5,1].map(t=>{const y=y0+t*l,a=a0+t*R.r(-.15,.15),z=zc(a,y);return{p:[X(a,y),y,s>0?z+.003:z-t0(y)-.003],w:[w2*sin(PI*(.1+.8*t)),0,0]}});sc.push(strip(P))}
+  return{lip,sc:J(sc),steel:tone(ok(merge(back,front,fs(side(1),1),fs(side(-1),-1))),old),edge:tone(bev,(x,y,z)=>lerp(1.0,.72,ss(0,1,(y-nose(cl(x/(w/2),-1,1)))/bl))*lerp(.9,1.05,n2(x*70,3)))}};
  // handles: [profile above the ferrule], colour, and what has happened to each
  const H={gouge:{c:'#a5663a',p:[[.075,0],[.1,.08],[.125,.3],[.135,.65],[.12,.95],[.13,1.2],[.115,1.32],[.05,1.37]],v:1},
   thumbnail:{c:'#6b3f28',p:[[.07,0],[.105,.05],[.08,.12],[.1,.3],[.095,.8],[.12,1.12],[.11,1.24],[.04,1.29]],v:1},
@@ -27,7 +29,7 @@ export default k=>{const out=[];const R=rng(5150);const mk=(n,h)=>k.model(n,{hei
  for(const id of IDS){const m=mk('bench_tool_'+id,2.8),h=H[id];
   if(id=='hook'){const pts=[[.07,.16,-.02],[.1,.07,-.02],[.05,.005,-.02],[-.04,.02,-.02],[-.075,.11,-.01],[-.05,.22,0],[0,.36,0],[.01,.8,0],[0,LB,0]];const g=limb(pts,t=>lerp(.026,.055,ss(.3,.9,t)),44,8,(t,q)=>t<.34?(1+.5*abs(sin(q))**3):1);m.piece('steel','Root',tone(J(g),(x,y,z)=>lerp(1.15,.45,ss(.1,1,y))*lerp(.75,1.05,n3(x*9,y*7,z*9))),{color:STEEL,mat:'Metal',shape:'Block',ao:false});
    m.piece('edge','Root',tone(J(limb(pts.slice(0,5).map(([x,y,z])=>[x*1.12,y*1.02-.004,z-.022]),t=>.013*sin(PI*(.12+.8*t)),18,5)),()=>1),{color:'#e6ebf0',mat:'Metal',shape:'Block',refl:.2,shadow:false,ao:false})}
-  else{const b=blade(B[id]);m.piece('steel','Root',b.steel,{color:STEEL,mat:'Metal',shape:'Block',ao:false});m.piece('edge','Root',b.edge,{color:'#e6ebf0',mat:'Metal',shape:'Block',refl:.2,shadow:false,ao:false})}
+  else{const b=blade(B[id]);m.piece('steel','Root',b.steel,{color:STEEL,mat:'Metal',shape:'Block',ao:false});m.piece('scratch','Root',b.sc,{color:'#6a6f76',mat:'Metal',shape:'Block',shadow:false,ao:false});m.piece('edge','Root',ok(merge(b.edge,b.lip)),{color:'#e6ebf0',mat:'Metal',shape:'Block',refl:.2,shadow:false,ao:false})}
   const w=wh=>lerp(1.12,1,1),hd=turned(h.p,{seg:id=='flat'?8:12,n:24,f:10,sd:IDS.indexOf(id)+2,k:.5,v:h.v,wear:(x,y,z)=>lerp(1,1.28,exp(-(((y-.55)/.32)**2)))*lerp(1,.55,ss(.12,.0,y))*(id=='flat'?lerp(1,1.35,ss(1.04,1.12,y)):1)});const hb=put(hd,0,LB+.13,0);
   m.piece('handle','Root',id=='flat'?fix(L.flat(hb)):hb,{color:h.c,mat:'Wood',shape:'Cylinder',ao:false,refl:.02});
   m.piece('ferrule','Root',J(put(lat([[.05,-.05],[.075,-.045],[.085,-.02],[.06,.01]],10,.004),0,LB,0),put(lat([[.078,0],[.086,.012],[.084,.05],[.088,.06],[.088,.075],[.083,.085],[.08,.15],[.072,.155]],12,.003),0,LB,0)),{color:id=='gouge'||id=='hook'?'#5a4f48':id=='parting'?'#a9673c':BRASS,mat:'Metal',shape:'Cylinder',refl:.06,shadow:false});
@@ -35,7 +37,7 @@ export default k=>{const out=[];const R=rng(5150);const mk=(n,h)=>k.model(n,{hei
   if(sp.length)m.piece('split','Root',put(J(sp),0,LB+.13,0),{color:'#1a0f08',mat:'SmoothPlastic',shape:'Block',shadow:false,ao:false});
   if(id=='hook'){const n=17,y0=.42,pts=[];for(let i=0;i<=n*9;i++){const t=i/(n*9),a=t*n*TAU,y=y0+t*.5;pts.push([cos(a)*(r(y)+.014),y,sin(a)*(r(y)+.014)])}const tail=limb([[0,y0+.47,-(r(.9)+.02)],[.03,y0+.42,-(r(.9)+.045)],[.02,y0+.3,-(r(.8)+.05)],[.06,y0+.17,-(r(.7)+.045)],[.05,y0+.05,-(r(.6)+.05)]],()=>.012,14,5);
    m.piece('string','Root',put(J(L.tube(pts,.0165,n*9,3),tail),0,LB+.13,0),{color:'#d8c49a',mat:'Fabric',shape:'Cylinder',shadow:false})}
-  out.push(diet(m,{e:.0022,cw:.04},{edge:false,steel:id=='hook'?{}:false,handle:{e:.0034,cw:.055},split:false,ferrule:{e:.0045},string:false}))}
+  out.push(diet(m,{e:.0022,cw:.04},{scratch:false,edge:false,steel:id=='hook'?{}:false,handle:{e:.0034,cw:.055},split:false,ferrule:{e:.0045},string:false}))}
  {// ---- rack: an elm board with a scrolled head, a comb shelf the necks drop into, each place burnt with the mark of the tool that lives there
   const m=mk('bench_rack',3.4);const W=2.45,top=x=>1.62+.42*exp(-((x/.75)**2))+.12*cos(x*2.56)-.16*exp(-(((abs(x)-1.25)/.28)**2));
   const g=ok(surf((u,v)=>{const x=lerp(-W,W,u),y=lerp(-1.72,top(x),v),e=min((u)*2*W,(1-u)*2*W,y+1.72,top(x)-y);return[x,y,-.12+.03*(1-ss(0,.04,e))+.012*fbm(x*1.2,y*6,2)+(.012*(abs(y-.0)<.02||abs(y+.86)<.02?1:0))]},100,56).toNonIndexed());const front=fix(g);if(front.attributes.normal.getZ(300)>0)flip(front);
