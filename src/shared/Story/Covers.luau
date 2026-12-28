@@ -145,6 +145,16 @@ Covers.list = {
 			{ id = "season", text = "Busy now?", honest = { "First frost, and suddenly everyone remembers they've a chimney.", "Autumn's mad. Summer I do weddings. You kiss the sweep. It's a living." }, slip = { { text = "Never. People don't have fires this time of year.", why = "It is October. Every grate in the county is lit.", against = "self" } } },
 			{ id = "lamp", text = "Up early?", honest = { "Before the lamps go out. I like the roofs to myself.", "I'm on the tiles while the lamplighter's still snuffing." }, slip = { { text = "I start about noon, when the lamps are lit.", why = "The lamps are lit at dusk, not noon.", against = "fact:lamps" } } },
 		} },
+	-- the last customer: never in the ordinary queue (special). All four questions are always there to ask; he answers at least three of them truthfully.
+	{ id = "hollow", special = true, chapter = 6, trade = "Inspector", town = "Crookwick", wants = { "unmaking" }, look = { outfit = "robe", hat = "none" },
+		person = { name = "Vesper Hollow", first = "Vesper", surname = "Hollow", kind = "m" }, papers = { seal = "seven", hand = "hook" }, purpose = "A little quiet",
+		greeting = { "Good afternoon. I am not here about the certificate. I believe I am next.", "Good afternoon. I have queued. I hope that was correct." },
+		questions = {
+			{ id = "what", text = "What's it for?", honest = { "To make a little quiet. I said so the last time, too." }, slip = { { text = "Nothing in particular. I like to have one by me.", why = "He has never once done a thing for nothing in particular.", against = "self" } } },
+			{ id = "whom", text = "Quiet for whom?", honest = { "Do you know, you are the first to ask me that. For me. And then, to be fair, for everybody." }, slip = { { text = "For a sick friend.", why = "There is no friend. That may be the truest thing about him.", against = "self" } } },
+			{ id = "from", text = "Come far?", honest = { "Tallow Street. The pigeons and I have an understanding." }, slip = { { text = "Straight from a meeting at the Guildhall. It ran on.", why = "The Guild Hall has been shut since 297. The meeting was pigeons.", against = "fact:guild" } } },
+			{ id = "last", text = "What became of the last one you bought?", honest = { "It broke. Thirteen was rather more than it was made for." }, slip = { { text = "I have never had occasion to use it.", why = "Thirteen dead lamps say he used it once.", against = "self" } } },
+		} },
 }
 Covers.byId = {} :: { [string]: any }
 for _, c in Covers.list do Covers.byId[c.id] = c end

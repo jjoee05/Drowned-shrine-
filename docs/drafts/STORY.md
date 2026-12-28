@@ -7,7 +7,7 @@
   The stranger signs the book: a V with a long hooked tail. Wilhelmina Wick, Ambrose's sister, carved the wand; Ambrose only ever kept the counter and the credit.
 - That night, **the Quiet Night**, the wand reaches every wandmaker on the Lane. Thirteen go, silent, over Grumbold's bridge. One man comes back.
   They are not dead. They are *silenced*: their voices, their names off their own signs, the lamps over their thirteen doors.
-- The stranger leaves Ambrose on purpose: he needs one maker to start again from. Ambrose burns the corner of the page and never makes another wand. The stranger waits fifteen years.
+- The stranger leaves one maker on purpose, to start again from. He goes by the name on the sign, and leaves the wrong Wick (said only in the finale). Ambrose burns the corner of the page and never makes another wand. The stranger waits fifteen years.
 - The Guild died that night. He kept its letterhead, its eight-lamp stamp and its manners, and became **Inspector Vesper Hollow** the week somebody put a stool in the street.
 - The first wand only reached makers. **The Unmaking Wand** needs seven great cores and will reach every wand there is. He cannot win such cores or make such a wand. So he pays someone to become able to.
 - The Hushed are people who sold him warmth, noise, shadow and so on, for quiet. He writes their papers. He gave up all five himself, first.
