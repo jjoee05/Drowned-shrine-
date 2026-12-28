@@ -37,6 +37,9 @@ S.init(Kit)
 local kit3 = Kit.new("Shop3", 5)
 F3.tiny(kit3, false) F3.yard(kit3, 15) F3.west(kit3, -15)
 local shop3 = kit3.model
+-- a lamp somebody else hung inside: it must never be touched
+kit3:light(Kit.CF(0, 9, 12), { brightness = 1.4, range = 24 })
+local inner for _, d in shop3:GetDescendants() do if d:IsA("Light") and not d:GetAttribute("Front") then inner = d end end
 local children, tasks = { Street = street, Shop2 = shop2 }, {}
 local function signal() local s = { l = {} } function s:Connect(f) table.insert(s.l, f) return { Disconnect = function() end } end function s:Fire(...) for _, f in s.l do f(...) end end return s end
 local render, events, sounds = signal(), {}, {}
@@ -115,6 +118,19 @@ local far = (book.CFrame.Position - p0).Magnitude run(60) check((book.CFrame.Pos
 -- the map goes away and comes back in the middle of a swing
 root.Position = R.Vector3.new(-8, 3, -4) run(0.4) children.Shop3 = nil run(1) children.Shop3 = shop3 run(4) root.Position = R.Vector3.new(-40, 3, -20) run(6)
 check((leaf.CFrame.Position - shutPose.Position).Magnitude < 0.3, "door still fits its frame after the map came back: " .. (leaf.CFrame.Position - shutPose.Position).Magnitude)
+check(inner and math.abs(inner.Brightness - 1.4) < 1e-4, "the lamp inside was changed: " .. tostring(inner and inner.Brightness))
+do -- every real shop: one door, the front's toggles, and only the front's lights
+	for st = 3, 6 do
+		local m, ours, all, doors = build("Shop" .. st), 0, 0, 0
+		for _, d in m:GetDescendants() do
+			if d:IsA("Light") then all += 1 if d:GetAttribute("Front") then ours += 1 check(d.Parent.CFrame.Position.Z < 6, "Shop" .. st .. " front light deep inside the room") end end
+			if d:HasTag("FrontDoor") then doors += 1 end
+		end
+		check(doors == 1, "Shop" .. st .. " has " .. doors .. " front doors")
+		check(ours > 4 and ours < all, "Shop" .. st .. " lights: " .. ours .. " of " .. all .. " are the front's")
+		for _, k in { "SignOpen", "SignClosed", "Shutters", "Up_sandwich_board" } do check(m:FindFirstChild("Toggle_" .. k, true) ~= nil, "Shop" .. st .. " lost " .. k) end
+	end
+end
 check(#warned == 0, "no warnings: " .. tostring(warned[1]))
 print("away_shopfront: " .. (n - fails) .. "/" .. n .. " passed, events " .. table.concat(events, " "))
 if fails > 0 then require("@lune/process").exit(1) end
