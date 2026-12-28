@@ -115,3 +115,6 @@ end
 for k in string.gmatch("greet again jam_ask jam_yes jam_no sneak_caught ropes_cut all_right all_wrong bye friend whisker", "[%a_]+") do if not m.Riddles.lines[k] then rbad += 1 print("BAD no lines", k) end end
 if rbad > 0 then require("@lune/process").exit(1) end
 print("riddles OK", #m.Riddles.list, "credits", #m.Credits.list)
+-- wishes: every wand shape can be asked for (Items.patterns arrives with the crafting branch)
+for _, p in require("../../src/shared/Items").patterns or {} do if m.Wants.wish(math.random, p.id) == "" then print("BAD no wish for", p.id) require("@lune/process").exit(1) end end
+assert(m.Wants.wish(math.random, "twig") ~= "" and m.Wants.wish(math.random, "nope") == "")
