@@ -43,6 +43,7 @@ local function apply(m)
 	Lighting.EnvironmentSpecularScale = m.specular
 	Lighting.Ambient = col(m.ambient)
 	Lighting.OutdoorAmbient = col(m.outdoor)
+	Lighting.ColorShift_Top = col(m.sun) -- warm key against the cool sky: colour temperature (Jamie, 28 Dec)
 	air.Density, air.Offset, air.Haze, air.Glare = m.density, m.offset, m.haze, m.glare
 	air.Color, air.Decay = col(m.air), col(m.decay)
 	grade.Saturation, grade.Contrast, grade.Brightness, grade.TintColor = m.sat, m.contrast, m.lift, col(m.tint)
@@ -162,7 +163,7 @@ end
 function Atmosphere.init()
 	air = make("Atmosphere", "Air", {})
 	grade = make("ColorCorrectionEffect", "Grade", {})
-	bloom = make("BloomEffect", "Bloom", { Size = 28 })
+	bloom = make("BloomEffect", "Bloom", { Size = 22 })
 	rays = make("SunRaysEffect", "Rays", { Spread = 0.7 })
 	dof = make("DepthOfFieldEffect", "Lens", { Enabled = false })
 	refresh(0)

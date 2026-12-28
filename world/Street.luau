@@ -45,6 +45,7 @@ return function(Kit)
 	for _, q in { { -20, -22, 6, 3.4 }, { 14, -26, 4.6, 2.6 }, { 38, -17, 7, 3 }, { -55, -20, 5.4, 3 }, { 62, -24, 5, 2.8 }, { 3, -13.4, 3.4, 1.8 } } do
 		local p = kit:post(CF(q[1], 0.035, q[2]) * A(0, r(0, 60), 0), 1, 0.05, "Glass", "#30343d", { refl = 0.3, trans = 0.25, collide = false, shadow = false })
 		p.Size = V(0.05, q[3], q[4])
+		p.Name = "Puddle" -- client/Puddles makes a mirror of it
 	end
 	for _, x in { -36, 21, 58 } do box(CF(x, -0.06, -10.9), V(2.2, 0.12, 1), "CorrodedMetal", "#3a3431", NC) for i = -3, 3 do box(CF(x + i * 0.3, 0.02, -10.9), V(0.1, 0.08, 0.95), "Metal", "#1c1918", NC) end end
 
