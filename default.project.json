@@ -1,0 +1,75 @@
+{
+ "name": "wandshop",
+ "globIgnorePaths": [
+  "**/*.md"
+ ],
+ "tree": {
+  "$className": "DataModel",
+  "ReplicatedStorage": {
+   "Shared": {
+    "$path": "src/shared"
+   }
+  },
+  "ServerScriptService": {
+   "Server": {
+    "$path": "src/server"
+   }
+  },
+  "ServerStorage": {
+   "Maps": {
+    "$path": "build/maps"
+   }
+  },
+  "StarterPlayer": {
+   "$properties": {
+    "CameraMode": "Classic",
+    "CharacterJumpHeight": 3.2,
+    "CharacterUseJumpPower": false,
+    "CharacterWalkSpeed": 10,
+    "LoadCharacterAppearance": false,
+    "EnableMouseLockOption": false
+   },
+   "StarterPlayerScripts": {
+    "Client": {
+     "$path": "src/client"
+    }
+   },
+   "StarterCharacter": {
+    "$path": "build/StarterCharacter.rbxm"
+   }
+  },
+  "StarterGui": {
+   "$properties": {
+    "ScreenOrientation": "LandscapeSensor",
+    "ResetPlayerGuiOnSpawn": false
+   }
+  },
+  "Lighting": {
+   "$properties": {
+    "GlobalShadows": true,
+    "Brightness": 2,
+    "EnvironmentDiffuseScale": 1,
+    "EnvironmentSpecularScale": 1,
+    "ClockTime": 17.6,
+    "LightingStyle": "Realistic",
+    "PrioritizeLightingQuality": true
+   }
+  },
+  "SoundService": {
+   "$properties": {
+    "RespectFilteringEnabled": true
+   }
+  },
+  "Workspace": {
+   "$properties": {
+    "StreamingEnabled": false,
+    "FallenPartsDestroyHeight": -500
+   }
+  },
+  "Players": {
+   "$properties": {
+    "CharacterAutoLoads": false
+   }
+  }
+ }
+}

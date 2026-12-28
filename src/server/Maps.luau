@@ -1,0 +1,48 @@
+--!strict
+-- Loads/unloads map models and looks up markers. Owner: lead.
+local ServerStorage = game:GetService("ServerStorage")
+local Meshes = require("./Meshes")
+local Maps = {}
+local loaded: { [string]: Model } = {}
+function Maps.load(name: string): Model?
+	if loaded[name] then return loaded[name] end
+	local src = ServerStorage:WaitForChild("Maps"):FindFirstChild(name)
+	if not src then
+		warn("[Maps] no map " .. name)
+		return nil
+	end
+	local m = src:Clone() :: Model
+	Meshes.swap(m)
+	m.Parent = workspace
+	loaded[name] = m
+	return m
+end
+function Maps.unload(name: string)
+	local m = loaded[name]
+	loaded[name] = nil
+	if m then m:Destroy() end
+end
+function Maps.get(name: string): Model? return loaded[name] end
+function Maps.shopName(stage: number): string return "Shop" .. stage end
+-- CFrame of a marker (search: given map, else every loaded map)
+function Maps.marker(name: string, map: string?): CFrame?
+	for n, m in loaded do
+		if not map or n == map then
+			local f = m:FindFirstChild("Markers")
+			local p = f and f:FindFirstChild(name)
+			if p then return (p :: BasePart).CFrame end
+		end
+	end
+	return nil
+end
+function Maps.markerPart(name: string, map: string?): BasePart?
+	for n, m in loaded do
+		if not map or n == map then
+			local f = m:FindFirstChild("Markers")
+			local p = f and f:FindFirstChild(name)
+			if p then return p :: BasePart end
+		end
+	end
+	return nil
+end
+return Maps

@@ -1,0 +1,1 @@
+export default k=>k.model('testdoll',{height:3}).bone('Root',null,[0,0,0]).bone('Head','Root',[0,2,0]).piece('body','Root',k.put(k.ball(.8,1,.6),0,1,0),{color:'#3d6f5a',mat:'Fabric'}).piece('head','Head',k.put(k.ball(.5),0,2.5,0),{color:'#e6b896'}).piece('nose','Head',k.put(k.ball(.12),0,2.5,-.5),{color:'#d9836a'})

@@ -1,0 +1,74 @@
+--!strict
+-- Remote events by name. Owner: lead.
+local RunService = game:GetService("RunService")
+local RS = game:GetService("ReplicatedStorage")
+local Net = {}
+Net.names = {
+	-- server → client
+	"State", -- (patch, full: boolean)
+	"Toast", -- ({text, icon?, tone?="good"|"bad"|"info"})
+	"Dialogue", -- ({speaker, text, mood?, actor?: Part, auto?: seconds, choices?: {{id,text}}, key?}) client replies DialogueReply(key, choiceId)
+	"Clue", -- (ClueView) private clue, only to its finder
+	"CraftBegin", -- ({jobId, wood, core, design, steps, role?, coop})  start the bench minigames
+	"CraftReveal", -- ({wand, exploded: boolean, by: string})
+	"Certificate", -- (certificate table, see Story/Certificate)
+	"Cutscene", -- (id, params)
+	"FX", -- (name, cframe|vector3, params?)
+	"Sound", -- (name, vector3?, params?)
+	"MissionCue", -- (kind, payload) mission-specific client cues
+	"Hurt", -- ({amount, from: Vector3})
+	"Teleported", -- (areaKey) client fades back in, sets atmosphere
+	"Haggle", -- ({offer, patience, beat, max})
+	-- client → server
+	"ClientReady", "DialogueReply", -- (key, choiceId)
+	"Begin", -- ({newGame: boolean}) from the title screen (host only)
+	"RingBell", -- open the shop (also available as a prompt)
+	"Ask", -- (questionId)
+	"UseTool", -- (toolId) papers | lens | candle | bell | records
+	"OfferWand", -- (wandId)
+	"HaggleMove", -- ("hold" | "lower" | "charm")
+	"Refuse", "CallGuards",
+	"CraftStart", -- ({wood, core, rune, handle, length, coop})
+	"CraftDone", -- ({jobId, carve, core, bind, flick}) each 0..1
+	"BuyUpgrade", -- (upgradeId) "stage" buys the next shop
+	"ChooseJob", -- (jobId)
+	"EquipWand", -- (wandId)
+	"MissionInput", -- (kind, payload)
+	"Cast", -- ({origin: Vector3, dir: Vector3, charge: number})
+	"Ward", -- (on: boolean)
+	"ReadyUp", -- (boolean) finish Dawn/Closing
+}
+local folder: Folder
+if RunService:IsServer() then
+	folder = RS:FindFirstChild("Remotes") :: Folder
+	if not folder then
+		folder = Instance.new("Folder")
+		folder.Name = "Remotes"
+		for _, n in Net.names do
+			local r = Instance.new("RemoteEvent")
+			r.Name = n
+			r.Parent = folder
+		end
+		folder.Parent = RS
+	end
+else
+	folder = RS:WaitForChild("Remotes") :: Folder
+end
+local function ev(name: string): RemoteEvent
+	local r = folder:FindFirstChild(name) or folder:WaitForChild(name, 10)
+	assert(r, "Net: unknown remote " .. name)
+	return r :: RemoteEvent
+end
+function Net.fire(player: Player, name: string, ...: any) ev(name):FireClient(player, ...) end
+function Net.all(name: string, ...: any) ev(name):FireAllClients(...) end
+function Net.send(name: string, ...: any) ev(name):FireServer(...) end
+function Net.on(name: string, fn: (...any) -> ()): RBXScriptConnection
+	if RunService:IsServer() then
+		return ev(name).OnServerEvent:Connect(function(player, ...)
+			local ok, err = pcall(fn, player, ...)
+			if not ok then warn(`[Net] {name} from {player.Name}: {err}`) end
+		end)
+	end
+	return ev(name).OnClientEvent:Connect(fn)
+end
+return Net

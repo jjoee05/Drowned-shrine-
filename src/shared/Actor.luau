@@ -1,0 +1,89 @@
+--!strict
+-- Server-side handle for a person/creature drawn by the clients. Owner: lead.
+local CollectionService = game:GetService("CollectionService")
+local HttpService = game:GetService("HttpService")
+local Actor = {}
+function Actor.folder(): Folder
+	local f = workspace:FindFirstChild("Actors")
+	if not f then
+		f = Instance.new("Folder")
+		f.Name = "Actors"
+		f.Parent = workspace
+	end
+	return f :: Folder
+end
+-- attrs.Look may be a table (encoded for you). size = collider size (feet at cf).
+function Actor.spawn(model: string, cf: CFrame, attrs: { [string]: any }?, size: Vector3?, name: string?): Part
+	local p = Instance.new("Part")
+	p.Name = name or model
+	p.Size = Vector3.new(0.2, 0.2, 0.2)
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Transparency = 1
+	p.CFrame = cf
+	p:SetAttribute("Model", model)
+	p:SetAttribute("Anim", "idle")
+	p:SetAttribute("AnimT0", workspace:GetServerTimeNow())
+	p:SetAttribute("Seed", math.random(1, 1e6))
+	for k, v in attrs or {} do
+		p:SetAttribute(k, if type(v) == "table" then HttpService:JSONEncode(v) else v)
+	end
+	if size then -- hit box, sits on the feet
+		local h = Instance.new("Part")
+		h.Name = "Hit"
+		h.Size = size
+		h.CFrame = cf * CFrame.new(0, size.Y / 2, 0)
+		h.Transparency = 1
+		h.CanCollide = false
+		h.Massless = true
+		h.Anchored = true
+		h.Parent = p
+	end
+	p.Parent = Actor.folder()
+	CollectionService:AddTag(p, "Actor")
+	return p
+end
+function Actor.move(p: Part, cf: CFrame, speed: number?)
+	p.CFrame = cf
+	local h = p:FindFirstChild("Hit") :: Part?
+	if h then h.CFrame = cf * CFrame.new(0, h.Size.Y / 2, 0) end
+	if speed then p:SetAttribute("Speed", speed) end
+end
+function Actor.anim(p: Part, name: string)
+	p:SetAttribute("AnimT0", workspace:GetServerTimeNow())
+	p:SetAttribute("Anim", name)
+end
+-- walks in a straight line (or through points); yields. Returns false if the actor went away.
+function Actor.walk(p: Part, points: { Vector3 }, speed: number, face: CFrame?): boolean
+	Actor.anim(p, if speed > 11 then "run" else "walk")
+	for _, target in points do
+		while p.Parent do
+			local d = (target - p.Position) * Vector3.new(1, 0, 1)
+			if d.Magnitude < 0.25 then break end
+			local dt = task.wait(0.05)
+			local step = math.min(d.Magnitude, speed * dt)
+			local pos = p.Position + d.Unit * step
+			local k = step / math.max(d.Magnitude, 1e-3)
+			pos = Vector3.new(pos.X, p.Position.Y + (target.Y - p.Position.Y) * k, pos.Z)
+			local cur = p.CFrame.LookVector * Vector3.new(1, 0, 1)
+			local look = cur:Lerp(d.Unit, math.min(1, dt * 9))
+			if look.Magnitude < 0.05 then look = d.Unit end
+			Actor.move(p, CFrame.lookAt(pos, pos + look), speed)
+		end
+		if not p.Parent then return false end
+	end
+	Actor.anim(p, "idle")
+	p:SetAttribute("Speed", 0)
+	if face then
+		local from = p.CFrame.Rotation
+		for i = 1, 6 do
+			if not p.Parent then return false end
+			Actor.move(p, CFrame.new(p.Position) * from:Lerp(face.Rotation, i / 6))
+			task.wait(0.05)
+		end
+	end
+	return p.Parent ~= nil
+end
+return Actor

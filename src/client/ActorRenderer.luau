@@ -1,0 +1,124 @@
+--!nonstrict
+-- Draws every Actor and every player as a mesh rig. Owner: lead.
+local CollectionService = game:GetService("CollectionService")
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local RS = game:GetService("ReplicatedStorage")
+local Rig = require(RS:WaitForChild("Shared").Rig)
+local ActorRenderer = {}
+local live = {} -- [Instance] = entry
+ActorRenderer.live = live
+local anims = {}
+local folder, meshes
+local function animFor(model)
+	if anims[model] == nil then
+		local f = script.Parent.Anim:FindFirstChild(model)
+		local ok, fn = false, nil
+		if f then ok, fn = pcall(require, f) end
+		if f and not ok then warn("[Anim] " .. model .. ": " .. tostring(fn)) end
+		anims[model] = ok and fn or false
+	end
+	return anims[model]
+end
+local function decode(s)
+	if type(s) ~= "string" then return {} end
+	local ok, t = pcall(HttpService.JSONDecode, HttpService, s)
+	return ok and t or {}
+end
+local function setTells(e, s)
+	e.s.tells = {}
+	for t in string.gmatch(s or "", "[^,]+") do e.s.tells[t] = true end
+end
+local function add(inst, getRoot, attrs)
+	if live[inst] then return end
+	local model = attrs:GetAttribute("Model") or "apprentice"
+	local rig = Rig.new(model, decode(attrs:GetAttribute("Look")), folder, meshes)
+	if not rig then
+		warn("[Actor] unknown model " .. tostring(model))
+		return
+	end
+	local e = { inst = inst, rig = rig, attrs = attrs, getRoot = getRoot, conns = {}, cf = nil, anim = animFor(model) }
+	e.s = { anim = "idle", animT = 0, speed = 0, tells = {}, seed = attrs:GetAttribute("Seed") or 1, attr = function(n) return attrs:GetAttribute(n) end }
+	setTells(e, attrs:GetAttribute("Tells"))
+	table.insert(e.conns, attrs:GetAttributeChangedSignal("Look"):Connect(function()
+		rig.look = decode(attrs:GetAttribute("Look"))
+		rig.scale = rig.look.scale or 1
+		rig:_rebuild()
+	end))
+	table.insert(e.conns, attrs:GetAttributeChangedSignal("Tells"):Connect(function() setTells(e, attrs:GetAttribute("Tells")) end))
+	live[inst] = e
+end
+local function remove(inst)
+	local e = live[inst]
+	if not e then return end
+	live[inst] = nil
+	for _, c in e.conns do c:Disconnect() end
+	if e.anim and e.rig.mem.cleanup then pcall(e.rig.mem.cleanup) end
+	e.rig:destroy()
+end
+function ActorRenderer.rigOf(inst) return live[inst] and live[inst].rig end
+local function playerAdded(p)
+	local function char(c)
+		local root = c:WaitForChild("HumanoidRootPart", 10)
+		if not root then return end
+		if p == Players.LocalPlayer then return end -- first person: Viewmodel draws the hands
+		add(c, function() return root.Parent and root.CFrame * CFrame.new(0, -3, 0) end, p)
+		c.AncestryChanged:Connect(function(_, par) if not par then remove(c) end end)
+	end
+	if p.Character then task.spawn(char, p.Character) end
+	p.CharacterAdded:Connect(char)
+end
+function ActorRenderer.init()
+	folder = Instance.new("Folder")
+	folder.Name = "ActorVisuals"
+	folder.Parent = workspace
+end
+function ActorRenderer.start()
+	task.spawn(function()
+		meshes = RS:WaitForChild("Meshes", 30)
+		local t = os.clock()
+		while meshes and not meshes:GetAttribute("Ready") and os.clock() - t < 25 do task.wait(0.1) end
+		local function a(inst) task.defer(add, inst, function() return inst.CFrame end, inst) end
+		CollectionService:GetInstanceAddedSignal("Actor"):Connect(a)
+		CollectionService:GetInstanceRemovedSignal("Actor"):Connect(remove)
+		for _, i in CollectionService:GetTagged("Actor") do a(i) end
+		Players.PlayerAdded:Connect(playerAdded)
+		for _, p in Players:GetPlayers() do playerAdded(p) end
+	end)
+	RunService:BindToRenderStep("Actors", Enum.RenderPriority.Camera.Value + 5, function(dt)
+		local cam = workspace.CurrentCamera
+		local cpos = cam.CFrame.Position
+		local now = workspace:GetServerTimeNow()
+		for inst, e in live do
+			local root = e.getRoot()
+			if not root then continue end
+			local dist = (root.Position - cpos).Magnitude
+			local cf = e.cf
+			if not cf or (cf.Position - root.Position).Magnitude > 25 then cf = root end
+			cf = cf:Lerp(root, 1 - math.exp(-dt * 14))
+			local vel = (cf.Position - (e.cf or cf).Position) / math.max(dt, 1e-3)
+			e.cf = cf
+			local s = e.s
+			s.speed = (s.speed or 0) + ((vel * Vector3.new(1, 0, 1)).Magnitude - (s.speed or 0)) * math.min(1, dt * 10)
+			-- far or behind the camera: update less often
+			e.skip = (e.skip or 0) + 1
+			if dist > 40 and cam.CFrame.LookVector:Dot((root.Position - cpos).Unit) < -0.2 and e.skip % 6 ~= 0 then continue end
+			s.anim = e.attrs:GetAttribute("Anim") or "idle"
+			s.animT = math.max(0, now - (e.attrs:GetAttribute("AnimT0") or now))
+			s.lookAt = e.attrs:GetAttribute("LookAt")
+			s.aim = e.attrs:GetAttribute("Aim")
+			s.mood = e.attrs:GetAttribute("Mood")
+			s.root = cf
+			if e.anim then
+				local ok, err = pcall(e.anim, e.rig, s, now, dt)
+				if not ok and not e.warned then
+					e.warned = true
+					warn("[Anim] " .. e.rig.name .. ": " .. tostring(err))
+				end
+			end
+			e.rig:apply(cf * (e.rig.mem.rootOffset or CFrame.identity))
+		end
+	end)
+end
+return ActorRenderer

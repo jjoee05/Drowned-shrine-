@@ -1,0 +1,1 @@
+{"name":"wandshop","private":true,"type":"module","scripts":{"art":"node art/build.mjs"},"dependencies":{"playwright":"^1.66.1","three":"^0.170.0"}}
