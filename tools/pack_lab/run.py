@@ -8,7 +8,7 @@ def ask(script):
     for i in range(60):
         time.sleep(4); r = soft("GET", "/cloud/v2/" + t["path"])
         if r and r.get("state") in ("COMPLETE", "FAILED", "CANCELLED"): break
-    print("ENGINE", r.get("state"), json.dumps(r.get("error") or r.get("output"))[:700]); return (r.get("output") or {}).get("results")
+    print("ENGINE", r.get("state"), json.dumps(r.get("error") or r.get("output"))[:300]); return (r.get("output") or {}).get("results")
 def fetch(id, to):
     r = soft("GET", f"/asset-delivery-api/v1/assetId/{id}")
     print("DELIVERY", id, json.dumps(r)[:400])
@@ -49,6 +49,26 @@ T = {k: v["id"] for k, v in state["textures"].items()}
 packs = json.load(open("tools/texture_packs.json"))
 if open("tools/pack_lab/go.txt").read().startswith("bake"):
     packs = bake(sorted({k[:-2] for k in T}), T); print("PACKS", json.dumps(packs))
+elif open("tools/pack_lab/go.txt").read().startswith("live"): # what may a running game build out of the pictures?
+    r = ask("""local A, out = game:GetService("AssetService"), {}
+local function try(n, f) local ok, e = pcall(f) table.insert(out, n .. ": " .. (ok and "yes " or "NO ") .. tostring(e)) return ok and e end
+local t = os.clock()
+local img = {} for k, id in { c = %d, n = %d, r = %d } do img[k] = try("image " .. k, function() return A:CreateEditableImageAsync(Content.fromUri("rbxassetid://" .. id)) end) end
+table.insert(out, "ms " .. math.round((os.clock() - t) * 1000) .. " size " .. tostring(img.c and img.c.Size))
+local v = Instance.new("MaterialVariant") v.Name = "Live" v.BaseMaterial = Enum.Material.Wood
+try("variant color object", function() (v :: any).ColorMapContent = Content.fromObject(img.c) end)
+try("variant color id", function() (v :: any).ColorMap = "rbxassetid://%d" end)
+try("variant studs", function() v.StudsPerTile = 4 end)
+try("variant clone", function() return game:GetService("MaterialService").CW_Wood:Clone().Name end)
+local sa = try("surface", function() return A:CreateSurfaceAppearanceAsync({ ColorMap = Content.fromObject(img.c), NormalMap = Content.fromObject(img.n), RoughnessMap = Content.fromObject(img.r) }) end)
+local p = Instance.new("Part") p.Parent = workspace
+try("surface under a plain Part", function() sa.Parent = p end)
+local tx = Instance.new("Texture")
+try("Texture id", function() tx.Texture = "rbxassetid://%d" tx.StudsPerTileU = 4 tx.Parent = p end)
+for _, q in { "ColorMapContent", "NormalMapContent", "RoughnessMapContent", "MetalnessMapContent", "NormalMap", "RoughnessMap" } do try("Texture " .. q, function() return (tx :: any)[q] end) end
+try("Texture normal id", function() (tx :: any).NormalMapContent = Content.fromUri("rbxassetid://%d") end)
+try("Texture rough id", function() (tx :: any).RoughnessMapContent = Content.fromUri("rbxassetid://%d") end)
+return table.concat(out, " | ")""" % (T["wood_c"], T["wood_n"], T["wood_r"], T["wood_c"], T["wood_c"], T["wood_n"], T["wood_r"])); print("LIVE", r)
 else: # why does a player not get them? ask for the pictures and the packs one by one
     for u in ("rbxassetid://%s", "https://assetdelivery.roblox.com/v1/asset/?id=%s"):
         ids = [("pack_wood", packs["wood"]), ("pack_brick", packs["brick"]), ("first_pack", 108568671899152)] + [("img_" + k, T[k]) for k in ("wood_c", "wood_n", "wood_r", "brick_c")]
