@@ -10,7 +10,14 @@
 local Util = require("./Util")
 local Certificate = {}
 Certificate.letterhead = "The Guild of Wandmakers  ·  The Guildhall, Tallow Street, Crookwick"
-Certificate.grades = { { id = "legendary", min = 92, title = "Legendary", line = "The Guild had to look the word up." }, { id = "troll", min = 0, title = "Troll-brained", line = "With apologies to trolls." } }
+Certificate.grades = { { id = "legendary", min = 92, title = "Legendary", line = "The Guild had to look the word up." },
+	{ id = "distinguished", min = 80, title = "Distinguished", line = "Somebody at the Guild has underlined it. In ink." },
+	{ id = "creditable", min = 66, title = "Creditable", line = "Wands left the shop and mostly stayed left." },
+	{ id = "passable", min = 52, title = "Passable", line = "Passable, in the sense that it has been passed." },
+	{ id = "wobbly", min = 38, title = "Wobbly", line = "The Guild suggests holding on to something." },
+	{ id = "singed", min = 22, title = "Singed", line = "The paper arrived a little burnt. It seemed fitting." },
+	{ id = "troll", min = 0, title = "Troll-brained", line = "With apologies to trolls." },
+}
 function Certificate.gradeFor(score: number)
 	for _, g in Certificate.grades do if score >= g.min then return g end end
 	return Certificate.grades[#Certificate.grades]
