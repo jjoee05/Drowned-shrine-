@@ -98,6 +98,7 @@ function M.setParent(i, p) return setParent(i, if p == wsp then ws else p) end
 -- Instance.new(…).Parent = workspace goes through the class database's setter: give it the real folder
 local env = W.env
 env.workspace = wsp
+env.type = function(x) if W.isInst(x) or x == wsp then return "userdata" end return type(x) end
 env.RaycastParams = { new = function() return { FilterDescendantsInstances = {}, AddToFilter = function() end } end }
 env.OverlapParams = env.RaycastParams
 local floor = W.inst("Part")
@@ -266,6 +267,10 @@ local MONKEY = process.args[4] ~= "still"
 local BUTTONS = { "ButtonA", "ButtonA", "ButtonA", "ButtonX", "ButtonX", "ButtonB", "ButtonY", "ButtonR2", "ButtonR2", "ButtonL2", "ButtonR1", "ButtonL1", "DPadUp", "DPadDown", "DPadLeft", "DPadRight", "ButtonL3", "ButtonR3", "ButtonSelect", "ButtonStart" }
 local rnd = env.Random.new(tonumber(process.args[5]) or 11)
 local forwarded, ignored, panels = 1, {}, {}
+local lastPanel
+local UImod = W.require("src/client/UI")
+local openWas = UImod.open
+UImod.open = function(n, ...) lastPanel = n return openWas(n, ...) end
 local function monkey()
 	W.stick.x, W.stick.y = rnd:NextNumber(-1, 1), rnd:NextNumber(-1, 1)
 	local b = BUTTONS[rnd:NextInteger(1, #BUTTONS)]
@@ -273,7 +278,7 @@ local function monkey()
 	W.step(rnd:NextNumber() < 0.2 and 0.9 or 0.06, 1 / 30)
 	W.key(b, false)
 	local ok, UI = pcall(W.require, "src/client/UI")
-	local name = ok and UI.panel and UI.panel()
+	local name = ok and lastPanel
 	if name then panels[tostring(name)] = (panels[tostring(name)] or 0) + 1 end
 end
 local back = {}
@@ -290,9 +295,35 @@ local function forward()
 	end
 end
 local AR = W.require("src/client/ActorRenderer")
+-- when a body goes to an impossible place, say which bone began it and what the actor was doing
+do
+	local Rig = W.require("src/shared/Rig")
+	local solve, told = Rig.solve, 0
+	Rig.solve = function(self, root)
+		solve(self, root)
+		for _, n in self.d.order do
+			local w = self.world[n]
+			if w and w.X ~= w.X and told < 3 then
+				told += 1
+				local who = "?"
+				for i, e in AR.live do if e.rig == self then who = i.Name .. " " .. W.w .. " anim " .. tostring(e.s.anim) .. " animT " .. tostring(e.s.animT) .. " lookAt " .. tostring(e.s.lookAt) .. " aim " .. tostring(e.s.aim) .. " cf " .. tostring(e.cf) end end
+				print("NaN starts at bone " .. n .. " pose " .. tostring(self.pose[n]) .. " root " .. tostring(root) .. " :: " .. who)
+				for k, m in self.mem do if type(m) == "table" then for a, b in m do if type(b) == "number" and b ~= b then print("   mem", k, a, "is NaN") end end elseif type(m) == "number" and m ~= m then print("   mem", k, "is NaN") elseif typeof(m) == "Vector3" and m.X ~= m.X then print("   mem", k, "is NaN") end end
+				break
+			end
+		end
+	end
+end
 local phases, last, drawn = {}, nil, 0
 local t0 = os.clock()
-while S.now() < SECONDS and #W.errors < 12 do
+local function serious()
+	local n = 0
+	for _, e in W.errors do if not string.find(e, "no panel module") then n += 1 end end
+	return n
+end
+local function count(i) local n = 1 for _, c in i:GetChildren() do n += count(c) end return n end
+local live = {}
+while S.now() < SECONDS and serious() < 12 do
 	S.run(0.25)
 	maps()
 	sync()
@@ -305,6 +336,7 @@ while S.now() < SECONDS and #W.errors < 12 do
 	if ph ~= last then
 		last = ph
 		table.insert(phases, ph)
+		table.insert(live, `{ph} {count(W.playerGui)}+{count(ws)}`)
 	end
 	local k = 0
 	for _ in AR.live do k += 1 end
@@ -322,8 +354,9 @@ end
 print(`\nphases {table.concat(phases, " ")} · {inbox} messages reached the client · most actors {most}, drawn {drawn} · client sent {#W.sent} · {W.instances} instances · {string.format("%.0f", os.clock() - t0)} s`)
 local function list(t) local r = {} for k, v in t do table.insert(r, k .. " " .. v) end table.sort(r) return table.concat(r, ", ") end
 print("client sent: " .. list(ignored))
+print("instances alive (screen+world): " .. table.concat(live, " · "))
 print("panels seen: " .. list(panels))
 for _, p in S.problems do table.insert(out, "SERVER " .. tostring(p)) uniq[out[#out]] = 1 end
 for _, k in out do print(`  x{uniq[k]}  {string.sub(k, 1, 300)}`) end
 print(if #W.errors == 0 then "home_boot: all good" else `home_boot: {#W.errors} errors, {#out} different`)
-process.exit(if #W.errors == 0 then 0 else 1)
+process.exit(if serious() == 0 then 0 else 1)

@@ -194,16 +194,11 @@ function Track.play(M, hunt)
 		end)
 		M:waitFor(function() return got end, 95)
 		h.destroy()
-		if not got then -- nobody looked; the way is still the way
-			signs[id] = signs[id] or false
-			if M:waitFor(function() return got end, 0.1) then break end
-		end
 		if i == 2 or i == 4 then
 			task.wait(3)
 			overhead(M:marker("Track1").Position, cave.Position)
 		end
 	end
-	for k, v in signs do if v == false then signs[k] = nil end end
 	M:keep("dr_next", { i = 7, at = cave.Position })
 	-- ── the cave ──
 	M:goal("cave")
