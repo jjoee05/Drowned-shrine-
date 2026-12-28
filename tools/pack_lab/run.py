@@ -74,8 +74,9 @@ elif open("tools/pack_lab/go.txt").read().startswith("real"): # the very client 
     r = ask("local Real = (function()\n" + code + """\nend)()
 local maps = game:GetService("ServerStorage").Maps
 local t, made = os.clock(), {}
+Real.eye = Vector3.new(-3, 5, -14)
 local n = { Part = 0, MeshPart = 0 }
-for _, name in { "Street", "Shop1" } do local m = maps:FindFirstChild(name) or workspace:FindFirstChild(name) if m then if m.Parent ~= workspace then m = m:Clone() m.Parent = workspace end
+for _, name in { "Shop1", "Street" } do local m = maps:FindFirstChild(name) or workspace:FindFirstChild(name) if m then if m.Parent ~= workspace then m = m:Clone() m.Parent = workspace end
 	for _, d in m:GetDescendants() do if d:IsA("BasePart") then if Real.take(d) then n[d:IsA("MeshPart") and "MeshPart" or "Part"] += 1 end end end end end
 -- the shop is boxes and markers here: its meshes are put in by the running game, so make a few by hand
 local meshes = 0

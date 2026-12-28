@@ -31,8 +31,11 @@ end
 local SIDES = { { "Top", "X", "Z" }, { "Bottom", "X", "Z" }, { "Front", "X", "Y" }, { "Back", "X", "Y" }, { "Left", "Z", "Y" }, { "Right", "Z", "Y" } }
 local function block(p, row)
 	local list, s = {}, p.Size
+	local at = p.CFrame.Position
+	local d = (at - (Real.eye or at)).Magnitude
+	local least = if d < 45 then SMALL_FACE elseif d < 90 then 5 else 16 -- a far wall is worth a picture, a far batten is not
 	for _, q in SIDES do
-		if s[q[2]] * s[q[3]] >= SMALL_FACE and math.min(s[q[2]], s[q[3]]) > 0.12 and Real.faces < FACES then
+		if s[q[2]] * s[q[3]] >= least and not (q[1] == "Bottom" and at.Y < 4) and math.min(s[q[2]], s[q[3]]) > 0.12 and Real.faces < FACES then
 			local t = Instance.new("Texture")
 			t.Name = "Real"
 			t.Face = Enum.NormalId[q[1]]
@@ -138,6 +141,7 @@ function Real.take(d) -- true when it was something for us
 end
 local cursor = 1
 function Real.step(eye, budget) -- a little work a frame
+	Real.eye = eye
 	local n = 0
 	while head <= #queue and n < budget do
 		local d = queue[head]
@@ -166,6 +170,11 @@ function Real.start()
 	if phone() then NEAR, FAR, FACES, MESHES = 34, 46, 2200, 350 end
 	workspace.DescendantAdded:Connect(function(d) if d:IsA("BasePart") then table.insert(queue, d) end end)
 	for _, d in workspace:GetDescendants() do if d:IsA("BasePart") then table.insert(queue, d) end end
+	local cam0 = workspace.CurrentCamera
+	local eye = if cam0 then cam0.CFrame.Position else Vector3.zero
+	local how = {}
+	for _, d in queue do how[d] = (d.CFrame.Position - eye).Magnitude - d.Size.Magnitude end
+	table.sort(queue, function(a, b) return how[a] < how[b] end) -- what is close is done first
 	RunService.Heartbeat:Connect(function()
 		local cam = workspace.CurrentCamera
 		if cam then Real.step(cam.CFrame.Position, 12) end
