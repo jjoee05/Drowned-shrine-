@@ -1,12 +1,20 @@
 --!strict
--- Keeps the maker's board (world/Inspect.luau) in the world for client/WandInspect.luau. Owner: away team (shop look). Add "InspectStage" to the server boot list after "Maps".
--- The board is scenery far from every map: it never unloads, costs nothing while nobody looks at it, and holds no game state.
+-- Keeps the close-up stages in the world: the maker's board (world/Inspect.luau, for client/WandInspect.luau), the binding furnace (world/Forge.luau) and the carving
+-- bench (world/Bench.luau) when they exist. Owner: away team. In the server boot list after "Maps".
+-- They are scenery far from every map: they never unload, cost nothing while nobody looks at them, and hold no game state.
+local ServerStorage = game:GetService("ServerStorage")
 local Maps = require("./Maps")
 local InspectStage = {}
+InspectStage.stages = { "Inspect", "Forge", "Bench" }
 function InspectStage.init()
-	local m = Maps.load("Inspect")
-	if m then
-		pcall(function() (m :: any).ModelStreamingMode = Enum.ModelStreamingMode.Persistent end) -- with streaming on, players far away must still get it
+	local store = ServerStorage:FindFirstChild("Maps")
+	for _, name in InspectStage.stages do
+		if store and store:FindFirstChild(name) then
+			local m = Maps.load(name)
+			if m then
+				pcall(function() (m :: any).ModelStreamingMode = Enum.ModelStreamingMode.Persistent end) -- with streaming on, players far away must still get it
+			end
+		end
 	end
 end
 return InspectStage
