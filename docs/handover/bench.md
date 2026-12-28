@@ -1,8 +1,20 @@
 # Handover: the carving bench — branch wandshop-bench (updated 28 Dec 06:00 UTC)
+## 28 Dec 17:20: the lane at dusk (newest; NOT live: all uploads are stopped until Jamie has read Roblox's notice)
+- Jamie, 16:47, with phone screenshots of version 15 (`shots/live/` on the talk branch): "absolutely terrible"; wants dusk, street lamps lighting everything, real objects in the puddles, every surface like a real street.
+- MIRROR: `client/LaneMirror` + `world/lib/lane_road` + `lane_shore_a..c`. Eight puddles are holes in the road; the street, the cart and their lamps are cloned upside down under it on the player's machine. Phone 900 parts and 7 lamps, console 2,600 and 15. No people in it yet. Until it is built a dark bed closes the holes. Test `away_lanemirror`; picture `tools/bench_lane.sh`.
+- HOUR: every day phase in `Shared/Moods` is dusk (17.55 to 17.95).
+- AGE: `world/lib/lane_age` greys and darkens every colour in Street and Shop1 (one call each).
+- WINDOWS: `S.bay` has a room with a real lamp, a shelf and things on it instead of an orange card; `S.GLOW` is calmer; the post lamps are 3.6 bright, 36 far.
+- GRAIN: `art/lib/uv.mjs` no longer wraps a board like a barrel (worst stretch 3.89 before, 1.00 now). Needs new mesh uploads.
+- GONE: the road stones `lane_setts_*` (they looked like floating tiles on the phone).
+- NOT SEEN IN ROBLOX. First thing to look at after the next publish: does the water show the street, and the frame rate on the phone.
+
 ## 28 Dec 16:30: the street, the light, the wand (newest; NOT live yet)
 - STREET: `art/models/lane_rise.mjs`, `world/lib/lane_rise.luau`, one call in `world/Street.luau` (it replaces the two loops of plain box houses). Real road stones, two rows of rooms across the lane, balconies, rain pipes, ivy, houses up the hill, the Stacks on their rock. Nothing collides. 165,000 triangles on top of 488,000.
 - LIGHT: the engine said two things. (1) The sun stood BEHIND the shop all day (direction z +0.31): no front ever had sun. `default.project.json` now sets GeographicLatitude 0 (z -0.40) and `Shared/Moods` moves the hours so that the sun clears the opposite roofs: shop front lit, opposite row in shade with lit windows. (2) The published place reports LightingStyle Soft though the project says Realistic; `Technology = Future` is added as the likely missing half. NOT PROVEN: read the line of `deploy/engine_tests/7_light` after the next publish. If it still says Soft, that is the first thing to solve.
 - `client/LaneLight`: window throws, lamp level by hour, contact shadows, lit air under lamps, sun shafts, dust, reflections on the stones at the true mirror point. Pictures `assets/images/fx_*.png` (first upload with the next publish). A phone gets only shadows and lamps. Test `away_lanelight`. Never seen in Roblox.
+- MERGED 16:40 with live 1695be1 (photo surfaces at run time, the old PM chat's lighting pass and mirror puddles). Its colours are kept; the hours, the latitude and LaneLight are mine. **The old PM chat owns the light (job 9) from here.**
+- JOB 5 (mine with the old PM chat): `docs/drafts/MAKING.md`, waits for Jamie.
 - WAND: `client/Viewmodel` keeps the wand in the right hand by day too (Gran's twig before the first one), with the `_fine` model except on phones.
 - KNOWN: `away_hands` 8 FAILED, the same before this work. Drafts (versionType=Saved) to test lighting were refused by a safety check; do not retry unless Jamie asks for it.
 

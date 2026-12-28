@@ -13,7 +13,7 @@ local UserInputService = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
 local V3, CF = Vector3.new, CFrame.new
 local Contact = { count = 0, people = 0 }
-local SKIP = { Street = true, Inspect = true, Forge = true, Bench = true, CoreBench = true, ActorVisuals = true, LaneLight = true, Flames = true, Contact = true }
+local SKIP = { Street = true, Inspect = true, Forge = true, Bench = true, CoreBench = true, ActorVisuals = true, LaneLight = true, LaneMirror = true, Flames = true, Contact = true }
 local folder, tex = nil, nil
 local small = false
 local maps, walkers = {}, {}

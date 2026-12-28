@@ -20,7 +20,11 @@ export function addUV(g,mat,fine=1){if(g.index)g=g.toNonIndexed();const p=g.attr
  let n=0;for(const tris of parts.values()){n++;const P=tris.flatMap(i=>[at(i),at(i+1),at(i+2)]),[m,d]=axis(P);let e=abs(d[1])<.9?[0,1,0]:[0,0,1];const x=unit(cross(e,d)),y=cross(d,x),ou=(n*.7548777)%1,ov=(n*.5698403)%1;
   const F=[];let flat=0,all=0;for(const i of tris){const a=at(i),b=at(i+1),c=at(i+2),f=cross([0,1,2].map(k=>b[k]-a[k]),[0,1,2].map(k=>c[k]-a[k])),A=hypot(...f)/2,u=unit(f),nd=dot(u,d),nx=dot(u,x),ny=dot(u,y);F.push([nd,nx,ny]);if(abs(nd)<.7){all+=A;if(max(abs(nx),abs(ny))>.985)flat+=A}}
   const long=P.map(q=>dot([q[0]-m[0],q[1]-m[1],q[2]-m[2]],d)),L=max(...bounds(long))-min(...bounds(long)),R=P.reduce((s,q)=>{const w=[q[0]-m[0],q[1]-m[1],q[2]-m[2]];return s+hypot(dot(w,x),dot(w,y))},0)/P.length;
-  const roll=all>0&&flat/all<.45&&L>R*1.6,turns=max(1,round(2*PI*R/t*4)/4),whole=max(1,round(turns)); // unrolled: a whole number of tiles goes round, so the seam does not show
+  // a board is not a barrel (Jamie's photo, 28 Dec: star-shaped grain): only a cross-section about as thick as it is wide is unrolled. Everything else is projected along its own two sides
+  let ca=0,cb=0,cc=0;for(const q of P){const w=[q[0]-m[0],q[1]-m[1],q[2]-m[2]],a=dot(w,x),b=dot(w,y);ca+=a*a;cb+=a*b;cc+=b*b}
+  const mid=(ca+cc)/2,dif=Math.hypot((ca-cc)/2,cb),slim=sqrt(max(0,mid-dif)/max(1e-9,mid+dif)),round_=slim>.6;
+  if(!round_){const an=.5*atan2(2*cb,ca-cc),c=Math.cos(an),s=Math.sin(an),x0=[...x],y0=[...y];for(let k=0;k<3;k++){x[k]=x0[k]*c+y0[k]*s;y[k]=y0[k]*c-x0[k]*s}F.length=0;for(const i of tris){const a=at(i),b=at(i+1),c2=at(i+2),u=unit(cross([0,1,2].map(k=>b[k]-a[k]),[0,1,2].map(k=>c2[k]-a[k])));F.push([dot(u,d),dot(u,x),dot(u,y)])}}
+  const roll=round_&&all>0&&flat/all<.45&&L>R*1.6,turns=max(1,round(2*PI*R/t*4)/4),whole=max(1,round(turns)); // unrolled: a whole number of tiles goes round, so the seam does not show
   tris.forEach((i,j)=>{const[nd,nx,ny]=F[j],Q=[i,i+1,i+2].map(q=>{const a=at(q),w=[a[0]-m[0],a[1]-m[1],a[2]-m[2]];return[dot(w,d),dot(w,x),dot(w,y)]});let out;
    if(abs(nd)>=.7)out=Q.map(q=>[q[1]/t,q[2]/t]);
    else if(roll){const th=Q.map(q=>atan2(q[2],q[1])/(2*PI));for(let k=1;k<3;k++){while(th[k]-th[0]>.5)th[k]--;while(th[0]-th[k]>.5)th[k]++}out=Q.map((q,k)=>[q[0]/t,th[k]*whole])}
