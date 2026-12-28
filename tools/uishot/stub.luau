@@ -466,6 +466,7 @@ function Stub.new(opts)
 	local remotes = {}
 	W.gui = W.inst("GuiService")
 	local gsProxy = W.gui
+	W.gui._p.PreferredTextSize = R.Enum.PreferredTextSize.Medium
 	local modCache = {}
 	local env
 	local modMeta = {}
@@ -526,7 +527,7 @@ function Stub.new(opts)
 		HapticService = { SetMotor = function() end, IsVibrationSupported = function() return false end, IsMotorSupported = function() return false end },
 		ContextActionService = { BindAction = function() end, BindActionAtPriority = function() end, UnbindAction = function() end },
 		TextService = {}, Debris = { AddItem = function(_, i, t) task.delay(t, function() i:Destroy() end) end }, CollectionService = { GetTagged = function() return {} end, GetInstanceAddedSignal = function() return signal(W) end, GetInstanceRemovedSignal = function() return signal(W) end },
-		StarterGui = { SetCore = function() end, SetCoreGuiEnabled = function() end }, SoundService = {}, MarketplaceService = {}, Lighting = {},
+		StarterGui = { SetCore = function() end, SetCoreGuiEnabled = function() end }, SoundService = {}, MarketplaceService = {}, Lighting = W.inst("Lighting"),
 	}
 	W.services = services
 	W.camera = { CFrame = R.CFrame.new(), ViewportSize = V2.new(W.w, W.h), FieldOfView = 70, GetPropertyChangedSignal = function() return signal(W) end, WorldToViewportPoint = function() return R.Vector3.new(W.w / 2, W.h / 2, 10), true end }
@@ -572,7 +573,28 @@ function Stub.new(opts)
 		return { Disconnect = function() handlers[n][table.find(handlers[n], fn) or 0] = nil end }
 	end, send = function(n, ...) table.insert(W.sent, { n, ... }) end }
 	function W.fire(n, ...) for _, fn in handlers[n] or {} do W.spawn(fn, ...) end end
-	W.mods["src/client/Audio"] = { play = function(n) table.insert(W.sounds, n) end, music = function() end }
+	W.mods["src/client/Audio"] = { has = function() return true end, play = function(n)
+		table.insert(W.sounds, n)
+		return { alive = true, stop = function() end, set = function() end }
+	end, music = function() end, voice = function() return { alive = true, stop = function() end, set = function() end } end, duck = function() end, ambience = function() end }
+	local ctl = { context = "play", device = opts.device or "gamepad", pressed = signal(W), released = signal(W), deviceChanged = signal(W), rumble = function() end, down = {} }
+	W.controls = ctl
+	W.move = V2.new(0, 0)
+	W.look = V2.new(0, 0)
+	function ctl.setContext(c) ctl.context = c end
+	function ctl.axis(n) return if n == "Move" then W.move else W.look end
+	function ctl.isDown(a) return ctl.down[a] == true end
+	function ctl.value(a) return if ctl.down[a] then 1 else 0 end
+	function ctl.glyph() return "A" end
+	function W.press(a) -- a tap of an action
+		ctl.down[a] = true
+		ctl.pressed:Fire(a)
+		ctl.down[a] = nil
+		ctl.released:Fire(a, 0.1)
+	end
+	W.mods["src/client/Controls"] = ctl
+	W.mods["src/client/Camera"] = { setUIMode = function(on) W.uiMode = on end, shake = function(a) W.shaken = (W.shaken or 0) + a end, kick = function() end, punchFov = function() end }
+	W.mods["src/client/Hud"] = { show = function(on) W.hud = on end }
 	-- clock ---------------------------------------------------------------------------------------------------
 	function W.step(sec, dt)
 		dt = dt or 1 / 60

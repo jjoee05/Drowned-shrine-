@@ -15,7 +15,7 @@ Carve.TRICKS = {
 	heartwood = { time = 11, knots = 4, wave = 0.8, resp = 1, strain = 0.95, cool = 0.55, walk = true, say = "The knots walk about until you look straight at them." },
 	yew = { time = 11, knots = 2, wave = 1, resp = 0.95, strain = 1.5, cool = 0.32, say = "Yew holds a grudge. Strain fades slowly here." },
 	stormpine = { time = 11.5, knots = 2, wave = 0.95, resp = 1.05, strain = 0.95, cool = 0.5, bolt = 2.3, say = "It spits lightning. Hold on when it hums." },
-	emberwood = { time = 11, knots = 3, wave = 1, resp = 1.05, strain = 1.15, cool = 0.42, surge = 0.45, say = "The lathe surges whenever the embers flare." },
+	emberwood = { time = 11, knots = 3, wave = 1, resp = 1.05, strain = 0.9, cool = 0.5, surge = 0.34, say = "The lathe surges whenever the embers flare." },
 	ghostwood = { time = 12, knots = 2, wave = 1, resp = 1.05, strain = 1.05, cool = 0.45, ghost = true, say = "The line fades as it reaches you. Remember it." },
 } :: { [string]: Trick }
 local function rng(seed: number)

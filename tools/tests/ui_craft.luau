@@ -53,7 +53,7 @@ local function core(id, tier, lv, assist)
 				inp.x, inp.y = if far > 0.16 then -p[1] / far * 0.85 + nx else 0, if far > 0.16 then -p[2] / far * 0.85 + ny else 0
 			end
 			windT = if s.wind > 0 then windT + 1 else 0
-			inp.pinch = windT == (lv == "good" and 16 or 24)
+			inp.pinch = windT == (if lv == "good" then 16 elseif r() < 0.5 then 24 else 0)
 		elseif lv == "mad" then inp.x, inp.y, inp.pinch = math.sin(steps), 1, true end
 		s:step(DT, inp)
 	end

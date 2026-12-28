@@ -33,6 +33,6 @@ function Me.sound(name: string, where: any?, opts: any?)
 end
 function Me.fx(name: string, where: any, params: any?)
 	local f: any = Me.module("FX")
-	if f and f.play then f.play(name, where, params) end
+	if f then f.play(name, where, params) end
 end
 return Me

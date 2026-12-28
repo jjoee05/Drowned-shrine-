@@ -7,6 +7,17 @@ local fs, luau, serde, R = require("@lune/fs"), require("@lune/luau"), require("
 local realClock = os.clock
 local V3, CF = R.Vector3.new, R.CFrame
 local Mock = {}
+-- every source file is read once, up front (file access may not yield inside metamethods)
+local FILES, DIRS = {}, {}
+local function scan(dir)
+	DIRS[dir] = true
+	for _, n in fs.readDir(dir) do
+		local p = dir .. "/" .. n
+		if fs.isDir(p) then scan(p) elseif string.sub(n, -5) == ".luau" then FILES[p] = fs.readFile(p) end
+	end
+end
+scan("src")
+local JSON = {}
 
 function Mock.world(o)
 	local W = { warnings = {}, cues = {}, fxCount = 0, t = 0, opts = o }
@@ -312,7 +323,7 @@ function Mock.world(o)
 	local env
 	local function load(path)
 		if cache[path] then return cache[path].v end
-		if not fs.isFile(path) then error("no file " .. path) end
+		if not FILES[path] then error("no file " .. path) end
 		local dir = string.match(path, "^(.*)/[^/]+$")
 		local e = table.clone(env)
 		e.script = setmetatable({ Name = string.match(path, "([^/]+)%.luau$") }, { __index = function() return nil end })
@@ -323,16 +334,16 @@ function Mock.world(o)
 			for seg in string.gmatch(x, "[^/]+") do
 				if seg == ".." then p = string.match(p, "^(.*)/[^/]+$") elseif seg ~= "." then p ..= "/" .. seg end
 			end
-			return load(fs.isFile(p .. ".luau") and p .. ".luau" or p .. "/init.luau")
+			return load(FILES[p .. ".luau"] and p .. ".luau" or p .. "/init.luau")
 		end
-		local fn = luau.load(fs.readFile(path), { debugName = path, environment = e, optimizationLevel = 1 })
+		local fn = luau.load(FILES[path], { debugName = path, environment = e, optimizationLevel = 1 })
 		cache[path] = { v = fn() }
 		return cache[path].v
 	end
 	local function tree(path)
 		return setmetatable({}, { __index = function(t, k)
-			if k == "_path" then return fs.isFile(path .. ".luau") and path .. ".luau" or fs.isFile(path .. "/init.luau") and path .. "/init.luau" or nil end
-			if k == "FindFirstChild" then return function(_, n) return (fs.isFile(path .. "/" .. n .. ".luau") or fs.isDir(path .. "/" .. n)) and tree(path .. "/" .. n) or nil end end
+			if k == "_path" then return FILES[path .. ".luau"] and path .. ".luau" or FILES[path .. "/init.luau"] and path .. "/init.luau" or nil end
+			if k == "FindFirstChild" then return function(_, n) return (FILES[path .. "/" .. n .. ".luau"] or DIRS[path .. "/" .. n]) and tree(path .. "/" .. n) or nil end end
 			if k == "WaitForChild" then return function(_, n) return tree(path .. "/" .. n) end end
 			return tree(path .. "/" .. k)
 		end })
@@ -378,8 +389,9 @@ function Mock.world(o)
 	local offs = { Area_oak = 1, Area_wood = 2, Area_bridge = 3, Area_glade = 4, Area_church = 5, Area_cliffs = 6, Area_mountain = 7 }
 	local origin = V3((offs[map.Name] or 0) * 2500, 0, if offs[map.Name] then 4000 else 0)
 	W.origin = origin
-	if fs.isFile(file) and not o.fakeMap then
-		local d = serde.decode("json", fs.readFile(file))
+	if JSON[file] == nil then JSON[file] = fs.isFile(file) and serde.decode("json", fs.readFile(file)) or false end
+	if JSON[file] and not o.fakeMap then
+		local d = JSON[file]
 		W.realMap = true
 		for _, m in d.markers do W.markers[m.name] = CF.new(table.unpack(m.cf)) end
 		if not o.noRays then
@@ -538,7 +550,7 @@ function Mock.world(o)
 		local pr = if type(match) == "string" then W.findPrompt(match, W.pos(p)) else match
 		if not pr then return false end
 		local reach = pr.MaxActivationDistance
-		if not W.goTo(p, function() return pr.Parent and pr.Parent.Position end, o2.speed or 14, math.min(reach * 0.6, 5), o2.timeout or 60) then return false end
+		if not o2.stay and not W.goTo(p, function() return pr.Parent and pr.Parent.Position end, o2.speed or 14, math.min(reach * 0.6, 5), o2.timeout or 60) then return false end
 		if pr.HoldDuration > 0 then task.wait(pr.HoldDuration) end
 		if not pr.Parent or not pr.Enabled or not W.alive(p) then return false end
 		if (pr.Parent.Position - W.pos(p)).Magnitude > reach + 6 then return false end
@@ -583,7 +595,11 @@ function Mock.world(o)
 		end
 		return true
 	end
-	function W.bot(p, fn) return task.spawn(function() task.wait(0.3) fn(p) end) end
+	function W.bot(p, fn) return task.spawn(function() 
+		task.wait(0.3)
+		local ok, err = xpcall(fn, function(e) return tostring(e) .. debug.traceback() end, p)
+		if not ok and p.Parent then error(err) end -- a bot that has left may trip over itself
+	end) end
 	function W.leave(p)
 		local i = table.find(W.players, p)
 		if i then table.remove(W.players, i) end

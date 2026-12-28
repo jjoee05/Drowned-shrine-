@@ -16,7 +16,7 @@ local V3, CF, A = Vector3.new, CFrame.new, CFrame.Angles
 local sin, cos, rad, abs, min, max, pi = math.sin, math.cos, math.rad, math.abs, math.min, math.max, math.pi
 local ss, keys, bump, lerp = B.ss, B.keys, B.bump, B.lerp
 local HOT = { cinder = { 1, 0.42, 0.08 }, tempest = { 0.5, 0.82, 1 }, pale = { 0.72, 0.95, 0.8 } }
-local COLD = { cinder = { 0.2, 0.05, 0.03 }, tempest = { 0.08, 0.15, 0.24 }, pale = { 0.3, 0.34, 0.3 } }
+local COLD = { cinder = { 0.2, 0.05, 0.03 }, tempest = { 0.08, 0.15, 0.24 }, pale = { 0.2, 0.2, 0.17 } }
 -- the wing fan (must match art/models/creature_dragon.mjs): rest angles from +X toward +Z, and where they go when folded
 local ARM, FORE = 43.83, -36.63
 local FING = { 7, 33, 59, 86 }
@@ -97,9 +97,10 @@ function ANIM.sleep(q, c)
 	q.n1, q.n2, q.n3 = -19 + e * 0.6, -14, 7
 	q.ny, q.hy, q.hp, q.hr = 128, 150, -2 + e * 0.7, -7
 	q.jaw, q.lid, q.look = 1 + e, 1, 0
-	q.tc, q.tp, q.tw, q.tpw = -19, 1.5 + 0.2, 0.6, 0
+	q.tc, q.tp, q.tw, q.tpw = -25, 1.7, 0.6, 0
 	q.wf = 1
-	q.we = -9 + e * 1.4
+	q.we = -24 + e * 1.4
+	q.ws = 5
 	q.frx, q.frz, q.flx, q.flz = 1.6, -5.2, 1.2, -4
 	q.hrx, q.hrz, q.hlx, q.hlz = 2.6, -2.2, 2.6, -2.4
 	q.gC = 0.18 + 0.14 * e
@@ -203,8 +204,8 @@ end
 -- airborne parts ------------------------------------------------------------------------------------------------
 local function air(q, c)
 	q.tuck = 1
-	q.n1, q.n2, q.n3 = -17, -12, 6
-	q.hp = -4
+	q.n1, q.n2, q.n3 = -9, -9, 1
+	q.hp = -5
 	q.lid = 0.1
 	q.jaw = 4
 	q.tw, q.tf, q.tpw = 3.5, 0, 2
@@ -220,7 +221,7 @@ local function flap(q, w, amp, up)
 	local rising = max(0, -sin(p - pi)) -- 1 in the middle of the up-stroke
 	local falling = max(0, sin(p))
 	q.we = (up or 6) + a * amp
-	q.w2 = -3 + cos(p - 0.75) * amp * 0.42 - rising * 8
+	q.w2 = -2 + cos(p - 0.75) * amp * 0.32 - rising * 6
 	q.w3 = -3 + cos(p - 1.35) * amp * 0.52
 	q.wt = falling * -11 + rising * 9
 	q.ws = falling * -7 + rising * 5
@@ -231,7 +232,7 @@ end
 function ANIM.fly(q, c)
 	air(q, c)
 	local w = c.fl * 2 * pi
-	local p = flap(q, w, 36)
+	local p = flap(q, w, 34, 11)
 	q.y = -cos(p + 1.25) * 1.5
 	q.pitch = 4 + sin(p + 0.4) * 2.5
 	q.chP = -cos(p + 0.6) * 3
@@ -333,9 +334,9 @@ function ANIM.breathe(q, c)
 	q.y += (-1.3 * out + 0.7 * inh) * k
 	q.z += (1.2 * inh - 0.8 * out + sh * 0.05) * k
 	q.chP += 7 * inh + 2 * out
-	q.n1 = lerp(q.n1, 13, inh) - 14 * out + sh * 0.2
-	q.n2 = lerp(q.n2, 12, inh) - 15 * out + sh * 0.25
-	q.n3 = lerp(q.n3, -24, inh) + 6 * out + sh * 0.3
+	q.n1 = lerp(q.n1, 13, inh) - 9 * out + sh * 0.2
+	q.n2 = lerp(q.n2, 12, inh) - 11 * out + sh * 0.25
+	q.n3 = lerp(q.n3, -24, inh) + 3 * out + sh * 0.3
 	q.look = 0
 	local ay, ap = c.aimYaw, c.aimPitch
 	local sweep = sin((t - 1.2) * 2.3) * 5 * out
@@ -378,7 +379,7 @@ function ANIM.bite(q, c)
 	q.jaw = keys({ { 0, 3 }, { 0.35, 14 }, { 0.53, 46, "out" }, { 0.62, 0, "in" }, { 0.95, 2 }, { 1.15, 9 }, { 1.4, 3 } }, t)
 	q.hy += 9 * sin((t - 0.62) * 24) * bump(0.62, 0.66, 0.8, 1.05, t) -- worries at it
 	q.lid = 0.3 * a + 0.6 * bump(0.5, 0.6, 0.66, 0.9, t)
-	q.wf, q.we = 1 - 0.25 * w, 9 * w
+	q.wf, q.we = 1 - 0.18 * w, 15 * w
 	q.gC, q.gN = 0.5 * a + 0.2, 0.3 * a
 	q.tp, q.tw = -2.5 * st, 5 + 5 * st
 end
@@ -497,7 +498,7 @@ function ANIM.climb(q, c)
 	q.hp, q.hr = -4 - snap * 6, over * -13
 	q.jaw = 8 + snap * 30
 	q.lid = 0.2
-	q.wf, q.we = 0.86 + 0.05 * sin(w), 5 + sin(w * 2) * 5
+	q.wf, q.we = 0.9 + 0.05 * sin(w), 13 + sin(w * 2) * 5
 	for i, n in { "fr", "hl", "fl", "hr" } do -- heavy little steps on the spot
 		local f, u = B.step(w / (2 * pi) + i * 0.25, 0.72)
 		q[n .. "y"], q[n .. "z"] = u * 1.7, -f * 1.6
@@ -582,7 +583,7 @@ local function wing(P, side, f, e, e2, e3, tw, sw, bl)
 		local a = rad(FING[i])
 		-- each finger droops/raises around the axis across it (tips trail the stroke, outer ones most)
 		local ax = V3(-sin(a), 0, cos(a))
-		set("Finger" .. i, A(0, -rad(d[i] - dFore), 0) * CFrame.fromAxisAngle(ax, -rad(e3 * o * (0.75 - 0.12 * i)) + rad(f * (i - 2.5) * 0.8)))
+		set("Finger" .. i, A(0, -rad(d[i] - dFore), 0) * CFrame.fromAxisAngle(ax, -rad(e3 * o * (0.62 - 0.06 * i)) + rad(f * (i - 2.5) * 0.8)))
 	end
 	local function hinge(n, ang, b)
 		local a = rad(ang)
@@ -596,13 +597,13 @@ local function wing(P, side, f, e, e2, e3, tw, sw, bl)
 		return math.deg(math.acos(math.clamp(k, -1, 1)))
 	end
 	local bil = -bl * 13 * o
-	hinge("Web1", FING[1], lerp(pleat(1, true) * 0.8 + bil * 0.5, 175, fl))
-	hinge("Web2", FING[2], lerp(pleat(2, true) * 0.8 + bil * 0.5, 172, fl))
+	hinge("Web1", FING[1], lerp(pleat(1, true) * 0.12 + 1, 175, fl))
+	hinge("Web2", FING[2], lerp(pleat(2, true) * 0.12 + 1, 172, fl))
 	local p3, p4 = pleat(3), pleat(4)
 	hinge("Web3a", FING[3], lerp(p3 + bil, 169, fl))
 	hinge("Web3b", FING[4], -lerp(p3 + bil, 3, fl))
 	hinge("Web4a", FING[4], lerp(p4 + bil, 166, fl))
-	hinge("Web4b", FORE + 180, -lerp(p4 * 0.8 + bil, 7, fl))
+	hinge("Web4b", FORE + 180, -lerp(p4 + bil, 7, fl))
 	hinge("Web5", ARM, lerp(p4 * 0.35 + bil * 0.4, 168, ss(0.3, 0.9, f)))
 end
 
@@ -649,6 +650,15 @@ return function(rig, s, t, dt)
 		local yaw = (q.ny * free) / 6 + math.deg(gy) * 0.62 / 6 + walkW * sin(c.ph * 2 * pi - i * 0.5)
 		P["Neck" .. i] = A(rad(pit) + gp * 0.05, rad(yaw) + nl * 0.03, 0)
 	end
+	if bank < 0.5 then -- never push the chin or the tail through the ground
+		for _ = 1, 3 do
+			local y = B.fk(rig, P, "Head").Position.Y
+			if y > 2.5 then break end
+			local a = (2.5 - y) / 17
+			P.Neck1 *= A(a * 0.5, 0, 0)
+			P.Neck3 *= A(a * 0.7, 0, 0)
+		end
+	end
 	local hw = rad(q.hy) * free + gy
 	local hpit = rad(q.hp) * (1 - 0.6 * lw) + gp
 	B.setRot(rig, P, "Head", A(0, hw, 0) * A(hpit, 0, 0) * A(0, 0, rad(q.hr) - turn * 0.1))
@@ -681,6 +691,17 @@ return function(rig, s, t, dt)
 		local yaw = rad(cu + q.tw * (0.35 + 0.65 * k) * sin(ph - i * 0.62)) - tl * (0.05 + 0.05 * k)
 		local pit = rad(q.tp + q.tpw * sin(ph * (bank > 0.5 and 1 or 2) - i * 0.6)) + tv * 0.004 * bank
 		P["Tail" .. i] = A(pit, yaw, 0)
+	end
+	if bank < 0.5 then
+		for i = 1, 7 do -- lay the tail along the floor joint by joint
+			local floor = 2.6 - i * 0.24
+			local y = B.fk(rig, P, "Tail" .. (i + 1)).Position.Y
+			if y < floor then
+				local a = math.asin(math.clamp((floor - y) / 4, 0, 0.9))
+				P["Tail" .. i] = A(-a, 0, 0) * P["Tail" .. i]
+				P["Tail" .. (i + 1)] = A(a * 0.95, 0, 0) * P["Tail" .. (i + 1)]
+			end
+		end
 	end
 	-- legs
 	local tuck, reach = q.tuck, q.reach

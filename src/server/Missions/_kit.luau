@@ -6,7 +6,7 @@
 -- M: ctx data players() up() count() root(p) pos(p) feet(p) isUp(p) nearest(v, onlyUp) → player, dist  speed(p) noise(p) look(p) → dir, fov  aliveTime
 --   marker(name) markers(prefix) has(name) ground(v) group(name) show(name, on) prompt(where, opts, fn) solid(cf,size) actor(model, cf, attrs, size, name) enemy = Combat.enemy
 --   on(kind, fn(player, payload)) every(dt, fn) spawn(fn) wait(s) waitFor(fn, timeout) goal(step, fallback) bars(list) toast(text, tone) say(speaker, text, o) choice(player, tbl, o)
---   fx sound cue(kind,data) cueTo(player,kind,data) hold(p, on, cf) push(p, v, t) hurt(p, n, from, o) warp(p, cf) give(mat, n, p) rand(a,b) int(a,b) pick(list) flag(k, v)
+--   fx sound cue(kind,data) keep(kind,data) cueTo(player,kind,data) ally(who, how) prize = result that finish() falls back on, home(seconds) hold(p, on, cf) push(p, v, t) hurt(p, n, from, o) warp(p, cf) give(mat, n, p) rand(a,b) int(a,b) pick(list) flag(k, v)
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Net = require(Shared.Net)
 local Prompt = require(Shared.Prompt)
@@ -59,7 +59,7 @@ local function hook()
 end
 
 function Kit.new(ctx, id)
-	local self = setmetatable({ ctx = ctx, id = id, data = {}, flags = ctx.flags or {}, _conns = {}, _threads = {}, _things = {}, _on = {}, _casts = {}, _sense = {}, _held = {}, t0 = os.clock(), _warned = {}, Combat = Combat, Actor = Actor }, M)
+	local self = setmetatable({ ctx = ctx, id = id, data = {}, flags = ctx.flags or {}, _conns = {}, _threads = {}, _things = {}, _on = {}, _casts = {}, _sense = {}, _held = {}, t0 = os.clock(), _warned = {}, _kept = {}, _seen = {}, Combat = Combat, Actor = Actor }, M)
 	self.folder = Instance.new("Folder")
 	self.folder.Name = "Mission_" .. id
 	self.folder.Parent = workspace
@@ -303,7 +303,7 @@ function M:onCast(fn) table.insert(self._casts, fn) end
 function M:line(key, vars) return Lines.get(self.id .. "." .. key, vars, self.ctx.rng) end
 function M:goal(step, vars) -- objective ribbon: the writer's line for this step, or ours
 	self.goalKey = step
-	pcall(self.ctx.setObjective, Lines.goal(self.id, step, vars))
+	pcall(self.ctx.setObjective, Lines.goal(self.id, step, vars), step)
 end
 function M:bars(list) pcall(self.ctx.setBars, list or {}) end
 function M:toast(key, tone, vars)
@@ -314,9 +314,11 @@ function M:say(speaker, key, o)
 	o = o or {}
 	local text = if o.raw then key else self:line(key, o.vars)
 	if text == "" then return end
-	Net.all("Dialogue", { speaker = speaker, text = text, mood = o.mood, actor = o.actor, auto = o.auto or math.clamp(#text * 0.055, 2.2, 6.5) })
+	local auto = o.auto or math.clamp(#text * 0.055, 2.2, 6.5)
+	if self.ctx.say then task.spawn(pcall, self.ctx.say, speaker, text, { actor = o.actor, mood = o.mood, auto = auto })
+	else Net.all("Dialogue", { speaker = speaker, text = text, mood = o.mood, actor = o.actor, auto = auto, key = "m" .. os.clock() }) end
 	if o.actor and o.anim ~= false then Actor.anim(o.actor, o.anim or "talk") end
-	if o.wait then task.wait((o.auto or math.clamp(#text * 0.055, 2.2, 6.5)) * o.wait) end
+	if o.wait then task.wait(auto * o.wait) end
 end
 -- asks a question; always comes back (default after `timeout`, or when the night ends)
 function M:choice(player, tbl, o)
@@ -339,6 +341,30 @@ end
 function M:fx(name, cf, params) pcall(self.ctx.fx, name, cf, params) end
 function M:sound(name, pos, params) pcall(self.ctx.sound, name, pos, params) end
 function M:cue(kind, data) for _, p in self.ctx.players() do Net.fire(p, "MissionCue", kind, data or {}) end end
+-- like cue, but remembered: somebody who joins (or respawns) halfway gets it too. keep(kind, nil) forgets it
+function M:keep(kind, data)
+	for i, k in self._kept do if k[1] == kind then table.remove(self._kept, i) break end end
+	if data then
+		table.insert(self._kept, { kind, data })
+		self:cue(kind, data)
+	end
+end
+function M:_newcomers()
+	for _, p in self.ctx.players() do
+		local c = p.Character
+		if c and self._seen[p] ~= c and self:root(p) then
+			local late = self._ready
+			self._seen[p] = c
+			if late then
+				self:cueTo(p, "begin", { id = self.id, late = true, area = self.ctx.map and self.ctx.map.Name })
+				self:cueTo(p, "combat", { on = Combat.active })
+				for _, k in self._kept do self:cueTo(p, k[1], k[2]) end
+				if self._held[p] then self:hold(p, false) end
+			end
+		end
+	end
+	self._ready = true
+end
 function M:cueTo(p, kind, data) if p.Parent then Net.fire(p, "MissionCue", kind, data or {}) end end
 -- ── doing things to them ──
 function M:hold(p, on, cf)
@@ -362,7 +388,10 @@ function M:warp(p, cf)
 		self:cueTo(p, "warp", { look = cf.LookVector })
 	end
 end
-function M:give(mat, n, p) pcall(self.ctx.give, mat, n or 1, p) end
+function M:give(mat, n, p) -- into p's bag (four slots); false when it is full
+	local ok, r = pcall(self.ctx.give, mat, n or 1, p)
+	return ok and r ~= false
+end
 -- ── dice, memory ──
 function M:rand(a, b)
 	local r = self.ctx.rng
@@ -384,9 +413,26 @@ function M:flag(k, v)
 	self.newFlags = self.newFlags or {}
 	self.newFlags[k] = v
 end
-function M:award(p, title)
+-- how a creature will remember us; the finale reads flags.allies
+function M:ally(who, how)
+	local a = table.clone(self.flags.allies or {})
+	a[who] = how
+	self:flag("allies", a)
+end
+function M:award(p, title, text)
 	self.awards = self.awards or {}
-	table.insert(self.awards, { player = p.Name, name = p.Name, userId = p.UserId, award = title, title = title })
+	table.insert(self.awards, { player = p, name = p.Name, title = title, text = text })
+end
+-- the job is done: point at the lantern, let people pick up what they want, then return
+function M:home(seconds)
+	self:goal("leave")
+	local exit, t = self:marker("Exit").Position, 0
+	while t < (seconds or 40) do
+		t += task.wait(0.25)
+		local far = 0
+		for _, p in self:up() do if ((self:pos(p) - exit) * FLAT).Magnitude > 16 then far += 1 end end
+		if far == 0 and t > 1 then return end
+	end
 end
 function M:clean()
 	self.over = true
@@ -418,7 +464,9 @@ function Kit.mission(def)
 		current = m
 		mod.live = m
 		Combat.setActive(def.combat ~= false, ctx.players)
-		m:cue("begin", { id = def.id })
+		m:cue("begin", { id = def.id, area = ctx.map and ctx.map.Name })
+		m:_newcomers()
+		m:every(0.5, function() m:_newcomers() end)
 		m:every(0.1, function(dt) m:_sample(dt) end)
 		local result, why
 		local th = task.spawn(function()
@@ -442,7 +490,8 @@ function Kit.mission(def)
 		if not result then
 			m.over = true
 			if coroutine.status(th) == "suspended" then pcall(task.cancel, th) end
-			local ok, r = pcall(def.finish, m, why)
+			local ok, r = true, m.prize
+			if not r then ok, r = pcall(def.finish or function() return nil end, m, why) end
 			if not ok then warn(`[Mission {def.id}] finish: {r}`) end
 			result = ok and type(r) == "table" and r or { success = false }
 		end

@@ -64,9 +64,12 @@ const headSc=merge(shingle(SK.S,.004,.98,22,20,{lift:.15,len:1.7,R,mask:skM}));
 // lip plates along the upper jaw
 const lips=[];for(const s of[0,1])for(let i=0;i<12;i++){const t=lerp(.05,.66,i/11),u=s?.515:.985;const p=SK.S(u,t,0),q=SK.S(u,min(1,t+.03),0).sub(p).normalize();const g=new T.BoxGeometry(.16,.42,.6);const o=new T.Object3D();o.position.copy(p);o.lookAt(p.clone().add(q));o.updateMatrix();lips.push(solid(g.clone().applyMatrix4(o.matrix)))}
 // brow shelves + cheek plates that make the scowl
-const brow=[1,-1].map(s=>horn([[s*.8,hy+.85,hz-5],[s*1.5,hy+1.22,hz-3.8],[s*2.12,hy+1.28,hz-2.6],[s*2.4,hy+1.55,hz-1.2]],.5,{seg:8,rs:7}));
+const brow=[1,-1].map(s=>horn([[s*.62,hy+.3,hz-5.3],[s*.95,hy+.92,hz-4.7],[s*1.5,hy+1.22,hz-3.8],[s*2.12,hy+1.28,hz-2.6],[s*2.4,hy+1.55,hz-1.2]],.5,{seg:8,rs:7}));
 const rim=[1,-1].flatMap(s=>Array.from({length:9},(_,i)=>{const a=lerp(-2.9,.35,i/8),c=[s*(eyeAt[0]+.33),eyeAt[1]+sin(a)*.5,eyeAt[2]-cos(a)*.52];return solid(put(new T.BoxGeometry(.2,.2,.3),...c,a+PI/2,0,0))}));
-m.piece('skull','Head',merge(...rim.map(g=>K.shade(g,()=>.75)),K.shade(skull,(x,y,z)=>.62*(1-.6*g3(abs(x),y,z,1.75,.75,-2.95,.6))*(1-.95*K.gauss(abs(x),y,z,...nos,.24))),headSc,...lips,...brow.map(g=>K.shade(g,()=>.9))),{color:'#3a3a41',slot:'scales2',mat:'Slate',shape:'Ball'});
+// muzzle: rostral shield plates and flared nostrils
+const rost=[];{const sh=(w,h)=>[[-w,.3*h],[0,h],[w,.3*h],[w*.72,-.6*h],[0,-h],[-w*.72,-.6*h]];rost.push(solid(put(K.extrude(sh(.5,.62),.12,.09),0,hy-.62,hz-8.93,-.12)));for(const s of[1,-1]){rost.push(solid(put(K.extrude(sh(.4,.52),.1,.08),s*.62,hy-.66,hz-8.62,-.1,-s*.8)));
+ rost.push(K.shade(solid(put(ball(.2,.15,.26,8,6),s*.6,hy-.02,hz-8.72,.5,-s*.5)),()=>.04));rost.push(horn([[s*.36,hy-.16,hz-8.85],[s*.42,hy+.18,hz-8.92],[s*.72,hy+.27,hz-8.72],[s*.92,hy+.08,hz-8.3],[s*.98,hy-.1,hz-7.9]],.15,{seg:8,rs:6}))}}
+m.piece('skull','Head',merge(...rost,...rim.map(g=>K.shade(g,()=>.75)),K.shade(skull,(x,y,z)=>.62*(1-.6*g3(abs(x),y,z,1.75,.75,-2.95,.6))*(1-.95*K.gauss(abs(x),y,z,...nos,.24))),headSc,...lips,...brow.map(g=>K.shade(g,()=>.9))),{color:'#3a3a41',slot:'scales2',mat:'Slate',shape:'Ball'});
 // jaw
 m.bone('Jaw','Head',[0,hy-.75,hz-.4]);
 const JP=[],JF=[];const J=(z,y,w,a,b)=>{JP.push([0,hy+y,hz+z]);JF.push({w,a,b,e:2.5})};
@@ -80,7 +83,7 @@ const up=[],lo=[];for(const s of[1,-1]){for(const[z,x,l]of[[-8.35,.45,1.0],[-7.7
  for(const[z,x,l]of[[-8.05,.42,1.05],[-7.4,.74,1.25],[-6.8,.8,.6],[-6.15,.82,.85],[-5.5,.84,.55],[-4.85,.88,.7],[-4.2,.98,.5],[-3.6,1.08,.45]])lo.push(tooth(x,hy-1.02,hz+z,-l*R.r(.88,1.1),s,.1,-.22))}
 m.piece('teeth_up','Head',merge(...up),{color:'#e8dcc0',slot:'teeth',mat:'SmoothPlastic',shape:'Block',shadow:false});
 m.piece('teeth_low','Jaw',merge(...lo),{color:'#e8dcc0',slot:'teeth',mat:'SmoothPlastic',shape:'Block',shadow:false});
-const pal=sweep([[0,hy-.62,hz-8.2],[0,hy-.55,hz-6],[0,hy-.55,hz-3.5],[0,hy-.6,hz-.6]],[{w:.6,a:.1,b:.12},{w:.9,a:.1,b:.12},{w:1.2,a:.1,b:.16},{w:1.4,a:.1,b:.3}]);
+const pal=sweep([[0,hy-.84,hz-8.3],[0,hy-.76,hz-6],[0,hy-.7,hz-3.5],[0,hy-.98,hz-.6]],[{w:.6,a:.1,b:.12},{w:.9,a:.1,b:.12},{w:1.2,a:.1,b:.16},{w:1.4,a:.1,b:.3}]);
 const gum=sweep([[0,hy-.86,hz-8],[0,hy-.82,hz-6],[0,hy-.8,hz-3.5],[0,hy-.62,hz-.7]],[{w:.55,a:.1,b:.1},{w:.72,a:.1,b:.1},{w:.98,a:.12,b:.1},{w:1.3,a:.3,b:.1}]);
 const tong=sweep([[0,hy-.55,hz-7.3],[0,hy-.62,hz-6.3],[0,hy-.55,hz-4.6],[0,hy-.6,hz-2]],[{w:.12,a:.07,b:.07},{w:.42,a:.14,b:.1},{w:.55,a:.2,b:.12},{w:.6,a:.2,b:.2}]);
 m.piece('palate','Head',pal.mesh(0,1,12,8),{color:'#4a1c1c',slot:'mouth',shape:'Block',shadow:false});
@@ -90,7 +93,7 @@ for(const[s,n]of[[1,'R'],[-1,'L']]){const e=[s*eyeAt[0],eyeAt[1],eyeAt[2]];m.bon
  m.piece('eye_'+n.toLowerCase(),'Eye'+n,put(ball(.43,.43,.43,12,9),...e),{color:'#ff9a2e',slot:'eye',mat:'SmoothPlastic',refl:.08,shadow:false});
  m.piece('pupil_'+n.toLowerCase(),'Eye'+n,put(ball(.09,.34,.085,6,6),e[0]+s*.35,e[1]+.01,e[2]-.16),{color:'#120a08',slot:'pupil',shadow:false});
  // upper lid = part of a sphere shell, hinged at the eye; rest = half open under the brow
- const lid=K.surf((u,v)=>{const a=lerp(-1.75,1.75,u),b=lerp(.12,2.7,v),r=.49;return[e[0]+s*r*cos(a)*cos(b),e[1]+r*sin(b),e[2]-r*sin(a)*cos(b)]},10,4);
+ const lid=K.surf((u,v)=>{const a=lerp(-1.75,1.75,u),b=lerp(.12,3.35,v),r=.49;return[e[0]+s*r*cos(a)*cos(b),e[1]+r*sin(b),e[2]-r*sin(a)*cos(b)]},10,4);
  m.piece('lid_'+n.toLowerCase(),'Lid'+n,both(lid),{color:'#4a474c',slot:'scales2',mat:'Slate',shadow:false,tint:1.25})}
 // ---- horns per kind
 const pair=f=>[f(1),mirror(f(1))];
@@ -139,12 +142,12 @@ function wing(side,s){const X=g=>s>0?g:mirror(g),x=v=>[v[0]*s,v[1],v[2]],lo=side
  const mid=(i)=>(fang[i]+fang[i+1])/2;
  mem('web1','Finger1',W(fang[0],fang[1],flen[0],flen[1]*.97,{seed:1,sc:.17}));mem('web2','Finger2',W(fang[1],fang[2],flen[1]*.97,flen[2]*.97,{seed:2,sc:.18}));
  const c3=mid(2),c4=(fang[3]+fore)/2,r3=17.2,r4=17;
- mem('web3a','Finger3',W(fang[2],c3,flen[2]*.97,r3,{seed:3,lead:1,sc:0,cup:.4}));mem('web3b','Finger4',W(fang[3],c3,flen[3]*.97,r3,{seed:4,lead:1,sc:0,cup:.4}));
- mem('web4a','Finger4',W(fang[3],c4,flen[3]*.97,r4,{seed:5,lead:1,sc:0,cup:.4}));
+ mem('web3a','Finger3',W(fang[2],c3+.03,flen[2]*.97,r3,{seed:3,lead:1,sc:0,cup:.4}));mem('web3b','Finger4',W(fang[3],c3-.03,flen[3]*.97,r3,{seed:4,lead:1,sc:0,cup:.4}));
+ mem('web4a','Finger4',W(fang[3],c4+.07,flen[3]*.97,r4,{seed:5,lead:1,sc:0,cup:.4}));
  // web4b on the forearm: quad wrist, elbow, trailing point, crease end
- const cr=pt(c4,r4,-.64),tr=[8.2,WY-.5,10.6];const quad=(a,b,c,d,seed,edge)=>{const n=6;const g=K.surf((u,v)=>{const p=i=>lerp(lerp(a[i],b[i],u),lerp(d[i],c[i],u),v);const e=4*u*(1-u);return[p(0),p(1)-.35*e*v,p(2)-(edge*e*v*v)]},n,n);return veil(g,(x,z)=>[cl((x-min(a[0],b[0],c[0],d[0]))/12),cl((z+6)/18)],seed)};
- mem('web4b','Fore',quad(pt(c4,.5,-.05),[elb[0]+.2,WY-.05,elb[2]-.1],tr,cr,6,1.4));
- mem('web5','Arm',quad([elb[0],WY-.08,elb[2]],[sho[0]-.6,WY-.4,sho[2]+.6],[2.9,WY-1.6,9.5],tr,7,1.6))}
+ const cr=pt(c4-.05,r4+.2,-.7),tr=[8.2,WY-.5,10.6];const quad=(a,b,c,d,seed,edge)=>{const n=6;const g=K.surf((u,v)=>{const p=i=>lerp(lerp(a[i],b[i],u),lerp(d[i],c[i],u),v);const e=4*u*(1-u);return[p(0),p(1)-.35*e*v,p(2)-(edge*e*v*v)]},n,n);return veil(g,(x,z)=>[cl((x-min(a[0],b[0],c[0],d[0]))/12),cl((z+6)/18)],seed)};
+ mem('web4b','Fore',quad(pt(c4-.05,.5,-.1),[elb[0]+.2,WY-.05,elb[2]-.1],tr,cr,6,1.4));
+ mem('web5','Arm',quad([elb[0]+.5,WY-.2,elb[2]-.3],[sho[0]-.6,WY-.4,sho[2]+.6],[2.9,WY-1.6,9.5],[tr[0]+1.3,tr[1]-.25,tr[2]-.6],7,1.6))}
 wing('R',1);wing('L',-1);
 // ------------------------------------------------------------ inner fire, mounts
 const strip=(i0,i1,n,w)=>{const g=[];for(let j=0;j<n;j++){const i=lerp(i0,i1,(j+.5)/n);for(const s of[-1,1]){const p=S(.75+s*.128,tz(i),.16),q=S(.75+s*.155,tz(i+.35*(i1-i0)/n),.2),r=S(.75+s*.14,tz(i+.8*(i1-i0)/n),.16);g.push(solid(limb([p,q,r],t=>w*sin(PI*cl(t,.04,.96)),4,4)))}}return merge(...g)};
@@ -153,10 +156,10 @@ m.piece('glow_neck','Neck3',merge(strip(3.05,4.1,4,.24)),{color:'#40140a',slot:'
 m.piece('glow_chest','Chest',merge(strip(6.1,8.3,6,.3)),{color:'#40140a',slot:'glow_chest',mat:'Neon',shadow:false,shape:'Block'});
 m.bone('Mouth','Head',[0,hy-.8,hz-9]).bone('Throat','Neck6',[0,23.6,-24.5]).bone('Back','Chest',[0,17.6,-1.5]).bone('BackRear','Hips',[0,16.6,7]);
 // ------------------------------------------------------------ the old wound: a slab of mismatched plate grown over a broken ballista bolt, right breast
-{const u=.93,t=tz(6.75);const c=S(u,t,.2),n=S(u,t,1.2).sub(S(u,t,.2)).normalize();m.bone('Wound','Chest',c.toArray());const ts=.42/N;
- const pl=[];for(const[du,dt,w,l]of[[-.045,-.9,.05,2],[.03,-.75,.045,2],[-.01,.1,.055,2.1],[.055,.3,.04,1.7],[-.06,.45,.042,1.7]]){const g=K.surf((a,b)=>{const q=(a*2-1),e=sqrt1(1-q*q*.8);return S(u+du+q*w,t+ts*(dt+l*b*e-.2),lerp(.25,.95,b)*(1-.45*q*q)+.12).toArray()},6,4);pl.push(K.shade(fixW(g),(x,y,z)=>1))}
+{const u=.955,t=tz(6.12);const c=S(u,t,.2),n=S(u,t,1.2).sub(S(u,t,.2)).normalize();m.bone('Wound','Chest',c.toArray());const ts=.42/N;
+ const pl=[];for(const[du,dt,w,l]of[[-.045,-.9,.05,2],[.03,-.75,.045,2],[-.01,.1,.055,2.1],[.055,.3,.04,1.7],[-.06,.45,.042,1.7]]){const g=K.surf((a,b)=>{const q=(a*2-1),e=sqrt1(1-q*q*.8);return S(u+du+q*w,t+ts*(dt+l*b*e-.2),lerp(.25,.95,b)*(1-.45*q*q)*(b>.95?.5:1)+.12).toArray()},6,4);const cc=g.attributes.position,co=new Float32Array(cc.count*3),kk=R.r(.8,1);for(let i=0;i<cc.count;i++){const v=[.3,.62,.85,1,.6][i/7|0]*kk*(i%2?1:.9);co[i*3]=co[i*3+1]=co[i*3+2]=v}g.setAttribute('color',new T.BufferAttribute(co,3));pl.push(K.flat(fixW(g)))}
  const bolt=[solid(limb([c.clone().addScaledVector(n,-.3),c.clone().addScaledVector(n,1.2),c.clone().addScaledVector(n,2.5).add(V(.1,.35,.2))],t=>.2*(t>.97?.4:1),6,7))];
- m.piece('wound_plate','Wound',merge(...pl,...bolt.map(g=>K.shade(g,()=>.75))),{color:'#7d6a4e',slot:'plate',mat:'CorrodedMetal',group:'wound:plate',shape:'Block'});
+ m.piece('wound_plate','Wound',merge(...pl,...bolt.map(g=>K.shade(g,()=>.75))),{color:'#8a5a3c',slot:'plate',mat:'Slate',group:'wound:plate',shape:'Block'});
  const cr=[[[-.075,-.9],[-.03,-.35],[-.045,.1],[.0,.55],[.03,1.2],[.07,1.7]],[[-.03,-.35],[.03,-.2],[.06,-.7]],[[0,.55],[-.05,.8],[-.07,1.4]]].map((l,i)=>crack(S,l.map(([a,b])=>[u+a,t+ts*b]),i?.2:.42,.5));
  m.piece('wound_open','Wound',merge(...cr),{color:'#ffb45e',slot:'wound',mat:'Neon',group:'wound:open',shadow:false,shape:'Block'})}
 function sqrt1(x){return Math.sqrt(max(0,x))}

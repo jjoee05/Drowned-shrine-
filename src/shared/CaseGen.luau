@@ -39,6 +39,10 @@ local function randomLook(rng, person, hints)
 	}
 	return { groups = groups, colors = {}, scale = 1 }
 end
+-- somebody who is only walking past
+function CaseGen.look(rng)
+	return randomLook(rng, { kind = pick(rng, { "f", "m", "n" }), age = int(rng, 18, 75) }, {})
+end
 -- can this slip be judged at this shop stage?
 local function slipOk(slip, stage) return stage >= 2 or not string.match(slip.against or "", "^papers") end
 -- does the cover have a question whose slip can be used?
@@ -138,6 +142,9 @@ function CaseGen.new(rng, chapter: number, day: number, stage: number, storyId: 
 		want = want, budget = Balance.budget(stage, want.budgetMul, num(rng)), vars = person.vars, look = randomLook(rng, person, cover.look or {}),
 		papers = person.papers, honestPapers = table.clone(person.papers), questions = {}, clues = {}, tells = {}, sign = nil :: string?,
 	}
+	-- the Hushed do not look at the price; neither do a few honest eccentrics, so money alone proves nothing
+	if (if guilty then num(rng) < 0.7 else num(rng) < 0.14) then case.budget = math.floor(case.budget * 1.4 + 0.5) end
+	case.takenMul = if guilty then 3 elseif num(rng) < 0.1 then 2.4 else 0.9
 	case.wantLine = fill(pick(rng, want.lines), person.vars)
 	case.greeting = fill(pick(rng, cover.greeting), person.vars)
 	-- clues --------------------------------------------------------------------------------------------------

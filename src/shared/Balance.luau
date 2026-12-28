@@ -45,14 +45,12 @@ function Balance.customers(stage: number, extra: number?): number return Balance
 function Balance.budget(stage: number, mul: number?, roll: number): number
 	return math.max(4, math.floor(Balance.stage[stage].budget * (mul or 1) * (0.85 + 0.45 * roll) + 0.5))
 end
--- opening offer and the shop's asking price. m = match 0..1, offerUp = sum of "offer" upgrades
-function Balance.offer(wand, m: number, budget: number, rep: number, offerUp: number?, hushed: boolean?): (number, number)
+-- opening offer and the shop's asking price. m = match 0..1, offerUp = sum of "offer" upgrades, takenMul = what a core taken by force is worth to them
+function Balance.offer(wand, m: number, budget: number, rep: number, offerUp: number?, takenMul: number?): (number, number)
 	local worth = WandMath.price(wand, rep) * (0.45 + 0.6 * m)
 	worth = math.min(worth, budget * 1.35) * (1 + (offerUp or 0))
-	if hushed then
-		local core = Items.materials[wand.core]
-		worth *= if core and core.taken then 3 else 1.35 -- they do not look at the price
-	end
+	local core = Items.materials[wand.core]
+	if core and core.taken then worth *= takenMul or 1 end
 	local ask = math.max(2, math.floor(worth * 1.12 + 0.5))
 	return math.max(1, math.floor(worth * 0.78 + 0.5)), ask
 end

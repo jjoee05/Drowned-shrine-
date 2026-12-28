@@ -45,7 +45,7 @@ function Economy.collect(): any
 	return { day = D.day, dayDone = Economy.dayDone, stage = D.stage, coins = D.coins, rep = D.rep, materials = D.materials, wands = D.wands, upgrades = D.upgrades, records = D.records, order = D.order, flags = D.flags, serial = Economy.serial }
 end
 function Economy.newDay()
-	Economy.day = { takings = 0, costs = 0, bounty = 0, sold = 0, refused = 0, caught = 0, missed = 0, accused = 0, exploded = 0, customers = 0, hushed = 0, happySum = 0, happyN = 0, best = nil, happiest = nil, stats = {}, recaps = {}, down = 0, core = nil }
+	Economy.day = { takings = 0, costs = 0, bounty = 0, sold = 0, refused = 0, caught = 0, missed = 0, accused = 0, exploded = 0, customers = 0, hushed = 0, happySum = 0, happyN = 0, best = nil, happiest = nil, stats = {}, recaps = {}, truths = {}, down = 0, core = nil }
 	Economy.bought = {}
 	Economy.forgave = false
 end
@@ -77,6 +77,7 @@ function Economy.stat(p: any, key: string, n: number, how: string?)
 		s = {}
 		Economy.day.stats[name] = s
 	end
+	n = math.floor(n * 10 + 0.5) / 10
 	if how == "max" then s[key] = math.max(s[key] or 0, n) else s[key] = (s[key] or 0) + n end
 end
 -- ── materials ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -143,7 +144,9 @@ function Economy.removeWand(id: string): any
 	showStock()
 	return w
 end
-function Economy.record(r: any)
+-- truth ("hushed"|"honest") stays on the server until the certificate is signed
+function Economy.record(r: any, truth: string?)
+	if truth then table.insert(Economy.day.truths, { r, truth }) end
 	table.insert(D.records, 1, r)
 	while #D.records > 40 do table.remove(D.records) end
 	State.patch({ records = D.records })
@@ -249,9 +252,8 @@ function Economy.certificate(first: boolean?): any
 		signature = if over then "M. Brack, Constable" else Certificate.signature or "Vesper Hollow", hand = if over then "round" else "hook", players = names, recaps = L.recaps, first = first == true,
 	}
 	-- the day is over: the records may tell the truth now
-	for _, r in D.records do
-		if r.day == D.day and r._truth then r.truth, r._truth = r._truth, nil end
-	end
+	for _, t in L.truths do t[1].truth = t[2] end
+	L.truths = {}
 	State.patch({ records = D.records, flags = flags })
 	Economy.coins(pay, "pay")
 	Net.all("Certificate", cert)

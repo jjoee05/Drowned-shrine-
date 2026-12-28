@@ -48,6 +48,7 @@ Theme.F = {
 	type = fam("SpecialElite"), news = fam("GrenzeGotisch", Enum.FontWeight.Bold), print = fam("AccanthisADFStd"), hollow = fam("Fondamento", nil, Enum.FontStyle.Italic),
 }
 local F = Theme.F
+Theme.textScale = 1 -- "text size" from the settings: every `scaled` text may grow that much if its box has room
 Theme.S = { small = 28, body = 31, big = 38, head = 54, title = 84 }
 
 -- ── plumbing ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -154,44 +155,33 @@ local function texture(parent, name, trans, tile, color, corner)
 	return t
 end
 
--- ── sound: a UI name → the first region that exists in Shared/gen/Sounds ─────────────────────────────────────
+-- ── sound: a UI verb → a region or variant of Shared/gen/Sounds (names agreed with the writer) ─────────────────
 local wants = {
-	hover = { "ui_hover", "ui_tick", "tick" }, press = { "ui_press", "ui_click", "click", "wood_tap" }, back = { "ui_back", "ui_close", "paper_down", "paper" },
-	open = { "ui_open", "paper_open", "paper", "page" }, close = { "ui_close", "paper_close", "paper_down", "paper" }, page = { "page", "page_turn", "paper", "ui_open" },
-	paper = { "paper", "paper_slide", "page" }, coin = { "coin", "coins" }, coins = { "coins", "coin" }, stamp = { "stamp", "wax_stamp", "wax", "thump" }, quill = { "quill", "scratch", "write" },
-	wood = { "wood_tap", "wood_knock", "knock", "chop" }, bell = { "bell", "bell_counter", "counter_bell" }, bad = { "ui_bad", "error", "fail", "bad" }, good = { "ui_good", "success", "good", "chime" },
-	shave = { "carve", "shave", "scrape", "saw" }, crack = { "crack", "wood_crack" }, knot = { "knot", "wood_knock", "knock" }, whoosh = { "whoosh", "swish" }, spark = { "spark", "sparkle", "zap" },
-	thump = { "thump", "stamp", "thud" }, boom = { "explode", "boom", "explosion" }, chime = { "chime", "sparkle", "good" }, heart = { "heartbeat", "thump" }, tick = { "tick", "clock_tick", "ui_hover" },
-	seal = { "wax", "stamp", "thump" }, glass = { "glass", "clink", "lens" }, perfect = { "perfect", "chime", "ui_good" }, combo = { "combo", "chime", "ui_tick" }, growl = { "growl", "creature", "thump" },
-	reveal = { "reveal", "fanfare", "levelup", "chime" }, tear = { "tear", "paper_tear", "paper" }, hum = { "hum", "magic_hum", "sparkle" },
+	hover = { "ui_move", 0.45 }, press = { "ui_click", 0.8 }, back = { "ui_back" }, open = { "ui_open" }, close = { "ui_close" }, page = { "paper", 1, 0.92 }, paper = { "paper", 0.8, 1.08 }, coin = { "coin" }, coins = { "coins" },
+	stamp = { "ui_stamp" }, quill = { "quill", 0.6 }, wood = { "box_close", 0.7 }, drawer = { "drawer", 0.8 }, bell = { "bell_counter" }, bad = { "ui_error", 0.7 }, good = { "ui_ready", 0.8 }, clue = { "ui_clue" }, tick = { "ui_tick", 0.6 },
+	shave = { "carve", 0.55 }, crack = { "crack" }, knot = { "wood_crack", 0.8, 1.2 }, whoosh = { "flick", 0.8 }, spark = { "sparkle", 0.6, 1.2 }, thump = { "ui_stamp", 1, 0.8 }, boom = { "explode" }, chime = { "sparkle", 0.7 },
+	seal = { "wax_seal" }, glass = { "teacup", 0.6, 1.4 }, perfect = { "ui_ready", 0.8, 1.25 }, combo = { "ui_tick", 0.9 }, wall = { "hit", 0.7, 0.8 }, hum = { "charge_loop", 0.4 }, bolt = { "cast_storm", 0.5 },
+	reveal = { "reveal_good" }, dud = { "reveal_bad" }, tear = { "paper", 1, 0.7 }, match = { "match_light" }, name = { "sting_name" }, letter = { "sting_letter" }, sold = { "sting_sold" }, fail = { "sting_fail", 0.7 },
+	lathe = { "lathe_loop", 0.35 }, core = { "core_loop", 0.4 }, rune = { "rune_loop", 0.4 }, heart = { "heartbeat_loop", 0.6 },
 }
 Theme.wants = wants
-local Audio, regions
-local resolved = {}
-function Theme.sound(name, o)
+local Audio
+function Theme.audio()
 	if Audio == nil then
 		local m = script.Parent.Parent:FindFirstChild("Audio")
 		local ok, a = pcall(function() return m and require(m) end)
 		Audio = ok and a or false
-		local ok2, s = pcall(function() return require(RS:WaitForChild("Shared").gen.Sounds) end)
-		regions = ok2 and s.regions or {}
 	end
-	if not Audio or not Audio.play then return end
-	local r = resolved[name]
-	if r == nil then
-		r = regions[name] and name or false
-		if not r then
-			for _, n in wants[name] or {} do
-				if regions[n] then
-					r = n
-					break
-				end
-			end
-		end
-		resolved[name] = r
-	end
-	if r then return Audio.play(r, nil, o) end
-	return nil
+	return Audio
+end
+function Theme.sound(name, o) -- o = {vol, pitch, loop, fade}; returns the Audio handle or nil
+	local A = Theme.audio()
+	if not A or not A.play then return nil end
+	local w = wants[name]
+	local real = w and w[1] or name
+	if A.has and not A.has(real) then return nil end
+	local q = { group = "UI", vol = (w and w[2] or 1) * (o and o.vol or 1), pitch = (w and w[3] or 1) * (o and o.pitch or 1), loop = o and o.loop, fade = o and o.fade }
+	return A.play(real, nil, q)
 end
 
 -- ── screen scale and input device ─────────────────────────────────────────────────────────────────────────────
@@ -373,7 +363,7 @@ function Theme.text(parent, str, x, y, w, h, o)
 	place(t, x, y, w, h, o)
 	if o.scaled then -- shrink to fit, never grow past size
 		t.TextScaled = true
-		new("UITextSizeConstraint", { MaxTextSize = o.size or Theme.S.body, MinTextSize = o.min or 14, Parent = t })
+		new("UITextSizeConstraint", { MaxTextSize = math.min(100, (o.size or Theme.S.body) * Theme.textScale), MinTextSize = o.min or 14, Parent = t })
 	end
 	if o.stroke then Theme.stroke(t, o.stroke, o.strokeColor, o.strokeTrans, "text") end
 	t.Parent = parent

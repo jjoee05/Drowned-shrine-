@@ -33,6 +33,39 @@ function L.theme(W)
 	T.pushFocus(c, b)
 	W.step(1)
 end
+-- the whole client UI, booted the way init.client does it
+local function boot(W, state)
+	local CS = W.require("src/client/ClientState")
+	CS.init()
+	local UI = W.require("src/client/UI")
+	UI.init()
+	UI.start()
+	W.fire("State", state, true)
+	W.UI = UI
+	W.step(0.1)
+	return UI
+end
+S.boot = boot
+local two = { ["1"] = { name = "Jo", coat = 1, ready = false, hp = 100, maxHp = 100, down = false, where = "Shop" }, ["2"] = { name = "Marlow", coat = 2, ready = true, hp = 80, maxHp = 100, down = false, where = "Shop" } }
+S.players = two
+function L.title(W)
+	boot(W, { phase = "Title", players = two, title = { host = "1", hostName = "Jo", ready = true, save = { day = 7, stage = 2, chapter = 2, coins = 143, shop = "Market cart" } } })
+	W.step(3)
+end
+function L.titlenew(W)
+	boot(W, { phase = "Title", players = { ["1"] = two["1"] }, title = { host = "1", ready = true } })
+	W.step(3)
+end
+function L.dialogue(W)
+	boot(W, { phase = "Day", players = two })
+	W.fire("Dialogue", { speaker = "ambrose", text = "I'll take the worst one you have. Good ones get lonely; nobody ever buys them a drink.", key = "k1", scene = "ambrose_first", i = 2, n = 3, auto = 20, choices = { { id = "honest", text = "They're all the worst one." }, { id = "sell", text = "This one only bites a bit." } } })
+	W.step(5)
+end
+function L.say(W)
+	boot(W, { phase = "Night", players = two })
+	W.fire("Dialogue", { speaker = "tansy", text = "Mind the roots. They mind you.", key = "k1", auto = 20 })
+	W.step(4)
+end
 S.list = L
 function S.run(name, w, h, device)
 	local W = Stub.new({ w = w, h = h, device = device })

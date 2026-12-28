@@ -14,6 +14,7 @@ Players.joined, Players.left, Players.downed = Signal.new(), Signal.new(), Signa
 Players.home = nil :: any
 Players.fighting = false -- true while a night job or a raid runs: knocked-out players wait for a friend
 Players.maxHp = 100
+Players.world = false -- Game sets it once the street is there
 local infos: { [Player]: any } = {}
 local order: { Player } = {}
 local Looks = nil :: any
@@ -173,6 +174,8 @@ local function spawnChar(p)
 	local i = infos[p]
 	if not i or i.spawning then return end
 	i.spawning = true
+	local t = 0
+	while not Players.world and t < 40 do t += task.wait(0.1) end -- nobody appears before there is a street to stand on
 	for _ = 1, 3 do
 		if p.Parent ~= PlayerService then break end
 		local ok, err = pcall(function() p:LoadCharacter() end)
@@ -233,6 +236,12 @@ function Players.touch(p: Player) -- they did something: not away
 	local i = infos[p]
 	if i then i.active = os.clock() end
 end
+-- everybody who is really here: somebody who has not moved or pressed anything for three minutes is not waited for
+function Players.present(): { Player }
+	local r, t = {}, os.clock()
+	for _, p in order do if t - infos[p].active < 180 then table.insert(r, p) end end
+	return if #r > 0 then r else table.clone(order)
+end
 function Players.init()
 	local l = Shared:FindFirstChild("Looks")
 	if l then
@@ -255,6 +264,14 @@ function Players.start()
 			for p, i in infos do
 				if not i.down and i.hp < i.maxHp and t - i.lastHurt > 8 then Players.heal(p, if Players.fighting then 2 else 12) end
 				local r = Players.root(p)
+				if r then
+					local d = if i.lastPos then ((r.Position - i.lastPos) * Vector3.new(1, 0, 1)).Magnitude else 0
+					i.lastPos = r.Position
+					if d > 0.5 then
+						i.active = t
+						if d < 40 and Players.stat then Players.stat(p, "walked", d) end
+					end
+				end
 				if r and i.spawnCF and r.Position.Y < i.spawnCF.Position.Y - 160 then Players.teleport(p, i.spawnCF, nil) end
 			end
 		end

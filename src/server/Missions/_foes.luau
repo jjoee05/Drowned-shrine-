@@ -149,8 +149,7 @@ function Foes.spawn(M, kind, cf, o)
 		play("strike")
 		task.wait(0.6)
 	end
-	M:every(0.06, function(dt)
-		if foe.dead or not a.Parent then return false end
+	local function think(dt)
 		local t = os.clock()
 		if foe.e:stunned() or foe.busy or foe.hold or (foe.flinch and t < foe.flinch) then return end
 		local p, d = pickTarget()
@@ -211,6 +210,11 @@ function Foes.spawn(M, kind, cf, o)
 				end
 			end
 		end
+	end
+	M:every(0.06, function(dt)
+		if foe.dead or not a.Parent then return false end
+		think(dt)
+		return true
 	end)
 	return foe
 end
@@ -238,7 +242,7 @@ function Foes.wave(M, spots, plan, o)
 	o.group = o.group or {}
 	local k, i = Combat.scale().count, M:int(0, #spots - 1)
 	for _, e in plan do
-		for _ = 1, math.max(1, math.floor(e[2] * k + 0.5)) do
+		for _ = 1, if e[2] <= 0 then 0 else math.max(1, math.floor(e[2] * k + 0.5)) do
 			i += 1
 			local at = spots[(i - 1) % #spots + 1]
 			Foes.spawn(M, e[1], Kit.face(M:ground(at.Position + V3(M:rand(-3, 3), 0, M:rand(-3, 3))), at.LookVector), o)

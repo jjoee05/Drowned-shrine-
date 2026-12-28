@@ -9,6 +9,7 @@ if not os.path.exists(_so) or os.path.getmtime(_so) < os.path.getmtime(HERE + '/
     subprocess.check_call(['gcc', '-O3', '-shared', '-fPIC', HERE + '/ks.c', '-o', _so, '-lm'])
 _ks = ctypes.CDLL(_so)
 _ks.pluck.argtypes = [ctypes.c_void_p, ctypes.c_int] + [ctypes.c_double] * 6 + [ctypes.c_uint, ctypes.c_double]
+np.seterr(over='ignore')
 _ks.smoothgain.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_double]
 rng = np.random.default_rng(312)
 def seed(s): 
@@ -74,7 +75,7 @@ def smooth(n, rate, lo=-1, hi=1):
 def body(kind):
     g = np.random.default_rng(zlib.crc32(kind.encode()))
     P = dict(violin=(np.array([278, 460, 545, 700, 1000, 1250, 2300, 2700, 3200]), 90, 5200, .05), viola=(np.array([220, 370, 440, 600, 850, 1800, 2300]), 80, 4200, .055), cello=(np.array([98, 175, 220, 300, 420, 700, 1100, 1600, 2100]), 70, 3000, .07),
-             bass=(np.array([62, 100, 160, 210, 330, 600, 900]), 60, 1700, .09), harp=(np.array([140, 200, 330, 500, 900, 1500]), 80, 5000, .09), box=(np.array([190, 410, 720, 1300]), 120, 6000, .05))[kind]
+             bass=(np.array([98, 135, 175, 230, 330, 600, 900]), 60, 1700, .09), harp=(np.array([140, 200, 330, 500, 900, 1500]), 80, 5000, .09), box=(np.array([190, 410, 720, 1300]), 120, 6000, .05))[kind]
     t = T(.35); ir = np.zeros(len(t)); ir[0] = 1.0
     fs = np.concatenate([P[0], np.exp(g.uniform(np.log(P[1] * 2), np.log(P[2]), 46))])
     for i, f in enumerate(fs):
@@ -137,7 +138,7 @@ def pluck(m, dur, v, decay=2.5, bright=.55, pos=.22, stiff=0., soft=.6, bod='har
     o = conv(o, B(bod))[:n]; return o * v
 def harp(m, d, v): 
     dc = 3.4 * (60 / max(m, 36)) ** 1.1; return fade(pluck(m, 0, v, dc, .5, .32, 0, .35, 'harp', min(3.6, d + 2.2)), .0008, .5) * .5
-def lute(m, d, v): return fade(pluck(m, 0, v, 1.3, .62, .14, .05, .7, 'box', min(2.2, d + .8)), .0005, .3) * .42
+def lute(m, d, v): return fade(pluck(m, 0, v, 1.3, .62, .14, 0, .7, 'box', min(2.2, d + .8)), .0005, .3) * .42
 def pizz(m, d, v, bod=None):
     bod = bod or ('violin' if m >= 62 else 'viola' if m >= 53 else 'cello' if m >= 40 else 'bass'); L = .75 if m > 55 else 1.15; y = np.zeros(int((L + .03) * SR))
     for k in range(3 if m > 45 else 2):

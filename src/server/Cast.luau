@@ -65,6 +65,12 @@ function Cast.spawn(who: string, cf: CFrame): BasePart
 	Cast.watch(p)
 	return p
 end
+-- somebody who belongs to the furniture (the assistant): stands there, does one thing
+function Cast.spawnExtra(who: string, cf: CFrame, anim: string): BasePart
+	local p = Actor.spawn("customer", cf, { Who = who, Look = Looks and type(Looks[who]) == "table" and Looks[who] or { groups = { body = "small", outfit = "apron", cloak = "none", head = "young", nose = "button", hair = "messy", beard = "none", hat = "cap", extra = "glasses" }, colors = { outfit = "#3d6f5a", hair = "#a5562a", hat = "#80583a" }, scale = 0.92 } }, nil, who)
+	Actor.anim(p, anim)
+	return p
+end
 -- where story people stand
 local function place(who: string, night: boolean?): CFrame
 	if night then
