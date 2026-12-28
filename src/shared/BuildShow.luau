@@ -1,0 +1,75 @@
+--!nonstrict
+-- A ROOM GOES UP, the choreography (pure; tests and pictures use the same file as the game). Owner: shop.
+-- Old boards come off, floors slide in, walls climb, beams and roof swing down, furniture drops the last hand's breadth, and the lamps are lit last, one after another.
+--   Show.plan(units, seed) → list      units = { { pos = Vector3, size = Vector3, lamp = bool, prop = bool } … } one per thing that moves as a whole
+--   Show.at(q, t) → seen 0..1, offset CFrame     where the unit is t seconds after the room began to rise; CFrame() once it has settled
+--   Show.off(i, n, pos, t) → CFrame, gone         a board coming off: turn about its own middle, then the way it falls
+--   Show.views[step] = { {t, eye, at, fov, cut?} … }   the camera, in shop coordinates, seconds from the start of the cutscene
+local V3, CF, A = Vector3.new, CFrame.new, CFrame.Angles
+local clamp, max, min, sin, exp, pi = math.clamp, math.max, math.min, math.sin, math.exp, math.pi
+local Show = {}
+Show.RISE = 4.2 -- seconds from the first floorboard to the last lamp
+Show.OLD = 1.5 -- how long the old boards take to be gone
+Show.LENGTH = 7 -- the server gives the moment this long (Game.moveHouse)
+Show.views = {
+	[2] = { { 0, V3(-8, 5.6, 11), V3(-8, 4.4, 30), 62 }, { 2.4, V3(-8, 5.8, 20), V3(-8, 4.6, 40), 62 }, { 6.4, V3(-1.5, 7, 26.6), V3(-7, 3.6, 42), 66 } },
+	[3] = { { 0, V3(5, 5.8, 9), V3(15, 5.2, 12.1), 62 }, { 2.4, V3(10.5, 5.8, 12), V3(20, 5.6, 12.6), 62 }, { 6.4, V3(17.4, 6.4, 11), V3(33, 7, 28), 68 } },
+	[4] = { { 0, V3(2.6, 6.4, 11.6), V3(10.4, 0, 19.6), 62 }, { 2.2, V3(4, 6.8, 12.4), V3(10.4, -2, 19.6), 60 }, { 2.25, V3(7.4, -5, 14.2), V3(0.4, -8.8, 17.6), 66, true }, { 6.4, V3(-1.8, -6.6, 17.6), V3(-9.8, -9.6, 15.2), 68 } },
+	[5] = { { 0, V3(-8.2, 6, 17.4), V3(-0.5, 17, 19.6), 68 }, { 2.6, V3(-8.6, 9.5, 18.4), V3(1, 22, 19), 70 }, { 6.4, V3(-9, 19.4, 18.9), V3(5.6, 16.4, 4), 70 } },
+	[6] = { { 0, V3(18.6, 6, 8), V3(31, 14, 28), 66 }, { 2.6, V3(18.8, 12, 7), V3(31, 27, 29), 68 }, { 6.4, V3(18.9, 32.6, 7), V3(31, 33, 30), 72 } },
+}
+local function rng(s) s = (s * 7919 + 104729) % 2147483647 return function(a, b) s = (s * 48271) % 2147483647 return a + (b - a) * s / 2147483647 end end
+function Show.plan(units, seed)
+	local r = rng(seed or 5)
+	local lo, hi = math.huge, -math.huge
+	for _, u in units do lo, hi = min(lo, u.pos.Y - u.size.Y / 2), max(hi, u.pos.Y + u.size.Y / 2) end
+	local span = max(4, hi - lo)
+	local out = {}
+	for i, u in units do
+		local s, h = u.size, clamp((u.pos.Y - lo) / span, 0, 1)
+		local flat = s.Y < 1.3 and s.X * s.Z > 24
+		local kind, d
+		if u.lamp then kind, d = "lamp", 0.8 + 0.2 * r(0, 1)
+		elseif u.prop then kind, d = "prop", 0.56 + 0.1 * h + 0.16 * r(0, 1)
+		elseif flat and h < 0.75 then kind, d = "floor", 0.02 + 0.3 * h + 0.07 * r(0, 1)
+		elseif h > 0.72 or s.Y < 1.3 then kind, d = "beam", 0.32 + 0.26 * h + 0.08 * r(0, 1)
+		else kind, d = "wall", 0.1 + 0.3 * h + 0.06 * r(0, 1) end
+		out[i] = { kind = kind, delay = d * (Show.RISE - 0.8), len = if kind == "lamp" then 0.55 elseif kind == "prop" then 0.5 else 0.7, tilt = r(-1, 1), side = r(-1, 1), tall = min(7, s.Y) }
+	end
+	return out
+end
+local function settle(k) -- past the mark, back, and still: weight, not elastic
+	k = clamp(k, 0, 1)
+	return 1 - exp(-6.2 * k) * math.cos(8.4 * k) * (1 - k)
+end
+function Show.at(q, t)
+	local k = (t - q.delay) / q.len
+	if k <= 0 then return 0, CF(0, -500, 0) end
+	if k >= 1 then return 1, CF() end
+	local left = 1 - settle(k)
+	local seen = clamp(k * 5, 0, 1)
+	if q.kind == "floor" then return seen, CF(0, -1.6 * left, 0)
+	elseif q.kind == "wall" then return seen, CF(0, -q.tall * 0.8 * left, 0)
+	elseif q.kind == "beam" then return seen, CF(0, 4.6 * left, 0) * A(0, 0, 0.05 * q.tilt * left)
+	elseif q.kind == "lamp" then return seen, CF(0, 0.5 * left, 0) * A(0.32 * q.tilt * left, 0, 0.32 * q.side * left) end
+	return seen, CF(0, 1.9 * max(0, left), 0) * A(0.14 * q.tilt * left, 0.3 * q.side * left, 0)
+end
+function Show.off(i, n, t, away)
+	local r = rng(i * 31 + n)
+	local u = t - 0.15 - 0.6 * (i - 1) / max(1, n)
+	if u <= 0 then return CF(0.03 * sin(t * 60 + i) * clamp(t * 4, 0, 1), 0, 0), CF(), false end -- it shivers first
+	local v = V3(r(-2, 2), r(2, 5), r(-1, 1)) + away * r(3, 7)
+	return A(u * r(-5, 5), u * r(-3, 3), u * r(-5, 5)), CF(v * u + V3(0, -32 * u * u / 2, 0)), u > 1.1
+end
+function Show.camera(step, t)
+	local l = Show.views[step]
+	if not l then return nil end
+	local i = 1
+	while i < #l - 1 and t >= l[i + 1][1] do i += 1 end
+	local a, b = l[i], l[i + 1]
+	if b[5] then return CFrame.lookAt(a[2], a[3]), a[4] end
+	local k = clamp((t - a[1]) / (b[1] - a[1]), 0, 1)
+	k = if i == #l - 1 then 1 - (1 - k) ^ 2.4 elseif i == 1 then k * k * (2 - k) else k
+	return CFrame.lookAt(a[2]:Lerp(b[2], k), a[3]:Lerp(b[3], k)), a[4] + (b[4] - a[4]) * k
+end
+return Show
