@@ -12,6 +12,10 @@ local Combat, Actor = Kit.Combat, Kit.Actor
 local V3, FLAT = Vector3.new, Kit.FLAT
 local TYPES = { "cinder", "tempest", "pale" }
 local KIND = { cinder = { color = "#ff7a2a", breath = "dragon_breath" }, tempest = { color = "#9fb4ff", breath = "dragon_storm" }, pale = { color = "#cfe8d8", breath = "dragon_breath" } }
+-- the photograph on its hide is the same; the light in it is not: soot, slate, bone
+KIND.cinder.look = { scales = "#8a746c", scales2 = "#7d6a66", membrane = "#8a3a26" }
+KIND.tempest.look = { scales = "#7f93b8", scales2 = "#6f83a8", membrane = "#4f6aa0", eye = "#cfe4ff" }
+KIND.pale.look = { scales = "#efe8d6", scales2 = "#e6dcc8", membrane = "#cdb9a8", claw = "#8d8272", eye = "#f2f4ee" }
 local TUNE = { air = 380, foot = 1500, chip = 0.3, body = 0.12, tired = 60, high = 36, lane = 3, pull = 11, near = 34 }
 local WOUND = { name = "wound", off = V3(3.66, 12.9, -9.55), r = 3.8, mul = 2, bone = "Wound" }
 local function segDist(p, a, b)
@@ -53,7 +57,7 @@ local function play(M)
 	M:prompt(CFrame.new(M:ground((cave * CFrame.new(5, 3, 6)).Position) + V3(0, 2.5, 0)), { action = "Go back down", object = "The path to the lantern", hold = 1.2, dist = 8 }, function(p)
 		M:warp(p, Kit.face(M:ground(M:marker("Exit").Position + V3(-4, 3, 0)), Vector3.zAxis))
 	end)
-	local a = M:actor("dragon", lair, { Look = { groups = { type = kind, wound = "plate" } }, Anim = "sleep" }, nil, "dragon")
+	local a = M:actor("dragon", lair, { Look = { groups = { type = kind, wound = "plate" }, colors = K.look }, Anim = "sleep" }, nil, "dragon")
 	local F: any = { phase = "sleep", exposed = 0 }
 	d.a, d.F = a, F
 	local function say(p) -- what this wand does to a dragon
@@ -464,7 +468,7 @@ local function play(M)
 	Combat.setActive(false)
 	M:cue("dr_lanes_out", { all = true })
 	table.clear(lanes)
-	a:SetAttribute("Look", Http:JSONEncode({ groups = { type = kind, wound = "open" } }))
+	a:SetAttribute("Look", Http:JSONEncode({ groups = { type = kind, wound = "open" }, colors = K.look }))
 	a:SetAttribute("Wound", "open")
 	a:SetAttribute("Glow", 1)
 	a:SetAttribute("Mood", "calm")

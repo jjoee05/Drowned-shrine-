@@ -23,7 +23,7 @@ local function play(M)
 	local near, far = M:marker("BridgeA").Position, M:marker("BridgeB").Position
 	local over = Kit.unit((far - near) * FLAT)
 	local side = V3(-over.Z, 0, over.X)
-	local home = M:ground(far + over * 9 + V3(0, 6, 0))
+	local home = M:ground(far + over * 6 + V3(0, 6, 0))
 	local troll = M:actor("troll", Kit.face(home, near - home), { Anim = "sit", Mood = "sad", Hold = "none" }, nil, "grumbold")
 	d.round, d.caught, d.hits, d.down, d.troll = 0, 0, 0, 0, troll
 	local rocks, count = {}, 0

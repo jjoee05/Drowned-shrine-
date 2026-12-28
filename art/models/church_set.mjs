@@ -3,6 +3,7 @@
 // church_wall / _wall_b aisle bay 14 wide · church_arch / _arch_b arcade bay 14 wide · church_pier · church_clere / _clere_b · church_west portal and rose · church_east great window
 // church_truss · church_pew · church_saint (feet at 0) · church_organ · church_buttress. slots: stone weed glass1 glass2 glass3 wood pipe gilt
 import {noise} from './_nature.mjs';
+import {dress} from './_photo.mjs';
 export default k=>{const{T,V,rng,merge,put,shade,lerp,ss,sin,cos,PI,min,max,abs,sqrt,surf,ball,cyl,lathe,tube,deform}=k;const out=[];
  const start=(n,h)=>{const m=k.model(n,{height:h,pack:'church'});m.bone('Root',null,[0,0,0]);out.push(m);return m};
  const STONE={color:'#8b948f',slot:'stone',mat:'Limestone',shape:'Block'},SH=['#1d3f66','#5e1a20','#6b4a16'];
@@ -93,4 +94,4 @@ export default k=>{const{T,V,rng,merge,put,shade,lerp,ss,sin,cos,PI,min,max,abs,
   for(let i=0;i<8;i++){const s=R()<.5?-1:1,e=R()<.5;M.push(put(k.ball(R.r(.5,1.1),R.r(.18,.4),.22,7,5),e?R.r(-.45,.45)*w:s*w*.5,R.r(-1.1,-.3),e?s*d*.5:R.r(-.45,.45)*d,0,e?0:PI/2))}
   m.piece('stone','Root',merge(g),{...STONE,color:'#6a726b'});m.piece('moss','Root',merge(M),{color:'#33402b',slot:'weed',mat:'Grass',shape:'Block',shadow:false})};
  plinth('church_stone',111,6.5,6,3,3);plinth('church_stone_b',117,6,7,2,3);plinth('church_altar',123,20,14,5,4);
- return out}
+ return dress(out)}

@@ -1,5 +1,6 @@
 // Things people (and one troll) left in the wild (owner: wilds). Origin at ground centre unless said.
 import {rock,blob,noise,bark,Cards,leaf} from './_nature.mjs';
+import {dress} from './_photo.mjs';
 export default k=>{const{T,V,rng,limb,merge,put,shade,flat,lerp,ss,sin,cos,PI,min,max,abs,surf,ball,cyl,lathe,rbox,extrude,tube,deform}=k;const out=[];
  const start=(n,h)=>{const m=k.model(n,{height:h,pack:'nature'});m.bone('Root',null,[0,0,0]);out.push(m);return m};
  const plank=(R,w,h,d)=>{const s=R()*40;return shade(deform(new T.BoxGeometry(w,h,d,Math.max(2,Math.round(w/1.4)),1,2),(x,y,z)=>[x+.12*noise(z*2+s,x,s)*(abs(x)>w*.45?2:0),y+.05*noise(x*.8+s,z,1),z+.07*noise(x*.7+s,y*3,2)]),(x,y,z)=>.84+.16*noise(x*.9+s,y*4,z*3))};
@@ -29,4 +30,4 @@ export default k=>{const{T,V,rng,limb,merge,put,shade,flat,lerp,ss,sin,cos,PI,mi
   const R=rng(34),m=start('signpost',9);m.piece('post','Root',limb([[0,-1,0],[.12,4,0],[-.05,8.8,.1]],t=>lerp(.42,.3,t),7,8,bark(5,.08,4)),{color:'#6b5138',slot:'wood',mat:'Wood',shape:'Cylinder'});const arm=(y,yaw,l)=>put(extrude([[.2,-.45],[l-.5,-.5],[l+.25,0],[l-.5,.5],[.2,.42]],.2,.03),0,y,0,0,yaw*PI/180,R.r(-.07,.07));m.piece('arms','Root',shade(merge(arm(7.6,20,3.6),arm(6.4,-35,3.2),arm(5.2,100,3.4),arm(4,200,3)),(x,y,z)=>.85+.15*noise(x*3,y*8,z*3)),{color:'#9c7a52',slot:'arms',mat:'Wood',shape:'Cylinder'})}
  {// one lost shoe (they are all left shoes)
   const m=start('shoe',1);const g=merge(limb([[0,.18,.55],[0,.24,.1],[0,.2,-.45],[0,.17,-.78]],t=>lerp(.25,.17,t)*(1+.35*sin(t*PI)),7,8),limb([[0,.2,.45],[0,.55,.48],[0,.9,.52]],t=>lerp(.25,.3,t),4,8),put(ball(.2,.17,.2,8,6),0,.17,-.74),put(ball(.26,.24,.2,8,6),0,.22,.5));m.piece('upper','Root',g,{color:'#6d4530',slot:'leather',mat:'Leather',shape:'Block',shadow:false});m.piece('sole','Root',merge(put(rbox(.5,.1,1.4,.04),0,.03,-.12),put(rbox(.42,.2,.4,.04),0,.06,.5)),{color:'#33271f',mat:'Leather',shape:'Block',shadow:false})}
- return out}
+ return dress(out)}

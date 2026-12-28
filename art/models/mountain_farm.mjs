@@ -1,5 +1,6 @@
 // The farm under the dragon's mountain (owner: dragon): sheep, burnt farmhouse, sheep hurdle, pump and trough. Origin on the ground, front = -Z.
 import {rock,blob,noise} from './_nature.mjs';
+import {dress} from './_photo.mjs';
 export default k=>{const{T,V,rng,merge,put,shade,flat,lerp,cl,ss,sin,cos,PI,max,abs,surf,cyl,limb,rbox,ball,deform,mirror}=k;const out=[];
  const start=(n,h)=>{const m=k.model(n,{height:h,pack:'nature'});m.bone('Root',null,[0,0,0]);out.push(m);return m};
  const box=(w,h,d)=>new T.BoxGeometry(w,h,d);
@@ -34,4 +35,4 @@ export default k=>{const{T,V,rng,merge,put,shade,flat,lerp,cl,ss,sin,cos,PI,max,
   m.piece('trough','Root',shade(deform(merge(...T1),(x,y,z)=>[x+.05*noise(x*2,y*2,z*2),y+.05*noise(x*2,y*2,z*2,4),z+.05*noise(x*2,y*2,z*2,8)]),(x,y)=>lerp(.7,1,ss(0,1.6,y))),{color:'#8d887e',mat:'Slate',shape:'Block'});
   m.piece('water','Root',put(box(7.2,.08,2.4),1.6,1.35,0),{color:'#33474c',mat:'Glass',trans:.25,refl:.1,shape:'Block',shadow:false});
   m.piece('pump','Root',merge(put(cyl(.42,.55,4.2,14),-3.4,2.1,0),put(cyl(.62,.62,.35,14),-3.4,4.2,0),put(cyl(.35,.5,.8,14),-3.4,4.7,0),put(ball(.24,.3,.24,10,8),-3.4,5.3,0),put(cyl(.8,.9,.35,14),-3.4,.17,0),limb([[-3.1,3.6,0],[-2.4,3.75,0],[-1.9,3.5,0],[-1.85,3,0]],t=>lerp(.25,.2,t),12,9),limb([[-3.4,4.75,0],[-4.6,5.5,0],[-5.4,5.1,.05],[-5.8,3.6,.1]],t=>lerp(.15,.1,t),12,7),put(ball(.18,.18,.18,8,6),-5.8,3.5,.1)),{color:'#3f4a47',mat:'CorrodedMetal',shape:'Cylinder'})}
- return out}
+ return dress(out)}

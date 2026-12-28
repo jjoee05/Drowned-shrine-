@@ -92,7 +92,7 @@ return function(C)
 			q.core.CFrame = CF(at + V3(0, 0.55 + 0.16 * math.sin(t * 2.4 + q.seed), 0))
 			local left = q.till - t
 			local dim = if left < 3 then 0.45 + 0.55 * math.abs(math.sin(t * 7)) else 1 -- about to go out
-			q.l.Brightness = 2.3 * q.k * dim
+			q.l.Brightness = 1.5 * q.k * dim
 			q.core.Size = V3(0.34, 0.34, 0.34) * math.max(0.05, q.k)
 		end
 	end)

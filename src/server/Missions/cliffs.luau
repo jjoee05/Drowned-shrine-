@@ -33,7 +33,7 @@ local function play(M)
 	for i, cf in shelters do
 		local at = floor(cf.Position)
 		fires[i] = { i = i, at = at, lit = false }
-		M:actor("real_firepit", CFrame.new(at) * CFrame.Angles(0, i * 1.3, 0), { Look = { scale = 0.8 } }, nil, "beacon" .. i)
+		M:actor("real_firepit", CFrame.new(at) * CFrame.Angles(0, i * 1.3, 0), { Look = { scale = 1.05 } }, nil, "beacon" .. i)
 	end
 	d.fires = fires
 	local function tellFires()

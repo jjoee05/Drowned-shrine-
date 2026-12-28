@@ -1,5 +1,6 @@
 // The old crater and the cave (owner: dragon): basalt crag, rib cage, stalagmites, water butt, storm rod, charred spike. Origin on the ground.
 import {rock,noise} from './_nature.mjs';
+import {dress} from './_photo.mjs';
 export default k=>{const{T,V,rng,merge,put,shade,flat,lerp,cl,ss,sin,cos,PI,max,min,abs,cyl,limb,rbox,ball,deform,lathe}=k;const out=[];
  const start=(n,h)=>{const m=k.model(n,{height:h,pack:'nature'});m.bone('Root',null,[0,0,0]);out.push(m);return m};
  const column=(R,r,h,lean)=>{const g=cyl(r*.97,r,h,6);const s=R()*9;const q=deform(flat(g),(x,y,z)=>{const j=.05*r*noise(y*.5+s,x,z);return[x+j,y+(y>0?.35*r*noise(x+s,z,3):0),z+j]});const w=[flat(put(q,0,h/2,0))];for(let y=R.r(1.6,3);y<h-1;y+=R.r(2,4))w.push(put(cyl(r*1.012,r*1.012,.12,6),0,y,0));return put(merge(...w),0,0,0,lean[0],R.r(-.05,.05),lean[1])};
@@ -22,4 +23,4 @@ export default k=>{const{T,V,rng,merge,put,shade,flat,lerp,cl,ss,sin,cos,PI,max,
  {// a tree the fire went through: a black spike with claws of branches
   const R=rng(76),m=start('charred_tree',17),g=[limb([[0,-.5,0],[.3,5,.2],[-.2,11,.1],[.5,17,-.3]],t=>.95*(1-t)**.8+.05+.7*Math.exp(-t*12),26,9,(t,q)=>1+.14*sin(q*5+t*9)+.07*sin(t*50))];for(let i=0;i<7;i++){const y=5+i*1.5,a=i*2.4,l=R.r(2,4.4)*(1-i*.07);g.push(limb([[0,y,0],[cos(a)*l*.5,y+.5,sin(a)*l*.5],[cos(a)*l,y+R.r(.8,2),sin(a)*l],[cos(a+.3)*l*1.12,y+R.r(2,3),sin(a+.3)*l*1.12]],t=>.3*(1-t)+.03,12,6))}
   m.piece('char','Root',shade(merge(...g),(x,y,z)=>.7+.3*abs(noise(x*2,y*1.2,z*2))),{color:'#231f1f',mat:'Slate',shape:'Block'})}
- return out}
+ return dress(out)}

@@ -134,7 +134,7 @@ Dialogue.scenes = {
 	},
 	won_bridge = {
 		{ speaker = "narrator", text = "There is a rock on the doorstep. It has been washed. There is a note tied round it, in very large writing." },
-		{ speaker = "grumbold", mood = "happy", text = "THIS ONE IS FOR YOU TO KEEP AT YOUR HOUSE. THEN WHEN YOU COME YOU CAN BRING IT. THEN I CAN THROW IT." },
+		{ speaker = "grumbold", mood = "jolly", text = "THIS ONE IS FOR YOU TO KEEP AT YOUR HOUSE. THEN WHEN YOU COME YOU CAN BRING IT. THEN I CAN THROW IT." },
 		{ speaker = "pip", mood = "dry", text = "I've got to print that. 'Local bridge makes friend.' It'll run for a week." },
 	},
 	lost_bridge = {
@@ -252,7 +252,7 @@ Dialogue.scenes = {
 		{ speaker = "tansy", mood = "flat", text = "I went to look at his footprints, after. There was only mine. He'd walked in them, so as not to leave any." },
 	},
 	job_church = {
-		{ speaker = "tansy", mood = "dry", text = "St Bride's-under-Water. There's a serpent in it, blind as a boot. It goes where the bells ring. So ring one you're not standing next to." },
+		{ speaker = "tansy", mood = "dry", text = "St Bride's-under-Water. The serpent's blind as a boot. It goes where the bells ring. So ring one you're not next to." },
 		{ speaker = "tansy", mood = "gentle", text = "It sheds. That's all we want, what it's dropped. And if it seems out of sorts, look behind its jaw." },
 	},
 	won_church = {
@@ -332,7 +332,7 @@ Dialogue.scenes = {
 		{ speaker = "tansy", mood = "gentle", text = "I've given Ambrose something from the ninth jar. He'll sleep, or he'll see through walls. Either's a rest." },
 	},
 	job_cliffs = {
-		{ speaker = "tansy", mood = "gentle", text = "There's a phoenix at the bottom of the storm cliff, down to its last ember. It wants to be at the top. You carry it. You light the old beacons as you go." },
+		{ speaker = "tansy", mood = "gentle", text = "There's a phoenix under the storm cliff, down to its last ember. Carry it to the top. Light the old beacons as you go." },
 		{ speaker = "tansy", mood = "dry", text = "When the wind comes, don't turn your back on it. Look it in the face, and give it your wand." },
 	},
 	won_cliffs = {
@@ -378,7 +378,7 @@ Dialogue.scenes = {
 		{ speaker = "tansy", mood = "flat", text = "Every night about now. He never looks in. I'd like it better if he looked in." },
 	},
 	job_dragon = {
-		{ speaker = "tansy", mood = "flat", text = "The Dragon. It's asleep in the old crater. It won't stay asleep. When it breathes in, its chest lights up, and that's the only soft place on it." },
+		{ speaker = "tansy", mood = "flat", text = "The Dragon. Asleep in the old crater, for now. When it breathes in, its chest lights up. That's the one soft place on it." },
 		{ speaker = "tansy", mood = "gentle", text = "You're not going up there to kill it. It's got more heartstrings than it knows what to do with. You want one." },
 	},
 	won_dragon = {
