@@ -4,7 +4,7 @@ local area=process.args[1]
 local m=roblox.deserializeModel(fs.readFile("build/maps/"..area..".rbxm"))[1]
 local O=Kit.offset(area)
 local B={}
-for _,p in m:GetDescendants() do if p:IsA("BasePart") and p.CanCollide and p.Name~="Climb" then
+for _,p in m:GetDescendants() do if p:IsA("BasePart") and p.CanCollide and not (p.Parent and p.Parent.Name=="Markers") and p.Name~="Climb" then
  local c,s=p.CFrame,p.Size/2
  local e=V(math.abs(c.RightVector.X)*s.X+math.abs(c.UpVector.X)*s.Y+math.abs(c.LookVector.X)*s.Z,math.abs(c.RightVector.Y)*s.X+math.abs(c.UpVector.Y)*s.Y+math.abs(c.LookVector.Y)*s.Z,math.abs(c.RightVector.Z)*s.X+math.abs(c.UpVector.Z)*s.Y+math.abs(c.LookVector.Z)*s.Z)
  table.insert(B,{c=c,s=s,e=e,p=c.Position-O,w=p.ClassName=="WedgePart",n=p.Name.."/"..p.Material.Name,i=c:Inverse()}) end end
@@ -46,5 +46,6 @@ else
    local s2="" for d=-4,6,1 do local f=floorAt(b[1],z+d,a[2]+5,a[2]-6) s2..=string.format("%d:%s ",d,f and string.format("%.1f",f-a[2]) or "-") end
    local bl="" for y=a[2]+1,b[2]+4,1 do local h=body(b[1],y-1.6,z+1.4,0.7) if h then bl..=string.format("%.0f(%s) ",y-a[2],h.n) end end
    print(i.." ladder x"..b[1].." top "..b[2],"\n   top by z",s,"\n   foot by z",s2,"\n   climb blocked at",bl) end end
- for _,mk in m.Markers:GetChildren() do local p=mk.Position-O local f=floorAt(p.X,p.Z,p.Y+4,p.Y-12) local h=f and body(p.X,f,p.Z,0.8) if not f or math.abs(f-p.Y)>1.5 or h then print(mk.Name,"floor",f and string.format("%.1f",f-p.Y),"body",h and h.n) end end
+ for _,mk in m:FindFirstChild("Markers"):GetChildren() do local p=mk.CFrame.Position-O local f=floorAt(p.X,p.Z,p.Y+4,p.Y-12) local h=f and body(p.X,f,p.Z,0.8) if not f or math.abs(f-p.Y)>1.5 or h then print(mk.Name,"floor",f and string.format("%.1f",f-p.Y),"body",h and h.n) end end
 end
+if process.args[3]=="top" then for z=-66,-104,-3 do local s=z..": " for x=-10,44,3 do local f=floorAt(x,z,268,230) s..=f and string.format("%.0f ",f) or "--- " end print(s) end end

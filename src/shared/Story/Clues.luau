@@ -2,7 +2,7 @@
 -- CLUES (pure). Owner: writer.
 -- Clues.channels[channel] = { name, stage (shop stage that unlocks it), tool (UseTool id or nil), verb, blurb }
 --   channels: look | talk | papers | lens | candle | bell | wandtest | records
--- Clues.signs[sign] = { name, line }   the five Marks of the Hushed: cold | quiet | absent | ash | false.  A Hushed customer's 2-4 clues should mostly share one sign ("agreeing").
+-- Clues.signs[sign] = { name, line }   the five Marks of the Hushed: cold | quiet | absent | ash | false.  Any one `text` result is a FAILED TEST and proves a Hushed; every `odd` result is a pass that only sounds wrong.
 -- Clues.list = { Clue }, Clues.byId, Clues.byChannel[channel]
 -- Clue = { id, channel, sign, strength 1..3, chapter,
 --   text  (shown when a HUSHED customer has it), why  (recap line, once they have gone),

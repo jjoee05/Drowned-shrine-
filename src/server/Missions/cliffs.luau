@@ -1,7 +1,7 @@
 --!nonstrict
 -- 6 THE LAST EMBER. The phoenix dies on the shingle, three times, and has to be carried up the cliff in somebody's hands.  find → carry (gusts: your back to the wind, hands closed; hands open or it chokes) → two lamp-keepers, one of them not → the nest: be a wall → reborn, or broken in half.  Owner: missions.
 -- The ember: heat 0..1 (the bar) and air 0..1 (only the hands know). The alcoves (Shelter1-6) rekindle it and are where a fall puts you back. At 0 heat one spark is left: breathe on it (3 breaths a night, more after lost tries).
--- The lamp-keepers stand in Shelter2 and Shelter4, in either order. The honest one has one odd thing, the wrong one two that agree (one Mark). The flame knows. Let the honest one help → they walk on the windy side. Send the wrong one off → the ember flares, and a second plume.
+-- The lamp-keepers stand in Shelter2 and Shelter4, in either order. The honest one is only odd, the wrong one fails: one thing no living person does is enough. The flame knows. Let the honest one help → they walk on the windy side. Send the wrong one off → the ember flares, and a second plume.
 -- Kept in flags.lastEmber = { n, met = "spotted"|"fooled"|"passed"|nil, breaths = used }, flags.allies.phoenix = "kind" | "wronged", flags.hushedTip = { sign, day } when spotted.
 -- Cues: cl_begin{bird} cl_ember{actor,by} cl_gust{t,time,dir,k} cl_carry(me){on} cl_hands(me){air,e} cl_shelter{at} cl_dark{at} cl_steps{at,k} cl_nest{at} cl_reborn{at,t} cl_broken{at}      Inputs: cup {on}
 local Kit = require("./_kit")
@@ -357,11 +357,7 @@ local function play(M)
 		local wrong = k == wrongAt
 		local has
 		if wrong then has = table.concat(MARKS[sign], ",") else
-			local other = {}
-			for m, l in MARKS do if m ~= sign then table.insert(other, l) end end
-			table.sort(other, function(a, b) return a[1] < b[1] end)
-			local l = M:pick(other)
-			has = l[M:int(1, 2)]
+			has = M:pick({ "Gloves", "SmellSmoke" }) -- odd, and harmless: a lamp-keeper has cold hands and smells of oil
 		end
 		local at = floor(s.Position)
 		local a = M:actor("customer", CFrame.new(at) * s.Rotation, { Look = keeperLook(k), Tells = has, Mood = "kind" }, nil, "keeper")

@@ -10,7 +10,7 @@ return {
 		hall = "He is in the hall. Go in together",
 		manners = "Bow: raise your ward. Signature: get off the V. Finger to his lips: do not move",
 		opening = "He has lost his place. Now!",
-		which = "Two odd things that agree is a pattern. Find the one who is only a person, and cast at him",
+		which = "Every false one fails somewhere. Find the one who doesn't, and cast at him",
 		twig = "Every wand in the shop is dead. Take the worst one from Ambrose",
 		carry = "Walk to him. Cup your hands round the twig as each ring arrives",
 		friends = "Shout just before the ring arrives, and it will come to you instead",

@@ -1,7 +1,7 @@
 --!nonstrict
 -- 4 THE UNICORN'S TRIAL. It does what you do.  find → dance (walk when it walks, stop when it stops, and it comes closer) → guard (bushes with boots) → two (the lights gutter and there are two of them) → touch → given or cut.  Owner: missions.
--- The two at the water: three signs are dealt, quiet (no hoofbeats), absent (no light of it on the water), quick (it moves the same instant you do; a live one needs a moment). The wrong one has two of them, the real one has the third:
---   one odd thing is a person, two that agree is a pattern. Send the wrong one away → a second hair. Give it your hand → it's a glove, and you've met one of the Hushed.
+-- The two at the water: three signs are dealt, quiet (no hoofbeats), absent (no light of it on the water), quick (it moves the same instant you do; a live one needs a moment). The wrong one has one or two of them, the real one none.
+--   one thing wrong is enough: the real one has nothing wrong with it. Send the wrong one away → a second hair. Give it your hand → it's a glove, and you've met one of the Hushed.
 -- Kept in flags.unicornTrial = { n, two = "spotted"|"right"|"fooled", strikes }, flags.allies.unicorn = "kind" | "wronged", flags.hushedTip = { sign, day } when spotted.
 -- Cues: gl_begin{actor,centre} gl_score{segs={{t,on}}} gl_calm{on} gl_bush{actor} gl_net{actor,on} gl_two{real,wrong,centre} gl_twoEnd gutter gl_hand(me){t0,at,side,ok,k|off} gl_given gl_taken      Inputs: hand {on}
 -- Actor attributes for the client: Quiet, Absent (drawn, not explained)
@@ -401,6 +401,7 @@ local function play(M)
 		local function shore(a, k) return V3(C.X + math.cos(a) * 45 * k, C.Y + 1, C.Z + math.sin(a) * 34 * k) end
 		local wrong
 		local signs = M:shuffle({ "quiet", "absent", "quick" })
+		local both = M:rand() < 0.4 + 0.3 * math.min(2, M.ctx.mercy or 0) -- the real one has nothing wrong with it; the other has one thing, sometimes two
 		local swap = if M:rand() < 0.5 then 1 else -1
 		local pair = {}
 		Eyes.gutter(M, 1.3, 1.6, function(on)
@@ -412,7 +413,7 @@ local function play(M)
 					uni.CFrame = cf
 					Actor.move(uni, cf, 0)
 				else wrong = M:actor("unicorn", cf, { Anim = "alert", Trust = 1 }, nil, "unicorn") end
-				local has = if i == 1 then { [signs[1]] = true } else { [signs[2]] = true, [signs[3]] = true }
+				local has = if i == 1 then {} else { [signs[2]] = true, [signs[3]] = signs[2] == "quick" or both }
 				local a = if i == 1 then uni else wrong
 				a:SetAttribute("Trust", 1)
 				a:SetAttribute("Quiet", has.quiet or nil)
@@ -495,7 +496,7 @@ local function play(M)
 			M:sound("hushed_die", wrong.Position, { vol = 0.6 })
 			wrong:Destroy()
 			M:cue("gl_twoEnd", {})
-			local sign = if signs[1] == "quick" then "quiet" else (if signs[1] == "quiet" then "absent" else "quiet")
+			local sign = if signs[2] == "quick" then signs[3] else signs[2]
 			M:flag("hushedTip", { sign = sign, day = M.ctx.day })
 			if who then M:award(who, M:line("award_two")) end
 			M:wait(1)

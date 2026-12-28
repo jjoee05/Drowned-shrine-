@@ -183,7 +183,7 @@ local function manners(M, hollow, mid)
 end
 
 -- ── two: which of him is him ──────────────────────────────────────────────────────────────────────────────
--- The false ones wear two signs of one Mark. The true one wears none, or one: he is a person, somewhere in there. And everything he took is still round him: thirteen shadows, small noises
+-- The false ones each show something no living person does. The true one is at most odd: he is a person, somewhere in there. And everything he took is still round him: thirteen shadows, small noises
 local PAIRS = { { { "FrostBreath", "Gloves" }, { "BurntFootprints", "SmellSmoke" } }, { { "NoShadow", "LateBlink" }, { "FrostBreath", "Gloves" } }, { { "StillChest", "LateBlink", "NoShadow" }, { "NoShadow", "LateBlink" } } }
 local ONE = { {}, { "SmellSmoke" }, { "Gloves" } }
 local function which(M, hollow, mid)

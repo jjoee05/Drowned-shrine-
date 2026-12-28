@@ -7,7 +7,7 @@ return {
 		again = "It's stopped at the trees to see what you do next. Do it slowly",
 		guard = "Some of these bushes have boots. Tap them on the shoulder, quietly",
 		net = "It's in a net. Cut it loose, and don't rush at it",
-		two = "There are two. Look for two things wrong with the same one, then hold out your hand to the other",
+		two = "There are two, and there is something wrong with one of them. Hold out your hand to the other",
 		touch = "Hold out your hand, and follow its nose with it",
 		foes = "That was never a unicorn",
 		buyers = "Those men would like to see what you cut. Don't let them",

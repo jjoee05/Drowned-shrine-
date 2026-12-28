@@ -1,7 +1,7 @@
 --!nonstrict
 -- The siege: three knots of people at the door in the clothes of people you have served. Some are. What you learned at the counter decides who comes in. Owner: finale.
 -- caller = { a, name, wand, says (the wand they claim), bad, mark, tells, talk, candle, spot, state = "waiting"|"in"|"out"|"gone", twin }
--- Rules kept from the counter: one odd thing is a person, two that agree is a pattern. A false caller always has at least two agreeing signs; a real one at most one odd one.
+-- Rules kept from the counter: anybody may be odd; one failed test is one of the Hushed. A false caller fails at least one; a real one passes, and may only sound odd.
 -- The game never says who is who before the choice. What a check shows goes only to the player who made it: say it aloud.
 local Kit = require("./_kit")
 local Foes = require("./_foes")
@@ -25,7 +25,7 @@ local MARKS = {
 	ash = { tells = { "BurntFootprints", "SmellSmoke" }, talk = "talk_brazier", candle = "candle_tall" },
 	lie = { tells = {}, candle = "candle_flat", lie = true }, -- names the wrong wand, and the book says so
 }
-local INNOCENT = { { tell = "Gloves" }, { tell = "SmellSmoke" }, { tell = "FrostBreath" }, { talk = "talk_coldtea" }, { talk = "talk_noecho" }, { talk = "talk_behind" }, { candle = "candle_tall" }, { candle = "candle_blue" }, {} }
+local INNOCENT = { { tell = "Gloves" }, { tell = "SmellSmoke" }, { talk = "talk_coldtea" }, { talk = "talk_noecho" }, { talk = "talk_behind" }, { candle = "candle_tall" }, { candle = "candle_blue" }, {} }
 local WANDS = { "the ash one with the bend in it", "the short willow one", "the oak one that hums", "the one with the brass end" }
 
 -- the people you have served, newest first, each once
