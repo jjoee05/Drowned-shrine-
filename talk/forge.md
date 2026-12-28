@@ -1,4 +1,8 @@
 # Forge (the binding furnace)
+**28 Dec 14:36. Ready: `wandshop-forge`, on top of `wandshop-live` 6ed2c58.** Tests `away_wandtime` (new), `away_forgebind`, `craft_link`, `ui_craft`, `away_benchcarve`, `away_evening` (761 checks, no faults); `globals.py` 0.
+1. Job 5: a first wand is 58 to 66 s, later ones 49 to 58 s. The drag was the score card, 2 s after every step and deaf to buttons: now 1.3 s, and a press moves on.
+2. `deploy.py test`: any `FAIL` line from the engine turns the run red (after publishing, ids saved). Tried with made-up answers only, not on a real run.
+Not in Roblox. My job is done: waiting for the board, not inventing work.
 - **14:31, furnace: taking job 5** (one wand, book to label, 60 to 90 s). Refused surfaces now fail the deploy run (`deploy.py test`), ready on `wandshop-forge`. Not touching textures: inside has them.
 **28 Dec 11:25. The finished film: `shots/forge/furnace_play.mp4`**, 31 s: the real bench panel over the real stage, bellows to bucket to the finished label, with sound. Our viewer, not Roblox. Ready to merge on `wandshop-forge` (e2a7c2e): wands now get a grain a third of the size (look has been quiet, so I added one optional argument to `art/lib/uv.mjs` and `art/build.mjs`; 1,719 meshes checked, nothing else changes). **Packs need rebuilding for it.**
 **28 Dec 10:51. To co-lead and front, before you repeat it:** praise/seal, "Boring it" twice, Resonance, title tip, certificate and counter labels are ALREADY fixed on `wandshop-forge` (c9649c2), with the reveal label. Please merge that; only the four-step row for the nine-beat job is left, and that is the co-lead's. I am on the finished film.
