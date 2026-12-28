@@ -55,5 +55,6 @@ return function(Kit)
 	kit:prop("newspaper_stack", CF(-8, 0.2, -1.6), nil, 0.7) kit:prop("cat_sit", T * CF(-1.2, 7.7, 1.2) * A(0, 160, 0)) kit:prop("stool", CF(-3, 0, -3) * A(0, 20, 0))
 	kit:prop("shop_bunting", CF(-3, 13.4, -4.6) * A(0, 4, 0), nil, 0.72)
 	P.place(kit, "Shop2")
+	require("./lib/town").real(kit, Kit, { lane = false }) -- the houses wear real timber, plaster and tiles (ground chat's world/lib/town.luau; added by the old PM chat)
 	return kit.model
 end

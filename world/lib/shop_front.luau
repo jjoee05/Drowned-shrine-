@@ -137,11 +137,27 @@ local function bought(kit)
 	local at = name == "Shop1" and { 12.6, -6.2, -14 } or name == "Shop2" and { -13.2, -4.4, 12 } or { -13, -5.6, 14 } -- clear of every marker in lib/shop_plan.luau
 	S.toggle(kit, "Up_sandwich_board", false, function() kit:prop("front_board", kit.CF(at[1], 0, at[2]) * kit.A(0, at[3], 0)) end)
 end
+-- THE SHUT SHOP, REAL: a house of the lane (S.house; a map that ends with Town.real gives it real timber, plaster and tiles), dark, door and bay boarded these fifteen years
+function F.shut(kit)
+	local V, CF, A = kit.V, kit.CF, kit.A
+	S.house(kit, CF(0, 0, 0), { corb = 2, w = 29.4, gh = 12, d = 11, roof = "side", tiles = 2, plaster = "#b5a27c", timber = "#3f3530", pitch = 50,
+		floors = { { h = 8.5, wins = 4, kind = "a", out = 1.3 }, { h = 7, wins = 3, kind = "b", out = 1.0 } }, dormers = { -6, 6 }, chimneys = { { 5, 7, 5, 9, false } },
+		ground = function(b, tm)
+			S.bay(kit, b * CF(6.8, 0, 0), 9.6, 9.4, { paint = "#3d4a44", timber = tm })
+			S.door(kit, b * CF(-3.2, 0, 0), { paint = "#3d4a44", timber = tm })
+			S.fascia(kit, b * CF(0, 10.95, -0.5), 24, "A. Wick — Wands", { back = "#2f3a36" })
+			for _, q in { { 6.8, 3.2, 7, 9.8, -1.55 }, { 6.8, 5.6, -5, 9.8, -1.55 }, { 6.8, 7.6, 3, 9.8, -1.55 }, { -3.2, 3.0, -6, 4.8, -0.4 }, { -3.2, 5.4, 8, 4.8, -0.4 } } do
+				kit:box(b * CF(q[1], q[2], q[5]) * A(0, 0, q[3]), V(q[4], 0.7, 0.14), "Wood", "#7a6248", { collide = false })
+			end
+			S.frame(kit, b * CF(-8.6, 5.6, -0.25) * A(0, 0, -5), "SHUT. By order. Ask no one.", 1.9, 1.2)
+		end })
+end
 function F.tiny(kit, boarded)
 	bought(kit)
 	local V, CF, A = kit.V, kit.CF, kit.A
 	local O = CF(0, 0, 0)
 	local stage2 = kit.model.Name == "Shop2" -- the cart's workbench and barrel stand where the crystals grow
+	if boarded then F.shut(kit) return end -- stages 1 and 2: a real shut house, not the cartoon shell (Jamie, 28 Dec 21:41, 21:56; old PM chat)
 	-- what you bump into (and what the room behind sees of this wall)
 	S.wall(kit, CF(0, 0, 0.5), 30, 12.6, 1, { { -10.5, -5.5, 0, 8.4 }, { -0.5, 10.5, 2.8, 10.6 } }, "Plaster", boarded and "#a89673" or "#cdb48c")
 	kit:solid(CF(5, 5.4, -1.15), V(12, 10.8, 2.3)) kit:solid(CF(-2.75, 6, -0.9), V(2.3, 12, 1.8)) kit:solid(CF(-8, 0.14, -1), V(6.6, 0.28, 2))
@@ -266,7 +282,7 @@ function F.west(kit, to)
 				S.fascia(kit, b * CF(0, 10.05, -0.5), w - 2, "Bagshot's Buttons", { back = "#6a2f2c" })
 			end })
 	end
-	if to == -15 then -- beside the little shop (stages 1-3): the detailed pair, art/models/front_row.mjs
+	if false then -- (was: to == -15, the cartoon pair art/models/front_row.mjs with its pillar of giant books. Every stage now gets the two real houses below: old PM chat, 28 Dec, at Jamie's word)
 		for _, h in {
 			{ x = -23.1, w = 15.8, gh = 10.6, f = { { 8, 1.4 }, { 7, 2.5 } }, lean = 1, model = "front_spells", paint = "#3f6a86", door = -4.6, bay = 2.6, bw = 8.2, bh = 8.7, goods = "books" },
 			{ x = -38, w = 13.8, gh = 11, f = { { 8, 1.5 }, { 7, 2.6 } }, lean = 0.45, model = "front_buttons", paint = "#a8433a", door = 3, bay = -3, bw = 5.4, bh = 9, goods = "cloth" },

@@ -598,6 +598,12 @@ function Game.tour(p: Player, to: any)
 		Players.teleport(p, Cast.spot("SpawnShop1"), Cast.shop())
 		task.delay(2, function() for _, m in roads do Maps.unload(m) end end)
 	end
+	-- a look at one night job (server/Night.tour: copies of everything, no save, the day goes on): "night:oak" ... "night:dragon"; any other choice ends it
+	if type(to) == "string" and string.sub(to, 1, 6) == "night:" then
+		task.spawn(function() Night.tour(p, string.sub(to, 7)) end)
+		return
+	end
+	task.spawn(function() pcall(Night.tour, p, nil) end)
 	-- the wagon parked in Lantern Lane (world/ShopWagon): a place to walk round, not yet a stage. It stands on the shop's own plot, so the shop's map is put away while the owner is there
 	if to == "wagon" then
 		if wagonOver then return end
