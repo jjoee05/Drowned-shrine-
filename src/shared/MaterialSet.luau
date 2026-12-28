@@ -23,7 +23,7 @@ M.skins = {
 	plank = { set = "wild_plank", studs = 6, fine = 512 }, beam = { set = "wild_beam", studs = 6, fine = 512 }, board = { set = "wild_board", studs = 6, fine = 512 }, jute = { set = "wild_jute", studs = 2, fine = 512 }, canvas = { set = "wild_canvas", studs = 3, fine = 512 }, lichen = { set = "wild_lichen", studs = 6, fine = 512 },
 	birch = { set = "wild_birch", studs = 8, fine = 512 }, sprays = { set = "wild_sprays", studs = 8, fine = 1024 }, pinetrunk = { set = "wild_pinetrunk", studs = 8, fine = 512 },
 	-- the town (tools/scans/townsheets.py)
-	cobble = { set = "town_cobble", studs = 6.25, fine = 512 }, flag = { set = "town_flag", studs = 8.33, fine = 512 }, ochre = { set = "town_ochre", studs = 7.5, fine = 512 }, lime = { set = "town_lime", studs = 8.5, fine = 512 }, worn = { set = "town_worn", studs = 8, fine = 512 },
+	cobble = { set = "town_cobble", studs = 6.25, fine = 512 }, ochre = { set = "town_ochre", studs = 7.5, fine = 512 }, lime = { set = "town_lime", studs = 8.5, fine = 512 }, worn = { set = "town_worn", studs = 8, fine = 512 },
 	brick = { set = "town_brick", studs = 6, fine = 512 }, slab = { set = "town_slab", studs = 7.2, fine = 512 }, roof = { set = "town_roof", studs = 7, fine = 512 }, rubble = { set = "town_stone", studs = 7.5, fine = 512 }, paint = { set = "town_paint", studs = 5, fine = 512 }, lamp = { set = "town_lamp", studs = 8, fine = 512 },
 } :: { [string]: { set: string, studs: number, fine: number } }
 function M.name(material: string): string return "CW_" .. material end
