@@ -10,6 +10,7 @@ local Prompt = require(Shared.Prompt)
 local State = require("./State")
 local Cast = require("./Cast")
 local Customers = require("./Customers")
+local Maps = require("./Maps")
 local ShopOdds = {}
 local D = State.data
 local rng = Random.new()
@@ -17,13 +18,19 @@ local function roll() return rng:NextNumber() end
 ShopOdds.roll = roll
 local g, served, lastId, seen, spots = nil, 0, nil, {}, {}
 local function shop() return workspace:FindFirstChild(Cast.shop()) end
+local prompts, labels = {}, {}
 local function push()
+	for id, pr in labels do -- the prompt itself says how much chalk is left; a ringed thing asks for nothing more
+		pr.Enabled = g ~= nil and g.chalk > 0 and g.rings[id] == nil
+		if g then pr.ObjectText = `{Odd.byId[id].name} · {g.chalk} chalk left` end
+	end
 	local on = {}
 	for _, e in g and g.events or {} do if e.on then on[e.id] = Odd.bold(e, served) end end
 	State.patch({ odd = if g then { on = on, rings = g.rings, chalk = g.chalk } else State.NIL })
 end
 -- where each thing is, for looking at and for the prompt. nil = this shop does not have it
-local ANCHOR = { S1 = "Odd_Stool1", S2 = "Odd_PriceBoard", S3 = "Odd_Lantern1", S4 = "Odd_Portrait", S6 = "Odd_Box6", S7 = "Odd_Floorboard", S9 = "Odd_Clock", S10 = "Odd_Records", S14 = "Odd_Skeleton" }
+local ANCHOR = { S1 = "Odd_Stool1", S2 = "Odd_PriceBoard", S3 = "Odd_Lantern1", S4 = "Odd_Portrait", S6 = "Odd_Box6", S7 = "Odd_Floorboard", S9 = "Odd_Clock", S10 = "Odd_Records", S14 = "Odd_Skeleton", S5 = "MirrorGlass", S15 = "Odd_DeadLamps" }
+local PLACE = { S8 = "CatCorner", S11 = "OddWindow" } -- a marker, where there is nothing to touch
 local function part(m) for _, d in m:GetDescendants() do if d:IsA("BasePart") then return d end end return nil end
 local function find()
 	spots = {}
@@ -35,17 +42,22 @@ local function find()
 			local t = m:FindFirstChild("Toggle_Wrong_" .. q.id, true)
 			local p = t and part(t)
 			at = p and p.CFrame.Position
+		elseif PLACE[q.id] then
+			local c = Maps.marker(PLACE[q.id], Cast.shop())
+			at = c and c.Position + Vector3.new(0, if q.id == "S8" then 1 else 0, 0)
+			if q.id == "S8" and not (D.upgrades or {}).cat_basket then at = nil end -- no cat, nothing to stare
 		else
 			local t = m:FindFirstChild(ANCHOR[q.id], true)
+			if t and t:IsA("BasePart") then at = t.CFrame.Position end
 			local pv = t and t:GetAttribute("Pivot")
 			local p = t and part(t)
-			at = if pv then pv.Position elseif p then p.CFrame.Position else nil
+			at = at or if pv then pv.Position elseif p then p.CFrame.Position else nil
 			if q.id == "S1" and m:FindFirstChild("Toggle_Wrong_S1", true) then seen.extra = part(m:FindFirstChild("Toggle_Wrong_S1", true)) end
 		end
 		if at then spots[q.id] = at end
 	end
 end
-local function roomOf(p) return if p.Y > 26 then "crown" elseif p.Y > 12 then "upstairs" else "front" end
+local function roomOf(p) return if p.Y > 26 then "crown" elseif p.X > 15 then "hall" elseif p.Y > 12 then "upstairs" else "front" end
 local function eyes()
 	local l = {}
 	for _, p in Players_:GetPlayers() do
@@ -105,26 +117,27 @@ function ShopOdds.ring(player, id)
 	ShopOdds.last = { what = what, id = id }
 	push()
 end
-local prompts = {}
 local function clearPrompts()
 	for _, p in prompts do p:Destroy() end
-	prompts = {}
+	prompts, labels = {}, {}
 end
 local function hang()
 	clearPrompts()
 	for id, at in spots do
 		local a = Instance.new("Part")
 		a.Name, a.Anchored, a.CanCollide, a.CanQuery, a.CanTouch, a.Transparency, a.Size = "ChalkSpot", true, false, false, false, 1, Vector3.new(0.4, 0.4, 0.4)
-		a.CFrame = CFrame.new(at.X, math.min(at.Y, roomOf(at) == "front" and 5 or at.Y), at.Z)
+		a.CFrame = CFrame.new(at.X, math.min(at.Y, if at.Y < 12 then 5 else at.Y), at.Z)
 		a.Parent = workspace
-		Prompt.make(a, { action = "Ring it with chalk", object = Odd.byId[id].name, hold = 0.8, dist = if id == "S14" then 40 else 7 }, function(p) ShopOdds.ring(p, id) end)
+		local pr = Prompt.make(a, { action = "Ring it with chalk", object = Odd.byId[id].name, hold = 0.8, dist = if id == "S14" then 40 elseif id == "S15" then 9 else 7 }, function(p) ShopOdds.ring(p, id) end)
+		pr:SetAttribute("Thing", Odd.byId[id].name)
 		table.insert(prompts, a)
+		labels[id] = pr
 	end
 end
 function ShopOdds.begin()
 	find()
 	served, lastId = 0, nil
-	seen.front, seen.upstairs, seen.crown = nil, nil, nil
+	seen.front, seen.upstairs, seen.crown, seen.hall = nil, nil, nil, nil
 	local f = D.flags
 	f.oddSince = f.oddSince or {}
 	local have = {}
@@ -132,10 +145,10 @@ function ShopOdds.begin()
 		have[id] = true
 		f.oddSince[id] = f.oddSince[id] or D.day
 	end
-	local cases, tonight = {}, {}
-	for i, c in Customers.today do cases[i] = { guilty = c.guilty == true and c.special == nil, sign = c.sign } end
+	local cases, tonight, finale = {}, {}, false
+	for i, c in Customers.today do cases[i] = { guilty = c.guilty == true and c.special == nil, sign = c.sign } finale = finale or c.special == "hollow" end
 	for _, x in f.grudges or {} do if due(x) then tonight[x.kind] = true end end
-	local ev = Odd.plan(ShopOdds.roll, { day = D.day, stage = D.stage, cases = cases, tonight = tonight, since = f.oddSince, recent = f.oddRecent, have = have })
+	local ev = Odd.plan(ShopOdds.roll, { day = D.day, stage = D.stage, cases = cases, tonight = tonight, since = f.oddSince, recent = f.oddRecent, have = have, finale = finale })
 	g = Odd.new(ev)
 	if next(spots) then hang() end
 	push()
@@ -153,7 +166,10 @@ function ShopOdds.stop()
 end
 function ShopOdds.tick()
 	if not g then return end
-	for _, r in eyes() do seen[roomOf(r.Position)] = true end
+	for _, r in eyes() do 
+		seen[roomOf(r.Position)] = true
+		if seen.hall then seen.crown = true end -- the skull hangs over the whole hall
+	end
 	local changed = false
 	for _, e in g.events do
 		-- from the moment the one before him is being served until he is at the counter himself
