@@ -37,14 +37,7 @@ return function(Kit)
 	-- brazier
 	kit:cyl(CF(-9.6, 1.1, -2.6) * A(0, 0, 90), 1.7, 1.4, "CorrodedMetal", "#3f3733") kit:cyl(CF(-9.6, 1.85, -2.6) * A(0, 0, 90), 1.4, 0.12, "Neon", "#d2601e", NC) for i = 0, 2 do kit:post(CF(-9.6, 0.3, -2.6) * A(0, i * 120, 0) * CF0(0.6, 0, 0) * A(0, 0, 12), 0.14, 0.9, "Metal", C.iron, NC) end
 	kit:light(CF(-9.6, 2.7, -2.6), { color = "#ff8a3a", brightness = 1, range = 15 })
-	-- puddles in the street in front of the cart (Jamie, 28 Dec: "reflections in puddles"). Three blobs, each a few overlapping discs of glass a hair above the
-	-- ground; client/Puddles turns every part named Puddle into a real-time mirror (glass, transparency above 1, with a Highlight: the known Roblox trick).
-	for _, b in { { -2.2, -9.4, 5.2 }, { 3.8, -11.8, 3.4 }, { -7.2, -12.6, 4.2 } } do
-		for i = 1, 3 do
-			local dx, dz, d = (kit.R() - 0.5) * b[3] * 0.5, (kit.R() - 0.5) * b[3] * 0.4, b[3] * (0.55 + kit.R() * 0.45)
-			kit:cyl(CF(b[1] + dx, 0.025 + i * 0.002, b[2] + dz) * A(0, 0, 90), d, 0.03, "Glass", "#1c2028", { trans = 0.45, refl = 0.35, shadow = false, collide = false, name = "Puddle" })
-		end
-	end
+	-- (the glass-disc puddles are gone: on a phone they drew as flat dark blue blobs, Jamie's screenshot 28 Dec 16:47. True mirrored puddles: bench, client/LaneMirror)
 	kit:prop("lantern_hand", CF(-5.8, 0, -2.2)) kit:light(CF(-5.8, 1.4, -2.5), { brightness = 0.7, range = 12 })
 	-- hand bell on an iron arm off the back pole
 	S.beam(kit, CF(2.25, 5.75, -5.65).Position, CF(3.02, 5.8, -6.42).Position, 0.07, 0.07, "Metal", C.iron, NC) S.beam(kit, CF(2.27, 5.2, -5.67).Position, CF(2.75, 5.76, -6.15).Position, 0.05, 0.05, "Metal", C.iron, NC) kit:prop("counter_bell", CF(3, 4.8, -6.4), nil, 1.1)

@@ -60,6 +60,7 @@ R.implementProperty("Folder", "ChildRemoved", function(i) return sig(i, "ChildRe
 R.implementProperty("Model", "DescendantAdded", function(i) return sig(i, "DescendantAdded") end)
 R.implementProperty("Folder", "DescendantAdded", function(i) return sig(i, "DescendantAdded") end)
 R.implementProperty("Folder", "DescendantRemoving", function(i) return sig(i, "DescendantRemoving") end)
+R.implementProperty("Attachment", "WorldCFrame", function(i) return wp[i] end, function(i, v) assert(typeof(v) == "CFrame", "bad WorldCFrame") wp[i] = v end)
 R.implementProperty("Attachment", "WorldPosition", function(i) return wp[i] end, function(i, v) assert(typeof(v) == "Vector3" and v.X == v.X, "bad WorldPosition") wp[i] = v end)
 local sun = R.Vector3.new(0.4, 0.8, -0.4)
 R.implementMethod("Folder", "Raycast", function(_, from, dir) -- flat ground at 0, a table top at 2.6 under the cart's awning, open sky
@@ -136,15 +137,17 @@ for _, name in { "Shop1", "Street", "Shop2" } do
 				local halos, cones, on = 0, 0, 0
 				for _, e in Fl._.all do
 					if e.halo and e.halo.b.Enabled then halos += 1 end
-					if e.cone and e.cone.b.Enabled then cones += 1 end
+					if e.air and e.air.list[1].Enabled then cones += 1 end
 					if e.core.Enabled then on += 1 end
 				end
 				local glowAwn = 0
 				for _, d in ff:GetDescendants() do if d.ClassName == "SurfaceLight" and d.Enabled then glowAwn += 1 end end
-				print(string.format("%-7s %-7s %2d h: %3d flames, %2d lit near, %2d halos, %d cones, %d glass glows, %d awnings glowing, map lamps x%.2f..%.2f | %3d patches, %d people", name, if small then "phone" else "console", hour[1], Fl.count, on, halos, cones, count(ff, "MeshPart", "GlassGlow") + count(ff, "Part", "GlassGlow"), glowAwn, lo, hi, Co.count, Co.people))
+				print(string.format("%-7s %-7s %2d h: %3d flames, %2d lit near, %2d halos, %d lanterns with lit air, %d glass glows, %d awnings glowing, map lamps x%.2f..%.2f | %3d patches, %d people", name, if small then "phone" else "console", hour[1], Fl.count, on, halos, cones, count(ff, "MeshPart", "GlassGlow") + count(ff, "Part", "GlassGlow"), glowAwn, lo, hi, Co.count, Co.people))
 				nights[hour[1]] = { halos = halos, awn = glowAwn, hi = hi, lo = lo }
 				check(on <= (if small then 4 else 10), "too many small lamps lit")
 				if small then check(halos + cones == 0, "a phone gets nothing that glows in the air") end
+				check(cones <= 2, "lit air under more than two lanterns at once: " .. cones)
+				if name == "Shop1" and not small and hour[1] == 21 then check(cones >= 1, "no lit air under the cart lantern at night") end
 			end
 			if name == "Shop1" then
 				check(Fl.count >= 3, "Shop1 has candles and lanterns: " .. Fl.count)

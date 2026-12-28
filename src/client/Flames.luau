@@ -8,7 +8,8 @@
 --                        the candlestick and the table under it are hot, the far wall is barely touched
 --   translucency         wax glows near its wick (that same small lamp sits inside the reach of the wax); lantern glass is lit from within (a faint glowing copy inside the glass);
 --                        an awning in the sun throws its own colour down on what stands under it (a soft lamp under the cloth, on only while the sun reaches it)
---   volumetric light     a cone of lit air under a hanging lantern after dark, and a halo round every flame, both stronger the darker it is. Never on a phone
+--   volumetric light     lit air under a hanging lantern: layers of nearly clear beams with light influence 1, so the lantern itself lights them and whatever stands in the way
+--                        cuts a real shadow through them (the method the best tutorial teaches; a beam that glows by itself is a fake). And a halo round every flame. Never on a phone
 --   bloom                flames breathe and gutter (never a strobe); their brightness is what crosses the bloom threshold, nothing else is asked to glow
 --   Out of doors a flame matters less the higher the sun stands (the eye has closed down): Flames.dark(sunHeight). Indoors it never dims.
 -- It writes only lamps it made or took (a PointLight within 2.5 studs of a flame, not the shop front's "Front" lamps and not the lane's StreetLights). Looks only: nothing here collides or decides.
@@ -94,6 +95,43 @@ local function beam(tex, col, a, b, w0, w1)
 	e.Parent = hold
 	return e
 end
+-- lit air: two sets of upright sheets, crossed, widening downward. They have no light of their own
+local function air(top, len)
+	local list = {}
+	local n, gap = 6, 0.75
+	for axis = 1, 2 do
+		local normal = if axis == 1 then V3(1, 0, 0) else V3(0, 0, 1)
+		for i = 1, n do
+			local at = top + normal * ((i - (n + 1) / 2) * gap)
+			local a, b = Instance.new("Attachment"), Instance.new("Attachment")
+			a.Parent, b.Parent = hold, hold
+			-- a beam runs along its attachments' X and lies flat across their Y
+			a.WorldCFrame = CFrame.fromMatrix(at - V3(0, 0.5, 0), V3(0, -1, 0), normal)
+			b.WorldCFrame = CFrame.fromMatrix(at - V3(0, len, 0), V3(0, -1, 0), normal)
+			local e = Instance.new("Beam")
+			e.Attachment0, e.Attachment1 = a, b
+			e.Color = ColorSequence.new(Color3.fromRGB(226, 220, 206))
+			e.Width0, e.Width1, e.Segments, e.CurveSize0, e.CurveSize1 = 1.4, 1.4 + len * 0.8, 1, 0, 0
+			e.FaceCamera, e.LightEmission, e.LightInfluence = false, 0, 1
+			e.Transparency = NumberSequence.new(1)
+			e.Enabled = false
+			e.Parent = hold
+			table.insert(list, e)
+		end
+	end
+	return { list = list }
+end
+local function showAir(v, k) -- k = how thick the air is, 0..1
+	k = math.clamp(k, 0, 1)
+	if v.k and math.abs(v.k - k) < 0.02 then return end
+	v.k = k
+	local a = 1 - 0.03 * k -- each sheet is all but clear: it is the stack that shows
+	local seq = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.18, a), NumberSequenceKeypoint.new(0.8, a), NumberSequenceKeypoint.new(1, 1) })
+	for _, e in v.list do
+		e.Enabled = k > 0.03
+		if k > 0.03 then e.Transparency = seq end
+	end
+end
 local function show(e, k, tail) -- how much of a beam is there, 0..1; written only when it can be seen to change
 	k = math.clamp(k, 0, 1)
 	if e.k and math.abs(e.k - k) < 0.012 then return end
@@ -164,11 +202,10 @@ local function addFlame(set, part, lights)
 			local s = 1.3 + h * 2.6
 			e.halo = { b = beam(tex, e.col, spot(at + V3(0, s / 2, 0)), spot(at - V3(0, s / 2, 0)), s, s) }
 		end
-		local shaft = image("fx_shaft")
-		if shaft and prop and prop.Name == "Prop_lantern_hang" and set.name ~= "Street" then
+		if prop and prop.Name == "Prop_lantern_hang" and set.name ~= "Street" then
 			local hit = cast(at - V3(0, 0.6, 0), V3(0, -16, 0), { prop, folder })
 			local len = if hit then at.Y - hit.Position.Y else 8
-			if len > 2.5 then e.cone = { b = beam(shaft, e.col, spot(at - V3(0, 0.3, 0)), spot(at - V3(0, len, 0)), 0.8, 0.8 + len * 0.95) } end
+			if len > 2.5 then e.air = air(at, len) end
 		end
 	end
 	table.insert(set.flames, e)
@@ -203,13 +240,12 @@ local function unbind(map)
 		if e.light and e.light.Parent then e.light.Brightness = e.bright end
 		for _, k in { "own", "core" } do if e[k] and e[k].Parent then e[k].Parent:Destroy() end end
 		if e.glow then e.glow:Destroy() end
-		for _, k in { "halo", "cone" } do
-			local b = e[k] and e[k].b
-			if b then
-				if b.Attachment0 then b.Attachment0:Destroy() end
-				if b.Attachment1 then b.Attachment1:Destroy() end
-				b:Destroy()
-			end
+		local beams = if e.air then table.clone(e.air.list) else {}
+		if e.halo then table.insert(beams, e.halo.b) end
+		for _, b in beams do
+			if b.Attachment0 then b.Attachment0:Destroy() end
+			if b.Attachment1 then b.Attachment1:Destroy() end
+			b:Destroy()
 		end
 		Flames.count -= 1
 	end
@@ -287,7 +323,7 @@ local function step(dt)
 		sortT = 0
 		for _, e in all do e.d = (e.at - at).Magnitude end
 		table.sort(all, function(a, b) return a.d < b.d end)
-		local lampsN, haloN = if small then 4 else 10, if small then 0 else 18
+		local lampsN, haloN, airs = if small then 4 else 10, if small then 0 else 18, 0
 		for i, e in all do
 			local on = i <= lampsN and e.d < 70
 			if e.on ~= on then
@@ -300,6 +336,10 @@ local function step(dt)
 				end
 			end
 			e.far = i > haloN or e.d > 110
+			if e.air then
+				airs += 1
+				e.rank = airs
+			end
 		end
 	end
 	for _, e in all do
@@ -317,9 +357,9 @@ local function step(dt)
 			local near = math.clamp((e.d or 99) / 3.5, 0, 1) -- never a fog in the face
 			show(e.halo, if e.far then 0 else (if e.inside then 0.16 else 0.05 + 0.2 * dark) * near)
 		end
-		if e.cone then
+		if e.air then -- the two nearest only: every sheet is a draw call
 			local d = e.d or 99
-			show(e.cone, if e.far then 0 else 0.11 * (if e.inside then 0.7 else dark) * math.clamp((d - 4) / 8, 0, 1) * math.clamp((80 - d) / 30, 0, 1), 0.12)
+			showAir(e.air, if e.rank and e.rank <= 2 and d < 55 then (if e.inside then 0.8 else dark) * math.clamp((55 - d) / 15, 0, 1) else 0)
 		end
 	end
 end
