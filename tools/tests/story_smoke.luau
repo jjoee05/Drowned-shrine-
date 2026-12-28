@@ -47,3 +47,14 @@ if bad > 0 then
 	require("@lune/process").exit(1)
 end
 print("story_smoke OK")
+-- the journal: every flag it waits for is one something sets; every material has a maker's note
+local FLAGS = { firstWand = true, dragonDone = true }
+for _, b in D.beats do
+	FLAGS["seen_" .. b.id] = true
+	if b.sets then FLAGS[b.sets] = true end
+end
+local jbad = 0
+for _, e in m.Journal.story do if e.flag and not FLAGS[e.flag] then jbad += 1 print("BAD journal flag", e.id, e.flag) end end
+for id in require("../../src/shared/Items").materials do if not m.Journal.materials[id] then jbad += 1 print("BAD no note", id) end end
+if jbad > 0 then require("@lune/process").exit(1) end
+print("journal OK", #m.Journal.story)
