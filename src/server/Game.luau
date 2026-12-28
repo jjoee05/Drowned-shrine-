@@ -575,6 +575,7 @@ end
 -- THE FLICK-THROUGH (Jamie, 28 Dec 15:33: "a flick through on the left hand side where I can see all of the levels myself without having to play through the game").
 -- Only the game's owner. Nothing is saved while he looks; "home" puts his own game back where it was. Client: client/Tour.
 local tourHome: number? = nil
+local wagonOver: string? = nil -- the shop map put away while the owner looks at the wagon in the lane
 local function owner(p: Player): boolean
 	local ok, yes = pcall(function() return game:GetService("RunService"):IsStudio() or (game.CreatorType == Enum.CreatorType.User and p.UserId == game.CreatorId) end)
 	return ok and yes == true
@@ -596,6 +597,29 @@ function Game.tour(p: Player, to: any)
 	if was == "Area_road" or was == "Area_road2" or was == "Area_road3" then
 		Players.teleport(p, Cast.spot("SpawnShop1"), Cast.shop())
 		task.delay(2, function() for _, m in roads do Maps.unload(m) end end)
+	end
+	-- the wagon parked in Lantern Lane (world/ShopWagon): a place to walk round, not yet a stage. It stands on the shop's own plot, so the shop's map is put away while the owner is there
+	if to == "wagon" then
+		if wagonOver then return end
+		if not Maps.load("ShopWagon") then return end
+		wagonOver = Cast.shop();
+		(Save :: any).hold = true
+		Crafting.stopAll()
+		for who in table.clone(Cast.actors) do Cast.remove(who) end
+		task.wait(0.5)
+		Maps.unload(wagonOver)
+		local cf = Maps.marker("Arrive1", "ShopWagon")
+		if cf then Players.teleport(p, cf, wagonOver) end
+		return
+	end
+	if wagonOver then -- any other choice puts the shop back first
+		Maps.load(Cast.shop())
+		task.wait(0.5)
+		Maps.unload("ShopWagon")
+		wagonOver = nil
+		dress()
+		everyoneHome()
+		if not tourHome then (Save :: any).hold = false end
 	end
 	if to == "home" then to = tourHome end
 	if type(to) ~= "number" or not Items.stages[to] then return end
