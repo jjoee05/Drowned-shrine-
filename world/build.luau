@@ -29,7 +29,7 @@ for _, f in fs.readDir("world") do
 					if d.Transparency < 1 then
 						local tl = d:FindFirstChildOfClass("SurfaceGui")
 						local txt = tl and tl:FindFirstChildOfClass("TextLabel")
-						table.insert(parts, { s = shape, z = { n(d.Size.X), n(d.Size.Y), n(d.Size.Z) }, c = c, k = d.Color:ToHex(), m = d.Material.Name, t = n(d.Transparency), r = n(d.Reflectance), e = d:GetAttribute("Mesh"), x = txt and txt.Text, sh = d.CastShadow })
+						table.insert(parts, { s = shape, z = { n(d.Size.X), n(d.Size.Y), n(d.Size.Z) }, c = c, k = d.Color:ToHex(), m = d.Material.Name, t = n(d.Transparency), r = n(d.Reflectance), e = d:GetAttribute("Mesh"), q = d:GetAttribute("Skin"), x = txt and txt.Text, sh = d.CastShadow })
 					end
 					for _, l in d:GetChildren() do
 						if l:IsA("Light") then

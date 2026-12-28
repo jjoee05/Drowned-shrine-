@@ -3,6 +3,7 @@
 //   m.bone('Root',null,[0,0,0]); m.bone('Hips','Root',[0,2.8,0]); ...
 //   m.piece('robe','Hips',geometry,{color:'#8a6c4e',slot:'robe',mat:'Fabric',shape:'Ball',group:'outfit:robe',refl,trans,shadow,tint,ao});
 //   return m }
+// a geometry with userData.skin='leaves' (art/models/_wild.mjs) wears the photo sheet assets/textures/wild_leaves_* in its own colours, by its own uv, and is left as it is.
 // geometry is in MODEL space at the rest pose (not relative to the bone). slot = recolourable. group 'slot:option' = only shown when look.groups[slot]==option.
 // mirror(geo) flips X. Vertex colours carry baked soft AO only (white..grey), never hue: hue comes from color.
 import * as T from 'three';
@@ -28,7 +29,7 @@ export const tube=(pts,r,seg=20,rs=8)=>new T.TubeGeometry(new T.CatmullRomCurve3
 // tube with varying radius rad(t), optional wobble(t,angle)->multiplier, closed ends by radius->0
 export function limb(pts,rad,seg=24,rs=14,wob){const c=new T.CatmullRomCurve3(pts.map(p=>p.isVector3?p:V(...p))),fr=c.computeFrenetFrames(seg,false);return surf((a,t)=>{const k=Math.round(t*seg),p=c.getPointAt(k/seg),q=a*2*PI,r=max(1e-4,rad(t)*(wob?wob(t,q):1)),A=fr.normals[k],B=fr.binormals[k];return[p.x+(A.x*cos(q)+B.x*sin(q))*r,p.y+(A.y*cos(q)+B.y*sin(q))*r,p.z+(A.z*cos(q)+B.z*sin(q))*r]},rs,seg,true)}
 export const put=(g,x=0,y=0,z=0,a=0,b=0,c=0,s=1)=>{const o=new T.Object3D();o.position.set(x,y,z);o.rotation.set(a,b,c);Array.isArray(s)?o.scale.set(...s):o.scale.setScalar(s);o.updateMatrix();return g.clone().applyMatrix4(o.matrix)};
-const norm=g=>{g=g.index?g.toNonIndexed():g.clone();for(const n of Object.keys(g.attributes))if(!['position','normal','color'].includes(n))g.deleteAttribute(n);if(!g.attributes.normal)g.computeVertexNormals();if(!g.attributes.color)g.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count*3).fill(1),3));return g};
+const norm=g=>{g=g.index?g.toNonIndexed():g.clone();const keep=g.userData.skin;for(const n of Object.keys(g.attributes))if(!['position','normal','color'].includes(n)&&!(keep&&n=='uv'))g.deleteAttribute(n);if(!g.attributes.normal)g.computeVertexNormals();if(!g.attributes.color)g.setAttribute('color',new T.Float32BufferAttribute(new Float32Array(g.attributes.position.count*3).fill(1),3));return g};
 export const merge=(...gs)=>mergeGeometries(gs.flat().map(norm));
 export const mirror=g=>{g=norm(g);const p=g.attributes.position,n=g.attributes.normal,c=g.attributes.color;for(let i=0;i<p.count;i++){p.setX(i,-p.getX(i));n.setX(i,-n.getX(i))}for(const at of[p,n,c])for(let i=0;i<p.count;i+=3){const a=[at.getX(i+1),at.getY(i+1),at.getZ(i+1)];at.setXYZ(i+1,at.getX(i+2),at.getY(i+2),at.getZ(i+2));at.setXYZ(i+2,...a)}return g};
 // move vertices: fn(x,y,z,i)->[x,y,z]; normals recomputed (smooth)
@@ -46,6 +47,6 @@ export const extrude=(pts,d,bevel=.03)=>{const s=new T.Shape(pts.map(p=>new T.Ve
 class Model{constructor(name,o){this.name=name;this.height=o.height||1;this.pack=o.pack||'props';this.bones=[];this.pieces=[]}
  bone(n,p,pos){if(p&&!this.bones.some(b=>b[0]==p))throw Error(this.name+': bone '+n+' parent '+p+' missing');this.bones.push([n,p,...pos]);return this}
  piece(id,bone,geo,o={}){if(!this.bones.some(b=>b[0]==bone))throw Error(this.name+': no bone '+bone);if(this.pieces.some(p=>p.id==id))throw Error(this.name+': duplicate piece '+id);if(/[^\w]/.test(id))throw Error('bad id '+id);
-  let g=norm(geo);if(o.ao!==false){/* gentle baked occlusion: undersides darker */g=shade(g,(x,y,z,nx,ny)=>lerp(1,.72,ss(.1,-1,ny)))}
-  g.computeBoundingBox();const c=g.boundingBox.getCenter(V(0,0,0)),s=g.boundingBox.getSize(V(0,0,0));g.translate(-c.x,-c.y,-c.z);this.pieces.push({id,bone,geo:g,pos:c.toArray(),size:s.toArray().map(v=>max(v,.02)),shape:o.shape||'Ball',color:o.color||'#ffffff',slot:o.slot,mat:o.mat||'SmoothPlastic',group:o.group,refl:o.refl,trans:o.trans,shadow:o.shadow,tint:o.tint,tris:g.attributes.position.count/3});return this}}
+  let g=norm(geo);if(o.ao!==false&&!geo.userData.skin){/* gentle baked occlusion: undersides darker */g=shade(g,(x,y,z,nx,ny)=>lerp(1,.72,ss(.1,-1,ny)))}
+  g.computeBoundingBox();const c=g.boundingBox.getCenter(V(0,0,0)),s=g.boundingBox.getSize(V(0,0,0));g.translate(-c.x,-c.y,-c.z);this.pieces.push({id,bone,geo:g,pos:c.toArray(),size:s.toArray().map(v=>max(v,.02)),shape:o.shape||'Ball',color:o.color||'#ffffff',slot:o.slot,mat:o.mat||'SmoothPlastic',group:o.group,refl:o.refl,trans:o.trans,shadow:o.shadow,tint:o.tint,skin:o.skin||geo.userData.skin,tris:g.attributes.position.count/3});return this}}
 export const model=(n,o={})=>new Model(n,o);
