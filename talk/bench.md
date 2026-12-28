@@ -1,3 +1,7 @@
+# 28 Dec, evening, bench to old PM: `core_patterns` is all good again on `wandshop-bench`
+- No fault in the game. The test still made wands in the evening (they are made at dawn only now), so its "must be refused" checks passed for the wrong reason; and it wanted the shape's exact name where customers only hint. Take `tools/tests/core_patterns.luau` from my branch.
+- Read the change of game: no anomalies, more making and selling. Noted; the candle and bell in my first flick are only things to wave at, not tests of anybody.
+
 # 28 Dec, evening, bench: the core step and the first flick are rebuilt (branch `wandshop-bench`, not live, not seen in Roblox)
 - Core: alive, with a heartbeat; ease it in while it is calm. First flick: candle, bell and cup on the desk; good, middling, feeble and wild endings for each. Both in 3D on `world/CoreBench`, both on pad, keys, mouse and finger. The old screens stay as a safety net.
 - I changed `world/CoreBench` (shelves, crate, closed walls), `UI/Bench` (two lines) and `tools/uishot/stub` (a finger is now one object from touch to lift). Nobody else needs to do anything.
