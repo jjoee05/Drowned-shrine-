@@ -32,7 +32,7 @@ const wind=(c,y0,y1,turns,thick,ph=0,lift=.6,rs=5)=>{const n=Math.ceil(turns*14)
 const seam=(c,y0,y1,q0,thick,twist=0,n=40)=>c.bowed(limb(Array.from({length:n},(_,i)=>{const t=i/(n-1),y=lerp(y0,y1,t),q=q0+twist*t,R=c.rad(y,q)+thick*.15;return[cos(q)*R,y,sin(q)*R]}),t=>thick*sin(cl(t*1.02)*PI)**.35,n,4));
 export default k=>{const out=[];
  // f — acorn knuckles (yew). An acorn for a pommel, its cup knobbled; then the wood swells and pinches like finger joints, a silver ferrule in every waist.
- out.push(fine(k,'wand_f_fine',{seed:6,wood:'#5a2c1c',contrast:.34,fig:{f:17,px:.3,pz:.1,lean:.06,wob:1.5,seed:4},metalColor:C.silver,coreColor:'#bcd8ff',
+ out.push(fine(k,'wand_f_fine',{seed:6,wood:'#4c3a33',contrast:.4,fig:{f:17,px:.3,pz:.1,lean:.06,wob:1.5,seed:4},metalColor:C.silver,coreColor:'#bcd8ff',
   prof:[[0,A],[.012,A+.002],[.022,A+.012],[.064,A+.05],[.09,A+.11],[.094,A+.15],[.095,A+.158],[.113,A+.166],[.116,A+.2],[.102,A+.236],[.072,A+.258],[.05,A+.268],[.05,A+.276],[.086,A+.29],[.091,A+.304],[.061,A+.32],
    [.062,-.08],[.074,-.03],[.087,.06],[.09,.16],[.081,.26],[.067,.33],[.061,.345],[.093,.366],[.097,.386],[.066,.406],[.064,.416],[.082,.431],[.084,.446],[.06,.461],
    [.057,.472],[.1,.5],[.105,.516],[.072,.542],[.059,.6],[.0555,.7],[.052,1.0],[.046,1.5],[.038,2.0],[.03,2.5],[.024,2.72],[.018,2.765],[.004,B]],

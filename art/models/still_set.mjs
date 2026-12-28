@@ -35,7 +35,7 @@ export default k=>{const out=[];const R=rng(1907);
   m.piece('down','Root',strands(Array.from({length:46},(_,i)=>{const t=R.r(.14,.3),[x,y,z]=arc(t),s=i%2?1:-1,l=R.r(.1,.24);return{pts:[[x,y,z],[x+s*l*.5,y+R.r(.01,.06),z+l*.3],[x+s*l,y+R.r(-.02,.05),z+l*R.r(.3,.8)]],r:.007,c:R.r(.7,1)}}),4,3),{color:'#b9ad9c',mat:'Fabric',shape:'Ball',shadow:false,ao:false});out.push(m)}
  {// ---- ammonite: a tight ribbed coil, each whorl half hiding the last, lying flat
   const m=k.model('still_ammonite',{height:.3,...S}).bone('Root',null,[0,0,0]);const turns=3.8,A=turns*TAU,b=.105,R0=.034,NV=380,NU=9,RIB=26;
-  const g=surf((u,v)=>{const a=v*A,Rr=R0*exp(b*a),rho=.37*Rr*(1+.11*sin(a*RIB)+.03*sin(a*RIB*2+1))*ss(1,.99,v)*ss(0,.02,v),q=u*TAU;return[cos(a)*(Rr+cos(q)*rho),.008+rho*.7*(1+sin(q)),sin(a)*(Rr+cos(q)*rho)]},NU,NV,true);
+  const g=surf((u,v)=>{const a=v*A,Rr=R0*exp(b*a),rho=.37*Rr*(1+.11*sin(a*RIB)+.03*sin(a*RIB*2+1))*ss(1,.997,v)*ss(0,.02,v),q=u*TAU;return[cos(a)*(Rr+cos(q)*rho),.008+rho*.7*(1+sin(q)),sin(a)*(Rr+cos(q)*rho)]},NU,NV,true);
   m.piece('shell','Root',J(tone(g,(x,y,z)=>{const a=Math.atan2(z,x),r=hypot(x,z),tu=Math.log(max(r,.03)/R0)/b;return lerp(.5,1.08,.5+.5*sin(RIB*(a+TAU*Math.round((tu-a)/TAU))))*lerp(.72,1.05,fbm(x*11,z*11,2))*lerp(.6,1,ss(0,.03,y))})),{color:'#a09582',mat:'Slate',shape:'Cylinder'});out.push(m)}
  {// ---- pine cone, seen from its base like a wooden rose
   const m=k.model('still_pinecone',{height:.5,...S}).bone('Root',null,[0,0,0]);const N=76,sc=[],tips=[];
@@ -49,10 +49,10 @@ export default k=>{const out=[];const R=rng(1907);
   const m=k.model('still_lichen',{height:.4,...S}).bone('Root',null,[0,0,0]);
   const clump=(cx,cz,sz,n)=>{const L=[];const grow=(p,d,len,rad,dep)=>{const q=[p[0]+d[0]*len,max(.015,p[1]+d[1]*len),p[2]+d[2]*len],mid=[(p[0]+q[0])/2+R.r(-.015,.015),(p[1]+q[1])/2+R.r(0,.02),(p[2]+q[2])/2+R.r(-.015,.015)];L.push({pts:[p,mid,q],r:rad,c:lerp(.5,1.05,cl(q[1]/(sz*.55)))});
     if(dep>0)for(let i=0;i<2;i++){const e=[d[0]+R.r(-1,1),d[1]*.75+R.r(-.2,.6),d[2]+R.r(-1,1)],l=hypot(...e)||1;grow(q,e.map(v=>v/l),len*R.r(.62,.8),rad*.76,dep-1)}};
-   for(let i=0;i<n;i++){const a=i*2.39996,r0=sz*.62*Math.sqrt((i+.5)/n),e=[cos(a)*.45*r0/sz,1,sin(a)*.45*r0/sz],l=hypot(...e);grow([cx+cos(a)*r0,.008,cz+sin(a)*r0*.8],e.map(v=>v/l),sz*R.r(.13,.19),.024,3)}return strands(L,3,4)};
-  m.piece('tuft_a','Root',clump(0,0,.46,21),{color:'#a9b29b',mat:'Fabric',shape:'Ball',ao:false});
-  m.piece('tuft_b','Root',clump(.66,-.2,.4,20),{color:'#9fa993',mat:'Fabric',shape:'Ball',ao:false});
-  m.piece('tuft_c','Root',clump(-.5,.28,.34,19),{color:'#b6bba5',mat:'Fabric',shape:'Ball',ao:false});out.push(m)}
+   for(let i=0;i<n;i++){const a=i*2.39996,r0=sz*.62*Math.sqrt((i+.5)/n),e=[cos(a)*.45*r0/sz,1,sin(a)*.45*r0/sz],l=hypot(...e);grow([cx+cos(a)*r0,.008,cz+sin(a)*r0*.8],e.map(v=>v/l),sz*R.r(.14,.2),.017,4)}return strands(L,3,4)};
+  m.piece('tuft_a','Root',clump(0,0,.46,10),{color:'#a9b29b',mat:'Fabric',shape:'Ball',ao:false});
+  m.piece('tuft_b','Root',clump(.66,-.2,.4,10),{color:'#9fa993',mat:'Fabric',shape:'Ball',ao:false});
+  m.piece('tuft_c','Root',clump(-.5,.28,.34,9),{color:'#b6bba5',mat:'Fabric',shape:'Ball',ao:false});out.push(m)}
  {// ---- dried sprigs: heather gone purple-brown, tansy gone mustard
   const m=k.model('still_sprig',{height:.2,...S}).bone('Root',null,[0,0,0]);const st=[],ba=[],bb=[],lf=[];
   const sprig=(x0,z0,ang,len,buds,kind)=>{const c=cos(ang),s=sin(ang),P=t=>[x0+c*len*t-s*.08*sin(t*5),.03+.03*sin(t*PI),z0+s*len*t+c*.08*sin(t*5)];st.push(limb([0,.25,.5,.75,1].map(P),t=>lerp(.014,.006,t),14,5));

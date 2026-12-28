@@ -41,7 +41,7 @@ return function(Kit)
 	kit:group("LampArm", function()
 		kit:prop("still_lamp_arm", reach, nil, S)
 		local head = reach * CF(0, -0.06 * S, -1.22 * S)
-		kit:light(CF(head.Position) * Kit.look(V(0, 0, 0), O + aim * S - head.Position) * CF(0, 0, -0.9), { name = "KeyLight", kind = "Spot", angle = 86, color = "#ffd2a0", brightness = 3.2, range = 60, shadow = true })
+		kit:light(CF(head.Position) * Kit.look(V(0, 0, 0), O + aim * S - head.Position) * CF(0, 0, -0.9), { name = "KeyLight", kind = "Spot", angle = 86, color = "#ffd2a0", brightness = 2.5, range = 60, shadow = true })
 	end)
 	kit:group("Lamp", function()
 		kit:light(at(3.6, 3.2, 3.4), { color = "#8fa8ff", brightness = 0.35, range = 44 })
@@ -51,11 +51,11 @@ return function(Kit)
 	kit:marker("InspectCam", look(O + V(-0.15, 7.6, 2.5) * S, O + V(-0.1, 0, -0.25) * S))
 	kit:marker("InspectGrip", look(O + V(1.5, 1.5, -0.2) * S, O + V(0.55, 0.3, -1.4) * S))
 	kit:marker("InspectTip", look(O + V(-2.2, 1.2, 1.9) * S, O + V(-0.9, 0.1, 0.5) * S))
-	-- stand-in wand so that the board can be judged in the viewer; the game hides this group and lays the selected wand on WandRest.
+	-- stand-in wand so that the board can be judged in the viewer. It is only built when asked for, never in the game's own build:
 	-- Build-time switches for looking at the work: WAND=wand_g_fine picks the sample, LINEUP="wand_f_fine,wand_g_fine" lays several side by side.
 	local env = require("@lune/process").env
-	local woods = { a = "#8a6a48", b = "#c9b48a", c = "#9a6c3f", d = "#e4dcc8", e = "#b7a878", f = "#a4502f", g = "#c0602c", h = "#5d6f66", i = "#7a2f1e", j = "#dfe3e6" }
-	local function lookOf(name) local l = string.match(name, "^wand_(%a)") return env.OWN and nil or { colors = { wood = woods[l] } } end
+	local function lookOf(name) return nil end -- every wand keeps its own colours, as in the player's hand
+	if env.WAND or env.LINEUP then
 	kit:group("Sample", function()
 		if env.LINEUP then
 			local i = 0
@@ -65,9 +65,10 @@ return function(Kit)
 				i += 1
 			end
 		else
-			local name = env.WAND or "wand_f_fine"
+			local name = env.WAND
 			kit:prop(name, look(O + (pommel + dir * 0.42) * S, O + tip * S), lookOf(name), S)
 		end
 	end)
+	end
 	return kit.model
 end
