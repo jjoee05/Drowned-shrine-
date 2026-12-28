@@ -169,7 +169,8 @@ end
 -- one conversation: checks as often as you like, until you decide or walk off
 local function talk(M, c, p)
 	local d = M.data
-	local found = if c.twin then M:line(if c == d.twin.door then "twin_door" else "twin_in") elseif c.says then M:line("caller", { name = c.name, wand = c.says }) else M:line("caller_plain", { name = c.name })
+	c.greet = c.greet or if c.twin then M:line(if c == d.twin.door then "twin_door" else "twin_in") elseif c.says then M:line("caller", { name = c.name, wand = c.says }) else M:line("caller_plain", { name = c.name })
+	local found = c.greet
 	c.a:SetAttribute("LookAt", M:pos(p) + V3(0, 1.5, 0))
 	local asked = {}
 	while c.state == "waiting" and M:isUp(p) and not (c.twin and d.twin.done) and d.deadline > os.clock() do
@@ -184,8 +185,8 @@ local function talk(M, c, p)
 		table.insert(cs, { id = "leave", text = M:line("leave") })
 		local left = math.clamp(d.deadline - os.clock(), 2, 25)
 		local r = M:choice(p, { speaker = c.name, text = found, actor = c.a, choices = cs, auto = left }, { timeout = left + 0.5, default = "leave" })
-		if r == "leave" or c.state ~= "waiting" then return end
-		if r == "in" then return letIn(M, c, p) elseif r == "out" then return turnOut(M, c) elseif r == "keep" then return twinChoice(M, c) end
+		if r == "leave" or c.state ~= "waiting" then break end
+		if r == "in" then letIn(M, c, p) break elseif r == "out" then turnOut(M, c) break elseif r == "keep" then twinChoice(M, c) break end
 		asked[r] = true
 		d.checks += 1
 		if r == "ask" then
@@ -212,7 +213,13 @@ local function make(M, bad, cf)
 	return c
 end
 local function promptFor(M, c)
-	c.h = M:prompt(c.a, { action = "Speak to them", object = c.name, dist = 8 }, function(p) talk(M, c, p) end)
+	local d = M.data
+	c.h = M:prompt(c.a, { action = "Speak to them", object = c.name, dist = 8 }, function(p)
+		if d.talking[p] then return end -- one conversation at a time; friends may question the same person
+		d.talking[p] = c
+		talk(M, c, p)
+		d.talking[p] = nil
+	end)
 end
 local function arrive(M, c, spot, i)
 	local cf = M:marker(spot)
@@ -324,7 +331,7 @@ local function queue(M, k)
 	if host then
 		local a = M:actor("customer", Kit.face(M:ground(door), Vector3.zAxis), { Look = host.look, Mood = "afraid" }, nil, "caller")
 		local double = { name = host.name, wand = host.wand, look = host.look, a = a, state = "coming", twin = true }
-		host.twin = true
+		host.twin, host.greet = true, nil
 		local falseIn = M:rand() < 0.5
 		character(M, host, falseIn)
 		character(M, double, not falseIn)
@@ -411,6 +418,7 @@ end
 function Siege.run(M)
 	local d = M.data
 	d.inside, d.angry, d.lost, d.callers = {}, {}, {}, {}
+	d.talking = {}
 	d.right, d.mistakes, d.wrongIn, d.wrongOut, d.checks, d.cleared = 0, 0, 0, 0, 0, 0
 	d.used, d.pool, d.wandNames = {}, M:shuffle(served()), {}
 	for _, x in d.pool do if x.wand and not table.find(d.wandNames, x.wand) then table.insert(d.wandNames, x.wand) end end

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Creates the Roblox game once, uploads changed assets, publishes, and runs checks inside the real engine.
 Runs only in GitHub Actions; the key comes from the ROBLOX_KEY secret and is never printed.
-usage: deploy.py setup | assets | publish | test"""
+usage: deploy.py setup | assets | publish | test | faults"""
 import hashlib, json, os, subprocess, sys, time, uuid, urllib.request, urllib.error
 KEY = os.environ.get("ROBLOX_KEY", "").strip()
 API = "https://apis.roblox.com"
@@ -78,10 +78,11 @@ def assets():
 def publish():
     r = call("POST", f"/universes/v1/{state['universeId']}/places/{state['placeId']}/versions?versionType=Published", open("build/game.rbxl", "rb").read(), {"Content-Type": "application/octet-stream"})
     state["version"] = r.get("versionNumber"); save(); print("published version", state["version"], f"https://www.roblox.com/games/{state['placeId']}")
-def test():
+def test(only=None):
     bad = 0
     d = "deploy/engine_tests"
     for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        if only and only not in f: continue
         t = soft("POST", f"/cloud/v2/universes/{state['universeId']}/places/{state['placeId']}/versions/{state['version']}/luau-execution-session-tasks", {"script": open(f"{d}/{f}").read(), "timeout": "180s"})
         if not t: bad += 1; continue
         for i in range(80):
@@ -93,4 +94,4 @@ def test():
             for m in l.get("messages", []): print("   |", m)
         if not r or r.get("state") != "COMPLETE": bad += 1
     if bad: print("::warning::", bad, "engine tests failed")
-{"setup": setup, "assets": assets, "publish": publish, "test": test}[sys.argv[1]]()
+{"setup": setup, "assets": assets, "publish": publish, "test": test, "faults": lambda: test("9_faults")}[sys.argv[1]]()

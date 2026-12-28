@@ -7,7 +7,7 @@ local BARK, INK, HUSH, GOLD = Color3.fromHex("#4a3524"), Color3.fromHex("#0d0b14
 return function(C)
 	local Draw = C.Draw
 	local meId = Players.LocalPlayer.UserId
-	local ok, Audio = pcall(function() return (require :: any)(script.Parent.Parent.Audio) end)
+	local ok, Audio = pcall(function() return require("../Audio") :: any end)
 	if not ok or type(Audio) ~= "table" then Audio = nil end
 	local function quiet(on) -- the music and the room's own noises stop. That is most of the fright
 		if Audio and Audio.music then pcall(Audio.music, if on then "" else nil, 0.15) end

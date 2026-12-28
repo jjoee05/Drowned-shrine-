@@ -290,6 +290,7 @@ function Mock.new(opts)
 		if not services[name] then
 			services[name] = new(name, name)
 			services[name]._p.Parent = gameI
+			if name == "LogService" then services[name]._p.MessageOut = signal() end
 		end
 		return services[name]
 	end

@@ -1,7 +1,7 @@
 --!nocheck
 -- Boot order. Owner: lead.
 if not game:IsLoaded() then game.Loaded:Wait() end
-local names = { "ClientState", "Settings", "Audio", "ShopFront", "Atmosphere", "FX", "ActorRenderer", "Camera", "ShopBuild", "ShopOddView", "Controls", "Viewmodel", "WandInspect", "ForgeView", "Combat", "Hud", "UI", "MissionClient", "Story" }
+local names = { "Faults", "ClientState", "Settings", "Audio", "ShopFront", "Atmosphere", "FX", "ActorRenderer", "Camera", "ShopBuild", "ShopOddView", "Controls", "Viewmodel", "WandInspect", "ForgeView", "Combat", "Hud", "UI", "MissionClient", "Story" }
 local mods = {}
 for _, n in names do
 	local s = script:FindFirstChild(n)

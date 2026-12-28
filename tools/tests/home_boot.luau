@@ -125,6 +125,8 @@ for _, n in { "SoundService", "ProximityPromptService", "ContentProvider", "Ligh
 M.PreloadAsync = function() end
 sv.AssetService = { CreateEditableImage = function() error("not allowed here") end }
 sv.UserGameSettings = nil
+sv.LogService = { MessageOut = signal(W), GetLogHistory = function() return {} end }
+sv.Stats = { GetTotalMemoryUsageMb = function() return 900 end }
 env.UserSettings = function() return { GetService = function() return setmetatable({ SavedQualityLevel = { Value = 7 } }, { __index = function() return nil end }) end } end
 sv.HapticService.SetMotor = function() end
 sv.RunService.IsStudio = function() return false end

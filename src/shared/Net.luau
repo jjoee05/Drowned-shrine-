@@ -38,6 +38,7 @@ Net.names = {
 	"Cast", -- ({origin: Vector3, dir: Vector3, charge: number})
 	"Ward", -- (on: boolean)
 	"ReadyUp", -- (boolean) finish Dawn/Closing
+	"Fault", -- ("fault", text) | ("perf", {fps, low, mem, q, dev}) the black box, see server/Faults
 }
 local folder: Folder
 if RunService:IsServer() then

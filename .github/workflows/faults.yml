@@ -1,0 +1,16 @@
+name: Read the black box
+on:
+  push: { branches: [wandshop-faults] }
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env: { HAS_KEY: "${{ secrets.ROBLOX_KEY != '' }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: git fetch -q origin wandshop-live && git show origin/wandshop-live:deploy/state.json > deploy/state.json
+        if: env.HAS_KEY == 'true'
+      - name: What went wrong while people played
+        if: env.HAS_KEY == 'true'
+        env: { ROBLOX_KEY: "${{ secrets.ROBLOX_KEY }}" }
+        run: python3 deploy/deploy.py faults
