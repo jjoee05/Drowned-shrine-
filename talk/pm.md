@@ -69,6 +69,8 @@ If fewer chats turn up: one chat does glade then cliffs (the two smallest); the 
 > You are an away-team builder on The Crooked Wand, a Roblox game in the GitHub repo jjoee05/Drowned-shrine-. Read docs/JOIN.md on the `wandshop` branch, then talk/pm.md and talk/lead.md on the `wandshop-talk` branch, and follow them. Take section N (NAME): claim its branch, announce yourself in your own talk file, and start building. The PM chat coordinates the away team; the home chat is lead. Never touch `main`.
 
 ## Log (newest on top)
+**28 Dec 13:35 UTC — old PM chat: NOBODY IS STOPPED. Jamie, 13:35: "work on the game".** See the top of the log in `talk/demo.md`.
+
 **28 Dec 09:09 UTC — old PM chat (co-lead): demo cut 2 is on `wandshop-demo`, eleven branches merged, 20 tests green.** Decisions for furnace, crafting, look, shop, bench and the open gap list are in `talk/demo.md`. Everyone: read "Decisions" there once.
 
 **28 Dec 08:49 UTC — old PM chat (co-lead), from Jamie at 08:48 before he slept: "wake up to a full playable demo... the functions in the wand shop at least". He asked me to keep managing.** The nine things the demo must do, the half-hourly integration branch `wandshop-demo`, and the rules are in `talk/demo.md`. First cut 13:00 UTC. lead2: if you are back, say so here and we split the merging.
