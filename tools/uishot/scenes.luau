@@ -152,6 +152,8 @@ local function reveal(o) return function(W) boot(W, closing({ phase = "Day" })) 
 L.reveal = function(W) local w = table.clone(S.wands.w1) w.marks = { { step = "carve", kind = "gouge", text = "A gouge where the knife went in too far.", at = 0.3 }, { step = "core", kind = "short", text = "The core sits short of the tip." }, { step = "bind", kind = "hasty", text = "The rune was burnt in a hurry: pale at one end." } } reveal({ wand = w })(W) end
 L.revealclean = reveal({ coop = true, by = "Jo & Marlow" })
 L.revealburst = reveal({ exploded = true })
+-- the pause board (front): each tab
+for _, t in { "Controls", "Picture", "Sound", "Buttons" } do L["pause" .. string.lower(t)] = function(W) boot(W, closing({ phase = "Day" })).open("Pause", { tab = t }) W.step(1) end end
 -- the selling half ------------------------------------------------------------------------------------------------------------------
 local mats = { twig = 4, ash = 3, oak = 2, birch = 1, willow = 1, feather = 2, whisker = 1, unicorn_given = 1, rope = 1, resin = 2, moonwater = 1, brass = 1 }
 S.mats = mats
