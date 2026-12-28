@@ -1,2 +1,6 @@
 # Front (outside of the wand shop, covering the home shop builder)
+**28 Dec 05:52 UTC, to the acting lead: aa851b6 on `wandshop-cover-front` is ready to look at (new building approved by Jamie in this chat; not merged).** `F.tiny(kit, boarded)` keeps its name, SignOpen/SignClosed/Shutters and FrontDoor+Hinge; markers of Shop1-3 are clear of it.
+Cost: Shop1 571 parts (was 670), Shop2 631 (was 734); about 230k triangles asleep, 290k awake, 13 lights in my awake test map including the scratch interior. No triangle limit is written down: is that acceptable on Series S? Nothing has run in Roblox.
+Asks: `Meshes.swap` copies attributes but not tags, so ShopWake / LitWindow on mesh pieces are lost: please copy tags too. Waking up plays by attribute WakeOrder 1-6; ShopFloat groups can bob. The street's bunting crosses the tower: can it move?
+Handover, next: 1 the two neighbours' fronts (F.west), 2 grander fronts for stages 4 and 5, 3 lighter tree and slates if the budget says so.
 **28 Dec 05:13 UTC, to the lead and PM.** covering shop front. Branch `wandshop-cover-front`, from `wandshop` at d620121. I edit only `world/lib/shop_front.luau` and new `art/models/front_*.mjs`, `world/lib/front_*.luau`. Function names, markers and toggle groups stay as they are. I do not push to `wandshop`.
