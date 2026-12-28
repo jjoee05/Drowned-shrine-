@@ -11,10 +11,11 @@ local Lighting = game:GetService("Lighting")
 local V3, CF = Vector3.new, CFrame.new
 local LaneMirror = { count = 0 }
 local MIDDLE, REACH = V3(6, 0, -18), 74 -- where the puddles are, and how far round them things are worth copying
-local MOST = { phone = 900, full = 2600 }
+local MOST = { phone = 900, full = 1900 }
 local LEVEL = -0.07 -- the water
 local folder, beds, water, lamps = nil, {}, {}, {}
 local queue, small, wanted = {}, false, true
+local people, watch = {}, 1 -- [a person drawn by ActorRenderer] = { from = parts, to = their copies }
 function LaneMirror.flip(cf: CFrame): CFrame
 	local p, x, y, z = cf.Position, cf.XVector, cf.YVector, cf.ZVector
 	return CFrame.fromMatrix(V3(p.X, 2 * LEVEL - p.Y, p.Z), V3(-x.X, x.Y, -x.Z), V3(y.X, -y.Y, y.Z), V3(z.X, -z.Y, z.Z))
@@ -56,6 +57,7 @@ local function clear()
 	table.clear(water)
 	table.clear(lamps)
 	table.clear(queue)
+	table.clear(people)
 end
 local function build(street)
 	clear()
@@ -102,6 +104,67 @@ local function build(street)
 	sky.Parent = folder
 	LaneMirror._sky = sky
 end
+-- people walk through the water too: whoever is near the puddles has a double under the road that is put in place every frame
+local ps, cfs = {}, {}
+local function crowd(dt)
+	watch += dt
+	if watch > 0.4 then
+		watch = 0
+		local seen, list = {}, {}
+		local all = workspace:FindFirstChild("ActorVisuals")
+		for _, m in if all then all:GetChildren() else {} do
+			local p = m:FindFirstChildWhichIsA("BasePart", true)
+			if p and not p:IsA("Folder") then
+				local at = p.CFrame.Position
+				local d = V3(at.X - MIDDLE.X, 0, at.Z - MIDDLE.Z).Magnitude
+				if d < 46 and at.Y < 14 and at.Y > -2 then table.insert(list, { m = m, d = d }) end
+			end
+		end
+		table.sort(list, function(a, b) return a.d < b.d end)
+		for i = 1, math.min(#list, if small then 2 else 6) do
+			local m = list[i].m
+			seen[m] = true
+			local n = 0
+			for _, d in m:GetDescendants() do if d:IsA("BasePart") then n += 1 end end
+			local e = people[m]
+			if e and e.n ~= n then -- something was put on or taken off
+				for _, c in e.to do c:Destroy() end
+				e = nil
+			end
+			if not e then
+				e = { n = n, from = {}, to = {} }
+				for _, d in m:GetDescendants() do
+					if d:IsA("BasePart") and d.Transparency < 0.9 then
+						local ok, c = pcall(function() return d:Clone() end)
+						if ok and c then
+							for _, k in c:GetChildren() do if not k:IsA("SpecialMesh") and not k:IsA("SurfaceAppearance") then k:Destroy() end end
+							c.Name, c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch, c.CastShadow = "Mirrored", true, false, false, false, false
+							c.Parent = folder
+							table.insert(e.from, d)
+							table.insert(e.to, c)
+						end
+					end
+				end
+				people[m] = e
+			end
+		end
+		for m, e in people do
+			if not seen[m] then
+				for _, c in e.to do c:Destroy() end
+				people[m] = nil
+			end
+		end
+	end
+	table.clear(ps)
+	table.clear(cfs)
+	for _, e in people do
+		for i, d in e.from do
+			table.insert(ps, e.to[i])
+			table.insert(cfs, LaneMirror.flip(d.CFrame))
+		end
+	end
+	if #ps > 0 then workspace:BulkMoveTo(ps, cfs, Enum.BulkMoveMode.FireCFrameChanged) end
+end
 local wait = 0
 local function step(dt)
 	if not folder then return end
@@ -120,6 +183,7 @@ local function step(dt)
 			if w.Transparency ~= t then w.Transparency = t end
 		end
 	end
+	crowd(dt)
 	wait += dt
 	if wait > 0.5 then
 		wait = 0

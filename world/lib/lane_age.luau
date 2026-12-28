@@ -2,7 +2,7 @@
 -- AGE AND WEATHER, put on everything in the lane at once. Owner: bench. Jamie, 28 Dec 16:47: "as if I'm walking through an actual street".
 -- Paint in a toy is pure; paint in a street has been rained on for a century. Every colour is taken most of the way to grey and a little towards soot, no two parts quite alike, darker near the ground where the
 -- wet climbs, darker under what sticks out. Glass, light and living things are left alone or nearly.
-local KEEP = { Neon = 1, Glass = 1, LeafyGrass = 0.75, Grass = 0.75 }
+local KEEP = { Neon = 1, Glass = 0.55, LeafyGrass = 0.75, Grass = 0.75 }
 return function(model, R, Kit)
 	local Color3 = Kit.roblox.Color3
 	local n = 0
