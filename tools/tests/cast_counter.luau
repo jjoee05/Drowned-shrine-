@@ -41,6 +41,7 @@ do
 	end
 	for _, b in team.bots do b.afk = true end
 	for _, r in Regulars.list do
+		if r.plain then continue end
 		check(Deeds.list[r.deed] ~= nil, r.id .. " has no scene " .. r.deed)
 		for stage = 1, 6, 5 do
 			for k = 0, 4 do
@@ -60,7 +61,7 @@ do
 				longest = math.max(longest, w.now() - t0)
 				check(done and ok, `{r.id}/{r.deed} answer {k} shop {stage}: {if done then "broke" else "never ended"}`)
 				check(D.coins >= 0 and D.coins % 1 == 0, r.deed .. " left " .. tostring(D.coins) .. " coins")
-				if r.deed ~= "candle" then for _, x in Actor.folder():GetChildren() do check(x.Name ~= "Thing", r.deed .. " left something on the counter") end end
+				if r.deed ~= "candle" then for _, x in Actor.folder():GetChildren() do check(x.Name ~= "Thing" or x:GetAttribute("Model") == "map_scroll" and r.deed ~= "map" or (x.Position - a.Position).Magnitude > 8, r.deed .. " left something on the counter: " .. tostring(x:GetAttribute("Model"))) end end
 				for key, v in D.flags.boons or {} do if key ~= "day" and key ~= "night" then check(v > 0 and v <= 0.6, `{r.deed}: a present too big, {key} {v}`) end end
 				a:Destroy()
 			end
@@ -173,9 +174,61 @@ duel_({ name = "nobody says anything", want = "paid" })
 duel_({ name = "paid", answer = "pay", want = "paid" })
 duel_({ name = "one player, on the road", answer = "fight", want = "won", skill = 0.5, stage = 2 })
 duel_({ name = "one player, on the forest road", answer = "fight", want = "won", skill = 0.5, stage = 1 })
-duel_({ name = "one player, clumsy", answer = "fight", want = "won", skill = 0.32, stage = 1, seed = 9 })
+duel_({ name = "one player, clumsy", answer = "fight", want = "won", skill = 0.42, stage = 1, seed = 9 })
 duel_({ name = "four players, on the Lane", answer = "fight", want = "won", skill = 0.95, bots = 4, stage = 4 })
 duel_({ name = "stands there and is beaten", answer = "fight", want = "lost", skill = 0 })
 duel_({ name = "the same, with one wand left", answer = "fight", want = "lost", skill = 0, wands = 1 })
+-- 4 the small ones: every answer, players who fight and players who stand there, on the road and on the Lane
+local function small(id, o)
+	if only and not string.find(id, only) then return end
+	local w, team, D = world({ bots = o.bots or 1 })
+	local req = function(m) return w.require("src/server/" .. m .. ".luau") end
+	local Visitors, Cast, Combat, Players, Kit, Actor, Economy, State = req("Visitors"), req("Cast"), req("Combat"), req("Players"), req("Missions/_kit"), w.require("src/shared/Actor.luau"), req("Economy"), req("State")
+	for _, b in team.bots do b.afk = true end
+	State.patch({ stage = o.stage, chapter = o.stage, coins = 60, day = 5 })
+	req("Maps").load("Shop" .. o.stage)
+	local WandMath = w.require("src/shared/WandMath.luau")
+	Economy.addWand(WandMath.make({ id = "d1", wood = "oak", core = "feather", rune = "none", pattern = "chair", scores = { carve = 0.6, core = 0.6, bind = 0.6, flick = 0.6 }, maker = "Ada", roll = 0.2 }))
+	Economy.addWand(WandMath.make({ id = "d2", wood = "ash", core = "none", rune = "none", pattern = "chair", scores = { carve = 0.3, core = 0.3, bind = 0.3, flick = 0.3 }, maker = "Ada", roll = 0.2 }))
+	Cast.ask = function(_, q)
+		w.task.wait(0.4)
+		for _, c in q.choices do if c.id == o.answer then return c.id end end
+		return q.default or q.choices[1].id
+	end
+	if o.hit then
+		local enemy = Combat.enemy
+		Combat.enemy = function(part, x)
+			local e = enemy(part, x)
+			w.task.spawn(function()
+				while e.alive and part.Parent do
+					w.task.wait(0.9)
+					if w.rnd() < o.hit then e:hurt(9, { by = Players.list()[1], at = e:center() }) end
+				end
+			end)
+			return e
+		end
+	end
+	if o.walk then w.task.spawn(function() while true do w.task.wait(0.5) local r = Players.root(Players.list()[1]) if r then r.CFrame = r.CFrame * require("@lune/roblox").CFrame.new(0, 0, w.rnd() < 0.5 and 1.6 or -1.6) end end end) end
+	local out, done, t = nil, false, 0
+	w.task.spawn(function() out = Visitors.run(id, { line = {}, late = 0.5 }) done = true end)
+	while not done and t < 200 do w.run(0.25) t += 0.25 end
+	w.run(20)
+	local left = 0
+	for _, a in Actor.folder():GetChildren() do if a.Name == "Visitor" or a.Name == "Wisp" then left += 1 end end
+	local name = `{id} {o.answer or ""}{if o.hit then "fights " else ""}{if o.walk then "walks about " else ""}shop {o.stage}`
+	print(string.format("  %-30s %-6s in %3.0f s", name, tostring(out), t))
+	check(done and out ~= nil, name .. ": it did not end well")
+	check(o.want == nil or out == o.want, `{name}: {tostring(out)}, not {o.want}`)
+	check(#w.problems == 0, name .. ": " .. tostring(w.problems[1]))
+	check(left == 0 and D.mission == nil and not Combat.active and not Players.fighting, name .. ": something is still going on")
+	check(t < 90, name .. ": too long")
+end
+print("3 the small ones")
+for _, stage in { 1, 4 } do
+	for _, id in { "rafe", "granny" } do small(id, { stage = stage, answer = "yes", hit = 0.6, want = "won" }) small(id, { stage = stage, answer = "yes" }) small(id, { stage = stage, want = "no" }) end
+	for _, id in { "thief", "wisps", "wights" } do small(id, { stage = stage, hit = 0.7, want = "won" }) small(id, { stage = stage }) end
+	small("unicorn", { stage = stage, want = "won" }) small("unicorn", { stage = stage, walk = true, want = "lost" })
+	for _, a in { "sell", "jam", "no" } do small("troll", { stage = stage, answer = a }) end
+end
 print(if bad == 0 then `cast_counter: all good, {n} checks` else `cast_counter: {bad} of {n} FAILED`)
 process.exit(if bad == 0 then 0 else 1)

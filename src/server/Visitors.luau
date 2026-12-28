@@ -8,10 +8,10 @@ local State = require("./State")
 local Cast = require("./Cast")
 local Visitors = {}
 local D = State.data
-local LIST = { "duel" }
+local LIST = { "duel", "rafe", "granny", "thief", "wisps", "wights", "unicorn", "troll" } -- the duel has a file of its own; the small ones share Visits/small
 local mods = {}
 local function mod(id)
-	mods[id] = mods[id] or require("./Visits/" .. id)
+	mods[id] = mods[id] or (if id == "duel" then require("./Visits/duel") else require("./Visits/small")[id])
 	return mods[id]
 end
 Visitors.live = nil :: string?
@@ -20,14 +20,14 @@ local function book()
 	return D.flags.visits
 end
 function Visitors.plan(customers: number): any
-	if D.day < 3 then return nil end
+	if D.day < 2 then return nil end
 	local b = book()
 	local quiet = D.day - (b.last or 0)
-	if quiet < 3 or (quiet < 6 and Cast.rng() > 0.45) then return nil end -- rare enough to be talked about, never so rare that it is forgotten
+	if D.day > 2 and quiet < 2 or (quiet < 4 and Cast.rng() > 0.5) then return nil end -- rare enough to be talked about, never so rare that it is forgotten
 	local can, sum = {}, 0
 	for _, id in LIST do
 		local m = mod(id)
-		if D.stage >= (m.from or 1) and D.day - (b.day[id] or -99) >= (m.gap or 5) then
+		if D.stage >= (m.from or 1) and D.day - (b.day[id] or -99) >= (m.gap or 5) and not (id == "duel" and D.day < 3) then
 			sum += m.weight or 1
 			table.insert(can, { id, sum })
 		end

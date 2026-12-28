@@ -44,3 +44,5 @@ People (bodies, skins, clothes and hair; not uploaded yet):
 MakeHuman base body, shape targets and bone weights | https://github.com/makehumancommunity/mpfb2 (src/mpfb/data) | CC0
 MakeHuman skins and eye pictures | https://github.com/ffunch/vrm-avatar-maker (web/assets/textures) | CC0
 Clothes, beard, moustache, hair, brows, eyes: MakeHuman community (Rehman Polanski, toigo and others) | https://github.com/lohanidamodar/makehuman-threejs (data/wardrobe; people/fit.py refuses items marked AGPL) | CC0
+
+- The customers' bodies, faces, clothes and hair (`people/crowd.py`): MakeHuman base mesh, targets and system assets, and community clothes by toigo, rehmanpolanski, donitz, cortu and bth; packs by way of `makehumancommunity/mpfb2`, `makehuman-threejs` and `vrm-avatar-maker`. All CC0. Hats, aprons, shawls, scarves and cloaks are our own.

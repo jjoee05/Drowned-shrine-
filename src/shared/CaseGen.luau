@@ -86,6 +86,7 @@ function CaseGen.new(rng, chapter: number, day: number, stage: number, storyId: 
 	case.takenMul = if num(rng) < 0.1 then 2.4 else 0.9
 	case.wantLine = fill(pick(rng, want.lines), person.vars)
 	if r then
+		case.look.person = r.id -- the body made for them (PeopleBook)
 		case.regular, case.visit, case.deed, case.mood, case.likes = r.id, visit, r.deed, r.mood, r.likes
 		case.greeting = Regulars.hello(r, visit)
 		if visit > 1 and num(rng) < 0.34 then
@@ -116,7 +117,7 @@ function CaseGen.new(rng, chapter: number, day: number, stage: number, storyId: 
 	end
 	return case
 end
--- a whole day of customers. n people, never the same trade twice in a row of days, about two in three of them regulars
+-- a whole day of customers. n people, out of the forty-two of Story/Regulars; nobody comes back before half of the others have been
 -- opts.memory = a table the caller keeps (plain lists, may go into the save): trades and regulars met lately stay at home for a while
 -- opts.people = { [regular id] = { n, told, wand, how, day } }   what the shop remembers of each
 local KEEP = 40
@@ -138,12 +139,11 @@ function CaseGen.day(rng, chapter: number, day: number, stage: number, n: number
 	for _, c in upTo(Covers.list, chapter) do if not c.special then trades += 1 end end
 	local pool = Regulars.pool(stage)
 	for i = 1, n do
+		-- the same forty or so people come round again and again (Jamie, 28 Dec 21:52); a stranger only if they are all at home
 		local r = nil
-		if i % 3 ~= 0 then
-			local away, free = lately(mem.regulars, math.floor(#pool * 0.6)), {}
-			for _, x in pool do if not away[x.id] then table.insert(free, x) end end
-			if #free > 0 then r = pick(rng, free) end
-		end
+		local away, free = lately(mem.regulars, math.floor(#pool * 0.5)), {}
+		for _, x in pool do if not away[x.id] then table.insert(free, x) end end
+		if #free > 0 then r = pick(rng, free) end
 		local c = CaseGen.new(rng, chapter, day, stage, nil, { avoid = lately(mem.covers, math.floor(trades * 0.7)), known = opts.known, regular = r, seen = r and people[r.id] })
 		if r then remember(mem.regulars, r.id) else remember(mem.covers, c.cover) end
 		table.insert(out, c)

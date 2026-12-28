@@ -8,6 +8,7 @@ local RS = game:GetService("ReplicatedStorage")
 local Shared = RS:WaitForChild("Shared")
 local Rig = require(Shared.Rig)
 local StandIns = require("./StandIns")
+local SkinRig = require("./SkinRig")
 local ClientState = require("./ClientState")
 local ActorRenderer = {}
 local live = {} -- [Instance] = entry
@@ -58,7 +59,9 @@ local function add(inst, getRoot, attrs)
 	if live[inst] then return end
 	local part = attrs:GetAttribute("Model") or "apprentice" -- who they are; model = who is drawn
 	local model, look, states = StandIns.cast(part, decode(attrs:GetAttribute("Look")), attrs)
-	local rig = Rig.new(model, look, folder, meshes)
+	-- somebody with a real body of their own; until those are loaded, the townspeople's kit
+	local rig = if model == "customer" and type(look) == "table" and look.person then SkinRig.new(look.person, look, folder, meshes) else nil
+	rig = rig or Rig.new(model, look, folder, meshes)
 	if not rig then
 		warn("[Actor] unknown model " .. tostring(model))
 		return
@@ -70,7 +73,7 @@ local function add(inst, getRoot, attrs)
 	table.insert(e.conns, attrs:GetAttributeChangedSignal("Look"):Connect(function()
 		local _, l = StandIns.cast(part, decode(attrs:GetAttribute("Look")), attrs)
 		rig.look = l
-		rig.scale = rig.look.scale or 1
+		rig.scale = if rig.person then 1 else rig.look.scale or 1 -- a made body has its own height
 		rig:_rebuild()
 	end))
 	table.insert(e.conns, attrs:GetAttributeChangedSignal("Tells"):Connect(function() setTells(e, attrs:GetAttribute("Tells")) end))

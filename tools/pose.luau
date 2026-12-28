@@ -25,6 +25,17 @@ local model, anim, times, attrs = process.args[1], process.args[2] or "idle", pr
 attrs = attrs and serde.decode("json", attrs) or {}
 local Rig = load("src/shared/Rig.luau")
 local d = Rig.def(model) or error("no model " .. model)
+if process.env.SKEL then -- a made person's own skeleton { bone = { parent, x, y, z } }, the way client/SkinRig does it
+	local own = serde.decode("json", fs.readFile(process.env.SKEL))
+	for n, b in d.bones do
+		local q = own[n]
+		if q then
+			local pos, par = R.Vector3.new(q[2], q[3], q[4]), own[q[1]]
+			b.pos, b.parent = pos, if q[1] ~= "" then q[1] else nil
+			b.off = R.CFrame.new(if par then pos - R.Vector3.new(par[2], par[3], par[4]) else pos)
+		end
+	end
+end
 local rig = setmetatable({ name = model, d = d, look = { groups = {}, colors = {} }, scale = 1, pose = {}, world = {}, mem = {}, items = {}, root = R.CFrame.new(), setColor = function() end, showGroup = function() end, pieces = function() return {} end }, Rig)
 local fn = fs.isFile("src/client/Anim/" .. model .. ".luau") and load("src/client/Anim/" .. model .. ".luau") or function() end
 local out, want = {}, {}
