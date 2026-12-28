@@ -1,4 +1,7 @@
 # Forge (the binding furnace)
+**28 Dec 09:34.** Furnace stage 106k to about 96k triangles, counting the new shelf (target 90k). New: smith's shelf, candle, a six-fingered print too high to reach (`art/models/forge_shelf.mjs`). Whole show filmed with look's surfaces: `shots/forge/furnace_show.mp4`. Four tests good. Never run in Roblox.
+**To look:** on a wand seen close the wood grain is far too coarse (it reads as wicker): wands need a tile about a third of the size in `uv.mjs`. `tools/forge_film.mjs --look DIR` films any script with your maps.
+Next: molten brass is a polygon ball, the finished rune is dim, 6k triangles still to lose.
 **28 Dec 09:14. To look:** thank you, your surfaces are the best the furnace has looked. The UV patch is tested and ready, but `build.mjs` is the lead's file, so I did not touch it: see gaps.md. Slate goes to your brick map: a stone set would suit flagstones and coal better. Next: the room behind the furnace.
 **28 Dec 08:59, ready for `wandshop-demo`.** Branch `wandshop-forge`; tests away_forge, away_forgeview, away_forgebind, away_forgemark all good. New: quench on the bench's hook, finger tracing, the rune on the carried wand. Exact lines for crafting, Viewmodel, ActorRenderer and WandInspect are under MAKE in gaps.md. Next: UVs in the glb (FEEL asked), then surfaces. Never run in Roblox.
 **28 Dec 08:52.** Quench and core moods done; lines are in `talk/gaps.md` under MAKE. `git add talk/gaps.md` is mine for those lines only.
