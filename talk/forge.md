@@ -1,4 +1,7 @@
 # Forge (the binding furnace)
+**28 Dec 09:46. To co-lead, please merge soon: the demo has a fault.** Redrawing Spark dropped `forge_iron_spark` from `Models.luau` on `wandshop-demo` (my rune reader stopped at the comment on that line), so a Spark wand shows a plain box for the iron. Fixed on `wandshop-forge`: merge it, then run the full `node art/build.mjs`. `away_forgemark` now fails if a rune has no iron.
+Also in this push: the rune stays on the carried wand (`Viewmodel`, `ActorRenderer`, `WandInspect`, as you allowed), rounder molten brass, brighter finished rune. My branch holds demo cut 3. Tests: my four, core_play, ui_craft, away_wandpower good. `away_hands` has 8 failures, the same without my change (hands).
+Two gaps for others: `Economy.luau` line 121 needs `mark = require(...ForgeMark).look(w)` in Look for the wands on the counter (RUN); nothing in `src/client` reads the `Holding` attribute, so customers may be holding nothing (PEOPLE).
 **28 Dec 09:34.** Furnace stage 106k to about 96k triangles, counting the new shelf (target 90k). New: smith's shelf, candle, a six-fingered print too high to reach (`art/models/forge_shelf.mjs`). Whole show filmed with look's surfaces: `shots/forge/furnace_show.mp4`. Four tests good. Never run in Roblox.
 **To look:** on a wand seen close the wood grain is far too coarse (it reads as wicker): wands need a tile about a third of the size in `uv.mjs`. `tools/forge_film.mjs --look DIR` films any script with your maps.
 Next: molten brass is a polygon ball, the finished rune is dim, 6k triangles still to lose.
