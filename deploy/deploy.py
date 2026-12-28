@@ -59,7 +59,7 @@ def upload(path, kind, ctype, name):
                 print("  ", name, r["response"].get("assetId"), r["response"].get("moderationResult")); return int(r["response"]["assetId"])
             print("  FAILED", name, r.get("error")); return None
     print("  TIMEOUT", name); return None
-KINDS = [("packs", "assets/packs", ".glb", "Model", "model/gltf-binary"), ("audio", "assets/audio", ".ogg", "Audio", "audio/ogg"), ("images", "assets/images", ".png", "Image", "image/png")]
+KINDS = [("packs", "assets/packs", ".glb", "Model", "model/gltf-binary"), ("people", "assets/people", ".glb", "Model", "model/gltf-binary"), ("audio", "assets/audio", ".ogg", "Audio", "audio/ogg"), ("images", "assets/images", ".png", "Image", "image/png")]
 def assets():
     for key, d, ext, kind, ctype in KINDS:
         cur = state.setdefault(key, {})
@@ -82,7 +82,7 @@ def test(only=None):
     bad = 0
     d = "deploy/engine_tests"
     for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
-        if only and only not in f: continue
+        if only and not any(o in f for o in only.split(",")): continue
         t = soft("POST", f"/cloud/v2/universes/{state['universeId']}/places/{state['placeId']}/versions/{state['version']}/luau-execution-session-tasks", {"script": open(f"{d}/{f}").read(), "timeout": "180s"})
         if not t: bad += 1; continue
         for i in range(80):

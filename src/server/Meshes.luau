@@ -40,6 +40,29 @@ function Meshes.init()
 				left -= 1
 			end)
 		end
+		-- whole people: skinned models (people/export.py), kept as they are in ReplicatedStorage.People
+		local people = Instance.new("Folder")
+		people.Name = "People"
+		people.Parent = RS
+		for name, id in Ids.people or {} do
+			left += 1
+			task.spawn(function()
+				for try = 1, 4 do
+					local ok, res = pcall(function() return InsertService:LoadAsset(id) end)
+					if ok then
+						res.Name = name
+						for _, d in res:GetDescendants() do
+							if d:IsA("BasePart") then d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch = true, false, false, false end
+						end
+						res.Parent = people
+						break
+					end
+					warn(`[Meshes] person {name} try {try}: {res}`)
+					task.wait(2 * try)
+				end
+				left -= 1
+			end)
+		end
 		while left > 0 do task.wait(0.1) end
 		folder:SetAttribute("Ready", true)
 	end)
