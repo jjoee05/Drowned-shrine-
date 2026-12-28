@@ -572,8 +572,50 @@ function Game.init()
 		if Players.info(p) and D.phase == "Dawn" then Game.ready(p, true) end
 	end)
 end
+-- THE FLICK-THROUGH (Jamie, 28 Dec 15:33: "a flick through on the left hand side where I can see all of the levels myself without having to play through the game").
+-- Only the game's owner. Nothing is saved while he looks; "home" puts his own game back where it was. Client: client/Tour.
+local tourHome: number? = nil
+local function owner(p: Player): boolean
+	local ok, yes = pcall(function() return game:GetService("RunService"):IsStudio() or (game.CreatorType == Enum.CreatorType.User and p.UserId == game.CreatorId) end)
+	return ok and yes == true
+end
+function Game.tour(p: Player, to: any)
+	if not owner(p) then return end
+	if to == "home" then to = tourHome end
+	if type(to) ~= "number" or not Items.stages[to] then return end
+	if to ~= D.stage then
+		if not tourHome then tourHome = D.stage end
+		(Save :: any).hold = true
+		Crafting.stopAll()
+		for who in table.clone(Cast.actors) do Cast.remove(who) end
+		if Game.assistant then
+			Game.assistant:Destroy()
+			Game.assistant = nil
+		end
+		Economy.clearStock()
+		local old = Cast.shop()
+		Economy.applyStage(to)
+		local new = Cast.shop()
+		if new ~= old then
+			Maps.load(new)
+			task.wait(0.5)
+			Maps.unload(old)
+		end
+		dress()
+		everyoneHome()
+	end
+	if to == tourHome then
+		tourHome = nil;
+		(Save :: any).hold = false
+	end
+end
 function Game.start()
 	Cast.start()
+	Net.on("Tour", function(p, to) Game.tour(p, to) end)
+	local PS = game:GetService("Players")
+	local function mark(p: Player) if owner(p) then p:SetAttribute("TourOK", true) end end
+	for _, p in PS:GetPlayers() do mark(p) end
+	PS.PlayerAdded:Connect(mark)
 	task.spawn(function()
 		Meshes.wait(20)
 		Maps.load("Street")
