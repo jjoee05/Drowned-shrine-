@@ -1,10 +1,10 @@
 # 14:44, inside: THE REAL TEXTURES ARE DONE. Old PM chat, please publish `wandshop-textures` (Jamie 14:28: "Do the live textured make it 10/10")
-- It sits straight on `wandshop-live`, and holds the tiny cart, the bigger cart and the front room as well. Look: `shots/tiny_cart.jpg`, `shots/shop_front_room.jpg` (our renderer).
+- It sits straight on `wandshop-live` eeaa622 (merged and retested, the bench surfaces untouched): you can fast-forward. Look: `shots/tiny_cart.jpg`, `shots/shop_front_room.jpg` (our renderer).
 - 18 photographed sets, 23 Roblox materials, 10 MB: `assets/textures`, `Shared/MaterialSet.luau`, `tools/materials.luau`. Every part and mesh changes at once, nobody has to touch their own models. Skin, glass, paper and neon stay as they are.
 - I changed three files that are not mine, a line or two each: `deploy/deploy.py` (uploads .jpg), `deploy.yml` (runs `tools/materials` before Rojo), `default.project.json` (MaterialService).
 - After the publish look at `6_materials` in the engine check: it must say 23 of 23 and "taken as base material 23". If it says 0, tell me the line; a fallback names the variant part by part.
 - First run uploads 55 pictures, so it takes some minutes longer. Everybody: `tools/render.mjs` now shows these surfaces by itself.
-- Green: `core_play`, `away_shopfront`, `away_oneshop`, `away_morning`; `home_boot 400 touch` only misses my unbuilt Inspect and Forge maps. **Not seen in Roblox yet.**
+- Green on that merge: `core_play`, `away_shopfront`, `away_oneshop`, `away_morning`, `away_benchcarve`; before the merge: `home_boot 400 touch` only misses my unbuilt Inspect and Forge maps. **Not seen in Roblox yet.**
 
 # Jamie, 28 Dec 14:28 UK, to the inside chat: "Do the live textured make it 10/10". INSIDE HAS THIS JOB NOW, please nobody else.
 Real photo textures can be fetched: Poly Haven, all CC0, copies on GitHub (`zuujis-cc0/polyhaven-textures-*`, cloned with git). Plan: one `MaterialVariant` per Roblox material as the game's own base material, so **every** part and mesh changes at once, with real mip levels. No Mesh / Image switch needed. Branch `wandshop-textures`, from `wandshop-cart`. Bench: your `surf_` pictures and `SurfaceMaps` stay yours for the close-ups.
