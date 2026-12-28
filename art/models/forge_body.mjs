@@ -156,7 +156,7 @@ export default k=>{const out=[];const R=rng(411);
   m.piece('pull','Root',J(limb([[-.11,.19,-.045],[-.12,.12,-.075],[-.07,.07,-.09],[.07,.07,-.09],[.12,.12,-.075],[.11,.19,-.045]],()=>.014,22,7),L.coil(.021,-.05,.05,6,.006,60,4).rotateZ(PI/2).translate(0,.07,-.09)),{color:C.old,mat:'Metal',shape:'Cylinder',refl:.1,shadow:false});
   const hp=(x,z)=>.12+.13*exp(-((x/.4)**2))+.08*fbm(x*6+3,z*7,3);
   m.piece('ash','Root',J(tone(ok(surf((u,v)=>{const x=(u-.5)*.92,z=.03+v*.9;return[x,hp(x,z),z]},26,18).toNonIndexed()),(x,y,z)=>lerp(.55,1.05,fbm(x*14,z*14,3))),[...Array(16)].map((_,i)=>{const x=R.r(-.4,.4),z=R.r(.06,.5);return tone(lump(R.r(.02,.05),i+70,1).translate(x,hp(x,z)+.01,z),()=>R.r(.35,.8))})),{color:'#a39b92',mat:'Sand',shape:'Block',ao:false});
-  m.piece('sparks','Root',J([...Array(7)].map((_,i)=>{const x=R.r(-.35,.35),z=R.r(.05,.4);return lump(R.r(.008,.017),i+7,0).translate(x,hp(x,z)+.008,z)})),{color:'#ff5a1a',mat:'Neon',shape:'Ball',shadow:false,ao:false});out.push(diet(m,{e:.007},{ash:{e:.012,cw:.05}}))}
+  m.piece('sparks','Root',J([...Array(7)].map((_,i)=>{const x=R.r(-.35,.35),z=R.r(.05,.4);return lump(R.r(.008,.017),i+7,0).translate(x,hp(x,z)+.008,z)})),{color:'#ff5a1a',mat:'Neon',shape:'Ball',shadow:false,ao:false});out.push(diet(m,{e:.01},{ash:{e:.018,cw:.09}}))}
  {// ---- coals. Dead ones at the lip, then ones whose crust has split over a glowing middle, then the white-hot heart. Glow is in three pieces so that it can breathe out of step
   const m=k.model('forge_coals',{height:.6,...S}).bone('Root',null,[0,0,0]);const h=(x,z)=>.02+.2*ss(-.95,-.1,z)*(1-.45*(x/.55)**2)+.07*ss(-.1,.4,z);
   // one lump is one surface, its faces sorted by how hot they are: ash on what faces up, black flanks, fire in the splits; the deeper into the heap and the nearer the iron, the more of it burns
@@ -176,7 +176,7 @@ export default k=>{const out=[];const R=rng(411);
   glow.forEach((g,j)=>m.piece('glow'+j,'Root',ok(L.merge(g)),{color:['#8f4a34','#e0602c','#f07a24','#ffbf5a'][j],mat:j>1?'Neon':'Slate',shape:'Ball',shadow:false,ao:false}));
   // what lies under the bed of fire is never seen
   for(const p of m.pieces)if(/crust|glow/.test(p.id)){const f=L.bands(p.geo.index?p.geo.toNonIndexed():p.geo.clone(),[-.02],(x,y,z)=>{const X=x+p.pos[0],Y=y+p.pos[1],Z=z+p.pos[2];return Y-h(X,Z)});if(f[1]){p.geo=f[1];p.tris=f[1].attributes.position.count/3}}
-  out.push(L.facing(diet(m,{e:.008,cw:.06},{glow0:{e:.012,cw:.1},crust:{e:.011,cw:.07}}),[0,.93,0,0]));
+  out.push(L.facing(diet(m,{e:.008,cw:.06},{glow0:{e:.012,cw:.1},crust:{e:.0135,cw:.09}}),[0,.93,0,0]));
   // the same heap for when surfaces carry their own fire (tools/forge_pbr.py, set "ember"): whole lumps sorted by heat, the glow shows through the splits in the surface
   const m2=k.model('forge_embers',{height:.6,...S}).bone('Root',null,[0,0,0]);emb.forEach((g,j)=>m2.piece('e'+j,'Root',ok(L.merge(g)),{color:['#5a5552','#9a3a1a','#e85a18','#ffa040'][j],mat:'Slate',shape:'Ball',shadow:false,ao:false}));out.push(diet(m2,{e:.008}))}
  return out};

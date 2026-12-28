@@ -185,6 +185,18 @@ do -- the hook the crafting bench calls after BIND
 	check(dones == 2 and not V.isOpen(), "the second press should skip")
 	tick(2)
 end
+do -- a bench that skips on its own (CraftBeats without our button): the furnace must get out of the way
+	local gone, dones = false, 0
+	V.lift = function() return function() end, function() end, function() return gone end end
+	V.beat("quench", {}, function() dones += 1 end)
+	tick(1)
+	check(V.isOpen(), "closed too early")
+	gone = true
+	tick(0.1)
+	check(not V.isOpen() and dones == 1, "the furnace stays on top of the next game")
+	V.lift = nil
+	tick(2)
+end
 children.Forge = nil
 check(V.show(wand, "leaf") == false, "no map should mean no show")
 check(#parented == 1, "it should warn once")

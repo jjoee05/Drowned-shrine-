@@ -28,7 +28,8 @@ local function run(device, rune, handle, o)
 	T.stage = function(c, ...) if c.Size.X.Offset == 0 then c.Size = R.UDim2.fromOffset(1920, 1080) end return stage0(c, ...) end
 	local F = { shows = {}, hides = 0, pumps = 0 }
 	local show
-	local FV = {
+	local FV
+	FV = {
 		show = function(_, id, q)
 			if o.none then return false end
 			table.insert(F.shows, q)
@@ -39,6 +40,12 @@ local function run(device, rune, handle, o)
 			return true
 		end,
 		hide = function() F.hides += 1 end,
+		beat = function(id, hints, done)
+			if not o.beats then return false end
+			F.beat = { id = id, hints = hints, done = done, at = 0 }
+			F.beat.back, F.beat.again, F.beat.moved = FV.lift()
+			return true
+		end,
 		pump = function(k) F.pumps += 1 return show:pump(k) end,
 		brand = function(p) show:brand(p) end,
 		state = function() return show and { act = show.act, at = show.at, fire = show.out.coal, iron = show.ironT, melt = show.melt, metal = show.metal, sulk = show.sulk, last = show.puffT } end,
@@ -84,7 +91,7 @@ local function run(device, rune, handle, o)
 					last = t
 					W.press("Confirm")
 				end
-			elseif phase == "trace" or phase == "plain" then
+			elseif (phase == "trace" or phase == "plain") and q.pts and q.n and q.i then
 				local g = q.pts[math.min(q.n, q.i + 5)]
 				local dx, dy = g[1] - q.x, g[2] - q.y
 				local l = math.max(1e-4, math.sqrt(dx * dx + dy * dy))
@@ -100,6 +107,16 @@ local function run(device, rune, handle, o)
 		end
 		W.step(1 / 60)
 		if show then show:step(1 / 60) end
+		local b = F.beat
+		if b and not b.over then
+			b.at += 1 / 60
+			if o.press and b.at > 0.5 and not b.pressed then
+				b.pressed = true
+				W.press("Confirm")
+			end
+			if b.moved() then b.over, b.skipped = true, true b.back() elseif b.at > 4.7 then b.over = true b.back() b.done() end
+		end
+		if b and d and d.V and d.V.name ~= "Bind" and not F.flick then F.flick = t F.flickBeatOver = b.over end
 		t += 1 / 60
 		if P and P.scores and P.scores.bind and not score then score = { P.scores.bind, t } end
 		if o.stopAt and t > o.stopAt then break end
@@ -134,6 +151,18 @@ end
 do
 	local r = run("gamepad", "moon", "cord")
 	check(r.F.shows[1].metal == false, "cord handle should not pour brass")
+end
+do -- the whole way through the real bench: bind, the bucket, then the flick
+	for _, press in { false, true } do
+		local r = run("gamepad", "spark", "brass", { steps = { "bind", "flick" }, beats = true, press = press, stopAt = 42 })
+		local b = r.F.beat
+		local n = if press then "bucket skipped" else "bucket watched"
+		check(b and b.id == "quench", n .. ": the bench never asked for the quench")
+		check(b and b.over, n .. ": the bucket never ended")
+		check(r.F.flick ~= nil, n .. ": the flick game never came")
+		if press and b then check(b.skipped, n .. ": the furnace did not notice") end
+		print(string.format("%s: flick starts %.1f s in", n, r.F.flick or -1))
+	end
 end
 do -- hammering: slow, sulky, but never stuck
 	local r = run("gamepad", "leaf", "cord", { beat = 0.12, stopAt = 14 })
