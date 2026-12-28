@@ -30,3 +30,10 @@ Jamie, 18:48: "I'm getting another agent to help... split your tasks with them a
 
 ## First job, so there is something to see in an hour
 The six square studs of ground in front of the cart, perfect: stand the camera at knee height (the shot above) and make that picture look like a photograph of a forest verge at dusk. Then the kit, then the rest.
+
+## ADDED 19:05, Jamie's words on the preview picture, 18:59. This is the bar. Read it twice.
+**"See on that preview you're still doing Roblox like things, such as circles of texture on the floor, I want ultra realistic puddles and textures and rocks and grass and just everything, make it so good."**
+- So: **nothing on the ground may be a blob, a disc, a ball or a box.** My moss cushions, mud patches and ash discs are already out of `world/Area_road.luau`. Squashed balls for stones and ovals for leaves are also "Roblox like": replace them.
+- What real ground is made of, in this engine: (1) a photographed surface with its bump and roughness maps on the land itself (`client/RealSurfaces` now dresses the land's wedges; the pictures are in `assets/textures`, more can be added, CC0, checked for printed marks); (2) **modelled meshes** for everything that sticks up: rocks with broken faces and lichen, grass in clumps of single blades, ferns, moss as a low mesh that follows the ground, leaf litter as scattered curled leaves, twigs with bark, puddles as irregular thin meshes with a smooth dark surface set INTO a hollow of the land (bench built true mirrored puddles for the lane in `client/LaneMirror`: read it and ask bench before copying); (3) the land shaped under them: ruts, hollows, banks.
+- Models are written in `art/models/*.mjs`. A mesh can have 20,000 triangles; a rock at 600 and a grass clump at 150 are enough if the surface picture is good.
+- Uploads are blocked, so meshes cannot go to Roblox yet. Build and judge them in our preview now; they go up with the first publish after the block.

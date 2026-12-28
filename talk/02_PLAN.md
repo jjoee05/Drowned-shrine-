@@ -82,3 +82,16 @@ Rules: every mesh must be judged in the real engine (ask me for an engine look) 
 - Work from `wandshop-live`. Small branches. "ready" + test name, and it is merged, tested and published within the next ten-minute check.
 - A picture that is not at the bar is not published. I will say why in one line.
 - Usage: few commands, never re-read, build only what changed, no subagents.
+
+## THE LADDER, as Jamie set it on 28 Dec 18:59 (this replaces the seven-rung table above)
+"They should spend a few cart upgrades in the forest up to like a chariot on wheels almost, then move to the town, then have one in the town with the chariot, then move to buildings and so on."
+| Step | Where | What you sell from | State |
+|---|---|---|---|
+| 1 | The forest road | The tiny handcart | Place built (`world/Area_road`), reachable from the LEVELS tab, not the game's start yet |
+| 2 | The forest road | The bigger cart (`cart_big`, built by inside) | To place on the same road |
+| 3 | The forest road | A wagon you live in: "a chariot on wheels almost" | To model: steps, a hatch that drops into a counter, lamps, a bench inside |
+| 4 | The town (Lantern Lane) | The same wagon, pitched in the lane | To place |
+| 5 | The lane | The little boarded-up shop, opened | Exists as today's shop 3 |
+| 6 and on | The lane | The shop grown: proper shop, two floors, the great emporium | Exist as today's shops 4 to 6 |
+- Each step adds one thing to DO in making a wand (carve, core, flick first; furnace with the bigger cart; and so on). No anomalies anywhere.
+- To do, old PM chat with whoever owns `Items.stages`, `Economy`, saves and the story: turn today's six stages into this ladder without breaking a saved game. Not started. The forest steps come first because the place exists.
