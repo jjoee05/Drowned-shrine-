@@ -39,7 +39,8 @@ function Papers.today(day: number)
 	return { y = y, m = m, d = d, text = Papers.date(y, m, d) }
 end
 function Papers.person(rng: any, cover: any, day: number)
-	local n = Names.make(rng, cover.kind)
+	local n: any = Names.make(rng, cover.kind)
+	if cover.person then n = cover.person end -- somebody in particular
 	local now = Papers.today(day)
 	local town = cover.town or Util.pick(rng, Papers.towns).name
 	local other = Papers.towns[1].name
@@ -52,6 +53,7 @@ function Papers.person(rng: any, cover: any, day: number)
 	local id = if back == 0 and im == now.m then Util.int(rng, 1, now.d) else Util.int(rng, 1, 28)
 	local reg = Papers.registrars[#Papers.registrars].name
 	local p = { name = n.name, age = tostring(age), town = town, trade = cover.trade, purpose = cover.purpose, issued = Papers.date(iy, im, id), expires = Papers.date(iy + 2, im, id), number = prefix .. "-" .. Util.int(rng, 1000, 9899), registrar = reg, sign = reg, seal = "town", hand = "round" }
+	for k, v in cover.papers or {} do (p :: any)[k] = v end
 	local vars = { name = n.name, first = n.first, surname = n.surname, age = age, town = town, trade = cover.trade, otherTown = other, otherAge = age + (if age > 45 then -17 else 14), issued = p.issued, today = now.text, day = day }
 	return { name = n.name, first = n.first, surname = n.surname, kind = n.kind, epithet = n.epithet, age = age, town = town, trade = cover.trade, papers = p, vars = vars, iy = iy, im = im, id = id }
 end

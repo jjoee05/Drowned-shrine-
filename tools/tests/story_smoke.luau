@@ -8,3 +8,100 @@ for _, n in { "Util", "Names", "Wants", "Covers", "Clues", "Papers", "Dialogue",
 end
 local x = m.Papers.person(math.random, m.Covers.list[1], 5)
 print(x.name, x.papers.issued, m.Papers.today(100).text)
+-- the scenes: every beat has a scene, every scene a way in, every line fits the sheet, every speaker and mood exists
+local bad = 0
+local function fail(...)
+	bad += 1
+	print("BAD", ...)
+end
+local D = m.Dialogue
+local MOOD = {}
+for w in string.gmatch("warm jolly dry worried sad angry cold sly proud frightened gentle flat wonder", "%a+") do MOOD[w] = true end
+local function lines(id, l)
+	for _, x in l do
+		if not m.Names.speakers[x.speaker] then fail(id, "speaker", x.speaker) end
+		if x.mood and not MOOD[x.mood] then fail(id, "mood", x.mood) end
+		if #x.text > 135 then fail(id, #x.text, x.text) end
+		if x.speaker == "hollow" and string.find(string.gsub(x.text, "'s", ""), "%a'%a") then fail(id, "Hollow uses a contraction", x.text) end
+		local ids = {}
+		for _, c in x.choices or {} do
+			if ids[c.id] then fail(id, "choice twice", c.id) end
+			ids[c.id] = true
+			if #c.text > 60 then fail(id, "long choice", c.text) end
+			lines(id, c.reply or {})
+		end
+	end
+end
+local used, ids = { ambrose_buys = true, apology = true }, {}
+for _, b in D.beats do
+	if ids[b.id] then fail("beat twice", b.id) end
+	ids[b.id], used[b.scene] = true, true
+	if not D.scenes[b.scene] then fail("no scene", b.scene) end
+end
+for id, l in D.scenes do
+	if not used[id] then fail("nobody plays", id) end
+	lines(id, l)
+end
+if bad > 0 then
+	print("story_smoke FAILED", bad)
+	require("@lune/process").exit(1)
+end
+print("story_smoke OK")
+-- the journal: every flag it waits for is one something sets; every material has a maker's note
+local FLAGS = { firstWand = true, dragonDone = true }
+for _, b in D.beats do
+	FLAGS["seen_" .. b.id] = true
+	if b.sets then FLAGS[b.sets] = true end
+end
+local jbad = 0
+for _, e in m.Journal.story do if e.flag and not FLAGS[e.flag] then jbad += 1 print("BAD journal flag", e.id, e.flag) end end
+for id in require("../../src/shared/Items").materials do if not m.Journal.materials[id] then jbad += 1 print("BAD no note", id) end end
+if jbad > 0 then require("@lune/process").exit(1) end
+print("journal OK", #m.Journal.story)
+-- the counter: every slip can be checked, every "extra" line landed on a real question
+local cbad = 0
+local facts = {}
+for _, f in m.Journal.almanac do facts[f.id] = true end
+for _, c in m.Covers.list do
+	for _, q in c.questions do
+		for _, sl in q.slip do
+			local f = string.match(sl.against, "^fact:(.+)")
+			local pf = string.match(sl.against, "^papers:(.+)")
+			local known = f and facts[f] or pf or sl.against == "town" or sl.against == "trade" or sl.against == "self"
+			if not known then cbad += 1 print("BAD slip cannot be checked", c.id, q.id, sl.against) end
+		end
+		if not c.special and #q.honest + #q.slip < 4 then cbad += 1 print("BAD extra line lost", c.id, q.id) end
+	end
+end
+if cbad > 0 then require("@lune/process").exit(1) end
+print("counter OK")
+-- certificates, mishaps, toasts: right ids, no raw {holes}, Hollow never uses a contraction
+local xbad = 0
+local function xfail(...)
+	xbad += 1
+	print("BAD", ...)
+end
+for _, r in m.Certificate.remarks do
+	if #r.text > 150 then xfail("remark long", r.id, #r.text) end
+	if string.find(string.gsub(r.text, "'s", ""), "%a'%a") then xfail("remark contraction", r.id) end
+end
+local facts1 = { name = "Ada", best = "The Damp Ash", sold = 3, n = 2, core = "Unicorn hair (given)", caught = 1, missed = 1, accused = 1, exploded = 1, down = 1 }
+for ch = 1, 6 do
+	local seen = {}
+	for d = 1, 12 do
+		local t, id = m.Certificate.remark(d, ch, facts1, seen)
+		seen[id] = true
+		if t == "" or string.find(t, "[{}]") then xfail("remark", id, t) end
+	end
+end
+local FXN = {}
+for w in string.gmatch("cast castHit ward wardBreak chop woodchips sparkle explodeWand soot coin levelup wax smoke confetti splash fire breathFire breathStorm lightning dust snow leafburst glowrune heal revive ghost curse mist embers feathers ringPulse shadowBurst footstepDust bell magicTrail", "%a+") do FXN[w] = true end
+local okS, Snd = pcall(require, "../../src/shared/gen/Sounds")
+local sndText = require("@lune/fs").readFile("src/shared/gen/Sounds.luau")
+for _, w in m.Wrong.list do
+	if not FXN[w.fx] then xfail("fx", w.id, w.fx) end
+	if not string.find(sndText, "\t" .. w.sound .. " =") and not string.find(sndText, "\t" .. w.sound .. "_1 =") then xfail("sound", w.id, w.sound) end
+end
+for a in { care = 1, power = 1, precision = 1, luck = 1, nature = 1, mischief = 1 } do for _, b in { 0, 0.5, 1 } do m.Wrong.pick(math.random, { aff = { [a] = 1 } }, b) end end
+if xbad > 0 then require("@lune/process").exit(1) end
+print("certificate, wrong OK", #m.Certificate.remarks, #m.Wrong.list, #m.Tips.list)
