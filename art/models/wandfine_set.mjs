@@ -16,10 +16,11 @@ function fine(k,name,o){const R=rng(o.seed||5),p0=profile(o.prof),cuts=o.cuts||[
    m*=lerp(.42,1,cl(1-(rs(y)-rr)/.022));m*=lerp(.9,1.05,fbm(y*3+2,q*1.3,2));
    for(const[ky,kq,ks]of knots){const dq=Math.atan2(sin(q-kq),cos(q-kq))*p0(ky),d=hypot(dq,y-ky)/ks;m*=lerp(1,.45+.3*sin(d*16),exp(-d*d*1.4))}return o.tint?m*o.tint(y,q,rr):m};
  const bowed=g=>bow(g,fx,fz),seg=o.seg||36,part=(y0,y1,n,sg)=>bowed(turn(r,rings(r,y0,y1,n),sg,warp));
- const m=k.model(name,{height:3.2,pack:'wandfine'}).bone('Root',null,[0,0,0]).bone('Tip','Root',[fx(B),fz(B),-B]);const sp=o.split||.62;
+ const E=o.end||B,m=k.model(name,{height:3.2,pack:'wandfine'}).bone('Root',null,[0,0,0]).bone('Tip','Root',o.tip?[o.tip[0],o.tip[2],-o.tip[1]]:[fx(B),fz(B),-B]);const sp=o.split||.62;
  const hand=tone(part(A,sp,o.nh||106,seg),shade);
  m.piece('wood','Root',up(J(o.flat?flat(hand):hand)),{color:o.wood,slot:'wood',mat:'Wood',shape:'Cylinder',ao:false});
- m.piece('shaft','Root',up(J(tone(part(sp,B,o.ns||52,o.seg2||32),shade))),{color:o.wood,slot:'wood',mat:'Wood',shape:'Cylinder',ao:false});
+ const shaftG=tone(part(sp,E,o.ns||52,o.seg2||32),shade);
+ m.piece('shaft','Root',up(J(o.flatShaft?flat(shaftG):shaftG)),{color:o.wood,slot:'wood',mat:'Wood',shape:'Cylinder',ao:false});
  const at=(g,y)=>put(g,fx(y),0,fz(y)),ctx={r,p0,at,R,up,bowed,fx,fz,rad:(y,q)=>r(y)*warp(y,q)};
  if(o.metal)m.piece('metal','Root',up(J(o.metal(ctx))),{color:o.metalColor||C.brass,slot:'metal',mat:o.metalMat||'Metal',shape:'Cylinder',shadow:false,refl:o.metalMat?0:.15});
  if(o.core)m.piece('core','Root',up(J(o.core(ctx))),{color:o.coreColor||'#ffdf9a',slot:'core',mat:'Neon',shape:'Ball',shadow:false,ao:false});
@@ -121,4 +122,44 @@ export default k=>{const out=[];
     g.push(c.at(put(tor(.1,.007,32,5),0,cy,0,PI/2,0,0),A),c.at(put(lat([[0,-.01],[.02,-.01],[.03,0],[.014,.012],[.012,.03],[.022,.04],[.012,.056],[0,.075]],12,.003),0,A-.04,0,PI,0,0),A),band(c,A+.212,.005),band(c,.3,.005),band(c,.412,.005),band(c,2.61,.004,.4));
     for(const[y,n,h]of[[.345,10,.05],[.398,8,.04]])for(let i=0;i<n;i++){const a=i/n*TAU,R=c.r(y)*.93,co=new T.ConeGeometry(.011,h,4);co.translate(0,h/2,0);g.push(c.at(put(flat(co),cos(a)*R,y,sin(a)*R),y))}return g},
    core:c=>{const cy=A+.075,cr=lathe([[0,-.075],[.03,-.045],[.052,0],[.03,.05],[0,.085]],6);return[c.at(put(flat(cr),0,cy,0),A),seam(c,.56,2.4,0,.0036,0,50),seam(c,.56,2.4,PI,.0036,0,50)]}}))}
+ // b — whittled with a butter knife (ash). Five flat faces that never quite agree, strips of bark the knife missed, a branch stub, and a split end bound with string.
+ {const ph=y=>floor(y*3.3+.4)*.9+.25*sin(y*5),fac=(y,q)=>.86*poly(5,q,ph(y))/cos(PI/5)*(1+.045*sin(y*21+q*2));
+  out.push(fine(k,'wand_b_fine',{seed:4,wood:'#b08a5c',contrast:.82,oval:0,groove:0,fig:{f:12,px:.3,seed:5},metalColor:'#d9caa0',metalMat:'Fabric',coreColor:'#ffdf9a',seg:30,nh:70,ns:60,seg2:25,split:.62,end:2.14,tip:[.1,2.72,0],flat:true,flatShaft:true,
+   fx:y=>.03*sin(y*1.9)-.035*ss(.3,.9,y)+.05*ss(1.3,1.9,y),fz:y=>.02*sin(y*2.7+1),
+   prof:[[0,A],[.08,A+.004],[.118,A+.03],[.125,-.2],[.115,.1],[.1,.5],[.09,.9],[.078,1.3],[.066,1.7],[.058,2.0],[.055,2.12],[.05,2.14]],
+   warp:fac,tint:(y,q)=>lerp(1,.48,ss(.62,.74,n2(q*1.2+1,y*2.2)))*lerp(.9,1.06,n2(q*4,y*30)),
+   metal:c=>[wind(c,1.9,2.13,5,.012,0,.45,5),wind(c,-.2,-.02,4,.014,1,.45,5),c.bowed(limb([onS(c,-.02,4*TAU+1,.01),onS(c,.03,1.6,.06),onS(c,-.06,2.1,.11),onS(c,-.12,2.2,.1)],()=>.011,10,5)),c.bowed(limb([onS(c,2.13,5*TAU,.01),onS(c,2.16,.7,.05),onS(c,2.1,1.2,.08)],()=>.009,8,5))],
+   core:c=>[c.at(limb([[0,2.08,0],[.01,2.3,.005],[0,2.5,0]],t=>.012*sin(cl(t*1.05)*PI)+.002,10,5),2.14)],
+   extra:(m,c)=>{const pr=sg=>flat(limb([[.0,2.06,sg*.012],[sg*.04,2.25,sg*.02],[sg*.13,2.52,sg*.035],[sg*.11,2.72,sg*.03]],t=>.047*(1-.74*t),12,5,(t,q)=>1+.12*sin(q*2+t*19)));
+    m.piece('prongs','Root',c.up(J(c.at(pr(1),2.14),c.at(pr(-.8),2.14),c.at(flat(limb([onS(c,.62,2.6,-.02),onS(c,.7,2.6,.07),onS(c,.74,2.7,.11)].map(p=>[p[0]-c.fx(.62),p[1],p[2]-c.fz(.62)]),t=>.058*(1-.3*t),4,5)),.62))),{color:'#b08a5c',slot:'wood',mat:'Wood',shape:'Cylinder'})}}))}
+ // d — two shoots grown round each other (birch). Papery bark with dark dashes, buds, a curl of peel, copper wire at grip and waist; light leaks through the gaps.
+ {const m=k.model('wand_d_fine',{height:3.2,pack:'wandfine'}).bone('Root',null,[0,0,0]).bone('Tip','Root',[0,0,-2.76]);const TURN=5.2*PI,sep=t=>.088*(1-.72*t)*(1+.35*exp(-(((t-.32)/.09)**2)))*(1-.5*exp(-(((t-.62)/.05)**2)));
+  const path=(t,ph)=>{const q=t*TURN+ph,r=sep(t);return[cos(q)*r,lerp(A,B-.05,t),sin(q)*r]};
+  const shoot=ph=>tone(limb(Array.from({length:44},(_,i)=>path(i/43,ph)),t=>lerp(.072,.02,t)*(t>.985?.4:1)*(t<.02?.7:1)*(1+.06*exp(-(((t-.2)/.012)**2))+.06*exp(-(((t-.47)/.012)**2))+.05*exp(-(((t-.74)/.012)**2))),170,12,(t,q)=>1+.03*sin(q*5+t*60)+.05*max(0,sin(t*210+q*2))**6),
+    (x,y,z)=>{const dash=ss(.72,.9,n2(Math.atan2(z,x)*2.2+y*3,y*38+ph));return lerp(1.05,.38,dash)*lerp(.88,1.04,n2(x*40+ph,y*9))});
+  m.piece('wood','Root',up(J(shoot(0))),{color:'#a99a5e',slot:'wood',mat:'Wood',shape:'Cylinder',ao:false});m.piece('shaft','Root',up(J(shoot(PI))),{color:'#a99a5e',slot:'wood',mat:'Wood',shape:'Cylinder',ao:false});
+  const bud=(t,ph)=>{const q=t*TURN+ph,r=sep(t)+.045*(1-t),y=lerp(A,B,t);return[put(ball(.02,.055,.02,7,6),cos(q)*r,y,sin(q)*r,.5*sin(q),0,-.5*cos(q)),put(ball(.024,.02,.024,7,4),cos(q)*(r-.012),y-.04,sin(q)*(r-.012))]};
+  const peel=(t,ph)=>{const p=path(t,ph),q=t*TURN+ph;return put(twoSided(surf((u,v)=>{const a=v*3.4;return[(u-.5)*.07,.03*(1-cos(a))*(.4+v),.03*sin(a)*(.4+v)]},3,10)),p[0]+cos(q)*.05,p[1],p[2]+sin(q)*.05,0,-q,PI/2)};
+  m.piece('buds','Root',up(J(bud(.38,.5),bud(.52,PI+.4),bud(.66,.3),bud(.8,PI),bud(.9,.2))),{color:'#6f6a3c',slot:'wood',mat:'Wood',shape:'Ball'});
+  m.piece('peel','Root',up(J(peel(.26,0),peel(.44,PI),peel(.7,0))),{color:'#e9e2cc',mat:'Fabric',shape:'Block',shadow:false,ao:false});
+  m.piece('core','Root',up(J(limb([[0,-.26,0],[0,.6,0],[0,1.6,0],[0,2.55,0]],t=>.034*(1-.72*t),30,6))),{color:'#d9f0a0',slot:'core',mat:'Neon',shape:'Cylinder',shadow:false,ao:false});
+  const coil=(y0,y1,turns,R,w)=>{const n=Math.ceil(turns*14);return limb(Array.from({length:n+1},(_,i)=>{const t=i/n,q=t*turns*TAU;return[cos(q)*R,lerp(y0,y1,t),sin(q)*R]}),()=>w,n,5)};
+  m.piece('metal','Root',up(J(coil(-.37,-.22,4.5,.156,.011),coil(.5,.62,3.5,.118,.01),coil(1.72,1.8,2.5,.06,.008),put(flat(ball(.03,.02,.03,6,3)),0,A-.005,0))),{color:'#b98a4a',slot:'metal',mat:'Metal',shape:'Cylinder',shadow:false,refl:.15});
+  out.push(bake(m,{floor:false,k:.5,res:110,reach:5}))}
+ // e — a fern crook (willow). The pommel uncurls like a young frond with its leaflets still folded; nine carved leaves climb the grip, each with a rib and veins.
+ {const m=k.model('wand_e_fine',{height:3.2,pack:'wandfine'}).bone('Root',null,[0,0,0]).bone('Tip','Root',[0,0,-B]);
+  const sp=Array.from({length:22},(_,i)=>{const t=i/21,q=lerp(-3.9*PI,-.5*PI+.4,t),r=lerp(.022,.2,t**1.15);return[.06+cos(q)*r,A+.04+sin(q)*r,0]}),pts=[...sp,[.1,-.17,0],[.02,-.05,0],[0,.15,0],[0,.5,0],[.02,1.3,.02],[-.01,2.1,0],[0,B,0]];
+  const rad=t=>t<.38?lerp(.02,.082,ss(0,.38,t)):lerp(.082,.016,ss(.38,1,t)**.8);
+  const crook=tone(limb(pts,rad,230,14,(t,q)=>1+.045*sin(q*7+t*90)*ss(.36,.3,t)+.02*sin(q*3+t*30)),(x,y,z)=>lerp(1.05,.62,figure(x,y,z,{f:16,px:.3,seed:7}))*lerp(.85,1.05,n2(y*30,x*40)));
+  m.piece('wood','Root',up(J(crook)),{color:'#7c5a34',slot:'wood',mat:'Wood',shape:'Cylinder',ao:false});
+  // folded leaflets along the outside of the curl, smaller toward the middle
+  const pin2=[];for(let i=3;i<20;i++){const t=i/21,q=lerp(-3.9*PI,-.5*PI+.4,t),r=lerp(.022,.2,t**1.15),s=lerp(.35,1,t);for(const side of[-1,1])pin2.push(put(deform(ball(.022*s,.034*s,.014*s,7,5),(x,y,z)=>[x,y,z+.5*y*y/.034]),.06+cos(q)*(r+.03*s),A+.04+sin(q)*(r+.03*s),side*.03*s,side*.5,0,q-PI/2))}
+  const leaf=(y,a,l)=>{const g=surf((u,v)=>{const w=sin(cl(v*1.04)*PI)**.7*.055*(1-.3*v),x=(u-.5)*2*w,vein=abs(sin((v*7-abs(u-.5)*2.4)*PI));return[x,v*l,-.02+abs(u-.5)*.03+.02*sin(v*PI)-.004*vein*ss(.04,.3,abs(u-.5))+.008*exp(-(((u-.5)/.07)**2))]},8,12);
+   return put(twoSided(tone(g,(x,yy,z)=>lerp(.6,1.08,abs(sin((yy/l*7-abs(x)*22)*PI)))*lerp(1,.62,exp(-((x/.006)**2))))),cos(a)*.084,y,sin(a)*.084,.14,PI/2-a,0)};
+  const lv=[];for(let i=0;i<9;i++)lv.push(leaf(.1+i*.085,i*2.4,.15-.007*i));
+  m.piece('leaves','Root',up(J(lv,pin2)),{color:'#7c5a34',slot:'wood',mat:'Wood',shape:'Ball',ao:false});
+  const hel=(y0,y1,turns,R,w,seg)=>limb(Array.from({length:seg},(_,i)=>{const t=i/(seg-1),q=t*turns*TAU;return[cos(q)*R(t),lerp(y0,y1,t),sin(q)*R(t)]}),w,seg-1,5);
+  m.piece('core','Root',up(J(hel(.95,2.4,2.2,t=>lerp(.064,.03,t),t=>.008*sin(cl(t*1.03)*PI)**.5+.001,70))),{color:'#b8f0b0',slot:'core',mat:'Neon',shape:'Cylinder',shadow:false,ao:false});
+  m.piece('metal','Root',up(J(hel(.84,.93,3,()=>.082,()=>.009,44),put(ball(.03,.03,.022,10,6),.06,A+.04,0),put(new T.TorusGeometry(.036,.006,5,16),.06,A+.04,.0),put(lat([[.022,2.7],[.026,2.705],[.026,2.74],[.016,2.775],[.004,2.79],[0,2.79]],14,.003),0,0,0))),{color:'#c79a50',slot:'metal',mat:'Metal',shape:'Cylinder',shadow:false,refl:.15});
+  out.push(bake(m,{floor:false,k:.5,res:110,reach:5}))}
  return out};
