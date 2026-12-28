@@ -111,6 +111,19 @@ L.bind = bench("bind", "birch", "dragon_tempest", "crown", 5.2)
 L.bind2 = bench("bind", "willow", "unicorn_given", "clover", 2.2)
 L.flick = bench("flick", "ash", "phoenix", "spark", 3.55)
 L.benchend = bench("carve", "twig", "none", "none", 8.6)
+-- the selling half ------------------------------------------------------------------------------------------------------------------
+local mats = { twig = 4, ash = 3, oak = 2, birch = 1, willow = 1, feather = 2, whisker = 1, unicorn_given = 1, rope = 1, resin = 2, moonwater = 1, brass = 1 }
+S.mats = mats
+L.workbench = function(W) boot(W, { phase = "Dawn", players = { ["1"] = two["1"] }, stage = 3, materials = mats }) W.fire("Open", "Craft", {}) W.step(1.2) end
+L.workcore = function(W)
+	boot(W, { phase = "Day", players = two, stage = 5, materials = mats, customer = { id = "c", name = "Sorrel Dankworth", want = "Keeps the rain off" }, crafting = { j3 = { maker = "2", coop = true, lobby = true, roles = { ["2"] = {} }, done = {}, wood = "oak", core = "none", at = 0 } } })
+	W.fire("Open", "Craft", {})
+	W.step(0.6)
+	W.press("Next")
+	W.step(0.8)
+end
+L.workrune = function(W) boot(W, { phase = "Day", players = two, stage = 2, materials = { twig = 2, rope = 1 } }) W.fire("Open", "Craft", {}) W.step(0.6) W.press("Next") W.press("Next") W.step(0.8) end
+L.workhandle = function(W) L.workbench(W) for _ = 1, 3 do W.press("Next") end W.step(0.8) end
 S.list = L
 function S.run(name, w, h, device)
 	local W = Stub.new({ w = w, h = h, device = device })
