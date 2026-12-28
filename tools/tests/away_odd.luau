@@ -119,6 +119,70 @@ for _, q in Odd.list do
 	w.State.patch({ phase = "Closing" })
 	check(w.data.odd == nil and w.S.debug() == nil, "the day does not end")
 end
+-- lune run tools/tests/away_odd full : the whole server with robot players from shop 3 to shop 6, the things standing where the real shop has them (needs "ShopOdds" in init.server's list)
+if process.args[1] == "full" then
+	local Mock, Bots = require("./mock"), require("./core_bots")
+	local where = {}
+	do
+		local w = world(6)
+		w.State.patch({ phase = "Day" })
+		local _, _, spots = w.S.debug()
+		where = table.clone(spots)
+	end
+	local all = { days = 0, on = 0, right = 0, wrong = 0, harmless = 0, lookedAt = 0 }
+	for seed = 1, 3 do
+		local w = Mock.new({ seed = seed, modules = Bots.missions(nil, 0.9), quiet = true })
+		w.boot()
+		local team = Bots.team()
+		for i = 1, 2 do Bots.add(w, team, "Bot" .. i, { skill = 0.7 }) end
+		local State, S = w.require("src/server/State.luau"), w.require("src/server/ShopOdds.luau")
+		for stage = 3, 6 do
+			local m = w.workspace:FindFirstChild("Shop" .. stage, true) or w.env.game:GetService("ServerStorage"):FindFirstChild("Shop" .. stage, true)
+			check(m ~= nil, "the test world has no shop " .. stage)
+			for id, at in where do if Odd.byId[id].stage <= stage and m then
+				local name = ({ S1 = "Odd_Stool1", S2 = "Odd_PriceBoard", S3 = "Odd_Lantern1", S4 = "Odd_Portrait", S6 = "Odd_Box6", S7 = "Odd_Floorboard", S9 = "Odd_Clock", S10 = "Odd_Records", S12 = "Toggle_Wrong_S12", S13 = "Toggle_Wrong_S13", S14 = "Odd_Skeleton" })[id]
+				local g = w.env.Instance.new("Model")
+				g.Name = name
+				local part = w.env.Instance.new("Part")
+				part.CFrame, part.Parent, g.Parent = R.CFrame.new(at), g, m
+			end end
+		end
+		w.runUntil(function() return State.data.phase == "Dawn" end, 600)
+		State.patch({ stage = 3, coins = 400 })
+		local phase, was, last
+		while w.now() < 1000 + 4 * 3600 and not (State.data.day > 9) do
+			w.run(1)
+			local D = State.data
+			if math.floor(w.now()) % 6 == 0 then for _, p in w.players do -- people turn about; robots do not
+				local r = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+				if r then r.CFrame = R.CFrame.new(r.CFrame.Position) * R.CFrame.Angles(0, rng() * 6.28, 0) end
+			end end
+			local g = S.debug()
+			if g and g ~= last then last = g all.planned = (all.planned or 0) + #g.events end
+			if D.phase ~= phase then
+				phase = D.phase
+				if phase == "Day" then all.days += 1 was = {} end
+				if phase == "Closing" and D.stage < 6 and D.day % 2 == 0 then State.patch({ coins = 9000 }) end
+			end
+			if phase == "Day" and D.odd then
+				for id in D.odd.on or {} do
+					if not was[id] then
+						was[id] = true
+						all.on += 1
+						if all.on % 2 == 0 then
+							S.ring(w.players[1] or { DisplayName = "Bot" }, id)
+							all[S.last.what] = (all[S.last.what] or 0) + 1
+							S.ring({ DisplayName = "Bot" }, "S2")
+						end
+					end
+				end
+			end
+		end
+		for _, x in w.problems do check(false, "full: " .. string.sub(tostring(type(x) == "table" and (x.text or x[1] or x.msg) or x), 1, 160)) end
+	end
+	print(string.format("full: %d days, %d planned, %d changes seen, right %d, harmless %d", all.days, all.planned or 0, all.on, all.right, all.harmless))
+	check(all.on >= 3, "hardly anything ever changes in a real day")
+end
 print(string.format("quiet days %.0f%%, true signs %.0f%% of changes, two at once on %d days", quiet / days * 100, truth / could * 100, two))
 print(if bad == 0 then "away_odd: all good" else bad .. " failed")
 process.exit(if bad == 0 then 0 else 1)

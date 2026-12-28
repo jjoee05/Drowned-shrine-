@@ -24,6 +24,7 @@ local function push()
 end
 -- where each thing is, for looking at and for the prompt. nil = this shop does not have it
 local ANCHOR = { S1 = "Odd_Stool1", S2 = "Odd_PriceBoard", S3 = "Odd_Lantern1", S4 = "Odd_Portrait", S6 = "Odd_Box6", S7 = "Odd_Floorboard", S9 = "Odd_Clock", S10 = "Odd_Records", S14 = "Odd_Skeleton" }
+local function part(m) for _, d in m:GetDescendants() do if d:IsA("BasePart") then return d end end return nil end
 local function find()
 	spots = {}
 	local m = shop()
@@ -32,14 +33,14 @@ local function find()
 		local at
 		if q.id == "S12" or q.id == "S13" then -- no thing, only a place: the hidden wrong version marks it
 			local t = m:FindFirstChild("Toggle_Wrong_" .. q.id, true)
-			local p = t and t:FindFirstChildWhichIsA("BasePart", true)
+			local p = t and part(t)
 			at = p and p.CFrame.Position
 		else
 			local t = m:FindFirstChild(ANCHOR[q.id], true)
 			local pv = t and t:GetAttribute("Pivot")
-			local p = t and t:FindFirstChildWhichIsA("BasePart", true)
+			local p = t and part(t)
 			at = if pv then pv.Position elseif p then p.CFrame.Position else nil
-			if q.id == "S1" and m:FindFirstChild("Toggle_Wrong_S1", true) then seen.extra = m:FindFirstChild("Toggle_Wrong_S1", true):FindFirstChildWhichIsA("BasePart", true) end
+			if q.id == "S1" and m:FindFirstChild("Toggle_Wrong_S1", true) then seen.extra = part(m:FindFirstChild("Toggle_Wrong_S1", true)) end
 		end
 		if at then spots[q.id] = at end
 	end
@@ -53,12 +54,31 @@ local function eyes()
 	end
 	return l
 end
+local function hidden(eye, at, who) -- a wall in between? glass and railings do not hide anything
+	local ok, r = pcall(function()
+		local prm, skip = RaycastParams.new(), { who }
+		prm.FilterType = Enum.RaycastFilterType.Exclude
+		for _ = 1, 5 do
+			prm.FilterDescendantsInstances = skip
+			local hit = workspace:Raycast(eye, at - eye, prm)
+			if not hit or (hit.Position - at).Magnitude < 2.5 then return false end
+			local s = hit.Instance.Size
+			if hit.Instance.Transparency < 0.3 and s.X * s.Y * s.Z / math.min(s.X, s.Y, s.Z) > 30 then return true end
+			table.insert(skip, hit.Instance)
+		end
+		return false
+	end)
+	return ok and r
+end
+local function watched(r, at)
+	local eye = r.Position + Vector3.new(0, 2, 0)
+	return Odd.sees(eye, r.CFrame.LookVector, at) and not hidden(eye, at, r.Parent)
+end
 local function free(id) -- may it change now?
 	local at = spots[id]
 	if not at or not (seen[Odd.byId[id].room]) then return false end
 	for _, r in eyes() do
-		local eye = r.Position + Vector3.new(0, 2, 0)
-		if Odd.sees(eye, r.CFrame.LookVector, at) or (id == "S1" and seen.extra and Odd.sees(eye, r.CFrame.LookVector, seen.extra.CFrame.Position)) then return false end
+		if watched(r, at) or (id == "S1" and seen.extra and watched(r, seen.extra.CFrame.Position)) then return false end
 	end
 	return true
 end
@@ -138,7 +158,7 @@ function ShopOdds.tick()
 	for _, e in g.events do
 		-- from the moment the one before him is being served until he is at the counter himself
 		if not e.on and not e.found and not e.gone and served >= e.at - 1 then
-			if served > e.at then e.gone = true -- nobody ever looked away: it lets the day pass
+			if e.mark and served > e.at then e.gone = true -- nobody ever looked away and he has left: it lets the day pass
 			elseif free(e.id) then
 				e.on, e.since, changed = true, served, true
 			end

@@ -293,7 +293,7 @@ function One.build(kit, step)
 			local at = CF(-6.1, 3.3, 17.6) * A(-24, -90, 0)
 			kit:box(at, V(2.1, 0.14, 1.5), "Leather", "#5a2a1e", NC) kit:box(at * CF(0, 0.1, 0), V(1.96, 0.1, 1.38), "SmoothPlastic", "#eadfbd", NC)
 			for _, w in { { "Right_S10", true, "Tuesday\nMrs Tallow, ash and feather\nMr Quill, oak\n" }, { "Wrong_S10", false, "Tuesday\nMrs Tallow, ash and feather\nMr Quill, oak\nthe one who comes today" } } do
-				S.toggle(kit, w[1], w[2], function() kit:text(at * CF(0, 0.17, 0) * A(90, 0, 180), V(1.8, 1.24, 0.03), w[3], { back = "#efe5c6", color = "#2a2140", font = "Kalam", mat = "SmoothPlastic" }) end)
+				S.toggle(kit, w[1], w[2], function() local p = kit:text(at * CF(0, 0.17, 0) * A(90, 0, 180), V(1.8, 1.24, 0.03), w[3], { back = "#efe5c6", color = "#2a2140", font = "Kalam", mat = "SmoothPlastic" }) p:FindFirstChildOfClass("SurfaceGui").Enabled = w[2] end)
 			end
 		end)
 		kit:prop("vault_door", CF(1.4, LOW, 23) * A(0, 90, 0), nil, 0.62)
