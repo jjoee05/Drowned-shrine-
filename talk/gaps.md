@@ -37,9 +37,9 @@ A gap is any moment on that line where the player has nothing to do, nothing to 
 - sound | foot, creak, knot and crack are made (`tools/bench_sound.py --each`), not in the sound pack | polish (FEEL)
 - touch | a whole carve by finger never tried | playable (bench)
 - furnace, 08:52 | DONE, tested: QUENCH plays (`ForgeView.quench(wand, rune, {metal, own = true})`, player plunges it, `changed` says "quenched"); BIND reads `chain` (temper colours the fire, cold sulks, wild gulps, short core burns pale). Film `shots/forge/furnace_quench.mp4`. Not run in Roblox
-- HAND-OFF to crafting | after BIND: `Chain.result(work, "bind", V.result())` (score and stalls), then call `ForgeView.quench` and wait for "quenched"; pass `chain = Chain.setup(work, "bind", Items)` in the table ForgeBind gets | playable
-- furnace | tracing the rune with a finger is only tested as far as pumping | playable (furnace, next)
-- in the hand | the burnt rune shows only at the furnace; the wand you carry and sell does not have it | playable (furnace can give the mark builder: `ForgeRig` + `ForgeGrip`)
+- HAND-OFF to crafting, 08:59 | quench now answers your hook: `ForgeView.beat("quench", hints, done)`. One line in `CraftBeats.luau` (after the pcall): `if ok and taken then return if type(taken) == "function" then taken else leave end`, so the first press plunges the wand and the next one skips | playable
+- HAND-OFF, the rune stays on the wand | `ForgeMark` (`away_forgemark`). `Viewmodel`: in `makeRig` after `Rig.new`: `require(Shared.ForgeMark).dress(rig, look.mark)`, and in `holdWand` pass `{ colors = colors, mark = require(Shared.ForgeMark).look(wand) }`. `ActorRenderer` line 38 the same with `look.mark` (customers and counter put `mark = ForgeMark.look(wand)` in Look). `WandInspect` line 190: `local m = ForgeMark.look(wand) if m then m.near = true end ForgeMark.dress(rig, m)` | playable
+- furnace, 08:59 | DONE, tested: tracing with a finger on tablet and phone sizes, also when the finger lifts (bot 0.80 to 0.84) | playable
 - furnace | its 20 own sounds are made but not in the sound build; it plays stand-ins | polish
 - everywhere | surface materials proven in our viewer (`tools/forge_pbr.py`, 12 sets), not in the game | polish, shared with FEEL
 - bench screen | `CraftChain` not called, so steps do not feed each other | playable (crafting agent)

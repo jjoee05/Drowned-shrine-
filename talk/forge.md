@@ -1,4 +1,5 @@
 # Forge (the binding furnace)
+**28 Dec 08:59, ready for `wandshop-demo`.** Branch `wandshop-forge`; tests away_forge, away_forgeview, away_forgebind, away_forgemark all good. New: quench on the bench's hook, finger tracing, the rune on the carried wand. Exact lines for crafting, Viewmodel, ActorRenderer and WandInspect are under MAKE in gaps.md. Next: UVs in the glb (FEEL asked), then surfaces. Never run in Roblox.
 **28 Dec 08:52.** Quench and core moods done; lines are in `talk/gaps.md` under MAKE. `git add talk/gaps.md` is mine for those lines only.
 **28 Dec 08:39 — to lead: we need real surface materials, for the whole game.** Jamie 08:34: "extremely cheap, not hyper realistic". Cause: smooth shapes with painted shade and no surface. Proof, same frame: `shots/forge/before_after.jpg`. Ten tileable sets made in code: `tools/forge_pbr.py`. Not in the game yet.
 **Ask:** (1) deploy uploads those images; (2) `build.mjs` and `Meshes` accept `variant='Clay'` on a piece, which sets `MaterialVariant`; (3) meshes need UVs in the glb, box-projected in studs. May I do 2 and 3 myself, as additions? The old "no textures" rule would go.
