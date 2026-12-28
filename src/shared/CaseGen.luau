@@ -14,7 +14,6 @@ local Papers = require("./Story/Papers")
 local CaseGen = {}
 CaseGen.looks = nil :: any -- the server puts Shared.Looks here (people owner); without it Looks are built from the cover's hints
 local num, int, pick, shuffle, fill = Util.num, Util.int, Util.pick, Util.shuffle, Util.fill
-local WISHES = { "In the {shape} shape, if you know it.", "I had my heart set on a {shape}. I'll manage without.", "My aunt had a {shape}. If there's one about, I'd pay a little more." }
 local FREE = { look = true, talk = true, wandtest = true }
 -- sights that suit the innocent look-alike's own words just as well, so that seeing one settles nothing (the others are only ever drawn on the Hushed: see docs/drafts/ANOMALY.md)
 local SHARED_TELLS = { FrostBreath = true, MothCloak = true }
@@ -239,7 +238,7 @@ function CaseGen.new(rng, chapter: number, day: number, stage: number, storyId: 
 	end
 	if opts.known and not storyId then
 		case.wish = CaseGen.wish(rng, guilty, opts.known)
-		if case.wish then case.wantLine ..= " " .. fill(pick(rng, WISHES), { shape = Items.pattern[case.wish].name }) end
+		if case.wish then case.wantLine ..= " " .. Wants.wish(rng, case.wish) end
 	end
 	-- the shop cat hisses at about half of the Hushed and at people who smell of fish (more would make him the best detective in the shop); it never adds a second oddity to an innocent
 	if opts.cat and not storyId then case.catHiss = if guilty then num(rng) < 0.45 else (#case.clues == 0 and num(rng) < 0.2) end
