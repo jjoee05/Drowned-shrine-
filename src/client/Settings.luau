@@ -2,7 +2,7 @@
 -- Player settings, kept in memory for the visit. Owner: controls.
 --   Settings.get(key) · Settings.set(key, value) (clamped to the definition) · Settings.changed:Connect(fn(key, value)) · Settings.reset()
 --   Settings.defs = ordered list for the pause panel: {key, label, kind="slider"|"toggle", min, max, step, default, group, show = function(value) → text}
--- Keys: padSens mouseSens touchSens invertY stickSwap sprintToggle | fov bob shake | textSize subtitles | vibration | sfx music voice
+-- Keys: padSens mouseSens touchSens invertY stickSwap sprintToggle craftAssist | fov bob shake | textSize subtitles | vibration | sfx music voice
 local GuiService = game:GetService("GuiService")
 local UserInputService = game:GetService("UserInputService")
 local Signal = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Signal)
@@ -21,6 +21,7 @@ Settings.defs = {
 	{ key = "stickSwap", label = "Swap the two sticks", kind = "toggle", default = false, group = "Controls" },
 	{ key = "sprintToggle", label = "Press once to run", kind = "toggle", default = true, group = "Controls" },
 	{ key = "vibration", label = "Vibration", kind = "slider", min = 0, max = 1, step = 0.1, default = 1, group = "Controls", show = percent },
+	{ key = "craftAssist", label = "Steady hands at the bench", kind = "toggle", default = false, group = "Controls" },
 	{ key = "fov", label = "Field of view", kind = "slider", min = 60, max = 90, step = 1, default = if UserInputService.TouchEnabled then 68 else 72, group = "Picture", show = degrees },
 	{ key = "bob", label = "Walking sway", kind = "slider", min = 0, max = 1, step = 0.1, default = if calm then 0 else 1, group = "Picture", show = percent },
 	{ key = "shake", label = "Camera shake", kind = "slider", min = 0, max = 1, step = 0.1, default = if calm then 0.2 else 1, group = "Picture", show = percent },

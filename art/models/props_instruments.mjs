@@ -7,8 +7,8 @@ const mk=(k,n,h,f,b,grip)=>{const m=k.model(n,{height:h}).bone('Root',null,[0,0,
 export default k=>{const o=[],add=m=>o.push(m),R=rng(59);
  add(mk(k,'globe',2,m=>{const cy=1.17,r=.62,tilt=.4; // the sea is mostly guesswork
   m.piece('stand','Root',J(lat([[0,0],[.5,0],[.52,.05],[.42,.12],[.2,.17],[.09,.25],[.12,.33],[.06,.4],[.05,.48],[0,.48]],18),ring(3,a=>put(ball(.09,.05,.09,8,5),sin(a)*.42,.04,cos(a)*.42))),{color:C.walnut,...Wo,slot:'wood',...cyS});
-  m.piece('sea','Root',put(ball(r,r,r,28,18),0,cy,0),{color:'#3a6077',slot:'sea',...bl});
-  const N=(x,y,z)=>sin(x*4.1+1.3)*cos(y*3.7+z*2.1)+.6*sin(z*5.3+x*2.2)+.35*sin(y*9+x*7);const land=(()=>{const g=ball(1,1,1,48,30),p=g.attributes.position,n=g.attributes.normal;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),q=r*(1+cl((max(N(x,y,z)-.42,(y-.93)*4))*.1,-.02,.014));p.setXYZ(i,x*q,y*q+cy,z*q);n.setXYZ(i,x,y,z)}return g})();
+  m.piece('sea','Root',put(ball(r,r,r,24,14),0,cy,0),{color:'#3a6077',slot:'sea',...bl});
+  const N=(x,y,z)=>sin(x*4.1+1.3)*cos(y*3.7+z*2.1)+.6*sin(z*5.3+x*2.2)+.35*sin(y*9+x*7);const land=(()=>{const g=ball(1,1,1,36,22),p=g.attributes.position,n=g.attributes.normal;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),q=r*(1+cl((max(N(x,y,z)-.42,(y-.93)*4))*.1,-.02,.014));p.setXYZ(i,x*q,y*q+cy,z*q);n.setXYZ(i,x,y,z)}return g})();
   m.piece('land','Root',J(land),{color:'#b99b5f',slot:'land',...bl,...no});
   const ax=(d)=>[sin(tilt)*d,cy+cos(tilt)*d,0];m.piece('brass','Root',J(put(tor(r+.07,.028,34,5,PI*1.12),0,cy,0,0,0,-PI/2-tilt-.18),rod(ax(-r-.12),ax(-r+.02),.03,7),rod(ax(r-.02),ax(r+.12),.03,7),pin(...ax(r+.14),.05),put(tor(r*1.02,.008,36,3),0,cy,0,PI/2-.0,tilt*.0,0)),{color:C.brass,...Me,slot:'metal',...cyS})}));
  add(mk(k,'telescope',4.6,m=>{const p=[0,3.35,0],a=.42,tb=g=>put(g,...p,-PI/2+a,0,0); // points up and out of the window, −Z

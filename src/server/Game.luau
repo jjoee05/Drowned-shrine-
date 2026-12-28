@@ -1,0 +1,546 @@
+--!nonstrict
+-- The whole loop: Title → Dawn → Day → Closing → Night → Dawn … → Finale → Ending → endless. Owner: core.
+-- One coroutine walks through the phases. Every wait has a way out; a phase that errors is logged and skipped, so the game always goes on.
+-- Game.setPhase(p) only announces a phase (state, prompts, ready flags); the loop below decides what comes next.
+local Shared = game:GetService("ReplicatedStorage").Shared
+local Net = require(Shared.Net)
+local Prompt = require(Shared.Prompt)
+local Items = require(Shared.Items)
+local Balance = require(Shared.Balance)
+local CaseGen = require(Shared.CaseGen)
+local Newspaper = require(Shared.Story.Newspaper)
+local Names = require(Shared.Story.Names)
+local Wants = require(Shared.Story.Wants)
+local Jobs = require(Shared.Story.Jobs)
+local Papers = require(Shared.Story.Papers)
+local State = require("./State")
+local Save = require("./Save")
+local Meshes = require("./Meshes")
+local Maps = require("./Maps")
+local Players = require("./Players")
+local Economy = require("./Economy")
+local Cast = require("./Cast")
+local Crafting = require("./Crafting")
+local Customers = require("./Customers")
+local Night = require("./Night")
+local Town = require("./Town")
+local Game = {}
+local D = State.data
+local rng = Cast.rng
+local prompts: { [string]: { ProximityPrompt } } = {}
+local lastCert = nil :: any
+-- ── phases ─────────────────────────────────────────────────────────────────────────────────────────────────
+local OPEN = { -- which world prompts are live in which phase
+	craft = { Dawn = true, Day = true, Closing = true }, bell = { Dawn = true }, catalogue = { Dawn = true, Closing = true }, paper = { Dawn = true, Day = true, Closing = true },
+	till = { Day = true }, board = { Night = true }, cert = { Closing = true },
+}
+local function updatePrompts()
+	for kind, list in prompts do
+		for i = #list, 1, -1 do
+			if list[i].Parent then list[i].Enabled = OPEN[kind][D.phase] == true else table.remove(list, i) end
+		end
+	end
+end
+function Game.setPhase(p: string)
+	Players.clearReady()
+	State.patch({ phase = p, countdown = State.NIL })
+	updatePrompts()
+end
+local function hook(kind: string, marker: string, map: string, o, fn)
+	local part = Maps.markerPart(marker, map)
+	if not part then return end
+	prompts[kind] = prompts[kind] or {}
+	o.name = "Do_" .. kind
+	table.insert(prompts[kind], Prompt.make(part, o, function(p)
+		Players.touch(p)
+		fn(p)
+	end))
+end
+-- prompts live inside the shop model and go when it goes
+local function dress()
+	local shop = Cast.shop()
+	for i = 1, 4 do
+		hook("craft", if i == 1 then "Bench" else "Bench" .. i, shop, { action = "Make a wand", object = "Bench" }, function(p)
+			if not Crafting.joinAny(p) and not Crafting.busy(p) then Net.fire(p, "Open", "Craft", {}) end
+		end)
+	end
+	hook("bell", "Bell", shop, { action = "Open the shop", object = "Bell" }, function(p) Game.ready(p, true) end)
+	hook("catalogue", "Catalogue", shop, { action = "Browse", object = "Catalogue" }, function(p) Net.fire(p, "Open", "Catalogue", {}) end)
+	hook("paper", "PaperSpot", shop, { action = "Read", object = "The Crookwick Candle" }, function(p) Net.fire(p, "Open", "Newspaper", {}) end)
+	hook("till", "Till", shop, { action = "Serve", object = "Counter" }, function(p) if D.customer then Net.fire(p, "Open", "Customer", {}) end end)
+	hook("cert", "CertSpot", shop, { action = "Read again", object = "Certificate" }, function(p) if lastCert then Net.fire(p, "Certificate", lastCert) end end)
+	updatePrompts()
+	Economy.clearStock()
+	Economy.refreshStock()
+end
+local function everyoneHome(key: string?)
+	for i, p in Players.list() do Players.teleport(p, Cast.spot("SpawnShop" .. ((i - 1) % 4 + 1)), key or Cast.shop()) end
+end
+-- ── ready up: all = go, half = countdown, anybody = a minute ───────────────────────────────────────────────
+function Game.ready(p: Player, on: boolean)
+	if D.phase ~= "Dawn" and D.phase ~= "Closing" and D.phase ~= "Ending" then return end
+	local first = true
+	for _, q in Players.list() do if Players.info(q).ready then first = false end end
+	Players.setReady(p, on)
+	if on and D.phase == "Dawn" then
+		if first then Economy.stat(p, "early", 1) end
+		Net.all("Sound", "shop_bell", Cast.spot("Bell").Position)
+		Net.all("FX", "bell", Cast.spot("Bell"), {})
+	end
+end
+local function waitReady(label: string, tick: (() -> boolean?)?, max: number?)
+	local goAt, shown, started = nil :: number?, nil, workspace:GetServerTimeNow()
+	while true do
+		task.wait(0.25)
+		if tick and tick() then -- something happened (moved house): everybody decides again
+			Players.clearReady()
+			goAt = nil
+		end
+		local now = workspace:GetServerTimeNow()
+		local l, n = Players.present(), 0
+		for _, p in l do if Players.info(p).ready then n += 1 end end
+		if n == 0 then goAt = nil
+		elseif n >= #l then goAt = math.min(goAt or math.huge, now + Balance.time.allReady)
+		elseif n * 2 >= #l then goAt = math.min(goAt or math.huge, now + Balance.time.countdown)
+		else goAt = goAt or now + 60 end
+		if max and now - started > max and #l > 0 then goAt = math.min(goAt or math.huge, now + Balance.time.countdown) end
+		local key = goAt and math.floor(goAt + 0.5) * 10 + n
+		if key ~= shown then
+			shown = key
+			State.patch({ countdown = goAt and { at = goAt, label = label, ready = n, need = #l } or State.NIL })
+		end
+		if goAt and now >= goAt then break end
+	end
+	State.patch({ countdown = State.NIL })
+end
+-- ── moving house ───────────────────────────────────────────────────────────────────────────────────────────
+local function moveHouse()
+	local from, to = D.stage, D.stage + 1
+	Crafting.stopAll()
+	Net.all("Cutscene", "ShopUpgrade", { from = from, to = to, name = Items.stages[to].name, seconds = 7 })
+	task.wait(1.4) -- the screen is dark by now
+	for who in table.clone(Cast.actors) do Cast.remove(who) end
+	Economy.clearStock()
+	local old = Cast.shop()
+	Economy.applyStage(to)
+	Maps.load(Cast.shop())
+	Maps.unload(old)
+	dress()
+	everyoneHome()
+	task.wait(5.6)
+	Cast.toast("stage" .. to, { shop = Items.stages[to].name }, "{shop}!", "good", "key")
+	Cast.event("stage" .. to)
+	Save.write()
+end
+-- ── the morning ────────────────────────────────────────────────────────────────────────────────────────────
+local CAP = { 28, 38, 50, 60, 70, 78 } -- what an order may ask for at each stage
+local function newOrder()
+	if D.order or D.day < 3 or rng() > 0.4 + 0.3 * Economy.effect("orders") then return end
+	local list = {}
+	D.flags.orders = D.flags.orders or {}
+	for _, c in Jobs.commissions or {} do
+		local w = Wants.byId[c.want]
+		if w and (w.chapter or 1) <= D.stage and not D.flags.orders[c.id] then table.insert(list, c) end
+	end
+	local c = list[math.max(1, math.ceil(rng() * #list))]
+	if c then D.flags.orders[c.id] = true else
+		D.flags.orders = {} -- all told: they come round again
+		local pool = {}
+		for _, w in Wants.list do if (w.chapter or 1) <= D.stage and not w.special then table.insert(pool, w) end end
+		local w = pool[math.max(1, math.ceil(rng() * #pool))]
+		if not w then return end
+		c = { id = "o" .. D.day, from = Names.make(rng).name, want = w.id, text = w.lines[1], minGrade = 40 }
+	end
+	local w = Wants.byId[c.want]
+	local up = Economy.effect("orders")
+	local order = { id = c.id, from = c.from, title = c.title, text = c.text, want = w.text, wantId = w.id, due = D.day + 2 + (if rng() < 0.5 then 1 else 0), minGrade = math.min(c.minGrade or 40, CAP[D.stage]),
+		reward = math.floor(Balance.stage[D.stage].budget * 1.9 * (1 + 0.25 * up) * math.clamp(w.budgetMul or 1, 0.8, 1.6) + 0.5) }
+	State.patch({ order = order, flags = D.flags })
+	Cast.toast("order_new", { name = order.from, day = order.due, coins = order.reward }, "An order from {name}: {coins} coins, by day {day}", "info", "book")
+end
+local function consequences(): string? -- robberies and curses that are due today; returns the newspaper event
+	local event = nil
+	local rest = {}
+	for _, g in D.flags.grudges or {} do
+		if g.day > D.day or g.kind == "raid" then
+			table.insert(rest, g)
+		elseif g.kind == "robbery" and event ~= "robbery" then
+			event = "robbery"
+			local lost = Balance.robbery(D.coins, D.stage, Economy.effect("robbery"))
+			if lost > 0 then Economy.coins(-lost) end
+			local stolen = nil
+			if rng() > Economy.effect("robbery") then
+				for _, w in D.wands do if not stolen or w.grade > stolen.grade then stolen = w end end
+			end
+			if stolen and next(D.wands, next(D.wands)) ~= nil and rng() < 0.6 then
+				Economy.removeWand(stolen.id)
+				table.insert(D.flags.darkWands, 1, stolen)
+			else
+				stolen = nil
+			end
+			Cast.toast("robbed", { coins = lost, wand = stolen and stolen.name or "nothing else", name = g.name }, if stolen then "Robbed in the night! {coins} coins and {wand} are gone." else "Robbed in the night! {coins} coins are gone.", "bad", "skull")
+			Game.morningNews = { "brack", Cast.bark("brack_robbed", { wand = g.wand.name, name = g.name }, "The lock was opened with a wand. One of yours, by the maker's mark. {wand}. Who did you sell that to?") }
+		elseif g.kind == "curse" then
+			if Economy.effect("wards") > 0 then
+				Cast.toast("curse_off", {}, "Something slid off the door charms in the night. There is a stain.", "good", "guard")
+			else
+				D.flags.cursed = D.day
+				event = event or "curse"
+				Net.all("FX", "curse", Cast.spot("Till"), {})
+				Cast.toast("cursed", { wand = g.wand.name }, "Somebody has cursed the shop with one of our own wands. Hands shake, tea sulks, customers fidget. It wears off by tomorrow.", "bad", "skull")
+			end
+		else
+			table.insert(rest, g)
+		end
+	end
+	D.flags.grudges = rest
+	State.patch({ flags = D.flags })
+	return event
+end
+local function planDay(event: string?)
+	-- the paper hints at one sign of the Hushed; today's Hushed favour it
+	local ok, paper = pcall(Newspaper.issue, D.day, D.chapter, { event = event, rng = rng })
+	if not ok then
+		warn("[Game] newspaper: " .. tostring(paper))
+		paper = { headline = "NOTHING HAPPENED", lead = "Our printer is unwell.", articles = {}, date = Papers.today(D.day).text }
+	end
+	local n = Balance.customers(D.stage, Economy.effect("customers"))
+	local tutorial = D.day == 1
+	local cases = CaseGen.day(rng, D.chapter, D.day, D.stage, if tutorial then 3 else n, { sign = paper.sign, cat = Economy.effect("cat") > 0, chapterDay = D.flags.chapterDay })
+	if tutorial then
+		local a = CaseGen.new(rng, 1, 1, 1, "ambrose")
+		a.name, a.first, a.special, a.id = "Ambrose Wick", "Ambrose", "ambrose", "ambrose"
+		a.greeting, a.wantLine, a.questions = "Is that a wand stall?", "The worst one, please.", {}
+		a.want = { id = "worst", text = "Your worst wand, please", aff = {}, budgetMul = 1, lines = { "The worst one, please." } }
+		a.budget = 10
+		table.insert(cases, 1, a)
+	end
+	local o = D.order
+	if o and o.due <= D.day then
+		local w = Wants.byId[o.wantId] or Wants.list[1]
+		local c = CaseGen.new(rng, D.chapter, D.day, D.stage, "order", { want = w })
+		c.name, c.order = o.from, o
+		c.first = string.match(o.from, "^%S+") or o.from
+		c.papers.name = o.from
+		c.greeting = Cast.bark("order_here", { name = o.from }, "I ordered a wand. It is today. Today has arrived, and so have I.")
+		table.insert(cases, math.min(#cases + 1, 2 + math.floor(rng() * 2)), c)
+	end
+	if Game.finaleDue() then
+		local h = CaseGen.new(rng, 6, D.day, D.stage, "hollow")
+		h.name, h.first = "Vesper Hollow", "Inspector"
+		h.budget = Balance.stage[6].budget * 3
+		table.insert(cases, h)
+	end
+	-- "people are asking for": what today's customers will want, so that the morning's crafting is a decision and not a guess
+	local asks, seen = {}, {}
+	for _, c in cases do
+		if not seen[c.want.id] and c.special == nil and #asks < 3 then
+			seen[c.want.id] = true
+			table.insert(asks, c.want.text)
+		end
+	end
+	paper.wanted = asks
+	State.patch({ paper = paper })
+	Customers.plan(cases)
+end
+function Game.finaleDue(): boolean
+	local f = D.flags
+	return D.stage >= 6 and f.dragonDone ~= nil and not f.finaleWon
+end
+local function tutorialDawn()
+	Cast.goal("tut_bench", {}, "Sit down at the bench and make a wand out of a twig")
+	local t = 0
+	while not D.flags.firstMade and t < 150 do
+		t += task.wait(0.25)
+		if next(Crafting.jobs) then t = math.min(t, 60) end -- somebody is at it: be patient
+	end
+	if D.flags.firstMade then task.wait(3) else Cast.flag("firstMade", true) end
+end
+local function dawn()
+	if not Game.resumed then
+		State.patch({ day = D.day + 1 })
+		D.flags.chapterDay = (D.flags.chapterDay or 0) + 1
+	end
+	Game.resumed = false
+	Economy.dayDone = false
+	Economy.bought = {}
+	Game.setPhase("Dawn")
+	State.patch({ flags = D.flags, bought = {}, votes = State.NIL, mission = State.NIL, timer = State.NIL })
+	Players.maxHp = 100 + Economy.effect("hp")
+	Players.restoreAll()
+	everyoneHome()
+	local twigs = Balance.dawnTwigs(D.stage, D.materials.twig or 0)
+	if twigs > 0 then Economy.give("twig", twigs) end
+	local n = Crafting.assistant()
+	if n > 0 then
+		Cast.toast("assistant", { n = n }, "The assistant has made {n} wands and swept up most of them.", "good", "wand")
+		if Cast.has("Bench4") and not Game.assistant then
+			Game.assistant = Cast.spawnExtra("assistant", Cast.spot("Bench4"), "work")
+		end
+	end
+	Game.morningNews = nil
+	local event = consequences()
+	planDay(event)
+	newOrder()
+	Save.write()
+	if D.day == 1 then
+		if Cast.event("Dawn") == 0 then Cast.say("pip", "Extra, extra! Somebody has put a stool in the street!", { mood = "jolly", wait = false }) end
+		tutorialDawn()
+		Cast.goal("tut_bell", {}, "Ring the bell to open")
+		waitReady("Opening", nil, 240)
+		return
+	end
+	Cast.goal("dawn", { day = D.day }, "Make wands, then ring the bell to open")
+	local last = Night.last
+	Night.last = nil
+	if last then Cast.event((if last.success then "won:" else "lost:") .. last.id) end
+	if event then Cast.event(event) end
+	if Game.morningNews then
+		local who = Game.morningNews[1]
+		Cast.bring(who)
+		Cast.say(who, Game.morningNews[2], { mood = "worried" })
+		Cast.leave(who)
+	end
+	Cast.event("Dawn")
+	Cast.goal("dawn", { day = D.day }, "Make wands, then ring the bell to open")
+	waitReady("Opening", function()
+		if Economy.pendingStage then
+			moveHouse()
+			planDay() -- a bigger shop has more visitors
+			Cast.goal("dawn", { day = D.day }, "Make wands, then ring the bell to open")
+			return true
+		end
+		return false
+	end)
+end
+-- ── the day ────────────────────────────────────────────────────────────────────────────────────────────────
+local function day()
+	Game.setPhase("Day")
+	Net.all("Sound", "shop_open", Cast.spot("Door").Position)
+	Cast.goal("day", {}, "Serve the queue")
+	if D.day > 1 then Cast.event("Day") end
+	Customers.runDay()
+	task.wait(1.5)
+end
+-- Hollow buys "samples" of great cores for the Guild. Every one he gets makes the last night worse.
+local function sample()
+	if D.stage < 3 or D.flags.endless then return end
+	D.flags.sampled = D.flags.sampled or {}
+	for _, id in { "dragon_cinder", "dragon_tempest", "dragon_pale", "phoenix", "serpent", "unicorn_given", "unicorn_taken", "whisker", "whisker_given" } do
+		local kind = string.gsub(id, "_%a+$", "")
+		if (D.materials[id] or 0) > 0 and not D.flags.sampled[kind] then
+			D.flags.sampled[kind] = true
+			local m, coins = Items.materials[id], Balance.sample(id, D.stage)
+			local v = { item = string.lower(m.name), coins = coins }
+			local got = Cast.ask(nil, { speaker = "hollow", mood = "cold", auto = 30, text = Cast.bark("hollow_sample", v, "The Guild keeps a sample of every great core. For safety. {coins} coins for the {item}?"), choices = {
+				{ id = "keep", text = Cast.bark("sample_no", v, "It isn't for sale.") }, { id = "sell", text = Cast.bark("sample_yes", v, `Sell it for {coins} coins`) },
+			} })
+			if got == "sell" and (D.materials[id] or 0) > 0 then
+				Economy.give(id, -1)
+				Economy.coins(coins)
+				D.flags.hollowCores = (D.flags.hollowCores or 0) + 1
+				Cast.say("hollow", Cast.bark("hollow_thanks", v, "Most public-spirited."), { mood = "cold", anim = "bow" })
+			else
+				Cast.say("hollow", Cast.bark("hollow_no", v, "Of course. One grows attached. I shall ask again when you are tired."), { mood = "cold" })
+			end
+			State.patch({ flags = D.flags })
+			return
+		end
+	end
+end
+local function closing()
+	Game.setPhase("Closing")
+	Customers.clear()
+	Cast.goal("closing_wait", {}, "The Inspector is on his way")
+	local who = if D.flags.endless then "brack" else "hollow"
+	Cast.bring(who, if who == "hollow" then "HollowSpot" else "HollowSpot")
+	local first = D.flags.certFirst ~= true
+	if first then
+		Cast.flag("certFirst", true)
+		if Cast.event("first_certificate", nil, { hollow = true }) == 0 then Cast.say("hollow", "Good evening. Hollow. I am from the Guild. Please don't get up.", { mood = "cold", anim = "bow" }) end
+	end
+	Cast.event("Closing", nil, { [who] = true })
+	if not first then sample() end
+	Cast.anim(Cast.actors[who], "offer")
+	lastCert = Economy.certificate(first)
+	Net.all("FX", "wax", Cast.spot("CertSpot"), {})
+	Economy.dayDone = true
+	Economy.newDay()
+	task.spawn(Save.write)
+	Cast.goal("closing", { coins = Economy.nextStageCost() or 0 }, if Economy.nextStageCost() then "Spend your coins, then lock up for the night" else "Lock up for the night")
+	local moved = false
+	waitReady("Locking up", function()
+		if Economy.pendingStage then
+			moveHouse()
+			moved = true
+			Cast.goal("closing", { coins = Economy.nextStageCost() or 0 }, "Lock up for the night")
+			return true
+		end
+		return false
+	end, Balance.time.closingMax)
+	if not moved then Cast.leave(who) end
+end
+-- ── the end ────────────────────────────────────────────────────────────────────────────────────────────────
+local function ending()
+	Game.setPhase("Ending")
+	Cast.flag("finaleWon", true)
+	Cast.event("ending")
+	local f = D.flags
+	Net.all("Cutscene", "Ending", { seconds = 75, wand = f.firstWand, creatures = { unicorn = f.unicorn, troll = f.troll, phoenix = f.phoenix, dragon = f.dragon }, day = D.day, sold = f.sold, caught = f.caught, accused = f.accused, vanished = Names.vanished })
+	Cast.goal("ending", {}, "")
+	Cast.flag("endless", true)
+	Economy.dayDone = true
+	Save.write()
+	waitReady("Tomorrow", nil, 90)
+	Cast.toast("endless", {}, "The shop opens tomorrow, as it does. There is still a lane full of dead lamps to light.", "good", "star")
+end
+local function finale()
+	Game.setPhase("Finale")
+	local f = D.flags
+	local actor = Customers.hollowActor
+	Customers.hollowActor = nil
+	Net.all("Cutscene", "Hollow", { actor = actor, seconds = 6, sold = Customers.outcome == "sold" })
+	task.wait(6)
+	if actor and actor.Parent then actor:Destroy() end
+	local won = Night.finale()
+	Night.last = nil
+	if won then return ending() end
+	f.finaleTries = (f.finaleTries or 0) + 1
+	State.patch({ flags = f })
+	Economy.dayDone = true
+	Economy.newDay()
+	Cast.toast("finale_lost", {}, "He put the lamps out and left. The door still has our name on it. He will be back tomorrow, and so will we.", "bad", "skull")
+	Save.write()
+	task.wait(3)
+	return nil
+end
+local function safely(name: string, fn)
+	local ok, err = xpcall(fn, function(e) return tostring(e) .. "\n" .. debug.traceback() end)
+	if not ok then
+		warn(`[Game] {name}: {err}`)
+		State.patch({ countdown = State.NIL, customer = State.NIL, mission = State.NIL, timer = State.NIL })
+		task.wait(1)
+	end
+end
+function Game.loop()
+	while true do
+		safely("Dawn", dawn)
+		Customers.outcome = nil
+		safely("Day", day)
+		if Customers.outcome then
+			safely("Finale", finale)
+		else
+			safely("Closing", closing)
+			Game.setPhase("Night")
+			safely("Night", Night.run)
+		end
+	end
+end
+-- ── title ──────────────────────────────────────────────────────────────────────────────────────────────────
+local host = nil :: Player?
+local loadedSave, wantNew = nil :: any, nil :: boolean?
+local begun = false
+local function pushTitle(ready: boolean)
+	if begun then return end
+	local s = loadedSave
+	State.patch({ title = { host = host and Players.uid(host) or "", hostName = host and host.DisplayName or "", ready = ready, save = s and { day = s.day, stage = s.stage, chapter = s.stage, coins = s.coins, shop = Items.stages[s.stage or 1].name } or nil } })
+end
+local function begin()
+	if begun or wantNew == nil then return end
+	begun = true
+	local fresh = wantNew or not loadedSave
+	if fresh then
+		if loadedSave then Save.archive(loadedSave) end
+		Economy.fresh()
+	else
+		Economy.restore(loadedSave)
+	end
+	Game.resumed = not fresh and not Economy.dayDone -- the same morning again
+	State.patch({ title = State.NIL })
+	if D.stage ~= 1 then
+		Maps.unload("Shop1")
+		Maps.load(Cast.shop())
+	end
+	dress()
+	if fresh then
+		Net.all("Cutscene", "Intro", { seconds = 14 })
+		task.wait(13)
+	else
+		Cast.toast("welcome_back", { day = D.day }, "Day {day}. The kettle remembers you.", "info", "book")
+	end
+	Game.loop()
+end
+local function setHost(p: Player)
+	host = p
+	loadedSave = nil
+	wantNew = nil
+	pushTitle(false)
+	local data, ok = Save.load(p.UserId)
+	if host ~= p or begun then return end
+	loadedSave = data
+	if not ok then Cast.toast("save_locked", {}, "Your shop could not be fetched. You can play, but today will not be written down.", "bad", "book", { p }) end
+	pushTitle(true)
+	if wantNew ~= nil then begin() end
+end
+function Game.init()
+	Cast.init()
+	local l = Shared:FindFirstChild("Looks")
+	if l then
+		local ok, m = pcall(require, l)
+		if ok then CaseGen.looks = m end
+	end
+	Players.home = function(p)
+		local cf, key = Night.home(p)
+		if cf then return cf, key end
+		local i = 1
+		for k, q in Players.list() do if q == p then i = (k - 1) % 4 + 1 end end
+		if D.phase == "Title" then return Cast.spot("PlayerSpawn" .. i), "Street" end
+		return Cast.spot("SpawnShop" .. i), Cast.shop()
+	end
+	Players.joined:Connect(function(p)
+		if D.phase == "Title" then
+			if not host then setHost(p) end
+		else
+			Cast.toast("joined", { player = p.DisplayName }, "{player} has arrived, slightly out of breath.", "info", "heart")
+		end
+	end)
+	Players.left:Connect(function(p)
+		if D.phase == "Title" and not begun then
+			if p == host then
+				host = nil
+				Save.release()
+				local nextOne = Players.list()[1]
+				if nextOne then setHost(nextOne) end
+			end
+		else
+			Cast.toast("left", { player = p.DisplayName }, "{player} has gone home.", "info", "heart")
+			Save.write()
+		end
+	end)
+	Net.on("Begin", function(p, d)
+		if begun or p ~= host or type(d) ~= "table" then return end
+		if wantNew == nil then wantNew = d.newGame == true end
+		if D.title and D.title.ready then begin() end
+	end)
+	Net.on("ReadyUp", function(p, on)
+		Players.touch(p)
+		if type(on) == "boolean" and Players.info(p) then Game.ready(p, on) end
+	end)
+	Net.on("RingBell", function(p)
+		Players.touch(p)
+		if Players.info(p) and D.phase == "Dawn" then Game.ready(p, true) end
+	end)
+end
+function Game.start()
+	Cast.start()
+	task.spawn(function()
+		Meshes.wait(20)
+		Maps.load("Street")
+		if not begun then Maps.load("Shop1") end
+		hook("board", "NightBoard", "Street", { action = "Look for work", object = "Night board", dist = 12 }, function(p) Net.fire(p, "Open", "Jobs", {}) end)
+		updatePrompts()
+		if not begun then for i, p in Players.list() do Players.teleport(p, Cast.spot("PlayerSpawn" .. ((i - 1) % 4 + 1)), "Street") end end
+		Town.start()
+	end)
+end
+return Game

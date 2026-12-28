@@ -42,12 +42,8 @@ return function(Kit)
 			end
 		end
 	end
-	for i = 1, 110 do -- proud cobbles, worn and lighter towards the shop
-		local x, z = r(-90, 90), r(-28, -12)
-		kit:ball(CF(x, -0.02, z) * A(0, r(0, 90), 0), V(r(0.8, 1.3), 0.26, r(0.7, 1)), "Slate", pick({ "#8c8375", "#6b655e", "#9a8f7e", "#77706a" }), NC)
-	end
 	for _, q in { { -20, -22, 6, 3.4 }, { 14, -26, 4.6, 2.6 }, { 38, -17, 7, 3 }, { -55, -20, 5.4, 3 }, { 62, -24, 5, 2.8 }, { 3, -13.4, 3.4, 1.8 } } do
-		local p = kit:post(CF(q[1], 0.035, q[2]) * A(0, r(0, 60), 0), 1, 0.05, "Glass", "#33405a", { refl = 0.35, trans = 0.15, collide = false, shadow = false })
+		local p = kit:post(CF(q[1], 0.035, q[2]) * A(0, r(0, 60), 0), 1, 0.05, "Glass", "#30343d", { refl = 0.3, trans = 0.25, collide = false, shadow = false })
 		p.Size = V(0.05, q[3], q[4])
 	end
 	for _, x in { -36, 21, 58 } do box(CF(x, -0.06, -10.9), V(2.2, 0.12, 1), "CorrodedMetal", "#3a3431", NC) for i = -3, 3 do box(CF(x + i * 0.3, 0.02, -10.9), V(0.1, 0.08, 0.95), "Metal", "#1c1918", NC) end end
@@ -102,7 +98,7 @@ return function(Kit)
 		S.beam(kit, (a * CF(-3.4, 12.4, 0.2)).Position, (a * CF(3.4, 12.4, 0.2)).Position, 1, 1.1, "Wood", "#4b3324")
 		for _, s in { -1, 1 } do S.beam(kit, (a * CF(s * 3.3, 9.6, 0.2)).Position, (a * CF(s * 1.2, 12.1, 0.2)).Position, 0.5, 0.6, "Wood", "#4b3324", { collide = false }) end
 	end
-	S.house(kit, opp(-22.4), { w = 17.6, gh = 11, roof = "gable", tiles = 4, side = { 1 }, plaster = "#d8c6a0", crook = 1.4,
+	S.house(kit, opp(-22.4), { corb = 2, w = 17.6, gh = 11, roof = "gable", tiles = 4, side = { 1 }, plaster = "#d8c6a0", crook = 1.4,
 		floors = { { h = 8.5, wins = 2, kind = "b", out = 1.7, boxes = true, lit = true }, { h = 7.5, wins = 3, kind = "c", out = 1.2, wy = 4.3 } }, chimneys = { { -5, 7, 3, 9 } },
 		ground = function(b, tm)
 			S.bay(kit, b * CF(3.2, 0, 0), 9.6, 9, { paint = "#5a3a5e", goods = "hats", timber = tm })
@@ -110,7 +106,7 @@ return function(Kit)
 			S.fascia(kit, b * CF(0, 10.4, -0.5), 15.4, "Thimble & Dread — Hems, Hats, Hexes", { back = "#4a2f4e" })
 			S.hang(kit, b * CF(-8, 15.4, -1.7), "Hats", { len = 2.8, back = "#e0c690" })
 		end })
-	S.house(kit, opp(-2.6), { w = 21.4, gh = 11.5, d = 10, roof = "side", tiles = 1, plaster = "#c9b183", pitch = 52, -- directly opposite our stool: the apothecary
+	S.house(kit, opp(-2.6), { corb = 2, w = 21.4, gh = 11.5, d = 10, roof = "side", tiles = 1, plaster = "#c9b183", pitch = 52, -- directly opposite our stool: the apothecary
 		floors = { { h = 9, wins = 3, kind = "a", out = 1.9, lit = true, style = "slant", boxes = 0.7 }, { h = 7.5, wins = 4, kind = "c", out = 1.2, wy = 4.3 } }, dormers = { 0 }, chimneys = { { 7.5, 7, 4, 10, true }, { -8, 6, 3, 8 } },
 		ground = function(b, tm)
 			S.door(kit, b * CF(0.4, 0, 0), { paint = "#2f5b45", timber = tm, hood = "#7a3f2e", no = "9" })
@@ -118,10 +114,10 @@ return function(Kit)
 			S.bay(kit, b * CF(7, 0, 0), 6.6, 9, { paint = "#2f5b45", goods = "bottles", timber = tm, glow = "#8d6a2a" })
 			S.fascia(kit, b * CF(-6.4, 10.75, -0.5), 8, "M. Fenwick, Apothecary", { back = "#27493a" })
 			S.fascia(kit, b * CF(7, 10.75, -0.5), 6.6, "Leeches Fresh Daily", { back = "#27493a" })
-			for i, c in { "#5fae7a", "#d99a3a", "#6f8fd0" } do kit:ball(b * CF(-9.4, 14.5 - i * 0.1, -2.6 - i * 1.0), 0.9, "Neon", c, NC) end
-			box(b * CF(-9.4, 15, -2.9), V(0.14, 0.14, 4.2), "Metal", C.iron, NC)
+			for i, c in { "#4f9a6a", "#d08a2a", "#8a3a4a" } do local q = b * CF(-10.2, 14 - (i % 2) * 0.7, -2.5 - i * 1.05) kit:ball(q, 1, "Glass", c, { trans = 0.2, collide = false, shadow = false }) kit:post(q * CF(0, 0.9, 0), 0.06, 1.2, "Metal", C.iron, NC) end
+			box(b * CF(-10.2, 15, -2.9), V(0.14, 0.14, 4.2), "Metal", C.iron, NC)
 		end })
-	S.house(kit, opp(15.6), { w = 14.8, gh = 11, roof = "gable", tiles = 2, plaster = "#b8a075", crook = 1.5, pitch = 58,
+	S.house(kit, opp(15.6), { corb = 2, w = 14.8, gh = 11, roof = "gable", tiles = 2, plaster = "#b8a075", crook = 1.5, pitch = 58,
 		floors = { { h = 8.5, wins = 2, kind = "a", out = 1.4, boxes = 0.4 }, { h = 8, wins = 2, kind = "d", out = 1.3, lit = true } }, chimneys = { { -4, 7, 4, 9 } },
 		ground = function(b, tm)
 			S.bay(kit, b * CF(-2.6, 0, 0), 8, 9, { paint = "#2f4468", goods = "clocks", timber = tm })
@@ -136,7 +132,7 @@ return function(Kit)
 		ground = function(b, tm)
 			box(b * CF(0, 6.2, 11), V(21.4, 12.6, 0.8), "Rock", "#5d5a4c") box(b * CF(-10.9, 6.2, 5.5), V(0.8, 12.6, 11), "Brick", "#6b5140") box(b * CF(10.9, 6.2, 5.5), V(0.8, 12.6, 11), "Brick", "#6b5140")
 			box(b * CF(0, 12.4, 5), V(21.4, 0.3, 12), "WoodPlanks", "#3f2e22") box(b * CF(0, -0.45, 5.5), V(21.4, 1, 11), "Cobblestone", "#5c5a4e")
-			for i, x in { -10.2, -3.6, 4.4, 10.2 } do
+			for i, x in { -10.2, -4.9, 5, 10.2 } do
 				kit:post(b * CF(x, 6.2, 0.3) * A(r(-1.5, 1.5), 0, r(-2, 2)), 1.1, 12.6, "Wood", tm)
 				if i < 4 then S.beam(kit, (b * CF(x, 9.6, 0.3)).Position, (b * CF(x + 2, 12.3, 0.3)).Position, 0.5, 0.6, "Wood", tm, { collide = false }) end
 				if i > 1 then S.beam(kit, (b * CF(x, 9.6, 0.3)).Position, (b * CF(x - 2, 12.3, 0.3)).Position, 0.5, 0.6, "Wood", tm, { collide = false }) end
@@ -156,7 +152,7 @@ return function(Kit)
 			kit:prop("mushroom_cluster", CF(25, 0, -36), nil, 1) kit:prop("stool", CF(30.6, 0, -39.4)) kit:prop("basket", CF(43.6, 0, -35.8)) kit:prop("sack", CF(43.4, 0, -38), nil, 1.1) kit:prop("map_scroll", CF(28.8, 3.45, -37.4) * A(0, 30, 0)) kit:prop("crow", CF(31, 9, -37.2) * A(0, 170, 0))
 			kit:prop("lantern_hang", CF(34, 12.2, -35.4)) kit:light(CF(34, 9.8, -34.6), { brightness = 1.3, range = 20, name = "StreetLight" })
 		end })
-	S.house(kit, opp(54.2), { w = 17.4, gh = 11, roof = "gable", tiles = 1, plaster = "#d6bf90",
+	S.house(kit, opp(54.2), { corb = 2, w = 17.4, gh = 11, roof = "gable", tiles = 1, plaster = "#d6bf90",
 		floors = { { h = 8, wins = 3, kind = "a", out = 1.5, lit = true }, { h = 7, wins = 2, kind = "b", out = 1.1, boxes = 0.5 } }, chimneys = { { 5, 7, 3, 9 } },
 		ground = function(b, tm)
 			S.bay(kit, b * CF(-3, 0, 0), 9.4, 9, { paint = "#8a6a2c", goods = "umbrellas", timber = tm })
@@ -164,7 +160,7 @@ return function(Kit)
 			S.fascia(kit, b * CF(0, 10.3, -0.5), 15.4, "Umbrellas Mended & Reassured", { back = "#5e4620" })
 			kit:prop("umbrella_stand", b * CF(2.2, 0, -3))
 		end })
-	S.house(kit, opp(71.4), { w = 16.4, gh = 11, roof = "side", tiles = 3, plaster = "#cdb48c",
+	S.house(kit, opp(71.4), { corb = 2, w = 16.4, gh = 11, roof = "side", tiles = 3, plaster = "#cdb48c",
 		floors = { { h = 8.5, wins = 2, kind = "d", out = 1.4, lit = true }, { h = 7, wins = 3, kind = "c", out = 1.1, wy = 4 } }, dormers = { 3 }, chimneys = { { -5.5, 6, 4, 10, true } },
 		ground = function(b, tm)
 			S.bay(kit, b * CF(2.6, 0, 0), 9.4, 9, { paint = "#a8552c", goods = "pies", timber = tm, glow = "#c07a34" })
@@ -173,7 +169,7 @@ return function(Kit)
 		end })
 
 	------------------------------------------------ our side, beyond the plot
-	S.house(kit, our(57.4), { w = 24.4, gh = 12, d = 11, gmat = "Brick", gcol = "#86594a", roof = "side", tiles = 2, side = { 1 }, plaster = "#c9b183", pitch = 50, -- the newspaper
+	S.house(kit, our(57.4), { corb = 2, w = 24.4, gh = 12, d = 11, gmat = "Brick", gcol = "#86594a", roof = "side", tiles = 2, side = { -1, 1 }, plaster = "#c9b183", pitch = 50, -- the newspaper
 		floors = { { h = 8.5, wins = 4, kind = "a", out = 1.4, lit = true }, { h = 7.5, wins = 3, kind = "b", out = 1.1 } }, dormers = { -6, 6 }, chimneys = { { 0, 7, 5, 9, true } },
 		ground = function(b, tm)
 			S.bay(kit, b * CF(6.4, 0, 0), 9.6, 9.4, { paint = "#33466e", goods = "papers", timber = tm })
@@ -182,7 +178,7 @@ return function(Kit)
 			S.fascia(kit, b * CF(0, 11.2, -0.5), 21, "The Crookwick Candle — Mostly True Since 1604", { back = "#27395c" })
 			for i = 0, 2 do kit:prop("newspaper_stack", b * CF(-10 + i * 1.8, 0, -1.4) * A(0, r(-20, 20), 0), nil, 1.2) end
 		end })
-	S.house(kit, our(78.6), { w = 16.6, gh = 11, roof = "gable", tiles = 3, plaster = "#b8a075",
+	S.house(kit, our(78.6), { corb = 2, w = 16.6, gh = 11, roof = "gable", tiles = 3, plaster = "#b8a075",
 		floors = { { h = 8, wins = 2, kind = "d", out = 1.5 }, { h = 7.5, wins = 2, kind = "a", out = 1.2, lit = true, boxes = 0.5 } }, chimneys = { { -4, 7, 3, 9 } },
 		ground = function(b, tm)
 			S.bay(kit, b * CF(2.8, 0, 0), 8.6, 9, { paint = "#5b4632", goods = "boots", timber = tm })
@@ -190,7 +186,7 @@ return function(Kit)
 			S.fascia(kit, b * CF(0, 10.3, -0.5), 14.4, "Hobnail · Boots With Opinions", { back = "#4a3222" })
 		end })
 	-- the Watch House, x -70 .. -46 (Constable Brack)
-	S.house(kit, our(-58), { w = 23.6, gh = 13, d = 12, gmat = "Limestone", gcol = "#85807a", roof = "side", tiles = 2, side = { -1 }, plaster = "#b8a075", timber = "#3f3530",
+	S.house(kit, our(-58), { corb = 2, w = 23.6, gh = 13, d = 12, gmat = "Limestone", gcol = "#85807a", roof = "side", tiles = 2, side = { -1 }, plaster = "#b8a075", timber = "#3f3530",
 		floors = { { h = 9, wins = 4, kind = "a", out = 1, lit = true } }, dormers = { 0 }, chimneys = { { -8, 6, 4, 9, true } },
 		ground = function(b, tm)
 			S.door(kit, b * CF(0, 0, -0.1), { paint = "#33466e", timber = "#2e2a2a", no = "1" })
@@ -210,7 +206,7 @@ return function(Kit)
 			-- stocks
 			local s = b * CF(8.4, 0, -3.4) for _, x in { -2, 2 } do box(s * CF(x, 2, 0), V(0.5, 4, 0.6), "Wood", tm) end box(s * CF(0, 3.3, 0), V(4.4, 1.5, 0.35), "Wood", "#6b4a32") for _, x in { -1.2, 0, 1.2 } do kit:cyl(s * CF(x, 3.3, 0) * A(0, 90, 0), x == 0 and 0.8 or 0.45, 0.42, "Wood", "#17100c", NC) end
 		end })
-	S.house(kit, our(-81.6), { w = 22.8, gh = 11, roof = "gable", tiles = 4, plaster = "#c2a27c", pitch = 48,
+	S.house(kit, our(-81.6), { corb = 2, w = 22.8, gh = 11, roof = "gable", tiles = 4, plaster = "#c2a27c", pitch = 48,
 		floors = { { h = 8.5, wins = 3, kind = "b", out = 1.6 }, { h = 8, wins = 3, kind = "a", out = 1.2 } }, chimneys = { { 7, 8, 3, 9 } },
 		ground = function(b, tm)
 			S.bay(kit, b * CF(-4.6, 0, 0), 11, 9, { paint = "#4a4a52", goods = "papers", timber = tm, glow = "#6e4a24" })
@@ -282,6 +278,13 @@ return function(Kit)
 		for _, s in { -1, 1 } do kit:wedge(f * CF(0, q[4] + 6, s * 3.8) * A(0, s < 0 and 0 or 180, 0), V(q[3] + 2, 12, 7.6), "RoofShingles", pick({ "#5a4038", "#474a52", "#4f3a33" })) end
 		box(f * CF(q[3] * 0.3, q[4] + 9, -2), V(2.6, 11, 2.4), "Brick", "#6e4c3f")
 		for k = 0, 1 do local p = box(f * CF((k - 0.5) * q[3] * 0.45, q[4] - 4, -7.05), V(2, 3, 0.1), "Neon", "#94602e", NC) kit:tag("LitWindow", p) end
+	end
+	for _, q in { { 62, 62, 18, 30 }, { 84, 48, 16, 34 }, { 40, 104, 20, 32 }, { 64, 96, 15, 40 }, { 92, 84, 22, 37 }, { 12, 112, 18, 36 }, { -20, 110, 22, 33 }, { -52, 104, 17, 38 }, { 112, 66, 18, 45 } } do -- roofs to the north (side windows look at these)
+		local f = CF(q[1], 0, q[2]) * A(0, r(-20, 20), 0)
+		box(f * CF(0, q[4] / 2, 0), V(q[3], q[4], 13), "Plaster", pick({ "#776a54", "#6d614e", "#80735a" }))
+		for _, s in { -1, 1 } do kit:wedge(f * CF(0, q[4] + 6.5, s * 3.6) * A(0, s < 0 and 0 or 180, 0), V(q[3] + 2, 13, 7.2), "RoofShingles", pick({ "#4f3a35", "#3f434c", "#473631" })) end
+		box(f * CF(-q[3] * 0.3, q[4] + 9, -2), V(2.4, 11, 2.4), "Brick", "#5e4338")
+		for k = 0, 3 do local p = box(f * CF((k % 2 - 0.5) * q[3] * 0.45, q[4] - 5 - math.floor(k / 2) * 9, -6.55), V(2, 3.2, 0.1), "Neon", pick({ "#a8702e", "#8a5a2a" }), NC) kit:tag("LitWindow", p) end
 	end
 	do -- a drowned-looking church spire to the south and hills with the mountain behind the gate
 		local s = CF(66, 0, -112)

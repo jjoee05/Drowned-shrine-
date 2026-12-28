@@ -6,7 +6,7 @@ S.C = { walnut = "#80583a", dark = "#5a3a25", oak = "#ab8054", honey = "#dcb884"
 local C = S.C
 local NC = { collide = false, shadow = false }
 S.NC = NC
-S.TIMBER = { "#5b3f2b", "#4b3324", "#664a33", "#553a28" }
+S.TIMBER = { "#54402f", "#463527", "#5f4a37", "#4f3c2c" }
 S.PLASTER = { "#d6bf90", "#c9b183", "#cdb48c", "#b8a075", "#d8c6a0", "#c2a27c" }
 S.TILES = { { "#8a4a34", "#7a3f2e", "#95553a" }, { "#5d5a62", "#504e58", "#6a666c" }, { "#6b4a3a", "#5c3f33", "#775541" }, { "#4c5a56", "#43504e", "#566661" } }
 S.GLOW = { "#a8642c", "#b87636", "#96582a", "#a86e3c" }
@@ -324,7 +324,7 @@ function S.house(kit, base, o)
 		fl.side = fl.side or o.side
 		S.storey(kit, F, W + (fl.wide or 0), fl.h or 8, D + f, tm, pl, fl)
 		if (fl.out or 1.3) > 0.6 then
-			local n = W > 16 and 4 or 3
+			local n = i == 1 and o.corb or (W > 16 and 4 or 3)
 			for k = 0, n - 1 do kit:prop("corbel", F * CF(-W / 2 + 0.5 + k * (W - 1) / (n - 1), 0, (fl.out or 1.3)), nil, 0.8) end
 			kit:box(F * CF(0, -0.12, (fl.out or 1.3) / 2), V(W, 0.24, fl.out or 1.3), "WoodPlanks", tm, { collide = false })
 		end

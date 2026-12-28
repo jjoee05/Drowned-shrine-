@@ -1,0 +1,671 @@
+--!nonstrict
+-- What a wand fight feels like. Owner: missions. Server half and rules: server/Combat.luau.
+-- Tap Cast: a bolt leaves at once. Keep holding: the next one gathers; let go for the big one. Ward: a ring of twelve runes, one goes out for every twelfth of your guard;
+-- raised in the last quarter second (when the enemy's glint turns white) it throws the spell back. Bolts at a fallen friend help them up.
+-- Combat.active (a fight may happen here) · Combat.suspend(on, key) (a mission game has the buttons) · Combat.fired / Combat.hit signals
+-- Combat.reticle = {show, charge 0..1, hot 0..1 (aim near a foe), guard 0..1, warding, broken, hitT, critT, killT (os.clock), friend}   for the Hud to draw
+local CollectionService = game:GetService("CollectionService")
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local RS = game:GetService("ReplicatedStorage")
+local Shared = RS:WaitForChild("Shared")
+local Net = require(Shared.Net)
+local Signal = require(Shared.Signal)
+local ClientState = require("./ClientState")
+local Camera = require("./Camera")
+local Controls = require("./Controls")
+local Settings = require("./Settings")
+local Viewmodel = require("./Viewmodel")
+local Renderer = require("./ActorRenderer")
+local Me = require("./Feel/Me")
+local Draw = require("./Missions/_draw")
+local V3, FLAT = Vector3.new, Vector3.new(1, 0, 1)
+local WHITE, GOLD, RED = Color3.new(1, 1, 1), Color3.fromHex("#ffd58a"), Color3.fromHex("#ff7a4a")
+local me = Players.LocalPlayer
+
+local Combat: any = { active = false, fired = Signal.new(), hit = Signal.new() }
+Combat.reticle = { show = false, charge = 0, hot = 0, guard = 1, warding = false, broken = false, hitT = -9, critT = -9, killT = -9, friend = nil }
+local R = Combat.reticle
+local DEFAULT = { dmg = 9, rate = 2.4, speed = 95, color = "#ffd58a", ward = 55, charge = 0.9 }
+local RANGE, QUICK_HOLD, BIG = 170, 0.22, 0.35
+local suspended = {}
+local seq, nextCast, castAt, chargeFrom, queued = 0, 0, 0, nil, 0
+local shots = {} -- my bolts in the air: {seq, origin, dir, speed, t, far, bolt, charge, hits}
+local others = {} -- bolts of friends, enemies and returned ones: only pictures
+local tells = {}
+local wards = {} -- [Player] = ring
+local foes = {} -- [Instance] = {id, r, y, zones, bar…}
+local hum: any = nil
+local stats_wand: any, stats_value: any = nil, nil
+
+local function root(p)
+	local c = (p or me).Character
+	return c and c:FindFirstChild("HumanoidRootPart")
+end
+local function stats()
+	local i = Me.info()
+	local w = i and i.wandId and ClientState.data.wands[i.wandId]
+	if not w then return DEFAULT end
+	if stats_wand == w then return stats_value end
+	local out = table.clone(DEFAULT)
+	local ok, r = pcall(function() return require(Shared.WandMath).combat(w) end)
+	if ok and type(r) == "table" then
+		for k, v in out do if type(r[k]) == type(v) then out[k] = r[k] end end
+		out.rate, out.speed, out.charge = math.clamp(out.rate, 0.8, 6), math.clamp(out.speed, 50, 220), math.clamp(out.charge, 0.35, 2)
+	end
+	stats_wand, stats_value = w, out
+	return out
+end
+Combat.stats = stats
+local function free()
+	return Combat.active and next(suspended) == nil and Controls.context == "play" and not Camera.uiMode and Camera.mode == "play" and not Me.down() and root() ~= nil and not me:GetAttribute("NoWand") and not me:GetAttribute("Busy")
+end
+function Combat.suspend(on, key)
+	suspended[key or "x"] = if on then true else nil
+	if on then
+		chargeFrom = nil
+		Viewmodel.charge(nil)
+	end
+end
+
+-- ── foes ────────────────────────────────────────────────────────────────────────────────────────────────────
+local function addFoe(part)
+	if foes[part] then return end
+	local f = { part = part, zones = {} }
+	local z = part:GetAttribute("Zones")
+	if z then
+		local ok, l = pcall(HttpService.JSONDecode, HttpService, z)
+		if ok then f.zones = l end
+	end
+	foes[part] = f
+end
+local function centre(f)
+	local e = Renderer.live[f.part]
+	local cf = e and e.cf or f.part.CFrame
+	return cf.Position + V3(0, f.part:GetAttribute("HitY") or 3, 0), cf, e
+end
+local function zoneAt(f, z, cf, e)
+	local b = z.bone and e and e.rig and e.rig:boneCF(z.bone)
+	return if b then b.Position else (cf * CFrame.new(z.x, z.y, z.z)).Position
+end
+-- nearest approach of a segment to a point → distance, fraction
+local function near(a, b, p)
+	local d = b - a
+	local k = math.clamp((p - a):Dot(d) / math.max(d:Dot(d), 1e-5), 0, 1)
+	return (p - (a + d * k)).Magnitude, k
+end
+-- what the player most likely means: smallest angle, counting a foe's size. → aim point, badness, foe
+local function best(from, dir, limit)
+	local bp, bs, bf = nil, limit, nil
+	for part, f in foes do
+		if part.Parent then
+			local c, cf, e = centre(f)
+			local list = { { c, part:GetAttribute("HitR") or 2 } }
+			for _, z in f.zones do table.insert(list, { zoneAt(f, z, cf, e), z.r * 0.6 }) end
+			for i, q in list do
+				local v = q[1] - from
+				local dist = v.Magnitude
+				if dist > 2 and dist < 110 then
+					local off = math.acos(math.clamp(v.Unit:Dot(dir), -1, 1)) - math.atan(q[2] * 0.7 / dist)
+					if i > 1 then off -= 0.012 end -- a weak spot you nearly aim at is what you aimed at
+					if off < bs then bp, bs, bf = q[1], off, f end
+				end
+			end
+		end
+	end
+	return bp, bs, bf
+end
+local function assisted(from, dir)
+	local amount = if Settings.get("aimAssist") ~= nil then (if type(Settings.get("aimAssist")) == "number" then Settings.get("aimAssist") elseif Settings.get("aimAssist") then 1 else 0) else 1
+	local lim = (if Controls.device == "gamepad" then 0.075 elseif Controls.device == "touch" then 0.12 else 0.012) * amount
+	if lim <= 0 then return dir end
+	local p, off, f = best(from, dir, lim)
+	if not p then return dir end
+	local e = Renderer.live[f.part]
+	-- lead a moving target a little, by how fast its picture really moves
+	local v = f.v or Vector3.zero
+	local eta = (p - from).Magnitude / stats().speed
+	local want = (p + v * math.min(eta, 0.8) * (if e then 0.85 else 0) - from).Unit
+	local k = if off < 0 then 0.75 else 0.75 + 0.25 * (1 - off / lim)
+	return dir:Lerp(want, k).Unit
+end
+
+-- ── casting ─────────────────────────────────────────────────────────────────────────────────────────────────
+local function send(origin, dir, charge)
+	seq += 1
+	Net.send("Cast", { origin = origin, dir = dir, charge = charge, seq = seq })
+	return seq
+end
+local function fire(charge)
+	local st = stats()
+	local now = os.clock()
+	local eye, look = Camera.ray()
+	local dir = assisted(eye, look)
+	local col = Draw.color(st.color)
+	local id = send(eye, dir, charge)
+	local speed = st.speed * (1 + 0.25 * charge)
+	local wall = Draw.ray(eye, dir * RANGE)
+	local tip = Viewmodel.tip and Viewmodel.tip() or eye + dir
+	if (tip - eye).Magnitude > 6 or (tip - eye).Magnitude < 0.05 then tip = (CFrame.lookAt(eye, eye + dir) * CFrame.new(0.5, -0.4, -1.4)).Position end
+	table.insert(shots, { seq = id, from = eye, tip = tip, dir = dir, speed = speed, t = 0, far = wall and wall.Distance or RANGE, wall = wall, bolt = Draw.bolt(col, 0.75 + charge * 1.5), charge = charge, color = col, hits = {} })
+	nextCast, castAt = now + 1 / st.rate, now
+	Viewmodel.play(if charge > 0 then "castbig" else "cast")
+	Viewmodel.glow(1 + charge, 0.18, col)
+	Me.fx("cast", CFrame.lookAt(tip, tip + dir), { color = st.color, power = charge })
+	Me.sound(if charge > 0 then "cast_big" else "cast", nil, { pitch = 0.95 + math.random() * 0.1 })
+	Camera.kick(0.9 + charge * 2.4, (math.random() - 0.5) * 0.8, (math.random() - 0.5) * 1.2)
+	Camera.punchFov(0.6 + charge * 2.2)
+	Controls.rumble(0.15 + charge * 0.5, 0.35 + charge * 0.4, 0.07 + charge * 0.12)
+	Combat.fired:Fire(charge)
+	me:SetAttribute("WandOut", true)
+end
+local lastWard = 0
+local function pressed(action)
+	if action == "Cast" and free() then
+		if os.clock() >= nextCast then
+			fire(0)
+			chargeFrom = os.clock()
+		else
+			queued = os.clock() -- a touch early still counts
+		end
+	elseif action == "Ward" and free() then
+		if R.broken or os.clock() - lastWard < 0.12 then
+			Me.sound("ward_dead")
+			return
+		end
+		lastWard = os.clock()
+		R.warding = true
+		Net.send("Ward", true)
+		chargeFrom = nil
+		Viewmodel.charge(nil)
+		Viewmodel.play("ward")
+		Me.sound("ward_up")
+		Controls.speed("ward", 0.6)
+	elseif action == "Dodge" and Combat.active and not Me.down() then
+		Net.send("MissionInput", "dodge", {})
+	end
+end
+local function lowerWard()
+	if not R.warding then return end
+	R.warding = false
+	Net.send("Ward", false)
+	Viewmodel.stop("ward")
+	Controls.speed("ward", nil)
+end
+local function released(action)
+	if action == "Cast" then
+		local st = stats()
+		local held = chargeFrom and os.clock() - chargeFrom or 0
+		chargeFrom, queued = nil, 0
+		Viewmodel.charge(nil)
+		Camera.setFov("charge", nil)
+		if hum then hum:stop(0.12) hum = nil end
+		if free() then
+			local k = math.clamp((held - QUICK_HOLD) / st.charge, 0, 1)
+			if k >= BIG and os.clock() >= nextCast then fire(k) end
+		end
+	elseif action == "Ward" then lowerWard() end
+end
+local function impact(at, normal, color, charge, soft)
+	Me.fx("castHit", CFrame.lookAt(at, at + normal), { color = "#" .. color:ToHex(), power = charge })
+	Me.sound(if soft then "bolt_wood" else "bolt_hit", at, { pitch = 1.08 - charge * 0.25 })
+end
+local function stepShots(dt)
+	for i = #shots, 1, -1 do
+		local s = shots[i]
+		local a = s.speed * s.t
+		s.t += dt
+		local b = math.min(s.speed * s.t, s.far)
+		local p0, p1 = s.from + s.dir * a, s.from + s.dir * b
+		local hitF, hitK, hitZone, hitAt = nil, 2, nil, nil
+		for part, f in foes do
+			if part.Parent and not s.hits[part] then
+				local c, cf, e = centre(f)
+				local r = (part:GetAttribute("HitR") or 2) + 0.35 + s.charge * 0.5
+				for _, z in f.zones do
+					local zp = zoneAt(f, z, cf, e)
+					local d, k = near(p0, p1, zp)
+					if d < z.r + 0.3 and k < hitK then hitF, hitK, hitZone, hitAt = f, k, z.name, p0:Lerp(p1, k) end
+				end
+				-- standing bodies are taller than wide
+				local d1, k1 = near(p0, p1, c)
+				local d2, k2 = near(p0, p1, c + V3(0, r * 0.8, 0))
+				local d3, k3 = near(p0, p1, c - V3(0, r * 0.8, 0))
+				if d2 < d1 then d1, k1 = d2, k2 end
+				if d3 < d1 then d1, k1 = d3, k3 end
+				if d1 < r and k1 < hitK and not (hitZone and hitF == f) then hitF, hitK, hitZone, hitAt = f, k1, nil, p0:Lerp(p1, k1) end
+			end
+		end
+		local friend = nil
+		for _, p in Players:GetPlayers() do
+			local r = p ~= me and p:GetAttribute("Down") and root(p)
+			if r then
+				local d, k = near(p0, p1, r.Position)
+				if d < 3.4 and k < hitK then friend, hitK, hitF, hitAt = p, k, nil, p0:Lerp(p1, k) end
+			end
+		end
+		local k = math.clamp(b / 14, 0, 1)
+		local shown = p1 + (s.tip - s.from) * (1 - k) ^ 2 -- leaves the wand, joins the line of sight
+		s.bolt.move(shown, s.dir)
+		local done = false
+		if friend then
+			Net.send("MissionInput", "hit", { seq = s.seq, at = hitAt, friend = friend.UserId })
+			impact(hitAt, -s.dir, s.color, s.charge, true)
+			done = true
+		elseif hitF then
+			local f = hitF
+			s.hits[f.part] = true
+			Net.send("MissionInput", "hit", { seq = s.seq, id = f.part:GetAttribute("EnemyId"), at = hitAt, zone = hitZone })
+			impact(hitAt, -s.dir, s.color, s.charge, false)
+			R.hitT = os.clock()
+			if hitZone then R.critT = R.hitT end
+			Me.sound(if hitZone then "hit_weak" else "hit_tick", nil, { vol = 0.6 })
+			Controls.rumble(0, 0.3 + s.charge * 0.3, 0.05)
+			Combat.hit:Fire(f.part, hitZone, s.charge)
+			s.pierced = (s.pierced or 0) + 1
+			done = s.charge < 0.95 or s.pierced >= 2
+		elseif b >= s.far then
+			if s.wall then impact(s.wall.Position, s.wall.Normal, s.color, s.charge, true) end
+			done = true
+		end
+		if done then
+			s.bolt.stop()
+			table.remove(shots, i)
+		end
+	end
+end
+-- friends' and enemies' spells
+local function stepOthers(now)
+	for id, o in others do
+		if o.to then -- thrown back
+			local k = math.clamp((now - o.t0) / o.time, 0, 1)
+			local e = o.to.Parent and o.to.Position + V3(0, o.to:GetAttribute("HitY") or 3, 0) or o.last
+			o.last = e
+			local p = o.from:Lerp(e, k) + V3(0, math.sin(k * math.pi) * 2, 0)
+			o.bolt.move(p, e - o.from)
+			if k >= 1 then
+				impact(e, (o.from - e).Unit, o.color, 0.8, false)
+				o.bolt.stop()
+				others[id] = nil
+			end
+		else
+			local age = now - o.t0
+			local p = o.from + o.dir * o.speed * age - V3(0, o.drop * age * age / 2, 0)
+			if age > o.life then
+				o.bolt.stop()
+				others[id] = nil
+			elseif age >= 0 then
+				o.bolt.move(p, o.dir)
+				if o.enemy and not o.near then -- you hear the one that is meant for you
+					local r = root()
+					if r and (r.Position - p).Magnitude < 9 then
+						o.near = true
+						Me.sound("bolt_pass", p)
+					end
+				end
+			end
+		end
+	end
+end
+
+-- ── my ward and everybody else's: twelve runes in a ring ────────────────────────────────────────────────────
+local RUNES = 12
+local GLYPH = { { { -0.16, 0.2 }, { 0.14, 0.02 }, { -0.1, -0.2 } }, { { 0, 0.22 }, { 0, -0.22 }, { 0.16, 0.04 } }, { { -0.15, -0.2 }, { 0, 0.22 }, { 0.15, -0.2 } }, { { 0.13, 0.22 }, { -0.13, 0.05 }, { 0.13, -0.08 }, { -0.1, -0.22 } } }
+local function ringOf(p)
+	local w = wards[p]
+	if w then return w end
+	w = { k = 0, runes = {}, flash = 0, spin = math.random() * 6 }
+	for i = 1, RUNES do
+		local g = GLYPH[(i - 1) % #GLYPH + 1]
+		local parts = {}
+		for j = 1, #g - 1 do parts[j] = Draw.stroke(Vector3.zero, V3(0, 0.1, 0), 0.05, GOLD, {}) end
+		w.runes[i] = { g = g, parts = parts, lit = 1 }
+	end
+	w.light = Instance.new("PointLight")
+	w.light.Range, w.light.Brightness = 12, 0
+	w.light.Parent = w.runes[1].parts[1]
+	wards[p] = w
+	return w
+end
+local function dropRing(p)
+	local w = wards[p]
+	wards[p] = nil
+	if w then for _, r in w.runes do for _, s in r.parts do Draw.free(s) end end end
+end
+local function drawWard(p, w, dt, on, guard, col)
+	w.k += ((if on then 1 else 0) - w.k) * math.min(1, dt * (if on then 22 else 12))
+	w.flash = math.max(0, w.flash - dt * 3.5)
+	w.spin += dt * (0.5 + w.flash * 7)
+	if w.k < 0.02 and not on then
+		dropRing(p)
+		return
+	end
+	local cf
+	if p == me then
+		local eye, d = Camera.ray()
+		cf = CFrame.lookAt(eye, eye + d) * CFrame.new(0, -0.15, -3.1)
+	else
+		local r = root(p)
+		if not r then
+			dropRing(p)
+			return
+		end
+		cf = r.CFrame * CFrame.new(0, 0.6, -2.4)
+	end
+	local rad = (1.55 + 0.35 * w.flash) * (0.35 + 0.65 * w.k)
+	local lit = math.ceil(guard * RUNES - 0.01)
+	for i, r in w.runes do
+		local a = w.spin + (i - 1) / RUNES * 2 * math.pi
+		local here = cf * CFrame.new(math.cos(a) * rad, math.sin(a) * rad, 0) * CFrame.Angles(0, 0, a - math.pi / 2)
+		r.lit += ((if i <= lit then 1 else 0) - r.lit) * math.min(1, dt * 10)
+		for j, s in r.parts do
+			local g1, g2 = r.g[j], r.g[j + 1]
+			Draw.setStroke(s, (here * CFrame.new(g1[1] * 1.3, g1[2] * 1.3, 0)).Position, (here * CFrame.new(g2[1] * 1.3, g2[2] * 1.3, 0)).Position, 0.035 + 0.03 * w.flash)
+			s.Color = col:Lerp(WHITE, 0.25 + 0.75 * w.flash)
+			s.Transparency = 1 - w.k * (0.12 + 0.83 * r.lit)
+		end
+	end
+	w.light.Color, w.light.Brightness = col, w.k * (0.7 + w.flash * 3)
+end
+
+-- ── warnings ────────────────────────────────────────────────────────────────────────────────────────────────
+-- a glint on the attacker: gathers in its own colour, turns white when it is time to raise the ward
+local function glint(d)
+	local bb = Instance.new("BillboardGui")
+	bb.Size = UDim2.fromScale(4.5, 4.5)
+	bb.AlwaysOnTop = true
+	bb.LightInfluence = 0
+	bb.MaxDistance = 120
+	bb.StudsOffsetWorldSpace = V3(0, (d.part:GetAttribute("HitY") or 3) + 1.6, 0)
+	bb.Adornee = d.part
+	local rays = {}
+	for i = 1, 4 do
+		local f = Instance.new("Frame")
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.Position = UDim2.fromScale(0.5, 0.5)
+		f.BorderSizePixel = 0
+		f.Rotation = (i - 1) * 45
+		f.Parent = bb
+		local g = Instance.new("UIGradient")
+		g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1) })
+		g.Parent = f
+		rays[i] = f
+	end
+	bb.Parent = Draw.folder
+	return { bb = bb, rays = rays, set = function(k, left)
+		local hot = left < 0.27
+		local c = if hot then WHITE else Draw.color(d.color or "#ff9a5a")
+		for i, f in rays do
+			local long = i % 2 == 1
+			local s = (if long then 0.9 else 0.42) * (0.25 + 0.75 * k) * (if hot then 1.25 else 1)
+			f.Size = UDim2.fromScale(s, if hot then 0.05 else 0.03)
+			f.BackgroundColor3 = c
+			f.BackgroundTransparency = if hot then 0 else 0.55 - 0.4 * k
+			f.Rotation = (i - 1) * 45 + k * 30
+		end
+	end, stop = function() bb:Destroy() end }
+end
+local Ui = nil
+local function claw(at)
+	if not Ui then
+		local ok, u = pcall(function() return require("./Missions/_ui") end)
+		Ui = ok and u or nil
+	end
+	if not Ui or not root() then return end
+	local cf = Camera.cframe
+	local v = cf:VectorToObjectSpace(at - cf.Position)
+	local a = math.atan2(v.X, -v.Z)
+	if math.abs(a) < 0.75 then return end
+	local f = Ui.claw(a, nil)
+	task.delay(0.15, function() for _, c in f:GetChildren() do if c:IsA("Frame") then TweenService:Create(c, TweenInfo.new(0.7), { BackgroundTransparency = 1 }):Play() end end end)
+	task.delay(0.9, function() f:Destroy() end)
+end
+local cues = {}
+function cues.combat(d)
+	Combat.active = d.on == true
+	if not Combat.active then
+		lowerWard()
+		chargeFrom = nil
+		Viewmodel.charge(nil)
+		for id, t in tells do t.stop() tells[id] = nil end
+		for id, o in others do o.bolt.stop() others[id] = nil end
+	end
+end
+function cues.tell(d)
+	local r = root()
+	local list = {}
+	if d.at and d.shape then table.insert(list, Draw.warn(d.shape, d)) end
+	if d.part and d.part.Parent and (d.kind == "melee" or d.kind == "bolt" or not d.at) then table.insert(list, glint(d)) end
+	local t = { t0 = d.t0, t1 = d.t1, list = list, part = d.part }
+	function t.stop() for _, x in list do x.stop() end end
+	table.insert(tells, t)
+	local at = d.at or (d.part and d.part.Position)
+	if at and r and (r.Position - at).Magnitude < 45 then
+		claw(d.part and d.part.Position or at)
+		Me.sound(if d.kind == "bolt" then "tell_bolt" else "tell_blow", at)
+	end
+end
+function cues.slam(d)
+	Me.fx("dust", CFrame.new(d.at), { size = (d.r or 4) / 3 })
+	Me.sound("slam", d.at)
+	local r = root()
+	if r then
+		local k = math.clamp(1 - (r.Position - d.at).Magnitude / 60, 0, 1)
+		if k > 0 then Camera.shake(0.45 * k * k, 0.45) Controls.rumble(0.7 * k, 0.4 * k, 0.2) end
+	end
+end
+function cues.bolt(d)
+	seq += 1
+	others["f" .. seq] = { from = d.from, dir = d.dir, speed = d.speed, t0 = workspace:GetServerTimeNow() - 0.05, life = 1.8, drop = 0, color = Draw.color(d.color), bolt = Draw.bolt(d.color, 0.7 + (d.charge or 0) * 1.4) }
+end
+function cues.ebolt(d)
+	others[d.id] = { from = d.from, dir = d.dir, speed = d.speed, t0 = d.t0, life = d.life, drop = d.drop or 0, enemy = true, color = Draw.color(d.color), bolt = Draw.bolt(d.color, 0.7 + d.r * 0.45) }
+end
+function cues.eboltEnd(d)
+	local o = others[d.id]
+	if not o then return end
+	others[d.id] = nil
+	o.bolt.stop()
+	if d.at and d.how ~= "fade" and d.how ~= "parry" then impact(d.at, -o.dir, o.color, 0.4, d.how == "wall") end
+end
+function cues.reflect(d)
+	for part in foes do
+		if part:GetAttribute("EnemyId") == d.id then
+			seq += 1
+			others["r" .. seq] = { from = d.from, to = part, t0 = workspace:GetServerTimeNow(), time = math.max(0.08, d.time), color = GOLD, bolt = Draw.bolt(GOLD, 1.5) }
+		end
+	end
+end
+function cues.parry(d)
+	local p = Players:GetPlayerByUserId(d.who)
+	if p and wards[p] then wards[p].flash = 1 end
+	Me.fx("ringPulse", CFrame.new(d.at), { color = "#fff2cc" })
+	Me.sound("parry", d.at)
+	if p == me then
+		Camera.shake(0.18, 0.25)
+		Camera.punchFov(-3)
+		Viewmodel.play("wardhit")
+		Controls.rumble(0.5, 1, 0.12)
+	end
+end
+function cues.warded(d)
+	local p = Players:GetPlayerByUserId(d.who)
+	if p and wards[p] then wards[p].flash = 0.45 end
+	Me.fx("ward", CFrame.new(d.at), {})
+	Me.sound("ward_hit", d.at)
+	if p == me then
+		Viewmodel.play("wardhit")
+		Camera.kick(-1.2, 0, 1)
+		Controls.rumble(0.45, 0.2, 0.12)
+	end
+end
+function cues.wardBreak(d)
+	local p = Players:GetPlayerByUserId(d.who)
+	local r = p and root(p)
+	if r then
+		Me.fx("wardBreak", r.CFrame * CFrame.new(0, 1, -2.4), {})
+		Me.sound("ward_break", r.Position)
+	end
+	if p == me then
+		R.broken = true
+		R.warding = false
+		Viewmodel.stop("ward")
+		Controls.speed("ward", nil)
+		Camera.shake(0.35, 0.4)
+		Controls.rumble(0.9, 0.6, 0.25)
+		task.delay(2.4, function() R.broken = false Me.sound("ward_ready") end)
+	end
+end
+function cues.dodged()
+	Me.sound("dodged")
+	Camera.punchFov(4)
+end
+function cues.mend(d)
+	if d.at then
+		Me.fx("heal", CFrame.new(d.at), { amount = d.k })
+		Me.sound("mend", d.at, { pitch = 0.8 + d.k * 0.4 })
+	end
+end
+function cues.stun(d)
+	for part in foes do
+		if part:GetAttribute("EnemyId") == d.id then Me.fx("sparkle", part.CFrame + V3(0, (part:GetAttribute("HitY") or 3) + 2, 0), { time = d.time }) end
+	end
+end
+-- how a foe is doing: a candle that burns down over its head, only for a while after it was hurt
+local bars = {}
+function cues.dmg(d)
+	if d.by == me.UserId and d.dead then
+		R.killT = os.clock()
+		Me.sound("foe_down", nil, { vol = 0.7 })
+		Controls.rumble(0.35, 0.5, 0.16)
+	end
+	for part in foes do
+		if part:GetAttribute("EnemyId") == d.id then
+			local b = bars[part]
+			if not b then
+				local bb = Instance.new("BillboardGui")
+				bb.Size = UDim2.fromScale(3.4, 0.62)
+				bb.LightInfluence = 0
+				bb.MaxDistance = 70
+				bb.StudsOffsetWorldSpace = V3(0, (part:GetAttribute("HitY") or 3) + (part:GetAttribute("HitR") or 2) + 1.7, 0)
+				bb.Adornee = part
+				local back = Instance.new("Frame")
+				back.Size, back.Position, back.AnchorPoint = UDim2.fromScale(1, 0.42), UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5)
+				back.BackgroundColor3, back.BackgroundTransparency, back.BorderSizePixel = Color3.fromHex("#1a0f08"), 0.25, 0
+				back.Parent = bb
+				local wax = Instance.new("Frame")
+				wax.Size, wax.BorderSizePixel, wax.BackgroundColor3 = UDim2.fromScale(1, 1), 0, Color3.fromHex("#f3e1b8")
+				wax.Parent = back
+				local flame = Instance.new("Frame")
+				flame.AnchorPoint, flame.Position, flame.Size = Vector2.new(0.5, 0.75), UDim2.fromScale(1, 0.5), UDim2.fromScale(0.09, 1.9)
+				flame.BackgroundColor3, flame.BorderSizePixel, flame.Rotation = GOLD, 0, 4
+				local c = Instance.new("UICorner")
+				c.CornerRadius = UDim.new(1, 0)
+				c.Parent = flame
+				flame.Parent = wax
+				bb.Parent = Draw.folder
+				b = { bb = bb, wax = wax, back = back, flame = flame }
+				bars[part] = b
+			end
+			b.t = os.clock()
+			b.k = d.k
+			b.wax.BackgroundColor3 = if d.crit then GOLD else RED
+			TweenService:Create(b.wax, TweenInfo.new(0.28, Enum.EasingStyle.Quad), { Size = UDim2.fromScale(math.max(0.001, d.k), 1), BackgroundColor3 = Color3.fromHex("#f3e1b8") }):Play()
+		end
+	end
+end
+
+-- ── every frame ─────────────────────────────────────────────────────────────────────────────────────────────
+local function step(dt)
+	local now, clock = workspace:GetServerTimeNow(), os.clock()
+	for part, f in foes do -- how fast its picture moves, for leading
+		local c = centre(f)
+		if f.last then f.v = (f.v or Vector3.zero):Lerp((c - f.last) / math.max(dt, 1e-3), math.min(1, dt * 8)) end
+		f.last = c
+	end
+	stepShots(dt)
+	stepOthers(now)
+	for i = #tells, 1, -1 do
+		local t = tells[i]
+		local gone = t.part and (not t.part.Parent or (t.part:GetAttribute("StunUntil") or 0) > now)
+		if now >= t.t1 or gone then
+			t.stop()
+			table.remove(tells, i)
+		else
+			local k = math.clamp((now - t.t0) / math.max(0.05, t.t1 - t.t0), 0, 1)
+			for _, x in t.list do x.set(k, t.t1 - now) end
+		end
+	end
+	for part, b in bars do
+		if not part.Parent or clock - b.t > 2.6 or b.k <= 0 and clock - b.t > 0.4 then
+			b.bb:Destroy()
+			bars[part] = nil
+		else b.flame.Rotation = math.sin(clock * 11) * 7 end
+	end
+	-- wards
+	local st = stats()
+	local guard = me:GetAttribute("Guard")
+	R.guard = if type(guard) == "number" then guard else 1
+	if R.warding and not free() then lowerWard() end
+	for _, p in Players:GetPlayers() do
+		local on = if p == me then R.warding else p:GetAttribute("WardUp") ~= nil
+		if on or wards[p] then drawWard(p, ringOf(p), dt, on, if p == me then R.guard else p:GetAttribute("Guard") or 1, if p == me then Draw.color(st.color) else GOLD) end
+	end
+	for p in wards do if not p.Parent then dropRing(p) end end
+	-- gathering
+	local can = free()
+	R.show = Combat.active and can
+	if chargeFrom and can and not R.warding then
+		local k = math.clamp((clock - chargeFrom - QUICK_HOLD) / st.charge, 0, 1)
+		if k > 0 then
+			if not hum then
+				local a = Me.module("Audio")
+				hum = a and a.play("charge", nil, { loop = true, vol = 0.1 }) or { stop = function() end, set = function() end }
+			end
+			if hum.set then hum:set({ vol = 0.15 + k * 0.6, pitch = 0.8 + k * 0.7 }) end
+			Viewmodel.charge(k)
+			Camera.setFov("charge", -5 * k)
+			if k >= 1 and R.charge < 1 then
+				Me.sound("charge_full")
+				Controls.rumble(0.2, 0.7, 0.1)
+				Viewmodel.glow(1.6, 0.25, Draw.color(st.color))
+			end
+		end
+		R.charge = k
+	else
+		if R.charge > 0 and chargeFrom == nil then Camera.setFov("charge", nil) end
+		R.charge = 0
+		if hum then hum:stop(0.1) hum = nil end
+	end
+	if queued > 0 and can and clock >= nextCast then
+		if clock - queued < 0.22 then
+			fire(0)
+			if Controls.isDown("Cast") then chargeFrom = clock end
+		end
+		queued = 0
+	end
+	if R.show then
+		local eye, d = Camera.ray()
+		local _, off = best(eye, d, 0.2)
+		R.hot = math.clamp(1 - off / 0.09, 0, 1)
+	else R.hot = 0 end
+end
+function Combat.init()
+	Net.on("MissionCue", function(kind, d)
+		local fn = cues[kind]
+		if fn then fn(d or {}) end
+	end)
+	CollectionService:GetInstanceAddedSignal("Enemy"):Connect(function(p) task.defer(addFoe, p) end)
+	CollectionService:GetInstanceRemovedSignal("Enemy"):Connect(function(p) foes[p] = nil end)
+	for _, p in CollectionService:GetTagged("Enemy") do addFoe(p) end
+end
+function Combat.start()
+	Controls.pressed:Connect(pressed)
+	Controls.released:Connect(released)
+	Controls.setAssist(function() return if R.show then R.hot else 0 end)
+	Players.PlayerRemoving:Connect(dropRing)
+	RunService:BindToRenderStep("Combat", Enum.RenderPriority.Camera.Value + 7, step)
+end
+return Combat

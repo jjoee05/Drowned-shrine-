@@ -18,7 +18,6 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
 local Shared = RS:WaitForChild("Shared")
-local Net = require(Shared.Net)
 local Rig = require(Shared.Rig)
 local Signal = require(Shared.Signal)
 local Camera = require("./Camera")
@@ -45,7 +44,7 @@ local layers = {}
 local hidden = {}
 local shown = 0
 local chargeNow, chargeGoal = 0, 0
-local flash, flashFall, tipColor = 0, 3, Theme.C.lantern
+local flash: number, flashFall: number, tipColor: Color3 = 0, 3, Theme.C.lantern
 local wall = 0
 local clock, idle, nextFidget = 0, 0, 9
 local sway = Maths.spring(Vector3.zero, 2.6, 0.55)
@@ -201,7 +200,7 @@ function Viewmodel.tip() return tipWorld end
 function Viewmodel.show(on, key) hidden[key or "hide"] = if on then nil else true end
 
 -- ── one frame ───────────────────────────────────────────────────────────────────────────────────────────────
-local function happen(a, from, to)
+local function happen(a: any, from: number, to: number)
 	for _, e in a.def.ev or {} do
 		if e[1] >= from and e[1] < to then
 			if e[2] == "whoosh" then Me.sound("flick", nil, { vol = 0.45, pitch = if a.name == "chop" then 0.62 else 0.95 }) end
@@ -217,7 +216,7 @@ local function happen(a, from, to)
 	end
 end
 -- moves an action on; returns false when it is over
-local function advance(a, dt)
+local function advance(a: any, dt: number): boolean
 	local def, t0 = a.def, a.t
 	local t1 = t0 + dt * a.speed
 	if not a.stopping then
@@ -248,7 +247,7 @@ local function wallAhead(cam)
 	local hit = workspace:Raycast(origin, dir * reach, params)
 	return if hit then 1 - Maths.clamp01((hit.Distance - 0.5) / (reach - 0.5)) else 0
 end
-local function step(dt)
+local function step(dt: number)
 	dt = math.min(dt, 0.1)
 	clock += dt
 	local right, left = hands[1], hands[-1]
@@ -393,7 +392,7 @@ local function step(dt)
 			tipWorld = (view * CF(0.7, -0.8, -3)).Position
 		end
 	end
-	flash = math.max(0, (flash - dt * flashFall * math.max(flash, 0.3)) :: number)
+	flash = math.max(0, flash - dt * flashFall * math.max(flash, 0.3))
 	local lit = left.prop ~= nil and left.name == "lantern_hand"
 	lampLight.Enabled = lit
 	if lit then
@@ -408,7 +407,7 @@ local function step(dt)
 end
 
 -- ── by itself ───────────────────────────────────────────────────────────────────────────────────────────────
-local autoWand, inWilds = nil, false
+local autoWand = nil
 local function refresh()
 	local d = ClientState.data
 	local night = d.phase == "Night" or d.phase == "Finale"
@@ -419,7 +418,7 @@ local function refresh()
 		autoWand = id
 		Viewmodel.holdWand(if id then d.wands[id] else nil)
 	end
-	local lamp = d.phase == "Night" and inWilds
+	local lamp = d.phase == "Night" and me ~= nil and string.sub(me.where or "", 1, 5) == "Area_"
 	if lamp ~= lampOn then Viewmodel.lantern(lamp) end
 	local coat = me and me.coat
 	if coat and coat ~= Viewmodel._coat then
@@ -461,10 +460,6 @@ function Viewmodel.init()
 	end
 end
 function Viewmodel.start()
-	Net.on("Teleported", function(area)
-		inWilds = type(area) == "string" and string.sub(area, 1, 5) == "Area_"
-		refresh()
-	end)
 	ClientState.changed:Connect(refresh)
 	Players.LocalPlayer:GetAttributeChangedSignal("NoWand"):Connect(refresh)
 	RunService:BindToRenderStep("GameHands", Enum.RenderPriority.Camera.Value + 3, step)

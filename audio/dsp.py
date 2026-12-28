@@ -9,6 +9,7 @@ if not os.path.exists(_so) or os.path.getmtime(_so) < os.path.getmtime(HERE + '/
     subprocess.check_call(['gcc', '-O3', '-shared', '-fPIC', HERE + '/ks.c', '-o', _so, '-lm'])
 _ks = ctypes.CDLL(_so)
 _ks.pluck.argtypes = [ctypes.c_void_p, ctypes.c_int] + [ctypes.c_double] * 6 + [ctypes.c_uint, ctypes.c_double]
+np.seterr(over='ignore')
 _ks.smoothgain.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_double]
 rng = np.random.default_rng(312)
 def seed(s): 

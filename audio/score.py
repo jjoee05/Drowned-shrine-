@@ -2,6 +2,7 @@
 import re
 from dsp import *
 import dsp
+def loud(x): return hp(shelf(x, 1500, 4.0), 90, 1)  # roughly how loud an ear says it is
 DYN = dict(ppp=.22, pp=.32, p=.43, mp=.55, mf=.67, f=.8, ff=.92, fff=1.05)
 STR = {'celesta': celesta, 'musicbox': musicbox, 'glock': glock, 'harp': harp, 'lute': lute, 'pizz': pizz, 'piano': piano}
 def mel(txt, start=0., tr=0, unit=1.):
@@ -52,7 +53,7 @@ def near(pc, c): return min((m for m in range(int(c) - 7, int(c) + 7) if m % 12 
 def pad(cs, n=4, center=60, v=.5, over=.12):
     out = []; prev = None
     for b, d, r, p, bs in cs:
-        prev = voicing(p, n, center, prev); out += [(b, d + over, m, v, '', 0) for m in prev]
+        prev = voicing(p, n, center, prev); out += [(b, d + over, m, v, '~', 0) for m in prev]
     return out
 def bassline(cs, center=41, v=.65, d=None): return [(b, d or dd * .95, near(bs, center), v, '', 0) for b, dd, r, p, bs in cs]
 def oompah(cs, beats=3, bc=41, cc=60, n=3, v=.55, alt=True):
@@ -79,7 +80,7 @@ def arp(cs, pat, step=.5, n=4, center=62, v=.5, d=1.2, bass=None):
     return out
 class Song:
     def __init__(s, name, bpm, beats, bars, room_=dict(t60=1.6), human=.008, tempo=None):
-        seed(name); s.name = name; s.beats = beats; s.total = beats * bars; s.human = human; s.tracks = []; s.ir = room(**room_)
+        seed(name); s.air = 4.5; s.name = name; s.beats = beats; s.total = beats * bars; s.human = human; s.tracks = []; s.ir = room(**room_)
         # tempo map: tempo = [(beat, factor)...] linear between points; integrate on a fine grid
         g = np.linspace(0, s.total + 32, int((s.total + 32) * 16) + 1); f = np.interp(g, [x for x, _ in tempo], [y for _, y in tempo]) if tempo else np.ones(len(g))
         sp = 60 / (bpm * f); s._g = g; s._t = np.concatenate([[0], np.cumsum((sp[1:] + sp[:-1]) / 2 * np.diff(g))]); s.len = s.sec(s.total); s.n = int(round(s.len * SR)); s.buf = np.zeros((s.n + 9 * SR, 2)); s.send = np.zeros_like(s.buf)
@@ -99,21 +100,21 @@ class Song:
                     acc = 1 + (.07 if (b % s.beats) < .01 else -.03 if (b % 1) > .01 else 0) + (.18 if a == '>' else 0); arc = 1 + .10 * np.sin(np.pi * (i + .5) / len(ns)); t = s.sec(b) + off + rng.normal(0, s.human * .45); q.append([t, s.sec(b + d) + off - t, m, min(1.15, v * acc * arc), a])
                 for x, y in zip(q, q[1:]): 
                     if abs(x[0] + x[1] - y[0]) < .05: x[1] = y[0] - x[0]
-                t0, y = lead([tuple(x) for x in q], inst, **kw); s._put(y, t0, p, G, rev)
+                t0, y = lead([tuple(x) for x in q], inst, **kw); mv = sum(x[3] * x[1] for x in q) / sum(x[1] for x in q); act = y[np.abs(y) > np.abs(y).max() * .05]; y = y * (.1 * mv ** 1.15 / (np.sqrt(np.mean(loud(act) ** 2)) + 1e-9)); s._put(y, t0, p, G, rev)
             return
         cache = {}
         for b, d, m, v, a, _p in notes:
             acc = 1 + (.09 if (b % s.beats) < .01 else -.05 if (b % 1) > .01 else 0) + (.22 if a == '>' else 0); vv = float(np.clip(v * acc * rng.normal(1, .05), .05, 1.15)); t = s.sec(b) + rng.normal(0, s.human) + late; dd = max(.05, s.sec(b + d) - s.sec(b)) * (.45 if a == '.' else 1)
-            if inst in STR: y = STR[inst](m, dd, vv); ref = np.sqrt(np.mean(y[:int(.3 * SR)] ** 2)) + 1e-9; y = y * (.11 * vv ** 1.1 / ref) ** .75
+            if inst in STR: y = STR[inst](m, dd, vv); ref = np.sqrt(np.mean(loud(y[:int(.3 * SR)]) ** 2)) + 1e-9; y = y * (.12 * vv ** 1.1 / ref)
             elif inst == 'timp': y = timp(m, dd, vv)
-            elif inst == 'choir': y = choir(m, dd, vv, **kw); y *= .1 * vv / (np.sqrt(np.mean(y ** 2)) + 1e-9)
+            elif inst == 'choir': y = choir(m, dd, vv, **kw); y *= (.055 if a == '~' else .1) * vv ** 1.1 / (np.sqrt(np.mean(loud(y) ** 2)) + 1e-9)
             elif inst == 'bell': y = bellm(hz(m), 6, vv)
             elif drum: y = getattr(dsp, inst)(dd, vv, **kw)
-            else: y = strings(m, dd, vv, **kw); y *= .085 * vv ** 1.1 / (np.sqrt(np.mean(y[:int(max(.1, min(dd, 1.5)) * SR)] ** 2)) + 1e-9)
+            else: y = strings(m, dd, vv, **kw); y *= (.05 if a == '~' else .09) * vv ** 1.1 / (np.sqrt(np.mean(loud(y[:int(max(.1, min(dd, 1.5)) * SR)]) ** 2)) + 1e-9)
             s._put(y, t, p + rng.uniform(-spread, spread) if drum else p + spread * np.clip((m - 62) / 20, -1, 1), G, rev)
     def hits(s, inst, beats, v=.6, **kw): s.play(inst, [(b, .5, kw.pop('m', 60) if 'm' in kw else 60, v * (w if (w := 1) else 1), '', 0) for b in beats], **kw)
     def render(s, target=-16., wetg=.55, tone=None):
         x = s.buf + wet(s.send, s.ir)[:len(s.buf)] * wetg
         if tone: x = tone(x)
         y = x[:s.n].copy(); tail = x[s.n:]; k = min(len(tail), s.n); y[:k] += tail[:k]  # the end rings over the beginning: a loop without a seam
-        z = np.concatenate([y[-SR:], y, y[:SR]]); z = master(z, target); return z[SR:SR + s.n]
+        z = np.concatenate([y[-SR:], y, y[:SR]]); z = shelf(peak(z, 260, -1.5, .8), 3000, s.air); z = master(z, target); return z[SR:SR + s.n]
