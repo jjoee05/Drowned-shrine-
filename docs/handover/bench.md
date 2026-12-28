@@ -6,6 +6,9 @@
 - AGE: `world/lib/lane_age` greys and darkens every colour in Street and Shop1 (one call each).
 - WINDOWS: `S.bay` has a room with a real lamp, a shelf and things on it instead of an orange card; `S.GLOW` is calmer; the post lamps are 3.6 bright, 36 far.
 - GRAIN: `art/lib/uv.mjs` no longer wraps a board like a barrel (worst stretch 3.89 before, 1.00 now). Needs new mesh uploads.
+- WEAR (17:25): `art/models/lane_wear.mjs`, `world/lib/lane_wear`: moss, grass, leaves, straw, fallen plaster over brick, rubble, cracks, wall anchors, gutters, bills. `client/LaneLight` adds drips, low mist, moths. `client/LaneMirror` now doubles people near the puddles every frame (console 6, phone 2).
+- MERGED `wandshop-surfaces` (inside: three picture sizes by distance, cures the sandy look).
+- WEIGHT: Street 4,012 parts, 662,000 triangles, plus the mirror (console 1,900 parts, phone 900). It thins itself after four seconds of poor frames (100, 50, 25 per cent, then dark glass); start numbers are MOST in LaneMirror.
 - GONE: the road stones `lane_setts_*` (they looked like floating tiles on the phone).
 - NOT SEEN IN ROBLOX. First thing to look at after the next publish: does the water show the street, and the frame rate on the phone.
 

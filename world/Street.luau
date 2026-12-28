@@ -274,7 +274,7 @@ return function(Kit)
 	------------------------------------------------ street furniture and small stories
 	for _, q in { { -62, -11.9 }, { -30.5, -12.1 }, { 21.5, -12.1 }, { 47, -12 }, { 76, -11.9 }, { -74, -28.2 }, { -11.6, -28.3 }, { 24.4, -28.3 }, { 62.6, -28.2 } } do
 		kit:prop("lamp_post", CF(q[1], 0, q[2]) * A(0, r(0, 360), r(-1.2, 1.2))) kit:solid(CF(q[1], 6, q[2]), V(0.9, 12, 0.9))
-		kit:light(CF(q[1], 11.2, q[2]), { color = "#ffb066", brightness = 3.6, range = 36, shadow = q[1] == -11.6 or q[1] == 21.5, name = "StreetLight" })
+		kit:light(CF(q[1], 11.2, q[2]), { color = "#ffc083", brightness = 3.4, range = 36, shadow = q[1] == -11.6 or q[1] == 21.5, name = "StreetLight" })
 	end
 	-- newspaper corner: Pip's upturned-crate stand under the lamp
 	do
@@ -310,6 +310,7 @@ return function(Kit)
 	kit:prop("cat_sit", CF(45.2, 0, -4) * A(0, 30, 0)) kit:prop("crow", CF(-28.8, 13.3, -12.1) * A(0, 60, 0)) kit:prop("rat", CF(-32.4, 0, -40) * A(0, 200, 0))
 	-- walls that stop players at both ends and behind the rows
 	kit:solid(CF(-98, 15, -17), V(1, 30, 40)) kit:solid(CF(0, 25, -36.5) * CF(0, 6, 0), V(0.1, 0.1, 0.1))
+	require("./lib/lane_wear")(kit, S, Kit)
 	require("./lib/lane_age")(kit.model, kit.R, Kit)
 	P.place(kit, "Street")
 	return kit.model

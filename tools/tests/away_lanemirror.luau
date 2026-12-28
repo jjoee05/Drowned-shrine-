@@ -48,5 +48,37 @@ check(beds >= 7 and beds == water and n > 700, "puddles or parts missing")
 local floors = {}
 for _, d in street:GetDescendants() do if d:IsA("BasePart") and d.CanCollide and d.Size.X > 100 and math.abs(d.CFrame.Position.Y + d.Size.Y / 2) < 0.02 then table.insert(floors, d) end end
 check(#floors >= 1 and floors[1].CFrame.Position.Z - floors[1].Size.Z / 2 < -30 and floors[1].CFrame.Position.Z + floors[1].Size.Z / 2 > -10, "nobody can stand on the road")
+-- poor frames thin the reflection, twice, and then only dark glass is left; good frames never touch it
+do
+	local fake = {}
+	local parts = {}
+	local function made(c)
+		local t = { ClassName = c, Name = c, _k = {} }
+		function t:GetDescendants() return {} end
+		function t:Destroy() t.gone = true end
+		return t
+	end
+	local srcs = fs.readFile("src/client/LaneMirror.luau")
+	local beds2 = { made("Bed") }
+	beds2[1].Parent, beds2[1].Transparency = true, 0
+	-- reach the insides through a copy of the module that hands them out
+	srcs = string.gsub(srcs, "LaneMirror%._ = {", "LaneMirror._ = { inside = function(f, b, c) folder = f table.insert(beds, b) for _, q in c do table.insert(copies, q) end end, left = function() return #copies, folder end,", 1)
+	local N = luau.load(srcs, { debugName = "LaneMirror2", environment = { CFrame = R.CFrame, Vector3 = R.Vector3, Color3 = R.Color3, Enum = R.Enum, workspace = { FindFirstChild = function() return nil end }, warn = print, task = task, Instance = R.Instance,
+		game = { GetService = function() return { FindFirstChildOfClass = function() return nil end, ClockTime = 17.6 } end } } })()
+	for i = 1, 100 do parts[i] = made("Part") end
+	N._.inside(made("Folder"), beds2[1], parts)
+	for _ = 1, 60 * 20 do N._.step(1 / 60) end
+	check((N._.left()) == 100, "a smooth game lost part of its reflection")
+	local seen = {}
+	for _ = 1, 30 * 40 do
+		N._.step(1 / 30)
+		local n, f = N._.left()
+		if seen[#seen] ~= n then table.insert(seen, n) end
+		if not f then break end
+	end
+	print("thinned: " .. table.concat(seen, " > "))
+	check(seen[2] == 50 and seen[3] == 25 and seen[#seen] == 0 and beds2[1].Transparency == 0, "thinning went wrong")
+	check(parts[100].gone and not (parts[1].gone and seen[2] ~= 50), "the wrong half went first")
+end
 print(if fails == 0 then "away_lanemirror: all good" else "away_lanemirror: " .. fails .. " FAILED")
 if fails > 0 then process.exit(1) end

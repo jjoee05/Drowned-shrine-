@@ -142,6 +142,27 @@ local function put(map) -- build it all for this copy of the street
 		e.Parent = air
 		air.Parent = folder
 	end
+	-- after the rain: drips from the eaves and the arms of the lamps, a breath of mist low over the stones, moths that cannot leave a lamp alone
+	local function puff(at, size, o)
+		local p = Instance.new("Part")
+		p.Name, p.Size, p.CFrame, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Transparency = "Air", size, CF(at), true, false, false, false, false, 1
+		local e = Instance.new("ParticleEmitter")
+		for n, v in o do e[n] = v end
+		e.Shape = Enum.ParticleEmitterShape.Box
+		e.Parent = p
+		p.Parent = folder
+	end
+	for _, q in { { -66, 9, -30.8 }, { -25.6, 9, -30.8 }, { 3.8, 9, -30.8 }, { 18.2, 9, -30.8 }, { 57, 9, -30.8 }, { 51.5, 17.4, -17 }, { -53.5, 18.6, -17 } } do
+		puff(V3(q[1], q[2], q[3]), V3(8, 0.1, 0.4), { Texture = "rbxasset://textures/particles/sparkles_main.dds", Rate = 1.1, Lifetime = NumberRange.new(0.75, 0.8), Speed = NumberRange.new(0.1), Acceleration = V3(0, -30, 0),
+			Size = NumberSequence.new(0.07), Transparency = NumberSequence.new(0.35), LightInfluence = 1, LightEmission = 0.1, EmissionDirection = Enum.NormalId.Bottom })
+	end
+	puff(V3(0, 0.9, -20), V3(120, 0.6, 20), { Texture = "rbxasset://textures/particles/smoke_main.dds", Rate = 5, Lifetime = NumberRange.new(9, 14), Speed = NumberRange.new(0.1, 0.4), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-4, 4),
+		Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 5), NumberSequenceKeypoint.new(1, 11) }), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.4, 0.955), NumberSequenceKeypoint.new(1, 1) }),
+		Color = ColorSequence.new(Color3.fromRGB(150, 160, 190)), LightInfluence = 0.8, LightEmission = 0.05 })
+	for _, q in { { -11.6, 11.4, -28.3 }, { 21.5, 11.4, -12.1 }, { -30.5, 11.4, -12.1 } } do
+		puff(V3(q[1], q[2], q[3]), V3(1.8, 1.4, 1.8), { Texture = "rbxasset://textures/particles/sparkles_main.dds", Rate = 2.2, Lifetime = NumberRange.new(1.2, 2.4), Speed = NumberRange.new(0.6, 1.6), SpreadAngle = Vector2.new(180, 180), Drag = 1.5,
+			Size = NumberSequence.new(0.09), Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.3), NumberSequenceKeypoint.new(1, 1) }), Color = ColorSequence.new(Color3.fromRGB(230, 214, 180)), LightInfluence = 1 })
+	end
 	if streak then for i = 1, 12 do streaks[i] = { b = beam(streak, TALLOW, spot(V3(0, -20, 0)), spot(V3(0, -20, 1)), 1, 1) } end end
 end
 local function clear()
