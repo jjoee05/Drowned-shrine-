@@ -4,6 +4,7 @@ local Shared = game:GetService("ReplicatedStorage").Shared
 local Net = require(Shared.Net)
 local Actor = require(Shared.Actor)
 local Items = require(Shared.Items)
+local Growth = require(Shared.ShopGrowth)
 local Balance = require(Shared.Balance)
 local WandMath = require(Shared.WandMath)
 local Certificate = require(Shared.Story.Certificate)
@@ -37,6 +38,7 @@ function Economy.restore(s: any)
 	Economy.dayDone = s.dayDone == true
 	Economy.serial = s.serial or 0
 	Economy.pendingStage = s.pendingStage == true and stage < 6 -- paid for, not yet built: the next dawn builds it
+	State.patch({ building = if Economy.pendingStage then stage + 1 else State.NIL })
 	Economy.newDay()
 end
 Economy.dayDone = false -- closing time was reached: a reload goes on with the next dawn
@@ -171,12 +173,18 @@ function Economy.buy(p: Player, id: any): boolean
 	if id == "stage" then
 		local cost = Economy.nextStageCost()
 		if not cost or Economy.pendingStage then return false end
+		local ok, why = Growth.canBuy(D, Items.stages) -- the story finds the room first (Shared/ShopGrowth), then coins build it
+		if not ok and why == "hidden" then
+			deny(p, "room_hidden", Growth.next(D, Items.stages).say)
+			return false
+		end
 		if D.coins < cost then
 			deny(p, "too_dear", "Not enough coins yet.")
 			return false
 		end
 		Economy.coins(-cost)
 		Economy.pendingStage = true
+		State.patch({ building = D.stage + 1 }) -- the catalogue shows the room as ordered; over as soon as the stage gets there
 		Cast.toast("stage_bought", { player = p.DisplayName, shop = Items.stages[D.stage + 1].name }, "{player} has signed for {shop}!", "good", "key")
 		return true
 	end

@@ -6,7 +6,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Maps = require("./Maps")
 local Meshes = require("./Meshes")
 local InspectStage = {}
-InspectStage.stages = { "Inspect", "Forge", "Bench" }
+InspectStage.stages = { "Inspect", "Forge", "Bench", "CoreBench" }
 function InspectStage.start()
 	task.spawn(function()
 		Meshes.wait(20) -- a map copied before the mesh packs are here keeps its placeholder blocks for good

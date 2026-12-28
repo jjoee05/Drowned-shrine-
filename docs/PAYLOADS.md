@@ -47,7 +47,7 @@ Shared data the client may require: `Shared.Items` (materials, runes, handles, u
 ## Client → server
 - `Begin{newGame}` · `ReadyUp(bool)` (Dawn, Closing) · `RingBell` = ReadyUp(true) in Dawn.
 - `Ask(questionId)` · `UseTool("papers"|"lens"|"candle"|"bell"|"records")` · `OfferWand(wandId)` · `HaggleMove("hold"|"lower"|"charm"|"accept")` · `Refuse()` · `CallGuards()`.
-- `CraftStart{pattern, wood, core, rune, coop}` · `CraftDone{jobId, carve?, core?, bind?, flick?}` 0..1 for your own steps, all in one message · `CraftStart{join=jobId}` joins an open co-op lobby (6 s; also a prompt at the benches).
+- `CraftStart{pattern, wood, core, rune, coop}` · `CraftDone{jobId, carve?, core?, bind?, flick?, marks?={{kind, at?}}}` 0..1 for your own steps, all in one message · `CraftStart{join=jobId}` joins an open co-op lobby (6 s; also a prompt at the benches).
 - `BuyUpgrade(id)`: upgrade id, `"stage"`, or a supply id (`Items.supplies`), only in Closing and Dawn. · `ChooseJob(jobId)` a vote, may be changed. · `EquipWand(wandId)` · `DialogueReply(key, choiceId|"next")`.
 - `MissionInput(kind, payload)`, `Cast`, `Ward`: not handled by core, missions listen to them.
 ## Flags (State.flags; ctx.flags is the same live table, persistent)

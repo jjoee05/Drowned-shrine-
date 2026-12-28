@@ -6,6 +6,7 @@ local Net = require(Shared.Net)
 local Items = require(Shared.Items)
 local Balance = require(Shared.Balance)
 local WandMath = require(Shared.WandMath)
+local Link = require(Shared.CraftLink)
 local Signal = require(Shared.Signal)
 local State = require("./State")
 local Players = require("./Players")
@@ -64,6 +65,9 @@ local function finish(j)
 	for _, p in j.crew do table.insert(names, p.DisplayName) end
 	local d = j.design
 	local wand = WandMath.make({ id = Economy.wandId(), wood = d.wood, core = d.core, rune = d.rune, pattern = d.pattern, scores = scores, maker = if #names > 0 then table.concat(names, " & ") else j.makerName, coop = #j.crew, roll = Cast.rng() })
+	-- the slips stay on the wand: they change nothing about its grade, but the maker's board shows them and the label tells
+	wand.marks = Link.merge(j.marks or {})
+	wand.history ..= ". " .. Link.history(wand.marks)
 	local exploded = not tutorial and Balance.explodes(scores)
 	local lead = j.crew[1]
 	for _, p in j.crew do
@@ -194,6 +198,8 @@ local function done(p, d)
 		j.done[s] = true
 		j.scores[s] = math.min(math.clamp(d[s], 0, 1), if hurry then 0.35 else 1)
 	end
+	j.marks = j.marks or {}
+	table.insert(j.marks, Link.clean(d.marks, sent)) -- only for the steps just handed in, in our words
 	publish()
 	check(j)
 end

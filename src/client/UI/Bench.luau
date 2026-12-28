@@ -5,6 +5,9 @@ local UserInputService = game:GetService("UserInputService")
 local Theme = require("./Theme")
 local Draw = require("./Draw")
 local Motes = require("./Motes")
+local Beats = require("./CraftBeats")
+local Shared = game:GetService("ReplicatedStorage").Shared
+local Chain, Link = require(Shared.CraftChain), require(Shared.CraftLink)
 local C, F, box, text = Theme.C, Theme.F, Theme.box, Theme.text
 local views = { carve = require("./CarveView"), core = require("./CoreView"), bind = require("./ForgeBind"), flick = require("./FlickView") }
 local order = { "carve", "core", "bind", "flick" }
@@ -43,6 +46,10 @@ return function(ui, job)
 	local design = job.design or {}
 	local wood, core = Draw.mat(job.wood), Draw.mat(job.core)
 	local p = { root = root, style = "rise", context = "craft", full = true, dim = 0.7, scores = {}, openSound = "drawer" }
+	-- one record for the whole wand: every step leaves something in it that the next one starts from (CraftChain)
+	local work = Chain.new({ pattern = design.pattern, wood = job.wood, core = job.core, rune = design.rune, handle = design.handle, length = design.length })
+	Chain.result(work, "choose")
+	local log, skipBeat = Link.new(), nil
 	local steps = {}
 	for _, s in order do if table.find(job.steps or order, s) then table.insert(steps, s) end end
 	-- header: what is on the bench
@@ -315,7 +322,8 @@ return function(ui, job)
 			Theme.tween(m.m, 0.3, { Size = UDim2.fromOffset(if k == id then 98 else 84, if k == id then 98 else 84) }, Enum.EasingStyle.Back)
 		end
 		dimF.BackgroundTransparency = 1
-		V = views[id](area, { w = AW, h = AH, wood = job.wood, core = job.core, rune = design.rune, handle = design.handle, tier = math.max(if id == "carve" then wood.tier or 1 elseif id == "core" or id == "flick" then core.tier or 1 else math.max(wood.tier or 1, core.tier or 1), 1), seed = seed + i, assist = ui.assist(), skill = skillFor(id), id = job.jobId }, kit)
+		V = views[id](area, { w = AW, h = AH, wood = job.wood, core = job.core, rune = design.rune, handle = design.handle, tier = math.max(if id == "carve" then wood.tier or 1 elseif id == "core" or id == "flick" then core.tier or 1 else math.max(wood.tier or 1, core.tier or 1), 1), seed = seed + i, assist = ui.assist(), skill = skillFor(id), id = job.jobId, pattern = design.pattern, chain = Chain.setup(work, id, Draw.items()) }, kit)
+		log = Link.new()
 		head.Text = if id == "carve" then `Carving {string.lower(wood.name)}` elseif id == "core" then (if job.core == "none" then "Stuffing it with string" else `Threading: {string.lower(core.name)}`) elseif id == "bind" then "Binding the rune" else "The first flick"
 		slipT.Text = V.say or ""
 		Theme.pop(slip, 0.8)
@@ -337,6 +345,7 @@ return function(ui, job)
 		over = true
 		local msg = { jobId = job.jobId }
 		for k, v in p.scores do msg[k] = v end
+		msg.marks = Chain.finish(work).marks
 		if not p.sent then
 			p.sent = true
 			ui.send("CraftDone", msg)
@@ -356,13 +365,28 @@ return function(ui, job)
 		local id = steps[p.at]
 		local sc = V.sim:score()
 		p.scores[id] = math.floor(sc * 1000 + 0.5) / 1000
+		local before = #work.marks
+		Chain.result(work, id, Link.result(log, id, p.scores[id], V.sim, V.slips))
 		busy = os.clock()
 		task.delay(0.45, function()
 			if not root.Parent then return end
 			stampStep(id, sc, function()
 				if not root.Parent then return end
 				wipe()
-				if steps[p.at + 1] then startStep(p.at + 1) else finishAll() end
+				local beat = Link.after[id]
+				if p.scores[id] == nil or not beat then return end
+				local hints = Chain.setup(work, beat, Draw.items())
+				Chain.result(work, beat)
+				local fresh = {}
+				for i = before + 1, #work.marks do table.insert(fresh, work.marks[i]) end
+				head.Text = Beats.list[beat].title
+				slipT.Text = Beats.list[beat].say
+				skipBeat = Beats.play({ id = beat, area = area, w = AW, h = AH, wand = { wood = job.wood, core = job.core, rune = if beat == "bore" or beat == "seal" then "none" else design.rune, handle = design.handle, pattern = design.pattern, id = job.jobId },
+					hints = hints, marks = fresh, motes = motes, kit = kit, station = ui.optional(if beat == "quench" then "ForgeView" elseif beat == "label" then "WandInspect" else "CoreDesk"), done = function()
+						skipBeat = nil
+						if not root.Parent or over then return end
+						if steps[p.at + 1] then startStep(p.at + 1) else finishAll() end
+					end })
 			end)
 		end)
 	end
@@ -406,7 +430,10 @@ return function(ui, job)
 				for k = 1, n do
 					local evs = if V.stepWith then V.stepWith(dt / n, inp) else V.sim:step(dt / n, inp)
 					if k == 1 then inp.pinch, inp.press = nil, nil end
-					for _, e in evs do V.event(e) end
+					for _, e in evs do
+						Link.hear(log, steps[p.at], e, V.sim)
+						V.event(e)
+					end
 				end
 				if job.coop and #steps < 4 then
 					if brace then
@@ -460,6 +487,7 @@ return function(ui, job)
 		if a == "Extra" then return p.toggleAssist() end
 		if a == "Alt" and brace then return brace.hit() end
 		if not running then
+			if (a == "Confirm" or a == "Cast" or a == "Interact") and skipBeat then return skipBeat() end
 			if a == "Confirm" or a == "Cast" or a == "Interact" then if p.skipTeach then p.skipTeach() end end
 			return
 		end
@@ -488,7 +516,7 @@ return function(ui, job)
 		if #extra > 0 and over then
 			over, p.waiting, p.sent = false, nil, false
 			wipe()
-			startStep(#steps - #extra + 1)
+			startStep(#steps - #extra + 1) -- the record goes on: the marks of both halves are sent again and the server keeps only the new steps
 		end
 		return true
 	end
@@ -509,6 +537,7 @@ return function(ui, job)
 		p.sent = true
 		local msg = { jobId = job.jobId }
 		for _, s in steps do msg[s] = p.scores[s] or (V and steps[p.at] == s and V.sim:score() * V.progress()) or 0 end
+		msg.marks = Chain.finish(work).marks
 		ui.send("CraftDone", msg)
 	end
 	function p.destroy()

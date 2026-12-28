@@ -23,6 +23,9 @@ slurp("src/shared")
 slurp("src/client")
 local serde = require("@lune/serde")
 local Stub = {}
+local NOKEY = { Name = "Unknown" } -- Lune's KeyCode has no Unknown
+Stub.images = {}
+if fs.isDir("assets/images") then for _, n in fs.readDir("assets/images") do if string.find(n, "%.png$") then table.insert(Stub.images, (string.gsub(n, "%.png$", ""))) end end end
 local function signal(world)
 	local s = { _l = {}, _w = {} }
 	function s:Connect(fn)
@@ -347,7 +350,7 @@ function Stub.new(opts)
 		end
 		local maxy = 0
 		if ll then
-			local vert = raw(ll, "FillDirection").Name == "Vertical"
+			local vert = (raw(ll, "FillDirection") == nil or raw(ll, "FillDirection").Name == "Vertical")
 			local gap = raw(ll, "Padding").Offset * own
 			local total, n = 0, 0
 			for _, e in list do if raw(e[1], "Visible") then
@@ -356,7 +359,7 @@ function Stub.new(opts)
 				n += 1
 			end end
 			total += gap * math.max(0, n - 1)
-			local ha, va = raw(ll, "HorizontalAlignment").Name, raw(ll, "VerticalAlignment").Name
+			local ha, va = (raw(ll, "HorizontalAlignment") or { Name = "Left" }).Name, (raw(ll, "VerticalAlignment") or { Name = "Top" }).Name
 			local cur = if vert then iy + (va == "Center" and (ih - total) / 2 or va == "Bottom" and ih - total or 0) else ix + (ha == "Center" and (iw - total) / 2 or ha == "Right" and iw - total or 0)
 			for _, e in list do if raw(e[1], "Visible") then
 				local c = e[1]
@@ -573,6 +576,11 @@ function Stub.new(opts)
 		return { Disconnect = function() handlers[n][table.find(handlers[n], fn) or 0] = nil end }
 	end, send = function(n, ...) table.insert(W.sent, { n, ... }) end }
 	function W.fire(n, ...) for _, fn in handlers[n] or {} do W.spawn(fn, ...) end end
+	if opts.images ~= false then -- as after an upload: every painted picture has an id
+		local im = {}
+		for _, f in Stub.images do im[f] = "shot://" .. f end
+		W.mods["src/shared/gen/AssetIds"] = { packs = {}, audio = {}, images = im }
+	end
 	W.mods["src/client/Audio"] = { has = function() return true end, play = function(n)
 		table.insert(W.sounds, n)
 		return { alive = true, stop = function() end, set = function() end }
@@ -643,7 +651,7 @@ function Stub.new(opts)
 		end
 	end
 	-- input helpers for tests ---------------------------------------------------------------------------------
-	local function io(ty, key, state, x, y, z) return { UserInputType = ty, KeyCode = key or R.Enum.KeyCode.Unknown, UserInputState = state or R.Enum.UserInputState.Begin, Position = R.Vector3.new(x or 0, y or 0, z or 0), Delta = R.Vector3.new() } end
+	local function io(ty, key, state, x, y, z) return { UserInputType = ty, KeyCode = key or NOKEY, UserInputState = state or R.Enum.UserInputState.Begin, Position = R.Vector3.new(x or 0, y or 0, z or 0), Delta = R.Vector3.new() } end
 	function W.device(d)
 		uis.last = if d == "touch" then R.Enum.UserInputType.Touch elseif d == "gamepad" then R.Enum.UserInputType.Gamepad1 else R.Enum.UserInputType.Keyboard
 		uis.LastInputTypeChanged:Fire(uis.last)
@@ -737,7 +745,11 @@ function Stub.new(opts)
 				end
 			end
 		end
-		if i._c == "ImageLabel" or i._c == "ImageButton" then n.img = tostring(raw(i, "Image")) end
+		if i._c == "ImageLabel" or i._c == "ImageButton" then 
+			local st, ts, sc = raw(i, "ScaleType").Name, raw(i, "TileSize"), raw(i, "SliceCenter")
+			n.img = { s = string.gsub(tostring(raw(i, "Image")), "^shot://", ""), o = 1 - raw(i, "ImageTransparency"), c = hex(raw(i, "ImageColor3")), m = st, tw = ts.X.Offset * i._s, th = ts.Y.Offset * i._s, sl = st == "Slice" and sc.Min.X or 0, k = raw(i, "SliceScale") * i._s }
+			if n.img.s == "" then n.img = nil end
+		end
 		for _, c in i._ch do
 			if c._c == "UICorner" then
 				local r = raw(c, "CornerRadius")

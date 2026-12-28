@@ -111,6 +111,94 @@ L.bind = bench("bind", "birch", "dragon_tempest", "crown", 5.2)
 L.bind2 = bench("bind", "willow", "unicorn_given", "clover", 2.2)
 L.flick = bench("flick", "ash", "phoenix", "spark", 3.55)
 L.benchend = bench("carve", "twig", "none", "none", 8.6)
+-- ── certificate … ending ─────────────────────────────────────────────────────────────────────────────────
+S.wands = {
+	w1 = { id = "w1", name = "The Unruly Fallen Oak", wood = "oak", core = "whisker", rune = "spark", handle = "brass", length = 12, grade = 81, tier = "Superb", temper = 0.5, aff = { care = 0.1, power = 0.9, precision = 0.15, luck = 0.2, nature = 0.3, mischief = 0.55 }, value = 96, power = 60, given = false, maker = "Marlow", history = "Made on day 6. It has already broken a cup." },
+	w2 = { id = "w2", name = "The Patient Ash", wood = "ash", core = "feather", rune = "mending", handle = "cord", length = 10, grade = 55, tier = "Decent", temper = -0.3, aff = { care = 0.8, power = 0, precision = 0.5, luck = 0.25, nature = 0.1, mischief = 0 }, value = 31, power = 22, given = false, maker = "Jo", history = "" },
+	w3 = { id = "w3", name = "A Sideways Twig", wood = "twig", core = "none", rune = "none", handle = "bare", length = 8, grade = 12, tier = "Dud", temper = 0.1, aff = { care = 0, power = 0, precision = 0, luck = 0, nature = 0.3, mischief = 0.3 }, value = 3, power = 4, given = false, maker = "Jo", history = "" },
+	w4 = { id = "w4", name = "The Kindly Unicorn Birch", wood = "birch", core = "unicorn_given", rune = "clover", handle = "resin", length = 13, grade = 93, tier = "Masterpiece", temper = -0.7, aff = { care = 1, power = 0.1, precision = 0.6, luck = 0.7, nature = 0.5, mischief = 0 }, value = 240, power = 70, given = true, maker = "Jo & Marlow", history = "The hair was given, not taken." },
+}
+S.cert = { day = 6, date = "6 October 312", stage = 3, shop = "The Crooked Wand", takings = 187, costs = 46, pay = 38, bounty = 25, sold = 4, refused = 1, hushedCaught = 1, hushedMissed = 0, innocentsAccused = 0, bestWand = { name = "The Unruly Fallen Oak", tier = "Superb", grade = 81, maker = "Marlow" },
+	happiest = { name = "Dorcas Nettleship", text = "It lit the stove before I had asked. I have not been that surprised since the wedding." }, grade = { id = "fine", title = "Commendable", line = "The Guild has seen worse. It has seen a good deal worse." }, score = 74,
+	awards = { { player = "Jo", title = "Silver Tongue", text = "Jo sold 3, some of them on purpose." }, { player = "Marlow", title = "Most Wands Exploded", text = "Marlow: 2. The ceiling asks for a word." }, { player = "Marlow", title = "Sharpest Eye", text = "Marlow noticed five things and mentioned four." } },
+	remark = "You hum while you carve. I noticed it from the corner. Do not stop on my account.", letterhead = "The Guild of Wandmakers  ·  The Guildhall, Tallow Street, Crookwick", signature = "Vesper Hollow", hand = "hook", players = { "Jo", "Marlow" }, recaps = {}, first = false }
+local function closing(o)
+	local s = { phase = "Closing", players = two, day = 6, stage = 3, chapter = 3, coins = 212, rep = 61, wands = S.wands, upgrades = { whetstone = true, teapot = true, sandwich_board = true, cushion = true }, flags = {}, countdown = { at = 1e6 + 118, label = "Locking up", ready = 1, need = 2 } }
+	for k, v in o or {} do s[k] = v end
+	return s
+end
+S.closing = closing
+local function cert(o, secs)
+	return function(W)
+		boot(W, closing())
+		local c = table.clone(S.cert)
+		for k, v in o or {} do c[k] = v end
+		W.fire("Certificate", c)
+		W.step(secs or 11)
+	end
+end
+L.certificate = cert()
+local function cata(o, act) return function(W) boot(W, closing(o)) W.fire("Open", "Catalogue", {}) W.step(1.2) if act then act(W) end end end
+L.catalogue = cata({ stage = 3, coins = 812, flags = { missions = { glade = { n = 1, tries = 1 } } } })
+L.cataloguehint = cata({ stage = 4, coins = 40, flags = { missions = {} } })
+L.cataloguestreet = cata({ stage = 2, chapter = 2, coins = 300, upgrades = {}, flags = { missions = { wood = { n = 1, tries = 1 } } } })
+L.certificatemid = cert(nil, 6.9)
+L.certificatebrack = cert({ hand = "round", signature = "M. Brack, Constable", letterhead = "The Crookwick Watch", remark = "", awards = {}, bounty = 0, hushedMissed = 2, sold = 17, score = 20, grade = { title = "Troll-brained", line = "With apologies to trolls." } })
+-- the reveal (old PM chat): a marked wand, a clean one, and one that burst
+local function reveal(o) return function(W) boot(W, closing({ phase = "Day" })) local r = { wand = table.clone(S.wands.w1), by = "Marlow", exploded = false, coop = false } for k, v in o or {} do r[k] = v end W.fire("CraftReveal", r) W.step(1.5) end end
+L.reveal = function(W) local w = table.clone(S.wands.w1) w.marks = { { step = "carve", kind = "gouge", text = "A gouge where the knife went in too far.", at = 0.3 }, { step = "core", kind = "short", text = "The core sits short of the tip." }, { step = "bind", kind = "hasty", text = "The rune was burnt in a hurry: pale at one end." } } reveal({ wand = w })(W) end
+L.revealclean = reveal({ coop = true, by = "Jo & Marlow" })
+L.revealburst = reveal({ exploded = true })
+-- the selling half ------------------------------------------------------------------------------------------------------------------
+local mats = { twig = 4, ash = 3, oak = 2, birch = 1, willow = 1, feather = 2, whisker = 1, unicorn_given = 1, rope = 1, resin = 2, moonwater = 1, brass = 1 }
+S.mats = mats
+L.workbench = function(W) boot(W, { phase = "Dawn", players = { ["1"] = two["1"] }, stage = 3, materials = mats }) W.fire("Open", "Craft", {}) W.step(1.2) end
+L.workcore = function(W)
+	boot(W, { phase = "Day", players = two, stage = 5, materials = mats, customer = { id = "c", name = "Sorrel Dankworth", want = "Keeps the rain off" }, crafting = { j3 = { maker = "2", coop = true, lobby = true, roles = { ["2"] = {} }, done = {}, wood = "oak", core = "none", at = 0 } } })
+	W.fire("Open", "Craft", {})
+	W.step(0.6)
+	W.press("Next")
+	W.step(0.8)
+end
+L.workrune = function(W) boot(W, { phase = "Day", players = two, stage = 2, materials = { twig = 2, rope = 1 } }) W.fire("Open", "Craft", {}) W.step(0.6) W.press("Next") W.press("Next") W.step(0.8) end
+L.workhandle = function(W) L.workbench(W) for _ = 1, 3 do W.press("Next") end W.step(0.8) end
+local papers = { name = "Sorrel Dankworth", age = "26", town = "Saltmarrow", trade = "Fishwife", purpose = "Keeping the catch fresh", issued = "11 June 311", expires = "11 June 313", number = "SM-1323", registrar = "Hester Quill", sign = "Hester Quill", hand = "round", seal = "town" }
+S.papers = papers
+function S.customer(o)
+	local c = { id = "c7", name = "Sorrel Dankworth", look = "", want = "Keeps the rain off", wantLine = "For washing day. Just the one day. I'm not greedy.", greeting = "Morning.", budget = 40, story = false, stage = "talking", tools = { "papers", "lens", "candle", "records", "bell" }, used = {}, clues = {}, tested = {}, patience = 0.8, answers = {},
+		questions = { { id = "home", text = "What's Saltmarrow like?" }, { id = "from", text = "Come far?" }, { id = "coach", text = "How did you get here?" }, { id = "tide", text = "When do the boats go out?" } } }
+	for k, v in o or {} do c[k] = v end
+	return c
+end
+local function wand(id, name, wood, core, rune, handle, tier, grade, temper, aff) return { id = id, name = name, wood = wood, core = core, rune = rune, handle = handle, length = 11, grade = grade, tier = tier, temper = temper, aff = aff, value = 30, power = 9, given = false, history = "", maker = "Jo" } end
+S.wands = { w1 = wand("w1", "The Mossy Ash", "ash", "feather", "leaf", "cord", "Decent", 52, -0.2, { care = 0.7, nature = 0.9, precision = 0.5 }), w2 = wand("w2", "The Stout Oak", "oak", "whisker", "spark", "brass", "Fine", 66, 0.5, { power = 1.6, mischief = 0.6 }), w3 = wand("w3", "The Kindly Willow", "willow", "unicorn_given", "mending", "resin", "Superb", 81, -0.9, { care = 1.8, nature = 0.6 }), w4 = wand("w4", "The Sideways Twig", "twig", "none", "none", "bare", "Dud", 14, 0.1, { mischief = 0.3, nature = 0.3 }) }
+local function counter(o, more)
+	return function(W)
+		local st = { phase = "Day", day = 9, stage = 5, players = two, customersLeft = 3, wands = S.wands, customer = S.customer(o), records = { { day = 8, name = "Odo Fenn", wand = "The Drowsy Willow", outcome = "sold" }, { day = 8, name = "Hetty Crake", outcome = "refused" }, { day = 7, name = "Silas Marl", outcome = "arrested" }, { day = 6, name = "Sorrel Dankworth", wand = "The Rain-fed Birch", outcome = "sold" } } }
+		boot(W, st)
+		W.fire("Open", "Customer", {})
+		W.step(1.2)
+		if more then more(W) end
+	end
+end
+S.counter = counter
+local said = { home = "Grey, loud and honest. I miss it already.", tide = "Morning tide, or not at all. The harbour's mud by noon." }
+local function press(name, secs) return function(W) W.click(W.find(name)) W.step(secs or 1.2) end end
+L.counter = counter({ answers = said }, function(W)
+	W.fire("Clue", { id = "lens_shortwords", channel = "lens", text = "Through the lens you can watch the words leave them and fall short, like thrown string.", private = true, finder = "Jo" })
+	W.fire("Clue", { id = "talk_x", channel = "talk", text = "They answered before you had finished asking.", private = false, finder = "Jo" })
+	W.step(3)
+end)
+L.counterfirst = counter({ tools = {} })
+L.countersay = counter({ answers = said }, function(W) W.fire("Dialogue", { speaker = "Sorrel Dankworth", text = "Morning tide, or not at all. The harbour's mud by noon.", key = "z", auto = 9 }) W.step(3) end)
+L.haggle = counter({ stage = "haggling", wandId = "w1", haggle = { offer = 48, ask = 62, patience = 0.62, beat = 2, max = 3, mood = "hold" } })
+L.lean = counter({}, function(W) W.press("Next") W.step(1.2) end)
+L.leanfeet = counter({}, function(W) W.press("Prev") W.step(1.2) end)
+L.lens, L.candle, L.bell = counter({}, press("Tool_lens")), counter({}, press("Tool_candle")), counter({}, press("Tool_bell"))
+L.papers = counter({ papers = papers, used = { papers = true }, answers = said }, press("Tool_papers"))
+L.papersnear = counter({ papers = papers, used = { papers = true }, answers = said }, function(W) press("Tool_papers")(W) press("Doc")(W) press("Doc")(W) end)
+L.ledger, L.wandbox = counter({}, press("Tool_records")), counter({ tested = { w4 = true } }, press("Offer"))
+L.guards, L.refuse = counter({}, press("Guards", 1.6)), counter({}, press("Refuse", 1.6))
 S.list = L
 function S.run(name, w, h, device)
 	local W = Stub.new({ w = w, h = h, device = device })

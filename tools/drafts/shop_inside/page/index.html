@@ -1,0 +1,115 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>Inside the wand shop, draft 1</title>
+<meta name="claude:search" content="An interactive 3D draft of the inside of a crooked, lamplit wand shop for the co-op game The Crooked Wand. Step through six building stages, turn the cutaway model round, walk through the rooms in first person, and see how customers and players move.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fondamento&family=Alegreya+Sans:wght@400;500;700&display=swap">
+<style>
+:root{--ink:#f3e1b8;--dim:#c9b48c;--night:#14161f;--panel:rgba(24,20,20,.86);--line:#5d4a34;--go:#e2a24a}
+*{box-sizing:border-box;min-width:0}html,body{margin:0;height:100%;overflow:hidden;background:var(--night);color:var(--ink);font:500 16px/1.35 'Alegreya Sans',system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+h1,h2{font-family:Fondamento,Georgia,serif;font-weight:400;margin:0;line-height:1.05}
+button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px;min-height:44px;padding:0 13px;cursor:pointer}button[aria-pressed=true]{background:var(--ink);color:#2a1d14;border-color:var(--ink)}button:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="c" aria-label="3D model of the inside of the wand shop"></canvas>
+<style>
+#top{position:fixed;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) 14px 0;display:flex;gap:10px;align-items:start;justify-content:space-between;pointer-events:none}#top button{pointer-events:auto}
+#ttl h1{font-size:clamp(25px,6vw,38px);text-shadow:0 2px 8px #000}#ttl p{margin:3px 0 0;max-width:34em;text-shadow:0 1px 4px #000,0 0 10px #000}
+#bot{position:fixed;left:0;right:0;bottom:0;padding:26px 0 calc(8px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(12,10,12,.88) 42%);display:grid;gap:8px}
+.row{display:flex;gap:7px;overflow-x:auto;padding:0 14px;touch-action:pan-x;scrollbar-width:none}.row::-webkit-scrollbar{display:none}.row button{flex:none}
+#steps{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:0 14px;max-width:900px;width:100%;margin:auto}#steps button{padding:4px 2px;font-size:14px;line-height:1.1;min-height:52px}#steps b{display:block;font:400 21px/1 Fondamento,serif}
+#stick{position:fixed;left:22px;bottom:230px;width:116px;height:116px;border:2px solid var(--dim);border-radius:50%;opacity:.55;display:none}#stick i{position:absolute;left:33px;top:33px;width:46px;height:46px;border-radius:50%;background:var(--ink)}
+#wait{position:fixed;inset:0;background:var(--night);display:grid;place-content:center;text-align:center;gap:12px;padding:30px}#wait h2{font-size:34px}#bar{height:6px;background:#332b26;width:240px;margin:auto}#bar i{display:block;height:100%;width:0;background:var(--go)}
+@media(max-width:600px){#steps span{font-size:12px}#steps button{padding:4px 0}}
+</style>
+<div id="top"><div id="ttl"><h1 id="name"></h1><p id="what"></p></div><button id="hide" aria-pressed="false">Hide text</button></div>
+<div id="stick" aria-hidden="true"><i></i></div>
+<div id="bot"><div class="row" id="views"></div><div class="row" id="opts"></div><div id="steps"></div></div>
+<div id="wait"><h2 id="wt">Lighting the lamps</h2><div id="bar"><i></i></div><p id="wp">Loading the shop</p></div>
+<script type="module">
+import * as T from './three.module.min.js';
+const $=i=>document.getElementById(i),{sin,cos,PI,min,max,abs,hypot,floor,atan2}=Math,D=PI/180;
+// ---------- words
+const STEPS=[['Front Shop','Day one. Till, counter, hearth, a wall of boxes. Already here: a boarded arch, a bricked-up arch, and a stair to a nailed-down hatch.'],
+['Back Workshop','The boards come off the arch opposite the street door. Fire, lathe, core table and flick range: one job each for four players.'],
+['Upstairs','The ceiling over the counter comes out. Fitting room, tall mirror and records, looking down on the till.'],
+['The Vault','The grating lifts and the same stair goes down. Seven plinths for seven masterwork cores, and something for raiders to want.'],
+['The Gallery','The bricked-up arch is opened into a great hall, joined on both floors. The middle stays clear for the siege.'],
+['The Crown','The hall roof goes up on jacks: a second balcony, a glass lantern, and the dragon you brought home.']];
+// view: name, first step, camera, target, floor cut
+const V=[['Model',1,null],['Street door',1,[-7,5.6,1.8],[-1.5,5.2,16]],['Till',1,[1,5.4,18.6],[-3.5,4.2,4]],['Hearth',1,[1.5,5.6,10.5],[13,3.8,6]],['Stair',1,[1.8,5.4,10.8],[11,5.6,20]],['Workshop',2,[-1.5,6,26.4],[-7,3.6,41]],['The fire',2,[-6.2,5.2,36],[-8.6,3.8,44]],['From the arch',2,[-8,5.6,25.6],[-7,4.6,5]],['Over the till',3,[4.4,18.8,13.5],[.2,3,16.8]],['Fitting room',3,[2.6,19.2,9.6],[11.4,17,4.6]],['Under the void',3,[-3,5.4,8],[-1,16.5,21]],['Vault',4,[-1.6,-6.8,17],[-9.6,-9.6,15.4]],['Vault door',4,[7.2,-7.4,14.6],[0,-9.2,19.4]],['Gallery',5,[17,5.8,12.4],[36,9,30]],['Great window',5,[27,5.8,38],[31.5,13,8]],['Balcony',5,[19.2,19.3,37],[36,11,12]],['Dragon',6,[19,33,8],[31,33,30]],['Look up',6,[27.5,5.4,16],[29.5,34,31]]];
+let step=1,view=0,walk=false,cut='All',routes=false,roof=false;
+// ---------- loading
+const got={};let need=9.5e6;const wait=n=>fetch(n).then(async r=>{if(!r.ok)throw Error(n+' '+r.status);const rd=r.body.getReader(),b=[];for(;;){const{done,value}=await rd.read();if(done)break;b.push(value);got[n]=(got[n]||0)+value.length;$('bar').firstChild.style.width=min(100,Object.values(got).reduce((a,b)=>a+b,0)/need*100)+'%'}return new Blob(b)});
+const inflate=async b=>new Uint8Array(await new Response(b.stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+const jp=wait('layout.json').then(b=>b.text()).then(JSON.parse),gp=wait('shop.bin').then(inflate),lp=[1,2,3,4,5,6].map(s=>wait(`light${s}.bin`).then(inflate));
+const fail=e=>{$('wt').textContent='The shop would not open';$('wp').textContent=String(e.message||e)};
+try{
+const L=await jp,g=await gp,nv=L.nv,ni=L.ni;let at=0;
+const p16=(n,k)=>{const o=[],m=n*k;const out=new Float64Array(0);void out;const A=k==1?new Uint32Array(m):new Int16Array(n*(k==3?4:k)),w=k==3?4:k;for(let c=0;c<k;c++){let a=0;for(let j=0;j<n;j++){const q=c*n+j,z=g[at+q]|g[at+m+q]<<8|g[at+2*m+q]<<16;a+=(z>>>1)^-(z&1);A[j*w+c]=a}}at+=m*3;void o;return A};
+const pos=p16(nv,3),uv=p16(nv,2),ix=p16(ni,1);const by=c=>g.subarray(at+c*nv,at+(c+1)*nv);
+const A4=(a,b,c,d)=>{const o=new Uint8Array(nv*4);for(let j=0;j<nv;j++){o[j*4]=a[j];o[j*4+1]=b[j];o[j*4+2]=c[j];o[j*4+3]=d?d[j]:0}return o};
+const geo=new T.BufferGeometry(),at_=(n,a,k,norm)=>geo.setAttribute(n,new T.BufferAttribute(a,k,norm));
+at_('position',pos,4);at_('nrm',new Int8Array(A4(by(0),by(1),by(2)).buffer),4,true);at_('tuv',uv,2);at_('col',A4(by(3),by(4),by(5),by(6)),4,false);at_('meta',A4(by(7),by(8),by(9),by(10)),4,false);geo.setIndex(new T.BufferAttribute(ix,1));
+const lt=[];{const cur=[new Uint8Array(nv),new Uint8Array(nv),new Uint8Array(nv)];for(let s=0;s<6;s++){const d=await lp[s];for(let c=0;c<3;c++)for(let j=0,o=c*nv;j<nv;j++)cur[c][j]+=d[o+j];lt.push(new T.BufferAttribute(A4(...cur),4,true))}}
+geo.setAttribute('la',lt[0]);geo.setAttribute('lb',lt[0]);geo.boundingSphere=new T.Sphere(new T.Vector3(),1e6);
+// ---------- drawn textures: 0 plain 1 wood 2 plank 3 fabric 4 brick 5 stone 6 plaster 7 tile 8 metal 9 paper 10 neon 11 ground
+const N=256,tx=new Uint8Array(N*N*12);{const h=(x,y)=>{let h=Math.imul(x,374761393)^Math.imul(y,668265263);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296},n=(x,y,p,q)=>{const i=floor(x),j=floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g),m=(a,p)=>((a%p)+p)%p,l=(a,b,t)=>a+(b-a)*t;return l(l(h(m(i,p),m(j,q)),h(m(i+1,p),m(j,q)),u),l(h(m(i,p),m(j+1,q)),h(m(i+1,p),m(j+1,q)),u),v)},f=(x,y,p,q,o=4)=>{let s=0,a=.5;for(let k=0;k<o;k++){s+=a*n(x*p,y*q,p,q);p*=2;q*=2;a*=.5}return s/(1-a*2)};
+const wood=(u,v)=>{const w=v+.03*sin(u*2*PI)+.05*n(u*3,v*4,3,4),r=.5+.5*sin((w*13+1.2*f(u,v,2,5,2))*2*PI);return .62+.2*f(u,v,3,60,3)+.22*r*f(u,v,2,9,2)-.18*max(0,n(u*4,v*90,4,90)-.72)*3},grid=(a,b,o,g)=>(u,v)=>{const r=floor(v*b),x=u*a+(r%2)*o,q=x-floor(x),w=v*b-r;return(min(q,1-q)<g*a/b||min(w,1-w)<g?.5:.8+.2*h(floor(x)%a,r))*(.8+.25*f(u,v,24,24,3))};
+const F=[(u,v)=>.95,wood,(u,v)=>wood(u,v)*.98,(u,v)=>.8+.2*f(u,v,60,60,2),(u,v)=>.72+.3*f(u,v,22,22,4),(u,v)=>.6+.45*f(u,v,7,7,5),(u,v)=>.8+.24*f(u,v,5,5,5),grid(8,8,.5,.05),(u,v)=>.8+.2*f(u,v,40,6,3),(u,v)=>.86+.14*f(u,v,20,20,3),(u,v)=>1,(u,v)=>.5+.6*f(u,v,14,14,4)];F.forEach((fn,k)=>{for(let y=0;y<N;y++)for(let x=0;x<N;x++)tx[k*N*N+y*N+x]=max(0,min(1,fn(x/N,y/N)))*255})}
+const tex=new T.DataArrayTexture(tx,N,N,12);tex.format=T.RedFormat;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.minFilter=T.LinearMipmapLinearFilter;tex.magFilter=T.LinearFilter;tex.generateMipmaps=true;tex.anisotropy=8;tex.needsUpdate=true;
+const ren=new T.WebGLRenderer({canvas:$('c'),antialias:true,powerPreference:'high-performance'}),sc=new T.Scene(),cam=new T.PerspectiveCamera(66,1,.12,420);ren.outputColorSpace=T.LinearSRGBColorSpace;
+const U={tx:{value:tex},step:{value:1},old:{value:1},mixl:{value:1},grow:{value:1},hide:{value:0},cy:{value:new T.Vector2(-99,99)},eye:{value:cam.position},expo:{value:1.25},fog:{value:.004}};
+const TONE=`vec3 tone(vec3 c){c*=.72;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(1./2.2));}`;
+const mat=new T.RawShaderMaterial({glslVersion:T.GLSL3,uniforms:U,side:T.DoubleSide,vertexShader:`precision highp float;precision highp int;in vec4 position,nrm,col,meta,la,lb;in vec2 tuv;uniform mat4 projectionMatrix,modelViewMatrix;uniform float step,old,mixl,grow;uniform int hide;out vec3 vc,vl,vn,vp;out vec2 vu;flat out float vm;
+void main(){vec3 p=position.xyz/400.;float f=meta.x,t=meta.y;int sd=int(meta.z+.5);bool on=f<=step&&t>=step;bool gone=t<step&&t>=old&&f<=old&&grow<1.;float d=meta.w/255.*.72;
+if(on&&f>old){float k=clamp((grow-d)/.2,0.,1.);if(k<=0.)on=false;float e=1.-pow(1.-k,3.);p.y+=(1.-e)*5.+sin(k*3.1416)*-.25;}
+if(gone){float k=clamp((grow-d*.5)/.3,0.,1.);on=k<1.;p.y-=k*k*7.;p.x+=k*sin(d*90.)*1.5;}
+if(((hide>>sd)&1)==1&&sd>0)on=false;vec3 a=pow(la.rgb,vec3(2.2))*6.,b=pow(lb.rgb,vec3(2.2))*6.;vl=f>old?b:mix(a,b,mixl);vc=pow(col.rgb/255.,vec3(2.2));vc=mix(vec3(dot(vc,vec3(.3,.6,.1))),vc,.8);vm=col.a;vn=nrm.xyz;vp=p;vu=tuv/256.;gl_Position=on?projectionMatrix*modelViewMatrix*vec4(p,1.):vec4(2.,2.,2.,0.);}`,
+fragmentShader:`precision highp float;precision highp sampler2DArray;in vec3 vc,vl,vn,vp;in vec2 vu;flat in float vm;uniform sampler2DArray tx;uniform vec2 cy;uniform vec3 eye;uniform float expo,fog;out vec4 o;${TONE}
+void main(){if(vp.y>cy.y||vp.y<cy.x)discard;float m=floor(vm+.5);vec3 e=eye-vp;float ds=length(e);e/=ds;vec3 c;if(m==10.){c=vc*(1.+.0*ds)*1.9;}else{vec3 s=vec3(vu,m);float t=texture(tx,s).r,b=texture(tx,s+vec3(.006,.009,0)).r;float w=m==0.||m==9.?.25:1.;vec3 l=vl*(1.+(t-b)*1.5*w);vec3 n=normalize(vn);if(!gl_FrontFacing)n=n;c=vc*(t*t*1.25)*l;float fr=pow(1.-abs(dot(n,e)),4.);vec3 rf=reflect(-e,n);
+if(m==8.){float g=.35+.65*smoothstep(-.3,.8,rf.y)+1.6*pow(max(0.,sin(rf.x*5.+rf.z*4.+rf.y*3.)),6.);c=vc*l*g*1.15;}else if(m==1.||m==2.||m==7.)c+=l*(.018+.10*fr)*(.5+.5*rf.y)*t;}
+c=mix(vec3(.018,.02,.036),c,exp(-ds*fog));o=vec4(tone(c*expo),1.);}`});
+const mesh=new T.Mesh(geo,mat);mesh.frustumCulled=false;sc.add(mesh);sc.background=new T.Color(.018,.019,.03);
+// ---------- flames: soft glows
+const fl=L.flames,fg=new T.InstancedBufferGeometry();fg.setAttribute('position',new T.Float32BufferAttribute([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3));fg.setIndex([0,1,2,0,2,3]);fg.setAttribute('at',new T.InstancedBufferAttribute(new Float32Array(fl.flatMap(f=>[...f.p,f.s])),4));fg.setAttribute('cc',new T.InstancedBufferAttribute(new Float32Array(fl.flatMap(f=>[...f.c,f.side||0])),4));fg.setAttribute('ft',new T.InstancedBufferAttribute(new Float32Array(fl.flatMap(f=>[f.from,f.to])),2));
+const tU={value:0};const fm=new T.RawShaderMaterial({glslVersion:T.GLSL3,transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{...U,t:tU},vertexShader:`precision highp float;precision highp int;in vec3 position;in vec4 at,cc;in vec2 ft;uniform mat4 projectionMatrix,modelViewMatrix;uniform float step,t,grow,old;uniform int hide;uniform vec2 cy;out vec2 q;out vec3 c;void main(){q=position.xy;float fk=1.+.07*sin(t*9.+at.x*7.)+.05*sin(t*23.+at.z*5.);c=cc.rgb*fk;bool on=ft.x<=step&&ft.y>=step&&at.y<cy.y&&at.y>cy.x&&((hide>>int(cc.a+.5))&1)==0&&!(ft.x>old&&grow<.95);if(cc.a<.5)on=ft.x<=step&&ft.y>=step&&at.y<cy.y&&at.y>cy.x&&!(ft.x>old&&grow<.95);vec4 m=modelViewMatrix*vec4(at.xyz,1.);m.xy+=position.xy*at.w*1.5*fk;m.z+=.4;gl_Position=on?projectionMatrix*m:vec4(2.,2.,2.,0.);}`,fragmentShader:`precision highp float;in vec2 q;in vec3 c;out vec4 o;void main(){float r=length(q);if(r>1.)discard;float a=pow(1.-r,2.6)*.42+pow(max(0.,1.-r*4.5),2.)*1.1;o=vec4(c*a,1.);}`});const fmesh=new T.Mesh(fg,fm);fmesh.frustumCulled=false;fmesh.renderOrder=3;sc.add(fmesh);
+// ---------- routes
+const RC={customer:[.95,.62,.25],player:[.45,.8,1],up:[.95,.62,.25],down:[.45,.8,1],hall:[.95,.62,.25]};let rg=new T.Group();sc.add(rg);const walkers=[];
+function drawRoutes(){rg.clear();walkers.length=0;if(!routes||walk)return;const R=L.routes[step];for(const k in R){let P=R[k];if(P.length<4)continue;for(let q=0;q<4;q++)P=P.map((p,i)=>i&&i<P.length-1?[0,1,2].map(c=>(P[i-1][c]+p[c]*2+P[i+1][c])/4):p);const pts=P.map(p=>new T.Vector3(p[0],p[1]+.3,p[2])),cv=new T.CatmullRomCurve3(pts),len=cv.getLength(),n=floor(len/1.1),dg=new T.CylinderGeometry(.24,.24,.08,10),m=new T.MeshBasicMaterial({color:new T.Color(...RC[k])});m.depthTest=false;m.transparent=true;m.opacity=.9;const im=new T.InstancedMesh(dg,m,n),M=new T.Matrix4();im.renderOrder=4;for(let i=0;i<n;i++){const p=cv.getPointAt(i/n);M.makeTranslation(p.x,p.y,p.z);im.setMatrixAt(i,M)}im.frustumCulled=false;rg.add(im);for(let w=0;w<(k=='customer'?3:1);w++){const pg=new T.Group(),mm=new T.MeshBasicMaterial({color:new T.Color(...RC[k])});const b=new T.Mesh(new T.CylinderGeometry(.35,.85,3.6,14),mm);b.position.y=1.8;const h=new T.Mesh(new T.SphereGeometry(.62,14,10),mm);h.position.y=4.3;pg.add(b,h);rg.add(pg);walkers.push({pg,cv,len,o:w/3})}}}
+// ---------- camera: turntable, set views, walking
+const orb={a:-150*D,e:44*D,d:62,t:new T.Vector3(0,3,13)},go={on:false};let yaw=0,pit=0;const P={x:-8,y:0,z:3};
+const HOME=[[0,3,12.5,50],[0,3,22,74],[0,6,20,80],[0,0,20,86],[14,3,23,112],[14,8,23,126]];
+const sx=()=>innerWidth<innerHeight?1.42:.92;
+const eyeTo=(c,t)=>{cam.position.set(...c);const d=[t[0]-c[0],t[1]-c[1],t[2]-c[2]];yaw=atan2(-d[0],-d[2]);pit=atan2(d[1],hypot(d[0],d[2]))};
+const live=o=>step>=o.from&&step<=o.to;
+function ground(x,z,y){let b=-99;for(const f of L.floors)if(live(f)&&x>=f.x0&&x<=f.x1&&z>=f.z0&&z<=f.z1&&f.y<=y+1.3&&f.y>b&&!f.holes.some(h=>(h.from||1)<=step&&(h.r?hypot(x-h.x,z-h.z)<h.r:x>h.x0&&x<h.x1&&z>h.z0&&z<h.z1)))b=f.y;
+ for(const s of L.stairs)if(live(s)){const r=hypot(x-s.x,z-s.z);if(r<s.r&&r>.6){const sg=Math.sign(s.sweep),a=atan2(z-s.z,x-s.x)/D;let q=((a-s.a0)*sg%360+360)%360,t=q/abs(s.sweep);for(const tt of[t>1?(q>330?0:1):t]){let h=s.y0+(s.y1-s.y0)*tt;if(q>330)h=s.y0;else if(t>1&&q>abs(s.sweep)+26)continue;if(step<3&&h>11.8&&s.y0==0)continue;if(h<=y+1.4&&h>b)b=h}}}return b}
+function blocked(x,z,y){for(const b of L.blocks)if(live(b)&&b.y1>y+1.2&&b.y0<y+5){const dx=max(b.x0-x,0,x-b.x1),dz=max(b.z0-z,0,z-b.z1);if(dx*dx+dz*dz<.62)return true}return false}
+const keys={},joy={x:0,y:0};
+function move(dt){let f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)-joy.y,s=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x;const l=hypot(f,s);if(l>1){f/=l;s/=l}const v=11*dt,dx=(-sin(yaw)*f+cos(yaw)*s)*v,dz=(-cos(yaw)*f-sin(yaw)*s)*v;const tr=(x,z)=>{const g=ground(x,z,P.y);if(g<-90||P.y-g>1.6||blocked(x,z,g))return false;P.x=x;P.z=z;P.y+=(g-P.y)*min(1,dt*16);return true};if(l>.02)tr(P.x+dx,P.z+dz)||tr(P.x+dx,P.z)||tr(P.x,P.z+dz);else{const g=ground(P.x,P.z,P.y);if(g>-90)P.y+=(g-P.y)*min(1,dt*16)}
+ cam.position.set(P.x,P.y+5+(l>.1?sin(performance.now()/110)*.05:0),P.z)}
+let grow=1,t0=0,dirty=3;
+function mask(){let m=0;const h=s=>m|=1<<s;if(view||walk){return 0}if(!roof){h(5);h(9);h(10)}const x=cam.position.x-orb.t.x,z=cam.position.z-orb.t.z;if(!roof){if(x<0){h(1);h(11);if(step>4)h(2)}else{h(2);h(6)}if(z<0){h(3);h(7)}else{h(4);h(8)}}return m}
+function apply(){const c=view||walk||roof?[-99,99]:cut=='Shop floor'?[-.9,11.9]:cut=='Upstairs'?[-.9,24]:cut=='Cellar'?[-20,-1.6]:[-99,99];U.cy.value.set(...c);U.hide.value=mask()}
+function place(){cam.fov=view||walk?(innerWidth<innerHeight?82:68):40;cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();if(!view&&!walk){cam.position.set(orb.t.x+sin(orb.a)*cos(orb.e)*orb.d,orb.t.y+sin(orb.e)*orb.d,orb.t.z+cos(orb.a)*cos(orb.e)*orb.d);cam.lookAt(orb.t);U.fog.value=0;U.expo.value=1.9}else{cam.rotation.set(pit,yaw,0,'YXZ');U.fog.value=.003;U.expo.value=1.3}apply()}
+function home(){const h=HOME[step-1];orb.t.set(h[0],cut=='Cellar'?-9:h[1],h[2]);orb.d=(cut=='Cellar'?58:h[3])*sx();orb.a=-148*D;orb.e=(cut=='Cellar'?56:44)*D}
+function setView(i,free){view=i;walk=!!free;if(i==0&&!free)home();else if(!free)eyeTo(V[i][2],V[i][3]);ui();drawRoutes();dirty=3}
+function setStep(s,anim=true){if(s==step&&anim===true)anim=2;const o=anim===2?max(0,s-1):step;geo.setAttribute('la',lt[max(0,o-1)]);geo.setAttribute('lb',lt[s-1]);U.old.value=anim&&s>o?o:s;U.step.value=s;step=s;grow=anim&&s>o&&!matchMedia('(prefers-reduced-motion:reduce)').matches?0:1;U.grow.value=grow;U.mixl.value=grow;geo.setDrawRange(0,L.draw[s-1]);if(V[view][1]>s)view=0;if(walk&&(blocked(P.x,P.z,P.y)||ground(P.x,P.z,P.y)<-90)){P.x=-8;P.y=0;P.z=3.2}if(!view&&!walk)home();ui();drawRoutes();dirty=3}
+function chip(t,on,fn){const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',!!on);b.onclick=fn;return b}
+function ui(){$('name').textContent=STEPS[step-1][0];$('what').textContent=STEPS[step-1][1];$('stick').style.display=walk&&matchMedia('(pointer:coarse)').matches?'block':'none';
+$('steps').replaceChildren(...STEPS.map((s,i)=>{const b=chip('',step==i+1,()=>setStep(i+1));const n=document.createElement('b');n.textContent=i+1;const q=document.createElement('span');q.textContent=['Shop','Workshop','Upstairs','Vault','Gallery','Crown'][i];b.append(n,q);return b}));
+const keep=$('views').scrollLeft;$('views').replaceChildren(chip('Walk around',walk,()=>{if(!walk){P.x=-8;P.y=0;P.z=3.2;yaw=PI;pit=0}setView(0,!walk)}),...V.map((v,i)=>v[1]<=step?chip(v[0],!walk&&view==i,()=>setView(i)):null).filter(Boolean));$('views').scrollLeft=keep;
+$('opts').replaceChildren(...(view||walk?[]:['All','Shop floor',...(step>2?['Upstairs']:[]),...(step>3?['Cellar']:[])].map(c=>chip(c=='All'?'Every floor':c,cut==c,()=>{cut=c;home();ui();dirty=3}))),...(view||walk?[]:[chip('Roof on',roof,()=>{roof=!roof;ui();dirty=3}),chip('Who walks where',routes,()=>{routes=!routes;ui();drawRoutes();dirty=3})]),chip('Watch it built',false,()=>setStep(step,2)))}
+$('hide').onclick=e=>{const h=$('ttl').hidden=!$('ttl').hidden;e.target.textContent=h?'Show text':'Hide text';e.target.setAttribute('aria-pressed',h)};
+// touch and mouse
+const pt=new Map();const cv=$('c');cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pt.set(e.pointerId,{x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,j:walk&&e.pointerType!='mouse'&&e.clientX<innerWidth*.42})};
+cv.onpointermove=e=>{const p=pt.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;dirty=3;if(p.j){joy.x=max(-1,min(1,(e.clientX-p.sx)/48));joy.y=max(-1,min(1,(e.clientY-p.sy)/48));$('stick').firstChild.style.transform=`translate(${joy.x*34}px,${joy.y*34}px)`}else if(view||walk){yaw+=dx*.0052;pit=max(-1.35,min(1.35,pit+dy*.0045))}else if(pt.size==2){const q=[...pt.values()].find(o=>o!=p),a=hypot(p.x-q.x,p.y-q.y),b=hypot(e.clientX-q.x,e.clientY-q.y);orb.d=max(14,min(240,orb.d*a/b));const k=orb.d*.0006;orb.t.x-=(cos(orb.a)*dx)*k;orb.t.z+=(sin(orb.a)*dx)*k;orb.t.y+=dy*k}else{orb.a-=dx*.006;orb.e=max(.1,min(1.5,orb.e+dy*.005))}p.x=e.clientX;p.y=e.clientY};
+cv.onpointerup=cv.onpointercancel=e=>{const p=pt.get(e.pointerId);if(p&&p.j){joy.x=joy.y=0;$('stick').firstChild.style.transform=''}pt.delete(e.pointerId)};
+cv.addEventListener('wheel',e=>{e.preventDefault();if(!view&&!walk)orb.d=max(14,min(240,orb.d*(1+e.deltaY*.001)));dirty=3},{passive:false});
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
+function size(){ren.setPixelRatio(min(devicePixelRatio,innerWidth<700?2:1.6));ren.setSize(innerWidth,innerHeight,false);if(!view&&!walk&&!pt.size)home();dirty=3}addEventListener('resize',size);
+function frame(now){const dt=min(.05,(now-t0)/1000||0);t0=now;if(grow<1){grow=min(1,grow+dt/4.6);U.grow.value=grow;U.mixl.value=min(1,grow*1.4);if(grow==1)U.old.value=step;dirty=3}if(walk)move(dt);tU.value=now/1000;for(const w of walkers){const p=w.cv.getPointAt(((now/1000*5/w.len)+w.o)%1);w.pg.position.copy(p)}place();ren.render(sc,cam)}
+function shot(o){if(o.step)setStep(o.step,false);cut=o.cut||'All';roof=!!o.roof;routes=!!o.routes;if(o.cam){view=1;walk=false;eyeTo(o.cam,o.at)}else if(o.view)setView(V.findIndex(v=>v[0]==o.view));else{setView(0);if(o.orb){orb.a=o.orb[0]*D;orb.e=o.orb[1]*D;if(o.orb[2])orb.d=o.orb[2]}}if(o.grow!=null){U.old.value=step-1;grow=o.grow;U.grow.value=grow;U.mixl.value=grow}drawRoutes();for(const w of walkers)w.pg.position.copy(w.cv.getPointAt(w.o+.12));place();ren.render(sc,cam);ren.getContext().finish()}
+const test=location.hash=='#still';setStep(1,false);size();ui();$('wait').remove();if(test){window.shot=shot;window.P=P;window.walkTest=()=>{const bad=[];for(let s=1;s<=6;s++)for(const k in L.routes[s]){setStep(s,false);const R=L.routes[s][k];[P.x,P.y,P.z]=R[0];keys.w=1;for(let i=1;i<R.length;i++){const t=R[i];let n=0;while(hypot(t[0]-P.x,t[2]-P.z)>.45&&n++<150){yaw=atan2(P.x-t[0],P.z-t[2]);move(.02)}if(n>=150||abs(P.y-t[1])>2.2){bad.push([JSON.stringify(L.blocks.filter(b=>live(b)&&b.y1>P.y+1.2&&b.y0<P.y+5&&abs((b.x0+b.x1)/2-P.x)<4&&abs((b.z0+b.z1)/2-P.z)<4)),ground(P.x,P.z,P.y),ground(P.x,P.z-.22,P.y),s,k,i+'/'+R.length,P.x.toFixed(1),P.y.toFixed(1),P.z.toFixed(1),t.join()].join(' '));break}}keys.w=0}return bad};window.stepTest=(s,pts)=>{setStep(s,false);return pts.map(([x,z,y])=>[ground(x,z,y),blocked(x,z,y)])}}else ren.setAnimationLoop(frame);window.ready=1;
+}catch(e){fail(e);console.error(e)}
+</script></body></html>
