@@ -221,6 +221,20 @@ S.jobs = {
 local function night(o, act) return function(W) local s = { phase = "Night", players = two, day = 6, stage = 5, chapter = 5, jobs = S.jobs, votes = { ["2"] = "wood" }, timer = 1e6 + 300 } for k, v in o or {} do s[k] = v end boot(W, s) W.fire("Open", "Jobs", {}) W.step(3.2) if act then act(W) end end end
 L.jobs = night(nil, function(W) W.panel().vote("wood") W.fire("State", { votes = { ["1"] = "wood", ["2"] = "wood" }, countdown = { at = 1e6 + 118, label = "Setting off", ready = 2, need = 2 } }, false) W.step(1.4) end)
 L.jobsearly = night({ stage = 1, votes = {}, jobs = { S.jobs[1], (function() local j = table.clone(S.jobs[2]) j.unlocked = false return j end)(), S.jobs[8], S.jobs[10] } })
+local function candle(day, o, act) return function(W)
+	local s = { phase = "Dawn", players = two, day = day, stage = 3, chapter = 3, paper = W.require("src/shared/Story/Newspaper").issue(day, 3) }
+	for k, v in o or {} do s[k] = v end
+	boot(W, s) W.fire("Open", "Newspaper", {}) W.step(2.4) if act then act(W) end
+end end
+L.newspaper = candle(13, nil, function(W) W.click(W.find("RingIt")) W.step(1.2) end)
+L.newspaperfall = candle(2, nil) -- (long texts)
+L.newspapertorn = function(W) boot(W, { phase = "Day", players = two, day = 41, stage = 3, chapter = 3 }) W.fire("Open", "Newspaper", {}) W.step(0.78) end
+local function fin(secs, act) return function(W)
+	boot(W, { phase = "Ending", players = two, day = 41, stage = 6, chapter = 6, countdown = nil, flags = { sold = 118 } })
+	W.UI.open("Ending", { day = 41, sold = 118, caught = 23, accused = 3, creatures = { unicorn = "kind", troll = "kind", phoenix = "wronged", dragon = "kind" }, wand = { id = "w0", name = "The Reluctant Twig", wood = "twig", core = "none", rune = "none", handle = "bare" } })
+	W.step(secs) if act then act(W) end
+end end
+L.ending, L.endingroles, L.endingaccount = fin(33), fin(11), fin(3, function(W) W.press("Back") W.step(7) end)
 S.list = L
 function S.run(name, w, h, device)
 	local W = Stub.new({ w = w, h = h, device = device })

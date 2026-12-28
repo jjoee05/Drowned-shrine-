@@ -27,6 +27,7 @@ local function play(W, o)
 					a += 0.55
 					W.look(p, V3(math.sin(a * 1.3 + i), 0, math.cos(a * 1.3 + i)))
 					W.task.wait(0.2)
+					if not p.Parent then return end
 					if h and a % 3 < 0.55 then W.lookAt(p, h.a.Position + V3(0, 5, 0)) W.task.wait(0.3) end
 				end
 			end)
@@ -42,7 +43,7 @@ local function play(W, o)
 						p:SetAttribute("on", rising)
 						W.input(p, "hands", { on = rising })
 					end
-				elseif x.phase == "heart" and W.findPrompt("both hands") and i == 1 then W.use(p, "both hands", { timeout = 20 })
+				elseif x.phase == "heart" and W.findPrompt("both hands") and p == W.M_first() then W.use(p, "both hands", { timeout = 20 })
 				elseif o.chalk == "right" and not x.counted and x.stop >= 2 and i == #W.players and not x.wrong.dead then
 					W.goTo(p, function() return not x.wrong.dead and x.wrong.a.Position or nil end, 14, 4, 6)
 					if x.wrong.h1.alive and (x.wrong.a.Position - W.pos(p)).Magnitude < 8 then
@@ -64,6 +65,7 @@ local function play(W, o)
 			W.goTo(p, W.markers.Exit, 14, 4, 60)
 		end)
 	end
+	W.M_first = function() for _, q in W.players do if W.alive(q) then return q end end end
 	local s = 7
 	W.R = function() s = s * 48271 % 2147483647 return s / 2147483647 end
 end
@@ -82,7 +84,7 @@ case("wood solo, gentle", 1, {}, function(r, W)
 	T.ok((d(W).scares or 0) >= 1, "somebody got a fright")
 end)
 case("wood pair, counts right", 2, { chalk = "right", seed = 5 }, function(r, W) T.ok(r.success, "wins") T.ok(d(W).counted, "found the one too many") T.ok(r.flags.woodCounted == 1, "flag") T.ok(#d(W).trees == 13, "thirteen left, " .. #d(W).trees) end)
-case("wood four, clumsy hands, wrong chalk", 4, { chalk = "wrong", breathe = 0.7, seed = 8 }, function(r, W) if not r.success then print("   ", d(W).stop, d(W).folds, d(W).touched, d(W).phase, W.hp[W.players[1]], W.hp[W.players[2]], W.hp[W.players[3]], W.hp[W.players[4]]) end T.ok(r.success, "wins") T.ok(d(W).chalkWrong == 1, "chalked a tree") end)
+case("wood four, clumsy hands, wrong chalk", 4, { chalk = "wrong", breathe = 0.7, seed = 8 }, function(r, W) T.ok(r.success, "wins") T.ok(d(W).chalkWrong == 1, "chalked a tree") end)
 case("wood solo, greedy", 1, { greedy = true, seed = 4 }, function(r, W) T.ok(r.success and r.materials.heartwood == 5, "the lot") T.ok(W.flags.allies.wood == "wronged", "wronged") end)
 case("wood solo, stands about", 1, { idle = true, seed = 6 }, function(r, W) T.ok((d(W).folds or 0) >= 1, "the wood folds") T.ok(W.dmgTaken > 0, "it costs") T.ok(r.success, "and it can still be won") end)
 case("wood solo, never looks away", 1, { stare = true, seed = 6 }, function(r, W)
