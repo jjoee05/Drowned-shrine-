@@ -17,7 +17,7 @@
 -- MOVING GROUPS  each has the attribute Pivot (CFrame, world space). Move it with  part.CFrame = Pivot * motion * Pivot:Inverse() * restCFrame  for every part in it.
 --   Blank       turns: Angles(a, 0, 0). The foot pushes: a goes negative (the near side comes down on to the chisel). The pole pulls: it turns back and nothing is cut.
 --   Treadle     Angles(rad(-d), 0, 0), d = 0 (up, as built) to attribute Down (on the floor).
---   Pole        six groups Pole1..Pole6. It bends: acc = CFrame.identity; for i = 1, 6: acc *= Pivot_i * Angles(rad(-b), 0, 0) * Pivot_i:Inverse(); part.CFrame = acc * rest. b = 0 as built, attribute Bend (about 1.6) at full pull.
+--   Pole        six groups Pole1..Pole6. It bends: acc = CFrame.identity; for i = 1, 6: acc *= Pivot_i * Angles(rad(-b), 0, 0) * Pivot_i:Inverse(); part.CFrame = acc * rest. b = 0 as built, attribute Bend at full pull.
 --   CordUp / CordDown   one part each, stretched between two points: from the pole's tip (attribute Tip on group Pole, carry it along with Pole6) to the wood (attribute Wood), and from the wood to the
 --               treadle (attribute Tie on group Treadle, carry it along). Size.Y = the distance, CFrame = the middle, up vector along the cord. CordWrap stays still: the wood turns inside it.
 --   Rest        slides in to the work along its Pivot's look vector, 0 to 0.12 * S; take it off for sanding.
@@ -31,6 +31,7 @@
 --   Live has 64 slices, u = (i - 0.5) / 64. Raw_i shows while u > sim.x, Cut_i afterwards. Cut_i: Size = Vector3.new(size.X, k * size.Y, k * size.Z), k = the edge left there. Colour them with the wood's colour and a darker one.
 --   Chalk_i and Chalk2_i are the line: they do NOT turn; put them at Axis * CFrame.new(rest X, +-sim:line(u) * R, -R * 1.04). Fade them with sim:lineAlpha(u). isPaper(u): show Paper_i in place of Raw_i.
 --   Bending wood (sway), a crack or a bolt: offset slice i by a sine along the wand. Knots and cracks: clone Knot and Crack from group Spawn on to slice floor(k.x * 64) + 1; they turn with the blank.
+-- SWAPPING  server/Meshes.luau replaces every part by its real mesh when the map loads (same name, size, place, attributes): look parts up after that, not before.
 -- group Spawn (hidden): one of each shaving, chip, dust, Knot and Crack to clone.
 return function(Kit)
 	local kit = Kit.new("Bench", 31)
@@ -75,6 +76,7 @@ return function(Kit)
 		put("bench_wall_side", at(-9.3, 0, -6.4, 0, 180, 0))
 		put("bench_window", at(-5.75, 4.95, 2.6))
 		put("bench_beam", at(0, 9.6, 0.5))
+		kit:box(at(0, 11.1, -3), V(20, 0.3, 13) * S, "WoodPlanks", "#1a120c", { shadow = false, collide = false }) -- so that no sky shows over the beam
 		local horse = at(6.75, 0, -2.95, 0, 158, 0)
 		put("bench_horse", horse)
 		local arm = horse * CF(1.0 * S, 1.98 * S, 0)
@@ -83,7 +85,7 @@ return function(Kit)
 		local stump = at(7.6, 0, -4.9, 0, 40, 0)
 		put("bench_stump", stump)
 		-- the candle follows the work: on the stump at first, on the bench once there is one
-		local onStump, onBench = stump * CF(-0.3 * S, 1.33 * S, 0.22 * S), at(2.0, 2.96, 0.5)
+		local onStump, onBench = stump * CF(-0.3 * S, 1.33 * S, 0.22 * S), at(3.35, 2.94, 0.55)
 		local cg = mover("Candle", step == 1 and onStump or onBench, { "bench_candle" })
 		kit:attr(cg, "Stump", onStump)
 		kit:attr(cg, "Bench", onBench)
@@ -101,7 +103,7 @@ return function(Kit)
 		put("bench_mallet", at(-2.35, 3.3, 1.0, 90, 0, 0) * A(0, 0, -62))
 		put("bench_oilstone", at(-3.75, 2.99, 1.2, 0, 14, 0))
 		put("bench_strop", at(-1.15, 2.97, 0.75, 0, 171, 0))
-		put("bench_wax", at(3.0, 2.98, 1.35, 0, 200, 0))
+		put("bench_wax", at(2.6, 2.98, 1.4, 0, 200, 0))
 		put("bench_rag", at(4.1, 2.99, 0.95, 0, 24, 0))
 		put("bench_rule", at(1.3, 2.97, 0.62, 0, 4, 0))
 		put("bench_chalk", at(-0.05, 2.97, 0.45, 0, 70, 0))
@@ -109,7 +111,7 @@ return function(Kit)
 	end)
 	-- LATHE ------------------------------------------------------------------------------------------------------------
 	local bed = V(0, 2.95, -1.3)
-	local toolPivot
+	local toolPivot, inUse
 	upgrade(3, "Lathe", function()
 		put("bench_bed", at(bed.X, bed.Y, bed.Z))
 		put("bench_poppet_l", at(2.6, bed.Y, bed.Z))
@@ -144,10 +146,18 @@ return function(Kit)
 			tip = (base * chain[N] * CF(0, -0.07 * S, -len + 0.2 * S)).Position
 		end)
 		kit:attr(pg, "Tip", tip)
-		kit:attr(pg, "Bend", 1.6)
+		kit:attr(pg, "Bend", 1.27)
 		put("bench_pole_butt", CF(butt) * CF(0, 0.02 * S, 0.25 * S))
-		local mid = base * chain[4] * CF(0, 0, -0.1 * S)
-		put("bench_sling", CF(V(mid.X, mid.Y, mid.Z)) * A(0, 40, 0))
+		local mid = (base * chain[4] * CF(0, 0, -0.1 * S)).Position
+		-- the loop is drawn out to reach the hook in the beam
+		local hook = p(-0.66, 9.12, 0.03)
+		local rise = hook - mid
+		local sl = put("bench_sling", CF(mid))
+		for _, q in sl:GetChildren() do
+			local k = (rise.Magnitude + 0.19 * S) / q.Size.Y
+			q.Size = V(q.Size.X, q.Size.Y * k, q.Size.Z)
+			q.CFrame = Kit.roblox.CFrame.fromMatrix(mid + rise.Unit * (q.Size.Y / 2 - 0.19 * S), V(1, 0, 0), rise.Unit, V(1, 0, 0):Cross(rise.Unit))
+		end
 		-- cords
 		local front = V(0, 0, -0.236)
 		local wood1, wood2 = O + (axis + front + V(1.82, 0, 0)) * S, O + (axis + front + V(1.62, 0, 0)) * S
@@ -176,8 +186,10 @@ return function(Kit)
 			kit:attr(g, "Pivot", ax)
 			kit:attr(g, "R", R0 * S)
 			kit:attr(g, "L", LW * S)
-			put("bench_blank_spool", ax)
-			put("bench_blank_tail", ax)
+			local id = env.CARVE and string.match(env.CARVE, "%a+")
+			local own = id and { colors = { wood = require("../src/shared/Items").materials[id].color } } or nil
+			put("bench_blank_spool", ax, own)
+			put("bench_blank_tail", ax, own)
 			for _, n in { "Square", "Round", "Rough", "Finished" } do
 				local s = kit:group(n, function() put("bench_blank_" .. string.lower(n), ax) end)
 				if n ~= show then hide(s) end
@@ -236,7 +248,7 @@ return function(Kit)
 		toolPivot = Kit.roblox.CFrame.fromMatrix(O + (axis + V(1.4, 0, 0) - inn * R0) * S, d:Cross(zed), d, zed)
 		local prog, cut = 0.55, 0.66
 		if sim then prog, cut = sim.x, sim.edge end
-		local tg = kit:group("Tool", function(g)
+		inUse = kit:group("Tool", function(g)
 			kit:attr(g, "Pivot", toolPivot)
 			kit:attr(g, "L", LW * S)
 			kit:attr(g, "R", R0 * S)
@@ -264,12 +276,12 @@ return function(Kit)
 	end)
 	upgrade(3, "Tools", function()
 		for i, id in { "gouge", "thumbnail", "skew", "flat", "parting", "hook", "scraper", "beader" } do
-			if id ~= "gouge" then
+			do
 				local x = (4.5 - i) * 0.5
 				local inRack = rack * CF(x * S, -1.24 * S, -0.45 * S) * A(kit.r(-3, 1), kit.r(-12, 12), kit.r(-2, 2))
 				local inBlock = at(0.1, 2.98, 1.95, 0, 1.5, 0) * CF(x * S, 0.06 * S, 0) * A(kit.r(-7, 2), kit.r(-20, 20), kit.r(-6, 6))
 				local cf = step >= 4 and inRack or inBlock
-				local g = mover("Tool_" .. id, cf, { "bench_tool_" .. id })
+				local g = id == "gouge" and inUse or mover("Tool_" .. id, cf, { "bench_tool_" .. id }) -- the gouge is the one in use: group Tool
 				kit:attr(g, "Rack", inRack)
 				kit:attr(g, "Block", inBlock)
 			end
@@ -287,7 +299,7 @@ return function(Kit)
 	local flame = lampHook.Position + V(-1.35, -1.3, -0.5) * S
 	local lampB, lampR, candB, candR = 3.8, 60, 3.2, 50
 	local kl, kc = kit:marker("KeyLamp", CF(flame)), kit:marker("KeyCandle", at(6.6, 3.2, -5.6))
-	local kb = kit:marker("KeyBench", at(1.2, 6.0, -3.4)) -- the candle on the bench; a little high and forward so that the wood is lit and not only the wax
+	local kb = kit:marker("KeyBench", at(2.0, 6.0, -3.4)) -- the candle on the bench; a little high and forward so that the wood is lit and not only the wax
 	kit:attr(kit:attr(kb, "Brightness", 2.5), "Range", 52)
 	kit:attr(kit:attr(kl, "Brightness", lampB), "Range", lampR)
 	kit:attr(kit:attr(kc, "Brightness", candB), "Range", candR)

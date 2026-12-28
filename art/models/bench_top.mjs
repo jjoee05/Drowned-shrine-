@@ -13,7 +13,7 @@ export default k=>{const out=[];const R=rng(77);
     s:L.woody({f:4.7,py:3-R.r(1.2,2.2),pz:(a+b)/2+R.r(-.2,.2),sd,v,k:.45,kn,wear:(x,y,z)=>lerp(1,1.3,work(x,z))*lerp(1,.1,ss(.25,.8,burn(x,z)))*lerp(1,1.25,cut(x,z)*n2(x*14,z*14))*lerp(.4,1,ss(-.02,.05,min(z-a,b-z)+(i==0&&z<0?.1:0)))*lerp(1,.6,ss(2.95,2.6,y))})}))});
   pl.forEach((g,i)=>m.piece('plank'+i,'Root',g,{color:['#93683f','#855d39','#7d5736'][i],mat:'Wood',shape:'Block',ao:false}));
   const all=ok(merge(...pl)),at=probe(all,'y'),af=probe(pl[0],'z'),kf=[],pg=[],d=marks(at,'y',.0035),p=marks(at,'y',.003),fr=marks(af,'z',.004);
-  for(let i=0;i<90;i++)d.line(R.r(-4.8,4.2),R.r(-.28,2.25),R.r(-.03,.03),R.r(.3,1.7),R.r(.0025,.007),i,{n:5,jit:.05});       // open grain
+  for(let i=0;i<72;i++)d.line(R.r(-4.8,4.2),R.r(-.28,2.25),R.r(-.03,.03),R.r(.3,1.7),R.r(.0025,.007),i,{n:5,jit:.05});       // open grain
   for(let i=0;i<34;i++)d.line(R.r(-3.7,-2.2),R.r(.0,.8),R.r(-1.1,1.1)+(i%3?0:PI/2),R.r(.15,.6),R.r(.003,.006),i+200,{n:3,jit:.05});// knife strokes
   for(const[x,l]of[[-1.02,.36],[-.9,.22],[-.84,.4],[-.63,.28],[-.2,.17],[2.62,.3],[2.7,.44]]){const d0=.06+l*.3,P=[];for(let i=0;i<=3;i++)P.push([x,lerp(2.93-d0,2.9,i/3),-(af(x,lerp(2.93-d0,2.9,i/3))??.35)-.004]);for(let i=0;i<=4;i++){const z=lerp(-.335,-.33+l,(i/4)**1.6);P.push([x+.01*i/4,(at(x,z)??3)+.004,z])}kf.push(L.strip(P.map(p=>({p,w:[.012,0,0]}))))}// kerfs over the front edge
   for(let i=0;i<60;i++)fr.line(R.r(-4.8,4),R.r(2.63,2.86),R.r(-.02,.02),R.r(.3,1.5),R.r(.003,.007),i,{n:5,jit:.05});
@@ -50,7 +50,7 @@ export default k=>{const out=[];const R=rng(77);
   const mk=marks(probe(jg,'z'),'z',.005);for(let i=0;i<16;i++)mk.line(R.r(-.4,.4),R.r(-.9,.2),PI/2+R.r(-.05,.05),R.r(.2,.6),R.r(.004,.009),i,{n:6,jit:.08});mk.line(.33,.4,-PI/2-.05,.62,.013,5,{n:8,jit:.15});for(let i=0;i<14;i++)mk.chip(R.r(-.4,.4),R.r(.2,.42),.018,i);
   b.piece('scars','Root',mk.geo(),{color:'#23170e',mat:'SmoothPlastic',shape:'Block',shadow:false,ao:false});b.piece('leather','Root',put(block(.92,.4,.025,[8,3,1],.01),0,.2,.012),{color:'#74482c',mat:'Leather',shape:'Block',shadow:false});out.push(diet(b,{e:.01,cw:.055},{scars:false}));
   // the screw: a real thread cut in hornbeam, black with tallow; a turned head with a hole for the bar
-  const c=k.model('bench_vice_screw',{height:.6,...S}).bone('Root',null,[0,0,0]);const th=surf((u,v)=>{const q=u*TAU,z=v*1.1,ph=((z/.1-u)%1+1)%1,r=.115+.035*(1-abs(ph*2-1));return[cos(q)*r,sin(q)*r,z]},12,48,true);
+  const c=k.model('bench_vice_screw',{height:.6,...S}).bone('Root',null,[0,0,0]);const th=surf((u,v)=>{const q=u*TAU,z=v*1.1,ph=((z/.1-u)%1+1)%1,r=.115+.035*(1-abs(ph*2-1));return[cos(q)*r,sin(q)*r,z]},10,44,true);
   c.piece('thread','Root',J(tone(th,(x,y)=>lerp(.4,1,ss(.118,.148,hypot(x,y))))),{color:'#6b4a30',mat:'Wood',shape:'Cylinder',ao:false});
   const hd=turned([[.12,-.02],[.2,0],[.235,.04],[.24,.1],[.2,.14],[.215,.18],[.25,.24],[.255,.33],[.23,.42],[.17,.47],[.04,.49]],{seg:20,n:26,f:7,sd:6,k:.5});c.piece('head','Root',put(hd,0,0,0,-PI/2,0,0),{color:'#8a5e3a',mat:'Wood',shape:'Cylinder'});
   const bar=turned([[.02,-.86],[.075,-.83],[.088,-.76],[.07,-.7],[.045,-.66],[.044,0],[.045,.62],[.07,.66],[.088,.72],[.075,.79],[.02,.82]],{seg:10,n:30,f:9,sd:2,k:.6});c.piece('bar','Root',put(bar,0,0,-.3,0,0,.55),{color:'#c0935c',mat:'Wood',shape:'Cylinder'});out.push(diet(c,{e:.008,cw:.08}))}

@@ -11,7 +11,7 @@ export default k=>{const out=[];const R=rng(411);
     f[i%2].push(board({x:[x0,x1],z:[a,b],t:.22,r:.022,nx:near?12:5,nz:max(3,Math.round((b-a)*(near?3.4:1.4))),rows:1,open:true,ax:'z',h:(p,z)=>-.05*tread(p,z)-.018*fbm(p*3+sd,z*1.1,2)+.012*sin(p*3+i),
      s:L.woody({ax:'z',f:4.6,py:(x0+x1)/2+R.r(-.8,.8),pz:-R.r(.4,1.5),sd,v:fresh?1.25:v,k:.55,kn:near?[[R.r(a,b),0,.1]].map(([l,_,r])=>[l,-.02,r]):[],wear:(p,y,z)=>lerp(1,1.35,tread(p,z))*lerp(.42,1,ss(-.12,-.005,y))*lerp(1,.62,ss(1.2,2.6,z))})}))}x+=w}
   f.forEach((g,j)=>m.piece('boards'+j,'Root',ok(merge(g)),{color:['#7a5a40','#6d4f38'][j],mat:'Wood',shape:'Block',ao:false,shadow:false}));
-  const at=probe(ok(merge(...f)),'y'),d=marks(at,'y',.005);for(let j=0;j<70;j++)d.line(R.r(-6,6),R.r(-5.4,1),PI/2+R.r(-.05,.05),R.r(.4,1.6),R.r(.003,.009),j,{n:7,jit:.1});for(let j=0;j<26;j++)d.line(R.r(-2.6,2.6),R.r(-4.6,-2.9),R.r(-.9,.9),R.r(.15,.6),.004,j+90,{n:3});
+  const at=probe(ok(merge(...f)),'y'),d=marks(at,'y',.005);for(let j=0;j<70;j++)d.line(R.r(-6,6),R.r(-5.4,1),PI/2+R.r(-.05,.05),R.r(.4,1.6),R.r(.003,.009),j,{n:4,jit:.08});for(let j=0;j<26;j++)d.line(R.r(-2.6,2.6),R.r(-4.6,-2.9),R.r(-.9,.9),R.r(.15,.6),.004,j+90,{n:3});
   m.piece('scars','Root',d.geo(),{color:'#1f1610',mat:'SmoothPlastic',shape:'Block',shadow:false,ao:false});
   const nl=[];for(let j=0;j<34;j++){const a=R.r(-6,6),b=R.pick([-5.2,-2.3,.7])+R.r(-.03,.03),h=at(a,b);if(h!=null&&h>-.06)nl.push(put(L.flat(ball(.035,.014,.035,5,2)),a,h,b))}
   m.piece('nails','Root',J(nl),{color:'#2b2826',mat:'CorrodedMetal',shape:'Ball',shadow:false});
@@ -56,5 +56,5 @@ export default k=>{const out=[];const R=rng(411);
   const m=k.model('bench_beam',{height:.7,...S}).bone('Root',null,[0,0,0]);const g=timber(20,.62,.6,{n:70,m:7,f:4.6,sd:3,rough:.05,r:.05,py:.1,pz:.1,k:.42,warp:(x,y,z)=>[x,y+.02*abs(sin(x*2.4+z*3)),z+.025*abs(sin(x*1.9+y*4))]});
   m.piece('wood','Root',g,{color:'#573d2a',mat:'Wood',shape:'Block',ao:false});const mk=marks(probe(g,'z'),'z',.005);for(let i=0;i<16;i++)mk.line(R.r(-6,5),R.r(-.2,.2),R.r(-.04,.04),R.r(.5,2),R.r(.006,.013),i,{n:8,jit:.08});for(let i=0;i<40;i++)mk.chip(R.r(-6,6),R.r(-.25,.25),.011,i,1);
   m.piece('worm','Root',mk.geo(),{color:'#150e0a',mat:'SmoothPlastic',shape:'Block',shadow:false,ao:false});
-  m.piece('hooks','Root',J([-3.2,-.9,3.6,4.3].map(x=>limb([[x,-.28,-.3],[x,-.3,-.42],[x,-.42,-.47],[x,-.52,-.4],[x,-.47,-.33]],t=>.026*(1-.5*t),12,5))),{color:IRON,mat:'CorrodedMetal',shape:'Block',shadow:false});out.push(diet(m,{e:.05,cw:.07},{worm:false,hooks:{e:.01}}))}
+  m.piece('hooks','Root',J([-3.2,-.66,3.6,4.3].map(x=>limb([[x,-.28,-.3],[x,-.3,-.42],[x,-.42,-.47],[x,-.52,-.4],[x,-.47,-.33]],t=>.026*(1-.5*t),12,5))),{color:IRON,mat:'CorrodedMetal',shape:'Block',shadow:false});out.push(diet(m,{e:.05,cw:.07},{worm:false,hooks:{e:.01}}))}
  return out};
