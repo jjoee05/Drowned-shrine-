@@ -3300,7 +3300,8 @@ return {
 ["wagon_body"]={height=6.7,pack="wagon",bones={{"Root",false,0,0,0}},pieces={
 {id="walls",bone="Root",pos={0.6814,5.8832,0},size={14.4965,6.3736,4.3525},shape="Block",color="#d8b991",mat="Wood",skin="beam"},
 {id="deck",bone="Root",pos={0.7057,3.0982,-0.7299},size={14.3996,1.0908,5.7084},shape="Block",color="#e4cba6",mat="Wood",skin="beam"},
-{id="frame",bone="Root",pos={3.5745,3.3753,-0.8238},size={20.651,6.8151,6.6489},shape="Block",color="#a58a6c",mat="Wood",skin="beam"},
+{id="frame",bone="Root",pos={0.439,3.3914,-0.8238},size={14.38,6.7828,6.6489},shape="Block",color="#a58a6c",mat="Wood",skin="beam"},
+{id="shafts",bone="Root",pos={10.3,1.1555,0},size={7.2,2.3752,2.6011},shape="Block",color="#a58a6c",mat="Wood",skin="beam"},
 {id="paint",bone="Root",pos={0.0001,4.8047,-0.9787},size={13.4009,4.2216,6.4874},shape="Block",color="#6fa493",mat="Wood",skin="board"},
 {id="iron",bone="Root",pos={0,4.269,-1.2052},size={9.2606,5.0381,5.4804},shape="Block",color="#2e2926",mat="CorrodedMetal",shadow=false}}},
 ["wagon_top"]={height=9.2,pack="wagon",bones={{"Root",false,0,0,0}},pieces={

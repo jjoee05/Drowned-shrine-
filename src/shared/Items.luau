@@ -116,7 +116,7 @@ end
 -- shop stages -----------------------------------------------------------------------------------------------
 Items.stages = {
 	{ id = 1, name = "Stool in the street", cost = 0, desc = "One stool, one knife, one bag of twigs.", unlocks = { "A light on the forest road" } },
-	{ id = 2, name = "Market cart", cost = 60, desc = "It has wheels. Two of them match.", unlocks = { "New faces in the queue", "The bridge at night" } },
+	{ id = 2, name = "The wagon in Lantern Lane", cost = 60, desc = "Four wheels, a roof, and a hatch that is also a counter.", unlocks = { "New faces in the queue", "The bridge at night" } },
 	{ id = 3, name = "Tiny shop", cost = 260, desc = "A door of our own. Mind the third floorboard.", unlocks = { "Neighbours", "Back-room workshop" } },
 	{ id = 4, name = "Proper wandshop", cost = 750, desc = "A window, a vault, and customers who wipe their feet.", unlocks = { "Vault", "Finer customers" } },
 	{ id = 5, name = "Two floors", cost = 1700, desc = "Stairs! Nobody on Lantern Lane has stairs.", unlocks = { "An assistant", "Fitting room" } },

@@ -1,10 +1,12 @@
 --!nocheck
 -- THE WAGON, PITCHED (step 3 of the ladder on the forest road, and the next rung in Lantern Lane). Owner: old PM chat. Model: art/models/shop_wagon.mjs.
---   require("./lib/wagon_pitch")(kit, Kit, T)     T = the ground under the wagon's middle, customers to -Z. Puts the wagon, its wheels, the goods on the counter, the shelves inside, lanterns, lights and signs.
-return function(kit, Kit, T)
+--   require("./lib/wagon_pitch")(kit, Kit, T, { shafts = false }?)     T = the ground under the wagon's middle, customers to -Z. Puts the wagon, its wheels, the goods on the counter, the shelves inside, lanterns, lights and signs.
+return function(kit, Kit, T, o)
+	o = o or {} -- o.shafts = false: no shafts (in town)
 	local V, CF, A, r, pick = Kit.V, Kit.CF, Kit.A, kit.r, kit.pick
-	kit:prop("wagon_body", T) kit:prop("wagon_top", T)
-	kit:solid(T * CF(0, 3.4, 0), V(13.2, 6.8, 4.4)) kit:solid(T * CF(0, 1.8, -2.85), V(9, 3.6, 1.5)) kit:solid(T * CF(10, 1, 0), V(7, 2, 2.8))
+	local body = kit:prop("wagon_body", T) kit:prop("wagon_top", T)
+	kit:solid(T * CF(0, 3.4, 0), V(13.2, 6.8, 4.4)) kit:solid(T * CF(0, 1.8, -2.85), V(9, 3.6, 1.5))
+	if o.shafts == false then for _, p in body:GetChildren() do if p.Name == "shafts" then p:Destroy() end end else kit:solid(T * CF(10, 1, 0), V(7, 2, 2.8)) end
 	for _, ex in { -1, 1 } do for _, ez in { -1, 1 } do
 		kit:prop(if ex * ez > 0 then "cart_wheel_a" else "cart_wheel_b", T * CF(ex * 4.3, 1.74, ez * 2.62) * A(0, 90 * ez, 0) * A(ex * 31 + ez * 12, 0, 0), nil, 1.45)
 	end end

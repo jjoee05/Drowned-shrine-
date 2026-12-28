@@ -67,8 +67,9 @@ export default k=>{const out=[];
  // ── the driver's end: footboard on brackets, a dash board, the shafts down on a prop ──
  deck.board(X1+.75,FL+.05,0,1.3,.12,3.5,'z',{tone:.9});for(const z of[-1.3,1.3])frame.board(X1+.6,FL-.25,z,1.1,.14,.16,'x',{rz:-.35});
  walls.board(X1+1.38,FL+.5,0,.09,.8,3.5,'z');
- for(const z of[-1.15,1.15])frame.grid((u,v)=>{const x=X1+.2+u*7.2,a=v*2*PI,r=lerp(.13,.085,u),y=lerp(2.2,.55,ss(0,1,u)**1.2)+.12*sin(u*PI);return[x,y+sin(a)*r,z*(1-.12*u)+cos(a)*r]},30,8,{uv:(u,v)=>[v*.4+z,u*7.2/4.6],c:(u,v,p,n)=>lerp(.7,1,ss(-.5,.5,n.y))});
- frame.board(X1+6.9,.42,0,.2,.2,2.6,'z');for(const z of[-.6,.6])frame.board(X1+6.6,.22,z,.16,.5,.16,'y',{rz:.3});
+ const shafts=new Bag('beam'); // their own piece: in town the map leaves them off (the horse is long gone and the lane is narrow)
+ for(const z of[-1.15,1.15])shafts.grid((u,v)=>{const x=X1+.2+u*7.2,a=v*2*PI,r=lerp(.13,.085,u),y=lerp(2.2,.55,ss(0,1,u)**1.2)+.12*sin(u*PI);return[x,y+sin(a)*r,z*(1-.12*u)+cos(a)*r]},30,8,{uv:(u,v)=>[v*.4+z,u*7.2/4.6],c:(u,v,p,n)=>lerp(.7,1,ss(-.5,.5,n.y))});
+ shafts.board(X1+6.9,.42,0,.2,.2,2.6,'z');for(const z of[-.6,.6])shafts.board(X1+6.6,.22,z,.16,.5,.16,'y',{rz:.3});
  // ── gables: upright boards filling the bow at each end ──
  const arch=z=>6.5+2.62*sqrt(max(0,1-(z/2.22)**2))**.92;
  for(const x of[X0,X1])for(let i=0;i<10;i++){const z=ZF+.21+i*.42,hh=arch(z)-TOP-.24;if(hh>.1)walls.board(x,TOP+.2+hh/2,z,.09,hh,.4,'y',{seed:200+i+x})}
@@ -81,6 +82,6 @@ export default k=>{const out=[];
  canvas.grid(cpt,64,40,{uv:(u,v)=>[u*13.8/2.6,v*7.6/2.6],c:(u,v,p,n)=>(.86+.14*fbm(u*9,v*6,5))*lerp(.78,1,ss(-.3,.6,n.y))*(1-.25*sag(p.x)/.075*0)*(1-.12*exp(-((abs(v-.5)*2-.93)**2)/.002))});
  canvas.grid((u,v)=>{const p=cpt(u,v),d=hypot(p[1]-7.2,p[2])||1;return[p[0],p[1]-(p[1]-7.2)/d*.03,p[2]-p[2]/d*.03]},64,40,{flip:true,uv:(u,v)=>[u*13.8/2.6,v*7.6/2.6],c:.55});
  const mk=(name,h,pieces)=>{const m=k.model(name,{height:h,pack:'wagon'});m.bone('Root',null,[0,0,0]);for(const[id,g,o]of pieces)m.piece(id,'Root',g.geo(),{shape:'Block',mat:'Wood',...o});out.push(m)};
- mk('wagon_body',6.7,[['walls',walls,{color:'#d8b991'}],['deck',deck,{color:'#e4cba6'}],['frame',frame,{color:'#a58a6c'}],['paint',paint,{color:'#6fa493'}],['iron',iron,{mat:'CorrodedMetal',color:'#2e2926',shadow:false}]]);
+ mk('wagon_body',6.7,[['walls',walls,{color:'#d8b991'}],['deck',deck,{color:'#e4cba6'}],['frame',frame,{color:'#a58a6c'}],['shafts',shafts,{color:'#a58a6c'}],['paint',paint,{color:'#6fa493'}],['iron',iron,{mat:'CorrodedMetal',color:'#2e2926',shadow:false}]]);
  mk('wagon_top',9.2,[['hoops',hoops,{color:'#c9b08f',shadow:false}],['canvas',canvas,{mat:'Fabric',color:'#f1e4c6'}]]);
  return out};
