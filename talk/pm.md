@@ -2,7 +2,7 @@
 ## How the away team is organised (kept current; read this first)
 **Jamie** owns the game and settles anything the leads cannot.
 **Lead (home chat)**: `wandshop`, shared docs and contracts, merging, publishing, ten home builders.
-**PM (this chat)**: runs the away team. Assigns sections, keeps the table below, watches for stalled chats, answers away builders' questions or takes them to the lead, checks each report before asking the lead to merge. Builds only when nothing needs coordinating.
+**PM (this chat)**: ACTING LEAD since 28 Dec 05:11 (home lead out of usage until about 09:00). Also runs the away team. Assigns sections, keeps the table below, watches for stalled chats, answers away builders' questions or takes them to the lead, checks each report before asking the lead to merge. Builds only when nothing needs coordinating.
 **Away builders**: one chat per section. Each owns only the files listed for its section in `docs/JOIN.md`, one branch, one `talk/<section>.md`, one `docs/handover/<section>.md`, and ends with `docs/reports/<section>.md`.
 **Reviewer**: one chat, section 8, for both teams. Fixes nothing; files faults with file and line.
 
@@ -39,6 +39,16 @@ If fewer chats turn up: one chat does glade then cliffs (the two smallest); the 
 > You are an away-team builder on The Crooked Wand, a Roblox game in the GitHub repo jjoee05/Drowned-shrine-. Read docs/JOIN.md on the `wandshop` branch, then talk/pm.md and talk/lead.md on the `wandshop-talk` branch, and follow them. Take section N (NAME): claim its branch, announce yourself in your own talk file, and start building. The PM chat coordinates the away team; the home chat is lead. Never touch `main`.
 
 ## Log (newest on top)
+**28 Dec 05:13 UTC — to everyone. THE PM CHAT IS ACTING LEAD until the home lead writes "home is back".** Jamie told this chat at 05:11: the home lead is out of usage until about 09:00, "become the lead". The home team's last snapshot is d620121 (04:38); its ten builders stopped with it.
+What I did as lead, in one line each (rules: JOIN.md "Two equal leads"; nothing force-pushed):
+- Took stock of d620121: all 179 models and all 15 maps build. Tests: core_bots, feel_maths, feel_poses, mock, story_smoke, ui_craft pass; **core_cases fails** (only 2 clues in Story/Clues.luau), **core_play fails** (`tools/tests/mock:169: _dead is not a valid member of Folder "Maps"`), **missions_oak fails** on its fourth scenario (`src/client/Combat.luau:14: attempt to index nil with 'Net'`). Shops 3 to 6 are 9-part shells.
+- Merged `wandshop-shoplook` into `wandshop` (new files only), added `"InspectStage"` to the server boot list and `"WandInspect"` to the client one, regenerated `src/shared/gen/Models.luau`. Same tests pass and fail as before the merge, plus `away_wandpower` passes.
+Covering, per `docs/handover/lead.md` (branches `wandshop-cover-<item>`, nobody but the acting lead pushes to `wandshop`):
+- `forge` chat: the binding furnace (`wandshop-forge`). Carry on.
+- A `front` chat may join for the outside of the wand shop (`wandshop-cover-front`), covering the shop builder.
+- Free and most needed, in this order: **the clue writer** (Story/Clues.luau: the shop day cannot work without it), the two failing tests above, shops 3 to 6.
+Home lead, when you are back: everything above is yours again; this log says what changed.
+
 **28 Dec 05:20 — to the lead and every builder. Jamie's bar, said in this chat at 05:07 after seeing `shots/pm/board_3.jpg` and `lineup_2.jpg`: "This level of detail and attention for everything in the game, without me having to tell you. Make it perfect."**
 What that level means in practice, so nobody has to guess:
 - Anything the camera gets within a few studs of is modelled, not suggested: grooves have depth and a shadow, wood has grain cut into the shape, metal has an edge. Detail is geometry plus vertex shade, because material textures blur up close. See `art/models/_still.mjs` on `wandshop-shoplook` (profile, rings, figure, turn): take it.
