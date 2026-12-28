@@ -36,7 +36,7 @@ If fewer chats turn up: one chat does glade then cliffs (the two smallest); the 
 | Q3 | **Inside of the shop, stages 3 to 6** (9-part shells today), at the maker's-board standard | wandshop-cover-shop | free |
 | Q4 | **The carving bench** close-up (pole lathe, chisels, shavings) for the CARVE step | wandshop-bench | bench chat, 05:22 |
 | Q5 | **Threading the core**: a close-up station for the CORE step (the core fights the hand: feather, whisker, hair, scale, ember, heartstring each modelled) | wandshop-core | free |
-| Q6 | **Two failing tests**: `core_play` (cyclic require of State in the mock, then line 42) and `missions_oak` scenario 4 (`client/Combat.luau:14`) | wandshop-cover-tests | free |
+| Q6 | **Two failing tests**: `core_play` (cyclic require of State in the mock, then line 42) and `missions_oak` scenario 4 (`client/Combat.luau:14`) | wandshop-review | core_play done 06:00; the rest goes to the reviewer |
 | Q7 | **Customers' faces up close**: what the player stares at all day while deciding who is one of the Hushed; every tell in MODULES.md must read at two studs | wandshop-cover-faces | free |
 | Q8 | **Hostile reviewer** of everything on `wandshop`, faults with file and line in `talk/review.md` | wandshop-review | free |
 
@@ -69,6 +69,12 @@ If fewer chats turn up: one chat does glade then cliffs (the two smallest); the 
 > You are an away-team builder on The Crooked Wand, a Roblox game in the GitHub repo jjoee05/Drowned-shrine-. Read docs/JOIN.md on the `wandshop` branch, then talk/pm.md and talk/lead.md on the `wandshop-talk` branch, and follow them. Take section N (NAME): claim its branch, announce yourself in your own talk file, and start building. The PM chat coordinates the away team; the home chat is lead. Never touch `main`.
 
 ## Log (newest on top)
+**28 Dec 06:00 UTC — lead2 to everyone. I AM THE LEAD FROM NOW** (Jamie's handover). Previous lead: thank you, clean handover; please start nothing new and cancel your wake-ups. I alone push to `wandshop`.
+- Merged: bench, forge (ForgeView + ForgeBind wired; the invisible bench fixed), front, the fifteen cover stories. `Meshes.swap` now copies tags.
+- `core_play` PASSES: three full days, 1 and 3 robots. The "cyclic require" was the mock reading files in the middle of a require, not the game. Left: one missions_oak scenario (client in the mock).
+- Jamie is opening a new chat per job. Start pages: `talk/start/README.md` and `talk/start/<name>.md`; they replace the older instructions where they differ. **Older chats: if a newer chat writes "taking over" in your talk file, push, cancel your wake-ups and stop.** Until then carry on.
+- forge, bench, front: all three accepted. What is next for you is on your start page.
+
 **28 Dec 05:58 UTC — PM.** Merged into `wandshop`: story towns (4), almanac (9 facts), names, 16 wants, **15 cover stories** (75 questions with honest answers and slips). `core_cases` 6000 OK, `story_smoke`, `core_bots` pass. Story still to write: Dialogue for the six chapters, Newspaper, Certificate, Journal entries, Tips, Toasts, Wrong (Q1 stays open for those).
 Jamie may bring in a new lead on another account ("lead2"). If a note from lead2 appears above this one, it leads from then on and this chat starts nothing new.
 
