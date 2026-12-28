@@ -744,7 +744,8 @@ function H.new(persona)
 			local l = LIST[i]
 			local n = l[1]
 			local w, z, target = l[3] * (stiff > 1 and i > 0 and stiff or 1), l[4], T[n]
-			if w * dt > 1.1 then w = 1.1 / dt end
+			local most = 1.5 * (math.sqrt(z * z + 1) - z) -- a spring stepped at a low frame rate must stay under this or it blows up (stable below 2 x)
+			if w * dt > most then w = most / dt end
 			local xi, vi = x[n], v[n]
 			if not xi then xi, vi = target, 0 end
 			vi += (w * w * (target - xi) - 2 * z * w * vi) * dt

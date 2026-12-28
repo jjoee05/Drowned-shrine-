@@ -544,6 +544,7 @@ return function(rig, s, t, dt)
 	for _, n in { "R", "L" } do
 		local sx, k = n == "R" and 1 or -1, n == "R" and "r" or "l"
 		local target = chest * V3((7.6 + q[k .. "x"]) * sx, 6 + q[k .. "y"], -1.2 + q[k .. "z"])
+		if name == "slam" then target = V3(target.X, max(target.Y, 2.6), target.Z) end -- fists stop at the ground, not under it
 		B.ik(rig, P, "Shoulder" .. n, "Elbow" .. n, "Hand" .. n, target, B.rotOf(chest) * V3(0.95 * sx, -0.45, 0.8))
 		B.setRot(rig, P, "Hand" .. n, B.rotOf(chest) * A(0, rad(q[k .. "w"] * sx), 0) * A(rad(q[k .. "p"]), 0, 0) * A(0, 0, rad(q[k .. "r"] * sx)))
 		local cu = q[k .. "c"]

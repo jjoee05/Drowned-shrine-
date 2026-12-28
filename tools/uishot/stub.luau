@@ -125,7 +125,7 @@ function Stub.new(opts)
 		if v == nil then v = i._i.defaults[k] end
 		return v
 	end
-	W.raw = raw
+	W.raw, W.methods, W.events = raw, methods, events
 	local function ev(i, name)
 		local s = i._e[name]
 		if not s then
@@ -141,6 +141,10 @@ function Stub.new(opts)
 		if string.byte(k) == 95 then return nil end
 		if k == "ClassName" then return i._c end
 		if methods[k] then return methods[k] end
+		if W.get and W.get[k] then
+			local v = W.get[k](i)
+			if v ~= nil then return v end
+		end
 		if readonly[k] then
 			if k == "ContentText" then return (string.gsub(raw(i, "Text") or "", "<[^>]->", "")) end
 			if dirty then layout() end
@@ -162,6 +166,7 @@ function Stub.new(opts)
 	local checked = {}
 	meta.__newindex = function(i, k, v)
 		if k == "Parent" then return methods.setParent(i, v) end
+		if W.set and W.set[k] and W.set[k](i, v) then return end
 		local p = i._i.props[k]
 		if not p then error(`{k} is not a valid property of {i._c}`, 2) end
 		if readonly[k] then error(k .. " is read only", 2) end
@@ -546,6 +551,13 @@ function Stub.new(opts)
 			local u = s / 2147483647
 			return if a then a + (b - a) * u else u
 		end
+		function r:NextUnitVector()
+			local z, a = r:NextNumber(-1, 1), r:NextNumber(0, 2 * math.pi)
+			local q = math.sqrt(1 - z * z)
+			return R.Vector3.new(q * math.cos(a), z, q * math.sin(a))
+		end
+		function r:Clone() return rnd.new(s) end
+		function r:Shuffle(t) for i = #t, 2, -1 do local j = r:NextInteger(1, i) t[i], t[j] = t[j], t[i] end end
 		function r:NextInteger(a, b) return a + math.floor(r:NextNumber() * (b - a + 1)) end
 		return r
 	end

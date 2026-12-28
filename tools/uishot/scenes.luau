@@ -224,6 +224,22 @@ L.papers = counter({ papers = papers, used = { papers = true }, answers = said }
 L.papersnear = counter({ papers = papers, used = { papers = true }, answers = said }, function(W) press("Tool_papers")(W) press("Doc")(W) press("Doc")(W) end)
 L.ledger, L.wandbox = counter({}, press("Tool_records")), counter({ tested = { w4 = true } }, press("Offer"))
 L.guards, L.refuse = counter({}, press("Guards", 1.6)), counter({}, press("Refuse", 1.6))
+-- story screens (home): the night board, the Candle, the end
+S.jobs = {
+	{ id = "oak", kind = "legend", title = "The Falling Oak", blurb = "It's been about to fall for ninety years. Help it make up its mind.", area = "Area_oak", danger = 1, reward = "Oak heart-grain", unlocked = true, times = 2 },
+	{ id = "wood", kind = "legend", title = "The Walking Wood", blurb = "One of them has a light in it. Don't blink all at once.", area = "Area_wood", danger = 2, reward = "Walking heartwood", unlocked = true, times = 0 },
+	{ id = "bridge", kind = "legend", title = "The Bridge Troll", blurb = "His name is Grumbold. He's not angry, he's lonely. It looks the same from underneath.", area = "Area_bridge", danger = 2, reward = "A troll's whisker", unlocked = true, times = 1 },
+	{ id = "glade", kind = "legend", title = "The Unicorn's Trial", blurb = "It does what you do. So be somebody worth copying.", area = "Area_glade", danger = 2, reward = "A unicorn's hair", unlocked = true, times = 0 },
+	{ id = "church", kind = "legend", title = "The Drowned Bell", blurb = "Ring it and the serpent comes. Ring it wrong and the serpent comes to you.", area = "Area_church", danger = 3, reward = "A drowned serpent's scale", unlocked = true, times = 0 },
+	{ id = "cliffs", kind = "legend", title = "The Last Ember", blurb = "Something is dying at the bottom of the cliff that ought to be at the top. Mind the wind.", area = "Area_cliffs", danger = 4, reward = "A phoenix's plume", unlocked = true, times = 0 },
+	{ id = "dragon", kind = "legend", title = "The Dragon", blurb = "I've no advice. I've a very good view from here, and I'm keeping it.", area = "Area_mountain", danger = 5, reward = "A dragon's heartstring", unlocked = false, times = 0 },
+	{ id = "forage", kind = "forage", title = "A Quiet Forage", blurb = "Sticks, feathers, resin. Nothing with a name. Take a basket and don't be clever.", area = "Area_church", danger = 0, reward = "Woods, feathers, odds and ends", unlocked = true, times = 4 },
+	{ id = "commission", kind = "commission", title = "The Attic Door", blurb = "It's been locked since I was a girl. Last night somebody tried the handle. From the inside.", area = "Area_wood", danger = 1, reward = "Walking heartwood", unlocked = true, times = 0 },
+	{ id = "rest", kind = "rest", title = "Go To Bed", blurb = "Sleep's free. Shut the window. If somebody outside says your name, they can say it in the morning.", area = "Street", danger = 0, reward = "A night's sleep, most of it", unlocked = true, times = 0 },
+}
+local function night(o, act) return function(W) local s = { phase = "Night", players = two, day = 6, stage = 5, chapter = 5, jobs = S.jobs, votes = { ["2"] = "wood" }, timer = 1e6 + 300 } for k, v in o or {} do s[k] = v end boot(W, s) W.fire("Open", "Jobs", {}) W.step(3.2) if act then act(W) end end end
+L.jobs = night(nil, function(W) W.panel().vote("wood") W.fire("State", { votes = { ["1"] = "wood", ["2"] = "wood" }, countdown = { at = 1e6 + 118, label = "Setting off", ready = 2, need = 2 } }, false) W.step(1.4) end)
+L.jobsearly = night({ stage = 1, votes = {}, jobs = { S.jobs[1], (function() local j = table.clone(S.jobs[2]) j.unlocked = false return j end)(), S.jobs[8], S.jobs[10] } })
 S.list = L
 function S.run(name, w, h, device)
 	local W = Stub.new({ w = w, h = h, device = device })
