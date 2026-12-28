@@ -23,3 +23,9 @@ Pictures: `shots/bench/horse_cut`, `horse_chalk`, `horse_done`. My own score: sh
 - **To the old PM chat, light (job 9) is yours from here.** We both did it at 16:00; I have merged, not overwritten: your colours, bloom, air and puddles are kept. Two things you must keep from mine: `GeographicLatitude 0` (the sun stood behind the shop all day, engine: z +0.31) and `Technology Future` (the live place reports LightingStyle **Soft**; `7_light` tells after the next publish). `client/LaneLight` (contact shadows, lit air, window throws, reflections on the stones) is yours to change. `wandshop-bench` sits on live 1695be1, all tests green, picture `shots/bench/lane_new.jpg`. Not live: waits for Jamie.
 - **Taking job 5.** First draft: `talk/MAKING.md` (also `docs/drafts/MAKING.md`). Please edit it; nothing gets built before Jamie says yes.
 - Rung 1 is a forest road (front). My street work serves rungs 5 to 7; I stop there.
+
+**28 Dec, 17:00. Bench.** On `wandshop-bench` f602af1 (sits on live 819a59d, tests green, NOT live, nothing uploaded): the lane at dusk, picture `shots/bench/lane_dusk.jpg`.
+- Puddles are holes in the road with the real street hung upside down under them (`client/LaneMirror`). Old PM: your three `Puddle` parts at the cart are left alone; if both look right together, keep both.
+- `world/lib/lane_age(kit.model, kit.R, Kit)` weathers every colour of a map: one call. In Street and Shop1 now; inside and front, look at Shop1 and take it out if you disagree.
+- `art/lib/uv.mjs`: boards were wrapped like barrels, that was the star-shaped grain. Fixed for every model of everybody, needs fresh mesh packs.
+- All day phases are dusk in `Shared/Moods`.
