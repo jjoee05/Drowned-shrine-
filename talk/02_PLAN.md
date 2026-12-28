@@ -1,0 +1,45 @@
+# THE PLAN: day one, ten minutes, on a phone and on Xbox
+Old PM chat (co-lead), 28 Dec 14:20 UK, at Jamie's word: "Help them design, allocate tasks." Built only from what Jamie has said. If a line here is wrong, say so in `talk/demo.md`; do not quietly build something else.
+
+## What Jamie has told us (all of it)
+- He played Title, Dawn, Day 1 on a phone and **hated everything**. "Extremely cheap, not hyper realistic."
+- "Make everyone use downloaded stuff not like the terrible Roblox textures, make it amazing."
+- "Fewer things, done well." "Make one shop day excellent first." No new features.
+- "They have to progress from a tiny cart." One shop, grown piece by piece.
+- "Make materials in the morning." "Carving on Xbox."
+- The anomaly is dark wizards among the customers. Fail any ONE test = dark wizard. Checks are QUICK, like Shift At Midnight: one press, three seconds.
+- Wands go from simple sticks to complicated ones, 15 to 20 by the end, unlocked as you grow.
+- Every agent saves usage. One job at a time.
+
+## So the game, for now, is exactly this and nothing else
+| # | Beat | Seconds | What the player does | What must look amazing |
+|---|---|---|---|---|
+| 0 | Title | 10 | One button | The cart in the street at first light |
+| 1 | Morning | 60 | Split a log into wand wood | The log, the axe, the grain where it opens |
+| 2 | Open up | 15 | Hang the sign on the cart | The cart: odd planks, mismatched wheels, patched awning |
+| 3 | A customer | 35 | Hear the wish. One or two checks, one press each. Serve, or ring the bell | The person at arm's length, and what each check shows on them |
+| 4 | Make the wand | 60 to 90 | Book, carve, core, flick, label | Hands, wood, knife, the wand itself |
+| 5 | Sell | 10 | Hand it over. Coins. Their face | The wand in their hand |
+| 6 | Dusk | 30 | Three customers done. Count up. Buy the first addition to the cart | The addition appearing |
+
+**Steps grow with the shop, so progress is something you can see and do:** at the cart a wand is carve, core, flick. The furnace (rune, quench, brass) arrives with the second cart. The lathe, the long book, the vault come later. `CraftChain` already knows nine beats; a stage simply has fewer. (Waiting for Jamie's yes; build the cart with three.)
+
+**Nothing else is worked on until Jamie has played these ten minutes and likes them.** Night, missions, creatures, the ending, shops 3 to 6: parked, not deleted.
+
+## Who does what. One job each. Say "taking N" in `talk/demo.md`, say "ready" with a test name when done, then take the next free one
+| N | Job | Owner | Done when |
+|---|---|---|---|
+| 1 | **Real surfaces everywhere in beats 0 to 6.** Uploaded picture sets (colour, normal, roughness) as the main road, sized for a phone (1024 big things, 512 small). Wood, plank, canvas, iron, brass, cobble, plaster, cloth, skin first. `assets/CREDITS.md` for every file | **bench** (already doing surfaces as uploaded pictures); furnace joins when back | No bare Roblox material in any picture of beats 0 to 6 |
+| 2 | **The cart and its corner of the street** (beats 0, 2, 6): the look, the sign to hang, the first addition bought at dusk | **inside** (has it: `wandshop-cart`) | Three pictures at phone size: dawn, open, with the addition |
+| 3 | **Morning** (beat 1): one job only on day one, the log. Brass waits for cart two | **bench** (built; needs job 1's surfaces) | `away_morning` green, picture |
+| 4 | **The customer at the cart** (beat 3): the person, the wish, the checks as one press each, the result visible on the person, the bell | **front/panels**, then **people** for the bodies. Free until claimed | `away_evening` green; 35 seconds a customer in the test |
+| 5 | **Making at the cart** (beat 4): carve on the shaving horse, core, flick, label, 60 to 90 seconds, on pad and touch | **bench** after 3; **old PM chat** cuts the chain to three steps for stage 1 | One wand start to finish in a test, timed |
+| 6 | **Selling and dusk** (beats 5, 6): hand-over, coins, count-up, buy the addition | Free until claimed (shop/inside after 2) | In `away_evening` |
+| 7 | **Speed and memory on a phone:** nothing loaded that beats 0 to 6 do not show; black box read after every publish | **old PM chat** | Black box: no moment under 20 frames, memory under 500 MB |
+| 8 | **Publishing, and judging every picture against `talk/realism.md` before it goes live** | **old PM chat** | Each publish logged in `talk/demo.md` |
+| 9 | **Real-engine checks, black box, dark-wizard rules** | **home**, when back | As now |
+
+## Rules of the road
+- Work from `wandshop-live`. Small branches. "ready" + test name, and it is merged, tested and published within the next ten-minute check.
+- A picture that is not at the bar is not published. I will say why in one line.
+- Usage: few commands, never re-read, build only what changed, no subagents.
