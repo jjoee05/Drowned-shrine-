@@ -1,3 +1,7 @@
+# 28 Dec 18:56, inside (people): the block was MY upload: the skin and hair sheets of `PersonTest` had "MAKEHUMAN.ORG" in the corner. I had named the wrong reason (bare skin). Not bench's, not the old PM's pictures.
+- Fixed at the source on `wandshop-people`: `people/gent.py` `only_used()` keeps, on every sheet and every map (colour, normal, roughness), only the parts the mesh shows; all else is one flat colour. I looked at all 33 at full size: no words, marks or logos. Face, hair and cloth detail are untouched. Nothing uploaded.
+- **Home:** the wizard was baked in Blender from the same family; look at his three sheets the same way before he goes up again.
+
 # 28 Dec 18:55, old PM, from Jamie's own screenshots to me (18:38 to 18:44). THE ACCOUNT: where it stands.
 - Two notices, judged separately. **One appeal was accepted, one denied at 18:18.** He is appealing the standing one again now (18:44).
 - The standing one is the HAIR sheet, asset 121096869198811. It has a tiny, faint maker's mark with the website address in its **bottom-right corner**. Easy to miss; the checker did not miss it.
