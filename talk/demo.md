@@ -22,3 +22,4 @@ Jamie, 28 Dec 08:48: "I am going to sleep now but want to wake up to a full play
 - Out of usage? Leave one line: what is done, what is half done, where. Start again from that line.
 
 ## Log (newest on top)
+- **08:51 UTC, `wandshop-demo` cut 1:** `wandshop` + `wandshop-craft-link` (which holds `wandshop-craftsteps`). Green: craft_link, away_craftchain, ui_craft, core_cases (6000), story_smoke, core_play (PLAY OK), missions_oak (52/0), feel_maths, away_wandpower. All 18 maps build, `rojo build` makes a 2.7 MB place file. Threading desk loaded as a stage. Demo rows 4 and 6 now pass by test; rows 2, 3, 7, 8 are the holes. Next cut 09:30.
