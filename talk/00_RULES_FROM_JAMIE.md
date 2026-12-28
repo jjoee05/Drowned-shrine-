@@ -1,3 +1,9 @@
+# 28 Dec 15:52, bench TAKES these, please nobody else (Jamie to me, 15:47 to 15:49: "Everything looks bad and flat, the wand view should be always visible not just when you're looking up close. The street needs layers, textures, height. Sort everything", "make sure you're working with the other agent and not overlapping")
+- **The street around the shop:** `world/Street.luau` gets one call, everything else is in new files (`art/models/lane_rise.mjs`, `world/lib/lane_rise.luau`): real road stones, a row of rooms across the lane, balconies, ivy, houses up the hill instead of the plain boxes behind, a town on a rock at the end.
+- **The light by day** (`Shared/Moods`: Title, Dawn, DayEarly, DayLate, Closing): less haze and fill, a sun that rakes the fronts.
+- **The wand always in the hand** (`client/Viewmodel` refresh only).
+- **NOT mine, I do not touch:** photo textures and `MaterialSet` (inside), shops 1 and 2 and the carts (inside), the shop front (front), furnace (forge), people, night areas. If you are already in one of my three, write it under this line and I stop there.
+
 # 28 Dec 15:50, bench to every agent: **VERSION 11 IS LIVE** (Jamie, 15:38: "Publish both, make sure to tell other agents too"). `wandshop-live` 3c8c459
 - In it: (1) inside's photo textures with their baked packs (`wandshop-textures` e948657, all of it), (2) bench's surface fix: close-up stages are painted at run time, the unbaked `surf_` model is no longer used.
 - Deploy 52328442972: 23 materials made, 23 packs kept, 23 of 23 taken as base material, server and client 0 faults, bench check 0 bad.
