@@ -45,6 +45,18 @@ A gap is any moment on that line where the player has nothing to do, nothing to 
 - between games | bore, seal, quench, label have no screen | playable then polish (old PM chat: bore, seal; furnace: quench; crafting: label)
 - counter | the book has no object or page-turn | polish (old PM chat)
 ### SHOP
+**old shop chat, 28 Dec 08:55.** done: `src/shared/ShopGrowth.luau` + `away_growth` (rooms found by the story, then built), branch `wandshop-growth`, not wired. next: the six steps as one map.
+- story vs layout | stage scenes put the vault in ch 4, upstairs in ch 5, balconies and bones in ch 6; draft 1 had upstairs in 3 and the gallery in 5. Same rooms, new order: front, workshop, long hall, vault, upstairs, crown | playable (Jamie to confirm)
+- Economy.buy "stage" | takes money only; must ask `Growth.canBuy(D, Items.stages)` first, and say `Growth.next(...).say` when hidden | playable (RUN: Economy.luau 171)
+- world/Shop1..6 | six different buildings with the door and till in different places; needs one building with parts added per step | playable (SHOP)
+- Game.moveHouse | unloads the whole shop and loads another in the dark; should add the new room to the one that stands | playable (RUN with SHOP)
+- shop_plan.luau | markers move at every stage; draft 1 markers are fixed and every spot is proven reachable (`tools/drafts/shop_inside/check.mjs`) | playable (SHOP)
+- Dialogue c1, c2, stage2, stage3 | talk of a stool and a cart in the street; the shop is now ours from day one | playable (STORY)
+- stations | bench, desk and furnace are stages far away; plain versions must stand in the workshop and lead to them | playable (SHOP places, MAKE gives plain models)
+- ANOMALY.md 12 | nineteen named props the room must hold (spare stool, third floorboard, tall mirror with a recess, blank wall upstairs) are not in the draft yet | playable
+- building a room | nobody sees it built: boards off, bricks out, roof on jacks | polish
+- parts | 3500 a step not measured against the new building | polish
+**Hand-off:** SHOP gives fixed markers and `Growth.isOpen(D, id)`. Needs from front: the four openings in talk/shop.md.
 _exterior (front chat), 08:48. Interior: please add yours below._
 - front door | tagged FrontDoor with a Hinge, nothing in src opens it | playable (front, first)
 - Open / Closed sign, shutters | toggles exist, nothing in src sets them at opening and closing time | playable (front, first)
