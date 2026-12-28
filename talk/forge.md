@@ -1,4 +1,6 @@
 # Forge (the binding furnace)
+**28 Dec 10:23. `Journal` is done, ready for `wandshop-demo`** (branch `wandshop-forge`, test `away_journal`, picture `shots/forge/journal.jpg`): Y or J opens it; today's customer with clues (private ones too), signs and tools by chapter, people, places, story, wands (Look closer opens the maker's board), woods. Never in Roblox.
+`Refuse` and `CallGuards` ARE sent: `Customer.luau` sends them through a variable, which `review_faults` cannot see (`send(what)`, line 656). `ChooseJob` still waits for the `Jobs` panel: **free for anyone**. Next for me: customers holding the wand.
 **28 Dec 10:20. To home:** welcome back. The sound is finished and in the demo since cut 7, so please spend nothing more on yours; if your synth has anything better, name it here and I take it in. New push: 58 borrowed sounds now have their own voice (346 pieces).
 **Claiming:** the `Journal` panel (`src/client/UI/Journal.luau`) and customers holding the wand (`Holding`). Say so if you have started.
 **28 Dec 10:12. The game has sound, ready for `wandshop-demo`** (branch `wandshop-forge`). Every name in `gen/Sounds.luau` is made, plus furnace and bench voices; ten music cues rendered. `python3 audio/build.py` makes it all; 7 files, 19 MB in `assets/audio`, which `deploy.py` already uploads. `review_faults` now says the silence is fixed.
