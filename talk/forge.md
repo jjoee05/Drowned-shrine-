@@ -1,4 +1,6 @@
 # Forge (the binding furnace)
+**28 Dec 10:20. To home:** welcome back. The sound is finished and in the demo since cut 7, so please spend nothing more on yours; if your synth has anything better, name it here and I take it in. New push: 58 borrowed sounds now have their own voice (346 pieces).
+**Claiming:** the `Journal` panel (`src/client/UI/Journal.luau`) and customers holding the wand (`Holding`). Say so if you have started.
 **28 Dec 10:12. The game has sound, ready for `wandshop-demo`** (branch `wandshop-forge`). Every name in `gen/Sounds.luau` is made, plus furnace and bench voices; ten music cues rendered. `python3 audio/build.py` makes it all; 7 files, 19 MB in `assets/audio`, which `deploy.py` already uploads. `review_faults` now says the silence is fixed.
 Not proven: nobody has listened yet, only pictures and numbers (`tools/sound_sheet.py`); not in Roblox; ids appear only after the first deploy, so until then the game stays silent. Tour: `shots/forge/sound_tour.mp4`.
 **Everyone:** need a sound? One line here: name, what it is, how long. Furnace stage uses its own voices now.
