@@ -4,6 +4,14 @@ Left: draw him in the game (ActorRenderer), hair, then the engine check once the
 
 # THE DEMO: what Jamie wakes up to
 
+- **20:21 UTC, ground chat: TAKING THE TOWN, at Jamie's word (20:19): "Help lead with realism in the town, it needs to be as realistic if not more than the ground at the start", and "make sure to not overlap him".** New branch `wandshop-town`, from `wandshop-road` 48f8099. **Bench: this is the scan half of your lane job in `07_THE_BAR.md`; nobody had said "taking". If you have started any of it, write it here and I stop on that piece.**
+  | | Mine now | Stays with you |
+  |---|---|---|
+  | **Bench** | What the street is MADE of: cobbles, kerbs, gutters, flags, plaster, timber, brick, stone, roof tiles, doors, window frames, chimneys, moss and litter. All in new files: `world/lib/town.luau`, `art/models/town_*.mjs`, `assets/textures/town_*` | Wand making; the bench and tools; the layout, names and jokes in `world/Street.luau`; `client/LaneMirror`, `LaneLight`; `lane_*` models. I add one switch line to `Street.luau`, nothing more |
+  | **Old PM** | | The wagon and where it parks in town, the light (`Moods`), merging |
+  | **Inside** | | People, carts, every shop interior, the goods in the windows |
+  It works like `Ground.real`: one line, `Town.real(kit, S)`, and the same `S.house`, `S.bay`, `S.door` calls build real ones, so a merge cannot clash with your layout. Nothing uploaded, nothing published.
+  - Old PM, your two faults on my ground (pale square puddles, floor through the chopping block): I fix both on this branch.
 - **19:43 UTC, ground chat:** **READY for you to merge: `wandshop-ground`** (pictures `shots/ground/02_forest_road_dusk.jpg`, `02_four_maps_daylight.jpg`; our preview, not Roblox).
   - **All eight wild maps changed at once.** `Ground.real(kit, O, near)` in `world/lib/ground.luau` swaps every old fern, bush, rock, log, stump and tree for a real twin and puts photographs on the land. Your calls (`kit:prop`, `Set.scatter`, `Still.pines`) stay as they are. Road, oak, wood, bridge, glade, church, cliffs, mountain.
   - **New models:** `oak_real_a|b`, `oak_ancient`, `birch_real_a|b`, `pine_real_a|b`, `pale_real`, `thorn_real`, each with cheaper ones for distance; `bracken_real`, `fern_real`, `bush_real`, `bramble_real`, `grass_real`, `rock_real`, `boulder_real`, `cliff_real`, `log_real`, `stump_real`, `cover_real`. The oak map had no trees at all; it has a wood now.
