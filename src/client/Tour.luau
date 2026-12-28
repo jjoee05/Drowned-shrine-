@@ -16,7 +16,7 @@ local function show(on)
 	open = on
 	if not list then return end
 	list.Visible = on
-	tab.Text = on and "<" or "LEVELS"
+	tab.Text = on and "<" or "L\nE\nV\nE\nL\nS" -- one letter a line: on a phone the word broke in two (Jamie's screenshot, 28 Dec 16:47)
 	if on and UIS.GamepadEnabled and UIS:GetLastInputType().Name:find("Gamepad") then GuiService.SelectedObject = first
 	elseif not on and GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(gui) then GuiService.SelectedObject = nil end
 end
@@ -40,10 +40,10 @@ local function build()
 	gui.Name, gui.ResetOnSpawn, gui.DisplayOrder = "Tour", false, 50
 	tab = Instance.new("TextButton")
 	tab.Name = "Tab"
-	tab.AnchorPoint, tab.Position, tab.Size = Vector2.new(0, 0.5), UDim2.new(0, 0, 0.5, 0), UDim2.fromOffset(34, 132)
+	tab.AnchorPoint, tab.Position, tab.Size = Vector2.new(0, 0.5), UDim2.new(0, 0, 0.5, 0), UDim2.fromOffset(34, 150)
 	tab.BackgroundColor3, tab.BackgroundTransparency = Color3.fromRGB(38, 28, 20), 0.15
-	tab.TextColor3, tab.Font, tab.TextSize, tab.Text = Color3.fromRGB(245, 230, 200), Enum.Font.GothamBold, 15, "LEVELS"
-	tab.Rotation, tab.TextWrapped = 0, true
+	tab.TextColor3, tab.Font, tab.TextSize, tab.Text = Color3.fromRGB(245, 230, 200), Enum.Font.GothamBold, 15, "L\nE\nV\nE\nL\nS"
+	tab.Rotation, tab.TextWrapped, tab.LineHeight = 0, false, 1.05
 	tab.Parent = gui
 	local n = #Items.stages
 	list = Instance.new("Frame")

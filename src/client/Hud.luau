@@ -586,7 +586,7 @@ local function makeTag(prompt)
 	local t = { prompt = prompt, k = 0, goal = 1, hold = 0, holding = false, tilt = Maths.spring(0, 1.5, 0.3), x = nil, y = nil }
 	local action, object = prompt.ActionText, prompt.ObjectText
 	local both = object ~= ""
-	local n = math.max((utf8.len(action) or #action) * 20, (utf8.len(object) or #object) * 15.5)
+	local n = math.max((utf8.len(action) or #action) * 25, (utf8.len(object) or #object) * 17) -- wider: on a phone "Make a wand" lost its last word (Jamie, 28 Dec 16:47)
 	local w, h = math.clamp(n + 128, 210, 560), if both then 104 else 80
 	t.w, t.h = w, h
 	t.frame = box(canvas, 0, 0, w, h, { anchor = { 0.5, 1 }, name = "Prompt", z = 2 })
