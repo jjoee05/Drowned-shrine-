@@ -1,7 +1,11 @@
 --!nocheck
 -- Boot order. Owner: lead.
 if not game:IsLoaded() then game.Loaded:Wait() end
-pcall(function() require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("MaterialSet")).apply(game:GetService("MaterialService"), { workspace }) end) -- real photographed surfaces for every material
+pcall(function() -- real photographed surfaces for every material
+	local Set = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("MaterialSet"))
+	Set.apply(game:GetService("MaterialService"), { workspace })
+	Set.guard(game:GetService("MaterialService"))
+end)
 local names = { "Faults", "ClientState", "Settings", "Audio", "ShopFront", "Atmosphere", "FX", "ActorRenderer", "Camera", "ShopBuild", "Controls", "Viewmodel", "WandInspect", "ForgeView", "Combat", "Hud", "UI", "MissionClient", "Story" }
 local mods = {}
 for _, n in names do
