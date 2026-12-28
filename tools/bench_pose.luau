@@ -8,6 +8,25 @@ return function(Kit)
 	local src = luau.load(fs.readFile("src/shared/BenchRig.luau"), { debugName = "BenchRig", environment = { CFrame = R.CFrame, Vector3 = R.Vector3, Color3 = R.Color3, Enum = R.Enum, Instance = R.Instance } })()
 	local Carve, Items = require("../src/client/UI/CarveSim"), require("../src/shared/Items")
 	local q = string.split(env.POSE or "oak,0.5", ",")
+	if q[1] == "split" then -- "split,3": the morning log after three good blows; "split,0" the axe hanging; "split,9" the lengths on the stump
+		local Sim = require("../src/shared/SplitSim")
+		local rs = luau.load(fs.readFile("src/shared/SplitRig.luau"), { debugName = "SplitRig", environment = { CFrame = R.CFrame, Vector3 = R.Vector3, Color3 = R.Color3, Enum = R.Enum, Instance = R.Instance } })()
+		local folder, n = R.Instance.new("Folder"), 3
+		folder.Parent = m
+		local rig = rs.bind(m, { folder = folder, step = tonumber(env.TIER), random = { NextNumber = function() n = (n * 48271) % 2147483647 return n / 2147483647 end } })
+		local s, late = Sim.new(4), 0
+		for _ = 1, 3000 do
+			if s.state == "aim" and #s.blows < tonumber(q[2]) and math.abs(s.aim - s.crack) < 0.012 then s:press() end
+			for _, e in s:step(1 / 60) do if e.kind == "blow" then rig:blow(e.q) elseif e.kind == "split" then s.n = e.n end end
+			rig:draw(s, 1 / 60, function(ps, cfs) for i, p in ps do p.CFrame = cfs[i] end end)
+			if s.done or #s.blows >= tonumber(q[2]) and (s.state == "stuck" or #s.blows == 0) then late += 1 end
+			if late > (if s.done then 60 elseif #s.blows == 0 then 40 else 8) then break end
+		end
+		local cf, fov = rig:camera(tonumber(env.ASPECT) or 16 / 9)
+		local t = cf.Position + cf.LookVector * 10
+		fs.writeFile("build/bench_pose.txt", string.format("%.3f %.3f,%.3f,%.3f %.3f,%.3f,%.3f", fov, cf.X, cf.Y, cf.Z, t.X, t.Y, t.Z))
+		return m
+	end
 	local id, stop, mode = q[1], tonumber(q[2]), q[3] or "good"
 	local folder = R.Instance.new("Folder")
 	folder.Parent = m

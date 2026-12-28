@@ -1,4 +1,11 @@
 # Handover: the carving bench — branch wandshop-bench (updated 28 Dec 06:00 UTC)
+## 28 Dec afternoon: the morning job (newest)
+- DONE: splitting a log at the stump. Workbench shows "Split a log" at Dawn (each player once a morning) and pays 1 to 3 ash. Rules `src/shared/SplitSim`, picture `src/shared/SplitRig` + `art/models/bench_split.mjs` + group Split in `world/Bench`, panel `src/client/UI/Split`, server `src/server/Morning`. One button (A/RT, click/Space, tap). Test `tools/tests/away_morning`, picture `LIGHT=dawn TIER=1 tools/bench_pose.sh out.jpg split,2`.
+- Lines changed in other owners' files: `server/init` (boot list), `shared/Net` (name "Morning"), `UI/init` (panel Split, Dawn only), `UI/Workbench` (the button in drawFoot).
+- NOT run in Roblox. Not tried on a real Xbox (robot controller only). No axe or splitting sound of its own yet.
+- NEXT: 1. surfaces in real Roblox: run-time EditableImage was refused by the experience's settings, so everything there is flat; if Jamie cannot switch it on, bake maps into the GLBs (Meshes.luau must then keep SurfaceAppearance). 2. furnace morning job (brass) at shop stage 2: one row in `Morning.jobs` + a panel round ForgeView. 3. Jamie's answer: carve to the chosen pattern's shape?
+- KNOWN: `home_boot` reports ForgeView "Forge map is not loaded" in the test; not from this job.
+
 ## Done
 - `world/Bench.luau`: the stage, 4x life size at (-7500, 60, 4000). Its header lists every upgrade group, marker, moving group, attribute and formula, and how each CarveSim value shows on the wood.
 - Upgrades that join on: Start (horse, stump, candle, knife, half a twig), Bench, Lathe (+ Tools), Rack, LampStand. Nothing is swapped away; the candle and the chisels move to their better place.

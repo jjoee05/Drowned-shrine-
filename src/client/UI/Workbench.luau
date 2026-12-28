@@ -314,7 +314,9 @@ return function(ui)
 		local n = crowd()
 		local short = shortage()
 		local waiting = p.sent ~= nil
-		local k = { tostring(n), tostring(short), tostring(waiting), tostring(mine and mine.id), tostring(mine and mine.j.lobby), tostring(open and open.id) }
+		local m = data.morning
+		local split = data.phase == "Dawn" and not (m and m.day == data.day and m.did[tostring(ui.me) .. "split"])
+		local k = { tostring(n), tostring(short), tostring(waiting), tostring(split), tostring(mine and mine.id), tostring(mine and mine.j.lobby), tostring(open and open.id) }
 		local crew = {}
 		if lobby then
 			for uid, r in lobby.j.roles or {} do table.insert(crew, { uid = uid, roles = r, lead = uid == lobby.j.maker }) end
@@ -347,18 +349,25 @@ return function(ui)
 			text(board, s[2], x + 78, 24, 134, 42, { font = F.head, size = 35, color = C.paperLight, v = "m", scaled = true, z = 5 })
 			text(board, if q then (if holder == ui.me then "you" else q.name) elseif lobby then "a free hand" else "anybody", x + 78, 64, 134, 36, { font = F.hand, size = 28, color = C.honey, v = "m", scaled = true, min = 23, z = 5 })
 		end
+		-- the morning job at the stump (server/Morning: one each, every morning). It takes the end of the board while it is there
+		local RW = if split then 590 else 890
+		local HW = (RW - 20) / 2
+		if split then
+			local b = Theme.brassButton(foot, 1520, 14, 280, 100, { text = "Split a log", size = 38, color = "green", name = "Split", on = function() ui.send("Morning", { job = "split" }) end })
+			if mine then Theme.enable(b, false) end
+		end
 		local go, first
 		if mine and mine.j.lobby then
-			go = Theme.brassButton(foot, 910, 14, 890, 100, { text = `{#crew} at the bench. Starting in a moment…`, size = 42, name = "Start" })
+			go = Theme.brassButton(foot, 910, 14, RW, 100, { text = `{#crew} at the bench. Starting in a moment…`, size = 42, name = "Start" })
 			Theme.enable(go, false)
 		elseif open then
-			go = Theme.brassButton(foot, 910, 14, 440, 100, { text = `Help {who(open.j.maker).name}`, color = "green", name = "Join", on = function() p.send({ join = open.id }) end })
-			first = Theme.brassButton(foot, 1370, 14, 430, 100, { text = "Make my own", name = "Start", on = function() p.start(false) end })
+			go = Theme.brassButton(foot, 910, 14, HW, 100, { text = `Help {who(open.j.maker).name}`, color = "green", name = "Join", on = function() p.send({ join = open.id }) end })
+			first = Theme.brassButton(foot, 930 + HW, 14, HW, 100, { text = "Make my own", name = "Start", on = function() p.start(false) end })
 		elseif n > 1 then
-			go = Theme.brassButton(foot, 910, 14, 440, 100, { text = "Ask for help", color = "green", name = "Together", on = function() p.start(true) end })
-			first = Theme.brassButton(foot, 1370, 14, 430, 100, { text = "Make it alone", name = "Start", on = function() p.start(false) end })
+			go = Theme.brassButton(foot, 910, 14, HW, 100, { text = "Ask for help", color = "green", name = "Together", on = function() p.start(true) end })
+			first = Theme.brassButton(foot, 930 + HW, 14, HW, 100, { text = "Make it alone", name = "Start", on = function() p.start(false) end })
 		else
-			first = Theme.brassButton(foot, 910, 14, 890, 100, { text = "Make this wand", size = 54, name = "Start", on = function() p.start(false) end })
+			first = Theme.brassButton(foot, 910, 14, RW, 100, { text = "Make this wand", size = 54, name = "Start", on = function() p.start(false) end })
 		end
 		if short or (mine and not mine.j.lobby) then
 			for _, b in { first or false, if go and go.Name == "Together" then go else false } do if b then
@@ -397,7 +406,7 @@ return function(ui)
 			p.show(at, false)
 			if name and Theme.device() == "gamepad" then GuiService.SelectedObject = grid:FindFirstChild(name) or p.first end
 		elseif patch.customer or patch.order then drawOut() end
-		if patch.materials or patch.crafting or patch.players or full then drawFoot() end
+		if patch.materials or patch.crafting or patch.players or patch.morning or patch.phase or full then drawFoot() end
 	end
 	-- the pattern book (UI/Book): opens at what the customer asked for; a page sets pattern, wood and core, and everything can still be changed here
 	function p.book()
