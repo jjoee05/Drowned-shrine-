@@ -1,0 +1,41 @@
+--!strict
+-- Real photographed surfaces for every Roblox material the game uses: which picture set (assets/textures/<set>_c|n|r|m.jpg, licences in assets/CREDITS.md) and how many studs one tile covers. Owner: inside.
+-- tools/materials.luau turns this into MaterialVariants in MaterialService when the game is built; Materials.apply (below) makes them the game's own base materials, so parts and meshes all change at once and new ones too.
+-- The colour pictures are light grey multipliers: a part keeps its own Color.
+local M = {}
+export type Row = { set: string, studs: number, organic: boolean? }
+M.list = {
+	Wood = { set = "wood", studs = 4 }, WoodPlanks = { set = "planks", studs = 6 },
+	Metal = { set = "metal", studs = 4, organic = true }, Foil = { set = "metal", studs = 3, organic = true }, CorrodedMetal = { set = "iron", studs = 4, organic = true },
+	Brick = { set = "brick", studs = 7 }, Slate = { set = "slate", studs = 6, organic = true }, Limestone = { set = "stone", studs = 7, organic = true }, Marble = { set = "stone", studs = 9, organic = true },
+	Rock = { set = "rock", studs = 9, organic = true }, Granite = { set = "rock", studs = 8, organic = true }, Basalt = { set = "basalt", studs = 9, organic = true }, Sandstone = { set = "sandstone", studs = 7, organic = true },
+	RoofShingles = { set = "shingles", studs = 7 }, Plaster = { set = "plaster", studs = 8, organic = true }, Concrete = { set = "concrete", studs = 7, organic = true },
+	Fabric = { set = "cloth", studs = 1.6 }, Leather = { set = "leather", studs = 2.4, organic = true }, Cobblestone = { set = "cobbles", studs = 9 },
+	Grass = { set = "grass", studs = 8, organic = true }, LeafyGrass = { set = "grass", studs = 6, organic = true }, Ground = { set = "ground", studs = 8, organic = true }, Mud = { set = "ground", studs = 7, organic = true },
+} :: { [string]: Row }
+function M.name(material: string): string return "CW_" .. material end
+-- every server and client: our variants become the base materials. If the engine will not have that, each part is given its variant by name instead. Returns how many took
+function M.apply(service: any, roots: { Instance }?): number
+	local n, refused = 0, false
+	for material in M.list do
+		local ok, e = pcall(function() return (Enum.Material :: any)[material] end)
+		if ok and service:FindFirstChild(M.name(material)) then
+			local done, err = pcall(function() service:SetBaseMaterialOverride(e, M.name(material)) end)
+			if done then n += 1 else
+				if not refused then warn("[Materials] " .. tostring(err)) end
+				refused = true
+			end
+		end
+	end
+	if refused then
+		local function dress(d: any)
+			if d:IsA("BasePart") and M.list[d.Material.Name] and d.MaterialVariant == "" then d.MaterialVariant = M.name(d.Material.Name) end
+		end
+		for _, r in roots or {} do
+			(r :: any).DescendantAdded:Connect(dress)
+			for _, d in r:GetDescendants() do dress(d) end
+		end
+	end
+	return n
+end
+return M

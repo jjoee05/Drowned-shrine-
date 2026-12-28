@@ -1,5 +1,6 @@
 --!nocheck
 -- Boot order. Owner: lead.
+pcall(function() require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("MaterialSet")).apply(game:GetService("MaterialService"), { workspace }) end) -- real photographed surfaces for every material
 local names = { "Faults", "State", "Meshes", "Maps", "InspectStage", "Save", "Players", "Economy", "Customers", "Crafting", "Morning", "Night", "Game" }
 local mods = {}
 for _, n in names do

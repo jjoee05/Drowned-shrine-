@@ -45,6 +45,7 @@ jobs:
         if: env.HAS_KEY == 'true'
         env: { ROBLOX_KEY: "${{ secrets.ROBLOX_KEY }}" }
         run: |
+          ../bin/lune run tools/materials
           ../bin/rojo build default.project.json -o build/game.rbxl
           python3 deploy/deploy.py publish
       - name: Remember ids
