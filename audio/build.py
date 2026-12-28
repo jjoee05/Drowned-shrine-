@@ -5,12 +5,12 @@ Makes assets/audio/*.ogg and src/shared/gen/Sounds.luau from audio/sfx.py (every
 The game plays pieces out of a few long files (at most 8, so that the upload is quick). Loudness is set here by kind, so the game's own numbers can stay near 1. Owner: furnace chat."""
 import os, sys, subprocess, zlib
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); sys.path.insert(0, 'audio')
-import numpy as np, sfx, dsp
+import numpy as np, sfx, sfx_own, dsp
 from dsp import SR, hp, shelf, fade
 from scipy.io import wavfile
 A = sys.argv; OUT = 'assets/audio'; TMP = 'build/audio'; os.makedirs(OUT, exist_ok=True); os.makedirs(TMP, exist_ok=True)
 # how loud (dB, loudest 60 ms, ear-weighted) and how far away it can be heard (studs): first match wins
-KIND = [(('ui_tick', 'ui_move'), -25, 40), (('ui_',), -20, 40), (('step_carpet', 'step_grass'), -27, 45), (('step_',), -24, 55), (('cat_purr', 'clock_tick', 'heartbeat'), -26, 30), (('teacup', 'quill', 'paper', 'match', 'drip', 'rat', 'ui'), -22, 45), (('v_hushed',), -21, 60), (('v_',), -18, 60), (('amb_hush', 'amb_shop'), -31, 90), (('amb_storm', 'amb_rain'), -25, 90), (('amb_', 'murmur'), -28, 90),
+KIND = [(('wight_purr', 'snore', 'creak_soft', 'charge', 'candle', 'chalk'), -23, 60), (('wight_die', 'wight_wake'), -14, 160), (('raid_bell', 'tree_', 'hushed_reveal', 'wand_explode', 'slam', 'cast_big'), -12, 260), (('hit_tick', 'dodged', 'ward_ready'), -20, 60), (('parry', 'hit_weak'), -14, 90), (('ui_tick', 'ui_move'), -25, 40), (('ui_',), -20, 40), (('step_carpet', 'step_grass'), -27, 45), (('step_',), -24, 55), (('cat_purr', 'clock_tick', 'heartbeat'), -26, 30), (('teacup', 'quill', 'paper', 'match', 'drip', 'rat', 'ui'), -22, 45), (('v_hushed',), -21, 60), (('v_',), -18, 60), (('amb_hush', 'amb_shop'), -31, 90), (('amb_storm', 'amb_rain'), -25, 90), (('amb_', 'murmur'), -28, 90),
         (('lathe_loop', 'core_loop', 'rune_loop', 'charge_loop', 'ember_loop'), -24, 60), (('dragon_roar', 'explode', 'tree_fall', 'thunder', 'dragon_step', 'troll_roar', 'serpent_roar', 'bell_tower'), -11, 260), (('dragon', 'troll', 'serpent', 'wight', 'phoenix', 'unicorn'), -14, 160), (('sting_',), -15, 200), (('forge_door_slam', 'forge_ptoo', 'forge_iron_ring'), -15, 70), (('forge_', 'bench_'), -19, 60), (('cast_', 'hit', 'ward', 'reveal'), -15, 120), (('coin', 'creak', 'carve', 'saw', 'flick', 'wood'), -19, 70), (('',), -16.5, 90)]
 def kind(n): return next((d, r) for ks, d, r in KIND if any(n.startswith(k) for k in ks))
 def ear(x): y = hp(shelf(np.asarray(x), 1500, 4.), 70, 1); b = int(.06 * SR); y = np.pad(y, (0, b)); c = np.cumsum(np.insert(y * y, 0, 0)); return 10 * np.log10(max((c[b:] - c[:-b]).max() / b, 1e-12))
