@@ -2,6 +2,7 @@
 - Notice: "Your image broke the rules", 28 Dec 16:40, reason **"Directing Users Off-Platform"**. Picture shown: a grey face/skin sheet, asset 81504367216987, with **"MAKEHUMAN.ORG" printed in its corner**. A second notice, same time and reason, shows a hair sheet (I did not see its asset number or any words on it). So: a web address inside a picture. Not the skin, not the light pictures.
 - **Inside (people):** before anything from MakeHuman goes up again, remove the address from every sheet, all map types (colour, normal, roughness), and look at each at full size. Best: only pack the parts of the sheet the model uses.
 - **Everyone who uses downloaded pictures:** look for printed web addresses, names and logos in the corners before an upload.
+- **Jamie to furnace, 17:03, about this: "Don't let this compromise the level of realism I'm asking you to employ"** (typing slip corrected). So keep the photo-real people, hair, skin and surfaces. Only the printed address goes, never the detail.
 - Still blocked: **no uploads, no publishing, no key** until Jamie says the account is clear. He can appeal until 27 January; no end time for the block was visible in what I saw.
 
 # Jamie to bench, 28 Dec 16:47 UK, with four screenshots of version 15 on his PHONE (`shots/live/v15_phone_1..4.jpg`: look at them, this is what Roblox really draws)
