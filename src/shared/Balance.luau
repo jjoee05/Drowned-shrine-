@@ -10,11 +10,11 @@ local function clamp(x, a, b) return math.max(a, math.min(b, x)) end
 -- clues = {min,max} for a Hushed customer · strength = {min,max} of those clues · private = share of clues only one player notices
 Balance.stage = {
 	{ customers = 4, budget = 17, guilty = 0.00, odd = 0.30, clues = { 3, 4 }, strength = { 2, 3 }, private = 0.3 },
-	{ customers = 5, budget = 38, guilty = 0.26, odd = 0.30, clues = { 3, 4 }, strength = { 2, 3 }, private = 0.4 },
-	{ customers = 5, budget = 86, guilty = 0.28, odd = 0.38, clues = { 3, 4 }, strength = { 1, 3 }, private = 0.5 },
-	{ customers = 6, budget = 165, guilty = 0.30, odd = 0.46, clues = { 2, 4 }, strength = { 1, 3 }, private = 0.55 },
-	{ customers = 7, budget = 330, guilty = 0.32, odd = 0.54, clues = { 2, 3 }, strength = { 1, 3 }, private = 0.6 },
-	{ customers = 8, budget = 640, guilty = 0.34, odd = 0.62, clues = { 2, 3 }, strength = { 1, 2 }, private = 0.65 },
+	{ customers = 5, budget = 38, guilty = 0.26, odd = 0.30, clues = { 3, 4 }, strength = { 2, 3 }, private = 0.45 },
+	{ customers = 5, budget = 86, guilty = 0.28, odd = 0.38, clues = { 2, 4 }, strength = { 1, 3 }, private = 0.6 },
+	{ customers = 6, budget = 165, guilty = 0.30, odd = 0.46, clues = { 2, 4 }, strength = { 1, 3 }, private = 0.7 },
+	{ customers = 7, budget = 330, guilty = 0.32, odd = 0.54, clues = { 2, 3 }, strength = { 1, 3 }, private = 0.8 },
+	{ customers = 8, budget = 640, guilty = 0.34, odd = 0.62, clues = { 2, 3 }, strength = { 1, 3 }, private = 0.9 },
 }
 Balance.jobs = { -- night jobs: chapter that opens them, repeat rewards live in the missions
 	order = { "oak", "wood", "bridge", "glade", "church", "cliffs", "dragon" },
@@ -35,7 +35,7 @@ Balance.forage = {
 }
 -- timings (seconds)
 Balance.time = {
-	patience = 210, -- an ignored customer walks off after this
+	patience = 290, -- an ignored customer walks off after this; long enough to make every check at shop 6 alone, read it, and still think
 	haggleBeat = 25, choice = 30, countdown = 20, allReady = 2, board = 240, lobby = 6,
 	craftSolo = 240, craftCoop = 150, craftMin = 1.6, -- per step
 	closingMax = 420, -- closing never lasts longer if at least somebody is ready
