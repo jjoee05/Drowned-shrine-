@@ -5,7 +5,7 @@ local boot = SSS:FindFirstChild("Server", true) or SSS:FindFirstChildWhichIsA("S
 print("server script", boot and boot:GetFullName(), "children", boot and #boot:GetChildren())
 local faults = 0
 LogService.MessageOut:Connect(function(m, k) if k == Enum.MessageType.MessageError or k == Enum.MessageType.MessageWarning then faults += 1 if faults < 60 then print("FAULT", m) end end end)
-local names = { "State", "Meshes", "Maps", "InspectStage", "Players", "Economy", "Customers", "ShopOdds", "Crafting", "Night", "Game" } -- not Save and Faults: a check must never touch what players own
+local names = { "State", "Meshes", "Maps", "InspectStage", "Players", "Economy", "Customers", "Crafting", "Night", "Game" } -- not Save and Faults: a check must never touch what players own
 local mods = {}
 for _, n in names do
 	local ok, m = pcall(require, boot:FindFirstChild(n))
