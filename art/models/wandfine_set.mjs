@@ -49,11 +49,39 @@ export default k=>{const out=[];
     [.05,.39],[.046,.42],[.05,.44],[.058,.455],[.043,.47],[.038,.5],[.037,.6],[.035,1.0],[.031,1.5],[.025,2.0],[.018,2.5],[.013,2.7],[.009,2.76],[.002,B]],
    cuts:[[A+.062,.06,.003],[.405,.1,.003],[.43,.1,.003],[2.55,.12,.004],[2.575,.12,.004]],
    warp:(y,q,pr)=>oct(y,q)*(1-.2*ss(.52,.62,y)*ss(2.45,2.3,y)*exp(-((Math.atan2(sin(q-1.2),cos(q-1.2))/.33)**2))),
-   metal:c=>{const g=[];for(const ph of[0,.11])g.push(wind(c,-.21,.3,13,.0055,ph*TAU,.5,5));g.push(band(c,-.222,.007),band(c,.312,.007),band(c,A+.133,.005));
+   metal:c=>{const g=[];for(const ph of[0,.13])g.push(wind(c,-.21,.3,19,.005,ph*TAU,.5,5));g.push(band(c,-.222,.007),band(c,.312,.007),band(c,A+.133,.005));
     // guard: an oval shell and two arms, one swept toward the point, one curling back over the knuckles
     g.push(c.at(put(deform(ball(.14,.012,.1,22,6),(x,y,z)=>[x,y+.02*(x/.14)**2-.012*abs(z/.1),z]),0,.365,0,0,.35,0),.365));
     g.push(c.at(limb([[.1,.365,.03],[.17,.37,.05],[.2,.42,.06],[.185,.47,.055],[.16,.475,.05]],t=>lerp(.016,.007,t)*(t>.93?1.5:1),20,7),.365));
     g.push(c.at(limb([[-.1,.365,-.03],[-.17,.355,-.05],[-.2,.29,-.06],[-.19,.22,-.05],[-.165,.2,-.045]],t=>lerp(.016,.007,t)*(t>.93?1.5:1),20,7),.365));
     g.push(c.at(put(flat(ball(.018,.012,.018,8,3)),0,A-.004,0),A),band(c,2.73,.004,.4));return g},
    core:c=>[seam(c,.56,2.42,1.2,.0048,0,60)]}))}
+ // c — it was a chair leg until Tuesday (fallen oak). The square block where the seat rails went, a mortise still in it and a peg; vase, reel and ring; a ball foot for a tip; one bent nail.
+ {const blk=(y)=>ss(A+.01,A+.03,y)*ss(-.1,-.125,y),sq=(y,q)=>lerp(1,min(1.27,poly(4,q,PI/4)/cos(PI/4)),blk(y));
+  out.push(fine(k,'wand_c_fine',{seed:3,wood:'#8a5a36',contrast:.45,oval:.012,groove:.02,fig:{f:15,px:.4,pz:.15,lean:.03,wob:1.9,seed:21},metalColor:'#5b5c62',coreColor:'#ffdf9a',seg:36,nh:104,ns:56,seg2:32,split:.78,bend:[.012,.02,.0],
+   prof:[[0,A-.02],[.09,A-.02],[.103,A-.005],[.105,A+.02],[.105,-.13],[.1,-.115],[.07,-.095],[.062,-.07],[.066,-.05],[.1,-.03],[.104,-.01],[.07,.01],[.064,.03],
+    [.08,.07],[.118,.16],[.128,.26],[.115,.36],[.085,.44],[.066,.5],[.06,.53],[.064,.55],[.094,.57],[.097,.59],[.066,.61],[.062,.63],[.084,.655],[.086,.675],[.066,.7],
+    [.07,.8],[.074,1.1],[.072,1.5],[.064,1.9],[.056,2.2],[.05,2.38],[.046,2.44],[.05,2.46],[.068,2.48],[.07,2.5],[.05,2.52],[.044,2.55],[.05,2.6],[.062,2.67],[.058,2.73],[.035,2.77],[.004,B]],
+   cuts:[[.2,.05,.003],[.23,.05,.003],[1.0,.06,.003],[1.03,.06,.003],[1.06,.06,.003],[2.0,.06,.003]],knots:[[1.36,.6,.06]],
+   warp:(y,q)=>sq(y,q)*(1+.004*sin(y*260)*ss(.7,.8,y)),
+   metal:c=>{const y=.92,q=2.2,R=c.r(y),p=[cos(q)*R,y,sin(q)*R],e=[cos(q)*(R+.07),y+.02,sin(q)*(R+.07)],h=[cos(q)*(R+.075)+.03,y+.055,sin(q)*(R+.075)];return[c.at(rod(p,e,.008,6),y),c.at(rod(e,h,.008,6,.011),y),c.at(put(flat(ball(.017,.006,.017,7,3)),h[0],h[1],h[2],.6,0,.5),y)]},
+   extra:(m,c)=>{const y=-.27,R=c.r(y)*1.0;m.piece('mortise','Root',c.up(J(c.at(put(sh(new T.BoxGeometry(.012,.13,.045),.5),R-.003,y,0),y))),{color:'#1c130d',mat:'SmoothPlastic',shape:'Block',shadow:false,ao:false});
+    m.piece('peg','Root',c.up(J(c.at(put(tone(new T.CylinderGeometry(.021,.021,.012,10),(x,yy,z)=>.75+.25*sin(hypot(x,z)*420)),0,-.2,R-.002,PI/2,0,0),y))),{color:'#c9a878',mat:'Wood',shape:'Cylinder',shadow:false,ao:false})}}))}
+ // j — the masterwork (ghostwood). Spiral flutes the whole length, a gold vine climbing them leaf by leaf, a star for a pommel, and light running in one flute from grip to tip.
+ {const TW=1.5,fl=(y,q)=>1-.085*ss(-.34,-.28,y)*ss(2.74,2.6,y)*(.5+.5*cos(6*(q-TW*y)))**1.5;
+  out.push(fine(k,'wand_j_fine',{seed:12,wood:'#7d2f22',contrast:.6,oval:.006,groove:.006,fig:{f:26,px:.3,pz:.1,lean:.02,wob:.7,seed:31},metalColor:C.gold,coreColor:'#ffe9a8',seg:36,nh:100,ns:64,seg2:36,split:.56,bend:[.008,.005,.004],
+   prof:[[0,A+.01],[.02,A+.01],[.034,A+.02],[.036,A+.045],[.05,A+.06],[.07,A+.068],[.072,A+.082],[.052,A+.092],[.05,A+.1],
+    [.058,-.26],[.07,-.15],[.079,-.02],[.08,.1],[.074,.22],[.064,.31],[.058,.34],[.056,.35],[.082,.362],[.086,.376],[.064,.39],[.06,.4],[.072,.41],[.074,.422],[.058,.435],[.052,.46],[.05,.5],
+    [.048,.6],[.046,1.0],[.041,1.5],[.034,2.0],[.026,2.45],[.02,2.66],[.016,2.74],[.004,B]],
+   cuts:[[A+.11,.08,.003],[.47,.1,.003],[2.7,.1,.004]],warp:fl,
+   metal:c=>{const g=[],vine=(t)=>{const y=lerp(-.3,2.5,t),q=t*4.2*TAU+1,R=c.rad(y,q);return[y,q,R]},N=150;
+    g.push(c.bowed(limb(Array.from({length:N},(_,i)=>{const[y,q,R]=vine(i/(N-1));return[cos(q)*(R+.004),y,sin(q)*(R+.004)]}),t=>lerp(.0075,.0035,t),N-1,5)));
+    for(let i=0;i<26;i++){const t=(i+.6)/27,[y,q,R]=vine(t),s=(i%2?1:-1),L=lerp(.075,.04,t),leaf=twoSided(surf((u,v)=>{const w=sin(cl(v*1.03)*PI)**.7*L*.36;return[(u-.5)*2*w,.012*sin(v*PI)+abs(u-.5)*.02*-1+.006,v*L]},4,6));
+     g.push(c.at(put(put(put(leaf,0,0,0,-.5,0,0),0,0,0,0,0,0),cos(q)*(R+.006),y,sin(q)*(R+.006),s*.9+PI/2*0,-q+PI/2,s*.7),y))}
+    for(let i=0;i<9;i++){const[y,q,R]=vine((i*3+2)/27);g.push(c.at(put(ball(.0075,.0075,.0075,6,4),cos(q+.2)*(R+.012),y+.012,sin(q+.2)*(R+.012)),y))}
+    // star pommel: fourteen points round a faceted heart
+    const cy=A-.05,dirs=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];for(const a of[-1,1])for(const b of[-1,1])for(const d of[-1,1])dirs.push([a,b,d]);
+    for(const d of dirs){const v=V(...d).normalize(),long=d[0]*d[1]*d[2]==0,h=long?.085:.055,co=new T.ConeGeometry(long?.024:.02,h,4);co.translate(0,h/2+.012,0);co.applyQuaternion(new T.Quaternion().setFromUnitVectors(V(0,1,0),v));g.push(c.at(put(flat(co),0,cy,0),A))}
+    g.push(c.at(put(flat(ball(.03,.03,.03,6,4)),0,cy,0),A),band(c,.355,.005),band(c,.445,.005),band(c,A+.096,.005),band(c,2.705,.004,.4));return g},
+   core:c=>[seam(c,-.24,2.62,TW*-.24,.005,TW*(2.62+.24),90),c.at(put(ball(.012,.012,.012,8,5),0,A-.05,.031),A)]}))}
  return out};
