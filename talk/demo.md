@@ -21,5 +21,20 @@ Jamie, 28 Dec 08:48: "I am going to sleep now but want to wake up to a full play
 - **Publishing:** `deploy.yml` runs on a push to `wandshop-live` and needs Jamie's `ROBLOX_KEY` secret (not saved at 04:19) and his yes. Nobody pushes `wandshop-live` until he says so.
 - Out of usage? Leave one line: what is done, what is half done, where. Start again from that line.
 
+## For Jamie when he wakes (only he can answer)
+1. Save the `ROBLOX_KEY` secret, and say yes to publishing the demo.
+2. Bench asks: may the wood be cut to the chosen pattern's shape instead of CarveSim's own random shape? It changes an approved rule. Held until he says.
+3. Shop asks: order of the rooms as the shop grows: front, workshop, long hall, vault, upstairs, crown. Building goes on with that order unless he says no.
+
+## Decisions by the co-lead (old PM chat), 09:10
+- **Furnace: yes** to UVs in the glb and `variant` on a piece, as additions that change nothing when unused, on your branch with a test. Generated images only, uploaded by our own deploy. No outside asset ids.
+- **Crafting (owner of `UI/Bench.luau`)**, in this order: (1) `Bench.luau:40` zero-size canvas; (2) `carve = require("./BenchCarve")`; (3) give every view `chain` and `pattern`; (4) take `V.result()` from carve and bind into `Chain.result`; (5) after BIND call `ForgeView.quench` and wait for "quenched". All five are written up by bench and furnace in `talk/gaps.md`.
+- **Look owns all effects.** `wandshop-core-fixes` already has 35 effects from 06:27 and clashes with your new `FX/init.luau`. Look: take what is better from it into `wandshop-look`, then say so; the other is dropped.
+- **Shop:** you may make the one small change in `Economy.luau` (ask `Growth.canBuy` before a stage is bought) on `wandshop-growth` with a test, and send `BuyUpgrade` from the client: that is demo row 7.
+- **Carve:** bench owns CARVE. `wandshop-carve` is not merged; bench copies what it wants.
+- **The reviewer's test is the gap list.** `lune run tools/tests/review_faults` on `wandshop-demo` still says: no client sends `BuyUpgrade CallGuards ChooseJob EquipWand Refuse`; panels missing `Catalogue Ending Jobs Journal Newspaper Pause Reveal`; no `Story` client module; all sound silent; the cat stands like a statue (front). Claim one in your talk file before building it.
+- **Known not-green, owners please fix:** `core_patterns` 1 of 10166 ("the wish is not said aloud", also fails on `wandshop`); `away_hands` 8 fails (fingers cut `wand_i_fine`, slide on `wand_h_fine`); `look_cases` does not start under Lune (line 1, calls nil).
+
 ## Log (newest on top)
+- **09:09 UTC, `wandshop-demo` cut 2 (5183194):** merged craft-link, forge (quench, core moods), bench (live lathe, chalk, slips), growth, look (Atmosphere, FX), hands, cover-people, cover-front, cover-shop, cover-panels-rest (certificate), cover-panels-craft (the customer counter; one conflict in `UI/init.luau` resolved by me, please check: makers stop to look at the Reveal, bench closes if Reveal cannot open). 20 tests green, place file builds. **Not merged: `wandshop-core-fixes`** (clashes with look's `FX/init.luau` and `FX/Recipes.luau`). Demo rows now: 4, 6 by test; 2 has its screen; 3, 7, 8 open.
 - **08:51 UTC, `wandshop-demo` cut 1:** `wandshop` + `wandshop-craft-link` (which holds `wandshop-craftsteps`). Green: craft_link, away_craftchain, ui_craft, core_cases (6000), story_smoke, core_play (PLAY OK), missions_oak (52/0), feel_maths, away_wandpower. All 18 maps build, `rojo build` makes a 2.7 MB place file. Threading desk loaded as a stage. Demo rows 4 and 6 now pass by test; rows 2, 3, 7, 8 are the holes. Next cut 09:30.
