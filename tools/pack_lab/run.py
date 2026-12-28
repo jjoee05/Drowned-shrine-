@@ -8,7 +8,7 @@ def ask(script):
     for i in range(60):
         time.sleep(4); r = soft("GET", "/cloud/v2/" + t["path"])
         if r and r.get("state") in ("COMPLETE", "FAILED", "CANCELLED"): break
-    print("ENGINE", r.get("state"), json.dumps(r.get("error") or r.get("output"))[:160]); return (r.get("output") or {}).get("results")
+    print("ENGINE", r.get("state"), json.dumps(r.get("error") or r.get("output"))[:700]); return (r.get("output") or {}).get("results")
 def fetch(id, to):
     r = soft("GET", f"/asset-delivery-api/v1/assetId/{id}")
     print("DELIVERY", id, json.dumps(r)[:400])
@@ -46,6 +46,28 @@ return "yes", buffer.tostring(game:GetService("EncodingService"):Base64Encode(b)
         else: print("NO PACK", n, q)
     return out
 T = {k: v["id"] for k, v in state["textures"].items()}
-S = json.load(open("tools/bench_look/images.json")) if os.path.exists("tools/bench_look/images.json") else {k: v["id"] for k, v in state["images"].items() if k.startswith("surf_")}
-packs = bake(sorted({k[:-2] for k in T}), T); packs.update(bake(sorted({k[:-2] for k in S}), S))
-print("PACKS", json.dumps(packs)); print("SURF", json.dumps(S))
+packs = json.load(open("tools/texture_packs.json"))
+if open("tools/pack_lab/go.txt").read().startswith("bake"):
+    packs = bake(sorted({k[:-2] for k in T}), T); print("PACKS", json.dumps(packs))
+else: # why does a player not get them? ask for the pictures and the packs one by one
+    for u in ("rbxassetid://%s", "https://assetdelivery.roblox.com/v1/asset/?id=%s"):
+        ids = [("pack_wood", packs["wood"]), ("pack_brick", packs["brick"]), ("first_pack", 108568671899152)] + [("img_" + k, T[k]) for k in ("wood_c", "wood_n", "wood_r", "brick_c")]
+        r = ask("""local out = {} local CP = game:GetService("ContentProvider")
+for _, q in game:GetService("HttpService"):JSONDecode([==[%s]==]) do
+	local st = "none" pcall(function() CP:PreloadAsync({ q[2] }, function(_, s) st = tostring(s) end) end)
+	table.insert(out, q[1] .. "=" .. st)
+end
+return table.concat(out, " ")""" % json.dumps([[n, u % i] for n, i in ids])); print("FETCH", r)
+    r = ask("""local MS, CP = game:GetService("MaterialService"), game:GetService("ContentProvider")
+local out = {}
+for _, n in { "CW_Wood", "CW_Brick" } do local st = "none" local v = MS:FindFirstChild(n)
+	pcall(function() CP:PreloadAsync({ v }, function(id, s) st ..= " " .. tostring(id) .. ":" .. tostring(s) end) end)
+	local b = game:GetService("SerializationService"):SerializeInstancesAsync({ v })
+	table.insert(out, n .. st) table.insert(out, buffer.tostring(game:GetService("EncodingService"):Base64Encode(b))) end
+return table.unpack(out)""")
+    if r:
+        print("VARIANT", r[0], r[2]); import base64; open("v.rbxm", "wb").write(base64.b64decode(r[1])); print(subprocess.run(["../bin/lune", "run", "tools/pack_lab/read", "v.rbxm"], capture_output=True, text=True).stdout)
+    r = ask("""local M = game:GetService("MarketplaceService") local out = {}
+for _, id in { %d, %d, %d } do local ok, i = pcall(function() return M:GetProductInfoAsync(id) end) table.insert(out, ok and (i.Name .. " type " .. tostring(i.AssetTypeId) .. " by " .. tostring(i.Creator and i.Creator.Id) .. " " .. tostring(i.IsPublicDomain)) or tostring(i)) end
+return game.CreatorId, table.concat(out, " | ")""" % (packs["wood"], packs["brick"], T["wood_c"])); print("INFO", r, "me", state["userId"])
+    for i in (packs["wood"], T["wood_c"]): print("ASSET", i, json.dumps(soft("GET", f"/assets/v1/assets/{i}?readMask=assetType,moderationResult,state,creationContext"))[:500])
