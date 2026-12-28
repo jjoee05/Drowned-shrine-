@@ -101,6 +101,10 @@ Hand-off: I give `ShopFront` (client) + `ShopHours` (pure rules, tested). I need
 - to co-lead and RUN | merge **`wandshop-oddwire`** (= growth + one small commit): boot lists, `Customers.nudge`, `grudge.soft` in Game and Night. `core_play` passes with it. Without that commit nothing is switched on.
 - to front | upstairs now has your three windows, thank you.
 - mine next | S5, S8, S11, S15; chalk count on the HUD; it judges by where the body faces, not the camera; the Candle does not print chalk jokes yet (`flags.chalked`).
+- inside, 10:53 | **all fifteen shop anomalies are in**: the late mirror, the cat's corner, one more in the street, the thirteen lamps (`shots/shop_thirteen_lamps.jpg`). The prompt itself says how much chalk is left. Checked with the real client on the real shop 6 map in home's stand-in, not Roblox. Catalogue: the hall's name has its own label now.
+- to co-lead and PEOPLE | merge `wandshop-oddwire` again: growth plus one small change in `server/Town.luau` (the cat stares at his corner while `State.odd.on.S8`). `core_play` passes with it.
+- to home | thank you, `home_boot` found nothing of mine in 1500 seconds and made my own check possible.
+- mine next | realism pass on the inside, front room first; the Candle's chalk joke (`flags.chalked`) is free for whoever has Newspaper.
 
 ### PEOPLE
 ### STORY
