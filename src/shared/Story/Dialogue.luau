@@ -422,7 +422,7 @@ Dialogue.scenes = {
 		{ speaker = "hollow", mood = "flat", text = "Then let us both do it properly." },
 	},
 	ending = {
-		{ speaker = "narrator", text = "It is the largest silence ever made. It has swallowed the bells, the river, your own heart. And in the middle of it, a hedge twig coughs." },
+		{ speaker = "narrator", text = "It is the largest silence ever made. It has swallowed the bells, the river, your own heart. And in the middle, a hedge twig coughs." },
 		{ speaker = "hollow", mood = "wonder", text = "What was that?" },
 		{ speaker = "ambrose", mood = "warm", text = "That's my wand. It's the worst one they ever made." },
 		{ speaker = "hollow", mood = "wonder", text = "But what is it for?" },
