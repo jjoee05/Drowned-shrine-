@@ -10,7 +10,7 @@
 --   Bellows  Pivot = the hinge. Pieces top, boss, trim_top: motion Angles(0, 0, Open * k), k 0 (full) to 0.8 (squeezed). Pieces pleat1..4: the same times (i - 0.5) / 4. The rest stay.
 --   Damper   motion Angles(0, 0, rad(a)); it is built at ROAR; add 60 degrees to reach SULK.
 --   Irons    one model per rune, Iron_<id>, each with Pivot (its ring) and Hook (CFrame where it hangs). Iron_spark starts in the fire. FirePose on the group = Pivot for any iron in the coals.
---            To heat an iron: head and neck pieces, Material Neon, Color from Cold to Hot (attributes on the group).
+--            To heat an iron: head piece Material Neon, Color from Cold to Hot (attributes on the group); neck piece Color to #c23a12.
 --   Coals    pieces glow0 (outer, deep red), glow1, glow2 (the heart), bed: breathe their Color out of step, all brighter when the bellows close.
 --   Tray     slides along its Pivot's look vector.
 return function(Kit)
@@ -47,7 +47,7 @@ return function(Kit)
 	local rack = at(3.1, 0, 0.35, 0, 13, 0)
 	kit:prop("forge_rack", rack, nil, S)
 	-- lying with its face in the coals, handle out over the dip that a hundred years of irons have worn in the sill
-	local fire = CF(p(0.04, 1.36, -0.62)) * A(-104, 0, 0) * CF(0, 1.62 * S, 0)
+	local fire = CF(p(0.04, 1.2, -0.52)) * A(-104, 0, 0) * A(0, 172, 0) * CF(0, 1.62 * S, 0)
 	kit:group("Irons", function(g)
 		kit:attr(g, "FirePose", fire)
 		kit:attr(g, "Cold", Kit.hex("#8b8078"))
@@ -61,8 +61,8 @@ return function(Kit)
 			if id == "spark" then
 				for _, d in iron:GetDescendants() do
 					if d.Name == "head" or d.Name == "neck" then
-						d.Material = Kit.Enum.Material.Neon
-						d.Color = Kit.hex(d.Name == "head" and "#ff9a3c" or "#7a1c06")
+						d.Material = Kit.Enum.Material[d.Name == "head" and "Neon" or "SmoothPlastic"]
+						d.Color = Kit.hex(d.Name == "head" and "#ff9a3c" or "#c23a12")
 					end
 				end
 			end
@@ -74,8 +74,8 @@ return function(Kit)
 	kit:prop("forge_tongs", at(-2.75, 0, -2.75, 0, 12, 0), nil, S)
 	kit:prop("forge_poker", CF(p(1.95, 0.02, -0.95)) * A(9, 0, 10), nil, S)
 	-- light
-	kit:group("Fire", function() kit:light(at(-0.15, 1.75, -2.3), { color = "#ff9d52", brightness = 1.5, range = 44, shadow = true }) end)
-	kit:group("Fill", function() kit:light(at(-3.2, 5.6, -5.2), { color = "#8fa8ff", brightness = 1.3, range = 60 }) end)
+	kit:group("Fire", function() kit:light(at(-0.35, 1.8, -2.9), { color = "#ff9d52", brightness = 2.3, range = 50, shadow = true }) end)
+	kit:group("Fill", function() kit:light(at(2.4, 5.2, -5.6), { color = "#a3b7ff", brightness = 4.5, range = 60 }) end)
 	-- where a camera stands
 	local function cam(name, from, to, fov) kit:attr(kit:marker(name, look(from, to)), "Fov", fov) end
 	cam("ForgeCam", p(0.35, 3.3, -11.2), p(-0.1, 1.95, 0), 34)

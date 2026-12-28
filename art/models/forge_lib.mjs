@@ -42,7 +42,7 @@ export const runes=()=>{const s=fs.readFileSync(path.resolve(import.meta.dirname
 export const IRON='#4a4848',BLUED='#4b5872',COPPER='#b0673c',SOOTY='#2c2826';
 // ---- diet: edge-collapse simplifier. Drops the vertices whose loss changes neither the shape nor the painted shade; flat plate backs melt away, dents and soot stay.
 // Vertices only ever slide onto a neighbour, corners keep their own normals (hard edges stay hard). e = allowed error in studs, cw = weight of shade.
-export function slim(g,{e=.004,cw=.05,min:lo=60}={}){g=g.index?g.toNonIndexed():g;const p=g.attributes.position,n=g.attributes.normal,c=g.attributes.color,N=p.count,ids=new Map(),X=[],Cc=[],cnt=[],vid=new Int32Array(N);
+export function slim(g,{e=.0062,cw=.055,min:lo=60}={}){g=g.index?g.toNonIndexed():g;const p=g.attributes.position,n=g.attributes.normal,c=g.attributes.color,N=p.count,ids=new Map(),X=[],Cc=[],cnt=[],vid=new Int32Array(N);
  for(let i=0;i<N;i++){const k=Math.round(p.getX(i)*8e3)+','+Math.round(p.getY(i)*8e3)+','+Math.round(p.getZ(i)*8e3);let q=ids.get(k);if(q===undefined){q=X.length;ids.set(k,q);X.push([p.getX(i),p.getY(i),p.getZ(i)]);Cc.push(0);cnt.push(0)}vid[i]=q;Cc[q]+=c.getX(i);cnt[q]++}
  const M=X.length;for(let i=0;i<M;i++)Cc[i]/=cnt[i];const F=[],VF=Array.from({length:M},()=>new Set()),Qd=Array.from({length:M},()=>new Float64Array(10));
  const cross=(a,b,d)=>{const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=d[0]-a[0],vy=d[1]-a[1],vz=d[2]-a[2];return[uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx]};
@@ -61,4 +61,4 @@ export function slim(g,{e=.004,cw=.05,min:lo=60}={}){g=g.index?g.toNonIndexed():
  const P=[],Nn=[],C2=[];for(const f of F)if(f.v)for(let j=0;j<3;j++){P.push(...X[f.v[j]]);const o=f.co[j];Nn.push(o[0],o[1],o[2]);C2.push(o[3],o[3],o[3])}
  const r=new T.BufferGeometry();r.setAttribute('position',new T.Float32BufferAttribute(P,3));r.setAttribute('normal',new T.Float32BufferAttribute(Nn,3));r.setAttribute('color',new T.Float32BufferAttribute(C2,3));return ok(r)}
 // slim every piece of a finished model; per = {pieceId:{e,cw}} where one needs more care or less
-export const diet=(m,o={},per={})=>{for(const p of m.pieces){const q=slim(p.geo,{...o,...per[p.id]});q.computeBoundingBox();const c=q.boundingBox.getCenter(V(0,0,0)),s=q.boundingBox.getSize(V(0,0,0));q.translate(-c.x,-c.y,-c.z);p.geo=q;p.pos=p.pos.map((v,i)=>v+c.toArray()[i]);p.size=s.toArray().map(v=>max(v,.02));p.tris=q.attributes.position.count/3}return m};
+export const diet=(m,o={},per={})=>{for(const p of m.pieces){if(per[p.id]===false)continue;const q=slim(p.geo,{...o,...per[p.id]});q.computeBoundingBox();const c=q.boundingBox.getCenter(V(0,0,0)),s=q.boundingBox.getSize(V(0,0,0));q.translate(-c.x,-c.y,-c.z);p.geo=q;p.pos=p.pos.map((v,i)=>v+c.toArray()[i]);p.size=s.toArray().map(v=>max(v,.02));p.tris=q.attributes.position.count/3}return m};
