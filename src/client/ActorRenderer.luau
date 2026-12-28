@@ -8,6 +8,7 @@ local RS = game:GetService("ReplicatedStorage")
 local Shared = RS:WaitForChild("Shared")
 local Rig = require(Shared.Rig)
 local StandIns = require("./StandIns")
+local ClientState = require("./ClientState")
 local ActorRenderer = {}
 local live = {} -- [Instance] = entry
 ActorRenderer.live = live
@@ -32,6 +33,27 @@ local function setTells(e, s)
 	e.s.tells = {}
 	for t in string.gmatch(s or "", "[^,]+") do e.s.tells[t] = true end
 end
+-- what they have in their hand (attribute Holding = model of a wand or prop). A wand from the shop keeps its own wood, core, metal and rune.
+local function carry(e)
+	local name = e.attrs:GetAttribute("Holding")
+	if e.held and e.held.name ~= name then
+		e.held:destroy()
+		e.held = nil
+	end
+	if type(name) ~= "string" or e.held or not e.rig.d.bones.GripR then return end
+	local look = { scale = 0.66 }
+	local c = ClientState.data.customer
+	local wand = c and c.wandId and ClientState.data.wands[c.wandId]
+	if wand then
+		local ok, colors, mark = pcall(function()
+			local core = wand.core ~= "none" and require(Shared.Items).materials[wand.core]
+			return if core then { core = core.color } else nil, require(Shared.ForgeMark).look(wand)
+		end)
+		if ok then look.colors, look.mark = colors, mark end
+	end
+	e.held = Rig.new(name, look, folder, meshes)
+	if e.held and look.mark then require(Shared.ForgeMark).dress(e.held, look.mark) end
+end
 local function add(inst, getRoot, attrs)
 	if live[inst] then return end
 	local part = attrs:GetAttribute("Model") or "apprentice" -- who they are; model = who is drawn
@@ -52,6 +74,8 @@ local function add(inst, getRoot, attrs)
 		rig:_rebuild()
 	end))
 	table.insert(e.conns, attrs:GetAttributeChangedSignal("Tells"):Connect(function() setTells(e, attrs:GetAttribute("Tells")) end))
+	table.insert(e.conns, attrs:GetAttributeChangedSignal("Holding"):Connect(function() carry(e) end))
+	carry(e)
 	live[inst] = e
 end
 local function remove(inst)
@@ -60,6 +84,7 @@ local function remove(inst)
 	live[inst] = nil
 	for _, c in e.conns do c:Disconnect() end
 	if e.anim and e.rig.mem.cleanup then pcall(e.rig.mem.cleanup) end
+	if e.held then e.held:destroy() end
 	e.rig:destroy()
 end
 function ActorRenderer.rigOf(inst) return live[inst] and live[inst].rig end
@@ -124,6 +149,8 @@ function ActorRenderer.start()
 				end
 			end
 			e.rig:apply(cf * (e.rig.mem.rootOffset or CFrame.identity))
+			local grip = e.held and e.rig:boneCF("GripR")
+			if grip then e.held:apply(grip) end
 		end
 	end)
 end
