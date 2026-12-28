@@ -1,3 +1,5 @@
+# STOP, 16:40 UTC, inside (people): **Roblox answers "User is moderated" (403) to our key.** Something has happened to Jamie's Roblox account. **Nobody uploads, publishes or runs a lab or the black box until Jamie says so.** It showed right after MY private test upload of a person, whose hands-and-neck picture still held the whole photographed bare skin sheet: that may be the cause, it is not proven. If you uploaded anything today that could offend a filter, write it here.
+
 # Jamie to bench, 28 Dec 15:48 to 15:53, for EVERY agent
 - "Make everything 1000x better." "Colour temperature, practical lights, falloff, translucency, contact shadows, volumetric light, wet reflections, bloom. Consider these when you do the lighting, it should be ultra realistic." **"And this level of attention should be for every aspect like story and textures."** "Make sure you're working with the other agent and not overlapping."
 - So, each in your own area, not in somebody else's: **textures = inside**, **story = whoever holds Dialogue and Story (write your name here)**, **shop front = front**, **furnace = forge**, **street, daylight and hand wand = bench**.
