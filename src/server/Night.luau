@@ -16,6 +16,7 @@ local Maps = require("./Maps")
 local Players = require("./Players")
 local Economy = require("./Economy")
 local Crafting = require("./Crafting")
+local Patterns = require("./Patterns")
 local Cast = require("./Cast")
 local Night = {}
 local D = State.data
@@ -32,11 +33,12 @@ local function mission(id: string): any
 	end
 	return r
 end
--- used while a mission module is missing: a bag of sensible sticks, so that the night is never for nothing
+function Night.has(id: string): boolean return mission(id) ~= nil end
+-- used while the forage module is missing: a bag of sensible sticks, so that the night is never for nothing. A legend without its module stays locked instead
 local function stub(id, area)
 	return { id = id, area = area, run = function(ctx)
 		ctx.setObjective("Pick up what you can find")
-		local open = 0
+		local open, found = 0, 0
 		for i = 1, 8 do
 			local part = Maps.markerPart("Forage" .. i, area)
 			if part then
@@ -54,11 +56,12 @@ local function stub(id, area)
 						end
 					end
 					open -= 1
+					found += 1
 				end)
 			end
 		end
 		while open > 0 and ctx.wait(0.5) do end
-		return { success = true, materials = {} }
+		return { success = found > 0, materials = {} }
 	end }
 end
 -- ── running one mission ────────────────────────────────────────────────────────────────────────────────────
@@ -287,7 +290,7 @@ function Night.jobs(): { any }
 	end
 	for _, id in Balance.jobs.order do
 		local ch = Balance.jobs.chapter[id]
-		if ch <= D.stage + 1 then add(id, "legend", Balance.jobs.area[id], ch <= D.stage) end
+		if ch <= D.stage + 1 then add(id, "legend", Balance.jobs.area[id], ch <= D.stage and Night.has(id)) end
 	end
 	add("forage", "forage", Balance.jobs.forageArea[math.min(#Balance.jobs.forageArea, D.stage)], true)
 	local o = D.order
@@ -388,6 +391,7 @@ function Night.raid(grudge, wanted: boolean?): boolean
 		Cast.toast("raid_lost", { coins = lost }, "They got into the vault: {coins} coins gone.", "bad", "skull")
 	end
 	Cast.flag("raids", (D.flags.raids or 0) + 1)
+	Cast.flag("raidNight", D.day)
 	return true
 end
 -- ── the whole night ────────────────────────────────────────────────────────────────────────────────────────
@@ -449,7 +453,8 @@ function Night.run()
 	goHome(def)
 	if r.wiped then Cast.toast("wiped", {}, "Tansy found you, rolled you home, and kept half of it for her trouble.", "bad", "skull") end
 	if #r.list > 0 then Cast.toast("haul", { list = table.concat(r.list, ", ") }, "Brought home: {list}", "good", "leaf") end
-	if id == "dragon" and r.success then Cast.flag("dragonDone", D.day) end
+	if id == "dragon" and module and r.success then Cast.flag("dragonDone", D.day) end
+	Patterns.check()
 	Save.write()
 end
 -- the last night: Hollow, inside the emporium. returns true when the players won
@@ -459,7 +464,7 @@ function Night.finale(): boolean
 	Players.autoEquip()
 	Cast.event("finale")
 	local module = mission("finale")
-	if not module then return true end
+	if not module then return false end
 	local r = Night.play({ id = "finale", module = module, area = Cast.shop(), title = Jobs.finale and Jobs.finale.title or "The Unmaking", minutes = Balance.jobs.minutes.finale, home = true })
 	goHome({ home = true })
 	return r.success
@@ -469,6 +474,7 @@ function Night.home(p: Player): (CFrame?, string?)
 	local live = Night.live
 	if not live then return nil end
 	live.players[p] = true
+	Players.autoEquip() -- somebody who has just come in gets a spare wand too
 	return live.arrive(p)
 end
 function Night.start()

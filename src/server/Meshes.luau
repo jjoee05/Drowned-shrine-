@@ -67,6 +67,7 @@ function Meshes.swap(root: Instance)
 				m.Transparency = old.Transparency
 				m.CastShadow = old.CastShadow
 				for k, v in old:GetAttributes() do m:SetAttribute(k, v) end
+				for _, tag in old:GetTags() do m:AddTag(tag) end
 				m.Parent = old.Parent
 				old:Destroy()
 				n += 1

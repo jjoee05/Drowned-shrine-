@@ -1,6 +1,6 @@
 --!nonstrict
 -- Everything a wand is, as pure maths. Owner: core. Used by the server (truth) and by the client (design preview).
--- design = {wood, core, rune, handle, length}; scores = {carve, core, bind, flick} each 0..1
+-- design = {wood, core, rune, pattern} (wands from before patterns: {wood, core, rune, handle, length}); scores = {carve, core, bind, flick} each 0..1
 local Items = require("./Items")
 local WandMath = {}
 local AFF = Items.affs
@@ -11,7 +11,9 @@ WandMath.weights = { carve = 0.27, core = 0.27, bind = 0.23, flick = 0.23 }
 function WandMath.preview(d)
 	local wood, core = Items.materials[d.wood], Items.materials[d.core or "none"]
 	local rune, handle = Items.rune[d.rune or "none"], Items.handle[d.handle or "bare"]
-	local len = clamp(tonumber(d.length) or 11, WandMath.minLength, WandMath.maxLength)
+	local pat = Items.pattern[d.pattern]
+	if pat then handle = { aff = pat.aff, temper = pat.temper, grade = pat.finish } end -- the shape brings its own grip and length
+	local len = clamp(if pat then pat.len else tonumber(d.length) or 11, WandMath.minLength, WandMath.maxLength)
 	local t = (len - 11.5) / 3.5
 	local a = {}
 	for _, k in AFF do a[k] = wood.aff[k] + core.aff[k] * 1.05 + rune.aff[k] + handle.aff[k] end
@@ -44,10 +46,12 @@ function WandMath.strongest(aff): (string, number)
 	return bk, bv
 end
 local serial = 0
--- {wood,core,rune,handle,length,scores,maker,coop=n crafters|bool,id?,roll=0..1?} → Wand
+-- {wood,core,rune,pattern | handle,length,scores,maker,coop=n crafters|bool,id?,roll=0..1?} → Wand
 function WandMath.make(o)
 	local p = WandMath.preview(o)
 	local wood, core, handle, rune = Items.materials[o.wood], Items.materials[o.core or "none"], Items.handle[o.handle or "bare"], Items.rune[o.rune or "none"]
+	local pat = Items.pattern[o.pattern]
+	if pat then handle = Items.handle[pat.grip] end
 	local skill = WandMath.skill(o.scores)
 	local hands = if type(o.coop) == "number" then o.coop elseif o.coop then 2 else 1
 	local bonus = if hands > 1 then (2 + 2 * hands) * clamp((skill - 0.35) / 0.4, 0, 1) else 0
@@ -59,7 +63,7 @@ function WandMath.make(o)
 	local word = words[math.floor(roll * #words) + 1] or words[1]
 	local short = string.match(wood.name, "%a+$") or wood.name
 	local wand = {
-		id = o.id or ("w" .. serial), name = `The {word} {string.upper(string.sub(short, 1, 1)) .. string.sub(short, 2)}`,
+		id = o.id or ("w" .. serial), name = `The {word} {if pat then pat.noun else string.upper(string.sub(short, 1, 1)) .. string.sub(short, 2)}`, pattern = pat and pat.id,
 		wood = wood.id, core = core.id, rune = rune.id, handle = handle.id, length = p.length,
 		grade = grade, tier = WandMath.tier(grade), temper = p.temper, aff = p.aff, value = 0, power = 0,
 		given = core.given == true, history = "", maker = o.maker or "?",

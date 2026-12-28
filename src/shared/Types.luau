@@ -2,7 +2,7 @@
 -- The replicated state and common records. Owner: lead.
 export type Affinity = { care: number, power: number, precision: number, luck: number, nature: number, mischief: number }
 export type Wand = {
-	id: string, name: string, wood: string, core: string, rune: string, handle: string, length: number,
+	id: string, name: string, wood: string, core: string, rune: string, handle: string, length: number, pattern: string?, -- nil = made before patterns existed
 	grade: number, tier: string, temper: number, aff: Affinity, value: number, power: number,
 	given: boolean, history: string, maker: string,
 }
@@ -10,7 +10,7 @@ export type CustomerView = { -- what every player may know
 	id: string, name: string, look: string, want: string, greeting: string, budget: number, story: boolean,
 	stage: string, -- "arriving" | "talking" | "testing" | "haggling" | "leaving"
 	questions: { { id: string, text: string, asked: boolean } },
-	tools: { string }, papers: { [string]: string }?, clues: { ClueView }, offer: number?, wandId: string?,
+	tools: { string }, papers: { [string]: string }?, clues: { ClueView }, offer: number?, wandId: string?, wish: string?,
 }
 export type ClueView = { id: string, channel: string, text: string, private: boolean, finder: string? } -- never says if it is a red herring
 export type PlayerInfo = { name: string, coat: number, ready: boolean, hp: number, maxHp: number, down: boolean, wandId: string?, where: string }

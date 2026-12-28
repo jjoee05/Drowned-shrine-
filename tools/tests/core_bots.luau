@@ -4,6 +4,7 @@
 -- Bots.missions(list?, winChance) → `modules` table of fake night missions for Mock.new
 local Items = require("../../src/shared/Items")
 local WandMath = require("../../src/shared/WandMath")
+local Balance = require("../../src/shared/Balance")
 local Wants = require("../../src/shared/Story/Wants")
 local Bots = {}
 local byText = {}
@@ -90,17 +91,27 @@ function Bots.add(w, team, name, o)
 	local function design(want)
 		local best, bestV = nil, -1
 		local mats, stage = b.state.materials or {}, b.state.stage or 1
+		local known = (b.state.flags or {}).patterns or {}
+		local wish = b.state.customer and b.state.customer.wish
+		local function affordable(needs)
+			for id, n in needs do if (mats[id] or 0) < n + (if id == "moonwater" then 1 else 0) then return false end end
+			return true
+		end
 		for _, wood in Items.woods do
 			if (mats[wood] or 0) > 0 then
 				for _, core in Items.cores do
 					if core == "none" or (mats[core] or 0) > 0 then
 						for _, r in Items.runes do
 							if r.stage <= stage and (not r.needs or (mats.moonwater or 0) > 0) and r.id ~= "crown" then
-								local d = { wood = wood, core = core, rune = r.id, handle = "bare", length = 11 }
-								local pv = WandMath.preview(d)
-								local m = if want then WandMath.match({ aff = pv.aff, temper = pv.temper }, want) else 0.5
-								local v = (0.25 + m) * math.exp(pv.maxGrade / 24)
-								if v > bestV then best, bestV = d, v end
+								for _, p in Items.patterns do
+									if known[p.id] and Items.holds(wood, p.id) and affordable(p.needs) then
+										local d = { wood = wood, core = core, rune = r.id, pattern = p.id }
+										local pv = WandMath.preview(d)
+										local m = if want then WandMath.match({ aff = pv.aff, temper = pv.temper }, want) else 0.5
+										local v = (0.25 + m) * math.exp(pv.maxGrade / 24) * (if p.id == wish then 1 + Balance.fan[p.row] else 1)
+										if v > bestV then best, bestV = d, v end
+									end
+								end
 							end
 						end
 					end
@@ -204,7 +215,8 @@ function Bots.add(w, team, name, o)
 				elseif stock() < 5 then craftOne(false) end
 			elseif s.phase == "Closing" then
 				task.wait(1.5)
-				if b.lead() and b.seen.Certificate and b.state.phase == "Closing" then
+				if b.lead() and b.seen.Certificate and b.state.phase == "Closing" and b.shopped ~= s.day then
+					b.shopped = s.day -- one trip an evening: it used to go again on every pass and never saved a coin
 					local nextS = Items.stages[s.stage + 1]
 					if nextS and s.coins >= nextS.cost then
 						send("BuyUpgrade", "stage")
