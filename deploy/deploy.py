@@ -79,7 +79,7 @@ def publish():
     r = call("POST", f"/universes/v1/{state['universeId']}/places/{state['placeId']}/versions?versionType=Published", open("build/game.rbxl", "rb").read(), {"Content-Type": "application/octet-stream"})
     state["version"] = r.get("versionNumber"); save(); print("published version", state["version"], f"https://www.roblox.com/games/{state['placeId']}")
 def test(only=None):
-    bad = 0
+    bad, refused = 0, []
     d = "deploy/engine_tests"
     for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
         if only and not any(o in f for o in only.split(",")): continue
@@ -91,7 +91,11 @@ def test(only=None):
         print("=====", f, r and r.get("state"), json.dumps((r or {}).get("error") or (r or {}).get("output"))[:3000])
         lg = soft("GET", "/cloud/v2/" + t["path"] + "/logs?maxPageSize=10000")
         for l in (lg or {}).get("luauExecutionSessionTaskLogs", []):
-            for m in l.get("messages", []): print("   |", m)
+            for m in l.get("messages", []):
+                print("   |", m)
+                if str(m).lstrip().startswith("FAIL"): refused.append(f"{f}: {str(m).strip()[:300]}")  # the script ran to its end, but the engine said no to something
         if not r or r.get("state") != "COMPLETE": bad += 1
-    if bad: print("::warning::", bad, "engine tests failed")
+    for r in refused: print(f"::error title=Roblox refused this::{r}")
+    if bad: print(f"::error::{bad} engine tests did not finish")
+    if bad or refused: sys.exit(1)  # the game is already published and its ids saved: this only turns the run red, so that nobody reads it as fine
 {"setup": setup, "assets": assets, "publish": publish, "test": test, "faults": lambda: test("5_people")}[sys.argv[1]]()
