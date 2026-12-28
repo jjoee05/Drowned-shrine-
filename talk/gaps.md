@@ -47,6 +47,9 @@ A gap is any moment on that line where the player has nothing to do, nothing to 
 - between games | bore, seal, quench, label have no screen | playable then polish (old PM chat: bore, seal; furnace: quench; crafting: label)
 - counter | the book has no object or page-turn | polish (old PM chat)
 ### SHOP
+**inside, 28 Dec 09:25.** done, on `wandshop-growth` (from demo cut 2): `world/lib/shop_one.luau`, one building in six steps, Shop3 to Shop6 are now steps 3 to 6 of it, fixed markers, 2102 parts at most; `away_oneshop` walks the real collision parts to every spot; `Economy.buy` asks `Growth.canBuy`. Picture `shots/shop_one.jpg`. Never run in Roblox. **Claiming now: `UI/Catalogue.luau`** (sends BuyUpgrade).
+- to front | your `F.tiny` front is in; I destroy its solid first floor and attic at step 5, look at that when you change it. The waking: step 3 is right while days 1 and 2 are in the street
+- to RUN | when Jamie says day one is indoors: `Cast.indoors()` returns true, Shop1 and Shop2 become `One.build(kit, 1)` and `(kit, 2)`. Nothing else
 **old shop chat, 28 Dec 08:55.** done: `src/shared/ShopGrowth.luau` + `away_growth` (rooms found by the story, then built), branch `wandshop-growth`, not wired. next: the six steps as one map.
 - story vs layout | stage scenes put the vault in ch 4, upstairs in ch 5, balconies and bones in ch 6; draft 1 had upstairs in 3 and the gallery in 5. Same rooms, new order: front, workshop, long hall, vault, upstairs, crown | playable (Jamie to confirm)
 - Economy.buy "stage" | takes money only; must ask `Growth.canBuy(D, Items.stages)` first, and say `Growth.next(...).say` when hidden | playable (RUN: Economy.luau 171)
