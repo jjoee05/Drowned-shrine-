@@ -234,11 +234,12 @@ function Rig:drawMark(out, show)
 			e.halo.Transparency = 1
 		end
 		if m.wet > s.u then
-			e.fill.Size = V3(0.0155 * S, 0.009 * S, e.burn.Size.Z - 0.008 * S)
+			e.fill.Size = V3(0.0185 * S, 0.011 * S, e.burn.Size.Z - 0.008 * S)
 			e.fill.CFrame = e.burn.CFrame * CF(0, 0.0012 * S, 0)
 			local T = clamp(m.T * 1.15 + m.bloom * 0.6 + 0.92 * m.pulse * (0.85 + 0.15 * sin(s.u * 9)), 0, 1)
 			local r, g, b2, gl = Heat.brass(T)
-			e.fill.Color = C3(r, g, b2)
+			local cold = clamp(1 - T * 4, 0, 1) -- polished by the pour: cold brass must shine out of dark wood
+			e.fill.Color = C3(r, g, b2):Lerp(C3(1, 0.77, 0.34), 0.7 * cold)
 			e.fill.Material = if gl > 0.3 then Enum.Material.Neon else Enum.Material.Foil
 			e.fill.Transparency = 0
 		else

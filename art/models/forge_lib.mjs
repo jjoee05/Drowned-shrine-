@@ -44,7 +44,7 @@ export const bands=(g,levels,f)=>{g=g.index?g.toNonIndexed():g;const p=g.attribu
 // square bar twisted like barley sugar: wob for limb()
 export const twist=(turns,t0=0,t1=1)=>(t,q)=>{const a=ss(t0,t1,t)*turns*TAU,b=(((q+a)%(PI/2))+PI/2)%(PI/2)-PI/4;return .8/max(.72,cos(b))};
 // runes straight from the game's own table, so an iron can never differ from the glyph a player traces
-export const runes=()=>{const s=fs.readFileSync(path.resolve(import.meta.dirname,'../../src/shared/Items.luau'),'utf8'),a=s.slice(s.indexOf('Items.runes'),s.indexOf('Items.handles'));return[...a.matchAll(/id = "(\w+)"[^\n]*?glyph = \{(.*?)\} \},?\s*\n/g)].map(m=>({id:m[1],pts:[...m[2].matchAll(/\{\s*([\d.]+),\s*([\d.]+)/g)].map(q=>[+q[1],+q[2]])}))};
+export const runes=()=>{const s=fs.readFileSync(path.resolve(import.meta.dirname,'../../src/shared/Items.luau'),'utf8'),a=s.slice(s.indexOf('Items.runes'),s.indexOf('Items.handles'));const r=[...a.matchAll(/id = "(\w+)"[^\n]*?glyph = \{((?:\s*\{[^{}]*\}\s*,?)+)\s*\}/g)].map(m=>({id:m[1],pts:[...m[2].matchAll(/\{\s*([\d.]+)\s*,\s*([\d.]+)/g)].map(q=>[+q[1],+q[2]])})),n=(a.match(/^\s*\{ id = "/gm)||[]).length;if(r.length!=n)throw new Error(`forge: read ${r.length} runes of ${n} from Items.luau`);return r};
 export const IRON='#4a4848',BLUED='#4b5872',COPPER='#b0673c',SOOTY='#2c2826';
 // ---- diet: edge-collapse simplifier. Drops the vertices whose loss changes neither the shape nor the painted shade; flat plate backs melt away, dents and soot stay.
 // Vertices only ever slide onto a neighbour, corners keep their own normals (hard edges stay hard). e = allowed error in studs, cw = weight of shade.

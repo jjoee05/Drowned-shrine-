@@ -65,6 +65,7 @@ local function makeRig(name, look)
 	look = table.clone(look or {})
 	look.scale = K
 	local rig = Rig.new(name, look, folder, meshes)
+	if look.mark then require(Shared:WaitForChild("ForgeMark")).dress(rig, look.mark) end -- the rune burnt at the furnace
 	quietParts(rig)
 	return rig
 end
@@ -148,7 +149,7 @@ function Viewmodel.holdWand(wand)
 	local core = Items.materials[wand.core]
 	local colors = {}
 	if core and wand.core ~= "none" then colors.core = core.color end
-	Viewmodel.hold(Items.wandModel(wand), { colors = colors })
+	Viewmodel.hold(Items.wandModel(wand), { colors = colors, mark = require(Shared:WaitForChild("ForgeMark")).look(wand) })
 end
 function Viewmodel.lantern(on)
 	lampOn = on == true

@@ -43,6 +43,8 @@ for _, r in Items.runes do
 		for _, p in model:GetChildren() do check((p.CFrame.Position - R.Vector3.new(10, 5, 3)).Magnitude < 0.25, r.id .. ": left behind") check(p.Anchored and not p.CanCollide and not p.CanQuery, "solid mark") end
 	end
 end
+local Models = require("../../src/shared/gen/Models")
+for _, r in Items.runes do check(r.id == "none" or Models["forge_iron_" .. r.id] ~= nil, r.id .. ": this rune has no branding iron. Run node art/build.mjs") end
 local a, b = Mark.strokes("wand_f", "spark", 1, 1), Mark.strokes("wand_f", "spark", 1, 0.3)
 local off = 0
 for i = 1, #a do off = math.max(off, (a[i].cf.Position - b[i].cf.Position).Magnitude) end

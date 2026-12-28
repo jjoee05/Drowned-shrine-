@@ -40,6 +40,7 @@ local function add(inst, getRoot, attrs)
 		warn("[Actor] unknown model " .. tostring(model))
 		return
 	end
+	if look and look.mark then require(Shared.ForgeMark).dress(rig, look.mark) end -- the rune burnt at the furnace
 	local e = { inst = inst, rig = rig, attrs = attrs, getRoot = getRoot, conns = {}, cf = nil, anim = animFor(model), states = states }
 	e.s = { anim = "idle", animT = 0, speed = 0, tells = {}, seed = attrs:GetAttribute("Seed") or 1, attr = function(n) return attrs:GetAttribute(n) end }
 	setTells(e, attrs:GetAttribute("Tells"))

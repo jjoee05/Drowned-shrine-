@@ -683,7 +683,7 @@ function Show:step(dt)
 		hot = { p = self:markWorld() * V3(0, 0.3 * S, 0.2 * S), k = (if self.splashed and not self.out1 then 0.12 else max(0.5, self.markT * 0.9)) + 0.3 * (self.pulse or 0) }
 	end
 	if self.act == "cool" or self.act == "done" then -- the furnace holds a light over its work, to be admired
-		hot = { p = st.rest * V3(0.75 * S, 0.8 * S, -0.1 * S), k = 0.34 + self.bloom * 1.1 + 0.25 * (self.pulse or 0) }
+		hot = { p = st.rest * V3(0.75 * S, 0.8 * S, -0.1 * S), k = 0.62 + self.bloom * 1.1 + 0.25 * (self.pulse or 0) }
 	end
 	if self.act == "arrive" or self.act == "stoke" or self.act == "swallow" then hot = nil end -- the coals outshine it
 	out.hot = hot

@@ -49,6 +49,7 @@ function Mark.dress(rig, look)
 	local strokes = Mark.strokes(rig.name, look.rune, S, look.neat)
 	if #strokes == 0 then return 0 end
 	local r, g, b = Heat.brass(0)
+	local gold = Color3.new(r, g, b):Lerp(Color3.new(1, 0.77, 0.34), 0.7)
 	local parts, offs, w = {}, {}, 0.026 * S
 	local function add(p, cf) table.insert(parts, p) table.insert(offs, cf) end
 	for i, s in strokes do
@@ -57,7 +58,7 @@ function Mark.dress(rig, look)
 		end
 		add(part(rig.model, "Burn", Color3.new(0.085, 0.045, 0.028), "SmoothPlastic", V3(w, 0.006 * S, s.len + w * 0.75)), s.cf)
 		if look.metal then
-			add(part(rig.model, "Inlay", Color3.new(r, g, b), "Foil", V3(0.0155 * S, 0.009 * S, s.len + w * 0.75 - 0.008 * S)), s.cf * CF(0, 0.0012 * S, 0))
+			add(part(rig.model, "Inlay", gold, "Foil", V3(0.0185 * S, 0.011 * S, s.len + w * 0.75 - 0.008 * S)), s.cf * CF(0, 0.0012 * S, 0))
 		end
 	end
 	local apply, cfs = rig.apply, table.create(#parts)
