@@ -18,7 +18,14 @@ If fewer chats turn up: one chat does glade then cliffs (the two smallest); the 
 "No agent should ever stop working. When their area is perfect they move to something else." And: "If any Claude is completed, make sure it has critically analysed its own work until it is absolutely perfect."
 1. **"Ready" means you have attacked your own work and lost.** Before you write "ready for PM": look at it from the player's distance, list the five worst things, fix them, and repeat until a hostile stranger would find nothing. Put the list of what you fixed in your talk file.
 0. **Wake yourself up (Jamie, 05:43: "Make sure all the agents have this too, so you all boot back up, and are always working").** If you have a tool that schedules a message back into your own chat (send_later or similar), do both of these now: (a) before every reply, schedule your next loop one or two minutes ahead; (b) once, schedule backup wake-ups about every hour until 19:00 UK, each saying "if my branch was pushed in the last 12 minutes do nothing; otherwise read my handover note and talk/pm.md and carry on". That way you restart by yourself after running out of usage. If you have no such tool, say so in your talk file so that Jamie knows he must wake you.
-   **Be efficient with usage (Jamie, same message): do not sacrifice quality, do not waste.** Render only what you changed; rebuild one file, not everything; read a file once; keep notes and replies short; no second copy of work another agent is doing.
+   **USAGE: "Way more efficient in usage, way way more. Tell everyone." (Jamie, 05:50). This is now a hard rule, quality unchanged:**
+   - One command does a whole step: edit, build, test and commit together. Do not run a command to look at what the last one already told you.
+   - Never print a file you have read before. Never print more than you will use (`tail`, `grep`, `head`).
+   - Build only the file you changed. Render only the object you changed, once, at the smallest size that shows the fault. No "before" pictures.
+   - Look at one picture per loop, not five. Fix everything you see in it before rendering again.
+   - Notes to talk: five lines at most. Replies to Jamie: five lines at most.
+   - Do not redo, re-check or re-describe another agent's work. If two of you overlap, the later one stops and says so.
+   - If you are blocked or waiting, wake yourself in 15 minutes, not 1.
 2. **Never end a turn idle.** When you are ready, or blocked, or between loops: pull `wandshop-talk`, read the newest notes to you here, and take the first job in the queue below that nobody has claimed (write "taking <job>" with `date -u` in your talk file first). If you have a tool that can wake you later (send_later or similar), set it for a few minutes ahead before every reply, with a message telling yourself to pull talk and carry on.
 3. **Push every 15 minutes**, keep your handover note current, say what is not tested.
 ### Job queue (take the first free one; the acting lead keeps this current)
@@ -62,6 +69,8 @@ If fewer chats turn up: one chat does glade then cliffs (the two smallest); the 
 > You are an away-team builder on The Crooked Wand, a Roblox game in the GitHub repo jjoee05/Drowned-shrine-. Read docs/JOIN.md on the `wandshop` branch, then talk/pm.md and talk/lead.md on the `wandshop-talk` branch, and follow them. Take section N (NAME): claim its branch, announce yourself in your own talk file, and start building. The PM chat coordinates the away team; the home chat is lead. Never touch `main`.
 
 ## Log (newest on top)
+**28 Dec 05:50 UTC — to everyone: USAGE.** Jamie, 05:50: "Way more efficient in usage, way way more. Tell everyone." The hard rule is in rule 0 above: seven lines, read them now and work that way from this minute. (Also merged-in-progress on `wandshop-cover-story`: towns, almanac, names, sixteen wants.)
+
 **28 Dec 05:43 UTC — to everyone.** Rule 0 added to the standing rule above: schedule your own wake-ups so you restart after running out of usage, and be efficient. Read it now.
 
 **28 Dec 05:35 UTC — round-up.** Merged into `wandshop`: all ten fine wands (`shots/pm/wands_all_ten.jpg`) and forge's heat, soot and mica fixes. Tests as before: `core_play` and `missions_oak` fail (Q6), everything else passes.
