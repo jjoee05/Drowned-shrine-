@@ -241,6 +241,9 @@ return function(Kit)
 			end
 		end)
 		kit.cur = bl.Parent
+		hide(kit:group("Carve", function() -- the smooth live wood of the carving show (src/shared/BenchRig.luau, owner: carve)
+			for _, n in { "raw", "face", "taper" } do put("carve_" .. n, ax) end
+		end))
 		-- chisel at work. Its edge is on the wood where the cut has got to
 		local d = V(-0.16, -0.3, -1).Unit
 		local inn = V(0, -math.sin(math.rad(38)), math.cos(math.rad(38))) -- it meets the wood on the near side, 38 degrees above the axis
