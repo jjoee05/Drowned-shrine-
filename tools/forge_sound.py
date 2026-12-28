@@ -82,6 +82,11 @@ for i,f in enumerate(F['frames']):
     for n,v,p in s:
         if n not in ALL:print('no sound',n);continue
         lay(pitch(norm(ALL[n]()),p*rg.uniform(.97,1.03)),i/fps,GAIN[n]*v,{'bellows':.35,'quench':-.6}.get(n,0))
+for t0,a in F.get('acts',[]): # the finished wand: the game's own fanfare, out of the finished sound files
+    if a=='label':
+        import re,subprocess;S=open(root+'/../../src/shared/gen/Sounds.luau').read()
+        for n,o,g in(('paper_1',0,.8),('reveal_good',.15,1.5),('wax_seal',.7,.9)):
+            m=re.search(r'\t'+n+r' = \{ file = "(\w+)", start = ([\d.]+), len = ([\d.]+)',S);y=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-ss',m[2],'-t',m[3],'-i',f'{root}/../../assets/audio/{m[1]}.ogg','-f','f32le','-ac','1','-ar',str(SR),'-'],stdout=subprocess.PIPE).stdout,np.float32).astype(float);lay(y,t0+o,g)
 # the fire itself follows the coals; a room of low air under everything
 c=np.interp(np.arange(N)/SR,np.arange(len(F['frames']))/fps,[f.get('coal',.4) for f in F['frames']]);d=N/SR
 fire=lp(nz(d),260)[:N]*.5*c**1.6+bp(nz(d),300,1100)[:N]*.10*c**2+crackle(d,16)[:N]*.5*np.clip(c,.3,1.2)
