@@ -55,7 +55,7 @@ local function try(n, f) local ok, e = pcall(f) table.insert(out, n .. ": " .. (
 local t = os.clock()
 local img = {} for k, id in { c = %d, n = %d, r = %d } do img[k] = try("image " .. k, function() return A:CreateEditableImageAsync(Content.fromUri("rbxassetid://" .. id)) end) end
 table.insert(out, "ms " .. math.round((os.clock() - t) * 1000) .. " size " .. tostring(img.c and img.c.Size))
-local v = Instance.new("MaterialVariant") v.Name = "Live" v.BaseMaterial = Enum.Material.Wood
+local v = game:GetService("MaterialService").CW_Wood:Clone()
 try("variant color object", function() (v :: any).ColorMapContent = Content.fromObject(img.c) end)
 try("variant color id", function() (v :: any).ColorMap = "rbxassetid://%d" end)
 try("variant studs", function() v.StudsPerTile = 4 end)
