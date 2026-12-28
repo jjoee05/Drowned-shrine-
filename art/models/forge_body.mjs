@@ -108,7 +108,7 @@ export default k=>{const out=[];const R=rng(411);
     onHood(block(1.0,.2,.02,[4,2,1],.007),0,.27,.03),[-1,1].flatMap(s=>[-1,1].map(q=>onHood(rivet(s*.455,q*.06,-.012,.016,6),0,.27,.03)))),iron),{color:C.old,mat:'Metal',shape:'Cylinder',refl:.1});
   m.piece("words","Root",ok(onHood(text('MIND YOUR SLEEVES',.078,{w:.17}),0,.27,.0425)),{color:'#1c1410',mat:'SmoothPlastic',shape:'Block',shadow:false,ao:false});
   m.piece('words2','Root',J(put(text('SULK',.05,{w:.18}),.21,DY-.215,-.262),put(text('ROAR',.05,{w:.18}),-.21,DY-.215,-.262)),{color:'#d8b98a',mat:'SmoothPlastic',shape:'Block',shadow:false,ao:false});
-  out.push(diet(bake(m,{res:120,k:.55,reach:7}),{},{bricks0:{e:.007,cw:.07},bricks1:{e:.007,cw:.07},bricks3:{e:.02},scars:false,spalls:false,rivets:{e:.0062},flue:{e:.01,cw:.07},hood:{e:.005,cw:.16},mortar:{e:.012,cw:.06},mortar_soot:{e:.012,cw:.06},bricks4:{e:.006,cw:.07},bricks5:{e:.007},bricks6:{e:.007},iron:{e:.0095,cw:.03},plates:{e:.008,cw:.03},seams:{e:.01},fluerings:{e:.013},collar:{e:.01},drum:{e:.011}}))}
+  out.push(L.facing(diet(bake(m,{res:120,k:.55,reach:7}),{},{bricks0:{e:.0085,cw:.1},bricks1:{e:.0095,cw:.1},bricks2:{e:.012,cw:.1},bricks3:{e:.02},scars:false,spalls:false,rivets:{e:.0085,cw:.2},flue:{e:.018,cw:.12},hood:{e:.005,cw:.16},mortar:{e:.012,cw:.06},mortar_soot:{e:.012,cw:.06},bricks4:{e:.006,cw:.07},bricks5:{e:.007},bricks6:{e:.007},iron:{e:.012,cw:.03},plates:{e:.008,cw:.03},seams:{e:.013},fluerings:{e:.022},collar:{e:.016},drum:{e:.017}})))}
  {// ---- the door. Hinge pin at the origin, the plate runs to -X; closed it stands flat against the frame
   const m=k.model('forge_door',{height:1.1,...S}).bone('Root',null,[0,0,0]);const cx=-.72,HW=.6,yc=YC-SILL;
   const hw=y=>y<yc?HW:Math.sqrt(max(0,HW*HW-(y-yc)**2)),xs=[-1,-.93,-.8,-.65,-.5,-.38,-.19,0,.19,.38,.5,.65,.8,.93,1],ys=[.005,.05,.1,.15,.23,.31,.39,yc,.55,.64,.74,.83,.92,.99,1.04,yc+HW-.001];
@@ -134,12 +134,12 @@ export default k=>{const out=[];const R=rng(411);
   m.piece('baffle','Root',tone(J(shift(ribbon([[.36,.09],[.36,.12]],.02,.02)),[[-.36,.1],[.36,.1],[-.33,.62],[.33,.62]].map(([x,y])=>rod([cx+x,y,.02],[cx+x,y,.1],.022,7)),[[-.36],[.36]].map(([x])=>put(block(.17,.72,.022,[2,6,1],.007,{fn:(a,b,c)=>[a,b,c+.008*sin(b*7+x)+.006*n2(a*20,b*12)]}),cx+x,.4,.095)),[[-.36,.1],[.36,.1],[-.36,.45],[.36,.45],[-.25,.72],[.25,.72]].map(([x,y])=>put(rivet(0,0,0,.03,6),cx+x,y,.104,0,PI,0)),put(block(.9,.24,.022,[8,2,1],.007,{fn:(a,b,c)=>[a*(1-.35*ss(-.1,.12,b)),b,c+.008*sin(a*7)+.006*n2(a*12,b*20)]}),cx,.72,.095)),(x,y,z)=>lerp(.45,1.05,n3(x*8,y*8,z*3,3))),{color:'#8a7466',mat:'CorrodedMetal',shape:'Block'});
   // mica: four sheets split by hand, none the same thickness. The fire is low behind them, so the light sits at the bottom and dies toward the middle; every edge is smoked brown
   // each sheet is a smoked base with two smaller pools of light laid on it, on both faces, edges wandering like a tide mark
-  const mic=[[],[],[],[]];for(const a of[-1,1])for(const b of[0,1]){const sd=a+3+b*7,X0=cx+a*.112,Yc=.232+b*.158,tw=R.r(-.06,.06),tz=(x,y)=>-.012+tw*(x-X0)+.05*tw*(y-Yc);
+  const mic=[[],[],[],[]];const M0=1;for(const a of[-1,1])for(const b of[0,1]){const sd=a+3+b*7,X0=cx+a*.112,Yc=.232+b*.158,tw=R.r(-.06,.06),tz=(x,y)=>-.012+tw*(x-X0)+.05*tw*(y-Yc);
    const sheet=ok(surf((u,v)=>{const x=X0+(u-.5)*.204,y=Yc+(v-.5)*.15;return[x,y,tz(x,y)+.004*n2(x*26+sd,y*26)]},9,7).toNonIndexed());
    // smoked brown at the lead, clear amber in the middle, brightest low down where the coals are. The fade is in the vertex shade; three nested sheets carry it if an engine ignores shade on glowing parts
    const lit=(x,y)=>{const e=min(ss(.106,.045,abs(x-X0)),ss(.079,.024,abs(y-Yc)));return cl(.16+.84*e*(1-.62*ss(.2,.47,y))*(.86+.28*(fbm(x*7+sd,y*26,3)-.5)),0,1)};
    // each sheet lies on the one below, on both faces, so that one may fade without leaving a hole
-   [-1,.34,.56,.8].forEach((lv,k)=>{const q=k?L.bands(sheet,[lv],lit)[1]:sheet.clone();if(!q)return;tone(q,(x,y)=>lerp(.5,1.1,cl((lit(x,y)-max(0,lv))/.3,0,1)));if(!k)mic[0].push(twoSided(q));else for(const d of[1,-1]){const e=q.clone().translate(0,0,-.0016*k*d);mic[k].push(d>0?twoSided(e):twoSided(e))}})}
+   [-1,.34,.56,.8].forEach((lv,k)=>{const q=k?L.bands(sheet,[lv],lit)[1]:sheet.clone();if(!q)return;tone(q,(x,y)=>lerp(.5,1.1,cl((lit(x,y)-max(0,lv))/.3,0,1)));if(!k)mic[0].push(twoSided(q));else mic[k].push(ok(L.merge([q.clone().translate(0,0,(M0?1:-1)*.0016*k),L.flip(q.clone()).translate(0,0,(M0?-1:1)*.0016*k)])))})}
   mic.forEach((g,i)=>m.piece(['mica_smoke','mica','micaglow','micahot'][i],'Root',ok(L.merge(g)),{color:['#7a3a14','#a4480f','#bd560f','#d8701c'][i],mat:i?'Neon':'SmoothPlastic',shape:'Block',trans:0,refl:i<1?.1:0,shadow:false,ao:false}));
   {const at=L.probe(ok(surf((u,v)=>[cx+(u-.5)*.43,lerp(.155,.468,v),-.026],2,2).toNonIndexed()),'z'),q=L.scars(at,'z',.002);for(let i=0;i<9;i++)q.crack(cx+R.r(-.19,.19),R.r(.18,.42),R.r(0,TAU),R.r(.05,.13),R.r(.0012,.0026),i+300,6);m.piece('micacracks','Root',q.geo(),{color:'#2a140a',mat:'SmoothPlastic',shape:'Block',shadow:false,ao:false})}
   // latch: a lift bar on a pivot, with a coiled-wire handle that stays cool
@@ -174,7 +174,9 @@ export default k=>{const out=[];const R=rng(411);
   m.piece('floor','Root',ok(L.fix(block(1.04,.03,.4,[4,1,2],.008))).translate(0,0,-.84),{color:'#3a322d',mat:'Sand',shape:'Block',shadow:false});
   m.piece('crust','Root',ok(L.merge(crust)),{color:'#a0958b',mat:'Slate',shape:'Ball',ao:false,shadow:false});m.piece('dead','Root',J(small),{color:'#8f857c',mat:'Slate',shape:'Ball',ao:false,shadow:false});
   glow.forEach((g,j)=>m.piece('glow'+j,'Root',ok(L.merge(g)),{color:['#8f4a34','#e0602c','#f07a24','#ffbf5a'][j],mat:j>1?'Neon':'Slate',shape:'Ball',shadow:false,ao:false}));
-  out.push(diet(m,{e:.006,cw:.05}));
+  // what lies under the bed of fire is never seen
+  for(const p of m.pieces)if(/crust|glow/.test(p.id)){const f=L.bands(p.geo.index?p.geo.toNonIndexed():p.geo.clone(),[-.02],(x,y,z)=>{const X=x+p.pos[0],Y=y+p.pos[1],Z=z+p.pos[2];return Y-h(X,Z)});if(f[1]){p.geo=f[1];p.tris=f[1].attributes.position.count/3}}
+  out.push(L.facing(diet(m,{e:.008,cw:.06},{glow0:{e:.012,cw:.1},crust:{e:.011,cw:.07}}),[0,.93,0,0]));
   // the same heap for when surfaces carry their own fire (tools/forge_pbr.py, set "ember"): whole lumps sorted by heat, the glow shows through the splits in the surface
   const m2=k.model('forge_embers',{height:.6,...S}).bone('Root',null,[0,0,0]);emb.forEach((g,j)=>m2.piece('e'+j,'Root',ok(L.merge(g)),{color:['#5a5552','#9a3a1a','#e85a18','#ffa040'][j],mat:'Slate',shape:'Ball',shadow:false,ao:false}));out.push(diet(m2,{e:.008}))}
  return out};

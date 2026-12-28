@@ -21,7 +21,7 @@ export default k=>{const out=[];const R=rng(977);
   const bits=[];for(let j=0;j<44;j++){const a=R.r(0,TAU),q=R.r(.2,1)**1.5*2.2,x=cos(a)*q*1.1+.2,z=-1.75+sin(a)*q*.55;if(z>-1.15&&abs(x)<1.6)continue;const r=R.r(.012,.05)*(q<1?1.2:.8);bits.push(tone(put(chunk(r,j+400,r>.04?1:0,{flat:.65}),x,r*.35-.02,z,0,R.r(0,6),0),()=>R.r(.25,.9)))}
   m.piece('bits','Root',J(bits),{color:'#4a423c',mat:'Slate',shape:'Ball',shadow:false,ao:false});
   m.piece('beam','Root',tone(block(15.6,.34,.3,[50,5,2],.035,{fn:(x,y,z)=>[x,y+.02*sin(x*1.3)+.018*fbm(x*1.2,z*8,2),z+.02*sin(x*2.1)-.012*L.figure(.3+y,x*.6,z,{f:14})]}),(x,y,z)=>lerp(1,.45,L.figure(z*1.2+.4,x*.7,y,{f:15,wob:1.6}))*lerp(.7,1.05,fbm(x*3,y*9+z*9,3))).translate(0,-.17,-3.88),{color:'#5b3d29',mat:'Wood',shape:'Block',ao:false});
-  out.push(diet(m,{e:.028,cw:.055},{beam:{e:.015,cw:.06},scars:false,spalls:false,bits:{e:.015}}))}
+  out.push(L.facing(diet(m,{e:.034,cw:.06},{beam:{e:.015,cw:.06},scars:false,spalls:false,bits:{e:.015}})))}
  {// ---- wall: coursed rubble, darker as it climbs to where the smoke goes
   const m=k.model('forge_wall',{height:7,...S}).bone('Root',null,[0,0,0]);const st=[[],[]];let y=0,i=0;while(y<6.4){const h=R.r(.42,.8);let x=-9+R.r(-.6,0);while(x<9){i++;const w=R.r(.55,1.6);st[i%2].push(tone(put(block(w-.05,h-.05,.3,[2,1,0],.09,{skip:['+z','-y'],fn:(a,b,c)=>[a+.16*(n2(b*3+i,a)-.5),b+.16*(n2(a*2+i,b*2)-.5),c+.3*(n3(a*2.2+i,b*2.2,i)-.5)]}),x+w/2,y+h/2,.1+R.r(-.03,.05),0,0,R.r(-.05,.05)),((v,q)=>(a,b,c)=>v*lerp(.5,1.05,n3(a*2.4+q,b*2.4,c*3,3))*lerp(1,.4,ss(2,6,b))*lerp(1,.45,exp(-((a/1.6)**2))*ss(1.5,3,b)))(R.r(.6,1),i)));x+=w}y+=h}
   st.forEach((g,j)=>m.piece('stones'+j,'Root',ok(L.merge(g)),{color:['#7d7264','#695f58'][j],mat:'Slate',shape:'Block',ao:false,shadow:false}));
