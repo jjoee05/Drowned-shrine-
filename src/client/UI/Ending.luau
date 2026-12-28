@@ -15,6 +15,8 @@ local ALLIES = {
 	{ "troll", kind = "Grumbold sent jam. The label says I HAVE GOT THE FRIEND NOW.", wronged = "The bridge says nothing when you cross it now. It used to." },
 	{ "phoenix", kind = "Something warm has moved into the chimney. It sings flat.", wronged = "The chimney is cold. Somebody sweeps it anyway." },
 	{ "dragon", kind = "Smoke over the mountain, in rings. It is practising.", wronged = "No smoke over the mountain. People remark on the view." },
+	{ "serpent", kind = "The bells rang by themselves on Sunday. All in the right order.", wronged = "Nobody rings at St Bride's now. The water is very flat." },
+	{ "wood", kind = "Thirteen trees outside the baker's. Yesterday there were twelve.", wronged = "The wood has moved a little further off. It took the path with it." },
 }
 local FALLBACK = { { kind = "title", text = "The Crooked Wand", sub = "A shop, in the end" }, { kind = "line", text = "Leave a lamp on." } }
 
@@ -170,13 +172,15 @@ return function(ui, d)
 		end
 		local y = 326
 		local allies = type(d.creatures) == "table" and d.creatures or type(flags.allies) == "table" and flags.allies or flags
-		local any = 0
+		local any, step = 0, 0
+		for _, a in ALLIES do if a[allies[a[1]]] then step += 1 end end
+		step = if step > 5 then 37 else 44 -- six old friends still fit above the wand
 		for _, a in ALLIES do
 			local s = a[allies[a[1]]]
 			if s then
 				any += 1
-				text(c, s, 70, y, 1040, 42, { font = F.hand, size = 32, color = if allies[a[1]] == "kind" then C.inkBlue else C.inkFaint, align = "c", v = "m", scaled = true, min = 24 })
-				y += 44
+				text(c, s, 70, y, 1040, step - 2, { font = F.hand, size = 32, color = if allies[a[1]] == "kind" then C.inkBlue else C.inkFaint, align = "c", v = "m", scaled = true, min = 24 })
+				y += step
 			end
 		end
 		if any < 4 then text(c, "The cat has kept your chair warm. You will not be getting it back.", 70, y, 1040, 42, { font = F.hand, size = 32, color = C.inkBlue, align = "c", v = "m", scaled = true, min = 24 }) end

@@ -11,7 +11,6 @@ local State = require("../State")
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Clues = require(Shared.Story.Clues)
 local Names = require(Shared.Story.Names)
-local Util = require(Shared.Story.Util)
 local okL, Looks = pcall(require, Shared.Looks)
 local Combat, Actor = Kit.Combat, Kit.Actor
 local V3, FLAT = Vector3.new, Kit.FLAT
@@ -164,8 +163,8 @@ local function twinChoice(M, keep) -- keep = the one who stays
 		d.unmask = other
 	end
 	local i = table.find(d.inside, other)
-	if i and not keep.bad then table.remove(d.inside, i) end
-	if keep == t.door then fireSide(M, keep) elseif i and keep.bad then table.remove(d.inside, i) end
+	if i then table.remove(d.inside, i) end
+	if keep == t.door then fireSide(M, keep) end
 end
 -- one conversation: checks as often as you like, until you decide or walk off
 local function talk(M, c, p)
@@ -424,5 +423,4 @@ function Siege.run(M)
 		rest(M, k)
 	end
 end
-Siege.fill = Util.fill
 return Siege

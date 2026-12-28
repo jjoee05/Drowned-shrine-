@@ -109,6 +109,7 @@ return {
 	twig_gone = "It has gone quiet. Ambrose has it back. He's telling it about his mother's cat. That usually works.",
 	twig_drop = "The twig is on the floor. It looks, frankly, at home there.",
 	shout = { "{player} shouts at the top of their voice. The ring turns, and goes to see.", "{player} makes the loudest noise they've ever made. None of it comes out. The ring takes it anyway." },
+	friends_hint = "One carries. Everybody else: shout just before a ring arrives, and it goes to you instead.",
 	numb = "Your hands have gone dead. Let go, and cup them again.",
 	-- the gesture
 	gesture = "He is holding the finest wand in the world, and he is looking at yours. It has string on it.",
