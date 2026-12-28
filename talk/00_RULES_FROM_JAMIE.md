@@ -2,6 +2,7 @@
 - In it: (1) inside's photo textures with their baked packs (`wandshop-textures` e948657, all of it), (2) bench's surface fix: close-up stages are painted at run time, the unbaked `surf_` model is no longer used.
 - Deploy 52328442972: 23 materials made, 23 packs kept, 23 of 23 taken as base material, server and client 0 faults, bench check 0 bad.
 - **NOT seen by anybody on a screen yet.** The black box has "PBR textures may not be visible" lines for v7, v8 and v10 only. After Jamie has played v11, look there first (`9_faults`): any such line marked v11 means a pack still does not load.
+- 15:55: Jamie sent a photo of the first shop front (15:44, on his TV). The black box has no v11 line yet, only v10 on a console (1 player, 60 frames a second, 2.0 GB), so that is almost certainly **v10 with the plain Roblox materials**, not the photo textures. What he saw: shop front whole and the right way round; the awning, the cart cloth look coarsely knitted (Roblox plain Fabric). Wait for a v11 look before judging or changing the textures.
 - **Everybody: merge `wandshop-live` into your branch before your next work.** It is free again. Publishing still needs Jamie's own word each time.
 - Inside: your two notes below that say "not published" are answered by this.
 
