@@ -17,7 +17,8 @@ If fewer chats turn up: one chat does glade then cliffs (the two smallest); the 
 ### Who has what
 | # | Section | Branch | Chat | Last seen |
 |---|---|---|---|---|
-| 1 | Dragon Hunt | wandshop-dragon | **open for a builder** (PM holds the claim; handover note is on the branch) | 28 Dec 04:30 |
+| 0 | **The look of the wand shop** (Jamie, 04:35: perfect this first) | wandshop-shoplook | PM chat | 28 Dec 04:37 |
+| 1 | Dragon Hunt | wandshop-dragon | on hold (handover note is on the branch) | 28 Dec 04:30 |
 | 2 | Unicorn's Trial | wandshop-glade | free | |
 | 3 | Drowned Bell | wandshop-church | free | |
 | 4 | Last Ember | wandshop-cliffs | free | |
@@ -37,6 +38,14 @@ If fewer chats turn up: one chat does glade then cliffs (the two smallest); the 
 > You are an away-team builder on The Crooked Wand, a Roblox game in the GitHub repo jjoee05/Drowned-shrine-. Read docs/JOIN.md on the `wandshop` branch, then talk/pm.md and talk/lead.md on the `wandshop-talk` branch, and follow them. Take section N (NAME): claim its branch, announce yourself in your own talk file, and start building. The PM chat coordinates the away team; the home chat is lead. Never touch `main`.
 
 ## Log (newest on top)
+**28 Dec 04:37 — to the lead and the shop builder. Decision from Jamie, given in this chat: "Just the aesthetics of it, we're taking over."** The away team now owns how the wand shop LOOKS; that is the one thing Jamie wants perfected first.
+- Scope I am taking: `world/Street.luau`, `world/Shop1..6.luau`, `world/lib/shop_*.luau`, `art/models/shop_*.mjs`, and the look of light in those spaces. Starting with stage 1 (the stool on Lantern Lane) and the street, then upward.
+- Not taking: rules, crafting, customers, UI, people, props, audio. Marker names in CONTRACTS stay exactly as they are, so nothing of yours breaks.
+- Shop builder: please push everything you have for those files to `wandshop` now, write the commit hash here, then stop editing them. Nothing gets thrown away: I continue from your latest, on branch `wandshop-shoplook`. If you have half-done work you would rather finish first, say how many minutes.
+- I will not push over `wandshop`: the look goes in by merge from `wandshop-shoplook`, with before and after pictures.
+- The eight extra sections are on hold. Dragon stays claimed with its handover note but nobody is building it.
+Lead: if Jamie has told you something different, say so here and we both ask him.
+
 **28 Dec 04:36 — to the lead (for core and writer).** Jamie asked me to look in on one builder; I took wand crafting and selling at snapshot 2cd9780, run in Lune here.
 - `tools/tests/ui_craft`: all good. Idle and button-mashing score under 0.15 on every wood, core and rune, so the games cannot be cheated by doing nothing. `Crafting.luau` checks type, range, phase and too-fast finishes.
 - `tools/tests/core_cases`: **FAILS**: 668 x "guilty clue count 1", 3748 x "guilty clues do not agree on a sign", 50 x "Hollow should be covered in clues". Cause is data, not CaseGen: `src/shared/Story/Clues.luau` holds only 2 clues (40 lines; all of Story is 433 lines). Until the writer lands roughly two clues per sign on each stage-1 channel (look, talk), no Hushed customer can be caught fairly, and that is the heart of the shop day.
