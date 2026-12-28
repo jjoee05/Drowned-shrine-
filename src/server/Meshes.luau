@@ -79,8 +79,56 @@ function Meshes.init()
 			end)
 		end
 		while left > 0 do task.wait(0.1) end
+		Meshes.precise(6) -- full detail before any map copies a mesh; the rest carries on behind
 		folder:SetAttribute("Ready", true)
 	end)
+end
+-- FULL DETAIL. Every uploaded mesh arrives with RenderFidelity Automatic: at low graphics settings (a phone, a busy console) Roblox swaps it for a cruder
+-- copy, and big thin things (the plaster of the shop front, the sign, the boards, the canopy) collapse to nothing. That is what Jamie saw on 28 Dec: sky through
+-- the walls. A script may not always change the property, so where it cannot, the mesh is made again at full detail, biggest first. `budget` = seconds to wait
+-- here before the maps may start copying; whatever is left is done behind and only helps copies made later.
+function Meshes.precise(budget: number?)
+	local AssetService = game:GetService("AssetService")
+	local list = {}
+	local set = 0
+	for _, d in folder:GetChildren() do
+		if d:IsA("MeshPart") then
+			pcall(function() (d :: any).RenderFidelity = Enum.RenderFidelity.Precise end)
+			if d.RenderFidelity == Enum.RenderFidelity.Precise then set += 1 else table.insert(list, d) end
+			if math.min(d.Size.X, d.Size.Y, d.Size.Z) < 0.12 then pcall(function() d.DoubleSided = true end) end -- a sheet has no back to cull
+		end
+	end
+	folder:SetAttribute("PreciseSet", set)
+	if #list == 0 then return end
+	table.sort(list, function(a, b) return a.Size.Magnitude > b.Size.Magnitude end)
+	local nextI, made, failed, running = 1, 0, 0, 0
+	local function worker()
+		running += 1
+		while nextI <= #list do
+			local d = list[nextI]
+			nextI += 1
+			local ok, np = pcall(function()
+				return (AssetService :: any):CreateMeshPartAsync((Content :: any).fromUri(d.MeshId), { RenderFidelity = Enum.RenderFidelity.Precise, CollisionFidelity = Enum.CollisionFidelity.Box })
+			end)
+			if ok and np and d.Parent == folder then
+				np.Name, np.Size, np.Color, np.Material, np.Transparency, np.Reflectance = d.Name, d.Size, d.Color, d.Material, d.Transparency, d.Reflectance
+				np.Anchored, np.CanCollide, np.CanQuery, np.CanTouch, np.CastShadow = true, false, false, false, d.CastShadow
+				pcall(function() np.DoubleSided = d.DoubleSided end)
+				for k, v in d:GetAttributes() do np:SetAttribute(k, v) end
+				np.Parent = folder
+				d:Destroy()
+				made += 1
+			else
+				failed += 1
+			end
+			folder:SetAttribute("PreciseMade", made)
+			folder:SetAttribute("PreciseFailed", failed)
+		end
+		running -= 1
+	end
+	for _ = 1, 24 do task.spawn(worker) end
+	local t = os.clock()
+	while running > 0 and os.clock() - t < (budget or 8) do task.wait(0.1) end
 end
 function Meshes.wait(timeout: number?)
 	local t = os.clock()

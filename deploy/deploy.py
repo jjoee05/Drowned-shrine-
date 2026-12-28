@@ -59,7 +59,7 @@ def upload(path, kind, ctype, name):
                 print("  ", name, r["response"].get("assetId"), r["response"].get("moderationResult")); return int(r["response"]["assetId"])
             print("  FAILED", name, r.get("error")); return None
     print("  TIMEOUT", name); return None
-KINDS = [("packs", "assets/packs", ".glb", "Model", "model/gltf-binary"), ("people", "assets/people", ".glb", "Model", "model/gltf-binary"), ("audio", "assets/audio", ".ogg", "Audio", "audio/ogg"), ("images", "assets/images", ".png", "Image", "image/png")]
+KINDS = [("packs", "assets/packs", ".glb", "Model", "model/gltf-binary"), ("people", "assets/people", ".glb", "Model", "model/gltf-binary"), ("audio", "assets/audio", ".ogg", "Audio", "audio/ogg"), ("images", "assets/images", ".png", "Image", "image/png"), ("textures", "assets/textures", ".jpg", "Image", "image/jpeg")]
 def assets():
     for key, d, ext, kind, ctype in KINDS:
         cur = state.setdefault(key, {})

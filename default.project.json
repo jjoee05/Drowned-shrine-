@@ -20,6 +20,9 @@
     "$path": "build/maps"
    }
   },
+  "MaterialService": {
+   "$path": "build/materials"
+  },
   "StarterPlayer": {
    "$properties": {
     "CameraMode": "Classic",
