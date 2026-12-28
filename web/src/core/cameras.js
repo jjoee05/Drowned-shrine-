@@ -29,19 +29,21 @@ export function createCameras(game) {
       const p = game.players[i], inp = game.input.players[i];
       // Fine near the middle of the stick, quick at the edge, with a very short ease so it feels weighted but never late.
       const curve = (v) => v * (0.35 + 0.65 * v * v), soft = 1 - Math.exp(-22 * dt); r.turnX += (curve(inp.look.x) * 3 - r.turnX) * soft; r.turnY += (curve(inp.look.y) * 1.8 - r.turnY) * soft;
-      r.yaw -= r.turnX * dt; r.pitch = THREE.MathUtils.clamp(r.pitch - r.turnY * dt, -0.3, 0.9);
+      // Drawing a bow: in over the shoulder, a longer lens, a steadier hand. The crosshair is the exact middle of the view.
+      r.aim = (r.aim || 0) + ((p.aiming && !r.override ? 1 : 0) - (r.aim || 0)) * (1 - Math.exp(-(p.aiming ? 11 : 6) * dt)); const a = r.aim, steady = 1 - 0.5 * a;
+      r.yaw -= r.turnX * steady * dt; r.pitch = THREE.MathUtils.clamp(r.pitch - r.turnY * steady * dt, -0.3 - 0.35 * a, 0.9);
       if (r.override) { r.override(r.camera, dt); return; }
       if (inp.view?.pressed) { view(i, r.view + 1); game.save.write(); game.events.emit('camera:view', { player: p, name: VIEWS[r.view].name }); }
-      if (Math.abs(r.camera.fov - r.fov) > 0.05) { r.camera.fov += (r.fov - r.camera.fov) * (1 - Math.exp(-8 * dt)); r.camera.updateProjectionMatrix(); }
+      const lens = r.fov + (46 - r.fov) * a; if (Math.abs(r.camera.fov - lens) > 0.05) { r.camera.fov += (lens - r.camera.fov) * (1 - Math.exp(-14 * dt)); r.camera.updateProjectionMatrix(); }
       // In a fight the camera steps back and out to the side, so your own shoulders never hide the enemy you are hitting.
       const foe = game.entities.gap(p.pos, 16, 'enemy'); const boss = game.world.level?.kind === 'boss' && foe < 15;
       if (foe < 8) r.calm = 1.6; else r.calm = Math.max(0, (r.calm || 0) - dt); const aim = boss || r.calm > 0 ? 1 : 0; r.fight = (r.fight || 0) + (aim - (r.fight || 0)) * (1 - Math.exp(-(aim ? 4 : 2) * dt));
-      r.tall = (r.tall || 0) + ((boss ? 1 : 0) - (r.tall || 0)) * (1 - Math.exp(-1.6 * dt)); if (boss && !inp.look.y) r.pitch += (0.03 - r.pitch) * (1 - Math.exp(-0.8 * dt)); // gods are tall
-      const f = r.fight, D = r.dist + (Math.max(r.dist, boss ? 8.4 : 3.6) - r.dist) * f, S = r.side + (Math.max(r.side, 0.8) - r.side) * f;
-      r.eased = (r.eased ?? D) + (D - (r.eased ?? D)) * (1 - Math.exp(-7 * dt)); r.slide = (r.slide ?? S) + (S - (r.slide ?? S)) * (1 - Math.exp(-7 * dt));
+      r.tall = (r.tall || 0) + ((boss ? 1 : 0) - (r.tall || 0)) * (1 - Math.exp(-1.6 * dt)); if (boss && !inp.look.y && a < 0.1) r.pitch += (0.03 - r.pitch) * (1 - Math.exp(-0.8 * dt)); // gods are tall
+      const f = r.fight, D = r.dist + (Math.max(r.dist, boss ? 8.4 : 3.6) - r.dist) * f, S = r.side + (Math.max(r.side, 0.8) - r.side) * f, Da = D + (2.3 - D) * a, Sa = S + (0.6 - S) * a;
+      const pace = 1 - Math.exp(-(7 + 8 * a) * dt); r.eased = (r.eased ?? Da) + (Da - (r.eased ?? Da)) * pace; r.slide = (r.slide ?? Sa) + (Sa - (r.slide ?? Sa)) * pace;
       // Height is eased (steps, landings); left, right and distance are exact, so the character never drifts about in the picture.
       r.y = r.y == null || Math.abs(p.pos.y - r.y) > 3 ? p.pos.y : r.y + (p.pos.y - r.y) * (1 - Math.exp(-16 * dt));
-      look.copy(p.pos); look.y = r.y + r.high + 0.2 * (r.fight || 0) + 1.15 * (r.tall || 0); const out = r.slide * Math.min(1, 0.15 + r.reach); look.x += Math.cos(r.yaw) * out; look.z -= Math.sin(r.yaw) * out; // pushed in close: nearer the middle, or the character leaves the picture
+      look.copy(p.pos); look.y = r.y + r.high + (0.2 * (r.fight || 0) + 1.15 * (r.tall || 0)) * (1 - a) + 0.14 * a; const out = r.slide * Math.min(1, 0.15 + r.reach); look.x += Math.cos(r.yaw) * out; look.z -= Math.sin(r.yaw) * out; // pushed in close: nearer the middle, or the character leaves the picture
       want.set(Math.sin(r.yaw) * Math.cos(r.pitch), Math.sin(r.pitch), Math.cos(r.yaw) * Math.cos(r.pitch)).multiplyScalar(r.eased).add(look);
       const over = game.world.heightAt(want.x, want.z) + 0.5 - want.y; if (over > 0 && over < 1.4) want.y += over; // gentle ground lifts the camera, a wall brings it closer
       const free = Math.min(game.world.clear?.(look, want) ?? 1, open(look, want)); r.reach = free < r.reach ? free : r.reach + (free - r.reach) * (1 - Math.exp(-4 * dt)); if (r.reach < 0.999) want.sub(look).multiplyScalar(r.reach).add(look);
