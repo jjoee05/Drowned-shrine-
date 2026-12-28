@@ -17,7 +17,7 @@ One.marks = {
 	SpawnShop1 = { { -8, 0, 17, 0, 8 } }, SpawnShop2 = { { -8, 0, 13.4, 0, 8 } }, SpawnShop3 = { { -4, 0, 18.4, 0, 8 } }, SpawnShop4 = { { 3.6, 0, 19, 0, 8 } },
 	Bench = { { -11.2, 0, 19.8, -11.2, 30, 1, 1 }, { -9.2, 0, 32, -14, 32, 2 } }, Bench2 = { { -7.3, 0, 19.8, -7.3, 30, 1, 1 }, { -1.6, 0, 33.6, 3, 33.6, 2 } }, Bench3 = { { -3.4, 0, 19.6, -3.4, 30, 1, 1 }, { -8, 0, 40.2, -8, 50, 2 } },
 	Bench4 = { { -10.6, 0, 16.4, -14, 16.4, 1, 1 }, { 11.2, 0, 29.8, 11.2, 46, 2 } }, NightDoor = { { -0.6, 0, 43.4, -0.6, 50, 2 } },
-	Hall = { { 29.5, 0, 24, 29.5, 0, 3 } }, Mirror = { { 40.6, 4.5, 14, 30, 14, 3 } }, MirrorSpot = { { 35.6, 0, 14, 42, 14, 3 } }, Vault = { { -7.6, LOW, 15.6, 2, 18, 4 } },
+	Hall = { { 29.5, 0, 24, 29.5, 0, 3 } }, Mirror = { { 37.3, 4.5, 23.2, 30, 23.2, 3 } }, MirrorSpot = { { 33.4, 0, 23.2, 42, 23.2, 3 } }, Vault = { { -7.6, LOW, 15.6, 2, 18, 4 } },
 	FittingRoom = { { 33, 0, 36, 24, 30, 4, 4 }, { 8.6, UP, 3.2, 0, 8, 5 } }, Records = { { -6.8, UP, 6, -6.8, 0, 5 } },
 	Raid1 = { { -8, 0, 3.6, 0, 14, 4 } }, Raid2 = { { 25.5, 0, 6.6, 29.5, 26, 4 } }, Raid3 = { { -0.6, 0, 42.6, -6, 24, 4 } }, Raid4 = { { 36, 0, 40, 20, 12, 4, 4 }, { -6, UP, 9.6, 0, 20, 5 } },
 	Balcony1 = { { 18.2, UP, 30, 30, 25, 6 } }, Balcony2 = { { 40.8, UP, 28, 30, 25, 6 } }, Balcony3 = { { 18, TOP, 20, 30, 25, 6 } }, Balcony4 = { { 41, TOP, 24, 30, 25, 6 } }, FinaleHollow = { { 29.5, 0, 12.4, 29.5, 30, 6 } }, Skeleton = { { 29.5, 36, 25, 29.5, 0, 6 } },
@@ -74,7 +74,18 @@ function One.build(kit, step)
 			last = h
 		end
 	end
+	-- a thing the shop can get wrong (docs/drafts/ANOMALY.md 6): group Odd_<name>, attribute Anomaly = its id; pivot = where it turns.
+	-- Its wrong version stands in the same place, hidden: a ShopToggle with Key "Wrong_<id>" (its right version, if they must swap, has Key "Right_<id>")
+	local function odd(name, id, fn, pivot)
+		local g = kit:group("Odd_" .. name, fn)
+		kit:attr(g, "Anomaly", id)
+		kit:tag("OddThing", g)
+		if pivot then kit:attr(g, "Pivot", pivot) end
+		return g
+	end
+	local function wrong(id, fn) S.toggle(kit, "Wrong_" .. id, false, fn) end
 	local PL, OAKS, DARKS = "#c2a87c", { "#7a5636", "#8a6442", "#6f4c30" }, { "#4a3020", "#3f2a1d", "#553826" }
+	local CLOCK = CF(-4.1, 7.55, 22.38)
 	local st, hs = One.stair, One.hallStair
 	local wellX, wellZ = { st.x - st.r - 0.2, 14.5 }, { st.z - st.r - 0.2, st.z + st.r + 0.2 }
 
@@ -97,13 +108,16 @@ function One.build(kit, step)
 		for x = -12, 12, 4 do b(x - 0.25, x + 0.25, 12.7, 13.2, 1, 12, "Wood", C.oak, NC) end
 		-- panelling
 		for _, q in { { 14.35, 15.6, 24 }, { 14.35, 1, 2 } } do b(q[1], 14.5, 0, 3.8, q[2], q[3], "Wood", C.green, NC) end
+		-- our own face on the inside of the street wall: the front's stones and beams come a little way through it
+		wx(1.14, -14.5, 14.5, 0, 12.6, 0.24, { { -10.5, -5.5, 0, 8.4 }, { -0.5, 10.5, 2.8, 10.6 } }, "Plaster", PL)
+		b(-5.2, 11, 0, 2.7, 1.26, 1.36, "Wood", C.green, NC) b(-5.2, 11, 2.7, 2.95, 1.2, 1.5, "Wood", C.walnut, NC)
 		-- the counter, for good
 		prop("counter_carved", 1, 0, 14, 0, 1, { 12.4, 3.4, 2.7 })
 		for _, x in { -5.9, 7.9 } do prop("column_carved", x, 0, 14, 0, 0.96) kit:solid(CF(x, 6, 14), V(1.2, 12, 1.2)) end
 		kit:prop("till", CF(3.9, 3.4, 14.2) * A(0, 180, 0)) kit:prop("ledger", CF(1, 3.42, 14.5) * A(0, 170, 0), nil, 0.9) kit:prop("quill_ink", CF(2.3, 3.42, 14.6)) kit:prop("scales", CF(-3.8, 3.42, 14), nil, 0.85)
-		kit:prop("wand_cushion", CF(-0.7, 3.42, 13.4)) kit:prop("candle_cluster", CF(5.6, 3.42, 13.6), nil, 0.9)
+		kit:prop("wand_cushion", CF(-0.7, 3.42, 13.4)) odd("Candle", "candle", function() kit:prop("truth_candle", CF(5.8, 3.42, 13.5)) end, CF(5.8, 3.42, 13.5))
 		prop("stool", 3.2, 0, 16.4)
-		bay(-2.2, 0, 23.8, 0, "shop_bay_slim") bay(2.6, 0, 23.8, 0, "shop_bay_slim")
+		kit:prop("shop_bay_slim", CF(-0.7, 0, 23.8)) kit:solid(CF(-0.7, 5.6, 23), V(4.2, 11.2, 2)) kit:prop("shop_bay_slim", CF(3.7, 0, 23.8)) kit:solid(CF(3.7, 5.6, 23), V(4.2, 11.2, 2))
 		for i = 0, 1 do bay(-14.3, 0, 7.6 + i * 8.6, -90) end
 		kit:prop("ladder_rail", CF(-12.3, 0, 10) * A(0, -90, 0))
 		-- the hearth, under the front's own chimney
@@ -121,11 +135,41 @@ function One.build(kit, step)
 		-- the bay: three wands on show, to the street and to the queue
 		b(-0.4, 10.4, 2.85, 3, -2.2, 1.5, "Wood", C.green)
 		for i, w in { "wand_a", "wand_g", "wand_c" } do kit:prop("wand_cushion", CF(-1 + i * 3, 3, -0.9)) kit:prop(w, CF(-1 + i * 3, 3.4, 0.2), nil, 0.7) end
-		kit:prop("coat_stand", CF(-13.2, 0, 2.1), nil, 0.9) kit:prop("umbrella_stand", CF(-11.6, 0, 1.9), nil, 0.8)
+		odd("CoatStand", "S11", function() kit:prop("coat_stand", CF(-13.2, 0, 2.1), nil, 0.9) end) kit:prop("umbrella_stand", CF(-11.6, 0, 1.9), nil, 0.8)
 		-- Hollow's wall: his certificates hang where the counter faces them. On the first morning, a nail and a frame
-		kit:prop("certificate_frame", CF(-13, 6.4, 24) * A(0, 0, 0), nil, 0.9)
-		kit:prop("picture_frame", CF(8.4, 6, 23.9)) -- Wilhelmina
-		lamp(1, 12.4, 13, 1.5, 24, true) lamp(-7, 12.6, 6.6, 1.1, 20) lamp(-9.6, 12.8, 15.5, 1, 18) lamp(6.4, 12.6, 4, 0.8, 16)
+		for i = 0, 11 do kit:marker("CertWall" .. (i + 1), CF(14.45, 4.6 + math.floor(i / 4) * 2.5, 17 + (i % 4) * 2) * A(0, 90, 0)) end -- they climb the wall by the stair, in sight of the counter
+		kit:prop("certificate_frame", CF(14.45, 4.6, 17) * A(0, 90, 0), nil, 0.8) kit:cyl(CF(14.4, 6.4, 19), 0.08, 0.3, "Metal", C.iron, NC)
+		-- S1: four stools. The fifth is one of the same
+		for i, q in { { 6.3, 2.6, 20 }, { 9.6, 2.4, 75 }, { -11.3, 13.2, 10 }, { -11.2, 3.2, 130 } } do odd("Stool" .. i, "S1", function() kit:prop("stool", CF(q[1], 0, q[2]) * A(0, q[3], 0)) end) end
+		wrong("S1", function() kit:prop("stool", CF(-3.4, 0, 2.7) * A(0, 48, 0)) end)
+		-- S2: the price board. One word
+		odd("PriceBoard", "S2", function()
+			b(-4.6, -1, 8.3, 11.3, 1.26, 1.38, "Wood", C.walnut)
+			for _, w in { { "Right_S2", true, "honest wood" }, { "Wrong_S2", false, "hollow wood" } } do
+				S.toggle(kit, w[1], w[2], function() kit:text(CF(-2.8, 9.8, 1.46) * A(0, 180, 0), V(3.3, 2.7, 0.08), "WANDS\nno haggling before nine\n" .. w[3] .. "\nyou break it, it was broken", { back = "#23302b", color = "#e9e2cf", font = "Kalam", mat = "Slate" }) end)
+			end
+		end)
+		-- S3: two lanterns that can go cold
+		-- S4: Wilhelmina, hung so that the counter sees her; she has a back to turn
+		odd("Portrait", "S4", function() kit:prop("picture_frame", CF(-2.8, 4.6, 1.5) * A(0, 180, 0), nil, 1.15) b(-3.75, -1.85, 4.8, 7.3, 1.28, 1.36, "WoodPlanks", "#8a6a48", NC) end, CF(-2.8, 6, 1.44))
+		-- S6: twelve boxes at arm's height
+		b(-2.6, 5.8, 4.5, 4.66, 21.4, 22.4, "Wood", C.walnut, NC)
+		for i = 0, 11 do local at = CF(-2.3 + i * 0.7, 4.68, 21.9) * A(0, r(-5, 5), 0) odd("Box" .. (i + 1), "S6", function() kit:prop("wandbox", at * A(0, 90, 0), { colors = { box = pick({ "#6e1f28", "#2f5b45", "#27395c", "#9a7a4e" }) } }, 0.62) end, at) end
+		-- S7: the third floorboard, its own plank over a dark gap
+		b(-10.3, -5.9, -0.02, 0.015, 7.55, 8.95, "SmoothPlastic", "#0b0807", NC)
+		odd("Floorboard", "S7", function() b(-10.25, -5.95, -0.1, 0.07, 7.65, 8.85, "WoodPlanks", "#7d5638", NC) for _, x in { -9.9, -6.3 } do for _, z in { 7.9, 8.6 } do kit:cyl(CF(x, 0.08, z) * A(0, 0, 90), 0.12, 0.03, "Metal", C.iron, NC) end end end, CF(-10.25, 0, 8.25))
+		-- S8: the cat's basket (Items.upgrades.cat_basket) and the corner he will not cross, kept empty
+		S.toggle(kit, "Up_cat_basket", false, function() kit:prop("basket", CF(10.4, 0, 12.6), nil, 1.5) kit:cyl(CF(10.4, 0.7, 12.6) * A(0, 0, 90), 1.7, 0.3, "Fabric", C.velvet, NC) end)
+		kit:marker("CatBasket", CF(10.4, 0.8, 12.6) * A(0, 60, 0)) kit:marker("CatCorner", CF(-13.2, 0, 22.8))
+		-- S11: coats by the window; S16 of the list: the bell on its spring
+		odd("DoorBell", "bell", function() b(-5.4, -5, 8.9, 9, 0.95, 1.9, "Metal", C.brass, NC) kit:prop("counter_bell", CF(-5.2, 8.1, 1.9), nil, 0.9) end, CF(-5.2, 8.95, 1.9))
+		-- by the till: this morning's photograph, and three pieces of chalk
+		odd("DawnPhoto", "photo", function() kit:prop("picture_frame", CF(5, 3.4, 14.7) * A(-12, 160, 0), nil, 0.42) end, CF(5, 3.4, 14.7))
+		kit:cyl(CF(2.9, 3.46, 13.4) * A(0, 0, 90), 0.7, 0.1, "Metal", C.brass, NC)
+		for i = 1, 3 do odd("Chalk" .. i, "chalk", function() kit:cyl(CF(2.75 + i * 0.09, 3.56, 13.3 + i * 0.07) * A(0, 70 + i * 9, 0), 0.09, 0.42, "SmoothPlastic", "#f2eee2", NC) end) end
+		lamp(1, 12.4, 15.6, 1.1, 20)
+		odd("Lantern1", "S3", function() lamp(1, 12.6, 4.4, 1.7, 26, true) end) -- behind the customer: this is the light that throws a shadow on to the counter, or does not
+		odd("Lantern2", "S3", function() lamp(-7, 12.6, 7.4, 1.1, 20) end) lamp(-9.6, 12.8, 15.5, 1, 18) lamp(6.4, 12.6, 4, 0.8, 16)
 		spiral(st, 0, UP, -100, -300, 2.6)
 	end)
 	untilStep(2, 1, function() -- the first bench stands against a boarded arch
@@ -202,10 +246,15 @@ function One.build(kit, step)
 		for i = 0, 7 do kit:box(CF(29.5, 0.11, 25) * A(0, i * 45, 0) * CF(0, 0, -(i % 2 == 0 and 3.3 or 2)), V(0.55, 0.05, i % 2 == 0 and 6.4 or 3.8), "Metal", C.brass, NC) end
 		for _, z in { 20.4, 29, 37.6 } do bay(15.6, 0, z, -90, z == 37.6 and "shop_bay_slim" or nil) end
 		for _, x in { 20.6, 38.6 } do bay(x, 0, 45.4, 0) end
-		prop("grandfather_clock", 42.6, 0, 27.4, 90, 1.05, { 2.6, 9.6, 1.8 }) prop("display_case", 23.6, 0, 9.6, 0, 1, { 5.2, 4.5, 2.4 }) prop("statue_founder", 29.5, 0, 6.4, 180, 0.72, { 2.6, 7, 2.6 })
+		prop("display_case", 23.6, 0, 9.6, 0, 1, { 5.2, 4.5, 2.4 }) prop("statue_founder", 29.5, 0, 6.4, 180, 0.72, { 2.6, 7, 2.6 })
 		prop("table_round", 40, 0, 35.8, 0, 1, { 3.6, 3, 3.6 }) kit:prop("globe", CF(40, 3, 35.8)) kit:prop("armchair", CF(39.6, 0, 40) * A(0, 130, 0)) kit:prop("shop_rug", CF(24.6, 0.04, 14.5) * A(0, 90, 0))
-		-- the tall mirror, with a recess behind it: something needs room to stand there
-		b(42.2, 42.6, 0.6, 8.6, 11.9, 16.1, "Wood", C.walnut) b(42.1, 42.2, 1, 8.2, 12.3, 15.7, "Glass", "#a9bccd", { refl = 0.6, name = "MirrorGlass" })
+		-- the tall mirror (S5): a cabinet six studs deep behind the glass. Something needs room to stand in there
+		odd("Mirror", "S5", function()
+			b(37.3, 43.4, 0, 0.4, 21, 25.4, "Wood", C.dark) b(37.3, 43.4, 8.8, 9.4, 21, 25.4, "Wood", C.walnut)
+			for _, z in { 21, 25.1 } do b(37.3, 43.4, 0, 9, z, z + 0.3, "Wood", C.walnut) end
+			b(37.1, 37.5, 0, 9, 20.8, 21.7, "Wood", C.walnut) b(37.1, 37.5, 0, 9, 24.7, 25.6, "Wood", C.walnut) b(37.1, 37.5, 0, 0.8, 21.7, 24.7, "Wood", C.walnut)
+			b(37.35, 37.42, 0.8, 8.8, 21.7, 24.7, "Glass", "#a9bccd", { refl = 0.6, name = "MirrorGlass" })
+		end)
 		for _, z in { 19, 27.6, 36.2 } do for _, x in { 20.6, 38.4 } do prop("column_carved", x, 0, z, 0, 1.08) kit:solid(CF(x, 6.5, z), V(1.5, 13, 1.5)) kit:prop("candle_cluster", CF(x + (x < 30 and 1.3 or -1.3), 7.3, z), nil, 0.8) b(x + (x < 30 and 0.5 or -1.9), x + (x < 30 and 1.9 or -0.5), 7, 7.25, z - 0.4, z + 0.4, "Metal", C.iron, NC) end end
 		kit:light(CF(22.6, 8.6, 23), { brightness = 1.1, range = 22, color = "#ffb870" }) kit:light(CF(36.4, 8.6, 32), { brightness = 1.1, range = 22, color = "#ffb870" })
 		lamp(29.5, 13, 41.6, 1, 20) lamp(18.6, 12.8, 12, 1.1, 20) lamp(35.6, 12.8, 14, 1.2, 20, true)
@@ -228,6 +277,18 @@ function One.build(kit, step)
 		b(-15, 15, LOW, -0.6, 24.2, 24.8, "Slate", ST[1]) b(-15, 0.8, LOW, -0.6, 6.4, 7, "Slate", ST[2]) b(-15, -14.4, LOW, -0.6, 6.4, 24.6, "Slate", ST[3]) b(14.4, 15, LOW, -0.6, 11.6, 24.6, "Slate", ST[2]) b(0.6, 15, LOW, -0.6, 11.4, 12, "Slate", ST[1])
 		wz(0.2, 6.6, 24.4, LOW, -0.6, 1.3, { { 14.6, 20.6, 0, 7.6 } }, "Slate", "#6a645b")
 		for _, z in { 14.4, 20.8 } do b(-0.7, 1.1, LOW, LOW + 8, z - 0.4, z + 0.4, "CorrodedMetal", "#5a4a3a") end b(-0.7, 1.1, LOW + 7.6, LOW + 8.4, 14, 21.2, "CorrodedMetal", "#5a4a3a")
+		-- S9: the tall clock, with hands and a pendulum of its own, by the arch: the door and the counter both see it
+		odd("Clock", "S9", function() kit:prop("grandfather_clock", CF(-4.1, 0, 23.2), nil, 0.98) end)
+		for _, h in { { "ClockHour", 0.42, 0.09, 62 }, { "ClockMinute", 0.62, 0.06, -80 } } do odd(h[1], "S9", function() kit:box(CLOCK * A(0, 0, h[4]) * CF(0, h[2] / 2, 0), V(h[3], h[2], 0.03), "Metal", "#1a1512", NC) end, CLOCK) end
+		-- S10: the records book on its stand, and the line that should not be there
+		kit:post(CF(-6.1, 1.6, 17.6), 0.35, 3.2, "Wood", C.walnut, NC) kit:post(CF(-6.1, 0.12, 17.6), 1.4, 0.24, "Wood", C.walnut, NC)
+		odd("Records", "S10", function()
+			local at = CF(-6.1, 3.3, 17.6) * A(-24, -90, 0)
+			kit:box(at, V(2.1, 0.14, 1.5), "Leather", "#5a2a1e", NC) kit:box(at * CF(0, 0.1, 0), V(1.96, 0.1, 1.38), "SmoothPlastic", "#eadfbd", NC)
+			for _, w in { { "Right_S10", true, "Tuesday\nMrs Tallow, ash and feather\nMr Quill, oak\n" }, { "Wrong_S10", false, "Tuesday\nMrs Tallow, ash and feather\nMr Quill, oak\nthe one who comes today" } } do
+				S.toggle(kit, w[1], w[2], function() kit:text(at * CF(0, 0.17, 0) * A(90, 0, 180), V(1.8, 1.24, 0.03), w[3], { back = "#efe5c6", color = "#2a2140", font = "Kalam", mat = "SmoothPlastic" }) end)
+			end
+		end)
 		kit:prop("vault_door", CF(1.4, LOW, 23) * A(0, 90, 0), nil, 0.62)
 		for i = 0, 6 do
 			local t = math.rad(-108 + i * 36)
@@ -278,7 +339,15 @@ function One.build(kit, step)
 		for i = 0, 11 do local a = math.rad(-30 + i * 20) kit:box(CF(8.6 + math.cos(a) * 4, UP + 3.4, 3.2 - math.sin(a) * 3.8) * A(0, math.deg(a) + 90, 0), V(1.2, 6.8, 0.3), "Fabric", i % 2 == 0 and "#7c1526" or "#681220", { collide = false }) end
 		kit:cyl(CF(8.6, UP + 7, 3.2) * A(0, 0, 90), 8.6, 0.25, "Metal", C.brass, NC)
 		prop("cash_desk", -6.8, UP, 3, 180, 0.9, { 4.4, 4, 2.6 }) kit:prop("records_book", CF(-6.8, UP + 3.2, 3.2)) kit:prop("chair", CF(-6.8, UP, 0.8))
-		for i = 0, 1 do bay(-14.3, UP, 4 + i * 8.6, -90, "shop_bay_low") end
+		bay(-14.3, UP, 4, -90, "shop_bay_low")
+		-- S12: room for one step more at the top of the stair. S13: a blank stretch of wall across the well, a real cupboard beside it, and the door that is not there
+		wrong("S12", function() b(11.2, 14.4, UP, UP + 0.46, 13.6, 15, "WoodPlanks", "#6b4a30") end)
+		odd("Cupboard", "S13", function() b(-14.5, -13.2, UP, UP + 7, 9.4, 12.4, "Wood", C.walnut) b(-13.2, -13.1, UP + 0.4, UP + 6.7, 9.6, 12.2, "WoodPlanks", "#5d4a34", NC) b(-13.1, -12.95, UP + 3.2, UP + 3.6, 12, 12.15, "Metal", C.brass, NC) end)
+		wrong("S13", function()
+			b(-14.5, -14.3, UP, UP + 7.6, 14.6, 18.8, "Wood", C.dark) b(-14.35, -14.2, UP + 0.12, UP + 7.2, 15, 18.4, "WoodPlanks", "#4a3a2c") b(-14.3, -14.16, UP, UP + 0.12, 15, 18.4, "Neon", "#ffc48a", NC)
+			b(-14.2, -14, UP + 3.4, UP + 3.8, 15.3, 15.5, "Metal", C.brass, NC) kit:light(CF(-13.6, UP + 0.4, 16.7), { brightness = 0.7, range = 7 })
+		end)
+		kit:marker("OddDoor", CF(-13, UP, 16.7) * A(0, -90, 0))
 		kit:prop("silver_bell", CF(-3.6, UP, 23), nil, 1.2) prop("workbench", -5, UP, 23, 0, 0.5) kit:prop("shop_rug", CF(-6.4, UP + 0.02, 8.6), nil, 0.9)
 		lamp(-7, 21, 6.4, 1.1, 20) lamp(9, 21, 9, 1.1, 20) lamp(10.3, 21, 14, 0.8, 16)
 	end)
@@ -318,7 +387,7 @@ function One.build(kit, step)
 			for _, z in { 3, 46 } do kit:wedge(CF(29.5 + s * 7.3, 49.2, z) * A(0, -90 * s, 0), V(0.8, 11.4, 14.6), "WoodPlanks", WALL) end
 		end
 		for z = 6, 44, 6.4 do for _, s in { -1, 1 } do beam({ 29.5 + s * 14, 43.4, z }, { 29.5, 54.4, z }, 0.6, 0.9, "#2f221b") beam({ 29.5 + s * 13.8, 38.6, z }, { 29.5 + s * 7.6, 48, z }, 0.6, 0.7, "#2f221b") end beam({ 15.6, 43.5, z }, { 43.4, 43.5, z }, 0.6, 1, "#2f221b") end
-		kit:prop("dragon_skeleton", CF(29.5, 36, 25) * A(0, 14, 0), nil, 0.5)
+		odd("Skeleton", "S14", function() kit:prop("dragon_skeleton", CF(29.5, 36, 25) * A(0, 14, 0), nil, 0.5) end, CF(29.5, 36, 25) * A(0, 14, 0) * CF(0, 0, -11)) -- the piece called skull turns about the Pivot
 		kit:prop("chandelier", CF(29.5, 27, 25), nil, 1.9) kit:post(CF(29.5, 35, 25), 0.12, 16, "Metal", C.iron, NC) kit:light(CF(29.5, 18, 25), { brightness = 2.4, range = 42, shadow = true })
 		kit:light(CF(29.5, 46, 24), { color = C.dusk, brightness = 1.4, range = 40 })
 		lamp(18.2, 26.6, 26, 1.1, 22) lamp(41, 26.6, 26, 1, 22) lamp(29.5, 26.6, 43, 1, 20) lamp(18, 39, 24, 1, 22) lamp(41, 39, 30, 1, 22)

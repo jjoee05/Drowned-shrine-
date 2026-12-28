@@ -92,6 +92,27 @@ for step = 1, 6 do
 	local miss = {}
 	for _, m in STAND do if marks[m] and not reached[m] then table.insert(miss, m) end end
 	check(#miss == 0, `step {step}: cannot walk to {table.concat(miss, ", ")}`)
+	-- the things the shop can get wrong (ANOMALY.md 6 and 12): each its own named group from its step on, wrong versions hidden, none of them in the way
+	local names, keys = {}, {}
+	for _, d in model:GetDescendants() do
+		if d:GetAttribute("Anomaly") then names[string.sub(d.Name, 5)] = d end
+		local k = d:GetAttribute("Key")
+		if k then
+			keys[k] = true
+			if string.sub(k, 1, 6) == "Wrong_" then for _, q in d:GetDescendants() do if q:IsA("BasePart") then check(q.Transparency == 1 and not q.CanCollide and q:GetAttribute("ShowT") ~= nil, `step {step}: {k} can be seen already`) elseif q:IsA("Light") then check(not q.Enabled, `step {step}: {k} glows already`) end end end
+		end
+	end
+	for from, l in { [1] = { "Stool1", "Stool2", "Stool3", "Stool4", "PriceBoard", "Lantern1", "Lantern2", "Portrait", "Box1", "Box12", "Floorboard", "CoatStand", "DoorBell", "DawnPhoto", "Chalk1", "Chalk3", "Candle" }, [3] = { "Mirror" }, [4] = { "Clock", "ClockHour", "ClockMinute", "Records" }, [5] = { "Cupboard" }, [6] = { "Skeleton" } } do
+		for _, m in l do check((names[m] ~= nil) == (step >= from), `step {step}: the {m} should {if step >= from then "" else "not "}be there`) end
+	end
+	for from, l in { [1] = { "S1", "S2" }, [4] = { "S10" }, [5] = { "S12", "S13" } } do for _, k in l do check((keys["Wrong_" .. k] ~= nil) == (step >= from), `step {step}: Wrong_{k}`) end end
+	for _, m in { "Portrait", "Floorboard", "DoorBell", "Box1" } do check(typeof(names[m]:GetAttribute("Pivot")) == "CFrame", m .. " has nothing to turn about") end
+	-- room to walk a candle round the customer: six studs, on every side that is not the counter
+	local cu = marks.Customer.Position
+	for a = 0, 23 do for _, rr in { 2, 4, 5.6 } do
+		local x, z = cu.X + math.cos(a * math.pi / 12) * rr, cu.Z + math.sin(a * math.pi / 12) * rr
+		if z < 11.4 then check(ground(x, z, 0) and clear(x, z, 0), `step {step}: something stands {rr} studs from the customer, at {math.floor(x)}, {math.floor(z)}`) end
+	end end
 	if step < 4 then check(not reached.Vault, "the vault is open too early") end
 	print(`step {step}: {n} parts, {i} places a foot can stand`)
 end
