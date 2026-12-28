@@ -7,6 +7,7 @@
 -- Not in the game's own run yet: the owner reaches it from the LEVELS tab (client/Tour, "The forest road"). Markers: Arrive1-4 (on the verge, facing the cart), Cart.
 return function(Kit, NAME, STEP)
 	local Land, Set, Still = require("./wild_land"), require("./wild_set"), require("./_still_land")
+	local Ground = require("./ground") -- what is underfoot (owner: ground chat)
 	local kit = Kit.new("Area_road", 41) -- the kit takes its dice from the name: one name for every step, so it is the same wood with a better cart
 	kit.model.Name = NAME
 	local V, CF, A = Kit.V, Kit.CF, Kit.A
@@ -30,8 +31,7 @@ return function(Kit, NAME, STEP)
 		paint = function(x, y, z, up)
 			local n = fbm(x, z, 22, 6)
 			if up < 0.74 then return "Slate", Land.mix("#5f5a52", "#4d4a45", 0.5 + n) end
-			if near(x, z) < 9 then return "Ground", Land.mix("#4d4031", "#5a4a38", 0.5 + n) end
-			return "LeafyGrass", Land.mix("#4f5a3e", "#5f5c42", 0.5 + n) -- leaf litter more than grass
+			return "LeafyGrass", Land.mix("#cfcfc8", "#ffffff", 0.5 + n), { skin = "moss" } -- one skin everywhere, or the facets show their straight edges; world/lib/ground lays the road and the leaves over it
 		end,
 	})
 	local B = land.at(PX, PZ, 0) * CF(0, 0.05, 0)
@@ -40,24 +40,9 @@ return function(Kit, NAME, STEP)
 	for i = 1, 4 do land.mark("Arrive" .. i, PX + ({ -2, 3, -6, 7 })[i], PZ - 9 - (i % 2), PX, PZ) end
 
 	-- ───────── the road: trodden earth, two wheel ruts, stones kicked to the side ─────────
-	local EARTH = { "#56473a", "#4f4234", "#5d4c3c", "#49392c" }
-	Still.way(kit, land, at, len, { from = 0.02, to = 0.98, w = 8.5, colors = EARTH, stones = 0.5, every = 5.5, edge = {
-		{ "grass_tuft", 0.9, 1.6, { leaf = "#6b7350" } }, { "grass_tuft", 0.8, 1.3, { leaf = "#7a7650" } }, { "fern", 0.6, 1.1, { leaf = "#566b4a" } }, { "rock_b", 0.3, 0.7 },
-	} })
-	local s = 0.02 * len
-	while s < 0.98 * len do
-		local x, z, _, tx, tz = at(s / len)
-		for _, e in { -1.75, 1.75 } do
-			local cf = land.lean(x - tz * e, z + tx * e, 0, 1, -0.12)
-			kit:ball(Kit.look(cf.Position, cf.Position + V(tx, 0, tz)), V(r(0.7, 1), 0.36, r(3.6, 5)), "Mud", pick({ "#3a2e25", "#332820", "#40332a" }), NC)
-		end
-		if kit.R() < 0.22 then -- standing water in the ruts: dark and smooth, it catches the sky
-			local e = pick({ -1.75, 1.75 })
-			local cf = land.lean(x - tz * e, z + tx * e, 0, 1, 0.04)
-			kit:ball(Kit.look(cf.Position, cf.Position + V(tx, 0, tz)), V(r(0.8, 1.3), 0.3, r(2.2, 3.8)), "Glass", "#1b1f24", { collide = false, shadow = false, refl = 0.3 })
-		end
-		s += 3.3 * r(0.85, 1.15)
-	end
+	Ground.road(kit, land, at, len, { from = 0.36, to = 0.7 })
+	Ground.road(kit, land, at, len, { from = 0.06, to = 0.34, step = 10.6, far = true })
+	Ground.road(kit, land, at, len, { from = 0.73, to = 0.95, step = 10.6, far = true })
 
 	-- ───────── the pitch: everything we own (the same handcart as world/Shop1, here with a forest behind it) ─────────
 	-- the chopping block, and beside it the windfall we are working through: a whole fallen trunk
@@ -154,66 +139,12 @@ return function(Kit, NAME, STEP)
 	Set.scatter(kit, land, { n = 18, x0 = -100, x1 = 100, z0 = -100, z1 = 100, gap = 22, keep = keep, region = function(x, z) return (near(x, z)) > 9 end, list = {
 		{ "log", 0.8, 1.1, lean = 1, colors = { moss = "#55704a" } }, { "roots", 0.9, 1.4, lean = 0.9 }, { "stump", 0.7, 1.1, lean = 0.6 }, { "boulder", 0.5, 0.9, lean = 0.5, sink = 0.6, colors = { moss = "#55704a" } },
 	} })
-	-- small things on and beside the road: twigs, fallen leaves, loose stones
-	for i = 1, 150 do
-		local t = r(0.03, 0.97)
-		local x, z, _, tx, tz = at(t)
-		local e = r(-7.5, 7.5)
-		local cf = land.lean(x - tz * e, z + tx * e, r(0, 360), 1, 0.02)
-		if i % 3 == 0 then kit:cyl(cf * CF(0, 0.05, 0), r(0.05, 0.09), r(0.7, 1.8), "Wood", pick({ "#5a4632", "#6a5238", "#4a3a2a" }), NC)
-		else kit:ball(cf * CF(0, 0.03, 0), V(r(0.25, 0.5), 0.035, r(0.16, 0.3)), "LeafyGrass", pick({ "#8a6a34", "#9a5a2c", "#7a6a3a", "#a87a38", "#6a5a34" }), NC) end
-	end
-	-- ───────── THE GROUND, close to (Jamie, 28 Dec 18:46: "that ground is still nowhere near enough detail"). Where the player stands and looks, the forest floor is
-	-- built up in layers the way a real one is: moss on the banks, roots breaking the surface, trodden earth and ash at the pitch, then stones, twigs and a litter of leaves
-	local function here(spread) -- a spot near the pitch or on the stretch of road in front of it
-		for _ = 1, 30 do
-			local x, z
-			if kit.R() < 0.6 then
-				local a, d = r(0, 360), math.sqrt(kit.R()) * spread
-				x, z = PX + math.cos(math.rad(a)) * d, PZ - 4 + math.sin(math.rad(a)) * d * 0.8
-			else
-				local rx, rz, _, tx, tz = at(r(0.36, 0.68))
-				local e = r(-11, 11)
-				x, z = rx - tz * e, rz + tx * e
-			end
-			if math.abs(x - PX) > 2.9 or math.abs(z - PZ) > 1.6 then return x, z end -- not under the cart
-		end
-		return PX + 6, PZ - 6
-	end
-	for _, oak in { { PX - 17, PZ + 19, 0.72 }, { PX + 22, PZ + 24, 0.62 } } do -- roots running out from the two great oaks, half in the ground
-		for i = 1, 14 do
-			local a = math.rad(i / 14 * 360 + r(-10, 10))
-			local d0, d1 = 3.5 * oak[3] + r(0, 1), (7 + r(0, 6)) * oak[3] + 2
-			local x0, z0, x1, z1 = oak[1] + math.cos(a) * d0, oak[2] + math.sin(a) * d0, oak[1] + math.cos(a + r(-0.25, 0.25)) * d1, oak[2] + math.sin(a + r(-0.25, 0.25)) * d1
-			local p0, p1 = land.at(x0, z0, 0, 0.05).Position, land.at(x1, z1, 0, -0.22).Position
-			kit:cyl(Kit.look((p0 + p1) / 2, p1) * A(0, 90, 0), r(0.28, 0.55), (p1 - p0).Magnitude, "Wood", pick({ "#3d3026", "#463729", "#352a21" }), NC)
-		end
-	end
-	for _, e in { -2.6, 2.6 } do -- the cart's own wheel tracks, in from the road
-		for i = 0, 5 do
-			local cf = land.lean(PX + e + r(-0.15, 0.15), PZ - 2.5 - i * 2.6, 0, 1, -0.13) -- sunk: a track is a hollow, not a sausage
-			kit:ball(Kit.look(cf.Position, cf.Position + V(0, 0, 1)), V(r(0.5, 0.7), 0.3, r(2.6, 3.4)), "Mud", pick({ "#33281f", "#3a2e25" }), NC)
-		end
-	end
-	-- (Jamie, 28 Dec 18:59: "you're still doing Roblox like things, such as circles of texture on the floor". The moss cushions, trodden patches and ash discs are gone:
-	-- nothing on this ground is a blob any more. Real moss, mud and puddles are meshes with photographed surfaces: the ground helper's job, talk/05_HELPER_BRIEF.md)
-	for i = 1, 150 do -- stones: mostly small, a few to stub a toe on, all part buried
-		local x, z = here(26)
-		local q = if i % 11 == 0 then r(0.6, 1.1) else r(0.12, 0.42)
-		kit:ball(land.lean(x, z, r(0, 360), 0.6, -q * 0.3) * A(r(0, 60), 0, r(0, 60)), V(q, q * r(0.5, 0.8), q * r(0.7, 1.2)), "Slate", pick({ "#6a6862", "#58554f", "#77736a", "#4d4a45", "#6b5f52" }), NC)
-	end
-	for i = 1, 110 do -- twigs and fallen sticks, some forked
-		local x, z = here(26)
-		local cf = land.lean(x, z, r(0, 360), 1, 0.05) * A(0, 0, r(-6, 6))
-		local l = r(0.6, 2.4)
-		kit:cyl(cf, r(0.04, 0.1), l, "Wood", pick({ "#5a4632", "#6a5238", "#4a3a2a", "#75604a" }), NC)
-		if i % 4 == 0 then kit:cyl(cf * CF(l * 0.2, 0, 0) * A(0, r(25, 50), 0) * CF(l * 0.22, 0, 0), 0.04, l * 0.45, "Wood", "#5a4632", NC) end
-	end
-	for i = 1, 460 do -- and over everything, leaves: this year's bright, last year's brown, wet ones nearly black. Curled, never flat
-		local x, z = here(28)
-		local q = r(0.22, 0.48)
-		kit:ball(land.lean(x, z, r(0, 360), 1, 0.03) * A(r(-22, 22), 0, r(-22, 22)), V(q, 0.035, q * r(0.5, 0.7)), "LeafyGrass", pick({ "#8a6a34", "#9a5a2c", "#7a6a3a", "#a87a38", "#6a5a34", "#5a4a30", "#3d3428", "#b08a3c", "#7c4a26" }), NC)
-	end
+	-- the ground itself is the ground chat's (world/lib/ground.luau, made from scans). My balls, patches, twigs and leaves are gone: do not add them back
+	Ground.cover(kit, land, { x0 = -40, x1 = 46, z0 = -30, z1 = 44, max = 36, gap = 6.5, focus = { { PX, PZ - 3, 21 }, { PX, PZ - 12, 17 } }, kind = function(x, z)
+		if (near(x, z)) < 6.2 then return nil end
+		if ((x - PX) / 9.5) ^ 2 + ((z - PZ + 1) / 6.5) ^ 2 < 1 then return "mud" end
+		return if fbm(x, z, 22, 6) > 0.12 then "leaf" else "moss"
+	end })
 	-- THE CART, last of all: whatever it uses of the dice, the wood and the ground before it are the same at every step
 	if STEP == 1 then
 		local T = B
