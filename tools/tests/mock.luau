@@ -419,6 +419,13 @@ function Mock.new(opts)
 		r.OnServerEvent:Fire(p, ...)
 	end
 	function w.on(p, fn) handlers[p] = fn end
+	function w.also(p, fn) -- a second pair of ears
+		local first = handlers[p]
+		handlers[p] = function(...)
+			if first then task.spawn(first, ...) end
+			fn(...)
+		end
+	end
 	-- players ---------------------------------------------------------------------------------------------------
 	function w.join(name, id)
 		local p = new("Player", name)

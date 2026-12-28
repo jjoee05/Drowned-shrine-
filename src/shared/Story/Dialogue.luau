@@ -46,8 +46,8 @@ Dialogue.scenes = {
 		{ speaker = "tansy", mood = "warm", text = "Pick something with not many skulls. When you've had enough, walk to the lantern. No medals." },
 	},
 	job_oak = {
-		{ speaker = "tansy", mood = "dry", text = "The Falling Oak. Ninety years it's been about to. Read the grain before you cut." },
-		{ speaker = "tansy", mood = "sly", text = "And if anything inside it knocks, knock back. It costs you nothing to be civil." },
+		{ speaker = "tansy", mood = "dry", text = "The Falling Oak. Ninety years it's been about to. It falls towards the side you cut. People forget that. Once." },
+		{ speaker = "tansy", mood = "sly", text = "There's an owl lives in it. She's been told. She's packed." },
 	},
 	won_oak = {
 		{ speaker = "pip", mood = "wonder", text = "You dropped the Falling Oak! My nan had a bet on that. Her nan had the other side of it." },

@@ -126,6 +126,17 @@ function Night.play(def): any
 	function ctx.cue(kind, payload) for _, p in here() do Net.fire(p, "MissionCue", kind, payload) end end
 	function ctx.damage(p, n, from) if live.players[p] then Players.damage(p, n, from) end end
 	function ctx.wandOf(p) return Players.wandOf(p) end
+	function ctx.nextWand(p) -- the spare wands came along: the next one nobody holds. false = there is no other
+		local w, free = Players.wandOf(p), {}
+		for id in D.wands do table.insert(free, id) end
+		table.sort(free)
+		local at = w and table.find(free, w.id) or 0
+		for i = 1, #free do
+			local id = free[(at + i - 1) % #free + 1]
+			if (not w or id ~= w.id) and Players.equip(p, id) then return true end
+		end
+		return false
+	end
 	function ctx.give(id, n, p)
 		n = math.floor(n or 1)
 		if live.over or not Items.materials[id] or id == "none" or n <= 0 then return false end
@@ -177,7 +188,7 @@ function Night.play(def): any
 	local exit = not def.home and Maps.markerPart("Exit", def.area)
 	local lanternAt = nil :: number?
 	if exit then
-		ctx.prompt(exit, { action = "Go home", object = "Lantern", hold = 0.8, dist = 11 }, function(p)
+		ctx.prompt(exit, { action = "Go home", object = if def.id == "oak" then "Your cart" else "Lantern", hold = 0.8, dist = if def.id == "oak" then 7 else 11 }, function(p)
 			live.leaving[p] = if live.leaving[p] then nil else true
 			local n = 0
 			for _, q in up() do if live.leaving[q] then n += 1 end end
