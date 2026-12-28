@@ -1,7 +1,7 @@
 // FINE WANDS: the close-up version of each wand, shown on the maker's board when a player selects or inspects one. Owner: away team (shop look).
 // wand_<letter>_fine matches wand_<letter> in props_wands.mjs (same axis, grip at the origin, pommel z +0.42, tip z -2.78, bone Tip, slots wood / core / metal)
 // and keeps its character, but is turned, cut and inlaid at about five times the detail: every bead is round, every groove has a shadow, the grain is in the shape itself.
-import {C,T,V,J,sh,lat,tor,pin,ball,put,rod,limb,surf,flat,twoSided,deform,bake,rng,lerp,ss,cl,sin,cos,PI,max,min,abs,exp,hypot,floor,TAU,n2,fbm,profile,rings,figure,turn,cap,bow,tone} from './_still.mjs';
+import {C,T,V,J,sh,lat,lathe,tor,pin,ball,put,rod,limb,surf,flat,twoSided,deform,bake,rng,lerp,ss,cl,sin,cos,PI,max,min,abs,exp,hypot,floor,TAU,n2,fbm,profile,rings,figure,turn,cap,bow,tone} from './_still.mjs';
 const up=g=>put(g,0,0,0,-PI/2,0,0),A=-.42,B=2.78;
 // regular polygon as a radius multiplier (1 at the corners): n sides, turned by ph
 export const poly=(n,q,ph=0)=>{const w=TAU/n,a=(((q+ph)%w)+w)%w-w/2;return cos(w/2)/cos(a)};
@@ -21,7 +21,7 @@ function fine(k,name,o){const R=rng(o.seed||5),p0=profile(o.prof),cuts=o.cuts||[
  m.piece('wood','Root',up(J(o.flat?flat(hand):hand)),{color:o.wood,slot:'wood',mat:'Wood',shape:'Cylinder',ao:false});
  m.piece('shaft','Root',up(J(tone(part(sp,B,o.ns||52,o.seg2||32),shade))),{color:o.wood,slot:'wood',mat:'Wood',shape:'Cylinder',ao:false});
  const at=(g,y)=>put(g,fx(y),0,fz(y)),ctx={r,p0,at,R,up,bowed,fx,fz,rad:(y,q)=>r(y)*warp(y,q)};
- if(o.metal)m.piece('metal','Root',up(J(o.metal(ctx))),{color:o.metalColor||C.brass,slot:'metal',mat:'Metal',shape:'Cylinder',shadow:false,refl:.15});
+ if(o.metal)m.piece('metal','Root',up(J(o.metal(ctx))),{color:o.metalColor||C.brass,slot:'metal',mat:o.metalMat||'Metal',shape:'Cylinder',shadow:false,refl:o.metalMat?0:.15});
  if(o.core)m.piece('core','Root',up(J(o.core(ctx))),{color:o.coreColor||'#ffdf9a',slot:'core',mat:'Neon',shape:'Ball',shadow:false,ao:false});
  if(o.extra)o.extra(m,ctx);
  return bake(m,{floor:false,k:.5,res:110,reach:5})}
@@ -29,6 +29,8 @@ const band=(c,y,t=.006,lift=.6)=>c.at(put(tor(c.r(y)+t*lift,t,40,5),0,y,0,PI/2,0
 // a thread wound on the surface from y0 to y1 (follows facets and swellings)
 const wind=(c,y0,y1,turns,thick,ph=0,lift=.6,rs=5)=>{const n=Math.ceil(turns*14)+2;return c.bowed(limb(Array.from({length:n},(_,i)=>{const t=i/(n-1),y=lerp(y0,y1,t),q=t*turns*TAU+ph,R=c.rad(y,q)+thick*lift;return[cos(q)*R,y,sin(q)*R]}),()=>thick,n-1,rs))};
 // a line let into the surface along the wand at angle q (optionally spiralling)
+// a point on (or out from) the bent surface at height y and angle q
+const onS=(c,y,q,out=0)=>{const R=c.rad(y,q)+out;return[cos(q)*R+c.fx(y),y,sin(q)*R+c.fz(y)]};
 const seam=(c,y0,y1,q0,thick,twist=0,n=40)=>c.bowed(limb(Array.from({length:n},(_,i)=>{const t=i/(n-1),y=lerp(y0,y1,t),q=q0+twist*t,R=c.rad(y,q)+thick*.15;return[cos(q)*R,y,sin(q)*R]}),t=>thick*sin(cl(t*1.02)*PI)**.35,n,4));
 export default k=>{const out=[];
  // f — acorn knuckles (yew). An acorn for a pommel, its cup knobbled; then the wood swells and pinches like finger joints, a silver ferrule in every waist.
@@ -84,4 +86,39 @@ export default k=>{const out=[];
     for(const d of dirs){const v=V(...d).normalize(),long=d[0]*d[1]*d[2]==0,h=long?.085:.055,co=new T.ConeGeometry(long?.024:.02,h,4);co.translate(0,h/2+.012,0);co.applyQuaternion(new T.Quaternion().setFromUnitVectors(V(0,1,0),v));g.push(c.at(put(flat(co),0,cy,0),A))}
     g.push(c.at(put(flat(ball(.03,.03,.03,6,4)),0,cy,0),A),band(c,.355,.005),band(c,.445,.005),band(c,A+.096,.005),band(c,2.705,.004,.4));return g},
    core:c=>[seam(c,-.24,2.62,TW*-.24,.005,TW*(2.62+.24),90),c.at(put(ball(.012,.012,.012,8,5),0,A-.05,.031),A)]}))}
+ // a — a twig. Bark with furrows and pale lenticels, three leaf scars, two side shoots, one leaf that has not let go, a snapped end, and string where a hand goes.
+ {const rid=(y,q)=>1-abs(2*fbm(q*1.5+y*.9+3,y*3.2,3)-1),node=y=>exp(-(((y-.36)/.03)**2))+exp(-(((y-.9)/.03)**2))+exp(-(((y-1.58)/.03)**2));
+  out.push(fine(k,'wand_a_fine',{seed:2,wood:'#7a6248',contrast:.9,oval:.05,groove:0,fig:{f:9,seed:3},metalColor:'#c4a878',metalMat:'Fabric',coreColor:'#ffdf9a',seg:30,nh:84,ns:70,seg2:26,split:.62,
+   fx:y=>.045*sin(y*2.1+.4)+.025*sin(y*5.3+1)+.03*ss(2.1,2.7,y),fz:y=>.03*sin(y*3.1+2)+.012*sin(y*7),
+   prof:[[0,A],[.05,A+.004],[.082,A+.03],[.086,-.2],[.08,.1],[.076,.3],[.088,.36],[.072,.42],[.068,.8],[.08,.9],[.062,.96],[.056,1.5],[.066,1.58],[.05,1.64],[.045,2.1],[.04,2.55],[.037,2.72],[.033,2.765],[.02,B]],
+   warp:(y,q)=>1+.2*rid(y,q)**1.5-.05*node(y)*cos(q*2)+.03*sin(q*6+y*11)*(1-ss(2.3,2.7,y))-.12*exp(-(((y-1.2)/.12)**2))*max(0,cos(q-.6))**2,
+   tint:(y,q)=>lerp(.34,1.05,rid(y,q))*lerp(1,1.5,ss(.8,.86,n2(q*7+2,y*46)))*lerp(1,.65,node(y)),
+   metal:c=>[wind(c,-.25,.12,7,.011,0,.45,5),c.bowed(limb([onS(c,.12,7*TAU,.008),onS(c,.17,.6,.05),onS(c,.1,1.0,.12),onS(c,.02,1.2,.16)],()=>.009,10,5)),c.bowed(limb([onS(c,-.25,0,.008),onS(c,-.3,-.5,.04),onS(c,-.27,-.9,.09)],()=>.009,8,5))],
+   core:c=>[limb([onS(c,.62,2.2,.004),onS(c,.74,2.35,.006),onS(c,.84,2.3,.004)],t=>.006*sin(t*PI)+.0015,8,4)],
+   extra:(m,c)=>{const tw=[],bud=[];for(const[y,q,l,r]of[[.36,.7,.34,.03],[.9,3.6,.42,.028],[1.58,1.9,.22,.02]]){const p0=onS(c,y,q,-.01),p1=onS(c,y+l*.35,q,l*.55),p2=onS(c,y+l*.8,q+.1,l*.8);tw.push(limb([p0,p1,p2],t=>r*(1-.7*t),10,7,(t,a)=>1+.15*sin(a*3+t*8)));bud.push(put(ball(.014,.022,.014,6,5),p2[0],p2[1]+.012,p2[2]),put(ball(.011,.018,.011,6,5),(p1[0]+p2[0])/2+.012,(p1[1]+p2[1])/2,(p1[2]+p2[2])/2))}
+    m.piece('shoots','Root',c.up(J(tw,bud)),{color:'#7a6248',slot:'wood',mat:'Wood',shape:'Cylinder'});
+    // the snapped end: pale splinters standing in a ragged crown
+    m.piece('split','Root',c.up(J(Array.from({length:9},(_,i)=>{const a=i/9*TAU+.3*sin(i*5),h=.03+.07*((i*7)%5)/5,b=onS(c,B-.012,a,-.012),e=[b[0]+cos(a)*.006,B+h,b[2]+sin(a)*.006];return flat(rod(b,e,.009,3,.001))}))),{color:'#d2bb8e',mat:'Wood',shape:'Cylinder',shadow:false});
+    // the leaf: midrib, eight veins pressed into it, one edge chewed
+    const p2=onS(c,.36+.34*.8,.8,.34*.8),leaf=surf((u,v)=>{const w=sin(cl(v*1.03)*PI)**.75*.12*(1-.2*v)*(u>.5&&v>.45&&v<.62?.72:1),x=(u-.5)*2*w,vein=abs(sin((v*8+abs(u-.5)*3)*PI));return[x,.03*sin(v*2.6)+abs(u-.5)*.06-.006*vein*ss(0,.2,abs(u-.5))-.01*exp(-(((u-.5)/.06)**2)),v*.36]},10,18);
+    m.piece('leaf','Root',c.up(J(put(twoSided(tone(leaf,(x,y,z)=>lerp(.62,1.08,abs(sin((z/.36*8+abs(x)*12)*PI)))*lerp(1,.6,exp(-((x/.008)**2))))),p2[0],p2[1],p2[2],.5,.9,-1.0))),{color:'#7f8a3d',mat:'Fabric',shape:'Ball',shadow:false,ao:false})}}))}
+ // h — thorn (stormpine). Black briar wrung like a cloth, eleven hooked thorns, an iron band hammered on, and a sullen light lying in the groove.
+ {const TW=2.3,lobe=(y,q)=>1+.24*cos(3*(q-TW*y))*ss(-.42,-.34,y)+.06*cos(2*(q+1.3*y))+.1*(1-abs(2*fbm(q*2+y,y*4,3)-1))+.22*ss(A+.16,A+.05,y)*fbm(q*2.2+4,y*14,3);
+  out.push(fine(k,'wand_h_fine',{seed:17,wood:'#2c2429',contrast:.7,oval:0,groove:0,fig:{f:14,seed:8},metalColor:'#6d6f78',coreColor:'#d06bff',seg:36,nh:92,ns:72,seg2:30,split:.6,bend:[.035,.02,.03],
+   prof:[[0,A+.01],[.05,A+.012],[.082,A+.04],[.1,A+.09],[.094,A+.15],[.07,A+.2],[.066,-.16],[.08,-.06],[.088,.08],[.084,.22],[.07,.34],[.064,.42],[.07,.48],[.062,.56],[.056,.8],[.05,1.2],[.043,1.7],[.034,2.2],[.024,2.6],[.014,2.74],[.004,B]],
+   warp:lobe,tint:(y,q)=>lerp(.4,1.15,.5+.5*cos(3*(q-TW*y)))*lerp(.75,1.05,fbm(q*3,y*9,2)),
+   metal:c=>[band(c,-.19,.012,.2),band(c,.44,.01,.2),c.at(put(flat(ball(.03,.014,.03,6,3)),0,A,0),A),...Array.from({length:7},(_,i)=>{const a=i/7*TAU,R=c.r(-.19)*1.12;return c.at(put(flat(ball(.011,.011,.011,5,3)),cos(a)*R,-.19,sin(a)*R),-.19)})],
+   core:c=>[seam(c,-.1,2.5,TW*-.1+PI/3,.0055,TW*2.6,110)],
+   extra:(m,c)=>{const th=[];for(let i=0;i<11;i++){const y=lerp(-.02,2.35,(i+.3)/11)+.05*sin(i*4),q=TW*y+(i%3)*TAU/3+.2*sin(i*2.7),l=lerp(.2,.09,i/10),p0=onS(c,y,q,-.012),p1=onS(c,y-.02,q,l*.6),p2=onS(c,y-l*.55,q+.05,l*.85);th.push(limb([p0,p1,p2],t=>lerp(.03,.002,t**.7)*lerp(1,.6,i/10),9,7))}
+    m.piece('thorns','Root',c.up(J(th.map(g=>tone(g,(x,y,z)=>1)))),{color:'#2c2429',slot:'wood',mat:'Wood',shape:'Cylinder'})}}))}
+ // i — the cathedral (emberwood). A crystal in a cage of four ribs under a finial, a clustered-column grip, collars set with little steeples, a fluted shaft.
+ {const cl8=(y,q)=>1+.07*ss(A+.29,A+.31,y)*ss(.3,.28,y)*(abs(cos(4*q))**.7-.5),fl=(y,q)=>1-.075*ss(.5,.56,y)*ss(2.5,2.35,y)*(.5+.5*cos(10*q))**2;
+  out.push(fine(k,'wand_i_fine',{seed:23,wood:'#d8c39c',contrast:.72,oval:.004,groove:.006,fig:{f:30,px:.35,pz:.1,lean:.02,wob:.6,seed:14},metalColor:C.silver,coreColor:'#9fe6ff',seg:40,nh:98,ns:60,seg2:40,split:.5,bend:[.006,.004,.003],
+   prof:[[0,A+.17],[.05,A+.17],[.074,A+.184],[.078,A+.205],[.06,A+.22],[.056,A+.232],[.07,A+.246],[.072,A+.262],[.058,A+.278],[.06,-.1],[.067,0],[.069,.12],[.064,.24],[.058,.295],[.056,.305],[.08,.32],[.085,.336],[.063,.352],
+    [.06,.362],[.074,.376],[.077,.39],[.058,.406],[.052,.43],[.05,.5],[.048,.6],[.046,1.0],[.04,1.5],[.033,2.0],[.026,2.45],[.021,2.6],[.027,2.625],[.028,2.645],[.018,2.69],[.012,2.76],[.003,B]],
+   cuts:[[.45,.1,.003],[.47,.1,.003],[2.56,.1,.003]],warp:(y,q)=>cl8(y,q)*fl(y,q),
+   metal:c=>{const g=[],cy=A+.075;for(let i=0;i<4;i++){const a=i/4*TAU+PI/4;g.push(c.at(limb([[cos(a)*.07,A+.178,sin(a)*.07],[cos(a)*.1,A+.12,sin(a)*.1],[cos(a)*.1,A+.04,sin(a)*.1],[cos(a)*.05,A-.015,sin(a)*.05],[0,A-.04,0]],t=>.011*(1-.35*t),18,6),A))}
+    g.push(c.at(put(tor(.1,.007,32,5),0,cy,0,PI/2,0,0),A),c.at(put(lat([[0,-.01],[.02,-.01],[.03,0],[.014,.012],[.012,.03],[.022,.04],[.012,.056],[0,.075]],12,.003),0,A-.04,0,PI,0,0),A),band(c,A+.212,.005),band(c,.3,.005),band(c,.412,.005),band(c,2.61,.004,.4));
+    for(const[y,n,h]of[[.345,10,.05],[.398,8,.04]])for(let i=0;i<n;i++){const a=i/n*TAU,R=c.r(y)*.93,co=new T.ConeGeometry(.011,h,4);co.translate(0,h/2,0);g.push(c.at(put(flat(co),cos(a)*R,y,sin(a)*R),y))}return g},
+   core:c=>{const cy=A+.075,cr=lathe([[0,-.075],[.03,-.045],[.052,0],[.03,.05],[0,.085]],6);return[c.at(put(flat(cr),0,cy,0),A),seam(c,.56,2.4,0,.0036,0,50),seam(c,.56,2.4,PI,.0036,0,50)]}}))}
  return out};
