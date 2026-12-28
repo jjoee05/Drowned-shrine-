@@ -1,4 +1,5 @@
 """Does Roblox take our new people? A private test upload and questions to the engine. Never saves, publishes or changes the game. Owner: people."""
+# DO NOT RUN while the account is moderated (see talk/00_RULES_FROM_JAMIE.md, 28 Dec)
 import json, os, sys, time
 src = open("deploy/deploy.py").read().rsplit('\n{"setup"', 1)[0]; exec(src)
 del publish, setup, assets

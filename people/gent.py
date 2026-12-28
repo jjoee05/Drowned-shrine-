@@ -44,6 +44,11 @@ def flesh(im,n,k):
         lin*=1-red[...,None]*np.float32([.55,.50,.02])
     return dict(color=lin*255*soft(ao,.45),normal=C.mix_normals(bump(np.clip(128+hi*1.1,0,255),k),bump(np.full(ao.shape,128,np.float32),0)),rough=np.clip(158-hi*1.5,105,225))
 M['head']=flesh(cv2.resize(sk[int(v0*2048):int(v1*2048),int(u0*2048):int(u1*2048)],(N,N),interpolation=cv2.INTER_CUBIC),'head',.75);M['hands']=flesh(cv2.resize(sk,(N,N),interpolation=cv2.INTER_AREA),'hands',.8)
+# DECENCY, not optional: no picture that leaves this machine may hold bare body that the clothes cover. Only what the hands and neck really use stays; the rest is one flat colour
+def decent(m,n):
+    _,used=C.page(P[n],P[n]['ao'][:,None],N);used=cv2.dilate(used.astype(np.uint8),np.ones((5,5),np.uint8))>0
+    for k in('color','normal','rough'): m[k]=np.where(used if m[k].ndim==2 else used[...,None],m[k],m[k][used].mean(0))
+M['hands']['rough']=np.asarray(M['hands']['rough'],np.float32);decent(M['hands'],'hands');M['head']['rough']=np.asarray(M['head']['rough'],np.float32);decent(M['head'],'head')
 # ── the suit
 su=read(W+'/outfit/toigo_male_suit_tie_and_jacket/Suit-tie-Jacket-diff.webp')[...,:3].astype(np.float32);lum=su.mean(2)
 tie=np.zeros(lum.shape,bool);tie[215:575,760:]=True;white=np.zeros(lum.shape,bool);white[:215,760:]=True
@@ -70,4 +75,6 @@ M['clasp']=dict(color=np.full((64,64,3),(58,98,128),np.float32),normal=np.full((
 ey=cv2.resize(read(SK+'eye_grey.jpg'),(512,512)).astype(np.float32);pos,nr,ao=facts('eyes',512);ey=np.clip((ey/255)**1.1*np.float32([.80,.84,.90]),0,1)*255*soft(ao,.30,1.2);M['eyes']=dict(color=ey,normal=np.full((512,512,3),(255,127.5,127.5),np.float32),rough=R(22,512))
 bo=read(W+'/shoes/toigo_ankle_boots_male/BootsAnkleM.webp')[...,:3].astype(np.float32);bo=cv2.resize(bo,(N,N));pos,nr,ao=facts('shoes');mud=np.clip((.22-pos[...,1])/.2,0,1)*.6*(.6+.4*C.noise(pos,7));bo=(bo*.8*(1-mud[...,None])+np.float32([60,76,92])*mud[...,None])*soft(ao,.35)
 M['shoes']=dict(color=bo,normal=cv2.resize(read(W+'/shoes/toigo_ankle_boots_male/BootsAnkle-norm.webp')[...,:3],(N,N)).astype(np.float32),rough=100+mud*120)
-if __name__=='__main__': glb(out,list(P.values()),M,skeleton(J),PAR)
+if __name__=='__main__':
+    for k in M: cv2.imwrite(f'/tmp/wz/page_{k}.jpg',np.clip(M[k]['color'][...,:3],0,255))
+    glb(out,list(P.values()),M,skeleton(J),PAR)
