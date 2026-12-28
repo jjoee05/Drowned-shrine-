@@ -88,3 +88,11 @@ A case fails on any warning, thread error, bad remote payload, empty text, bar o
 
 ## 5. House rules
 Warn → act → react → rest. One verb at a time, taught by the objective line. Something must surprise, something must be funny, one choice must matter later. Solo must always work: a job for two has a slower way for one (`oak`: two on the saw, or both hands). `M.ctx.mercy` (0–3 lost tries) makes things kinder.
+
+## 6. One button (night chat, 28 Dec): use this for every new night job
+`oak` has its own; `wood bridge glade church cliffs` and the last beat of `dragon` share `Missions/_point` (server and client halves; headers explain every field).
+- Server: `local P = Point.new(M, { reach, hit = fn(player, target, wand, seq) → table | nil, ground = fn, press = fn })`, `P.put(id, { actor | at, up, r, kind, on, reach })`, `P.lift(player, id)` (it floats after his wand), `P.fly`, `P.free`.
+- Client: `local P = require("./_point")(C, { pick, feel, sure, ground, nothing, hold, wide })`. `feel` runs on the frame the spell lands, before the server has heard of it.
+- `shared/NightWand`: what the made wand does (`force 0..1`, `rate`, `wide`, `neat`, `stray`, `steady`, `trick`), and one line about it per job. A new job adds its lines to TRICK and WAY.
+- `Night.tour(player, id)` plays any job for one player at any time and leaves nothing in the save. Tests: `night_tour`, `missions_<id>`; wands to test with: `tools/tests/night_wands`.
+- `art/models/_photo.mjs`: `photo(model, {skin, slots, tile, keep})` puts a photograph on a creature's limbs, grain along each limb. `tools/night_places.luau`: the places with their creatures in, for `tools/render.mjs`.
