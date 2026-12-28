@@ -42,7 +42,8 @@ Done and tested: cutting, the light in the grain, the lean, the crack, the fall,
 
 **Honest faults left**
 1. Nobody has seen it move. The feel (delay, weight, how loud, how much shake) is set by judgement, not by play.
-2. The oak is 148,000 triangles when all of it shows, half of that leaves. On a phone that may be too much: measure first, then thin the leaves.
-3. The ground is still flat and bare, waiting for the ground kit.
-4. The way there is a black card and fifteen studs of path. Dawn is still a line of text: tomorrow the wood should be lying by the bench where you can see it (that is shop ground: ask first).
-5. The other cores' tricks (burn, deep, shake, jump) are in the sums and tested only for not breaking.
+2. Weight: the great oak is 190,000 triangles, the whole hill 3.3 million, the wood 4.7 million. A phone may not carry that. Measure first, then thin leaves and distant trees.
+3. The mountain's snow slopes are still flat facets, and the glade's pool has a straight-edged shore. Both want Roblox Terrain.
+4. Still drawn, not photographed: mushrooms, flowers, ivy, tents, the scarecrow, the creatures.
+5. The way there is a black card and fifteen studs of path. Dawn is still a line of text: tomorrow the wood should be lying by the bench where you can see it (that is shop ground: ask first).
+6. The other six night JOBS have new places but old rules. None has been played or judged yet.
