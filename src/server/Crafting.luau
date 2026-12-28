@@ -149,7 +149,10 @@ local function start(p, d)
 		return
 	end
 	local phase = State.data.phase
-	if phase ~= "Dawn" and phase ~= "Day" and phase ~= "Closing" then return end
+	if phase ~= "Dawn" then -- Jamie: wands are made in the morning, all together; the day is for customers
+		Cast.toast("craft_morning", {}, "The bench is for mornings. There are people waiting.", "info", "wand", { p })
+		return
+	end
 	if Crafting.busy(p) then return end
 	local wood, core, rune, pat = Items.materials[d.wood], Items.materials[d.core or "none"], Items.rune[d.rune or "none"], Items.pattern[d.pattern or "twig"]
 	if not wood or wood.kind ~= "wood" or not core or core.kind ~= "core" or not rune or not pat then return end
@@ -173,7 +176,16 @@ local function start(p, d)
 	serial += 1
 	local j = { id = "j" .. serial, uid = Players.uid(p), makerName = p.DisplayName, crew = { p }, roles = { [Players.uid(p)] = {} }, done = {}, scores = {}, design = design, cost = cost, coop = d.coop == true and #Players.list() > 1, lobby = true, at = workspace:GetServerTimeNow(), t0 = os.clock() }
 	jobs[j.id] = j
-	if j.coop then
+	-- everybody makes it: whoever is on their feet gets a step, wherever they are standing
+	if #Players.list() > 1 then
+		for _, q in Players.list() do if q ~= p and #j.crew < 4 and Players.isUp(q) and not Crafting.busy(q) then
+			table.insert(j.crew, q)
+			j.roles[Players.uid(q)] = {}
+		end end
+		j.lobby = true
+		publish()
+		task.delay(0.2, launch, j)
+	elseif j.coop then
 		publish()
 		Cast.toast("craft_coop", { player = p.DisplayName }, "{player} needs hands at the bench!", "info", "wand")
 		task.delay(Balance.time.lobby, launch, j)

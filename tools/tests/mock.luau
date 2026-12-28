@@ -22,6 +22,9 @@ local Mock = {}
 local V3, CF = roblox.Vector3, roblox.CFrame
 function Mock.new(opts)
 	opts = opts or {}
+	opts.modules = table.clone(opts.modules or {})
+	opts.modules["src/shared/gen/AssetIds.luau"] = opts.modules["src/shared/gen/AssetIds.luau"] or function() return { packs = {}, audio = {}, images = {} } end -- nothing is uploaded in here
+	opts = opts or {}
 	local w = { problems = {}, log = {}, sent = {}, opts = opts }
 	-- ── scheduler ──────────────────────────────────────────────────────────────────────────────────────────
 	local clock, seq = 1000, 0

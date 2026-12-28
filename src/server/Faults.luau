@@ -23,7 +23,7 @@ local function clean(s: any): string
 			if #n > 2 then s = string.gsub(s, (string.gsub(n, "%p", "%%%0")), "<player>") end
 		end
 	end
-	return (string.gsub(s, "%d%d%d%d%d+", "#"))
+	return (string.gsub(s, "%d%d%d%d%d%d+", "#"))
 end
 function Faults.note(where: string, text: any)
 	local m = clean(text)

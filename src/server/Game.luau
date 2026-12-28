@@ -33,7 +33,7 @@ local prompts: { [string]: { ProximityPrompt } } = {}
 local lastCert = nil :: any
 -- ── phases ─────────────────────────────────────────────────────────────────────────────────────────────────
 local OPEN = { -- which world prompts are live in which phase
-	craft = { Dawn = true, Day = true, Closing = true }, bell = { Dawn = true }, catalogue = { Dawn = true, Closing = true }, paper = { Dawn = true, Day = true, Closing = true },
+	craft = { Dawn = true }, bell = { Dawn = true }, catalogue = { Dawn = true, Closing = true }, paper = { Dawn = true, Day = true, Closing = true },
 	till = { Day = true }, board = { Night = true }, cert = { Closing = true },
 }
 local function updatePrompts()

@@ -32,6 +32,31 @@ function Faults.init()
 	end)
 end
 function Faults.start()
+	-- does every menu fit this screen? What hangs over the edge is reported by name: Jamie's phone cut them off and our own viewer does not
+	task.spawn(function()
+		local ok, UI = pcall(require, script.Parent.UI)
+		if not ok or not UI.changed then return end
+		local last: { [string]: boolean } = {}
+		UI.changed:Connect(function(name)
+			if not name then return end
+			task.wait(1.5)
+			local gui = UI.gui :: ScreenGui
+			if UI.current ~= name or last[name] or not gui then return end
+			last[name] = true
+			local v = workspace.CurrentCamera.ViewportSize
+			local a, z = gui.AbsolutePosition, gui.AbsoluteSize
+			local out = {}
+			for _, d in gui:GetDescendants() do
+				if (d:IsA("TextLabel") or d:IsA("TextButton")) and d.Visible and #out < 5 then
+					local q, w = d.AbsolutePosition, d.AbsoluteSize
+					if w.X > 4 and (q.X < a.X - 6 or q.Y < a.Y - 6 or q.X + w.X > a.X + z.X + 6 or q.Y + w.Y > a.Y + z.Y + 6) then
+						table.insert(out, `{d.Name}@{math.floor(q.X)},{math.floor(q.Y)} {math.floor(w.X)}x{math.floor(w.Y)}`)
+					end
+				end
+			end
+			tell(`LAYOUT {name}: view {v.X}x{v.Y}, room {z.X}x{z.Y} at {a.X},{a.Y}, outside: {if #out == 0 then "none" else table.concat(out, " ; ")}`)
+		end)
+	end)
 	local frames, total, worst, t = 0, 0, {}, 0
 	RunService.Heartbeat:Connect(function(dt)
 		frames += 1
