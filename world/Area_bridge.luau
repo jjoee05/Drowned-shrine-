@@ -44,7 +44,7 @@ return function(Kit)
 	local r = kit.r
 	local function deck(t) return V(0, 0.2 - 4 * 3.6 * t * (1 - t), 37 - 74 * t) + O end
 	local function rail(t, s) return deck(t) + V(s * (4.55 - 0.25 * math.sin(t * math.pi)), 3.7 + 0.35 * (2 * t - 1) ^ 2, 0) end
-	local HEMP = { "#a98556", "#9b7a4e", "#8c6d45" }
+	local HEMP = { "#6e5d45", "#62523c", "#584a36" }
 	kit:group("BridgeSpan", function()
 		for i = 0, 9 do -- what your feet believe in
 			local a, b = deck(i / 10), deck((i + 1) / 10)
@@ -70,21 +70,21 @@ return function(Kit)
 			local prev = deck(0) + V(s * 4.3, -0.62, 0) -- the cable the planks are tied to
 			for i = 1, 12 do
 				local p = deck(i / 12) + V(s * 4.3, -0.62, 0)
-				kit:cyl(Kit.look((prev + p) / 2, p) * A(0, 90, 0), 0.42, (p - prev).Magnitude + 0.2, "Fabric", "#7d6240", { shadow = false, collide = false })
+				kit:cyl(Kit.look((prev + p) / 2, p) * A(0, 90, 0), 0.42, (p - prev).Magnitude + 0.2, "Fabric", "#4f4230", { shadow = false, collide = false })
 				prev = p
 			end
 			for i = 1, 20 do -- hangers, each with its own idea of upright
 				local t = (i - 0.5) / 20
 				local a, b = rail(t, s), deck(t) + V(s * 4.35, -0.6, r(-0.7, 0.7))
 				kit:cyl(Kit.look((a + b) / 2, b) * A(0, 90, 0), 0.15, (b - a).Magnitude, "Fabric", kit.pick(HEMP), { shadow = false, collide = false })
-				if i % 5 == 2 then kit:ball(CF(a), V(0.62, 0.62, 0.8), "Fabric", "#8c6d45", { shadow = false, collide = false }) end
+				if i % 5 == 2 then kit:ball(CF(a), V(0.62, 0.62, 0.8), "Fabric", "#584a36", { shadow = false, collide = false }) end
 			end
 		end
 		for i, s in { -1, 1 } do -- where the ropes have been worrying themselves thin
 			kit:group("RopeCut" .. i, function()
 				local at = rail(0.03, s)
-				kit:ball(CF(at), V(0.75, 0.7, 1.3), "Fabric", "#c3a273", { shadow = false, collide = false })
-				for k = 1, 5 do kit:cyl(CF(at) * A(r(-60, 60), r(0, 360), r(20, 80)) * CF(0.4, 0, 0), 0.07, r(0.7, 1.2), "Fabric", "#d3b685", { shadow = false, collide = false }) end
+				kit:ball(CF(at), V(0.75, 0.7, 1.3), "Fabric", "#7d6b50", { shadow = false, collide = false })
+				for k = 1, 5 do kit:cyl(CF(at) * A(r(-60, 60), r(0, 360), r(20, 80)) * CF(0.4, 0, 0), 0.07, r(0.7, 1.2), "Fabric", "#8a775a", { shadow = false, collide = false }) end
 			end)
 		end
 	end)
@@ -94,13 +94,13 @@ return function(Kit)
 			kit:prop("bridge_post", cf * A(if z > 0 then 4 else -4, 0, r(-2, 2)), nil, 0.95)
 			Set.trunk(kit, cf, 2, 11)
 			local e = z > 0 and 1 or -1 -- and the stays that hold them back
-			Set.rope(kit, (cf * CF(0, 8, 0)).Position, land.at(s * 8.5, z + e * 11, 0, 0.1).Position, { d = 0.3, sag = 0.4, n = 3, color = "#8c6d45" })
+			Set.rope(kit, (cf * CF(0, 8, 0)).Position, land.at(s * 8.5, z + e * 11, 0, 0.1).Position, { d = 0.3, sag = 0.4, n = 3, color = "#584a36" })
 			kit:prop("rope_post", land.at(s * 8.5, z + e * 11, 0, -0.9), nil, 0.55)
 		end
 	end
 	Set.lantern(kit, land.at(-3.7, 38.4) * CF(0, 8.2, 0), { brightness = 1.4, range = 22, shadow = true })
 	Set.beam(kit, land.at(-5.4, 38.2).Position + V(0, 8.4, 0), land.at(-3.4, 38.5).Position + V(0, 8.5, 0), 0.3, 0.3)
-	Set.lantern(kit, land.at(4.2, -38.4) * CF(0, 8, 0), { brightness = 0.9, range = 18, color = "#ffc58a" })
+	Set.lantern(kit, land.at(4.2, -38.4) * CF(0, 8, 0), { brightness = 2.4, range = 40, color = "#ffc58a" })
 	Set.beam(kit, land.at(5.4, -38.2).Position + V(0, 8.2, 0), land.at(3.9, -38.4).Position + V(0, 8.3, 0), 0.3, 0.3)
 	kit:marker("TrollSpot", Kit.look(O + V(0, -2.4, 14), O + V(0, -2.4, 40)))
 	land.mark("BridgeA", 0, 40, 0, 0)

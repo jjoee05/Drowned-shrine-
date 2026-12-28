@@ -1,5 +1,6 @@
 // Old stone and iron (owner: wilds). Origin at ground centre unless said. slot stone recolours.
 import {rock,blob,noise,topOf} from './_nature.mjs';
+import {dress} from './_photo.mjs';
 export default k=>{const{T,V,rng,limb,merge,put,shade,flat,lerp,ss,sin,cos,PI,min,max,abs,surf,ball,cyl,lathe,rbox,extrude,tube,deform}=k;const out=[];
  const start=(n,h)=>{const m=k.model(n,{height:h,pack:'nature'});m.bone('Root',null,[0,0,0]);out.push(m);return m};
  // weather: chew corners of any stone
@@ -31,4 +32,4 @@ export default k=>{const{T,V,rng,limb,merge,put,shade,flat,lerp,ss,sin,cos,PI,mi
   const m=start('iron_gate',9);const g=[];for(let i=0;i<9;i++){const x=(i-4)*1.15;g.push(put(cyl(.16,.16,8.6,6),x,4.5,0),put(new T.ConeGeometry(.24,.8,6),x,-.1,0,PI))}for(const y of[1,3.6,6.2,8.6])g.push(put(rbox(10,.42,.4,.05),0,y,0));m.piece('bars','Root',damp(merge(g),4),{color:'#565049',slot:'iron',mat:'CorrodedMetal',shape:'Block'});const r=[];for(const y of[1,3.6,6.2])for(let i=0;i<9;i+=2)r.push(put(ball(.17,.17,.12,6,4),(i-4)*1.15,y,-.22));m.piece('rivets','Root',merge(r),{color:'#8c7348',mat:'Metal',shape:'Block',shadow:false})}
  {// lever: bone Arm pivots on X at y=1.6; rest = up and leaning back
   const m=start('lever',5);m.bone('Arm','Root',[0,1.6,0]);m.piece('base','Root',merge(put(rbox(1.9,1.1,1.9,.12),0,.45,0),put(rbox(.3,1.5,1.2,.08),-.45,1.4,0),put(rbox(.3,1.5,1.2,.08),.45,1.4,0),put(cyl(.2,.2,1.5,8),0,1.6,0,0,0,PI/2)),{color:'#6f7472',slot:'stone',mat:'Slate',shape:'Block'});m.piece('arm','Arm',merge(put(rbox(.3,3.4,.34,.06),0,3.1,.35,.24)),{color:'#5a534b',slot:'iron',mat:'CorrodedMetal',shape:'Block'});m.piece('grip','Arm',put(cyl(.24,.2,1.1,8),0,4.9,.78,.24),{color:'#a5432f',slot:'grip',mat:'Leather',shape:'Cylinder'})}
- return out}
+ return dress(out)}

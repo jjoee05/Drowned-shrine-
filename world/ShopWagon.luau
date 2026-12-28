@@ -7,7 +7,34 @@ return function(Kit)
 	S.init(Kit)
 	local kit = Kit.new("ShopWagon", 3)
 	local V, CF, A = Kit.V, Kit.CF, Kit.A
-	F.tiny(kit, true) F.yard(kit, 15) F.west(kit, -15)
+	-- the shut shop the wagon stands in front of: a real house of the lane (S.house, made real by Town.real below), dark, its door and bay boarded up these fifteen years.
+	-- Not F.tiny: that front is a cartoon (a bulging arch, giant books, crystals) and Jamie wants everything real (28 Dec 21:41)
+	S.house(kit, CF(0, 0, 0), { corb = 2, w = 29.4, gh = 12, d = 11, roof = "side", tiles = 2, plaster = "#b5a27c", timber = "#3f3530", pitch = 50,
+		floors = { { h = 8.5, wins = 4, kind = "a", out = 1.3 }, { h = 7, wins = 3, kind = "b", out = 1.0 } }, dormers = { -6, 6 }, chimneys = { { 5, 7, 5, 9, false } },
+		ground = function(b, tm)
+			S.bay(kit, b * CF(6.8, 0, 0), 9.6, 9.4, { paint = "#3d4a44", timber = tm })
+			S.door(kit, b * CF(-3.2, 0, 0), { paint = "#3d4a44", timber = tm })
+			S.fascia(kit, b * CF(0, 10.95, -0.5), 24, "A. Wick — Wands", { back = "#2f3a36" })
+			for _, q in { { 6.8, 3.2, 7, 9.8, -2.5 }, { 6.8, 5.6, -5, 9.8, -2.5 }, { 6.8, 7.6, 3, 9.8, -2.5 }, { -3.2, 3.0, -6, 4.8, -0.75 }, { -3.2, 5.4, 8, 4.8, -0.75 } } do
+				kit:box(b * CF(q[1], q[2], q[5]) * A(0, 0, q[3]), V(q[4], 0.7, 0.14), "Wood", "#7a6248", { collide = false })
+			end
+		end })
+	-- the neighbour to the east: a real bookseller's, lit (in place of F.yard)
+	S.house(kit, CF(30, 0, 0), { corb = 2, w = 29.4, gh = 12, d = 11, roof = "gable", tiles = 3, plaster = "#c2a27c",
+		floors = { { h = 8.5, wins = 4, kind = "d", out = 1.4, lit = true }, { h = 7, wins = 2, kind = "a", out = 1.1 } }, chimneys = { { -5, 7, 3, 9, true } },
+		ground = function(b, tm)
+			S.bay(kit, b * CF(-5, 0, 0), 9.6, 9.4, { paint = "#5a2f3a", goods = "papers", timber = tm })
+			S.door(kit, b * CF(4.4, 0, 0), { paint = "#5a2f3a", timber = tm })
+			S.fascia(kit, b * CF(0, 10.95, -0.5), 22, "Spells, Bound & Loose", { back = "#3a1f28" })
+		end })
+	-- and to the west: a real haberdasher's (in place of F.west's stack of giant books)
+	S.house(kit, CF(-30, 0, 0), { corb = 2, w = 29.4, gh = 12, d = 11, gmat = "Brick", gcol = "#86594a", roof = "side", tiles = 2, side = { -1 }, plaster = "#c9b183", pitch = 50,
+		floors = { { h = 8.5, wins = 4, kind = "a", out = 1.4, lit = true }, { h = 7.5, wins = 3, kind = "b", out = 1.1 } }, dormers = { -6, 6 }, chimneys = { { 0, 7, 5, 9, true } },
+		ground = function(b, tm)
+			S.bay(kit, b * CF(5.6, 0, 0), 9.6, 9.4, { paint = "#33466e", timber = tm })
+			S.door(kit, b * CF(-3, 0, 0), { paint = "#33466e", timber = tm })
+			S.fascia(kit, b * CF(0, 10.95, -0.5), 22, "Buttons, Braid & Notions", { back = "#27395c" })
+		end })
 	kit:box(CF(-25, -0.55, 25), V(40, 1, 50), "Ground", "#4a4030")
 	local T = CF(-2.5, 0, -5.1)
 	require("./lib/wagon_pitch")(kit, Kit, T)

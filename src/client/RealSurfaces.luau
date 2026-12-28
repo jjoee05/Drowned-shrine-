@@ -200,7 +200,7 @@ end
 local function skipped(d)
 	local q = d
 	while q and q.Parent ~= workspace do q = q.Parent end
-	return q == nil or SKIP[q.Name] == true or q:FindFirstChildOfClass("Humanoid") ~= nil
+	return q == nil or (SKIP[q.Name] == true and d:GetAttribute("Skin") == nil) or q:FindFirstChildOfClass("Humanoid") ~= nil
 end
 function Real.take(d) -- true when it was something for us
 	if seen[d] or not d:IsA("BasePart") then return false end

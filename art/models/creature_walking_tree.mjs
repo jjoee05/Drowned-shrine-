@@ -1,6 +1,6 @@
 // The tree that is nearer than it was. Built to be mistaken for tree_pale (nature_trees.mjs) while it stands still. ~33 studs. Owner: creatures.
 // Look: groups {seam:'on'} = the one with light in its grain (follow it); colours: bark, moss, dark, eye, glow (driven by Anim/walking_tree.luau)
-import * as K from '../lib/kit.mjs';import * as B from './_creature_lib.mjs';import * as P from './creature_parts.mjs';
+import * as K from '../lib/kit.mjs';import * as B from './_creature_lib.mjs';import * as P from './creature_parts.mjs';import {photo} from './_photo.mjs';
 const {T,V,lerp,cl,ss,sin,cos,PI,abs,max,min,exp,merge,mirror,put,ball,shade}=K,{sweep,solid,crack}=B,{bark,rootlet,braid,branch}=P;
 export default function(k){const m=k.model('walking_tree',{height:33,pack:'creatures'}),R=K.rng(61);const BK='#cfcfc4',B2='#b9bab0',N=7;
 m.bone('Root',null,[0,0,0]).bone('Base','Root',[0,3,0]);const J3=[];
@@ -54,4 +54,4 @@ for(let i=1;i<=N;i++){const a=front+((i-1)/N)*2*PI*1+.2,c=cos(a),s=sin(a)*0,dir=
  m.piece('rootc'+i,'RootC'+i,merge(rootlet([u(5.15*L,.4,bw),u(5.9*L,.18,bw+.1),u(6.7*L,-.05,bw+.35),u(7.6*L,-.5,bw+.2)],.31,.03,6,6,.12),rootlet([u(5.5*L,.25,bw),u(6.3*L,.05,bw-.6),u(7*L,-.4,bw-1)],.17,.02,4,4)),{color:BK,slot:'bark',mat:'Slate',shape:'Block',shadow:false})}
 // ---- the seam
 const sm=(id,b,y0,y1,w,n)=>{const g=[],line=(a0,a1,Y0,Y1,ww,nn)=>{const p=[];for(let i=0;i<=nn;i++){const t=i/nn,q=kn(lerp(Y0,Y1,t),front+lerp(a0,a1,t)+R.r(-.13,.13),1);p.push([q.a/(2*PI),q.t])}for(const e of[1,-1])g.push(crack(TS.S,p,ww*(e>0?1:.55),e>0?.2:.24))};line(sm.a,sm.a+(y1-y0)*.13,y0,y1,w,n);for(let i=0;i<3;i++){const t=R.r(.15,.8),y=lerp(y0,y1,t),a=sm.a+(y1-y0)*.13*t;line(a,a+R.pick([-1,1])*R.r(.5,.9),y,y+R.r(.8,1.8),w*.45,4)}sm.a+=(y1-y0)*.13;m.piece(id,b,merge(...g),{color:'#ffce7a',slot:'glow',mat:'Neon',group:'seam:on',shadow:false,ao:false,shape:'Block'})};
-sm.a=-1.25;sm('seam0','Base',.6,J3[0],.13,8);sm('seam1','Trunk1',J3[0],J3[1],.12,12);sm('seam2','Trunk2',J3[1],J3[2],.09,11);sm('seam3','Trunk3',J3[2],25.5,.06,9);return m}
+sm.a=-1.25;sm('seam0','Base',.6,J3[0],.13,8);sm('seam1','Trunk1',J3[0],J3[1],.12,12);sm('seam2','Trunk2',J3[1],J3[2],.09,11);sm('seam3','Trunk3',J3[2],25.5,.06,9);photo(m,{skin:'birch',slots:['bark'],tile:7,trunk:['foot','trunk1','trunk2','trunk3']});photo(m,{skin:'moss',slots:['moss'],tile:3});return m}

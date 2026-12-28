@@ -223,6 +223,7 @@ function T.real(kit, _, o)
 			end
 			if q > 0.4 then kit:prop(({ "town_sill_a", "town_sill_b", "town_sill_c" })[math.floor(hash(at, 9) * 3) + 1], p.CFrame * CF(0, -s.Y / 2 + 0.05, -0.13), nil, s.X / 3) end
 		end
+		if o.lane and not inProp[p] and (p.Name == "PuddleBed" or p.Name == "Water") then p:Destroy() continue end
 		if inProp[p] or p:GetAttribute("Mesh") or p.Transparency > 0.05 or p.Name == "Pane" or p.Name == "Solid" or p:FindFirstChildOfClass("SurfaceGui") or p:FindFirstChildOfClass("SpecialMesh") or p:FindFirstChildOfClass("CylinderMesh") then continue end
 		if not o.lane and (p.Name == "PuddleBed" or p.Name == "Water") then continue end -- bench's pools and their mirror stay when the lane's ground is not this file's (old PM)
 		local m, s, at = p.Material.Name, p.Size, p.CFrame.Position
@@ -231,7 +232,6 @@ function T.real(kit, _, o)
 			count.gone += 1
 			continue
 		end
-		if o.lane and (p.Name == "PuddleBed" or p.Name == "Water") then p:Destroy() continue end
 		if p.ClassName == "WedgePart" then
 			if m == "Plaster" and s.Y > 2 and s.Z > 2 then
 				local house = CF(math.floor(at.X / 11), 0, math.floor(at.Z / 20)).Position
@@ -253,6 +253,11 @@ function T.real(kit, _, o)
 		if m == "Wood" or m == "WoodPlanks" then wood(p)
 		elseif m == "RoofShingles" then tiles(p)
 		elseif m == "Plaster" or m == "Brick" or m == "Limestone" or m == "Rock" then
+			if m == "Rock" and s.X == 24 and s.Z == 26 then -- the terraces far off stop short of the houses on them: sky showed through
+				p.Size = V(24, s.Y + 1.6, 26)
+				p.CFrame *= CF(0, 0.8, 0)
+				s = p.Size
+			end
 			local big = s.Y > 4 and math.max(s.X, s.Z) > 5
 			if big then
 				local sheet = if m == "Brick" then "brick" elseif m == "Plaster" then PLASTER[math.floor(hash(CF(math.floor(at.X / 11), 0, math.floor(at.Z / 20)).Position, 4) * #PLASTER) + 1] else "rubble"

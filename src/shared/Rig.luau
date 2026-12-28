@@ -53,6 +53,7 @@ function Rig.makePart(model, pc, color, scale, meshes)
 	p.CanCollide = false
 	p.CanQuery = false
 	p.CanTouch = false
+	if pc.skin then p:SetAttribute("Skin", pc.skin) end -- a photograph of its own (client/RealSurfaces)
 	return p
 end
 -- look = {groups={slot=option}, colors={slot="#hex"|Color3}, scale=n}

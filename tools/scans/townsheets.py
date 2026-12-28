@@ -27,7 +27,6 @@ def labels(n,c): # which stone each point belongs to, 0 = joint: stones are brig
     u=np.vectorize(f_)(c);ids={v:i%250+1 for i,v in enumerate(sorted(set(u.ravel())-{0}))};o=np.vectorize(lambda v:ids.get(v,0))(u).astype(np.uint8);o.tofile(SC+f'label_town_{n}.bin');print(n,len(ids),'stones, joints',round((o==0).mean(),2))
 # the lane: mossy setts, wet after rain: darker, and smooth where water lies between them
 c,n,r,ao=maps('cobblestone_floor_04');d=height('cobble','cobblestone_floor_04',.85);labels('cobble',c);D=cv2.resize(d,(1024,1024),interpolation=cv2.INTER_CUBIC);out('cobble',grade(even(c,.5),mul=.72,sat=.72,tint='#f2f1ee',gamma=1.12),n,np.clip(r*(.62+.34*D),.3,.92))
-c,n,r,ao=maps('stone_pavers');d=height('flag','stone_pavers',.6);out('flag',grade(even(c,.5),mul=1.45,sat=.5,tint='#f4f2ee',gamma=1.05),n,np.clip(r*.62,.2,.85))
 for nm,src,g in(('lime','white_rough_plaster',dict(mul=.92,sat=.8,tint='#fff2dc',gamma=1.1)),('ochre','rough_plaster_broken',dict(mul=1.22,sat=.55,tint='#fff8f0')),('worn','damaged_plaster',dict(mul=1.12,sat=.7,tint='#fff6ea'))): c,n,r,ao=maps(src);height(nm,src);out(nm,grade(even(c,.35),**g),n,r)
 c,n,r,ao=maps('mixed_brick_wall');d=height('brick','mixed_brick_wall',.7);g=c.max(2);w=np.clip((cv2.GaussianBlur(g,(0,0),2)-.55)/.12,0,1)[...,None];c=c*(1-w*.55);out('brick',grade(even(c,.4),mul=.9,sat=.8),n,r)
 c,n,r,ao=maps('castle_brick_01');d=height('stone','castle_brick_01',.7);out('stone',grade(even(c,.4),mul=.8,sat=.42,tint='#f6f3ee'),n,r)

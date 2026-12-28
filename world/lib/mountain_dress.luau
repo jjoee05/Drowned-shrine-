@@ -176,11 +176,6 @@ return function(kit, land, M)
 		local a = i / 12 * 6.28 + 0.2
 		splat(math.cos(a) * 70, M.AZ + math.sin(a) * 70, r(6, 9), "Snow", { "#a9b7cd", "#9dabc4", "#b6c3d6" }, { t = r(0.6, 0.9), n = 7 })
 	end
-	for i = 1, 5 do -- three claws, dragged
-		local a, d = i * 1.9, 30 + i * 6
-		local cf = land.at(math.cos(a) * d, M.AZ + math.sin(a) * d, i * 67)
-		for k = -1, 1 do kit:box(cf * CF(k * 1.3, 0.03, math.abs(k) * 0.8) * A(0, k * 4, 0), V(0.42, 0.12, r(8, 12)), "Basalt", "#191617", { collide = false, shadow = false }) end
-	end
 	for _, s in { -1, 1 } do Set.lanternPole(kit, land.at(s * 37, -88, s * 90 + 90), { brightness = 2.2, range = 30 }) end -- somebody has kept the ballistas in order
 	local ribs = land.at(60, -150, 8, -0.4)
 	kit:prop("ribs_great", ribs, nil, 1)

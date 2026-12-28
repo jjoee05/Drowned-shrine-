@@ -34,3 +34,8 @@ assets/textures/wild_setts_* and art/scans/relief_setts.bin | https://polyhaven.
 assets/textures/wild_flag_*, wild_iron_* | https://polyhaven.com/a/rock_surface, rust_coarse_01 (copies: github.com/zuujis-cc0) | CC0, graded
 assets/textures/wild_kit_c_* (two more quarters) and art/scans/p_seat, p_flowerpot .bin | https://polyhaven.com/a/painted_wooden_bench, planter_pot_clay (copies: github.com/zuujis-cc0) | CC0, shapes as scanned
 assets/textures/wild_kit_c_* (fourth quarter) and art/scans/p_statue.bin | https://polyhaven.com/a/gothic_statue (copy: github.com/zuujis-cc0) | CC0, shape cut down
+assets/textures/town_cobble_*, town_slab_* and art/scans/height_town_cobble, label_town_cobble .bin | https://polyhaven.com/a/cobblestone_floor_04, old_sandstone_02, stone_pavers (copies: github.com/zuujis-cc0) | CC0, graded, single stone faces cut out
+assets/textures/town_lime_*, town_ochre_*, town_worn_* and art/scans/height_town_lime, _ochre, _worn .bin | https://polyhaven.com/a/white_rough_plaster, rough_plaster_broken, damaged_plaster (copies: github.com/zuujis-cc0) | CC0, graded
+assets/textures/town_brick_*, town_stone_*, town_roof_* and art/scans/height_town_brick, _stone .bin | https://polyhaven.com/a/mixed_brick_wall, castle_brick_01, roof_slates_02 (copies: github.com/zuujis-cc0) | CC0, graded
+assets/textures/town_paint_* | https://polyhaven.com/a/blue_painted_planks (copies: github.com/zuujis-cc0) | CC0, its blue taken out
+assets/textures/town_lamp_* and art/scans/lamp_post.bin | https://polyhaven.com/a/street_lamp_01, street_lamp_02 (copies: github.com/zuujis-cc0) | CC0, shape cut down

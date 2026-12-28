@@ -64,10 +64,17 @@ local function stub(id, area)
 		return { success = found > 0, materials = {} }
 	end }
 end
+local function clone(t: any): any
+	if type(t) ~= "table" then return t end
+	local r = {}
+	for k, v in t do r[k] = clone(v) end
+	return r
+end
 -- ── running one mission ────────────────────────────────────────────────────────────────────────────────────
 -- def = {id, module, area (map name), title, minutes, home = bool (happens in the shop: no travelling), flavour...}
 function Night.play(def): any
-	local flags = D.flags
+	local tour = def.tour -- somebody is only looking (Night.tour): the mission runs on a copy of the flags, and nothing it does is counted, given or saved
+	local flags = if tour then clone(D.flags) else D.flags
 	flags.missions = flags.missions or {}
 	local log = flags.missions[def.id] or { n = 0, tries = 0 }
 	flags.missions[def.id] = log
@@ -98,7 +105,8 @@ function Night.play(def): any
 		local k = (arrivals - 1) % 4 + 1
 		return Maps.marker(if def.home then "SpawnShop" .. k else "Arrive" .. k, def.area) or Maps.marker("Arrive1", def.area) or Cast.spot("SpawnShop" .. k), def.area
 	end
-	for _, p in Players.list() do live.players[p] = true end
+	live.tour = tour
+	for _, p in Players.list() do if not tour or p == tour then live.players[p] = true end end
 	ctx.players, ctx.up = here, up
 	-- things ------------------------------------------------------------------------------------------------
 	ctx.map, ctx.actor, ctx.net, ctx.flags = map, Actor, Net, flags
@@ -140,6 +148,7 @@ function Night.play(def): any
 	function ctx.give(id, n, p)
 		n = math.floor(n or 1)
 		if live.over or not Items.materials[id] or id == "none" or n <= 0 then return false end
+		if tour then return true end
 		if p then
 			local b = live.bags[p] or {}
 			live.bags[p] = b
@@ -178,7 +187,7 @@ function Night.play(def): any
 	end
 	-- off we go ---------------------------------------------------------------------------------------------
 	Players.fighting = true
-	Players.autoEquip()
+	if not tour or not Players.wandOf(tour) then Players.autoEquip() end
 	State.patch({ timer = live.stop, objective = "", mission = ms })
 	for _, p in here() do
 		local cf, key = live.arrive(p)
@@ -233,6 +242,12 @@ function Night.play(def): any
 			if type(x) == "function" then x() elseif typeof(x) == "Instance" then x:Destroy() elseif x.Disconnect then x:Disconnect() elseif x.Destroy then x:Destroy() end
 		end)
 	end
+	if tour then
+		State.patch({ mission = State.NIL })
+		Players.fighting = false
+		Night.live = nil
+		return { success = result.success == true, why = live.why or "done", list = {}, haul = {} }
+	end
 	-- the haul ----------------------------------------------------------------------------------------------
 	for id, n in result.materials or {} do if Items.materials[id] and n > 0 then live.haul[id] = (live.haul[id] or 0) + n end end
 	local wiped = live.why == "down"
@@ -272,6 +287,37 @@ local function goHome(def)
 		end
 		Maps.unload(def.area)
 	end
+end
+-- A LOOK AT ONE NIGHT JOB, for the owner's LEVELS tab. Safe at any time: it plays the whole job for that one player with the wand in his hand, on copies of everything, and leaves no trace: no goods, no coins,
+-- no flags, no tries, no certificate, no save. The day goes on for everybody else, and he is put back where he was. Yields until he comes home. → true, or false when a real night is running or there is no such job
+-- Night.tour(player, "wood")     Night.tour(player, nil) ends the look he is having
+function Night.tour(p: Player, id: string?): boolean
+	local live = Night.live
+	if live then
+		if not live.tour then return false end
+		live.stop = 0 -- "dawn": the job is wound up in the ordinary way
+		local t = 0
+		while Night.live == live and t < 12 do t += task.wait(0.1) end
+		if Night.live then return false end
+	end
+	local module = type(id) == "string" and Balance.jobs.area[id] and mission(id) or nil
+	if not module or not Players.info(p) then return false end
+	local had = { objective = D.objective, timer = D.timer }
+	local where, fighting = (Players.info(p) :: any).where, Players.fighting
+	local hp = (Players.info(p) :: any).hp
+	local def = { id = id, module = module, area = module.area or Balance.jobs.area[id], title = (Jobs[id] or {}).title or id, minutes = Balance.jobs.minutes[id] or module.minutes, tour = p }
+	Night.play(def)
+	Players.fighting = fighting
+	State.patch({ objective = had.objective or "", timer = if had.timer == nil then State.NIL else had.timer })
+	if p.Parent then
+		if not Players.isUp(p) then Players.revive(p) end
+		if hp and Players.heal then Players.heal(p, 100) end
+		Players.teleport(p, Cast.spot("SpawnShop1"), if type(where) == "string" and string.sub(where, 1, 5) == "Area_" then Cast.shop() else where or Cast.shop())
+	end
+	task.wait(0.3)
+	for _, a in Actor.folder():GetChildren() do if a:IsA("BasePart") and a.Position.Z > 2000 then a:Destroy() end end
+	Maps.unload(def.area)
+	return true
 end
 -- ── the board ──────────────────────────────────────────────────────────────────────────────────────────────
 -- the core that suits an order best and is within reach
@@ -407,6 +453,7 @@ function Night.raid(grudge, wanted: boolean?): boolean
 end
 -- ── the whole night ────────────────────────────────────────────────────────────────────────────────────────
 function Night.run()
+	if Night.live and Night.live.tour then Night.tour(Night.live.tour, nil) end -- night falls: no more looking about
 	Night.last = nil
 	Crafting.stopAll()
 	Players.restoreAll()
@@ -483,7 +530,7 @@ end
 -- where a player who appears in the middle of the night belongs
 function Night.home(p: Player): (CFrame?, string?)
 	local live = Night.live
-	if not live then return nil end
+	if not live or live.tour and live.tour ~= p then return nil end
 	live.players[p] = true
 	Players.autoEquip() -- somebody who has just come in gets a spare wand too
 	return live.arrive(p)
@@ -497,6 +544,7 @@ function Night.start()
 		end
 	end)
 	Players.downed:Connect(function(p)
+		if Night.live and Night.live.tour then return end
 		Economy.stat(p, "downs", 1)
 		Economy.day.down += 1
 	end)

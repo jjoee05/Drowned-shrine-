@@ -119,8 +119,8 @@ Dialogue.scenes = {
 		{ speaker = "tansy", mood = "flat", text = "I say I've none. I've a shed full. But my lantern goes out when he asks, and that lantern likes everybody." },
 	},
 	job_wood = {
-		{ speaker = "tansy", mood = "dry", text = "The Walking Wood. The trees move when you're not looking at them. There's a lot of trees. You've not many eyes." },
-		{ speaker = "tansy", mood = "sly", text = "Follow the one that glows. If they all glow, come home." },
+		{ speaker = "tansy", mood = "dry", text = "The Walking Wood. The trees only move when you're not looking at them. There's a lot of trees. You've not many eyes." },
+		{ speaker = "tansy", mood = "sly", text = "One's got a light in it. Follow that. If something creaks behind you, turn round and show it your wand." },
 	},
 	won_wood = {
 		{ speaker = "pip", mood = "wonder", text = "There's a tree outside the baker's this morning. It wasn't there last night. It's got its back to us." },
@@ -130,15 +130,13 @@ Dialogue.scenes = {
 		{ speaker = "pip", mood = "dry", text = "The wood was seen at the crossroads, asking the way. Count yourselves lucky it's shy." },
 	},
 	job_bridge = {
-		{ speaker = "tansy", mood = "dry", text = "Grumbold's bridge. He'll ask you riddles. He isn't guarding anything. He's lonely." },
-		{ speaker = "tansy", mood = "warm", text = "Take jam. And if it comes to whiskers, ask first. He counts them, evenings." },
+		{ speaker = "tansy", mood = "dry", text = "Grumbold's bridge. He'll throw rocks at you. He isn't cross. He doesn't know how else you start." },
+		{ speaker = "tansy", mood = "warm", text = "So catch them, and throw them back. In ninety years nobody's thought of it." },
 	},
 	won_bridge = {
-		{ speaker = "narrator", text = "There is a note under the stool. It is written in jam, by a very large finger." },
-		{ speaker = "grumbold", mood = "flat", text = "I DO NOT WRITE LETTERS. THIS IS NOT ONE. PEOPLE SHOULD COME OVER MY BRIDGE MORE. OR LESS. I FORGET." },
-		{ speaker = "grumbold", mood = "sad", text = "ONCE THIRTEEN WENT OVER IN ONE NIGHT. NO FOOTSTEPS. I SAID GOOD EVENING THIRTEEN TIMES." },
-		{ speaker = "grumbold", mood = "sad", text = "ONE CAME BACK. HE WIPED HIS BOOTS FIRST. SO POLITE. I DID NOT LIKE IT. YOURS, A BRIDGE." },
-		{ speaker = "pip", mood = "worried", text = "That's the Quiet Night, that is. In all this time nobody's thought to ask the bridge." },
+		{ speaker = "narrator", text = "There is a rock on the doorstep. It has been washed. There is a note tied round it, in very large writing." },
+		{ speaker = "grumbold", mood = "jolly", text = "THIS ONE IS FOR YOU TO KEEP AT YOUR HOUSE. THEN WHEN YOU COME YOU CAN BRING IT. THEN I CAN THROW IT." },
+		{ speaker = "pip", mood = "dry", text = "I've got to print that. 'Local bridge makes friend.' It'll run for a week." },
 	},
 	lost_bridge = {
 		{ speaker = "pip", mood = "warm", text = "Grumbold sent your boots back. He's cleaned them. I think it was meant as an insult, but look at them." },
@@ -198,8 +196,8 @@ Dialogue.scenes = {
 		{ speaker = "tansy", mood = "dry", text = "And if you're called from behind tonight, in a voice you know, count who's in front of you before you turn round." },
 	},
 	job_glade = {
-		{ speaker = "tansy", mood = "dry", text = "The Unicorn's Trial. You run, it runs. You draw a wand, it's gone. Whatever you're like tonight, there'll be two of you." },
-		{ speaker = "tansy", mood = "angry", text = "There's men with nets out there as well. You may be as rude as you like to them." },
+		{ speaker = "tansy", mood = "dry", text = "There's a unicorn in the glade. It'll follow a light, if the light's polite. Lead it round to where the moon gets in." },
+		{ speaker = "tansy", mood = "angry", text = "There's wire in that grass. Men left it. Snap every bit you see, and be as rude as you like about them." },
 	},
 	won_glade = {
 		{ speaker = "pip", mood = "wonder", text = "You've got glade on your boots. It's gone and flowered on the mat. Did you see it? What did it do?" },
@@ -255,13 +253,12 @@ Dialogue.scenes = {
 		{ speaker = "tansy", mood = "flat", text = "I went to look at his footprints, after. There was only mine. He'd walked in them, so as not to leave any." },
 	},
 	job_church = {
-		{ speaker = "tansy", mood = "dry", text = "St Bride's-under-Water. Don't ring anything you're standing next to. That's the whole of my advice, and it was dearly bought." },
-		{ speaker = "tansy", mood = "gentle", text = "If you hear anybody singing down there, that isn't the serpent. I don't know what it is. It's been there since the Quiet Night." },
+		{ speaker = "tansy", mood = "dry", text = "St Bride's-under-Water. The serpent's blind as a boot. It goes where the bells ring. So ring one you're not next to." },
+		{ speaker = "tansy", mood = "gentle", text = "It sheds. That's all we want, what it's dropped. And if it seems out of sorts, look behind its jaw." },
 	},
 	won_church = {
-		{ speaker = "pip", mood = "wonder", text = "I heard the bells! Everybody did! And in between them, singing. Somebody singing to something going round and round." },
-		{ speaker = "pip", mood = "dry", text = "Old Mrs Pobjoy sat straight up and said, 'That's Perpetua Glim, and she's flat.' Then she cried and made nine pies." },
-		{ speaker = "pip", mood = "worried", text = "But she's gone. They're all gone. You can't be gone AND flat." },
+		{ speaker = "pip", mood = "wonder", text = "I heard the bells! Everybody did! All four, one after another, and then again, like somebody who'd just been shown how!" },
+		{ speaker = "pip", mood = "dry", text = "Old Mrs Pobjoy sat straight up and said, 'That's never the vicar.' Then she made nine pies." },
 	},
 	lost_church = {
 		{ speaker = "pip", mood = "warm", text = "You're dripping on the news. The serpent's fine, by the way. People have been asking." },
@@ -336,13 +333,12 @@ Dialogue.scenes = {
 		{ speaker = "tansy", mood = "gentle", text = "I've given Ambrose something from the ninth jar. He'll sleep, or he'll see through walls. Either's a rest." },
 	},
 	job_cliffs = {
-		{ speaker = "tansy", mood = "gentle", text = "There's a phoenix up the storm cliff, down to its last ember. You carry it to the top. You keep the wind off. That's all." },
-		{ speaker = "tansy", mood = "dry", text = "It'll be the longest walk you've ever done with your hands cupped." },
+		{ speaker = "tansy", mood = "gentle", text = "There's a phoenix under the storm cliff, down to its last ember. Carry it to the top. Light the old beacons as you go." },
+		{ speaker = "tansy", mood = "dry", text = "When the wind comes, don't turn your back on it. Look it in the face, and give it your wand." },
 	},
 	won_cliffs = {
 		{ speaker = "pip", mood = "wonder", text = "The sky went orange! At four in the morning! The baker thought he'd overslept and burnt everything!" },
-		{ speaker = "pip", mood = "gentle", text = "It went right over the Lane. And the thirteen dead lamps came on. Only for a breath." },
-		{ speaker = "pip", mood = "worried", text = "There was somebody stood in every doorway. Like people waiting to be let in." },
+		{ speaker = "pip", mood = "gentle", text = "And seven fires, all the way up the cliff. My nan says the last time she was six. She came out in her nightdress to look." },
 	},
 	lost_cliffs = {
 		{ speaker = "pip", mood = "gentle", text = "It went out? Not all the way. Tansy says it's sat up there in a teaspoon of ash, sulking. Go back." },
@@ -383,8 +379,8 @@ Dialogue.scenes = {
 		{ speaker = "tansy", mood = "flat", text = "Every night about now. He never looks in. I'd like it better if he looked in." },
 	},
 	job_dragon = {
-		{ speaker = "tansy", mood = "flat", text = "The Dragon. It may take you more than the one night. Find it. Learn it. There'll be an old hurt on it somewhere. There always is." },
-		{ speaker = "tansy", mood = "gentle", text = "And when you're stood at its heart with a knife, remember I've no opinion. I'll be here. With the lantern." },
+		{ speaker = "tansy", mood = "flat", text = "The Dragon. Asleep in the old crater, for now. When it breathes in, its chest lights up. That's the one soft place on it." },
+		{ speaker = "tansy", mood = "gentle", text = "You're not going up there to kill it. It's got more heartstrings than it knows what to do with. You want one." },
 	},
 	won_dragon = {
 		{ speaker = "pip", mood = "wonder", text = "You did it. The whole mountain's gone quiet. Not HIS quiet. The nice kind. Like after a big dinner." },
@@ -561,10 +557,10 @@ Dialogue.barks = {
 	job_forage = { "Sticks and feathers. If it's got a name, leave it be.", "A nice dull night. I recommend them. I've had two.", "Fill the bag. If the bag says no, listen to the bag." },
 	job_oak = { "Another oak. It heard about the last one. It's leaning the other way, out of spite." },
 	job_wood = { "Back to the Walking Wood. It's moved. Well, it would have." },
-	job_bridge = { "He's asked after you. He's got a new riddle. He's been laughing at it since Monday. Take jam." },
+	job_bridge = { "He's asked after you. He's been choosing rocks since Monday. He's got them in order." },
 	job_glade = { "It remembers people. Go in the way you'd like to be remembered." },
-	job_church = { "Bells again. There's another one in the crypt, and it's bigger, and it's heard about you." },
-	job_cliffs = { "The bird's let itself go again. They do. It's the only holiday they get. Cup your hands." },
+	job_church = { "Bells again. It's itching again. It's a lot of serpent to itch." },
+	job_cliffs = { "The bird's let itself go again. They do. It's the only holiday they get. Mind the wind." },
 	job_dragon = { "There's another one up there. There's always another one up there. That's what mountains are for." },
 	tansy_go = { "Take the lantern. Bring back the lantern. The rest of you is optional.", "Off you go. Dawn's when it always is.", "If it glows, don't lick it. I shouldn't have to say it. I've had to say it." },
 } :: { [string]: { string } }

@@ -50,6 +50,21 @@ return function(Kit)
 	Set.ringWall(kit, O, 0, 0, 106, 106, -8, 60, 20)
 	require("./lib/ground").cover(kit, land, { x0 = -100, x1 = 100, z0 = -100, z1 = 112, max = 26, focus = { { 3, 92, 12 }, { 0, 34, 14 }, { -40, 0, 9 }, { 40, 0, 9 }, { CAMP[1], CAMP[2], 12 } }, kind = function(x, z) if pool(x, z) < 25 then return nil end return if math.sqrt((x - CAMP[1]) ^ 2 + (z - CAMP[2]) ^ 2) < 12 then "mud" else "moss" end }) -- ground close to, where people stand
 	require("./lib/ground").understory(kit, land, { n = 120, x0 = -95, x1 = 95, z0 = -95, z1 = 105, gap = 6.5, region = function(x, z) return pool(x, z) > 27 and math.sqrt((x - CAMP[1]) ^ 2 + (z - CAMP[2]) ^ 2) > 13 and x * x + z * z < 8100 end })
+	-- the shore: no straight line of it left bare. Stones half in, reeds, roots and moss hanging over
+	do
+		local rr = kit.r
+		for i = 1, 74 do
+			local a = i / 74 * 2 * math.pi + rr(-0.03, 0.03)
+			local ca, sa = math.cos(a), math.sin(a)
+			local R = 10
+			while land.y(ca * R * 1.25, sa * R - 4) < -1.05 and R < 34 do R += 0.4 end -- where the ground comes out of the water
+			local x, z = ca * R * 1.25, sa * R - 4
+			local out = rr(-0.8, 1)
+			local n = kit.pick({ "rock_a", "rock_b", "rock_c", "reeds", "rock_b", "grass_tuft", "fern", "reeds" })
+			kit:prop(n, land.lean(x + ca * out, z + sa * out, rr(0, 360), 0.7, if string.sub(n, 1, 4) == "rock" then -0.35 else -0.1), nil, rr(0.8, 1.5))
+			if i % 9 == 0 then kit:prop(if i % 2 == 0 then "roots" else "log", land.lean(x + ca * 2.5, z + sa * 2.5, rr(0, 360), 0.8, -0.3), nil, rr(0.7, 1)) end
+		end
+	end
 	-- ── what stands about: pale trees all round, stones on the knoll, the poachers' fire (not very well hidden), reeds and lilies at the water ──
 	local r = kit.r
 	local function oval(x, z) return math.sqrt((x / 45) ^ 2 + ((z + 4) / 34) ^ 2) end -- the unicorn's ring is 1
