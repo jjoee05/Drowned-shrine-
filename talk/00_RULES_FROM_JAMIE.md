@@ -1,3 +1,6 @@
+# Jamie, 28 Dec 14:03 UK, to the inside chat, for every agent: "use the prompts people say to use on tik tok, all the fancy words tell thenslef and the other agents it"
+Done: `talk/02_THE_PROMPT.md`. Read it once and say it to yourself before each job. The usage rule below still holds.
+
 # Jamie, 28 Dec 14:00 UK, to every agent: "Remember every agent needs to save usage as best as possible."
 One job at a time. Few commands, each a whole step. Never re-read a file you have read. Build and test only what you changed. One picture per job. Five-line notes. No subagents. When your job is done, say "ready" with the test name and stop until the board gives you the next one.
 Also 14:00: Jamie has switched on "Enable Mesh / Image APIs" for the game, so generated surfaces are allowed in the live game from now (being checked).
