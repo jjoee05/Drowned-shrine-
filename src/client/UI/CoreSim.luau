@@ -11,7 +11,7 @@ Core.MOODS = {
 	feather = { pull = 1.35, mass = 0.62, damp = 1.5, surge = 3.4, wind = 0.6, kick = 2.6, say = "Light as gossip. It drifts, then a gust takes it." },
 	whisker = { pull = 2.5, mass = 1.5, damp = 3.2, surge = 2.6, wind = 0.5, kick = 3, say = "Stubborn. It pulls one way, then changes its mind." },
 	unicorn_given = { pull = 1.2, mass = 0.8, damp = 2.4, surge = 0, wind = 0.5, kick = 0, say = "It copies you. Move gently and it will too." },
-	unicorn_taken = { pull = 2, mass = 0.8, damp = 2, surge = 2.3, wind = 0.38, kick = 3.8, say = "It bolts from your hand. Catch it as it tenses." },
+	unicorn_taken = { pull = 1.6, mass = 0.85, damp = 2.4, surge = 2.3, wind = 0.42, kick = 3.2, say = "It bolts from your hand. Catch it as it tenses." },
 	serpent = { pull = 2.7, mass = 1, damp = 2.6, surge = 3.6, wind = 0.5, kick = 2.6, say = "It coils round and round. Then the other way." },
 	phoenix = { pull = 2.9, mass = 0.9, damp = 2.5, surge = 2.8, wind = 0.55, kick = 3.4, say = "It breathes. Every breath pushes for the walls." },
 	dragon_cinder = { pull = 2.1, mass = 1.1, damp = 2.5, surge = 1.75, wind = 0.45, kick = 5, say = "It lowers its head. Then it charges." },
@@ -33,7 +33,7 @@ function Core.new(p: any)
 	local d = math.clamp(((p.tier or 1) - 1) / 5, 0, 1)
 	local soft = (if given and id ~= "unicorn_given" then 0.72 else 1) * (1 - (p.assist or 0) * 0.42) * (1 - (p.skill or 0))
 	return setmetatable({
-		id = id, kind = if Core.MOODS[id] then id else string.gsub(id, "_given$", ""), mood = mood, d = d, r = rng(p.seed or 1), force = soft * (1.05 + 0.3 * d), assist = p.assist or 0,
+		id = id, kind = if Core.MOODS[id] then id else string.gsub(id, "_given$", ""), mood = mood, d = d, r = rng(p.seed or 1), force = soft * (1.25 + 0.25 * d), assist = p.assist or 0,
 		px = 0, py = 0, vx = 0, vy = 0, t = 0, depth = 0, grip = 1, held = 0, wind = 0, surgeAt = if mood.surge > 0 then 1.6 else math.huge, dirX = 1, dirY = 0, dirT = 0,
 		sx = 0, sy = 0, hits = 0, catches = 0, hitCool = 0, qSum = 0, combo = 0, streak = 0, best = 0, done = false, failed = false, par = 8.5, limit = 24, breath = 0, spin = 1,
 	}, Core) :: any
@@ -61,7 +61,7 @@ function Core.step(self: any, dt: number, input: any): { any }
 		end
 		fx, fy = self.dirX * P, self.dirY * P
 		if k == "dragon_tempest" then fx, fy = fx + math.sin(t * 31) * 1.6, fy + math.cos(t * 27) * 1.6 end
-		if k == "unicorn_taken" then fx, fy = fx - iy * 1.1 * self.force, fy + ix * 1.1 * self.force end -- shies sideways from your hand
+		if k == "unicorn_taken" then fx, fy = fx - iy * 0.45 * self.force, fy + ix * 0.45 * self.force end -- shies sideways from your hand
 	elseif k == "unicorn_given" then -- mirrors every jerk of the hand; drifts a little on its own
 		local jx, jy = (ix - self.sx) / math.max(dt, 1e-3), (iy - self.sy) / math.max(dt, 1e-3)
 		fx, fy = math.clamp(jx, -9, 9) * 0.55 * self.force + math.sin(t * 0.7) * P, math.clamp(jy, -9, 9) * 0.55 * self.force + math.cos(t * 0.9) * P
@@ -187,9 +187,9 @@ end
 function Core.score(self: any): number
 	if self.t <= 0 then return 0 end
 	local q = self.qSum / self.t
-	local pace = math.clamp(1.35 - (self.t / self.par - 1) * 0.6, 0, 1)
-	local s = 0.76 * q + 0.24 * pace - self.hits * 0.045 + math.min(0.08, self.catches * 0.02) + math.min(0.04, self.best * 0.006)
+	local pace = math.clamp(1 - (self.t / self.par - 0.92) * 0.9, 0, 1)
+	local s = 0.8 * q + 0.2 * pace - self.hits * 0.045 + math.min(0.05, self.catches * 0.0125) + math.min(0.03, self.best * 0.005)
 	if self.failed then s = s * 0.5 * self.depth end
-	return math.clamp(s * 1.03, 0, 1)
+	return math.clamp(s * 1.02, 0, 1)
 end
 return Core

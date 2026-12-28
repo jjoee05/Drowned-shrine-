@@ -1,0 +1,47 @@
+// Trees of the wild areas (owner: wilds). slots: bark, leaf, leaf2 (recolour per area). Origin = foot of the trunk.
+import {leaves,grow,toes,blob,Cards,leaf,noise,bark,tint} from './_nature.mjs';
+export default k=>{const{T,V,rng,limb,merge,put,shade,flat,lerp,ss,cl,sin,cos,PI,min,max,abs,surf,ball}=k;const out=[];
+ const start=(n,h)=>{const m=k.model(n,{height:h,pack:'nature'});m.bone('Root',null,[0,0,0]);out.push(m);return m};
+ const barkShade=(g,h)=>shade(g,(x,y,z,nx,ny)=>lerp(.62,1,ss(0,h*.35,y))*(.92+.08*sin(y*3+x*2)));
+ const crown=(R,tips,f)=>tips.map(t=>f(t)).filter(Boolean);
+ {// broad hedgerow oak
+  const R=rng(5),m=start('tree_oak',27),g=grow(R,{h:20,r:1.5,n:6,from:.36,to:.86,len:.46,up:.5,sub:3,rs:9,seg:11,bs:6,lobes:5,amp:.12});
+  m.piece('trunk','Root',barkShade(merge(g.trunk,toes(R,{n:6,r:1.6,len:3.4,rr:.5,rise:1.9})),20),{color:'#7a634a',slot:'bark',mat:'Wood',shape:'Cylinder'});
+  m.piece('branches','Root',g.branches,{color:'#6d5842',slot:'bark',mat:'Wood',shape:'Ball'});
+  const c=g.tips.filter(t=>t.depth==0||R()<.5).map(t=>({p:[t.p.x,t.p.y+.6,t.p.z],r:[R.r(3,4.1),R.r(2.1,2.8),R.r(3,4.1)],n:62}));const A=c.filter((_,i)=>i%2),B=c.filter((_,i)=>!(i%2));
+  m.piece('leaves','Root',leaves(R,A,{size:1.75}),{color:'#5f8a45',slot:'leaf',mat:'LeafyGrass'});m.piece('leaves2','Root',leaves(R,B,{size:1.75}),{color:'#789a48',slot:'leaf2',mat:'LeafyGrass'})}
+ {// birch: slender, bark peeling in black smiles
+  const R=rng(12),m=start('tree_birch',30),g=grow(R,{h:27,r:.72,n:8,from:.42,to:.95,len:.24,up:.8,sub:2,rs:8,seg:14,bs:5,flare:.7,flareH:1.2,amp:.05,lean:.07,sway:.05,taper:1});
+  m.piece('trunk','Root',merge(g.trunk,toes(R,{n:5,r:.8,len:1.6,rr:.26,rise:.8,rs:5,seg:5})),{color:'#d9d6c8',slot:'bark',mat:'Slate',shape:'Cylinder'});m.piece('branches','Root',g.branches,{color:'#a9a394',slot:'twig',mat:'Wood'});
+  const marks=[];for(let i=0;i<26;i++){const t=R.r(.03,.72),p=g.curve.getPoint(t),r=g.rad(t)*1.03,a=R()*6.28,w=R.r(.35,.95),h=R.r(.1,.28);marks.push(surf((u,v)=>{const b=a-(u-.5)*w*1.6,s=sin(u*PI);return[p.x+cos(b)*(r+.012),p.y+(v-.5)*h*s+.12*s,p.z+sin(b)*(r+.012)]},5,1))}m.piece('marks','Root',merge(marks),{color:'#35332f',mat:'Slate',shape:'Cylinder',shadow:false,ao:false});
+  m.piece('leaves','Root',leaves(R,g.tips.map(t=>({p:[t.p.x,t.p.y,t.p.z],r:[R.r(1.3,2),R.r(1.2,1.8),R.r(1.3,2)],n:26})),{size:1.05,wide:.7,droop:.5}),{color:'#a9b36a',slot:'leaf',mat:'LeafyGrass'})}
+ {// dead tree: all knuckles and fingers
+  const R=rng(31),m=start('tree_dead',25),g=grow(R,{h:20,r:1.15,n:7,from:.3,to:.95,len:.44,up:.62,sub:3,sub2:2,rs:8,seg:14,bs:5,lean:.16,sway:.15,amp:.14,lobes:4,taper:.85});
+  m.piece('trunk','Root',barkShade(merge(g.trunk,toes(R,{n:6,r:1.2,len:3,rr:.4,rise:1.5})),20),{color:'#7d776d',slot:'bark',mat:'Wood',shape:'Cylinder'});m.piece('branches','Root',g.branches,{color:'#6f6a62',slot:'bark',mat:'Wood'})}
+ {// pine: ragged skirts of boughs
+  const R=rng(44),m=start('tree_pine',36),h=34;m.piece('trunk','Root',barkShade(merge(limb([[0,-.5,0],[.2,9,.1],[-.1,22,0],[.1,h,.1]],t=>lerp(1.15,.12,t)+.7*Math.exp(-t*h/1.5),10,8,bark(3,.1,5)),toes(R,{n:5,r:1.2,len:2.2,rr:.38,rise:1.2})),20),{color:'#6e5440',slot:'bark',mat:'Wood',shape:'Cylinder'});
+  const tier=(y,r,d,n)=>{const K=new Cards(),a0=R()*6;for(let i=0;i<n;i++){const a=a0+i/n*2*PI+R.r(-.12,.12),l=r*R.r(.8,1.15),D=V(cos(a),0,sin(a)),S=V(-sin(a),0,cos(a)),o=V(0,y+R.r(-.25,.25),0);const p=[0,.38,.72,1].map((t,j)=>o.clone().addScaledVector(D,l*t).add(V(0,-d*t*t*1.1+(j==3?d*.25:0),0))),w=[.5,1.25,.95,0].map(v=>v*l*.27);const nn=V(D.x*.45,.9,D.z*.45).normalize();
+    for(let j=0;j<3;j++){const c0=lerp(.42,1,j/3),c1=lerp(.42,1,(j+1)/3),v=lerp(.72,1,y/h);const L0=p[j].clone().addScaledVector(S,w[j]).add(V(0,-w[j]*.5,0)),R0=p[j].clone().addScaledVector(S,-w[j]).add(V(0,-w[j]*.5,0)),L1=p[j+1].clone().addScaledVector(S,w[j+1]).add(V(0,-w[j+1]*.5,0)),R1=p[j+1].clone().addScaledVector(S,-w[j+1]).add(V(0,-w[j+1]*.5,0));const nl=nn.clone().addScaledVector(S,.5).normalize(),nr=nn.clone().addScaledVector(S,-.5).normalize();
+     K.tri(p[j],L0,p[j+1],nl,c0*v,c0*v*.8,c1*v);K.tri(p[j],p[j+1],R0,nr,c0*v,c1*v,c0*v*.8);if(j<2){K.tri(L0,L1,p[j+1],nl,c0*v*.8,c1*v*.8,c1*v);K.tri(R0,p[j+1],R1,nr,c0*v*.8,c1*v,c1*v*.8)}}}return K.geo()};
+  const A=[],B=[];for(let i=0;i<13;i++){const t=i/12,y=lerp(6,33.6,t**.86),r=lerp(8.6,1.7,t**.95)*R.r(.92,1.08);(i%2?A:B).push(tier(y+1.2,r,lerp(4.4,2.2,t),Math.round(lerp(12,6,t))))}
+  m.piece('leaves','Root',merge(A),{color:'#46695a',slot:'leaf',mat:'LeafyGrass',shape:'Cylinder'});m.piece('leaves2','Root',merge(B),{color:'#3c5d50',slot:'leaf2',mat:'LeafyGrass',shape:'Cylinder'})}
+ {// willow: a dome that weeps to the water
+  const R=rng(58),m=start('tree_willow',25),g=grow(R,{h:16,r:1.7,n:8,from:.42,to:.95,len:.62,up:.75,sub:2,rs:9,seg:11,bs:6,lean:.12,sway:.1,amp:.13,droop:.35});
+  m.piece('trunk','Root',barkShade(merge(g.trunk,toes(R,{n:7,r:1.8,len:4,rr:.55,rise:2})),16),{color:'#746753',slot:'bark',mat:'Wood',shape:'Cylinder'});m.piece('branches','Root',g.branches,{color:'#6a5e4c',slot:'bark',mat:'Wood'});
+  const hang=n=>{const K=new Cards();for(let i=0;i<n;i++){const a=R()*6.283,q=Math.sqrt(R.r(.12,1)),x=cos(a)*q*10.5,z=sin(a)*q*10.5,y=20.5-q*q*5.5+R.r(-1,1),L=lerp(7,14,q)*R.r(.7,1.1),N=V(cos(a),.35,sin(a)).normalize(),S=V(-sin(a),0,cos(a)),nseg=4;let p=V(x*.9,y,z*.9);for(let j=0;j<nseg;j++){const t=j/nseg,t1=(j+1)/nseg,pp=V(x*(1+.12*t1),y-L*t1+(j==0?.9:0),z*(1+.12*t1)).add(V(sin(i+t1*4)*.4,0,cos(i*2+t1*4)*.4)),w=lerp(.62,.3,t)*R.r(.8,1.2),c=lerp(1,.5,t1)*R.r(.88,1);const mid=p.clone().lerp(pp,.45);K.tri(p,mid.clone().addScaledVector(S,w),pp,N,c,c*.9,c*.85);K.tri(p,pp,mid.clone().addScaledVector(S,-w),N,c,c*.85,c*.9);p=pp}}return K.geo()};
+  m.piece('leaves','Root',merge(hang(120),leaves(R,g.tips.filter((_,i)=>i%3==0).slice(0,7).map(t=>({p:[t.p.x*.8,min(19.5,t.p.y+1),t.p.z*.8],r:[3.4,1.9,3.4],n:26})),{size:1.6,wide:.4,droop:.8})),{color:'#8fb0a0',slot:'leaf',mat:'LeafyGrass'});m.piece('leaves2','Root',hang(120),{color:'#a5c1a6',slot:'leaf2',mat:'LeafyGrass'})}
+ {// wind-twisted thorn
+  const R=rng(77),m=start('tree_twisted',15);const pts=[[0,-.5,0],[.9,2.4,.4],[-.3,4.8,-.5],[1.6,7,.3],[4.2,8.4,0]];const tr=limb(pts,t=>lerp(1.05,.28,t)+.8*Math.exp(-t*12/1.5),16,9,(t,q)=>1+.2*sin(q*3+t*16)+.08*sin(q*7-t*9));const bits=[],tips=[[4.6,8.7,0]];
+  for(const[p,e,r]of[[[-.2,4.7,-.5],[-3.2,7.6,-1.6],.42],[[.9,6.2,0],[2.2,10,2.4],.36],[[1.6,7,.3],[5.4,9.2,-2.8],.36],[[3,7.9,.1],[7.6,9.9,1.2],.3],[[-1.8,6.3,-1],[-1.8,9.2,1.2],.22]]){bits.push(limb([p,[lerp(p[0],e[0],.45)+R.r(-.6,.6),lerp(p[1],e[1],.35),lerp(p[2],e[2],.5)],e],t=>r*lerp(1,.2,t),7,6,bark(R()*9,.16,3)));tips.push(e);for(let j=0;j<2;j++){const q=[e[0]+R.r(.4,2.6),e[1]+R.r(-.2,1.6),e[2]+R.r(-1.6,1.6)];bits.push(limb([e.map((v,i)=>lerp(p[i],v,.8)),q.map((v,i)=>lerp(e[i],v,.5)+R.r(-.2,.2)),q],t=>r*.4*lerp(1,.2,t),4,5));tips.push(q)}}
+  m.piece('trunk','Root',barkShade(merge(tr,toes(R,{n:6,r:1.1,len:3.2,rr:.42,rise:1.3})),9),{color:'#7b6a58',slot:'bark',mat:'Wood',shape:'Cylinder'});m.piece('branches','Root',merge(bits),{color:'#6e5f50',slot:'bark',mat:'Wood'});
+  m.piece('leaves','Root',leaves(R,tips.map(p=>({p:[p[0]+.5,p[1]+.3,p[2]],r:[R.r(1.6,2.3),R.r(.7,1),R.r(1.3,1.8)],n:32})),{size:1.05,wide:.5,droop:0}),{color:'#5d7a5a',slot:'leaf',mat:'LeafyGrass'})}
+ {// pale wood giant: bone-white, eyed with knots, no leaves below the fog
+  const R=rng(91),m=start('tree_pale',46),g=grow(R,{h:42,r:1.5,n:9,from:.36,to:.97,len:.27,up:.7,sub:2,sub2:1,rs:10,seg:16,bs:5,lean:.05,sway:.07,amp:.09,lobes:4,flare:1,flareH:2.2,taper:.9});
+  m.piece('trunk','Root',barkShade(merge(g.trunk,toes(R,{n:7,r:1.7,len:4.6,rr:.52,rise:2})),24),{color:'#cfcfc4',slot:'bark',mat:'Slate',shape:'Cylinder'});m.piece('branches','Root',g.branches,{color:'#b9bab0',slot:'bark',mat:'Slate'});
+  const kn=[],eye=[];for(let i=0;i<9;i++){const t=i<4?.07+i*.05+R.r(-.01,.01):R.r(.2,.6),p=g.curve.getPoint(t),r=g.rad(t)*.98,a=i*2.4+R()*.8,s=R.r(.32,.62);const at=(gg,o,sx,sy)=>put(gg,p.x+cos(a)*(r+o),p.y,p.z+sin(a)*(r+o),0,-a+PI/2,0,[sx,sy,.6]);kn.push(at(new T.TorusGeometry(s,s*.34,5,9),0,1.25,.8));eye.push(at(ball(s*.95,s*.95,.12,8,5),.03,1.2,.75))}
+  m.piece('knots','Root',merge(kn),{color:'#a3a197',slot:'bark',mat:'Slate',shape:'Cylinder',shadow:false});m.piece('eyes','Root',merge(eye),{color:'#2b2a2c',mat:'Slate',shape:'Cylinder',shadow:false})}
+ {// far silhouettes for the ridges: cheap, never walked up to
+  const R=rng(101),m=start('tree_far_a',30);m.piece('trunk','Root',limb([[0,-1,0],[.3,8,0],[0,17,.3]],t=>lerp(1.5,.6,t),4,5),{color:'#5b4c3c',slot:'bark',mat:'Wood',shape:'Cylinder',shadow:false});
+  m.piece('leaves','Root',leaves(R,[[0,22,0,7,5.4],[5,17,2,5.4,4],[-5,16,-2,5.8,4.2],[1,14,-5,4.6,3.4],[-1,15,5,4.8,3.6]].map(([x,y,z,a,b])=>({p:[x,y,z],r:[a,b,a],n:24})),{size:3,wide:.75}),{color:'#4a6545',slot:'leaf',mat:'LeafyGrass',shadow:false})}
+ {const R=rng(107),m=start('tree_far_pine',38);const L=[];for(let i=0;i<6;i++){const t=i/5,y=lerp(6,30,t),r=lerp(8,2.4,t);L.push(put(shade(surf((u,v)=>{const a=-u*2*PI,q=r*v*(1+.2*(Math.round(u*10)%2)*v);return[cos(a)*q,(1-v)*lerp(9,7,t),sin(a)*q]},10,1),(x,yy)=>lerp(.55,1,yy/9)),0,y-2,0,0,R()*6))}m.piece('leaves','Root',merge(L),{color:'#38564c',slot:'leaf',mat:'LeafyGrass',shape:'Cylinder',shadow:false});m.piece('trunk','Root',limb([[0,-1,0],[0,10,0]],()=>1,2,5),{color:'#54443a',slot:'bark',mat:'Wood',shape:'Cylinder',shadow:false})}
+ return out}

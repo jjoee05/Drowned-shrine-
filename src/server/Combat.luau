@@ -16,7 +16,7 @@ local Net = require(Shared.Net)
 local Signal = require(Shared.Signal)
 local State = require("./State")
 
-local Combat = {}
+local Combat: any = {}
 Combat.onCast = Signal.new()
 Combat.onParry = Signal.new()
 Combat.active = false
@@ -31,7 +31,7 @@ Combat.TUNE = {
 	hp = { 1, 1.6, 2.15, 2.7 }, count = { 1, 1.5, 2, 2.5 }, dmg = { 0.85, 1, 1.05, 1.1 },
 }
 local T = Combat.TUNE
-local DEFAULT = { dmg = 9, rate = 2.4, speed = 95, color = "#ffd58a", ward = 55, charge = 0.9 }
+local DEFAULT: any = { dmg = 9, rate = 2.4, speed = 95, color = "#ffd58a", ward = 55, charge = 0.9 }
 local enemies: { [number]: any } = {}
 Combat.enemies = enemies
 local bolts = {}
@@ -81,7 +81,7 @@ function Combat.stats(player): any
 	if w then
 		local ok, r = pcall(function() return require(Shared.WandMath).combat(w) end)
 		if ok and type(r) == "table" then
-			local out = {}
+			local out: any = {}
 			for k, v in DEFAULT do out[k] = if type(r[k]) == type(v) then r[k] else v end
 			out.color = r.color or DEFAULT.color
 			out.dmg, out.rate = math.clamp(out.dmg, 4, 40), math.clamp(out.rate, 0.8, 6)
@@ -120,7 +120,7 @@ local function others(player, kind, data)
 	for _, p in PlayerService:GetPlayers() do if p ~= player then Net.fire(p, "MissionCue", kind, data) end end
 end
 -- ───────────────────────── enemies
-local Enemy = {}
+local Enemy: any = {}
 Enemy.__index = Enemy
 function Combat.enemy(part, o)
 	nextId += 1

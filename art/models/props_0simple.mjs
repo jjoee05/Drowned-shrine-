@@ -1,5 +1,5 @@
 // TEMPORARY block-outs with the final sizes and origins. Names in `done` have their real model in another props_ file.
-const done=new Set('lantern_hang lantern_hand lamp_post till scales'.split(' '));
+const done=new Set('lantern_hang lantern_hand lamp_post till scales candle candle_cluster ledger quill_ink wand_cushion wandbox wandbox_open wandbox_stack teapot_set bottle_a bottle_b bottle_c jar_samples book_stack book_open records_book barrel barrel_wands crate sack basket bucket broom umbrella_stand coat_stand clock_wall tool_rack potion_rack newspaper_stack certificate_frame picture_frame plant_pot'.split(' '));
 const W='#80583a',O='#ab8054',H='#dcb884',B='#d9a648',X='#f3e1b8',R='#7c1526',G='#3d6f5a',N='#27395c',I='#3a3b40',P='#e6d3a3';
 // name: [[shape,w,h,d,x,y(bottom),z,color,mat,slot]...]
 const b='Block',c='Cylinder',s='Ball';

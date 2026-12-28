@@ -1,0 +1,255 @@
+--!nonstrict
+-- Wand making: one job per maker, or a shared job where 2–4 players each do some of the four steps. Owner: core.
+-- The skill games run on the clients; the server owns materials, checks times and scores and makes the wand.
+local Shared = game:GetService("ReplicatedStorage").Shared
+local Net = require(Shared.Net)
+local Items = require(Shared.Items)
+local Balance = require(Shared.Balance)
+local WandMath = require(Shared.WandMath)
+local Signal = require(Shared.Signal)
+local State = require("./State")
+local Players = require("./Players")
+local Economy = require("./Economy")
+local Cast = require("./Cast")
+local Crafting = {}
+Crafting.made = Signal.new() -- (wand|nil, player, exploded)
+local STEPS = { "carve", "core", "bind", "flick" }
+local SPLIT = { -- who does what with n crafters
+	[1] = { { 1, 2, 3, 4 } }, [2] = { { 1, 3 }, { 2, 4 } }, [3] = { { 1, 4 }, { 2 }, { 3 } }, [4] = { { 1 }, { 2 }, { 3 }, { 4 } },
+}
+local ROLES = { carve = "Carver", core = "Threader", bind = "Binder", flick = "Flicker" }
+local jobs: { [string]: any } = {}
+local serial = 0
+Crafting.jobs = jobs
+local function publish()
+	local t = {}
+	for id, j in jobs do
+		t[id] = { maker = j.uid, coop = j.coop, lobby = j.lobby, roles = j.roles, done = j.done, wood = j.design.wood, core = j.design.core, at = j.at }
+	end
+	State.patch({ crafting = t })
+end
+function Crafting.busy(p: Player?): any -- the job this player works on (nil player = any job at all)
+	for _, j in jobs do
+		if not p or table.find(j.crew, p) then return j end
+	end
+	return nil
+end
+local function begin(j, p, steps)
+	Net.fire(p, "CraftBegin", {
+		jobId = j.id, wood = j.design.wood, core = j.design.core, design = { rune = j.design.rune, handle = j.design.handle, length = j.design.length }, steps = steps,
+		role = if j.coop then ROLES[steps[1]] else nil, coop = j.coop, tutorial = State.data.day == 1 and State.data.flags.firstMade ~= true,
+	})
+	if p.SetAttribute and Players.info(p) then p:SetAttribute("Anim", "work") end
+end
+local function rest(p) if Players.isUp(p) then p:SetAttribute("Anim", "idle") end end
+local function drop(j, refund)
+	if jobs[j.id] ~= j then return end
+	jobs[j.id] = nil
+	if refund then for id, n in j.cost do Economy.give(id, n) end end
+	for _, p in j.crew do rest(p) end
+	publish()
+end
+local function finish(j)
+	if jobs[j.id] ~= j then return end
+	jobs[j.id] = nil
+	for _, p in j.crew do rest(p) end
+	local tutorial = State.data.day == 1 and State.data.flags.firstMade ~= true
+	local scores = {}
+	for _, s in STEPS do
+		local v = j.scores[s] or 0.3
+		scores[s] = math.clamp(v + Economy.effect("skill_" .. s), if tutorial then 0.3 else 0, 1)
+	end
+	local names = {}
+	for _, p in j.crew do table.insert(names, p.DisplayName) end
+	local d = j.design
+	local wand = WandMath.make({ id = Economy.wandId(), wood = d.wood, core = d.core, rune = d.rune, handle = d.handle, length = d.length, scores = scores, maker = if #names > 0 then table.concat(names, " & ") else j.makerName, coop = #j.crew, roll = Cast.rng() })
+	local exploded = not tutorial and Balance.explodes(scores)
+	local lead = j.crew[1]
+	for _, p in j.crew do
+		if exploded then Economy.stat(p, "exploded", 1) else
+			Economy.stat(p, "made", 1)
+			Economy.stat(p, "bestGrade", wand.grade, "max")
+		end
+		if (j.scores.carve or 1) < 0.2 and table.find(j.roles[Players.uid(p)] or {}, "carve") then Economy.stat(p, "cracked", 1) end
+		for _, s in j.roles[Players.uid(p)] or {} do if (j.scores[s] or 0) >= 0.95 then Economy.stat(p, "perfect", 1) end end
+	end
+	local at = Cast.spot("Bench") + Vector3.new(0, 3.6, 0)
+	if exploded then
+		Economy.day.exploded += 1
+		Net.all("FX", "explodeWand", at, { color = Items.materials[d.core].color })
+		Net.all("Sound", "wand_explode", at.Position)
+		Cast.toast("exploded", { player = names[1] or "Somebody" }, "{player} has made a noise instead of a wand.", "bad", "soot")
+	else
+		if not State.data.flags.firstMade then Cast.flag("firstMade", true) end
+		Economy.addWand(wand)
+		local L = Economy.day
+		if not L.best or wand.grade > L.best.grade then L.best = { name = wand.name, tier = wand.tier, grade = wand.grade, maker = wand.maker } end
+		Net.all("FX", if wand.grade >= 78 then "levelup" else "sparkle", at, { color = Items.materials[d.core].color })
+	end
+	Net.all("CraftReveal", { wand = wand, exploded = exploded, by = wand.maker, coop = #j.crew > 1 })
+	publish()
+	Crafting.made:Fire(if exploded then nil else wand, lead, exploded)
+end
+local function missing(j)
+	local r = {}
+	for _, s in STEPS do if not j.done[s] then table.insert(r, s) end end
+	return r
+end
+local function check(j) if #missing(j) == 0 then finish(j) end end
+-- lobby over: hand out the steps
+local function launch(j)
+	if jobs[j.id] ~= j or not j.lobby then return end
+	j.lobby = false
+	j.at = workspace:GetServerTimeNow()
+	j.t0 = os.clock()
+	j.coop = #j.crew > 1
+	local split = SPLIT[math.clamp(#j.crew, 1, 4)]
+	for i, p in j.crew do
+		local mine = {}
+		for _, k in split[i] do table.insert(mine, STEPS[k]) end
+		j.roles[Players.uid(p)] = mine
+		begin(j, p, mine)
+	end
+	publish()
+	task.delay(if j.coop then Balance.time.craftCoop else Balance.time.craftSolo, function()
+		if jobs[j.id] ~= j then return end
+		if next(j.done) == nil then -- nobody touched it: everything goes back on the shelf
+			drop(j, true)
+		else
+			for _, s in missing(j) do j.done[s] = true end
+			finish(j)
+		end
+	end)
+end
+local function join(p, id)
+	local j = jobs[id]
+	if not j or not j.lobby or #j.crew >= 4 or Crafting.busy(p) then return false end
+	table.insert(j.crew, p)
+	j.roles[Players.uid(p)] = {}
+	publish()
+	Cast.toast("craft_join", { player = p.DisplayName }, "{player} picks up a tool.", "info", "wand")
+	if #j.crew >= math.min(4, #Players.list()) then task.delay(0.4, launch, j) end
+	return true
+end
+function Crafting.joinAny(p): boolean
+	for id, j in jobs do if j.lobby and join(p, id) then return true end end
+	return false
+end
+local function start(p, d)
+	if type(d) ~= "table" or not Players.isUp(p) then return end
+	if type(d.join) == "string" then
+		join(p, d.join)
+		return
+	end
+	local phase = State.data.phase
+	if phase ~= "Dawn" and phase ~= "Day" and phase ~= "Closing" then return end
+	if Crafting.busy(p) then return end
+	local wood, core, rune, handle = Items.materials[d.wood], Items.materials[d.core or "none"], Items.rune[d.rune or "none"], Items.handle[d.handle or "bare"]
+	local len = tonumber(d.length) or 11
+	if not wood or wood.kind ~= "wood" or not core or core.kind ~= "core" or not rune or not handle or len ~= len then return end
+	if rune.stage > State.data.stage or handle.stage > State.data.stage then return end
+	local design = { wood = wood.id, core = core.id, rune = rune.id, handle = handle.id, length = math.clamp(math.floor(len * 4 + 0.5) / 4, WandMath.minLength, WandMath.maxLength) }
+	local cost = Items.costOf(design)
+	local ok, short = Economy.has(cost)
+	if not ok then
+		Cast.toast("no_material", { item = Items.materials[short].name }, "We have run out: {item}.", "bad", nil, { p })
+		return
+	end
+	Economy.take(cost)
+	serial += 1
+	local j = { id = "j" .. serial, uid = Players.uid(p), makerName = p.DisplayName, crew = { p }, roles = { [Players.uid(p)] = {} }, done = {}, scores = {}, design = design, cost = cost, coop = d.coop == true and #Players.list() > 1, lobby = true, at = workspace:GetServerTimeNow(), t0 = os.clock() }
+	jobs[j.id] = j
+	if j.coop then
+		publish()
+		Cast.toast("craft_coop", { player = p.DisplayName }, "{player} needs hands at the bench!", "info", "wand")
+		task.delay(Balance.time.lobby, launch, j)
+	else
+		launch(j)
+	end
+end
+local function done(p, d)
+	if type(d) ~= "table" or type(d.jobId) ~= "string" then return end
+	local j = jobs[d.jobId]
+	if not j or j.lobby or not table.find(j.crew, p) then return end
+	local mine = j.roles[Players.uid(p)] or {}
+	local sent = {}
+	for _, s in mine do
+		local v = d[s]
+		if not j.done[s] and type(v) == "number" and v == v then table.insert(sent, s) end
+	end
+	if #sent == 0 then return end
+	-- nobody carves faster than a hand can move
+	local hurry = os.clock() - (j.since and j.since[p] or j.t0) < #sent * Balance.time.craftMin
+	for _, s in sent do
+		j.done[s] = true
+		j.scores[s] = math.min(math.clamp(d[s], 0, 1), if hurry then 0.35 else 1)
+	end
+	publish()
+	check(j)
+end
+-- somebody left: their unfinished steps go to a friend, or the wood goes back on the shelf
+local function left(p)
+	for _, j in table.clone(jobs) do
+		local k = table.find(j.crew, p)
+		if k then
+			table.remove(j.crew, k)
+			local uid = Players.uid(p)
+			local mine = j.roles[uid] or {}
+			j.roles[uid] = nil
+			if #j.crew == 0 then
+				drop(j, true)
+			elseif not j.lobby then
+				local open = {}
+				for _, s in mine do if not j.done[s] then table.insert(open, s) end end
+				if #open > 0 then
+					local heir = j.crew[1]
+					for _, c in j.crew do if #(j.roles[Players.uid(c)] or {}) < #(j.roles[Players.uid(heir)] or {}) then heir = c end end
+					for _, s in open do table.insert(j.roles[Players.uid(heir)], s) end
+					j.since = j.since or {}
+					j.since[heir] = os.clock()
+					begin(j, heir, open)
+				end
+				publish()
+				check(j)
+			else
+				publish()
+			end
+		end
+	end
+end
+-- puts everything down (moving house, going out at night). Finished steps are not lost: the wand is completed as it is.
+function Crafting.stopAll()
+	for _, j in table.clone(jobs) do
+		if next(j.done) and #missing(j) <= 2 then
+			for _, s in missing(j) do j.done[s] = true end
+			finish(j)
+		else
+			drop(j, true)
+		end
+	end
+end
+-- the assistant's own work, done before anybody is up
+function Crafting.assistant(): number
+	if State.data.stage < 5 then return 0 end
+	local a = Balance.assistant[math.min(1, Economy.effect("assistant"))]
+	local runes, made = { "mending", "needle", "clover", "leaf", "spark" }, 0
+	for _ = 1, a.n do
+		local sk = a.skill + (Cast.rng() - 0.5) * 0.16
+		local w = WandMath.make({ id = Economy.wandId(), wood = a.wood, core = a.core, rune = runes[math.min(#runes, 1 + math.floor(Cast.rng() * #runes))], handle = "bare", length = 9 + math.floor(Cast.rng() * 5), scores = { carve = sk, core = sk, bind = sk, flick = sk }, maker = "the assistant", roll = Cast.rng() })
+		Economy.addWand(w)
+		made += 1
+	end
+	return made
+end
+function Crafting.start()
+	Players.left:Connect(left)
+	Net.on("CraftStart", function(p, d)
+		Players.touch(p)
+		if Players.info(p) then start(p, d) end
+	end)
+	Net.on("CraftDone", function(p, d)
+		Players.touch(p)
+		if Players.info(p) then done(p, d) end
+	end)
+end
+return Crafting

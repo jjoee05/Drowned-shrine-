@@ -149,8 +149,7 @@ function Foes.spawn(M, kind, cf, o)
 		play("strike")
 		task.wait(0.6)
 	end
-	M:every(0.06, function(dt)
-		if foe.dead or not a.Parent then return false end
+	local function think(dt)
 		local t = os.clock()
 		if foe.e:stunned() or foe.busy or foe.hold or (foe.flinch and t < foe.flinch) then return end
 		local p, d = pickTarget()
@@ -211,6 +210,11 @@ function Foes.spawn(M, kind, cf, o)
 				end
 			end
 		end
+	end
+	M:every(0.06, function(dt)
+		if foe.dead or not a.Parent then return false end
+		think(dt)
+		return true
 	end)
 	return foe
 end
