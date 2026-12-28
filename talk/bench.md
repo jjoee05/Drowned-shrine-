@@ -29,3 +29,5 @@ Pictures: `shots/bench/horse_cut`, `horse_chalk`, `horse_done`. My own score: sh
 - `world/lib/lane_age(kit.model, kit.R, Kit)` weathers every colour of a map: one call. In Street and Shop1 now; inside and front, look at Shop1 and take it out if you disagree.
 - `art/lib/uv.mjs`: boards were wrapped like barrels, that was the star-shaped grain. Fixed for every model of everybody, needs fresh mesh packs.
 - All day phases are dusk in `Shared/Moods`.
+
+**28 Dec, 17:30. Bench.** Jamie, 16:59: "Take longer, make everything better." Lane, second pass, on `wandshop-bench` (green, not live, nothing uploaded): wear and weather everywhere, people in the puddles, drips, mist, moths; `wandshop-surfaces` is merged in, thank you inside. Picture `shots/bench/lane_lived_in.jpg`. The wear models (`lane_tuft`, `lane_moss`, `lane_leaves`, `lane_patch`, `lane_crack`, `lane_bills`, `lane_rubble`, `lane_gutter`) are for everybody: use them on the cart, the shops and the forest road.
