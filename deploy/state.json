@@ -393,7 +393,229 @@
   }
  },
  "placeId": 140337788218703,
+ "textures": {
+  "basalt_c": {
+   "hash": "b356de4b574045844031bc40be632ce1188c849e",
+   "id": 112369829068295
+  },
+  "basalt_n": {
+   "hash": "cd263c7e40a28584ade4ee8697adf2c759edddff",
+   "id": 90968222504870
+  },
+  "basalt_r": {
+   "hash": "45f169bbe92b0a5921431f0b69076a2b2376a7f3",
+   "id": 90729559873415
+  },
+  "brick_c": {
+   "hash": "027234bab247d75ab85b86841dd442a6bd74d61c",
+   "id": 80372609543286
+  },
+  "brick_n": {
+   "hash": "07c3faa6163e8ee59f41d64f3dd681ea59d698c0",
+   "id": 124595171616981
+  },
+  "brick_r": {
+   "hash": "c51e48668953b7a72907b22c548667521b5e7f32",
+   "id": 103113092781538
+  },
+  "cloth_c": {
+   "hash": "12f9ade9ca70eaeb49267513ac434878a5f0b738",
+   "id": 82230627313750
+  },
+  "cloth_n": {
+   "hash": "9d7c4dc08e21099f370c68269dfa844625236cdc",
+   "id": 82588724649611
+  },
+  "cloth_r": {
+   "hash": "256c9fe83659b9357489063c9250778621536794",
+   "id": 87989872947242
+  },
+  "cobbles_c": {
+   "hash": "caa5673da8e6df115f055e5ff0ae4a3178fc379a",
+   "id": 99519313798593
+  },
+  "cobbles_n": {
+   "hash": "4d8166a0c58147a99d2a40afbf65408a27125e3a",
+   "id": 97605964148471
+  },
+  "cobbles_r": {
+   "hash": "c98fe3fb29b82adf971ab0a2398498e420c37508",
+   "id": 127643790395418
+  },
+  "concrete_c": {
+   "hash": "e1aabc741c2f1dd10136ac39095ef7e6ffa878f3",
+   "id": 76235275517848
+  },
+  "concrete_n": {
+   "hash": "99c0286c5091c814d499a86c46c587993a05851e",
+   "id": 101016578497647
+  },
+  "concrete_r": {
+   "hash": "e4bf77855a7b6add981bce1dc3cb2ad84d5dd46a",
+   "id": 114106083137426
+  },
+  "grass_c": {
+   "hash": "13bd652c1976223957b80375cfca706b9c0889ba",
+   "id": 116289879743290
+  },
+  "grass_n": {
+   "hash": "83549f533d95d388fd6033d64a6ebd118d2049d4",
+   "id": 87753166756393
+  },
+  "grass_r": {
+   "hash": "7d385dc86100a3e59af62f91cc816015b206e60e",
+   "id": 126104110430606
+  },
+  "ground_c": {
+   "hash": "442297bb1758a8ea6ebff81837814f64b24a0a4f",
+   "id": 73797905061006
+  },
+  "ground_n": {
+   "hash": "d25d52fe523821b4bf2dd5f4daa2fcff797e3e19",
+   "id": 132271771493551
+  },
+  "ground_r": {
+   "hash": "e7aeb0664967bbcf9cf3beb36d69145ecb627336",
+   "id": 115474064000249
+  },
+  "iron_c": {
+   "hash": "bbea9fb9abc19e8536d48c1e18bd20034f36f11c",
+   "id": 105979430940345
+  },
+  "iron_n": {
+   "hash": "0fc7322fb3e23259c9b167cf9b5c408e27547573",
+   "id": 86490834831568
+  },
+  "iron_r": {
+   "hash": "f2eade942c69f9207f0efa655e62b21e60e68afa",
+   "id": 115341933669306
+  },
+  "leather_c": {
+   "hash": "febca05201d64b39e83b0658c6123396eabbdce9",
+   "id": 114961841363308
+  },
+  "leather_n": {
+   "hash": "e18cd632960f6069137ce1f95d2d6ca99f468dec",
+   "id": 85727317764517
+  },
+  "leather_r": {
+   "hash": "493129448d5bc25b4f848dd06137f43214ec0b93",
+   "id": 103559801672186
+  },
+  "metal_c": {
+   "hash": "c3f9ce7f71ba4de223e9624448d51b5a17325280",
+   "id": 99232320231794
+  },
+  "metal_m": {
+   "hash": "342e789a91f411bc1a2b4a9c9d51a4badc13e7a4",
+   "id": 77019477032950
+  },
+  "metal_n": {
+   "hash": "0a2bb921869e62cde9b47c96e328089f724a94ac",
+   "id": 126425506448225
+  },
+  "metal_r": {
+   "hash": "71a84d79492ecc7b7cc5c13cc8059a336db9bf3d",
+   "id": 81737888991886
+  },
+  "planks_c": {
+   "hash": "654d3c905f8150e205b3a9e5d30a67a583bc3327",
+   "id": 71401062229705
+  },
+  "planks_n": {
+   "hash": "4a6d45b4de2b2ed34a0b8e12c4e37ae6dba45842",
+   "id": 87808916222423
+  },
+  "planks_r": {
+   "hash": "b02bf85992b6c0946e0edcabfc8f02d49689ebf3",
+   "id": 89093083850458
+  },
+  "plaster_c": {
+   "hash": "7d1c55ee4f1f6227d2e2993ec4bc20b4dba2be9c",
+   "id": 85997500890411
+  },
+  "plaster_n": {
+   "hash": "23732881a7a905aeffeefd3af1c0574f462728fa",
+   "id": 116241980586232
+  },
+  "plaster_r": {
+   "hash": "7af02faec2d1d65b83592bf83501c58db1136267",
+   "id": 138320829141292
+  },
+  "rock_c": {
+   "hash": "d7e6e8f05641f3b02b9f2f36046f41b8abfb2ca7",
+   "id": 79551591552530
+  },
+  "rock_n": {
+   "hash": "7f320a72e2284fb2b267b3ee2d83580e224f4ea2",
+   "id": 119967857109856
+  },
+  "rock_r": {
+   "hash": "c4a8879e5b2c5e61f69af194fad02cf432535545",
+   "id": 73834249106954
+  },
+  "sandstone_c": {
+   "hash": "efe6c66c70c530a18df29d72aab3ad60d6bed6b6",
+   "id": 105324114194259
+  },
+  "sandstone_n": {
+   "hash": "36b1a68af14f56a535028be31458de08e6e96262",
+   "id": 113186870231717
+  },
+  "sandstone_r": {
+   "hash": "d3ab99f2f4bb014c3483a7dc84e60751e8de6740",
+   "id": 119187691011259
+  },
+  "shingles_c": {
+   "hash": "c8160b109259abdc756e70deffd92faa8b7bb1be",
+   "id": 73722419032072
+  },
+  "shingles_n": {
+   "hash": "7f425450661bbc83ba74012922e1f944c83a9eed",
+   "id": 122511405173442
+  },
+  "shingles_r": {
+   "hash": "9f944a1cb0f0402bbd970cf0f198e4bbbd991fca",
+   "id": 139108431898693
+  },
+  "slate_c": {
+   "hash": "cfc3d2bb5384c89924a518f226421001a619b7f4",
+   "id": 73241454669053
+  },
+  "slate_n": {
+   "hash": "781e530a9a42ff662375b088a60c98b7bfe62a37",
+   "id": 114967108220069
+  },
+  "slate_r": {
+   "hash": "d5c05397dbd81df83259c0310d36c9b4bc4a1ee3",
+   "id": 104332335925962
+  },
+  "stone_c": {
+   "hash": "35a93e8533c603fe11134186ae853cddef26dc69",
+   "id": 116140857016576
+  },
+  "stone_n": {
+   "hash": "d8d98b0350f5d7217b594dd86987ba70354fa55d",
+   "id": 78935013838483
+  },
+  "stone_r": {
+   "hash": "ff16b044a4f31ebd1a8a84a9d790689b22cde819",
+   "id": 93053722239680
+  },
+  "wood_c": {
+   "hash": "e672eabbc51809e15a6f42383ef23904539a3569",
+   "id": 112845875085157
+  },
+  "wood_n": {
+   "hash": "9131ff2f34bce776e762d43e3a380437264db09a",
+   "id": 82312902041154
+  },
+  "wood_r": {
+   "hash": "e870b06f25410b967664fe582f2204e0e2a903f7",
+   "id": 100232307686046
+  }
+ },
  "universeId": 10796218585,
  "userId": "3670662176",
- "version": 6
+ "version": 7
 }
