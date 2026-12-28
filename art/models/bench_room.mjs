@@ -36,7 +36,7 @@ export default k=>{const out=[];const R=rng(411);
   m.piece('laths','Root',J(la),{color:'#8d6b47',mat:'Wood',shape:'Block',shadow:false,ao:false});m.piece('void','Root',put(L.bx(3.2,2.2,.02),hx,hy,.3),{color:'#0d0a08',mat:'SmoothPlastic',shape:'Block',shadow:false});
   const w=L.probe(g,'z'),cr=marks(w,'z',.006);for(const[x,y,a,l]of[[3.9,6.2,-2.5,1.5],[5.6,7.1,.5,1.7],[4.4,7.5,1.9,1.2],[-4.5,7.6,2.2,1.5],[-6.9,7.6,1.2,1.3],[.3,8.3,-.6,1.8],[-1.7,5.4,-1.1,1.1],[6.4,4.4,-1.8,1.3]]){cr.line(x,y,a,l,.014,x*3+7,{n:14,jit:.75});cr.line(x+cos(a)*l*.45,y+sin(a)*l*.45,a+.9,l*.4,.008,x+31,{n:8,jit:.8})}
   // somebody has kept count of something in charcoal
-  const ta=marks(w,'z',.007);for(let r=0;r<2;r++)for(let c=0;c<(r?3:5);c++){const x=-1.05-c*.34,y=5.1-r*.36;for(let q=0;q<4;q++)ta.line(x-q*.055,y+R.r(-.01,.01),PI/2+R.r(-.1,.1),.22,.008,q+c*5,{n:3,jit:.1});ta.line(x+.04,y+.03,PI-.62,.27,.008,c+70,{n:3,jit:.1})}
+  const ta=marks(w,'z',.007);for(let r=0;r<2;r++)for(let c=0;c<(r?3:5);c++){const x=6.1-c*.34,y=5.0-r*.36;for(let q=0;q<4;q++)ta.line(x-q*.055,y+R.r(-.01,.01),PI/2+R.r(-.1,.1),.22,.008,q+c*5,{n:3,jit:.1});ta.line(x+.04,y+.03,PI-.62,.27,.008,c+70,{n:3,jit:.1})}
   m.piece('cracks','Root',J(cr.geo(),ta.geo()),{color:'#2e241b',mat:'SmoothPlastic',shape:'Block',shadow:false,ao:false});
   m.piece('posts','Root',J(post.map(([p,w],i)=>put(timber(11,w,.42,{ax:'y',n:34,m:5,f:4.5,sd:i+4,r:.04,rough:.05,py:.1,pz:-.4,v:R.r(.8,1),k:.42,bow:R.r(-.08,.08)}),p,5.5,-.1)),put(timber(20,.5,.4,{n:52,m:5,f:4.4,sd:9,r:.04,rough:.05,k:.42,py:.2,pz:-.5}),0,9.2,-.06),put(timber(4.6,.44,.36,{n:20,m:4,f:4.6,sd:19,rough:.05,k:.42,v:.9}),-6.0,4.62,-.05)),{color:'#59402c',mat:'Wood',shape:'Block',ao:false});
   out.push(diet(m,{e:.035,cw:.06},{cracks:false,void:false}))}
