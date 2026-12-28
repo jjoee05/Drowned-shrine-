@@ -163,7 +163,8 @@ return function(ui)
 		Theme.pop(guest, 0.94)
 	end
 	-- a line of wisdom, changed now and then
-	local tip = text(root, "", 0, 0, 900, 50, { font = F.italic, size = 29, color = C.waxCandle, z = 6, v = "b", stroke = 2, strokeColor = C.shadow, strokeTrans = 0.4, scaled = true })
+	local small = ui.gui and ui.gui.AbsoluteSize.Y < 560 -- a phone: bigger words, on two lines if they need them
+	local tip = text(root, "", 0, 0, if small then 760 else 900, if small then 120 else 50, { font = F.italic, size = if small then 46 else 31, color = C.waxCandle, z = 6, v = "b", stroke = 2, strokeColor = C.shadow, strokeTrans = 0.4, scaled = true })
 	tip.AnchorPoint, tip.Position = Vector2.new(0, 1), UDim2.new(0, 64, 1, -64)
 	ui.bin:add(task.spawn(function()
 		local ok, Tips = pcall(function() return require(Shared.Story.Tips) end)

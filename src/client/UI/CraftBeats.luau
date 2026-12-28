@@ -35,7 +35,6 @@ function Beats.play(o)
 	local cx, cy, len = o.w / 2, o.h * 0.5, math.min(1150, o.w * 0.66)
 	f = box(o.area, cx, cy, 1, 1, { z = 6, name = "Beat" })
 	Draw.wand(f, 0, 0, len, o.wand, { thick = 92, rot = -1.5, z = 4 })
-	text(f, b.title, -500, -o.h * 0.42, 1000, 90, { font = F.title, size = 66, color = C.honey, align = "c", v = "m", stroke = 4, strokeColor = C.shadow, strokeTrans = 0.2 })
 	local note = b.say
 	if o.marks and #o.marks > 0 then note = o.marks[#o.marks].text end -- what the last game left on the wood is said once, here, while you look at it
 	text(f, note, -600, o.h * 0.26, 1200, 80, { font = F.hand, size = 44, color = C.waxCandle, align = "c", v = "m", scaled = true })
