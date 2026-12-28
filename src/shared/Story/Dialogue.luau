@@ -133,7 +133,7 @@ Dialogue.scenes = {
 		{ speaker = "tansy", mood = "warm", text = "Take jam. And if it comes to whiskers, ask first. He counts them, evenings." },
 	},
 	won_bridge = {
-		{ speaker = "narrator", text = "There is a note under the door-stone. It is written in jam, by a very large finger." },
+		{ speaker = "narrator", text = "There is a note under the stool. It is written in jam, by a very large finger." },
 		{ speaker = "grumbold", mood = "flat", text = "I DO NOT WRITE LETTERS. THIS IS NOT ONE. PEOPLE SHOULD COME OVER MY BRIDGE MORE. OR LESS. I FORGET." },
 		{ speaker = "grumbold", mood = "sad", text = "ONCE THIRTEEN WENT OVER IN ONE NIGHT. NO FOOTSTEPS. I SAID GOOD EVENING THIRTEEN TIMES." },
 		{ speaker = "grumbold", mood = "sad", text = "ONE CAME BACK. HE WIPED HIS BOOTS FIRST. SO POLITE. I DID NOT LIKE IT. YOURS, A BRIDGE." },
@@ -403,7 +403,7 @@ Dialogue.scenes = {
 		{ speaker = "brack", mood = "jolly", text = "ELEVEN BUCKETS, VESPER!" },
 	},
 	finale_served = {
-		{ speaker = "narrator", text = "He has your wand in his hand. You sold it to him. He counted out the coins, and they were like ice." },
+		{ speaker = "narrator", text = "He had your wand in his hand when he went. You sold it to him. The coins are still in the till. They are like ice." },
 		{ speaker = "ambrose", mood = "gentle", text = "Never mind. I've done it too. The trick is what you do the same evening." },
 	},
 	finale_again = {
