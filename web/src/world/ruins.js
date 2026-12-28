@@ -44,7 +44,8 @@ export function ruins(ctx, B) {
     F.decks.push({ x: ox + k.dx * dir * len / 2, z: oz + k.dz * dir * len / 2, hx: k.w + 0.55, hz: len / 2, yaw, y0: lo.y, y1: lo.y + dy, step: rise, count: n });
     B.push(ox, lo.y, oz, yaw); const W = (k.w + 0.5) * 2;
     for (let i = 0; i < n; i++) { const parts = 2; let at = -W / 2; for (let j = 0; j < parts; j++) { const w = j === parts - 1 ? W / 2 - at : W / parts * R(0.8, 1.2); B.add('step', tread(w - 0.02, 0.3, deep + 0.12, 0.035), at + w / 2, (i + 1) * rise, (i + 0.5) * deep + 0.04, 0, 0, 0, { tint: R(0.88, 1.1), moss: 0.55 }); at += w; } }
-    for (const s of [-1, 1]) { const m = Math.max(1, Math.round(len / 1.5)); for (let i = 0; i < m; i++) { if (r() < 0.2) continue; const q = (i + 0.5) / m, hh = R(0.45, 0.95); B.add('stone', block(0.55, 0.9 + hh, len / m - 0.05), s * (W / 2 + 0.32), q * dy + hh / 2 - 0.1, q * len, R(-0.03, 0.03), 0, 0, { tint: R(0.85, 1.05) }); } }
+    for (const s of [-1, 1]) { const m = Math.max(1, Math.round(len / 1.5)); for (let i = 0; i < m; i++) { if (r() < 0.2) continue; const q = (i + 0.5) / m, hh = R(0.45, 0.95); B.add('stone', block(0.55, 0.9 + hh, len / m - 0.05), s * (W / 2 + 0.32), q * dy + hh / 2 - 0.1, q * len, R(-0.03, 0.03), 0, 0, { tint: R(0.85, 1.05) });
+      const lx = s * (W / 2 + 0.32), lz = q * len; colliders.push({ x: ox + Math.cos(yaw) * lx + Math.sin(yaw) * lz, z: oz - Math.sin(yaw) * lx + Math.cos(yaw) * lz, hx: 0.28, hz: len / m / 2, yaw, top: lo.y + q * dy + hh + 0.35 }); } }
     B.pop();
   };
   // Boardwalk: sagging planks on leaning posts over water

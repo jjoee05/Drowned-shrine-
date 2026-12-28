@@ -1,5 +1,8 @@
 # Timetable: Sunday 27 December, finishing at midnight UK time
 
+**Changed at 22:55 by the brothers: work runs to midnight.** Builds at 23:20 and midnight. Features until 23:30, faults and speed until 23:45, last merge 23:45.
+
+
 Use all the time available. Being done early means going back to improve the weakest thing.
 
 | UK time | Everyone | PM |

@@ -22,7 +22,7 @@ export function create(game) {
   function strike(e, p, amount, type, o = {}) {
     if (!e?.alive) return 'miss'; const w = o.weight ?? 1; if (status.marked(e)) amount *= 1.25; amount *= (o.melee ? p.mod('melee') : p.mod('spell')) * (1 + arts.level(p) * 0.08); if (arts.isOpen(e) && !o.noGuard) amount *= 1.3;
     const r = game.entities.damage(e, { amount, source: o.from ? { ...SRC, pos: o.from, player: p } : p, type, knock: o.knock ?? 2, parryable: false, weight: w, melee: !!o.melee }); if (r === 'miss') return r; if (!o.noGuard) arts.guard(e, o.guard ?? w * 5); arts.flow(p, o.tag);
-    if (!o.melee && w >= 0.8 && !o.quiet) arts.landed(p, amount * (p.classId === 'bonesinger' ? 0.9 : 0.4)); p.ult = Math.min(p.maxUlt, p.ult + amount * 0.17 * p.mod('ult') * (1 + arts.level(p) * 0.12)); if (o.quiet) return r;
+    if (!o.melee && w >= 0.8 && !o.quiet) arts.landed(p, amount * (p.classId === 'bonesinger' ? 0.9 : 0.4)); if (!(p.ultLock > 0)) p.ult = Math.min(p.maxUlt, p.ult + amount * 0.17 * p.mod('ult') * (1 + arts.level(p) * 0.12)); if (o.quiet) return r;
     V.set(e.pos.x, e.pos.y + e.height * 0.6, e.pos.z); D.set(V.x - p.pos.x, 0.3, V.z - p.pos.z).normalize(); V.addScaledVector(D, -e.radius * 0.85);
     if (o.melee) { // one clear event, exactly where steel meets body: a spark, a splash of their own light, and everything stops for a breath
       if (!o.ghost && p.tip && Math.abs(p.tip.y - V.y) < 1.2) V.y += (clamp(p.tip.y, e.pos.y + 0.3, e.pos.y + e.height * 0.95) - V.y) * 0.7; const heavy = w > 2, side = (o.side || 0) * (heavy ? 0.4 : 1); D.set(D.x + Math.cos(p.yaw) * side, 0.25, D.z - Math.sin(p.yaw) * side).normalize();
@@ -73,7 +73,7 @@ export function create(game) {
     if (ok) p.want = null; return ok;
   }
   function draw(p, inp, dt) { // the Bonesinger's bow
-    p.bow += dt; const c = clamp((p.bow - 0.2) / 0.65, 0, 1), yaw = game.cameras.rigs[p.index].yaw + Math.PI, foe = S.aim(p, yaw, 32, 0.22); p.yaw = turn(p.yaw, foe ? yawTo(p.pos, foe.pos) : yaw, 14 * dt); p.stateTime = Math.min(p.stateTime, 0.3); move.steer(p, dt, 0, 0); p.vel.x = p.wish.x * 2.4; p.vel.z = p.wish.z * 2.4;
+    p.bow += dt; const c = clamp((p.bow - 0.2) / 0.65, 0, 1), yaw = yawTo(p.pos, p.sight.pos); p.aiming = p.bow > 0.12; p.drawn = c; p.yaw = turn(p.yaw, yaw, 16 * dt); /* everything goes where the crosshair points */ p.stateTime = Math.min(p.stateTime, 0.3); move.steer(p, dt, 0, 0); p.vel.x = p.wish.x * 2.4; p.vel.z = p.wish.z * 2.4;
     if (c > 0 && (p.auraIn -= dt) <= 0) { p.auraIn = 0.05; fx.burst('aura', S.hand(p, V), { color: 'bonesinger', count: 1 + c * 2, scale: 0.7 }); }
     if (inp.heavy.down) return; if (p.bow < 0.22) { p.bow = 0; melee.start(p, 'heavy', setState); return; } p.stamina = Math.max(0, p.stamina - 12); spells.SETS.bonesinger.arrow(p, p.yaw, c); p.bow = 0; setState(p, 'idle');
   }
@@ -120,7 +120,7 @@ export function create(game) {
   }
   function update(dt) {
     time.update(dt); status.update(dt); arts.update(dt); perks.update(dt);
-    for (const p of game.players) { reach(p); const was = p.state, wt = p.stateTime; player(p, dt); if (p.state !== was || p.stateTime < wt) p.stateId = (p.stateId || 0) + 1; if (p.ult >= p.maxUlt && !p.downed && (p.auraIn -= dt) <= 0) { p.auraIn = 0.06; fx.burst('aura', p.pos, { color: WEAPONS[p.classId].color, count: 1 }); } if (p.classId === 'glasswright') record(p); else p.tape.length = 0; }
+    for (const p of game.players) { p.aiming = false; if (p.bow || p.fighting || !p.sight) S.look(p); if (p.ultLock > 0) { p.ultLock -= dt; p.ult = 0; } reach(p); const was = p.state, wt = p.stateTime; player(p, dt); if (p.state !== was || p.stateTime < wt) p.stateId = (p.stateId || 0) + 1; if (p.ult >= p.maxUlt && !p.downed && (p.auraIn -= dt) <= 0) { p.auraIn = 0.06; fx.burst('aura', p.pos, { color: WEAPONS[p.classId].color, count: 1 }); } if (p.classId === 'glasswright') record(p); else p.tape.length = 0; }
     apart(dt);
     for (const p of game.players) if (!p.downed && (p.weave > 0 || arts.level(p) === 3) && (p.weaveIn = (p.weaveIn || 0) - dt) <= 0) { p.weaveIn = p.weave > 0 ? 0.05 : 0.11; fx.burst('aura', S.hand(p, V), { color: p.classId, count: 1, scale: p.weave > 0 ? 1.4 : 0.9 }); }
     spells.update(dt); projectiles.update(dt); fx.update(dt);
