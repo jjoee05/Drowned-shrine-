@@ -44,3 +44,15 @@ Points 6 of the list above (inside, forest, carts) therefore belong to the third
 
 ## The test for "done", for all three
 Put a picture of the thing beside a photograph of a real one, same distance, same dusk. Anything that gives it away as a game goes on your list: a flat colour, an edge like a knife, a repeat, a surface with no dirt, a thing that floats, a thing that is too straight. Work the list to the end, then look again. Not "better than before": **real**.
+
+
+# 29 Dec 22:10: A FOURTH CHAT: CREATURES. And the people chat moves to THE GAME ITSELF
+| | CREATURES: the fourth chat | THE GAME, PLAYABLE: the people chat |
+|---|---|---|
+| Branch | `wandshop-creatures`, cut from `wandshop-live` | `wandshop-play` |
+| What | every animal and magical beast: the shop cat, owl, crow, rat; then dragon, unicorn, phoenix, troll, serpent, bark wight, walking tree. Body, coat, eyes, and how each one moves | the first evening from the title to the first sale, with the demo kept as "Look around" |
+| Files | `art/models/creature_*`, `_creature_lib`, `front_critters`, `src/client/Anim/{cat,owl,crow,rat,dragon,unicorn,phoenix*,troll,serpent,bark_wight,walking_tree,will_o_wisp,_beast}`, new pictures `beast_*` | `src/server/{Game,Customers,Crafting,Economy,Morning,Night,Save}`, `src/client/{Hud,Story,UI/*,Demo}`, `Shared/DemoMode` |
+| Page | `talk/creatures.md` | `talk/play.md` |
+
+**For the creatures:** see how the people were done, it carries over: `people/wrinkle.py` (cloth), `client/Anim/_gait.luau` (feet nailed to the ground while they are down, measured angles, not drawn ones), painted corners plus a see-through picture on top (`client/PeopleCloth`). Fur and feathers are harder than cloth: overlapping rows of real tufts, never a smooth balloon. Use real gait: a cat walks lateral sequence, a horse walks on four beats, an owl turns its head and not its eyes.
+`node tools/demo/plain.mjs` pictures one thing under one lamp in five seconds.
