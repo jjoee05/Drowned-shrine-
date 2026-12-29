@@ -1,0 +1,5 @@
+// Which meshes in build/geo have closed parts that look inward (Roblox would show their insides only). node tools/facing.mjs [name...]
+import fs from 'fs';import {parts} from '../art/lib/facing.mjs';const D=new URL('../build/geo/',import.meta.url),want=process.argv.slice(2);let bad=0;
+for(const f of fs.readdirSync(D)){const nm=f.replace('.json','');if(!f.endsWith('.json')||want.length&&!want.includes(nm))continue;const j=JSON.parse(fs.readFileSync(new URL(f,D)));for(const p of j.pieces||[]){const b=parts(p.p).filter(s=>s.inward);let dis=0;for(let i=0;i<p.p.length;i+=9){const P=p.p,N=p.n,e=[0,1,2].map(k=>P[i+3+k]-P[i+k]),q=[0,1,2].map(k=>P[i+6+k]-P[i+k]),n=[e[1]*q[2]-e[2]*q[1],e[2]*q[0]-e[0]*q[2],e[0]*q[1]-e[1]*q[0]],d=[0,1,2].reduce((s,k)=>s+n[k]*(N[i+k]+N[i+3+k]+N[i+6+k]),0);if(d<-1e-6)dis++}
+ const t=b.reduce((s,q)=>s+q.t.length,0);if(t>20||dis>p.tris*.1){bad++;console.log(nm+'__'+p.id,'inward',t,'of',p.tris,'  face against its own normal',dis)}}}
+console.log(bad+' meshes to look at');

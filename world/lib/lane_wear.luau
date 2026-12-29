@@ -38,10 +38,7 @@ return function(kit, S, Kit)
 		if q[3] < 8 then kit:prop("lane_rubble", CF(wall.X + s * 0.7, 0, 5.5) * A(0, 90, 0), nil, 1.5) end
 	end
 	for _, q in { { -83, -8.3, 11.9 }, { -48.7, 0, 20.2 }, { -22.4, 7.6, 19.6 }, { -2.6, 9.6, 20.6 }, { 15.6, 6.4, 19.7 }, { 54.2, -7.4, 19 } } do kit:prop("lane_tie", opp(q[1]) * CF(q[2], q[3], -2.1) * A(0, 0, r(-12, 12)), nil, 1.05) end
-	-- gutters along the little roofs of the bays, where the eye is
-	for _, q in { { -83, -3.2, 10.5 }, { -66.6, 2.4, 7.4 }, { -22.4, 3.2, 9.6 }, { -2.6, -6.4, 7.6 }, { -2.6, 7, 6.6 }, { 15.6, -2.6, 8 }, { 54.2, -3, 9.4 }, { 71.4, 2.6, 9.4 } } do
-		kit:prop("lane_gutter", opp(q[1]) * CF(q[2], 8.62, -3.0) * A(0, 0, r(-0.7, 0.7)), nil, 0.98 * q[3] / 10)
-	end
+	-- (the little gutters went with the old bays: each window has a lead roof with its own dripping edge now, world/lib/lane_bay.luau)
 	-- bills
 	for _, q in { { opp(-34.6) * CF(-3.2, 5.6, 9) * A(0, -90, 0), 1.1 }, { opp(23.3) * CF(0.35, 5.6, 2.4) * A(0, 90, 0), 1 }, { CF(45.15, 5.4, 3.2) * A(0, 90, 0), 1.25 }, { CF(-93.4, 5.4, -1.2), 1 } } do kit:prop("lane_bills", q[1], nil, q[2]) end
 	for _, q in { { -73.4, 4.6 }, { -59.4, 5 }, { 7.6, 5.4 }, { 62.2, 4.8 } } do kit:prop("lane_crack", opp(q[1]) * CF(0, q[2], -0.12), nil, 1) end

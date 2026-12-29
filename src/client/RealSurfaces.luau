@@ -131,7 +131,7 @@ local function surface(set, level, cap) -- one a set and level, made once. false
 			local n, c = math.min(fine, cap or fine, LEVELS[level or 1].size or fine), {}
 			for key, k in { ColorMap = "c", NormalMap = "n", RoughnessMap = "r", MetalnessMap = "m" } do
 				if IDS[set .. "_" .. k] then
-					local img = picture(IDS[set .. "_" .. k], if k == "r" then n / 2 elseif k == "m" then 64 else n)
+					local img = picture(IDS[set .. "_" .. k], if k == "r" then n / 2 elseif k == "m" then math.max(32, n / 4) else n) -- a quarter: a sheet of mixed things (surf_bits, the kits) needs its metal to stay inside its own cell
 					table.insert(imgs, img)
 					c[key] = Content.fromObject(img)
 					task.wait()

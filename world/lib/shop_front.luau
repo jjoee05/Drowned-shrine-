@@ -1,6 +1,7 @@
 --!nocheck
 -- Fronts of the shop (stages 1-5 share the same crooked little facade, it only grows), the yard next door and the neighbours that fill the rest of the plot.
 local S = require("./shop_lib")
+local L = require("./lane_bay")
 local F = {}
 local C, NC = S.C, S.NC
 -- toggled things every real shop has: SignOpen / SignClosed on the door, Shutters (night, siege)
@@ -161,17 +162,17 @@ end
 -- THE SHUT SHOP, REAL: a house of the lane (S.house; a map that ends with Town.real gives it real timber, plaster and tiles), dark, door and bay boarded these fifteen years
 function F.shut(kit)
 	local V, CF, A = kit.V, kit.CF, kit.A
-	S.house(kit, CF(0, 0, 0), { corb = 2, w = 29.4, gh = 12, d = 11, roof = "side", tiles = 2, plaster = "#b5a27c", timber = "#3f3530", pitch = 50,
+	L.house(kit, CF(0, 0, 0), { corb = 2, w = 29.4, gh = 12, d = 11, roof = "side", tiles = 2, plaster = "#b5a27c", timber = "#3f3530", pitch = 50,
 		floors = { { h = 8.5, wins = 4, kind = "a", out = 1.3 }, { h = 7, wins = 3, kind = "b", out = 1.0 } }, dormers = { -6, 6 }, chimneys = { { 5, 7, 5, 9, false } },
 		ground = function(b, tm)
-			S.bay(kit, b * CF(6.8, 0, 0), 9.6, 9.4, { paint = "#3d4a44", timber = tm })
+			L.bay(kit, b * CF(6.8, 0, 0), "shut", { paint = "#3d4a44", dark = true })
 			S.door(kit, b * CF(-3.2, 0, 0), { paint = "#3d4a44", timber = tm })
 			S.fascia(kit, b * CF(0, 10.95, -0.5), 24, "A. Wick — Wands", { back = "#2f3a36" })
 			for _, q in { { 6.8, 3.2, 7, 9.8, -1.55 }, { 6.8, 5.6, -5, 9.8, -1.55 }, { 6.8, 7.6, 3, 9.8, -1.55 }, { -3.2, 3.0, -6, 4.8, -0.4 }, { -3.2, 5.4, 8, 4.8, -0.4 } } do
 				kit:box(b * CF(q[1], q[2], q[5]) * A(0, 0, q[3]), V(q[4], 0.7, 0.14), "Wood", "#7a6248", { collide = false })
 			end
 			S.frame(kit, b * CF(-8.6, 5.6, -0.25) * A(0, 0, -5), "SHUT. By order. Ask no one.", 1.9, 1.2)
-		end })
+		end }, { L.hole(6.8, "shut") })
 end
 function F.tiny(kit, boarded)
 	bought(kit)
@@ -296,13 +297,13 @@ function F.west(kit, to)
 	local CF, V = kit.CF, kit.V
 	local W = to + 45
 	local function button(c, w)
-		S.house(kit, CF(c, 0, 0), { w = w, gh = 11, roof = "gable", tiles = 2, plaster = "#d8c6a0", timber = "#5b4736", crook = 1.5, corb = 2,
+		L.house(kit, CF(c, 0, 0), { w = w, gh = 11, roof = "gable", tiles = 2, plaster = "#d8c6a0", timber = "#5b4736", crook = 1.5, corb = 2,
 			floors = { { h = 8, wins = w > 18 and 3 or 2, kind = "a", out = 1.5, lit = true, boxes = 0.6 }, { h = 7, wins = w > 18 and 3 or 2, kind = "c", out = 1.1, wy = 4 } }, chimneys = { { w * 0.28, 7, 3, 9, true } },
 			ground = function(b, tm)
-				S.door(kit, b * CF(w / 2 - 3.9, 0, 0), { simple = true, paint = "#8a3f3a", timber = tm })
-				S.bay(kit, b * CF(-3, 0, 0), w - 8.4, 9, { paint = "#8a3f3a", goods = "cloth", timber = tm })
+				L.door(kit, b * CF(w / 2 - 3.9, 0, 0), { simple = "a", paint = "#8a3f3a", timber = tm })
+				L.bay(kit, b * CF(-3, 0, 0), "buttons", { paint = "#8a3f3a" })
 				S.fascia(kit, b * CF(0, 10.05, -0.5), w - 2, "Bagshot's Buttons", { back = "#6a2f2c" })
-			end })
+			end }, { L.hole(-3, "buttons") })
 	end
 	if false then -- (was: to == -15, the cartoon pair art/models/front_row.mjs with its pillar of giant books. Every stage now gets the two real houses below: old PM chat, 28 Dec, at Jamie's word)
 		for _, h in {
@@ -329,13 +330,13 @@ function F.west(kit, to)
 		S.chimney(kit, CF(-27, 31, 4), 8, { smoke = true })
 	elseif W > 26 then
 		button(-38 + 0.1, 13.8)
-		S.house(kit, CF((to - 31) / 2, 0, 0), { w = to + 31 - 0.2, gh = 10.6, roof = "side", tiles = 4, plaster = "#c2a27c", crook = 1.5, corb = 2,
+		L.house(kit, CF((to - 31) / 2, 0, 0), { w = to + 31 - 0.2, gh = 10.6, roof = "side", tiles = 4, plaster = "#c2a27c", crook = 1.5, corb = 2,
 			floors = { { h = 8, wins = 2, kind = "d", out = 1.4 }, { h = 7, wins = 2, kind = "a", out = 1.1, lit = true } }, dormers = { 0 }, chimneys = { { -4, 6, 4, 9 } },
 			ground = function(b, tm)
-				S.door(kit, b * CF(-4.6, 0, 0), { simple = true, paint = "#3d5a6b", timber = tm })
-				S.bay(kit, b * CF(2.6, 0, 0), 8.4, 8.6, { paint = "#3d5a6b", goods = "books", timber = tm })
+				L.door(kit, b * CF(-4.6, 0, 0), { simple = "b", paint = "#3d5a6b", timber = tm })
+				L.bay(kit, b * CF(2.6, 0, 0), "spells", { paint = "#3d5a6b" })
 				S.fascia(kit, b * CF(0, 9.65, -0.5), 13.4, "Spells, Second-hand", { back = "#2c4552" })
-			end })
+			end }, { L.hole(2.6, "spells") })
 	else
 		button((to - 45) / 2, W - 0.2)
 	end
