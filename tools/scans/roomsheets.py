@@ -171,3 +171,37 @@ if want('rug'):
     kx,ky=1024/nx,1024/ny;tuft=np.abs(np.sin(xx/kx*np.pi))**.6*np.abs(np.sin(yy/ky*np.pi))**.7;fib=noise(1024,1024,3,43,2,.5,2.2);big=noise(1024,1024,300,44,4);u,v=xx/1024-.5,yy/1024-.5;path=np.exp(-((u-.02)/.16)**2-((v+.1)/.42)**2)+.5*np.exp(-((v+.38)/.1)**2);wear=ss(.42,.95,path*.72+.6*(noise(1024,1024,120,45,5)-.32))
     c=c*(.52+.62*tuft[...,None])*(.78+.42*fib[...,None])*(.82+.3*big[...,None]);g=(c@L3)[...,None];c=g+(c-g)*.88;warp=hexc('#8b7a5c')*(.55+.6*(.5+.5*np.sin(yy/ky*2*np.pi*1.0))[...,None])*(.8+.3*fib[...,None]);w=(wear*.55)[...,None];c=c*(1-w)+(c*.45+warp*.6)*w
     st=ss(.72,.86,noise(1024,1024,210,46,4))[...,None];c*=1-.32*st;save('rug',c,bump(cv2.GaussianBlur(tuft*(1-.6*wear)+.5*fib+.9*big*2,(0,0),.7),1.5),np.clip(.9+.1*fib-.1*wear,.7,1),q=93)
+# ── the workshop's own sheet, four cells: sawn end of an oak pole, sawn end of an ash pole, the painted boards wands are tried on, sawdust and chips ──
+if want('work'):
+    H=512;yy,xx=np.mgrid[0:H,0:H].astype(np.float32);C=np.zeros((1024,1024,3),np.float32);Nn=np.zeros_like(C);Ro=np.ones((1024,1024),np.float32)*.85
+    def endgrain(seed,heart,sap,bark,rings,cracks):
+        rng=np.random.RandomState(seed);cx,cy=256+rng.normal(0,22),256+rng.normal(0,22);w=noise(H,H,150,seed,3)-.5;w2=noise(H,H,40,seed+1,3)-.5;d=np.hypot(xx-cx,yy-cy);a=np.arctan2(yy-cy,xx-cx);edge=np.hypot(xx-256,yy-256)/256
+        q=(d+w*46*ss(0,160,d)+w2*3)/236;per=np.cumsum(rng.gamma(5,1/5,rings+6))/rings;k=np.searchsorted(per,q);lo=np.concatenate([[0],per])[k];hi=np.concatenate([per,[9]])[k];f=np.clip((q-lo)/np.maximum(hi-lo,1e-3),0,1)
+        late=ss(.45,.96,f)*(1-ss(.97,1,f));ray=noise(H,H,8,seed+2,2,1,1);ang=((a+w*.25)/(2*np.pi)*190);r1=np.abs(np.sin(ang*np.pi));rays=ss(.12,.0,r1)*ss(.15,.5,q);pore=ss(.66,.95,noise(H,H,3,seed+3,2))*ss(.45,.1,f)
+        g=ss(.38,.62,q+.25*(noise(H,H,90,seed+4,3)-.5))[...,None];c=hexc(heart)*(1-g)+hexc(sap)*g;c=c*(1-.2*late-.14*pore+.09*rays-.1*(noise(H,H,6,seed+11,3)))[...,None]*(.78+.36*noise(H,H,120,seed+5,4))[...,None]
+        saw=np.sin((xx*np.cos(.5)+yy*np.sin(.5)+10*w)/3.1)*.5+.5;saw*=noise(H,H,60,seed+6,3);h=-.5*late-.7*pore+.35*saw;ck=np.zeros((H,H),np.float32)
+        for i in range(cracks):
+            t=rng.rand()*2*np.pi;L=232;s=rng.uniform(.15,.8)*232;s0=s;wd=rng.uniform(2.5,7.5);x,y=cx,cy;t0=t
+            while s<L: x,y=cx+np.cos(t)*s,cy+np.sin(t)*s;cv2.circle(ck,(int(x*8),int(y*8)),int(8*max(.35,wd*((s-s0)/(L-s0))**1.3*.5)),1,-1,cv2.LINE_AA,3);t=t0+.05*np.sin(s/23+i)+.02*np.sin(s/7+i*2);s+=1
+        ck=np.clip(cv2.GaussianBlur(ck,(0,0),.7),0,1);dirt=ss(.7,1,edge+.2*(noise(H,H,70,seed+7,3)-.5));c=c*(1-.86*ck[...,None])*(1-.45*dirt[...,None])*(1-.25*ss(.5,.8,noise(H,H,170,seed+8,4)))[...,None]
+        rim=ss(.90,.935,edge+.02*w2*4)[...,None];c=c*(1-rim)+hexc(bark)*(.5+.8*noise(H,H,12,seed+9,3))[...,None]*rim;return c,bump(cv2.GaussianBlur(h-2.2*ck-1.2*rim[...,0],(0,0),.7),1.3),.78+.12*ck
+    def cell(i,j,c,n,r): C[j*H:j*H+H,i*H:i*H+H]=c;Nn[j*H:j*H+H,i*H:i*H+H]=n;Ro[j*H:j*H+H,i*H:i*H+H]=r
+    cell(0,0,*endgrain(21,'#4f3826','#80674a','#1f1913',34,4));cell(1,0,*endgrain(34,'#75593c','#947a58','#2f2822',26,3))
+    c,n,r,_=maps('weathered_planks');f=lambda a:cv2.resize(a[:900,:900],(H,H),interpolation=cv2.INTER_AREA);c,n,r=f(grade(c,mul=.72,sat=.7)),f(n),f(r);d=np.hypot(xx-256,yy-256)/250;d=d+.012*(noise(H,H,30,61,3)-.5);wn=noise(H,H,90,62,5);wf=noise(H,H,9,63,3,.5,3);gl=(c@L3);gl=gl/gl.mean()
+    keep=ss(.40,.52,wn*.45+wf*.35+.24*gl);red,cream=hexc('#6e2018'),hexc('#b5a27c');p=np.where((np.floor(d*5)%2==0)[...,None],red,cream);keep=keep*(d<1)*(.35+.65*ss(.02,.12,np.abs((d*5)%1-.5)*-1+.5))
+    c=c*(1-keep[...,None])+p*(.55+.45*gl[...,None])*(.8+.3*wn[...,None])*keep[...,None];rng=np.random.RandomState(9);b=np.zeros((H,H),np.float32);ho=np.zeros((H,H),np.float32)
+    for i in range(26): # scorches where a wand went off, holes where a splinter stuck
+        x,y=rng.normal(256,72,2);s=rng.gamma(3,4);b=np.maximum(b,np.exp(-((xx-x)**2+(yy-y)**2)/(2*s*s))*rng.uniform(.4,.95));cv2.circle(ho,(int(x),int(y)),int(rng.uniform(1,3.4)),1,-1,cv2.LINE_AA)
+    b*=.7+.6*noise(H,H,24,66,4);b=np.clip(b,0,1);c=c*(1-.93*b[...,None])*(1-.9*ho[...,None]);cell(0,1,np.clip(c,0,1),mixn(n,bump(cv2.GaussianBlur(keep*.5-2*ho,(0,0),.6),1.2)),np.clip(r-.12*keep+.1*b,.3,1))
+    c,n,r,_=maps('aerial_wood_snips');rng=np.random.RandomState(4);dust=grade(cv2.resize(c[560:1000,60:500],(H,H),interpolation=cv2.INTER_CUBIC),mul=1.35,sat=.85,tint=(1,.93,.8));hh=noise(H,H,4,71,2)*.6;c=dust*(.75+.5*noise(H,H,5,72,2)[...,None])
+    for i in range(2600): # small chips, each a bit of plane-shaving with its own tone and a shadow
+        x,y=rng.rand(2)*H;l,w=rng.gamma(4,1.5)+2,rng.gamma(4,.55)+1;t=rng.rand()*180;box=cv2.boxPoints(((x,y),(l,w),t));k=np.zeros((H,H),np.float32) if 0 else None;x0,y0,x1,y1=[int(v) for v in(max(0,x-l-3),max(0,y-l-3),min(H,x+l+4),min(H,y+l+4))]
+        if x1-x0<4 or y1-y0<4: continue
+        m=np.zeros((y1-y0,x1-x0),np.float32);cv2.fillPoly(m,[((box-[x0,y0])*16).astype(np.int32)],1,cv2.LINE_AA,4);s=np.zeros_like(m);cv2.fillPoly(s,[((box-[x0-1.4,y0-1.6])*16).astype(np.int32)],1,cv2.LINE_AA,4)
+        q=c[y0:y1,x0:x1];q*=(1-.55*cv2.GaussianBlur(s,(0,0),.9))[...,None];tone=hexc(['#c39a62','#d3b27c','#a87b48','#8a6238','#dcc294'][rng.randint(5)])*rng.uniform(.75,1.05);q[:]=q*(1-m[...,None])+tone*m[...,None];hh[y0:y1,x0:x1]=np.maximum(hh[y0:y1,x0:x1],m*(1+rng.rand()))
+    cell(1,1,np.clip(c*.86,0,1),bump(cv2.GaussianBlur(hh,(0,0),.7),1.0),.92);save('work',C,Nn,Ro,q=94)
+# ── the vault: a wall of rough blocks and lime, photographed; its height goes to art/scans/room_vault.json, so that the stones truly stand out of the wall (art/models/shop_work.mjs) ──
+if want('vault'):
+    c,n,r,_=maps('medieval_blocks_05',ao=.5);c=grade(flat(c,.5),mul=.86,sat=.42,tint=(1,.96,.88));d=cv2.imread(f'{S}medieval_blocks_05/1k/'+[os.path.relpath(x,f'{S}medieval_blocks_05/1k') for x in glob.glob(f'{S}medieval_blocks_05/1k/**/*_disp_1k.jpg',recursive=True)][0],0).astype(np.float32)/255
+    g=noise(1024,1024,260,81,5);c=c*(.72+.5*g[...,None]);save('vault',c,n,np.clip(r*.9+.05,.35,1));import json
+    h=cv2.resize(cv2.GaussianBlur(d,(0,0),3),(128,128),interpolation=cv2.INTER_AREA);h=(h-h.min())/(h.max()-h.min());json.dump([int(v) for v in (h*255).round().flatten()],open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../art/scans/room_vault.json'),'w'),separators=(',',':'))

@@ -65,3 +65,5 @@ assets/textures/surf_bits_* (sixteen small materials on one sheet) | https://pol
 - `art/scans/lane_letters.json`: letter outlines drawn from nine typefaces under the SIL Open Font Licence 1.1 (packages @fontsource/*; the font files are not in the repo): IM Fell English SC and IM Fell DW Pica (Igino Marini), Goudy Bookletter 1911 (Barry Schwartz), Caudex (Hjort Nidudsson), Cinzel Decorative (Natanael Gama), Almendra (Ana Sanfelippo), Uncial Antiqua (Brian J. Bonislawsky, Astigmatic), Metamorphous and Rye (Sorkin Type Co). Read with opentype.js (MIT) by `tools/scans/letters.mjs`.
 assets/textures/cloth_tweed_*, cloth_felt_*, cloth_linen_* | https://polyhaven.com/a/poly_wool_herringbone, caban, rough_linen (copies: github.com/zuujis-cc0) | CC0, colour taken out, soft creases of our own added (people/clothsheets.py)
 assets/textures/cloth_knit_* | our own, drawn stitch by stitch in people/clothsheets.py | no words, no marks
+
+- `room_s_work` (sawn ends and target: drawn here; boards and dust from Poly Haven weathered_planks, aerial_wood_snips), `room_s_vault` and `art/scans/room_vault.json` (Poly Haven medieval_blocks_05): CC0
