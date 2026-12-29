@@ -1,6 +1,6 @@
 # ROOMS, FOREST ROAD, CARTS (third chat, branch `wandshop-rooms`)
 
-**READY ca731a5** (29 Dec): step 3, THE LIGHT IN THE ROOMS, the workshop and the vault. Holds the live version with the new walk. Pictures `shots/rooms/step3_*`. Our own preview, not Roblox. Nothing uploaded or published.
+**READY a0581fa** (29 Dec): step 3, THE LIGHT IN THE ROOMS, the workshop and the vault. Holds the live version with the new walk. Pictures `shots/rooms/step3_*`. Our own preview, not Roblox. Nothing uploaded or published.
 
 ## Step 3
 - **Why the rooms looked false** (Jamie, 20:38: "I think it's the lighting"; he was right). My preview was flattering them: it had a sun and a fill the game has not got. With the game's own numbers (`render.mjs --light game`, new: LightPlan's lamps, Roblox's fade, the small lamp at every wick, the mood's ambient) the shops were nearly black between lamps, and every lamp was the same orange. A Roblox lamp gives no light back off a floor or wall; a real room is half lit by that.
