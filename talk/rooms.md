@@ -1,8 +1,15 @@
 # ROOMS, FOREST ROAD, CARTS (third chat, branch `wandshop-rooms`)
 
-**READY a0581fa** (29 Dec): step 3, THE LIGHT IN THE ROOMS, the workshop and the vault. Holds the live version with the new walk. Pictures `shots/rooms/step3_*`. Our own preview, not Roblox. Nothing uploaded or published.
+**READY 02ef88e** (29 Dec, 22:00): step 4, THE LIGHT AGAIN. **Take this one and not a0581fa.** Jamie at 21:21: "The lighting still looks terrible in there, not realistic" (version 23 still had the old lamps, and my step 3 was too dark, too orange and too hard as well). Pictures `shots/rooms/light_*`. Our own preview, not Roblox.
 
-## Step 3
+## Step 4
+- **No more guessing.** `tools/light/scene.py` follows the light of every lamp, candle and fire through each built room, bounce after bounce (Mitsuba, path traced). `tools/light/fit.py` then works out the reach, brightness and colour of our own lamps, and up to 5 to 7 soft ones a room for the bounced light, that come nearest to it at 5,200 points a room. Typical miss 0.07 to 0.34 of a stop. What no lamp can do (the dark under a table) goes into each part's tint. Results in `art/light/<Map>.json`.
+- **If a lamp or a room changes:** delete that json, build the map, `python3 tools/light/fit.py <Map>`, build the map again.
+- **Fewer lamps than step 3:** Shop3 43 (was 62), Shop6 63 (was 90).
+- **One line of yours changed, people chat:** `client/Windows`, the loop that gives shadows to the nearest five: it now passes over lamps named `Fill` (bounced light casts nothing). They still go out when seen from the street. The lamps carry `Planned`, so `LightPlan` leaves them alone; please keep both.
+
+## Step 3 (a0581fa: the forge, the vault and the first try at the light; all of it is in 02ef88e)
+
 - **Tests:** away_oneshop, away_surfaces, core_play and the rojo build pass on a0581fa. `demo_boot` shows one error, `[Voices] no ears`, and shows the same one on `wandshop-live` without my work: our stand-in for Roblox will not take a player for `AudioDeviceOutput.Player` (client/Voices line 21, people chat).
 - **Why the rooms looked false** (Jamie, 20:38: "I think it's the lighting"; he was right). My preview was flattering them: it had a sun and a fill the game has not got. With the game's own numbers (`render.mjs --light game`, new: LightPlan's lamps, Roblox's fade, the small lamp at every wick, the mood's ambient) the shops were nearly black between lamps, and every lamp was the same orange. A Roblox lamp gives no light back off a floor or wall; a real room is half lit by that.
 - **`world/lib/shop_light.luau`** (mine): each lamp its own warmth; light coming back up off the floor and down off the ceiling (weak wide SpotLights, no shadows); a little blue evening at every window; moonlight through one window of the workshop and one of the hall. Lantern cages no longer throw a black blot.
