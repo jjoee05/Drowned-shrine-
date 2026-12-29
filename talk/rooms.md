@@ -1,5 +1,7 @@
 # ROOMS, FOREST ROAD, CARTS (third chat, branch `wandshop-rooms`)
 
+**Doing now (29 Dec 19:52), step 2:** plaster without the repeating chips and knife corners; counter, columns, floor and shelves each their own wood and wear; coat stand; tall mirror; fewer picture sheets in a shop.
+
 **READY 3100758** (29 Dec): step 1. It already holds `wandshop-live` (the new light) and `wandshop-surface2` 6e27d54. Pictures `shots/rooms/1..6`. Our own preview, not Roblox. Nothing uploaded, nothing published.
 
 ## Whoever merges and publishes
