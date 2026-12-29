@@ -25,7 +25,8 @@ end
 local function wire(a, b, parent) return make("Wire", { SourceInstance = a, TargetInstance = b }, parent) end
 local function ears()
 	if SoundService:FindFirstChild("PeopleOut") then return end
-	local out = make("AudioDeviceOutput", { Name = "PeopleOut", Player = Players.LocalPlayer }, SoundService)
+	local out = make("AudioDeviceOutput", { Name = "PeopleOut" }, SoundService)
+	pcall(function() out.Player = Players.LocalPlayer end)
 	local cam = workspace.CurrentCamera
 	local l = make("AudioListener", { Name = "PeopleEar" }, cam)
 	wire(l, out, l)

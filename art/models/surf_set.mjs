@@ -35,7 +35,7 @@ export default ()=>{const out=[];const start=(n,h)=>{const m=st(n,h);out.push(m)
    br.push(put(lathe([[0,0],[.17,0],[.19,.03],[.1,.07],[.075,.2],[.1,.27],[.2,.32],[.265,.42],[.25,.53],[.15,.61],[0,.63]],18),4.62,4.16,z+sg*.04,sg*PI/2));br.push(put(extrude([[-.07,-.16],[.07,-.16],[.05,.02],[.09,.1],[0,.17],[-.09,.1],[-.05,.02]],.03,.012),4.62,3.62,z+sg*.06,0,0,.12));for(const y of[3.47,4.57])br.push(nail(4.62,y,z+sg*.05,.04,sg))}
   // letter plate on the lock rail: frame, sprung flap a little open, two screws, and the word nobody can read any more worn off it
   {const z=-.15,x=2.5,y=3.72;const fr0=[];for(const s of[-1,1]){fr0.push(put(rbox(1.5,.1,.07,.03,2),x,y+s*.21,z-.03),put(rbox(.13,.5,.07,.03,2),x+s*.7,y,z-.03),nail(x+s*.7,y,z-.07,.045))}fr0.push(put(hammer(rbox(1.26,.31,.045,.02,2),.006,7),x,y,z-.045,.16,0,0),put(rbox(.5,.05,.06,.02,1),x,y-.13,z-.1));br.push(...fr0)}
-  add(m,'brass',bit(merge(br),'brass',{S:1.2}));add(m,'glass',old.pieces.find(p=>p.id=='glass').geo.clone().translate(2.5,5.85,0),{color:'#e8c98a',mat:'Glass',trans:.6,shape:'Block',ao:false})}
+  add(m,'brass',bit(merge(br),'brass',{S:1.2}));add(m,'glass',old.pieces.find(p=>p.id=='glass').geo.clone().translate(2.5,5.85,0),{color:'#b9b5a0',mat:'Glass',trans:.84,shape:'Block',ao:false})}
  // ── the box lantern
  {const R=rng(61),m=start('surf_lantern',2.9),ir=[],r0=.44,r1=.62,y0=-.72,y1=.62;const P=(sx,sz,t,k=1)=>[sx*lerp(r0,r1,t)*k,lerp(y0,y1,t),sz*lerp(r0,r1,t)*k];
   const bar=(a,b,w)=>{const A=V(...a),B=V(...b),o=new T.Object3D();o.position.copy(A).add(B).multiplyScalar(.5);o.quaternion.setFromUnitVectors(V(0,1,0),B.clone().sub(A).normalize());o.updateMatrix();return hammer(new T.BoxGeometry(w,A.distanceTo(B),w,2,5,2),.005,9).applyMatrix4(o.matrix)};
