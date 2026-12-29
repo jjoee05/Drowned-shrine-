@@ -41,10 +41,9 @@ def mixn(a,b): # two normal maps together
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 def hexc(h): return np.float32([int(h[i:i+2],16)/255 for i in(5,3,1)])
 # ── scanned objects ──
-KIT={'kit_a':[('vintage_oil_lamp',{},dict(mul=.7,sat=.6)),('wooden_candlestick',{},dict(mul=.9,sat=.8)),('tea_set_01',{},dict(mul=.8,sat=.9,tint=(1,.97,.9))),('treasure_chest',{},dict(mul=.85,sat=.8,tint=(1,.97,.92)))],
+KIT={'kit_a':[('GothicCabinet_01',{},dict(mul=1.15,sat=.8)),('WoodenChair_01',{},dict(mul=.8,sat=.55,tint=(1,.9,.74))),('tea_set_01',{},dict(mul=.8,sat=.9,tint=(1,.97,.9))),('treasure_chest',{},dict(mul=.85,sat=.8,tint=(1,.97,.92)))],
      'kit_b':[('vintage_grandfather_clock_01',{},dict(mul=.78,sat=.8)),('mantel_clock_01',{},dict(mul=1,sat=.85)),('fancy_picture_frame_02',{},dict(mul=.75,sat=.8,tint=(1,.95,.85))),('fancy_picture_frame_01',dict(pre='fancy_picture_frame_01_canvas'),dict(mul=.72,sat=.8,tint=(1,.94,.8)))],
      'kit_c':[('brass_candleholders',dict(pre='brass_candleholders_03'),dict(mul=.74,sat=1.05,tint=(1,.93,.78))),('brass_candleholders',dict(pre='brass_candleholders_01'),dict(mul=.74,sat=1.05,tint=(1,.93,.78))),('brass_goblets',dict(pre='brass_goblet_02'),dict(mul=.74,sat=1.05,tint=(1,.93,.78))),('Chandelier_03',{},dict(mul=.8,sat=1.05,tint=(1,.94,.8)))],
-     'kit_d':[('GothicCabinet_01',{},dict(mul=1.15,sat=.8)),('vintage_wooden_drawer_01',{},dict(mul=.72,sat=.75,tint=(1,.97,.92))),('wooden_lantern_01',{},dict(mul=.95,sat=.85)),('WoodenChair_01',{},dict(mul=.8,sat=.55,tint=(1,.9,.74)))],
      'kit_e':[('bench_vice_01',{},dict(mul=.85,sat=.8)),('hand_plane_no4',{},dict(mul=.95,sat=.85)),('handsaw_wood',{},dict(mul=.75,sat=.8)),('wooden_hammer_01',{},dict(mul=.9,sat=.8))]}
 for name,rows in KIT.items():
     if not want(name): continue
@@ -68,6 +67,14 @@ if want('oak'): # old polished oak and walnut of the shop's joinery: grain up th
         x,y=rng.rand(2)*1024;a=rng.normal(np.pi/2,.9);l=rng.gamma(2,16);cv2.line(scr,(int(x),int(y)),(int(x+np.cos(a)*l),int(y+np.sin(a)*l)),float(rng.rand()*.8+.2),1,cv2.LINE_AA)
     scr=cv2.GaussianBlur(scr,(0,0),.6);c=base*(.62+.38*t[...,None])*(.86+.26*grain[...,None])*(1-.17*ss(.55,.85,pore)[...,None])*(1+.34*wear[...,None]);c=c*(1-.0)+scr[...,None]*hexc('#a08060')*.22
     n=mixn(n,bump(cv2.GaussianBlur(-.3*ss(.55,.85,pore)-.55*scr+.25*grain,(0,0),.7),1.5));save('oak',c,n,np.clip(.44+.22*(1-wear)*(.4+grain)+.2*ss(.62,.8,pore)+.25*scr,.24,.95))
+if want('walnut'): # the good furniture: dark, close-grained, french polished and then leant on for a century: glossy where hands go, clouded where cups stood. Grain up the picture
+    c,n,r,_=maps('dark_wood');c,r=np.rot90(c).copy(),np.rot90(r).copy();v=np.rot90(n);n=v.copy();n[...,1],n[...,2]=v[...,2],1-v[...,1];t=flat(maps('wood_table_worn')[0])@L3;t=t/t.mean();cl=noise(1024,1024,240,51,5);rng=np.random.RandomState(8);scr=np.zeros((1024,1024),np.float32)
+    for i in range(260):
+        x,y=rng.rand(2)*1024;a=rng.normal(np.pi/2,1.2);l=rng.gamma(2,12);cv2.line(scr,(int(x),int(y)),(int(x+np.cos(a)*l),int(y+np.sin(a)*l)),float(rng.rand()*.8+.2),1,cv2.LINE_AA)
+    c=grade(flat(c,.7),mul=.92,sat=.6,tint=(1,.93,.84),gamma=.92)*(.55+.45*t[...,None])*(.78+.36*cl[...,None])+scr[...,None]*hexc('#7a5a40')*.2;save('walnut',c,mixn(np.clip((n-.5)*.5+.5,0,1),bump(-.4*scr,1.2)),np.clip(.2+.3*(1-cl)+.12*t+.3*scr,.14,.85))
+if want('plaster'): # limewash over old plaster, brushed on year after year. Nothing in it that the eye could find a second time: holes, stains and cracks are each wall's own (art/models/shop_walls.mjs)
+    c,n,r,_=maps('painted_plaster_wall');c2,n2,r2,_=maps('white_plaster_02');g=flat(c,.95)@L3;g/=g.mean();h=flat(c2,.95)@L3;h/=h.mean();br=noise(1024,1024,60,61,4,2.6,.5);bl=noise(1024,1024,340,62,4);k=np.clip((.5+.5*g)*(.35+.65*h),.55,1.35)*(.965+.07*br)*(.95+.1*bl)
+    a=hexc('#a3947a')*(1-bl[...,None])+hexc('#a99c86')*bl[...,None];save('plaster',a*k[...,None],mixn(mixn(n,np.clip((n2-.5)*.8+.5,0,1)),bump(cv2.GaussianBlur(br,(0,0),1.2),1.6)),np.clip(.8+.12*(1-br)+.05*h,.6,1))
 BOARDS=[('wood_table',1,b) for b in((166,281),(285,388),(392,495),(716,812),(816,911))]+[('wood_floor_worn',1,b) for b in((180,268),(429,505),(829,909))]+[('wood_planks_dirt',0,b) for b in((301,413),(652,743))]
 if want('floor'): # ten real boards, cut out of three photographs between their joints and laid side by side, grain up the picture: art/models gives every board of the floor one of them
     C=np.zeros((1024,1024,3),np.float32);N=np.tile(np.float32([1,.5,.5]),(1024,1024,1));R=np.ones((1024,1024),np.float32)*.7;e=np.linspace(0,1024,11).astype(int)
@@ -76,8 +83,8 @@ if want('floor'): # ten real boards, cut out of three photographs between their 
         if ax: c,r=np.rot90(c)[:,a:b],np.rot90(r)[:,a:b];v=np.rot90(n)[:,a:b];n=v.copy();n[...,1],n[...,2]=v[...,2],1-v[...,1]
         else: c,n,r=c[:,a:b],n[:,a:b],r[:,a:b]
         w=e[i+1]-e[i];f=lambda q:cv2.resize(q,(w,1024),interpolation=cv2.INTER_CUBIC);c,n,r=f(c),f(n),f(r)
-        c=c*(np.float32([.115,.175,.25])/c.mean((0,1)))**.8*(.94+.03*(i%4))                                       # one floor: the boards agree, they do not match
-        g=(c@L3)[...,None];c=g+(c-g)*.8;x=np.abs(np.linspace(-1,1,w))[None];dirt=ss(.8,1,x+.12*(noise(1024,w,120,40+i,3)-.5))      # black in the joints, and in along the edges
+        c=c*(np.float32([.185,.232,.282])/c.mean((0,1)))**.85*(.94+.03*(i%4))                                       # one floor: the boards agree, they do not match
+        g=(c@L3)[...,None];c=g+(c-g)*.62;x=np.abs(np.linspace(-1,1,w))[None];dirt=ss(.8,1,x+.12*(noise(1024,w,120,40+i,3)-.5))      # black in the joints, and in along the edges
         walk=noise(1024,w,260,60+i,3);C[:,e[i]:e[i+1]]=np.clip(c*(1-.62*dirt[...,None])*(.86+.3*walk[...,None]),0,1);N[:,e[i]:e[i+1]]=mixn(n,bump(np.tile(-ss(.86,1,x),(1024,1)).astype(np.float32),3));R[:,e[i]:e[i+1]]=np.clip(.34+.42*r*(1.25-.6*walk)+.3*dirt,.2,.95)
     save('floor',C,N,R)
 if want('hide'): # leather, nearly without a colour of its own: the piece's colour dyes it. Rubbed pale on the grain, black in the creases
@@ -93,6 +100,13 @@ if want('brass'): # old brass, a plain stretch of the scanned goblet laid out to
         if nm: v[...,1]=1-v[...,1]
         return np.tile(np.concatenate([t,v],0),(2,1)+((1,) if a.ndim==3 else ()))
     p=noise(1024,1024,210,35,5);c=grade(flat(tile(c).astype(np.float32),.9),mul=.72,sat=1.1,tint=(1,.92,.74))*(.62+.5*p[...,None]);sc=noise(1024,1024,9,33,2,6,.5);save('brass',c,mixn(tile(n,True),bump(.12*sc,1)),np.clip(tile(r)*.9+.16*(1-p)+.05*sc,.2,.9),np.full((1024,1024),.78,np.float32))
+if want('mirror'): # the tall mirror: our own preview of the hall from where it hangs (tools/scans/own/mirror_view.jpg), turned round, sunk in old glass: dim, a little soft, the silver gone black in spots and creeping in from the edges, dust below
+    v=cv2.imread(os.path.join(os.path.dirname(os.path.abspath(__file__)),'own/mirror_view.jpg')).astype(np.float32)/255;h0,w0=v.shape[:2];cw=int(h0*3/8);v=v[:,(w0-cw)//2:(w0+cw)//2][:,::-1];v=cv2.resize(v,(1024,1024),interpolation=cv2.INTER_AREA);yy,xx=np.mgrid[0:1024,0:1024].astype(np.float32)
+    wob=noise(1024,1024,300,71,3,1,.5);v=cv2.remap(v,(xx+14*(wob-.5)).astype(np.float32),(yy+6*(noise(1024,1024,260,72,3)-.5)).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_REFLECT);v=cv2.GaussianBlur(v,(0,0),2.2)
+    c=grade(v,mul=.78,sat=.75,tint=(.96,1,.97),gamma=1.05)+hexc('#20241f')*.35;X,Y=np.minimum(xx,1023-xx)*3/8/1024*8,np.minimum(yy,1023-yy)*8/1024;d=np.minimum(X,Y)                                    # studs from the edge
+    f=noise(1024,1024,70,73,5,2.6,1);fox=np.clip(ss(.66,.86,f*.62+.55*np.exp(-d/.2)),0,1)*.9;sp=ss(.86,.95,noise(1024,1024,16,74,2,2.6,1)*.72+.45*noise(1024,1024,240,75,3));fox=np.maximum(fox,sp*.8);rim=ss(.45,.6,noise(1024,1024,40,76,4,2.6,1)+.5*np.exp(-d/.15)-.2)*(1-fox)*np.exp(-d/.5)
+    dust=(.1+.22*ss(.55,1,yy/1024))*(.6+.6*noise(1024,1024,180,77,5));sm=ss(.55,.75,noise(1024,1024,150,78,4,.8,2.2));c=c*(1-fox[...,None])+hexc('#16120d')*fox[...,None];c=c*(1-.5*rim[...,None])+hexc('#6d6047')*.5*rim[...,None];c=c*(1-dust[...,None])+hexc('#6b6455')*dust[...,None]*.7
+    save('mirror',c,bump(cv2.GaussianBlur(wob*6-.4*fox,(0,0),2),1),np.clip(.1+.5*fox+.4*dust+.12*sm,.08,.9))
 # ── wand boxes, book spines, page edges, wax ──
 if want('paper'):
     H=np.zeros((1024,1024),np.float32);C=np.zeros((1024,1024,3),np.float32);R=np.ones((1024,1024),np.float32)*.8;rng=np.random.RandomState(12)

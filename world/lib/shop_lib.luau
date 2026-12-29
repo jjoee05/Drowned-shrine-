@@ -455,6 +455,30 @@ local function sheetFor(p)
 	if m == "Brick" then return "brick", soft(0.8, 0.3) end
 	return nil
 end
+-- a whole plastered wall as one mesh with its openings (art/models/shop_walls.mjs), and solids to stop you. Same arguments as S.wall. A wall the art has not made yet is written into art/scans/room_walls.json: build art, then the map again
+local WALLS = "art/scans/room_walls.json"
+function S.plaster(kit, cf, W, H, T, holes, col)
+	local fs, serde = require("@lune/fs"), require("@lune/serde")
+	local list = if fs.isFile(WALLS) then serde.decode("json", fs.readFile(WALLS)) else {}
+	local function r2(x) return math.floor(x * 100 + 0.5) / 100 end
+	local hs, key = {}, string.format("%.2f %.2f %.2f %.0f,%.0f", W, H, T, cf.Position.X, cf.Position.Z)
+	for _, h in holes or {} do
+		local a, b = math.max(-W / 2, math.min(h[1], h[2])), math.min(W / 2, math.max(h[1], h[2]))
+		table.insert(hs, { r2(a), r2(b), r2(math.max(0, h[3])), r2(math.min(H, h[4])) })
+		key ..= string.format(" %.2f:%.2f:%.2f:%.2f", a, b, h[3], h[4])
+	end
+	local id
+	for _, w in list do if w.key == key then id = w.id end end
+	if not id then
+		id = #list + 1
+		table.insert(list, { id = id, key = key, w = r2(W), h = r2(H), d = T, holes = hs })
+		fs.writeFile(WALLS, serde.encode("json", list, true))
+		print("room walls: a new one, build art/models/shop_walls.mjs and this map again")
+	end
+	S.wall({ box = function(_, c, size) return kit:solid(c, size) end }, cf, W, H, T, holes, "Plaster", col)
+	local name = "room_wall_" .. id
+	if require("../../src/shared/gen/Models")[name] then kit:prop(name, cf) else S.wall(kit, cf, W, H, T, holes, "Plaster", col, { name = "Unmade" }) end
+end
 -- a sign: photographed painted planks with the words painted on them, dull and a little uneven. Same arguments as kit:text; back = the paint
 function S.sign(kit, cf, size, text, o)
 	local R = require("@lune/roblox")
