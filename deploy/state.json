@@ -50,6 +50,46 @@
    "hash": "92c6b6dc9e7575c11b2f3d1a7615743cd43822da",
    "id": 98202271625061
   },
+  "room_a": {
+   "hash": "9b44d089790f7aee7d9db946924b08c2953689a0",
+   "id": 95321289473846
+  },
+  "room_b": {
+   "hash": "87c44ef4d92b1a03deba69f558a11e20c15e3eca",
+   "id": 104259268383426
+  },
+  "room_c": {
+   "hash": "435df9e5d3ab495d10ceba3aa7c68af3b7bfae6c",
+   "id": 96342727100909
+  },
+  "room_d": {
+   "hash": "7408a9919847647743893a8d615e8b3e9b28229c",
+   "id": 79377018182533
+  },
+  "sky_bk": {
+   "hash": "e70f80f68619be409d69ed120fc75bdf1cc1ef31",
+   "id": 137440234008905
+  },
+  "sky_dn": {
+   "hash": "0aac8690f20ec2e1993365a7383ea358fab70c5f",
+   "id": 127235318043198
+  },
+  "sky_ft": {
+   "hash": "00eb6570375d8cc862eb099f55c8a28939af1dd0",
+   "id": 123753307770240
+  },
+  "sky_lf": {
+   "hash": "dabe4a4904814db9d7105db0e8a4dad73efe04c2",
+   "id": 118184954919068
+  },
+  "sky_rt": {
+   "hash": "897ee53b093774408bdb87da15bd4f624da2da1f",
+   "id": 83522817330856
+  },
+  "sky_up": {
+   "hash": "11f09bbdbb1afe355e0fa33711cba269f1867fe8",
+   "id": 126980126427518
+  },
   "ui_brass": {
    "hash": "de771308911edaca8e2eb6eaf2d0f61389448709",
    "id": 77366752208763
@@ -1329,5 +1369,5 @@
  },
  "universeId": 10796218585,
  "userId": "3670662176",
- "version": 17
+ "version": 18
 }
