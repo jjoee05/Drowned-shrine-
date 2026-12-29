@@ -35,7 +35,7 @@ function L.fit(kit)
 			for _, e in F.lamps do
 				if (V3(e.p[1], e.p[2], e.p[3]) - at).Magnitude < 0.12 then
 					d.Brightness, d.Range, d.Color = e.b, e.r, Color3.fromHex("#" .. e.k)
-					d:SetAttribute("Planned", true)
+					d:SetAttribute("Planned", true) d:SetAttribute("Dimmed", true) -- fitted as they are: LightPlan must not dim them again
 				end
 			end
 		elseif d:IsA("Light") and d.Parent.Name == "Coals" then d:SetAttribute("Planned", true) end
@@ -44,7 +44,7 @@ function L.fit(kit)
 	kit.cur = kit.model
 	for _, e in F.fill do
 		local _, l = kit:light(kit.CF(e.p[1], e.p[2], e.p[3]), { color = "#" .. e.k, brightness = e.b, range = e.r, shadow = false, name = "Fill" })
-		l:SetAttribute("Planned", true)
+		l:SetAttribute("Planned", true) l:SetAttribute("Dimmed", true)
 	end
 	kit.cur = old
 	return true

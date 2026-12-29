@@ -4,6 +4,7 @@
 -- Tags: LitWindow (Pane parts, attribute Lit), Smoke (emitters). Lights are named StreetLight / ShopLight.
 local P = require("./lib/shop_plan")
 local S = require("./lib/shop_lib")
+local L = require("./lib/lane_bay")
 return function(Kit)
 	S.init(Kit)
 	local kit = Kit.new("Street", 11)
@@ -34,33 +35,33 @@ return function(Kit)
 	for i = 1, 46 do lay(pick({ "town_joint_a", "town_joint_b" }), CF(r(-96, 96), 0.0, pick({ -0.2, -0.25, -9.5, -33.85, -30.9, -9.5, -0.2 }) + r(-0.03, 0.03)) * A(0, pick({ 0, 180 }), 0)) end
 
 	------------------------------------------------ the opposite row (what the shop looks at)
-	S.house(kit, opp(-83), { w = 19, gh = 11, roof = "gable", tiles = 1, side = { -1 }, lit = true, plaster = "#c2a27c",
+	L.house(kit, opp(-83), { corb = 2, w = 19, gh = 11, roof = "gable", tiles = 1, side = { -1 }, lit = true, plaster = "#c2a27c",
 		floors = { { h = 8.5, wins = 3, kind = "d", out = 1.4 }, { h = 7, wins = 2, kind = "a", out = 1.1 } }, chimneys = { { 5, 7, 3, 9, true } },
 		ground = function(b, tm)
-			S.bay(kit, b * CF(-3.2, 0, 0), 10.5, 9, { paint = "#7a2f2c", goods = "meat", timber = tm })
-			S.door(kit, b * CF(6, 0, 0), { simple = true, paint = "#7a2f2c", timber = tm })
+			L.bay(kit, b * CF(-3.2, 0, 0), "butcher", { paint = "#7a2f2c" })
+			L.door(kit, b * CF(6, 0, 0), { simple = "b", paint = "#7a2f2c", timber = tm })
 			S.hang(kit, b * CF(9.2, 14, -1.3), "GRISTLE", {})
 			kit:text(b * CF(-3.2, 10.2, -0.5), V(11, 1.2, 0.2), "Gristle & Daughters · Butchers, Mostly", { back = "#6a2826" })
-		end })
-	S.house(kit, opp(-66.6), { w = 13.4, gh = 10.5, roof = "side", tiles = 2, plaster = "#d6bf90", crook = 1.6,
+		end }, { L.hole(-3.2, "butcher") })
+	L.house(kit, opp(-66.6), { corb = 2, w = 13.4, gh = 10.5, roof = "side", tiles = 2, plaster = "#d6bf90", crook = 1.6,
 		floors = { { h = 7.5, wins = 2, kind = "c", out = 1.2 }, { h = 7.5, wins = 2, kind = "a", out = 1.3, boxes = 0.6 }, { h = 6.5, wins = 1, kind = "b", out = 1 } }, dormers = {}, chimneys = { { -4, 6, 4, 8 } },
 		ground = function(b, tm)
-			S.bay(kit, b * CF(2.4, 0, 0), 7.4, 8.6, { paint = "#c08a35", goods = "cloth", timber = tm })
-			S.door(kit, b * CF(-4, 0, 0), { simple = true, paint = "#8a5a2a", timber = tm })
+			L.bay(kit, b * CF(2.4, 0, 0), "socks", { paint = "#c08a35" })
+			L.door(kit, b * CF(-4, 0, 0), { simple = "c", hall = "b", paint = "#8a5a2a", timber = tm })
 			kit:text(b * CF(0, 9.75, -0.45), V(12, 1.1, 0.2), "Odd Socks Bought Singly", { back = "#7a5522" })
-		end })
-	S.house(kit, opp(-48.7), { w = 21.6, gh = 11.5, d = 10, roof = "side", tiles = 3, side = { -1 }, plaster = "#cdb48c", pitch = 54, -- the inn
+		end }, { L.hole(2.4, "socks"), { -4, 2.45, 0, 8.55 } })
+	L.house(kit, opp(-48.7), { w = 21.6, gh = 11.5, d = 10, roof = "side", tiles = 3, side = { -1 }, plaster = "#cdb48c", pitch = 54, -- the inn
 		floors = { { h = 8.5, wins = 4, kind = "d", out = 1.8, lit = true }, { h = 7.5, wins = 3, kind = "a", out = 1.2 } }, dormers = { -5.5, 5.5 }, chimneys = { { -8, 6, 4, 10, true }, { 8.5, 6, 5, 8 } },
 		ground = function(b, tm)
-			S.door(kit, b * CF(0, 0, 0), { paint = "#3d5f78", timber = tm, hood = "#5a4238" })
+			L.door(kit, b * CF(0, 0, 0), { paint = "#3d5f78", timber = tm, hood = "#5a4238", hall = "b", blind = "c" })
 			for _, s in { -1, 1 } do
-				S.bay(kit, b * CF(s * 7.1, 0, 0), 6.4, 9, { paint = "#3d5f78", goods = "bottles", timber = tm, glow = "#b87636", dp = 1.8 })
+				L.bay(kit, b * CF(s * 7.1, 0, 0), s < 0 and "inn_a" or "inn_b", { paint = "#3d5f78" })
 				S.wallLantern(kit, b * CF(s * 3.5, 10.6, -0.3), { light = false })
 			end
 			S.hang(kit, b * CF(9.9, 15.6, -1.8), "The Third Elbow", { len = 4.4, back = "#2e4a5e", color = "#ecd193" })
 			kit:prop("real_barrel", b * CF(3.9, 0, -3.4) * A(0, 40, 0), nil, 0.95) kit:prop("real_barrel", b * CF(-3.6, 0, -2.7) * A(0, 200, 0), nil, 0.95) kit:prop("mug", b * CF(3.8, 2.9, -3.5)) kit:prop("mug", b * CF(-3.4, 2.9, -2.8)) kit:prop("cheese_plate", b * CF(-3.9, 2.9, -2.9), nil, 0.8)
 			kit:prop("real_seat", b * CF(7, 0, -3.6))
-		end })
+		end }, { { 0, 2.45, 0, 8.55 }, L.hole(-7.1, "inn_a"), L.hole(7.1, "inn_b") })
 	-- Smothers' Passage, the side alley x -37.8 .. -31.4: narrows, climbs, turns away behind a gate
 	do
 		local a = opp(-34.6)
@@ -83,34 +84,34 @@ return function(Kit)
 		S.beam(kit, (a * CF(-3.4, 12.4, 0.2)).Position, (a * CF(3.4, 12.4, 0.2)).Position, 1, 1.1, "Wood", "#4b3324")
 		for _, s in { -1, 1 } do S.beam(kit, (a * CF(s * 3.3, 9.6, 0.2)).Position, (a * CF(s * 1.2, 12.1, 0.2)).Position, 0.5, 0.6, "Wood", "#4b3324", { collide = false }) end
 	end
-	S.house(kit, opp(-22.4), { corb = 2, w = 17.6, gh = 11, roof = "gable", tiles = 4, side = { 1 }, plaster = "#d8c6a0", crook = 1.4,
+	L.house(kit, opp(-22.4), { corb = 2, w = 17.6, gh = 11, roof = "gable", tiles = 4, side = { 1 }, plaster = "#d8c6a0", crook = 1.4,
 		floors = { { h = 8.5, wins = 2, kind = "b", out = 1.7, boxes = true, lit = true }, { h = 7.5, wins = 3, kind = "c", out = 1.2, wy = 4.3 } }, chimneys = { { -5, 7, 3, 9 } },
 		ground = function(b, tm)
-			S.bay(kit, b * CF(3.2, 0, 0), 9.6, 9, { paint = "#5a3a5e", goods = "hats", timber = tm })
-			S.door(kit, b * CF(-5.2, 0, 0), { paint = "#5a3a5e", timber = tm, no = "17" })
+			L.bay(kit, b * CF(3.2, 0, 0), "hats", { paint = "#5a3a5e" })
+			L.door(kit, b * CF(-5.2, 0, 0), { paint = "#5a3a5e", timber = tm, no = "17", hall = "b", blind = "b" })
 			S.fascia(kit, b * CF(0, 10.15, -0.5), 15.4, "Thimble & Dread — Hems, Hats, Hexes", { back = "#4a2f4e" })
 			S.hang(kit, b * CF(-8, 15.4, -1.7), "Hats", { len = 2.8, back = "#e0c690" })
-		end })
-	S.house(kit, opp(-2.6), { corb = 2, w = 21.4, gh = 11.5, d = 10, roof = "side", tiles = 1, plaster = "#c9b183", pitch = 52, -- directly opposite our stool: the apothecary
+		end }, { L.hole(3.2, "hats"), { -5.2, 2.45, 0, 8.55 } })
+	L.house(kit, opp(-2.6), { corb = 2, w = 21.4, gh = 11.5, d = 10, roof = "side", tiles = 1, plaster = "#c9b183", pitch = 52, -- directly opposite our stool: the apothecary
 		floors = { { h = 9, wins = 3, kind = "a", out = 1.9, lit = true, style = "slant", boxes = 0.7 }, { h = 7.5, wins = 4, kind = "c", out = 1.2, wy = 4.3 } }, dormers = { 0 }, chimneys = { { 7.5, 7, 4, 10, true }, { -8, 6, 3, 8 } },
 		ground = function(b, tm)
-			S.door(kit, b * CF(0.4, 0, 0), { paint = "#2f5b45", timber = tm, hood = "#7a3f2e", no = "9" })
-			S.bay(kit, b * CF(-6.4, 0, 0), 7.6, 9, { paint = "#2f5b45", goods = "bottles", timber = tm, glow = "#8d6a2a" })
-			S.bay(kit, b * CF(7, 0, 0), 6.6, 9, { paint = "#2f5b45", goods = "bottles", timber = tm, glow = "#8d6a2a" })
+			L.door(kit, b * CF(0.4, 0, 0), { paint = "#2f5b45", timber = tm, hood = "#7a3f2e", no = "9", hall = "a", blind = "a" })
+			L.bay(kit, b * CF(-6.4, 0, 0), "apoth_a", { paint = "#2f5b45" })
+			L.bay(kit, b * CF(7.4, 0, 0), "apoth_b", { paint = "#2f5b45" })
 			S.fascia(kit, b * CF(-6.4, 10.5, -0.5), 8, "M. Fenwick, Apothecary", { back = "#27493a" })
 			S.fascia(kit, b * CF(7, 10.5, -0.5), 6.6, "Leeches Fresh Daily", { back = "#27493a" })
-			for i, c in { "#4f9a6a", "#d08a2a", "#8a3a4a" } do local q = b * CF(-10.2, 14 - (i % 2) * 0.7, -2.5 - i * 1.05) kit:ball(q, 1, "Glass", c, { trans = 0.2, collide = false, shadow = false }) kit:post(q * CF(0, 0.9, 0), 0.06, 1.2, "Metal", C.iron, NC) end
+			for i, c in { "#4f9a6a", "#d08a2a", "#8a3a4a" } do local q = b * CF(-10.2, 14 - (i % 2) * 0.7, -2.5 - i * 1.05) kit:prop("lane_globe_" .. ({ "a", "b", "c" })[i], q * CF(0, 1.5, 0)) end
 			box(b * CF(-10.2, 15, -2.9), V(0.14, 0.14, 4.2), "Metal", C.iron, NC)
-		end })
-	S.house(kit, opp(15.6), { corb = 2, w = 14.8, gh = 11, roof = "gable", tiles = 2, plaster = "#b8a075", crook = 1.5, pitch = 58,
+		end }, { { 0.4, 2.45, 0, 8.55 }, L.hole(-6.4, "apoth_a"), L.hole(7.4, "apoth_b") })
+	L.house(kit, opp(15.6), { corb = 2, w = 14.8, gh = 11, roof = "gable", tiles = 2, plaster = "#b8a075", crook = 1.5, pitch = 58,
 		floors = { { h = 8.5, wins = 2, kind = "a", out = 1.4, boxes = 0.4 }, { h = 8, wins = 2, kind = "d", out = 1.3, lit = true } }, chimneys = { { -4, 7, 4, 9 } },
 		ground = function(b, tm)
-			S.bay(kit, b * CF(-2.6, 0, 0), 8, 9, { paint = "#2f4468", goods = "clocks", timber = tm })
-			S.door(kit, b * CF(4.4, 0, 0), { simple = true, paint = "#2f4468", timber = tm })
+			L.bay(kit, b * CF(-2.6, 0, 0), "clocks", { paint = "#2f4468" })
+			L.door(kit, b * CF(4.4, 0, 0), { simple = "a", paint = "#2f4468", timber = tm })
 			S.fascia(kit, b * CF(0, 10.05, -0.5), 13, "Clocks Corrected", { back = "#27395c" })
 			box(b * CF(6.6, 16.4, -2.6), V(0.2, 0.2, 3.6), "Metal", C.iron, NC)
-			for _, s in { -1, 1 } do kit:prop("shop_clockface", b * CF(6.6 + s * 0.2, 14.6, -3.6) * A(0, -90 * s, 0), nil, 0.26) end
-		end })
+			for _, s in { -1, 1 } do kit:prop("lane_clock", b * CF(6.6 + s * 0.12, 14.4, -3.6) * A(0, -90 * s, 0)) end
+		end }, { L.hole(-2.6, "clocks") })
 	-- Mother Tansy's nook, x 23.4 .. 45: the house stands on legs over a sunken corner with a board, a cauldron and a hut-stall
 	S.house(kit, opp(34.2), { w = 21.4, gh = 12.5, d = 11, open = true, roof = "side", tiles = 4, plaster = "#a8976c", crook = 1.8, pitch = 56,
 		floors = { { h = 8.5, wins = 3, kind = "d", out = 1.6 }, { h = 6.5, wins = 2, kind = "c", out = 0.9, wy = 3.6 } }, dormers = { -4 }, chimneys = { { 7, 7, 4, 9, true } },
@@ -137,44 +138,44 @@ return function(Kit)
 			kit:prop("mushroom_cluster", CF(25, 0, -36), nil, 1) kit:prop("real_stool", CF(30.6, 0, -39.4)) kit:prop("real_basket", CF(43.6, 0, -35.8), nil, 1.3) kit:prop("real_sack", CF(43.4, 0, -38), nil, 1.1) kit:prop("map_scroll", CF(28.8, 3.45, -37.4) * A(0, 30, 0)) kit:prop("crow", CF(31, 9, -37.2) * A(0, 170, 0))
 			kit:prop("lantern_hang", CF(34, 12.2, -35.4)) kit:light(CF(34, 9.8, -34.6), { brightness = 1.3, range = 20, name = "StreetLight" })
 		end })
-	S.house(kit, opp(54.2), { corb = 2, w = 17.4, gh = 11, roof = "gable", tiles = 1, plaster = "#d6bf90",
+	L.house(kit, opp(54.2), { corb = 2, w = 17.4, gh = 11, roof = "gable", tiles = 1, plaster = "#d6bf90",
 		floors = { { h = 8, wins = 3, kind = "a", out = 1.5, lit = true }, { h = 7, wins = 2, kind = "b", out = 1.1, boxes = 0.5 } }, chimneys = { { 5, 7, 3, 9 } },
 		ground = function(b, tm)
-			S.bay(kit, b * CF(-3, 0, 0), 9.4, 9, { paint = "#8a6a2c", goods = "umbrellas", timber = tm })
-			S.door(kit, b * CF(5.4, 0, 0), { simple = true, paint = "#6b4f22", timber = tm })
+			L.bay(kit, b * CF(-3, 0, 0), "brollies", { paint = "#8a6a2c" })
+			L.door(kit, b * CF(5.4, 0, 0), { simple = "c", hall = "b", paint = "#6b4f22", timber = tm })
 			S.fascia(kit, b * CF(0, 10.05, -0.5), 15.4, "Umbrellas Mended & Reassured", { back = "#5e4620" })
 			kit:prop("umbrella_stand", b * CF(2.2, 0, -3))
-		end })
-	S.house(kit, opp(71.4), { corb = 2, w = 16.4, gh = 11, roof = "side", tiles = 3, plaster = "#cdb48c",
+		end }, { L.hole(-3, "brollies"), { 5.4, 2.45, 0, 8.55 } })
+	L.house(kit, opp(71.4), { corb = 2, w = 16.4, gh = 11, roof = "side", tiles = 3, plaster = "#cdb48c",
 		floors = { { h = 8.5, wins = 2, kind = "d", out = 1.4, lit = true }, { h = 7, wins = 3, kind = "c", out = 1.1, wy = 4 } }, dormers = { 3 }, chimneys = { { -5.5, 6, 4, 10, true } },
 		ground = function(b, tm)
-			S.bay(kit, b * CF(2.6, 0, 0), 9.4, 9, { paint = "#a8552c", goods = "pies", timber = tm, glow = "#c07a34" })
-			S.door(kit, b * CF(-5.4, 0, 0), { simple = true, paint = "#a8552c", timber = tm })
+			L.bay(kit, b * CF(2.6, 0, 0), "pies", { paint = "#a8552c" })
+			L.door(kit, b * CF(-5.4, 0, 0), { simple = "b", paint = "#a8552c", timber = tm })
 			S.fascia(kit, b * CF(0, 10.05, -0.5), 14.4, "Pettibone's Pies (Contents Vary)", { back = "#7a3c20" })
-		end })
+		end }, { L.hole(2.6, "pies") })
 
 	------------------------------------------------ our side, beyond the plot
-	S.house(kit, our(57.4), { corb = 2, w = 24.4, gh = 12, d = 11, gmat = "Brick", gcol = "#86594a", roof = "side", tiles = 2, side = { -1, 1 }, plaster = "#c9b183", pitch = 50, -- the newspaper
+	L.house(kit, our(57.4), { corb = 2, w = 24.4, gh = 12, d = 11, gmat = "Brick", gcol = "#86594a", roof = "side", tiles = 2, side = { -1, 1 }, plaster = "#c9b183", pitch = 50, -- the newspaper
 		floors = { { h = 8.5, wins = 4, kind = "a", out = 1.4, lit = true }, { h = 7.5, wins = 3, kind = "b", out = 1.1 } }, dormers = { -6, 6 }, chimneys = { { 0, 7, 5, 9, true } },
 		ground = function(b, tm)
-			S.bay(kit, b * CF(6.4, 0, 0), 9.6, 9.4, { paint = "#33466e", goods = "papers", timber = tm })
-			S.door(kit, b * CF(-1.6, 0, 0), { paint = "#33466e", timber = tm, hood = "#504e58" })
+			L.bay(kit, b * CF(6.4, 0, 0), "news", { paint = "#33466e" })
+			L.door(kit, b * CF(-1.6, 0, 0), { paint = "#33466e", timber = tm, hood = "#504e58", hall = "c", blind = "b" })
 			S.win(kit, b * CF(-8, 5.8, -0.05), "b", { lit = true })
 			S.fascia(kit, b * CF(0, 10.95, -0.5), 21, "The Crookwick Candle — Mostly True Since 1604", { back = "#27395c" })
 			for i = 0, 2 do kit:prop("newspaper_stack", b * CF(-10 + i * 1.8, 0, -1.4) * A(0, r(-20, 20), 0), nil, 1.2) end
-		end })
-	S.house(kit, our(78.6), { corb = 2, w = 16.6, gh = 11, roof = "gable", tiles = 3, plaster = "#b8a075",
+		end }, { L.hole(6.4, "news"), { -1.6, 2.45, 0, 8.55 } })
+	L.house(kit, our(78.6), { corb = 2, w = 16.6, gh = 11, roof = "gable", tiles = 3, plaster = "#b8a075",
 		floors = { { h = 8, wins = 2, kind = "d", out = 1.5 }, { h = 7.5, wins = 2, kind = "a", out = 1.2, lit = true, boxes = 0.5 } }, chimneys = { { -4, 7, 3, 9 } },
 		ground = function(b, tm)
-			S.bay(kit, b * CF(2.8, 0, 0), 8.6, 9, { paint = "#5b4632", goods = "boots", timber = tm })
-			S.door(kit, b * CF(-4.8, 0, 0), { simple = true, paint = "#7a4a2c", timber = tm })
+			L.bay(kit, b * CF(2.8, 0, 0), "boots", { paint = "#5b4632" })
+			L.door(kit, b * CF(-4.8, 0, 0), { simple = "a", paint = "#7a4a2c", timber = tm })
 			S.fascia(kit, b * CF(0, 10.05, -0.5), 14.4, "Hobnail · Boots With Opinions", { back = "#4a3222" })
-		end })
+		end }, { L.hole(2.8, "boots") })
 	-- the Watch House, x -70 .. -46 (Constable Brack)
-	S.house(kit, our(-58), { corb = 2, w = 23.6, gh = 13, d = 12, gmat = "Limestone", gcol = "#85807a", roof = "side", tiles = 2, side = { -1 }, plaster = "#b8a075", timber = "#3f3530",
+	L.house(kit, our(-58), { corb = 2, w = 23.6, gh = 13, d = 12, gmat = "Limestone", gcol = "#85807a", roof = "side", tiles = 2, side = { -1 }, plaster = "#b8a075", timber = "#3f3530",
 		floors = { { h = 9, wins = 4, kind = "a", out = 1, lit = true } }, dormers = { 0 }, chimneys = { { -8, 6, 4, 9, true } },
 		ground = function(b, tm)
-			S.door(kit, b * CF(0, 0, -0.1), { paint = "#33466e", timber = "#2e2a2a", no = "1" })
+			L.door(kit, b * CF(0, 0, -0.1), { paint = "#33466e", timber = "#2e2a2a", no = "1", hall = "c", blind = "a" })
 			for _, x in { -8, 8 } do
 				box(b * CF(x, 6, -0.05), V(4, 4.6, 0.1), "Neon", "#8d5a2a", NC)
 				for i = -2, 2 do kit:post(b * CF(x + i * 0.8, 6, -0.4), 0.2, 4.8, "Metal", C.iron, NC) end
@@ -190,14 +191,14 @@ return function(Kit)
 			kit:prop("real_seat", b * CF(-8, 0, -2)) kit:prop("real_barrel", b * CF(10.6, 0, -1.8) * A(0, 110, 0), nil, 0.95)
 			-- stocks
 			local s = b * CF(8.4, 0, -3.4) for _, x in { -2, 2 } do box(s * CF(x, 2, 0), V(0.5, 4, 0.6), "Wood", tm) end box(s * CF(0, 3.3, 0), V(4.4, 1.5, 0.35), "Wood", "#6b4a32") for _, x in { -1.2, 0, 1.2 } do kit:cyl(s * CF(x, 3.3, 0) * A(0, 90, 0), x == 0 and 0.8 or 0.45, 0.42, "Wood", "#17100c", NC) end
-		end })
-	S.house(kit, our(-81.6), { corb = 2, w = 22.8, gh = 11, roof = "gable", tiles = 4, plaster = "#c2a27c", pitch = 48,
+		end }, { { 0, 2.45, 0, 8.55 } })
+	L.house(kit, our(-81.6), { corb = 2, w = 22.8, gh = 11, roof = "gable", tiles = 4, plaster = "#c2a27c", pitch = 48,
 		floors = { { h = 8.5, wins = 3, kind = "b", out = 1.6 }, { h = 8, wins = 3, kind = "a", out = 1.2 } }, chimneys = { { 7, 8, 3, 9 } },
 		ground = function(b, tm)
-			S.bay(kit, b * CF(-4.6, 0, 0), 11, 9, { paint = "#4a4a52", goods = "papers", timber = tm, glow = "#6e4a24" })
-			S.door(kit, b * CF(6.4, 0, 0), { simple = true, paint = "#3a3a42", timber = tm })
+			L.bay(kit, b * CF(-4.6, 0, 0), "quills", { paint = "#4a4a52" })
+			L.door(kit, b * CF(6.4, 0, 0), { simple = "b", paint = "#3a3a42", timber = tm })
 			S.fascia(kit, b * CF(0, 10.05, -0.5), 20, "Quillfeather · Fine Papers, Seals & Signatures", { back = "#34343c" })
-		end })
+		end }, { L.hole(-4.6, "quills") })
 
 	------------------------------------------------ west end: the Guildhall and the clock tower
 	do
