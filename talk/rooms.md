@@ -1,8 +1,15 @@
 # ROOMS, FOREST ROAD, CARTS (third chat, branch `wandshop-rooms`)
 
-**Doing now (29 Dec 19:52), step 2:** plaster without the repeating chips and knife corners; counter, columns, floor and shelves each their own wood and wear; coat stand; tall mirror; fewer picture sheets in a shop.
+**READY 373ee59** (29 Dec 20:20): step 2. Holds `wandshop-live` a3ebad7 (the new clothes). Pictures `shots/rooms/step2_1..4`. Our own preview, not Roblox. Nothing uploaded, nothing published. Step 1 (3100758) is live, version 21.
 
-**READY 3100758** (29 Dec): step 1. It already holds `wandshop-live` (the new light) and `wandshop-surface2` 6e27d54. Pictures `shots/rooms/1..6`. Our own preview, not Roblox. Nothing uploaded, nothing published.
+## Step 2, what is in it
+- **Plaster:** each of the 8 big walls is now one mesh with its own openings, so there are no joints and no repeats. One patch of fallen plaster in a room, with brick behind it, instead of dozens of chips. Cracks from the corners of the doorways, damp from the floor, soot under the ceiling, corners rubbed round. `S.plaster` in `shop_lib`, `art/models/shop_walls.mjs`. **A changed wall needs: map, art, map** (list in `art/scans/room_walls.json`).
+- **Woods apart:** counter, cash desk, display case, till and round table are dark polished walnut; columns pale oak; floor grey and scrubbed; shelves nearly black. The counter is rubbed pale where people lean and scuffed at the foot.
+- **The tall mirror** shows the hall, dim and spotted, as an old glass would. It is a picture of our own hall, so it does not move with you and nobody appears in it.
+- **New:** coat stand with a hanging overcoat, dented hat and scarf; framed licence with a wax seal and a hand nobody can read; the big beam upstairs is boarded in (it looked like stone); darker curtain, cushions and stools.
+- **Mended:** sconce brackets, coat hooks and the crate's rope had broken shading.
+- **Picture sheets:** Shop3 36 to 33, Shop6 39 to 35, the mirror and plaster included. `room_s_kit_d` is gone.
+- **To upload:** new `room_s_plaster`, `room_s_walnut`, `room_s_mirror` (`_c _n _r`); changed `room_s_floor`, `room_s_kit_a`; pack `rooms`, `shop`, `realprops`.
 
 ## Whoever merges and publishes
 - **New pictures:** `assets/textures/room_s_*` (kit_a to kit_e, chair, paper, rug, floor, oak, hide, velvet, brass; `_c _n _r`, and `_m` for kit_c and brass). New shapes: pack `rooms`, more in `shop`, `realprops`, `wild`.
@@ -29,7 +36,9 @@ Good: away_oneshop, _surfaces, _flames, _shopbuild, _noanomalies, _shopfront, _l
 ## Blunt
 - **Never seen in Roblox.** Shop3 is about 1.2 million triangles and 36 picture sheets, Shop6 1.9 million. If the Series S runs short of room for pictures, `RealSurfaces` halves them and everything goes softer. This is the first thing to watch.
 - I could not get photographs of whole rooms to lay beside mine (picture sites are shut to me), so the comparing was by eye.
-- **Still gives it away:** plaster repeats its chips on the big walls and has knife corners at the chimney; the green of the shop window's inside frame is too fresh (`front_*`, not mine); the coat stand; the tall mirror is a grey sheet; wands are untouched, they belong to the bench.
+- **Still gives it away:** the green of the shop window's inside frame is too fresh (`front_*`, not mine); wands are untouched, they belong to the bench.
 
 ## Next
-That list, top to bottom.
+1. Sheets: basket, barrel, lantern and tea set each keep a whole sheet for one thing. Packing them together would save about 4 more.
+2. The workshop bench and forge close up; the vault.
+3. The road and carts again, in the live light.
