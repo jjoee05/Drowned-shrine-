@@ -9,6 +9,7 @@ local Shared = RS:WaitForChild("Shared")
 local Rig = require(Shared.Rig)
 local StandIns = require("./StandIns")
 local SkinRig = require("./SkinRig")
+local BeastRig = require("./BeastRig") -- animals with real bodies (creatures chat)
 local Way = require(Shared.PeopleWay) :: any
 local ClientState = require("./ClientState")
 local ActorRenderer = {}
@@ -56,13 +57,14 @@ local function carry(e)
 	e.held = Rig.new(name, look, folder, meshes)
 	if e.held and look.mark then require(Shared.ForgeMark).dress(e.held, look.mark) end
 end
+local remove
 local function add(inst, getRoot, attrs)
 	if live[inst] then return end
 	local part = attrs:GetAttribute("Model") or "apprentice" -- who they are; model = who is drawn
 	local model, look, states = StandIns.cast(part, decode(attrs:GetAttribute("Look")), attrs)
 	-- somebody with a real body of their own; until those are loaded, the townspeople's kit
 	local rig = if model == "customer" and type(look) == "table" and look.person then SkinRig.new(look.person, look, folder, meshes) else nil
-	rig = rig or Rig.new(model, look, folder, meshes)
+	rig = rig or BeastRig.new(model, look, folder) or Rig.new(model, look, folder, meshes)
 	if not rig then
 		warn("[Actor] unknown model " .. tostring(model))
 		return
@@ -81,8 +83,17 @@ local function add(inst, getRoot, attrs)
 	table.insert(e.conns, attrs:GetAttributeChangedSignal("Holding"):Connect(function() carry(e) end))
 	carry(e)
 	live[inst] = e
+	if BeastRig.made(model) and not rig.skin then -- its real body is still on the way: change into it when it comes
+		task.spawn(function()
+			local people = RS:WaitForChild("People", 60)
+			if people and people:WaitForChild(model, 120) and live[inst] == e then
+				remove(inst)
+				add(inst, getRoot, attrs)
+			end
+		end)
+	end
 end
-local function remove(inst)
+function remove(inst)
 	local e = live[inst]
 	if not e then return end
 	live[inst] = nil
@@ -109,6 +120,7 @@ function ActorRenderer.init()
 	folder.Parent = workspace
 end
 function ActorRenderer.start()
+	BeastRig.start()
 	task.spawn(function()
 		meshes = RS:WaitForChild("Meshes", 30)
 		local t = os.clock()

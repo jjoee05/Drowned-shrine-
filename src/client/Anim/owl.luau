@@ -1,9 +1,11 @@
 --!nonstrict
--- THE OWL (tawny, 1.7 studs, 4.6 across). Owner: creatures. Origin between its feet: stand it on a branch, a sign, a skull.
+-- THE OWL (tawny, 1.6 studs, 4 across). Owner: creatures chat. Skeleton: beasts/owl.py. Origin between its feet: stand it on a branch, a sign, a skull.
 -- Anim names (seconds): idle(loop, turns its head and never its body; stares at LookAt) sleep(loop) hoot(1.6 → idle; sound at 0.25 and 0.85) preen(loop) alarmed(loop: thin and tall) puff(loop: twice the size, wings out)
 --   hop = walk(loop) takeoff(0.7 → fly; off at 0.22) fly(loop, silent slow beats) glide(loop) land(0.8 → idle; feet down at 0.45) shed(1.8 → idle: shakes itself; let a feather fall at 0.7)
 -- Attributes: LookAt. Mount bones: Head, Body, FootR/L (claws: a letter, a key).
 local B = require("./_beast")
+local Wing = require("./_wing")
+local clamp = math.clamp
 local V3, A, CF = Vector3.new, CFrame.Angles, CFrame.new
 local sin, cos, rad, max, min, pi, floor, abs = math.sin, math.cos, math.rad, math.max, math.min, math.pi, math.floor, math.abs
 local ss, keys, bump, lerp = B.ss, B.keys, B.bump, B.lerp
@@ -122,10 +124,10 @@ function ANIM.land(q, c)
 end
 local LEN = { hoot = 1.6, takeoff = 0.7, land = 0.8, shed = 1.8 }
 local FADE = { takeoff = 0.05, land = 0.15, alarmed = 0.12, puff = 0.18, hoot = 0.12, fly = 0.2, glide = 0.4, sleep = 0.9, walk = 0.12, hop = 0.12, shed = 0.1 }
-local SHUT = A(rad(38), 0, 0) * A(0, 0, rad(-80))
-local SHUTS = { CF(0.33, 1.2, -0.12) * SHUT, CF(0.39, 1.16, -0.02) * SHUT, CF(0.33, 1.02, 0.1) * SHUT, -46 }
+local SHUT = { lie = V3(0.03, -1, 0.30), out = V3(1, 0.02, 0.10), arm = V3(0.05, -1, 0.30), fore = V3(0.10, 1, -0.34), hand = V3(0.02, -1, 0.26), sink = 0.10 }
 
 return function(rig, s, t, dt)
+	if not rig.d.bones.ArmR then return end -- the old still model
 	dt = min(dt, 0.1)
 	local mem, P = rig.mem, {}
 	local size = rig.scale or 1
@@ -143,20 +145,33 @@ return function(rig, s, t, dt)
 	local ly, lp, ok = B.gaze(s, V3(0, 1.38, -0.1), s.lookAt, rad(170), rad(50), size)
 	local lw = s.lookAt and q.look or 0
 	local gy, gp = B.spring(mem, "gy", ly * lw, 210, 26, dt), B.spring(mem, "gp", lp * lw, 210, 26, dt)
-	P.Head = CF(q.hx, q.h, q.hz)
-	B.setRot(rig, P, "Head", A(0, rad(q.hy) * (1 - lw) + gy, 0) * A(rad(q.hp) + gp, 0, rad(q.hr) * (1 - 0.5 * lw)))
-	P.Head = CF(q.hx, q.h, q.hz) * B.rotOf(P.Head)
-	local lid = math.clamp(max(q.lid, B.blink(t, s.seed, 5.2)), -0.1, 1)
-	P.LidR = A(-rad(68 * lid), 0, 0)
-	P.LidL = P.LidR
-	P.Tail = A(rad(q.tail), 0, 0)
-	B.wings(P, rig.d.bones, q, SHUTS)
+	-- the neck takes half the turn, under the ruff
+	local hy, hp = rad(q.hy) * (1 - lw) + gy, rad(q.hp) + gp
+	local bodyTurn = B.rotOf(B.fk(rig, P, "Body"))
+	B.setRot(rig, P, "Neck", bodyTurn:Lerp(A(0, hy * 0.5, 0) * A(hp * 0.4, 0, 0), 0.6))
+	P.Neck = CF(q.hx * 0.4, q.h * 0.6, q.hz * 0.4) * B.rotOf(P.Neck)
+	B.setRot(rig, P, "Head", A(0, hy, 0) * A(hp, 0, rad(q.hr) * (1 - 0.5 * lw)))
+	P.Head = CF(q.hx * 0.6, q.h * 0.4, q.hz * 0.6) * B.rotOf(P.Head)
+	local lid = math.clamp(max(q.lid, B.blink(t, s.seed, 5.2)), 0, 1)
+	P.LidR, P.LidL = A(-1.65 * lid, 0, 0), A(-1.65 * lid, 0, 0)
+	P.Jaw = A(-0.25 * (if name == "hoot" then bump(0.1, 0.25, 0.45, 0.65, at) + bump(0.7, 0.85, 1.2, 1.5, at) else 0), 0, 0)
+	local pitch, _, roll = P.Body:ToOrientation()
+	Wing.set(rig, P, { fold = q.f, up = q.e, bend = q.e2, twist = q.tw, fan = 4 * air, base = A(pitch + rad(62) * air, 0, roll) }, SHUT)
+	Wing.tail(P, max(air, clamp(q.tail / 40, 0, 0.6)), -q.tail * 0.5, 0)
 	local body = B.fk(rig, P, "Body") * CF(-rig.d.bones.Body.pos)
-	for _, n in { "R", "L" } do
-		local sx = n == "R" and 1 or -1
-		local on = CF(rig.d.bones["Foot" .. n].pos + V3(0, q.fy, q.fz))
-		local up = body * CF(0.12 * sx, 0.42, 0.2) * A(rad(-60), 0, 0)
-		P["Foot" .. n] = CF(-rig.d.bones["Foot" .. n].pos) * on:Lerp(up, air)
+	for _, e in { "R", "L" } do
+		local sx = if e == "R" then 1 else -1
+		local bn = rig.d.bones
+		local f0 = bn["Foot" .. e].pos
+		local at0 = f0 + V3(0, q.fy, q.fz)
+		local tuck = body * V3(0.12 * sx, 0.20, 0.02)
+		local foot = at0:Lerp(tuck, air)
+		local tip = A(-1.3 * air - 0.5 * clamp(q.fy * 5, 0, 1), 0, 0)
+		B.ik(rig, P, "Thigh" .. e, "Shin" .. e, "Shank" .. e, foot + tip * (bn["Shank" .. e].pos - f0), V3(sx * 0.2, 0.1, -1))
+		B.setRot(rig, P, "Shank" .. e, tip)
+		B.setRot(rig, P, "Foot" .. e, A(-0.9 * air, 0, 0))
+		local curl = 0.9 * air + 0.06
+		P["Toes" .. e], P["Hallux" .. e] = A(-curl * air, 0, 0), A(curl * air, 0, 0)
 	end
 	B.apply(rig, P)
 end
