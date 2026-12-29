@@ -2,7 +2,7 @@
 finer where it matters (face, eyes, brows), and hair is cut out as real strands. No image of any kind leaves with them: no skin or hair sheet, no maker's mark (Jamie, 29 Dec: nothing that gets the account blocked again). Owner: people."""
 import sys,os,json,struct;sys.path.insert(0,'people')
 import numpy as np,cv2
-import crowd as K;from folk import FOLK;from make import PAR
+import crowd as K,wrinkle as Z,cloth as C,zlib;from folk import FOLK;from make import PAR
 OUT='assets/people';LIM=19500
 def sub(q,m): # every triangle in m becomes four (its neighbours too where an edge is shared), smooth
     t=q['i'].reshape(-1,3);n=len(q['v']);mid={};A=[];out=[];S=q['src'];pos={}
@@ -47,39 +47,67 @@ def fine(q,L,cap,where=None):
             break
         q=sub(q,m)
     return q
+LOOSE=dict(shawl=dict(down=.03,across=.11,room=.07),cloak=dict(down=.03,across=.05,room=.05),apron=dict(down=.05,across=.05,room=.028),hat=dict(down=.02,across=.02,room=.012),bib=dict(down=.012,across=.02,room=.018),hood=dict(down=.06,across=.04,room=.03))
+FOLD=dict(suit={},waist={},jumper=dict(heavy=1.15,kb=.35),tunic={},shirt=dict(heavy=.7),trousers={},breeches={},wool={},dungaree={},costume={},bodice={},sleeve=dict(heavy=1.2),robe=dict(skirt=True),skirt=dict(skirt=True))
+KIND=dict(suit='Tweed',tie='Felt',trousers='Tweed',waist='Tweed',breeches='Tweed',wool='Tweed',costume='Tweed',shirt='Linen',bodice='Linen',sleeve='Linen',apron='Linen',bib='Leather',tunic='Linen',dungaree='Linen',skirt='Felt',robe='Felt',cloak='Felt',lining='Felt',hood='Felt',band='Felt',jumper='Knit',shawl='Knit',scarf='Knit',fringe='Knit')
+TILE=dict(Tweed=1.7,Linen=1.3,Felt=1.8,Knit=.95,Leather=1.6,Straw=1.2)
+def lay(q,kind): # texture coordinates in tiles: how far one goes on this piece for a stud of cloth, along and across
+    t=q['i'].reshape(-1,3);e=q['v'][t[:,1:]]-q['v'][t[:,:1]];d=q['uv'][t[:,1:]]-q['uv'][t[:,:1]];D=d[:,0,0]*d[:,1,1]-d[:,0,1]*d[:,1,0];m=np.abs(D)>1e-12
+    if not m.any(): return q['uv']
+    Du=(e[m,0]*d[m,1,1:2]-e[m,1]*d[m,0,1:2])/D[m,None];Dv=(e[m,1]*d[m,0,0:1]-e[m,0]*d[m,1,0:1])/D[m,None];a=np.linalg.norm(np.cross(e[m,0],e[m,1]),axis=1);md=lambda x:(lambda o:x[o][np.searchsorted(np.cumsum(a[o]),a.sum()/2)])(np.argsort(x))
+    return q['uv']*np.array([md(np.linalg.norm(Du,axis=1)),md(np.linalg.norm(Dv,axis=1))])/TILE[kind]
 def person(i):
-    P,Q=K.person({**FOLK[i],'id':i});J=Q;out=[];eye=J['EyeR'];
+    P,Q=K.person({**FOLK[i],'id':i});J=Q;out=[];eye=J['EyeR'];R=[]
+    cloth=lambda n:n in KIND or n=='hat'
+    D=[]
     for p in P:
-        n=p['name'];pg=K.PAGES[p['mat']];q={k:p[k] for k in('v','n','uv','W','i','src')};q['ao']=np.asarray(p.get('ao',np.ones(len(p['v']))));im=pg['color'];hair=im.shape[2]==4;mt='Fabric'
+        n=p['name'];pg=K.PAGES[p['mat']];q={k:p[k] for k in('v','n','uv','W','i','src')};q['ao']=np.asarray(p.get('ao',np.ones(len(p['v']))));im=pg['color'];hair=im.shape[2]==4;kind=KIND.get(n)
+        if n=='hat': kind={'hat_straw':'Straw','hat_linen':'Linen'}.get(p['mat'],'Tweed' if p['mat']=='flat' else 'Felt')
         if n=='lash': continue
-        if n=='clasp': q=dict(q)
         if n=='head':
-            mt='SmoothPlastic';fr=lambda c:np.where((c[:,2]<eye[2]+.16)&(np.abs(c[:,0])<.36)&(c[:,1]>eye[1]-.62)&(c[:,1]<eye[1]+.24),.016,np.where((c[:,2]<eye[2]+.4),.07,.14));q=fine(q,0,21000,fr)
-        elif n=='hands': mt='SmoothPlastic'
-        elif n=='eyes': mt='SmoothPlastic';c=tris(q).mean(1);q=K.keep(q,c[:,2]<np.median(c[:,2]));q=fine(q,.012,4500)
-        elif n in('boots','ladyboots','vboots','bib'): mt='Leather'
-        elif n in('clasp',): mt='Metal'
+            kind='Skin';fr=lambda c:np.where((c[:,2]<eye[2]+.16)&(np.abs(c[:,0])<.36)&(c[:,1]>eye[1]-.62)&(c[:,1]<eye[1]+.24),.016,np.where((c[:,2]<eye[2]+.4),.07,.14));q=fine(q,0,21000,fr)
+        elif n=='hands': kind='Skin'
+        elif n=='eyes': kind='Eyes';c=tris(q).mean(1);q=K.keep(q,c[:,2]<np.median(c[:,2]));q=fine(q,.012,4500)
+        elif n in('boots','ladyboots','vboots'): kind='Leather';q=fine(q,.06,7000)
+        elif n=='clasp': kind='Metal'
         elif hair:
-            mt='Hair';L={'brow':.012}.get(n,.03);cap={'brow':3000,'tash':3500,'beard':9000}.get(n,17000)
+            kind='Hair';L={'brow':.012}.get(n,.03);cap={'brow':3000,'tash':3500,'beard':9000}.get(n,17000)
             al=sample(im[...,3:],q['uv'],1.0).reshape(-1);a3=al[q['i']].reshape(-1,3);q=K.keep(q,a3.max(1)>60);q=fine(q,L,cap)
             c=tris(dict(v=np.c_[q['uv'],np.zeros(len(q['uv']))],i=q['i'])).mean(1)[:,:2];al=sample(im[...,3:],c,.8).reshape(-1);q=K.keep(q,al>(120 if n!='brow' else 95))
-        elif n in('suit','waist','shirt','costume','dungaree','jumper'): q=fine(q,.07,12000)
-        else: q=fine(q,.10,6500)
-        S=im.shape[0];e=np.median(longest(q));uvl=np.median([np.linalg.norm(q['uv'][q['i']].reshape(-1,3,2)[:,a]-q['uv'][q['i']].reshape(-1,3,2)[:,(a+1)%3],axis=1) for a in(0,1,2)]);bl=float(np.clip(uvl*S*.42,.6,14))
+        elif n in('suit','waist','costume','dungaree','jumper','tunic','robe','skirt'): q=fine(q,.052,18500)
+        elif n in('fringe','band','tie'): pass
+        else: q=fine(q,.07,9000)
+        q['h']=np.zeros(len(q['v']));D.append((p,n,kind,q,im,hair))
+    allv=np.concatenate([q['v'] for p,n,k,q,im,h in D if cloth(n) and n!='fringe'])
+    for p,n,kind,q,im,hair in D:
+        if n in FOLD: q=Z.garment(q,p['names'],J,zlib.crc32((i+n).encode())%999,others=allv,**FOLD[n])
+        elif n in LOOSE: q=Z.loose(q,zlib.crc32((i+n).encode())%999,others=allv,**LOOSE[n])
+        S=im.shape[0];e=np.median(longest(q));uvl=np.median([np.linalg.norm(q['uv'][q['i']].reshape(-1,3,2)[:,a]-q['uv'][q['i']].reshape(-1,3,2)[:,(a+1)%3],axis=1) for a in(0,1,2)]);bl=float(np.clip(uvl*S*.42,.6,14)) if S>64 else 0
         c=sample(im[...,:3],q['uv'],bl)/255
+        if n=='shirt':
+            c=c*0+.60;jk=next((x for x in P if x['name']=='waist'),None)
+            if jk is not None: # bits of the coat's own edge that the page counts as shirt
+                from scipy.sparse import coo_matrix;from scipy.sparse.csgraph import connected_components as cc
+                a_,b_=Z.weld(q['v']);t_=b_[q['i'].reshape(-1,3)];_,l_=cc(coo_matrix((np.ones(len(t_)*2),(t_[:,[0,1]].reshape(-1),t_[:,[1,2]].reshape(-1))),shape=(len(a_),)*2),directed=False);cnt=np.bincount(l_)
+                bad=np.array([cnt[z]<.12*cnt.max() for z in range(len(cnt))])[l_][b_]|(np.abs(q['v'][:,0])>.135+1.1*np.clip(q['v'][:,1]-(J['Neck'][1]-.36),0,1));c[bad]*=np.float32(jk['rgb'][::-1])/np.maximum(np.float32(p['rgb'][::-1]),.05)
         if p['rgb']: c=c*np.float32(p['rgb'][::-1])/.62
         c=np.clip(c,0,1)[:,::-1] # to red, green, blue
         if hair: c=np.clip(c*1.15,0,1)
-        q['c']=c;q['name']=n;q['mt']=mt
-        if n=='hood': # cloth and hair have two sides
-            t=q['i'].reshape(-1,3);k=len(q['v'])
-            if len(t)*2<LIM*2:
-                for a in('v','uv','W','c'): q[a]=np.concatenate([q[a],q[a]*(.75 if a=='c' else 1)])
-                q['n']=np.concatenate([q['n'],-q['n']]);q['i']=np.concatenate([t,t[:,::-1]+k]).reshape(-1)
+        q['c']=c;R.append((p,n,kind,q))
+    # shade again, now that the cloth has its folds: dark in the creases, a little worn and pale on the ridges; damp shoulders, mud at the hem
+    solid=[dict(name=n+str(j),v=q['v'],n=q['n'],i=q['i']) for j,(p,n,k,q) in enumerate(R) if k not in('Hair','Metal') and n!='fringe'];C.shade(solid,{x['name'] for x in solid},rays=64,reach=.34);ao={x['name']:x['ao'] for x in solid}
+    for j,(p,n,kind,q) in enumerate(R):
+        c=q['c'];v=q['v'];y=v[:,1]
+        if kind in TILE:
+            a=ao.get(n+str(j));k=np.clip(a*1.35,0,1) if a is not None else np.ones(len(v));nz=lambda f,s:C.noise(v.astype(np.float32),f,s)
+            sat=c.mean(1,keepdims=True);c=c*(.34+.66*k)[:,None]*(1+1.7*np.clip(q['h'],-.05,.05))[:,None]*(1+.045*nz(2.1,j)+.05*nz(8,j+5)+.05*nz(27,j+9))[:,None]
+            if n not in('hat','band','tie','shirt'):
+                mud=np.clip((1.0-y)/.9,0,1)**1.6*np.clip(.55+.6*nz(5,3),0,1)*.6;c=c*(1-mud[:,None])+np.float32([.115,.092,.068])*mud[:,None]
+        q['c']=np.clip(c,0,1);uv=lay(q,kind) if kind in TILE else q['uv']
         t=q['i'].reshape(-1,3);parts=int(np.ceil(len(t)/LIM))
         o=np.argsort(q['v'][t].mean(1)@np.array([0,1,.2])) if parts>1 else np.arange(len(t))
         for k in range(parts):
-            tt=t[np.sort(o[k*len(t)//parts:(k+1)*len(t)//parts])];u,inv=np.unique(tt,return_inverse=True);out.append(dict(name=f"{n}{k+1 if parts>1 else ''}_{mt}",v=q['v'][u],n=q['n'][u],W=q['W'][u],c=q['c'][u],uv=q['uv'][u],i=inv.reshape(-1),names=p['names']))
+            tt=t[np.sort(o[k*len(t)//parts:(k+1)*len(t)//parts])];u,inv=np.unique(tt,return_inverse=True);out.append(dict(name=f"{n}{k+1 if parts>1 else ''}_{kind}",v=q['v'][u],n=q['n'][u],W=q['W'][u],c=q['c'][u],uv=uv[u],i=inv.reshape(-1),names=p['names']))
     return out,Q
 def glb(path,parts,J):
     buf=bytearray();V=[];A=[]

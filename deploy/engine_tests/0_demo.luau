@@ -28,7 +28,7 @@ if p then
 		end
 	end
 	print("bones", bones, first)
-	local face = p:FindFirstChild("head1_SmoothPlastic", true) or p:FindFirstChild("head_SmoothPlastic", true)
+	local face = p:FindFirstChild("head1_Skin", true) or p:FindFirstChild("head_Skin", true)
 	if face then
 		local ok, e = pcall(function()
 			local em = game:GetService("AssetService"):CreateEditableMeshAsync(Content.fromUri(face.MeshId))
@@ -48,6 +48,19 @@ for _, b in { "up", "up", "up", "up", "next" } do
 	print("pressed", b, mods.State.data.demo.name, string.format("%.1f s", os.clock() - t), table.concat(l, " "))
 end
 for _, n in { "Street", "Shop3" } do local m = workspace:FindFirstChild(n) if m then print(n, bare(m)) end end
+do -- the weave on the clothes
+	local ok, e = pcall(function()
+		local sp = game:GetService("StarterPlayer").StarterPlayerScripts:FindFirstChild("PeopleCloth", true) or game:GetService("StarterPlayer"):FindFirstChild("PeopleCloth", true)
+		local img = game:GetService("AssetService"):CreateEditableImageAsync(Content.fromUri("rbxassetid://" .. string.format("%.0f", ids.textures.cloth_tweed_c)))
+		local b = require(sp).veil(img:ReadPixelsBuffer(Vector2.zero, img.Size), img.Size.X * img.Size.Y)
+		local lo, hi, sum = 255, 0, 0
+		for i = 3, 40003, 4 do local a = buffer.readu8(b, i) lo, hi, sum = math.min(lo, a), math.max(hi, a), sum + a end
+		img:WritePixelsBuffer(Vector2.zero, img.Size, b)
+		local sa = game:GetService("AssetService"):CreateSurfaceAppearanceAsync({ ColorMap = Content.fromObject(img) })
+		return `{img.Size} veil {lo}..{hi} mean {math.floor(sum / 10001)}, {sa.ClassName} {sa.AlphaMode}`
+	end)
+	print("weave", ok, e)
+end
 for _, n in { "Street", "Shop3" } do
 	local m = workspace:FindFirstChild(n)
 	if m then
