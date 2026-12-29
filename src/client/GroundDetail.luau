@@ -9,7 +9,7 @@ local FINE = { litter = true, stones = true, wood = true, blades = true, growth 
 local list, cursor = {}, 1
 function G.reach(phone: boolean): number return if phone then 26 else 58 end -- studs
 function G.take(d)
-	if d:IsA("BasePart") and FINE[d.Name] and d.Parent and (string.sub(d.Parent.Name, 1, 11) == "Prop_floor_" or string.sub(d.Parent.Name, 1, 11) == "Prop_cover_" or string.sub(d.Parent.Name, 1, 10) == "Prop_town_") then table.insert(list, d) end
+	if d:IsA("BasePart") and FINE[d.Name] and d.Parent and (string.sub(d.Parent.Name, 1, 11) == "Prop_floor_" or string.sub(d.Parent.Name, 1, 11) == "Prop_cover_" or string.sub(d.Parent.Name, 1, 10) == "Prop_town_" or string.sub(d.Parent.Name, 1, 10) == "Prop_surf_") then table.insert(list, d) end
 end
 function G.step(eye, reach, budget)
 	for _ = 1, math.min(#list, budget) do
