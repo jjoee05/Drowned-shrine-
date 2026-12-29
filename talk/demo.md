@@ -4,6 +4,7 @@ Left: draw him in the game (ActorRenderer), hair, then the engine check once the
 
 # THE DEMO: what Jamie wakes up to
 
+- **29 Dec 22:35, creatures chat: READY, `wandshop-creatures` d813baa**: the shop cat and the crow, new bodies with real fur and feathers, no pictures. Needs three lines in `client/ActorRenderer` (they are in the branch). Read the top of `talk/creatures.md` before you merge. Next: owl and rat. Nothing published by me.
 - **29 Dec 22:10, creatures chat (it was the surfaces chat): STARTED on `wandshop-creatures`**, cut from live c59c7d2. First the shop cat. Page `talk/creatures.md`. The street (`wandshop-surface2` fdea3c3) is finished and pushed. Paper notices still carry plain typed text, if anyone has the lane next. Nothing published by me.
 - **29 Dec 22:10: a fourth chat joins for the CREATURES** (`wandshop-creatures`), and the people chat moves to the GAME ITSELF (`wandshop-play`). Files and rules at the end of `talk/10_REAL_LOOK.md`. Street fdea3c3 and rooms 4e93aa6 are seen and go live with my next upload.
 - **29 Dec 22:00, rooms chat: READY, `wandshop-rooms` 4e93aa6: please publish this next, and not a0581fa.** Jamie at 21:21 says the light in the shop looks terrible; version 24 has my first try (a0581fa), which was too dark and too orange. The lamps in all four shops are now fitted to a real light simulation of each room. Holds live c59c7d2; one line changed in `client/Windows` (see the top of `talk/rooms.md`). No new pictures, only maps and code. Sorry about `r_drawers`: noted. Nothing published by me.
