@@ -1,7 +1,7 @@
 --!nocheck
 -- Boot order. Owner: lead.
 if not game:IsLoaded() then game.Loaded:Wait() end
-local names = { "Faults", "ClientState", "Settings", "Audio", "ShopFront", "Atmosphere", "LaneLight", "Windows", "LaneMirror", "Flames", "Contact", "Puddles", "FX", "ActorRenderer", "Camera", "ShopBuild", "RealSurfaces", "GroundDetail", "Controls", "Viewmodel", "WandInspect", "ForgeView", "Combat", "Hud", "Tour", "UI", "MissionClient", "Story", "PeopleLight", "Visitors" }
+local names = { "Faults", "ClientState", "Settings", "Audio", "ShopFront", "Atmosphere", "LaneLight", "Windows", "LaneMirror", "Flames", "Contact", "Puddles", "FX", "ActorRenderer", "Voices", "Camera", "ShopBuild", "RealSurfaces", "GroundDetail", "Controls", "Viewmodel", "WandInspect", "ForgeView", "Combat", "Hud", "Tour", "UI", "MissionClient", "Story", "PeopleLight", "Visitors" }
 if require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("DemoMode")).on then
 	local out = { Tour = true, UI = true, Hud = true, Story = true, ShopBuild = true, Viewmodel = true, Combat = true, MissionClient = true, WandInspect = true, ForgeView = true, Visitors = true }
 	local keep = {}

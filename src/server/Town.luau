@@ -41,7 +41,7 @@ local function passer(k: number)
 		local look = CaseGen.look(rng)
 		look.person = Regulars.list[math.floor(rng() * #Regulars.list) + 1].id -- the same faces that come to the counter
 		local a = Actor.spawn("customer", CFrame.new(pts[i] + side), { Look = look, Who = "passer" }, nil, "Passer")
-		local speed = 4.6 + rng() * 2.4
+		local speed = 3.9 + rng() * 1.3
 		local met = false
 		while a.Parent and pts[i + dir] and awake() do
 			i += dir

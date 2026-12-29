@@ -195,6 +195,7 @@ function Cast.say(speaker: string, text: string, o: any?)
 	if actor and actor.Parent then
 		if o.mood then actor:SetAttribute("Mood", o.mood) end
 		Cast.anim(actor, o.anim or MOODANIM[o.mood or ""] or "talk")
+		if o.to == nil then Actor.say(actor, text) end -- out loud, when it is meant for everybody
 	end
 	local w = { votes = {}, to = o.to, next = 0 }
 	if o.wait ~= false then waiting[key] = w end
@@ -224,7 +225,10 @@ function Cast.ask(player: any, q: any): string?
 	end
 	local limit = q.auto or 30
 	local actor = q.actor or Cast.actors[q.speaker]
-	if actor and actor.Parent then Cast.anim(actor, "talk") end
+	if actor and actor.Parent then
+		Cast.anim(actor, "talk")
+		if player == nil then Actor.say(actor, q.text) end
+	end
 	local w = { valid = valid, votes = {}, to = player and { player }, next = 0, answer = nil }
 	waiting[key] = w
 	send(w.to, { speaker = q.speaker, text = q.text, mood = q.mood, actor = actor, auto = limit, key = key, choices = list, scene = q.scene, private = player ~= nil })
