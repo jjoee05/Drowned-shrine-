@@ -159,7 +159,7 @@ local function start(p, d)
 	if Crafting.busy(p) then return end
 	local wood, core, rune, pat = Items.materials[d.wood], Items.materials[d.core or "none"], Items.rune[d.rune or "none"], Items.pattern[d.pattern or "twig"]
 	if not wood or wood.kind ~= "wood" or not core or core.kind ~= "core" or not rune or not pat then return end
-	if rune.stage > State.data.stage then return end
+	if rune.stage > State.data.stage and phase ~= "Demo" then return end
 	if not Patterns.known(pat.id) then
 		Cast.toast("pattern_unknown", { shape = pat.name }, "We have no pattern for the {shape} yet.", "bad", nil, { p })
 		return

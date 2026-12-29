@@ -146,7 +146,7 @@ local function build()
 	end
 	quit.Activated:Connect(leave)
 	-- the seven night jobs
-	list = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromOffset(640, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1, Visible = false }, gui)
+	list = make("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromOffset(640, 459), BackgroundTransparency = 1, Visible = false }, gui)
 	make("UIListLayout", { Padding = UDim.new(0, 7), SortOrder = Enum.SortOrder.LayoutOrder }, list)
 	for i, n in Set.nights do
 		local b = make("TextButton", { Name = n[1], LayoutOrder = i, Size = UDim2.new(1, 0, 0, 52), BackgroundColor3 = WOOD, BackgroundTransparency = 0.08, TextColor3 = INK, Font = Enum.Font.SourceSansSemibold, TextSize = 22, TextXAlignment = Enum.TextXAlignment.Left, Text = `{n[2]}.  {n[3]}`, Selectable = false }, list)

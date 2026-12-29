@@ -90,6 +90,7 @@ end
 -- forward kinematics in model space (unscaled) of the pose table P
 function B.fk(rig, P, name)
 	local b = rig.d.bones[name]
+	if not b then return ID end -- the old model has not got this bone
 	local base = b.parent and B.fk(rig, P, b.parent) * b.off or b.off
 	local p = P[name]
 	return p and base * p or base
@@ -99,6 +100,7 @@ B.rotOf = rotOf
 -- sets a bone so that its model-space rotation becomes R
 function B.setRot(rig, P, name, R, weight)
 	local b = rig.d.bones[name]
+	if not b then return end -- the old model has not got this bone
 	local par = b.parent and B.fk(rig, P, b.parent) or ID
 	local want = rotOf(par):Inverse() * rotOf(R)
 	P[name] = weight and (P[name] or ID):Lerp(want, weight) or want

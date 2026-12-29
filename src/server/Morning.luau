@@ -31,11 +31,16 @@ end
 local function ask(p, job)
 	local j = Morning.jobs[job]
 	local uid = Players.uid(p)
-	if not j or State.data.phase ~= "Dawn" or j.stage > (State.data.stage or 1) or not Morning.left(uid, job) then return end
+	if not j or (State.data.phase ~= "Dawn" and State.data.phase ~= "Demo") or j.stage > (State.data.stage or 1) or not Morning.left(uid, job) then return end
 	local m = State.data.morning
 	if not m or m.day ~= State.data.day then m = { day = State.data.day, did = {} } end
 	m = { day = m.day, did = table.clone(m.did) }
 	m.did[uid .. job] = true -- counted when it is begun, so that a bad start cannot be thrown away and tried again
+	if State.data.phase == "Demo" then -- the demo: when every job has had its turn, they all come round again
+		local any = false
+		for id, q in Morning.jobs do if q.stage <= (State.data.stage or 1) and not m.did[uid .. id] then any = true end end
+		if not any then m.did = if (State.data.stage or 1) > 1 then { [uid .. job] = true } else {} end
+	end
 	State.patch({ morning = m })
 	serial += 1
 	if open[p] then let(p, open[p]) end
