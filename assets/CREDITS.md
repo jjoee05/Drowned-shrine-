@@ -57,7 +57,12 @@ Clothes, beard, moustache, hair, brows, eyes: MakeHuman community (Rehman Polans
 
 - The customers' bodies, faces, clothes and hair (`people/crowd.py`): MakeHuman base mesh, targets and system assets, and community clothes by toigo, rehmanpolanski, donitz, cortu and bth; packs by way of `makehumancommunity/mpfb2`, `makehuman-threejs` and `vrm-avatar-maker`. All CC0. Hats, aprons, shawls, scarves and cloaks are our own.
 assets/textures/surf_bits_* (sixteen small materials on one sheet) | https://polyhaven.com/a/metal_plate_02, rusty_metal_04, green_metal_rust, leather_white, poly_wool_herringbone, velour_velvet, thatch_roof_angled, rough_plaster_broken, and plain patches of the pictures of brass_goblets, brass_pan_01, ceramic_vase_04 (copies: github.com/zuujis-cc0) | CC0, evened and graded
+<<<<<<< HEAD
 
 ## Shop windows and signs of Lantern Lane (surfaces chat, 29 Dec 2026)
 - `assets/textures/lane_kit_a_*`, `lane_kit_b_*`, `art/scans/l_*.bin`: scanned objects from Poly Haven, CC0: antique_ceramic_vase_01, brass_vase_02, croissant, hamburger_buns, bull_head, spinning_wheel_01, yellow_onion, wicker_basket_02 (polyhaven.com, through the CC0 mirrors github.com/zuujis-cc0/polyhaven-*). Baked by `tools/scans/lanesheets.py` and `lane.mjs`.
 - `art/scans/lane_letters.json`: letter outlines drawn from nine typefaces under the SIL Open Font Licence 1.1 (packages @fontsource/*; the font files are not in the repo): IM Fell English SC and IM Fell DW Pica (Igino Marini), Goudy Bookletter 1911 (Barry Schwartz), Caudex (Hjort Nidudsson), Cinzel Decorative (Natanael Gama), Almendra (Ana Sanfelippo), Uncial Antiqua (Brian J. Bonislawsky, Astigmatic), Metamorphous and Rye (Sorkin Type Co). Read with opentype.js (MIT) by `tools/scans/letters.mjs`.
+=======
+assets/textures/cloth_tweed_*, cloth_felt_*, cloth_linen_* | https://polyhaven.com/a/poly_wool_herringbone, caban, rough_linen (copies: github.com/zuujis-cc0) | CC0, colour taken out, soft creases of our own added (people/clothsheets.py)
+assets/textures/cloth_knit_* | our own, drawn stitch by stitch in people/clothsheets.py | no words, no marks
+>>>>>>> origin/wandshop-live
