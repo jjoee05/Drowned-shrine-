@@ -455,6 +455,17 @@ local function sheetFor(p)
 	if m == "Brick" then return "brick", soft(0.8, 0.3) end
 	return nil
 end
+-- a sign: photographed painted planks with the words painted on them, dull and a little uneven. Same arguments as kit:text; back = the paint
+function S.sign(kit, cf, size, text, o)
+	local R = require("@lune/roblox")
+	for _, pc in require("../../src/shared/gen/Models").room_sign.pieces do
+		local k = R.Vector3.new(size.X / 3, size.Y / 0.78, 1)
+		local p = kit:box(cf * R.CFrame.new(pc.pos[1] * k.X, pc.pos[2] * k.Y - 0.39 * k.Y + 0.39 * k.Y, pc.pos[3]), R.Vector3.new(pc.size[1] * k.X, pc.size[2] * k.Y, pc.size[3]), pc.mat, if pc.id == "board" then o.back else pc.color, { collide = false, shadow = false, skin = pc.skin })
+		p:SetAttribute("Mesh", "room_sign__" .. pc.id)
+		p:AddTag("MeshSwap")
+	end
+	return kit:text(cf * R.CFrame.new(0, 0, -0.075), R.Vector3.new(size.X * 0.92, size.Y * 0.86, 0.02), text, { trans = 1, color = o.color, font = o.font, mat = "Wood", pps = o.pps })
+end
 function S.finish(kit)
 	local n = 0
 	for _, p in kit.model:GetDescendants() do

@@ -5,6 +5,7 @@
 -- that final huge wand shop." 16:47: "at dusk, still a bit light". The lessons of talk/04_DESIGN_FROM_STUDY.md: ONE hero thing with light on it (the cart under its
 -- lantern), small things everywhere (ruts, twigs, stones, a milestone), nothing bright that is not a flame.
 -- Not in the game's own run yet: the owner reaches it from the LEVELS tab (client/Tour, "The forest road"). Markers: Arrive1-4 (on the verge, facing the cart), Cart.
+local Shop = require("./shop_lib")
 return function(Kit, NAME, STEP)
 	local Land, Set, Still = require("./wild_land"), require("./wild_set"), require("./_still_land")
 	local Ground = require("./ground") -- what is underfoot (owner: ground chat)
@@ -67,7 +68,7 @@ return function(Kit, NAME, STEP)
 	for _, x in { 8.6, 12.6 } do pole(pt(x - 0.3, 0, -2.0), pt(x + 0.05, 2.78, -1.55)) pole(pt(x + 0.3, 0, -1.2), pt(x - 0.05, 2.78, -1.65)) end
 	pole(pt(8.1, 2.62, -1.62), pt(13.1, 2.6, -1.58))
 	kit:prop("real_leanto", P(10.6, 0, -1.6)) kit:prop("real_bedroll", P(10.5, 0, -0.5) * A(0, 6, 0))
-	kit:prop("mug", P(9.1, 0.02, -2.6), nil, 0.8) kit:prop("candle", P(12, 0.02, -2.5))
+	kit:prop("mug", P(9.1, 0.02, -2.6), nil, 0.8) kit:prop("room_candle", P(12, 0.02, -2.5))
 	-- the kettle: a tripod of green poles over the coals, a blackened pot on a chain
 	local apex = (F * CF(0, 4.7, 0)).Position
 	for i = 0, 2 do pole((F * A(0, i * 120 + 40, 0) * CF(2.5, 0, 0)).Position, apex + V(r(-0.06, 0.06), 0.3, r(-0.06, 0.06))) end
@@ -146,11 +147,11 @@ return function(Kit, NAME, STEP)
 		kit:prop("cart_wheel_a", T * CF(2.62, 1.2, 0) * A(20, 0, 0)) kit:prop("cart_wheel_b", T * CF(-2.62, 1.2, 0) * A(-35, 180, 0))
 		for _, e in { -1, 1 } do kit:wedge(T * CF(e * 2.62, 0.14, -0.75), V(0.34, 0.28, 0.5), "Wood", "#7a5a3c", NC) end
 		kit:solid(T * CF(0, 1.3, 0), V(5.3, 2.6, 2.3)) kit:solid(T * CF(0, 1, 2), V(3.2, 2, 2))
-		kit:text(T * CF(-0.15, 7.45, -1.15) * A(0, 0, 2.4), V(3, 0.78, 0.09), "WANDS", { back = "#5b4029", color = "#f0dfb4", mat = "Wood", font = "Fondamento" })
-		kit:text(T * CF(0.75, 6.98, -1.36) * A(0, 0, -4), V(1.7, 0.34, 0.06), "mostly sticks", { back = "#9c7850", color = "#3a2618", mat = "Wood", font = "Kalam" })
-		kit:prop("candle_cluster", T * CF(1.95, 2.62, 0.5), nil, 0.62) kit:light(T * CF(1.95, 3.7, 0.3), { color = "#ffa24d", brightness = 1.7, range = 8, shadow = true })
+		Shop.sign(kit, T * CF(-0.15, 7.45, -1.15) * A(0, 0, 2.4), V(3, 0.78, 0.09), "WANDS", { back = "#7d5a48", color = "#cdbb8c", mat = "Wood", font = "Fondamento" })
+		Shop.sign(kit, T * CF(0.75, 6.98, -1.36) * A(0, 0, -4), V(1.7, 0.34, 0.06), "mostly sticks", { back = "#b8a27c", color = "#3a2618", mat = "Wood", font = "Kalam" })
+		kit:prop("room_candles", T * CF(1.95, 2.62, 0.5), nil, 0.62) kit:light(T * CF(1.95, 3.7, 0.3), { color = "#ffa24d", brightness = 1.7, range = 8, shadow = true })
 		kit:prop("real_lantern", T * CF(-1.75, 5.4, -1.2) * A(0, 70, 0)) kit:light(T * CF(-1.75, 5.6, -1.3), { color = "#ffb46b", brightness = 2.6, range = 16, shadow = true }) -- the key light of the whole place
-		kit:prop("coin_pile", T * CF(-1.95, 2.62, 0.75), nil, 0.34) kit:prop("mug", T * CF(1.35, 2.62, 0.85), nil, 0.85) kit:prop("wandbox_open", T * CF(-0.6, 2.68, 0.45) * A(0, 78, 0), nil, 0.8)
+		kit:prop("coin_pile", T * CF(-1.95, 2.62, 0.75), nil, 0.34) kit:prop("mug", T * CF(1.35, 2.62, 0.85), nil, 0.85) kit:prop("wandbox_open", T * CF(-0.6, 2.68, 0.45) * A(0, 78, 0), { colors = { box = "#7a4a44" } }, 0.8)
 		kit:prop("real_stool", P(-0.2, 0, -2.2) * A(0, 40, 0)) kit:solid(P(-0.2, 1, -2.2), V(1.8, 2, 1.8))
 		kit:prop("real_crate", P(4, 0, -7.1) * A(0, 14, 0)) kit:prop("real_bucket", P(3.6, 1.19, -7.1) * A(0, 50, 0), nil, 0.8)
 		kit:prop("real_barrel", P(-3.9, 0, -7) * A(0, 60, 0), nil, 0.85) kit:prop("real_sack", P(-4.7, 0, -3) * A(0, 130, 0), nil, 1) kit:prop("real_basket", P(3.4, 0, -2.6) * A(0, 20, 0), nil, 1.3)
@@ -162,9 +163,9 @@ return function(Kit, NAME, STEP)
 		for _, e in { -1, 1 } do kit:prop(e > 0 and "cart_wheel_a" or "cart_wheel_b", T * CF(e * 5.2, 1.5, 0) * A(e * 24, e > 0 and 0 or 180, 0), nil, 1.25) end
 		for _, e in { -1, 1 } do for _, z in { -1.3, 1.3 } do kit:solid(T * CF(e * 4.75, 6, z), V(0.3, 5, 0.3)) end end
 		kit:prop("till", T * CF(-3.2, 3.62, 0.75) * A(0, 170, 0), nil, 0.8) kit:prop("scales", T * CF(-1.9, 3.62, 0.9) * A(0, 10, 0), nil, 0.8)
-		kit:prop("wand_cushion", T * CF(0, 3.62, -0.55)) kit:prop("wandbox_open", T * CF(1.4, 3.62, 0.7) * A(0, 60, 0), nil, 0.85)
+		kit:prop("wand_cushion", T * CF(0, 3.62, -0.55)) kit:prop("wandbox_open", T * CF(1.4, 3.62, 0.7) * A(0, 60, 0), { colors = { box = "#7a4a44" } }, 0.85)
 		kit:prop("ledger", T * CF(-4.1, 3.62, -0.6) * A(0, 195, 0), nil, 0.7) kit:prop("quill_ink", T * CF(0.6, 3.62, 1), nil, 0.9) kit:prop("coin_pile", T * CF(-2.4, 3.62, -0.9), nil, 0.5)
-		kit:prop("shop_boxrow_b", T * CF(3.3, 3.62, 1.1), nil, 0.7) kit:prop("candle_cluster", T * CF(4.3, 3.62, -0.8), nil, 0.9) kit:light(T * CF(4.3, 4.9, -0.9), { color = "#ffa24d", brightness = 1.5, range = 8 })
+		kit:prop("shop_boxrow_b", T * CF(3.3, 3.62, 1.1), nil, 0.7) kit:prop("room_candles", T * CF(4.3, 3.62, -0.8), nil, 0.9) kit:light(T * CF(4.3, 4.9, -0.9), { color = "#ffa24d", brightness = 1.5, range = 8 })
 		kit:prop("cart_cloth", T * CF(-3.1, 1, -0.33), nil, 1)
 		kit:box(T * CF(0, 7.6, 1.45), V(9.2, 0.2, 1.4), "Wood", "#c9b08f", { collide = false, skin = "beam" })
 		for i, k in { "a", "b" } do kit:prop("shop_boxrow_" .. k, T * CF(-2.2 + (i - 1) * 4.3, 7.7, 1.45), nil, 1) end
@@ -173,8 +174,8 @@ return function(Kit, NAME, STEP)
 			kit:light(T * CF(x, 6.9, -1.4), { color = "#ffb46b", brightness = if x < 0 then 2.4 else 1.4, range = 17, shadow = x < 0 })
 		end
 		kit:prop("counter_bell", T * CF(4.6, 3.62, 0.1), nil, 1.1)
-		kit:text(T * CF(-0.4, 9.42, -2.3) * A(0, 0, -1.6), V(4.6, 0.8, 0.12), "The Crooked Wand", { back = "#5b4029", color = "#f0dfb4", mat = "Wood", font = "Fondamento" })
-		kit:text(T * CF(1.7, 8.02, -1.56) * A(0, 0, 3), V(2, 0.36, 0.06), "now mostly wands", { back = "#9c7850", color = "#3a2618", mat = "Wood", font = "Kalam" })
+		Shop.sign(kit, T * CF(-0.4, 9.42, -2.3) * A(0, 0, -1.6), V(4.6, 0.8, 0.12), "The Crooked Wand", { back = "#7d5a48", color = "#cdbb8c", mat = "Wood", font = "Fondamento" })
+		Shop.sign(kit, T * CF(1.7, 8.02, -1.56) * A(0, 0, 3), V(2, 0.36, 0.06), "now mostly wands", { back = "#b8a27c", color = "#3a2618", mat = "Wood", font = "Kalam" })
 		kit:prop("real_stool", P(1.2, 0, -3.4) * A(0, 40, 0)) kit:solid(P(1.2, 1, -3.4), V(1.8, 2, 1.8))
 		kit:prop("real_crate", P(7.4, 0, -9.2) * A(0, 14, 0)) kit:prop("real_bucket", P(7, 1.19, -9.2) * A(0, 50, 0), nil, 0.8)
 		kit:prop("real_barrel", P(-5.4, 0, -9.4) * A(0, 60, 0), nil, 0.85) kit:prop("real_sack", P(-4.7, 0, -3) * A(0, 130, 0), nil, 1) kit:prop("real_basket", P(4.6, 0, -3.2) * A(0, 20, 0), nil, 1.3)

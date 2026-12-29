@@ -195,29 +195,29 @@
  "cart_awning": {
   "cream": [
    "canvas",
-   2.4,
-   "#fff2d6"
+   1.25,
+   "#ccc5b5"
   ],
   "green": [
    "canvas",
-   2.4,
-   "#6f9a80"
+   1.25,
+   "#5f7869"
   ],
   "patches": [
    "canvas",
-   2.4,
-   "#c07a5c"
+   1.25,
+   "#8f6756"
   ]
  },
  "cart_cloth": {
   "cloth": [
    "canvas",
-   2.4,
-   "#8a3038"
+   0.9,
+   "#6e2a2f"
   ],
   "trim": [
    "canvas",
-   2.4,
+   1.25,
    "#f0d89c"
   ]
  },
@@ -264,12 +264,12 @@
   "body": [
    "room_brass",
    2.2,
-   "#ffffff"
+   "#8d7a62"
   ],
   "trim": [
    "room_brass",
    2.2,
-   "#ffffff"
+   "#e8d3ac"
   ]
  },
  "scales": {
@@ -288,7 +288,7 @@
   "cloth": [
    "room_velvet",
    1.6,
-   "#d02c40"
+   "#a02c3a"
   ],
   "trim": [
    "room_brass",
@@ -1164,5 +1164,6 @@
    2.2,
    "#ffffff"
   ]
- }
+ },
+ "cart_canopy": {}
 }

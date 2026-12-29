@@ -422,7 +422,17 @@ function One.build(kit, step)
 		lamp(18.2, 26.6, 26, 1.1, 22) lamp(41, 26.6, 26, 1, 22) lamp(29.5, 26.6, 43, 1, 20) lamp(18, 39, 24, 1, 22) lamp(41, 39, 30, 1, 22)
 	end)
 	for n, m in One.markers(step) do kit:marker(n, kit.look(V(m[1], m[2], m[3]), V(m[4], m[2], m[5]))) end
+	-- the town's dresser takes the weight-bearing out of small stones (thresholds) and of planks shorter than a stride (stair treads): what could be stood on before it must still be there after it
+	local bear = {}
+	for _, p in kit.model:GetDescendants() do if p:IsA("BasePart") and p.CanCollide and p.ClassName == "Part" and p.Shape.Name == "Block" and p.Transparency < 1 and p.Size.X * p.Size.Y * p.Size.Z < 60 then table.insert(bear, { p, p.CFrame, p.Size, p.Parent }) end end
 	require("./town").real(kit, Kit, { lane = false }) -- the front and the neighbours wear real timber, plaster and tiles (ground chat's world/lib/town.luau; added by the old PM chat)
+	local sol = {}
+	for _, p in kit.model:GetDescendants() do if p:IsA("BasePart") and p.Name == "Solid" then local q = p.CFrame.Position sol[string.format("%.1f,%.1f,%.1f", q.X, q.Y, q.Z)] = true end end
+	for _, w in bear do
+		local q = w[2].Position
+		local still = pcall(function() assert(w[1].Parent and w[1].CanCollide) end)
+		if not still and w[4].Parent and not sol[string.format("%.1f,%.1f,%.1f", q.X, q.Y, q.Z)] then local old = kit.cur kit.cur = w[4] kit:solid(w[2], w[3]) kit.cur = old end
+	end
 	for _, p in kit.model:GetDescendants() do if p:IsA("BasePart") and p.Material.Name == "Limestone" and p.CFrame.Position.Y < -0.7 and math.max(p.Size.X, p.Size.Y, p.Size.Z) > 5 then p:SetAttribute("Skin", "rubble") p.Color = require("@lune/roblox").Color3.fromHex("#b4ab9c") end end -- the vault is built of dressed stone, not of one rock
 	S.finish(kit) -- what is still a bare part gets its photograph, and round things their worn meshes
 	return kit.model

@@ -116,7 +116,7 @@ if want('paper'):
             lid=int(h*(.3+.06*rng.rand()));lx=lid+1.2*np.sin(xx/w*5+K);jl=np.exp(-((yy-lx)/1.6)**2);a*=(1-.75*jl[...,None])*(1+.12*np.exp(-((yy-lx+4)/2.5)**2))[...,None];hh=hh-1.1*jl+.6*(yy<lx)
             if rng.rand()<.9:
                 lw,lh=w*(.5+.24*rng.rand()),h*(.42+.12*rng.rand());cx,cy=w/2+rng.normal(0,5),h*.55+rng.normal(0,3);an=rng.normal(0,.03);u=(xx-cx)*np.cos(an)+(yy-cy)*np.sin(an);v=-(xx-cx)*np.sin(an)+(yy-cy)*np.cos(an);wob=2.2*(noise(h,w,18,K+90,2)-.5)
-                e=np.minimum(lw/2-np.abs(u),lh/2-np.abs(v))+wob;m=ss(-.6,.8,e);oy,ox=rng.randint(0,900),rng.randint(0,850);age=hexc(['#b79f74','#a98f63','#c2ad84','#9d8661'][rng.randint(4)])*(.8+.34*mott[oy:oy+h,ox:ox+w,None])*(.84+.24*big[oy:oy+h,ox:ox+w,None])*(1-.35*np.exp(-np.maximum(e,0)/3.5))[...,None]
+                e=np.minimum(lw/2-np.abs(u),lh/2-np.abs(v))+wob;m=ss(-.6,.8,e);oy,ox=rng.randint(0,900),rng.randint(0,850);age=hexc(['#b79f74','#a98f63','#c2ad84','#9d8661'][rng.randint(4)])*(.8+.34*mott[oy:oy+h,ox:ox+w,None])*(.84+.24*big[oy:oy+h,ox:ox+w,None])*(1-.35*np.exp(-np.maximum(e,0)/3.5))[...,None]*.84
                 ink=np.zeros((h,w),np.float32);bo=np.exp(-((e-5)/.75)**2)*.6;ink=np.maximum(ink,bo*(noise(h,w,14,K+7,2)>.3));b=rng.normal(0,.1);p=[(cx-lw*.3+lw*.6*t,cy+lh*(.12-.26*t)*np.sign(b+1e-3)+2.5*np.sin(t*4+K)) for t in np.linspace(0,1,22)]
                 for t in range(21): cv2.line(ink,tuple(int(q*8) for q in p[t]),tuple(int(q*8) for q in p[t+1]),.85,2 if t<6 else 1,cv2.LINE_AA,3)
                 for t in(2,5): cv2.circle(ink,tuple(int(q*8) for q in p[t]),18,.8,-1,cv2.LINE_AA,3)

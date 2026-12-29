@@ -39,6 +39,16 @@ assets/textures/town_lime_*, town_ochre_*, town_worn_* and art/scans/height_town
 assets/textures/town_brick_*, town_stone_*, town_roof_* and art/scans/height_town_brick, _stone .bin | https://polyhaven.com/a/mixed_brick_wall, castle_brick_01, roof_slates_02 (copies: github.com/zuujis-cc0) | CC0, graded
 assets/textures/town_paint_* | https://polyhaven.com/a/blue_painted_planks (copies: github.com/zuujis-cc0) | CC0, its blue taken out
 assets/textures/town_lamp_* and art/scans/lamp_post.bin | https://polyhaven.com/a/street_lamp_01, street_lamp_02 (copies: github.com/zuujis-cc0) | CC0, shape cut down
+assets/textures/room_s_kit_a_* and art/scans/r_chair, r_table, r_teapot, r_cup, r_sugar, r_chest .bin | https://polyhaven.com/a/GreenChair_01, round_wooden_table_01, tea_set_01, treasure_chest (copies: github.com/zuujis-cc0) | CC0, graded, some shapes cut down
+assets/textures/room_s_kit_b_* and art/scans/r_clock, r_mantel, r_frame .bin | https://polyhaven.com/a/vintage_grandfather_clock_01, mantel_clock_01, fancy_picture_frame_02, fancy_picture_frame_01 (its landscape) (copies: github.com/zuujis-cc0) | CC0, graded
+assets/textures/room_s_kit_c_* and art/scans/r_candelabra, r_candlestick, r_goblet, r_chandelier .bin | https://polyhaven.com/a/brass_candleholders, brass_goblets, Chandelier_03 (copies: github.com/zuujis-cc0) | CC0, graded
+assets/textures/room_s_kit_d_* and art/scans/r_cabinet, r_drawers, r_woodlantern, r_throne .bin | https://polyhaven.com/a/GothicCabinet_01, vintage_wooden_drawer_01, wooden_lantern_01, WoodenChair_01 (copies: github.com/zuujis-cc0) | CC0, graded
+assets/textures/room_s_kit_e_* and art/scans/r_vice, r_plane, r_saw, r_hammer .bin | https://polyhaven.com/a/bench_vice_01, hand_plane_no4, handsaw_wood, wooden_hammer_01 (copies: github.com/zuujis-cc0) | CC0, graded, the makers' marks cast in plane and hammer painted out
+assets/textures/room_s_oak_* | https://polyhaven.com/a/fine_grained_wood, wood_table_worn (copies: github.com/zuujis-cc0) | CC0, laid together, grain and scratches of our own added
+assets/textures/room_s_floor_* | single boards cut from https://polyhaven.com/a/wood_table, wood_floor_worn, wood_planks_dirt (copies: github.com/zuujis-cc0) | CC0, graded to one floor
+assets/textures/room_s_hide_*, room_s_velvet_*, room_s_brass_* | https://polyhaven.com/a/brown_leather, velour_velvet, brass_goblets (a plain stretch) (copies: github.com/zuujis-cc0) | CC0, colour taken out of the first two so that each piece can be dyed
+assets/textures/room_s_paper_* | made here from the grain of https://polyhaven.com/a/rough_linen, brown_leather, decrepit_wallpaper, book_encyclopedia_set_01 (its page edges only), brass_candleholders (its wax only) (copies: github.com/zuujis-cc0) | CC0; the boxes, labels and spines are our own drawing: a wand in brown ink, no words
+assets/textures/room_s_rug_* | our own, woven knot by knot in tools/scans/roomsheets.py
 
 People (bodies, skins, clothes and hair; not uploaded yet):
 MakeHuman base body, shape targets and bone weights | https://github.com/makehumancommunity/mpfb2 (src/mpfb/data) | CC0

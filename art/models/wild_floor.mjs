@@ -4,7 +4,7 @@
 //   floor_moss_*  the verge and the wood floor: moss, roots' litter, ferns      floor_leaf_*  deep leaves      floor_mud_*  trodden earth      floor_road_*  a stretch of cart road along Z: two ruts, standing water
 import {Bag,ground} from './_wild.mjs';import {noise} from './_nature.mjs';
 export default k=>{const{V,rng,lerp,ss,sin,cos,PI,min,max,abs,exp,hypot}=k;const out=[];
- const FALL=['tan','russet','dark','ochre','rust','brown','brown','dark','tan','pale'],OLD=['dark','brown','dark','tan','brown'];
+ const FALL=['tan','russet','dark','ochre','rust','brown','brown','dark','tan','rust'],OLD=['dark','brown','dark','tan','brown'];
  const put=(name,F,bags,extra)=>{const m=k.model(name,{height:1,pack:'wildfloor'});m.bone('Root',null,[0,0,0]);m.piece('soil','Root',F.geo(),{mat:'Ground',shadow:false});for(const[id,b]of Object.entries(bags))if(b.tris)m.piece(id,'Root',b.geo(),{mat:b.skin=='stone'?'Slate':b.skin=='wood'?'Wood':'LeafyGrass',shadow:false});extra?.(m);out.push(m)};
  const spot=(R,F,lo=.35,hi=9)=>{for(let i=0;i<60;i++){const x=R.r(-6,6),z=R.r(-6,6),o=F.out(x,z);if(o>lo&&o<hi)return[x,z]}return[0,0]};
  const layers=(R,F,o)=>{const L=new Bag(R,'leaves'),S=new Bag(R,'stone'),W=new Bag(R,'wood');const pile={};

@@ -2,6 +2,7 @@
 // cart_tiny: bed of odd planks, two spoked wheels that do not match, shafts and a prop leg to the shopkeeper's side, Gran's cloth, a patched awning on four thin poles.
 import {bx,rb,cy,one,wood,metal,rod,beam} from './_shop_lib.mjs';
 import {photo} from './_real.mjs';
+import {Bag} from './shop_real.mjs';import {noise} from './_nature.mjs';import {hypot,ss} from '../lib/kit.mjs';
 import {surf,twoSided,cb,put,J,shade,ball,tor,tube,rng,lerp,cl,sin,cos,PI,abs,exp,min,max} from './_props.mjs';
 export default k=>{const M=[],R=rng(41);
  const W=4.7,D=2.1,TOP=2.62,B0=1.32; // bed bottom
@@ -60,14 +61,14 @@ export default k=>{const M=[],R=rng(41);
   for(const v of[.93,.9]){trim.push(twoSided(surf((a,b)=>{const p=at(a,v+b*.012);return[p[0],p[1],p[2]-.014]},34,1)))}for(let i=0;i<13;i++){const p=at((i+.5)/13,.84);trim.push(put(cb(.085,.085,.012,.002),p[0],p[1],p[2]-.016,0,0,PI/4))}
   for(let i=0;i<46;i++){const p=at((i+.5)/46,1);fr.push(put(cy(.009,.014,.15,4),p[0],p[1]-.07,p[2],R.r(-.15,.15),0,R.r(-.15,.15)))}
   M.push(one(k,'cart_cloth',2.7,[['cloth',J(red),cloth('#4e1a1d')],['trim',J(trim),cloth('#c9ad74',{shadow:false})],['fringe',J(fr),cloth('#c9ad74',{shadow:false})]]))}
- // ── the chopping stump: thick bark in ridges, a face hacked and grey at the rim, pale where the axe lands. Top at y 2.2
- { const rad=(a,y)=>1.02+.07*sin(a*3+1)+.05*sin(a*5+2)+.16*exp(-y/.35)*(1+.5*sin(a*5));
-  const bark=surf((u,v)=>{const a=v*2*PI,y=u*2.16,r=rad(a,y)+.045*abs(sin(a*19+1.3*sin(y*2.6+a*2)))+.012*sin(y*17+a*7);return[cos(a)*r,y,-sin(a)*r]},16,120);
-  const top=surf((u,v)=>{const a=v*2*PI,t=1-u,r=rad(a,2.2)*t*1.0,c=.05*exp(-((cos(a)*r-.1)**2+(sin(a)*r+.12)**2)/.12);return[cos(a)*r,2.2-c-.05*t**9,-sin(a)*r]},26,64);
-  const cuts=[];for(let i=0;i<11;i++)cuts.push(rb(R.r(.2,.5),.012,.018,.1+R.r(-.4,.4),2.185,.05+R.r(-.4,.4),0,R.r(0,3),0,.004));
-  const hv=(x,z)=>exp(-((x-.1)**2+(z-.12)**2)/.1);
-  const crack=[-.6,1.1,2.9].map((a,i)=>beam([cos(a)*.35,2.19,sin(a)*.35],[cos(a+.08)*rad(-a,2.2)*.98,2.15,sin(a+.08)*rad(-a,2.2)*.98],.03-.006*i,.05));
-  M.push(one(k,'cart_stump',2.2,[['bark',photo(shade(bark,(x,y,z)=>{const a=Math.atan2(-z,x);return(.62+.5*abs(sin(a*19+1.3*sin(y*2.6+a*2))))*(1-.4*exp(-y/.3))}),'oak',2.4,{grain:'y'}),{...wood('#d9cbb8')}],['face',photo(shade(top,(x,y,z)=>{const r=Math.hypot(x,z);return(.8+.13*sin(r*46+sin(Math.atan2(z,x)*3))+.25*hv(x,z))*(r>.86?.72:1)*(1+.05*sin(Math.atan2(z,x)*24))}),'beam',1.7),wood('#f0d3a4')],['cuts',J(cuts,crack),wood('#4b3423',{shadow:false})]]))}
+ // ── the chopping block: ridged bark, a sawn face hacked and grey at the rim, pale where the axe lands, chips and needles about its foot. Top at y 2.2 (third chat; the first one had been inside out)
+ { const nz=(x,y,z)=>noise(x,y,z),rad=(a,y)=>1.0+.06*sin(a*3+1)+.045*sin(a*5+2)+.2*exp(-y/.3)*(1+.55*sin(a*4+.5)),ridge=(a,y)=>{const t=a*11+1.4*nz(cos(a)*2,y*.9,sin(a)*2)*2.2;return abs(sin(t))**.7*(.65+.35*nz(a*4,y*2.2,7))};
+  const bark=new Bag('oak'),face=new Bag('beam'),chips=new Bag('beam');
+  bark.grid((u,v)=>{const a=v*2*PI,y=u*2.33-.15,r=rad(a,max(0,y))-.05+.085*ridge(a,y)+.02*nz(cos(a)*6,y*5,sin(a)*6);return[cos(a)*r,y,sin(a)*r]},38,130,{uv:(u,v,p)=>[v*2.9,p.y/2.3],c:(u,v,p,n)=>{const a=v*2*PI;return lerp(.42,1.12,ridge(a,p.y))*lerp(.55,1,ss(-.05,.5,p.y))}});
+  const cut=(x,z)=>{let d=0;for(let i=0;i<13;i++){const a=i*2.4,cx=.12+.34*sin(i*7.3),cz=-.1+.34*cos(i*4.1),X=(x-cx)*cos(a)+(z-cz)*sin(a),Z=-(x-cx)*sin(a)+(z-cz)*cos(a);d=max(d,exp(-((Z/.013)**2))*(abs(X)<.16+.05*sin(i)?1:0))}return d},hit=(x,z)=>exp(-((x-.12)**2+(z+.1)**2)/.12);
+  face.grid((u,v)=>{const a=v*2*PI,t=1-u,r=(rad(a,2.05)+.0)*t,x=cos(a)*r,z=sin(a)*r;return[x,2.2-.045*hit(x,z)-.05*t**14-.03*cut(x,z)+.012*nz(x*3,1,z*3)-.05*max(0,t>.25?exp(-(((Math.atan2(sin(a-.8),cos(a-.8)))/.035)**2))*t:0),z]},36,100,{uv:(u,v,p)=>[p.x*.16+.42,p.z*.16+.58],c:(u,v,p)=>{const r=hypot(p.x,p.z),a=Math.atan2(p.z,p.x);return(.8+.12*sin(r*52+1.4*sin(a*3)+nz(p.x*2,3,p.z*2)*3))*(1+.28*hit(p.x,p.z))*(1-.55*cut(p.x,p.z))*lerp(1,.6,ss(.78,1.02,r))*(1-.45*exp(-((Math.atan2(sin(a-.8),cos(a-.8))/.05)**2))*ss(.2,.5,r))}});
+  for(let i=0;i<46;i++){const a=R.r(0,6.28),r=R.r(1.15,2.1),l=R.r(.08,.26),w=R.r(.03,.09),yw=R.r(0,6.28),y=.05+R.r(0,.04),cx=cos(a)*r,cz=sin(a)*r,q=R.r(-.35,.35);chips.grid((u,v)=>{const x=(u-.5)*l,z=(v-.5)*w*(1-.5*u);return[cx+cos(yw)*x-sin(yw)*z,y+x*q+.02*sin(u*3),cz+sin(yw)*x+cos(yw)*z]},2,1,{flip:true,uv:(u,v)=>[v*w/2+i*.13,u*l/2+i*.21],c:1.1})}
+  M.push(one(k,'cart_stump',2.2,[['bark',bark.geo(),wood('#d2c4b2')],['face',face.geo(),wood('#dcc096')],['chips',chips.geo(),wood('#e6cba0',{shadow:false})]]))}
  // ══ SHOP TWO: the bigger sister. Origin = ground under its middle, front to -Z, counter top at y 3.62 ══════════════════════════════════
  { const W=9.8,D=2.9,TOP=3.62,B0=1.55,dark=[],mid=[],pale=[],paint=[],gilt=[],iron=[],nail=[],poles=[],tw=[];
   const rub=(g,v=1)=>{const q=R.r(0,20);return shade(g,(x,y,z)=>v*(1+.07*sin(x*3.1+q)+.05*sin(y*9+q)+.04*sin(x*17+y*5))*(.78+.22*cl((y-B0)/.7)))};
@@ -98,7 +99,7 @@ export default k=>{const M=[],R=rng(41);
   const cat=(u,v)=>{const x=(u-.5)*L,E=.16;if(v<E){const t=v/E,q=abs(sin(u*N*PI)),h=(.52+.36*Math.sqrt(q));const[y0,z0]=arc(0);return[x,y0-h*(1-t),z0-.05*(1-t)+.07*sin(x*2.9)*(1-t)]}const t=(v-E)/(1-E),[y,z2]=arc(t),sg=abs(((x+5.1)/2.55%1+1)%1-.5)*2;return[x,y+.02-.13*(1-sg*sg)*sin(PI*cl(t))-.02*sin(x*9),z2]};
   for(let i=0;i<N;i++){const q=R.r(0,9),v0=R.r(.9,1.06);const g=shade(up2(surf((u,v)=>cat((i+u)/N,v),8,26)),(x,y,z2)=>v0*(1+.05*sin(x*5+z2*3+q)+.04*sin(z2*12+q))*(1+.14*exp(-((z2)**2)/2)));(i%2?cr:ox).push(g);if(i)for(let j=0;j<34;j++){const p=cat(i/N,.02+j/34*.96);st.push(put(bx(.05,.008,.022),p[0],p[1]+.012,p[2],0,R.r(-.4,.4),0))}}
   for(let i=0;i<110;i++){const p=cat((i+.5)/110,.006);br.push(put(ball(.055,.03,.02,5,3),p[0],p[1],p[2]-.02,0,0,i%2?.5:-.5))}
-  M.push(one(k,'cart_canopy',10.2,[['ox',photo(J(ox),'canvas',2.4),cloth('#a43a3c')],['cream',photo(J(cr),'canvas',2.4,{shift:.4}),cloth('#fff2d6')],['braid',J(br),cloth('#a98a4a',{shadow:false})],['stitches',J(st),cloth('#ddcda4',{shadow:false})]]))}
+  M.push(one(k,'cart_canopy',10.2,[['ox',photo(J(ox),'canvas',1.3),cloth('#a43a3c')],['cream',photo(J(cr),'canvas',1.3,{shift:.4}),cloth('#fff2d6')],['braid',J(br),cloth('#a98a4a',{shadow:false})],['stitches',J(st),cloth('#ddcda4',{shadow:false})]]))}
  // ── a pavement board: two slates in chewed frames, chained so that they cannot slide apart. Front to -Z
  { const f=[],sl=[],ch=[];for(const s of[-1,1]){const T1=g=>put(g,0,0,s*.62,s*.19,0,0);for(const x of[-1,1])f.push(T1(old(rb(.2,3.4,.12,x*1.05,1.7,0,0,0,0,.03),R.r(.9,1.1),.3)));for(const y of[.55,3.25])f.push(T1(old(rb(2.2,.22,.13,0,y,0,0,0,0,.03),R.r(.9,1.1),.2)));sl.push(T1(shade(put(cb(1.95,2.6,.05,.006),0,1.9,0),(x,y)=>1+.12*sin(x*3+y*2)+.08*sin(y*7-x*4))))}for(let i=0;i<9;i++)ch.push(put(tor(.045,.012,8,4),1.05,.95-.1*sin(i/8*PI),-.42+i*.105,0,i%2?PI/2:0,0));
   M.push(one(k,'cart_board',3.4,[['frame',J(f),wood('#6a4b30')],['slate',J(sl),{color:'#25292a',mat:'Slate',shape:'Block'}],['chain',J(ch),{...metal('#4a433c'),shadow:false}]]))}
