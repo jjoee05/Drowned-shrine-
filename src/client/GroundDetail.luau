@@ -5,7 +5,7 @@ local UserInputService = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
 local G = { shown = 0 }
-local FINE = { litter = true, stones = true, wood = true, blades = true }
+local FINE = { litter = true, stones = true, wood = true, blades = true, growth = true }
 local list, cursor = {}, 1
 function G.reach(phone: boolean): number return if phone then 26 else 58 end -- studs
 function G.take(d)

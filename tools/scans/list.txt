@@ -104,3 +104,9 @@ textures-textiles-and-leather-3 wool_boucle 1k
 textures-paper-and-card decrepit_wallpaper 1k
 textures-metal rusty_metal_04 1k
 textures-metal metal_plate_02 1k
+textures-metal green_metal_rust 1k
+textures-textiles-and-leather-2 leather_white 1k
+textures-textiles-and-leather-2 poly_wool_herringbone 1k
+models-decor-and-art ceramic_vase_04 1k
+models-food-and-kitchen brass_pan_01 1k
+textures-organic thatch_roof_angled 1k

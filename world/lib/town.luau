@@ -11,6 +11,7 @@ local C3, CFr, Enum = Kit.roblox.Color3, Kit.roblox.CFrame, Kit.roblox.Enum
 local fs, serde = require("@lune/fs"), require("@lune/serde")
 local T = {}
 local WALLS = "art/scans/town_walls.json"
+local PROPS = "art/scans/town_props.json"
 local BOWLS = { a = { { 1.2, 3.4, 4.2, 2.3 }, { -3.6, -2.6, 1.9, 1.1 } }, b = { { -1.8, -3.4, 3.5, 2.1 }, { 3.2, 4.9, 2.2, 1.4 } }, c = {}, d = { { 0.5, -0.6, 2.9, 1.7 } } } -- as in town_set.mjs
 local function hash(p, k) -- 0..1 by where a thing stands: the same every build
 	local v = math.sin(p.X * 12.9 + p.Y * 78.2 + p.Z * 37.7 + (k or 0) * 11.3) * 43758.5
@@ -49,6 +50,23 @@ local function tint(c, skin, at)
 	local soft = if skin == "roof" then 0.6 elseif skin == "brick" or skin == "rubble" then 0.3 else 0.35
 	v = (if skin == "roof" then 0.6 else 0.86) + 0.14 * hash(at, 2)
 	return rgb((c.R / m * soft + 1 - soft) * v, (c.G / m * soft + 1 - soft) * v, (c.B / m * soft + 1 - soft) * v)
+end
+-- small things (surf_bits): metal, paper and straw bring their own colour, the rest are grey and take the map's. Nothing is whiter than old linen
+local function small(c, own, at)
+	local v = 0.84 + 0.16 * hash(at, 1)
+	if own then return rgb(v, v, v) end
+	local m = math.max(c.R, c.G, c.B)
+	local k = 1.22 * v * (if m > 0.72 then 0.72 / m else 1)
+	local g = (c.R + c.G + c.B) / 3
+	return rgb((c.R * 0.86 + g * 0.14) * k, (c.G * 0.86 + g * 0.14) * k, (c.B * 0.86 + g * 0.14) * k)
+end
+local CELL = { CorrodedMetal = "rust", Leather = "leather", Fabric = "wool", Cardboard = "paper", Sandstone = "cork", SmoothPlastic = "glaze", Plastic = "glaze", Marble = "glaze", Limestone = "cork", Slate = "tin", Concrete = "cork", Foil = "brass" }
+local OWN = { iron = true, rust = true, brass = true, brown = true, paper = true, straw = true }
+local function cell(p)
+	local c, h, s, v = CELL[p.Material.Name], hsv(p.Color)
+	if p.Material.Name == "Metal" or p.Material.Name == "DiamondPlate" then return if v > 0.45 and s > 0.3 and h > 20 and h < 60 then (if v > 0.75 then "brass" else "brown") elseif v < 0.45 then "iron" else "tin" end
+	if c == "glaze" and p.ClassName == "Part" and p.Shape == Enum.PartType.Block then return "wax" end
+	return c
 end
 local function near(list, x) -- the nearest by proportion
 	local best, bd = list[1], 1e9
@@ -132,6 +150,10 @@ function T.real(kit, _, o)
 			local n = near({ 2, 4, 7 }, b / 0.8)
 			local L = near({ 3, 6, 12 }, a / (b / n))
 			local x, y = l[1][2], l[3][2]
+			if math.abs(y.Y) > 0.98 and c > 0.3 then -- a floor: a thick slab would stand its boards up like steps. The boards are thin and their tops stay where the floor was
+				p.CFrame += V(0, (c - 0.3) / 2 - 0.02, 0)
+				c = 0.3
+			end
 			turn(p, x, y, a, c, b)
 			if wear(p, `town_planks_{n}_{L}`, "wood", skin) then count.planks += 1 end
 		else
@@ -170,13 +192,15 @@ function T.real(kit, _, o)
 		if wear(p, `town_tiles_{num(near({ 2.4, 4, 6.5, 10, 14, 19 }, width))}`, "tiles", "lichen", "tiles") then count.tiles += 1 end
 	end
 	-- old props for the scanned ones the old PM chat made, and for photographed twins
-	local REAL = { barrel = "real_barrel", crate = "real_crate", bucket = "real_bucket", basket = "real_basket", stool = "real_stool", sack = "real_sack", lamp_post = "town_lamp", lane_tuft_a = "town_weed_a", lane_tuft_b = "town_weed_b", lane_leaves_a = "town_drift_a", lane_leaves_b = "town_drift_b", lane_ivy = "town_ivy", flower_box = "town_flowers" }
+	local REAL = { barrel = "real_barrel", crate = "real_crate", bucket = "real_bucket", basket = "real_basket", stool = "real_stool", sack = "real_sack", lamp_post = "town_lamp", lane_tuft_a = "town_weed_a", lane_tuft_b = "town_weed_b", lane_leaves_a = "town_drift_a", lane_leaves_b = "town_drift_b", lane_ivy = "town_ivy", door_shop = "surf_door", bench_street = "surf_bench", real_seat = "surf_bench", flower_box = "town_flowers" }
 	local WIDE = { crate = 2.4 / 2.4, basket = 1.5 }
 	local groups, parts = {}, {}
 	for _, d in kit.model:GetDescendants() do
 		if d:IsA("Model") and string.sub(d.Name, 1, 5) == "Prop_" then table.insert(groups, d) elseif d:IsA("BasePart") then table.insert(parts, d) end
 	end
-	local inProp = {}
+	local inProp, seen = {}, {}
+	local props, freshProps = if fs.isFile(PROPS) then serde.decode("json", fs.readFile(PROPS)) else {}, false
+	for _, n in props do seen[n] = true end
 	for _, g in groups do
 		local name = string.sub(g.Name, 6)
 		for _, p in g:GetChildren() do inProp[p] = true end
@@ -190,6 +214,8 @@ function T.real(kit, _, o)
 				local cf = p.CFrame * CF(pc.pos[1] * k, pc.pos[2] * k, pc.pos[3] * k):Inverse()
 				local put = kit:prop(new, cf, nil, k * old.height / Models[new].height * (WIDE[name] or 1) * (if string.sub(name, 1, 9) == "lane_tuft" then 1.05 elseif string.sub(name, 1, 11) == "lane_leaves" then 2.6 else 1) * (if name == "crate" then 0.86 elseif name == "basket" then 0.5 else 1))
 				local bloom, was = put:FindFirstChild("bloom_a"), g:FindFirstChild("bloom_a")
+				local panel, before = put:FindFirstChild("wood"), g:FindFirstChild("wood")
+				if name == "door_shop" and panel and before then panel.Color = tint(before.Color, "paint", before.CFrame.Position) end
 				if bloom and was then bloom.Color = rgb(was.Color.R * 1.7, was.Color.G * 1.55, was.Color.B * 1.55) end
 				g:Destroy()
 				count.props += 1
@@ -197,6 +223,15 @@ function T.real(kit, _, o)
 			end
 		end
 		local twin = Models["town_is_" .. name]
+		if not twin and old then -- a prop nobody has photographed yet: its name goes on the list, if any of it is plain
+			for _, pc in old.pieces do
+				if not pc.skin and pc.mat ~= "Neon" and pc.mat ~= "Glass" and not seen[name] then
+					seen[name] = true
+					table.insert(props, name)
+					freshProps = true
+				end
+			end
+		end
 		if twin then
 			local by = {}
 			for _, pc in twin.pieces do by[pc.id] = pc end
@@ -206,10 +241,11 @@ function T.real(kit, _, o)
 					p:SetAttribute("Mesh", "town_is_" .. name .. "__" .. pc.id)
 					if pc.skin then
 						p:SetAttribute("Skin", pc.skin)
-						p.Color = tint(p.Color, pc.skin, p.CFrame.Position)
+						p.Color = if pc.skin == "bits" then small(p.Color, pc.color == "#ffffff", p.CFrame.Position) else tint(p.Color, pc.skin, p.CFrame.Position)
 					end
 				end
 			end
+			if name == "inner_rug" then for _, p in g:GetChildren() do if p:IsA("BasePart") then p.CFrame += V(0, 0.1, 0) end end end -- the boards under it are real boards now, and stand up a little
 			count.props += 1
 		end
 	end
@@ -241,6 +277,12 @@ function T.real(kit, _, o)
 				local q = kit:box(p.CFrame * A(-math.deg(math.atan2(s.Y, s.Z)), 0, 0), V(s.X, 0.34, run + 0.2), "RoofShingles", p.Color, { collide = false })
 				tiles(q)
 				p.Color = C3.fromHex("#2a231d")
+			elseif m == "Brick" and s.Y > 2 and s.Z > 2 then wall(p, "gable", "brick")
+			elseif (m == "Slate" or m == "Limestone" or m == "Rock") and s.Y > 1.5 and s.Z > 1.5 and s.X < 26 then wall(p, "gable", "rubble")
+			else
+				local k = if m == "RoofShingles" or m == "Slate" then "roof" elseif m == "Wood" or m == "WoodPlanks" then "beam" elseif m == "Plaster" then "lime" elseif m == "Brick" then "brick" else "slab"
+				p:SetAttribute("Skin", k)
+				p.Color = tint(p.Color, k, at)
 			end
 			continue
 		end
@@ -278,9 +320,60 @@ function T.real(kit, _, o)
 			p.Color = tint(p.Color, "roof", at)
 		end
 	end
+	-- what is still a bare cylinder, ball or box: the same shape in a real material (art/models/surf_set.mjs)
+	local plain = 0
+	for _, p in parts do
+		if not p.Parent or inProp[p] or p.ClassName ~= "Part" or p:GetAttribute("Mesh") or p:GetAttribute("Skin") or p.Transparency > 0.05 or #p:GetTags() > 0 or p:FindFirstChildOfClass("SurfaceGui") or p:FindFirstChildOfClass("SpecialMesh") then continue end
+		local s, m = p.Size, p.Material.Name
+		local wood = m == "Wood" or m == "WoodPlanks"
+		local c = cell(p)
+		if m == "LeafyGrass" and p.Shape == Enum.PartType.Ball and s.X < 6 then c = "moss" end
+		if (not c and not wood) or math.max(s.X, s.Y, s.Z) > 34 then continue end
+		local model, piece, skin
+		if p.Shape == Enum.PartType.Cylinder then
+			local d = math.max(s.Y, s.Z)
+			if wood and s.X < d * 0.5 then model, piece, skin = "surf_disc", "post", "board"
+			elseif wood and d > 0.3 and s.X > d then
+				model, piece, skin = `surf_post_{near({ 2, 4, 8, 16 }, s.X / d)}`, "post", "beam"
+			elseif c then model, piece = `surf_rod_{c}_{num(near({ 0.3, 1, 3, 9, 30 }, s.X / d))}`, "rod" end
+		elseif p.Shape == Enum.PartType.Ball then
+			if c then model, piece = `surf_ball_{c}`, "ball" if c == "moss" then skin = "moss" end end
+		elseif c then
+			local l = axes(p)
+			if l[1][1] < 0.12 then continue end
+			solid(p)
+			turn(p, l[1][2], l[2][2], l[1][1], l[2][1], l[3][1])
+			model, piece = `surf_box_{c}_{near({ 1, 3, 9 }, l[1][1] / math.max(math.sqrt(l[2][1] * l[3][1]), 0.05))}`, "box"
+		end
+		if not model then continue end
+		if not Models[model] then missing[model] = true continue end
+		if p.Shape ~= Enum.PartType.Block then solid(p) end
+		p.Color = if skin then tint(p.Color, skin, p.CFrame.Position) else small(p.Color, OWN[c], p.CFrame.Position)
+		p.CanCollide, p.CanQuery, p.CanTouch, p.Reflectance = false, false, false, 0
+		p:SetAttribute("Mesh", model .. "__" .. piece)
+		p:SetAttribute("Skin", skin or "bits")
+		p:AddTag("MeshSwap")
+		plain += 1
+	end
+	print(`  town: {plain} plain cylinders, balls and boxes in real materials`)
 	-- painted boards that carry a name: the paint is a photograph too. The land outside is earth
 	for _, p in parts do
 		if not p.Parent then continue end
+		local lettered = p:FindFirstChildOfClass("SurfaceGui")
+		if lettered and p.ClassName == "Part" and p.Transparency < 0.05 and lettered.Face == Enum.NormalId.Front and p.Size.Z < 0.4 and (p.Material.Name == "Metal" or p.Material.Name == "SmoothPlastic" or p.Material.Name == "Fabric" or p.Material.Name == "Plastic") then
+			-- the writing stays where it is; what it is written on becomes a real plate, or paper that has hung in the rain
+			local s, metal = p.Size, p.Material.Name == "Metal"
+			local _, _, v = hsv(p.Color)
+			local q = kit:box(p.CFrame * CF(0, 0, if metal then 0.02 else -0.06), V(s.X * 1.03, s.Y * 1.03, if metal then 0.1 else 0.13), if metal then "Metal" else "Fabric", p.Color, { collide = false, shadow = false })
+			local model = if metal then "surf_plate_a" elseif v < 0.5 then "surf_plate_b" else ({ "surf_paper_a", "surf_paper_b", "surf_paper_c" })[math.floor(hash(p.CFrame.Position, 5) * 3) + 1]
+			local before = p.Color
+			if wear(q, model, if string.find(model, "plate") then "plate" else "paper", "bits") then
+				q.Color = small(before, model ~= "surf_plate_b", p.CFrame.Position)
+				p.Transparency = 1
+				p.CFrame *= CF(0, 0, if metal then -0.045 else -0.115) -- the letters lie on the paper, not in it
+			end
+			continue
+		end
 		if p:FindFirstChildOfClass("SurfaceGui") and (p.Material.Name == "Wood" or p.Material.Name == "WoodPlanks") and not p:GetAttribute("Skin") then
 			p:SetAttribute("Skin", "paint")
 			p.Color = tint(p.Color, "paint", p.CFrame.Position)
@@ -303,6 +396,11 @@ function T.real(kit, _, o)
 	if fresh then
 		fs.writeFile(WALLS, serde.encode("json", known))
 		print(`  town: {#known} wall sizes now in {WALLS}. Run node art/build.mjs, then build this map again`)
+	end
+	if freshProps then
+		table.sort(props)
+		fs.writeFile(PROPS, serde.encode("json", props))
+		print(`  town: {#props} props to photograph now in {PROPS}. Run node art/build.mjs, then build this map again`)
 	end
 	local miss = {}
 	for k in missing do table.insert(miss, k) end

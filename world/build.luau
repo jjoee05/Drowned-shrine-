@@ -26,7 +26,7 @@ for _, f in fs.readDir("world") do
 				else
 					local shape = d.ClassName == "Part" and d.Shape.Name or d.ClassName
 					if d:FindFirstChildOfClass("SpecialMesh") then shape = "Ball" elseif d:FindFirstChildOfClass("CylinderMesh") then shape = "Upright" end
-					if d.Transparency < 1 then
+					if d.Transparency < 1 or d:FindFirstChildOfClass("SurfaceGui") then
 						local tl = d:FindFirstChildOfClass("SurfaceGui")
 						local txt = tl and tl:FindFirstChildOfClass("TextLabel")
 						table.insert(parts, { s = shape, z = { n(d.Size.X), n(d.Size.Y), n(d.Size.Z) }, c = c, k = d.Color:ToHex(), m = d.Material.Name, t = n(d.Transparency), r = n(d.Reflectance), e = d:GetAttribute("Mesh"), q = d:GetAttribute("Skin"), x = txt and txt.Text, sh = d.CastShadow })
