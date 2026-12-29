@@ -32,7 +32,7 @@ local function load()
 		require = function(m) return m end,
 		game = { GetService = function(_, n)
 			if n == "RunService" then return { RenderStepped = render } elseif n == "Lighting" then return L elseif n == "UserInputService" then return { TouchEnabled = touch } elseif n == "GuiService" then return { IsTenFootInterface = function() return false end } end
-			return { WaitForChild = function() return { gen = { AssetIds = { images = { fx_shaft = 1, fx_streak = 2, fx_blob = 3, fx_edge = 4 } } } } end }
+			return { WaitForChild = function() return { WaitForChild = function() return require("../../src/shared/LightPlan") end, gen = { AssetIds = { images = { fx_shaft = 1, fx_streak = 2, fx_blob = 3, fx_edge = 4 } } } } end }
 		end },
 	} })()
 end
@@ -46,6 +46,7 @@ R.implementMethod("Model", "GetBoundingBox", function(m) -- upright box round it
 	return R.CFrame.new((lo + hi) / 2), hi - lo
 end)
 local map = require("../../world/Street")(require("../../world/lib/Kit"))
+for _, d in map:GetDescendants() do if d:IsA("PointLight") and d.Brightness > 3 then d:SetAttribute("Post", true) end end -- as Shared/LightPlan marks them
 local M = load()
 -- the mirror: the angle in must be the angle out
 for _ = 1, 50 do

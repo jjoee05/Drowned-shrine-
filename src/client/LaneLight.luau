@@ -14,6 +14,7 @@ local UserInputService = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
 local V3, CF = Vector3.new, CFrame.new
 local LaneLight = {}
+local Plan = require(RS:WaitForChild("Shared"):WaitForChild("LightPlan"))
 local WARM, TALLOW = Color3.fromRGB(255, 178, 102), Color3.fromRGB(255, 197, 133) -- about 2,400 K and 3,000 K
 -- the bay windows of world/Street: x, z of the glass, which way they look (1 = +Z), colour, how bright
 LaneLight.BAYS = {
@@ -87,7 +88,7 @@ local function contacts(map)
 			if foot > -0.4 and foot < 0.35 and s.X < 12 and s.Z < 12 and s.Y > 0.6 then
 				patch("fx_blob", CF(cf.Position.X, 0.13, cf.Position.Z) * (cf - cf.Position), s.X * 1.45 + 0.5, s.Z * 1.45 + 0.5, 0.25)
 				n += 1
-				if n >= (if small then 30 else 110) then break end
+				if n >= (if small then 30 else 260) then break end
 			end
 		end
 	end
@@ -110,23 +111,33 @@ local function put(map) -- build it all for this copy of the street
 	folder.Parent = workspace
 	contacts(map)
 	for _, d in map:GetDescendants() do
-		if d:IsA("Light") and d.Parent and d.Parent.Name == "StreetLight" then table.insert(lamps, { l = d, base = d.Brightness, at = d.Parent.CFrame.Position, color = d.Color }) end
+		if d:IsA("Light") and d.Parent and d.Parent.Name == "StreetLight" then
+			local q = { l = d, base = d.Brightness, at = d.Parent.CFrame.Position, color = d.Color, post = d:GetAttribute("Post") == true }
+			table.insert(lamps, q)
+			if q.post then -- the far, faint part of the falloff: it only just keeps the dark between two posts from being black
+				local w = Instance.new("Part")
+				w.Name, w.Size, w.CFrame, w.Anchored, w.CanCollide, w.CanQuery, w.CanTouch, w.CastShadow, w.Transparency = "PostWide", V3(0.1, 0.1, 0.1), CF(q.at), true, false, false, false, false, 1
+				local l = Instance.new("PointLight")
+				l.Color, l.Range, l.Brightness, l.Shadows, l.Parent = d.Color, Plan.post.wide.r, Plan.post.wide.b, false, w
+				w.Parent = folder
+			end
+		end
 	end
 	for _, q in LaneLight.BAYS do -- the window itself is the lamp: a wide soft throw down on the pavement
 		local p = Instance.new("Part")
 		p.Name, p.Size, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Transparency = "WindowThrow", V3(5.5, 5, 0.2), true, false, false, false, false, 1
 		p.CFrame = CFrame.lookAt(V3(q[1], 6, q[2]), V3(q[1], 1.2, q[2] + q[3] * 9))
 		local l = Instance.new("SurfaceLight")
-		l.Face, l.Angle, l.Range, l.Brightness, l.Color, l.Shadows = Enum.NormalId.Front, 95, 17, 1.7, Color3.fromHex(q[4]), false
+		l.Face, l.Angle, l.Range, l.Brightness, l.Color, l.Shadows = Enum.NormalId.Front, 95, Plan.bay.r, Plan.bay.b, Color3.fromHex(q[4]):Lerp(Color3.fromHex(Plan.color.window), 0.5), false
 		l.Parent = p
 		p.Parent = folder
-		table.insert(lamps, { l = l, base = 1.7, at = V3(q[1], 6, q[2]), color = l.Color, window = true })
+		table.insert(lamps, { l = l, base = Plan.bay.b, at = V3(q[1], 6, q[2]), color = l.Color, window = true })
 	end
 	if small then return end
 	local shaft, streak = image("fx_shaft"), image("fx_streak")
 	if shaft then
 		for _, q in lamps do
-			if not q.window and q.at.Y > 9 and q.at.Y < 13 and #cones < 14 then
+			if not q.window and q.post and #cones < 14 then
 				local e = { b = beam(shaft, q.color:Lerp(WARM, 0.5), spot(q.at + V3(0, 0.6, 0)), spot(V3(q.at.X, 0.2, q.at.Z)), 2.2, 15), tail = 0.15, at = q.at }
 				table.insert(cones, e)
 			end
@@ -191,9 +202,9 @@ local function step(dt)
 		if not small and not away then
 			local n = 0
 			for i, q in lamps do
-				local want = not q.window and n < 3 and i < 14 and level > 0.5
+				local want = q.post and n < 5 and level > 0.5
 				if want then n += 1 end
-				if not q.window and q.l.Shadows ~= want then q.l.Shadows = want end
+				if q.post and q.l.Shadows ~= want then q.l.Shadows = want end
 			end
 		end
 	end
@@ -201,7 +212,7 @@ local function step(dt)
 	local dark = math.clamp((level - 0.45) / 0.55, 0, 1)
 	for _, e in cones do
 		local d = (e.at - at).Magnitude
-		fade(e, if away then 0 else 0.13 * dark * math.clamp((d - 5) / 10, 0, 1) * math.clamp((90 - d) / 40, 0, 1)) -- never a fog in the face
+		fade(e, if away then 0 else 0.2 * dark * math.clamp((d - 5) / 10, 0, 1) * math.clamp((90 - d) / 40, 0, 1)) -- never a fog in the face
 	end
 	local sun = Lighting:GetSunDirection()
 	local low = if sun.Y > 0.08 then math.clamp((0.72 - sun.Y) / 0.35, 0, 1) else 0

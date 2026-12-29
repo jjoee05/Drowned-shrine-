@@ -2,6 +2,7 @@
 -- Loads/unloads map models and looks up markers. Owner: lead.
 local ServerStorage = game:GetService("ServerStorage")
 local Meshes = require("./Meshes")
+local LightPlan = require(game:GetService("ReplicatedStorage").Shared.LightPlan)
 local Maps = {}
 local loaded: { [string]: Model } = {}
 function Maps.load(name: string): Model?
@@ -13,6 +14,8 @@ function Maps.load(name: string): Model?
 	end
 	local m = src:Clone() :: Model
 	Meshes.swap(m)
+	local ok, err = pcall(LightPlan.apply, m) -- how bright every lamp is, what throws a shadow, which panes are windows: all in one place
+	if not ok then warn("[Maps] light plan: " .. tostring(err)) end
 	m.Parent = workspace
 	loaded[name] = m
 	return m

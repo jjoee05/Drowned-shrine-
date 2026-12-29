@@ -40,6 +40,8 @@ local function draw()
 		b.AutoButtonColor = not d.busy
 		b.TextTransparency = if d.busy then 0.5 else 0
 	end
+	local dial = game:GetService("Lighting"):GetAttribute("Dial") or 0
+	hint.Text = `Light {if dial > 0 then "+" else ""}{math.round(dial * 5)}   {if key then "D-pad up / down" else "tap for lighter or darker"}`
 	local people = d.mode == "people"
 	put("prev", "Previous", "LB", people)
 	put("up", if people or d.mode == "town" then "Back to the shop" elseif d.i < d.last then "Upgrade" else "Start again", "X", true)
@@ -74,6 +76,21 @@ local function build()
 		make("UIPadding", { PaddingLeft = UDim.new(0, 24), PaddingRight = UDim.new(0, 24) }, b)
 		b.Activated:Connect(function() press(id) end)
 		buttons[id] = b
+	end
+	hint = make("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -20, 0, 18), Size = UDim2.fromOffset(300, 34), BackgroundTransparency = 1, TextColor3 = DIM, TextStrokeTransparency = 0.6, Font = Enum.Font.SourceSansSemibold, TextSize = 20, TextXAlignment = Enum.TextXAlignment.Right, Text = "", Selectable = false }, gui)
+	local Lighting = game:GetService("Lighting")
+	local function turn(by) -- Jamie can say "minus two is right" and that becomes the game's own light
+		local v = (Lighting:GetAttribute("Dial") or 0) + by
+		if v > 1.01 then v = -1 end
+		Lighting:SetAttribute("Dial", math.clamp(math.round(v * 5) / 5, -1, 1))
+		draw()
+	end
+	hint.Activated:Connect(function() turn(0.2) end)
+	for id, e in { up = { Enum.KeyCode.DPadUp, 0.2 }, down = { Enum.KeyCode.DPadDown, -0.2 } } do
+		CAS:BindActionAtPriority("Demo_dial_" .. id, function(_, state)
+			if state == Enum.UserInputState.Begin then turn(e[2]) end
+			return Enum.ContextActionResult.Sink
+		end, false, 9000, e[1])
 	end
 	local K = Enum.KeyCode
 	for id, keys in { up = { K.ButtonX, K.U }, town = { K.ButtonY, K.T }, prev = { K.ButtonL1, K.Z }, next = { K.ButtonR1, K.C } } do

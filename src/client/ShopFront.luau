@@ -65,7 +65,7 @@ local function bind(model)
 		if d:GetAttribute("Lit") ~= nil and d:IsA("BasePart") then
 			local c = d:GetAttribute("Full") or d.Color
 			d:SetAttribute("Full", c)
-			if d:GetAttribute("Lit") and d.Material == Enum.Material.Neon then table.insert(b.panes, { p = d, c = c, ours = o ~= nil, h = hash(d.CFrame.Position) }) end
+			if d:GetAttribute("Lit") and (d.Material == Enum.Material.Neon or d:GetAttribute("Window")) then table.insert(b.panes, { p = d, c = c, ours = o ~= nil, h = hash(d.CFrame.Position) }) end
 		elseif o then
 			for _, p in d:IsA("BasePart") and { d } or parts(d) do
 				local full = p:GetAttribute("FullT") or p.Transparency
@@ -88,7 +88,7 @@ local function light(k)
 			q.now = q.now and q.now + (on - q.now) * 0.12 or on
 			if not q.shown or math.abs(q.now - q.shown) > 0.01 then
 				q.shown = q.now
-				q.p.Color = DARK:Lerp(q.c, q.now)
+				if q.p:GetAttribute("Window") then q.p:SetAttribute("Glow", q.now) else q.p.Color = DARK:Lerp(q.c, q.now) end -- client/Windows draws the room behind it
 			end
 		end
 	end
