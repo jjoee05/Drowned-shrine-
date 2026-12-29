@@ -1,6 +1,37 @@
 # SURFACES (branch `wandshop-surface2`), kept by the surfaces chat (was: ground chat)
 
-**READY 6e27d54** (29 Dec): steps 1 and 2, with `wandshop-live` 17495db (the new light) already merged in and tested together. Take this one, it has everything of the first in it. Pictures `shots/surface2/`. Our own preview, not Roblox. Nothing uploaded, nothing published.
+**READY 49d6c0f** (29 Dec): step 3, the shop windows, doors and signs. `wandshop-live` 93ce23f is merged in and tested together. Pictures `shots/surface2/windows_close.jpg`, `lane_signs.jpg`. Our own preview, not Roblox. Nothing uploaded, nothing published.
+
+## Step 3: what is in it
+- **Windows:** each of the 13 in the lane is its own model (`art/models/lane_bays.mjs`, goods in `art/lib/lanegoods.mjs`): square, canted or bowed, its own width and panes, a lead roof, a room 5 studs deep cut into the house, a dark doorway with a curtain in most, shelves, a counter, and that shop's own goods. The two neighbours and the shut shop have one too. `world/lib/lane_bay.luau` puts them in.
+- **Doors:** passages, coats, stairs and blinds behind the glazed ones; three new plain doors in place of the patchwork ones.
+- **Signs** (Jamie, 20:23: they look bad): every shop sign is now a framed board with cut, painted letters in old typefaces (`art/models/lane_signs.mjs`). `Town.real` finds a sign, writes it to `art/scans/lane_signs.json`, and the next art build letters it. Paper notices, slates and small plates are as they were.
+- **Inside-out faces:** `real_stall`, `real_well`, and also `real_rope`, `hollow_real`, `town_case_*`, `forge_bucket`, `church_pier`. The art build now turns such parts by itself (`art/lib/facing.mjs`); `node tools/facing.mjs` lists what is left.
+- **`RealSurfaces.picture()`:** metal pictures at `n / 4`.
+- Hanging clock and the apothecary's globes made again. The clock tower's lit dial is untouched.
+
+## For the people chat
+- New shapes: packs `lanebay` and `lanesign`. New pictures: 8, `lane_kit_a_*` and `lane_kit_b_*` (looked at: no words, marks, logos, faces or skin).
+- The `ShopLight` line in each window is as bright as before but sits lower. `LaneLight.BAYS` is untouched. The windows' lamps have a Neon `flame` and a glass `chimney`: 16 windows and 3 kinds of passage, so `Flames` will find more flames. Please check they do not glare.
+- `customer__monocle`, `customer__glasses` and `customer__hat_mortar_tassel` have inward-facing parts. Yours, so I left them.
+
+## Sources
+- Poly Haven, CC0: antique_ceramic_vase_01, brass_vase_02, croissant, hamburger_buns, bull_head, spinning_wheel_01, yellow_onion, wicker_basket_02. Looked at and refused: ceramic_vase_01 (barcode), wall_clock (maker's logo), jug_01, carrot_cake.
+- Letter outlines from nine typefaces, SIL Open Font Licence 1.1, named in `assets/CREDITS.md`. No font file is in the repo.
+
+## Blunt faults
+- The lane is heavier: 4.65 million triangles counted over the whole lane, was 3.77. 4,268 parts. No mesh over 20,000. **Frame rate on an Xbox has never been measured.**
+- Meat, boots and hats are modelled, not scans; up close the hams are too smooth.
+- Beams and brackets still cross a few signs from some angles. The Hats sign is dark at night.
+- Still weak: hanging eggs, mushrooms, overlapping posts, the cauldron's flat green glow, and the wand shop's own green window frame.
+
+## Tests
+On the merged branch, good: core_play, away_flames, _surfaces, _lanelight, _lanemirror, _shopfront, _shopbuild, _oneshop, home_boot, demo_boot, globals 0 undefined. Before the merge only, good: _morning, _evening.
+
+---
+# Earlier: steps 1 and 2 (live)
+
+**LIVE: 6e27d54** (29 Dec): steps 1 and 2, with `wandshop-live` 17495db (the new light) already merged in and tested together. Take this one, it has everything of the first in it. Pictures `shots/surface2/`. Our own preview, not Roblox. Nothing uploaded, nothing published.
 
 ## What is in it
 - **The door by the WANTED sign, from Jamie's photo:** forged strap hinges with nails, a brass letter plate and knob, a brass number plate, stained paper with torn edges for the notice, a wooden bench with iron ends. Every `door_shop` in the lane gets the same.
