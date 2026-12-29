@@ -82,7 +82,8 @@ end
 function Beast:_rebuild() end -- nothing to change: one body
 function Beast:setColor(slot, c) -- only what glows changes: pieces <slot>_Glow
 	for piece, part in self.skin do
-		if string.match(piece, "_Glow$") and string.match(piece, "^(.-)%d*_Glow$") == slot then part.Color = c end
+		local own = string.gsub(piece, "^%a+%-%a+_", "")
+		if string.match(own, "^(.-)%d*_Glow$") == slot then part.Color = c end
 	end
 end
 function Beast:showGroup(group, value) -- pieces <group>-<value>_Kind: only the one that is asked for is seen

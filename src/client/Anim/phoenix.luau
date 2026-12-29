@@ -7,6 +7,8 @@
 --   takeoff(1.1 → fly; off the ground at 0.35) fly(loop) glide(loop) hover(loop) land(1.1 → idle; feet down at 0.6)
 -- Attributes: LookAt, Heat 0..1 (dying: how much ember is left; reborn: brightness; default 1). Fly along +speed with the actor; banks into turns by itself. Mount bones: Head, Jaw (beak), Body, Tail, HandR/L.
 local B = require("./_beast")
+local Wing = require("./_wing")
+local SHUT = { lie = Vector3.new(-0.02, -0.40, 1), out = Vector3.new(1, 0.36, 0.10), arm = Vector3.new(0.20, -0.55, 1), fore = Vector3.new(0.10, 0.36, -1), hand = Vector3.new(-0.02, -0.38, 1), sink = 0.10 }
 local V3, A, CF = Vector3.new, CFrame.Angles, CFrame.new
 local sin, cos, rad, min, max, pi, abs, floor = math.sin, math.cos, math.rad, math.min, math.max, math.pi, math.abs, math.floor
 local ss, keys, bump, lerp = B.ss, B.keys, B.bump, B.lerp
@@ -295,10 +297,9 @@ local FADE = { rebirth = 0.15, call = 0.1, takeoff = 0.06, land = 0.2, fly = 0.1
 local DYING = { huddle = true, flicker = true, hop = true }
 local COLD, HOT, WHITE = { 0.2, 0.1, 0.08 }, { 1, 0.42, 0.13 }, { 1, 0.86, 0.5 }
 -- where each feathered part lies when the wing is shut, in the body's space (right side)
-local SHUT = A(rad(1), 0, 0) * A(0, 0, rad(-69))
-local SHUTS = { CF(0.36, 2.2, -0.34) * SHUT, CF(0.38, 2.28, -0.2) * SHUT, CF(0.4, 2.06, 0.16) * SHUT, -40 }
 
 return function(rig, s, t, dt)
+	if not rig.d.bones.WTipR then return end -- the old still model: its wings fold another way
 	dt = min(dt, 0.1)
 	local mem, P = rig.mem, {}
 	local bones = rig.d.bones
@@ -348,7 +349,7 @@ return function(rig, s, t, dt)
 		local sx = n == "R" and 1 or -1
 		P["Lid" .. n] = CFrame.fromAxisAngle(V3(cos(1.2), 0, sin(1.2) * sx), -rad(74 * lid))
 	end
-	B.wings(P, bones, q, SHUTS)
+	Wing.set(rig, P, { fold = q.f, up = q.e, bend = q.e2, twist = q.tw, lag = (q.dl or 0) * -9, fan = 5 * (1 - q.f) }, SHUT)
 	-- tail and plumes: streamers in flight, a train on the ground
 	local bodyPitch = q.pitch + math.clamp(climb * 2.2, -34, 34) * air
 	P.Tail = A(rad(q.tail), -turn * 0.12 * air, 0)

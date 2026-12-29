@@ -24,7 +24,7 @@ function Wing.set(rig, P, q, o)
 	for _, e in { "R", "L" } do
 		local s = e == "R" and 1 or -1
 		local m = function(v) return if s > 0 then v else flip(v) end
-		local arm, fore, hand, tip = b["Arm" .. e].pos, b["Fore" .. e].pos, b["Hand" .. e].pos, b["Tip" .. e].pos
+		local arm, fore, hand, tip = b["Arm" .. e].pos, b["Fore" .. e].pos, b["Hand" .. e].pos, (b["WTip" .. e] or b["Tip" .. e]).pos
 		local up = q.up + (if s < 0 then q.lag or 0 else 0)
 		local function spread(k, extra) -- raised, twisted; the outer joints a little more or less than the inner ones
 			return A(rad(-(q.twist or 0) * k), rad(s * -(q.sweep or 0)), 0) * A(0, 0, rad(s * (up + (q.bend or 0) * extra)))

@@ -51,3 +51,19 @@ def ear(o,up,front,h,w,cb,ci,R,cup=1.75,hairs=700,hl=.12): # a deer's or horse's
     if (g*(fr['v'][i].mean(1)-mid)).sum()>0: fr['i']=i[:,::-1];fr['n']=-fr['n']
     P,N=scatter(bk['v'],bk['n'],bk['i'],hairs,lambda c:1+0*c[:,0],R);ch=cb*(1+R.normal(0,.08,(hairs,1)));hb=coat(P,N,np.repeat(up[None],hairs,0),np.full(hairs,hl),np.full(hairs,hl*.18),ch*.6,ch,R,lift=.2,seg=1,per=8)
     m=hairs//2;u=R.choice([.08,.92],m)+R.normal(0,.05,m);v=R.uniform(.05,.8,m);P=f(np.clip(u,0,1),v);hi=coat(P,np.repeat(front[None],m,0),(mid-P)*A(1,1,1)+up*.3,np.full(m,hl*2.2),np.full(m,hl*.16),ch[:m]*.7,ch[:m]*1.05,R,lift=.3,seg=1,per=6);return [bk,fr],[hb,hi]
+def push(v,n,f,d): # move the skin out by d, and work out its normals afresh
+    p=v+n*np.asarray(d)[:,None];m=np.zeros_like(p);g=np.cross(p[f[:,1]]-p[f[:,0]],p[f[:,2]]-p[f[:,0]])
+    for j in range(3): np.add.at(m,f[:,j],g)
+    m=unit(m);return p,np.where(((m*n).sum(1)<0)[:,None],-m,m)
+ridge=lambda p,s=0:1-np.abs(noise(p,s))/.35 # sharp folds
+def twig(p0,d,L,r,R,depth,out,tips,up=.15,spread=.6,wob=.12,nmin=2,nmax=4): # a branch that forks as real ones do: each fork thinner, crooked at every bud
+    n=5;P=[A(*p0)];d=unit(A(*d))
+    for i in range(n): d=unit(d+R.normal(0,wob,3)+A(0,up*.25,0));P.append(P[-1]+d*L/n)
+    e=.62 if depth else .12;out.append((np.array(P),r,r*e))
+    if depth:
+        for i in range(R.randint(nmin,nmax+1)): j=R.randint(2,n+1);x=unit(np.cross(d,R.normal(0,1,3)));twig(P[j],unit(d+x*spread*R.uniform(.7,1.3)),L*R.uniform(.45,.75),r*(1-(1-e)*j/n)*.72,R,depth-1,out,tips,up,spread,wob,nmin,nmax)
+    else: tips.append((P[-1],d))
+def limbs_(o,c0,c1,R,seg=6): # the tubes of a list of branches, bark painted along them
+    return [tube(P,lambda t,a=a,b=b:(a+(b-a)*t)*(1+.12*np.sin(t*37)*(a>.02)),lambda u,v,p:mix(flat(c0,len(u)),flat(c1,len(u)),np.clip(.5+.9*noise(np.c_[u*5,p[:,1]*1.3,p[:,0]*1.3+p[:,2]],3),0,1)),(3 if a<.03 else 5 if a<.12 else 8),max(4,int(len(P)*(1 if a<.03 else 2)))) for P,a,b in o]
+def leaf(P,D,L,W,c0,c1,R): # dead leaves: folded along the rib, curled
+    m=len(P);N=unit(R.normal(0,1,(m,3))+A(0,1,0));k=c0+(c1-c0)*R.rand(m,1);return plume(P,N,D,L,W,lambda t,e:k*(.7 if e==0 else 1)*(1-.25*t),R,lift=.1,rows=(0,.3,.65,1),wide=(.15,1,.8,0),camber=.25,droop=.35,soft=.3)
