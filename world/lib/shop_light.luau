@@ -19,6 +19,53 @@ function L.rooms(One, step)
 		{ "well", 0.8, 14.5, LOW, -0.7, 11.8, 24.4, "#e0b896", "#e0bc9c", 0.7 }, { "up", -14.5, 14.5, UP, UP + 9.4, -1.2, 24.4, "#dc9a6c", "#ffd6b0", 1 },
 	}
 end
+-- the lamps as tools/light/fit.py worked them out: art/light/<Map>.json
+local function fitted(name)
+	local fs, serde = require("@lune/fs"), require("@lune/serde")
+	local f = "art/light/" .. name .. ".json"
+	return if fs.isFile(f) then serde.decode("json", fs.readFile(f)) else nil
+end
+function L.fit(kit)
+	local F = fitted(kit.model.Name)
+	if not F then return false end
+	local Color3, V3 = require("@lune/roblox").Color3, kit.V
+	for _, d in kit.model:GetDescendants() do
+		if d:IsA("PointLight") and (d.Parent.Name == "Light" or d.Parent.Name == "HearthFire") then
+			local at = d.Parent.CFrame.Position
+			for _, e in F.lamps do
+				if (V3(e.p[1], e.p[2], e.p[3]) - at).Magnitude < 0.12 then
+					d.Brightness, d.Range, d.Color = e.b, e.r, Color3.fromHex("#" .. e.k)
+					d:SetAttribute("Planned", true) d:SetAttribute("Dimmed", true) -- fitted as they are: LightPlan must not dim them again
+				end
+			end
+		elseif d:IsA("Light") and d.Parent.Name == "Coals" then d:SetAttribute("Planned", true) end
+	end
+	local old = kit.cur
+	kit.cur = kit.model
+	for _, e in F.fill do
+		local _, l = kit:light(kit.CF(e.p[1], e.p[2], e.p[3]), { color = "#" .. e.k, brightness = e.b, range = e.r, shadow = false, name = "Fill" })
+		l:SetAttribute("Planned", true) l:SetAttribute("Dimmed", true)
+	end
+	kit.cur = old
+	return true
+end
+-- last of all: a part that lies in a corner no lamp explains is painted a little darker, one by the fire a little lighter (each part has its own tint, so this costs nothing)
+function L.tint(kit)
+	local F = fitted(kit.model.Name)
+	if not F then return end
+	local Color3 = require("@lune/roblox").Color3
+	for _, p in kit.model:GetDescendants() do
+		if p:IsA("BasePart") and p.Transparency < 0.5 and p.Material.Name ~= "Neon" then
+			local c = p.CFrame.Position
+			local function r(v) local q = math.floor((v + 1e-6) * 10 + 0.5) / 10 return string.format("%.1f", if q == 0 then 0 else q) end
+			local k = F.tint[(p:GetAttribute("Mesh") or "") .. "|" .. r(c.X) .. "," .. r(c.Y) .. "," .. r(c.Z)]
+			if k then
+				k = k ^ (1 / 2.2)
+				p.Color = Color3.new(math.min(1, p.Color.R * k), math.min(1, p.Color.G * k), math.min(1, p.Color.B * k))
+			end
+		end
+	end
+end
 function L.apply(kit, One, step)
 	local V, CF, A = kit.V, kit.CF, kit.A
 	local Color3 = require("@lune/roblox").Color3
@@ -26,14 +73,15 @@ function L.apply(kit, One, step)
 	for _, d in kit.model:GetDescendants() do
 		if d:IsA("PointLight") and (d.Parent.Name == "Light" or d.Parent.Name == "HearthFire") then table.insert(list, d) end
 	end
-	local function put(cf, face, col, bri, range, angle, shadow)
-		local _, l = kit:light(cf, { kind = "Spot", face = face, color = col, brightness = bri, range = range, angle = angle, shadow = shadow, name = "Bounce" })
-		l:SetAttribute("Planned", true)
-	end
 	-- a lamp stands inside its own lantern: the cage would throw a great black blot on every wall
 	for _, l in list do
 		local at = l.Parent.CFrame.Position
 		for _, d in kit.model:GetDescendants() do if d:IsA("BasePart") and d.CastShadow and math.max(d.Size.X, d.Size.Y, d.Size.Z) < 3.2 and (d.CFrame.Position - at).Magnitude < 1.7 then d.CastShadow = false end end
+	end
+	if L.fit(kit) then return end -- what follows is only for a map that has not been fitted yet
+	local function put(cf, face, col, bri, range, angle, shadow)
+		local _, l = kit:light(cf, { kind = "Spot", face = face, color = col, brightness = bri, range = range, angle = angle, shadow = shadow, name = "Bounce" })
+		l:SetAttribute("Planned", true)
 	end
 	for _, d in kit.model:GetDescendants() do if d:IsA("Light") and d.Parent.Name == "Coals" then d:SetAttribute("Planned", true) end end
 	local old = kit.cur

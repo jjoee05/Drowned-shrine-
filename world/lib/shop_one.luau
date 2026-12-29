@@ -441,6 +441,7 @@ function One.build(kit, step)
 	end
 	require("./shop_light").apply(kit, One, step) -- first light, second light, and the evening at the windows
 	S.finish(kit) -- what is still a bare part gets its photograph, and round things their worn meshes
+	require("./shop_light").tint(kit)
 	return kit.model
 end
 return One
