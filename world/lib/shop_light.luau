@@ -42,6 +42,10 @@ function L.fit(kit)
 	end
 	local old = kit.cur
 	kit.cur = kit.model
+	for _, e in F.wax or {} do -- candles: named Light and close to their flames, so client/Flames makes them flicker
+		local _, l = kit:light(kit.CF(e.p[1], e.p[2], e.p[3]), { color = "#" .. e.k, brightness = e.b, range = e.r })
+		l:SetAttribute("Planned", true) l:SetAttribute("Dimmed", true)
+	end
 	for _, e in F.fill do
 		local _, l = kit:light(kit.CF(e.p[1], e.p[2], e.p[3]), { color = "#" .. e.k, brightness = e.b, range = e.r, shadow = false, name = "Fill" })
 		l:SetAttribute("Planned", true) l:SetAttribute("Dimmed", true)

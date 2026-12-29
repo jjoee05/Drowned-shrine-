@@ -42,7 +42,8 @@ def build(name,sky=.045,box=None,seen=True):
         if e and near and z.max()<3.2 and 'lantern' in e: continue
         if e:
             if e not in geo:
-                n,i=e.rsplit('__',1);g=next(q for q in json.load(open(R+f'build/geo/{n}.json'))['pieces'] if q['id']==i);P=np.array(g['p'],float).reshape(-1,3);geo[e]=(P/np.maximum(P.max(0)-P.min(0),1e-3),np.array(g['c'],float))
+                n,i=e.split('__',1)
+                g=next(q for q in json.load(open(R+f'build/geo/{n}.json'))['pieces'] if q['id']==i);P=np.array(g['p'],float).reshape(-1,3);geo[e]=(P/np.maximum(P.max(0)-P.min(0),1e-3),np.array(g['c'],float))
             P,k=geo[e]
         else: P=prim(p['s']);k=np.ones(len(P))
         M=np.array(p['c'][3:12],float).reshape(3,3);V.append(P*z@M.T+c);own.append(np.full(len(P)//3,len(pk)));pk.append((e or '')+'|'+','.join('%.1f'%round(float(v)+1e-6,1) for v in c))
@@ -60,6 +61,7 @@ def build(name,sky=.045,box=None,seen=True):
         if not inb(c,2): continue
         fire=l['k'].lower() in('ff9150','ff8a3a')
         near=[f for f in flames if np.linalg.norm(np.array(f)-c)<2.5]
+        if not near and not fire: continue # a lamp hung in empty air, to help the candles: there is no such thing in a real room
         src.append((near[0] if near and not fire else list(c),'fire' if fire else 'oil',l['b']))
     for f in flames:
         if inb(f,1) and not any(np.linalg.norm(np.array(f)-np.array(s[0]))<2.5 for s in src if s[1]=='oil'): src.append((f,'wax',.3))
