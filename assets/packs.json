@@ -350,8 +350,23 @@
   "mb": 9.68
  },
  "wildtrees_0.glb": {
-  "hash": "4063b93fdee5dd8e8caebd962465f66e3815013c",
-  "pieces": 55,
-  "mb": 14.2
+  "hash": "b4d50ce66e112084993f2ac5566bb60a03be4aae",
+  "pieces": 14,
+  "mb": 2.88
+ },
+ "wildtrees_1.glb": {
+  "hash": "502ce921debbe925ee16fc07cf6995b6907bc398",
+  "pieces": 14,
+  "mb": 4.98
+ },
+ "wildtrees_2.glb": {
+  "hash": "0b199b4361eb717e48d2971703612a6a133fb749",
+  "pieces": 14,
+  "mb": 2.53
+ },
+ "wildtrees_3.glb": {
+  "hash": "1061e4954badaaabba71d9c77d9c0f10a776c061",
+  "pieces": 13,
+  "mb": 3.81
  }
 }

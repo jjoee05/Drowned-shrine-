@@ -75,7 +75,7 @@ def first(i, n): # what does Roblox say about it a little later?
         if "REJECT" in m or r is None and k > 2: return halt(f"{n}: {m}")
         if "APPROVED" in m: return
 def assets():
-    done = []
+    done, missed = [], []
     for key, d, ext, kind, ctype in KINDS:
         cur = state.setdefault(key, {})
         names = sorted(f for f in os.listdir(d) if f.endswith(ext)) if os.path.isdir(d) else []
@@ -84,6 +84,10 @@ def assets():
             n = f[: -len(ext)]
             if cur.get(n, {}).get("hash") == h or STOP: continue
             i = upload(f"{d}/{f}", kind, ctype, n)
+            for w in (8, 20): # "Unknown Error" is a hiccup of theirs, not a refusal
+                if i or STOP: break
+                time.sleep(w); i = upload(f"{d}/{f}", kind, ctype, n)
+            if not i: missed.append(n)
             if i:
                 cur[n] = {"hash": h, "id": i}; save(); done.append(i)
                 if len(done) == 1: first(i, n) # one harmless thing goes ahead of all the others
@@ -92,6 +96,7 @@ def assets():
     save()
     out = "-- written by deploy/deploy.py\nreturn {\n" + "".join(f"\t{k} = {{ " + ", ".join(f'["{n}"] = {v["id"]}' for n, v in sorted(state.get(k, {}).items())) + " },\n" for k, *_ in KINDS) + "}\n"
     open("src/shared/gen/AssetIds.luau", "w").write(out); print(out[:300])
+    if missed: print("::warning::did not go up:", ", ".join(missed))
     if STOP: raise SystemExit("stopped: " + STOP[0])
 def publish():
     r = call("POST", f"/universes/v1/{state['universeId']}/places/{state['placeId']}/versions?versionType=Published", open("build/game.rbxl", "rb").read(), {"Content-Type": "application/octet-stream"})
