@@ -20,6 +20,7 @@ function Wing.set(rig, P, q, o)
 	local f = math.clamp(q.fold, 0, 1)
 	f = f * f * (3 - 2 * f)
 	local body = B.rotOf(B.fk(rig, P, "Body"))
+	local base = q.base or body -- the turn the spread wing hangs from: a bird that stands upright leans forward to fly and its wings do not
 	for _, e in { "R", "L" } do
 		local s = e == "R" and 1 or -1
 		local m = function(v) return if s > 0 then v else flip(v) end
@@ -29,7 +30,7 @@ function Wing.set(rig, P, q, o)
 			return A(rad(-(q.twist or 0) * k), rad(s * -(q.sweep or 0)), 0) * A(0, 0, rad(s * (up + (q.bend or 0) * extra)))
 		end
 		local function put(name, open, shut)
-			B.setRot(rig, P, name, body * (open:Lerp(shut, f)))
+			B.setRot(rig, P, name, (base * open):Lerp(body * shut, f))
 		end
 		local out, lie = m(o.out), m(o.lie)
 		put("Arm" .. e, spread(0.5, 0), carry(fore - arm, V3(0, 1, 0), m(o.arm), out))
