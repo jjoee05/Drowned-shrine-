@@ -66,11 +66,12 @@ local function bind(map)
 	if string.match(map.Name, "^Shop%d") then
 		local list = {}
 		for _, d in map:GetDescendants() do
-			if d:IsA("PointLight") and d.Parent and d.Parent:IsA("BasePart") and Plan.indoors(d.Parent.CFrame.Position) then
+			local fill = d:IsA("SpotLight") and d.Parent and d.Parent.Name == "Bounce" -- light off the floor and ceiling (world/lib/shop_light): never a shadow, and out like the rest when nobody is in
+			if (fill or d:IsA("PointLight")) and d.Parent and d.Parent:IsA("BasePart") and Plan.indoors(d.Parent.CFrame.Position) then
 				local at = d.Parent.CFrame.Position
 				local flame = false -- those are client/Flames' to write
-				for _, f in map:GetDescendants() do if f.Name == "flame" and f:IsA("BasePart") and (f.CFrame.Position - at).Magnitude < 2.5 then flame = true break end end
-				table.insert(list, { l = d, full = d.Brightness, at = at, flame = flame })
+				if not fill then for _, f in map:GetDescendants() do if f.Name == "flame" and f:IsA("BasePart") and (f.CFrame.Position - at).Magnitude < 2.5 then flame = true break end end end
+				table.insert(list, { l = d, full = d.Brightness, at = at, flame = flame, fill = fill })
 			end
 		end
 		rooms[map] = list
@@ -89,7 +90,12 @@ local function step(dt)
 		if inside and not small then
 			table.sort(list, function(a, b) return (a.at - at).Magnitude < (b.at - at).Magnitude end)
 			local many = game:GetService("Lighting"):GetAttribute("ShadowLamps") or 5 -- client/LaneLight watches the frame rate
-			for i, q in list do if q.l.Shadows ~= (i <= many) then q.l.Shadows = i <= many end end
+			local i = 0
+			for _, q in list do
+				if q.fill then continue end
+				i += 1
+				if q.l.Shadows ~= (i <= many) then q.l.Shadows = i <= many end
+			end
 		end
 		if inside ~= was then for _, q in list do if not q.flame then q.l.Brightness = q.full * (if inside then 1 else Plan.outside) end end end
 	end

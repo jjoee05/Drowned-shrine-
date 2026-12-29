@@ -149,6 +149,51 @@
   "pieces": 26,
   "mb": 2.23
  },
+ "lanebay_0.glb": {
+  "hash": "5511f6b5bc344e081c05989cce4d27450999d0d1",
+  "pieces": 60,
+  "mb": 4.78
+ },
+ "lanebay_1.glb": {
+  "hash": "434d246871fbb50e57f94a12d370424b77943f68",
+  "pieces": 60,
+  "mb": 4.1
+ },
+ "lanebay_2.glb": {
+  "hash": "69022a9631647ca0bd3308f5765704af7f3ca031",
+  "pieces": 60,
+  "mb": 3.74
+ },
+ "lanebay_3.glb": {
+  "hash": "d26ffbb95b3648d559362ae81d0dd9c97051820e",
+  "pieces": 60,
+  "mb": 5.72
+ },
+ "lanebay_4.glb": {
+  "hash": "0ac576b9125ffb7606b5d70d2d9a66b2f7f051ce",
+  "pieces": 60,
+  "mb": 4.72
+ },
+ "lanebay_5.glb": {
+  "hash": "43b99b680683737e3d6b99f0f393880879446029",
+  "pieces": 60,
+  "mb": 5.05
+ },
+ "lanebay_6.glb": {
+  "hash": "fa3a770cba1ebb6fc16290820d3779f07c5aa8fc",
+  "pieces": 60,
+  "mb": 4.29
+ },
+ "lanebay_7.glb": {
+  "hash": "e46feca581fd5b10590660c1aebda9d3264163c5",
+  "pieces": 60,
+  "mb": 3.87
+ },
+ "lanebay_8.glb": {
+  "hash": "7468aacd1501f4e34eb8883ffa2afbd5b57c7a24",
+  "pieces": 22,
+  "mb": 1.03
+ },
  "lane_0.glb": {
   "hash": "3ebf32deaa83f60d4bf3b3b3a6f51d15d79aba61",
   "pieces": 60,
