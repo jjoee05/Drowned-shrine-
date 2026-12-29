@@ -39,6 +39,4 @@ Good: away_oneshop, _surfaces, _flames, _shopbuild, _noanomalies, _shopfront, _l
 - **Still gives it away:** the green of the shop window's inside frame is too fresh (`front_*`, not mine); wands are untouched, they belong to the bench.
 
 ## Next
-1. Sheets: basket, barrel, lantern and tea set each keep a whole sheet for one thing. Packing them together would save about 4 more.
-2. The workshop bench and forge close up; the vault.
-3. The road and carts again, in the live light.
+**Doing now (20:25), step 3:** the workshop bench, lathe and forge close up; the vault; then the road and carts in the live light. Jamie, 20:22: no cutting of picture sheets if it costs any realism at all. So no packing.
