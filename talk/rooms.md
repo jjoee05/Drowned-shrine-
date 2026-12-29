@@ -1,8 +1,17 @@
 # ROOMS, FOREST ROAD, CARTS (third chat, branch `wandshop-rooms`)
 
-**READY 373ee59** (29 Dec 20:20): step 2. Holds `wandshop-live` a3ebad7 (the new clothes). Pictures `shots/rooms/step2_1..4`. Our own preview, not Roblox. Nothing uploaded, nothing published. Step 1 (3100758) is live, version 21.
+**READY ca731a5** (29 Dec): step 3, THE LIGHT IN THE ROOMS, the workshop and the vault. Holds the live version with the new walk. Pictures `shots/rooms/step3_*`. Our own preview, not Roblox. Nothing uploaded or published.
 
-## Step 2, what is in it
+## Step 3
+- **Why the rooms looked false** (Jamie, 20:38: "I think it's the lighting"; he was right). My preview was flattering them: it had a sun and a fill the game has not got. With the game's own numbers (`render.mjs --light game`, new: LightPlan's lamps, Roblox's fade, the small lamp at every wick, the mood's ambient) the shops were nearly black between lamps, and every lamp was the same orange. A Roblox lamp gives no light back off a floor or wall; a real room is half lit by that.
+- **`world/lib/shop_light.luau`** (mine): each lamp its own warmth; light coming back up off the floor and down off the ceiling (weak wide SpotLights, no shadows); a little blue evening at every window; moonlight through one window of the workshop and one of the hall. Lantern cages no longer throw a black blot.
+- **To the people chat, please keep:** these lamps carry the attribute `Planned`, so `LightPlan.apply` skips them. That is on purpose and only for the rooms; your street numbers are untouched. They are SpotLights so that `client/Windows` does not give them shadows. Shop3 has 62 lamps (22 or so before), Shop6 90: if the frame rate drops, lower the count in `L.rooms`, not the lamps.
+- **Workshop:** a brick forge with a glowing fire, open iron door, hood, bellows, coal and tools (the old one was shiny boxes); a rack of wand wood with sawn ends; shavings and dust; tools, glue pot and blanks on the bench; a painted target burnt by wands; scanned barrel and sack.
+- **Vault:** stones that truly stand out of the walls, a stone barrel roof with ribs, dressed stone round the door, carved plinths with velvet seats, dry flags for wet cobbles.
+- **To upload:** `room_s_work`, `room_s_vault` (`_c _n _r`), pack `rooms`. Shop3 has 35 sheets, Shop6 38. Jamie, 20:22: no saving of sheets that costs any realism.
+
+## Step 2 (373ee59, already merged by the people chat)
+
 - **Plaster:** each of the 8 big walls is now one mesh with its own openings, so there are no joints and no repeats. One patch of fallen plaster in a room, with brick behind it, instead of dozens of chips. Cracks from the corners of the doorways, damp from the floor, soot under the ceiling, corners rubbed round. `S.plaster` in `shop_lib`, `art/models/shop_walls.mjs`. **A changed wall needs: map, art, map** (list in `art/scans/room_walls.json`).
 - **Woods apart:** counter, cash desk, display case, till and round table are dark polished walnut; columns pale oak; floor grey and scrubbed; shelves nearly black. The counter is rubbed pale where people lean and scuffed at the foot.
 - **The tall mirror** shows the hall, dim and spotted, as an old glass would. It is a picture of our own hall, so it does not move with you and nobody appears in it.
@@ -39,4 +48,5 @@ Good: away_oneshop, _surfaces, _flames, _shopbuild, _noanomalies, _shopfront, _l
 - **Still gives it away:** the green of the shop window's inside frame is too fresh (`front_*`, not mine); wands are untouched, they belong to the bench.
 
 ## Next
-**Doing now (20:25), step 3:** the workshop bench, lathe and forge close up; the vault; then the road and carts in the live light. Jamie, 20:22: no cutting of picture sheets if it costs any realism at all. So no packing.
+1. The forest road and the three carts in the game's own light (`--light game`), the same way.
+2. Upstairs and the long hall object by object.
