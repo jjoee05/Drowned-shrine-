@@ -4,8 +4,9 @@ local fs, process, serde = require("@lune/fs"), require("@lune/process"), requir
 if not fs.isFile("build/cat_skel.json") then print("away_cat: no build/cat_skel.json here, nothing to test") return end
 local n, fails = 0, 0
 local function check(ok, msg) n += 1 if not ok then fails += 1 print("FAIL " .. msg) end end
+-- the pose tool steps by 1/60 s: asking a little before each step keeps the gap at two steps always (it was one or three now and then, which looked like a slide of exactly v / 60)
 local times = {}
-for i = 0, 90 do times[i + 1] = string.format("%.3f", 4 + i / 30) end
+for i = 0, 90 do times[i + 1] = string.format("%.4f", 4 + i / 30 - 0.006) end
 for _, anim in { "idle", "walk", "run", "sit", "sleep", "purr", "hiss" } do
 	local v = if anim == "walk" then 2.6 elseif anim == "run" then 7 else 0
 	local r = process.exec("../bin/lune", { "run", "tools/pose", "cat", anim, table.concat(times, ","), `\{"Speed":{v}}` }, { env = { BEAST = "1", SKEL = "build/cat_skel.json" } })

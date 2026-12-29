@@ -137,3 +137,28 @@ def tube(pts,r,c,nu=6,nv=8): # a thread, whisker, claw: pts along it, r(t)
     def f(u,v):
         p=S(v);d=unit(S(v,1));a=np.where(np.abs(d[:,1:2])>.9,A(1,0,0),A(0,1,0));s=unit(np.cross(a,d));q=np.cross(d,s);th=u*2*np.pi;return p+(s*np.cos(th)[:,None]+q*np.sin(th)[:,None])*np.asarray(r(v))[:,None]
     return sheet(f,nu,nv,c)
+def plume(P,N,F,L,W,col,R,lift=.08,rows=(0,.5,.86,1),wide=(.30,1.,.72,0),camber=.13,jit=.05,soft=.8,droop=.10,skew=0):
+    """feathers: P quill, N skin normal, F lie, L length, W width; col(t,e) → n colours, t along, e 0 = shaft .. 1 = edge. rows / wide: the outline. Returns like coat()"""
+    n=len(P);L=np.asarray(L)*np.ones(n);W=np.asarray(W)*np.ones(n);T=unit(F-(F*N).sum(1,keepdims=True)*N+R.normal(0,jit,(n,3)));D=unit(T+N*(np.asarray(lift)*np.ones(n))[:,None]);S=unit(np.cross(D,N));U=np.cross(S,D);V=[];C=[];M=[]
+    for t,w in zip(rows,wide):
+        c=P+D*(L*t)[:,None]-U*(droop*L*t*t)[:,None]
+        for e in(-1,0,1):
+            V.append(c+S*(W*.5*w*e*(1+skew*e))[:,None]+U*(camber*W*w*(1-abs(e)))[:,None]);C.append(col(t,abs(e)));M.append(unit(N*soft+U*(1-soft)+S*(.30*e)+R.normal(0,.03,(n,3))))
+    k=len(rows);I=[]
+    for j in range(k-1):
+        a,b=j*3,j*3+3
+        for e in(0,1):
+            if wide[j]>0: I.append((a+e,a+e+1,b+e+1) if j<k-2 or wide[-1]>0 else (a+e,a+e+1,b+1))
+            if j<k-2 or wide[-1]>0: I.append((a+e,b+e+1,b+e))
+    V=np.stack(V,1);C=np.stack([np.broadcast_to(c,(n,3)) for c in C],1);M=np.stack(M,1);I=np.array(I);m=3*k;g=np.cross(V[:,I[0][1]]-V[:,I[0][0]],V[:,I[0][2]]-V[:,I[0][0]]);idx=(np.arange(n)[:,None,None]*m+I[None]);bad=(g*U).sum(1)<0;idx[bad]=idx[bad][:,:,::-1]
+    return dict(v=V.reshape(-1,3),n=M.reshape(-1,3),c=np.clip(C.reshape(-1,3),0,1),i=idx.reshape(-1,3),src=np.repeat(P,m,0))
+def spaced(P,N,d,R): # throw out roots that crowd one another: d(p) = room each wants
+    T=cKDTree(P);keep=np.ones(len(P),bool);r=d(P)
+    for i in range(len(P)):
+        if keep[i]:
+            for j in T.query_ball_point(P[i],r[i]):
+                if j>i: keep[j]=False
+    return P[keep],N[keep]
+def only(bones,b,q): w=np.zeros((len(q['v']),len(bones)));w[:,bones.index(b)]=1;q['W']=w;return q
+def joinw(*q): r=join(*q);r['W']=np.concatenate([x['W'] for x in q]);return r
+def flat(h,n): return hexc(h)*np.ones((n,3))

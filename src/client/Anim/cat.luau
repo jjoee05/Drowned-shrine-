@@ -66,8 +66,8 @@ return function(rig, s, t, dt)
 	local w, sit, sl, hs, wash = k.walk, k.sit * (1 - k.walk), k.sleep, k.hiss, k.wash * k.sit * (1 - k.walk) * (1 - k.sleep)
 	local trot = ss(4.2, 6, speed)
 	-- the stride: a cat of 25 cm at the shoulder takes 0.55 m at an easy walk, longer steps rather than quicker ones as it hurries
-	local L = 1.55 * clamp(speed / 2.6, 0.12, 3.2) ^ 0.5
-	local duty = lerp(0.66, 0.48, trot)
+	local L = 1.26 * clamp(speed / 2.6, 0.12, 3.2) ^ 0.5
+	local duty = lerp(0.66, 0.46, trot)
 	if going then m.phase = (m.phase + speed / L * dt) % 1 end
 	local ph = m.phase
 	-- breath: thirty a minute sitting, quicker after a run; asleep slow and deep
@@ -128,7 +128,7 @@ return function(rig, s, t, dt)
 			if stand then
 				if not f.down then
 					f.down = true
-					f.w = root * ((home + V3(0, 0, -L * duty * 0.5)) * sc)
+					f.w = if f.from and f.w then V3(f.w.X, root.Y, f.w.Z) else root * ((home + V3(0, 0, -L * duty * 0.5)) * sc) -- it stays where it came down
 					f.wy = yawOf(root)
 				end
 			else

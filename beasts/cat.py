@@ -94,13 +94,13 @@ def lens(p):
     b=(np.abs(x)<4.2)&(y<16.5)&(z>-10)&(z<9.5)&(y>11);L=np.where(b,2.3,L);L=np.where((z<-9)&(z>-17)&(y>12.5)&(hx<4.4)&(y<25),2.35,L);L=np.where((z>9.5)&(z<18)&(y>12)&(y<18.5),L*1.15,L);return np.where(z>17.8,2.0-.25*ss(35,42,z),L)
 def hlens(p):
     x,y,z=p.T;hx=np.abs(x);L=.36+.95*ss(-22.0,-17.5,z);L=L+.75*ss(2.0,3.3,hx)*ss(28.6,27,y)*ss(-22.3,-19.5,z)+.7*ss(1.4,2.4,hx)*ss(30.2,31.2,y)*ss(-20.5,-19.3,z);L=np.where(z<-22.9,.27,L);return np.where((y<26.3)&(z>-21.8),np.maximum(L,1.75),L)
-v,n,f=Bh[0];P,N=scatter(v,n,f,66000,lambda c:np.where(c[:,2]>17.5,1.35,1.)*np.where(c[:,1]<8,1.8,1)*np.where((c[:,1]>27.4)&(c[:,2]<-17),.3,np.where((c[:,1]>21)&(c[:,2]<-15),1.5,1)),R)
+v,n,f=Bh[0];P,N=scatter(v,n,f,66000,lambda c:np.where(c[:,2]>17.5,1.35,1.)*np.where(c[:,1]<8,1.8,1)*np.where((c[:,1]>27.4)&(c[:,2]<-17),.3,np.where((c[:,1]>20)&(c[:,2]<-13.5)&(np.abs(c[:,0])<3.2),3.2,1)),R)
 F=B.flow(P)+.35*np.stack([noise(P*.3,k) for k in(1,2,3)],1);L=lens(P)*(1+R.normal(0,.13,len(P)));lift=np.where(P[:,1]<8,.28,.38)+.1*(noise(P*.35,6)>0.2);lift=np.where((P[:,1]>23)&(np.abs(P[:,2]+9)<4),.2,lift);lift=np.where((P[:,1]<16)&(np.abs(P[:,0])<4)&(P[:,2]>-10)&(P[:,2]<10),.55,lift)
 P0=P;c1=hair(P,N,F,0,L,.075+.05*ss(.5,2,L),lift,clump=.42,per=14)
 v,n,f=Bh[1];keep=lambda c:np.where((c[:,2]>-15.0),.1,1.)*np.where((c[:,1]<26.3)&(c[:,2]>-21.5),3.2,1.)*np.where(c[:,2]<-20.5,2.4,1.)*np.where((((np.abs(c[:,0])-1.64)/.82)**2+((c[:,1]-28.45)/.62)**2<1)&(c[:,2]<-21.0),0,1)*np.where(lips(c)<.10,0,1)*np.where(((c[:,0]/.50)**2+((c[:,1]-27.25)/.36)**2<1)&(c[:,2]<-24.2),0,1)
 P,N=scatter(v,n,f,30000,keep,R);F=H.flow(P);e=(np.abs(np.abs(P[:,0])-1.75)<1.7)&(np.abs(P[:,1]-28.5)<1.5)&(P[:,2]<-21);F=F+.12*np.stack([noise(P*.7,k) for k in(4,5,6)],1);L=hlens(P)*(1+R.normal(0,.12,len(P)))
 c2=hair(P,N,F,0,L,.048+.055*ss(.4,1.6,L),np.where(P[:,2]<-21,.19,.28),clump=.25,per=10,soft=.8)
-r0,b0,t0=paint(bv);r1,b1,t1=paint(hv);dk=lambda q:q*.5
+r0,b0,t0=paint(bv);r1,b1,t1=paint(hv);dk=lambda q:q*(.5-.22*ss(.35,.6,q.mean(1)))[:,None]
 def skinc(p,q):
     x,y,z=p.T;hx=np.abs(x);m=ss(.26,.10,lips(p))[:,None];return q*(1-m)+hexc('#160e0c')*m
 _t=hv[hf];_l=LY(np.abs(_t[:,:,0]));_c=((_t[:,:,1]>_l).any(1)&(_t[:,:,1]<=_l).any(1))&(_t[:,:,2].max(1)<-22.0);_i=np.unique(hf[_c]);_y=LY(np.abs(hv[_i,0]));_d=hv[_i,1]-_y;_n=np.abs(_d)<.32
