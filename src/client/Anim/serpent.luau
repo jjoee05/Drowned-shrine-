@@ -309,14 +309,21 @@ return function(rig, s, t, dt)
 	local bones = rig.d.bones
 	local up = UP
 	local R0
+	-- reared up, the crest runs down its back: the plane it faces in says which side that is
+	local face = (nodes[1] - nodes[2]) * V3(1, 0, 1)
+	local side = if face.Magnitude > 0.3 then face.Unit:Cross(UP) else nil
+	if name == "swim" or name == "dive" or q.inward > 0.5 then side = nil end
 	for i = N, 1, -1 do
 		local f = (nodes[i] - nodes[i + 1]).Unit
 		local lvl = (1 - f.Y * f.Y) ^ 2
 		if q.inward > 0.5 then -- coiled: crest outwards and up
 			local o = nodes[i] - V3(center.X, nodes[i].Y, center.Z)
 			up = up:Lerp((o.Magnitude > 0.1 and o.Unit or UP) * 0.8 + UP, 0.5)
+		elseif side and i <= 10 then
+			local ref = side:Cross(f)
+			if ref.Magnitude > 0.2 then up = up:Lerp(ref.Unit, 0.45) end
 		else
-			up = up:Lerp(UP, 0.35 * lvl)
+			up = up:Lerp(UP, (if up.Y > 0.05 then 0.35 else 0.004) * lvl) -- leaning back past the upright it keeps its own crest: righting it there turned the belly outwards
 		end
 		up = up - f * up:Dot(f)
 		up = up.Magnitude > 1e-3 and up.Unit or V3(0, 0, 1)

@@ -1,6 +1,7 @@
 """The magical ones: new flesh on the bones the first models had (tools/old_bones), so every movement written for them holds. In studs. Owner: creatures chat."""
 from core import *
 import subprocess
+from core import spaced,plume
 def old(name):
     d=json.loads(subprocess.run(['../bin/lune','run','tools/old_bones',name],capture_output=True,text=True).stdout.strip().split('\n')[-1]);return {q[0]:A(*q[2:5]) for q in d},{q[0]:(q[1] or None) for q in d}
 def rotv(p,ax,a): ax=unit(A(*ax));c,s=np.cos(a),np.sin(a);return p*c+np.cross(np.broadcast_to(ax,p.shape),p)*s+ax*(p@ax)[:,None]*(1-c)
@@ -33,3 +34,20 @@ def lid(o,d,r,ax,ang,c0,c1,cover=(-.62,1.05),wide=1.15,fl=False): # built shut o
     q=sheet(f,18,12,lambda u,v,p:mix(flat(c0,len(u)),flat(c1,len(u)),np.clip(v*1.4,0,1))*(.8+.2*np.sin(v*40))[:,None]);g=(np.cross(q['v'][q['i'][:,1]]-q['v'][q['i'][:,0]],q['v'][q['i'][:,2]]-q['v'][q['i'][:,0]])*(q['v'][q['i']].mean(1)-o)).sum(1).mean()
     if g<0: q['i']=q['i'][:,::-1];q['n']=-q['n']
     return q
+def fall(P,O,L,w,c0,c1,R,seg=6,rise=.35,wave=.06,drop=1.,stiff=1.6): # long hair: leaves the root along O, then hangs; one ribbon each
+    n=len(P);L=np.asarray(L)*np.ones(n);w=np.asarray(w)*np.ones(n);t=np.linspace(0,1,seg+1);O=unit(O);ph=R.rand(n)*6.28;V=[];C=[];M=[];G=A(0,-1,0)
+    side=unit(np.cross(O+A(1e-3,0,1e-3),G));Q=[]
+    for x in t: Q.append(P+O*(L*rise*(1-(1-x)**stiff))[:,None]+G*(L*drop*(1-rise*.6)*x**1.7)[:,None]+side*(np.sin(ph+x*6)*wave*L*x)[:,None])
+    for j,x in enumerate(t):
+        d=unit(Q[min(seg,j+1)]-Q[max(0,j-1)]);s=unit(np.cross(d,O+G*.2));hw=(w*.5*(1-.85*x**2.5))[:,None]
+        for e in(-1,1): V.append(Q[j]+s*hw*e);C.append(c0+(c1-c0)*x);M.append(unit(np.cross(s,d)*np.sign((np.cross(s,d)*O).sum(1,keepdims=True)+1e-9)+O*.6+s*.3*e))
+    V=np.stack(V,1);m=2*(seg+1);I=np.concatenate([[(2*j,2*j+1,2*j+3),(2*j,2*j+3,2*j+2)] for j in range(seg)]);return dict(v=V.reshape(-1,3),n=np.stack(M,1).reshape(-1,3),c=np.clip(np.stack([c*np.ones((n,3)) for c in C],1).reshape(-1,3),0,1),i=(np.arange(n)[:,None,None]*m+I[None]).reshape(-1,3),src=np.repeat(P,m,0))
+def ear(o,up,front,h,w,cb,ci,R,cup=1.75,hairs=700,hl=.12): # a deer's or horse's ear: cupped, dark inside, haired outside
+    up=unit(A(*up));front=unit(A(*front)-up*(A(*front)@up));sd=np.cross(up,front);o=A(*o);res=[]
+    def f(u,v,d=0): a=(u-.5)*2*cup;W_=w*np.sin(np.pi*np.clip(.12+.88*v,0,1))**.75+.01;return o+sd*(np.sin(a)*W_)[:,None]+front*((np.cos(a)*-.75+.35)*W_-d)[:,None]+up*(h*v)[:,None]-front*(.15*h*v*v)[:,None]
+    bk=sheet(lambda u,v:f(u,v,.012*h),14,12,lambda u,v,p:cb*(.6+.4*v)[:,None]);i=bk['i'];g=np.cross(bk['v'][i[:,1]]-bk['v'][i[:,0]],bk['v'][i[:,2]]-bk['v'][i[:,0]]);mid=o+up*h*.5+front*w*.4
+    if (g*(bk['v'][i].mean(1)-mid)).sum()<0: bk['i']=i[:,::-1];bk['n']=-bk['n']
+    fr=sheet(f,14,12,lambda u,v,p:ci*(.35+.65*v)[:,None]);i=fr['i'];g=np.cross(fr['v'][i[:,1]]-fr['v'][i[:,0]],fr['v'][i[:,2]]-fr['v'][i[:,0]])
+    if (g*(fr['v'][i].mean(1)-mid)).sum()>0: fr['i']=i[:,::-1];fr['n']=-fr['n']
+    P,N=scatter(bk['v'],bk['n'],bk['i'],hairs,lambda c:1+0*c[:,0],R);ch=cb*(1+R.normal(0,.08,(hairs,1)));hb=coat(P,N,np.repeat(up[None],hairs,0),np.full(hairs,hl),np.full(hairs,hl*.18),ch*.6,ch,R,lift=.2,seg=1,per=8)
+    m=hairs//2;u=R.choice([.08,.92],m)+R.normal(0,.05,m);v=R.uniform(.05,.8,m);P=f(np.clip(u,0,1),v);hi=coat(P,np.repeat(front[None],m,0),(mid-P)*A(1,1,1)+up*.3,np.full(m,hl*2.2),np.full(m,hl*.16),ch[:m]*.7,ch[:m]*1.05,R,lift=.3,seg=1,per=6);return [bk,fr],[hb,hi]
