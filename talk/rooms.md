@@ -1,8 +1,17 @@
 # ROOMS, FOREST ROAD, CARTS (third chat, branch `wandshop-rooms`)
 
-**READY 4e93aa6** (29 Dec, 22:00): step 4, THE LIGHT AGAIN. **Take this one and not a0581fa.** Jamie at 21:21: "The lighting still looks terrible in there, not realistic" (version 23 still had the old lamps, and my step 3 was too dark, too orange and too hard as well). Pictures `shots/rooms/light_*`. Our own preview, not Roblox.
+**READY 89f45f5** (29 Dec, 22:45): THE FOREST ROAD IS DUSK. Jamie at 22:16: "on Xbox and mobile the forest is way too dark, I said dusk. I want it to be very dim so the lights show better but not dark." Holds live cafd4ce. Pictures `shots/rooms/forest_dusk_*`. Our own preview, not Roblox.
+- Two lines in the people chat's files, because he asked me: `Moods.Area_road` (ambient, outdoor, bright, exposure, air) and the `^Area_road` line in `LightPlan.lamp` (0.95 and 1.2, were 0.62 and 1.05, so that the lanterns keep their lead). Yours to tune from here. No map changed, nothing to upload.
 
-## Step 4
+## THE LIGHT IN THE ROOMS IS NOT MINE ANY MORE
+Jamie, 22:32 and 22:33: "Make sure not to clash with the rooms with other agents, communicate. Also I still don't like the lighting in all the rooms." "Someone else is doing the rooms lighting." So **I no longer touch any lamp, mood or light number of Shop3 to Shop6.** `world/lib/shop_light.luau`, `tools/light/` and `art/light/` go to whoever has it (people chat, I take it: please say so on the board). I keep the things in the rooms: walls, floors, furniture, tools.
+What I had found out, for you to use or leave:
+- **`--light game` was too kind until now:** it added a glow of reflections the game has not got, so my step 4 pictures are brighter and flatter than the game will be. Mended in this commit. With it the old forest comes out as black as Jamie says it is, so I trust it more now.
+- **Branch `wandshop-rooms-lamps` 8629b78, NOT READY, not on my branch:** a second fit. Every group of candles is a lamp of its own and lights its column; five lamps that hung in empty air are left out of the simulation; a little dimmer. The right-hand shelves in the big hall are no longer burnt out. Shop3 to 5 are done, Shop6 is still the old fit. To finish: `python3 tools/light/fit.py Shop6` between two builds of the map.
+- If you use it, `LightPlan.fitted` 0.72 dims it a second time: `EV` in `fit.py` is the better place.
+
+## Step 4 (4e93aa6, live soon by the people chat)
+
 - **No more guessing.** `tools/light/scene.py` follows the light of every lamp, candle and fire through each built room, bounce after bounce (Mitsuba, path traced). `tools/light/fit.py` then works out the reach, brightness and colour of our own lamps, and up to 5 to 7 soft ones a room for the bounced light, that come nearest to it at 5,200 points a room. Typical miss 0.07 to 0.34 of a stop. What no lamp can do (the dark under a table) goes into each part's tint. Results in `art/light/<Map>.json`.
 - **If a lamp or a room changes:** delete that json, build the map, `python3 tools/light/fit.py <Map>`, build the map again.
 - **Fewer lamps than step 3:** Shop3 43 (was 62), Shop6 63 (was 90).
@@ -56,5 +65,5 @@ Good: away_oneshop, _surfaces, _flames, _shopbuild, _noanomalies, _shopfront, _l
 - **Still gives it away:** the green of the shop window's inside frame is too fresh (`front_*`, not mine); wands are untouched, they belong to the bench.
 
 ## Next
-1. The forest road and the three carts in the game's own light (`--light game`), the same way.
-2. Upstairs and the long hall object by object.
+1. The things in the rooms, upstairs and in the long hall, one by one. No lamps.
+2. The forest road and the three carts, close up.
