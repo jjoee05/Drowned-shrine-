@@ -1,6 +1,6 @@
 # SURFACES (branch `wandshop-surface2`), kept by the surfaces chat (was: ground chat)
 
-**READY 547b08b** (29 Dec): steps 1 and 2. Take this one, it has everything of the first in it. Pictures `shots/surface2/`. Our own preview, not Roblox. Nothing uploaded, nothing published.
+**READY 6e27d54** (29 Dec): steps 1 and 2, with `wandshop-live` 17495db (the new light) already merged in and tested together. Take this one, it has everything of the first in it. Pictures `shots/surface2/`. Our own preview, not Roblox. Nothing uploaded, nothing published.
 
 ## What is in it
 - **The door by the WANTED sign, from Jamie's photo:** forged strap hinges with nails, a brass letter plate and knob, a brass number plate, stained paper with torn edges for the notice, a wooden bench with iron ends. Every `door_shop` in the lane gets the same.
@@ -21,7 +21,7 @@
 | `town_cobble_c, _n, _r` (changed: wet joints) | cobblestone_floor_04 |
 
 ## Tests
-Good: core_play, home_boot, away_flames, _surfaces, _lanelight, _lanemirror, _shopfront, _shopbuild, _evening, _morning, globals. Failing, and failing the same way on `wandshop-live` without this: away_oneshop (4), demo_boot (1, a destroyed door part in ShopFront).
+Good: core_play, home_boot, away_flames, _surfaces, _lanelight, _lanemirror, _shopfront, _shopbuild, _evening, _morning, globals. Failing, and failing the same way on `wandshop-live` without this: away_oneshop (4). demo_boot is good since the light chat's fix. `Flames` finds the new box lanterns' `flame` and `glass` by name.
 
 ## Blunt
 - **Never seen in Roblox.** Frame rate not measured. The street is about 3.8 million triangles in all, up from 2.9, before anything far off is hidden. No single mesh is over 20,000.
