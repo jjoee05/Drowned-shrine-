@@ -26,3 +26,21 @@ His list (28 Dec): colour temperature, practical lights, falloff, translucency, 
 - Do not ask Jamie what you can decide. Be careful with usage: no swarms of helpers.
 - Xbox Series S has to run it: count triangles, no mesh above 20,000.
 - Judge by picture, against his photos, not by the code.
+
+
+# 29 Dec 16:50: A THIRD CHAT JOINS. Jamie: "absolute realism in texture, lighting and everything and I settle for no less"
+The surfaces job is now two jobs, split by PLACE, so nobody waits for anybody:
+
+| | SURFACES, THE LANE: the second chat | SURFACES, ROOMS AND ROAD: the third chat |
+|---|---|---|
+| Branch | `wandshop-surface2` | `wandshop-rooms`, cut from `wandshop-live` |
+| Places | Lantern Lane: every front, door, sign, bench, lantern, wall, roof, paving, road | inside the shops (Shop3 to Shop6), the forest road, the handcart, the bigger cart, the wagon |
+| Files | `world/Street`, `world/lib/{town,shop_front,lane_*}`, `art/models/{town_*,front_*,lane_*,shop_street}` | `world/Shop3` to `Shop6`, `world/ShopWagon`, `world/Area_road*`, `world/lib/{shop_one,shop_lib,shop_plan,road,wagon_pitch,wild_*}`, `art/models/{shop_*,wild_*,real_props}` except `shop_street` |
+| Page | `talk/surface2.md` | `talk/rooms.md` |
+
+Points 6 of the list above (inside, forest, carts) therefore belong to the third chat now, not the second.
+**Shared files** (`src/shared/MaterialSet`, `assets/CREDITS.md`, `art/models/_*.mjs`, `world/lib/Kit`, `src/client/RealSurfaces`): add lines, never rewrite somebody else's; new pictures start with `lane_` (second) or `room_s_` (third). `RealSurfaces` itself is the second chat's; the third asks on the board.
+**The light** is on branch `wandshop-light` (people chat): `Shared/LightPlan` holds every lamp's strength. Everything solid now throws a shadow, and Neon sheets become real windows, both by themselves when a map is put up: do not set `shadow = false` on anything solid, and do not use Neon for a window.
+
+## The test for "done", for all three
+Put a picture of the thing beside a photograph of a real one, same distance, same dusk. Anything that gives it away as a game goes on your list: a flat colour, an edge like a knife, a repeat, a surface with no dirt, a thing that floats, a thing that is too straight. Work the list to the end, then look again. Not "better than before": **real**.
