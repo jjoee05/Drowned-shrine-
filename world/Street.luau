@@ -91,6 +91,7 @@ return function(Kit)
 			L.door(kit, b * CF(-5.2, 0, 0), { paint = "#5a3a5e", timber = tm, no = "17", hall = "b", blind = "b" })
 			S.fascia(kit, b * CF(0, 10.15, -0.5), 15.4, "Thimble & Dread — Hems, Hats, Hexes", { back = "#4a2f4e" })
 			S.hang(kit, b * CF(-8, 15.4, -1.7), "Hats", { len = 2.8, back = "#e0c690" })
+			S.wallLantern(kit, b * CF(-4.9, 15.2, -1.75), { b = 0.7, r = 11, scale = 0.7 }) -- so the sign can be read from the dark end too
 		end }, { L.hole(3.2, "hats"), { -5.2, 2.45, 0, 8.55 } })
 	L.house(kit, opp(-2.6), { corb = 2, w = 21.4, gh = 11.5, d = 10, roof = "side", tiles = 1, plaster = "#c9b183", pitch = 52, -- directly opposite our stool: the apothecary
 		floors = { { h = 9, wins = 3, kind = "a", out = 1.9, lit = true, style = "slant", boxes = 0.7 }, { h = 7.5, wins = 4, kind = "c", out = 1.2, wy = 4.3 } }, dormers = { 0 }, chimneys = { { 7.5, 7, 4, 10, true }, { -8, 6, 3, 8 } },
@@ -128,14 +129,13 @@ return function(Kit)
 			for _, x in { -2.8, 3.2 } do box(b * CF(x, 12.2, -0.5), V(0.08, 1.4, 0.08), "Metal", C.iron, NC) end
 			-- cauldron, herbs, jars, hut stall
 			local k = CF(40.6, 0, -38.4)
-			kit:ball(k * CF(0, 1.7, 0), V(3.6, 3, 3.6), "CorrodedMetal", "#3a3a38", { collide = false }) kit:cyl(k * CF(0, 2.95, 0) * A(0, 0, 90), 3.1, 0.4, "Metal", "#2c2b2a", NC) kit:cyl(k * CF(0, 3.05, 0) * A(0, 0, 90), 2.7, 0.35, "Neon", "#4f8a4a", NC)
-			for i = 0, 5 do kit:cyl(k * CF(0, 0.25, 0) * A(0, i * 60 + r(-9, 9), 0) * CF(0.9, 0, 0) * A(0, 0, 8), 0.45, 2, "Wood", "#4a3222", NC) end
-			box(k * CF(0, 0.3, 0), V(1.6, 0.3, 1.6), "Neon", "#d2601e", NC) kit:light(k * CF(0, 3.9, 0.6), { color = "#a8d88a", brightness = 1, range = 14, name = "StreetLight" }) kit:light(k * CF(0, 0.7, 1.6), { color = "#ff8a3a", brightness = 0.8, range = 9, name = "StreetLight" })
-			for i = -5, 5 do local c = CF(33.4 + i * 1.7, 11.9, -36 - (i % 3)) kit:post(c * CF(0, -0.7, 0), 0.05, 1.4, "Fabric", "#b9a072", NC) kit:ball(c * CF(0, -1.7, 0), V(0.6, 1.2, 0.6), "LeafyGrass", pick({ "#6d7a45", "#8a6a3a", "#4f6b4a", "#7a4a52" }), NC) end
+			kit:prop("lane_pot", k) kit:solid(k * CF(0, 1.6, 0), V(3.4, 3.2, 3.4)) -- the pot, its fire and its chain
+			kit:light(k * CF(0, 3.9, 0.6), { color = "#a8d88a", brightness = 1, range = 14, name = "StreetLight" }) kit:light(k * CF(0, 0.7, 1.6), { color = "#ff8a3a", brightness = 0.8, range = 9, name = "StreetLight" })
+			for i = -5, 5 do kit:prop(({ "lane_bunch_a", "lane_bunch_b", "lane_bunch_c" })[(i + 5) % 3 + 1], CF(33.4 + i * 1.7 + r(-0.3, 0.3), 12.1, -36 - (i % 3)) * A(0, r(0, 360), 0), nil, r(0.85, 1.15)) end -- what dries under the ceiling
 			box(CF(27.6, 1.6, -38) * A(0, 14, 0), V(5, 3.2, 1.8), "WoodPlanks", "#5b4632") box(CF(27.6, 3.3, -38) * A(0, 14, 0), V(5.6, 0.3, 2.3), "Wood", "#7a5a3c")
 			for i, n in { "jar_samples", "bottle_a", "jar_samples", "candle_cluster", "bottle_c" } do kit:prop(n, CF(27.6, 3.45, -38) * A(0, 14, 0) * CF(-2.2 + i * 0.8, 0, r(-0.4, 0.4)), { colors = { glass = pick({ "#5f8a55", "#8a7a35", "#6a4a7a" }) } }, 1.3) end
 			kit:light(CF(28, 5, -36.5), { brightness = 0.8, range = 12, name = "StreetLight" })
-			kit:prop("mushroom_cluster", CF(25, 0, -36), nil, 1) kit:prop("real_stool", CF(30.6, 0, -39.4)) kit:prop("real_basket", CF(43.6, 0, -35.8), nil, 1.3) kit:prop("real_sack", CF(43.4, 0, -38), nil, 1.1) kit:prop("map_scroll", CF(28.8, 3.45, -37.4) * A(0, 30, 0)) kit:prop("crow", CF(31, 9, -37.2) * A(0, 170, 0))
+			kit:prop("lane_shrooms", CF(25, 0, -36)) kit:prop("real_stool", CF(30.6, 0, -39.4)) kit:prop("real_basket", CF(43.6, 0, -35.8), nil, 1.3) kit:prop("real_sack", CF(43.4, 0, -38), nil, 1.1) kit:prop("map_scroll", CF(28.8, 3.45, -37.4) * A(0, 30, 0)) kit:prop("crow", CF(31, 9, -37.2) * A(0, 170, 0))
 			kit:prop("lantern_hang", CF(34, 12.2, -35.4)) kit:light(CF(34, 9.8, -34.6), { brightness = 1.3, range = 20, name = "StreetLight" })
 		end })
 	L.house(kit, opp(54.2), { corb = 2, w = 17.4, gh = 11, roof = "gable", tiles = 1, plaster = "#d6bf90",
@@ -159,7 +159,7 @@ return function(Kit)
 		floors = { { h = 8.5, wins = 4, kind = "a", out = 1.4, lit = true }, { h = 7.5, wins = 3, kind = "b", out = 1.1 } }, dormers = { -6, 6 }, chimneys = { { 0, 7, 5, 9, true } },
 		ground = function(b, tm)
 			L.bay(kit, b * CF(6.4, 0, 0), "news", { paint = "#33466e" })
-			L.door(kit, b * CF(-1.6, 0, 0), { paint = "#33466e", timber = tm, hood = "#504e58", hall = "c", blind = "b" })
+			L.door(kit, b * CF(-1.6, 0, 0), { paint = "#33466e", timber = tm, hall = "c", blind = "b" })
 			S.win(kit, b * CF(-8, 5.8, -0.05), "b", { lit = true })
 			S.fascia(kit, b * CF(0, 10.95, -0.5), 21, "The Crookwick Candle — Mostly True Since 1604", { back = "#27395c" })
 			for i = 0, 2 do kit:prop("newspaper_stack", b * CF(-10 + i * 1.8, 0, -1.4) * A(0, r(-20, 20), 0), nil, 1.2) end

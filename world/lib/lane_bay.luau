@@ -34,6 +34,26 @@ function L.house(kit, base, o, holes)
 			break
 		end
 	end
+	-- a door close to the house's corner: its post and the corner post stood in one another. Now they are one, as wide as both
+	local corner, jamb = {}, {}
+	for _, p in kit.model:GetDescendants() do
+		if before[p] or not p:IsA("BasePart") or not p.Parent then continue end
+		local s = p.Size
+		if math.abs(s.X - 0.9) < 0.01 and math.abs(s.Y - gh) < 0.01 and math.abs(s.Z - 0.7) < 0.01 then table.insert(corner, p)
+		elseif math.abs(s.X - 0.7) < 0.01 and math.abs(s.Y - 8.8) < 0.01 and math.abs(s.Z - 0.9) < 0.01 then table.insert(jamb, p) end
+	end
+	for _, j in jamb do
+		for _, q in corner do
+			local x, y = base:PointToObjectSpace(j.CFrame.Position), base:PointToObjectSpace(q.CFrame.Position)
+			if math.abs(x.X - y.X) < 0.8 then
+				local lo, hi = math.max(-W / 2, math.min(x.X - 0.35, y.X - 0.45)), math.min(W / 2, math.max(x.X + 0.35, y.X + 0.45))
+				q.Size = V(hi - lo, gh, 0.95)
+				q.CFrame = base * CF((lo + hi) / 2, gh / 2, -0.17)
+				j:Destroy()
+				break
+			end
+		end
+	end
 	return a, b2, c, d2
 end
 function L.hole(x, name) local q = L.SIZE[name] return { x, q[1] / 2 - 0.4, 1.15, q[2] - 0.1 } end

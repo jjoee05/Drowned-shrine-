@@ -1,0 +1,10 @@
+// THE LANE'S WEIGHT (owner: surfaces chat, 29 Dec). src/server/Meshes.luau has every mesh drawn in full at any distance, so a triangle nobody can see still costs an Xbox its time. Each mesh named here loses the triangles
+// whose going moves the surface by less than `err` studs (0.01 = a third of a centimetre); a fold in the picture, in the shade or in the light counts as a move too, so nothing smears.
+import * as T from 'three';import {MeshoptSimplifier as S} from 'meshoptimizer';await S.ready;
+const RULES=[[/^lane_sign_/,.0025],[/^lane_(bay|hall|door|blind|clock|globe|pot|bunch|shrooms)/,.005],[/^town_wall_/,.02],[/^town_(flags|gutter|road)/,.016],[/^town_(tiles|block|beam|planks|case|lamp|curtain|flowers|ivy|weed|joint|drift)/,.008],[/^town_is_/,.006],[/^surf_foot/,.012],[/^surf_(door|bench|lantern)/,.004],[/^real_(barrel|crate|statue|stall|well|bucket)/,.005]];
+export const errOf=n=>(RULES.find(r=>r[0].test(n))||[])[1];
+export function lean(g,err){const A=g.attributes,n=A.position.count;if(n<300||!A.uv)return 0;const P=A.position.array,N=A.normal.array,U=A.uv.array,C=A.color.array,key=new Map(),ix=new Uint32Array(n),src=[];
+ for(let i=0;i<n;i++){const k=[P[i*3],P[i*3+1],P[i*3+2]].map(v=>Math.round(v*2e3))+'|'+[N[i*3],N[i*3+1],N[i*3+2]].map(v=>Math.round(v*24))+'|'+[U[i*2],U[i*2+1]].map(v=>Math.round(v*2e3))+'|'+Math.round(C[i*3]*40);let j=key.get(k);if(j==null){j=src.length;key.set(k,j);src.push(i)}ix[i]=j}
+ const m=src.length,p=new Float32Array(m*3),a=new Float32Array(m*6);src.forEach((i,j)=>{for(let k=0;k<3;k++){p[j*3+k]=P[i*3+k];a[j*6+k]=N[i*3+k]}a[j*6+3]=U[i*2];a[j*6+4]=U[i*2+1];a[j*6+5]=C[i*3]});
+ const[q]=S.simplifyWithAttributes(ix,p,3,a,6,[.035,.035,.035,.6,.6,.07],null,0,err,['ErrorAbsolute']);if(q.length>n*.97||q.length<36)return 0;
+ for(const[nm,at]of Object.entries(A)){const s=at.itemSize,o=new Float32Array(q.length*s);for(let i=0;i<q.length;i++)for(let k=0;k<s;k++)o[i*s+k]=at.array[src[q[i]]*s+k];g.setAttribute(nm,new T.Float32BufferAttribute(o,s))}return(n-q.length)/3}
