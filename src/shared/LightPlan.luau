@@ -19,7 +19,7 @@ function LightPlan.lamp(m: string, name: string, b: number, r: number, hex: stri
 	hex = string.lower((string.gsub(hex, "#", "")))
 	if name == "HearthFire" or hex == "ff8a3a" then return math.min(b, 1.5) * 0.85, r * 0.8, C.hearth, nil end
 	if string.match(m, "^Area_road") then -- the forest: only the cart's own lanterns
-		return b * 0.62, r * 1.05, C.oil, nil
+		return b * 0.95, r * 1.2, C.oil, nil -- 29 Dec 22:16, Jamie: "very dim so the lights show better but not dark": the wood is lifted to dusk (Moods.Area_road) and the lanterns with it (rooms chat)
 	end
 	if name == "StreetLight" then
 		if b > 3 and r > 30 then return LightPlan.post.main.b, LightPlan.post.main.r, C.post, false end
