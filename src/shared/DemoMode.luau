@@ -1,8 +1,18 @@
 --!strict
 -- THE GRAPHICS DEMO (Jamie, 29 Dec 15:10: "a demo of the graphics, I want to see the starting cart, have a button which instantly upgrades so I can see next ones and I also want to see the town and the
 -- characters I can cycle through"; 15:35: "I want the demo on Roblox"). on = true: the game opens as the demo (server/Demo, client/Demo) and nothing of the real game runs or is saved. false: the game. Owner: people chat.
+-- Both live in the same place now: the server everybody arrives on is the demo; its Play button takes you to a server of your own (a reserved one), and that one runs the game. The server tells its clients which it is.
+local on = true
+if game:GetService("RunService"):IsServer() then
+	on = not (game.PrivateServerId ~= nil and game.PrivateServerId ~= "" and game.PrivateServerOwnerId == 0)
+	workspace:SetAttribute("Mode", if on then "look" else "play")
+else
+	local t = os.clock()
+	while workspace:GetAttribute("Mode") == nil and os.clock() - t < 25 do task.wait() end
+	on = workspace:GetAttribute("Mode") ~= "play"
+end
 return {
-	on = true,
+	on = on,
 	stages = {
 		{ map = "Area_road", name = "The handcart", sub = "Where you start: a forest road and one lantern" },
 		{ map = "Area_road2", name = "The bigger cart", sub = "A roof, a proper counter, more wands" },

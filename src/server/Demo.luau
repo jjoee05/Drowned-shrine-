@@ -146,7 +146,34 @@ local function go(i: number)
 	busy = false
 	say()
 end
-function Demo.press(what: any)
+-- to a server where the real game runs. Whoever presses Play here, on this server, comes to the same one, up to four: that is how friends play together
+local code = nil :: string?
+local sent = 0
+local function play(p: Player)
+	local TS = game:GetService("TeleportService")
+	if code == nil or sent >= 4 then
+		local ok, c = pcall(function() return (TS:ReserveServer(game.PlaceId)) end)
+		if not ok then
+			warn("[Demo] no server to play on: " .. tostring(c))
+			return Net.fire(p, "Demo", { sub = "The game would not open. Try again in a moment" })
+		end
+		code, sent = c, 0
+	end
+	sent += 1
+	Net.fire(p, "Demo", { sub = "Opening your shop. This takes a few seconds" })
+	local ok, e = pcall(function()
+		local o = Instance.new("TeleportOptions")
+		o.ReservedServerAccessCode = code :: string
+		TS:TeleportAsync(game.PlaceId, { p }, o)
+	end)
+	if not ok then
+		sent -= 1
+		warn("[Demo] could not go: " .. tostring(e))
+		Net.fire(p, "Demo", { sub = "The game would not open. Try again in a moment" })
+	end
+end
+function Demo.press(what: any, p: Player?)
+	if what == "play" and p then return play(p) end
 	if busy or type(what) ~= "string" then return end
 	if what == "up" or what == "back" then
 		mode = "shop"
@@ -173,7 +200,11 @@ end
 function Demo.start()
 	Cast.start()
 	Players.home = function() return stand() end
-	Net.on("Demo", function(_, what) Demo.press(what) end)
+	Net.on("Demo", function(p, what) Demo.press(what, p) end)
+	game:GetService("TeleportService").TeleportInitFailed:Connect(function(p, _, why)
+		warn("[Demo] teleport: " .. tostring(why))
+		Net.fire(p, "Demo", { sub = "The game would not open. Try again in a moment" })
+	end)
 	task.spawn(function()
 		State.patch({ phase = "Demo", stage = 1 })
 		Meshes.wait(45)
