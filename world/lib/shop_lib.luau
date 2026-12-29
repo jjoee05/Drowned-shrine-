@@ -75,6 +75,7 @@ function S.win(kit, cf, kind, o)
 end
 -- hero window from real parts (you can look through it). cf = bottom centre of the opening, W x H, n lights, transom height from the bottom
 function S.leaded(kit, cf, W, H, n, o)
+	kit.wins = kit.wins or {} table.insert(kit.wins, { cf = cf, w = W, h = H, group = kit.cur }) -- world/lib/shop_light lets the evening in here
 	o = o or {}
 	local f, dk = o.frame or C.walnut, o.lead or "#2b2725"
 	kit:box(cf * CF(0, -0.14, -0.1), V(W + 0.9, 0.34, 1.7), "Wood", f)

@@ -203,7 +203,7 @@ function One.build(kit, step)
 	-- ══ 2 THE BACK WORKSHOP ════════════════════════════════════════════════════════════════════════════════════
 	add(2, function()
 		for x = 0, 5 do for z = 0, 3 do kit:prop(({ "room_flags_a", "room_flags_b", "room_flags_c" })[(x * 2 + z) % 3 + 1], CF(-12.085 + x * 4.83, 0.02, 26.7 + z * 5.4) * A(0, (x + z) % 2 * 180, 0)) end end
-		b(-14.5, 14.5, -0.5, -0.06, 24, 45.6, "Slate", "#4a443c")
+		b(-14.95, 14.95, -0.5, -0.06, 23.8, 46.3, "Slate", "#4a443c")
 		wz(-14.75, 24.8, 46, 0, 10.5, 0.5, {}, "Brick", "#7a5a4a")
 		wz(14.75, 24.8, 46, 0, 10.5, 0.5, { { 36, 41, 0, 8.6 } }, "Brick", "#7a5a4a")
 		wx(46, -15, 15, 0, 10.5, 0.8, { { -2.6, 1.4, 0, 7.6 }, { 2.8, 7.4, 3.6, 8.8 } }, "Brick", "#7a5a4a")
@@ -216,20 +216,20 @@ function One.build(kit, step)
 		for i = 0, 5 do local x = -13.8 + i * 5.52 beam({ x, 10.5, 25 }, { x, 16.1, 35.4 }, 0.5, 0.7) beam({ x, 16.1, 35.4 }, { x, 10.5, 45.8 }, 0.5, 0.7) beam({ x, 10.4, 25 }, { x, 10.4, 45.8 }, 0.6, 0.8) end
 		for _, x in { -14.7, 14.7 } do kit:wedge(CF(x, 13.2, 30.1), V(0.5, 5.6, 10.6), "Brick", "#7a5a4a") kit:wedge(CF(x, 13.2, 40.7) * A(0, 180, 0), V(0.5, 5.6, 10.6), "Brick", "#7a5a4a") end
 		-- the fire stands at the end of the line from the street door
-		prop("forge_plain", -8, 0, 43.6, 0, 1.3, { 6, 9, 3.6 })
+		prop("room_forge", -8, 0, 43.9, 0, 1, { 7.2, 9, 3.4 })
 		b(-9.6, -6.4, 9.6, 19, 43.8, 45.6, "Brick", "#6d4537")
-		kit:light(CF(-8, 3, 41), { color = "#ff8a3a", brightness = 2.2, range = 22, shadow = true })
+		kit:light(CF(-8, 2.7, 41.5), { color = "#ff8a3a", brightness = 2, range = 22, shadow = true }) kit:light(CF(-8, 2.7, 43), { color = "#ff7a30", brightness = 1.6, range = 2.6, name = "Coals" })
 		for _, n in { "bench_plain_bench", "bench_plain_lathe", "bench_plain_rack", "bench_plain_lamp" } do kit:prop(n, CF(-12.4, 0, 32) * A(0, -90, 0)) end
+		kit:prop("room_benchtop", CF(-12.4, 0, 32) * A(0, -90, 0)) kit:prop("room_shavings", CF(-10.5, 0.03, 32.2) * A(0, 84, 0)) kit:prop("room_shavings_s", CF(0.4, 0.03, 36.4) * A(0, 30, 0)) kit:prop("room_shavings_s", CF(5.2, 0.03, 29.4) * A(0, 170, 0))
 		kit:solid(CF(-12.6, 2, 32), V(3.4, 4, 9.6))
 		prop("room_table", 2.4, 0, 33.6, 0, 1.4, { 5, 4, 5 })
 		kit:prop("jar_samples", CF(1.2, 4.2, 34.2)) kit:prop("wandbox_open", CF(3.4, 4.2, 32.8) * A(0, 30, 0), { colors = { box = "#7a4a44" } }) kit:prop("room_candles", CF(2.4, 4.2, 33.6)) kit:prop("room_plane", CF(0.6, 4.2, 32.9) * A(0, 35, 0)) kit:prop("room_saw", CF(1.7, 4.2, 32.2) * A(0, 100, 0)) kit:prop("room_hammer", CF(4.3, 4.2, 33.9) * A(0, -50, 0)) kit:prop("room_vice", CF(0.3, 4.2, 34) * A(0, 60, 0)) kit:prop("room_potions", CF(3, 4.2, 34.8) * A(0, -8, 0), nil, 0.95)
-		for i = 0, 2 do kit:cyl(CF(11.2, 4.6, 45.4 - i * 0.05) * A(0, 90, 0), 4.6 - i * 1.5, 0.12, "Wood", i % 2 == 0 and "#8a2f2c" or "#e6d6ae", NC) end
+		kit:prop("room_target", CF(11.2, 4.6, 45.36))
 		b(8.4, 14, 0, 8.4, 45.4, 45.6, "WoodPlanks", "#4a3a2c")
 		rail(8, 32, 8, 43.6, 0)
-		for i = 0, 11 do kit:cyl(CF(1 + (i % 4) * 1.5, 0.8 + math.floor(i / 4) * 1.5, 26.5) * A(0, 90, 0), r(0.5, 0.66), r(2.9, 3.4), "Wood", pick({ "#d8c8b4", "#b8a894", "#c9b8a2" }), { collide = false, shadow = false, skin = "oak" }) end
-		for _, x in { 0, 3.3, 6.6 } do b(x - 0.2, x + 0.2, 0, 6, 25, 28, "Wood", C.walnut, NC) end
+		kit:prop("room_billets", CF(3.4, 0, 26.6))
 		kit:solid(CF(3.3, 3, 26.5), V(7, 6, 3.4))
-		prop("barrel", 6.6, 0, 41.8, 0, 0.95, { 2, 3, 2 }) prop("sack", 5.4, 0, 44.4) prop("barrel_wands", -13, 0, 26.6, 0, 1, { 2, 3, 2 })
+		prop("real_barrel", 6.6, 0, 41.8, 0, 0.95, { 2, 3, 2 }) prop("real_sack", 5.4, 0, 44.4) prop("barrel_wands", -13, 0, 26.6, 0, 1, { 2, 3, 2 })
 		lamp(-9.8, 10, 31.6, 1.2, 20) lamp(2.4, 10, 33.6, 1.3, 20, true) lamp(11, 10, 30.4, 1, 18) lamp(-3.4, 10, 40, 0.9, 16)
 	end)
 	untilStep(3, 2, function() b(14.6, 14.9, 0, 8.6, 36, 41, "WoodPlanks", "#5d4a34") end)
@@ -240,7 +240,7 @@ function One.build(kit, step)
 	local eave = step >= 6 and 43.5 or 15
 	local WALL = "#4a382b"
 	add(3, function()
-		boards(G0, G1, 0, Z0, Z1, DARKS)
+		boards(G0, G1, 0, Z0, Z1, DARKS) b(14.9, 44.4, -0.62, -0.32, 2.8, 46.4, "Slate", "#1c1712", { shadow = false }) -- no daylight under the walls
 		b(14.4, 15.4, -0.5, 0.02, 9.3, 14.9, "Limestone", "#7d766a") b(14.4, 15.4, -0.5, 0.02, 36, 41, "Limestone", "#7d766a") -- thresholds
 		-- panelling over the flank of the front, which comes a hand's breadth into this room
 		b(15.4, 16.1, 0, 13.4, 3.4, 9, "WoodPlanks", WALL) b(15.4, 16.1, 10.1, 13.4, 9, 12.4, "WoodPlanks", WALL)
@@ -286,10 +286,11 @@ function One.build(kit, step)
 		-- the landing where the way up and the way down meet
 		b(st.x - 1.6, st.x + 2.4, -0.4, 0, wellZ[1], wellZ[1] + 1.5, "WoodPlanks", "#5d3d28")
 		rail(wellX[1], wellZ[1] + 0.2, wellX[1], wellZ[2], 0) rail(wellX[1], wellZ[1], st.x - 1.9, wellZ[1], 0)
-		b(-14.5, 14.5, LOW - 0.6, LOW, 6.8, 24.4, "Cobblestone", "#5a554d")
-		b(-15, 15, LOW, -0.6, 24.2, 24.8, "Limestone", ST[1]) b(-15, 0.8, LOW, -0.6, 6.4, 7, "Limestone", ST[2]) b(-15, -14.4, LOW, -0.6, 6.4, 24.6, "Limestone", ST[3]) b(14.4, 15, LOW, -0.6, 11.6, 24.6, "Limestone", ST[2]) b(0.6, 15, LOW, -0.6, 11.4, 12, "Limestone", ST[1])
-		wz(0.2, 6.6, 24.4, LOW, -0.6, 1.3, { { 14.6, 20.6, 0, 7.6 } }, "Limestone", "#8a8377")
-		for _, z in { 14.4, 20.8 } do b(-0.7, 1.1, LOW, LOW + 8, z - 0.4, z + 0.4, "CorrodedMetal", "#5a4a3a") end b(-0.7, 1.1, LOW + 7.6, LOW + 8.4, 14, 21.2, "CorrodedMetal", "#5a4a3a")
+		b(-14.5, 14.5, LOW - 0.6, LOW - 0.06, 6.4, 24.8, "Slate", "#4a443c") for x = 0, 5 do for z = 0, 3 do kit:prop(({ "room_flags_b", "room_flags_c", "room_flags_a" })[(x * 2 + z) % 3 + 1], CF(-12.085 + x * 4.83, LOW + 0.02, 8.7 + z * 5.4) * A(0, (x + z) % 2 * 180, 0)) end end
+		b(0.5, 15, LOW, -0.6, 24.2, 24.8, "Limestone", ST[1]) kit:solid(CF(-7.2, LOW + 6, 24.5), V(15.4, 12, 0.6)) kit:solid(CF(-7.2, LOW + 6, 6.7), V(15.4, 12, 0.6)) kit:solid(CF(-14.7, LOW + 6, 15.6), V(0.6, 12, 18)) b(14.4, 15, LOW, -0.6, 11.6, 24.6, "Limestone", ST[2]) b(0.6, 15, LOW, -0.6, 11.4, 12, "Limestone", ST[1])
+		wz(0.42, 6.6, 24.4, LOW, -0.6, 0.86, { { 14.6, 20.6, 0, 7.6 } }, "Limestone", "#8a8377")
+		-- the room itself: blocks that stand out of the walls, a barrel of narrow stones on three ribs, dressed stone round the way in
+		kit:prop("room_vault_wall", CF(-7.42, LOW, 24.18)) kit:prop("room_vault_wall2", CF(-7.42, LOW, 7.02) * A(0, 180, 0)) kit:prop("room_vault_end", CF(-14.38, LOW, 15.6) * A(0, -90, 0)) kit:prop("room_vault_end2", CF(-0.47, LOW, 15.6) * A(0, 90, 0)) kit:prop("room_vault_roof", CF(-7.42, LOW, 15.6)) kit:prop("room_vault_door", CF(0.1, LOW, 17.6) * A(0, 90, 0))
 		-- S9: the tall clock, with hands and a pendulum of its own, by the arch: the door and the counter both see it
 		odd("Clock", "S9", function() kit:prop("room_clock", CF(-4.1, 0, 23.1), nil, 1) end)
 		for _, h in { { "ClockHour", 0.42, 0.09, 62 }, { "ClockMinute", 0.62, 0.06, -80 } } do odd(h[1], "S9", function() kit:box(CLOCK * A(0, 0, h[4]) * CF(0, h[2] / 2, 0), V(h[3], h[2], 0.03), "Metal", "#1a1512", NC) end, CLOCK) end
@@ -306,12 +307,11 @@ function One.build(kit, step)
 		for i = 0, 6 do
 			local t = math.rad(-108 + i * 36)
 			local x, z = -7.6 - math.cos(t) * 4.9, 15.6 + math.sin(t) * 5.6
-			kit:post(CF(x, LOW + 1.35, z), r(1.42, 1.56), 3.3, "Limestone", "#a59d90") kit:post(CF(x, LOW + 3.06, z), 1.62, 0.18, "Metal", C.brass, NC)
+			kit:prop("room_plinth", CF(x, LOW + 0.02, z) * A(0, i * 90 + (i % 3) * 4 - 4, 0), nil, 0.98 + (i * 37 % 5) * 0.008) kit:solid(CF(x, LOW + 1.55, z), V(1.6, 3.1, 1.6))
 			kit:marker("Plinth" .. (i + 1), CF(x, LOW + 3.2, z))
 		end
-		bay(-14, LOW, 15.6, -90, "shop_bay_slim") prop("room_hoard", -3, LOW, 10, 0, 0.72) prop("crate", 3.2, LOW, 13.6, 10, 1, { 2, 2, 2 }) prop("barrel", 5.8, LOW, 13.4, 0, 1, { 2, 3, 2 }) kit:prop("inner_rug", CF(-7.6, LOW + 0.02, 15.6) * A(0, 90, 0), nil, 0.62)
-		for x = -13, -2, 3.6 do for _, s in { -1, 1 } do beam({ x, LOW + 7, 15.6 + s * 8.4 }, { x, -1, 15.6 }, 0.8, 0.7, "#7d766a") end end
-		lamp(-7.6, -2.2, 15.6, 1.4, 22, true) lamp(5, -2.4, 18.4, 1.1, 20) kit:light(CF(st.x, -4, st.z - 3), { brightness = 0.8, range = 12, color = "#ffb870" })
+		bay(-14, LOW, 15.6, -90, "shop_bay_slim") prop("room_hoard", -3, LOW, 10, 0, 0.72) prop("real_crate", 3.2, LOW, 13.6, 10, 1, { 2, 2, 2 }) prop("real_barrel", 5.8, LOW, 13.4, 0, 1, { 2, 3, 2 }) kit:prop("inner_rug", CF(-7.6, LOW + 0.02, 15.6) * A(0, 90, 0), nil, 0.62)
+		lamp(-7.6, -1.35, 15.6, 1.4, 22, true) lamp(5, -2.4, 18.4, 1.1, 20) kit:light(CF(st.x, -4, st.z - 3), { brightness = 0.8, range = 12, color = "#ffb870" })
 		b(0.8, wellX[1], -1, -0.52, 12, 24.2, "WoodPlanks", "#4a3323", { shadow = false })
 	end)
 
@@ -434,11 +434,12 @@ function One.build(kit, step)
 		local still = pcall(function() assert(w[1].Parent and w[1].CanCollide) end)
 		if not still and w[4].Parent and not sol[string.format("%.1f,%.1f,%.1f", q.X, q.Y, q.Z)] then local old = kit.cur kit.cur = w[4] kit:solid(w[2], w[3]) kit.cur = old end
 	end
-	for _, p in kit.model:GetDescendants() do if p:IsA("BasePart") and p.Material.Name == "Limestone" and p.CFrame.Position.Y < -0.7 and math.max(p.Size.X, p.Size.Y, p.Size.Z) > 5 then p:SetAttribute("Skin", "rubble") p.Color = require("@lune/roblox").Color3.fromHex("#b4ab9c") end end -- the vault is built of dressed stone, not of one rock
+	for _, p in kit.model:GetDescendants() do if p:IsA("BasePart") and p.Material.Name == "Limestone" and p.CFrame.Position.Y < -0.7 and not string.find(p:GetAttribute("Mesh") or "", "^room_") and math.max(p.Size.X, p.Size.Y, p.Size.Z) > 5 then p:SetAttribute("Skin", "rubble") p.Color = require("@lune/roblox").Color3.fromHex("#b4ab9c") end end -- the vault is built of dressed stone, not of one rock
 	for _, p in kit.model:GetDescendants() do -- the gables and loose boxes of plaster behind the shop front take the rooms' own limewash
 		local k = p:IsA("BasePart") and p:GetAttribute("Skin")
 		if (k == "ochre" or k == "lime" or k == "worn") and p.CFrame.Position.Z > -1.6 and p.Material.Name == "Plaster" then p:SetAttribute("Skin", "room_plaster") p.Color = require("@lune/roblox").Color3.fromHex("#e4d9c8") end
 	end
+	require("./shop_light").apply(kit, One, step) -- first light, second light, and the evening at the windows
 	S.finish(kit) -- what is still a bare part gets its photograph, and round things their worn meshes
 	return kit.model
 end

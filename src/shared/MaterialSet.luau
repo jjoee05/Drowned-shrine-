@@ -29,6 +29,7 @@ M.skins = {
 	-- the rooms and what stands in them (tools/scans/roomsheets.py, art/models/shop_*.mjs; third chat, talk/rooms.md). kit_*: four scanned objects a sheet. paper: wand boxes, books, page edges, wax
 	room_kit_a = { set = "room_s_kit_a", studs = 8, fine = 1024 }, room_kit_b = { set = "room_s_kit_b", studs = 8, fine = 1024 }, room_kit_c = { set = "room_s_kit_c", studs = 8, fine = 1024 }, room_kit_e = { set = "room_s_kit_e", studs = 8, fine = 512 },
 	room_plaster = { set = "room_s_plaster", studs = 7, fine = 512 }, room_walnut = { set = "room_s_walnut", studs = 3.4, fine = 512 }, room_mirror = { set = "room_s_mirror", studs = 8, fine = 1024 }, room_chair = { set = "room_s_chair", studs = 8, fine = 1024 }, room_paper = { set = "room_s_paper", studs = 8, fine = 1024 }, room_rug = { set = "room_s_rug", studs = 8, fine = 1024 }, room_floor = { set = "room_s_floor", studs = 7, fine = 1024 }, room_oak = { set = "room_s_oak", studs = 4, fine = 512 },
+	room_work = { set = "room_s_work", studs = 8, fine = 1024 }, room_vault = { set = "room_s_vault", studs = 9, fine = 1024 },
 	room_hide = { set = "room_s_hide", studs = 2.4, fine = 512 }, room_velvet = { set = "room_s_velvet", studs = 3, fine = 512 }, room_brass = { set = "room_s_brass", studs = 3, fine = 512 },
 } :: { [string]: { set: string, studs: number, fine: number } }
 function M.name(material: string): string return "CW_" .. material end

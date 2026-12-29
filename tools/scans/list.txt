@@ -116,3 +116,5 @@ textures-concrete-2 painted_plaster_wall 1k
 textures-concrete-2 grey_plaster_02 1k
 textures-concrete clay_plaster 1k
 textures-concrete beige_wall_001 1k
+textures-ground-and-terrain aerial_wood_snips 1k
+textures-stone-2 medieval_blocks_05 1k

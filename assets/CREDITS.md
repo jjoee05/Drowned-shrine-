@@ -61,3 +61,5 @@ Clothes, beard, moustache, hair, brows, eyes: MakeHuman community (Rehman Polans
 assets/textures/surf_bits_* (sixteen small materials on one sheet) | https://polyhaven.com/a/metal_plate_02, rusty_metal_04, green_metal_rust, leather_white, poly_wool_herringbone, velour_velvet, thatch_roof_angled, rough_plaster_broken, and plain patches of the pictures of brass_goblets, brass_pan_01, ceramic_vase_04 (copies: github.com/zuujis-cc0) | CC0, evened and graded
 assets/textures/cloth_tweed_*, cloth_felt_*, cloth_linen_* | https://polyhaven.com/a/poly_wool_herringbone, caban, rough_linen (copies: github.com/zuujis-cc0) | CC0, colour taken out, soft creases of our own added (people/clothsheets.py)
 assets/textures/cloth_knit_* | our own, drawn stitch by stitch in people/clothsheets.py | no words, no marks
+
+- `room_s_work` (sawn ends and target: drawn here; boards and dust from Poly Haven weathered_planks, aerial_wood_snips), `room_s_vault` and `art/scans/room_vault.json` (Poly Haven medieval_blocks_05): CC0
