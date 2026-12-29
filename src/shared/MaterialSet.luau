@@ -25,7 +25,7 @@ M.skins = {
 	birch = { set = "wild_birch", studs = 8, fine = 512 }, sprays = { set = "wild_sprays", studs = 8, fine = 1024 }, pinetrunk = { set = "wild_pinetrunk", studs = 8, fine = 512 },
 	-- the town (tools/scans/townsheets.py)
 	cobble = { set = "town_cobble", studs = 6.25, fine = 512 }, ochre = { set = "town_ochre", studs = 7.5, fine = 512 }, lime = { set = "town_lime", studs = 8.5, fine = 512 }, worn = { set = "town_worn", studs = 8, fine = 512 },
-	brick = { set = "town_brick", studs = 6, fine = 512 }, slab = { set = "town_slab", studs = 7.2, fine = 512 }, roof = { set = "town_roof", studs = 7, fine = 512 }, rubble = { set = "town_stone", studs = 7.5, fine = 512 }, paint = { set = "town_paint", studs = 5, fine = 512 }, lamp = { set = "town_lamp", studs = 8, fine = 512 },
+	brick = { set = "town_brick", studs = 6, fine = 512 }, slab = { set = "town_slab", studs = 7.2, fine = 512 }, roof = { set = "town_roof", studs = 7, fine = 512 }, rubble = { set = "town_stone", studs = 7.5, fine = 512 }, paint = { set = "town_paint", studs = 5, fine = 512 }, bits = { set = "surf_bits", studs = 7.2, fine = 1024 }, lamp = { set = "town_lamp", studs = 8, fine = 512 },
 } :: { [string]: { set: string, studs: number, fine: number } }
 function M.name(material: string): string return "CW_" .. material end
 -- every server and client: our variants become the base materials. If the engine will not have that, each part is given its variant by name instead. Returns how many took

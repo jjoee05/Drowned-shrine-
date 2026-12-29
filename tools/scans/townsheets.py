@@ -26,7 +26,12 @@ def labels(n,c): # which stone each point belongs to, 0 = joint: stones are brig
         if a and b and f_(int(a))!=f_(int(b)): par[f_(int(b))]=f_(int(a))
     u=np.vectorize(f_)(c);ids={v:i%250+1 for i,v in enumerate(sorted(set(u.ravel())-{0}))};o=np.vectorize(lambda v:ids.get(v,0))(u).astype(np.uint8);o.tofile(SC+f'label_town_{n}.bin');print(n,len(ids),'stones, joints',round((o==0).mean(),2))
 # the lane: mossy setts, wet after rain: darker, and smooth where water lies between them
-c,n,r,ao=maps('cobblestone_floor_04');d=height('cobble','cobblestone_floor_04',.85);labels('cobble',c);D=cv2.resize(d,(1024,1024),interpolation=cv2.INTER_CUBIC);out('cobble',grade(even(c,.5),mul=.72,sat=.72,tint='#f2f1ee',gamma=1.12),n,np.clip(r*(.62+.34*D),.3,.92))
+c,n,r,ao=maps('cobblestone_floor_04');d=height('cobble','cobblestone_floor_04',.85);labels('cobble',c);D=cv2.resize(d,(1024,1024),interpolation=cv2.INTER_CUBIC);
+def lake(seed,cells=5): # soft noise that wraps: where the rain has stood longest
+    g=np.random.default_rng(seed).random((cells,cells)).astype(np.float32);return cv2.resize(np.tile(g,(3,3)),(3072,3072),interpolation=cv2.INTER_CUBIC)[1024:2048,1024:2048]
+W=np.clip((.445+.30*(lake(4)-.5)+.12*(lake(9,17)-.5)-D)/.16,0,1);W=cv2.GaussianBlur(W,(0,0),1.5)[...,None] # 1 = under water: black, flat and shining. The crowns of the stones are only damp
+flatn=np.float32([1,.5,.5]);n=n*(1-W*.88)+flatn*W*.88;c=grade(even(c,.5),mul=.72,sat=.72,tint='#f2f1ee',gamma=1.12)*(1-W*.55);damp=np.clip((lake(21,3)-.45)*2.2,0,1)
+out('cobble',c,n,np.clip(r*(.72+.26*D)-.22*damp,.34,.92)*(1-W[...,0])+.07*W[...,0])
 for nm,src,g in(('lime','white_rough_plaster',dict(mul=.92,sat=.8,tint='#fff2dc',gamma=1.1)),('ochre','rough_plaster_broken',dict(mul=1.22,sat=.55,tint='#fff8f0')),('worn','damaged_plaster',dict(mul=1.12,sat=.7,tint='#fff6ea'))): c,n,r,ao=maps(src);height(nm,src);out(nm,grade(even(c,.35),**g),n,r)
 c,n,r,ao=maps('mixed_brick_wall');d=height('brick','mixed_brick_wall',.7);g=c.max(2);w=np.clip((cv2.GaussianBlur(g,(0,0),2)-.55)/.12,0,1)[...,None];c=c*(1-w*.55);out('brick',grade(even(c,.4),mul=.9,sat=.8),n,r)
 c,n,r,ao=maps('castle_brick_01');d=height('stone','castle_brick_01',.7);out('stone',grade(even(c,.4),mul=.8,sat=.42,tint='#f6f3ee'),n,r)
