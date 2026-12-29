@@ -19,6 +19,8 @@ local Lighting = game:GetService("Lighting")
 local UserInputService = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
 local V3, CF = Vector3.new, CFrame.new
+local Plan = require(RS:WaitForChild("Shared"):WaitForChild("LightPlan"))
+local roomK = 1 -- how much a lamp inside the town shop matters just now: all of it to somebody in there, next to nothing to the street
 local Flames = { count = 0 }
 local SKIP = { Inspect = true, Forge = true, Bench = true, CoreBench = true, ActorVisuals = true, LaneLight = true, LaneMirror = true, Flames = true, Contact = true } -- the close-up stages are lit by hand, four times life size
 local TAKE = 2.5 -- studs: a lamp this near a flame is that flame's lamp
@@ -176,12 +178,13 @@ local function addFlame(set, part, lights)
 		e.range, e.col = best.l.Range, best.l.Color
 	else
 		e.range, e.col = math.clamp(5.5 + h * 9, 6.5, 13), color(kelvin)
-		e.own = lamp(at + V3(0, h * 0.5, 0), "FlameLamp", e.col, 0.85, e.range)
-		e.ownBright = 0.85
+		e.own = lamp(at + V3(0, h * 0.5, 0), "FlameLamp", e.col, Plan.flame.own, e.range)
+		e.ownBright = Plan.flame.own
 	end
 	-- the steep near part of the falloff: a small strong lamp at the wick
 	e.core = lamp(at + V3(0, h * 0.2, 0), "FlameCore", color(kelvin - 150), 1, math.clamp(e.range * 0.3, 2.4, 4.5))
-	e.coreBright = if glass then 1.1 else 1.9
+	e.coreBright = if best and best.l:GetAttribute("Post") then Plan.post.core.b elseif glass then Plan.flame.glass else Plan.flame.core
+	e.room = string.match(set.name, "^Shop") ~= nil and Plan.indoors(at)
 	e.inside = indoors(at, { prop, folder })
 	-- lantern glass lit from within
 	if glass and glass:IsA("BasePart") then
@@ -288,6 +291,8 @@ local function level()
 	local ok, sun = pcall(function() return Lighting:GetSunDirection() end)
 	sunDir = if ok and typeof(sun) == "Vector3" then sun else V3(0, 1, 0)
 	dark = Flames.dark(sunDir.Y)
+	local eye = workspace.CurrentCamera
+	roomK = if eye and Plan.indoors(eye.CFrame.Position) then 1 else Plan.outside
 	local up = math.clamp((sunDir.Y - 0.06) / 0.3, 0, 1)
 	local key = Lighting.ColorShift_Top
 	for _, set in maps do
@@ -303,7 +308,7 @@ local function level()
 		end
 	end
 	for _, e in all do
-		e.k = if e.inside then 1 else 0.42 + 0.58 * dark
+		e.k = if e.room and not (e.light and e.light.Shadows) then roomK elseif e.inside then 1 else 0.42 + 0.58 * dark
 		if not e.on and e.light and e.light.Parent then e.light.Brightness = e.bright * e.k end
 		if e.glow and e.glow.Parent then e.glow.Transparency = if e.inside then 0.8 else 0.93 - 0.14 * dark end
 	end
@@ -355,7 +360,7 @@ local function step(dt)
 		end
 		if e.halo then
 			local near = math.clamp((e.d or 99) / 3.5, 0, 1) -- never a fog in the face
-			show(e.halo, if e.far then 0 else (if e.inside then 0.16 else 0.05 + 0.2 * dark) * near)
+			show(e.halo, if e.far then 0 else (if e.inside then 0.16 else 0.05 + 0.3 * dark) * near)
 		end
 		if e.air then -- the two nearest only: every sheet is a draw call
 			local d = e.d or 99

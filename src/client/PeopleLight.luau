@@ -172,7 +172,7 @@ local function step(dt)
 		if l then
 			e.k += (1 - e.k) * math.min(1, dt * 5)
 			l.Enabled = e.on == true and i <= (if small then 3 else 8) and e.d < 120
-			l.Brightness = (if e.lamp then 1.25 else 1.7) * e.k * flicker(t, e.seed)
+			l.Brightness = (if e.lamp then 0.8 else 0.95) * e.k * flicker(t, e.seed)
 		end
 	end
 end

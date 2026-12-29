@@ -48,4 +48,17 @@ for _, b in { "up", "up", "up", "up", "next" } do
 	print("pressed", b, mods.State.data.demo.name, string.format("%.1f s", os.clock() - t), table.concat(l, " "))
 end
 for _, n in { "Street", "Shop3" } do local m = workspace:FindFirstChild(n) if m then print(n, bare(m)) end end
+for _, n in { "Street", "Shop3" } do
+	local m = workspace:FindFirstChild(n)
+	if m then
+		local panes, flat, lamps, sum = 0, 0, 0, 0
+		for _, d in m:GetDescendants() do
+			if d:IsA("BasePart") then
+				if d:GetAttribute("Window") then panes += 1 end
+				if not d.CastShadow and d.Transparency < 0.3 and d.Material ~= Enum.Material.Glass and d.Material ~= Enum.Material.Neon then flat += 1 end
+			elseif d:IsA("Light") then lamps += 1 sum += d.Brightness end
+		end
+		print(n, "windows", panes, "solid without a shadow", flat, "lamps", lamps, string.format("%.1f", sum))
+	end
+end
 print("faults", faults)
