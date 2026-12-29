@@ -5,6 +5,7 @@
 local RS = game:GetService("ReplicatedStorage")
 local Shared = RS:WaitForChild("Shared")
 local Rig = require(Shared.Rig)
+local Cloth = require(script.Parent.PeopleCloth)
 local SkinRig = setmetatable({}, { __index = Rig })
 SkinRig.__index = SkinRig
 local CF, PI = CFrame.new, math.pi
@@ -88,19 +89,20 @@ function SkinRig.new(person, look, parent, meshes)
 	self.model.Parent = parent
 	return self
 end
--- Every piece brings its colours painted on its own corners (people/plain.py: no pictures leave the workshop); its name says what it is made of: suit_Fabric, head2_SmoothPlastic, hair_Hair
+-- Every piece brings its colours painted on its own corners (people/plain.py: no pictures leave the workshop); its name says what it is made of: suit_Tweed, head2_Skin, hair_Hair. The weave itself is laid over by client/PeopleCloth
 function SkinRig:tint()
 	for name, part in self.skin do
 		local kind = string.match(name, "_(%a+)$") or "SmoothPlastic"
-		local ok, m = pcall(function() return (Enum.Material :: any)[if kind == "Hair" then "SmoothPlastic" else kind] end)
-		part.Material = if ok then m else Enum.Material.SmoothPlastic
+		local ok, m = pcall(function() return (Enum.Material :: any)[Cloth.base[kind] or kind] end)
+		part.Material = if ok then m else Enum.Material.SmoothPlastic -- Skin, Hair and Eyes
+		if self.scale == 1 then Cloth.dress(part, kind) end
 		part.Color = Color3.new(1, 1, 1)
-		part.Reflectance = 0
-		if kind == "Hair" or string.find(name, "^cloak") or string.find(name, "^apron") or string.find(name, "^shawl") or string.find(name, "^skirt") then pcall(function() part.DoubleSided = true end) end -- cloth and hair have two sides
+		part.Reflectance = if kind == "Eyes" then 0.06 else 0 -- wet
+		if kind == "Hair" or string.find(name, "^cloak") or string.find(name, "^apron") or string.find(name, "^shawl") or string.find(name, "^skirt") or string.find(name, "^hat") or string.find(name, "^lining") or string.find(name, "^bib") then pcall(function() part.DoubleSided = true end) end -- cloth and hair have two sides
 	end
 	self:shadow(true)
 end
-local FLAT = { brow = true, clasp = true, band = true, eyes = true }
+local FLAT = { brow = true, clasp = true, band = true, eyes = true, fringe = true, tie = true, tash = true }
 function SkinRig:shadow(on) for n, p in self.skin do p.CastShadow = on and not FLAT[string.match(n, "^%a+")] end end
 function SkinRig:apply(root)
 	Rig.apply(self, root)

@@ -4,7 +4,7 @@ so that one page of cloth serves everybody who wears it. Nothing here leaves the
 import sys,os,re,json,gzip,zlib,glob
 sys.path.insert(0,'people');os.environ.setdefault('BAKE','/tmp/wz/bake.so')
 from make import *
-import cloth as C
+import cloth as C,extras as EX
 ITEMS='/tmp/mh/vrm-avatar-maker/web/assets/items/';OUT='/tmp/crowd';os.makedirs(OUT,exist_ok=True)
 EXTRA=['CloakFL','CloakFR','CloakBL','CloakBR','SkirtB','SkirtFL','SkirtFR','Beard1','Beard2','HairB','Hat'];N=1024
 read=lambda p:cv2.imread(p,-1)
@@ -75,7 +75,7 @@ W_={'robe':('donitz_monk_robe','donitz_monk_robe.jpg','wild_canvas',7,.8),'suit'
  'tunic':('rehmanpolanski_viking_tunic','rehmanpolanski_viking_tunic.jpg','wild_canvas',8,0),'breeches':('rehmanpolanski_viking_pants','rehmanpolanski_viking_pants.jpg','cloth',9,.8),
  'skirt':('toigo_long_full_skirt',None,'cloth',7,0),'bodice':('mh:top/bth_shirtwhite',None,'wild_canvas',10,0),'costume':('female_elegantsuit01','female_elegantsuit01.jpg','cloth',9,1),
  'boots':('toigo_ankle_boots_male','toigo_ankle_boots_male.jpg','leather',4,1),'ladyboots':('toigo_ankle_boots_female','toigo_ankle_boots_female.jpg','leather',4,1),'vboots':('rehmanpolanski_viking_boots','rehmanpolanski_viking_boots.jpg','leather',4,1)}
-PAGES={}
+PAGES={'flat':dict(color=np.full((64,64,3),158,np.float32),normal=np.full((64,64,3),(255,127.5,127.5),np.float32),rough=np.full((64,64),235,np.float32))}
 def weave(n,kind,rep,S=N):
     p=glob.glob(f'assets/textures/{n}_{kind}.*');im=cv2.imread(p[0],0 if kind=='r' else 1) if p else None
     if im is None: return np.full((S,S) if kind=='r' else (S,S,3),205 if kind!='n' else 127.5,np.float32)+(np.float32([127.5,0,0]) if kind=='n' else 0)
@@ -192,6 +192,7 @@ def person(s):
         hr=strand(HAIR[s['hair'][0]],'hair',HC)
         if hat and hat[0] not in('hood',): # what is under the hat stays under the hat
             c=mid(hr);u=hr['v'];k=np.clip((u[:,1]-by+.10)/.25,0,1);hr['v']=np.where((u[:,1]>by-.1)[:,None],np.stack([u[:,0]*(1-k*np.clip(1-rx*.96/np.maximum(np.hypot(u[:,0],(u[:,2]-cz)*rx/rz),.01),0,1)),u[:,1],cz+(u[:,2]-cz)*(1-k*np.clip(1-rx*.96/np.maximum(np.hypot(u[:,0],(u[:,2]-cz)*rx/rz),.01),0,1))],1),u);kk=keep(hr,mid(hr)[:,1]<by+.10);hr.clear();hr.update(kk)
+        if hat and hat[0]=='hood': kk=keep(hr,(mid(hr)[:,1]<by-.02)&(mid(hr)[:,2]<cz+.05));hr.clear();hr.update(kk)
         if s['hair'][0] in('long','braid','pony'): k=np.clip((J['Jaw'][1]-hr['v'][:,1])/.5,0,1)*.7;hr['W']*=(1-k)[:,None];hr['W'][:,names.index('HairB')]+=k
     if s.get('beard'):
         bd=strand(BEARD[s['beard']],'beard',HC);L=s.get('bl',.5);v=bd['v'];t=np.clip((J['Jaw'][1]-.02-v[:,1])/.45,0,1);v[:,1]+=t*.3*(1-L);v[:,0]*=1-.2*t;v[:,2]+=.03*t;y=v[:,1];k=np.clip((J['Jaw'][1]-.1-y)/.35,0,1);bd['W']*=(1-k)[:,None];bd['W'][:,names.index('Beard1')]+=k
@@ -200,11 +201,13 @@ def person(s):
         if hat[0]=='hood':
             f=wear(b,'donitz_monk_robe_hood');p=mk('hat',f['v'],full(f['W'],f['names']),f['uv'],f['tri'],names,'hood',f['src'])
         else:
-            q=1.16 if hat[0]=='flat' else 1.10;v,uv,t=turned([(a*rx*q,y*rx) for a,y in HATS[hat[0]]],88,np.array([cx,by+.02,cz+.02]),1,rz/rx,tilt=float(r.uniform(-.14,.14)),wob={'wide':.035,'straw':.03,'flat':.03,'mob':.05}.get(hat[0],.006),seed=int(r.integers(99)))
+            q=1.10;CAP=hat[0]=='flat'
+            if CAP: v,uv,t=EX.cap(rx*1.03,rz*1.03,r);v=v+np.array([cx,by+.03,cz+.01]);r.uniform();r.integers(99)
+            else: v,uv,t=turned([(a*rx*q,y*rx) for a,y in HATS[hat[0]]],88,np.array([cx,by+.02,cz+.02]),1,rz/rx,tilt=float(r.uniform(-.14,.14)),wob={'wide':.035,'straw':.03,'flat':.03,'mob':.05}.get(hat[0],.006),seed=int(r.integers(99)))
             if hat[0]=='mob': # gathered on a band
                 a=np.arctan2(v[:,0],-(v[:,2]-cz));k=np.clip((v[:,1]-by)/.05,-1,1);v[:,[0,2]]=np.array([cx,cz])+(v[:,[0,2]]-np.array([cx,cz]))*(1+.05*np.sin(a*17+np.sin(a*3)*2)*np.abs(k))[:,None]
-            if hat[0]=='flat': fr=np.clip((cz-v[:,2])/rz,0,1.3)*np.clip((v[:,1]-by+.02)/.05,0,1);v[:,2]-=.09*fr**2;v[:,1]-=.07*fr**2
-            top_c=max(0,(top_-.0)-(by+.02+max(y for _,y in HATS[hat[0]])*rx)+.03);v[:,1]+=np.where(v[:,1]>by+.14,top_c,0);W=np.zeros((len(v),len(names)));W[:,names.index('Hat')]=1;p=mk('hat',v,W,uv,t,names,'hat_'+('straw' if hat[0]=='straw' else 'linen' if hat[0]=='mob' else 'felt'))
+            if 0: fr=np.clip((cz-v[:,2])/rz,0,1.3)*np.clip((v[:,1]-by+.02)/.05,0,1);v[:,2]-=.09*fr**2;v[:,1]-=.07*fr**2
+            top_c=max(0,(top_-.0)-(by+.02+(.40 if CAP else max(y for _,y in HATS[hat[0]]))*rx)+.03);v[:,1]=np.where(v[:,1]>by+.03,by+.03+(v[:,1]-by-.03)*(1+top_c/(.44*rx)),v[:,1]) if CAP else v[:,1]+np.where(v[:,1]>by+.14,top_c,0);W=np.zeros((len(v),len(names)));W[:,names.index('Hat')]=1;p=mk('hat',v,W,uv,t,names,'flat' if CAP else 'hat_'+('straw' if hat[0]=='straw' else 'linen' if hat[0]=='mob' else 'felt'))
             if (p['n']*(p['v']-np.array([cx,by,cz]))).sum()<0: p['i']=p['i'].reshape(-1,3)[:,::-1].reshape(-1);p['n']=-p['n']
             if hat[0] in('top','bowler','wide','straw'): # the ribbon
                 yb=[(1.055*rx*q,.055*rx),(1.06*rx*q,.24*rx)];v,uv,t=turned(yb,44,np.array([cx,by+.02,cz+.02]),1,rz/rx);v[:,[0,2]]=v[:,[0,2]]*1.0;W=np.zeros((len(v),len(names)));W[:,names.index('Hat')]=1;z=mk('band',v,W,uv,t,names,'ribbon')
@@ -245,19 +248,20 @@ def person(s):
             p['ao']=np.ones(len(V));p['rgb']=RGB(o[1]);P.append(p);continue
         if o[0]=='apron':
             v=under['v'];y=v[:,1];hp=J['Hips'][1];wd=.36+.20*np.clip((hp+.3-y)/2,0,1);d=np.minimum.reduce([-under['n'][:,2]+.15,(wd-np.abs(v[:,0]))*2,(hp+.40-y)*2,(y-1.0-.10*(v[:,0]/.5)**2)*2]);p=shell(under,'apron','apron',d,lambda v:.035+.07*np.clip((v[:,1]-hp+.05)/.2,0,1),names);p['rgb']=RGB(o[1]);P.append(p)
+        al=np.concatenate([p['v'] for p in P if p.get('item') and p['item'] not in('boots','vboots','ladyboots')]+[p['v'] for p in P if p['name'] in('sleeve','apron','bib')])
+        ci,an_=names.index('Chest'),(J['UpperArmR'][0]>0)
         if o[0]=='shawl':
-            v=top['v'];ya=J['UpperArmR'][1];x=np.abs(v[:,0]);low_=ya-.62-.30*np.clip(v[:,2]*2,-.6,1)+.12*np.clip(x-.45,0,1)-.35*np.exp(-(v[:,0]/.16)**2)*(v[:,2]<0);p=shell(top,'shawl','shawl',v[:,1]-low_,lambda v:.055+.022*np.sin(v[:,1]*17+np.abs(v[:,0])*9)+.03*np.clip((ya-.1-v[:,1])/.5,0,1),names);p['rgb']=RGB(o[1]);P.append(p)
+            sw,fr_,(ha_,hy_)=EX.shawl(J,al,NK,r);o_=np.argsort(ha_)
+            for k_,p in enumerate(P): # what lies well under the shawl is left out: it can never show, or poke through
+                if p.get('item') in('robe','skirt') or p['name'] in('head','hands','eyes') or not(p.get('item') or p['name']=='sleeve'): continue
+                m_=mid(p);h_=np.interp(np.arctan2(m_[:,0],-m_[:,2]),ha_[o_],hy_[o_],period=2*np.pi);gone=(m_[:,1]>h_+.30)&~((m_[:,1]>J['UpperArmR'][1]+.10)&(np.abs(m_[:,0])<.36))
+                it_=p.get('item');q_=keep(p,~gone);p.clear();p.update(q_)
+            for nm,(v,uv,t) in zip(('shawl','fringe'),(sw,fr_)):
+                W=np.zeros((len(v),len(names)));k=np.clip((np.abs(v[:,0])-.55)/.4,0,1)*np.clip((J['UpperArmR'][1]+.05-v[:,1])/.4,0,1)*.6;R=(v[:,0]>0)==an_;W[:,ci]=1-k;W[:,names.index('UpperArmR')]=k*R;W[:,names.index('UpperArmL')]=k*~R
+                p=mk(nm,v,W,uv,t,names,'flat');p['ao']=np.ones(len(p['v']));p['rgb']=RGB(o[1]);P.append(p)
         if o[0]=='scarf':
-            y0=NK-.03;pts=[];uv=[];t=[];nu,nv=48,10
-            nk=sv[(np.abs(sv[:,1]-y0-.05)<.07)&(np.abs(sv[:,0])<.4)];rr=np.abs(nk[:,0]).max()+.07;zc=(nk[:,2].min()+nk[:,2].max())/2;rq=(nk[:,2].max()-nk[:,2].min())/2+.07
-            for i in range(nu+1):
-                a=2*np.pi*i/nu;w=1+.13*np.sin(a*5)+.08*np.sin(a*11+1)
-                for j_ in range(nv+1): e_=2*np.pi*j_/nv;w*=1+.22*np.sin(e_*3+a*7)*.6;d=np.cos(e_)*.055*w;pts.append([np.sin(a)*(rr-.03+d),y0+np.sin(e_)*.10*w-.05*np.cos(a)+.02*np.sin(a*3),zc-np.cos(a)*(rq-.03+d)]);uv.append([i/nu,j_/nv])
-            for i in range(nu):
-                for j_ in range(nv): q=i*(nv+1)+j_;t+=[[q,q+1,q+nv+1],[q+1,q+nv+2,q+nv+1]]
-            W=np.zeros((len(pts),len(names)));W[:,names.index('Neck')]=.5;W[:,names.index('Chest')]=.5;p=mk('scarf',np.array(pts),W,np.array(uv),np.array(t),names,'scarf')
-            if (p['n']*(p['v']-np.array([0,y0,zc]))).sum()<0: p['i']=p['i'].reshape(-1,3)[:,::-1].reshape(-1);p['n']=-p['n']
-            p['rgb']=RGB(o[1]);P.append(p)
+            nk=sv[(np.abs(sv[:,1]-NK-.02)<.07)&(np.abs(sv[:,0])<.4)];v,uv,t=EX.scarf(dict(y=NK-.02,z=(nk[:,2].min()+nk[:,2].max())/2,rx=np.abs(nk[:,0]).max(),rz=(nk[:,2].max()-nk[:,2].min())/2),al,r)
+            W=np.zeros((len(v),len(names)));k=np.clip((v[:,1]-NK+.25)/.25,0,1)*.5;W[:,names.index('Neck')]=k;W[:,ci]=1-k;p=mk('scarf',v,W,uv,t,names,'flat');p['ao']=np.ones(len(p['v']));p['rgb']=RGB(o[1]);P.append(p)
     new=[p for p in P if p['name'] in('hat','band','cloak','lining','clasp','scarf')]
     if new: C.shade(new,{p['name'] for p in new},rays=48)
     for p in P:
@@ -283,7 +287,7 @@ def person(s):
         it=p.get('item');sh=RGB(s.get('shirt','#cfc6b4'))
         if it=='suit': P2+=split(p,[('tie',RGB(s.get('tie',ties[int(r.integers(5))])),lambda u,v:(u>.742)&(v>.21)&(v<.5615)),('shirt',sh,lambda u,v:(u>.742)&(v<=.21))]);P2[-1]['rgb']=tuple(x*.72 for x in P2[-1]['rgb'])
         elif it=='waist': P2+=split(p,[('shirt',sh,SHIRTS),('trousers',RGB(s.get('trousers','#4c463e')),lambda u,v:(u<.60)&(v>.56))])
-        elif it=='dungaree': P2+=split(p,[('shirt',tuple(x*.62 for x in sh),lambda u,v:(u>.33)&(u<.67)&(v<.335))])
+        elif it=='dungaree': P2+=split(p,[('shirt',sh,lambda u,v:(u>.33)&(u<.67)&(v<.335))])
         else: P2.append(p)
     P=[p for p in P2 if len(p['i'])]
     return P,skeleton(J)

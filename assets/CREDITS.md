@@ -57,3 +57,5 @@ Clothes, beard, moustache, hair, brows, eyes: MakeHuman community (Rehman Polans
 
 - The customers' bodies, faces, clothes and hair (`people/crowd.py`): MakeHuman base mesh, targets and system assets, and community clothes by toigo, rehmanpolanski, donitz, cortu and bth; packs by way of `makehumancommunity/mpfb2`, `makehuman-threejs` and `vrm-avatar-maker`. All CC0. Hats, aprons, shawls, scarves and cloaks are our own.
 assets/textures/surf_bits_* (sixteen small materials on one sheet) | https://polyhaven.com/a/metal_plate_02, rusty_metal_04, green_metal_rust, leather_white, poly_wool_herringbone, velour_velvet, thatch_roof_angled, rough_plaster_broken, and plain patches of the pictures of brass_goblets, brass_pan_01, ceramic_vase_04 (copies: github.com/zuujis-cc0) | CC0, evened and graded
+assets/textures/cloth_tweed_*, cloth_felt_*, cloth_linen_* | https://polyhaven.com/a/poly_wool_herringbone, caban, rough_linen (copies: github.com/zuujis-cc0) | CC0, colour taken out, soft creases of our own added (people/clothsheets.py)
+assets/textures/cloth_knit_* | our own, drawn stitch by stitch in people/clothsheets.py | no words, no marks
