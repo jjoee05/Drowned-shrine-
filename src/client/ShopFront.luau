@@ -99,7 +99,10 @@ local function light(k)
 		end
 	end
 end
-local function moveAll(list, cfs) workspace:BulkMoveTo(list, cfs, Enum.BulkMoveMode.FireCFrameChanged) end
+local function moveAll(list, cfs)
+	for _, p in list do if p.Parent == nil then return end end -- the shop was swapped a moment ago; look() binds the new one
+	workspace:BulkMoveTo(list, cfs, Enum.BulkMoveMode.FireCFrameChanged)
+end
 -- what was bought stands there; a new thing drops the last hand's width and settles
 local function upgrades(dt)
 	local have = ClientState.data.upgrades or {}

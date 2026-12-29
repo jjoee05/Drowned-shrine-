@@ -88,7 +88,8 @@ local function step(dt)
 	for _, list in rooms do
 		if inside and not small then
 			table.sort(list, function(a, b) return (a.at - at).Magnitude < (b.at - at).Magnitude end)
-			for i, q in list do if q.l.Shadows ~= (i <= 5) then q.l.Shadows = i <= 5 end end
+			local many = game:GetService("Lighting"):GetAttribute("ShadowLamps") or 5 -- client/LaneLight watches the frame rate
+			for i, q in list do if q.l.Shadows ~= (i <= many) then q.l.Shadows = i <= many end end
 		end
 		if inside ~= was then for _, q in list do if not q.flame then q.l.Brightness = q.full * (if inside then 1 else Plan.outside) end end end
 	end

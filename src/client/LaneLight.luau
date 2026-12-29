@@ -184,8 +184,17 @@ local function clear()
 	table.clear(streaks)
 	table.clear(shafts)
 end
+-- If the console struggles, shadow lamps go one at a time (never under two) before anything else is lost; they come back only after a long smooth stretch
+local many, slowFor, smoothFor = 5, 0, 0
+local function ease(dt)
+	if dt > 0.25 then return end -- a map being put up, not a slow picture
+	if dt > 0.027 then slowFor, smoothFor = slowFor + dt, 0 elseif dt < 0.0185 then slowFor, smoothFor = math.max(0, slowFor - dt), smoothFor + dt else slowFor = math.max(0, slowFor - dt * 0.5) end
+	if slowFor > 3 and many > 2 then many, slowFor = many - 1, 0 elseif smoothFor > 25 and many < 5 then many, smoothFor = many + 1, 0 end
+	Lighting:SetAttribute("ShadowLamps", many)
+end
 local function step(dt)
 	local cam = workspace.CurrentCamera
+	ease(dt)
 	if not folder or not cam then return end
 	local at = cam.CFrame.Position
 	local away = math.abs(at.X) > 130 or at.Z > 40 or at.Z < -60 or at.Y > 60 or at.Y < 0.5 -- a close-up stage, a night area, the back of the shop
@@ -202,7 +211,7 @@ local function step(dt)
 		if not small and not away then
 			local n = 0
 			for i, q in lamps do
-				local want = q.post and n < 5 and level > 0.5
+				local want = q.post and n < many and level > 0.5
 				if want then n += 1 end
 				if q.post and q.l.Shadows ~= want then q.l.Shadows = want end
 			end
