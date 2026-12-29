@@ -94,4 +94,10 @@ def test(only=None):
             for m in l.get("messages", []): print("   |", m)
         if not r or r.get("state") != "COMPLETE": bad += 1
     if bad: print("::warning::", bad, "engine tests failed")
-{"setup": setup, "assets": assets, "publish": publish, "test": test, "faults": lambda: test("7_light,8_flames")}[sys.argv[1]]()
+def account(): # Jamie, 29 Dec: "Check if I'm unbanned". Looks only: two GETs, nothing sent, nothing changed
+    bad = 0
+    for n, u in (("game", f"/cloud/v2/universes/{state['universeId']}"), ("place", f"/cloud/v2/universes/{state['universeId']}/places/{state['placeId']}")):
+        try: call("GET", u, tries=2); print(f"::notice::{n}: answered normally")
+        except SystemExit as e: bad += 1; print(f"::error::{n}: {str(e).split(' -> ')[-1][:200]}")
+    if bad: raise SystemExit("still refused")
+{"setup": setup, "assets": assets, "publish": publish, "test": test, "faults": account}[sys.argv[1]]()
