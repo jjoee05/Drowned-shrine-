@@ -23,6 +23,7 @@ local V3, CF = roblox.Vector3, roblox.CFrame
 function Mock.new(opts)
 	opts = opts or {}
 	opts.modules = table.clone(opts.modules or {})
+	if not opts.demo then opts.modules["src/shared/DemoMode.luau"] = opts.modules["src/shared/DemoMode.luau"] or function() return { on = false, stages = {}, small = {} } end end -- the tests play the game, not the graphics demo
 	opts.modules["src/shared/gen/AssetIds.luau"] = opts.modules["src/shared/gen/AssetIds.luau"] or function() return { packs = {}, audio = {}, images = {} } end -- nothing is uploaded in here
 	opts = opts or {}
 	local w = { problems = {}, log = {}, sent = {}, opts = opts }
@@ -148,7 +149,7 @@ function Mock.new(opts)
 	local PARTS = { Part = true, MeshPart = true, WedgePart = true }
 	local SIGNALS = { Triggered = true, OnServerEvent = true, OnClientEvent = true, PlayerAdded = true, PlayerRemoving = true, CharacterAdded = true, Died = true, AncestryChanged = true, Changed = true, ChildAdded = true, Heartbeat = true, Touched = true, Destroying = true, CharacterRemoving = true }
 	local WRITABLE = { "Name", "Parent", "Size", "Transparency", "Anchored", "CanCollide", "CanQuery", "CanTouch", "Massless", "Material", "Color", "Reflectance", "CastShadow", "Enabled", "ActionText", "ObjectText", "HoldDuration", "MaxActivationDistance", "RequiresLineOfSight", "Style", "KeyboardKeyCode", "GamepadKeyCode", "AssemblyLinearVelocity", "WalkSpeed", "JumpHeight", "MaxHealth", "Health", "PrimaryPart", "TextureID", "FloorMaterial", "Archivable", "Value", "ExclusivityMode", "UIOffset", "ClickablePrompt", "AutoRotate", "PlatformStand" }
-	local OKSET = {}
+	local OKSET = { Brightness = true, Range = true, Shadows = true,}
 	for _, n in WRITABLE do OKSET[n] = true end
 	local Inst = {}
 	local meta = {}
@@ -485,7 +486,7 @@ function Mock.new(opts)
 		m.Parent = mapsF
 	end
 	local function T(x, y, z, back) return CF.new(x, y, z) * (if back then CF.Angles(0, math.pi, 0) else CF.new()) end
-	local AREAS = { "Area_oak", "Area_wood", "Area_bridge", "Area_glade", "Area_church", "Area_cliffs", "Area_mountain" }
+	local AREAS = { "Area_road", "Area_road2", "Area_road3", "Area_oak", "Area_wood", "Area_bridge", "Area_glade", "Area_church", "Area_cliffs", "Area_mountain" }
 	local function synthetic(name)
 		local r = {}
 		if name == "Street" then

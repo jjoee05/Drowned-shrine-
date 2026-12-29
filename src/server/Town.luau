@@ -5,6 +5,7 @@ local Net = require(Shared.Net)
 local Actor = require(Shared.Actor)
 local Prompt = require(Shared.Prompt)
 local CaseGen = require(Shared.CaseGen)
+local Regulars = require(Shared.Story.Regulars)
 local Maps = require("./Maps")
 local State = require("./State")
 local Players = require("./Players")
@@ -15,7 +16,7 @@ local rng = Cast.rng
 local WALKERS = 3
 local function awake(): boolean
 	local p = State.data.phase
-	return p == "Title" or p == "Dawn" or p == "Day" or p == "Closing"
+	return p == "Demo" and State.data.stage > 1 or p == "Title" or p == "Dawn" or p == "Day" or p == "Closing"
 end
 local function points(): { Vector3 }
 	local r = {}
@@ -37,7 +38,9 @@ local function passer(k: number)
 		local dir = if rng() < 0.5 then 1 else -1
 		local i = if dir == 1 then 1 else #pts
 		local side = Vector3.new((rng() - 0.5) * 3, 0, (rng() - 0.5) * 3)
-		local a = Actor.spawn("customer", CFrame.new(pts[i] + side), { Look = CaseGen.look(rng), Who = "passer" }, nil, "Passer")
+		local look = CaseGen.look(rng)
+		look.person = Regulars.list[math.floor(rng() * #Regulars.list) + 1].id -- the same faces that come to the counter
+		local a = Actor.spawn("customer", CFrame.new(pts[i] + side), { Look = look, Who = "passer" }, nil, "Passer")
 		local speed = 4.6 + rng() * 2.4
 		local met = false
 		while a.Parent and pts[i + dir] and awake() do

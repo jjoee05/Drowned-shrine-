@@ -1,0 +1,20 @@
+--!strict
+-- THE GRAPHICS DEMO (Jamie, 29 Dec 15:10: "a demo of the graphics, I want to see the starting cart, have a button which instantly upgrades so I can see next ones and I also want to see the town and the
+-- characters I can cycle through"; 15:35: "I want the demo on Roblox"). on = true: the game opens as the demo (server/Demo, client/Demo) and nothing of the real game runs or is saved. false: the game. Owner: people chat.
+return {
+	on = true,
+	stages = {
+		{ map = "Area_road", name = "The handcart", sub = "Where you start: a forest road and one lantern" },
+		{ map = "Area_road2", name = "The bigger cart", sub = "A roof, a proper counter, more wands" },
+		{ map = "Area_road3", name = "The wagon", sub = "The last one on the road" },
+		{ map = "Shop2", stage = 2, name = "The wagon in Lantern Lane", sub = "In town, outside a shop that is still shut" },
+		{ map = "Shop3", stage = 3, name = "Your first real shop", sub = "The door is open. Walk in" },
+		{ map = "Shop4", stage = 4, name = "The shop grows", sub = "More rooms, and a vault under the floor" },
+		{ map = "Shop5", stage = 5, name = "The big shop", sub = "Upstairs is open" },
+		{ map = "Shop6", stage = 6, name = "The great wand shop", sub = "As big as it gets" },
+	} :: { { map: string, stage: number?, name: string, sub: string } },
+	small = {
+		{ id = "crake", name = "Isidor Crake", trade = "Puts out lights. The one you duel" }, { id = "rafe", name = "Rafe", trade = "Eighteen, wants a practice duel" },
+		{ id = "granny", name = "Granny", trade = "Wants to know if her wand still works" }, { id = "thief", name = "The thief", trade = "Grabs a wand and runs for the trees" },
+	} :: { { id: string, name: string, trade: string } },
+}

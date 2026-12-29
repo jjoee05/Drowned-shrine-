@@ -13,6 +13,7 @@ Hours.WIDE = -72
 local PHASE = {
 	Title = { sign = "Closed", door = "knock", shutters = false, windows = 1, lamps = 1, magic = 1 },
 	Dawn = { sign = "Closed", door = "knock", shutters = true, windows = 0.45, lamps = 0.35, magic = 0.45 }, -- we are inside making wands; the street sees a chink of light
+	Demo = { sign = "Open", door = "open", shutters = false, windows = 1, lamps = 1, magic = 0.9 }, -- the graphics demo (Shared/DemoMode)
 	Day = { sign = "Open", door = "open", shutters = false, windows = 0.8, lamps = 0.45, magic = 0.7 },
 	Closing = { sign = "Closed", door = "knock", shutters = false, windows = 1, lamps = 1, magic = 0.9 },
 	Night = { sign = "Closed", door = "knock", shutters = true, windows = 0.22, lamps = 0.7, magic = 1 },

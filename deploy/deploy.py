@@ -43,38 +43,56 @@ def setup():
         if r.get("user"): state["userId"] = r["user"].split("/")[-1]
         else: state["userId"] = str(call("POST", "/api-keys/v1/introspect", {"apiKey": KEY})["authorizedUserId"])
     save(); print("game", u, "place", p)
+STOP = [] # Jamie, 29 Dec 15:32: "Make sure your not uploading anything that's gonna get me banned again". The first refusal ends everything: nothing more goes up and nothing is published
+def halt(why): STOP.append(why); print("::error::STOPPED, nothing more is uploaded:", why)
 def upload(path, kind, ctype, name):
     b = "----ws" + uuid.uuid4().hex
     req = {"assetType": kind, "displayName": name[:50], "description": "The Crooked Wand", "creationContext": {"creator": {"userId": state["userId"]}}}
     body = b"".join([f"--{b}\r\nContent-Disposition: form-data; name=\"request\"\r\nContent-Type: application/json\r\n\r\n{json.dumps(req)}\r\n".encode(),
         f"--{b}\r\nContent-Disposition: form-data; name=\"fileContent\"; filename=\"{os.path.basename(path)}\"\r\nContent-Type: {ctype}\r\n\r\n".encode(), open(path, "rb").read(), f"\r\n--{b}--\r\n".encode()])
-    op = soft("POST", "/assets/v1/assets", body, {"Content-Type": f"multipart/form-data; boundary={b}"})
-    if not op: return None
+    try: op = call("POST", "/assets/v1/assets", body, {"Content-Type": f"multipart/form-data; boundary={b}"})
+    except SystemExit as e:
+        print("  note:", e)
+        if "-> 403" in str(e) or "oderated" in str(e): halt(f"{name}: {str(e)[-200:]}")
+        return None
     oid = op.get("operationId") or op["path"].split("/")[-1]
     for i in range(60):
         time.sleep(2 if i < 10 else 5)
         r = soft("GET", f"/assets/v1/operations/{oid}")
         if r and r.get("done"):
             if "response" in r:
-                print("  ", name, r["response"].get("assetId"), r["response"].get("moderationResult")); return int(r["response"]["assetId"])
-            print("  FAILED", name, r.get("error")); return None
+                m = str((r["response"].get("moderationResult") or {}).get("moderationState")); print("  ", name, r["response"].get("assetId"), m, flush=True)
+                if "REJECT" in m.upper(): halt(f"{name} was refused by the moderators' machine"); return None
+                return int(r["response"]["assetId"])
+            print("  FAILED", name, r.get("error"))
+            if "oderat" in str(r.get("error")): halt(f"{name}: {r.get('error')}")
+            return None
     print("  TIMEOUT", name); return None
-KINDS = [("packs", "assets/packs", ".glb", "Model", "model/gltf-binary"), ("people", "assets/people", ".glb", "Model", "model/gltf-binary"), ("audio", "assets/audio", ".ogg", "Audio", "audio/ogg"), ("images", "assets/images", ".png", "Image", "image/png"), ("textures", "assets/textures", ".jpg", "Image", "image/jpeg")]
+KINDS = [("textures", "assets/textures", ".jpg", "Image", "image/jpeg"), ("packs", "assets/packs", ".glb", "Model", "model/gltf-binary"), ("audio", "assets/audio", ".ogg", "Audio", "audio/ogg"), ("images", "assets/images", ".png", "Image", "image/png"), ("people", "assets/people", ".glb", "Model", "model/gltf-binary")]
+def first(i, n): # what does Roblox say about it a little later?
+    for k in range(12):
+        time.sleep(10); r = soft("GET", f"/assets/v1/assets/{i}"); m = str(((r or {}).get("moderationResult") or {}).get("moderationState")).upper(); print("   first one:", n, m, flush=True)
+        if "REJECT" in m or r is None and k > 2: return halt(f"{n}: {m}")
+        if "APPROVED" in m: return
 def assets():
+    done = []
     for key, d, ext, kind, ctype in KINDS:
         cur = state.setdefault(key, {})
         names = sorted(f for f in os.listdir(d) if f.endswith(ext)) if os.path.isdir(d) else []
         for f in names:
             h = hashlib.sha1(open(f"{d}/{f}", "rb").read()).hexdigest()
             n = f[: -len(ext)]
-            if cur.get(n, {}).get("hash") == h: continue
+            if cur.get(n, {}).get("hash") == h or STOP: continue
             i = upload(f"{d}/{f}", kind, ctype, n)
-            if i: cur[n] = {"hash": h, "id": i}; save()
+            if i:
+                cur[n] = {"hash": h, "id": i}; save(); done.append(i)
+                if len(done) == 1: first(i, n) # one harmless thing goes ahead of all the others
         for n in list(cur):
             if n + ext not in names: del cur[n]
     save()
     out = "-- written by deploy/deploy.py\nreturn {\n" + "".join(f"\t{k} = {{ " + ", ".join(f'["{n}"] = {v["id"]}' for n, v in sorted(state.get(k, {}).items())) + " },\n" for k, *_ in KINDS) + "}\n"
-    open("src/shared/gen/AssetIds.luau", "w").write(out); print(out)
+    open("src/shared/gen/AssetIds.luau", "w").write(out); print(out[:300])
+    if STOP: raise SystemExit("stopped: " + STOP[0])
 def publish():
     r = call("POST", f"/universes/v1/{state['universeId']}/places/{state['placeId']}/versions?versionType=Published", open("build/game.rbxl", "rb").read(), {"Content-Type": "application/octet-stream"})
     state["version"] = r.get("versionNumber"); save(); print("published version", state["version"], f"https://www.roblox.com/games/{state['placeId']}")
@@ -94,4 +112,4 @@ def test(only=None):
             for m in l.get("messages", []): print("   |", m)
         if not r or r.get("state") != "COMPLETE": bad += 1
     if bad: print("::warning::", bad, "engine tests failed")
-{"setup": setup, "assets": assets, "publish": publish, "test": test, "faults": lambda: test("5_people")}[sys.argv[1]]()
+{"setup": setup, "assets": assets, "publish": publish, "test": lambda: test("0_demo,4_client"), "faults": lambda: test("5_people")}[sys.argv[1]]()

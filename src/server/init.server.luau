@@ -1,6 +1,7 @@
 --!nocheck
 -- Boot order. Owner: lead.
 local names = { "Faults", "State", "Meshes", "Maps", "InspectStage", "Save", "Players", "Economy", "Customers", "Crafting", "Morning", "Night", "Game" }
+if require(game:GetService("ReplicatedStorage").Shared.DemoMode).on then names = { "Faults", "State", "Meshes", "Maps", "Players", "Demo" } end -- the graphics demo: none of the game's own loop, no save
 local mods = {}
 for _, n in names do
 	local s = script:FindFirstChild(n)

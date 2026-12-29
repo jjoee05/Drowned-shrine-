@@ -59,25 +59,30 @@ function Meshes.init()
 		local people = Instance.new("Folder")
 		people.Name = "People"
 		people.Parent = RS
-		for name, id in Ids.people or {} do
-			left += 1
-			task.spawn(function()
+		local queue = {}
+		for name, id in Ids.people or {} do table.insert(queue, { name, id }) end
+		table.sort(queue, function(a, b) return a[1] < b[1] end)
+		local function fetch() -- four at a time, behind the maps: nobody waits for all of them
+			while #queue > 0 do
+				local e = table.remove(queue, 1)
 				for try = 1, 4 do
-					local ok, res = pcall(function() return InsertService:LoadAsset(id) end)
+					local ok, res = pcall(function() return InsertService:LoadAsset(e[2]) end)
 					if ok then
-						res.Name = name
+						res.Name = e[1]
 						for _, d in res:GetDescendants() do
 							if d:IsA("BasePart") then d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch = true, false, false, false end
+							if d:IsA("MeshPart") then d.TextureID = "" end
+							if d:IsA("SurfaceAppearance") then d:Destroy() end
 						end
 						res.Parent = people
 						break
 					end
-					warn(`[Meshes] person {name} try {try}: {res}`)
+					warn(`[Meshes] person {e[1]} try {try}: {res}`)
 					task.wait(2 * try)
 				end
-				left -= 1
-			end)
+			end
 		end
+		for _ = 1, 4 do task.spawn(fetch) end
 		while left > 0 do task.wait(0.1) end
 		Meshes.precise(6) -- full detail before any map copies a mesh; the rest carries on behind
 		folder:SetAttribute("Ready", true)

@@ -1,0 +1,115 @@
+"""People WITHOUT PICTURES, for upload: python3 people/plain.py [id ...] → assets/people/<id>.glb. The photographed colour of skin, eyes, hair and cloth is painted on the corners of the shape itself (COLOR_0),
+finer where it matters (face, eyes, brows), and hair is cut out as real strands. No image of any kind leaves with them: no skin or hair sheet, no maker's mark (Jamie, 29 Dec: nothing that gets the account blocked again). Owner: people."""
+import sys,os,json,struct;sys.path.insert(0,'people')
+import numpy as np,cv2
+import crowd as K;from folk import FOLK;from make import PAR
+OUT='assets/people';LIM=19500
+def sub(q,m): # every triangle in m becomes four (its neighbours too where an edge is shared), smooth
+    t=q['i'].reshape(-1,3);n=len(q['v']);mid={};A=[];out=[];S=q['src'];pos={}
+    m=m.copy();E={}
+    P=np.round(q['v']*2e4).astype(int);h=[tuple(x) for x in P]
+    ek=lambda a,b:tuple(sorted((h[a],h[b])));cutE=set()
+    for x in t[m]:
+        for a,b in((x[0],x[1]),(x[1],x[2]),(x[2],x[0])): cutE.add(ek(a,b))
+    def c(a,b):
+        k=(min(a,b),max(a,b))
+        if k not in mid: mid[k]=n+len(A);A.append(k)
+        return mid[k]
+    for x in t:
+        a,b,d=x;s=[ek(a,b) in cutE,ek(b,d) in cutE,ek(d,a) in cutE];k=sum(s)
+        if k==0: out.append((a,b,d))
+        elif k==3: p,r,w=c(a,b),c(b,d),c(d,a);out+=[(a,p,w),(p,b,r),(w,r,d),(p,r,w)]
+        else:
+            while not s[0]: a,b,d=b,d,a;s=s[1:]+s[:1]
+            if k==1: p=c(a,b);out+=[(a,p,d),(p,b,d)]
+            else:
+                if not s[1]: a,b,d=d,a,b;s=s[2:]+s[:2]
+                p,r=c(a,b),c(b,d);out+=[(p,b,r),(a,p,r),(a,r,d)]
+    I=np.array(A).T;z=dict(q)
+    for k in('v','n','uv','W','ao'):
+        if k in q: z[k]=np.concatenate([q[k],(q[k][I[0]]+q[k][I[1]])/2])
+    z['n']/=np.maximum(np.linalg.norm(z['n'],axis=1,keepdims=True),1e-9)
+    # keep curves round: push the new corners out along the bend (Phong)
+    a,b=I;va,vb=q['v'][a],q['v'][b];na,nb=q['n'][a],q['n'][b];m_=(va+vb)/2;pa=m_-((m_-va)*na).sum(1,keepdims=True)*na;pb=m_-((m_-vb)*nb).sum(1,keepdims=True)*nb;d=.6*((pa+pb)/2-m_);l=np.linalg.norm(d,axis=1,keepdims=True);d*=np.minimum(1,.02/np.maximum(l,1e-9));z['v'][n:]+=d
+    z['src']=np.arange(len(z['v']));z['i']=np.array(out,int).reshape(-1);return z
+def sample(im,uv,blur): # the picture at a corner, averaged over about the space between corners
+    a=im.astype(np.float32);a=cv2.GaussianBlur(a,(0,0),blur) if blur>0 else a;h,w=a.shape[:2];u=(uv[:,0]%1.00001)*w-.5;v=(uv[:,1]%1.00001)*h-.5
+    return cv2.remap(a,u.astype(np.float32)[None],v.astype(np.float32)[None],cv2.INTER_LINEAR,borderMode=cv2.BORDER_WRAP)[0]
+def tris(q): return q['v'][q['i']].reshape(-1,3,3)
+def longest(q): t=tris(q);return np.max([np.linalg.norm(t[:,i]-t[:,(i+1)%3],axis=1) for i in range(3)],0)
+def fine(q,L,cap,where=None):
+    for _ in range(4):
+        e=longest(q);c=tris(q).mean(1);m=e>(L if where is None else where(c))
+        if not m.any() or len(q['i'])//3+m.sum()*3.4>cap: 
+            if m.any():
+                k=max(0,int((cap-len(q['i'])//3)/3.6))
+                if k>200: o=np.argsort(-e/(L if where is None else where(c)));m=np.zeros(len(e),bool);m[o[:k]]=1;m&=e>.004;q=sub(q,m)
+            break
+        q=sub(q,m)
+    return q
+def person(i):
+    P,Q=K.person({**FOLK[i],'id':i});J=Q;out=[];eye=J['EyeR'];
+    for p in P:
+        n=p['name'];pg=K.PAGES[p['mat']];q={k:p[k] for k in('v','n','uv','W','i','src')};q['ao']=np.asarray(p.get('ao',np.ones(len(p['v']))));im=pg['color'];hair=im.shape[2]==4;mt='Fabric'
+        if n=='lash': continue
+        if n=='clasp': q=dict(q)
+        if n=='head':
+            mt='SmoothPlastic';fr=lambda c:np.where((c[:,2]<eye[2]+.16)&(np.abs(c[:,0])<.36)&(c[:,1]>eye[1]-.62)&(c[:,1]<eye[1]+.24),.016,np.where((c[:,2]<eye[2]+.4),.07,.14));q=fine(q,0,21000,fr)
+        elif n=='hands': mt='SmoothPlastic'
+        elif n=='eyes': mt='SmoothPlastic';c=tris(q).mean(1);q=K.keep(q,c[:,2]<np.median(c[:,2]));q=fine(q,.012,4500)
+        elif n in('boots','ladyboots','vboots','bib'): mt='Leather'
+        elif n in('clasp',): mt='Metal'
+        elif hair:
+            mt='Hair';L={'brow':.012}.get(n,.03);cap={'brow':3000,'tash':3500,'beard':9000}.get(n,17000)
+            al=sample(im[...,3:],q['uv'],1.0).reshape(-1);a3=al[q['i']].reshape(-1,3);q=K.keep(q,a3.max(1)>60);q=fine(q,L,cap)
+            c=tris(dict(v=np.c_[q['uv'],np.zeros(len(q['uv']))],i=q['i'])).mean(1)[:,:2];al=sample(im[...,3:],c,.8).reshape(-1);q=K.keep(q,al>(120 if n!='brow' else 95))
+        elif n in('suit','waist','shirt','costume','dungaree','jumper'): q=fine(q,.07,12000)
+        else: q=fine(q,.10,6500)
+        S=im.shape[0];e=np.median(longest(q));uvl=np.median([np.linalg.norm(q['uv'][q['i']].reshape(-1,3,2)[:,a]-q['uv'][q['i']].reshape(-1,3,2)[:,(a+1)%3],axis=1) for a in(0,1,2)]);bl=float(np.clip(uvl*S*.42,.6,14))
+        c=sample(im[...,:3],q['uv'],bl)/255
+        if p['rgb']: c=c*np.float32(p['rgb'][::-1])/.62
+        c=np.clip(c,0,1)[:,::-1] # to red, green, blue
+        if hair: c=np.clip(c*1.15,0,1)
+        q['c']=c;q['name']=n;q['mt']=mt
+        if n=='hood': # cloth and hair have two sides
+            t=q['i'].reshape(-1,3);k=len(q['v'])
+            if len(t)*2<LIM*2:
+                for a in('v','uv','W','c'): q[a]=np.concatenate([q[a],q[a]*(.75 if a=='c' else 1)])
+                q['n']=np.concatenate([q['n'],-q['n']]);q['i']=np.concatenate([t,t[:,::-1]+k]).reshape(-1)
+        t=q['i'].reshape(-1,3);parts=int(np.ceil(len(t)/LIM))
+        o=np.argsort(q['v'][t].mean(1)@np.array([0,1,.2])) if parts>1 else np.arange(len(t))
+        for k in range(parts):
+            tt=t[np.sort(o[k*len(t)//parts:(k+1)*len(t)//parts])];u,inv=np.unique(tt,return_inverse=True);out.append(dict(name=f"{n}{k+1 if parts>1 else ''}_{mt}",v=q['v'][u],n=q['n'][u],W=q['W'][u],c=q['c'][u],uv=q['uv'][u],i=inv.reshape(-1),names=p['names']))
+    return out,Q
+def glb(path,parts,J):
+    buf=bytearray();V=[];A=[]
+    def arr(a,ty,ct,tg=None,norm=False):
+        a=np.ascontiguousarray(a)
+        while len(buf)%4: buf.append(0)
+        v=dict(buffer=0,byteOffset=len(buf),byteLength=a.nbytes)
+        if tg: v['target']=tg
+        buf.extend(a.tobytes());V.append(v);d=dict(bufferView=len(V)-1,componentType=ct,count=len(a),type=ty)
+        if norm: d['normalized']=True
+        if ty=='VEC3': d['min'],d['max']=a.min(0).tolist(),a.max(0).tolist()
+        A.append(d);return len(A)-1
+    bone=list(J);ix={k:i for i,k in enumerate(bone)};N=[]
+    for k in bone: p=PAR[k];N.append(dict(name=k,translation=[float(x) for x in J[k]-(J[p] if p else 0)],children=[]))
+    for k in bone:
+        if PAR[k]: N[ix[PAR[k]]]['children'].append(ix[k])
+    for d in N:
+        if not d['children']: del d['children']
+    inv=np.tile(np.eye(4,dtype=np.float32),(len(bone),1,1))
+    for i,k in enumerate(bone): inv[i][3,:3]=-J[k]
+    ibm=arr(inv.reshape(-1,16).astype(np.float32),'MAT4',5126);top=[ix[k] for k in bone if not PAR[k]];M=[]
+    for p in parts:
+        T=np.argsort(-p['W'],1)[:,:4];w=np.take_along_axis(p['W'],T,1);w=(w/np.maximum(w.sum(1,keepdims=True),1e-6)).astype(np.float32);m=np.array([ix[k] for k in p['names']]);JJ=m[T];JJ[w<=0]=0
+        lin=np.where(p['c']<=.04045,p['c']/12.92,((p['c']+.055)/1.055)**2.4) if SRGB_TO_LINEAR else p['c']
+        c=np.c_[np.round(np.clip(lin,0,1)*255),np.full(len(lin),255)].astype(np.uint8)
+        at=dict(POSITION=arr(p['v'].astype(np.float32),'VEC3',5126,34962),NORMAL=arr(p['n'].astype(np.float32),'VEC3',5126,34962),COLOR_0=arr(c,'VEC4',5121,34962,True),TEXCOORD_0=arr(p['uv'].astype(np.float32),'VEC2',5126,34962),JOINTS_0=arr(JJ.astype(np.uint8),'VEC4',5121,34962),WEIGHTS_0=arr(w,'VEC4',5126,34962))
+        M.append(dict(name=p['name'],primitives=[dict(attributes=at,indices=arr(p['i'].astype(np.uint16 if len(p['v'])<65536 else np.uint32),'SCALAR',5123 if len(p['v'])<65536 else 5125,34963),material=0)]));N.append(dict(name=p['name'],mesh=len(M)-1,skin=0));top.append(len(N)-1)
+    j=dict(asset=dict(version='2.0',generator='The Crooked Wand'),scene=0,scenes=[dict(nodes=top)],nodes=N,meshes=M,materials=[dict(name='plain',pbrMetallicRoughness=dict(baseColorFactor=[1,1,1,1],metallicFactor=0,roughnessFactor=.9))],skins=[dict(joints=list(range(len(bone))),inverseBindMatrices=ibm,skeleton=top[0])],buffers=[dict(byteLength=len(buf))],bufferViews=V,accessors=A)
+    t=json.dumps(j,separators=(',',':')).encode();t+=b' '*(-len(t)%4);b=bytes(buf)+b'\0'*(-len(buf)%4);open(path,'wb').write(struct.pack('<4sII',b'glTF',2,28+len(t)+len(b))+struct.pack('<I4s',len(t),b'JSON')+t+struct.pack('<I4s',len(b),b'BIN\0')+b)
+SRGB_TO_LINEAR=False # art/build.mjs sends our colours as they are; see there
+if __name__=='__main__':
+    for i in sys.argv[1:] or FOLK:
+        P,Q=person(i);glb(f'{OUT}/{i}.glb',P,Q);print(i,sum(len(p['i'])//3 for p in P),'triangles',len(P),'pieces',os.path.getsize(f'{OUT}/{i}.glb')//1024,'KB',max(len(p['i'])//3 for p in P),flush=True)

@@ -5,3 +5,6 @@ __pycache__
 *.pyc
 assets/packs/*.glb
 __pycache__/
+
+# people for upload are kept packed (*.glb.xz)
+assets/people/*.glb

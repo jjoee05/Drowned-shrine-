@@ -1,0 +1,165 @@
+--!nonstrict
+-- THE GRAPHICS DEMO, server side (Shared/DemoMode). Takes the place of the game's own loop: puts up one place at a time, moves everybody there, and brings the customers out one by one. Nothing is saved. Owner: people chat.
+-- Net "Demo": "up" | "back" | "town" | "shop" | "next" | "prev"      State.demo = { i, last, name, sub, mode = "shop"|"town"|"people", who?, trade?, line?, busy? }
+local RS = game:GetService("ReplicatedStorage")
+local Shared = RS.Shared
+local Net = require(Shared.Net)
+local Actor = require(Shared.Actor)
+local Set = require(Shared.DemoMode)
+local Regulars = require(Shared.Story.Regulars)
+local CaseGen = require(Shared.CaseGen)
+local State = require("./State")
+local Meshes = require("./Meshes")
+local Maps = require("./Maps")
+local Players = require("./Players")
+local Cast = require("./Cast")
+local Town = require("./Town")
+local Demo = {}
+local V, CF = Vector3.new, CFrame.new
+local at, mode, who, busy = 1, "shop", 0, false
+local actor, lamp, turn = nil, nil, 0
+local people = {}
+for _, r in Regulars.list do table.insert(people, { id = r.id, name = r.name, trade = r.trade, line = r.hello, look = r.cover }) end
+for _, s in Set.small do table.insert(people, { id = s.id, name = s.name, trade = s.trade }) end
+Demo.people = people
+local function road(i) return Set.stages[i].stage == nil end
+local function say(extra)
+	local s, p = Set.stages[at], people[who]
+	local t = { i = at, last = #Set.stages, name = s.name, sub = s.sub, mode = mode, busy = busy, n = #people }
+	if mode == "people" and p then t.name, t.sub, t.line, t.k = p.name, p.trade, p.line, who end
+	if mode == "town" then t.name, t.sub = "Lantern Lane", "Walk about. Go into the shop if the door is open" end
+	for k, v in extra or {} do t[k] = v end
+	State.patch({ demo = t })
+end
+-- where one stands to look at it
+local function stand(): (CFrame, string)
+	local map = Set.stages[at].map
+	if mode == "town" then return CFrame.lookAt(V(-52, 0, -18.5), V(0, 0, -18.5)), Cast.shop() end
+	if road(at) then
+		local cart, a = Maps.marker("Cart", map), Maps.marker("Arrive1", map)
+		if cart and a then
+			local p, c = a.Position + V(-4, 0, -4), cart.Position
+			return CFrame.lookAt(p, V(c.X, p.Y, c.Z)), map
+		end
+		return a or CF(20000, 1, 4000), map
+	end
+	return CFrame.lookAt(V(-3, 0, -25), V(-1, 0, 0)), Cast.shop()
+end
+local function gone()
+	turn += 1
+	if actor then actor:Destroy() end
+	if lamp then lamp:Destroy() end
+	actor, lamp = nil, nil
+end
+local function gather()
+	local cf, key = stand()
+	for i, p in Players.list() do Players.teleport(p, cf * CF((i - 1) * 2.4 - (if #Players.list() > 1 then 2 else 0), 0, 0), key) end
+end
+local function floor(p: Vector3): Vector3 -- the ground under a spot, if the engine can tell us
+	local ok, hit = pcall(function() return workspace:Raycast(p + V(0, 5, 0), V(0, -14, 0)) end)
+	return if ok and hit then V(p.X, hit.Position.Y, p.Z) else p
+end
+local function spot(): (CFrame, CFrame) -- where a customer is shown, facing the players; and where he comes from
+	local cf = stand()
+	local at0 = floor((cf * CF(0, 0, -8)).Position)
+	local face = CFrame.lookAt(at0, V(cf.Position.X, at0.Y, cf.Position.Z))
+	return face, CF(floor((cf * CF(8, 0, -9)).Position))
+end
+local function meet(k: number)
+	gone()
+	who = (k - 1) % #people + 1
+	local mine, p = turn, people[who]
+	local shelf = RS:FindFirstChild("People") -- the bodies come in behind the maps; wait a little for this one
+	if shelf and next((require(Shared.gen.AssetIds) :: any).people or {}) and not shelf:FindFirstChild(p.id) then
+		say({ line = "On the way" })
+		shelf:WaitForChild(p.id, 12)
+		if mine ~= turn then return end
+	end
+	local face, from = spot()
+	local look = CaseGen.look(Cast.rng, p.look)
+	look.person = p.id
+	local a = Actor.spawn("customer", CFrame.lookAt(from.Position, V(face.X, from.Y, face.Z)), { Look = look, Who = "demo" }, nil, "Shown")
+	actor = a
+	-- a lantern in the players' hands, so to speak: warm, from the side, high enough to get under a hat
+	local l = Instance.new("Part")
+	l.Name, l.Anchored, l.CanCollide, l.CanQuery, l.CanTouch, l.Transparency, l.Size = "ShowLamp", true, false, false, false, 1, V(0.2, 0.2, 0.2)
+	l.CFrame = face * CF(3.4, 5.2, -5)
+	local b = Instance.new("PointLight")
+	b.Color, b.Brightness, b.Range, b.Shadows, b.Parent = Color3.fromRGB(255, 208, 156), 1.5, 15, true, l
+	l.Parent = workspace
+	lamp = l
+	say()
+	task.spawn(function()
+		Actor.walk(a, { face.Position }, 4.6, face)
+		if mine ~= turn or not a.Parent then return end
+		a.CFrame = face
+		local acts, i = { "idle", "talk", "idle", "nod", "idle", "warm", "idle", "lookback" }, 0
+		while mine == turn and a.Parent do
+			local near = Players.list()[1] and Players.root(Players.list()[1])
+			if near then a:SetAttribute("LookAt", near.Position + V(0, 1.6, 0)) end
+			i = i % #acts + 1
+			Actor.anim(a, acts[i])
+			task.wait(if acts[i] == "idle" then 4 else 3)
+		end
+	end)
+end
+local function go(i: number)
+	local old, new = Set.stages[at], Set.stages[i]
+	busy = true
+	say({ busy = true, name = new.name, sub = "One moment" })
+	gone()
+	local wasTown = not road(at)
+	if new.stage then
+		Maps.load("Street")
+		State.patch({ stage = new.stage, chapter = new.stage })
+	end
+	Maps.load(new.map)
+	task.wait(0.4)
+	at = i
+	Players.world = true
+	gather()
+	task.wait(0.6)
+	if old.map ~= new.map then Maps.unload(old.map) end
+	if wasTown and road(i) then Maps.unload("Street") end
+	busy = false
+	say()
+end
+function Demo.press(what: any)
+	if busy or type(what) ~= "string" then return end
+	if what == "up" or what == "back" then
+		mode = "shop"
+		go(if what == "up" then at % #Set.stages + 1 else (at - 2) % #Set.stages + 1)
+	elseif what == "town" then
+		mode = "town"
+		if road(at) then go(4) else
+			gone()
+			gather()
+			say()
+		end
+	elseif what == "shop" then
+		mode = "shop"
+		gone()
+		gather()
+		say()
+	elseif what == "next" or what == "prev" then
+		local first = mode ~= "people"
+		mode = "people"
+		if first then gather() end
+		meet(if first and who > 0 then who elseif what == "next" then who + 1 else who - 1)
+	end
+end
+function Demo.start()
+	Cast.start()
+	Players.home = function() return stand() end
+	Net.on("Demo", function(_, what) Demo.press(what) end)
+	task.spawn(function()
+		State.patch({ phase = "Demo", stage = 1 })
+		Meshes.wait(45)
+		Maps.load(Set.stages[1].map)
+		Players.world = true
+		gather()
+		say()
+		Town.start()
+	end)
+end
+return Demo
