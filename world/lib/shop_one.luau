@@ -126,10 +126,10 @@ function One.build(kit, step)
 		for i = 0, 1 do bay(-14.3, 0, 7.6 + i * 8.6, -90) end
 		kit:prop("ladder_rail", CF(-12.3, 0, 10) * A(0, -90, 0))
 		-- the hearth, under the front's own chimney
-		for _, z in { 2.9, 8.1 } do b(12.3, 14.5, 0, 5.6, z - 0.65, z + 0.65, "Limestone", "#8b8478") end
+		for _, z in { 2.9, 8.1 } do b(12.3, 14.5, 0, 5.8, z - 0.65, z + 0.65, "Limestone", "#8b8478") end
 		b(11.8, 14.5, 5.6, 6.4, 1.9, 9, "Wood", C.walnut)
 		b(12.9, 14.5, 6.4, 13.2, 2.6, 8.4, "Brick", "#7a4f3f")
-		b(14.2, 14.5, 0, 5.6, 3.5, 7.5, "Brick", "#2a1f1b")
+		b(14.2, 14.5, 0, 6.3, 3.5, 7.5, "Brick", "#2a1f1b")
 		b(11.2, 14.5, 0, 0.25, 2.2, 8.8, "Slate", "#6f675b")
 		kit:prop("room_logs", CF(13.2, 0.25, 5.5) * A(0, 90, 0)) kit:prop("real_embers", CF(13.1, 0.27, 5.5), nil, 0.95)
 		kit:tag("HearthFire", kit:light(CF(12.4, 2, 5.5), { color = "#ff8a3a", brightness = 2, range = 22, shadow = true, name = "HearthFire" }))
@@ -137,9 +137,10 @@ function One.build(kit, step)
 		kit:prop("room_armchair", CF(10.4, 0, 9.4) * A(0, 34, 0))
 		prop("room_table", 7.9, 0, 4.4, 0, 0.6) kit:prop("mug", CF(7.9, 1.82, 4.4)) kit:prop("inner_rug", CF(1, 0.06, 8.2))
 		-- the bay: three wands on show, to the street and to the queue
-		b(-0.4, 10.4, 2.85, 3, -2.2, 1.5, "Wood", C.green)
+		b(-0.4, 10.4, 2.85, 3, -2.2, 1.5, "Wood", "#4d4236")
+		for _, x in { -0.75, 10.7 } do b(x - 0.28, x + 0.28, 0.05, 11.2, 1.02, 1.5, "Wood", C.walnut, NC) end b(-1.2, 11.2, 10.6, 11.2, 1.05, 1.62, "Wood", C.walnut, NC) -- posts and a lintel where the window bay meets the wall
 		for i, w in { "wand_a", "wand_g", "wand_c" } do kit:prop("wand_cushion", CF(-1 + i * 3, 3, -0.9)) kit:prop(w, CF(-1 + i * 3, 3.4, 0.2), nil, 0.7) end
-		odd("CoatStand", "S11", function() kit:prop("coat_stand", CF(-13.2, 0, 2.1), nil, 0.9) end) kit:prop("umbrella_stand", CF(-11.6, 0, 1.9), nil, 0.8)
+		odd("CoatStand", "S11", function() kit:prop("coat_stand", CF(-13.2, 0, 2.1), { colors = { coat = "#39443e", trim = "#4a3d30" } }, 0.9) end) kit:prop("umbrella_stand", CF(-11.6, 0, 1.9), nil, 0.8)
 		-- Hollow's wall: his certificates hang where the counter faces them. On the first morning, a nail and a frame
 		for i = 0, 11 do kit:marker("CertWall" .. (i + 1), CF(14.45, 4.6 + math.floor(i / 4) * 2.5, 17 + (i % 4) * 2) * A(0, 90, 0)) end -- they climb the wall by the stair, in sight of the counter
 		kit:prop("certificate_frame", CF(14.45, 4.6, 17) * A(0, 90, 0), nil, 0.8) kit:cyl(CF(14.4, 6.4, 19), 0.08, 0.3, "Metal", C.iron, NC)
@@ -221,7 +222,7 @@ function One.build(kit, step)
 		for _, n in { "bench_plain_bench", "bench_plain_lathe", "bench_plain_rack", "bench_plain_lamp" } do kit:prop(n, CF(-12.4, 0, 32) * A(0, -90, 0)) end
 		kit:solid(CF(-12.6, 2, 32), V(3.4, 4, 9.6))
 		prop("room_table", 2.4, 0, 33.6, 0, 1.4, { 5, 4, 5 })
-		kit:prop("jar_samples", CF(1.2, 4.2, 34.2)) kit:prop("wandbox_open", CF(3.4, 4.2, 32.8) * A(0, 30, 0), { colors = { box = "#7a4a44" } }) kit:prop("room_candles", CF(2.4, 4.2, 33.6)) kit:prop("potion_rack", CF(3, 4.2, 34.8), { colors = { glass1 = "#465a48", glass2 = "#5c3a30", glass3 = "#3c4a58" } })
+		kit:prop("jar_samples", CF(1.2, 4.2, 34.2)) kit:prop("wandbox_open", CF(3.4, 4.2, 32.8) * A(0, 30, 0), { colors = { box = "#7a4a44" } }) kit:prop("room_candles", CF(2.4, 4.2, 33.6)) kit:prop("room_plane", CF(0.6, 4.2, 32.9) * A(0, 35, 0)) kit:prop("room_saw", CF(1.7, 4.2, 32.2) * A(0, 100, 0)) kit:prop("room_hammer", CF(4.3, 4.2, 33.9) * A(0, -50, 0)) kit:prop("room_vice", CF(0.3, 4.2, 34) * A(0, 60, 0)) kit:prop("potion_rack", CF(3, 4.2, 34.8), { colors = { glass1 = "#465a48", glass2 = "#5c3a30", glass3 = "#3c4a58" } })
 		for i = 0, 2 do kit:cyl(CF(11.2, 4.6, 45.4 - i * 0.05) * A(0, 90, 0), 4.6 - i * 1.5, 0.12, "Wood", i % 2 == 0 and "#8a2f2c" or "#e6d6ae", NC) end
 		b(8.4, 14, 0, 8.4, 45.4, 45.6, "WoodPlanks", "#4a3a2c")
 		rail(8, 32, 8, 43.6, 0)
@@ -349,8 +350,8 @@ function One.build(kit, step)
 		-- fitting room
 		kit:cyl(CF(8.6, UP + 0.15, 3.2) * A(0, 0, 90), 6.2, 0.3, "Wood", C.walnut) kit:cyl(CF(8.6, UP + 0.32, 3.2) * A(0, 0, 90), 5.2, 0.06, "Fabric", C.velvet, NC)
 		kit:prop("room_curtain", CF(8.6, UP, 3.4), nil, 0.97)
-		prop("cash_desk", -6.8, UP, 3, 180, 0.9, { 4.4, 4, 2.6 }) kit:prop("records_book", CF(-6.8, UP + 3.2, 3.2)) kit:prop("chair", CF(-6.8, UP, 0.8))
-		bay(-14.3, UP, 4, -90, "shop_bay_low")
+		prop("cash_desk", -6.8, UP, 3, 180, 0.9, { 4.4, 4, 2.6 }) kit:prop("records_book", CF(-6.8, UP + 3.2, 3.2)) kit:prop("room_throne", CF(-6.8, UP, 0.7) * A(0, 180, 0), nil, 0.86)
+		bay(-14.3, UP, 4, -90, "shop_bay_low") prop("room_cabinet", -11.4, UP, 22.3, 0, 0.84, { 5.2, 7, 3.2 }) kit:prop("room_candelabra", CF(-8.2, UP + 3.05, 2.5), nil, 0.8)
 		-- S12: room for one step more at the top of the stair. S13: a blank stretch of wall across the well, a real cupboard beside it, and the door that is not there
 		wrong("S12", function() b(11.2, 14.4, UP, UP + 0.46, 13.6, 15, "WoodPlanks", "#6b4a30") end)
 		odd("Cupboard", "S13", function() b(-14.5, -13.2, UP, UP + 7, 9.4, 12.4, "Wood", C.walnut) b(-13.2, -13.1, UP + 0.4, UP + 6.7, 9.6, 12.2, "WoodPlanks", "#5d4a34", NC) b(-13.1, -12.95, UP + 3.2, UP + 3.6, 12, 12.15, "Metal", C.brass, NC) end)

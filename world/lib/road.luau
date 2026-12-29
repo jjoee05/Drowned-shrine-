@@ -187,5 +187,6 @@ return function(Kit, NAME, STEP)
 	end
 	Set.ringWall(kit, O, 0, 0, 112, 112, -10, 60, 20)
 	Set.walk(kit, land, at, 0.1, 0.9, "forest road")
+	Shop.finish(kit, { Fabric = "jute", Wood = "beam" }) -- ropes and wedges
 	return Set.finish(kit, NAME)
 end

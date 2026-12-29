@@ -183,13 +183,13 @@
   ],
   "iron": [
    "iron",
-   2.4,
-   "#e6e0d8"
+   2.2,
+   "#d8d0c6"
   ],
   "nails": [
    "iron",
-   2.4,
-   "#e6e0d8"
+   1.6,
+   "#d8d0c6"
   ]
  },
  "cart_awning": {
@@ -207,18 +207,18 @@
    "canvas",
    1.25,
    "#8f6756"
+  ],
+  "stitches": [
+   "jute",
+   0.6,
+   "#b8aa88"
   ]
  },
  "cart_cloth": {
-  "cloth": [
-   "canvas",
-   0.9,
-   "#6e2a2f"
-  ],
-  "trim": [
-   "canvas",
-   1.25,
-   "#f0d89c"
+  "fringe": [
+   "jute",
+   0.6,
+   "#cbb58a"
   ]
  },
  "broom": {
@@ -1165,5 +1165,79 @@
    "#ffffff"
   ]
  },
- "cart_canopy": {}
+ "cart_canopy": {
+  "ox": [
+   "canvas",
+   1.3,
+   "#7e3a38"
+  ],
+  "cream": [
+   "canvas",
+   1.3,
+   "#c9bb9a"
+  ],
+  "braid": [
+   "jute",
+   1,
+   "#a08a5a"
+  ],
+  "stitches": [
+   "jute",
+   0.6,
+   "#b8aa88"
+  ]
+ },
+ "cart_big": {
+  "gilt": [
+   "room_brass",
+   2,
+   "#d8c49a"
+  ],
+  "iron": [
+   "iron",
+   2.2,
+   "#d8d0c6"
+  ],
+  "nails": [
+   "iron",
+   1.6,
+   "#d8d0c6"
+  ],
+  "twine": [
+   "jute",
+   1,
+   "#cdb68c"
+  ]
+ },
+ "cart_board": {
+  "mat:Metal": [
+   "iron",
+   2,
+   "#d8d0c6"
+  ]
+ },
+ "cart_wheel_a": {
+  "tyre": [
+   "iron",
+   2.2,
+   "#e0d8cc"
+  ],
+  "twine": [
+   "jute",
+   1,
+   "#cdb68c"
+  ]
+ },
+ "cart_wheel_b": {
+  "tyre": [
+   "iron",
+   2.2,
+   "#e0d8cc"
+  ],
+  "twine": [
+   "jute",
+   1,
+   "#cdb68c"
+  ]
+ }
 }

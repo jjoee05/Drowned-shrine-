@@ -15,7 +15,8 @@ export default k=>{const {T,shade,merge,put,V,PI,lerp}=k;
   for(const[i,j,n]of[[0,1,-1],[3,2,1]]){const t=[P(...O[i],r),P(...O[j],r),P(...F[j],0),P(...F[i],0)],uv=[O[i],O[j],F[j],F[i]].map(p=>B(...p));quad(s,n<0?t:t.reverse(),n<0?uv:uv.reverse(),N(n*.7,0,-.7),v*1.02)}
   quad(s,[P(-X,h,r),P(-X,h,d),P(X,h,d),P(X,h,r)],[[o,st],[o+L,st],[o+L,se],[o,se]],N(0,1,0),v*.95);
   quad(s,[P(-X,0,d),P(-X,h,d),P(-X,h,r),P(-X,0,r)],[[o+L,se],[o+L,st],[o,st],[o,se]],N(-1,0,0),v*.72);
-  quad(s,[P(X,0,r),P(X,h,r),P(X,h,d),P(X,0,d)],[[o,se],[o,st],[o+L,st],[o+L,se]],N(1,0,0),v*.72)}
+  quad(s,[P(X,0,r),P(X,h,r),P(X,h,d),P(X,0,d)],[[o,se],[o,st],[o+L,st],[o+L,se]],N(1,0,0),v*.72);
+  if(s.back)quad(s,[P(X,r*.2,d),P(X,h,d),P(-X,h,d),P(-X,r*.2,d)],[A(X,0),A(X,h),A(-X,h),A(-X,0)].map(q=>[u0+(u1-q[0]),q[1]]),N(0,0,1),v*.9)}
  const END=R=>Math.floor(R()*35.99),FAMILY=e=>(e%6+Math.floor(e/6)*2)%6;
  // a book, spine to -Z: one of twenty spines, page edges on top
  function book(s,x,y,z,w,h,d,a,v,R){const c=Math.cos(a),q=Math.sin(a),i=Math.floor(R()*19.99),u0=px(i*42+1.5),u1=px(i*42+40.5),v0=px(818),v1=px(1022),P=(X,Y,Z)=>[x+X*c-Y*q,y+X*q+Y*c,z+Z],X=w/2,r=w*.3,E=(Y0,Y1,g)=>[[-X,Y0,r],[-X*.7,Y0,r*.3],[0,Y0,0],[X*.7,Y0,r*.3],[X,Y0,r]];
@@ -39,13 +40,13 @@ export default k=>{const {T,shade,merge,put,V,PI,lerp}=k;
   if(o.crown){wd.push(rb(W*.5,.5,.3,0,H+.42,-D+.1),k.put(k.ball(.3,.34,.2,8,6),0,H+.82,-D+.1))}
   return one(k,name,H,[['case',wd,wood('#8a6142')],['boards',bd,wood('#8a6142')],['boxes',geo(S),{color:'#ffffff',mat:'Cardboard',shape:'Block',ao:false}]])}
  // a loose stack / row of boxes to put on anything (4 wide)
- function row(name,W,rows,seed,D=1.2){const R=k.rng(seed),S=sink();let x=-W/2;while(x<W/2-.3){const w=R.r(.34,.46),n=Math.max(1,rows-Math.floor(R()*R()*rows));let h=0;for(let i=0;i<n;i++){const q=R.r(.21,.27),e=END(R),last=i==n-1;wandBox(S,x+w/2+R.r(-.02,.02),h,-D/2+R.r(-.06,.06),w-.01,q-.005,D,R.r(-.012,.012),R.r(-.035,.035)+(last&&R()<.25?R.r(-.22,.22):0),R.r(.8,1.05),e,FAMILY(e),R);h+=q}x+=w+.01}
+ function row(name,W,rows,seed,D=1.2){const R=k.rng(seed),S=sink();S.back=1;let x=-W/2;while(x<W/2-.3){const w=R.r(.34,.46),n=Math.max(1,rows-Math.floor(R()*R()*rows));let h=0;for(let i=0;i<n;i++){const q=R.r(.21,.27),e=END(R),last=i==n-1;wandBox(S,x+w/2+R.r(-.02,.02),h,-D/2+R.r(-.06,.06),w-.01,q-.005,D,R.r(-.012,.012),R.r(-.035,.035)+(last&&R()<.25?R.r(-.22,.22):0),R.r(.8,1.05),e,FAMILY(e),R);h+=q}x+=w+.01}
   return one(k,name,rows*.24,[['boxes',geo(S),{color:'#ffffff',mat:'Cardboard',shape:'Block',ao:false}]])}
  // ladder leaning to +Z on a brass rail: foot at z=-1.9, top hook at the origin plane z=0, 11.5 tall
  const lad=(name,H,run)=>{const w=[],b=[];for(const s of[-1,1])w.push(beam([s*.8,.25,-run],[s*.72,H,-.1],.17,.26));for(let y=1;y<H-.3;y+=1.02){const t=(y-.25)/(H-.25);w.push(rod([-.78,y,lerp(-run,-.1,t)],[.78,y,lerp(-run,-.1,t)],.075,7))}
   for(const s of[-1,1]){b.push(put(k.cyl(.24,.24,.12,14),s*.8,.24,-run,0,0,PI/2),k.put(new T.TorusGeometry(.2,.05,6,12),s*.72,H-.35,0,0,PI/2,0))}
   return one(k,name,H,[['wood',w,wood(PAL.oak)],['brass',b,metal()]])};
  // one box on its own, 0.42 x 0.27 x 1.7, end to -Z: six of them, none like another
- const single=[0,1,2,3,4,5].map(i=>{const R=k.rng(200+i*17),S=sink(),e=[1,9,14,22,27,34][i];wandBox(S,0,0,-.85,.42,.27,1.7,0,0,1.05,e,FAMILY(e),R);return one(k,'room_box_'+'abcdef'[i],.27,[['box',geo(S),{color:'#ffffff',mat:'Cardboard',shape:'Block',ao:false}]])});
+ const single=[0,1,2,3,4,5].map(i=>{const R=k.rng(200+i*17),S=Object.assign(sink(),{back:1}),e=[1,9,14,22,27,34][i];wandBox(S,0,0,-.85,.42,.27,1.7,0,0,1.05,e,FAMILY(e),R);return one(k,'room_box_'+'abcdef'[i],.27,[['box',geo(S),{color:'#ffffff',mat:'Cardboard',shape:'Block',ao:false}]])});
  return [...single,bay('shop_bay_a',8,11,1.7,{seed:3}),bay('shop_bay_b',8,11,1.7,{seed:91}),bay('shop_bay_slim',4,11,1.7,{seed:17}),bay('shop_bay_low',8,5.4,1.6,{seed:55}),bay('shop_bay_far',8,12.5,1.5,{seed:23,far:1,bw:[.44,.6],bh:[.27,.34],gap:[1.15,1.4]}),
   row('shop_boxrow_a',4,4,5),row('shop_boxrow_b',4,3,77),lad('ladder_rail',11.4,2.6)]}

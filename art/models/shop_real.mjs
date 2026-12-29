@@ -34,7 +34,8 @@ export default k=>{const out=[];
  const mk=(name,h,pieces)=>{const m=k.model(name,{height:+h.toFixed(2),pack:'rooms'});m.bone('Root',null,[0,0,0]);for(const[id,g,o]of pieces)m.piece(id,'Root',g.geo?g.geo():g,{shape:'Block',mat:'Wood',color:'#ffffff',...o});out.push(m)};
  const FL={color:'#ffb14a',mat:'Neon',slot:'flame',shape:'Ball',shadow:false,ao:false},WICK={mat:'Fabric',color:'#1a1512',shadow:false},B=s=>new Bag(s);
  // ── furniture and things, as scanned
- for(const[n,s,mt,sh]of[['armchair',4.75,'Fabric','chair'],['table',2.98,'Wood','table'],['chest',3.7,'Wood','chest'],['clock',4.2,'Wood','clock'],['mantel',4.6,'Wood','mantel'],['goblet',3.1,'Metal','goblet'],['cabinet',3.5,'Wood','cabinet'],['drawers',2.9,'Wood','drawers'],['throne',3.15,'Wood','throne']])mk('room_'+n,dim(sh,1)*s,[['body',B(IX[sh].sheet).scan(sh,s),{mat:mt}]]);
+ for(const[n,s,mt,sh]of[['armchair',4.75,'Fabric','chair'],['chest',3.7,'Wood','chest'],['clock',4.2,'Wood','clock'],['mantel',4.6,'Wood','mantel'],['goblet',3.1,'Metal','goblet'],['cabinet',3.5,'Wood','cabinet'],['drawers',2.9,'Wood','drawers'],['throne',3.15,'Wood','throne']])mk('room_'+n,dim(sh,1)*s,[['body',B(IX[sh].sheet).scan(sh,s),{mat:mt}]]);
+{ const g=B(null).scan('table',2.98,{c:(p,n)=>lerp(.5,1,ss(-1,.2,n.y))*lerp(.7,1,ss(0,.6,p.y))}).geo(),t=photo(g,'room_oak',3.1);mk('room_table',dim('table',1)*2.98,[['body',t,{color:'#a9826c'}]])}
  mk('room_vice',1.1,[['body',B('room_kit_e').scan('vice',3.8),{mat:'Metal'}]]);
  mk('room_plane',.7,[['body',B('room_kit_e').scan('plane',3.4),{mat:'Metal'}]]);
  mk('room_saw',.14,[['body',B('room_kit_e').scan('saw',3.6,{m:mat(0,.09,0,0,0,PI/2).multiply(mat(0,-dim('saw',1)*1.8,0)),c:()=>.95}),{mat:'Metal',shadow:false}]]);

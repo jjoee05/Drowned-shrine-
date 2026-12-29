@@ -5,7 +5,7 @@ const OUT=path.resolve(import.meta.dirname,'../../art/scans')+'/',SRC='/tmp/src/
 let S=null;if(process.argv[2]){S=(await import(path.resolve(process.argv[2]))).MeshoptSimplifier;await S.ready}
 // name: [model, material name must contain (or null = all), triangles wanted (0 = as scanned), sheet, cell]
 const L={
- chair:['GreenChair_01',null,0,'room_kit_a',[0,0]],table:['round_wooden_table_01',null,0,'room_kit_a',[1,0]],teapot:['tea_set_01',null,7000,'room_kit_a',[0,1],/teapot/],cup:['tea_set_01',null,1800,'room_kit_a',[0,1],/cup_small_01|saucer_circular_03/],sugar:['tea_set_01',null,2400,'room_kit_a',[0,1],/sugar_cup/],chest:['treasure_chest',null,15000,'room_kit_a',[1,1]],
+ chair:['GreenChair_01',null,0,'room_chair',null],table:['round_wooden_table_01',null,0,'room_kit_a',[1,0]],teapot:['tea_set_01',null,7000,'room_kit_a',[0,1],/teapot/],cup:['tea_set_01',null,1800,'room_kit_a',[0,1],/cup_small_01|saucer_circular_03/],sugar:['tea_set_01',null,2400,'room_kit_a',[0,1],/sugar_cup/],chest:['treasure_chest',null,15000,'room_kit_a',[1,1]],
  clock:['vintage_grandfather_clock_01','!glass',0,'room_kit_b',[0,0],/Body/],mantel:['mantel_clock_01','!glass',9000,'room_kit_b',[1,0]],frame:['fancy_picture_frame_02','!canvas',14000,'room_kit_b',[0,1]],
  candelabra:['brass_candleholders','brass_candleholders_03',14000,'room_kit_c',[0,0],/holder_03/],candelabra_wax:['brass_candleholders','candles',0,'room_paper',[0,0],/holder_03/],candlestick:['brass_candleholders','brass_candleholders_01',0,'room_kit_c',[1,0],/holder_01/],goblet:['brass_goblets','brass_goblets_02',0,'room_kit_c',[0,1],/goblet_02/],chandelier:['Chandelier_03','!glass',17000,'room_kit_c',[1,1]],
  cabinet:['GothicCabinet_01',null,0,'room_kit_d',[0,0]],drawers:['vintage_wooden_drawer_01',null,0,'room_kit_d',[1,0]],woodlantern:['wooden_lantern_01','!glass',0,'room_kit_d',[0,1]],throne:['WoodenChair_01',null,12000,'room_kit_d',[1,1]],
@@ -20,7 +20,7 @@ for(const[name,[model,want,tris,sheet,cell,nodes]]of Object.entries(L)){
   if(n.mesh!=null&&(!nodes||nodes.test(n.name||'')))for(const p of J.meshes[n.mesh].primitives){const mat=J.materials[p.material]?.name||'';if(want&&(want[0]=='!'?mat.includes(want.slice(1)):!mat.includes(want)))continue;
    const p0=acc(p.attributes.POSITION),n0=acc(p.attributes.NORMAL),u0=acc(p.attributes.TEXCOORD_0),i0=acc(p.indices),base=P.length/3,nm=new T.Matrix3().getNormalMatrix(m),v=new T.Vector3();
    for(let i=0;i<p0.length;i+=3){v.set(p0[i],p0[i+1],p0[i+2]).applyMatrix4(m);P.push(v.x,v.y,v.z);v.set(n0[i],n0[i+1],n0[i+2]).applyMatrix3(nm).normalize();N.push(v.x,v.y,v.z)}
-   for(let i=0;i<u0.length;i+=2){let u=u0[i],w=u0[i+1];if(u<-.001||u>1.001||w<-.001||w>1.001)wrap++;u=Math.min(.998,Math.max(.002,u-Math.floor(u)));w=Math.min(.998,Math.max(.002,w-Math.floor(w)));U.push((u+cell[0])/2,(w+cell[1])/2)}
+   for(let i=0;i<u0.length;i+=2){let u=u0[i],w=u0[i+1];if(u<-.001||u>1.001||w<-.001||w>1.001)wrap++;u=Math.min(.998,Math.max(.002,u-Math.floor(u)));w=Math.min(.998,Math.max(.002,w-Math.floor(w)));cell?U.push((u+cell[0])/2,(w+cell[1])/2):U.push(u,w)}
    for(const i of i0)I.push(i+base)}
   for(const c of n.children||[])walk(c,m)};
  for(const r of J.scenes[J.scene||0].nodes)walk(r,new T.Matrix4());

@@ -41,7 +41,7 @@ def mixn(a,b): # two normal maps together
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 def hexc(h): return np.float32([int(h[i:i+2],16)/255 for i in(5,3,1)])
 # ── scanned objects ──
-KIT={'kit_a':[('GreenChair_01',{},dict(mul=1.05,sat=.95)),('round_wooden_table_01',{},dict(mul=1.35,sat=.42,tint=(1,.97,.88))),('tea_set_01',{},dict(mul=.8,sat=.9,tint=(1,.97,.9))),('treasure_chest',{},dict(mul=.85,sat=.8,tint=(1,.97,.92)))],
+KIT={'kit_a':[('vintage_oil_lamp',{},dict(mul=.7,sat=.6)),('wooden_candlestick',{},dict(mul=.9,sat=.8)),('tea_set_01',{},dict(mul=.8,sat=.9,tint=(1,.97,.9))),('treasure_chest',{},dict(mul=.85,sat=.8,tint=(1,.97,.92)))],
      'kit_b':[('vintage_grandfather_clock_01',{},dict(mul=.78,sat=.8)),('mantel_clock_01',{},dict(mul=1,sat=.85)),('fancy_picture_frame_02',{},dict(mul=.75,sat=.8,tint=(1,.95,.85))),('fancy_picture_frame_01',dict(pre='fancy_picture_frame_01_canvas'),dict(mul=.72,sat=.8,tint=(1,.94,.8)))],
      'kit_c':[('brass_candleholders',dict(pre='brass_candleholders_03'),dict(mul=.74,sat=1.05,tint=(1,.93,.78))),('brass_candleholders',dict(pre='brass_candleholders_01'),dict(mul=.74,sat=1.05,tint=(1,.93,.78))),('brass_goblets',dict(pre='brass_goblet_02'),dict(mul=.74,sat=1.05,tint=(1,.93,.78))),('Chandelier_03',{},dict(mul=.8,sat=1.05,tint=(1,.94,.8)))],
      'kit_d':[('GothicCabinet_01',{},dict(mul=1.15,sat=.8)),('vintage_wooden_drawer_01',{},dict(mul=.72,sat=.75,tint=(1,.97,.92))),('wooden_lantern_01',{},dict(mul=.95,sat=.85)),('WoodenChair_01',{},dict(mul=.8,sat=.55,tint=(1,.9,.74)))],
@@ -53,6 +53,8 @@ for name,rows in KIT.items():
         c,n,r,me=maps(m,**kw);x,y=i%2*512,i//2*512;f=lambda a:cv2.resize(a,(512,512),interpolation=cv2.INTER_AREA)
         C[y:y+512,x:x+512]=f(grade(c,**g));N[y:y+512,x:x+512]=f(n);R[y:y+512,x:x+512]=f(r if m!='round_wooden_table_01' else np.clip(r*1.25+.12*noise(1024,1024,200,5,5)+.06,0,1));M[y:y+512,x:x+512]=f(me)
     save(name,C,N,np.clip(R*(.85 if name=='kit_c' else 1)+(.06 if name=='kit_c' else 0),.12,1),np.full((1024,1024),.78,np.float32) if name=='kit_c' else None)
+if want('chair'):
+    c,n,r,_=maps('GreenChair_01');fz=noise(1024,1024,110,77,5);save('chair',grade(c,mul=1.05,sat=.9)*(.88+.22*fz[...,None]),n,r) # the armchair has a sheet to itself: you sit a yard from it
 # ── whole photographs ──
 def flat(c,k=.55): # evens out blotches bigger than a third of the tile, which would show as a repeat
     lo=cv2.resize(cv2.GaussianBlur(np.tile(cv2.resize(c,(64,64),interpolation=cv2.INTER_AREA),(3,3,1)),(0,0),9)[64:128,64:128],c.shape[1::-1],interpolation=cv2.INTER_CUBIC);return np.clip(c*(1-k+k*c.mean((0,1))/np.maximum(lo,1e-3)),0,1)

@@ -466,12 +466,13 @@ function S.sign(kit, cf, size, text, o)
 	end
 	return kit:text(cf * R.CFrame.new(0, 0, -0.075), R.Vector3.new(size.X * 0.92, size.Y * 0.86, 0.02), text, { trans = 1, color = o.color, font = o.font, mat = "Wood", pps = o.pps })
 end
-function S.finish(kit)
+function S.finish(kit, only) -- only = { Fabric = "jute" }: nothing but these materials, in this sheet (the forest road)
 	local n = 0
 	for _, p in kit.model:GetDescendants() do
 		if p:IsA("BasePart") and p.Transparency < 0.5 and p:GetAttribute("Mesh") == nil and p.Parent ~= kit.markers then
 			local round = p.ClassName == "Part" and p.Shape.Name == "Cylinder"
 			local skin, tint = sheetFor(p)
+			if only then skin = if skin then only[p.Material.Name] else nil end
 			local own = p:GetAttribute("Skin")
 			if own then skin, tint = if round then own else nil, p.Color end
 			if skin then
