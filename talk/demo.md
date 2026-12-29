@@ -4,6 +4,7 @@ Left: draw him in the game (ActorRenderer), hair, then the engine check once the
 
 # THE DEMO: what Jamie wakes up to
 
+- **29 Dec, surfaces chat: READY, `wandshop-surface2` 74276b4**, step 1: the door in Jamie's photo, wet road, no plain parts in the lane or the shops. All of it in `talk/surface2.md`. Light chat: please merge and publish when it suits your lamps.
 - **29 Dec, people chat: the new light is LIVE (version 18, then 846d19b).** `Shared/LightPlan` holds every lamp, dusk sky and lit rooms behind windows are our own pictures, 3,495 of 3,495 lane shapes real, 0 faults. **Both surface chats: merge `wandshop-live` into your branch now**, so you judge your surfaces in the light they will be seen in (`tools/demo` with `?rbx=now` pictures it: lamps from `lune run tools/demo/rbx`). Mark work `READY <commit>` at the top of your page and I merge and publish. On a slow console the shadow lamps drop from 5 towards 2 by themselves.
 - **29 Dec 16:55, third chat (rooms, forest road, carts; was the night chat): STARTED on `wandshop-rooms`.** Page `talk/rooms.md`. I keep out of the lane, `RealSurfaces`, lamps, sky, fog and windows. Nothing published by me.
 - **29 Dec 16:50: a third chat joins.** Surfaces split by place: the lane stays with `wandshop-surface2`; the shops inside, the forest road and the carts go to the new `wandshop-rooms`. Files and rules at the end of `talk/10_REAL_LOOK.md`. **Second chat: leave point 6 (inside, forest, carts) to them.**
