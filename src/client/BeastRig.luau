@@ -12,7 +12,8 @@ local Beast = setmetatable({}, { __index = Rig })
 Beast.__index = Beast
 local ANIMALS = { cat = true, owl = true, crow = true, rat = true, dragon = true, unicorn = true, phoenix = true, troll = true, serpent = true, bark_wight = true, walking_tree = true }
 local HALF = CFrame.Angles(0, math.pi, 0) -- the importer turns the whole model round
-local LOOK = { Hair = { "Fabric", 0 }, Feather = { "Fabric", 0 }, Skin = { "SmoothPlastic", 0 }, Scale = { "SmoothPlastic", 0.02 }, Horn = { "SmoothPlastic", 0.02 }, Bark = { "Wood", 0 }, Eyes = { "Glass", 0.12 } }
+local LOOK = { Hair = { "Fabric", 0 }, Feather = { "Fabric", 0 }, Skin = { "SmoothPlastic", 0 }, Scale = { "SmoothPlastic", 0.02 }, Horn = { "SmoothPlastic", 0.02 }, Web = { "Leather", 0 }, Glow = { "Neon", 0 }, Bark = { "Wood", 0 }, Eyes = { "Glass", 0.12 } }
+local GROUP = { wound = "plate", form = "reborn", hold = "cup", hurt = "off", seam = "off" } -- how they come when Look says nothing
 local defs = {}
 local function def(name, tpl)
 	if defs[name] then return defs[name] end
@@ -34,7 +35,8 @@ function Beast.made(name) return ANIMALS[name] == true and IDS[name] ~= nil end
 function Beast.new(name, look, parent)
 	if not ANIMALS[name] then return nil end
 	local folder = RS:FindFirstChild("People")
-	local tpl = folder and folder:FindFirstChild(name)
+	local kindOf = look and look.groups and look.groups.type -- a dragon of another colour is a body of its own: dragon_pale
+	local tpl = folder and ((kindOf and folder:FindFirstChild(name .. "_" .. kindOf)) or folder:FindFirstChild(name))
 	local d = tpl and def(name, tpl)
 	if not d then return nil end
 	look = look or {}
@@ -67,13 +69,30 @@ function Beast.new(name, look, parent)
 		part.Material, part.Reflectance = (Enum.Material :: any)[q[1]], q[2]
 		part.Color = Color3.new(1, 1, 1)
 		part.CastShadow = kind ~= "Eyes" and not string.find(piece, "^whisker")
-		if kind == "Hair" or kind == "Feather" then part.DoubleSided = true end
+		if kind == "Hair" or kind == "Feather" or kind == "Web" then part.DoubleSided = true end
+	end
+	local given = look.groups or {}
+	for piece in self.skin do -- until told otherwise, the first of each group
+		local g, v = string.match(piece, "^(%a+)%-(%a+)")
+		if g then self:showGroup(g, given[g] or GROUP[g] or v) end
 	end
 	self.model.Parent = parent
 	return self
 end
 function Beast:_rebuild() end -- nothing to change: one body
-function Beast:setColor() end
+function Beast:setColor(slot, c) -- only what glows changes: pieces <slot>_Glow
+	for piece, part in self.skin do
+		if string.match(piece, "_Glow$") and string.match(piece, "^(.-)%d*_Glow$") == slot then part.Color = c end
+	end
+end
+function Beast:showGroup(group, value) -- pieces <group>-<value>_Kind: only the one that is asked for is seen
+	self.look.groups = self.look.groups or {}
+	self.look.groups[group] = value
+	for piece, part in self.skin do
+		local g, v = string.match(piece, "^(%a+)%-(%a+)")
+		if g == group then part.Transparency = if v == value then 0 else 1 end
+	end
+end
 function Beast:apply(root)
 	self:solve(root)
 	local w = self.world
