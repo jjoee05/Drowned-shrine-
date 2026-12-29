@@ -10,14 +10,14 @@ def img(m,*keys,pre=''):
     for k in keys:
         f=[x for x in glob.glob(f'{S}{m}/1k/**/*.jpg',recursive=True) if os.path.basename(x)==f'{pre or m}_{k}_1k.jpg']
         if f: return cv2.imread(f[0]).astype(np.float32)/255
-CLEAN={'hand_plane_no4':[(440,130,620,300),(300,540,420,660)],'wooden_hammer_01':[(330,200,400,290)]} # x0,y0,x1,y1 of 1024: letters cast in the tool
+CLEAN={'hand_plane_no4':[(778,255,862,308),(440,130,620,300),(300,540,420,660)],'wooden_hammer_01':[(330,200,400,290)]} # x0,y0,x1,y1 of 1024: letters cast in the tool
 def maps(m,pre=None,ao=.6):
     pre=pre or m;c=img(m,'diff','col','albedo','coll1',pre=pre);n=img(m,'nor_gl',pre=pre);a=img(m,'arm',pre=pre)
     if a is None:
         r=img(m,'rough','roughness',pre=pre);a=np.ones_like(c);a[...,0]=0;a[...,1]=r[...,0] if r is not None else .7
     for x0,y0,x1,y1 in CLEAN.get(m,[]):
         k=np.zeros(c.shape[:2],np.uint8);g=cv2.cvtColor((c*255).astype(np.uint8),cv2.COLOR_BGR2GRAY)[y0:y1,x0:x1].astype(np.float32);hi=np.abs(g-cv2.GaussianBlur(g,(0,0),14))>9
-        k[y0:y1,x0:x1]=cv2.dilate(hi.astype(np.uint8)*255,np.ones((7,7)));c=cv2.inpaint((c*255).astype(np.uint8),k,5,cv2.INPAINT_TELEA).astype(np.float32)/255;n[k>0]=[1,.5,.5]
+        k[y0:y1,x0:x1]=np.maximum(k[y0:y1,x0:x1],cv2.dilate(hi.astype(np.uint8)*255,np.ones((7,7)))) if x1-x0>90 or y1-y0>60 else 255;c=cv2.inpaint((c*255).astype(np.uint8),k,5,cv2.INPAINT_TELEA).astype(np.float32)/255;n[k>0]=[1,.5,.5]
     if c.shape[:2]!=(1024,1024): c,n,a=[cv2.resize(q,(1024,1024),interpolation=cv2.INTER_CUBIC) for q in(c,n,a)]
     return c*(1-ao+ao*a[...,2:3]),n,a[...,1],a[...,0]
 def grade(c,mul=1,sat=1,tint=(1,1,1),gamma=1):
