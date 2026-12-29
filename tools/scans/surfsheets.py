@@ -18,7 +18,7 @@ def cell(i,name,src,box,mean,sat,con,ro,fl=.6,metal=0,tint='#ffffff'):
 pl,ru,gr,lw,wo,ve,th=[maps(n) for n in('metal_plate_02','rusty_metal_04','green_metal_rust','leather_white','poly_wool_herringbone','velour_velvet','thatch_roof_angled')];G=gob();P=maps('brass_pan_01');C=maps('ceramic_vase_04')
 cell(0,'iron: forged, black',pl,(340,160,500,320),.20,.5,1.25,(.38,.8),metal=.7)
 cell(1,'rust: old iron',ru,(520,420,880,780),.25,.75,1,(.6,.95),metal=.2)
-cell(2,'brass: rubbed, black in the hollows',G,(15,775,760,945),.50,.62,1.25,(.24,.62),fl=.2,metal=.9,tint='#f6e4ba')
+cell(2,'brass: rubbed, dull in the hollows',P,(130,520,470,860),.46,.22,.75,(.22,.52),fl=.85,metal=.8,tint='#f9dc92')
 cell(3,'brass: gone brown',P,(105,500,490,887),.34,.62,1.2,(.35,.75),metal=.8,tint='#f0dcb4')
 cell(4,'leather',lw,(0,0,330,330),.74,.3,2.2,(.42,.78),metal=0)
 cell(5,'paper: stained',C,(20,365,415,950),.66,1.15,1.3,(.82,.98),fl=.0,tint='#fff4da')
