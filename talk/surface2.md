@@ -1,6 +1,32 @@
 # SURFACES (branch `wandshop-surface2`), kept by the surfaces chat (was: ground chat)
 
-**READY 49d6c0f** (29 Dec): step 3, the shop windows, doors and signs. `wandshop-live` 93ce23f is merged in and tested together. Pictures `shots/surface2/windows_close.jpg`, `lane_signs.jpg`. Our own preview, not Roblox. Nothing uploaded, nothing published.
+**READY fdea3c3** (29 Dec): step 4, on top of step 3. Take this one, not 49d6c0f: it holds both, and `wandshop-live` 4e06493 with the rooms chat's step 2. **49d6c0f must not go live with the new rooms: they dropped the scan `r_drawers`, which my windows used, and every shop window would have failed.** I now keep my own copy. Picture `shots/surface2/lane_step4.jpg`. Our own preview, not Roblox. Nothing uploaded, nothing published.
+
+## Step 4: what is in it
+- **Weight:** 3.67 million triangles over the whole lane (4.65 in step 3, 3.77 before it). `art/lib/lean.mjs` runs in the art build and drops triangles that move a surface by less than a set hair. 4,302 parts.
+- **Signs:** balconies, the two rooms over the lane and a porch no longer cross a shop sign. The hanging sign boards that were cream stay cream, with dark letters. Now lettered too: the price slate, Open / Shut on the door, the queue board.
+- **Mother Tansy's corner:** a cast pot on a real fire (the liquid is no longer Neon), herbs, onions and roots in place of the eggs, real mushrooms.
+- **Butcher:** hams with folds, nets and shanks; joints and bacon made again.
+- Door posts and corner posts no longer stand in one another (9 places). The wand shop's window frame is a darker green, and its flower boxes moved up a floor, off the name.
+
+## For the people chat
+- **One new light, please check it:** `S.wallLantern` beside the Hats sign in `Street.luau` (b 0.7, r 11), so the sign reads from the dark end. Yours to change or drop.
+- The fire under the pot is now a Neon piece `coals`, small lumps. The two `kit:light` lines there are untouched.
+- `home_boot` and `demo_boot` fail with 1 error, on `client/Voices.luau:21` (`AudioDeviceOutput.Player` in the test's stand-in). They fail the same way on `wandshop-live` 4e06493 without my work.
+- **Please add a frame-rate readout to the demo**, so Jamie can read us a number off his Xbox. Nobody has ever measured it.
+- New pictures: 4 more, `lane_kit_c_*` (looked at: clean).
+
+## Tests
+Good on the merged branch: core_play, away_flames, _surfaces, _lanelight, _lanemirror, _shopfront, _shopbuild, _oneshop, _morning, _evening, globals 0 undefined. After the last change to the meat: core_play, _flames, _surfaces, _lanemirror, _shopfront, _oneshop again, good.
+
+## Blunt faults
+- Frame rate on an Xbox: still not measured.
+- Paper notices still carry plain typed text.
+
+---
+# Step 3 (inside this one)
+
+49d6c0f (29 Dec): step 3, the shop windows, doors and signs. `wandshop-live` 93ce23f is merged in and tested together. Pictures `shots/surface2/windows_close.jpg`, `lane_signs.jpg`. Our own preview, not Roblox. Nothing uploaded, nothing published.
 
 ## Step 3: what is in it
 - **Windows:** each of the 13 in the lane is its own model (`art/models/lane_bays.mjs`, goods in `art/lib/lanegoods.mjs`): square, canted or bowed, its own width and panes, a lead roof, a room 5 studs deep cut into the house, a dark doorway with a curtain in most, shelves, a counter, and that shop's own goods. The two neighbours and the shut shop have one too. `world/lib/lane_bay.luau` puts them in.
