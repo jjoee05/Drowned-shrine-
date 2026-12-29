@@ -98,10 +98,10 @@ function T.real(kit, _, o)
 	local fresh = false
 	local SIGNS = "art/scans/lane_signs.json"
 	local signs, freshSigns = if fs.isFile(SIGNS) then serde.decode("json", fs.readFile(SIGNS)) else {}, false
-	local function underToggle(p)
+	local function hidden(p) -- inside a thing the game switches on and off, and off just now
 		local a = p.Parent
 		while a and a ~= kit.model do
-			if string.sub(a.Name, 1, 7) == "Toggle_" then return true end
+			if string.sub(a.Name, 1, 7) == "Toggle_" and a:GetAttribute("On") == false then return true end
 			a = a.Parent
 		end
 		return false
@@ -388,24 +388,35 @@ function T.real(kit, _, o)
 			continue
 		end
 		-- a sign: a joiner's board with real letters on it (art/models/lane_signs.mjs) in place of a plank with a screen on its face
-		if p:FindFirstChildOfClass("SurfaceGui") and p.Transparency < 0.05 and p.Size.X > 2.2 and p.Size.Y >= 0.9 and (p.Material.Name == "Wood" or p.Material.Name == "Limestone") and not underToggle(p) then
+		local seen = p:GetAttribute("ShowT") or p.Transparency
+		local slate = p.Material.Name == "Slate"
+		if p:FindFirstChildOfClass("SurfaceGui") and (if slate then p.Size.X > 1.6 and p.Size.Y > 0.3 else seen < 0.05 and p.Size.X > 1.6 and p.Size.Y > 0.7) and (slate or p.Material.Name == "Wood" or p.Material.Name == "Limestone") then
 			local text = p:FindFirstChildOfClass("SurfaceGui"):FindFirstChildOfClass("TextLabel").Text
-			local kind = if p.Material.Name == "Limestone" then "stone" elseif p.Size.Z < 0.09 and p.Size.Y > 1.9 then "hang" else "board"
+			local kind = if slate then "slate" elseif p.Material.Name == "Limestone" then "stone" elseif p.Size.Z < 0.09 and p.Size.Y > 1.9 then "hang" else "board"
 			local key = string.sub(string.gsub(string.lower(text), "[^%a]+", "_"), 1, 22) .. "_" .. string.gsub(num(math.round(p.Size.X * 10) / 10) .. "x" .. num(math.round(p.Size.Y * 10) / 10), "[^%w]", "_")
+			key = string.gsub(key, "__+", "_") -- two in a row part a model from its piece
 			local known = false
 			for _, q in signs do if q.key == key then known = true end end
 			if not known then
-				table.insert(signs, { key = key, text = text, w = p.Size.X, h = p.Size.Y, d = p.Size.Z, kind = kind })
+				table.insert(signs, { key = key, text = text, w = p.Size.X, h = p.Size.Y, d = p.Size.Z, kind = kind, light = kind == "hang" and p.Color.R * 0.3 + p.Color.G * 0.59 + p.Color.B * 0.11 > 0.5 })
 				freshSigns = true
 			end
 			if Models["lane_sign_" .. key] then
 				local c = p.Color
 				local l = c.R * 0.3 + c.G * 0.59 + c.B * 0.11 -- the letters are light, so the board is dark: a cream board becomes ox-blood
-				local group = kit:prop("lane_sign_" .. key, p.CFrame, { colors = { paint = if l > 0.5 then "#5a2e26" else "#" .. C3.new(math.min(1, c.R * 0.95), math.min(1, c.G * 0.95), math.min(1, c.B * 0.95)):ToHex() } })
+				local group = kit:prop("lane_sign_" .. key, p.CFrame, { colors = { paint = if l > 0.5 and kind == "hang" then "#d8bd86" elseif l > 0.5 then "#5a2e26" else "#" .. C3.new(math.min(1, c.R * 0.95), math.min(1, c.G * 0.95), math.min(1, c.B * 0.95)):ToHex() } })
 				group.Parent = p.Parent
-				if kind == "stone" then p:FindFirstChildOfClass("SurfaceGui"):Destroy() else p:Destroy() end
+				if hidden(p) then
+					for _, d in group:GetDescendants() do
+						if d:IsA("BasePart") then
+							d:SetAttribute("ShowT", d.Transparency)
+							d.Transparency = 1
+						end
+					end
+				end
+				if kind == "stone" or slate then p:FindFirstChildOfClass("SurfaceGui"):Destroy() else p:Destroy() end
 				count.signs = (count.signs or 0) + 1
-				if kind ~= "stone" then continue end
+				if kind ~= "stone" and not slate then continue end
 			else missing["lane_sign_" .. key] = true end
 		end
 		if o.props then continue end

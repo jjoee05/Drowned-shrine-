@@ -341,6 +341,7 @@ function Audio.voice(speaker, textLength, where)
 		v = { CUST[h % #CUST + 1], 0.88 + (h % 25) / 100, 6.5 + h % 3, 0.1 }
 	end
 	local ctl = { alive = true }
+	Audio.mumbling = ctl
 	local tag = {}
 	ducks[tag] = 0.45
 	function ctl:stop()
@@ -364,6 +365,8 @@ function Audio.voice(speaker, textLength, where)
 	return ctl
 end
 -- ---------------------------------------------------------------- mix
+function Audio.hushVoice() if Audio.mumbling then Audio.mumbling:stop() end end -- somebody is really speaking (client/Voices)
+function Audio.level(group) return (wish[group] or 1) * (wish.Master or 1) end
 function Audio.duck(on, key) ducks[key or "panel"] = if on then 0.5 else nil end
 function Audio.setVolume(group, v)
 	wish[group] = math.clamp(v, 0, 1)

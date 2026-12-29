@@ -41,14 +41,14 @@ export default k=>{const {T,put,merge,shade,deform,ball,lathe,tube,limb,extrude,
   w.push(motif(0,2.35,-1.17,.9,.4));
   const c=(x)=>[[x,2.75,-1.1],[x,3.7,-1.05],[x,4.2,-.75],[x,4.42,-.2],[x,4.45,.8]];for(const x of[-2.45,2.45])b.push(tube(c(x),.06,12,5));for(const[y,z]of[[2.78,-1.12],[4.42,-.2]])b.push(rod([-2.45,y,z],[2.45,y,z],.055));
   const glass=surf((u,v)=>{const p=new T.CatmullRomCurve3(c(0).map(q=>V(...q))).getPoint(v);return[lerp(-2.42,2.42,u),p.y,p.z]},2,10);const vel=[rb(4.7,.12,2,0,2.78,0),rb(4.7,.3,.5,0,2.95,.7),rb(4.7,.6,.4,0,3.1,.9)];
-  M.push(one(k,'display_case',4.5,[['wood',w,wood(PAL.walnut)],['brass',b,metal(PAL.brass,{shadow:false})],['velvet',vel,{color:PAL.velvet,slot:'velvet',mat:'Fabric',shape:'Block'}],['glass',glass,{color:'#cfe0e6',mat:'Glass',trans:.82,shape:'Block',shadow:false,refl:.1}]]))}
+  M.push(one(k,'display_case',4.5,[['wood',w,wood(PAL.walnut,{skin:['room_walnut',3.4,null,'#dccabe']})],['brass',b,metal(PAL.brass,{shadow:false})],['velvet',vel,{color:PAL.velvet,slot:'velvet',mat:'Fabric',shape:'Block'}],['glass',glass,{color:'#cfe0e6',mat:'Glass',trans:.82,shape:'Block',shadow:false,refl:.1}]]))}
  // tiered window stand with velvet steps, 5 wide
  {const v=[],w=[];for(let i=0;i<3;i++){v.push(rb(4.9-.5*i,.12,.8,0,1.5+i*.72,-.6+i*.62));w.push(rb(4.8-.5*i,1.4+i*.72,.7,0,(1.4+i*.72)/2,-.55+i*.62))}w.push(motif(0,.75,-.93,3.4,1.1));
   M.push(one(k,'display_window_stand',3.1,[['steps',w,wood(PAL.walnut)],['velvet',v,{color:PAL.velvet,slot:'velvet',mat:'Fabric',shape:'Block'}]]))}
  // cash desk: little booth with grille and sloping top, 4.4 wide
  {const w=[rb(4.2,3.1,2.4,0,1.55,.1),rb(4.5,.2,2.8,0,3.2,.05),rb(4.4,.35,2.6,0,.17,.1)],b=[];for(const s of[-1,1]){w.push(put(turned(3.6,.2,10),s*2,3.3,-1));w.push(rb(.2,3.6,.2,s*2,5.1,1))}w.push(put(extrude([[-2.35,0],[2.35,0],[2.2,.5],[1.1,.65],[0,1.1],[-1.1,.65],[-2.2,.5]],.3),0,6.8,-1),rb(4.5,.2,2.5,0,6.85,.05),rb(3.4,.12,1.4,0,3.55,.3,-.22));for(const x of[-1,1])w.push(rb(1.7,2.1,.1,x,1.6,-1.13));
   for(let i=-6;i<=6;i++)if(Math.abs(i)>1)b.push(rod([i*.28,3.3,-1],[i*.28,6.7,-1],.035,5));else b.push(rod([i*.28,4.6,-1],[i*.28,6.7,-1],.035,5));b.push(rod([-1.9,4.6,-1],[1.9,4.6,-1],.06),torus(.45,.05,0,4.6,-1.02),put(ball(.12),0,7.5,-1.15));const f=[motif(-1,1.6,-1.2,1.3,1.7),motif(1,1.6,-1.2,1.3,1.7)];
-  M.push(one(k,'cash_desk',7.9,[['wood',w,wood(PAL.walnut)],['carving',f,wood(PAL.carve)],['brass',b,metal(PAL.brass,{shadow:false})]]))}
+  M.push(one(k,'cash_desk',7.9,[['wood',w,wood(PAL.walnut,{skin:['room_walnut',3.4,'y','#d8c4b8']})],['carving',f,wood(PAL.carve,{skin:['room_walnut',2.2,null,'#ffe2cc']})],['brass',b,metal(PAL.brass,{shadow:false})]]))}
  // round vault door in a square iron frame, 8 x 8.4
  {const fr=[rb(8,1,.9,0,.5,0),rb(8,1.1,.9,0,7.85,0),rb(.9,8,.9,-3.6,4,0),rb(.9,8,.9,3.6,4,0)];
   const door=[put(L([[0,-.3],[3.05,-.3],[3.25,-.15],[3.25,.25],[2.8,.4],[2.7,.32],[1.2,.32],[1.05,.5],[0,.55]],36),0,4.2,-.35,-PI/2,0,0)];fr.push(put(new T.TorusGeometry(3.35,.24,8,36),0,4.2,-.35));

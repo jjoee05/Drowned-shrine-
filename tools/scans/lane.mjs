@@ -7,6 +7,7 @@ let S=null;if(process.argv[2]){S=(await import(path.resolve(process.argv[2]))).M
 const L={
  vase:['antique_ceramic_vase_01',null,1700,'lane_kit_a',[0,0]],brassvase:['brass_vase_02',null,1700,'lane_kit_a',[1,0]],croissant:['croissant',null,900,'lane_kit_a',[0,1]],bun:['hamburger_buns',null,700,'lane_kit_a',[1,1],/buns_02/],bun_b:['hamburger_buns',null,700,'lane_kit_a',[1,1],/buns_03/],
  bull:['bull_head',null,5000,'lane_kit_b',[0,0]],wheel:['spinning_wheel_01',null,8500,'lane_kit_b',[1,0]],onion:['yellow_onion',null,500,'lane_kit_b',[0,1]],hamper:['wicker_basket_02',null,3600,'lane_kit_b',[1,1],/base/],
+ drawers:['vintage_wooden_drawer_01',null,0,'lane_kit_c',[0,0]],metaljug:['metal_jug',null,1500,'lane_kit_c',[1,0]],bowl:['wooden_bowl_01',null,1200,'lane_kit_c',[0,1]],board:['wooden_cutting_board',null,900,'lane_kit_c',[1,1]],
 };
 const index={};
 for(const[name,[model,want,tris,sheet,cell,nodes]]of Object.entries(L)){

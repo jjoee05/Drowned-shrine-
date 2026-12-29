@@ -8,6 +8,7 @@ local Actor = require(Shared.Actor)
 local Set = require(Shared.DemoMode)
 local Regulars = require(Shared.Story.Regulars)
 local CaseGen = require(Shared.CaseGen)
+local Way = require(Shared.PeopleWay) :: any
 local State = require("./State")
 local Meshes = require("./Meshes")
 local Maps = require("./Maps")
@@ -19,8 +20,8 @@ local V, CF = Vector3.new, CFrame.new
 local at, mode, who, busy = 1, "shop", 0, false
 local actor, lamp, turn = nil, nil, 0
 local people = {}
-for _, r in Regulars.list do table.insert(people, { id = r.id, name = r.name, trade = r.trade, line = r.hello, look = r.cover }) end
-for _, s in Set.small do table.insert(people, { id = s.id, name = s.name, trade = s.trade }) end
+for _, r in Regulars.list do table.insert(people, { id = r.id, name = r.name, trade = r.trade, line = r.hello, more = r.back, look = r.cover }) end
+for _, s in Set.small do table.insert(people, { id = s.id, name = s.name, trade = s.trade, line = s.line, more = s.more }) end
 Demo.people = people
 local function road(i) return Set.stages[i].stage == nil end
 local function say(extra)
@@ -90,16 +91,37 @@ local function meet(k: number)
 	lamp = l
 	say()
 	task.spawn(function()
-		Actor.walk(a, { face.Position }, 4.6, face)
+		local w = Way[p.id]
+		Actor.walk(a, { face.Position }, if w then w.pace else 4.4, face)
 		if mine ~= turn or not a.Parent then return end
 		a.CFrame = face
-		local acts, i = { "idle", "talk", "idle", "nod", "idle", "warm", "idle", "lookback" }, 0
-		while mine == turn and a.Parent do
-			local near = Players.list()[1] and Players.root(Players.list()[1])
-			if near then a:SetAttribute("LookAt", near.Position + V(0, 1.6, 0)) end
+		local here = function() return mine == turn and a.Parent ~= nil end
+		local function rest(anim, secs)
+			Actor.anim(a, anim)
+			local t = os.clock()
+			while here() and os.clock() - t < secs do
+				local near = Players.list()[1] and Players.root(Players.list()[1])
+				if near then a:SetAttribute("LookAt", near.Position + V(0, 1.6, 0)) end
+				task.wait(0.2)
+			end
+			return here()
+		end
+		local function tell(text) -- out loud, and the hands with it, for about as long as it takes to say
+			p.said = text
+			say({ line = text })
+			Actor.say(a, text)
+			return rest("talk", 1 + #text / (14 * (if w then w.voice[3] else 1)))
+		end
+		if not rest("idle", 0.7) or (p.line and not tell(p.line)) then return end
+		local acts, i, m = { "idle", "nod", "idle", "warm", "idle", "say", "idle", "think", "idle", "lookback", "idle", "say", "idle", "breathe" }, 0, 0
+		while here() do
 			i = i % #acts + 1
-			Actor.anim(a, acts[i])
-			task.wait(if acts[i] == "idle" then 4 else 3)
+			if acts[i] == "say" then
+				if p.more and #p.more > 0 then
+					m = m % #p.more + 1
+					tell(p.more[m])
+				end
+			else rest(acts[i], if acts[i] == "idle" then 3.5 else 4) end
 		end
 	end)
 end

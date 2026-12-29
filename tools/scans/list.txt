@@ -125,3 +125,9 @@ models-decor-and-art wall_clock 1k
 models-food-and-kitchen yellow_onion 1k
 models-food-and-kitchen wooden_bowl_01 1k
 models-food-and-kitchen metal_jug 1k
+textures-concrete-3 white_plaster_02 1k
+textures-concrete-3 plastered_wall_04 1k
+textures-concrete-2 painted_plaster_wall 1k
+textures-concrete-2 grey_plaster_02 1k
+textures-concrete clay_plaster 1k
+textures-concrete beige_wall_001 1k

@@ -36,8 +36,8 @@ function One.build(kit, step)
 	local function untilStep(n, from, fn) if step < n and step >= from then kit:group("Until_" .. n, fn) end end
 	local function b(x0, x1, y0, y1, z0, z1, mat, col, o) return kit:box(CF((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), V(x1 - x0, y1 - y0, z1 - z0), mat, col, o) end
 	local function flip(hs, m, s) local l = {} for _, h in hs or {} do table.insert(l, s > 0 and { h[1] - m, h[2] - m, h[3], h[4] } or { m - h[2], m - h[1], h[3], h[4] }) end return l end
-	local function wx(z, x0, x1, y0, y1, th, holes, mat, col) S.wall(kit, CF((x0 + x1) / 2, y0, z), x1 - x0, y1 - y0, th, flip(holes, (x0 + x1) / 2, 1), mat, col) end -- hole = {from, to, low, high}, heights above y0
-	local function wz(x, z0, z1, y0, y1, th, holes, mat, col) S.wall(kit, CF(x, y0, (z0 + z1) / 2) * A(0, 90, 0), z1 - z0, y1 - y0, th, flip(holes, (z0 + z1) / 2, -1), mat, col) end
+	local function wx(z, x0, x1, y0, y1, th, holes, mat, col) (if mat == "Plaster" then function(k, c, w, h, t, o, _, cl) S.plaster(k, c, w, h, t, o, cl) end else S.wall)(kit, CF((x0 + x1) / 2, y0, z), x1 - x0, y1 - y0, th, flip(holes, (x0 + x1) / 2, 1), mat, col) end -- hole = {from, to, low, high}, heights above y0
+	local function wz(x, z0, z1, y0, y1, th, holes, mat, col) (if mat == "Plaster" then function(k, c, w, h, t, o, _, cl) S.plaster(k, c, w, h, t, o, cl) end else S.wall)(kit, CF(x, y0, (z0 + z1) / 2) * A(0, 90, 0), z1 - z0, y1 - y0, th, flip(holes, (z0 + z1) / 2, -1), mat, col) end
 	local function beam(p, q, w, h, col, o) S.beam(kit, V(p[1], p[2], p[3]), V(q[1], q[2], q[3]), w, h, "Wood", col or C.dark, o or NC) end
 	local function prop(n, x, y, z, ry, s, solid) -- solid = {w, h, d}
 		kit:prop(n, CF(x, y, z) * A(0, ry or 0, 0), nil, s)
@@ -140,10 +140,10 @@ function One.build(kit, step)
 		b(-0.4, 10.4, 2.85, 3, -2.2, 1.5, "Wood", "#4d4236")
 		for _, x in { -0.75, 10.7 } do b(x - 0.28, x + 0.28, 0.05, 11.2, 1.02, 1.5, "Wood", C.walnut, NC) end b(-1.2, 11.2, 10.6, 11.2, 1.05, 1.62, "Wood", C.walnut, NC) -- posts and a lintel where the window bay meets the wall
 		for i, w in { "wand_a", "wand_g", "wand_c" } do kit:prop("wand_cushion", CF(-1 + i * 3, 3, -0.9)) kit:prop(w, CF(-1 + i * 3, 3.4, 0.2), nil, 0.7) end
-		odd("CoatStand", "S11", function() kit:prop("coat_stand", CF(-13.2, 0, 2.1), { colors = { coat = "#39443e", trim = "#4a3d30" } }, 0.9) end) kit:prop("umbrella_stand", CF(-11.6, 0, 1.9), nil, 0.8)
+		odd("CoatStand", "S11", function() kit:prop("room_coat", CF(-13.1, 0, 2.7) * A(0, 215, 0)) end) kit:prop("umbrella_stand", CF(-11.6, 0, 1.9), nil, 0.8)
 		-- Hollow's wall: his certificates hang where the counter faces them. On the first morning, a nail and a frame
 		for i = 0, 11 do kit:marker("CertWall" .. (i + 1), CF(14.45, 4.6 + math.floor(i / 4) * 2.5, 17 + (i % 4) * 2) * A(0, 90, 0)) end -- they climb the wall by the stair, in sight of the counter
-		kit:prop("certificate_frame", CF(14.45, 4.6, 17) * A(0, 90, 0), nil, 0.8) kit:cyl(CF(14.4, 6.4, 19), 0.08, 0.3, "Metal", C.iron, NC)
+		kit:prop("room_licence", CF(14.47, 4.7, 17) * A(0, 90, 0)) kit:cyl(CF(14.4, 6.4, 19), 0.08, 0.3, "Metal", C.iron, NC)
 		-- S1: four stools. The fifth is one of the same
 		for i, q in { { 6.3, 2.6, 20 }, { 9.6, 2.4, 75 }, { -11.3, 13.2, 10 }, { -11.2, 3.2, 130 } } do odd("Stool" .. i, "S1", function() kit:prop("stool", CF(q[1], 0, q[2]) * A(0, q[3], 0)) end) end
 		wrong("S1", function() kit:prop("stool", CF(-3.4, 0, 2.7) * A(0, 48, 0)) end)
@@ -226,7 +226,7 @@ function One.build(kit, step)
 		for i = 0, 2 do kit:cyl(CF(11.2, 4.6, 45.4 - i * 0.05) * A(0, 90, 0), 4.6 - i * 1.5, 0.12, "Wood", i % 2 == 0 and "#8a2f2c" or "#e6d6ae", NC) end
 		b(8.4, 14, 0, 8.4, 45.4, 45.6, "WoodPlanks", "#4a3a2c")
 		rail(8, 32, 8, 43.6, 0)
-		for i = 0, 11 do kit:cyl(CF(1 + (i % 4) * 1.5, 0.8 + math.floor(i / 4) * 1.5, 26.5) * A(0, 90, 0), r(0.5, 0.66), r(2.9, 3.4), "Wood", pick({ "#d8c8b4", "#b8a894", "#c9b8a2" }), { collide = false, shadow = false, skin = pick({ "oak", "pinetrunk", "birch" }) }) end
+		for i = 0, 11 do kit:cyl(CF(1 + (i % 4) * 1.5, 0.8 + math.floor(i / 4) * 1.5, 26.5) * A(0, 90, 0), r(0.5, 0.66), r(2.9, 3.4), "Wood", pick({ "#d8c8b4", "#b8a894", "#c9b8a2" }), { collide = false, shadow = false, skin = "oak" }) end
 		for _, x in { 0, 3.3, 6.6 } do b(x - 0.2, x + 0.2, 0, 6, 25, 28, "Wood", C.walnut, NC) end
 		kit:solid(CF(3.3, 3, 26.5), V(7, 6, 3.4))
 		prop("barrel", 6.6, 0, 41.8, 0, 0.95, { 2, 3, 2 }) prop("sack", 5.4, 0, 44.4) prop("barrel_wands", -13, 0, 26.6, 0, 1, { 2, 3, 2 })
@@ -266,7 +266,7 @@ function One.build(kit, step)
 			b(37.3, 43.4, 0, 0.4, 21, 25.4, "Wood", C.dark) b(37.3, 43.4, 8.8, 9.4, 21, 25.4, "Wood", C.walnut)
 			for _, z in { 21, 25.1 } do b(37.3, 43.4, 0, 9, z, z + 0.3, "Wood", C.walnut) end
 			b(37.1, 37.5, 0, 9, 20.8, 21.7, "Wood", C.walnut) b(37.1, 37.5, 0, 9, 24.7, 25.6, "Wood", C.walnut) b(37.1, 37.5, 0, 0.8, 21.7, 24.7, "Wood", C.walnut)
-			b(37.35, 37.42, 0.8, 8.8, 21.7, 24.7, "Glass", "#59646a", { refl = 0.3, trans = 0.2, name = "MirrorGlass" })
+			kit:prop("room_mirror", CF(37.38, 0.8, 23.2) * A(0, 90, 0)) kit:solid(CF(37.5, 4.8, 23.2), V(0.2, 8, 3))
 		end)
 		for _, z in { 19, 27.6, 36.2 } do for _, x in { 20.6, 38.4 } do prop("column_carved", x, 0, z, 0, 1.08) kit:solid(CF(x, 6.5, z), V(1.5, 13, 1.5)) kit:prop("room_candles", CF(x + (x < 30 and 1.37 or -1.37), 7.27, z), nil, 0.8) kit:prop("room_sconce", CF(x + (x < 30 and 0.62 or -0.62), 7.3, z) * A(0, x < 30 and -90 or 90, 0)) end end
 		kit:light(CF(22.6, 8.6, 23), { brightness = 1.1, range = 22, color = "#ffb870" }) kit:light(CF(36.4, 8.6, 32), { brightness = 1.1, range = 22, color = "#ffb870" })
@@ -335,7 +335,7 @@ function One.build(kit, step)
 		wx(24.4, -15, 15, 13.2, 21.2, 0.8, { { -6.4, 4.4, 4.2, 8 } }, "Plaster", PL)
 		-- a ceiling under the front's two roofs; the timber casing is where their valley comes through (front_base, x -8..-3.6, down to 20.2)
 		b(-14.5, 14.5, 23.4, 23.6, -1.2, 12, "WoodPlanks", "#6b4a30", { shadow = false })
-		b(-8.4, -3.2, 19.9, 23.4, -1, 12, "Wood", C.walnut) b(12.2, 14.5, 18.9, 23.4, -1, 12, "WoodPlanks", "#6b4a30")
+		b(-8.2, -3.4, 20.15, 23.4, -0.9, 11.8, "SmoothPlastic", "#0d0a08") for i = 0, 6 do local x0 = -8.4 + i * 0.743 b(x0, x0 + 0.72, 19.93, 20.13, -1, 12, "WoodPlanks", pick({ C.walnut, "#5a4030", "#4d3728" }), NC) end for _, x in { -8.4, -3.2 } do b(x - 0.1, x + 0.1, 20, 23.4, -1, 12, "WoodPlanks", C.walnut, NC) end b(-8.55, -3.05, 19.85, 20.45, 11.8, 12.05, "Wood", C.walnut, NC) -- boxed in with boards b(12.2, 14.5, 18.9, 23.4, -1, 12, "WoodPlanks", "#6b4a30")
 		b(-14.5, 14.5, 21.2, 23.6, -1.55, -1.05, "Plaster", PL) for _, s2 in { -1, 1 } do b(s2 * 14.75 - 0.25, s2 * 14.75 + 0.25, 21.2, 23.6, -1.5, 12, "Plaster", PL) kit:wedge(CF(s2 * 5.45, 26.5, 11.9) * A(0, -90 * s2, 0), V(0.3, 6, 10.9), "Plaster", PL) end
 		for _, z in { 2.6, 7.4 } do b(-14.4, 12.2, 22.5, 23.4, z - 0.35, z + 0.35, "Wood", C.walnut, NC) end
 		-- a gable over the counter, with the great north window
@@ -435,6 +435,10 @@ function One.build(kit, step)
 		if not still and w[4].Parent and not sol[string.format("%.1f,%.1f,%.1f", q.X, q.Y, q.Z)] then local old = kit.cur kit.cur = w[4] kit:solid(w[2], w[3]) kit.cur = old end
 	end
 	for _, p in kit.model:GetDescendants() do if p:IsA("BasePart") and p.Material.Name == "Limestone" and p.CFrame.Position.Y < -0.7 and math.max(p.Size.X, p.Size.Y, p.Size.Z) > 5 then p:SetAttribute("Skin", "rubble") p.Color = require("@lune/roblox").Color3.fromHex("#b4ab9c") end end -- the vault is built of dressed stone, not of one rock
+	for _, p in kit.model:GetDescendants() do -- the gables and loose boxes of plaster behind the shop front take the rooms' own limewash
+		local k = p:IsA("BasePart") and p:GetAttribute("Skin")
+		if (k == "ochre" or k == "lime" or k == "worn") and p.CFrame.Position.Z > -1.6 and p.Material.Name == "Plaster" then p:SetAttribute("Skin", "room_plaster") p.Color = require("@lune/roblox").Color3.fromHex("#e4d9c8") end
+	end
 	S.finish(kit) -- what is still a bare part gets its photograph, and round things their worn meshes
 	return kit.model
 end

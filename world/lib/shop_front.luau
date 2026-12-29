@@ -142,9 +142,9 @@ end
 -- so the rooms behind fit. What wakes: the lantern over the name (WakeOrder 6). What floats: three wands turning in the window, because it is that kind of shop.
 function F.awake(kit)
 	local V, CF, A = kit.V, kit.CF, kit.A
-	local G, W, D, tm, pl = F.front(kit, { x0 = -15, x1 = 15, gh = 12.6, door = -8, bays = { { 5, 11 } }, d = 0.4, leaf = "front_door", timber = "#4a3a2c", plaster = "#cdb48c", paint = "#2f5a48",
+	local G, W, D, tm, pl = F.front(kit, { x0 = -15, x1 = 15, gh = 12.6, door = -8, bays = { { 5, 11 } }, d = 0.4, leaf = "front_door", timber = "#4a3a2c", plaster = "#cdb48c", paint = "#1f4034",
 		name = { x = 5, y = 14.1, w = 13, text = "The Crooked Wand" },
-		storeys = { { h = 8.5, wins = 4, kind = "a", out = 1.3, lit = true, boxes = 0.5 }, { h = 7, wins = 3, kind = "b", out = 1.0, lit = true } } })
+		storeys = { { h = 8.5, wins = 4, kind = "a", out = 1.3, lit = true }, { h = 7, wins = 3, kind = "b", out = 1.0, lit = true, boxes = 0.5 } } })
 	S.roofSide(kit, G, W, D + 6, 50, S.TILES[2], { timber = tm, plaster = pl })
 	S.chimney(kit, G * CF(9, 3, 4), 8, { smoke = true })
 	for i, x in { 1.6, 5, 8.4 } do

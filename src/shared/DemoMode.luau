@@ -14,7 +14,7 @@ return {
 		{ map = "Shop6", stage = 6, name = "The great wand shop", sub = "As big as it gets" },
 	} :: { { map: string, stage: number?, name: string, sub: string } },
 	small = {
-		{ id = "crake", name = "Isidor Crake", trade = "Puts out lights. The one you duel" }, { id = "rafe", name = "Rafe", trade = "Eighteen, wants a practice duel" },
-		{ id = "granny", name = "Granny", trade = "Wants to know if her wand still works" }, { id = "thief", name = "The thief", trade = "Grabs a wand and runs for the trees" },
-	} :: { { id: string, name: string, trade: string } },
+		{ id = "crake", name = "Isidor Crake", trade = "Puts out lights. The one you duel", line = "You keep a light in the window. How brave. I could see it from the other side of the wood.", more = { "Do go on. I like to watch people work while they still can see to do it." } }, { id = "rafe", name = "Rafe", trade = "Eighteen, wants a practice duel", line = "I am eighteen. Well, I am eighteen tomorrow. Do you want to practise? I promise I will only aim at your hat.", more = { "I have been practising on a fence post. The fence post won, but only just." } },
+		{ id = "granny", name = "Granny", trade = "Wants to know if her wand still works", line = "It used to hum, dear. Would you listen for me? My ears went before the wand did.", more = { "It was my wedding present. I got the wand, and he got me." } }, { id = "thief", name = "The thief", trade = "Grabs a wand and runs for the trees", line = "I was only looking. You can look, can you not? It is dark. I was looking closely.", more = { "Which one would you say is the lightest? No reason." } },
+	} :: { { id: string, name: string, trade: string, line: string?, more: { string }? } },
 }

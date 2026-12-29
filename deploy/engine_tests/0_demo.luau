@@ -61,6 +61,14 @@ do -- the weave on the clothes
 	end)
 	print("weave", ok, e)
 end
+do -- Roblox's own speech
+	local ok, e = pcall(function()
+		local t = Instance.new("AudioTextToSpeech")
+		t.Text, t.VoiceId, t.Pitch, t.Speed, t.Parent = "Good evening.", "1", -1, 0.92, workspace
+		return tostring(t:LoadAsync())
+	end)
+	print("speech", ok, e)
+end
 for _, n in { "Street", "Shop3" } do
 	local m = workspace:FindFirstChild(n)
 	if m then

@@ -38,6 +38,13 @@ def setup():
         ok = soft("PATCH", f"/cloud/v2/universes/{u}/places/{p}?updateMask=displayName,description,serverSize", {"displayName": "The Crooked Wand", "description": "You own a stool, a knife and a bag of twigs. Build the finest wandshop in Crookwick, and mind who you sell to. 1-4 players.", "serverSize": 4})
         soft("PATCH", f"/cloud/v2/universes/{u}?updateMask=desktopEnabled,mobileEnabled,tabletEnabled,consoleEnabled", {"desktopEnabled": True, "mobileEnabled": True, "tabletEnabled": True, "consoleEnabled": True})
         if ok: state["named"] = True
+    # Jamie, 29 Dec 20:41: gone from his Xbox, still on the iPad. Every device is looked at, and put back on, every time
+    r = soft("GET", f"/cloud/v2/universes/{u}") or {}
+    show = lambda r: {k: r.get(k) for k in ("visibility", "ageRating", "desktopEnabled", "mobileEnabled", "tabletEnabled", "consoleEnabled", "vrEnabled")}
+    print("DEVICES before", show(r))
+    if r and not r.get("consoleEnabled"):
+        soft("PATCH", f"/cloud/v2/universes/{u}?updateMask=consoleEnabled", {"consoleEnabled": True})
+        print("DEVICES after", show(soft("GET", f"/cloud/v2/universes/{u}") or {}))
     if "userId" not in state:
         r = call("GET", f"/cloud/v2/universes/{u}")
         if r.get("user"): state["userId"] = r["user"].split("/")[-1]

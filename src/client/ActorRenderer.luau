@@ -9,6 +9,7 @@ local Shared = RS:WaitForChild("Shared")
 local Rig = require(Shared.Rig)
 local StandIns = require("./StandIns")
 local SkinRig = require("./SkinRig")
+local Way = require(Shared.PeopleWay) :: any
 local ClientState = require("./ClientState")
 local ActorRenderer = {}
 local live = {} -- [Instance] = entry
@@ -68,7 +69,7 @@ local function add(inst, getRoot, attrs)
 	end
 	if look and look.mark then require(Shared.ForgeMark).dress(rig, look.mark) end -- the rune burnt at the furnace
 	local e = { inst = inst, rig = rig, attrs = attrs, getRoot = getRoot, conns = {}, cf = nil, anim = animFor(model), states = states }
-	e.s = { anim = "idle", animT = 0, speed = 0, tells = {}, seed = attrs:GetAttribute("Seed") or 1, attr = function(n) return attrs:GetAttribute(n) end }
+	e.s = { who = type(look) == "table" and Way[look.person] or nil, anim = "idle", animT = 0, speed = 0, tells = {}, seed = attrs:GetAttribute("Seed") or 1, attr = function(n) return attrs:GetAttribute(n) end }
 	setTells(e, attrs:GetAttribute("Tells"))
 	table.insert(e.conns, attrs:GetAttributeChangedSignal("Look"):Connect(function()
 		local _, l = StandIns.cast(part, decode(attrs:GetAttribute("Look")), attrs)
@@ -129,11 +130,19 @@ function ActorRenderer.start()
 			local dist = (root.Position - cpos).Magnitude
 			local cf = e.cf
 			if not cf or (cf.Position - root.Position).Magnitude > 25 then cf = root end
-			cf = cf:Lerp(root, 1 - math.exp(-dt * 14))
-			local vel = (cf.Position - (e.cf or cf).Position) / math.max(dt, 1e-3)
+			-- the server moves people in small jerks; a weight on a spring makes a smooth way of them
+			if e.cf and e.cf ~= cf then e.sv = nil end
+			local d1, w1 = math.min(dt, 0.1), 11
+			local v0, off = e.sv or Vector3.zero, cf.Position - root.Position
+			local k1 = math.exp(-w1 * d1)
+			local b1 = v0 + off * w1
+			local at = root.Position + (off + b1 * d1) * k1
+			local vel = (v0 - b1 * w1 * d1) * k1
+			e.sv = vel
+			cf = cf.Rotation:Lerp(root.Rotation, 1 - math.exp(-dt * 9)) + at
 			e.cf = cf
 			local s = e.s
-			s.speed = (s.speed or 0) + ((vel * Vector3.new(1, 0, 1)).Magnitude - (s.speed or 0)) * math.min(1, dt * 10)
+			s.speed = (s.speed or 0) + ((vel * Vector3.new(1, 0, 1)).Magnitude - (s.speed or 0)) * math.min(1, dt * 25)
 			-- far or behind the camera: update less often
 			e.skip = (e.skip or 0) + 1
 			if dist > 40 and cam.CFrame.LookVector:Dot((root.Position - cpos).Unit) < -0.2 and e.skip % 6 ~= 0 then continue end

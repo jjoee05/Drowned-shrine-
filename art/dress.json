@@ -252,14 +252,14 @@
  },
  "till": {
   "wood": [
-   "room_oak",
+   "room_walnut",
    2.4,
-   "#d0b49a"
+   "#e6d2c4"
   ],
   "drawer": [
-   "room_oak",
+   "room_walnut",
    2.4,
-   "#e0c4a8"
+   "#e6d2c4"
   ],
   "body": [
    "room_brass",
@@ -274,9 +274,9 @@
  },
  "scales": {
   "wood": [
-   "room_oak",
+   "room_walnut",
    2,
-   "#d0b49a"
+   "#e6d2c4"
   ],
   "mat:Metal": [
    "room_brass",
@@ -288,7 +288,7 @@
   "cloth": [
    "room_velvet",
    1.6,
-   "#a02c3a"
+   "#7e2632"
   ],
   "trim": [
    "room_brass",
@@ -731,9 +731,9 @@
  },
  "certificate_frame": {
   "frame": [
-   "room_oak",
+   "room_walnut",
    2,
-   "#d0b49a"
+   "#e6d2c4"
   ],
   "gilt": [
    "room_brass",
@@ -765,9 +765,9 @@
  },
  "coat_stand": {
   "wood": [
-   "room_oak",
+   "room_walnut",
    3,
-   "#d0b49a"
+   "#e6d2c4"
   ],
   "coat": [
    "canvas",
@@ -978,7 +978,7 @@
    "#a86a54"
   ],
   "mortar": [
-   "worn",
+   "room_plaster",
    3,
    "#85776a"
   ],
@@ -1003,9 +1003,9 @@
    "#d0b49a"
   ],
   "hide": [
-   "room_hide",
+   "canvas",
    1.4,
-   "#8a5a3e"
+   "#6e4e3a"
   ]
  },
  "bench_plain_bench": {
@@ -1015,7 +1015,7 @@
    "#d0b49a"
   ],
   "crock": [
-   "worn",
+   "room_plaster",
    2,
    "#b99a72"
   ]
