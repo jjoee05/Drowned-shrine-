@@ -8,7 +8,7 @@ const L={
  chair:['GreenChair_01',null,0,'room_chair',null],table:['round_wooden_table_01',null,0,'room_kit_a',[1,0]],teapot:['tea_set_01',null,7000,'room_kit_a',[0,1],/teapot/],cup:['tea_set_01',null,1800,'room_kit_a',[0,1],/cup_small_01|saucer_circular_03/],sugar:['tea_set_01',null,2400,'room_kit_a',[0,1],/sugar_cup/],chest:['treasure_chest',null,15000,'room_kit_a',[1,1]],
  clock:['vintage_grandfather_clock_01','!glass',0,'room_kit_b',[0,0],/Body/],mantel:['mantel_clock_01','!glass',9000,'room_kit_b',[1,0]],frame:['fancy_picture_frame_02','!canvas',14000,'room_kit_b',[0,1]],
  candelabra:['brass_candleholders','brass_candleholders_03',14000,'room_kit_c',[0,0],/holder_03/],candelabra_wax:['brass_candleholders','candles',0,'room_paper',[0,0],/holder_03/],candlestick:['brass_candleholders','brass_candleholders_01',0,'room_kit_c',[1,0],/holder_01/],goblet:['brass_goblets','brass_goblets_02',0,'room_kit_c',[0,1],/goblet_02/],chandelier:['Chandelier_03','!glass',17000,'room_kit_c',[1,1]],
- cabinet:['GothicCabinet_01',null,0,'room_kit_d',[0,0]],drawers:['vintage_wooden_drawer_01',null,0,'room_kit_d',[1,0]],woodlantern:['wooden_lantern_01','!glass',0,'room_kit_d',[0,1]],throne:['WoodenChair_01',null,12000,'room_kit_d',[1,1]],
+ cabinet:['GothicCabinet_01',null,0,'room_kit_a',[0,0]],throne:['WoodenChair_01',null,12000,'room_kit_a',[1,0]],
  vice:['bench_vice_01',null,0,'room_kit_e',[0,0]],plane:['hand_plane_no4',null,6000,'room_kit_e',[1,0]],saw:['handsaw_wood',null,0,'room_kit_e',[0,1]],hammer:['wooden_hammer_01',null,0,'room_kit_e',[1,1]],
 };
 const index={};

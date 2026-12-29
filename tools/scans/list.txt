@@ -110,3 +110,9 @@ textures-textiles-and-leather-2 poly_wool_herringbone 1k
 models-decor-and-art ceramic_vase_04 1k
 models-food-and-kitchen brass_pan_01 1k
 textures-organic thatch_roof_angled 1k
+textures-concrete-3 white_plaster_02 1k
+textures-concrete-3 plastered_wall_04 1k
+textures-concrete-2 painted_plaster_wall 1k
+textures-concrete-2 grey_plaster_02 1k
+textures-concrete clay_plaster 1k
+textures-concrete beige_wall_001 1k

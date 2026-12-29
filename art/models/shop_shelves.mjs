@@ -38,7 +38,7 @@ export default k=>{const {T,shade,merge,put,V,PI,lerp}=k;
    y+=gap}
   bd.push(rb(W+.1,.3,D+.16,0,H-.1,-D/2),rb(W+.34,.16,D+.4,0,H+.12,-D/2,0,0,0,.05),rb(W+.02,.38,D+.1,0,.2,-D/2),rb(W+.2,.06,D+.26,0,H-.27,-D/2,0,0,0,.025));
   if(o.crown){wd.push(rb(W*.5,.5,.3,0,H+.42,-D+.1),k.put(k.ball(.3,.34,.2,8,6),0,H+.82,-D+.1))}
-  return one(k,name,H,[['case',wd,wood('#8a6142')],['boards',bd,wood('#8a6142')],['boxes',geo(S),{color:'#ffffff',mat:'Cardboard',shape:'Block',ao:false}]])}
+  return one(k,name,H,[['case',wd,wood('#8a6142',{skin:['room_oak',3.4,'y','#8f7e72']})],['boards',bd,wood('#8a6142',{skin:['room_oak',3.4,'x','#9c8a7c']})],['boxes',geo(S),{color:'#ffffff',mat:'Cardboard',shape:'Block',ao:false}]])}
  // a loose stack / row of boxes to put on anything (4 wide)
  function row(name,W,rows,seed,D=1.2){const R=k.rng(seed),S=sink();S.back=1;let x=-W/2;while(x<W/2-.3){const w=R.r(.34,.46),n=Math.max(1,rows-Math.floor(R()*R()*rows));let h=0;for(let i=0;i<n;i++){const q=R.r(.21,.27),e=END(R),last=i==n-1;wandBox(S,x+w/2+R.r(-.02,.02),h,-D/2+R.r(-.06,.06),w-.01,q-.005,D,R.r(-.012,.012),R.r(-.035,.035)+(last&&R()<.25?R.r(-.22,.22):0),R.r(.8,1.05),e,FAMILY(e),R);h+=q}x+=w+.01}
   return one(k,name,rows*.24,[['boxes',geo(S),{color:'#ffffff',mat:'Cardboard',shape:'Block',ao:false}]])}

@@ -9,7 +9,7 @@
 //   real_milestone   a dressed stone with a rounded head, chipped, lichen on it. The map letters its face (z = -0.33, y 1.0 to 2.0)
 // Every thing stands on y = 0 with its middle on the origin. Sizes are studs; a scan keeps its real proportions.
 import fs from 'fs';import path from 'path';
-import {T,V,sin,cos,PI,abs,min,max,exp,floor,hypot,sqrt,lerp,cl,ss} from '../lib/kit.mjs';import {Bag as Wild} from './_wild.mjs';import {Bag as Wag} from './shop_wagon.mjs';
+import {T,V,sin,cos,PI,abs,min,max,exp,floor,hypot,sqrt,lerp,cl,ss} from '../lib/kit.mjs';import {Bag as Wild} from './_wild.mjs';import {along} from './shop_real.mjs';import {Bag as Wag} from './shop_wagon.mjs';
 const D=path.resolve(import.meta.dirname,'../scans')+'/',IX=JSON.parse(fs.readFileSync(D+'props.json'));
 const h3=(x,y,z)=>{const s=sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-floor(s)};
 const vn=(x,y,z)=>{const xi=floor(x),yi=floor(y),zi=floor(z),f=t=>t*t*(3-2*t),u=f(x-xi),v=f(y-yi),w=f(z-zi);let r=0;for(let i=0;i<8;i++){const a=i&1,b=i>>1&1,c=i>>2&1;r+=h3(xi+a,yi+b,zi+c)*(a?u:1-u)*(b?v:1-v)*(c?w:1-w)}return r*2-1};
@@ -38,7 +38,7 @@ const tall=(name,s)=>(IX[name].hi[1]-IX[name].lo[1])*s;
 export default k=>{const out=[];
  const mk=(name,h,pieces)=>{const m=k.model(name,{height:+h.toFixed(2),pack:'realprops'});m.bone('Root',null,[0,0,0]);for(const[id,g,o]of pieces)m.piece(id,'Root',g,{shape:'Block',mat:'Wood',...o});out.push(m)};
  // ── scans ──
- for(const[n,s,mat]of[['barrel',3.5,'Wood'],['bucket',3.4,'Wood'],['firepit',3.3,'Slate'],['axe',5,'Wood'],['stool',3.6,'Wood'],['pot',3.8,'Metal'],['basket',3.8,'Fabric'],['seat',5,'Wood'],['flowerpot',4.6,'Slate'],['statue',4.4,'Metal']])mk('real_'+n,tall(n,s),[['body',scan(n,s,{turn:n=='seat'||n=='statue'}).geo(),{mat,...(n=='stool'?{color:'#a89a88'}:{})}]]); // the seat is turned to face -Z, as every front in this game does
+ for(const[n,s,mat]of[['barrel',3.5,'Wood'],['bucket',3.4,'Wood'],['firepit',3.3,'Slate'],['axe',5,'Wood'],['stool',3.6,'Wood'],['pot',3.8,'Metal'],['basket',3.8,'Fabric'],['seat',5,'Wood'],['flowerpot',4.6,'Slate'],['statue',4.4,'Metal']])mk('real_'+n,tall(n,s),[['body',scan(n,s,{turn:n=='seat'||n=='statue'}).geo(),{mat,...(n=='stool'?{color:'#7a6b5c'}:{})}]]); // the seat is turned to face -Z, as every front in this game does
  { const s=5.4,g=IX.lantern_glass,o=IX.lantern,mid=[(g.lo[0]+g.hi[0])/2-(o.lo[0]+o.hi[0])/2,(g.lo[1]+g.hi[1])/2-o.lo[1],(g.lo[2]+g.hi[2])/2-(o.lo[2]+o.hi[2])/2].map(x=>x*s);
   const fl=new Bag(null).grid((u,v)=>{const a=v*2*PI,r=.085*sin(PI*u**.6)*(1-.55*u);return[mid[0]+cos(a)*r,mid[1]-.12+u*.34,mid[2]+sin(a)*r]},8,10).geo();
   mk('real_lantern',tall('lantern',s),[['body',scan('lantern',s,{c:(p,n)=>lerp(.7,1.05,ss(-1,.4,n.y))}).geo(),{mat:'Metal'}],['glass',scan('lantern_glass',s,{from:'lantern',skin:false}).geo(),{mat:'Glass',color:'#ffd9a0',trans:.6,shadow:false,ao:false}],['flame','Root'&&fl,{color:'#ffb14a',mat:'Neon',slot:'flame',shape:'Ball',shadow:false,ao:false}]])}
@@ -48,7 +48,7 @@ export default k=>{const out=[];
   for(const s of[-1,1]){for(const z of[-.52,.52])w.board(s*(X+.03),.56,z,.075,1.02,.17,'y',{seed:60+s+z*3,tile:3.4,c:low,tone:.9});for(const z of[-.52,.52])for(const y of[.2,.57,.92])nail(s*(X+.07),y+.02*sin(z*9+y*20),z);w.board(s*(X+.03),.86,0,.075,.15,.86,'z',{seed:70+s,tile:3.4,tone:.9})}
   [-.46,0,.455].forEach((z,i)=>{w.board(.015*sin(i*5+1),1.125,z,X*2+.1,.07,.44,'x',{seed:80+i*4,tile:3.4,rz:(i==2?.008:0),tone:1.08});for(const x of[-1.0,1.0])for(const q of[-.12,.12])nail(x+.02*sin(i*9+q*30),1.165,z+q)});
   for(const x of[-1,1])w.board(x,1.06,0,.16,.06,Z*2-.2,'z',{seed:90+x,tile:3.4,tone:.7});w.board(0,.05,0,X*2-.1,.06,Z*2-.1,'x',{seed:95,tile:3.4,tone:.5});
-  for(const s of[-1,1]){const cv=new T.CatmullRomCurve3([V(s*1.4,.88,-.26),V(s*1.47,.8,-.24),V(s*1.5,.6,-.1),V(s*1.5,.59,.1),V(s*1.47,.8,.24),V(s*1.4,.88,.26)]),L=cv.getLength(),N=54,fr=cv.computeFrenetFrames(N,false);ro.grid((u,v)=>{const q=min(N,Math.round(u*N)),p=cv.getPointAt(q/N),a=v*2*PI,r=.034*(.72+.28*abs(cos(1.5*(a-q*.42))));p.addScaledVector(fr.normals[q],cos(a)*r).addScaledVector(fr.binormals[q],sin(a)*r);return[p.x,p.y,p.z]},N,9,{uv:(u,v)=>[u*L/.4,v],c:(u,v)=>.6+.5*abs(cos(1.5*(v*6.28-u*N*.42)))})}
+  for(const s of[-1,1]){const cv=new T.CatmullRomCurve3([V(s*1.4,.88,-.26),V(s*1.47,.8,-.24),V(s*1.5,.6,-.1),V(s*1.5,.59,.1),V(s*1.47,.8,.24),V(s*1.4,.88,.26)]),L=cv.getLength(),N=54,fr=cv.computeFrenetFrames(N,false);ro.grid((u,v)=>{const a=v*2*PI,[p,N1,B1]=along(cv,fr,N,u,true),r=.034*(.72+.28*abs(cos(1.5*(a-u*N*.42))));p.addScaledVector(N1,cos(a)*r).addScaledVector(B1,sin(a)*r);return[p.x,p.y,p.z]},N,9,{flip:true,uv:(u,v)=>[u*L/.4,v],c:(u,v)=>.6+.5*abs(cos(1.5*(v*6.28-u*N*.42)))})}
   mk('real_crate',1.19,[['body',w.geo(),{color:'#d6bfa4'}],['nails',n.geo(),{mat:'CorrodedMetal',color:'#b9a898',shadow:false}],['rope',ro.geo(),{mat:'Fabric',shadow:false}]])}
  // ── the rope: a hank dropped where it was last used ──
  { const r=.062,TW=2*PI/(r*9.5),pts=[];                                   // one turn of the lay in 9.5 radii
