@@ -85,7 +85,7 @@ local function meet(k: number)
 	l.Name, l.Anchored, l.CanCollide, l.CanQuery, l.CanTouch, l.Transparency, l.Size = "ShowLamp", true, false, false, false, 1, V(0.2, 0.2, 0.2)
 	l.CFrame = face * CF(3.4, 5.2, -5)
 	local b = Instance.new("PointLight")
-	b.Color, b.Brightness, b.Range, b.Shadows, b.Parent = Color3.fromRGB(255, 208, 156), 1.5, 15, true, l
+	b.Color, b.Brightness, b.Range, b.Shadows, b.Parent = Color3.fromRGB(255, 196, 138), 0.95, 14, true, l
 	l.Parent = workspace
 	lamp = l
 	say()

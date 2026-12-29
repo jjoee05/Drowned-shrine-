@@ -7,7 +7,7 @@ local function signal() return { Connect = function(s, f) s.f = f return { Disco
 local ws = { ChildAdded = signal(), ChildRemoved = signal(), CurrentCamera = { CFrame = R.CFrame.new(0, 5.5, -14) } }
 local kids = {}
 function ws:FindFirstChild(n) return kids[n] end
-local L = { ClockTime = 9.2, GetSunDirection = function(s) local h = (s.ClockTime - 6) / 12 * math.pi return R.Vector3.new(0.917 * math.cos(h), 0.917 * math.sin(h), -0.4) end }
+local L = { SetAttribute = function() end, ClockTime = 9.2, GetSunDirection = function(s) local h = (s.ClockTime - 6) / 12 * math.pi return R.Vector3.new(0.917 * math.cos(h), 0.917 * math.sin(h), -0.4) end }
 local render, touch, warned = signal(), false, {}
 local realNew = R.Instance.new
 -- workspace is a table here: a folder parented to it is only noted; world positions of attachments are kept by hand
@@ -32,7 +32,7 @@ local function load()
 		require = function(m) return m end,
 		game = { GetService = function(_, n)
 			if n == "RunService" then return { RenderStepped = render } elseif n == "Lighting" then return L elseif n == "UserInputService" then return { TouchEnabled = touch } elseif n == "GuiService" then return { IsTenFootInterface = function() return false end } end
-			return { WaitForChild = function() return { gen = { AssetIds = { images = { fx_shaft = 1, fx_streak = 2, fx_blob = 3, fx_edge = 4 } } } } end }
+			return { WaitForChild = function() return { WaitForChild = function() return require("../../src/shared/LightPlan") end, gen = { AssetIds = { images = { fx_shaft = 1, fx_streak = 2, fx_blob = 3, fx_edge = 4 } } } } end }
 		end },
 	} })()
 end
@@ -46,6 +46,7 @@ R.implementMethod("Model", "GetBoundingBox", function(m) -- upright box round it
 	return R.CFrame.new((lo + hi) / 2), hi - lo
 end)
 local map = require("../../world/Street")(require("../../world/lib/Kit"))
+for _, d in map:GetDescendants() do if d:IsA("PointLight") and d.Brightness > 3 then d:SetAttribute("Post", true) end end -- as Shared/LightPlan marks them
 local M = load()
 -- the mirror: the angle in must be the angle out
 for _ = 1, 50 do
@@ -71,7 +72,7 @@ for _, small in { false, true } do
 		check(dec > 20 and #lamps > 35, "too little")
 		for _, c in { 9.2, 9.6, 12.5, 15.2, 16.6, 21.5 } do
 			L.ClockTime = c
-			for i = 1, 60 do ws.CurrentCamera.CFrame = R.CFrame.new(-30 + i, 5.5, -20 + i % 9) M._.step(1 / 30) end
+			for i = 1, 60 do ws.CurrentCamera.CFrame = R.CFrame.new(-30 + i, 5.5, -20 + i % 9) M._.step(1 / 60) end
 			local sh = 0
 			for _, q in lamps do if q.l.Shadows then sh += 1 end end
 			print(string.format("  %5.2f h: %d cones, %d reflections, %d shafts, %d shadow lamps", c, count(cones), count(streaks), count(shafts), sh))
@@ -79,7 +80,7 @@ for _, small in { false, true } do
 			check(sh <= (if small then 99 else 6), "too many shadow lamps: " .. sh)
 		end
 		ws.CurrentCamera.CFrame = R.CFrame.new(900, 5, 0)
-		for _ = 1, 30 do M._.step(1 / 30) end
+		for _ = 1, 30 do M._.step(1 / 60) end
 		check(count(cones) + count(streaks) + count(shafts) == 0, "still glowing when the player is somewhere else")
 	end
 end

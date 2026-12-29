@@ -34,10 +34,27 @@ local function make(class, name, props)
 	e.Parent = Lighting
 	return e
 end
+-- the dusk itself: our own sky (tools/dusk.py), so that what lights the lane, what the wet stone shines with and what you see over the roofs are one evening
+local DUSK = { Title = true, Dawn = true, DayEarly = true, DayLate = true, Day = true, Closing = true, Demo = true, Area_road = true, Area_road2 = true, Area_road3 = true, Area_oak = true }
+local sky
+local function heaven(key)
+	if sky == nil then
+		local ok, ids = pcall(function() return require(Shared.gen.AssetIds).images end)
+		sky = false
+		if ok and ids and ids.sky_ft and ids.sky_up then
+			local s = Instance.new("Sky")
+			local function uri(n) return "rbxassetid://" .. string.format("%.0f", ids[n]) end
+			s.Name, s.SkyboxFt, s.SkyboxLf, s.SkyboxBk, s.SkyboxRt, s.SkyboxUp, s.SkyboxDn = "Dusk", uri("sky_ft"), uri("sky_lf"), uri("sky_bk"), uri("sky_rt"), uri("sky_up"), uri("sky_dn")
+			s.CelestialBodiesShown, s.StarCount = false, 260
+			sky = s
+		end
+	end
+	if sky then sky.Parent = if DUSK[key] then Lighting else nil end
+end
 local function apply(m)
 	Lighting.ClockTime = m.clock
 	Lighting.Brightness = m.bright
-	Lighting.ExposureCompensation = m.exposure
+	Lighting.ExposureCompensation = m.exposure + (Lighting:GetAttribute("Dial") or 0) -- the demo has a dial for it
 	Lighting.ShadowSoftness = m.soft
 	Lighting.EnvironmentDiffuseScale = m.diffuse
 	Lighting.EnvironmentSpecularScale = m.specular
@@ -54,6 +71,7 @@ end
 local function go(key, m, seconds)
 	if Atmosphere.key ~= key then
 		Atmosphere.key = key
+		heaven(key)
 		Atmosphere.changed:Fire(key)
 	end
 	from, to, t, len = now or m, m, 0, math.max(seconds, 1e-3)
@@ -185,6 +203,7 @@ function Atmosphere.init()
 		if ok then ok, maps = pcall(maps.start) end
 		if not ok then warn("[Atmosphere] surfaces: " .. tostring(maps)) end
 	end)
+	Lighting:GetAttributeChangedSignal("Dial"):Connect(function() if now then apply(now) end end)
 	RunService:BindToRenderStep("Atmosphere", Enum.RenderPriority.Camera.Value + 2, step) -- after GameCamera (+1)
 end
 return Atmosphere

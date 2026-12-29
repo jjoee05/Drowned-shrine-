@@ -5,7 +5,7 @@ local fails = 0
 local function check(ok, msg) if not ok then fails += 1 print("FAIL " .. msg) end end
 local function load(name)
 	return luau.load(fs.readFile("src/client/" .. name .. ".luau"), { debugName = name, environment = {
-		game = { GetService = function() return {} end }, Vector3 = R.Vector3, CFrame = R.CFrame, Color3 = R.Color3, Enum = R.Enum, Instance = R.Instance,
+		game = { GetService = function() return { WaitForChild = function() return { WaitForChild = function(_, n) return "../../src/shared/" .. n end } end } end }, require = function(p) return require(p) end, Vector3 = R.Vector3, CFrame = R.CFrame, Color3 = R.Color3, Enum = R.Enum, Instance = R.Instance,
 		math = math, string = string, table = table, task = {}, pcall = pcall, typeof = typeof, type = type, warn = print, next = next, workspace = {},
 	} })()
 end
@@ -92,7 +92,7 @@ local function live(name)
 			if n == "RunService" then return { RenderStepped = render } elseif n == "Lighting" then return L elseif n == "UserInputService" then return { TouchEnabled = touch } elseif n == "GuiService" then return { IsTenFootInterface = function() return false end }
 			elseif n == "CollectionService" then return { GetInstanceAddedSignal = signal, GetInstanceRemovedSignal = signal, GetTagged = function() return actors end }
 			elseif n == "Players" then return { PlayerAdded = signal(), GetPlayers = function() return {} end } end
-			return { WaitForChild = function() return { gen = { AssetIds = { images = { fx_shaft = 1, fx_streak = 2, fx_blob = 3, fx_edge = 4, fx_glow = 5 } } } } end }
+			return { WaitForChild = function() return { WaitForChild = function() return require("../../src/shared/LightPlan") end, gen = { AssetIds = { images = { fx_shaft = 1, fx_streak = 2, fx_blob = 3, fx_edge = 4, fx_glow = 5 } } } } end }
 		end },
 	} })()
 end

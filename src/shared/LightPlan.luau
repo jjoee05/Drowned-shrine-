@@ -1,0 +1,86 @@
+--!strict
+-- THE LIGHT PLAN: how bright and how far every lamp in the game reaches, in ONE place. Owner: people chat (light).
+-- Jamie, 29 Dec 16:22, from his Xbox: "should be dim and mainly lit by street lamps with reflections". Before this the road got about six times the light it should: nine posts of 3.4 reaching 36 studs each,
+-- lamps inside the shops shining through their walls (a lamp without shadows does), and three client modules adding more, none of them knowing of the others.
+-- The budget, in Roblox brightness on a pale thing: right under a post about 1; between two posts about 0.2, and most of that from the sky; a candle 1 on its own table and nothing across the room.
+-- A Roblox lamp fades as 1 - (distance / range) squared: too even. A real flame is hot close by and falls away fast, so what matters is made of two or three lamps of different reach (post.core, main, wide).
+-- LightPlan.apply(map) rewrites the lamps of a map when it is put up (server/Maps); client/LaneLight and client/Flames take their own numbers from here.
+local LightPlan = {}
+export type Lamp = { b: number, r: number }
+LightPlan.color = { post = "#ffb877", flame = "#ffa35c", oil = "#ffb06a", window = "#ffbd80", hearth = "#ff7a2e", gate = "#8fa6e8" }
+LightPlan.post = { core = { b = 1.5, r = 6 }, main = { b = 1.15, r = 24 }, wide = { b = 0.16, r = 48 } } -- a gas post in the street
+LightPlan.bay = { b = 0.5, r = 13 } -- what a lit shop window throws on the pavement
+LightPlan.flame = { own = 0.55, core = 1.15, glass = 0.8 } -- a flame that no map lamp belongs to; the hot spot at any wick
+LightPlan.outside = 0.12 -- how much of a room's lamps is left while nobody is inside: they would shine through the walls
+-- name = the lamp's part, m = the map, z = world z (the shops lie at z > 0). → brightness, range, colour (nil = as it was), shadows (nil = as it was)
+function LightPlan.lamp(m: string, name: string, b: number, r: number, hex: string, z: number): (number, number, string?, boolean?)
+	local C = LightPlan.color
+	hex = string.lower((string.gsub(hex, "#", "")))
+	if name == "HearthFire" or hex == "ff8a3a" then return math.min(b, 1.5) * 0.85, r * 0.8, C.hearth, nil end
+	if string.match(m, "^Area_road") then -- the forest: only the cart's own lanterns
+		return b * 0.62, r * 1.05, C.oil, nil
+	end
+	if name == "StreetLight" then
+		if b > 3 and r > 30 then return LightPlan.post.main.b, LightPlan.post.main.r, C.post, false end
+		if hex == "8fb0ff" then return 0.35, 9, C.gate, nil end
+		if hex == "a8d88a" then return 0.45, 9, nil, nil end
+		if r >= 34 then return 0.5, 24, C.window, nil end -- the clock
+		return b * 0.5, r * 0.72, C.oil, nil
+	end
+	if name == "ShopLight" then
+		if b > 2 then return 0.85, 8, C.window, nil end -- in a neighbour's bay
+		return b * 0.62, r * 0.72, C.window, nil
+	end
+	if name == "StarLight" then return b * 0.45, r * 0.7, C.window, nil end
+	if string.match(m, "^Shop") then
+		if hex == "7a4b9c" or hex == "8fa8ff" then return b * 0.6, r * 0.8, nil, nil end
+		return b * 0.62, r * 0.86, C.oil, nil
+	end
+	return b, r, nil, nil -- the night places are planned by their own chat
+end
+-- the town shop's own rooms, in the world: a lamp in there is nothing to the street, and the other way round
+function LightPlan.indoors(p: Vector3): boolean return p.X > -17 and p.X < 46 and p.Z > 0.6 and p.Z < 50 and p.Y > -18 and p.Y < 46 end
+local BRIGHT = { flame = true, flames = true, core = true, ember = true, embers = true }
+-- SHADOWS FOR EVERY THING (Jamie, 29 Dec 16:27: "consider shadows for every single item in the entire game"). 2,713 of the 4,112 parts of the lane threw none, so nothing sat on anything.
+-- Now everything solid does; not glass, not what glows, not water, not crumbs, and not the cage of a lantern round its own flame.
+-- WINDOWS: a sheet of Neon is a coloured card. Such a pane goes dark here and gets the attribute Window; client/Windows hangs a lit room behind it. Other glowing things keep a third of their glow.
+local function solid(map: Instance, lamps: { Vector3 })
+	for _, d in map:GetDescendants() do
+		if not d:IsA("BasePart") then continue end
+		local s, n = d.Size, d.Name
+		local big, small = math.max(s.X, s.Y, s.Z), math.min(s.X, s.Y, s.Z)
+		if d.Material == Enum.Material.Neon then
+			if BRIGHT[n] or big < 0.3 then continue end
+			local mid = s.X + s.Y + s.Z - big - small
+			if d.ClassName == "Part" and small <= 0.35 and mid >= 1.4 and s.Y > 0.5 then
+				d:SetAttribute("Window", true)
+				d.Material, d.Color = Enum.Material.SmoothPlastic, Color3.fromHex("#120e0b")
+			else
+				d.Color = Color3.new(d.Color.R * 0.36, d.Color.G * 0.33, d.Color.B * 0.3)
+			end
+		elseif d.Material ~= Enum.Material.Glass and d.Transparency < 0.3 and big >= 0.22 and n ~= "Water" and n ~= "PuddleBed" and n ~= "Contact" and n ~= "glass" then
+			local cage = false
+			if big < 3.2 then for _, q in lamps do if (q - d.Position).Magnitude < 1.5 then cage = true break end end end
+			if not cage then d.CastShadow = true end
+		end
+	end
+end
+function LightPlan.apply(map: Instance)
+	local lamps = {}
+	for _, l in map:GetDescendants() do if l:IsA("Light") and l.Parent and l.Parent:IsA("BasePart") then table.insert(lamps, l.Parent.CFrame.Position) end end
+	if string.match(map.Name, "^Street$") or string.match(map.Name, "^Shop") or string.match(map.Name, "^Area_road") then solid(map, lamps) end
+	for _, l in map:GetDescendants() do
+		if l:IsA("Light") and l.Parent and l.Parent:IsA("BasePart") and l:GetAttribute("Planned") == nil then
+			local c = l.Color
+			local b, r, hex, sh = LightPlan.lamp(map.Name, l.Parent.Name, l.Brightness, (l :: any).Range, c:ToHex(), l.Parent.CFrame.Position.Z)
+			l:SetAttribute("Planned", true)
+			if l.Parent.Name == "StreetLight" and b == LightPlan.post.main.b and r == LightPlan.post.main.r then l:SetAttribute("Post", true) end
+			l.Brightness = b;
+			(l :: any).Range = r
+			if hex then l.Color = Color3.fromHex(hex) end
+			if sh ~= nil then l.Shadows = sh end
+			if string.match(map.Name, "^Area_road") then l.Shadows = true end
+		end
+	end
+end
+return LightPlan
