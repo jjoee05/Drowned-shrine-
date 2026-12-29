@@ -286,7 +286,7 @@ function Mock.new(opts)
 	-- ── services ───────────────────────────────────────────────────────────────────────────────────────────
 	local services = {}
 	local gameI = new("DataModel", "game")
-	gameI._p.JobId, gameI._p.PlaceId, gameI._p.PrivateServerOwnerId = "job-" .. (opts.job or 1), 1, 0
+	gameI._p.JobId, gameI._p.PlaceId, gameI._p.PrivateServerOwnerId, gameI._p.PrivateServerId = "job-" .. (opts.job or 1), 1, 0, (if opts.demo then "" else "play")
 	gameI._p.PlaceVersion = 1
 	local closers = {}
 	function Inst.BindToClose(_, fn) table.insert(closers, fn) end

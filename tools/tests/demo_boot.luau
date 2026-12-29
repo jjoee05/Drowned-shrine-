@@ -99,6 +99,7 @@ function M.setParent(i, p) return setParent(i, if p == wsp then ws else p) end
 -- Instance.new(…).Parent = workspace goes through the class database's setter: give it the real folder
 local env = W.env
 env.workspace = wsp
+wsp:SetAttribute("Mode", "look")
 env.type = function(x) if W.isInst(x) or x == wsp then return "userdata" end return type(x) end
 env.RaycastParams = { new = function() return { FilterDescendantsInstances = {}, AddToFilter = function() end } end }
 env.OverlapParams = env.RaycastParams

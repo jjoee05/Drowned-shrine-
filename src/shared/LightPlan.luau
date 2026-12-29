@@ -11,7 +11,7 @@ LightPlan.color = { post = "#ffb877", flame = "#ffa35c", oil = "#ffb06a", window
 LightPlan.post = { core = { b = 1.5, r = 6 }, main = { b = 1.15, r = 24 }, wide = { b = 0.16, r = 48 } } -- a gas post in the street
 LightPlan.bay = { b = 0.5, r = 13 } -- what a lit shop window throws on the pavement
 LightPlan.flame = { own = 0.55, core = 1.15, glass = 0.8 } -- a flame that no map lamp belongs to; the hot spot at any wick
-LightPlan.rooms, LightPlan.bounce = 0.75, 0.6
+LightPlan.rooms, LightPlan.bounce, LightPlan.fitted = 0.75, 0.6, 0.72
 LightPlan.outside = 0.12 -- how much of a room's lamps is left while nobody is inside: they would shine through the walls
 -- name = the lamp's part, m = the map, z = world z (the shops lie at z > 0). → brightness, range, colour (nil = as it was), shadows (nil = as it was)
 function LightPlan.lamp(m: string, name: string, b: number, r: number, hex: string, z: number): (number, number, string?, boolean?)
@@ -72,8 +72,13 @@ function LightPlan.apply(map: Instance)
 	if string.match(map.Name, "^Street$") or string.match(map.Name, "^Shop") or string.match(map.Name, "^Area_road") then solid(map, lamps) end
 	for _, l in map:GetDescendants() do
 		-- the rooms' own plan (world/lib/shop_light) is kept, but dimmer: Jamie wants it dim, and pale walls wash out first
+		if l:IsA("Light") and l:GetAttribute("Dimmed") and not l:GetAttribute("Evened") and string.match(map.Name, "^Shop") then -- fitted to a followed light (tools/light): every lamp by the same amount, or the balance goes
+			l:SetAttribute("Evened", true)
+			l.Brightness *= LightPlan.fitted
+		end
 		if l:IsA("Light") and l:GetAttribute("Planned") and not l:GetAttribute("Dimmed") and string.match(map.Name, "^Shop") and l.Parent then
 			l:SetAttribute("Dimmed", true)
+			l:SetAttribute("Evened", true)
 			l.Brightness *= if l.Parent.Name == "Bounce" then (if l.Shadows then 1 else LightPlan.bounce) else LightPlan.rooms
 		end
 		if l:IsA("Light") and l.Parent and l.Parent:IsA("BasePart") and l:GetAttribute("Planned") == nil then
