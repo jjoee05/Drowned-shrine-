@@ -6,7 +6,7 @@ import sys,json,os,time;sys.path.insert(0,os.path.dirname(os.path.abspath(__file
 from scene import *
 import drjit as dr
 from scipy.optimize import nnls
-EV,WB=float(os.environ.get('EV',7.5)),np.array([.76,1,1.62]) # the eye opens in a dim room, and calls lamplight nearly white
+EV,WB=float(os.environ.get('EV',8)),np.array([.76,1,1.62]) # the eye opens in a dim room, and calls lamplight nearly white
 AMB=hexl('151a27')*1.0;UP=13.8;LOW=-12.9
 def rooms(step):
     r=[('front',-14.5,14.5,0,13.2,1,24.2)]
@@ -37,7 +37,7 @@ def truth(s,src,P,N,spp=192,seed=1): # what a white thing there would send back
         E+=(np.minimum(I/np.maximum(L,.5)**2,40)*cs*v/np.pi)[:,None]*col
     return E*EV*WB
 def run(name):
-    t0=time.time();step=int(name[-1]);out={'lamps':[],'fill':[],'tint':{}}
+    t0=time.time();step=int(name[-1]);out={'lamps':[],'wax':[],'fill':[],'tint':{}}
     for room,x0,x1,y0,y1,z0,z1 in rooms(step):
         s,d,src=build(name,box=(x0,x1,y0,y1,z0,z1),seen=False);lo,hi=np.array([x0,y0,z0]),np.array([x1,y1,z1]);R=np.random.default_rng(3)
         if not src: continue
@@ -56,6 +56,15 @@ def run(name):
         for i,l in enumerate(lamp):
             c=np.array(l['p']);vis=clear(s,P+N*.05,np.tile(c,(len(P),1))).astype(float)
             for r in(14,20,28,40): A.append(col(c,r,vis));info.append(('lamp',i,r))
+        fl=[np.array(p['c'][:3]) for p in d['parts'] if (p.get('e')or'').endswith('__flame') and all(lo[i]-.5<p['c'][i]<hi[i]+.5 for i in range(3))];wax=[] # every group of candles is a lamp of its own
+        for f in fl:
+            if any(np.linalg.norm(f-np.array(l['p']))<2.5 for l in lamp): continue
+            q=next((g for g in wax if np.linalg.norm(np.mean(g,0)-f)<4.2),None)
+            if q is None: wax.append([f])
+            else: q.append(f)
+        for g in wax:
+            c=np.mean(g,0)+[0,.45,0];lamp.append({'p':[round(float(v),2) for v in c],'wax':len(g)});i=len(lamp)-1;vis=clear(s,P+N*.05,np.tile(c,(len(P),1))).astype(float)
+            for r in(9,13,18,26): A.append(col(c,r,vis));info.append(('lamp',i,r))
         nl=len(A);G=lambda a,b,st:np.linspace(a,b,max(2,int(round((b-a)/st))+1))
         for x in G(x0+2.5,x1-2.5,6):
             for y in G(y0+1.2,min(y1-1.2,y0+40),4.5 if y1-y0<16 else 7):
@@ -79,7 +88,7 @@ def run(name):
                 opt=[q for q in range(nl) if info[q][1]==info[ch[a]][1]]
                 if len(lamp)<9: ch[a]=min(opt,key=lambda q:solve(ch[:a]+[q]+ch[a+1:])[1])
         for a in range(len(lamp)): # nothing so strong that it burns a hole beside itself: rather a longer reach
-            while solve(ch)[0][:,a].max()>5.5 and info[ch[a]][2]<28: ch[a]+=1
+            while solve(ch)[0][:,a].max()>5.5 and info[ch[a]][2]<(18 if 'wax' in lamp[a] else 28): ch[a]+=1
         for q in range(len(lamp),len(ch)): # bounced light is weak and wide
             while solve(ch)[0][:,q].max()>1.1 and info[ch[q]][2]<60 and info[ch[q]+1][1]==info[ch[q]][1]: ch[q]+=1
         X,e=solve(ch);X=np.minimum(X,7);X[:,len(lamp):]=np.minimum(X[:,len(lamp):],1.6);fit=base+A[:,ch]@X.T;lum=np.array([.21,.72,.07]);err=np.abs(np.log2((fit@lum+.02)/(T@lum+.02)))
@@ -106,7 +115,9 @@ def run(name):
                 else: continue
             sr=lambda v:v*12.92 if v<.0031 else 1.055*v**(1/2.4)-.055;h=''.join('%02x'%int(round(255*sr(v))) for v in np.clip(c/b,0,1))
             e={'b':round(float(b),3),'r':info[j][2],'k':h}
-            if info[j][0]=='lamp': e['p']=lamp[info[j][1]]['p'];out['lamps'].append(e);print('   lamp',e)
+            if info[j][0]=='lamp' and 'wax' in lamp[info[j][1]]:
+                if b>.06: e['p']=lamp[info[j][1]]['p'];out.setdefault('wax',[]).append(e);print('   wax',e)
+            elif info[j][0]=='lamp': e['p']=lamp[info[j][1]]['p'];out['lamps'].append(e);print('   lamp',e)
             else: e['p']=info[j][1];e['room']=room;out['fill'].append(e);print('   fill',e)
     os.makedirs(R_+'art/light',exist_ok=True);json.dump(out,open(R_+f'art/light/{name}.json','w'),indent=0)
 R_=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../')
