@@ -7,6 +7,7 @@ local Shared = game:GetService("ReplicatedStorage").Shared
 local HttpService = game:GetService("HttpService")
 local Net = require(Shared.Net)
 local Actor = require(Shared.Actor)
+local Way = require(Shared.PeopleWay) :: any
 local Items = require(Shared.Items)
 local Balance = require(Shared.Balance)
 local WandMath = require(Shared.WandMath)
@@ -42,17 +43,19 @@ local function mover(e)
 		end
 		local a = e.actor
 		Actor.anim(a, "walk")
+		local t0 = os.clock()
 		for _, target in Cast.dry(Cast.path(goal.Position, a.Position), a.Position) do -- round the puddles, not through them
 			while a.Parent and e.goal == goal do
 				local d = (target - a.Position) * FLAT
 				if d.Magnitude < 0.25 then break end
 				local dt = task.wait(0.06)
-				local step = math.min(d.Magnitude, e.speed * dt)
+				local v = Actor.pace(e.speed, os.clock() - t0, ((goal.Position - a.Position) * FLAT).Magnitude)
+				local step = math.min(d.Magnitude, v * dt)
 				local pos = a.Position + d.Unit * step
 				pos = Vector3.new(pos.X, a.Position.Y + (target.Y - a.Position.Y) * math.min(1, step / d.Magnitude), pos.Z)
-				local look = (a.CFrame.LookVector * FLAT):Lerp(d.Unit, math.min(1, dt * 8))
+				local look = (a.CFrame.LookVector * FLAT):Lerp(d.Unit, math.min(1, dt * 5))
 				if look.Magnitude < 0.05 then look = d.Unit end
-				Actor.move(a, CFrame.lookAt(pos, pos + look), e.speed)
+				Actor.move(a, CFrame.lookAt(pos, pos + look), v)
 			end
 			if not a.Parent or e.goal ~= goal then break end
 		end
@@ -84,7 +87,7 @@ local function enter(case)
 		actor = Actor.spawn("customer", start, { Look = look, Who = "customer", Lamp = if case.lamp and out then "hand" else nil, Breath = out or nil, Mood = case.mood }, nil, "Customer")
 	end
 	Cast.watch(actor)
-	local e = { case = case, actor = actor, goal = nil, at = nil, speed = (if case.special == "hollow" then 5 else 6.2 + rng() * 2), fidget = os.clock() + 6 + rng() * 10 }
+	local e = { case = case, actor = actor, goal = nil, at = nil, speed = (if case.special == "hollow" then 4.6 else (if case.look and Way[case.look.person] then Way[case.look.person].pace else 4.5) + rng() * 0.5), fidget = os.clock() + 6 + rng() * 10 }
 	task.spawn(mover, e)
 	return e
 end

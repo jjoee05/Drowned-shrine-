@@ -71,9 +71,9 @@ def person(i):
         elif n in('boots','ladyboots','vboots'): kind='Leather';q=fine(q,.06,7000)
         elif n=='clasp': kind='Metal'
         elif hair:
-            kind='Hair';L={'brow':.012}.get(n,.03);cap={'brow':3000,'tash':3500,'beard':9000}.get(n,17000)
-            al=sample(im[...,3:],q['uv'],1.0).reshape(-1);a3=al[q['i']].reshape(-1,3);q=K.keep(q,a3.max(1)>60);q=fine(q,L,cap)
-            c=tris(dict(v=np.c_[q['uv'],np.zeros(len(q['uv']))],i=q['i'])).mean(1)[:,:2];al=sample(im[...,3:],c,.8).reshape(-1);q=K.keep(q,al>(120 if n!='brow' else 95))
+            kind='Hair';L={'brow':.011,'tash':.014}.get(n,.021);cap={'brow':3000,'tash':4500,'beard':11000}.get(n,27000)
+            al=sample(im[...,3:],q['uv'],1.0).reshape(-1);a3=al[q['i']].reshape(-1,3);q=K.keep(q,a3.max(1)>60);q=fine(q,L,cap) if n!='hair' else fine(q,0,cap,lambda c:np.where((c[:,2]<eye[2]+.30)&(c[:,1]<eye[1]+.42)&(np.abs(c[:,0])<.42),.015,.05))
+            c=tris(dict(v=np.c_[q['uv'],np.zeros(len(q['uv']))],i=q['i'])).mean(1)[:,:2];al=sample(im[...,3:],c,.7).reshape(-1);q=K.keep(q,al>(105 if n!='brow' else 90))
         elif n in('suit','waist','costume','dungaree','jumper','tunic','robe','skirt'): q=fine(q,.052,18500)
         elif n in('fringe','band','tie'): pass
         else: q=fine(q,.07,9000)
@@ -94,6 +94,13 @@ def person(i):
         c=np.clip(c,0,1)[:,::-1] # to red, green, blue
         if hair: c=np.clip(c*1.15,0,1)
         q['c']=c;R.append((p,n,kind,q))
+    # hair does not stop at a line: under and round its edge the skin takes some of its colour, more where it grows thick
+    from scipy.spatial import cKDTree
+    hd=next((q for p,n,k,q in R if n=='head'),None)
+    for p,n,k,q in R:
+        if hd is None or k!='Hair' or n=='brow' or not len(q['i']): continue
+        hv=q['v'][q['i']].reshape(-1,3,3).mean(1);hc=q['c'][q['i']].reshape(-1,3,3).mean(1);d,j=cKDTree(hv).query(hd['v'],k=12,distance_upper_bound=.09);ok=np.isfinite(d);w=(np.where(ok,np.exp(-(d/.034)**2),0)).mean(1);jj=np.where(ok,j,0);col=(hc[jj]*np.where(ok,1,0)[...,None]).sum(1)/np.maximum(ok.sum(1),1)[:,None]
+        w=np.clip(w*(1.15 if n=='hair' else .8),0,.78)[:,None];hd['c']=hd['c']*(1-w)+col*.72*w
     # shade again, now that the cloth has its folds: dark in the creases, a little worn and pale on the ridges; damp shoulders, mud at the hem
     solid=[dict(name=n+str(j),v=q['v'],n=q['n'],i=q['i']) for j,(p,n,k,q) in enumerate(R) if k not in('Hair','Metal') and n!='fringe'];C.shade(solid,{x['name'] for x in solid},rays=64,reach=.34);ao={x['name']:x['ao'] for x in solid}
     for j,(p,n,kind,q) in enumerate(R):

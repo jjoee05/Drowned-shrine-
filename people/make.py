@@ -79,12 +79,13 @@ PAR={'Root':None,'Hips':'Root','Chest':'Hips','Neck':'Chest','Head':'Neck','Jaw'
 for S in 'RL': PAR.update({'UpperArm'+S:'Chest','LowerArm'+S:'UpperArm'+S,'Hand'+S:'LowerArm'+S,'Fingers'+S:'Hand'+S,'Thigh'+S:'Hips','Shin'+S:'Thigh'+S,'Foot'+S:'Shin'+S,'Eye'+S:'Head','Lid'+S:'Head','Brow'+S:'Head','Mouth'+S:'Head'})
 for q in('FL','FR','BL','BR'): PAR['Cloak'+q]='Chest'
 for q in('SkirtFL','SkirtFR','SkirtB'): PAR[q]='Hips'
-PAR.update({'Hat':'Head','HatTip':'Hat','HairB':'Head','Beard1':'Jaw','Beard2':'Beard1','GripR':'HandR','GripL':'HandL'})
+PAR.update({'ToeR':'FootR','ToeL':'FootL','Hat':'Head','HatTip':'Hat','HairB':'Head','Beard1':'Jaw','Beard2':'Beard1','GripR':'HandR','GripL':'HandL'})
 def skeleton(J):
     j={'Root':np.zeros(3)};
     for k in PAR:
         if k=='Root': continue
         if k in J: j[k]=J[k]
+        elif k[:3]=='Toe': f=J['Foot'+k[-1]];j[k]=np.array([f[0],.07,f[2]-.165*(J['ThighR'][1]-f[1])])
         elif k[:3]=='Lid': j[k]=J['Eye'+k[-1]]
         elif k[:4]=='Brow': j[k]=J['Eye'+k[-1]]+np.array([0,.13,-.08])
         elif k[:5]=='Mouth': j[k]=np.array([0,J['Jaw'][1],J['EyeR'][2]])

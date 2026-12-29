@@ -16,7 +16,7 @@ FOLK=dict(
  adela=p(0,54,M,'grey',('under',G),[('skirt','#46564f'),('costume','#5a6a62'),('ladyboots',bk)],over=[('shawl','#38423e')],weight=.3,tall=.7,studs=5.7),
  tam=p(1,33,MA,'brown',('short1',B),[('tunic','#4a3d33'),('breeches','#3a3430'),('vboots',bk)],over=[('cloak','#2f2a27',1.6)],hat=('hood','#3a332d'),beard='short',race=af,muscle=.8),
  strake=p(1,48,M,'blue',('short2',R),[('suit','#6b2a2a'),('boots',bk)],over=[('scarf','#d0b070')],hat=('top','#3a2a22'),beard='full',tash=1,bl=.4,weight=.8,studs=5.9),
- osric=p(1,26,YS,'brown',('short2',B),[('suit','#565b6e'),('boots',bk)],race=az,weight=.25,studs=5.5),
+ osric=p(1,26,YS,'brown',('short1',B),[('suit','#565b6e'),('boots',bk)],race=az,weight=.25,studs=5.5),
  fenella=p(0,41,M,'green',('long',R),[('robe','#3d5f52'),('ladyboots',bk)],over=[('scarf','#c49a4a')],studs=5.6),
  joan=p(0,39,MA,'brown',('curl',B),[('dungaree','#7a6148'),('boots',bt)],over=[('scarf','#b9542c')],hat=('flat','#6b3b2a'),race=af,muscle=.6),
  nib=p(0,22,Y,'lightblue',('short4',D),[('waist','#4a4744'),('boots',bk)],over=[('scarf','#5a2f2a')],hat=('flat','#2b2927'),weight=.25,studs=5.15),
@@ -53,3 +53,11 @@ FOLK=dict(
  granny=p(0,80,O,'lightblue',('under',W_),[('skirt','#5a4a3e'),('jumper','#8a5f6c'),('ladyboots',bk)],over=[('shawl','#b39a72')],hat=('mob','#e4d8c4'),weight=.6,studs=4.85),
  thief=p(1,24,Y,'brown',('short1',B),[('tunic','#3c3a34'),('breeches','#2e2b28'),('boots',bk)],over=[('cloak','#33352e',2.0)],hat=('hood','#33352e'),stubble=.8,weight=.15,studs=5.3),
 )
+# a few faces to smile at (Jamie, 29 Dec 20:40: "make some of the people look funny somehow in their face, not many"). Dials past 1 on purpose
+def _f(**k):
+    M=dict(nosewide='nose/nose-scale-horiz',noselong='nose/nose-scale-vert',nosebig='nose/nose-volume',nosetip='nose/nose-point-width',nosehump='nose/nose-hump',noseout='nose/nose-scale-depth',chinlong='chin/chin-height',chinout='chin/chin-prominent',chinwide='chin/chin-width',ears='ears/*-ear-scale',wings='ears/*-ear-wing',
+      eyes='eyes/*-eye-scale',bags='eyes/*-eye-bag',cheeks='cheek/*-cheek-volume',fat='head/head-fat',wide='head/head-scale-horiz',high='head/head-scale-vert',brow='forehead/forehead-scale-vert',mouth='mouth/mouth-scale-horiz',lip='mouth/mouth-lowerlip-volume');o={}
+    for a,x in k.items(): o[M[a]+('-incr' if x>0 else '-decr')]=abs(x);o[M[a]+('-decr' if x>0 else '-incr')]=0
+    return o
+for _i,_k in dict(brimble=dict(nosebig=2,nosewide=1.6,nosetip=1.6,chinlong=-1.4,cheeks=1.2),silas=dict(ears=2.2,wings=2,wide=-1.2,chinwide=-1.2,noselong=1),nib=dict(ears=1.6,wings=1.8,eyes=1.8,mouth=1),moll=dict(cheeks=2.2,fat=1.8,mouth=-1.4,chinlong=-1),percy=dict(chinlong=2.4,chinout=2,brow=1.2,noseout=1),
+    hob=dict(noselong=2,nosebig=1.4,nosehump=1.4,lip=1.8,bags=1.6,ears=1.4),edie=dict(chinout=2.2,nosehump=2,noseout=1.8,mouth=1.2)).items(): FOLK[_i]['face']=_f(**_k)

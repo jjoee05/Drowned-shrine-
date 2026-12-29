@@ -6,7 +6,7 @@ sys.path.insert(0,'people');os.environ.setdefault('BAKE','/tmp/wz/bake.so')
 from make import *
 import cloth as C,extras as EX
 ITEMS='/tmp/mh/vrm-avatar-maker/web/assets/items/';OUT='/tmp/crowd';os.makedirs(OUT,exist_ok=True)
-EXTRA=['CloakFL','CloakFR','CloakBL','CloakBR','SkirtB','SkirtFL','SkirtFR','Beard1','Beard2','HairB','Hat'];N=1024
+EXTRA=['CloakFL','CloakFR','CloakBL','CloakBR','SkirtB','SkirtFL','SkirtFR','Beard1','Beard2','HairB','Hat','ToeR','ToeL'];N=1024
 read=lambda p:cv2.imread(p,-1)
 def wear(b,name): # an item in the avatar maker's own form: every vertex hangs from three of the body's
     j=json.load(open(ITEMS+name+'.json'));B=gzip.open(ITEMS+name+'.bin.gz').read();g=lambda k:np.frombuffer(B,{'I':np.uint32,'f':np.float32}[j['layout'][k][2]],j['layout'][k][1],j['layout'][k][0])
@@ -161,6 +161,8 @@ def person(s):
     top=None
     for item,rgb in s['wear']:
         p=put(item,rgb=RGB(rgb))
+        if item in('boots','ladyboots','vboots'): # the boot bends over the ball of the foot
+            for S in 'RL': f_=J['Foot'+S];b_=.165*(J['ThighR'][1]-f_[1]);k_=np.clip((f_[2]-b_+.07-p['v'][:,2])/.14,0,1)*np.clip((.42-p['v'][:,1])/.1,0,1);k_=k_*k_*(3-2*k_);t_=p['W'][:,names.index('Foot'+S)]*k_;p['W'][:,names.index('Foot'+S)]-=t_;p['W'][:,names.index('Toe'+S)]+=t_
         if item in('robe','suit','waist','dungaree','jumper','tunic','bodice','costume'): top=p
         if item in('robe','skirt'): # the hem swings with the skirt bones
             y=p['v'][:,1];d=np.clip((J['Hips'][1]-.2-y)/2.2,0,1);R=np.clip(p['v'][:,0]/1.2+.5,0,1);B=np.clip(p['v'][:,2]/.9+.5,0,1);arm=sum(p['W'][:,names.index(k)] for k in names if k[:5] in('Upper','Lower','HandL','HandR','Finge'));d=d*(arm<.2);p['W']*=(1-d)[:,None]
@@ -247,7 +249,7 @@ def person(s):
             if p['n'][:,2].mean()>0: p['i']=p['i'].reshape(-1,3)[:,::-1].reshape(-1);p['n']=-p['n']
             p['ao']=np.ones(len(V));p['rgb']=RGB(o[1]);P.append(p);continue
         if o[0]=='apron':
-            v=under['v'];y=v[:,1];hp=J['Hips'][1];wd=.36+.20*np.clip((hp+.3-y)/2,0,1);d=np.minimum.reduce([-under['n'][:,2]+.15,(wd-np.abs(v[:,0]))*2,(hp+.40-y)*2,(y-1.0-.10*(v[:,0]/.5)**2)*2]);p=shell(under,'apron','apron',d,lambda v:.035+.07*np.clip((v[:,1]-hp+.05)/.2,0,1),names);p['rgb']=RGB(o[1]);P.append(p)
+            v=under['v'];y=v[:,1];hp=J['Hips'][1];wd=.36+.20*np.clip((hp+.3-y)/2,0,1);d=np.minimum.reduce([-under['n'][:,2]+.15,(wd-np.abs(v[:,0]))*2,(hp+.40-y)*2,(y-1.0-.10*(v[:,0]/.5)**2)*2]);p=shell(under,'apron','apron',d,lambda v:.060+.05*np.clip((v[:,1]-hp+.05)/.2,0,1),names);p['rgb']=RGB(o[1]);P.append(p)
         al=np.concatenate([p['v'] for p in P if p.get('item') and p['item'] not in('boots','vboots','ladyboots')]+[p['v'] for p in P if p['name'] in('sleeve','apron','bib')])
         ci,an_=names.index('Chest'),(J['UpperArmR'][0]>0)
         if o[0]=='shawl':

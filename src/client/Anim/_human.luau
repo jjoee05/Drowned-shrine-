@@ -11,6 +11,7 @@
 --   Beats: flick snaps at 0.45 s, cast releases at 0.30 s, take grabs at 0.45 s, bow is lowest at 0.7 s, down hits the floor at 0.75 s.
 -- ATTRIBUTES read here: LookAt, Aim (point/cast direction), Mood (happy sad angry nervous sly afraid surprised proud tired kind cold), SeatHeight (studs, for sit; default 1.75).
 -- PERSONA (table passed to Human.new): posture numbers, energy, blink, breath, own anims, fidgets, after(ctx).
+local Gait = require("./_gait")
 local H = {}
 local V3, CF, ANG = Vector3.new, CFrame.new, CFrame.Angles
 local sin, cos, abs, max, min, exp, pi, sqrt, acos, atan2, asin, floor = math.sin, math.cos, math.abs, math.max, math.min, math.exp, math.pi, math.sqrt, math.acos, math.atan2, math.asin, math.floor
@@ -113,6 +114,17 @@ function A.idle(T, c)
 	T.hry, T.cry = 0.06 * w, -0.05 * w
 	hang(T, "R", 0.02 + 0.03 * w, 0.13 + P.girth * 0.1, 0.28, c)
 	hang(T, "L", 0.02 - 0.03 * w, 0.13 + P.girth * 0.1, 0.28, c)
+	if m.real then -- the weight on one leg: that hip out and up, the other knee loose, the shoulders level it out; arms simply hang
+		local way = m.way
+		local g = if way then way.abd - 0.03 else 0.07
+		T.hx, T.hrz, T.crz, T.nrz = 0.19 * w * P.sway, 0.085 * w, -0.10 * w, 0.035 * w
+		T.hry, T.cry, T.hy = 0.09 * w, -0.07 * w, T.hy - 0.045
+		T.crx += (if way then way.lean * 0.8 else 0)
+		hang(T, "R", 0.0 + 0.04 * w, g + 0.03 * max(0, w), 0.2 + 0.06 * hash(c.seed), c)
+		hang(T, "L", 0.0 - 0.04 * w, g + 0.03 * max(0, -w), 0.2 + 0.06 * hash(c.seed + 1), c)
+		T.grR, T.grL = 0.42, 0.38
+		T.shR, T.shL = -0.02, -0.02
+	end
 	local f = m.fidget
 	if f and c.fidgets then
 		local fn = H.fidget[f.name]
@@ -176,9 +188,53 @@ H.fidget = {
 		T.markShow = k
 	end,
 }
+-- a made body talks with its elbows down and its hands low, as people do; what the hands do goes with the phrase, and rests between
+local TALK = {
+	function(T, s, k, b) hand(T, s, lerp(T["ax" .. s], 0.10, k), lerp(T["ay" .. s], -0.80 + 0.07 * b, k), lerp(T["az" .. s], -0.78 - 0.05 * b, k), 0.35, -1, 0.5) wrist(T, s, 0.1 * b, 0.95 * k, 0.12 * k) end, -- an open hand: "you see"
+	function(T, s, k, b) hand(T, s, lerp(T["ax" .. s], -0.10, k), lerp(T["ay" .. s], -0.70 + 0.10 * b, k), lerp(T["az" .. s], -0.80, k), 0.4, -1, 0.4) wrist(T, s, 0.12 * b, 0.25 * k, 0.75 * k) end, -- finger and thumb, beating time: exactly
+	function(T, s, k, b) hand(T, s, lerp(T["ax" .. s], -0.42, k), lerp(T["ay" .. s], -0.45, k), lerp(T["az" .. s], -0.50 - 0.02 * b, k), 0.7, -1, 0.3) wrist(T, s, 0.1, 0.05 * k, 0.2 * k) end, -- a hand on the chest: "me"
+	function(T, s, k, b) -- both hands, a size or a weight
+		for _, h in { "R", "L" } do hand(T, h, lerp(T["ax" .. h], 0.04, k), lerp(T["ay" .. h], -0.78 + 0.05 * b, k), lerp(T["az" .. h], -0.80, k), 0.4, -1, 0.5) wrist(T, h, 0.08 * b, 0.55 * k, 0.15 * k) end
+	end,
+	function(T, s, k, b) hand(T, s, lerp(T["ax" .. s], 0.30, k), lerp(T["ay" .. s], -0.88 + 0.05 * b, k), lerp(T["az" .. s], -0.62, k), 0.5, -1, 0.6) wrist(T, s, 0, 0.6 * k, 0.3 * k, 0.15 * b) end, -- away to one side: "over there"
+	function(T, s, k, b) -- a shrug
+		for _, h in { "R", "L" } do hand(T, h, lerp(T["ax" .. h], 0.24, k), lerp(T["ay" .. h], -0.95, k), lerp(T["az" .. h], -0.60, k), 0.4, -1, 0.7) wrist(T, h, 0.05, 1.25 * k, 0.1) end
+		T.shR, T.shL = 0.09 * k, 0.09 * k
+		T.nrz += 0.08 * k
+		T.brR += 0.5 * k
+		T.brL += 0.5 * k
+	end,
+}
 function A.talk(T, c)
 	A.idle(T, c)
 	local t, e = c.at, c.P.energy
+	if c.m.real then
+		local m = c.m
+		local v = m.voice -- how loud his own voice is this instant (client/Voices); nil = nobody hears him
+		local j = syllables(t, c.seed)
+		T.jaw = if v then 0.08 + 0.75 * v else max(0, j) * 0.8
+		m.loud = lerp(m.loud or 0, if v then v else max(0, j), 0.12)
+		local ph = t * 0.36 + c.seed * 0.37
+		local i, f = floor(ph), ph % 1
+		local quiet = hash(i + 11) < 0.28 -- not every phrase has a hand in it
+		local k = if quiet then 0 else pulse(f, 0.06, 0.26, 0.74, 0.97) * (0.7 + 0.3 * hash(i + 3))
+		local s = if hash(i) > 0.68 then "L" else "R"
+		if c.rightBusy then s = "L" end
+		local n = 1 + floor(hash(i + 0.5) * #TALK * 0.999)
+		if (n == 4 or n == 6) and (c.rightBusy or c.leftBusy) then n = 1 end
+		if k > 0 and not (c.rightBusy and c.leftBusy) then TALK[n](T, s, k, clamp((v or max(0, j)) * 1.4 - 0.4, -0.3, 1)) end
+		local beat = if v then v else max(0, j)
+		T.crx -= 0.035 * k * e
+		T.cry += (s == "L" and -0.06 or 0.06) * k * e
+		T.nrx += 0.05 * noise(t * 1.7, c.seed) - 0.045 * m.loud
+		T.nry += 0.09 * noise(t * 0.8, c.seed + 1)
+		T.nrz += 0.08 * noise(t * 0.6, c.seed + 2)
+		T.brR += 0.45 * m.loud + 0.25 * noise(t * 0.9, c.seed + 3)
+		T.brL += 0.45 * m.loud + 0.15 * noise(t * 1.1, c.seed + 4)
+		T.smR += 0.15 + 0.15 * noise(t * 3, 3)
+		T.smL += 0.15 + 0.15 * noise(t * 3, 4)
+		return
+	end
 	local j, talking = syllables(t, c.seed)
 	T.jaw = max(0, j)
 	-- a gesture per phrase, the hands take turns; beats land on stressed syllables
@@ -569,6 +625,7 @@ local DEF = { -- persona defaults
 local function init(rig, P, s)
 	local m, b = rig.mem, rig.d.bones
 	m.human = true
+	m.real = rig.person ~= nil -- a body made to measure (client/SkinRig)
 	m.chest0, m.neck0, m.head0 = b.Chest.off.Position, b.Neck.off.Position, b.Head.off.Position
 	m.hip = b.Hips.pos.Y
 	m.sh = { R = b.UpperArmR.pos - b.Chest.pos, L = b.UpperArmL.pos - b.Chest.pos }
@@ -579,6 +636,8 @@ local function init(rig, P, s)
 	m.th = { R = b.ThighR.pos - b.Hips.pos, L = b.ThighL.pos - b.Hips.pos }
 	m.l1, m.l2, m.ankle = (b.ShinR.pos - b.ThighR.pos).Magnitude, (b.FootR.pos - b.ShinR.pos).Magnitude, b.FootR.pos.Y
 	m.x, m.v = {}, {}
+	m.ball, m.heel = if b.ToeR then b.FootR.pos.Z - b.ToeR.pos.Z else 0.165 * (m.l1 + m.l2), 0.085 * (m.l1 + m.l2)
+	m.gb = { w = 0 }
 	m.foot = {}
 	m.phase = hash(s.seed)
 	m.weight, m.nextShift = hash(s.seed + 1) > 0.5 and 1 or -1, 2
@@ -677,9 +736,22 @@ function H.new(persona)
 		T.brL += Pm.brows
 		-- ---- walk and run ----
 		local cyc = 1.9 + 0.25 * speed * Pm.stride + m.l1 - 1.17
-		m.phase = (m.phase + speed * dt / scale / cyc) % 1
+		-- a walk is _gait's; only running and fighting feet are still these ones
+		local W
+		local afoot = running < 0.3 and not T.sit and not T.lie and not T.fight and not Pm.oldWalk
+		m.way = m.way or Gait.of(s.who, seed)
+		if afoot and m.foot.L then
+			local on = m.walk and m.walk.on
+			W = Gait.step(m, root, scale, speed, root:VectorToWorldSpace(m.vel), dt, m.way)
+			if on and not W then m.nextShift = clock + 2 end
+		elseif m.walk then m.walk.on, m.walk.w = false, 0 end
+		local gb = m.gb
+		if W then for n, val in W do if type(val) == "number" then gb[n] = val end end else for n, val in gb do gb[n] = val * exp(-dt * (n == "w" and 6 or 8)) end end
+		if not afoot then m.phase = (m.phase + speed * dt / scale / cyc) % 1 end
 		local ph = m.phase * 2 * pi
-		if moving > 0 then
+		if afoot then
+			if gb.w > 0.01 then T.grR, T.grL = max(T.grR, 0.42 * gb.w), max(T.grL, 0.42 * gb.w) end
+		elseif moving > 0 then
 			local mv, rn, B = moving, running, Pm.bounce
 			local amp = mv * lerp(0.75, 1.05, clamp(speed / 8, 0, 1))
 			T.hy += mv * (lerp(-0.08 - 0.055 * cos(2 * ph - 0.35) * B, -0.2 + 0.15 * sin(2 * ph + 0.9) * B, rn))
@@ -759,15 +831,17 @@ function H.new(persona)
 		m.lie = lerp(m.lie or 0, lie, 1 - exp(-dt * 14))
 		-- ---- trunk ----
 		local tall, torso = Pm.tall, Pm.torso
-		local hips = CF(x.hx, m.hip + tall + x.hy + 0.006 * br, x.hz) * ANG(0, x.hry, 0) * ANG(x.hrx, 0, x.hrz)
+		local g0 = 1 - 0.85 * gb.w
+		local ghrx, ghrz, gcrx, gcrz = x.hrx + (gb.hrx or 0), x.hrz * g0 + (gb.hrz or 0), x.crx + (gb.crx or 0), x.crz * g0 + (gb.crz or 0)
+		local hips = CF(x.hx * g0 + (gb.hx or 0), m.hip + tall + x.hy + (gb.hy or 0) + 0.006 * br, x.hz + (gb.hz or 0)) * ANG(0, x.hry * g0 + (gb.hry or 0), 0) * ANG(ghrx, 0, ghrz)
 		if m.lie > 0.001 then hips = CF(0, 0, 0) * CF(hips.Position) * ANG(0, 0.35 * m.lie, 0) * ANG(0, 0, -1.42 * m.lie * m.side) * ANG(x.hrx, 0, 0) end
 		local function set(bone, cf) pose[bone] = scale == 1 and cf or CF(cf.Position * scale) * cf.Rotation end
 		set("Hips", CF(0, -m.hip, 0) * hips)
-		local chestP = CF(0, torso + 0.016 * br, 0) * ANG(0, x.cry, 0) * ANG(x.crx + 0.014 * br, 0, x.crz)
+		local chestP = CF(0, torso + 0.016 * br, 0) * ANG(0, x.cry + (gb.cry or 0), 0) * ANG(gcrx + 0.014 * br, 0, gcrz)
 		set("Chest", chestP)
 		local chest = hips * CF(m.chest0) * chestP
 		-- the neck shares the turn with the head
-		local ny, nx, nz = clamp(x.nry, -1.25, 1.25), clamp(x.nrx, -0.85, 0.75), x.nrz
+		local ny, nx, nz = clamp(x.nry + (gb.nry or 0), -1.25, 1.25), clamp(x.nrx + (gb.nrx or 0), -0.85, 0.75), x.nrz + (gb.nrz or 0)
 		local neckP = CF(0, Pm.neckUp or 0, 0) * ANG(0, ny * 0.35, 0) * ANG(nx * 0.35 + Pm.neck, 0, nz * 0.4)
 		local headP = ANG(0, ny * 0.65, 0) * ANG(nx * 0.65 - Pm.neck - 0.02 * br, 0, nz * 0.6)
 		set("Neck", neckP)
@@ -805,7 +879,7 @@ function H.new(persona)
 			set("Mouth" .. k, CF(0, 0.012 * sm, 0) * ANG(0, 0, e * 0.24 * sm))
 		end
 		local jaw = clamp(x.jaw, 0, 1.1)
-		set("Jaw", ANG(-0.2 * jaw, 0, 0))
+		set("Jaw", ANG(-(if m.real then 0.17 else 0.2) * jaw, 0, 0))
 		-- ---- arms ----
 		local lowerR, lowerL
 		for _, k in { "R", "L" } do
@@ -814,20 +888,35 @@ function H.new(persona)
 			local up = x["sh" .. k] + 0.012 * br
 			local S = V3(S0.X, S0.Y + up, S0.Z)
 			local K = m.k
-			local tgt = V3(S0.X + e * x["ax" .. k] * K, S0.Y + x["ay" .. k] * K, S0.Z + x["az" .. k] * K)
+			local hx_, hy_, hz_, px_, py_, pz_ = x["ax" .. k], x["ay" .. k], x["az" .. k], x["px" .. k], x["py" .. k], x["pz" .. k]
+			if gb.w > 0.01 and not ((k == "R" and m.rightBusy) or (k == "L" and m.leftBusy) or T.pointing == k or T.fight) then
+				local G2 = m.arm or {}
+				m.arm = G2
+				hang(G2, k, gb["pitch" .. k] or 0, (gb["abd" .. k] or 0.1) + Pm.girth * 0.08, gb["bend" .. k] or 0.3, c)
+				local w = min(1, gb.w * 1.02) * ((anim == "walk" or anim == "run" or anim == "idle") and 1 or 0.35)
+				hx_, hy_, hz_ = lerp(hx_, G2["ax" .. k] - (gb["in" .. k] or 0), w), lerp(hy_, G2["ay" .. k], w), lerp(hz_, G2["az" .. k], w)
+				px_, py_, pz_ = lerp(px_, 0.4, w), lerp(py_, -0.1, w), lerp(pz_, 1, w)
+			end
+			local tgt = V3(S0.X + e * hx_ * K, S0.Y + hy_ * K, S0.Z + hz_ * K)
 			-- raised arms lift the shoulder with them
-			local lift = clamp((x["ay" .. k] + 0.35) * 0.09, 0, 0.13)
+			local lift = clamp((hy_ + 0.35) * 0.09, 0, 0.13)
 			S += V3(0, lift, 0)
-			local r1, r2 = limbIK(S, tgt, V3(e * x["px" .. k], x["py" .. k], x["pz" .. k]), m.ul * K, m.ll * K)
+			local r1, r2 = limbIK(S, tgt, V3(e * px_, py_, pz_), m.ul * K, m.ll * K)
 			set("UpperArm" .. k, CF(0, up + lift, 0) * r1)
-			set("LowerArm" .. k, r1:Inverse() * r2)
+			local tw = x["tw" .. k]
+			if m.real then tw = -1.5 * clamp(tw, -0.5, 1.45) end -- a made body's palm rests against its thigh; + turns it up
+			local half = if m.real then 0.45 * tw else 0
+			set("LowerArm" .. k, r1:Inverse() * r2 * ANG(0, e * half, 0))
 			-- loose wrist: the hand trails behind quick moves
 			local hv = V3(e * v["ax" .. k], v["ay" .. k], v["az" .. k]) * K
 			local lag = clamp(hv:Dot(r2.ZVector) * 0.055, -0.55, 0.55)
 			local mark = (k == "L" and T.markShow or 0)
-			local hp2 = ANG(0, e * x["tw" .. k], 0) * ANG(x["wr" .. k] + lag, 0, e * x["wy" .. k])
-			if m.busyHand and m.busyHand[k] then hp2 = m.busyHand[k](chest * CF(S) * r2.Rotation, c) or hp2 end
-			set("Hand" .. k, hp2)
+			local wr, wy = x["wr" .. k] + lag + (gb["wrist" .. k] or 0), x["wy" .. k]
+			if m.real then wr, wy = clamp(wr, -0.32, 0.32), wy + 0.24 * ss(-1.25, -0.7, hy_) + 0.4 * clamp(x["wr" .. k], -0.6, 0.6) end -- wrists bend back, they do not flop
+			local hp2 = ANG(0, e * tw, 0) * ANG(wr, 0, e * wy)
+			local busy = m.busyHand and m.busyHand[k] and m.busyHand[k](chest * CF(S) * r2.Rotation, c)
+			if busy then hp2 = busy end
+			set("Hand" .. k, ANG(0, -e * half, 0) * hp2)
 			set("Fingers" .. k, ANG(0, 0, -e * 1.25 * clamp(x["gr" .. k], -0.1, 1.05)))
 			local elbow = chest * CF(S) * r1 * V3(0, -m.ul * K, 0)
 			local wristCF = CF(elbow) * (chest.Rotation * r2) * CF(0, -m.ll * K, 0) * hp2
@@ -844,6 +933,11 @@ function H.new(persona)
 			local st = m.th[k].X * e * (Pm.stance or 1) + 0.05 + w1
 			local want = V3(e * (st + 0.1 * lunge), 0, (e > 0 and -0.35 or 0.45) * lunge + (e == m.side and -0.06 or 0.05))
 			local wantYaw = -e * (0.16 + 0.1 * lunge)
+			if m.real and lunge == 0 and not T.sit then
+				local free = if m.weight * e > 0.05 then 0 else 1 -- the leg that only rests: a little ahead, a little out, toes turned away
+				want = V3(e * (0.21 + (if m.way then m.way.width * 0.5 else 0.07) + 0.09 * free), 0, 0.05 - 0.2 * free)
+				wantYaw = -e * (0.12 + 0.24 * free)
+			end
 			if not f then
 				f = { p = root * (want * scale), y = wantYaw, lift = 0, st = nil }
 				m.foot[k] = f
@@ -861,12 +955,23 @@ function H.new(persona)
 				f.y = lerp(f.fy, wantYaw, q)
 				f.lift = sin(min(1, f.st) * pi) * 0.17
 				if f.st >= 1 then f.st, f.lift = nil, 0 end
-			elseif (off.Magnitude > 0.2 or abs(f.y - wantYaw) > 0.3) and not (other and other.st) and moving < 0.4 then
+			elseif (off.Magnitude > 0.2 or abs(f.y - wantYaw) > 0.3) and not (other and other.st) and (if afoot then not W else moving < 0.4) then
 				f.st, f.from, f.fy = 0, V3(lp.X, 0, lp.Z), f.y
 			end
 			local pos, pitch, yaw = V3(lp.X, f.lift, lp.Z), -f.lift * 1.2, f.y
+			local toe, wf = 0, W and W.feet[k]
 			if off.Magnitude > 1.6 then pos, yaw = want, wantYaw end
-			if moving > 0 then -- the gait: ground speed and foot speed match, so feet do not skate
+			if wf then
+				pos, pitch, yaw, toe = wf.ankle - V3(0, m.ankle, 0), wf.pitch, wf.yaw, wf.toe
+				f.th = pitch
+			elseif afoot and (f.th or 0) ~= 0 then -- the last of the roll dies away
+				f.th = f.th * exp(-dt * 12)
+				if abs(f.th) < 0.01 then f.th = 0 end
+				pitch += f.th
+				pos += V3(0, m.ball * sin(max(0, -f.th)), 0)
+				toe = max(0, -f.th)
+			end
+			if not afoot and moving > 0 then -- the gait: ground speed and foot speed match, so feet do not skate
 				local p = (m.phase + (k == "R" and 0 or 0.5)) % 1
 				local stance = lerp(0.6, 0.37, running)
 				local a = cyc * stance / 2
@@ -895,7 +1000,8 @@ function H.new(persona)
 			end
 			if T.sit then pos, pitch, yaw = V3(e * (st + 0.08), 0, -0.82 - (e == m.side and 0.12 or 0)), 0, -e * 0.12 end
 			if T.tiptoe then pos += V3(0, 0.16 * T.tiptoe, 0); pitch -= 0.38 * T.tiptoe end
-			f.p = root * (V3(lp.X, 0, lp.Z) * scale)
+			if not wf then f.p = root * (V3(lp.X, 0, lp.Z) * scale) end
+			if has["Toe" .. k] then set("Toe" .. k, ANG(toe, 0, 0)) end
 			local hipJ = hips * m.th[k]
 			local foot
 			if m.lie > 0.02 then -- on the ground: relaxed, one knee drawn up
@@ -917,7 +1023,7 @@ function H.new(persona)
 					ank += V3(0, up, 0)
 					pitch -= up * 1.1
 				end
-				local r1, r2, u, w = limbIK(ZERO, hi * (ank - hipJ), hi * V3(e * 0.16 - sin(yaw) * 0.6, 0, -1), l1, l2, true)
+				local r1, r2, u, w = limbIK(ZERO, hi * (ank - hipJ), hi * V3(e * (wf and 0.05 or 0.16) - sin(yaw) * 0.6, 0, -1), l1, l2, true)
 				set("Thigh" .. k, r1)
 				set("Shin" .. k, CF(0, -(l1 - m.l1), 0) * (r1:Inverse() * r2))
 				local desired = ANG(0, yaw, 0) * ANG(pitch, 0, 0)
@@ -949,8 +1055,8 @@ function H.new(persona)
 			set(bone, ANG(a, 0, b))
 			return a, b
 		end
-		local hipP, hipR = x.hrx, x.hrz
-		local chP, chR = hipP + x.crx, hipR + x.crz
+		local hipP, hipR = ghrx, ghrz
+		local chP, chR = hipP + gcrx, hipR + gcrz
 		if not m.skirtRest then m.skirtRest = 0.12 end
 		local rs = m.skirtRest
 		local sitK = T.sit and 0.8 or 1
