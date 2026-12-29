@@ -19,3 +19,14 @@ export const rod=(a,b,r,s=6)=>{const A=V(...a),B=V(...b),o=new T.Object3D(),m=A.
 export const one=(kk,name,h,pieces)=>{const m=kk.model(name,{height:h,pack:'shop'}).bone('Root',null,[0,0,0]);for(const[id,g,o]of pieces)m.piece(id,'Root',Array.isArray(g)?merge(g):g,o);return m};
 export const wood=(c=PAL.walnut,o={})=>({color:c,mat:'Wood',shape:'Block',...o});
 export const metal=(c=PAL.brass,o={})=>({color:c,mat:'Metal',shape:'Block',...o});
+// ── the same, dressed in photographs (third chat, talk/rooms.md): real as one. Wood wears old polished oak, brass old brass, iron rust and grease, cloth brushed velvet, leather hide; an edge is a little paler, where things knock and hands go.
+// A piece that already has a sheet is left alone; o.skin names another ([sheet, studs a picture, grain, tint]); o.skin=false leaves it bare.
+import {photo} from './_real.mjs';
+const lum=c=>{const v=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255);return[v,v[0]*.3+v[1]*.59+v[2]*.11]},hex=v=>'#'+v.map(x=>Math.round(Math.min(1,Math.max(0,x))*255).toString(16).padStart(2,'0')).join('');
+export const worn=(g,k=1.2)=>{const n=g.attributes.normal,c=g.attributes.color;if(!n||!c)return g;for(let i=0;i<n.count;i++){const m=Math.max(Math.abs(n.getX(i)),Math.abs(n.getY(i)),Math.abs(n.getZ(i)));if(m<.93&&m>.55)c.setXYZ(i,c.getX(i)*k,c.getY(i)*k,c.getZ(i)*k)}return g};
+export const real=(kk,name,h,pieces)=>one(kk,name,h,pieces.map(([id,g,o],i)=>{g=Array.isArray(g)?merge(g):g;o={...o};if(o.skin===false||g.userData.skin||o.mat=='Neon'||o.mat=='Glass'||o.mat=='Cardboard'){delete o.skin;return[id,g,o]}
+ const[v,L]=lum(o.color),mx=Math.max(...v,.01),soft=(lo,a)=>hex(v.map(x=>(x/mx*a+1-a)*Math.min(1,lo+L*1.25)));let q=o.skin;delete o.skin;
+ if(!q){if(o.mat=='Wood'&&/paint|board|wood/.test(o.slot||'')&&v[1]>v[0])q=['paint',3.2,null,o.color];else if(o.mat=='Wood')q=['room_oak',3.4,null,soft(.6,.15)];else if(/Metal|Foil/.test(o.mat))q=v[0]-v[2]>.24?['room_brass',2.4,null,'#ffffff']:['iron',2.6,null,soft(.7,.3)];else if(o.mat=='Fabric')q=['room_velvet',2.2,null,hex(v.map(x=>x*1.2+.02))];else if(o.mat=='Leather')q=['room_hide',1.6,null,hex(v.map(x=>x*1.5+.03))];else return[id,g,o]}
+ if(!g.attributes.color){const c=new Float32Array(g.attributes.position.count*3).fill(1);g.setAttribute('color',new T.Float32BufferAttribute(c,3))}
+ g.computeBoundingBox();const s=g.boundingBox.getSize(new T.Vector3()),tall=s.y>s.x*1.6&&s.y>s.z*1.6;
+ const p=photo(g,q[0],q[1],{grain:q[2]||(tall?'y':null),shift:((i+1)*.37+name.length*.113)%1});if(!p.attributes.normal)p.computeVertexNormals();if(/oak|paint|brass|iron/.test(q[0]))worn(p,/iron/.test(q[0])?1.35:1.22);return[id,p,{...o,color:q[3]||o.color}]}));

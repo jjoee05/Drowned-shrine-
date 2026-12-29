@@ -9,7 +9,7 @@
 //   real_milestone   a dressed stone with a rounded head, chipped, lichen on it. The map letters its face (z = -0.33, y 1.0 to 2.0)
 // Every thing stands on y = 0 with its middle on the origin. Sizes are studs; a scan keeps its real proportions.
 import fs from 'fs';import path from 'path';
-import {T,V,sin,cos,PI,abs,min,max,exp,floor,hypot,sqrt,lerp,cl,ss} from '../lib/kit.mjs';import {Bag as Wild} from './_wild.mjs';
+import {T,V,sin,cos,PI,abs,min,max,exp,floor,hypot,sqrt,lerp,cl,ss} from '../lib/kit.mjs';import {Bag as Wild} from './_wild.mjs';import {Bag as Wag} from './shop_wagon.mjs';
 const D=path.resolve(import.meta.dirname,'../scans')+'/',IX=JSON.parse(fs.readFileSync(D+'props.json'));
 const h3=(x,y,z)=>{const s=sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-floor(s)};
 const vn=(x,y,z)=>{const xi=floor(x),yi=floor(y),zi=floor(z),f=t=>t*t*(3-2*t),u=f(x-xi),v=f(y-yi),w=f(z-zi);let r=0;for(let i=0;i<8;i++){const a=i&1,b=i>>1&1,c=i>>2&1;r+=h3(xi+a,yi+b,zi+c)*(a?u:1-u)*(b?v:1-v)*(c?w:1-w)}return r*2-1};
@@ -19,9 +19,12 @@ class Bag{constructor(skin){this.skin=skin;this.P=[];this.N=[];this.U=[];this.C=
  get tris(){return this.P.length/9}
  tri(a,b,c){for(const[p,n,u,w,k]of[a,b,c]){this.P.push(p.x,p.y,p.z);this.N.push(n.x,n.y,n.z);this.U.push(u,w);const g=cl(k,0,1.25);this.C.push(g,g,g)}}
  // a surface f(u,v) → [x,y,z]; o.uv(u,v,p) → [s,t]; o.c(u,v,p,n) → shade. Normals from the surface itself, so a seam does not show
- grid(f,nu,nv,o={}){const e=1e-3,pt=(u,v)=>V(...f(u,v)),rows=[];let last=V(0,1,0);
+ grid(f,nu,nv,o={}){const k0=this.P.length,e=1e-3,pt=(u,v)=>V(...f(u,v)),rows=[];let last=V(0,1,0);
   for(let i=0;i<=nu;i++){const row=[];for(let j=0;j<=nv;j++){const u=i/nu,v=j/nv,p=pt(u,v),du=pt(min(1,u+e),v).sub(pt(max(0,u-e),v)),dv=pt(u,v+e).sub(pt(u,v-e));let n=du.cross(dv);if(n.lengthSq()<1e-16)n=last.clone();else n.normalize();if(o.flip)n.negate();last=n;const[s,t]=o.uv?o.uv(u,v,p):[u,v];row.push([p,n,s,t,typeof o.c=='function'?o.c(u,v,p,n):o.c??1])}rows.push(row)}
-  for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const a=rows[i][j],b=rows[i+1][j],c=rows[i+1][j+1],d=rows[i][j+1];for(const[x,y,z]of[[a,b,c],[a,c,d]]){const fn=y[0].clone().sub(x[0]).cross(z[0].clone().sub(x[0]));if(fn.lengthSq()<1e-14)continue;if(fn.dot(x[1].clone().add(y[1]).add(z[1]))<0)this.tri(x,z,y);else this.tri(x,y,z)}}return this}
+  for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const a=rows[i][j],b=rows[i+1][j],c=rows[i+1][j+1],d=rows[i][j+1];for(const[x,y,z]of[[a,b,c],[a,c,d]]){const fn=y[0].clone().sub(x[0]).cross(z[0].clone().sub(x[0]));if(fn.lengthSq()<1e-14)continue;if(fn.dot(x[1].clone().add(y[1]).add(z[1]))<0)this.tri(x,z,y);else this.tri(x,y,z)}}if(o.flip===undefined)this.out(k0);return this}
+ // a closed shape made inside out is turned right side out (Roblox draws one side only). o.flip, given either way, says: leave it
+ out(k0){const P=this.P,N=this.N,n=P.length-k0;let c=[0,0,0],v=0,a=0;for(let i=0;i<n;i++)c[i%3]+=P[k0+i]/(n/3);for(let i=k0;i<P.length;i+=9){const q=[0,3,6].map(j=>V(P[i+j]-c[0],P[i+j+1]-c[1],P[i+j+2]-c[2])),t=q[0].dot(q[1].clone().cross(q[2]));v+=t;a+=abs(t)}if(!(a>1e-9&&v/a<-.5))return;
+  for(let i=k0;i<P.length;i++)N[i]=-N[i];for(let t=k0/9;t<P.length/9;t++)for(const[A,s]of[[P,3],[N,3],[this.C,3],[this.U,2]])for(let j=0;j<s;j++){const x=(t*3+1)*s+j,y=(t*3+2)*s+j,h=A[x];A[x]=A[y];A[y]=h}}
  // any geometry, dressed by where its faces look: o.uv(p,n) → [s,t], o.c(p,n) → shade, then moved by the matrix m
  add(g,o={},m=null){g=g.index?g.toNonIndexed():g;g.computeVertexNormals();const P=g.attributes.position,N=g.attributes.normal,nm=m&&new T.Matrix3().getNormalMatrix(m),q=[];
   for(let i=0;i<P.count;i++){const p=V(P.getX(i),P.getY(i),P.getZ(i)),n=V(N.getX(i),N.getY(i),N.getZ(i)),[s,t]=o.uv?o.uv(p,n):[p.x,p.y],k=typeof o.c=='function'?o.c(p,n):o.c??1;if(o.bend)o.bend(p);if(m){p.applyMatrix4(m);n.applyMatrix3(nm).normalize()}q.push([p,n,s,t,k])}
@@ -35,10 +38,18 @@ const tall=(name,s)=>(IX[name].hi[1]-IX[name].lo[1])*s;
 export default k=>{const out=[];
  const mk=(name,h,pieces)=>{const m=k.model(name,{height:+h.toFixed(2),pack:'realprops'});m.bone('Root',null,[0,0,0]);for(const[id,g,o]of pieces)m.piece(id,'Root',g,{shape:'Block',mat:'Wood',...o});out.push(m)};
  // ── scans ──
- for(const[n,s,mat]of[['crate',3.4,'Wood'],['barrel',3.5,'Wood'],['bucket',3.4,'Wood'],['firepit',3.3,'Slate'],['axe',5,'Wood'],['stool',3.6,'Wood'],['pot',3.8,'Metal'],['basket',3.8,'Fabric'],['seat',5,'Wood'],['flowerpot',4.6,'Slate'],['statue',4.4,'Metal']])mk('real_'+n,tall(n,s),[['body',scan(n,s,{turn:n=='seat'||n=='statue'}).geo(),{mat}]]); // the seat is turned to face -Z, as every front in this game does
+ for(const[n,s,mat]of[['barrel',3.5,'Wood'],['bucket',3.4,'Wood'],['firepit',3.3,'Slate'],['axe',5,'Wood'],['stool',3.6,'Wood'],['pot',3.8,'Metal'],['basket',3.8,'Fabric'],['seat',5,'Wood'],['flowerpot',4.6,'Slate'],['statue',4.4,'Metal']])mk('real_'+n,tall(n,s),[['body',scan(n,s,{turn:n=='seat'||n=='statue'}).geo(),{mat,...(n=='stool'?{color:'#a89a88'}:{})}]]); // the seat is turned to face -Z, as every front in this game does
  { const s=5.4,g=IX.lantern_glass,o=IX.lantern,mid=[(g.lo[0]+g.hi[0])/2-(o.lo[0]+o.hi[0])/2,(g.lo[1]+g.hi[1])/2-o.lo[1],(g.lo[2]+g.hi[2])/2-(o.lo[2]+o.hi[2])/2].map(x=>x*s);
   const fl=new Bag(null).grid((u,v)=>{const a=v*2*PI,r=.085*sin(PI*u**.6)*(1-.55*u);return[mid[0]+cos(a)*r,mid[1]-.12+u*.34,mid[2]+sin(a)*r]},8,10).geo();
   mk('real_lantern',tall('lantern',s),[['body',scan('lantern',s,{c:(p,n)=>lerp(.7,1.05,ss(-1,.4,n.y))}).geo(),{mat:'Metal'}],['glass',scan('lantern_glass',s,{from:'lantern',skin:false}).geo(),{mat:'Glass',color:'#ffd9a0',trans:.6,shadow:false,ao:false}],['flame','Root'&&fl,{color:'#ffb14a',mat:'Neon',slot:'flame',shape:'Ball',shadow:false,ao:false}]])}
+ // ── the crate: every board its own length of wood, battens on the ends, a lid of three that has been off and on, nails that have bled, rope to lift it by. Same size as the scan it takes over from (2.8 x 1.19 x 1.39), many times the detail (third chat)
+ { const w=new Wag('beam'),n=new Bag('iron'),ro=new Bag('jute'),X=1.36,Z=.66,low=p=>lerp(.55,1,ss(0,.35,p.y)),nail=(x,y,z,ax)=>{const g=new T.SphereGeometry(.021,6,4);n.add(g,{uv:p=>[p.x*3,p.y*3],c:.8},new T.Matrix4().makeTranslation(x,y,z))};
+  [[.2,.36],[.57,.34],[.92,.33]].forEach(([y,h],i)=>{for(const s of[-1,1]){w.board(.012*sin(i*3+s),y,s*Z,X*2-.02,h,.07,'x',{seed:i*3+s*1.7+20,tile:3.4,c:low,tone:1});w.board(s*(X-.04),y,0,.07,h,Z*2-.08,'z',{seed:i*5+s*2.3+40,tile:3.4,c:low});for(const x of[-X+.1,X-.1])for(const q of[-.09,.1])nail(x+.02*sin(i*7+q*40),y+q,s*(Z+.036))}});
+  for(const s of[-1,1]){for(const z of[-.52,.52])w.board(s*(X+.03),.56,z,.075,1.02,.17,'y',{seed:60+s+z*3,tile:3.4,c:low,tone:.9});for(const z of[-.52,.52])for(const y of[.2,.57,.92])nail(s*(X+.07),y+.02*sin(z*9+y*20),z);w.board(s*(X+.03),.86,0,.075,.15,.86,'z',{seed:70+s,tile:3.4,tone:.9})}
+  [-.46,0,.455].forEach((z,i)=>{w.board(.015*sin(i*5+1),1.125,z,X*2+.1,.07,.44,'x',{seed:80+i*4,tile:3.4,rz:(i==2?.008:0),tone:1.08});for(const x of[-1.0,1.0])for(const q of[-.12,.12])nail(x+.02*sin(i*9+q*30),1.165,z+q)});
+  for(const x of[-1,1])w.board(x,1.06,0,.16,.06,Z*2-.2,'z',{seed:90+x,tile:3.4,tone:.7});w.board(0,.05,0,X*2-.1,.06,Z*2-.1,'x',{seed:95,tile:3.4,tone:.5});
+  for(const s of[-1,1]){const cv=new T.CatmullRomCurve3([V(s*1.4,.88,-.26),V(s*1.47,.8,-.24),V(s*1.5,.6,-.1),V(s*1.5,.59,.1),V(s*1.47,.8,.24),V(s*1.4,.88,.26)]),L=cv.getLength(),N=54,fr=cv.computeFrenetFrames(N,false);ro.grid((u,v)=>{const q=min(N,Math.round(u*N)),p=cv.getPointAt(q/N),a=v*2*PI,r=.034*(.72+.28*abs(cos(1.5*(a-q*.42))));p.addScaledVector(fr.normals[q],cos(a)*r).addScaledVector(fr.binormals[q],sin(a)*r);return[p.x,p.y,p.z]},N,9,{uv:(u,v)=>[u*L/.4,v],c:(u,v)=>.6+.5*abs(cos(1.5*(v*6.28-u*N*.42)))})}
+  mk('real_crate',1.19,[['body',w.geo(),{color:'#d6bfa4'}],['nails',n.geo(),{mat:'CorrodedMetal',color:'#b9a898',shadow:false}],['rope',ro.geo(),{mat:'Fabric',shadow:false}]])}
  // ── the rope: a hank dropped where it was last used ──
  { const r=.062,TW=2*PI/(r*9.5),pts=[];                                   // one turn of the lay in 9.5 radii
   for(const p of[[2.25,r,.55],[1.95,r,.2],[1.55,r,.28],[1.15,r,.62],[.86,r,.7]])pts.push(V(...p)); // the tail, crossing the ground to the hank

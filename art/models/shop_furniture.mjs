@@ -1,5 +1,5 @@
 // Shop furniture. Origin = floor centre, front looks to -Z, studs.
-import {PAL,bx,rb,L,cy,dim,turned,flower,motif,spiral,beam,rod,one,wood,metal} from './_shop_lib.mjs';
+import {PAL,bx,rb,L,cy,dim,turned,flower,motif,spiral,beam,rod,real as one,wood,metal} from './_shop_lib.mjs';
 export default k=>{const {T,put,merge,shade,deform,ball,lathe,tube,limb,extrude,surf,PI,sin,cos,lerp,V}=k;const M=[];
  const R=k.rng(12);
  const cushion=(w,h,d,x,y,z)=>put(deform(new T.SphereGeometry(1,18,12),(X,Y,Z)=>{const f=v=>Math.sign(v)*Math.abs(v)**.45;return[f(X)*w/2,Y*h/2*(1-.25*Math.exp(-(X*X+Z*Z)*2.5)),f(Z)*d/2]}),x,y,z);

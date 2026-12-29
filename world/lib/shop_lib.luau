@@ -438,4 +438,61 @@ function S.frame(kit, cf, text, w, h) -- framed notice
 	kit:box(cf * CF(0, 0, -0.06), V(w + 0.35, h + 0.35, 0.12), "Wood", C.dark, NC)
 	kit:text(cf * CF(0, 0, -0.15), V(w, h, 0.06), text, { back = "#ead9ae", color = "#3a2418", mat = "SmoothPlastic" })
 end
+------------------------------------------------------------------ the last pass over a room (third chat, talk/rooms.md): nothing is left as a bare Roblox shape in a bare Roblox material
+-- round parts become the worn round meshes of art/models/shop_real.mjs, stretched to their size; every bare part of metal, cloth, leather, stone or wood is given a photographed sheet that suits its colour
+local Color3 = require("@lune/roblox").Color3
+local function sheetFor(p)
+	local m, c = p.Material.Name, p.Color
+	local mx, L = math.max(c.R, c.G, c.B, 0.01), c.R * 0.3 + c.G * 0.59 + c.B * 0.11
+	local function soft(lo, a) local k = math.min(1, lo + L * 1.25) return Color3.new((c.R / mx * a + 1 - a) * k, (c.G / mx * a + 1 - a) * k, (c.B / mx * a + 1 - a) * k) end
+	local function up(k) return Color3.new(math.min(1, c.R * k + 0.03), math.min(1, c.G * k + 0.03), math.min(1, c.B * k + 0.03)) end
+	if m == "Metal" or m == "Foil" or m == "CorrodedMetal" or m == "DiamondPlate" then if c.R - c.B > 0.24 then return "room_brass", Color3.new(1, 1, 1) end return "iron", soft(0.7, 0.3) end
+	if m == "Fabric" then return "room_velvet", up(1.55) end
+	if m == "Leather" then return "room_hide", up(1.5) end
+	if m == "Wood" then return "room_oak", soft(0.6, 0.15) end
+	if m == "Limestone" or m == "Slate" or m == "Marble" or m == "Cobblestone" then return "flagstone", soft(0.6, 0.35) end
+	if m == "Plaster" then return "lime", soft(0.7, 0.4) end
+	if m == "Brick" then return "brick", soft(0.8, 0.3) end
+	return nil
+end
+-- a sign: photographed painted planks with the words painted on them, dull and a little uneven. Same arguments as kit:text; back = the paint
+function S.sign(kit, cf, size, text, o)
+	local R = require("@lune/roblox")
+	for _, pc in require("../../src/shared/gen/Models").room_sign.pieces do
+		local k = R.Vector3.new(size.X / 3, size.Y / 0.78, 1)
+		local p = kit:box(cf * R.CFrame.new(pc.pos[1] * k.X, pc.pos[2] * k.Y - 0.39 * k.Y + 0.39 * k.Y, pc.pos[3]), R.Vector3.new(pc.size[1] * k.X, pc.size[2] * k.Y, pc.size[3]), pc.mat, if pc.id == "board" then o.back else pc.color, { collide = false, shadow = false, skin = pc.skin })
+		p:SetAttribute("Mesh", "room_sign__" .. pc.id)
+		p:AddTag("MeshSwap")
+	end
+	return kit:text(cf * R.CFrame.new(0, 0, -0.075), R.Vector3.new(size.X * 0.92, size.Y * 0.86, 0.02), text, { trans = 1, color = o.color, font = o.font, mat = "Wood", pps = o.pps })
+end
+function S.finish(kit, only) -- only = { Fabric = "jute" }: nothing but these materials, in this sheet (the forest road)
+	local n = 0
+	for _, p in kit.model:GetDescendants() do
+		if p:IsA("BasePart") and p.Transparency < 0.5 and p:GetAttribute("Mesh") == nil and p.Parent ~= kit.markers then
+			local round = p.ClassName == "Part" and p.Shape.Name == "Cylinder"
+			local skin, tint = sheetFor(p)
+			if only then skin = if skin then only[p.Material.Name] else nil end
+			local own = p:GetAttribute("Skin")
+			if own then skin, tint = if round then own else nil, p.Color end
+			if skin then
+				local s = p.Size
+				if round then
+					local d = math.max(s.Y, s.Z)
+					local unit = if s.X < d * 0.35 then "disc" elseif s.X < d * 3.2 then "drum" elseif d < 0.3 or skin == "iron" then "bar" else "post"
+					if p.CanCollide then local old = kit.cur kit.cur = p.Parent kit:solid(p.CFrame, s) kit.cur = old end
+					p.CanCollide = false
+					p:SetAttribute("Mesh", "room_" .. unit .. "__body")
+					p:AddTag("MeshSwap")
+				end
+				if round or (p.ClassName ~= "MeshPart" and math.max(s.X, s.Y, s.Z) > 0.5) then
+					p:SetAttribute("Skin", skin)
+					p.Color = tint
+					n += 1
+				end
+			end
+		end
+	end
+	return n
+end
 return S
