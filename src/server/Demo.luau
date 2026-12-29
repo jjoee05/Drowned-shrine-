@@ -15,6 +15,12 @@ local Maps = require("./Maps")
 local Players = require("./Players")
 local Cast = require("./Cast")
 local Town = require("./Town")
+local Items = require(Shared.Items)
+local WandMath = require(Shared.WandMath)
+local Economy = require("./Economy")
+local Crafting = require("./Crafting")
+local InspectStage = require("./InspectStage")
+local Night = require("./Night")
 local Demo = {}
 local V, CF = Vector3.new, CFrame.new
 local at, mode, who, busy = 1, "shop", 0, false
@@ -146,7 +152,104 @@ local function go(i: number)
 	busy = false
 	say()
 end
-function Demo.press(what: any)
+-- to a server where the real game runs. Whoever presses Play here, on this server, comes to the same one, up to four: that is how friends play together
+local code = nil :: string?
+local sent = 0
+local function play(p: Player)
+	local TS = game:GetService("TeleportService")
+	if code == nil or sent >= 4 then
+		local ok, c = pcall(function() return (TS:ReserveServer(game.PlaceId)) end)
+		if not ok then
+			warn("[Demo] no server to play on: " .. tostring(c))
+			return Net.fire(p, "Demo", { sub = "The game would not open. Try again in a moment" })
+		end
+		code, sent = c, 0
+	end
+	sent += 1
+	Net.fire(p, "Demo", { sub = "Opening your shop. This takes a few seconds" })
+	local ok, e = pcall(function()
+		local o = Instance.new("TeleportOptions")
+		o.ReservedServerAccessCode = code :: string
+		TS:TeleportAsync(game.PlaceId, { p }, o)
+	end)
+	if not ok then
+		sent -= 1
+		warn("[Demo] could not go: " .. tostring(e))
+		Net.fire(p, "Demo", { sub = "The game would not open. Try again in a moment" })
+	end
+end
+-- THE WORKBENCH AND THE NIGHT (Jamie, 29 Dec 22:42: "make it so I can do all the wand making stuff now", "give me buttons to go and see and try those out too"). The game's own bench and its own seven jobs, on a full
+-- cupboard. Player attribute Away = "craft" | "night" while he is at one: the demo's own buttons keep out of the way (client/Demo). Nothing is saved: the demo has no Save.
+local function cupboard()
+	for id, m in Items.materials do if id ~= "none" and (m.kind == "wood" or m.kind == "core") then State.data.materials[id] = 99 end end
+	for _, id in { "rope", "resin", "wax", "brass", "twig" } do if Items.materials[id] then State.data.materials[id] = 99 end end
+	local known = {}
+	for _, q in Items.patterns do if q.art then known[q.id] = 1 end end
+	State.data.flags.patterns, State.data.flags.firstMade, State.data.flags.fine = known, true, true
+	State.patch({ materials = State.data.materials, flags = State.data.flags, coins = 5000 })
+end
+local function arm(p: Player) -- nobody goes out at night without a wand: the last one he made here, or a good one off the shelf
+	local info = Players.info(p)
+	if not info or (info.wandId and State.data.wands[info.wandId]) then return end
+	local mine, first = nil, nil
+	for id, w in State.data.wands do
+		first = first or id
+		if w.maker == p.DisplayName then mine = id end
+	end
+	if not mine and not first then
+		local w = WandMath.make({ id = Economy.wandId(), wood = "oak", core = "phoenix", rune = "spark", pattern = "twig", scores = { carve = 0.85, core = 0.85, bind = 0.85, flick = 0.85 }, maker = "The shelf" })
+		Economy.addWand(w)
+		first = w.id
+	end
+	Players.equip(p, mine or first)
+end
+local function home(p: Player)
+	local root = Players.root(p)
+	if root then Players.teleport(p, stand(), if road(at) then Set.stages[at].map else "Street") end
+end
+local function making(p: Player)
+	cupboard()
+	p:SetAttribute("Away", "craft")
+	InspectStage.want() -- the close-up stages come in while the wand is being chosen
+	Net.fire(p, "Open", "Craft", {})
+	task.spawn(function() -- he may close the book without starting: the client says "back"; or he starts, and it ends when the wand does
+		local idle = 0
+		while p.Parent and p:GetAttribute("Away") == "craft" do
+			task.wait(0.5)
+			if Crafting.busy(p) then idle = 0 else idle += 0.5 end
+			if idle > 600 then p:SetAttribute("Away", nil) end
+		end
+	end)
+end
+local function night(p: Player, id: string)
+	if Night.live then return Net.fire(p, "Demo", { sub = "Somebody is already out tonight. Try again in a moment" }) end
+	arm(p)
+	p:SetAttribute("Away", "night")
+	task.spawn(function()
+		local ok, done = pcall(Night.tour, p, id)
+		if not ok then warn("[Demo] night " .. id .. ": " .. tostring(done)) end
+		if not p.Parent then return end
+		p:SetAttribute("Away", nil)
+		task.wait(0.2)
+		home(p)
+		if not ok or done ~= true then Net.fire(p, "Demo", { sub = "That one would not start. Try another" }) end
+	end)
+end
+function Demo.press(what: any, p: Player?)
+	if what == "play" and p then return play(p) end
+	if p and type(what) == "string" and Players.info(p) then
+		local away = p:GetAttribute("Away")
+		if what == "make" then return if away == nil and not busy then making(p) else nil end
+		if what == "skip" then return Crafting.skip(p) end
+		if what == "back" and away == "craft" then return if Crafting.busy(p) then nil else p:SetAttribute("Away", nil) end
+		if what == "home" then
+			if away == "night" then task.spawn(Night.tour, p, nil) elseif away == "craft" then p:SetAttribute("Away", nil) end
+			return
+		end
+		local id = string.match(what, "^night:(%a+)$")
+		if id then return if away == nil and not busy then night(p, id) else nil end
+		if away ~= nil then return end
+	end
 	if busy or type(what) ~= "string" then return end
 	if what == "up" or what == "back" then
 		mode = "shop"
@@ -172,10 +275,22 @@ function Demo.press(what: any)
 end
 function Demo.start()
 	Cast.start()
-	Players.home = function() return stand() end
-	Net.on("Demo", function(_, what) Demo.press(what) end)
+	Players.home = function(p)
+		local cf, key = Night.home(p)
+		if cf then return cf, key end
+		return stand()
+	end
+	Crafting.made:Connect(function(_, lead) if lead and lead.Parent and lead:GetAttribute("Away") == "craft" then lead:SetAttribute("Away", nil) end end)
+	Players.left:Connect(function(p) if Night.live and Night.live.tour == p then Night.live.stop = 0 end end)
+	Net.on("Demo", function(p, what) Demo.press(what, p) end)
+	pcall(function() game:GetService("TeleportService").TeleportInitFailed:Connect(function(p, _, why)
+		warn("[Demo] teleport: " .. tostring(why))
+		Net.fire(p, "Demo", { sub = "The game would not open. Try again in a moment" })
+	end) end)
 	task.spawn(function()
-		State.patch({ phase = "Demo", stage = 1 })
+		pcall(Economy.fresh)
+		State.patch({ phase = "Demo", stage = 1, day = 1 })
+		cupboard()
 		Meshes.wait(45)
 		Maps.load(Set.stages[1].map)
 		Players.world = true

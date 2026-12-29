@@ -99,6 +99,7 @@ function M.setParent(i, p) return setParent(i, if p == wsp then ws else p) end
 -- Instance.new(…).Parent = workspace goes through the class database's setter: give it the real folder
 local env = W.env
 env.workspace = wsp
+wsp:SetAttribute("Mode", "look")
 env.type = function(x) if W.isInst(x) or x == wsp then return "userdata" end return type(x) end
 env.RaycastParams = { new = function() return { FilterDescendantsInstances = {}, AddToFilter = function() end } end }
 env.OverlapParams = env.RaycastParams
@@ -378,7 +379,44 @@ for _ = 1, 8 do table.insert(script_, "up") end
 for _, x in { "back", "back", "town", "shop", "town", "next", "prev", "shop", "up", "next" } do table.insert(script_, x) end
 for _ = 1, 47 do table.insert(script_, "next") end
 table.insert(script_, "shop") table.insert(script_, "up") table.insert(script_, "next")
+-- TRY=1: the workbench and all seven night jobs instead (server attribute Away is copied to the client's player, as Roblox does)
+local TRY, tryT, made_, went = process.env.TRY, 0, 0, {}
+if TRY then
+	script_ = { "up", "make", "make" }
+	for _, n in { "oak", "wood", "bridge", "glade", "church", "cliffs", "dragon" } do if TRY == "1" or TRY == n then table.insert(script_, "night:" .. n) end end
+	for _, x in { "town", "next", "shop", "up" } do table.insert(script_, x) end
+	S.require("src/server/Crafting.luau").made:Connect(function(w) made_ += 1 print("  made: " .. tostring(w and w.name) .. " grade " .. tostring(w and w.grade)) end)
+end
+local function try_()
+	local a = first.player:GetAttribute("Away")
+	if lp:GetAttribute("Away") ~= a then
+		lp:SetAttribute("Away", a)
+		tryT = 0
+		print(`  t={math.floor(S.now())} Away {a} at {first.player.Character and first.player.Character.HumanoidRootPart.Position} mission {(DATA.mission or {}).id}`)
+	end
+	tryT += 0.25
+	if a == "craft" then
+		if tryT == 3 then
+			print("  panel " .. tostring(W.require("src/client/UI").current) .. " quit " .. tostring(W.playerGui:FindFirstChild("Demo") ~= nil))
+			S.send(first.player, "CraftStart", { wood = made_ == 0 and "ash" or "elder", core = "phoenix", rune = "none", pattern = "twig" })
+		elseif tryT == 12 then
+			print("  panel " .. tostring(W.require("src/client/UI").current))
+			S.send(first.player, "Demo", "skip")
+		elseif tryT == 40 then error("the bench never let go") end
+	elseif a == "night" then
+		local m = DATA.mission
+		if m and m.id then went[m.id] = true end
+		if tryT == 60 then S.send(first.player, "Demo", "home") end
+		if tryT == 100 then error("the night never let go") end
+	end
+end
 local function presses()
+	if TRY then
+		try_()
+		if first.player:GetAttribute("Away") then return end
+		local U = W.require("src/client/UI")
+		if U.current then U.close() end
+	end
 	local d = DATA.demo
 	if not d or d.busy or S.now() < wait_ then return end
 	seen_[d.mode .. ":" .. tostring(d.name)] = true
@@ -387,7 +425,7 @@ local function presses()
 	wait_ = S.now() + (if x == "next" and #script_ > 4 and #script_ < 46 then 1 else 5)
 	S.send(first.player, "Demo", x)
 end
-while S.now() < SECONDS and serious() < 12 do
+while S.now() < SECONDS and (not TRY or #script_ > 0) and serious() < 12 do
 	if S.now() >= nextLog then
 		nextLog = S.now() + 200
 		print(string.format("  t=%4d %-8s server %5.1f s client %5.1f s  screen %d world %d", S.now(), tostring(last), spent.server, spent.client, count(W.playerGui), count(ws)))

@@ -250,6 +250,21 @@ local function fin(secs, act) return function(W)
 end end
 L.ending, L.endingroles, L.endingaccount = fin(33), fin(11), fin(3, function(W) W.press("Back") W.step(7) end)
 S.list = L
+local function demo(nights) return function(W) -- the graphics demo's buttons (client/Demo)
+	W.env.workspace.GetAttribute = function() return "look" end
+	W.env.workspace.CurrentCamera.GetPropertyChangedSignal = function() return { Connect = function() end } end
+	W.services.ContextActionService = { BindActionAtPriority = function() end }
+	W.services.Lighting = W.services.Lighting or W.inst("Folder")
+	local lp = W.services.Players.LocalPlayer
+	lp.GetAttribute = lp.GetAttribute or function() return nil end
+	lp.GetAttributeChangedSignal = lp.GetAttributeChangedSignal or function() return { Connect = function() end } end
+	W.require("src/client/ClientState").data.demo = { i = 4, last = 8, mode = "shop", name = "Shop Three", sub = "The first real shop", busy = false }
+	local D = W.require("src/client/Demo")
+	D.start()
+	W.step(0.2)
+	if nights then D.nights(true) end
+end end
+L.demo_bar, L.demo_nights = demo(false), demo(true)
 function S.run(name, w, h, device)
 	local W = Stub.new({ w = w, h = h, device = device })
 	local fn = L[name] or error("no scene " .. name)

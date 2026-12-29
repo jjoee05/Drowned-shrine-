@@ -41,6 +41,7 @@ end
 UI.optional = optional
 local function allowed(name)
 	local ph = ClientState.data.phase or "Title"
+	if ph == "Demo" then return name ~= "Title" and name ~= "Ending" end -- the demo may open anything (server/Demo)
 	local p = phases[name]
 	if p then return p[ph] == true end
 	return ph ~= "Title" and ph ~= "Ending"

@@ -1,4 +1,4 @@
-# The photo sheets of what stands in the SHOP WINDOWS of Lantern Lane: assets/textures/lane_kit_a|b_c|n|r|m.jpg, four scanned objects each (art/scans/lane.json says which quarter). Owner: surfaces chat (talk/surface2.md).
+# The photo sheets of what stands in the SHOP WINDOWS of Lantern Lane: assets/textures/lane_kit_a|b|c_c|n|r|m.jpg, four scanned objects each (art/scans/lane.json says which quarter). Owner: surfaces chat (talk/surface2.md).
 #   tools/scans/fetch.sh first, then: python3 tools/scans/lanesheets.py
 # The scan's own shade baked in, OpenGL normals. No words, marks, makers' names or faces: every sheet is looked at full size before it is committed.
 import cv2,glob,os,numpy as np
@@ -19,7 +19,8 @@ def maps(m,pre=None,ao=.6):
 def grade(c,mul=1,sat=1,tint=(1,1,1),gamma=1):
     g=(c@L3)[...,None];return np.clip(((g+(c-g)*sat)**gamma)*mul*np.float32(tint[::-1]),0,1)
 KIT={'a':[('antique_ceramic_vase_01',dict(mul=.72,sat=.7,tint=(1,.98,.93))),('brass_vase_02',dict(mul=.62,sat=1,tint=(1,.9,.68))),('croissant',dict(mul=.86,sat=.85)),('hamburger_buns',dict(mul=.78,sat=1,tint=(1,.86,.66)))],
-     'b':[('bull_head',dict(mul=1.5,sat=.8)),('spinning_wheel_01',dict(mul=.9,sat=.6,tint=(1,.92,.8))),('yellow_onion',dict(mul=.85,sat=.8)),('wicker_basket_02',dict(mul=.72,sat=.75))]}
+     'b':[('bull_head',dict(mul=1.5,sat=.8)),('spinning_wheel_01',dict(mul=.9,sat=.6,tint=(1,.92,.8))),('yellow_onion',dict(mul=.85,sat=.8)),('wicker_basket_02',dict(mul=.72,sat=.75))],
+     'c':[('vintage_wooden_drawer_01',dict(mul=.72,sat=.75,tint=(1,.97,.92))),('metal_jug',dict(mul=.72,sat=.7)),('wooden_bowl_01',dict(mul=.95,sat=.75)),('wooden_cutting_board',dict(mul=.8,sat=.85))]}
 f=lambda a:cv2.resize(a,(512,512),interpolation=cv2.INTER_AREA);u8=lambda a:(np.clip(a,0,1)*255+.5).astype(np.uint8)
 for name,rows in KIT.items():
     C=np.zeros((1024,1024,3),np.float32);N=np.tile(np.float32([1,.5,.5]),(1024,1024,1));R=np.ones((1024,1024),np.float32)*.8;M=np.zeros((1024,1024),np.float32)

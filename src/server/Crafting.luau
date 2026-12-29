@@ -152,14 +152,14 @@ local function start(p, d)
 		return
 	end
 	local phase = State.data.phase
-	if phase ~= "Dawn" then -- Jamie: wands are made in the morning, all together; the day is for customers
+	if phase ~= "Dawn" and phase ~= "Demo" then -- Jamie: wands are made in the morning, all together; the day is for customers
 		Cast.toast("craft_morning", {}, "The bench is for mornings. There are people waiting.", "info", "wand", { p })
 		return
 	end
 	if Crafting.busy(p) then return end
 	local wood, core, rune, pat = Items.materials[d.wood], Items.materials[d.core or "none"], Items.rune[d.rune or "none"], Items.pattern[d.pattern or "twig"]
 	if not wood or wood.kind ~= "wood" or not core or core.kind ~= "core" or not rune or not pat then return end
-	if rune.stage > State.data.stage then return end
+	if rune.stage > State.data.stage and phase ~= "Demo" then return end
 	if not Patterns.known(pat.id) then
 		Cast.toast("pattern_unknown", { shape = pat.name }, "We have no pattern for the {shape} yet.", "bad", nil, { p })
 		return
@@ -181,7 +181,7 @@ local function start(p, d)
 	jobs[j.id] = j
 	InspectStage.hold() -- the close-up stages stay in the world while a wand is being made
 	-- everybody makes it: whoever is on their feet gets a step, wherever they are standing
-	if #Players.list() > 1 then
+	if #Players.list() > 1 and phase ~= "Demo" then
 		for _, q in Players.list() do if q ~= p and #j.crew < 4 and Players.isUp(q) and not Crafting.busy(q) then
 			table.insert(j.crew, q)
 			j.roles[Players.uid(q)] = {}
@@ -248,6 +248,13 @@ local function left(p)
 			end
 		end
 	end
+end
+-- the demo's Skip: whatever is left of this player's wand is done, and done well
+function Crafting.skip(p: Player)
+	local j = Crafting.busy(p)
+	if not j or j.lobby then return end
+	for _, s in missing(j) do j.done[s], j.scores[s] = true, 0.9 end
+	finish(j)
 end
 -- puts everything down (moving house, going out at night). Finished steps are not lost: the wand is completed as it is.
 function Crafting.stopAll()

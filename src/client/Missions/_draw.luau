@@ -229,6 +229,11 @@ function Draw.warn(shape, o)
 		for _, p in rim do Draw.fade(p, time or 0.25) end
 		for _, p in fill do Draw.fade(p, time or 0.25) end
 	end
+	function h.hit() -- it has landed: full for a blink, then gone
+		if dead then return end
+		h.set(1)
+		h.stop(0.4)
+	end
 	h.set(0.02)
 	return h
 end

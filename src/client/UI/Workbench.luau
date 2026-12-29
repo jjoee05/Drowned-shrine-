@@ -38,7 +38,7 @@ end
 local function fitted(d, list, icon)
 	local r = {}
 	for i, e in list do
-		local locked = e.stage > (d.stage or 1)
+		local locked = e.stage > (d.stage or 1) and d.phase ~= "Demo"
 		r[i] = { id = e.id, name = if locked then "Later" else e.name, desc = if locked then `Comes with: {Items.stages[e.stage].name}.` else e.desc, hidden = locked, icon = function(...) icon(e, ...) end,
 			off = if locked then `Comes with: {Items.stages[e.stage].name}.` else missing(d, e.needs) }
 	end
@@ -317,7 +317,7 @@ return function(ui)
 		local m = data.morning
 		local split = nil -- the morning job that is still to do: first the log, then (from the second shop on) the furnace
 		for _, job in { { "split", "Split a log", 1 }, { "brass", "Melt brass", 2 } } do
-			if not split and data.phase == "Dawn" and (data.stage or 1) >= job[3] and not (m and m.day == data.day and m.did[tostring(ui.me) .. job[1]]) then split = job end
+			if not split and (data.phase == "Dawn" or data.phase == "Demo") and (data.stage or 1) >= job[3] and not (m and m.day == data.day and m.did[tostring(ui.me) .. job[1]]) then split = job end
 		end
 		local k = { tostring(n), tostring(short), tostring(waiting), tostring(split and split[1]), tostring(mine and mine.id), tostring(mine and mine.j.lobby), tostring(open and open.id) }
 		local crew = {}
