@@ -96,6 +96,7 @@ function T.real(kit, _, o)
 	local known, isKnown = if fs.isFile(WALLS) then serde.decode("json", fs.readFile(WALLS)) else {}, {}
 	for _, w in known do isKnown[table.concat(w, "|")] = true end
 	local fresh = false
+	local feet = {}
 	local function solid(p)
 		if p.CanCollide and p.CFrame.Position.Y - p.Size.Magnitude / 2 < 9 and p.Size.X * p.Size.Y * p.Size.Z > 3 then
 			kit:solid(p.CFrame, p.Size)
@@ -122,6 +123,7 @@ function T.real(kit, _, o)
 			table.insert(known, { kind, sheet, w, h, d })
 			fresh = true
 		end
+		if kind == "wall" and s.X > 3 and s.Y > 4 and p.CFrame.Position.Y - s.Y / 2 < 0.6 and p.CFrame.Position.Y - s.Y / 2 > -1.5 then table.insert(feet, { p.CFrame, s }) end
 		solid(p)
 		if wear(p, `town_{kind}_{sheet}_{num(w)}x{num(h)}x{num(d)}`, "face", sheet) then count.wall += 1 end
 	end
@@ -259,6 +261,7 @@ function T.real(kit, _, o)
 			end
 			if q > 0.4 then kit:prop(({ "town_sill_a", "town_sill_b", "town_sill_c" })[math.floor(hash(at, 9) * 3) + 1], p.CFrame * CF(0, -s.Y / 2 + 0.05, -0.13), nil, s.X / 3) end
 		end
+		if o.props then continue end -- a place in the wild: only its props and small things, the land is its own
 		if o.lane and not inProp[p] and (p.Name == "PuddleBed" or p.Name == "Water") then p:Destroy() continue end
 		if inProp[p] or p:GetAttribute("Mesh") or p.Transparency > 0.05 or p.Name == "Pane" or p.Name == "Solid" or p:FindFirstChildOfClass("SurfaceGui") or p:FindFirstChildOfClass("SpecialMesh") or p:FindFirstChildOfClass("CylinderMesh") then continue end
 		if not o.lane and (p.Name == "PuddleBed" or p.Name == "Water") then continue end -- bench's pools and their mirror stay when the lane's ground is not this file's (old PM)
@@ -374,6 +377,7 @@ function T.real(kit, _, o)
 			end
 			continue
 		end
+		if o.props then continue end
 		if p:FindFirstChildOfClass("SurfaceGui") and (p.Material.Name == "Wood" or p.Material.Name == "WoodPlanks") and not p:GetAttribute("Skin") then
 			p:SetAttribute("Skin", "paint")
 			p.Color = tint(p.Color, "paint", p.CFrame.Position)
@@ -388,6 +392,32 @@ function T.real(kit, _, o)
 	for _, g in kit.model:GetDescendants() do -- unlit panes of the houses far off are dark
 		if g:IsA("BasePart") and g.Name == "lit" and g.Material.Name == "Neon" and g:GetAttribute("Mesh") then g.Color = C3.fromHex(({ "#d98c3a", "#c97a2e", "#e3a052", "#b86a2a" })[math.floor(hash(g.CFrame.Position, 5) * 4) + 1]) end
 		if g:IsA("BasePart") and g.Name == "glass" and g:GetAttribute("Mesh") and string.find(g:GetAttribute("Mesh"), "lane_home") then g.Color = C3.fromHex("#141a22") end
+	end
+	-- green at the foot of every wall the street or the yard can see, more in the corners
+	if not o.props then
+		for _, f in feet do
+			local cf, s = f[1], f[2]
+			for _, side in { 1, -1 } do
+				if side == -1 and s.Z > 2.2 then continue end
+				local face = cf * CF(0, -s.Y / 2, -side * (s.Z / 2 + 0.1)) * A(0, if side == 1 then 0 else 180, 0)
+				local n = math.max(1, math.floor(s.X / 2.7))
+				for i = 1, n do
+					local at = face * CF(-s.X / 2 + (i - 0.5) * s.X / n, 0, 0)
+					local q = hash(at.Position, 11)
+					if q > 0.97 or math.abs(at.Position.X) > 90 or at.Position.Z < -47.5 or at.Position.Z > 1.5 then continue end -- only where the street sees it
+					kit:prop(({ "surf_foot_a", "surf_foot_b", "surf_foot_c" })[math.floor(q / 0.97 * 2.999) + 1], CF(0, 0.02 - at.Position.Y, 0) * at, nil, 0.8 + 0.5 * hash(at.Position, 12))
+				end
+			end
+		end
+	end
+	for _, p in kit.model:GetDescendants() do -- the scanned crate came out of the scanner orange, and new canvas white: weather on both
+		if not p:IsA("BasePart") then continue end
+		local e = p:GetAttribute("Mesh")
+		if e and string.sub(e, 1, 10) == "real_crate" then p.Color = rgb(p.Color.R * 0.7, p.Color.G * 0.86, p.Color.B * 0.92)
+		elseif p:GetAttribute("Skin") == "canvas" then
+			local m = math.max(p.Color.R, p.Color.G, p.Color.B)
+			if m > 0.7 then p.Color = rgb(p.Color.R * 0.7 / m, p.Color.G * 0.68 / m, p.Color.B * 0.64 / m) end
+		end
 	end
 	local shores = {}
 	for _, d in kit.model:GetChildren() do if o.lane and string.sub(d.Name, 1, 15) == "Prop_lane_shore" then table.insert(shores, d) end end

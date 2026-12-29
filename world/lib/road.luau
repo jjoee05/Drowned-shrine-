@@ -185,6 +185,7 @@ return function(Kit, NAME, STEP)
 		kit:prop("real_crate", P(8.6, 0, -10.1) * A(0, 8, 0)) kit:prop("real_bucket", P(8.2, 1.19, -10.1) * A(0, 50, 0), nil, 0.8)
 		kit:prop("real_barrel", P(-2.5, 0, -10.2) * A(0, 60, 0), nil, 0.85) kit:prop("real_basket", P(-4.4, 0, -10.6) * A(0, 20, 0), nil, 1.3) kit:prop("real_sack", P(-5.2, 0, -8.6) * A(0, 130, 0), nil, 1)
 	end
+	require("./town").real(kit, Kit, { props = true }) -- the carts' brass, tyres, cloth, paper and wax in real materials (surfaces chat)
 	Set.ringWall(kit, O, 0, 0, 112, 112, -10, 60, 20)
 	Set.walk(kit, land, at, 0.1, 0.9, "forest road")
 	Shop.finish(kit, { Fabric = "jute", Wood = "beam" }) -- ropes and wedges

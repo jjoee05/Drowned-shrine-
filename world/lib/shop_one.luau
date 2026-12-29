@@ -222,7 +222,7 @@ function One.build(kit, step)
 		for _, n in { "bench_plain_bench", "bench_plain_lathe", "bench_plain_rack", "bench_plain_lamp" } do kit:prop(n, CF(-12.4, 0, 32) * A(0, -90, 0)) end
 		kit:solid(CF(-12.6, 2, 32), V(3.4, 4, 9.6))
 		prop("room_table", 2.4, 0, 33.6, 0, 1.4, { 5, 4, 5 })
-		kit:prop("jar_samples", CF(1.2, 4.2, 34.2)) kit:prop("wandbox_open", CF(3.4, 4.2, 32.8) * A(0, 30, 0), { colors = { box = "#7a4a44" } }) kit:prop("room_candles", CF(2.4, 4.2, 33.6)) kit:prop("room_plane", CF(0.6, 4.2, 32.9) * A(0, 35, 0)) kit:prop("room_saw", CF(1.7, 4.2, 32.2) * A(0, 100, 0)) kit:prop("room_hammer", CF(4.3, 4.2, 33.9) * A(0, -50, 0)) kit:prop("room_vice", CF(0.3, 4.2, 34) * A(0, 60, 0)) kit:prop("potion_rack", CF(3, 4.2, 34.8), { colors = { glass1 = "#465a48", glass2 = "#5c3a30", glass3 = "#3c4a58" } })
+		kit:prop("jar_samples", CF(1.2, 4.2, 34.2)) kit:prop("wandbox_open", CF(3.4, 4.2, 32.8) * A(0, 30, 0), { colors = { box = "#7a4a44" } }) kit:prop("room_candles", CF(2.4, 4.2, 33.6)) kit:prop("room_plane", CF(0.6, 4.2, 32.9) * A(0, 35, 0)) kit:prop("room_saw", CF(1.7, 4.2, 32.2) * A(0, 100, 0)) kit:prop("room_hammer", CF(4.3, 4.2, 33.9) * A(0, -50, 0)) kit:prop("room_vice", CF(0.3, 4.2, 34) * A(0, 60, 0)) kit:prop("room_potions", CF(3, 4.2, 34.8) * A(0, -8, 0), nil, 0.95)
 		for i = 0, 2 do kit:cyl(CF(11.2, 4.6, 45.4 - i * 0.05) * A(0, 90, 0), 4.6 - i * 1.5, 0.12, "Wood", i % 2 == 0 and "#8a2f2c" or "#e6d6ae", NC) end
 		b(8.4, 14, 0, 8.4, 45.4, 45.6, "WoodPlanks", "#4a3a2c")
 		rail(8, 32, 8, 43.6, 0)
