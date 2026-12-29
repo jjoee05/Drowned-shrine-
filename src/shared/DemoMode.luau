@@ -13,6 +13,10 @@ else
 end
 return {
 	on = on,
+	nights = {
+		{ "oak", "The Falling Oak", "A great tree is coming down. Save its heart" }, { "wood", "The Walking Wood", "Something is moving the trees" }, { "bridge", "The Bridge Troll", "He wants an answer, or a wand" },
+		{ "glade", "The Unicorn", "Be very quiet" }, { "church", "The Drowned Bell", "It still rings, under the water" }, { "cliffs", "The Last Ember", "A nest on the cliff, and a cold wind" }, { "dragon", "The Dragon", "Up on the mountain. Good luck" },
+	} :: { { string } },
 	stages = {
 		{ map = "Area_road", name = "The handcart", sub = "Where you start: a forest road and one lantern" },
 		{ map = "Area_road2", name = "The bigger cart", sub = "A roof, a proper counter, more wands" },

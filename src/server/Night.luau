@@ -312,7 +312,7 @@ function Night.tour(p: Player, id: string?): boolean
 	if p.Parent then
 		if not Players.isUp(p) then Players.revive(p) end
 		if hp and Players.heal then Players.heal(p, 100) end
-		Players.teleport(p, Cast.spot("SpawnShop1"), if type(where) == "string" and string.sub(where, 1, 5) == "Area_" then Cast.shop() else where or Cast.shop())
+		if D.demo and Players.home then Players.teleport(p, (Players.home(p)), "Street") else Players.teleport(p, Cast.spot("SpawnShop1"), if type(where) == "string" and string.sub(where, 1, 5) == "Area_" then Cast.shop() else where or Cast.shop()) end
 	end
 	task.wait(0.3)
 	for _, a in Actor.folder():GetChildren() do if a:IsA("BasePart") and a.Position.Z > 2000 then a:Destroy() end end

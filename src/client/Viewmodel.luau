@@ -423,7 +423,7 @@ local function refresh()
 		autoWand = id
 		Viewmodel.holdWand(if id == "gran" then GRAN elseif id then d.wands[id] else nil)
 	end
-	local lamp = d.phase == "Night" and me ~= nil and string.sub(me.where or "", 1, 5) == "Area_"
+	local lamp = (d.phase == "Night" or d.phase == "Demo") and me ~= nil and string.sub(me.where or "", 1, 5) == "Area_"
 	if lamp ~= lampOn then Viewmodel.lantern(lamp) end
 	local coat = me and me.coat
 	if coat and coat ~= Viewmodel._coat then

@@ -3,7 +3,7 @@
 if not game:IsLoaded() then game.Loaded:Wait() end
 local names = { "Faults", "ClientState", "Settings", "Audio", "ShopFront", "Atmosphere", "LaneLight", "Windows", "LaneMirror", "Flames", "Contact", "Puddles", "FX", "ActorRenderer", "Voices", "Camera", "ShopBuild", "RealSurfaces", "GroundDetail", "Controls", "Viewmodel", "WandInspect", "ForgeView", "Combat", "Hud", "Tour", "UI", "MissionClient", "Story", "PeopleLight", "Visitors" }
 if require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("DemoMode")).on then
-	local out = { Tour = true, UI = true, Hud = true, Story = true, ShopBuild = true, Viewmodel = true, Combat = true, MissionClient = true, WandInspect = true, ForgeView = true, Visitors = true }
+	local out = { Tour = true, ShopBuild = true, Visitors = true }
 	local keep = {}
 	for _, n in names do if not out[n] then table.insert(keep, n) end end
 	table.insert(keep, 2, "Demo")
