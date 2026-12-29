@@ -24,9 +24,19 @@ end
 local model, anim, times, attrs = process.args[1], process.args[2] or "idle", process.args[3] or "0", process.args[4]
 attrs = attrs and serde.decode("json", attrs) or {}
 local Rig = load("src/shared/Rig.luau")
-local d = Rig.def(model) or error("no model " .. model)
+local d = if process.env.BEAST then { bones = {}, order = {}, pieces = {}, height = 1 } else Rig.def(model) or error("no model " .. model) -- BEAST: a made animal (beasts/*.py) has only its own skeleton
 if process.env.SKEL then -- a made person's own skeleton { bone = { parent, x, y, z } }, the way client/SkinRig does it
 	local own = serde.decode("json", fs.readFile(process.env.SKEL))
+	if process.env.BEAST then -- parents before their children
+		local function put(n)
+			if d.bones[n] then return end
+			local q = own[n]
+			if q[1] ~= "" then put(q[1]) end
+			d.bones[n] = { name = n, parent = if q[1] ~= "" then q[1] else nil, pos = R.Vector3.new(q[2], q[3], q[4]), off = R.CFrame.new() }
+			table.insert(d.order, n)
+		end
+		for n in own do put(n) end
+	end
 	for n, q in own do if not d.bones[n] then d.bones[n] = { name = n, parent = q[1], pos = R.Vector3.new(q[2], q[3], q[4]), off = R.CFrame.new() } table.insert(d.order, n) end end
 	for n, b in d.bones do
 		local q = own[n]
