@@ -1,5 +1,5 @@
 // dragon_skeleton: hung in flight, 60 long, head to -Z. origin = middle of the back. wires go up 12 from the origin.
-import {PAL,rb,rod,beam,one,metal,dim} from './_shop_lib.mjs';
+import {PAL,rb,rod,beam,real as one,metal,dim} from './_shop_lib.mjs';
 export default k=>{const {T,put,merge,ball,limb,cyl,PI,sin,cos,lerp,V}=k;const R=k.rng(5);
  const sp=new T.CatmullRomCurve3([[1.6,-1.6,-23],[2.2,1.2,-20],[1.2,2.2,-15.5],[0,.8,-11],[0,0,-6],[0,.3,0],[0,0,6],[-.8,-1.2,12],[-2.4,-2,18],[-2.2,-.6,24],[.6,1.2,28.5],[2.4,2.6,31]].map(p=>V(...p)));
  const rad=t=>t<.25?lerp(.42,.8,t/.25):t<.55?.85:lerp(.85,.1,(t-.55)/.45);const v=[],N=58;
