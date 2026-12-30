@@ -64,7 +64,7 @@ for i in range(1,N+1):
     def add(p,local):
         M=root@local;p['c']=[*M[:3,3].round(4),*M[:3,:3].ravel().round(5)];m['parts'].append(p)
     for p in F['parts']:add(p,cf(p['c']))
-    for p,mid,z in pieces(F['who'],F['pose'],'b'):
+    for p,mid,z in (pieces(F['who'],F['pose'],'b') if F.get('who') else []):
         geo.append(p);L=np.eye(4);L[:3,3]=mid;add(dict(s='Part',z=z.tolist(),k=p['color'][1:],m=p['mat'],t=0,r=0,sh=True,e=PERSON+'__'+p['id']),L)
     if F.get('beast'):
         B=F['beast']

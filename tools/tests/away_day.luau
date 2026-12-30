@@ -69,5 +69,30 @@ for chapter = 1, 6 do
 	end
 	check(twice == 0 and row == 0, `chapter {chapter}: {twice} of {people} want the same as somebody else that day, {row} in a row`)
 end
+-- the moth that shows the way (Shared/DayMoth): it gets there, sits down, gets up again, never leaves the thing for long, and goes when it is told
+do
+	local R, lfs, luau = require("@lune/roblox"), require("@lune/fs"), require("@lune/luau")
+	local M = luau.load(lfs.readFile("src/shared/DayMoth.luau"), { environment = { CFrame = R.CFrame, Vector3 = R.Vector3 } })()
+	for seed = 1, 12 do for _, rate in { 60, 20 } do
+		local g = R.Vector3.new(4 + seed, 3, -9 - seed)
+		for _, perch in { g, false } do
+			local m, there, seats, was, off = M.new(seed, R.Vector3.new(0, 5, 0)), nil, 0, false, 0
+			for i = 1, rate * 40 do
+				M.step(m, 1 / rate, g, perch or nil)
+				local d = (m.p - g).Magnitude
+				if d < 1.2 and not there then there = i / rate end
+				if there then off = math.max(off, d) end
+				if m.sits and not was then seats += 1 end
+				was = m.sits
+				check(m.p.X == m.p.X and m.v.Magnitude < 16 and m.cf.X == m.cf.X, "the moth is lost, seed " .. seed)
+			end
+			check(there and there < 5 and off < 3.2, `the moth, seed {seed} at {rate}: there after {there}, strays {off}`)
+			check(not perch and seats == 0 or perch and seats >= 2 and seats < 12, `the moth, seed {seed} at {rate}: sat down {seats} times`)
+			M.leave(m)
+			for _ = 1, rate * 2 do M.step(m, 1 / rate, g, nil) end
+			check(m.k == 0, "the moth does not go")
+		end
+	end end
+end
 print(if bad == 0 then "away_day: all good" else "away_day: " .. bad .. " FAILED")
 if bad > 0 then require("@lune/process").exit(1) end
