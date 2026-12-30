@@ -16,12 +16,19 @@ def noise(f,s):
     return o
 def fb(f,o,s):return sum(noise(f*2.03**k,s+k*7)*.52**k for k in range(o))/sum(.52**k for k in range(o))
 def ss(a,b,t):t=np.clip((t-a)/(b-a),0,1);return t*t*(3-2*t)
-# seas: a few great round basins that ran together, up and to the left, with ragged shores
-sea=np.zeros((N,N),np.float32);w=(fb(3.2,6,3)-.5)*1.15+(fb(14,4,9)-.5)*.3
-for(a,b,R)in[(-.42,.42,.36),(.1,.42,.2),(.3,.2,.2),(.52,.05,.17),(-.55,.0,.34),(-.3,-.18,.24),(-.42,-.42,.17),(.68,.3,.1),(.5,-.2,.1),(-.05,.62,.12)]:
-    c=np.array([a,b,np.sqrt(max(0,1-a*a-b*b))]);D=np.sqrt(((P-c)**2).sum(2));sea=np.maximum(sea,1-ss(R*.7,R*1.12,D+w*(.05+R*.75)))
-sea*=.72+.5*fb(4,4,40)
-h=.012*fb(9,6,80)*(1-.75*sea);alb=.80+.16*(fb(6,6,60)-.5)-.36*sea+.05*(fb(60,3,90)-.5)
+# seas: lava that found the low ground. Not basins drawn one by one: one height for the whole face, broad hollows and rough country, and everything under one line is flooded. So the shores have bays, capes and islands
+Q=P.copy()
+for a in range(3):P[...,a]=Q[...,a]+.17*(fb(2.6,4,500+a*31)-.5)*2+.045*(fb(11,4,700+a*17)-.5)*2 # the country is bent before it is flooded
+low=np.zeros((N,N),np.float32)
+for(a,b,R,k)in[(-.45,.4,.40,1.),(.08,.44,.25,.95),(.33,.2,.25,.95),(.5,.02,.2,.85),(-.6,-.02,.42,.9),(-.25,-.2,.27,.8),(-.42,-.42,.2,.8),(.7,.3,.12,.95),(.42,-.16,.13,.7),(-.05,.7,.3,.42),(-.15,.1,.3,.45),(.2,.33,.2,.6)]:
+    c=np.array([a,b,np.sqrt(max(0,1-a*a-b*b))]);D=np.sqrt(((P-c)**2).sum(2));low+=k*np.exp(-(D/R)**2*1.05)
+P[:]=Q
+rough=fb(4.2,6,3)-.5;fine=fb(17,5,9)-.5
+rid=np.exp(-((fb(2.1,3,61)-.5)/.045)**2)*ss(.42,.6,fb(3,3,90)) # old mountains that stood out of the flood, and part one sea from the next
+F=low*.84+rough*1.05+fine*.36-rid*.62
+sea=ss(.66,.80,F);thin=ss(.50,.84,F) # a hard shore with a paler shelf outside it
+sea=np.clip(.82*sea+.18*thin,0,1)*(.62+.6*ss(.25,.75,fb(3.4,5,40)))*(.9+.2*fb(26,3,44))
+h=.021*fb(9,7,80)*(1-.75*sea);alb=.80+.16*(fb(6,6,60)-.5)-.36*sea+.05*(fb(60,3,90)-.5)
 def crater(c,R,deep,ray=0):
     global h,alb
     D=np.sqrt(((P-c)**2).sum(2))/R;m=D<2.6
@@ -31,15 +38,15 @@ def crater(c,R,deep,ray=0):
     if R>.045:h[m]+=np.exp(-(t/.16)**2)*R*deep*.3
     if ray:
         e1=np.cross(c,[0,1,0]);e1/=np.linalg.norm(e1);e2=np.cross(c,e1);q=P-c;an=np.arctan2(q@e2,q@e1);s=int(ray*977)
-        k=np.random.default_rng(s);st=sum(np.exp(-((np.angle(np.exp(1j*(an-k.uniform(-np.pi,np.pi))))/k.uniform(.025,.09))**2))*k.uniform(.4,1) for _ in range(17))
-        alb+=.2*ray*np.clip(st*(.6+.8*fb(16,3,s%97)),0,1.2)*np.exp(-D/(5.5))*(D>.9)+.15*ray*np.exp(-(D/1.5)**2)
-for i in range(1500):
-    c=r.normal(size=3);c[2]=abs(c[2]);c/=np.linalg.norm(c);R=.0065*r.random()**(-.52)
+        k=np.random.default_rng(s);st=sum(np.exp(-((np.angle(np.exp(1j*(an-k.uniform(-np.pi,np.pi))))/k.uniform(.02,.16))**2))*k.uniform(.15,1)*np.exp(-(D/k.uniform(3,13))**2) for _ in range(15))
+        alb+=.17*ray*np.clip(st*(1.7*fb(13,4,s%97)-.25),0,1.1)*(D>.9)+.15*ray*np.exp(-(D/1.5)**2)
+for i in range(3200):
+    c=r.normal(size=3);c[2]=abs(c[2]);c/=np.linalg.norm(c);R=.0052*r.random()**(-.5)
     if R>.085:R=.06
     s=sea[int(np.clip((.5-c[1]/2.03)*(N-1),0,N-1)),int(np.clip((c[0]/2.03+.5)*(N-1),0,N-1))]
     if s>.35 and r.random()<.8:continue
     crater(c,R,.30*r.uniform(.6,1.1))
-for a,b,R,ra in[(-.12,-.68,.062,1.),(-.34,.16,.05,.75),(-.6,.13,.028,.6),(.35,-.52,.04,.35),(-.62,.4,.022,.6),(.72,-.42,.03,.5)]:crater(np.array([a,b,np.sqrt(1-a*a-b*b)]),R,.3,ra)
+for a,b,R,ra in[(-.12,-.68,.062,1.),(-.34,.16,.05,1.),(-.6,.13,.032,.9),(.35,-.52,.04,.35),(-.62,.4,.026,.8),(.12,.27,.02,.55),(.1,-.12,.024,.5),(.72,-.42,.03,.5)]:crater(np.array([a,b,np.sqrt(1-a*a-b*b)]),R,.3,ra)
 gy,gx=np.gradient(h*N/2.03);n=P+np.dstack([-gx,gy,np.zeros_like(gx)])*.9;n/=np.linalg.norm(n,axis=2,keepdims=True)+1e-6
 L=np.array([.24,.20,.95]);L/=np.linalg.norm(L);lam=np.clip(n@L,0,1);flat=np.clip(P@L,0,1)
 lit=(lam/np.maximum(.25,lam*.5+.5*np.maximum(z,.05))*.62+.25*ss(0,.25,flat))  # dusty: no dark edge where it is lit

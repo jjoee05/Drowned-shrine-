@@ -10,6 +10,8 @@ local Models, Items = require("../src/shared/gen/Models"), require("../src/share
 local COLOR = { feather = "feather", unicorn = "unicorn_given", pale = "dragon_pale", cinder = "dragon_cinder", tempest = "dragon_tempest", phoenix = "phoenix", serpent = "serpent", whisker = "whisker", none = "none" }
 local q = serde.decode("json", fs.readFile(process.args[1]))
 local wind, hold = Film.WIND[q.r], Film.HOLD[q.r]
+local owl = q.kind == "feather" and q.r >= 3 and not q.wrong
+if owl then hold = Wonder.new({ kind = "feather", r = q.r }).long - 1 end
 local col = (Items.materials[COLOR[q.kind]] or {}).color or "#ffd9a0"
 local s = Wonder.new({ kind = q.kind, r = q.r, seed = 5, wrong = q.wrong, color = col })
 s.wind = wind
@@ -20,7 +22,7 @@ if beast then
 	beast.file = if kind and kind ~= "cinder" then "dragon_" .. kind else beast.name
 	alive = require("./day_beast")(beast)
 end
-local P = Pose.new(q.who, { attrs = { Holding = "wand", Wind = wind, Hold = hold } })
+local P = Pose.new(q.who, { attrs = { Holding = "wand", Wind = wind, Hold = hold, Perch = if owl then Beasts.touch(Wonder.new({ kind = "feather", r = q.r }).long) else nil } })
 P.s.lookAt = R.Vector3.new(0.4, 5, -7)
 local dt, snap = 1 / 60, wind + Film.HIT
 P:play("take")
@@ -31,6 +33,7 @@ local LEN = 2.76 * 0.66
 while k <= #q.times do
 	P:step(dt)
 	t += dt
+	if owl then beast.perch = P:solve().HandL.Position + R.Vector3.new(0, 0.13, -0.1) end
 	local z = alive and t - snap >= 0 and alive.step(t - snap, dt) or nil
 	local w = P:solve()
 	local grip = w.GripR
@@ -70,7 +73,7 @@ while k <= #q.times do
 		end
 		local at, b, range = s:light(now)
 		table.insert(lights, { a = 0, b = b, d = { 0, 0, -1 }, k = string.sub(col, 2), kind = "PointLight", n = "Light", p = { at.X, at.Y, at.Z }, r = math.min(60, range), sh = false })
-		local f = { look = Film.LOOK[q.r], w = 1.6, side = 1, wind = wind, long = s.long, aspect = q.aspect or 16 / 9, tip = tip, r = q.r, beast = beast ~= nil }
+		local f = { look = Film.LOOK[q.r], w = 1.6, side = 1, wind = wind, long = s.long, aspect = q.aspect or 16 / 9, tip = tip, r = q.r, beast = beast ~= nil, small = owl }
 		local cam, fov = Film.shot(now, f)
 		local there
 		if z then
@@ -92,9 +95,29 @@ while k <= #q.times do
 			local lp, lb = beast:lamp(now)
 			table.insert(lights, { a = 0, b = 2.6 * lb, d = { 0, 0, -1 }, k = string.sub(col, 2), kind = "PointLight", n = "Light", p = { lp.X, lp.Y, lp.Z }, r = 12, sh = false })
 		end
+		local smoke
+		if q.kind == "none" and now > 0 then -- where the engine's smoke would be (Wonder.PUFF)
+			local u, rnd = Wonder.PUFF, 7
+			local function r() rnd = (rnd * 48271) % 2147483647 return rnd / 2147483647 end
+			smoke = { color = u.color, thick = u.thick, p = {} }
+			for _ = 1, u.n do
+				local life, sp, a, b = u.life * (0.6 + 0.4 * r()), u.speed * (0.3 + 0.7 * r()), r() * 6.28, r() * 0.9
+				local age = now / life
+				local far = sp * (1 - math.exp(-u.drag * now)) / u.drag
+				local d = R.Vector3.new(math.sin(b) * math.cos(a), math.sin(b) * math.sin(a) + 0.5, -math.cos(b))
+				local at = s.tip + d * far + R.Vector3.new(0, u.rise * now * now * 0.35, 0)
+				if age < 1 then table.insert(smoke.p, { at.X, at.Y, at.Z, u.from + (u.to - u.from) * age, if age < 0.06 then age / 0.06 elseif age < 0.5 then 1 - 0.5 * (age - 0.06) / 0.44 else 1 - age, r() }) end
+			end
+		end
+		local bars = Film.bars(now, f)
+		if q.still then -- a camera that stands still, to judge the move itself (tools/day_strip.sh)
+			local n = {}
+			for x in string.gmatch(q.still, "[^,|]+") do table.insert(n, tonumber(x)) end
+			cam, fov, bars = R.CFrame.lookAt(R.Vector3.new(n[1], n[2], n[3]), R.Vector3.new(n[4], n[5], n[6])), n[7], 0
+		end
 		local pose, c = {}, {}
 		for n, cf in w do pose[n] = { cf:GetComponents() } end
-		fs.writeFile(`{process.args[2]}/f{k}.json`, serde.encode("json", { beast = there, t = now, who = q.who, pose = pose, parts = parts, lights = lights, cam = { cam:GetComponents() }, fov = fov, dim = s:dim(now), bars = Film.bars(now, f), tip = { tip.X, tip.Y, tip.Z } }))
+		fs.writeFile(`{process.args[2]}/f{k}.json`, serde.encode("json", { smoke = smoke, beast = there, t = now, who = q.who, pose = pose, parts = parts, lights = lights, cam = { cam:GetComponents() }, fov = fov, dim = s:dim(now), bars = bars, tip = { tip.X, tip.Y, tip.Z } }))
 		k += 1
 	end
 end
