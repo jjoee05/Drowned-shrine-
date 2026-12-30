@@ -303,7 +303,7 @@ local function goal(s)
 	local v = { first = s.case.first }
 	if next(D.wands) == nil then
 		Cast.goal("no_stock", v, "Nothing left to sell. Make a wand while they wait!")
-	elseif D.day == 1 and next(s.answers) == nil then
+	elseif D.day == 1 and #s.case.questions > 0 and next(s.answers) == nil then
 		Cast.goal("tut_ask", v, "Ask {first} a question or two")
 	elseif D.day == 1 then
 		Cast.goal("tut_offer", v, "Offer {first} the wand that suits the job")
@@ -580,6 +580,20 @@ function Customers.runDay()
 		local e = line[1]
 		if not e then break end
 		shuffleUp()
+		-- nothing left, and the bench is for mornings: that is not a wait, that is a triumph. The shop shuts early
+		if served > 0 and next(D.wands) == nil and not Crafting.busy() and e.case.special == nil then
+			local t0 = 0
+			while filling and t0 < 6 do t0 += task.wait(0.1) end
+			Economy.day.customers = served
+			Net.all("Sound", "reveal_good")
+			Cast.toast("sold_out_day", {}, "SOLD OUT! Every last one.", "good", "star")
+			Cast.say(e.case.name, Cast.bark("sold_out", e.case.vars, "Sold out? On this road? I'll be first in the queue tomorrow, then."), { actor = e.actor, wait = false })
+			task.wait(3)
+			todo = {}
+			for _, q in line do leave(q) end
+			line = {}
+			break
+		end
 		local ok, err = pcall(if e.case.special == "ambrose" then serveAmbrose else serve, e)
 		if not ok then -- never let one bad customer end the day
 			warn("[Customers] " .. tostring(err))

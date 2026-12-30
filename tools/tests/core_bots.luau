@@ -200,7 +200,7 @@ function Bots.add(w, team, name, o)
 				elseif stock() < 5 then craftOne(false) end
 			elseif s.phase == "Closing" then
 				task.wait(1.5)
-				if b.lead() and b.seen.Certificate and b.state.phase == "Closing" and b.shopped ~= s.day then
+				if b.lead() and (b.seen.Certificate or s.day == 1) and b.state.phase == "Closing" and b.shopped ~= s.day then
 					b.shopped = s.day -- one trip an evening: it used to go again on every pass and never saved a coin
 					local cart = if s.stage == 1 then (if not s.upgrades.cart2 then "cart2" elseif not s.upgrades.cart3 then "cart3" else nil) else nil -- the carts of the forest road, in order
 					local nextS = if cart then nil else Items.stages[s.stage + 1]

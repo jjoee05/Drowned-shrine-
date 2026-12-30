@@ -13,12 +13,10 @@ local Dialogue = {}
 Dialogue.scenes = {
 	-- 1 THE STOOL
 	c1_dawn = {
-		{ speaker = "pip", mood = "jolly", text = "Extra, extra! Somebody's put a stool on the forest road! That's you. You're the extra." },
-		{ speaker = "pip", mood = "dry", text = "Nobody's sold a wand on this lane since before I could walk. Not a good one. Not a bad one." },
-		{ speaker = "pip", mood = "warm", text = "First Candle's free. Read the bottom of the page. The top's for the Mayor, the bottom's for not dying." },
+		{ speaker = "pip", mood = "jolly", text = "A wand stall! Out here! Quick, make one, before somebody comes!" },
 	},
 	ambrose_first = {
-		{ speaker = "ambrose", mood = "jolly", text = "Is that a wand stall? An actual wand stall? Well, bless my hat." },
+		{ speaker = "ambrose", mood = "jolly", text = "A wand stall! Well, bless my hat." },
 		{ speaker = "ambrose", mood = "warm", text = "I'll take the worst one you have. Good ones get lonely; nobody ever buys them a drink.", choices = {
 			{ id = "honest", text = "They're all the worst one.", reply = { { speaker = "ambrose", mood = "jolly", text = "Honest! In a wandseller! You'll starve, but beautifully." } } },
 			{ id = "sell", text = "This one only bites a bit.", reply = { { speaker = "ambrose", mood = "warm", text = "So does my knee. We'll get on." } } },
@@ -41,17 +39,14 @@ Dialogue.scenes = {
 		{ speaker = "hollow", mood = "gentle", text = "You need only improve." },
 	},
 	c1_night = {
-		{ speaker = "tansy", mood = "dry", text = "You're the new sticks. I'm Tansy. That's a board. Those are jobs. That's the end of the tour." },
-		{ speaker = "tansy", mood = "dry", text = "Good wands want good wood, and good wood is out there in the dark being difficult." },
-		{ speaker = "tansy", mood = "warm", text = "Pick something with not many skulls. When you've had enough, walk to the lantern. No medals." },
+		{ speaker = "tansy", mood = "dry", text = "You're the new sticks. I'm Tansy. Good wands want good wood, and good wood is out there in the dark." },
 	},
 	job_oak = {
-		{ speaker = "tansy", mood = "dry", text = "The Falling Oak. Ninety years it's been about to. It falls towards the side you cut. People forget that. Once." },
-		{ speaker = "tansy", mood = "sly", text = "There's an owl lives in it. She's been told. She's packed." },
+		{ speaker = "tansy", mood = "dry", text = "The Falling Oak. It falls towards the side you cut. People forget that. Once." },
 	},
 	won_oak = {
 		{ speaker = "pip", mood = "wonder", text = "You dropped the Falling Oak! My nan had a bet on that. Her nan had the other side of it." },
-		{ speaker = "pip", mood = "jolly", text = "Heard it land from here. Every dog on the lane apologised." },
+		{ speaker = "pip", mood = "jolly", text = "Heard it land from here. Every dog on the road apologised." },
 	},
 	lost_oak = {
 		{ speaker = "pip", mood = "warm", text = "Oak's still up, then. Don't mind it. It's seen off three mayors and a balloon." },
@@ -467,7 +462,7 @@ Dialogue.beats = {
 	{ id = "hollow_first", scene = "hollow_first", chapter = 1, at = "first_certificate", who = "hollow", sets = "hollow_met" },
 	{ id = "c1_night", scene = "c1_night", chapter = 1, at = "Night", nth = 1 },
 	{ id = "c1_dawn2", scene = "c1_dawn2", chapter = 1, at = "Dawn", nth = 2 },
-	{ id = "c1_closing2", scene = "c1_closing2", chapter = 1, at = "Closing", nth = 2 },
+	{ id = "c1_closing2", scene = "c1_closing2", chapter = 1, at = "Closing", nth = 3 },
 	{ id = "stage2", scene = "stage2", chapter = 2, at = "stage2" },
 	{ id = "c2_dawn1", scene = "c2_dawn1", chapter = 2, at = "Dawn", nth = 1 },
 	{ id = "c2_closing1", scene = "c2_closing1", chapter = 2, at = "Closing", nth = 1 },
