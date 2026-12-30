@@ -324,7 +324,8 @@ local function play(M)
 	task.wait(1.5)
 	local spot = planks[math.min(#planks, torn + 5)]
 	local land = near + over * (if spot then spot.z - 3 else 40)
-	local landAt = M:ground(land + V3(0, 6, 0), 4, 30)
+	local board = spot and spot.m:FindFirstChildWhichIsA("BasePart")
+	local landAt = if board then V3(land.X, board.Position.Y + 0.3, land.Z) else M:ground(land + V3(0, 6, 0), 4, 30) -- on the planks themselves
 	local lt = now()
 	d.onBridge = true
 	M:cue("tr_leap", { from = troll.Position, to = landAt, t0 = lt, time = 1.15 })
