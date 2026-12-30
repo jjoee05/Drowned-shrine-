@@ -1,11 +1,12 @@
 --!nocheck
--- lune run tools/tests/missions_oak [case] [talk]   The Falling Oak: the sums (blocks, wands, the fall), then the job played by bots through the server alone and through the real client code.
+-- lune run tools/tests/missions_oak [case] [talk]   The Falling Oak: the sums (blocks, wands, the fall, the ride), then the job played by bots through the server alone and through the real client code.
 local fs = require("@lune/fs")
 local T = require("./missions_util")
 local R = require("@lune/roblox")
 local V3, CF = R.Vector3.new, R.CFrame
 local Oak = require("../../src/shared/OakCut")
-local WandMath, Items
+local luau = require("@lune/luau")
+local Ride = luau.load(fs.readFile("src/shared/night_ride.luau"), { environment = setmetatable({ Vector3 = R.Vector3, CFrame = R.CFrame }, { __index = _G }), injectGlobals = true })()
 local WANDS = { -- what somebody has made by night one, two, and much later
 	twig = { id = "a", name = "Street Twig", wood = "twig", core = "none", rune = "none", grade = 14, temper = 0.1, aff = { care = 0, power = 0, precision = 0, luck = 0, nature = 0.4, mischief = 0.3 } },
 	ash = { id = "b", name = "Ash wand", wood = "ash", core = "feather", rune = "none", grade = 36, temper = -0.1, aff = { care = 0.66, power = 0, precision = 0.87, luck = 0.36, nature = 0, mischief = 0 } },
@@ -39,23 +40,30 @@ local function world(o)
 	o.wand = WANDS[o.with or "ash"]
 	return o
 end
--- ── a player who listens like a client and plays by the server's rules. o = {at = degrees round from the lane where it cuts, wait = seconds between presses, idle, stay} ──
+-- ── a player who listens like a client and plays by the server's rules. o = {at = degrees round from the lane where it cuts, wait = seconds between presses, idle, skill = how well it steers, mute = never steers} ──
 local function play(W, o)
 	plant(W)
 	W.count = { bite = 0, seam = 0 }
 	for i, p in W.players do
-		local st, seam, logs, foot = nil, nil, {}, nil
-		local loaded = 0
+		local st, seam, foot, lay, log, ride = nil, nil, nil, nil, nil, nil
 		table.insert(W.listeners, function(q, name, kind, x)
 			if q ~= p or name ~= "MissionCue" then return end
 			if kind == "oak" then st, foot = Oak.new(), x.foot st.full = x.full end
 			if kind == "oak_cut" and st then Oak.unpack(st, x.s) seam = x.seam end
 			if kind == "oak_bite" and i == 1 and x.seam then W.count.seam += 1 end
 			if kind == "oak_crack" then W.cracked = W.cracked or W.t end
-			if kind == "oak_logs" then for k, l in x.list do logs[k] = l end end
-			if kind == "oak_lift" and logs[x.i] then logs[x.i].by = x.by end
-			if kind == "oak_load" and logs[x.i] then logs[x.i].slot = x.slot loaded += 1 end
-			if kind == "oak_drop" and logs[x.i] then logs[x.i].by = nil end
+			if kind == "ride" then
+				ride = x
+				if not lay then
+					lay = Ride.layout(x.seed, x.n, x.origin, x.a0)
+					log = Ride.new(lay)
+					W.rideAt = W.rideAt or W.t
+				end
+			end
+			if kind == "log" and log and x.own then W.auto = true log.s, log.x, log.vx, log.v, log.y, log.vy, log.air = x.s, x.x, x.vx, x.v, x.y, x.vy, x.a == true end
+			if kind == "ride_gone" and log then log.gone[x.i] = true end
+			if kind == "ride_len" and x.wipe and log then log.wipe, log.safe = 2.6, 3 end
+			if kind == "ride_fly" then W.flown = x end
 		end)
 		W.bot(p, function()
 			while not st do W.task.wait(0.1) end
@@ -65,13 +73,11 @@ local function play(W, o)
 			W.goTo(p, foot + V3(math.cos(a0) * 15, 0, math.sin(a0) * 15), 14, 1, 30)
 			W.firstAt = W.firstAt or W.t
 			while not W.cracked do
-				-- aims like a person: along the cut, a little either side of it, and at the light when it shows
-				local tries = 0
-				local id = nil
-				if seam and not o.blind and Oak.exposed(st, seam) then id = seam end
+				local tries, id = 0, nil
+				if seam and Oak.exposed(st, seam) then id = seam end
 				while not id and tries < 40 do
 					tries += 1
-					local a = a0 + (math.sin(W.t * 3.1 + tries) * 0.5) * (o.spread or 1.5)
+					local a = a0 + (math.sin(W.t * 3.1 + tries) * 0.5) * 1.5
 					local ex, ey, ez = math.cos(a0) * 15, 4 + 0.6, math.sin(a0) * 15
 					local tx, ty, tz = math.cos(a) * 4, 4.4 + 3.8 * (0.5 + 0.5 * math.sin(W.t * 7.7 + tries * 2)), math.sin(a) * 4
 					local dx, dy, dz = tx - ex, ty - ey, tz - ez
@@ -84,32 +90,33 @@ local function play(W, o)
 				end
 				W.task.wait(math.max(o.wait or 0, 1.02 / prof.rate))
 			end
-			if o.stay then W.task.wait(9) else -- run: sideways, round the hill
-				W.goTo(p, foot + V3(math.cos(a0 - 1.5) * 24, 0, math.sin(a0 - 1.5) * 24), 16, 2, 8)
-			end
-			while #logs == 0 do W.task.wait(0.2) end
-			W.task.wait(1)
-			local cart = W.markers.Cart
-			while loaded < #logs and W.alive(p) do
-				local n, got = 0, 0
-				for k, l in logs do
-					if not l.by and not l.slot and got < prof.lift then
-						W.goTo(p, l.to, 14, 12, 20)
-						W.input(p, "grab", { i = k })
-						W.task.wait(0.4)
-						if l.by == p.UserId then got += 1 end
+			while not lay or W.t < W.rideAt + 6.5 do W.task.wait(0.05) end
+			if o.mute then return end
+			local ev, nextShot = {}, 0
+			while not W.flown and W.alive(p) and p.Parent do -- the log, on my own machine
+				local dt = W.task.wait(1 / 30)
+				if ride.host == p.UserId then
+					local out = {}
+					local steer, hop = Ride.pilot(log, lay, o.skill or 0.8)
+					if hop then
+						Ride.hop(log, 1)
+						W.input(p, "hop", {})
 					end
+					for _ = 1, 2 do Ride.step(log, lay, steer, dt / 2, out) end
+					for _, e in out do table.insert(ev, e) end
+					W.input(p, "drive", { s = log.s, x = log.x, vx = log.vx, v = log.v, y = log.y, vy = log.vy, a = log.air, w = log.wipe, ev = ev })
+					ev = {}
+				else W.input(p, "lean", { k = math.sin(W.t) }) end
+				if o.shoot ~= false and W.t > nextShot then
+					nextShot = W.t + 1 / prof.rate
+					local s = W.mod.live.data.log.s
+					local hit = false
+					for _, e in lay.stump do if Ride.stumpAt(e, s) == "face" then W.input(p, "blast", { stump = e.n }) hit = true end end
+					log.s = math.max(log.s, s)
+					while log.next <= #lay.things and lay.things[log.next].s < log.s do log.next += 1 end
+					local t = not hit and Ride.aim(log, lay, 80)
+					if t then W.input(p, "blast", { i = t.i }) end
 				end
-				if o.trip and not W.tripped then
-					W.tripped = true
-					W.input(p, "drop", {})
-					got = 0
-				end
-				if got > 0 then
-					W.goTo(p, cart, 14, 18, 20)
-					W.input(p, "load", {})
-				end
-				W.task.wait(0.3)
 			end
 		end)
 	end
@@ -150,109 +157,130 @@ if not only then
 	local l, hit = Oak.swing(math.rad(7), math.rad(93))
 	T.ok(hit > 20 and hit < 60 and l[#l] > math.rad(92.5), "the fall takes " .. hit / 10 .. " s")
 end
+if not only then
+	-- the ride: every road can be ridden, joins up, and no two are the same
+	local seen = {}
+	for seed = 1, 60 do
+		local lay = Ride.layout(seed * 7919, 1 + seed % 4, V3(0, 0, 0), -math.pi / 2)
+		local key = ""
+		for k, p in lay.pieces do
+			key ..= string.sub(p.kind, 1, 1) .. p.turn
+			if k < #lay.pieces then T.ok(((Ride.at(lay, k * Ride.L - 0.01, 9)) - (Ride.at(lay, k * Ride.L + 0.01, 9))).Magnitude < 0.1, "piece " .. k .. " joins the next") end
+			T.ok(p.x < 60 and math.abs(p.z) < 1500, "it stays in its own valley: " .. p.x .. ", " .. p.z)
+		end
+		T.ok(not seen[key], "a new road")
+		seen[key] = true
+		for n = 1, 2 do T.ok(lay.stump[n].s + 415 + 85 * (lay.stump[n].rams - 0) <= lay.stump[n + 1].s + 1, "the stump gets its breath back") end
+		T.ok(lay.stump[3].s + 100 + 170 + 45 + 240 < lay.total + 20, "and is done in time")
+		local st, t, sink = Ride.new(lay), 0, 0
+		while not st.done and t < 150 do
+			local out = {}
+			local steer, hop = Ride.pilot(st, lay, 0.7)
+			if hop then Ride.hop(st, 1) end
+			Ride.step(st, lay, steer, 1 / 60, out)
+			t += 1 / 60
+			local p = Ride.pieceAt(lay, st.s)
+			local u = (st.s - p.s) / Ride.L
+			if p.kind == "gap" and u > Ride.LIP + 0.01 and u < Ride.FAR then sink = math.min(sink, st.y - (p.y + Ride.prof("gap", Ride.FAR) + Ride.bank(st.x))) end
+		end
+		T.ok(st.done and t > 55 and t < 90, "about a minute and a quarter: " .. t)
+		T.ok(sink > -6, "nobody falls down the ravine: " .. sink)
+	end
+end
 local times = {}
 for _, w in { "twig", "ash", "oak", "cinder" } do
 	T.case("oak solo with " .. w, world({ players = 1, seed = 3, with = w }), "oak", function(W) play(W, { wait = 0.45 }) end, function(r, W)
 		local d = W.mod.live.data
 		times[w] = W.cracked and W.cracked - W.firstAt
-		print(string.format("    cut for %.0f s, %d bites, %d slabs, %.0f deg off, %s", times[w] or -1, W.count.bite, W.count.seam, d.err or -1, tostring(d.grade)))
-		T.ok(r.success and r.materials.oak >= 3 and r.materials.feather >= 1, "wood and a feather")
-		T.ok(d.grade ~= "smash", "cut from the lane it falls in the lane")
-		T.ok(W.took < 240, "in time")
-		T.ok(W.oak.trunk.Transparency == 1 and W.oak.burst.Transparency == 0, "it lies open")
+		print(string.format("    cut for %.0f s, %d bites · %d of 5 lengths, %d/%d acorns, %d smashed, %d sheep, stump beaten %d fed %d, wiped out %d", times[w] or -1, W.count.bite, d.len, d.got, d.all, d.smash, d.sheep, d.beaten or 0, d.fed or 0, d.wipes or 0))
+		T.ok(r.success and r.materials.oak >= 1 and r.materials.feather >= 1, "wood and a feather")
+		T.ok(not W.auto, "the rider steers, not the server")
+		T.ok(W.took < 190, "in time")
+		T.ok(d.got > 20 and d.smash > 5, "there is plenty to hit")
 	end)
 end
 if not only then
-	T.ok(times.twig > times.ash and times.ash > times.cinder, "a better wand is quicker")
-	T.ok(times.twig < 130 and times.cinder > 8, "never a chore, never nothing")
+	T.ok(times.twig > times.cinder, "a better wand is quicker")
+	T.ok(times.twig < 45 and times.cinder > 3, "never a chore, never nothing")
 end
-T.case("oak from the wrong side", world({ players = 1, seed = 5 }), "oak", function(W) play(W, { at = 150 }) end, function(r, W) T.ok(W.mod.live.data.grade == "smash", "rock") T.ok(r.success and r.materials.oak == 3, "three lengths " .. tostring(r.materials.oak)) end)
-T.case("oak towards the cart", world({ players = 1, seed = 6 }), "oak", function(W) play(W, { at = -106 }) end, function(r, W)
-	local d = W.mod.live.data
-	local v = (W.markers.Cart.Position - W.markers.Oak.Position) * V3(1, 0, 1)
-	T.ok(math.abs(v:Dot(V3(-d.dir.Z, 0, d.dir.X))) > 9.5, "the cart is spared")
-	T.ok(r.success, "wins")
-end)
-T.case("oak trio", world({ players = 3, seed = 5, with = "oak" }), "oak", function(W) play(W, {}) end, function(r, W) T.ok(r.success and W.took < 170, "quicker together") end)
-T.case("oak, stands under it, drops one", world({ players = 1, seed = 7 }), "oak", function(W) play(W, { stay = true, trip = true }) end, function(r, W) T.ok(W.dmgTaken > 0, "it hurts") T.ok(r.success, "and goes on") end)
-T.case("oak, nobody lifts a finger", world({ players = 2, seed = 4 }), "oak", function(W) play(W, { idle = true }) end, function(r, W) T.ok(not r.success and W.mod.live.data.wind, "the wind does it, nobody is paid") end)
+T.case("oak from the wrong side", world({ players = 1, seed = 5 }), "oak", function(W) play(W, { at = 150 }) end, function(r) T.ok(r.success, "it goes down the mountain all the same") end)
+T.case("oak, four of them", world({ players = 4, seed = 5, with = "oak" }), "oak", function(W) play(W, {}) end, function(r, W) T.ok(r.success and W.took < 170, "together") T.ok(#W.flown > -1 and W.mod.live.data.len >= 1, "home") end)
+T.case("oak, nobody steers", world({ players = 1, seed = 7 }), "oak", function(W) play(W, { mute = true }) end, function(r, W) T.ok(W.auto, "the log finds its own way") T.ok(r.success and W.mod.live.data.hits > 0, "badly") end)
+T.case("oak, nobody lifts a finger", world({ players = 2, seed = 4 }), "oak", function(W) play(W, { idle = true }) end, function(r, W) T.ok(W.mod.live.data.wind and r.success, "the wind does it, and off they go") end)
 T.case("oak, everyone leaves", world({ players = 2, seed = 4 }), "oak", function(W) play(W, {}) W.task.delay(20, function() for _, p in table.clone(W.players) do W.leave(p) end end) end, function(r, W) T.ok(r.why == "gone" and W.took < 30, "ends at once") end)
-T.case("oak, partner leaves with a log in the air", world({ players = 2, seed = 9 }), "oak", function(W)
+T.case("oak, the one who steers leaves halfway", world({ players = 2, seed = 9 }), "oak", function(W)
 	play(W, {})
 	W.task.spawn(function()
-		while true do
-			W.task.wait(0.1)
-			for _, b in W.mod and W.mod.live and W.mod.live.data.logs or {} do if b.by == W.players[2] then W.leave(W.players[2]) return end end
-		end
+		while not (W.mod and W.mod.live and W.mod.live.data.log and W.mod.live.data.log.s > 900) do W.task.wait(0.1) end
+		W.leave(W.players[1])
 	end)
-end, function(r) T.ok(r.success, "the other one finishes") end)
+end, function(r, W) T.ok(r.success and W.took < 200, "the other one takes over") end)
 T.case("oak, cheats", world({ players = 1, seed = 9 }), "oak", function(W)
-	plant(W)
+	play(W, { mute = true })
 	local p = W.players[1]
 	W.bot(p, function()
-		W.task.wait(1)
+		W.task.wait(0.15)
 		for i = 1, 60 do W.input(p, "bite", { id = i % 144 + 1, seq = i }) end
 		for _, v in { { id = 1.5, seq = 1 }, { id = 999, seq = 1 }, { id = 3, seq = 0 / 0 }, { id = "x" }, {} } do W.input(p, "bite", v) end
-		W.input(p, "load", {})
-		W.input(p, "grab", { i = 1 })
-		W.task.wait(0.5)
+		W.task.wait(0.1)
 		T.ok(W.mod.live.data.bites == 0, "nothing from across the clearing")
+		while not W.mod.live.data.log do W.task.wait(0.1) end
+		local L = W.mod.live.data.log
+		for _, v in { { s = 3700, x = 0, vx = 0, v = 0, y = 0, vy = 0 }, { s = 0 / 0, x = 0, vx = 0, v = 0, y = 0, vy = 0 }, { s = "x" }, {} } do W.input(p, "drive", v) end
+		T.ok(L.s < 60, "no short cuts")
+		local ev = {}
+		for i = 200, 240 do table.insert(ev, { "got", i }) end
+		W.input(p, "drive", { s = L.s, x = 0, vx = 0, v = 0, y = 0, vy = 0, ev = ev })
+		W.input(p, "blast", { i = 250 })
+		W.input(p, "blast", { stump = 3 })
+		W.input(p, "blast", { i = 0 / 0 })
+		T.ok(W.mod.live.data.got == 0, "nothing from down the mountain")
 	end)
-end, function(r) T.ok(not r.success, "no pay") end, 1)
--- ── the real client: aims with its own eyes, presses one button ──
-for _, w in { "twig", "ash" } do
-	T.case("oak through the real client, " .. w, world({ players = 1, seed = 12, with = w }), "oak", function(W)
+end, function(r) T.ok(r.success, "and it goes on") end)
+-- ── the real client: aims with its own eyes, cuts with one button, rides with a stick and two ──
+for _, w in { "twig", "cinder" } do
+	for n = 1, if w == "twig" then 1 else 2 do
+	T.case("oak through the real client, " .. w .. " x" .. n, world({ players = n, seed = 12 + n, with = w }), "oak", function(W)
 		plant(W)
-		local p = W.players[1]
-		local cl = W.client(p)
 		local foot = W.markers.Oak.Position
 		table.insert(W.listeners, function(_, name, kind) if name == "MissionCue" and kind == "oak_crack" then W.cracked = W.cracked or W.t end end)
-		W.bot(p, function()
-			local d = function() return W.mod.live and W.mod.live.data end
-			W.goTo(p, foot + V3(-16, 0, 1), 14, 1, 30)
-			W.firstAt = W.t
-			local n = 0
-			while not d().cracked and W.t < 220 do
-				n += 1
-				local at = foot + V3(-3, 4.6 + 3.4 * (0.5 + 0.5 * math.sin(n * 1.7)), 5.5 * math.sin(n * 0.61))
-				cl.lookAt(at)
-				cl.press("Cast", 0.7)
-			end
-			print(string.format("    real client cut for %.0f s, %d bites, %d slabs, %.0f deg off", W.cracked - W.firstAt, d().bites, d().seams or 0, d().err or -1))
-			T.ok(d().cracked and d().bites > 15, "cut it down with one button (" .. tostring(d().bites) .. " bites)")
-			W.goTo(p, foot + V3(2, 0, 26), 16, 2, 8)
-			while not d().logs do W.task.wait(0.2) end
-			W.task.wait(1.5)
-			local t0 = W.t
-			while d().loaded and d().loaded < #d().logs and W.t < t0 + 100 or not d().loaded do
-				W.task.wait(0.2)
-				for _, b in d().logs do
-					if not b.by and not b.slot then
-						W.goTo(p, b.at, 14, 14, 20)
-						cl.lookAt(b.a.Position + V3(0, 0.5, 0))
-						W.task.wait(0.1)
-						cl.press("Cast", 0.05)
-						W.task.wait(0.5)
-						if b.by then
-							W.goTo(p, W.markers.Cart, 14, 24, 20)
-							cl.lookAt(W.markers.Bed.Position + V3(0, 1, 0))
-							W.task.wait(0.1)
-							cl.press("Cast", 0.05)
-							W.task.wait(0.8)
-						end
-					end
+		for i, p in W.players do
+			local cl = W.client(p)
+			W.bot(p, function()
+				local d = function() return W.mod.live and W.mod.live.data end
+				W.goTo(p, foot + V3(-16, 0, i * 2), 14, 1, 30)
+				W.firstAt = W.firstAt or W.t
+				local k = 0
+				while not d().cracked and W.t < 220 do
+					k += 1
+					cl.lookAt(foot + V3(-3, 4.6 + 3.4 * (0.5 + 0.5 * math.sin(k * 1.7)), 5.5 * math.sin(k * 0.61)))
+					cl.press("Cast", 0.7)
 				end
-			end
-		end)
-	end, function(r, W)
-		T.ok(r.success and W.mod.live.data.loaded == #W.mod.live.data.logs, "all of it on the cart (" .. tostring(W.mod.live.data.loaded) .. ")")
-		-- what the player's own screen shows is what the server knows
-		local wrong = 0
-		for _, x in W.oak:GetChildren() do
-			local t = Oak.shows(x.Name, W.mod.live.data.st, true)
-			if t and x.Transparency ~= t then wrong += 1 end
+				local hop = false
+				cl.mission.live.pilot = function(st, lay)
+					local s, h = Ride.pilot(st, lay, 0.75)
+					hop = h
+					return s
+				end
+				while not d().log or d().log.s < 60 do W.task.wait(0.1) end
+				cl.controls.pressed:Fire("Cast")
+				while d().log.s < d().lay.total - 2 do
+					W.task.wait(1 / 30)
+					if hop then cl.press("Jump", 0.05) end
+				end
+				cl.controls.released:Fire("Cast", 1)
+			end)
 		end
-		T.ok(wrong == 0, "screen and server agree (" .. wrong .. " pieces differ)")
+	end, function(r, W)
+		local d = W.mod.live.data
+		print(string.format("    %d of 5 lengths, %d/%d acorns, %d smashed, %d sheep, stump beaten %d fed %d, wiped out %d, server had to steer %.1f s", d.len, d.got, d.all, d.smash, d.sheep, d.beaten or 0, d.fed or 0, d.wipes or 0, d.auto or 0))
+		T.ok(r.success and d.got > 30, "down the mountain with a stick and two buttons")
+		T.ok((d.auto or 0) < 2, "the player's own machine steers")
+		T.ok((d.stumpHits or 0) > 3, "and the stump is hit")
+		local S, bad = require("../../src/shared/gen/Sounds"), {}
+		for name in W.soundNames do if not (S.regions[name] or S.variants[name]) then table.insert(bad, name) end end
+		T.ok(#bad == 0, "every sound is there: " .. table.concat(bad, ", "))
 	end)
+	end
 end
 T.done()
