@@ -106,7 +106,7 @@ return function(C)
 	-- ── the trees ──
 	local function eyesOf(t) -- two sparks. They are what is left when the light goes
 		local p = {}
-		for i = 1, 2 do p[i] = C:part({ Shape = Enum.PartType.Ball, Size = V3(0.36, 0.42, 0.3) * t.scale, Material = Enum.Material.Neon, Color = WARM, Transparency = 1 }) end
+		for i = 1, 2 do p[i] = C:part({ Shape = Enum.PartType.Ball, Size = V3(0.25, 0.29, 0.2) * t.scale, Material = Enum.Material.Neon, Color = WARM, Transparency = 1 }) end
 		return p
 	end
 	local function setUp(i, a)
