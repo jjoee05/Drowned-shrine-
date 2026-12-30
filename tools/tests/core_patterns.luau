@@ -69,37 +69,18 @@ do
 	w.run(30)
 	C.stopAll()
 	E.give("oak", 9) E.give("ash", 9) E.give("feather", 9) E.give("twig", 9) E.give("brass", 9)
-	local function try(d)
-		C.stopAll()
-		local before = D.materials.feather
-		w.send(b.player, "CraftStart", d)
-		w.run(0.3)
-		local j = C.busy(b.player)
-		local r = j and table.clone(j.design)
-		if j then check(D.materials.feather == before - 1, "a wand costs its feather") else check(D.materials.feather == before, "a refused wand must cost nothing") end
-		C.stopAll()
-		check(D.materials.feather == before, "putting the tools down gives everything back")
-		return r
-	end
-	local base = { wood = "ash", core = "feather", rune = "spark" }
-	local function with(t) local r = table.clone(base) for k, v in t do r[k] = v end return r end
-	D.flags.patterns.chair, D.flags.patterns.fern, D.flags.patterns.duel, D.flags.patterns.acorn = nil, nil, nil, nil
-	local j = try(with({}))
-	check(j and j.pattern == "twig", "no pattern means the Street Twig")
-	j = try(with({ handle = "carved", length = 15, pattern = "butter" }))
-	check(j and j.pattern == "butter" and j.length == 10 and j.handle == "cord", "handle and length from a client must be ignored")
-	check(not try(with({ pattern = "chair" })), "a pattern nobody has learned was made")
-	check(not try(with({ pattern = "song" })), "a pattern without art was made")
-	D.flags.patterns.song = 1 -- even if a broken save claims it
-	if not Items.pattern.song.art then check(not try(with({ pattern = "song", wood = "oak" })), "a pattern without art was made from a broken save") end
-	D.flags.patterns.song = nil
-	for _, x in { 7, true, {}, "", 0 / 0, "toString" } do check(not try(with({ pattern = x })), "nonsense accepted: " .. tostring(x)) end
-	D.flags.patterns.chair, D.flags.patterns.fern, D.flags.patterns.acorn = 1, 1, 1
-	check(not try(with({ pattern = "chair", wood = "twig" })), "a Chair Leg out of a twig")
-	check(not try(with({ pattern = "fern" })), "a Fern Crook out of ash")
-	check(try(with({ pattern = "fern", wood = "oak" })), "a Fern Crook out of oak is fine")
-	E.give("brass", -99)
-	check(not try(with({ pattern = "acorn", wood = "oak" })), "Acorn Knuckles without brass")
+	-- luck decides (Shared/Luck): whatever a client asks for is ignored, and nothing is used up
+	C.stopAll()
+	local before = D.materials.feather
+	local was = D.phase
+	D.phase = "Dawn" -- wands are made in the morning
+	w.send(b.player, "CraftStart", { wood = "ghostwood", core = "dragon_pale", pattern = "song", handle = "carved" })
+	w.run(0.3)
+	local j = C.busy(b.player)
+	check(j ~= nil and j.design.wood ~= "ghostwood" and j.design.core ~= "dragon_pale", "a client got what it asked for")
+	check(D.materials.feather == before, "a wand used something up")
+	D.phase = was
+	C.stopAll()
 	-- learning: by counting, by jobs, by the third try, and by waiting two shops
 	local f = D.flags
 	f.patterns = { twig = 1 }

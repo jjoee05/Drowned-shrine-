@@ -61,7 +61,7 @@ end
 
 local function make(id)
 	return function(area, p, kit)
-		if id ~= "carve" and Stage.play and data then
+		if Stage.play and data then
 			local ok, V = pcall(PlayView.make(id, Stage, data, tint), area, p, kit)
 			if ok and V then return V end
 			if not ok then warn("[PlayView] " .. tostring(V)) end

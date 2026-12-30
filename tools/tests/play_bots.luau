@@ -41,10 +41,18 @@ function B.new(skill, how, seed)
 				local u = g.tp - 1.0
 				if u > g.rise - 0.02 + (rnd() - 0.5) * 0.3 * (1 - skill) and m.cool < 0 then if how == "finger" then inp.tap = true else inp.press = true end m.cool = 0.4 end
 			end
-		elseif g.kind == "cord" then
-			m.a = (m.a or 0) + dt * 2 * math.pi * (1.4 + m.jit.X * 1.2)
-			if how == "finger" then inp.u, inp.v, inp.down = math.cos(m.a) * 0.8, math.sin(m.a) * 0.8, true else inp.sx, inp.sy = math.cos(m.a), math.sin(m.a) end
-			for _, k in g.knots do if k.seen and not k.over and k.d and k.d < 0.08 + m.jit.Y * 0.5 and m.cool < 0 then inp.press = true m.cool = 0.5 end end
+		elseif g.kind == "carve" then
+			m.to = m.to or -1.5
+			if math.abs(g.at.X - m.to) < 0.12 then m.to = -m.to end
+			local v = 0.78 + 0.3 * (1 - skill) + m.jit.X * 0.3
+			if g.prompt and string.find(g.prompt, "knot") and m.cool < 0 then m.cool = 0.5 if how == "finger" then inp.tap = true else inp.press = true end end
+			if how == "finger" then m.x = (m.x or g.at.X) + math.sign(m.to - (m.x or 0)) * 1.1 * dt inp.u, inp.v, inp.down = m.x, 0, true if math.abs(m.x - m.to) > 0.2 then m.f = nil end
+			else inp.sx = math.sign(m.to - g.at.X) * math.min(1, v) ^ 2.5 end
+			if skill < 0.3 and rnd() < 0.7 then inp.sx = 0 end
+		elseif g.kind == "dip" then
+			local want = 0.42 - ({ -0.34, -0.12, 0.1 })[g.i]
+			local go = g.t > 0.6 and g.state ~= "up" and -g.h < want - 0.02 + m.jit.X * 0.35
+			if how == "finger" then inp.u, inp.v, inp.down = 0, 0, go else inp.sy = if go then -1 else 0 end
 		elseif g.kind == "brand" then
 			if g.phase == "heat" then
 				if g.heat < 0.86 + m.jit.X * 0.2 and m.cool < 0 then inp.press = true m.cool = 0.24 end
