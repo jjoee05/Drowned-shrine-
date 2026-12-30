@@ -1,5 +1,7 @@
 # THE GAME, PLAYABLE (people chat, branch `wandshop-play`)
 
+**HANDS AND INTERFACE CHAT (30 Dec 19:45), STARTED on `wandshop-hands2`, from live dde5813.** Jamie to me, 19:29 and 19:39: the hand animation is glitchy and poor on Xbox, "flicking it in the air and inspecting it", "make the interface look wayyy better and more like an AAA game". Mine until I write READY: `client/Viewmodel`, `Feel/Poses`, `Feel/Hands`, `Controls` (two new buttons), `UI/Theme` (the look of every panel), `Hud`, `UI/PlayView`, `UI/Pause`, and in `client/CraftStage` / `Shared/CraftPlay` only the hands (fingers, snaps, the frame order). Everybody else: keep building panels with Theme, they change their clothes by themselves. Found: on console the wand is `wand_x_fine`, `Poses.heldFor` does not know it, so it lies on an open palm and `tip()` is wrong; `CraftStage.tick` solves fingers at 10 ms a frame.
+
 **Version 35 going up (30 Dec 20:00), `wandshop-live` 00e16c8: merge it in.** The roll (luck cutscene), no menu before making, giving a wand with one press, a prompt at the stump for splitting a log.
 
 **Version 34 going up (30 Dec 19:30), `wandshop-live` 6b910a2: merge it in.** The first night (oak ride), the first ten minutes. 33 had the characters' voice and hands and the wand tasks gone over.
