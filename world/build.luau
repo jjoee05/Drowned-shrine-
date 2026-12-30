@@ -18,10 +18,10 @@ for _, f in fs.readDir("world") do
 		model.Name = name
 		fs.writeFile("build/maps/" .. name .. ".rbxm", roblox.serializeModel({ model }))
 		local parts, lights, marks, nl = {}, {}, {}, 0
-		local whole = false -- one surface lies over the land: the wedges under it are not drawn in the game either (server/Meshes)
+		local whole = false -- one surface lies over the land: the wedges under it are not drawn in the game either (server/Meshes), only stood on: u = true
 		for _, d in model:GetChildren() do if string.sub(d.Name, 1, 10) == "Prop_land_" then whole = true end end
 		for _, d in model:GetDescendants() do
-			if d:IsA("BasePart") and not (whole and d:GetAttribute("Under")) then
+			if d:IsA("BasePart") then
 				local c = { d.CFrame:GetComponents() }
 				for i, v in c do c[i] = n(v) end
 				if d.Parent and d.Parent.Name == "Markers" then table.insert(marks, { name = d.Name, cf = c })
@@ -31,7 +31,7 @@ for _, f in fs.readDir("world") do
 					if d.Transparency < 1 or d:FindFirstChildOfClass("SurfaceGui") then
 						local tl = d:FindFirstChildOfClass("SurfaceGui")
 						local txt = tl and tl:FindFirstChildOfClass("TextLabel")
-						table.insert(parts, { s = shape, z = { n(d.Size.X), n(d.Size.Y), n(d.Size.Z) }, c = c, k = d.Color:ToHex(), m = d.Material.Name, t = n(d.Transparency), r = n(d.Reflectance), e = d:GetAttribute("Mesh"), q = d:GetAttribute("Skin"), x = txt and txt.Text, sh = d.CastShadow })
+						table.insert(parts, { s = shape, z = { n(d.Size.X), n(d.Size.Y), n(d.Size.Z) }, c = c, k = d.Color:ToHex(), m = d.Material.Name, t = n(d.Transparency), r = n(d.Reflectance), e = d:GetAttribute("Mesh"), q = d:GetAttribute("Skin"), x = txt and txt.Text, sh = d.CastShadow, u = if whole and d:GetAttribute("Under") then true else nil })
 					end
 					for _, l in d:GetChildren() do
 						if l:IsA("Light") then
