@@ -6,7 +6,7 @@
 local Motion = {}
 Motion.__index = Motion
 -- when each part of the arm hears about it, seconds: the shoulder, the turn of the hand, the wrist. Fingers from the first to the last
-local LATE = { 0, 0, 0, 0.014, 0.018, 0.02, 0.036, 0.04, 0.034 }
+local LATE = { 0, 0, 0, 0.024, 0.028, 0.03, 0.058, 0.062, 0.055 }
 local FINGER = { 0.012, 0.02, 0.028, 0.038, 0.05 }
 local function late(i)
 	if i <= 9 then return LATE[i] end

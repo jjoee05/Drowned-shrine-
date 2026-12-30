@@ -529,7 +529,7 @@ local function step(dt: number)
 		local grip
 		if isFine then
 			local q = Poses.right.wand
-			local o = trick:pose({ x = p[1] - q[1], y = p[2] - q[2], z = p[3] - q[3], rx = p[4] - q[4] + 0.75 * (p[7] - q[7]), ry = p[5] - q[5] + 0.6 * (p[8] - q[8]), rz = p[6] - q[6] + 0.6 * (p[9] - q[9]) })
+			local o = trick:pose({ x = p[1] - q[1], y = p[2] - q[2], z = p[3] - q[3], rx = p[4] - q[4] + 0.75 * (p[7] - q[7]), ry = p[5] - q[5] + 0.6 * (p[8] - q[8]), rz = p[6] - q[6] + 0.6 * (p[9] - q[9]), lx = math.clamp(pose[1] - cur[1], -0.5, 0.5), ly = math.clamp(pose[2] - cur[2], -0.5, 0.5), lz = math.clamp(pose[3] - cur[3], -0.5, 0.5) }) -- l = where the shoulder already is
 			local more = V3(o.pinch.X * (wide - 1), o.pinch.Y * (wide - 1), 0) -- the hand keeps its place on the screen when the view widens
 			moveFine(h.fine, view * CF((o.root.Position + more) * K), o.pose)
 			right.wandAt = view * CF((o.wand.Position + more) * K) * o.wand.Rotation

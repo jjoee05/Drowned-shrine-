@@ -250,6 +250,10 @@ function W:pose(off)
 	-- the arm comes from the elbow by the ribs, wherever the hand goes
 	local wrist = hand.Position
 	local elbow = V3(1.7, -2.7, 0.35) + (wrist - V3(1, -1.4, -2)) * V3(0.45, 0.35, 0.3)
+	if off and off.lx then -- the arm works from the shoulder: cocked back the elbow goes up and out, in the throw it runs ahead of the hand and straightens
+		local back, out = clamp((off.rx or 0) / 38, 0, 1), clamp(-(off.z or 0) / 0.6, 0, 1)
+		elbow += V3(0.5, 1.15, 0.35) * back * back * (3 - 2 * back) + V3(-0.35, 0.75, -0.55) * out + V3(off.lx, off.ly, off.lz) * 1.3
+	end
 	local dir = (wrist - elbow).Unit
 	local fwd = hand.LookVector
 	local ax = fwd:Cross(dir)
