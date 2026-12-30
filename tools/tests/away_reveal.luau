@@ -7,7 +7,7 @@ local function check(ok, msg) if not ok then fails += 1 print("FAIL " .. msg) en
 local map = require("../../world/Workroom")(require("../../world/lib/Kit"))
 local bin = R.Instance.new("Folder")
 local text = {} -- read before anything runs: reading a file lets go of the thread, and the panel must open in one breath
-for _, n in { "Rig", "gen/Models", "PeopleRigs", "CraftWalk", "CraftPlay", "CraftTasks", "CraftCarve", "Luck", "WandOutline", "HandPose", "WandHandling", "Items", "ForgeMark", "ForgeShow", "ForgeGrip", "ForgeHeat", "RevealShow", "WandPower", "WandMath" } do text[n] = fs.readFile("src/shared/" .. n .. ".luau") end
+for _, n in { "Rig", "gen/Models", "PeopleRigs", "CraftWalk", "CraftPlay", "CraftTasks", "CraftCarve", "Luck", "WandOutline", "HandPose", "WandHandling", "Items", "ForgeMark", "ForgeShow", "ForgeGrip", "ForgeHeat", "RevealShow", "RevealRoll", "WandPower", "WandMath" } do text[n] = fs.readFile("src/shared/" .. n .. ".luau") end
 local function run(o)
 	local W = Stub.new({ w = o.w or 1920, h = o.h or 1080, device = o.device or "gamepad" })
 	local moved, step, soft, cam, locked = 0, nil, {}, nil, 0
@@ -77,13 +77,13 @@ local function run(o)
 	W.spawn(function() W.UI = scenes.boot(W, { phase = "Day", players = { ["1"] = { name = "Jo", coat = 1, ready = false, hp = 100, maxHp = 100, where = "Shop" } }, upgrades = {}, stage = 1 }) end)
 	W.step(0.3)
 	local rested, most, t = nil, 0, 0
-	W.fire("CraftReveal", { wand = o.wand, by = "Jo", exploded = false, coop = false })
-	while t < 14 and not (rested and t > rested + 0.6) do
+	W.fire("CraftReveal", { wand = o.wand, by = "Jo", exploded = false, coop = false, roll = o.roll })
+	while t < 24 and not (rested and t > rested + 0.6) do
 		W.step(1 / 60)
 		for f in table.clone(conns) do f(1 / 60) end
 		t += 1 / 60
 		local P = W.panel()
-		if o.skip and math.abs(t - 1.8) < 0.009 and P then P.back() end
+		if o.skip and P and (math.abs(t - 1.2) < 0.009 or math.abs(t - 1.8) < 0.009) then P.back() end
 		local d = P and P.debug and P.debug()
 		local st = d and d.stage
 		if st and st.rested and not rested then rested = t end
@@ -101,18 +101,18 @@ end
 local Power = luau.load(fs.readFile("src/shared/WandPower.luau"))()
 local worst = 0
 for core, fam in Power.CORE do
-	for _, g in if fam == "ember" or fam == "owl" then { 10, 30, 50, 70, 85, 95 } else { 70, 95 } do
-		local r = run({ wand = { id = "w" .. g, name = "Test", wood = "oak", core = core, rune = "leaf", handle = "bare", length = 11, grade = g, tier = "Fine", temper = 0, aff = { care = 1 }, value = 30, maker = "Jo", marks = {} } })
+	for _, g in if fam == "ember" then { 1, 2, 3, 4, 5, 6, 7 } else { 3, 6 } do
+		local r = run({ roll = { r = g, luck = 1, oneIn = ({ 1, 4, 15, 68, 555, 5454, 60000 })[g] }, wand = { id = "w" .. g, name = "Test", wood = "oak", core = core, rune = "leaf", handle = "bare", length = 11, grade = g, tier = "Fine", temper = 0, aff = { care = 1 }, value = 30, maker = "Jo", marks = {} } })
 		local n = `{core} {g}`
 		check(#r.errors == 0, n .. ": " .. tostring(r.errors[1]))
 		check(r.rested ~= nil, n .. ": the label never came")
-		check(r.rested == nil or r.rested < (if g > 91 then 11.5 elseif g > 77 then 8.5 else 7), n .. `: too long, {r.rested}`)
+		check(r.rested == nil or r.rested < (if g > 4 then 19 else 11), n .. `: too long, {r.rested}`)
 		check(r.open and r.words and r.closed, n .. ": not opened or not put back")
 		worst = math.max(worst, r.most)
 	end
 end
 local r = run({ skip = true, wand = { id = "s", name = "Test", wood = "oak", core = "phoenix", rune = "leaf", handle = "bare", length = 11, grade = 95, tier = "Masterpiece", temper = 0, aff = {}, value = 30, maker = "Jo", marks = {} } })
-check(r.rested and r.rested < 2.4, "a press does not skip: " .. tostring(r.rested))
+check(r.rested and r.rested < 5.5, "a press does not skip: " .. tostring(r.rested))
 r = run({ none = true, wand = { id = "s", name = "Test", wood = "oak", core = "phoenix", rune = "none", handle = "bare", length = 11, grade = 95, tier = "Masterpiece", temper = 0, aff = {}, value = 30, maker = "Jo", marks = {} } })
 check(r.words, "no room: no label either")
 print(`away_reveal: most parts in the stage {worst}. {if fails == 0 then "all good" else fails .. " failed"}`)

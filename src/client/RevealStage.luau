@@ -1,6 +1,7 @@
 --!nonstrict
 -- THE REVEAL IN THE ROOM. Owner: choosing and reveal chat. Shared/RevealShow is the picture; this puts it on the long bench (client/CraftStage), with sound, sparks and the room's own lamp.
 --   local r = RevealStage.start(wand, { onRest = fn(), onFail = fn() })     comes up as soon as the bench has let go of the room. onFail = no room: show it another way
+--      o.roll = a Shared/RevealRoll: that comes first, the wand hidden in light; onLive() when it can be seen, onBurst() when it is out. The panel steps it, this draws it
 --   r.skip()      r.turn(x, y)  the stick, held · r.nudge(x, y) a finger that moved, in radians · r.close() · r.rested
 -- Seen one, seen a hundred: the plain ones play a little quicker every time (never the best two), and any button goes straight to the end.
 local RS = game:GetService("ReplicatedStorage")
@@ -35,14 +36,17 @@ function R.start(wand, o)
 		local walk = Stage.walker()
 		local style = Power.of(wand, Items)
 		local rune = Items.rune[wand.rune or "none"]
-		local band = Show.band(wand.grade or 40)
+		local roll, roll0 = o.roll, o.roll
+		local grade = if roll then require(Shared.RevealRoll).GRADE[roll.r] else wand.grade or 40
+		local band = Show.band(grade)
 		local n = seen[band]
 		seen[band] += 1
 		local h = 0
 		for i = 1, #tostring(wand.id) do h = (h * 31 + string.byte(tostring(wand.id), i)) % 9973 end
-		show = Show.new({ walk = walk, grade = wand.grade or 40, family = style.id, color = style.color, color2 = style.color2, seed = h, worn = worn, glyph = if wand.rune and wand.rune ~= "none" and rune then rune.glyph else nil,
+		show = Show.new({ walk = walk, grade = grade, family = style.id, color = style.color, color2 = style.color2, seed = h, worn = worn, glyph = if wand.rune and wand.rune ~= "none" and rune then rune.glyph else nil,
 			pace = if band <= 4 then math.min(1.7, 1 + n * 0.05) else math.min(1.25, 1 + n * 0.02) })
-		if not Stage.play("flick", "reveal", show) then return false end
+		if roll then roll.o.ref = Show.new({ walk = walk, grade = 99, family = "plain", color = style.color, seed = h }) end
+		if not Stage.play("flick", "reveal", roll or show) then return false end
 		local map = workspace:FindFirstChild("Workroom")
 		local g = map and map:FindFirstChild("Light3", true)
 		if g then for _, d in g:GetDescendants() do if d:IsA("Light") then table.insert(lamps, { d, d:GetAttribute("Base") or d.Brightness }) end end end
@@ -52,6 +56,19 @@ function R.start(wand, o)
 			if not Stage.isOpen() then return fail() end
 			if not Stage.live() then
 				if os.clock() - t0 > 6 then fail() end
+				return
+			end
+			if roll then
+				if not me.live then me.live = true if o.onLive then o.onLive() end end
+				if roll.dim ~= last then
+					last = roll.dim
+					for _, l in lamps do l[1].Brightness = l[2] * last end
+				end
+				if not roll.done then return end
+				roll = nil
+				Stage.burst(roll0.o.ref.mid, 60, o.color)
+				Stage.play("flick", "reveal", show)
+				if o.onBurst then o.onBurst() end
 				return
 			end
 			show:step(math.min(dt, 0.05), me.x, me.y)
