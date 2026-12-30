@@ -13,6 +13,7 @@ local BeastRig = require("./BeastRig") -- animals with real bodies (creatures ch
 local Way = require(Shared.PeopleWay) :: any
 local Girth = require(Shared.FolkGirth) :: any -- how far coats stand out, so that hands stay outside them
 local ClientState = require("./ClientState")
+local Gaze = require("./FolkGaze") -- what people notice
 local ActorRenderer = {}
 local live = {} -- [Instance] = entry
 ActorRenderer.live = live
@@ -133,6 +134,19 @@ function ActorRenderer.start()
 		Players.PlayerAdded:Connect(playerAdded)
 		for _, p in Players:GetPlayers() do playerAdded(p) end
 	end)
+	local nextLook = 0
+	RunService.Heartbeat:Connect(function()
+		local now = workspace:GetServerTimeNow()
+		if now < nextLook then return end
+		nextLook = now + 0.15
+		local hands = {}
+		for _, p in Players:GetPlayers() do
+			local r = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+			local d = ClientState.data.players and ClientState.data.players[tostring(p.UserId)]
+			if r then table.insert(hands, { eyes = r.Position + Vector3.new(0, 1.7, 0), hand = r.CFrame * Vector3.new(0.7, 0.3, -1.6), wand = d ~= nil and d.wandId ~= nil }) end
+		end
+		Gaze.think(live, hands, now)
+	end)
 	RunService:BindToRenderStep("Actors", Enum.RenderPriority.Camera.Value + 5, function(dt)
 		local cam = workspace.CurrentCamera
 		local cpos = cam.CFrame.Position
@@ -164,6 +178,11 @@ function ActorRenderer.start()
 			s.animT = math.max(0, now - (e.attrs:GetAttribute("AnimT0") or now))
 			s.lookAt = e.attrs:GetAttribute("LookAt")
 			s.aim = e.attrs:GetAttribute("Aim")
+			if e.rig.person then
+				s.lookAt = Gaze.look(e, now, s.lookAt)
+				local start = Gaze.start(e, now)
+				if start and (s.anim == "idle" or Gaze.OVER[s.anim]) then s.anim, s.animT = "startle", start end
+			end
 			s.mood = e.attrs:GetAttribute("Mood")
 			s.root = cf
 			if e.anim then

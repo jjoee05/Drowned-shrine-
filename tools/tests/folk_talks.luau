@@ -29,7 +29,7 @@ function Audio.play(name, where, o)
 end
 local function count() local c = 0 for _, h in living do if h.ends < clock then h.alive = false end if h.alive then c += 1 end end return c end
 local function mod(p) return luau.load(fs.readFile(p), { debugName = p })() end
-local mods = { PeopleWay = mod("src/shared/PeopleWay.luau"), FolkWords = mod("src/shared/FolkWords.luau"), Net = { on = function(k, f) net[k] = f end }, ["./ActorRenderer"] = { rigOf = function(i) return rigs[i] end }, ["./Audio"] = Audio, ["./FolkVoice"] = mod("src/client/FolkVoice.luau") }
+local mods = { PeopleWay = mod("src/shared/PeopleWay.luau"), FolkWords = mod("src/shared/FolkWords.luau"), Net = { on = function(k, f) net[k] = f end }, ["./ActorRenderer"] = { rigOf = function(i) return rigs[i] end }, ["./Audio"] = Audio, ["./FolkGaze"] = { talking = function() end }, ["./FolkVoice"] = mod("src/client/FolkVoice.luau") }
 local Shared = { PeopleWay = "PeopleWay", FolkWords = "FolkWords", Net = "Net" }
 local services = {
 	CollectionService = { GetInstanceAddedSignal = function() return signal() end, GetTagged = function() return { wat, nan } end },
