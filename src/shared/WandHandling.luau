@@ -49,7 +49,7 @@ local HOLD = CFrame.lookAt(HOLD_AT, HOLD_AT + HOLD_DIR, V3(1, 0, 0))
 -- along the wand from HOLD_AT (+ toward the pommel): thumb, index, middle, ring, pinky
 local ALONG = { -0.2, -0.3, -0.1, 0.1, 0.3 }
 -- where the grip sits on each wand, so that fingers miss guards, thorns and shoots
-local SHIFT = { a = 0.0, b = 0.0, c = 0.0, d = 0.0, e = 0.02, f = 0.0, g = 0.13, h = 0.02, i = 0.0, j = 0.0 }
+local SHIFT = { a = 0.0, b = 0.0, c = 0.0, d = 0.15, e = 0.02, f = 0.0, g = 0.13, h = -0.16, i = 0.12, j = 0.015 } -- searched with tools/tests/away_hands <letter> <shift>
 H.SHIFT = SHIFT
 local PINCH = { 180 - 28, 34, 34, 30, 26 } -- on the board: from above, because the burl is in the way below
 local FULL = { 166, -2, -4, -4, -4 } -- in the hand

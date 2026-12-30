@@ -233,7 +233,35 @@ return function(ui, job)
 		return V.axis(mv.X, mv.Y)
 	end
 	local startStep, finishAll
+	-- over the long bench nothing ever waits for a card: what comes next is said along the bottom while the eye walks there, and it is gone soon after the hands can begin
+	local function teachWalking(first, go)
+		local t, mine = V.teach, V
+		local f = box(area, AW / 2, AH - 128, 1240, 128, { anchor = { 0.5, 0.5 }, z = 45, name = "Teach" })
+		local c = Theme.slate(f, 0, 0, 1240, 128, {})
+		local touch = Theme.device() == "touch"
+		text(c, t.title or titles[steps[p.at]], 40, 10, 1160, 50, { font = F.head, size = 42, color = C.brassLight, align = "c", v = "m", scaled = true })
+		text(c, if touch then t.touch else t.text, 40, 58, 1160, 58, { font = F.body, size = 31, align = "c", v = "m", scaled = true, min = 22 })
+		Theme.open(f, "rise", true)
+		local lived, gone, con = nil, false, nil
+		local function leave()
+			if gone then return end
+			gone = true
+			con:Disconnect()
+			Theme.close(f, "rise", function() f:Destroy() end, true)
+		end
+		p.skipTeach = nil
+		local t0 = os.clock()
+		con = RunService.RenderStepped:Connect(function()
+			local now = os.clock()
+			if V ~= mine then return leave() end
+			if not lived and walking.live() then lived = now end
+			if lived and now - lived > (if first then 2.2 else 0.5) and now - t0 > (if first then 3.6 else 1.6) or now - t0 > 14 then leave() end
+		end)
+		ui.bin:add(con)
+		go()
+	end
 	local function teach(first, go)
+		if walking and walking.live and V.game then return teachWalking(first, go) end
 		local t = V.teach
 		local w, h = 900, 330
 		local f = box(area, AW / 2, AH / 2, w, h, { anchor = { 0.5, 0.5 }, z = 45, name = "Teach" })
@@ -289,6 +317,20 @@ return function(ui, job)
 			if e > need then leave() end
 		end)
 		ui.bin:add(con)
+	end
+	-- how it went, said in passing: a line of gold at the top that comes and goes while the feet are already moving
+	local function passing(score)
+		local f = box(stage, 940, 150, 760, 92, { anchor = { 0.5, 0.5 }, z = 46, name = "Passing" })
+		f:SetAttribute("Glass", true)
+		box(f, 0, 0, 760, 92, { color = C.glassLow, grad = { C.glassLow }, gradRot = 0, gradTrans = { 1, 0.15, 0.15, 1 }, z = 0 })
+		text(f, verdict(score), 0, 0, 760, 58, { font = F.title, size = 54, color = if score >= 0.84 then C.brassLight else C.cream, align = "c", v = "m", scaled = true })
+		local set = Theme.meter(f, 190, 62, 380, 26, { color = if score >= 0.84 then C.brassLight elseif score >= 0.5 then C.lantern else C.ash })
+		set(0, true)
+		set(score)
+		Theme.pop(f, 0.86, 0.35)
+		Theme.sound(if score >= 0.84 then "perfect" else "tick", { vol = 0.7 })
+		kit.rumble(0.25 + 0.3 * score, 0.3, 0.12)
+		task.delay(1.9, function() if f.Parent then Theme.tween(f, 0.4, { Position = f.Position + UDim2.fromOffset(0, -330) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In) task.delay(0.42, function() f:Destroy() end) end end)
 	end
 	local tagOfStep
 	local function stampStep(id, score, done)
@@ -363,6 +405,7 @@ return function(ui, job)
 		slip.Position = UDim2.fromOffset(940, 984)
 		head.Text = "On the cushion"
 		local w = box(area, AW / 2, AH / 2, 10, 10, { z = 5 })
+		w.Visible = not walking -- over the long bench the wand itself is there, in the hand
 		Theme.slate(w, -600, -130, 1200, 260, { seed = 21, tone = "old", rot = 1 })
 		Draw.wand(w, 0, 0, 1000, { wood = job.wood, core = job.core, rune = design.rune, handle = design.handle, pattern = design.pattern, id = job.jobId }, { thick = 84, rot = -1.5, z = 4 })
 		local l = partners()
@@ -389,6 +432,20 @@ return function(ui, job)
 		end
 		Chain.result(work, id, Link.result(log, id, p.scores[id], V.sim, slips))
 		busy = os.clock()
+		if walking and walking.live and V.game then -- straight on: the walk is the breath between two games
+			passing(sc)
+			local beat = Link.after[id]
+			if beat then
+				Chain.setup(work, beat, Draw.items())
+				Chain.result(work, beat)
+			end
+			task.defer(function()
+				if not root.Parent or over then return end
+				wipe()
+				if steps[p.at + 1] then startStep(p.at + 1) else finishAll() end
+			end)
+			return
+		end
 		task.delay(0.45, function()
 			if not root.Parent then return end
 			stampStep(id, sc, function()

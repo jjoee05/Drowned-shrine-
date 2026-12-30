@@ -233,7 +233,9 @@ function WandInspect.show(wand, o)
 		if L.light then L.light.Brightness = 0 end
 		lampPose(L, L.angle)
 	end
-	table.insert(s.conns, RunService.RenderStepped:Connect(function(dt)
+	local bound = "WandInspect" .. tostring(s)
+	table.insert(s.conns, { Disconnect = function() RunService:UnbindFromRenderStep(bound) end })
+	RunService:BindToRenderStep(bound, Enum.RenderPriority.Camera.Value, function(dt) -- before the camera, so nothing trails it
 		if st ~= s then return end
 		local t = os.clock() - s.t0
 		if L then
@@ -257,7 +259,7 @@ function WandInspect.show(wand, o)
 			s.wobble = A(0, 0, rock + (1 - ease(k)) * 0.5)
 		end
 		place()
-	end))
+	end)
 	task.delay(0.22, function() if st == s then sound("creak_" .. math.random(1, 3), nil, { vol = 0.5, pitch = 1.15 }) end end)
 	task.delay(0.75, function()
 		if st ~= s then return end

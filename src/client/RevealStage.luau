@@ -51,7 +51,9 @@ function R.start(wand, o)
 		local g = map and map:FindFirstChild("Light3", true)
 		if g then for _, d in g:GetDescendants() do if d:IsA("Light") then table.insert(lamps, { d, d:GetAttribute("Base") or d.Brightness }) end end end
 		local t0 = os.clock()
-		con = RunService.RenderStepped:Connect(function(dt)
+		local name = "RevealStage" .. tostring(me)
+		con = { Disconnect = function() RunService:UnbindFromRenderStep(name) end }
+		RunService:BindToRenderStep(name, Enum.RenderPriority.Camera.Value - 1, function(dt) -- before CraftStage draws the hand: the show and the hand are of the same frame
 			if me.dead then return end
 			if not Stage.isOpen() then return fail() end
 			if not Stage.live() then

@@ -121,10 +121,23 @@ local function mirror(c)
 	local x, y, z, a, b, d, e, f, g, h, i, j = c:GetComponents()
 	return CF(-x, y, z, a, -b, -d, -e, f, g, -h, i, j)
 end
--- an empty fine left hand from one of Feel/Poses' poses
-local function leftFine(q, p, view, wide)
+-- a fine hand from one of Feel/Poses' poses: empty, or round a handle. Its fist is worked out on a real round handle, so the fingers lie on it.
+-- → where the held thing goes: +Y up the handle on the thumb's side, -Z away from the wrist (as the Grip bone of the old hands)
+local FIST = CF(-0.3, -0.06, -0.66) * A(rad(14), 0, 0) * CFrame.fromMatrix(Vector3.zero, V3(-1, 0, 0), V3(0, 0, -1), V3(0, -1, 0))
+local ROUND = { { -0.34, 190 }, { -0.2, -10 }, { -0.03, -10 }, { 0.14, -10 }, { 0.29, -10 } }
+local UP = A(rad(-90), 0, 0) * A(0, math.pi, 0)
+local fistX: any = nil
+local function handle() -- one finger a call; nil until all five are there
+	fistX = fistX or { sk = HandPose.turned({ { 0.6, 0.1 }, { -1.3, 0.1 } }) }
+	local i = #fistX + 1
+	if i <= 5 then fistX[i] = HandPose.solve(i, fistX.sk, FIST, ROUND[i][1], rad(ROUND[i][2]), 0) end
+	return #fistX >= 5
+end
+local function poseFine(q, p, side, view, wide, holds)
+	local k = K * HANDSCALE
 	local palm = CF(p[1] * K * wide, p[2] * K * wide, p[3] * K) * CFrame.fromEulerAnglesYXZ(rad(p[4]), rad(p[5]), rad(p[6]))
-	local hand = palm * CF(0, 0, 0.55 * K * HANDSCALE)
+	local shut = if holds and fistX and #fistX >= 5 then math.clamp((p[21] - 0.42) / 0.55, 0, 1) else 0 -- p[21] = how far the middle finger is curled: 0.36 at rest, 1.05 in a fist
+	local hand = palm * CF(FIST.Position * k) * A(rad(-14) * shut, 0, 0) * CF(-FIST.Position * k) * CF(0, 0, 0.55 * k) -- the wrist takes the tilt of the fist, so the handle stands as the pose says
 	local pose = { Hand = hand.Rotation, Forearm = palm.Rotation * CFrame.fromEulerAnglesYXZ(rad(p[7]), rad(p[8]), rad(p[9])):Inverse() }
 	for i, f in HandPose.fingers do
 		local x
@@ -132,10 +145,17 @@ local function leftFine(q, p, view, wide)
 			local n = 12 + (i - 2) * 6
 			x = { p[n + 2] * 0.6, p[n + 3], p[n + 5], p[n + 7] }
 		end
+		if shut > 0 then for n = 1, 4 do x[n] += (fistX[i][n] - x[n]) * shut end end
 		HandPose.bones(f, x, pose)
 	end
-	for k, c in pose do pose[k] = mirror(c) end
-	moveFine(q, view * CF(mirror(CF(hand.Position)).Position), pose)
+	local grip = hand * CF(FIST.Position * k) * FIST.Rotation * UP
+	if side == -1 then
+		for n, c in pose do pose[n] = mirror(c) end
+		grip = mirror(grip)
+		hand = mirror(hand)
+	end
+	moveFine(q, view * CF(hand.Position), pose)
+	return view * grip
 end
 local function dress()
 	local me = Me.info()
@@ -152,8 +172,10 @@ local function dress()
 		end
 	end
 	for _, h in hands do
-		for _, r in { h.rig, h.fine and h.fine.rig } do
-			local fine = h.fine and r == h.fine.rig
+		for n, q in { h, h.fine or false, h.tool or false } do
+			local r = q and q.rig
+			if not r then continue end
+			local fine = n > 1
 			r:setColor("sleeve", sleeve)
 			if cuff then r:setColor("cuff", cuff) end
 			if skin and not fine then r:setColor("skin", skin) end
@@ -203,9 +225,9 @@ local function build()
 	K = math.clamp(math.abs(cam.NearPlaneZ) * 1.7, 0.3, 0.6)
 	hands[1].rig = makeRig("hands_right")
 	hands[-1].rig = makeRig("hands_left")
-	hands[1].fine, hands[-1].fine = makeFine("right", K), makeFine("left", K * HANDSCALE)
-	showFine(hands[1].fine, false)
-	showFine(hands[-1].fine, false)
+	hands[1].fine, hands[-1].tool = makeFine("right", K), makeFine("left", K * HANDSCALE) -- fine: the wand hand. tool: for everything else
+	hands[1].tool = if hands[1].fine then makeFine("right", K * HANDSCALE) else nil
+	for _, q in { hands[1].fine or false, hands[1].tool or false, hands[-1].tool or false } do if q then showFine(q, false) end end
 	for _, h in hands do if h.wantName then h.dirty = true end end
 	dress()
 end
@@ -390,7 +412,7 @@ local function step(dt: number)
 	-- the wand's own performance
 	local fine = right.fine
 	local mine = trick ~= nil and fine ~= nil and right.prop ~= nil and right.held == Poses.held.wand
-	if trick and not trick.ready then trick.ready = trick:prepare() end -- one finger a frame: never a hitch
+	if right.tool and not (fistX and #fistX >= 5) then handle() elseif trick and not trick.ready then trick.ready = trick:prepare() end -- one finger a frame: never a hitch
 	if mine and trick.ready then
 		if looking and (b.speed > 9 or Controls.context ~= "play" or b.down > 0) then Viewmodel.inspect(false) end
 		for _, e in trick:step(dt) do tricked(e) end
@@ -474,13 +496,17 @@ local function step(dt: number)
 		local two2 = d and d.two
 		if side == -1 and two2 and rightGrip and right.prop then Hands.second(p, rightGrip, view, K, wide, two2[3], Hands.firm(two2, act.t)) end
 		-- which hand is this: the fine one, or the old one with its tools
-		local isFine = if side == 1 then mine and not (d and d.absR) else mine and h.prop == nil and h.fine ~= nil and not two2
-		if h.isFine ~= isFine then
-			h.isFine = isFine
+		local isFine = side == 1 and mine and not (d and d.absR)
+		local isTool = not isFine and h.tool ~= nil
+		local now = if isFine then 2 elseif isTool then 1 else 0
+		if h.now ~= now then
+			h.now = now
 			showFine(h.fine, isFine)
-			h.rig.model.Parent = if isFine then nil else folder
+			showFine(h.tool, isTool)
+			h.rig.model.Parent = if now > 0 then nil else folder
 		end
-		if isFine and side == 1 then
+		local grip
+		if isFine then
 			local q = Poses.right.wand
 			local o = trick:pose({ x = p[1] - q[1], y = p[2] - q[2], z = p[3] - q[3], rx = p[4] - q[4] + 0.75 * (p[7] - q[7]), ry = p[5] - q[5] + 0.6 * (p[8] - q[8]), rz = p[6] - q[6] + 0.6 * (p[9] - q[9]) })
 			local more = V3(o.pinch.X * (wide - 1), o.pinch.Y * (wide - 1), 0) -- the hand keeps its place on the screen when the view widens
@@ -488,9 +514,14 @@ local function step(dt: number)
 			right.wandAt = view * CF((o.wand.Position + more) * K) * o.wand.Rotation
 			right.lit = o.glow
 			trail.Enabled = not o.held
-		elseif isFine then leftFine(h.fine, p, view, wide)
-		else h.rig:apply(Hands.apply(h.rig, p, side, view, K, wide)) end
-		local grip = if isFine then right.wandAt or view else h.rig.world.Grip
+			grip = right.wandAt
+		elseif isTool then
+			local kind = h.held.kind
+			grip = poseFine(h.tool, p, side, view, wide, h.prop ~= nil and (kind == "haft" or kind == "bell" or kind == "lantern" or kind == "mug"))
+		else
+			h.rig:apply(Hands.apply(h.rig, p, side, view, K, wide))
+			grip = h.rig.world.Grip
+		end
 		if side == 1 then rightGrip = grip end
 		local away = d ~= nil and side == 1 and d.absR == true -- both hands needed (climbing): the wand is in the belt
 		if h.prop and (h.prop.model.Parent == nil) ~= away then h.prop.model.Parent = if away then nil else folder end

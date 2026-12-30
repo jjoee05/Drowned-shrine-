@@ -21,10 +21,22 @@ local function class(name, parent)
 end
 local X1 = X[2]
 local ARM = V3(2.6, 0.7, -2.2) -- the shoulder out to the right, as in the catch
-local function pinchAt(self, p, sway) return CF(p) * A(0, 0, sway or 0) * HANG * FEEDS, self.walk.g.quill.x end
+local function pinchAt(self, p, sway, dir)
+	local h = CF(p) * A(0, 0, sway or 0) * HANG * FEEDS
+	return if dir then U.along(h, p, dir, 150, true) else h, self.walk.g.quill.x
+end
+-- a whole fist round a cord at p; dir = where the thumb's side points. arm = the picture's own shift of the shoulder
+local function fistAt(self, side, p, dir, g, arm)
+	local eye = self.cam.Position + (arm or V3(0, 0, 0))
+	if side == "left" then p, dir, eye = V3(-p.X, p.Y, p.Z), V3(-dir.X, dir.Y, dir.Z), V3(-eye.X, eye.Y, eye.Z) end
+	local G = CFrame.lookAt(p, p + dir, if abs(dir.Unit.Y) > 0.95 then V3(0, 0, 1) else V3(0, 1, 0))
+	return { hand = U.settle(G, g.w, U.elbowOf(eye, if side == "left" then U.LS else U.RS, p), 0), x = g.x }
+end
 -- the same hand on the other side: everything is worked out for a right hand in a mirror
-local function leftAt(self, p, sway)
-	return { hand = CF(-p.X, p.Y, p.Z) * A(0, 0, sway or 0) * HANG * FEEDS, x = self.walk.g.quill.x }
+local function leftAt(self, p, sway, dir)
+	local q = V3(-p.X, p.Y, p.Z)
+	local h = CF(q) * A(0, 0, sway or 0) * HANG * FEEDS
+	return { hand = if dir then U.along(h, q, V3(-dir.X, dir.Y, dir.Z), 150, true) else h, x = self.walk.g.quill.x }
 end
 -- a hand that has finished goes home: down and to its own side, not frozen in the air
 local function away(p, k, side) return p + V3(1.9 * side, -2.6, 1.2) * smooth(k) end
@@ -147,6 +159,7 @@ function Tug:picture()
 			local whip = 0.9 * (self.whip or 0) * sin(k * 6 - t * 30) * k
 			local p = root:Lerp(self.H, k) + V3(slack * 0.7 + curl + whip, -slack + hum, curl * 0.5)
 			thread(e, last, p, 0.085 - 0.045 * k, col, if red > 0.3 then NEON else nil)
+			if i == n then self.pull = last - p end
 			last = p
 		end
 		-- what it holds on to: roots in a clod of moss, torn out one at a time
@@ -167,8 +180,19 @@ function Tug:picture()
 			end
 		end
 	end
-	local h, x = pinchAt(self, self.H, -0.25)
-	o.right = { hand = h, x = x }
+	if self.phase then
+		-- it tore loose with a whole fist round it: the fist opens and turns round the whisker into the finger tips, it does not change in one frame
+		self.pulls = if self.pulls then self.pulls:Lerp(self.pull.Unit, 0.12) else self.fistDir or self.pull.Unit
+		local h, x = pinchAt(self, self.H, -0.25, if self.phase == "in" then self.pull else self.pulls)
+		local k = if self.phase == "in" then 1 else smooth(self.tp / 0.75)
+		if self.fist and k < 1 then h, x = CF(self.H) * self.fist.rel:Lerp(CF(-self.H) * h, smooth(clamp((k - 0.15) / 0.7, 0, 1))), U.mix(U.mix(self.fist.x, U.OPEN, smooth(clamp(k / 0.3, 0, 1))), x, smooth(clamp((k - 0.7) / 0.3, 0, 1))) end -- open, turn, close
+		o.right = { hand = h, x = x }
+	else -- pulled like a rope, thumb up: the end of it stands out above the fist
+		local d = self.H - ROOT
+		thread(e, self.H - d.Unit * 0.02, self.H + d.Unit * 0.36, 0.036, green, nil)
+		o.right = fistAt(self, "right", self.H, d, self.walk.g.line, o.arm)
+		self.fist, self.fistDir = { rel = CF(-self.H) * o.right.hand, x = o.right.x }, -d.Unit
+	end
 	o.light = { p = self.H + V3(0, 0, 0.5), color = if self.T > 0.85 and not self.phase then RED else rgb("#c8e08a"), b = 0.7 + 0.9 * self.T }
 	return o
 end
@@ -272,14 +296,14 @@ function Weave:picture()
 			local rest = V3((j - 1) * 0.95, 0, 0.35)
 			local side = j - 1
 			local moving = self.side == side and self.cross < 0.24
-			if moving then rest = rest * (1 - 0.9 * sin(self.cross / 0.24 * pi)) + V3(0, 0, 0.35 * sin(self.cross / 0.24 * pi)) end
+			if moving then rest = rest * (1 - 0.8 * sin(self.cross / 0.24 * pi)) + V3(0, 0.1 * sin(self.cross / 0.24 * pi), 0.95 * sin(self.cross / 0.24 * pi)) end
 			local to = V3(CX, REST - 0.05, 0) + rest + V3(0.05 * sin(t * 1.7 + j), 0.05 * sin(t * 2.1 + j * 2), 0)
 			for i = 1, 5 do
 				local q = i / 5
 				local p = last:Lerp(to, q) + V3(0.1 * sin(q * pi) * side, -0.12 * sin(q * pi), 0.05 * sin(t * 2 + q * 5))
 				thread(e, last:Lerp(to, (i - 1) / 5) + V3(0.1 * sin((i - 1) / 5 * pi) * side, -0.12 * sin((i - 1) / 5 * pi), 0.05 * sin(t * 2 + (i - 1) / 5 * 5)), p, 0.024, lerpc(dim[j + 1], WHITE, 0.25), NEON)
 			end
-			if side == -1 then self.LP = to elseif side == 1 then self.RP = to end
+			if side == -1 then self.LP, self.LD = to, (last - to) * V3(1, 1, 0.25) elseif side == 1 then self.RP, self.RD = to, (last - to) * V3(1, 1, 0.25) end
 		end
 	end
 	local pulse = 0
@@ -309,9 +333,10 @@ function Weave:picture()
 		local a = i * 2.4 + t * 0.35
 		ball(e, V3(CX + cos(a) * (0.7 + 0.08 * i), 3.2 + ((i * 0.37 + t * 0.22) % 2.3), 0.1 + 0.5 * sin(a)), 0.012 + 0.01 * pulse, SILVER, glow(0.25))
 	end
-	local h, x = pinchAt(self, self.RP, -0.15)
+	local held = not self.phase
+	local h, x = pinchAt(self, self.RP, -0.15, held and self.RD)
 	o.right = { hand = h, x = x }
-	o.left = leftAt(self, self.LP, -0.15)
+	o.left = leftAt(self, self.LP, -0.15, held and self.LD)
 	o.light = { p = V3(CX, 3.9, 0.9), color = col, b = 1.5 + 1.6 * pulse + (if self.phase then 1.5 * sin(min(1, self.tp / 1.4) * pi) else 0) }
 	return o
 end
@@ -666,10 +691,11 @@ function Heart:picture()
 		local last
 		for i = 0, n do
 			local k = i / n
+			local m = if self.phase then k else clamp((k - 0.2) / 0.6, 0, 1) -- as thick as the fists are closed where they hold it
 			local a = k * 8 + j * 2.1 + t * 0.6
-			local r = 0.03 + (0.055 + 0.12 * beat) * sin(k * pi) ^ 2
-			local p = tail:Lerp(rp, k) + V3(sh * sin(k * pi) * sin(t * 17 + k * 9) * 1.5, cos(a) * r - 0.12 * sin(k * pi) + sh * sin(k * pi) * cos(t * 21 + k * 7) * 1.5, sin(a) * r)
-			if last and (last - p).Magnitude > 0.001 then thread(e, last, p, 0.045 + 0.05 * sin(k * pi) ^ 2 * (0.6 + beat), lerpc(rgb("#5a1410"), self.hue, (if j == 1 then 0.85 else 0.35) + 0.4 * beat), if j == 1 or beat > 0.4 then NEON else nil) end
+			local r = 0.03 + (0.055 + 0.12 * beat) * sin(m * pi) ^ 2
+			local p = (if self.phase then tail else lp + (lp - rp).Unit * 0.34):Lerp(if self.phase then rp else rp + (rp - lp).Unit * 0.34, k) + V3(sh * sin(m * pi) * sin(t * 17 + k * 9) * 1.5, cos(a) * r - 0.12 * sin(m * pi) + sh * sin(m * pi) * cos(t * 21 + k * 7) * 1.5, sin(a) * r)
+			if last and (last - p).Magnitude > 0.001 then thread(e, last, p, (0.045 + 0.05 * sin(m * pi) ^ 2 * (0.6 + beat)) * min(1, (rp - tail).Magnitude / 0.6), lerpc(rgb("#5a1410"), self.hue, (if j == 1 then 0.85 else 0.35) + 0.4 * beat), if j == 1 or beat > 0.4 then NEON else nil) end
 			last = p
 		end
 	end
@@ -710,9 +736,13 @@ function Heart:picture()
 			end
 		end
 	elseif self.tp > 0.9 then lit(e, (self.tp - 0.9) / 0.9, self.hue) end
-	local h, x = pinchAt(self, rp, -0.5 * (if self.phase then 0 else 1))
-	o.right = { hand = h, x = x }
-	o.left = leftAt(self, lp, -0.5 * (if self.phase then 0 else 1))
+	if self.phase then
+		o.right = fistAt(self, "right", rp, if (rp - tail).Magnitude > 0.05 then rp - tail else V3(0, 1, 0), self.walk.g.rope, o.arm)
+		o.left = leftAt(self, lp, 0)
+	else -- both fists on it, thumbs to the middle
+		o.right = fistAt(self, "right", rp, lp - rp, self.walk.g.rope, o.arm)
+		o.left = fistAt(self, "left", lp, rp - lp, self.walk.g.rope, o.arm)
+	end
 	o.light = { p = C + V3(0, 0, 0.9), color = self.hue, b = 0.9 + 3.6 * beat + 0.8 * (self.flash or 0) }
 	return o
 end
