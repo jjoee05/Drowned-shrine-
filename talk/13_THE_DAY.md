@@ -1,4 +1,5 @@
 # JOB: THE DAY, AND ONE GAME FROM START TO FINISH
+**CHANGED 30 Dec 18:15, and this goes before the order in your prompt:** a fifth chat has the characters (`talk/14_CHARACTERS.md`, notes `talk/folk.md`): bodies, voices, and the giving of the wand itself (walk up, one press, no screen). **`UI/Customer`, `UI/Regard`, `UI/Closeup` and the counter part of `server/Customers` are theirs.** You build on their signal `Customers.given(player, actor, wand, match)`: what happens in the shop when that wand is tried, who comes, what they want. **So start with section 2, the first ten minutes,** and take the selling when they write that the signal is there.
 Jamie, 30 Dec 18:03: "start focusing on bringing the game together."
 
 The parts exist: making wands, customers, coins, upgrades, moving to a bigger shop, nights, a story. They do not yet feel like one game. **You make the day worth playing, and you join everything up.**

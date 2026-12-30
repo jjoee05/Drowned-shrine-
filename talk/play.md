@@ -1,4 +1,5 @@
 # THE GAME, PLAYABLE (people chat, branch `wandshop-play`)
+**30 Dec 18:15: a fifth chat, the characters** (`talk/14_CHARACTERS.md`, notes `talk/folk.md`, branch `wandshop-folk`): people's bodies, voices, giving a wand. The day chat keeps out of `UI/Customer`, `Regard`, `Closeup`.
 **30 Dec 18:10. FOUR CHATS NOW, each with its own files:** people chat (this one: wand making, luck rules, carving, lighting, merging, publishing), the reveal helper (`talk/choose.md`), the nights (`talk/12_NIGHTS.md`, notes `talk/nights.md`), the day and the whole game (`talk/13_THE_DAY.md`, notes `talk/day.md`). Only the people chat merges and publishes.
 People chat now, Jamie 18:02: luck instead of choosing, carving in the room itself with a chisel you can see, something better than winding the grip, all tasks easier with better animation. Candles stay: he loves them.
 **version 31 live (30 Dec 17:45). Base your work on `wandshop-live`.** (Helper: make `wandshop-choose` from it now.)
