@@ -79,6 +79,9 @@ local function rival(R)
 			return "no"
 		end
 		Stage.scatter(q.line, a.Position, S.axis)
+		a:SetAttribute("Holding", Items.wandModel({ pattern = R.wand })) -- a wand of their own: until 30 Dec they duelled with empty hands
+		a:SetAttribute("Guard", true)
+		Actor.anim(a, "bow")
 		local won = fight(R.id, R.name, 45, { go = R.goal }, function(M)
 			local dmg, n = strength(M)
 			local hp = dmg * R.hits * (0.6 + 0.4 * n)
@@ -106,44 +109,48 @@ local function rival(R)
 		end)
 		task.delay(1, Stage.comeBack, q.line)
 		if won then
-			Actor.anim(a, "sit")
-			Net.all("Sound", "splash", a.Position)
+			a:SetAttribute("Guard", nil)
+			task.delay(0.34, function() if a.Parent then Net.all("Sound", "splash", a.Position) end end) -- as he lands
 			local n = prize(R.prize)
 			Economy.rep(1.5)
-			Cast.say(R.name, R.lost, { actor = a, mood = "surprised", anim = "sit", wait = true })
+			Cast.say(R.name, R.lost, { actor = a, mood = "surprised", anim = "floor", wait = true })
 			toast(`{R.name} pays up: {n} coins`)
-		else Cast.say(R.name, R.won, { actor = a, mood = "proud", anim = "laugh", wait = true }) end
+		else
+			a:SetAttribute("Guard", nil)
+			Cast.say(R.name, R.won, { actor = a, mood = "proud", anim = "laugh", wait = true })
+		end
 		walkOff(S, a)
 		return if won then "won" else "lost"
 	end
 end
 local function shot(M, a, e, p, o)
 	Combat.tell(a, { time = o.wind, kind = "bolt", color = o.color })
-	M:anim(a, o.pose or "angry")
+	Actor.anim(a, "draw")
 	M:wait(o.wind)
 	if e:stunned() then return end
 	Actor.anim(a, "cast")
+	M:wait(0.12) -- the spell leaves when the arm is out
 	local off = V3(M:rand(-1, 1), M:rand(-0.2, 0.6), M:rand(-1, 1)) * (o.wild or 0)
 	Combat.bolt({ from = a.Position + a.CFrame.LookVector * 1.7 + V3(0, 4, 0), to = M:pos(p) + V3(0, 0.3, 0) + off, speed = o.speed, dmg = o.dmg, owner = e, color = o.color, life = 3 })
 	M:sound("enemy_cast", a.Position)
 end
 Small.rafe = { from = 1, gap = 5, weight = 2, run = rival({
-	id = "rafe", name = "Rafe Tully", mood = "proud", pace = 9, hits = 3, rest = 0.7, prize = 0.5, dance = true, goal = "Three hits. Mind the ones that go sideways",
+	id = "rafe", wand = "chair", name = "Rafe Tully", mood = "proud", pace = 9, hits = 3, rest = 0.7, prize = 0.5, dance = true, goal = "Three hits. Mind the ones that go sideways",
 	look = { person = "rafe", groups = { body = "slim", outfit = "coat", cloak = "short", head = "young", nose = "snub", hair = "swept", beard = "none", brow = "soft", hat = "none", extra = "scarf" }, colors = { outfit = "#6b2430", cloak = "#8d2c39", hair = "#a5562a", vest = "#c9a565" } },
 	hello = "HA! Wandmakers! I am Rafe Tully! You will have heard of me! You will have heard of me by the END!", ask = "First to three hits. I've read half a book about it. It was the good half.", no = "Then I've WON! I've won! Mother! Oh, she's not here.",
 	lost = "I'm in a puddle. Is this what it's like? It's marvellous! Can I come back?", won = "I won? I WON? I had my eyes shut!",
 	attack = function(M, a, e, p) for _ = 1, 2 do shot(M, a, e, p, { wind = 0.55, speed = 34, dmg = 6, wild = 3.2, color = "#ff8a5c" }) M:wait(0.2) end end }) }
 Small.granny = { from = 2, gap = 6, weight = 1.5, run = rival({
-	id = "granny", name = "Old Mrs Thorne", mood = "kind", pace = 4.6, hits = 4, rest = 1.1, prize = 0.7, goal = "Four hits. When the ground lights up, be somewhere else",
+	id = "granny", wand = "acorn", name = "Old Mrs Thorne", mood = "kind", pace = 4.6, hits = 4, rest = 1.1, prize = 0.7, goal = "Four hits. When the ground lights up, be somewhere else",
 	look = { person = "granny", groups = { body = "small", outfit = "dress", cloak = "short", head = "round", nose = "button", hair = "bun", beard = "none", brow = "thin", hat = "bonnet", extra = "basket" }, colors = { outfit = "#4a3b52", cloak = "#2f2a38", hair = "#dcd6c8", hat = "#3b3444" } },
 	hello = "Don't mind me, dears. I'm eighty-one. I only want somebody to have a little practice with.", ask = "My husband used to do it with me, on a Monday. Shall we? I'll be gentle.", no = "No, no. Quite right. I'd have hurt you.",
 	lost = "Oh, WELL done, dear. You remind me of him. He used to fall over more.", won = "Up you get. Knees and all. There's a mint in it for you.",
 	attack = function(M, a, e, p)
-		M:anim(a, "point")
+		Actor.anim(a, "reap")
 		Combat.slam({ owner = e, at = M:ground(M:feet(p)), r = 5, time = 1.25, dmg = 16, noward = true, push = 16, color = "#b9a2ff", kind = "slam" })
 		M:sound("tell_bolt", a.Position)
 		M:wait(1.4)
-		shot(M, a, e, p, { wind = 0.7, speed = 42, dmg = 9, color = "#b9a2ff", pose = "think" })
+		shot(M, a, e, p, { wind = 0.7, speed = 42, dmg = 9, color = "#b9a2ff" })
 	end }) }
 -- ── somebody has your wand ──────────────────────────────────────────────────────
 Small.thief = { from = 1, gap = 5, weight = 2, run = function(q)

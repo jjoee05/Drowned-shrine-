@@ -146,6 +146,7 @@ function F.plan(words, text, voice, manner, room)
 			add(name, w, if first then 1 elseif closing and s.stop ~= "?" then 0.92 else 1, a, b)
 			left -= max(1, w[3])
 			first = false
+			out[#out].stop = if closing then s.stop else nil
 			if left > 0 then t -= 0.012 -- words lean on one another
 				if hash(k + 7) < 0.16 then t += 0.07 end
 			end
@@ -174,6 +175,33 @@ function F.plan(words, text, voice, manner, room)
 		plan.len = out[#out].at + out[#out].len
 	end
 	return plan
+end
+-- what the body needs to know of a line: its phrases, where each is said hardest, and the smaller beats. { { from, to, hit, stop, beats = {t..} }.. }
+function F.score(plan)
+	if plan.score then return plan.score end
+	local r, cur = {}, nil
+	for _, w in plan.words do
+		if string.find(w.name, "_go", 1, true) or string.find(w.name, "_fin", 1, true) or string.find(w.name, "_ask", 1, true) then
+			local best, bi = -1, 0
+			for i = 1, #w.env do
+				local v = D[string.byte(w.env, i)] or 0
+				if v > best + 0.06 then best, bi = v, i - 1 end
+			end
+			local peak = w.at + min(1, bi * plan.step / w.raw) * w.len
+			if not cur then
+				cur = { from = w.at, beats = {} }
+				table.insert(r, cur)
+			end
+			table.insert(cur.beats, peak)
+			cur.to, cur.hit = w.at + w.len, peak
+			if w.stop then
+				cur.stop = w.stop
+				cur = nil
+			end
+		end
+	end
+	plan.score = r
+	return r
 end
 function F.at(plan, t)
 	for i = #plan.words, 1, -1 do

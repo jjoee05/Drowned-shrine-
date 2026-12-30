@@ -81,8 +81,9 @@ W.bot(p, function()
 			v = tonumber(v) or 0
 			local go = (k == "g" and W.t - t0 >= v) or (k == "m" and m0 and W.t - m0 >= v)
 			if not go and x.lay and x.state and x.state[p] and not m0 then
-				local at = workspaceS and workspaceS() or W.map.Parent:GetAttribute("NightS") or 0
+				local at = workspaceS and workspaceS() or W.map.Parent:GetAttribute("NightS") or -900
 				if k == "s" then go = at >= v end
+				if k == "run" then go = at >= x.lay.first + (60 - x.lay.first) * v / 100 and at < 60 end -- so many hundredths of the run on the grass
 				for _, q in x.lay.sets do if q.kind == k and at > q.s0 + (if v > 0 then v else 150) then go = true end end
 				if x.lay.sets[1] and at > 4300 and k ~= "m" and k ~= "s" then w.done = true end
 			end

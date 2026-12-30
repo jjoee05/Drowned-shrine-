@@ -68,39 +68,106 @@ return function(C)
 		tint.TintColor = WHITE:Lerp(hex("#a9b6dc"), dim * 0.7 * (1 - flash))
 	end)
 
+	-- ── the moon on the water: every ripple that happens to lean the right way sends you a splinter of it ──
+	local glints, moonDir = nil, nil
+	local function water(t, on)
+		if not (glade and moonDir) or not (on or glints) then return end
+		if not glints then
+			glints = {}
+			for i = 1, if small then 120 else 320 do glints[i] = { p = C:part({ Size = V3(0.3, 0.03, 0.08), Material = Enum.Material.Neon, Color = hex("#e9efff"), Transparency = 1, CFrame = T.FAR }), t0 = -9, life = 0 } end
+		end
+		local cam = workspace.CurrentCamera
+		if not cam then return end
+		local eye = cam.CFrame.Position
+		local up_ = eye.Y - glade.Position.Y
+		local ma, me_ = math.atan2(moonDir.X, moonDir.Z), math.asin(moonDir.Y)
+		for _, g in glints do
+			local k = (t - g.t0) / max(0.01, g.life)
+			if k >= 1 or k < 0 then -- this one has rolled over; another ripple has it now
+				g.t0, g.life = t, rng:NextNumber(0.16, 0.55)
+				g.on = false
+				local function bell() return (rng:NextNumber() + rng:NextNumber() + rng:NextNumber() - 1.5) / 0.75 end
+				local el, az = me_ * 0.7 + 0.62 * rng:NextNumber() ^ 1.25, ma + 0.075 * bell()
+				if on and up_ > 0.5 and el > 0.03 then
+					local d = up_ / math.tan(el)
+					local at = V3(eye.X + sin(az) * d, glade.Position.Y + 0.04, eye.Z + cos(az) * d)
+					local x, z = at.X - glade.Position.X, at.Z - glade.Position.Z
+					if (x / 33) ^ 2 + (z / 23) ^ 2 < 1 then
+						g.on, g.b = true, rng:NextNumber(0.45, 1)
+						g.p.Size = V3(clamp(d * rng:NextNumber(0.006, 0.03), 0.07, 1.5), 0.03, clamp(d * 0.0045, 0.03, 0.24))
+						g.p.CFrame = CFrame.lookAt(at, V3(eye.X, at.Y, eye.Z)) * ANG(0, rng:NextNumber(-0.25, 0.25), 0)
+					end
+				end
+				k = 0
+			end
+			g.p.Transparency = if g.on then 1 - g.b * sin(k * pi) else 1
+		end
+	end
+
 	-- ── the road ──
 	local roads = {} -- [uid] = { segs, i, n, color }
 	local LEN, BEDW = 3.4, 5.4
 	local FRONT = 7
+	-- it is not a floor. It is light, spun: threads that swing across one another and never lie flat, two to say where the edge is, thin ones between
+	local THREAD = {
+		{ w = 0.07, t = 0.1, white = 0.7, a = 1, f = 0, p = -pi / 2 }, { w = 0.07, t = 0.1, white = 0.7, a = 1, f = 0, p = pi / 2 },
+		{ w = 0.075, t = 0.2, white = 0.55, a = 0.82, f = 0.19, p = 0 }, { w = 0.05, t = 0.35, white = 0.2, a = 0.9, f = 0.13, p = 2.1 }, { w = 0.05, t = 0.3, white = 0.4, a = 0.6, f = 0.27, p = 4 },
+	}
+	if not small then
+		for _, q in { { w = 0.035, t = 0.45, white = 0.1, a = 0.95, f = 0.23, p = 1.1 }, { w = 0.04, t = 0.3, white = 0, gold = true, a = 0.7, f = 0.17, p = 5.2 }, { w = 0.03, t = 0.5, white = 0.3, a = 0.45, f = 0.31, p = 3 }, { w = 0.03, t = 0.5, white = 0.1, a = 0.86, f = 0.1, p = 0.4 } } do table.insert(THREAD, q) end
+	end
+	local HAZE = {} -- [segment] = the soft light round it, that makes one glow of all the threads
+	local hazeId = Ids.images and Ids.images.fx_glow
+	local function haze(s, c)
+		local p = C:part({ Size = V3(0.1, 0.1, 0.1), Transparency = 1, CFrame = T.FAR })
+		local g, i = Instance.new("BillboardGui"), Instance.new("ImageLabel")
+		g.Name, g.LightInfluence, g.AlwaysOnTop, g.MaxDistance, g.Size, g.ClipsDescendants = "fx_glow", 0, false, 260, UDim2.fromScale(BEDW * 2.3, BEDW * 1.7), false
+		i.BackgroundTransparency, i.Size, i.ImageColor3, i.ImageTransparency = 1, UDim2.fromScale(1, 1), c:Lerp(WHITE, 0.15), 0.55
+		if hazeId then i.Image = "rbxassetid://" .. string.format("%.0f", hazeId) end
+		i.Parent, g.Parent = g, p
+		HAZE[s] = { p = p, i = i, g = g }
+	end
 	local function road(uid, k, c)
 		local r = { segs = {}, i = 0, n = k, last = nil, color = c }
 		for i = 1, k do
-			local s = { b = C:part({ Size = V3(BEDW, 0.06, LEN), Material = Enum.Material.Neon, Color = c, Transparency = 0.8, CFrame = T.FAR }) }
-			for j, x in { -BEDW / 2, BEDW / 2 } do s[j] = C:part({ Size = V3(0.17, 0.17, LEN), Material = Enum.Material.Neon, Color = c:Lerp(WHITE, 0.55), Transparency = 0.05, CFrame = T.FAR }) end
-			s[3] = C:part({ Size = V3(0.09, 0.07, LEN * 0.6), Material = Enum.Material.Neon, Color = c:Lerp(WHITE, 0.4), Transparency = 0.35, CFrame = T.FAR })
+			local s = {}
+			for j = 1, #THREAD do
+				local q = THREAD[j]
+				s[j] = C:part({ Size = V3(q.w, q.w * 0.6, LEN), Material = Enum.Material.Neon, Color = if q.gold then hex("#ffe3a6"):Lerp(c, 0.2) else c:Lerp(WHITE, q.white), Transparency = q.t, CFrame = T.FAR })
+			end
 			r.segs[i] = s
+			if i % (if small then 3 else 2) == 0 then haze(s, c) end
 		end
 		roads[uid] = r
 		return r
 	end
 	local function long(p, n) if abs(p.Size.Z - n) > 0.04 then p.Size = V3(p.Size.X, p.Size.Y, n) end end
-	-- from joint a to joint b, each { middle, half width }: the rails run from edge to edge, so that it is one line however it bends
-	local function laySeg(s, a, b, dir)
+	-- from joint a to joint b, each { middle, half width, u = studs along }
+	local function strand(j, q)
+		local th = THREAD[j]
+		local x = th.a * sin(q.u * th.f + th.p)
+		return q[1] + q.side * (x * q[2]) + UP * ((if j > 2 then 0.2 * cos(q.u * th.f * 1.3 + th.p) else 0) * min(1, q[2] / 1.5))
+	end
+	local function laySeg(s, a, b)
 		local d = b[1] - a[1]
 		if d.Magnitude < 0.05 then return end
 		b.side = b.side or (d:Cross(UP)).Unit
 		a.side = a.side or b.side
-		local m = CFrame.lookAt((a[1] + b[1]) / 2, b[1])
-		long(s.b, d.Magnitude * 1.01)
-		T.part(s.b, m)
-		for j, e in { -1, 1 } do
-			local p, q = a[1] + a.side * a[2] * e, b[1] + b.side * b[2] * e
-			long(s[j], (q - p).Magnitude * 1.02)
-			T.part(s[j], CFrame.lookAt((p + q) / 2, q))
+		local hz = HAZE[s]
+		if hz then T.part(hz.p, CF((a[1] + b[1]) / 2)) end
+		for j, part in s do
+			local p, q = strand(j, a), strand(j, b)
+			local n = (q - p).Magnitude
+			if n > 0.02 then
+				long(part, n * 1.015)
+				T.part(part, CFrame.lookAt((p + q) / 2, q))
+			end
 		end
-		T.part(s[3], m)
 	end
-	local function hideSeg(s) for _, p in { s.b, s[1], s[2], s[3] } do T.part(p, T.FAR) end end
+	local function hideSeg(s)
+		for _, p in s do T.part(p, T.FAR) end
+		if HAZE[s] then T.part(HAZE[s].p, T.FAR) end
+	end
 	local function commit(r, a, b) -- behind her it stays, until the wand needs that bit of light again
 		r.i = r.i % (r.n - FRONT) + 1
 		laySeg(r.segs[FRONT + r.i], a, b)
@@ -136,7 +203,7 @@ return function(C)
 		q.dip = clamp(q.dip + q.dv * dt, -1.05, 0.5)
 		q.w = (q.w or 0) + ((if on then 0 else 1) - (q.w or 0)) * min(1, dt * (if on then 13 else 9))
 		local o = q.o or cf.Rotation
-		q.o = o:Lerp(cf.Rotation, 1 - exp(-dt * (if on then 10 else 6.5)))
+		q.o = o:Lerp(cf.Rotation, 1 - exp(-dt * (if mode == "fly" and st.s < Sky.JOIN + 30 then 24 elseif on then 10 else 6.5)))
 		local mem = q.rig.mem
 		if not on then -- the stride runs on to where the ground leaves her, and waits there
 			local ph = mem.ph or 0
@@ -223,7 +290,7 @@ return function(C)
 		local _, look = C:eye()
 		local far = (look * FLAT).Magnitude > 0.05 and (look * FLAT).Unit * 30 or V3(0, 0, -30)
 		local goal = if a and a.Parent then a.Position - o else far
-		local prev = { o + far.Unit * 2.4 - UP * 0.4, 0.2 }
+		local prev = { o + far.Unit * 2.4 - UP * 0.4, 0.2, u = 0 }
 		for i = 1, FRONT + 3 do
 			local k = i / (FRONT + 3)
 			local s = r.segs[i]
@@ -231,9 +298,8 @@ return function(C)
 				local p = o + far * k * (1 - k) + goal * (k * k) + UP * (0.35 + 0.25 * sin(t * 3 + i))
 				local g = Draw.ground(p + UP * 3)
 				p = V3(p.X, g.Y + 0.35 + 0.12 * sin(t * 4 - i), p.Z)
-				local jo = { p, 1.1 + 0.25 * sin(t * 5 - i) }
+				local jo = { p, 1.2 + 0.25 * sin(t * 3 - i), u = i * 3.4 - t * 5 }
 				laySeg(s, prev, jo)
-				T.part(s.b, T.FAR)
 				prev = jo
 			else hideSeg(s) end
 		end
@@ -244,6 +310,7 @@ return function(C)
 	end)
 
 	-- ── stars, clouds, the sea of cloud: whatever is near enough to see ──
+	local fallen = {}
 	local shown = { stars = {}, clouds = {}, puffs = {}, set = {} }
 	local caught = {}
 	local EDGE = if small then 330 else 460
@@ -646,6 +713,15 @@ return function(C)
 				C:shake(0.4, 0.5)
 				white = max(white, 0.3)
 				if Camera.punchFov then Camera.punchFov(14) end
+			elseif what == "trip" then
+				C:sound("wood_crack", nil, { vol = 0.9 })
+				C:sound("unicorn_snort", nil, { vol = 0.7 })
+				C:fx("woodchips", CF((root * CF(0, 1, -4)).Position), { size = 2 })
+				C:shake(0.6, 0.4)
+				C:rumble(0.9, 0.5, 0.25)
+				if Camera.kick then Camera.kick(-9, 0, 5) end
+				local h = fallen[e[2]]
+				if h then T.put(h, h.cf * CF(0, 0, -3.5) * ANG(0.1, 0.35, 0.5)) end
 			elseif what == "lift" then C:sound("wind_gust", nil, { vol = 0.5 })
 			elseif what == "fell" then C:send("fell", { n = st.n })
 			elseif what == "moon" then C:send("done", { n = st.n, all = #lay.stars }) end
@@ -762,18 +838,18 @@ return function(C)
 			r.last = r.last or o.s
 			while o.s - r.last > LEN do
 				local back = (o.s - r.last - LEN) / max(24, o.v)
-				local b = { Sky.world(lay, r.last + LEN, o.x - o.vx * back, o.y - o.vy * back - 0.12), BEDW / 2 }
+				local b = { Sky.world(lay, r.last + LEN, o.x - o.vx * back, o.y - o.vy * back - 0.12), BEDW / 2, u = r.last + LEN }
 				if r.b then commit(r, r.b, b) end
 				r.b = b
 				r.last += LEN
 			end
 		else r.last, r.b = nil, nil end
 		local n = FRONT * r.k
-		local prev = r.b or { ahead(o, 0), BEDW / 2 }
-		if r.b then prev = { r.b[1], r.b[2], side = r.b.side } end
+		local prev = { ahead(o, 0), BEDW / 2, u = o.s }
+		if r.b then prev = { r.b[1], r.b[2], side = r.b.side, u = r.b.u } end
 		for i = 1, FRONT do
 			if i <= n + 0.5 and (grow or r.k > 0.3) then
-				local p = { ahead(o, i * LEN), BEDW / 2 * (1 - 0.85 * (i / FRONT) ^ 3) }
+				local p = { ahead(o, i * LEN), BEDW / 2 * (1 - 0.94 * (i / FRONT) ^ 2.4), u = o.s + i * LEN }
 				laySeg(r.segs[i], prev, p)
 				prev = p
 			else hideSeg(r.segs[i]) end
@@ -784,7 +860,7 @@ return function(C)
 		dt = min(dt, 0.1)
 		if mode == "ground" and glade then
 			local cam = workspace.CurrentCamera
-			if cam then moonAt(cam.CFrame.Position + (glade * V3(0.16, 0.42, -0.9)).Unit * 210, (glade * V3(0.16, 0.42, -0.9)).Unit, 13) end
+			if cam then moonDir = (glade.Rotation * V3(0.16, 0.42, -0.9)).Unit water(t, true) moonAt(cam.CFrame.Position + (glade * V3(0.16, 0.42, -0.9)).Unit * 210, (glade * V3(0.16, 0.42, -0.9)).Unit, 13) end
 		end
 		if mode ~= "fly" or not lay or t < T0 then return T.flush() end
 		field(st.s, t, dt)
@@ -795,9 +871,8 @@ return function(C)
 		local flick = if low < 1 then 0.5 + 0.5 * sin(t * (30 - 14 * low)) else 1
 		for i = 1, FRONT do
 			local s = r.segs[i]
-			s.b.Transparency = 0.9 - 0.16 * (1 - i / FRONT) * (0.3 + 0.7 * low * flick)
-			s[1].Transparency = 1 - (0.3 + 0.7 * low) * flick
-			s[2].Transparency = s[1].Transparency
+			for j, p in s do p.Transparency = 1 - (1 - THREAD[j].t) * (0.3 + 0.7 * low) * flick end
+			if HAZE[s] then HAZE[s].i.ImageTransparency = 1 - 0.5 * (0.2 + 0.8 * low) * flick end
 		end
 		-- the others
 		for uid, o in others do
@@ -840,6 +915,8 @@ return function(C)
 			local m = lay.moon.Position + lay.moon.LookVector * 40
 			local v = m - cam.CFrame.Position
 			local dist = max(1, v.Magnitude)
+			moonDir = v.Unit
+			water(t, st.s < 260)
 			local R = max(150, dist * 0.052)
 			local dd = min(dist, 440)
 			moonAt(cam.CFrame.Position + v.Unit * dd, v.Unit, R * dd / dist)
@@ -863,7 +940,14 @@ return function(C)
 			C:rumble(0.07, 0, 0.04)
 			C:fx(if st.s < Sky.LEAVE then "splash" else "sparkle", CF((rootCF * CF(0, 0.2, -7)).Position), { size = if st.s < Sky.LEAVE then 0.9 else 0.7, small = true })
 		end
-		if taught == 0 and st.s > 60 and not st.hold then taught = 1 C:hint("Cast", "Hold") elseif taught == 1 and st.hold then taught = 1.5 C:hint(nil) elseif taught == 1.5 and st.s > 760 then taught = 1.7 C:hint("Cast", "Let go") C:after(3, function() if taught < 2 then C:hint(nil) end end) end
+		if st.s < Sky.JOIN then -- on the grass: let go in front of the first tree and you know the whole game
+			local q = lay.logs[1]
+			if q and not C.toldLog and st.s > q.s - 62 then
+				C.toldLog = true
+				C:hint("Cast", if st.hold then "Let go" else "Hold")
+				C:after(1.6, function() C:hint(nil) end)
+			end
+		elseif taught == 0 and st.s > 60 and not st.hold then taught = 1 C:hint("Cast", "Hold") elseif taught == 1 and st.hold then taught = 1.5 C:hint(nil) elseif taught == 1.5 and st.s > 760 then taught = 1.7 C:hint("Cast", "Let go") C:after(3, function() if taught < 2 then C:hint(nil) end end) end
 		-- the line of it
 		if st.s - sampleS > 60 then
 			sampleS = st.s
@@ -874,13 +958,21 @@ return function(C)
 	C:on("gl_ride", function(d)
 		if mode ~= "ground" then return end
 		order, T0 = d.order, d.t0
-		lay = Sky.course(d.seed, d.cf, { easy = d.easy, water = d.water })
+		lay = Sky.course(d.seed, d.cf, { easy = d.easy, water = d.water, run = d.run })
+		st = Sky.new(lay)
+		sampleS = 0
+		for i, q in lay.logs do -- three trees that came down in the last storm
+			local h = T.make("log", 1.25)
+			local g = Draw.ground(Sky.world(lay, q.s, 0, 6))
+			T.put(h, CF(g + UP * -0.2) * Sky.at(lay, q.s).Rotation * ANG(0, 0.12 * (i - 2), 0) * CF(0, 0, 0))
+			fallen[i] = h
+		end
 		startStars()
 		for i, u in order do
 			mount(u)
 			if u == C.uid then st.x = (i - (#order + 1) / 2) * 9 end
 		end
-		for _, r in roads do for _, s in r.segs do for _, p in { s.b, s[1], s[2], s[3] } do p.Size = V3(p.Size.X, p.Size.Y, if p == s[3] then LEN * 0.6 else LEN * 1.02) end hideSeg(s) end end
+		for _, r in roads do for _, s in r.segs do hideSeg(s) end end
 		mode = "fly"
 		C:hint(nil)
 		if d.cf then local v = d.cf.LookVector if Camera.face and C.late then pcall(Camera.face, v) end end
@@ -916,7 +1008,7 @@ return function(C)
 		for _, r in roads do for _, s in r.segs do hideSeg(s) end end
 		dim = 0
 		local q0 = if d.short then 8.2 else 0
-		local M0 = CF(lay.moon.Position + UP * 400) * lay.pts[1].Rotation -- a quiet place
+		local M0 = CF(lay.moon.Position + UP * 400) * lay.up.Rotation -- a quiet place
 		local floor_, deep = nil, nil
 		local rings = {}
 		if not d.short then
@@ -938,7 +1030,7 @@ return function(C)
 			}
 			local road_ = {}
 			for i, m in mine do
-				local at = lay.pts[1]:PointToObjectSpace(Sky.world(lay, m[1], m[2], m[3]))
+				local at = lay.up:PointToObjectSpace(Sky.world(lay, m[1], m[2], m[3]))
 				road_[i] = V3((m[1] / lay.total - 0.5) * 96, 34 + clamp(at.X * 0.05, -26, 26) + m[3] * 0.16, 0)
 			end
 			if #road_ >= 3 and not d.short then
@@ -1137,6 +1229,8 @@ return function(C)
 				if u > 11.2 or d.short then
 					local dir = (glade.Rotation * V3(0.5, 0.62, -0.78)).Unit
 					moonAt(cam.CFrame.Position + dir * 230, dir, 14)
+					moonDir = dir
+					water(t, true)
 				else moon.off() end
 			end
 			if u > END and handle then

@@ -109,11 +109,27 @@ return function(C)
 		for i = 1, 2 do p[i] = C:part({ Shape = Enum.PartType.Ball, Size = V3(0.25, 0.29, 0.2) * t.scale, Material = Enum.Material.Neon, Color = WARM, Transparency = 1 }) end
 		return p
 	end
+	local function h_seen(t) return t.h ~= nil and t.h.seen end
 	local function setUp(i, a)
 		local t = { i = i, a = a, scale = a:GetAttribute("Scale") or 0.75, cf = a.CFrame, hit = 0, glow = 0, near = 999 }
 		t.h = Still.hold(C, a, { r = 2.4, h = 33 * t.scale, blind = function() return dark.k > 0.6 or phase == "run" or phase == "in" or a:GetAttribute("Red") == true or C:now() < (C.loose or 0) end, pose = function(cf, _, now)
 			local w = t.hit * math.sin(now * 44) * 0.03
-			t.cf = cf * ANG(0, 0, w)
+			-- its top is far from its feet: it hangs back when it sets off, falls forward when it stops, leans into a turn, and swings past
+			local d = math.clamp(now - (t.poseT or now), 0, 0.1)
+			t.poseT = now
+			if d > 0 then
+				local v = cf:VectorToObjectSpace(cf.Position - (t.poseAt or cf.Position)) / d
+				if v.Magnitude > 60 then v = Vector3.zero end
+				t.sv = (t.sv or v):Lerp(v, math.min(1, d * 9))
+				local turn = math.asin(math.clamp((t.poseAt3 or cf.LookVector):Cross(cf.LookVector).Y, -1, 1)) / d
+				local want = V3(math.clamp(t.sv.Z * 0.011, -0.2, 0.2) + math.clamp((v.Z - t.sv.Z) * -0.016, -0.14, 0.14), 0, math.clamp(turn * 0.05, -0.12, 0.12))
+				t.lean, t.leanV = t.lean or Vector3.zero, (t.leanV or Vector3.zero) + ((want - (t.lean or Vector3.zero)) * 46 - (t.leanV or Vector3.zero) * 6.5) * d
+				t.lean += t.leanV * d
+			end
+			t.poseAt, t.poseAt3 = cf.Position, cf.LookVector
+			local l = t.lean or Vector3.zero
+			if t.a:GetAttribute("Anim") == "frozen" and h_seen(t) then l = t.leanF or l else t.leanF = l end -- watched, it stands exactly as it was caught
+			t.cf = cf * ANG(l.X, 0, w + l.Z)
 			return t.cf
 		end })
 		t.block = C:part({ Size = V3(3.2 * t.scale + 0.2, 14, 3.2 * t.scale + 0.2), Transparency = 1 })
