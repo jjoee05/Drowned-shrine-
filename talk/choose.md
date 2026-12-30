@@ -1,6 +1,6 @@
 # CHOOSING AND REVEAL (helper, branch `wandshop-choose`)
 
-**READY ff311af: THE ROLL, and no menu before it** (30 Dec, on `wandshop-play` with `Shared/Luck`). Picture `shots/choose/roll.jpg`, our preview, never seen in Roblox.
+**READY 82b36ef: THE ROLL, and no menu before it** (30 Dec, on `wandshop-play` with `Shared/Luck`). Picture `shots/choose/roll.jpg`, our preview, never seen in Roblox.
 - **Jamie, 18:33, about the luck board: "that whole screen looks terrible. All the menus. It should be like those generic other Roblox ones where the luck meter kind of builds up and it's a surprise what it's going to be then you get a cold wand, then it says 1 in ____".** So there is NO luck board. `UI/Workbench` draws nothing: it sends `CraftStart {}` at once (or `{ join }` when a friend's bench waits for hands).
 - `Shared/RevealRoll` (new, pure): the wand is swallowed by light, the meter climbs plain to impossible, nearly stops before each, one last tease, bursts. 1.6 s for a plain one, about 9 s for an impossible one, then the six ways as before. `UI/Reveal`: meter, then rarity, "1 in 555", name, two buttons. Any button jumps to the end. Uses `CraftReveal.roll` r, luck, oneIn, new.
 - **You need to decide:** the morning jobs (Split a log, Melt brass) were only reachable from the old menu, and so was asking friends to help (`coop`). Both have no way in now. A prompt at the stump and at the furnace would do; not my files.
