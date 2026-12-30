@@ -411,7 +411,7 @@ function Mock.world(o)
 		local function eye() local c = p.Character local r = c and c:FindFirstChild("HumanoidRootPart") return r and r.Position + V3(0, 2, 0) or V3(0, 0, 0) end
 		local camera = setmetatable({ mode = "play", uiMode = false, cframe = CF.new(), ray = function() return eye(), cl.look end, face = function(d) cl.look = d.Unit end,
 			cutscene = function(fn) if type(fn) == "function" then cl.film = fn end return { done = false, time = 0, wait = function() end, stop = function() cl.film = nil end } end }, getmetatable(none))
-		cl.rigs = {}
+		cl.rigs, cl.camera = {}, camera
 		local live = setmetatable({}, { __index = function(_, inst) return cl.rigs[inst] or typeof(inst) == "userdata" and nil or (type(inst) == "table" and inst.CFrame and { cf = inst.CFrame, rig = { boneCF = function() return nil end }, getRoot = function() return inst.CFrame end }) or nil end })
 		local fakes = {
 			Camera = camera, Controls = controls, ActorRenderer = { live = live, rigOf = function(q) return cl.rigs[q] and cl.rigs[q].rig or nil end },
