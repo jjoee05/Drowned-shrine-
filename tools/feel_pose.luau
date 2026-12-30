@@ -89,10 +89,12 @@ for _, s in serde.decode("json", process.args[1]) do
 		local ahead
 		if s.walk or s.stand then pose = carried(s, pose, side) end
 		if keys and s.sim then pose, ahead = played(keys, act.dur, s.t or 0, pose, if side == 1 then act.absR else act.absL, act.firm) elseif keys then pose = Poses.track(keys, act.dur, s.t or 0, pose, if side == 1 then act.absR else act.absL) end
-		if side == 1 and (s.sim or s.walk or s.stand) and held.kind == "wand" then -- the fine hand with its true grip, as in the game
+		if side == 1 and (s.sim or s.walk or s.stand or s.trick) and held.kind == "wand" then -- the fine hand with its true grip, as in the game
 			local w = wands[name] or Tricks.new(name)
 			wands[name] = w
 			while not w:prepare() do end
+			w.act = nil
+			if s.trick then w.act = { name = s.trick, q = Tricks.TRICKS[s.trick], t = s.t } w.clock = s.t end
 			local p, q = pose, Poses.right.wand
 			local o = w:pose({ x = p[1] - q[1], y = p[2] - q[2], z = p[3] - q[3], rx = p[4] - q[4] + 0.75 * (p[7] - q[7]), ry = p[5] - q[5] + 0.6 * (p[8] - q[8]), rz = p[6] - q[6] + 0.6 * (p[9] - q[9]), lx = if ahead and not OLD then math.clamp(ahead[1] - p[1], -0.5, 0.5) else nil, ly = if ahead then math.clamp(ahead[2] - p[2], -0.5, 0.5) else nil, lz = if ahead then math.clamp(ahead[3] - p[3], -0.5, 0.5) else nil })
 			for _, x in { { "hand_fine_right", R.CFrame.new(o.root.Position), o.pose }, { name, o.wand, {} } } do
