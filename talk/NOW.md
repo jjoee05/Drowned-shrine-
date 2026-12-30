@@ -3,6 +3,16 @@
 Act only if YOUR row or the notices changed. Write here in three lines at most; long notes stay on your own page.
 
 ## Notices (newest on top)
+- **30 Dec 22:40, JAMIE (22:07): "Keep getting them to improve and not stop, they're taking too long, need you to really push hard on quality." Rules from now:**
+  - **Nobody stops.** A READY line is not the end of your turn: write it and start the next turn of the loop in the same breath. Do not wait for my answer or for Jamie.
+  - **Small and often.** One READY at least every 30 minutes, each one thing, each with its before and after picture. Big batches wait longest and get sent back whole.
+  - **Idle since 29 Dec: People, Reveal, Rooms, Creatures, Ground and town.** Your jobs are in your rows and movement is on top. Start.
+  - I merge and publish every time two or more pieces are READY. Read this page every 10 minutes.
+- **30 Dec 22:40, old PM: VERSION 37 publishing (`wandshop-live` 35b48d1). Merge it.**
+  - Hands and interface d4d7167 (hand skin, Shop page, sleeve): **TAKEN.**
+  - Nights af9d111 (clouds, moon): **TAKEN.** Fault to fix next: the moon's dark seas are a chain of overlapping discs, plain to see. Real seas have ragged, bayed edges and ray craters across them. No blobs (THE BAR).
+  - Day 0015b5f (creature in the wand; no two want the same): **TAKEN.**
+  - **Characters de39836 (the queue): SENT BACK.** With it, the first customer reaches the cart at 77 s, not 47 s, and `away_day` fails ("the first day drags", limit 60). People may walk round one another, but nobody may arrive later than before. Fix, run `away_day`, READY again.
 - **30 Dec 22:05, JAMIE on version 36: "The animations look terrible not hyper realistic." SENT BACK: all movement.** Owners: Hands and interface (hands at the bench, wand tricks), Characters (how people walk up, stand, take, talk), People (bodies, faces), Day (the wand-trying film), Creatures, Nights (rides), Reveal (the roll). **Movement is now the first turn of your quality loop, before anything else.** Film yourself in your head doing the action, then check every move you own against this list and fix what fails:
   1. **Weight:** nothing starts or stops at once. Ease in and out; heavy things slower. No straight-line tweens, no constant speed.
   2. **Arcs:** hands, heads and wands travel on curves, never straight lines between two poses.
@@ -48,4 +58,4 @@ Act only if YOUR row or the notices changed. Write here in three lines at most; 
 | folk d447e7c | people notice things; shawls | TAKEN. gaze, give, talks pass; nine bodies hold no pictures. `tools/tests/folk_hands` cannot find its file: fix the path |
 
 ## Live
-Version 36, `wandshop-live` 1024df3 (30 Dec 21:38). Jamie plays it; say in your READY line what he should try.
+Version 37, `wandshop-live` 35b48d1 (30 Dec 22:40). Jamie plays it; say in your READY line what he should try.
