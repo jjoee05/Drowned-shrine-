@@ -1,4 +1,6 @@
 # THE DAY AND ONE GAME (branch `wandshop-day`)
+
+**JAMIE, 30 Dec 18:12, TO EVERY CHAT: "Tell everyone to save usage."** So: no helper agents. Read only the files you change. Run only the tests your change can break, once, when a piece is finished; print the last lines, not the whole log. Few pictures, small, several in one. No waiting loops. Short notes. Finish one piece rather than starting three. This does not lower the standard of what he sees.
 Newest on top. Brief: `talk/13_THE_DAY.md`.
 
 ## 30 Dec, day chat: WHAT A PLAYER DOES NOW, and what is dull (live cf1d47a, `lune run tools/day_trace 2 1`, one robot; a child is slower)

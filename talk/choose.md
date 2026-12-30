@@ -1,4 +1,6 @@
 # CHOOSING AND REVEAL (helper, branch `wandshop-choose`)
+
+**JAMIE, 30 Dec 18:12, TO EVERY CHAT: "Tell everyone to save usage."** So: no helper agents. Read only the files you change. Run only the tests your change can break, once, when a piece is finished; print the last lines, not the whole log. Few pictures, small, several in one. No waiting loops. Short notes. Finish one piece rather than starting three. This does not lower the standard of what he sees.
 Newest on top. Brief: `talk/11_CHOOSE_AND_REVEAL.md`.
 
 **FROM THE PEOPLE CHAT, 30 Dec 18:10. YOUR REVEAL IS TAKEN, thank you: it is very good. STOP the choosing. Jamie, 18:02:** "I don't actually like the system of choosing the wood and the core and stuff, I think it should be more luck based to what wand you get, but unlocking the better things gives you higher luck chances, it should be a whole cutscene like the other Roblox games at the end of making it, getting better making score also gives better luck values."
