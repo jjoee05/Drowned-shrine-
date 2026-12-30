@@ -28,14 +28,14 @@ local GLOW = { neon = true }
 -- what it is made of. Each returns the piece for place i of n
 Wonder.make = {
 	none = function(s, i) return ball(0.008 + 0.014 * h(i), "#1d1a18") end, -- soot. The smoke itself: Wonder.PUFF
-	feather = function(s, i) return bit("reveal_feather", "vane", 0.8 + 1.1 * h(i + 3) ^ 2, if h(i) < 0.3 then "#8a6f50" elseif h(i) < 0.7 then "#efe4ce" else "#bfa27a") end,
+	feather = function(s, i) return bit("reveal_feather", "vane", 0.55 + (if s.r >= 3 then 0.5 else 0.9) * h(i + 3) ^ 2, if h(i) < 0.3 then "#8a6f50" elseif h(i) < 0.7 then "#efe4ce" else "#bfa27a") end,
 	unicorn = function(s, i) return ball(0.012 + 0.022 * h(i), if h(i + 1) < 0.6 then "#fff4d8" else "#dfe8ff", GLOW) end, -- the creature itself: Shared/DayBeast. This is what hangs in the air round it
 	pale = function(s, i) return ball(0.028 + 0.035 * h(i), "#eef4ff", GLOW) end,
 	cinder = function(s, i) return ball(0.008 + 0.024 * h(i) ^ 2, if h(i + 1) < 0.55 then "#ff6a22" else "#ffb84a", GLOW) end,
 	tempest = function(s, i) return if i <= s.rods then { rod = true, size = if i <= s.trunk then 0.13 else 0.055, color = if i <= s.trunk then "#f2f5ff" else "#b9c9ff", neon = true } else bit("reveal_flower", "petals", 1.8 + 1.4 * h(i + 7), if h(i) < 0.5 then "#7a4c22" else "#a8702c") end,
 	phoenix = function(s, i) return ball(0.01 + 0.026 * h(i) ^ 2, if h(i + 1) < 0.5 then "#ff7a2a" else "#ffc860", GLOW) end,
 	serpent = function(s, i) return ball(0.02 + 0.05 * h(i) ^ 2, "#9fd4e4", { glass = true, trans = 0.3 }) end,
-	whisker = function(s, i) return bit(if i % 2 == 0 then "reveal_pebble_a" else "reveal_pebble_b", "stone", 0.7 + 1.5 * h(i + 2) ^ 2, if h(i) < 0.5 then "#77726a" else "#5b564f") end,
+	whisker = function(s, i) return bit(if i % 2 == 0 then "reveal_pebble_a" else "reveal_pebble_b", "stone", 0.45 + (if s.r >= 3 then 0.6 else 1.1) * h(i + 2) ^ 2, if h(i) < 0.5 then "#77726a" else "#5b564f") end,
 }
 local HIDE = CF(0, -60, 0)
 local MID = 3 -- studs behind the customer
@@ -166,7 +166,7 @@ function Wonder.new(p: any): any
 	s.n = floor(Wonder.N[r] * (if p.few then 0.6 else 1))
 	s.trunk, s.rods, s.strikes, s.beats = 12, 24, min(9, 1 + r), min(6, 1 + floor(r * 0.8))
 	if kind == "tempest" then s.n += 24 elseif kind == "none" then s.n = min(s.n, 16) elseif kind == "pale" then s.n = floor(s.n * 1.5) end
-	s.long = if s.wrong then 1.8 elseif kind == "none" then min(3, Wonder.LONG[r]) else max(Wonder.LONG[r], if BIG[kind] then 4 else 0)
+	s.long = if s.wrong then 1.8 elseif kind == "none" then min(3, Wonder.LONG[r]) else max(Wonder.LONG[r], if BIG[kind] then 4 elseif r >= 3 and (kind == "feather" or kind == "whisker") then 5 else 0)
 	s.pieces = {}
 	for i = 1, s.n do s.pieces[i] = Wonder.make[kind](s, i) end
 	s.move = if s.wrong then Move.wrong else Move[kind]

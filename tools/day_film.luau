@@ -10,6 +10,8 @@ local Models, Items = require("../src/shared/gen/Models"), require("../src/share
 local COLOR = { feather = "feather", unicorn = "unicorn_given", pale = "dragon_pale", cinder = "dragon_cinder", tempest = "dragon_tempest", phoenix = "phoenix", serpent = "serpent", whisker = "whisker", none = "none" }
 local q = serde.decode("json", fs.readFile(process.args[1]))
 local wind, hold = Film.WIND[q.r], Film.HOLD[q.r]
+local owl = q.kind == "feather" and q.r >= 3 and not q.wrong
+if owl then hold = Wonder.new({ kind = "feather", r = q.r }).long - 1 end
 local col = (Items.materials[COLOR[q.kind]] or {}).color or "#ffd9a0"
 local s = Wonder.new({ kind = q.kind, r = q.r, seed = 5, wrong = q.wrong, color = col })
 s.wind = wind
@@ -20,7 +22,7 @@ if beast then
 	beast.file = if kind and kind ~= "cinder" then "dragon_" .. kind else beast.name
 	alive = require("./day_beast")(beast)
 end
-local P = Pose.new(q.who, { attrs = { Holding = "wand", Wind = wind, Hold = hold } })
+local P = Pose.new(q.who, { attrs = { Holding = "wand", Wind = wind, Hold = hold, Perch = if owl then Beasts.touch(Wonder.new({ kind = "feather", r = q.r }).long) else nil } })
 P.s.lookAt = R.Vector3.new(0.4, 5, -7)
 local dt, snap = 1 / 60, wind + Film.HIT
 P:play("take")
@@ -31,6 +33,7 @@ local LEN = 2.76 * 0.66
 while k <= #q.times do
 	P:step(dt)
 	t += dt
+	if owl then beast.perch = P:solve().HandL.Position + R.Vector3.new(0, 0.13, -0.1) end
 	local z = alive and t - snap >= 0 and alive.step(t - snap, dt) or nil
 	local w = P:solve()
 	local grip = w.GripR
@@ -70,7 +73,7 @@ while k <= #q.times do
 		end
 		local at, b, range = s:light(now)
 		table.insert(lights, { a = 0, b = b, d = { 0, 0, -1 }, k = string.sub(col, 2), kind = "PointLight", n = "Light", p = { at.X, at.Y, at.Z }, r = math.min(60, range), sh = false })
-		local f = { look = Film.LOOK[q.r], w = 1.6, side = 1, wind = wind, long = s.long, aspect = q.aspect or 16 / 9, tip = tip, r = q.r, beast = beast ~= nil }
+		local f = { look = Film.LOOK[q.r], w = 1.6, side = 1, wind = wind, long = s.long, aspect = q.aspect or 16 / 9, tip = tip, r = q.r, beast = beast ~= nil, small = owl }
 		local cam, fov = Film.shot(now, f)
 		local there
 		if z then

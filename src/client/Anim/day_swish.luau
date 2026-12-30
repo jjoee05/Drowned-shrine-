@@ -72,19 +72,31 @@ function Swish.build(H: any, to: any, A: any)
 		local k = ss(0, 0.3, t) * (1 - done)
 		local hush = pulse(u, 0.55, 0.95, 1.2, 1.32) -- the breath held
 		local tremble = pulse(u, 0.9, 1.1, 1.2, 1.28) + 0.5 * pulse(u, 1.6, 2.4, 1 + hold, 1.6 + hold)
+		local perch = tonumber(c.s.attr("Perch"))
+		local bird = if perch then ss(-1.3, -0.1, u - 1 - Swish.HIT - perch) * (1 - done) else 0 -- an owl is coming to his other hand: the wand goes down, and he looks at who it is
 		-- nobody can hold an arm up and be still: it sinks with his breath, he takes it up again, the fingers feel for a better hold. Never twice the same
 		local alive = ss(1.55, 2.1, u) * (1 - done)
 		local breath = math.sin(t * 1.9 + c.seed) * 0.6 + 0.4 * noise(t * 0.8, 11)
+		q[1], q[2], q[3] = lerp(q[1], 0.12, bird), lerp(q[2], -1.12, bird), lerp(q[3], -0.62, bird)
 		local dx, dy, dz = 0.045 * noise(t * 0.62, 21), 0.040 * breath + 0.035 * noise(t * 0.45, 22), 0.035 * noise(t * 0.55, 23)
 		to(T, "R", k, q[1] + 0.012 * noise(t * 9, 3) * tremble + dx * alive, q[2] + 0.016 * noise(t * 8, 5) * tremble + dy * alive, q[3] + dz * alive, 0.75, -0.45, 0.45)
 		wrist(T, "R", (wr[4] + 0.10 * noise(t * 0.9, 24) * alive) * k + 0.05 * noise(t * 11, 7) * tremble, (wr[6] + 0.10 * noise(t * 0.7, 25) * alive) * k, 0.80 + 0.07 * noise(t * 1.3, 26) * alive, wr[5] * k)
 		c.m.wandDir = Swish.dir(u) + Vector3.new(0.01 * noise(t * 10, 1), 0.014 * noise(t * 9, 2), 0) * tremble + Vector3.new(0.10 * noise(t * 0.8, 27), 0.12 * noise(t * 0.7, 28) + 0.03 * breath, 0) * alive
+		c.m.wandDir = c.m.wandDir:Lerp(Vector3.new(0.35, -0.35, -0.85), bird)
 		c.m.wandK = ss(0, 0.45, t) * (1 - done)
 		-- the other hand keeps the balance, and when it is done it opens
 		if not c.leftBusy then
 			local out = pulse(u, 0.15, 0.9, 1.25, 1.5)
 			local won = ss(1.7, 2.7, u) * (1 - done)
 			to(T, "L", math.max(out, won), 0.34 * out + 0.12 * won, -0.95 * out - 0.62 * won, -0.42 * out - 0.86 * won, 0.5, -0.8, 0.4)
+			if perch then -- an owl is on its way to this hand (Shared/DayBeast): out it goes, level, and it gives when the weight comes
+				local x = u - 1 - Swish.HIT - perch
+				local reach = ss(-1.5, -0.4, x) * (1 - done)
+				local give = if x < 0 then 0 else 0.24 * math.exp(-x * 4.2) * math.sin(x * 11) + 0.05 * (1 - math.exp(-x * 5))
+				won *= 1 - reach
+				to(T, "L", math.max(out, won, reach), 0.34 * out + 0.12 * won + 0.02 * reach, -0.95 * out - 0.62 * won - (0.30 + give) * reach + 0.02 * breath * reach, -0.42 * out - 0.86 * won - 1.20 * reach, 0.5, -0.8, 0.4)
+				T.cry += 0.10 * reach
+			end
 			wrist(T, "L", -0.12 * out + 0.2 * won, 0.3 * out + 1.1 * won, 0.3 - 0.18 * math.max(out, won))
 		end
 		T.cry += (chest[7] + 0.035 * noise(t * 0.5, 31) * alive) * k
@@ -108,7 +120,8 @@ function Swish.build(H: any, to: any, A: any)
 		local look = ss(0.95, 1.3, u) -- by the time it is behind him he has stopped watching it: he looks where it is going to go
 		T.glanceY = -0.5 * eyes[1] * (1 - look) * k + 0.10 * noise(t * 0.7, 41) * alive
 		T.glanceP = lerp(lerp(-0.55, -0.40, ss(0, 0.4, u)), 0.18, ss(0.45, 0.85, u)) * (1 - look) - 0.12 * look * (1 - ss(1.5, 1.7, u)) + (0.70 * ss(1.65, 2.6, u) + 0.10 * noise(t * 0.55, 42) * alive) * (1 - done)
-		T.nrx += 0.10 * hush + 0.26 * ss(1.75, 2.9, u) * (1 - done) -- head back: it is above him
+		T.glanceP, T.glanceY = lerp(T.glanceP, -0.22, bird), lerp(T.glanceY, 0.34, bird)
+		T.nrx += 0.10 * hush + 0.26 * ss(1.75, 2.9, u) * (1 - done) * (1 - bird) -- head back: it is above him
 		T.nrz += 0.07 * noise(t * 0.4, 43) * alive
 		T.crx += 0.07 * ss(1.8, 2.8, u) * (1 - done)
 		T.nry += -(chest[7] + 0.45 * hips[7]) * 0.92 * k -- the body turns under his head; the head stays with what it is looking at
