@@ -19,7 +19,8 @@ local n, clear = 0, 0
 function Wonder.clock(wand: any, quick: boolean?, wrong: boolean?): any
 	local r = math.clamp(wand.rarity or 1, 1, 7)
 	local look, wind = if quick then 0.25 else Film.LOOK[r], if quick then 0.45 else Film.WIND[r]
-	return { look = look, wind = wind, snap = look + wind + Film.HIT, hold = if quick then 0.4 elseif wrong then 0.5 else Film.HOLD[r] }
+	local owl = not quick and not wrong and r >= 3 and Show.kind(wand.core) == "feather" and Show.new({ kind = "feather", r = r }).long - 1 or 0 -- he does not put his hand down while somebody sits on it
+	return { look = look, wind = wind, snap = look + wind + Film.HIT, hold = if quick then 0.4 elseif wrong then 0.5 else math.max(owl, Film.HOLD[r]) }
 end
 Wonder.TIP = { 0, 0, 0.15, 0.4, 1, 2, 4 } -- what the people who saw it throw, in ordinary purses
 local WATCH = { feather = { "lift", "laugh", "lift" }, unicorn = { "lift", "nod", "laugh" }, pale = { "lift", "breathe", "laugh" }, cinder = { "warm", "shade", "warm" }, tempest = { "shade", "shade", "lookback" }, phoenix = { "lift", "shade", "lift" }, serpent = { "lift", "lookback", "shade" }, whisker = { "shake", "lookback", "laugh" }, none = { "shake", "think" } }
