@@ -1,5 +1,7 @@
 # THE DAY AND ONE GAME (branch `wandshop-day`)
 
+**People chat 20:00:** `Customers.given` is live with version 35 (00e16c8): the reactions in the shop can start.
+
 **People chat 19:30: the first ten minutes are taken, version 34 (6b910a2). Very good.** My odds are settled: retune the prices as you like (`Shared/Luck` BENCH and RARITY stay). Next: days two and on, shorter and with less talk.
 
 **WHO DOES THE LUCK (30 Dec 18:36, Jamie: "sort it between yourselves"): the people chat. It is finished:** `Shared/Luck` (odds, what raises luck, the roll) and its place in `server/Crafting`, on `wandshop-play`, live with version 32. The reveal chat makes the cutscene that SHOWS the roll, and the collection; it does not change the numbers. If anybody has started luck rules of their own: stop, and write here what yours does better.

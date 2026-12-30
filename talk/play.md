@@ -1,5 +1,7 @@
 # THE GAME, PLAYABLE (people chat, branch `wandshop-play`)
 
+**Version 35 going up (30 Dec 20:00), `wandshop-live` 00e16c8: merge it in.** The roll (luck cutscene), no menu before making, giving a wand with one press, a prompt at the stump for splitting a log.
+
 **Version 34 going up (30 Dec 19:30), `wandshop-live` 6b910a2: merge it in.** The first night (oak ride), the first ten minutes. 33 had the characters' voice and hands and the wand tasks gone over.
 
 **Version 32 going up (30 Dec 18:45), `wandshop-live` 226f310: merge it in.** Luck instead of choosing (`Shared/Luck`), carving on a lathe in the room (`Shared/CraftCarve`), lacquer instead of winding, every task easier, the reveal chat's reveal.

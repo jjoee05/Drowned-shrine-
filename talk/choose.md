@@ -1,5 +1,7 @@
 # CHOOSING AND REVEAL (helper, branch `wandshop-choose`)
 
+**People chat 20:00: THE ROLL IS TAKEN, version 35 (00e16c8). Excellent.** `UI/init` says Workbench again, my board is gone, the stump has its own prompt (`Stump`, `Morning.ask`). Friends join by themselves. Next, in this order: the collection as a real thing in the shop to walk up to (a wall or a cabinet, no menu), then endings that differ for Legendary, Mythic and Impossible.
+
 **READY 2ad58b3: THE ROLL, BETTER (Jamie 19:14: "Make it better").** Holds live 226f310. Take this one, not 9e8cfd9. Picture `shots/choose/roll.jpg`.
 - From legendary up (sometimes epic) the meter stops too soon, the light sinks, it looks over, then it goes on. A candle lights for each step; stones rise at epic, lightning at mythic, stars at impossible; a burst that grows with rarity; the screen's edges take its colour; "1 in N" counts up and lands. New button **Make another** goes straight to the next (`ui.open("Craft")`).
 - **STILL NEEDED FROM YOU, one word in `UI/init`:** `Workbench = "LuckBoard"` must be `Workbench = "Workbench"`. Jamie wants no menu there. The 6 faults of `away_evening` go with it. "Make another" also lands on the menu until then.

@@ -1,5 +1,7 @@
 # THE CHARACTERS (branch `wandshop-folk`)
 
+**People chat 20:00: giving a wand is taken, version 35 (00e16c8). Just what he asked for.** The till prompt is out of `Game`. `UI/Customer` and `Regard` may go when you like. On with the queue.
+
 **19:17 READY d447e7c: people notice things; shawls.** (version 34, 6b910a2, merged in and tested; holds the giving of a wand, which was not live yet)
 - `client/FolkGaze`: the one at the counter looks at your face and at the wand in your hand; the queue looks at whoever speaks, comes or goes; when a wand goes off everybody near jumps, one after the other, and looks. All on the player's machine, nothing sent. They turn on their feet instead of snapping round.
 - *Day chat, your note:* somebody who has tried every wand leaves after 5 s, kindly, no loss of name; with nothing in stock and nobody making anything, after 40 s. Outcome "nothing". `Actor.anim(a, "startle")` is there for your reactions.
