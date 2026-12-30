@@ -174,9 +174,9 @@ return function(ui, d)
 			if #best > 0 and (t[best[1].id or best[1][1] or ""] or 1) ~= 0 then Draw.traits(pageBox, { aff = t }, 76, 640, 420, { n = 3, row = 46 }) end
 			return
 		end
-		local big = string.sub(e.doodle or "", 1, 2) == "p_" -- a portrait is worth the room
-		Doodles.draw(pageBox, e.doodle, if big then 220 else 262, if big then 136 else 146, if big then 360 else 276, INK)
-		text(pageBox, e.text, 70, if big then 520 else 432, 660, if big then 250 else 330, { font = F.hand, size = 41, color = INK, lh = 1.1, scaled = true, min = 26 })
+		local big = Doodles.big(e.doodle) -- an engraving is worth the room
+		Doodles.draw(pageBox, e.doodle, if big then 196 else 262, if big then 132 else 146, if big then 408 else 276, INK)
+		text(pageBox, e.text, 70, if big then 556 else 432, 660, if big then 226 else 330, { font = F.hand, size = 41, color = INK, lh = 1.1, scaled = true, min = 26 })
 		if e.note then text(pageBox, e.note, 70, 776, 660, 50, { font = F.handBold, size = 31, color = C.inkRed, scaled = true, min = 22 }) end
 	end
 	-- a line that nobody wrote: from the second chapter on, on one day in three, always the same line all that day

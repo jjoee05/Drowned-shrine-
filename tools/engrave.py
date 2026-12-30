@@ -51,5 +51,52 @@ for n,(t,m) in load().items():
         for a,b in zip(q[:-1],q[1:]): cv2.line(pic,tuple((a*560).astype(int)),tuple((b*560).astype(int)),40,2,cv2.LINE_AA);segs+=1
     L.append(f'\tp_{n} = {{ l = {N}, n = {M}, rows = "{"".join(rows)}", edge = {{ '+', '.join('"'+''.join('%02d%02d'%(min(99,round(p[0]*100)),min(99,round(p[1]*100))) for p in q)+'"' for q in ed)+' } },')
     pre.append(pic);print(n,'pieces',segs)
+# the towns and the notebook's things (tools/place_look.mjs): the same lines, and the edges of things as a pen would find them
+for n in('Crookwick','Saltmarrow','Oakhanger','High Tarn','story','almanac'):
+    t=cv2.imread('/tmp/pl_'+n.lower().replace(' ','')+'.png');g=cv2.cvtColor(t,cv2.COLOR_BGR2GRAY).astype(np.float32)/255
+    yy,xx=np.mgrid[:560,:560]/560.;wob=.03*np.sin(np.arctan2(yy-.5,xx-.5)*7)+.02*np.sin(np.arctan2(yy-.5,xx-.5)*17+1)
+    fade=np.ones_like(g) if n in('story','almanac') else np.clip((1.0+wob-((np.abs(xx-.5)/.49)**3.2+(np.abs(yy-.5)/.49)**3.2)**(1/3.2))/.16,0,1)
+    b=cv2.GaussianBlur(g,(0,0),1.6);b=np.clip(b+.7*(b-cv2.GaussianBlur(g,(0,0),22)),0,1);rows=[];segs=0;pic=np.full((560,560),255,np.uint8)
+    for k in range(N):
+        o=np.array([.5,.5])+Q*((k+.5)/N-.5)*2*R;r=[]
+        for i in range(M):
+            q=o+D*((i+.5)/M-.5)*2*R;x,y=int(q[0]*560),int(q[1]*560);d=0
+            if 0<=q[0]<1 and 0<=q[1]<1: d=max(0,(.93-b[y,x]))**1.55*5.4*fade[y,x]
+            r.append(str(int(np.clip(round(d),0,4))))
+        for _ in range(2):
+            for i in range(1,M-1):
+                if r[i-1]==r[i+1]!=r[i] and abs(int(r[i])-int(r[i-1]))<3: r[i]=r[i-1]
+            for i in range(1,M-1):
+                if r[i]!=r[i-1] and r[i]!=r[i+1] and r[i-1]!='0' and abs(int(r[i])-int(r[i-1]))<3: r[i]=r[i-1]
+        rows.append(''.join(r));i=0
+        while i<M:
+            j=i
+            while j<M and r[j]==r[i]: j+=1
+            if r[i]!='0':
+                a,c=o+D*(i/M-.5)*2*R,o+D*(j/M-.5)*2*R;cv2.line(pic,tuple((a*560).astype(int)),tuple((c*560).astype(int)),40,max(1,round(int(r[i])*1.35)),cv2.LINE_AA);segs+=1
+            i=j
+    can=cv2.Canny((cv2.GaussianBlur(g,(0,0),.9)*255).astype(np.uint8),40,100);can[fade<.35]=0
+    # walk every edge once: a pixel already walked is not drawn again
+    left=can>0;ed=[]
+    for y0,x0 in zip(*np.nonzero(can)):
+        if not left[y0,x0]: continue
+        way=[]
+        for _ in range(2): # out from here one way, then the other
+            x,y=x0,y0;w=[(x,y)];left[y,x]=False
+            while True:
+                nx=[(x+a,y+c) for a,c in((1,0),(0,1),(-1,0),(0,-1),(1,1),(-1,1),(1,-1),(-1,-1)) if 0<=x+a<560 and 0<=y+c<560 and left[y+c,x+a]]
+                if not nx: break
+                x,y=nx[0];left[y,x]=False;w.append((x,y))
+            way.append(w)
+        c=np.array(way[1][::-1]+way[0][1:],np.int32)
+        if len(c)>20: ed.append((len(c),cv2.approxPolyDP(c.reshape(-1,1,2),2.0,False)[:,0]/560.))
+    ed.sort(key=lambda e:-e[0]);keep=[];tot=0
+    for ln,c in ed:
+        if tot+len(c)>430: break
+        tot+=len(c);keep.append(c)
+    for q in keep:
+        for a,c in zip(q[:-1],q[1:]): cv2.line(pic,tuple((a*560).astype(int)),tuple((c*560).astype(int)),40,2,cv2.LINE_AA);segs+=1
+    L.append(f'\t["{n}"] = {{ l = {N}, n = {M}, rows = "{"".join(rows)}", edge = {{ '+', '.join('"'+''.join('%02d%02d'%(min(99,round(p[0]*100)),min(99,round(p[1]*100))) for p in q)+'"' for q in keep)+' } },')
+    pre.append(pic);print(n,'pieces',segs)
 L.append('} :: { [string]: { l: number, n: number, rows: string, edge: { string } } }')
-open('src/client/UI/JournalFaces.luau','w').write('\n'.join(L)+'\n');cv2.imwrite('/tmp/eng.png',np.hstack([cv2.resize(p,(360,360),interpolation=cv2.INTER_AREA) for p in pre]))
+open('src/client/UI/JournalFaces.luau','w').write('\n'.join(L)+'\n');cv2.imwrite('/tmp/eng.png',np.vstack([np.hstack([cv2.resize(p,(480,480),interpolation=cv2.INTER_AREA) for p in pre[7+i:10+i]]) for i in(0,3)]))

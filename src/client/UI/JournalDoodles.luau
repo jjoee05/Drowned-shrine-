@@ -74,6 +74,8 @@ function Doodles.engrave(parent, face, x, y, size, color)
 	end
 	return f
 end
+-- is there an engraving for it?
+function Doodles.big(id) return Faces[id or ""] ~= nil end
 function Doodles.draw(parent, id, x, y, size, color)
 	local face = Faces[id or ""]
 	if face then return Doodles.engrave(parent, face, x, y, size, color) end
