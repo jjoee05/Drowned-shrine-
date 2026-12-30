@@ -167,11 +167,16 @@ local function play(p: Player)
 	end
 	sent += 1
 	Net.fire(p, "Demo", { sub = "Opening your shop. This takes a few seconds" })
-	local ok, e = pcall(function()
+	local function go()
 		local o = Instance.new("TeleportOptions")
 		o.ReservedServerAccessCode = code :: string
 		TS:TeleportAsync(game.PlaceId, { p }, o)
-	end)
+	end
+	local ok, e = pcall(go)
+	if not ok then -- Roblox turns away the odd one: once more before we say so
+		task.wait(2)
+		if p.Parent then ok, e = pcall(go) end
+	end
 	if not ok then
 		sent -= 1
 		warn("[Demo] could not go: " .. tostring(e))
@@ -285,6 +290,7 @@ function Demo.start()
 	Net.on("Demo", function(p, what) Demo.press(what, p) end)
 	pcall(function() game:GetService("TeleportService").TeleportInitFailed:Connect(function(p, _, why)
 		warn("[Demo] teleport: " .. tostring(why))
+		sent = math.max(0, sent - 1)
 		Net.fire(p, "Demo", { sub = "The game would not open. Try again in a moment" })
 	end) end)
 	task.spawn(function()

@@ -3842,7 +3842,7 @@ return {
 {id="wood",bone="Root",pos={0.145,0.7215,0},size={2.25,1.443,1.56},shape="Block",color="#e6d2c4",mat="Wood",slot="wood",skin="room_walnut"},
 {id="drawer",bone="Drawer",pos={0,0.33,-0.3963},size={1.5005,0.3,0.8127},shape="Block",color="#e6d2c4",mat="Wood",slot="wood",skin="room_walnut"},
 {id="body",bone="Root",pos={0,1.2775,0.0001},size={1.62,1.415,1.2802},shape="Block",color="#8d7a62",mat="Metal",slot="metal",skin="room_brass"},
-{id="trim",bone="Root",pos={0.1336,1.2244,-0.1706},size={1.8528,1.9313,1.5012},shape="Block",color="#e8d3ac",mat="Metal",slot="trim",skin="room_brass"},
+{id="trim",bone="Root",pos={0.1336,1.2244,-0.1046},size={1.8528,1.9313,1.6333},shape="Block",color="#e8d3ac",mat="Metal",slot="trim",skin="room_brass"},
 {id="ivory",bone="Root",pos={0,1.3867,-0.3158},size={1.2408,1.0743,0.6877},shape="Block",color="#f3e1b8",mat="SmoothPlastic",slot="keys",shadow=false},
 {id="ebony",bone="Root",pos={0.0252,1.4298,-0.2373},size={1.2504,0.9204,0.5647},shape="Block",color="#2b2320",mat="SmoothPlastic",shadow=false}}},
 ["scales"]={height=1.75,pack="props",bones={{"Root",false,0,0,0},{"Beam","Root",0,1.42,0},{"PanL","Beam",-0.72,1.36,0},{"PanR","Beam",0.72,1.48,0}},pieces={
@@ -6342,7 +6342,7 @@ return {
 {id="wood",bone="Root",pos={0.145,0.7215,0},size={2.25,1.443,1.56},shape="Block",color="#80583a",mat="Wood",slot="wood",skin="beam"},
 {id="drawer",bone="Drawer",pos={0,0.33,-0.3963},size={1.5005,0.3,0.8127},shape="Block",color="#ab8054",mat="Wood",slot="wood",skin="beam"},
 {id="body",bone="Root",pos={0,1.2775,0.0001},size={1.62,1.415,1.2802},shape="Block",color="#ffffff",mat="Metal",slot="metal",skin="bits"},
-{id="trim",bone="Root",pos={0.1336,1.2244,-0.1706},size={1.8528,1.9313,1.5012},shape="Block",color="#ffffff",mat="Metal",slot="trim",skin="bits"},
+{id="trim",bone="Root",pos={0.1336,1.2244,-0.1046},size={1.8528,1.9313,1.6333},shape="Block",color="#ffffff",mat="Metal",slot="trim",skin="bits"},
 {id="ivory",bone="Root",pos={0,1.3867,-0.3158},size={1.2408,1.0743,0.6877},shape="Block",color="#f3e1b8",mat="SmoothPlastic",slot="keys",shadow=false,skin="bits"},
 {id="ebony",bone="Root",pos={0.0252,1.4298,-0.2373},size={1.2504,0.9204,0.5647},shape="Block",color="#2b2320",mat="SmoothPlastic",shadow=false,skin="bits"}}},
 ["town_is_tool_rack"]={height=2.4,pack="town",bones={{"Root",false,0,0,0}},pieces={

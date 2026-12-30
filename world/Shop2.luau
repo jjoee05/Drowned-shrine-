@@ -12,11 +12,7 @@ return function(Kit)
 	-- STAGE 2 IS THE WAGON IN TOWN (talk/09_LADDER.md; old PM chat, 28 Dec). Its let-down flap is the counter: it lies where the market cart's top lay, so the stock and the customer keep their places
 	local T = CF(-5.5, 0, -4.57)
 	require("./lib/wagon_pitch")(kit, Kit, T, { shafts = false })
-	-- the counter top, left to right as the shopkeeper sees it
-	kit:prop("wand_cushion", T * CF(0, 3.62, -0.55)) kit:prop("wandbox_open", T * CF(1.4, 3.62, 0.7) * A(0, 60, 0), nil, 0.85)
-	kit:prop("ledger", T * CF(-4.1, 3.62, -0.6) * A(0, 195, 0), nil, 0.7) kit:prop("quill_ink", T * CF(0.6, 3.62, 1), nil, 0.9) kit:prop("coin_pile", T * CF(-2.4, 3.62, -0.9), nil, 0.5)
-	kit:prop("shop_boxrow_b", T * CF(3.3, 3.62, 1.1), nil, 0.7) kit:prop("candle_cluster", T * CF(4.3, 3.62, -0.8), nil, 0.9)
-	-- shelf of boxes hung under the canopy at the back, high enough to see under
+	-- (what lies on the counter and on the shelves comes with the wagon: world/lib/wagon_pitch. A second set hung in the air inside it until 30 Dec)
 	-- lathe in front of the dead bay window, under its own awning
 	kit:prop("cart_awning", CF(5.4, 0.6, -5.2) * A(0, 2, 0), nil, 1.12) for _, x in { -2.75, 2.75 } do for _, z in { -1.3, 1.3 } do kit:post(CF(5.4 + x, (z < 0 and 8.4 or 7.6) / 2, -5.2 + z), 0.16, z < 0 and 8.4 or 7.6, "Wood", "#8f7350", { collide = false }) end end -- the first cart's awning keeps the rain off the lathe
 	kit:prop("lathe", CF(5.4, 0, -4.7)) kit:solid(CF(5.4, 1.9, -4.7), V(6.4, 3.8, 2.4))
