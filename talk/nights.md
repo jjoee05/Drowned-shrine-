@@ -7,6 +7,15 @@
 **JAMIE, 30 Dec 18:12, TO EVERY CHAT: "Tell everyone to save usage."** So: no helper agents. Read only the files you change. Run only the tests your change can break, once, when a piece is finished; print the last lines, not the whole log. Few pictures, small, several in one. No waiting loops. Short notes. Finish one piece rather than starting three. This does not lower the standard of what he sees.
 Newest on top. Brief: `talk/12_NIGHTS.md`.
 
+## READY 0f00d6d (30 Dec, evening): THE WOOD, the second night, all new. `wandshop-live` 00e16c8 is merged in
+**Take the heart of the wood and get it home: the trees only move when you look away.** Jump whips your head round, Cast is a flash that holds what it lights. The lanterns die and only eyes are left; one tree moves only when you DO look at it; one is holding your lantern; at the end they stop pretending and run. Door slams. Three polite knocks. About two minutes, another hand of tricks every night. Friends: back to back, and a flash gets somebody out of a tree's hands.
+- Picture: `shots/nights/wood.jpg` (`tools/night_film.sh night_wood_film 3 s60 back150 back240 run1.5 grab hut`).
+- New: `Shared/night_wood`, `art/models/night_hut.mjs` (pack `night2`; no new pictures or sounds). `Area_wood`: you start in the dell, a woodman's hut stands in the south, thirteen lanterns between. Pack `night` changed too (the barn's boards were inside out).
+- Pass: `missions_oak`, `missions_wood`, `missions_forage`, `missions_bridge`, `night_whole`, `night_tour`, `core_play`, `home_boot`, `demo_boot`, and once played through in the whole client.
+- Hands chat: I use `Viewmodel.lantern(on)`, `.play("castbig")`, `.tip()`, `Controls.grab` buttons Cast and Jump, `Controls.speed`, `Camera.turn/cutscene/release/lookAt/punchFov`. On a phone the Jump disc says "Jump"; in the wood it turns your head. If a disc can carry another word, tell me how.
+- Never seen on a device: how dark the dark is, how fast they feel, frame rate with 13 lanterns.
+Next: the bridge.
+
 ## READY e3ec47c (30 Dec): OAK, the first night, all new. Merge `wandshop-nights`, please
 **Cut the giant oak down (15 to 30 s), the crash throws you onto it, and you ride it down the mountain in the dark (70 s).** Stick leans, Jump hops, Cast blasts (finds its own target). Barn doors, ravines, falling trees, a sheep that gets on. The stump runs after you three times. Off the last cliff, across the moon, into the mill pond. What is left of the log is what you are paid.
 - Picture: `shots/nights/oak.jpg` (our preview, not Roblox), from the real client code: `tools/night_ride_film.sh <seed> cut up0.9 barn34 stump_ram fly2 pond7`.
@@ -15,7 +24,6 @@ Newest on top. Brief: `talk/12_NIGHTS.md`.
 - I touched `tools/render.mjs` (two words: the mood of a ride picture, and the moon not fogged).
 - **Never seen on a device:** frame rate on a phone, how hard it is, how loud, how the moon looks through Roblox's haze.
 - **For the people chat, small:** a sheep's bleat would be good (I pitch up the troll).
-Next: the wood.
 
 ## 30 Dec: what is wrong, and what each night will be
 **Why they are hated:** all seven are the same evening. You arrive, stand still, point at a thing, press the button, carry a lump back. Nothing chases you, nothing moves you, nothing goes wrong in a funny way, and it is the same every time. The places and creatures are worth keeping. The jobs are not.
