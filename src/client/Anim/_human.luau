@@ -680,7 +680,7 @@ function H.new(persona)
 			if not Folk.LEAD[act] then c.at = max(0, at - 0.14) * m.rate end
 		end
 		if Folk.life[act] and at > (if m.real and not Folk.LEAD[act] then Folk.life[act] / m.rate + 0.1 else Folk.life[act]) and not (act == "point" and s.aim and at < 4) then act = "idle" end
-		if m.real and act == "idle" and m.voice then act = "talk" end
+		if m.real and act == "idle" and (m.voice or m.saying) then act = "talk" end
 		local set0 = if m.real then REAL else A
 		local fn = (Pm.anims and Pm.anims[act]) or set0[act] or A[act]
 		if act == "walk" or act == "run" or not fn then fn = (Pm.anims and Pm.anims.idle) or set0.idle end
@@ -689,6 +689,7 @@ function H.new(persona)
 			c.at = clock - m.talkT
 		else m.talkT = nil end
 		m.wandK = nil -- only the swish holds a wand by its own rule (day_swish)
+		c.act = act
 		fn(T, c)
 		if m.real then Folk.speak(T, c) end
 		if Pm.tweak then Pm.tweak(T, c, anim) end -- one person's own habits, before the springs
@@ -760,7 +761,12 @@ function H.new(persona)
 			gy, gp = atan2(-d.X, -d.Z), atan2(d.Y, sqrt(d.X * d.X + d.Z * d.Z))
 			if abs(gy) > 2.3 then gy = 0 end
 			gy, gp = clamp(gy, -1.45, 1.45), clamp(gp, -0.8, 0.8)
-			if clock > (m.awayAt or 0) and not Pm.stare then -- nobody stares without a break
+			if m.aside and m.real then
+				gy += 0.34 * m.aside * m.side
+				gp += if m.tone == "shy" or m.tone == "sad" then -0.22 else 0.07
+			elseif m.saying then
+				m.awayAt = max(m.awayAt or 0, clock + 0.8)
+			elseif clock > (m.awayAt or 0) and not Pm.stare then -- nobody stares without a break
 				if clock > (m.awayAt or 0) + 0.5 + 0.5 * hash(floor(clock)) then m.awayAt = clock + 3 + 5 * hash(clock + 2) end
 				gy += 0.28 * m.side
 				gp -= 0.12

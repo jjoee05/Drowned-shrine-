@@ -48,7 +48,7 @@ local function run(who, act, o)
 			-- where it is
 			local K = rig.mem.k
 			local high = (h.Y - sh.Y) / K > -0.98
-			local may = t < life + 0.55 or talking or (o.voice and t < o.voice + 0.9) or (rig.mem.fidget ~= nil) or rig.mem.lastFidget and t - rig.mem.lastFidget < 0.6
+			local may = t < life + 0.55 or talking or (o.voice and t < o.voice + 1.0) or (rig.mem.fidget ~= nil) or rig.mem.lastFidget and t - rig.mem.lastFidget < 0.6
 			if rig.mem.fidget then rig.mem.lastFidget = t end
 			if high and not may then
 				up[k] += dt

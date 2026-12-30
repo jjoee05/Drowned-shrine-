@@ -81,6 +81,15 @@ if string.find(process.args[1] or "", "%.json$") then
 			local at = P.t - t0
 			P.rig.mem.voice = if q.voice and at < q.voice then math.abs(math.sin(at * 13)) * 0.8 else nil
 			P.rig.mem.tone = q.tone
+			if q.text then -- the line as it is really said in the game
+				local FV, W = Pose.load("src/client/FolkVoice.luau"), Pose.load("src/shared/FolkWords.luau")
+				q.plan = q.plan or FV.plan(W, q.text, FV.person(Way[q.who], 1, q.who), FV.manner(q.text, q.mood), 6)
+				local on, mem = at < q.plan.len, P.rig.mem
+				mem.voice, mem.asking = nil, nil
+				if on then mem.voice, mem.asking = FV.at(q.plan, at) end
+				if mem.asking == 0 then mem.asking = nil end
+				mem.tone, mem.line, mem.lineT = q.plan.manner, on and FV.score(q.plan) or nil, at
+			end
 			if P.s.speed > 0 then P.s.lookAt = P.s.root * V3(0.4, 5, -7) end
 			if q.stop then -- walks, slows down like server/Customers and stands: stop = when he has arrived
 				local left = q.stop - at

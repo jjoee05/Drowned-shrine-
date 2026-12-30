@@ -6,6 +6,7 @@
 local Swish = require("./day_swish")
 local F = {}
 local sin, max, abs, exp, floor = math.sin, math.max, math.abs, math.exp, math.floor
+local min, pi = math.min, math.pi
 -- not in the list: goes on for as long as somebody wants it (work, sit, down, doze, fiddle, hold: those have a reason all the time)
 F.life = {
 	wave = 1.5, point = 1.85, lift = 2.75, take = 3.1, flick = 1.5, swish = 14, offer = 7, warm = 4.4, breathe = 2.9, think = 3.6, laugh = 2.3, angry = 2.6, nervous = 5.5, shade = 2, peer = 7,
@@ -144,11 +145,11 @@ function F.build(H)
 	}
 	-- ── talking: the hands belong to the voice (rig.mem.voice). No voice, no hands ─────────────────────────
 	local TALK = {
-		function(T, s, k, b) to(T, s, k, 0.06, -0.92 + 0.06 * b, -0.80 - 0.04 * b, 0.3, -1, 0.5) wrist(T, s, 0.1 * b, 0.95 * k, 0.14) end, -- an open hand: "you see"
-		function(T, s, k, b) to(T, s, k, -0.12, -0.84 + 0.09 * b, -0.82, 0.35, -1, 0.4) wrist(T, s, 0.12 * b, 0.25 * k, lerp(0.4, 0.75, k)) end, -- beating time: exactly
-		function(T, s, k, b) to(T, s, k, -0.44, -0.52, -0.66 - 0.02 * b, 0.6, -1, 0.3) wrist(T, s, 0.1, 0.05 * k, 0.22) end, -- a hand on the chest: "me"
-		function(T, s, k, b) for _, h in { "R", "L" } do to(T, h, k, 0.0, -0.90 + 0.05 * b, -0.82, 0.35, -1, 0.5) wrist(T, h, 0.08 * b, 0.5 * k, 0.18) end end, -- both: a size or a weight
-		function(T, s, k, b) to(T, s, k, 0.26, -1.0 + 0.05 * b, -0.62, 0.45, -1, 0.6) wrist(T, s, 0, 0.6 * k, 0.3, 0.12 * b) end, -- "over there"
+		function(T, s, k, b) to(T, s, k, 0.06, -0.90 + 0.17 * b, -0.80 - 0.07 * b, 0.3, -1, 0.5) wrist(T, s, 0.1 * b, 0.95 * k, 0.14) end, -- an open hand: "you see"
+		function(T, s, k, b) to(T, s, k, -0.12, -0.82 + 0.20 * b, -0.82 - 0.05 * b, 0.35, -1, 0.4) wrist(T, s, 0.12 * b, 0.25 * k, lerp(0.4, 0.75, k)) end, -- beating time: exactly
+		function(T, s, k, b) to(T, s, k, -0.44, -0.52, -0.66 - 0.05 * b, 0.6, -1, 0.3) wrist(T, s, 0.1, 0.05 * k, 0.22) end, -- a hand on the chest: "me"
+		function(T, s, k, b) for _, h in { "R", "L" } do to(T, h, k, 0.0, -0.88 + 0.15 * b, -0.82, 0.35, -1, 0.5) wrist(T, h, 0.08 * b, 0.5 * k, 0.18) end end, -- both: a size or a weight
+		function(T, s, k, b) to(T, s, k, 0.26, -0.98 + 0.13 * b, -0.62, 0.45, -1, 0.6) wrist(T, s, 0, 0.6 * k, 0.3, 0.12 * b) end, -- "over there"
 		function(T, s, k, b) -- a shrug
 			for _, h in { "R", "L" } do to(T, h, k, 0.18, -1.04, -0.62, 0.35, -1, 0.7) wrist(T, h, 0.05, 1.2 * k, 0.12) end
 			T.shR, T.shL = T.shR + 0.08 * k, T.shL + 0.08 * k
@@ -159,23 +160,67 @@ function F.build(H)
 		happy = { { 1, 4, 5, 1 }, 1.05, 0.2 }, cross = { { 2, 2, 5 }, 1, 0.3 }, shy = { { 3 }, 0.8, 0.8 }, sad = { { 6, 3 }, 0.7, 0.8 }, asking = { { 1, 6, 1 }, 0.95, 0.35 }, sly = { { 2, 1 }, 0.8, 0.6 }, afraid = { { 3, 6 }, 0.9, 0.5 },
 	}
 	local ANY = { { 1, 2, 3, 4, 5, 6, 1 }, 0.95, 0.4 }
+	local SOME = {} -- a voice with no words known (a test, an old line): phrases of about a second and a half
+	for i = 0, 5 do SOME[i + 1] = { from = i * 1.7, to = i * 1.7 + 1.45, hit = i * 1.7 + 1.05, stop = ".", beats = { i * 1.7 + 0.3, i * 1.7 + 0.65, i * 1.7 + 1.05 } } end
+	local function lineOf(m, clock) -- the phrases and where he is in them; stays for a moment when the voice has gone, so a hand can come down in its own time
+		local q = m.saying
+		if m.voice then
+			if not q or q.over or (m.line and q.line ~= m.line) then
+				q = { line = m.line or SOME, t0 = clock, n = (m.lines or 0) + 1, own = m.line == nil }
+				m.lines, m.saying = q.n, q
+			end
+			q.t = if q.own then clock - q.t0 else m.lineT
+			q.last = clock
+		elseif q then
+			if not q.over then q.over, q.cut = true, q.t end -- skipped or done: what was still to be said is not said by the hands either
+			q.t += clock - q.last
+			q.last = clock
+			if q.t > q.line[#q.line].to + 1.6 then m.saying = nil end
+		end
+		return m.saying
+	end
+	-- A hand goes up before the word, strikes ON the word that is said hardest, stays while the phrase lasts, and comes down when nothing more is coming. Two phrases with a gesture each: it goes from one straight to the next.
+	local AHEAD = 0.46 -- the arm is this much later than its order
 	function A.talk(T, c)
 		A.idle(T, c)
-		local m, t, e = c.m, c.at, c.P.energy
-		local v = m.voice
-		if not v then return end
+		local m, e = c.m, c.P.energy
+		local q = m.saying
+		if not q then return end
 		local pick = PICK[m.tone or ""] or ANY
-		local ph = t * 0.34 + c.seed * 0.37
-		local i, f = floor(ph), ph % 1
-		local k = if hash(i + 11) < pick[3] then 0 else pulse(f, 0.05, 0.25, 0.68, 0.92) * pick[2] * (0.75 + 0.25 * hash(i + 3))
-		k *= m.said or 0 -- comes in with the voice, goes with it
-		local s = if hash(i) > 0.7 then "L" else "R"
+		local id = q.n * 7.3 + c.seed * 1.37
+		local s = if hash(id) > 0.72 then "L" else "R" -- one hand does the talking for the whole line
 		if c.rightBusy or c.carrying then s = "L" end
-		local n = pick[1][1 + floor(hash(i + 0.5) * #pick[1] * 0.999)]
-		if (n == 4 or n == 6) and (c.rightBusy or c.leftBusy or c.carrying) then n = 1 end
-		if k > 0.01 and not (s == "L" and c.leftBusy) then TALK[n](T, s, k, math.clamp((m.loud or 0) * 1.5 - 0.4, -0.3, 1)) end
-		T.crx -= 0.03 * k * e
-		T.cry += (if s == "L" then -0.05 else 0.05) * k * e
+		if s == "L" and c.leftBusy then return end
+		local t, sum = q.t + AHEAD, 0
+		for i, ph in q.line do
+			local h = hash(id + i * 3.1)
+			local long = ph.to - ph.from
+			if h >= pick[3] and not (q.cut and ph.hit > q.cut + 0.05) and long > 0.5 and t > ph.hit - 0.75 and t < ph.to + 1.6 then
+				local nx = q.line[i + 1]
+				local rise = min(0.55, 0.32 + 0.15 * long)
+				local k = ss(ph.hit - rise - 0.06, ph.hit - 0.06, t)
+				local stay = ph.to + 0.12 + 0.35 * hash(id + i)
+				if q.cut then stay = min(stay, q.cut + 0.10 + AHEAD * 0.5) end
+				k *= 1 - ss(stay, stay + 0.62, t)
+				local n = pick[1][1 + floor(hash(id + i * 5.7) * #pick[1] * 0.999)]
+				if (n == 4 or n == 6) and (c.rightBusy or c.leftBusy or c.carrying) then n = 1 end
+				if ph.stop == "?" and n ~= 6 and h > 0.6 then n = 1 end
+				-- the stroke: a little higher just before, down hard on the word, then still
+				local x = t - ph.hit
+				local b = 1.0 * ss(-0.30, -0.08, x) * (1 - ss(-0.06, 0.05, x)) - 0.9 * ss(-0.06, 0.05, x) * (1 - ss(0.12, 0.5, x))
+				for _, bt in ph.beats do
+					local y = t - bt
+					if bt ~= ph.hit and y > -0.12 and y < 0.3 then b -= 0.35 * sin(pi * (y + 0.12) / 0.42) end
+				end
+				local size = pick[2] * (0.72 + 0.42 * hash(id + i * 2.3))
+				if k > 0.005 then TALK[n](T, s, k * size, b * k) end
+				if nx and nx.hit - t < 0.6 then k *= 0.9 end
+				sum = max(sum, k * size)
+			end
+		end
+		T.crx -= 0.035 * sum * e
+		T.cry += (if s == "L" then -0.07 else 0.07) * sum * e
+		T.hz -= 0.02 * sum
 	end
 	-- what the voice does to the face and the head, whatever the body is busy with (called for every movement)
 	function F.speak(T, c)
@@ -183,12 +228,49 @@ function F.build(H)
 		local v = m.voice
 		m.said = lerp(m.said or 0, if v then 1 else 0, 1 - exp(-c.dt * (if v then 7 else 5)))
 		m.loud = lerp(m.loud or 0, v or 0, 1 - exp(-c.dt * 9))
+		local q = lineOf(m, t)
+		m.aside = nil
 		if m.said < 0.02 then return end
 		local w, l, tone = m.said, m.loud, m.tone
 		if v then T.jaw = max(T.jaw, 0.04 + 0.92 * v) end
-		T.nrx += (0.04 * noise(t * 1.7, c.seed) - 0.05 * l) * w
-		T.nry += 0.07 * noise(t * 0.8, c.seed + 1) * w
-		T.nrz += 0.06 * noise(t * 0.6, c.seed + 2) * w
+		-- the head keeps time with the words: a dip on the one that matters, small ones on the rest, and it hangs a little to one side for a phrase, then to the other
+		T.nrx += 0.025 * noise(t * 1.1, c.seed) * w
+		T.nry += 0.04 * noise(t * 0.5, c.seed + 1) * w
+		if q then
+			local at = q.t + 0.21
+			local id = q.n * 3.7 + c.seed
+			for i, ph in q.line do
+				if at > ph.from - 0.4 and at < ph.to + 0.9 and not (q.cut and ph.hit > q.cut) then
+					local x = at - ph.hit
+					local big = (if c.act == "talk" then 1 elseif c.act == "breathe" then 0 else 0.3) * (0.6 + 0.7 * hash(id + i)) * (if ph.stop == "?" then 0.55 elseif ph.stop == "!" then 1.35 else 1)
+					T.nrx += big * (0.05 * ss(-0.34, -0.10, x) * (1 - ss(-0.08, 0.06, x)) - 0.13 * ss(-0.08, 0.08, x) * (1 - ss(0.12, 0.55, x)))
+					local br = ss(-0.25, -0.05, x) * (1 - ss(0.15, 0.6, x)) * big
+					T.brR += 0.5 * br
+					T.brL += 0.45 * br
+					for _, bt in ph.beats do
+						local y = at - bt
+						if bt ~= ph.hit and y > -0.1 and y < 0.26 and c.act ~= "breathe" then T.nrx -= 0.04 * sin(pi * (y + 0.1) / 0.36) end
+					end
+					local on = ss(ph.from - 0.3, ph.from + 0.15, at) * (1 - ss(ph.to, ph.to + 0.6, at))
+					if c.act == "breathe" then on = 0 end -- warm hands at his mouth: the head keeps still
+					T.nrz += 0.10 * (hash(id + i * 2.9) - 0.5) * 2 * on
+					T.nry += 0.10 * (hash(id + i * 4.3) - 0.5) * 2 * on
+					if ph.stop == "." and i == #q.line and c.act == "talk" then T.nrx -= 0.05 * ss(ph.hit, ph.to, at) * (1 - ss(ph.to + 0.2, ph.to + 0.8, at)) end -- done: the chin settles
+				end
+			end
+			-- he looks for his words, then looks at you with them: away as a longer line begins, back before its first hard word, and at you as it ends
+			local a = q.line[1]
+			local all = q.line[#q.line].to
+			if all > 1.6 and hash(id + 31) < 0.7 and q.t < min(a.hit - 0.12, 0.9) then m.aside = 1
+			elseif #q.line > 2 and hash(id + 37) < 0.5 then
+				local mid = q.line[#q.line - 1]
+				if q.t > mid.from - 0.25 and q.t < mid.from + 0.45 then m.aside = -1 end
+			end
+			if c.act ~= "talk" then m.aside = nil end -- a gesture has its own eyes
+			if m.aside and (tone == "shy" or tone == "sad") then m.aside *= 1.5 end
+			-- people blink between phrases
+			for _, ph in q.line do if v and q.t >= ph.to and q.t - c.dt < ph.to and m.blink > 0.6 then m.blink = 0 end end
+		end
 		T.brR += (0.40 * l + 0.2 * noise(t * 0.9, c.seed + 3)) * w
 		T.brL += (0.40 * l + 0.15 * noise(t * 1.1, c.seed + 4)) * w
 		if tone == "happy" then
@@ -197,11 +279,12 @@ function F.build(H)
 			T.hy += 0.012 * l
 		elseif tone == "cross" then
 			mood(T, "angry", 0.75 * w)
-			T.nrx -= 0.10 * l * w
-			T.hz -= 0.03 * w
+			T.nrx += 0.13 * w -- he says it to your face: chin up and forward
+			T.crx -= 0.05 * w
+			T.hz -= 0.05 * w
 		elseif tone == "shy" then
 			mood(T, "nervous", 0.4 * w)
-			T.nrx -= 0.12 * w
+			T.nrx -= 0.07 * w
 			T.shR += 0.05 * w
 			T.shL += 0.05 * w
 		elseif tone == "sad" then mood(T, "sad", 0.7 * w)
