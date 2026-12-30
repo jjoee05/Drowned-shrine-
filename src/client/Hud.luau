@@ -21,6 +21,8 @@ local Settings = require("./Settings")
 local Viewmodel = require("./Viewmodel")
 local Haptics = require("./Feel/Haptics")
 local Kit = require("./Feel/HudKit")
+local DayGoal = require(Shared.DayGoal)
+local DayGuide = require("./DayGuide")
 local Maths = require("./Feel/Maths")
 local Me = require("./Feel/Me")
 local Theme = require("./UI/Theme")
@@ -101,6 +103,7 @@ local function writeGoal(str, title)
 		rule.Position = UDim2.fromOffset(86, h - 13)
 		rule.Visible = false
 		lab.MaxVisibleGraphemes = 0
+		goal.rolling, goal.open = false, false -- in between somebody may have rolled it out to the old width: the rod then stood in the air beside its paper (day chat, 30 Dec)
 		rollTo(true)
 		goal.readT = 0
 		task.delay(0.35, function()
@@ -116,6 +119,7 @@ local function writeGoal(str, title)
 		Theme.pop(goal.seal, 1.25, 0.45)
 	end
 	if goal.open then
+		goal.rolling = true
 		rollTo(false)
 		task.delay(0.42, lay)
 	else
@@ -133,6 +137,7 @@ local function stepGoal(dt)
 		return
 	end
 	goal.seal.Visible = true
+	if goal.rolling then return end
 	goal.readT += dt
 	-- it rolls up once read; standing about for a while (or the first day) brings it back
 	goal.still = if Camera.body.speed < 0.5 and Controls.context == "play" then goal.still + dt else 0
@@ -148,7 +153,7 @@ local function stepGoal(dt)
 end
 
 -- ── top right: the sky, the purse, the candle ───────────────────────────────────────────────────────────────
-local sky, purse, candle, count
+local sky, purse, candle, count, save
 local dialT, dialNight, dialTop, dialLow = 0.2, 0, C.dusk, C.lantern
 local SKY = {
 	Dawn = { 0.12, 0, "#7d8fc9", "#ffc48a" }, Day = { 0.5, 0, "#5f8fc4", "#e8d9b4" }, Closing = { 0.9, 0, "#4d4a86", "#f08a4a" }, Night = { 0.5, 1, "#0f1830", "#33487a" }, Finale = { 0.5, 1, "#1b0f2e", "#7a4b9c" }, Ending = { 0.1, 0, "#7d8fc9", "#ffd9a0" },
@@ -165,6 +170,10 @@ local function topRight()
 	candle = { frame = box(canvas, 0, 0, 170, 170, { name = "Timer" }), out = 0 }
 	candle.set, candle.stick, candle.flame = Draw.candle(candle.frame, 112, 158, 108)
 	candle.label = text(candle.frame, "", -46, 92, 118, 50, { font = F.bold, size = 40, color = C.paperLight, align = "r", v = "m", stroke = 3, strokeColor = C.shadow, strokeTrans = 0.25, wrap = false })
+	-- what we are saving for: a name, and a thin bar of brass that fills. The next good thing is never far off (owner of this strip: day)
+	save = { frame = box(canvas, 0, 0, 260, 64, { name = "Saving" }), out = 0, v = -1 }
+	save.label = text(save.frame, "", -60, 0, 320, 36, { font = F.head, size = 27, color = C.paperLight, align = "r", v = "m", stroke = 2.5, strokeColor = C.shadow, strokeTrans = 0.3, scaled = true, min = 20, wrap = false })
+	save.set, save.bar = Theme.meter(save.frame, 20, 38, 240, 20, { color = C.brassLight })
 	count = { frame = box(canvas, UDim.new(0.5, 0), 0, 460, 110, { anchor = { 0.5, 0 }, name = "Countdown" }), out = 0 }
 	Theme.ribbon(count.frame, 60, 18, 340, 62, { text = "", color = C.velvet, tails = true })
 	count.label = count.frame:FindFirstChildWhichIsA("TextLabel", true)
@@ -222,6 +231,23 @@ local function stepTopRight(dt)
 	local want = if has("Night") or has("Finale") then (if purse.showT > 0 then 1 else 0) else 1
 	purse.out += (want - purse.out) * Maths.damp(8, dt)
 	purse.frame.Position = UDim2.new(1, right - 260 + (1 - purse.out) * 340, 0, up + 166)
+	-- saving
+	local g = if d.phase == "Dawn" or d.phase == "Day" or d.phase == "Closing" then DayGoal.next(d) else nil
+	if g then
+		local full = g.found and coins >= g.cost
+		local v = if g.found then Maths.clamp01(purse.shown / g.cost) else 0
+		local str = if not g.found then g.name elseif full then `{g.name}: buy it!` else `{g.name}  {Maths.thousands(math.min(coins, g.cost))} / {g.cost}`
+		if save.label.Text ~= str then save.label.Text = str end
+		if math.abs(v - save.v) > 0.004 then save.set(v, save.v < 0) save.v = v end
+		if full ~= save.full then
+			save.full = full
+			save.label.TextColor3 = if full then C.lantern else C.paperLight
+			if full then Theme.pop(save.frame, 1.15, 0.4) Me.sound("ui_ready", nil, { vol = 0.4, group = "UI" }) end
+		end
+	end
+	save.out += ((if g then 1 else 0) - save.out) * Maths.damp(6, dt)
+	save.frame.Position = UDim2.new(1, right - 260 + (1 - save.out) * 340, 0, up + 250)
+	save.frame.Visible = save.out > 0.02
 	-- candle
 	local left = d.timer and d.timer - now
 	if left and left > 0 then
@@ -385,7 +411,7 @@ end
 -- ── notes sealed with wax ───────────────────────────────────────────────────────────────────────────────────
 local notes, waiting = {}, {}
 local function notePlace(i) -- below the purse, or beside the sky on a small screen where thumbs own the right edge
-	local y = if small then margin.y + 4 else margin.y + 268
+	local y = if small then margin.y + 4 else margin.y + 334
 	for j = 1, i - 1 do y += notes[j].h + 20 end
 	return UDim2.new(1, (if small then -margin.x - 380 else -margin.x) - 470, 0, y)
 end
@@ -798,5 +824,8 @@ function Hud.init()
 	Players.PlayerRemoving:Connect(function() task.defer(lockets) end)
 	promptEvents()
 end
-function Hud.start() RunService:BindToRenderStep("GameHud", Enum.RenderPriority.Camera.Value + 8, step) end
+function Hud.start()
+	RunService:BindToRenderStep("GameHud", Enum.RenderPriority.Camera.Value + 8, step)
+	DayGuide.start(canvas, function() return visible, canvas.AbsoluteSize / scaler.Scale, scaler.Scale end)
+end
 return Hud

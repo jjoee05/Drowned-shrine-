@@ -10,6 +10,7 @@ local Net = require(Shared.Net)
 local Actor = require(Shared.Actor)
 local Items = require(Shared.Items)
 local Maps = require("./Maps")
+local DayGoal = require(game:GetService("ReplicatedStorage").Shared.DayGoal)
 local State = require("./State")
 local Players = require("./Players")
 local Dialogue = require(Shared.Story.Dialogue)
@@ -352,8 +353,10 @@ function Cast.toast(key: string, vars: any?, fallback: string?, tone: string?, i
 	end
 end
 function Cast.goal(key: string, vars: any?, fallback: string?)
+	if key == "night" and State.data.day <= 1 then key = "tut_night" end -- one job, no board to read
 	local s = Util.fill(Toasts.objective[key] or fallback or "", vars)
-	if s ~= State.data.objective then State.patch({ objective = s }) end
+	local at = DayGoal.spot[key]
+	if s ~= State.data.objective or at ~= State.data.guide then State.patch({ objective = s, guide = at or State.NIL }) end
 end
 function Cast.bark(key: string, vars: any?, fallback: string?): string
 	local s = Dialogue.bark(Cast.rng, key, vars)

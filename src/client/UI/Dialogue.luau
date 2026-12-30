@@ -42,6 +42,9 @@ local function sheet(d, modal)
 	local root = box(canvas, 0, 0, w, h, { name = "Dialogue", z = 80 })
 	root.AnchorPoint = Vector2.new(0.5, 1)
 	root.Position = UDim2.new(0.5, 0, 1, if modal then -44 else -150)
+	if not modal and UI.current == "Reveal" then -- a new wand is up and its label is at the bottom: words go above it
+		root.AnchorPoint, root.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, if Theme.device() == "touch" then 182 else 150)
+	end
 	local name, col = speaker(d.speaker)
 	local p = Theme.parchment(root, 0, 0, w, h, { tone = if d.speaker == "hollow" then "grey" elseif d.speaker == "hushed" then "grey" else "cream", seed = #name + 3, z = 2, mug = false })
 	local left = 44

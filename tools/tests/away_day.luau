@@ -1,0 +1,54 @@
+--!nocheck
+-- lune run tools/tests/away_day : the first day, watched from the player's chair. Fails when somebody makes it slow, wordy or stuck again. Owner: day.
+local Mock, Bots = require("./mock"), require("./core_bots")
+local Goal, Items = require("../../src/shared/DayGoal"), require("../../src/shared/Items")
+local bad = 0
+local function check(ok, msg) if not ok then bad += 1 print("  FAIL " .. msg) end end
+-- what we save for
+local function nxt(d) local g = Goal.next(d) return g and g.id .. (if g.found then "" else "?") .. (if g.afford then "!" else "") end
+check(nxt({ stage = 1, coins = 3, upgrades = {}, flags = {} }) == "cart2", "first the market cart")
+check(nxt({ stage = 1, coins = 28, upgrades = { cart2 = true }, flags = {} }) == "cart3!", "then the wagon")
+check(nxt({ stage = 1, coins = 0, upgrades = { cart2 = true, cart3 = true }, flags = {} }) == "stage", "then the town")
+check(nxt({ stage = 6, coins = 1e6, upgrades = {}, flags = {} }) == nil, "then nothing")
+for _, st in { 2, 3, 4, 5 } do local g = Goal.next({ stage = st, coins = 1e6, upgrades = {}, flags = {} }) check(g and (g.found or #g.hint > 5), "a next goal at stage " .. st) end
+local function day(n, seed, o)
+	o = o or {}
+	local w = Mock.new({ seed = seed, modules = Bots.missions(nil, 0.85), quiet = true })
+	w.boot()
+	local team, t0, words, night, first, cart, words1, firstCoin, pages, goals = Bots.team(), nil, 0, nil, nil, nil, 0, nil, 0, {}
+	for i = 1, n do Bots.add(w, team, ({ "Ada", "Barnaby", "Cressida", "Dudley" })[i], { skill = 0.7, afk = o.afk }) end
+	local D = w.require("src/server/State.luau").data
+	if o.afk then w.task.spawn(function() w.task.wait(3) w.send(team.bots[1].player, "ClientReady") w.task.wait(1) w.send(team.bots[1].player, "Begin", { newGame = true }) end) end
+	w.also(team.bots[1].player, function(ev, a, x)
+		if ev == "Cutscene" then t0 = t0 or w.now() if a == "ShopUpgrade" then cart = cart or w.now() - t0 end end
+		if not t0 or night then return end
+		if ev == "Dialogue" and a then
+			local k = select(2, string.gsub(a.text or "", "%S+", ""))
+			words += k
+			if D.phase == "Dawn" and not first then words1 += k end
+		elseif ev == "Certificate" or ev == "Open" then pages += 1
+		elseif ev == "State" then
+			if a.phase == "Day" then first = first or w.now() - t0 end
+			if a.phase == "Night" then night = w.now() - t0 end
+			if a.coins and a.coins > 0 then firstCoin = firstCoin or w.now() - t0 end
+			if a.objective and a.objective ~= "\0nil" then goals[a.objective] = true check(#a.objective <= 46, "a goal too long to read at a glance: " .. a.objective) check(not string.find(a.objective, "[{}]"), "a hole in a goal: " .. a.objective) end
+		end
+	end)
+	while not night and w.now() < 1800 do w.run(0.5) end
+	local tag = `{n} player(s){if o.afk then ", nobody touches anything" else ""}`
+	check(night ~= nil, tag .. ": the first night never came (" .. D.phase .. ")")
+	if not night then return end
+	print(string.format("  %-40s first customer %3.0f s, first coin %3.0f s, new cart %s, night %3.0f s, %d words, %d pages, %d coins", tag, first or -1, firstCoin or -1, if cart then string.format("%3.0f s", cart) else "none", night, words, pages, D.coins))
+	if o.afk then return end
+	check(words1 <= 22, tag .. ": " .. words1 .. " words before the first wand")
+	check(words <= (if n > 2 then 380 else 260), tag .. ": " .. words .. " words on the first day")
+	check(pages == 0, tag .. ": something to read on the first day")
+	check(first < 60 and night < 300, tag .. ": the first day drags")
+	check(cart and D.upgrades.cart2, tag .. ": no new cart on the first evening")
+	check(#w.problems == 0, tag .. ": " .. tostring(w.problems[1]))
+end
+for seed = 1, 3 do day(1, seed) end
+day(2, 1) day(3, 2) day(4, 3)
+day(1, 1, { afk = true })
+print(if bad == 0 then "away_day: all good" else "away_day: " .. bad .. " FAILED")
+if bad > 0 then require("@lune/process").exit(1) end
