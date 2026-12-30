@@ -130,7 +130,8 @@ local HELD = {
 Poses.held = HELD
 function Poses.heldFor(name)
 	if not name then return { kind = "none", grip = { 0, 0, 0, 0, 0, 0 } } end
-	if string.sub(name, 1, 5) == "wand_" and #name == 6 then return HELD.wand end
+	if string.match(name, "^wand_%a$") or string.match(name, "^wand_%a_fine$") then -- the fine one too: consoles had it lying on an open palm until 30 Dec
+		 return HELD.wand end
 	return HELD[name] or { kind = "item", grip = { 0, 0, 0, 0, 0, 0 }, flat = true }
 end
 return Poses

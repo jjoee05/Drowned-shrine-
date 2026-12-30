@@ -7,7 +7,7 @@ local function check(ok, msg) if not ok then fails += 1 print("FAIL " .. msg) en
 local map = require("../../world/Workroom")(require("../../world/lib/Kit"))
 local bin = R.Instance.new("Folder")
 local text = {} -- read before anything runs: reading a file lets go of the thread, and the panel must open in one breath
-for _, n in { "Rig", "gen/Models", "PeopleRigs", "CraftWalk", "CraftPlay", "CraftTasks", "CraftCarve", "Luck", "WandOutline", "HandPose", "WandHandling", "Items", "ForgeMark", "ForgeShow", "ForgeGrip", "ForgeHeat", "RevealShow", "RevealRoll", "WandPower", "WandMath" } do text[n] = fs.readFile("src/shared/" .. n .. ".luau") end
+for _, n in { "Rig", "gen/Models", "PeopleRigs", "CraftWalk", "CraftPlay", "CraftTasks", "CraftCarve", "Luck", "WandOutline", "HandPose", "HandBones", "WandHandling", "Items", "ForgeMark", "ForgeShow", "ForgeGrip", "ForgeHeat", "RevealShow", "RevealRoll", "WandPower", "WandMath" } do text[n] = fs.readFile("src/shared/" .. n .. ".luau") end
 local function run(o)
 	local W = Stub.new({ w = o.w or 1920, h = o.h or 1080, device = o.device or "gamepad" })
 	local moved, step, soft, cam, locked = 0, nil, {}, nil, 0
@@ -20,7 +20,7 @@ local function run(o)
 	local function lookUp(_, n) return { __name = n } end
 	local Shared = setmetatable({}, { __index = function(_, n) return { __name = n } end })
 	local conns = {}
-	local RunS = { RenderStepped = { Connect = function(_, f) conns[f] = true return { Disconnect = function() conns[f] = nil end } end } }
+	local RunS = { RenderStepped = { Connect = function(_, f) conns[f] = true return { Disconnect = function() conns[f] = nil end } end }, BindToRenderStep = function(_, _, _, f) conns.step = f conns[f] = true end, UnbindFromRenderStep = function() if conns.step then conns[conns.step] = nil conns.step = nil end end }
 	local ws = { FindFirstChild = function(_, n) return if n == "Workroom" and not o.none then map else nil end, BulkMoveTo = function(_, ps, cfs)
 		moved += #ps
 		for i, q in ps do
@@ -65,7 +65,7 @@ local function run(o)
 			if q.__name == "Audio" then return { play = function(n) W.heard = W.heard or {} W.heard[n] = true end } end
 			return shared(q.__name)
 		end }
-	for _, n in { "Rig", "CraftWalk", "Items", "ForgeMark" } do shared(n) end
+	for _, n in { "Rig", "HandBones", "CraftWalk", "Items", "ForgeMark" } do shared(n) end
 	local lib = luau.load(fs.readFile("src/client/CraftStage.luau"), { debugName = "CraftStage", environment = env })()
 	lib.init()
 	W.mods["src/client/CraftStage"] = lib
@@ -80,7 +80,7 @@ local function run(o)
 	W.fire("CraftReveal", { wand = o.wand, by = "Jo", exploded = false, coop = false, roll = o.roll })
 	while t < 24 and not (rested and t > rested + 0.6) do
 		W.step(1 / 60)
-		for f in table.clone(conns) do f(1 / 60) end
+		for f in table.clone(conns) do if type(f) == "function" then f(1 / 60) end end
 		t += 1 / 60
 		local P = W.panel()
 		if o.skip and P and (math.abs(t - 1.2) < 0.009 or math.abs(t - 1.8) < 0.009) then P.back() end

@@ -1,5 +1,6 @@
 --!nonstrict
--- The look of every panel: a wandmaker's desk. Parchment, stained wood, brass, wax, ribbon, ink. Owner: panels.
+-- The look of every panel. Since 30 Dec (Jamie: "way better, more like an AAA game"): INK AND GILT. Smoked glass, one thin line of gold, quiet serif letters. Paper only where the thing IS paper
+-- (certificate, newspaper, journal, the map, a letter). slate = drop-in for parchment on the new glass: whatever ink is written on it turns light by itself (see `lit`). Owner: hands and interface chat.
 -- The Hud may use it too: `local Theme = require("./UI/Theme")`.
 --
 -- UNITS. Everything is laid out in DESIGN PIXELS of a 1920x1080 sofa screen. `Theme.canvas(screenGui)` returns a Frame that covers the
@@ -36,6 +37,7 @@ Theme.C = {
 	walnut = hex("#6b4527"), oak = hex("#a0743f"), dark = hex("#3a2415"), redwood = hex("#5d2a1c"), honey = hex("#dcb884"),
 	brass = hex("#d9a648"), brassLight = hex("#ffe6a2"), brassDark = hex("#7a531a"), lantern = hex("#ffc48a"), wax = hex("#8c1721"), waxCandle = hex("#f3e1b8"),
 	velvet = hex("#7c1526"), bottle = hex("#3d6f5a"), night = hex("#27395c"), dusk = hex("#8fa8ff"), ash = hex("#9aa3ad"), sick = hex("#7a4b9c"),
+	glass = hex("#15110f"), glassLow = hex("#0a0807"), gilt = hex("#cfa968"), cream = hex("#f3e8d2"), mist = hex("#b9aa92"), ember = hex("#ff9a4d"),
 	good = hex("#2f7a4b"), bad = hex("#a32a20"), shadow = hex("#120a05"), white = hex("#fffaf0"),
 }
 local C = Theme.C
@@ -43,9 +45,9 @@ Theme.ink = { hex("#1f4a9a"), hex("#a3202c"), hex("#1f7046"), hex("#b0620f") } -
 Theme.coatNames = { "blue", "crimson", "green", "amber" }
 local function fam(name, weight, style) return Font.new("rbxasset://fonts/families/" .. name .. ".json", weight or Enum.FontWeight.Regular, style or Enum.FontStyle.Normal) end
 Theme.F = {
-	title = fam("Fondamento"), head = fam("Fondamento"), body = fam("Merriweather"), bold = fam("Merriweather", Enum.FontWeight.Bold),
+	title = fam("Balthazar"), head = fam("Balthazar"), body = fam("Merriweather"), bold = fam("Merriweather", Enum.FontWeight.Bold),
 	italic = fam("Merriweather", nil, Enum.FontStyle.Italic), hand = fam("Kalam"), handBold = fam("Kalam", Enum.FontWeight.Bold), child = fam("IndieFlower"),
-	type = fam("SpecialElite"), news = fam("GrenzeGotisch", Enum.FontWeight.Bold), print = fam("AccanthisADFStd"), hollow = fam("Fondamento", nil, Enum.FontStyle.Italic),
+	type = fam("SpecialElite"), news = fam("GrenzeGotisch", Enum.FontWeight.Bold), print = fam("AccanthisADFStd"), hollow = fam("Merriweather", nil, Enum.FontStyle.Italic),
 }
 local F = Theme.F
 Theme.textScale = 1 -- "text size" from the settings: every `scaled` text may grow that much if its box has room
@@ -290,7 +292,7 @@ function Theme.pop(i, from, t)
 	tween(s, t or 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
 end
 -- styles: drop (sheet lands on the desk), rise, left, right, down (comes from above), unroll, pop
-local offsets = { drop = { 0, -260, -5 }, rise = { 0, 900, 3 }, left = { -1300, 40, -6 }, right = { 1300, 40, 6 }, down = { 0, -1000, 0 }, pop = { 0, 24, 0 }, unroll = { 0, -30, 0 } }
+local offsets = { drop = { 0, -120, 0 }, rise = { 0, 900, 0 }, left = { -1300, 0, 0 }, right = { 1300, 0, 0 }, down = { 0, -1000, 0 }, pop = { 0, 24, 0 }, unroll = { 0, -30, 0 } }
 function Theme.open(f, style, quiet)
 	local h = home[f]
 	if not h then
@@ -303,10 +305,10 @@ function Theme.open(f, style, quiet)
 	f.Position = h.pos + UDim2.fromOffset(o[1], o[2])
 	f.Rotation = h.rot + o[3]
 	local s = scaler(f, "OpenScale")
-	s.Scale = if style == "drop" or style == nil then 1.12 elseif style == "pop" or style == "unroll" then 0.82 else 1
-	tween(f, 0.42, { Position = h.pos }, if style == "drop" or style == nil then Enum.EasingStyle.Quint else Enum.EasingStyle.Back)
-	tween(f, 0.5, { Rotation = h.rot }, Enum.EasingStyle.Back)
-	tween(s, 0.4, { Scale = 1 }, Enum.EasingStyle.Back)
+	s.Scale = if style == "drop" or style == nil then 1.05 elseif style == "pop" or style == "unroll" then 0.93 else 1
+	tween(f, 0.42, { Position = h.pos }, Enum.EasingStyle.Quint)
+	tween(f, 0.42, { Rotation = h.rot }, Enum.EasingStyle.Quint)
+	tween(s, 0.42, { Scale = 1 }, Enum.EasingStyle.Quint)
 	if not quiet then Theme.sound("open") end
 end
 function Theme.close(f, style, done, quiet)
@@ -365,6 +367,28 @@ function Theme.typeOn(label, speed, onDone) -- reveals text letter by letter; re
 	return h
 end
 
+-- ── writing on glass ──
+-- Anything that says attribute Glass turns dark inks into light ones for all that is written inside it, so a panel made for paper can move to glass by one word
+local function onGlass(p)
+	for _ = 1, 14 do
+		if not p or not p:IsA("GuiObject") then return false end
+		local g = p:GetAttribute("Glass")
+		if g ~= nil then return g end
+		p = p.Parent
+	end
+	return false
+end
+Theme.onGlass = onGlass
+local function lit(c)
+	local l = c.R * 0.3 + c.G * 0.59 + c.B * 0.11
+	if l > 0.5 then return c end
+	local top, low = math.max(c.R, c.G, c.B), math.min(c.R, c.G, c.B)
+	if c == C.ink or l < 0.13 and top - low < 0.16 then return C.cream end
+	if c == C.inkSoft or c == C.inkFaint or c == C.paperEdge then return C.mist end
+	local k = 0.86 / math.max(top, 0.05) -- a coloured ink keeps its colour, as light
+	return Color3.new(math.min(1, c.R * k), math.min(1, c.G * k), math.min(1, c.B * k)):Lerp(C.cream, 0.42)
+end
+Theme.lit = lit
 -- ── builders ────────────────────────────────────────────────────────────────────────────────────────────────
 function Theme.box(parent, x, y, w, h, o)
 	o = o or {}
@@ -382,6 +406,17 @@ local AX = { l = Enum.TextXAlignment.Left, c = Enum.TextXAlignment.Center, r = E
 local AY = { t = Enum.TextYAlignment.Top, m = Enum.TextYAlignment.Center, b = Enum.TextYAlignment.Bottom }
 function Theme.text(parent, str, x, y, w, h, o)
 	o = o or {}
+	if onGlass(parent) then
+		o = table.clone(o)
+		o.color = lit(o.color or C.ink)
+		if o.font == F.hand or o.font == F.handBold then
+			o.font = if o.font == F.hand then F.body else F.bold
+			o.size = math.floor((o.size or Theme.S.body) * 0.84)
+		end
+	elseif (o.font == F.hand or o.font == F.handBold) and o.color and o.color.R * 0.3 + o.color.G * 0.59 + o.color.B * 0.11 > 0.6 then -- light writing in the open air was never a pen's
+		o = table.clone(o)
+		o.font, o.size = F.italic, math.floor((o.size or Theme.S.body) * 0.84)
+	end
 	local t = new("TextLabel", {
 		Text = str or "", FontFace = o.font or F.body, TextSize = o.size or Theme.S.body, TextColor3 = o.color or C.ink, TextXAlignment = AX[o.align or "l"], TextYAlignment = AY[o.v or "t"],
 		TextWrapped = o.wrap ~= false, RichText = o.rich == true, LineHeight = o.lh or 1, TextTransparency = o.trans or 0,
@@ -416,15 +451,14 @@ function Theme.dashes(parent, x1, y1, x2, y2, thick, color, o)
 	end
 end
 -- a printer's flourish: thin double rule with a lozenge
-function Theme.rule(parent, x, y, w, color, o)
+function Theme.rule(parent, x, y, w, color, o) -- a hair of gold that fades at both ends, a lozenge in the middle
 	o = o or {}
 	color = color or C.inkSoft
+	if onGlass(parent) then color = C.gilt end
 	local z = o.z
-	box(parent, x, y, w * 0.46, 2, { color = color, grad = { color, color }, gradRot = 0, gradTrans = { 1, 0 }, z = z })
-	box(parent, x + w * 0.54, y, w * 0.46, 2, { color = color, grad = { color, color }, gradRot = 0, gradTrans = { 0, 1 }, z = z })
-	box(parent, x + w * 0.5, y + 1, 11, 11, { color = color, rot = 45, anchor = { 0.5, 0.5 }, z = z })
-	box(parent, x + w * 0.5 - 18, y + 1, 5, 5, { color = color, rot = 45, anchor = { 0.5, 0.5 }, z = z })
-	box(parent, x + w * 0.5 + 18, y + 1, 5, 5, { color = color, rot = 45, anchor = { 0.5, 0.5 }, z = z })
+	box(parent, x, y, w * 0.5 - 14, 2, { color = color, grad = { color, color }, gradRot = 0, gradTrans = { 1, 0.1 }, z = z })
+	box(parent, x + w * 0.5 + 14, y, w * 0.5 - 14, 2, { color = color, grad = { color, color }, gradRot = 0, gradTrans = { 0.1, 1 }, z = z })
+	box(parent, x + w * 0.5, y + 1, 9, 9, { color = color, rot = 45, anchor = { 0.5, 0.5 }, z = z })
 end
 
 local tones = {
@@ -514,6 +548,34 @@ function Theme.parchment(parent, x, y, w, h, o)
 	return content, sheet
 end
 
+-- a pane of smoked glass. o = { z, anchor, name, corner, plain (no lozenges), clear 0..1, tint } → Frame (attribute Glass)
+function Theme.glass(parent, x, y, w, h, o)
+	o = o or {}
+	local f = new("Frame", { BackgroundTransparency = 1, Name = o.name or "Glass" })
+	place(f, x, y, w, h, { anchor = o.anchor, z = o.z, order = o.order })
+	f:SetAttribute("Glass", true)
+	local m, r = math.min(w, h), o.corner or 5
+	if o.shadow ~= false then Theme.shadow(f, 4, 4, w - 8, h - 8, math.clamp(m / 30, 4, 12), 0) end
+	local a, b = C.glass, C.glassLow
+	if o.tint then a, b = a:Lerp(o.tint, 0.34), b:Lerp(o.tint, 0.12) end
+	local body = box(f, 0, 0, w, h, { grad = { a, b }, gradRot = 90, trans = o.clear or 0.09, corner = r, z = 0, name = "Base" }) -- all of the pane is at 0: whatever is put on it needs no z of its own
+	Theme.stroke(body, 1.6, C.gilt, 0.5)
+	box(f, 2, 2, w - 4, math.min(h * 0.5, 90), { color = C.cream, grad = { C.cream }, gradTrans = { 0.93, 1 }, corner = r, z = 0 }) -- the light it catches along the top
+	if m > 84 then
+		local inner = box(f, 8, 8, w - 16, h - 16, { corner = math.max(1, r - 2), z = 0 })
+		Theme.stroke(inner, 1, C.gilt, 0.84)
+		if not o.plain then for i = 0, 3 do box(f, if i % 2 == 0 then 8 else w - 8, if i < 2 then 8 else h - 8, 8, 8, { color = C.gilt, rot = 45, anchor = { 0.5, 0.5 }, z = 0 }) end end
+	end
+	f.Parent = parent
+	return f
+end
+function Theme.slate(parent, x, y, w, h, o) -- takes what parchment takes, returns what parchment returns
+	o = o or {}
+	local tint = if o.tone == "rose" then C.wax elseif o.tone == "grey" or o.tone == "blue" then C.night elseif o.tone == "green" then C.bottle else nil
+	local sheet = Theme.glass(parent, x, y, w, h, { anchor = o.anchor, z = o.z, name = o.name or "Sheet", tint = tint, shadow = o.shadow, order = o.order })
+	return new("Frame", { Name = "Content", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 6, Parent = sheet }), sheet
+end
+
 local woods = { walnut = { "#7d5230", "#5e3a20", "#3c2312" }, oak = { "#b5854c", "#8f6334", "#57391c" }, dark = { "#4d311d", "#352012", "#1c1009" }, red = { "#7d3b26", "#5a2517", "#33130b" }, pale = { "#d9b57c", "#c0975c", "#83612f" } }
 Theme.woods = woods
 function Theme.wood(parent, x, y, w, h, o)
@@ -564,64 +626,37 @@ function Theme.nail(parent, x, y, d, z)
 	box(n, d * 0.2, d * 0.44, d * 0.6, math.max(1, d * 0.1), { color = hex("#4a2f0c"), rot = 32, trans = 0.2 })
 	return n
 end
-function Theme.woodFrame(parent, x, y, w, h, o)
+function Theme.woodFrame(parent, x, y, w, h, o) -- a dark border with two gold lines round whatever it holds
 	o = o or {}
 	local th = o.thick or 34
 	local f = new("Frame", { BackgroundTransparency = 1, Name = "WoodFrame" })
 	place(f, x, y, w, h, o)
-	if not Theme.shadow(f, 0, 0, w, h, 16, 1) then box(f, 10, 14, w, h, { color = C.shadow, trans = 0.55, corner = 12, z = 1 }) end
-	Theme.wood(f, 0, 0, th, h, { tone = o.tone, vertical = true, seed = 5, z = 2 })
-	Theme.wood(f, w - th, 0, th, h, { tone = o.tone, vertical = true, seed = 9, z = 2 })
-	Theme.wood(f, 0, 0, w, th, { tone = o.tone, seed = 11, z = 3 })
-	Theme.wood(f, 0, h - th, w, th, { tone = o.tone, seed = 17, z = 3 })
-	for i = 0, 3 do -- brass corner straps
-		local cx, cy = if i % 2 == 0 then th / 2 else w - th / 2, if i < 2 then th / 2 else h - th / 2
-		local q = box(f, cx, cy, th * 1.25, th * 1.25, { grad = { C.brassLight, C.brass, C.brassDark }, gradRot = 45, rot = 45, corner = 5, anchor = { 0.5, 0.5 }, z = 4 })
-		Theme.stroke(q, 2, hex("#3a2107"), 0.2)
-		Theme.nail(f, cx, cy, th * 0.36, 5)
-	end
+	Theme.shadow(f, 0, 0, w, h, 16, 1)
+	for _, q in { { 0, 0, w, th }, { 0, h - th, w, th }, { 0, th, th, h - th * 2 }, { w - th, th, th, h - th * 2 } } do box(f, q[1], q[2], q[3], q[4], { color = C.glass, z = 2 }) end
+	Theme.stroke(box(f, 0, 0, w, h, { z = 4, corner = 4 }), 1.6, C.gilt, 0.45)
+	Theme.stroke(box(f, th - 3, th - 3, w - th * 2 + 6, h - th * 2 + 6, { z = 4 }), 2, C.gilt, 0.2)
+	for i = 0, 3 do box(f, if i % 2 == 0 then th / 2 else w - th / 2, if i < 2 then th / 2 else h - th / 2, th * 0.36, th * 0.36, { color = C.gilt, rot = 45, anchor = { 0.5, 0.5 }, z = 5 }) end
 	local inner = box(f, th, th, w - th * 2, h - th * 2, { z = 2, name = "Inner" })
 	f.Parent = parent
 	return inner, f
 end
-function Theme.brass(parent, x, y, w, h, o)
+function Theme.brass(parent, x, y, w, h, o) -- the name plate: glass now, with its gold line
 	o = o or {}
-	local f = box(parent, x, y, w, h, { grad = if o.dull then { hex("#b98f4c"), hex("#8d6426"), hex("#6b4715") } else { hex("#f8d98c"), hex("#d9a648"), hex("#b57f2c"), hex("#e0b05a") }, gradRot = 82, corner = o.corner or 8, z = o.z, anchor = o.anchor, rot = o.rot, name = o.name or "Brass" })
-	Theme.stroke(f, 3, hex("#3a2107"), 0.05)
-	texture(f, "ui_brass", 0.1, 512, nil, o.corner or 8)
-	local rim = box(f, 4, 4, w - 8, h - 8, { corner = math.max(2, (o.corner or 8) - 3) })
-	if Theme.image("ui_brass") and h > 34 then -- the plate is bevelled: light along the top edge, dark along the bottom
-		box(f, 6, 2, w - 12, 3, { color = C.white, trans = 0.45, corner = 2 })
-		box(f, 5, h - 5, w - 10, 4, { color = C.shadow, trans = 0.6, corner = 2 })
+	if o.metal or (o.screws == false and math.min(w, h) < 60) then -- a small real piece of metal: a slider's knob, a pin
+		local f = box(parent, x, y, w, h, { grad = { hex("#f6e2ae"), C.gilt, hex("#8d6a33") }, gradRot = 82, corner = o.corner or 4, z = o.z, anchor = o.anchor, name = o.name or "Brass", rot = o.rot })
+		Theme.stroke(f, 1.5, C.shadow, 0.3)
+		return f
 	end
-	Theme.stroke(rim, 1.5, hex("#fff1c4"), 0.35)
-	if o.screws ~= false and w > 130 and h > 44 then
-		Theme.nail(f, 17, h / 2, 13, 3)
-		Theme.nail(f, w - 17, h / 2, 13, 3)
-	end
-	return f
+	return Theme.glass(parent, x, y, w, h, { corner = o.corner, z = o.z, anchor = o.anchor, name = o.name or "Brass", plain = true })
 end
-function Theme.ribbon(parent, x, y, w, h, o)
+function Theme.ribbon(parent, x, y, w, h, o) -- a heading: no ribbon any more, dark air behind the words and a gold line that runs out to both sides
 	o = o or {}
-	local col = o.color or C.velvet
 	local f = new("Frame", { BackgroundTransparency = 1, Name = "Ribbon" })
-	place(f, x, y, w, h, o)
-	local dk = Theme.shade(col, 0.55)
-	if o.tails ~= false then
-		for s = -1, 1, 2 do -- folded tails that split into a swallow cut
-			local cx = if s < 0 then -h * 0.2 else w + h * 0.2
-			for v = -1, 1, 2 do
-				box(f, cx, h * 0.62 + v * h * 0.2, h * 1.15, h * 0.44, { grad = { Theme.shade(col, 0.85), dk }, gradRot = 90, z = 1, rot = v * s * 11, anchor = { 0.5, 0.5 }, corner = 2 })
-			end
-			box(f, if s < 0 then 0 else w - h * 0.3, h * 0.8, h * 0.3, h * 0.3, { color = Theme.shade(col, 0.3), z = 2 })
-		end
-	end
-	Theme.shadow(f, 4, 4, w - 8, h - 8, 5, 0)
-	local m = box(f, 0, 0, w, h, { grad = { Theme.shade(col, 1.25), col, Theme.shade(col, 0.72) }, gradRot = 90, z = 3, corner = 2 })
-	texture(m, "ui_cloth", 0, 200)
-	Theme.stroke(m, 1.5, dk, 0.2)
-	for _, yy in { 5, h - 8 } do box(m, 0, yy, w, 2, { color = C.brass, trans = 0.35 }) end
-	local lab = text(m, o.text or "", 14, 0, w - 28, h, { font = o.font or F.head, size = o.size or h * 0.62, color = o.textColor or C.paperLight, align = "c", v = "m", scaled = true, z = 2 })
+	place(f, x, y, w, h, { anchor = o.anchor, z = o.z, name = o.name })
+	f:SetAttribute("Glass", true)
+	box(f, -w * 0.12, 0, w * 1.24, h, { color = C.glassLow, grad = { C.glassLow }, gradRot = 0, gradTrans = { 1, 0.12, 0.05, 0.12, 1 }, z = 1 })
+	for _, yy in { 0, h - 2 } do box(f, -w * 0.12, yy, w * 1.24, 2, { color = C.gilt, grad = { C.gilt }, gradRot = 0, gradTrans = { 1, 0.25, 0.1, 0.25, 1 }, z = 2 }) end
+	local lab = text(f, o.text or "", 14, 0, w - 28, h, { font = o.font or F.head, size = o.size or h * 0.62, color = o.textColor or C.cream, align = "c", v = "m", scaled = true, z = 3 })
 	f.Parent = parent
 	return f, lab
 end
@@ -665,8 +700,8 @@ end
 
 -- ── glyphs ──────────────────────────────────────────────────────────────────────────────────────────────────
 local glyphs = {
-	gamepad = { Confirm = "A", Back = "B", Interact = "X", Journal = "Y", Cast = "RT", Ward = "LT", Sprint = "LB", Next = "RB", Prev = "LB", Pause = "≡", Dodge = "B", Jump = "A", Alt = "X", Extra = "Y", Stick = "L", Look = "R" },
-	keyboard = { Confirm = "↵", Back = "Q", Interact = "E", Journal = "J", Cast = "LMB", Ward = "RMB", Sprint = "⇧", Next = "E", Prev = "Z", Pause = "P", Dodge = "Q", Jump = "␣", Alt = "F", Extra = "R", Stick = "WS", Look = "◎" },
+	gamepad = { Confirm = "A", Back = "B", Interact = "X", Journal = "Y", Cast = "RT", Ward = "LT", Sprint = "LB", Next = "RB", Prev = "LB", Pause = "≡", Dodge = "B", Jump = "A", Alt = "X", Extra = "Y", Stick = "L", Look = "R", Flick = "▸", Inspect = "R3" },
+	keyboard = { Confirm = "↵", Back = "Q", Interact = "E", Journal = "J", Cast = "LMB", Ward = "RMB", Sprint = "⇧", Next = "E", Prev = "Z", Pause = "P", Dodge = "Q", Jump = "␣", Alt = "F", Extra = "R", Stick = "WS", Look = "◎", Flick = "G", Inspect = "V" },
 }
 local btnColor = { A = hex("#3f8a4a"), B = hex("#a3322a"), X = hex("#2f62a8"), Y = hex("#c79224") }
 function Theme.glyphText(action, d)
@@ -678,7 +713,7 @@ function Theme.glyph(parent, action, cx, cy, size, o)
 	o = o or {}
 	local f = new("Frame", { BackgroundTransparency = 1, Name = "Glyph" })
 	place(f, cx, cy, size, size, { anchor = { 0.5, 0.5 }, z = o.z or 8 })
-	local d = box(f, 0, 0, size, size, { grad = { C.dark, hex("#170d06") }, corner = 0.5, stroke = math.max(2, size * 0.07), strokeColor = C.brass })
+	local d = box(f, 0, 0, size, size, { grad = { hex("#2a2422"), hex("#0c0a09") }, corner = 0.5, stroke = math.max(1.5, size * 0.045), strokeColor = C.cream, strokeTrans = 0.25 })
 	local l = text(d, "", 0, 0, size, size, { font = F.bold, size = size * 0.56, color = C.paperLight, align = "c", v = "m", wrap = false, scaled = true })
 	local con = Theme.onDevice(function(dv)
 		local g = Theme.glyphText(action, dv)
@@ -686,10 +721,10 @@ function Theme.glyph(parent, action, cx, cy, size, o)
 		if not g then return end
 		l.Text = g
 		local bc = dv == "gamepad" and btnColor[g]
-		l.TextColor3 = if bc then C.white else C.paperLight
+		l.TextColor3 = if bc then Theme.shade(bc, 1.5):Lerp(C.white, 0.35) else C.cream
 		d.BackgroundColor3 = Color3.new(1, 1, 1)
 		local gr = d:FindFirstChildOfClass("UIGradient")
-		if gr then gr.Color = if bc then Theme.seq({ Theme.shade(bc, 1.25), Theme.shade(bc, 0.7) }) else Theme.seq({ C.dark, hex("#170d06") }) end
+		if gr then gr.Color = if bc then Theme.seq({ Theme.shade(bc, 0.62), Theme.shade(bc, 0.2) }) else Theme.seq({ hex("#2a2422"), hex("#0c0a09") }) end
 	end)
 	f.Destroying:Connect(function() con:Disconnect() end)
 	f.Parent = parent
@@ -697,13 +732,15 @@ function Theme.glyph(parent, action, cx, cy, size, o)
 end
 
 -- ── buttons ─────────────────────────────────────────────────────────────────────────────────────────────────
-local function selectionImage()
-	local s = new("Frame", { Name = "Sel", BackgroundTransparency = 1, Size = UDim2.new(1, 14, 1, 14), Position = UDim2.fromOffset(-7, -7) })
-	Theme.corner(s, 12)
-	Theme.stroke(s, 5, C.brassLight, 0.05)
-	local in1 = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, 10, 1, 10), Position = UDim2.fromOffset(-5, -5), Parent = s })
-	Theme.corner(in1, 16)
-	Theme.stroke(in1, 3, C.velvet, 0.15)
+local function selectionImage() -- what the pad stands on: a clean gold line with its glow
+	local s = new("Frame", { Name = "Sel", BackgroundTransparency = 1, Size = UDim2.new(1, 8, 1, 8), Position = UDim2.fromOffset(-4, -4) })
+	Theme.corner(s, 8)
+	Theme.stroke(s, 3, hex("#ffe2a0"), 0)
+	for i, q in { { 6, 0.62 }, { 14, 0.84 } } do
+		local g = new("Frame", { BackgroundTransparency = 1, Size = UDim2.new(1, q[1], 1, q[1]), Position = UDim2.fromOffset(-q[1] / 2, -q[1] / 2), Parent = s })
+		Theme.corner(g, 8 + q[1] / 2)
+		Theme.stroke(g, 3 + i * 2, C.ember, q[2])
+	end
 	return s
 end
 local selShared
@@ -761,22 +798,30 @@ function Theme.button(parent, x, y, w, h, o) -- bare hit area with behaviour; dr
 	b.Parent = parent
 	return b
 end
-local plate = { brass = nil, red = { "#b8433a", "#8c1721", "#5d0c14" }, green = { "#5f9a7c", "#3d6f5a", "#234335" }, dark = { "#5a3b24", "#3a2415", "#20130a" } }
+-- the button. color: nil = dark glass, "green" = the one thing to do (gold), "red" = cannot be undone, "dark"/"ghost" = quiet
 function Theme.brassButton(parent, x, y, w, h, o)
-	o = o or {}
-	local b = Theme.button(parent, x, y, w, h, o)
-	if not Theme.shadow(b, 2, 2, w - 4, h - 4, 7, 1) then box(b, 4, 7, w, h, { color = C.shadow, trans = 0.55, corner = 10, z = 1 }) end
-	local p = Theme.brass(b, 0, 0, w, h, { z = 2, corner = 9 })
-	p.Name = "Plate"
-	local tcol = C.ink
-	local pl = plate[o.color or "brass"]
-	if pl then -- enamel set in brass
-		local e = box(p, 9, 8, w - 18, h - 16, { grad = { hex(pl[1]), hex(pl[2]), hex(pl[3]) }, corner = 6, stroke = 2, strokeColor = hex("#2a1606"), strokeTrans = 0.3, z = 4 })
-		box(e, 6, 4, w - 30, math.min(10, h * 0.14), { color = C.white, trans = 0.8, corner = 0.5 })
-		tcol = C.paperLight
+	o = table.clone(o or {})
+	local kind, glow, l = o.color or "brass", nil, nil
+	local gold = kind == "green"
+	local own = o.hover
+	o.lift = o.lift or 1.02
+	function o.hover(on)
+		if glow and glow.Parent then tween(glow, 0.18, { BackgroundTransparency = if on then (if gold then 0.35 else 0.55) else 1 }) end
+		if own then own(on) end
 	end
+	local b = Theme.button(parent, x, y, w, h, o)
+	Theme.shadow(b, 2, 2, w - 4, h - 4, 5, 1)
+	local a, c = hex("#2b2420"), hex("#120e0c")
+	if gold then a, c = hex("#efd395"), hex("#b98a41") elseif kind == "red" then a, c = hex("#5c1a1c"), hex("#2a0b0d") elseif kind == "dark" or kind == "ghost" then a, c = C.glass, C.glassLow end
+	local p = box(b, 0, 0, w, h, { grad = { a, c }, gradRot = 90, trans = if gold then 0 elseif kind == "dark" or kind == "ghost" then 0.35 else 0.05, corner = 5, z = 2, name = "Plate" })
+	p:SetAttribute("Glass", not gold)
+	Theme.stroke(p, if gold then 1.5 else 1.8, if gold then hex("#fff0c6") elseif kind == "red" then hex("#d9776a") else C.gilt, if gold then 0.2 else 0.35)
+	glow = box(b, 0, 0, w, h, { color = if gold then C.white else C.gilt, grad = { C.white }, gradRot = 0, gradTrans = { 0.1, 0.75, 1 }, corner = 5, z = 3, name = "Glow" })
+	glow.BackgroundTransparency = 1
+	if h > 60 and w > 190 then for _, q in { 0, 1 } do box(b, if q == 0 then 15 else w - 15, h / 2, 7, 7, { color = if gold then hex("#6b4a18") else C.gilt, rot = 45, anchor = { 0.5, 0.5 }, z = 4 }) end end
 	local gx = if o.action then math.min(h * 0.62, 52) else 0
-	local l = text(b, o.text or "", 30 + (if gx > 0 then gx + 4 else 0), 0, w - 60 - (if gx > 0 then gx + 4 else 0), h - 2, { font = o.font or F.head, size = o.size or math.min(46, h * 0.56), color = tcol, align = "c", v = "m", scaled = true, z = 9, stroke = if pl then nil else 1, strokeColor = C.brassLight, strokeTrans = 0.55 })
+	l = text(b, o.text or "", 30 + (if gx > 0 then gx + 4 else 0), 0, w - 60 - (if gx > 0 then gx + 4 else 0), h - 2, { font = o.font or F.head, size = o.size or math.min(46, h * 0.54), color = C.white, align = "c", v = "m", scaled = true, z = 9 })
+	l.TextColor3 = if gold then hex("#1d1206") else C.cream
 	l.Name = "Label"
 	if gx > 0 then Theme.glyph(b, o.action, 22 + gx / 2, h / 2, gx, { z = 9 }) end
 	return b
@@ -784,7 +829,7 @@ end
 function Theme.paperButton(parent, x, y, w, h, o) -- a slip of paper pinned to the desk
 	o = o or {}
 	local b = Theme.button(parent, x, y, w, h, { on = o.on, rot = o.rot, z = o.z, anchor = o.anchor, tilt = o.tilt or 0.6, lift = o.lift or 1.03, name = o.name, sound = o.sound or "paper", hover = o.hover, order = o.order })
-	local content = Theme.parchment(b, 0, 0, w, h, { tone = o.tone or "white", seed = o.seed or 2, z = 2, stain = h > 60, mug = false })
+	local content = (if onGlass(parent) or o.glass then Theme.slate else Theme.parchment)(b, 0, 0, w, h, { tone = o.tone or "white", seed = o.seed or 2, z = 2, stain = h > 60, mug = false })
 	local l = text(content, o.text or "", o.padL or 24, 4, w - (o.padL or 24) - (o.padR or 20), h - 8, { font = o.font or F.hand, size = o.size or 34, color = o.color or C.ink, align = o.align or "l", v = "m", scaled = true, min = 20, rich = o.rich })
 	l.Name = "Label"
 	return b, content, l
@@ -800,28 +845,34 @@ function Theme.enable(b, on)
 end
 -- round wax "close" button, top right of most panels
 function Theme.closeButton(parent, cx, cy, on)
-	local d = 72
+	local d = 74
 	local b = Theme.button(parent, cx, cy, d, d, { anchor = { 0.5, 0.5 }, on = on, sound = "back", z = 40, name = "Close" })
-	Theme.waxSeal(b, d / 2, d / 2, d, { seed = 8 })
-	local x = box(b, 0, 0, d, d, { z = 9 })
-	Theme.line(x, d * 0.36, d * 0.36, d * 0.64, d * 0.64, 6, C.paperLight, { round = true })
-	Theme.line(x, d * 0.64, d * 0.36, d * 0.36, d * 0.64, 6, C.paperLight, { round = true })
-	Theme.glyph(b, "Back", d * 0.9, d * 0.88, 38, { z = 12 })
+	local x = box(b, 0, 0, d, d, { grad = { hex("#2b2420"), hex("#0e0b0a") }, corner = 0.5, stroke = 2, strokeColor = C.gilt, strokeTrans = 0.25, z = 2 })
+	Theme.line(x, d * 0.36, d * 0.36, d * 0.64, d * 0.64, 3, C.cream, { round = true })
+	Theme.line(x, d * 0.64, d * 0.36, d * 0.36, d * 0.64, 3, C.cream, { round = true })
+	Theme.glyph(b, "Back", d * 0.9, d * 0.88, 36, { z = 12 })
 	return b
 end
 -- a meter in a brass tube. returns set(0..1, instant?)
-function Theme.meter(parent, x, y, w, h, o)
+function Theme.meter(parent, x, y, w, h, o) -- a slim dark groove that fills with light
 	o = o or {}
-	local f = Theme.brass(parent, x, y, w, h, { corner = h / 2, screws = false, dull = true, z = o.z })
-	local t = box(f, 6, 6, w - 12, h - 12, { color = hex("#1a0f08"), corner = 0.5, z = 3, clip = true })
+	local th = math.clamp(h * 0.42, 7, 16)
+	local f = box(parent, x, y, w, h, { z = o.z, name = "Meter" })
+	local t = box(f, 0, (h - th) / 2, w, th, { color = C.glassLow, trans = 0.15, corner = 0.5, z = 3 })
+	Theme.stroke(t, 1.4, C.gilt, 0.5)
 	local col = o.color or C.lantern
-	local fill = new("Frame", { Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 2, Parent = t })
+	local hold = box(t, 2, 2, w - 4, th - 4, { z = 4 })
+	local fill = new("Frame", { Name = "Fill", Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 2, Parent = hold })
 	Theme.corner(fill, 0.5)
-	local g = Theme.grad(fill, { Theme.shade(col, 1.35), col, Theme.shade(col, 0.6) }, 90)
-	box(t, 6, 3, w - 24, math.max(2, (h - 12) * 0.22), { color = C.white, trans = 0.72, corner = 0.5, z = 4 })
+	local g = Theme.grad(fill, { Theme.shade(col, 0.72), Theme.shade(col, 1.1), col:Lerp(C.white, 0.35) }, 0)
+	local aura = Theme.stroke(fill, 4, col, 0.78)
 	return function(v, instant, color)
 		v = math.clamp(v, 0, 1)
-		if color then g.Color = Theme.seq({ Theme.shade(color, 1.35), color, Theme.shade(color, 0.6) }) end
+		if color then
+			g.Color = Theme.seq({ Theme.shade(color, 0.72), Theme.shade(color, 1.1), color:Lerp(C.white, 0.35) })
+			aura.Color = color
+		end
+		fill.Visible = v > 0.001
 		local size = UDim2.fromScale(if v <= 0.001 then 0 else v, 1)
 		if instant then fill.Size = size else tween(fill, 0.25, { Size = size }) end
 	end, f
@@ -841,6 +892,7 @@ function Theme.desk(parent, x, y, w, h, o)
 		Theme.nail(f, 26, (i + 0.5) * h / n, 14, 3)
 		Theme.nail(f, w - 26, (i + 0.5) * h / n, 14, 3)
 	end
+	box(f, 0, 0, w, h, { color = C.glassLow, trans = 0.4, z = 7 }) -- the wood is only just seen
 	-- lamplight pooling in the middle
 	box(f, 0, 0, w * 0.5, h, { color = C.shadow, grad = { C.shadow }, gradRot = 0, gradTrans = { 0.25, 0.75, 1 }, z = 8 })
 	box(f, w * 0.5, 0, w * 0.5, h, { color = C.shadow, grad = { C.shadow }, gradRot = 0, gradTrans = { 1, 0.75, 0.25 }, z = 8 })

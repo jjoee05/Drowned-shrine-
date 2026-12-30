@@ -14,6 +14,9 @@
 --   Viewmodel.tip() → Vector3          the wand tip where it seems to be in the world (start bolts here). Viewmodel.event:Connect(fn(action, name)) name = "release" | "hit" | "whoosh" | …
 --   Viewmodel.show(on, key?)           hide the hands for a reason of your own
 -- Giving a wand to a customer (client/FolkGive, server/Customers): the hand holds it out, it leaves the hand when their fingers close on it.
+-- THE FINE HANDS (30 Dec): with a wand in it the right hand is the one from the workbench (hand_fine_right + the bending skin of BeastRig), posed by Shared/WandTricks: a true grip on that very wand,
+-- inspect, toss, palm spin, high throw. Everything in Feel/Poses still works: its moves are laid on top as offsets. The old hands stay for tools, for the lantern, and while the fine ones are not loaded.
+--   Viewmodel.flick()                  the next trick; pressed on the catch it flows into a bigger one       Viewmodel.inspect(on?)   to the eye and back (nil = the other way)
 -- The wand you carry is always in the right hand (before you have made one: Gran's), and the lantern in the night areas (attribute NoWand on the player keeps the wand away).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -53,6 +56,13 @@ local drift = Maths.spring(Vector3.zero, 2.1, 0.7)
 local glowBall: any, glowAnchor: any, glowLight: any, lampAnchor: any, lampLight: any = nil, nil, nil, nil, nil
 local tipWorld = Vector3.zero
 local lampOn = false
+local sparks: any, ember: any, lookAnchor: any, trail: any = nil, nil, nil, nil
+local WandTricks = require(Shared.WandTricks)
+local HandPose = require(Shared.HandPose)
+local HANDSCALE = 0.75 -- the empty left hand stands nearer than the wand hand: drawn smaller, it is the same size to the eye
+local trick: any = nil -- WandTricks of the wand in the hand; ready once its five fingers are worked out
+local looking = false
+local FINGERS = { "Thumb", "Index", "Middle", "Ring", "Pinky" }
 
 -- ── props and rigs ──────────────────────────────────────────────────────────────────────────────────────────
 local function quietParts(rig)
@@ -70,6 +80,63 @@ local function makeRig(name, look)
 	quietParts(rig)
 	return rig
 end
+-- the fine hand: { rig, skin }, or nil if it is not loaded
+local function makeFine(side, k)
+	local name = "hand_fine_" .. side
+	if not (Rig.exists(name) and meshes and meshes:FindFirstChild(name .. "__palm")) then return nil end
+	local rig = Rig.new(name, { scale = k }, folder, meshes)
+	quietParts(rig)
+	local q = { rig = rig, on = true }
+	local ok, skin = pcall(function()
+		local Beast = require("./BeastRig")
+		return Beast.made("hand_" .. side) and Beast.new("hand_" .. side, { scale = k }, folder) or nil
+	end)
+	if ok and skin then
+		q.skin = skin
+		for _, it in rig.items do if it.pc.slot == "skin" or it.pc.slot == "nail" then it.gone = true it.part.LocalTransparencyModifier = 1 end end
+		for _, p in skin.skin do p.CastShadow = false end
+	end
+	return q
+end
+local function showFine(q, on)
+	if not q or q.on == on then return end
+	q.on = on
+	for _, it in q.rig.items do if not it.gone then it.part.LocalTransparencyModifier = if on then 0 else 1 end end
+	if q.skin then for _, p in q.skin.skin do p.LocalTransparencyModifier = if on then 0 else 1 end end
+end
+local function moveFine(q, root, pose)
+	q.rig.pose = pose
+	q.rig:apply(root)
+	if q.skin then
+		local bent = table.clone(pose)
+		for _, n in FINGERS do for i = 1, 3 do
+			local c = pose[n .. i]
+			if c then bent[n .. "H" .. i] = CFrame.identity:Lerp(c, 0.5) end
+		end end
+		q.skin.pose = bent
+		q.skin:apply(root)
+	end
+end
+local function mirror(c)
+	local x, y, z, a, b, d, e, f, g, h, i, j = c:GetComponents()
+	return CF(-x, y, z, a, -b, -d, -e, f, g, -h, i, j)
+end
+-- an empty fine left hand from one of Feel/Poses' poses
+local function leftFine(q, p, view, wide)
+	local palm = CF(p[1] * K * wide, p[2] * K * wide, p[3] * K) * CFrame.fromEulerAnglesYXZ(rad(p[4]), rad(p[5]), rad(p[6]))
+	local hand = palm * CF(0, 0, 0.55 * K * HANDSCALE)
+	local pose = { Hand = hand.Rotation, Forearm = palm.Rotation * CFrame.fromEulerAnglesYXZ(rad(p[7]), rad(p[8]), rad(p[9])):Inverse() }
+	for i, f in HandPose.fingers do
+		local x
+		if i == 1 then x = { 0, p[11], p[13], 0.12 } else
+			local n = 12 + (i - 2) * 6
+			x = { p[n + 2] * 0.6, p[n + 3], p[n + 5], p[n + 7] }
+		end
+		HandPose.bones(f, x, pose)
+	end
+	for k, c in pose do pose[k] = mirror(c) end
+	moveFine(q, view * CF(mirror(CF(hand.Position)).Position), pose)
+end
 local function dress()
 	local me = Me.info()
 	local coat = me and me.coat or 1
@@ -85,10 +152,11 @@ local function dress()
 		end
 	end
 	for _, h in hands do
-		if h.rig then
-			h.rig:setColor("sleeve", sleeve)
-			if cuff then h.rig:setColor("cuff", cuff) end
-			if skin then h.rig:setColor("skin", skin) end
+		for _, r in { h.rig, h.fine and h.fine.rig } do
+			local fine = h.fine and r == h.fine.rig
+			r:setColor("sleeve", sleeve)
+			if cuff then r:setColor("cuff", cuff) end
+			if skin and not fine then r:setColor("skin", skin) end
 		end
 	end
 end
@@ -98,6 +166,10 @@ local function swap(h)
 	h.held = Poses.heldFor(h.name)
 	h.dirty = false
 	h.tipAt = nil
+	if h.side == 1 then
+		if looking then Viewmodel.inspect(false) end
+		trick = if h.name and h.fine then WandTricks.new(if string.find(h.name, "_fine$") then h.name else h.name .. "_fine") else nil
+	end
 	if h.name then
 		h.prop = makeRig(h.name, h.wantLook)
 		if h.prop then
@@ -131,6 +203,9 @@ local function build()
 	K = math.clamp(math.abs(cam.NearPlaneZ) * 1.7, 0.3, 0.6)
 	hands[1].rig = makeRig("hands_right")
 	hands[-1].rig = makeRig("hands_left")
+	hands[1].fine, hands[-1].fine = makeFine("right", K), makeFine("left", K * HANDSCALE)
+	showFine(hands[1].fine, false)
+	showFine(hands[-1].fine, false)
 	for _, h in hands do if h.wantName then h.dirty = true end end
 	dress()
 end
@@ -151,14 +226,35 @@ function Viewmodel.holdWand(wand)
 	local colors = {}
 	if core and wand.core ~= "none" then colors.core = core.color end
 	local model = Items.wandModel(wand)
-	if Controls.device ~= "touch" and Rig.exists(model .. "_fine") then model ..= "_fine" end -- the one made for close looking; a phone keeps the light one
+	if Rig.exists(model .. "_fine") and (Controls.device ~= "touch" or hands[1].fine) then model ..= "_fine" end -- the one made for close looking; a phone keeps the light one
 	Viewmodel.hold(model, { colors = colors, mark = require(Shared:WaitForChild("ForgeMark")).look(wand) })
 end
 function Viewmodel.lantern(on)
 	lampOn = on == true
 	Viewmodel.hold(if lampOn then "lantern_hand" else nil, nil, { hand = "left" })
 end
+-- the next trick. A press near the catch is kept and flows on
+function Viewmodel.flick()
+	if not (trick and trick.ready) or act or shown < 0.9 or chargeGoal > 0 then return nil end
+	if looking then Viewmodel.inspect(false) return nil end
+	idle = 0
+	return trick:toss()
+end
+function Viewmodel.inspect(on)
+	if on == nil then on = not looking end
+	if on == looking then return end
+	if on and (not (trick and trick.ready) or act or shown < 0.9 or not trick:inspect(true)) then return end
+	looking = on
+	if not on and trick then trick:inspect(false) end
+	Camera.setFov("inspect", if on then -9 else nil)
+	-- while it is held to the eye the look stick (mouse, finger) turns the wand, not the head
+	Controls.grab = if on then function(yaw, pitch) if trick then trick:turn(-yaw * 1.5, pitch * 1.1) end end else nil
+end
+function Viewmodel.canPlay() return trick ~= nil and trick.ready == true and shown > 0.9 end
+function Viewmodel.inspecting() return looking end
 function Viewmodel.play(name, opts)
+	if looking then Viewmodel.inspect(false) end
+	if trick and name ~= "fidget" then trick.act, trick.next, trick.fade = nil, nil, nil end -- a spell does not wait for a trick
 	local def = Poses.actions[name]
 	if not def then
 		warn("[Viewmodel] no action " .. tostring(name))
@@ -203,6 +299,21 @@ end
 function Viewmodel.tip() return tipWorld end
 function Viewmodel.show(on, key) hidden[key or "hide"] = if on then nil else true end
 
+-- what the tricks sound, feel and look like
+local function tricked(e)
+	local n, k = e.name, e.k
+	if n == "whoosh" then Me.sound("whoosh", nil, { vol = 0.3 + 0.3 * k, pitch = 1.15 }) Haptics.pulse(0, 0.25, 0.06)
+	elseif n == "release" then Me.sound("flick", nil, { vol = 0.4, pitch = 0.9 + 0.15 * k })
+	elseif n == "catch" then Me.sound("knock_wood", nil, { vol = 0.35, pitch = 1.35 }) Haptics.pulse(0.15 + 0.3 * k, 0.5 * k, 0.07) Camera.kick(-0.35 * k, 0, 0.25 * k)
+	elseif n == "hum" then Me.sound("sparkle", nil, { vol = 0.3, pitch = 0.8 })
+	elseif n == "perfect" or n == "spark" then
+		Viewmodel.glow(if n == "perfect" then 1.5 * k + 0.3 else k, 0.45)
+		Me.sound("sparkle", nil, { vol = 0.35 + 0.3 * k, pitch = 0.95 + 0.4 * k })
+		if n == "perfect" then Haptics.pulse(0.2, 0.7, 0.12) end
+		if sparks then sparks:Emit(math.floor((if n == "perfect" then 26 else 10) * k)) end
+	elseif n == "raise" or n == "lower" then Me.sound("paper", nil, { vol = 0.18, pitch = 1.3 }) end
+	Viewmodel.event:Fire("trick", n)
+end
 -- ── one frame ───────────────────────────────────────────────────────────────────────────────────────────────
 local function happen(a: any, from: number, to: number)
 	for _, e in a.def.ev or {} do
@@ -276,6 +387,16 @@ local function step(dt: number)
 		nextFidget = 8 + math.random() * 9
 		Viewmodel.play("fidget")
 	end
+	-- the wand's own performance
+	local fine = right.fine
+	local mine = trick ~= nil and fine ~= nil and right.prop ~= nil and right.held == Poses.held.wand
+	if trick and not trick.ready then trick.ready = trick:prepare() end -- one finger a frame: never a hitch
+	if mine and trick.ready then
+		if looking and (b.speed > 9 or Controls.context ~= "play" or b.down > 0) then Viewmodel.inspect(false) end
+		for _, e in trick:step(dt) do tricked(e) end
+		if trick:busy() or looking then idle = 0 end
+	end
+	mine = mine and trick.ready
 	-- lag behind the view, lean with the body, keep step
 	local bob = 0.35 + 0.65 * Settings.get("bob")
 	sway.goal = V3(math.clamp(Camera.swayX * 0.05, -0.3, 0.3), math.clamp(-Camera.swayY * 0.05, -0.22, 0.22), 0) * bob
@@ -352,8 +473,24 @@ local function step(dt: number)
 		end
 		local two2 = d and d.two
 		if side == -1 and two2 and rightGrip and right.prop then Hands.second(p, rightGrip, view, K, wide, two2[3], Hands.firm(two2, act.t)) end
-		h.rig:apply(Hands.apply(h.rig, p, side, view, K, wide))
-		local grip = h.rig.world.Grip
+		-- which hand is this: the fine one, or the old one with its tools
+		local isFine = if side == 1 then mine and not (d and d.absR) else mine and h.prop == nil and h.fine ~= nil and not two2
+		if h.isFine ~= isFine then
+			h.isFine = isFine
+			showFine(h.fine, isFine)
+			h.rig.model.Parent = if isFine then nil else folder
+		end
+		if isFine and side == 1 then
+			local q = Poses.right.wand
+			local o = trick:pose({ x = p[1] - q[1], y = p[2] - q[2], z = p[3] - q[3], rx = p[4] - q[4] + 0.75 * (p[7] - q[7]), ry = p[5] - q[5] + 0.6 * (p[8] - q[8]), rz = p[6] - q[6] + 0.6 * (p[9] - q[9]) })
+			local more = V3(o.pinch.X * (wide - 1), o.pinch.Y * (wide - 1), 0) -- the hand keeps its place on the screen when the view widens
+			moveFine(h.fine, view * CF((o.root.Position + more) * K), o.pose)
+			right.wandAt = view * CF((o.wand.Position + more) * K) * o.wand.Rotation
+			right.lit = o.glow
+			trail.Enabled = not o.held
+		elseif isFine then leftFine(h.fine, p, view, wide)
+		else h.rig:apply(Hands.apply(h.rig, p, side, view, K, wide)) end
+		local grip = if isFine then right.wandAt or view else h.rig.world.Grip
 		if side == 1 then rightGrip = grip end
 		local away = d ~= nil and side == 1 and d.absR == true -- both hands needed (climbing): the wand is in the belt
 		if h.prop and (h.prop.model.Parent == nil) ~= away then h.prop.model.Parent = if away then nil else folder end
@@ -368,17 +505,18 @@ local function step(dt: number)
 				h.swing.goal = V3(math.cos(two * 2) * 0.03, 0, math.sin(two) * 0.07) * amp
 				local a = Maths.stepSpring(h.swing, dt)
 				swing = A(math.clamp(a.X, -0.6, 0.6), 0, math.clamp(a.Z, -0.6, 0.6))
-			elseif d and d.turn and side == 1 then
+			elseif d and d.turn and side == 1 and not isFine then
 				local k = Maths.smooth((act.t - 0.2) / 0.4)
 				grip *= A(0, 0, (math.sin(clock * 0.9) * 1.1 + 0.3) * k) -- rolls it to catch the light along the grain
 			end
-			h.prop:apply(Hands.propAt(h.held, h.prop, grip, side, K, view, swing))
+			h.prop:apply(if isFine then right.wandAt else Hands.propAt(h.held, h.prop, grip, side, K, view, swing))
 			if h.tipAt or h.prop.world.Tip then
 				local at = if h.tipAt then h.prop.world.Root * (h.tipAt * K) else h.prop.world.Tip.Position
 				-- the hands are drawn small and near: the same point on screen at its true distance
 				tipWorld = view.Position + (at - view.Position) / K
-				local g = math.clamp(chargeNow * (0.85 + 0.15 * math.sin(clock * 31)) + flash, 0, 2)
+				local g = math.clamp(chargeNow * (0.85 + 0.15 * math.sin(clock * 31)) + flash + (if isFine then 0.5 * (right.lit or 0) else 0), 0, 2)
 				glowBall.Transparency = if g > 0.03 then 0.15 else 1
+				glowBall.CFrame = CF(at)
 				if g > 0.03 then
 					local z = (0.07 + 0.17 * g) * K
 					glowBall.Size = V3(z, z, z)
@@ -396,6 +534,13 @@ local function step(dt: number)
 			tipWorld = (view * CF(0.7, -0.8, -3)).Position
 		end
 	end
+	local near = if mine then Maths.smooth(trick.look) else 0
+	ember.Enabled = near > 0.02
+	if near > 0.02 then
+		lookAnchor.CFrame = view * CF(-0.5 * K, 0.9 * K, -0.7 * K)
+		ember.Brightness = 0.9 * near
+	end
+	if trick and mine then Camera.setFov("trick", if trick:busy() then 2.5 else nil) sparks.Color = ColorSequence.new(tipColor:Lerp(Color3.new(1, 1, 1), 0.3)) trail.Color = sparks.Color else trail.Enabled = false end
 	flash = math.max(0, flash - dt * flashFall * math.max(flash, 0.3))
 	local lit = left.prop ~= nil and left.name == "lantern_hand"
 	lampLight.Enabled = lit
@@ -463,10 +608,30 @@ function Viewmodel.init()
 	glowBall.Shape = Enum.PartType.Ball
 	glowBall.Material = Enum.Material.Neon
 	glowAnchor = anchorPart("GlowLight", folder)
+	sparks = Instance.new("ParticleEmitter")
+	sparks.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+	sparks.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.05), NumberSequenceKeypoint.new(1, 0) })
+	sparks.Lifetime, sparks.Speed, sparks.SpreadAngle = NumberRange.new(0.3, 0.8), NumberRange.new(0.5, 2.2), Vector2.new(180, 180)
+	sparks.Acceleration, sparks.Drag, sparks.Rate, sparks.LightEmission, sparks.LightInfluence = V3(0, -2.4, 0), 1.5, 0, 1, 0
+	sparks.Parent = glowBall
+	-- a wand in the air draws a line of light in the colour of its heart
+	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+	a0.Position, a1.Position = V3(0, 0.022, 0), V3(0, -0.022, 0)
+	a0.Parent, a1.Parent = glowBall, glowBall
+	trail = Instance.new("Trail")
+	trail.Attachment0, trail.Attachment1 = a0, a1
+	trail.Lifetime, trail.MinLength, trail.FaceCamera, trail.LightEmission, trail.LightInfluence, trail.Enabled = 0.22, 0.01, true, 1, 0, false
+	trail.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 1) })
+	trail.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0) })
+	trail.Parent = glowBall
+	ember = Instance.new("PointLight") -- a wand held to the eye is lit from beside the eye, or it would be a dark stick
+	ember.Color, ember.Range, ember.Brightness, ember.Enabled = Color3.fromRGB(255, 214, 165), 5, 0, false
 	glowLight = Instance.new("PointLight")
 	glowLight.Enabled = false
 	glowLight.Parent = glowAnchor
 	lampAnchor = anchorPart("LanternLight", folder)
+	lookAnchor = anchorPart("LookLight", folder)
+	ember.Parent = lookAnchor
 	lampLight = Instance.new("PointLight")
 	lampLight.Color = Theme.C.lantern
 	lampLight.Shadows = Controls.device ~= "touch"
@@ -482,6 +647,10 @@ function Viewmodel.init()
 	end
 end
 function Viewmodel.start()
+	Controls.pressed:Connect(function(action)
+		if Controls.context ~= "play" then return end
+		if action == "Flick" then Viewmodel.flick() elseif action == "Inspect" then Viewmodel.inspect() elseif action == "Dodge" or action == "Cast" or action == "Ward" then if looking then Viewmodel.inspect(false) end end
+	end)
 	ClientState.changed:Connect(refresh)
 	Players.LocalPlayer:GetAttributeChangedSignal("NoWand"):Connect(refresh)
 	task.defer(function() require("./FolkGive").start() end)

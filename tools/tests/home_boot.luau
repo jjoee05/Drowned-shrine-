@@ -118,6 +118,11 @@ sv.RunService.PreSimulation, sv.RunService.PostSimulation, sv.RunService.PreAnim
 local remotes, meshes = W.inst("Folder"), W.inst("Folder")
 meshes.Name = "Meshes"
 meshes:SetAttribute("Ready", true)
+for _, side in { "right", "left" } do -- the fine hands are "loaded": Viewmodel then plays Shared/WandTricks (hands and interface chat)
+	local palm = W.inst("MeshPart")
+	palm.Name = "hand_fine_" .. side .. "__palm"
+	palm.Parent = meshes
+end
 local rsOld = sv.ReplicatedStorage
 sv.ReplicatedStorage = setmetatable({}, { __index = function(_, k)
 	if k == "WaitForChild" or k == "FindFirstChild" then return function(_, n) if n == "Meshes" then return meshes end return rsOld:WaitForChild(n) end end
@@ -282,19 +287,28 @@ local function sync()
 end
 -- a restless player: random buttons and sticks on top of whatever is on the screen; what the client sends really reaches the server
 local MONKEY = process.args[4] ~= "still"
-local BUTTONS = { "ButtonA", "ButtonA", "ButtonA", "ButtonX", "ButtonX", "ButtonB", "ButtonY", "ButtonR2", "ButtonR2", "ButtonL2", "ButtonR1", "ButtonL1", "DPadUp", "DPadDown", "DPadLeft", "DPadRight", "ButtonL3", "ButtonR3", "ButtonSelect", "ButtonStart" }
+local BUTTONS = { "ButtonA", "ButtonA", "ButtonA", "ButtonX", "ButtonX", "ButtonB", "ButtonY", "ButtonR2", "ButtonR2", "ButtonL2", "ButtonR1", "ButtonL1", "DPadUp", "DPadDown", "DPadLeft", "DPadRight", "DPadRight", "ButtonR3", "ButtonL3", "ButtonR3", "ButtonSelect", "ButtonStart" }
 local rnd = env.Random.new(tonumber(process.args[5]) or 11)
 local forwarded, ignored, panels = 1, {}, {}
 local lastPanel
+local tricks = {}
 local UImod = W.require("src/client/UI")
 local openWas = UImod.open
 UImod.open = function(n, ...) lastPanel = n return openWas(n, ...) end
+W.require("src/client/Viewmodel").event:Connect(function(a, n) if a == "trick" then tricks[n] = (tricks[n] or 0) + 1 end end)
 local function monkey()
 	W.stick.x, W.stick.y = rnd:NextNumber(-1, 1), rnd:NextNumber(-1, 1)
 	local b = BUTTONS[rnd:NextInteger(1, #BUTTONS)]
 	W.key(b)
 	W.step(rnd:NextNumber() < 0.2 and 0.9 or 0.06, 1 / 30)
 	W.key(b, false)
+	local VM, CC = W.require("src/client/Viewmodel"), W.require("src/client/Controls") -- and play with the wand whenever nothing is open
+	if not tricks.asked then VM.holdWand({ wood = "oak", core = "phoenix_given", rune = "leaf", handle = "bare", length = 9 }) end
+	if CC.context == "play" then
+		local r = if rnd:NextNumber() < 0.7 then VM.flick() else VM.inspect()
+		tricks.asked = (tricks.asked or 0) + 1
+		for _ = 1, 26 do W.step(1 / 30, 1 / 30) end
+	end
 	local ok, UI = pcall(W.require, "src/client/UI")
 	local name = ok and lastPanel
 	if name then panels[tostring(name)] = (panels[tostring(name)] or 0) + 1 end
@@ -433,6 +447,7 @@ print(`\nphases {table.concat(phases, " ")} · {inbox} messages reached the clie
 local function list(t) local r = {} for k, v in t do table.insert(r, k .. " " .. v) end table.sort(r) return table.concat(r, ", ") end
 print("client sent: " .. list(ignored))
 print("instances alive (screen+world): " .. table.concat(live, " · "))
+do local n = "" for k, v in tricks do n ..= k .. " " .. v .. ", " end print("tricks: " .. n) end
 print("panels seen: " .. list(panels))
 if VISIT then
 	print(string.format("the visitor: darkness up to %.2f, %d of %d lamps went out, all back on: %s, a lantern seen in %d steps, the lock lasted %d", vis.dark, vis.out, vis.all or 0, tostring(vis.back), vis.lamps, vis.lock))

@@ -27,8 +27,8 @@ return function(ui, d)
 	local root = Theme.stage(ui.canvas, 1800, 984, { name = "Catalogue", pad = 16 })
 	local p = { root = root, style = "drop", context = "ui", full = true, dim = 0.62, openSound = "page" }
 	local D = function() return ui.data end
-	local page = Theme.parchment(root, 6, 6, 930, 972, { seed = 4, tone = "cream", rot = -0.4, z = 2, lift = 16, mug = false })
-	local list = Theme.parchment(root, 950, 6, 842, 776, { seed = 17, tone = "old", rot = 0.4, z = 2, lift = 14, mug = true })
+	local page = Theme.slate(root, 6, 6, 930, 972, { seed = 4, tone = "cream", rot = -0.4, z = 2, lift = 16, mug = false })
+	local list = Theme.slate(root, 950, 6, 842, 776, { seed = 17, tone = "old", rot = 0.4, z = 2, lift = 14, mug = true })
 	text(page, "The Shop", 60, 20, 290, 98, { font = F.title, size = 72, color = INK, v = "m" })
 	local purse = box(page, 350, 38, 270, 66, {})
 	-- ── the house ────────────────────────────────────────────────────────────────────────────────────────────
@@ -84,7 +84,8 @@ return function(ui, d)
 				p.refresh()
 			end })
 			local known = st ~= "later"
-			if id == "hall" and known then box(b, 78, 10, q[3] - 156, 34, { color = C.paper, z = 9 }) end -- its bookcases leave no bare wall for a name
+			if id == "hall" and known then box(b, 78, 10, q[3] - 156, 34, { color = C.glass, z = 9 }) end -- its bookcases leave no bare wall for a name
+			box(b, 0, 2, q[3], 40, { color = C.glassLow, trans = 0.35, z = 8 })
 			text(b, if known then Growth.rooms[n].name else "?", 8, if id == "vault" then 4 else 8, q[3] - 16, 34, { font = F.handBold, size = 27, color = if st == "later" then C.inkFaint elseif st == "next" then C.inkRed else INK, align = "c", v = "m", scaled = true, min = 18, z = 3 })
 			buttons[n] = b
 		end
@@ -150,7 +151,7 @@ return function(ui, d)
 					ui.send("BuyUpgrade", u.id)
 				end })
 				row.LayoutOrder = any + (if owned then 100 elseif later then 50 else 0)
-				box(row, 0, 0, 744, 114, { color = Theme.hex(if owned then "#d9c79a" else "#f4e3b8"), trans = if later then 0.6 else 0.12, corner = 6, stroke = 2, strokeColor = C.paperEdge, z = 1 })
+				box(row, 0, 0, 744, 114, { color = Theme.hex(if owned then "#1d2a22" else "#2a231e"), trans = if later then 0.6 else 0.1, corner = 5, stroke = 1.4, strokeColor = C.gilt, strokeTrans = if later then 0.8 else 0.55, z = 1 })
 				local tx = 18
 				if tab == "store" then
 					local m = Draw.mat(u.mat)

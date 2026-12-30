@@ -257,7 +257,7 @@ return function(ui, d)
 		for _, q in ui.data.players or {} do if q.name == a.player then coat = q.coat end end
 		local col = Theme.ink[((coat or i) - 1) % 4 + 1]
 		local hold = box(root, ax, 20 + (i - 1) * (ah + 14), aw, ah, { z = 3, name = "Award", rot = ({ 1.1, -0.9, 0.6, -1.3, 0.9 })[i] })
-		local c = Theme.parchment(hold, 0, 0, aw, ah, { tone = ({ "cream", "old", "rose", "cream", "old" })[i], seed = i * 9, folds = false, mug = false })
+		local c = Theme.slate(hold, 0, 0, aw, ah, { tone = ({ "cream", "old", "rose", "cream", "old" })[i], seed = i * 9, folds = false, mug = false })
 		local m = ah * 0.5
 		for k = 0, 11 do -- a pleated rosette, in the winner's colour
 			box(c, 26 + m * 0.72, m, m * 1.24, m * 0.34, { grad = { Theme.shade(col, 1.35), Theme.shade(col, 0.6) }, gradRot = 90, rot = k * 15, anchor = { 0.5, 0.5 }, corner = 3 })

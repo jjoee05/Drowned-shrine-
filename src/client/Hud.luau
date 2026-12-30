@@ -1,5 +1,5 @@
 --!nonstrict
--- What the player sees of the game's state while walking about: paper, brass and wax, and as little of it as possible. Owner: controls.
+-- What the player sees of the game's state while walking about: light words on dark air, thin gold, and as little of it as possible (30 Dec: ink and gilt, see UI/Theme). Owner: controls.
 --   Hud.show(on, key?)                 hides everything but the warnings (panels and cutscenes call it; also hidden by itself in cutscenes and on the title)
 --   Hud.toast{text, tone="good"|"bad"|"info", icon = "coin"|"clue"|"soot"|"wand"|"bell"|"heart"|"moon"|"tick"|"cross"|"X"}   a wax-sealed note (Net "Toast" does this)
 --   Hud.subtitle(speaker?, text, seconds?)   one line at the bottom (respects the Subtitles setting); Hud.subtitle() clears it
@@ -52,13 +52,19 @@ local function fit()
 	for _, fn in relayout do fn() end
 end
 
+-- dark air behind words, thinning out to nothing: side = "l" (thick at the left), "r", "c"
+local function air(parent, x, y, w, h, side, a)
+	return box(parent, x, y, w, h, { color = C.glassLow, grad = { C.glassLow }, gradRot = 0, gradTrans = if side == "l" then { 1 - (a or 0.72), 1 - (a or 0.72) * 0.8, 1 } elseif side == "r" then { 1, 1 - (a or 0.72) * 0.8, 1 - (a or 0.72) } else { 1, 1 - (a or 0.72), 1 - (a or 0.72), 1 }, z = 0, name = "Air" })
+end
 -- ── objective: a strip of paper that unrolls from its seal, is written on, and rolls up again when it has been read ─
 local goal = { text = "", open = false, w = 0, readT = 0, still = 0 }
 local function goalParts()
 	goal.frame = box(canvas, 0, 0, 900, 150, { name = "Objective" })
 	goal.clip = box(goal.frame, 44, 0, 0, 150, { clip = true })
-	goal.rod = box(goal.frame, 44, 0, 20, 100, { anchor = { 0.5, 0 }, grad = { hex("#f4e6c2"), hex("#cfae72"), hex("#8f6a39") }, gradRot = 0, corner = 8, z = 5, stroke = 2, strokeColor = C.brassDark, strokeTrans = 0.4 })
-	goal.seal = Kit.seal(goal.frame, 44, 56, 88, "info", "moon", 8)
+	goal.rod = box(goal.frame, 44, 0, 2, 100, { anchor = { 0.5, 0 }, color = C.gilt, gradRot = 90, grad = { C.gilt }, gradTrans = { 1, 0, 0, 1 }, z = 5 })
+	goal.seal = box(goal.frame, 26, 56, 26, 26, { anchor = { 0.5, 0.5 }, z = 8, name = "Seal" })
+	box(goal.seal, 13, 13, 17, 17, { anchor = { 0.5, 0.5 }, rot = 45, color = C.glassLow, stroke = 2.5, strokeColor = C.gilt })
+	box(goal.seal, 13, 13, 7, 7, { anchor = { 0.5, 0.5 }, rot = 45, color = C.brassLight, z = 2 })
 end
 local function placeGoal()
 	if goal.frame then goal.frame.Position = UDim2.fromOffset(margin.x, margin.y - (1 - visible) * 260) end
@@ -70,7 +76,7 @@ local function rollTo(open)
 	local style = if open then Enum.EasingStyle.Quint else Enum.EasingStyle.Quad
 	tween(goal.clip, if open then 0.75 else 0.4, { Size = UDim2.fromOffset(w, 150) }, style)
 	tween(goal.rod, if open then 0.75 else 0.4, { Position = UDim2.fromOffset(44 + w, goal.y or 0) }, style)
-	goal.rod.Visible = true
+	goal.rod.Visible = false
 	Me.sound("paper", nil, { vol = if open then 0.4 else 0.2, pitch = if open then 1 else 1.25, group = "UI" })
 end
 local function writeGoal(str, title)
@@ -92,15 +98,16 @@ local function writeGoal(str, title)
 		local top = if title then 34 else 0
 		local h = (if lines == 2 then 104 else 74) + top
 		goal.w, goal.y = w, math.max(0, (112 - h) / 2)
-		goal.rod.Size = UDim2.fromOffset(20, h + 8)
+		goal.rod.Size = UDim2.fromOffset(2, h + 8)
 		goal.rod.Position = UDim2.fromOffset(44, goal.y)
-		local paper = Theme.parchment(goal.clip, -20, goal.y + 4, w + 24, h, { tone = "cream", seed = n + 3, mug = false, shadow = false })
-		if title then text(paper, title, 84, 8, w - 100, 34, { font = F.italic, size = 26, color = C.inkSoft, v = "m", wrap = false }) end
-		local lab = text(paper, str, 84, top, w - 96, h - top - 8, { font = F.hand, size = 34, color = C.ink, v = "m", lh = 0.92 })
+		local paper = box(goal.clip, 0, goal.y + 4, w, h, { name = "Words" })
+		air(paper, 0, 0, w, h, "l", 0.8)
+		if title then text(paper, title, 18, 8, w - 30, 34, { font = F.head, size = 28, color = C.gilt, v = "m", wrap = false, z = 2 }) end
+		local lab = text(paper, str, 18, top, w - 40, h - top - 6, { font = F.body, size = 29, color = C.cream, v = "m", lh = 1, z = 2, scaled = true, min = 20 })
 		-- the pen goes under it once it is written
-		local rule = Theme.line(paper, 86, h - 13, 87, h - 13, 3, C.inkRed, { round = true, trans = 0.25 })
+		local rule = box(paper, 18, h - 3, 1, 2, { color = C.gilt, grad = { C.gilt }, gradRot = 0, gradTrans = { 0.1, 1 }, z = 2 })
 		rule.AnchorPoint = Vector2.new(0, 0.5)
-		rule.Position = UDim2.fromOffset(86, h - 13)
+		rule.Position = UDim2.fromOffset(18, h - 3)
 		rule.Visible = false
 		lab.MaxVisibleGraphemes = 0
 		goal.rolling, goal.open = false, false -- in between somebody may have rolled it out to the old width: the rod then stood in the air beside its paper (day chat, 30 Dec)
@@ -112,8 +119,7 @@ local function writeGoal(str, title)
 			goal.typing = Theme.typeOn(lab, 46, function()
 				if not rule.Parent then return end
 				rule.Visible = true
-				rule.Rotation = -0.4
-				tween(rule, 0.5, { Size = UDim2.fromOffset(math.min(w - 130, 60 + n * 11), 3) }, Enum.EasingStyle.Quint)
+				tween(rule, 0.5, { Size = UDim2.fromOffset(math.min(w - 40, 80 + n * 11), 2) }, Enum.EasingStyle.Quint)
 			end)
 		end)
 		Theme.pop(goal.seal, 1.25, 0.45)
@@ -133,7 +139,7 @@ end
 local function stepGoal(dt)
 	if goal.text == "" then
 		goal.seal.Visible = false
-		goal.rod.Visible = goal.open
+		goal.rod.Visible = false
 		return
 	end
 	goal.seal.Visible = true
@@ -163,16 +169,18 @@ local function topRight()
 	sky = Kit.dial(canvas, 0, 0, 148)
 	sky.pos = 0
 	purse = { frame = box(canvas, 0, 0, 260, 74, { name = "Coins" }), shown = nil, goal = 0, out = 0, showT = 0 }
-	Kit.purse(purse.frame, 186, 0, 74)
-	purse.label = text(purse.frame, "", 0, 4, 178, 66, { font = F.bold, size = 44, color = C.paperLight, align = "r", v = "m", stroke = 3, strokeColor = C.shadow, strokeTrans = 0.25, wrap = false })
-	purse.delta = text(purse.frame, "", 0, 58, 178, 40, { font = F.handBold, size = 32, color = C.brassLight, align = "r", v = "m", stroke = 2.5, strokeColor = C.shadow, strokeTrans = 0.3, wrap = false, trans = 1 })
+	air(purse.frame, -30, 6, 300, 54, "r", 0.6)
+	Draw.coin(purse.frame, 228, 33, 40, 3)
+	purse.label = text(purse.frame, "", 0, 0, 196, 66, { font = F.bold, size = 40, color = C.cream, align = "r", v = "m", stroke = 1.5, strokeColor = C.shadow, strokeTrans = 0.6, wrap = false })
+	purse.delta = text(purse.frame, "", 0, 58, 196, 40, { font = F.bold, size = 28, color = C.brassLight, align = "r", v = "m", stroke = 1.5, strokeColor = C.shadow, strokeTrans = 0.6, wrap = false, trans = 1 })
 	purse.delta:FindFirstChildOfClass("UIStroke").Transparency = 1
 	candle = { frame = box(canvas, 0, 0, 170, 170, { name = "Timer" }), out = 0 }
 	candle.set, candle.stick, candle.flame = Draw.candle(candle.frame, 112, 158, 108)
-	candle.label = text(candle.frame, "", -46, 92, 118, 50, { font = F.bold, size = 40, color = C.paperLight, align = "r", v = "m", stroke = 3, strokeColor = C.shadow, strokeTrans = 0.25, wrap = false })
+	candle.label = text(candle.frame, "", -46, 92, 118, 50, { font = F.bold, size = 36, color = C.cream, align = "r", v = "m", stroke = 1.5, strokeColor = C.shadow, strokeTrans = 0.6, wrap = false })
 	-- what we are saving for: a name, and a thin bar of brass that fills. The next good thing is never far off (owner of this strip: day)
 	save = { frame = box(canvas, 0, 0, 260, 64, { name = "Saving" }), out = 0, v = -1 }
-	save.label = text(save.frame, "", -60, 0, 320, 36, { font = F.head, size = 27, color = C.paperLight, align = "r", v = "m", stroke = 2.5, strokeColor = C.shadow, strokeTrans = 0.3, scaled = true, min = 20, wrap = false })
+	air(save.frame, -70, -2, 340, 60, "r", 0.5)
+	save.label = text(save.frame, "", -60, 0, 320, 36, { font = F.head, size = 27, color = C.cream, align = "r", v = "m", stroke = 1.5, strokeColor = C.shadow, strokeTrans = 0.6, scaled = true, min = 20, wrap = false })
 	save.set, save.bar = Theme.meter(save.frame, 20, 38, 240, 20, { color = C.brassLight })
 	count = { frame = box(canvas, UDim.new(0.5, 0), 0, 460, 110, { anchor = { 0.5, 0 }, name = "Countdown" }), out = 0 }
 	Theme.ribbon(count.frame, 60, 18, 340, 62, { text = "", color = C.velvet, tails = true })
@@ -314,7 +322,7 @@ local function lockets()
 				e = { coat = i.coat, out = 0, y = 0, me = p == player, hp = 1, calm = 0 }
 				e.frame = box(canvas, 0, 0, 360, 108, { name = "Locket" })
 				e.face = Kit.portrait(e.frame, 0, 4, 96, p, i.coat)
-				if not e.me then e.name = text(e.frame, p.DisplayName, 110, 14, 240, 40, { font = F.head, size = 32, color = C.paperLight, v = "m", stroke = 2.5, strokeColor = C.shadow, strokeTrans = 0.3, wrap = false }) end
+				if not e.me then e.name = text(e.frame, p.DisplayName, 110, 14, 240, 40, { font = F.head, size = 32, color = C.cream, v = "m", stroke = 1.5, strokeColor = C.shadow, strokeTrans = 0.6, wrap = false }) end
 				e.set, e.bar = Theme.meter(e.frame, 104, 58, 196, 28, { color = hex("#c0392e") })
 				e.bar.Visible = false
 				e.tick = Kit.seal(e.frame, 82, 84, 44, "good", "tick", 9)
@@ -388,7 +396,7 @@ local function missionBars()
 			for i, b in list do
 				if i > 3 then break end
 				local y = (i - 1) * 78
-				text(bars.frame, b.label or "", 0, y, 620, 38, { font = F.head, size = 32, color = C.paperLight, align = "c", v = "m", stroke = 2.5, strokeColor = C.shadow, strokeTrans = 0.3, wrap = false })
+				text(bars.frame, b.label or "", 0, y, 620, 38, { font = F.head, size = 32, color = C.paperLight, align = "c", v = "m", stroke = 1.5, strokeColor = C.shadow, strokeTrans = 0.6, wrap = false })
 				local set, tube = Theme.meter(bars.frame, 20, y + 38, 580, 32, { color = if b.color then hex(b.color) else C.lantern })
 				bars.list[i] = { set = set, tube = tube, v = -1 }
 			end
@@ -415,13 +423,13 @@ local function notePlace(i) -- below the purse, or beside the sky on a small scr
 	for j = 1, i - 1 do y += notes[j].h + 20 end
 	return UDim2.new(1, (if small then -margin.x - 380 else -margin.x) - 470, 0, y)
 end
-local function settleNotes() for i, n in notes do tween(n.frame, 0.35, { Position = notePlace(i) }, Enum.EasingStyle.Back) end end
+local function settleNotes() for i, n in notes do tween(n.frame, 0.35, { Position = notePlace(i) }, Enum.EasingStyle.Quint) end end
 local nextNote
 local function dropNote(n)
 	local i = table.find(notes, n)
 	if not i then return end
 	table.remove(notes, i)
-	tween(n.frame, 0.32, { Position = n.frame.Position + UDim2.fromOffset(620, 30), Rotation = n.frame.Rotation + 7 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	tween(n.frame, 0.32, { Position = n.frame.Position + UDim2.fromOffset(620, 30) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 	task.delay(0.34, function() n.frame:Destroy() end)
 	settleNotes()
 	nextNote()
@@ -434,19 +442,20 @@ function nextNote()
 	local h = 44 + lines * 37
 	local note = { h = h, text = t.text }
 	local at = notePlace(#notes + 1)
-	note.frame = box(canvas, 0, 0, 470, h, { name = "Note", rot = (math.random() - 0.5) * 2.4, z = 3 })
+	note.frame = box(canvas, 0, 0, 470, h, { name = "Note", z = 3 })
 	note.frame.Position = at + UDim2.fromOffset(640, -20)
-	local paper = Theme.parchment(note.frame, 40, 0, 430, h, { tone = if t.tone == "bad" then "rose" else "cream", seed = n, mug = false })
-	text(paper, t.text, 66, 10, 346, h - 20, { font = F.hand, size = 31, color = C.ink, v = "m", scaled = true, min = 24, lh = 0.95 })
+	local tone = if t.tone == "bad" then hex("#e0685a") elseif t.tone == "good" then hex("#86c79a") else C.gilt
+	local pane = Theme.glass(note.frame, 0, 0, 470, h, { plain = true, tint = if t.tone == "bad" then C.wax else nil })
+	box(pane, 0, 0, 5, h, { color = tone, z = 5, corner = 2 })
+	local words = text(pane, t.text, 92, 8, 360, h - 16, { font = F.body, size = 28, color = C.cream, v = "m", scaled = true, min = 21, z = 6 })
 	table.insert(notes, note)
 	Me.sound("paper", nil, { vol = 0.4, group = "UI" })
-	tween(note.frame, 0.45, { Position = at }, Enum.EasingStyle.Back)
+	tween(note.frame, 0.45, { Position = at }, Enum.EasingStyle.Quint)
 	task.delay(0.36, function() -- thump: the seal
 		if not note.frame.Parent then return end
-		local s = Kit.seal(note.frame, 46, h / 2, 84, t.tone or "info", t.icon, 8)
-		Theme.pop(s, 1.9, 0.22)
+		local s = Kit.seal(note.frame, 48, h / 2, 60, t.tone or "info", t.icon, 8)
+		Theme.pop(s, 1.4, 0.25)
 		Me.sound("wax_seal", nil, { vol = 0.45, group = "UI" })
-		tween(note.frame, 0.12, { Rotation = note.frame.Rotation - 1.2 })
 	end)
 	task.delay(2.9 + n * 0.055, dropNote, note)
 	nextNote()
@@ -471,7 +480,7 @@ function Hud.subtitle(speaker, str, seconds)
 	local mine = sub.token
 	if not sub.frame then
 		sub.frame = box(over, UDim.new(0.5, 0), UDim.new(1, 0), 10, 10, { anchor = { 0.5, 1 }, name = "Subtitle" })
-		sub.back = box(sub.frame, -26, -8, 0, 0, { color = C.shadow, trans = 0.38, corner = 10 })
+		sub.back = box(sub.frame, -26, -8, 0, 0, { color = C.glassLow, grad = { C.glassLow }, gradRot = 0, gradTrans = { 1, 0.25, 0.25, 1 } })
 		sub.label = text(sub.frame, "", 0, 0, 10, 10, { font = F.body, size = 36, color = C.paperLight, align = "c", v = "m", rich = true })
 	end
 	local safe = string.gsub(string.gsub(string.gsub(str, "&", "&amp;"), "<", "&lt;"), ">", "&gt;")
@@ -484,9 +493,9 @@ function Hud.subtitle(speaker, str, seconds)
 	sub.scale.Scale = k
 	sub.frame.Size = UDim2.fromOffset(w, h)
 	sub.frame.Position = UDim2.new(0.5, 0, 1, -(margin.y + 34) * k)
-	sub.back.Size = UDim2.fromOffset(w + 52, h + 16)
+	sub.back.Position, sub.back.Size = UDim2.fromOffset(-110, -8), UDim2.fromOffset(w + 220, h + 16)
 	sub.label.Size = UDim2.fromOffset(w, h)
-	sub.label.Text = (if speaker and speaker ~= "" then `<font color="#d9a648">{speaker}:</font> ` else "") .. safe
+	sub.label.Text = (if speaker and speaker ~= "" then `<font color="#e8c98a">{speaker}:</font> ` else "") .. safe
 	sub.frame.Visible = true
 	task.delay(seconds or (1.4 + n * 0.06), function() if sub.token == mine then sub.frame.Visible = false end end)
 end
@@ -619,17 +628,17 @@ local function makeTag(prompt)
 	t.w, t.h = w, h
 	t.frame = box(canvas, 0, 0, w, h, { anchor = { 0.5, 1 }, name = "Prompt", z = 2 })
 	t.scale = Theme.new("UIScale", { Scale = 0, Parent = t.frame })
-	t.string = box(canvas, 0, 0, 2, 10, { anchor = { 0.5, 0 }, color = hex("#d8c39a"), z = 1, name = "String" })
-	t.knot = box(canvas, 0, 0, 12, 12, { anchor = { 0.5, 0.5 }, grad = { C.brassLight, C.brassDark }, corner = 0.5, z = 1, stroke = 2, strokeColor = C.shadow, strokeTrans = 0.4, name = "Knot" })
-	local paper = Theme.parchment(t.frame, 0, 0, w, h, { tone = "cream", seed = #action + #object, mug = false })
-	if both then text(paper, object, 104, 10, w - 118, 34, { font = F.italic, size = 27, color = C.inkSoft, v = "m", scaled = true, min = 20, wrap = false }) end
-	text(paper, action, 104, if both then 40 else 6, w - 118, if both then 54 else h - 14, { font = F.head, size = 41, color = C.ink, v = "m", scaled = true, min = 26, wrap = false })
+	t.string = box(canvas, 0, 0, 2, 10, { anchor = { 0.5, 0 }, color = C.gilt, grad = { C.gilt }, gradTrans = { 0.2, 0.85 }, z = 1, name = "String" })
+	t.knot = box(canvas, 0, 0, 9, 9, { anchor = { 0.5, 0.5 }, color = C.brassLight, rot = 45, z = 1, stroke = 4, strokeColor = C.ember, strokeTrans = 0.7, name = "Knot" })
+	local paper = Theme.glass(t.frame, 0, 0, w, h, { plain = true, corner = 8 })
+	if both then text(paper, object, 104, 10, w - 118, 34, { font = F.head, size = 27, color = C.gilt, v = "m", scaled = true, min = 20, wrap = false, z = 5 }) end
+	text(paper, action, 104, if both then 40 else 6, w - 118, if both then 54 else h - 14, { font = F.head, size = 41, color = C.cream, v = "m", scaled = true, min = 26, wrap = false, z = 5 })
 	local cy = h / 2 - 1
-	box(paper, 53, cy, 68, 68, { anchor = { 0.5, 0.5 }, corner = 0.5, color = C.paperEdge, trans = 0.55 })
-	t.ring = Kit.ring(paper, 53, cy, 70, 9, C.velvet, 3)
+	Theme.stroke(box(paper, 53, cy, 70, 70, { anchor = { 0.5, 0.5 }, corner = 0.5, z = 4 }), 3, C.gilt, 0.8)
+	t.ring = Kit.ring(paper, 53, cy, 70, 5, C.brassLight, 5)
 	local touch = Controls.device == "touch"
 	if touch then -- a fingertip instead of a button
-		local dot = box(paper, 53, cy, 46, 46, { anchor = { 0.5, 0.5 }, corner = 0.5, grad = { C.brassLight, C.brass, C.brassDark }, gradRot = 60, stroke = 3, strokeColor = C.brassDark, z = 4 })
+		local dot = box(paper, 53, cy, 46, 46, { anchor = { 0.5, 0.5 }, corner = 0.5, grad = { C.brassLight, C.brass, C.brassDark }, gradRot = 60, z = 6 })
 		box(dot, 13, 13, 20, 20, { corner = 0.5, color = C.paperLight, trans = 0.25 })
 		local hit = Theme.new("TextButton", { Size = UDim2.new(1, 30, 1, 30), Position = UDim2.fromOffset(-15, -15), ZIndex = 20, Selectable = false, Parent = t.frame })
 		hit.InputBegan:Connect(function(i)
@@ -647,11 +656,10 @@ local function makeTag(prompt)
 			end
 		end)
 	else
-		Theme.glyph(paper, "Interact", 53, cy, 56, { z = 4 })
+		Theme.glyph(paper, "Interact", 53, cy, 54, { z = 6 })
 	end
 	tween(t.scale, 0.3, { Scale = 1 }, Enum.EasingStyle.Back)
 	Me.sound("ui_tick", nil, { vol = 0.25, group = "UI" })
-	Maths.kick(t.tilt, 30)
 	return t
 end
 local function loseTag(prompt, used)
@@ -723,7 +731,7 @@ local function stepTags(dt)
 		local f = Maths.damp(17, dt)
 		t.x += (x - t.x) * f
 		t.y += (y - t.y) * f
-		t.tilt.goal = math.clamp(vx * 0.05, -5, 5)
+		t.tilt.goal = 0
 		t.frame.Position = UDim2.fromOffset(t.x, t.y)
 		t.frame.Rotation = Maths.stepSpring(t.tilt, dt)
 		-- the string runs from the tag to the thing, if the thing is near enough to be tied to
@@ -778,6 +786,7 @@ local function fromState(patch)
 	if patch.players ~= nil or patch.phase ~= nil then lockets() end
 	missionBars()
 end
+local handsTold, handsT = false, 0
 local function step(dt)
 	dt = math.min(dt, 0.1)
 	clock += dt
@@ -787,6 +796,15 @@ local function step(dt)
 	canvas.Visible = visible > 0.02
 	stepHarm(dt)
 	stepDot(dt)
+	-- once, when there is a quiet moment: what the wand in your hand can do
+	if not handsTold and Viewmodel.canPlay and Viewmodel.canPlay() and Controls.context == "play" and Camera.body.speed < 1 then
+		handsT += dt
+		if handsT > 12 then
+			handsTold = true
+			local dv = Controls.device
+			Hud.toast({ icon = "wand", text = if dv == "touch" then "Your wand: Look holds it up, Trick tosses it. Tap again on the catch." elseif dv == "gamepad" then "Your wand: click the right stick to look at it, D-pad right to toss it." else "Your wand: V to look at it, G to toss it. Press again on the catch." })
+		end
+	end
 	if not canvas.Visible then return end
 	placeGoal()
 	stepGoal(dt)

@@ -18,6 +18,8 @@ local PLACE = {
 	Jump = { x = 72, y = 194, d = 62, text = "Jump", tone = "#6b4527" },
 	Next = { x = 146, y = 214, d = 50, text = "Next", tone = "#6b4527" },
 	Journal = { x = 36, y = 262, d = 50, text = "Book", tone = "#5d2a1c" },
+	Flick = { x = 208, y = 214, d = 50, text = "Trick", tone = "#3a2415" },
+	Inspect = { x = 102, y = 262, d = 50, text = "Look", tone = "#3a2415" },
 	Pause = { x = 36, y = 318, d = 44, text = "", tone = "#3a2415" },
 }
 local gui: any, layer: any, stick: any, knob: any, chevron: any
@@ -43,8 +45,8 @@ local function disc(action)
 	local shadow = round(f, d, C.shadow, 0.72)
 	shadow.Position = UDim2.fromOffset(d * 0.03, d * 0.07)
 	local tone = Theme.hex(p.tone)
-	local face = Theme.box(f, 0, 0, d, d, { grad = { Theme.shade(tone, 1.35), tone, Theme.shade(tone, 0.55) }, gradRot = 70, corner = 0.5, stroke = math.max(2, d * 0.045), strokeColor = C.brass, z = 2 })
-	face.BackgroundTransparency = 0.22
+	local face = Theme.box(f, 0, 0, d, d, { grad = { C.glass:Lerp(tone, 0.45), C.glassLow:Lerp(tone, 0.2) }, corner = 0.5, stroke = math.max(1.5, d * 0.025), strokeColor = C.gilt, strokeTrans = 0.2, z = 2 })
+	face.BackgroundTransparency = 0.3
 	local rim = Theme.box(face, d * 0.07, d * 0.07, d * 0.86, d * 0.86, { corner = 0.5, stroke = 1, strokeColor = C.brassLight, strokeTrans = 0.6 })
 	local glow = Theme.box(face, 0, 0, d, d, { color = C.lantern, trans = 1, corner = 0.5 })
 	if action == "Pause" then

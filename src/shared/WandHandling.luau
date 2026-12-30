@@ -180,10 +180,36 @@ function H:touch(i, t, roll)
 	local p, f = self.spot[i][1], self.spot[i][2]
 	return on, up, p[2] + (f[2] - p[2]) * gi + roll * ride, p[1] + (f[1] - p[1]) * gi
 end
-local RATE = 24
+local RATE = 16 -- was 24: the joints are read through a curve, nobody sees it, and it is a third less to work out
 -- finding where every joint goes is slow (about .3 ms a finger), so it is done once, 24 times a second along the whole performance, each answer starting from the last; h:at then reads between them.
 -- h:prepare(n) works out n of these moments and says how much is done, 0..1. Call it while the lamp swings round. h:at does the rest by itself if it has to.
+-- h:work() does ONE finger of one moment (about a fifth of prepare(1)) and says when all is done: for use inside a frame. prepare(1) every frame cost 10 ms and made the bench stutter on Xbox (Jamie, 30 Dec).
+function H:work()
+	local keys = self.keys
+	if #keys > math.ceil(H.LENGTH * RATE) then return true end
+	local p = self.part
+	if not p then
+		p = { i = 0, k = { only = true } }
+		p.o = self:at(#keys / RATE, p.k)
+		self.part = p
+	end
+	p.i += 1
+	local i, o = p.i, p.o
+	local on, up, al, z = self:touch(i, o.t, o.roll)
+	local before = keys[#keys] and keys[#keys][i]
+	if on > 0 then
+		local q, miss = HandPose.solve(i, self.sk, o.W, z, al, o.roll, up, before and before.q)
+		p.k[i] = { q = q, miss = miss }
+	else p.k[i] = { q = nil, miss = 0 } end
+	if i == 5 then
+		p.k.only = nil
+		table.insert(keys, p.k)
+		self.part = nil
+	end
+	return false
+end
 function H:prepare(n)
+	self.part = nil
 	local keys, last = self.keys, math.ceil(H.LENGTH * RATE)
 	while #keys <= last and n > 0 do
 		n -= 1
@@ -194,6 +220,7 @@ function H:prepare(n)
 	return (#keys) / (last + 1)
 end
 function H:fingers(o, keys)
+	if keys and keys.only then return end
 	local t = o.t
 	local loose = self.C.loose(t)
 	local a, b, c, d, u
