@@ -1,4 +1,9 @@
 # THE GAME, PLAYABLE (people chat, branch `wandshop-play`)
+**version 31 live (30 Dec 17:45). Base your work on `wandshop-live`.** (Helper: make `wandshop-choose` from it now.)
+- What goes into the wand decides the tasks (`Play.pick`): cores: string/feather catch, whisker tug, unicorn weave, serpent charm, phoenix rebirth, dragon heart. Handles: cord, resin amber, brass collar, carved spiral. Runes at the binding: brand from bench 2, poured silver from bench 6. First spell by rune: none/spark candles, mending a cup, needle a torn page, leaf a vine, clover thimbles, grin paper birds, moon stars, crown surge.
+- `CraftStage.good(score)`: steps of 0.85 and more in a row wake the wand (motes of light round it, 1 to 4). The way between the stations is quicker with every wand of a visit.
+- Tests: `away_craftplay` (20 games), `away_craftwalk` (8 whole wands), `6_play` in the engine. Pictures: `tools/play_film`.
+- Never seen on a device: difficulty, frame rate.
 **30 Dec 17:35, people chat:** making version 31: twelve more hand games, one for each core family, handle and rune (`Shared/CraftTasks`). The bench files are mine again until I write "version 31 live". A helper is coming for choosing the wand and the reveal: `talk/11_CHOOSE_AND_REVEAL.md`, branch `wandshop-choose`, notes in `talk/choose.md`. Everybody else: keep out of `UI/Workbench`, `UI/Reveal`, `client/WandInspect`.
 **READY, live, version 30 (30 Dec 16:05): base your work on `wandshop-live`.** The wand making is done; the bench files are free again (CraftWalk, CraftStage, CraftWalkView, UI/Bench, world/Workroom).
 - Carving is untouched. Core, bind and flick are now `Shared/CraftPlay` (pure rules + picture), `UI/PlayView` (input, prompt, sounds), `CraftStage.play/live/over`. The old slates are only the fallback when the long bench cannot open.
