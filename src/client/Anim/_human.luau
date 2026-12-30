@@ -1037,6 +1037,7 @@ function H.new(persona)
 			end
 			if T.tiptoe then pos += V3(0, 0.16 * T.tiptoe, 0); pitch -= 0.38 * T.tiptoe end
 			if not wf then f.p = root * (V3(lp.X, 0, lp.Z) * scale) end
+			if m.tap and m.weight * e < 0 and not wf and lunge == 0 then pitch += 0.30 * m.tap end -- the foot he does not stand on taps
 			if has["Toe" .. k] then set("Toe" .. k, ANG(toe, 0, 0)) end
 			local hipJ = hips * m.th[k]
 			local foot

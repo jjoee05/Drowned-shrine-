@@ -257,6 +257,28 @@ local function history(s, outcome, wand, price)
 	Economy.record({ day = D.day, name = s.case.name, look = s.case.look, wand = wand and wand.name, tier = wand and wand.tier, price = price, outcome = outcome })
 	remembered(s, outcome, wand)
 end
+-- how somebody is glad of his wand (client/Anim/folk_acts). It suits him, and it is never one of the last two: the tenth customer should still be worth looking at
+local GLAD = {
+	young = { "hop", "cheer", "hug", "laugh", "kiss" }, grown = { "hug", "cheer", "kiss", "doff", "laugh", "pocket" }, old = { "doff", "kiss", "hug", "laugh" },
+	fair = { "lift", "weigh", "doff", "pocket" }, -- it will do nicely
+}
+local before = {} :: { string }
+local function glad(s, m: number): string
+	if s.case.special == "hollow" then return "lift" end
+	local way = s.case.look and Way[s.case.look.person]
+	local age = way and way.age or 0.4
+	local from = if m <= 0.8 then GLAD.fair elseif age < 0.28 then GLAD.young elseif age > 0.66 then GLAD.old else GLAD.grown
+	local l = {}
+	for _, x in from do if not table.find(before, x) then table.insert(l, x) end end
+	local how = l[1 + math.floor(own() * #l * 0.999)]
+	table.insert(before, how)
+	if #before > 2 then table.remove(before, 1) end
+	if how == "pocket" then
+		local a = s.e.actor
+		task.delay(1.3, function() if a.Parent and a:GetAttribute("Anim") == "pocket" then a:SetAttribute("Holding", nil) end end) -- it is in his coat now
+	end
+	return how
+end
 local function sell(s, wand, price, m, player)
 	local c = s.case
 	Economy.removeWand(wand.id)
@@ -274,7 +296,7 @@ local function sell(s, wand, price, m, player)
 	Cast.toast("sold", { wand = wand.name, coins = price, name = c.name }, "Sold {wand} for {coins}", "good", "coin")
 	local thanks = Util.fill(Util.pick(rng, c.want.thanks or { "Lovely. Thank you." }), c.vars)
 	if s.remark then thanks = s.remark .. (if #s.remark + #thanks < 110 then " " .. thanks else "") end -- what they think of it, in the same breath
-	speak(s, thanks, if m > 0.55 then "jolly" else nil, if m > 0.8 then "laugh" else "lift")
+	speak(s, thanks, if m > 0.55 then "jolly" else nil, glad(s, m))
 	task.delay(1.6, function() Players.autoEquip() end) -- the next wand is in the hand for the next customer
 	local happy = math.clamp(m * 0.75 + (if price <= c.budget then 0.25 else 0.05), 0, 1)
 	L.happySum += happy
@@ -460,6 +482,11 @@ local function serve(e)
 			local slow = if Crafting.busy() then 0.45 else 1
 			s.patience -= dt / span * slow
 			if math.abs(s.patience - (s.shownPatience or 1)) > 0.04 then show(s) end
+			local fed = if s.patience < 0.2 then 3 elseif s.patience < 0.4 then 2 elseif s.patience < 0.62 then 1 else 0 -- his foot begins to tap (client/Anim/folk_acts)
+			if s.fed ~= fed and e.actor.Parent then
+				s.fed = fed
+				e.actor:SetAttribute("Fed", if fed > 0 then fed else nil)
+			end
 		end
 	end
 	local outcome = nil
@@ -523,6 +550,7 @@ local function serve(e)
 	-- goodbye -------------------------------------------------------------------------------------------------
 	s.stage = "leaving"
 	open(s)
+	e.actor:SetAttribute("Fed", nil)
 	e.actor:SetAttribute("Holding", if outcome == "sold" and s.wandId then e.actor:GetAttribute("Holding") else nil)
 	show(s)
 	if c.special == "hollow" then
