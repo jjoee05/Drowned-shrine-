@@ -910,6 +910,16 @@ function H.new(persona)
 				hx_, hy_, hz_ = lerp(hx_, G2["ax" .. k] - (gb["in" .. k] or 0), w), lerp(hy_, G2["ay" .. k], w), lerp(hz_, G2["az" .. k], w)
 				px_, py_, pz_ = lerp(px_, 0.4, w), lerp(py_, -0.1, w), lerp(pz_, 1, w)
 			end
+			if m.real and running > 0.02 and not (T.fight or T.sit or T.lie) then -- running: too quick for the springs. The elbow drives back past the ribs, the fist comes up in front of the chest
+				local G2 = m.arm or {}
+				m.arm = G2
+				local go = -cos(m.phase * 2 * pi + (if k == "R" then 0 else pi) - 0.1) * Pm.swing
+				local tight = if Folk.slim(s.girth) then 1 else 0.6
+				hang(G2, k, -0.22 + 0.80 * go * (if go < 0 then tight else 1), 0.16 + Pm.girth * 0.08, 1.45 + 0.30 * go, c)
+				local w = running * moving
+				hx_, hy_, hz_ = lerp(hx_, G2["ax" .. k] - 0.20 * max(0, go), w), lerp(hy_, G2["ay" .. k], w), lerp(hz_, G2["az" .. k], w)
+				px_, py_, pz_ = lerp(px_, 0.35, w), lerp(py_, -0.1, w), lerp(pz_, 1, w)
+			end
 			local reach = V3(e * hx_ * K, hy_ * K, hz_ * K)
 			if m.real then reach = Folk.clear(reach, S0.X, s.girth) end
 			local tgt = S0 + reach
@@ -1013,7 +1023,12 @@ function H.new(persona)
 				f.y = yaw
 				lp = V3(pos.X, 0, pos.Z)
 			end
-			if T.sit then pos, pitch, yaw = V3(e * (st + 0.08), 0, -0.82 - (e == m.side and 0.12 or 0)), 0, -e * 0.12 end
+			if T.sit then
+				local q = V3(e * (st + 0.08), 0, -0.82 - (e == m.side and 0.12 or 0))
+				if T.out then q = V3(e * (st + 0.16), 0.04, -(m.ul and (m.l1 + m.l2) * (if e == m.side then 0.97 else 0.80))) end -- on the ground, the legs out in front of him, one knee up
+				local k = T.sitK or 1
+				pos, pitch, yaw = pos:Lerp(q, k) + V3(0, 0.35 * sin(pi * k) * (T.out or 0), 0), (T.out or 0) * k * (if e == m.side then 0.75 else 0.25), -e * (0.12 + 0.2 * (T.out or 0))
+			end
 			if T.tiptoe then pos += V3(0, 0.16 * T.tiptoe, 0); pitch -= 0.38 * T.tiptoe end
 			if not wf then f.p = root * (V3(lp.X, 0, lp.Z) * scale) end
 			if has["Toe" .. k] then set("Toe" .. k, ANG(toe, 0, 0)) end

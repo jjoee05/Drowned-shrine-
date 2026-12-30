@@ -10,7 +10,7 @@ local min, pi = math.min, math.pi
 -- not in the list: goes on for as long as somebody wants it (work, sit, down, doze, fiddle, hold: those have a reason all the time)
 F.life = {
 	wave = 1.5, point = 1.85, lift = 2.75, take = 3.1, flick = 1.5, swish = 14, offer = 7, warm = 4.4, breathe = 2.9, think = 3.6, laugh = 2.3, angry = 2.6, nervous = 5.5, shade = 2, peer = 7,
-	draw = 2.4, reap = 1.9, snuff = 2.6,
+	draw = 2.4, reap = 1.9, snuff = 2.6, floor = 7.6,
 	nod = 1.6, shake = 2, startle = 1.7, bow = 2, hurt = 2.2, cast = 1.5, lookback = 3.4, puddle = 3.6,
 }
 F.fidgets = { "crane", "toes", "cuff", "crane", "rub" }
@@ -21,7 +21,7 @@ F.LAG = {
 	axR = 0.07, ayR = 0.07, azR = 0.07, axL = 0.07, ayL = 0.07, azL = 0.07, pxR = 0.05, pyR = 0.05, pzR = 0.05, pxL = 0.05, pyL = 0.05, pzL = 0.05,
 	wrR = 0.12, twR = 0.12, wyR = 0.12, wrL = 0.12, twL = 0.12, wyL = 0.12, grR = 0.13, grL = 0.13,
 }
-F.LEAD = { take = 0, hurt = 0, startle = 0, shade = 0, flick = 0, talk = 0, idle = 0, walk = 0, run = 0, cast = 0, draw = 0, reap = 0, snuff = 0, hold = 0 } -- every other movement starts in the eyes this long before the body: 0.14
+F.LEAD = { take = 0, hurt = 0, startle = 0, shade = 0, flick = 0, talk = 0, idle = 0, walk = 0, run = 0, cast = 0, draw = 0, reap = 0, snuff = 0, hold = 0, floor = 0, down = 0 } -- every other movement starts in the eyes this long before the body: 0.14
 F.EYES = { -- where the eyes go as it begins, until the body has its own idea: yaw, pitch, how long
 	take = { 0.05, -0.42, 0.95 }, offer = { -0.10, -0.40, 0.6 }, think = { -0.35, 0.18, 0.5 }, warm = { 0, -0.5, 1.2 }, cuff = { 0.2, -0.5, 1 }, lift = { -0.1, -0.15, 0.6 }, nervous = { 0.1, -0.5, 0.5 }, angry = { 0, -0.03, 1 }, peer = { 0, -0.3, 2 },
 }
@@ -660,25 +660,75 @@ function F.build(H)
 		T.brR += 0.45 * k
 		T.brL -= 0.2 * k
 	end
-	function A.laugh(T, c)
+	function A.laugh(T, c) -- it takes hold of him: the head goes back, he folds over it with a hand on his belly, the shoulders shake, and he comes up out of it wiping an eye
 		A.idle(T, c)
 		local t = c.at
-		local k = pulse(t, 0, 0.3, 1.6, 2.25)
-		local ha = abs(sin(t * 8.6)) * (0.65 + 0.35 * noise(t * 0.8, c.seed))
-		T.crx += (0.05 + 0.04 * ha) * k
-		T.nrx += (0.10 + 0.06 * ha) * k
-		T.shR += 0.06 * ha * k
-		T.shL += 0.06 * ha * k
-		T.jaw = (0.3 + 0.4 * ha) * k
-		T.smR += 1.1 * k
-		T.smL += 1.1 * k
-		T.lid -= 0.65 * k
-		T.brR += 0.4 * k
-		T.brL += 0.4 * k
+		local back = pulse(t, 0, 0.22, 0.45, 0.85)
+		local fold = pulse(t, 0.45, 0.85, 1.35, 1.95)
+		local k = max(back, fold)
+		local ha = abs(sin(t * 10.5 - 2 * t * t * 0.35)) * (0.75 + 0.25 * noise(t * 1.3, c.seed)) -- quick at first, then slower
+		T.crx += 0.15 * back - 0.30 * fold - 0.045 * ha * k
+		T.hrx -= 0.12 * fold
+		T.hz += 0.10 * fold - 0.05 * back
+		T.nrx += 0.30 * back - 0.12 * fold + 0.05 * ha * k
+		T.nrz += 0.10 * fold * c.m.side
+		T.hy -= 0.08 * fold + 0.025 * ha * k
+		T.shR += 0.11 * ha * k
+		T.shL += 0.11 * ha * k
+		T.jaw = (0.35 + 0.45 * ha) * k
+		T.smR += 1.2 * k
+		T.smL += 1.2 * k
+		T.lid -= 0.9 * k
+		T.brR += 0.5 * k
+		T.brL += 0.5 * k
 		if not c.leftBusy then
-			to(T, "L", k * 0.95, -0.46, -0.98, -0.74, 0.6, -0.8, 0.4) -- a hand on his belly
+			to(T, "L", k, -0.46, -0.92, -0.76, 0.7, -0.7, 0.4)
 			wrist(T, "L", 0.1, 0.05, 0.2)
 		end
+		if not (c.rightBusy or c.carrying) then
+			to(T, "R", fold * 0.9, -0.05, -1.22, -0.62, 0.8, -0.6, 0.4) -- the other one on his thigh
+			wrist(T, "R", 0.2, 0.05, 0.2)
+		end
+		T.stiff = 1.5
+	end
+	function A.floor(T, c) -- knocked down on the seat of his trousers: off his feet, the bump, propped on his hands with his legs out in front of him; then he looks at one wet hand
+		local t = c.at
+		local fall, bump = ss(0, 0.34, t), exp(-max(0, t - 0.34) * 6) * sin(max(0, t - 0.34) * 17)
+		local set = ss(0.34, 0.75, t)
+		local look = pulse(t, 1.3, 1.9, 3.2, 3.9)
+		T.sit, T.sitK, T.out = 1, ss(0.05, 0.36, t), 1
+		T.hy = -(c.m.hip - 0.40) * fall * (0.55 + 0.45 * fall) + 0.10 * max(0, bump)
+		T.hz = 0.45 * fall
+		T.hrx = 0.20 * fall
+		T.crx = lerp(-0.42 * fall, 0.10, set) - 0.10 * bump + 0.02 * noise(c.t * 0.5, c.seed) - 0.12 * look
+		T.crz = 0.05 * noise(c.t * 0.3, c.seed + 1)
+		T.nrx = lerp(0.10 * fall, -0.10, set) - 0.25 * look
+		for _, s in { "R", "L" } do
+			local up = fall * (1 - set) -- the arms fly up and forward, then go back to catch him
+			hand(T, s, lerp(0.25 * up + 0.1, 0.20, set), lerp(-1.1 + 0.85 * up, -1.20, set), lerp(-0.3 - 0.9 * up, 0.62, set), 0.7, -0.2, 0.8)
+			wrist(T, s, -0.3 * set, 0.2, 0.12)
+		end
+		to(T, "R", look, -0.22, -0.52, -0.92, 0.6, -1, 0.3)
+		wrist(T, "R", 0.05, 1.05 * look, 0.12, 0.2 * sin(t * 21) * pulse(t, 2.5, 2.6, 2.9, 3.0)) -- and shakes the water off it
+		if look > 0.1 and look < 1.1 then T.glanceY, T.glanceP = -0.15, -0.55 * look end
+		T.jaw = max(0.5 * fall * (1 - set), 0.10 * set)
+		T.brR, T.brL = T.brR + 0.6, T.brL + 0.6
+		T.stiff = if t < 0.7 then 2.2 else 1
+		T.snap = (t > 0.18 and t < 0.6) or nil
+	end
+	function A.down(T, c) -- hit, the knees go, he puts out a hand for the ground, and lies there breathing
+		H.anims.down(T, c)
+		local t = c.at
+		local jolt = pulse(t, 0, 0.08, 0.12, 0.35)
+		local reach, lie = pulse(t, 0.12, 0.42, 0.55, 0.85), ss(0.55, 0.95, t)
+		local a, b = if c.m.side > 0 then "R" else "L", if c.m.side > 0 then "L" else "R" -- the side he goes over on
+		hand(T, a, lerp(0.10 + 0.35 * reach, -0.05, lie), lerp(-1.25 + 0.25 * reach, -0.85, lie), lerp(-0.10 - 0.35 * reach, -0.95, lie), 0.6, -0.4, 0.6)
+		hand(T, b, lerp(0.08 + 0.25 * jolt, -0.10, lie), lerp(-1.25 + 0.5 * jolt, -0.80, lie), lerp(-0.15 - 0.4 * jolt, -0.75, lie), 0.6, -0.5, 0.6)
+		wrist(T, "R", 0.1, 0.1, 0.3)
+		wrist(T, "L", 0.1, 0.1, 0.3)
+		T.crx += 0.30 * jolt
+		T.nrx -= 0.30 * jolt
+		T.nrz += 0.25 * reach * c.m.side
 	end
 	function A.angry(T, c) -- a fist on the counter side of things, three short beats of the hand
 		A.idle(T, c)

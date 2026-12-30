@@ -16,7 +16,7 @@ local function fail(k, what)
 	local a = string.match(what, "^%w+ (%S+ ?%a*)")
 	worst[k][3][a] = (worst[k][3][a] or 0) + 1
 end
-local ACTS = { "idle", "talk", "nod", "shake", "think", "wave", "offer", "take", "flick", "laugh", "angry", "nervous", "hurt", "bow", "point", "shade", "warm", "breathe", "lookback", "puddle", "peer", "lift", "startle", "walk", "nothing_like_it" }
+local ACTS = { "idle", "talk", "nod", "shake", "think", "wave", "offer", "take", "flick", "laugh", "angry", "nervous", "hurt", "bow", "point", "shade", "warm", "breathe", "lookback", "puddle", "peer", "lift", "startle", "walk", "nothing_like_it", "floor" }
 local COVER = { breathe = true, shade = true, think = true } -- may come near the face, never over the eyes
 local function run(who, act, o)
 	local P = Pose.new(who, { seed = o.seed, mood = o.mood, attrs = if o.wand then { Holding = "wand" } else {} })
