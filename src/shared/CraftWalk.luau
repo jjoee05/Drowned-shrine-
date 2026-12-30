@@ -491,6 +491,22 @@ end
 
 -- ───────── all of it at one moment ─────────
 local STEPS = { { "carve", C0 }, { "core", K0 }, { "bind", B0 }, { "flick", F0 } }
+-- how much there is to see between two pictures: the eye, the hands and what they hold, in units for each second of the choreography. client/CraftStage hurries where it is nearly nothing
+function W.stir(self, a, b, dt)
+	if dt <= 1e-5 then return 9 end
+	local m = (a.cam.Position - b.cam.Position).Magnitude / self.S + 2 * (a.cam.LookVector - b.cam.LookVector).Magnitude
+	for _, side in { "right", "left" } do
+		local x, y = a[side], b[side]
+		if x and y then m = max(m, (x.wrist.Position - y.wrist.Position).Magnitude / self.S, 1.5 * (x.pose.Hand.LookVector - y.pose.Hand.LookVector).Magnitude, 0.8 * (x.pose.Index2.LookVector - y.pose.Index2.LookVector).Magnitude) elseif x or y then m = max(m, 1) end
+	end
+	for n, p in b.props do
+		local q = a.props[n]
+		if q and p.cf and q.cf then m = max(m, (p.cf.Position - q.cf.Position).Magnitude / self.S, 1.2 * (p.cf.LookVector - q.cf.LookVector).Magnitude) end
+	end
+	return m / dt
+end
+W.HURRY = 2.6
+function W.haste(stir) local k = clamp((stir - 0.12) / 0.5, 0, 1) return W.HURRY + (1 - W.HURRY) * k * k * (3 - 2 * k) end
 function W:at(t)
 	t = clamp(t, 0, W.LENGTH)
 	local S = self.S
@@ -505,7 +521,7 @@ function W:at(t)
 	local st = t * 2 * pi / 0.62
 	local bob = V3(0.035 * w * sin(st / 2), -0.06 * w * (0.5 - 0.5 * cos(st)) + 0.012 * sin(t * 1.45), 0.006 * sin(t * 0.9))
 	local eyeAt = V3(e[1](t), e[2](t), e[3](t)) + bob
-	local cam = CF(eyeAt) * A(0, rad(e[4](t)), 0) * A(rad(e[5](t)), 0, 0) * A(0, 0, rad(0.45 * w * sin(st / 2)))
+	local cam = CF(eyeAt) * A(0, rad(e[4](t + 0.3)), 0) * A(rad(e[5](t + 0.2)), 0, 0) * A(0, 0, rad(0.45 * w * sin(st / 2)))
 	local fov = self.zoom(t)
 	-- the last station is WandHandling's own: slide into its eye
 	local j = smooth((t - F0 + 2.3) / 2.6)

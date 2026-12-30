@@ -165,6 +165,7 @@ end
 
 -- a hand at work is alive: the fingers that hold least let go a little and take hold again, one after the other, more when the hand hurries. They only ever open, so nothing goes through anything
 local Bones = require(Shared.HandBones)
+local HandLife = require(Shared.HandLife)
 local EASE = { 0.02, 0.05, 0.03, 0.1, 0.17 }
 local function alive(side, h, t, hurry)
 	local pose = table.clone(h.pose)
@@ -206,6 +207,8 @@ end
 local function draw(dt)
 	local s = st
 	local o = s.walk:at(s.t)
+	if s.walked and s.t - s.walkedT > 1e-4 then s.stir = s.walk:stir(s.walked, o, s.t - s.walkedT) end
+	if not s.walked or s.t ~= s.walkedT then s.walked, s.walkedT = { cam = o.cam, right = o.right, left = o.left, props = table.clone(o.props) }, s.t end
 	local g = s.game
 	if g and g.live then
 		o = s.Play.show(s.walk, o, g.g:picture())
@@ -385,12 +388,16 @@ local function tick(dt)
 		local from = os.clock()
 		repeat s.ready = s.walk.hand:work() until s.ready or os.clock() - from > 0.0012
 	end
+	local g0 = s.game
 	local gap = s.want - s.t
 	local v = 0
 	if gap > 0 then v = if s.pace == "walk" then math.min(1 + 0.28 * math.min(3, made), gap * 6 + 0.1) else math.clamp(gap * 1.6, 0.25, 1.9) end
 	s.v += (v - s.v) * math.min(1, dt * 7) -- hands do not start or stop at once
 	local before = s.t
-	s.t = math.min(s.want, s.t + s.v * dt)
+	-- where nothing stirs, nobody has to wait: such a moment goes by up to 2.6 times as fast. It slows down at once when something happens, and speeds up gently
+	local h = if s.pace == "walk" and not (g0 and g0.live) then s.walk.haste(s.stir or 9) else 1
+	s.haste = if h < (s.haste or 1) then h else (s.haste or 1) + (h - (s.haste or 1)) * math.min(1, dt * 5)
+	s.t = math.min(s.want, s.t + s.v * s.haste * dt)
 	s.moved = s.t - before > 1e-4
 	local g = s.game
 	if g and not g.live and s.t >= g.hold - 0.02 and s.o then
@@ -435,7 +442,7 @@ function Stage.open(job)
 	local coreColor = if core and job.core ~= "none" and core.color then core.color else "#ffb45a"
 	st = { map = m, name = name, S = S, walk = walk, STEP = Walk.STEP, folder = folder, t = 0, want = 0, v = 0, told = -1, clock = 0, pace = "walk", props = {}, lamps = {}, flames = {}, coals = {}, coreColor = hex(coreColor), hadCore = job.core ~= "none", undo = {}, pool = {}, worn = {}, Play = require(Shared.CraftPlay) }
 	st.right, st.left = hand("right"), hand("left")
-	st.life = require(Shared.HandLife).new(S)
+	st.life = HandLife.new(S)
 	st.wand = set(name, { core = coreColor })
 	st.bark, st.pale = set("craft_bark"), set("craft_pale")
 	-- the rune they chose, stroke by stroke where the furnace burns it on this wand (Shared/ForgeMark)
