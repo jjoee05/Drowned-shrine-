@@ -52,6 +52,10 @@ function F.relay(m, T, dt) -- targets on their way to the springs
 		q = {}
 		m.relay = q
 	end
+	for _, k in { "R", "L" } do -- from behind the back to the front, or the other way: round the hip, not through it
+		local at, to = m.x["az" .. k], T["az" .. k]
+		if at and to and T["ay" .. k] < -0.5 and m.vel.Magnitude < 1 and ((at > 0.0 and to < 0.55) or (at < 0.45 and to > 0.4)) then T["ax" .. k] = max(T["ax" .. k], 0.26) end
+	end
 	for n, lag in F.LAG do
 		local t = T[n]
 		if t then
@@ -68,6 +72,9 @@ function F.build(H)
 	local function to(T, s, k, x, y, z, px, py, pz)
 		hand(T, s, lerp(T["ax" .. s], x, k), lerp(T["ay" .. s], y, k), lerp(T["az" .. s], z, k), lerp(T["px" .. s], px or 0.4, k), lerp(T["py" .. s], py or -1, k), lerp(T["pz" .. s], pz or 0.5, k))
 	end
+	local OWN = { -- the ways of standing that belong together in one person; the first is his usual one
+		{ "down", "belt", "wrist" }, { "clasp", "down", "wrist" }, { "belt", "down", "clasp" }, { "behind", "half", "down" }, { "wrist", "clasp", "down" }, { "clasp", "belt", "down" }, { "down", "half", "wrist" }, { "half", "behind", "belt" },
+	}
 	local A = {}
 	-- ── standing ───────────────────────────────────────────────────────────────────────────────────────────
 	function A.idle(T, c)
@@ -75,31 +82,50 @@ function F.build(H)
 		-- the weight on one leg: that hip out and up, the other knee loose, the shoulders level it out
 		local g = (if way then way.abd - 0.03 else 0.07)
 		local sway = c.P.sway
-		T.hx, T.hrz, T.crz, T.nrz = 0.19 * w * sway, 0.085 * w, -0.10 * w, 0.035 * w
-		T.hry, T.cry, T.hy = 0.09 * w, -0.07 * w, T.hy - 0.045
-		T.hx += 0.018 * noise(c.t * 0.55, seed) -- nobody is a post
-		T.hz += 0.016 * noise(c.t * 0.47, seed + 3)
+		T.hx, T.hrz, T.crz, T.nrz = 0.23 * w * sway, 0.115 * w, -0.135 * w, 0.045 * w + 0.05 * (hash(seed + 17) - 0.5)
+		T.hry, T.cry, T.hy = 0.13 * w + 0.22 * (hash(seed + 9) - 0.5), -0.12 * w, T.hy - 0.05 -- he does not stand square to you
+		T.hx += 0.034 * noise(c.t * 0.42, seed) -- nobody is a post
+		T.hz += 0.026 * noise(c.t * 0.37, seed + 3)
 		T.crx += (if way then way.lean * 0.8 else 0)
 		T.shR, T.shL = -0.02, -0.02
-		hang(T, "R", 0.0 + 0.04 * w, g + 0.03 * max(0, w), 0.2 + 0.06 * hash(seed), c)
-		hang(T, "L", 0.0 - 0.04 * w, g + 0.03 * max(0, -w), 0.2 + 0.06 * hash(seed + 1), c)
-		T.grR, T.grL = 0.42, 0.38
+		-- the arm over the straight leg rests against him, the other hangs free and a little in front
+		hang(T, "R", 0.02 - 0.07 * w, g - 0.03 * w, 0.16 + 0.10 * hash(seed) - 0.05 * w, c)
+		hang(T, "L", 0.02 + 0.07 * w, g + 0.03 * w, 0.16 + 0.10 * hash(seed + 1) + 0.05 * w, c)
+		T.grR, T.grL = 0.50 + 0.16 * hash(seed + 5) - 0.05 * w, 0.50 + 0.16 * hash(seed + 6) + 0.05 * w
+		wrist(T, "R", 0.10, -0.22, T.grR)
+		wrist(T, "L", 0.10, -0.22, T.grL)
 		local busy = c.rightBusy or c.leftBusy
 		if c.carrying then -- something of his own in the right hand: held low, in front of him
 			hand(T, "R", -0.04, -1.12, -0.62, 0.4, -0.4, 1)
 			wrist(T, "R", 0.1, 0.15, 0.85)
 		elseif not busy and (c.s.speed or 0) < 0.4 then
-			-- how he likes to stand: arms down; one hand over the other below the belt; hands behind his back. A habit, changed now and then as he shifts his weight
-			local q = 0.62 * hash(seed * 1.7 + 4) + 0.38 * hash(m.stood or 0)
-			if c.tone == "shy" or c.tone == "sad" then q = 0.7 end
-			if q > 0.60 and (q < 0.88 or not F.slim(c.s.girth)) then
-				hand(T, "R", -0.47, -1.30, -0.66, 0.7, -0.2, 0.7)
-				hand(T, "L", -0.40, -1.36, -0.56, 0.7, -0.2, 0.7)
-				wrist(T, "R", 0.1, 0.1, 0.35)
-				wrist(T, "L", 0.1, 0.1, 0.45)
-			elseif q >= 0.88 then
-				hand(T, "R", -0.40, -1.24, 0.70, 0.9, 0, 0.5)
-				hand(T, "L", -0.32, -1.32, 0.66, 0.9, 0, 0.5)
+			-- how he likes to stand: two or three ways of his own, changed as he shifts his weight; one he changes less than the other. Never two arms alike
+			local own = OWN[1 + floor(hash(seed * 1.7 + 4) * #OWN * 0.999)]
+			local way2 = own[1 + floor(hash((m.stood or 0) * 3.3 + seed) ^ 1.5 * #own * 0.999)]
+			if c.tone == "shy" or c.tone == "sad" then way2 = if hash(seed) > 0.5 then "clasp" else "wrist" end
+			if way2 == "behind" and not F.slim(c.s.girth) then way2 = "wrist" end
+			local a, b = "R", "L"
+			if hash(seed * 2.9) > 0.6 then a, b = b, a end
+			if way2 == "clasp" then
+				hand(T, a, -0.47, -1.30, -0.66, 0.7, -0.2, 0.7)
+				hand(T, b, -0.40, -1.36, -0.56, 0.7, -0.2, 0.7)
+				wrist(T, a, 0.1, 0.1, 0.35)
+				wrist(T, b, 0.1, 0.1, 0.45)
+			elseif way2 == "behind" then
+				hand(T, a, -0.40, -1.24, 0.70, 0.9, 0, 0.5)
+				hand(T, b, -0.32, -1.32, 0.66, 0.9, 0, 0.5)
+			elseif way2 == "wrist" then -- one arm hangs across, the other hand holds it above the wrist
+				hand(T, a, -0.30, -1.40, -0.52, 0.6, -0.2, 0.8)
+				hand(T, b, -0.62, -1.16, -0.68, 0.75, -0.3, 0.6)
+				wrist(T, a, 0.15, 0.1, 0.5)
+				wrist(T, b, 0.05, 0.05, 0.72)
+			elseif way2 == "belt" then -- a thumb in the belt, the elbow out behind
+				hand(T, a, -0.08, -1.17, -0.52 - (if c.s.girth then 0.35 * max(0, (c.s.girth.f and c.s.girth.f[4] or 0.45) - 0.45) else 0), 1, -0.15, 0.6)
+				wrist(T, a, 0.35, 0.15, 0.55)
+				T["sh" .. a] += 0.03
+			elseif way2 == "half" and F.slim(c.s.girth) then -- one hand behind him, the other forgotten
+				hand(T, a, -0.34, -1.24, 0.68, 0.9, 0, 0.5)
+				wrist(T, a, 0, 0, 0.5)
 			end
 		end
 		local f = m.fidget
@@ -230,6 +256,24 @@ function F.build(H)
 		m.loud = lerp(m.loud or 0, v or 0, 1 - exp(-c.dt * 9))
 		local q = lineOf(m, t)
 		m.aside = nil
+		local h = m.hears -- somebody else is speaking and he looks at them: now and then he nods as a phrase of theirs ends, or smiles, or lifts his brows
+		if h and not q and h.line and c.act == "idle" then
+			for i, ph in h.line do
+				local x = h.t - ph.to - 0.12 - 0.2 * hash(i + c.seed)
+				local r = hash(h.n * 5.1 + i * 2.7 + c.seed * 1.3)
+				if x > -0.1 and x < 1.1 and r > 0.45 then
+					local k = 0.6 + 0.8 * hash(r * 91)
+					T.nrx -= 0.12 * k * sin(pi * min(1, max(0, x) / 0.5))
+					if r > 0.8 then T.nrx -= 0.07 * k * sin(pi * min(1, max(0, x - 0.45) / 0.45)) end -- twice
+					if ph.stop == "!" or r > 0.7 then
+						T.brR += 0.5 * k * ss(0, 0.15, x) * (1 - ss(0.4, 1, x))
+						T.brL += 0.5 * k * ss(0, 0.15, x) * (1 - ss(0.4, 1, x))
+						T.smR += 0.4 * k
+						T.smL += 0.4 * k
+					end
+				end
+			end
+		end
 		if m.said < 0.02 then return end
 		local w, l, tone = m.said, m.loud, m.tone
 		if v then T.jaw = max(T.jaw, 0.04 + 0.92 * v) end

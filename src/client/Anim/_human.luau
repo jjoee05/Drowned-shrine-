@@ -638,7 +638,7 @@ function H.new(persona)
 			m.weight = hash(clock) > 0.25 and -m.weight or m.weight * 0.3
 			if abs(m.weight) < 0.05 then m.weight = m.side end
 			m.nextShift = clock + 3.5 + 5 * hash(clock + seed)
-			if hash(clock * 1.3 + seed) > 0.6 then m.stood = clock % 97 end -- and now and then stands another way
+			if hash(clock * 1.3 + seed) > 0.6 and not m.saying then m.stood = clock % 97 end -- and now and then stands another way
 		end
 		if m.fidget then
 			m.fidget.t += dt
