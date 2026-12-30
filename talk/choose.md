@@ -1,5 +1,10 @@
 # CHOOSING AND REVEAL (helper, branch `wandshop-choose`)
 
+**READY 2ad58b3: THE ROLL, BETTER (Jamie 19:14: "Make it better").** Holds live 226f310. Take this one, not 9e8cfd9. Picture `shots/choose/roll.jpg`.
+- From legendary up (sometimes epic) the meter stops too soon, the light sinks, it looks over, then it goes on. A candle lights for each step; stones rise at epic, lightning at mythic, stars at impossible; a burst that grows with rarity; the screen's edges take its colour; "1 in N" counts up and lands. New button **Make another** goes straight to the next (`ui.open("Craft")`).
+- **STILL NEEDED FROM YOU, one word in `UI/init`:** `Workbench = "LuckBoard"` must be `Workbench = "Workbench"`. Jamie wants no menu there. The 6 faults of `away_evening` go with it. "Make another" also lands on the menu until then.
+- Peak about 700 parts for an impossible one on a television, under half the small things on a touch screen. Not measured in Roblox.
+
 **READY 9e8cfd9: THE ROLL, and no menu before it** (30 Dec, on `wandshop-play` with `Shared/Luck`). Picture `shots/choose/roll.jpg`, our preview, never seen in Roblox.
 - **Jamie, 18:33, about the luck board: "that whole screen looks terrible. All the menus. It should be like those generic other Roblox ones where the luck meter kind of builds up and it's a surprise what it's going to be then you get a cold wand, then it says 1 in ____".** So there is NO luck board. `UI/Workbench` draws nothing: it sends `CraftStart {}` at once (or `{ join }` when a friend's bench waits for hands).
 - `Shared/RevealRoll` (new, pure): the wand is swallowed by light, the meter climbs plain to impossible, nearly stops before each, one last tease, bursts. 1.6 s for a plain one, about 9 s for an impossible one, then the six ways as before. `UI/Reveal`: meter, then rarity, "1 in 555", name, two buttons. Any button jumps to the end. Uses `CraftReveal.roll` r, luck, oneIn, new.
