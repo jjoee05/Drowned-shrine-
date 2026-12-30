@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Net = require(Shared.Net)
 local Actor = require(Shared.Actor)
+local Items = require(Shared.Items)
 local Maps = require("./Maps")
 local State = require("./State")
 local Players = require("./Players")
@@ -31,7 +32,11 @@ local FALLBACK = { -- used only while a map or marker is missing
 	PlayerSpawn1 = CFrame.new(-3, 0, -14), PlayerSpawn2 = CFrame.new(3, 0, -14), PlayerSpawn3 = CFrame.new(-6, 0, -16), PlayerSpawn4 = CFrame.new(6, 0, -16),
 	QueueStart = CFrame.new(38, 0, -16), QueueEnd = CFrame.new(-40, 0, -18), NightBoard = CFrame.new(20, 4, -4), TansySpot = CFrame.new(17, 0, -6), PipSpot = CFrame.new(-18, 0, -14), BrackSpot = CFrame.new(30, 0, -20), HollowEnter = CFrame.new(-42, 0, -20),
 }
-function Cast.shop(): string return Maps.shopName(State.data.stage) end
+Cast.cart = 1 -- which cart stands on the forest road (Items.roads): server/Game changes it together with the map
+function Cast.shop(): string return if State.data.stage == 1 then Items.roads[Cast.cart] else Maps.shopName(State.data.stage) end
+function Cast.onRoad(): boolean return State.data.stage == 1 end
+-- somebody at home is never swept up after a night's work: the forest road lies as far out as the night places do
+function Cast.away(at: Vector3): boolean return at.Z > 2000 and not (Cast.onRoad() and (at - Cast.spot("Till").Position).Magnitude < 260) end
 function Cast.spot(name: string): CFrame
 	return Maps.marker(name, Cast.shop()) or Maps.marker(name, "Street") or FALLBACK[name] or CFrame.new(0, 0, -10)
 end
@@ -47,6 +52,15 @@ function Cast.path(to: Vector3, from: Vector3?): { Vector3 }
 			local a, b = Vector3.new(d.X, d.Y, d.Z - 4), Vector3.new(d.X, d.Y, d.Z + 4)
 			if toIn then r = { a, b } else r = { b, a } end
 		end
+	end
+	if from and Cast.onRoad() and math.abs(to.X - from.X) > 22 then -- along the forest road, round its bends
+		local way = {}
+		for i = 1, 6 do
+			local q = Maps.marker("WalkA" .. i, Cast.shop())
+			if q and (q.Position.X - from.X) * (q.Position.X - to.X) < 0 and math.abs(q.Position.X - to.X) > 9 and math.abs(q.Position.X - from.X) > 5 then table.insert(way, q.Position) end
+		end
+		table.sort(way, function(a, b) return math.abs(a.X - from.X) < math.abs(b.X - from.X) end)
+		for _, p in way do table.insert(r, p) end
 	end
 	table.insert(r, to)
 	return r

@@ -21,7 +21,7 @@ end
 local function points(): { Vector3 }
 	local r = {}
 	for i = 1, 6 do
-		local cf = Maps.marker("WalkA" .. i, "Street")
+		local cf = Maps.marker("WalkA" .. i, if Cast.onRoad() then Cast.shop() else "Street")
 		if cf then table.insert(r, cf.Position) end
 	end
 	return r
@@ -31,7 +31,7 @@ local function passer(k: number)
 	task.wait(4 * k + rng() * 5)
 	while true do
 		local pts = points()
-		if not awake() or #pts < 2 then
+		if not awake() or #pts < 2 or Cast.onRoad() and k > 1 then -- a forest road is not a high street: one traveller at a time
 			task.wait(3)
 			continue
 		end
@@ -73,7 +73,7 @@ end
 -- the cat: owns the lane, sits where it likes, may be stroked
 local function cat()
 	task.wait(3)
-	local home = Maps.marker("QueueEnd", "Street") or Cast.spot("PipSpot")
+	local home = (if Cast.onRoad() then Cast.spot("PipSpot") else Maps.marker("QueueEnd", "Street")) or Cast.spot("PipSpot")
 	local a = Actor.spawn("cat", home, { Who = "cat" }, nil, "Cat")
 	local strokes = 0
 	local handle = Instance.new("Part") -- the prompt needs something with a little height
@@ -104,6 +104,7 @@ local function cat()
 			local to = spots[math.max(1, math.ceil(rng() * #spots))].Position + Vector3.new((rng() - 0.5) * 4, 0, (rng() - 0.5) * 2)
 			local corner = nil
 			if corner then to = corner.Position + Vector3.new(4, 0, -3) end
+			if (to - a.Position).Magnitude > 400 then Actor.move(a, CFrame.new(to)) end -- we have moved to town: the cat was there first
 			Actor.anim(a, "walk")
 			for _, target in Cast.path(to, a.Position) do
 				while a.Parent and not busy do

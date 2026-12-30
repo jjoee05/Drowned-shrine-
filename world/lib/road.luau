@@ -4,7 +4,7 @@
 -- build it and has been silent). Jamie, 28 Dec 15:32: "we should start our journey on a random street in a forest, then we upgrade location and cart slowly... until
 -- that final huge wand shop." 16:47: "at dusk, still a bit light". The lessons of talk/04_DESIGN_FROM_STUDY.md: ONE hero thing with light on it (the cart under its
 -- lantern), small things everywhere (ruts, twigs, stones, a milestone), nothing bright that is not a flame.
--- Not in the game's own run yet: the owner reaches it from the LEVELS tab (client/Tour, "The forest road"). Markers: Arrive1-4 (on the verge, facing the cart), Cart.
+-- STAGE 1 OF THE GAME (30 Dec, talk/09_LADDER.md): server/Cast.shop() answers with one of these three by how good the cart is. All the markers of a shop AND of a street are here, so nothing asks for Lantern Lane.
 local Shop = require("./shop_lib")
 return function(Kit, NAME, STEP)
 	local Land, Set, Still = require("./wild_land"), require("./wild_set"), require("./_still_land")
@@ -40,6 +40,38 @@ return function(Kit, NAME, STEP)
 	local function P(x, y, z) return B * CF(x, y, z + 6.6) end -- the same numbers as world/Shop1 (its cart stands at z -6.6, customers on the -Z side)
 	land.mark("Cart", PX, PZ, PX, PZ - 10)
 	for i = 1, 4 do land.mark("Arrive" .. i, PX + ({ -2, 3, -6, 7 })[i], PZ - 9 - (i % 2), PX, PZ) end
+
+	-- ───────── STAGE 1: where everybody stands. {x, z, look at x, z, height above the ground}, in the pitch's own numbers (P: the same as world/Shop1) ─────────
+	local STAND = {
+		{ Till = { -3.5, -3.6, -3.5, -20 }, Customer = { -3.5, -10.6, -3.5, 0 }, Queue1 = { 0.6, -13, -3.5, -6 }, Queue2 = { 4.6, -13.4, -1.5, -10 }, Queue3 = { 7.4, -11.6, 0.5, -10 }, Door = { -3.5, -20, -3.5, 0 },
+			Bench = { -7, -9.1, -7, -6 }, Bench2 = { -8.2, -3.4, -9.9, -5 }, Bench3 = { 2, -3.6, 2, -20 }, Bench4 = { 5.4, -5.2, 7.5, -20 },
+			Stock1 = { -1.2, -6.9, -1.2, -20, 2.75 }, Stock2 = { -0.5, -7, -0.5, -20, 2.75 }, Stock3 = { 0.2, -7, 0.2, -20, 2.75 }, Stock4 = { 0.9, -6.9, 0.9, -20, 2.75 }, Stock5 = { 3.6, -7.3, 3.6, -20, 1.3 }, Stock6 = { 4.4, -7.3, 4.4, -20, 1.3 },
+			CertSpot = { -1.4, -6, -3.5, -2, 2.8 }, Catalogue = { 1.5, -6.2, 1.5, -2, 2.8 }, PaperSpot = { -5.4, -4.6, -5.4, -20, 0.6 }, Bell = { -1.75, -7.8, -1.75, -20, 5.2 }, HollowSpot = { -6.4, -12, -3.5, -5 }, AmbroseSpot = { 2.6, -10.2, -3.5, -5 },
+			SpawnShop1 = { -3.4, -2.2, -3.5, -20 }, SpawnShop2 = { 1.6, -2.4, -3.5, -20 }, SpawnShop3 = { -10.2, -7.3, -3.5, -20 }, SpawnShop4 = { 1.3, -9, -3.5, -20 } },
+		{ Till = { -1.8, -4.7, -1.8, -20 }, Customer = { 0, -11.6, 0, 0 }, Queue1 = { 3.9, -13.4, 0, -7 }, Queue2 = { 7.8, -12.4, 2, -10 }, Queue3 = { 7.6, -16.4, 3, -12 }, Door = { 0, -20.5, 0, 0 },
+			Bench = { -8.3, -8.9, -7, -6 }, Bench2 = { -8.2, -3.4, -9.9, -5 }, Bench3 = { 2.6, -4.6, 2.6, -20 }, Bench4 = { 5.4, -4.8, 7.5, -20 },
+			Stock1 = { -3, -8.4, -3, -20, 3.72 }, Stock2 = { -2.1, -8.5, -2.1, -20, 3.72 }, Stock3 = { 2.8, -8.4, 2.8, -20, 3.72 }, Stock4 = { 3.5, -8.4, 3.5, -20, 3.72 }, Stock5 = { 4.2, -8.4, 4.2, -20, 3.72 }, Stock6 = { 4.9, -8.4, 4.9, -20, 3.72 },
+			CertSpot = { 0.6, -6.6, 0, -2, 3.75 }, Catalogue = { 3.9, -6.6, 3.9, -2, 3.75 }, PaperSpot = { -4.6, -4.4, -4.6, -20, 0.6 }, Bell = { 6, -7.3, 6, -20, 4 }, HollowSpot = { -3.4, -12.8, 0, -5 }, AmbroseSpot = { 6.4, -10.6, 0, -5 },
+			SpawnShop1 = { -1.6, -3.4, 0, -20 }, SpawnShop2 = { 3.2, -3.8, 0, -20 }, SpawnShop3 = { -10.2, -7.3, 0, -20 }, SpawnShop4 = { -5.6, -4.4, 0, -20 } },
+		{ Till = { 9.3, -11.2, 3, -9.8 }, Customer = { 3, -13.9, 3, 0 }, Queue1 = { 7.4, -15.8, 3, -8 }, Queue2 = { 11.4, -17, 5, -12 }, Queue3 = { 15.6, -17.2, 7, -14 }, Door = { 3, -22.5, 3, 0 },
+			Bench = { -7, -9.1, -7, -6 }, Bench2 = { -8.2, -3.4, -9.9, -5 }, Bench3 = { 4, -2.6, 4, 8 }, Bench4 = { 1.2, -2.4, 1.2, 8 },
+			Stock1 = { -0.6, -9.75, -0.6, -20, 3.7 }, Stock2 = { 0.4, -9.75, 0.4, -20, 3.7 }, Stock3 = { 1.4, -9.75, 1.4, -20, 3.7 }, Stock4 = { 4.6, -9.75, 4.6, -20, 3.7 }, Stock5 = { 5.6, -9.75, 5.6, -20, 3.7 }, Stock6 = { 6.6, -9.75, 6.6, -20, 3.7 },
+			CertSpot = { 3, -9.45, 3, -20, 3.72 }, Catalogue = { -1, -10.1, -1, -20, 3.7 }, PaperSpot = { -5.6, -4.4, -5.6, -20, 0.6 }, Bell = { 5.4, -10.3, 5.4, -20, 4 }, HollowSpot = { -0.8, -14.3, 3, -5 }, AmbroseSpot = { 8.6, -13.4, 3, -8 },
+			SpawnShop1 = { 10.4, -10.6, 3, -20 }, SpawnShop2 = { -6.4, -10.6, 3, -20 }, SpawnShop3 = { -10.2, -7.3, 3, -20 }, SpawnShop4 = { 8.4, -11.8, 3, -20 } },
+	}
+	for name, m in STAND[STEP] do land.mark(name, PX + m[1], PZ + 6.6 + m[2], PX + m[3], PZ + 6.6 + m[4], (m[5] or 0) + 0.05) end
+	-- the road's own: people come up it from the town (east) and go on down it; the way points keep them on it round its bends
+	local function along(x, off) -- a place on the road at this x, off = studs to the south side
+		local best, bx, bz, nx, nz = 1e9, 0, 0, 0, 1
+		for i = 0, 200 do local ax, az, _, tx, tz = at(i / 200) if math.abs(ax - x) < best then best, bx, bz, nx, nz = math.abs(ax - x), ax, az, tz, -tx end end
+		if nz > 0 then nx, nz = -nx, -nz end
+		return bx + nx * off, bz + nz * off
+	end
+	local function onRoad(name, x, off, face) local ax, az = along(x, off) local tx, tz = along(x + face * 6, off) land.mark(name, ax, az, tx, tz, 0.08) end
+	onRoad("QueueStart", 74, 0, -1) onRoad("QueueEnd", -74, 0, -1) onRoad("HollowEnter", -70, 1, 1)
+	for i, x in { -72, -44, -18, 16, 44, 72 } do onRoad("WalkA" .. i, x, 1.6, 1) end
+	land.mark("NightBoard", PX + 10.5, PZ - 7.5, PX + 8, PZ - 20, 4.6) -- the notice on the finger post
+	land.mark("TansySpot", PX + 13.6, PZ - 6.6, PX + 8, PZ - 12, 0.05) land.mark("PipSpot", PX - 15, PZ - 7, PX, PZ - 8, 0.05) onRoad("BrackSpot", -30, -1, 1)
 
 	-- ───────── the road: trodden earth, two wheel ruts, stones kicked to the side ─────────
 	Ground.road(kit, land, at, len, { from = 0.36, to = 0.7 })
@@ -93,6 +125,14 @@ return function(Kit, NAME, STEP)
 	for _, f in { "Back", "Front" } do
 		kit:text(SP * CF(0, 7.6, 0) * A(0, -20, 0) * A(0, 0, 1.7) * CF(1.85, 0, 0.3 + (if f == "Back" then 0.07 else -0.07)), V(2.5, 0.46, 0.012), "CROOKWICK  IX", { trans = 1, face = f, color = "#d9cfb6", font = "Fondamento" })
 	end
+
+	-- the night's work, nailed to the post: three sheets under one another, the newest on top
+	for i, q in { { 0.12, 4.0, 7, 0.95 }, { -0.1, 4.35, -5, 0.98 }, { 0.02, 4.75, 2, 1 } } do
+		kit:box(SP * CF(q[1], q[2], 0.5 + i * 0.014) * A(0, 0, q[3]), V(1.05 * q[4], 1.35 * q[4], 0.012), "Cardboard", ({ "#a8946c", "#b5a17a", "#c4b189" })[i], { collide = false, shadow = false })
+	end
+	kit:text(SP * CF(0.02, 4.8, 0.56) * A(0, 0, 2), V(0.9, 0.9, 0.01), "WORK\nBY NIGHT\nask inside\nthe wood", { trans = 1, face = "Back", color = "#3a2a1a", font = "Fondamento" })
+	kit:prop("real_lantern", SP * CF(1.1, 0, 1.3) * A(0, 40, 0)) kit:light(SP * CF(1.0, 1.7, 1.5), { color = "#ffb46b", brightness = 1.1, range = 11 }) -- so that it can be found, and read
+	kit:ball(SP * CF(0.02, 5.3, 0.56), 0.09, "CorrodedMetal", "#3c332b", NC)
 
 	-- ───────── the forest. Two great oaks hold the cart between them; the rest is a mixed wood getting darker with distance ─────────
 	local put = { { PX, PZ, 16 } }
@@ -182,7 +222,7 @@ return function(Kit, NAME, STEP)
 	else -- ───────── STEP 3: THE WAGON (art/models/shop_wagon.mjs): a living wagon on four wheels, the hatch open, the flap down as the counter ─────────
 		local T = B * CF(3.0, 0, -0.4)
 		require("./wagon_pitch")(kit, Kit, T) -- the wagon and everything on and in it: the same in the forest and in the town
-		kit:prop("real_crate", P(8.6, 0, -10.1) * A(0, 8, 0)) kit:prop("real_bucket", P(8.2, 1.19, -10.1) * A(0, 50, 0), nil, 0.8)
+		kit:prop("real_crate", P(14.6, 0, -9.9) * A(0, 8, 0)) kit:prop("real_bucket", P(14.2, 1.19, -9.9) * A(0, 50, 0), nil, 0.8)
 		kit:prop("real_barrel", P(-2.5, 0, -10.2) * A(0, 60, 0), nil, 0.85) kit:prop("real_basket", P(-4.4, 0, -10.6) * A(0, 20, 0), nil, 1.3) kit:prop("real_sack", P(-5.2, 0, -8.6) * A(0, 130, 0), nil, 1)
 	end
 	require("./town").real(kit, Kit, { props = true }) -- the carts' brass, tyres, cloth, paper and wax in real materials (surfaces chat)

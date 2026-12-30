@@ -50,7 +50,7 @@ local function build()
 	list.Name = "Levels"
 	list.AnchorPoint, list.Position = Vector2.new(0, 0.5), UDim2.new(0, 40, 0.5, 0)
 	local NIGHTS = { { "oak", "The Falling Oak" }, { "wood", "The Walking Wood" }, { "bridge", "The Bridge Troll" }, { "glade", "The Unicorn" }, { "church", "The Drowned Bell" }, { "cliffs", "The Last Ember" }, { "dragon", "The Dragon" } }
-	local rows = n + 5 + #NIGHTS
+	local rows = n + 4 + #NIGHTS
 	list.Size = UDim2.new(0, 340, 0.92, 0)
 	list.CanvasSize = UDim2.fromOffset(0, 52 * rows + 46)
 	list.ScrollBarThickness, list.BorderSizePixel, list.ScrollingDirection = 6, 0, Enum.ScrollingDirection.Y
@@ -68,13 +68,13 @@ local function build()
 		b.Activated:Connect(function() Net.send("Tour", i) show(false) end)
 		first = first or b
 	end
-	for i, e in { { "road", "Forest road: the handcart" }, { "road2", "Forest road: the bigger cart" }, { "road3", "Forest road: the wagon" }, { "wagon", "The lane: the wagon" } } do
-		local b = button("new   " .. e[2], 40 + (n + i - 1) * 52, 46, list, Color3.fromRGB(52, 44, 24))
+	for i, e in { { "road", "Forest road: the handcart" }, { "road2", "Forest road: the bigger cart" }, { "road3", "Forest road: the wagon" } } do
+		local b = button("1   " .. e[2], 40 + (n + i - 1) * 52, 46, list, Color3.fromRGB(52, 44, 24))
 		b.Name = "Road" .. i
 		b.Activated:Connect(function() Net.send("Tour", e[1]) show(false) end)
 	end
 	for i, e in NIGHTS do
-		local b = button("night   " .. e[2], 40 + (n + 3 + i) * 52, 46, list, Color3.fromRGB(26, 34, 58))
+		local b = button("night   " .. e[2], 40 + (n + 2 + i) * 52, 46, list, Color3.fromRGB(26, 34, 58))
 		b.Name = "Night" .. i
 		b.Activated:Connect(function() Net.send("Tour", "night:" .. e[1]) show(false) end)
 	end

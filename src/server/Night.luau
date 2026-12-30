@@ -283,7 +283,7 @@ local function goHome(def)
 	if not def.home then
 		task.wait(0.3)
 		for _, a in Actor.folder():GetChildren() do -- anything a mission forgot out there (areas lie 4000 studs away)
-			if a:IsA("BasePart") and a.Position.Z > 2000 then a:Destroy() end
+			if a:IsA("BasePart") and Cast.away(a.Position) then a:Destroy() end
 		end
 		Maps.unload(def.area)
 	end
@@ -315,7 +315,7 @@ function Night.tour(p: Player, id: string?): boolean
 		if D.demo and Players.home then Players.teleport(p, (Players.home(p)), "Street") else Players.teleport(p, Cast.spot("SpawnShop1"), if type(where) == "string" and string.sub(where, 1, 5) == "Area_" then Cast.shop() else where or Cast.shop()) end
 	end
 	task.wait(0.3)
-	for _, a in Actor.folder():GetChildren() do if a:IsA("BasePart") and a.Position.Z > 2000 then a:Destroy() end end
+	for _, a in Actor.folder():GetChildren() do if a:IsA("BasePart") and Cast.away(a.Position) then a:Destroy() end end
 	Maps.unload(def.area)
 	return true
 end

@@ -23,6 +23,7 @@ Growth.TRIES = 3
 function Growth.found(D: any, n: number): boolean
 	local room = Growth.rooms[n]
 	if not room then return false end
+	if n == 2 and (D.stage or 1) == 1 then return (D.upgrades or {}).cart3 == true end -- nobody pushes a handcart nine miles to town: the wagon first
 	if n <= (D.stage or 1) or not room.gate then return true end -- open already, whatever an old save remembers
 	if n > (D.stage or 1) + 1 then return false end -- one room at a time
 	local flags = D.flags or {}
@@ -38,7 +39,7 @@ function Growth.next(D: any, stages: any): any
 	if not room then return nil end
 	local found, cost = Growth.found(D, n), stages[n].cost
 	local afford = (D.coins or 0) >= cost
-	return { n = n, room = room, found = found, cost = cost, afford = afford, ready = found and afford, say = if found then room.found else room.hint }
+	return { n = n, room = room, found = found, cost = cost, afford = afford, ready = found and afford, say = if found then room.found elseif n == 2 then "It is nine miles to town. We need the wagon first." else room.hint }
 end
 function Growth.canBuy(D: any, stages: any): (boolean, string?)
 	local q = Growth.next(D, stages)

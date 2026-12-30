@@ -159,7 +159,7 @@ function Players.teleport(p: Player, cf: CFrame, areaKey: string?)
 	if not i then return end
 	i.spawnCF = cf
 	if areaKey then
-		if string.sub(areaKey, 1, 5) == "Area_" then i.where = areaKey else i.where = "Shop" end
+		if string.sub(areaKey, 1, 5) == "Area_" and not (State.data.stage == 1 and State.data.phase ~= "Demo" and string.match(areaKey, "^Area_road")) then i.where = areaKey else i.where = "Shop" end
 	end
 	local c, root = p.Character, Players.root(p)
 	if c and root then

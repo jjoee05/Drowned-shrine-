@@ -487,12 +487,17 @@ function Mock.new(opts)
 	end
 	local function T(x, y, z, back) return CF.new(x, y, z) * (if back then CF.Angles(0, math.pi, 0) else CF.new()) end
 	local AREAS = { "Area_road", "Area_road2", "Area_road3", "Area_oak", "Area_wood", "Area_bridge", "Area_glade", "Area_church", "Area_cliffs", "Area_mountain" }
-	local function synthetic(name)
+	local synthetic
+	function synthetic(name)
 		local r = {}
 		if name == "Street" then
 			r = { QueueStart = T(38, 0, -16), QueueEnd = T(-40, 0, -18), NightBoard = T(20, 4, -4), TansySpot = T(17, 0, -6), PipSpot = T(-18, 0, -14), BrackSpot = T(30, 0, -20), HollowEnter = T(-42, 0, -20) }
 			for i = 1, 4 do r["PlayerSpawn" .. i] = T(i * 3 - 8, 0, -16) end
 			for i = 1, 6 do r["WalkA" .. i] = T(-60 + i * 18, 0, -26) end
+		elseif string.sub(name, 1, 9) == "Area_road" then -- stage 1: a shop and a street in one (world/lib/road.luau)
+			local o = V3.new(table.find(AREAS, name) * 2500, 0, 4000)
+			for _, src in { synthetic("Shop1"), synthetic("Street") } do for n, cf in src do r[n] = CF.new(o) * cf end end
+			for i = 1, 4 do r["Arrive" .. i] = T(o.X + i * 2, 0, o.Z) end
 		elseif string.sub(name, 1, 4) == "Shop" then
 			local s = tonumber(string.sub(name, 5))
 			local z, k = if s <= 2 then -5 else 20, if s <= 2 then -1 else -1

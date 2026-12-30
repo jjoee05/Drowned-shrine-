@@ -90,7 +90,9 @@ end
 local function refresh(seconds)
 	if stage then return go("CloseUp", Moods.list.CloseUp, 0) end -- a cut, never a fade: the camera is already there
 	local key, m = forced, forced and Moods.list[forced]
-	if not key then key, m = Moods.pick(ClientState.data.phase, area, progress()) end
+	local d = ClientState.data
+	local place = area or (if d.stage == 1 and (d.phase == "Dawn" or d.phase == "Day" or d.phase == "Closing" or d.phase == "Night") then "Area_road" else nil) -- stage 1 is lived on the forest road
+	if not key then key, m = Moods.pick(d.phase, place, progress()) end
 	go(key, if room and string.sub(key, 1, 5) ~= "Area_" then Moods.indoors(m) else m, seconds) -- the key stays the hour's own: whoever listens for it hears nothing new
 end
 
@@ -204,6 +206,7 @@ function Atmosphere.init()
 			if patch.phase ~= "Night" and patch.phase ~= "Finale" then area = nil end
 			if patch.phase == "Dawn" or patch.phase == "Day" then most = 0 end
 		end
+		if patch.stage and not patch.phase then refresh(0) end
 		if patch.phase or patch.customersLeft then refresh(if full then 0 elseif patch.phase then 8 else 12) end
 	end)
 	task.spawn(function() -- real surfaces for the close-up stages, made a little at a time

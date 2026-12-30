@@ -202,7 +202,12 @@ function Bots.add(w, team, name, o)
 				task.wait(1.5)
 				if b.lead() and b.seen.Certificate and b.state.phase == "Closing" and b.shopped ~= s.day then
 					b.shopped = s.day -- one trip an evening: it used to go again on every pass and never saved a coin
-					local nextS = Items.stages[s.stage + 1]
+					local cart = if s.stage == 1 then (if not s.upgrades.cart2 then "cart2" elseif not s.upgrades.cart3 then "cart3" else nil) else nil -- the carts of the forest road, in order
+					local nextS = if cart then nil else Items.stages[s.stage + 1]
+					if cart and s.coins >= Items.upgrade[cart].cost then
+						send("BuyUpgrade", cart)
+						task.wait(7)
+					end
 					if nextS and s.coins >= nextS.cost then
 						send("BuyUpgrade", "stage")
 						task.wait(9)

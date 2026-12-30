@@ -248,6 +248,7 @@ local PLACES = {
 	HallNight = { rev = R.StoneRoom, beds = { amb_shop = 0.7, amb_wind = 0.15 } },
 	Finale = { rev = R.StoneRoom, beds = { amb_hush = 0.9, amb_wind = 0.25 } },
 	Area_oak = { rev = R.Forest, beds = { amb_forest = 1, amb_wind = 0.25 } },
+	Area_road = { rev = R.Forest, beds = { amb_forest = 0.8, amb_wind = 0.15 } }, Area_road2 = { rev = R.Forest, beds = { amb_forest = 0.8, amb_wind = 0.15 } }, Area_road3 = { rev = R.Forest, beds = { amb_forest = 0.8, amb_wind = 0.15 } },
 	Area_wood = { rev = R.Forest, beds = { amb_forest = 0.6, amb_hush = 0.45 } },
 	Area_bridge = { rev = R.Mountains, beds = { amb_river = 1, amb_night = 0.4 } },
 	Area_glade = { rev = R.Forest, beds = { amb_forest = 0.8, amb_night = 0.4 } },
@@ -307,7 +308,7 @@ end
 local ODD = {
 	Street = { { "crow", 40 }, { "cat_meow", 90 }, { "bell_tower", 120 }, { "coins", 70 } }, StreetNight = { { "owl", 26 }, { "cat_meow", 70 }, { "bell_tower", 110 } },
 	Shop = { { "creak", 30 }, { "cat_purr", 120 } }, ShopNight = { { "creak", 20 }, { "owl", 60 } }, Hall = { { "creak", 26 } }, HallNight = { { "creak", 18 } }, Finale = { { "creak", 9 } },
-	Area_oak = { { "owl", 22 }, { "tree_groan", 45 } }, Area_wood = { { "tree_groan", 16 }, { "crow", 40 } }, Area_bridge = { { "owl", 30 } }, Area_glade = { { "owl", 34 } },
+	Area_oak = { { "owl", 22 }, { "tree_groan", 45 } }, Area_road = { { "owl", 40 }, { "crow", 70 } }, Area_wood = { { "tree_groan", 16 }, { "crow", 40 } }, Area_bridge = { { "owl", 30 } }, Area_glade = { { "owl", 34 } },
 	Area_church = { { "drip", 5 } }, Area_cliffs = { { "thunder", 17 } }, Area_mountain = { { "crow", 24 }, { "thunder", 60 } },
 }
 local nextOdd = {}
@@ -411,7 +412,7 @@ function Audio.init()
 			if patch.phase and forced and forced ~= "" then forced = nil end
 			refresh()
 		end
-		if patch.phase and patch.phase ~= "Night" and patch.phase ~= "Finale" then area = "Street" end
+		if patch.phase and patch.phase ~= "Night" and patch.phase ~= "Finale" then area = if ClientState.data.stage == 1 and patch.phase ~= "Title" then "Area_road" else "Street" end
 		if patch.phase or patch.stage then refreshPlace(true) end
 	end)
 end

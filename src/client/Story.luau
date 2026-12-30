@@ -45,7 +45,7 @@ local function sound(n, vol, pitch) return call("Audio", "play", n, nil, { vol =
 local function marker(name) -- where the maps say it is: the shop first, then the street
 	local ok, cf = pcall(function()
 		local stage = ClientState.data.stage or 1
-		for _, n in { "Shop" .. stage, "Street" } do
+		for _, n in if stage == 1 then { "Area_road", "Area_road2", "Area_road3" } else { "Shop" .. stage, "Street" } do
 			local map = workspace:FindFirstChild(n)
 			local l = map and map:FindFirstChild("Markers")
 			local m = l and l:FindFirstChild(name)
@@ -210,6 +210,97 @@ end
 
 -- ── the films ───────────────────────────────────────────────────────────────────────────────────────────────
 -- each: fn(film, params) → false to decline. phases = where it may run; everything else ends it
+-- the way points of the forest road (world/lib/road.luau), and a smooth line through any list of points
+local function curve(l, u)
+	local n = #l - 1
+	local i = math.clamp(math.floor(u), 0, n - 1)
+	local k = u - i
+	local a, b, c, d = l[math.max(1, i)], l[i + 1], l[i + 2], l[math.min(n + 1, i + 3)]
+	return (b * 2 + (c - a) * k + (a * 2 - b * 5 + c * 4 - d) * (k * k) + (b * 3 - a - c * 3 + d) * (k * k * k)) * 0.5
+end
+-- the first evening: along the forest road, trees and more trees, until there is a light in them
+local function road(film)
+	local w1, w2, w3, till = marker("WalkA1"), marker("WalkA2"), marker("WalkA3"), marker("Till")
+	if not (w1 and w2 and w3 and till) then return false end
+	film:mood("Area_road")
+	local s = till.Position
+	local path = { w1.Position + V3(0, 6.5, 0), w2.Position + V3(0, 5.6, 0), w3.Position + V3(-2, 4.8, 0), s + V3(-6.5, 4.4, -15.5), s + V3(-1.5, 4, -11.5) }
+	local aims = { w2.Position + V3(0, 6, 0), w3.Position + V3(0, 5.4, 0), s + V3(0, 4.5, -4), s + V3(1, 3.4, -2), s + V3(1.5, 2.9, -3) }
+	film:shoot(function(t)
+		local k = math.clamp(t / film.length, 0, 1)
+		local u = (k * 0.35 + ease(k) * 0.65) * (#path - 1)
+		return look(curve(path, u), curve(aims, math.min(#aims - 1, u + 0.12))), 58 - 12 * ease(k * 1.15 - 0.15)
+	end, 0, 0.4)
+	call("Audio", "music", "dawn", 2)
+	film.music = true
+	film:say(1, "The forest road. Crookwick, nine miles.", 2.8)
+	film:say(4.5, "Nobody stops here. There has never been anything to stop for.", 3.3)
+	film:say(8.6, "And, as of this evening, there's a light.", 2.8)
+	film.after_ = function() call("Audio", "music", nil, 2) end
+	return true
+end
+-- moving to town: our own wagon rolls away down the forest road (copies of its pieces, on this screen only), then the dark, then the lane
+local function toTown(film, p)
+	local map = workspace:FindFirstChild("Area_road3")
+	local m, w4, w5, w6 = marker("Cart"), marker("WalkA4"), marker("WalkA5"), marker("WalkA6")
+	if not (map and m and w4 and w5 and w6) then return false end
+	local T = CFrame.new(m.Position) * CFrame.new(3, 0, -0.4)
+	local hold = Instance.new("Folder")
+	hold.Name = "WagonRide"
+	local parts = {}
+	local WANT = { Prop_wagon_body = true, Prop_wagon_top = true, Prop_cart_wheel_a = true, Prop_cart_wheel_b = true, Prop_real_lantern = true, Prop_shop_boxrow_a = true, Prop_shop_boxrow_b = true }
+	for _, d in map:GetDescendants() do
+		if d:IsA("Model") and WANT[d.Name] then
+			local list, mid = {}, V3(0, 0, 0)
+			for _, q in d:GetDescendants() do if q:IsA("BasePart") then table.insert(list, q) mid += q.Position end end
+			if #list == 0 or (mid / #list - T.Position).Magnitude > 10 then continue end
+			local wheel = string.match(d.Name, "wheel") ~= nil
+			local hub = T:PointToObjectSpace(d:GetPivot().Position)
+			for _, q in list do
+				local c = q:Clone()
+				c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch = true, false, false, false
+				c.Parent = hold
+				table.insert(parts, { c = c, at = T:ToObjectSpace(q.CFrame), hub = if wheel then CFrame.new(hub) else nil })
+			end
+		end
+	end
+	hold.Parent = workspace
+	local lamp = Instance.new("Part")
+	lamp.Size, lamp.Transparency, lamp.Anchored, lamp.CanCollide, lamp.CanQuery, lamp.CanTouch = V3(0.1, 0.1, 0.1), 1, true, false, false, false
+	local l = Instance.new("PointLight")
+	l.Color, l.Brightness, l.Range, l.Shadows, l.Parent = Color3.fromRGB(255, 176, 106), 2.2, 20, false, lamp
+	lamp.Parent = hold
+	film.after_ = function() hold:Destroy() end
+	local line = { w4.Position + V3(8, 0, 0), w4.Position:Lerp(w5.Position, 0.75), w5.Position + V3(8, 0, 0), w6.Position, w6.Position + V3(26, 0, -3) }
+	local GO, len = 5.4, 11 -- seconds of road, studs of it
+	film:mood("Area_road")
+	film.length = 8.6
+	black(true, 0)
+	veil.BackgroundTransparency = 0
+	film:after(0.1, function() black(false, 0.7) end)
+	film:after(GO - 0.9, function() black(true, 0.8) end)
+	film:shoot(function(t)
+		local s = t * (len / GO) * 2.2
+		local u = 0.25 + s / 27
+		local at, ahead = curve(line, math.min(u, 3.9)), curve(line, math.min(u + 0.12, 3.95))
+		local dir = flat(ahead - at, V3(1, 0, 0))
+		local rock = math.sin(t * 3.1) * 0.014 + math.sin(t * 7.3) * 0.006
+		local base = CFrame.fromMatrix(at + V3(0, 0.06 + math.abs(math.sin(t * 5.2)) * 0.03, 0), dir, V3(0, 1, 0)) * CFrame.Angles(rock, 0, rock * 0.5)
+		for _, q in parts do
+			q.c.CFrame = if q.hub then base * q.hub * CFrame.Angles(0, 0, -s / 1.74) * q.hub:Inverse() * q.at else base * q.at
+		end
+		lamp.CFrame = base * CFrame.new(-1, 5.2, -4.4)
+		local side = V3(dir.Z, 0, -dir.X)
+		return look(curve(line, 0.25) + V3(-13 + s * 0.35, 3.2 + t * 0.25, -4.5), at + V3(0, 4, 0) + side * 0.5), 50
+	end, 0, 0.3)
+	film:say(0.7, "Nine miles. The wagon knew the way.", 3)
+	film:after(GO + 0.2, function()
+		text(card, if type(p.name) == "string" then p.name else "Lantern Lane", 0, 90, 1200, 110, { font = F.title, size = 80, color = C.brassLight, align = "c", v = "m", scaled = true, min = 40 })
+		Theme.rule(card, 400, 214, 400, C.brass)
+		sound("sting_upgrade", 0.8)
+	end)
+	return true
+end
 -- the first morning: down the Lane at first light, past the dead lamps, to one stool
 films.Intro = { phases = { Title = true, Dawn = true }, seconds = 14, play = function(film, p)
 	local UI = opt("UI")
@@ -221,6 +312,7 @@ films.Intro = { phases = { Title = true, Dawn = true }, seconds = 14, play = fun
 	black(true, 0)
 	veil.BackgroundTransparency = 0
 	film:after(0.25, function() black(false, 1.6) end)
+	if (ClientState.data.stage or 1) == 1 then return road(film) end
 	local till = marker("Till")
 	local s = if till then till.Position else V3(-3.5, 0, -3.6)
 	local path = { V3(-70, 14, -21.6), V3(-50, 11, -20.5), V3(-24, 7.4, -20.5), V3(s.X + 5.5, 5, -18.5), V3(s.X + 3, 4.3, -13.6) }
@@ -341,6 +433,7 @@ end }
 -- moving up in the world where there is no builder's show: a kind black while the map changes
 films.ShopUpgrade = { phases = { Closing = true, Dawn = true, Night = true }, seconds = 7, noSkip = true, noBars = true, play = function(film, p)
 	if call("ShopBuild", "busy") then return false end
+	if p.from == 1 and p.to == 2 and toTown(film, p) then return true end
 	film.length = 3
 	black(true, 0.75)
 	film:after(0.7, function()

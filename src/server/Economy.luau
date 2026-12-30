@@ -214,7 +214,7 @@ function Economy.buy(p: Player, id: any): boolean
 		return true
 	end
 	local u = Items.upgrade[id]
-	if not u or D.stage < u.stage or (D.upgrades[id] and not u.repeatable) then return false end
+	if not u or D.stage < u.stage or (D.upgrades[id] and not u.repeatable) or u.only and D.stage ~= u.only or u.after and not D.upgrades[u.after] then return false end
 	local cost = Economy.upgradeCost(id)
 	if D.coins < cost then
 		deny(p, "too_dear", "Not enough coins yet.")

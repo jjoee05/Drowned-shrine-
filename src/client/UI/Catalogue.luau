@@ -107,7 +107,7 @@ return function(ui, d)
 		local hidden = n > s + 1
 		text(strip, if hidden then "Something is there" else name, 0, 0, 830, 56, { font = F.head, size = 46, color = INK, v = "m", scaled = true })
 		local say
-		if n <= s then say = room.found elseif hidden then say = `For now it is only {room.was}.` elseif street then say = Items.stages[n].desc elseif D().building == n then say = "Signed for. The builders come while you sleep." else say = nx.say end
+		if n <= s then say = room.found elseif hidden then say = `For now it is only {room.was}.` elseif street and nx and not nx.found then say = nx.say elseif street then say = Items.stages[n].desc elseif D().building == n then say = "Signed for. The builders come while you sleep." else say = nx.say end
 		text(strip, say, 0, 58, 830, 84, { font = F.hand, size = 33, color = C.inkSoft, scaled = true, min = 22 })
 		if not hidden and not street then text(strip, room.gives, 0, 142, 500, 90, { font = F.body, size = 25, color = C.inkGreen, scaled = true, min = 18, v = "m" }) end
 		if isNext and D().building ~= n then
@@ -121,7 +121,7 @@ return function(ui, d)
 				if not nx.afford then text(strip, `{nx.cost - (D().coins or 0)} short`, 516, 116, 314, 34, { font = F.hand, size = 27, color = C.inkRed, align = "c", v = "m" }) end
 			else
 				Theme.waxSeal(strip, 780, 196, 84, { color = C.night, letter = "?", seed = n })
-				text(strip, "Not found yet", 500, 172, 230, 48, { font = F.hand, size = 30, color = C.inkBlue, align = "r", v = "m" })
+				text(strip, if street then "Not yet" else "Not found yet", 500, 172, 230, 48, { font = F.hand, size = 30, color = C.inkBlue, align = "r", v = "m" })
 			end
 		end
 	end
@@ -138,7 +138,7 @@ return function(ui, d)
 		rowButtons = {}
 		local s, coins, any = D().stage or 1, D().coins or 0, 0
 		for _, u in if tab == "fit" then Items.upgrades else Items.supplies do
-			if u.stage <= s + (if tab == "fit" then 1 else 0) then
+			if u.stage <= s + (if tab == "fit" then 1 else 0) and not (u.only and u.only ~= s) and not (u.after and not (D().upgrades or {})[u.after]) then
 				any += 1
 				local later = u.stage > s
 				local owned = tab == "fit" and (D().upgrades or {})[u.id] and not u.repeatable

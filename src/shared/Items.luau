@@ -115,15 +115,20 @@ for _, p in Items.patterns do
 end
 -- shop stages -----------------------------------------------------------------------------------------------
 Items.stages = {
-	{ id = 1, name = "Stool in the street", cost = 0, desc = "One stool, one knife, one bag of twigs.", unlocks = { "A light on the forest road" } },
-	{ id = 2, name = "The wagon in Lantern Lane", cost = 60, desc = "Four wheels, a roof, and a hatch that is also a counter.", unlocks = { "New faces in the queue", "The bridge at night" } },
+	{ id = 1, name = "The forest road", cost = 0, desc = "One handcart, one stool, one bag of twigs.", unlocks = { "A light on the forest road" } },
+	{ id = 2, name = "The wagon in Lantern Lane", cost = 30, desc = "A pitch in town, and thirteen dead shops to look at. Somebody has to be the first light.", unlocks = { "New faces in the queue", "The bridge at night" } },
 	{ id = 3, name = "Tiny shop", cost = 260, desc = "A door of our own. Mind the third floorboard.", unlocks = { "Neighbours", "Back-room workshop" } },
 	{ id = 4, name = "Proper wandshop", cost = 750, desc = "A window, a vault, and customers who wipe their feet.", unlocks = { "Vault", "Finer customers" } },
 	{ id = 5, name = "Two floors", cost = 1700, desc = "Stairs! Nobody on Lantern Lane has stairs.", unlocks = { "An assistant", "Fitting room" } },
 	{ id = 6, name = "Grand emporium", cost = 3600, desc = "Balconies, moving ladders and a dragon hung from the ceiling.", unlocks = { "The Emporium" } },
 }
 -- upgrades: effect = {key=amount}; core adds them up with Economy.effect(key) ------------------------------------
+-- the carts of the forest road (talk/09_LADDER.md): bought in order, each a map of its own (Items.roads), drawn up as soon as it is paid for. The wagon is what goes to town
+Items.roads = { "Area_road", "Area_road2", "Area_road3" }
+function Items.cart(upgrades: any): number return if upgrades and upgrades.cart3 then 3 elseif upgrades and upgrades.cart2 then 2 else 1 end
 Items.upgrades = {
+	{ id = "cart2", name = "The market cart", cost = 16, stage = 1, only = 1, effect = { patience = 0.1 }, desc = "A roof over the counter. People will wait under a roof." },
+	{ id = "cart3", name = "The wagon", cost = 28, stage = 1, only = 1, after = "cart2", effect = { customers = 1 }, desc = "Four wheels, a hatch, and shelves. It could go anywhere. It could go to town." },
 	{ id = "whetstone", name = "Proper whetstone", cost = 22, stage = 1, effect = { skill_carve = 0.07 }, desc = "The knife stops chewing and starts cutting. Easier carving." },
 	{ id = "sandwich_board", name = "Sandwich board", cost = 34, stage = 1, effect = { customers = 1 }, desc = "WANDS. Pip insisted on the full stop. One more customer a day." },
 	{ id = "teapot", name = "Chipped teapot", cost = 28, stage = 1, effect = { patience = 0.25 }, desc = "People will wait a long time for tea, even this tea." },

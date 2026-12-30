@@ -13,7 +13,7 @@ local function open(o)
 	W.step(1)
 	return W
 end
-local function base(s, coins, flags) return { phase = "Closing", players = { ["1"] = { name = "Jo", coat = 1, ready = false, hp = 100, maxHp = 100, where = "Shop" } }, day = 6, stage = s, chapter = s, coins = coins, rep = 60, wands = {}, upgrades = {}, flags = flags or {}, materials = {}, bought = {} } end
+local function base(s, coins, flags) return { phase = "Closing", players = { ["1"] = { name = "Jo", coat = 1, ready = false, hp = 100, maxHp = 100, where = "Shop" } }, day = 6, stage = s, chapter = s, coins = coins, rep = 60, wands = {}, upgrades = if s == 1 and next(flags) then { cart2 = true, cart3 = true } else {}, flags = flags or {}, materials = {}, bought = {} } end
 local function find(W, n) return W.panel() and W.panel().root:FindFirstChild(n, true) end
 local function last(W) for i = #W.sent, 1, -1 do if W.sent[i][1] == "BuyUpgrade" then return W.sent[i][2] end end return nil end
 local function tap(W, b) b.Activated:Fire() W.step(0.2) end
@@ -30,7 +30,7 @@ for s = 1, 6 do
 			W.step(0.3)
 			check(not find(W, "Build"), `stage {s}: it can be bought twice`)
 		else check(not b, "nothing left to build at six") end
-		for _, u in Items.upgrades do local r = find(W, "Buy_" .. u.id) check((r ~= nil) == (u.stage <= s + 1), `stage {s}: {u.id} listed wrongly`) end
+		for _, u in Items.upgrades do local r = find(W, "Buy_" .. u.id) check((r ~= nil) == (u.stage <= s + 1 and (not u.only or u.only == s)), `stage {s}: {u.id} listed wrongly`) end
 	end
 	if s < 6 then
 		check(not find(open({ state = base(s, 1e5, {}) }), "Build"), `stage {s}: money alone shows a Build button`)

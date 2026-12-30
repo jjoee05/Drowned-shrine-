@@ -13,7 +13,7 @@ local Dialogue = {}
 Dialogue.scenes = {
 	-- 1 THE STOOL
 	c1_dawn = {
-		{ speaker = "pip", mood = "jolly", text = "Extra, extra! Somebody's put a stool in the street! That's you. You're the extra." },
+		{ speaker = "pip", mood = "jolly", text = "Extra, extra! Somebody's put a stool on the forest road! That's you. You're the extra." },
 		{ speaker = "pip", mood = "dry", text = "Nobody's sold a wand on this lane since before I could walk. Not a good one. Not a bad one." },
 		{ speaker = "pip", mood = "warm", text = "First Candle's free. Read the bottom of the page. The top's for the Mayor, the bottom's for not dying." },
 	},

@@ -59,6 +59,8 @@ local function hook(kind: string, marker: string, map: string, o, fn)
 		fn(p)
 	end))
 end
+local function board(map: string) hook("board", "NightBoard", map, { action = "Look for work", object = "Night board", dist = 12 }, function(p) Net.fire(p, "Open", "Jobs", {}) end) end
+local function street() board("Street") updatePrompts() end -- once, each time the lane is put up
 -- prompts live inside the shop model and go when it goes
 local function dress()
 	local shop = Cast.shop()
@@ -75,6 +77,7 @@ local function dress()
 	hook("paper", "PaperSpot", shop, { action = "Read", object = "The Crookwick Candle" }, function(p) Net.fire(p, "Open", "Newspaper", {}) end)
 	hook("till", "Till", shop, { action = "Serve", object = "Counter" }, function(p) if D.customer then Net.fire(p, "Open", "Customer", {}) end end)
 	hook("cert", "CertSpot", shop, { action = "Read again", object = "Certificate" }, function(p) if lastCert then Net.fire(p, "Certificate", lastCert) end end)
+	if Cast.onRoad() then board(shop) end
 	updatePrompts()
 	Economy.clearStock()
 	Economy.refreshStock()
@@ -120,6 +123,26 @@ local function waitReady(label: string, tick: (() -> boolean?)?, max: number?)
 	State.patch({ countdown = State.NIL })
 end
 -- ── moving house ───────────────────────────────────────────────────────────────────────────────────────────
+-- a better cart on the forest road: the same wood, the same pitch, what stands on it is new
+local function newCart()
+	Crafting.stopAll()
+	local cart = Items.cart(D.upgrades)
+	Net.all("Cutscene", "ShopUpgrade", { from = 1, to = 1, name = Items.upgrade["cart" .. cart].name, seconds = 4, cart = cart })
+	task.wait(1.2)
+	for who in table.clone(Cast.actors) do Cast.remove(who) end
+	Economy.clearStock()
+	local old = Cast.shop()
+	if Maps.load(Items.roads[cart]) then
+		Cast.cart = cart
+		task.wait(0.5)
+		dress()
+		everyoneHome()
+		Maps.unload(old)
+	end
+	task.wait(1.6)
+	Save.write()
+end
+local function cartDue(): boolean return D.stage == 1 and Cast.cart ~= Items.cart(D.upgrades) end
 local function moveHouse()
 	local from, to = D.stage, D.stage + 1
 	Crafting.stopAll()
@@ -132,8 +155,10 @@ local function moveHouse()
 	end
 	Economy.clearStock()
 	local old = Cast.shop()
+	if from == 1 then task.wait(4.6) Maps.load("Street") end -- the ride to town plays on the road (client/Story); then the lane is put up behind the dark
 	Economy.applyStage(to)
 	Maps.load(Cast.shop())
+	if from == 1 then street() everyoneHome() end
 	task.wait(0.5) -- the new building streams in before the old one goes (shop chat, 28 Dec)
 	Maps.unload(old)
 	dress()
@@ -300,7 +325,7 @@ local function dawn()
 	newOrder()
 	Save.write()
 	if D.day == 1 then
-		if Cast.event("Dawn") == 0 then Cast.say("pip", "Extra, extra! Somebody has put a stool in the street!", { mood = "jolly", wait = false }) end
+		if Cast.event("Dawn") == 0 then Cast.say("pip", "Extra, extra! Somebody has put a stool on the forest road!", { mood = "jolly", wait = false }) end
 		tutorialDawn()
 		Cast.goal("tut_bell", {}, "Ring the bell to open")
 		waitReady("Opening", nil, 240)
@@ -326,6 +351,7 @@ local function dawn()
 			Cast.goal("dawn", { day = D.day }, "Make wands, then ring the bell to open")
 			return true
 		end
+		if cartDue() then newCart() return true end
 		return false
 	end)
 end
@@ -390,6 +416,11 @@ local function closing()
 			moveHouse()
 			moved = true
 			Cast.goal("closing", { coins = Economy.nextStageCost() or 0 }, "Lock up for the night")
+			return true
+		end
+		if cartDue() then
+			newCart()
+			moved = true
 			return true
 		end
 		return false
@@ -477,11 +508,13 @@ local function begin()
 	State.patch({ title = State.NIL })
 	local t = 0
 	while not Players.world and t < 60 do t += task.wait(0.1) end
-	if D.stage ~= 1 then
-		Maps.unload("Shop1")
-		Maps.load(Cast.shop())
-	end
+	Cast.cart = Items.cart(D.upgrades)
+	Maps.load(Cast.shop())
 	dress()
+	if Cast.onRoad() then -- stage 1 is the forest road; the lane behind the title is put away, and comes back when we move to town
+		everyoneHome()
+		task.delay(1.5, function() if Cast.onRoad() then Maps.unload("Street") end end)
+	end
 	if fresh then
 		Net.all("Cutscene", "Intro", { seconds = 14 })
 		task.wait(13)
@@ -554,61 +587,25 @@ end
 -- THE FLICK-THROUGH (Jamie, 28 Dec 15:33: "a flick through on the left hand side where I can see all of the levels myself without having to play through the game").
 -- Only the game's owner. Nothing is saved while he looks; "home" puts his own game back where it was. Client: client/Tour.
 local tourHome: number? = nil
-local wagonOver: string? = nil -- the shop map put away while the owner looks at the wagon in the lane
 local function owner(p: Player): boolean
 	local ok, yes = pcall(function() return game:GetService("RunService"):IsStudio() or (game.CreatorType == Enum.CreatorType.User and p.UserId == game.CreatorId) end)
 	return ok and yes == true
 end
 function Game.tour(p: Player, to: any)
 	if not owner(p) then return end
-	-- rung 1 of the journey, not in the game's own run yet: the owner is set down on the forest road (world/Area_road) and brought back by any other choice
-	local roads = { road = "Area_road", road2 = "Area_road2", road3 = "Area_road3" }
-	local info = Players.info(p)
-	local was = info and (info :: any).where
-	if type(to) == "string" and roads[to] then
-		local map = roads[to]
-		if not Maps.load(map) then return end
-		local cf = Maps.marker("Arrive1", map)
-		if cf then Players.teleport(p, cf, map) end
-		for _, other in roads do if other ~= map then Maps.unload(other) end end
-		return
-	end
-	if was == "Area_road" or was == "Area_road2" or was == "Area_road3" then
-		Players.teleport(p, Cast.spot("SpawnShop1"), Cast.shop())
-		task.delay(2, function() for _, m in roads do Maps.unload(m) end end)
-	end
+	local roads = { road = 1, road2 = 2, road3 = 3 }
+	local cart = nil
+	if type(to) == "string" and roads[to] then to, cart = 1, roads[to] end
 	-- a look at one night job (server/Night.tour: copies of everything, no save, the day goes on): "night:oak" ... "night:dragon"; any other choice ends it
 	if type(to) == "string" and string.sub(to, 1, 6) == "night:" then
 		task.spawn(function() Night.tour(p, string.sub(to, 7)) end)
 		return
 	end
 	task.spawn(function() pcall(Night.tour, p, nil) end)
-	-- the wagon parked in Lantern Lane (world/ShopWagon): a place to walk round, not yet a stage. It stands on the shop's own plot, so the shop's map is put away while the owner is there
-	if to == "wagon" then
-		if wagonOver then return end
-		if not Maps.load("ShopWagon") then return end
-		wagonOver = Cast.shop();
-		(Save :: any).hold = true
-		Crafting.stopAll()
-		for who in table.clone(Cast.actors) do Cast.remove(who) end
-		task.wait(0.5)
-		Maps.unload(wagonOver)
-		local cf = Maps.marker("Arrive1", "ShopWagon")
-		if cf then Players.teleport(p, cf, wagonOver) end
-		return
-	end
-	if wagonOver then -- any other choice puts the shop back first
-		Maps.load(Cast.shop())
-		task.wait(0.5)
-		Maps.unload("ShopWagon")
-		wagonOver = nil
-		dress()
-		everyoneHome()
-		if not tourHome then (Save :: any).hold = false end
-	end
 	if to == "home" then to = tourHome end
 	if type(to) ~= "number" or not Items.stages[to] then return end
-	if to ~= D.stage then
+	local want = if to == 1 then cart or Items.cart(D.upgrades) else Cast.cart
+	if to ~= D.stage or want ~= Cast.cart then
 		if not tourHome then tourHome = D.stage end
 		(Save :: any).hold = true
 		Crafting.stopAll()
@@ -618,16 +615,19 @@ function Game.tour(p: Player, to: any)
 			Game.assistant = nil
 		end
 		Economy.clearStock()
-		local old = Cast.shop()
+		local old, wasRoad = Cast.shop(), Cast.onRoad()
 		Economy.applyStage(to)
+		Cast.cart = want
 		local new = Cast.shop()
+		if wasRoad and to > 1 then Maps.load("Street") street() end
+		if new ~= old then Maps.load(new) end
+		dress()
+		everyoneHome()
 		if new ~= old then
-			Maps.load(new)
 			task.wait(0.5)
 			Maps.unload(old)
 		end
-		dress()
-		everyoneHome()
+		if to == 1 then Maps.unload("Street") end
 	end
 	if to == tourHome then
 		tourHome = nil;
@@ -644,10 +644,8 @@ function Game.start()
 	task.spawn(function()
 		Meshes.wait(20)
 		Maps.load("Street")
-		Maps.load("Shop1")
 		Players.world = true
-		hook("board", "NightBoard", "Street", { action = "Look for work", object = "Night board", dist = 12 }, function(p) Net.fire(p, "Open", "Jobs", {}) end)
-		updatePrompts()
+		street()
 		Town.start()
 	end)
 end
