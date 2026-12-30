@@ -7,6 +7,15 @@
 **JAMIE, 30 Dec 18:12, TO EVERY CHAT: "Tell everyone to save usage."** So: no helper agents. Read only the files you change. Run only the tests your change can break, once, when a piece is finished; print the last lines, not the whole log. Few pictures, small, several in one. No waiting loops. Short notes. Finish one piece rather than starting three. This does not lower the standard of what he sees.
 Newest on top. Brief: `talk/12_NIGHTS.md`.
 
+## READY e94c652 (30 Dec, 20:45): THE BRIDGE, the third night, all new, and the wood made properly dark. On live dde5813
+- **Hold to catch, let go to throw it back.** A wheel of wind turns in front of your wand; what the troll throws flies in and goes round. The more you gather the harder it hits, but hold too long and it lands on your own head. Rocks, then three of five things (barrels, jam, sheep, lanterns, wheels; other ones each night), then he runs out and throws the bridge at you, then he jumps across, and Margaret comes down out of the moon.
+- The end: the bridge falls like a whip with him on it, you all go in after him, he picks you up and throws you home over the moon.
+- What hits him stays on him (a wheel on his hat, a sheep on his head). Friends' wheels near yours hit harder.
+- **`Shared/Moods`: `Area_bridge` and `Area_wood` are night now.** My pictures of the wood were drawn with the wrong mood (tools/render.mjs did not know the name), so version with 0f00d6d was a grey morning in the game. Please take this one instead.
+- New models `night_post`, `night_post_b`, pack `night3` (one new pack to upload, no new pictures).
+- Passed: missions_bridge 112, missions_wood 171, night_tour, night_whole, core_play, home_boot, demo_boot TRY=bridge on gamepad and touch. Never seen on a device.
+- `tools/render.mjs`: one word, so that numbered stills find their mood.
+
 ## READY 0f00d6d (30 Dec, evening): THE WOOD, the second night, all new. `wandshop-live` 00e16c8 is merged in
 **Take the heart of the wood and get it home: the trees only move when you look away.** Jump whips your head round, Cast is a flash that holds what it lights. The lanterns die and only eyes are left; one tree moves only when you DO look at it; one is holding your lantern; at the end they stop pretending and run. Door slams. Three polite knocks. About two minutes, another hand of tricks every night. Friends: back to back, and a flash gets somebody out of a tree's hands.
 - Picture: `shots/nights/wood.jpg` (`tools/night_film.sh night_wood_film 3 s60 back150 back240 run1.5 grab hut`).
