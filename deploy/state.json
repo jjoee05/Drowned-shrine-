@@ -278,8 +278,8 @@
    "id": 125935381379926
   },
   "craftroom_1": {
-   "hash": "6a32a7b722580a5708dd1bf95d14d3b4a10e43c3",
-   "id": 77587775478845
+   "hash": "f1359c7a58738832cbac277c170b0460b1a1041b",
+   "id": 82178473589706
   },
   "creatures_0": {
    "hash": "fb8e264e68797b38af3d3d18cba7cc6fbf919656",
@@ -528,6 +528,10 @@
   "realprops_0": {
    "hash": "1da7a6dcd612e5841f19769ddab862aaeeebac66",
    "id": 86637297647185
+  },
+  "reveal_0": {
+   "hash": "1d9b253df3a018fcd522328302ef3fe98daaf738",
+   "id": 86351444700201
   },
   "rooms_0": {
    "hash": "b4ad8263787d682de1e9b25e701ca6eedd28c090",
@@ -1929,5 +1933,5 @@
  },
  "universeId": 10796218585,
  "userId": "3670662176",
- "version": 31
+ "version": 32
 }
