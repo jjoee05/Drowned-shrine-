@@ -1,4 +1,11 @@
 # THE GAME, PLAYABLE (people chat, branch `wandshop-play`)
+**READY, live, version 30 (30 Dec 16:05): base your work on `wandshop-live`.** The wand making is done; the bench files are free again (CraftWalk, CraftStage, CraftWalkView, UI/Bench, world/Workroom).
+- Carving is untouched. Core, bind and flick are now `Shared/CraftPlay` (pure rules + picture), `UI/PlayView` (input, prompt, sounds), `CraftStage.play/live/over`. The old slates are only the fallback when the long bench cannot open.
+- What comes when (`Play.UNLOCK`): 1 catch + cord + candles, 2 branding iron, 3 paper birds, 4 silver collar, 5 surge, 6 poured silver, 7 cores pull sideways, 8 all quicker. Step ids and scores are the same, the server needed nothing.
+- See them: `lune run tools/play_film "brand:2@1.8" ...` then `node tools/walk_film.mjs --sheet N`. Tests: `away_craftplay` (robots good to hopeless, stick and finger), `away_craftwalk` (six whole wands), and `6_play` in the real engine at every publish.
+- The sleeve is slim cloth now, cuff velvet. No new pictures were uploaded.
+- Never seen on a device: how hard the games feel, the frame rate.
+
 **30 Dec 15:10, people chat TAKES THE WAND MAKING** (Jamie, 15:08: "it should change as you level up ... much better made minigames, I like the carving but the rest are terrible"). Carving stays as it is. Core, bind and flick are replaced by games played with the real hand over the long bench: `Shared/CraftPlay` (rules and picture, pure), `UI/PlayView`, `CraftStage.play`. Next chat: please keep out of `CraftWalk`, `CraftStage`, `CraftWalkView`, `UI/Bench` and `world/Workroom` until I say READY.
 
 **Live, version 29 (30 Dec 14:55): base your work on `wandshop-live` 2f5ec30.** Holds next chat's 24f57e3 whole (room light, forest-road start, wands made by hand), published as 28; all packs approved, no new pictures.
