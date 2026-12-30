@@ -45,10 +45,18 @@ Poses.right = {
 -- hold = t: waits there until stopped. ev = {{t, name}}: "hit", "release", … fired through Viewmodel.event. kick = camera {pitch, yaw, roll}, buzz = {low, high, s}, both at the ev named by `at`.
 Poses.actions = {
 	draw = { dur = 0.62, R = { { 0, y = -1.5, z = 0.5, rx = 40, rz = 30 }, { 0.26, x = -0.12, y = 0.34, z = -0.1, rx = 26, ry = 14, rz = 22, wx = 18, ease = "out" }, { 0.42, x = 0.05, y = 0.04, rx = -9, wx = -12, rz = -8 } }, ev = { { 0.12, "whoosh" } } },
-	cast = { dur = 0.5, R = { { 0.07, x = 0.1, y = 0.2, z = 0.3, rx = 30, ry = 6, wx = 24, ease = "out" }, { 0.14, x = -0.2, y = 0.18, z = -0.62, rx = -4, ry = -9, rz = 8, wx = -9, ease = "in" }, { 0.24, x = -0.15, y = 0.14, z = -0.5, rx = 0, ry = -7, rz = 6, wx = -3 } },
-		ev = { { 0.13, "release" } }, kick = { 0.7, 0.15, -0.25 }, buzz = { 0.12, 0.45, 0.11 }, at = "release" },
-	castbig = { dur = 0.8, R = { { 0.06, x = 0.14, y = 0.3, z = 0.42, rx = 36, wx = 30, ease = "out" }, { 0.14, x = -0.28, y = 0.26, z = -0.85, rx = -6, ry = -10, rz = 12, wx = -10, ease = "in" }, { 0.26, x = -0.1, y = 0.42, z = -0.3, rx = 16, rz = 6, wx = 10, ease = "out" }, { 0.5, y = 0.06, z = -0.05, rx = 3 } },
-		ev = { { 0.13, "release" } }, kick = { 2.4, 0.4, -0.9 }, buzz = { 0.6, 0.7, 0.24 }, at = "release" },
+	-- a cast is five things: the arm gathers, throws, the wrist cracks after it, the wand dips past where it aimed, the hand comes back a little too high and settles. Three of them, never the same twice (Viewmodel.play)
+	cast = { dur = 0.74,
+		R = { { 0.07, x = 0.12, y = 0.22, z = 0.32, rx = 30, ry = 8, rz = -10, wx = 26, ease = "out" }, { 0.14, x = -0.2, y = 0.16, z = -0.66, rx = -4, ry = -9, rz = 10, wx = -10, ease = "in" }, { 0.21, x = -0.24, y = 0.05, z = -0.6, rx = -13, ry = -11, rz = 14, wx = -20 }, { 0.36, x = -0.08, y = 0.17, z = -0.16, rx = 9, ry = -3, rz = 2, wx = 11 }, { 0.54, x = -0.02, y = 0.03, z = 0.03, rx = 1, rz = -3, wx = -2 } },
+		takes = {
+			-- across the body, back of the hand first
+			{ { 0.07, x = -0.3, y = 0.16, z = 0.26, rx = 16, ry = 26, rz = 34, wx = 20, wy = 10, ease = "out" }, { 0.14, x = 0.02, y = 0.2, z = -0.6, rx = -2, ry = -6, rz = -10, wx = -8, wy = -6, ease = "in" }, { 0.22, x = 0.16, y = 0.12, z = -0.52, rx = -7, ry = -20, rz = -24, wx = -14, wy = -12 }, { 0.38, x = 0.07, y = 0.12, z = -0.12, rx = 8, ry = -8, rz = -9, wx = 9 }, { 0.56, x = 0, y = 0.02, z = 0.02, rx = 1, rz = 3, wx = -2 } },
+			-- from the shoulder, down like a whip
+			{ { 0.07, x = 0.2, y = 0.42, z = 0.34, rx = 42, ry = 2, rz = -4, wx = 34, ease = "out" }, { 0.14, x = -0.12, y = 0.2, z = -0.7, rx = -3, ry = -7, rz = 6, wx = -10, ease = "in" }, { 0.22, x = -0.14, y = -0.06, z = -0.62, rx = -22, ry = -7, rz = 9, wx = -26 }, { 0.4, x = -0.05, y = 0.1, z = -0.16, rx = 7, ry = -2, rz = -3, wx = 13 }, { 0.58, x = 0, y = 0.02, z = 0.02, rx = 1, wx = -3 } },
+		},
+		ev = { { 0.17, "release" } }, kick = { 0.7, 0.15, -0.25 }, buzz = { 0.12, 0.45, 0.11 }, at = "release" },
+	castbig = { dur = 1.05, R = { { 0.06, x = 0.16, y = 0.32, z = 0.46, rx = 38, wx = 32, rz = -10, ease = "out" }, { 0.14, x = -0.28, y = 0.24, z = -0.88, rx = -6, ry = -10, rz = 12, wx = -10, ease = "in" }, { 0.2, x = -0.26, y = 0.3, z = -0.7, rx = 4, ry = -8, rz = 14, wx = 6 }, { 0.34, x = -0.02, y = 0.5, z = -0.02, rx = 27, ry = -2, rz = 2, wx = 24, ease = "out" }, { 0.58, x = -0.05, y = 0.1, z = -0.1, rx = 2, rz = -4, wx = -7 }, { 0.8, x = 0, y = 0.03, z = 0.02, rx = 2, wx = 3 } },
+		ev = { { 0.17, "release" } }, kick = { 2.4, 0.4, -0.9 }, buzz = { 0.6, 0.7, 0.24 }, at = "release" },
 	charge = { dur = 0.5, hold = 0.42, R = { { 0.42, x = 0.12, y = 0.34, z = 0.34, rx = 22, ry = 8, rz = -16, wx = 26, ease = "out" } }, L = { { 0.42, x = 0.34, y = -0.92, z = -1.9, rx = 34, ry = 26, rz = -40, wx = 18, shape = "open", ease = "out" } }, absL = true },
 	ward = { dur = 0.45, hold = 0.2, R = { { 0.2, x = -0.16, y = 0.36, z = -0.12, rx = 26, ry = 30, rz = 30, wx = 16, ease = "snap" } }, L = { { 0.2, x = 0.8, y = -0.5, z = -2.15, rx = 50, ry = 8, rz = 82, wx = 24, shape = "open", ease = "snap" } }, absL = true },
 	wardhit = { dur = 0.3, layer = true, R = { { 0.05, y = -0.06, z = 0.34, rx = 12, ease = "in" }, { 0.16, z = 0.06, rx = 2 } }, L = { { 0.05, y = -0.06, z = 0.34, rx = 12, ease = "in" }, { 0.16, z = 0.06, rx = 2 } }, kick = { 0.9, 0, 0.6 }, buzz = { 0.5, 0.4, 0.16 } },
@@ -93,6 +101,7 @@ local function resolve(key, base, abs)
 	end
 	return p
 end
+Poses.resolve = resolve
 function Poses.lerp(a, b, k, out)
 	out = out or table.create(N)
 	for i = 1, N do out[i] = a[i] + (b[i] - a[i]) * k end

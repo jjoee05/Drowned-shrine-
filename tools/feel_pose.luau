@@ -20,6 +20,19 @@ local function load(path)
 	return cache[path]
 end
 local Rig, Poses, Hands = load("src/shared/Rig.luau"), load("src/client/Feel/Poses.luau"), load("src/client/Feel/Hands.luau")
+local Motion = load("src/client/Feel/Motion.luau")
+local OLD = process.env.OLD == "1" -- as the hands moved until 30 Dec 22:30: straight from key to key
+local function played(keys, dur, t, base, abs) -- the pose t seconds into an action, as client/Viewmodel gets there, frame by frame
+	local cur, m, now = table.clone(base), Motion.new(), 0
+	while now < t - 1e-6 do
+		now += 1 / 60
+		local goal = if now >= dur then base elseif OLD then Poses.track(keys, dur, now, base, abs) else Motion.track(Poses, keys, dur, now, base, abs)
+		if OLD then Poses.lerp(cur, goal, 1 - math.exp(-38 / 60), cur) else m:step(cur, goal, 1 / 60, now < dur) end
+	end
+	return cur
+end
+local Tricks = load("src/shared/WandTricks.luau")
+local wands = {}
 local function rigOf(name)
 	local d = Rig.def(name) or error("no model " .. name)
 	return setmetatable({ name = name, d = d, scale = 1, pose = {}, world = {} }, Rig)
@@ -44,7 +57,24 @@ for _, s in serde.decode("json", process.args[1]) do
 		local held = Poses.heldFor(name)
 		local pose = Poses.right[held.kind]
 		local keys = act and (if side == 1 then act.R else act.L)
-		if keys then pose = Poses.track(keys, act.dur, s.t or 0, pose, if side == 1 then act.absR else act.absL) end
+		if keys and side == 1 and s.take and s.take > 1 then keys = act.takes[s.take - 1] end
+		if keys then pose = if s.sim then played(keys, act.dur, s.t or 0, pose, if side == 1 then act.absR else act.absL) else Poses.track(keys, act.dur, s.t or 0, pose, if side == 1 then act.absR else act.absL) end
+		if side == 1 and s.sim and held.kind == "wand" then -- the fine hand with its true grip, as in the game
+			local w = wands[name] or Tricks.new(name)
+			wands[name] = w
+			while not w:prepare() do end
+			local p, q = pose, Poses.right.wand
+			local o = w:pose({ x = p[1] - q[1], y = p[2] - q[2], z = p[3] - q[3], rx = p[4] - q[4] + 0.75 * (p[7] - q[7]), ry = p[5] - q[5] + 0.6 * (p[8] - q[8]), rz = p[6] - q[6] + 0.6 * (p[9] - q[9]) })
+			for _, x in { { "hand_fine_right", R.CFrame.new(o.root.Position), o.pose }, { name, o.wand, {} } } do
+				local r = rigOf(x[1])
+				r.pose = x[3]
+				r:solve(x[2])
+				local b = {}
+				for n, cf in r.world do b[n] = { cf:GetComponents() } end
+				table.insert(cell, { model = x[1], bones = b, scale = 1 })
+			end
+			continue
+		end
 		local rig = rigOf(if side == 1 then "hands_right" else "hands_left")
 		if side == -1 and act and act.two then
 			pose = table.clone(pose)

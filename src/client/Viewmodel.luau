@@ -34,6 +34,7 @@ local Haptics = require("./Feel/Haptics")
 local Maths = require("./Feel/Maths")
 local Me = require("./Feel/Me")
 local Poses = require("./Feel/Poses")
+local Motion = require("./Feel/Motion")
 local Theme = require("./UI/Theme")
 local V3, CF, A, rad = Vector3.new, CFrame.new, CFrame.Angles, math.rad
 local Viewmodel = {}
@@ -289,6 +290,16 @@ function Viewmodel.play(name, opts)
 			name, def = "nudge", Poses.actions.nudge
 		end
 	end
+	if def.takes then -- another one than last time
+		local n = #def.takes + 1
+		local k = math.random(1, n - 1)
+		if k >= (Viewmodel._take or n) then k += 1 end
+		Viewmodel._take = k
+		if k > 1 then
+			def = table.clone(def)
+			def.R = def.takes[k - 1]
+		end
+	end
 	local a = { name = name, def = def, t = 0, speed = opts and opts.speed or 1, stopping = false }
 	if def.layer then
 		for i = #layers, 1, -1 do if layers[i].name == name then table.remove(layers, i) end end
@@ -450,17 +461,18 @@ local function step(dt: number)
 		local pose = Poses.right[h.held.kind]
 		local d = act and act.def
 		local keys = d and (if side == 1 then d.R else d.L)
-		if keys and not (side == -1 and h.prop) then pose = Poses.track(keys, d.dur, act.t, pose, if side == 1 then d.absR else d.absL, s[1]) end
+		if keys and not (side == -1 and h.prop) then pose = Motion.track(Poses, keys, d.dur, act.t, pose, if side == 1 then d.absR else d.absL, s[1]) end
 		for i, l in layers do
 			local lk = if side == 1 then l.def.R else l.def.L
-			if lk and not (side == -1 and h.prop and l.def.absL) then pose = Poses.track(lk, l.def.dur, l.t, pose, if side == 1 then l.def.absR else l.def.absL, s[2 + i % 2]) end
+			if lk and not (side == -1 and h.prop and l.def.absL) then pose = Motion.track(Poses, lk, l.def.dur, l.t, pose, if side == 1 then l.def.absR else l.def.absL, s[2 + i % 2]) end
 		end
 		local cur = h.cur
 		if not cur then
 			cur = table.clone(pose)
 			h.cur = cur
 		end
-		Poses.lerp(cur, pose, Maths.damp(if busy or #layers > 0 then 38 else 13, dt), cur)
+		h.motion = h.motion or Motion.new()
+		h.motion:step(cur, pose, dt, busy or #layers > 0)
 		-- living offsets, written into a copy
 		local p = s[3]
 		for i = 1, Poses.count do p[i] = cur[i] end
