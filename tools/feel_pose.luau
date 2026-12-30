@@ -21,6 +21,8 @@ local function load(path)
 end
 local Rig, Poses, Hands = load("src/shared/Rig.luau"), load("src/client/Feel/Poses.luau"), load("src/client/Feel/Hands.luau")
 local Motion = load("src/client/Feel/Motion.luau")
+local Carry, FMaths = load("src/client/Feel/Carry.luau"), load("src/client/Feel/Maths.luau")
+local Gait = load("src/client/Feel/Gait.luau")
 local OLD = process.env.OLD == "1" -- as the hands moved until 30 Dec 22:30: straight from key to key
 local function played(keys, dur, t, base, abs) -- the pose t seconds into an action, as client/Viewmodel gets there, frame by frame
 	local cur, m, now, last = table.clone(base), Motion.new(), 0, base
@@ -31,6 +33,31 @@ local function played(keys, dur, t, base, abs) -- the pose t seconds into an act
 		if OLD then Poses.lerp(cur, goal, 1 - math.exp(-38 / 60), cur) else m:step(cur, goal, 1 / 60, now < dur) end
 	end
 	return cur, last
+end
+-- { walk = 0 (walks) .. 1 (runs), t = seconds since setting off, stop = when it stops } or { stand = seconds }: carrying, as client/Viewmodel does it
+local function carried(s, base, side)
+	local p = table.clone(base)
+	local seed = s.seed or 1
+	local function random() seed = (seed * 16807) % 2147483647 return seed / 2147483647 end
+	local c, st, sp, now = Carry.new(random), Gait.stride(), 0, 0
+	local T = s.stand or s.t
+	while now < T - 1e-6 do
+		now += 1 / 60
+		local want = if s.stand or s.stop and now > s.stop then 0 else 11 + 11 * s.walk
+		sp += (want - sp) * (1 - math.exp(-9 / 60))
+		Gait.advance(st, sp, true, 1 / 60)
+		c:step(1 / 60, { phase = st.phase, amp = st.amp, run = s.walk or 0, ahead = sp, side = 0, grounded = true, bob = 1 })
+	end
+	if OLD then
+		local two, amp, r = (st.phase % 2) * math.pi, st.amp, s.walk or 0
+		local pump = math.sin(two)
+		p[1] += math.sin(two - 0.5) * (0.035 + 0.04 * r) * amp
+		p[2] += -math.cos(two * 2 - 1.1) * (0.028 + 0.032 * r) * amp - 0.1 * r + math.sin(now * 1.25) * 0.012
+		p[3] += pump * 0.12 * r
+		p[4] += (10 + pump * 5) * r
+		p[6] += 8 * pump * r
+	else c:add(p, side, 1) end
+	return p
 end
 local Tricks = load("src/shared/WandTricks.luau")
 local wands = {}
@@ -60,8 +87,9 @@ for _, s in serde.decode("json", process.args[1]) do
 		local keys = act and (if side == 1 then act.R or act.S else act.L)
 		if keys and side == 1 and s.take and s.take > 1 then keys = act.takes[s.take - 1] end
 		local ahead
+		if s.walk or s.stand then pose = carried(s, pose, side) end
 		if keys and s.sim then pose, ahead = played(keys, act.dur, s.t or 0, pose, if side == 1 then act.absR else act.absL) elseif keys then pose = Poses.track(keys, act.dur, s.t or 0, pose, if side == 1 then act.absR else act.absL) end
-		if side == 1 and s.sim and held.kind == "wand" then -- the fine hand with its true grip, as in the game
+		if side == 1 and (s.sim or s.walk or s.stand) and held.kind == "wand" then -- the fine hand with its true grip, as in the game
 			local w = wands[name] or Tricks.new(name)
 			wands[name] = w
 			while not w:prepare() do end

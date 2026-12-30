@@ -2,7 +2,7 @@
 import fs from 'fs';import path from 'path';import {execFileSync} from 'child_process';import {chromium} from 'playwright';
 const root=path.resolve(import.meta.dirname,'..');process.chdir(root);const[name,spec]=process.argv.slice(2),o=(k,d)=>{const i=process.argv.indexOf('--'+k);return i<0?d:process.argv[i+1]};
 const cells=JSON.parse(execFileSync('../bin/lune',['run','tools/feel_pose',spec],{encoding:'utf8',maxBuffer:1e9}).trim().split('\n').pop()),geo={};for(const c of cells)for(const m of c)geo[m.model]??=JSON.parse(fs.readFileSync(`build/geo/${m.model}.json`));
-const labels=JSON.parse(spec).map(s=>[s.right,s.left&&'L:'+s.left,s.action,s.t].filter(v=>v!=null).join(' ')),D={cells,geo,labels,fov:+o('fov',72),cols:+o('cols',Math.min(4,cells.length))};
+const labels=JSON.parse(spec).map(s=>[s.right,s.left&&'L:'+s.left,s.action,s.walk!=null?(s.walk?'run':'walk'):null,s.stand!=null?'stands '+s.stand+' s':null,s.t].filter(v=>v!=null).join(' ')),D={cells,geo,labels,fov:+o('fov',72),cols:+o('cols',Math.min(4,cells.length))};
 const page=`<body style="margin:0;background:#222"><script type="importmap">{"imports":{"three":"http://x.test/three.js"}}</script><script type="module">
 import * as T from 'three';const D=await(await fetch('/data')).json();const cw=480,ch=270,cols=D.cols,rows=Math.ceil(D.cells.length/cols);const ren=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});ren.setPixelRatio(1);ren.setSize(cw*cols,ch*rows);document.body.append(ren.domElement);ren.setScissorTest(true);ren.toneMapping=T.ACESFilmicToneMapping;
 const cam=new T.PerspectiveCamera(D.fov,cw/ch,.05,200),M4=c=>new T.Matrix4().set(c[3],c[4],c[5],c[0],c[6],c[7],c[8],c[1],c[9],c[10],c[11],c[2],0,0,0,1);

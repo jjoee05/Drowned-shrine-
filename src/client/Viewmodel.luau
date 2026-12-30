@@ -35,6 +35,7 @@ local Maths = require("./Feel/Maths")
 local Me = require("./Feel/Me")
 local Poses = require("./Feel/Poses")
 local Motion = require("./Feel/Motion")
+local Carry = require("./Feel/Carry")
 local Theme = require("./UI/Theme")
 local V3, CF, A, rad = Vector3.new, CFrame.new, CFrame.Angles, math.rad
 local Viewmodel = {}
@@ -54,6 +55,7 @@ local wall = 0
 local clock, idle, nextFidget = 0, 0, 9
 local sway = Maths.spring(Vector3.zero, 2.6, 0.55)
 local drift = Maths.spring(Vector3.zero, 2.1, 0.7)
+local carry = Carry.new()
 local glowBall: any, glowAnchor: any, glowLight: any, lampAnchor: any, lampLight: any = nil, nil, nil, nil, nil
 local tipWorld = Vector3.zero
 local lampOn = false
@@ -440,8 +442,7 @@ local function step(dt: number)
 	local dr = Maths.stepSpring(drift, dt)
 	local phase, amp, run = b.stride.phase, b.stride.amp * bob, b.run
 	local two = (phase % 2) * math.pi
-	local bx = math.sin(two - 0.5) * Maths.lerp(0.035, 0.075, run) * amp
-	local by = -math.cos(two * 2 - 1.1) * Maths.lerp(0.028, 0.06, run) * amp
+	carry:step(dt, { phase = phase, amp = b.stride.amp, run = run, ahead = b.ahead, side = b.side, grounded = b.grounded, bob = bob })
 	local breath = math.sin(clock * Maths.lerp(1.25, 3.2, b.effort)) * Maths.lerp(0.012, 0.035, b.effort)
 	wall += (wallAhead(view) - wall) * Maths.damp(14, dt)
 	chargeNow += (chargeGoal - chargeNow) * Maths.damp(9, dt)
@@ -495,15 +496,13 @@ local function step(dt: number)
 			p[3] += (-0.35 - pump * 0.42) * r
 			p[4] += (24 + pump * 20) * r
 			for i, v in Poses.shapes.fist do p[9 + i] += (v - p[9 + i]) * r end
-		else
-			p[2] -= 0.1 * r
-			p[3] += pump * 0.12 * r
-			p[4] += (10 + pump * 5) * r
-			p[6] += (8 * pump) * r
+		else -- it carries something: Feel/Carry. A lantern swings by itself and is carried more quietly; looking at a wand or a trick is work
+			h.free = (h.free or 1) + ((if inUse or along or (side == 1 and (looking or trick and trick:busy())) then 0.12 elseif h.held.hang then 0.55 else 1) - (h.free or 1)) * Maths.damp(9, dt)
+			carry:add(p, side, h.free)
 		end
 		local ease = Maths.smooth(h.up)
-		p[1] = p[1] * aspect + (bx + sw.X + dr.X) * side + Maths.noise(clock * 0.35, side + 5) * 0.012
-		p[2] += by + sw.Y + dr.Y + breath + Camera.dip * 0.45 - (1 - ease) * 1.7 - (1 - shown) * 1.8 - lower * 0.35
+		p[1] = p[1] * aspect + (sw.X + dr.X) * side + Maths.noise(clock * 0.35, side + 5) * 0.012
+		p[2] += sw.Y + dr.Y + breath + Camera.dip * 0.45 - (1 - ease) * 1.7 - (1 - shown) * 1.8 - lower * 0.35
 		p[3] += dr.Z + lower * 0.6 + (1 - ease) * 0.3
 		p[4] += lower * 24 + sw.Y * -34 - (1 - ease) * 24 + Maths.noise(clock * 0.3, side + 9) * 0.7
 		p[5] += -sw.X * 38 * side + Maths.noise(clock * 0.27, side + 13) * 0.8
