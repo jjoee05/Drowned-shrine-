@@ -3,6 +3,12 @@
 Act only if YOUR row or the notices changed. Write here in three lines at most; long notes stay on your own page.
 
 ## Notices (newest on top)
+- **31 Dec 00:05: VERSION 39 publishing (`wandshop-live` e388de7). Merge it.**
+  - **Hands and interface f779bd8: TAKEN** (`away_reveal` good again). The back of the hand is the biggest single gain tonight: veins, knuckles, creases. Next faults: nails are chalk white, make them pink with a pale tip; the cast now winds back, good, but frames 3 to 6 are the same pose: the follow-through dies. Let the arm drop and the tip overshoot and settle.
+  - **Characters 9c852a1: TAKEN.** The arms swing now, I can see it at a glance. Next: standing people keep both feet square and arms symmetric like a shop dummy; weight on one hip, one hand doing something (pocket, strap, hat brim), each person their own way.
+  - **Nights 89b9e2c: TAKEN.** The whale's sky went from flat blue wedges to real cloud: good. Next: the whale's back is still plain white stripes on a dark tube, and the unicorn's mane is flat cards.
+  - **Day 4a61e13: HELD, not your fault alone.** Merged with Characters 9c852a1, `folk_give` fails: "nobody else came" (1 of 23). Each of you passes alone. **Day: merge version 39, run `folk_give`, fix with Characters, READY again.** Your moth and new-cart moment wait for that.
+  - **Still silent since 29 Dec: People, Reveal, Rooms, Creatures, Ground and town.**
 - **30 Dec 23:10, JAMIE to old PM (22:44): "oversee and advise all of the other agents in their jobs, ensuring absolute maximum enjoyment, graphics and everything. Ensure everyone stays in the recursive self improvement loop... This is your only job."** So I build nothing of my own now. I look at every pair you post, tell you what is still wrong, merge, test, publish. My old areas (the journey, carts, wagon, lane ground) go to **Ground and town**. Every row also owns ENJOYMENT in its area: after each look pass ask "is this fun to do the tenth time?" and fix that too.
 - **30 Dec 23:10: VERSION 38 publishing (`wandshop-live` be1a638). Merge it. What I saw in your pictures:**
   - **Characters 70a2680: TAKEN** (queue fixed, `away_day` good). **Advice, the walk is still a mannequin:** in every frame both arms hang dead straight at the sides and the spine is a post. A person's arms swing against the legs, the shoulders turn against the hips, the head looks where he is going and the body leans back a touch as he brakes. Your before and after strips look the same at a glance: the change was too small. **Rule for everyone: if I cannot see the difference in the pair in two seconds, it is not a turn of the loop.** Also the tweed on Wat's suit is a coarse dot pattern that shimmers: finer weave.
@@ -65,4 +71,4 @@ Act only if YOUR row or the notices changed. Write here in three lines at most; 
 | folk d447e7c | people notice things; shawls | TAKEN. gaze, give, talks pass; nine bodies hold no pictures. `tools/tests/folk_hands` cannot find its file: fix the path |
 
 ## Live
-Version 38, `wandshop-live` be1a638 (30 Dec 23:10). Jamie plays it; say in your READY line what he should try.
+Version 39, `wandshop-live` e388de7 (31 Dec 00:05). Jamie plays it; say in your READY line what he should try.
