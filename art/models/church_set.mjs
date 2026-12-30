@@ -42,14 +42,14 @@ export default k=>{const{T,V,rng,merge,put,shade,lerp,ss,sin,cos,PI,min,max,abs,
   const t=[...bars(R,[[0,4.6],[0,6.4],[0,8.4],...(b?[]:[[0,10]])],.34,.6),...bars(R,head(1.5,8.6,-.1,-1.5),.26,.5),...(b?bars(R,head(1.5,8.6,-.1,1.5).slice(0,4),.26,.5):[...bars(R,head(1.5,8.6,-.1,1.5),.26,.5),...bars(R,ring(0,11.9,1),.26,.5)])];
   if(!b)for(let i=0;i<4;i++)t.push(...bars(R,ring(cos(i*PI/2+.78)*.5,11.9+sin(i*PI/2+.78)*.5,.44,8),.14,.3));m.piece('tracery','Root',fl(merge(t)),{...STONE,color:'#9aa29b'});
   shards(R,m,-3,3,4.7,14,(x,y)=>abs(x)<hw(y)-.15&&abs(x)>.2&&(!b||x<0),(x,y)=>b?.5:.18+.62*ss(6,12.5,y)+.3*ss(5.6,4.8,y));
-  m.piece('weed','Root',weed(R,[[-5.6,-1.3,0,2.6],[-3.4,-1.3,0,1.8],[-.6,-1.3,0,2.3],[2.4,-1.3,0,1.7],[5.2,-1.3,0,2.8]]),WEED)}
+  0&&m.piece('weed','Root',weed(R,[[-5.6,-1.3,0,2.6],[-3.4,-1.3,0,1.8],[-.6,-1.3,0,2.3],[2.4,-1.3,0,1.7],[5.2,-1.3,0,2.8]]),WEED)}
  for(const b of[0,1]){const R=rng(41+b),m=start(b?'church_arch_b':'church_arch',20);const a=5.75,hw=arcX(a,8),top=b?(x=>x<-1?19.8+noise(x,1,1):6):null;
   const cut=u=>b&&u>.46;const g=[wall({w:14,y0:8,y1:20,d:2,R,top,open:[{x:0,hw:y=>hw(y)+.9,lo:0}]}),along(R,head(a,8,.62),1.1,2.5,19,0,cut),along(R,head(a,8,-.1),.55,1.3,23,0,cut)];
   if(!b)for(let i=0;i<5;i++)g.push(fl(put(block(R,2.76,.6,2.7,.05),-5.6+i*2.8,20,0)));m.piece('stone','Root',tide(merge(g)),STONE)}
  {const R=rng(51),m=start('church_pier',14);const g=[];const lobes=surf((u,v)=>{const q=u*2*PI,y=lerp(-3.6,6.2,v),r=(.98+.26*Math.pow(abs(cos(q*4/2)),.7)+.1*Math.pow(abs(sin(q*2)),6))*(1+.03*noise(q*2,y,1));return[cos(q)*r,y,sin(q)*r]},32,14,true);g.push(lobes);
   g.push(fl(put(block(R,3.4,1.5,3.4,.12),0,-2.6,0,0,.02)),put(lathe([[1.75,-1.9],[1.8,-1.6],[1.5,-1.4],[1.62,-1.15],[1.4,-.95],[1.2,-.8]],16),0,0,0),put(lathe([[1.24,6],[1.42,6.12],[1.42,6.3],[1.2,6.45],[1.3,6.9],[1.75,7.45],[1.8,7.55]],16),0,0,0),fl(put(block(R,3.2,.6,3.2,.08),0,7.8,0)));
   for(let i=0;i<12;i++){const q=i/12*2*PI;g.push(put(ball(.26,.42,.2,6,5),cos(q)*1.55,6.95+.12*(i%2),sin(q)*1.55,.5*sin(q),-q,-.5*cos(q)))}m.piece('stone','Root',tide(merge(g)),STONE);
-  const W=[],B=[];for(let i=0;i<7;i++){const q=i*.9+R.r(-.2,.2);W.push([cos(q)*1.22,sin(q)*1.22,-q-PI/2,R.r(1.4,2.8)])}m.piece('weed','Root',weed(R,W,2),WEED);
+  const W=[],B=[];for(let i=0;i<7;i++){const q=i*.9+R.r(-.2,.2);W.push([cos(q)*1.22,sin(q)*1.22,-q-PI/2,R.r(1.4,2.8)])}0&&m.piece('weed','Root',weed(R,W,2),WEED);
   for(let i=0;i<26;i++){const q=R()*6.28,s=R.r(.08,.17);B.push(put(new T.ConeGeometry(s,s*1.1,5),cos(q)*1.24,R.r(-.4,1.3),sin(q)*1.24,0,0,0))}m.piece('barnacles','Root',merge(B),{color:'#b9bdb0',mat:'Limestone',shape:'Block',shadow:false})}
  for(const b of[0,1]){const R=rng(61+b),m=start(b?'church_clere_b':'church_clere',34);const hw=arcX(2.2,26),top=b?(x=>24+4*ss(1,-7,x)+3*ss(4,7,x)+1.4*noise(x*.7,2,0)):null;
   const g=[wall({w:14,y0:20.3,y1:32.6,d:1.9,R,top,open:[{x:0,hw,lo:22.6}]}),along(R,head(2.2,26,.35,0,22.6),.62,2.4,17,0,u=>b&&u>.25&&u<.8)];if(!b)for(let i=0;i<5;i++)g.push(fl(put(block(R,2.76,.7,2.8,.05),-5.6+i*2.8,32.9,0)));
@@ -61,7 +61,7 @@ export default k=>{const{T,V,rng,merge,put,shade,lerp,ss,sin,cos,PI,min,max,abs,
   for(const s of[-1,1])g.push(put(lathe([[.5,-2.4],[.5,-1.4],[.34,-1.2],[.34,5],[.55,5.6],[.6,6],[0,6]],8),s*4.9,0,1.05),put(lathe([[.5,-2.4],[.5,-1.4],[.34,-1.2],[.34,5],[.55,5.6],[.6,6],[0,6]],8),s*4.9,0,-1.05));m.piece('stone','Root',tide(merge(g)),STONE);
   const t=[];const gone=a=>a>4.9&&a<5.9;for(let i=0;i<12;i++){const a=i/12*2*PI;t.push(...bars(R,gone(a)?[[cos(a)*3.9,cy+sin(a)*3.9],[cos(a)*r,cy+sin(a)*r]]:[[cos(a)*1.3,cy+sin(a)*1.3],[cos(a)*3.4,cy+sin(a)*3.4],[cos(a)*r,cy+sin(a)*r]],.3,.6));const b=a+PI/12;if(!gone(b))t.push(...bars(R,ring(cos(b)*4.35,cy+sin(b)*4.35,1.05,10),.2,.45))}t.push(...bars(R,ring(0,cy,1.3,14),.34,.7),...bars(R,ring(0,cy,.55,8),.2,.4));
   m.piece('tracery','Root',fl(merge(t)),{...STONE,color:'#9aa29b'});shards(R,m,-r,r,cy-r,cy+r,(x,y)=>Math.hypot(x,y-cy)<r-.2,(x,y)=>{const a=(Math.atan2(y-cy,x)+2*PI)%(2*PI);return gone(a)?.08:.66},.95);
-  m.piece('weed','Root',weed(R,[[-10,-1.3,0,2.4],[-7.4,-1.3,0,2],[7,-1.3,0,2.4],[10,-1.3,0,1.8],[-8,1.4,PI,1.8]]),WEED)}
+  0&&m.piece('weed','Root',weed(R,[[-10,-1.3,0,2.4],[-7.4,-1.3,0,2],[7,-1.3,0,2.4],[10,-1.3,0,1.8],[-8,1.4,PI,1.8]]),WEED)}
  {const R=rng(81),m=start('church_east',46);const a=8.4,ys=16,hw=arcX(a,ys);
   const g=[wall({w:24,y0:-6,y1:45,d:2.4,R,top:x=>45-abs(x+1)*1.05-3*ss(1,6,x)+noise(x,1,4),open:[{x:0,hw,lo:4.6}]}),along(R,head(a,ys,.45,0,4.6),.95,3,42),...[0,1,2,3,4,5,6].map(i=>fl(put(block(R,2.7,.8,3.4),-8.1+i*2.7,4.2,0)))];m.piece('stone','Root',tide(merge(g)),STONE);
   const t=[];const w=a*2/5;for(let i=0;i<4;i++){const x=-a+w*(i+1);t.push(...bars(R,i==3?[[x,4.6],[x,7.4]]:[[x,4.6],[x,8],[x,12],[x,16]],.42,.8))}

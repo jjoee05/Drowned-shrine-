@@ -18,8 +18,10 @@ for _, f in fs.readDir("world") do
 		model.Name = name
 		fs.writeFile("build/maps/" .. name .. ".rbxm", roblox.serializeModel({ model }))
 		local parts, lights, marks, nl = {}, {}, {}, 0
+		local whole = false -- one surface lies over the land: the wedges under it are not drawn in the game either (server/Meshes)
+		for _, d in model:GetChildren() do if string.sub(d.Name, 1, 10) == "Prop_land_" then whole = true end end
 		for _, d in model:GetDescendants() do
-			if d:IsA("BasePart") then
+			if d:IsA("BasePart") and not (whole and d:GetAttribute("Under")) then
 				local c = { d.CFrame:GetComponents() }
 				for i, v in c do c[i] = n(v) end
 				if d.Parent and d.Parent.Name == "Markers" then table.insert(marks, { name = d.Name, cf = c })

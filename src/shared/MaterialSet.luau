@@ -16,6 +16,7 @@ M.list = {
 -- photo sheets that bring their OWN colours (tools/scans/sheets.py; owner: ground chat). A part with the attribute Skin = one of these names wears it instead of its material's set: meshes by their
 -- own texture coordinates (art/models/_wild.mjs), blocks and wedges tiled. fine = the most pixels a side up close: these are many, and a device has only so much room for editable pictures
 M.skins = {
+	snow = { set = "wild_snow", studs = 11, fine = 512 }, ash = { set = "wild_ash", studs = 9, fine = 512 }, shingle = { set = "wild_shingle", studs = 7, fine = 512 }, -- the mountain and the beach (people chat)
 	leaves = { set = "wild_leaves", studs = 8, fine = 1024 }, moss = { set = "wild_moss", studs = 8, fine = 512 }, leaf = { set = "wild_leaf", studs = 8, fine = 512 }, mud = { set = "wild_mud", studs = 8, fine = 512 }, road = { set = "wild_road", studs = 8, fine = 512 },
 	stone = { set = "wild_stone", studs = 8, fine = 512 }, boulder = { set = "wild_boulder", studs = 8, fine = 512 }, wood = { set = "wild_wood", studs = 8, fine = 512 }, oak = { set = "wild_oak", studs = 8, fine = 512 }, pine = { set = "wild_pine", studs = 8, fine = 512 },
 	-- scanned objects, four to a sheet (art/models/real_props.mjs, tools/scans/props.mjs), and what wood, cloth, rope and old stone are made of (old PM chat)

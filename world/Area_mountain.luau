@@ -36,7 +36,7 @@ return function(Kit)
 			if outside(x, z) > 27 then return nil end
 			if z > 132 then
 				if up < 0.7 then return "Slate", Land.mix("#5a5450", "#6b625a", 0.5 + n) end
-				return n > 0.1 and "Ground" or "Grass", Land.mix("#5a4a3c", "#6b6240", 0.5 + n)
+				return n > 0.1 and "Ground" or "Grass", if n > -0.12 then Land.mix("#ffffff", "#e8ddd2", 0.5 + n) else Land.mix("#5a4a3c", "#6b6240", 0.5 + n), if n > -0.12 then { skin = "ash" } else nil -- the dragon has been: burnt ground
 			elseif z > 6 then
 				local bare = Land.ss(0.86, 0.42, up) -- snow thins as the slope steepens, instead of stopping at the edge of a triangle
 				return if bare > 0.8 then "Slate" else "Snow", Land.mix("#9fafc6", "#8c9cb4", 0.5 + n):Lerp(Kit.hex("#4c5464"), bare)
@@ -106,5 +106,7 @@ return function(Kit)
 	Set.walk(kit, land, at, 0.05, 0.93, "mountain route")
 	-- underfoot, where people stand: the cart's own ground (Jamie, 28 Dec 19:42)
 	require("./lib/ground").cover(kit, land, { x0 = -20, x1 = 24, z0 = 168, z1 = 238, max = 26, gap = 7.6, focus = { { 1, 224, 12 }, { -4, 184, 12 }, { 14, 184, 7 }, { 0, 205, 8 } }, kind = function(x, z) if (near(x, z)) < 1.5 then return nil end return if fbm(x, z, 18, 3) > 0.1 then "mud" else "moss" end })
+	require("./lib/town").real(kit, Kit, { props = true }) -- rope, iron, cloth, boards and stone in photographed materials, as on the forest road
+	require("./lib/shop_lib").finish(kit, { Fabric = "jute", Wood = "beam", WoodPlanks = "plank", Slate = "boulder", Grass = "moss", Basalt = "boulder" })
 	return Set.finish(kit, "Area_mountain")
 end

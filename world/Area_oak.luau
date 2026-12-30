@@ -125,5 +125,7 @@ kit:prop("boulder", land.lean(q[1], q[2], r(0, 360), 0.6, -0.5 * q[3]), nil, q[3
 	Ground.understory(kit, land, { n = 90, x0 = -98, x1 = 98, z0 = -98, z1 = 104, gap = 6.5, region = function(x, z) return near(x, z) > 5 and lane(x, z) < 0.1 and math.sqrt(x * x + z * z) > 20 and math.sqrt((x - CX) ^ 2 + (z - CZ) ^ 2) > 10 end })
 	Set.ringWall(kit, O, 0, 0, 108, 112, -8, 70, 20)
 	Set.walk(kit, land, at, 0.4, 0.97, "oak path")
+	require("./lib/town").real(kit, Kit, { props = true }) -- rope, iron, cloth, boards and stone in photographed materials, as on the forest road
+	require("./lib/shop_lib").finish(kit, { Fabric = "jute", Wood = "beam", WoodPlanks = "plank", Slate = "boulder", Grass = "moss", Basalt = "boulder" })
 	return Set.finish(kit, "Area_oak")
 end

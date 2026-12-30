@@ -183,6 +183,7 @@ function Set.walk(kit, land, at, t0, t1, name)
 end
 -- count of all BaseParts incl. invisible ones (budget is 4500)
 function Set.finish(kit, name)
+	require("./wild_land").flush(kit)
 	local n = 0
 	for _, d in kit.model:GetDescendants() do if d:IsA("BasePart") then n += 1 end end
 	print(string.format("  %s: %d parts in total", name, n))

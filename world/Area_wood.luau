@@ -114,5 +114,7 @@ return function(Kit)
 	Set.scatter(kit, land, { n = 9, x0 = -96, x1 = 96, z0 = -96, z1 = 96, gap = 30, keep = keep, region = function(x, z) local q = near(x, z) return q > 6 and q < 16 end, list = { { "mushroom_glow", 0.5, 0.8, lean = 0.6 } } })
 	Set.ringWall(kit, O, 0, 0, 114, 114, -10, 60, 20)
 	Set.walk(kit, land, at, 0.05, 0.97, "wood path")
+	require("./lib/town").real(kit, Kit, { props = true }) -- rope, iron, cloth, boards and stone in photographed materials, as on the forest road
+	require("./lib/shop_lib").finish(kit, { Fabric = "jute", Wood = "beam", WoodPlanks = "plank", Slate = "boulder", Grass = "moss", Basalt = "boulder" })
 	return Set.finish(kit, "Area_wood")
 end

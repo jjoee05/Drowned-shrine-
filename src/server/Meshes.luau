@@ -141,7 +141,7 @@ function Meshes.wait(timeout: number?)
 end
 -- replace placeholder parts under root with the real meshes (same size, place, colour)
 function Meshes.swap(root: Instance)
-	local n = 0
+	local n, land = 0, 0
 	for _, p in root:GetDescendants() do
 		local key = p:IsA("BasePart") and p:GetAttribute("Mesh")
 		if key then
@@ -162,8 +162,17 @@ function Meshes.swap(root: Instance)
 				m.Parent = old.Parent
 				old:Destroy()
 				n += 1
+				if string.sub(key :: string, 1, 5) == "land_" then land += 1 end
 				if n % 400 == 0 then task.wait() end
+			elseif string.sub(key :: string, 1, 5) == "land_" then
+				old:Destroy() -- a box as big as a field is worse than nothing: the old ground is drawn there
+				land = -1e6
 			end
+		end
+	end
+	if land > 0 then -- one smooth surface lies over the land: its rough underside is only there to stand on (world/lib/wild_land)
+		for _, p in root:GetDescendants() do
+			if p:IsA("BasePart") and p:GetAttribute("Under") then p.Transparency, p.CastShadow = 1, false end
 		end
 	end
 end

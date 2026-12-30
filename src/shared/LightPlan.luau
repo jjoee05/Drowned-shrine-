@@ -37,7 +37,12 @@ function LightPlan.lamp(m: string, name: string, b: number, r: number, hex: stri
 		if hex == "7a4b9c" or hex == "8fa8ff" then return b * 0.6, r * 0.8, nil, nil end
 		return b * 0.62, r * 0.86, C.oil, nil
 	end
-	return b, r, nil, nil -- the night places are planned by their own chat
+	if string.match(m, "^Area_") then -- the night places (people chat, 30 Dec): dusk like the forest road; whatever is a flame gets an oil lamp's colour and reach, magic keeps its own
+		local c = Color3.fromHex(hex)
+		if c.R > c.B * 1.35 then return b * 0.95, r * 1.2, if c.G > 0.55 then C.oil else C.hearth, nil end
+		return b * 0.9, r * 1.1, nil, nil
+	end
+	return b, r, nil, nil
 end
 -- the town shop's own rooms, in the world: a lamp in there is nothing to the street, and the other way round
 function LightPlan.indoors(p: Vector3): boolean return p.X > -17 and p.X < 46 and p.Z > 0.6 and p.Z < 50 and p.Y > -18 and p.Y < 46 end
@@ -69,7 +74,7 @@ end
 function LightPlan.apply(map: Instance)
 	local lamps = {}
 	for _, l in map:GetDescendants() do if l:IsA("Light") and l.Parent and l.Parent:IsA("BasePart") then table.insert(lamps, l.Parent.CFrame.Position) end end
-	if string.match(map.Name, "^Street$") or string.match(map.Name, "^Shop") or string.match(map.Name, "^Area_road") then solid(map, lamps) end
+	if string.match(map.Name, "^Street$") or string.match(map.Name, "^Shop") or string.match(map.Name, "^Area_") then solid(map, lamps) end
 	for _, l in map:GetDescendants() do
 		-- the rooms' own plan (world/lib/shop_light) is kept, but dimmer: Jamie wants it dim, and pale walls wash out first
 		if l:IsA("Light") and l:GetAttribute("Dimmed") and not l:GetAttribute("Evened") and string.match(map.Name, "^Shop") then -- fitted to a followed light (tools/light): every lamp by the same amount, or the balance goes

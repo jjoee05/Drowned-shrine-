@@ -370,5 +370,7 @@ return function(Kit)
 	Set.walk(kit, land, trailAt, 0.05, 0.97, "church path")
 	-- underfoot, where people stand: the cart's own ground (Jamie, 28 Dec 19:42)
 	require("./lib/ground").cover(kit, land, { x0 = -14, x1 = 18, z0 = 46, z1 = 110, max = 24, gap = 7.6, focus = { { 4, 96, 13 }, { -5, 78, 9 }, { 0, 58, 9 } }, kind = function(x, z) if trail(x, z) < 3.5 or (land.y(x, z)) < -0.4 then return nil end return if kit.R() < 0.4 then "leaf" else "moss" end })
+	require("./lib/town").real(kit, Kit, { props = true }) -- rope, iron, cloth, boards and stone in photographed materials, as on the forest road
+	require("./lib/shop_lib").finish(kit, { Fabric = "jute", Wood = "beam", WoodPlanks = "plank", Slate = "boulder", Grass = "moss", Basalt = "boulder" })
 	return Set.finish(kit, "Area_church")
 end

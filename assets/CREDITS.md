@@ -67,3 +67,4 @@ assets/textures/cloth_tweed_*, cloth_felt_*, cloth_linen_* | https://polyhaven.c
 assets/textures/cloth_knit_* | our own, drawn stitch by stitch in people/clothsheets.py | no words, no marks
 
 - `room_s_work` (sawn ends and target: drawn here; boards and dust from Poly Haven weathered_planks, aerial_wood_snips), `room_s_vault` and `art/scans/room_vault.json` (Poly Haven medieval_blocks_05): CC0
+- `wild_snow` (Poly Haven snow_02, relief of snow_03), `wild_ash` (Poly Haven burned_ground_01), `wild_shingle` (Poly Haven low_tide_rocks): CC0, copies at github.com/zuujis-cc0

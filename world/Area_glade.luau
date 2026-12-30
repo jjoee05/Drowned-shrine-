@@ -98,5 +98,7 @@ return function(Kit)
 		kit:prop("boulder", cf, nil, p[3])
 	end
 	Set.walk(kit, land, trailAt, 0.05, 0.97, "glade path")
+	require("./lib/town").real(kit, Kit, { props = true }) -- rope, iron, cloth, boards and stone in photographed materials, as on the forest road
+	require("./lib/shop_lib").finish(kit, { Fabric = "jute", Wood = "beam", WoodPlanks = "plank", Slate = "boulder", Grass = "moss", Basalt = "boulder" })
 	return Set.finish(kit, "Area_glade")
 end

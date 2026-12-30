@@ -129,8 +129,8 @@ local function turn(to, from) -- how far `to` lies from `from`, as a gentle mult
 	local function q(x, y) return ((x + 0.06) / (y + 0.06)) ^ 0.6 end
 	return clampc(q(a.R, b.R), q(a.G, b.G), q(a.B, b.B))
 end
-local LANDSKIN = { Grass = "moss", LeafyGrass = "moss", Ground = "road", Mud = "mud", Slate = "boulder", Basalt = "boulder", Pebble = "road", Rock = "boulder" }
-local REST = { moss = C3.new(0.42, 0.44, 0.34), road = C3.new(0.45, 0.4, 0.34), mud = C3.new(0.36, 0.34, 0.27), boulder = C3.new(0.42, 0.43, 0.45) } -- the usual colour of each: only the difference tints
+local LANDSKIN = { Grass = "moss", LeafyGrass = "moss", Ground = "road", Mud = "mud", Slate = "boulder", Basalt = "boulder", Pebble = "road", Rock = "boulder", Snow = "snow" }
+local REST = { moss = C3.new(0.42, 0.44, 0.34), road = C3.new(0.45, 0.4, 0.34), mud = C3.new(0.36, 0.34, 0.27), boulder = C3.new(0.42, 0.43, 0.45), snow = C3.new(0.62, 0.68, 0.77), ash = C3.new(0.4, 0.36, 0.3) } -- the usual colour of each: only the difference tints
 function G.real(kit, O, near, o)
 	o = o or {}
 	local R = {}

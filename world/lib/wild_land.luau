@@ -104,10 +104,49 @@ function Land.tri(kit, a, b, c, out, thick, mat, color, o)
 	local n = right:Dot(out) > 0 and right or -right
 	local off = n * (thick / 2)
 	local s1, s2 = abs(ab:Dot(back)), abs(ac:Dot(back))
-	if s1 > 0.06 then kit:wedge(CFr.fromMatrix((a + b) / 2 - off, right, up, back), V(thick, height, s1), mat, color, o) end
-	if s2 > 0.06 then kit:wedge(CFr.fromMatrix((a + c) / 2 - off, -right, up, -back), V(thick, height, s2), mat, color, o) end
+	if s1 > 0.06 then
+		local p = kit:wedge(CFr.fromMatrix((a + b) / 2 - off, right, up, back), V(thick, height, s1), mat, color, o)
+		if kit.landParts then table.insert(kit.landParts, p) end
+	end
+	if s2 > 0.06 then
+		local p = kit:wedge(CFr.fromMatrix((a + c) / 2 - off, -right, up, -back), V(thick, height, s2), mat, color, o)
+		if kit.landParts then table.insert(kit.landParts, p) end
+	end
 end
 -- any curved wall: a ni x nj grid of LOCAL points at(i,j), solid towards -out. paint(centre, normal) -> mat, color, opts | nil to skip
+-- THE LAND IN ONE PIECE (people chat, 30 Dec): every triangle is written down (art/scans/land/<map>.json) and art/models/land_set.mjs makes one smooth, photographed surface of them all. The wedges stay as
+-- the floor that feet stand on; the attribute Under tells server/Meshes to stop drawing them once the real surface is in. Land.flush(kit) at the end of a map (Set.finish) writes the file and lays the surface.
+local function note(kit, O, q, mat, color, opt, n)
+	if not kit.real then return end
+	local L = kit.landNotes or { O = O, tris = {} }
+	kit.landNotes = L
+	for _, p in kit.landParts do p:SetAttribute("Under", true) end
+	kit.landParts = nil
+	local c = if type(color) == "string" then Kit.hex(color) else color
+	local d = O - L.O
+	local t = { (opt and opt.skin) or "", string.format("%02x%02x%02x", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5)) }
+	for i = 1, 3 do
+		local p = q[if i > 1 and (q[2] - q[1]):Cross(q[3] - q[1]):Dot(n) < 0 then 5 - i else i] + d -- each one's outside is its front
+		for _, v in { p.X, p.Y, p.Z } do table.insert(t, math.floor(v * 1000 + 0.5) / 1000) end
+		table.insert(t, math.floor(math.clamp(kit.real.near(p.X, p.Z), 0, 200) + 0.5))
+	end
+	table.insert(L.tris, t)
+end
+function Land.flush(kit)
+	local L = kit.landNotes
+	if not L then return end
+	local fs, serde = require("@lune/fs"), require("@lune/serde")
+	local name = string.lower((string.gsub(kit.model.Name, "Area_road%d$", "Area_road")))
+	if not fs.isDir("art/scans/land") then fs.writeDir("art/scans/land") end
+	if name == string.lower(kit.model.Name) then fs.writeFile("art/scans/land/" .. name .. ".json", serde.encode("json", L.tris)) end
+	local Models = require("../../src/shared/gen/Models")
+	if not Models["land_" .. name] then return print("  land: " .. #L.tris .. " triangles written down. Run node art/build.mjs, then build this map again") end
+	local real = kit.real
+	kit.real = nil
+	local g = kit:prop("land_" .. name, CF(L.O))
+	kit.real = real
+	for _, p in g:GetChildren() do if p:IsA("BasePart") then p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, true end end
+end
 function Land.sheet(kit, O, ni, nj, at, out, thick, paint)
 	local P = {}
 	for i = 1, ni do
@@ -123,7 +162,11 @@ function Land.sheet(kit, O, ni, nj, at, out, thick, paint)
 				if n:Dot(out) < 0 then n = -n end
 				local mat, color, o = paint((q[1] + q[2] + q[3]) / 3, n)
 				if mat and kit.real then mat, color, o = kit.real.land(mat, color, o or {}) end -- rock faces wear the photograph too
-				if mat then Land.tri(kit, q[1] + O, q[2] + O, q[3] + O, n, thick, mat, color, o or { vary = 0.03, name = "Ground" }) end
+				if mat then
+					kit.landParts = {}
+					Land.tri(kit, q[1] + O, q[2] + O, q[3] + O, n, thick, mat, color, o or { vary = 0.03, name = "Ground" })
+					note(kit, O, q, mat, color, o, n)
+				end
 			end
 		end
 	end
@@ -161,7 +204,11 @@ function Land.new(kit, O, spec)
 					opt = opt or {}
 					opt.vary = opt.vary or 0.025
 					opt.name = "Ground"
+					kit.landParts = {}
 					Land.tri(kit, q[1] + O, q[2] + O, q[3] + O, n, thick, mat, color, opt)
+					local m2, c2, o2 = mat, color, opt
+					if kit.real then m2, c2, o2 = kit.real.land(mat, color, opt) end
+					note(kit, O, q, m2, c2, o2, n)
 				end
 			end
 		end

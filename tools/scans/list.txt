@@ -133,3 +133,7 @@ models-food-and-kitchen wooden_bowl_01 1k
 models-food-and-kitchen metal_jug 1k
 textures-ground-and-terrain aerial_wood_snips 1k
 textures-stone-2 medieval_blocks_05 1k
+textures-ground-and-terrain-5 snow_02 1k
+textures-ground-and-terrain-5 snow_03 1k
+textures-ground-and-terrain burned_ground_01 1k
+textures-ground-and-terrain-3 low_tide_rocks 1k

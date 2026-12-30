@@ -16,7 +16,7 @@ return function(C)
 	end, ground = function(eye, look)
 		if phase ~= "lead" or look.Y > 0.15 then return nil end
 		local hit = Draw.ray(eye, look * 66)
-		if hit then return (hit.Position - eye).Magnitude > 2 and hit.Position or nil end
+		if hit and (hit.Position - eye).Magnitude > 2 then return hit.Position end -- a twig or a trunk right before the eyes does not swallow the light: it lands beyond
 		for i = 2, 32 do -- nothing straight ahead: feel for the ground along the way
 			local at = eye + look * i * 2
 			local g = Draw.ground(at, 6, 12)

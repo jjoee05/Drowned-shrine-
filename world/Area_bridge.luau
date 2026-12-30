@@ -77,13 +77,13 @@ return function(Kit)
 				local t = (i - 0.5) / 20
 				local a, b = rail(t, s), deck(t) + V(s * 4.35, -0.6, r(-0.7, 0.7))
 				kit:cyl(Kit.look((a + b) / 2, b) * A(0, 90, 0), 0.15, (b - a).Magnitude, "Fabric", kit.pick(HEMP), { shadow = false, collide = false })
-				if i % 5 == 2 then kit:ball(CF(a), V(0.62, 0.62, 0.8), "Fabric", "#584a36", { shadow = false, collide = false }) end
+				if i % 5 == 2 then kit:cyl(CF(a) * A(0, 90, 0), 0.6, 0.55, "Fabric", "#584a36", { shadow = false, collide = false }) end
 			end
 		end
 		for i, s in { -1, 1 } do -- where the ropes have been worrying themselves thin
 			kit:group("RopeCut" .. i, function()
 				local at = rail(0.03, s)
-				kit:ball(CF(at), V(0.75, 0.7, 1.3), "Fabric", "#7d6b50", { shadow = false, collide = false })
+				for k = -1, 1 do kit:cyl(CF(at) * CF(0, 0, k * 0.34) * A(0, 90, 0), if k == 0 then 0.74 else 0.66, 0.33, "Fabric", "#6a5a43", { shadow = false, collide = false }) end -- the lashing, three turns
 				for k = 1, 5 do kit:cyl(CF(at) * A(r(-60, 60), r(0, 360), r(20, 80)) * CF(0.4, 0, 0), 0.07, r(0.7, 1.2), "Fabric", "#8a775a", { shadow = false, collide = false }) end
 			end)
 		end
@@ -204,5 +204,7 @@ return function(Kit)
 	Set.wall(kit, O, { { -84, -60 }, { -84, -104 }, { 84, -104 }, { 84, -60 } }, -10, 60, 4)
 	-- underfoot, where people stand: the cart's own ground (Jamie, 28 Dec 19:42)
 	require("./lib/ground").cover(kit, land, { x0 = -14, x1 = 18, z0 = -76, z1 = 104, max = 32, gap = 7.6, focus = { { 3, 92, 12 }, { 0, 50, 11 }, { 0, -49, 11 }, { -6, 70, 7 } }, kind = function(x, z) if math.abs(z) < 43 or math.min((trail(x, z)), (trailN(x, z))) < 3.5 then return nil end return if kit.R() < 0.4 then "leaf" else "moss" end })
+	require("./lib/town").real(kit, Kit, { props = true }) -- rope, iron, cloth, boards and stone in photographed materials, as on the forest road
+	require("./lib/shop_lib").finish(kit, { Fabric = "jute", Wood = "beam", WoodPlanks = "plank", Slate = "boulder", Grass = "moss", Basalt = "boulder" })
 	return Set.finish(kit, "Area_bridge")
 end

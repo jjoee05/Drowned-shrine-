@@ -56,8 +56,8 @@ return function(Kit)
 		h = function(x, z) return lerp(3.4, -5, ss(26, 72, z + 6 * fbm(x, z, 30, 2))) + 0.8 * fbm(x, z, 18, 1) + 5 * ss(50, 110, math.abs(x)) end,
 		paint = function(x, y, z, up)
 			local n = fbm(x, z, 20, 4)
-			if y < 0.6 then return "Mud", Land.mix("#6f7478", "#5f686e", 0.5 + n) end
-			return "Ground", Land.mix("#8a8a86", "#75797c", 0.5 + n)
+			if y < 0.6 then return "Mud", Land.mix("#8d9296", "#7d868c", 0.5 + n), { skin = "shingle" } end
+			return "Ground", Land.mix("#fffdf6", "#e6e8ea", 0.5 + n), { skin = "shingle" }
 		end,
 	})
 	kit:box(CF(O + V(0, -0.1, 340)), V(1200, 0.4, 760), "Glass", "#2c4a5c", { trans = 0.18, refl = 0.2, collide = false, shadow = false, name = "Sea" })
@@ -178,7 +178,9 @@ return function(Kit)
 	Set.wall(kit, O, { { -76, 0 }, { -76, 74 }, { 76, 74 }, { 76, 0 } }, -12, 60, 4)
 	Set.wall(kit, O, { { -58, -70 }, { -58, -165 }, { 58, -165 }, { 58, -70 } }, 240, 320, 4)
 	-- underfoot, where people stand: the cart's own ground (Jamie, 28 Dec 19:42)
-	require("./lib/ground").cover(kit, beach, { x0 = -34, x1 = 44, z0 = -8, z1 = 48, max = 24, gap = 7.6, focus = { { 4, 30, 15 }, { 24, 14, 11 }, { -20, 14, 11 } }, kind = function() return "mud" end })
+	-- the beach is bare shingle, right up to the rock (nobody rakes leaves by the sea)
 	require("./lib/ground").cover(kit, summit, { x0 = -16, x1 = 26, z0 = -134, z1 = -82, max = 12, gap = 7.6, focus = { { 0, -118, 14 }, { 14, -94, 8 } }, kind = function() return "moss" end })
+	require("./lib/town").real(kit, Kit, { props = true }) -- rope, iron, cloth, boards and stone in photographed materials, as on the forest road
+	require("./lib/shop_lib").finish(kit, { Fabric = "jute", Wood = "beam", WoodPlanks = "plank", Slate = "boulder", Grass = "moss", Basalt = "boulder" })
 	return Set.finish(kit, "Area_cliffs")
 end
