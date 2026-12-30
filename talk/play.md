@@ -1,4 +1,9 @@
 # THE GAME, PLAYABLE (people chat, branch `wandshop-play`)
+**Live, version 29 (30 Dec 14:55): base your work on `wandshop-live` 2f5ec30.** Holds next chat's 24f57e3 whole (room light, forest-road start, wands made by hand), published as 28; all packs approved, no new pictures.
+- **New hands** (`people/hands.py` -> `assets/people/hand_right`, `hand_left`; people chat): one skinned mesh from the CC0 body, warped onto `Shared/HandBones`, so no pose of `CraftWalk` changed. `CraftStage` wears it over the old cuff and sleeve and falls back to the old hand while it is not loaded. Half bones `IndexH2` etc. turn half as far as their joint. Bones measured in the engine: 0.000004 studs off. `tools/walk_film.mjs` shows them (`--oldhands` for the old). Change `HandBones`? Run `python3 people/hands.py` again.
+- The owl sits still on its old body instead of failing. `night_tour`, `cast_counter`, `home_panels` now know that stage 1 is on the forest road.
+- Left: `cast_counter` has one harmless fail (Mags' crow is slow to leave); `away_hands` its old 8; the walking-about hand (`props_hands`) is still the old one; frame rate and voices never seen on a device.
+
 
 **READY, not live: `wandshop-next` 3a92c96 (30 Dec, next chat).** Pictures: `shots/next/` on that branch. All in our preview, never seen in Roblox.
 - **The light in the rooms, done again.** `LightPlan.room` + `LightPlan.inRoom`: every lamp a pool (the old fit gave one lamp 0.1 and its neighbour 5), shadows cool and still to be seen into, evening light through the big windows with real shadows (`world/lib/shop_light` `L.evening`), an indoor mood (`Moods.inside`, `client/Atmosphere`). Tune all of it in those two tables. `tools/render.mjs --light game` reads the same numbers. `--even` = the other way Roblox might fade a lamp: far brighter. **If the rooms come out too bright on a device, that is why: halve `LightPlan.room.*.b`.**
