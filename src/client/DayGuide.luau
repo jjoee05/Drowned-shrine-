@@ -84,19 +84,23 @@ local function seat(at)
 	moth.seat = if hit and hit.Normal.Y > 0.8 then hit.Position + V3(0, 0.07, 0) else nil
 	return moth.seat
 end
+local lead = nil -- a film has asked it to come (client/Story films.NewCart)
 local function stepMoth(dt, on, dist)
 	local keen = (ClientState.data.day or 1) <= 3
 	local m = moth.m
-	if not on or not (keen or since > 16) then
+	if not on or not (keen or since > 16 or lead) then
 		if not m then return end
 		Moth.leave(m) -- it does not vanish: it goes
 	elseif not m or m.left then -- off it goes, from just in front of your eyes
 		local c = Camera.cframe
-		m = Moth.new((since * 7.3 + clock) % 91, if m then m.p else (c * CF(-1.1, -0.35, -3.2)).Position)
+		m = Moth.new((since * 7.3 + clock) % 91, if m then m.p elseif lead and lead.from then lead.from else (c * CF(-1.1, -0.35, -3.2)).Position)
 		moth.m, moth.state, moth.back = m, "on", 0
 	end
-	local goal, perch = target or m.p, nil
-	if not m.left then
+	local goal, perch = (lead and lead.at) or target or m.p, nil
+	if lead then moth.back = 0 end
+	if lead and not m.left then
+		m.up = 0
+	elseif not m.left then
 		if moth.back > 0 then -- it has come back for you: once past your eyes, and off again
 			moth.back -= dt
 			goal = (Camera.cframe * CF(-0.7, -0.1, -4.2)).Position
@@ -168,9 +172,11 @@ local function step(dt, canvas, view)
 	local free = Controls.context == "play" and Camera.mode == "play" and not Camera.uiMode
 	local on = target ~= nil and free and since > 0.6
 	local dist = if target then (target - Camera.cframe.Position).Magnitude else 0
-	stepMoth(dt, on, dist)
+	stepMoth(dt, on or lead ~= nil, dist)
 	stepPin(dt, on and ((d.day or 1) <= 3 or since > 16), dist, vis, size, scale, canvas)
 end
+function Guide.lead(at: Vector3?, from: Vector3?) lead = if at then { at = at, from = from } else nil end -- nil = it is its own moth again
+function Guide.pos(): Vector3? return moth and moth.m and moth.m.p or nil end
 function Guide.start(canvas, view)
 	build()
 	buildPin(canvas)

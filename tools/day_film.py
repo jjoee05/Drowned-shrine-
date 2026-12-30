@@ -61,11 +61,19 @@ def smoke(im,F,C):
 ims=[]
 for i in range(1,N+1):
     F=json.load(open(f'{D}/f{i}.json'));m=json.loads(keep);geo=[]
+    for i_,g_ in F.get('off',[]):
+        p_=m['parts'][i_];p_['z'][1]*=max(.02,g_)
+        if g_<=0:p_['z']=[.001,.001,.001]
+    for i_ in F.get('lit',[]):m['parts'][i_].update(m='Neon',k='ff9e4a',t=.58)
+    for i_,g_ in F.get('dim2',[]):m['lights'][i_]['b']*=g_
     def add(p,local):
         M=root@local;p['c']=[*M[:3,3].round(4),*M[:3,:3].ravel().round(5)];m['parts'].append(p)
     for p in F['parts']:add(p,cf(p['c']))
     for p,mid,z in (pieces(F['who'],F['pose'],'b') if F.get('who') else []):
         geo.append(p);L=np.eye(4);L[:3,3]=mid;add(dict(s='Part',z=z.tolist(),k=p['color'][1:],m=p['mat'],t=0,r=0,sh=True,e=PERSON+'__'+p['id']),L)
+    for j_,c_ in enumerate(F.get('crowd',[])):
+        for p,mid,z in pieces(c_['who'],c_['pose'],'c%d'%j_,None,9):
+            geo.append(p);L=np.eye(4);L[:3,3]=mid;add(dict(s='Part',z=z.tolist(),k=p['color'][1:],m=p['mat'],t=0,r=0,sh=True,e=PERSON+'__'+p['id']),L)
     if F.get('beast'):
         B=F['beast']
         for p,mid,z in pieces(B['name'],B['pose'],'z',['form-dying','wound-open','hurt-on','coat3','coat4','coat5'],20,B['glow']):
@@ -81,7 +89,7 @@ for i in range(1,N+1):
     im=smoke(fire(im,F,C),F,C)
     d=F['dim'];g=im.astype(np.float32)/255;l=g.mean(2,keepdims=True);g=l+(g-l)*(1-.16*d);hot=np.clip(g-.72,0,1)*1.6;g=g+cv2.GaussianBlur(hot,(0,0),W/90)*.9+cv2.GaussianBlur(hot,(0,0),W/28)*.6;g=np.clip((g-.5)*(1+.22*d)+.5-.13*d,0,1)  # client/DayFilm's colour correction
     yy,xx=np.mgrid[-1:1:H*1j,-1:1:W*1j];g*=(1-.42*F['bars']*np.clip((xx**2*.55+yy**2*.6)-.25,0,1))[...,None];im=(g*255).astype(np.uint8)
-    b=int(H*.105*F['bars']);im[:b]=0;im[H-b:]=0;ims.append(im);cv2.imwrite(f'{D}/f{i}.jpg',im,[1,92])
+    im=(im*(1-F.get('black',0))).astype(np.uint8);b=int(H*.105*F['bars']);im[:b]=0;im[H-b:]=0;ims.append(im);cv2.imwrite(f'{D}/f{i}.jpg',im,[1,92])
 os.remove(f'build/maps/{MAP}.json')
 while len(ims)%cols:ims.append(ims[-1]*0)
 cv2.imwrite(OUT,np.vstack([np.hstack(ims[i:i+cols]) for i in range(0,len(ims),cols)]),[1,87])

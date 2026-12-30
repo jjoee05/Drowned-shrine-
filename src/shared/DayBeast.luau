@@ -106,7 +106,7 @@ function Way.whisker(s, t) -- somebody very big and very pleased comes out of th
 	local u = clamp(t / stop, 0, 1)
 	local z = far + (near - far) * (1 - (1 - u) ^ 1.7)
 	local off = sm(s.long - 1.1, s.long, t)
-	return { cf = CF(-s.side * (1.6 + 0.5 * u), 0, z + 1.6 * off) * A(0, -s.side * (0.12 + 0.75 * sm(stop * 0.6, stop + 0.5, t)), 0), anim = if u < 0.93 then "walk" elseif t > s.long - 1.3 then "happy" else "wave", speed = if u < 0.93 then 1.7 * (far - near) / stop * (1 - u) ^ 0.7 else 0,
+	return { cf = CF(-s.side * (1.6 + 0.5 * u), 0, z + 1.6 * off) * A(0, -s.side * (0.12 + 0.75 * sm(stop * 0.8, stop + 0.9, t)), 0), anim = if u < 0.93 then "walk" elseif t < stop + 0.75 then "idle" elseif t > s.long - 0.9 then "happy" else "wave", speed = if u < 0.93 then 1.7 * (far - near) / stop * (1 - u) ^ 0.7 else 0,
 		eye = if t < stop + 0.4 then FACE else V3(s.side * 7, 4, -1), see = sm(0.05, 0.85, t) * (1 - sm(s.long - 0.9, s.long - 0.05, t)), attrs = { Mood = "happy", Hold = "none" } }
 end
 function Beast.new(kind, r, long, side)

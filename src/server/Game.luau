@@ -9,6 +9,9 @@ local Items = require(Shared.Items)
 local Balance = require(Shared.Balance)
 local CaseGen = require(Shared.CaseGen)
 local DayMix = require(Shared.DayMix)
+local DayUnveil = require(Shared.DayUnveil)
+local Regulars = require(Shared.Story.Regulars)
+local Actor = require(Shared.Actor)
 local Newspaper = require(Shared.Story.Newspaper)
 local Names = require(Shared.Story.Names)
 local Wants = require(Shared.Story.Wants)
@@ -151,23 +154,58 @@ local function waitReady(label: string, tick: (() -> any)?, max: number?)
 	State.patch({ countdown = State.NIL })
 end
 -- ── moving house ───────────────────────────────────────────────────────────────────────────────────────────
+-- whoever has bought from us before comes to look at the new one: people you know first (Shared/DayUnveil says where they stand)
+local function neighbours()
+	local list, have = {}, {}
+	for id in D.flags.regulars or {} do if Regulars.byId[id] then table.insert(list, id) have[id] = true end end
+	table.sort(list)
+	for _, id in { "hob", "nan", "bess", "jory", "tam", "wat" } do if not have[id] and #list < #DayUnveil.crowd then table.insert(list, id) end end
+	local m = Cast.spot("Cart")
+	local F = CFrame.lookAt(m.Position, m.Position + m.LookVector * Vector3.new(1, 0, 1))
+	local came = {}
+	for i, q in DayUnveil.crowd do
+		local at = F * CFrame.new(q.x + 3, 0, q.z)
+		local ok0, hit = pcall(workspace.Raycast, workspace, at.Position + Vector3.new(0, 3, 0), Vector3.new(0, -8, 0))
+		local g = if ok0 and hit then hit.Position else at.Position
+		local look = CFrame.lookAt(g, Vector3.new(m.Position.X, g.Y, m.Position.Z) + F.RightVector * 3) * CFrame.Angles(0, q.turn * 0.3, 0)
+		local ok, a = pcall(Actor.spawn, "customer", look, { Who = list[i], Look = { groups = {}, colors = {}, person = list[i] } }, nil, list[i])
+		if ok and a then
+			Actor.anim(a, if i % 2 == 0 then "peer" else "idle")
+			a:SetAttribute("LookAt", (F * CFrame.new(3, 6, -3)).Position)
+			table.insert(came, { a = a, at = q.at, anim = q.anim })
+		end
+	end
+	return came
+end
 -- a better cart on the forest road: the same wood, the same pitch, what stands on it is new
 local function newCart()
 	Crafting.stopAll()
 	local cart = Items.cart(D.upgrades)
-	Net.all("Cutscene", "ShopUpgrade", { from = 1, to = 1, name = Items.upgrade["cart" .. cart].name, seconds = 4, cart = cart })
-	task.wait(1.2)
+	local good = Items.upgrade["cart" .. cart]
+	Net.all("Cutscene", "NewCart", { cart = cart, name = good.name, line = string.match(good.desc or "", "^[^%.]+%."), seconds = 14 }) -- client/Story: the moth lights it, lamp by lamp
+	task.wait(1.0)
 	for who in table.clone(Cast.actors) do Cast.remove(who) end
 	Economy.clearStock()
 	local old = Cast.shop()
+	local came = {}
 	if Maps.load(Items.roads[cart]) then
 		Cast.cart = cart
-		task.wait(0.5)
+		task.wait(0.4)
 		dress()
 		everyoneHome()
 		Maps.unload(old)
+		came = neighbours()
 	end
-	task.wait(1.6)
+	task.wait(DayUnveil.DARK - 1.4 + DayUnveil.FIRST + DayUnveil.BETWEEN + 0.6)
+	for _, q in came do task.delay(q.at, function() if q.a.Parent then Actor.anim(q.a, q.anim) end end) end
+	task.wait(DayUnveil.STAY - 0.4)
+	for i, q in came do -- they have seen it; they go home, each in his own time
+		task.delay(0.5 * i, function()
+			q.a:SetAttribute("LookAt", nil)
+			pcall(Cast.walk, q.a, Cast.spot(if i % 2 == 0 then "QueueEnd" else "QueueStart"), 5.5 + (i % 3) * 0.6)
+			if q.a.Parent then q.a:Destroy() end
+		end)
+	end
 	Save.write()
 end
 local function cartDue(): boolean return D.stage == 1 and Cast.cart ~= Items.cart(D.upgrades) end
