@@ -1,0 +1,33 @@
+--!nocheck
+-- lune run tools/day_trace [days] [bots] [seed]   what a player is shown, second by second: phases, goals, every line anybody says, notes, cutscenes, panels. For finding what drags. Owner: day.
+-- The first bot reads at a child's pace: it presses "next" when a line has been up as long as it takes to read.
+local process = require("@lune/process")
+local Mock, Bots = require("./tests/mock"), require("./tests/core_bots")
+local days, n, seed = tonumber(process.args[1]) or 2, tonumber(process.args[2]) or 1, tonumber(process.args[3]) or 1
+local w = Mock.new({ seed = seed, modules = Bots.missions(nil, 0.85), quiet = true })
+w.boot()
+local team = Bots.team()
+local t0 = nil
+local words, lines, talk = 0, 0, 0
+local function say(s) print(string.format("%3d:%02d  %s", (w.now() - (t0 or w.now())) // 60, (w.now() - (t0 or w.now())) % 60, s)) end
+local on, bot = w.on, nil
+w.on = function(p, fn) if not bot then bot = fn end return on(p, fn) end
+for i = 1, n do Bots.add(w, team, ({ "Ada", "Barnaby", "Cressida", "Dudley" })[i], { skill = 0.7 }) end
+local D = w.require("src/server/State.luau").data
+on(team.bots[1].player, function(ev, a, x)
+	w.task.spawn(bot, ev, a, x)
+	if ev == "Cutscene" then t0 = t0 or w.now() say(`CUTSCENE {a} {x and x.seconds or ""}s`) end
+	if not t0 then return end
+	if ev == "State" then
+		if a.phase then say("======== " .. tostring(a.phase) .. " day " .. tostring(D.day) .. ", coins " .. tostring(D.coins)) end
+		if a.objective and a.objective ~= "\0nil" then say("GOAL  " .. a.objective) end
+		if type(a.customer) == "table" and a.customer.id ~= team.cid then team.cid = a.customer.id say(`customer {a.customer.name}: wants "{a.customer.want}"`) end
+	elseif ev == "Dialogue" and a then
+		words += select(2, string.gsub(a.text or "", "%S+", "")) lines += 1
+		say(`  {a.speaker or "?"}: {a.text}{if a.choices then "   [" .. #a.choices .. " choices]" else ""}`)
+	elseif ev == "Toast" then say("  note: " .. tostring(type(a) == "table" and a.text or a))
+	elseif ev == "Open" then say("  PANEL " .. tostring(a))
+	elseif ev == "CraftBegin" then say("  crafting…") elseif ev == "CraftReveal" then say("  wand made") elseif ev == "Certificate" then say("  CERTIFICATE screen") end
+end)
+while D.day <= days and w.now() < days * 2400 do w.run(0.5) end
+print(string.format("\n%d lines, %d words in %d days", lines, words, days))

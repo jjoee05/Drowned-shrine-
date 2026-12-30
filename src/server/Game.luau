@@ -12,6 +12,7 @@ local Newspaper = require(Shared.Story.Newspaper)
 local Names = require(Shared.Story.Names)
 local Wants = require(Shared.Story.Wants)
 local Jobs = require(Shared.Story.Jobs)
+local DayGoal = require(Shared.DayGoal)
 local Papers = require(Shared.Story.Papers)
 local State = require("./State")
 local Save = require("./Save")
@@ -34,13 +35,28 @@ local prompts: { [string]: { ProximityPrompt } } = {}
 local lastCert = nil :: any
 -- ── phases ─────────────────────────────────────────────────────────────────────────────────────────────────
 local OPEN = { -- which world prompts are live in which phase
-	craft = { Dawn = true }, bell = { Dawn = true }, catalogue = { Dawn = true, Closing = true }, paper = { Dawn = true, Day = true, Closing = true },
-	till = { Day = true }, board = { Night = true }, cert = { Closing = true },
+	craft = { Dawn = true }, bell = { Dawn = true, Closing = true }, catalogue = { Dawn = true, Closing = true }, paper = { Dawn = true, Day = true, Closing = true },
+	till = { Day = true }, board = { Night = true }, grow = { Dawn = true, Closing = true },
 }
+-- the first day has one way through it: nothing to read, nothing to choose from (talk/day.md)
+local LATER = { paper = true, catalogue = true }
+local function first(): boolean return D.day <= 1 end
 local function updatePrompts()
 	for kind, list in prompts do
 		for i = #list, 1, -1 do
-			if list[i].Parent then list[i].Enabled = OPEN[kind][D.phase] == true else table.remove(list, i) end
+			local q = list[i]
+			if not q.Parent then table.remove(list, i) continue end
+			local on = OPEN[kind][D.phase] == true and not (first() and (LATER[kind] or kind == "bell" and D.phase == "Dawn"))
+			if kind == "grow" then -- the next cart, the next shop: bought with one press, as soon as there is the money for it
+				local g = DayGoal.next(D)
+				on = on and g ~= nil and g.found and g.afford and not Economy.pendingStage
+				if on then q.ActionText, q.ObjectText = `Buy it: {g.cost} coins`, g.full end
+			elseif kind == "bell" then
+				q.ActionText = if D.phase == "Closing" then "Close for the night" else "Open the shop"
+			elseif kind == "board" then
+				q.ActionText, q.ObjectText = if first() then "Set off" else "Look for work", if first() then "The Falling Oak" else "Night board"
+			end
+			q.Enabled = on
 		end
 	end
 end
@@ -59,7 +75,9 @@ local function hook(kind: string, marker: string, map: string, o, fn)
 		fn(p)
 	end))
 end
-local function board(map: string) hook("board", "NightBoard", map, { action = "Look for work", object = "Night board", dist = 12 }, function(p) Net.fire(p, "Open", "Jobs", {}) end) end
+local function board(map: string) hook("board", "NightBoard", map, { action = "Look for work", object = "Night board", dist = 12 }, function(p)
+		if not first() then Net.fire(p, "Open", "Jobs", {}) end -- the first night there is one job, and the press is the answer (client/DayGuide)
+	end) end
 local function street() board("Street") updatePrompts() end -- once, each time the lane is put up
 -- prompts live inside the shop model and go when it goes
 local function dress()
@@ -76,7 +94,11 @@ local function dress()
 	hook("catalogue", "Catalogue", shop, { action = "Browse", object = "Catalogue" }, function(p) Net.fire(p, "Open", "Catalogue", {}) end)
 	hook("paper", "PaperSpot", shop, { action = "Read", object = "The Crookwick Candle" }, function(p) Net.fire(p, "Open", "Newspaper", {}) end)
 	hook("till", "Till", shop, { action = "Serve", object = "Counter" }, function(p) if D.customer then Net.fire(p, "Open", "Customer", {}) end end)
-	hook("cert", "CertSpot", shop, { action = "Read again", object = "Certificate" }, function(p) if lastCert then Net.fire(p, "Certificate", lastCert) end end)
+	hook("grow", "CertSpot", shop, { action = "Buy it", object = "The next one", hold = 0.6, dist = 11 }, function(p)
+		local g = DayGoal.next(D)
+		if g then Economy.buy(p, g.id) end
+		updatePrompts()
+	end)
 	if Cast.onRoad() then board(shop) end
 	updatePrompts()
 	Economy.clearStock()
@@ -97,11 +119,14 @@ function Game.ready(p: Player, on: boolean)
 		Net.all("FX", "bell", Cast.spot("Bell"), {})
 	end
 end
-local function waitReady(label: string, tick: (() -> boolean?)?, max: number?)
+local function waitReady(label: string, tick: (() -> any)?, max: number?)
 	local goAt, shown, started = nil :: number?, nil, workspace:GetServerTimeNow()
 	while true do
 		task.wait(0.25)
-		if tick and tick() then -- something happened (moved house): everybody decides again
+		updatePrompts() -- coins come and go: the next cart may be ours by now
+		local did = tick and tick()
+		if did == "go" then break end
+		if did then -- something happened (moved house): everybody decides again
 			Players.clearReady()
 			goAt = nil
 		end
@@ -243,13 +268,17 @@ local function planDay(event: string?)
 	end
 	local n = Balance.customers(D.stage, Economy.effect("customers"))
 	local tutorial = D.day == 1
-	local cases = CaseGen.day(rng, D.chapter, D.day, D.stage, if tutorial then 3 else n, { memory = caseMemory, known = D.flags.patterns, people = D.flags.regulars })
+	local cases = CaseGen.day(rng, D.chapter, D.day, D.stage, if tutorial then (if #Players.list() > 2 then 2 else 1) else n, { memory = caseMemory, known = D.flags.patterns, people = D.flags.regulars })
 	if tutorial then
 		local a = CaseGen.new(rng, 1, 1, 1, "ambrose")
 		a.name, a.first, a.special, a.id = "Ambrose Wick", "Ambrose", "ambrose", "ambrose"
 		a.greeting, a.wantLine, a.questions = "Is that a wand stall?", "The worst one, please.", {}
 		a.want = { id = "worst", text = "Your worst wand, please", aff = {}, budgetMul = 1, lines = { "The worst one, please." } }
 		a.budget = 10
+		for _, c in cases do -- people of the first day are happy with anything that works, and do not talk for long
+			c.want = { id = "any", text = "One that works", aff = {}, budgetMul = 1, lines = { "I'm not fussy. One that works." } }
+			c.wantLine, c.questions, c.wish = "I'm not fussy. One that works.", {}, nil
+		end
 		table.insert(cases, 1, a)
 	end
 	local o = D.order
@@ -284,14 +313,18 @@ function Game.finaleDue(): boolean
 	local f = D.flags
 	return D.stage >= 6 and f.dragonDone ~= nil and not f.finaleWon and Night.has("finale") -- he does not come before there is a last night to play
 end
-local function tutorialDawn()
-	Cast.goal("tut_bench", {}, "Sit down at the bench and make a wand out of a twig")
+-- wait until there is a wand to sell, and nobody is still at the bench. The clock is only for a player who has walked away
+local function oneWand(max: number)
 	local t = 0
-	while not D.flags.firstMade and t < 150 do
-		t += task.wait(0.25)
-		if next(Crafting.jobs) then t = math.min(t, 60) end -- somebody is at it: be patient
-	end
-	if D.flags.firstMade then task.wait(3) else Cast.flag("firstMade", true) end
+	while (next(D.wands) == nil and t < max) or (next(Crafting.jobs) and t < max + 60) do t += task.wait(0.25) end
+	if not D.flags.firstMade then Cast.flag("firstMade", true) end
+end
+-- the morning's goal counts: how many wands there are, how many people are coming
+local function dawnGoal()
+	local n = 0
+	for _ in D.wands do n += 1 end
+	local k = math.min(#(Customers.today or {}), D.day + #Players.list() - 1, 4 + #Players.list()) -- enough to open with. Selling out is a triumph, not a mistake
+	if n < k then Cast.goal("dawn", { n = n, k = k }, "Make wands, then ring the bell") else Cast.goal("dawn_open", {}, "Ring the bell to open") end
 end
 local function dawn()
 	if not Game.resumed then
@@ -325,13 +358,14 @@ local function dawn()
 	newOrder()
 	Save.write()
 	if D.day == 1 then
-		if Cast.event("Dawn") == 0 then Cast.say("pip", "Extra, extra! Somebody has put a stool on the forest road!", { mood = "jolly", wait = false }) end
-		tutorialDawn()
-		Cast.goal("tut_bell", {}, "Ring the bell to open")
-		waitReady("Opening", nil, 240)
-		return
+		Cast.goal("tut_bench", {}, "Make your first wand")
+		task.spawn(Cast.event, "Dawn") -- he talks, you walk
+		oneWand(150)
+		Net.all("Sound", "shop_bell", Cast.spot("Bell").Position)
+		Cast.say("pip", Cast.bark("pip_coming", {}, "Somebody's coming! Look as if you do this every day!"), { mood = "jolly", wait = false })
+		return -- no bell: there is a man on the road already, and he has seen the light
 	end
-	Cast.goal("dawn", { day = D.day }, "Make wands, then ring the bell to open")
+	dawnGoal()
 	local last = Night.last
 	Night.last = nil
 	if last and not last.progress then Cast.event((if last.success then "won:" else "lost:") .. last.id) end
@@ -343,12 +377,13 @@ local function dawn()
 		Cast.leave(who)
 	end
 	Cast.event("Dawn")
-	Cast.goal("dawn", { day = D.day }, "Make wands, then ring the bell to open")
+	dawnGoal()
 	waitReady("Opening", function()
+		dawnGoal()
 		if Economy.pendingStage then
 			moveHouse()
 			planDay() -- a bigger shop has more visitors
-			Cast.goal("dawn", { day = D.day }, "Make wands, then ring the bell to open")
+			dawnGoal()
 			return true
 		end
 		if cartDue() then newCart() return true end
@@ -360,7 +395,24 @@ local function day()
 	Game.setPhase("Day")
 	Net.all("Sound", "shop_open", Cast.spot("Door").Position)
 	Cast.goal("day", {}, "Serve the queue")
-	if D.day > 1 then Cast.event("Day") end
+	if first() then -- two short rounds: make one, sell one, make one, sell one. By then nobody needs telling
+		local all = Customers.today
+		Customers.plan({ all[1] })
+		Customers.runDay()
+		table.remove(all, 1)
+		Customers.plan(all)
+		if next(D.wands) == nil then
+			Game.setPhase("Dawn")
+			Cast.goal("tut_more", {}, "Make another. Somebody has seen the light!")
+			oneWand(150)
+			Game.setPhase("Day")
+			Cast.goal("day", {}, "Serve the queue")
+		end
+		Customers.runDay()
+		task.wait(1)
+		return
+	end
+	Cast.event("Day")
 	Customers.runDay()
 	task.wait(1.5)
 end
@@ -390,9 +442,35 @@ local function sample()
 		end
 	end
 end
+local function closingGoal()
+	local g = DayGoal.next(D)
+	if g and g.found and g.afford then Cast.goal("grow", { say = g.say, coins = g.cost }, "{say}: {coins} coins") else Cast.goal("closing", {}, "Close for the night") end
+end
+-- the first evening: no inspector, no paper. The money is in your hand, and there is a better cart for just that much
+local function firstEvening()
+	local g = DayGoal.next(D)
+	Economy.dayDone = true
+	Economy.newDay()
+	task.spawn(Save.write)
+	if not g then return end
+	if D.coins < g.cost then -- the day went badly. Nobody's first evening ends with nothing
+		local n = g.cost - D.coins
+		Economy.coins(n)
+		Cast.say("pip", Cast.bark("pip_pays", { coins = n }, "The Candle pays for a good story. {coins} coins. You're a good story."), { mood = "warm", wait = false })
+	end
+	Cast.goal("grow", { say = g.say, coins = g.cost }, "{say}: {coins} coins")
+	waitReady("Locking up", function()
+		if not cartDue() then return false end
+		newCart()
+		Cast.goal("tut_look", {}, "")
+		task.wait(3) -- a moment to walk round it
+		return "go"
+	end, Balance.time.closingMax)
+end
 local function closing()
 	Game.setPhase("Closing")
 	Customers.clear()
+	if first() then return firstEvening() end
 	Cast.goal("closing_wait", {}, "The Inspector is on his way")
 	local who = if D.flags.endless then "brack" else "hollow"
 	Cast.bring(who, if who == "hollow" then "HollowSpot" else "HollowSpot")
@@ -409,17 +487,18 @@ local function closing()
 	Economy.dayDone = true
 	Economy.newDay()
 	task.spawn(Save.write)
-	Cast.goal("closing", { coins = Economy.nextStageCost() or 0 }, if Economy.nextStageCost() then "Spend your coins, then lock up for the night" else "Lock up for the night")
+	closingGoal()
 	local moved = false
 	waitReady("Locking up", function()
 		if Economy.pendingStage then
 			moveHouse()
 			moved = true
-			Cast.goal("closing", { coins = Economy.nextStageCost() or 0 }, "Lock up for the night")
+			closingGoal()
 			return true
 		end
 		if cartDue() then
 			newCart()
+			closingGoal()
 			moved = true
 			return true
 		end
@@ -516,8 +595,8 @@ local function begin()
 		task.delay(1.5, function() if Cast.onRoad() then Maps.unload("Street") end end)
 	end
 	if fresh then
-		Net.all("Cutscene", "Intro", { seconds = 14 })
-		task.wait(13)
+		Net.all("Cutscene", "Intro", { seconds = 9 })
+		task.wait(8)
 	else
 		Cast.toast("welcome_back", { day = D.day }, "Day {day}. The kettle remembers you.", "info", "book")
 	end
