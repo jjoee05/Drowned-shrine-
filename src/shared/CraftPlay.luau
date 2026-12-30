@@ -47,13 +47,8 @@ function Play.pick(id, level, job, played)
 	if level >= 5 and own ~= "surge" and (string.sub(job.core or "", 1, 6) == "dragon" or string.sub(job.core or "", 1, 7) == "phoenix") and h % 3 == 0 then return "surge" end
 	return own
 end
-function Play.level(data)
-	if data.demo and data.phase == "Demo" then return clamp(data.demo.i or 1, 1, 8) end
-	local stage = data.stage or 1
-	if stage > 1 then return clamp(stage + 2, 4, 8) end
-	local u = data.upgrades or {}
-	return if u.cart3 then 3 elseif u.cart2 then 2 else 1
-end
+Play.level = require("./Luck").level
+
 -- ── small tools ──────────────────────────────────────────────────────────────────────────────────────────────────
 local G = {}
 G.__index = G
