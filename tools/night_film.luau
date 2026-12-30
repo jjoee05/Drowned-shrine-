@@ -23,7 +23,7 @@ function F.start(W, map, mood)
 		local function put(d, m)
 			local pc = m and piece[m] and piece[m][d.Name]
 			if pc then
-				if (d.LocalTransparencyModifier or 0) < 0.5 and (d.Transparency or 0) < 0.99 then table.insert(parts, { s = pc.shape, z = { d.Size.X, d.Size.Y, d.Size.Z }, c = comps(d.CFrame), k = d.Color:ToHex(), m = pc.mat, t = 0, r = 0, e = m .. "__" .. d.Name, q = pc.skin, sh = pc.shadow ~= false }) end
+				if (d.LocalTransparencyModifier or 0) < 0.5 and (d.Transparency or 0) < 0.99 then table.insert(parts, { s = pc.shape, z = { d.Size.X, d.Size.Y, d.Size.Z }, c = comps(d.CFrame), k = d.Color:ToHex(), m = pc.mat, t = d.Transparency or 0, r = 0, e = m .. "__" .. d.Name, q = pc.skin, sh = pc.shadow ~= false }) end
 			elseif (d.Transparency or 0) < 0.9 and (d.Size.Magnitude > 20 or d.Material == R.Enum.Material.Neon) then
 				table.insert(parts, { s = if d.Shape == R.Enum.PartType.Ball then "Ball" else "Block", z = { d.Size.X, d.Size.Y, d.Size.Z }, c = comps(d.CFrame), k = d.Color:ToHex(), m = d.Material.Name, t = d.Transparency, r = d.Reflectance or 0, sh = false })
 			end
