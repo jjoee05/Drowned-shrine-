@@ -54,8 +54,10 @@ local function play(M)
 			if not called[p] and os.clock() - t0 > (if next(called) then 9 else 22) then called[p] = os.clock() end -- she comes anyway: she is curious
 			a:SetAttribute("LookAt", M:pos(p) + V3(0, 1.5, 0))
 			if called[p] and not up[p] and os.clock() - called[p] > 0.7 then
-				M:anim(a, "walk")
-				if M:step(a, M:feet(p), 13, dt) < 6.5 or os.clock() - called[p] > 5 then
+				local far = ((M:feet(p) - a.Position) * FLAT).Magnitude
+				local pace = math.min(12, 2.5 + 9 * (os.clock() - called[p] - 0.7), 2.5 + 1.3 * math.max(0, far - 6)) -- she sets off, and she slows before she is there
+				M:anim(a, if pace < 5 then "approach" else "walk")
+				if M:step(a, M:feet(p), pace, dt, { turn = 4 }) < 6.8 or os.clock() - called[p] > 6.5 then
 					up[p] = os.clock()
 					M:anim(a, "bow")
 				end
