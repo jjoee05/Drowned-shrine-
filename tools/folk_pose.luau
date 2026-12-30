@@ -18,6 +18,7 @@ function Pose.load(path)
 	Pose.cache[path] = luau.load(fs.readFile(path), { debugName = path, environment = e })()
 	return Pose.cache[path]
 end
+if not fs.isFile("build/folk/bones.json") then error("first: python3 tools/folk_bones.py (unpacks assets/people into build/folk)", 0) end
 local bones = serde.decode("json", fs.readFile("build/folk/bones.json"))
 local Girth = Pose.load("src/shared/FolkGirth.luau")
 local Way = Pose.load("src/shared/PeopleWay.luau")

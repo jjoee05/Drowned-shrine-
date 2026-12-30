@@ -19,6 +19,8 @@ local Wrong = require(Shared.Story.Wrong)
 local Util = require(Shared.Story.Util)
 local State = require("./State")
 local Maps = require("./Maps")
+local FolkWay = require("./FolkWay")
+local Service = game:GetService("Players")
 local Players = require("./Players")
 local Economy = require("./Economy")
 local Crafting = require("./Crafting")
@@ -38,6 +40,50 @@ local line: { any } = {} -- entries: [1] is at the counter
 local cur = nil :: any -- the session at the counter
 -- ── walking people ─────────────────────────────────────────────────────────────────────────────────────────
 -- each entry has one mover thread; changing entry.goal at any time makes it walk there instead
+local dice = 0 -- for how people stand and chat only: the game's own dice (rng) decide what happens, and are not touched here
+local function own(): number
+	dice += 1
+	local x = math.sin(dice * 127.1 + os.clock() * 13.7) * 43758.5453
+	return x - math.floor(x)
+end
+local afoot = {} :: { [any]: boolean } -- everybody who came for a wand and is still in sight
+local passing = {} :: { [any]: any } -- people who only walk by: { vel, at }
+local function around(e) -- whom he must not walk through
+	local l = {}
+	for o in afoot do
+		if not o.actor.Parent then afoot[o] = nil elseif o ~= e then table.insert(l, { pos = o.actor.Position, vel = o.vel or Vector3.zero }) end
+	end
+	for _, a in Cast.actors do if typeof(a) == "Instance" and a.Parent and a ~= e.actor then table.insert(l, { pos = (a :: any).Position, vel = Vector3.zero }) end end
+	for a, m in passing do
+		if not a.Parent then passing[a] = nil elseif a ~= e.actor and os.clock() - m.at < 0.3 then table.insert(l, { pos = a.Position, vel = m.vel }) end
+	end
+	for _, p in Service:GetPlayers() do
+		local r = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+		if r then table.insert(l, { pos = r.Position, vel = Vector3.zero, soft = true }) end
+	end
+	return l
+end
+Actor.steer = function(p, dir, v, dt, o)
+	if D.mission or p:GetAttribute("Who") == "crake" then return nil end -- in a duel every step is meant
+	local l = around({ actor = p })
+	local me = passing[p] or {}
+	passing[p] = me
+	local pos, real = FolkWay.step(p.Position, dir, v, dt, l, o)
+	me.vel, me.at = (pos - p.Position) / math.max(dt, 1e-3), os.clock()
+	return pos, real
+end
+local function face(e, look: Vector3) -- turns on the spot to look that way
+	local a = e.actor
+	local from, to = a.CFrame.Rotation, CFrame.lookAt(Vector3.zero, look * FLAT)
+	local n = math.max(4, math.ceil(math.acos(math.clamp(from.LookVector:Dot(to.LookVector), -1, 1)) / 0.12))
+	local goal = e.goal
+	for i = 1, n do
+		if not a.Parent or e.goal ~= goal then return end
+		local q = i / n
+		Actor.move(a, CFrame.new(a.Position) * from:Lerp(to, q * q * (3 - 2 * q)), 0)
+		task.wait(0.05)
+	end
+end
 local function mover(e)
 	while e.actor.Parent do
 		local goal = e.goal
@@ -48,22 +94,30 @@ local function mover(e)
 		end
 		local a = e.actor
 		Actor.anim(a, "walk")
-		local t0 = os.clock()
-		for _, target in Cast.dry(Cast.path(goal.Position, a.Position), a.Position) do -- round the puddles, not through them
+		local t0, way = os.clock(), Cast.dry(Cast.path(goal.Position, a.Position), a.Position) -- round the puddles, not through them
+		local o = { a = a.Position, stuck = 0, room = if Cast.indoors() then 1.5 else 3.2 }
+		for i, target in way do
+			o.b = target
+			local best, since = 1e9, os.clock()
 			while a.Parent and e.goal == goal do
 				local d = (target - a.Position) * FLAT
-				if d.Magnitude < 0.25 then break end
+				if d.Magnitude < (if i == #way then 0.25 else 0.9) then break end
 				local dt = task.wait(0.06)
+				d = (target - a.Position) * FLAT
+				if d.Magnitude < best - 0.4 then best, since = d.Magnitude, os.clock() end
+				o.stuck = os.clock() - since
 				local v = Actor.pace(e.speed, os.clock() - t0, ((goal.Position - a.Position) * FLAT).Magnitude)
-				local step = math.min(d.Magnitude, v * dt)
-				local pos = a.Position + d.Unit * step
-				pos = Vector3.new(pos.X, a.Position.Y + (target.Y - a.Position.Y) * math.min(1, step / d.Magnitude), pos.Z)
-				local look = (a.CFrame.LookVector * FLAT):Lerp(d.Unit, math.min(1, dt * 5))
+				local pos, real = FolkWay.step(a.Position, d.Unit, math.min(v, d.Magnitude / dt), dt, around(e), o)
+				e.vel = (pos - a.Position) / math.max(dt, 1e-3)
+				pos = Vector3.new(pos.X, a.Position.Y + (target.Y - a.Position.Y) * math.min(1, real * dt / d.Magnitude), pos.Z)
+				local look = (a.CFrame.LookVector * FLAT):Lerp(if real > 0.6 then (e.vel * FLAT).Unit else d.Unit, math.min(1, dt * 5))
 				if look.Magnitude < 0.05 then look = d.Unit end
-				Actor.move(a, CFrame.lookAt(pos, pos + look), v)
+				Actor.move(a, CFrame.lookAt(pos, pos + look), real)
 			end
+			o.a = target
 			if not a.Parent or e.goal ~= goal then break end
 		end
+		e.vel = nil
 		if a.Parent and e.goal == goal then
 			local from = a.CFrame.Rotation
 			local turn = math.max(4, math.ceil(math.acos(math.clamp(from.LookVector:Dot(goal.LookVector), -1, 1)) / 0.16)) -- as fast as feet can follow, never a snap
@@ -95,6 +149,8 @@ local function enter(case)
 	end
 	Cast.watch(actor)
 	local e = { case = case, actor = actor, goal = nil, at = nil, speed = (if case.special == "hollow" then 4.6 else (if case.look and Way[case.look.person] then Way[case.look.person].pace else 4.5) + rng() * 0.5) * (if case.quick then 1.5 else 1), fidget = os.clock() + 6 + rng() * 10 }
+	afoot[e] = true
+	e.seed = own() * 900
 	task.spawn(mover, e)
 	return e
 end
@@ -110,14 +166,23 @@ local function leave(e, speed: number?, spot: string?)
 	e.goal = Cast.spot(spot or (if rng() < 0.5 then "QueueEnd" else "QueueStart"))
 end
 local SPOTS = { "Customer", "Queue1", "Queue2", "Queue3" }
+local function clear(cf, e): boolean -- has the one before him left the place?
+	for o in afoot do if o ~= e and o.gone and o.actor.Parent and ((o.actor.Position - cf.Position) * FLAT).Magnitude < 3.6 then return false end end
+	return true
+end
 local function shuffleUp()
+	local wait = 0
 	for i, e in line do
 		local want = SPOTS[i]
 		if want and e.spot ~= want then
 			e.spot = want
-			local cf = Cast.spot(want)
-			local delay = (i - 1) * 0.5 + rng() * 0.6
-			task.delay(delay, function() if not e.gone and e.spot == want then e.goal = cf end end) -- one after the other, like people
+			local cf = FolkWay.place(Cast.spot(want), (e.seed or 0) + i * 31, if i == 1 then 0.25 else 1)
+			wait += (if i == 1 then 0.1 else 0.45) + rng() * 0.8 -- each sees the one in front go, and then goes
+			task.delay(wait, function()
+				local t = 0
+				while t < 3 and not e.gone and e.spot == want and not clear(cf, e) do t += task.wait(0.1) end
+				if not e.gone and e.spot == want then e.goal = cf end
+			end)
 		end
 	end
 end
@@ -594,20 +659,53 @@ function Customers.runDay()
 			task.wait(0.8 + rng() * 1.2)
 		end
 	end
+	task.spawn(function() -- two who wait turn to one another and pass the time of day
+		while running do
+			task.wait(7 + own() * 9)
+			local i = 2 + math.floor(own() * math.max(0, #line - 2))
+			local a, b = line[i], line[i + 1]
+			if not (running and a and b and arrived(a) and arrived(b) and a.case.special == nil and b.case.special == nil and a.actor.Parent and b.actor.Parent) or os.clock() - said < 6 then continue end
+			local ga, gb = a.goal, b.goal
+			a.busy, b.busy = true, true
+			local ab = b.actor.Position - a.actor.Position
+			local function half(e, to) return (e.goal.LookVector * FLAT).Unit * 0.55 + (to * FLAT).Unit end -- towards one another, one shoulder still to the counter
+			task.spawn(face, a, half(a, ab))
+			task.wait(0.35 + own() * 0.4)
+			task.spawn(face, b, half(b, -ab))
+			task.wait(0.7)
+			if a.goal == ga and b.goal == gb and running then
+				said = os.clock()
+				local text = Remarks.waiting(rng, { used = used })
+				Actor.anim(a.actor, "talk")
+				Cast.say(a.case.name, text, { actor = a.actor, wait = false })
+				task.wait(math.clamp(Cast.seconds(text) * 0.55, 1.4, 3.4))
+				if b.goal == gb and b.actor.Parent then Actor.anim(b.actor, ({ "nod", "laugh", "shake", "nod" })[math.ceil(own() * 4)] or "nod") end
+				task.wait(2 + own() * 2)
+			end
+			for _, p in { { a, ga }, { b, gb } } do
+				local e = p[1]
+				e.busy = nil
+				if e.goal == p[2] and e.actor.Parent and not e.gone and line[1] ~= e then
+					Actor.anim(e.actor, "idle")
+					task.spawn(face, e, p[2].LookVector)
+				end
+			end
+		end
+	end)
 	task.spawn(function() -- the ones who wait shuffle, sigh and look about
 		while running do
 			task.wait(1)
 			for i = 2, #line do
 				local e = line[i]
-				if e and arrived(e) and os.clock() > e.fidget and e.actor.Parent then
+				if e and arrived(e) and not e.busy and os.clock() > e.fidget and e.actor.Parent then
 					e.fidget = os.clock() + 7 + rng() * 12
 					local l = if Cast.indoors() then FIDGET else FIDGET_OUT
 					Actor.anim(e.actor, l[math.max(1, math.ceil(rng() * #l))])
-					if e.case.special == nil and os.clock() - said > 9 and rng() < 0.3 then -- somebody back there has an opinion
+					if #line == 2 and e.case.special == nil and os.clock() - said > 9 and rng() < 0.3 then -- somebody back there has an opinion
 						said = os.clock()
 						Cast.say(e.case.name, Remarks.waiting(rng, { used = used }), { actor = e.actor, wait = false })
 					end
-					task.delay(2.2, function() if e.actor.Parent and arrived(e) and line[1] ~= e then Actor.anim(e.actor, "idle") end end)
+					task.delay(2.2, function() if e.actor.Parent and arrived(e) and not e.busy and line[1] ~= e then Actor.anim(e.actor, "idle") end end)
 				end
 			end
 		end
