@@ -64,8 +64,14 @@ local function around(e) -- whom he must not walk through
 	return l
 end
 Actor.steer = function(p, dir, v, dt, o)
-	if D.mission or p:GetAttribute("Who") == "crake" then return nil end -- in a duel every step is meant
+	if D.mission or D.phase ~= "Day" or p:GetAttribute("Who") == "crake" then return nil end -- in a duel every step is meant
 	local l = around({ actor = p })
+	local near = false
+	for _, q in l do if ((q.pos - p.Position) * FLAT).Magnitude < 8 then near = true break end end
+	if not near then -- nobody to get past: straight on, as ever
+		passing[p] = { vel = dir * v, at = os.clock() }
+		return nil
+	end
 	local me = passing[p] or {}
 	passing[p] = me
 	local pos, real = FolkWay.step(p.Position, dir, v, dt, l, o)
@@ -110,7 +116,9 @@ local function mover(e)
 				local pos, real = FolkWay.step(a.Position, d.Unit, math.min(v, d.Magnitude / dt), dt, around(e), o)
 				e.vel = (pos - a.Position) / math.max(dt, 1e-3)
 				pos = Vector3.new(pos.X, a.Position.Y + (target.Y - a.Position.Y) * math.min(1, real * dt / d.Magnitude), pos.Z)
-				local look = (a.CFrame.LookVector * FLAT):Lerp(if real > 0.6 then (e.vel * FLAT).Unit else d.Unit, math.min(1, dt * 5))
+				local to = if real > 0.6 then (e.vel * FLAT).Unit else d.Unit
+				if i == #way and d.Magnitude < 2.4 then to = to:Lerp((goal.LookVector * FLAT).Unit, 1 - d.Magnitude / 2.4) end -- the last two steps already turn him to the counter
+				local look = (a.CFrame.LookVector * FLAT):Lerp(to, math.min(1, dt * 6))
 				if look.Magnitude < 0.05 then look = d.Unit end
 				Actor.move(a, CFrame.lookAt(pos, pos + look), real)
 			end
@@ -177,7 +185,7 @@ local function shuffleUp()
 		if want and e.spot ~= want then
 			e.spot = want
 			local cf = FolkWay.place(Cast.spot(want), (e.seed or 0) + i * 31, if i == 1 then 0.25 else 1)
-			wait += (if i == 1 then 0.1 else 0.45) + rng() * 0.8 -- each sees the one in front go, and then goes
+			wait += if i == 1 then rng() * 0.15 else 0.4 + rng() * 0.7 -- each sees the one in front go, and then goes
 			task.delay(wait, function()
 				local t = 0
 				while t < 3 and not e.gone and e.spot == want and not clear(cf, e) do t += task.wait(0.1) end
