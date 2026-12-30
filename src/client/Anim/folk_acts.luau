@@ -70,7 +70,7 @@ function F.relay(m, T, dt) -- targets on their way to the springs
 	end
 	for _, k in { "R", "L" } do -- from behind the back to the front, or the other way: round the hip, not through it
 		local at, to = m.x["az" .. k], T["az" .. k]
-		if at and to and T["ay" .. k] < -0.5 and m.vel.Magnitude < 1 and ((at > 0.0 and to < 0.55) or (at < 0.45 and to > 0.4)) then T["ax" .. k] = max(T["ax" .. k], 0.31) end
+		if at and to and T["ay" .. k] < -0.5 and m.vel.Magnitude < 1 and ((at > 0.0 and to < 0.55) or (at < 0.45 and to > 0.4)) then T["ax" .. k] = max(T["ax" .. k], 0.37) end
 	end
 	for n, lag in F.LAG do
 		local t = T[n]
