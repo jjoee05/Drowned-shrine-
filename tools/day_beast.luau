@@ -37,6 +37,7 @@ return function(b)
 	function w.step(t, dt)
 		local q = b:at(t)
 		if s.anim ~= q.anim then s.anim, s.animT = q.anim, 0 else s.animT += dt end
+		if q.since then s.animT = q.since end
 		s.root, s.speed, attrs = q.cf, q.speed / (if b.name == "dragon" or b.name == "troll" then b.scale else 1), q.attrs
 		s.lookAt, s.aim = q.eye, q.aim
 		fn(rig, s, 10 + t, dt)

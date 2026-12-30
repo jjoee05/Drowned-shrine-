@@ -66,17 +66,31 @@ function Actor.pace(speed: number, since: number, left: number): number
 	return math.max(0.7, math.min(speed, speed * (0.3 + since * 1.25), 0.8 + left * 1.7))
 end
 -- walks in a straight line (or through points); yields. Returns false if the actor went away.
+-- set by server/Customers: how to get past other people. (p, dir, v, dt, state) → position, speed, or nil: straight on. Without it: straight on
+Actor.steer = nil :: any
 function Actor.walk(p: Part, points: { Vector3 }, speed: number, face: CFrame?): boolean
 	Actor.anim(p, if speed > 11 then "run" else "walk")
 	local t0, last = os.clock(), points[#points]
-	for _, target in points do
+	local o = { a = p.Position, stuck = 0, room = 3 } :: any
+	for i, target in points do
+		o.b, o.best, o.since = target, 1e9, os.clock()
 		while p.Parent do
 			local d = (target - p.Position) * Vector3.new(1, 0, 1)
-			if d.Magnitude < 0.25 then break end
+			if d.Magnitude < (if i == #points or not o.on then 0.25 else 0.9) then break end
 			local dt = task.wait(0.05)
 			local v = Actor.pace(speed, os.clock() - t0, ((last - p.Position) * Vector3.new(1, 0, 1)).Magnitude)
 			local step = math.min(d.Magnitude, v * dt)
 			local pos = p.Position + d.Unit * step
+			if Actor.steer then
+				if d.Magnitude < o.best - 0.4 then o.best, o.since = d.Magnitude, os.clock() end
+				o.stuck = os.clock() - o.since
+				local to, real = Actor.steer(p, d.Unit, step / math.max(dt, 1e-3), dt, o)
+				o.on = to ~= nil
+				if to then
+					pos, v = to, real
+					step = v * dt
+				end
+			end
 			local k = step / math.max(d.Magnitude, 1e-3)
 			pos = Vector3.new(pos.X, p.Position.Y + (target.Y - p.Position.Y) * k, pos.Z)
 			local cur = p.CFrame.LookVector * Vector3.new(1, 0, 1)

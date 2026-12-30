@@ -675,7 +675,11 @@ function H.new(persona)
 		c.tone = m.tone
 		-- a gesture is over when its time is up, whether or not anybody says so: back to standing, or to talking while the voice goes on
 		local act = anim
-		if Folk.life[act] and at > Folk.life[act] and not (act == "point" and s.aim and at < 4) then act = "idle" end
+		if m.real then -- never twice at the same speed
+			if m.rateFor ~= m.t0 then m.rateFor, m.rate = m.t0, 0.92 + 0.18 * hash(m.t0 * 7.7 + seed) end
+			if not Folk.LEAD[act] then c.at = max(0, at - 0.14) * m.rate end
+		end
+		if Folk.life[act] and at > (if m.real and not Folk.LEAD[act] then Folk.life[act] / m.rate + 0.1 else Folk.life[act]) and not (act == "point" and s.aim and at < 4) then act = "idle" end
 		if m.real and act == "idle" and m.voice then act = "talk" end
 		local set0 = if m.real then REAL else A
 		local fn = (Pm.anims and Pm.anims[act]) or set0[act] or A[act]
@@ -705,7 +709,12 @@ function H.new(persona)
 		if afoot and m.foot.L then
 			local on = m.walk and m.walk.on
 			W = Gait.step(m, root, scale, speed, root:VectorToWorldSpace(m.vel), dt, m.way)
-			if on and not W then m.nextShift = clock + 2 end
+			if on and not W then
+				m.nextShift = clock + 2
+				-- the foot that is in front stays there and rests; only the one behind is brought up. One step, not a shuffle
+				local r, l = root:PointToObjectSpace(m.foot.R.p), root:PointToObjectSpace(m.foot.L.p)
+				if m.real then m.weight = (if r.Z < l.Z then -1 else 1) * max(0.6, abs(m.weight)) end
+			end
 		elseif m.walk then m.walk.on, m.walk.w = false, 0 end
 		local gb = m.gb
 		if W then for n, val in W do if type(val) == "number" then gb[n] = val end end else for n, val in gb do gb[n] = val * exp(-dt * (n == "w" and 6 or 8)) end end
@@ -741,7 +750,10 @@ function H.new(persona)
 		if m.busyArms then m.busyArms(T, c) end -- staff, basket, cane…
 		-- ---- where to look: the eyes jump first, the head follows, the chest comes last ----
 		local gy, gp
-		if T.glanceY or T.glanceP then
+		local eyes = m.real and not s.aim and at > 0 and act == anim and Folk.EYES[act]
+		if eyes and at < eyes[3] and not (at > 0.35 and (T.glanceY or T.glanceP)) then
+			gy, gp = eyes[1], eyes[2]
+		elseif T.glanceY or T.glanceP then
 			gy, gp = T.glanceY or 0, T.glanceP or 0
 		elseif s.lookAt and not T.noLook then
 			local d = root:PointToObjectSpace(s.lookAt) / scale - headW
@@ -770,9 +782,34 @@ function H.new(persona)
 		m.gy += (m.gyT - m.gy) * ek
 		m.gp += (m.gpT - m.gp) * ek
 		local lk = T.lie and 0 or 1
-		T.nry += m.gyT * 0.6 * Pm.gaze * lk
-		T.nrx += m.gpT * 0.62 * Pm.gaze * lk
-		T.cry += m.gyT * 0.17 * Pm.gaze * lk * (1 - moving * 0.6)
+		if m.real then -- the head is after the eyes, the chest after the head
+			local h, h2, b = m.look or { 0, 0, 0, 0, 0 }, 1 - exp(-dt / 0.055), 1 - exp(-dt / 0.21)
+			m.look = h
+			h[1] += (m.gyT - h[1]) * h2
+			h[2] += (m.gpT - h[2]) * h2
+			h[3] += (h[1] - h[3]) * h2
+			h[4] += (h[2] - h[4]) * h2
+			h[5] += (h[3] - h[5]) * b
+			T.nry += h[3] * 0.6 * Pm.gaze * lk
+			T.nrx += h[4] * 0.62 * Pm.gaze * lk
+			T.cry += h[5] * 0.19 * Pm.gaze * lk * (1 - moving * 0.6)
+			T.hry += h[5] * 0.05 * Pm.gaze * lk * (1 - moving)
+			for i, k in { "R", "L" } do -- hands are alive: fingers settle, wrists turn a little, never both alike
+				T["gr" .. k] += 0.07 * noise(clock * 0.7 + i * 9, seed + 21) + 0.04 * noise(clock * 2.1 + i * 5, seed + 22)
+				T["wr" .. k] += 0.05 * noise(clock * 0.55 + i * 7, seed + 23)
+				T["tw" .. k] += 0.05 * noise(clock * 0.43 + i * 3, seed + 24)
+				T["az" .. k] += 0.014 * noise(clock * 0.8 + i * 4, seed + 25)
+				T["ax" .. k] += 0.010 * noise(clock * 0.6 + i * 6, seed + 26)
+			end
+			m.ahead = if T.sit or T.lie or T.fight then 0 else Folk.weight(m, m.vel, dt)
+			if not m.rightBusy and not c.carrying then T.azR -= 1.15 * m.ahead end
+			if not m.leftBusy then T.azL -= 0.95 * m.ahead end
+			Folk.relay(m, T, dt)
+		else
+			T.nry += m.gyT * 0.6 * Pm.gaze * lk
+			T.nrx += m.gpT * 0.62 * Pm.gaze * lk
+			T.cry += m.gyT * 0.17 * Pm.gaze * lk * (1 - moving * 0.6)
+		end
 		-- ---- springs ----
 		local x, v, stiff = m.x, m.v, T.stiff or 1
 		if m.real then
@@ -798,8 +835,8 @@ function H.new(persona)
 		-- ---- trunk ----
 		local tall, torso = Pm.tall, Pm.torso
 		local g0 = 1 - 0.85 * gb.w
-		local ghrx, ghrz, gcrx, gcrz = x.hrx + (gb.hrx or 0), x.hrz * g0 + (gb.hrz or 0), x.crx + (gb.crx or 0), x.crz * g0 + (gb.crz or 0)
-		local hips = CF(x.hx * g0 + (gb.hx or 0), m.hip + tall + x.hy + (gb.hy or 0) + 0.006 * br, x.hz + (gb.hz or 0)) * ANG(0, x.hry * g0 + (gb.hry or 0), 0) * ANG(ghrx, 0, ghrz)
+		local ghrx, ghrz, gcrx, gcrz = x.hrx + (gb.hrx or 0), x.hrz * g0 + (gb.hrz or 0), x.crx + (gb.crx or 0) - 0.30 * (m.ahead or 0), x.crz * g0 + (gb.crz or 0)
+		local hips = CF(x.hx * g0 + (gb.hx or 0), m.hip + tall + x.hy + (gb.hy or 0) + 0.006 * br, x.hz + (gb.hz or 0) - 0.55 * (m.ahead or 0)) * ANG(0, x.hry * g0 + (gb.hry or 0), 0) * ANG(ghrx, 0, ghrz)
 		if m.lie > 0.001 then hips = CF(0, 0, 0) * CF(hips.Position) * ANG(0, 0.35 * m.lie, 0) * ANG(0, 0, -1.42 * m.lie * m.side) * ANG(x.hrx, 0, 0) end
 		local function set(bone, cf) pose[bone] = scale == 1 and cf or CF(cf.Position * scale) * cf.Rotation end
 		set("Hips", CF(0, -m.hip, 0) * hips)
@@ -807,7 +844,7 @@ function H.new(persona)
 		set("Chest", chestP)
 		local chest = hips * CF(m.chest0) * chestP
 		-- the neck shares the turn with the head
-		local ny, nx, nz = clamp(x.nry + (gb.nry or 0), -1.25, 1.25), clamp(x.nrx + (gb.nrx or 0), -0.85, 0.75), x.nrz + (gb.nrz or 0)
+		local ny, nx, nz = clamp(x.nry + (gb.nry or 0), -1.25, 1.25), clamp(x.nrx + (gb.nrx or 0) + 0.22 * (m.ahead or 0), -0.85, 0.75), x.nrz + (gb.nrz or 0)
 		local neckP = CF(0, Pm.neckUp or 0, 0) * ANG(0, ny * 0.35, 0) * ANG(nx * 0.35 + Pm.neck, 0, nz * 0.4)
 		local headP = ANG(0, ny * 0.65, 0) * ANG(nx * 0.65 - Pm.neck - 0.02 * br, 0, nz * 0.6)
 		set("Neck", neckP)
