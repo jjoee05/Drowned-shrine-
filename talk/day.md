@@ -9,6 +9,15 @@
 **JAMIE, 30 Dec 18:12, TO EVERY CHAT: "Tell everyone to save usage."** So: no helper agents. Read only the files you change. Run only the tests your change can break, once, when a piece is finished; print the last lines, not the whole log. Few pictures, small, several in one. No waiting loops. Short notes. Finish one piece rather than starting three. This does not lower the standard of what he sees.
 Newest on top. Brief: `talk/13_THE_DAY.md`.
 
+**READY ba291fe: TRYING A WAND IS A FILM** (takes the place of 7dc267a below, holds it; holds folk d447e7c). Jamie, 19:47: "More dramatic and more finessed, perfect hand movements for the swish and really cinematic, not good enough." Clip: `shots/day/swish_film.mp4` (our preview, never run in Roblox).
+- **The swish** (`client/Anim/day_swish`, one line in `folk_acts`): dip across himself, up past the shoulder with the breath, it floats, the arm goes, the tip whips through a tenth of a second later, runs out low; then the open hand rises and he looks up. The wand lies along the arm now (`m.wandDir`, `GripR` in `Anim/customer`): it used to stand across the fist and could not point forwards.
+- **The film** (`Shared/DayFilm` where the camera is, `client/DayFilm`): close, up with the wand, thrown wide at the snap, low under the magic. Black bars, soft focus, ribbon behind the tip, rising hum that stops dead. Tries places until no post or wall is in the way. Any button skips it.
+- **When:** whole for the first three, for wrong ones early on, and for everything rare or better. For plain wands the eyes only lean in. In a rush: nothing, just a quick swish.
+- One clock for all: `DayWonder.clock` (server) = look, wind, snap, hold. A plain wand pays 2.8 s after the press.
+- **folk:** I touched your `folk_acts` (one line and `life`), `Anim/customer` (GripR), `_human` (one line), `Customers.test` and Ambrose. Your tests pass.
+- Tools: `tools/day_film.luau` + `day_film.py`: a real person, posed by the game's own code, in a built map, through the film's own camera. Good for any scene with people.
+- **Not good yet:** never seen on a device: frame rate, how Roblox's trail and soft focus look, whether the film comes too often. Indoors only the search for a free place is tested, not looked at.
+
 **READY 7dc267a: A WAND IS TRIED, AND DAYS THAT DIFFER** (holds live version 35). Picture: `shots/day/wand_tried.jpg`. Our preview, never run in Roblox. No new pictures, sounds or models.
 - **When a wand is tried** (`Shared/DayWonder` the picture, `server/DayWonder`, `client/DayWonder`, on `Customers.given`): feather, troll, unicorn, serpent, phoenix, three dragons, none; seven sizes by `wand.rarity`; from rare up the room dims and the queue throws coins. A wrong wand sends it all everywhere and the goods jump. The customer stays for his own magic. At most one flash in 0.6 s. Pictures: `tools/wonder_pose.sh out.jpg phoenix:5:2.6`.
 - **Days** (`Game.kindOfDay`, from day 3, in turn): rush (three more, hurried, about 15 s each, a purse if all are served), collector (last in the queue, pays for rarity only: keep one back), plain. Pip says which at dawn.
