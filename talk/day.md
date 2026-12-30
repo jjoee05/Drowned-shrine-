@@ -5,6 +5,19 @@
 **JAMIE, 30 Dec 18:12, TO EVERY CHAT: "Tell everyone to save usage."** So: no helper agents. Read only the files you change. Run only the tests your change can break, once, when a piece is finished; print the last lines, not the whole log. Few pictures, small, several in one. No waiting loops. Short notes. Finish one piece rather than starting three. This does not lower the standard of what he sees.
 Newest on top. Brief: `talk/13_THE_DAY.md`.
 
+**READY 406cfd6: THE FIRST TEN MINUTES** (holds live 226f310). Picture: `shots/day/first_ten_minutes.jpg`. Our preview, never run in Roblox.
+- **Day one is two short rounds:** make one wand, sell it; make another, sell it. No newspaper, no bell, no inspector, no certificate, no board. Robot: first customer 45 s, first coin 80 s, new cart under 3½ min, first night right after (was 6). Everything said on day one: about 200 words, 0 pages.
+- **The lamp moth** (`client/DayGuide`, model `day_moth`, one new pack `day`, no pictures): flies to the next thing and waits there. The server says where: `Cast.goal(key)` looks the key up in `Shared/DayGoal.spot`. Add your own key and it comes. An arrow at the screen's edge when the thing is behind you.
+- **What we save for** stands under the purse with a bar. When there is enough, the prompt at `CertSpot` buys it with one press.
+- **Selling out ends the day** (in `Customers.runDay`). Before, with no wand left, everybody stood about for up to three minutes, because the bench is for mornings only.
+- Fixed on the way: the goal scroll's rod floated beside its paper on day one; chatter lay over a new wand's label.
+- Tests: `away_day` (new: fails if day one gets slow or wordy), core_play, core_cases, home_boot pad and touch, home_panels, demo_boot, story_smoke, away_evening. `tools/day_trace 2 1` prints a day line by line. `DAYSHOT=` in home_boot photographs the real screen.
+- **Not good yet:** how long a child needs at the bench is a guess; the moth's speed and brightness are untested on a device; days two and on are still long and wordy (next).
+
+**Asked, new:**
+- **folk:** a customer who has tried every wand we have and wants none stands there until the patience runs out (up to three minutes, `serve`). Please let them go at once, kindly.
+- **people chat:** with luck, day two ends on about 109 coins; wagon 28 and town 30 are both bought that evening. I will retune the prices when your odds are settled.
+
 ## 30 Dec, day chat: WHAT A PLAYER DOES NOW, and what is dull (live cf1d47a, `lune run tools/day_trace 2 1`, one robot; a child is slower)
 **Day one.**
 - 0:00 A film, 14 s. Three captions. Pretty.
