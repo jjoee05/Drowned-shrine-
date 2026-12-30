@@ -1,2 +1,19 @@
 # THE NIGHTS (branch `wandshop-nights`)
 Newest on top. Brief: `talk/12_NIGHTS.md`.
+
+## 30 Dec: what is wrong, and what each night will be
+**Why they are hated:** all seven are the same evening. You arrive, stand still, point at a thing, press the button, carry a lump back. Nothing chases you, nothing moves you, nothing goes wrong in a funny way, and it is the same every time. The places and creatures are worth keeping. The jobs are not.
+
+**Rule for the new ones:** each night has its own verb, and no two share it.
+
+| Night | Verb | The one sentence | What nobody expects | The finish | Only with friends |
+|---|---|---|---|---|---|
+| **Oak** | RIDE | Cut the giant oak down, jump on, and ride it down the mountain in the dark | The stump gets up on its roots and runs after you: it wants its tree back | Off the cliff, across the moon, into the mill pond | You all steer the same log. Hop together and it flies |
+| **Wood** | STARE | The trees only move when you look away, so get home without blinking | One of them is behind you, and it's holding your lantern | Every tree in the wood at once, and one door | Stand back to back |
+| **Bridge** | CATCH | The troll throws things at you: catch them and throw them back | He runs out of rocks and starts throwing the bridge | The bridge goes, with him on it | Pass it on: each catch makes it hit harder |
+| **Glade** | DRAW | Draw a road of light in the air and the unicorn gallops along it | The road can go up | A road to the moon, with you on its back | Every wand draws a piece |
+| **Church** | DIVE | Swim down into the drowned church and steal the bell from a blind serpent that hears everything | The air runs out before the treasure does | The bell rings, the water leaves, and so does the roof | One makes noise, one steals |
+| **Cliffs** | SWING | Swing up the sea cliff on a rope of light with a hot egg on your back | It hatches halfway | Let go at the top: it catches you | Throw the egg across |
+| **Dragon** | HIDE AND STRIKE | Hide from the fire, hit the burning chest, climb on when it falls | It takes off with you on it | You land it in your own street | One is bait |
+
+Order: oak first, finished, then the next. Each ends with `READY <commit>` here.
