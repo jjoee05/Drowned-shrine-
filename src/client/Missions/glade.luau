@@ -16,6 +16,7 @@ local ClientState = require("../ClientState")
 local Me = require("../Feel/Me")
 local Unicorn = require("../Anim/unicorn")
 local Things = require("./_things")
+local Moon = require("./_moon")
 local V3, CF, ANG, FLAT, UP = Vector3.new, CFrame.new, CFrame.Angles, Vector3.new(1, 0, 1), Vector3.new(0, 1, 0)
 local sin, cos, min, max, abs, clamp, pi, exp = math.sin, math.cos, math.min, math.max, math.abs, math.clamp, math.pi, math.exp
 local ss = Sky.ss
@@ -56,19 +57,10 @@ return function(C)
 	local tint = Instance.new("ColorCorrectionEffect")
 	tint.Name, tint.Parent = "NightSky", Lighting
 	C:keep(tint)
+	local bank_ = nil -- how far the world leans
 	local white, dim, flash = 0, 0, 0 -- how white, how stormy, how lit by lightning
-	local moon = T.make("night_moon", 1)
-	local moonSize = {}
-	for i, p in moon.parts do moonSize[i] = p.Size end
-	local moonRel = table.clone(moon.rel)
-	local moonK = nil
-	local function moonAt(at, dir, r)
-		if not moonK or abs(r - moonK) > moonK * 0.004 then
-			moonK = r
-			for i, p in moon.parts do p.Size, moon.rel[i] = moonSize[i] * r, moonRel[i].Rotation + moonRel[i].Position * r end
-		end
-		T.put(moon, CFrame.lookAt(at, at + dir) * CF(0, -r, 0))
-	end
+	local moon = Moon(C)
+	local function moonAt(at, _, r) moon.at(at, r, bank_ and bank_() or 0) end
 	C:frame(function(dt)
 		flash = max(0, flash - dt * 3.2)
 		tint.Brightness = white * 0.95 - dim * 0.05 + flash * 0.16
@@ -533,6 +525,7 @@ return function(C)
 	local mine = {} -- the road I drew, for afterwards: { {x, y, on} }
 	local lastYaw, bank, sendT, kick, taught, idle, speedK, sampleS = nil, 0, 0, 0, 0, 0, 0, 0
 	local rootCF = CF()
+	bank_ = function() return if mode == "fly" then bank * 0.62 else 0 end
 	local wasHold = false
 	local puffT = 0
 	local seated = 0
@@ -1071,7 +1064,7 @@ return function(C)
 				if u > 11.2 or d.short then
 					local dir = (glade.Rotation * V3(0.5, 0.62, -0.78)).Unit
 					moonAt(cam.CFrame.Position + dir * 230, dir, 14)
-				else T.put(moon, T.FAR) end
+				else moon.off() end
 			end
 			if u > END and handle then
 				handle.stop()

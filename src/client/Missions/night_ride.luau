@@ -14,6 +14,7 @@ local NightWand = require(Shared.NightWand)
 local Rig = require(Shared.Rig)
 local Actor = require(Shared.Actor)
 local Ids = require(Shared.gen.AssetIds)
+local Moon = require("./_moon")
 local V3, CF, ANG, FLAT = Vector3.new, CFrame.new, CFrame.Angles, Vector3.new(1, 0, 1)
 local UP = Vector3.yAxis
 local AMBER = Color3.fromHex("#ffb04a")
@@ -224,11 +225,11 @@ return function(C, plan, own)
 			C:keep(s)
 		end
 	end
-	moon = put({ model = "night_moon", cf = FAR, scale = 21 })
+	moon = Moon(C)
 	local moonDir = (V3(math.sin(plan.a0 + 0.16), 0.17, -math.cos(plan.a0 + 0.16))).Unit
 	local function moonAt(eye, dir, far)
 		local at = eye + dir * far
-		move(moon, CFrame.lookAt(at, at + dir)) -- it is drawn on its +Z side
+		moon.at(at, 20)
 	end
 
 	-- ── who sits where ──

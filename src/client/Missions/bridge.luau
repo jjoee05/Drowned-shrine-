@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local Shared = RS:WaitForChild("Shared")
 local Rig = require(Shared.Rig)
 local T = require(Shared.night_troll)
+local Moon = require("./_moon")
 local Ids = require(Shared.gen.AssetIds)
 local V3, CF, ANG, FLAT = Vector3.new, CFrame.new, CFrame.Angles, Vector3.new(1, 0, 1)
 local FAR = CF(0, -600, 0)
@@ -587,11 +588,11 @@ return function(C)
 	C:frame(function()
 		local cam = workspace.CurrentCamera
 		if not (near and cam) then return end
-		moon = moon or make("night_moon", 21)
+		moon = moon or Moon(C)
 		local from = cam.CFrame.Position
 		local dir = (over * 0.86 + V3(0, 0.47, 0) + side * 0.2).Unit
 		local at = from + dir * 210
-		put(moon, CFrame.lookAt(at, at + dir) * CF(0, 0, 0))
+		moon.at(at, 20)
 	end)
 	local UNDER, UP, OFFER, FLY, HOME = 3.5, 4.1, 7.6, 11.15, 15.4 -- seconds of the film
 	C:on("tr_end", function(d)
