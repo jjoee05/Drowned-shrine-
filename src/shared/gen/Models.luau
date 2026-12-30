@@ -1781,7 +1781,7 @@ return {
 {id="linen",bone="Forearm",pos={0,0,0.24},size={0.6,0.708,0.384},shape="Cylinder",color="#efe3c6",mat="Fabric",slot="linen"},
 {id="cuff",bone="Forearm",pos={-0.0004,0.0117,0.584},size={0.9041,1.0629,0.792},shape="Cylinder",color="#7c1526",mat="Fabric",slot="cuff",skin="room_velvet"},
 {id="trim",bone="Forearm",pos={-0.0036,0.0085,0.5583},size={0.946,1.1046,0.7553},shape="Cylinder",color="#d9a648",mat="Metal",slot="trim",shadow=false},
-{id="sleeve",bone="Forearm",pos={0.0102,-0.0081,2.27},size={0.9466,1.1647,2.9},shape="Cylinder",color="#3d4a73",mat="Fabric",slot="sleeve",skin="canvas"}}},
+{id="sleeve",bone="Forearm",pos={0.0103,-0.0012,3.12},size={1.0497,1.2217,4.6},shape="Cylinder",color="#3d4a73",mat="Fabric",slot="sleeve",skin="canvas"}}},
 ["hand_fine_left"]={height=3.2,pack="handfine",bones={{"Root",false,0,0,0},{"Forearm","Root",0,0,0},{"Hand","Root",0,0,0},{"Thumb1","Hand",0.05,0.17,-0.17},{"Thumb2","Thumb1",0.2,0.4,-0.42},{"Thumb3","Thumb2",0.33,0.452,-0.715},{"Index1","Hand",-0.035,0.245,-0.86},{"Index2","Index1",-0.035,0.245,-1.235},{"Index3","Index2",-0.035,0.245,-1.47},{"Middle1","Hand",-0.055,0.082,-0.9},{"Middle2","Middle1",-0.055,0.082,-1.315},{"Middle3","Middle2",-0.055,0.082,-1.58},{"Ring1","Hand",-0.045,-0.085,-0.865},{"Ring2","Ring1",-0.045,-0.085,-1.25},{"Ring3","Ring2",-0.045,-0.085,-1.5},{"Pinky1","Hand",-0.01,-0.238,-0.78},{"Pinky2","Pinky1",-0.01,-0.238,-1.075},{"Pinky3","Pinky2",-0.01,-0.238,-1.26}},pieces={
 {id="palm",bone="Hand",pos={0.045,0.0612,-0.1579},size={0.4596,0.7838,0.7542},shape="Block",color="#f2bd98",mat="SmoothPlastic",slot="skin"},
 {id="knuckles",bone="Hand",pos={-0.0121,0.0138,-0.7661},size={0.3323,0.7131,0.5297},shape="Block",color="#f2bd98",mat="SmoothPlastic",slot="skin"},
@@ -1808,7 +1808,7 @@ return {
 {id="linen",bone="Forearm",pos={0,0,0.24},size={0.6,0.708,0.384},shape="Cylinder",color="#efe3c6",mat="Fabric",slot="linen"},
 {id="cuff",bone="Forearm",pos={0.0004,0.0117,0.584},size={0.9041,1.0629,0.792},shape="Cylinder",color="#7c1526",mat="Fabric",slot="cuff",skin="room_velvet"},
 {id="trim",bone="Forearm",pos={0.0036,0.0085,0.5583},size={0.946,1.1046,0.7553},shape="Cylinder",color="#d9a648",mat="Metal",slot="trim",shadow=false},
-{id="sleeve",bone="Forearm",pos={-0.0102,-0.0081,2.27},size={0.9466,1.1647,2.9},shape="Cylinder",color="#3d4a73",mat="Fabric",slot="sleeve",skin="canvas"}}},
+{id="sleeve",bone="Forearm",pos={-0.0103,-0.0012,3.12},size={1.0497,1.2217,4.6},shape="Cylinder",color="#3d4a73",mat="Fabric",slot="sleeve",skin="canvas"}}},
 ["land_area_bridge"]={height=40,pack="land",bones={{"Root",false,0,0,0}},pieces={
 {id="t0",bone="Root",pos={-32.4648,-30.7919,-23.5966},size={66.0608,61.7945,48.3223},shape="Block",color="#effafb",mat="Slate",skin="boulder"},
 {id="t1",bone="Root",pos={-32.0172,-5.9764,-50.7256},size={64.9342,14.2357,29.533},shape="Block",color="#ebfffd",mat="LeafyGrass",skin="moss"},

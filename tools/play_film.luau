@@ -40,7 +40,7 @@ for n, spec in process.args do
 		for k, p in o.props do props[k] = { flat(p.cf), p.scale and { p.scale.X, p.scale.Y, p.scale.Z } or 1, p.show or 1, p.model } end
 		for _, e in o.extra do table.insert(extra, { e.k, flat(e.cf), e.size and { e.size.X, e.size.Y, e.size.Z } or 0, e.color, e.neon and 1 or 0, e.tr or 0, e.model or 0, e.metal and "metal" or e.glass and "glass" or e.skin or 0 }) end
 		local lamp = o.lamp and { { o.lamp.p.X, o.lamp.p.Y, o.lamp.p.Z }, o.lamp.color, o.lamp.b } or nil
-		table.insert(frames, { t = hold, cam = flat(o.cam), fov = o.fov, st = o.station, r = hand(o.right), l = hand(o.left), props = props, bark = o.bark, pale = o.pale, paleK = o.paleK, oil = o.oil, core = o.core, sealed = o.sealed, rune = o.rune, hot = o.runeHot, heat = o.heat, blow = o.blow, flames = table.clone(o.flames), clock = g.t, extra = extra, lamp = lamp, cm = Play.coreModel(core), nw = o.turn and 1 or 0, turn = o.turn and { flat(o.turn.cf), (function() local l = {} for i, v in o.turn.bark do l[i] = v and 1 or 0 end return l end)(), o.turn.k } or nil })
+		table.insert(frames, { t = hold, cam = flat(o.cam), fov = o.fov, st = o.station, r = hand(o.right), l = hand(o.left), props = props, bark = o.bark, pale = o.pale, paleK = o.paleK, oil = o.oil, core = o.core, sealed = o.sealed, rune = o.rune, hot = o.runeHot, heat = o.heat, blow = o.blow, flames = table.clone(o.flames), clock = g.t, extra = extra, lamp = lamp, cm = Play.coreModel(core), dim = o.dim, nw = o.turn and 1 or 0, turn = o.turn and { flat(o.turn.cf), (function() local l = {} for i, v in o.turn.bark do l[i] = v and 1 or 0 end return l end)(), o.turn.k } or nil })
 		print(#frames - 1, kind, string.format("%.2f", g.t), g.phase or "", #o.extra, g.prompt)
 	end
 end
