@@ -81,7 +81,7 @@ function Give.tap(x, y)
 	if not a or not cam or Controls.context ~= "play" then return false end
 	local root = me and me:FindFirstChild("HumanoidRootPart")
 	if not root or (root.Position - a.Position).Magnitude > REACH then return false end
-	local feet, head = cam:WorldToViewportPoint(a.Position), cam:WorldToViewportPoint(a.Position + Vector3.new(0, 5.8, 0))
+	local feet, head = cam:WorldToScreenPoint(a.Position), cam:WorldToScreenPoint(a.Position + Vector3.new(0, 5.8, 0))
 	if feet.Z <= 0 or head.Z <= 0 then return false end
 	if Give.near(Vector2.new(feet.X, feet.Y), Vector2.new(head.X, head.Y), Vector2.new(x, y)) > 0.24 then return false end
 	Net.send("OfferWand")
@@ -123,11 +123,16 @@ local function buttons() -- on a phone the button for another wand is only there
 end
 function Give.start()
 	Controls.pressed:Connect(function(action) if action == "Next" and Controls.context == "play" then Give.swap() end end)
-	UserInputService.TouchTapInWorld:Connect(function(at, taken) if not taken then Give.tap(at.X, at.Y) end end)
-	UserInputService.InputBegan:Connect(function(i, taken) if not taken and i.UserInputType == Enum.UserInputType.MouseButton1 and Controls.device == "keyboard" and ClientState.data.phase == "Day" then
-		local v = workspace.CurrentCamera.ViewportSize
-		Give.tap(v.X / 2, v.Y / 2)
-	end end)
+	-- a tap: a finger that goes down and comes up again in the same place. A finger on a button is that button's (taken)
+	local fingers = {}
+	UserInputService.InputBegan:Connect(function(i, taken)
+		if i.UserInputType == Enum.UserInputType.Touch and not taken then fingers[i] = { i.Position, os.clock() } end
+	end)
+	UserInputService.InputEnded:Connect(function(i)
+		local f = fingers[i]
+		fingers[i] = nil
+		if f and os.clock() - f[2] < 0.35 and (i.Position - f[1]).Magnitude < 18 then Give.tap(i.Position.X, i.Position.Y) end
+	end)
 	ClientState.changed:Connect(buttons)
 	CollectionService:GetInstanceAddedSignal("Actor"):Connect(watch)
 	CollectionService:GetInstanceRemovedSignal("Actor"):Connect(function(a) lines[a] = nil end)
