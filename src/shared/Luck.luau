@@ -1,0 +1,113 @@
+--!nonstrict
+-- LUCK DECIDES WHAT A WAND BECOMES. Owner: people chat, 30 Dec (Jamie, 18:02: "more luck based to what wand you get, but unlocking the better things gives you higher luck chances ... getting better making score also gives better
+-- luck values"). Nobody chooses wood or core any more: you make a plain stick, and at the end the magic decides. Pure: the server rolls with it, the client shows the same numbers.
+--   Luck.RARITY[1..7] = { id, name, color, oneIn }        oneIn = at luck 1
+--   Luck.of(data) → { total, bench, cupboard, tenth, left }     data = the client's or the server's state. tenth = this one is the lucky tenth; left = how many until it is
+--   Luck.skill(0..1) → what the making is worth: x0.6 .. x2.5
+--   Luck.odds(luck) → { { r, chance } }, together 1        with more luck the plain ones stop coming altogether: luck lifts the floor as well as the roof
+--   Luck.roll(luck, rng) → r        Luck.wand(r, rng, data) → { wood, core, rune, pattern }
+--   Luck.task(data, rng, last) → { wood, core, rune, handle, pattern }      what lies on the bench for this one: decides which hand games come (CraftPlay.pick). Every unlock adds to it
+local Items = require("./Items")
+local Luck = {}
+local M = Items.materials
+Luck.RARITY = {
+	{ id = "plain", name = "Plain", color = "#b9aa94", oneIn = 1 },
+	{ id = "fair", name = "Fair", color = "#8fbf6a", oneIn = 3 },
+	{ id = "rare", name = "Rare", color = "#5aa0e8", oneIn = 12 },
+	{ id = "epic", name = "Epic", color = "#b06af0", oneIn = 60 },
+	{ id = "legendary", name = "Legendary", color = "#ffb02e", oneIn = 500 },
+	{ id = "mythic", name = "Mythic", color = "#ff4a3a", oneIn = 5000 },
+	{ id = "impossible", name = "Impossible", color = "#f4f0ff", oneIn = 60000 },
+}
+-- what can come of each: woods and cores
+local POOL = {
+	{ { "twig", "ash", "ash" }, { "none", "feather", "feather" } },
+	{ { "ash", "oak", "birch" }, { "feather", "feather", "whisker" } },
+	{ { "oak", "birch", "willow", "heartwood" }, { "whisker", "whisker_given" } },
+	{ { "willow", "heartwood", "yew" }, { "unicorn_given", "unicorn_given", "unicorn_taken" } },
+	{ { "yew", "stormpine" }, { "serpent", "phoenix" } },
+	{ { "stormpine", "emberwood" }, { "dragon_cinder", "dragon_tempest", "dragon_pale" } },
+	{ { "emberwood", "ghostwood" }, { "dragon_cinder_given", "dragon_tempest_given", "dragon_pale_given" } },
+}
+Luck.POOL = POOL
+Luck.BENCH = { 1, 1.7, 2.8, 5, 9, 16, 28, 50 } -- handcart, bigger cart, wagon, wagon in town, first shop .. great shop
+function Luck.level(data): number
+	if data.demo and data.phase == "Demo" then return math.clamp(data.demo.i or 1, 1, 8) end
+	local stage = data.stage or 1
+	if stage > 1 then return math.clamp(stage + 2, 4, 8) end
+	local u = data.upgrades or {}
+	return if u.cart3 then 3 elseif u.cart2 then 2 else 1
+end
+-- everything you have brought home lifts it for good: a first find much, more of the same a little
+function Luck.cupboard(data): number
+	if data.demo and data.phase == "Demo" then return 1 + 0.35 * (Luck.level(data) - 1) end
+	local x = 1
+	for id, n in data.materials or {} do
+		local m = M[id]
+		if m and (m.kind == "wood" or m.kind == "core") and id ~= "twig" and id ~= "none" and n > 0 then x += m.tier * (0.03 + 0.004 * math.min(n - 1, 10)) end
+	end
+	return x
+end
+local function round(x) return if x >= 20 then math.floor(x + 0.5) elseif x >= 3 then math.floor(x * 10 + 0.5) / 10 else math.floor(x * 100 + 0.5) / 100 end
+function Luck.of(data)
+	local bench, cup = Luck.BENCH[Luck.level(data)], round(Luck.cupboard(data))
+	local n = (data.flags or {}).wandsMade or 0
+	local tenth = n % 10 == 9
+	return { bench = bench, cupboard = cup, tenth = tenth, left = 9 - n % 10, total = round(bench * cup * (if tenth then 5 else 1)) }
+end
+function Luck.skill(s: number): number
+	s = math.clamp(s, 0, 1)
+	return if s < 0.5 then 0.6 + 0.8 * s elseif s < 0.9 then 1 + (s - 0.5) * 2 else 1.8 + (s - 0.9) * 7
+end
+local function atLeast(r, luck) return if r == 1 then 1 else math.min(1, luck / Luck.RARITY[r].oneIn) end
+function Luck.odds(luck: number)
+	local t = {}
+	for r = 1, 7 do t[r] = { r = r, chance = atLeast(r, luck) - (if r < 7 then atLeast(r + 1, luck) else 0) } end
+	return t
+end
+function Luck.roll(luck: number, rng): number
+	local x = rng()
+	for r = 7, 2, -1 do if x < atLeast(r, luck) then return r end end
+	return 1
+end
+local function one(t, rng) return t[math.min(#t, 1 + math.floor(rng() * #t))] end
+-- how rare it was, in the words of the label: "1 in 500"
+function Luck.oneIn(r: number, luck: number): number return math.max(1, math.floor(1 / math.max(Luck.odds(luck)[r].chance, 1e-9) + 0.5)) end
+function Luck.wand(r: number, rng, data)
+	local p = POOL[r]
+	local wood, core = one(p[1], rng), one(p[2], rng)
+	local runes = {}
+	for _, q in Items.runes do if q.id ~= "none" and (q.stage <= (data.stage or 1) or r >= 5 or data.phase == "Demo") then table.insert(runes, q.id) end end
+	local known, shapes = (data.flags or {}).patterns or {}, {}
+	for _, q in Items.patterns do if q.art and (known[q.id] or r >= 4) and Items.holds(wood, q.id) and q.row >= math.min(5, r - 1) then table.insert(shapes, q.id) end end
+	if #shapes == 0 then for _, q in Items.patterns do if q.art and known[q.id] and Items.holds(wood, q.id) then table.insert(shapes, q.id) end end end
+	return { wood = wood, core = core, rune = if r == 1 and rng() < 0.35 then "none" else one(runes, rng), pattern = if #shapes > 0 then one(shapes, rng) else "twig" }
+end
+-- which bench brings which work. What has been brought home from a night comes earlier.
+Luck.TASK = {
+	core = { { "feather", 1 }, { "whisker_given", 2 }, { "unicorn_given", 3 }, { "serpent", 4 }, { "phoenix", 5 }, { "dragon_cinder", 6 }, { "dragon_tempest", 7 }, { "dragon_pale", 7 } },
+	handle = { { "cord", 1 }, { "bare", 2 }, { "resin", 3 }, { "brass", 4 }, { "carved", 5 } }, -- bare = the rune is burnt in, or poured in silver from bench 6
+	rune = { { "spark", 1 }, { "leaf", 1 }, { "grin", 2 }, { "clover", 2 }, { "mending", 3 }, { "needle", 3 }, { "moon", 4 }, { "crown", 5 } },
+}
+function Luck.task(data, rng, last)
+	local level = Luck.level(data)
+	last = last or {}
+	local function pick(kind)
+		local open, new = {}, nil
+		for _, q in Luck.TASK[kind] do
+			if q[2] <= level or (kind == "core" and ((data.materials or {})[q[1]] or 0) > 0 and data.phase ~= "Demo") then
+				if q[1] ~= last[kind] then table.insert(open, q[1]) end
+				if not (last.seen or {})[q[1]] and level > 1 then new = q[1] end -- what has just been unlocked comes first
+			end
+		end
+		if #open == 0 then return Luck.TASK[kind][1][1] end
+		if new and rng() < 0.75 then return new end
+		if kind == "rune" and last.rune ~= "spark" and rng() < 0.22 then return "spark" end -- the candles: everybody's favourite
+		return one(open, rng)
+	end
+	local t = { wood = one({ "ash", "oak", "birch", "willow" }, rng), core = pick("core"), handle = pick("handle"), rune = pick("rune"), pattern = one({ "acorn", "twins", "duel" }, rng) }
+	last.seen = last.seen or {}
+	for _, k in { "core", "handle", "rune" } do last[k] = t[k] last.seen[t[k]] = true end
+	return t
+end
+return Luck

@@ -9,7 +9,7 @@ local ok, err = pcall(function()
 	M.init()
 	M.wait(60)
 	local shelf = RS:WaitForChild("Meshes", 20)
-	for _, n in { "craft_hammer__steel", "craft_die__slab", "craft_bird__paper", "craft_wing__paper", "craft_shard_1__glaze", "craft_seam_6__gold", "craft_leaf__leaf", "craft_flower__petals", "craft_thimble__brass", "hand_fine_right__sleeve", "core_feather__vane" } do
+	for _, n in { "craft_hammer__steel", "craft_die__slab", "craft_bird__paper", "craft_wing__paper", "craft_shard_1__glaze", "craft_seam_6__gold", "craft_leaf__leaf", "craft_flower__petals", "craft_thimble__brass", "craft_lathe__post", "craft_gouge__steel", "craft_pot__iron", "hand_fine_right__sleeve", "core_feather__vane" } do
 		local p = nil
 		for _ = 1, 60 do p = shelf and shelf:FindFirstChild(n, true) if p then break end task.wait(0.5) end
 		print("play: shape", n, p and p.ClassName or "MISSING")
@@ -17,7 +17,7 @@ local ok, err = pcall(function()
 	local walk = Walk.new(CFrame.new(-10000, 60, 4000), CFrame.new(-9906, 62, 4000), 4)
 	local n = 0
 	for kind in Play.KIND do
-		local g = Play.new(kind, { walk = walk, level = 6, core = ({ tug = "whisker", weave = "unicorn_given", charm = "serpent", heart = "dragon_tempest" })[kind] or "phoenix", seed = 4, color = "#ff8a3c" })
+		local g = Play.new(kind, { walk = walk, level = 6, core = ({ carve = "phoenix", tug = "whisker", weave = "unicorn_given", charm = "serpent", heart = "dragon_tempest" })[kind] or "phoenix", seed = 4, color = "#ff8a3c" })
 		for i = 1, 600 do
 			g:step(1 / 30, { sx = math.sin(i / 9), sy = -math.abs(math.cos(i / 9)), press = i % 17 == 0 })
 			if g.done then break end

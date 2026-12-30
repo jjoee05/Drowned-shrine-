@@ -21,7 +21,7 @@ local Play = {}
 -- ── what you put in decides what you do ─────────────────────────────────────────────────────────────────────────
 -- A core, a handle and a rune each have a task of their own, so whatever the shop unlocks next is something new to do. The bench adds its own: the iron with the second cart, poured silver with the second shop.
 local HEART = { feather = "catch", none = "catch", whisker = "tug", unicorn = "weave", serpent = "charm", phoenix = "rebirth", dragon = "heart" }
-local GRIP = { cord = "cord", resin = "amber", brass = "collar", carved = "spiral" }
+local GRIP = { cord = "dip", resin = "amber", brass = "collar", carved = "spiral" }
 local SPELL = { none = "candles", spark = "candles", mending = "mend", needle = "stitch", leaf = "grow", clover = "cups", grin = "birds", moon = "stars", crown = "surge" }
 Play.HEART, Play.GRIP, Play.SPELL = HEART, GRIP, SPELL
 Play.BENCH = { brand = 2, silver = 6, surge = 5 } -- from which bench on
@@ -32,13 +32,14 @@ function Play.pick(id, level, job, played)
 	played = played or {}
 	local function times(k) local n = played[k] return if n == true then 1 else n or 0 end
 	local h = hash(tostring(job.jobId or "x") .. id)
+	if id == "carve" then return "carve" end
 	if id == "core" then
 		for k, v in HEART do if string.sub(job.core or "none", 1, #k) == k then return v end end
 		return "catch"
 	elseif id == "bind" then
 		local grip = GRIP[job.handle or "bare"]
 		local mark = if (job.rune or "none") == "none" then nil elseif level >= 6 and (times("silver") == 0 or h % 3 ~= 0) then "silver" elseif level >= 2 then "brand" else nil
-		if not grip or not mark then return grip or mark or "cord" end
+		if not grip or not mark then return grip or mark or "dip" end
 		local a, b = times(grip), times(mark)
 		return if a < b then grip elseif b < a then mark elseif h % 2 == 0 then grip else mark -- whichever they have done least
 	end
@@ -47,13 +48,8 @@ function Play.pick(id, level, job, played)
 	if level >= 5 and own ~= "surge" and (string.sub(job.core or "", 1, 6) == "dragon" or string.sub(job.core or "", 1, 7) == "phoenix") and h % 3 == 0 then return "surge" end
 	return own
 end
-function Play.level(data)
-	if data.demo and data.phase == "Demo" then return clamp(data.demo.i or 1, 1, 8) end
-	local stage = data.stage or 1
-	if stage > 1 then return clamp(stage + 2, 4, 8) end
-	local u = data.upgrades or {}
-	return if u.cart3 then 3 elseif u.cart2 then 2 else 1
-end
+Play.level = require("./Luck").level
+
 -- ── small tools ──────────────────────────────────────────────────────────────────────────────────────────────────
 local G = {}
 G.__index = G
@@ -92,11 +88,11 @@ local function ball(list, p, r, color, o)
 end
 local function base(kind, c, o)
 	local self = o or {}
-	self.kind, self.c, self.walk, self.level = kind, c, c.walk, c.level or 1
+	self.kind, self.c, self.walk, self.level = kind, c, c.walk, 1 + math.floor(((c.level or 1) - 1) * 0.6) -- Jamie, 30 Dec: "make sure they're all just easy"
 	self.t, self.done, self.hits, self.depth, self.failed, self.ev, self.prompt, self.x = 0, false, 0, nil, false, {}, "", 0.5
 	self.r = rng((c.seed or 1) + #kind * 7)
-	self.easy = clamp((c.assist or 0) * 0.6 + (c.skill or 0) * 1.5, 0, 0.9) -- 0 = as it is, towards 1 = kinder
-	self.pace = (1 + 0.055 * (self.level - 1)) * (1 - 0.3 * self.easy)
+	self.easy = clamp(0.35 + (c.assist or 0) * 0.45 + (c.skill or 0) * 1.5, 0, 0.9) -- 0 = as it is, towards 1 = kinder
+	self.pace = (1 + 0.045 * (self.level - 1)) * (1 - 0.3 * self.easy)
 	return self
 end
 function G:say(kind, o) o = o or {} o.kind = kind table.insert(self.ev, o) end
@@ -407,154 +403,8 @@ function Catch:picture()
 	return o
 end
 
--- ═════════ THE CORD: turn the wand, keep it taut ═════════
-local Cord = setmetatable({}, G)
-Cord.__index = Cord
 local X2 = X[3]
 local ONREST = CFrame.lookAt(V3(X2 + 0.36, 0.545, 1.0), V3(X2 - 2, 0.5, 1.0))
-local TURNS = 9
-function Cord.new(c)
-	local self = setmetatable(base("cord", c), Cord)
-	self.plane = { o = V3(X2 + 0.3, 0.7, 1.4), x = V3(1, 0, 0), y = V3(0, 0.75, -0.66), w = 4.2, h = 2.4 }
-	self.prompt = "Go round and round. Steady: not slack, not straining"
-	self.turns, self.w, self.good, self.all, self.slips, self.lumps = 0, 0, 0, 0, 0, 0
-	self.lay = {} -- how each turn came out: 1 = tight
-	self.knots = {}
-	for _, n in { 2.6, 5.1, 7.4 } do table.insert(self.knots, { at = n + self.r(-0.3, 0.3) }) end
-	self.lo, self.hi = 0.85 - 0.2 * self.easy, 2.0 + 0.5 * self.easy
-	self:eye(0, V3(X2 + 0.3, 2.65, 3.75), V3(X2 + 0.25, 0.62, 1.15), 34)
-	self.hand = V3(X2 + 0.7, 0.5, 2.3)
-	return self
-end
-function Cord:step(dt, inp)
-	self.t += dt
-	local a
-	if inp.u then
-		local p = Vector2.new(inp.u, inp.v)
-		if p.Magnitude > 0.16 and inp.down ~= false then a = math.atan2(p.Y, p.X) end
-	else
-		local s = Vector2.new(inp.sx or 0, inp.sy or 0)
-		if s.Magnitude > 0.45 then a = math.atan2(s.Y, s.X) end
-	end
-	local d = 0
-	if a and self.a then
-		d = a - self.a
-		if d > pi then d -= 2 * pi elseif d < -pi then d += 2 * pi end
-		d = clamp(d, -1.6, 1.6)
-	end
-	self.a = a
-	self.w = near(self.w, abs(d) / (2 * pi) / dt, dt, 5) -- turns a second
-	self.phi = (self.phi or 0) + d
-	local w = self.w
-	local stuck = false
-	for _, k in self.knots do
-		if not k.over then
-			k.d = (k.at - self.turns) -- turns still to go
-			if k.d < 1.1 and not k.seen then k.seen = true self:say("knot", {}) end
-			if k.seen then
-				self.prompt = "{press} as the knot meets the wood"
-				if inp.press then
-					local e = abs(k.d)
-					k.over, k.good = true, e < 0.3 * (1 + self.easy)
-					if k.good then self:say("smooth", { praise = "Smooth" }) else self.lumps += 1 self:say("lump", {}) end
-				elseif k.d < -0.32 then
-					k.over = true
-					self.lumps += 1
-					self:say("lump", {})
-				end
-				if k.over then self.prompt = "Go round and round. Steady: not slack, not straining" end
-			end
-		end
-	end
-	local tight = if w < self.lo then w / self.lo elseif w > self.hi then max(0, 1 - (w - self.hi) / 1.1) else 1
-	self.tight = near(self.tight or 1, tight, dt, 6)
-	if w > self.hi + 0.95 then
-		self.strain = (self.strain or 0) + dt
-		if self.strain > 0.35 then
-			self.strain = -0.5
-			self.slips += 1
-			self.hits += 1
-			self.turns = max(0, self.turns - 0.8)
-			self:say("slip", {})
-		end
-	else self.strain = min(0, (self.strain or 0) + dt) end
-	if not stuck and w > 0.1 then
-		self.turns += min(w, 2.6) * dt * 0.62
-		self.all += dt
-		self.good += dt * tight
-	end
-	local i = floor(self.turns) + 1
-	self.lay[i] = near(self.lay[i] or tight, tight, dt, 4)
-	if floor(self.turns) > (self.told or 0) then self.told = floor(self.turns) self:say("coil", { n = self.told }) end
-	local px = X2 + 0.36 - 0.34 + 0.76 * (self.turns / TURNS)
-	self.hand = V3(near(self.hand.X, px + 0.42, dt, 6), 0.42 + 0.1 * sin(self.phi), 2.25 + 0.12 * cos(self.phi) + 0.1 * (self.tight - 1))
-	self:eye(dt, V3(X2 + 0.3, 2.65, 3.75), V3(X2 + 0.25, 0.62, 1.15), 34)
-	if self.turns >= TURNS then self.done = true self:say("tied", { praise = if self.slips + self.lumps == 0 then "Tight as a drum" else "Tied off" }) end
-	if self.t > 45 then self.done = true end
-	return self:take()
-end
-function Cord:score()
-	local q = if self.all > 0 then self.good / self.all else 0
-	return clamp((0.72 * q + 0.28 * (1 - self.lumps / 3) - 0.1 * self.slips) * min(1, self.turns / TURNS + 0.02), 0, 1)
-end
-function Cord:progress() return min(1, self.turns / TURNS) end
-local TWINE = { rgb("#a98352"), rgb("#8c6a40") }
-function Cord:coils(wand, list)
-	local w = 0.76 / TURNS
-	for i = 1, math.ceil(self.turns) do
-		local part = min(1, self.turns - i + 1)
-		local good = self.lay[i] or 1
-		local z = 0.34 - (i - 0.5) * w
-		local fat = 0.335 + 0.05 * (1 - good)
-		for s = 0, 1 do
-			table.insert(list, { k = "cyl", cf = wand * CF(0.012 * (1 - good) * sin(i * 9), 0.012 * (1 - good) * cos(i * 7), z + (s - 0.5) * w * 0.5) * A(0, pi / 2 + 0.09 + 0.16 * (1 - good) * sin(i * 5 + s), 0.05), size = V3(w * 0.5 * (0.35 + 0.65 * part), fat, fat), color = TWINE[(i + s) % 2 + 1], skin = "jute" })
-		end
-	end
-	for _, k in self.knots do if k.over and not k.good then ball(list, (wand * CF(0.06, 0.17, 0.34 - k.at * w)).Position, 0.055, TWINE[1], { skin = "jute" }) end end
-	return list
-end
-function Cord:worn(wand) return self:coils(wand, {}) end
-function Cord:picture()
-	local roll = -self.turns * 2 * pi
-	local wand = ONREST * A(0, 0, roll)
-	local o = { cam = self.cam, fov = self.fov, wand = wand, props = {}, extra = {} }
-	local e = o.extra
-	self:coils(wand, e)
-	-- the cord from the wood to the hand: it hangs when it is slack and sings when it is strained
-	local z = 0.34 - (self.turns / TURNS) * 0.76
-	local from = (ONREST * CF(0, 0, z)).Position + V3(0, -0.1, 0.13)
-	local to = self.hand
-	local sag = 0.5 * clamp(1 - self.w / self.lo, 0, 1)
-	local hum = 0.03 * clamp((self.w - self.hi) / 0.8, 0, 1.4)
-	local last = from
-	for i = 1, 8 do
-		local k = i / 8
-		local p = from:Lerp(to, k) + V3(hum * sin(self.t * 90 + i * 2) * sin(k * pi), -sag * sin(k * pi), hum * cos(self.t * 83 + i) * sin(k * pi))
-		thread(e, last, p, 0.034, lerpc(TWINE[i % 2 + 1], ORANGE, clamp((self.w - self.hi) / 1.2, 0, 0.7)), { skin = if hum > 0.01 then nil else "jute" })
-		last = p
-	end
-	for _, k in self.knots do
-		if k.seen and not k.over then
-			local u = clamp(k.d / 1.1, 0, 1)
-			local p = from:Lerp(to, u) + V3(0, -sag * sin(u * pi), 0)
-			ball(e, p, 0.075, TWINE[1], { skin = "jute" })
-			ball(e, p, 0.12, GOLD, { neon = true, tr = 0.7 })
-		end
-	end
-	local G2 = CFrame.lookAt(to, to + (to - from).Unit)
-	self.walk._eye = self.cam.Position
-	local h = U.settle(G2 * CF(0, 0, 0), U.PINCH, U.elbowOf(self.cam.Position, U.RS, to), 0)
-	o.right = { hand = h, x = self.walk.g.quill.x }
-	-- the left hand rolls the shaft between its fingers
-	local M = self.walk.M
-	local step = (self.turns * 2) % 1
-	local saw = (if step < 0.7 then step / 0.7 else 1 - (step - 0.7) / 0.3) - 0.5
-	local m = M(CFrame.lookAt((ONREST * CF(0, 0, -1.35)).Position, (ONREST * CF(0, 0, -3)).Position))
-	local cam = self.cam.Position
-	o.left = { hand = U.settle(m, self.walk.g.wand.w, U.elbowOf(V3(-cam.X, cam.Y, cam.Z), U.LS, m.Position), 26 * saw), x = mix(self.walk.g.wand.x, EASY, if step > 0.7 then 0.35 else 0) }
-	return o
-end
-
 -- ═════════ THE IRON: blow up the fire, set it down true, lift it in time ═════════
 local Brand = setmetatable({}, G)
 Brand.__index = Brand
@@ -1292,13 +1142,16 @@ function Surge:picture()
 end
 
 -- ── the door ─────────────────────────────────────────────────────────────────────────────────────────────────────
-local KIND = { catch = Catch, cord = Cord, brand = Brand, collar = Collar, silver = Silver, candles = Candles, birds = Birds, surge = Surge }
+local KIND = { catch = Catch, brand = Brand, collar = Collar, silver = Silver, candles = Candles, birds = Birds, surge = Surge }
 Play.KIND = KIND
 -- the games that belong to one thing you unlock (Shared/CraftTasks): the unicorn's hair is woven, the leaf rune is grown...
-for kind, class in require("./CraftTasks")({ G = G, base = base, Aim = Aim, aimBase = aimBase, thread = thread, ball = ball, lerpc = lerpc, rgb = rgb, near = near, hot = hot, stick = stick, HOLE = HOLE, UPRIGHT = UPRIGHT, HANG = HANG, FEEDS = FEEDS, ONREST = ONREST, X = X, U = U, wick = wick, LONG = LONG, coreModel = Play.coreModel, EYE = EYE, LOOKS = LOOKS }) do KIND[kind] = class end
+local KIT = { hot = hot, G = G, base = base, Aim = Aim, aimBase = aimBase, thread = thread, ball = ball, lerpc = lerpc, rgb = rgb, near = near, hot = hot, stick = stick, HOLE = HOLE, UPRIGHT = UPRIGHT, HANG = HANG, FEEDS = FEEDS, ONREST = ONREST, X = X, U = U, wick = wick, LONG = LONG, coreModel = Play.coreModel, EYE = EYE, LOOKS = LOOKS }
+for kind, class in require("./CraftTasks")(KIT) do KIND[kind] = class end
+for kind, class in require("./CraftCarve")(KIT) do KIND[kind] = class end -- the shaping of the wood, and the lacquer
 function Play.new(kind, c) return KIND[kind].new(c) end
-Play.HOLD = { core = Walk.STEP.core[1] + 3.1, bind = Walk.STEP.bind[1] + 2.24, flick = Walk.STEP.flick[1] }
+Play.HOLD = { carve = Walk.STEP.carve[1], core = Walk.STEP.core[1] + 3.1, bind = Walk.STEP.bind[1] + 2.24, flick = Walk.STEP.flick[1] }
 function Play.EXIT(id, kind)
+	if id == "carve" then return Walk.STEP.carve[1] + 12.3 end
 	if id == "core" then return Walk.STEP.core[1] + 10.95 end
 	if id == "bind" then return Walk.STEP.bind[1] + (if kind == "brand" then 6.95 else 9.65) end
 	return Walk.STEP.flick[1] + 0.45 + 9.95 + 1.0
@@ -1310,7 +1163,7 @@ function Play.show(walk, o, pic)
 	local eye = pic.cam.Position + (pic.arm or V3(0, 0, 0)) -- arm = where the shoulder is moved to, so that the sleeve does not hide the work
 	o.cam, o.fov = out(pic.cam), pic.fov
 	o.props.wand = { cf = out(pic.wand), world = true }
-	for _, n in { "plume", "iron", "hammer", "die", "knife" } do
+	for _, n in { "plume", "iron", "hammer", "die", "knife", "lathe", "gouge", "pot" } do
 		local q = pic.props[n]
 		if q then o.props[n] = { cf = out(q.cf), scale = q.scale } elseif n ~= "iron" or pic.hideIron then o.props[n] = nil end
 	end
@@ -1321,6 +1174,10 @@ function Play.show(walk, o, pic)
 	if pic.flames then o.flames = pic.flames end
 	o.lamp = pic.light and { p = O * (pic.light.p * S), color = pic.light.color, b = pic.light.b } or nil
 	o.blow = pic.blow or 0
+	if pic.turn then -- the wood is on the lathe: the bark on it slice by slice, no wand yet
+		o.bark, o.pale, o.oil = 29, 29, 0
+		o.turn = { cf = out(pic.wand), bark = pic.turn.bark, k = pic.turn.k }
+	end
 	o.heat = pic.heat or o.heat
 	o.smoky = pic.smoke
 	return o
