@@ -730,38 +730,91 @@ function F.build(H)
 		T.nrx -= 0.30 * jolt
 		T.nrz += 0.25 * reach * c.m.side
 	end
-	function A.angry(T, c) -- a fist on the counter side of things, three short beats of the hand
+	function A.angry(T, c) -- he comes at you over the counter: chin out, and the flat of his hand comes down on every point he makes; the last one hardest
 		A.idle(T, c)
 		local t = c.at
-		local k = pulse(t, 0, 0.3, 2.0, 2.55)
-		local jab = max(0, sin(t * 9)) * k
+		local k = pulse(t, 0, 0.3, 1.95, 2.55)
+		local hit = 0
+		for n, at in { 0.52, 0.92, 1.42 } do
+			local x = t + 0.12 - at
+			hit += (if n == 3 then 1.35 else 0.9) * (0.8 * ss(-0.24, -0.06, x) * (1 - ss(-0.05, 0.04, x)) - 1.0 * ss(-0.05, 0.05, x) * (1 - ss(0.10, 0.34, x)))
+		end
 		mood(T, "angry", 1)
-		T.crx -= 0.07 * k
-		T.hz -= 0.05 * k
+		T.crx -= 0.20 * k - 0.07 * hit * k
+		T.hrx -= 0.05 * k
+		T.hz -= 0.16 * k
+		T.nrx += 0.40 * k + 0.06 * min(0, hit) * k
+		T.shR += 0.05 * k
+		T.shL += 0.05 * k
 		local s = if c.rightBusy or c.carrying then "L" else "R"
+		T.cry += (if s == "R" then 0.16 else -0.16) * k
 		if not (s == "L" and c.leftBusy) then
-			to(T, s, k, -0.08, -0.70 + 0.10 * jab, -0.95 - 0.06 * jab, 0.4, -1, 0.4)
-			wrist(T, s, -0.2 * jab, 0.2 * k, 0.7)
+			to(T, s, k, -0.12, -0.60 + 0.22 * hit, -1.10 - 0.04 * hit, 0.6, -1, 0.4)
+			wrist(T, s, -0.15 * hit, 0.35 * k, 0.12)
 		end
-		T.nrx -= 0.08 * jab
-		if not c.m.voice then T.jaw = 0.15 * k end
+		local o = if s == "R" then "L" else "R"
+		T["gr" .. o] = lerp(T["gr" .. o], 1, k) -- and the other one is a fist
+		if not c.m.voice then T.jaw = 0.25 * k * (0.6 + 0.4 * abs(hit)) end
+		T.stiff = 1.6
 	end
-	function A.nervous(T, c) -- wrings his hands, low, and looks about
+	function A.nervous(T, c) -- wrings his hands low, then holds his own arm and rubs it; from foot to foot, the shoulders up, the eyes anywhere but on you and quickly back
 		A.idle(T, c)
 		local t = c.at
-		local k = pulse(t, 0, 0.5, 4.7, 5.4)
+		local k = pulse(t, 0, 0.45, 4.7, 5.4)
+		local hug = pulse(t, 2.0, 2.6, 4.2, 4.9)
 		mood(T, "nervous", 0.9)
-		T.shR += 0.08 * k
-		T.shL += 0.08 * k
-		local r = 0.03 * sin(t * 6)
+		T.shR += 0.13 * k
+		T.shL += 0.13 * k
+		T.crx -= 0.09 * k
+		T.nrx -= 0.05 * k
+		T.hx += 0.15 * sin(t * 2.6 + c.seed) * k
+		T.hrz += 0.06 * sin(t * 2.6 + c.seed) * k
+		T.crz -= 0.09 * sin(t * 2.6 + c.seed - 0.3) * k
+		local r = sin(t * 9 + 2 * sin(t * 1.7)) * (0.6 + 0.4 * noise(t * 1.5, c.seed))
 		if not (c.rightBusy or c.leftBusy or c.carrying) then
-			to(T, "R", k, -0.50, -1.06 + r, -0.78, 0.6, -0.7, 0.5)
-			to(T, "L", k, -0.46, -1.12 - r, -0.72, 0.6, -0.7, 0.5)
-			wrist(T, "R", r * 3, 0.1 + r * 5, 0.6)
-			wrist(T, "L", -r * 3, 0.2, 0.45)
+			to(T, "R", k, -0.50, -1.02 + 0.055 * r, -0.80, 0.6, -0.7, 0.5)
+			to(T, "L", k, -0.46, -1.10 - 0.055 * r, -0.72, 0.6, -0.7, 0.5)
+			wrist(T, "R", 0.10 * r, 0.1 + 0.35 * r, 0.6)
+			wrist(T, "L", -0.10 * r, 0.2 - 0.2 * r, 0.45)
+			to(T, "R", hug, -0.86, -0.66 + 0.10 * sin(t * 5.2), -0.66, 0.7, -0.8, 0.3)
+			to(T, "L", hug, -0.02, -1.18, -0.34, 0.5, -0.2, 0.8)
+			wrist(T, "R", 0.05, 0.05, 0.35)
 		end
-		local d = floor(t * 1.2 + c.seed)
-		if hash(d) > 0.55 then T.glanceY = (hash(d + 0.3) - 0.5) * 1.5 end
+		local d = floor(t * 1.1 + c.seed)
+		if hash(d) > 0.42 then T.glanceY, T.glanceP = (if hash(d + 0.3) > 0.5 then 1 else -1) * (0.45 + 0.4 * hash(d + 0.6)), -0.32 * hash(d + 0.8) end
+	end
+	function A.nod(T, c) -- one good one, one after it, and the brows go up first
+		A.idle(T, c)
+		local t = c.at
+		local n = pulse(t, 0.10, 0.27, 0.30, 0.52) + 0.62 * pulse(t, 0.52, 0.68, 0.71, 0.95)
+		local up = pulse(t, 0, 0.08, 0.10, 0.22)
+		T.nrx += 0.12 * up - 0.46 * n
+		T.crx -= 0.07 * n
+		T.hz -= 0.02 * n
+		T.lid -= 0.5 * n
+		T.brR += 0.6 * pulse(t, 0, 0.1, 0.7, 1.2)
+		T.brL += 0.6 * pulse(t, 0, 0.1, 0.7, 1.2)
+		T.smR += 0.35 * pulse(t, 0.2, 0.5, 1.1, 1.6)
+		T.smL += 0.35 * pulse(t, 0.2, 0.5, 1.1, 1.6)
+		T.stiff = 1.6
+	end
+	function A.shake(T, c) -- no: three turns, each smaller; the eyes stay on you, the shoulders go a little with it
+		A.idle(T, c)
+		local t = c.at
+		local k = ss(0, 0.12, t) * (1 - ss(1.15, 1.6, t))
+		local w = sin(t * 9.6) * k * (1 - 0.35 * min(1, t / 1.3))
+		T.nry += 0.62 * w
+		T.nrz += 0.06 * sin(t * 9.6 - 0.8) * k
+		T.nrx -= 0.10 * k
+		T.cry += 0.09 * sin(t * 9.6 - 0.5) * k
+		T.brR -= 0.35 * k
+		T.brL -= 0.35 * k
+		T.btR += 0.4 * k
+		T.btL += 0.4 * k
+		T.lid -= 0.35 * k
+		T.smR -= 0.35 * k
+		T.smL -= 0.35 * k
+		T.stiff = 1.6
 	end
 	function A.shade(T, c) -- a hand up against the light, a little to the side, never on the face
 		A.idle(T, c)
