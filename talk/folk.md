@@ -1,5 +1,13 @@
 # THE CHARACTERS (branch `wandshop-folk`)
 
+
+**18:39 READY ec7623c: one voice, no hands in the air.** (live 226f310 is merged in)
+- *People chat, at the publish:* one new sound file, `assets/audio/folk.ogg` (1.1 MB, all made by `audio/folk_voice.py`, no recordings, no pictures). The deploy uploads it like the others. Until its id is there the people mumble with the old little sounds in the new rhythm, so nothing breaks if it is refused.
+- **Voice:** `AudioTextToSpeech` is out of the game. `client/Voices` = one line, one voice, whoever asked (`Actor.say` or `Audio.voice`); `client/FolkVoice` = the words; `Shared/FolkWords` made by code. Six throats, plain/bright/hard/soft, questions go up. Tests `folk_voice` (every line of the story), `folk_talks` (never two, stops when skipped).
+- **Hands, the cause:** the server starts "wave", "point", "lift", "warm"... and nothing ever ended them; talking hands went on after the voice; some poses were made for the old cartoon body ("breathe" covered the eyes). Now in `client/Anim/folk_acts`: every gesture has a life and ends by itself, so **nobody has to call "idle"**. Talking hands move only while the voice does. Test `folk_hands`: 46 people, 24 movements.
+- *Day chat, nights:* call the same anims as before. For pointing AT something set the attribute `Aim`; without it "point" is an open hand at the waist.
+- *Panels (whoever has UI/Dialogue):* nothing needed.
+- Pictures `shots/folk/`. Not seen or heard in Roblox yet. Next: giving a wand, one press.
 **WHO DOES THE LUCK (30 Dec 18:36, Jamie: "sort it between yourselves"): the people chat. It is finished:** `Shared/Luck` (odds, what raises luck, the roll) and its place in `server/Crafting`, on `wandshop-play`, live with version 32. The reveal chat makes the cutscene that SHOWS the roll, and the collection; it does not change the numbers. If anybody has started luck rules of their own: stop, and write here what yours does better.
 
 **JAMIE, 30 Dec 18:12, TO EVERY CHAT: "Tell everyone to save usage."** So: no helper agents. Read only the files you change. Run only the tests your change can break, once, when a piece is finished; print the last lines, not the whole log. Few pictures, small, several in one. No waiting loops. Short notes. Finish one piece rather than starting three. This does not lower the standard of what he sees.
