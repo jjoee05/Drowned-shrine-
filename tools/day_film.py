@@ -1,31 +1,52 @@
 #!/usr/bin/env python3
-"""tools/day_film.py <dir> <map> <n> <WxH> <out.jpg> [cols]: the frames of tools/day_film.luau with the real person (build/folk/<who>.glb, tools/folk_bones.py) standing in a built map, through the film's own camera. Preview, not Roblox. Owner: day."""
+"""tools/day_film.py <dir> <map> <n> <WxH> <out.jpg> [cols]: the frames of tools/day_film.luau with the real person and the creature that comes (build/folk/<who>.glb, tools/folk_bones.py) standing in a built map, through the film's own camera. Preview, not Roblox. Owner: day."""
 import json,struct,sys,subprocess,os,numpy as np,cv2
-D,MAP,N,WH,OUT=sys.argv[1:6];N=int(N);W,H=map(int,WH.split('x'));cols=int(sys.argv[6]) if len(sys.argv)>6 else 3
-base=json.load(open(f'build/maps/{MAP}.json'));keep=open(f'build/maps/{MAP}.json').read()
+D,MAP,N,WH,OUT=sys.argv[1:6];N=int(N);W,H=map(int,WH.split('x'));cols=int(sys.argv[6]) if len(sys.argv)>6 else 3;TAG=os.path.basename(D.rstrip('/')).replace('.','_')  # several films at once: each its own copy of the map and of the bodies
+base=json.load(open(f'build/maps/{MAP}.json'));keep=open(f'build/maps/{MAP}.json').read();SRC=MAP;MAP=MAP[:-1]+os.environ.get('SLOT','9');PERSON='day_'+TAG  # tools/render.mjs lights a map by its name: Area_road4 .. 9 are roads too (SLOT = a digit of its own for each film running)
 T={5126:('f4',4),5121:('u1',1),5123:('u2',2),5125:('u4',4)};K={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16}
 def cf(c):M=np.eye(4);M[:3,3]=c[:3];M[:3,:3]=np.array(c[3:12]).reshape(3,3);return M
 root=cf(next(m['cf'] for m in base['markers'] if m['name']=='Customer'))
 def body(who):
-    b=open(f'build/folk/{who}.glb','rb').read();n=struct.unpack('<I',b[12:16])[0];j=json.loads(b[20:20+n]);B=b[28+n:]
+    b=open(f'build/beast/{who}.glb' if os.path.exists(f'build/beast/{who}.glb') else f'build/folk/{who}.glb','rb').read();n=struct.unpack('<I',b[12:16])[0];j=json.loads(b[20:20+n]);B=b[28+n:]
     def acc(i):
         a=j['accessors'][i];v=j['bufferViews'][a['bufferView']];t,s=T[a['componentType']];o=v.get('byteOffset',0)+a.get('byteOffset',0);c=K[a['type']]
         return np.frombuffer(B,t,a['count']*c,o).reshape(-1,c)
     sk=j['skins'][0];return j,acc,[j['nodes'][i]['name'] for i in sk['joints']],acc(sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1)
-def pieces(who,pose,tag):
+def pieces(who,pose,tag,skip=None,many=14,glow=None):
     j,acc,names,ibm=body(who);M=np.stack([cf(pose[n])@ibm[i] if n in pose else np.eye(4) for i,n in enumerate(names)]);out=[]
     for m in j['meshes']:
+        if skip and any(x in m['name'] for x in skip):continue
         a=m['primitives'][0]['attributes'];p=acc(a['POSITION']);q=acc(a['NORMAL']);J=acc(a['JOINTS_0']).astype(int);w=acc(a['WEIGHTS_0']);c=acc(a['COLOR_0'])[:,:3]/255. if 'COLOR_0' in a else np.ones((len(p),3))*.7
         A=np.einsum('vk,vkij->vij',w/np.maximum(w.sum(1,keepdims=True),1e-6),M[J]);p=np.einsum('vij,vj->vi',A[:,:3,:3],p)+A[:,:3,3];q=np.einsum('vij,vj->vi',A[:,:3,:3],q);q/=np.maximum(np.linalg.norm(q,axis=1,keepdims=True),1e-6)
-        ix=acc(m['primitives'][0]['indices']).reshape(-1,3).astype(int);fc=c[ix].mean(1).astype(np.float32);k=min(14,len(np.unique((fc*24).astype(int),axis=0)))
+        ix=acc(m['primitives'][0]['indices']).reshape(-1,3).astype(int);fc=c[ix].mean(1).astype(np.float32);k=min(many,len(np.unique((fc*24).astype(int),axis=0)))
         if k>1:_,lab,cen=cv2.kmeans(fc,k,None,(3,12,.01),1,cv2.KMEANS_PP_CENTERS);lab=lab[:,0]
         else:lab=np.zeros(len(fc),int);cen=fc[:1]
         for g in range(len(cen)):
             f=ix[lab==g].ravel()
             if not len(f):continue
+            if glow and any(x in m['name'] for x in glow['burn']):f=np.concatenate([f,f.reshape(-1,3)[:,::-1].ravel()])  # seen from both sides, as in the game
             P=p[f];mid=(P.max(0)+P.min(0))/2;z=np.maximum(P.max(0)-P.min(0),.02);L=cen[g]@[.3,.59,.11];gray=np.clip((c[f]@[.3,.59,.11])/max(L,.02),.4,1.6)
-            srgb=cen[g];out.append((dict(id=f'{tag}_{len(out)}',pos=mid.tolist(),size=z.tolist(),color='#%02x%02x%02x'%tuple(int(np.clip(v,0,1)*255) for v in srgb),mat='Fabric' if 'Skin' not in m['name'] else 'SmoothPlastic',p=(P-mid).ravel().round(4).tolist(),n=q[f].ravel().round(3).tolist(),c=gray.clip(0,1).round(2).tolist()),mid,z))
+            srgb=cen[g] if not (glow and m['name'].endswith('Glow')) else np.array(glow['color']);
+            if glow and any(x in m['name'] for x in glow['burn']):srgb=np.clip(srgb*np.array(glow['tint']),0,1)
+            out.append((dict(id=f'{tag}_{len(out)}',pos=mid.tolist(),size=z.tolist(),color='#%02x%02x%02x'%tuple(int(np.clip(v,0,1)*255) for v in srgb),mat='Neon' if glow and (m['name'].endswith('Glow') or any(x in m['name'] for x in glow['burn'])) else 'Fabric' if 'Skin' not in m['name'] else 'SmoothPlastic',p=(P-mid).ravel().round(4).tolist(),n=q[f].ravel().round(3).tolist(),c=gray.clip(0,1).round(2).tolist()),mid,z))
     return out
+def fire(im,F,C):  # the engine's small soft flames, drawn as light: where the emitters of client/DayWonder would have put them
+    if not F.get('beast') or not F['beast'].get('fire'):return im
+    I=np.linalg.inv(C);rng=np.random.default_rng(int(F['t']*1000)%9999 if 't' in F else 3);f=H/2/np.tan(np.radians(F['fov'])/2);add=np.zeros_like(im,np.float32)
+    for e in F['beast']['fire']:
+        n=int(e['rate']*e['life']*1.6);age=rng.random(n);R=(rng.random((n,3))-.5)
+        v=np.array(e['v']);P=np.array(e['p'])+v*(age*e['life'])[:,None]+R*(e['size']*(.5+(2.2*age if e['blown'] else .5*age))[:,None])
+        if e['blown']:P[:,1]+=1.6*age**2
+        for p,a in zip(P,age):
+            q=I@root@np.array([*p,1])
+            if q[2]>-.4:continue
+            x=W/2+f*q[0]/-q[2];y=H/2-f*q[1]/-q[2];s=f/-q[2]*e['size']*((.5+1.3*a) if e['blown'] else (1-.75*a))*.42
+            if s<.6 or not(-s*3<x<W+s*3 and -s*3<y<H+s*3):continue
+            r=int(s*3)+1;x0,y0=int(x)-r,int(y)-r;yy,xx=np.mgrid[y0:y0+2*r,x0:x0+2*r];d=((xx-x)/s)**2+((yy-y)/(s*(1.35 if e['blown'] else 2.1)))**2+.5*np.sin(xx/s*2+yy/s*3+a*20)*.6
+            g=np.exp(-np.maximum(d,0))*(1-a)**.8*(.5 if e['blown'] else .55);col=np.array([.10+.35*(1-a)**3,.34+.42*(1-a)**1.5,1.0])
+            X0,Y0=max(x0,0),max(y0,0);X1,Y1=min(x0+2*r,W),min(y0+2*r,H)
+            if X1>X0 and Y1>Y0:add[Y0:Y1,X0:X1]+=g[Y0-y0:Y1-y0,X0-x0:X1-x0,None]*col
+    return (255*(1-(1-im/255.)*np.exp(-add*F['beast']['see']))).astype(np.uint8)
 ims=[]
 for i in range(1,N+1):
     F=json.load(open(f'{D}/f{i}.json'));m=json.loads(keep);geo=[]
@@ -33,8 +54,12 @@ for i in range(1,N+1):
         M=root@local;p['c']=[*M[:3,3].round(4),*M[:3,:3].ravel().round(5)];m['parts'].append(p)
     for p in F['parts']:add(p,cf(p['c']))
     for p,mid,z in pieces(F['who'],F['pose'],'b'):
-        geo.append(p);L=np.eye(4);L[:3,3]=mid;add(dict(s='Part',z=z.tolist(),k=p['color'][1:],m=p['mat'],t=0,r=0,sh=True,e='day_person__'+p['id']),L)
-    json.dump(dict(name='day_person',bones=[['Root',None,0,0,0]],height=5,pieces=[dict(bone='Root',shape='Block',**p) for p in geo]),open('build/geo/day_person.json','w'))
+        geo.append(p);L=np.eye(4);L[:3,3]=mid;add(dict(s='Part',z=z.tolist(),k=p['color'][1:],m=p['mat'],t=0,r=0,sh=True,e=PERSON+'__'+p['id']),L)
+    if F.get('beast'):
+        B=F['beast']
+        for p,mid,z in pieces(B['name'],B['pose'],'z',['form-dying','wound-open','hurt-on','coat3','coat4','coat5'],20,B['glow']):
+            geo.append(p);L=np.eye(4);L[:3,3]=mid;add(dict(s='Part',z=z.tolist(),k=p['color'][1:],m=p['mat'],t=1-B['see'],r=0,sh=True,e=PERSON+'__'+p['id']),L)
+    json.dump(dict(name=PERSON,bones=[['Root',None,0,0,0]],height=5,pieces=[dict(bone='Root',shape='Block',**p) for p in geo]),open(f'build/geo/{PERSON}.json','w'))
     for l in F['lights']:l['p']=(root@np.array([*l['p'],1]))[:3].tolist();m['lights'].append(l)
     if F['dim']>0:
         for l in m['lights'][:len(json.loads(keep)['lights'])]:l['b']*=1-.35*F['dim']
@@ -42,9 +67,10 @@ for i in range(1,N+1):
     r=subprocess.run(['node','tools/render.mjs','map',MAP,'--light','game','--fov',f"{F['fov']:.2f}",'--size',f'{W}x{H}','--shot','d|%f,%f,%f|%f,%f,%f'%(*e,*t)],capture_output=True,text=True)
     im=cv2.imread(f'build/shots/{MAP}_d.jpg')
     if im is None:print(r.stdout[-300:],r.stderr[-300:]);break
-    d=F['dim'];g=im.astype(np.float32)/255;l=g.mean(2,keepdims=True);g=l+(g-l)*(1-.16*d);g=np.clip((g-.5)*(1+.22*d)+.5-.13*d,0,1)  # client/DayFilm's colour correction
+    im=fire(im,F,C)
+    d=F['dim'];g=im.astype(np.float32)/255;l=g.mean(2,keepdims=True);g=l+(g-l)*(1-.16*d);hot=np.clip(g-.72,0,1)*1.6;g=g+cv2.GaussianBlur(hot,(0,0),W/90)*.9+cv2.GaussianBlur(hot,(0,0),W/28)*.6;g=np.clip((g-.5)*(1+.22*d)+.5-.13*d,0,1)  # client/DayFilm's colour correction
     yy,xx=np.mgrid[-1:1:H*1j,-1:1:W*1j];g*=(1-.42*F['bars']*np.clip((xx**2*.55+yy**2*.6)-.25,0,1))[...,None];im=(g*255).astype(np.uint8)
     b=int(H*.105*F['bars']);im[:b]=0;im[H-b:]=0;ims.append(im);cv2.imwrite(f'{D}/f{i}.jpg',im,[1,92])
-open(f'build/maps/{MAP}.json','w').write(keep)
+os.remove(f'build/maps/{MAP}.json')
 while len(ims)%cols:ims.append(ims[-1]*0)
 cv2.imwrite(OUT,np.vstack([np.hstack(ims[i:i+cols]) for i in range(0,len(ims),cols)]),[1,87])

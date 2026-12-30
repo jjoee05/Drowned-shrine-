@@ -403,6 +403,50 @@ while S.now() < SECONDS and serious() < 12 do
 			print(`shot {name}: {d.phase} "{d.objective}" coins {d.coins} guide {d.guide}`)
 		end
 	end
+	if process.env.DAYBEAST and not SHOTS.beasts and S.now() > 60 then -- every creature that comes when a wand is tried, on bodies of nothing but bones (tools/beast_skel.py first). Owner: day
+		SHOTS.beasts = true
+		local I, V = env.Instance, env.Vector3
+		local people, RS_ = I.new("Folder"), sv.ReplicatedStorage
+		people.Name = "People"
+		function M.ScaleTo(m, k) for _, x in m:GetDescendants() do if x:IsA("Bone") then x.CFrame = env.CFrame.new(x.Position * k) end end end
+		local find = RS_.FindFirstChild
+		RS_.FindFirstChild = function(me, n, ...) return if n == "People" then people else find(me, n, ...) end
+		for _, n in { "phoenix", "unicorn", "serpent", "owl", "troll", "dragon", "dragon_pale", "dragon_tempest" } do
+			local sk = require("@lune/serde").decode("json", fs.readFile(`build/beast/{n}_skel.json`))
+			local m, base, bones = I.new("Model"), I.new("Part"), {}
+			m.Name, base.Name = n, "RootPart"
+			base.Parent = m
+			local function bone(k)
+				if bones[k] then return bones[k] end
+				local q, b = sk[k], I.new("Bone")
+				local up = if q[1] ~= "" then bone(q[1]) else base
+				local o = if q[1] ~= "" then sk[q[1]] else { "", 0, 0, 0 }
+				b.Name, b.Position = k, V.new(q[2] - o[2], q[3] - o[3], q[4] - o[4])
+				b.CFrame = env.CFrame.new(b.Position)
+				b.Parent = up
+				bones[k] = b
+				return b
+			end
+			for k in sk do bone(k) end
+			for _, k in { "coat1_Hair", "coat4_Hair", "form-reborn_quills_Feather", "form-dying_coat_Feather", "eyes_Eyes" } do local p = I.new("MeshPart") p.Name = k p.Parent = m end
+			m.Parent = people
+		end
+		local DW = W.require("src/client/DayWonder.luau")
+		for i, kind in { "phoenix", "unicorn", "serpent", "feather", "whisker", "cinder", "pale", "tempest" } do
+			DW.play({ n = 9000 + i, kind = kind, r = 6, look = 0.2, wind = 0.3, cf = env.CFrame.new(wsp.CurrentCamera.CFrame.Position + V.new(0, 0, -10)), color = "#ffaa44" })
+			local w, fired, most = DW.live(), false, 0
+			if not (w and w.beast) then table.insert(W.errors, "nobody came for " .. kind) continue end
+			for _ = 1, 100 do
+				W.step(0.1, 1 / 10)
+				for _, f in w.beast.fire do fired = fired or f.e.Enabled end
+				for _, f in w.beast.breath do fired = fired or f.e.Enabled end
+				most = math.max(most, w.beast.see)
+				if not DW.live() then break end
+			end
+			print(`  {kind}: {w.beast.rig.name} came, seen {most}, fire {fired}, gone {DW.live() == nil}`)
+			if most < 0.98 or DW.live() or w.beast.warned or (kind == "phoenix" or kind == "cinder") ~= fired then table.insert(W.errors, "the " .. w.beast.rig.name .. " for " .. kind .. " is not right") end
+		end
+	end
 	if VISIT then watch() end
 	W.step(0.25, 1 / 8)
 	if MONKEY and (turn % 4 == 0 or REAL and last == "Night") then monkey() end
