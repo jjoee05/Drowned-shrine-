@@ -4,9 +4,11 @@ F='src/shared/gen/Models.luau';new=open(F).read();old=subprocess.run(['git','sho
 def split(s):
     h,r=s.split('return {\n',1);return h,[p for p in re.split(r'(?m)^(?=\["[\w]+"\]=\{height)',r) if p]
 nm=lambda p:re.match(r'\["(\w+)"\]',p).group(1);cut=lambda x:re.sub(r'\n\}\n$','\n',x)
-h,N=split(new);_,O=split(old);o={nm(p):cut(p) for p in O};n=0;out=[]
+h,N=split(new);_,O=split(old);o={}
+for p in O: o.setdefault(nm(p),[]).append(cut(p)) # two files may both make a model of one name
+n=0;out=[]
 for p in N:
     k=nm(p)
-    if k not in o or k.startswith(('night_','land_area_')): n+=o.get(k)!=cut(p);out.append(cut(p))
-    else: out.append(o[k])
+    if k not in o or k.startswith(('night_','land_area_')): n+=(o.get(k) or [0])[0]!=cut(p);out.append(cut(p))
+    else: out.append(o[k].pop(0) if len(o[k])>1 else o[k][0])
 open(F,'w').write(h+'return {\n'+''.join(out)+'}\n');print(n,'models taken over')
