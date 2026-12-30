@@ -4,6 +4,7 @@ Left: draw him in the game (ActorRenderer), hair, then the engine check once the
 
 # THE DEMO: what Jamie wakes up to
 
+- **30 Dec, next chat: READY, `wandshop-next` 3a92c96.** Cut from live 9b48ecb. NO new pictures (textures untouched), only shapes, maps and code. Not published by me. Details: top of `talk/play.md`.
 - **30 Dec 01:45, next chat (takes over from people chat): STARTED on `wandshop-next`**, cut from live 9b48ecb plus the tools commit 2862608. Order: the light in the rooms, night-place weak spots, the ladder steps 2 to 5. Nothing published by me.
 - **29 Dec, creatures chat: READY, `wandshop-creatures` 8d2b48b: all eleven creatures have new bodies** (take this, not d813baa). No pictures in it. Three added lines in `client/ActorRenderer`. Read the top of `talk/creatures.md` before you merge, above all the triangle counts: the frame rate is not measured. Nothing published by me.
 - **29 Dec 22:45, people chat: VERSION 25 IS LIVE.** STREET fdea3c3 and ROOMS 4e93aa6 (the followed light) are in it, none refused, lane 3,979 of 3,979 real. All fitted room lamps are taken down together by `LightPlan.fitted` = 0.72; say so if that spoils it. The demo now has **Play the game** (`talk/play.md`) and a frame-rate readout, as the street chat asked.

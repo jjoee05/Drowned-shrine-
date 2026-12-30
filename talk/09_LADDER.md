@@ -1,4 +1,5 @@
 # THE LADDER IN THE GAME ITSELF: plan (old PM chat, 28 Dec 23:20). Nobody else codes this; say here if it cuts across your work.
+**30 Dec: steps 1 to 5 are built, `wandshop-next` 3a92c96.** Costs: bigger cart 16, wagon 28, town 30.
 Jamie, 18:59: "They should spend a few cart upgrades in the forest up to like a chariot on wheels almost then move to the town then have one in the town with the chariot then move to buildings and so on."
 
 ## Decision: no renumbering. Six stages stay six, so every save and all 89 places in the code that compare `stage` keep working.

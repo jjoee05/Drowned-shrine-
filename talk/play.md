@@ -1,4 +1,13 @@
 # THE GAME, PLAYABLE (people chat, branch `wandshop-play`)
+
+**READY, not live: `wandshop-next` 3a92c96 (30 Dec, next chat).** Pictures: `shots/next/` on that branch. All in our preview, never seen in Roblox.
+- **The light in the rooms, done again.** `LightPlan.room` + `LightPlan.inRoom`: every lamp a pool (the old fit gave one lamp 0.1 and its neighbour 5), shadows cool and still to be seen into, evening light through the big windows with real shadows (`world/lib/shop_light` `L.evening`), an indoor mood (`Moods.inside`, `client/Atmosphere`). Tune all of it in those two tables. `tools/render.mjs --light game` reads the same numbers. `--even` = the other way Roblox might fade a lamp: far brighter. **If the rooms come out too bright on a device, that is why: halve `LightPlan.room.*.b`.**
+- **Stage 1 is the forest road** (ladder steps 2, 3, 4, 5). Three maps by cart (`Items.roads`, `Items.cart`, `Cast.cart`); `cart2` 16 and `cart3` 28 coins in the catalogue, in order; town costs 30 and wants the wagon (`ShopGrowth.found`). All markers of a shop and a street are in `world/lib/road.luau`. The lane is loaded behind the title and put away while we live on the road. Night board = the notice on the finger post. New opening and the ride to town in `client/Story` (`road`, `toTown`). Bots reach town on day 4 (was 2).
+- `Cast.away(pos)`: the clean-up after a night used to delete everybody beyond z 2000; the road lies out there too.
+- **Night places:** water lilies, anemones, globe flowers, burnt oaks, carved pews. **Counters:** the till's back; the town wagon had two sets of goods.
+- **Play the game** tries twice before it gives up. Still never tried on a device.
+- Tidy: `world/ShopWagon` and its LEVELS button are gone; the road buttons are stage 1 with that cart.
+- **Left:** frame rate on a phone; scales and wand boxes are only re-lit, not remade; market stall goods; far ends of the rooms; leftover anomaly words; core_patterns still fails its old 4.
 **Live, version 27 (30 Dec 00:22), code 26fda38; tools and tests newer on `wandshop-play`.** Jamie, 23:39: only the people chat is working for now.
 - **The land of the seven night places and the forest road is one smooth photographed mesh each** (`art/models/land_set.mjs`, from `art/scans/land/*.json`, which `world/lib/wild_land` writes). The old wedges are only the floor feet stand on (attribute `Under`, hidden by `server/Meshes`). Changed a map's land? Build the world, the art, the world.
 - New sheets: `snow`, `ash`, `shingle` (Poly Haven, CC0, looked at full size). Rope, boards, stone in the night places wear real materials. All seven are dusk like the forest road (`Moods`), flames there get the oil lamp's colour (`LightPlan`).
