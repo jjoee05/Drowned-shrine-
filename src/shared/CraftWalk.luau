@@ -218,7 +218,8 @@ local function arm(self, hand, x, eyeAt, side) -- hand = its frame (wrist); the 
 end
 local function elbowOf(eyeAt, side, p) local body = V3(eyeAt.X + side.X, eyeAt.Y + side.Y, eyeAt.Z + side.Z) return body + (p - body) * V3(0.42, 0.3, 0.3) end
 local RS_, LS_ = V3(2.5, -3.1, 0.3), V3(2.4, -3.1, 0.2)
-W.util = { settle = settle, thumbOn = thumbOn, mix = mix, elbowOf = elbowOf, PINCH = PINCH, FLIP = FLIP, OPEN = OPEN, EASY = EASY, blend = blend, smooth = smooth, bump = bump, RS = RS_, LS = LS_ } -- for Shared/CraftPlay, where the player moves the hand
+local KF = CFrame.fromMatrix(V3(0, 0, -0.02), V3(0, 0, -1), V3(1, 0, 0), V3(0, -1, 0)) * CF(0.86, 0, 0)
+W.util = { KF = KF, settle = settle, thumbOn = thumbOn, mix = mix, elbowOf = elbowOf, PINCH = PINCH, FLIP = FLIP, OPEN = OPEN, EASY = EASY, blend = blend, smooth = smooth, bump = bump, RS = RS_, LS = LS_ } -- for Shared/CraftPlay, where the player moves the hand
 local function off(x, z) return frame(V3(x + 2.5, -0.5, z or 3.4), V3(-0.5, 0.2, -0.85), V3(0, 1, 0)) end
 
 function W:knifeAt(wand, z, lift, tilt) -- the knife's frame with its edge on the wood at z; lift = off the wood

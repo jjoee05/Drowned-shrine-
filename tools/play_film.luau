@@ -17,7 +17,7 @@ local w = Walk.new(m.Origin, m.WandRest, 4)
 local function flat(c) local t = { c:GetComponents() } for i, v in t do t[i] = math.round(v * 1e4) / 1e4 end return t end
 local function hand(h) if not h then return nil end local p = {} for k, c in h.pose do p[k] = flat(c) end return { wrist = flat(h.wrist), pose = p } end
 local COL = { feather = "#c8a06a", whisker = "#b8c48a", unicorn = "#dfe8ff", serpent = "#4fd6b0", phoenix = "#ff8a3c", dragon = "#ff5a2a", none = "#ffc27a" }
-local STEP = { catch = "core", cord = "bind", brand = "bind", collar = "bind", silver = "bind", candles = "flick", birds = "flick", surge = "flick" }
+local STEP = { catch = "core", tug = "core", weave = "core", charm = "core", rebirth = "core", heart = "core", amber = "bind", spiral = "bind", mend = "flick", stitch = "flick", grow = "flick", cups = "flick", stars = "flick", cord = "bind", brand = "bind", collar = "bind", silver = "bind", candles = "flick", birds = "flick", surge = "flick" }
 local frames = {}
 for n, spec in process.args do
 	local head, when = string.match(spec, "^(.-)@(.+)$")
@@ -38,9 +38,9 @@ for n, spec in process.args do
 		local o = Play.show(w, w:at(hold), g:picture())
 		local props, extra = {}, {}
 		for k, p in o.props do props[k] = { flat(p.cf), p.scale and { p.scale.X, p.scale.Y, p.scale.Z } or 1, p.show or 1, p.model } end
-		for _, e in o.extra do table.insert(extra, { e.k, flat(e.cf), e.size and { e.size.X, e.size.Y, e.size.Z } or 0, e.color, e.neon and 1 or 0, e.tr or 0, e.model or 0, e.metal and "metal" or e.skin or 0 }) end
+		for _, e in o.extra do table.insert(extra, { e.k, flat(e.cf), e.size and { e.size.X, e.size.Y, e.size.Z } or 0, e.color, e.neon and 1 or 0, e.tr or 0, e.model or 0, e.metal and "metal" or e.glass and "glass" or e.skin or 0 }) end
 		local lamp = o.lamp and { { o.lamp.p.X, o.lamp.p.Y, o.lamp.p.Z }, o.lamp.color, o.lamp.b } or nil
-		table.insert(frames, { t = hold, cam = flat(o.cam), fov = o.fov, st = o.station, r = hand(o.right), l = hand(o.left), props = props, bark = o.bark, pale = o.pale, paleK = o.paleK, oil = o.oil, core = o.core, sealed = o.sealed, rune = o.rune, hot = o.runeHot, heat = o.heat, blow = o.blow, flames = o.flames, clock = g.t, extra = extra, lamp = lamp, cm = Play.coreModel(core) })
+		table.insert(frames, { t = hold, cam = flat(o.cam), fov = o.fov, st = o.station, r = hand(o.right), l = hand(o.left), props = props, bark = o.bark, pale = o.pale, paleK = o.paleK, oil = o.oil, core = o.core, sealed = o.sealed, rune = o.rune, hot = o.runeHot, heat = o.heat, blow = o.blow, flames = table.clone(o.flames), clock = g.t, extra = extra, lamp = lamp, cm = Play.coreModel(core) })
 		print(#frames - 1, kind, string.format("%.2f", g.t), g.phase or "", #o.extra, g.prompt)
 	end
 end

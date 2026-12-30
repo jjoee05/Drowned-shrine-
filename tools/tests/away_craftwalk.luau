@@ -9,7 +9,7 @@ local function check(ok, msg) if not ok then fails += 1 print("FAIL " .. msg) en
 local map = require("../../world/Workroom")(require("../../world/lib/Kit"))
 local bin = R.Instance.new("Folder")
 local text = {} -- read before anything runs: reading a file lets go of the thread, and the panel must open in one breath
-for _, n in { "Rig", "gen/Models", "PeopleRigs", "CraftWalk", "CraftPlay", "HandPose", "WandHandling", "Items", "ForgeMark", "ForgeShow", "ForgeGrip", "ForgeHeat" } do text[n] = fs.readFile("src/shared/" .. n .. ".luau") end
+for _, n in { "Rig", "gen/Models", "PeopleRigs", "CraftWalk", "CraftPlay", "CraftTasks", "HandPose", "WandHandling", "Items", "ForgeMark", "ForgeShow", "ForgeGrip", "ForgeHeat" } do text[n] = fs.readFile("src/shared/" .. n .. ".luau") end
 local function run(o)
 	local W = Stub.new({ w = o.w or 1920, h = o.h or 1080, device = o.device or "gamepad" })
 	local moved, step, soft, cam, locked = 0, nil, {}, nil, 0
@@ -74,7 +74,7 @@ local function run(o)
 	W.env.workspace.CurrentCamera = W.env.workspace.CurrentCamera or nil
 	W.spawn(function()
 		W.UI = scenes.boot(W, { phase = "Dawn", players = { ["1"] = { name = "Jo", coat = 1, ready = false, hp = 100, maxHp = 100, where = "Shop" } }, upgrades = o.upgrades or {}, stage = o.stage or 1 })
-		W.fire("CraftBegin", { jobId = "j1", wood = o.wood or "oak", core = o.core or "phoenix_given", design = { pattern = o.pattern, rune = o.rune or "leaf", handle = "cord", length = 11 }, steps = o.steps or { "carve", "core", "bind", "flick" } })
+		W.fire("CraftBegin", { jobId = "j1", wood = o.wood or "oak", core = o.core or "phoenix_given", design = { pattern = o.pattern, rune = o.rune or "leaf", handle = o.handle or "cord", length = 11 }, steps = o.steps or { "carve", "core", "bind", "flick" } })
 	end)
 	local t, before, eye, far, opened, seenSteps, windT, aim, forI = 0, 0, nil, 0, false, {}, 0, 0, 0
 	local spent = 0
@@ -144,15 +144,16 @@ local function run(o)
 	check(locked == 0 or not opened, tag .. ": the camera was not given back")
 	return { scores = scores, t = t, opened = opened, moved = moved, far = far, last = before, seen = seenSteps, kinds = kinds, spent = spent, bent = W.bent or 0, heard = W.heard or {} }
 end
-for _, q in { { "oak", "phoenix_given", "leaf", { cart2 = true }, 1, "brand", "candles" }, { "twig", "none", "none", {}, 1, "cord", "candles" }, { "yew", "feather", "moon", { cart2 = true, cart3 = true }, 1, "brand", "birds" }, { "oak", "serpent", "clover", {}, 2, "collar", "birds" }, { "yew", "unicorn_given", "crown", {}, 3, "collar", "surge" }, { "oak", "dragon_cinder", "spark", {}, 6, "silver", "surge" } } do
-	local r = run({ wood = q[1], core = q[2], rune = q[3], upgrades = q[4], stage = q[5] })
-	check(r.kinds.catch and r.kinds[q[6]] and r.kinds[q[7]], `{q[1]} stage {q[5]}: the new games did not come`)
+for _, q in { { "twig", "none", "none", "bare", {}, 1, { "catch", "cord", "candles" } }, { "oak", "feather", "leaf", "bare", { cart2 = true }, 1, { "catch", "brand", "grow" } }, { "yew", "whisker", "mending", "resin", { cart2 = true, cart3 = true }, 1, { "tug", "amber", "mend" } },
+	{ "oak", "unicorn_given", "clover", "brass", {}, 2, { "weave", "collar", "cups" } }, { "yew", "serpent", "moon", "bare", {}, 3, { "charm", "brand", "stars" } }, { "oak", "phoenix", "grin", "carved", {}, 4, { "rebirth", "spiral", nil } }, { "yew", "dragon_tempest", "crown", "bare", {}, 5, { "heart", "silver", "surge" } }, { "oak", "whisker", "needle", "carved", {}, 5, { "tug", "spiral", "stitch" } } } do
+	local r = run({ wood = q[1], core = q[2], rune = q[3], handle = q[4], upgrades = q[5], stage = q[6] })
+	for _, k in q[7] do check(r.kinds[k], `{q[2]} {q[3]} {q[4]}: {k} did not come`) end
 	check(r.opened and r.moved > 100000, q[1] .. ": the hands never moved")
 	for _, id in { "carve", "core", "bind", "flick" } do check((r.scores[id] or 0) > 0.55, `{q[1]} {id}: a good bot scores {r.scores[id]}`) end
 	check(r.last > 70, q[1] .. ": the last station never finished, T = " .. r.last)
 	check(r.far < 2.4, q[1] .. ": the eye jumped " .. r.far .. " studs in one frame")
 	check(r.bent > 100, q[1] .. ": the real hands were not used")
-	check(r.heard.whoosh_1 and r.heard.bench_thump, q[1] .. ": the forge was silent")
+	check(r.heard.sparkle, q[1] .. ": the forge was silent")
 	print(string.format("%-6s %-14s %-5s %.0f s in all, scores %.2f %.2f %.2f %.2f, eye %.2f studs a frame at most, slowest frame %.0f ms", q[1], q[2], q[3], r.t, r.scores.carve or -1, r.scores.core or -1, r.scores.bind or -1, r.scores.flick or -1, r.far, r.spent * 1000))
 end
 do

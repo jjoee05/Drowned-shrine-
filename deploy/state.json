@@ -278,8 +278,8 @@
    "id": 125935381379926
   },
   "craftroom_1": {
-   "hash": "52be48163baf4369cc43d841ad8f7f0ada3e6892",
-   "id": 85022844580801
+   "hash": "6a32a7b722580a5708dd1bf95d14d3b4a10e43c3",
+   "id": 77587775478845
   },
   "creatures_0": {
    "hash": "fb8e264e68797b38af3d3d18cba7cc6fbf919656",
@@ -1929,5 +1929,5 @@
  },
  "universeId": 10796218585,
  "userId": "3670662176",
- "version": 30
+ "version": 31
 }

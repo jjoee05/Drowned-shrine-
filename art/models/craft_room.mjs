@@ -34,4 +34,24 @@ export default k=>{const{T,V,put,merge,shade,surf,limb,cyl,rbox,lerp,ss,sin,cos,
   const b=start('craft_bird',.3),n=[0,.15,-.5],be=[0,.08,-.62],c=[0,.06,-.02],l=[-.075,.02,0],r=[.075,.02,0],bot=[0,-.1,.02],t1=[-.03,.17,.52],t2=[.03,.17,.52],nk=[0,.03,-.2];
   b.piece('paper','Root',tri([l,nk,c],[c,nk,r],[l,bot,nk],[bot,r,nk],[l,c,t1],[c,r,t2],[bot,l,t1],[r,bot,t2],[nk,n,[-.03,.02,-.24]],[nk,n,[.03,.02,-.24]],[n,be,[0,.09,-.47]]),{color:'#ffffff',mat:'SmoothPlastic',slot:'paper',ao:false});
   const w=start('craft_wing',.1);w.piece('paper','Root',tri([[0,0,-.2],[.56,.03,-.06],[0,0,.2]],[[.12,0,.15],[.56,.03,-.06],[.3,.0,.2]]),{color:'#ffffff',mat:'SmoothPlastic',slot:'paper',ao:false})}
+  // for the tasks that belong to a rune (Shared/CraftTasks): a cup in six pieces with gold along every break, a leaf, a bud, a flower, a brass thimble
+ {const prof=[[.27,0],[.33,.07],[.385,.22],[.405,.4],[.41,.6],[.43,.8]],rAt=v=>{const y=v*.8;for(let i=1;i<prof.length;i++)if(y<=prof[i][1]+1e-6){const a=prof[i-1],b=prof[i],q=(y-a[1])/(b[1]-a[1]);return a[0]+(b[0]-a[0])*q}return .43};
+  // where the breaks run: three down the side, one round it, none of them straight
+  const cut=(s,v)=>s*2*PI/3+.32*sin(v*7+s%3*2)+.14*sin(v*17+s%3),waist=q=>.5+.1*sin(q*3+.6)+.05*sin(q*8);
+  const P=(q,v,o)=>{const r=rAt(v)+o;return[cos(q)*r,v*.8,sin(q)*r]};
+  for(let i=0;i<6;i++){const s=i%3,up=i>2,m=start('craft_shard_'+(i+1),.8),v0=(q)=>up?waist(q):0,v1=q=>up?1:waist(q);
+   const at=(u,v,o)=>{let q=0,y=v;for(let k=0;k<3;k++){q=lerp(cut(s,y),cut(s+1,y)+(s==2?0:0),u);y=lerp(v0(q),v1(q),v)}return P(q,y,o)};
+   const g=[surf((u,v)=>at(1-u,v,0),14,12),surf((u,v)=>at(u,v,-.035),14,12)];
+   if(!up)g.push(surf((u,v)=>{const p=at(u,0,0);return[p[0]*v,.012,p[2]*v]},14,3),surf((u,v)=>{const p=at(1-u,0,0);return[p[0]*v,0,p[2]*v]},14,3));
+   if(i==3)g.push(limb([[.42,.66,0],[.56,.68,0],[.64,.55,0],[.6,.38,0],[.44,.27,0]].map(p=>{const a=1.2;return[p[0]*cos(a),p[1],p[0]*sin(a)]}),()=>.036,18,8));
+   m.piece('glaze','Root',shade(merge(g),(x,y,z)=>.86+.14*sin(y*9+x*3)),{color:'#ffffff',mat:'SmoothPlastic',slot:'glaze',ao:false});
+   const m2=start('craft_seam_'+(i+1),.8),L=[];const side=u=>Array.from({length:10},(_,k)=>at(u,k/9,-.006)),row=v=>Array.from({length:12},(_,k)=>at(k/11,v,-.006));
+   L.push(limb(side(0),()=>.012,18,6),limb(side(1),()=>.012,18,6),limb(row(up?0:1),()=>.012,22,6));m2.piece('gold','Root',merge(L),{color:'#ffc25a',mat:'Neon',shadow:false,ao:false})}}
+ {const leaf=(L,w)=>merge(surf((u,v)=>{const q=(u-.5)*2,b=sin(v*PI)**.8*(1-.25*v)*w;return[q*b,.05*Math.abs(q)*b/w*.6+.05*sin(v*3)-.04*v,-v*L]},4,12),surf((u,v)=>{const q=(.5-u)*2,b=sin(v*PI)**.8*(1-.25*v)*w;return[q*b,.05*Math.abs(q)*b/w*.6+.05*sin(v*3)-.04*v-.004,-v*L]},4,12));
+  const a=start('craft_leaf',.2);a.piece('leaf','Root',shade(leaf(.36,.1),(x,y,z)=>.72+.28*Math.min(1,Math.abs(x)*30)),{color:'#ffffff',mat:'SmoothPlastic',slot:'leaf',ao:false});
+  const b=start('craft_bud',.1);b.piece('leaf','Root',shade(leaf(.17,.045),()=>.95),{color:'#ffffff',mat:'SmoothPlastic',slot:'leaf',ao:false});
+  const f=start('craft_flower',.4),ps=[];for(let r=0;r<2;r++)for(let i=0;i<6;i++){const g=leaf(r?.16:.25,r?.06:.085);g.applyMatrix4(new T.Matrix4().makeRotationX(r?.75:.35));g.applyMatrix4(new T.Matrix4().makeRotationY(i*PI/3+r*PI/6));g.applyMatrix4(new T.Matrix4().makeRotationX(-PI/2));ps.push(g)}f.piece('petals','Root',shade(merge(ps),(x,y,z)=>.7+.3*Math.min(1,Math.hypot(x,y)*7)),{color:'#ffffff',mat:'SmoothPlastic',slot:'petal',ao:false})}
+ {const m=start('craft_thimble',.6),g=[k.lathe([[.3,0],[.315,.02],[.315,.06],[.292,.085],[.27,.3],[.245,.45],[.2,.53],[.1,.565],[0,.57]],30),k.lathe([[0,.54],[.09,.535],[.185,.5],[.225,.43],[.25,.3],[.275,.08],[.3,0]],30)];
+  const d=[];for(let r=0;r<5;r++)for(let i=0;i<16;i++){const a=(i+r%2*.5)/16*2*PI,y=.16+r*.065,R=.288-.055*((y-.085)/.4);d.push(put(k.cyl(.012,.014,.02,5),cos(a)*R,y,sin(a)*R))}
+  m.piece('brass','Root',shade(merge(...g,...d),(x,y,z)=>.84+.16*sin(y*40)**2),{color:'#d9a648',mat:'Metal',slot:'brass',ao:false})}
  return out}

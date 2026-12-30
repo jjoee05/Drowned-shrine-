@@ -1,6 +1,6 @@
 --!nonstrict
 -- The hand games of the bench on the screen (Shared/CraftPlay has the rules and the picture, client/CraftStage shows them in the workroom). Owner: people chat.
--- Nothing is drawn over the room but one line that says what to do now. The game that comes depends on the bench: every cart and every shop brings a new one (Play.UNLOCK).
+-- Nothing is drawn over the room but one line that says what to do now. The game that comes depends on the bench: what goes into the wand decides it, so whatever the shop unlocks is something new to do (Play.pick, Shared/CraftTasks).
 --   PlayView.make(id, stage, data) → function(area, p, kit) → the view UI/Bench wants, or nil when there is no such game
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Play = require(Shared.CraftPlay)
@@ -9,6 +9,18 @@ local C, F, box, text = Theme.C, Theme.F, Theme.box, Theme.text
 local View = {}
 local played = {} -- in this visit
 local TEACH = {
+	tug = { title = "Pull the whisker", icon = "updown", text = "It has taken root. Push the stick up and away to pull. When it goes red, ease off.", touch = "It has taken root. Hold and drag up and away to pull. When it goes red, ease off.", say = "It shivers before it heaves back." },
+	weave = { title = "Weave the hair", icon = "updown", text = "Three strands. Flick the stick towards the one that shines, just as the ring closes on it.", touch = "Three strands. Tap the side that shines, just as the ring closes on it.", say = "Left over, right over. Mostly." },
+	charm = { title = "Charm the serpent", icon = "circle", text = "The water remembers its owner. Keep your hand by its head and it will wind itself in.", touch = "The water remembers its owner. Keep your finger by its head and it will wind itself in.", say = "It goes pale just before it turns." },
+	rebirth = { title = "Out of the ashes", icon = "updown", text = "The plume burns and scatters. Catch the bright embers in your hand. Leave the ash.", touch = "The plume burns and scatters. Drag your hand to catch the bright embers. Leave the ash.", say = "Every ember you catch goes back into it." },
+	heart = { title = "The heartbeat", icon = "press", text = "It is still beating. Press with every beat as the ring closes, and it will calm.", touch = "It is still beating. Tap with every beat as the ring closes, and it will calm.", say = "Two and a rest. Two and a rest." },
+	amber = { title = "The resin grip", icon = "updown", text = "It is still soft and it runs. Push up and down to roll the wand and keep the thick of it on top.", touch = "It is still soft and it runs. Drag up and down to roll the wand and keep the thick of it on top.", say = "Slowly. It is honey, not water." },
+	spiral = { title = "The carved spiral", icon = "updown", text = "The wood turns by itself. Move the knife left and right to stay on the chalk line.", touch = "The wood turns by itself. Drag the knife left and right to stay on the chalk line.", say = "Look at the chalk that is coming, not at the blade." },
+	mend = { title = "Mending: a broken cup", icon = "press", text = "Point at a piece and press to take hold. Bring it gently to the cup.", touch = "Tap a piece to take hold, then drag it gently to the cup.", say = "Rush it and it slips." },
+	stitch = { title = "Needle: a torn page", icon = "trace", text = "Sew the page together. Press on each shining hole, from the bottom up.", touch = "Sew the page together. Tap each shining hole, from the bottom up.", say = "Side to side, all the way up." },
+	grow = { title = "Leaf: something grows", icon = "circle", text = "The vine follows your wand. Lead it from light to light.", touch = "The vine follows your finger. Lead it from light to light.", say = "It will not turn sharply. Neither would you, if you were a plant." },
+	cups = { title = "Clover: find the penny", icon = "press", text = "Watch which thimble hides the penny. Then point at it and press.", touch = "Watch which thimble hides the penny. Then tap it.", say = "A lucky wand still needs somebody to look." },
+	stars = { title = "Quiet moon: the stars", icon = "press", text = "It lights a few stars, one after another. Press on them in the same order.", touch = "It lights a few stars, one after another. Tap them in the same order.", say = "Say it under your breath." },
 	catch = { title = "Catch the core", icon = "press", text = "It's alive. Move your hand to it and snatch it, then pull it down into the wand.", touch = "It's alive. Tap it to snatch it, then drag down to pull it into the wand.", say = "Pull while it is calm. Stop when it flares, or it kicks." },
 	cord = { title = "Wind the grip", icon = "circle", text = "Roll the stick round and round, steadily. Press when a knot reaches the wood.", touch = "Go round and round with your finger, steadily. Tap the button when a knot reaches the wood.", say = "Too slow and it hangs loose. Too fast and it slips." },
 	brand = { title = "Burn the rune", icon = "press", text = "Pump the bellows until the iron is golden. Line it up, press it down, and lift it in time.", touch = "Tap to pump the bellows. Drag the iron over the ring, tap to press it down, tap to lift.", say = "Pale if you lift too soon. Black if you are late." },
@@ -21,6 +33,8 @@ local TEACH = {
 View.TEACH = TEACH
 -- what each thing sounds like: { sound, how many of them, loudness, pitch }
 local SAY = {
+	pop = { "wand_pop", 0, 1 }, note = { "bell_silver", 0, 0.5 }, tangle = { "rope", 0, 0.7, 0.8 }, lost = { "wisp", 0, 0.4, 0.8 }, ashes = { "forge_cough", 0, 0.5 }, ember = { "sparkle", 0, 0.5 }, kindle = { "candle", 0, 0.5, 1.2 }, reborn = { "phoenix_rebirth", 0, 0.9 }, beat = { "slam", 0, 0.25, 0.6 }, match = { "ward_hit", 0, 0.35 },
+	drip = { "drip_1", 0, 0.9 }, set = { "forge_clink", 0, 0.7 }, shave = { "carve_1", 0, 0.45 }, curl = { "carve_3", 0, 0.6 }, hook = { "charge", 0, 0.4, 1.3 }, join = { "teacup", 0, 0.8 }, stitch = { "quill_1", 0, 0.8 }, prick = { "ui_error", 0, 0.25 }, leaf = { "paper_2", 0, 0.12, 1.5 }, bloom = { "bell_silver", 0, 0.55 }, slide = { "knock_wood_1", 0, 0.35, 1.3 }, win = { "coins_1", 0, 0.9 }, empty = { "wand_fizzle", 0, 0.5 }, star = { "bell_silver", 0, 0.5 },
 	caught = { "whoosh_1", 0, 0.7, 1.3 }, missed = { "whoosh_2", 0, 0.5, 1.1 }, bolt = { "wisp", 0, 0.5, 1.4 }, dash = { "wisp", 0, 0.35, 1.7 }, feed = { "bench_creak", 0, 0.4 }, warn = { "ui_ready", 0, 0.45, 0.8 }, flare = { "ward_hit", 0, 0.45, 0.8 }, kick = { "hit_magic", 0, 0.8, 0.8 }, ["in"] = { "forge_gulp", 0, 0.8 }, cap = { "bench_thump", 0, 1 }, escape = { "forge_bloom", 0, 0.6, 1.2 },
 	coil = { "rope", 0, 0.5 }, knot = { "ui_ready", 0, 0.4 }, smooth = { "forge_clink", 0, 0.5, 1.2 }, lump = { "knock_wood_1", 0, 0.6 }, slip = { "rope_snap", 0, 0.7 }, tied = { "rope_heave", 0, 0.8 },
 	puff = { "forge_bellows", 0, 0.8 }, spit = { "forge_tick", 0, 0.7 }, golden = { "forge_bloom", 0, 0.5 }, drawn = { "forge_iron_ring", 0, 0.7 }, down = { "forge_brand", 0, 1 }, up = { "forge_brand_off", 0, 0.8 },
@@ -30,23 +44,26 @@ local SAY = {
 	buck = { "whoosh_3", 0, 0.6 }, hold = { "charge", 0, 0.4 }, full = { "charge_full", 0, 0.9 }, release = { "cast_big", 0, 1 }, all = { "sparkle", 0, 0.9 },
 }
 -- sparks: { how many, colour ("core" = the colour of the wand's heart), smoke? }
-local SPARK = { caught = { 16, "core" }, missed = { 4, "core" }, kick = { 26, "core" }, cap = { 30, "core" }, escape = { 26, "core" }, down = { 24, "#ffa24a" }, up = { 10, "#ffa24a" }, spit = { 6, "#ffd27a" }, strike = { 12, "#ffd27a" }, dent = { 3, "#c9ced6" }, cast = { 10, "core" }, fizzle = { 6, "#c8c4c0", true }, puff_out = { 5, "#c8c4c0", true }, lit = { 14, "#ffc46a" }, wide = { 9, "core" }, burst = { 22, "#f3e8cf" }, snuffed = { 6, "#c8c4c0", true }, release = { 90, "core" }, buck = { 8, "core" } }
-local SHAKE = { kick = 0.22, cap = 0.12, down = 0.1, strike = 0.06, slip = 0.12, release = 0.5, buck = 0.1, spill = 0.08, escape = 0.12 }
+-- a scale of their own: these ring one higher each time
+local SCALE = { 0.75, 0.84, 0.94, 1.0, 1.12, 1.26, 1.41, 1.5 }
+local TUNE = { note = { 1.0, 1.26, 1.5, 1.26, 1.68, 1.5, 1.26, 2.0 }, bloom = SCALE, star = SCALE, join = { 0.9, 1.0, 1.1, 1.2, 1.32, 1.5, 1.6, 1.7 }, ember = SCALE, stitch = SCALE }
+local SPARK = { pop = { 24, "#86a24e" }, note = { 9, "#e8f0ff" }, tangle = { 3, "#8f9ac0" }, ashes = { 8, "#8a8480", true }, ember = { 12, "#ffb43c" }, kindle = { 12, "#ff8a2a" }, reborn = { 90, "#ffb43c" }, match = { 14, "core" }, drip = { 6, "#ffb940" }, set = { 16, "#ffd27a" }, curl = { 10, "#f0c78e" }, shave = { 3, "#f0c78e" }, hook = { 6, "core" }, join = { 20, "#ffc25a" }, stitch = { 8, "core" }, bloom = { 22, "#ffe9b0" }, win = { 40, "#ffc25a" }, empty = { 6, "#c8c4c0", true }, star = { 10, "#cfe0ff" }, dash = { 6, "core" }, caught = { 16, "core" }, missed = { 4, "core" }, kick = { 26, "core" }, cap = { 30, "core" }, escape = { 26, "core" }, down = { 24, "#ffa24a" }, up = { 10, "#ffa24a" }, spit = { 6, "#ffd27a" }, strike = { 12, "#ffd27a" }, dent = { 3, "#c9ced6" }, cast = { 10, "core" }, fizzle = { 6, "#c8c4c0", true }, puff_out = { 5, "#c8c4c0", true }, lit = { 14, "#ffc46a" }, wide = { 9, "core" }, burst = { 22, "#f3e8cf" }, snuffed = { 6, "#c8c4c0", true }, release = { 90, "core" }, buck = { 8, "core" } }
+local SHAKE = { pop = 0.16, reborn = 0.3, join = 0.05, match = 0.05, kick = 0.22, cap = 0.12, down = 0.1, strike = 0.06, slip = 0.12, release = 0.5, buck = 0.1, spill = 0.08, escape = 0.12 }
 
 function View.make(id, stage, data, coreColor)
 	return function(area, p, kit)
 		local walk = stage.walker()
 		if not walk then return nil end
 		local level = Play.level(data)
-		local kind = Play.pick(id, level, { jobId = p.id, handle = p.handle }, played)
+		local kind = Play.pick(id, level, { jobId = p.id, core = p.core, handle = p.handle, rune = p.rune }, played)
 		if not kind then return nil end
-		local fresh = Play.UNLOCK[level].kind == kind and level > 1 and not played[kind]
+		local fresh = not played[kind] and next(played) ~= nil -- the first few are all new: nothing to shout about
 		local okG, glyph = pcall(function() return require("./Draw").runeGlyph(if p.rune and p.rune ~= "none" then p.rune else "leaf") end)
 		local g = Play.new(kind, { walk = walk, level = level, core = p.core, rune = p.rune, handle = p.handle, assist = p.assist, skill = p.skill, seed = p.seed or 1, color = coreColor, glyph = okG and glyph or nil })
 		if not stage.play(id, kind, g) then return nil end
-		played[kind] = true
+		played[kind] = (played[kind] or 0) + 1
 		local T = TEACH[kind]
-		local V = { key = kind, title = T.title, say = T.say, teach = { icon = T.icon, text = T.text, touch = T.touch, title = if fresh then "New: " .. string.lower(T.title) else T.title }, noTouchPress = true, game = g, brief = 7 }
+		local V = { key = kind, title = T.title, say = T.say, teach = { icon = T.icon, text = T.text, touch = T.touch, title = T.title }, noTouchPress = true, game = g, brief = 7 }
 		-- one line under the hands: what to do now
 		local touch = Theme.device() == "touch"
 		local line = box(area, p.w / 2, p.h - 38, 1200, 76, { anchor = { 0.5, 0.5 }, z = 20, name = "Prompt" })
@@ -80,7 +97,7 @@ function View.make(id, stage, data, coreColor)
 			if kind == "silver" then u, v = (x - p.w / 2) / 330, (p.h / 2 - y) / 260 elseif kind == "cord" then u, v = (x - p.w / 2) / 300, (p.h / 2 - y) / 300 end
 			local tap = down and not was
 			was = down
-			return { u = u, v = v, down = down or (mouse and (kind == "silver" or kind == "cord")) or false, tap = tap, mouse = mouse }
+			return { u = u, v = v, down = down or (mouse and (kind == "silver" or kind == "cord" or kind == "amber")) or false, tap = tap, mouse = mouse }
 		end
 		function V.axis(x, y)
 			was = false
@@ -101,7 +118,8 @@ function View.make(id, stage, data, coreColor)
 		function V.progress() return math.clamp(g:progress(), 0, 1) end
 		function V.event(e)
 			local s = SAY[e.kind]
-			if s and s[2] == 0 then stage.say(s[1], s[3], (s[4] or 1) * (if e.kind == "strike" then 0.8 + 0.05 * math.min(e.run or 0, 12) elseif e.kind == "coil" then 0.9 + 0.03 * (e.n or 0) else 1)) end
+			if s and s[2] == 0 then stage.say(s[1], s[3], (s[4] or 1) * (if e.kind == "strike" then 0.8 + 0.05 * math.min(e.run or 0, 12) elseif e.kind == "coil" then 0.9 + 0.03 * (e.n or 0) elseif TUNE[e.kind] then TUNE[e.kind][(((e.n or 1) - 1) % 8) + 1] else 1)) end
+			if e.kind == "beat" then stage.say("bench_thump", 0.55, 0.55) end
 			local q = SPARK[e.kind]
 			if q then stage.burst(e.p or g.plane.o, q[1], if q[2] == "core" then coreColor else q[2], q[3]) end
 			if e.kind == "burst" then stage.burst(e.p, 10, "#ffb45a") end
@@ -134,9 +152,8 @@ function View.make(id, stage, data, coreColor)
 				stage.over()
 			end
 		end
-		if fresh then task.delay(0.1, function() if line.Parent then kit.shout(Play.UNLOCK[level].title) end end) end
+		if fresh then task.delay(0.1, function() if line.Parent then kit.shout("Something new") end end) end
 		return V
 	end
 end
-function View.known(data) return Play.UNLOCK[Play.level(data)] end
 return View
