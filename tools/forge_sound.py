@@ -88,7 +88,7 @@ for t0,a in F.get('acts',[]): # the finished wand: the game's own fanfare, out o
         for n,o,g in(('paper_1',0,.8),('reveal_good',.15,1.5),('wax_seal',.7,.9)):
             m=re.search(r'\t'+n+r' = \{ file = "(\w+)", start = ([\d.]+), len = ([\d.]+)',S);y=np.frombuffer(subprocess.run(['ffmpeg','-v','error','-ss',m[2],'-t',m[3],'-i',f'{root}/../../assets/audio/{m[1]}.ogg','-f','f32le','-ac','1','-ar',str(SR),'-'],stdout=subprocess.PIPE).stdout,np.float32).astype(float);lay(y,t0+o,g)
 # the fire itself follows the coals; a room of low air under everything
-c=np.interp(np.arange(N)/SR,np.arange(len(F['frames']))/fps,[f.get('coal',.4) for f in F['frames']]);d=N/SR
+c=np.interp(np.arange(N)/SR,np.arange(len(F['frames']))/fps,[f.get('coal',.4) for f in F['frames']]);d=(N+4)/SR
 fire=lp(nz(d),260)[:N]*.5*c**1.6+bp(nz(d),300,1100)[:N]*.10*c**2+crackle(d,16)[:N]*.5*np.clip(c,.3,1.2)
 hum=sum(np.sin(2*np.pi*f*np.arange(N)/SR+p) for f,p in((55,0),(82.4,1),(110,2)))*.018*np.clip(c-.3,0,1.2)
 mute=np.interp(np.arange(N)/SR,np.arange(len(F['frames']))/fps,[.12 if f.get('act')=='hush' else 1 for f in F['frames']])
