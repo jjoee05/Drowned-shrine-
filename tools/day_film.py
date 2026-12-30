@@ -44,7 +44,7 @@ for i in range(1,N+1):
     if im is None:print(r.stdout[-300:],r.stderr[-300:]);break
     d=F['dim'];g=im.astype(np.float32)/255;l=g.mean(2,keepdims=True);g=l+(g-l)*(1-.16*d);g=np.clip((g-.5)*(1+.22*d)+.5-.13*d,0,1)  # client/DayFilm's colour correction
     yy,xx=np.mgrid[-1:1:H*1j,-1:1:W*1j];g*=(1-.42*F['bars']*np.clip((xx**2*.55+yy**2*.6)-.25,0,1))[...,None];im=(g*255).astype(np.uint8)
-    b=int(H*.105*F['bars']);im[:b]=0;im[H-b:]=0;ims.append(im)
+    b=int(H*.105*F['bars']);im[:b]=0;im[H-b:]=0;ims.append(im);cv2.imwrite(f'{D}/f{i}.jpg',im,[1,92])
 open(f'build/maps/{MAP}.json','w').write(keep)
 while len(ims)%cols:ims.append(ims[-1]*0)
 cv2.imwrite(OUT,np.vstack([np.hstack(ims[i:i+cols]) for i in range(0,len(ims),cols)]),[1,87])

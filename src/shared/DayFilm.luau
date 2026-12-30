@@ -2,6 +2,7 @@
 -- THE FILM OF A WAND BEING TRIED: where the camera is, and what it does. Pure. Owner: day. Client: client/DayFilm. Pictures: tools/day_film.sh
 -- Clock: t = 0 is the SNAP of the wrist. Before it: the look (from -look), the wind. After it: the magic. All places in the customer's own space (feet 0, front -Z = towards whoever sells, -X = the queue).
 --   Film.shot(t, q) → CFrame, fov, focus (studs to what is sharp), blur (0..1 of everything behind it)      q = { look, wind, long, aspect, tip = Vector3 (where the wand's tip is now), r }
+--   q.near = 1 or less: the close shot nearer to him, where something stands in its way (the client tries)
 --   Film.places = the wide places to try, best first ({ side, w }): the client takes the first one with nothing between it and him
 --   Film.bars(t, q) → 0..1 black bars      Film.WIND[r], Film.LOOK
 -- 1 CLOSE  beside the wand, low, face behind it: drifts in.   2 THE BREATH  goes up with the wand and a little round him; at the top it all but stops.   3 THE SNAP  thrown back and wide in a third of a second.
@@ -26,7 +27,7 @@ function Film.shot(t, q)
 	local k = sm(start - (q.look or 1.15), start + 0.3, t)
 	local up = sm(start + 0.35 * q.wind, -Film.HIT, t)
 	local round = 0.62 + 0.42 * up -- radians round him, from his front towards his wand side
-	local dist = (4.6 - 0.6 * k + 1.15 * up) * far -- it gives the wand room as it goes up
+	local dist = (4.05 - 0.5 * k + 1.45 * up * up) * far * (q.near or 1) -- it gives the wand room as it goes up
 	local mid = V3(0.12, 4.62 + 0.4 * up, -0.35)
 	local aim = mid:Lerp(tip, 0.16 + 0.12 * up)
 	local near = V3(sin(round) * dist, 4.15 - 0.55 * up, -cos(round) * dist) + sway

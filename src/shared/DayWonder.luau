@@ -147,16 +147,16 @@ end
 function Move.phoenix(s, t, o) -- it gets up off the wand, opens its wings over them for everybody to see, and is away over the trees
 	local go = s.long - 1.5
 	local function where(x)
-		local up = sm(0.15, 1.1, x)
+		local up = sm(0.04, 0.85, x)
 		local away = clamp((x - go) / 1.4, 0, 1)
 		local p = s.tip:Lerp(V3(0.3 * sin(x * 1.3), 5.9 + 0.22 * sin(x * 2.1), 0.9), up)
 		return p + V3(5 * away * away, 1.2 * sin(away * pi * 0.6) + 5 * away * away, 15 * away * away), away
 	end
 	local at, away = where(t)
-	local size = (0.72 + 0.11 * s.r) * sm(0.15, 1, t) * (1 - 0.6 * away) * (1 - sm(0.85, 1, away))
+	local size = (0.72 + 0.11 * s.r) * sm(0.04, 0.75, t) * (1 - 0.6 * away) * (1 - sm(0.85, 1, away))
 	-- upright, breast to the seller; then it lies down on the air and goes
 	local body = CF(at) * A(0.12 * sin(t * 1.9), 0.18 * sin(t * 1.1) - 0.3 * away, 0.05 * sin(t * 1.6)) * A(pi / 2 - 0.25 - 1.1 * sm(0, 0.5, away), 0, 0)
-	local open = sm(0.5, 1.3, t)
+	local open = sm(0.35, 1.05, t)
 	local flap = sin(t * (4.6 + 3 * away))
 	local w = floor((s.bird - 7) / 2) -- plumes in one wing
 	for i = 1, s.bird do

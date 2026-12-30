@@ -29,6 +29,17 @@ local function free(root, q)
 	for _, n in { "Actors", "ActorRigs", "DayWonder", "LampMoth" } do local f = workspace:FindFirstChild(n) if f then table.insert(not_, f) end end
 	for _, p in game:GetService("Players"):GetPlayers() do if p.Character then table.insert(not_, p.Character) end end
 	rp.FilterDescendantsInstances = not_
+	local function open(t)
+		local eye = (root * (Film.shot(t, q))).Position
+		local d = eye - face
+		return not workspace:Raycast(face, d + d.Unit * 0.6, rp)
+	end
+	for _, near in { 1, 0.86, 0.74, 0.62 } do -- the close shot goes round posts and jars by keeping nearer to him
+		q.near = near
+		local clear = true
+		for i = 0, 6 do if not open(-(q.look + q.wind + 0.4) * (1 - i / 6.2)) then clear = false break end end
+		if clear then break end
+	end
 	for _, at in Film.places do
 		q.side, q.w = at[1], at[2]
 		local clear = true
@@ -57,6 +68,7 @@ function Day.stop()
 	if f.press then f.press:Disconnect() end
 	if f.lean then Camera.setFov("wonder", nil) end
 	f.ribbon:Destroy()
+	if f.hum then pcall(f.hum.stop, f.hum, 0.1) end
 	for _, b in bars do b.Size = UDim2.new(1, 0, 0, 0) end
 	gui.Enabled = false
 end
@@ -115,8 +127,16 @@ function Day.step(t, tip)
 	end
 	f.trail.Enabled = tip ~= nil and t > -(q.wind * 0.5 + 0.4) and t < 0.75
 	if f.lean then Camera.setFov("wonder", if t < 0 then -9 * math.clamp((t + q.wind + 0.4) / q.wind, 0, 1) else -9 * math.exp(-t * 5)) end
+	-- its sound: something fills up with him, higher and nearer; at the top it stops dead, and for a moment there is nothing; then the whip, and the ground hears it
+	if f.hum == nil and t > -(q.wind + 0.4) then f.hum = Theme.sound("hum", { loop = true, vol = 0.01 }) or false end
+	if f.hum and f.hum.set then
+		local up = math.clamp((t + q.wind + 0.4) / q.wind, 0, 1)
+		pcall(f.hum.set, f.hum, { pitch = 0.5 + 0.75 * up * up, vol = if up < 1 then 0.12 + 0.75 * up * up else 0.01 })
+	end
 	if not f.hit and t >= 0 then
 		f.hit = true
+		if f.hum then pcall(f.hum.stop, f.hum, 0.05) f.hum = false end
+		if (q.r or 1) >= 3 then Theme.sound("boom", { vol = 0.2 + 0.05 * q.r, pitch = 0.62 }) end
 		if not Theme.calm then
 			Camera.shake(0.18 + 0.05 * (q.r or 1), 0.5)
 			local ok, H = pcall(require, "./Feel/Haptics")
