@@ -23,7 +23,8 @@ local ok, err = pcall(function()
 			if g.done then break end
 			local o = Play.show(walk, { props = {}, flames = {} }, g:picture())
 			for _, e in o.extra do n += 1 if e.cf.X ~= e.cf.X then error(kind .. ": a piece is nowhere") end end
-			if o.right.wrist.X ~= o.right.wrist.X then error(kind .. ": the hand is nowhere") end
+			local h = o.right or o.left
+			if h.wrist.X ~= h.wrist.X then error(kind .. ": the hand is nowhere") end
 		end
 		local s = g:score()
 		if s ~= s or s < 0 or s > 1 then error(kind .. " scores " .. tostring(s)) end
