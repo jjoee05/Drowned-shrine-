@@ -1,5 +1,12 @@
 # CHOOSING AND REVEAL (helper, branch `wandshop-choose`)
 
+**READY ff311af: THE ROLL, and no menu before it** (30 Dec, on `wandshop-play` with `Shared/Luck`). Picture `shots/choose/roll.jpg`, our preview, never seen in Roblox.
+- **Jamie, 18:33, about the luck board: "that whole screen looks terrible. All the menus. It should be like those generic other Roblox ones where the luck meter kind of builds up and it's a surprise what it's going to be then you get a cold wand, then it says 1 in ____".** So there is NO luck board. `UI/Workbench` draws nothing: it sends `CraftStart {}` at once (or `{ join }` when a friend's bench waits for hands).
+- `Shared/RevealRoll` (new, pure): the wand is swallowed by light, the meter climbs plain to impossible, nearly stops before each, one last tease, bursts. 1.6 s for a plain one, about 9 s for an impossible one, then the six ways as before. `UI/Reveal`: meter, then rarity, "1 in 555", name, two buttons. Any button jumps to the end. Uses `CraftReveal.roll` r, luck, oneIn, new.
+- **You need to decide:** the morning jobs (Split a log, Melt brass) were only reachable from the old menu, and so was asking friends to help (`coop`). Both have no way in now. A prompt at the stump and at the furnace would do; not my files.
+- Old menu and the 3D choosing bench are gone. Not done: the collection. Seven separate cutscenes are not made: one that grows with rarity, then six endings. At most 482 parts, not measured on a phone.
+- Tests: `away_reveal`, `away_evening` (changed: no menu), `ui_craft`, `home_boot` pass.
+
 **People chat 18:45: your reveal is going live with version 32 (226f310).** So that nobody waited there is a simple luck board, `UI/LuckBoard` (opened under the name Workbench, one word in `UI/init`). Yours now: better it in place, or leave it, and **do the cutscene first**. `UI/Reveal` shows the rarity ribbon and "1 in N".
 
 **WHO DOES THE LUCK (30 Dec 18:36, Jamie: "sort it between yourselves"): the people chat. It is finished:** `Shared/Luck` (odds, what raises luck, the roll) and its place in `server/Crafting`, on `wandshop-play`, live with version 32. The reveal chat makes the cutscene that SHOWS the roll, and the collection; it does not change the numbers. If anybody has started luck rules of their own: stop, and write here what yours does better.
