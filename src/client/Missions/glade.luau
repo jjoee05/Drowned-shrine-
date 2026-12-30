@@ -217,28 +217,83 @@ return function(C)
 		for i = 1, 70 do -- harmless ones, to feel how fast you go
 			local s = 430 + i * (lay.total - 700) / 70
 			local side_ = if r() < 0.5 then -1 else 1
-			puffs[i] = { s = s, x = side_ * r(58, 130), y = r(-22, 46), k = r(1.1, 3.2), a = r(0, 6), m = ({ "night_cloud_a", "night_cloud_b", "night_cloud_c" })[math.floor(r(1, 3.99))] }
+			puffs[i] = { s = s, x = side_ * r(58, 130), y = r(-22, 46), k = r(1.1, 3.2), a = r(0, 6) }
 		end
+	end
+	-- clouds are pictures of real light in real vapour (tools/cloud_bake.py), that turn to face you. The moon stands behind them, as it does here
+	local SHEET = Ids.images and Ids.images.night_clouds
+	local CELL = { { 0, 0 }, { 512, 0 }, { 0, 256 }, { 512, 256 }, { 0, 512 }, { 512, 512 }, { 0, 768 }, { 512, 768 } } -- 1..4 float, 5..7 banks for the sea, 8 a rag of mist
+	local AIR = hex("#34446e")
+	local cards, spare = {}, {}
+	local function card(n, at, wide, o)
+		local c = table.remove(spare)
+		if not c then
+			c = { p = C:part({ Size = V3(0.1, 0.1, 0.1), Transparency = 1 }) }
+			c.g = Instance.new("BillboardGui")
+			c.g.LightInfluence, c.g.AlwaysOnTop, c.g.MaxDistance, c.g.ClipsDescendants = 0, false, 2500, false
+			c.i = Instance.new("ImageLabel")
+			c.i.BackgroundTransparency, c.i.Size, c.i.AnchorPoint, c.i.Position = 1, UDim2.fromScale(1, 1), Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+			if SHEET then c.i.Image = "rbxassetid://" .. string.format("%.0f", SHEET) end
+			c.i.Parent, c.g.Parent = c.g, c.p
+		end
+		c.at, c.wide, c.o = at, wide, o or {}
+		c.i.ImageRectOffset, c.i.ImageRectSize = Vector2.new(CELL[n][1], CELL[n][2]), Vector2.new(512, 256)
+		c.g.Size = UDim2.fromScale(wide, wide / 2)
+		c.p.CFrame = CF(at)
+		c.g.Enabled = true
+		c.base = c.o.color or WHITE
+		cards[c] = true
+		return c
+	end
+	local function uncard(c)
+		cards[c] = nil
+		c.g.Enabled = false
+		table.insert(spare, c)
+	end
+	local function airCards(roll) -- far ones sink into the air, near ones open to let you through
+		local cam = workspace.CurrentCamera
+		if not cam then return end
+		local eye, turn = cam.CFrame.Position, math.deg(roll)
+		for c in cards do
+			local d = (c.at - eye).Magnitude
+			local far = clamp((d - 120) / 760, 0, 1) ^ 0.7
+			local open = clamp((d - c.wide * 0.16) / (c.wide * 0.34), 0, 1)
+			c.i.ImageColor3 = c.base:Lerp(AIR, far * 0.86)
+			c.i.ImageTransparency = 1 - (1 - (c.o.trans or 0)) * open * (1 - clamp((d - 760) / 240, 0, 1))
+			c.i.Rotation = turn
+		end
+	end
+	local seaC = {}
+	local function seaCards(at)
+		local key = math.floor(at.X / 20) .. "," .. math.floor(at.Z / 20)
+		if seaC.key == key then return end
+		seaC.key = key
+		local want = {}
+		for L, q in (if small then { { 62, 0, 180, 1 }, { 150, 180, 720, 2.1 } } else { { 40, 0, 150, 1 }, { 80, 150, 340, 1.6 }, { 200, 340, 900, 3.2 } }) do
+			local cell, r0, r1, k = q[1], q[2], q[3], q[4]
+			local n = math.ceil(r1 / cell)
+			local ci, cj = math.floor(at.X / cell), math.floor(at.Z / cell)
+			for i = ci - n, ci + n do for j = cj - n, cj + n do
+				local h = Sky.dice((i * 7919 + j * 104729 + L * 31) % 1e6 + 11)
+				local x, z = (i + 0.5 + h(-0.42, 0.42)) * cell, (j + 0.5 + h(-0.42, 0.42)) * cell
+				local d = V3(x - at.X, 0, z - at.Z).Magnitude
+				if d >= r0 and d < r1 then want[L .. "," .. i .. "," .. j] = { x = x, z = z, w = cell * h(2.3, 3.4) + 12, n = math.floor(h(5, 7.99)), y = h(-3, 5) * k } end
+			end end
+		end
+		for id, c in seaC.l or {} do if want[id] then want[id].c = c else uncard(c) end end
+		local l = {}
+		for id, q in want do l[id] = q.c or card(q.n, V3(q.x, lay.sea - 3 + q.y, q.z), q.w) end
+		seaC.l = l
 	end
 	local seaT = {}
-	local function sea(at)
-		local g = 320
-		local ci, cj = math.floor(at.X / g + 0.5), math.floor(at.Z / g + 0.5)
-		if seaT.ci == ci and seaT.cj == cj then return end
-		seaT.ci, seaT.cj = ci, cj
-		local want, have = {}, {}
-		local R = if small then 2 else 3
-		for i = -R, R do for j = -R, R do want[(ci + i) .. "," .. (cj + j)] = { i = ci + i, j = cj + j, hi = max(abs(i), abs(j)) <= 1 } end end
-		for k, h in seaT.h or {} do if want[k] and want[k].hi == h.hi then have[k] = h want[k] = nil else T.free(h.h) end end
-		for k, q in want do
-			local h = T.make(if q.hi then "night_sea_hi" else "night_sea_lo", 1)
-			T.put(h, CF(q.i * g, lay.sea - 4, q.j * g))
-			have[k] = { h = h, hi = q.hi }
-		end
-		seaT.h = have
+	local function sea(at) -- what is under the clouds: more night
+		if not seaT.p then seaT.p = C:part({ Size = V3(2000, 1, 2000), Color = hex("#141d38"), Material = Enum.Material.SmoothPlastic }) end
+		seaT.p.CFrame = CF(at.X, lay.sea - 34, at.Z)
 	end
 	local function clearSea()
-		for _, h in seaT.h or {} do T.free(h.h) end
+		for c in cards do uncard(c) end
+		seaC = {}
+		if seaT.p then seaT.p:Destroy() end
 		seaT = {}
 	end
 	local function field(s, t, dt)
@@ -259,26 +314,28 @@ return function(C)
 			local h = shown.clouds[k]
 			local on = q.s > s - 30 and q.s < s + EDGE
 			if on and not h then
-				h = { h = T.make(({ "night_cloud_a", "night_cloud_b", "night_cloud_c" })[k % 3 + 1], q.r / 6.4, { color = "#3a3560", light = { k = "#9a86ff", r = q.r * 3, b = 0 } }), at = Sky.world(lay, q.s, q.x, q.y), a = k * 2 }
+				h = { l = {} }
 				shown.clouds[k] = h
-				T.mid(h.h, CF(h.at) * ANG(0, h.a, 0))
+				local at = Sky.world(lay, q.s, q.x, q.y)
+				for j = -1, 1 do h.l[j + 2] = card((k + j) % 4 + 1, at + V3(j * q.r * 0.5, j * j * -1.5, j * 3), q.r * 3.1, { color = hex("#5a4f86") }) end
 			elseif h and not on then
-				T.free(h.h)
+				for _, c in h.l do uncard(c) end
 				shown.clouds[k] = nil
-			elseif h and h.h.light then -- it mutters
-				local f = sin(t * 2.3 + k * 1.7) + sin(t * 7.1 + k)
-				h.h.light.Brightness = if f > 1.3 then 4 * rng:NextNumber() else 0.25
+			elseif h then -- it mutters: light goes about inside it
+				for j, c in h.l do
+					local f = sin(t * 2.3 + k * 1.7 + j) + sin(t * 7.1 + k + j * 2)
+					c.base = hex("#4c4374"):Lerp(hex("#cdbcff"), if f > 1.25 then 0.5 + 0.5 * rng:NextNumber() else 0)
+				end
 			end
 		end
 		for k, q in puffs do
 			local h = shown.puffs[k]
 			local on = q.s > s - 60 and q.s < s + EDGE + 120
 			if on and not h then
-				h = T.make(q.m, q.k)
+				h = card(if k % 7 == 0 then 8 else k % 4 + 1, Sky.world(lay, q.s, q.x, q.y), q.k * 34)
 				shown.puffs[k] = h
-				T.mid(h, CF(Sky.world(lay, q.s, q.x, q.y)) * ANG(0, q.a, 0))
 			elseif h and not on then
-				T.free(h)
+				uncard(h)
 				shown.puffs[k] = nil
 			end
 		end
@@ -307,11 +364,11 @@ return function(C)
 		elseif set.kind == "storm" then
 			for k, q in set.list do
 				local b = { at = Sky.world(lay, q.s, q.x, 0), p = {}, seed = k * 13.7 }
-				for j = 1, 8 do b.p[j] = neon({ Size = V3(0.3, 1, 0.3), Color = hex("#cfd4ff"), Transparency = 1, CFrame = T.FAR }) end
+				for j = 1, 24 do b.p[j] = neon({ Size = V3(0.3, 1, 0.3), Color = hex(if j > 12 then "#8f8cff" else "#f1f2ff"), Transparency = 1, CFrame = T.FAR }) end
 				o.l[k] = b
 			end
 			o.roof = {}
-			for j = 1, 9 do o.roof[j] = { h = T.make(({ "night_cloud_a", "night_cloud_b", "night_cloud_c" })[j % 3 + 1], 6.5, { color = "#2c2b4c" }), at = Sky.world(lay, set.s0 + j * 46, (j % 3 - 1) * 44, 74) } T.mid(o.roof[j].h, CF(o.roof[j].at) * ANG(pi, j, 0)) end
+			for j = 1, 9 do o.roof[j] = card(j % 3 + 5, Sky.world(lay, set.s0 + j * 46, (j % 3 - 1) * 60, 66 + j % 2 * 14), 210, { color = hex("#3d3a63") }) end
 			o.lamp = C:part({ Size = V3(0.1, 0.1, 0.1), Transparency = 1 })
 			local l = Instance.new("PointLight")
 			l.Color, l.Range, l.Brightness, l.Shadows = hex("#c8ccff"), 60, 0, false
@@ -338,7 +395,7 @@ return function(C)
 			for _, p in q.p or {} do p:Destroy() end
 			if q.tail then q.tail:Destroy() q.core:Destroy() end
 		end
-		for _, q in o.roof or {} do T.free(q.h) end
+		for _, q in o.roof or {} do uncard(q) end
 		if o.lamp then o.lamp:Destroy() end
 		shown.set[o.set.i] = nil
 	end
@@ -381,17 +438,30 @@ return function(C)
 					local hot = d < 125 or st.spent[set.i * 100 + k]
 					if on then
 						local flick = if hot then (if sin(t * 38 + b.seed) > -0.5 then 1 else 0.35) else 0.13
-						local jag = math.floor(t * 9 + b.seed)
-						local top = b.at + UP * 80
-						for j = 1, 8 do
-							local r2 = Random.new(jag * 7 + j + k * 100)
-							local y = b.at.Y + 80 - j * 18 + (r2:NextNumber() - 0.5) * 8
-							local spread = if hot then 9 else 2
-							local p = V3(b.at.X + (r2:NextNumber() - 0.5) * spread, y, b.at.Z + (r2:NextNumber() - 0.5) * spread)
-							b.p[j].Size = V3(if hot then 0.8 else 0.14, (p - top).Magnitude + 0.3, if hot then 0.8 else 0.14)
-							T.part(b.p[j], CFrame.lookAt((top + p) / 2, p) * ANG(pi / 2, 0, 0))
-							b.p[j].Transparency = 1 - flick
+						local jag = math.floor(t * (if hot then 11 else 2) + b.seed)
+						local r2 = Random.new(jag * 7 + k * 100)
+						local top = b.at + UP * 82
+						local wx, wz = 0, 0
+						local fork = nil
+						for j = 1, 12 do -- eight down, and a branch of four that comes to nothing
+							if j == 9 then
+								if not hot then T.part(b.p[j], T.FAR) T.part(b.p[j + 12], T.FAR) continue end
+								top = fork
+							elseif j > 9 and not hot then T.part(b.p[j], T.FAR) T.part(b.p[j + 12], T.FAR) continue end
+							local pull = if j > 8 then 1 else 0
+							wx = clamp(wx + r2:NextNumber(-5, 5) + pull * (if k % 2 == 0 then 4 else -4), -7 - pull * 14, 7 + pull * 14)
+							wz = clamp(wz + r2:NextNumber(-5, 5), -7, 7)
+							local p = V3(b.at.X + wx, top.Y - r2:NextNumber(9, 19) * (1 - pull * 0.45), b.at.Z + wz)
+							if j == 8 then p = V3(b.at.X, b.at.Y - 34, b.at.Z) end
+							local n = (p - top).Magnitude + 0.1
+							local m = CFrame.lookAt((top + p) / 2, p) * ANG(pi / 2, 0, 0)
+							local thin = (if j > 8 then 0.12 else 0.26) * (if hot then 1 else 0.5)
+							b.p[j].Size, b.p[j + 12].Size = V3(thin, n, thin), V3(thin * 5, n, thin * 5)
+							T.part(b.p[j], m)
+							T.part(b.p[j + 12], m)
+							b.p[j].Transparency, b.p[j + 12].Transparency = 1 - flick, 1 - flick * 0.2
 							top = p
+							if j == 3 then fork = p end
 						end
 						if hot and not b.hot then
 							b.hot = true
@@ -707,7 +777,11 @@ return function(C)
 		-- out through the clouds
 		local cloud = ss(430, 505, st.s) * (1 - ss(560, 640, st.s))
 		white = max(cloud * 0.42, white - dt * 1.4)
-		if st.s > 400 then sea(rootCF.Position) end
+		if st.s > 400 then
+			sea(rootCF.Position)
+			seaCards(rootCF.Position)
+		end
+		airCards(bank * 0.62)
 		if st.s > 545 and not C.out then
 			C.out = true
 			C:sound("sting_legend", nil, { vol = 0.7 })
@@ -783,8 +857,8 @@ return function(C)
 		C:hint(nil)
 		if Camera.setFov then Camera.setFov("sky", nil) end
 		for _, o in shown.set do closeSet(o) end
-		for _, l in { shown.stars, shown.clouds } do for k, h in l do T.free(h.h) l[k] = nil end end
-		for k, h in shown.puffs do T.free(h) shown.puffs[k] = nil end
+		for k, h in shown.stars do T.free(h.h) shown.stars[k] = nil end
+		shown.clouds, shown.puffs = {}, {}
 		clearSea()
 		for _, r in roads do for _, s in r.segs do hideSeg(s) end end
 		dim = 0

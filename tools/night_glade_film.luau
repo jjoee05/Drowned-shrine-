@@ -9,6 +9,7 @@ for i = 2, #a do want[i - 1] = { spec = a[i], k = i - 1 } end
 local W = Mock.world({ map = "Area_glade", players = tonumber(process.env.N) or 1, seed = tonumber(a[1]) or 3, wand = WANDS.oak, flags = {} })
 W.flags = {}
 local film = F.start(W, "Area_glade", "Area_glade")
+film.sheet, film.stars = "assets/images/night_clouds.png", 2600
 local p = W.players[1]
 local cl = W.client(p)
 W.map.Parent:SetAttribute("NightPilot", true)

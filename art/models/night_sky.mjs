@@ -1,19 +1,11 @@
 // The Unicorn (fourth night): what is up there. Owner: nights.
-// night_star: a star with its eight thin rays, 1 across · night_cloud_a..c: moonlit cumulus, about 20 across, flat underneath · night_sea_hi / _lo: 320 square of cloud from above, its edges meet on every side
+// night_star: a star with its thin rays, 1 across. (The clouds are pictures: tools/cloud_bake.py)
 // night_whale_head, _mid, _tail, _fluke, _fin: a whale made of night and stars; every piece has its joint at the origin, forward = -Z; 140 long together · night_curtain: a strip of northern light, 22 wide, 60 high, foot at the origin
 import {noise} from './_nature.mjs';
 export default k=>{const{T,V,rng,limb,merge,put,shade,lerp,ss,sin,cos,PI,abs,min,max,surf,hypot,cl}=k,TAU=2*PI,out=[];
  const fb=(x,y,z,o=4,s=0)=>{let a=1,q=0,n=0;for(let i=0;i<o;i++){q+=a*noise(x,y,z,s+i);n+=a;a*=.5;x*=2.07;y*=2.07;z*=2.07}return q/n};
  {const m=k.model('night_star',{height:1,pack:'night3'});m.bone('Root',null,[0,0,0]);const g=[],n=(a,b,l,w)=>{const d=V(cos(a)*cos(b),sin(b),sin(a)*cos(b)).multiplyScalar(l);g.push(limb([[-d.x,-d.y+.5,-d.z],[-d.x*.3,-d.y*.3+.5,-d.z*.3],[d.x*.3,d.y*.3+.5,d.z*.3],[d.x,d.y+.5,d.z]],t=>w*max(.02,(1-abs(t*2-1))**2.2),10,5))};n(0,PI/2,.5,.03);n(0,0,.5,.03);n(PI/2,0,.5,.03);n(PI/4,.6,.17,.02);n(-PI/4,.6,.17,.02);n(PI/4,-.6,.17,.02);n(-PI/4,-.6,.17,.02);{const c=new T.IcosahedronGeometry(.048,2);c.translate(0,.5,0);const q=c.index?c.toNonIndexed():c;for(const n of Object.keys(q.attributes))if(!["position","normal"].includes(n))q.deleteAttribute(n);g.push(q)}
   m.piece('glow','Root',merge(g),{color:'#fff6da',mat:'Neon',ao:false,shadow:false});out.push(m)}
- // clouds: one skin round a heap of round lumps, billows on billows, silver where the moon sees it and night underneath
- for(const[name,seed,wide]of[['night_cloud_a',3,1.5],['night_cloud_b',8,1.15],['night_cloud_c',15,1.9]]){const m=k.model(name,{height:12,pack:'night3'}),R=rng(seed);m.bone('Root',null,[0,0,0]);const L=[[0,0,0,5]];for(let i=0;i<15;i++){const a=R()*TAU,d=R()**.6*5.6;L.push([cos(a)*d*wide,R.r(-1,3.4)*(1-d/9),sin(a)*d,R.r(2,3.9)*(1-d/14)])}
-  const rad=(dx,dy,dz)=>{let r=0;for(const[x,y,z,q]of L){const b=x*dx+y*dy+z*dz,c=x*x+y*y+z*z-q*q,D=b*b-c;if(D>0)r=max(r,b+Math.sqrt(D))}return r};
-  const P=(u,v)=>{const a=(1-u)*TAU,b=(v-.5)*PI*.998,dx=cos(a)*cos(b),dy=sin(b),dz=sin(a)*cos(b);let r=rad(dx,dy,dz);const x=dx*r,y=dy*r,z=dz*r,w=abs(fb(x*.26,y*.26,z*.26,3,seed)*2-1),w2=abs(noise(x*.8,y*.8,z*.8,seed+9)*2-1);r*=.86+.34*w+.1*w2;let Y=dy*r;if(Y<-1.6)Y=-1.6+(Y+1.6)*.22;return[dx*r,Y+3,dz*r]};
-  const g=shade(surf(P,54,30),(x,y,z,nx,ny)=>cl(.34+.5*ss(-.5,6.5,y-1)+.16*(ny??0)+.18*(fb(x*.5,y*.5,z*.5,3,2)-.5),.2,1));m.piece('cloud','Root',g,{color:'#c9d4ee',mat:'SmoothPlastic',ao:false,shadow:false});out.push(m)}
- // the sea of cloud. Two periods of everything, laid over each other so that the edges meet
- const S=320,per=(f)=>(x,z)=>{const u=x/S+.5,v=z/S+.5,a=ss(0,1,u),b=ss(0,1,v);return lerp(lerp(f(x,z),f(x-S,z),a),lerp(f(x,z-S),f(x-S,z-S),a),b)},bil=(x,z,f,s)=>max(0,abs(noise(x*f,3.3,z*f,s)*2-1)),sea=per((x,z)=>13*bil(x,z,.0125,1)**.8+12*bil(x,z,.026,2)**.75+6.5*bil(x,z,.058,3)**.8);
- for(const[name,N]of[["night_sea_hi",54],['night_sea_lo',16]]){const m=k.model(name,{height:34,pack:'night3'});m.bone('Root',null,[0,0,0]);const g=shade(surf((u,v)=>{const x=lerp(-S/2,S/2,u),z=lerp(S/2,-S/2,v);return[x,sea(cl(x,-S/2,S/2),cl(z,-S/2,S/2))*1.1-25,z]},N,N),(x,y)=>cl(.3+.7*ss(-22,2,y),.26,1));m.piece('sea','Root',g,{color:'#b9c7e8',mat:'SmoothPlastic',ao:false,shadow:false});out.push(m)}
  // the whale. ring(z) = half width, half height, middle
  {const prof=z=>{const t=(z+66)/136;/* 0 nose .. 1 tail */const w=t<.42?15*Math.sin(PI/2*Math.min(1,(t/.42))**.62):lerp(15,1.7,((t-.42)/.58)**.86);return[w*1.02,w*(t<.2?.86:.94),t<.42?-2*(1-t/.42):lerp(0,3.4,((t-.42)/.58)**1.6)]};const R=rng(77);
   const parts=[['night_whale_head',-66,-22,-22],['night_whale_mid',-22,18,-22],['night_whale_tail',18,70,18]];

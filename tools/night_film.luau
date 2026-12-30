@@ -46,6 +46,21 @@ function F.start(W, map, mood)
 				walk(d, m)
 			end
 		end
+		local sprites = {}
+		local function bills(x) -- flat pictures that face the eye
+			for _, d in x:GetChildren() do
+				if d.ClassName == "BillboardGui" and d.Enabled ~= false and d.Parent and film.sheet then
+					local i = d:FindFirstChildOfClass("ImageLabel")
+					local at = d.Parent.CFrame.Position
+					if i and i.ImageTransparency < 0.98 and (at - eye).Magnitude < 1400 then
+						local o, z = i.ImageRectOffset, i.ImageRectSize
+						table.insert(sprites, { img = film.sheet, r = { o.X / 1024, o.Y / 1024, z.X / 1024, z.Y / 1024 }, p = { at.X, at.Y, at.Z }, s = { d.Size.X.Scale, d.Size.Y.Scale }, k = i.ImageColor3:ToHex(), t = i.ImageTransparency, a = -math.rad(i.Rotation or 0) })
+					end
+				end
+				bills(d)
+			end
+		end
+		bills(W.map.Parent)
 		walk(W.map.Parent, nil)
 		for q, inst in film.moved or {} do
 			if inst.Transparency < 0.99 then
@@ -56,7 +71,7 @@ function F.start(W, map, mood)
 		end
 		for _, fn in film.extra do fn(put, lights, eye) end
 		if lampsOff then lights = { { p = { eye.X, -900, eye.Z }, d = { 0, -1, 0 }, k = "000000", b = 0, r = 1, kind = "PointLight", a = 0, sh = false, n = "None" } } end
-		table.insert(film.list, { k = k, out = { name = map, parts = parts, lights = lights, markers = {} } })
+		table.insert(film.list, { k = k, out = { name = map, parts = parts, lights = lights, markers = {}, sprites = if #sprites > 0 then sprites else nil, stars = film.stars } })
 		local l = eye + cf.LookVector * 30
 		print(string.format("%s %s fov %d|%.2f,%.2f,%.2f|%.2f,%.2f,%.2f", mood .. k, name, fov or 84, eye.X, eye.Y, eye.Z, l.X, l.Y, l.Z))
 	end

@@ -68,3 +68,4 @@ assets/textures/cloth_knit_* | our own, drawn stitch by stitch in people/clothsh
 
 - `room_s_work` (sawn ends and target: drawn here; boards and dust from Poly Haven weathered_planks, aerial_wood_snips), `room_s_vault` and `art/scans/room_vault.json` (Poly Haven medieval_blocks_05): CC0
 - `wild_snow` (Poly Haven snow_02, relief of snow_03), `wild_ash` (Poly Haven burned_ground_01), `wild_shingle` (Poly Haven low_tide_rocks): CC0, copies at github.com/zuujis-cc0
+- `assets/images/night_clouds.png` | our own: light walked through vapour by `tools/cloud_bake.py`, no photograph in it | no words, no marks

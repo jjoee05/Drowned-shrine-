@@ -3690,16 +3690,6 @@ return {
 {id="posts",bone="Root",pos={0.0233,-1.3473,-0.9893},size={7.0161,9.311,28.7386},shape="Ball",color="#a08d7a",mat="Wood",skin="beam"}}},
 ["night_star"]={height=1,pack="night3",bones={{"Root",false,0,0,0}},pieces={
 {id="glow",bone="Root",pos={0,0.5,0},size={1,1,1},shape="Ball",color="#fff6da",mat="Neon",shadow=false}}},
-["night_cloud_a"]={height=12,pack="night3",bones={{"Root",false,0,0,0}},pieces={
-{id="cloud",bone="Root",pos={0.9092,5.8587,0.1496},size={28.485,11.216,17.4925},shape="Ball",color="#c9d4ee",mat="SmoothPlastic",shadow=false}}},
-["night_cloud_b"]={height=12,pack="night3",bones={{"Root",false,0,0,0}},pieces={
-{id="cloud",bone="Root",pos={-1.3953,5.6997,0.7115},size={24.7027,11.3203,20.7346},shape="Ball",color="#c9d4ee",mat="SmoothPlastic",shadow=false}}},
-["night_cloud_c"]={height=12,pack="night3",bones={{"Root",false,0,0,0}},pieces={
-{id="cloud",bone="Root",pos={2.054,5.6606,-1.4732},size={25.8496,11.0811,17.1458},shape="Ball",color="#c9d4ee",mat="SmoothPlastic",shadow=false}}},
-["night_sea_hi"]={height=34,pack="night3",bones={{"Root",false,0,0,0}},pieces={
-{id="sea",bone="Root",pos={0,7.3221,0},size={320,46.2564,320},shape="Ball",color="#b9c7e8",mat="SmoothPlastic",shadow=false}}},
-["night_sea_lo"]={height=34,pack="night3",bones={{"Root",false,0,0,0}},pieces={
-{id="sea",bone="Root",pos={0,8.0679,0},size={320,43.6549,320},shape="Ball",color="#b9c7e8",mat="SmoothPlastic",shadow=false}}},
 ["night_whale_head"]={height=30,pack="night3",bones={{"Root",false,0,0,0}},pieces={
 {id="skin",bone="Root",pos={0.0962,0.432,-22},size={31.0571,25.6444,44},shape="Ball",color="#24407c",mat="SmoothPlastic",shadow=false},
 {id="stars",bone="Root",pos={-0.0013,0.1923,-23.0366},size={27.3001,22.257,39.9417},shape="Ball",color="#fdf3d4",mat="Neon",shadow=false},
