@@ -396,7 +396,14 @@ function Catch:picture()
 		hand = self.handWas
 	else
 		local sway = if held then 0 else clamp((self.goal.X - self.at.X) * -0.22, -0.4, 0.4)
-		hand = CF(self.H) * A(0, 0, sway) * HANG * FEEDS
+		-- it goes down in small pulls, the wrist gives and gathers; high up it is bent, down by the wood it is straight. About the finger tips, so the feather does not slip
+		local high = clamp((self.H.Y - HOLE.Y) / 1.6, 0, 1)
+		local fall = clamp(((self.yWas or self.H.Y) - self.H.Y) * 60, 0, 1.2)
+		self.yWas = self.H.Y
+		self.work = (self.work or 0) + (fall - (self.work or 0)) * 0.12
+		self.beatAt = (self.beatAt or 0) + 0.055 + 0.16 * self.work
+		local pull = if held then sin(self.beatAt) * (0.03 + 0.17 * min(self.work, 1)) else 0
+		hand = CF(self.H) * A(0.12 * pull + 0.05 * sin(t * 1.1), 0, sway + (if held then 0.3 * (high - 0.45) + pull else 0.05 * sin(t * 1.6))) * HANG * FEEDS
 		hx = mix(OPEN, self.walk.g.quill.x, self.close)
 		local down = 1 - smooth(clamp((self.H.Y - HOLE.Y - 0.1) / 0.9, 0, 1)) -- close to the wood the two small fingers are held out of its way
 		if down > 0 then hx = { hx[1], hx[2], hx[3], { hx[4][1], hx[4][2] - 0.3 * down, hx[4][3] - 0.3 * down, hx[4][4] }, { hx[5][1], hx[5][2] - 0.6 * down, hx[5][3] - 0.45 * down, hx[5][4] } } end
