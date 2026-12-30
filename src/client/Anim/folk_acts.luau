@@ -398,6 +398,18 @@ function F.build(H)
 			to(T, "L", k, -0.32, -1.28, 0.70, 0.9, 0, 0.5)
 		end
 	end
+	function A.lookback(T, c) -- over the shoulder: the eyes first, then the head, the chest a little. A neck is not an owl's
+		A.idle(T, c)
+		local k = pulse(c.at, 0.05, 0.5, 1.7, 2.3)
+		local e = if (c.seed % 2) > 1 then 1 else -1
+		T.nry += 0.55 * e * k
+		T.cry += 0.32 * e * k
+		T.hry += 0.12 * e * k
+		if k > 0.05 then T.glanceY, T.glanceP = 0.55 * e * k, 0 end
+		T.lid += 0.2 * k
+		T.brR += 0.3 * k
+		T.brL += 0.3 * k
+	end
 	function A.bow(T, c)
 		A.idle(T, c)
 		local t = c.at

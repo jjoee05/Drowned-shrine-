@@ -21,20 +21,27 @@ for n, spec in process.args do
 	for id, f in Power.CORE do if f == fam then core = id end end
 	local style = Power.of({ core = core, wood = "yew", grade = tonumber(q[1]) }, Items)
 	local s = Show.new({ walk = w, grade = tonumber(q[1]), family = fam, color = style.color, color2 = style.color2, seed = tonumber(q[4] or n), glyph = Items.rune.leaf.glyph })
+	local roll = nil
+	if q[5] then -- grade:family:colour:seed:rarity = the roll before it
+		local Luck, Roll = load("Luck"), load("RevealRoll")
+		local cs = {}
+		for i, e in Luck.RARITY do cs[i] = e.color end
+		roll = Roll.new({ r = tonumber(q[5]), colors = cs, ref = Show.new({ walk = w, grade = 99, family = "plain", color = style.color, seed = n }) })
+	end
 	local want = {}
 	for _, x in string.split(when, ",") do
 		local a, b = string.match(x, "^([%d.]+)%-([%d.]+)$")
 		if a then for t = tonumber(a), tonumber(b), 1 / 24 do table.insert(want, t) end else table.insert(want, tonumber(x)) end
 	end
 	for _, t in want do
-		while s.t < t do s:step(1 / 60, 0, 0) end
+		if roll then while roll.t < t and not roll.done do roll:step(1 / 60) end else while s.t < t do s:step(1 / 60, 0, 0) end end
 		local hold = Play.HOLD.flick
-		local o = Play.show(w, w:at(hold), s:picture())
+		local o = Play.show(w, w:at(hold), (roll or s):picture())
 		local props, extra = {}, {}
 		for k, p in o.props do props[k] = { flat(p.cf), p.scale and { p.scale.X, p.scale.Y, p.scale.Z } or 1, p.show or 1, p.model } end
 		for _, e in o.extra do table.insert(extra, { e.k, flat(e.cf), e.size and { e.size.X, e.size.Y, e.size.Z } or 0, e.color, e.neon and 1 or 0, e.tr or 0, e.model or 0, e.metal and "metal" or e.skin or 0 }) end
 		local lamp = o.lamp and { { o.lamp.p.X, o.lamp.p.Y, o.lamp.p.Z }, o.lamp.color, o.lamp.b } or nil
-		table.insert(frames, { t = hold, cam = flat(o.cam), fov = o.fov, st = 3 + 0.95 * (1 - s.dim), r = hand(o.right), l = nil, props = props, bark = 99, pale = 99, paleK = 1, oil = 1, core = 1, sealed = 1, rune = 1, hot = 0, heat = 0, blow = 0, flames = o.flames, extra = if #extra > 0 then extra else { { "ball", flat(R.CFrame.new(0, 0, 0)), { 0.02, 0.02, 0.02 }, { 0, 0, 0 }, 0, 1, 0, 0 } }, lamp = lamp })
+		table.insert(frames, { t = hold, cam = flat(o.cam), fov = o.fov, st = 3 + 0.95 * (1 - (roll or s).dim), r = hand(o.right), l = nil, props = props, bark = 99, pale = 99, paleK = 1, oil = 1, core = 1, sealed = 1, rune = 1, hot = 0, heat = 0, blow = 0, flames = o.flames, extra = if #extra > 0 then extra else { { "ball", flat(R.CFrame.new(0, 0, 0)), { 0.02, 0.02, 0.02 }, { 0, 0, 0 }, 0, 1, 0, 0 } }, lamp = lamp })
 		print(#frames - 1, head, string.format("%.2f", s.t), #o.extra)
 	end
 end

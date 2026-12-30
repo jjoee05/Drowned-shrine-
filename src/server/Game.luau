@@ -37,10 +37,10 @@ local lastCert = nil :: any
 -- ── phases ─────────────────────────────────────────────────────────────────────────────────────────────────
 local OPEN = { -- which world prompts are live in which phase
 	craft = { Dawn = true }, bell = { Dawn = true, Closing = true }, catalogue = { Dawn = true, Closing = true }, paper = { Dawn = true, Day = true, Closing = true },
-	till = { Day = true }, board = { Night = true }, grow = { Dawn = true, Closing = true },
+	till = { Day = true }, board = { Night = true }, grow = { Dawn = true, Closing = true }, stump = { Dawn = true },
 }
 -- the first day has one way through it: nothing to read, nothing to choose from (talk/day.md)
-local LATER = { paper = true, catalogue = true }
+local LATER = { paper = true, catalogue = true, stump = true }
 local function first(): boolean return D.day <= 1 end
 local function updatePrompts()
 	for kind, list in prompts do
@@ -91,10 +91,10 @@ local function dress()
 			end
 		end)
 	end
+	hook("stump", "Stump", shop, { action = "Split a log", object = "New wood brings luck" }, function(p) require("./Morning").ask(p, "split") end) -- once a morning each (it was in the old menu)
 	hook("bell", "Bell", shop, { action = "Open the shop", object = "Bell" }, function(p) Game.ready(p, true) end)
 	hook("catalogue", "Catalogue", shop, { action = "Browse", object = "Catalogue" }, function(p) Net.fire(p, "Open", "Catalogue", {}) end)
 	hook("paper", "PaperSpot", shop, { action = "Read", object = "The Crookwick Candle" }, function(p) Net.fire(p, "Open", "Newspaper", {}) end)
-	hook("till", "Till", shop, { action = "Serve", object = "Counter" }, function(p) if D.customer then Net.fire(p, "Open", "Customer", {}) end end)
 	hook("grow", "CertSpot", shop, { action = "Buy it", object = "The next one", hold = 0.6, dist = 11 }, function(p)
 		local g = DayGoal.next(D)
 		if g then Economy.buy(p, g.id) end

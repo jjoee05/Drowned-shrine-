@@ -54,20 +54,10 @@ local function evening(device, w, h, coop)
 	at(nil, "first dawn")
 	peek("dawn")
 	W.fire("Open", "Craft", {}) W.step(1.2)
-	at("Workbench", "workbench")
-	if W.UI.current == "Workbench" and find("Start") == nil then -- the pattern book is open over it
-		W.press("Back") W.step(0.6)
-		at("Workbench", "pattern book left with Back")
-	end
-	local start = find("Start")
-	if start then
-		press(start, "workbench") W.step(1)
-		if sent("CraftStart") == 0 and W.UI.current == "Workbench" then press(find("Start"), "workbench, second press") fault(tag("workbench | Make this wand needs two presses")) end
-	end
 	local c, msg = sent("CraftStart")
 	check(c == 1, tag(`workbench | CraftStart sent {c} times`))
 	local d = type(msg) == "table" and type(msg[2]) == "table" and msg[2] or {}
-	check(d.wood == nil, tag("workbench | something was chosen: luck decides"))
+	check(d.wood == nil and d.core == nil, tag("workbench | still asks for a wood: luck decides now"))
 	-- 3 the bench: all four games in one go
 	W.fire("CraftBegin", { jobId = "j1", wood = "twig", core = "none", design = { pattern = "street_twig", rune = "none", handle = "bare", length = 11 }, steps = { "carve", "core", "bind", "flick" }, coop = false, tutorial = true })
 	W.step(1)

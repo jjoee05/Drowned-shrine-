@@ -50,6 +50,7 @@ local function ask(p, job)
 	task.delay(Morning.longest, function() if o.held then let(p, o) end end)
 	Net.fire(p, "Open", j.panel, { id = serial, seed = serial * 31 + State.data.day * 7 })
 end
+Morning.ask = ask -- the stump by the cart asks for it (server/Game)
 local function done(p, d)
 	local o = open[p]
 	if not o or d.id ~= o.id or d.job ~= o.job then return end
