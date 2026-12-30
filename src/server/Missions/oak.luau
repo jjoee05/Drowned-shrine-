@@ -1,30 +1,31 @@
 --!nonstrict
--- 1 THE FALLING OAK. Owner: night. One sentence: fell the giant oak with your wand; it falls towards the side you cut, so run. Then float the wood to your cart. (talk/night.md)
--- One button all night. No bars, no marks, no fight. The sums (blocks, wands, which way it goes) are shared/OakCut, the same on both sides; here is the truth, client/Missions/oak is the feeling.
--- Cues: oak {foot, lx, lz, tough}(keep) · oak_cut {s, seam}(keep) · oak_bite {id, by, q, pop, seam} · oak_crack {dir, t0, time}(keep) · oak_fall {hinge, axis, dir, from, angles, step, t0, hit, twist}(keep)
---       oak_logs {list = {{actor, heart, from}}, t0}(keep) · oak_lift {i, by} · oak_load {i, slot, by, t0} · oak_drop {i} · oak_home
--- Inputs: bite {id, seq} · grab {i} · load {} · drop {}
+-- 1 THE FALLING OAK. Owner: nights. One sentence: cut the giant oak down, and ride it down the mountain in the dark. (talk/nights.md)
+-- Cut (the wood you hit flies out; shared/OakCut) → it falls down the mountainside, and the ground throws everybody up and onto it → the ride (shared/night_ride: a new road every night) → off the cliff, across
+-- the moon, into the mill pond. The stump wants its tree back. What is left of the log is what you get.
+-- Who steers: the first rider's own machine runs the log, so that it answers at once ("drive"); this side checks it, tells the others, and takes over with the same sums if he goes quiet.
+-- Cues: oak {foot, lx, lz, full}(keep) · oak_cut {s, seam}(keep) · oak_bite {id, by, q, pop, seam} · oak_crack {dir, t0, time}(keep) · oak_fall {hinge, axis, dir, from, angles, step, t0, hit, twist}(keep)
+--       ride {seed, n, origin, a0, t0, order, host, light}(keep) · log {s, x, vx, v, y, vy, a, w, own}(10 a second; own = the server is steering) · ride_gone {i, why, by} · ride_hit {i, by} · ride_len {n, wipe}
+--       ride_lean {k} and ride_hop {} (to the host, from the others) · ride_stump {n, what = "hit" | "beaten" | "fed", hp, by} · ride_fly {t0, n, got, all, sheep, billets} · ride_home {}
+-- Inputs: bite {id, seq} · drive {s, x, vx, v, y, vy, a, w, ev = {{what, i}}} · lean {k} · hop {} · blast {i} | {stump = n}
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Kit = require("./_kit")
 local Oak = require(Shared.OakCut)
 local WandMath = require(Shared.WandMath)
+local Ride = require(Shared.night_ride)
+local NightWand = require(Shared.NightWand)
 local V3, FLAT = Vector3.new, Kit.FLAT
-local TUNE = { whole = 17, clip = 36, crack = 2.6, reach = 52, carry = 46, windAfter = 170, seamTime = 7, neatTime = 11 }
+local TUNE = { tough = 0.3, crack = 2.4, reach = 52, windAfter = 120, seamTime = 7, neatTime = 11, quiet = 0.9, fly = 5.2, home = 9 }
+local WEST = V3(-1, 0, 0) -- down the mountain
 
 local function reward(M)
 	local d = M.data
-	local n, heart = 0, false
-	for _, b in d.logs or {} do
-		if b.slot then
-			if b.heart then heart = true else n += 1 end
-		end
-	end
-	local mats = { oak = n + (if heart then 2 else 0) }
-	if n > 0 or heart then
-		mats.resin = 1 + (if heart then 1 else 0)
-		mats.feather = 1 + (if d.grade == "whole" then 1 else 0) -- the owl pays her fare
-	end
-	return { success = n > 0 or heart, materials = mats, best = d.grade and M:line("best_" .. d.grade) or nil }
+	if not d.rode then return { success = false, materials = {} } end
+	local n, k = d.len or 1, (d.got or 0) / math.max(1, d.all or 1)
+	return {
+		success = true,
+		materials = { oak = n + 2, resin = 1 + (if k >= 0.4 then 1 else 0), feather = 1 + (if k >= 0.75 then 1 else 0), ash = if (d.sheep or 0) > 0 then 1 else nil },
+		best = M:line("best_" .. (if n >= Ride.LENGTHS then "whole" elseif n >= 3 then "clip" else "smash")),
+	}
 end
 local function profile(M, p)
 	local w = M.ctx.wandOf and M.ctx.wandOf(p) or nil
@@ -39,14 +40,13 @@ end
 local function play(M)
 	local d = M.data
 	local foot = M:marker("Oak").Position
-	local cart, bed = M:marker("Cart"), M:marker("Bed")
-	local want = Kit.unit(((M:marker("LaneA").Position + M:marker("LaneB").Position) / 2 - foot) * FLAT)
+	local cart = M:marker("Cart")
+	local want = WEST
 	local easy = M.ctx.mercy or 0
-	local st = Oak.new((1 + 0.5 * (M:count() - 1)) * (1 - 0.1 * easy))
+	local st = Oak.new(TUNE.tough * (1 + 0.5 * (M:count() - 1)) * (1 - 0.1 * easy))
 	d.st, d.bites = st, 0
-	-- it has always leaned a little, some way or other
-	local la, ll = M:rand(0, 2 * math.pi), 2.6 - 0.6 * easy
-	local lx, lz = math.cos(la) * ll, math.sin(la) * ll
+	-- it has always leaned out over the drop. Whichever side you cut, that is the way it goes
+	local lx, lz = WEST.X * 60, 0
 	M:keep("oak", { foot = foot, lx = lx, lz = lz, full = st.full })
 	M:goal("fell")
 	M:sound("tree_groan", foot + V3(0, 20, 0), { vol = 0.7 })
@@ -111,7 +111,7 @@ local function play(M)
 			if out.seam then d.seams = (d.seams or 0) + 1 end
 			setSeam(nil, 0)
 			M:spawn(function() -- a breath, then the light shows somewhere near
-				task.wait(1.1)
+				task.wait(0.7)
 				if d.cracked or seam then return end
 				local id = Oak.nextSeam(st, stand.X, stand.Z, M:rand())
 				if id then
@@ -167,178 +167,248 @@ local function play(M)
 	d.cracked = true
 	setSeam(nil, 0)
 	publish()
-	local dx, dz = Oak.fallDir(st, lx, lz)
-	local dir = V3(dx, 0, dz)
-	-- never on the cart: a push of the elbow to one side if it must
-	local toCart = (cart.Position - foot) * FLAT
-	local side = V3(-dir.Z, 0, dir.X)
-	local off, ahead = toCart:Dot(side), toCart:Dot(dir)
-	if ahead > 0 and math.abs(off) < 12 then
-		local turn = (12 - math.abs(off)) / toCart.Magnitude * (if off >= 0 then -1 else 1)
-		dir = (dir * math.cos(turn) + side * math.sin(turn)).Unit
-		side = V3(-dir.Z, 0, dir.X)
-		d.spared = true
-	end
+	local dir = WEST
 	M:goal("run")
 	M:keep("oak_crack", { dir = dir, t0 = workspace:GetServerTimeNow(), time = TUNE.crack })
 	M:sound("tree_split", foot + V3(0, 6, 0))
 	M:sound("tree_groan", foot + V3(0, 20, 0), { vol = 1 })
 	owlLeaves()
-	task.wait(TUNE.crack)
-	local solid = M:group("OakTrunk")
-	for _, p in solid and solid:GetDescendants() or {} do if p:IsA("BasePart") then p.CanCollide = false end end
+	-- tonight's road, now, so that every screen has it built before anybody is on it
+	local seed = M:int(1, 1e6)
+	local start = M:marker("RideStart")
+	local a0 = math.atan2(start.LookVector.X, -start.LookVector.Z)
+	local lay = Ride.layout(seed, M:count(), start.Position, a0)
 	local hinge = foot + V3(0, Oak.PIVOT, 0) + dir * 4.5
 	local far = M:ground(foot + dir * 40 + V3(0, 12, 0), 20, 80)
 	local stop = math.rad(90) + math.clamp(math.atan2(hinge.Y - far.Y - 3.6, 40), math.rad(-6), math.rad(9))
 	local from = math.rad(7)
 	local angles, hit = Oak.swing(from, stop)
 	local axis = Vector3.yAxis:Cross(dir)
-	local err = math.deg(math.acos(math.clamp(dir:Dot(want), -1, 1)))
-	d.err, d.dir = err, dir
-	d.grade = if err <= TUNE.whole then "whole" elseif err <= TUNE.clip then "clip" else "smash"
-	-- the gash in the trunk opens up and towards the cart
-	local cartSide = if toCart:Dot(side) >= 0 then 1 else -1
-	local open = (-dir * math.cos(math.rad(62)) + side * cartSide * math.sin(math.rad(62)))
-	local twist = math.atan2(-open.Z, open.X)
-	local fall = { hinge = hinge, axis = axis, dir = dir, from = from, angles = angles, step = 0.1, t0 = workspace:GetServerTimeNow() + 0.1, hit = hit * 0.1, twist = twist, foot = foot, grade = d.grade }
+	local fallT = workspace:GetServerTimeNow() + TUNE.crack + 0.1
+	local crash = fallT + hit * 0.1
+	local order = {}
+	for _, p in M:players() do table.insert(order, p.UserId) end
+	local ride = { seed = seed, n = lay.players, origin = start.Position, a0 = a0, t0 = crash + 0.25, order = order, host = order[1] }
+	M:keep("ride", ride)
+	task.wait(TUNE.crack)
+	local solid = M:group("OakTrunk")
+	for _, p in solid and solid:GetDescendants() or {} do if p:IsA("BasePart") then p.CanCollide = false end end
 	M:keep("oak_crack", nil)
-	M:keep("oak_fall", fall)
+	M:keep("oak_fall", { hinge = hinge, axis = axis, dir = dir, from = from, angles = angles, step = 0.1, t0 = fallT, hit = hit * 0.1, twist = 0, foot = foot })
 	M:sound("tree_fall", hinge)
 	task.wait(0.1 + hit * 0.1)
 	for i = 1, 5 do M:fx("dust", CFrame.new(M:ground(foot + dir * (12 + i * 9), 20, 80)), { size = 3 }) end
-	M:fx("leafburst", CFrame.new(far + V3(0, 4, 0)), { size = 4 })
 	M:sound("tree_crash", far)
-	for _, p in M:up() do
-		local v = (M:pos(p) - foot) * FLAT
-		local along = v:Dot(dir)
-		local s = v - dir * along
-		if along > 3 and along < 62 and s.Magnitude < (if along < 34 then 8 else 13) then
-			d.under = p
-			M:hurt(p, if along < 34 then 34 else 15, M:pos(p) - s, { noward = true, sure = true })
-			M:push(p, Kit.unit(s, side) * 38 + V3(0, 18, 0), 0.4)
-		end
-	end
-	if d.under then M:award(d.under, M:line("award_under")) end
-	-- the truth, for whoever comes later: everything where it lies
+	-- the truth, for whoever comes later: everything where it lies, and no stump
 	local mv = CFrame.new(hinge) * CFrame.fromAxisAngle(axis, angles[#angles]) * CFrame.new(-hinge)
-	local turned = CFrame.new(foot) * CFrame.Angles(0, twist, 0) * CFrame.new(-foot)
 	for name, p in pieces(M) do
 		local t = Oak.shows(name, st, true)
 		if t then p.Transparency = t end
-		if Oak.TOP[name] then p.CFrame = mv * (if string.sub(name, 1, 5) == "burst" then turned else CFrame.identity) * p.CFrame end
+		if Oak.TOP[name] then p.CFrame = mv * p.CFrame end
 	end
-	if solid then
-		solid:PivotTo(mv * solid:GetPivot())
-		M:spawn(function()
-			task.wait(1.4)
-			for _, p in solid:GetDescendants() do if p:IsA("BasePart") then p.CanCollide = true end end
-		end)
-	end
-	M:toast("land_" .. d.grade, if d.grade == "smash" then "bad" else "good")
 
-	-- ── what was in it: lengths of heartwood, thrown out on the side where the cart is ──
-	local n = if d.grade == "whole" then 5 elseif d.grade == "clip" then 4 else 3
-	local list = {}
-	d.logs = {}
-	for i = 1, n do
-		local heart = d.grade == "whole" and i == 1
-		local along = 15 + (i - 1) * (30 / n)
-		local at = M:ground(foot + dir * along + side * cartSide * (10.5 + (i % 2) * 2.4) + V3(0, 8, 0), 12, 60)
-		local cf = CFrame.new(at + V3(0, 0.05, 0)) * CFrame.Angles(0, M:rand(0, 6.28), 0)
-		local a = M:actor(if heart then "night_billet_heart" else "night_billet", cf, nil, nil, "billet" .. i)
-		d.logs[i] = { a = a, heart = heart, at = cf }
-		list[i] = { actor = a, heart = heart, from = foot + dir * along + V3(0, 7, 0), to = cf }
-	end
-	M:keep("oak_logs", { list = list, t0 = workspace:GetServerTimeNow() })
-	task.wait(1.1)
-	M:goal("carry")
-	local function held(p)
-		local r = {}
-		for i, b in d.logs do if b.by == p then table.insert(r, i) end end
-		return r
-	end
-	local function drop(p)
-		for _, i in held(p) do
-			local b = d.logs[i]
-			b.by = nil
-			b.at = CFrame.new(M:ground(b.a.Position + V3(0, 2, 0), 4, 40) + V3(0, 0.05, 0)) * b.a.CFrame.Rotation
-			local _, y = b.a.CFrame:ToOrientation()
-			b.at = CFrame.new(b.at.Position) * CFrame.Angles(0, y, 0)
-			M.Actor.move(b.a, b.at)
-			M:cue("oak_drop", { i = i, by = p.UserId, to = b.at })
-			M:sound("chop", b.at, { pitch = 0.6, vol = 0.5 })
-		end
-	end
-	M:on("grab", function(p, v)
-		local b = type(v.i) == "number" and d.logs[v.i]
-		if not b or b.by or b.slot or not M:isUp(p) or (b.a.Position - M:pos(p)).Magnitude > TUNE.carry then return end
-		local pr = profile(M, p)
-		if #held(p) >= pr.lift then return end
-		b.by = p
-		M:cue("oak_lift", { i = v.i, by = p.UserId, n = #held(p), steady = pr.steady, color = pr.color })
-	end)
-	M:on("drop", drop)
-	d.loaded = 0
-	M:on("load", function(p)
-		if ((M:pos(p) - cart.Position) * FLAT).Magnitude > TUNE.carry then return end
-		for _, i in held(p) do
-			local b = d.logs[i]
-			b.by = nil
-			d.loaded += 1
-			b.slot = d.loaded
-			local q = Oak.BED[b.slot]
-			local to = bed * CFrame.new(q[1], q[2], q[3]) * CFrame.Angles(math.rad(q[4]), 0, 0)
-			M:cue("oak_load", { i = i, slot = b.slot, by = p.UserId, from = b.a.CFrame, to = to, t0 = workspace:GetServerTimeNow() })
-			M.Actor.move(b.a, to)
-			if b.heart then
-				d.heartBy = p
-				M:award(p, M:line("award_heart"))
+	-- ── the ride ──
+	d.rode, d.len, d.got, d.all, d.smash, d.sheep, d.hits = true, Ride.LENGTHS, 0, 0, 0, 0, 0
+	for _, t in lay.things do if t.kind == "acorn" then d.all += 1 end end
+	M.prize = nil
+	local log = Ride.new(lay)
+	d.log, d.lay = log, lay
+	local hp, stump = {}, { n = 0 }
+	for _, t in lay.things do hp[t.i] = Ride.KIND[t.kind].hp end
+	local function seat() -- everybody who is here rides; the server leaves their bodies on the hill, each screen puts them on the log
+		local changed = false
+		for i = #order, 1, -1 do
+			local here = false
+			for _, p in M:players() do if p.UserId == order[i] then here = true end end
+			if not here then
+				table.remove(order, i)
+				changed = true
 			end
-			M.prize = reward(M)
 		end
+		for _, p in M:players() do
+			if not M:isHeld(p) then M:hold(p, true) end
+			if not table.find(order, p.UserId) then
+				table.insert(order, p.UserId)
+				changed = true
+			end
+		end
+		if changed or ride.host ~= order[1] then
+			ride.host = order[1]
+			M:keep("ride", ride)
+		end
+	end
+	seat()
+	M:every(0.4, seat)
+	local function host() for _, p in M:players() do if p.UserId == ride.host then return p end end return nil end
+	local heard = workspace:GetServerTimeNow() + 2.2 -- the thrown need a moment
+	local leans, rate = {}, {}
+	local function gone(i, why, by)
+		if log.gone[i] then return false end
+		if why == "blast" and not Ride.KIND[lay.things[i].kind].hurts then d.smash += 1 end
+		log.gone[i] = true
+		M:cue("ride_gone", { i = i, why = why, by = by })
+		return true
+	end
+	local function lose()
+		d.hits += 1
+		d.len -= 1
+		local wipe = d.len < 1
+		if wipe then
+			d.len = 1
+			d.wipes = (d.wipes or 0) + 1
+			log.wipe, log.safe = 2.6, 3
+		end
+		M:cue("ride_len", { n = d.len, wipe = wipe })
+	end
+	local function event(what, i)
+		local t = lay.things[i]
+		if what == "home" then return end
+		if type(i) ~= "number" or not t or math.abs(t.s - log.s - Ride.FRONT) > 45 then return end
+		if what == "got" and t.kind == "acorn" and gone(i, "got") then d.got += 1
+		elseif what == "sheep" and t.kind == "sheep" and gone(i, "sheep") then d.sheep += 1
+		elseif what == "smash" and not Ride.KIND[t.kind].hurts and gone(i, "smash") then d.smash += 1
+		elseif what == "crash" and Ride.KIND[t.kind].hurts and gone(i, "crash") then lose() end
+	end
+	local function num(v, lo, hi) return type(v) == "number" and v == v and v >= lo and v <= hi end
+	M:on("drive", function(p, v)
+		if p.UserId ~= ride.host or not (num(v.s, 0, 1e5) and num(v.x, -30, 30) and num(v.vx, -200, 200) and num(v.v, 0, 120) and num(v.y, -1e4, 1e4) and num(v.vy, -300, 300)) then return end
+		local now = workspace:GetServerTimeNow()
+		local dt = math.clamp(now - (d.driveT or now - 0.1), 0, 1.5)
+		d.driveT = now
+		if v.s > log.s + 95 * dt + 12 then return end -- nobody is that quick
+		heard = now
+		log.s, log.x, log.vx, log.v, log.y, log.vy, log.air = math.clamp(v.s, log.s, lay.total), v.x, v.vx, v.v, v.y, v.vy, v.a == true
+		while log.next <= #lay.things and lay.things[log.next].s < log.s + Ride.FRONT - 8 do log.next += 1 end
+		if type(v.ev) == "table" then for k = 1, math.min(12, #v.ev) do if type(v.ev[k]) == "table" then event(v.ev[k][1], v.ev[k][2]) end end end
+		for _, q in M:players() do if q ~= p then M:cueTo(q, "log", { s = log.s, x = log.x, vx = log.vx, v = log.v, y = log.y, vy = log.vy, a = log.air, w = v.w }) end end
 	end)
-	M:every(0.06, function(dt)
-		for i, b in d.logs do
-			local p = b.by
-			if p then
-				if not M:isUp(p) or not table.find(M:players(), p) then drop(p) else
-					local look = Kit.unit(M:look(p) * FLAT)
-					local mine = held(p)
-					local k = table.find(mine, i) or 1
-					local right = look:Cross(Vector3.yAxis)
-					local to = M:pos(p) + look * 5.5 + right * (if #mine > 1 then (k - 1.5) * 1.9 else 0) + V3(0, 0.2 + k * 0.5, 0)
-					local at = b.a.Position:Lerp(to, math.min(1, dt * 9))
-					M.Actor.move(b.a, CFrame.lookAt(at, at + look))
+	M:on("lean", function(p, v)
+		if not num(v.k, -1, 1) or p.UserId == ride.host then return end
+		leans[p] = v.k
+		local sum, n = 0, 0
+		for q, k in leans do
+			if q.Parent and M:isHeld(q) then
+				sum += k
+				n += 1
+			end
+		end
+		local h = host()
+		if h then M:cueTo(h, "ride_lean", { k = sum, n = n }) end
+	end)
+	M:on("hop", function(p)
+		local h = host()
+		if h and p ~= h then M:cueTo(h, "ride_hop", {}) end
+		M:cue("ride_up", { by = p.UserId })
+	end)
+	M:on("blast", function(p, v)
+		local w = M.ctx.wandOf and M.ctx.wandOf(p) or nil
+		local pr = NightWand.of(w, w and WandMath.combat(w) or nil)
+		local dmg, reach, gap = Ride.blast(pr)
+		local now = os.clock()
+		if now - (rate[p] or -9) < gap * 0.8 then return end
+		rate[p] = now
+		if v.stump then
+			if stump.open and v.stump == stump.n then
+				stump.hp -= dmg
+				d.stumpHits = (d.stumpHits or 0) + 1
+				local dead = stump.hp <= 0
+				if dead then
+					stump.open = false
+					d.beaten = (d.beaten or 0) + 1
+				end
+				M:cue("ride_stump", { n = stump.n, what = if dead then "beaten" else "hit", hp = math.max(0, stump.hp), by = p.UserId, s = log.s })
+				if dead and d.len < Ride.LENGTHS then -- it had one in its mouth
+					d.len += 1
+					M:cue("ride_len", { n = d.len, back = true })
 				end
 			end
+			return
+		end
+		local t = type(v.i) == "number" and lay.things[v.i]
+		if not t or log.gone[t.i] or t.kind == "acorn" or t.kind == "sheep" or t.s - log.s > reach + 60 then return end
+		local function strike(q, n)
+			if not q or log.gone[q.i] or q.kind == "acorn" or q.kind == "sheep" or q.kind == "door" and q ~= t then return end
+			hp[q.i] -= n
+			if hp[q.i] <= 0 then gone(q.i, "blast", p.UserId) else M:cue("ride_hit", { i = q.i, by = p.UserId, n = n }) end
+		end
+		strike(t, dmg)
+		if pr.wide > 0 or pr.trick == "shake" then -- the neighbours too
+			for i = t.i - 4, t.i + 4 do
+				local q = lay.things[i]
+				if q and q ~= t and math.abs(q.s - t.s) < 12 and math.abs(q.x - t.x) < 16 then strike(q, dmg * 0.6) end
+			end
+		elseif pr.trick == "jump" then
+			for i = t.i + 1, math.min(#lay.things, t.i + 12) do
+				local q = lay.things[i]
+				if Ride.KIND[q.kind].hurts and not log.gone[q.i] then strike(q, dmg) break end
+			end
 		end
 	end)
-	M:waitFor(function() return d.loaded >= n end, 600) -- the lantern, or dawn, ends it sooner
-	M:goal("home")
-	M:cue("oak_home", {})
-	task.wait(1)
-	if M.ctx.net then pcall(M.ctx.net.all, "Cutscene", "OakHome", { at = bed.Position + V3(0, 1, 0), seconds = 5, text = M:line("home_" .. d.grade), dark = true }) end
-	M:sound("owl", M:marker("OwlRail").Position)
-	task.wait(5)
+	M:goal("ride")
+	local told, sent = 0, 0
+	while log.s < lay.total - 2 do
+		local dt = task.wait(0.05)
+		local now = workspace:GetServerTimeNow()
+		if now - heard > TUNE.quiet and now > ride.t0 + 1.7 then -- nobody at the helm: the log finds its own way
+			d.auto = (d.auto or 0) + dt
+			local out = {}
+			local before = log.gone
+			log.gone = table.clone(before) -- `event` does the crossing out
+			local steer, hop = Ride.pilot(log, lay, 0.35)
+			if hop then Ride.hop(log, 1) end
+			for _ = 1, 3 do Ride.step(log, lay, steer, dt / 3, out) end
+			log.gone, log.done = before, nil
+			for _, e in out do event(e[1], e[2]) end
+			sent += dt
+			if sent > 0.1 then
+				sent = 0
+				M:cue("log", { s = log.s, x = log.x, vx = log.vx, v = log.v, y = log.y, vy = log.vy, a = log.air, w = log.wipe, own = true })
+			end
+		end
+		-- the stump comes and goes by where the log is
+		for _, e in lay.stump do
+			local mode = Ride.stumpAt(e, log.s)
+			if mode and stump.n ~= e.n then
+				stump = { n = e.n, hp = e.hp, e = e }
+				M:cue("ride_stump", { n = e.n, what = "comes", hp = e.hp })
+			end
+			if mode == "face" and stump.n == e.n and stump.open == nil then stump.open = true end
+			if stump.n == e.n and stump.open and mode == "face" and select(4, Ride.stumpAt(e, log.s)) >= 1 then -- nobody stopped it: it takes a bite
+				stump.open = false
+				d.fed = (d.fed or 0) + 1
+				M:cue("ride_stump", { n = e.n, what = "fed", s = log.s })
+				d.len = math.max(1, d.len - 1)
+				M:cue("ride_len", { n = d.len, bite = true })
+			end
+		end
+		told += dt
+		if told > 0.5 then
+			told = 0
+			M.prize = reward(M)
+		end
+	end
+	-- ── off the edge ──
+	M:goal("fly")
 	M.prize = reward(M)
-	return M.prize
+	M:keep("ride_fly", { t0 = workspace:GetServerTimeNow() + 0.05, n = d.len, got = d.got, all = d.all, sheep = d.sheep, x = log.x })
+	task.wait(TUNE.fly)
+	M:goal("home")
+	local perfect = d.len >= Ride.LENGTHS
+	if d.beaten == 3 then for _, p in M:players() do M:award(p, M:line("award_stump")) break end end
+	if perfect then for _, p in M:players() do M:award(p, M:line("award_whole")) end end
+	task.wait(1.6)
+	M:toast(if perfect then "home_whole" elseif d.len >= 3 then "home_clip" else "home_smash", "good")
+	task.wait(TUNE.home - 1.6)
+	return reward(M)
 end
 Kit.Lines.text.oak = {
-	goals = {
-		fell = "Fell the oak between the lanterns. It falls towards your cut",
-		run = "RUN",
-		carry = "Point at the wood and lift it. Take it to the cart",
-		home = "That's the lot",
-	},
+	goals = { fell = "Cut it down", run = "It's going", ride = "Hold on", fly = "...", home = "Home" },
 	one_wand = "That's the only one you brought.",
 	wind = "The wind gets tired of waiting, and does it for you.",
-	land_whole = "Between the lanterns, in one piece. An acorn rolls to your boot and stops.",
-	land_clip = "It clips the rocks. The best of it goes to splinters.",
-	land_smash = "Rock. The whole hill hears it. There's some good wood in the wreckage.",
-	home_whole = "Three hundred years of tree, and it fits on a handcart. The best bits always do.",
-	home_clip = "Most of a tree. Nobody at home will know about the rest.",
-	home_smash = "Firewood, mostly. But three good lengths of it.",
-	best_whole = "Dropped between the lanterns", best_clip = "Dropped nearly between the lanterns", best_smash = "Dropped on a rock",
-	award_under = "Stood Under The Tree", award_heart = "Carried The Heart",
+	home_whole = "Every last piece of it. The miller is going to want a word.",
+	home_clip = "Most of a tree. The mountain kept the rest.",
+	home_smash = "Kindling, mostly. But what a way to get it.",
+	best_whole = "Brought the whole tree down", best_clip = "Brought most of it down", best_smash = "Brought the splinters down",
+	award_stump = "Taught A Stump Some Manners", award_whole = "Rode It Whole",
 }
 return Kit.mission({ id = "oak", area = "Area_oak", minutes = 6, play = play, finish = reward, combat = false })
