@@ -444,7 +444,7 @@ local function sample()
 end
 local function closingGoal()
 	local g = DayGoal.next(D)
-	if g and g.found and g.afford then Cast.goal("grow", { name = g.full, coins = g.cost }, "Buy {name}") else Cast.goal("closing", {}, "Close for the night") end
+	if g and g.found and g.afford then Cast.goal("grow", { say = g.say, coins = g.cost }, "{say}: {coins} coins") else Cast.goal("closing", {}, "Close for the night") end
 end
 -- the first evening: no inspector, no paper. The money is in your hand, and there is a better cart for just that much
 local function firstEvening()
@@ -458,7 +458,7 @@ local function firstEvening()
 		Economy.coins(n)
 		Cast.say("pip", Cast.bark("pip_pays", { coins = n }, "The Candle pays for a good story. {coins} coins. You're a good story."), { mood = "warm", wait = false })
 	end
-	Cast.goal("grow", { name = g.full, coins = g.cost }, "Buy {name}")
+	Cast.goal("grow", { say = g.say, coins = g.cost }, "{say}: {coins} coins")
 	waitReady("Locking up", function()
 		if not cartDue() then return false end
 		newCart()
