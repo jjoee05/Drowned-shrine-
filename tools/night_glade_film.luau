@@ -41,6 +41,7 @@ for i = 2, #W.players do
 	local c2 = W.client(q)
 	c2.camera.yaw, c2.camera.pitch, c2.camera.turn = 0, 0, function() end
 end
+local stripN, stripT, wasHold = nil, 0, false
 W.bot(p, function()
 	while not d().unis do W.task.wait(0.05) end
 	local uni = d().unis[p]
@@ -60,6 +61,20 @@ W.bot(p, function()
 		W.cam.CFrame = cf
 		local s = cl.skyS and cl.skyS() or 0
 		if cl.film and not m0 then m0 = W.t end
+		-- strip<studs>: six frames of the first leap after that, from beside her, a sixth of a second apart
+		local rg = W.map.Parent:GetAttribute("NightRoot")
+		if rg and #want == 1 and string.sub(want[1].spec, 1, 5) == "strip" then
+			local from = tonumber(string.sub(want[1].spec, 6)) or 700
+			local at, hold = W.map.Parent:GetAttribute("NightS") or 0, W.map.Parent:GetAttribute("NightHold")
+			if at > from and not stripN then stripN, stripT = 0, W.t + 0.05 W.map.Parent:SetAttribute("NightLet", true) W.task.delay(0.85, function() W.map.Parent:SetAttribute("NightLet", nil) end) end
+			wasHold = hold
+			if stripN and stripN < 6 and W.t >= stripT + stripN * 0.2 then
+				stripN += 1
+				local c = CF(rg.Position) * R.CFrame.Angles(0, select(2, rg:ToOrientation()), 0)
+				film.still(stripN, "strip", R.CFrame.lookAt((c * CF(24, 7, -3)).Position, (c * CF(0, 5.5, -1.5)).Position), 52)
+			end
+			continue
+		end
 		for _, w in want do
 			if w.done then continue end
 			local k, v = string.match(w.spec, "^(%a+)([%d%.]*)$")

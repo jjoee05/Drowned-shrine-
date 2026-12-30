@@ -123,13 +123,58 @@ return function(C)
 		rigs[uid] = q
 		return q
 	end
-	local function show(q, cf, anim, speed, now, dt)
+	-- what a gallop is not: the leap. Her legs stop where a horse's stop in the air (hind out behind, knees up), her neck goes forward over it, the forefeet reach for the road, and the weight arrives after them
+	local AIR_PH = 0.43 -- where in her stride the hind feet have just left
+	local function carry(q, cf, on, vy, dt) -- before the pose: how the body hangs on the way she goes. Nothing turns at once
+		q.dip, q.dv = q.dip or 0, q.dv or 0
+		if q.on == nil then q.on = on end
+		if on and not q.on then q.dv -= clamp(-(q.vy or 0) * 0.34, 1.5, 11) q.air0 = nil end -- down: knees give
+		if not on and q.on then q.dv += 3.5 q.air0 = 0 end
+		q.on, q.vy = on, vy
+		if q.air0 then q.air0 += dt end
+		q.dv += (-q.dip * 150 - q.dv * 13) * dt
+		q.dip = clamp(q.dip + q.dv * dt, -1.05, 0.5)
+		q.w = (q.w or 0) + ((if on then 0 else 1) - (q.w or 0)) * min(1, dt * (if on then 13 else 9))
+		local o = q.o or cf.Rotation
+		q.o = o:Lerp(cf.Rotation, 1 - exp(-dt * (if on then 10 else 6.5)))
+		local mem = q.rig.mem
+		if not on then -- the stride runs on to where the ground leaves her, and waits there
+			local ph = mem.ph or 0
+			local left = (AIR_PH + 0.055 * clamp(-vy / 22, 0, 1) - ph) % 1
+			q.hold = if left < 0.93 then min(left, dt * 2.7) else 0
+		else q.hold = nil end
+		return q.o + cf.Position + UP * q.dip
+	end
+	local function leapPose(q, vy)
+		local k = q.w or 0
+		if k < 0.02 then return end
+		local P = q.rig.pose
+		local up_, over_, down_ = clamp(vy / 13, 0, 1), exp(-(vy / 11) ^ 2), clamp(-vy / 16, 0, 1)
+		local function add(b, x) if P[b] then P[b] = P[b] * ANG(math.rad(x) * k, 0, 0) end end
+		local tuck = 0.55 * up_ + over_
+		for i, n in { "R", "L" } do
+			local late = if i == 1 then 1 else 0.86 -- never both the same
+			add("FUp" .. n, 34 * tuck * late + 16 * down_)
+			add("FLow" .. n, -74 * tuck * late + 6 * down_)
+			add("HThigh" .. n, -13 * up_ * late + 12 * over_ + 20 * down_)
+			add("HCan" .. n, -16 * over_ * late)
+		end
+		add("Chest", 5 * up_ - 4 * over_ - 3 * down_)
+		add("Neck1", 8 * up_ - 17 * over_ + 7 * down_)
+		add("Neck2", 4 * up_ - 9 * over_ + 5 * down_)
+		add("Head", -6 * up_ + 14 * over_ - 6 * down_)
+	end
+	local function show(q, cf, anim, speed, now, dt, vy)
 		if q.anim ~= anim then q.anim, q.t = anim, 0 end
 		q.t += dt
 		q.cf = cf
 		local s = q.s
 		s.anim, s.animT, s.speed, s.root, s.lookAt = anim, q.t, speed, cf, q.look
-		local ok, err = pcall(Unicorn, q.rig, s, now, dt)
+		local mem = q.rig.mem
+		local ph = mem.ph
+		local ok, err = pcall(Unicorn, q.rig, s, now, if dt > 0 then dt else 0.001)
+		if vy and q.hold and ph then mem.ph = (ph + q.hold) % 1 end
+		if vy then leapPose(q, vy) end
 		if not ok and not q.bad then q.bad = true warn("[Glade] " .. tostring(err)) end
 		q.rig:apply(cf)
 		q.lamp.CFrame = cf * CF(0, 6, -7)
@@ -523,6 +568,7 @@ return function(C)
 		o.d, o.t = d, C:now()
 	end)
 	local mine = {} -- the road I drew, for afterwards: { {x, y, on} }
+	local lean = 0
 	local lastYaw, bank, sendT, kick, taught, idle, speedK, sampleS = nil, 0, 0, 0, 0, 0, 0, 0
 	local rootCF = CF()
 	bank_ = function() return if mode == "fly" then bank * 0.62 else 0 end
@@ -650,6 +696,7 @@ return function(C)
 		if workspace:GetAttribute("NightPilot") then -- tests and pictures
 			workspace:SetAttribute("NightS", st.s)
 		end
+		if workspace:GetAttribute("NightLet") then help.hold = false end
 		if workspace:GetAttribute("NightPilot") then input = help hold = help.hold else -- she looks where she is going: up and down is mostly her own business
 			input.y = clamp(ly * 1.2 + help.y * (if abs(ly) > 0.3 then 0.25 else 0.8), -1, 1)
 			idle = if abs(input.x) > 0.1 then 0 else idle + dt
@@ -670,10 +717,17 @@ return function(C)
 		q.vals.Glow = 0.12 + 1.15 * st.L + (if st.comet > 0 then 0.6 else 0)
 		q.light.Brightness, q.light.Range = 0.4 + 2.4 * st.L + 0.9 * (if st.hold then 1 else 0), 20 + 14 * st.L
 		q.light.Color = hex("#dcecff"):Lerp(color, 0.4)
-		show(q, cf, "bolt", if st.on then clamp(st.v * 0.52, 18, 34) else 11, t, dt)
+		cf = carry(q, cf, st.on, st.vy, dt)
+		show(q, cf, "bolt", clamp(st.v * 0.52, 18, 34) * (0.94 + 0.09 * math.noise(t * 0.6, 3)), t, dt, st.vy)
+		if workspace:GetAttribute("NightPilot") then workspace:SetAttribute("NightRoot", q.cf) workspace:SetAttribute("NightHold", st.hold) end
 		local me = C:me()
 		if me then
-			local eye = (cf * CF(SEAT)).Position + UP * (if st.on then 0.16 * sin(t * 13) else 0)
+			-- a rider goes with her a little late, and up when she goes up
+			local ph = (q.rig.mem.ph or 0) * 2 * pi
+			local amp = (1 - (q.w or 0)) * clamp(st.v / 60, 0.5, 1.1)
+			q.amp, q.ph = amp, ph
+			q.lag = (q.lag or 0) + (q.dip - (q.lag or 0)) * min(1, dt * 11)
+			local eye = (cf * CF(SEAT + V3(0.05 * sin(ph + 0.6) * amp, 0.2 * sin(ph * 2 - 1.1) * amp + 0.35 * (q.w or 0), -0.13 * sin(ph - 0.9) * amp))).Position + UP * (q.lag - q.dip)
 			local to = CF(eye - UP * 1.6)
 			if seated < 1 then
 				C.from = C.from or me.Position
@@ -757,7 +811,7 @@ return function(C)
 			local cf = pose(o.s, o.x, o.y, o.vx, o.vy, o.v, clamp(-o.vx * 0.014, -0.5, 0.5))
 			local q = mount(uid)
 			q.vals.Glow = 0.2 + 1.1 * d.L
-			show(q, cf, "bolt", if d.h then clamp(d.v * 0.52, 18, 34) else 11, t, dt)
+			show(q, carry(q, cf, d.h or o.s < Sky.LEAVE, o.vy, dt), "bolt", clamp(d.v * 0.52, 18, 34) * (0.94 + 0.09 * math.noise(t * 0.6, uid % 97)), t, dt, o.vy)
 			roadFor(uid, o, d.h, dt)
 			local b = rootOf(uid)
 			if b then b.CFrame = CFrame.lookAt((cf * CF(0, 8.4, 1.6)).Position, (cf * CF(0, 8.4, -8)).Position) end
@@ -789,7 +843,13 @@ return function(C)
 			local R = max(150, dist * 0.052)
 			local dd = min(dist, 440)
 			moonAt(cam.CFrame.Position + v.Unit * dd, v.Unit, R * dd / dist)
-			if Camera.mode == "play" then cam.CFrame *= ANG(0, 0, bank * 0.62) end
+			if Camera.mode == "play" then -- the head of somebody on a horse: it nods with the stride, leans late, and drops when she lands
+				local q = rigs[C.uid]
+				local amp, ph = q and q.amp or 0, q and q.ph or 0
+				lean += (bank * 0.62 - lean) * min(1, dt * 5)
+				local nod = 0.017 * sin(ph - 1.3) * amp + 0.006 * sin(ph * 2) * amp + 0.045 * (q and q.lag or 0)
+				cam.CFrame *= ANG(nod, 0.006 * sin(ph * 0.5 + 0.4) * amp, lean + 0.011 * sin(ph + 0.5) * amp + 0.008 * math.noise(t * 0.7, 9))
+			end
 			white = max(white, ss(lay.total - 260, lay.total - 25, st.s) * 0.95)
 		end
 		speedK += (clamp((st.v - 34) / 56, 0, 1) - speedK) * min(1, dt * 4)
@@ -929,11 +989,12 @@ return function(C)
 				return M0 * CF(x, -46 * k * k, 0) * ANG(-0.9 * k, 0, 0), "bolt", 10
 			end
 			local k = clamp((u - 11.2) / 2.3, 0, 1)
+			k = k * (1.18 - 0.18 * k) -- fast out of the water, and it takes the speed off
 			local p1 = (g0 * CF(x * 0.6, -9, -6)).Position
 			local p2 = Draw.ground((g0 * CF((i - (#order + 1) / 2) * 10, 6, 40)).Position)
 			local at = p1:Lerp(p2, k) + UP * 4 * 13 * k * (1 - k)
 			if k < 1 then return CF(at) * face * ANG(0, pi, 0) * ANG(0.6 * (0.5 - k), 0, 0), "bolt", 20 end
-			local z = clamp((u - 13.8) / 1, 0, 1)
+			local z = ss(13.9, 15.6, u)
 			return CF(p2:Lerp((CF(p2) * face * CF(-4.2, 0, 1.5)).Position, z)) * face * ANG(0, pi + 0.95 * z, 0), if z >= 1 then "touch" else "idle", 0
 		end
 		local handle = nil
@@ -977,7 +1038,19 @@ return function(C)
 				q.vals.Glow = 1.1
 				q.light.Brightness = if u > 12 then 0.7 else 1.6
 				q.look = if u > 13.6 and id == C.uid then bankAt + UP * 4.5 else nil
-				show(q, cf, anim, sp, t, dt)
+				-- her feet go as fast as the ground does, whatever I meant them to do
+				local went = q.was and (cf.Position - q.was.Position).Magnitude / max(dt, 0.005) or sp
+				q.was = cf
+				if went > 60 then went = sp end
+				q.go = (q.go or went) + (went - (q.go or went)) * min(1, dt * 8)
+				if anim == "walk" and q.go < 1.2 then anim = "idle" end
+				q.o = if u > 9.9 and u < 13.5 then cf.Rotation else (q.o or cf.Rotation):Lerp(cf.Rotation, 1 - exp(-dt * 5))
+				local air = u > 11.2 and u < 13.4
+				if air then q.w = min(1, (q.w or 0) + dt * 5) else q.w = max(0, (q.w or 0) - dt * 4) end
+				if u >= 13.5 and not q.landed and u < 14.5 then q.landed, q.dv, q.dip = true, -9, 0 end
+				q.dv, q.dip = (q.dv or 0) + (-(q.dip or 0) * 110 - (q.dv or 0) * 13) * dt, clamp((q.dip or 0) + (q.dv or 0) * dt, -1, 0.4)
+				cf = q.o + cf.Position + UP * q.dip
+				show(q, cf, anim, if anim == "bolt" then sp else q.go, t, dt, if air then 26 - 23 * (u - 11.2) else nil)
 				local b = rootOf(id)
 				if b and id ~= C.uid and u < END then b.CFrame = cf * CF(0, 8.4, 1.6) end
 			end
