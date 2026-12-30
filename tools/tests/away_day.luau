@@ -50,5 +50,24 @@ end
 for seed = 1, 3 do day(1, seed) end
 day(2, 1) day(3, 2) day(4, 3)
 day(1, 1, { afk = true })
+-- nobody wants what somebody before them wanted (Shared/DayMix), however small the shop still is
+local Mix, Gen = require("../../src/shared/DayMix"), require("../../src/shared/CaseGen")
+for chapter = 1, 6 do
+	local seed, was, people, twice, row = chapter * 77, nil, 0, 0, 0
+	local function rng() seed = (seed * 48271) % 2147483647 return seed / 2147483647 end
+	for day = 2, 60 do
+		local cases = Gen.day(rng, chapter, day, chapter, 5, {})
+		was = Mix.spread(rng, cases, chapter, was)
+		local seen, last = {}, nil
+		for _, c in cases do
+			people += 1
+			if seen[c.want.id] then twice += 1 end
+			if last == c.want.id then row += 1 end
+			seen[c.want.id], last = true, c.want.id
+			check(#c.wantLine > 8 and not string.find(c.wantLine, "[{}]") and (c.want.chapter or 1) <= chapter + 1, "a strange wish: " .. c.wantLine)
+		end
+	end
+	check(twice == 0 and row == 0, `chapter {chapter}: {twice} of {people} want the same as somebody else that day, {row} in a row`)
+end
 print(if bad == 0 then "away_day: all good" else "away_day: " .. bad .. " FAILED")
 if bad > 0 then require("@lune/process").exit(1) end
