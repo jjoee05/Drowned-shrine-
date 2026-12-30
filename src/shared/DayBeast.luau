@@ -12,7 +12,7 @@ local DRAGON = { from = 1, big = 0.25 }
 local WHO = {
 	phoenix = { name = "phoenix", from = 1, big = 0.84, more = 0.04, look = { groups = { form = "reborn" } }, burn = { "quills" }, tint = { 1, 0.62, 0.42 } }, -- burn: the parts of it that are fire
 	unicorn = { name = "unicorn", from = 1, big = 0.8, more = 0.02, look = {} },
-	serpent = { name = "serpent", from = 1, big = 0.5, more = 0.012, look = {} },
+	serpent = { name = "serpent", from = 1, big = 0.42, more = 0.01, look = {} },
 	feather = { name = "owl", from = 3, big = 1.5, more = 0.09, look = {} },
 	whisker = { name = "troll", from = 3, big = 0.31, more = 0.008, look = {} },
 	cinder = { name = "dragon", from = 1, big = DRAGON.big, more = 0.008, look = { groups = { type = "cinder", wound = "plate" } } },
@@ -64,7 +64,7 @@ function Way.unicorn(s, t) -- out of the dark behind him, a few steps, and its b
 end
 function Way.serpent(s, t) -- the wet of the road opens, and it stands up behind him, higher than his hat
 	local down = sm(s.long - 1.1, s.long, t)
-	return { cf = CF(-s.side * 1.2 + 0.25 * sin(t * 0.8), -0.2 - 8 * down, 5.2) * A(0, -s.side * 0.45, 0), anim = if t < 2.1 then "surface" else "idle", speed = 0, eye = FACE, see = sm(0, 0.12, t) * (1 - sm(s.long - 0.25, s.long, t)), attrs = {} }
+	return { cf = CF(-s.side * 0.9 + 0.25 * sin(t * 0.8), -0.9 - 8 * down, 3.1) * A(0, -s.side * 0.2, 0), anim = if t < 1.5 then "surface" else "idle", speed = 0, eye = FACE, see = sm(0, 0.12, t) * (1 - sm(s.long - 0.25, s.long, t)), attrs = {} }
 end
 function Way.feather(s, t) -- on wings that make no sound, once round everybody, lower and lower, and past your ear
 	local go = s.long - 0.9
@@ -97,6 +97,7 @@ function Beast.lamp(self: any, t: number): (Vector3, number) -- its own light: i
 		local blow = self.breath and sm(3.3, 3.6, t) * (1 - sm(5.7, 6.1, t)) * (0.85 + 0.15 * sin(t * 23)) or 0
 		return V3(self.side * (3 - 1.4 * blow), 4.6 + 1.2 * blow, p.Z - 5.5), q.see * (1.5 + 0.9 * blow)
 	end
+	if self.name == "serpent" then return V3(self.side * 2.6, 5, p.Z + 1.2), q.see * 1.7 end -- wet and dark: it needs more
 	return V3(self.side * 3.2, max(2.5, p.Y + 0.6), p.Z + 0.6), q.see
 end
 return Beast
