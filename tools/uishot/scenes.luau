@@ -124,6 +124,11 @@ local function hands(step, level, teach) return function(W)
 	W.step(if teach then 1.9 else 4.2)
 end end
 for _, id in { "core", "bind", "flick" } do for i = 1, 8 do L["play_" .. id .. "_" .. i] = hands(id, i) L["play_" .. id .. "_" .. i .. "_new"] = hands(id, i, true) end end
+L.luck = function(W)
+	local UI = boot(W, { phase = "Dawn", players = table.clone(two), upgrades = { cart2 = true }, stage = 1, materials = { ash = 6, feather = 3, oak = 2 }, flags = { wandsMade = 6 } })
+	UI.open("Workbench")
+	W.step(2)
+end
 L.carvebad = bench("carve", "yew", "whisker", "clover", 3.2, { bad = 0.55 })
 L.carveteach = bench("carve", "ash", "feather", "spark", 0, { teach = 1.6 })
 L.core = bench("core", "willow", "phoenix", "leaf", 3.1)

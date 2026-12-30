@@ -81,54 +81,10 @@ function Bots.add(w, team, name, o)
 		for _, x in team.bots do if not x.afk and x.player.Parent then return x == b end end
 		return false
 	end
-	-- best design for a want out of the materials in stock
-	local function design(want)
-		local best, bestV = nil, -1
-		local mats, stage = b.state.materials or {}, b.state.stage or 1
-		local known = (b.state.flags or {}).patterns or {}
-		local wish = b.state.customer and b.state.customer.wish
-		local function affordable(needs)
-			for id, n in needs do if (mats[id] or 0) < n + (if id == "moonwater" then 1 else 0) then return false end end
-			return true
-		end
-		for _, wood in Items.woods do
-			if (mats[wood] or 0) > 0 then
-				for _, core in Items.cores do
-					if core == "none" or (mats[core] or 0) > 0 then
-						for _, r in Items.runes do
-							if r.stage <= stage and (not r.needs or (mats.moonwater or 0) > 0) and r.id ~= "crown" then
-								for _, p in Items.patterns do
-									if known[p.id] and Items.holds(wood, p.id) and affordable(p.needs) then
-										local d = { wood = wood, core = core, rune = r.id, pattern = p.id }
-										local pv = WandMath.preview(d)
-										local m = if want then WandMath.match({ aff = pv.aff, temper = pv.temper }, want) else 0.5
-										local v = (0.25 + m) * math.exp(pv.maxGrade / 24) * (if p.id == wish then 1 + Balance.fan[p.row] else 1)
-										if v > bestV then best, bestV = d, v end
-									end
-								end
-							end
-						end
-					end
-				end
-			end
-		end
-		return best
-	end
 	local function stock() local n = 0 for _ in b.state.wands or {} do n += 1 end return n end
-	local function pickWant()
-		local list = {}
-		for _, t in b.state.paper and b.state.paper.wanted or {} do table.insert(list, byText[t]) end
-		local c = b.state.customer
-		if c and byText[c.want] then return byText[c.want] end
-		if b.state.order and byText[b.state.order.want] then table.insert(list, byText[b.state.order.want]) end
-		return if #list > 0 then list[1 + math.floor(rnd() * #list)] else nil
-	end
 	local function craftOne(coop)
-		if b.craft or not next(b.state.materials or {}) then return false end
-		local d = design(pickWant())
-		if not d then return false end
-		d.coop = coop
-		send("CraftStart", d)
+		if b.craft then return false end
+		send("CraftStart", { coop = coop }) -- nothing is chosen any more: luck decides (Shared/Luck)
 		task.wait(1)
 		return b.craft ~= nil
 	end
@@ -200,7 +156,7 @@ function Bots.add(w, team, name, o)
 				elseif stock() < 5 then craftOne(false) end
 			elseif s.phase == "Closing" then
 				task.wait(1.5)
-				if b.lead() and b.seen.Certificate and b.state.phase == "Closing" and b.shopped ~= s.day then
+				if b.lead() and (b.seen.Certificate or s.day == 1) and b.state.phase == "Closing" and b.shopped ~= s.day then
 					b.shopped = s.day -- one trip an evening: it used to go again on every pass and never saved a coin
 					local cart = if s.stage == 1 then (if not s.upgrades.cart2 then "cart2" elseif not s.upgrades.cart3 then "cart3" else nil) else nil -- the carts of the forest road, in order
 					local nextS = if cart then nil else Items.stages[s.stage + 1]

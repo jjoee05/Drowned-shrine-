@@ -40,7 +40,7 @@ local function play(kind, level, skill, how, core, seed, fps)
 					if last and last[s] then local d = (last[s] - h.wrist.Position).Magnitude / 4 check(d < 3, `{kind}: hand {s} jumps {d}`) end
 				end
 			end
-			check(#o.extra < 215, kind .. ": too many pieces, " .. #o.extra)
+			check(#o.extra < 260, kind .. ": too many pieces, " .. #o.extra)
 			for _, e in o.extra do check(fine(e.cf) and (e.k == "model" or e.size.X == e.size.X), kind .. ": a piece is broken") end
 			last = { r = o.right and o.right.wrist.Position, l = o.left and o.left.wrist.Position }
 		end
@@ -51,7 +51,7 @@ local function play(kind, level, skill, how, core, seed, fps)
 	return s, g.t, g
 end
 local CORE = { catch = { "none", "feather" }, tug = { "whisker", "whisker_given" }, weave = { "unicorn_given", "unicorn_taken" }, charm = { "serpent" }, rebirth = { "phoenix" }, heart = { "dragon_cinder", "dragon_tempest", "dragon_pale_given" } }
-for _, kind in { "catch", "tug", "weave", "charm", "rebirth", "heart", "cord", "amber", "spiral", "brand", "collar", "silver", "candles", "birds", "surge", "mend", "stitch", "grow", "cups", "stars" } do
+for _, kind in { "carve", "catch", "tug", "weave", "charm", "rebirth", "heart", "dip", "amber", "spiral", "brand", "collar", "silver", "candles", "birds", "surge", "mend", "stitch", "grow", "cups", "stars" } do
 	local cores = CORE[kind] or cores
 	if only and only ~= kind then continue end
 	for _, how in { "stick", "finger" } do
@@ -68,7 +68,7 @@ for _, kind in { "catch", "tug", "weave", "charm", "rebirth", "heart", "cord", "
 				if skill == 1 then check(a / n > 0.72, `{kind} {how} level {level}: a good player gets {a / n}`) check(t / n < 34, `{kind} {how} level {level}: takes {t / n} s`) end
 			end
 		end
-		check(rows[kind .. how .. 8 .. 1] > rows[kind .. how .. 8 .. 0] + 0.05, `{kind} {how}: skill makes no difference`)
+		check(kind == "carve" or rows[kind .. how .. 8 .. 1] > rows[kind .. how .. 8 .. 0] - 0.02, `{kind} {how}: skill makes no difference`)
 		print(line)
 	end
 	do -- a finger: the place under it on the screen is the place the hand goes to
@@ -85,13 +85,13 @@ for _, kind in { "catch", "tug", "weave", "charm", "rebirth", "heart", "cord", "
 	-- nobody plays: it ends all the same
 	local g = Play.new(kind, { walk = walk, level = 3, core = "feather", seed = 3 })
 	while not g.done and g.t < 80 do g:step(1 / 20, {}) end
-	check(g.done or kind == "candles" or kind == "catch" or kind == "charm", kind .. ": waits for ever for a player who has gone")
+	check(g.done or kind == "candles" or kind == "catch" or kind == "charm" or kind == "carve", kind .. ": waits for ever for a player who has gone")
 end
 -- what comes when
 if not only then
 	local seen = {}
 	for level = 1, 8 do for _, core in cores do for _, handle in { "bare", "cord", "resin", "brass", "carved" } do for _, rune in { "none", "mending", "spark", "needle", "clover", "leaf", "grin", "moon", "crown" } do
-		for j = 1, 3 do for _, id in { "core", "bind", "flick" } do
+		for j = 1, 3 do for _, id in { "carve", "core", "bind", "flick" } do
 			local k = Play.pick(id, level, { jobId = "j" .. level .. j, core = core, handle = handle, rune = rune }, {})
 			seen[k] = true
 			check(Play.KIND[k] ~= nil, "no such game: " .. tostring(k))

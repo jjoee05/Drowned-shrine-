@@ -45,9 +45,9 @@
   "mb": 1.02
  },
  "craftroom_1.glb": {
-  "hash": "6a32a7b722580a5708dd1bf95d14d3b4a10e43c3",
-  "pieces": 24,
-  "mb": 1.11
+  "hash": "f1359c7a58738832cbac277c170b0460b1a1041b",
+  "pieces": 30,
+  "mb": 1.46
  },
  "creatures_0.glb": {
   "hash": "fb8e264e68797b38af3d3d18cba7cc6fbf919656",
@@ -98,6 +98,11 @@
   "hash": "8c9c81dd71686936e52a6b5abb99b6b301a43bd3",
   "pieces": 20,
   "mb": 0.2
+ },
+ "day_0.glb": {
+  "hash": "2277876eff17a4d4d135d0b3285e187efcc3688b",
+  "pieces": 11,
+  "mb": 0.33
  },
  "forge_0.glb": {
   "hash": "ecdc6057a8dfdd392fdf6e876079df41fbcf3703",
@@ -155,9 +160,9 @@
   "mb": 0.37
  },
  "handfine_0.glb": {
-  "hash": "806163569f5f23e2956ce83696b3c47a807d3047",
+  "hash": "dc97d3aa22674598b3c14545d45c852a53de16ee",
   "pieces": 52,
-  "mb": 6.12
+  "mb": 5.81
  },
  "land_0.glb": {
   "hash": "c7858d738b08f20c50511de4b124faf85417d2f4",
@@ -175,24 +180,24 @@
   "mb": 2.64
  },
  "land_3.glb": {
-  "hash": "a46cf9d6fead5d836921b80006ee0e968f82e43a",
+  "hash": "41191c0f407d8c126c55d1dc95a80eb03a3fb844",
   "pieces": 60,
-  "mb": 3.01
+  "mb": 3.02
  },
  "land_4.glb": {
-  "hash": "ecb61c8af5700dead04740ea3c563fab002afd2e",
+  "hash": "379af85d0c62c7f4b409122b21fb65470963d0ff",
   "pieces": 60,
-  "mb": 2.09
+  "mb": 2.22
  },
  "land_5.glb": {
-  "hash": "31a6f9a2456359133ad8fca6e7b8067cb8dbb42f",
+  "hash": "60383b73239a5e671ec195446ba4a23ea4ad10c6",
   "pieces": 60,
-  "mb": 2.57
+  "mb": 2.54
  },
  "land_6.glb": {
-  "hash": "b38220bd6f2fd8711eb52762413c08141f4e975d",
-  "pieces": 9,
-  "mb": 0.19
+  "hash": "d6ecd2d80b57b028d50f0b4a8f5be5f1c2523ee9",
+  "pieces": 8,
+  "mb": 0.1
  },
  "lanebay_0.glb": {
   "hash": "b904241271aded9cf49d69aa60065a3d499ca4d7",
@@ -299,6 +304,16 @@
   "pieces": 29,
   "mb": 6.56
  },
+ "night_0.glb": {
+  "hash": "57b7f1effca2e2ec95f1310b5fffd523309ed1c9",
+  "pieces": 60,
+  "mb": 5.8
+ },
+ "night_1.glb": {
+  "hash": "c3948b8b63cf0c62a83dbfbd594ae43839d3c137",
+  "pieces": 41,
+  "mb": 5.75
+ },
  "people_0.glb": {
   "hash": "8740e9e68ebeafd2197dfb06817959b1318f26ad",
   "pieces": 60,
@@ -358,6 +373,11 @@
   "hash": "1da7a6dcd612e5841f19769ddab862aaeeebac66",
   "pieces": 32,
   "mb": 5.8
+ },
+ "reveal_0.glb": {
+  "hash": "1d9b253df3a018fcd522328302ef3fe98daaf738",
+  "pieces": 4,
+  "mb": 0.22
  },
  "shop_0.glb": {
   "hash": "a41bba485874be9e46a27224d5dd909eb5c63746",

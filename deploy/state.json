@@ -4,6 +4,10 @@
    "hash": "55ad2fc6a35b1bcc5a7003286e4ae58365b2c224",
    "id": 110305532318357
   },
+  "folk": {
+   "hash": "27cb8602ce996932611119cba6e7f7ab7bcf4016",
+   "id": 87479110740924
+  },
   "music1": {
    "hash": "9555b98615b68c2bc1b03fee64d757bfdbe8e261",
    "id": 108890631232893
@@ -278,8 +282,8 @@
    "id": 125935381379926
   },
   "craftroom_1": {
-   "hash": "6a32a7b722580a5708dd1bf95d14d3b4a10e43c3",
-   "id": 77587775478845
+   "hash": "f1359c7a58738832cbac277c170b0460b1a1041b",
+   "id": 82178473589706
   },
   "creatures_0": {
    "hash": "fb8e264e68797b38af3d3d18cba7cc6fbf919656",
@@ -320,6 +324,10 @@
   "creatures_9": {
    "hash": "8c9c81dd71686936e52a6b5abb99b6b301a43bd3",
    "id": 135322886386949
+  },
+  "day_0": {
+   "hash": "2277876eff17a4d4d135d0b3285e187efcc3688b",
+   "id": 104528658056725
   },
   "forge_0": {
    "hash": "ecdc6057a8dfdd392fdf6e876079df41fbcf3703",
@@ -366,8 +374,8 @@
    "id": 129497711779173
   },
   "handfine_0": {
-   "hash": "806163569f5f23e2956ce83696b3c47a807d3047",
-   "id": 72200688997624
+   "hash": "dc97d3aa22674598b3c14545d45c852a53de16ee",
+   "id": 73125203805906
   },
   "land_0": {
    "hash": "c7858d738b08f20c50511de4b124faf85417d2f4",
@@ -382,20 +390,20 @@
    "id": 112797236586578
   },
   "land_3": {
-   "hash": "a46cf9d6fead5d836921b80006ee0e968f82e43a",
-   "id": 92670981113920
+   "hash": "41191c0f407d8c126c55d1dc95a80eb03a3fb844",
+   "id": 137017121140461
   },
   "land_4": {
-   "hash": "ecb61c8af5700dead04740ea3c563fab002afd2e",
-   "id": 72238634796509
+   "hash": "379af85d0c62c7f4b409122b21fb65470963d0ff",
+   "id": 91343671125095
   },
   "land_5": {
-   "hash": "31a6f9a2456359133ad8fca6e7b8067cb8dbb42f",
-   "id": 79575471615710
+   "hash": "60383b73239a5e671ec195446ba4a23ea4ad10c6",
+   "id": 133281811156745
   },
   "land_6": {
-   "hash": "b38220bd6f2fd8711eb52762413c08141f4e975d",
-   "id": 113625508078428
+   "hash": "d6ecd2d80b57b028d50f0b4a8f5be5f1c2523ee9",
+   "id": 89604943101843
   },
   "lane_0": {
    "hash": "a459c91a2871b825a828cf8108709c89c80a5008",
@@ -481,6 +489,14 @@
    "hash": "ca65388dfd81e21250f217f22ed0cfa370fa4a44",
    "id": 84816637538029
   },
+  "night_0": {
+   "hash": "57b7f1effca2e2ec95f1310b5fffd523309ed1c9",
+   "id": 131273551103468
+  },
+  "night_1": {
+   "hash": "c3948b8b63cf0c62a83dbfbd594ae43839d3c137",
+   "id": 139326050826976
+  },
   "people_0": {
    "hash": "8740e9e68ebeafd2197dfb06817959b1318f26ad",
    "id": 77140868158732
@@ -528,6 +544,10 @@
   "realprops_0": {
    "hash": "1da7a6dcd612e5841f19769ddab862aaeeebac66",
    "id": 86637297647185
+  },
+  "reveal_0": {
+   "hash": "1d9b253df3a018fcd522328302ef3fe98daaf738",
+   "id": 86351444700201
   },
   "rooms_0": {
    "hash": "b4ad8263787d682de1e9b25e701ca6eedd28c090",
@@ -1929,5 +1949,5 @@
  },
  "universeId": 10796218585,
  "userId": "3670662176",
- "version": 31
+ "version": 34
 }

@@ -6,7 +6,7 @@
 -- handle:stop(fade?)  handle:set({vol, pitch})  handle.alive
 -- Audio.music(key?, fade?)   force a piece (title day dawn closing night hushed mission dragon finale ending); nil = let the phase decide again; "" = silence
 -- Audio.ambience(list?)      force beds, e.g. {amb_rain=0.6, amb_wind=0.3}; nil = let the place decide
--- Audio.voice(speaker, textLength, where?) -> handle   gibberish speech for a line being typed out; stop() it when the player skips. Ducks the music by itself.
+-- Audio.voice(speaker, textLength, where?) -> handle   the made-up language for a line being typed out; stop() it when the player skips. where = the actor who says it. See client/Voices.
 -- Audio.duck(on, key?)       hold the music down (panels, cutscenes). Audio.setVolume(group, 0..1)  groups: Master Music Ambience SFX Voice UI
 -- Server: Net "Sound" (name, vector3?, {pitch, vol}); name "music:<key>" / "music:" forces / frees the music.
 local ContentProvider = game:GetService("ContentProvider")
@@ -20,6 +20,8 @@ local Net = require(Shared.Net)
 local ClientState = require("./ClientState")
 local Audio = {}
 local regions, variants, music = Sounds.regions or {}, Sounds.variants or {}, Sounds.music or {}
+for name, r in require("./FolkVoice").regions(require(Shared.FolkWords)) do regions[name] = r end -- the words of the made-up language
+if Sounds.files then Sounds.files.folk = Sounds.files.folk or { len = 0 } end
 local groups = {} -- [name] = SoundGroup
 local wish = { Master = 1, Music = 1, Ambience = 1, SFX = 1, Voice = 1, UI = 1 } -- player's sliders
 local base = { Master = 1, Music = 0.55, Ambience = 0.7, SFX = 0.9, Voice = 0.8, UI = 0.7 } -- our mix
@@ -326,47 +328,15 @@ local function oddments(now)
 		end
 	end
 end
--- ---------------------------------------------------------------- voices
-local VOICE = { -- region stem, pitch, blips per second, pitch spread
-	ambrose = { "v_ambrose", 1, 7.2, 0.1 }, hollow = { "v_hollow", 1, 5.6, 0.025 }, brack = { "v_brack", 1, 8, 0.1 }, pip = { "v_pip", 1, 10, 0.14 },
-	tansy = { "v_tansy", 1, 7.4, 0.12 }, grumbold = { "troll_voice", 1, 4.2, 0.08 }, hushed = { "v_hushed", 1, 4.5, 0.04 },
-}
-local CUST = { "v_low", "v_high", "v_old", "v_young" }
+-- ---------------------------------------------------------------- voices (owner: characters). One line, one voice: client/Voices says it, in the made-up language of client/FolkVoice
+Audio.voicer = nil :: any
 function Audio.voice(speaker, textLength, where)
 	local key = string.lower(tostring(speaker or ""))
-	if key == "narrator" or key == "you" or key == "" then return dead end
-	local v = VOICE[key]
-	if not v then -- a customer: the name always gives the same voice
-		local h = 7
-		for i = 1, #key do h = (h * 31 + string.byte(key, i)) % 99991 end
-		v = { CUST[h % #CUST + 1], 0.88 + (h % 25) / 100, 6.5 + h % 3, 0.1 }
-	end
-	local ctl = { alive = true }
-	Audio.mumbling = ctl
-	local tag = {}
-	ducks[tag] = 0.45
-	function ctl:stop()
-		if not self.alive then return end
-		self.alive = false
-		ducks[tag] = nil
-		if self.h then self.h:stop(0.05) end
-	end
-	task.spawn(function()
-		local dur = math.clamp((textLength or 40) / 26, 0.5, 5)
-		local n = math.max(2, math.floor(dur * v[3]))
-		for i = 1, n do
-			if not ctl.alive then return end
-			local x = i / n
-			local lilt = 1 + math.sin(x * 5.1 + #key) * v[4] * 0.6 - x * v[4] * 0.5 -- sentences fall at the end
-			if math.random() > 0.12 or i == 1 then ctl.h = Audio.play(v[1], where, { pitch = v[2] * lilt, vary = v[4] * 0.6, group = "Voice", rolloff = 70 }) end
-			task.wait((1 / v[3]) * (0.75 + math.random() * 0.5) * (if math.random() < 0.1 then 1.9 else 1))
-		end
-		ctl:stop()
-	end)
-	return ctl
+	if key == "narrator" or key == "you" or key == "" or not Audio.voicer then return dead end
+	return Audio.voicer(speaker, textLength, where)
 end
+function Audio.ready(name) return regions[name] ~= nil and idOf(regions[name].file) ~= nil end -- is that sound there to be played?
 -- ---------------------------------------------------------------- mix
-function Audio.hushVoice() if Audio.mumbling then Audio.mumbling:stop() end end -- somebody is really speaking (client/Voices)
 function Audio.level(group) return (wish[group] or 1) * (wish.Master or 1) end
 function Audio.duck(on, key) ducks[key or "panel"] = if on then 0.5 else nil end
 function Audio.setVolume(group, v)

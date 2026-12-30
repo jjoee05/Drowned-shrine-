@@ -11,6 +11,7 @@ local StandIns = require("./StandIns")
 local SkinRig = require("./SkinRig")
 local BeastRig = require("./BeastRig") -- animals with real bodies (creatures chat)
 local Way = require(Shared.PeopleWay) :: any
+local Girth = require(Shared.FolkGirth) :: any -- how far coats stand out, so that hands stay outside them
 local ClientState = require("./ClientState")
 local ActorRenderer = {}
 local live = {} -- [Instance] = entry
@@ -71,7 +72,7 @@ local function add(inst, getRoot, attrs)
 	end
 	if look and look.mark then require(Shared.ForgeMark).dress(rig, look.mark) end -- the rune burnt at the furnace
 	local e = { inst = inst, rig = rig, attrs = attrs, getRoot = getRoot, conns = {}, cf = nil, anim = animFor(model), states = states }
-	e.s = { who = type(look) == "table" and Way[look.person] or nil, anim = "idle", animT = 0, speed = 0, tells = {}, seed = attrs:GetAttribute("Seed") or 1, attr = function(n) return attrs:GetAttribute(n) end }
+	e.s = { who = type(look) == "table" and Way[look.person] or nil, girth = rig.person and Girth[rig.person] or nil, anim = "idle", animT = 0, speed = 0, tells = {}, seed = attrs:GetAttribute("Seed") or 1, attr = function(n) return attrs:GetAttribute(n) end }
 	setTells(e, attrs:GetAttribute("Tells"))
 	table.insert(e.conns, attrs:GetAttributeChangedSignal("Look"):Connect(function()
 		local _, l = StandIns.cast(part, decode(attrs:GetAttribute("Look")), attrs)

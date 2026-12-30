@@ -1,8 +1,11 @@
 --!nonstrict
--- THE REVEAL: the last beat of making a wand (CraftChain's "label"). Owner: old PM chat (co-lead).
--- The finished wand lies on the maker's board under the lamp (client/WandInspect, when its stage is loaded) and this panel is only the luggage label tied to it:
--- its name, what it turned out to be, who made it, and every slip that stayed in the wood. Two choices: carry it, or put it in stock.
--- d = CraftReveal { wand, exploded, by, coop, comment? }. Sends EquipWand(wand.id). If the wand burst there is no close-up, only what it would have been.
+-- THE REVEAL: the last beat of making a wand. Owner: choosing and reveal chat.
+-- The plain stick is swallowed by light, the luck meter climbs through the rarities (Shared/RevealRoll) and nobody knows where it stops; then it bursts, the wand is in your hand (client/RevealStage), and big over it: the rarity, "1 in 500".
+-- Any button goes to the end. Two choices: carry it, or put it in stock. d = CraftReveal { wand, roll = { r, luck, oneIn, new }, exploded, by, coop, comment? }. Sends EquipWand(wand.id). No room to show it in: the drawn wand, the same meter.
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local GuiService = game:GetService("GuiService")
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Theme = require("./Theme")
 local Draw = require("./Draw")
 local C, F, box, text, line = Theme.C, Theme.F, Theme.box, Theme.text, Theme.line
@@ -13,15 +16,145 @@ return function(ui, d)
 	local burst = d.exploded == true
 	local root = Theme.stage(ui.canvas, W, H, { name = "Reveal", pad = 16 })
 	local p = { root = root, style = "rise", dim = 0, openSound = if burst then "bad" else "bell" }
-	-- the close-up behind the label. Never fatal: without the stage the label is still the whole truth about the wand
-	local okI, Inspect = pcall(function() return require("../WandInspect") end)
-	local shown = false
-	if okI and type(Inspect) == "table" and not burst then
-		local ok, r = pcall(Inspect.show, wand, { empower = true })
-		shown = ok and r == true
+	local first = tostring(wand.tier or "")
+	local shown, stage = false, nil
+	if not burst then
+		local label, bar = nil, nil
+		local Luck, Roll = require(Shared.Luck), require(Shared.RevealRoll)
+		local q = type(d.roll) == "table" and d.roll or { r = 1, luck = 1, oneIn = 1 }
+		local colors = {}
+		for i, e in Luck.RARITY do colors[i] = e.color end
+		local roll = Roll.new({ r = q.r, colors = colors })
+		local kind = Luck.RARITY[roll.r]
+		local dark = Theme.hex("#120a06")
+		local function chance(r) -- "1 in 500", as it stood for this wand
+			if r == roll.r then return math.max(1, math.floor((q.oneIn or 1) + 0.5)) end
+			local c = Luck.odds(q.luck or 1)[r].chance
+			return if c > 0 then math.max(1, math.floor(1 / c + 0.5)) else 1
+		end
+		local function said(n) local t = tostring(math.floor(n)) while true do local k t, k = string.gsub(t, "^(%d+)(%d%d%d)", "%1,%2") if k == 0 then return "1 in " .. t end end end
+		-- the luck meter
+		bar = box(root, 0, 0, W, H, { z = 6, name = "Meter" })
+		local BX0, BY, BW0, BH = 300, 850, 1200, 56
+		local title = text(bar, "", 300, 672, 1200, 110, { font = F.title, size = 74, align = "c", v = "m", color = Theme.hex(colors[1]), stroke = 5, strokeColor = dark, name = "Rarity" })
+		local count = text(bar, "", 300, 774, 1200, 60, { font = F.bold, size = 48, align = "c", v = "m", color = C.paperLight, stroke = 4, strokeColor = dark, name = "Count" })
+		local tube = box(bar, BX0, BY, BW0, BH, { color = dark, trans = 0.15, corner = 0.5, stroke = 5, strokeColor = C.brass, z = 2 })
+		local fill = box(tube, 6, 6, BH - 12, BH - 12, { color = Theme.hex(colors[1]), corner = 0.5, z = 3, name = "Fill" })
+		local shine = box(fill, 0, 5, 0, 10, { color = C.paperLight, trans = 0.6, corner = 0.5, z = 4 })
+		shine.Position, shine.Size = UDim2.new(0, 14, 0, 6), UDim2.new(1, -28, 0, 9)
+		for i = 1, 6 do box(tube, BW0 * i / 7 - 2, 8, 4, BH - 16, { color = C.brass, trans = 0.5, z = 5 }) end
+		bar.Visible = false
+		local shownAt, shownN = 0, 1
+		local function meter() -- from the roll to the glass
+			local v, at = roll.v, math.max(1, roll.at)
+			local col = Theme.hex(colors[at])
+			fill.Size = UDim2.fromOffset(math.max(BH - 12, (BW0 - 12) * math.min(1, v / 7)), BH - 12)
+			fill.BackgroundColor3 = col
+			local j = roll.shake * 7
+			bar.Position = UDim2.fromOffset(math.sin(roll.t * 71) * j, math.cos(roll.t * 57) * j)
+			if roll.at > shownAt then
+				shownAt = roll.at
+				title.Text, title.TextColor3 = Luck.RARITY[at].name, col
+				Theme.pop(title, 1.35)
+			end
+			local a, b = if roll.at == 0 then 1 else chance(roll.at), if roll.at < 7 and roll.at < roll.r then chance(roll.at + 1) else chance(roll.r)
+			shownN = math.max(shownN, a * (math.max(1, b) / a) ^ math.clamp(v - roll.at, 0, 1))
+			if roll.at >= 1 then count.Text = said(math.min(shownN, chance(roll.r))) end
+		end
+		local function write() -- what it is: said as soon as it is out
+			if label or p.gone or not root.Parent then return end
+			bar.Visible = false
+			label = box(root, 0, 0, W, H, { z = 6, name = "Words" })
+			local col = Theme.hex(kind.color)
+			local r = text(label, kind.name, 0, 546, W, 136, { font = F.title, size = 96, align = "c", v = "m", color = col, stroke = 6, strokeColor = dark, name = "Tier" })
+			local n = text(label, said(chance(roll.r)), 0, 666, W, 120, { font = F.title, size = 100, align = "c", v = "m", color = C.paperLight, stroke = 6, strokeColor = dark, name = "OneIn" })
+			text(label, (wand.name or "A wand") .. (if q.new then "   ·   first one ever!" else ""), 0, 786, W, 52, { font = F.head, size = 42, align = "c", v = "m", color = C.honey, stroke = 4, strokeColor = dark, name = "Name" })
+			Theme.pop(r, 1.6)
+			Theme.pop(n, 2)
+			local carry = Theme.brassButton(label, W / 2 - 320, 866, 300, 96, { text = "Carry it", color = "green", size = 42, sound = "good", name = "Carry", on = function()
+				if wand.id then ui.send("EquipWand", wand.id) end
+				ui.close()
+			end })
+			Theme.brassButton(label, W / 2 + 20, 866, 300, 96, { text = "Into stock", size = 38, name = "Stock", on = function() ui.close() end })
+			Theme.sound("stamp", { vol = 0.6 })
+			p.first = carry
+			local veil = root:FindFirstChild("Skip")
+			if veil then veil.Selectable = false end
+			if p.token then
+				p.token.first = carry
+				Theme.focus(carry)
+			end
+		end
+		-- the whole screen is one button until then
+		local veil = Instance.new("TextButton")
+		veil.Name, veil.Text, veil.BackgroundTransparency, veil.AutoButtonColor, veil.Size, veil.ZIndex = "Skip", "", 1, false, UDim2.fromScale(1, 1), 1
+		veil.SelectionImageObject = Instance.new("Frame") -- no frame round the whole room
+		veil.SelectionImageObject.BackgroundTransparency = 1
+		veil.Parent = root
+		p.first = veil
+		local born = os.clock()
+		local function skip()
+			if label or os.clock() - born < 0.35 then return end -- the press that ended the last game is not meant for this
+			roll:skip()
+		end
+		veil.Activated:Connect(skip)
+		p.action = function(a) if a == "Next" or a == "Alt" then skip() end end
+		p.back = function() if not label then skip() return true end return false end
+		local okS, RevealStage = pcall(function() return require("../RevealStage") end)
+		local live, flat = false, false
+		local function plain() -- no long bench: the board under the lamp, and the label at once
+			stage = nil
+			local okI, Inspect = pcall(function() return require("../WandInspect") end)
+			if okI and type(Inspect) == "table" and not p.gone then
+				local ok, r = pcall(Inspect.show, wand, { empower = true })
+				shown = ok and r == true
+				if shown then p.inspect = Inspect end
+			end
+			flat = true
+			if not shown and not p.gone and root.Parent then Draw.wand(root, W * 0.5, H * 0.42, 1040, wand, { thick = 118, rot = -3, z = 6 }).Name = "Drawn" end
+			live = true
+		end
+		if okS and type(RevealStage) == "table" then stage = RevealStage.start(wand, { roll = roll, color = kind.color, onLive = function() live = true end, onBurst = write, onFail = plain }) else plain() end
+		-- turning it: the right stick, a finger or the mouse
+		local drag = nil
+		local okA, Audio = pcall(function() return require("../Audio") end)
+		local function hear(n, vol, pitch) if okA and Audio and Audio.play then pcall(Audio.play, n, nil, { vol = vol, pitch = pitch }) end end
+		ui.bin:add(RunService.Heartbeat:Connect(function(dt)
+			if live and not label then
+				bar.Visible = true
+				roll:step(math.min(dt or 1 / 60, 0.05))
+				meter()
+				for _, e in roll:take() do
+					if e.kind == "climb" then Theme.sound("press", { vol = 0.5 + 0.06 * e.r }) hear("sparkle", 0.5 + 0.05 * e.r, 0.7 + 0.13 * e.r) else hear("cast_big", 0.4 + 0.08 * e.r, 1.25 - 0.07 * e.r) if e.r >= 3 then hear("reveal_good", 0.6, 1) end end
+				end
+				if flat and roll.done then write() end
+			end
+			if not stage then return end
+			local x, y = 0, 0
+			local ok, list = pcall(UserInputService.GetGamepadState, UserInputService, Enum.UserInputType.Gamepad1)
+			if ok and type(list) == "table" then for _, q in list do if q.KeyCode == Enum.KeyCode.Thumbstick2 and q.Position.Magnitude > 0.16 then x, y = q.Position.X, q.Position.Y end end end
+			stage.turn(x, y)
+		end))
+		ui.bin:add(UserInputService.InputBegan:Connect(function(q) if q.UserInputType == Enum.UserInputType.Touch or q.UserInputType == Enum.UserInputType.MouseButton1 then drag = q.Position end end))
+		ui.bin:add(UserInputService.InputEnded:Connect(function(q) if q.UserInputType == Enum.UserInputType.Touch or q.UserInputType == Enum.UserInputType.MouseButton1 then drag = nil end end))
+		ui.bin:add(UserInputService.InputChanged:Connect(function(q)
+			if not drag or not stage or (q.UserInputType ~= Enum.UserInputType.Touch and q.UserInputType ~= Enum.UserInputType.MouseMovement) then return end
+			local m = q.Position - drag
+			drag = q.Position
+			stage.nudge(m.X * 0.009, -m.Y * 0.004)
+		end))
+		p.style, p.selfOpen = "rise", true
+		p.shown = true
+		p.debug = function() return { write = write, stage = stage, label = label, roll = roll } end
+		p.destroy = function()
+			p.gone = true
+			if stage then stage.close() end
+			if p.inspect and p.inspect.isOpen and p.inspect.isOpen() then pcall(p.inspect.hide) end
+		end
+		return p
 	end
 	-- the label: buff card, clipped corners, a reinforced eyelet and a loop of string going up to the wand
-	local LW, LH = 1120, if burst then 300 else 344
+	local LW, LH = 1120, 300
 	local LX, LY = (W - LW) / 2 - 150, H - LH - 36
 	local holder = box(root, LX, LY, LW, LH, { z = 5, name = "Hanging", rot = -1.2 }) -- the card and what it throws on the desk turn together
 	Theme.shadow(holder, 0, 0, LW, LH, 16, 1)
@@ -50,53 +183,11 @@ return function(ui, d)
 	cord({ { ex, ey }, { ex - 34, ey - 40 }, { ex - 62, ey - 104 }, { ex - 66, ey - 180 }, { ex - 40, ey - 262 }, { ex + 6, ey - 330 } }, 9)
 	cord({ { ex + 4, ey - 4 }, { ex - 10, ey - 70 }, { ex - 14, ey - 150 }, { ex - 2, ey - 240 }, { ex + 22, ey - 326 } }, 4)
 	local X0, TW = 132, LW - 176
-	if not shown and not burst then Draw.wand(root, LX + LW * 0.56, LY - 190, 1040, wand, { thick = 118, rot = -3, z = 6 }) end -- no stage behind us: the wand itself, on paper
-	if burst then
-		text(tag, "It burst.", X0, 14, TW, 104, { font = F.title, size = 76, color = C.inkRed, align = "l", v = "m" })
-		text(tag, `It would have been {wand.name or "a wand"}.`, X0, 116, TW, 50, { font = F.body, size = 34, color = C.ink, align = "l", v = "m", scaled = true, min = 22 })
-		text(tag, d.comment or "Sweep it up. The wood remembers, and so will you.", X0, 176, TW, 96, { font = F.hand, size = 34, color = C.inkSoft, align = "l", v = "t", wrap = true })
-	else
-		text(tag, wand.name or "A wand", X0, 18, TW - 110, 88, { font = F.title, size = 72, color = C.ink, align = "l", v = "m", scaled = true, min = 36, name = "Name" })
-		local facts = {}
-		if wand.tier then table.insert(facts, tostring(wand.tier)) end
-		if wand.grade then table.insert(facts, `grade {math.floor(wand.grade + 0.5)}`) end
-		if wand.value then table.insert(facts, `worth about {math.floor(wand.value + 0.5)}`) end
-		text(tag, table.concat(facts, "   ·   "), X0, 108, TW, 46, { font = F.bold, size = 34, color = C.inkSoft, align = "l", v = "m", name = "Facts" })
-		box(tag, X0, 160, TW, 3, { color = C.paperEdge, z = 6 })
-		if wand.grade then
-			local g = wand.grade
-			Theme.waxSeal(tag, LW - 74, 74, 104, { color = if g >= 85 then C.wax elseif g >= 45 then C.bottle else Theme.hex("#5a4632"), letter = string.sub(tostring(wand.tier or "?"), 1, 1), seed = math.floor(g), z = 8, rot = 8 })
-		end
-		-- the slips, in the maker's hand. A clean wand says so
-		local marks, y = if type(wand.marks) == "table" then wand.marks else {}, 172
-		if #marks == 0 then
-			text(tag, "Made without a slip.", X0, y, TW, 44, { font = F.hand, size = 36, color = C.inkGreen, align = "l", v = "m" })
-			y += 46
-		end
-		for i = 1, math.min(#marks, 3) do
-			local m = marks[i]
-			text(tag, "· " .. tostring(type(m) == "table" and m.text or m), X0, y, TW, 40, { font = F.hand, size = 32, color = C.inkBlue, align = "l", v = "m", scaled = true, min = 22, name = "Mark" .. i })
-			y += 40
-		end
-		if #marks > 3 then text(tag, `and {#marks - 3} more, if you look closely.`, X0, y, TW, 36, { font = F.hand, size = 28, color = C.inkFaint, align = "l", v = "m" }) end
-		local by = d.by or wand.maker or ""
-		if by ~= "" then text(tag, (if d.coop then "Made together by " else "Made by ") .. by, X0, LH - 58, TW, 44, { font = F.italic, size = 30, color = C.inkSoft, align = "r", v = "m", name = "Maker" }) end
-	end
+	text(tag, "It burst.", X0, 14, TW, 104, { font = F.title, size = 76, color = C.inkRed, align = "l", v = "m" })
+	text(tag, `It would have been {wand.name or "a wand"}.`, X0, 116, TW, 50, { font = F.body, size = 34, color = C.ink, align = "l", v = "m", scaled = true, min = 22 })
+	text(tag, d.comment or "Sweep it up. The wood remembers, and so will you.", X0, 176, TW, 96, { font = F.hand, size = 34, color = C.inkSoft, align = "l", v = "t", wrap = true })
 	-- the two choices, stacked to the right of the label
 	local BX, BW = LX + LW + 40, 330
-	local function done() ui.close() end
-	if burst then
-		p.first = Theme.brassButton(root, BX, LY + LH - 110, BW, 96, { text = "Sweep up", color = "red", size = 40, on = done })
-	else
-		p.first = Theme.brassButton(root, BX, LY + LH - 226, BW, 100, { text = "Carry it", color = "green", size = 42, sound = "good", on = function()
-			if wand.id then ui.send("EquipWand", wand.id) end
-			done()
-		end })
-		p.first.Name = "Carry"
-		local s = Theme.brassButton(root, BX, LY + LH - 110, BW, 92, { text = "Into stock", size = 38, on = done })
-		s.Name = "Stock"
-	end
-	p.shown = shown
-	p.destroy = function() if shown and Inspect.isOpen and Inspect.isOpen() then pcall(Inspect.hide) end end
+	p.first = Theme.brassButton(root, BX, LY + LH - 110, BW, 96, { text = "Sweep up", color = "red", size = 40, on = function() ui.close() end })
 	return p
 end
