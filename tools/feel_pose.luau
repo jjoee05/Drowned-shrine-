@@ -20,6 +20,47 @@ local function load(path)
 	return cache[path]
 end
 local Rig, Poses, Hands = load("src/shared/Rig.luau"), load("src/client/Feel/Poses.luau"), load("src/client/Feel/Hands.luau")
+local Motion = load("src/client/Feel/Motion.luau")
+local Carry, FMaths = load("src/client/Feel/Carry.luau"), load("src/client/Feel/Maths.luau")
+local Gait = load("src/client/Feel/Gait.luau")
+local OLD = process.env.OLD == "1" -- as the hands moved until 30 Dec 22:30: straight from key to key
+local function played(keys, dur, t, base, abs, firm) -- the pose t seconds into an action, as client/Viewmodel gets there, frame by frame
+	local cur, m, now, last = table.clone(base), Motion.new(), 0, base
+	while now < t - 1e-6 do
+		now += 1 / 60
+		local goal = if now >= dur then base elseif OLD then Poses.track(keys, dur, now, base, abs) else Motion.track(Poses, keys, dur, now, base, abs, nil, firm)
+		last = goal
+		if OLD then Poses.lerp(cur, goal, 1 - math.exp(-38 / 60), cur) else m:step(cur, goal, 1 / 60, now < dur) end
+	end
+	return cur, last
+end
+-- { walk = 0 (walks) .. 1 (runs), t = seconds since setting off, stop = when it stops } or { stand = seconds }: carrying, as client/Viewmodel does it
+local function carried(s, base, side)
+	local p = table.clone(base)
+	local seed = s.seed or 1
+	local function random() seed = (seed * 16807) % 2147483647 return seed / 2147483647 end
+	local c, st, sp, now = Carry.new(random), Gait.stride(), 0, 0
+	local T = s.stand or s.t
+	while now < T - 1e-6 do
+		now += 1 / 60
+		local want = if s.stand or s.stop and now > s.stop then 0 else 11 + 11 * s.walk
+		sp += (want - sp) * (1 - math.exp(-9 / 60))
+		Gait.advance(st, sp, true, 1 / 60)
+		c:step(1 / 60, { phase = st.phase, amp = st.amp, run = s.walk or 0, ahead = sp, side = 0, grounded = true, bob = 1 })
+	end
+	if OLD then
+		local two, amp, r = (st.phase % 2) * math.pi, st.amp, s.walk or 0
+		local pump = math.sin(two)
+		p[1] += math.sin(two - 0.5) * (0.035 + 0.04 * r) * amp
+		p[2] += -math.cos(two * 2 - 1.1) * (0.028 + 0.032 * r) * amp - 0.1 * r + math.sin(now * 1.25) * 0.012
+		p[3] += pump * 0.12 * r
+		p[4] += (10 + pump * 5) * r
+		p[6] += 8 * pump * r
+	else c:add(p, side, 1) end
+	return p
+end
+local Tricks = load("src/shared/WandTricks.luau")
+local wands = {}
 local function rigOf(name)
 	local d = Rig.def(name) or error("no model " .. name)
 	return setmetatable({ name = name, d = d, scale = 1, pose = {}, world = {} }, Rig)
@@ -43,8 +84,29 @@ for _, s in serde.decode("json", process.args[1]) do
 		local name = if side == 1 then s.right else s.left
 		local held = Poses.heldFor(name)
 		local pose = Poses.right[held.kind]
-		local keys = act and (if side == 1 then act.R else act.L)
-		if keys then pose = Poses.track(keys, act.dur, s.t or 0, pose, if side == 1 then act.absR else act.absL) end
+		local keys = act and (if side == 1 then act.R or act.S else act.L)
+		if keys and side == 1 and s.take and s.take > 1 then keys = act.takes[s.take - 1] end
+		local ahead
+		if s.walk or s.stand then pose = carried(s, pose, side) end
+		if keys and s.sim then pose, ahead = played(keys, act.dur, s.t or 0, pose, if side == 1 then act.absR else act.absL, act.firm) elseif keys then pose = Poses.track(keys, act.dur, s.t or 0, pose, if side == 1 then act.absR else act.absL) end
+		if side == 1 and (s.sim or s.walk or s.stand or s.trick) and held.kind == "wand" then -- the fine hand with its true grip, as in the game
+			local w = wands[name] or Tricks.new(name)
+			wands[name] = w
+			while not w:prepare() do end
+			w.act = nil
+			if s.trick then w.act = { name = s.trick, q = Tricks.TRICKS[s.trick], t = s.t } w.clock = s.t end
+			local p, q = pose, Poses.right.wand
+			local o = w:pose({ x = p[1] - q[1], y = p[2] - q[2], z = p[3] - q[3], rx = p[4] - q[4] + 0.75 * (p[7] - q[7]), ry = p[5] - q[5] + 0.6 * (p[8] - q[8]), rz = p[6] - q[6] + 0.6 * (p[9] - q[9]), lx = if ahead and not OLD then math.clamp(ahead[1] - p[1], -0.5, 0.5) else nil, ly = if ahead then math.clamp(ahead[2] - p[2], -0.5, 0.5) else nil, lz = if ahead then math.clamp(ahead[3] - p[3], -0.5, 0.5) else nil })
+			for _, x in { { "hand_fine_right", R.CFrame.new(o.root.Position), o.pose }, { name, o.wand, {} } } do
+				local r = rigOf(x[1])
+				r.pose = x[3]
+				r:solve(x[2])
+				local b = {}
+				for n, cf in r.world do b[n] = { cf:GetComponents() } end
+				table.insert(cell, { model = x[1], bones = b, scale = 1 })
+			end
+			continue
+		end
 		local rig = rigOf(if side == 1 then "hands_right" else "hands_left")
 		if side == -1 and act and act.two then
 			pose = table.clone(pose)
@@ -60,7 +122,7 @@ for _, s in serde.decode("json", process.args[1]) do
 		if s.old or side == 1 and held.kind == "wand" then add(rig) else
 			local q = rigOf(if side == 1 then "hand_fine_right" else "hand_fine_left")
 			local r = {}
-			grip = poseFine(r, pose, side, view, 1, name ~= nil)
+			grip = poseFine(r, pose, side, view, 1, name ~= nil or side == -1 and act and act.two ~= nil, if side == -1 and act and act.two and s.right then { rightGrip * R.CFrame.new(0, -act.two[3], 0), Hands.firm(act.two, s.t) } else nil)
 			q.scale, q.pose = HS, r.pose
 			q:solve(r.root)
 			add(q)

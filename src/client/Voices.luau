@@ -27,7 +27,7 @@ local function lips()
 	return mouth
 end
 local function quiet(rig)
-	if rig then rig.mem.voice, rig.mem.asking = nil, nil end
+	if rig then rig.mem.voice, rig.mem.asking, rig.mem.line = nil, nil, nil end
 end
 function Voices.hush(fade: number?)
 	local s = now
@@ -96,6 +96,7 @@ local function step()
 	if rig then
 		local open, asking = Folk.at(s.plan, t)
 		rig.mem.voice, rig.mem.asking = open, if asking > 0 then asking else nil
+		rig.mem.line, rig.mem.lineT = Folk.score(s.plan), t
 	end
 end
 local function shown(inst, text) -- how the server said it was meant, if it said

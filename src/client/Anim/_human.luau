@@ -638,7 +638,7 @@ function H.new(persona)
 			m.weight = hash(clock) > 0.25 and -m.weight or m.weight * 0.3
 			if abs(m.weight) < 0.05 then m.weight = m.side end
 			m.nextShift = clock + 3.5 + 5 * hash(clock + seed)
-			if hash(clock * 1.3 + seed) > 0.6 then m.stood = clock % 97 end -- and now and then stands another way
+			if hash(clock * 1.3 + seed) > 0.6 and not m.saying then m.stood = clock % 97 end -- and now and then stands another way
 		end
 		if m.fidget then
 			m.fidget.t += dt
@@ -680,7 +680,7 @@ function H.new(persona)
 			if not Folk.LEAD[act] then c.at = max(0, at - 0.14) * m.rate end
 		end
 		if Folk.life[act] and at > (if m.real and not Folk.LEAD[act] then Folk.life[act] / m.rate + 0.1 else Folk.life[act]) and not (act == "point" and s.aim and at < 4) then act = "idle" end
-		if m.real and act == "idle" and m.voice then act = "talk" end
+		if m.real and act == "idle" and (m.voice or m.saying) then act = "talk" end
 		local set0 = if m.real then REAL else A
 		local fn = (Pm.anims and Pm.anims[act]) or set0[act] or A[act]
 		if act == "walk" or act == "run" or not fn then fn = (Pm.anims and Pm.anims.idle) or set0.idle end
@@ -689,6 +689,7 @@ function H.new(persona)
 			c.at = clock - m.talkT
 		else m.talkT = nil end
 		m.wandK = nil -- only the swish holds a wand by its own rule (day_swish)
+		c.act = act
 		fn(T, c)
 		if m.real then Folk.speak(T, c) end
 		if Pm.tweak then Pm.tweak(T, c, anim) end -- one person's own habits, before the springs
@@ -760,7 +761,12 @@ function H.new(persona)
 			gy, gp = atan2(-d.X, -d.Z), atan2(d.Y, sqrt(d.X * d.X + d.Z * d.Z))
 			if abs(gy) > 2.3 then gy = 0 end
 			gy, gp = clamp(gy, -1.45, 1.45), clamp(gp, -0.8, 0.8)
-			if clock > (m.awayAt or 0) and not Pm.stare then -- nobody stares without a break
+			if m.aside and m.real then
+				gy += 0.34 * m.aside * m.side
+				gp += if m.tone == "shy" or m.tone == "sad" then -0.22 else 0.07
+			elseif m.saying then
+				m.awayAt = max(m.awayAt or 0, clock + 0.8)
+			elseif clock > (m.awayAt or 0) and not Pm.stare then -- nobody stares without a break
 				if clock > (m.awayAt or 0) + 0.5 + 0.5 * hash(floor(clock)) then m.awayAt = clock + 3 + 5 * hash(clock + 2) end
 				gy += 0.28 * m.side
 				gp -= 0.12
@@ -801,9 +807,10 @@ function H.new(persona)
 				T["az" .. k] += 0.014 * noise(clock * 0.8 + i * 4, seed + 25)
 				T["ax" .. k] += 0.010 * noise(clock * 0.6 + i * 6, seed + 26)
 			end
-			m.ahead = if T.sit or T.lie or T.fight then 0 else Folk.weight(m, m.vel, dt)
-			if not m.rightBusy and not c.carrying then T.azR -= 1.15 * m.ahead end
-			if not m.leftBusy then T.azL -= 0.95 * m.ahead end
+			m.ahead, m.armsOn = 0, 0
+			if not (T.sit or T.lie or T.fight) then m.ahead, m.armsOn = Folk.weight(m, m.vel, dt) end
+			if not m.rightBusy and not c.carrying then T.azR -= 1.15 * m.armsOn end
+			if not m.leftBusy then T.azL -= 0.95 * m.armsOn end
 			Folk.relay(m, T, dt)
 		else
 			T.nry += m.gyT * 0.6 * Pm.gaze * lk
@@ -835,8 +842,8 @@ function H.new(persona)
 		-- ---- trunk ----
 		local tall, torso = Pm.tall, Pm.torso
 		local g0 = 1 - 0.85 * gb.w
-		local ghrx, ghrz, gcrx, gcrz = x.hrx + (gb.hrx or 0), x.hrz * g0 + (gb.hrz or 0), x.crx + (gb.crx or 0) - 0.30 * (m.ahead or 0), x.crz * g0 + (gb.crz or 0)
-		local hips = CF(x.hx * g0 + (gb.hx or 0), m.hip + tall + x.hy + (gb.hy or 0) + 0.006 * br, x.hz + (gb.hz or 0) - 0.55 * (m.ahead or 0)) * ANG(0, x.hry * g0 + (gb.hry or 0), 0) * ANG(ghrx, 0, ghrz)
+		local ghrx, ghrz, gcrx, gcrz = x.hrx + (gb.hrx or 0), x.hrz * g0 + (gb.hrz or 0), x.crx + (gb.crx or 0) - 0.62 * (m.ahead or 0), x.crz * g0 + (gb.crz or 0)
+		local hips = CF(x.hx * g0 + (gb.hx or 0), m.hip + tall + x.hy + (gb.hy or 0) + 0.006 * br, x.hz + (gb.hz or 0) - 0.45 * (m.ahead or 0)) * ANG(0, x.hry * g0 + (gb.hry or 0), 0) * ANG(ghrx, 0, ghrz)
 		if m.lie > 0.001 then hips = CF(0, 0, 0) * CF(hips.Position) * ANG(0, 0.35 * m.lie, 0) * ANG(0, 0, -1.42 * m.lie * m.side) * ANG(x.hrx, 0, 0) end
 		local function set(bone, cf) pose[bone] = scale == 1 and cf or CF(cf.Position * scale) * cf.Rotation end
 		set("Hips", CF(0, -m.hip, 0) * hips)
@@ -844,13 +851,19 @@ function H.new(persona)
 		set("Chest", chestP)
 		local chest = hips * CF(m.chest0) * chestP
 		-- the neck shares the turn with the head
-		local ny, nx, nz = clamp(x.nry + (gb.nry or 0), -1.25, 1.25), clamp(x.nrx + (gb.nrx or 0) + 0.22 * (m.ahead or 0), -0.85, 0.75), x.nrz + (gb.nrz or 0)
+		local ny, nx, nz = clamp(x.nry + (gb.nry or 0), -1.25, 1.25), clamp(x.nrx + (gb.nrx or 0) + 0.5 * (m.ahead or 0), -0.85, 0.75), x.nrz + (gb.nrz or 0)
 		local neckP = CF(0, Pm.neckUp or 0, 0) * ANG(0, ny * 0.35, 0) * ANG(nx * 0.35 + Pm.neck, 0, nz * 0.4)
 		local headP = ANG(0, ny * 0.65, 0) * ANG(nx * 0.65 - Pm.neck - 0.02 * br, 0, nz * 0.6)
 		set("Neck", neckP)
 		set("Head", headP)
 		local head = chest * CF(m.neck0) * neckP * CF(m.head0) * headP
 		m.headPos = head * V3(0, 0.5, 0)
+		if m.real then -- where his own chin and knees are, seen from his chest: hands that touch themselves really touch
+			local eyes = rig.d.bones.EyeR
+			local ep = if eyes then eyes.off.Position else V3(0, 0.4, -0.35)
+			m.chin = chest:PointToObjectSpace(head * V3(0.03, ep.Y - 0.40, ep.Z - 0.06))
+			m.chestCF = chest
+		end
 		-- ---- face ----
 		m.blink += dt
 		if clock > m.blinkAt and not Pm.noBlink and m.blink > 0.5 then
@@ -896,10 +909,22 @@ function H.new(persona)
 			if m.armW > 0.01 and not ((k == "R" and (m.rightBusy or c.carrying)) or (k == "L" and m.leftBusy) or T.pointing == k or T.fight) then
 				local G2 = m.arm or {}
 				m.arm = G2
-				hang(G2, k, gb["pitch" .. k] or 0, (gb["abd" .. k] or 0.1) + Pm.girth * 0.08, gb["bend" .. k] or 0.3, c)
+				local swing = gb["pitch" .. k] or 0
+				if m.real and swing < 0 and not Folk.slim(s.girth) then swing *= 0.3 end -- a cloak or a wide coat holds the arm back
+				hang(G2, k, swing, (gb["abd" .. k] or 0.1) + Pm.girth * 0.08, gb["bend" .. k] or 0.3, c)
 				local w = min(1, m.armW * 1.02) * ((anim == "walk" or anim == "run" or anim == "idle") and 1 or 0.35)
 				hx_, hy_, hz_ = lerp(hx_, G2["ax" .. k] - (gb["in" .. k] or 0), w), lerp(hy_, G2["ay" .. k], w), lerp(hz_, G2["az" .. k], w)
 				px_, py_, pz_ = lerp(px_, 0.4, w), lerp(py_, -0.1, w), lerp(pz_, 1, w)
+			end
+			if m.real and running > 0.02 and not (T.fight or T.sit or T.lie) then -- running: too quick for the springs. The elbow drives back past the ribs, the fist comes up in front of the chest
+				local G2 = m.arm or {}
+				m.arm = G2
+				local go = -cos(m.phase * 2 * pi + (if k == "R" then 0 else pi) - 0.1) * Pm.swing
+				local tight = if Folk.slim(s.girth) then 1 else 0.6
+				hang(G2, k, -0.22 + 0.80 * go * (if go < 0 then tight else 1), 0.16 + Pm.girth * 0.08, 1.45 + 0.30 * go, c)
+				local w = running * moving
+				hx_, hy_, hz_ = lerp(hx_, G2["ax" .. k] - 0.20 * max(0, go), w), lerp(hy_, G2["ay" .. k], w), lerp(hz_, G2["az" .. k], w)
+				px_, py_, pz_ = lerp(px_, 0.35, w), lerp(py_, -0.1, w), lerp(pz_, 1, w)
 			end
 			local reach = V3(e * hx_ * K, hy_ * K, hz_ * K)
 			if m.real then reach = Folk.clear(reach, S0.X, s.girth) end
@@ -1004,7 +1029,12 @@ function H.new(persona)
 				f.y = yaw
 				lp = V3(pos.X, 0, pos.Z)
 			end
-			if T.sit then pos, pitch, yaw = V3(e * (st + 0.08), 0, -0.82 - (e == m.side and 0.12 or 0)), 0, -e * 0.12 end
+			if T.sit then
+				local q = V3(e * (st + 0.08), 0, -0.82 - (e == m.side and 0.12 or 0))
+				if T.out then q = V3(e * (st + 0.16), 0.04, -(m.ul and (m.l1 + m.l2) * (if e == m.side then 0.97 else 0.80))) end -- on the ground, the legs out in front of him, one knee up
+				local k = T.sitK or 1
+				pos, pitch, yaw = pos:Lerp(q, k) + V3(0, 0.35 * sin(pi * k) * (T.out or 0), 0), (T.out or 0) * k * (if e == m.side then 0.75 else 0.25), -e * (0.12 + 0.2 * (T.out or 0))
+			end
 			if T.tiptoe then pos += V3(0, 0.16 * T.tiptoe, 0); pitch -= 0.38 * T.tiptoe end
 			if not wf then f.p = root * (V3(lp.X, 0, lp.Z) * scale) end
 			if has["Toe" .. k] then set("Toe" .. k, ANG(toe, 0, 0)) end
@@ -1031,6 +1061,7 @@ function H.new(persona)
 				end
 				local r1, r2, u, w = limbIK(ZERO, hi * (ank - hipJ), hi * V3(e * (wf and 0.05 or 0.16) - sin(yaw) * 0.6, 0, -1), l1, l2, true)
 				set("Thigh" .. k, r1)
+				if T.sit then m["knee" .. k], m["hipJ" .. k] = hipJ + hr * r1 * V3(0, -l1, 0), hipJ end
 				set("Shin" .. k, CF(0, -(l1 - m.l1), 0) * (r1:Inverse() * r2))
 				local desired = ANG(0, yaw, 0) * ANG(pitch, 0, 0)
 				set("Foot" .. k, CF(0, -(l2 - m.l2), 0) * ((hr * r2):Inverse() * desired))
@@ -1068,8 +1099,8 @@ function H.new(persona)
 		local sitK = T.sit and 0.8 or 1
 		local fR = max(plant.R[1], plant.R[2]) * sitK - rs - hipP * 0
 		local fL = max(plant.L[1], plant.L[2]) * sitK - rs - hipP * 0
-		hangBone("SkirtFR", "sFR", hipP, hipR, 0.55, 11, 0.38, max(-0.12, fR), nil, 0.03 * abs(swirl) + max(0, (plant.R[3] or 0)) * 0.5, 0.03 * abs(swirl))
-		hangBone("SkirtFL", "sFL", hipP, hipR, 0.55, 10.4, 0.38, max(-0.12, fL), nil, -0.03 * abs(swirl) + min(0, (plant.L[3] or 0)) * 0.5, 0.03 * abs(swirl))
+		hangBone("SkirtFR", "sFR", hipP, hipR, 0.55, 11, 0.38, max(-0.12, if T.sit then min(0.80, fR) else fR), nil, 0.03 * abs(swirl) + max(0, (plant.R[3] or 0)) * 0.5, 0.03 * abs(swirl))
+		hangBone("SkirtFL", "sFL", hipP, hipR, 0.55, 10.4, 0.38, max(-0.12, if T.sit then min(0.80, fL) else fL), nil, -0.03 * abs(swirl) + min(0, (plant.L[3] or 0)) * 0.5, 0.03 * abs(swirl))
 		local bk = min(plant.R[1], plant.R[2], plant.L[1], plant.L[2]) + rs + 0.03
 		local sB = hangBone("SkirtB", "sB", hipP, hipR, 0.9, 9, 0.32, nil, min(0.05, bk) + (T.sit and 0.3 or 0), -0.04 * swirl, -0.04 * abs(swirl) - (T.sit and 0.12 or 0))
 		-- raised or spread arms carry the cloak with them

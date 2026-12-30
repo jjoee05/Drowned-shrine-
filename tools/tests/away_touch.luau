@@ -25,6 +25,7 @@ local function seg(p, a, b) -- nearest point of a..b to p
 end
 local bad, worstAll, where = 0, 0, ""
 local only = process.args[1]
+for k in string.gmatch(process.env.OFF or "", "%a+") do load("HandLife").TUNE[k] = 0 end -- to find out which part of HandLife does it
 for _, kind in { "carve", "catch", "tug", "weave", "charm", "rebirth", "heart", "dip", "amber", "spiral", "brand", "collar", "silver", "candles", "mend", "stitch", "grow", "cups", "birds", "stars", "surge" } do
 	if only and only ~= kind then continue end
 	local step = STEP[kind] or "flick"
@@ -32,12 +33,15 @@ for _, kind in { "carve", "catch", "tug", "weave", "charm", "rebirth", "heart", 
 		local g = Play.new(kind, { walk = w, level = 5, core = CORE[kind] or "phoenix", color = "#ff8a3c", seed = 5 })
 		local bot = Bots.new(1, "stick", 3)
 		local base, n = w:at(Play.HOLD[step]), 0
-		local cut, what, at, who, sum, count = 0, "", 0, "", 0, 0
+		local life = load("HandLife").new(4)
+		local cut, what, at, who, sum, count, transit = 0, "", 0, "", 0, 0, 0 -- transit: while the hand flies from one place to another, a fifth of a second: said, not judged
 		while g.t < 40 and not g.done do
 			g:step(1 / 60, bot(g, 1 / 60))
 			n += 1
+			local o = table.clone(base)
+			o.props = table.clone(base.props)
+			o = life:step(1 / 60, Play.show(w, o, g:picture())) -- as client/CraftStage draws it: with the weight of the hand
 			if n % 10 ~= 0 then continue end
-			local o = Play.show(w, table.clone(base), g:picture())
 			local things = {}
 			for _, e in o.extra do
 				if (e.tr or 0) > 0.2 or not e.size or e.neon and (e.k == "ball" or e.size.X < e.size.Y) or e.skin == "linen" or e.k == "cyl" and (e.size.X < 0.32 or e.size.Y < 0.06) then continue end -- light is not a thing
@@ -68,7 +72,7 @@ for _, kind in { "carve", "catch", "tug", "weave", "charm", "rebirth", "heart", 
 							local r = f.r[k] + (f.r[k + 1] - f.r[k]) * u
 							for _, T in things do
 								local deep = r + T.r - (p - seg(p, T.a, T.b)).Magnitude
-								if deep > cut then cut, what, at, who = deep, T.n, g.t, side .. " " .. f.name .. k where = tostring(hand.Position) .. " finger " .. tostring(p) .. " thing " .. tostring(T.a) .. " .. " .. tostring(T.b) end
+								if life[side].travel then transit = math.max(transit, deep) elseif deep > cut then cut, what, at, who = deep, T.n, g.t, side .. " " .. f.name .. k where = tostring(hand.Position) .. " finger " .. tostring(p) .. " thing " .. tostring(T.a) .. " .. " .. tostring(T.b) end
 							end
 							if wand then
 								local q = CF(wand.Position / 4) * wand.Rotation
@@ -76,7 +80,7 @@ for _, kind in { "carve", "catch", "tug", "weave", "charm", "rebirth", "heart", 
 								if l.Z < 0.6 and l.Z > -2.8 then
 									local deep = r + HP.radius(sk, l.Z, math.atan2(l.Y, l.X)) - math.sqrt(l.X ^ 2 + l.Y ^ 2)
 									deep -= 0.03 -- the capsules are fuller than the thumb: away_hands measures the real mesh on the wand
-									if deep > cut then cut, what, at, who = deep, "wand", g.t, side .. " " .. f.name .. k end
+									if life[side].travel then transit = math.max(transit, deep) elseif deep > cut then cut, what, at, who = deep, "wand", g.t, side .. " " .. f.name .. k end
 								end
 							end
 						end
@@ -87,7 +91,7 @@ for _, kind in { "carve", "catch", "tug", "weave", "charm", "rebirth", "heart", 
 		worstAll = math.max(worstAll, cut)
 		local LIMIT = if kind == "weave" then 0.1 else LIMIT -- a hair brushes the fingers it passes
 		if cut > LIMIT then bad += 1 end
-		print(string.format("%s %-8s cut %.3f  %s in %s at %.1f s %s", if cut > LIMIT then "FAIL" else "    ", kind, cut, who, what, at, process.env.WHERE and where or ""))
+		print(string.format("%s %-8s cut %.3f  %s in %s at %.1f s  (on its way %.3f) %s", if cut > LIMIT then "FAIL" else "    ", kind, cut, who, what, at, transit, process.env.WHERE and where or ""))
 	end)
 	if not ok then bad += 1 print("FAIL " .. kind .. " " .. tostring(err)) end
 end

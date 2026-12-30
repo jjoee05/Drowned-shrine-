@@ -25,6 +25,8 @@ local D = State.data
 local V3, CF, FLAT = Vector3.new, CFrame.new, Vector3.new(1, 0, 1)
 local rng = Cast.rng
 local T = { dark = 46, lamp = 13, snuff = 1.5, lockWin = 0.076, lockPull = 0.088, lockTime = 18, tries = 2, hits = 21, ink = "#7d5bd6" }
+local OWN = { pattern = "duel" } -- his own wand: before 30 Dec he fought two rounds with an empty fist
+local LEAVE = 0.12 -- the spell leaves when the arm is out (client/Anim/folk_acts cast), not when it starts
 local LOOK = { person = "crake", groups = { body = "tall", outfit = "coat", cloak = "long", head = "long", nose = "hook", hair = "swept", beard = "short", brow = "heavy", hat = "wide", extra = "none" },
 	colors = { skin = "#cdbfb0", hair = "#1a1a1d", outfit = "#17191c", cloak = "#101214", hat = "#141517", trim = "#3a3d42", vest = "#23312c", legs = "#17181b", boots = "#0e0e10", eyes = "#b9c4c0" }, scale = 1.07 }
 local Duel: any = { from = 1, gap = 6, weight = 1, TUNE = T }
@@ -80,9 +82,11 @@ local function manners(M)
 	M:goal("draw")
 	Combat.tell(c, { time = 1.05, kind = "bolt", color = T.ink })
 	M:sound("tell_bolt", c.Position)
-	say(M, "two", { anim = "idle" })
+	Actor.anim(c, "draw")
+	say(M, "two", { anim = false })
 	M:wait(1.05)
 	Actor.anim(c, "cast")
+	M:wait(LEAVE)
 	for _, p in M:up() do bolt(M, p, { speed = 46, dmg = 12 }) end
 	M:wait(0.7)
 	say(M, "cheat", { mood = "sly" })
@@ -93,7 +97,7 @@ local function volley(M)
 	local p = M:nearest(M.crake.Position)
 	if not p then return end
 	turn(M, p)
-	M:anim(M.crake, "angry")
+	Actor.anim(M.crake, "draw")
 	Combat.tell(M.crake, { time = 0.8, kind = "bolt", color = T.ink })
 	M:wait(0.8)
 	local n = 2 + (if M.visit > 1 then 1 else 0)
@@ -103,15 +107,18 @@ local function volley(M)
 		local q = l[(i - 1) % #l + 1]
 		turn(M, q)
 		Actor.anim(M.crake, "cast")
+		M:wait(LEAVE)
 		bolt(M, q, { lead = if i > 1 then 0.25 else nil })
-		M:wait(0.42)
+		M:wait(0.08)
+		if i < n then Actor.anim(M.crake, "draw") end -- a short one: straight into the next
+		M:wait(0.24)
 	end
 end
 local function sweep(M) -- the shadow of the whole road, laid down flat
 	local p = M:nearest(M.crake.Position)
 	if not p then return end
 	turn(M, p)
-	M:anim(M.crake, "point")
+	Actor.anim(M.crake, "reap")
 	local at = M:ground(M.crake.Position)
 	Combat.slam({ owner = M.e, at = at, dir = Kit.unit((M:pos(p) - at) * FLAT), len = 26, width = 6, shape = "line", time = 1.15, dmg = 15, noward = true, push = 14, color = T.ink, kind = "sign" })
 	M:wait(1.5)
@@ -167,7 +174,7 @@ local function dark(M, untilK)
 			local side = Kit.unit((lit.at - M.mid) * FLAT, M.dir)
 			shift(M, M:ground(lit.at + side * 3))
 			Actor.move(c, face(c.Position, lit.at), 0)
-			M:anim(c, "point")
+			Actor.anim(c, "snuff")
 			local t, hp = 0, M.e.hp
 			Combat.tell(c, { time = T.snuff, kind = "bolt", color = T.ink })
 			while t < T.snuff and M.e.hp >= hp and not M.e:stunned() do t += M:wait(0.1) end
@@ -181,10 +188,12 @@ local function dark(M, untilK)
 					saidAt = os.clock()
 					say(M, "whisper", { hidden = true, anim = false })
 				end
+				Actor.anim(c, "draw")
 				Combat.tell(c, { time = 0.9, kind = "bolt", color = T.ink }) -- the glint is all there is to see of him
 				M:wait(0.9)
 				if not M.e:stunned() then
 					Actor.anim(c, "cast")
+					M:wait(LEAVE)
 					bolt(M, p, { speed = 36, dmg = 8 })
 					M:wait(0.5)
 					shift(M, somewhere(M, 6, 13))
@@ -205,18 +214,22 @@ local function lock(M): boolean
 	local best = nil
 	for _, w in D.wands do if not best or w.grade > best.grade then best = w end end
 	if best then
-		c:SetAttribute("Holding", Items.wandModel(best))
+		c:SetAttribute("Guard", nil) -- his own goes back up his sleeve, and he helps himself
+		c:SetAttribute("Holding", nil)
 		Actor.anim(c, "take")
 		say(M, "borrow", { mood = "sly", anim = false })
+		M:wait(0.7)
+		c:SetAttribute("Holding", Items.wandModel(best))
 	else say(M, "bare", { mood = "sly" }) end
 	M.stake = best
-	M:wait(2.2)
+	M:wait(if best then 1.5 else 2.2)
+	c:SetAttribute("Guard", true)
 	M.phase = "lock"
 	M.e.filter = function() return 0 end -- from here it is a matter of holding on
 	for try = 1, T.tries do
 		M:goal("lock")
-		M:anim(c, "cast")
-		c:SetAttribute("Anim", "hold")
+		c:SetAttribute("Lock", 0.5)
+		Actor.anim(c, "hold")
 		local n = M:count()
 		local k, t = 0.5, 0
 		M.heave = 0
@@ -228,6 +241,8 @@ local function lock(M): boolean
 			M.heave = 0
 			k = math.clamp(k, 0, math.min(1, 0.5 + 0.1 * t)) -- four of you may be strong, but it is still five seconds that people talk about
 			M.lockK = k
+			local shown = math.floor(k * 12 + 0.5) / 12 -- how he stands: over you, or driven back
+			if c:GetAttribute("Lock") ~= shown then c:SetAttribute("Lock", shown) end
 			cue("visit_lock", { a = c, k = k, at = M.mid, color = T.ink, mine = if best then Items.materials[best.core].color else nil })
 			M:bars({ { id = "lock", label = "Hold him", value = k, max = 1, color = "#ffb46b" } })
 		end
@@ -396,6 +411,8 @@ function Duel.run(q, visit: number)
 	end
 	local real = Duel.mission.run
 	Duel.setup = function(M)
+		crake:SetAttribute("Holding", Items.wandModel(OWN)) -- his own, and he fights with it
+		crake:SetAttribute("Guard", true)
 		M.crake, M.visit, M.mid, M.dir, M.side, M.lamps, M.phase = crake, visit, ground, axis, side, lamps, "bow"
 	end
 	Kit.setup = Duel.setup
@@ -405,6 +422,8 @@ function Duel.run(q, visit: number)
 	-- 6 how it ended
 	local L = Economy.day
 	crake:SetAttribute("Unseen", nil)
+	crake:SetAttribute("Guard", nil)
+	crake:SetAttribute("Lock", nil)
 	if r.success then
 		local prize = Balance.bounty(D.stage)
 		L.duels += 1

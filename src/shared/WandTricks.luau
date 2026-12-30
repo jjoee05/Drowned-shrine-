@@ -186,6 +186,13 @@ W.base = base
 function W:pose(off)
 	local hand, p = base(self, 0, off)
 	local a = self.act
+	if a and a.q.hover then -- balancing: the palm keeps under it, in small quick corrections
+		local f = a.q.free
+		local e = smooth((a.t - f[1]) / 0.25) * smooth((f[2] - a.t) / 0.2)
+		local n = self.clock
+		hand *= A(0.07 * sin(n * 6.1) * e, 0.05 * sin(n * 4.3 + 1) * e, 0.08 * sin(n * 5.2 + 2) * e)
+		hand += V3(0.035 * sin(n * 5.2) * e, 0.03 * sin(n * 6.7) * e, 0)
+	end
 	local grip = self.hold
 	-- weight: the tip hangs back when the hand hurries
 	do
@@ -211,11 +218,16 @@ function W:pose(off)
 			local mass = CF(0, 0, MASS)
 			if a.q.hover then -- it hangs over the open palm and spins on nothing: a wand is not a stick
 				local e = smooth(min(u / 0.22, 1)) * smooth(min((1 - u) / 0.2, 1))
-				local centre = hand * (HOLD_AT + V3(-0.42, -0.06, 0.02))
+				-- it lies down flat over the palm and whirls there like a leaf on water: about the palm's own upright, never through the hand. It dips to one side as it gathers speed
+				local out = hand:VectorToWorldSpace(V3(-1, 0, 0))
+				local centre = hand * V3(-0.62, 0.02, -0.62)
 				local here = (hand * grip) * mass
 				local spin = 2 * pi * f[4] * (u * u * (3 - 2 * u))
-				local at = here.Position:Lerp(centre, e) + V3(0, 0.03 * sin(self.clock * 9) * e, 0)
-				wand = CF(at) * here.Rotation * CFrame.fromAxisAngle(f[5], spin) * mass:Inverse()
+				local at = here.Position:Lerp(centre, e) + out * (0.035 * sin(self.clock * 7) * e + 0.22 * sin(pi * min(u / 0.3, 1)) * (1 - e * 0.4))
+				local z = here.LookVector
+				local flat = CFrame.lookAt(V3(0, 0, 0), (z - out * z:Dot(out)).Unit, out)
+				local lean = hand:VectorToWorldSpace(V3(0, cos(self.clock * 3), sin(self.clock * 3)))
+				wand = CF(at) * CFrame.fromAxisAngle((out + lean * 0.13 * e).Unit, -spin) * here.Rotation:Lerp(flat, e) * mass:Inverse()
 				glow = e
 			else
 				-- thrown and caught by the middle: a clean arc from where the hand let go to where it will be
@@ -250,6 +262,10 @@ function W:pose(off)
 	-- the arm comes from the elbow by the ribs, wherever the hand goes
 	local wrist = hand.Position
 	local elbow = V3(1.7, -2.7, 0.35) + (wrist - V3(1, -1.4, -2)) * V3(0.45, 0.35, 0.3)
+	if off and off.lx then -- the arm works from the shoulder: cocked back the elbow goes up and out, in the throw it runs ahead of the hand and straightens
+		local back, out = clamp((off.rx or 0) / 38, 0, 1), clamp(-(off.z or 0) / 0.6, 0, 1)
+		elbow += V3(0.5, 1.15, 0.35) * back * back * (3 - 2 * back) + V3(-0.35, 0.75, -0.55) * out + V3(off.lx, off.ly, off.lz) * 1.3
+	end
 	local dir = (wrist - elbow).Unit
 	local fwd = hand.LookVector
 	local ax = fwd:Cross(dir)
