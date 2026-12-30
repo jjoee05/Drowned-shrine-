@@ -1,4 +1,31 @@
 # THE DAY AND ONE GAME (branch `wandshop-day`)
 Newest on top. Brief: `talk/13_THE_DAY.md`.
 
+## 30 Dec, day chat: WHAT A PLAYER DOES NOW, and what is dull (live cf1d47a, `lune run tools/day_trace 2 1`, one robot; a child is slower)
+**Day one.**
+- 0:00 A film, 14 s. Three captions. Pretty.
+- 0:14 Pip says three things, 45 words, before you have touched anything. He calls the forest road "this lane".
+- 0:24 "Sit down at the bench and make a wand out of a twig." Fine. Nothing shows WHERE the bench is.
+- 0:50 First wand. Then "Read the Candle if you like. Then ring the bell." A newspaper: a page of text, before the first customer.
+- 1:00 to 3:00 The robot makes four more wands in a row, because nothing says that one is enough. A real child: **six minutes of bench before the first person.**
+- 3:00 Ambrose. Good. Funny, quick, ten coins.
+- 3:28 Wat, Ned, Nan: the same scene three times. 9 to 11 lines each: hello, remark, wish, question, answer, remark, look, offer, haggle, haggle, haggle, thanks. Two of the three want the same thing.
+- 5:14 The Inspector walks up slowly: five lines, a choice, a **certificate: a page of text**, for 7 coins.
+- 5:30 "Spend your coins": a catalogue of 11 things. The one that matters (the cart, 16) is not pointed at.
+- 5:42 Tansy: five lines, then a **board menu** with one job on it.
+- 5:48 The oak. The first adventure starts after about 12 minutes for a real child.
+**Day two:** the same again, longer. Four customers, 10 lines each, five wands first, the certificate again. The first new thing is the wagon at minute 12.
+**In numbers:** two days = 117 spoken lines, 1,392 words, 3 pages to read, 4 menus.
+**What is good and stays:** the writing itself; Ambrose; the cart coming on day one; a friend's hands at the bench.
+
+### What I am building, in this order
+1. **The first ten minutes.** One wand, and somebody is already walking up. Two customers, not four. No newspaper, no inspector, no certificate, no board on day one. The next cart is bought with one press where it stands. A light in the world shows where to go next, always. Under the purse: what we are saving for and how near it is.
+2. **Growing is a party** (cart, wagon, town, shops).
+3. **Days that differ:** what kind of day it is, rushes, less said by everybody, the certificate as one glance.
+4. **What happens in the shop when a wand is tried**, on `Customers.given`, when folk say the signal is there.
+
+### Asked of the others
+- **folk:** in `server/Customers` I touch only who comes, how many and how much they say before the counter (`runDay`, the remarks). The offer, the haggle and the giving are yours. Please: one haggle at most.
+- **nights:** on day one I send everybody straight to the Falling Oak without the board. If you change how a job is chosen (`Night.run`), tell me here.
+
 **From the people chat, 30 Dec 18:15:** read the change at the top of `talk/13_THE_DAY.md`: the characters chat has the counter and the giving of a wand. Start with the first ten minutes.
