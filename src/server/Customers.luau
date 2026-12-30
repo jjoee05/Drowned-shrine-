@@ -281,10 +281,14 @@ local function test(s, wand, player): number
 	actor:SetAttribute("Holding", Items.wandModel(wand))
 	Net.all("Sound", "flick", actor.Position, { vol = 0.25, pitch = 0.7 })
 	Customers.given:Fire(player, actor, wand, m)
-	task.wait(1.15) -- a good look at it
-	Actor.anim(actor, "flick")
+	local clock = Wonder.clock(wand, c.quick, m < 0.3) -- the same time as the film and the magic keep (server/DayWonder)
+	task.wait(clock.look) -- a good look at it
+	actor:SetAttribute("Wind", clock.wind)
+	actor:SetAttribute("Hold", clock.hold)
+	Actor.anim(actor, "swish")
+	task.wait(clock.snap - clock.look - 0.12)
 	Net.all("Sound", "flick", actor.Position)
-	task.wait(0.5)
+	task.wait(0.12)
 	local tip = actor.CFrame * CFrame.new(0.5, 3.6, -2.2)
 	if m < 0.3 then
 		local ok, w = pcall(Wrong.pick, rng, wand, 1 - m / 0.3)
@@ -300,7 +304,7 @@ local function test(s, wand, player): number
 	else
 		Net.all("FX", "cast", tip, { color = Items.materials[wand.core].color, m = m, small = true })
 		Net.all("Sound", "wand_good", tip.Position, { pitch = 0.85 + 0.3 * m })
-		task.wait(0.45)
+		task.wait(math.max(0.45, clock.hold)) -- they stand under it with their mouth open; thank you comes after
 		s.remark = liked or Remarks.wand(rng, wand, m, used)
 	end
 	s.reasons = reasons
@@ -532,14 +536,20 @@ local function serveAmbrose(e)
 	Actor.anim(e.actor, "take")
 	task.wait(GRAB)
 	e.actor:SetAttribute("Holding", Items.wandModel(wand))
-	Customers.given:Fire(player, e.actor, wand, 1)
-	task.wait(1.2)
-	Actor.anim(e.actor, "flick")
+	local first = table.clone(wand) -- his coughs, whatever is in it: that is the story, and it is the first wand anybody sees tried
+	first.core, first.rarity = "none", 2
+	Customers.given:Fire(player, e.actor, first, 1)
+	local clock = Wonder.clock(first)
+	task.wait(clock.look)
+	e.actor:SetAttribute("Wind", clock.wind)
+	e.actor:SetAttribute("Hold", clock.hold)
+	Actor.anim(e.actor, "swish")
+	task.wait(clock.snap - clock.look - 0.12)
 	Net.all("Sound", "flick", e.actor.Position)
-	task.wait(0.6)
-	Net.all("FX", "soot", e.actor.CFrame * CFrame.new(1.2, 4.6, -1.6), { small = true })
+	task.wait(0.12)
+	Net.all("FX", "soot", e.actor.CFrame * CFrame.new(0.5, 4, -2.6), { small = true })
 	Net.all("Sound", "wand_pop", e.actor.Position)
-	task.wait(1.2)
+	task.wait(1.6)
 	if not Cast.scene("ambrose_buys", { ambrose = e.actor }) then
 		Cast.say("ambrose", Cast.bark("ambrose_test", {}, "Marvellous! It does absolutely nothing, and then a small cough. I'll treasure it."), { mood = "jolly", anim = "laugh" })
 		Cast.say("ambrose", Cast.bark("ambrose_pays", {}, "Nine coins. No, ten. Don't argue, I'm haggling."), { mood = "warm" })
@@ -673,6 +683,7 @@ function Customers.clear()
 	State.patch({ customer = State.NIL, customersLeft = 0 })
 end
 function Customers.queue() return line end
+function Customers.hurry(): boolean return cur ~= nil and cur.case.quick == true end
 function Customers.current(): any return cur end -- tests and other server modules only
 function Customers.plan(cases: { any })
 	Customers.today = cases

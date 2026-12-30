@@ -75,7 +75,7 @@ function Move.unicorn(s, t, o) -- an arch of flowers grows over them, from both 
 		local ang = e * pi * 0.5
 		local wob = 0.32
 		local p = V3(sin(ang) * w + (h(i + 3) - 0.5) * wob, top * cos(ang) ^ 0.72 + (h(i + 4) - 0.5) * wob, 0.6 + arch * 1.7 + (h(i + 5) - 0.5) * wob * 1.6)
-		local born = 0.15 + arch * 0.25 + u * s.long * 0.36
+		local born = 0.03 + arch * 0.22 + u * min(1.5, s.long * 0.34)
 		local gone = 1 - sm(s.long - 0.9 + 0.5 * h(i), s.long - 0.3 + 0.3 * h(i), t)
 		local x = t - born
 		if i % 7 == 0 then
@@ -238,15 +238,61 @@ function Wonder.new(p: any): any
 	s.pieces = {}
 	for i = 1, s.n do s.pieces[i] = Wonder.make[kind](s, i) end
 	s.move = if s.wrong then Move.wrong else Move[kind]
+	s.own = s.n
+	s.motes, s.ring = if p.few then 14 else 26, if kind == "none" or s.wrong then 0 else 40
+	for i = 1, s.motes do table.insert(s.pieces, ball(0.018 + 0.02 * h(i), p.color or "#ffe6b0", GLOW)) end
+	for z = 1, s.ring do table.insert(s.pieces, { rod = true, size = 0.012 + 0.018 * h(z + 60), color = if h(z + 40) < 0.5 then "#fff3d6" else p.color or "#ffe6b0", neon = true }) end
+	s.n += s.motes + s.ring
 	return s
 end
-function Wonder.at(self: any, t: number, out: any): any self.move(self, t, out) return out end
+-- before the snap (t < 0): light comes out of the air and the puddles, round and in, to the tip of the wand, faster and faster. self.tipNow = where that is
+function Wonder.at(self: any, t: number, out: any): any
+	local n = self.n
+	self.n = self.own
+	if t >= 0 then
+		self.move(self, t, out)
+		if self.turn and self.turn ~= 0 and not self.wrong and (self.kind == "unicorn" or self.kind == "phoenix") then -- these have a face, and it looks into the camera
+			local c = CF(0, 0, 0.5) * A(0, -self.turn, 0) * CF(0, 0, -0.5)
+			local far = if self.kind == "phoenix" then sm(0.3, 1.2, t) else 1
+			for i = 1, (if self.kind == "phoenix" then self.bird else self.own) do out[i].cf = out[i].cf:Lerp(c * out[i].cf, far) end
+		end
+	else for i = 1, self.own do put(out, i, HIDE, 0) end end
+	self.n = n
+	local wind, tip = self.wind or 1, self.tipNow or self.tip
+	for i = 1, self.motes do
+		local born = -wind - 0.2 + h(i + 21) * wind * 0.75
+		local u = (t - born) / (0.55 + 0.5 * h(i + 22))
+		if u <= 0 or u >= 1 or t > 0.02 then put(out, self.own + i, HIDE, 0) else
+			local r = (1 - u * u) * (1.4 + 2.2 * h(i + 23))
+			local a = h(i + 24) * 6.28 + 5 * u * u
+			put(out, self.own + i, CF(tip + V3(cos(a) * r, (h(i + 25) - 0.6) * 2.4 * (1 - u * u), sin(a) * r)), sm(0, 0.3, u) * (1.3 - 0.5 * u))
+		end
+	end
+	for i = 1, self.ring do -- the snap: light flies off the tip the way sparks fly off a wheel, forwards and wide, and bends to the ground
+		local j = self.own + self.motes + i
+		local life = 0.35 + 0.55 * h(i + 31)
+		local u = t / life
+		if u <= 0 or u >= 1 then put(out, j, HIDE, 0) else
+			local a, e = h(i + 32) * 6.28, h(i + 33) ^ 0.6 * 1.35
+			local d = V3(sin(e) * cos(a), sin(e) * sin(a) + 0.25, -cos(e))
+			local v = (6 + 9 * h(i + 34)) * (0.8 + 0.08 * self.r)
+			local function p(x) return self.tip + d * v * (1 - exp(-3.2 * x)) / 3.2 - V3(0, 3.5 * x * x, 0) end
+			local x, y = p(max(0, t - 0.035 - 0.05 * (1 - u))), p(t)
+			local q = y - x
+			if q.Magnitude < 0.01 or y.Y < 0.05 then put(out, j, HIDE, 0) else put(out, j, CFrame.lookAt((x + y) / 2, y, if abs(q.Unit.Y) > 0.95 then V3(1, 0, 0) else V3(0, 1, 0)), (1 - u) ^ 0.7, q.Magnitude) end
+		end
+	end
+	return out
+end
 function Wonder.dim(self: any, t: number): number
-	if self.wrong then return 0 end
-	return Wonder.DIM[self.r] * sm(0, 0.7, t) * (1 - sm(self.long - 1, self.long, t))
+	local w = -(self.wind or 1) - 0.4
+	if t < 0 then return (0.25 + 0.75 * Wonder.DIM[self.r]) * sm(w, -0.4, t) end -- the room holds its breath with him
+	if self.wrong then return 0.25 * (1 - sm(0, 0.3, t)) end
+	return max(Wonder.DIM[self.r], 0.25 * (1 - sm(0, 0.5, t))) * (1 - sm(self.long - 1, self.long, t))
 end
 function Wonder.light(self: any, t: number): (Vector3, number, number)
-	local on = sm(0, 0.3, t) * (1 - sm(self.long - 0.9, self.long, t))
+	if t < 0 then return (self.tipNow or self.tip), 1.5 * sm(-(self.wind or 1), -0.05, t) ^ 2, 7 end -- it gathers
+	local on = sm(0, 0.12, t) * (1 - sm(self.long - 0.9, self.long, t)) * (1 + 0.9 * exp(-t * 5))
 	local b = 1.7 + 0.55 * self.r
 	if self.kind == "none" then b = 0 elseif self.kind == "cinder" then b *= 1 + 0.18 * sin(t * 13) + 0.1 * sin(t * 31) elseif self.kind == "tempest" and not self.wrong then
 		local k = floor((t - 0.45) / Wonder.STRIKE)
@@ -258,6 +304,7 @@ function Wonder.light(self: any, t: number): (Vector3, number, number)
 	return p, b * on, 8 + self.wide * 1.6
 end
 function Wonder.jump(self: any, t: number): number
+	if t < 0 then return 0 end
 	if self.wrong then return if t < 0.12 then 1 else 0 end
 	if self.kind == "whisker" then
 		local x = t - (self.long - 0.95) - 0.45

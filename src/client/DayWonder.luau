@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
 local Shared = RS:WaitForChild("Shared")
 local Show = require(Shared.DayWonder)
+local DayFilm = require("./DayFilm")
 local Rig = require(Shared.Rig)
 local ClientState = require("./ClientState")
 local Controls = require("./Controls")
@@ -56,7 +57,7 @@ local function build(s, folder)
 end
 -- a soft layer of the engine's own small particles under the big pieces: snow that is too fine to be parts, sparks, motes, drips
 local AIR = { pale = { "#f4f8ff", 60, 0.09, -1.1, 7, 0 }, cinder = { "#ff9a3c", 26, 0.12, 2.2, 1.6, 0.9 }, unicorn = { "#fff0c0", 16, 0.12, 0.5, 2, 0.8 }, phoenix = { "#ffb050", 30, 0.14, -0.8, 4, 0.9 }, feather = { "#f2e8d4", 12, 0.1, -0.5, 7, 0 }, serpent = { "#a8e0f0", 20, 0.09, -4, 5, 0.3 }, tempest = { "#c8d6ff", 40, 0.07, -9, 9, 0.2 } }
-local function air(s, folder, root)
+local function air(s, folder, root, lead)
 	local q = AIR[s.kind]
 	if not q or s.wrong then return end
 	local p = Instance.new("Part")
@@ -69,7 +70,9 @@ local function air(s, folder, root)
 	e.SpreadAngle, e.Transparency = Vector2.new(180, 180), NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.2, 0.15), NumberSequenceKeypoint.new(0.7, 0.3), NumberSequenceKeypoint.new(1, 1) })
 	e.Parent = p
 	p.Parent = folder
-	task.delay(math.max(0.5, s.long - 1.6), function() e.Enabled = false end)
+	e.Enabled = false
+	task.delay(lead, function() e.Enabled = true end)
+	task.delay(lead + math.max(0.5, s.long - 1.6), function() e.Enabled = false end)
 end
 -- small things standing about near the customer: they are whole props of the map, and go back to the hair where they stood
 local function goods(at)
@@ -104,6 +107,7 @@ local function stop()
 	for _, g in w.goods do for _, q in g.parts do if q[1].Parent then q[1].CFrame = q[2] end end end
 	w.folder:Destroy()
 	hush.Enabled = false
+	DayFilm.stop()
 end
 Wonder.stop = stop
 local function step(dt)
@@ -111,6 +115,13 @@ local function step(dt)
 	w.t += dt
 	local s, t = w.s, w.t
 	if t >= s.long then return stop() end
+	local tip = DayFilm.tip(w.q.actor, w.root)
+	s.tipNow = tip
+	if t < 0 and tip then w.last = tip elseif t >= 0 and not w.fired then
+		w.fired = true
+		noise(SOUND[s.kind][1], w.root.Position)
+	end
+	DayFilm.step(t, tip)
 	s:at(t, w.out)
 	s.now = w.out
 	local parts, cfs = w.parts, w.cfs
@@ -139,7 +150,7 @@ local function step(dt)
 	w.light.Brightness, w.light.Range = b * (if Theme.calm and s.kind == "tempest" then 0.4 else 1), math.min(60, range)
 	local d = s:dim(t)
 	hush.Enabled = d > 0.01
-	hush.Brightness, hush.Saturation, hush.Contrast = -0.1 * d, -0.22 * d, 0.06 * d
+	hush.Brightness, hush.Saturation, hush.Contrast = -0.11 * d, -0.16 * d, 0.2 * d
 	if s:jump(t) > 0 then
 		if not w.jumped then
 			local k = s:jump(t) * (if Theme.calm then 0.3 else 1)
@@ -172,12 +183,13 @@ local function step(dt)
 end
 function Wonder.play(q)
 	stop()
-	local s = Show.new({ kind = q.kind, r = q.r, wrong = q.wrong, seed = q.n, few = Controls.device == "touch" })
+	local s = Show.new({ kind = q.kind, r = q.r, wrong = q.wrong, seed = q.n, few = Controls.device == "touch", color = q.color })
+	s.wind = q.wind or 1
 	local folder = Instance.new("Folder")
 	folder.Name = "DayWonder"
 	local root = q.cf
 	if (workspace.CurrentCamera.CFrame.Position - root.Position).Magnitude > 120 then return folder:Destroy() end -- somebody is off at the bench: it is not for them
-	local w = { s = s, t = 0, folder = folder, root = root, out = {}, cfs = {}, parts = {}, away = CF(root.Position - V3(0, 60, 0)), goods = goods(root.Position) }
+	local w = { s = s, q = q, t = -((q.look or 0) + (q.wind or 0) + 0.4), folder = folder, root = root, out = {}, cfs = {}, parts = {}, away = CF(root.Position - V3(0, 60, 0)), goods = goods(root.Position) }
 	w.list = build(s, folder)
 	for i, p in w.list do w.parts[i], w.cfs[i] = p.part, w.away end
 	w.lamp = Instance.new("Part")
@@ -186,10 +198,10 @@ function Wonder.play(q)
 	w.light.Color, w.light.Shadows, w.light.Brightness = Color3.fromHex(q.color or "#ffd9a0"):Lerp(Color3.new(1, 1, 1), 0.25), false, 0
 	w.light.Parent = w.lamp
 	w.lamp.Parent = folder
-	air(s, folder, root)
+	air(s, folder, root, -w.t)
 	folder.Parent = workspace
-	noise(SOUND[s.kind][1], root.Position)
 	live = w
+	DayFilm.play(q, s, root)
 	w.conn = RunService.RenderStepped:Connect(function(dt)
 		local ok, e = pcall(step, math.min(dt, 0.1))
 		if not ok then
@@ -203,6 +215,7 @@ function Wonder.start()
 	hush = Instance.new("ColorCorrectionEffect")
 	hush.Name, hush.Enabled = "DayHush", false
 	hush.Parent = Lighting
+	DayFilm.start()
 	local last = ClientState.data.wonder and ClientState.data.wonder.n
 	ClientState.changed:Connect(function(patch)
 		local q = patch.wonder

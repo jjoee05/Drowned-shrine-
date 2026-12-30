@@ -14,7 +14,7 @@ for kind in W.make do
 		local tag = `{kind} {r}{if wrong then " wrong" else ""}`
 		check(s.long <= 9.1 and s.long >= 1.5, tag .. " lasts " .. s.long)
 		if not wrong and not few then check(s.long >= last, tag .. " is shorter than a plainer one") last = s.long most = math.max(most, s.n) end
-		check(s.n <= (if few then 170 else 260), tag .. ": " .. s.n .. " pieces")
+		check(s.n <= (if few then 240 else 330), tag .. ": " .. s.n .. " pieces")
 		local out, seen, was, lit, flash = {}, 0, nil, 0, -9
 		for k = 0, math.floor(s.long * 30) do
 			local t = k / 30
