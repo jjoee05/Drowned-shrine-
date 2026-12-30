@@ -14,6 +14,9 @@ for _, n in { 1, 3 } do
 	w.boot()
 	local Night = w.require("src/server/Night.luau")
 	local jobs = Night.jobs
+	local haul = {}
+	local playIt = Night.play
+	Night.play = function(def) local r = playIt(def) if def.id == "oak" then haul = r.haul end return r end -- what came home, before anybody makes something of it
 	Night.jobs = function() -- the only job on the board tonight
 		local r = {}
 		for _, j in jobs() do if j.id == "oak" then table.insert(r, j) end end
@@ -27,16 +30,13 @@ for _, n in { 1, 3 } do
 	local spoke, swapped, cutBy = 0, false, 0
 	for i, b in team.bots do
 		local p = b.player
-		local st, seam, foot, logs, cracked, loaded, uid = nil, nil, nil, {}, false, 0, p.UserId
+		local st, seam, foot, cracked = nil, nil, nil, false
 		w.also(p, function(ev, kind, x)
 			if ev == "Toast" and type(kind) == "table" and string.find(tostring(kind.text), "bites") then spoke += 1 end
 			if ev ~= "MissionCue" then return end
-			if kind == "oak" then st, foot, logs, cracked, loaded = Oak.new(), x.foot, {}, false, 0 st.full = x.full end
+			if kind == "oak" then st, foot, cracked = Oak.new(), x.foot, false st.full = x.full end
 			if kind == "oak_cut" and st then Oak.unpack(st, x.s) seam = x.seam end
 			if kind == "oak_crack" then cracked = true end
-			if kind == "oak_logs" then for k, l in x.list do logs[k] = l end end
-			if kind == "oak_lift" then logs[x.i].by = x.by end
-			if kind == "oak_load" then logs[x.i].slot = x.slot loaded += 1 end
 		end)
 		w.spawn(function()
 			while true do
@@ -59,21 +59,7 @@ for _, n in { 1, 3 } do
 						if id then w.send(p, "MissionInput", "bite", { id = id, seq = q + i * 1000 }) cutBy += 1 end
 						w.task.wait(1.05 / prof.rate)
 					end
-					root.CFrame = CF(foot + V3(0, 0, 30))
-					while #logs == 0 and D.phase == "Night" and D.mission do w.task.wait(0.3) end
-					w.task.wait(1.5)
-					for t = 1, 40 do
-						if loaded >= #logs or not D.mission then break end
-						for k, l in logs do
-							if not l.by and not l.slot then
-								root.CFrame = CF(l.to.Position + V3(0, 3, 6))
-								w.send(p, "MissionInput", "grab", { i = k })
-								w.task.wait(1)
-								w.send(p, "MissionInput", "load", {})
-								w.task.wait(1)
-							end
-						end
-					end
+					while D.mission and D.phase == "Night" do w.task.wait(0.5) end -- the log finds its own way down: this is about the night, the riding is in missions_oak
 					st = nil
 				end
 			end
@@ -95,8 +81,8 @@ for _, n in { 1, 3 } do
 	local log = (D.flags.missions or {}).oak or {}
 	print(string.format("%d player(s): night took %d s, %d bites, brought home %s, best: %s", n, took, cutBy, table.concat(got, ", "), tostring(log.best)))
 	check(D.phase == "Dawn", "dawn comes")
-	check((D.materials.oak or 0) >= 3, "there is oak for the bench")
-	check((D.materials.feather or 0) >= 1, "and a feather for a core")
+	check((haul.oak or 0) >= 3, "there is oak for the bench")
+	check((haul.feather or 0) >= 1, "and a feather for a core")
 	check(log.n == 1, "the job counts as done")
 	check(spoke >= n, "everybody was told what their wand does")
 	local learnt = w.require("src/server/Patterns.luau")

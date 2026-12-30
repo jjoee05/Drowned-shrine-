@@ -1,10 +1,9 @@
 --!nonstrict
--- The Falling Oak, the part you see and feel. Owner: night. One button: point and press. Rules and truth: server/Missions/oak; the sums: shared/OakCut (the same on both sides, so your own
--- press is answered on the frame the spell lands and the server only confirms it).
+-- The Falling Oak, the part you see and feel. Owner: nights. This file is the cutting and the fall; then Missions/night_ride takes over. Rules and truth: server/Missions/oak; the sums: shared/OakCut (the same on both
+-- sides, so your own press is answered on the frame the spell lands and the server only confirms it).
 --   cutting   the block you hit jumps, loosens, and flies out as solid wood. The hole is really there. Amber light in the grain = hit here and the whole slab goes
---   the crown leans towards the cut, late and heavy, on a spring; every blow shivers it. That is the only meter there is
---   the fall  one table of angles from the server; bark lets go, splinters stand up, the ground jumps, and the moon comes in through the hole in the wood
---   carrying  a length of heartwood floats after your wand; press at the cart and it goes on, and the cart sinks under it
+--   the crown leans out over the drop, late and heavy, on a spring; every blow shivers it. That is the only meter there is
+--   the fall  one table of angles from the server; bark lets go, the ground jumps, and so do you
 local RS = game:GetService("ReplicatedStorage")
 local Shared = RS:WaitForChild("Shared")
 local Oak = require(Shared.OakCut)
@@ -301,9 +300,7 @@ return function(C)
 	end)
 
 	-- ── point and press ──
-	local held, seq, nextAt, down, bolts = {}, math.random(1, 9e5), 0, false, {}
-	local target, logs = nil, {}
-	local cart = nil
+	local seq, nextAt, down, bolts = math.random(1, 9e5), 0, false, {}
 	local function aimTree()
 		if not foot or tree ~= "stand" then return nil end
 		local o, l = C:eye()
@@ -354,43 +351,11 @@ return function(C)
 	end)
 	C:keep(function() for _, q in bolts do q.b.stop() end end)
 
-	-- ── carrying ──
-	local function free(i) local l = logs[i] return l and not l.by and not l.slot end
-	local function aimLog()
-		local o, l = C:eye()
-		local best, bs = nil, 0.9
-		for i, q in logs do
-			if free(i) then
-				local v = q.pos + V3(0, 0.6, 0) - o
-				local dist = v.Magnitude
-				local c = v.Unit:Dot(l) + math.clamp(1.6 / dist, 0, 0.07)
-				if dist < 44 and c > bs then best, bs = i, c end
-			end
-		end
-		return best
-	end
-	local function atCart()
-		if not cart then return false end
-		local r = C:me()
-		local v = cart + V3(0, 1, 0) - C:eye()
-		return r ~= nil and v.Magnitude < 44 and (C:aimingAt(cart + V3(0, 1, 0)) > (if v.Magnitude < 14 then 0.75 else 0.955))
-	end
 	local function press()
 		if tree == "stand" then
 			if os.clock() < nextAt then return end
 			local id, at = aimTree()
 			if at then throw(id, at) end
-		elseif tree == "down" and next(logs) then
-			local i = if #held < wand().lift then aimLog() else nil
-			if i then
-				C:gesture("cast", 1.6)
-				C:sound("wisp", logs[i].pos, { pitch = 1.1 })
-				C:send("grab", { i = i })
-			elseif #held > 0 and atCart() then
-				C:gesture("castbig", 1.4)
-				C:sound("flick", nil, { pitch = 0.9 })
-				C:send("load", {})
-			elseif #held > 0 then C:send("drop", {}) else C:sound("flick", nil, { vol = 0.3 }) end
 		end
 	end
 	local release = C:grab({ "Cast" }, function(_, d)
@@ -398,14 +363,11 @@ return function(C)
 		if d then press() end
 	end)
 	C:keep(release)
-	C:after(3, function() if not C.firstCut and tree == "stand" then C:hint("Cast", "Cut. Hold to keep cutting") end end)
+	C:after(3, function() if not C.firstCut and tree == "stand" then C:hint("Cast", "Hold") end end)
 	C:frame(function(dt)
 		if down and tree == "stand" and os.clock() >= nextAt then press() end
 		local on = false
-		if tree == "stand" then on = (aimTree()) ~= nil elseif tree == "down" then
-			target = if #held < wand().lift then aimLog() else nil
-			on = target ~= nil or #held > 0 and atCart()
-		end
+		if tree == "stand" then on = (aimTree()) ~= nil end
 		aimDot(on, dt)
 	end)
 
@@ -443,38 +405,6 @@ return function(C)
 			end)
 		end
 	end)
-	local moon = nil
-	local function moonlight(at) -- three hundred years of shade, and now this
-		if moon then return end
-		moon = {}
-		local high = at + V3(-14, 52, -10)
-		local p = C:part({ Size = V3(0.2, 0.2, 0.2), Transparency = 1, CFrame = CFrame.lookAt(high, at) })
-		local l = Instance.new("SpotLight")
-		l.Face, l.Angle, l.Range, l.Color, l.Brightness, l.Shadows = Enum.NormalId.Front, 62, 60, Color3.fromHex("#b4c8ff"), 0, not C.small
-		l.Parent = p
-		moon.l, moon.k = l, 0
-		moon.sheets = {}
-		for i = 1, if C.small then 2 else 4 do -- lit air: a few tall, nearly clear sheets, soft at both ends
-			local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
-			a0.Parent, a1.Parent = p, p
-			local off = V3(math.cos(i * 1.9) * 5, 0, math.sin(i * 1.9) * 5)
-			a0.WorldPosition, a1.WorldPosition = high + off * 0.5, at + off
-			local b = Instance.new("Beam")
-			b.Attachment0, b.Attachment1, b.Width0, b.Width1, b.Segments, b.FaceCamera = a0, a1, 6, 17, 1, true
-			b.LightEmission, b.LightInfluence, b.Color, b.Transparency = 0.6, 0, ColorSequence.new(Color3.fromHex("#a9bdf0")), NumberSequence.new(1)
-			b.Parent = p
-			table.insert(moon.sheets, b)
-		end
-		C:frame(function(dt)
-			if moon.k >= 1 then return end
-			moon.k = math.min(1, moon.k + dt / 3.5)
-			local k = moon.k * moon.k * (3 - 2 * moon.k)
-			l.Brightness = 3.2 * k
-			local a = 1 - 0.045 * k
-			local seq2 = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, a), NumberSequenceKeypoint.new(0.75, a), NumberSequenceKeypoint.new(1, 1) })
-			for _, b in moon.sheets do b.Transparency = seq2 end
-		end)
-	end
 	local function land()
 		tree = "down"
 		showAll(true)
@@ -491,13 +421,10 @@ return function(C)
 			C:fx("dust", CF(q), { size = 4 })
 			C:after(i * 0.05, function() C:fx("leafburst", CF(q + V3(0, 2, 0)), { size = 3 }) end)
 		end
-		C:after(1.3, function() moonlight(Draw.ground(at + V3(0, 14, 0), 4, 50)) end)
-		C:after(1.6, function() C:sound("sting_name", nil, { vol = 0.4 }) end)
 	end
-	local function finalPlace(d) -- the burst trunk is turned so that its gash looks at the cart
+	local function finalPlace(d)
 		local m = tilt(d.dir, d.angles[#d.angles], d.hinge)
-		local turned = CF(d.foot) * CFrame.Angles(0, d.twist, 0) * CF(-d.foot)
-		for i, p in top do cfs[i] = m * (if string.sub(p.Name, 1, 5) == "burst" then turned else CFrame.identity) * topHome[i] end
+		for i in top do cfs[i] = m * topHome[i] end
 		if #top > 0 then workspace:BulkMoveTo(top, cfs, Enum.BulkMoveMode.FireCFrameChanged) end
 	end
 	C:on("oak_fall", function(d)
@@ -583,130 +510,17 @@ return function(C)
 		end
 	end)
 
-	-- ── the lengths ──
-	local sink = { a = 0, v = 0, n = 0 } -- the cart on its wheels
-	local cartParts, cartHome = {}, {}
-	local function arc(a, b, k, up) return a:Lerp(b, k) + V3(0, math.sin(k * math.pi) * up, 0) end
-	C:on("oak_logs", function(d)
-		for i, l in d.list do
-			local q = { actor = l.actor, heart = l.heart, from = l.from, to = l.to, pos = l.to.Position, t0 = d.t0 + i * 0.09, spin = math.random() * 6 }
-			logs[i] = q
-			C:drive(l.actor, function(t)
-				if q.slot then
-					local k = math.clamp((t - q.loadT) / 0.62, 0, 1)
-					if k >= 1 then
-						if not q.home then
-							q.home = true
-							sink.v -= 1.6 + (if q.heart then 0.6 else 0)
-							sink.n += 1
-							C:sound("chop", q.slotCF.Position, { pitch = 0.55 })
-							C:sound("creak", q.slotCF.Position, { pitch = 0.8, vol = 0.6 })
-							C:fx("dust", CF(q.slotCF.Position), { small = true, size = 0.6 })
-							if q.last then
-								C:shake(0.12, 0.2)
-								C:rumble(0.5, 0.3, 0.12)
-							end
-						end
-						return q.slotCF + V3(0, sink.a, 0)
-					end
-					local e = k * k * (3 - 2 * k)
-					q.pos = arc(q.loadFrom.Position, q.slotCF.Position, e, 3.2)
-					return CF(q.pos) * q.loadFrom.Rotation:Lerp(q.slotCF.Rotation, e)
-				end
-				if q.by == C.uid then return q.cf end
-				if q.by then return nil end
-				local k = math.clamp((t - q.t0) / 0.8, 0, 1)
-				if k < 1 then return CF(arc(q.from, q.to.Position, k, 5)) * CFrame.Angles(k * 5, q.spin + k * 3, 0) end
-				if not q.down then
-					q.down = true
-					C:sound("bolt_wood", q.to.Position, { pitch = 0.6 })
-					C:fx("dust", CF(q.to.Position), { small = true })
-				end
-				return q.to
-			end)
+	-- ── and then ──
+	C:on("ride", function(d)
+		if C.ride then
+			C.ride.news(d)
+			return
 		end
-		if not C.taught then
-			C.taught = true
-			C:after(2, function() if #held == 0 then C:hint("Cast", "Lift the wood") end end)
-		end
+		C.ride = require("./night_ride")(C, d, { wand = wand, hands = function() -- the ride wants the buttons and the middle of the screen
+			release()
+			down = false
+			if dot then dot.Visible = false end
+			tree = "gone"
+		end })
 	end)
-	C:on("oak_lift", function(d)
-		local q = logs[d.i]
-		if not q then return end
-		q.by, q.cf, q.vel = d.by, q.actor.CFrame, Vector3.zero
-		q.steady = d.steady or 0.5
-		C:fx("glowrune", CF(q.pos + V3(0, 0.5, 0)), { color = d.color or "#ffb45e", size = 0.6 })
-		C:sound("charge_full", q.pos, { vol = 0.4, pitch = 0.9 })
-		if d.by == C.uid then
-			q.cf = q.to
-			table.insert(held, d.i)
-			C:rumble(0.2, 0.3, 0.1)
-			if not C.taughtCart then C:hint("Cast", "Point at the cart, let it go") end
-		end
-	end)
-	local function letGo(i)
-		local at = table.find(held, i)
-		if at then table.remove(held, at) end
-		logs[i].by = nil
-	end
-	C:on("oak_drop", function(d)
-		if not logs[d.i] then return end
-		letGo(d.i)
-		logs[d.i].to, logs[d.i].pos, logs[d.i].t0, logs[d.i].down = d.to, d.to.Position, 0, false
-	end)
-	C:on("oak_load", function(d)
-		local q = logs[d.i]
-		if not q then return end
-		local own = q.by == C.uid
-		q.loadFrom = if own and q.cf then q.cf else d.from
-		letGo(d.i)
-		q.slot, q.slotCF, q.loadT, q.last = d.slot, d.to, d.t0, own
-		if own then
-			C.taughtCart = true
-			C:hint(nil)
-		end
-	end)
-	C:frame(function(dt, t)
-		dt = math.min(dt, 0.05)
-		if not cart then
-			local map = workspace:FindFirstChild(C.area or "Area_oak")
-			local mk = map and map:FindFirstChild("Markers")
-			local b = mk and mk:FindFirstChild("Bed")
-			if b then
-				cart = b.Position
-				local g = map:FindFirstChild("Cart")
-				for _, p in g and g:GetDescendants() or {} do
-					if p:IsA("BasePart") and not string.find(p.Name, "wheel") and not (p.Parent and string.find(p.Parent.Name, "wheel")) then
-						table.insert(cartParts, p)
-						table.insert(cartHome, p.CFrame)
-					end
-				end
-			end
-		end
-		-- what I carry hangs in front of the wand, late and swaying
-		local o, l = C:eye()
-		local right = l:Cross(Vector3.yAxis)
-		right = if right.Magnitude > 0.01 then right.Unit else Vector3.xAxis
-		for k, i in held do
-			local q = logs[i]
-			local bob = V3(0, math.sin(t * 2.1 + i) * 0.12, 0)
-			local want = o + l * 6.2 + right * (if #held > 1 then (k - 1.5) * 2 else 0) + V3(0, -1.1 + (k - 1) * 0.5, 0) + bob
-			local floor = Draw.ground(V3(want.X, o.Y, want.Z), 1, 14).Y + 0.4
-			want = V3(want.X, math.max(want.Y, floor), want.Z)
-			q.vel += ((want - q.cf.Position) * 70 - q.vel * 12) * dt
-			local wild = 1 - (q.steady or 0.5)
-			local at = q.cf.Position + q.vel * dt
-			q.pos = at
-			q.cf = CFrame.lookAt(at, at + l * FLAT + V3(0, 1e-3, 0)) * CFrame.Angles(math.sin(t * 1.7 + i) * 0.1 + wild * 0.22 * math.sin(t * 5.3 + i * 2), math.sin(t * 1.1 + i) * 0.12, math.clamp(-q.vel:Dot(right) * 0.03, -0.5, 0.5) + wild * 0.18 * math.sin(t * 4.1 + i))
-		end
-		-- the cart gives under the weight
-		if #cartParts > 0 and (math.abs(sink.v) > 0.002 or math.abs(sink.a + sink.n * 0.035) > 0.002) then
-			sink.v += ((-sink.n * 0.035 - sink.a) * 120 - sink.v * 9) * dt
-			sink.a += sink.v * dt
-			local out = {}
-			for i, h in cartHome do out[i] = h + V3(0, sink.a, 0) end
-			workspace:BulkMoveTo(cartParts, out, Enum.BulkMoveMode.FireCFrameChanged)
-		end
-	end)
-	C:on("oak_home", function() C:hint(nil) end)
 end

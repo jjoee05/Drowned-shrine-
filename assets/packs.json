@@ -99,6 +99,11 @@
   "pieces": 20,
   "mb": 0.2
  },
+ "day_0.glb": {
+  "hash": "2277876eff17a4d4d135d0b3285e187efcc3688b",
+  "pieces": 11,
+  "mb": 0.33
+ },
  "forge_0.glb": {
   "hash": "ecdc6057a8dfdd392fdf6e876079df41fbcf3703",
   "pieces": 60,
@@ -175,24 +180,24 @@
   "mb": 2.64
  },
  "land_3.glb": {
-  "hash": "a46cf9d6fead5d836921b80006ee0e968f82e43a",
+  "hash": "41191c0f407d8c126c55d1dc95a80eb03a3fb844",
   "pieces": 60,
-  "mb": 3.01
+  "mb": 3.02
  },
  "land_4.glb": {
-  "hash": "ecb61c8af5700dead04740ea3c563fab002afd2e",
+  "hash": "379af85d0c62c7f4b409122b21fb65470963d0ff",
   "pieces": 60,
-  "mb": 2.09
+  "mb": 2.22
  },
  "land_5.glb": {
-  "hash": "31a6f9a2456359133ad8fca6e7b8067cb8dbb42f",
+  "hash": "60383b73239a5e671ec195446ba4a23ea4ad10c6",
   "pieces": 60,
-  "mb": 2.57
+  "mb": 2.54
  },
  "land_6.glb": {
-  "hash": "b38220bd6f2fd8711eb52762413c08141f4e975d",
-  "pieces": 9,
-  "mb": 0.19
+  "hash": "d6ecd2d80b57b028d50f0b4a8f5be5f1c2523ee9",
+  "pieces": 8,
+  "mb": 0.1
  },
  "lanebay_0.glb": {
   "hash": "b904241271aded9cf49d69aa60065a3d499ca4d7",
@@ -298,6 +303,16 @@
   "hash": "ca65388dfd81e21250f217f22ed0cfa370fa4a44",
   "pieces": 29,
   "mb": 6.56
+ },
+ "night_0.glb": {
+  "hash": "57b7f1effca2e2ec95f1310b5fffd523309ed1c9",
+  "pieces": 60,
+  "mb": 5.8
+ },
+ "night_1.glb": {
+  "hash": "c3948b8b63cf0c62a83dbfbd594ae43839d3c137",
+  "pieces": 41,
+  "mb": 5.75
  },
  "people_0.glb": {
   "hash": "8740e9e68ebeafd2197dfb06817959b1318f26ad",

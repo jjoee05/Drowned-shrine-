@@ -29,7 +29,7 @@ w.run(5)
 for _, id in half do
 	local function mine() local f = D.flags return flat({ f.missions, f.allies, f.given, f.taken, f.dragonHunt, f.dragonType, f.sapling }) end
 	local flags = mine()
-	local mats = flat(D.materials)
+	local mats, day = flat(D.materials), tostring(D.day) .. tostring(D.phase)
 	local res = nil
 	w.spawn(function() res = Night.tour(p, id) end)
 	w.run(9)
@@ -41,7 +41,8 @@ for _, id in half do
 	check(res == true and Night.live == nil, id .. ": and back again")
 	check((PlayersM.root(p).Position - Cast.spot("SpawnShop1").Position).Magnitude < 40, id .. ": in the shop") -- the first shop is on the forest road
 	check(mine() == flags, id .. ": the flags have not moved")
-	check(flat(D.materials) == mats, id .. ": nor the shelves")
+	-- (sold out ends the day since 30 Dec: a morning in between puts new wood on the shelves, and that is right)
+	if tostring(D.day) .. tostring(D.phase) == day then check(flat(D.materials) == mats, id .. ": nor the shelves") else print(id, "the shop bought something meanwhile") end
 	check(D.mission == nil, id .. ": nothing left on the screen")
 	print(id .. " looked at, day phase " .. tostring(D.phase))
 end

@@ -2,7 +2,7 @@
 -- THE FALLING OAK (owner: night). A hill in the forest at dusk and one tree on it that is far too big. You come out of the wood in the south with your own handcart; the oak stands
 -- black against the last light, 45 studs off. West of it lies soft ground between two lanterns, where it ought to fall; everywhere else is rock.
 -- Groups: Oak > Prop_night_oak (all its pieces, by name: art/models/night_oak.mjs). At the start the wood behind the bark is not drawn; client/Missions/oak opens it up as it is cut.
--- Markers: Oak (foot of the trunk), LaneA LaneB (the lanterns), Cart (faces the oak), Bed (where the wood lies on the cart), Hollow, OwlRail, Exit (at the cart), Arrive1-4, Forage1-8.
+-- Markers: RideStart (where the way down begins, facing it), Oak (foot of the trunk), LaneA LaneB (the lanterns), Cart (faces the oak), Bed (where the wood lies on the cart), Hollow, OwlRail, Exit (at the cart), Arrive1-4, Forage1-8.
 -- Underfoot: the ground chat's kit (lib/ground: scans and photographs) where people stand: the cart's ruts, the lane, round the foot of the oak. 
 -- Trees, plants and the land's photographs: Ground.real, one switch for the whole map.
 return function(Kit)
@@ -17,6 +17,7 @@ return function(Kit)
 	local CX, CZ = -12, 43 -- the cart
 	local near, at, len = Land.path(Land.smooth({ { 6, 128 }, { 2, 96 }, { -4, 70 }, { CX + 8, CZ + 8 }, { -7, 27 }, { -4, 12 } }, 4))
 	local function lane(x, z) return ss(21, 12, math.abs(z)) * ss(-9, -18, x) * ss(-92, -76, x) end
+	local function bank(z) return 16 * (1 - math.exp(-(z / 30) ^ 2)) end -- = Ride.bank
 	local function h(x, z)
 		local d = math.sqrt(x * x + z * z)
 		local far = math.sqrt(x * x + z * z) + fbm(x, z, 60, 4) * 8
@@ -24,7 +25,10 @@ return function(Kit)
 		y = lerp(y, y * 0.5 - 0.6, lane(x, z)) -- a long shallow trough, full of leaves
 		y = lerp(y, 0.8, ss(17, 10, math.sqrt((x - CX) ^ 2 + (z - CZ) ^ 2))) -- the cart stands level
 		y = lerp(y, 5, ss(13, 9, d)) -- and so does the oak
-		return y - 0.4 * ss(5, 2, (near(x, z))) + 34 * ss(104, 142, far)
+		y = y - 0.4 * ss(5, 2, (near(x, z))) + 34 * ss(104, 142, far) * (1 - ss(-60, -90, x) * ss(92, 70, math.abs(z)))
+		-- the west side is open: here the hill turns into the way down (shared/night_ride), and from the lip on our land lies just under it
+		local s = -72 - x
+		return lerp(y, bank(z) - 7.5 * s / 120 - 3 * ss(4, 16, s), ss(-52, -72, x) * ss(95, 70, math.abs(z)))
 	end
 	Ground.real(kit, O, function(x, z) return math.min((near(x, z)), math.max(0, math.sqrt(x * x + z * z) - 46)) end, { hill = "moss" }) -- real trees, plants and photographs from here on
 	local land = Land.new(kit, O, {
@@ -76,12 +80,13 @@ kit:prop("boulder", land.lean(q[1], q[2], r(0, 360), 0.6, -0.5 * q[3]), nil, q[3
 	for _, e in { -1, 1 } do kit:wedge(C * CF(e * 2.62, 0.14, -0.75), V(0.34, 0.28, 0.5), "Wood", "#6a4c32", NC) end
 	kit:solid(C * CF(0, 1.3, 0), V(5.3, 2.6, 2.3)) kit:solid(C * CF(0, 1, 2), V(3.2, 2, 2))
 	kit:prop("rope_coil", C * CF(4.4, 0, 0.6)) kit:prop("sack", C * CF(-4.3, 0, 0.8) * A(0, 40, 0), nil, 0.9) kit:prop("axe", C * CF(3.3, 0.9, -1.4) * A(20, 0, 80), nil, 0.6)
+	kit:marker("RideStart", CF(O + V(-72, 0, 0)) * A(0, 90, 0)) -- faces west
 	kit:marker("Exit", C * CF(0, 1.5, 3.4))
 	for i = 1, 4 do land.mark("Arrive" .. i, ({ -6, -1, -9, 3 })[i], ({ 58, 60, 62, 63 })[i], 0, 0) end
 	for i, p in { { -48, 60 }, { 46, 58 }, { 64, 26 }, { 62, -34 }, { 20, -62 }, { -40, -58 }, { -74, 28 }, { 24, 14 } } do land.mark("Forage" .. i, p[1], p[2], 0, 0) end
 	-- ───────── the forest round it. The clearing is as wide as the oak is tall: nothing has ever dared to grow nearer ─────────
 	local TREES = { oak = "tree_oak", birch = "tree_birch", dead = "tree_dead", fern = "fern", bush = "bush_a" } -- Ground.real puts the real twin of each
-	local function clear(x, z) return math.sqrt(x * x + z * z) > (if math.abs(z) < 24 and x < 0 then 88 else 62) and near(x, z) > 7 and math.sqrt((x - CX) ^ 2 + (z - CZ) ^ 2) > 15 end
+	local function clear(x, z) return not (x < -40 and math.abs(z) < (if x < -70 then 24 else 20)) and math.sqrt(x * x + z * z) > (if math.abs(z) < 24 and x < 0 then 88 else 62) and near(x, z) > 7 and math.sqrt((x - CX) ^ 2 + (z - CZ) ^ 2) > 15 end
 	local function tree(name, x, z, k, lean, colors)
 		local cf = land.lean(x, z, r(0, 360), 0.12, -0.5 * k) * A(r(-lean, lean), 0, r(-lean, lean))
 		Set.prop(kit, name, cf, V(k * r(0.9, 1.08), k * r(0.95, 1.2), k * r(0.9, 1.08)), colors)
@@ -108,7 +113,7 @@ kit:prop("boulder", land.lean(q[1], q[2], r(0, 360), 0.6, -0.5 * q[3]), nil, q[3
 	for i = 1, 44 do
 		local a = i / 44 * 2 * math.pi + r(-0.05, 0.05)
 		local x, z = math.cos(a) * r(114, 136), math.sin(a) * r(114, 136)
-		if near(x, z) > 7 then Still.pine(kit, land, x, z, r(1.1, 1.6)) end
+		if near(x, z) > 7 and not (x < -60 and math.abs(z) < 34) then Still.pine(kit, land, x, z, r(1.1, 1.6)) end
 	end
 	Set.scatter(kit, land, { n = 150, x0 = -100, x1 = 100, z0 = -100, z1 = 104, gap = 5, keep = { { CX, CZ, 8 }, { 0, 0, 13 } }, region = function(x, z) return near(x, z) > 5 and lane(x, z) < 0.2 end, list = {
 		{ TREES.fern, 0.7, 1.4, lean = 0.7 }, { TREES.fern, 0.7, 1.2, lean = 0.7 }, { TREES.bush, 0.6, 1.0 },

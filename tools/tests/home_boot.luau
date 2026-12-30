@@ -10,7 +10,7 @@ local function signal(W) return W.ev(W.inst("Folder"), "Destroying") end
 local REAL = process.args[6] -- a mission's id: every night is that job, with its real server and client code
 local S = Mock.new({ seed = 3, modules = if REAL then {} else Bots.missions(nil, 0.85), quiet = true })
 -- ── the client ──
-local W = Stub.new({ device = DEVICE, touch = DEVICE == "touch", images = false, w = DEVICE == "touch" and 1180 or 1920, h = DEVICE == "touch" and 820 or 1080 })
+local W = Stub.new({ device = DEVICE, touch = DEVICE == "touch", images = false, w = tonumber(process.env.SHOT_W) or DEVICE == "touch" and 1180 or 1920, h = tonumber(process.env.SHOT_H) or DEVICE == "touch" and 820 or 1080 })
 for _, m in { "Audio", "Controls", "Camera", "Hud" } do W.mods["src/client/" .. m] = nil end
 W.mods["src/shared/gen/AssetIds"] = { packs = {}, audio = {}, images = {} }
 for _, e in { "Triggered", "PromptShown", "PromptHidden", "PromptButtonHoldBegan", "PromptButtonHoldEnded", "PromptTriggered", "Ended", "Loaded", "Stopped", "DidLoop", "Heartbeat", "StateChanged", "Landed", "Jumping", "Died", "HealthChanged", "FreeFalling", "Touched", "AncestryChanged", "DescendantAdded", "DescendantRemoving", "AttributeChanged" } do W.events[e] = true end
@@ -38,6 +38,12 @@ function M:GetPivot() return self:IsA("BasePart") and self.CFrame or (self:FindF
 function M:GetBoundingBox() return R.CFrame.new(), R.Vector3.new(4, 4, 4) end
 function M:PivotTo(cf) end
 function M:Emit() end
+function M:WorldToScreenPoint(p) -- as the engine: pixels, and how far in front
+	local v = self.CFrame:PointToObjectSpace(p)
+	local z, h = -v.Z, W.h or 1080
+	local k = h / 2 / math.tan(math.rad(self.FieldOfView or 70) / 2) / math.max(math.abs(z), 0.01)
+	return R.Vector3.new((W.w or 1920) / 2 + v.X * k * (if z < 0 then -1 else 1), h / 2 - v.Y * k * (if z < 0 then -1 else 1), z)
+end
 function M:Clear() end
 function M:Play() rawset(self, "_playing", true) end
 function M:Stop() end
@@ -373,6 +379,8 @@ local function count(i) local n = 1 for _, c in i:GetChildren() do n += count(c)
 local live = {}
 local spent, nextLog = { server = 0, client = 0 }, 0
 local turn = 0
+local SHOTS = {}
+if process.env.DAYSHOT then MONKEY = false end
 while S.now() < SECONDS and serious() < 12 do
 	if S.now() >= nextLog then
 		nextLog = S.now() + 200
@@ -386,6 +394,15 @@ while S.now() < SECONDS and serious() < 12 do
 	sync()
 	turn += 1
 	turn_ = turn
+	-- DAYSHOT="bench:20,sold:70" : what is on the screen at those seconds, written as build/shots/day_<name>.json for tools/uishot/render.mjs --json (owner: day). Nobody presses anything at random then
+	for name, at in string.gmatch(process.env.DAYSHOT or "", "(%w+):(%d+)") do
+		if not SHOTS[name] and S.now() >= tonumber(at) then
+			SHOTS[name] = true
+			fs.writeFile(`build/shots/day_{name}.json`, require("@lune/serde").encode("json", { nodes = W.dump(), count = W.count() }))
+			local d = S.require("src/server/State.luau").data
+			print(`shot {name}: {d.phase} "{d.objective}" coins {d.coins} guide {d.guide}`)
+		end
+	end
 	if VISIT then watch() end
 	W.step(0.25, 1 / 8)
 	if MONKEY and (turn % 4 == 0 or REAL and last == "Night") then monkey() end

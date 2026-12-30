@@ -233,9 +233,8 @@ local function road(film)
 	end, 0, 0.4)
 	call("Audio", "music", "dawn", 2)
 	film.music = true
-	film:say(1, "The forest road. Crookwick, nine miles.", 2.8)
-	film:say(4.5, "Nobody stops here. There has never been anything to stop for.", 3.3)
-	film:say(8.6, "And, as of this evening, there's a light.", 2.8)
+	film:say(0.7, "The forest road. Nobody stops here.", 2.4)
+	film:say(3.7, "There has never been a light.", 2.6)
 	film.after_ = function() call("Audio", "music", nil, 2) end
 	return true
 end
@@ -302,7 +301,7 @@ local function toTown(film, p)
 	return true
 end
 -- the first morning: down the Lane at first light, past the dead lamps, to one stool
-films.Intro = { phases = { Title = true, Dawn = true }, seconds = 14, play = function(film, p)
+films.Intro = { phases = { Title = true, Dawn = true }, seconds = 9, play = function(film, p)
 	local UI = opt("UI")
 	if UI and UI.isOpen and UI.isOpen("Title") then UI.close("Title") end
 	film:mood("Dawn")
