@@ -1,4 +1,5 @@
 --!nonstrict
+-- (also the player's own hands, people/hands.py: hand_right, hand_left, worn by client/CraftStage)
 -- The animals with real bodies (beasts/*.py → ReplicatedStorage.People.<name>): one skin on one skeleton, coat and all, colours painted on. Same calls as Shared/Rig, so client/Anim/<name> moves them. Owner: creatures chat.
 --   BeastRig.new(name, look, parent) → a rig, or nil while that body is not loaded       BeastRig.made(name) → is there such a body at all
 --   BeastRig.start()   the animals that only stood about in the maps (Prop_cat_sit, Prop_crow, Prop_rat) come to life
@@ -10,7 +11,7 @@ local Models = require(Shared.gen.Models)
 local IDS = require(Shared.gen.AssetIds).people or {}
 local Beast = setmetatable({}, { __index = Rig })
 Beast.__index = Beast
-local ANIMALS = { cat = true, owl = true, crow = true, rat = true, dragon = true, unicorn = true, phoenix = true, troll = true, serpent = true, bark_wight = true, walking_tree = true }
+local ANIMALS = { cat = true, owl = true, crow = true, rat = true, dragon = true, unicorn = true, phoenix = true, troll = true, serpent = true, bark_wight = true, walking_tree = true, hand_right = true, hand_left = true }
 local HALF = CFrame.Angles(0, math.pi, 0) -- the importer turns the whole model round
 local LOOK = { Hair = { "Fabric", 0 }, Feather = { "Fabric", 0 }, Skin = { "SmoothPlastic", 0 }, Scale = { "SmoothPlastic", 0.02 }, Horn = { "SmoothPlastic", 0.02 }, Web = { "Leather", 0 }, Glow = { "Neon", 0 }, Bark = { "Wood", 0 }, Eyes = { "Glass", 0.12 } }
 local GROUP = { wound = "plate", form = "reborn", hold = "cup", hurt = "off", seam = "off" } -- how they come when Look says nothing

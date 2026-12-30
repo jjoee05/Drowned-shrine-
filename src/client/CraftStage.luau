@@ -45,10 +45,35 @@ local function set(name, colors)
 	local rig = Rig.exists(name) and Rig.new(name, { scale = st.S, colors = colors }, st.folder, meshes)
 	return rig and { rig = rig, seen = true, base = nil } or nil
 end
+-- the player's own hand: one skin that bends (people/hands.py), over the cuff and sleeve of the old one. nil while that body is not loaded: the old hand of eighteen pieces then stays
+local FINGERS = { "Thumb", "Index", "Middle", "Ring", "Pinky" }
+local function hand(side)
+	local q = set("hand_fine_" .. side)
+	local ok, Beast = pcall(require, script.Parent.BeastRig)
+	local okS, skin = pcall(function() return ok and Beast.made("hand_" .. side) and Beast.new("hand_" .. side, { scale = st.S }, st.folder) or nil end)
+	if not q or not okS or not skin then return q end
+	q.skin = skin
+	for _, it in q.rig.items do
+		if it.pc.slot == "skin" or it.pc.slot == "nail" then it.gone = true it.part.LocalTransparencyModifier = 1 it.part.CastShadow = false end
+	end
+	return q
+end
+local function bend(q, h) -- each joint has a bone that turns half as far: a bent knuckle stays round
+	local pose = table.clone(h.pose)
+	for _, n in FINGERS do
+		for k = 1, 3 do
+			local c = h.pose[n .. k]
+			if c then pose[n .. "H" .. k] = CFrame.identity:Lerp(c, 0.5) end
+		end
+	end
+	q.skin.pose = pose
+	q.skin:apply(h.wrist)
+end
 local function show(s, on)
 	if not s or s.seen == on then return end
 	s.seen = on
-	for _, it in s.rig.items do it.part.LocalTransparencyModifier = if on then 0 else 1 end
+	for _, it in s.rig.items do if not it.gone then it.part.LocalTransparencyModifier = if on then 0 else 1 end end
+	if s.skin then for _, p in s.skin.skin do p.LocalTransparencyModifier = if on then 0 else 1 end end
 end
 local function put(s, cf, scale) -- scale = Vector3?, along the frame's own axes
 	if not s then return end
@@ -94,6 +119,7 @@ local function draw(dt)
 		if h then
 			q.rig.pose = h.pose
 			q.rig:apply(h.wrist)
+			if q.skin then bend(q, h) end
 		end
 	end
 	-- the wood: bark, then the pale wood under it, then the wand itself
@@ -251,7 +277,7 @@ function Stage.open(job)
 	local core = Items.materials[job.core]
 	local coreColor = if core and job.core ~= "none" and core.color then core.color else "#ffb45a"
 	st = { map = m, S = S, walk = walk, STEP = Walk.STEP, folder = folder, t = 0, want = 0, v = 0, told = -1, clock = 0, pace = "walk", props = {}, lamps = {}, flames = {}, coals = {}, coreColor = hex(coreColor), hadCore = job.core ~= "none", undo = {} }
-	st.right, st.left = set("hand_fine_right"), set("hand_fine_left")
+	st.right, st.left = hand("right"), hand("left")
 	st.wand = set(name, { core = coreColor })
 	st.bark, st.pale = set("craft_bark"), set("craft_pale")
 	-- the rune they chose, stroke by stroke where the furnace burns it on this wand (Shared/ForgeMark)

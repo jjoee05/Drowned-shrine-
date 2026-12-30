@@ -49,10 +49,20 @@ local function run(o)
 		Instance = { new = function(c) local p, i = wrap(R.Instance.new(c), c) soft[p] = i return p end }, workspace = ws, typeof = function(v) return if soft[v] then "Instance" else R and typeof(v) end,
 		task = { spawn = function(f, ...) end, delay = function(_, f) f() end }, warn = function(m) table.insert(W.errors, "warn " .. m) end,
 		game = { GetService = function(_, n) return if n == "RunService" then RunS else { WaitForChild = function() return Shared end } end },
-		script = { Parent = { FindFirstChild = function(_, n) return { __name = n } end } },
+		script = { Parent = { BeastRig = { __name = "BeastRig" }, FindFirstChild = function(_, n) return { __name = n } end } },
 		require = function(q)
 			if type(q) == "string" then return shared((string.gsub(q, "^%./", ""))) end
 			if q.__name == "Camera" then return { setUIMode = function() end, shake = function() end, cutscene = function(f) cam = f locked += 1 end, release = function() cam = nil locked -= 1 end } end
+			if q.__name == "BeastRig" then -- the skinned hand (people/hands.py): a stand-in that counts, and looks at the half bones
+				return { made = function(n) return n == "hand_right" or n == "hand_left" end, new = function(n, look)
+					W.skins = (W.skins or 0) + 1
+					return { skin = { hand1_Skin = {} }, apply = function(me, at)
+						W.bent = (W.bent or 0) + 1
+						local a, h = me.pose.Index2, me.pose.IndexH2
+						if a and (not h or math.abs(a.LookVector:Angle(h.LookVector) * 2 - (R.CFrame.new()).LookVector:Angle(a.LookVector)) > 0.05) then table.insert(W.errors, "a half bone does not turn half way") end
+					end }
+				end }
+			end
 			if q.__name == "Audio" then return { play = function(n) W.heard = W.heard or {} W.heard[n] = true end } end
 			return shared(q.__name)
 		end }
@@ -120,7 +130,7 @@ local function run(o)
 	for _ = 1, 90 do W.step(1 / 60) end
 	check(not lib.isOpen(), tag .. ": the stage stayed open")
 	check(locked == 0 or not opened, tag .. ": the camera was not given back")
-	return { scores = scores, t = t, opened = opened, moved = moved, far = far, last = before, seen = seenSteps, spent = spent, heard = W.heard or {} }
+	return { scores = scores, t = t, opened = opened, moved = moved, far = far, last = before, seen = seenSteps, spent = spent, bent = W.bent or 0, heard = W.heard or {} }
 end
 for _, q in { { "oak", "phoenix_given", "leaf" }, { "twig", "none", "none" }, { "yew", "feather", "moon" } } do
 	local r = run({ wood = q[1], core = q[2], rune = q[3] })
@@ -128,6 +138,7 @@ for _, q in { { "oak", "phoenix_given", "leaf" }, { "twig", "none", "none" }, { 
 	for _, id in { "carve", "core", "bind", "flick" } do check((r.scores[id] or 0) > 0.55, `{q[1]} {id}: a good bot scores {r.scores[id]}`) end
 	check(r.last > 70, q[1] .. ": the last station never finished, T = " .. r.last)
 	check(r.far < 2.4, q[1] .. ": the eye jumped " .. r.far .. " studs in one frame")
+	check(r.bent > 100, q[1] .. ": the real hands were not used")
 	check(r.heard.forge_brand and r.heard.forge_quench, q[1] .. ": the forge was silent")
 	print(string.format("%-6s %-14s %-5s %.0f s in all, scores %.2f %.2f %.2f %.2f, eye %.2f studs a frame at most, slowest frame %.0f ms", q[1], q[2], q[3], r.t, r.scores.carve or -1, r.scores.core or -1, r.scores.bind or -1, r.scores.flick or -1, r.far, r.spent * 1000))
 end
