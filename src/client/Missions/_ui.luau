@@ -159,7 +159,7 @@ function Ui.dial(o)
 end
 function Ui.hush(o)
 	local f, destroy = holder(620, 132, 210)
-	local content = Theme.parchment(f, 0, 0, 620, 132, { tone = "old", seed = 12, stain = true })
+	local content = Theme.slate(f, 0, 0, 620, 132, { tone = "old", seed = 12, stain = true })
 	Theme.text(content, o.label or "", 26, 8, 560, 40, { font = F.hand, size = 32, color = C.ink, v = "m", scaled = true })
 	local set, tube = Theme.meter(f, 96, 62, 490, 44, { color = C.bottle, z = 6 })
 	local mark = Theme.line(tube, 200, -6, 200, 50, 6, C.wax, { round = true, z = 9 })

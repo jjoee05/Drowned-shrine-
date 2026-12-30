@@ -69,7 +69,9 @@ function View.make(id, stage, data, coreColor)
 		-- one line under the hands: what to do now
 		local touch = Theme.device() == "touch"
 		local line = box(area, p.w / 2, p.h - 38, 1200, 76, { anchor = { 0.5, 0.5 }, z = 20, name = "Prompt" })
-		local words = text(line, "", 0, 0, 1200, 74, { font = F.head, size = 46, color = C.honey, align = "c", v = "m", stroke = 4, strokeColor = C.shadow, strokeTrans = 0.1, scaled = true })
+		local words = text(line, "", 0, 0, 1200, 74, { font = F.head, size = 46, color = C.cream, align = "c", v = "m", scaled = true, z = 3 })
+		box(line, -80, 0, 1360, 74, { color = C.glassLow, grad = { C.glassLow }, gradRot = 0, gradTrans = { 1, 0.25, 0.12, 0.25, 1 }, z = 1 })
+		for _, yy in { 0, 72 } do box(line, 60, yy, 1080, 2, { color = C.gilt, grad = { C.gilt }, gradRot = 0, gradTrans = { 1, 0.3, 1 }, z = 2 }) end
 		local pic = nil
 		local shown = nil
 		local function prompt()
@@ -81,6 +83,7 @@ function View.make(id, stage, data, coreColor)
 			str = string.gsub(str, "^{press}", if touch then "Tap" else "Press")
 			str = string.gsub(str, "{press}", if touch then "tap" else "press")
 			words.Text = str
+			line.Visible = str ~= ""
 			if press and not touch then pic = Theme.glyph(line, "Confirm", 600 - math.min(560, #str * 10.5) - 48, 37, 62) end
 			if str ~= "" then Theme.pop(line, 0.8, 0.2) end
 		end

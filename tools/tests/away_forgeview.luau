@@ -14,6 +14,7 @@ local function signal()
 	return s
 end
 local rendered = signal()
+local bound = {}
 local children, bulk = { Forge = map }, 0
 local world = { FindFirstChild = function(_, n) return children[n] end, BulkMoveTo = function(_, ps, cs, m)
 	bulk += 1
@@ -50,7 +51,7 @@ local function loadFile(path)
 		return m.load()
 	end
 	e.game = { GetService = function(_, n)
-		if n == "RunService" then return { RenderStepped = rendered } end
+		if n == "RunService" then return { RenderStepped = rendered, BindToRenderStep = function(_, n, _, f) bound[n] = rendered:Connect(f) end, UnbindFromRenderStep = function(_, n) bound[n]:Disconnect() bound[n] = nil end } end
 		if n == "ReplicatedStorage" then return { WaitForChild = function(_, k) return k == "Shared" and setmetatable({}, { __index = function(_, m) return { load = function() return loadFile("src/shared/" .. m .. ".luau") end } end }) or nil end } end
 		return {}
 	end }

@@ -304,7 +304,9 @@ function ForgeView.show(wand, runeId, o)
 			end))
 		end
 	end
-	table.insert(s.conns, RunService.RenderStepped:Connect(frame))
+	local bound = "ForgeView" .. tostring(s)
+	RunService:BindToRenderStep(bound, Enum.RenderPriority.Camera.Value, frame) -- before the camera: its shakes and locks show in the same frame
+	table.insert(s.conns, { Disconnect = function() RunService:UnbindFromRenderStep(bound) end })
 	frame(1 / 60)
 	ForgeView.changed:Fire("open", { rune = runeId, model = name })
 	return true

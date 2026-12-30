@@ -88,6 +88,8 @@ function W.grips()
 	local pads = { { -0.02, 152 }, { -0.1, 34 }, { 0.08, 34 }, false, false }
 	g.quill = { w = PINCH, x = curl(rod(0.03), PINCH, pads, EASY) }
 	g.shaft = { w = PINCH, x = curl(rod(0.062), PINCH, { { -0.05, 152 }, { -0.14, 34 }, { 0.05, 34 }, { 0.2, 30 }, false }, EASY) }
+	g.rope = { w = F1, x = curl(rod(0.085), F1, round, EASY) } -- the dragon's string, three cords thick
+	g.line = { w = F1, x = curl(rod(0.048), F1, round, EASY) } -- a whisker pulled by its end
 	g.open, g.easy = { x = OPEN }, { x = EASY }
 	g.press = { x = { { 0.05, 0.1, 0.1, 0.05 }, { 0.02, 0.95, 1.1, 0.5 }, { 0, 1.05, 1.2, 0.55 }, { -0.02, 1.15, 1.25, 0.55 }, { -0.06, 1.2, 1.2, 0.5 } } } -- a loose fist with the thumb out
 	return g
@@ -218,8 +220,18 @@ local function arm(self, hand, x, eyeAt, side) -- hand = its frame (wrist); the 
 end
 local function elbowOf(eyeAt, side, p) local body = V3(eyeAt.X + side.X, eyeAt.Y + side.Y, eyeAt.Z + side.Z) return body + (p - body) * V3(0.42, 0.3, 0.3) end
 local RS_, LS_ = V3(2.5, -3.1, 0.3), V3(2.4, -3.1, 0.2)
+-- a pinch turns with what it holds: the least turn about p that lays the thing between the finger tips along `dir` (either way round), at most `most` degrees
+local function along(hand, p, dir, most, way) -- way: the free length must leave past the finger tips, not through the palm
+	if dir.Magnitude < 1e-4 then return hand end
+	local ax, d = (hand * PINCH).LookVector, dir.Unit
+	if not way and ax:Dot(d) < 0 then d = -d end
+	local n = ax:Cross(d)
+	if n.Magnitude < 1e-4 then return hand end
+	local a = min(math.atan2(n.Magnitude, ax:Dot(d)), rad(most or 70))
+	return CF(p) * CFrame.fromAxisAngle(n.Unit, a) * CF(-p) * hand
+end
 local KF = CFrame.fromMatrix(V3(0, 0, -0.02), V3(0, 0, -1), V3(1, 0, 0), V3(0, -1, 0)) * CF(0.86, 0, 0)
-W.util = { KF = KF, settle = settle, thumbOn = thumbOn, mix = mix, elbowOf = elbowOf, PINCH = PINCH, FLIP = FLIP, OPEN = OPEN, EASY = EASY, blend = blend, smooth = smooth, bump = bump, RS = RS_, LS = LS_ } -- for Shared/CraftPlay, where the player moves the hand
+W.util = { along = along, KF = KF, settle = settle, thumbOn = thumbOn, mix = mix, elbowOf = elbowOf, PINCH = PINCH, FLIP = FLIP, OPEN = OPEN, EASY = EASY, blend = blend, smooth = smooth, bump = bump, RS = RS_, LS = LS_ } -- for Shared/CraftPlay, where the player moves the hand
 local function off(x, z) return frame(V3(x + 2.5, -0.5, z or 3.4), V3(-0.5, 0.2, -0.85), V3(0, 1, 0)) end
 
 function W:knifeAt(wand, z, lift, tilt) -- the knife's frame with its edge on the wood at z; lift = off the wood

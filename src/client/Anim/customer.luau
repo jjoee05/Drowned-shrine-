@@ -144,7 +144,9 @@ local function after(rig, s, c)
 		local a, b = Human.pend(m, "prs", c.dt, m.acc.Z * 0.03, -m.acc.X * 0.03 + 0.05 * sin(t * 2), 8, 0.15)
 		set("GripR", Human.upright(m.handR, bones.GripR.off.Position, ANG(a, 0, b)))
 	elseif g.extra ~= "staff" then
-		set("GripR", CFrame.identity)
+		-- somebody trying a wand holds it along the arm, between finger and thumb, and it points where day_swish says; else it lies across the hand as it always did
+		local d, k = m.wandDir, m.wandK or 0
+		set("GripR", if d and k > 0.001 then CFrame.identity:Lerp(Human.upright(m.handR, bones.GripR.off.Position, CFrame.lookAt(Vector3.zero, d, if math.abs(d.Y) > 0.97 then Vector3.new(0, 0, 1) else Vector3.new(0, 1, 0))), k) else CFrame.identity)
 	end
 	-- the mark hides under the cuff until the sleeve rides up
 	if tells.HiddenMark then

@@ -6,14 +6,14 @@ local WandMath = require("./WandMath")
 local Balance = {}
 local function clamp(x, a, b) return math.max(a, math.min(b, x)) end
 -- one row per shop stage (= story chapter) ----------------------------------------------------------------------
--- customers per day · budget = what an ordinary purse holds
+-- customers per day · budget = what an ordinary purse holds. 30 Dec: luck makes better wands than a beginner could, so purses are smaller; the prices of the shops stay (Jamie approved them). A new shop about every three days
 Balance.stage = {
 	{ customers = 4, budget = 17 },
-	{ customers = 5, budget = 38 },
-	{ customers = 5, budget = 86 },
-	{ customers = 6, budget = 165 },
-	{ customers = 7, budget = 330 },
-	{ customers = 8, budget = 640 },
+	{ customers = 4, budget = 25 },
+	{ customers = 5, budget = 54 },
+	{ customers = 5, budget = 105 },
+	{ customers = 6, budget = 205 },
+	{ customers = 6, budget = 400 },
 }
 Balance.jobs = { -- night jobs: chapter that opens them, repeat rewards live in the missions
 	order = { "oak", "wood", "bridge", "glade", "church", "cliffs", "dragon" },

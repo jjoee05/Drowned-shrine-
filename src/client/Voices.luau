@@ -12,6 +12,7 @@ local Net = require(Shared.Net)
 local ActorRenderer = require("./ActorRenderer")
 local Audio = require("./Audio")
 local Folk = require("./FolkVoice")
+local Gaze = require("./FolkGaze")
 local Voices = { spoken = 0, live = 0 }
 local now = nil :: any -- the line being said
 local last = nil :: any -- the last line the server showed: { text, mood, speaker, actor, at }
@@ -35,6 +36,7 @@ function Voices.hush(fade: number?)
 	s.over = true
 	if s.h and s.h.alive then s.h:stop(fade or 0.06) end
 	quiet(s.inst and ActorRenderer.rigOf(s.inst))
+	Gaze.talking(nil)
 	Audio.duck(false, "voice")
 end
 function Voices.seconds(text: string): number return math.clamp(1.7 + #text * 0.052, 2.4, 7.5) - 0.45 end -- how long the line stays (server/Cast.seconds), less a breath
@@ -55,6 +57,7 @@ local function begin(inst, who, text, mood, anim)
 	now = s
 	if rig then rig.mem.tone = manner end
 	Voices.spoken += 1
+	Gaze.talking(inst)
 	Audio.duck(true, "voice")
 	return s
 end

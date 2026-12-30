@@ -25,6 +25,7 @@ local Crafting = require("./Crafting")
 local Patterns = require("./Patterns")
 local Cast = require("./Cast")
 local Deeds = require("./Deeds")
+local Wonder = require("./DayWonder")
 local Customers = {}
 local D = State.data
 local rng = Cast.rng
@@ -65,9 +66,11 @@ local function mover(e)
 		end
 		if a.Parent and e.goal == goal then
 			local from = a.CFrame.Rotation
-			for i = 1, 5 do
-				if not a.Parent then break end
-				Actor.move(a, CFrame.new(goal.Position) * from:Lerp(goal.Rotation, i / 5), 0)
+			local turn = math.max(4, math.ceil(math.acos(math.clamp(from.LookVector:Dot(goal.LookVector), -1, 1)) / 0.16)) -- as fast as feet can follow, never a snap
+			for i = 1, turn do
+				if not a.Parent or e.goal ~= goal then break end
+				local q = i / turn
+				Actor.move(a, CFrame.new(goal.Position) * from:Lerp(goal.Rotation, q * q * (3 - 2 * q)), 0)
 				task.wait(0.05)
 			end
 			if a.Parent then Actor.anim(a, "idle") end
@@ -91,11 +94,15 @@ local function enter(case)
 		actor = Actor.spawn("customer", start, { Look = look, Who = "customer", Lamp = if case.lamp and out then "hand" else nil, Breath = out or nil, Mood = case.mood }, nil, "Customer")
 	end
 	Cast.watch(actor)
-	local e = { case = case, actor = actor, goal = nil, at = nil, speed = (if case.special == "hollow" then 4.6 else (if case.look and Way[case.look.person] then Way[case.look.person].pace else 4.5) + rng() * 0.5), fidget = os.clock() + 6 + rng() * 10 }
+	local e = { case = case, actor = actor, goal = nil, at = nil, speed = (if case.special == "hollow" then 4.6 else (if case.look and Way[case.look.person] then Way[case.look.person].pace else 4.5) + rng() * 0.5) * (if case.quick then 1.5 else 1), fidget = os.clock() + 6 + rng() * 10 }
 	task.spawn(mover, e)
 	return e
 end
 local function leave(e, speed: number?, spot: string?)
+	local stay = if cur and cur.e == e and not e.case.quick then Wonder.left() else 0 -- nobody walks away from his own magic
+	if stay > 0.3 then
+		task.wait(stay)
+	end
 	e.gone = true
 	e.speed = speed or e.speed
 	e.actor:SetAttribute("LookAt", nil)
@@ -115,7 +122,7 @@ local function shuffleUp()
 	end
 end
 local function arrived(e): boolean return e.spot ~= nil and e.at ~= nil and e.at == e.goal end
-local FIDGET = { "think", "nod", "shake", "idle", "lookback" }
+local FIDGET = { "think", "idle", "peer", "idle", "lookback" }
 local FIDGET_OUT = { "warm", "breathe", "lookback", "puddle", "warm", "think", "breathe" } -- out of doors at dusk: cold hands, black trees, a sky in every puddle
 local said = 0 -- when anybody last spoke
 local used = {} -- remarks made lately, so that no two people say the same thing
@@ -274,10 +281,14 @@ local function test(s, wand, player): number
 	actor:SetAttribute("Holding", Items.wandModel(wand))
 	Net.all("Sound", "flick", actor.Position, { vol = 0.25, pitch = 0.7 })
 	Customers.given:Fire(player, actor, wand, m)
-	task.wait(1.15) -- a good look at it
-	Actor.anim(actor, "flick")
+	local clock = Wonder.clock(wand, c.quick, m < 0.3) -- the same time as the film and the magic keep (server/DayWonder)
+	task.wait(clock.look) -- a good look at it
+	actor:SetAttribute("Wind", clock.wind)
+	actor:SetAttribute("Hold", clock.hold)
+	Actor.anim(actor, "swish")
+	task.wait(clock.snap - clock.look - 0.12)
 	Net.all("Sound", "flick", actor.Position)
-	task.wait(0.5)
+	task.wait(0.12)
 	local tip = actor.CFrame * CFrame.new(0.5, 3.6, -2.2)
 	if m < 0.3 then
 		local ok, w = pcall(Wrong.pick, rng, wand, 1 - m / 0.3)
@@ -293,7 +304,7 @@ local function test(s, wand, player): number
 	else
 		Net.all("FX", "cast", tip, { color = Items.materials[wand.core].color, m = m, small = true })
 		Net.all("Sound", "wand_good", tip.Position, { pitch = 0.85 + 0.3 * m })
-		task.wait(0.45)
+		task.wait(math.max(0.45, clock.hold)) -- they stand under it with their mouth open; thank you comes after
 		s.remark = liked or Remarks.wand(rng, wand, m, used)
 	end
 	s.reasons = reasons
@@ -303,6 +314,10 @@ end
 local function price(s, wand, m): number
 	local c = s.case
 	local low, ask = Balance.offer(wand, m, c.budget, D.rep, Economy.effect("offer") + (if c.wish and c.wish == wand.pattern then Balance.fan[Items.pattern[c.wish].row] else 0), c.takenMul)
+	if c.collect then -- rare is all he pays for
+		local k = ({ 0.7, 1, 1.6, 2.4, 3.5, 5, 8 })[math.clamp(wand.rarity or 1, 1, 7)]
+		low, ask = low * k, ask * k
+	end
 	return math.floor(low + (ask - low) * math.clamp(0.45 + Economy.effect("haggle") * 0.8 + 0.2 * D.rep / 100, 0, 1) + 0.5)
 end
 local function nextAction(s, limit: number, allowed: { [string]: boolean })
@@ -346,15 +361,16 @@ local function serve(e)
 	local a, out = e.actor, not Cast.indoors()
 	if a:GetAttribute("Lamp") then a:SetAttribute("Lamp", "down") end -- their own light is set down by their feet: yours is better
 	if not out then Net.all("Sound", "door_bell", a.Position) end
-	if out and not c.special and (c.arrives == "dark" or rng() < 0.2 + 0.5 * late()) then -- out of the black trees, into your lantern
+	if out and not c.special and not c.quick and (c.arrives == "dark" or rng() < 0.2 + 0.5 * late()) then -- out of the black trees, into your lantern
 		Actor.anim(a, "shade")
 		task.wait(1.1)
 	end
-	speak(s, c.greeting, nil, if c.special == "hollow" then "bow" elseif out and rng() < 0.35 then "warm" else "wave")
-	task.wait(math.min(3.6, Cast.seconds(c.greeting) * 0.72))
-	if c.deed and (c.visit == 1 or rng() < 0.7) then
+	if not c.quick then speak(s, c.greeting, nil, if c.special == "hollow" then "bow" elseif out and rng() < 0.35 then "warm" else "wave") end
+	task.wait(if c.quick then 0.3 else math.min(3.6, Cast.seconds(c.greeting) * 0.72))
+	if c.quick then -- in a hurry: hello was enough
+	elseif c.deed and (c.visit == 1 or rng() < 0.45) then
 		Deeds.run(c.deed, { actor = a, name = c.name, first = c.first, regular = c.regular, visit = c.visit, late = late(), stage = D.stage })
-	elseif not c.special and rng() < 0.5 then
+	elseif not c.special and rng() < 0.22 then
 		local fought = D.flags.duelDay and D.day - D.flags.duelDay <= 2 and D.flags.duelHow or nil
 		local line = Remarks.place(rng, { stage = D.stage, late = late(), outdoors = out, lamp = c.lamp, fought = if fought == "won" or fought == "lost" then fought else nil, used = used })
 		if line then
@@ -365,7 +381,7 @@ local function serve(e)
 	s.stage = "talking"
 	speak(s, c.wantLine, nil, "point")
 	show(s)
-	local span = Balance.time.patience * (1 + Economy.effect("patience")) * (if D.flags.cursed == D.day then (if D.flags.curseSoft then 0.85 else 0.7) else 1)
+	local span = Balance.time.patience * (1 + Economy.effect("patience")) * (if D.flags.cursed == D.day then (if D.flags.curseSoft then 0.85 else 0.7) else 1) * (if c.quick then 0.6 else 1)
 	s.tick = function(dt)
 		if s.stage == "talking" then
 			local slow = if Crafting.busy() then 0.45 else 1
@@ -379,8 +395,22 @@ local function serve(e)
 		s.stage = "talking"
 		open(s)
 		local a = nextAction(s, 1, TALK)
-		if s.patience <= 0 then
+		local fresh = c.special ~= nil or next(s.tested) == nil -- somebody who has tried all we have does not stand there until the patience runs out (day chat, 30 Dec)
+		for id in D.wands do if not s.tested[id] then fresh = true end end
+		if s.patience <= 0 or not fresh and not Crafting.busy() then
 			outcome = "left"
+			s.none = not fresh
+			break
+		end
+		-- nothing here for them: they have tried it all, or there is nothing and nobody is making anything. They do not stand about, and they are not cross
+		local any, untried = false, false
+		for id in D.wands do
+			any = true
+			if not s.tested[id] then untried = true end
+		end
+		s.idle = if untried or Crafting.busy() or a then 0 else (s.idle or 0) + 1
+		if s.idle >= (if any then 5 else 40) then
+			outcome = "nothing"
 			break
 		end
 		if a then
@@ -434,14 +464,23 @@ local function serve(e)
 		history(s, "refused")
 		task.wait(1.6)
 		leave(e)
+	elseif outcome == "nothing" then
+		local tried = next(s.tested) ~= nil
+		speak(s, Util.fill(Util.pick(rng, if tried then { "Never mind. The right one isn't made yet. I'll come by again.", "Not today, then. No harm done.", "It'll turn up. They do. Good evening to you." } else { "Nothing made yet? I'll come back when there is.", "Another day, then. Mind the damp." }), c.vars), "kind", "nod")
+		history(s, "left")
+		task.wait(2.6)
+		leave(e)
 	elseif outcome == "left" then
-		if c.special ~= "order" then speak(s, Cast.bark("gave_up", c.vars, "I've been standing here so long I've forgotten what I'm angry about."), "angry", "angry") end
+		if c.special ~= "order" then 
+			if s.none then speak(s, Cast.bark("none_fit", c.vars, "None of them's mine, is it? I'll try tomorrow. They were good bangs."), "warm", "shake")
+			else speak(s, Cast.bark("gave_up", c.vars, "I've been standing here so long I've forgotten what I'm angry about."), "angry", "angry") end
+		end
 		if s.touched then Economy.rep(Balance.rep.ignored) end
 		history(s, "left")
 		task.wait(1.4)
-		leave(e, 9)
+		leave(e, if s.none then nil else 9)
 	else
-		task.wait(math.clamp(Cast.seconds(s.lastText or "") * 0.75, 2.6, 4.2))
+		task.wait(if c.quick then 0.7 else math.clamp(Cast.seconds(s.lastText or "") * 0.75, 2.6, 4.2))
 		leave(e)
 	end
 	if c.special == "order" then
@@ -497,14 +536,20 @@ local function serveAmbrose(e)
 	Actor.anim(e.actor, "take")
 	task.wait(GRAB)
 	e.actor:SetAttribute("Holding", Items.wandModel(wand))
-	Customers.given:Fire(player, e.actor, wand, 1)
-	task.wait(1.2)
-	Actor.anim(e.actor, "flick")
+	local first = table.clone(wand) -- his coughs, whatever is in it: that is the story, and it is the first wand anybody sees tried
+	first.core, first.rarity = "none", 2
+	Customers.given:Fire(player, e.actor, first, 1)
+	local clock = Wonder.clock(first)
+	task.wait(clock.look)
+	e.actor:SetAttribute("Wind", clock.wind)
+	e.actor:SetAttribute("Hold", clock.hold)
+	Actor.anim(e.actor, "swish")
+	task.wait(clock.snap - clock.look - 0.12)
 	Net.all("Sound", "flick", e.actor.Position)
-	task.wait(0.6)
-	Net.all("FX", "soot", e.actor.CFrame * CFrame.new(1.2, 4.6, -1.6), { small = true })
+	task.wait(0.12)
+	Net.all("FX", "soot", e.actor.CFrame * CFrame.new(0.5, 4, -2.6), { small = true })
 	Net.all("Sound", "wand_pop", e.actor.Position)
-	task.wait(1.2)
+	task.wait(1.6)
 	if not Cast.scene("ambrose_buys", { ambrose = e.actor }) then
 		Cast.say("ambrose", Cast.bark("ambrose_test", {}, "Marvellous! It does absolutely nothing, and then a small cough. I'll treasure it."), { mood = "jolly", anim = "laugh" })
 		Cast.say("ambrose", Cast.bark("ambrose_pays", {}, "Nine coins. No, ten. Don't argue, I'm haggling."), { mood = "warm" })
@@ -625,7 +670,7 @@ function Customers.runDay()
 		served += 1
 		shuffleUp()
 		refill()
-		task.wait(1.2)
+		task.wait(if e.case.quick then 0.2 else 1.2)
 	end
 	running = false
 	State.patch({ customersLeft = 0 })
@@ -637,6 +682,8 @@ function Customers.clear()
 	cur = nil
 	State.patch({ customer = State.NIL, customersLeft = 0 })
 end
+function Customers.queue() return line end
+function Customers.hurry(): boolean return cur ~= nil and cur.case.quick == true end
 function Customers.current(): any return cur end -- tests and other server modules only
 function Customers.plan(cases: { any })
 	Customers.today = cases
@@ -653,6 +700,7 @@ local function inbox(kind: string, validate: ((any) -> boolean)?)
 end
 local function isString(a) return type(a) == "string" and #a < 64 end
 function Customers.start()
+	Wonder.start(Customers)
 	inbox("Ask", isString)
 	Net.on("OfferWand", function(player, id) -- a tap on the person sends this
 		Players.touch(player)

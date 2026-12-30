@@ -14,63 +14,45 @@ return function(ui)
 	shade.Size = UDim2.new(1, 0, 0.55, 0)
 	local shade2 = box(root, 0, 0, 0, 0, { color = C.shadow, grad = { C.shadow }, gradTrans = { 1, 0.7, 0.2 }, z = 1 })
 	shade2.Size, shade2.Position = UDim2.new(1, 0, 0.5, 0), UDim2.fromScale(0, 0.5)
-	-- the sign
-	local SW, SH = 1260, 330
-	local hang = box(root, 0, 0, SW, SH + 90, { anchor = { 0.5, 0 }, z = 5, name = "Hang" })
-	hang.Position = UDim2.new(0.5, 0, 0, -10)
-	for _, x in { 210, SW - 210 } do
-		for i = 0, 5 do
-			box(hang, x, i * 17, 15, 22, { corner = 0.5, stroke = 5, strokeColor = if i % 2 == 0 then C.brass else C.brassDark, anchor = { 0.5, 0 }, z = 1 })
-		end
-	end
-	local sign = box(hang, 0, 92, SW, SH, { z = 2, rot = -1.4, name = "Sign" })
-	box(sign, 16, 22, SW, SH, { color = C.shadow, trans = 0.5, corner = 26 })
-	for i = 0, 2 do -- three planks that never quite agreed
-		Theme.wood(sign, ({ 14, 0, 26 })[i + 1], i * 108, ({ SW - 34, SW, SW - 60 })[i + 1], 114, { tone = ({ "walnut", "red", "walnut" })[i + 1], seed = 31 + i * 4, z = 2, corner = 10 })
-	end
-	for _, q in { { 44, 54 }, { SW - 60, 54 }, { 40, 160 }, { SW - 40, 160 }, { 60, 270 }, { SW - 70, 270 } } do Theme.nail(sign, q[1], q[2], 20, 6) end
-	-- lettering, painted one letter at a time by somebody without a ruler
-	local r = Theme.rng(12)
+	-- the name, in gold over the street itself
+	local SW, SH = 1500, 330
+	local hang = box(root, 0, 0, SW, SH, { anchor = { 0.5, 0 }, z = 5, name = "Hang" })
 	local letters = {}
-	local function row(str, y, size, gap, color)
-		local widths = { T = 0.6, h = 0.55, e = 0.48, C = 0.68, r = 0.42, o = 0.53, k = 0.52, d = 0.56, W = 0.95, a = 0.5, n = 0.57, [" "] = 0.34 }
+	local function row(str, y, size, gap, z)
+		local widths = { C = 0.66, r = 0.4, o = 0.55, k = 0.52, e = 0.47, d = 0.55, W = 0.92, a = 0.46, n = 0.56, [" "] = 0.3 }
 		local total = 0
-		for ch in string.gmatch(str, ".") do total += (widths[ch] or 0.55) * size + gap end
+		for ch in string.gmatch(str, ".") do total += (widths[ch] or 0.5) * size + gap end
 		local x = SW / 2 - total / 2
 		for ch in string.gmatch(str, ".") do
-			local w = (widths[ch] or 0.55) * size
+			local w = (widths[ch] or 0.5) * size
 			if ch ~= " " then
-				local f = box(sign, x + w / 2, y + r(-7, 7), w + 60, size * 1.5, { anchor = { 0.5, 0.5 }, rot = r(-7, 7), z = 8 })
-				local up = Theme.new("UIScale", { Parent = f, Scale = size / 100 })
-				f.Size = UDim2.fromOffset((w + 60) * 100 / size, 150)
-				text(f, ch, 6, 9, (w + 60) * 100 / size, 150, { font = F.title, size = 100, color = Theme.hex("#170b05"), align = "c", v = "m", wrap = false, trans = 0.3 })
-				local l = text(f, ch, 0, 0, (w + 60) * 100 / size, 150, { font = F.title, size = 100, color = color, align = "c", v = "m", wrap = false, z = 2, stroke = 2.5, strokeColor = Theme.hex("#5a3208"), strokeTrans = 0.1 })
-				Theme.grad(l, { Theme.hex("#fff3cf"), Theme.hex("#ffd67e"), Theme.hex("#e09a35") }, 90)
-				table.insert(letters, { f = f, home = f.Position, rot = f.Rotation, up = up, s = size / 100 })
+				local k = size / 100
+				local f = box(hang, x + w / 2, y, (w + 60) / k, 150, { anchor = { 0.5, 0.5 }, z = z })
+				local up = Theme.new("UIScale", { Parent = f, Scale = k })
+				text(f, ch, 1, 3, (w + 60) / k, 150, { font = F.title, size = 100, color = C.shadow, align = "c", v = "m", wrap = false, trans = 0.35 })
+				local l = text(f, ch, 0, 0, (w + 60) / k, 150, { font = F.title, size = 100, color = C.white, align = "c", v = "m", wrap = false, z = 2 })
+				Theme.grad(l, { Theme.hex("#fffaf0"), Theme.hex("#f3d9a0"), Theme.hex("#c4913f") }, 90)
+				table.insert(letters, { f = f, up = up, s = k })
 			end
 			x += w + gap
 		end
 	end
-	row("The", 62, 74, 2, C.white)
-	row("Crooked Wand", 192, 158, 0, C.white)
+	text(hang, "The", 0, 30, SW, 70, { font = F.title, size = 62, color = C.cream, align = "c", v = "m", z = 8 })
+	row("Crooked Wand", 168, 178, 6, 8)
+	Theme.rule(hang, 330, 268, SW - 660, C.gilt, { z = 8 })
+	text(hang, "Wands made, mended and regretted", 0, 284, SW, 46, { font = F.head, size = 36, color = C.mist, align = "c", v = "m", z = 8 })
 	local function cascade()
 		for i, L in letters do
 			L.up.Scale = 0
-			L.f.Rotation = L.rot + 40
-			Theme.tween(L.up, 0.5, { Scale = L.s }, Enum.EasingStyle.Back, nil, 0.35 + i * 0.055)
-			Theme.tween(L.f, 0.6, { Rotation = L.rot }, Enum.EasingStyle.Back, nil, 0.35 + i * 0.055)
-			task.delay(0.42 + i * 0.055, function() if L.f.Parent then Theme.sound("wood", { vol = 0.35, pitch = 0.9 + i * 0.03 }) end end)
+			Theme.tween(L.up, 0.9, { Scale = L.s }, Enum.EasingStyle.Quint, nil, 0.5 + i * 0.06)
 		end
 	end
-	text(sign, "Wands made, mended and regretted", 0, 262, SW, 48, { font = F.italic, size = 32, color = C.honey, align = "c", v = "m", z = 8 })
 	local motes = Motes.new(root, 40)
 	ui.bin:add(function() motes:destroy() end)
 	local t0 = os.clock()
 	local nextGlint = 3
 	ui.bin:add(RunService.RenderStepped:Connect(function()
 		local t = os.clock() - t0
-		local k = if Theme.calm then 0.2 else 1
-		hang.Rotation = math.sin(t * 0.9) * 1.1 * k * (1 + 3 * math.exp(-t * 1.1))
 		if t > nextGlint then
 			nextGlint = t + 2.6
 			local L = letters[1 + math.floor(t * 7) % #letters]
@@ -105,14 +87,14 @@ return function(ui)
 		Theme.clear(menu)
 		p.first = nil
 		if t.ready == false then
-			local c = Theme.parchment(menu, 60, 30, 500, 96, { seed = 4, rot = -0.8 })
+			local c = Theme.slate(menu, 60, 30, 500, 96, { seed = 4, rot = -0.8 })
 			text(c, "Finding last night's ledger…", 20, 0, 460, 96, { font = F.hand, size = 36, align = "c", v = "m" })
 		elseif not host then
-			local c = Theme.parchment(menu, 10, 20, 600, 150, { seed = 6, rot = -0.8 })
+			local c = Theme.slate(menu, 10, 20, 600, 150, { seed = 6, rot = -0.8 })
 			text(c, (t.hostName or "The shopkeeper") .. " has the key", 20, 14, 560, 60, { font = F.head, size = 42, align = "c", v = "m", scaled = true })
 			text(c, "The shutters go up in a moment.", 20, 78, 560, 50, { font = F.hand, size = 32, align = "c", v = "m", color = C.inkSoft })
 		elseif confirm then
-			local c = Theme.parchment(menu, 0, 0, 620, 130, { seed = 7, rot = 0.5, tone = "rose" })
+			local c = Theme.slate(menu, 0, 0, 620, 130, { seed = 7, rot = 0.5, tone = "rose" })
 			text(c, "Start again from the stool?", 20, 12, 580, 54, { font = F.head, size = 42, align = "c", v = "m" })
 			text(c, `Day {s and s.day or 1} and everything in it will be gone.`, 20, 68, 580, 44, { font = F.hand, size = 32, align = "c", v = "m", color = C.inkRed, scaled = true })
 			p.first = Theme.brassButton(menu, 0, 156, 300, 84, { text = "Keep it", on = function()
@@ -123,12 +105,12 @@ return function(ui)
 		else
 			local y = 0
 			if s then
-				p.first = Theme.brassButton(menu, 0, 0, 620, 104, { text = "Continue", size = 58, on = function() send(false) end })
-				local q = Theme.parchment(menu, 60, 98, 500, 78, { tone = "old", seed = 3, rot = 0.7, z = 0 })
-				text(q, `Day {s.day or 1} · {s.shop or "the stool"} · {s.coins or 0} coins`, 16, 18, 468, 52, { font = F.hand, size = 32, align = "c", v = "m", scaled = true, color = C.inkSoft })
+				p.first = Theme.brassButton(menu, 0, 0, 620, 104, { text = "Continue", size = 56, color = "green", on = function() send(false) end })
+				local q = Theme.slate(menu, 60, 112, 500, 66, { tone = "old", seed = 3, rot = 0.7, z = 0 })
+				text(q, `Day {s.day or 1} · {s.shop or "the stool"} · {s.coins or 0} coins`, 16, 7, 468, 52, { font = F.hand, size = 32, align = "c", v = "m", scaled = true, color = C.inkSoft })
 				y = 200
 			end
-			local b = Theme.brassButton(menu, if s then 90 else 0, y, if s then 440 else 620, if s then 80 else 104, { text = if s then "A new shop" else "Open for business", size = if s then 40 else 56, color = if s then "dark" else nil, on = function()
+			local b = Theme.brassButton(menu, if s then 90 else 0, y, if s then 440 else 620, if s then 80 else 104, { text = if s then "A new shop" else "Open for business", size = if s then 40 else 56, color = if s then "dark" else "green", on = function()
 				if s then
 					confirm = true
 					draw()
@@ -153,7 +135,7 @@ return function(ui)
 		gsig = k
 		Theme.clear(guest)
 		local h = 86 + #list * 56
-		local c = Theme.parchment(guest, 0, 330 - h, 470, h, { seed = 14, rot = 1.1, tone = "old", mug = false })
+		local c = Theme.slate(guest, 0, 330 - h, 470, h, { seed = 14, rot = 1.1, tone = "old", mug = false })
 		text(c, if #list > 1 then "On the bench tonight" else "On the bench tonight, alone", 30, 14, 410, 48, { font = F.head, size = 34, color = C.inkSoft, scaled = true })
 		for i, q in list do
 			local col = Theme.ink[(q.coat - 1) % 4 + 1]
@@ -178,10 +160,10 @@ return function(ui)
 			task.wait(0.7)
 		end
 	end))
-	hang.Position = UDim2.new(0.5, 0, 0, -520)
-	Theme.tween(hang, 1.1, { Position = UDim2.new(0.5, 0, 0, -10) }, Enum.EasingStyle.Bounce)
+	hang.Position = UDim2.new(0.5, 0, 0, 40)
+	Theme.tween(hang, 1.4, { Position = UDim2.new(0.5, 0, 0, 64) }, Enum.EasingStyle.Quint)
 	menu.Position = UDim2.new(0.5, 0, 1, 80)
-	Theme.tween(menu, 0.6, { Position = UDim2.new(0.5, 0, 0.5, -12) }, Enum.EasingStyle.Back, nil, 1)
+	Theme.tween(menu, 0.6, { Position = UDim2.new(0.5, 0, 0.5, 30) }, Enum.EasingStyle.Quint, nil, 0.9)
 	cascade()
 	draw()
 	guests()

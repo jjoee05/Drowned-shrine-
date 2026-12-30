@@ -1,0 +1,72 @@
+--!nocheck
+-- lune run tools/day_film <spec.json> <out dir>   spec = { who, kind, r, wrong?, times = {seconds from the snap}, map, aspect }  → <out>/f<i>.json { pose, parts, lights, cam, dim, bars, tip } for tools/day_film.py. Owner: day
+local fs, serde, process, R, luau = require("@lune/fs"), require("@lune/serde"), require("@lune/process"), require("@lune/roblox"), require("@lune/luau")
+local E = { CFrame = R.CFrame, Vector3 = R.Vector3 }
+local function pure(n) return luau.load(fs.readFile("src/shared/" .. n .. ".luau"), { debugName = n, environment = E })() end
+local Wonder, Film = pure("DayWonder"), pure("DayFilm")
+local Pose = require("./folk_pose")
+local Models, Items = require("../src/shared/gen/Models"), require("../src/shared/Items")
+local COLOR = { feather = "feather", unicorn = "unicorn_given", pale = "dragon_pale", cinder = "dragon_cinder", tempest = "dragon_tempest", phoenix = "phoenix", serpent = "serpent", whisker = "whisker", none = "none" }
+local q = serde.decode("json", fs.readFile(process.args[1]))
+local wind, hold = Film.WIND[q.r], Film.HOLD[q.r]
+local col = (Items.materials[COLOR[q.kind]] or {}).color or "#ffd9a0"
+local s = Wonder.new({ kind = q.kind, r = q.r, seed = 5, wrong = q.wrong, color = col })
+s.wind = wind
+s.turn = Film.turn({ w = 1.6, side = 1 })
+local P = Pose.new(q.who, { attrs = { Holding = "wand", Wind = wind, Hold = hold } })
+P.s.lookAt = R.Vector3.new(0.4, 5, -7)
+local dt, snap = 1 / 60, wind + Film.HIT
+P:play("take")
+for _ = 1, math.floor((0.45 + Film.LOOK[q.r]) * 60) do P:step(dt) end
+P:play("swish")
+local trail, k, t = {}, 1, 0
+local LEN = 2.76 * 0.66
+while k <= #q.times do
+	P:step(dt)
+	t += dt
+	local w = P:solve()
+	local grip = w.GripR
+	local tip = (grip * R.CFrame.new(0, 0, -LEN)).Position
+	table.insert(trail, { t = t, tip = tip, back = (grip * R.CFrame.new(0, 0, -LEN * 0.72)).Position })
+	if t - snap >= q.times[k] - 1e-6 or t > 30 then
+		local parts, lights = {}, {}
+		local now = q.times[k]
+		local function add(cf, z, p, mesh, mat, tr)
+			local c = {}
+			for _, v in { cf:GetComponents() } do table.insert(c, math.round(v * 1e4) / 1e4) end
+			table.insert(parts, { s = if p.rod then "Cylinder" elseif p.ball then "Ball" else "Part", z = { z.X, z.Y, z.Z }, c = c, k = string.sub(p.color, 2), m = mat, t = tr or p.trans or 0, r = 0, sh = false, e = mesh })
+		end
+		s.tipNow = tip
+		local o = s:at(now, {})
+		s.now = o
+		for i, p in s.pieces do
+			local a = o[i]
+			if a.k < 0.01 then continue end
+			if p.model then
+				for _, pc in Models[p.model].pieces do if pc.id == p.id then add(a.cf, R.Vector3.new(pc.size[1], pc.size[2] * (a.long or 1), pc.size[3]) * p.size * a.k, p, p.model .. "__" .. pc.id, if p.neon then "Neon" else pc.mat or "SmoothPlastic") end end
+			elseif p.rod then add(a.cf * R.CFrame.Angles(0, math.pi / 2, 0), R.Vector3.new(a.long, p.size * a.k, p.size * a.k), p, nil, "Neon")
+			else add(a.cf, R.Vector3.new(1, 1, 1) * p.size * a.k, p, nil, if p.neon then "Neon" elseif p.glass then "Glass" else "SmoothPlastic") end
+		end
+		-- the ribbon of light behind the tip
+		for i = 2, #trail do
+			local a, b = trail[i - 1], trail[i]
+			local age = (t - b.t) / 0.42
+			local from = b.t - wind
+			if age < 1 and from > -0.15 and from < 1.1 then
+				local d = b.tip - a.tip
+				if d.Magnitude > 0.01 then add(R.CFrame.lookAt((a.tip + b.tip) / 2, b.tip, R.Vector3.new(0.01, 0, 1)) * R.CFrame.Angles(0, math.pi / 2, 0), R.Vector3.new(d.Magnitude + 0.03, 0.10 * (1 - age), 0.10 * (1 - age)), { rod = true, color = col }, nil, "Neon", 0.25) end
+			end
+		end
+		for _, pc in Models.wand_f_fine.pieces do -- the wand itself
+			add(grip * R.CFrame.new(R.Vector3.new(pc.pos[1], pc.pos[2], pc.pos[3]) * 0.66), R.Vector3.new(pc.size[1], pc.size[2], pc.size[3]) * 0.66, { color = pc.color }, "wand_f_fine__" .. pc.id, pc.mat or "Wood")
+		end
+		local at, b, range = s:light(now)
+		table.insert(lights, { a = 0, b = b, d = { 0, 0, -1 }, k = string.sub(col, 2), kind = "PointLight", n = "Light", p = { at.X, at.Y, at.Z }, r = math.min(60, range), sh = false })
+		local f = { look = Film.LOOK[q.r], w = 1.6, side = 1, wind = wind, long = s.long, aspect = q.aspect or 16 / 9, tip = tip, r = q.r }
+		local cam, fov = Film.shot(now, f)
+		local pose, c = {}, {}
+		for n, cf in w do pose[n] = { cf:GetComponents() } end
+		fs.writeFile(`{process.args[2]}/f{k}.json`, serde.encode("json", { who = q.who, pose = pose, parts = parts, lights = lights, cam = { cam:GetComponents() }, fov = fov, dim = s:dim(now), bars = Film.bars(now, f), tip = { tip.X, tip.Y, tip.Z } }))
+		k += 1
+	end
+end

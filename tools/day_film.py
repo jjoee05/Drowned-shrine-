@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+"""tools/day_film.py <dir> <map> <n> <WxH> <out.jpg> [cols]: the frames of tools/day_film.luau with the real person (build/folk/<who>.glb, tools/folk_bones.py) standing in a built map, through the film's own camera. Preview, not Roblox. Owner: day."""
+import json,struct,sys,subprocess,os,numpy as np,cv2
+D,MAP,N,WH,OUT=sys.argv[1:6];N=int(N);W,H=map(int,WH.split('x'));cols=int(sys.argv[6]) if len(sys.argv)>6 else 3
+base=json.load(open(f'build/maps/{MAP}.json'));keep=open(f'build/maps/{MAP}.json').read()
+T={5126:('f4',4),5121:('u1',1),5123:('u2',2),5125:('u4',4)};K={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16}
+def cf(c):M=np.eye(4);M[:3,3]=c[:3];M[:3,:3]=np.array(c[3:12]).reshape(3,3);return M
+root=cf(next(m['cf'] for m in base['markers'] if m['name']=='Customer'))
+def body(who):
+    b=open(f'build/folk/{who}.glb','rb').read();n=struct.unpack('<I',b[12:16])[0];j=json.loads(b[20:20+n]);B=b[28+n:]
+    def acc(i):
+        a=j['accessors'][i];v=j['bufferViews'][a['bufferView']];t,s=T[a['componentType']];o=v.get('byteOffset',0)+a.get('byteOffset',0);c=K[a['type']]
+        return np.frombuffer(B,t,a['count']*c,o).reshape(-1,c)
+    sk=j['skins'][0];return j,acc,[j['nodes'][i]['name'] for i in sk['joints']],acc(sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1)
+def pieces(who,pose,tag):
+    j,acc,names,ibm=body(who);M=np.stack([cf(pose[n])@ibm[i] if n in pose else np.eye(4) for i,n in enumerate(names)]);out=[]
+    for m in j['meshes']:
+        a=m['primitives'][0]['attributes'];p=acc(a['POSITION']);q=acc(a['NORMAL']);J=acc(a['JOINTS_0']).astype(int);w=acc(a['WEIGHTS_0']);c=acc(a['COLOR_0'])[:,:3]/255. if 'COLOR_0' in a else np.ones((len(p),3))*.7
+        A=np.einsum('vk,vkij->vij',w/np.maximum(w.sum(1,keepdims=True),1e-6),M[J]);p=np.einsum('vij,vj->vi',A[:,:3,:3],p)+A[:,:3,3];q=np.einsum('vij,vj->vi',A[:,:3,:3],q);q/=np.maximum(np.linalg.norm(q,axis=1,keepdims=True),1e-6)
+        ix=acc(m['primitives'][0]['indices']).reshape(-1,3).astype(int);fc=c[ix].mean(1).astype(np.float32);k=min(14,len(np.unique((fc*24).astype(int),axis=0)))
+        if k>1:_,lab,cen=cv2.kmeans(fc,k,None,(3,12,.01),1,cv2.KMEANS_PP_CENTERS);lab=lab[:,0]
+        else:lab=np.zeros(len(fc),int);cen=fc[:1]
+        for g in range(len(cen)):
+            f=ix[lab==g].ravel()
+            if not len(f):continue
+            P=p[f];mid=(P.max(0)+P.min(0))/2;z=np.maximum(P.max(0)-P.min(0),.02);L=cen[g]@[.3,.59,.11];gray=np.clip((c[f]@[.3,.59,.11])/max(L,.02),.4,1.6)
+            srgb=cen[g];out.append((dict(id=f'{tag}_{len(out)}',pos=mid.tolist(),size=z.tolist(),color='#%02x%02x%02x'%tuple(int(np.clip(v,0,1)*255) for v in srgb),mat='Fabric' if 'Skin' not in m['name'] else 'SmoothPlastic',p=(P-mid).ravel().round(4).tolist(),n=q[f].ravel().round(3).tolist(),c=gray.clip(0,1).round(2).tolist()),mid,z))
+    return out
+ims=[]
+for i in range(1,N+1):
+    F=json.load(open(f'{D}/f{i}.json'));m=json.loads(keep);geo=[]
+    def add(p,local):
+        M=root@local;p['c']=[*M[:3,3].round(4),*M[:3,:3].ravel().round(5)];m['parts'].append(p)
+    for p in F['parts']:add(p,cf(p['c']))
+    for p,mid,z in pieces(F['who'],F['pose'],'b'):
+        geo.append(p);L=np.eye(4);L[:3,3]=mid;add(dict(s='Part',z=z.tolist(),k=p['color'][1:],m=p['mat'],t=0,r=0,sh=True,e='day_person__'+p['id']),L)
+    json.dump(dict(name='day_person',bones=[['Root',None,0,0,0]],height=5,pieces=[dict(bone='Root',shape='Block',**p) for p in geo]),open('build/geo/day_person.json','w'))
+    for l in F['lights']:l['p']=(root@np.array([*l['p'],1]))[:3].tolist();m['lights'].append(l)
+    if F['dim']>0:
+        for l in m['lights'][:len(json.loads(keep)['lights'])]:l['b']*=1-.35*F['dim']
+    json.dump(m,open(f'build/maps/{MAP}.json','w'));C=root@cf(F['cam']);e=C[:3,3];t=e-C[:3,2]*10
+    r=subprocess.run(['node','tools/render.mjs','map',MAP,'--light','game','--fov',f"{F['fov']:.2f}",'--size',f'{W}x{H}','--shot','d|%f,%f,%f|%f,%f,%f'%(*e,*t)],capture_output=True,text=True)
+    im=cv2.imread(f'build/shots/{MAP}_d.jpg')
+    if im is None:print(r.stdout[-300:],r.stderr[-300:]);break
+    d=F['dim'];g=im.astype(np.float32)/255;l=g.mean(2,keepdims=True);g=l+(g-l)*(1-.16*d);g=np.clip((g-.5)*(1+.22*d)+.5-.13*d,0,1)  # client/DayFilm's colour correction
+    yy,xx=np.mgrid[-1:1:H*1j,-1:1:W*1j];g*=(1-.42*F['bars']*np.clip((xx**2*.55+yy**2*.6)-.25,0,1))[...,None];im=(g*255).astype(np.uint8)
+    b=int(H*.105*F['bars']);im[:b]=0;im[H-b:]=0;ims.append(im);cv2.imwrite(f'{D}/f{i}.jpg',im,[1,92])
+open(f'build/maps/{MAP}.json','w').write(keep)
+while len(ims)%cols:ims.append(ims[-1]*0)
+cv2.imwrite(OUT,np.vstack([np.hstack(ims[i:i+cols]) for i in range(0,len(ims),cols)]),[1,87])

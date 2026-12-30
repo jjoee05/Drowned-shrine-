@@ -163,6 +163,34 @@ local function between(a, b, k) -- the picture on its way from one moment to ano
 	return o
 end
 
+-- how far a hand went between two pictures: degrees, studs
+local function leap(a, b)
+	local x, y = a.pose.Hand, b.pose.Hand
+	if not x or not y then return 0, 0 end
+	local d = (x.XVector:Dot(y.XVector) + x.YVector:Dot(y.YVector) + x.ZVector:Dot(y.ZVector) - 1) / 2
+	return math.deg(math.acos(math.clamp(d, -1, 1))), (a.wrist.Position - b.wrist.Position).Magnitude
+end
+-- a hand at work is alive: the fingers that hold least let go a little and take hold again, one after the other, more when the hand hurries. They only ever open, so nothing goes through anything
+local Bones = require(Shared.HandBones)
+local EASE = { 0.02, 0.05, 0.03, 0.1, 0.17 }
+local function alive(side, h, t, hurry)
+	local pose = table.clone(h.pose)
+	for i, f in Bones do
+		local n = f.name
+		local w = math.max(0, math.sin(t * 1.25 - i * 0.75 + (if side == "left" then 2.2 else 0))) ^ 2
+		local open = EASE[i] * (0.55 * w + 0.9 * hurry)
+		if i == 2 then open += 0.09 * math.max(0, math.sin(t * 0.83 + (if side == "left" then 1 else 3))) ^ 14 end -- now and then the first finger taps
+		if open > 0.002 then
+			for k = 1, 3 do
+				local a = f.axis[k]
+				if side == "left" then a = V3(a.X, -a.Y, -a.Z) end
+				local c = pose[n .. k]
+				if c then pose[n .. k] = c * CFrame.fromAxisAngle(a, -open * (if k == 1 then 0.6 elseif k == 2 then 1 else 0.7)) end
+			end
+		end
+	end
+	return { wrist = h.wrist, pose = pose }
+end
 local function sound(e)
 	local q = SAY[e[2]]
 	if not q or not Audio or not Audio.play then return end
@@ -190,8 +218,23 @@ local function draw(dt)
 		o = s.Play.show(s.walk, o, g.g:picture())
 	end
 	if s.mix then -- from the walk into the game and back: nothing jumps
-		s.mix.k += dt / 0.6
+		s.mix.k += dt / (s.mix.len or 0.6)
 		if s.mix.k >= 1 then s.mix = nil else local k = s.mix.k o = between(s.mix.o, o, k * k * (3 - 2 * k)) end
+	end
+	-- a game may put a hand somewhere else from one frame to the next (a new blow, a new thread): the eye must see it go there
+	if s.o and dt > 0 then
+		local slack = math.max(1, dt * 60)
+		for _, side in { "right", "left" } do
+			local a, b = s.o[side], o[side]
+			if a and b and a.pose and b.pose then
+				local deg, far = leap(a, b)
+				if not s.mix and (deg > 15 * slack or far > 0.22 * s.S * slack) and (o.cam.Position - s.o.cam.Position).Magnitude < 1.2 * slack then
+					s.mix = { o = s.o, k = 0, len = 0.2 }
+					o = between(s.o, o, 0.04)
+					break
+				end
+			end
+		end
 	end
 	s.o = o
 	local list = o.extra or {}
@@ -220,6 +263,13 @@ local function draw(dt)
 		local q = s[side]
 		show(q, h ~= false)
 		if h then
+			local was = s["was" .. side]
+			local v = if was and dt > 0 then (h.wrist.Position - was).Magnitude / dt / s.S else 0
+			s["was" .. side] = h.wrist.Position
+			local hv = s["hurry" .. side] or 0
+			hv += (math.clamp(v / 5, 0, 1) - hv) * math.min(1, dt * 8)
+			s["hurry" .. side] = hv
+			h = alive(side, h, s.clock, hv)
 			q.rig.pose = h.pose
 			q.rig:apply(h.wrist)
 			if q.skin then bend(q, h) end
@@ -350,7 +400,10 @@ local function tick(dt)
 	dt = math.min(dt, 1 / 15)
 	s.clock += dt
 	-- the last station's fingers are worked out a moment at a time while the first ones are played
-	if not s.ready and s.walk.hand and s.walk.hand.prepare then s.ready = s.walk.hand:prepare(1) >= 1 end
+	if not s.ready and s.walk.hand and s.walk.hand.work then
+		local from = os.clock()
+		repeat s.ready = s.walk.hand:work() until s.ready or os.clock() - from > 0.0012
+	end
 	local gap = s.want - s.t
 	local v = 0
 	if gap > 0 then v = if s.pace == "walk" then math.min(1 + 0.28 * math.min(3, made), gap * 6 + 0.1) else math.clamp(gap * 1.6, 0.25, 1.9) end
@@ -480,7 +533,9 @@ function Stage.open(job)
 			return s.o.cam, s.o.fov
 		end, { hold = true, sway = 0, blend = 0.7 })
 	end
-	st.con = RunService.RenderStepped:Connect(tick)
+	-- before the camera is set (GameCamera is Camera + 1): hands and eye are then of the same moment. On RenderStepped they were a frame apart, and trembled in every walk
+	RunService:BindToRenderStep("CraftStage", Enum.RenderPriority.Camera.Value, tick)
+	st.con = { Disconnect = function() RunService:UnbindFromRenderStep("CraftStage") end }
 	made += 1
 	return true
 end

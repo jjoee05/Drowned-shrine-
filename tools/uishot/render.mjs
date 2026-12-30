@@ -4,7 +4,7 @@ import fs from 'fs';import path from 'path';import {execFileSync} from 'child_pr
 // --json: scenes are build/shots/day_<scene>.json written by DAYSHOT= in tests/home_boot (the real client in the real game)
 const root=path.resolve(import.meta.dirname,'../..');process.chdir(root);const A=process.argv.slice(2),opt=(k,d)=>{const i=A.indexOf('--'+k);return i<0?d:A[i+1]};
 const scenes=A[0].split(','),sizes=opt('size','1920x1080').split(','),dev=opt('device','gamepad'),bg=opt('bg','/home/claude/preview/whole_shop.jpg');
-const FF={Fondamento:['fondamento',1],Merriweather:['merriweather',1,1],Kalam:['kalam'],IndieFlower:['indie-flower'],SpecialElite:['special-elite'],GrenzeGotisch:['grenze-gotisch'],AccanthisADFStd:['eb-garamond']};
+const FF={Balthazar:['balthazar',1],Fondamento:['fondamento',1],Merriweather:['merriweather',1,1],Kalam:['kalam'],IndieFlower:['indie-flower'],SpecialElite:['special-elite'],GrenzeGotisch:['grenze-gotisch'],AccanthisADFStd:['eb-garamond']};
 const D=path.join(root,'tools/uishot/fonts');const face=(fam,file,w,s)=>fs.existsSync(`${D}/${file}`)?`@font-face{font-family:${fam};src:url(data:font/woff2;base64,${fs.readFileSync(`${D}/${file}`).toString('base64')});font-weight:${w};font-style:${s}}`:'';
 const css=Object.entries(FF).map(([k,[f]])=>[[400,'normal'],[400,'italic'],[700,'normal']].map(([w,s])=>face(k,`${f}-latin-${w}-${s}.woff2`,w,s)).join('')).join('')+face('GrenzeGotisch','grenze-gotisch-latin-700-normal.woff2',400,'normal');
 const bgd=fs.existsSync(bg)?`url(data:image/jpeg;base64,${fs.readFileSync(bg).toString('base64')})`:'#334';

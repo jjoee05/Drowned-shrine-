@@ -1,5 +1,6 @@
 --!nocheck
 -- lune run tools/feel_pose <spec json> → world matrices of every hand/prop bone, as the player's camera sees them (used by tools/feel_view.mjs). Owner: controls.
+-- The fine hands: the lines of client/Viewmodel itself are run, so this shows what the game shows. "old": true = the simple hands.
 -- spec = [{right="wand_c", left="lantern_hand", action="cast", t=0.13}, ...]
 local fs, process, serde, luau, R = require("@lune/fs"), require("@lune/process"), require("@lune/serde"), require("@lune/luau"), require("@lune/roblox")
 local env = { CFrame = R.CFrame, Vector3 = R.Vector3, Color3 = R.Color3, Enum = R.Enum }
@@ -23,6 +24,15 @@ local function rigOf(name)
 	local d = Rig.def(name) or error("no model " .. name)
 	return setmetatable({ name = name, d = d, scale = 1, pose = {}, world = {} }, Rig)
 end
+-- client/Viewmodel's own fine tool hand
+local src = fs.readFile("src/client/Viewmodel.luau")
+local a = string.find(src, "local function mirror(c)", 1, true)
+local b = string.find(src, "local function dress()", a, true)
+local head = "local K, HANDSCALE = 1, " .. string.match(src, "local HANDSCALE = ([%d%.]+)") .. "\nlocal CF, A, V3, rad = CFrame.new, CFrame.Angles, Vector3.new, math.rad\nlocal HandPose = _HP\nlocal function moveFine(q, root, pose) q.root, q.pose = root, pose end\n"
+local fe = setmetatable({ CFrame = R.CFrame, Vector3 = R.Vector3, _HP = load("src/shared/HandPose.luau") }, { __index = getfenv() })
+local poseFine, handle = luau.load(head .. string.sub(src, a, b - 1) .. "\nreturn poseFine, handle", { debugName = "Viewmodel", environment = fe })()
+while not handle() do end
+local HS = tonumber(string.match(src, "local HANDSCALE = ([%d%.]+)"))
 local out = {}
 for _, s in serde.decode("json", process.args[1]) do
 	local cell = {}
@@ -44,13 +54,21 @@ for _, s in serde.decode("json", process.args[1]) do
 		local function add(r)
 			local b = {}
 			for n, cf in r.world do b[n] = { cf:GetComponents() } end
-			table.insert(cell, { model = r.name, bones = b })
+			table.insert(cell, { model = r.name, bones = b, scale = r.scale })
 		end
-		if side == 1 then rightGrip = rig.world.Grip end
-		add(rig)
+		local grip = rig.world.Grip
+		if s.old or side == 1 and held.kind == "wand" then add(rig) else
+			local q = rigOf(if side == 1 then "hand_fine_right" else "hand_fine_left")
+			local r = {}
+			grip = poseFine(r, pose, side, view, 1, name ~= nil)
+			q.scale, q.pose = HS, r.pose
+			q:solve(r.root)
+			add(q)
+		end
+		if side == 1 then rightGrip = grip end
 		if name then
 			local prop = rigOf(name)
-			prop:solve(Hands.propAt(held, prop, rig.world.Grip, side, 1, view, R.CFrame.new()))
+			prop:solve(Hands.propAt(held, prop, grip, side, 1, view, R.CFrame.new()))
 			add(prop)
 		end
 	end

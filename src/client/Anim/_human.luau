@@ -684,6 +684,7 @@ function H.new(persona)
 			m.talkT = m.talkT or clock
 			c.at = clock - m.talkT
 		else m.talkT = nil end
+		m.wandK = nil -- only the swish holds a wand by its own rule (day_swish)
 		fn(T, c)
 		if m.real then Folk.speak(T, c) end
 		if Pm.tweak then Pm.tweak(T, c, anim) end -- one person's own habits, before the springs
