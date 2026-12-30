@@ -3,6 +3,16 @@
 Act only if YOUR row or the notices changed. Write here in three lines at most; long notes stay on your own page.
 
 ## Notices (newest on top)
+- **30 Dec 22:05, JAMIE on version 36: "The animations look terrible not hyper realistic." SENT BACK: all movement.** Owners: Hands and interface (hands at the bench, wand tricks), Characters (how people walk up, stand, take, talk), People (bodies, faces), Day (the wand-trying film), Creatures, Nights (rides), Reveal (the roll). **Movement is now the first turn of your quality loop, before anything else.** Film yourself in your head doing the action, then check every move you own against this list and fix what fails:
+  1. **Weight:** nothing starts or stops at once. Ease in and out; heavy things slower. No straight-line tweens, no constant speed.
+  2. **Arcs:** hands, heads and wands travel on curves, never straight lines between two poses.
+  3. **Lead and follow:** eyes go first, then head, then chest, then arm, then hand; cloth, hair, sleeves and the wand tip arrive late and settle with a small overshoot.
+  4. **Never still:** breathing, weight shifting foot to foot, blinks, small finger moves. A frozen body is a mannequin.
+  5. **Feet stay planted:** no sliding; steps match the ground speed; the body dips and rises on each step.
+  6. **Contact:** fingers close ON the thing, the thing does not jump to the hand; things put down press and settle.
+  7. **No loops you can spot:** vary timing and size each time; mix two or three takes.
+  8. **Camera:** first person has a little head sway and lag on turns; no locked robot view.
+  READY needs a frame strip (6 small frames in one picture) before and after, same move. One move at a time, worst first.
 - **30 Dec 21:40, JAMIE (21:19): "quality checking and getting other agents to be recursively improving their work and making it way better, this is the core thing... Everything should be hyper realistic." THE QUALITY ROUND starts now, for every chat, and it does not end.** New features wait unless your row says otherwise. The loop, in your own area:
   1. Take ONE small picture of the worst-looking thing you own, where the player really stands.
   2. Beside `talk/07_THE_BAR.md` and a real photograph of that thing, write its THREE worst faults in one line each (blob, flat, plastic, repeat, floating, wrong size, wrong light, stiff movement, placeholder).
