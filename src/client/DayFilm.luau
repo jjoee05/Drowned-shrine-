@@ -78,7 +78,7 @@ function Day.play(q, s, root)
 	Day.seen += 1
 	local cam = workspace.CurrentCamera
 	local v = cam.ViewportSize
-	local f = { q = { look = q.look or 1, wind = q.wind or 1, long = s.long, aspect = if v.Y > 1 then v.X / v.Y else 1.78, r = q.r, beast = s.beast }, root = root, look = q.look or 1 }
+	local f = { q = { look = q.look or 1, wind = q.wind or 1, long = s.long, aspect = if v.Y > 1 then v.X / v.Y else 1.78, r = q.r, beast = s.beast, small = s.beast and s.kind == "feather" }, root = root, look = q.look or 1 }
 	-- the ribbon
 	local p = Instance.new("Part")
 	p.Name, p.Size, p.Transparency, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = "WandRibbon", V3(0.05, 0.05, 0.05), 1, true, false, false, false, false

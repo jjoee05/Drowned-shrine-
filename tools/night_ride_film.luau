@@ -37,6 +37,7 @@ local function still(w, away)
 	local eye = W.root(p).Position + V3(0, 1.6, 0)
 	local cf, fov
 	if rawget(cam, "film") then cf, fov = cam.film() else cf = CF(eye) * R.CFrame.Angles(0, cam.yaw, 0) * R.CFrame.Angles(cam.pitch, 0, 0) fov = 84 end
+	if w.cf then cf = w.cf end
 	if w.look then cf = R.CFrame.lookAt(w.look[1], w.look[2]) end
 	eye = cf.Position
 	if (eye - W.markers.Oak.Position).Magnitude < 420 then
@@ -98,8 +99,29 @@ W.bot(p, function()
 		hop = h
 		return s
 	end
+	-- land: six frames over the far side of a ravine, with everything the head does (what is added to the camera after it is placed)
+	local last, landN, landT = nil, nil, 0
+	if #want == 1 and want[1].spec == "land" then
+		cl.frames.Reset = function()
+			local v = W.map.Parent.CurrentCamera
+			last = v.CFrame
+			v.CFrame = CF(W.root(p).Position + V3(0, 1.6, 0)) * R.CFrame.Angles(0, cam.yaw, 0) * R.CFrame.Angles(cam.pitch, 0, 0)
+		end
+	end
 	while true do
 		W.task.wait(1 / 30)
+		if want[1].spec == "land" and d() and d().log then
+			local s = d().log.s
+			if not landN then for _, pc in d().lay.pieces do if pc.kind == "gap" and s > pc.s + 88 and s < pc.s + 104 then landN, landT = 0, W.t end end end
+			if landN and landN < 6 and W.t >= landT + landN * 0.12 then
+				landN += 1
+				local w = { k = landN, spec = "land", cf = last }
+				still(w)
+				table.insert(want, w)
+			end
+			if hop then cl.press("Jump", false) end
+			continue
+		end
 		local view = W.map.Parent.CurrentCamera
 		if view and rawget(cam, "film") then view.CFrame = (cam.film()) end
 		if hop then cl.press("Jump", false) end

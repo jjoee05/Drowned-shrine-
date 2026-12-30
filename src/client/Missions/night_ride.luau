@@ -264,8 +264,12 @@ return function(C, plan, own)
 					local at = q.from:Lerp(to.Position, k * k * (2 - k)) + UP * math.sin(k * math.pi) * 21
 					to = CF(at) * to.Rotation * ANG(0, 0, if id == C.uid then 0 else math.sin(k * math.pi) * q.spin * 3)
 				end
+				if id == C.uid then
+					C.seatK = k
+					local b = C.balance
+					if b then to = to * CF(b.x, b.y, 0) end
+				end
 				r.CFrame = to
-				if id == C.uid then C.seatK = k end
 			end
 		end
 	end
@@ -739,6 +743,8 @@ return function(C, plan, own)
 			while st.next <= #lay.things and lay.things[st.next].s < st.s + Ride.FRONT do st.next += 1 end
 		end
 	end
+	local knock, press = 0, { y = 0, v = 0 }
+	local me_ = { y = 0, vy = 0, x = 0, vx = 0 } -- the body on top: knees, and a balance that is always a little late
 	local function placeLog(dt)
 		local at, f, right, a = Ride.at(lay, st.s, st.x)
 		at = V3(at.X, st.y, at.Z)
@@ -747,11 +753,18 @@ return function(C, plan, own)
 		local bank = (Ride.bank(st.x + 1) - Ride.bank(st.x - 1)) / 2
 		local ks = 1 - math.exp(-dt * 11)
 		pose.v += (st.v - pose.v) * ks
-		pose.pitch += ((if st.air then math.clamp(st.vy / math.max(st.v, 20) * 0.75, -0.5, 0.5) else slope) - pose.pitch) * (1 - math.exp(-dt * (if st.air then 3.5 else 14)))
+		pose.pitch += ((if st.air then math.clamp(st.vy / math.max(st.v, 20) * 0.75, -0.5, 0.5) else slope) - pose.pitch) * (1 - math.exp(-dt * (if st.air then 3.5 else 7 + 7 * math.min(1, (os.clock() - (C.downT or 0)) / 0.5))))
 		pose.roll += (bank * (if st.air then 0.3 else 0.8) + st.vx * 0.006 - pose.roll) * ks
 		pose.yaw += (math.clamp(st.vx / math.max(st.v, 25) * 0.55, -0.5, 0.5) - pose.yaw) * ks
-		local hum = if st.air then 0 else math.min(1, st.v / 50) * 0.05
-		logCF = CF(at + V3(0, rng() * hum, 0)) * ANG(0, -a - pose.yaw, 0) * ANG(math.atan(pose.pitch), 0, 0) * ANG(0, 0, pose.roll)
+		-- the ground comes up through the wood: long swells and short knocks that belong to THIS bit of hill, not a tremble
+		local k = if st.air then 0 else math.min(1, st.v / 50)
+		knock += (k - knock) * (1 - math.exp(-dt * 9))
+		local up = (0.11 * math.noise(st.s * 0.11, 1.5) + 0.05 * math.noise(st.s * 0.47, 7.5)) * knock
+		-- and it lands with its own weight: down into the leaves, up again, and still
+		press.v += (-press.y * 210 - press.v * 15) * dt
+		press.y = math.clamp(press.y + press.v * dt, -0.7, 0.3)
+		local rock = 0.03 * math.noise(st.s * 0.06, 3.5) * knock
+		logCF = CF(at + V3(0, up + press.y, 0)) * ANG(0, -a - pose.yaw, 0) * ANG(math.atan(pose.pitch) + 0.012 * math.noise(st.s * 0.2, 5.5) * knock, 0, 0) * ANG(0, 0, pose.roll + rock)
 		return a
 	end
 	local function pre(dt)
@@ -778,9 +791,23 @@ return function(C, plan, own)
 					C:keep(function() pcall(Audio.music, nil, 1.5) end)
 				end
 			end
-			local was = st.air
+			local was, fell = st.air, st.vy
 			drive(dt)
+			if was and not st.air then
+				local hard = math.clamp((-fell - 6) / 34, 0, 1)
+				C.downT = os.clock()
+				press.v -= 3 + 9 * hard
+				me_.vy -= 4 + 11 * hard
+			elseif st.air and not was then me_.vy += 2 + math.clamp(st.vy * 0.12, 0, 3) end
 			a = placeLog(dt)
+			do
+				local d = math.min(dt, 0.05)
+				me_.vy += (-me_.y * 95 - me_.vy * 11 + (if st.air then 16 else 0)) * d
+				me_.y = math.clamp(me_.y + me_.vy * d, -1.25, 0.45)
+				me_.vx += ((-st.vx * 0.022 - me_.x) * 60 - me_.vx * 8) * d
+				me_.x = math.clamp(me_.x + me_.vx * d, -0.7, 0.7)
+				C.balance = me_
+			end
 			-- the view goes round with the road, and drifts back to it when nobody is looking about
 			local turn = lastA - a
 			lastA = a
@@ -819,6 +846,7 @@ return function(C, plan, own)
 
 	-- ── every frame, after it ──
 	local film -- the leap at the end
+	local headR = 0
 	C:frame(function(dt, t)
 		dt = math.min(dt, 0.1)
 		road(st.s)
@@ -971,7 +999,10 @@ return function(C, plan, own)
 		if cam and Camera.mode == "play" then
 			local r = pose.roll * 0.45 + st.vx * 0.002
 			if mode == "wipe" then r += math.sin(math.min(1, (2.6 - st.wipe) / 1.1) * math.pi * 2) * 0.35 end
-			cam.CFrame *= ANG(0, 0, -r)
+			-- the head: it drops and nods when the knees give, rights itself against the lean, and is never quite still
+			local b = C.balance or { x = 0, y = 0 }
+			headR += (r - headR) * (1 - math.exp(-dt * 7))
+			cam.CFrame *= ANG(0.075 * b.y + 0.008 * math.noise(t * 0.9, 2.5) + 0.01 * math.noise(st.s * 0.16, 8.5), 0.007 * math.noise(t * 0.7, 6.5), -headR + 0.09 * b.x)
 		end
 	end)
 

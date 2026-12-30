@@ -624,7 +624,7 @@ local function refresh()
 	if gone and giving ~= id then
 		giving = id
 		Viewmodel.play("offer")
-		task.delay(0.45, function()
+		task.delay(0.7, function() -- server/Customers GRAB: their fingers are round it
 			if giving ~= id then return end
 			autoWand = nil
 			Viewmodel.hold(nil)

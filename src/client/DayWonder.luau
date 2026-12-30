@@ -9,6 +9,7 @@ local Show = require(Shared.DayWonder)
 local DayFilm = require("./DayFilm")
 local Beasts = require(Shared.DayBeast)
 local BeastRig = require("./BeastRig")
+local Actors = require("./ActorRenderer")
 local Rig = require(Shared.Rig)
 local ClientState = require("./ClientState")
 local Controls = require("./Controls")
@@ -76,6 +77,21 @@ local function air(s, folder, root, lead)
 	task.delay(lead, function() e.Enabled = true end)
 	task.delay(lead + math.max(0.5, s.long - 1.6), function() e.Enabled = false end)
 end
+-- a wand that can do nothing coughs
+local function cough(w)
+	local q = Show.PUFF
+	local e = Instance.new("ParticleEmitter")
+	e.Texture, e.Color, e.LightEmission, e.LightInfluence = "rbxasset://textures/particles/smoke_main.dds", ColorSequence.new(Color3.fromHex(q.color)), 0, 1
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, q.from), NumberSequenceKeypoint.new(1, q.to) })
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.06, 1 - q.thick), NumberSequenceKeypoint.new(0.5, 1 - q.thick * 0.5), NumberSequenceKeypoint.new(1, 1) })
+	e.Lifetime, e.Speed, e.Drag, e.Acceleration = NumberRange.new(q.life * 0.6, q.life), NumberRange.new(q.speed * 0.3, q.speed), q.drag, V3(0, q.rise, 0)
+	e.SpreadAngle, e.Rotation, e.RotSpeed, e.Enabled = Vector2.new(55, 55), NumberRange.new(0, 360), NumberRange.new(-25, 25), false
+	local at = Instance.new("Attachment")
+	at.Parent = w.lamp
+	at.WorldCFrame = w.root * CF(w.last or w.s.tip) * CFrame.Angles(-math.pi / 3, 0, 0)
+	e.Parent = at
+	e:Emit(q.n)
+end
 -- WHO COMES: the creature whose gift is in the wand, its real body moved by its real Anim (Shared/DayBeast says where). Nobody, if its body is not loaded on this device: then only the air round him changes
 local function flames(parent, list, breath)
 	local out = {}
@@ -130,9 +146,18 @@ local function summon(s, folder, root, side)
 end
 local function live_(w, t, dt, root)
 	if t < 0 then return end
+	if w.hand then -- the hand it lands on moves, and it moves with it
+		local rig = Actors.rigOf and Actors.rigOf(w.hand)
+		local c = rig and rig:boneCF("HandL")
+		if c then
+			local p = root:PointToObjectSpace(c.Position) + V3(0, 0.13, -0.1)
+			w.b.perch = if w.b.perch then w.b.perch:Lerp(p, 1 - math.exp(-dt * 14)) else p
+		end
+	end
 	local q = w.b:at(t)
 	local s = w.s
 	if s.anim ~= q.anim then s.anim, s.animT = q.anim, 0 else s.animT += dt end
+	if q.since then s.animT = q.since end
 	local cf = root * q.cf
 	local stride = if w.b.name == "dragon" or w.b.name == "troll" then w.b.scale else 1 -- those two count their steps in their own size
 	s.root, s.speed, w.attrs = cf, q.speed / stride, q.attrs
@@ -193,6 +218,7 @@ local function stop()
 	w.conn:Disconnect()
 	for _, g in w.goods do for _, q in g.parts do if q[1].Parent then q[1].CFrame = q[2] end end end
 	if w.beast then pcall(w.beast.rig.destroy, w.beast.rig) end
+	if w.beast and w.beast.hand and w.beast.hand.Parent then w.beast.hand:SetAttribute("Perch", nil) end
 	w.folder:Destroy()
 	hush.Enabled = false
 	DayFilm.stop()
@@ -208,6 +234,7 @@ local function step(dt)
 	if t < 0 and tip then w.last = tip elseif t >= 0 and not w.fired then
 		w.fired = true
 		noise(SOUND[s.kind][1], w.root.Position)
+		if s.kind == "none" then cough(w) end
 	end
 	DayFilm.step(t, tip)
 	s:at(t, w.out)
@@ -295,6 +322,10 @@ function Wonder.play(q)
 	s.beast = comes and BeastRig.made(Beasts.WHO[s.kind].name) or nil
 	local side = DayFilm.play(q, s, root) or 1
 	if comes then w.beast = summon(s, folder, root, side) end
+	if w.beast and w.beast.b.name == "owl" and q.actor then
+		w.beast.hand = q.actor
+		q.actor:SetAttribute("Perch", Beasts.touch(s.long)) -- Anim/day_swish: he holds his hand out for it
+	end
 	w.conn = RunService.RenderStepped:Connect(function(dt)
 		local ok, e = pcall(step, math.min(dt, 0.1))
 		if not ok then

@@ -47,6 +47,17 @@ def fire(im,F,C):  # the engine's small soft flames, drawn as light: where the e
             X0,Y0=max(x0,0),max(y0,0);X1,Y1=min(x0+2*r,W),min(y0+2*r,H)
             if X1>X0 and Y1>Y0:add[Y0:Y1,X0:X1]+=g[Y0-y0:Y1-y0,X0-x0:X1-x0,None]*col
     return (255*(1-(1-im/255.)*np.exp(-add*F['beast']['see']))).astype(np.uint8)
+def smoke(im,F,C):
+    if not F.get('smoke'):return im
+    S=F['smoke'];I=np.linalg.inv(C);f=H/2/np.tan(np.radians(F['fov'])/2);col=np.array([int(S['color'][i:i+2],16) for i in (5,3,1)],float);out=im.astype(np.float32);rng=np.random.default_rng(4)
+    noise=cv2.GaussianBlur(cv2.resize(rng.random((24,24)).astype(np.float32),(W,H),interpolation=cv2.INTER_CUBIC),(0,0),3)
+    lit=cv2.GaussianBlur(im,(0,0),W/14).astype(np.float32)  # takes the light of what is round it
+    for x,y,z,s,k,a in S['p']:
+        q=I@root@np.array([x,y,z,1])
+        if q[2]>-.4:continue
+        X=W/2+f*q[0]/-q[2];Y=H/2-f*q[1]/-q[2];r=f/-q[2]*s/2;yy,xx=np.mgrid[0:H,0:W];d=((xx-X)**2+(yy-Y)**2)/(r*r)
+        al=np.exp(-d*1.7)*S['thick']*k*(.35+1.1*np.roll(noise,int(a*W),1));out=out*(1-al[...,None])+(col*.35+lit*.75)*al[...,None]
+    return np.clip(out,0,255).astype(np.uint8)
 ims=[]
 for i in range(1,N+1):
     F=json.load(open(f'{D}/f{i}.json'));m=json.loads(keep);geo=[]
@@ -67,7 +78,7 @@ for i in range(1,N+1):
     r=subprocess.run(['node','tools/render.mjs','map',MAP,'--light','game','--fov',f"{F['fov']:.2f}",'--size',f'{W}x{H}','--shot','d|%f,%f,%f|%f,%f,%f'%(*e,*t)],capture_output=True,text=True)
     im=cv2.imread(f'build/shots/{MAP}_d.jpg')
     if im is None:print(r.stdout[-300:],r.stderr[-300:]);break
-    im=fire(im,F,C)
+    im=smoke(fire(im,F,C),F,C)
     d=F['dim'];g=im.astype(np.float32)/255;l=g.mean(2,keepdims=True);g=l+(g-l)*(1-.16*d);hot=np.clip(g-.72,0,1)*1.6;g=g+cv2.GaussianBlur(hot,(0,0),W/90)*.9+cv2.GaussianBlur(hot,(0,0),W/28)*.6;g=np.clip((g-.5)*(1+.22*d)+.5-.13*d,0,1)  # client/DayFilm's colour correction
     yy,xx=np.mgrid[-1:1:H*1j,-1:1:W*1j];g*=(1-.42*F['bars']*np.clip((xx**2*.55+yy**2*.6)-.25,0,1))[...,None];im=(g*255).astype(np.uint8)
     b=int(H*.105*F['bars']);im[:b]=0;im[H-b:]=0;ims.append(im);cv2.imwrite(f'{D}/f{i}.jpg',im,[1,92])
