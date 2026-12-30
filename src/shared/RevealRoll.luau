@@ -5,6 +5,7 @@
 -- Every step lights one of the six candles. 4: the stones of the bench get up. 6: it cannot hold the light in. 7: there are stars in the room.
 --   s.hush 0..1 = how much of a false end it is now      events also "hush", "wake"
 --   s:picture() (needs ref, a RevealShow of the best band: where the wand floats and the eye stands)      s:take() → { kind = "climb" | "nearly" | "burst", r }      Roll.length(r) seconds
+local solid = require("./RevealShow").solid
 local V3, CF, A = Vector3.new, CFrame.new, CFrame.Angles
 local sin, cos, pi, clamp, floor, exp = math.sin, math.cos, math.pi, math.clamp, math.floor, math.exp
 local Roll = {}
@@ -101,7 +102,7 @@ function Roll:picture()
 	local z = self.shake * (0.012 + 0.008 * lv)
 	local W = CF(z * sin(t * 61), z * sin(t * 47 + 1), 0) * p.wand * A(0, 0, t * (1 + lv * 0.9))
 	p.wand = W
-	local pale = mixc(c, { 1, 1, 1 }, 0.62)
+	local pale = mixc(c, { 1, 1, 1 }, 0.34)
 	local mid = (W * CF(0, 0, -1.2)).Position
 	local function rod(a, b, r, col, tr)
 		local d = b - a
@@ -109,10 +110,16 @@ function Roll:picture()
 		table.insert(l, { k = "cyl", cf = CFrame.lookAt((a + b) / 2, b, if math.abs(d.Unit.Y) > 0.95 then V3(0, 0, -1) else V3(0, 1, 0)) * A(0, pi / 2, 0), size = V3(d.Magnitude + r, r * 2, r * 2), color = col, neon = true, tr = tr })
 	end
 	-- the light has the wand's own outline: you see that there is one, not which
-	for i = 0, 44 do
-		local f = i / 44
-		local r = (0.125 - 0.075 * f + 0.022 * exp(-((f - 0.17) / 0.03) ^ 2)) * (1 + 0.05 * lv * 0.3 + 0.35 * jump + 1.6 * out) * (1 - 0.22 * calm) * (1 + 0.07 * sin(t * 9 - f * 16)) * sm(f * 0.4, f * 0.4 + 0.25, t + 0.12)
-		if r > 0.004 then table.insert(l, { k = "ball", cf = W * CF(0, 0, 0.42 - 3.2 * f), size = V3(r, r, r) * 2, color = mixc(c, { 1, 1, 1 }, 0.72), neon = true, tr = out * 0.92 }) end
+	local was, wr = nil, 0
+	for i = 0, 26 do
+		local f = i / 26
+		local r = (0.125 - 0.075 * f + 0.022 * exp(-((f - 0.17) / 0.03) ^ 2)) * (1 + 0.015 * lv + 0.35 * jump) * (1 - 0.95 * sm(0.45, 1, out) + 0.9 * out * (1 - out)) * (1 - 0.22 * calm) * (1 + 0.07 * sin(t * 9 - f * 16)) * sm(f * 0.4, f * 0.4 + 0.25, t + 0.12)
+		local e = (W * CF(0, 0, 0.42 - 3.2 * f)).Position
+		if was and r > 0.004 then
+			table.insert(l, { k = "cyl", cf = CFrame.lookAt((was + e) / 2, e, W.XVector) * A(0, pi / 2, 0), size = V3((e - was).Magnitude * 1.06, r + wr, r + wr), color = mixc(c, { 1, 1, 1 }, 0.5), neon = true })
+			if i == 1 or i == 26 then table.insert(l, { k = "ball", cf = CF(if i == 1 then was else e), size = V3(r, r, r) * 2, color = mixc(c, { 1, 1, 1 }, 0.5), neon = true }) end
+		end
+		was, wr = e, r
 	end
 	-- threads of light race round it, one more with every second rarity, tighter while it hesitates
 	for n = 1, 1 + floor(math.max(0, lv - 0.5) / 1.6) do
@@ -204,7 +211,7 @@ local near_, far = 0.15 + len * out * 0.8, 0.15 + len * sm(0, 0.35, out) + len *
 		f[i] = lit * (1.05 + 1.1 * new + (if lv >= 6.9 then 0.8 else 0)) * (1 - 0.72 * calm * (0.7 + 0.3 * sin(t * 23 + i * 2)))
 	end
 	p.flames = f
-	p.extra = l
+	p.extra = solid(l)
 	p.cam = p.cam * CF(0, -0.32, 0.9)
 	p.fov = p.fov - 0.9 * lv * (1 - out) * (1 - 0.5 * calm) - 1.5 * jump + 5 * out * (1 - out) * self.r / 3 -- it draws you in
 	p.light = { p = mid + V3(0, 0.2, 0.6), color = c, b = up * (0.8 + 0.6 * lv + 1.6 * jump) + 3 * out * (1 - out) }
