@@ -14,6 +14,7 @@ local Wants = require(Shared.Story.Wants)
 local Jobs = require(Shared.Story.Jobs)
 local DayGoal = require(Shared.DayGoal)
 local Papers = require(Shared.Story.Papers)
+local Dialogue = require(Shared.Story.Dialogue)
 local State = require("./State")
 local Save = require("./Save")
 local Meshes = require("./Meshes")
@@ -260,13 +261,20 @@ local function consequences(): string? -- robberies and curses that are due toda
 	if not event and D.flags.raidNight == D.day - 1 then event = "raid" end -- the Candle prints last night's raid
 	return event
 end
+-- WHAT KIND OF DAY IT IS (talk/day.md). Told at dawn, so that the morning has a question in it: many plain wands, or one kept back?
+--   rush: three more people, in a hurry, not fussy; everybody served = a purse from all of them      collector: the last one in the queue pays for how rare a wand is, and for nothing else
+local function kindOfDay(): string
+	if D.day < 3 or Game.finaleDue() then return "plain" end
+	return ({ "rush", "collector", "plain" })[(D.day - 3) % 3 + 1]
+end
 local function planDay(event: string?)
+	local kind = kindOfDay()
 	local ok, paper = pcall(Newspaper.issue, D.day, D.chapter, { event = event, rng = rng, duel = if D.flags.duelDay == D.day - 1 then D.flags.duelHow else nil })
 	if not ok then
 		warn("[Game] newspaper: " .. tostring(paper))
 		paper = { headline = "NOTHING HAPPENED", lead = "Our printer is unwell.", articles = {}, date = Papers.today(D.day).text }
 	end
-	local n = Balance.customers(D.stage, Economy.effect("customers"))
+	local n = Balance.customers(D.stage, Economy.effect("customers")) + (if kind == "rush" then 3 elseif kind == "collector" then -1 else 0)
 	local tutorial = D.day == 1
 	local cases = CaseGen.day(rng, D.chapter, D.day, D.stage, if tutorial then (if #Players.list() > 2 then 2 else 1) else n, { memory = caseMemory, known = D.flags.patterns, people = D.flags.regulars })
 	if tutorial then
@@ -296,6 +304,20 @@ local function planDay(event: string?)
 		h.budget = Balance.stage[6].budget * 3
 		table.insert(cases, h)
 	end
+	if kind == "rush" then
+		for i, c in cases do
+			if c.special == nil then
+				c.quick = true
+				if i % 3 ~= 0 then c.want = { id = "any", text = "Anything, quickly", aff = {}, budgetMul = 0.9, lines = { "Anything!" }, thanks = { "Ta!", "Perfect. Bye!", "You're a star. Must run!" } } c.wantLine, c.wish = ({ "Anything! I'm late!", "Whatever's nearest!", "First one you touch. Go on!" })[(i + D.day) % 3 + 1], nil end
+			end
+		end
+	elseif kind == "collector" then
+		local c = CaseGen.new(rng, D.chapter, D.day, D.stage)
+		c.collect, c.questions, c.wish, c.likes = true, {}, nil, nil
+		c.want = { id = "rarest", text = "The rarest you have", aff = {}, budgetMul = 4, lines = { "The rarest." }, thanks = { "At last. Do you know what you have made? No. They never do." } }
+		c.greeting, c.wantLine, c.budget = "I have come nineteen miles past eleven wandshops.", "I collect. Show me the rarest thing you have.", Balance.stage[D.stage].budget * 4
+		table.insert(cases, c)
+	end
 	-- "people are asking for": what today's customers will want, so that the morning's crafting is a decision and not a guess
 	local asks, seen = {}, {}
 	for _, c in cases do
@@ -305,9 +327,9 @@ local function planDay(event: string?)
 		end
 	end
 	paper.wanted = asks
-	State.patch({ paper = paper })
+	State.patch({ paper = paper, dayKind = kind })
 	Customers.plan(cases)
-	Customers.visit = if tutorial or Game.finaleDue() then nil else require("./Visitors").plan(#cases) -- now and then somebody who is an event
+	Customers.visit = if tutorial or kind == "rush" or Game.finaleDue() then nil else require("./Visitors").plan(#cases) -- now and then somebody who is an event
 end
 function Game.finaleDue(): boolean
 	local f = D.flags
@@ -378,6 +400,9 @@ local function dawn()
 	end
 	Cast.event("Dawn")
 	dawnGoal()
+	if D.dayKind == "rush" or D.dayKind == "collector" then
+		Cast.say("pip", Cast.bark("pip_" .. D.dayKind, {}, if D.dayKind == "rush" then "Fair day! Half the road's coming, and they're all late. Plain wands. Lots!" else "There's a collector on the road! Only wants rare. Keep your best one back!"), { mood = "jolly", wait = false })
+	end
 	waitReady("Opening", function()
 		dawnGoal()
 		if Economy.pendingStage then
@@ -394,7 +419,8 @@ end
 local function day()
 	Game.setPhase("Day")
 	Net.all("Sound", "shop_open", Cast.spot("Door").Position)
-	Cast.goal("day", {}, "Serve the queue")
+	local kind = D.dayKind
+	Cast.goal(if kind == "rush" then "day_rush" else "day", {}, "Serve the queue")
 	if first() then -- two short rounds: make one, sell one, make one, sell one. By then nobody needs telling
 		local all = Customers.today
 		Customers.plan({ all[1] })
@@ -414,6 +440,13 @@ local function day()
 	end
 	Cast.event("Day")
 	Customers.runDay()
+	if kind == "rush" and Economy.day.sold >= math.max(4, Economy.day.customers) then -- not one of them went away with empty hands
+		local n = math.floor(Balance.stage[D.stage].budget * 0.8 + 0.5)
+		Economy.coins(n)
+		Net.all("Sound", "reveal_good")
+		Net.all("FX", "coin", Cast.spot("Till") + Vector3.new(0, 3, 0), { n = 20 })
+		Cast.toast("rush_done", { coins = n }, "Everybody served! +{coins}", "good", "star")
+	end
 	task.wait(1.5)
 end
 -- Hollow buys "samples" of great cores for the Guild. Every one he gets makes the last night worse.
@@ -467,26 +500,7 @@ local function firstEvening()
 		return "go"
 	end, Balance.time.closingMax)
 end
-local function closing()
-	Game.setPhase("Closing")
-	Customers.clear()
-	if first() then return firstEvening() end
-	Cast.goal("closing_wait", {}, "The Inspector is on his way")
-	local who = if D.flags.endless then "brack" else "hollow"
-	Cast.bring(who, if who == "hollow" then "HollowSpot" else "HollowSpot")
-	local first = D.flags.certFirst ~= true
-	if first then
-		Cast.flag("certFirst", true)
-		if Cast.event("first_certificate", nil, { hollow = true }) == 0 then Cast.say("hollow", "Good evening. Hollow. I am from the Guild. Please don't get up.", { mood = "cold", anim = "bow" }) end
-	end
-	Cast.event("Closing", nil, { [who] = true })
-	if not first then sample() end
-	Cast.anim(Cast.actors[who], "offer")
-	lastCert = Economy.certificate(first)
-	Net.all("FX", "wax", Cast.spot("CertSpot"), {})
-	Economy.dayDone = true
-	Economy.newDay()
-	task.spawn(Save.write)
+local function evening(who: string?)
 	closingGoal()
 	local moved = false
 	waitReady("Locking up", function()
@@ -504,7 +518,39 @@ local function closing()
 		end
 		return false
 	end, Balance.time.closingMax)
-	if not moved then Cast.leave(who) end
+	if who and not moved then Cast.leave(who) end
+end
+local function closing()
+	Game.setPhase("Closing")
+	Customers.clear()
+	if first() then return firstEvening() end
+	-- he comes when he has something to say. Every other evening the takings are a line, and the evening is yours at once
+	local due = D.flags.certFirst ~= true or D.day % 4 == 0
+	pcall(function() due = due or #Dialogue.forEvent("Closing", D.chapter, D.flags.chapterDay or 1, D.flags) > 0 end)
+	if not due then
+		Economy.certificate(false, true)
+		Economy.dayDone = true
+		Economy.newDay()
+		task.spawn(Save.write)
+		return evening(nil)
+	end
+	Cast.goal("closing_wait", {}, "The Inspector is on his way")
+	local who = if D.flags.endless then "brack" else "hollow"
+	Cast.bring(who, if who == "hollow" then "HollowSpot" else "HollowSpot")
+	local first = D.flags.certFirst ~= true
+	if first then
+		Cast.flag("certFirst", true)
+		if Cast.event("first_certificate", nil, { hollow = true }) == 0 then Cast.say("hollow", "Good evening. Hollow. I am from the Guild. Please don't get up.", { mood = "cold", anim = "bow" }) end
+	end
+	Cast.event("Closing", nil, { [who] = true })
+	if not first then sample() end
+	Cast.anim(Cast.actors[who], "offer")
+	lastCert = Economy.certificate(first)
+	Net.all("FX", "wax", Cast.spot("CertSpot"), {})
+	Economy.dayDone = true
+	Economy.newDay()
+	task.spawn(Save.write)
+	evening(who)
 end
 -- ── the end ────────────────────────────────────────────────────────────────────────────────────────────────
 local function ending()

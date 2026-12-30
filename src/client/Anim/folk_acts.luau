@@ -3,12 +3,13 @@
 -- The rule: at rest, hands rest. A hand moves for a reason you could name, and comes back by itself: every gesture here has a LIFE (seconds). When it is over the person talks on if his voice is
 -- still going, or just stands. No caller has to remember to end anything (that was the fault: "wave" and "point" went on for minutes).
 -- Units: x outwards from that shoulder, y from the shoulder, z forward negative; 1.59 = a whole arm. On these bodies: belt -1.25, breastbone -0.4, lips +0.5, eyes +0.8; the far shoulder is x = -1.1.
+local Swish = require("./day_swish")
 local F = {}
 local sin, max, abs, exp, floor = math.sin, math.max, math.abs, math.exp, math.floor
 -- not in the list: goes on for as long as somebody wants it (work, sit, down, doze, fiddle, hold: those have a reason all the time)
 F.life = {
-	wave = 1.35, point = 1.7, lift = 2.6, take = 2.6, flick = 1.5, offer = 7, warm = 4.4, breathe = 2.9, think = 3.6, laugh = 2.3, angry = 2.6, nervous = 5.5, shade = 2, peer = 7,
-	nod = 1.6, shake = 2, bow = 2, hurt = 2.2, cast = 1.5, lookback = 3.4, puddle = 3.6,
+	wave = 1.35, point = 1.7, lift = 2.6, take = 2.6, flick = 1.5, swish = 14, offer = 7, warm = 4.4, breathe = 2.9, think = 3.6, laugh = 2.3, angry = 2.6, nervous = 5.5, shade = 2, peer = 7,
+	nod = 1.6, shake = 2, startle = 1.7, bow = 2, hurt = 2.2, cast = 1.5, lookback = 3.4, puddle = 3.6,
 }
 F.fidgets = { "crane", "toes", "cuff", "crane", "rub" }
 function F.build(H)
@@ -248,6 +249,7 @@ function F.build(H)
 		T.brL += 0.6 * snap * (1 - rest)
 		T.stiff = if t > 0.38 and t < 0.9 then 2.2 else 1.3
 	end
+	A.swish = Swish.build(H, to, A) -- the whole gesture of trying a wand (day chat: client/Anim/day_swish)
 	function A.lift(T, c) -- holds the thing before his eyes and turns it to the light
 		c.carrying = true
 		A.idle(T, c)
@@ -425,6 +427,26 @@ function F.build(H)
 		T.lid -= 0.6 * k
 		T.smR += 0.3
 		T.smL += 0.3
+	end
+	function A.startle(T, c) -- something went bang over there: shoulders up, half a step back, then a look at it. Not everybody jumps alike
+		A.idle(T, c)
+		local t, own = c.at, 0.55 + 0.45 * hash(c.seed + 3)
+		local k = pulse(t, 0, 0.09, 0.28, 0.9) * own
+		T.shR += 0.16 * k
+		T.shL += 0.16 * k
+		T.hz += 0.14 * k
+		T.hy -= 0.07 * k
+		T.crx += 0.06 * k
+		T.nrx -= 0.10 * k
+		T.lid -= 0.9 * pulse(t, 0, 0.05, 0.12, 0.3) - 0.5 * pulse(t, 0.25, 0.4, 1.0, 1.6)
+		T.brR += 0.8 * pulse(t, 0.1, 0.25, 1.0, 1.6)
+		T.brL += 0.8 * pulse(t, 0.1, 0.25, 1.0, 1.6)
+		T.jaw = max(T.jaw, 0.25 * pulse(t, 0.1, 0.25, 0.7, 1.3))
+		if own > 0.75 and not (c.rightBusy or c.carrying) and (c.m.x.azR or 0) < 0.1 then -- a hand to the chest
+			to(T, "R", pulse(t, 0.12, 0.35, 0.9, 1.5), -0.46, -0.60, -0.74, 0.6, -1, 0.3)
+			wrist(T, "R", 0.1, 0.05, 0.2)
+		end
+		T.stiff = 1.5
 	end
 	function A.hurt(T, c) -- a start back, the hands half up
 		A.idle(T, c)
