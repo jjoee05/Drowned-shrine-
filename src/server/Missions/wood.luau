@@ -1,430 +1,503 @@
 --!nonstrict
--- 2 THE WALKING WOOD. Owner: night. One sentence: follow the tree with the light in it; it only walks when nobody looks, and so do all the others. (talk/night.md)
--- Three beats: follow the light (look away and it goes) · draw the heartwood out of it, while the wood closes in behind your back · get it home, with every tree walking after it.
--- One button: point at a tree, press: your wand flashes, and it is rooted. No bars, no counting, no choice box. A tree that reaches you takes a lump back; root the thief and it drops it.
--- Cues: wo_begin {trees, heart, small} · wo_pull {k, by, back} · wo_open {actor, core}(keep) · wo_out · wo_grab(me) {at} · wo_seen {n} · wo_home       and pt_* (Missions/_point)
--- Actor attributes for the client: Seam ("warm" | nil), Rooted (server time until which it is held), Small, Scale, Caught
-local Http = game:GetService("HttpService")
+-- 2 THE WALKING WOOD. Owner: nights. One sentence: the trees only move when you look away, so get home without blinking. (talk/nights.md)
+-- You stand in the heart of the wood with its heart in reach. Take it, and every tree wants it back. Half a minute of path that takes two: whatever you look at stands still, whatever you do not comes nearer.
+-- Then the light goes out, and they do not even need you to look away. One of them only moves when you DO look at it. One of them is holding your lantern. And at the end they stop pretending, and run.
+-- Not the same twice: where the trees stand, who hunts, which tricks are played at which bend. The wood has no edge: a tree left behind is ahead of you again.
+-- Buttons: Cast = a flash, everything it lights stands still for a while · Jump = look behind you, at once (only a turn of the head: the server need not know).
+-- Cues: wd_begin {trees, red}(keep) · wd_take {by} · gutter {t, time} (Missions/_wood_still) · wd_flash {by, at, dir, half, reach, sec, color, hit = {i}} · wd_grab {i, by, time} · wd_free {by, saved} · wd_heart {n}(keep)
+--       wd_lamp {i, on}(keep) · wd_run {} (keep) · wd_in {by} · wd_shut {}(keep) · wd_small {}
+-- Inputs: flash {dir}
+-- Tree attributes: Scale, Red, Rooted (server time until which it is held), Hunt (it is after somebody: its eyes are open)
+local Shared = game:GetService("ReplicatedStorage").Shared
 local Kit = require("./_kit")
 local Eyes = require("./_wood_eyes")
-local Point = require("./_point")
+local Wood = require(Shared.night_wood)
+local NightWand = require(Shared.NightWand)
+local WandMath = require(Shared.WandMath)
 local V3, FLAT = Vector3.new, Kit.FLAT
-local TUNE = {
-	range = 80, lead = 15, near = 34, creep = 5.6, crowd = 6.6, chase = 10.2, fill = 11, reach = 5.4, grab = 9,
-	root = 7, rootMore = 8, wide = 15, step = 12, pull = 12, lumps = 3, light = 17, late = 100,
-}
 local MODEL, TALL = "walking_tree", 33
+local TUNE = { range = 80, slow = 5.2, quick = 8.6, calm = 2.1, reach = 4.9, hold = 1.5, holdHelp = 4.5, run = 14.6, runTime = 34, far = 58, idle = 45 }
 
 local function reward(M)
 	local d = M.data
-	local n = 0
-	for _, l in d.lumps or {} do if not l.lost then n += 1 end end
-	local m = { birch = 1 + math.floor((d.stop or 0) / 3) }
-	if n > 0 then
-		m.heartwood = n + (if n == TUNE.lumps and (d.grabs or 0) == 0 then 1 else 0)
-		m.resin = 1
-	end
-	return { success = n > 0, materials = m, best = n > 0 and M:line(if (d.grabs or 0) == 0 then "best_clean" elseif n == TUNE.lumps then "best_all" else "best_some") or nil }
+	if not d.taken then return { success = false, materials = {} } end
+	local n = d.pieces or 1
+	return { success = d.home == true, materials = if d.home then { heartwood = n, birch = 2, resin = 1 } else { birch = 1 }, best = if d.home then M:line(if n >= Wood.PIECES then "best_clean" elseif n >= 2 then "best_all" else "best_some") else nil }
 end
 local function play(M)
 	local d = M.data
 	local easy = M.ctx.mercy or 0
-	local stops = {}
-	for i = 1, 6 do stops[i] = M:marker("Path" .. i).Position end
-	local heartAt = M:marker("Heart").Position
-	stops[7] = heartAt
-	local exit = M:marker("Exit").Position
-	d.stop, d.phase, d.lumps, d.grabs, d.pull = 0, "follow", {}, 0, 0
+	local pts = { M:marker("Heart").Position }
+	for i = 6, 1, -1 do table.insert(pts, M:marker("Path" .. i).Position) end
+	local door = M:marker("Door")
+	local inside = M:marker("Inside").Position
+	table.insert(pts, door.Position)
+	local trail = Wood.trail(pts)
+	d.trail, d.pieces, d.grabs, d.taken = trail, Wood.PIECES, 0, false
+	local heartAt = M:marker("HeartStone").Position
 
 	-- ── the trees ──
 	local trees = {}
-	local function plant(id, kind, cf)
-		local scale = if kind == "small" then 0.17 elseif kind == "heart" then 0.78 else M:rand(0.66, 0.84)
-		local a = M:actor(MODEL, CFrame.new(M:ground(cf.Position)) * cf.Rotation, { Look = { scale = scale, groups = if kind == "heart" then { seam = "on" } else nil }, Anim = "rooted", Scale = scale, Small = if kind == "small" then true else nil, Seam = if kind == "heart" then "warm" else nil }, nil, "tree" .. id)
-		local t = { id = id, a = a, kind = kind, scale = scale, r = if kind == "small" then 1 else 3, h = TALL * scale, root = 0, shy = 0, walked = 0, seen = true, bold = M:rand(0.85, 1.15) }
-		trees[id] = t
-		return t
+	local function face(t, to) M.Actor.move(t.a, Kit.face(t.a.Position, to - t.a.Position)) end
+	local function plant(i, at)
+		local scale = M:rand(0.44, 0.6)
+		local a = M:actor(MODEL, CFrame.new(M:ground(at)) * CFrame.Angles(0, M:rand(0, 6.28), 0), { Look = { scale = scale }, Anim = "rooted", Scale = scale }, nil, "tree" .. i)
+		trees[i] = { i = i, a = a, scale = scale, r = 2.6, h = TALL * scale, root = 0, shy = 0, bold = M:rand(0.9, 1.12), seen = true }
 	end
 	local spots = {}
-	for i = 1, 14 do spots[i] = M:marker("Tree" .. i) end
-	local function take(near)
-		local best, bd = 1, math.huge
-		for i, cf in spots do
-			local dd = ((cf.Position - near) * FLAT).Magnitude
-			if dd < bd then best, bd = i, dd end
-		end
-		return table.remove(spots, best)
+	for i = 1, 14 do spots[i] = M:marker("Tree" .. i).Position end
+	spots = M:shuffle(spots)
+	for i = 1, 13 do -- five about the dell, the others somewhere along the way
+		local at
+		if i <= 5 then
+			local a = i / 5 * 6.28 + M:rand(-0.4, 0.4)
+			at = pts[1] + V3(math.cos(a), 0, math.sin(a)) * M:rand(22, 29)
+		else at = spots[i - 5] end
+		plant(i, at + V3(0, 6, 0))
 	end
-	local heart = plant(1, "heart", take(stops[1]))
-	local small = plant(2, "small", take(M:marker("Arrive1").Position))
-	for i, cf in spots do if i <= 11 then plant(i + 2, "walker", cf) end end
-	d.trees, d.heart, d.small = trees, heart, small
-
-	-- ── the wand ──
-	local pullers = {}
-	local P_free
-	local function rooted(t) return t.root > os.clock() end
-	local function drop(t) -- a thief lets go of what it took
-		local l = t.lump
-		if not l then return end
-		t.lump = nil
-		l.lost, l.thief = false, nil
-		P_free(l, t.a.Position)
-	end
-	local function root(t, sec, p)
-		if t.kind == "heart" then return end
-		t.root = math.max(t.root, os.clock() + sec)
-		t.a:SetAttribute("Rooted", workspace:GetServerTimeNow() + sec)
-		M:anim(t.a, "frozen")
-		t.moving, t.goal = false, nil
-		drop(t)
-	end
-	local P
-	P = Point.new(M, { reach = 62, hit = function(p, t, pr, _)
-		if t.kind == "lump" then
-			local l = d.lumps[t.lump]
-			if not l or l.lost or P.by[t.id] then return nil end
-			return P.lift(p, t.id) and { lift = true } or nil
-		end
-		local w = trees[t.tree]
-		if not w then return nil end
-		if t.kind == "heart" then
-			if d.phase ~= "heart" then return nil end
-			if ((M:pos(p) - heart.a.Position) * FLAT).Magnitude > 34 then return nil end
-			pullers[p] = os.clock()
-			d.idle = 0
-			d.pull = math.min(1, d.pull + (0.55 + 1.2 * pr.force + (if pr.trick == "deep" then 0.4 else 0)) / TUNE.pull / math.max(1, pr.rate / 2) / (1 + 0.35 * (M:count() - 1)) * (1 + easy * 0.2))
-			M:cue("wo_pull", { k = d.pull, by = p.UserId })
-			return { pull = true }
-		end
-		-- a flash, and it stands. How long, how many and what else is the wand's business
-		local now = os.clock()
-		local sec = (TUNE.root + TUNE.rootMore * pr.force) * (if pr.neat then 1.3 else 1) * (if pr.trick == "deep" then 2 else 1) * (1 + 0.15 * easy)
-		root(w, sec, p)
-		d.flashes = (d.flashes or 0) + 1
-		local also = {}
-		local function near(r)
-			local l = {}
-			for _, q in trees do
-				local dd = ((q.a.Position - w.a.Position) * FLAT).Magnitude
-				if q ~= w and q.kind == "walker" and dd < r then table.insert(l, { q, dd }) end
-			end
-			table.sort(l, function(a, b) return a[2] < b[2] end)
-			return l
-		end
-		if pr.wide > 0 then for _, q in near(TUNE.wide) do root(q[1], sec * 0.7, p) table.insert(also, q[1].id) end end
-		if pr.trick == "jump" then
-			local q = near(40)[1]
-			if q then root(q[1], sec, p) table.insert(also, q[1].id) end
-		elseif pr.trick == "shake" then
-			for _, q in trees do if q.kind == "walker" and ((q.a.Position - M:pos(p)) * FLAT).Magnitude < 20 then q.shy = now + 5 table.insert(also, q.id) drop(q) end end
-			M:cue("shake", { k = 0.2, time = 0.3 })
-		elseif pr.trick == "burn" then
-			w.fire = now + 14
-			d.sparks = d.sparks or {}
-			table.insert(d.sparks, { at = w.a.Position, till = now + 14 })
-		elseif pr.trick == "light" then
-			local out = Kit.unit((w.a.Position - M:feet(p)) * FLAT)
-			Kit.Actor.move(w.a, w.a.CFrame - w.a.Position + M:ground(w.a.Position + out * TUNE.step), 0)
-		end
-		return { sec = sec, also = also, trick = pr.trick }
-	end })
-	d.P = P
-	function P_free(l, at) -- a lump lies on the ground again, glowing
-		local cf = CFrame.new(M:ground(at + V3(0, 3, 0), 3, 40) + V3(0, 0.6, 0))
-		P.fly(l.id, cf, 0.6, 4)
-		P.set(l.id, { on = true })
-	end
-	P.onLost = function(_, id)
-		P.free(id)
-		P.set(id, { on = true })
-	end
-	for _, t in trees do
-		if t.kind ~= "small" then P.put("t" .. t.id, { actor = t.a, up = 6 * t.scale, r = 2.6 * t.scale, kind = t.kind, tree = t.id, on = t.kind == "walker" }) end
-	end
+	d.trees = trees
 	local list = {}
 	for i, t in trees do list[i] = t.a end
-	M:keep("wo_begin", { trees = list })
-	P.spares(CFrame.new(M:ground(exit + V3(-3, 3, 0)) + V3(0, 3, 0)))
-	M:goal("find")
-	M:sound("tree_groan", stops[1], { vol = 0.5 })
+	M:keep("wd_begin", { trees = list })
+	M:goal("take")
+
+	local function lead() -- how far along the first of us is, and the last
+		local a, b = 0, math.huge
+		for _, p in M:up() do
+			local s = trail.near(M:pos(p))
+			a, b = math.max(a, s), math.min(b, s)
+		end
+		return a, if b == math.huge then 0 else b
+	end
+	local function seenBy(at, r, h) return Eyes.anyone(M, at, r or 2.6, h or 24, TUNE.range + 14) end
+	-- the wood has no edge: a tree nobody sees, and too far behind to matter, is somewhere ahead
+	local function recycle(t, s0, s1, side)
+		for _ = 1, 12 do
+			local at, dir = trail.at(M:rand(s0, s1))
+			local out = V3(-dir.Z, 0, dir.X) * (if M:rand() < 0.5 then -1 else 1) * (side or M:rand(9, 20))
+			local to = M:ground(at + out + V3(0, 8, 0), 6, 60)
+			local clear = ((to - door.Position) * FLAT).Magnitude > 24
+			for _, q in trees do if q ~= t and ((q.a.Position - to) * FLAT).Magnitude < 7 then clear = false end end
+			local _, near = M:nearest(to)
+			if clear and near > 24 and not seenBy(to) then
+				M.Actor.move(t.a, CFrame.new(to) * CFrame.Angles(0, M:rand(0, 6.28), 0))
+				M:anim(t.a, "rooted")
+				t.pose = nil
+				return true
+			end
+		end
+		return false
+	end
 
 	-- ── how they walk ──
 	local creakT = 0
-	local function go(t, to, speed, dt)
+	local held = {} -- [player] = the tree that has him
+	local function stop(t)
+		if t.moving then M:anim(t.a, "frozen") end
+		t.moving = false
+	end
+	local function go(t, to, speed, dt, pd, look)
 		local from, push = t.a.Position, Vector3.zero
 		for _, o in trees do
 			local v = (from - o.a.Position) * FLAT
-			if o ~= t and v.Magnitude < 5 and v.Magnitude > 0.01 then push += v.Unit * (5 - v.Magnitude) end
+			if o ~= t and v.Magnitude < 5.5 and v.Magnitude > 0.01 then push += v.Unit * (5.5 - v.Magnitude) end
 		end
-		for _, s in d.sparks or {} do -- sparks on the ground: round, not through
-			local v = (from - s.at) * FLAT
-			if s.till > os.clock() and v.Magnitude < 13 and v.Magnitude > 0.01 then push += v.Unit * (13 - v.Magnitude) * 2 end
+		if d.fire and d.fire.till > os.clock() then
+			local v = (from - d.fire.at) * FLAT
+			if v.Magnitude < 14 and v.Magnitude > 0.01 then push += v.Unit * (14 - v.Magnitude) * 2.5 end
 		end
-		local face = if t.kind == "heart" and M:nearest(from) then M:feet((M:nearest(from))) else nil
-		local left = M:step(t.a, to + push * 2, speed, dt, { turn = 5, look = face })
+		M:step(t.a, to + push * 2, speed, dt, { turn = 12, look = look })
 		local s = ((t.a.Position - from) * FLAT).Magnitude
-		t.walked += s
-		t.moving = s > 0.05
-		if t.moving then
-			t.movedAt = os.clock()
-			M:anim(t.a, "creep")
-		end
-		if t.walked > (if t.kind == "small" then 2.5 else 6) and os.clock() - creakT > 0.2 then
+		t.moving = s > 0.03
+		t.walked = (t.walked or 0) + s
+		-- the nearer it gets the less it troubles to look like a tree
+		local pose = if d.phase == "run" then "run" elseif pd < 10 then "lash" elseif pd < 17 then "reach" else "creep"
+		if pose == "lash" then pose = "reach" end
+		if t.moving and t.a:GetAttribute("Anim") ~= pose then M:anim(t.a, pose) end
+		if t.walked > 6 and os.clock() - creakT > 0.16 then
 			t.walked, creakT = 0, os.clock()
-			M:sound(if t.kind == "small" then "step_grass" else "creak", t.a.Position, { vol = if t.kind == "heart" then 0.8 else 0.6, pitch = if t.kind == "small" then 1.6 else M:rand(0.6, 0.85) })
+			M:sound("creak", t.a.Position, { vol = 0.7, pitch = M:rand(0.55, 0.85) })
 		end
-		return left
 	end
-	local function carried(p) for _, id in P.held(p) do return id end return nil end
+	local function letGo(p, saved)
+		local t = held[p]
+		if not t then return end
+		held[p] = nil
+		t.has = nil
+		t.shy = os.clock() + 4
+		M:anim(t.a, "hurt")
+		M:hold(p, false)
+		M:cue("wd_free", { by = p.UserId, saved = saved })
+	end
+	local graceT = {}
 	local function grab(t, p)
+		if held[p] or M:isHeld(p) then return end
 		d.grabs += 1
-		t.shy = os.clock() + 9
-		M:cueTo(p, "wo_grab", { at = t.a.Position })
-		M:sound("tree_groan", t.a.Position, { vol = 1, pitch = 1.1 })
-		M:push(p, Kit.unit((M:pos(p) - t.a.Position) * FLAT) * 34 + V3(0, 12, 0), 0.35)
-		M:hurt(p, TUNE.grab * (1 - easy * 0.2), t.a.Position, { noward = true, sure = true })
-		if d.phase == "heart" then
-			d.pull = math.max(0, d.pull - 0.25)
-			M:cue("wo_pull", { k = d.pull, by = 0, back = true })
-		elseif d.phase == "home" then
-			local id = carried(p)
-			if id then -- it wants it back
-				for _, l in d.lumps do
-					if l.id == id then
-						P.by[id] = nil
-						l.lost, l.thief = true, t
-						t.lump = l
-						P.fly(id, t.a.CFrame * CFrame.new(0, 6 * t.scale, -2.2), 0.4, 1, true)
-						P.set(id, { on = false })
+		held[p], t.has = t, p
+		stop(t)
+		face(t, M:feet(p)) -- nose to nose
+		M:anim(t.a, "reach")
+		local others = 0
+		for _, q in M:up() do if q ~= p and not held[q] then others += 1 end end
+		local time = if others > 0 and d.phase ~= "run" then TUNE.holdHelp else TUNE.hold
+		M:hold(p, true)
+		M:cue("wd_grab", { i = t.i, by = p.UserId, time = time })
+		M:sound("tree_groan", t.a.Position, { vol = 1, pitch = 1.15 })
+		M:spawn(function()
+			task.wait(time)
+			if held[p] ~= t then return end -- somebody flashed it: it dropped him, and nothing is lost
+			d.pieces = math.max(1, d.pieces - 1)
+			M:keep("wd_heart", { n = d.pieces })
+			M:toast("bite", "bad")
+			letGo(p, false)
+			graceT[p] = os.clock() + 8
+			for _, q in trees do if ((q.a.Position - M:pos(p)) * FLAT).Magnitude < 45 then q.shy = os.clock() + 7 end end
+			if d.phase == "run" then -- thrown, and as it happens in the right direction
+				local s = trail.near(M:pos(p))
+				local at = trail.at(math.min(trail.total - 14, s + 22))
+				M:warp(p, Kit.face(M:ground(at + V3(0, 8, 0), 6, 50), door.Position - at))
+			else -- a little way back up the path, in a heap
+				local s = trail.near(M:pos(p))
+				local at = trail.at(math.max(8, s - 12))
+				local ahead = trail.at(math.min(trail.total, s + 16))
+				M:warp(p, Kit.face(M:ground(at + V3(0, 8, 0), 6, 50), ahead - at))
+				for _, q in trees do
+					local v = (q.a.Position - at) * FLAT
+					if v.Magnitude < 26 then
+						M.Actor.move(q.a, q.a.CFrame.Rotation + M:ground(at + Kit.unit(v) * 30 + V3(0, 8, 0), 6, 50))
+						M:anim(q.a, "rooted")
 					end
 				end
-				M:toast("thief", "bad")
 			end
-		end
+		end)
 	end
-	local caught = 0
-	local function tick(dt)
+	M:every(0.1, function(dt)
 		local now, ups = os.clock(), M:up()
+		if not d.taken or d.phase == "done" or #ups == 0 then return end
+		local a = lead()
+		local k = a / trail.total
+		-- who hunts tonight: the nearest few to everybody, more of them the closer you are to home
 		local want = {}
-		if d.stop >= 1 and d.phase ~= "done" then -- whom does each one want? the nearest few to every person
-			local each = (if d.phase == "home" then 4 elseif d.phase == "heart" then 3 elseif d.stop >= 4 then 3 else 2) - (if #ups > 2 then 1 else 0)
-			for _, p in ups do
+		local each = if d.phase == "run" then 4 else math.min(5, 1 + math.floor(k * 4.2) + (if d.stir and d.stir > now then 2 else 0)) - (if #ups > 2 then 1 else 0)
+		for _, p in ups do
+			if not held[p] then
 				local l = {}
-				for _, t in trees do
-					if t.kind == "walker" and t.shy < now and not want[t] and not rooted(t) and not t.lump then table.insert(l, { t, ((t.a.Position - M:feet(p)) * FLAT).Magnitude }) end
-				end
-				table.sort(l, function(a, b) return a[2] < b[2] end)
+				for _, t in trees do if not want[t] and not t.has and not t.lamp then table.insert(l, { t, ((t.a.Position - M:feet(p)) * FLAT).Magnitude }) end end
+				table.sort(l, function(x, y) return x[2] < y[2] end)
 				for i = 1, math.min(each, #l) do want[l[i][1]] = p end
 			end
 		end
 		for _, t in trees do
 			local pos = t.a.Position
-			local by, bd = Eyes.anyone(M, pos, t.r, t.h, TUNE.range)
-			if by and t.kind == "heart" and #ups > 2 then -- four pairs of eyes are nearly everywhere: the light only minds when half of you look AT it
-				local at = 0
-				for _, p in ups do if Eyes.sees(M, p, pos, t.r, t.h, TUNE.range) and Eyes.gaze(M, p, pos + V3(0, 5, 0)) > 0.94 then at += 1 end end
-				if at * 2 < #ups then by = nil end
+			local hunt = want[t] ~= nil
+			if t.hunt ~= hunt then
+				t.hunt = hunt
+				t.a:SetAttribute("Hunt", hunt or nil)
 			end
-			if by or rooted(t) then
-				if not t.seen then
-					t.seen = true
-					if t.a:GetAttribute("Anim") == "creep" then M:anim(t.a, "frozen") end
-					if t.kind == "small" and t.moving and bd < 26 and now - (d.smallT or -9) > 7 then -- it is not good at this
-						d.smallT = now
-						caught += 1
-						t.a:SetAttribute("Caught", caught)
-						M:cue("wo_seen", { n = caught })
-						if caught <= 2 then M:toast("small" .. caught, "info") end
-					end
-				end
-				t.moving = false
+			if t.has then continue end
+			local by = Eyes.anyone(M, pos, t.r, t.h, TUNE.range)
+			local still = by ~= nil
+			if d.phase == "run" then still = false end -- they have stopped pretending
+			if t.red then -- the other way about: it only moves while somebody looks straight at it
+				still = true
+				for _, p in ups do if Eyes.sees(M, p, pos, t.r, t.h, TUNE.range) and Eyes.gaze(M, p, pos + V3(0, 7 * t.scale, 0)) > 0.94 then still = false end end
+				if d.dark then still = true end
+			end
+			local rooted = t.root > now
+			if by and not t.red then t.calm = now + TUNE.calm * (1 + 0.15 * easy) end -- a look lasts: it takes a moment to dare again
+			if not still and not t.red and not d.dark and d.phase ~= "run" and now < (t.calm or 0) then still = true end
+			if still or rooted then
+				stop(t)
 				continue
 			end
-			t.seen, t.moving = false, false
-			if t.movedAt and now - t.movedAt > 5 and t.a:GetAttribute("Anim") ~= "rooted" then M:anim(t.a, "rooted") end
 			local p, pd = M:nearest(pos)
 			if not p then continue end
-			local out = Kit.unit((pos - M:feet(p)) * FLAT)
-			if t.kind == "heart" then
-				local to = stops[d.stop + 1]
-				if d.phase == "follow" and to then
-					if d.lead or pd < TUNE.near then
-						d.lead = true
-						if go(t, to, (TUNE.lead + easy * 2) * (1 + 0.4 * (M:count() - 1)), dt) < 1.5 then
-							d.stop += 1
-							d.lead = false
-							if d.stop == 1 then M:goal("follow") end
-						end
-					end
-				elseif d.phase == "done" then go(t, M:ground(exit + Kit.unit((heartAt - exit) * FLAT) * 21), 14, dt) end
-			elseif t.kind == "small" then
-				if pd > 8 then go(t, M:feet(p) - (M:look(p) * FLAT) * 7, if pd > 40 then 18 else 11, dt) end
-			elseif t.shy > now then go(t, pos + out * 12, 8, dt)
-			elseif d.phase == "done" then
-				local v = (pos - exit) * FLAT
-				if v.Magnitude > TUNE.light + 6 then go(t, exit + Kit.unit(v) * TUNE.light, 12, dt) end
-			elseif t.lump then go(t, heartAt, 5, dt) -- off home with it, at a walk
-			elseif want[t] then
-				local q = want[t]
-				local h = M:feet(q)
-				if ((h - exit) * FLAT).Magnitude < TUNE.light - 3 then -- the lantern: none of them likes it
-					if pd < TUNE.light then go(t, pos + out * 8, 6, dt) end
-					continue
-				end
-				local speed = (if d.phase == "home" then TUNE.chase elseif d.phase == "heart" then TUNE.crowd else TUNE.creep) * t.bold * (1 - easy * 0.12)
-				local to = h
-				if d.phase == "home" and t.id % 2 == 0 and ((h - exit) * FLAT).Magnitude > 45 and pd > 20 then -- half of them are not behind you. They are ahead
-					to = h + Kit.unit((exit - h) * FLAT) * 24
-				end
-				go(t, to, speed, dt)
-				if ((t.a.Position - h) * FLAT).Magnitude < TUNE.reach and now - (t.grabT or -9) > 3 and now - (d.graced and d.graced[q] or -9) > 5.5 then
-					t.grabT = now
-					d.graced = d.graced or {}
-					d.graced[q] = now
+			if t.lamp then continue end
+			if t.shy > now then
+				if pd < 24 then go(t, pos + Kit.unit((pos - M:feet(p)) * FLAT) * 10, 7, dt, 99) else stop(t) end
+				continue
+			end
+			local q = want[t]
+			if not q then
+				t.moving = false
+				if d.phase ~= "run" and pd > TUNE.far and not by and trail.near(pos) < a - 20 then recycle(t, a + 34, math.min(trail.total - 26, a + 80)) end
+				continue
+			end
+			local h = M:feet(q)
+			if ((h - inside) * FLAT).Magnitude < 9 then -- he is indoors: they stand about, and feel for the windows
+				local v = (pos - inside) * FLAT
+				if v.Magnitude > 15 then go(t, inside + Kit.unit(v) * 14, 12, dt, 12, inside) else stop(t) end
+				continue
+			end
+			local dist = ((h - pos) * FLAT).Magnitude
+			if dist > 95 and d.phase ~= "run" then
+				if not by then recycle(t, a + 30, math.min(trail.total - 26, a + 75)) end
+				continue
+			end
+			local speed = if d.phase == "run" then TUNE.run + (if dist > 40 then 5 elseif dist < 14 then -1.8 else 0) else (TUNE.slow + (TUNE.quick - TUNE.slow) * k) * t.bold
+			if d.dark then speed *= 1.5 end
+			speed = math.max(speed, if M:speed(q) > 9.5 then math.min(17, M:speed(q) * 1.3) else 0) -- run, and so do they
+			if t.red then speed = 6 end
+			go(t, h, speed * (1 - 0.08 * easy), dt, dist, h)
+			if ((t.a.Position - h) * FLAT).Magnitude < TUNE.reach and now > (graceT[q] or 0) and not d.dark then -- its fingers are in your hair: half a second to turn round
+				t.touch = (t.touch or 0) + dt
+				if t.touch > (if d.phase == "run" then 0.1 else 0.55) then
+					t.touch = 0
 					grab(t, q)
 				end
-			elseif pd > 44 then go(t, M:feet(p) + out * 30, TUNE.fill, dt) end -- the wood keeps you company
+			else t.touch = 0 end
 		end
-		-- a kind word when everybody is staring at the light
-		if d.phase == "follow" then
-			d.stare = if heart.seen and select(2, M:nearest(heart.a.Position)) < TUNE.near then (d.stare or 0) + dt else math.max(0, (d.stare or 0) - dt * 2)
-			if d.stare > 6 then
-				d.stare = -8
-				M:goal("stuck")
-				M:spawn(function()
-					M:wait(6)
-					if d.phase == "follow" then M:goal("follow") end
-				end)
+	end)
+
+	-- ── the wand: a flash, and what it lights stands still ──
+	local ready = {}
+	M:on("flash", function(p, v)
+		local dir = v.dir
+		if typeof(dir) ~= "Vector3" or dir.Magnitude < 0.5 or dir.Magnitude > 1.5 or dir ~= dir or held[p] or not M:isUp(p) or not d.taken then return end
+		local w = M.ctx.wandOf and M.ctx.wandOf(p) or nil
+		local pr = NightWand.of(w, w and WandMath.combat(w) or nil)
+		local f = Wood.flash(pr)
+		local now = os.clock()
+		if now < (ready[p] or 0) - 0.3 then return end
+		ready[p] = now + f.cool
+		d.flashes = (d.flashes or 0) + 1
+		local eye, hit = M:pos(p) + V3(0, 2, 0), {}
+		local flat = Kit.unit(dir * FLAT)
+		local cos = math.cos(math.rad(f.half))
+		for _, t in trees do
+			local to = (t.a.Position - eye) * FLAT
+			local lit = to.Magnitude < f.reach and (to.Magnitude < 5 or Kit.unit(to):Dot(flat) > cos)
+			if pr.trick == "jump" and to.Magnitude < 26 then lit = true end -- it jumps: behind you too
+			if lit then
+				local sec = f.sec * (1 + 0.12 * easy) * (if d.phase == "run" then 0.45 else 1)
+				t.root = math.max(t.root, now + sec)
+				t.a:SetAttribute("Rooted", workspace:GetServerTimeNow() + sec)
+				table.insert(hit, t.i)
+				if t.has then
+					d.saves = (d.saves or 0) + 1
+					graceT[t.has] = now + 3
+					M:award(p, M:line("award_save"))
+					letGo(t.has, true)
+				end
+				if t.red then t.shy = now + 9 end
+				if pr.trick == "shake" and not t.has then M.Actor.move(t.a, t.a.CFrame.Rotation + M:ground(t.a.Position + Kit.unit(to) * 9 + V3(0, 8, 0), 6, 50)) end
+				stop(t)
 			end
 		end
-	end
-	M:every(0.1, tick)
-
-	-- ── 1 follow ──
-	M:waitFor(function() return d.stop >= 7 end, 200)
-	if d.stop < 7 then
-		for _ = 1, 400 do -- it has waited long enough, and goes by itself
-			if d.stop >= 7 then break end
-			local to = stops[d.stop + 1]
-			if M:step(heart.a, to, 22, 0.1, { turn = 5 }) < 1.5 then d.stop += 1 end
-			task.wait(0.1)
-		end
-	end
-	-- ── 2 the heartwood ──
-	d.phase = "heart"
-	M:sound("tree_groan", heartAt)
-	M:goal("heart")
-	M:anim(heart.a, "offer")
-	local core = M:actor("night_billet_heart", heart.a.CFrame * CFrame.new(0.3, 5 * heart.scale, 0), { Look = { scale = 0.75 } }, nil, "core")
-	M:keep("wo_open", { actor = heart.a, core = core })
-	P.set("t1", { on = true, r = 2.4 })
-	d.idle = 0
-	while d.pull < 1 do
-		d.idle += task.wait(0.1)
-		if d.idle > TUNE.late then break end -- it gives up waiting, and holds the thing out anyway
-	end
-	if d.pull < 0.05 then -- nobody came
-		M:goal("leave")
-		M.prize = reward(M)
-		return M.prize
-	end
-	d.phase = "home"
-	P.set("t1", { on = false })
-	M:keep("wo_open", nil)
-	M:cue("wo_out", { actor = heart.a })
-	core:Destroy()
-	heart.a:SetAttribute("Seam", nil)
-	heart.a:SetAttribute("Look", Http:JSONEncode({ scale = heart.scale, groups = { seam = "off" } }))
-	M:sound("heal", heartAt)
-	M:sound("tree_split", heartAt, { vol = 0.6 })
-	M:fx("embers", CFrame.new(heart.a.Position + V3(0, 5, 0)), { size = 1.4 })
-	local front = Kit.unit(heart.a.CFrame.LookVector * FLAT)
-	for i = 1, TUNE.lumps do -- it breaks into three, warm as loaves
-		local side = front:Cross(Vector3.yAxis) * (i - 2) * 2.6
-		local a = M:actor("night_billet_heart", CFrame.new(heart.a.Position + V3(0, 5, 0)), { Look = { scale = 0.42 } }, nil, "heartwood" .. i)
-		local l = { id = "l" .. i, a = a, i = i, lost = false }
-		d.lumps[i] = l
-		P.put(l.id, { actor = a, r = 0.9, kind = "lump", lump = i, on = false })
-		P.fly(l.id, CFrame.new(M:ground(heart.a.Position + front * 6 + side + V3(0, 3, 0)) + V3(0, 0.6, 0)), 0.8, 3)
-	end
-	M.prize = reward(M)
-	task.wait(0.9)
-	-- whoever drew it out carries it: no picking up in the dark with your back turned
-	local who = {}
-	for p, t in pullers do if os.clock() - t < 20 and M:isUp(p) then table.insert(who, p) end end
-	if #who == 0 then who = M:up() end
-	for i, l in d.lumps do
-		P.set(l.id, { on = true })
-		if #who > 0 then P.lift(who[(i - 1) % #who + 1], l.id) end
-	end
-	M:ally("wood", "kind")
-	M:goal("home")
-	for _, t in trees do t.shy = os.clock() + 1.5 end
-	M:sound("creak", heartAt, { pitch = 0.5, vol = 1 })
-
-	-- ── 3 home ──
-	M:every(0.1, function()
-		for _, l in d.lumps do
-			local t = l.thief
-			if t then Kit.Actor.move(l.a, t.a.CFrame * CFrame.new(0, 6 * t.scale, -2.2), 0) end
-		end
-		M.prize = reward(M)
+		if pr.trick == "burn" then d.fire = { at = M:feet(p), till = now + 7 } end
+		M:cue("wd_flash", { by = p.UserId, at = eye, dir = dir, half = f.half, reach = f.reach, sec = f.sec, color = pr.color, hit = hit, trick = pr.trick })
 	end)
-	local t0 = os.clock()
-	while os.clock() - t0 < 150 do
-		task.wait(0.2)
-		local all, far, loose = M:up(), 0, 0
-		for _, p in all do if ((M:pos(p) - exit) * FLAT).Magnitude > TUNE.light - 3 then far += 1 end end
-		for _, l in d.lumps do if not l.lost and not P.by[l.id] and ((l.a.Position - exit) * FLAT).Magnitude > TUNE.light then loose += 1 end end
-		if far == 0 and #all > 0 and loose == 0 then break end
+
+	-- ── take it ──
+	local t0 = 0
+	while true do
+		local dt = task.wait(0.1)
+		t0 += dt
+		local p, pd = M:nearest(heartAt)
+		if p and pd < 6.5 then
+			d.by = p
+			break
+		end
+		if t0 > TUNE.idle then
+			if #M:up() > 0 then M:goal("take") end
+			t0 = 0
+			d.asked = (d.asked or 0) + 1
+			if d.asked >= 3 then return { success = false, materials = {} } end
+		end
 	end
-	for _, l in d.lumps do if not P.by[l.id] and ((l.a.Position - exit) * FLAT).Magnitude > TUNE.light then l.lost = true end end
-	local kept = 0
-	for _, l in d.lumps do if not l.lost then kept += 1 end end
-	if kept == 0 and #M:up() > 0 then -- it is a tree, not a miser
-		local l = d.lumps[1]
-		if l.thief then l.thief.lump = nil end
-		l.lost, l.thief = false, nil
-		P.set(l.id, { on = true })
-		P.fly(l.id, CFrame.new(M:ground(exit + Kit.unit((heartAt - exit) * FLAT) * 6 + V3(0, 3, 0)) + V3(0, 0.6, 0)), 1.2, 6)
-		M:toast("pity", "good")
+	d.taken = true
+	M:cue("wd_take", { by = d.by.UserId })
+	M:keep("wd_heart", { n = d.pieces })
+	M:sound("wood_crack", heartAt, { vol = 1, pitch = 0.6 })
+	M:goal("home")
+	M.prize = nil
+	for _, t in trees do t.shy = os.clock() + 2.4 end
+	task.wait(1.2)
+	for i = 1, 5 do face(trees[i], heartAt) end -- all of them have turned round. Nobody saw it
+	M:sound("tree_groan", pts[1], { vol = 1, pitch = 0.7 })
+
+	-- ── what the wood does to you, a different hand every night ──
+	local function dark(warn, time, fn)
+		Eyes.gutter(M, warn, time, function(on)
+			d.dark = on or nil
+			d.stir = os.clock() + 5 -- the dark wakes more of them
+			if fn then fn(on) end
+		end)
 	end
-	d.phase = "done"
+	local TRICK = {}
+	function TRICK.blink() dark(1.5, M:rand(0.9, 1.4)) end
+	function TRICK.blink3() -- three short ones, and each time they are nearer
+		dark(1.4, 0.55)
+		M:wait(0.8)
+		dark(0.3, 0.5)
+		M:wait(0.6)
+		dark(0.3, 0.7)
+	end
+	function TRICK.ring() -- they are simply standing round you
+		dark(1.3, 1, function(on)
+			if not on then return end
+			local ups = M:up()
+			local p = ups[1] and ups[M:int(1, #ups)]
+			if not p then return end
+			local n, off = 0, M:rand(0, 6.28)
+			for _, t in trees do
+				if n < 7 and not t.has and not t.lamp then
+					local a = off + n / 7 * 6.28
+					n += 1
+					local to = M:ground(M:feet(p) + V3(math.cos(a), 0, math.sin(a)) * M:rand(19, 24) + V3(0, 8, 0), 6, 60)
+					M.Actor.move(t.a, Kit.face(to, M:feet(p) - to))
+					M:anim(t.a, "reach")
+					t.shy = os.clock() + 1.6
+				end
+			end
+			M:sound("wight_grumble", M:pos(p), { pitch = 0.5, vol = 0.7 })
+		end)
+	end
+	function TRICK.red() -- one of them has its eyes shut. Leave it that way
+		for _, t in trees do if t.red then t.red = nil t.a:SetAttribute("Red", nil) end end
+		local a = lead()
+		local best = nil
+		for _, t in trees do if not t.has and not t.lamp and not seenBy(t.a.Position) then best = t end end
+		if not best then return end
+		local at, dir = trail.at(math.min(trail.total - 40, a + 40))
+		local to = M:ground(at + V3(-dir.Z, 0, dir.X) * (if M:rand() < 0.5 then -4.5 else 4.5) + V3(0, 8, 0), 6, 60)
+		if seenBy(to) then return "again" end
+		M.Actor.move(best.a, Kit.face(to, trail.at(a) - to))
+		best.red = true
+		best.a:SetAttribute("Red", true)
+		M:anim(best.a, "rooted")
+	end
+	function TRICK.lamp() -- the next lantern along the way: something is holding it
+		local a = lead()
+		local best = nil
+		for _, t in trees do if not t.has and not t.red and not seenBy(t.a.Position) then best = t end end
+		if not best then return end
+		local at, dir = trail.at(math.min(trail.total - 40, a + 52))
+		local to = M:ground(at + V3(-dir.Z, 0, dir.X) * 3 + V3(0, 8, 0), 6, 60)
+		if seenBy(to) then return "again" end
+		M.Actor.move(best.a, Kit.face(to, trail.at(a) - to))
+		best.lamp = true
+		M:anim(best.a, "rooted")
+		M:keep("wd_lamp", { i = best.i, on = true })
+		M:spawn(function()
+			local t1 = 0
+			while t1 < 30 do
+				t1 += task.wait(0.1)
+				local _, pd = M:nearest(best.a.Position)
+				if pd < 17 then break end
+			end
+			M:keep("wd_lamp", { i = best.i, on = false })
+			M:sound("wind_gust", best.a.Position, { vol = 0.8 })
+			dark(0.15, 1.2, function(on)
+				if on then -- out goes the light. When yours comes back it is behind you
+					local p = M:nearest(best.a.Position)
+					if p then
+						local look = Kit.unit(M:look(p) * FLAT)
+						local q = M:ground(M:feet(p) - look * 13 + V3(0, 8, 0), 6, 60)
+						M.Actor.move(best.a, Kit.face(q, M:feet(p) - q))
+						M:anim(best.a, "reach")
+						best.shy = os.clock() + 0.9
+					end
+				end
+				best.lamp = nil
+			end)
+		end)
+	end
+	local hand = M:shuffle({ "blink", "ring", "red", "lamp", "blink3" })
+	table.insert(hand, M:int(2, 6), M:pick({ "red", "blink", "ring" }))
+	for i = #hand, 2, -1 do if hand[i] == hand[i - 1] then hand[i] = if hand[i] == "blink" then "blink3" else "blink" end end
+	local stopAt = {}
+	for i = 1, #hand do stopAt[i] = trail.total * (0.1 + 0.68 * (i - 1) / (#hand - 1)) + M:rand(-9, 9) end
+	d.hand, d.played = hand, {}
+	local nextOne, idle, lastA = 1, 0, 0
+	while true do
+		local dt = task.wait(0.1)
+		local a = lead()
+		if a > trail.total - 88 then break end
+		idle = if a > lastA + 1 then 0 else idle + dt
+		if a > lastA + 1 then lastA = a end
+		if nextOne <= #hand and (a > stopAt[nextOne] or idle > 14) then
+			idle = 0
+			local name = hand[nextOne]
+			if TRICK[name]() ~= "again" or (d.again or 0) > 12 then
+				table.insert(d.played, name)
+				nextOne += 1
+				d.again = 0
+			else d.again = (d.again or 0) + 1 end
+		end
+	end
+	-- ── and then they stop pretending ──
+	for _, t in trees do t.red, t.lamp = nil, nil t.a:SetAttribute("Red", nil) end
+	M:keep("wd_lamp", nil)
+	M:sound("birds_scatter", nil, { vol = 1 })
+	dark(0.5, 1.3, function(on)
+		if not on then return end
+		local _, last = lead()
+		local n = 0
+		for _, t in trees do
+			if not t.has then
+				n += 1
+				local at, dir = trail.at(math.max(2, last - 30 - (n % 3) * 9))
+				local to = M:ground(at + V3(-dir.Z, 0, dir.X) * ((n - 7) * 5.5) + V3(0, 8, 0), 6, 60)
+				M.Actor.move(t.a, Kit.face(to, door.Position - to))
+				M:anim(t.a, "idle")
+				t.shy, t.root = 0, os.clock() + 2.2
+			end
+		end
+	end)
+	M:keep("wd_run", {})
+	M:goal("run")
+	for i = 0, 2 do M:sound("tree_groan", trail.at(lead() - 30 + i * 6), { vol = 1, pitch = 0.6 + i * 0.25 }) end
+	task.wait(0.9)
+	d.phase = "run"
+	for _, t in trees do t.root = 0 end
+	local t1, wasIn = 0, {}
+	while t1 < TUNE.runTime do
+		t1 += task.wait(0.1)
+		local out = 0
+		for _, p in M:up() do
+			if ((M:pos(p) - inside) * FLAT).Magnitude < 8.5 then
+				if not wasIn[p] then
+					wasIn[p] = true
+					M:cue("wd_in", { by = p.UserId })
+				end
+			else out += 1 end
+		end
+		if out == 0 and #M:up() > 0 then break end
+	end
+	for _, p in M:up() do -- the last ones come in by the window
+		if ((M:pos(p) - inside) * FLAT).Magnitude >= 8.5 then
+			if held[p] then letGo(p, false) end
+			M:hold(p, false)
+			M:warp(p, Kit.face(M:ground(inside + V3(M:rand(-2, 2), 3, M:rand(-2, 2)), 1, 20), door.Position - inside))
+			M:sound("explode", inside, { pitch = 1.4, vol = 0.6 })
+		end
+	end
+	-- ── the door ──
+	d.phase, d.home = "done", true
 	M.prize = reward(M)
-	M:goal("done")
-	M:cue("wo_home", {})
-	M:sound("tree_groan", exit + V3(0, 10, -20), { vol = 0.5, pitch = 1.2 })
-	task.wait(3)
-	if ((small.a.Position - exit) * FLAT).Magnitude < 70 then
-		M:flag("sapling", true) -- Pip finds it outside the baker's
-		M:toast("small_home", "good")
-		local p = M:nearest(exit)
-		if p then M:award(p, M:line("award_small")) end
+	M:solid(door * CFrame.new(0, 4.5, 0), V3(6, 10, 0.6), "Door")
+	M:keep("wd_shut", { grabs = d.grabs, n = d.pieces })
+	M:goal("shut")
+	for _, t in trees do -- they stand all round it, very close, and very still
+		if ((t.a.Position - inside) * FLAT).Magnitude > 40 then recycle(t, trail.total - 60, trail.total - 30) end
 	end
+	task.wait(4.2)
+	M:toast(if d.pieces >= Wood.PIECES then "home_clean" elseif d.pieces > 1 then "home_all" else "home_some", "good")
+	M:cue("wd_small", {})
+	M:ally("wood", "kind")
+	M:flag("sapling", true) -- it stays: Pip finds it outside the baker's
 	if d.grabs == 0 and M:up()[1] then M:award(M:up()[1], M:line("award_clean")) end
-	task.wait(1.5)
-	P.dawn(exit + V3(0, 3, 0), "home_" .. (if kept == TUNE.lumps then "all" else "some"))
-	return M.prize
+	task.wait(6)
+	return reward(M)
 end
 Kit.Lines.text.wood = {
-	goals = {
-		find = "Find the tree with a light in it",
-		follow = "Follow the light. It only walks when nobody looks. So do the others",
-		stuck = "It won't move while you watch it. Look away",
-		heart = "Draw the heartwood out. Watch your back",
-		home = "Back to the lantern. They want it back",
-		done = "They won't come into the light",
-		leave = "It shuts itself up again. Back to the lantern",
-	},
-	small1 = "A very small tree has been caught on one root. It's wobbling.",
-	small2 = "The small one again. It's pretending to be further away.",
-	thief = "It took a piece back! Root it, and it lets go",
-	pity = "One of them comes to the edge of the light, and rolls you a piece.",
-	small_home = "The small one is standing by the lantern. It seems to think it's coming.",
-	home_all = "Three warm pieces, and every tree in the wood watching you go.",
-	home_some = "Still warm. The wood has kept its share.",
-	best_clean = "Never touched by a tree", best_all = "Brought all three pieces home", best_some = "Brought heartwood home",
-	award_small = "Was Followed Home", award_clean = "Eyes In The Back Of The Head",
+	goals = { take = "Take its heart", home = "Get it home. Don't look away", run = "RUN", shut = "..." },
+	bite = "It took a bite of the heart back.",
+	home_clean = "The whole heart, still beating. And something small has followed you in.",
+	home_all = "Most of a heart. And something small has followed you in.",
+	home_some = "One warm piece. And something small has followed you in.",
+	best_clean = "Never touched by a tree", best_all = "Brought the heart home", best_some = "Brought a piece home",
+	award_clean = "Eyes In The Back Of The Head", award_save = "Got Someone Out Of A Tree",
 }
-return Kit.mission({ id = "wood", area = "Area_wood", minutes = 6, combat = false, play = play, finish = reward })
+return Kit.mission({ id = "wood", area = "Area_wood", minutes = 7, combat = false, play = play, finish = reward })
