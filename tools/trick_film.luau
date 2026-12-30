@@ -31,12 +31,12 @@ local function shot(t)
 	local tip = out(o.wand * CF(0, 0, -2.78)).Position
 	local extra = {}
 	local GOLD = { 1, 0.7, 0.34 }
-	table.insert(past, 1, { p = tip, on = not o.held })
-	past[13] = nil
-	for i = 1, #past - 1 do
+	for i = 1, #past - 1 do -- rods from place to place, ten to a frame: a line, not beads
 		local a, b = past[i], past[i + 1]
-		if a.on and b.on and (a.p - b.p).Magnitude > 0.02 then
-			for q = 0, 13 do table.insert(extra, { "ball", flat(CF(a.p:Lerp(b.p, q / 14))), { 0.22 * (1 - i / 13), 0.22 * (1 - i / 13), 0.22 * (1 - i / 13) }, GOLD, 1, 0.15 + i * 0.065, 0, 0 }) end
+		local d = b.p - a.p
+		if a.on and b.on and d.Magnitude > 0.004 then
+			local k = 1 - i / #past
+			table.insert(extra, { "cyl", flat(CF((a.p + b.p) / 2) * CF(V3(0, 0, 0), d) * A(0, math.pi / 2, 0)), { d.Magnitude * 1.08, 0.02 + 0.07 * k, 0.02 + 0.07 * k }, GOLD, 1, 0.72 - 0.66 * k, 0, 0 })
 		end
 	end
 	for i = #bits, 1, -1 do
@@ -50,11 +50,22 @@ local function shot(t)
 	table.insert(frames, { t = Walk.LENGTH, cam = flat(cam), fov = 66 - 9 * w.look, st = 3, r = { wrist = flat(root), pose = p }, props = { wand = { flat(out(o.wand)), 1, 1, name } }, bark = 29, pale = 29, paleK = 1, oil = 1, core = 0, sealed = 1, rune = 1, hot = 0.25 + 0.75 * o.glow, heat = 0, blow = 0, flames = { 1, 1, 1, 1, 1, 1 }, clock = t, extra = extra, tip = { tip.X, tip.Y, tip.Z }, trail = o.held and 0 or 1, lamp = { { (cam * V3(-3, 3, -3)).X, (cam * V3(-3, 3, -3)).Y, (cam * V3(-3, 3, -3)).Z }, { 1, 0.85, 0.66 }, 1.3 } })
 end
 local t = 0
+local SUB = 10
+function fine(dt) -- the same step in ten small ones, so that the tip leaves a curve
+	local all = {}
+	for q = 1, SUB do
+		for _, e in w:step(dt / SUB) do table.insert(all, e) end
+		local o = w:pose()
+		table.insert(past, 1, { p = (eye * CF((o.wand * CF(0, 0, -2.78)).Position * S)).Position, on = not o.held })
+		past[SUB * 5 + 1] = nil
+	end
+	return all
+end
 local function run(sec, each)
 	local n = math.round(sec * fps)
 	for i = 1, n do
 		if each then each(i / fps, 1 / fps) end
-		for _, e in w:step(1 / fps) do table.insert(events, { #frames, e.name, e.k, 1 })
+		for _, e in fine(1 / fps) do table.insert(events, { #frames, e.name, e.k, 1 })
 			if e.name == "perfect" or e.name == "spark" then
 				local o = w:pose()
 				local at = (eye * CF((o.wand * CF(0, 0, -2.78)).Position * S)).Position
