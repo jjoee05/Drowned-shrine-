@@ -551,6 +551,7 @@ function Brand:picture()
 		local k = 0
 		o.right = { hand = h, x = mix(OPEN, self.walk.g.iron.x, 1 - k) }
 	else o.right = { hand = h, x = self.walk.g.iron.x } end
+	if self.phase == "heat" then o.dim = 0.4 elseif self.phase == "carry" then o.dim = 0.4 + 0.6 * smooth(self.tp / 1.4) end
 	return o
 end
 
@@ -570,7 +571,7 @@ function Collar.new(c)
 	self.goal, self.at = Vector2.new(0.1, 0), Vector2.new(0.3, -0.2)
 	self.prompt = "{press} to strike each swelling. Quick, while it glows"
 	self.marks, self.spin, self.spinTo = {}, 0, 0
-	self:eye(0, V3(CX.X + 0.05, 1.95, 2.95), CX + V3(0.12, 0.08, 0.02), 27)
+	self:eye(0, V3(CX.X - 0.2, 2.35, 4.1), CX + V3(0.16, 0.06, 0.02), 27)
 	self:turn()
 	return self
 end
@@ -591,7 +592,7 @@ function Collar:step(dt, inp)
 	self.t += dt
 	self:lead(dt, inp, 0.75, Vector2.new(-0.32, -0.24), Vector2.new(0.32, 0.24))
 	self.spin = near(self.spin, self.spinTo, dt, 7)
-	self.heat = max(0.2, self.heat - 0.062 * self.pace * (1 - 0.4 * self.easy) * dt)
+	self.heat = if self.endAt then near(self.heat, 0.05, dt, 3.2) else max(0.2, self.heat - 0.062 * self.pace * (1 - 0.4 * self.easy) * dt)
 	self.blow = max(0, (self.blow or 0) - dt)
 	-- the hammer leans towards the nearest swelling by itself
 	local best, bd = nil, 9
@@ -624,10 +625,10 @@ function Collar:step(dt, inp)
 		local left = 0
 		for _, b in self.bumps do if b.k > 0 then left += 1 end end
 		if left == 0 then
-			if self.side >= self.sides then self.endAt = self.t + 0.5 self.prompt = "Quench it" self:say("closed", { praise = if self.miss == 0 then "Flawless" else "It holds" }) else self:turn() self:say("round", {}) end
+			if self.side >= self.sides then self.endAt = self.t + 1.3 self.prompt = "" self:say("closed", { praise = if self.miss == 0 then "Flawless" else "It holds" }) else self:turn() self:say("round", {}) end
 		end
 	end
-	self:eye(dt, V3(CX.X + 0.05, 1.95, 2.95), CX + V3(0.12, 0.08, 0.02), 27)
+	self:eye(dt, V3(CX.X - 0.2, 2.35, 4.1), CX + V3(0.16, 0.06, 0.02), 27)
 	if self.endAt and self.t > self.endAt or self.t > 50 then self.done = true end
 	return self:take()
 end
@@ -680,8 +681,8 @@ function Collar:picture()
 	d = (d - n * d:Dot(n)).Unit
 	local z = -d
 	local H = CFrame.fromMatrix(hit + n * 0.16 - d * 1.05, n:Cross(z), n, z)
-	local up = 24
-	if self.hitAt then up = 24 + 10 * clamp((self.hitAt - t) / 0.1, 0, 1) - 26 * (1 - clamp((self.hitAt - t) / 0.075, 0, 1)) elseif (self.blow or 0) > 0 then up = 24 * (1 - self.blow / 0.16) end
+	local up = 15
+	if self.hitAt then up = 15 + 9 * clamp((self.hitAt - t) / 0.1, 0, 1) - 17 * (1 - clamp((self.hitAt - t) / 0.075, 0, 1)) elseif (self.blow or 0) > 0 then up = 15 * (1 - self.blow / 0.16) end
 	H = H * A(rad(max(up, 0)), 0, 0)
 	o.props.hammer = { cf = H }
 	local cam = self.cam.Position
@@ -879,7 +880,7 @@ function Aim:fly(dt, land)
 end
 function Aim:scene()
 	local G2 = self:grip()
-	local o = { cam = self.cam * A(0.012 * self.kick, 0, 0), fov = self.fov, wand = G2, props = {}, extra = {}, flames = self.flames }
+	local o = { cam = self.cam * A(0.012 * self.kick, 0, 0), fov = self.fov, wand = G2, props = {}, extra = {}, flames = self.flames, dim = 1.8 }
 	local e, t = o.extra, self.t
 	local c = self:charge()
 	local tip = (G2 * CF(0, 0, -2.8)).Position
@@ -898,7 +899,7 @@ function Aim:scene()
 		end
 		o.bolt = b.p
 	end
-	o.light = { p = if o.bolt then o.bolt else tip + V3(0, 0.1, 0.2), color = tint, b = if o.bolt then 4.4 else 1 + 1.9 * c }
+	o.light = { p = if o.bolt then o.bolt else tip + V3(0, 0.1, 0.2), color = tint, b = if o.bolt then 4.6 else 2.1 + 1.4 * c }
 	local held = self.walk:wandHand()
 	local cam = self.cam.Position
 	if not self.roll then -- one way of holding it, however it is pointed: the back of the hand towards the eye
@@ -1180,6 +1181,7 @@ function Play.show(walk, o, pic)
 	end
 	o.heat = pic.heat or o.heat
 	o.smoky = pic.smoke
+	o.dim = pic.dim
 	return o
 end
 function Play.place(walk, list)

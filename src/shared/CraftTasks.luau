@@ -26,6 +26,8 @@ local function pinchAt(self, p, sway) return CF(p) * A(0, 0, sway or 0) * HANG *
 local function leftAt(self, p, sway)
 	return { hand = CF(-p.X, p.Y, p.Z) * A(0, 0, sway or 0) * HANG * FEEDS, x = self.walk.g.quill.x }
 end
+-- a hand that has finished goes home: down and to its own side, not frozen in the air
+local function away(p, k, side) return p + V3(1.9 * side, -2.6, 1.2) * smooth(k) end
 -- a core sliding down into the bore, k = 0..1 of the way in
 local function sinking(self, model, k)
 	local L = K.LONG[model] or 1.6
@@ -59,7 +61,7 @@ function Tug.new(c)
 	self.plane = { o = V3(X1 + 1.0, 2.6, 0.5), x = V3(1, 0, 0), y = V3(0, 1, 0), w = 5, h = 3.2 }
 	self.T, self.roots, self.k, self.lash, self.twitch, self.next = 0, 3, 0, 0, 0, 1.8
 	self.prompt = "Pull up and away. Keep it straining, but ease off when it goes red"
-	self:eye(0, V3(X1 + 0.8, 3.7, 6.2), V3(X1 + 0.9, 2.5, 0), 44)
+	self:eye(0, V3(X1 + 0.85, 3.1, 5.7), V3(X1 + 0.95, 1.85, 0.1), 42)
 	return self
 end
 function Tug:step(dt, inp)
@@ -109,14 +111,14 @@ function Tug:step(dt, inp)
 		if self.roots == 0 then self.phase, self.tp, self.prompt = "loose", 0, "" end
 	end
 	self.jump = max(0, (self.jump or 0) - dt)
-	self:eye(dt, V3(X1 + 0.8, 3.7, 6.2), V3(X1 + 0.9, 2.5, 0), 44)
+	self:eye(dt, V3(X1 + 0.85, 3.1, 5.7), V3(X1 + 0.95, 1.85, 0.1), 42)
 	if self.t > 34 then self.roots, self.phase, self.tp = 0, "loose", 0 end
 	return self:take()
 end
 function Tug:score() return clamp(max(0.15, 1 - 0.13 * self.miss - max(0, self.t - 12) / 40) * (if self.phase then 1 else (3 - self.roots) / 3), 0, 1) end
 function Tug:progress() return if self.phase then 0.9 + 0.1 * min(1, self.tp) else (3 - self.roots + self.k) / 3 * 0.9 end
 function Tug:picture()
-	local o = { cam = self.cam, fov = self.fov, wand = UPRIGHT, props = {}, extra = {}, arm = ARM }
+	local o = { cam = self.cam, fov = self.fov, wand = UPRIGHT, props = {}, extra = {}, arm = V3(2.6, 2.9, -2.6) }
 	local e, t = o.extra, self.t
 	local green = rgb("#6f8a4a")
 	if self.phase == "in" then
@@ -126,7 +128,7 @@ function Tug:picture()
 		self.H = HOLE + V3(0.3 * k, (K.LONG[self.model]) * (1 - k) + 0.3 * k, 0.05)
 	else
 		local back = 0.35 * (self.whip or 0) * 2
-		self.H = V3(X1 + 1.35 - 0.75 * self.T - 0.35 * (3 - self.roots), 1.95 + 1.35 * self.T + 0.28 * (3 - self.roots) - back, 0.5) + V3(0.03 * sin(t * 50), 0.03 * cos(t * 43), 0) * max(0, self.T - 0.7) * 2
+		self.H = V3(X1 + 1.75 - 0.95 * self.T - 0.22 * (3 - self.roots) - 0.18 * self.k, 1.3 + 1.35 * self.T + 0.2 * (3 - self.roots) + 0.3 * self.k - back, 0.5) + V3(0.03 * sin(t * 50), 0.03 * cos(t * 43), 0) * max(0, self.T - 0.7) * 2
 		local root = ROOT
 		if self.phase == "loose" then
 			local k = smooth(self.tp / 0.9)
@@ -144,14 +146,14 @@ function Tug:picture()
 			local hum = 0.035 * red * sin(k * pi) * sin(t * 95 + i * 2)
 			local whip = 0.9 * (self.whip or 0) * sin(k * 6 - t * 30) * k
 			local p = root:Lerp(self.H, k) + V3(slack * 0.7 + curl + whip, -slack + hum, curl * 0.5)
-			thread(e, last, p, 0.062 - 0.036 * k, col, if red > 0.3 then NEON else nil)
+			thread(e, last, p, 0.085 - 0.045 * k, col, if red > 0.3 then NEON else nil)
 			last = p
 		end
 		-- what it holds on to: roots in a clod of moss, torn out one at a time
 		if not self.phase or self.tp < 0.3 then
 			for i = 1, 11 do
 				local a = i * 2.4
-				ball(e, root + V3(cos(a) * 0.2 * (i % 3 + 1) / 3, -0.1 + 0.06 * sin(i * 3) + 0.1 * (self.jump or 0), sin(a) * 0.17), 0.09 + 0.025 * sin(i * 5), lerpc(rgb("#4f6a2c"), rgb("#86a24e"), (i % 4) / 4), { skin = "moss" })
+				ball(e, root + V3(cos(a) * 0.2 * (i % 3 + 1) / 3, -0.1 + 0.06 * sin(i * 3) + 0.1 * (self.jump or 0), sin(a) * 0.17), 0.125 + 0.03 * sin(i * 5), lerpc(rgb("#4f6a2c"), rgb("#86a24e"), (i % 4) / 4), { skin = "moss" })
 			end
 		end
 		for i = 1, 3 do
@@ -300,7 +302,7 @@ function Weave:picture()
 		pulse = max(0, 1 - self.cross * 3)
 	else
 		if k > 0.2 then lit(e, (self.tp - 0.7) / 1.1, col) end
-		self.LP, self.RP = self.LP:Lerp(V3(CX - 0.55, 4.2, 0.4), 0.1), self.RP:Lerp(V3(CX + 0.6, 4.2, 0.4), 0.1)
+		self.LP, self.RP = away(V3(CX - 0.6, 4.0, 0.45), (self.tp - 0.35) / 0.9, -1), away(V3(CX + 0.62, 4.0, 0.45), (self.tp - 0.35) / 0.9, 1)
 	end
 	-- dust of it in the air
 	for i = 1, 14 do
@@ -375,6 +377,7 @@ function Charm:picture()
 	local e, t = o.extra, self.t
 	local sea, foam = lerpc(self.tint, rgb("#1f9fb0"), 0.4), rgb("#bff6ff")
 	local n = 30
+	local last = nil
 	for i = n, 0, -1 do
 		local j = i * 0.115 -- how far behind the head, in units
 		local p
@@ -390,16 +393,26 @@ function Charm:picture()
 			p += V3(0, 0.07 * sin(t * 7 - i * 0.7) + 0.02 * i * self.calm, 0)
 		end
 		if p then
-			local r = (if i == 0 then 0.17 else 0.15 * (1 - (i / (n + 1)) ^ 2)) + 0.012 * sin(t * 6 - i)
-			local pale = if self.pale then 0.65 else 0
-			ball(e, p, max(r, 0.02), lerpc(lerpc(INK, sea, 0.8), foam, pale + (if i % 3 == 0 then 0.3 else 0)), { neon = true, tr = 0.12 + 0.4 * i / n })
-			if i % 2 == 0 and i > 0 then ball(e, p + V3(0, r * 0.75, 0.02), r * 0.42, foam, glow(0.15)) end -- the light along its back
-			if i == 0 then
-				local f = V3(cos(self.ang) * self.dir, 0, 0)
-				for _, s in { -1, 1 } do ball(e, p + f * 0.07 + V3(0, 0.05, 0.09 * s + 0.03), 0.028, GOLD, NEON) end
-				ball(e, p + f * 0.12, 0.075, lerpc(sea, foam, pale + 0.3), glow(0.1))
-				if self.on then ball(e, p, 0.3, foam, glow(0.86)) end
+			local k = i / (n + 1)
+			local r = 0.035 + 0.115 * (1 - k ^ 1.7) * (0.75 + 0.25 * min(1, i / 3))
+			local pale = if self.pale then 0.6 else 0
+			local skin = lerpc(lerpc(INK, sea, 0.78), foam, pale + 0.1 * (i % 2))
+			if last and (last - p).Magnitude < 1 then thread(e, last, p, r, skin, { neon = true, tr = 0.08 + 0.4 * k }) end
+			if i % 2 == 0 and i > 0 and i < n - 3 then -- a crest of light along its back
+				local up = V3(0, 1, 0)
+				thread(e, p + up * r * 0.7, p + up * (r + 0.09 * (1 - k) + 0.02 * sin(t * 8 - i)), 0.012, foam, glow(0.15))
 			end
+			if i == 0 then
+				local f = V3(cos(self.ang) * self.dir, -0.12, 0).Unit
+				ball(e, p, r + 0.045, skin, NEON)
+				thread(e, p, p + f * 0.17, 0.085, lerpc(skin, foam, 0.25), NEON)
+				for _, z in { -1, 1 } do
+					ball(e, p + f * 0.08 + V3(0, 0.085, 0.075 * z + 0.03), 0.03, GOLD, NEON)
+					thread(e, p + V3(0, 0.08, 0.06 * z), p - f * 0.22 + V3(0, 0.24 + 0.04 * sin(t * 6), 0.1 * z), 0.018, foam, glow(0.1)) -- its ears are fins
+				end
+				if self.on then ball(e, p, 0.34, foam, glow(0.88)) end
+			end
+			last = p
 		end
 	end
 	-- drops fall from it
@@ -410,8 +423,8 @@ function Charm:picture()
 	end
 	if self.phase then
 		if self.tp > 0.5 then lit(e, (self.tp - 0.5) / 1.4, sea) end
-		local k = min(1, self.tp / 0.5)
-		self.H = self.H:Lerp(HOLE + V3(0.9, 0.9, 0.4), 0.08 * k)
+		self.H0 = self.H0 or self.H
+		self.H = away(self.H0, (self.tp - 0.2) / 0.9, 1)
 	end
 	local hx = mix(OPEN, EASY, 0.35 + 0.12 * sin(t * 2.4))
 	o.right = { hand = CF(self.H + V3(0.62, -0.5, 0.3)) * A(0, 0, 0.12 * sin(t * 1.9)) * HANG * FEEDS, x = hx }
@@ -520,7 +533,8 @@ function Rebirth:picture()
 		ball(e, c, 0.55 * open + 0.02, FIRE, glow(0.8))
 		o.light = { p = c + V3(0, 0.2, 1.1), color = FIRE, b = 1 + 6.5 * open }
 		if sink > 0.5 then lit(e, (self.tp - 1.9) / 0.7, FIRE) end
-		self.H = self.H:Lerp(HOLE + V3(1.5, 0.4, 0.6), 0.06)
+		self.H0 = self.H0 or self.H
+		self.H = away(self.H0, self.tp / 0.8, 1)
 	else
 		-- what there is of the feather again, from the quill up
 				
@@ -810,7 +824,7 @@ function Spiral.new(c)
 	self.p1, self.p2 = self.r(0, 6), self.r(0, 6)
 	self.speed = 0.62 * self.pace
 	self.prompt = "Keep the blade on the chalk line as it comes up"
-	self:eye(0, V3(X2 + 0.3, 1.95, 2.75), V3(X2 + 0.32, 0.6, 1.05), 25)
+	self:eye(0, V3(X2 + 0.2, 1.75, 3.45), V3(X2 + 0.36, 0.44, 1.1), 27)
 	return self
 end
 function Spiral:line(s) -- where the chalk is, s turns in
@@ -838,7 +852,7 @@ function Spiral:step(dt, inp)
 		end
 		if self.s >= TURNS then self.endAt = self.t + 0.7 self:say("set", { praise = if self.good / self.all > 0.9 then "A perfect twist" else "It twists" }) end
 	end
-	self:eye(dt, V3(X2 + 0.3, 1.95, 2.75), V3(X2 + 0.32, 0.6, 1.05), 25)
+	self:eye(dt, V3(X2 + 0.2, 1.75, 3.45), V3(X2 + 0.36, 0.44, 1.1), 27)
 	if self.endAt and self.t > self.endAt then self.done = true end
 	return self:take()
 end
@@ -847,8 +861,8 @@ function Spiral:progress() return self.s / TURNS end
 function Spiral:groove(at, list, turned, half)
 	local last = nil
 	for i, q in self.cuts do
-		local a = -(turned - (i - 1) / 12) * 2 * pi + 0.12
-		local front = not half or cos(a - 0.5) > -0.25
+		local a = -(turned - (i - 1) / 12) * 2 * pi + 1.05
+		local front = not half or cos(a - 0.4) > -0.15
 		local p = (at * CF(q.x, 0, 0) * A(a, 0, 0) * CF(0, 0.137, 0)).Position
 		if last and front and (last - p).Magnitude < 0.3 then thread(list, last, p, 0.007 + 0.008 * q.q, lerpc(rgb("#c98a52"), rgb("#2a140a"), 0.25 + 0.75 * q.q)) end
 		last = p
@@ -864,20 +878,20 @@ function Spiral:picture()
 	local o = { cam = self.cam, fov = self.fov, wand = CF(MID) * A(roll, 0, 0) * CF(MID):ToObjectSpace(ONREST), props = {}, extra = {}, heat = 0.2 }
 	local e, t = o.extra, self.t
 	self:groove(CF(MID), e, self.s, true)
-	-- the chalk that is still to come, climbing the near side of the wood
-	for i = 0, 15 do
-		local d = i / 15 * 0.36
+	-- the chalk that is still to come runs up to the wood from below, like a ribbon
+	local A0 = 1.05 -- where the chisel meets the wood: on your side of it, a little below the top
+	local meet = around(A0) * 0.145
+	for i = 0, 22 do
+		local d = i / 22 * 0.75
 		local s = self.s + d
-		if s <= TURNS then
-			local a = d * 2 * pi + 0.12
-			ball(e, MID + AX * self:line(s) + around(a) * 0.145, if i == 0 then 0.018 else 0.0085, if i == 0 then GOLD else lerpc(WHITE, GOLD, 1 - i / 15), NEON)
-		end
+		if s <= TURNS then ball(e, MID + AX * self:line(s) + meet + V3(0, -0.62 * d, 0.34 * d), if i == 0 then 0.021 else 0.0135 * (1 - 0.4 * i / 22), if i == 0 then GOLD else lerpc(GOLD, WHITE, i / 22), glow(0.5 * i / 22)) end
 	end
-	local z = -self.at.X - 0.2
-	local kn = self.walk:knifeAt(ONREST, z, 0.004 + 0.003 * sin(t * 40), 24)
-	o.props.knife = { cf = kn }
-	local grip = kn * U.KF:Inverse()
-	o.right = { hand = U.settle(grip, self.walk.g.knife.w, U.elbowOf(self.cam.Position, U.RS, grip.Position), -38), x = self.walk.g.knife.x }
+	local edge = MID + AX * self.at.X + around(A0) * 0.15
+	local D = V3(0.74, -0.16, 0.62).Unit
+	local H = CFrame.lookAt(edge + D * 1.52, edge, V3(0, 1, 0)) * A(0, 0, 0.02 * sin(t * 37))
+	o.props.gouge = { cf = H }
+	o.right = { hand = U.settle(H, self.walk.g.iron.w, U.elbowOf(self.cam.Position, U.RS, H.Position), 0), x = self.walk.g.iron.x }
+	thread(e, edge + V3(-0.05, 0, 0.012), edge + V3(0.05, 0, 0.012), 0.008, WHITE, NEON)
 	-- a shaving curls off the blade
 	if self.t > 0.8 and not self.endAt then
 		local q = self.q or 1
@@ -885,7 +899,7 @@ function Spiral:picture()
 		for i = 0, 9 do
 			local k = i / 9
 			local a = k * 7 + t * 9
-			local p = MID + V3(self.at.X - 0.02 - 0.2 * k, 0.17 + 0.2 * k + 0.05 * sin(a), 0.04 + 0.05 * cos(a))
+			local p = edge + V3(-0.04 - 0.24 * k + 0.04 * sin(a), 0.03 + 0.16 * k + 0.05 * cos(a), 0.05 + 0.1 * k)
 			if last then thread(e, last, p, 0.009 * q + 0.003, rgb("#f0c78e")) end
 			last = p
 		end
