@@ -1,7 +1,7 @@
 // The old crater and the cave (owner: dragon): basalt crag, rib cage, stalagmites, water butt, storm rod, charred spike. Origin on the ground.
 import {rock,noise} from './_nature.mjs';
-import {dress} from './_photo.mjs';
-export default k=>{const{T,V,rng,merge,put,shade,flat,lerp,cl,ss,sin,cos,PI,max,min,abs,cyl,limb,rbox,ball,deform,lathe}=k;const out=[];
+import {dress} from './_photo.mjs';import {photo} from './_real.mjs';
+export default k=>{const{exp,T,V,rng,merge,put,shade,flat,lerp,cl,ss,sin,cos,PI,max,min,abs,cyl,limb,rbox,ball,deform,lathe}=k;const out=[];
  const start=(n,h)=>{const m=k.model(n,{height:h,pack:'nature'});m.bone('Root',null,[0,0,0]);out.push(m);return m};
  const column=(R,r,h,lean)=>{const g=cyl(r*.97,r,h,6);const s=R()*9;const q=deform(flat(g),(x,y,z)=>{const j=.05*r*noise(y*.5+s,x,z);return[x+j,y+(y>0?.35*r*noise(x+s,z,3):0),z+j]});const w=[flat(put(q,0,h/2,0))];for(let y=R.r(1.6,3);y<h-1;y+=R.r(2,4))w.push(put(cyl(r*1.012,r*1.012,.12,6),0,y,0));return put(merge(...w),0,0,0,lean[0],R.r(-.05,.05),lean[1])};
  for(const[n,seed,hh,cnt,sp]of[['crag_a',71,26,24,1.62],['crag_b',72,13,17,1.55]]){// basalt organ pipes; a and b
@@ -21,6 +21,15 @@ export default k=>{const{T,V,rng,merge,put,shade,flat,lerp,cl,ss,sin,cos,PI,max,
   const m=start('storm_rod',16);m.piece('pole','Root',merge(limb([[0,-.4,0],[.08,5,0],[-.06,10,.05],[0,15.2,0]],t=>lerp(.3,.1,t),40,6,(t,q)=>1+.2*sin(q*2+t*60)),...[0,1,2,3].map(i=>{const a=i*PI/2+.4;return limb([[0,12.4,0],[cos(a)*.9,12.9,sin(a)*.9],[cos(a)*1.25,14,sin(a)*1.25],[cos(a)*1,15,sin(a)*1]],t=>lerp(.13,.03,t),12,5)}),put(cyl(.5,.6,.5,10),0,.4,0)),{color:'#4a4d52',mat:'CorrodedMetal',shape:'Cylinder'});
   m.piece('copper','Root',merge(put(ball(.55,.55,.55,16,12),0,12.2,0),put(ball(.3,.3,.3,10,8),0,7,0),put(lathe([[0,.9],[.12,.6],[.2,.1],[0,0]],10),0,15,0)),{color:'#5f9c86',mat:'Metal',shape:'Ball',refl:.08})}
  {// a tree the fire went through: a black spike with claws of branches
-  const R=rng(76),m=start('charred_tree',17),g=[limb([[0,-.5,0],[.3,5,.2],[-.2,11,.1],[.5,17,-.3]],t=>.95*(1-t)**.8+.05+.7*Math.exp(-t*12),26,9,(t,q)=>1+.14*sin(q*5+t*9)+.07*sin(t*50))];for(let i=0;i<7;i++){const y=5+i*1.5,a=i*2.4,l=R.r(2,4.4)*(1-i*.07);g.push(limb([[0,y,0],[cos(a)*l*.5,y+.5,sin(a)*l*.5],[cos(a)*l,y+R.r(.8,2),sin(a)*l],[cos(a+.3)*l*1.12,y+R.r(2,3),sin(a+.3)*l*1.12]],t=>.3*(1-t)+.03,12,6))}
-  m.piece('char','Root',shade(merge(...g),(x,y,z)=>.7+.3*abs(noise(x*2,y*1.2,z*2))),{color:'#231f1f',mat:'Slate',shape:'Block'})}
+  // 30 Dec: what fire leaves of an oak: a hollow, forked trunk split to the ground, charcoal in blocks ("alligatored"), limbs burnt back to spikes, bark still on the lee side. Photographed oak bark under the black
+  const R=rng(76),m=start('charred_tree',17);const cell=(t,q,L,n)=>{const y=t*L*1.35+.35*sin(q*3),a=q*n/6.283+(Math.floor(y)%2)*.5;const fy=abs(y-Math.floor(y)-.5)*2,fa=abs(a-Math.floor(a)-.5)*2;return 1-.085*ss(.7,1,max(fy*.96,fa))-.03*noise(q*2,t*L,1)};
+  const T0=[[0,-.7,0],[.35,2.5,.15],[.1,6,.25],[-.5,9.6,.1],[-.9,12.2,-.2],[-.7,14.6,-.5]],g=[limb(T0,t=>1.02*(1-t)**.62+.05+.85*exp(-t*11),64,18,(t,q)=>cell(t,q,15,9)*(1+.2*exp(-t*9)*sin(q*5+1))*(1-.42*exp(-(((q-1.2)/.32)**2))*ss(.5,.05,t)))];
+  g.push(limb([[-.2,8.4,.15],[.7,10,.5],[1.5,12.2,.6],[1.7,14.2,1]],t=>.5*(1-t)**.7+.03,30,12,(t,q)=>cell(t,q,7,6)));
+  const at=(y)=>{const c=new T.CatmullRomCurve3(T0.map(p=>V(...p)));let b=0;for(let i=0;i<=60;i++)if(c.getPoint(i/60).y<y)b=i/60;return c.getPoint(b)};
+  for(const[y,a,l,r,k]of[[5.2,.4,3.6,.36,1],[6.8,2.9,4.4,.4,1],[8.2,4.6,2.1,.3,0],[9.6,1.7,2.6,.24,1],[10.8,5.5,3,.22,1],[12.2,3.3,1.7,.15,0],[4.2,5.2,1,.3,0]]){const o=at(y),D=V(cos(a),0,sin(a)),q=(d,u,b=0)=>[o.x+cos(a+b)*d,o.y+u,o.z+sin(a+b)*d];
+   const pts=[q(0,-.25),q(l*.3,l*.1),q(l*.62,l*.34,.12),q(l*.82,l*.36,-.05),q(l,l*.62,.06)];g.push(limb(pts,t=>r*(1-t)**.75+.022,22,9,(t,Q)=>cell(t,Q,l*1.3,5)));
+   if(k)for(const[f,b,ll]of[[.5,.8,.36],[.72,-.7,.3],[.88,.5,.2]]){const c=new T.CatmullRomCurve3(pts.map(p=>V(...p))),s0=c.getPoint(f),A=a+b;g.push(limb([s0,V(s0.x+cos(A)*l*ll*.5,s0.y+l*ll*.3,s0.z+sin(A)*l*ll*.5),V(s0.x+cos(A+.3)*l*ll,s0.y+l*ll*.85,s0.z+sin(A+.3)*l*ll)],t=>r*.4*(1-t)+.014,8,6))}}
+  for(let i=0;i<6;i++){const a=i*1.05+.3,l=R.r(1.6,2.8);g.push(limb([[cos(a)*.7,.9,sin(a)*.7],[cos(a)*1.5,.25,sin(a)*1.5],[cos(a+.2)*l,-.35,sin(a+.2)*l]],t=>.42*(1-t)+.08,10,8,(t,q)=>cell(t,q,3,5)))}
+  for(let i=0;i<5;i++){const o=at(14.4),a=i*1.3;g.push(put(cyl(.004,.05,R.r(.5,1.1),4),o.x+cos(a)*.05,o.y+.3,o.z+sin(a)*.05,sin(a)*.12,0,-cos(a)*.12))}
+  m.piece('char','Root',photo(shade(merge(g),(x,y,z,nx,ny,nz)=>lerp(.55,1,ss(-.4,.9,nx*.6+ny*.4+.25))*lerp(.8,1.15,ss(0,14,y))),'oak',4,{grain:'y'}),{color:'#57504c',slot:'char',mat:'Wood',skin:'oak'})}
  return dress(out)}

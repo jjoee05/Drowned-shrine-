@@ -30,9 +30,9 @@
   "mb": 0.34
  },
  "church_0.glb": {
-  "hash": "15a2f5de4ada4705c474a9e385acc33756542fc1",
+  "hash": "d186470314751823df0d0201ce1f24fa954f944d",
   "pieces": 44,
-  "mb": 6.06
+  "mb": 6.51
  },
  "core_0.glb": {
   "hash": "fced9a378b27e83a724eed06bb49bdc69ef3d3ac",
@@ -255,39 +255,39 @@
   "mb": 6.98
  },
  "nature_0.glb": {
-  "hash": "3f0d074ea9c1c10a36e7c73303decc74d0ad63a7",
+  "hash": "eed1bdfd6496984e329a6616a71d2cebd278c474",
   "pieces": 60,
-  "mb": 4.79
+  "mb": 5.14
  },
  "nature_1.glb": {
-  "hash": "beff0e7267f7c6e4ecd1d057c371a4ba63ebc48b",
+  "hash": "9de2d45a17e284f5d3f8081bde45a56b8507d99c",
   "pieces": 60,
-  "mb": 2.98
+  "mb": 5.08
  },
  "nature_2.glb": {
-  "hash": "f52cc93896ebef3fc26fb438ae38e7ab80409681",
+  "hash": "19c32e7ab57eb14e8f24416cf0eceb5c5557891b",
   "pieces": 60,
-  "mb": 5.66
+  "mb": 5.64
  },
  "nature_3.glb": {
-  "hash": "63e5032a38a0927f2611908062adc0cccda03c23",
+  "hash": "dbe7445299f68e7a12c714e7a11045697495f458",
   "pieces": 60,
   "mb": 1.2
  },
  "nature_4.glb": {
-  "hash": "f8e02c4eb98836d41bf74e9b69c479c42fadee70",
+  "hash": "73f156f3543ba212d04673f7ca4cca3feab6a77e",
   "pieces": 60,
   "mb": 1.2
  },
  "nature_5.glb": {
-  "hash": "519c7b569ec8da07a675e36e664d331222d7e02e",
+  "hash": "1948fe608234b9473a8103f6e548572b037e4e2b",
   "pieces": 60,
   "mb": 1.19
  },
  "nature_6.glb": {
-  "hash": "561f293047a5ec5eb2057e887a2becc84011fddf",
-  "pieces": 28,
-  "mb": 6.53
+  "hash": "ca65388dfd81e21250f217f22ed0cfa370fa4a44",
+  "pieces": 29,
+  "mb": 6.56
  },
  "people_0.glb": {
   "hash": "8740e9e68ebeafd2197dfb06817959b1318f26ad",
@@ -470,9 +470,9 @@
   "mb": 2.66
  },
  "town_11.glb": {
-  "hash": "ab6f395835fc04ff2b05c9664927f290d2a87c5e",
+  "hash": "ecd17143e1c83d0008435006b57aa6baf868d0c9",
   "pieces": 60,
-  "mb": 4.28
+  "mb": 5.12
  },
  "town_12.glb": {
   "hash": "538bf1583fb07bc35162d3c819713bef748f30db",
@@ -480,19 +480,19 @@
   "mb": 3.29
  },
  "town_13.glb": {
-  "hash": "1701d92347c33c5ebcb09fb73c6c85336498ba2b",
+  "hash": "c206022e71b1d45d050eef05d377099a6aea6251",
   "pieces": 60,
-  "mb": 2.24
+  "mb": 3
  },
  "town_14.glb": {
-  "hash": "d32462c610500e6fb69a9d11355b19c84d6702eb",
+  "hash": "b96156b95d1a1bc76e05435dd6ad6e96e8f0edbb",
   "pieces": 60,
-  "mb": 6.57
+  "mb": 6.54
  },
  "town_15.glb": {
-  "hash": "005ec4ed84693a8ad098a2a6dfcdd96b03fb3658",
-  "pieces": 53,
-  "mb": 1.92
+  "hash": "8c5230956686660e39821e9e7298c8dd5fb00b22",
+  "pieces": 54,
+  "mb": 1.98
  },
  "wandfine_0.glb": {
   "hash": "69ead6958e6577f7b09563602b01647ea8d86dcf",
