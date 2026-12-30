@@ -17,6 +17,11 @@ return function(ui, d)
 	local root = Theme.stage(ui.canvas, W, H, { name = "Reveal", pad = 16 })
 	local p = { root = root, style = "rise", dim = 0, openSound = if burst then "bad" else "bell" }
 	local first = tostring(wand.tier or "")
+	local rare = nil -- how lucky it was (Shared/Luck)
+	if d.roll then
+		local ok, Luck = pcall(function() return require(game:GetService("ReplicatedStorage").Shared.Luck) end)
+		rare = ok and Luck.RARITY[d.roll.r] or nil
+	end
 	local shown, stage = false, nil
 	if not burst then
 		local label = nil
@@ -33,12 +38,13 @@ return function(ui, d)
 			local g = wand.grade or 0
 			Theme.waxSeal(tag, 104, LH / 2, 132, { color = if g >= 78 then C.wax elseif g >= 40 then C.bottle else Theme.hex("#5a4632"), letter = string.sub(if first == "" then "?" else first, 1, 1), seed = math.floor(g), z = 8, rot = -6 })
 			text(tag, wand.name or "A wand", 196, 14, 700, 78, { font = F.title, size = 62, color = C.ink, align = "l", v = "m", scaled = true, min = 34, name = "Name" })
-			local w = Theme.ribbon(tag, LW - 270, 26, 224, 56, { text = first, color = Draw.tierColor[wand.tier], z = 6, tails = false })
+			local w = Theme.ribbon(tag, LW - 270, 26, 224, 56, { text = if rare then rare.name else first, color = if rare then Theme.hex(rare.color) else Draw.tierColor[wand.tier], z = 6, tails = false })
 			w.Name = "Tier"
 			local facts = { if wand.value then `worth about {math.floor(wand.value + 0.5)}` else nil }
 			local good = {}
 			for _, q in Draw.topAffs(wand.aff or {}, 2) do table.insert(good, string.lower(tostring(q.name or q[1] or q))) end
 			if #good > 0 then table.insert(facts, "good at " .. table.concat(good, " and ")) end
+			if rare then table.insert(facts, 1, if d.roll.oneIn > 1 then `1 in {d.roll.oneIn}` else first) end
 			text(tag, table.concat(facts, "   ·   "), 196, 92, LW - 240, 46, { font = F.bold, size = 34, color = C.inkSoft, align = "l", v = "m", scaled = true, min = 24, name = "Facts" })
 			-- one thing worth saying about this one, the best there is
 			local marks = if type(wand.marks) == "table" then wand.marks else {}

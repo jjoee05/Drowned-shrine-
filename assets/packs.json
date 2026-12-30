@@ -45,9 +45,9 @@
   "mb": 1.02
  },
  "craftroom_1.glb": {
-  "hash": "6a32a7b722580a5708dd1bf95d14d3b4a10e43c3",
-  "pieces": 24,
-  "mb": 1.11
+  "hash": "f1359c7a58738832cbac277c170b0460b1a1041b",
+  "pieces": 30,
+  "mb": 1.46
  },
  "creatures_0.glb": {
   "hash": "fb8e264e68797b38af3d3d18cba7cc6fbf919656",
@@ -358,6 +358,11 @@
   "hash": "1da7a6dcd612e5841f19769ddab862aaeeebac66",
   "pieces": 32,
   "mb": 5.8
+ },
+ "reveal_0.glb": {
+  "hash": "1d9b253df3a018fcd522328302ef3fe98daaf738",
+  "pieces": 4,
+  "mb": 0.22
  },
  "shop_0.glb": {
   "hash": "a41bba485874be9e46a27224d5dd909eb5c63746",

@@ -67,7 +67,7 @@ local function evening(device, w, h, coop)
 	local c, msg = sent("CraftStart")
 	check(c == 1, tag(`workbench | CraftStart sent {c} times`))
 	local d = type(msg) == "table" and type(msg[2]) == "table" and msg[2] or {}
-	check(d.wood == "twig", tag(`workbench | asked for wood {tostring(d.wood)}, only twigs are in the box`))
+	check(d.wood == nil, tag("workbench | something was chosen: luck decides"))
 	-- 3 the bench: all four games in one go
 	W.fire("CraftBegin", { jobId = "j1", wood = "twig", core = "none", design = { pattern = "street_twig", rune = "none", handle = "bare", length = 11 }, steps = { "carve", "core", "bind", "flick" }, coop = false, tutorial = true })
 	W.step(1)

@@ -327,7 +327,7 @@ return function(ui, job)
 		dimF.BackgroundTransparency = 1
 		V = (if walking then Walk[id] else views[id])(area, { w = AW, h = AH, wood = job.wood, core = job.core, rune = design.rune, handle = design.handle, tier = math.max(if id == "carve" then wood.tier or 1 elseif id == "core" or id == "flick" then core.tier or 1 else math.max(wood.tier or 1, core.tier or 1), 1), seed = seed + i, assist = ui.assist(), skill = skillFor(id), id = job.jobId, pattern = design.pattern, stage = ui.data.stage, chain = Chain.setup(work, id, Draw.items()) }, kit)
 		log = Link.new()
-		head.Text = if V.title then V.title elseif id == "carve" then `Carving {string.lower(wood.name)}` elseif id == "core" then (if job.core == "none" then "Stuffing it with string" else `Threading: {string.lower(core.name)}`) elseif id == "bind" then "Binding the rune" else "The first flick"
+		head.Text = if V.title then V.title elseif id == "carve" then "Shaping the wood" elseif id == "core" then (if job.core == "none" then "Stuffing it with string" else `Threading: {string.lower(core.name)}`) elseif id == "bind" then "Binding the rune" else "The first flick"
 		slipT.Text = V.say or ""
 		slip.Position = UDim2.fromOffset(940, 984)
 		Theme.pop(slip, 0.8)

@@ -667,6 +667,15 @@ return {
 {id="petals",bone="Root",pos={0,0,-0.0495},size={0.4287,0.495,0.1065},shape="Ball",color="#ffffff",mat="SmoothPlastic",slot="petal"}}},
 ["craft_thimble"]={height=0.6,pack="craftroom",bones={{"Root",false,0,0,0}},pieces={
 {id="brass",bone="Root",pos={0,0.285,0},size={0.6265,0.57,0.63},shape="Ball",color="#d9a648",mat="Metal",slot="brass"}}},
+["craft_lathe"]={height=1.6,pack="craftroom",bones={{"Root",false,0,0,0}},pieces={
+{id="post",bone="Root",pos={0,0.84,0},size={4.3553,1.68,0.64},shape="Ball",color="#9a6a42",mat="Wood",skin="oak"},
+{id="iron",bone="Root",pos={0.3158,0.6594,0.33},size={3.9816,1.3212,0.86},shape="Ball",color="#a39d96",mat="Metal",skin="iron"}}},
+["craft_gouge"]={height=0.3,pack="craftroom",bones={{"Root",false,0,0,0}},pieces={
+{id="handle",bone="Root",pos={0,0,0.1},size={0.1679,0.1679,1.04},shape="Ball",color="#c08a55",mat="Wood",skin="oak"},
+{id="steel",bone="Root",pos={0,-0.0017,-0.995},size={0.167,0.0685,1.15},shape="Ball",color="#d6dbe2",mat="Metal"},
+{id="brass",bone="Root",pos={0,0,-0.415},size={0.124,0.124,0.11},shape="Ball",color="#d9a648",mat="Metal"}}},
+["craft_pot"]={height=0.8,pack="craftroom",bones={{"Root",false,0,0,0}},pieces={
+{id="iron",bone="Root",pos={0,0.3338,0},size={1.2912,0.6924,1},shape="Ball",color="#77716c",mat="Metal",skin="iron"}}},
 ["bark_wight"]={height=6.8,pack="creatures",bones={{"Root",false,0,0,0},{"Hips","Root",0,2.6,0.15},{"Spine","Hips",0,3.2,0.2},{"Chest","Spine",0,4,0.2},{"Neck","Chest",0,4.95,-0.2},{"Head","Neck",0,5.15,-0.5},{"Jaw","Head",0,4.95,-0.62},{"Heart","Chest",0,4.25,-0.1},{"Moss","Chest",0,5.1,0.35},{"AntlerR","Head",0.26,5.85,-0.6},{"AntlerL","Head",-0.26,5.85,-0.6},{"ShoulderR","Chest",0.86,4.8,0.1},{"ElbowR","ShoulderR",1.4,3.45,0.45},{"HandR","ElbowR",1.55,1.95,-0.05},{"ClawsR","HandR",1.55,1.5,-0.12},{"HipR","Hips",0.4,2.55,0.15},{"KneeR","HipR",0.62,1.5,-0.25},{"FootR","KneeR",0.66,0.42,0.25},{"ShoulderL","Chest",-0.86,4.8,0.1},{"ElbowL","ShoulderL",-1.4,3.45,0.45},{"HandL","ElbowL",-1.55,1.95,-0.05},{"ClawsL","HandL",-1.55,1.5,-0.12},{"HipL","Hips",-0.4,2.55,0.15},{"KneeL","HipL",-0.62,1.5,-0.25},{"FootL","KneeL",-0.66,0.42,0.25}},pieces={
 {id="ribs",bone="Chest",pos={0,4.1814,0.1653},size={2.0751,2.484,1.6714},shape="Ball",color="#7a6042",mat="Wood",slot="bark"},
 {id="hollow",bone="Chest",pos={0,4.2408,0.2028},size={1.5964,1.7574,0.8849},shape="Ball",color="#3a2c1f",mat="Wood",slot="root",shadow=false},

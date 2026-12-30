@@ -127,12 +127,12 @@ local function pieces(s, list)
 	for _, e in list do
 		local q = pooled(s, e.model or e.k)
 		if q.rig then q.rig:apply(e.cf) else q.parts[1].CFrame = e.cf end
-		local sig = e.color[1] + e.color[2] * 3.1 + e.color[3] * 9.7 + (if e.neon then 50 else 0)
+		local sig = e.color[1] + e.color[2] * 3.1 + e.color[3] * 9.7 + (if e.neon then 50 elseif e.wood then 90 else 0)
 		if q.sig ~= sig then
 			q.sig = sig
 			local c = Color3.new(e.color[1], e.color[2], e.color[3])
-			local mat = if e.neon then Enum.Material.Neon elseif e.glass then Enum.Material.Glass elseif e.metal then Enum.Material.Metal elseif e.skin then Enum.Material.Fabric else Enum.Material.SmoothPlastic
-			for _, p in q.parts do p.Color, p.Material = c, mat end
+			local mat = if e.neon then Enum.Material.Neon elseif e.glass then Enum.Material.Glass elseif e.metal then Enum.Material.Metal elseif e.skin then Enum.Material.Fabric elseif e.wood then Enum.Material.Wood else Enum.Material.SmoothPlastic
+			for _, p in q.parts do p.Color, p.Material, p.Reflectance = c, mat, if e.shine then 0.06 else 0 end
 		end
 		local tr = e.tr or 0
 		if q.tr ~= tr then q.tr = tr for _, p in q.parts do p.Transparency = tr end end
@@ -237,6 +237,15 @@ local function draw(dt)
 	for j, it in s.bark.rig.items do it.part.LocalTransparencyModifier = if j + 1 > o.bark then 0 else 1 end
 	for j, it in s.pale.rig.items do it.part.LocalTransparencyModifier = if j + 1 >= o.pale and j < o.bark then 0 else 1 end
 	if o.bark < 29 then put(s.bark, wand) end
+	if o.turn then -- it is on the lathe (Shared/CraftCarve): only what is left of the bark, a little thicker than on the stick
+		for _, it in s.wand.rig.items do it.part.LocalTransparencyModifier = 1 end
+		for j, it in s.bark.rig.items do it.part.LocalTransparencyModifier = if o.turn.bark[j] then 0 else 1 end
+		put(s.bark, o.turn.cf, if s.barkK ~= o.turn.k then V3(o.turn.k, o.turn.k, 1) else nil)
+		s.barkK = o.turn.k
+	elseif s.barkK then
+		put(s.bark, wand, V3(1, 1, 1))
+		s.barkK = nil
+	end
 	if o.pale < 29 then
 		put(s.pale, wand, if s.paleK ~= o.paleK then V3(o.paleK, o.paleK, 1) else nil)
 		s.paleK = o.paleK
@@ -390,7 +399,7 @@ function Stage.open(job)
 	folder.Parent = workspace
 	local core = Items.materials[job.core]
 	local coreColor = if core and job.core ~= "none" and core.color then core.color else "#ffb45a"
-	st = { map = m, S = S, walk = walk, STEP = Walk.STEP, folder = folder, t = 0, want = 0, v = 0, told = -1, clock = 0, pace = "walk", props = {}, lamps = {}, flames = {}, coals = {}, coreColor = hex(coreColor), hadCore = job.core ~= "none", undo = {}, pool = {}, worn = {}, Play = require(Shared.CraftPlay) }
+	st = { map = m, name = name, S = S, walk = walk, STEP = Walk.STEP, folder = folder, t = 0, want = 0, v = 0, told = -1, clock = 0, pace = "walk", props = {}, lamps = {}, flames = {}, coals = {}, coreColor = hex(coreColor), hadCore = job.core ~= "none", undo = {}, pool = {}, worn = {}, Play = require(Shared.CraftPlay) }
 	st.right, st.left = hand("right"), hand("left")
 	st.wand = set(name, { core = coreColor })
 	st.bark, st.pale = set("craft_bark"), set("craft_pale")
@@ -407,7 +416,7 @@ function Stage.open(job)
 		end
 	end
 	st.props.knife, st.props.plume, st.props.iron = set("bench_knife"), set(if Rig.exists(st.Play.coreModel(job.core)) then st.Play.coreModel(job.core) else "core_plume", { core = coreColor, glow = coreColor }), set(if Rig.exists("forge_iron_" .. tostring(job.rune)) then "forge_iron_" .. job.rune else "forge_iron_leaf")
-	for n, m in { hammer = "craft_hammer", die = "craft_die" } do st.props[n] = set(m) end
+	for n, m in { hammer = "craft_hammer", die = "craft_die", lathe = "craft_lathe", gouge = "craft_gouge", pot = "craft_pot" } do st.props[n] = set(m) end
 	for i = 1, 6 do st.props["ribbon" .. i] = set("craft_ribbon_" .. (if i > 4 then 1 elseif i < 3 then 2 else 3)) end
 	for i = 0, 3 do
 		local g, list = m:FindFirstChild("Light" .. i, true), {}
@@ -500,7 +509,7 @@ end
 function Stage.play(id, kind, g)
 	local s = st
 	if not s or s.warned then return false end
-	for _, n in { "craft_hammer", "craft_die", "craft_bird", "craft_wing", "craft_leaf", "craft_bud", "craft_flower", "craft_thimble", "craft_shard_1", "craft_seam_6" } do if not Rig.exists(n) then return false end end
+	for _, n in { "craft_hammer", "craft_die", "craft_lathe", "craft_gouge", "craft_pot", "craft_bird", "craft_wing", "craft_leaf", "craft_bud", "craft_flower", "craft_thimble", "craft_shard_1", "craft_seam_6" } do if not Rig.exists(n) then return false end end
 	s.at, s.pace = id, "walk"
 	local hold = s.Play.HOLD[id]
 	if s.t > hold or s.t < hold - 8 then
@@ -525,6 +534,7 @@ function Stage.good(score)
 	return s.streak
 end
 function Stage.live() return st ~= nil and st.game ~= nil and st.game.live == true end
+function Stage.shape() return st and st.name end
 function Stage.walker() return st and st.walk, st and st.coreColor end
 function Stage.over()
 	local s = st
