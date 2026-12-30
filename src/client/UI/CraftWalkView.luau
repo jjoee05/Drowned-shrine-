@@ -1,12 +1,15 @@
 --!nonstrict
 -- The four hand games over the long bench. Owner: next chat. The games, their rules and their scores are the old ones (CarveView, CoreView, BindView, FlickView); only the picture changes:
+-- (30 Dec: only the carving still is; the core, the binding and the first spell are UI/PlayView, played in the room itself, and these slates are what is left when that cannot be.)
 -- the desk is cleared away, client/CraftStage shows both hands doing the work, and the game's own drawing becomes a small slate at the side. A finger still works anywhere on the screen, exactly as far as before.
 -- local w = View.open(ui, root, job, design) → { beat, close } or nil (no long bench: UI/Bench uses its old pictures).    View[id](area, p, kit) → the view UI/Bench wants
 local Theme = require("./Theme")
 local C, box = Theme.C, Theme.box
 local plain = { carve = require("./CarveView"), core = require("./CoreView"), bind = require("./BindView"), flick = require("./FlickView") }
+local PlayView = require("./PlayView") -- all but the carving are played with the hand itself (Shared/CraftPlay)
 local View = {}
 local Stage = nil
+local data, tint = nil, nil
 -- where the slate stands: k = its size, x, y = its corner in the area, cut = the part of the old drawing it shows {x, y, w, h}
 local SLATE = {
 	carve = { k = 0.4, x = 1240, y = 0, cut = { 180, 60, 1480, 630 } },
@@ -27,6 +30,10 @@ function View.open(ui, root, job, design)
 		return nil
 	end
 	Stage = S
+	data = ui.data
+	local okI, Items = pcall(function() return require(game:GetService("ReplicatedStorage").Shared.Items) end)
+	local core = okI and Items.materials[job.core]
+	tint = if core and job.core ~= "none" and core.color then core.color else "#ffb45a"
 	local undo = {}
 	local function hide(i, prop, v)
 		if not i or i[prop] == v then return end
@@ -54,6 +61,12 @@ end
 
 local function make(id)
 	return function(area, p, kit)
+		if id ~= "carve" and Stage.play and data then
+			local ok, V = pcall(PlayView.make(id, Stage, data, tint), area, p, kit)
+			if ok and V then return V end
+			if not ok then warn("[PlayView] " .. tostring(V)) end
+			for _, f in area:GetChildren() do if f.Name == "Prompt" then f:Destroy() end end
+		end
 		local q = SLATE[id]
 		local k = q.k
 		local cut = q.cut or { 0, 0, p.w, p.h }

@@ -6,6 +6,9 @@
 --   CraftStage.work(id, k)         that game is k (0..1) done. T follows it, never backwards, never in a jump
 --   CraftStage.done(id) → bool     true when the picture has caught up with a finished game
 --   CraftStage.beat(id, hints, done) → skip     the breath between two games is the walk itself (the shape UI/CraftBeats asks of a station)
+--   CraftStage.play(id, kind, game)   that station's hand game (Shared/CraftPlay, UI/PlayView): the walk stops at Play.HOLD[id], from there the game moves the hands, the props and the eye until CraftStage.over()
+--   CraftStage.live() → bool       the hands are the player's now
+--   CraftStage.burst(p, n, color?, smoke?), CraftStage.say(name, vol, pitch)      sparks at a place of the game (wand units), a sound
 --   CraftStage.pixel(name) → Vector3?    "tip" | "grip" of the wand in the world
 --   CraftStage.close()
 local RS = game:GetService("ReplicatedStorage")
@@ -29,7 +32,7 @@ local SAY = { step = { "step_wood_", 4, 0.5 }, carve = { "carve_", 4, 0.8 }, rol
 	bellows = { "forge_bellows", 0, 0.9 }, iron = { "forge_iron_ring", 0, 0.5 }, brand = { "forge_brand", 0, 1 }, hiss = { "forge_brand_off", 0, 0.7 }, quench = { "forge_quench", 0, 1 }, touch = { "ui_move", 0, 0.4 }, lift = { "whoosh_", 3, 0.4 }, whoosh = { "whoosh_", 3, 1 }, spark = { "sparkle", 0, 1 }, light = { "candle", 0, 0.8 } }
 local function hex(c) return if typeof(c) == "Color3" then c else Color3.fromHex(c) end
 local HOT, WARM = Color3.fromHex("#ffb04a"), Color3.fromHex("#ff5a14")
-local HEAT = { face = 1, head = 0.98, rim = 0.98, back = 0.95, plate = 0.9, heat1 = 0.8, heat2 = 0.66, heat3 = 0.5, heat4 = 0.34, heat5 = 0.2, heat6 = 0.1, heat7 = 0.04 } -- from the face up to the handle
+local HEAT = { face = 1, head = 0.8, rim = 0.9, back = 0.7, plate = 0.74, heat1 = 0.7, heat2 = 0.66, heat3 = 0.5, heat4 = 0.34, heat5 = 0.2, heat6 = 0.1, heat7 = 0.04 } -- from the face up to the handle
 
 local function map()
 	local m = workspace:FindFirstChild("Workroom")
@@ -89,6 +92,76 @@ local function put(s, cf, scale) -- scale = Vector3?, along the frame's own axes
 	s.rig:apply(cf)
 end
 
+-- the loose pieces of a hand game: balls, blocks, rods and small models, taken from a pool and only touched when they change
+local function pooled(s, k)
+	local pool = s.pool[k]
+	if not pool then pool = { n = 0 } s.pool[k] = pool end
+	pool.n += 1
+	local q = pool[pool.n]
+	if q then return q end
+	if k == "ball" or k == "disc" or k == "block" or k == "cyl" then
+		local p = Instance.new("Part")
+		p.Name, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = "Play", true, false, false, false, false
+		p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+		if k == "ball" then p.Shape = Enum.PartType.Ball elseif k == "cyl" then p.Shape = Enum.PartType.Cylinder elseif k == "disc" then
+			local m = Instance.new("SpecialMesh")
+			m.MeshType = Enum.MeshType.Sphere
+			m.Parent = p
+		end
+		p.Parent = s.folder
+		q = { parts = { p }, size = true }
+	else
+		local rig = Rig.new(k, { scale = s.S }, s.folder, meshes)
+		q = { parts = {}, rig = rig }
+		for i, it in rig.items do
+			q.parts[i] = it.part
+			it.part.CastShadow = false
+		end
+	end
+	pool[pool.n] = q
+	return q
+end
+local function pieces(s, list)
+	for _, pool in s.pool do pool.n = 0 end
+	for _, e in list do
+		local q = pooled(s, e.model or e.k)
+		if q.rig then q.rig:apply(e.cf) else q.parts[1].CFrame = e.cf end
+		local sig = e.color[1] + e.color[2] * 3.1 + e.color[3] * 9.7 + (if e.neon then 50 else 0)
+		if q.sig ~= sig then
+			q.sig = sig
+			local c = Color3.new(e.color[1], e.color[2], e.color[3])
+			local mat = if e.neon then Enum.Material.Neon elseif e.glass then Enum.Material.Glass elseif e.metal then Enum.Material.Metal elseif e.skin then Enum.Material.Fabric else Enum.Material.SmoothPlastic
+			for _, p in q.parts do p.Color, p.Material = c, mat end
+		end
+		local tr = e.tr or 0
+		if q.tr ~= tr then q.tr = tr for _, p in q.parts do p.Transparency = tr end end
+		if q.off then q.off = false for _, p in q.parts do p.LocalTransparencyModifier = 0 end end
+		if q.size and e.size and q.was ~= e.size then q.was = e.size q.parts[1].Size = Vector3.new(math.max(e.size.X, 0.02), math.max(e.size.Y, 0.02), math.max(e.size.Z, 0.02)) end
+	end
+	for _, pool in s.pool do
+		for i = pool.n + 1, #pool do
+			local q = pool[i]
+			if not q.off then q.off = true for _, p in q.parts do p.LocalTransparencyModifier = 1 end end
+		end
+	end
+end
+local function between(a, b, k) -- the picture on its way from one moment to another
+	local o = table.clone(b)
+	o.cam, o.fov = a.cam:Lerp(b.cam, k), a.fov + (b.fov - a.fov) * k
+	for _, side in { "right", "left" } do
+		local x, y = a[side], b[side]
+		if x and y then
+			local pose = {}
+			for n, c in y.pose do pose[n] = if x.pose[n] then x.pose[n]:Lerp(c, k) else c end
+			o[side] = { wrist = x.wrist:Lerp(y.wrist, k), pose = pose }
+		end
+	end
+	o.props = table.clone(b.props)
+	local w, v = a.props.wand, b.props.wand
+	if (w.cf.Position - v.cf.Position).Magnitude < 14 then o.props.wand = { cf = w.cf:Lerp(v.cf, k) } end
+	return o
+end
+
 local function sound(e)
 	local q = SAY[e[2]]
 	if not q or not Audio or not Audio.play then return end
@@ -111,7 +184,25 @@ end
 local function draw(dt)
 	local s = st
 	local o = s.walk:at(s.t)
+	local g = s.game
+	if g and g.live then
+		o = s.Play.show(s.walk, o, g.g:picture())
+	end
+	if s.mix then -- from the walk into the game and back: nothing jumps
+		s.mix.k += dt / 0.6
+		if s.mix.k >= 1 then s.mix = nil else local k = s.mix.k o = between(s.mix.o, o, k * k * (3 - 2 * k)) end
+	end
 	s.o = o
+	local list = o.extra or {}
+	for _, q in s.worn do -- what has been put on the wand stays on it: the cord, the collar
+		local wf = o.props.wand.cf
+		local l = s.walk.origin:Inverse() * wf
+		for _, e in s.Play.place(s.walk, q:worn(CF(l.Position / s.S) * l.Rotation)) do table.insert(list, e) end
+	end
+	if #list > 0 or s.dirty then
+		pieces(s, list)
+		s.dirty = #list > 0
+	end
 	-- hands
 	for side, h in { right = o.right or false, left = o.left or false } do
 		local q = s[side]
@@ -194,8 +285,13 @@ local function draw(dt)
 	local glow, at, col = 0, wand.Position, s.coreColor
 	if o.runeHot > 0.02 then glow, col = 2.4 * o.runeHot, WARM elseif o.core > 0 and s.t < s.STEP.core[2] then glow, at = 1.6 * (1 - 0.6 * o.sealed), (wand * CF(0, 0, (0.42 - 3.1 * o.core) * s.S)).Position end
 	if s.props.iron and s.props.iron.seen and o.props.iron and s.t > s.STEP.bind[1] and o.heat > 0.3 then glow, at, col = 2 * o.heat, (o.props.iron.cf * CF(0, -1.6 * s.S, -0.4 * s.S)).Position, WARM end
+	if o.lamp then
+		s.glowPart.CFrame = CF(o.lamp.p)
+		s.glow.Brightness, s.glow.Color = o.lamp.b * (0.93 + 0.07 * flick), Color3.new(o.lamp.color[1], o.lamp.color[2], o.lamp.color[3])
+	else
 	s.glowPart.CFrame = CF(at + V3(0, 0.3 * s.S, 0.3 * s.S))
 	s.glow.Brightness, s.glow.Color = glow * flick, col
+	end
 	for i, f in s.flames do
 		local k = o.flames[i] or 0
 		f.flame.LocalTransparencyModifier = if k > 0.02 then 0 else 1
@@ -203,7 +299,8 @@ local function draw(dt)
 		if f.light then f.light.Brightness = 1.1 * k * flick end
 	end
 	-- chips from under the blade, embers from the coals, steam from the bucket
-	s.fx.CFrame = s.o.props.knife and s.t < s.STEP.carve[2] and wand * CF(0.02 * s.S, 0.13 * s.S, -1.4 * s.S) or CF(at)
+	s.smoke.Rate = (o.smoky or 0) * 9
+	s.fx.CFrame = o.lamp and CF(o.lamp.p) or s.o.props.knife and s.t < s.STEP.carve[2] and wand * CF(0.02 * s.S, 0.13 * s.S, -1.4 * s.S) or CF(at)
 	local cutting = false
 	for _, q in s.walk.strokes do
 		local u = (s.t - q[1]) / q[2]
@@ -240,6 +337,11 @@ local function tick(dt)
 	local before = s.t
 	s.t = math.min(s.want, s.t + s.v * dt)
 	s.moved = s.t - before > 1e-4
+	local g = s.game
+	if g and not g.live and s.t >= g.hold - 0.02 and s.o then
+		g.live = true
+		s.mix = { o = s.o, k = 0 }
+	end
 	local ok, err = pcall(draw, dt)
 	if not ok and not s.warned then
 		s.warned = true
@@ -276,7 +378,7 @@ function Stage.open(job)
 	folder.Parent = workspace
 	local core = Items.materials[job.core]
 	local coreColor = if core and job.core ~= "none" and core.color then core.color else "#ffb45a"
-	st = { map = m, S = S, walk = walk, STEP = Walk.STEP, folder = folder, t = 0, want = 0, v = 0, told = -1, clock = 0, pace = "walk", props = {}, lamps = {}, flames = {}, coals = {}, coreColor = hex(coreColor), hadCore = job.core ~= "none", undo = {} }
+	st = { map = m, S = S, walk = walk, STEP = Walk.STEP, folder = folder, t = 0, want = 0, v = 0, told = -1, clock = 0, pace = "walk", props = {}, lamps = {}, flames = {}, coals = {}, coreColor = hex(coreColor), hadCore = job.core ~= "none", undo = {}, pool = {}, worn = {}, Play = require(Shared.CraftPlay) }
 	st.right, st.left = hand("right"), hand("left")
 	st.wand = set(name, { core = coreColor })
 	st.bark, st.pale = set("craft_bark"), set("craft_pale")
@@ -292,7 +394,8 @@ function Stage.open(job)
 			st.rune.parts[i], st.rune.offs[i] = p, q.cf
 		end
 	end
-	st.props.knife, st.props.plume, st.props.iron = set("bench_knife"), set("core_plume", { core = coreColor, glow = coreColor }), set(if Rig.exists("forge_iron_" .. tostring(job.rune)) then "forge_iron_" .. job.rune else "forge_iron_leaf")
+	st.props.knife, st.props.plume, st.props.iron = set("bench_knife"), set(if Rig.exists(st.Play.coreModel(job.core)) then st.Play.coreModel(job.core) else "core_plume", { core = coreColor, glow = coreColor }), set(if Rig.exists("forge_iron_" .. tostring(job.rune)) then "forge_iron_" .. job.rune else "forge_iron_leaf")
+	for n, m in { hammer = "craft_hammer", die = "craft_die" } do st.props[n] = set(m) end
 	for i = 1, 6 do st.props["ribbon" .. i] = set("craft_ribbon_" .. (if i > 4 then 1 elseif i < 3 then 2 else 3)) end
 	for i = 0, 3 do
 		local g, list = m:FindFirstChild("Light" .. i, true), {}
@@ -380,6 +483,53 @@ function Stage.work(id, k)
 	s.pace = if s.t < q[1] - 0.05 then "walk" else "work"
 	s.want = math.max(s.want, q[1] + (q[2] - q[1]) * math.clamp(k, 0, 1))
 end
+-- the player's own hands. false = these pieces are not in this version: the bench plays the old game
+function Stage.play(id, kind, g)
+	local s = st
+	if not s or s.warned then return false end
+	for _, n in { "craft_hammer", "craft_die", "craft_bird", "craft_wing" } do if not Rig.exists(n) then return false end end
+	s.at, s.pace = id, "walk"
+	local hold = s.Play.HOLD[id]
+	if s.t > hold or s.t < hold - 8 then
+		s.t = hold - 0.6
+		s.told, s.v = s.t, 0
+	end
+	s.want = hold
+	s.game = { id = id, kind = kind, g = g, hold = hold }
+	return true
+end
+function Stage.live() return st ~= nil and st.game ~= nil and st.game.live == true end
+function Stage.walker() return st and st.walk, st and st.coreColor end
+function Stage.over()
+	local s = st
+	local g = s and s.game
+	if not g then return end
+	s.game = nil
+	if g.g.worn and g.g.done and #g.g:worn(CF()) > 0 then table.insert(s.worn, g.g) end
+	s.mix = { o = s.o, k = 0 }
+	s.t = math.max(s.t, math.min(s.Play.EXIT(g.id, g.kind), s.STEP[g.id][2]))
+	s.want, s.told, s.v, s.pace = s.t, s.t, 0, "work"
+end
+function Stage.burst(p, n, color, smoke)
+	local s = st
+	if not s or not p then return end
+	s.air = s.air or {}
+	local k = (if smoke then "smoke" else "spark") .. tostring(color or "")
+	local q = s.air[k]
+	if not q then
+		local part = Instance.new("Part")
+		part.Name, part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow, part.Transparency, part.Size = "Air", true, false, false, false, false, 1, V3(0.1, 0.1, 0.1)
+		part.Parent = s.folder
+		q = { part = part, e = puff(part, if smoke then { smoke = true, color = color or "#c8c4c0", size = 0.12 * s.S, life = { 0.6, 1.5 }, speed = { 1, 5 }, spread = 60, g = 3 } else { color = color or "#ffb45a", size = 0.05 * s.S, life = { 0.35, 1 }, speed = { 3, 14 }, g = -14 }) }
+		s.air[k] = q
+	end
+	q.part.CFrame = s.walk.origin * CF(p * s.S)
+	q.e:Emit(n)
+end
+function Stage.say(name, vol, pitch)
+	if Audio and Audio.play then pcall(Audio.play, name, nil, { vol = vol or 1, pitch = pitch or 1 }) end
+end
+function Stage.shake(a, t) if Camera and Camera.shake then pcall(Camera.shake, a, t) end end
 function Stage.done(id)
 	local s = st
 	local q = s and s.STEP[id]

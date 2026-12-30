@@ -3,12 +3,13 @@
 -- Checks: all four games end and hand in the sims' own scores; time never runs back and reaches the end of every station; the eye walks between them; nothing jumps, nothing is NaN; everything is put back; without the room the old pictures take over.
 local fs, luau, R, process = require("@lune/fs"), require("@lune/luau"), require("@lune/roblox"), require("@lune/process")
 local Stub, scenes = require("../uishot/stub"), require("../uishot/scenes")
+local Bots = require("./play_bots")
 local fails = 0
 local function check(ok, msg) if not ok then fails += 1 print("FAIL " .. msg) end end
 local map = require("../../world/Workroom")(require("../../world/lib/Kit"))
 local bin = R.Instance.new("Folder")
 local text = {} -- read before anything runs: reading a file lets go of the thread, and the panel must open in one breath
-for _, n in { "Rig", "gen/Models", "PeopleRigs", "CraftWalk", "HandPose", "WandHandling", "Items", "ForgeMark", "ForgeShow", "ForgeGrip", "ForgeHeat" } do text[n] = fs.readFile("src/shared/" .. n .. ".luau") end
+for _, n in { "Rig", "gen/Models", "PeopleRigs", "CraftWalk", "CraftPlay", "HandPose", "WandHandling", "Items", "ForgeMark", "ForgeShow", "ForgeGrip", "ForgeHeat" } do text[n] = fs.readFile("src/shared/" .. n .. ".luau") end
 local function run(o)
 	local W = Stub.new({ w = o.w or 1920, h = o.h or 1080, device = o.device or "gamepad" })
 	local moved, step, soft, cam, locked = 0, nil, {}, nil, 0
@@ -72,16 +73,27 @@ local function run(o)
 	W.mods["src/client/CraftStage"] = lib
 	W.env.workspace.CurrentCamera = W.env.workspace.CurrentCamera or nil
 	W.spawn(function()
-		W.UI = scenes.boot(W, { phase = "Dawn", players = { ["1"] = { name = "Jo", coat = 1, ready = false, hp = 100, maxHp = 100, where = "Shop" } }, upgrades = {} })
+		W.UI = scenes.boot(W, { phase = "Dawn", players = { ["1"] = { name = "Jo", coat = 1, ready = false, hp = 100, maxHp = 100, where = "Shop" } }, upgrades = o.upgrades or {}, stage = o.stage or 1 })
 		W.fire("CraftBegin", { jobId = "j1", wood = o.wood or "oak", core = o.core or "phoenix_given", design = { pattern = o.pattern, rune = o.rune or "leaf", handle = "cord", length = 11 }, steps = o.steps or { "carve", "core", "bind", "flick" } })
 	end)
 	local t, before, eye, far, opened, seenSteps, windT, aim, forI = 0, 0, nil, 0, false, {}, 0, 0, 0
 	local spent = 0
+	local kinds, playing, bot = {}, nil, nil
 	while t < (o.limit or 260) do
 		local P = W.panel()
 		local d = P and W.UI.current == "Bench" and P.debug()
 		W.move = W.v2(0, 0)
-		if d and d.running and d.V then
+		if d and d.running and d.V and d.V.game then -- the new games: a robot with the stick (tools/tests/play_bots)
+			local g = d.V.game
+			kinds[g.kind] = true
+			if not Bots.Play then Bots.Play = shared("CraftPlay") end
+			if g ~= playing then playing, bot = g, Bots.new(1, "stick", 3) end
+			if lib.live() and not g.done then
+				local inp = bot(g, 1 / 60)
+				W.move = W.v2(math.clamp(inp.sx or 0, -1, 1), math.clamp(inp.sy or 0, -1, 1))
+				if inp.press then P.action("Confirm") end
+			end
+		elseif d and d.running and d.V then
 			local s, n = d.V.sim, d.V.name
 			seenSteps[n] = true
 			if not (getmetatable(s) and s.done) then
@@ -130,16 +142,17 @@ local function run(o)
 	for _ = 1, 90 do W.step(1 / 60) end
 	check(not lib.isOpen(), tag .. ": the stage stayed open")
 	check(locked == 0 or not opened, tag .. ": the camera was not given back")
-	return { scores = scores, t = t, opened = opened, moved = moved, far = far, last = before, seen = seenSteps, spent = spent, bent = W.bent or 0, heard = W.heard or {} }
+	return { scores = scores, t = t, opened = opened, moved = moved, far = far, last = before, seen = seenSteps, kinds = kinds, spent = spent, bent = W.bent or 0, heard = W.heard or {} }
 end
-for _, q in { { "oak", "phoenix_given", "leaf" }, { "twig", "none", "none" }, { "yew", "feather", "moon" } } do
-	local r = run({ wood = q[1], core = q[2], rune = q[3] })
+for _, q in { { "oak", "phoenix_given", "leaf", { cart2 = true }, 1, "brand", "candles" }, { "twig", "none", "none", {}, 1, "cord", "candles" }, { "yew", "feather", "moon", { cart2 = true, cart3 = true }, 1, "brand", "birds" }, { "oak", "serpent", "clover", {}, 2, "collar", "birds" }, { "yew", "unicorn_given", "crown", {}, 3, "collar", "surge" }, { "oak", "dragon_cinder", "spark", {}, 6, "silver", "surge" } } do
+	local r = run({ wood = q[1], core = q[2], rune = q[3], upgrades = q[4], stage = q[5] })
+	check(r.kinds.catch and r.kinds[q[6]] and r.kinds[q[7]], `{q[1]} stage {q[5]}: the new games did not come`)
 	check(r.opened and r.moved > 100000, q[1] .. ": the hands never moved")
 	for _, id in { "carve", "core", "bind", "flick" } do check((r.scores[id] or 0) > 0.55, `{q[1]} {id}: a good bot scores {r.scores[id]}`) end
 	check(r.last > 70, q[1] .. ": the last station never finished, T = " .. r.last)
 	check(r.far < 2.4, q[1] .. ": the eye jumped " .. r.far .. " studs in one frame")
 	check(r.bent > 100, q[1] .. ": the real hands were not used")
-	check(r.heard.forge_brand and r.heard.forge_quench, q[1] .. ": the forge was silent")
+	check(r.heard.whoosh_1 and r.heard.bench_thump, q[1] .. ": the forge was silent")
 	print(string.format("%-6s %-14s %-5s %.0f s in all, scores %.2f %.2f %.2f %.2f, eye %.2f studs a frame at most, slowest frame %.0f ms", q[1], q[2], q[3], r.t, r.scores.carve or -1, r.scores.core or -1, r.scores.bind or -1, r.scores.flick or -1, r.far, r.spent * 1000))
 end
 do

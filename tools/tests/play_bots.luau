@@ -1,0 +1,101 @@
+--!nocheck
+-- robots that play Shared/CraftPlay. bot(game, dt, skill 0..1, how) → inp. how = "stick" | "finger". Used by away_craftplay and tools/play_film
+local R = require("@lune/roblox")
+local V2, V3 = R.Vector2.new, R.Vector3.new
+local B = {}
+local function toPlane(g, p) local d = p - g.plane.o return V2(d:Dot(g.plane.x), d:Dot(g.plane.y)) end
+local function eyePlane(g, p) local _, q = g:off(p) return q end
+function B.new(skill, how, seed)
+	local s = seed or 1
+	local function rnd() s = (s * 48271 + 11) % 2147483647 return s / 2147483647 end
+	local m = { cool = 0.4 }
+	local function steer(g, inp, want, from) -- a stick pushed towards a place, or a finger put there
+		if how == "finger" then inp.u, inp.v = want.X, want.Y inp.down = true return end
+		local d = want - (from or g.goal)
+		local k = if d.Magnitude > 0.35 then d.Unit elseif d.Magnitude > 0.02 then d / 0.35 else V2(0, 0)
+		inp.sx, inp.sy = k.X, k.Y
+	end
+	return function(g, dt)
+		local inp = {}
+		m.cool -= dt
+		m.jit = m.jit or V2(0, 0)
+		if rnd() < dt * 3 then m.jit = V2(rnd() - 0.5, rnd() - 0.5) * 2 * (1 - skill) end
+		local react = 0.1 + 0.25 * (1 - skill)
+		if g.kind == "catch" then
+			if g.phase == "catch" then
+				local want = toPlane(g, g.Q + g.QV * 0.05) + m.jit * 0.7
+				local d = want - g.at
+				if g.way == "shy" and how ~= "finger" then local k = math.min(1, d.Magnitude) inp.sx, inp.sy = d.X * 0.16 * k, d.Y * 0.16 * k
+				elseif g.way == "shy" then inp.u, inp.v = g.at.X + d.X * dt * 1.2, g.at.Y + d.Y * dt * 1.2
+				else steer(g, inp, want) end
+				if m.cool < 0 and (g.Q - g.H).Magnitude < g:reach() * (0.7 + 1.6 * (1 - skill) * rnd()) then
+					if how == "finger" then inp.tap = true else inp.press = true end
+					m.cool = 0.6
+				end
+			elseif g.phase == "feed" then
+				m.stop = if g.state == "calm" then 0 else (m.stop or 0) + dt
+				local push = if m.stop > react then 0 else 1
+				if how == "finger" then inp.u, inp.v, inp.down = 0, if push > 0 then -1.2 else 0, push > 0 if push > 0 and not m.was then inp.v = 0 end m.was = push > 0
+				else inp.sy, inp.sx = -push, -g.lean * 1.4 end
+			elseif g.phase == "cap" and not g.capAt then
+				local u = g.tp - 1.0
+				if u > g.rise - 0.02 + (rnd() - 0.5) * 0.3 * (1 - skill) and m.cool < 0 then if how == "finger" then inp.tap = true else inp.press = true end m.cool = 0.4 end
+			end
+		elseif g.kind == "cord" then
+			m.a = (m.a or 0) + dt * 2 * math.pi * (1.4 + m.jit.X * 1.2)
+			if how == "finger" then inp.u, inp.v, inp.down = math.cos(m.a) * 0.8, math.sin(m.a) * 0.8, true else inp.sx, inp.sy = math.cos(m.a), math.sin(m.a) end
+			for _, k in g.knots do if k.seen and not k.over and k.d and k.d < 0.08 + m.jit.Y * 0.5 and m.cool < 0 then inp.press = true m.cool = 0.5 end end
+		elseif g.kind == "brand" then
+			if g.phase == "heat" then
+				if g.heat < 0.86 + m.jit.X * 0.2 and m.cool < 0 then inp.press = true m.cool = 0.24 end
+			elseif g.phase == "aim" then
+				local w = g.wob or V2(0, 0)
+				steer(g, inp, -w * skill)
+				if g.tp > 1 and (g.at + w).Magnitude < 0.05 + 0.25 * (1 - skill) and m.cool < 0 then inp.press = true m.cool = 0.5 end
+			elseif g.phase == "burn" and g.burn > 0.98 + m.jit.X * 0.35 and m.cool < 0 then inp.press = true m.cool = 0.5 end
+		elseif g.kind == "collar" then
+			local b = g.near
+			if b then
+				local want = V2(b.z, -(b.a - math.rad(36)) * 0.17) + m.jit * 0.16
+				if how == "finger" then
+					if m.cool < 0 then inp.u, inp.v, inp.tap, inp.down = want.X, want.Y, true, true m.cool = 0.45 else inp.u, inp.v = m.u or want.X, m.v or want.Y end
+					m.u, m.v = inp.u, inp.v
+				else
+					local d = want - g.at
+					local k = if d.Magnitude > 0.1 then d.Unit else d / 0.1
+					inp.sx, inp.sy = k.X, k.Y
+					if (d.Magnitude < 0.05 or rnd() < dt * 2.5 * (1 - skill)) and m.cool < 0 then inp.press = true m.cool = 0.3 + react end
+				end
+			end
+		elseif g.kind == "silver" then
+			local _, q = g:where(g.s)
+			local left = q.s + q.l - g.s
+			local want = if left < 0.35 then 0.45 + 0.7 * (1 - skill) * (1 + m.jit.X) else 1.6
+			local push = math.clamp((want - g.v) * 2, -1, 1)
+			local d = q.d * push + m.jit * 0.3
+			if how == "finger" then inp.u, inp.v, inp.down = d.X, -d.Y, true else inp.sx, inp.sy = d.X, -d.Y end
+		else
+			local target, go = nil, true
+			if g.kind == "candles" then
+				for i, x in g.set do if not g.lit[x] then target = eyePlane(g, g.plane.o * 0 + (function() local P = B.Play return P.wick(x) end)()) break end end
+			elseif g.kind == "birds" then
+				local b = g.birds[1]
+				if b and b.at and b.t > 0.7 then target = eyePlane(g, b.at) end
+			else
+				target = eyePlane(g, g:orb())
+				go = g.phase == "loose" and g.tp > 0.6
+			end
+			if target then
+				target += m.jit * (if g.kind == "surge" then 1.3 else 0.6)
+				local from = if g.kind == "surge" then g.at else nil
+				if how == "finger" then inp.u, inp.v, inp.down = target.X, target.Y, true else steer(g, inp, target, from) end
+				if go and m.cool < 0 and (g.at - target).Magnitude < 0.35 and g:charge() > 0.75 - 0.5 * (1 - skill) * rnd() then
+					if how == "finger" then inp.tap = true else inp.press = true end
+					m.cool = 0.35
+				end
+			end
+		end
+		return inp
+	end
+end
+return B

@@ -218,6 +218,7 @@ local function arm(self, hand, x, eyeAt, side) -- hand = its frame (wrist); the 
 end
 local function elbowOf(eyeAt, side, p) local body = V3(eyeAt.X + side.X, eyeAt.Y + side.Y, eyeAt.Z + side.Z) return body + (p - body) * V3(0.42, 0.3, 0.3) end
 local RS_, LS_ = V3(2.5, -3.1, 0.3), V3(2.4, -3.1, 0.2)
+W.util = { settle = settle, thumbOn = thumbOn, mix = mix, elbowOf = elbowOf, PINCH = PINCH, FLIP = FLIP, OPEN = OPEN, EASY = EASY, blend = blend, smooth = smooth, bump = bump, RS = RS_, LS = LS_ } -- for Shared/CraftPlay, where the player moves the hand
 local function off(x, z) return frame(V3(x + 2.5, -0.5, z or 3.4), V3(-0.5, 0.2, -0.85), V3(0, 1, 0)) end
 
 function W:knifeAt(wand, z, lift, tilt) -- the knife's frame with its edge on the wood at z; lift = off the wood
@@ -445,6 +446,29 @@ function W:left(t, wand)
 		end
 	end
 	return mirror(wand) * r, x
+end
+-- a hand put somewhere by the player (Shared/CraftPlay). hand = its frame in our units (the left one in the mirror), x = finger angles, or a finished finger pose; eyeAt = where the eye is
+function W:held(side, hand, x, eyeAt, pose0)
+	local left = side == "left"
+	local pose = arm(self, hand, x or EASY, if left then V3(-eyeAt.X, eyeAt.Y, eyeAt.Z) else eyeAt, if left then LS_ else RS_)
+	if pose0 then for n, c in pose0 do if n ~= "Hand" and n ~= "Forearm" then pose[n] = c end end end
+	if not left then return { wrist = self.origin * CF(hand.Position * self.S), pose = pose } end
+	local mir = {}
+	for n, c in pose do mir[n] = self.M(c) end
+	return { wrist = self.origin * CF(self.M(CF(hand.Position)).Position * self.S), pose = mir }
+end
+-- how the finished wand lies in the right hand, as WandHandling has it when it is flicked: w = the wand's frame in the hand, pose = the fingers
+function W:wandHand()
+	if not self._wh then
+		local h = self.hand
+		local q = h:at(Handling.T.flick)
+		local pose = table.clone(q.pose)
+		local hand = CF(q.wrist.Position) * pose.Hand.Rotation
+		local w = hand:Inverse() * q.wand
+		pose.Hand, pose.Forearm = nil, nil
+		self._wh = { w = CF(w.Position / self.S) * w.Rotation, pose = pose }
+	end
+	return self._wh
 end
 function W:unrolled(t) -- the wood without its own rolling
 	local w = self.P.wand(t)

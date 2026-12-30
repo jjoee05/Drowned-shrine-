@@ -111,6 +111,19 @@ L.walkcarve = long(bench("carve", "oak", "whisker", "clover", 5))
 L.walkcore = long(bench("core", "willow", "phoenix", "leaf", 3.1))
 L.walkbind = long(bench("bind", "birch", "dragon_tempest", "leaf", 5.2))
 L.walkflick = long(bench("flick", "oak", "phoenix", "leaf", 3))
+-- the hand games in the room (UI/PlayView). play_<step>_<cart or shop 1..8>, _new = with the card that teaches it. The picture behind comes from tools/play_film
+local function hands(step, level, teach) return function(W)
+	local Play = W.require("src/shared/CraftPlay")
+	W.mods["src/client/CraftStage"] = { open = function() return true end, work = function() end, done = function() return true end, beat = function() return false end, pixel = function() return nil end, close = function() end, over = function() end, burst = function() end, say = function() end, shake = function() end,
+		walker = function()
+			local id = function(cf) return cf end
+			return { S = 4, M = id, g = {} }
+		end, play = function() return true end, live = function() return true end }
+	boot(W, { phase = "Dawn", players = table.clone(two), upgrades = { cart2 = level >= 2, cart3 = level >= 3 }, stage = if level > 3 then level - 2 else 1 })
+	W.fire("CraftBegin", { jobId = "j7", wood = "oak", core = "phoenix", design = { rune = "leaf", handle = "resin", length = 11 }, steps = { step } })
+	W.step(if teach then 1.9 else 4.2)
+end end
+for _, id in { "core", "bind", "flick" } do for i = 1, 8 do L["play_" .. id .. "_" .. i] = hands(id, i) L["play_" .. id .. "_" .. i .. "_new"] = hands(id, i, true) end end
 L.carvebad = bench("carve", "yew", "whisker", "clover", 3.2, { bad = 0.55 })
 L.carveteach = bench("carve", "ash", "feather", "spark", 0, { teach = 1.6 })
 L.core = bench("core", "willow", "phoenix", "leaf", 3.1)

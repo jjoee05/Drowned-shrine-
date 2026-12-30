@@ -22,4 +22,16 @@ export default k=>{const{T,V,put,merge,shade,surf,limb,cyl,rbox,lerp,ss,sin,cos,
   const g=k.deform(rbox(2.15,.1,.86,.04,3),(x,y,z)=>[x+.02*noise(x*3,y,z*3),y+.012*noise(x*5,0,z*5),z+.02*noise(x*3,1,z*3)]);m.piece('slab','Root',photo(put(g,-.26,.05,0),'lichen',2.2),{color:'#a08a78',mat:'Slate',skin:'lichen'})}
  for(const[n,turns,L]of[[1,1.6,.5],[2,2.6,.8],[3,3.6,1.15]]){const m=start('craft_ribbon_'+n);const f=(u,v,o)=>{const a=v*turns*2*PI,r=(.055+.11*(1-v))*1,x=L*v**.8*.75;const w=(u-.5)*(.085-.03*v);return[x*.8+w*.75,r*(1-cos(a))*1+.0+o*cos(a)*-1,r*sin(a)*.95+w*.55+o*sin(a)]};
   const g=merge(surf((u,v)=>f(u,v,0),3,64),surf((u,v)=>f(1-u,v,.007),3,64));m.piece('curl','Root',shade(g,(x,y,z)=>.86+.14*sin(x*30)),{color:'#f8cd92',mat:'Wood',ao:false})}
+  // the hand games of the bench (Shared/CraftPlay, people chat): a silversmith's hammer (its handle at 0, its head towards -Z, its face down), the slate plate silver is poured on, a paper bird and its wing
+ {const m=start('craft_hammer',.4);
+  const h=limb([[0,0,.5],[0,.012,.25],[0,0,-.1],[0,-.006,-.6],[0,0,-1.12]],t=>.052-.02*ss(.35,.75,t)+.012*ss(.8,1,t),20,12);m.piece('handle','Root',photo(h,'oak',1.2,{grain:'z'}),{color:'#a9794f',mat:'Wood',skin:'oak'});
+  const head=put(k.lathe([[0,-.166],[.085,-.166],[.097,-.158],[.099,-.13],[.09,-.1],[.064,-.062],[.06,-.03],[.072,0],[.076,.03],[.07,.062],[.054,.085],[.05,.11],[.056,.14],[.05,.17],[.03,.192],[0,.2]],28),0,0,-1.05);
+  m.piece('steel','Root',photo(head,'iron',1.2),{color:'#e4e6ea',mat:'Metal',skin:'iron'});}
+ {const m=start('craft_die',.3);const g=k.deform(rbox(1.62,.13,1.62,.05,8),(x,y,z)=>[x+.012*noise(x*4,y,z*4),y+.006*noise(x*6,1,z*6),z+.012*noise(x*4,2,z*4)]);m.piece('slab','Root',photo(g,'lichen',1.7),{color:'#5d5650',mat:'Slate',skin:'lichen'});
+  const rim=[];for(const[a,b,c,d]of[[-.72,-.72,.72,-.72],[.72,-.72,.72,.72],[.72,.72,-.72,.72],[-.72,.72,-.72,-.72]])rim.push(limb([[a,.07,b],[(a+c)/2,.07,(b+d)/2],[c,.07,d]],()=>.017,4,8));
+  for(const s of[-1,1]){rim.push(limb([[s*.76,0,-.42],[s*.9,0,-.4],[s*.935,0,-.3],[s*.935,0,0],[s*.935,0,.4],[s*.9,0,.52],[s*.76,0,.54]],()=>.046,26,10))}m.piece('iron','Root',photo(merge(rim),'iron',1.3),{color:'#8b8580',mat:'Metal',skin:'iron'})}
+ {const tri=(...t)=>{const a=[];for(const[p,q,r]of t){a.push(surf((u,v)=>[0,1,2].map(i=>lerp(lerp(p[i],q[i],u),r[i],v)),1,1),surf((u,v)=>[0,1,2].map(i=>lerp(lerp(q[i],p[i],u),r[i],v)),1,1))}return merge(a)};
+  const b=start('craft_bird',.3),n=[0,.15,-.5],be=[0,.08,-.62],c=[0,.06,-.02],l=[-.075,.02,0],r=[.075,.02,0],bot=[0,-.1,.02],t1=[-.03,.17,.52],t2=[.03,.17,.52],nk=[0,.03,-.2];
+  b.piece('paper','Root',tri([l,nk,c],[c,nk,r],[l,bot,nk],[bot,r,nk],[l,c,t1],[c,r,t2],[bot,l,t1],[r,bot,t2],[nk,n,[-.03,.02,-.24]],[nk,n,[.03,.02,-.24]],[n,be,[0,.09,-.47]]),{color:'#ffffff',mat:'SmoothPlastic',slot:'paper',ao:false});
+  const w=start('craft_wing',.1);w.piece('paper','Root',tri([[0,0,-.2],[.56,.03,-.06],[0,0,.2]],[[.12,0,.15],[.56,.03,-.06],[.3,.0,.2]]),{color:'#ffffff',mat:'SmoothPlastic',slot:'paper',ao:false})}
  return out}

@@ -238,7 +238,7 @@ return function(ui, job)
 		local w, h = 900, 330
 		local f = box(area, AW / 2, AH / 2, w, h, { anchor = { 0.5, 0.5 }, z = 45, name = "Teach" })
 		local c = Theme.parchment(f, 0, 0, w, h, { seed = 12, mug = false })
-		text(c, titles[steps[p.at]], 40, 22, w - 80, 76, { font = F.title, size = 66, align = "c", v = "m" })
+		text(c, t.title or titles[steps[p.at]], 40, 22, w - 80, 76, { font = F.title, size = 66, align = "c", v = "m", scaled = true })
 		local touch = Theme.device() == "touch"
 		text(c, if touch then t.touch else t.text, 300, 104, w - 350, 150, { font = F.body, size = 40, v = "m", scaled = true })
 		-- a little moving hand shows how
@@ -327,12 +327,19 @@ return function(ui, job)
 		dimF.BackgroundTransparency = 1
 		V = (if walking then Walk[id] else views[id])(area, { w = AW, h = AH, wood = job.wood, core = job.core, rune = design.rune, handle = design.handle, tier = math.max(if id == "carve" then wood.tier or 1 elseif id == "core" or id == "flick" then core.tier or 1 else math.max(wood.tier or 1, core.tier or 1), 1), seed = seed + i, assist = ui.assist(), skill = skillFor(id), id = job.jobId, pattern = design.pattern, stage = ui.data.stage, chain = Chain.setup(work, id, Draw.items()) }, kit)
 		log = Link.new()
-		head.Text = if id == "carve" then `Carving {string.lower(wood.name)}` elseif id == "core" then (if job.core == "none" then "Stuffing it with string" else `Threading: {string.lower(core.name)}`) elseif id == "bind" then "Binding the rune" else "The first flick"
+		head.Text = if V.title then V.title elseif id == "carve" then `Carving {string.lower(wood.name)}` elseif id == "core" then (if job.core == "none" then "Stuffing it with string" else `Threading: {string.lower(core.name)}`) elseif id == "bind" then "Binding the rune" else "The first flick"
 		slipT.Text = V.say or ""
+		slip.Position = UDim2.fromOffset(940, 984)
 		Theme.pop(slip, 0.8)
+		if V.brief then -- the hands are the picture: the tip says its piece and gets out of their way
+			local mine = V
+			task.delay(V.brief, function()
+				if V == mine and slip.Parent then Theme.tween(slip, 0.5, { Position = UDim2.fromOffset(940, 1240) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In) end
+			end)
+		end
 		V.render(0)
-		local first = job.tutorial == true and not taught[id] or not taught[id]
-		taught[id] = true
+		local first = not taught[V.key or id]
+		taught[V.key or id] = true
 		teach(first, function()
 			running = true
 			Theme.sound("good", { vol = 0.4 })
@@ -353,6 +360,7 @@ return function(ui, job)
 			p.sent = true
 			ui.send("CraftDone", msg)
 		end
+		slip.Position = UDim2.fromOffset(940, 984)
 		head.Text = "On the cushion"
 		local w = box(area, AW / 2, AH / 2, 10, 10, { z = 5 })
 		Theme.parchment(w, -600, -130, 1200, 260, { seed = 21, tone = "old", rot = 1 })
@@ -387,6 +395,7 @@ return function(ui, job)
 				Chain.result(work, beat)
 				local fresh = {}
 				for i = before + 1, #work.marks do table.insert(fresh, work.marks[i]) end
+				slip.Position = UDim2.fromOffset(940, 984)
 				head.Text = Beats.list[beat].title
 				slipT.Text = Beats.list[beat].say
 				skipBeat = Beats.play({ id = beat, area = area, w = AW, h = AH, wand = { wood = job.wood, core = job.core, rune = if beat == "bore" or beat == "seal" then "none" else design.rune, handle = design.handle, pattern = design.pattern, id = job.jobId },
