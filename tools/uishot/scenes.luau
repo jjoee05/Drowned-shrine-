@@ -204,6 +204,8 @@ S.mats = mats
 local function book(want, flags, m) return function(W) boot(W, { phase = "Day", players = { ["1"] = two["1"] }, stage = 3, materials = m or mats, flags = { patterns = flags or { twig = 1, butter = 1, chair = 2, acorn = 3 } }, customer = want and { name = "Dorcas Nettleship", want = want } or nil }) W.fire("Open", "Craft", {}) W.step(1.2) W.panel().book() W.step(0.6) end end
 L.book = book("Something gentle, for healing")
 L.bookfree = book(nil, { twig = 1 }, { twig = 3 })
+L.split = function(W) boot(W, { phase = "Dawn", players = { ["1"] = two["1"] }, stage = 3, materials = mats }) W.fire("Open", "Split", { id = 1, seed = 2, mat = "ash" }) W.step(1.2) end
+L.melt = function(W) boot(W, { phase = "Dawn", players = { ["1"] = two["1"] }, stage = 3, materials = mats }) W.fire("Open", "Melt", { id = 1, seed = 2, mat = "brass" }) W.step(1.2) end
 L.workbench = function(W) boot(W, { phase = "Dawn", players = { ["1"] = two["1"] }, stage = 3, materials = mats }) W.fire("Open", "Craft", {}) W.step(1.2) end
 L.workcore = function(W)
 	boot(W, { phase = "Day", players = two, stage = 5, materials = mats, customer = { id = "c", name = "Sorrel Dankworth", want = "Keeps the rain off" }, crafting = { j3 = { maker = "2", coop = true, lobby = true, roles = { ["2"] = {} }, done = {}, wood = "oak", core = "none", at = 0 } } })

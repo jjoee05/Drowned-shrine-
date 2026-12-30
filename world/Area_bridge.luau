@@ -80,6 +80,9 @@ return function(Kit)
 				if i % 5 == 2 then kit:cyl(CF(a) * A(0, 90, 0), 0.6, 0.55, "Fabric", "#584a36", { shadow = false, collide = false }) end
 			end
 		end
+		for i, t in { 0.13, 0.36, 0.62, 0.86 } do -- lanterns tied to the hand rope, first one side, then the other: they go down with it
+			Set.lantern(kit, CF(rail(t, if i % 2 == 0 then 1 else -1) + V(0, 0.1, 0)), { brightness = 1.5, range = 22, scale = 0.7 })
+		end
 		for i, s in { -1, 1 } do -- where the ropes have been worrying themselves thin
 			kit:group("RopeCut" .. i, function()
 				local at = rail(0.03, s)
@@ -91,7 +94,7 @@ return function(Kit)
 	for _, z in { 38.2, -38.2 } do -- four posts that were trees when the bridge was young
 		for _, s in { -1, 1 } do
 			local cf = land.at(s * 5.4, z, if z > 0 then 0 else 180, -0.6)
-			kit:prop("bridge_post", cf * A(if z > 0 then 4 else -4, 0, r(-2, 2)), nil, 0.95)
+			kit:prop(if s > 0 then "night_post" else "night_post_b", cf * A(if z > 0 then 4 else -4, r(0, 360), r(-2, 2)), nil, 0.95)
 			Set.trunk(kit, cf, 2, 11)
 			local e = z > 0 and 1 or -1 -- and the stays that hold them back
 			Set.rope(kit, (cf * CF(0, 8, 0)).Position, land.at(s * 8.5, z + e * 11, 0, 0.1).Position, { d = 0.3, sag = 0.4, n = 3, color = "#584a36" })
@@ -102,6 +105,10 @@ return function(Kit)
 	Set.beam(kit, land.at(-5.4, 38.2).Position + V(0, 8.4, 0), land.at(-3.4, 38.5).Position + V(0, 8.5, 0), 0.3, 0.3)
 	Set.lantern(kit, land.at(4.2, -38.4) * CF(0, 8, 0), { brightness = 2.4, range = 40, color = "#ffc58a" })
 	Set.beam(kit, land.at(5.4, -38.2).Position + V(0, 8.2, 0), land.at(3.9, -38.4).Position + V(0, 8.3, 0), 0.3, 0.3)
+	for _, x in { -9.5, 9.5 } do -- he has lit two fires, in case anybody comes
+		kit:prop("camp_fire", land.at(x, -42.5, x * 7, 0), nil, 1.5)
+		kit:light(land.at(x, -42.5) * CF(0, 3.6, 0), { color = "#ff9a4d", brightness = 5, range = 50, shadow = x > 0 })
+	end
 	kit:marker("TrollSpot", Kit.look(O + V(0, -2.4, 14), O + V(0, -2.4, 40)))
 	land.mark("BridgeA", 0, 40, 0, 0)
 	land.mark("BridgeB", 0, -40, 0, 0)
@@ -120,7 +127,12 @@ return function(Kit)
 		local x = -78 + i * 9.6 + r(-3, 3)
 		local z = mid(x) + r(-8, 8)
 		kit:prop("boulder", CF(O + V(x, -60.5, z)) * A(r(-10, 10), r(0, 360), r(-10, 10)), { colors = { stone = "#4d5a60", moss = "#4a6350" } }, r(0.6, 1.15))
-		for k = 1, 3 do kit:ball(CF(O + V(x + r(-5, 5), -57, z + r(-4, 4))) * A(0, r(-25, 25), 0), V(r(4, 9), 0.25, r(1, 2.4)), "Glass", "#cfe2e4", { trans = 0.35, collide = false, shadow = false }) end
+		for k = 1, 3 do kit:ball(CF(O + V(x + r(-5, 5), -57, z + r(-4, 4))) * A(0, r(-25, 25), 0), V(r(3, 7), 0.12, r(0.5, 1.3)), "Glass", "#a9c4cc", { trans = 0.74, collide = false, shadow = false }) end
+	end
+	for i, p in { { -17, 12 }, { 17, 11 }, { -20, -12.5 }, { 19, -13 }, { -44, 3 }, { 46, 8 } } do -- lights by the water: he likes to see what he's washing
+		local at = CF(O + V(p[1], -57.6, mid(p[1]) + p[2]))
+		kit:prop("boulder_real_b", at * CF(0, -1.6, 0) * A(0, i * 70, 0), nil, 0.9)
+		Set.lanternPole(kit, at * CF(0, 1.6, 0) * A(0, i * 97, 0), { h = 7, brightness = 2, range = 34, shadow = i == 2 })
 	end
 	for _, e in { -1, 1 } do -- the walls: slabs leaning out of the slate, ivy hanging off the lips
 		for i = 1, 13 do

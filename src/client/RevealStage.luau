@@ -34,6 +34,7 @@ function R.start(wand, o)
 		if not Stage.open({ pattern = wand.pattern, wood = wand.wood, core = wand.core, handle = wand.handle, rune = wand.rune, id = wand.id }) then return false end
 		if Stage._last and Stage._last.folder then Stage._last.folder:Destroy() end -- the bench's own copy of this wand, still fading
 		local walk = Stage.walker()
+		me.walk = walk
 		local style = Power.of(wand, Items)
 		local rune = Items.rune[wand.rune or "none"]
 		local roll, roll0 = o.roll, o.roll
@@ -43,15 +44,17 @@ function R.start(wand, o)
 		seen[band] += 1
 		local h = 0
 		for i = 1, #tostring(wand.id) do h = (h * 31 + string.byte(tostring(wand.id), i)) % 9973 end
-		show = Show.new({ walk = walk, grade = grade, family = style.id, color = style.color, color2 = style.color2, seed = h, worn = worn, glyph = if wand.rune and wand.rune ~= "none" and rune then rune.glyph else nil,
+		show = Show.new({ walk = walk, grade = grade, rare = if roll then { roll.r, o.color } else nil, family = style.id, color = style.color, color2 = style.color2, seed = h, worn = worn, glyph = if wand.rune and wand.rune ~= "none" and rune then rune.glyph else nil,
 			pace = if band <= 4 then math.min(1.7, 1 + n * 0.05) else math.min(1.25, 1 + n * 0.02) })
-		if roll then roll.o.ref = Show.new({ walk = walk, grade = 99, family = "plain", color = style.color, seed = h }) end
+		if roll then roll.o.thin = game:GetService("UserInputService").TouchEnabled roll.o.ref = Show.new({ walk = walk, grade = 99, family = "plain", color = style.color, seed = h }) end
 		if not Stage.play("flick", "reveal", roll or show) then return false end
 		local map = workspace:FindFirstChild("Workroom")
 		local g = map and map:FindFirstChild("Light3", true)
 		if g then for _, d in g:GetDescendants() do if d:IsA("Light") then table.insert(lamps, { d, d:GetAttribute("Base") or d.Brightness }) end end end
 		local t0 = os.clock()
-		con = RunService.RenderStepped:Connect(function(dt)
+		local name = "RevealStage" .. tostring(me)
+		con = { Disconnect = function() RunService:UnbindFromRenderStep(name) end }
+		RunService:BindToRenderStep(name, Enum.RenderPriority.Camera.Value - 1, function(dt) -- before CraftStage draws the hand: the show and the hand are of the same frame
 			if me.dead then return end
 			if not Stage.isOpen() then return fail() end
 			if not Stage.live() then
@@ -64,6 +67,9 @@ function R.start(wand, o)
 					last = roll.dim
 					for _, l in lamps do l[1].Brightness = l[2] * last end
 				end
+				if o.events then for _, e in o.events do -- the room feels it
+					if e.kind == "climb" or e.kind == "wake" then Stage.shake(0.03 + 0.03 * e.r, 0.3) Stage.burst(roll0.o.ref.mid, 6 + 5 * e.r, roll0.o.colors[e.r]) elseif e.kind == "burst" then Stage.shake(0.08 + 0.05 * e.r, 0.5) end
+				end table.clear(o.events) end
 				if not roll.done then return end
 				roll = nil
 				Stage.burst(roll0.o.ref.mid, 60, o.color)
@@ -115,7 +121,7 @@ function R.start(wand, o)
 		me.dead = true
 		if con then con:Disconnect() end
 		for _, l in lamps do l[1].Brightness = l[2] end
-		if show then Stage.close() end
+		if show and Stage.walker() == me.walk then Stage.close() end -- the next wand may be on the bench already
 	end
 	return me
 end

@@ -385,9 +385,10 @@ function Catch:picture()
 		-- the ring round the hole says when
 		local r = 0.3 + (if self.capAt then 0 else 0.03 * sin(t * 8))
 		for i = 0, 11 do ball(e, HOLE + V3(cos(i * pi / 6) * r, 0.02, sin(i * pi / 6) * r), 0.018, GOLD, { neon = true, tr = 0.25 }) end
-		local press = self.walk.g.press.x
+		local g = self.walk.g.press.x
+		local press = { g[1], g[2], g[3], { -0.02, 1.15, 1.25, 0.55 }, { -0.12, 0.85, 0.8, 0.35 } } -- the little finger stands a bit open, clear of the wood
 		local up = if self.capAt then 0.05 * (1 - smooth((self.t - self.capAt) / 0.07)) * 9 else 0.45 + 0.03 * sin(t * 3)
-		hand = CF(0, up, 0) * U.thumbOn(press, HOLE + V3(0.02, 0.02, 0.02), V3(0.05, -1, -0.12), V3(-0.72, -0.1, -0.68))
+		hand = CF(0, up, 0) * U.thumbOn(press, HOLE + V3(0.02, 0.02, 0.02), V3(-0.45, -1, -0.45), V3(-1, -0.1, 0)) -- found by measuring: so the curled fingers stand clear of the wood
 		hx = press
 		self.handWas = self.handWas or hand
 		self.handWas = self.handWas:Lerp(hand, if self.capAt then 0.75 else 0.2)
@@ -396,6 +397,8 @@ function Catch:picture()
 		local sway = if held then 0 else clamp((self.goal.X - self.at.X) * -0.22, -0.4, 0.4)
 		hand = CF(self.H) * A(0, 0, sway) * HANG * FEEDS
 		hx = mix(OPEN, self.walk.g.quill.x, self.close)
+		local down = 1 - smooth(clamp((self.H.Y - HOLE.Y - 0.1) / 0.9, 0, 1)) -- close to the wood the two small fingers are held out of its way
+		if down > 0 then hx = { hx[1], hx[2], hx[3], { hx[4][1], hx[4][2] - 0.3 * down, hx[4][3] - 0.3 * down, hx[4][4] }, { hx[5][1], hx[5][2] - 0.6 * down, hx[5][3] - 0.45 * down, hx[5][4] } } end
 		self.handWas = hand
 	end
 	o.right = { hand = hand, x = hx }

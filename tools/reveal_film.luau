@@ -20,13 +20,13 @@ for n, spec in process.args do
 	local core = "none"
 	for id, f in Power.CORE do if f == fam then core = id end end
 	local style = Power.of({ core = core, wood = "yew", grade = tonumber(q[1]) }, Items)
-	local s = Show.new({ walk = w, grade = tonumber(q[1]), family = fam, color = style.color, color2 = style.color2, seed = tonumber(q[4] or n), glyph = Items.rune.leaf.glyph })
+	local s = Show.new({ rare = { math.clamp(math.floor(tonumber(q[1]) / 14), 1, 7), ({ "#b9aa94", "#8fbf6a", "#5aa0e8", "#b06af0", "#ffb02e", "#ff4a3a", "#f4f0ff" })[math.clamp(math.floor(tonumber(q[1]) / 14), 1, 7)] }, walk = w, grade = tonumber(q[1]), family = fam, color = style.color, color2 = style.color2, seed = tonumber(q[4] or n), glyph = Items.rune.leaf.glyph })
 	local roll = nil
 	if q[5] then -- grade:family:colour:seed:rarity = the roll before it
 		local Luck, Roll = load("Luck"), load("RevealRoll")
 		local cs = {}
 		for i, e in Luck.RARITY do cs[i] = e.color end
-		roll = Roll.new({ r = tonumber(q[5]), colors = cs, ref = Show.new({ walk = w, grade = 99, family = "plain", color = style.color, seed = n }) })
+		roll = Roll.new({ r = tonumber(q[5]), colors = cs, ref = Show.new({ walk = w, grade = 99, family = "plain", color = style.color, seed = n }), seed = 3 })
 	end
 	local want = {}
 	for _, x in string.split(when, ",") do
@@ -34,6 +34,7 @@ for n, spec in process.args do
 		if a then for t = tonumber(a), tonumber(b), 1 / 24 do table.insert(want, t) end else table.insert(want, tonumber(x)) end
 	end
 	for _, t in want do
+		if roll and t > 90 then t = roll.stop + (t - 100) * roll.long end -- 100.3 = three tenths into the burst
 		if roll then while roll.t < t and not roll.done do roll:step(1 / 60) end else while s.t < t do s:step(1 / 60, 0, 0) end end
 		local hold = Play.HOLD.flick
 		local o = Play.show(w, w:at(hold), (roll or s):picture())

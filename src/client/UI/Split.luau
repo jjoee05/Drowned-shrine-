@@ -39,8 +39,8 @@ return function(ui, d)
 		pcall(Camera.cutscene, function() return rig:camera(aspect()) end, { hold = true, sway = 0.1, blend = 0.6 })
 	end
 	-- words: what to do, and how it went
-	local slip = Theme.parchment(root, W / 2 - 430, H - 128, 860, 100, { seed = 4, mug = false, z = 4 })
-	local say = text(slip, "Swing when the edge lies on the crack", 100, 0, 740, 100, { font = F.hand, size = 40, v = "m", scaled = true, z = 5 })
+	local slip = Theme.slate(root, W / 2 - 430, H - 128, 860, 100, { z = 4 })
+	local say = text(slip, "Swing when the edge lies on the crack", 100, 0, 740, 100, { font = F.body, size = 38, align = "c", v = "m", scaled = true, z = 5 })
 	if Theme.device() ~= "touch" then Theme.glyph(slip, "Confirm", 54, 50, 66, { z = 6 }) end
 	local word = text(root, "", W / 2 - 400, 90, 800, 110, { font = F.title, size = 88, color = C.paperLight, align = "c", v = "m", z = 6, stroke = 6, strokeColor = C.shadow, strokeTrans = 0.1 })
 	-- without the stage there is still the game: a crack and an edge

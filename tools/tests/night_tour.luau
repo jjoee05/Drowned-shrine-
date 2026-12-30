@@ -18,6 +18,10 @@ local w = Mock.new({ seed = 11, modules = mods })
 w.boot()
 local Night = w.require("src/server/Night.luau")
 local D = w.require("src/server/State.luau").data
+local gifts = 0 -- customers may give something while he is away: that is the day, not the tour
+local Ec = w.require("src/server/Economy.luau")
+local give = Ec.give
+Ec.give = function(...) if string.find(debug.traceback(), "Customers", 1, true) then gifts += 1 end return give(...) end
 local PlayersM = w.require("src/server/Players.luau")
 local Cast = w.require("src/server/Cast.luau")
 local team = Bots.team()
@@ -42,7 +46,8 @@ for _, id in half do
 	check((PlayersM.root(p).Position - Cast.spot("SpawnShop1").Position).Magnitude < 40, id .. ": in the shop") -- the first shop is on the forest road
 	check(mine() == flags, id .. ": the flags have not moved")
 	-- (sold out ends the day since 30 Dec: a morning in between puts new wood on the shelves, and that is right)
-	if tostring(D.day) .. tostring(D.phase) == day then check(flat(D.materials) == mats, id .. ": nor the shelves") else print(id, "the shop bought something meanwhile") end
+	if tostring(D.day) .. tostring(D.phase) == day and gifts == 0 then check(flat(D.materials) == mats, id .. ": nor the shelves") else print(id, "the shop came by something meanwhile") end
+	gifts = 0
 	check(D.mission == nil, id .. ": nothing left on the screen")
 	print(id .. " looked at, day phase " .. tostring(D.phase))
 end

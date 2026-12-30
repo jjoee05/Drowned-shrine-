@@ -8,7 +8,7 @@ local C, F, box, text = Theme.C, Theme.F, Theme.box, Theme.text
 local Dialogue = {}
 local UI, canvas
 local cur = nil -- {root, key, type, choices, token, modal, voice}
-local W, H = 1320, 236
+local W, H = 1320, 256
 local function speaker(key)
 	local ok, sp = pcall(function() return require(Shared.Story.Names).speakers end)
 	local s = ok and sp[key]
@@ -46,21 +46,19 @@ local function sheet(d, modal)
 		root.AnchorPoint, root.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, if Theme.device() == "touch" then 182 else 150)
 	end
 	local name, col = speaker(d.speaker)
-	local p = Theme.parchment(root, 0, 0, w, h, { tone = if d.speaker == "hollow" then "grey" elseif d.speaker == "hushed" then "grey" else "cream", seed = #name + 3, z = 2, mug = false })
+	local p = Theme.slate(root, 0, 0, w, h, { tone = if d.speaker == "hollow" then "grey" elseif d.speaker == "hushed" then "grey" else "cream", seed = #name + 3, z = 2, mug = false })
 	local left = 44
 	if name ~= "" then
 		if modal then
-			local dark = Theme.shade(col, 0.62)
-			Theme.waxSeal(root, 96, h / 2 + 14, 138, { color = dark, letter = string.upper(string.sub((string.gsub(string.gsub(name, "^Inspector ", ""), "^Constable ", "")), 1, 1)), seed = #name, z = 5 })
-			local rw = math.clamp(#name * 21 + 70, 220, 560)
-			Theme.ribbon(root, 56, -36, rw, 58, { text = name, color = dark, z = 6 })
-			left = 196
+			text(p, name, 60, 20, w - 120, 50, { font = F.head, size = 44, color = col:Lerp(C.cream, 0.35), v = "m", wrap = false })
+			box(p, 60, 72, 420, 2, { color = col:Lerp(C.gilt, 0.5), grad = { C.white }, gradRot = 0, gradTrans = { 0.1, 1 } })
+			left = 60
 		else
 			text(p, name, 40, 10, 700, 34, { font = F.head, size = 30, color = Theme.shade(col, 0.55) })
 		end
 	end
 	local font = if d.speaker == "hollow" then F.hollow else F.body
-	local l = text(p, d.text or "", left, if modal then 40 else (if name == "" then 14 else 44), w - left - (if modal then 90 else 40), h - (if modal then 66 else (if name == "" then 28 else 54)), { font = font, size = if modal then 40 else 31, v = "m", scaled = true, min = 24, align = if name == "" then "c" else "l" })
+	local l = text(p, d.text or "", left, if modal then 86 else (if name == "" then 14 else 44), w - left - (if modal then 90 else 40), h - (if modal then 104 else (if name == "" then 28 else 54)), { font = font, size = if modal then 40 else 31, v = "m", scaled = true, min = 24, align = if name == "" then "c" else "l" })
 	return root, p, l, w, h
 end
 local function speak(c, d, l)
@@ -93,7 +91,7 @@ local function show(d)
 	if modal then
 		Theme.sound("paper", { vol = 0.6 })
 		local hint = box(root, w - 66, h - 40, 60, 60, { z = 9 })
-		local arrow = text(hint, "❧", 0, 0, 40, 40, { font = F.title, size = 34, color = C.inkSoft, align = "c", v = "m" })
+		local arrow = text(hint, "›", 0, 0, 40, 40, { font = F.title, size = 34, color = C.inkSoft, align = "c", v = "m" })
 		Theme.glyph(hint, "Confirm", 24, 18, 44, {})
 		arrow.Visible = Theme.device() == "touch"
 		hint.Visible = false
@@ -103,7 +101,7 @@ local function show(d)
 			col.Visible = false
 			local first
 			for i, ch in choices do
-				local b = Theme.paperButton(col, 0, (i - 1) * (bh + gap), bw, bh, { text = ch.text or ch.id, seed = i * 5, rot = if i % 2 == 0 then 0.6 else -0.6, z = 2, size = 36, align = "c", padL = 24, on = function()
+				local b = Theme.paperButton(col, 0, (i - 1) * (bh + gap), bw, bh, { text = ch.text or ch.id, seed = i * 5, glass = true, tilt = 0, z = 2, size = 36, align = "c", padL = 24, on = function()
 					Theme.sound("quill")
 					reply(ch.id)
 				end })

@@ -34,6 +34,7 @@ Poses.right = {
 	none = make({ x = 1.0, y = -2.3, z = -1.35, rx = 12, ry = 14, rz = -10 }),
 	wand = make({ x = 0.98, y = -0.98, z = -1.95, rx = 10, ry = 15, rz = 22, wx = 8, wy = 4, shape = "wand" }),
 	haft = make({ x = 0.98, y = -1.0, z = -1.9, rx = 2, ry = 20, rz = 10, wx = -14, shape = "fist" }), -- axe, saw, bell, lens: an upright handle in a fist
+	bell = make({ x = 0.92, y = -0.42, z = -2.0, rx = 2, ry = 20, rz = 10, wx = -14, shape = "fist" }), -- held by the top, so that the bell itself is seen under the fist
 	lantern = make({ x = 1.42, y = -0.2, z = -2.05, rx = 22, ry = 12, rz = 62, wy = 6, shape = "fist" }),
 	mug = make({ x = 1.0, y = -0.98, z = -1.85, rx = 14, ry = 26, rz = -4, wx = -12, shape = "fist" }),
 	item = make({ x = 0.86, y = -1.08, z = -1.9, rx = 22, ry = 20, rz = -78, wx = 8, shape = "cradle" }),
@@ -124,13 +125,14 @@ local HELD = {
 	lantern_hand = { kind = "lantern", grip = { 0, -1.3, 0, 0, 0, 0 }, hang = true },
 	mug = { kind = "mug", grip = { -0.28, -0.25, 0, 0, 0, 0 } },
 	mirror_tool = { kind = "haft", grip = { 0, -0.5, 0, 0, 0, 0 } },
-	silver_bell = { kind = "haft", grip = { 0, -0.78, 0, 0, 0, 0 } },
+	silver_bell = { kind = "bell", grip = { 0, -0.78, 0, 0, 0, 0 } },
 	truth_candle = { kind = "haft", grip = { 0, -0.35, 0, 0, 0, 0 } },
 }
 Poses.held = HELD
 function Poses.heldFor(name)
 	if not name then return { kind = "none", grip = { 0, 0, 0, 0, 0, 0 } } end
-	if string.sub(name, 1, 5) == "wand_" and #name == 6 then return HELD.wand end
+	if string.match(name, "^wand_%a$") or string.match(name, "^wand_%a_fine$") then -- the fine one too: consoles had it lying on an open palm until 30 Dec
+		 return HELD.wand end
 	return HELD[name] or { kind = "item", grip = { 0, 0, 0, 0, 0, 0 }, flat = true }
 end
 return Poses

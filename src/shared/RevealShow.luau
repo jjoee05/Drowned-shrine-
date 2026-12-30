@@ -45,6 +45,24 @@ local function model(l, name, cf, c, o)
 	if o then for k, v in o do q[k] = v end end
 	table.insert(l, q)
 end
+-- Roblox draws see-through neon as flat frosted plastic, without its glow. So light never fades by turning see-through: it gets thinner, and goes. Big faint shells go altogether (the engine has its own bloom)
+function Show.solid(l)
+	local n = 0
+	for i = 1, #l do
+		local q = l[i]
+		l[i] = nil
+		local tr = q.tr or 0
+		if q.neon and tr > 0 and q.size then
+			if tr > 0.8 then continue end
+			local k = (1 - tr) ^ 0.7
+			q.size = if q.k == "cyl" then V3(q.size.X, q.size.Y * k, q.size.Z * k) else q.size * k
+			q.tr = 0
+		end
+		n += 1
+		l[n] = q
+	end
+	return l
+end
 local function glow(l, p, r, c, k) -- a small light with its halo
 	if k < 0.03 then return end
 	ball(l, p, r * (0.6 + 0.4 * k), mixc(c, WHITE, 0.45), { neon = true, tr = clamp(1 - k * 1.4, 0, 0.9) })
@@ -385,6 +403,17 @@ function Show:picture()
 		ball(l, p, 0.009 + 0.008 * hh(i + 4), mixc(self.c, { 1, 0.9, 0.7 }, 0.5), { neon = true, tr = clamp(1 - on * (0.5 + 0.5 * sin(t * 2 + i * 3)), 0.1, 1) })
 	end
 	for _, q in self.o.worn or {} do for _, e in q:worn(W) do table.insert(l, e) end end
+	local rare = self.o.rare -- { r, color }: sparks of its luck go on rising round it
+	if rare and rare[1] >= 3 then
+		local rc = rgb(rare[2])
+		local kk = sm(0, 0.3, t) * (1 - 0.8 * sm(2.4, 5, t))
+		for i = 1, 10 * rare[1] do
+			local f = fr(t * (0.12 + 0.1 * hh(i + 60)) + hh(i + 61))
+			local a = i * 2.4 + t * 0.3
+			local R = 0.5 + 1.7 * hh(i + 62)
+			ball(l, V3(mid.X + cos(a) * R, 0.2 + 3 * f, mid.Z - 0.2 + sin(a) * R * 0.6), (0.008 + 0.011 * hh(i + 63)) * sin(f * pi), mixc(rc, WHITE, 0.4 * hh(i + 64)), { neon = true, tr = 1 - (0.35 + 0.6 * kk) })
+		end
+	end
 	-- the eye: comes in, a little from one side; for the best it draws back and looks up
 	local inn = sm(0.05, 1.5, t)
 	local s = self.side
@@ -412,7 +441,7 @@ function Show:picture()
 		hand = CF(V3(0.10, -0.62, 0.35) * away) * hand
 	end
 	self.wand, self.mid, self.tip = W, mid, tip
-	return { cam = CFrame.lookAt(eye, look), fov = fov, wand = W, props = {}, extra = l, flames = self:candles(t), light = { p = lp, color = mixc(self.c, WHITE, 0.25), b = bl },
+	return { cam = CFrame.lookAt(eye, look), fov = fov, wand = W, props = {}, extra = Show.solid(l), flames = self:candles(t), light = { p = lp, color = mixc(self.c, WHITE, 0.25), b = bl },
 		right = { hand = hand, pose = pose }, smoke = if b == 1 then 0.5 * hill(1.7, 1.9, 2.8, 3.6, t) else 0 }
 end
 -- CraftStage asks these of a hand game

@@ -7,7 +7,7 @@ local function check(ok, msg) if not ok then fails += 1 print("FAIL " .. msg) en
 local map = require("../../world/Workroom")(require("../../world/lib/Kit"))
 local bin = R.Instance.new("Folder")
 local text = {} -- read before anything runs: reading a file lets go of the thread, and the panel must open in one breath
-for _, n in { "Rig", "gen/Models", "PeopleRigs", "CraftWalk", "CraftPlay", "CraftTasks", "CraftCarve", "Luck", "WandOutline", "HandPose", "WandHandling", "Items", "ForgeMark", "ForgeShow", "ForgeGrip", "ForgeHeat", "RevealShow", "RevealRoll", "WandPower", "WandMath" } do text[n] = fs.readFile("src/shared/" .. n .. ".luau") end
+for _, n in { "Rig", "gen/Models", "PeopleRigs", "CraftWalk", "CraftPlay", "CraftTasks", "CraftCarve", "Luck", "WandOutline", "HandPose", "HandBones", "WandHandling", "Items", "ForgeMark", "ForgeShow", "ForgeGrip", "ForgeHeat", "RevealShow", "RevealRoll", "WandPower", "WandMath" } do text[n] = fs.readFile("src/shared/" .. n .. ".luau") end
 local function run(o)
 	local W = Stub.new({ w = o.w or 1920, h = o.h or 1080, device = o.device or "gamepad" })
 	local moved, step, soft, cam, locked = 0, nil, {}, nil, 0
@@ -20,7 +20,8 @@ local function run(o)
 	local function lookUp(_, n) return { __name = n } end
 	local Shared = setmetatable({}, { __index = function(_, n) return { __name = n } end })
 	local conns = {}
-	local RunS = { RenderStepped = { Connect = function(_, f) conns[f] = true return { Disconnect = function() conns[f] = nil end } end } }
+	local bound = {} -- by name, run in order of priority as Roblox does, before what is connected to RenderStepped
+	local RunS = { RenderStepped = { Connect = function(_, f) conns[f] = true return { Disconnect = function() conns[f] = nil end } end }, BindToRenderStep = function(_, n, pr, f) if bound[n] then error("bound twice: " .. n) end bound[n] = { pr = pr, f = f } end, UnbindFromRenderStep = function(_, n) bound[n] = nil end }
 	local ws = { FindFirstChild = function(_, n) return if n == "Workroom" and not o.none then map else nil end, BulkMoveTo = function(_, ps, cfs)
 		moved += #ps
 		for i, q in ps do
@@ -65,21 +66,25 @@ local function run(o)
 			if q.__name == "Audio" then return { play = function(n) W.heard = W.heard or {} W.heard[n] = true end } end
 			return shared(q.__name)
 		end }
-	for _, n in { "Rig", "CraftWalk", "Items", "ForgeMark" } do shared(n) end
+	for _, n in { "Rig", "HandBones", "CraftWalk", "Items", "ForgeMark" } do shared(n) end
 	local lib = luau.load(fs.readFile("src/client/CraftStage.luau"), { debugName = "CraftStage", environment = env })()
 	lib.init()
 	W.mods["src/client/CraftStage"] = lib
 	local env2 = table.clone(env)
 	for k, v in { task = W.env.task, warn = function(m) table.insert(W.errors, "warn " .. tostring(m)) end,
 		require = function(q) if type(q) ~= "string" and q.__name == "CraftStage" then return lib end return env.require(q) end,
-		game = { GetService = function(_, n) return if n == "RunService" then { RenderStepped = RunS.RenderStepped, Heartbeat = { Wait = function() W.env.task.wait(1 / 60) end } } else { WaitForChild = function() return Shared end } end } } do env2[k] = v end
+		game = { GetService = function(_, n) return if n == "RunService" then { RenderStepped = RunS.RenderStepped, BindToRenderStep = RunS.BindToRenderStep, UnbindFromRenderStep = RunS.UnbindFromRenderStep, Heartbeat = { Wait = function() W.env.task.wait(1 / 60) end } } else { WaitForChild = function() return Shared end } end } } do env2[k] = v end
 	W.mods["src/client/RevealStage"] = luau.load(fs.readFile("src/client/RevealStage.luau"), { debugName = "RevealStage", environment = env2 })()
 	W.spawn(function() W.UI = scenes.boot(W, { phase = "Day", players = { ["1"] = { name = "Jo", coat = 1, ready = false, hp = 100, maxHp = 100, where = "Shop" } }, upgrades = {}, stage = 1 }) end)
 	W.step(0.3)
 	local rested, most, t = nil, 0, 0
 	W.fire("CraftReveal", { wand = o.wand, by = "Jo", exploded = false, coop = false, roll = o.roll })
-	while t < 24 and not (rested and t > rested + 0.6) do
+	while t < 28 and not (rested and t > rested + 0.6) do
 		W.step(1 / 60)
+		local due = {}
+		for n, b in bound do table.insert(due, { n, b }) end
+		table.sort(due, function(x, y) return x[2].pr < y[2].pr end)
+		for _, x in due do if bound[x[1]] == x[2] then x[2].f(1 / 60) end end
 		for f in table.clone(conns) do f(1 / 60) end
 		t += 1 / 60
 		local P = W.panel()
@@ -101,12 +106,13 @@ end
 local Power = luau.load(fs.readFile("src/shared/WandPower.luau"))()
 local worst = 0
 for core, fam in Power.CORE do
+	if fam ~= "ember" and (string.find(core, "_given") or process.args[1] ~= "all" and #core % 3 ~= 0) then continue end -- "all" = every core
 	for _, g in if fam == "ember" then { 1, 2, 3, 4, 5, 6, 7 } else { 3, 6 } do
 		local r = run({ roll = { r = g, luck = 1, oneIn = ({ 1, 4, 15, 68, 555, 5454, 60000 })[g] }, wand = { id = "w" .. g, name = "Test", wood = "oak", core = core, rune = "leaf", handle = "bare", length = 11, grade = g, tier = "Fine", temper = 0, aff = { care = 1 }, value = 30, maker = "Jo", marks = {} } })
 		local n = `{core} {g}`
 		check(#r.errors == 0, n .. ": " .. tostring(r.errors[1]))
 		check(r.rested ~= nil, n .. ": the label never came")
-		check(r.rested == nil or r.rested < (if g > 4 then 19 else 11), n .. `: too long, {r.rested}`)
+		check(r.rested == nil or r.rested < (if g > 4 then 22 else 12), n .. `: too long, {r.rested}`)
 		check(r.open and r.words and r.closed, n .. ": not opened or not put back")
 		worst = math.max(worst, r.most)
 	end

@@ -4,7 +4,7 @@
 --   Controls.value(action) → 0..1 (how far a trigger is pulled; 1 for keys and touch)     Controls.axis("Move" | "Look") → Vector2 (x right, y up/forward, -1..1; Look is per device and raw in ui/craft)
 --   Controls.device ("gamepad" | "keyboard" | "touch") · Controls.deviceChanged:Connect(fn(device)) · Controls.glyph(action) → short text or nil on touch (draw it with Theme.glyph)
 --   Controls.setContext("play" | "ui" | "craft" | "cutscene")   what the buttons mean now; everything held is released on a change
---       play: Cast Ward Dodge Interact Jump Journal Sprint Next Pause, moving and looking      ui: Confirm Back Next Prev Alt Extra Journal Pause
+--       play: Cast Ward Dodge Interact Jump Journal Sprint Next Pause Flick Inspect, moving and looking      ui: Confirm Back Next Prev Alt Extra Journal Pause
 --       craft: Cast Ward Interact Confirm Back Next Prev Alt Extra Pause + both axes (on touch a finger anywhere = Cast)      cutscene: Confirm Back
 --   Controls.freeze(on, key?)      stop walking (not looking) for a reason of your own           Controls.speed(key, factor or nil)  carry something heavy: 0.6
 --   Controls.setButtons(list or nil)  touch buttons to show in play (nil = the usual set for the phase)
@@ -54,6 +54,7 @@ local MAP: { [string]: { [string]: Bind } } = {
 		Cast = every({ K.ButtonR2 }, { MB.MouseButton1 }), Ward = every({ K.ButtonL2 }, { MB.MouseButton2 }), Dodge = every({ K.ButtonB }, { K.Q, K.LeftAlt }),
 		Interact = every({ K.ButtonX }, { K.E }), Jump = every({ K.ButtonA }, { K.Space }), Journal = every({ K.ButtonY }, { K.J, K.Tab }),
 		Sprint = every({ K.ButtonL1, K.ButtonL3 }, { K.LeftShift }), Next = every({ K.ButtonR1 }, { K.R }), Pause = every({ K.ButtonStart, K.ButtonSelect }, { K.P }),
+		Flick = every({ K.DPadRight }, { K.G }), Inspect = every({ K.ButtonR3 }, { K.V }), -- your wand: a trick, and up to the eye (client/Viewmodel)
 	},
 	ui = {
 		Confirm = every({ K.ButtonA }, { K.Return, K.KeypadEnter, K.Space }), Back = every({ K.ButtonB }, { K.Q, K.Backspace }), Next = every({ K.ButtonR1 }, { K.E }), Prev = every({ K.ButtonL1 }, { K.Z }),
@@ -239,6 +240,8 @@ end
 -- ── looking ─────────────────────────────────────────────────────────────────────────────────────────────────
 local smoothLook = Vector2.zero
 local boost = 0
+Controls.grab = nil :: any -- fn(yaw, pitch): takes the look while something is held to the eye
+local function turnView(yaw: number, pitch: number) if Controls.grab then Controls.grab(yaw, pitch) else Camera.turn(yaw, pitch) end end
 local function lookStep(dt: number)
 	if Controls.context ~= "play" then
 		smoothLook = Vector2.zero
@@ -250,12 +253,12 @@ local function lookStep(dt: number)
 	local m = UserInputService:GetMouseDelta()
 	if m.Magnitude > 0 and UserInputService.MouseBehavior == Enum.MouseBehavior.LockCenter and Controls.device == "keyboard" then
 		local k = 0.0042 * Settings.get("mouseSens")
-		Camera.turn(-m.X * k, -m.Y * k * flip)
+		turnView(-m.X * k, -m.Y * k * flip)
 	end
 	if Controls.device == "touch" then
 		local x, y = Touch.takeLook(dt)
 		local k = 3.3 * Settings.get("touchSens") -- a drag of one screen height turns a little more than half round
-		Camera.turn(-x * k, -y * k * 0.8 * flip)
+		turnView(-x * k, -y * k * 0.8 * flip)
 		return
 	end
 	-- stick: dead zone, curve, a light filter against jitter, and a boost for turning round
@@ -272,7 +275,7 @@ local function lookStep(dt: number)
 		if ok and type(a) == "number" then slow *= 1 - 0.5 * Maths.clamp01(a) end
 	end
 	local s = Settings.get("padSens") * slow * dt
-	Camera.turn(-smoothLook.X * math.rad(158 + 120 * Maths.smooth(boost)) * s, smoothLook.Y * math.rad(104) * s * flip)
+	turnView(-smoothLook.X * math.rad(158 + 120 * Maths.smooth(boost)) * s, smoothLook.Y * math.rad(104) * s * flip)
 end
 
 -- ── walking ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -424,7 +427,7 @@ end
 local function buttons(): { string }
 	if customButtons then return customButtons end
 	local p = ClientState.data.phase
-	local list = { "Jump", "Journal", "Pause" }
+	local list = { "Jump", "Journal", "Pause", "Flick", "Inspect" }
 	if p == "Night" or p == "Finale" then
 		local me = Me.info()
 		if me and me.wandId then

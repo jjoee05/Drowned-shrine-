@@ -32,7 +32,7 @@ end
 function Kit.dial(parent, x, y, d)
 	local f = box(parent, x, y, d, d, { name = "Dial" })
 	box(f, d * 0.04, d * 0.07, d, d, { color = C.shadow, trans = 0.6, corner = 0.5, z = 1 })
-	local sky = box(f, 0, 0, d, d, { grad = { C.night, C.dusk }, corner = 0.5, z = 2, stroke = d * 0.06, strokeColor = C.brass })
+	local sky = box(f, 0, 0, d, d, { grad = { C.night, C.dusk }, corner = 0.5, z = 2 })
 	local grad = sky:FindFirstChildOfClass("UIGradient")
 	local stars = {}
 	local r = Theme.rng(11)
@@ -47,13 +47,14 @@ function Kit.dial(parent, x, y, d)
 	local moon = box(f, 0, 0, d * 0.2, d * 0.2, { anchor = { 0.5, 0.5 }, z = 3 })
 	box(moon, 0, 0, d * 0.2, d * 0.2, { grad = { hex("#f6f1de"), hex("#c8cfe0") }, corner = 0.5 })
 	for _, m in { { 0.05, 0.04, 0.05 }, { 0.11, 0.09, 0.035 }, { 0.05, 0.12, 0.03 } } do box(moon, d * m[1], d * m[2], d * m[3], d * m[3], { color = hex("#a9b2c9"), trans = 0.35, corner = 0.5 }) end
-	-- the brass ground with the number of the day
-	local plate = box(f, -d * 0.03, -d * 0.03, d * 1.06, d * 1.06, { corner = 0.5, z = 4, color = Color3.new(1, 1, 1) })
-	Theme.new("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C.brass), ColorSequenceKeypoint.new(0.56, C.brassLight), ColorSequenceKeypoint.new(0.62, C.brass), ColorSequenceKeypoint.new(1, C.brassDark) }),
-		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.555, 1), NumberSequenceKeypoint.new(0.56, 0), NumberSequenceKeypoint.new(1, 0) }), Parent = plate })
-	box(f, d * 0.02, d * 0.555, d * 0.96, 2, { color = hex("#3a2107"), trans = 0.25, z = 5 })
-	local word = Theme.text(f, "", d * 0.12, d * 0.575, d * 0.76, d * 0.17, { font = F.head, size = d * 0.17, align = "c", v = "m", color = hex("#4a2c08"), z = 6, scaled = true })
-	local num = Theme.text(f, "", d * 0.2, d * 0.71, d * 0.6, d * 0.22, { font = F.bold, size = d * 0.2, align = "c", v = "m", color = C.ink, z = 6, scaled = true })
+	-- dark ground, a gold horizon, the number of the day
+	local plate = box(f, 0, 0, d, d, { corner = 0.5, z = 4, color = Color3.new(1, 1, 1) })
+	Theme.new("UIGradient", { Rotation = 90, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C.gilt), ColorSequenceKeypoint.new(0.565, C.gilt), ColorSequenceKeypoint.new(0.57, C.glass), ColorSequenceKeypoint.new(1, C.glassLow) }),
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.55, 1), NumberSequenceKeypoint.new(0.555, 0), NumberSequenceKeypoint.new(1, 0) }), Parent = plate })
+	Theme.stroke(box(f, 0, 0, d, d, { corner = 0.5, z = 7 }), 2.5, C.gilt, 0.05)
+	Theme.stroke(box(f, -5, -5, d + 10, d + 10, { corner = 0.5, z = 7 }), 1.2, C.gilt, 0.7)
+	local word = Theme.text(f, "", d * 0.12, d * 0.575, d * 0.76, d * 0.17, { font = F.head, size = d * 0.16, align = "c", v = "m", color = C.gilt, z = 6, scaled = true })
+	local num = Theme.text(f, "", d * 0.2, d * 0.71, d * 0.6, d * 0.22, { font = F.head, size = d * 0.2, align = "c", v = "m", color = C.cream, z = 6, scaled = true })
 	local at, moonness = nil, nil
 	-- t = 0 (rising in the west of the plate) … 1 (setting); night = 0..1; tint = top and bottom colour of the sky
 	local function set(t, night, top, low)
@@ -122,16 +123,14 @@ function marks.moon(f, d, c)
 	box(f, d * 0.56, d * 0.54, d * 0.1, d * 0.1, { corner = 0.5, color = c })
 end
 local toneMark = { good = "tick", bad = "cross", info = "bell" }
-local toneWax = { good = "#2f7a4b", bad = "#8c1721", info = "#a8752a" }
-function Kit.seal(parent, cx, cy, d, tone, icon, z)
-	local col = hex(toneWax[tone] or toneWax.info)
-	local letter = type(icon) == "string" and not marks[icon] and #icon <= 2 and icon or nil
-	local f = Theme.waxSeal(parent, cx, cy, d, { color = col, seed = #tostring(icon) * 7 + cx, letter = letter, z = z })
-	if not letter then
+function Kit.seal(parent, cx, cy, d, tone, icon, z) -- a dark disc, a fine ring in the colour of the news, a light mark in it
+	local col = ({ good = hex("#86c79a"), bad = hex("#e0685a") })[tone] or C.gilt
+	local f = box(parent, cx, cy, d, d, { anchor = { 0.5, 0.5 }, grad = { C.glass, C.glassLow }, corner = 0.5, stroke = 2.5, strokeColor = col, strokeTrans = 0.1, z = z, name = "Seal" })
+	if type(icon) == "string" and not marks[icon] and #icon <= 2 then
+		Theme.text(f, icon, 0, 0, d, d, { font = F.head, size = d * 0.55, color = col, align = "c", v = "m", z = 5 })
+	else
 		local m = marks[icon] or marks[toneMark[tone] or "bell"]
-		local q = d * 0.46
-		m(box(f, d * 0.27 + d * 0.012, d * 0.27 + d * 0.016, q, q, { z = 5 }), q, Theme.shade(col, 1.8))
-		m(box(f, d * 0.27, d * 0.27, q, q, { z = 6 }), q, Theme.shade(col, 0.38))
+		m(box(f, d * 0.23, d * 0.23, d * 0.54, d * 0.54, { z = 6 }), d * 0.54, col)
 	end
 	return f
 end
@@ -141,9 +140,9 @@ function Kit.portrait(parent, x, y, d, player, coat)
 	local ink = Theme.ink[coat] or Theme.ink[1]
 	local f = box(parent, x, y, d, d, { name = "Portrait" })
 	box(f, d * 0.05, d * 0.08, d, d, { color = C.shadow, trans = 0.6, corner = 0.5, z = 1 })
-	local back = box(f, 0, 0, d, d, { grad = { Theme.shade(ink, 1.5), Theme.shade(ink, 0.55) }, gradRot = 75, corner = 0.5, stroke = d * 0.07, strokeColor = C.brass, z = 2, clip = true })
+	local back = box(f, 0, 0, d, d, { grad = { Theme.shade(ink, 1.5), Theme.shade(ink, 0.55) }, gradRot = 75, corner = 0.5, stroke = 2.5, strokeColor = C.gilt, z = 2, clip = true })
 	local letter = Theme.text(back, string.upper(string.sub(player.DisplayName, 1, 1)), 0, 0, d, d, { font = F.title, size = d * 0.62, color = C.paperLight, align = "c", v = "m" })
-	local rim = box(f, d * 0.05, d * 0.05, d * 0.9, d * 0.9, { corner = 0.5, stroke = d * 0.045, strokeColor = ink, z = 5 })
+	local rim = box(f, d * 0.05, d * 0.05, d * 0.9, d * 0.9, { corner = 0.5, stroke = 2, strokeColor = ink, z = 5 })
 	rim.Name = "Rim"
 	local tint = box(f, 0, 0, d, d, { color = hex("#20242c"), trans = 1, corner = 0.5, z = 6 })
 	task.spawn(function()

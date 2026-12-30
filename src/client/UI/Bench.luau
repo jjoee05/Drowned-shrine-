@@ -55,26 +55,26 @@ return function(ui, job)
 	for _, s in order do if table.find(job.steps or order, s) then table.insert(steps, s) end end
 	-- header: what is on the bench
 	local plate = Theme.brass(stage, 940, 8, 700, 84, { anchor = { 0.5, 0 }, z = 5 })
-	local head = text(plate, "", 50, 0, 600, 82, { font = F.head, size = 48, align = "c", v = "m", scaled = true, z = 5, stroke = 1, strokeColor = C.brassLight, strokeTrans = 0.5 })
+	local head = text(plate, "", 50, 0, 600, 82, { font = F.head, size = 48, align = "c", v = "m", scaled = true, z = 5, })
 	local medals = {}
 	local walking = Walk.open(ui, root, job, design)
 	for i, id in order do
 		local x = 60 + (i - 1) * 104
-		local m = box(stage, x, 50, 84, 84, { grad = { C.brassLight, C.brass, C.brassDark }, gradRot = 55, corner = 0.5, anchor = { 0.5, 0.5 }, stroke = 3, strokeColor = Theme.hex("#2a1606"), z = 5 })
-		local face = box(m, 9, 9, 66, 66, { grad = { Theme.hex("#4d311d"), Theme.hex("#1c1009") }, corner = 0.5 })
+		local m = box(stage, x, 50, 84, 84, { grad = { C.glass, C.glassLow }, corner = 0.5, anchor = { 0.5, 0.5 }, stroke = 2.5, strokeColor = C.gilt, z = 5 })
+		local face = box(m, 9, 9, 66, 66, { color = C.gilt, trans = 0.9, corner = 0.5 })
 		stepIcon(face, id, 33, 33, 46, C.honey)
-		if i < 4 then box(stage, x + 52, 50, 24, 6, { color = C.brassDark, anchor = { 0, 0.5 }, z = 4 }) end
+		if i < 4 then box(stage, x + 52, 50, 24, 6, { color = C.gilt, trans = 0.4, anchor = { 0, 0.5 }, z = 4 }) end
 		local mine = table.find(steps, id) ~= nil
 		local veil = box(m, 0, 0, 84, 84, { color = Theme.hex("#120a05"), trans = 0.35, corner = 0.5, z = 9 })
 		medals[id] = { m = m, veil = veil, mine = mine }
 	end
 	local area = box(stage, 20, 128, AW, AH, { z = 4, name = "Area" })
 	-- bottom: the trick of this wood or core, progress ruler, help
-	local ruler = Theme.wood(stage, 440, 872, 1000, 34, { tone = "pale", z = 5, corner = 4, knots = false })
+	local ruler = box(stage, 440, 884, 1000, 6, { color = C.glassLow, trans = 0.2, z = 5, corner = 3, stroke = 1.4, strokeColor = C.gilt, strokeTrans = 0.5 })
 	for i = 0, 40 do box(ruler, 10 + i * 24.5, 0, 2, if i % 5 == 0 then 18 else 10, { color = C.ink, trans = 0.2, z = 4 }) end
-	local slider = Theme.brass(ruler, 0, 17, 20, 52, { anchor = { 0.5, 0.5 }, screws = false, corner = 5, z = 6 })
+	local slider = box(ruler, 0, 3, 22, 22, { anchor = { 0.5, 0.5 }, color = C.brassLight, rot = 45, corner = 3, z = 6, stroke = 6, strokeColor = C.ember, strokeTrans = 0.72 })
 	local slip = box(stage, 940, 984, 1100, 92, { anchor = { 0.5, 0.5 }, z = 6, rot = -0.5 })
-	local slipC = Theme.parchment(slip, 0, 0, 1100, 92, { seed = 9, mug = false })
+	local slipC = Theme.slate(slip, 0, 0, 1100, 92, { seed = 9, mug = false })
 	local slipT = text(slipC, "", 30, 6, 1040, 80, { font = F.hand, size = 38, align = "c", v = "m", scaled = true })
 	local motes = Motes.new(stage, 110)
 	motes.layer.Position = UDim2.fromOffset(20, 128)
@@ -99,7 +99,7 @@ return function(ui, job)
 		x = math.min(x, AW - w - 110)
 		local f = box(area, x, y, w + 100, 92, { z = 40, rot = -4 })
 		praiseBox = f
-		text(f, str, 0, 0, w, 80, { font = F.head, size = 62, color = col or C.brassLight, v = "m", stroke = 4, strokeColor = C.shadow, strokeTrans = 0.15, wrap = false })
+		text(f, str, 0, 0, w, 80, { font = F.head, size = 66, color = col or C.brassLight, v = "m", stroke = 2, strokeColor = C.shadow, strokeTrans = 0.45, wrap = false })
 		if n and n > 1 then
 			Theme.waxSeal(f, w + 40, 42, 76, { color = C.wax, seed = n })
 			text(f, "×" .. n, w, 4, 80, 76, { font = F.bold, size = 34, color = C.white, align = "c", v = "m", z = 9 })
@@ -114,7 +114,7 @@ return function(ui, job)
 	function kit.shout(str, col)
 		local w = math.clamp(#str * 21 + 90, 240, 900)
 		local f = box(area, AW / 2, 34, w, 78, { anchor = { 0.5, 0.5 }, z = 42, rot = 1.2 })
-		local c = Theme.parchment(f, 0, 0, w, 78, { seed = #str, tone = "white", mug = false, stain = false })
+		local c = Theme.slate(f, 0, 0, w, 78, { seed = #str, tone = "white", mug = false, stain = false })
 		text(c, str, 20, 0, w - 40, 76, { font = F.handBold, size = 42, color = col or C.ink, align = "c", v = "m", scaled = true })
 		Theme.pop(f, 0.4, 0.3)
 		task.delay(1.15, function()
@@ -233,11 +233,39 @@ return function(ui, job)
 		return V.axis(mv.X, mv.Y)
 	end
 	local startStep, finishAll
+	-- over the long bench nothing ever waits for a card: what comes next is said along the bottom while the eye walks there, and it is gone soon after the hands can begin
+	local function teachWalking(first, go)
+		local t, mine = V.teach, V
+		local f = box(area, AW / 2, AH - 128, 1240, 128, { anchor = { 0.5, 0.5 }, z = 45, name = "Teach" })
+		local c = Theme.slate(f, 0, 0, 1240, 128, {})
+		local touch = Theme.device() == "touch"
+		text(c, t.title or titles[steps[p.at]], 40, 10, 1160, 50, { font = F.head, size = 42, color = C.brassLight, align = "c", v = "m", scaled = true })
+		text(c, if touch then t.touch else t.text, 40, 58, 1160, 58, { font = F.body, size = 31, align = "c", v = "m", scaled = true, min = 22 })
+		Theme.open(f, "rise", true)
+		local lived, gone, con = nil, false, nil
+		local function leave()
+			if gone then return end
+			gone = true
+			con:Disconnect()
+			Theme.close(f, "rise", function() f:Destroy() end, true)
+		end
+		p.skipTeach = nil
+		local t0 = os.clock()
+		con = RunService.RenderStepped:Connect(function()
+			local now = os.clock()
+			if V ~= mine then return leave() end
+			if not lived and walking.live() then lived = now end
+			if lived and now - lived > (if first then 2.2 else 0.5) and now - t0 > (if first then 3.6 else 1.6) or now - t0 > 14 then leave() end
+		end)
+		ui.bin:add(con)
+		go()
+	end
 	local function teach(first, go)
+		if walking and walking.live and V.game then return teachWalking(first, go) end
 		local t = V.teach
 		local w, h = 900, 330
 		local f = box(area, AW / 2, AH / 2, w, h, { anchor = { 0.5, 0.5 }, z = 45, name = "Teach" })
-		local c = Theme.parchment(f, 0, 0, w, h, { seed = 12, mug = false })
+		local c = Theme.slate(f, 0, 0, w, h, { seed = 12, mug = false })
 		text(c, t.title or titles[steps[p.at]], 40, 22, w - 80, 76, { font = F.title, size = 66, align = "c", v = "m", scaled = true })
 		local touch = Theme.device() == "touch"
 		text(c, if touch then t.touch else t.text, 300, 104, w - 350, 150, { font = F.body, size = 40, v = "m", scaled = true })
@@ -290,11 +318,25 @@ return function(ui, job)
 		end)
 		ui.bin:add(con)
 	end
+	-- how it went, said in passing: a line of gold at the top that comes and goes while the feet are already moving
+	local function passing(score)
+		local f = box(stage, 940, 150, 760, 92, { anchor = { 0.5, 0.5 }, z = 46, name = "Passing" })
+		f:SetAttribute("Glass", true)
+		box(f, 0, 0, 760, 92, { color = C.glassLow, grad = { C.glassLow }, gradRot = 0, gradTrans = { 1, 0.15, 0.15, 1 }, z = 0 })
+		text(f, verdict(score), 0, 0, 760, 58, { font = F.title, size = 54, color = if score >= 0.84 then C.brassLight else C.cream, align = "c", v = "m", scaled = true })
+		local set = Theme.meter(f, 190, 62, 380, 26, { color = if score >= 0.84 then C.brassLight elseif score >= 0.5 then C.lantern else C.ash })
+		set(0, true)
+		set(score)
+		Theme.pop(f, 0.86, 0.35)
+		Theme.sound(if score >= 0.84 then "perfect" else "tick", { vol = 0.7 })
+		kit.rumble(0.25 + 0.3 * score, 0.3, 0.12)
+		task.delay(1.9, function() if f.Parent then Theme.tween(f, 0.4, { Position = f.Position + UDim2.fromOffset(0, -330) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In) task.delay(0.42, function() f:Destroy() end) end end)
+	end
 	local tagOfStep
 	local function stampStep(id, score, done)
 		local w = 560
 		local f = box(area, AW / 2, AH / 2, w, 190, { anchor = { 0.5, 0.5 }, z = 46, rot = -3 })
-		local c = Theme.parchment(f, 0, 0, w, 190, { seed = 15, tone = "white", mug = false })
+		local c = Theme.slate(f, 0, 0, w, 190, { seed = 15, tone = "white", mug = false })
 		text(c, verdict(score), 30, 18, w - 200, 90, { font = F.title, size = 62, v = "m", scaled = true })
 		Draw.pips(c, 34, 142, math.floor(score * 5 + 0.5), 5, 34, C.wax, 2)
 		Theme.open(f, "drop", true)
@@ -363,7 +405,8 @@ return function(ui, job)
 		slip.Position = UDim2.fromOffset(940, 984)
 		head.Text = "On the cushion"
 		local w = box(area, AW / 2, AH / 2, 10, 10, { z = 5 })
-		Theme.parchment(w, -600, -130, 1200, 260, { seed = 21, tone = "old", rot = 1 })
+		w.Visible = not walking -- over the long bench the wand itself is there, in the hand
+		Theme.slate(w, -600, -130, 1200, 260, { seed = 21, tone = "old", rot = 1 })
 		Draw.wand(w, 0, 0, 1000, { wood = job.wood, core = job.core, rune = design.rune, handle = design.handle, pattern = design.pattern, id = job.jobId }, { thick = 84, rot = -1.5, z = 4 })
 		local l = partners()
 		slipT.Text = "It is making up its mind."
@@ -389,6 +432,20 @@ return function(ui, job)
 		end
 		Chain.result(work, id, Link.result(log, id, p.scores[id], V.sim, slips))
 		busy = os.clock()
+		if walking and walking.live and V.game then -- straight on: the walk is the breath between two games
+			passing(sc)
+			local beat = Link.after[id]
+			if beat then
+				Chain.setup(work, beat, Draw.items())
+				Chain.result(work, beat)
+			end
+			task.defer(function()
+				if not root.Parent or over then return end
+				wipe()
+				if steps[p.at + 1] then startStep(p.at + 1) else finishAll() end
+			end)
+			return
+		end
 		task.delay(0.45, function()
 			if not root.Parent then return end
 			stampStep(id, sc, function()
@@ -415,7 +472,7 @@ return function(ui, job)
 	-- a partner leans on the bench: brace for a small reward, or lose your line for a moment
 	local function braceStart(name)
 		local f = box(area, 330, 210, 470, 150, { anchor = { 0.5, 0.5 }, z = 43, rot = -4 })
-		local c = Theme.parchment(f, 0, 0, 470, 150, { tone = "rose", seed = 5, mug = false })
+		local c = Theme.slate(f, 0, 0, 470, 150, { tone = "rose", seed = 5, mug = false })
 		text(c, "Brace!", 26, 8, 300, 70, { font = F.title, size = 58, color = C.inkRed, v = "m" })
 		text(c, `{name} is hammering`, 26, 80, 330, 54, { font = F.hand, size = 32, scaled = true, v = "m" })
 		local b = Theme.button(f, 350, 24, 104, 104, { z = 9, on = function() if brace then brace.hit() end end })
@@ -487,7 +544,7 @@ return function(ui, job)
 	end))
 	-- steady hands
 	local assistB = Theme.button(stage, 1500, 948, 350, 74, { z = 8, name = "Assist", sound = "press", on = function() p.toggleAssist() end })
-	local ac = Theme.parchment(assistB, 0, 0, 350, 74, { seed = 3, tone = "old", mug = false, stain = false })
+	local ac = Theme.slate(assistB, 0, 0, 350, 74, { seed = 3, tone = "old", mug = false, stain = false })
 	local al = text(ac, "", 64, 0, 270, 72, { font = F.hand, size = 31, v = "m", scaled = true })
 	Theme.glyph(assistB, "Extra", 36, 37, 46)
 	assistB.Selectable = false

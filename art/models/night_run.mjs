@@ -71,7 +71,7 @@ export default k=>{const{T,V,rng,limb,merge,put,shade,lerp,ss,sin,cos,PI,exp,abs
    m.piece('hip'+(i+1),'Hip'+(i+1),h.geo(),{...BARK});m.piece('shin'+(i+1),'Knee'+(i+1),n.geo(),{...BARK})}
   out.push(m)}
  // ── bits ──
- const board=(R,w,h,d,s=0)=>surf((u,v)=>{const q=u*4;let x,y;if(q<1){x=lerp(-1,1,q);y=1}else if(q<2){x=1;y=lerp(1,-1,q-1)}else if(q<3){x=lerp(1,-1,q-2);y=-1}else{x=-1;y=lerp(-1,1,q-3)}const e=v==0||v==1?0:1,z=lerp(-d/2,d/2,v)+(e?0:.35*noise(x*3+s,y,v*9));return[x*w/2*(1+.04*noise(z*.7,s,1)),y*h/2+.03*noise(z*.9,s,2),z]},8,6);
+ const board=(R,w,h,d,s=0)=>surf((u,v)=>{const q=(1-u)*4;let x,y;if(q<1){x=lerp(-1,1,q);y=1}else if(q<2){x=1;y=lerp(1,-1,q-1)}else if(q<3){x=lerp(1,-1,q-2);y=-1}else{x=-1;y=lerp(-1,1,q-3)}const e=v==0||v==1?0:1,z=lerp(-d/2,d/2,v)+(e?0:.35*noise(x*3+s,y,v*9));return[x*w/2*(1+.04*noise(z*.7,s,1)),y*h/2+.03*noise(z*.9,s,2),z]},8,6);
  const bd=(R,w,h,d,s,skin,tile)=>photo(shade(board(R,w,h,d,s),()=>R.r(.68,1)),skin,tile,{grain:w>d?'x':'z',shift:R()*3});const mg=(l,skin)=>tag(merge(l),skin);
  {const m=k.model('night_plank',{height:.3,pack:'night'}),R=rng(3);m.bone('Root',null,[0,0,0]);m.piece('wood','Root',photo(board(R,1.15,.2,6),'plank',5),{color:'#b7a48e',mat:'WoodPlanks',shape:'Block'});out.push(m)}
  {const m=k.model('night_shard',{height:.4,pack:'night'}),R=rng(4);m.bone('Root',null,[0,0,0]);m.piece('wood','Root',shade(surf((u,v)=>{const a=u*TAU,z=lerp(-1.1,1.1,v),r=.15*(1-.93*v**1.6)*(1+.7*noise(cos(a)*3,z*2.4,sin(a)*3))*(v==0?.55:1);return[cos(a)*r*1.5+.09*noise(z*1.1,1,1),sin(a)*r*.55+.06*noise(z*1.3,2,2),z]},9,9,true),(x,y,z)=>.7+.3*sin(x*20)),{...WOOD,color:'#c9955c'});out.push(m)}

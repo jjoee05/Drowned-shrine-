@@ -118,7 +118,8 @@ local function best(from, dir, limit)
 	return bp, bs, bf
 end
 local function assisted(from, dir)
-	local amount = if Settings.get("aimAssist") ~= nil then (if type(Settings.get("aimAssist")) == "number" then Settings.get("aimAssist") elseif Settings.get("aimAssist") then 1 else 0) else 1
+	local okAim, aim = pcall(Settings.get, "aimAssist") -- Settings throws on a key it does not know, and it does not know this one yet (old PM, version 36)
+	local amount = if okAim and aim ~= nil then (if type(aim) == "number" then aim elseif aim then 1 else 0) else 1
 	local lim = (if Controls.device == "gamepad" then 0.075 elseif Controls.device == "touch" then 0.12 else 0.012) * amount
 	if lim <= 0 then return dir end
 	local p, off, f = best(from, dir, lim)

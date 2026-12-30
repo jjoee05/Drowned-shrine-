@@ -1,5 +1,5 @@
 --!nonstrict
--- THE PAUSE BOARD: "Gone for tea". Owner: front (claimed 28 Dec). Opened by the pad's Menu/View button, P, or the touch button (UI/init.luau); "Settings" on the title opens it too.
+-- THE PAUSE BOARD: "Paused". Owner: front (claimed 28 Dec). Opened by the pad's Menu/View button, P, or the touch button (UI/init.luau); "Settings" on the title opens it too.
 -- Left: a stained board with the way back and the plain truth (this is one shared shop, the evening does not stop for anybody). Right: a sheet with four tabs: Controls, Picture, Sound, Buttons.
 -- Every line comes from client/Settings.defs, so a new setting shows up here by itself. A change is heard and seen at once. Pad: A on − or +, LB/RB turn the tabs, B leaves.
 -- d = { tab = "Controls"|"Picture"|"Sound"|"Buttons" }
@@ -11,10 +11,10 @@ local lastTab = "Controls"
 local ONLY = { padSens = "gamepad", mouseSens = "keyboard", touchSens = "touch", stickSwap = "gamepad", vibration = "gamepad" } -- a phone has no sticks to swap
 local HELP = { -- action, what it does here
 	{ "Interact", "Use, talk, pick up" }, { "Cast", "Cast a spell; work the tool in your hand" }, { "Ward", "Raise a ward" }, { "Dodge", "Step aside" },
-	{ "Sprint", "Run" }, { "Next", "Next wand" }, { "Journal", "Open the journal" }, { "Pause", "This board" },
+	{ "Sprint", "Run" }, { "Next", "Next wand" }, { "Journal", "Open the journal" }, { "Flick", "Toss your wand. Press again on the catch" }, { "Inspect", "Hold your wand up and turn it" },
 }
 -- on a phone: the words and colours of Feel/Touch.luau's own buttons
-local TOUCH = { Interact = { "Tap it", "#6b4527" }, Cast = { "Cast", "#8c1721" }, Ward = { "Ward", "#27395c" }, Dodge = { "Dodge", "#3d6f5a" }, Sprint = { "Stick", "#3a2415", "Push it to the very edge to run" }, Next = { "Next", "#6b4527" }, Journal = { "Book", "#5d2a1c" } }
+local TOUCH = { Interact = { "Tap it", "#6b4527" }, Cast = { "Cast", "#8c1721" }, Ward = { "Ward", "#27395c" }, Dodge = { "Dodge", "#3d6f5a" }, Sprint = { "Stick", "#3a2415", "Push it to the very edge to run" }, Next = { "Next", "#6b4527" }, Journal = { "Book", "#5d2a1c" }, Flick = { "Trick", "#3a2415" }, Inspect = { "Look", "#3a2415" } }
 return function(ui, d)
 	d = d or {}
 	local Settings = require("../Settings")
@@ -22,8 +22,9 @@ return function(ui, d)
 	local p = { root = root, style = "rise", dim = 0.35, openSound = "paper" }
 	local function D() return ui.data or {} end
 	-- ── the board ────────────────────────────────────────────────────────────
-	local board = Theme.wood(root, 0, 60, 520, 864, { tone = "dark", seed = 41, vertical = true })
-	text(board, "Gone for tea", 30, 40, 460, 96, { font = F.title, size = 76, color = C.brassLight, align = "c", v = "m", scaled = true, z = 5 })
+	local board = Theme.glass(root, 0, 60, 520, 864, {})
+	text(board, "Paused", 30, 40, 460, 96, { font = F.title, size = 76, color = C.cream, align = "c", v = "m", scaled = true, z = 5 })
+	Theme.rule(board, 90, 140, 340, C.gilt, { z = 5 })
 	local note = text(board, "", 50, 150, 420, 190, { font = F.hand, size = 34, color = C.honey, align = "c", v = "m", wrap = true, scaled = true, min = 24, z = 5, name = "Note" })
 	local back = Theme.brassButton(board, 60, 372, 400, 104, { text = "Back to it", color = "green", size = 46, on = function() ui.close() end })
 	back.Name = "Resume"
@@ -50,12 +51,12 @@ return function(ui, d)
 	end
 	drawNote()
 	-- ── the sheet ───────────────────────────────────────────────────────────
-	local page = Theme.parchment(root, 560, 96, 1190, 860, { seed = 23 })
+	local page = Theme.slate(root, 560, 96, 1190, 860, { seed = 23 })
 	local tab = table.find(TABS, d.tab) and d.tab or lastTab
 	local tabs, redraw, body = {}, {}, nil
 	local function row(def, y)
 		local r = box(body, 0, y, 1090, 82, { trans = 1, name = "Row_" .. def.key })
-		box(r, 0, 80, 1090, 2, { color = C.paperEdge, trans = 0.45 })
+		box(r, 0, 80, 1090, 2, { color = C.gilt, trans = 0.75 })
 		text(r, def.label, 6, 6, 474, 68, { font = F.body, size = 34, color = C.ink, v = "m", scaled = true, min = 24 })
 		if def.kind == "toggle" then
 			local b
@@ -78,8 +79,8 @@ return function(ui, d)
 		more = Theme.brassButton(r, 852, 3, 100, 74, { text = "", sound = "press", on = function() nudge(1) end })
 		less.Name, more.Name = "Less_" .. def.key, "More_" .. def.key
 		for _, b in { less, more } do -- the signs are drawn: a letter this small would vanish on a phone
-			box(b, 34, 33, 32, 8, { color = C.ink, corner = 4, z = 8, name = "Sign" })
-			if b == more then box(b, 46, 21, 8, 32, { color = C.ink, corner = 4, z = 8, name = "Sign" }) end
+			box(b, 34, 33, 32, 8, { color = C.cream, corner = 4, z = 8, name = "Sign" })
+			if b == more then box(b, 46, 21, 8, 32, { color = C.cream, corner = 4, z = 8, name = "Sign" }) end
 		end
 		local first = true
 		local function show()
@@ -95,10 +96,10 @@ return function(ui, d)
 		if body then body:Destroy() end
 		table.clear(redraw)
 		body = box(page, 50, 150, 1090, 680, { trans = 1, name = "Body" })
-		for k, b in tabs do b.Rotation = if k == tab then -1.2 else 0 Theme.label(b).TextColor3 = if k == tab then C.white else C.ink end
+		for k, b in tabs do Theme.label(b).TextColor3 = if k == tab then C.brassLight else C.mist end
 		if tab == "Buttons" then
 			for i, h in HELP do
-				local x, y = ((i - 1) % 2) * 550, math.floor((i - 1) / 2) * 150 + 20
+				local x, y = ((i - 1) % 2) * 550, math.floor((i - 1) / 2) * 132 + 6
 				local t = Theme.device() == "touch" and TOUCH[h[1]]
 				if t or Theme.device() == "touch" then
 					local tone = Theme.hex(t and t[2] or "#3a2415")
