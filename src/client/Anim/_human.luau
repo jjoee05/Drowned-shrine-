@@ -807,9 +807,10 @@ function H.new(persona)
 				T["az" .. k] += 0.014 * noise(clock * 0.8 + i * 4, seed + 25)
 				T["ax" .. k] += 0.010 * noise(clock * 0.6 + i * 6, seed + 26)
 			end
-			m.ahead = if T.sit or T.lie or T.fight then 0 else Folk.weight(m, m.vel, dt)
-			if not m.rightBusy and not c.carrying then T.azR -= 1.15 * m.ahead end
-			if not m.leftBusy then T.azL -= 0.95 * m.ahead end
+			m.ahead, m.armsOn = 0, 0
+			if not (T.sit or T.lie or T.fight) then m.ahead, m.armsOn = Folk.weight(m, m.vel, dt) end
+			if not m.rightBusy and not c.carrying then T.azR -= 1.15 * m.armsOn end
+			if not m.leftBusy then T.azL -= 0.95 * m.armsOn end
 			Folk.relay(m, T, dt)
 		else
 			T.nry += m.gyT * 0.6 * Pm.gaze * lk
@@ -841,8 +842,8 @@ function H.new(persona)
 		-- ---- trunk ----
 		local tall, torso = Pm.tall, Pm.torso
 		local g0 = 1 - 0.85 * gb.w
-		local ghrx, ghrz, gcrx, gcrz = x.hrx + (gb.hrx or 0), x.hrz * g0 + (gb.hrz or 0), x.crx + (gb.crx or 0) - 0.30 * (m.ahead or 0), x.crz * g0 + (gb.crz or 0)
-		local hips = CF(x.hx * g0 + (gb.hx or 0), m.hip + tall + x.hy + (gb.hy or 0) + 0.006 * br, x.hz + (gb.hz or 0) - 0.55 * (m.ahead or 0)) * ANG(0, x.hry * g0 + (gb.hry or 0), 0) * ANG(ghrx, 0, ghrz)
+		local ghrx, ghrz, gcrx, gcrz = x.hrx + (gb.hrx or 0), x.hrz * g0 + (gb.hrz or 0), x.crx + (gb.crx or 0) - 0.62 * (m.ahead or 0), x.crz * g0 + (gb.crz or 0)
+		local hips = CF(x.hx * g0 + (gb.hx or 0), m.hip + tall + x.hy + (gb.hy or 0) + 0.006 * br, x.hz + (gb.hz or 0) - 0.45 * (m.ahead or 0)) * ANG(0, x.hry * g0 + (gb.hry or 0), 0) * ANG(ghrx, 0, ghrz)
 		if m.lie > 0.001 then hips = CF(0, 0, 0) * CF(hips.Position) * ANG(0, 0.35 * m.lie, 0) * ANG(0, 0, -1.42 * m.lie * m.side) * ANG(x.hrx, 0, 0) end
 		local function set(bone, cf) pose[bone] = scale == 1 and cf or CF(cf.Position * scale) * cf.Rotation end
 		set("Hips", CF(0, -m.hip, 0) * hips)
@@ -850,7 +851,7 @@ function H.new(persona)
 		set("Chest", chestP)
 		local chest = hips * CF(m.chest0) * chestP
 		-- the neck shares the turn with the head
-		local ny, nx, nz = clamp(x.nry + (gb.nry or 0), -1.25, 1.25), clamp(x.nrx + (gb.nrx or 0) + 0.22 * (m.ahead or 0), -0.85, 0.75), x.nrz + (gb.nrz or 0)
+		local ny, nx, nz = clamp(x.nry + (gb.nry or 0), -1.25, 1.25), clamp(x.nrx + (gb.nrx or 0) + 0.5 * (m.ahead or 0), -0.85, 0.75), x.nrz + (gb.nrz or 0)
 		local neckP = CF(0, Pm.neckUp or 0, 0) * ANG(0, ny * 0.35, 0) * ANG(nx * 0.35 + Pm.neck, 0, nz * 0.4)
 		local headP = ANG(0, ny * 0.65, 0) * ANG(nx * 0.65 - Pm.neck - 0.02 * br, 0, nz * 0.6)
 		set("Neck", neckP)
@@ -902,7 +903,9 @@ function H.new(persona)
 			if m.armW > 0.01 and not ((k == "R" and (m.rightBusy or c.carrying)) or (k == "L" and m.leftBusy) or T.pointing == k or T.fight) then
 				local G2 = m.arm or {}
 				m.arm = G2
-				hang(G2, k, gb["pitch" .. k] or 0, (gb["abd" .. k] or 0.1) + Pm.girth * 0.08, gb["bend" .. k] or 0.3, c)
+				local swing = gb["pitch" .. k] or 0
+				if m.real and swing < 0 and not Folk.slim(s.girth) then swing *= 0.3 end -- a cloak or a wide coat holds the arm back
+				hang(G2, k, swing, (gb["abd" .. k] or 0.1) + Pm.girth * 0.08, gb["bend" .. k] or 0.3, c)
 				local w = min(1, m.armW * 1.02) * ((anim == "walk" or anim == "run" or anim == "idle") and 1 or 0.35)
 				hx_, hy_, hz_ = lerp(hx_, G2["ax" .. k] - (gb["in" .. k] or 0), w), lerp(hy_, G2["ay" .. k], w), lerp(hz_, G2["az" .. k], w)
 				px_, py_, pz_ = lerp(px_, 0.4, w), lerp(py_, -0.1, w), lerp(pz_, 1, w)

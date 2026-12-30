@@ -1,5 +1,5 @@
 --!nocheck
--- lune run tools/folk_stop : what happens when somebody walks up and stops. A person sets the last foot beside the other, the weight runs on a little and comes back, the arms swing out, and only then he stands. Owner: characters.
+-- lune run tools/folk_stop : what happens when somebody walks up and stops: he leans back to brake, tips on a little and is still (since 23:15 the run-on is small: the lean back does the work). Owner: characters.
 local R = require("@lune/roblox")
 local Pose = require("./folk_pose")
 local dt, sum, V = 1 / 60, {}, R.Vector3.new
