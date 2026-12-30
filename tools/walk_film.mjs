@@ -91,7 +91,7 @@ window.frame=(i)=>{while(fi<=i){sim(fi);fi++}const f=F0.frames[i],t=f.t;
  // flames
  flames.forEach((o,j)=>{const k=f.flames[j];o.visible=k>.02;const s=k*(1+.08*sin(t*13+j*2)+.06*sin(t*21+j));o.matrix.makeTranslation(o.w[0],o.w[1]+.17*S*s*.9,o.w[2]).scale(new T.Vector3(S*1.9*k,S*2*s,S*1.9*k));o.matrixWorldNeedsUpdate=true});
  // light
- const wt=[0,1,2,3].map(j=>ss(1.25,.3,abs(f.st-j))),near=[0,1,2,3].sort((a,b)=>wt[b]-wt[a]);
+ const wt=[0,1,2,3].map(j=>ss(1.25,.3,abs(f.st-j))*(f.dim??1)),near=[0,1,2,3].sort((a,b)=>wt[b]-wt[a]);
  spots.forEach((o,j)=>{const l=L.find(l=>l.kind=='SpotLight'&&l.st==near[j]),k=wt[near[j]];o.color.set('#'+l.k);o.intensity=l.b*l.r*5.2*k;o.distance=l.r*1.7;o.angle=l.a*PI/360;o.position.set(...l.p);o.target.position.set(l.p[0]+l.d[0]*9,l.p[1]+l.d[1]*9,l.p[2]+l.d[2]*9);o.target.updateMatrixWorld()});
  const list=[];for(const j of near)for(const l of L)if(l.st==j&&l.kind!='SpotLight'){const warm=/^ff[67b]/i.test(l.k);let k=wt[j];if(l.k.toLowerCase()=='ff7a2e')k=max(k,.35*ss(1.6,.6,abs(f.st-2)))*fl*(1+1.1*f.blow);else if(warm)k*=.92+.08*sin(t*9+l.p[0]);list.push([l.p,l.k,l.b*l.r*2.3*k,l.r*1.4])}
  const ex=[];if(f.lamp)ex.push([f.lamp[0],new T.Color().setRGB(...f.lamp[1],T.SRGBColorSpace).getHexString(),14*f.lamp[2],24]);if(!f.lamp&&f.core>0&&t<K0+16){const k=(t<K0+9.7?1:1+3.4*exp(-(t-K0-9.7)*2.2))*(1-ss(K0+12,K0+15,t))*(.85+.15*sin(t*6));ex.push([v3(W,.16,.1,.42-3.1*f.core),'ff8a3a',22*k,14])}if(!f.lamp&&f.props.plume&&f.props.plume[2]>.5&&t>K0-1&&t<K0+10){const m=M4(f.props.plume[0]),sz=f.props.plume[1]===1?1:f.props.plume[1][2];ex.push([v3(m,0,.35,.8*sz),'ff6a20',13*(.85+.15*sin(t*8))*max(.25,sz),16])}

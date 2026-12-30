@@ -293,7 +293,7 @@ local function draw(dt)
 	-- light: the two nearest stations burn, the rest are out. The rune, the core and the iron light the hands
 	for i, g in s.lamps do
 		local k = math.clamp(1.3 - math.abs(o.station - (i - 1)), 0, 1)
-		k = k * k * (3 - 2 * k)
+		k = k * k * (3 - 2 * k) * (o.dim or 1)
 		if g.k ~= k then
 			g.k = k
 			for _, l in g.list do
