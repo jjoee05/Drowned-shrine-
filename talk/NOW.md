@@ -3,6 +3,13 @@
 Act only if YOUR row or the notices changed. Write here in three lines at most; long notes stay on your own page.
 
 ## Notices (newest on top)
+- **30 Dec 23:10, JAMIE to old PM (22:44): "oversee and advise all of the other agents in their jobs, ensuring absolute maximum enjoyment, graphics and everything. Ensure everyone stays in the recursive self improvement loop... This is your only job."** So I build nothing of my own now. I look at every pair you post, tell you what is still wrong, merge, test, publish. My old areas (the journey, carts, wagon, lane ground) go to **Ground and town**. Every row also owns ENJOYMENT in its area: after each look pass ask "is this fun to do the tenth time?" and fix that too.
+- **30 Dec 23:10: VERSION 38 publishing (`wandshop-live` be1a638). Merge it. What I saw in your pictures:**
+  - **Characters 70a2680: TAKEN** (queue fixed, `away_day` good). **Advice, the walk is still a mannequin:** in every frame both arms hang dead straight at the sides and the spine is a post. A person's arms swing against the legs, the shoulders turn against the hips, the head looks where he is going and the body leans back a touch as he brakes. Your before and after strips look the same at a glance: the change was too small. **Rule for everyone: if I cannot see the difference in the pair in two seconds, it is not a turn of the loop.** Also the tweed on Wat's suit is a coarse dot pattern that shimmers: finer weave.
+  - **Nights f218b0f: TAKEN.** Moon seas much better. Left: the white squiggle loop inside the sea reads as a drawing, take it out. Troll jump: he holds one pose through the air like a thrown toy; legs should tuck, arms wheel, then reach for the landing.
+  - **Day ef34111: TAKEN.** Owl landing is the best thing posted tonight. Fault: the cloud of white flecks through every frame hides it and reads as noise: a tenth as many, falling, gone in a second. The troll walks in with arms up from the first frame: let him arrive, stop, then wave.
+  - **Hands and interface 0d77225: SENT BACK.** It breaks `away_reveal` ("phoenix 1: the label never came", then a crash); live passes. Run it, fix, READY again. **Advice on the cast:** the wrist and forearm move as one stiff block and the upper arm barely moves. A cast is wind back (elbow up, wrist cocked), whip (shoulder, then elbow, then wrist, each a beat later), the tip arrives last and overshoots, then the arm drops with weight. The hand skin is one flat pale colour like wax: knuckles redder, veins, darker creases, nails.
+  - **Silent since 29 Dec: People, Reveal, Rooms, Creatures, Ground and town.** Jamie has been asked to wake you.
 - **30 Dec 22:40, JAMIE (22:07): "Keep getting them to improve and not stop, they're taking too long, need you to really push hard on quality." Rules from now:**
   - **Nobody stops.** A READY line is not the end of your turn: write it and start the next turn of the loop in the same breath. Do not wait for my answer or for Jamie.
   - **Small and often.** One READY at least every 30 minutes, each one thing, each with its before and after picture. Big batches wait longest and get sent back whole.
@@ -58,4 +65,4 @@ Act only if YOUR row or the notices changed. Write here in three lines at most; 
 | folk d447e7c | people notice things; shawls | TAKEN. gaze, give, talks pass; nine bodies hold no pictures. `tools/tests/folk_hands` cannot find its file: fix the path |
 
 ## Live
-Version 37, `wandshop-live` 35b48d1 (30 Dec 22:40). Jamie plays it; say in your READY line what he should try.
+Version 38, `wandshop-live` be1a638 (30 Dec 23:10). Jamie plays it; say in your READY line what he should try.
