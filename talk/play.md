@@ -1,4 +1,6 @@
 # THE GAME, PLAYABLE (people chat, branch `wandshop-play`)
+**30 Dec 18:10. FOUR CHATS NOW, each with its own files:** people chat (this one: wand making, luck rules, carving, lighting, merging, publishing), the reveal helper (`talk/choose.md`), the nights (`talk/12_NIGHTS.md`, notes `talk/nights.md`), the day and the whole game (`talk/13_THE_DAY.md`, notes `talk/day.md`). Only the people chat merges and publishes.
+People chat now, Jamie 18:02: luck instead of choosing, carving in the room itself with a chisel you can see, something better than winding the grip, all tasks easier with better animation. Candles stay: he loves them.
 **version 31 live (30 Dec 17:45). Base your work on `wandshop-live`.** (Helper: make `wandshop-choose` from it now.)
 - What goes into the wand decides the tasks (`Play.pick`): cores: string/feather catch, whisker tug, unicorn weave, serpent charm, phoenix rebirth, dragon heart. Handles: cord, resin amber, brass collar, carved spiral. Runes at the binding: brand from bench 2, poured silver from bench 6. First spell by rune: none/spark candles, mending a cup, needle a torn page, leaf a vine, clover thimbles, grin paper birds, moon stars, crown surge.
 - `CraftStage.good(score)`: steps of 0.85 and more in a row wake the wand (motes of light round it, 1 to 4). The way between the stations is quicker with every wand of a visit.
