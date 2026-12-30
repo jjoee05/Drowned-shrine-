@@ -27,7 +27,7 @@ local function ball(r, color, more) local p = { ball = true, size = r * 2, color
 local GLOW = { neon = true }
 -- what it is made of. Each returns the piece for place i of n
 Wonder.make = {
-	none = function(s, i) return ball(0.16 + 0.14 * h(i), "#4a4642", { trans = 0.35 }) end,
+	none = function(s, i) return ball(0.008 + 0.014 * h(i), "#1d1a18") end, -- soot. The smoke itself: Wonder.PUFF
 	feather = function(s, i) return bit("reveal_feather", "vane", 0.8 + 1.1 * h(i + 3) ^ 2, if h(i) < 0.3 then "#8a6f50" elseif h(i) < 0.7 then "#efe4ce" else "#bfa27a") end,
 	unicorn = function(s, i) return ball(0.012 + 0.022 * h(i), if h(i + 1) < 0.6 then "#fff4d8" else "#dfe8ff", GLOW) end, -- the creature itself: Shared/DayBeast. This is what hangs in the air round it
 	pale = function(s, i) return ball(0.028 + 0.035 * h(i), "#eef4ff", GLOW) end,
@@ -86,6 +86,7 @@ function Move.cinder(s, t, o) -- the air over a forge: sparks go up, turning, an
 		put(o, i, CF(cos(a) * r + 0.3 * sin(t * 3 + i), 0.2 + x * (5 + 4 * h(i + 5)), MID + sin(a) * r), on * sm(0, 0.08, x) * (1 - x) * (0.7 + 0.3 * sin(t * 19 + i)))
 	end
 end
+Wonder.PUFF = { n = 16, life = 2.1, from = 0.35, to = 1.7, speed = 1.5, rise = 0.55, drag = 1.6, color = "#8d877f", thick = 0.42 } -- a wand that can do nothing coughs: soft smoke of the engine (client/DayWonder), rolls out and climbs
 Wonder.STRIKE = 0.62 -- never more than one in this many seconds: nobody's eyes are hurt by a wand
 function Move.tempest(s, t, o) -- a storm of one's own: leaves go round, and it finds the wand
 	local on = sm(0, 0.6, t) * (1 - sm(s.long - 0.7, s.long, t))

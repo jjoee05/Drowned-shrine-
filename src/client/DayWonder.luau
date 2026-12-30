@@ -76,6 +76,21 @@ local function air(s, folder, root, lead)
 	task.delay(lead, function() e.Enabled = true end)
 	task.delay(lead + math.max(0.5, s.long - 1.6), function() e.Enabled = false end)
 end
+-- a wand that can do nothing coughs
+local function cough(w)
+	local q = Show.PUFF
+	local e = Instance.new("ParticleEmitter")
+	e.Texture, e.Color, e.LightEmission, e.LightInfluence = "rbxasset://textures/particles/smoke_main.dds", ColorSequence.new(Color3.fromHex(q.color)), 0, 1
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, q.from), NumberSequenceKeypoint.new(1, q.to) })
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.06, 1 - q.thick), NumberSequenceKeypoint.new(0.5, 1 - q.thick * 0.5), NumberSequenceKeypoint.new(1, 1) })
+	e.Lifetime, e.Speed, e.Drag, e.Acceleration = NumberRange.new(q.life * 0.6, q.life), NumberRange.new(q.speed * 0.3, q.speed), q.drag, V3(0, q.rise, 0)
+	e.SpreadAngle, e.Rotation, e.RotSpeed, e.Enabled = Vector2.new(55, 55), NumberRange.new(0, 360), NumberRange.new(-25, 25), false
+	local at = Instance.new("Attachment")
+	at.Parent = w.lamp
+	at.WorldCFrame = w.root * CF(w.last or w.s.tip) * CFrame.Angles(-math.pi / 3, 0, 0)
+	e.Parent = at
+	e:Emit(q.n)
+end
 -- WHO COMES: the creature whose gift is in the wand, its real body moved by its real Anim (Shared/DayBeast says where). Nobody, if its body is not loaded on this device: then only the air round him changes
 local function flames(parent, list, breath)
 	local out = {}
@@ -208,6 +223,7 @@ local function step(dt)
 	if t < 0 and tip then w.last = tip elseif t >= 0 and not w.fired then
 		w.fired = true
 		noise(SOUND[s.kind][1], w.root.Position)
+		if s.kind == "none" then cough(w) end
 	end
 	DayFilm.step(t, tip)
 	s:at(t, w.out)

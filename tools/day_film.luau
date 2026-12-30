@@ -92,9 +92,29 @@ while k <= #q.times do
 			local lp, lb = beast:lamp(now)
 			table.insert(lights, { a = 0, b = 2.6 * lb, d = { 0, 0, -1 }, k = string.sub(col, 2), kind = "PointLight", n = "Light", p = { lp.X, lp.Y, lp.Z }, r = 12, sh = false })
 		end
+		local smoke
+		if q.kind == "none" and now > 0 then -- where the engine's smoke would be (Wonder.PUFF)
+			local u, rnd = Wonder.PUFF, 7
+			local function r() rnd = (rnd * 48271) % 2147483647 return rnd / 2147483647 end
+			smoke = { color = u.color, thick = u.thick, p = {} }
+			for _ = 1, u.n do
+				local life, sp, a, b = u.life * (0.6 + 0.4 * r()), u.speed * (0.3 + 0.7 * r()), r() * 6.28, r() * 0.9
+				local age = now / life
+				local far = sp * (1 - math.exp(-u.drag * now)) / u.drag
+				local d = R.Vector3.new(math.sin(b) * math.cos(a), math.sin(b) * math.sin(a) + 0.5, -math.cos(b))
+				local at = s.tip + d * far + R.Vector3.new(0, u.rise * now * now * 0.35, 0)
+				if age < 1 then table.insert(smoke.p, { at.X, at.Y, at.Z, u.from + (u.to - u.from) * age, if age < 0.06 then age / 0.06 elseif age < 0.5 then 1 - 0.5 * (age - 0.06) / 0.44 else 1 - age, r() }) end
+			end
+		end
+		local bars = Film.bars(now, f)
+		if q.still then -- a camera that stands still, to judge the move itself (tools/day_strip.sh)
+			local n = {}
+			for x in string.gmatch(q.still, "[^,|]+") do table.insert(n, tonumber(x)) end
+			cam, fov, bars = R.CFrame.lookAt(R.Vector3.new(n[1], n[2], n[3]), R.Vector3.new(n[4], n[5], n[6])), n[7], 0
+		end
 		local pose, c = {}, {}
 		for n, cf in w do pose[n] = { cf:GetComponents() } end
-		fs.writeFile(`{process.args[2]}/f{k}.json`, serde.encode("json", { beast = there, t = now, who = q.who, pose = pose, parts = parts, lights = lights, cam = { cam:GetComponents() }, fov = fov, dim = s:dim(now), bars = Film.bars(now, f), tip = { tip.X, tip.Y, tip.Z } }))
+		fs.writeFile(`{process.args[2]}/f{k}.json`, serde.encode("json", { smoke = smoke, beast = there, t = now, who = q.who, pose = pose, parts = parts, lights = lights, cam = { cam:GetComponents() }, fov = fov, dim = s:dim(now), bars = bars, tip = { tip.X, tip.Y, tip.Z } }))
 		k += 1
 	end
 end
