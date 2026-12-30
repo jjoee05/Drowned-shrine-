@@ -240,14 +240,17 @@ local function play(M)
 		if #list > 2 then M:anim(troll, "idle") end
 		Kit.Actor.anim(troll, "throw")
 		M:sound("troll_voice", troll.Position, { pitch = 0.9 + M:rand() * 0.3, vol = 0.7 })
-		task.wait(0.9)
-		for i, kind in list do
+		M:cue("tr_wind", { kinds = list, t0 = workspace:GetServerTimeNow() }) -- it is in his hand before it is in the air
+		task.wait(0.95)
+		local base = o and o.time or M:rand(1.45, 1.75)
+		for i, kind in list do -- all out of one hand in one go; the higher ones come down later
 			local p = pickPlayer()
 			if not p or d.phase == "end" then return end
-			throwAt(kind, p, o and table.clone(o) or nil)
-			M:sound("whoosh", troll.Position + V3(0, 16, 0), { pitch = 0.8 + 0.1 * i })
-			if i < #list then task.wait(gap or 0.3) end
+			local time = base + (i - 1) * (gap or 0.3)
+			throwAt(kind, p, { time = time, up = (o and o.up or T.KIND[kind].up * M:rand(0.85, 1.2)) * (time / base) ^ 1.6 })
 		end
+		M:sound("whoosh", troll.Position + V3(0, 16, 0), { pitch = 0.75 })
+		task.wait(0.35 + (#list - 1) * (gap or 0.3)) -- his arm comes round after it
 	end
 	local function round(n, volley)
 		d.round, d.score = n, 0
@@ -326,13 +329,20 @@ local function play(M)
 	local land = near + over * (if spot then spot.z - 3 else 40)
 	local board = spot and spot.m:FindFirstChildWhichIsA("BasePart")
 	local landAt = if board then V3(land.X, board.Position.Y + 0.3, land.Z) else M:ground(land + V3(0, 6, 0), 4, 30) -- on the planks themselves
-	local lt = now()
+	local lt = now() + 0.4
 	d.onBridge = true
-	M:cue("tr_leap", { from = troll.Position, to = landAt, t0 = lt, time = 1.15 })
+	M:cue("tr_leap", { from = troll.Position, to = landAt, t0 = lt, time = 1.25 })
+	Kit.Actor.anim(troll, "startled") -- down on his heels
+	task.wait(0.4)
 	Kit.Actor.anim(troll, "fall")
-	task.wait(1.15)
+	task.wait(0.35)
+	Kit.Actor.anim(troll, "slam") -- both fists over his head, and they and his feet arrive together
+	task.wait(0.9)
 	Kit.Actor.move(troll, Kit.face(landAt, near - landAt), 0)
-	Kit.Actor.anim(troll, "happy")
+	M:spawn(function()
+		task.wait(1)
+		if d.phase ~= "end" then Kit.Actor.anim(troll, "happy") end
+	end)
 	M:sound("slam", landAt, { pitch = 0.5, vol = 1 })
 	M:cue("tr_boom", { at = landAt })
 	for _, p in M:up() do if (M:pos(p) - near):Dot(over) > -2 then M:push(p, V3(0, 40, 0) - over * 8, 0.3) end end

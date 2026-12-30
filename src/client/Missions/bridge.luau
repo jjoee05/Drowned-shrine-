@@ -101,12 +101,51 @@ return function(C)
 		return r and r.CFrame * CF(0, 2, -5) or nil
 	end
 	C:on("tr_begin", function(d) troll = d.troll end)
+	-- what he is about to throw is in his hand: it comes up from behind him, turns with the wrist, and leaves from there
+	local held = {}
+	C:on("tr_wind", function(d)
+		for _, q in held do free(q.h) end
+		table.clear(held)
+		for i, kind in d.kinds do
+			local K = T.KIND[kind]
+			if K and i <= 6 then
+				local a = i * 2.4
+				held[i] = { kind = kind, h = make(K.models[1], K.scale), t0 = d.t0, off = CF(if i == 1 then 0 else 1.3 * cos(a), -1.8 - 0.3 * (i % 3), -1.5 + (if i == 1 then 0 else 0.9 * sin(a))) * ANG(i * 1.1, i * 2, 0) }
+			end
+		end
+	end)
+	C:frame(function(_, t)
+		for i, q in held do
+			local u = t - q.t0
+			if u > 1.35 then
+				free(q.h)
+				held[i] = nil
+				continue
+			end
+			local b = trollBone("HandR", q.off)
+			if not b then continue end
+			local k = clamp((u - 0.12 - i * 0.03) / 0.3, 0, 1) -- gathered up off the ground beside him
+			k = k * k * (3 - 2 * k)
+			local low = troll.CFrame * CF(6 + i % 3, 1.4, 4 + i % 2 * 2)
+			q.at = low:Lerp(b, k)
+			put(q.h, q.at)
+		end
+	end)
 	C:on("tr_throw", function(d)
 		local K = T.KIND[d.kind]
 		if not K then return end
 		local h = make(K.models[d.m] or K.models[1], K.scale)
 		local mine = d.by == C.uid
 		local o = { id = d.id, kind = d.kind, K = K, h = h, from = d.from, to = d.to, t0 = d.t0, time = d.time, up = d.up, state = "air", rot = ANG(math.random() * 6, math.random() * 6, 0), spin = V3(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 2 * K.spin, pos = d.from }
+		for i = 1, 6 do -- out of his hand, and nowhere else
+			local q = held[i]
+			if q and q.kind == d.kind and q.at then
+				o.slip, o.rot = q.at.Position - d.from, q.at.Rotation
+				free(q.h)
+				held[i] = nil
+				break
+			end
+		end
 		if d.kind == "sheep" then o.rot, o.spin = CF(), V3(1.2, 2.6, 0) end
 		if d.kind == "wheel" then o.rot, o.spin = ANG(0, 0, 0), V3(-9, 0, 0) end
 		live[d.id] = o
@@ -141,7 +180,10 @@ return function(C)
 					o.pos = o.from:Lerp(o.to, clamp(k, 0, 1))
 					local s = clamp(k, 0, 1)
 					C:shake(0.05 + 0.25 * s * s, 0.1)
-				else o.pos = T.at(o.from, o.to, o.up, min(1.05, k)) end
+				else
+					o.pos = T.at(o.from, o.to, o.up, min(1.05, k))
+					if o.slip then o.pos += o.slip * max(0, 1 - k * 2.2) ^ 2 end
+				end
 				if o.warn then o.warn.set(clamp(k, 0, 1)) end
 				if k > 0.62 and not o.hum then
 					o.hum = true
@@ -434,7 +476,7 @@ return function(C)
 		sheep = { { "Head", CF(0, 5.2, 1.4) }, { "Chest", CF(4.4, 5.6, 0) }, { "Chest", CF(-4.4, 5.6, 0) } },
 		wheel = { { "Neck", CF(0, 0.6, 0) * ANG(0, 0, pi / 2) }, { "Hat", CF(0, 1.5, 0) * ANG(0, 0, pi / 2) } },
 		lantern = { { "EarR", CF(0.8, -1.6, 0) }, { "EarL", CF(-0.8, -1.6, 0) } },
-		barrel = { { "HandR", CF(0, -2.2, 0) } },
+		barrel = { { "HandL", CF(0, -2.2, 0) } },
 	}
 	local wornN = {}
 	local span, sway = nil, { a = 0, v = 0 }
@@ -553,12 +595,16 @@ return function(C)
 		local face = CFrame.lookAt(Vector3.zero, ((d.from - d.to) * FLAT) * -1)
 		mover = function(t)
 			local k = (t - d.t0) / d.time
+			if k < 0 then -- his weight goes back, then forward
+				local c = clamp(1 + k * d.time / 0.4, 0, 1)
+				return CF(d.from) * face * CF(0, 0, 1.6 * sin(c * pi)) * ANG(0.12 * sin(c * pi) - 0.1 * c * c, 0, 0)
+			end
 			if k > 1.5 then
 				mover = nil
 				return nil
 			end
 			k = clamp(k, 0, 1)
-			return CF(d.from:Lerp(d.to, k) + V3(0, 26 * 4 * k * (1 - k), 0)) * face
+			return CF(d.from:Lerp(d.to, k) + V3(0, 26 * 4 * k * (1 - k), 0)) * face * ANG(-0.1 * (1 - k) - 0.16 * sin(k * pi) + 0.1 * k * k, 0, 0)
 		end
 		C:sound("whoosh", nil, { pitch = 0.4, vol = 1 })
 	end)
@@ -616,7 +662,7 @@ return function(C)
 		local stand = river + over * 11 - V3(0, 7.6, 0)
 		local face = CFrame.lookAt(Vector3.zero, -over)
 		local function seat(i) return side * ((i - 1) - (#d.order - 1) / 2) * 3.4 end
-		for _, o in live do if o.state == "worn" and o.bone == "HandR" then o.state, o.till, o.vel = "fall", C:now() + 3, V3(0, 5, 0) end end -- he needs that hand
+		for _, o in live do if o.state == "worn" and (o.bone == "HandR" or o.bone == "HandL") then o.state, o.till, o.vel = "fall", C:now() + 3, V3(0, 5, 0) end end -- he needs that hand
 		mover = function(t)
 			local u = t - T0
 			if u > HOME + 0.3 then mover = nil return nil end

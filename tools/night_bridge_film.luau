@@ -37,6 +37,7 @@ table.insert(film.extra, function(put, lights, eye)
 	if not d().friend then table.insert(lights, { p = { eye.X, eye.Y - 0.6, eye.Z }, d = { 0, -1, 0 }, k = "ffb066", b = 1.7, r = 26, kind = "PointLight", a = 0, sh = false, n = "Lantern" }) end
 end)
 local pressing = false
+local sN, sT, wasAn = nil, 0, nil
 setmetatable(cl.rigs, { __index = function(t, k)
 	if k ~= nil and k.CFrame then -- there is only him
 		local e = { rig = rig, cf = k.CFrame, getRoot = function() return k.CFrame end }
@@ -62,6 +63,19 @@ W.bot(p, function()
 		cl.lookAt(at)
 		local cf = R.CFrame.lookAt(eyes(), at)
 		if x.round ~= lastRound then lastRound, phaseT = x.round, W.t end
+		if #want == 1 and string.sub(want[1].spec, 1, 5) == "strip" then -- strip: one throw of round two in six frames, from beside him · stripleap: him coming over
+			local leap = want[1].spec == "stripleap"
+			local an = x.troll:GetAttribute("Anim")
+			if not sN and (if leap then x.onBridge else x.round == 1 and an == "throw" and an ~= wasAn and W.t - phaseT > 2) then sN, sT = 0, W.t end
+			wasAn = an
+			local at_ = if leap then { 0.05, 0.4, 0.75, 1.05, 1.35, 1.75 } else { 0.15, 0.45, 0.72, 0.93, 1.02, 1.2 }
+			if sN and sN < 6 and W.t - sT >= at_[sN + 1] then
+				sN += 1
+				local r0 = cl.rigs[x.troll].getRoot()
+				local eye = if leap then W.markers.BridgeA.Position + V3(40, 6, -34) else (r0 * CF(27, 15, -17)).Position
+				film.still(sN, "strip", R.CFrame.lookAt(eye, (r0 * CF(if leap then 0 else 0, 13, if leap then 0 else -3)).Position), if leap then 60 else 58)
+			end
+		end
 		local best, bt = nil, 9
 		for _, t in x.things do if t.state == "air" then local l = t.t0 + t.time - 1000 - W.t if l < bt then best, bt = t, l end end end
 		local w = x.whirls[p]
