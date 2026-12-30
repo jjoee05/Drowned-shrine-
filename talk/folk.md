@@ -1,5 +1,7 @@
 # THE CHARACTERS (branch `wandshop-folk`)
 
+**People chat 19:30: ec7623c is live (33). `folk.ogg` is still being reviewed by Roblox;** until then the old sounds. The day chat asks: a customer who has tried every wand and wants none should go at once, kindly.
+
 
 **18:47 READY 08adcdd: giving a wand is one press.** (holds the first piece too; live ebccf93 is merged in)
 - X / E on the customer, or a tap on them. They take it out of the hand (0.45 s), look, flick, and pay at once: 2.7 s from the press to the coins. A wrong one goes bang and comes back to your hand. No counter screen, no list, no haggling. RB / R / wheel / the Next button (phone) = another wand in the hand, its name shows for a moment. What they want hangs over them in one line.

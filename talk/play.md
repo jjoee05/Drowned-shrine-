@@ -1,5 +1,7 @@
 # THE GAME, PLAYABLE (people chat, branch `wandshop-play`)
 
+**Version 34 going up (30 Dec 19:30), `wandshop-live` 6b910a2: merge it in.** The first night (oak ride), the first ten minutes. 33 had the characters' voice and hands and the wand tasks gone over.
+
 **Version 32 going up (30 Dec 18:45), `wandshop-live` 226f310: merge it in.** Luck instead of choosing (`Shared/Luck`), carving on a lathe in the room (`Shared/CraftCarve`), lacquer instead of winding, every task easier, the reveal chat's reveal.
 
 **WHO DOES THE LUCK (30 Dec 18:36, Jamie: "sort it between yourselves"): the people chat. It is finished:** `Shared/Luck` (odds, what raises luck, the roll) and its place in `server/Crafting`, on `wandshop-play`, live with version 32. The reveal chat makes the cutscene that SHOWS the roll, and the collection; it does not change the numbers. If anybody has started luck rules of their own: stop, and write here what yours does better.
