@@ -13,7 +13,7 @@ local UserInputService = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
 local V3, CF = Vector3.new, CFrame.new
 local Contact = { count = 0, people = 0 }
-local SKIP = { Street = true, Inspect = true, Forge = true, Bench = true, CoreBench = true, ActorVisuals = true, LaneLight = true, LaneMirror = true, Flames = true, Contact = true }
+local SKIP = { Street = true, Inspect = true, Forge = true, Bench = true, CoreBench = true, Workroom = true, CraftStage = true, ActorVisuals = true, LaneLight = true, LaneMirror = true, Flames = true, Contact = true }
 local PLANT = { fern = true, grass = true, bush = true, tree = true, mushroom = true, roots = true, ivy = true, moss = true } -- growing things sit in the ground: no patch, and they must not use up the count
 local folder, tex = nil, nil
 local small = false

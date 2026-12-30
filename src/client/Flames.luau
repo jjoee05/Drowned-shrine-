@@ -22,7 +22,7 @@ local V3, CF = Vector3.new, CFrame.new
 local Plan = require(RS:WaitForChild("Shared"):WaitForChild("LightPlan"))
 local roomK = 1 -- how much a lamp inside the town shop matters just now: all of it to somebody in there, next to nothing to the street
 local Flames = { count = 0 }
-local SKIP = { Inspect = true, Forge = true, Bench = true, CoreBench = true, ActorVisuals = true, LaneLight = true, LaneMirror = true, Flames = true, Contact = true } -- the close-up stages are lit by hand, four times life size
+local SKIP = { Inspect = true, Forge = true, Bench = true, CoreBench = true, Workroom = true, CraftStage = true, ActorVisuals = true, LaneLight = true, LaneMirror = true, Flames = true, Contact = true } -- the close-up stages are lit by hand, four times life size
 local TAKE = 2.5 -- studs: a lamp this near a flame is that flame's lamp
 local folder, hold, Images = nil, nil, {}
 local small = false

@@ -12,7 +12,7 @@ local ServerStorage = game:GetService("ServerStorage")
 local Maps = require("./Maps")
 local Meshes = require("./Meshes")
 local InspectStage = {}
-InspectStage.stages = { "Inspect", "Forge", "Bench", "CoreBench" }
+InspectStage.stages = { "Inspect", "Forge", "Bench", "Workroom" } -- the threading desk (CoreBench) is not brought in any more: the long bench has its own
 InspectStage.always = { Inspect = true } :: { [string]: boolean }
 InspectStage.linger = 60 -- seconds the crafting stages stay after the last job, so a second wand straight away does not wait for them
 local holds, last, up = 0, 0, false

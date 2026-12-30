@@ -101,7 +101,16 @@ function S.play(W, UI, secs, bad) -- drives whatever step is up, through the rea
 		t += 1 / 60
 	end
 end
+-- the same games over the long bench (client/CraftStage): the picture behind comes from --bg, a frame of tools/walk_film
+local function long(f) return function(W)
+	W.mods["src/client/CraftStage"] = { open = function() return true end, work = function() end, done = function() return true end, beat = function() return false end, pixel = function() return nil end, close = function() end }
+	f(W)
+end end
 L.carve = bench("carve", "oak", "whisker", "clover", 5)
+L.walkcarve = long(bench("carve", "oak", "whisker", "clover", 5))
+L.walkcore = long(bench("core", "willow", "phoenix", "leaf", 3.1))
+L.walkbind = long(bench("bind", "birch", "dragon_tempest", "leaf", 5.2))
+L.walkflick = long(bench("flick", "oak", "phoenix", "leaf", 3))
 L.carvebad = bench("carve", "yew", "whisker", "clover", 3.2, { bad = 0.55 })
 L.carveteach = bench("carve", "ash", "feather", "spark", 0, { teach = 1.6 })
 L.core = bench("core", "willow", "phoenix", "leaf", 3.1)

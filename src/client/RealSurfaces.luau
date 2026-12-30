@@ -12,7 +12,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Set = require(Shared.MaterialSet)
 local IDS = require(Shared.gen.AssetIds).textures or {}
 local Real = { faces = 0, meshes = 0, sets = 0 }
-local SKIP = { Inspect = true, Forge = true, Bench = true, CoreBench = true, ActorVisuals = true, Actors = true, LaneMirror = true }
+local SKIP = { Inspect = true, Forge = true, Bench = true, CoreBench = true, Workroom = true, CraftStage = true, ActorVisuals = true, Actors = true, LaneMirror = true }
 local NEAR, FAR = 62, 78 -- studs: a mesh is dressed inside NEAR and undressed outside FAR
 local FACES, MESHES = 5000, 900 -- never more than this many
 local SMALL_FACE, SMALL_MESH = 1.4, 0.7

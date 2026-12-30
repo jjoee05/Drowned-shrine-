@@ -1,0 +1,406 @@
+--!nonstrict
+-- A WAND IS MADE IN YOUR OWN HANDS. Owner: next chat. Map: world/Workroom.luau (loaded by server/InspectStage). Choreography: Shared/CraftWalk (pure). Panels: UI/CraftWalkView (the four games), UI/Bench (the order of things).
+-- One long bench, four stations. The eye, both hands, the knife, the plume and the iron all come from CraftWalk at one time T; the hand games move T on as the player works, and between them the eye walks to the next station.
+--   CraftStage.open(job) → bool    job = { wood, core, rune, handle, pattern, id }      false = no room, no hands or no wand to show: the bench then uses its old pictures
+--   CraftStage.go(id)              the station of "carve" | "core" | "bind" | "flick": walks there if it is the next one, else cuts to it
+--   CraftStage.work(id, k)         that game is k (0..1) done. T follows it, never backwards, never in a jump
+--   CraftStage.done(id) → bool     true when the picture has caught up with a finished game
+--   CraftStage.beat(id, hints, done) → skip     the breath between two games is the walk itself (the shape UI/CraftBeats asks of a station)
+--   CraftStage.pixel(name) → Vector3?    "tip" | "grip" of the wand in the world
+--   CraftStage.close()
+local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Shared = RS:WaitForChild("Shared")
+local Rig = require(Shared.Rig)
+local V3, CF = Vector3.new, CFrame.new
+local Stage = {}
+local Camera, Audio, meshes
+local st: any = nil
+local started = false
+local function opt(name)
+	local m = script.Parent:FindFirstChild(name)
+	if not m then return nil end
+	local ok, r = pcall(require, m)
+	return ok and r or nil
+end
+local ORDER = { "carve", "core", "bind", "flick" }
+local NEXT = { bore = "core", seal = "bind", quench = "flick" }
+local SAY = { step = { "step_wood_", 4, 0.5 }, carve = { "carve_", 4, 0.8 }, roll = { "creak_soft", 0, 0.5 }, land = { "knock_wood_", 2, 0.5 }, cloth = { "paper_", 3, 0.3 }, ember = { "sparkle", 0, 0.4 }, bloom = { "forge_bloom", 0, 0.8 }, seal = { "bench_thump", 0, 0.8 },
+	bellows = { "forge_bellows", 0, 0.9 }, iron = { "forge_iron_ring", 0, 0.5 }, brand = { "forge_brand", 0, 1 }, hiss = { "forge_brand_off", 0, 0.7 }, quench = { "forge_quench", 0, 1 }, touch = { "ui_move", 0, 0.4 }, lift = { "whoosh_", 3, 0.4 }, whoosh = { "whoosh_", 3, 1 }, spark = { "sparkle", 0, 1 }, light = { "candle", 0, 0.8 } }
+local function hex(c) return if typeof(c) == "Color3" then c else Color3.fromHex(c) end
+local HOT, WARM = Color3.fromHex("#ffb04a"), Color3.fromHex("#ff5a14")
+local HEAT = { face = 1, head = 0.98, rim = 0.98, back = 0.95, plate = 0.9, heat1 = 0.8, heat2 = 0.66, heat3 = 0.5, heat4 = 0.34, heat5 = 0.2, heat6 = 0.1, heat7 = 0.04 } -- from the face up to the handle
+
+local function map()
+	local m = workspace:FindFirstChild("Workroom")
+	local marks = m and m:FindFirstChild("Markers")
+	if marks and marks:FindFirstChild("Origin") and marks:FindFirstChild("WandRest") then return m, marks end
+	return nil
+end
+function Stage.isOpen() return st ~= nil end
+function Stage.time() return st and st.t end
+
+-- one set of parts that share a frame. It is moved, shown and hidden as a whole, and only touched when something changes
+local function set(name, colors)
+	local rig = Rig.exists(name) and Rig.new(name, { scale = st.S, colors = colors }, st.folder, meshes)
+	return rig and { rig = rig, seen = true, base = nil } or nil
+end
+local function show(s, on)
+	if not s or s.seen == on then return end
+	s.seen = on
+	for _, it in s.rig.items do it.part.LocalTransparencyModifier = if on then 0 else 1 end
+end
+local function put(s, cf, scale) -- scale = Vector3?, along the frame's own axes
+	if not s then return end
+	if scale then
+		s.base = s.base or {}
+		for i, it in s.rig.items do
+			local b = s.base[i]
+			if not b then b = { size = it.part.Size, at = it.off.Position } s.base[i] = b end
+			it.part.Size = Vector3.new(math.max(b.size.X * scale.X, 0.02), math.max(b.size.Y * scale.Y, 0.02), math.max(b.size.Z * scale.Z, 0.02))
+			it.off = CF(b.at * scale) * it.off.Rotation
+		end
+	end
+	s.rig:apply(cf)
+end
+
+local function sound(e)
+	local q = SAY[e[2]]
+	if not q or not Audio or not Audio.play then return end
+	pcall(Audio.play, if q[2] > 0 then q[1] .. math.random(1, q[2]) else q[1], nil, { vol = q[3] * e[3], pitch = e[4] })
+end
+local function puff(part, o)
+	local e = Instance.new("ParticleEmitter")
+	e.Texture = "rbxasset://textures/particles/" .. (if o.smoke then "smoke_main.dds" else "sparkles_main.dds")
+	e.Color = ColorSequence.new(hex(o.color))
+	e.LightEmission, e.LightInfluence = if o.smoke then 0.1 else 0.9, if o.smoke then 0.8 else 0
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, o.size), NumberSequenceKeypoint.new(1, if o.smoke then o.size * 5 else 0) })
+	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, if o.smoke then 0.72 else 0.05), NumberSequenceKeypoint.new(1, 1) })
+	e.Lifetime, e.Speed, e.SpreadAngle = NumberRange.new(o.life[1], o.life[2]), NumberRange.new(o.speed[1], o.speed[2]), Vector2.new(o.spread or 180, o.spread or 180)
+	e.Acceleration, e.Drag, e.Rate, e.Rotation = V3(0, o.g or -10, 0), 1.6, 0, NumberRange.new(0, 360)
+	e.Parent = part
+	return e
+end
+
+-- ── the picture at time T ──
+local function draw(dt)
+	local s = st
+	local o = s.walk:at(s.t)
+	s.o = o
+	-- hands
+	for side, h in { right = o.right or false, left = o.left or false } do
+		local q = s[side]
+		show(q, h ~= false)
+		if h then
+			q.rig.pose = h.pose
+			q.rig:apply(h.wrist)
+		end
+	end
+	-- the wood: bark, then the pale wood under it, then the wand itself
+	local wand = o.props.wand.cf
+	s.wandCF = wand
+	put(s.wand, wand)
+	for i, it in s.wand.rig.items do
+		local id = it.pc.id
+		if it.pc.slot == "core" then it.part.LocalTransparencyModifier = if o.oil > 0.9 and (o.core > 0.02 or s.hadCore) then 0 else 1
+		elseif id ~= "wood" and id ~= "shaft" then it.part.LocalTransparencyModifier = if o.oil > 0.1 then 0 else 1 end
+	end
+	for j, it in s.bark.rig.items do it.part.LocalTransparencyModifier = if j + 1 > o.bark then 0 else 1 end
+	for j, it in s.pale.rig.items do it.part.LocalTransparencyModifier = if j + 1 >= o.pale and j < o.bark then 0 else 1 end
+	if o.bark < 29 then put(s.bark, wand) end
+	if o.pale < 29 then
+		put(s.pale, wand, if s.paleK ~= o.paleK then V3(o.paleK, o.paleK, 1) else nil)
+		s.paleK = o.paleK
+	end
+	local mark = s.rune
+	if mark then
+		local on, hot = o.rune > 0.02, o.runeHot > 0.12
+		if mark.on ~= on or mark.hot ~= hot then
+			mark.on, mark.hot = on, hot
+			for _, p in mark.parts do
+				p.LocalTransparencyModifier = if on then 0 else 1
+				p.Material = if hot then Enum.Material.Neon else Enum.Material.SmoothPlastic
+			end
+		end
+		if on then
+			local c = Color3.fromHex("#1a0c07"):Lerp(WARM, math.clamp(o.runeHot * 1.6, 0, 1)):Lerp(HOT, o.runeHot ^ 2)
+			for i, p in mark.parts do
+				mark.cfs[i] = wand * mark.offs[i]
+				p.Color = c
+			end
+			workspace:BulkMoveTo(mark.parts, mark.cfs, Enum.BulkMoveMode.FireCFrameChanged)
+		end
+	end
+	for name, q in s.props do
+		local p = o.props[name]
+		local on = p ~= nil and (p.show or 1) > 0.01
+		show(q, on)
+		if on then put(q, p.cf, p.scale) end
+	end
+	-- the iron cools from its face
+	if s.props.iron and s.props.iron.seen then
+		for _, it in s.props.iron.rig.items do
+			local k = HEAT[it.pc.id]
+			if k then
+				local h = math.clamp(k * o.heat - (1 - o.heat) * 0.15, 0, 1)
+				local hot = h > 0.25
+				if it.hot ~= hot then
+					it.hot = hot
+					it.part.Material = if hot then Enum.Material.Neon else Enum.Material[it.pc.mat or "Metal"]
+				end
+				it.part.Color = if hot then WARM:Lerp(HOT, h * h):Lerp(hex("#3a0c04"), 1 - math.clamp(h * 1.25, 0, 1)) else hex(it.pc.color)
+			end
+		end
+	end
+	-- light: the two nearest stations burn, the rest are out. The rune, the core and the iron light the hands
+	for i, g in s.lamps do
+		local k = math.clamp(1.3 - math.abs(o.station - (i - 1)), 0, 1)
+		k = k * k * (3 - 2 * k)
+		if g.k ~= k then
+			g.k = k
+			for _, l in g.list do
+				l.light.Brightness = l.base * k
+				l.light.Enabled = k > 0.02
+			end
+		end
+	end
+	local flick = 0.86 + 0.09 * math.sin(s.clock * 11.3) + 0.07 * math.sin(s.clock * 17.1 + 1)
+	local glow, at, col = 0, wand.Position, s.coreColor
+	if o.runeHot > 0.02 then glow, col = 2.4 * o.runeHot, WARM elseif o.core > 0 and s.t < s.STEP.core[2] then glow, at = 1.6 * (1 - 0.6 * o.sealed), (wand * CF(0, 0, (0.42 - 3.1 * o.core) * s.S)).Position end
+	if s.props.iron and s.props.iron.seen and o.props.iron and s.t > s.STEP.bind[1] and o.heat > 0.3 then glow, at, col = 2 * o.heat, (o.props.iron.cf * CF(0, -1.6 * s.S, -0.4 * s.S)).Position, WARM end
+	s.glowPart.CFrame = CF(at + V3(0, 0.3 * s.S, 0.3 * s.S))
+	s.glow.Brightness, s.glow.Color = glow * flick, col
+	for i, f in s.flames do
+		local k = o.flames[i] or 0
+		f.flame.LocalTransparencyModifier = if k > 0.02 then 0 else 1
+		if k > 0.02 then f.flame.Size = f.size * V3(k, k * (1 + 0.08 * math.sin(s.clock * 13 + i * 2)), k) end
+		if f.light then f.light.Brightness = 1.1 * k * flick end
+	end
+	-- chips from under the blade, embers from the coals, steam from the bucket
+	s.fx.CFrame = s.o.props.knife and s.t < s.STEP.carve[2] and wand * CF(0.02 * s.S, 0.13 * s.S, -1.4 * s.S) or CF(at)
+	local cutting = false
+	for _, q in s.walk.strokes do
+		local u = (s.t - q[1]) / q[2]
+		if u > 0.04 and u < 0.96 and s.moved then
+			cutting = true
+			local e = u * u * (3 - 2 * u)
+			s.fx.CFrame = wand * CF(0.02 * s.S, 0.13 * s.S, (q[3] + (q[4] - q[3]) * e) * s.S)
+		end
+	end
+	s.chips.Rate = if cutting then 38 else 0
+	for _, e in s.walk:events(s.told, s.t) do
+		sound(e)
+		if e[2] == "bloom" then s.sparks:Emit(46) elseif e[2] == "seal" then s.sparks:Emit(18) elseif e[2] == "brand" then s.sparks:Emit(26) s.smoke:Emit(8) elseif e[2] == "quench" then s.smoke:Emit(24) elseif e[2] == "spark" then
+			s.fx.CFrame = wand * CF(0, 0, -2.78 * s.S)
+			s.sparks:Emit(30)
+		end
+		if e[2] == "seal" or e[2] == "brand" then if Camera and Camera.shake then pcall(Camera.shake, 0.12, 0.25) end end
+	end
+	s.told = s.t
+	for _, c in s.coals do c.part.Color = c.color:Lerp(Color3.new(1, 0.78, 0.4), math.clamp(o.blow * 0.6 + 0.12 * math.sin(s.clock * 2.1 + c.seed), 0, 1)) end
+end
+
+local function tick(dt)
+	local s = st
+	if not s then return end
+	dt = math.min(dt, 1 / 15)
+	s.clock += dt
+	-- the last station's fingers are worked out a moment at a time while the first ones are played
+	if not s.ready and s.walk.hand and s.walk.hand.prepare then s.ready = s.walk.hand:prepare(1) >= 1 end
+	local gap = s.want - s.t
+	local v = 0
+	if gap > 0 then v = if s.pace == "walk" then math.min(1, gap * 6 + 0.1) else math.clamp(gap * 1.6, 0.25, 1.9) end
+	s.v += (v - s.v) * math.min(1, dt * 7) -- hands do not start or stop at once
+	local before = s.t
+	s.t = math.min(s.want, s.t + s.v * dt)
+	s.moved = s.t - before > 1e-4
+	local ok, err = pcall(draw, dt)
+	if not ok and not s.warned then
+		s.warned = true
+		warn("[CraftStage] " .. tostring(err))
+	end
+	if s.onArrive and s.t >= s.want - 0.02 then
+		local f = s.onArrive
+		s.onArrive = nil
+		f()
+	end
+end
+
+function Stage.open(job)
+	if st then Stage.close(true) end
+	local m, marks = map()
+	if not m then return false end
+	local okW, Walk = pcall(require, Shared.CraftWalk)
+	if not okW then return false end
+	for _, n in { "hand_fine_right", "hand_fine_left", "craft_bark", "craft_pale", "bench_knife" } do if not Rig.exists(n) then return false end end
+	-- the hands must be the real ones, never their stand-in blocks: until the model packs of this version are in, the bench keeps its old pictures
+	if started then for _, n in { "hand_fine_right__palm", "hand_fine_left__palm", "craft_bark__b12", "craft_pale__p12" } do if not (meshes and meshes:FindFirstChild(n)) then return false end end end
+	local Items = require(Shared.Items)
+	local S = m:GetAttribute("Scale") or 4
+	local plain = Items.wandModel({ pattern = job.pattern, wood = job.wood, core = job.core, handle = job.handle, rune = job.rune, id = job.id })
+	local name = if Rig.exists(plain .. "_fine") then plain .. "_fine" else Walk.WAND
+	local okN, walk = pcall(Walk.new, marks.Origin.CFrame, marks.WandRest.CFrame, S, name)
+	if okN and not walk.hand and name ~= Walk.WAND then okN, walk = pcall(Walk.new, marks.Origin.CFrame, marks.WandRest.CFrame, S) end
+	if not okN or not walk.hand then
+		warn("[CraftStage] " .. tostring(walk))
+		return false
+	end
+	local folder = Instance.new("Folder")
+	folder.Name = "CraftStage"
+	folder.Parent = workspace
+	local core = Items.materials[job.core]
+	local coreColor = if core and job.core ~= "none" and core.color then core.color else "#ffb45a"
+	st = { map = m, S = S, walk = walk, STEP = Walk.STEP, folder = folder, t = 0, want = 0, v = 0, told = -1, clock = 0, pace = "walk", props = {}, lamps = {}, flames = {}, coals = {}, coreColor = hex(coreColor), hadCore = job.core ~= "none", undo = {} }
+	st.right, st.left = set("hand_fine_right"), set("hand_fine_left")
+	st.wand = set(name, { core = coreColor })
+	st.bark, st.pale = set("craft_bark"), set("craft_pale")
+	-- the rune they chose, stroke by stroke where the furnace burns it on this wand (Shared/ForgeMark)
+	local okM, strokes = pcall(function() return require(Shared.ForgeMark).strokes(name, job.rune or "none", S, 1) end)
+	if okM and #strokes > 0 then
+		st.rune = { parts = {}, offs = {}, cfs = {} }
+		for i, q in strokes do
+			local p = Instance.new("Part")
+			p.Name, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.LocalTransparencyModifier = "Burn", true, false, false, false, false, 1
+			p.Size = V3(0.03 * S, 0.008 * S, q.len + 0.02 * S)
+			p.Parent = folder
+			st.rune.parts[i], st.rune.offs[i] = p, q.cf
+		end
+	end
+	st.props.knife, st.props.plume, st.props.iron = set("bench_knife"), set("core_plume", { core = coreColor, glow = coreColor }), set(if Rig.exists("forge_iron_" .. tostring(job.rune)) then "forge_iron_" .. job.rune else "forge_iron_leaf")
+	for i = 1, 6 do st.props["ribbon" .. i] = set("craft_ribbon_" .. (if i > 4 then 1 elseif i < 3 then 2 else 3)) end
+	for i = 0, 3 do
+		local g, list = m:FindFirstChild("Light" .. i, true), {}
+		if g then for _, d in g:GetDescendants() do if d:IsA("Light") then
+			local base = d:GetAttribute("Base") or d.Brightness
+			d:SetAttribute("Base", base)
+			table.insert(list, { light = d, base = base })
+		end end end
+		st.lamps[i + 1] = { list = list }
+	end
+	for _, d in m:GetDescendants() do
+		if d:IsA("BasePart") and (string.find(d.Name, "coals") or string.find(d.Name, "grateglow")) and d.Material == Enum.Material.Neon then
+			table.insert(st.coals, { part = d, color = d.Color, seed = #st.coals * 1.3 })
+			local was = d.Color
+			table.insert(st.undo, function() if d.Parent then d.Color = was end end)
+		end
+	end
+	local function air(name_)
+		local p = Instance.new("Part")
+		p.Name, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Transparency, p.Size = name_, true, false, false, false, false, 1, V3(0.1, 0.1, 0.1)
+		p.Parent = folder
+		return p
+	end
+	st.glowPart, st.fx = air("Glow"), air("Fx")
+	st.glow = Instance.new("PointLight")
+	st.glow.Range, st.glow.Brightness = 3.2 * S, 0
+	st.glow.Parent = st.glowPart
+	st.chips = puff(st.fx, { color = "#e8c08c", size = 0.05 * S, life = { 0.4, 0.8 }, speed = { 1 * S * 0.4, 5 * S * 0.4 }, g = -26 })
+	st.chips.LightEmission, st.chips.LightInfluence = 0, 1
+	st.sparks = puff(st.fx, { color = "#ffb45a", size = 0.05 * S, life = { 0.5, 1.4 }, speed = { 2, 10 }, g = -7 })
+	st.smoke = puff(st.fx, { smoke = true, color = "#c8c4c0", size = 0.18 * S, life = { 0.9, 2 }, speed = { 1, 4 }, spread = 40, g = 3 })
+	for i = 1, 6 do
+		local w = marks:FindFirstChild("Wick" .. i)
+		if w then
+			local f = air("Flame" .. i)
+			f.Transparency, f.Material, f.Color, f.Shape = 0, Enum.Material.Neon, Color3.fromHex("#ffd27a"), Enum.PartType.Ball
+			local size = V3(0.05 * S, 0.16 * S, 0.05 * S)
+			local sm = Instance.new("SpecialMesh")
+			sm.MeshType = Enum.MeshType.Sphere
+			sm.Parent = f
+			f.CFrame = CF(w.CFrame.Position + V3(0, 0.08 * S, 0))
+			local l = nil
+			if i % 3 == 2 then
+				l = Instance.new("PointLight")
+				l.Color, l.Range, l.Brightness = Color3.fromHex("#ffb060"), 3 * S, 0
+				l.Parent = f
+			end
+			st.flames[i] = { flame = f, size = size, light = l }
+		end
+	end
+	local okD, err = pcall(draw, 0)
+	if not okD then
+		warn("[CraftStage] " .. tostring(err))
+		Stage.close(true)
+		return false
+	end
+	if Camera then
+		pcall(Camera.setUIMode, true, "walk")
+		pcall(Camera.cutscene, function()
+			local s = st or Stage._last
+			return s.o.cam, s.o.fov
+		end, { hold = true, sway = 0, blend = 0.7 })
+	end
+	st.con = RunService.RenderStepped:Connect(tick)
+	return true
+end
+
+function Stage.go(id)
+	local s = st
+	local q = s and s.STEP[id]
+	if not q then return end
+	s.pace, s.at = "walk", id
+	if s.t > q[1] + 0.5 or s.t < q[1] - 4.2 then
+		s.t = math.max(q[1] - 1.2, 0)
+		s.told, s.v = s.t, 0
+	end
+	s.want = math.max(s.want, s.t, q[1])
+	if s.want > q[2] then s.want = q[1] end
+end
+function Stage.work(id, k)
+	local s = st
+	local q = s and s.STEP[id]
+	if not q then return end
+	if s.at ~= id then Stage.go(id) end
+	s.pace = if s.t < q[1] - 0.05 then "walk" else "work"
+	s.want = math.max(s.want, q[1] + (q[2] - q[1]) * math.clamp(k, 0, 1))
+end
+function Stage.done(id)
+	local s = st
+	local q = s and s.STEP[id]
+	return not q or s.t >= q[2] - 0.05 or s.warned == true
+end
+function Stage.beat(id, _, done)
+	local s = st
+	local to = s and NEXT[id]
+	if not to then return false end
+	Stage.go(to)
+	s.onArrive = done
+	return function() -- any button: the rest of the walk is quick, not cut
+		if st == s and s.onArrive then
+			s.onArrive = nil
+			s.pace = "work"
+			done()
+		end
+	end
+end
+function Stage.pixel(what)
+	local s = st
+	if not s then return nil end
+	return (s.wandCF * CF(0, 0, (if what == "tip" then -2.78 else -0.2) * s.S)).Position
+end
+function Stage.close(now)
+	local s = st
+	if not s then return end
+	st = nil
+	Stage._last = s
+	if s.con then s.con:Disconnect() end
+	if Camera and s.con then
+		pcall(Camera.release, 0.6)
+		pcall(Camera.setUIMode, false, "walk")
+	end
+	local function clear()
+		for _, f in s.undo do f() end
+		for _, g in s.lamps do for _, l in g.list do if l.light.Parent then l.light.Brightness, l.light.Enabled = l.base, true end end end
+		s.folder:Destroy()
+	end
+	if now then clear() else task.delay(0.6, clear) end -- once the eye has left
+end
+Stage.ORDER = ORDER
+function Stage.init() Camera, Audio = opt("Camera"), opt("Audio") end
+function Stage.start()
+	started = true
+	task.spawn(function()
+		meshes = RS:WaitForChild("Meshes", 30)
+	end)
+end
+return Stage

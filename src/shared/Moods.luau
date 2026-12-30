@@ -101,6 +101,7 @@ Moods.stages = {
 	{ name = "Inspect", at = "WandRest", length = 2.9, far = 0.32, near = 0.4, depth = 0.55 },
 	{ name = "Forge", at = "WandRest", also = { "Coals", "Bellows" }, length = 2.0, far = 0.2, near = 0.3, depth = 1.5 },
 	{ name = "Bench", at = "BenchBlank", group = "Blank", length = 0, far = 0.24, near = 0.3, depth = 1.2 },
+	{ name = "Workroom", at = "WandRest", length = 2.8, far = 0, near = 0, depth = 40 }, -- the whole bench is in the picture and the eye walks: nothing is blurred
 	{ name = "CoreBench", at = "CoreMouth", length = 2.6, far = 0.3, near = 0.35, depth = 0.8 },
 } :: { { name: string, at: string, group: string?, also: { string }?, length: number, far: number, near: number, depth: number } }
 Moods.reach = 45 -- a camera within this many life-size studs of the subject is looking at the stage

@@ -39,6 +39,16 @@
   "pieces": 43,
   "mb": 2.16
  },
+ "craftroom_0.glb": {
+  "hash": "168ec26f4110c4253cfc6489d7cb393bd12e7cef",
+  "pieces": 60,
+  "mb": 1.02
+ },
+ "craftroom_1.glb": {
+  "hash": "12026872a62e8f253b2df8df74673d5980234c29",
+  "pieces": 2,
+  "mb": 0.08
+ },
  "creatures_0.glb": {
   "hash": "fb8e264e68797b38af3d3d18cba7cc6fbf919656",
   "pieces": 60,
@@ -145,9 +155,9 @@
   "mb": 0.37
  },
  "handfine_0.glb": {
-  "hash": "906e6f53310309283fb89aa6350d1fa6a79d1df3",
-  "pieces": 26,
-  "mb": 2.23
+  "hash": "251fab3275af3f34303a29da2e5702940516e55e",
+  "pieces": 52,
+  "mb": 4.46
  },
  "land_0.glb": {
   "hash": "c7858d738b08f20c50511de4b124faf85417d2f4",

@@ -109,4 +109,8 @@ export default k=>{const m=k.model('hand_fine_right',{height:3.2,pack:'handfine'
  fs.writeFileSync(path.resolve(import.meta.dirname,'../../src/shared/HandBones.luau'),L+'}\n');
  bake(m,{own:true,floor:false,k:.22,res:40});
  const dir=path.resolve(import.meta.dirname,'../../build/geo');fs.mkdirSync(dir,{recursive:true});fs.writeFileSync(dir+'/hand_fine_right.rgb.json',JSON.stringify(Object.fromEntries(m.pieces.map(p=>[p.id,Array.from(p.geo.attributes.color.array,v=>+v.toFixed(3))])))); // for tools/hands_film.mjs: build/geo keeps grey only
- return m};
+ // the other hand: the same one in a mirror (30 Dec: the walk along the workshop needs two). Its bones are HandBones with x turned round; Shared/CraftWalk mirrors the pose
+ const L2=k.model('hand_fine_left',{height:3.2,pack:'handfine'});L2.bones=m.bones.map(b=>[b[0],b[1],-b[2],b[3],b[4]]);
+ L2.pieces=m.pieces.map(p=>({...p,geo:k.mirror(p.geo),pos:[-p.pos[0],p.pos[1],p.pos[2]],size:[...p.size]}));
+ fs.writeFileSync(dir+'/hand_fine_left.rgb.json',JSON.stringify(Object.fromEntries(L2.pieces.map(p=>[p.id,Array.from(p.geo.attributes.color.array,v=>+v.toFixed(3))]))));
+ return [m,L2]};

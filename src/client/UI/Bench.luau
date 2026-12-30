@@ -10,6 +10,7 @@ local Shared = game:GetService("ReplicatedStorage").Shared
 local Chain, Link = require(Shared.CraftChain), require(Shared.CraftLink)
 local C, F, box, text = Theme.C, Theme.F, Theme.box, Theme.text
 local views = { carve = require("./BenchCarve"), core = require("./CoreView"), bind = require("./ForgeBind"), flick = require("./FlickView") }
+local Walk = require("./CraftWalkView") -- the same four games, played over the long bench with your own hands (client/CraftStage)
 local order = { "carve", "core", "bind", "flick" }
 local titles = { carve = "Carve", core = "Core", bind = "Bind", flick = "Flick" }
 local taught = {} -- per visit
@@ -56,6 +57,7 @@ return function(ui, job)
 	local plate = Theme.brass(stage, 940, 8, 700, 84, { anchor = { 0.5, 0 }, z = 5 })
 	local head = text(plate, "", 50, 0, 600, 82, { font = F.head, size = 48, align = "c", v = "m", scaled = true, z = 5, stroke = 1, strokeColor = C.brassLight, strokeTrans = 0.5 })
 	local medals = {}
+	local walking = Walk.open(ui, root, job, design)
 	for i, id in order do
 		local x = 60 + (i - 1) * 104
 		local m = box(stage, x, 50, 84, 84, { grad = { C.brassLight, C.brass, C.brassDark }, gradRot = 55, corner = 0.5, anchor = { 0.5, 0.5 }, stroke = 3, strokeColor = Theme.hex("#2a1606"), z = 5 })
@@ -323,7 +325,7 @@ return function(ui, job)
 			Theme.tween(m.m, 0.3, { Size = UDim2.fromOffset(if k == id then 98 else 84, if k == id then 98 else 84) }, Enum.EasingStyle.Back)
 		end
 		dimF.BackgroundTransparency = 1
-		V = views[id](area, { w = AW, h = AH, wood = job.wood, core = job.core, rune = design.rune, handle = design.handle, tier = math.max(if id == "carve" then wood.tier or 1 elseif id == "core" or id == "flick" then core.tier or 1 else math.max(wood.tier or 1, core.tier or 1), 1), seed = seed + i, assist = ui.assist(), skill = skillFor(id), id = job.jobId, pattern = design.pattern, stage = ui.data.stage, chain = Chain.setup(work, id, Draw.items()) }, kit)
+		V = (if walking then Walk[id] else views[id])(area, { w = AW, h = AH, wood = job.wood, core = job.core, rune = design.rune, handle = design.handle, tier = math.max(if id == "carve" then wood.tier or 1 elseif id == "core" or id == "flick" then core.tier or 1 else math.max(wood.tier or 1, core.tier or 1), 1), seed = seed + i, assist = ui.assist(), skill = skillFor(id), id = job.jobId, pattern = design.pattern, stage = ui.data.stage, chain = Chain.setup(work, id, Draw.items()) }, kit)
 		log = Link.new()
 		head.Text = if id == "carve" then `Carving {string.lower(wood.name)}` elseif id == "core" then (if job.core == "none" then "Stuffing it with string" else `Threading: {string.lower(core.name)}`) elseif id == "bind" then "Binding the rune" else "The first flick"
 		slipT.Text = V.say or ""
@@ -388,7 +390,7 @@ return function(ui, job)
 				head.Text = Beats.list[beat].title
 				slipT.Text = Beats.list[beat].say
 				skipBeat = Beats.play({ id = beat, area = area, w = AW, h = AH, wand = { wood = job.wood, core = job.core, rune = if beat == "bore" or beat == "seal" then "none" else design.rune, handle = design.handle, pattern = design.pattern, id = job.jobId },
-					hints = hints, marks = fresh, motes = motes, kit = kit, station = ui.optional(if beat == "quench" then "ForgeView" elseif beat == "label" then "WandInspect" else "CoreDesk"), done = function()
+					hints = hints, marks = fresh, motes = motes, kit = kit, station = if walking then walking else ui.optional(if beat == "quench" then "ForgeView" elseif beat == "label" then "WandInspect" else "CoreDesk"), done = function()
 						skipBeat = nil
 						if not root.Parent or over then return end
 						if steps[p.at + 1] then startStep(p.at + 1) else finishAll() end
@@ -548,6 +550,7 @@ return function(ui, job)
 	end
 	function p.destroy()
 		if V then V.stop() end
+		if walking then walking.close() end
 		motes:destroy()
 	end
 	p.debug = function() return { V = V, running = running, over = over, steps = steps } end
