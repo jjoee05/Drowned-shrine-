@@ -385,10 +385,11 @@ function Catch:picture()
 		-- the ring round the hole says when
 		local r = 0.3 + (if self.capAt then 0 else 0.03 * sin(t * 8))
 		for i = 0, 11 do ball(e, HOLE + V3(cos(i * pi / 6) * r, 0.02, sin(i * pi / 6) * r), 0.018, GOLD, { neon = true, tr = 0.25 }) end
-		local g = self.walk.g.press.x
-		local press = { g[1], g[2], g[3], { -0.02, 1.15, 1.25, 0.55 }, { -0.12, 0.85, 0.8, 0.35 } } -- the little finger stands a bit open, clear of the wood
-		local up = if self.capAt then 0.05 * (1 - smooth((self.t - self.capAt) / 0.07)) * 9 else 0.45 + 0.03 * sin(t * 3)
-		hand = CF(0, up, 0) * U.thumbOn(press, HOLE + V3(0.02, 0.02, 0.02), V3(-0.45, -1, -0.45), V3(-1, -0.1, 0)) -- found by measuring: so the curled fingers stand clear of the wood
+		-- as anybody would: one finger on top, the back of the hand up, the others tucked away; down it goes, stays a moment and gives a little
+		local press = { { 0, 0.3, 0.2, 0.15 }, { 0.03, 0.3, 0.35, 0.2 }, { 0, 0.75, 0.85, 0.4 }, { -0.02, 1, 1.05, 0.5 }, { -0.06, 1.1, 1.05, 0.5 } }
+		local since = if self.capAt then self.t - self.capAt else 0
+		local up = if self.capAt then 0.45 * (1 - smooth(since / 0.07)) + 0.16 * smooth((since - 0.22) / 0.22) * (1 - 0.35 * smooth((since - 0.44) / 0.25)) else 0.45 + 0.03 * sin(t * 3)
+		hand = CF(0, up, 0) * U.fingerOn(2, press, HOLE + V3(0.02, 0.02, 0.02), V3(0.75, -1, 0), V3(-0.64, 0, -0.77))
 		hx = press
 		self.handWas = self.handWas or hand
 		self.handWas = self.handWas:Lerp(hand, if self.capAt then 0.75 else 0.2)

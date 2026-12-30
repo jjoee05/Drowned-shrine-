@@ -163,13 +163,6 @@ local function between(a, b, k) -- the picture on its way from one moment to ano
 	return o
 end
 
--- how far a hand went between two pictures: degrees, studs
-local function leap(a, b)
-	local x, y = a.pose.Hand, b.pose.Hand
-	if not x or not y then return 0, 0 end
-	local d = (x.XVector:Dot(y.XVector) + x.YVector:Dot(y.YVector) + x.ZVector:Dot(y.ZVector) - 1) / 2
-	return math.deg(math.acos(math.clamp(d, -1, 1))), (a.wrist.Position - b.wrist.Position).Magnitude
-end
 -- a hand at work is alive: the fingers that hold least let go a little and take hold again, one after the other, more when the hand hurries. They only ever open, so nothing goes through anything
 local Bones = require(Shared.HandBones)
 local EASE = { 0.02, 0.05, 0.03, 0.1, 0.17 }
@@ -221,22 +214,10 @@ local function draw(dt)
 		s.mix.k += dt / (s.mix.len or 0.6)
 		if s.mix.k >= 1 then s.mix = nil else local k = s.mix.k o = between(s.mix.o, o, k * k * (3 - 2 * k)) end
 	end
-	-- a game may put a hand somewhere else from one frame to the next (a new blow, a new thread): the eye must see it go there
-	if s.o and dt > 0 then
-		local slack = math.max(1, dt * 60)
-		for _, side in { "right", "left" } do
-			local a, b = s.o[side], o[side]
-			if a and b and a.pose and b.pose then
-				local deg, far = leap(a, b)
-				if not s.mix and (deg > 15 * slack or far > 0.22 * s.S * slack) and (o.cam.Position - s.o.cam.Position).Magnitude < 1.2 * slack then
-					s.mix = { o = s.o, k = 0, len = 0.2 }
-					o = between(s.o, o, 0.04)
-					break
-				end
-			end
-		end
-	end
+	-- a game may put a hand somewhere else from one frame to the next (a new blow, a new thread): Shared/HandLife takes it there in a bow
 	s.o = o
+	o = table.clone(o) -- what follows is only for the eye: s.o stays what the rules say
+	if dt > 0 then s.life:step(dt, o) end
 	local list = o.extra or {}
 	for _, q in s.worn do -- what has been put on the wand stays on it: the cord, the collar
 		local wf = o.props.wand.cf
@@ -454,6 +435,7 @@ function Stage.open(job)
 	local coreColor = if core and job.core ~= "none" and core.color then core.color else "#ffb45a"
 	st = { map = m, name = name, S = S, walk = walk, STEP = Walk.STEP, folder = folder, t = 0, want = 0, v = 0, told = -1, clock = 0, pace = "walk", props = {}, lamps = {}, flames = {}, coals = {}, coreColor = hex(coreColor), hadCore = job.core ~= "none", undo = {}, pool = {}, worn = {}, Play = require(Shared.CraftPlay) }
 	st.right, st.left = hand("right"), hand("left")
+	st.life = require(Shared.HandLife).new(S)
 	st.wand = set(name, { core = coreColor })
 	st.bark, st.pale = set("craft_bark"), set("craft_pale")
 	-- the rune they chose, stroke by stroke where the furnace burns it on this wand (Shared/ForgeMark)

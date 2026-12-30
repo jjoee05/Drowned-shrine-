@@ -188,14 +188,15 @@ local function settle(G, w, elbow, more)
 	return CF(G.Position) * CFrame.fromAxisAngle(ax, a) * CF(-G.Position) * h
 end
 -- the hand that lays the pad of its thumb at p, pressing along `into`, the thumb pointing along `along`
-local function thumbOn(x, p, into, along)
-	local f = HandPose.fingers[1]
-	local _, _, m3 = HandPose.chain(f, x[1])
+local function fingerOn(i, x, p, into, along) -- the pad of finger i lies on p and presses towards `into`, the finger itself runs along `along`
+	local f = HandPose.fingers[i]
+	local _, _, m3 = HandPose.chain(f, x[i])
 	local function basis(n, a) a = (a - n * a:Dot(n)).Unit return CFrame.fromMatrix(V3(0, 0, 0), a, n, a:Cross(n)) end
 	local have = basis(-m3:VectorToWorldSpace(f.back[3]), m3:VectorToWorldSpace(f.at[4] - f.at[3]))
 	local rot = basis(into.Unit, along) * have:Inverse()
 	return CF(p - rot * (m3 * f.pad)) * rot
 end
+local function thumbOn(x, p, into, along) return fingerOn(1, x, p, into, along) end
 
 -- ───────── what each hand does ─────────
 local function mix(a, b, k)
@@ -231,7 +232,7 @@ local function along(hand, p, dir, most, way) -- way: the free length must leave
 	return CF(p) * CFrame.fromAxisAngle(n.Unit, a) * CF(-p) * hand
 end
 local KF = CFrame.fromMatrix(V3(0, 0, -0.02), V3(0, 0, -1), V3(1, 0, 0), V3(0, -1, 0)) * CF(0.86, 0, 0)
-W.util = { along = along, KF = KF, settle = settle, thumbOn = thumbOn, mix = mix, elbowOf = elbowOf, PINCH = PINCH, FLIP = FLIP, OPEN = OPEN, EASY = EASY, blend = blend, smooth = smooth, bump = bump, RS = RS_, LS = LS_ } -- for Shared/CraftPlay, where the player moves the hand
+W.util = { fingerOn = fingerOn, along = along, KF = KF, settle = settle, thumbOn = thumbOn, mix = mix, elbowOf = elbowOf, PINCH = PINCH, FLIP = FLIP, OPEN = OPEN, EASY = EASY, blend = blend, smooth = smooth, bump = bump, RS = RS_, LS = LS_ } -- for Shared/CraftPlay, where the player moves the hand
 local function off(x, z) return frame(V3(x + 2.5, -0.5, z or 3.4), V3(-0.5, 0.2, -0.85), V3(0, 1, 0)) end
 
 function W:knifeAt(wand, z, lift, tilt) -- the knife's frame with its edge on the wood at z; lift = off the wood
