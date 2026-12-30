@@ -45,6 +45,29 @@ for kind in W.make do
 	end end end
 end
 print("  most pieces at once " .. most)
+-- who comes: always somewhere, never through the customer's head, in moves its own Anim knows, there in the middle and gone at the end
+local B = luau.load(fs.readFile("src/shared/DayBeast.luau"), { debugName = "DayBeast", environment = { CFrame = R.CFrame, Vector3 = R.Vector3 } })()
+for kind, who in B.WHO do
+	local text = fs.readFile("src/client/Anim/" .. who.name .. ".luau")
+	for r = 1, 7 do for _, side in { 1, -1 } do
+		local s = W.new({ kind = kind, r = r, seed = r })
+		local b = B.new(kind, r, s.long, side)
+		check((b ~= nil) == (r >= who.from), kind .. r .. ": comes or not")
+		if not b then continue end
+		local best, last = 0, nil
+		for k = 0, math.floor(s.long * 30) do
+			local t = k / 30
+			local q = b:at(t)
+			local p = q.cf.Position
+			local lp, lb = b:lamp(t)
+			check(p.X == p.X and p.Magnitude < 40 and q.see >= 0 and q.see <= 1 and lp.X == lp.X and lb <= 2.5, `{kind} {r}: lost at {t}`)
+			check(not last or (p - last).Magnitude < 1.6, `{kind} {r}: jumps at {t}`)
+			check(string.find(text, q.anim, 1, true) ~= nil, kind .. ": does not know " .. q.anim)
+			best, last = math.max(best, q.see), p
+		end
+		check(best > 0.98 and b:at(s.long).see < 0.02, `{kind} {r}: seen {best}, left behind {b:at(s.long).see}`)
+	end end
+end
 -- the server: a rare one pays, and nobody walks off in the middle
 local w = require("./mock").new({ seed = 2, modules = {}, quiet = true })
 w.boot()

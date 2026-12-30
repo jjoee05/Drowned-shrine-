@@ -1,7 +1,7 @@
 --!nonstrict
 -- THE FILM OF A WAND BEING TRIED: where the camera is, and what it does. Pure. Owner: day. Client: client/DayFilm. Pictures: tools/day_film.sh
 -- Clock: t = 0 is the SNAP of the wrist. Before it: the look (from -look), the wind. After it: the magic. All places in the customer's own space (feet 0, front -Z = towards whoever sells, -X = the queue).
---   Film.shot(t, q) → CFrame, fov, focus (studs to what is sharp), blur (0..1 of everything behind it)      q = { look, wind, long, aspect, tip = Vector3 (where the wand's tip is now), r }
+--   Film.shot(t, q) → CFrame, fov, focus (studs to what is sharp), blur (0..1 of everything behind it)      q = { look, wind, long, aspect, tip = Vector3 (where the wand's tip is now), r, beast = somebody comes (Shared/DayBeast) and needs room }
 --   q.near = 1 or less: the close shot nearer to him, where something stands in its way (the client tries)
 --   Film.places = the wide places to try, best first ({ side, w }): the client takes the first one with nothing between it and him
 --   Film.bars(t, q) → 0..1 black bars      Film.WIND[r], Film.LOOK
@@ -36,15 +36,13 @@ function Film.shot(t, q)
 	-- the wide one
 	local g = sm(0.2, q.long, t)
 	local w = (q.side or 1) * ((q.w or 1.6) + 0.22 * g) -- his side, a little from the front, and slowly on round him
-	local d2 = (6.3 + 0.28 * (q.r or 1) - 0.5 * g) * far
+	local d2 = (6.3 + (if q.beast then 0.25 else 0) + 0.28 * (q.r or 1) - 0.5 * g) * far
 	local wide = V3(sin(w) * d2, 2.5 + 1.5 * g, -cos(w) * d2 - 0.2) + sway * 1.6
-	local at = V3(-0.2, 4.35 + 1.05 * sm(0.2, 1.3, t), 0.45) -- low, and looking up: it towers over them
+	local at = V3(-0.2, 4.35 + 1.05 * sm(0.2, 1.3, t), 0.45 + (if q.beast then 2 * sm(0.15, 1.2, t) else 0)) -- low, and looking up: it towers over them
 	local b, fb = look(wide, at), 60 - 5 * g
 	local out = 1 - exp(-t * 9) * (1 + 9 * t) -- leaves like something thrown, and lands softly
 	return a:Lerp(b, out), fa + (fb - fa) * out + 7 * exp(-t * 6) * min(1, t * 20), (at - wide).Magnitude, 0.9 - 0.6 * out
 end
--- how far round the magic turns to face the camera (radians, 0 = towards the seller)
-function Film.turn(q) return (q.side or 1) * (q.w or 1.6) * 0.72 end
 function Film.bars(t, q)
 	local start = -(q.wind + Film.HIT) - (q.look or 1.15)
 	return sm(start, start + 0.7, t) * (1 - sm(q.long - 0.7, q.long, t))
