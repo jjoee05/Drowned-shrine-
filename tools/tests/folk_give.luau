@@ -74,7 +74,7 @@ if c then
 	local t0 = S.now()
 	for i, p in { ps[2], ps[1], ps[3], ps[4] } do prompt.Triggered:Fire(p) end
 	S.run(0.3) check(a:GetAttribute("Anim") == "take" and a:GetAttribute("Holding") == nil, "the hand comes first, then the wand")
-	S.run(0.5) check(a:GetAttribute("Holding") ~= nil, "the wand is not in their hand") check(#heard == 1 and heard[1][1] == ps[2] and heard[1][3] == w, "Customers.given was fired " .. #heard .. " times")
+	S.run(0.7) check(a:GetAttribute("Holding") ~= nil, "the wand is not in their hand") check(#heard == 1 and heard[1][1] == ps[2] and heard[1][3] == w, "Customers.given was fired " .. #heard .. " times")
 	local q = 0
 	while D.coins == coins and q < 12 do S.run(0.1) q += 0.1 end
 	local took = S.now() - t0

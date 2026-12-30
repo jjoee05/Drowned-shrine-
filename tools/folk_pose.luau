@@ -18,6 +18,7 @@ function Pose.load(path)
 	Pose.cache[path] = luau.load(fs.readFile(path), { debugName = path, environment = e })()
 	return Pose.cache[path]
 end
+if not fs.isFile("build/folk/bones.json") then error("first: python3 tools/folk_bones.py (unpacks assets/people into build/folk)", 0) end
 local bones = serde.decode("json", fs.readFile("build/folk/bones.json"))
 local Girth = Pose.load("src/shared/FolkGirth.luau")
 local Way = Pose.load("src/shared/PeopleWay.luau")
@@ -81,6 +82,11 @@ if string.find(process.args[1] or "", "%.json$") then
 			P.rig.mem.voice = if q.voice and at < q.voice then math.abs(math.sin(at * 13)) * 0.8 else nil
 			P.rig.mem.tone = q.tone
 			if P.s.speed > 0 then P.s.lookAt = P.s.root * V3(0.4, 5, -7) end
+			if q.stop then -- walks, slows down like server/Customers and stands: stop = when he has arrived
+				local left = q.stop - at
+				P.s.speed = if left > 0 then (q.speed or 4.4) * math.clamp(left / 0.55, 0.12, 1) else math.max(0, P.s.speed - 14 * dt)
+				if left <= 0 and P.s.anim == "walk" then P:play("idle") end
+			end
 			P:step(dt)
 			if at + dt >= q.times[i] then
 				local w = {}
