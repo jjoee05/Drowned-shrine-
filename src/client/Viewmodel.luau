@@ -300,7 +300,7 @@ function Viewmodel.play(name, opts)
 			def.R = def.takes[k - 1]
 		end
 	end
-	local a = { name = name, def = def, t = 0, speed = opts and opts.speed or 1, stopping = false }
+	local a = { name = name, def = def, t = 0, speed = opts and opts.speed or 1, pace = opts and opts.speed or 1, stopping = false }
 	if def.layer then
 		for i = #layers, 1, -1 do if layers[i].name == name then table.remove(layers, i) end end
 		table.insert(layers, a)
@@ -371,6 +371,8 @@ local function advance(a: any, dt: number): boolean
 		if def.loop and t1 >= def.loop[2] then
 			happen(a, t0, def.loop[2])
 			t1 = def.loop[1] + (t1 - def.loop[2])
+			a.sizeTo = 0.84 + 0.3 * math.random()
+			a.speed = (a.pace or a.speed) * (0.93 + 0.14 * math.random())
 			t0 = def.loop[1]
 		elseif def.hold and t1 > def.hold then
 			t1 = math.max(def.hold, t0)
@@ -461,7 +463,14 @@ local function step(dt: number)
 		local pose = Poses.right[h.held.kind]
 		local d = act and act.def
 		local keys = d and (if side == 1 then d.R else d.L)
+		local along = side == 1 and d and not d.R and d.S or nil -- the other hand goes with the body
 		if keys and not (side == -1 and h.prop) then pose = Motion.track(Poses, keys, d.dur, act.t, pose, if side == 1 then d.absR else d.absL, s[1]) end
+		if along then pose = Motion.track(Poses, along, d.dur, act.t, pose, false, s[1]) end
+		if keys and d.loop then -- work has no two strokes alike
+			act.size = (act.size or 1) + ((act.sizeTo or 1) - (act.size or 1)) * math.min(1, dt * 4)
+			local rest = Poses.right[h.held.kind]
+			if not d.absR then for i = 1, 9 do pose[i] = rest[i] + (pose[i] - rest[i]) * act.size end end
+		end
 		for i, l in layers do
 			local lk = if side == 1 then l.def.R else l.def.L
 			if lk and not (side == -1 and h.prop and l.def.absL) then pose = Motion.track(Poses, lk, l.def.dur, l.t, pose, if side == 1 then l.def.absR else l.def.absL, s[2 + i % 2]) end

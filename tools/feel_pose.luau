@@ -56,7 +56,7 @@ for _, s in serde.decode("json", process.args[1]) do
 		local name = if side == 1 then s.right else s.left
 		local held = Poses.heldFor(name)
 		local pose = Poses.right[held.kind]
-		local keys = act and (if side == 1 then act.R else act.L)
+		local keys = act and (if side == 1 then act.R or act.S else act.L)
 		if keys and side == 1 and s.take and s.take > 1 then keys = act.takes[s.take - 1] end
 		if keys then pose = if s.sim then played(keys, act.dur, s.t or 0, pose, if side == 1 then act.absR else act.absL) else Poses.track(keys, act.dur, s.t or 0, pose, if side == 1 then act.absR else act.absL) end
 		if side == 1 and s.sim and held.kind == "wand" then -- the fine hand with its true grip, as in the game
