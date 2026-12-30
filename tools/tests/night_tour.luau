@@ -19,6 +19,7 @@ w.boot()
 local Night = w.require("src/server/Night.luau")
 local D = w.require("src/server/State.luau").data
 local PlayersM = w.require("src/server/Players.luau")
+local Cast = w.require("src/server/Cast.luau")
 local team = Bots.team()
 Bots.add(w, team, "Ada", { skill = 0.8 })
 local p = team.bots[1].player
@@ -38,7 +39,7 @@ for _, id in half do
 	w.spawn(function() Night.tour(p, nil) end)
 	w.run(16)
 	check(res == true and Night.live == nil, id .. ": and back again")
-	check(PlayersM.root(p).Position.Z < 2000, id .. ": in the shop")
+	check((PlayersM.root(p).Position - Cast.spot("SpawnShop1").Position).Magnitude < 40, id .. ": in the shop") -- the first shop is on the forest road
 	check(mine() == flags, id .. ": the flags have not moved")
 	check(flat(D.materials) == mats, id .. ": nor the shelves")
 	check(D.mission == nil, id .. ": nothing left on the screen")

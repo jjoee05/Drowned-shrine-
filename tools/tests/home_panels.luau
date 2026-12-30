@@ -174,10 +174,19 @@ for id in ids do
 end
 check(count >= 7, "the server's cutscenes were not found in its source")
 do -- hold to skip: a tap is not enough, a hold is
-	for _, dev in { "gamepad", "touch" } do
-		local W = director({ device = dev, state = { phase = "Title", players = two, title = { host = "1", ready = true } } })
+	for _, stage in { 1, 2 } do for _, dev in { "gamepad", "touch" } do -- the first evening is on the forest road; an old save opens on the Lane
+		local light = if stage == 1 then "Area_road" else "Dawn"
+		local W = director({ device = dev, state = { phase = "Title", players = two, title = { host = "1", ready = true }, stage = stage } })
+		if stage == 1 then -- the road's way points (world/lib/road)
+			local map, l = W.inst("Folder"), W.inst("Folder")
+			map.Name, l.Name = "Area_road", "Markers"
+			for n, at in { WalkA1 = V3(-72, 0, 40), WalkA2 = V3(-44, 0, 40), WalkA3 = V3(-18, 0, 40), Till = V3(0, 3, 44) } do local m = part(W, at) m.Name, m.Position, m.Parent = n, at, l end
+			l.Parent = map
+			local find = W.env.workspace.FindFirstChild
+			W.env.workspace.FindFirstChild = function(me, n, ...) if n == "Area_road" then return map end return find and find(me, n, ...) end
+		end
 		W.fire("Cutscene", "Intro", { seconds = 14 }) W.step(1.2)
-		check(W.UI.current ~= "Title", "intro: the title is in the way") check(W.mood == "Dawn", "intro: not by morning light")
+		check(W.UI.current ~= "Title", "intro: the title is in the way") check(W.mood == light, "intro: the wrong light")
 		local b = W.playerGui:FindFirstChild("Story"):FindFirstChild("Skip", true)
 		check(W.shown(b), "intro: no way to skip")
 		local function hold(on) if dev == "touch" then W.ev(b, if on then "InputBegan" else "InputEnded"):Fire({ UserInputType = R.Enum.UserInputType.Touch }) else W.controls.down.Back = on or nil end end
@@ -185,9 +194,9 @@ do -- hold to skip: a tap is not enough, a hold is
 		check(W.story.busy() == "Intro", dev .. ": a tap skips the film")
 		hold(true) W.step(1) hold(false)
 		free(W, dev .. " skip")
-		check(W.mood == "Dawn", "skipped intro: back to dusk while the server is still waiting")
+		check(W.mood == light, "skipped intro: back to dusk while the server is still waiting")
 		W.fire("State", { phase = "Dawn" }, false) W.step(0.2) check(W.mood == nil, "intro: the light is never given back")
-	end
+	end end
 end
 do -- a phase that does not belong to it, an actor that vanishes, one film on top of another, a bench under the hands
 	local W = director({ state = { phase = "Day", players = two, stage = 3 } })

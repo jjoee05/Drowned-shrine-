@@ -47,6 +47,7 @@ do
 			for k = 0, 4 do
 				pickN = k
 				State.patch({ stage = stage, chapter = stage, coins = if k == 3 then 0 else 40 })
+				for _, b in team.bots do local r = w.require("src/server/Players.luau").root(b.player) if r and stage ~= 1 then r.CFrame = w.require("src/server/Cast.luau").spot("SpawnShop1") end end -- the game starts on the forest road now: come to town with the shop
 				D.flags.boons = nil
 				local a = Actor.spawn("customer", CF.new(0, 0, -9), {}, nil, "Test")
 				local done, ok = false, nil
@@ -91,6 +92,7 @@ local function duel(o)
 	local stage = o.stage or 2
 	State.patch({ stage = stage, chapter = stage, coins = o.coins or 60, day = 5 })
 	if o.stage and o.stage ~= 1 then w.require("src/server/Maps.luau").load("Shop" .. stage) end
+	for _, b in team.bots do local r = w.require("src/server/Players.luau").root(b.player) if r and stage ~= 1 then r.CFrame = w.require("src/server/Cast.luau").spot("SpawnShop1") end end -- the game starts on the forest road now: come to town with the shop
 	for id in table.clone(D.wands) do Economy.removeWand(id) end
 	for i = 1, o.wands or 2 do Economy.addWand(WandMath.make({ id = "d" .. i, wood = "oak", core = "feather", rune = "none", pattern = "chair", scores = { carve = 0.3 * i, core = 0.3 * i, bind = 0.3 * i, flick = 0.3 * i }, maker = "Ada", roll = 0.2 })) end
 	local ask = Cast.ask
@@ -187,6 +189,7 @@ local function small(id, o)
 	for _, b in team.bots do b.afk = true end
 	State.patch({ stage = o.stage, chapter = o.stage, coins = 60, day = 5 })
 	req("Maps").load("Shop" .. o.stage)
+	for _, b in team.bots do local r = w.require("src/server/Players.luau").root(b.player) if r and o.stage ~= 1 then r.CFrame = w.require("src/server/Cast.luau").spot("SpawnShop1") end end -- the game starts on the forest road now: come to town with the shop
 	local WandMath = w.require("src/shared/WandMath.luau")
 	Economy.addWand(WandMath.make({ id = "d1", wood = "oak", core = "feather", rune = "none", pattern = "chair", scores = { carve = 0.6, core = 0.6, bind = 0.6, flick = 0.6 }, maker = "Ada", roll = 0.2 }))
 	Economy.addWand(WandMath.make({ id = "d2", wood = "ash", core = "none", rune = "none", pattern = "chair", scores = { carve = 0.3, core = 0.3, bind = 0.3, flick = 0.3 }, maker = "Ada", roll = 0.2 }))

@@ -127,7 +127,7 @@ local FADE = { takeoff = 0.05, land = 0.15, alarmed = 0.12, puff = 0.18, hoot = 
 local SHUT = { lie = V3(0.03, -1, 0.30), out = V3(1, 0.02, 0.10), arm = V3(0.05, -1, 0.30), fore = V3(0.10, 1, -0.34), hand = V3(0.02, -1, 0.26), sink = 0.10 }
 
 return function(rig, s, t, dt)
-	if not rig.d.bones.ArmR then return end -- the old still model
+	if not (rig.d.bones.ArmR and rig.d.bones.Neck) then return end -- the old model: it sits still
 	dt = min(dt, 0.1)
 	local mem, P = rig.mem, {}
 	local size = rig.scale or 1
@@ -149,9 +149,9 @@ return function(rig, s, t, dt)
 	local hy, hp = rad(q.hy) * (1 - lw) + gy, rad(q.hp) + gp
 	local bodyTurn = B.rotOf(B.fk(rig, P, "Body"))
 	B.setRot(rig, P, "Neck", bodyTurn:Lerp(A(0, hy * 0.5, 0) * A(hp * 0.4, 0, 0), 0.6))
-	P.Neck = CF(q.hx * 0.4, q.h * 0.6, q.hz * 0.4) * B.rotOf(P.Neck)
+	P.Neck = CF(q.hx * 0.4, q.h * 0.6, q.hz * 0.4) * B.rotOf(P.Neck or CF())
 	B.setRot(rig, P, "Head", A(0, hy, 0) * A(hp, 0, rad(q.hr) * (1 - 0.5 * lw)))
-	P.Head = CF(q.hx * 0.6, q.h * 0.4, q.hz * 0.6) * B.rotOf(P.Head)
+	P.Head = CF(q.hx * 0.6, q.h * 0.4, q.hz * 0.6) * B.rotOf(P.Head or CF())
 	local lid = math.clamp(max(q.lid, B.blink(t, s.seed, 5.2)), 0, 1)
 	P.LidR, P.LidL = A(-1.65 * lid, 0, 0), A(-1.65 * lid, 0, 0)
 	P.Jaw = A(-0.25 * (if name == "hoot" then bump(0.1, 0.25, 0.45, 0.65, at) + bump(0.7, 0.85, 1.2, 1.5, at) else 0), 0, 0)
