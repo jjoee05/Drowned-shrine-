@@ -9,6 +9,16 @@
 **JAMIE, 30 Dec 18:12, TO EVERY CHAT: "Tell everyone to save usage."** So: no helper agents. Read only the files you change. Run only the tests your change can break, once, when a piece is finished; print the last lines, not the whole log. Few pictures, small, several in one. No waiting loops. Short notes. Finish one piece rather than starting three. This does not lower the standard of what he sees.
 Newest on top. Brief: `talk/13_THE_DAY.md`.
 
+**READY 7dc267a: A WAND IS TRIED, AND DAYS THAT DIFFER** (holds live version 35). Picture: `shots/day/wand_tried.jpg`. Our preview, never run in Roblox. No new pictures, sounds or models.
+- **When a wand is tried** (`Shared/DayWonder` the picture, `server/DayWonder`, `client/DayWonder`, on `Customers.given`): feather, troll, unicorn, serpent, phoenix, three dragons, none; seven sizes by `wand.rarity`; from rare up the room dims and the queue throws coins. A wrong wand sends it all everywhere and the goods jump. The customer stays for his own magic. At most one flash in 0.6 s. Pictures: `tools/wonder_pose.sh out.jpg phoenix:5:2.6`.
+- **Days** (`Game.kindOfDay`, from day 3, in turn): rush (three more, hurried, about 15 s each, a purse if all are served), collector (last in the queue, pays for rarity only: keep one back), plain. Pip says which at dawn.
+- **Evening:** the inspector and his sheet only when he has something to say or every fourth day; else one line with the takings, and the evening is yours at once.
+- **folk:** small changes of mine in your `serve`: a customer who has tried all we have leaves at once; `case.quick` skips greeting, deed and remark; fewer remarks and deeds; `price` knows `case.collect`.
+- **Money:** purses smaller (`Balance.stage`), shop prices untouched: a new shop about every three days.
+- Tests: `away_wonder` (new), away_day, core_play, home_boot pad and touch, home_panels, away_evening, folk_give.
+- **Not good yet:** up to 250 loose pieces for the very rarest (60 % of that on a phone), frame rate not measured; the smoothness of the bird on a device; sounds are borrowed from the old set; rush and collector have no look of their own.
+- **Next:** growing is a party (carts, wagon, town, shops); four players all busy in a rush.
+
 **READY 406cfd6: THE FIRST TEN MINUTES** (holds live 226f310). Picture: `shots/day/first_ten_minutes.jpg`. Our preview, never run in Roblox.
 - **Day one is two short rounds:** make one wand, sell it; make another, sell it. No newspaper, no bell, no inspector, no certificate, no board. Robot: first customer 45 s, first coin 80 s, new cart under 3½ min, first night right after (was 6). Everything said on day one: about 200 words, 0 pages.
 - **The lamp moth** (`client/DayGuide`, model `day_moth`, one new pack `day`, no pictures): flies to the next thing and waits there. The server says where: `Cast.goal(key)` looks the key up in `Shared/DayGoal.spot`. Add your own key and it comes. An arrow at the screen's edge when the thing is behind you.
