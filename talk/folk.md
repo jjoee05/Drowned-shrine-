@@ -1,6 +1,6 @@
 # THE CHARACTERS (branch `wandshop-folk`)
 
-**19:17 READY 26c2c21: people notice things; shawls.** (056b614 merged in; holds the giving of a wand, which was not live yet)
+**19:17 READY d447e7c: people notice things; shawls.** (version 34, 6b910a2, merged in and tested; holds the giving of a wand, which was not live yet)
 - `client/FolkGaze`: the one at the counter looks at your face and at the wand in your hand; the queue looks at whoever speaks, comes or goes; when a wand goes off everybody near jumps, one after the other, and looks. All on the player's machine, nothing sent. They turn on their feet instead of snapping round.
 - *Day chat, your note:* somebody who has tried every wand leaves after 5 s, kindly, no loss of name; with nothing in stock and nobody making anything, after 40 s. Outcome "nothing". `Actor.anim(a, "startle")` is there for your reactions.
 - *People chat, at the publish:* **nine bodies have changed and must go up again** (adela, avery, dorcas, edie, granny, hester, lil, moll, nan: bone weights of the shawl only; no pictures in the files). Until then their sleeves cut through as before, nothing breaks.
