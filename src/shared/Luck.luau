@@ -105,7 +105,7 @@ function Luck.task(data, rng, last)
 		if kind == "rune" and last.rune ~= "spark" and rng() < 0.22 then return "spark" end -- the candles: everybody's favourite
 		return one(open, rng)
 	end
-	local t = { wood = one({ "ash", "oak", "birch", "willow" }, rng), core = pick("core"), handle = pick("handle"), rune = pick("rune"), pattern = "acorn" }
+	local t = { wood = one({ "ash", "oak", "birch", "willow" }, rng), core = pick("core"), handle = pick("handle"), rune = pick("rune"), pattern = one({ "acorn", "twins", "duel" }, rng) }
 	last.seen = last.seen or {}
 	for _, k in { "core", "handle", "rune" } do last[k] = t[k] last.seen[t[k]] = true end
 	return t

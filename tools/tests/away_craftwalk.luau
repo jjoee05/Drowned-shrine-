@@ -9,7 +9,7 @@ local function check(ok, msg) if not ok then fails += 1 print("FAIL " .. msg) en
 local map = require("../../world/Workroom")(require("../../world/lib/Kit"))
 local bin = R.Instance.new("Folder")
 local text = {} -- read before anything runs: reading a file lets go of the thread, and the panel must open in one breath
-for _, n in { "Rig", "gen/Models", "PeopleRigs", "CraftWalk", "CraftPlay", "CraftTasks", "HandPose", "WandHandling", "Items", "ForgeMark", "ForgeShow", "ForgeGrip", "ForgeHeat" } do text[n] = fs.readFile("src/shared/" .. n .. ".luau") end
+for _, n in { "Rig", "gen/Models", "PeopleRigs", "CraftWalk", "CraftPlay", "CraftTasks", "CraftCarve", "Luck", "WandOutline", "HandPose", "WandHandling", "Items", "ForgeMark", "ForgeShow", "ForgeGrip", "ForgeHeat" } do text[n] = fs.readFile("src/shared/" .. n .. ".luau") end
 local function run(o)
 	local W = Stub.new({ w = o.w or 1920, h = o.h or 1080, device = o.device or "gamepad" })
 	local moved, step, soft, cam, locked = 0, nil, {}, nil, 0
@@ -144,7 +144,7 @@ local function run(o)
 	check(locked == 0 or not opened, tag .. ": the camera was not given back")
 	return { scores = scores, t = t, opened = opened, moved = moved, far = far, last = before, seen = seenSteps, kinds = kinds, spent = spent, bent = W.bent or 0, heard = W.heard or {} }
 end
-for _, q in { { "twig", "none", "none", "bare", {}, 1, { "catch", "cord", "candles" } }, { "oak", "feather", "leaf", "bare", { cart2 = true }, 1, { "catch", "brand", "grow" } }, { "yew", "whisker", "mending", "resin", { cart2 = true, cart3 = true }, 1, { "tug", "amber", "mend" } },
+for _, q in { { "twig", "none", "none", "bare", {}, 1, { "carve", "catch", "dip", "candles" } }, { "oak", "feather", "leaf", "bare", { cart2 = true }, 1, { "catch", "brand", "grow" } }, { "yew", "whisker", "mending", "resin", { cart2 = true, cart3 = true }, 1, { "tug", "amber", "mend" } },
 	{ "oak", "unicorn_given", "clover", "brass", {}, 2, { "weave", "collar", "cups" } }, { "yew", "serpent", "moon", "bare", {}, 3, { "charm", "brand", "stars" } }, { "oak", "phoenix", "grin", "carved", {}, 4, { "rebirth", "spiral", nil } }, { "yew", "dragon_tempest", "crown", "bare", {}, 5, { "heart", "silver", "surge" } }, { "oak", "whisker", "needle", "carved", {}, 5, { "tug", "spiral", "stitch" } } } do
 	local r = run({ wood = q[1], core = q[2], rune = q[3], handle = q[4], upgrades = q[5], stage = q[6] })
 	for _, k in q[7] do check(r.kinds[k], `{q[2]} {q[3]} {q[4]}: {k} did not come`) end

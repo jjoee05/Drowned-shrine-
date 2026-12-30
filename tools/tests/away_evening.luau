@@ -57,7 +57,11 @@ local function evening(device, w, h, coop)
 	local c, msg = sent("CraftStart")
 	check(c == 1, tag(`workbench | CraftStart sent {c} times`))
 	local d = type(msg) == "table" and type(msg[2]) == "table" and msg[2] or {}
+<<<<<<< HEAD
 	check(d.wood == nil and d.core == nil, tag("workbench | still asks for a wood: luck decides now"))
+=======
+	check(d.wood == nil, tag("workbench | something was chosen: luck decides"))
+>>>>>>> origin/wandshop-play
 	-- 3 the bench: all four games in one go
 	W.fire("CraftBegin", { jobId = "j1", wood = "twig", core = "none", design = { pattern = "street_twig", rune = "none", handle = "bare", length = 11 }, steps = { "carve", "core", "bind", "flick" }, coop = false, tutorial = true })
 	W.step(1)
@@ -87,26 +91,10 @@ local function evening(device, w, h, coop)
 	local q = scenes.customer({ tools = {}, name = "Ambrose Wick", want = "Something with a story", wantLine = "I'll take the worst one you have." })
 	state({ phase = "Day", customer = q, customersLeft = 0 }) -- the server counts the queue down when the last one reaches the counter
 	peek("day")
+	-- no screen for giving a wand any more (client/FolkGive): should anything still ask for one, it gives the wand and is gone at once
 	W.fire("Open", "Customer", {}) W.step(1.2)
-	at("Customer", "counter")
-	press(find("Ask_home"), "counter, first question")
-	check(sent("Ask") == 1, tag("counter | Ask sent " .. sent("Ask") .. " times"))
-	q = table.clone(q) q.answers = { home = "Grey, loud and honest. I miss it already." }
-	state({ customer = q })
-	W.fire("Dialogue", { speaker = "Ambrose Wick", text = "Grey, loud and honest.", key = "k", auto = 3 }) W.step(4)
-	at("Customer", "counter after an answer")
-	W.press("Next") W.step(0.8) W.press("Back") W.step(0.8)
-	at("Customer", "counter after leaning in and out")
-	press(find("Offer"), "counter, offer a wand")
-	local give = find("W_n1") if give then press(give, "wand box") end
-	press(find("Give"), "wand box, hand it over")
+	at(nil, "the counter has no screen")
 	check(sent("OfferWand") == 1, tag("counter | OfferWand sent " .. sent("OfferWand") .. " times"))
-	q = table.clone(q) q.stage, q.wandId, q.haggle = "haggling", "n1", { offer = 4, ask = 6, patience = 0.7, beat = 1, max = 3, mood = "hold" }
-	state({ customer = q }) W.step(1)
-	at("Customer", "haggling")
-	local move = find("Move_accept") or find("Move_take") or W.find("Take 4")
-	press(move, "haggling, take the money")
-	check(sent("HaggleMove") == 1, tag("haggling | HaggleMove sent " .. sent("HaggleMove") .. " times"))
 	q = table.clone(q) q.stage, q.haggle = "leaving", nil
 	state({ customer = q, wands = {}, coins = 4 }) W.step(1.5)
 	state({ customer = "\0nil" }) W.step(4)
@@ -171,7 +159,7 @@ local function bells(device, w, h)
 end
 -- saying no
 local function noes(device, w, h)
-	for _, k in { { "Refuse", "Refuse" } } do
+	for _, k in {} do -- sending away went with the counter screen
 		local W = Stub.new({ w = w, h = h, device = device })
 		W.UI = scenes.boot(W, { phase = "Day", players = { ["1"] = WANTS.jo }, day = 3, stage = 3, chapter = 3, coins = 90, rep = 50, materials = {}, wands = scenes.wands, upgrades = {}, flags = {}, records = {}, crafting = {}, customersLeft = 0, customer = scenes.customer({}) })
 		W.step(0.5) W.fire("Open", "Customer", {}) W.step(1.2)
