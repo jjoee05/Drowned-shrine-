@@ -23,7 +23,7 @@ function F.start(W, map, mood)
 		local function put(d, m)
 			local pc = m and piece[m] and piece[m][d.Name]
 			if pc then
-				if (d.LocalTransparencyModifier or 0) < 0.5 and (d.Transparency or 0) < 0.99 then table.insert(parts, { s = pc.shape, z = { d.Size.X, d.Size.Y, d.Size.Z }, c = comps(d.CFrame), k = d.Color:ToHex(), m = pc.mat, t = 0, r = 0, e = m .. "__" .. d.Name, q = pc.skin, sh = pc.shadow ~= false }) end
+				if (d.LocalTransparencyModifier or 0) < 0.5 and (d.Transparency or 0) < 0.99 then table.insert(parts, { s = pc.shape, z = { d.Size.X, d.Size.Y, d.Size.Z }, c = comps(d.CFrame), k = d.Color:ToHex(), m = pc.mat, t = d.Transparency or 0, r = 0, e = m .. "__" .. d.Name, q = pc.skin, sh = pc.shadow ~= false }) end
 			elseif (d.Transparency or 0) < 0.9 and (d.Size.Magnitude > 20 or d.Material == R.Enum.Material.Neon) then
 				table.insert(parts, { s = if d.Shape == R.Enum.PartType.Ball then "Ball" else "Block", z = { d.Size.X, d.Size.Y, d.Size.Z }, c = comps(d.CFrame), k = d.Color:ToHex(), m = d.Material.Name, t = d.Transparency, r = d.Reflectance or 0, sh = false })
 			end
@@ -46,6 +46,21 @@ function F.start(W, map, mood)
 				walk(d, m)
 			end
 		end
+		local sprites = {}
+		local function bills(x) -- flat pictures that face the eye
+			for _, d in x:GetChildren() do
+				if d.ClassName == "BillboardGui" and d.Enabled ~= false and d.Parent then
+					local i = d:FindFirstChildOfClass("ImageLabel")
+					local at = d.Parent.CFrame.Position
+					if i and i.ImageTransparency < 0.98 and (at - eye).Magnitude < 1400 then
+						local o, z = rawget(i, "_r").ImageRectOffset, rawget(i, "_r").ImageRectSize
+						table.insert(sprites, { img = if d.Name == "night_moon" or d.Name == "fx_glow" then "assets/images/" .. d.Name .. ".png" else film.sheet, r = if z and z.X > 0 then { o.X / 1024, o.Y / 1024, z.X / 1024, z.Y / 1024 } else { 0, 0, 1, 1 }, p = { at.X, at.Y, at.Z }, s = { d.Size.X.Scale, d.Size.Y.Scale }, k = i.ImageColor3:ToHex(), t = i.ImageTransparency, a = -math.rad(i.Rotation or 0) })
+					end
+				end
+				bills(d)
+			end
+		end
+		bills(W.map.Parent)
 		walk(W.map.Parent, nil)
 		for q, inst in film.moved or {} do
 			if inst.Transparency < 0.99 then
@@ -56,7 +71,7 @@ function F.start(W, map, mood)
 		end
 		for _, fn in film.extra do fn(put, lights, eye) end
 		if lampsOff then lights = { { p = { eye.X, -900, eye.Z }, d = { 0, -1, 0 }, k = "000000", b = 0, r = 1, kind = "PointLight", a = 0, sh = false, n = "None" } } end
-		table.insert(film.list, { k = k, out = { name = map, parts = parts, lights = lights, markers = {} } })
+		table.insert(film.list, { k = k, out = { name = map, parts = parts, lights = lights, markers = {}, sprites = if #sprites > 0 then sprites else nil, stars = film.stars or 2600 } })
 		local l = eye + cf.LookVector * 30
 		print(string.format("%s %s fov %d|%.2f,%.2f,%.2f|%.2f,%.2f,%.2f", mood .. k, name, fov or 84, eye.X, eye.Y, eye.Z, l.X, l.Y, l.Z))
 	end

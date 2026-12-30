@@ -1,6 +1,6 @@
 --!nonstrict
 -- THE FILM OF A WAND BEING TRIED, on this screen: camera, soft focus, black bars, the ribbon of light behind the tip. Owner: day. Where the camera is: Shared/DayFilm. Called by client/DayWonder, which keeps the clock.
---   DayFilm.play(q, s, root)   q = State.wonder, s = the wonder, root = where the customer stands      DayFilm.step(t, tip)   t = seconds from the snap      DayFilm.stop()      DayFilm.tip(actor, root) → Vector3 | nil
+--   DayFilm.play(q, s, root) → the side the camera stands on   q = State.wonder, s = the wonder, root = where the customer stands      DayFilm.step(t, tip)   t = seconds from the snap      DayFilm.stop()      DayFilm.tip(actor, root) → Vector3 | nil
 -- The whole film for the first few, for a wrong one and for everything rare; for the plain rest only the eyes lean in, so that it never gets in the way. Any button gives the eyes back; the magic goes on.
 local Lighting = game:GetService("Lighting")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
@@ -78,7 +78,7 @@ function Day.play(q, s, root)
 	Day.seen += 1
 	local cam = workspace.CurrentCamera
 	local v = cam.ViewportSize
-	local f = { q = { look = q.look or 1, wind = q.wind or 1, long = s.long, aspect = if v.Y > 1 then v.X / v.Y else 1.78, r = q.r }, root = root, look = q.look or 1 }
+	local f = { q = { look = q.look or 1, wind = q.wind or 1, long = s.long, aspect = if v.Y > 1 then v.X / v.Y else 1.78, r = q.r, beast = s.beast }, root = root, look = q.look or 1 }
 	-- the ribbon
 	local p = Instance.new("Part")
 	p.Name, p.Size, p.Transparency, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = "WandRibbon", V3(0.05, 0.05, 0.05), 1, true, false, false, false, false
@@ -100,7 +100,6 @@ function Day.play(q, s, root)
 	if not mine then return end
 	if (q.r or 1) >= 3 or Day.seen <= 3 or q.wrong and Day.seen <= 8 then
 		if not free(root, f.q) then f.q.short = true end -- nowhere to stand: the close shot only, and then his own eyes again
-		s.turn = if f.q.short then 0 else Film.turn(f.q)
 		f.clock = -(f.look + f.q.wind + Film.HIT)
 		f.shot = Camera.cutscene(function()
 			local cf, fov = Film.shot(math.min(f.clock, if f.q.short then -0.001 else f.q.long), f.q)
@@ -113,6 +112,7 @@ function Day.play(q, s, root)
 		f.lean = true
 		Camera.lookAt(at, 0.8)
 	end
+	return f.q.side
 end
 function Day.step(t, tip)
 	local f = now
