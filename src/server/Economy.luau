@@ -237,7 +237,7 @@ end
 -- ── the certificate ────────────────────────────────────────────────────────────────────────────────────────
 local extraAwards = {} -- from last night's mission
 function Economy.award(playerName: string, title: string, text: string?) table.insert(extraAwards, { id = "night", player = playerName, title = title, text = text or "" }) end
-function Economy.certificate(first: boolean?): any
+function Economy.certificate(first: boolean?, quiet: boolean?): any -- quiet: no sheet of paper, one line
 	local L = Economy.day
 	local flags = D.flags
 	local best = if L.best then L.best.grade else 0
@@ -270,7 +270,7 @@ function Economy.certificate(first: boolean?): any
 	}
 	State.patch({ flags = flags })
 	Economy.coins(pay, "pay")
-	Net.all("Certificate", cert)
+	if quiet then Cast.toast("day_done", { sold = L.sold, coins = L.takings + L.bounty + pay }, "Today: {sold} sold, {coins} coins", "good", "coin") else Net.all("Certificate", cert) end
 	return cert
 end
 -- ── moving house ───────────────────────────────────────────────────────────────────────────────────────────

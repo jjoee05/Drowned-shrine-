@@ -92,12 +92,12 @@ local function enter(case)
 		actor = Actor.spawn("customer", start, { Look = look, Who = "customer", Lamp = if case.lamp and out then "hand" else nil, Breath = out or nil, Mood = case.mood }, nil, "Customer")
 	end
 	Cast.watch(actor)
-	local e = { case = case, actor = actor, goal = nil, at = nil, speed = (if case.special == "hollow" then 4.6 else (if case.look and Way[case.look.person] then Way[case.look.person].pace else 4.5) + rng() * 0.5), fidget = os.clock() + 6 + rng() * 10 }
+	local e = { case = case, actor = actor, goal = nil, at = nil, speed = (if case.special == "hollow" then 4.6 else (if case.look and Way[case.look.person] then Way[case.look.person].pace else 4.5) + rng() * 0.5) * (if case.quick then 1.5 else 1), fidget = os.clock() + 6 + rng() * 10 }
 	task.spawn(mover, e)
 	return e
 end
 local function leave(e, speed: number?, spot: string?)
-	local stay = if cur and cur.e == e then Wonder.left() else 0 -- nobody walks away from his own magic
+	local stay = if cur and cur.e == e and not e.case.quick then Wonder.left() else 0 -- nobody walks away from his own magic
 	if stay > 0.3 then
 		task.wait(stay)
 	end
@@ -308,6 +308,10 @@ end
 local function price(s, wand, m): number
 	local c = s.case
 	local low, ask = Balance.offer(wand, m, c.budget, D.rep, Economy.effect("offer") + (if c.wish and c.wish == wand.pattern then Balance.fan[Items.pattern[c.wish].row] else 0), c.takenMul)
+	if c.collect then -- rare is all he pays for
+		local k = ({ 0.7, 1, 1.6, 2.4, 3.5, 5, 8 })[math.clamp(wand.rarity or 1, 1, 7)]
+		low, ask = low * k, ask * k
+	end
 	return math.floor(low + (ask - low) * math.clamp(0.45 + Economy.effect("haggle") * 0.8 + 0.2 * D.rep / 100, 0, 1) + 0.5)
 end
 local function nextAction(s, limit: number, allowed: { [string]: boolean })
@@ -351,15 +355,16 @@ local function serve(e)
 	local a, out = e.actor, not Cast.indoors()
 	if a:GetAttribute("Lamp") then a:SetAttribute("Lamp", "down") end -- their own light is set down by their feet: yours is better
 	if not out then Net.all("Sound", "door_bell", a.Position) end
-	if out and not c.special and (c.arrives == "dark" or rng() < 0.2 + 0.5 * late()) then -- out of the black trees, into your lantern
+	if out and not c.special and not c.quick and (c.arrives == "dark" or rng() < 0.2 + 0.5 * late()) then -- out of the black trees, into your lantern
 		Actor.anim(a, "shade")
 		task.wait(1.1)
 	end
-	speak(s, c.greeting, nil, if c.special == "hollow" then "bow" elseif out and rng() < 0.35 then "warm" else "wave")
-	task.wait(math.min(3.6, Cast.seconds(c.greeting) * 0.72))
-	if c.deed and (c.visit == 1 or rng() < 0.7) then
+	if not c.quick then speak(s, c.greeting, nil, if c.special == "hollow" then "bow" elseif out and rng() < 0.35 then "warm" else "wave") end
+	task.wait(if c.quick then 0.3 else math.min(3.6, Cast.seconds(c.greeting) * 0.72))
+	if c.quick then -- in a hurry: hello was enough
+	elseif c.deed and (c.visit == 1 or rng() < 0.45) then
 		Deeds.run(c.deed, { actor = a, name = c.name, first = c.first, regular = c.regular, visit = c.visit, late = late(), stage = D.stage })
-	elseif not c.special and rng() < 0.5 then
+	elseif not c.special and rng() < 0.22 then
 		local fought = D.flags.duelDay and D.day - D.flags.duelDay <= 2 and D.flags.duelHow or nil
 		local line = Remarks.place(rng, { stage = D.stage, late = late(), outdoors = out, lamp = c.lamp, fought = if fought == "won" or fought == "lost" then fought else nil, used = used })
 		if line then
@@ -370,7 +375,7 @@ local function serve(e)
 	s.stage = "talking"
 	speak(s, c.wantLine, nil, "point")
 	show(s)
-	local span = Balance.time.patience * (1 + Economy.effect("patience")) * (if D.flags.cursed == D.day then (if D.flags.curseSoft then 0.85 else 0.7) else 1)
+	local span = Balance.time.patience * (1 + Economy.effect("patience")) * (if D.flags.cursed == D.day then (if D.flags.curseSoft then 0.85 else 0.7) else 1) * (if c.quick then 0.6 else 1)
 	s.tick = function(dt)
 		if s.stage == "talking" then
 			local slow = if Crafting.busy() then 0.45 else 1
@@ -452,7 +457,7 @@ local function serve(e)
 		task.wait(1.4)
 		leave(e, if s.none then nil else 9)
 	else
-		task.wait(math.clamp(Cast.seconds(s.lastText or "") * 0.75, 2.6, 4.2))
+		task.wait(if c.quick then 0.7 else math.clamp(Cast.seconds(s.lastText or "") * 0.75, 2.6, 4.2))
 		leave(e)
 	end
 	if c.special == "order" then
@@ -636,7 +641,7 @@ function Customers.runDay()
 		served += 1
 		shuffleUp()
 		refill()
-		task.wait(1.2)
+		task.wait(if e.case.quick then 0.2 else 1.2)
 	end
 	running = false
 	State.patch({ customersLeft = 0 })

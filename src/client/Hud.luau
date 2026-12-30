@@ -196,7 +196,7 @@ local function stepTopRight(dt)
 	dialNight += (s[2] - dialNight) * k
 	dialTop, dialLow = dialTop:Lerp(hex(s[3]), k), dialLow:Lerp(hex(s[4]), k)
 	sky.set(dialT, dialNight, dialTop, dialLow)
-	sky.word.Text = WORD[d.phase] or ""
+	sky.word.Text = if d.phase == "Day" and d.dayKind == "rush" then "Rush!" else WORD[d.phase] or ""
 	sky.num.Text = "Day " .. tostring(math.max(1, d.day or 1))
 	local right = -margin.x - (if small then 76 else 0) -- on a phone the Book and Pause buttons stand in the top right corner (Feel/Touch): the day coin used to cover them (Jamie's screenshot, 28 Dec 16:47)
 	local up = margin.y - (1 - visible) * 300
