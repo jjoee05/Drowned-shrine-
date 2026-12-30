@@ -10,6 +10,7 @@ local min, pi = math.min, math.pi
 -- not in the list: goes on for as long as somebody wants it (work, sit, down, doze, fiddle, hold: those have a reason all the time)
 F.life = {
 	wave = 1.5, point = 1.85, lift = 2.75, take = 3.1, flick = 1.5, swish = 14, offer = 7, warm = 4.4, breathe = 2.9, think = 3.6, laugh = 2.3, angry = 2.6, nervous = 5.5, shade = 2, peer = 7,
+	draw = 2.4, reap = 1.9, snuff = 2.6,
 	nod = 1.6, shake = 2, startle = 1.7, bow = 2, hurt = 2.2, cast = 1.5, lookback = 3.4, puddle = 3.6,
 }
 F.fidgets = { "crane", "toes", "cuff", "crane", "rub" }
@@ -20,7 +21,7 @@ F.LAG = {
 	axR = 0.07, ayR = 0.07, azR = 0.07, axL = 0.07, ayL = 0.07, azL = 0.07, pxR = 0.05, pyR = 0.05, pzR = 0.05, pxL = 0.05, pyL = 0.05, pzL = 0.05,
 	wrR = 0.12, twR = 0.12, wyR = 0.12, wrL = 0.12, twL = 0.12, wyL = 0.12, grR = 0.13, grL = 0.13,
 }
-F.LEAD = { take = 0, hurt = 0, startle = 0, shade = 0, flick = 0, talk = 0, idle = 0, walk = 0, run = 0, cast = 0 } -- every other movement starts in the eyes this long before the body: 0.14
+F.LEAD = { take = 0, hurt = 0, startle = 0, shade = 0, flick = 0, talk = 0, idle = 0, walk = 0, run = 0, cast = 0, draw = 0, reap = 0, snuff = 0, hold = 0 } -- every other movement starts in the eyes this long before the body: 0.14
 F.EYES = { -- where the eyes go as it begins, until the body has its own idea: yaw, pitch, how long
 	take = { 0.05, -0.42, 0.95 }, offer = { -0.10, -0.40, 0.6 }, think = { -0.35, 0.18, 0.5 }, warm = { 0, -0.5, 1.2 }, cuff = { 0.2, -0.5, 1 }, lift = { -0.1, -0.15, 0.6 }, nervous = { 0.1, -0.5, 0.5 }, angry = { 0, -0.03, 1 }, peer = { 0, -0.3, 2 },
 }
@@ -52,6 +53,18 @@ function F.relay(m, T, dt) -- targets on their way to the springs
 		q = {}
 		m.relay = q
 	end
+	-- a wand that is aimed: along the arm and at the mark, turning there and not jumping (the swish has its own hand on it)
+	local w = m.aimWand
+	if w then
+		m.wandSoft = min(1, (m.wandSoft or 0) + dt * 7)
+		local was = m.wandNow or w
+		m.wandNow = was:Lerp(w, 1 - exp(-dt / (m.wandLag or 0.05)))
+		if m.wandNow.Magnitude > 0.05 then m.wandDir, m.wandK = m.wandNow.Unit, m.wandSoft * 0.94 end
+		m.aimWand, m.wandLag = nil, nil
+	elseif (m.wandSoft or 0) > 0 and not m.wandK then
+		m.wandSoft = max(0, m.wandSoft - dt * 4)
+		m.wandDir, m.wandK = (m.wandNow or Vector3.new(0, 0, -1)).Unit, m.wandSoft * 0.94
+	end
 	for _, k in { "R", "L" } do -- from behind the back to the front, or the other way: round the hip, not through it
 		local at, to = m.x["az" .. k], T["az" .. k]
 		if at and to and T["ay" .. k] < -0.5 and m.vel.Magnitude < 1 and ((at > 0.0 and to < 0.55) or (at < 0.45 and to > 0.4)) then T["ax" .. k] = max(T["ax" .. k], 0.26) end
@@ -60,7 +73,7 @@ function F.relay(m, T, dt) -- targets on their way to the springs
 		local t = T[n]
 		if t then
 			local a = q[n] or t
-			a += (t - a) * (1 - exp(-dt / lag / (if (T.stiff or 1) > 1.3 then 0.6 else 1)))
+			a += (t - a) * (1 - exp(-dt / lag / (if T.snap then 0.2 elseif (T.stiff or 1) > 1.3 then 0.6 else 1)))
 			q[n], T[n] = a, a
 		end
 	end
@@ -77,7 +90,157 @@ function F.build(H)
 	}
 	local A = {}
 	-- ── standing ───────────────────────────────────────────────────────────────────────────────────────────
+	-- ── the duel (attribute Guard: he is fighting). One foot forward, side on, the weight between his feet; the wand is always on you ──────────────
+	local V = Vector3.new
+	local function put(T, s, A, x, y, z, px, py, pz) -- a hand by where it is in front of HIM, however far his chest is turned (A)
+		local sn, cs = sin(A), math.cos(A)
+		local xx, zz = x * cs - z * sn, x * sn + z * cs
+		hand(T, s, if s == "R" then xx else -xx, y, zz, px or 0.6, py or -0.6, pz or 0.5)
+	end
+	local function aimed(c, up, out) -- a direction: at the mark, lifted by up, turned out by out
+		local y, p = c.aimYaw + (out or 0), c.aimPitch + up
+		return V(-sin(y) * math.cos(p), sin(p), -math.cos(y) * math.cos(p))
+	end
+	local function stance(T, c, turn, deep, fore) -- turn: right shoulder towards you; deep: how low; fore: -1 back foot .. 1 front foot
+		local t, seed = c.t, c.seed
+		T.hry, T.cry = 0.55 * turn + c.aimYaw * 0.4, 0.45 * turn + c.aimYaw * 0.35
+		T.hx, T.hz = 0.03 * noise(t * 0.6, seed), -0.16 * fore + 0.03 * sin(t * 2.3 + noise(t * 0.4, seed) * 2)
+		T.hy -= 0.10 + 0.13 * deep + 0.018 * sin(t * 2.3 + 1)
+		T.hrz, T.crz, T.nrz = 0, 0.03 * noise(t * 0.5, seed + 2), 0
+		T.hrx, T.crx = -0.05 - 0.05 * fore, -0.05 - 0.11 * fore
+		T.nry -= (T.hry + T.cry - c.aimYaw * 0.75) * 0.75 -- the face stays on you
+		T.nrx -= T.crx + T.hrx
+		T.lunge = 1.15
+		T.fight = true
+		mood(T, "angry", 0.45)
+		return T.hry + T.cry
+	end
+	function A.guard(T, c)
+		local t = c.t
+		local a = stance(T, c, 1, 0.5, -0.1 + 0.25 * noise(t * 0.35, c.seed + 8))
+		local b = noise(t * 0.7, c.seed + 5)
+		put(T, "R", a, 0.10 + 0.05 * b, -0.72 + 0.05 * noise(t * 0.9, c.seed + 6), -1.05, 0.6, -0.9, 0.5)
+		put(T, "L", a, -0.42, -1.02 + 0.04 * b, 0.34, 0.9, -0.2, 0.7)
+		T.grR, T.grL = 0.85, 0.38
+		c.m.aimWand, c.m.wandLag = aimed(c, 0.22 + 0.10 * b, 0.08 * noise(t * 0.8, c.seed + 7)), 0.10
+	end
+	function A.draw(T, c) -- before every spell: the weight goes back, the wand goes up behind his ear, and there it waits a breath
+		local t = c.at
+		local k = ss(0, 0.42, t)
+		local a = stance(T, c, lerp(1, -0.55, k), 0.5 + 0.5 * k, -1.1 * k)
+		put(T, "R", a, lerp(0.10, 0.50, k), lerp(-0.72, 0.34, k) + 0.02 * sin(t * 19) * k, lerp(-1.05, 0.28, k), 1, -0.3 + 0.3 * k, 0.4)
+		put(T, "L", a, lerp(-0.42, -0.05, k), lerp(-1.02, -0.38, k), lerp(0.34, -1.05, k), 0.6, -1, 0.3) -- the free hand measures the way to you
+		wrist(T, "L", -0.1, 0.1 * k, 0.12)
+		T.grR = 0.95
+		T.lid -= 0.35 * k
+		c.m.aimWand, c.m.wandLag = aimed(c, lerp(0.22, 2.05, k), -0.15 * k), 0.07
+	end
+	function A.cast(T, c) -- the strike: over the top, the whole of him behind it; the spell leaves at 0.12 s (server: duel LEAVE). Then he comes back
+		local t = c.at
+		local g = ss(0, 0.10, t)
+		local over = ss(0.10, 0.20, t) * (1 - ss(0.22, 0.45, t)) -- a little too far, and back
+		local rest = ss(0.42, 1.0, t)
+		local fore = lerp(lerp(-1.1, 1.5, g), -0.1, rest)
+		local a = stance(T, c, lerp(lerp(-0.4, 1.35, g), 1, rest), lerp(1, 0.5, rest), fore)
+		T.hz -= 0.12 * over
+		put(T, "R", a, lerp(lerp(0.4, 0.02, g), 0.10, rest), lerp(lerp(0.34, -0.02, g), -0.72, rest) - 0.14 * over + c.aimPitch * 0.7 * g * (1 - rest), lerp(lerp(0.1, -1.46, g), -1.05, rest), 0.7, -0.6, 0.5)
+		put(T, "L", a, lerp(-0.62, -0.42, rest), lerp(-0.72, -1.02, rest), lerp(0.62, 0.34, rest), 0.9, -0.2, 0.7) -- the other arm is thrown back for it
+		T.grR, T.grL = 0.95, 0.15
+		T.jaw = max(T.jaw, 0.55 * g * (1 - ss(0.25, 0.5, t)))
+		c.m.aimWand, c.m.wandLag = aimed(c, lerp(lerp(1.7, 0, g), 0.22, rest) - 0.20 * over), 0.018
+		T.stiff = lerp(2.6, 1.2, rest)
+		T.snap = t < 0.3 or nil
+	end
+	function A.reap(T, c) -- the long shadow (1.15 s): both hands lift it, it hangs, and it is brought down like a scythe
+		local t = c.at
+		local k, g, rest = ss(0, 0.6, t), ss(1.02, 1.17, t), ss(1.35, 1.9, t)
+		local up = k * (1 - g)
+		local a = stance(T, c, lerp(1, -0.2, up), 0.5 + 0.3 * up + 0.9 * g * (1 - rest), -0.9 * up + 1.6 * g * (1 - rest))
+		T.crx += 0.16 * up - 0.26 * g * (1 - rest)
+		T.hy += 0.10 * up
+		put(T, "R", a, 0.14, lerp(-0.72, 0.98, up) - 0.25 * g * (1 - rest) + 0.02 * sin(t * 23) * up, lerp(-1.05, -0.12, up) - 0.2 * g * (1 - rest), 1, 0, 0.3)
+		put(T, "L", a, lerp(-0.42, -0.06, up), lerp(-1.02, 0.86, up), lerp(0.34, -0.10, up), 1, 0, 0.3)
+		T.grR, T.grL = 0.95, lerp(0.38, 0.8, up)
+		c.m.aimWand, c.m.wandLag = aimed(c, lerp(0.22, 1.9, up) - 0.65 * g * (1 - rest)), 0.035
+		T.snap = (t > 1.0 and t < 1.4) or nil
+		T.stiff = if t > 1 and t < 1.5 then 2.4 else 1.2
+	end
+	function A.snuff(T, c) -- over a lantern: bent down to it, the wand on the flame, the light being drawn out of it
+		local t = c.at
+		local k = ss(0, 0.5, t) * (1 - ss(2.1, 2.6, t))
+		local a = stance(T, c, lerp(1, 0.5, k), 0.5 + 0.7 * k, 0.8 * k)
+		T.crx -= 0.26 * k
+		T.hrx -= 0.12 * k
+		put(T, "R", a, 0.08, -0.72 - 0.26 * k + 0.015 * sin(t * 21) * k, -1.05 - 0.12 * k, 0.8, -0.5, 0.4)
+		put(T, "L", a, -0.42 + 0.1 * k, -1.02 + 0.5 * k, 0.34 - 0.2 * k, 1, 0, 0.6)
+		T.grR = 0.95
+		c.m.aimWand, c.m.wandLag = V(-sin(c.aimYaw + 0.12 * sin(t * 6) * k), -0.75 * k + 0.2 * (1 - k), -math.cos(c.aimYaw)), 0.06
+	end
+	function A.hold(T, c) -- the lock: two spells against each other. Lock = 0 (he is winning) .. 1 (you are): he comes on, or he is driven back over his heels
+		local t = c.at
+		local k = ss(0, 0.3, t)
+		local want = tonumber(c.s.attr("Lock")) or 0.5
+		local m = c.m
+		m.lockAt = lerp(m.lockAt or want, want, 1 - exp(-c.dt * 3.2)) -- he gives way slowly, like a man leaning on a door
+		local q = (0.5 - m.lockAt) * 2 -- + he pushes you
+		local surge = noise(t * 0.9, c.seed) * 0.35 -- it comes in waves
+		local lose = max(0, -q)
+		local a = stance(T, c, lerp(1, 0.75, k), 0.6 + 0.6 * k + 0.3 * lose, k * (0.65 + 1.05 * q + surge))
+		local hard = (0.6 + 0.7 * lose + 0.3 * surge) * k
+		local s1, s2 = 0.020 * sin(t * 31) + 0.014 * sin(t * 47), 0.018 * sin(t * 37 + 1) + 0.012 * sin(t * 53)
+		put(T, "R", a, 0.06 + s1 * hard, lerp(-0.72, -0.08, k) - 0.10 * lose + s2 * hard, -lerp(1.05, 1.30 + 0.12 * q, k), 0.8, -0.8, 0.4)
+		put(T, "L", a, -0.02 + s1 * hard, lerp(-1.02, -0.26, k) - 0.10 * lose + s2 * hard, lerp(0.34, -1.08 - 0.10 * q, k), 0.7, -1, 0.3) -- and the left hand on the right wrist
+		wrist(T, "L", 0.1, 0.4, 0.75)
+		T.grR = 1
+		T.hx += 0.02 * sin(t * 23) * hard
+		T.crz += 0.05 * noise(t * 1.3, c.seed + 4) * k
+		T.nrx -= 0.10 * k
+		mood(T, "angry", 0.8 * k)
+		T.jaw = max(T.jaw, (0.12 + 0.3 * lose) * k)
+		T.lid -= 0.4 * k
+		m.aimWand, m.wandLag = aimed(c, 0.03 + 0.10 * lose + 1.6 * s2 * hard, 1.6 * s1 * hard), 0.03
+	end
+	function A.struck(T, c) -- he is hit in the middle of a fight: the shoulder is knocked round, he goes back on his heel, and has himself in hand again
+		local t = c.at
+		local k = ss(0, 0.05, t) * exp(-max(0, t - 0.05) * 3.4)
+		local late = ss(0.04, 0.16, t) * exp(-max(0, t - 0.16) * 3.4)
+		local d = if hash(floor((c.t - t) * 10) + c.seed) > 0.5 then 1 else -1
+		local a = stance(T, c, 1 - 1.1 * k * d, 0.5 + 0.7 * late, -1.9 * k)
+		T.hz += 0.16 * k
+		T.crx += 0.26 * k
+		T.crz += 0.24 * k * d
+		T.nrx -= 0.30 * k - 0.24 * late -- the head stays behind, then whips after
+		T.nrz -= 0.20 * k * d
+		put(T, "R", a, 0.10 + 0.42 * k, -0.72 + 0.35 * late, -1.05 + 0.45 * k, 0.9, -0.4, 0.5)
+		put(T, "L", a, -0.42 - 0.30 * late, -1.02 + 0.55 * late, 0.34 - 0.5 * late, 0.9, -0.2, 0.7)
+		wrist(T, "L", 0, 0, 0.05)
+		T.grR = 0.95
+		T.lid -= 1.1 * k
+		T.btR += 0.8 * k
+		T.btL += 0.8 * k
+		T.jaw = max(T.jaw, 0.7 * k)
+		c.m.aimWand, c.m.wandLag = aimed(c, 0.22 + 1.1 * k, 0.7 * k * d), 0.05
+		T.stiff = 1.9
+		T.snap = t < 0.14 or nil
+	end
+	function A.salute(T, c) -- the old manners: the wand upright before his face, down and away to the side, and a bow over it that never takes the eyes off you
+		local t = c.at
+		local up = pulse(t, 0, 0.45, 0.75, 1.15)
+		local bow = pulse(t, 0.75, 1.25, 1.55, 2.0)
+		local a = stance(T, c, 0.35, 0.1, 0)
+		T.lunge = 0.5
+		T.hrx -= 0.20 * bow
+		T.crx -= 0.26 * bow
+		T.nrx += 0.20 * bow
+		T.hz += 0.16 * bow
+		put(T, "R", a, 0.10 - 0.06 * up + 0.42 * bow, -0.80 + 0.46 * up - 0.20 * bow, -0.85 + 0.12 * up + 0.35 * bow, 0.9, -0.7, 0.4)
+		put(T, "L", a, -0.40 + 0.12 * bow, -1.12 + 0.05 * bow, 0.12 + 0.5 * bow, 0.9, -0.1, 0.7)
+		T.grR = 0.9
+		T.lid -= 0.3 * bow
+		c.m.aimWand, c.m.wandLag = V(0.35 * bow, 0.25 + 1.5 * up - 0.9 * bow, -0.55 + 0.5 * up), 0.07
+	end
 	function A.idle(T, c)
+		if c.s.attr("Guard") and (c.s.speed or 0) < 0.4 then return A.guard(T, c) end
 		local m, w, way, seed = c.m, c.m.weight, c.m.way, c.seed
 		-- the weight on one leg: that hip out and up, the other knee loose, the shoulders level it out
 		local g = (if way then way.abd - 0.03 else 0.07)
@@ -591,6 +754,7 @@ function F.build(H)
 		T.brL += 0.3 * k
 	end
 	function A.bow(T, c)
+		if c.s.attr("Guard") then return A.salute(T, c) end
 		A.idle(T, c)
 		local t = c.at
 		local k = pulse(t, 0.1, 0.65, 0.95, 1.7)
@@ -627,6 +791,7 @@ function F.build(H)
 		T.stiff = 1.5
 	end
 	function A.hurt(T, c) -- a start back, the hands half up
+		if c.s.attr("Guard") then return A.struck(T, c) end
 		A.idle(T, c)
 		local t = c.at
 		local k = exp(-t * 2.2) * ss(0, 0.06, t)

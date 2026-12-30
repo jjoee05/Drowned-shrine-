@@ -68,12 +68,14 @@ if string.find(process.args[1] or "", "%.json$") then
 	for _, q in serde.decode("json", fs.readFile(process.args[1])) do
 		local P = Pose.new(q.who, q)
 		P.s.lookAt = V3(table.unpack(q.look or { 0.4, 5, -7 }))
+		if q.guard then P.attrs.Guard, P.attrs.Holding = true, "wand" end
 		if q.before then
 			P:play(q.before[1])
 			while P.t < q.before[2] do P:step(1 / 60) end
 		end
 		local t0, i, frames = P.t, 1, {}
 		if q.wand then P.attrs.Holding = "wand" end
+		P.attrs.Lock = q.lock
 		P:play(q.anim)
 		P.s.speed = q.speed or 0
 		local dt = 1 / 60
