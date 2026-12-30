@@ -68,6 +68,42 @@ return function(C)
 		tint.TintColor = WHITE:Lerp(hex("#a9b6dc"), dim * 0.7 * (1 - flash))
 	end)
 
+	-- ── the moon on the water: every ripple that happens to lean the right way sends you a splinter of it ──
+	local glints, moonDir = nil, nil
+	local function water(t, on)
+		if not (glade and moonDir) or not (on or glints) then return end
+		if not glints then
+			glints = {}
+			for i = 1, if small then 120 else 320 do glints[i] = { p = C:part({ Size = V3(0.3, 0.03, 0.08), Material = Enum.Material.Neon, Color = hex("#e9efff"), Transparency = 1, CFrame = T.FAR }), t0 = -9, life = 0 } end
+		end
+		local cam = workspace.CurrentCamera
+		if not cam then return end
+		local eye = cam.CFrame.Position
+		local up_ = eye.Y - glade.Position.Y
+		local ma, me_ = math.atan2(moonDir.X, moonDir.Z), math.asin(moonDir.Y)
+		for _, g in glints do
+			local k = (t - g.t0) / max(0.01, g.life)
+			if k >= 1 or k < 0 then -- this one has rolled over; another ripple has it now
+				g.t0, g.life = t, rng:NextNumber(0.16, 0.55)
+				g.on = false
+				local function bell() return (rng:NextNumber() + rng:NextNumber() + rng:NextNumber() - 1.5) / 0.75 end
+				local el, az = me_ * 0.7 + 0.62 * rng:NextNumber() ^ 1.25, ma + 0.075 * bell()
+				if on and up_ > 0.5 and el > 0.03 then
+					local d = up_ / math.tan(el)
+					local at = V3(eye.X + sin(az) * d, glade.Position.Y + 0.04, eye.Z + cos(az) * d)
+					local x, z = at.X - glade.Position.X, at.Z - glade.Position.Z
+					if (x / 33) ^ 2 + (z / 23) ^ 2 < 1 then
+						g.on, g.b = true, rng:NextNumber(0.45, 1)
+						g.p.Size = V3(clamp(d * rng:NextNumber(0.006, 0.03), 0.07, 1.5), 0.03, clamp(d * 0.0045, 0.03, 0.24))
+						g.p.CFrame = CFrame.lookAt(at, V3(eye.X, at.Y, eye.Z)) * ANG(0, rng:NextNumber(-0.25, 0.25), 0)
+					end
+				end
+				k = 0
+			end
+			g.p.Transparency = if g.on then 1 - g.b * sin(k * pi) else 1
+		end
+	end
+
 	-- ── the road ──
 	local roads = {} -- [uid] = { segs, i, n, color }
 	local LEN, BEDW = 3.4, 5.4
@@ -794,7 +830,7 @@ return function(C)
 		dt = min(dt, 0.1)
 		if mode == "ground" and glade then
 			local cam = workspace.CurrentCamera
-			if cam then moonAt(cam.CFrame.Position + (glade * V3(0.16, 0.42, -0.9)).Unit * 210, (glade * V3(0.16, 0.42, -0.9)).Unit, 13) end
+			if cam then moonDir = (glade.Rotation * V3(0.16, 0.42, -0.9)).Unit water(t, true) moonAt(cam.CFrame.Position + (glade * V3(0.16, 0.42, -0.9)).Unit * 210, (glade * V3(0.16, 0.42, -0.9)).Unit, 13) end
 		end
 		if mode ~= "fly" or not lay or t < T0 then return T.flush() end
 		field(st.s, t, dt)
@@ -850,6 +886,8 @@ return function(C)
 			local m = lay.moon.Position + lay.moon.LookVector * 40
 			local v = m - cam.CFrame.Position
 			local dist = max(1, v.Magnitude)
+			moonDir = v.Unit
+			water(t, st.s < 260)
 			local R = max(150, dist * 0.052)
 			local dd = min(dist, 440)
 			moonAt(cam.CFrame.Position + v.Unit * dd, v.Unit, R * dd / dist)
@@ -1162,6 +1200,8 @@ return function(C)
 				if u > 11.2 or d.short then
 					local dir = (glade.Rotation * V3(0.5, 0.62, -0.78)).Unit
 					moonAt(cam.CFrame.Position + dir * 230, dir, 14)
+					moonDir = dir
+					water(t, true)
 				else moon.off() end
 			end
 			if u > END and handle then

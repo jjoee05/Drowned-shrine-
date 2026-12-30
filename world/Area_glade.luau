@@ -45,7 +45,7 @@ return function(Kit)
 	land.mark("Exit", 10, 98, 0, 40)
 	for i = 1, 4 do land.mark("Arrive" .. i, ({ 0, 5, -4, 7 })[i], ({ 91, 90, 95, 94 })[i], 0, 0) end
 	for i, p in { { -30, 78 }, { 40, 70 }, { 80, 44 }, { 84, -30 }, { 30, -78 }, { -22, -76 }, { -84, -26 }, { -78, 44 } } do land.mark("Forage" .. i, p[1], p[2], 0, 0) end
-	kit:box(CF(O + V(0, -0.95, -4)), V(76, 0.1, 58), "Glass", "#10161d", { trans = 0.1, refl = 0.34, collide = false, shadow = false })
+	kit:box(CF(O + V(0, -0.95, -4)), V(76, 0.1, 58), "Glass", "#10192a", { trans = 0.12, refl = 0.3, collide = false, shadow = false })
 	Set.lanternPole(kit, land.at(10, 98, 200), { shadow = true })
 	Set.ringWall(kit, O, 0, 0, 106, 106, -8, 60, 20)
 	require("./lib/ground").cover(kit, land, { x0 = -100, x1 = 100, z0 = -100, z1 = 112, max = 26, focus = { { 3, 92, 12 }, { 0, 34, 14 }, { -40, 0, 9 }, { 40, 0, 9 }, { CAMP[1], CAMP[2], 12 } }, kind = function(x, z) if pool(x, z) < 25 then return nil end return if math.sqrt((x - CAMP[1]) ^ 2 + (z - CAMP[2]) ^ 2) < 12 then "mud" else "moss" end }) -- ground close to, where people stand
