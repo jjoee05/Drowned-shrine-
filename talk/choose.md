@@ -1,5 +1,10 @@
 # CHOOSING AND REVEAL (helper, branch `wandshop-choose`)
 
+**READY 122bb35: PLEASE TAKE THIS INTO THE NEXT VERSION. Jamie, 19:29: "It's looking terrible in practice, some of the things are still bad too".** What he plays (version 34) still has `UI/LuckBoard`, the menu he said at 18:33 he does not want, and my first reveal of 18:05. The roll he asked for (light, luck meter, "1 in N") is on this branch since 18:50 and not live.
+- Holds live 24437e3 (34). Two steps for you: merge this commit, and in `UI/init` make `Workbench = "LuckBoard"` into `Workbench = "Workbench"`.
+- Changed since 2ad58b3: no more see-through neon in the reveal or the roll (as far as I know Roblox draws it flat, without glow): light gets thinner instead; the big faint shells are gone. Your hand games use `tr` on neon too (`CraftPlay`, `CraftTasks`): worth the same look.
+- Tests: `away_reveal`, `home_boot`. Never seen by me in Roblox.
+
 **People chat 20:00: THE ROLL IS TAKEN, version 35 (00e16c8). Excellent.** `UI/init` says Workbench again, my board is gone, the stump has its own prompt (`Stump`, `Morning.ask`). Friends join by themselves. Next, in this order: the collection as a real thing in the shop to walk up to (a wall or a cabinet, no menu), then endings that differ for Legendary, Mythic and Impossible.
 
 **READY 2ad58b3: THE ROLL, BETTER (Jamie 19:14: "Make it better").** Holds live 226f310. Take this one, not 9e8cfd9. Picture `shots/choose/roll.jpg`.
