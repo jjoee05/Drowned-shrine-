@@ -108,35 +108,66 @@ return function(C)
 	local roads = {} -- [uid] = { segs, i, n, color }
 	local LEN, BEDW = 3.4, 5.4
 	local FRONT = 7
+	-- it is not a floor. It is light, spun: threads that swing across one another and never lie flat, two to say where the edge is, thin ones between
+	local THREAD = {
+		{ w = 0.07, t = 0.1, white = 0.7, a = 1, f = 0, p = -pi / 2 }, { w = 0.07, t = 0.1, white = 0.7, a = 1, f = 0, p = pi / 2 },
+		{ w = 0.075, t = 0.2, white = 0.55, a = 0.82, f = 0.19, p = 0 }, { w = 0.05, t = 0.35, white = 0.2, a = 0.9, f = 0.13, p = 2.1 }, { w = 0.05, t = 0.3, white = 0.4, a = 0.6, f = 0.27, p = 4 },
+	}
+	if not small then
+		for _, q in { { w = 0.035, t = 0.45, white = 0.1, a = 0.95, f = 0.23, p = 1.1 }, { w = 0.04, t = 0.3, white = 0, gold = true, a = 0.7, f = 0.17, p = 5.2 }, { w = 0.03, t = 0.5, white = 0.3, a = 0.45, f = 0.31, p = 3 }, { w = 0.03, t = 0.5, white = 0.1, a = 0.86, f = 0.1, p = 0.4 } } do table.insert(THREAD, q) end
+	end
+	local HAZE = {} -- [segment] = the soft light round it, that makes one glow of all the threads
+	local hazeId = Ids.images and Ids.images.fx_glow
+	local function haze(s, c)
+		local p = C:part({ Size = V3(0.1, 0.1, 0.1), Transparency = 1, CFrame = T.FAR })
+		local g, i = Instance.new("BillboardGui"), Instance.new("ImageLabel")
+		g.Name, g.LightInfluence, g.AlwaysOnTop, g.MaxDistance, g.Size, g.ClipsDescendants = "fx_glow", 0, false, 260, UDim2.fromScale(BEDW * 2.3, BEDW * 1.7), false
+		i.BackgroundTransparency, i.Size, i.ImageColor3, i.ImageTransparency = 1, UDim2.fromScale(1, 1), c:Lerp(WHITE, 0.15), 0.55
+		if hazeId then i.Image = "rbxassetid://" .. string.format("%.0f", hazeId) end
+		i.Parent, g.Parent = g, p
+		HAZE[s] = { p = p, i = i, g = g }
+	end
 	local function road(uid, k, c)
 		local r = { segs = {}, i = 0, n = k, last = nil, color = c }
 		for i = 1, k do
-			local s = { b = C:part({ Size = V3(BEDW, 0.06, LEN), Material = Enum.Material.Neon, Color = c, Transparency = 0.8, CFrame = T.FAR }) }
-			for j, x in { -BEDW / 2, BEDW / 2 } do s[j] = C:part({ Size = V3(0.17, 0.17, LEN), Material = Enum.Material.Neon, Color = c:Lerp(WHITE, 0.55), Transparency = 0.05, CFrame = T.FAR }) end
-			s[3] = C:part({ Size = V3(0.09, 0.07, LEN * 0.6), Material = Enum.Material.Neon, Color = c:Lerp(WHITE, 0.4), Transparency = 0.35, CFrame = T.FAR })
+			local s = {}
+			for j = 1, #THREAD do
+				local q = THREAD[j]
+				s[j] = C:part({ Size = V3(q.w, q.w * 0.6, LEN), Material = Enum.Material.Neon, Color = if q.gold then hex("#ffe3a6"):Lerp(c, 0.2) else c:Lerp(WHITE, q.white), Transparency = q.t, CFrame = T.FAR })
+			end
 			r.segs[i] = s
+			if i % (if small then 3 else 2) == 0 then haze(s, c) end
 		end
 		roads[uid] = r
 		return r
 	end
 	local function long(p, n) if abs(p.Size.Z - n) > 0.04 then p.Size = V3(p.Size.X, p.Size.Y, n) end end
-	-- from joint a to joint b, each { middle, half width }: the rails run from edge to edge, so that it is one line however it bends
-	local function laySeg(s, a, b, dir)
+	-- from joint a to joint b, each { middle, half width, u = studs along }
+	local function strand(j, q)
+		local th = THREAD[j]
+		local x = th.a * sin(q.u * th.f + th.p)
+		return q[1] + q.side * (x * q[2]) + UP * ((if j > 2 then 0.2 * cos(q.u * th.f * 1.3 + th.p) else 0) * min(1, q[2] / 1.5))
+	end
+	local function laySeg(s, a, b)
 		local d = b[1] - a[1]
 		if d.Magnitude < 0.05 then return end
 		b.side = b.side or (d:Cross(UP)).Unit
 		a.side = a.side or b.side
-		local m = CFrame.lookAt((a[1] + b[1]) / 2, b[1])
-		long(s.b, d.Magnitude * 1.01)
-		T.part(s.b, m)
-		for j, e in { -1, 1 } do
-			local p, q = a[1] + a.side * a[2] * e, b[1] + b.side * b[2] * e
-			long(s[j], (q - p).Magnitude * 1.02)
-			T.part(s[j], CFrame.lookAt((p + q) / 2, q))
+		local hz = HAZE[s]
+		if hz then T.part(hz.p, CF((a[1] + b[1]) / 2)) end
+		for j, part in s do
+			local p, q = strand(j, a), strand(j, b)
+			local n = (q - p).Magnitude
+			if n > 0.02 then
+				long(part, n * 1.015)
+				T.part(part, CFrame.lookAt((p + q) / 2, q))
+			end
 		end
-		T.part(s[3], m)
 	end
-	local function hideSeg(s) for _, p in { s.b, s[1], s[2], s[3] } do T.part(p, T.FAR) end end
+	local function hideSeg(s)
+		for _, p in s do T.part(p, T.FAR) end
+		if HAZE[s] then T.part(HAZE[s].p, T.FAR) end
+	end
 	local function commit(r, a, b) -- behind her it stays, until the wand needs that bit of light again
 		r.i = r.i % (r.n - FRONT) + 1
 		laySeg(r.segs[FRONT + r.i], a, b)
@@ -259,7 +290,7 @@ return function(C)
 		local _, look = C:eye()
 		local far = (look * FLAT).Magnitude > 0.05 and (look * FLAT).Unit * 30 or V3(0, 0, -30)
 		local goal = if a and a.Parent then a.Position - o else far
-		local prev = { o + far.Unit * 2.4 - UP * 0.4, 0.2 }
+		local prev = { o + far.Unit * 2.4 - UP * 0.4, 0.2, u = 0 }
 		for i = 1, FRONT + 3 do
 			local k = i / (FRONT + 3)
 			local s = r.segs[i]
@@ -267,9 +298,8 @@ return function(C)
 				local p = o + far * k * (1 - k) + goal * (k * k) + UP * (0.35 + 0.25 * sin(t * 3 + i))
 				local g = Draw.ground(p + UP * 3)
 				p = V3(p.X, g.Y + 0.35 + 0.12 * sin(t * 4 - i), p.Z)
-				local jo = { p, 1.1 + 0.25 * sin(t * 5 - i) }
+				local jo = { p, 1.2 + 0.25 * sin(t * 3 - i), u = i * 3.4 - t * 5 }
 				laySeg(s, prev, jo)
-				T.part(s.b, T.FAR)
 				prev = jo
 			else hideSeg(s) end
 		end
@@ -808,18 +838,18 @@ return function(C)
 			r.last = r.last or o.s
 			while o.s - r.last > LEN do
 				local back = (o.s - r.last - LEN) / max(24, o.v)
-				local b = { Sky.world(lay, r.last + LEN, o.x - o.vx * back, o.y - o.vy * back - 0.12), BEDW / 2 }
+				local b = { Sky.world(lay, r.last + LEN, o.x - o.vx * back, o.y - o.vy * back - 0.12), BEDW / 2, u = r.last + LEN }
 				if r.b then commit(r, r.b, b) end
 				r.b = b
 				r.last += LEN
 			end
 		else r.last, r.b = nil, nil end
 		local n = FRONT * r.k
-		local prev = r.b or { ahead(o, 0), BEDW / 2 }
-		if r.b then prev = { r.b[1], r.b[2], side = r.b.side } end
+		local prev = { ahead(o, 0), BEDW / 2, u = o.s }
+		if r.b then prev = { r.b[1], r.b[2], side = r.b.side, u = r.b.u } end
 		for i = 1, FRONT do
 			if i <= n + 0.5 and (grow or r.k > 0.3) then
-				local p = { ahead(o, i * LEN), BEDW / 2 * (1 - 0.85 * (i / FRONT) ^ 3) }
+				local p = { ahead(o, i * LEN), BEDW / 2 * (1 - 0.94 * (i / FRONT) ^ 2.4), u = o.s + i * LEN }
 				laySeg(r.segs[i], prev, p)
 				prev = p
 			else hideSeg(r.segs[i]) end
@@ -841,9 +871,8 @@ return function(C)
 		local flick = if low < 1 then 0.5 + 0.5 * sin(t * (30 - 14 * low)) else 1
 		for i = 1, FRONT do
 			local s = r.segs[i]
-			s.b.Transparency = 0.9 - 0.16 * (1 - i / FRONT) * (0.3 + 0.7 * low * flick)
-			s[1].Transparency = 1 - (0.3 + 0.7 * low) * flick
-			s[2].Transparency = s[1].Transparency
+			for j, p in s do p.Transparency = 1 - (1 - THREAD[j].t) * (0.3 + 0.7 * low) * flick end
+			if HAZE[s] then HAZE[s].i.ImageTransparency = 1 - 0.5 * (0.2 + 0.8 * low) * flick end
 		end
 		-- the others
 		for uid, o in others do
@@ -943,7 +972,7 @@ return function(C)
 			mount(u)
 			if u == C.uid then st.x = (i - (#order + 1) / 2) * 9 end
 		end
-		for _, r in roads do for _, s in r.segs do for _, p in { s.b, s[1], s[2], s[3] } do p.Size = V3(p.Size.X, p.Size.Y, if p == s[3] then LEN * 0.6 else LEN * 1.02) end hideSeg(s) end end
+		for _, r in roads do for _, s in r.segs do hideSeg(s) end end
 		mode = "fly"
 		C:hint(nil)
 		if d.cf then local v = d.cf.LookVector if Camera.face and C.late then pcall(Camera.face, v) end end
