@@ -8,10 +8,36 @@ local F = {}
 local sin, max, abs, exp, floor = math.sin, math.max, math.abs, math.exp, math.floor
 -- not in the list: goes on for as long as somebody wants it (work, sit, down, doze, fiddle, hold: those have a reason all the time)
 F.life = {
-	wave = 1.35, point = 1.7, lift = 2.6, take = 2.6, flick = 1.5, swish = 14, offer = 7, warm = 4.4, breathe = 2.9, think = 3.6, laugh = 2.3, angry = 2.6, nervous = 5.5, shade = 2, peer = 7,
+	wave = 1.5, point = 1.85, lift = 2.75, take = 3.1, flick = 1.5, swish = 14, offer = 7, warm = 4.4, breathe = 2.9, think = 3.6, laugh = 2.3, angry = 2.6, nervous = 5.5, shade = 2, peer = 7,
 	nod = 1.6, shake = 2, startle = 1.7, bow = 2, hurt = 2.2, cast = 1.5, lookback = 3.4, puddle = 3.6,
 }
 F.fidgets = { "crane", "toes", "cuff", "crane", "rub" }
+-- WHO GOES FIRST (30 Dec: "the animations look terrible": the hand started, the chest came after it and the eyes last of all). A person looks, turns, reaches: eyes at once, the head a tenth of a
+-- second later, the chest after it, then the arm, the wrist and the fingers last. LAG = how late a target reaches its spring (seconds); it also takes the jolt out of every start and stop.
+F.LAG = {
+	hx = 0.03, hy = 0.03, hz = 0.03, hrx = 0.03, hry = 0.03, hrz = 0.03, crx = 0.04, cry = 0.04, crz = 0.04, nrx = 0.03, nry = 0.03, nrz = 0.05, shR = 0.05, shL = 0.05,
+	axR = 0.07, ayR = 0.07, azR = 0.07, axL = 0.07, ayL = 0.07, azL = 0.07, pxR = 0.05, pyR = 0.05, pzR = 0.05, pxL = 0.05, pyL = 0.05, pzL = 0.05,
+	wrR = 0.12, twR = 0.12, wyR = 0.12, wrL = 0.12, twL = 0.12, wyL = 0.12, grR = 0.13, grL = 0.13,
+}
+F.LEAD = { take = 0, hurt = 0, startle = 0, shade = 0, flick = 0, talk = 0, idle = 0, walk = 0, run = 0, cast = 0 } -- every other movement starts in the eyes this long before the body: 0.14
+F.EYES = { -- where the eyes go as it begins, until the body has its own idea: yaw, pitch, how long
+	take = { 0.05, -0.42, 0.95 }, offer = { -0.10, -0.40, 0.6 }, think = { -0.35, 0.18, 0.5 }, warm = { 0, -0.5, 1.2 }, cuff = { 0.2, -0.5, 1 }, lift = { -0.1, -0.15, 0.6 }, nervous = { 0.1, -0.5, 0.5 }, angry = { 0, -0.03, 1 }, peer = { 0, -0.3, 2 },
+}
+function F.relay(m, T, dt) -- targets on their way to the springs
+	local q = m.relay
+	if not q then
+		q = {}
+		m.relay = q
+	end
+	for n, lag in F.LAG do
+		local t = T[n]
+		if t then
+			local a = q[n] or t
+			a += (t - a) * (1 - exp(-dt / lag / (if (T.stiff or 1) > 1.3 then 0.6 else 1)))
+			q[n], T[n] = a, a
+		end
+	end
+end
 function F.build(H)
 	local ss, hash, noise, hand, wrist, hang, mood, pulse = H.ss, H.hash, H.noise, H.hand, H.wrist, H.hang, H.mood, H.pulse
 	local function lerp(a, b, t) return a + (b - a) * t end
@@ -210,20 +236,23 @@ function F.build(H)
 		T.smL += 0.3
 		T.markShow = k
 	end
-	function A.take(T, c) -- the hand comes out, closes on it (0.45 s), brings it home, and they look at it
+	function A.take(T, c) -- they look at it, lean, the hand comes out in a curve and closes on it (0.70 s: server/Customers GRAB), brings it home, and they look at it
 		c.carrying = nil
 		A.idle(T, c)
 		local t = c.at
-		local out, back, low = ss(0, 0.40, t), ss(0.55, 1.1, t), ss(2.1, 2.6, t)
-		to(T, "R", out, lerp(-0.14, -0.40, back), lerp(-0.72, -0.62, back) - 0.5 * low, lerp(-1.18, -0.80, back) + 0.16 * low, 0.35, -1, 0.5)
-		wrist(T, "R", 0.1 + 0.12 * back, lerp(0.8, 0.45, back) * out, if t < 0.43 then 0.05 else 0.8)
+		local out, back, low = ss(0.10, 0.60, t), ss(0.82, 1.5, t), ss(2.4, 3.0, t)
+		local lean = ss(0.02, 0.5, t)
+		local up = sin(3.14159 * out) * (1 - back) -- over the edge of the counter, not through it
+		to(T, "R", out, lerp(-0.14, -0.40, back), lerp(-0.72, -0.62, back) - 0.5 * low + 0.10 * up, lerp(-1.18, -0.80, back) + 0.16 * low, 0.35, -1, 0.5)
+		wrist(T, "R", 0.1 + 0.12 * back, lerp(0.8, 0.45, back) * out, if t < 0.60 then lerp(0.25, 0.04, out) else 0.8)
 		if not c.leftBusy then
 			local l = back * (1 - low)
 			to(T, "L", l, -0.36, -0.72, -0.80, 0.4, -1, 0.5)
 			wrist(T, "L", 0.1, 0.9 * l, 0.3)
 		end
-		T.crx -= 0.10 * out * (1 - back)
-		T.hz -= 0.10 * out * (1 - back)
+		T.crx -= 0.13 * lean * (1 - back)
+		T.cry += 0.12 * lean * (1 - back) -- that shoulder comes forward with the arm
+		T.hz -= 0.12 * lean * (1 - back)
 		T.nrx -= 0.16 * back * (1 - low)
 		if back > 0.1 and low < 0.6 then T.glanceP, T.glanceY = -0.55, 0 end
 		T.brR += 0.45 * out * (1 - low)

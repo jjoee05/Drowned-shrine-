@@ -323,7 +323,7 @@ local function shutTill() -- the old way in, at the counter itself
 	local p = till and till:FindFirstChild("Do_till")
 	if p then p.Enabled = false end
 end
-local GRAB = 0.45 -- seconds until their fingers close on it (Anim/folk_acts take)
+local GRAB = 0.7 -- seconds until their fingers close on it (Anim/folk_acts take)
 -- they take it, look at it and try it. returns match
 local function test(s, wand, player): number
 	local c, actor = s.case, s.e.actor

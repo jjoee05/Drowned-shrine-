@@ -675,7 +675,11 @@ function H.new(persona)
 		c.tone = m.tone
 		-- a gesture is over when its time is up, whether or not anybody says so: back to standing, or to talking while the voice goes on
 		local act = anim
-		if Folk.life[act] and at > Folk.life[act] and not (act == "point" and s.aim and at < 4) then act = "idle" end
+		if m.real then -- never twice at the same speed
+			if m.rateFor ~= m.t0 then m.rateFor, m.rate = m.t0, 0.92 + 0.18 * hash(m.t0 * 7.7 + seed) end
+			if not Folk.LEAD[act] then c.at = max(0, at - 0.14) * m.rate end
+		end
+		if Folk.life[act] and at > (if m.real and not Folk.LEAD[act] then Folk.life[act] / m.rate + 0.1 else Folk.life[act]) and not (act == "point" and s.aim and at < 4) then act = "idle" end
 		if m.real and act == "idle" and m.voice then act = "talk" end
 		local set0 = if m.real then REAL else A
 		local fn = (Pm.anims and Pm.anims[act]) or set0[act] or A[act]
@@ -741,7 +745,10 @@ function H.new(persona)
 		if m.busyArms then m.busyArms(T, c) end -- staff, basket, cane…
 		-- ---- where to look: the eyes jump first, the head follows, the chest comes last ----
 		local gy, gp
-		if T.glanceY or T.glanceP then
+		local eyes = m.real and not s.aim and at > 0 and act == anim and Folk.EYES[act]
+		if eyes and at < eyes[3] and not (at > 0.35 and (T.glanceY or T.glanceP)) then
+			gy, gp = eyes[1], eyes[2]
+		elseif T.glanceY or T.glanceP then
 			gy, gp = T.glanceY or 0, T.glanceP or 0
 		elseif s.lookAt and not T.noLook then
 			local d = root:PointToObjectSpace(s.lookAt) / scale - headW
@@ -770,9 +777,31 @@ function H.new(persona)
 		m.gy += (m.gyT - m.gy) * ek
 		m.gp += (m.gpT - m.gp) * ek
 		local lk = T.lie and 0 or 1
-		T.nry += m.gyT * 0.6 * Pm.gaze * lk
-		T.nrx += m.gpT * 0.62 * Pm.gaze * lk
-		T.cry += m.gyT * 0.17 * Pm.gaze * lk * (1 - moving * 0.6)
+		if m.real then -- the head is after the eyes, the chest after the head
+			local h, h2, b = m.look or { 0, 0, 0, 0, 0 }, 1 - exp(-dt / 0.055), 1 - exp(-dt / 0.21)
+			m.look = h
+			h[1] += (m.gyT - h[1]) * h2
+			h[2] += (m.gpT - h[2]) * h2
+			h[3] += (h[1] - h[3]) * h2
+			h[4] += (h[2] - h[4]) * h2
+			h[5] += (h[3] - h[5]) * b
+			T.nry += h[3] * 0.6 * Pm.gaze * lk
+			T.nrx += h[4] * 0.62 * Pm.gaze * lk
+			T.cry += h[5] * 0.19 * Pm.gaze * lk * (1 - moving * 0.6)
+			T.hry += h[5] * 0.05 * Pm.gaze * lk * (1 - moving)
+			for i, k in { "R", "L" } do -- hands are alive: fingers settle, wrists turn a little, never both alike
+				T["gr" .. k] += 0.07 * noise(clock * 0.7 + i * 9, seed + 21) + 0.04 * noise(clock * 2.1 + i * 5, seed + 22)
+				T["wr" .. k] += 0.05 * noise(clock * 0.55 + i * 7, seed + 23)
+				T["tw" .. k] += 0.05 * noise(clock * 0.43 + i * 3, seed + 24)
+				T["az" .. k] += 0.014 * noise(clock * 0.8 + i * 4, seed + 25)
+				T["ax" .. k] += 0.010 * noise(clock * 0.6 + i * 6, seed + 26)
+			end
+			Folk.relay(m, T, dt)
+		else
+			T.nry += m.gyT * 0.6 * Pm.gaze * lk
+			T.nrx += m.gpT * 0.62 * Pm.gaze * lk
+			T.cry += m.gyT * 0.17 * Pm.gaze * lk * (1 - moving * 0.6)
+		end
 		-- ---- springs ----
 		local x, v, stiff = m.x, m.v, T.stiff or 1
 		if m.real then
