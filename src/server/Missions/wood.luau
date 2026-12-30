@@ -94,7 +94,7 @@ local function play(M)
 	local held = {} -- [player] = the tree that has him
 	local function stop(t)
 		if t.moving then M:anim(t.a, "frozen") end
-		t.moving = false
+		t.moving, t.v = false, 0
 	end
 	local function go(t, to, speed, dt, pd, look)
 		local from, push = t.a.Position, Vector3.zero
@@ -106,7 +106,11 @@ local function play(M)
 			local v = (from - d.fire.at) * FLAT
 			if v.Magnitude < 14 and v.Magnitude > 0.01 then push += v.Unit * (14 - v.Magnitude) * 2.5 end
 		end
-		M:step(t.a, to + push * 2, speed, dt, { turn = 12, look = look })
+		-- half a ton of oak: it has to get going, every stride is a heave and a drag, and no two keep the same time
+		t.v = (t.v or 0) + (speed - (t.v or 0)) * math.min(1, dt * (if d.phase == "run" then 5 else 3.4))
+		local beat = (t.walked or 0) / (if d.phase == "run" then 6.6 else 4.2) * 6.283 + t.i * 1.9
+		local pace = t.v * (1.14 + 0.3 * math.sin(beat) + 0.12 * math.sin(beat * 0.37 + t.i))
+		M:step(t.a, to + push * 2, math.max(0.6, pace), dt, { turn = if d.phase == "run" then 7 else 5, look = look })
 		local s = ((t.a.Position - from) * FLAT).Magnitude
 		t.moving = s > 0.03
 		t.walked = (t.walked or 0) + s

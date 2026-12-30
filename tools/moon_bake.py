@@ -25,7 +25,7 @@ for(a,b,R,k)in[(-.45,.4,.40,1.),(.08,.44,.25,.95),(.33,.2,.25,.95),(.5,.02,.2,.8
 P[:]=Q
 rough=fb(4.2,6,3)-.5;fine=fb(17,5,9)-.5
 rid=np.exp(-((fb(2.1,3,61)-.5)/.045)**2)*ss(.42,.6,fb(3,3,90)) # old mountains that stood out of the flood, and part one sea from the next
-F=low*.84+rough*1.05+fine*.36-rid*.62
+F=low*.84+rough*1.05+fine*.36-rid*.16
 sea=ss(.66,.80,F);thin=ss(.50,.84,F) # a hard shore with a paler shelf outside it
 sea=np.clip(.82*sea+.18*thin,0,1)*(.62+.6*ss(.25,.75,fb(3.4,5,40)))*(.9+.2*fb(26,3,44))
 h=.021*fb(9,7,80)*(1-.75*sea);alb=.80+.16*(fb(6,6,60)-.5)-.36*sea+.05*(fb(60,3,90)-.5)
