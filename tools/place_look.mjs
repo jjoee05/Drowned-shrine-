@@ -57,6 +57,19 @@ story(cam){const t=M(.7);{const g=new T.PlaneGeometry(9,6.4,60,8);g.rotateX(-Mat
  {const g=new T.Group();g.position.set(2.2,1.1,1.9);g.rotation.set(-.25,.2,-.42);S.add(g);put(C(.05,.09,8),M(.75),0,4,0,0,0,0,g);put(new T.ConeGeometry(.09,.6,6),M(.05),0,-.2,0,3.14,0,0,g);for(let i=0;i<46;i++)for(const s of[-1,1]){const u=i/45,w=(.3+1.15*Math.sin(Math.pow(u,.7)*3))*(s>0?1:.62);const q=new T.PlaneGeometry(w,.2);q.translate(w/2*s,0,0);put(q,M(i%5==3?.4:.93),0,2+u*6,.02*(i%2),.25,0,s*.75,g)}}
  {const g=new T.Group();g.position.set(-5.6,-.1,2.9);S.add(g);put(C(.75,1.1,1.5,18),M(.1),0,.75,0,0,0,0,g);put(C(.5,.5,.5,18),M(.16),0,1.65,0,0,0,0,g);put(C(.62,.62,.14,18),M(.5),0,1.9,0,0,0,0,g)}
  cam.fov=41;cam.position.set(-1.5,11,18);cam.lookAt(.6,2.6,0);return[-8,12,4]},
+pad(cam){ // a pad of nobody's make, for the pause board. Its spots are printed: UI/Pause PAD
+ const s=new T.Shape();s.moveTo(0,2.55);s.bezierCurveTo(1.4,2.55,1.9,2.9,3,2.9);s.bezierCurveTo(4.6,2.9,5.2,1.8,5.7,-.2);s.bezierCurveTo(6.2,-2.2,6.5,-4.1,5.2,-4.4);s.bezierCurveTo(4,-4.65,3.4,-2.3,1.9,-1.9);s.bezierCurveTo(1.2,-1.75,.6,-1.75,0,-1.75);
+ s.bezierCurveTo(-.6,-1.75,-1.2,-1.75,-1.9,-1.9);s.bezierCurveTo(-3.4,-2.3,-4,-4.65,-5.2,-4.4);s.bezierCurveTo(-6.5,-4.1,-6.2,-2.2,-5.7,-.2);s.bezierCurveTo(-5.2,1.8,-4.6,2.9,-3,2.9);s.bezierCurveTo(-1.9,2.9,-1.4,2.55,0,2.55);
+ const e=new T.ExtrudeGeometry(s,{depth:.5,bevelEnabled:true,bevelSize:.55,bevelThickness:.75,bevelSegments:10,curveSegments:30});e.translate(0,0,-1.25);put(e,M(.42));
+ const spot={};const P=(n,x,y,z)=>spot[n]=[x,y,z];
+ for(const q of[-1,1]){put(new T.CapsuleGeometry(.42,1.7,6,14),M(.6),q*3.35,3.35,-.35,0,0,1.571-q*.16);put(new T.CapsuleGeometry(.62,1,6,14),M(.34),q*3.5,4.25,-1.2,0,0,1.571-q*.2).scale.y=.9;P(q<0?'LB':'RB',q*3.5,3.4,.1);P(q<0?'LT':'RT',q*3.6,4.4,-.6)}
+ const stick=(n,x,y)=>{put(C(1.12,1.2,.22,36),M(.2),x,y,.1,1.571);put(C(.42,.5,.7,20),M(.25),x,y,.4,1.571);put(C(.86,.8,.3,36),M(.55),x,y,.8,1.571);put(new T.TorusGeometry(.74,.1,10,36),M(.75),x,y,.96);P(n,x,y,1)};
+ stick('LS',-3.65,1.15);stick('RS',1.95,-.75);
+ put(C(1.05,1.12,.16,32),M(.25),-1.95,-.75,.08,1.571);put(B(.52,1.6,.34),M(.72),-1.95,-.75,.26);put(B(1.6,.52,.34),M(.72),-1.95,-.75,.26);P('DR',-1.4,-.75,.45);
+ for(const[n,x,y]of[['Y',0,.92],['A',0,-.92],['X',-.92,0],['B',.92,0]]){put(C(.4,.44,.4,24),M(.7),3.65+x,1.15+y,.22,1.571);P(n,3.65+x,1.15+y,.45)}
+ put(C(.2,.2,.2,16),M(.75),-.8,1.1,.05,1.571);put(C(.2,.2,.2,16),M(.75),.8,1.1,.05,1.571);P('Menu',.8,1.1,.2);put(new T.TorusGeometry(.42,.07,8,30),M(.9),0,1.95,.06);{const g=new T.ConeGeometry(.3,.12,4);put(g,M(.9),0,1.95,.06,1.571)}
+ cam.fov=24;cam.position.set(0,1.6,32);cam.lookAt(0,-.05,0);cam.updateMatrixWorld();cam.updateProjectionMatrix();window.spots={};for(const n in spot){const v=new T.Vector3(...spot[n]).project(cam);window.spots[n]=[+(v.x/2+.5).toFixed(3),+(.5-v.y/2).toFixed(3)]}
+ return[-3,6,14]},
 almanac(cam){put(B(6,1.3,8),M(.2),0,.65,0);put(B(5.7,1,7.8),M(.92),.22,.65,.12);put(B(6.1,.16,8.1),M(.24),0,1.38,0);for(let k=0;k<4;k++)put(B(.05,.9,1.2),M(.2),-3.05,.65,-2.7+k*1.8);
  put(new T.RingGeometry(1.75,1.95,40),M(.95),0,1.48,-.4,-1.57);for(let i=0;i<16;i++){const a=i/16*6.283;put(new T.ConeGeometry(.17,i%2?.5:.85,3),M(.95),Math.cos(a)*2.25,1.48,-.4+Math.sin(a)*2.25,0,-a,-1.57).scale.z=.1}
  {const s=new T.Shape();s.absarc(0,0,1.25,-1.9,1.9,false);s.absarc(-.75,0,1.32,1.2,-1.2,true);const g=new T.ShapeGeometry(s,24);put(g,M(.95),0,1.49,-.4,-1.57)}
@@ -70,4 +83,4 @@ p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>{if(m.type()
 await p.route('http://x.test/**',q=>{const u=new URL(q.request().url()).pathname;if(u.startsWith('/n/'))return q.fulfill({contentType:'text/javascript',body:fs.readFileSync((process.env.THREE_DIR||'/home/claude/three/')+u.slice(3))});return q.fulfill({contentType:'text/html',body:page})});
 await p.goto('http://x.test/');await p.waitForFunction('window.ok',null,{timeout:60000});
 for(const n of await p.evaluate('names')){const d=await p.evaluate(n=>shoot(n),n);fs.writeFileSync('/tmp/pl_'+n.toLowerCase().replace(' ','')+'.png',Buffer.from(d.split(',')[1],'base64'))}
-await b.close();
+console.log('pad spots',JSON.stringify(await p.evaluate('spots')));await b.close();

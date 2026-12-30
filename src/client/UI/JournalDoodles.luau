@@ -46,7 +46,7 @@ local ANG, R = math.rad(-24), 0.72
 function Doodles.engrave(parent, face, x, y, size, color)
 	local f = Theme.box(parent, x, y, size, size, { z = 3, name = "Portrait" })
 	local dx, dy = math.cos(ANG), math.sin(ANG)
-	local n, l = face.n, face.l
+	local n, l, w = face.n, face.l, face.w or 2
 	local pitch = size * 2 * R / l
 	for k = 0, l - 1 do
 		local c = ((k + 0.5) / l - 0.5) * 2 * R
@@ -66,8 +66,8 @@ function Doodles.engrave(parent, face, x, y, size, color)
 	end
 	for _, e in face.edge do
 		local px, py
-		for i = 1, #e, 4 do
-			local qx, qy = tonumber(string.sub(e, i, i + 1)) / 100 * size, tonumber(string.sub(e, i + 2, i + 3)) / 100 * size
+		for i = 1, #e, w * 2 do
+			local qx, qy = tonumber(string.sub(e, i, i + w - 1)) / 10 ^ w * size, tonumber(string.sub(e, i + w, i + w * 2 - 1)) / 10 ^ w * size
 			if px then Theme.line(f, px, py, qx, qy, math.max(1.5, size / 190), color, { round = true }) end
 			px, py = qx, qy
 		end
@@ -76,6 +76,7 @@ function Doodles.engrave(parent, face, x, y, size, color)
 end
 -- is there an engraving for it?
 function Doodles.big(id) return Faces[id or ""] ~= nil end
+Doodles.faces = Faces
 function Doodles.draw(parent, id, x, y, size, color)
 	local face = Faces[id or ""]
 	if face then return Doodles.engrave(parent, face, x, y, size, color) end
