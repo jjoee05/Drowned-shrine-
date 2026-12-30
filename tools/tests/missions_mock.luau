@@ -296,6 +296,7 @@ function Mock.world(o)
 	local camPart = new("Camera")
 	camPart.CFrame, camPart.FieldOfView, camPart.ViewportSize = CF.new(), 72, R.Vector2.new(1920, 1080)
 	workspace.CurrentCamera = camPart
+	W.cam = camPart
 	rawget(workspace, "_r").BulkMoveTo = function(_, parts, cfs) assert(#parts == #cfs) end
 	rawget(workspace, "_r").GetServerTimeNow = function() return 1000 + W.t end
 	W.workspace = workspace
@@ -408,10 +409,12 @@ function Mock.world(o)
 		local controls = setmetatable({ pressed = sig.new(), released = sig.new(), deviceChanged = sig.new(), device = "gamepad", context = "play", isDown = function() return false end }, getmetatable(none))
 		cl.controls = controls
 		local function eye() local c = p.Character local r = c and c:FindFirstChild("HumanoidRootPart") return r and r.Position + V3(0, 2, 0) or V3(0, 0, 0) end
-		local camera = setmetatable({ mode = "play", uiMode = false, cframe = CF.new(), ray = function() return eye(), cl.look end, face = function(d) cl.look = d.Unit end }, getmetatable(none))
-		local live = setmetatable({}, { __index = function(_, inst) return typeof(inst) == "userdata" and nil or (type(inst) == "table" and inst.CFrame and { cf = inst.CFrame, rig = { boneCF = function() return nil end }, getRoot = function() return inst.CFrame end }) or nil end })
+		local camera = setmetatable({ mode = "play", uiMode = false, cframe = CF.new(), ray = function() return eye(), cl.look end, face = function(d) cl.look = d.Unit end,
+			cutscene = function(fn) if type(fn) == "function" then cl.film = fn end return { done = false, time = 0, wait = function() end, stop = function() cl.film = nil end } end }, getmetatable(none))
+		cl.rigs = {}
+		local live = setmetatable({}, { __index = function(_, inst) return cl.rigs[inst] or typeof(inst) == "userdata" and nil or (type(inst) == "table" and inst.CFrame and { cf = inst.CFrame, rig = { boneCF = function() return nil end }, getRoot = function() return inst.CFrame end }) or nil end })
 		local fakes = {
-			Camera = camera, Controls = controls, ActorRenderer = { live = live, rigOf = function() return nil end },
+			Camera = camera, Controls = controls, ActorRenderer = { live = live, rigOf = function(q) return cl.rigs[q] and cl.rigs[q].rig or nil end },
 			Viewmodel = setmetatable({ play = function() return 0.25 end, tip = function() return eye() + cl.look end }, getmetatable(none)),
 			Settings = { get = function(k) return ({ shake = 1, bob = 1, fov = 72 })[k] end }, Audio = { play = function(n) assert(type(n) == "string") W.soundNames = W.soundNames or {} W.soundNames[n] = true return { stop = function() end, set = function() end } end },
 			FX = { play = function(n, at) assert(type(n) == "string" and (typeof(at) == "CFrame" or typeof(at) == "Vector3" or type(at) == "table"), "FX.play " .. tostring(n)) W.fxNames = W.fxNames or {} W.fxNames[n] = true end },
@@ -497,6 +500,21 @@ function Mock.world(o)
 		p.CFrame = cf
 		p.Parent = mk
 	end
+	for _, name in o.groups or {} do -- real pieces of the map, for a night that takes one apart: o.groups = { "BridgeSpan" }
+		local src = R.deserializeModel(fs.readFile("build/maps/" .. map.Name .. ".rbxm"))[1]:FindFirstChild(name, true)
+		local function copy(x, parent)
+			local isPart = x:IsA("BasePart")
+			local q = new(if isPart then "Part" else x.ClassName)
+			q.Name = x.Name
+			if isPart then
+				q.Size, q.CFrame, q.Transparency, q.CanCollide, q.Color, q.Material = x.Size, x.CFrame, x.Transparency, x.CanCollide, x.Color, x.Material
+				if x.CanCollide then for _, b in boxes do if (b.cf.Position - x.CFrame.Position).Magnitude < 0.05 then b.part = q end end end
+			end
+			q.Parent = parent
+			for _, c in x:GetChildren() do if c:IsA("BasePart") or c:IsA("Model") or c:IsA("Folder") then copy(c, q) end end
+		end
+		if src then copy(src, map) end
+	end
 	map.Parent = workspace
 	W.map = map
 	-- grid of boxes by cell for rays
@@ -525,6 +543,7 @@ function Mock.world(o)
 		end
 		local best = nil
 		for _, b in grid[(from.X // CELL) * 100003 + from.Z // CELL] or {} do
+			if b.part and b.part.CanCollide == false then continue end
 			local lo = b.cf:PointToObjectSpace(from)
 			local ld = b.cf:VectorToObjectSpace(V3(0, -1, 0))
 			local t0, t1, ok = -1e9, 1e9, true

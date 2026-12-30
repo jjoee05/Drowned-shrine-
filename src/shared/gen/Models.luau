@@ -3311,6 +3311,14 @@ return {
 ["tree_far_pine"]={height=38,pack="nature",bones={{"Root",false,0,0,0}},pieces={
 {id="leaves",bone="Root",pos={0.2797,19.5,0.6466},size={18.1789,31,17.8212},shape="Cylinder",color="#38564c",mat="LeafyGrass",slot="leaf",shadow=false},
 {id="trunk",bone="Root",pos={0,4.5,-0.0955},size={1.9021,11,1.809},shape="Cylinder",color="#54443a",mat="Wood",slot="bark",shadow=false}}},
+["night_post"]={height=11,pack="night3",bones={{"Root",false,0,0,0}},pieces={
+{id="trunk",bone="Root",pos={-0.0632,4.8277,0.0683},size={3.0951,12.2902,3.0713},shape="Ball",color="#d8cbbb",mat="Wood",skin="oak"},
+{id="cut",bone="Root",pos={-0.1081,10.8681,-0.1172},size={1.72,0.3965,1.7025},shape="Block",color="#b5aa9a",mat="Wood",skin="beam"},
+{id="rope",bone="Root",pos={0.0655,5.5022,-0.1065},size={2.7734,10.2099,2.425},shape="Block",color="#7d766a",mat="Fabric",skin="jute"}}},
+["night_post_b"]={height=11,pack="night3",bones={{"Root",false,0,0,0}},pieces={
+{id="trunk",bone="Root",pos={-0.1193,4.8509,0.1256},size={3.0687,12.2904,3.0743},shape="Ball",color="#d8cbbb",mat="Wood",skin="oak"},
+{id="cut",bone="Root",pos={-0.028,10.8607,-0.0265},size={1.72,0.3909,1.7025},shape="Block",color="#b5aa9a",mat="Wood",skin="beam"},
+{id="rope",bone="Root",pos={0.0514,5.5047,-0.0233},size={2.8354,10.205,2.4801},shape="Block",color="#7d766a",mat="Fabric",skin="jute"}}},
 ["night_pole"]={height=9,pack="nature",bones={{"Root",false,0,0,0}},pieces={
 {id="pole",bone="Root",pos={1.0511,4.2471,0.0013},size={3.3751,10.1126,0.9755},shape="Ball",color="#ffffff",mat="Wood",skin="oak"},
 {id="rope",bone="Root",pos={0.5623,7.5349,0},size={1.8294,2.3868,0.6992},shape="Ball",color="#a58a5e",mat="Fabric"},

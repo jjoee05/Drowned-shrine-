@@ -15,6 +15,7 @@ function F.start(W, map, mood)
 	function film.still(k, name, cf, fov, lampsOff)
 		local parts, lights, eye = {}, {}, cf.Position
 		for _, q in base.parts do
+			if film.moved and film.moved[q] then continue end
 			local dx, dz = q.c[1] - eye.X, q.c[3] - eye.Z
 			if (dx * dx + dz * dz < 230 ^ 2 or q.z[1] > 60) and not (q.e and film.hide[string.match(q.e, "^(.-)__")]) then table.insert(parts, q) end
 		end
@@ -46,11 +47,35 @@ function F.start(W, map, mood)
 			end
 		end
 		walk(W.map.Parent, nil)
+		for q, inst in film.moved or {} do
+			if inst.Transparency < 0.99 then
+				local n = table.clone(q)
+				n.c = comps(inst.CFrame)
+				table.insert(parts, n)
+			end
+		end
 		for _, fn in film.extra do fn(put, lights, eye) end
 		if lampsOff then lights = { { p = { eye.X, -900, eye.Z }, d = { 0, -1, 0 }, k = "000000", b = 0, r = 1, kind = "PointLight", a = 0, sh = false, n = "None" } } end
 		table.insert(film.list, { k = k, out = { name = map, parts = parts, lights = lights, markers = {} } })
 		local l = eye + cf.LookVector * 30
 		print(string.format("%s %s fov %d|%.2f,%.2f,%.2f|%.2f,%.2f,%.2f", mood .. k, name, fov or 84, eye.X, eye.Y, eye.Z, l.X, l.Y, l.Z))
+	end
+	function film.follow(group) -- a group of the map that the client moves: drawn where it is now
+		film.moved = film.moved or {}
+		local at = {}
+		for _, q in base.parts do at[string.format("%.0f %.0f %.0f", q.c[1] * 4, q.c[2] * 4, q.c[3] * 4)] = at[string.format("%.0f %.0f %.0f", q.c[1] * 4, q.c[2] * 4, q.c[3] * 4)] or {} table.insert(at[string.format("%.0f %.0f %.0f", q.c[1] * 4, q.c[2] * 4, q.c[3] * 4)], q) end
+		local n, all = 0, 0
+		for _, p in W.map:FindFirstChild(group, true):GetDescendants() do
+			if p.ClassName == "Part" or p.ClassName == "MeshPart" then
+				all += 1
+				local v = p.CFrame.Position
+				for _, q in at[string.format("%.0f %.0f %.0f", v.X * 4, v.Y * 4, v.Z * 4)] or {} do
+					if not film.moved[q] and math.abs(q.z[1] - p.Size.X) < 0.05 and math.abs(q.z[3] - p.Size.Z) < 0.05 then film.moved[q] = p n += 1 break end
+				end
+				if p.Transparency < 1 and n < all then for _, q in base.parts do if not film.moved[q] and (V3(q.c[1], q.c[2], q.c[3]) - v).Magnitude < 0.2 and math.abs(q.z[1] - p.Size.X) < 0.05 then film.moved[q] = p n += 1 break end end end
+			end
+		end
+		print("follows", group, n, "of", all)
 	end
 	function film.write() for _, q in film.list do fs.writeFile("build/maps/" .. mood .. q.k .. ".json", serde.encode("json", q.out)) end end
 	return film

@@ -1,0 +1,83 @@
+--!nocheck
+-- tools/night_film.sh night_bridge_film <seed> <spec>...    specs: a<seconds of the night> (my own eyes) | w<n> (n things in the wheel) | r<round> (third second of it) | m<left> (Margaret, seconds left) | e<seconds of the end, the film camera>
+local process, R = require("@lune/process"), require("@lune/roblox")
+local Mock, F, WANDS = require("./tests/missions_mock"), require("./night_film"), require("./tests/night_wands")
+local V3, CF = R.Vector3.new, R.CFrame.new
+local a = process.args
+local want = {}
+for i = 2, #a do want[i - 1] = { spec = a[i], k = i - 1 } end
+local W = Mock.world({ groups = { "BridgeSpan" }, map = "Area_bridge", players = 1, seed = tonumber(a[1]) or 3, wand = WANDS.oak, flags = {} })
+W.flags = {}
+local film = F.start(W, "Area_bridge", "Area_bridge")
+film.follow("BridgeSpan")
+local p = W.players[1]
+local cl = W.client(p)
+local Rig, Anim = cl.load("src/shared/Rig.luau"), cl.load("src/client/Anim/troll.luau")
+local d = function() return W.mod and W.mod.live and W.mod.live.data or {} end
+local lastAnim, animT = nil, 0
+local rig = Rig.new("troll", {}, nil, nil)
+-- the troll as client/ActorRenderer would have him, so that what sticks to him sticks to him
+W.task.spawn(function()
+	while true do
+		W.task.wait(1 / 30)
+		local t = d().troll
+		if t then
+			if not cl.rigs[t] then cl.rigs[t] = { rig = rig, cf = t.CFrame, getRoot = function() return t.CFrame end } end
+			local name = t:GetAttribute("Anim")
+			if name ~= lastAnim then lastAnim, animT = name, 0 end
+			animT += 1 / 30
+			local at = cl.rigs[t].getRoot()
+			pcall(Anim, rig, { anim = name, animT = animT, speed = 0, seed = 1, tells = {}, lookAt = t:GetAttribute("LookAt"), aim = t:GetAttribute("Aim"), root = at, attr = function(k) return t:GetAttribute(k) end }, W.t, 1 / 30)
+			rig:apply(at)
+		end
+	end
+end)
+table.insert(film.extra, function(put, lights, eye)
+	for _, q in rig.items do put(q.part, "troll") end
+	if not d().friend then table.insert(lights, { p = { eye.X, eye.Y - 0.6, eye.Z }, d = { 0, -1, 0 }, k = "ffb066", b = 1.7, r = 26, kind = "PointLight", a = 0, sh = false, n = "Lantern" }) end
+end)
+local pressing = false
+setmetatable(cl.rigs, { __index = function(t, k)
+	if k ~= nil and k.CFrame then -- there is only him
+		local e = { rig = rig, cf = k.CFrame, getRoot = function() return k.CFrame end }
+		rawset(t, k, e)
+		return e
+	end
+	return nil
+end })
+W.bot(p, function()
+	while not d().whirls do W.task.wait(0.1) end
+	W.goTo(p, W.markers.BridgeA.Position + V3(1, 0, 8), 12, 2, 30)
+	local T0
+	local function eyes() return W.root(p).Position + V3(0, 1.6, 0) end
+	local function due(kind, num) for _, w in want do local k, v = string.match(w.spec, "^(%a)([%d%.]*)$") if not w.done and k == kind and (tonumber(v) or 0) <= num then w.done = true return w end end end
+	local start, phaseT, lastRound = W.t, W.t, 0
+	while W.mod.live do
+		W.task.wait(1 / 30)
+		local x = d()
+		if W.cam then W.cam.CFrame = if cl.film and T0 then (cl.film(W.t - T0, 0)) else R.CFrame.new(eyes()) end
+		if not x.troll then continue end
+		local at = x.troll.Position + V3(0, 13, 0)
+		if x.things then for _, t in x.things do if t.kind == "margaret" and t.state == "air" then at = t.from:Lerp(t.to, math.clamp((1000 + W.t - t.t0) / t.time, 0, 1)) at = at:Lerp(x.troll.Position + V3(0, 14, 0), 0.65) end end end
+		cl.lookAt(at)
+		local cf = R.CFrame.lookAt(eyes(), at)
+		if x.round ~= lastRound then lastRound, phaseT = x.round, W.t end
+		local best, bt = nil, 9
+		for _, t in x.things do if t.state == "air" then local l = t.t0 + t.time - 1000 - W.t if l < bt then best, bt = t, l end end end
+		local w = x.whirls[p]
+		if best and bt < 0.35 and not w and not pressing then pressing = true cl.controlsDown = true W.task.spawn(function() cl.press("Cast", if best.kind == "margaret" then 0.85 else 1.45) pressing = false end) end
+		local s = due("a", W.t - start) or (w and due("w", #w.list + (if W.t % 1 > 0 then 0 else 0))) or (W.t - phaseT > 3 and due("r", x.round)) or nil
+		if best and best.kind == "margaret" and not s then for _, q in want do local v = string.match(q.spec, "^m([%d%.]+)$") if v and not q.done and bt <= tonumber(v) then q.done = true s = q end end end
+		if s then film.still(s.k, s.spec, cf, 90) end
+		if x.friend then
+			T0 = T0 or W.t + 0.1
+			local e = due("e", W.t - T0)
+			if e then
+				if cl.film then local cf2, fov = cl.film(W.t - T0, 0) film.still(e.k, e.spec, cf2, fov or 80) end
+			end
+		end
+	end
+end)
+W.mission("bridge", 7)
+film.write()
+for i, x in W.warnings do print("WARN", string.sub(x, 1, 300)) if i > 3 then break end end
