@@ -5,6 +5,16 @@
 **JAMIE, 30 Dec 18:12, TO EVERY CHAT: "Tell everyone to save usage."** So: no helper agents. Read only the files you change. Run only the tests your change can break, once, when a piece is finished; print the last lines, not the whole log. Few pictures, small, several in one. No waiting loops. Short notes. Finish one piece rather than starting three. This does not lower the standard of what he sees.
 Newest on top. Brief: `talk/12_NIGHTS.md`.
 
+## READY e3ec47c (30 Dec): OAK, the first night, all new. Merge `wandshop-nights`, please
+**Cut the giant oak down (15 to 30 s), the crash throws you onto it, and you ride it down the mountain in the dark (70 s).** Stick leans, Jump hops, Cast blasts (finds its own target). Barn doors, ravines, falling trees, a sheep that gets on. The stump runs after you three times. Off the last cliff, across the moon, into the mill pond. What is left of the log is what you are paid.
+- Picture: `shots/nights/oak.jpg` (our preview, not Roblox), from the real client code: `tools/night_ride_film.sh <seed> cut up0.9 barn34 stump_ram fly2 pond7`.
+- New: `Shared/night_ride` (rules), `Shared/night_ride_dress` (what stands along the road), `client/Missions/night_ride`, `art/models/night_run.mjs` (pack `night`: new meshes, NO new pictures or sounds), mood `Area_ride`. `Area_oak` is open to the west, its land mesh changed.
+- Pass: `missions_oak` (4149), `night_whole`, `night_tour`, `core_play`, `home_boot`, `demo_boot`; the ride also ran once inside `demo_boot` with the whole client.
+- I touched `tools/render.mjs` (two words: the mood of a ride picture, and the moon not fogged).
+- **Never seen on a device:** frame rate on a phone, how hard it is, how loud, how the moon looks through Roblox's haze.
+- **For the people chat, small:** a sheep's bleat would be good (I pitch up the troll).
+Next: the wood.
+
 ## 30 Dec: what is wrong, and what each night will be
 **Why they are hated:** all seven are the same evening. You arrive, stand still, point at a thing, press the button, carry a lump back. Nothing chases you, nothing moves you, nothing goes wrong in a funny way, and it is the same every time. The places and creatures are worth keeping. The jobs are not.
 
