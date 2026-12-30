@@ -136,7 +136,7 @@ return function(C)
 		q.dip = clamp(q.dip + q.dv * dt, -1.05, 0.5)
 		q.w = (q.w or 0) + ((if on then 0 else 1) - (q.w or 0)) * min(1, dt * (if on then 13 else 9))
 		local o = q.o or cf.Rotation
-		q.o = o:Lerp(cf.Rotation, 1 - exp(-dt * (if on then 10 else 6.5)))
+		q.o = o:Lerp(cf.Rotation, 1 - exp(-dt * (if mode == "fly" and st.s < Sky.JOIN + 30 then 24 elseif on then 10 else 6.5)))
 		local mem = q.rig.mem
 		if not on then -- the stride runs on to where the ground leaves her, and waits there
 			local ph = mem.ph or 0
@@ -244,6 +244,7 @@ return function(C)
 	end)
 
 	-- ── stars, clouds, the sea of cloud: whatever is near enough to see ──
+	local fallen = {}
 	local shown = { stars = {}, clouds = {}, puffs = {}, set = {} }
 	local caught = {}
 	local EDGE = if small then 330 else 460
@@ -646,6 +647,15 @@ return function(C)
 				C:shake(0.4, 0.5)
 				white = max(white, 0.3)
 				if Camera.punchFov then Camera.punchFov(14) end
+			elseif what == "trip" then
+				C:sound("wood_crack", nil, { vol = 0.9 })
+				C:sound("unicorn_snort", nil, { vol = 0.7 })
+				C:fx("woodchips", CF((root * CF(0, 1, -4)).Position), { size = 2 })
+				C:shake(0.6, 0.4)
+				C:rumble(0.9, 0.5, 0.25)
+				if Camera.kick then Camera.kick(-9, 0, 5) end
+				local h = fallen[e[2]]
+				if h then T.put(h, h.cf * CF(0, 0, -3.5) * ANG(0.1, 0.35, 0.5)) end
 			elseif what == "lift" then C:sound("wind_gust", nil, { vol = 0.5 })
 			elseif what == "fell" then C:send("fell", { n = st.n })
 			elseif what == "moon" then C:send("done", { n = st.n, all = #lay.stars }) end
@@ -863,7 +873,14 @@ return function(C)
 			C:rumble(0.07, 0, 0.04)
 			C:fx(if st.s < Sky.LEAVE then "splash" else "sparkle", CF((rootCF * CF(0, 0.2, -7)).Position), { size = if st.s < Sky.LEAVE then 0.9 else 0.7, small = true })
 		end
-		if taught == 0 and st.s > 60 and not st.hold then taught = 1 C:hint("Cast", "Hold") elseif taught == 1 and st.hold then taught = 1.5 C:hint(nil) elseif taught == 1.5 and st.s > 760 then taught = 1.7 C:hint("Cast", "Let go") C:after(3, function() if taught < 2 then C:hint(nil) end end) end
+		if st.s < Sky.JOIN then -- on the grass: let go in front of the first tree and you know the whole game
+			local q = lay.logs[1]
+			if q and not C.toldLog and st.s > q.s - 62 then
+				C.toldLog = true
+				C:hint("Cast", if st.hold then "Let go" else "Hold")
+				C:after(1.6, function() C:hint(nil) end)
+			end
+		elseif taught == 0 and st.s > 60 and not st.hold then taught = 1 C:hint("Cast", "Hold") elseif taught == 1 and st.hold then taught = 1.5 C:hint(nil) elseif taught == 1.5 and st.s > 760 then taught = 1.7 C:hint("Cast", "Let go") C:after(3, function() if taught < 2 then C:hint(nil) end end) end
 		-- the line of it
 		if st.s - sampleS > 60 then
 			sampleS = st.s
@@ -874,7 +891,15 @@ return function(C)
 	C:on("gl_ride", function(d)
 		if mode ~= "ground" then return end
 		order, T0 = d.order, d.t0
-		lay = Sky.course(d.seed, d.cf, { easy = d.easy, water = d.water })
+		lay = Sky.course(d.seed, d.cf, { easy = d.easy, water = d.water, run = d.run })
+		st = Sky.new(lay)
+		sampleS = 0
+		for i, q in lay.logs do -- three trees that came down in the last storm
+			local h = T.make("log", 1.25)
+			local g = Draw.ground(Sky.world(lay, q.s, 0, 6))
+			T.put(h, CF(g + UP * -0.2) * Sky.at(lay, q.s).Rotation * ANG(0, 0.12 * (i - 2), 0) * CF(0, 0, 0))
+			fallen[i] = h
+		end
 		startStars()
 		for i, u in order do
 			mount(u)
@@ -916,7 +941,7 @@ return function(C)
 		for _, r in roads do for _, s in r.segs do hideSeg(s) end end
 		dim = 0
 		local q0 = if d.short then 8.2 else 0
-		local M0 = CF(lay.moon.Position + UP * 400) * lay.pts[1].Rotation -- a quiet place
+		local M0 = CF(lay.moon.Position + UP * 400) * lay.up.Rotation -- a quiet place
 		local floor_, deep = nil, nil
 		local rings = {}
 		if not d.short then
@@ -938,7 +963,7 @@ return function(C)
 			}
 			local road_ = {}
 			for i, m in mine do
-				local at = lay.pts[1]:PointToObjectSpace(Sky.world(lay, m[1], m[2], m[3]))
+				local at = lay.up:PointToObjectSpace(Sky.world(lay, m[1], m[2], m[3]))
 				road_[i] = V3((m[1] / lay.total - 0.5) * 96, 34 + clamp(at.X * 0.05, -26, 26) + m[3] * 0.16, 0)
 			end
 			if #road_ >= 3 and not d.short then

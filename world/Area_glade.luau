@@ -71,6 +71,9 @@ return function(Kit)
 	local keep = { { -4, 114, 10 }, { 0, 96, 13 }, { 6, 84, 10 }, { 10, 72, 9 }, { 4, 61, 9 }, { -2, 50, 9 }, { 10, 98, 9 }, { CAMP[1], CAMP[2], 15 }, { KNOLL[1], KNOLL[2], 17 } }
 	for _, p in { { -30, 78 }, { 40, 70 }, { 80, 44 }, { 84, -30 }, { 30, -78 }, { -22, -76 }, { -84, -26 }, { -78, 44 } } do table.insert(keep, { p[1], p[2], 5 }) end
 	for _, p in { { 66, 6 }, { 72, 28 }, { 62, -34 }, { -74, 22 }, { 18, 56 }, { -34, 52 }, { -66, 4 }, { -40, -36 }, { 14, -52 }, { 54, -10 } } do table.insert(keep, { p[1], p[2], 6 }) end
+	-- where she runs with you before she leaves the ground (shared/night_sky Sky.loop): nothing stands there
+	local RUN = { { 1, 87 }, { 8, 65 }, { 23, 45 }, { 40, 23 }, { 46, -2 }, { 40, -26 }, { 17, -40 }, { -16, -40 }, { -40, -25 }, { -47, 0 }, { -41, 25 }, { -25, 41 }, { -7, 41 }, { 0, 27 } }
+	for i = 1, #RUN - 1 do for u = 0, 0.8, 0.2 do table.insert(keep, { RUN[i][1] + (RUN[i + 1][1] - RUN[i][1]) * u, RUN[i][2] + (RUN[i + 1][2] - RUN[i][2]) * u, 8 }) end end
 	local MOONLIT = { leaves = "#a9bdb6" }
 	Set.scatter(kit, land, { n = 74, x0 = -108, x1 = 108, z0 = -108, z1 = 108, gap = 9.5, keep = keep, region = function(x, z) local R = math.sqrt(x * x + z * z) return R > 70 and R < 108 and not (math.abs(x) < 19 and z < 0) end, list = {
 		{ "tree_pale", 0.75, 1.15, solid = V(2.2, 16, 2.2), sink = 0.3, lean = 0.2 }, { "tree_pale", 0.6, 0.9, solid = V(2.2, 16, 2.2), sink = 0.3, lean = 0.2 }, { "tree_birch", 0.8, 1.2, solid = V(1.6, 14, 1.6), sink = 0.3, lean = 0.2, colors = MOONLIT }, { "tree_pine", 0.7, 1, solid = V(2, 14, 2), sink = 0.3, lean = 0.1 } } })

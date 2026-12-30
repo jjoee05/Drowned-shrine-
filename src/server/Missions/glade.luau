@@ -72,23 +72,25 @@ local function play(M)
 		if unis[p] then
 			table.insert(order, p.UserId)
 			M:hold(p, true)
-			d.state[p] = { s = 0, n = 0 }
+			d.state[p] = { s = -900, n = 0 }
 		end
 	end
 	d.rode, d.order = true, order
 	local easy = (M.ctx.mercy or 0) > 0
 	local start = Kit.face(M:ground(arrive + to * 4 + V3(0, 6, 0)), to)
-	d.lay = Sky.course(seed, start, { easy = easy, water = pool.Y + 0.25 })
+	local run = Sky.loop(CFrame.lookAt(V3(pool.X, pool.Y, pool.Z), V3(pool.X, pool.Y, pool.Z) + to))
+	for i, p in run do run[i] = V3(p.X, math.max(pool.Y + 0.25, M:ground(p + V3(0, 9, 0), 6, 30).Y), p.Z) end
+	d.lay = Sky.course(seed, start, { easy = easy, water = pool.Y + 0.25, run = run })
 	local r0 = workspace:GetServerTimeNow() + 0.15
 	d.t0 = os.clock()
-	M:keep("gl_ride", { t0 = r0, seed = seed, cf = start, order = order, easy = easy, water = pool.Y + 0.25 })
+	M:keep("gl_ride", { t0 = r0, seed = seed, cf = start, order = order, easy = easy, water = pool.Y + 0.25, run = run })
 	M:sound("unicorn_neigh", arrive)
 	M:goal("ride")
 	local all = #d.lay.stars
 	M:on("at", function(p, v)
 		local st = d.state[p]
 		if not st or st.out then return end
-		st.s = num(v.s, 0, Sky.TOTAL)
+		st.s = num(v.s, -900, Sky.TOTAL)
 		local q = { by = p.UserId, s = st.s, x = num(v.x, -60, 60), y = num(v.y, -90, 90), vx = num(v.vx, -90, 90), vy = num(v.vy, -90, 90), v = num(v.v, 0, 120), h = v.h == true, L = num(v.L, 0, 1) }
 		for _, o in M:players() do if o ~= p then M:cueTo(o, "gl_at", q) end end
 	end)

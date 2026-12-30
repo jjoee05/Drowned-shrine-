@@ -15,7 +15,7 @@ local function play(W, o)
 			while W.mod.live and not d(W).rode do W.task.wait(0.05) end
 			if not W.mod.live then return end
 			local w = WANDS[o.with or "ash"]
-			local st, wd, out, n = Sky.new(), Sky.wand(NW.of(w, WM.combat(w))), {}, 0
+			local st, wd, out, n = Sky.new(d(W).lay), Sky.wand(NW.of(w, WM.combat(w))), {}, 0
 			while W.mod.live and W.alive(p) and not st.done do
 				local dt = W.task.wait(0.05)
 				local x = d(W)
