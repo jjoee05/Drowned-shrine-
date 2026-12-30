@@ -4209,6 +4209,14 @@ return {
 {id="cloth",bone="Root",pos={0.0095,-0.5746,0.0134},size={1.019,1.1492,0.2994},shape="Block",color="#d8ccb0",mat="Fabric",slot="cloth",shadow=false,skin="canvas"}}},
 ["real_milestone"]={height=2.55,pack="realprops",bones={{"Root",false,0,0,0}},pieces={
 {id="stone",bone="Root",pos={0.0042,0.975,-0.0104},size={1.5264,3.15,0.6862},shape="Block",color="#ffffff",mat="Slate",skin="lichen"}}},
+["reveal_feather"]={height=0.3,pack="reveal",bones={{"Root",false,0,0,0}},pieces={
+{id="vane",bone="Root",pos={0.0234,0.0612,-0.3098},size={0.205,0.1383,0.6215},shape="Block",color="#d8c8a8",mat="SmoothPlastic",shadow=false}}},
+["reveal_flower"]={height=0.3,pack="reveal",bones={{"Root",false,0,0,0}},pieces={
+{id="petals",bone="Root",pos={0.0045,0.0175,0.0017},size={0.1722,0.0389,0.1837},shape="Ball",color="#f4f2ff",mat="SmoothPlastic",shadow=false}}},
+["reveal_pebble_a"]={height=0.3,pack="reveal",bones={{"Root",false,0,0,0}},pieces={
+{id="stone",bone="Root",pos={0.005,0.0137,-0.0075},size={0.2352,0.1274,0.2134},shape="Ball",color="#6a665c",mat="Slate",shadow=false}}},
+["reveal_pebble_b"]={height=0.3,pack="reveal",bones={{"Root",false,0,0,0}},pieces={
+{id="stone",bone="Root",pos={0.0052,0.0217,-0.0018},size={0.2496,0.1434,0.1937},shape="Ball",color="#6a665c",mat="Slate",shadow=false}}},
 ["cart_tiny"]={height=7.1,pack="shop",bones={{"Root",false,0,0,0}},pieces={
 {id="pale",bone="Root",pos={0.0212,1.9719,0.9425},size={5.1991,1.2962,4.305},shape="Block",color="#ead4b4",mat="Wood",skin="beam"},
 {id="mid",bone="Root",pos={0.0131,1.955,0.085},size={5.1109,1.33,2.27},shape="Block",color="#c2a688",mat="Wood",skin="beam"},
