@@ -2,7 +2,7 @@
 -- Things that only move when you are not looking, as one pair of eyes sees them. Shared by wood, bridge and forage. Owner: missions (wood).
 -- The server decides when a thing may move; between its word and your screen lies a tenth of a second. So on this screen a watched thing is simply held where it was, and catches up behind your back.
 --   Still.sees(pos, r, h, range?) → bool, distance       is it in my picture (a little wider than the picture, so nothing is caught sliding at its edge)
---   Still.hold(C, actor, {r, h, range, pose = fn(cf, seen, t) → cf}) → {cf, seen, dist}     drives the actor; pose may lean it
+--   Still.hold(C, actor, {r, h, range, blind = fn() → true while looking at it does not hold it, pose = fn(cf, seen, t) → cf}) → {cf, seen, dist}     drives the actor; pose may lean it
 local V3, FLAT = Vector3.new, Vector3.new(1, 0, 1)
 local Still = {}
 function Still.sees(C, pos, r, h, range)
@@ -26,6 +26,7 @@ function Still.hold(C, actor, o)
 	C:frame(function(dt)
 		if not actor.Parent then return end
 		h.seen, h.dist = Still.sees(C, h.cf.Position, o.r or 2, o.h or 10, o.range)
+		if o.blind and o.blind() then h.seen = false end -- it may move although it is in the picture
 		local to = actor.CFrame
 		if not h.seen or (to.Position - h.cf.Position).Magnitude > 45 then
 			h.moved += ((to.Position - h.cf.Position) * FLAT).Magnitude

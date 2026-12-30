@@ -1,0 +1,58 @@
+--!nocheck
+-- Stills of a night as the REAL client code draws it, for the tools/night_*_film scripts. Owner: nights.
+-- local F = require("./night_film")   F.start(W, map) → film   film.still(k, name, cf, fov, near?)   film.write()     then tools/night_film.sh turns them into build/shots/ride.jpg
+local fs, serde, R = require("@lune/fs"), require("@lune/serde"), require("@lune/roblox")
+local Models = require("../src/shared/gen/Models")
+local V3, CF = R.Vector3.new, R.CFrame.new
+local F = { Models = Models }
+local function comps(c) local t = { c:GetComponents() } for k, v in t do t[k] = math.round(v * 1000) / 1000 end return t end
+local piece = {}
+for name, m in Models do piece[name] = {} for _, pc in m.pieces do piece[name][pc.id] = pc end end
+function F.start(W, map, mood)
+	rawget(W.map.Parent, "_r").BulkMoveTo = function(_, parts, cfs) for i, q in parts do q.CFrame = cfs[i] end end
+	local base = serde.decode("json", fs.readFile("build/maps/" .. map .. ".json"))
+	local film = { list = {}, extra = {}, hide = {} }
+	function film.still(k, name, cf, fov, lampsOff)
+		local parts, lights, eye = {}, {}, cf.Position
+		for _, q in base.parts do
+			local dx, dz = q.c[1] - eye.X, q.c[3] - eye.Z
+			if (dx * dx + dz * dz < 230 ^ 2 or q.z[1] > 60) and not (q.e and film.hide[string.match(q.e, "^(.-)__")]) then table.insert(parts, q) end
+		end
+		for _, q in base.lights do table.insert(lights, q) end
+		local function put(d, m)
+			local pc = m and piece[m] and piece[m][d.Name]
+			if pc then
+				if (d.LocalTransparencyModifier or 0) < 0.5 and (d.Transparency or 0) < 0.99 then table.insert(parts, { s = pc.shape, z = { d.Size.X, d.Size.Y, d.Size.Z }, c = comps(d.CFrame), k = d.Color:ToHex(), m = pc.mat, t = 0, r = 0, e = m .. "__" .. d.Name, q = pc.skin, sh = pc.shadow ~= false }) end
+			elseif (d.Transparency or 0) < 0.9 and (d.Size.Magnitude > 20 or d.Material == R.Enum.Material.Neon) then
+				table.insert(parts, { s = if d.Shape == R.Enum.PartType.Ball then "Ball" else "Block", z = { d.Size.X, d.Size.Y, d.Size.Z }, c = comps(d.CFrame), k = d.Color:ToHex(), m = d.Material.Name, t = d.Transparency, r = d.Reflectance or 0, sh = false })
+			end
+		end
+		local function walk(x, model)
+			for _, d in x:GetChildren() do
+				local m = if string.sub(d.Name, 1, 5) == "Prop_" then string.sub(d.Name, 6) elseif Models[d.Name] and d.ClassName == "Model" then d.Name else model
+				if d.ClassName == "Part" or d.ClassName == "MeshPart" then
+					local at = d.CFrame.Position
+					if (at - eye).Magnitude < 460 then
+						put(d, m or (function() for _, n in film.loose or {} do if piece[n][d.Name] then return n end end end)())
+						for _, l in d:GetChildren() do
+							if (l.ClassName == "PointLight" or l.ClassName == "SpotLight") and l.Enabled ~= false and l.Brightness > 0.02 then
+								local v = d.CFrame.LookVector
+								table.insert(lights, { p = { at.X, at.Y, at.Z }, d = { v.X, v.Y, v.Z }, k = l.Color:ToHex(), b = l.Brightness, r = l.Range, kind = l.ClassName, a = l.ClassName == "SpotLight" and l.Angle or 0, an = l.ClassName == "SpotLight" and (l.Angle or 90) or nil, sh = l.Shadows == true, n = "Night" })
+							end
+						end
+					end
+				end
+				walk(d, m)
+			end
+		end
+		walk(W.map.Parent, nil)
+		for _, fn in film.extra do fn(put, lights, eye) end
+		if lampsOff then lights = { { p = { eye.X, -900, eye.Z }, d = { 0, -1, 0 }, k = "000000", b = 0, r = 1, kind = "PointLight", a = 0, sh = false, n = "None" } } end
+		table.insert(film.list, { k = k, out = { name = map, parts = parts, lights = lights, markers = {} } })
+		local l = eye + cf.LookVector * 30
+		print(string.format("%s %s fov %d|%.2f,%.2f,%.2f|%.2f,%.2f,%.2f", mood .. k, name, fov or 84, eye.X, eye.Y, eye.Z, l.X, l.Y, l.Z))
+	end
+	function film.write() for _, q in film.list do fs.writeFile("build/maps/" .. mood .. q.k .. ".json", serde.encode("json", q.out)) end end
+	return film
+end
+return F

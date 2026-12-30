@@ -1,228 +1,597 @@
 --!nonstrict
--- The Walking Wood, the part you see and feel. Owner: night. Rules and truth: server/Missions/wood. Aiming, pressing and carrying: Missions/_point.
---   trees you never catch moving, only having moved · a flash that roots one, and the light in its roots running out · the heartwood coming out of the seam under your wand · your own heart when one stands behind you
+-- The Walking Wood, the part you see and feel. Owner: nights. Rules and truth: server/Missions/wood; what moves only unseen: Missions/_wood_still.
+--   Jump turns your head right round, at once. Cast is a flash: what it lights stands still. That is all there is to press.
+--   The dark is real dark: every lamp of yours goes out and only their eyes are left. Your heart says how near the nearest one behind you is; the wood's heart, in your other hand, beats with it.
+local RS = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+local Shared = RS:WaitForChild("Shared")
+local Rig = require(Shared.Rig)
+local Wood = require(Shared.night_wood)
+local NightWand = require(Shared.NightWand)
+local WandMath = require(Shared.WandMath)
+local ClientState = require("../ClientState")
+local Me = require("../Feel/Me")
 local Still = require("./_wood_still")
-local Point = require("./_point")
-local V3, CF, FLAT = Vector3.new, CFrame.new, Vector3.new(1, 0, 1)
-local WARM = Color3.fromHex("#ffb45e")
+local V3, CF, ANG, FLAT = Vector3.new, CFrame.new, CFrame.Angles, Vector3.new(1, 0, 1)
+local WARM, RED, BONE = Color3.fromHex("#ffb45e"), Color3.fromHex("#ff4a2a"), Color3.fromHex("#f3e9d2")
+local function sib(name)
+	local ok, m = pcall(require, "../" .. name)
+	return ok and type(m) == "table" and m or nil
+end
 return function(C)
+	local Camera, Controls, Viewmodel = sib("Camera"), sib("Controls"), sib("Viewmodel")
 	local Draw = C.Draw
-	local trees, byActor, heart = {}, {}, nil
-	local dark = Still.gutter(C)
-	local pull = { k = 0, show = 0, v = 0, core = nil }
-	local phase = "follow"
-	local function lampOn(t)
-		if t.lamp then return end
-		t.lamp = C:part({ Size = V3(0.1, 0.1, 0.1), Transparency = 1 })
-		local l = Instance.new("PointLight")
-		l.Range, l.Brightness, l.Shadows = 24, 0, false
-		l.Parent = t.lamp
-		t.light = l
+	local meshes = RS:FindFirstChild("Meshes")
+	local trees, byActor = {}, {}
+	local phase, pieces, taken = "take", Wood.PIECES, false
+	local heldBy = nil -- the tree that has me
+	local function hex(s) return Color3.fromHex(s) end
+
+	-- ── a thing of our own, moved by hand ──
+	local function thing(model)
+		local d = Rig.def(model)
+		local h = { parts = {}, rel = {}, cfs = {}, by = {} }
+		for _, pc in d and d.pieces or {} do
+			local p = Rig.makePart(model, pc, hex(pc.color), 1, meshes)
+			table.insert(h.parts, p)
+			table.insert(h.rel, V3(pc.pos[1], pc.pos[2], pc.pos[3]))
+			h.by[pc.id] = p
+			p.Parent = C.folder
+		end
+		local size = {}
+		for i, p in h.parts do size[i] = p.Size end
+		function h.put(cf, k, open)
+			for i, r in h.rel do
+				if k ~= h.k then h.parts[i].Size = size[i] * k end
+				local out = if open and open ~= 0 then (r * V3(1, 0, 1)) * open else Vector3.zero
+				h.cfs[i] = cf * CF((r + out) * k)
+			end
+			h.k = k
+			if #h.parts > 0 then workspace:BulkMoveTo(h.parts, h.cfs, Enum.BulkMoveMode.FireCFrameChanged) end
+		end
+		return h
 	end
-	local function setUp(a)
-		local t = { a = a, scale = a:GetAttribute("Scale") or 0.75, small = a:GetAttribute("Small") == true, lean = 0, wob = 0, caught = a:GetAttribute("Caught") or 0, cf = a.CFrame, seed = (a:GetAttribute("Seed") or 1) % 97, hit = 0 }
-		t.h = Still.hold(C, a, { r = if t.small then 1 else 2.4, h = 33 * t.scale, pose = function(cf, _, now)
-			-- frozen in the middle of a step: the trunk leans the way it was going, one side of the roots off the ground
-			local side = if t.foot then 1 else -1
-			local tilt = t.lean * (if t.small then 0.26 else 0.03)
-			local w = if t.small and t.wob > 0.01 then math.sin(now * 17) * 0.1 * t.wob else 0
-			w += t.hit * math.sin(now * 42) * 0.03 -- struck: it shivers from the roots up
-			t.cf = cf * CF(0, tilt * (if t.small then 1.2 else 2), 0) * CFrame.Angles(-tilt * 0.7, 0, side * tilt + w)
+
+	-- ── the dark ──
+	local dark = { k = 0, from = 0, to = 0, was = false }
+	do
+		local e = Instance.new("ColorCorrectionEffect")
+		e.Name, e.Brightness, e.Contrast, e.Saturation = "NightBlink", 0, 0, 0
+		e.Parent = Lighting
+		C:keep(e)
+		dark.e = e
+	end
+	C:on("gutter", function(d)
+		dark.from, dark.to = d.t, d.t + d.time
+		C:rumble(0.2, 0, 0.15)
+	end)
+	local lampsOut = false
+	local wayLamps
+	local function lanterns(on) -- mine, and every lamp near enough to see by
+		if on ~= lampsOut then return end
+		lampsOut = not on
+		wayLamps(on)
+		if Viewmodel and Viewmodel.lantern then pcall(Viewmodel.lantern, on) end
+		C:sound(if on then "match_light" else "wind_gust", nil, { vol = if on then 0.8 else 0.5, pitch = if on then 1 else 1.4 })
+	end
+	local lamps = nil -- the lanterns along the way: they go out too
+	function wayLamps(on)
+		if not lamps then
+			lamps = {}
+			local map = workspace:FindFirstChild(C.area or "Area_wood")
+			for _, l in map and map:GetDescendants() or {} do if l:IsA("PointLight") or l:IsA("SpotLight") then table.insert(lamps, l) elseif l:IsA("BasePart") and l.Name == "flame" then table.insert(lamps, l) end end
+		end
+		for _, l in lamps do if l:IsA("Light") then l.Enabled = on else l.LocalTransparencyModifier = if on then 0 else 1 end end
+	end
+	C:keep(function() if lampsOut then wayLamps(true) end end)
+	C:frame(function(dt, t)
+		local k = 0
+		if t < dark.from then
+			local left = dark.from - t
+			if left < 1.7 then k = 0.45 * math.max(0, math.sin(t * 31) * math.sin(t * 13)) * (1 - left / 2) end
+		elseif t < dark.to then
+			k = math.min(1, (t - dark.from) * 14)
+			lanterns(false)
+		else
+			k = math.max(0, 1 - (t - dark.to) / 0.35) ^ 2
+			lanterns(true)
+		end
+		if math.abs(k - dark.k) > 0.002 then
+			dark.k = k
+			dark.e.Brightness, dark.e.Contrast, dark.e.Saturation = -0.42 * k, 0.75 * k, -0.4 * k
+		end
+	end)
+
+	-- ── the trees ──
+	local function eyesOf(t) -- two sparks. They are what is left when the light goes
+		local p = {}
+		for i = 1, 2 do p[i] = C:part({ Shape = Enum.PartType.Ball, Size = V3(0.36, 0.42, 0.3) * t.scale, Material = Enum.Material.Neon, Color = WARM, Transparency = 1 }) end
+		return p
+	end
+	local function setUp(i, a)
+		local t = { i = i, a = a, scale = a:GetAttribute("Scale") or 0.75, cf = a.CFrame, hit = 0, glow = 0, near = 999 }
+		t.h = Still.hold(C, a, { r = 2.4, h = 33 * t.scale, blind = function() return dark.k > 0.6 or phase == "run" or phase == "in" or a:GetAttribute("Red") == true or C:now() < (C.loose or 0) end, pose = function(cf, _, now)
+			local w = t.hit * math.sin(now * 44) * 0.03
+			t.cf = cf * ANG(0, 0, w)
 			return t.cf
 		end })
-		if not t.small then t.block = C:part({ Size = V3(3.6 * t.scale + 0.3, 14, 3.6 * t.scale + 0.3), Transparency = 1 }) end -- solid, on your own screen only
-		table.insert(trees, t)
-		byActor[a] = t
-		if a:GetAttribute("Seam") then heart = t end
+		t.block = C:part({ Size = V3(3.2 * t.scale + 0.2, 14, 3.2 * t.scale + 0.2), Transparency = 1 })
+		t.eyes = eyesOf(t)
+		trees[i], byActor[a] = t, t
 	end
-	C:on("wo_begin", function(d) for _, a in d.trees do if a and not byActor[a] then setUp(a) end end end)
-	local rootHint = false
-	local thumpT = 0
+	C:on("wd_begin", function(d) for i, a in d.trees do if a and not byActor[a] then setUp(i, a) end end end)
+	local beatT, nearest, stingT, turned = 0, 99, 0, 0
 	C:frame(function(dt, now)
 		local me = C:me()
 		local mine = me and me.Position or V3(0, 1e4, 0)
+		local eye = C:eye()
 		local behind = 99
 		for _, t in trees do
-			if not t.a.Parent then
-				if t.block then t.block.CanCollide = false end
-				if t.light then t.light.Brightness = 0 end
-				continue
-			end
+			if not t.a.Parent then continue end
 			local h = t.h
-			if not h.seen then
-				t.lean += ((if h.step then 1 else 0) - t.lean) * math.min(1, dt * 6)
-				if h.moved > 2.4 then h.moved, t.foot = 0, not t.foot end
-			end
-			t.hit = math.max(0, t.hit - dt * 1.6)
-			local c = t.a:GetAttribute("Caught") or 0
-			if c ~= t.caught then t.caught, t.wob = c, 1 end
-			t.wob = math.max(0, t.wob - dt * 0.22)
+			local red, hunt = t.a:GetAttribute("Red") == true, t.a:GetAttribute("Hunt") == true
 			local left = (t.a:GetAttribute("Rooted") or 0) - now
-			if t.a:GetAttribute("Seam") then -- the honest light breathes, and it lights the ground
-				lampOn(t)
-				local b = 0.5 + 0.5 * math.sin(now * 1.35 + 0.35 * math.sin(now * 0.47))
-				local g = 0.25 + 0.95 * b + 0.5 * pull.show
-				local q = math.floor(g * 40) / 40
-				if q ~= t.lastGlow then
-					t.lastGlow = q
-					t.a:SetAttribute("Glow", q)
-				end
-				t.lamp.CFrame = t.cf * CF(0.4 * t.scale, 6 * t.scale, -3.4 * t.scale)
-				t.light.Color, t.light.Brightness, t.light.Range = WARM, 0.6 + 2.1 * b + 2 * pull.show, 18 + 10 * b
-			elseif left > 0 then -- held by the roots: light in the ground that runs out, and stutters at the end
-				lampOn(t)
-				t.lit = true
-				local k = math.min(1, left / 5)
-				if left < 1.6 then k *= 0.55 + 0.45 * math.sin(now * 26) end
-				t.lamp.CFrame = CF(t.cf.Position + V3(0, 1.1, 0))
-				t.light.Color, t.light.Range, t.light.Brightness = t.rootColor or WARM, 13, 2.6 * k
-			elseif t.lit then
-				t.lit = false
-				t.light.Brightness = 0
-				C:sound("creak", t.cf.Position, { pitch = 0.6, vol = 0.8 })
-			end
-			if h.dist < 34 and now > (t.eyeT or 0) then -- they watch you back
-				t.eyeT = now + 0.25
-				t.a:SetAttribute("LookAt", (C:eye()))
-			end
-			if h.dist < 45 and not t.small and now > (t.leafT or now + t.seed % 5) then
-				t.leafT = now + 5 + (t.seed * 3.1) % 6
-				C:fx("leafburst", t.cf * CF(0, 20 * t.scale, 0), { n = 3, size = 0.6, color = "#b9bab0" })
-			elseif not t.leafT then t.leafT = now + t.seed % 6 end
+			t.hit = math.max(0, t.hit - dt * 1.4)
 			local away = ((t.cf.Position - mine) * FLAT).Magnitude
-			if t.block then
-				t.block.CFrame = CF(t.cf.Position + V3(0, 7, 0))
-				t.block.CanCollide = away > 2.6 * t.scale + 1.4
-				if t ~= heart and not h.seen and left <= 0 and away < behind then behind = away end
+			t.block.CFrame = CF(t.cf.Position + V3(0, 7, 0))
+			t.block.CanCollide = away > 2.6 * t.scale + 1.6 and phase ~= "run" and t ~= heldBy
+			if not h.seen and left <= 0 and hunt and away < behind then behind = away end
+			if h.dist < 60 and now > (t.eyeT or 0) then
+				t.eyeT = now + 0.2
+				t.a:SetAttribute("LookAt", eye)
+			end
+			-- it was further off when you last looked. That is the whole game, so say it out loud
+			if h.seen and not t.was then
+				if t.last and t.last - away > 7 and away < 34 and now > stingT and hunt then
+					stingT = now + 2.2
+					local k = 1 - away / 34
+					C:sound("bench_thump", nil, { pitch = 0.4, vol = 0.5 + 0.5 * k })
+					C:sound("tree_groan", t.cf.Position, { pitch = 1.5, vol = 0.35 + 0.4 * k })
+					C:shake(0.08 + 0.2 * k, 0.25)
+					C:rumble(0.3 + 0.5 * k, 0.1, 0.12)
+				end
+			elseif not h.seen and t.was then t.last = away end
+			t.was = h.seen
+			-- eyes: open when it is after you, brighter in the dark, red on the one that must not be looked at
+			local want = if t.a:GetAttribute("Anim") == "rooted" and not red then 0 elseif red then 1 elseif hunt then 0.75 else 0.25
+			if h.dist > 85 then want = 0 end
+			t.glow += (want - t.glow) * math.min(1, dt * 5)
+			local rig = C:rig(t.a)
+			local show = t.glow > 0.03 and rig ~= nil
+			for i, q in t.eyes do
+				local b = show and rig.boneCF and rig:boneCF(if i == 1 then "EyeR" else "EyeL") or nil
+				if b then
+					q.CFrame = b * CF(0, 0, -0.14 * t.scale)
+					q.Transparency = 1 - t.glow * math.min(1, 0.55 + 0.45 * dark.k + (if red then 0.4 else 0))
+					q.Color = if red then RED else WARM
+				elseif q.Transparency < 1 then q.Transparency = 1 end
+			end
+			if left > 0 then -- held in the light: it runs out, and stutters at the end
+				if not t.lamp then
+					t.lamp = C:part({ Size = V3(0.1, 0.1, 0.1), Transparency = 1 })
+					t.light = Instance.new("PointLight")
+					t.light.Range, t.light.Shadows = 13, false
+					t.light.Parent = t.lamp
+				end
+				local k = math.min(1, left / 3)
+				if left < 1.2 then k *= 0.55 + 0.45 * math.sin(now * 26) end
+				t.lamp.CFrame = CF(t.cf.Position + V3(0, 1.2, 0))
+				t.light.Color, t.light.Brightness = t.color or WARM, 2.4 * k
+			elseif t.light and t.light.Brightness > 0 then t.light.Brightness = 0 end
+		end
+		nearest = behind
+		-- my own heart
+		if taken and behind < 26 and now > beatT and phase ~= "in" then
+			local k = 1 - behind / 26
+			beatT = now + 1.05 - 0.68 * k
+			C:sound("bench_thump", nil, { vol = 0.25 + 0.6 * k, pitch = 0.55 })
+			C:rumble(0.12 + 0.45 * k, 0, 0.08)
+			C.beat = 1
+			if behind < 14 and turned < 1 and not C.toldTurn then
+				C.toldTurn = true
+				C:hint("Jump", "Behind you")
+				C:after(4, function() C:hint(nil) end)
 			end
 		end
-		-- one stands behind you: your own heart says so before anything else does
-		if behind < 17 and now > thumpT and (phase ~= "done") then
-			local k = 1 - behind / 17
-			thumpT = now + 0.95 - 0.5 * k
-			C:sound("bench_thump", nil, { vol = 0.3 + 0.5 * k, pitch = 0.55 })
-			C:rumble(0.15 + 0.4 * k, 0, 0.08)
-			if not rootHint and behind < 12 then
-				rootHint = true
-				C:hint("Cast", "Turn round. Flash it")
-				C:after(5, function() C:hint(nil) end)
+		C.beat = math.max(0, (C.beat or 0) - dt * 4)
+	end)
+
+	-- ── the heart of the wood ──
+	local heart = thing("night_heart")
+	local glow = C:part({ Size = V3(0.1, 0.1, 0.1), Transparency = 1 })
+	local warm = Instance.new("PointLight")
+	warm.Color, warm.Range, warm.Brightness, warm.Shadows = hex("#ff9a44"), 20, 2, false
+	warm.Parent = glow
+	local stone, carrier, spot = nil, nil, nil
+	do
+		local function find()
+			local map = workspace:FindFirstChild(C.area or "Area_wood")
+			local mk = map and map:FindFirstChild("Markers")
+			local s = mk and mk:FindFirstChild("HeartStone")
+			if s then stone = s.CFrame * CF(0, 2.5, 0) end
+			return s ~= nil
+		end
+		C:every(0.5, function() if find() then return false end return nil end)
+	end
+	local function showPieces()
+		for i = 1, 4 do for _, n in { "wood", "glow" } do local p = heart.by[n .. i] if p then p.LocalTransparencyModifier = if i <= pieces then 0 else 1 end end end
+	end
+	C:on("wd_heart", function(d)
+		if d.n < pieces then
+			C:sound("wood_crack", nil, { pitch = 1.3 })
+			C:fx("embers", CF((C:eye())), { size = 0.8, time = 0.4 })
+		end
+		pieces, taken = d.n, true
+		showPieces()
+	end)
+	C:on("wd_take", function(d)
+		taken, carrier = true, d.by
+		phase = "home"
+		C:hint(nil)
+		C:sound("heal", nil, { pitch = 0.6, vol = 0.8 })
+		C:sound("crack", nil, { pitch = 0.5 })
+		C:shake(0.5, 1.6)
+		C:rumble(0.8, 0.4, 0.8)
+		C:after(1.4, function() C:sound("wight_grumble", nil, { pitch = 0.45, vol = 0.7 }) end)
+	end)
+	C:frame(function(dt, t)
+		local at
+		local beat = C.beat or 0
+		local k = 1
+		if not taken then
+			if not stone then return end
+			beat = math.max(0, math.sin(t * 3.4)) ^ 6
+			at = stone * CF(0, 0.1 * math.sin(t * 1.3), 0) * ANG(0, t * 0.3, 0)
+		elseif carrier == C.uid or carrier == nil then -- in my left hand, below the lantern
+			local cam = workspace.CurrentCamera.CFrame
+			at = cam * CF(-0.62 + math.sin(t * 0.9) * 0.02, -0.98 + math.sin(t * 1.7) * 0.02, -1.75) * ANG(0.15, t * 0.25, 0.1)
+			k = 0.26
+		else
+			for _, p in game:GetService("Players"):GetPlayers() do
+				local r = p.UserId == carrier and p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+				if r then at = r.CFrame * CF(-1, 0, -1.6) end
 			end
+			k = 0.5
+		end
+		if not at then return end
+		spot = spot and at.Rotation + spot.Position:Lerp(at.Position, if k == 0.26 then 1 else math.min(1, dt * 12)) or at
+		heart.put(spot, k * (if taken then 1 else 1.5) * (1 + 0.07 * beat), 0.12 * beat)
+		glow.CFrame = spot * CF(0, 1.2 * k, 0)
+		warm.Brightness = (if taken then 0.9 else 2.4) * (1 + 1.6 * beat) * (0.4 + 0.6 * pieces / Wood.PIECES) * (1 - 0.8 * dark.k)
+		warm.Range = (if taken then 15 else 27) + 7 * beat
+	end)
+
+	-- ── the lantern that something else is holding ──
+	local fake = { i = nil, h = nil }
+	C:on("wd_lamp", function(d)
+		if d.on then
+			fake.i = d.i
+			if not fake.h then
+				fake.h = thing("lantern_hang")
+				local l = Instance.new("PointLight")
+				l.Color, l.Range, l.Brightness, l.Shadows = hex("#ffb066"), 30, 2.6, not C.small
+				l.Parent = fake.h.by.flame or fake.h.parts[1]
+				fake.l = l
+			end
+			fake.l.Enabled = true
+			for _, p in fake.h.parts do p.LocalTransparencyModifier = 0 end
+		elseif fake.i then
+			fake.i = nil
+			if fake.h then
+				fake.l.Enabled = false
+				for _, p in fake.h.parts do p.LocalTransparencyModifier = 1 end
+			end
+			C:sound("wight_screech", nil, { pitch = 0.5, vol = 0.6 })
+			C:rumble(0.8, 0.5, 0.3)
 		end
 	end)
-	-- the light sings very quietly, so that it can be found by ear
-	C:every(3.7, function() if heart and heart.a.Parent and heart.a:GetAttribute("Seam") and heart.h.dist < 110 then C:sound("wisp", heart.cf.Position + V3(0, 5, 0), { vol = 0.5, pitch = 0.8, rolloff = 110 }) end end)
+	C:frame(function(_, t)
+		local q = fake.i and trees[fake.i]
+		if q and fake.h then
+			local rig = C:rig(q.a)
+			local b = rig and rig.boneCF and rig:boneCF("HandR")
+			local at = if b then b.Position else (q.cf * CF(4.5 * q.scale, 14 * q.scale, -2)).Position
+			fake.h.put(CF(at + V3(0, -0.4, 0)) * ANG(math.sin(t * 1.1) * 0.05, 0, math.sin(t * 0.8) * 0.07), 0.9)
+		end
+	end)
 
-	-- ── the press ──
-	local P
-	P = Point(C, { reach = 62, hold = true, wide = 4, pick = function(t)
-		if t.kind == "heart" then return phase == "heart" and 1.6 or false end
-		if t.kind == "lump" then return 1.4 end
-		local x = t.actor and byActor[t.actor]
-		return x ~= nil and (x.a:GetAttribute("Rooted") or 0) - C:now() < 1.5 -- one that is held already is not in the way
-	end, feel = function(t, own, color, at, _)
-		if not t then return end
-		if t.kind == "lump" then return end
-		if t.kind == "heart" then
-			local eye, look = C:eye()
-			local to = if own then P.tip() else at + V3(0, 0, 6)
-			local s = Draw.stroke(at, to, 0.09, WARM, { trans = 0.15 }) -- a thread of light from the seam to your wand
-			Draw.fade(s, 0.28)
-			C:sound("wisp", at, { pitch = 0.75 + 0.6 * pull.k, vol = 0.8 })
-			C:sound("creak_soft", at, { pitch = 0.7 + math.random() * 0.2, vol = 0.8 })
-			C:fx("embers", CF(at, at + (eye - at)), { small = true, size = 0.5, time = 0.3 })
-			pull.v += 1.5
-			if own then
-				C:shake(0.04, 0.1)
-				C:rumble(0.25, 0.2, 0.08)
-			end
+	-- ── my two buttons ──
+	local seenWand, prof, flash = nil, nil, nil
+	local function wand()
+		local i = Me.info()
+		local w = i and i.wandId and ClientState.data.wands and ClientState.data.wands[i.wandId] or nil
+		if not prof or w ~= seenWand then
+			local ok, c = pcall(function() return w and WandMath.combat(w) end)
+			seenWand, prof = w, NightWand.of(w, ok and c or nil)
+			flash = Wood.flash(prof)
+		end
+		return prof, flash
+	end
+	local readyAt, cool = 0, 1
+	local ring -- a thin circle that closes as the wand gathers itself
+	do
+		local ok, stage = pcall(function() return C.Ui.stage() end)
+		if ok and stage then
+			ring = Instance.new("Frame")
+			ring.Name, ring.AnchorPoint, ring.Position, ring.Size = "Ready", Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(9, 9)
+			ring.BackgroundColor3, ring.BackgroundTransparency, ring.BorderSizePixel, ring.ZIndex = BONE, 0.4, 0, 3
+			local c = Instance.new("UICorner")
+			c.CornerRadius, c.Parent = UDim.new(0.5, 0), ring
+			ring.Parent = stage
+			C:keep(ring)
+		end
+	end
+	local lit = nil
+	local function glare(color, at, dir, power) -- the flash itself: a hard white-gold light with real shadows
+		if not lit then
+			lit = { p = C:part({ Size = V3(0.1, 0.1, 0.1), Transparency = 1 }), k = 0 }
+			lit.s, lit.o = Instance.new("SpotLight"), Instance.new("PointLight")
+			lit.s.Face, lit.s.Range, lit.s.Shadows = Enum.NormalId.Front, 60, true
+			lit.o.Range, lit.o.Shadows = 26, false
+			lit.s.Parent, lit.o.Parent = lit.p, lit.p
+		end
+		lit.p.CFrame = CFrame.lookAt(at, at + dir)
+		lit.k, lit.power = 1, power
+		local c = Draw.color(color):Lerp(Color3.new(1, 1, 1), 0.45)
+		lit.s.Color, lit.o.Color = c, c
+	end
+	C:frame(function(dt)
+		if lit and lit.k > 0 then
+			lit.k = math.max(0, lit.k - dt / 1.1)
+			local e = lit.k * lit.k
+			lit.s.Brightness, lit.o.Brightness = 16 * e * lit.power, 5 * e * lit.power
+		end
+		if ring then
+			local k = 1 - math.clamp((readyAt - os.clock()) / cool, 0, 1)
+			local s = if k >= 1 then 9 else 26 - 17 * k
+			ring.Size = UDim2.fromOffset(s, s)
+			ring.BackgroundTransparency = if k >= 1 then 0.35 else 0.85 - 0.3 * k
+			if k >= 1 and ring:GetAttribute("Wait") then
+				ring:SetAttribute("Wait", nil)
+				C:sound("charge_full", nil, { vol = 0.35 })
+				C:rumble(0, 0.3, 0.06)
+			elseif k < 1 then ring:SetAttribute("Wait", true) end
+			ring.Visible = taken and phase ~= "in"
+		end
+	end)
+	local function cast()
+		if not taken or phase == "in" then return end
+		if os.clock() < readyAt then
+			C:sound("flick", nil, { vol = 0.3 })
 			return
 		end
-		local x = byActor[t.actor]
-		if not x then return end
-		x.hit, x.rootColor = 1, Draw.color(color)
-		lampOn(x)
-		x.lamp.CFrame = CF(x.cf.Position + V3(0, 5, 0))
-		x.light.Color, x.light.Range, x.light.Brightness = Draw.color(color), 30, 7
-		C:fx("castHit", CFrame.lookAt(at, C:eye()), { color = color, power = 0.5 })
-		C:fx("ringPulse", CF(x.cf.Position + V3(0, 0.3, 0)), { color = color, size = 1.2 })
-		C:fx("leafburst", CF(x.cf.Position + V3(0, 18 * x.scale, 0)), { n = 12, size = 1, color = "#b9bab0" })
-		C:sound("bolt_wood", at, { pitch = 0.7 })
-		C:sound("tree_groan", at, { pitch = 1.25 + math.random() * 0.2, vol = 0.7 })
-		if own then
-			C:shake(0.1, 0.18)
-			C:rumble(0.45, 0.5, 0.12)
-		end
-	end, sure = function(d)
-		for _, i in d.also or {} do
-			local q = P.targets["t" .. i]
-			local x = q and byActor[q.actor]
-			if x then
-				x.hit, x.rootColor = 0.7, Draw.color(d.color)
-				C:fx("castHit", CF(x.cf.Position + V3(0, 5, 0)), { color = d.color, power = 0.2 })
-			end
-		end
-		if d.trick == "burn" then C:fx("embers", CF(d.at - V3(0, 4, 0)), { size = 2, time = 4 }) end
-	end })
-	P.lifted = function(_, own) if own then C:hint(nil) end end
-
-	-- ── the heartwood ──
-	C:on("wo_open", function(d)
-		phase = "heart"
-		pull.core = d.core
-		C:drive(d.core, function(t)
-			local h = heart
-			if not h then return nil end
-			local k = math.max(0, pull.show)
-			return h.cf * CF(0.35 * h.scale + math.sin(t * 31) * 0.02 * math.min(1, pull.v), (5.2 + 0.25 * math.sin(t * 1.7)) * h.scale, -(0.4 + 4.4 * k) * h.scale) * CFrame.Angles(0, 0, math.rad(82))
-		end)
-		if not C.late then C:after(0.6, function() if pull.k < 0.05 then C:hint("Cast", "Hold. Draw it out") C.taught = false end end) end
-		C:shake(0.1, 0.8)
-	end)
-	C:on("wo_pull", function(d)
-		pull.k = d.k
-		if d.back then
-			C:sound("wood_crack", heart and heart.cf.Position, { pitch = 0.8 })
-			pull.v = 0
-		end
-	end)
-	C:frame(function(dt)
-		pull.v = math.max(0, pull.v - dt * 4)
-		pull.show += (pull.k * (1 + 0.05 * pull.v) - pull.show) * math.min(1, dt * 9)
-	end)
-	C:on("wo_out", function(d)
-		phase, pull.k = "home", 0
+		local p, f = wand()
+		cool = f.cool
+		readyAt = os.clock() + cool
+		local eye, look = C:eye()
+		C:gesture("castbig", 1.7)
+		C:sound("cast_big", nil, { vol = 0.8, pitch = 1.15 })
+		C:sound("thunder", nil, { vol = 0.25, pitch = 2 })
+		glare(p.color, C:tip() or eye, look, 1)
+		if Camera and Camera.punchFov then Camera.punchFov(5) end
+		C:shake(0.2, 0.3)
+		C:rumble(0.6, 0.8, 0.18)
+		C:send("flash", { dir = look })
 		C:hint(nil)
-		C:shake(0.35, 0.6)
-		C:rumble(0.8, 0.7, 0.3)
-		local at = d.actor and d.actor.Position or C:eye()
-		C:fx("castHit", CF(at + V3(0, 5, 0)), { color = "#ffb45e", power = 1 })
-		C:sound("sparkle", at, { vol = 0.8, pitch = 0.8 })
+	end
+	-- a turn of the head, right round
+	local spin = nil
+	local function turn()
+		if spin or heldBy or not (Camera and Camera.turn) then return end
+		turned += 1
+		C:hint(nil)
+		spin = { t = 0, side = if C.lastSpin == 1 then -1 else 1 }
+		C.lastSpin = spin.side
+		C:sound("whoosh", nil, { pitch = 1.5, vol = 0.35 })
+	end
+	local SPIN = 0.2
+	RunService:BindToRenderStep("NightTurn", Enum.RenderPriority.Camera.Value - 1, function(dt)
+		if not spin then return end
+		local function e(k) return k * k * (3 - 2 * k) end
+		local a = e(math.min(1, spin.t / SPIN))
+		spin.t += dt
+		local b = e(math.min(1, spin.t / SPIN))
+		Camera.turn(math.pi * (b - a) * spin.side, 0)
+		if spin.t >= SPIN then spin = nil end
 	end)
-	-- each piece is a lantern of its own
-	C:frame(function(_, t)
-		for id, q in P.targets do
-			if q.kind == "lump" and q.actor and q.actor.Parent then
-				local a = P.things[id]
-				local at = a and a.cf and a.cf.Position or q.actor.Position
-				if not q.mem.lamp then
-					q.mem.lamp = C:part({ Size = V3(0.1, 0.1, 0.1), Transparency = 1 })
-					local l = Instance.new("PointLight")
-					l.Color, l.Range, l.Shadows = WARM, 13, false
-					l.Parent = q.mem.lamp
-					q.mem.l = l
-				end
-				q.mem.lamp.CFrame = CF(at + V3(0, 0.6, 0))
-				q.mem.l.Brightness = 1.5 + 0.35 * math.sin(t * 2.3 + #id)
+	C:keep(function() RunService:UnbindFromRenderStep("NightTurn") end)
+	C:keep(C:grab({ "Cast", "Jump" }, function(a, d)
+		if not d then return end
+		if a == "Cast" then cast() else turn() end
+	end))
+	C:on("wd_flash", function(d)
+		for _, i in d.hit do
+			local t = trees[i]
+			if t then
+				t.hit, t.color = 1, Draw.color(d.color)
+				C:fx("castHit", CF(t.cf.Position + V3(0, 6, 0)), { color = d.color, power = 0.4 })
+				C:fx("leafburst", CF(t.cf.Position + V3(0, 18 * t.scale, 0)), { n = 10, size = 1, color = "#b9bab0" })
+				C:sound("tree_groan", t.cf.Position, { pitch = 1.3 + math.random() * 0.2, vol = 0.6 })
+			end
+		end
+		if d.by ~= C.uid then glare(d.color, d.at, d.dir, 0.7) end
+		if d.trick == "burn" then C:fx("embers", CF(d.at - V3(0, 4, 0)), { size = 3, time = 6 }) end
+	end)
+
+	-- ── caught ──
+	C:on("wd_grab", function(d)
+		local t = trees[d.i]
+		if d.by ~= C.uid or not t then
+			if t then C:sound("wight_screech", t.cf.Position, { pitch = 0.7 }) end
+			return
+		end
+		heldBy = t
+		C:shake(0.9, 0.9)
+		C:rumble(1, 0.8, 0.5)
+		C:sound("wight_screech", nil, { pitch = 0.55, vol = 1 })
+		C:sound("creak", nil, { pitch = 0.5, vol = 1 })
+		local me = C:me()
+		local from = me and me.Position + V3(0, 1.6, 0) or (C:eye())
+		local flat = V3(from.X, t.cf.Position.Y, from.Z)
+		if (flat - t.cf.Position).Magnitude > 0.1 then t.h.cf = CFrame.lookAt(t.cf.Position, flat) end
+		local function face() -- where its eyes really are: on its roots it stands taller, and it bends down to you
+			local rig = C:rig(t.a)
+			local r, l = rig and rig.boneCF and rig:boneCF("EyeR"), rig and rig.boneCF and rig:boneCF("EyeL")
+			return if r and l then (r.Position + l.Position) / 2 else (t.h.cf * CF(0, 12.4 * t.scale, -2.4 * t.scale)).Position
+		end
+		local dir = ((from - t.h.cf.Position) * FLAT + V3(0.01, 0, 0)).Unit
+		if Camera and Camera.cutscene then -- up you go: its face, and yours
+			local handle = Camera.cutscene(function(q)
+				local k = math.min(1, q / 0.35)
+				k = 1 - (1 - k) ^ 3
+				local look = face()
+				local at = from:Lerp(look + dir * (7 * t.scale) + V3(0, -0.3, 0), k)
+				local jig = 0.05 * math.max(0, 1 - q / d.time)
+				return CFrame.lookAt(at + V3(math.sin(q * 41), math.cos(q * 37), 0) * jig, look + V3(0, -0.5 * t.scale, 0)) * ANG(0, 0, math.sin(q * 5) * 0.06), 74
+			end, { hold = true, blend = 0.1, sway = 1 })
+			C.grabCam = handle
+			C:keep(function() handle.stop() end)
+		end
+	end)
+	C:on("wd_free", function(d)
+		C.loose = C:now() + 0.5 -- everything has been put somewhere else meanwhile
+		if d.by ~= C.uid then return end
+		heldBy = nil
+		if C.grabCam then
+			C.grabCam.stop()
+			C.grabCam = nil
+		end
+		if Camera and Camera.release then Camera.release(0.15) end
+		C:shake(0.7, 0.5)
+		C:rumble(0.9, 0.6, 0.25)
+		C:sound(if d.saved then "explode" else "slam", nil, { vol = 0.8 })
+		if Camera and Camera.kick then Camera.kick(-14, 0, 24) end
+	end)
+
+	-- ── they run ──
+	C:on("wd_run", function()
+		phase = "run"
+		C:hint(nil)
+		C:shake(0.7, 2.4)
+		C:rumble(1, 0.6, 1.2)
+		C:after(1.6, function()
+			C:sound("wight_screech", nil, { pitch = 0.6, vol = 1 })
+			C:sound("tree_split", nil, { vol = 0.8, pitch = 0.8 })
+		end)
+		local A = sib("Audio")
+		if A and A.music then
+			pcall(A.music, "dragon", 0.6)
+			C:keep(function() pcall(A.music, nil, 1.5) end)
+		end
+		if Controls and Controls.speed then Controls.speed("wood", 1.03) end
+	end)
+	local stepT = 0
+	C:frame(function(dt)
+		if phase ~= "run" then return end
+		stepT -= dt
+		if stepT < 0 then
+			local k = math.clamp(1 - nearest / 50, 0.15, 1)
+			stepT = 0.17
+			C:shake(0.1 + 0.25 * k, 0.2)
+			C:rumble(0.3 * k + 0.1, 0.1, 0.1)
+			local t = trees[math.random(1, math.max(1, #trees))]
+			if t then
+				C:sound("tree_crash", t.cf.Position, { vol = 0.35, pitch = 1.5 + math.random() * 0.5, rolloff = 120 })
+				C:fx("dust", CF(t.cf.Position), { small = true, size = 2 })
 			end
 		end
 	end)
-	C:on("wo_grab", function(d)
-		dark.flash(0.35)
-		C:shake(0.55, 0.5)
-		C:rumble(0.9, 0.7, 0.35)
-		C:sound("creak", d.at, { pitch = 0.5, vol = 1 })
-		C:sound("whoosh", d.at, { pitch = 0.7 })
+
+	-- ── the door ──
+	C:on("wd_in", function(d) if d.by == C.uid then C:sound("door_open", nil, { pitch = 0.8 }) end end)
+	local door = nil
+	local function doorTo(a, time, sound)
+		door = door or C:turnGroup("HutDoor")
+		if not door then return end
+		if not door.hinge then
+			local best -- the hinge is where the map hung it
+			local map = workspace:FindFirstChild(C.area or "Area_wood")
+			local mk = map and map:FindFirstChild("Markers")
+			local m = mk and mk:FindFirstChild("Door")
+			best = m and m.CFrame * CF(-2.55, 0.15, -0.1) or CF()
+			door.hinge, door.a = best, 112
+		end
+		local from, t0 = door.a, 0
+		local stop
+		stop = C:frame(function(dt)
+			t0 += dt
+			local k = math.min(1, t0 / time)
+			door.a = from + (a - from) * (if sound == "slam" then k * k * k else k * k * (3 - 2 * k))
+			door.set(door.hinge * ANG(0, math.rad(door.a - 112), 0) * door.hinge:Inverse())
+			if k >= 1 then
+				stop()
+				if sound then C:sound(sound, door.hinge.Position, { vol = 1 }) end
+			end
+		end)
+	end
+	C:on("wd_shut", function()
+		phase = "in"
+		C:hint(nil)
+		if Controls and Controls.speed then Controls.speed("wood", nil) end
+		local A = sib("Audio")
+		if A and A.music then pcall(A.music, "", 0.2) end
+		doorTo(0, 0.24, "slam")
+		C:after(0.24, function()
+			C:sound("door_close", nil, { vol = 1, pitch = 0.8 })
+			C:shake(0.8, 0.5)
+			C:rumble(1, 0.8, 0.3)
+		end)
+		C:after(0.3, function() if door and Camera and Camera.lookAt then Camera.lookAt(door.hinge.Position + V3(0, 3, 0) + door.hinge.RightVector * 2.5, 0.5) end end)
+		for i, at in { 0.7, 0.95, 1.3 } do C:after(at, function() C:sound("slam", door and door.hinge.Position, { vol = 0.7 - i * 0.12, pitch = 0.8 }) C:shake(0.4 - i * 0.08, 0.3) end) end
+		-- and then, quite politely
+		for i, at in { 2.7, 3.0, 3.3 } do C:after(at, function() C:sound("knock_wood", door and door.hinge.Position, { vol = 0.7, pitch = 1.5 }) end) end
 	end)
-	C:on("wo_seen", function() C:sound("step_grass", nil, { vol = 0.3, pitch = 1.8 }) end)
-	C:on("wo_home", function() phase = "done" C:hint(nil) end)
+	C:on("wd_small", function()
+		doorTo(38, 1.3)
+		C:sound("door_open", door and door.hinge.Position, { pitch = 1.2, vol = 0.6 })
+		local g = Rig.new("walking_tree", { scale = 0.075 }, C.folder, meshes)
+		local B = sib("BeastRig")
+		if B and B.new then
+			local r = B.new("walking_tree", { scale = 0.075 }, C.folder)
+			if r then
+				if g then g:destroy() end
+				g = r
+			end
+		end
+		if not g or not door then return end
+		C:keep(function() g:destroy() end)
+		local ok, anim = pcall(function() return require("../Anim/walking_tree") end)
+		local a, b = door.hinge * CF(3.4, 0, -1.6), door.hinge * CF(3.2, 0, 4.6)
+		local t0, hop = 0, 0
+		C:frame(function(dt, now)
+			t0 += dt
+			local q = math.clamp((t0 - 1.1) / 2.6, 0, 1)
+			local n = q * 6
+			local y = if q > 0 and q < 1 then math.abs(math.sin(n * math.pi)) * 0.5 else 0
+			if math.floor(n) > hop and q < 1 then
+				hop = math.floor(n)
+				C:sound("step_wood", a.Position, { pitch = 1.9, vol = 0.5 })
+			end
+			local at = a.Position:Lerp(b.Position, q) + V3(0, y + 0.02, 0)
+			local eye = C:eye()
+			local cf = CFrame.lookAt(at, V3(eye.X, at.Y, eye.Z))
+			if q >= 1 and not C.sat then
+				C.sat = true
+				C:sound("wight_purr", at, { pitch = 1.8, vol = 0.8 })
+				C:fx("sparkle", CF(at + V3(0, 1.5, 0)), { small = true, color = "#ffd9a0" })
+				doorTo(0, 0.8, "door_close")
+			end
+			if ok and type(anim) == "function" then pcall(anim, g, { anim = if q > 0 and q < 1 then "creep" else "idle", animT = t0, speed = if q > 0 and q < 1 then 2 else 0, seed = 7, tells = {}, lookAt = eye, root = cf, attr = function() return nil end }, now, dt) end
+			g:apply(cf)
+		end)
+	end)
+
+	-- ── carrying it makes you slow, and they know ──
+	C:frame(function()
+		if taken and not C.slowed and phase ~= "run" then
+			C.slowed = true
+			if Controls and Controls.speed then
+				Controls.speed("wood", 0.84)
+				C:keep(function() Controls.speed("wood", nil) end)
+			end
+			C:after(5, function() if turned == 0 and not C.toldTurn then C.toldTurn = true C:hint("Jump", "Look behind you") C:after(4, function() C:hint(nil) end) end end)
+			C:after(16, function() if readyAt == 0 then C:hint("Cast", "Flash") C:after(3.5, function() C:hint(nil) end) end end)
+		end
+	end)
 end
