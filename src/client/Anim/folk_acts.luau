@@ -70,7 +70,7 @@ function F.relay(m, T, dt) -- targets on their way to the springs
 	end
 	for _, k in { "R", "L" } do -- from behind the back to the front, or the other way: round the hip, not through it
 		local at, to = m.x["az" .. k], T["az" .. k]
-		if at and to and T["ay" .. k] < -0.5 and m.vel.Magnitude < 1 and ((at > 0.0 and to < 0.55) or (at < 0.45 and to > 0.4)) then T["ax" .. k] = max(T["ax" .. k], 0.26) end
+		if at and to and T["ay" .. k] < -0.5 and m.vel.Magnitude < 1 and ((at > 0.0 and to < 0.55) or (at < 0.45 and to > 0.4)) then T["ax" .. k] = max(T["ax" .. k], 0.31) end
 	end
 	for n, lag in F.LAG do
 		local t = T[n]
@@ -91,6 +91,11 @@ function F.build(H)
 	local OWN = { -- the ways of standing that belong together in one person; the first is his usual one
 		{ "down", "belt", "wrist" }, { "clasp", "down", "wrist" }, { "belt", "down", "clasp" }, { "behind", "half", "down" }, { "wrist", "clasp", "down" }, { "clasp", "belt", "down" }, { "down", "half", "wrist" }, { "half", "behind", "belt" },
 	}
+	local function touch(T, m, s, k, p, px, py, pz) -- a hand to a place given in his chest's own space
+		local S = m.sh[s]
+		local d = (p - Vector3.new(S.X, S.Y, S.Z)) / m.k
+		to(T, s, k, if s == "R" then d.X else -d.X, d.Y, d.Z, px, py, pz)
+	end
 	local A = {}
 	-- ── standing ───────────────────────────────────────────────────────────────────────────────────────────
 	-- ── the duel (attribute Guard: he is fighting). One foot forward, side on, the weight between his feet; the wand is always on you ──────────────
@@ -618,12 +623,17 @@ function F.build(H)
 		for _, s in { "R", "L" } do
 			if not ((s == "R" and (c.rightBusy or c.carrying)) or (s == "L" and c.leftBusy)) then
 				local e = if s == "R" then 1 else -1
-				to(T, s, k, lerp(-0.22, -0.52, rub), lerp(-0.86, -0.92, rub), lerp(-1.0, -0.84, rub) + r * e, 0.4, -1, 0.5)
+				to(T, s, k, lerp(-0.22, -0.52, rub), lerp(-0.86, -0.92, rub), lerp(-1.12, -0.84, rub) + r * e, 0.4, -1, 0.5)
 				wrist(T, s, 0.2 * k * (1 - rub), lerp(-0.35, 0.05, rub) * k, 0.12)
 			end
 		end
-		T.crx -= 0.08 * k
-		T.nrx -= 0.04 * k
+		T.crx -= 0.16 * k
+		T.hrx -= 0.05 * k
+		T.hz += 0.06 * k
+		T.shR += 0.08 * k
+		T.shL += 0.08 * k
+		T.hx += 0.05 * sin(t * 2.2) * k -- from one cold foot to the other
+		T.nrx += 0.04 * k
 		T.smR += 0.3 * k
 		T.smL += 0.3 * k
 	end
@@ -650,10 +660,13 @@ function F.build(H)
 		local t = c.at
 		local k = pulse(t, 0, 0.55, 2.9, 3.55)
 		if c.rightBusy or c.leftBusy or c.carrying then k = 0 end
-		to(T, "L", k, -0.62, -0.92, -0.72, 0.8, -0.8, 0.4)
-		wrist(T, "L", 0.1, 0.2 * k, 0.4)
-		to(T, "R", k, -0.50, -0.14, -0.72, 0.35, -1, 0)
-		wrist(T, "R", 0.1 * k, 0.15 * k, 0.62)
+		to(T, "L", k, -0.86, -0.90, -0.60, 0.8, -0.8, 0.4)
+		wrist(T, "L", -0.1, 0.1 * k, 0.75)
+		if c.m.chin then touch(T, c.m, "R", k, c.m.chin + Vector3.new(0.10, -0.47 + 0.025 * sin(t * 3.1) * k, -0.05), 0.45, -1, 0.1) else to(T, "R", k, -0.50, -0.14, -0.72, 0.35, -1, 0) end -- it is ON the chin, and strokes it
+		wrist(T, "R", -0.55 * k, 0.15 * k, 0.8)
+		T.nrx -= 0.26 * k -- the head comes down to the hand
+		T.crx -= 0.05 * k
+		T.hx += 0.05 * k * c.m.side
 		T.nrz += 0.09 * k
 		T.nry += 0.06 * k
 		if k > 0.2 then T.glanceP, T.glanceY = 0.22, -0.35 + 0.3 * noise(t * 0.45, c.seed) end
@@ -843,8 +856,30 @@ function F.build(H)
 		T.lid -= 0.3 * k
 		T.brR += 0.4 * k
 		if not (c.rightBusy or c.leftBusy or c.carrying) and F.slim(c.s.girth) then
-			to(T, "R", k, -0.40, -1.20, 0.74, 0.9, 0, 0.5)
-			to(T, "L", k, -0.32, -1.28, 0.70, 0.9, 0, 0.5)
+			local b = (c.s.girth and c.s.girth.b and c.s.girth.b[5] or 0.4) + 0.14 -- in the small of his own back, not out behind him
+			to(T, "R", k, -0.46, -1.12, b, 1, 0.1, 0.35)
+			to(T, "L", k, -0.40, -1.20, b - 0.03, 1, 0.1, 0.35)
+			wrist(T, "R", 0.1, 0.1, 0.45)
+			wrist(T, "L", 0.1, 0.1, 0.45)
+		end
+	end
+	function A.sit(T, c) -- on a real seat: he lets himself down, the hands go to his own knees, and he does not sit like a statue
+		local t = c.at
+		H.anims.sit(T, c)
+		local m = c.m
+		local lean = 0.5 + 0.5 * noise(t * 0.16, c.seed + 2) -- now upright, now with his forearms on his thighs
+		T.crx -= 0.05 + 0.20 * lean
+		T.hrx -= 0.04 * lean
+		T.nrx += 0.16 * lean
+		T.hry += 0.10 * noise(t * 0.13, c.seed + 4)
+		if m.chestCF and m.kneeR then
+			for _, s in { "R", "L" } do
+				local kn, hp = m["knee" .. s], m["hipJ" .. s]
+				local along = 0.74 + 0.10 * noise(t * 0.2, c.seed + (if s == "R" then 6 else 9))
+				local p = hp:Lerp(kn, along) + Vector3.new(0, 0.30, 0)
+				touch(T, m, s, 1, m.chestCF:PointToObjectSpace(p), 0.9, -0.2, 0.6)
+				wrist(T, s, 0.30, 0.05, 0.30 + 0.12 * noise(t * 0.4, c.seed + 12))
+			end
 		end
 	end
 	function A.lookback(T, c) -- over the shoulder: the eyes first, then the head, the chest a little. A neck is not an owl's

@@ -858,6 +858,12 @@ function H.new(persona)
 		set("Head", headP)
 		local head = chest * CF(m.neck0) * neckP * CF(m.head0) * headP
 		m.headPos = head * V3(0, 0.5, 0)
+		if m.real then -- where his own chin and knees are, seen from his chest: hands that touch themselves really touch
+			local eyes = rig.d.bones.EyeR
+			local ep = if eyes then eyes.off.Position else V3(0, 0.4, -0.35)
+			m.chin = chest:PointToObjectSpace(head * V3(0.03, ep.Y - 0.40, ep.Z - 0.06))
+			m.chestCF = chest
+		end
 		-- ---- face ----
 		m.blink += dt
 		if clock > m.blinkAt and not Pm.noBlink and m.blink > 0.5 then
@@ -1055,6 +1061,7 @@ function H.new(persona)
 				end
 				local r1, r2, u, w = limbIK(ZERO, hi * (ank - hipJ), hi * V3(e * (wf and 0.05 or 0.16) - sin(yaw) * 0.6, 0, -1), l1, l2, true)
 				set("Thigh" .. k, r1)
+				if T.sit then m["knee" .. k], m["hipJ" .. k] = hipJ + hr * r1 * V3(0, -l1, 0), hipJ end
 				set("Shin" .. k, CF(0, -(l1 - m.l1), 0) * (r1:Inverse() * r2))
 				local desired = ANG(0, yaw, 0) * ANG(pitch, 0, 0)
 				set("Foot" .. k, CF(0, -(l2 - m.l2), 0) * ((hr * r2):Inverse() * desired))
@@ -1092,8 +1099,8 @@ function H.new(persona)
 		local sitK = T.sit and 0.8 or 1
 		local fR = max(plant.R[1], plant.R[2]) * sitK - rs - hipP * 0
 		local fL = max(plant.L[1], plant.L[2]) * sitK - rs - hipP * 0
-		hangBone("SkirtFR", "sFR", hipP, hipR, 0.55, 11, 0.38, max(-0.12, fR), nil, 0.03 * abs(swirl) + max(0, (plant.R[3] or 0)) * 0.5, 0.03 * abs(swirl))
-		hangBone("SkirtFL", "sFL", hipP, hipR, 0.55, 10.4, 0.38, max(-0.12, fL), nil, -0.03 * abs(swirl) + min(0, (plant.L[3] or 0)) * 0.5, 0.03 * abs(swirl))
+		hangBone("SkirtFR", "sFR", hipP, hipR, 0.55, 11, 0.38, max(-0.12, if T.sit then min(0.80, fR) else fR), nil, 0.03 * abs(swirl) + max(0, (plant.R[3] or 0)) * 0.5, 0.03 * abs(swirl))
+		hangBone("SkirtFL", "sFL", hipP, hipR, 0.55, 10.4, 0.38, max(-0.12, if T.sit then min(0.80, fL) else fL), nil, -0.03 * abs(swirl) + min(0, (plant.L[3] or 0)) * 0.5, 0.03 * abs(swirl))
 		local bk = min(plant.R[1], plant.R[2], plant.L[1], plant.L[2]) + rs + 0.03
 		local sB = hangBone("SkirtB", "sB", hipP, hipR, 0.9, 9, 0.32, nil, min(0.05, bk) + (T.sit and 0.3 or 0), -0.04 * swirl, -0.04 * abs(swirl) - (T.sit and 0.12 or 0))
 		-- raised or spread arms carry the cloak with them
