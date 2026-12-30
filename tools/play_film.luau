@@ -9,6 +9,7 @@ local function load(n)
 	return cache[n]
 end
 local Play, Walk = load("CraftPlay"), load("CraftWalk")
+local Life = if process.env.LIFE == "0" then nil else load("HandLife") -- LIFE=0: the bare rules, as it was before 30 Dec 22:00
 Bots.Play = Play
 local map = serde.decode("json", fs.readFile("build/maps/Workroom.json"))
 local m = {}
@@ -27,15 +28,20 @@ for n, spec in process.args do
 	for k, v in COL do if string.sub(core, 1, #k) == k then tint = v end end
 	local g = Play.new(kind, { walk = w, level = tonumber(q[2] or "1"), core = core, color = tint, seed = 5 + n })
 	local bot = Bots.new(tonumber(q[4] or "1"), q[5] or "stick", 3 + n)
-	local want = {}
+	local want, life = {}, Life and Life.new(4)
 	for _, x in string.split(when, ",") do
 		local a, b = string.match(x, "^([%d.]+)%-([%d.]+)$")
 		if a then for t = tonumber(a), tonumber(b), 1 / 12 do table.insert(want, t) end else table.insert(want, tonumber(x)) end
 	end
 	local hold = Play.HOLD[STEP[kind]]
 	for _, t in want do
-		while g.t < t and not g.done do g:step(1 / 60, bot(g, 1 / 60)) end
-		local o = Play.show(w, w:at(hold), g:picture())
+		local o
+		while g.t < t and not g.done do
+			g:step(1 / 60, bot(g, 1 / 60))
+			o = Play.show(w, w:at(hold), g:picture())
+			if life then life:step(1 / 60, o) end
+		end
+		o = o or Play.show(w, w:at(hold), g:picture())
 		local props, extra = {}, {}
 		for k, p in o.props do props[k] = { flat(p.cf), p.scale and { p.scale.X, p.scale.Y, p.scale.Z } or 1, p.show or 1, p.model } end
 		for _, e in o.extra do table.insert(extra, { e.k, flat(e.cf), e.size and { e.size.X, e.size.Y, e.size.Z } or 0, e.color, e.neon and 1 or 0, e.tr or 0, e.model or 0, e.metal and "metal" or e.glass and "glass" or e.skin or 0 }) end

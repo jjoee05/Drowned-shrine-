@@ -33,6 +33,26 @@ for side,sx in(('right',1),('left',-1)):
     c=mul(c,[1.03,.80,.78],skin*(.42*pad+.2*heel+.24*row)*(1+.35*a));c=mul(c,[1.05,1.06,1.0],skin*hollow*.8)
     c=mul(c,[1.0,.86,.85],skin*np.clip(.55*a+.45*b,0,1)*.32);c=mul(c,[1.04,1.04,.98],skin*np.clip(-.6*a-.4*b,0,1)*.8) # flushed and pale, never even
     c=mul(c,[.94,.97,1.02],skin*np.clip(noise(P*14,7)-.6,0,1)*palm*.8) # a vein deep down
+    # the back of the hand: blood over the knuckles, paler where the skin is stretched between them, veins blue-green under it, hair-fine freckling
+    par={q:i for i,x in enumerate(j['nodes']) for q in x.get('children',[])}
+    def at(i): return np.array(j['nodes'][i].get('translation',[0,0,0]))+(at(par[i]) if i in par else 0)
+    J3={q['name']:at(i)*[sx,1,1] for i,q in enumerate(j['nodes']) if 'name' in q}
+    for f in('Thumb','Index','Middle','Ring','Pinky'):
+        for k,(r,m) in enumerate(((.085,.85),(.062,1.),(.048,.7)),1):
+            if f=='Thumb' and k==1: continue
+            v=(P-J3[f'{f}{k}'])*[.55,1,.9];h=E1(np.linalg.norm(v,axis=1)/(r*1.25))*back
+            c=mul(c,[1.02,.70,.66],skin*h*m*.4);c=mul(c,[1.06,1.08,1.06],skin*E1((np.linalg.norm(v,axis=1)-r*1.9)/(r*.6))*back*.28)
+    def line(p,q):
+        o=np.full(len(P),9.)
+        for a_,b_ in zip(q[:-1],q[1:]):
+            a_,b_=np.array(a_),np.array(b_);d_=b_-a_;t=np.clip(((p-a_)@d_)/(d_@d_),0,1);o=np.minimum(o,np.linalg.norm(p-a_-t[:,None]*d_,axis=1))
+        return o
+    wav=.013*noise(P*8,8)
+    for q_,s_ in(([(.02,.1),(.05,-.14),(0,-.3),(.155,-.46),(.165,-.74)],1),([(0,-.3),(-.075,-.46),(0,-.74)],.85),([(-.075,-.46),(-.16,-.7)],.7),([(-.02,.1),(-.11,-.12),(-.16,-.36)],.6)):
+        c=mul(c,[.70,.90,.99],skin*back*E1((line(P[:,1:],q_)+wav)/.021)*s_*.62)
+    c=mul(c,[.86,.76,.68],skin*back*np.clip(noise(P*48,17)-1.1,0,1)*.5)
+    # nails: a clean pink plate, paler at the root
+    c=mul(c,[1.05,1.02,1.04],nail*.7)
     c=c*(1+.022*e*skin)[:,None];c=np.clip(c,0,1)
     raw=np.frombuffer(d,np.uint8);at=lambda q:q.__array_interface__['data'][0]-raw.__array_interface__['data'][0];k=0;put=[]
     for q,u in zip(cols,[view(x['NORMAL'],np.float32,3) for x in ps]):

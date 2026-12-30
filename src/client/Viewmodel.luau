@@ -34,6 +34,8 @@ local Haptics = require("./Feel/Haptics")
 local Maths = require("./Feel/Maths")
 local Me = require("./Feel/Me")
 local Poses = require("./Feel/Poses")
+local Motion = require("./Feel/Motion")
+local Carry = require("./Feel/Carry")
 local Theme = require("./UI/Theme")
 local V3, CF, A, rad = Vector3.new, CFrame.new, CFrame.Angles, math.rad
 local Viewmodel = {}
@@ -53,6 +55,7 @@ local wall = 0
 local clock, idle, nextFidget = 0, 0, 9
 local sway = Maths.spring(Vector3.zero, 2.6, 0.55)
 local drift = Maths.spring(Vector3.zero, 2.1, 0.7)
+local carry = Carry.new()
 local glowBall: any, glowAnchor: any, glowLight: any, lampAnchor: any, lampLight: any = nil, nil, nil, nil, nil
 local tipWorld = Vector3.zero
 local lampOn = false
@@ -133,7 +136,7 @@ local function handle() -- one finger a call; nil until all five are there
 	if i <= 5 then fistX[i] = HandPose.solve(i, fistX.sk, FIST, ROUND[i][1], rad(ROUND[i][2]), 0) end
 	return #fistX >= 5
 end
-local function poseFine(q, p, side, view, wide, holds)
+local function poseFine(q, p, side, view, wide, holds, onto) -- onto = { frame, w }: this fist closes round something that is already there, +Y along it
 	local k = K * HANDSCALE
 	local palm = CF(p[1] * K * wide, p[2] * K * wide, p[3] * K) * CFrame.fromEulerAnglesYXZ(rad(p[4]), rad(p[5]), rad(p[6]))
 	local shut = if holds and fistX and #fistX >= 5 then math.clamp((p[21] - 0.42) / 0.55, 0, 1) else 0 -- p[21] = how far the middle finger is curled: 0.36 at rest, 1.05 in a fist
@@ -153,6 +156,16 @@ local function poseFine(q, p, side, view, wide, holds)
 		for n, c in pose do pose[n] = mirror(c) end
 		grip = mirror(grip)
 		hand = mirror(hand)
+	end
+	if onto and onto[2] > 0 then
+		local to, w = view:ToObjectSpace(onto[1]), onto[2]
+		local ax = grip.YVector:Cross(to.YVector)
+		local turn = if ax.Magnitude > 1e-4 then CFrame.fromAxisAngle(ax.Unit, math.atan2(ax.Magnitude, grip.YVector:Dot(to.YVector)) * w) else CFrame.identity
+		local at = grip.Position:Lerp(to.Position, w)
+		hand = CF(at + turn * (hand.Position - grip.Position)) * turn * hand.Rotation
+		pose.Hand = turn * pose.Hand
+		pose.Forearm = CFrame.identity:Lerp(turn, 0.45) * pose.Forearm
+		grip = CF(at) * turn * grip.Rotation
 	end
 	moveFine(q, view * CF(hand.Position), pose)
 	return view * grip
@@ -289,7 +302,17 @@ function Viewmodel.play(name, opts)
 			name, def = "nudge", Poses.actions.nudge
 		end
 	end
-	local a = { name = name, def = def, t = 0, speed = opts and opts.speed or 1, stopping = false }
+	if def.takes then -- another one than last time
+		local n = #def.takes + 1
+		local k = math.random(1, n - 1)
+		if k >= (Viewmodel._take or n) then k += 1 end
+		Viewmodel._take = k
+		if k > 1 then
+			def = table.clone(def)
+			def.R = def.takes[k - 1]
+		end
+	end
+	local a = { name = name, def = def, t = 0, speed = opts and opts.speed or 1, pace = opts and opts.speed or 1, stopping = false }
 	if def.layer then
 		for i = #layers, 1, -1 do if layers[i].name == name then table.remove(layers, i) end end
 		table.insert(layers, a)
@@ -360,6 +383,8 @@ local function advance(a: any, dt: number): boolean
 		if def.loop and t1 >= def.loop[2] then
 			happen(a, t0, def.loop[2])
 			t1 = def.loop[1] + (t1 - def.loop[2])
+			a.sizeTo = 0.84 + 0.3 * math.random()
+			a.speed = (a.pace or a.speed) * (0.93 + 0.14 * math.random())
 			t0 = def.loop[1]
 		elseif def.hold and t1 > def.hold then
 			t1 = math.max(def.hold, t0)
@@ -427,8 +452,7 @@ local function step(dt: number)
 	local dr = Maths.stepSpring(drift, dt)
 	local phase, amp, run = b.stride.phase, b.stride.amp * bob, b.run
 	local two = (phase % 2) * math.pi
-	local bx = math.sin(two - 0.5) * Maths.lerp(0.035, 0.075, run) * amp
-	local by = -math.cos(two * 2 - 1.1) * Maths.lerp(0.028, 0.06, run) * amp
+	carry:step(dt, { phase = phase, amp = b.stride.amp, run = run, ahead = b.ahead, side = b.side, grounded = b.grounded, bob = bob })
 	local breath = math.sin(clock * Maths.lerp(1.25, 3.2, b.effort)) * Maths.lerp(0.012, 0.035, b.effort)
 	wall += (wallAhead(view) - wall) * Maths.damp(14, dt)
 	chargeNow += (chargeGoal - chargeNow) * Maths.damp(9, dt)
@@ -450,17 +474,25 @@ local function step(dt: number)
 		local pose = Poses.right[h.held.kind]
 		local d = act and act.def
 		local keys = d and (if side == 1 then d.R else d.L)
-		if keys and not (side == -1 and h.prop) then pose = Poses.track(keys, d.dur, act.t, pose, if side == 1 then d.absR else d.absL, s[1]) end
+		local along = side == 1 and d and not d.R and d.S or nil -- the other hand goes with the body
+		if keys and not (side == -1 and h.prop) then pose = Motion.track(Poses, keys, d.dur, act.t, pose, if side == 1 then d.absR else d.absL, s[1], d.firm) end
+		if along then pose = Motion.track(Poses, along, d.dur, act.t, pose, false, s[1]) end
+		if keys and d.loop then -- work has no two strokes alike
+			act.size = (act.size or 1) + ((act.sizeTo or 1) - (act.size or 1)) * math.min(1, dt * 4)
+			local rest = Poses.right[h.held.kind]
+			if not d.absR then for i = 1, 9 do pose[i] = rest[i] + (pose[i] - rest[i]) * act.size end end
+		end
 		for i, l in layers do
 			local lk = if side == 1 then l.def.R else l.def.L
-			if lk and not (side == -1 and h.prop and l.def.absL) then pose = Poses.track(lk, l.def.dur, l.t, pose, if side == 1 then l.def.absR else l.def.absL, s[2 + i % 2]) end
+			if lk and not (side == -1 and h.prop and l.def.absL) then pose = Motion.track(Poses, lk, l.def.dur, l.t, pose, if side == 1 then l.def.absR else l.def.absL, s[2 + i % 2]) end
 		end
 		local cur = h.cur
 		if not cur then
 			cur = table.clone(pose)
 			h.cur = cur
 		end
-		Poses.lerp(cur, pose, Maths.damp(if busy or #layers > 0 then 38 else 13, dt), cur)
+		h.motion = h.motion or Motion.new()
+		h.motion:step(cur, pose, dt, busy or #layers > 0)
 		-- living offsets, written into a copy
 		local p = s[3]
 		for i = 1, Poses.count do p[i] = cur[i] end
@@ -474,15 +506,13 @@ local function step(dt: number)
 			p[3] += (-0.35 - pump * 0.42) * r
 			p[4] += (24 + pump * 20) * r
 			for i, v in Poses.shapes.fist do p[9 + i] += (v - p[9 + i]) * r end
-		else
-			p[2] -= 0.1 * r
-			p[3] += pump * 0.12 * r
-			p[4] += (10 + pump * 5) * r
-			p[6] += (8 * pump) * r
+		else -- it carries something: Feel/Carry. A lantern swings by itself and is carried more quietly; looking at a wand or a trick is work
+			h.free = (h.free or 1) + ((if inUse or along or (side == 1 and (looking or trick and trick:busy())) then 0.12 elseif h.held.hang then 0.55 else 1) - (h.free or 1)) * Maths.damp(9, dt)
+			carry:add(p, side, h.free)
 		end
 		local ease = Maths.smooth(h.up)
-		p[1] = p[1] * aspect + (bx + sw.X + dr.X) * side + Maths.noise(clock * 0.35, side + 5) * 0.012
-		p[2] += by + sw.Y + dr.Y + breath + Camera.dip * 0.45 - (1 - ease) * 1.7 - (1 - shown) * 1.8 - lower * 0.35
+		p[1] = p[1] * aspect + (sw.X + dr.X) * side + Maths.noise(clock * 0.35, side + 5) * 0.012
+		p[2] += sw.Y + dr.Y + breath + Camera.dip * 0.45 - (1 - ease) * 1.7 - (1 - shown) * 1.8 - lower * 0.35
 		p[3] += dr.Z + lower * 0.6 + (1 - ease) * 0.3
 		p[4] += lower * 24 + sw.Y * -34 - (1 - ease) * 24 + Maths.noise(clock * 0.3, side + 9) * 0.7
 		p[5] += -sw.X * 38 * side + Maths.noise(clock * 0.27, side + 13) * 0.8
@@ -508,7 +538,7 @@ local function step(dt: number)
 		local grip
 		if isFine then
 			local q = Poses.right.wand
-			local o = trick:pose({ x = p[1] - q[1], y = p[2] - q[2], z = p[3] - q[3], rx = p[4] - q[4] + 0.75 * (p[7] - q[7]), ry = p[5] - q[5] + 0.6 * (p[8] - q[8]), rz = p[6] - q[6] + 0.6 * (p[9] - q[9]) })
+			local o = trick:pose({ x = p[1] - q[1], y = p[2] - q[2], z = p[3] - q[3], rx = p[4] - q[4] + 0.75 * (p[7] - q[7]), ry = p[5] - q[5] + 0.6 * (p[8] - q[8]), rz = p[6] - q[6] + 0.6 * (p[9] - q[9]), lx = math.clamp(pose[1] - cur[1], -0.5, 0.5), ly = math.clamp(pose[2] - cur[2], -0.5, 0.5), lz = math.clamp(pose[3] - cur[3], -0.5, 0.5) }) -- l = where the shoulder already is
 			local more = V3(o.pinch.X * (wide - 1), o.pinch.Y * (wide - 1), 0) -- the hand keeps its place on the screen when the view widens
 			moveFine(h.fine, view * CF((o.root.Position + more) * K), o.pose)
 			right.wandAt = view * CF((o.wand.Position + more) * K) * o.wand.Rotation
@@ -517,7 +547,7 @@ local function step(dt: number)
 			grip = right.wandAt
 		elseif isTool then
 			local kind = h.held.kind
-			grip = poseFine(h.tool, p, side, view, wide, h.prop ~= nil and (kind == "haft" or kind == "bell" or kind == "lantern" or kind == "mug"))
+			grip = poseFine(h.tool, p, side, view, wide, (h.prop ~= nil and (kind == "haft" or kind == "bell" or kind == "lantern" or kind == "mug")) or side == -1 and two2 ~= nil and h.prop == nil, if side == -1 and two2 and rightGrip and right.prop and not h.prop then { rightGrip * CF(0, -two2[3] * K, 0), Hands.firm(two2, act.t) } else nil)
 		else
 			h.rig:apply(Hands.apply(h.rig, p, side, view, K, wide))
 			grip = h.rig.world.Grip

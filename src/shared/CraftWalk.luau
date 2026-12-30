@@ -188,14 +188,15 @@ local function settle(G, w, elbow, more)
 	return CF(G.Position) * CFrame.fromAxisAngle(ax, a) * CF(-G.Position) * h
 end
 -- the hand that lays the pad of its thumb at p, pressing along `into`, the thumb pointing along `along`
-local function thumbOn(x, p, into, along)
-	local f = HandPose.fingers[1]
-	local _, _, m3 = HandPose.chain(f, x[1])
+local function fingerOn(i, x, p, into, along) -- the pad of finger i lies on p and presses towards `into`, the finger itself runs along `along`
+	local f = HandPose.fingers[i]
+	local _, _, m3 = HandPose.chain(f, x[i])
 	local function basis(n, a) a = (a - n * a:Dot(n)).Unit return CFrame.fromMatrix(V3(0, 0, 0), a, n, a:Cross(n)) end
 	local have = basis(-m3:VectorToWorldSpace(f.back[3]), m3:VectorToWorldSpace(f.at[4] - f.at[3]))
 	local rot = basis(into.Unit, along) * have:Inverse()
 	return CF(p - rot * (m3 * f.pad)) * rot
 end
+local function thumbOn(x, p, into, along) return fingerOn(1, x, p, into, along) end
 
 -- ───────── what each hand does ─────────
 local function mix(a, b, k)
@@ -231,7 +232,7 @@ local function along(hand, p, dir, most, way) -- way: the free length must leave
 	return CF(p) * CFrame.fromAxisAngle(n.Unit, a) * CF(-p) * hand
 end
 local KF = CFrame.fromMatrix(V3(0, 0, -0.02), V3(0, 0, -1), V3(1, 0, 0), V3(0, -1, 0)) * CF(0.86, 0, 0)
-W.util = { along = along, KF = KF, settle = settle, thumbOn = thumbOn, mix = mix, elbowOf = elbowOf, PINCH = PINCH, FLIP = FLIP, OPEN = OPEN, EASY = EASY, blend = blend, smooth = smooth, bump = bump, RS = RS_, LS = LS_ } -- for Shared/CraftPlay, where the player moves the hand
+W.util = { fingerOn = fingerOn, along = along, KF = KF, settle = settle, thumbOn = thumbOn, mix = mix, elbowOf = elbowOf, PINCH = PINCH, FLIP = FLIP, OPEN = OPEN, EASY = EASY, blend = blend, smooth = smooth, bump = bump, RS = RS_, LS = LS_ } -- for Shared/CraftPlay, where the player moves the hand
 local function off(x, z) return frame(V3(x + 2.5, -0.5, z or 3.4), V3(-0.5, 0.2, -0.85), V3(0, 1, 0)) end
 
 function W:knifeAt(wand, z, lift, tilt) -- the knife's frame with its edge on the wood at z; lift = off the wood
@@ -490,6 +491,22 @@ end
 
 -- ───────── all of it at one moment ─────────
 local STEPS = { { "carve", C0 }, { "core", K0 }, { "bind", B0 }, { "flick", F0 } }
+-- how much there is to see between two pictures: the eye, the hands and what they hold, in units for each second of the choreography. client/CraftStage hurries where it is nearly nothing
+function W.stir(self, a, b, dt)
+	if dt <= 1e-5 then return 9 end
+	local m = (a.cam.Position - b.cam.Position).Magnitude / self.S + 2 * (a.cam.LookVector - b.cam.LookVector).Magnitude
+	for _, side in { "right", "left" } do
+		local x, y = a[side], b[side]
+		if x and y then m = max(m, (x.wrist.Position - y.wrist.Position).Magnitude / self.S, 1.5 * (x.pose.Hand.LookVector - y.pose.Hand.LookVector).Magnitude, 0.8 * (x.pose.Index2.LookVector - y.pose.Index2.LookVector).Magnitude) elseif x or y then m = max(m, 1) end
+	end
+	for n, p in b.props do
+		local q = a.props[n]
+		if q and p.cf and q.cf then m = max(m, (p.cf.Position - q.cf.Position).Magnitude / self.S, 1.2 * (p.cf.LookVector - q.cf.LookVector).Magnitude) end
+	end
+	return m / dt
+end
+W.HURRY = 2.6
+function W.haste(stir) local k = clamp((stir - 0.12) / 0.5, 0, 1) return W.HURRY + (1 - W.HURRY) * k * k * (3 - 2 * k) end
 function W:at(t)
 	t = clamp(t, 0, W.LENGTH)
 	local S = self.S
@@ -504,7 +521,7 @@ function W:at(t)
 	local st = t * 2 * pi / 0.62
 	local bob = V3(0.035 * w * sin(st / 2), -0.06 * w * (0.5 - 0.5 * cos(st)) + 0.012 * sin(t * 1.45), 0.006 * sin(t * 0.9))
 	local eyeAt = V3(e[1](t), e[2](t), e[3](t)) + bob
-	local cam = CF(eyeAt) * A(0, rad(e[4](t)), 0) * A(rad(e[5](t)), 0, 0) * A(0, 0, rad(0.45 * w * sin(st / 2)))
+	local cam = CF(eyeAt) * A(0, rad(e[4](t + 0.3)), 0) * A(rad(e[5](t + 0.2)), 0, 0) * A(0, 0, rad(0.45 * w * sin(st / 2)))
 	local fov = self.zoom(t)
 	-- the last station is WandHandling's own: slide into its eye
 	local j = smooth((t - F0 + 2.3) / 2.6)

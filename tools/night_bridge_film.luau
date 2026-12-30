@@ -29,6 +29,7 @@ W.task.spawn(function()
 			local at = cl.rigs[t].getRoot()
 			pcall(Anim, rig, { anim = name, animT = animT, speed = 0, seed = 1, tells = {}, lookAt = t:GetAttribute("LookAt"), aim = t:GetAttribute("Aim"), root = at, attr = function(k) return t:GetAttribute(k) end }, W.t, 1 / 30)
 			rig:apply(at)
+			if cl.mission.live and cl.mission.live.leapPose then cl.mission.live.leapPose(rig, 1000 + W.t) end
 		end
 	end
 end)
@@ -68,12 +69,12 @@ W.bot(p, function()
 			local an = x.troll:GetAttribute("Anim")
 			if not sN and (if leap then x.onBridge else x.round == 1 and an == "throw" and an ~= wasAn and W.t - phaseT > 2) then sN, sT = 0, W.t end
 			wasAn = an
-			local at_ = if leap then { 0.05, 0.4, 0.75, 1.05, 1.35, 1.75 } else { 0.15, 0.45, 0.72, 0.93, 1.02, 1.2 }
+			local at_ = if leap then { 0.3, 0.55, 0.8, 1.05, 1.4, 1.75 } else { 0.15, 0.45, 0.72, 0.93, 1.02, 1.2 }
 			if sN and sN < 6 and W.t - sT >= at_[sN + 1] then
 				sN += 1
 				local r0 = cl.rigs[x.troll].getRoot()
 				local eye = if leap then W.markers.BridgeA.Position + V3(40, 6, -34) else (r0 * CF(27, 15, -17)).Position
-				film.still(sN, "strip", R.CFrame.lookAt(eye, (r0 * CF(if leap then 0 else 0, 13, if leap then 0 else -3)).Position), if leap then 60 else 58)
+				film.still(sN, "strip", R.CFrame.lookAt(eye, (r0 * CF(if leap then 0 else 0, 13, if leap then 0 else -3)).Position), if leap then 46 else 58)
 			end
 		end
 		local best, bt = nil, 9
