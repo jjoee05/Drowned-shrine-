@@ -11,7 +11,26 @@ LightPlan.color = { post = "#ffb877", flame = "#ffa35c", oil = "#ffb06a", window
 LightPlan.post = { core = { b = 1.5, r = 6 }, main = { b = 1.15, r = 24 }, wide = { b = 0.16, r = 48 } } -- a gas post in the street
 LightPlan.bay = { b = 0.5, r = 13 } -- what a lit shop window throws on the pavement
 LightPlan.flame = { own = 0.55, core = 1.15, glass = 0.8 } -- a flame that no map lamp belongs to; the hot spot at any wick
-LightPlan.rooms, LightPlan.bounce, LightPlan.fitted = 0.75, 0.6, 0.72
+LightPlan.rooms, LightPlan.bounce = 0.75, 0.6
+-- THE ROOMS (30 Dec). Jamie still did not like them: the lamps had been fitted to a true light simulation, and a true simulation of one kind of lamp is one even orange. Now it is lit the way a painter would:
+--   lamps    keep their place and strength but reach less far, so each one is a pool with dusk between it and the next; a little whiter, so wood stays brown and plaster stays plaster
+--   shadows  the soft lamps that stood for bounced light are a third as strong and COOL: the evening is in the shadows, the warmth is under the lamps
+--   evening  world/lib/shop_light puts a blue light outside the windows; its bars lie on the floor
+LightPlan.room = { lamp = { b = 2.9, r = 21, k = "#ffce9e" }, fire = { b = 3.2, r = 16, k = "#ff8a48" }, wax = { b = 1.7, r = 12, k = "#ffbd86" }, fill = { b = 0.36, r = 30, k = "#8c9cd6" } }
+-- The fit gave one lamp 0.1 and its neighbour 5, each shop differently: the great hall was black and the front of the same shop burnt out. Its choice is kept only as a lean (to the power 0.3); one it had all but put out (it hung in empty air) stays out.
+-- low = under the ground: bare dark stone gives nothing back, so the lamps there carry further. name of the lamp's part, its colour (to know a fire), is it a candle's → brightness, range, colour
+function LightPlan.inRoom(name: string, b: number, r: number, hex: string, wax: boolean?, at: Vector3?): (number, number, string)
+	local g = tonumber(string.sub((string.gsub(hex, "#", "")), 3, 4), 16) or 200
+	local q = if name == "Fill" then LightPlan.room.fill elseif name == "HearthFire" or g < 160 and b > 1 then LightPlan.room.fire elseif wax then LightPlan.room.wax else LightPlan.room.lamp
+	if name == "Fill" then return math.clamp(b, 0.25, 1) * q.b, q.r, q.k end
+	local e = b * r / 20
+	if e < 0.09 then return b, r, q.k end
+	local lean = math.clamp((e / 2.6) ^ 0.3, 0.7, 1.15)
+	local y = if at then at.Y else 5
+	local pale = if at and y > 0 and at.X < 14.6 and at.Z < 24.4 then 0.58 else 1 -- the front room and upstairs: six lamps close together on pale plaster, which gives everything back
+	local far = if y < 0 then 1.35 elseif y > 9.8 then 1.12 else 1
+	return q.b * lean * pale * (if far > 1.3 then 1.25 else 1), q.r * far, q.k
+end
 LightPlan.outside = 0.12 -- how much of a room's lamps is left while nobody is inside: they would shine through the walls
 -- name = the lamp's part, m = the map, z = world z (the shops lie at z > 0). → brightness, range, colour (nil = as it was), shadows (nil = as it was)
 function LightPlan.lamp(m: string, name: string, b: number, r: number, hex: string, z: number): (number, number, string?, boolean?)
@@ -77,9 +96,12 @@ function LightPlan.apply(map: Instance)
 	if string.match(map.Name, "^Street$") or string.match(map.Name, "^Shop") or string.match(map.Name, "^Area_") then solid(map, lamps) end
 	for _, l in map:GetDescendants() do
 		-- the rooms' own plan (world/lib/shop_light) is kept, but dimmer: Jamie wants it dim, and pale walls wash out first
-		if l:IsA("Light") and l:GetAttribute("Dimmed") and not l:GetAttribute("Evened") and string.match(map.Name, "^Shop") then -- fitted to a followed light (tools/light): every lamp by the same amount, or the balance goes
+		if l:IsA("Light") and l:GetAttribute("Dimmed") and not l:GetAttribute("Evened") and string.match(map.Name, "^Shop") then -- fitted to a followed light (tools/light), then lit on purpose (LightPlan.room)
 			l:SetAttribute("Evened", true)
-			l.Brightness *= LightPlan.fitted
+			local b, r, k = LightPlan.inRoom(if l.Parent then l.Parent.Name else "", l.Brightness, (l :: any).Range, l.Color:ToHex(), l:GetAttribute("Wax") == true, if l.Parent then l.Parent.CFrame.Position else nil)
+			l.Brightness = b;
+			(l :: any).Range = r
+			l.Color = Color3.fromHex(k)
 		end
 		if l:IsA("Light") and l:GetAttribute("Planned") and not l:GetAttribute("Dimmed") and string.match(map.Name, "^Shop") and l.Parent then
 			l:SetAttribute("Dimmed", true)

@@ -12,6 +12,7 @@ local UserInputService = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
 local Shared = RS:WaitForChild("Shared")
 local Moods = require(Shared.Moods)
+local Plan = require(Shared.LightPlan)
 local Signal = require(Shared.Signal)
 local Net = require(Shared.Net)
 local spr = require(Shared.vendor.spr)
@@ -22,6 +23,7 @@ local air, grade, bloom, rays, dof
 local now, from, to = nil, nil, nil -- moods
 local t, len = 1, 1
 local area, forced, forcedStage = nil, nil, nil
+local room = false -- the camera is inside the town shop
 local most = 0 -- the longest queue seen today
 local stage = nil -- the close-up in the picture: a row of Moods.stages plus map, S
 local small = UserInputService.TouchEnabled and not GuiService:IsTenFootInterface()
@@ -87,9 +89,9 @@ local function progress()
 end
 local function refresh(seconds)
 	if stage then return go("CloseUp", Moods.list.CloseUp, 0) end -- a cut, never a fade: the camera is already there
-	if forced then return go(forced, Moods.list[forced], seconds) end
-	local key, m = Moods.pick(ClientState.data.phase, area, progress())
-	go(key, m, seconds)
+	local key, m = forced, forced and Moods.list[forced]
+	if not key then key, m = Moods.pick(ClientState.data.phase, area, progress()) end
+	go(key, if room and string.sub(key, 1, 5) ~= "Area_" then Moods.indoors(m) else m, seconds) -- the key stays the hour's own: whoever listens for it hears nothing new
 end
 
 -- ── close-ups ───────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -151,7 +153,7 @@ local function enter(s)
 	refresh(0)
 end
 
-local tick = 0
+local tick, eye = 0, Vector3.zero
 local function step(dt)
 	local cam = workspace.CurrentCamera
 	if not cam then return end
@@ -160,6 +162,12 @@ local function step(dt)
 		tick = 0
 		local s = look(cam.CFrame)
 		if (s and s.map) ~= (stage and stage.map) then enter(s) end
+		local r = Plan.indoors(cam.CFrame.Position) and (workspace:FindFirstChild("Shop3") or workspace:FindFirstChild("Shop4") or workspace:FindFirstChild("Shop5") or workspace:FindFirstChild("Shop6")) ~= nil
+		if r ~= room then
+			room = r
+			if not stage then refresh(if (cam.CFrame.Position - eye).Magnitude > 12 then 0 else 0.9) end -- through the door: an eye getting used to it. A jump of the camera: at once
+		end
+		eye = cam.CFrame.Position
 	end
 	if stage then focus(cam.CFrame, dt) end
 	if t < 1 then

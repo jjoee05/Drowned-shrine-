@@ -66,7 +66,7 @@ local function bind(map)
 	if string.match(map.Name, "^Shop%d") then
 		local list = {}
 		for _, d in map:GetDescendants() do
-			local fill = d:IsA("Light") and d.Parent and (d.Parent.Name == "Fill" or d:IsA("SpotLight") and d.Parent.Name == "Bounce") -- light off the floor and ceiling (world/lib/shop_light): never a shadow, and out like the rest when nobody is in
+			local fill = d:IsA("Light") and d.Parent and (d.Parent.Name == "Fill" or d.Parent.Name == "Evening" or d:IsA("SpotLight") and d.Parent.Name == "Bounce") -- light off the floor and ceiling (world/lib/shop_light): never a shadow, and out like the rest when nobody is in
 			if (fill or d:IsA("PointLight")) and d.Parent and d.Parent:IsA("BasePart") and Plan.indoors(d.Parent.CFrame.Position) then
 				local at = d.Parent.CFrame.Position
 				local flame = false -- those are client/Flames' to write

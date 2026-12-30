@@ -44,7 +44,7 @@ function L.fit(kit)
 	kit.cur = kit.model
 	for _, e in F.wax or {} do -- candles: named Light and close to their flames, so client/Flames makes them flicker
 		local _, l = kit:light(kit.CF(e.p[1], e.p[2], e.p[3]), { color = "#" .. e.k, brightness = e.b, range = e.r })
-		l:SetAttribute("Planned", true) l:SetAttribute("Dimmed", true)
+		l:SetAttribute("Planned", true) l:SetAttribute("Dimmed", true) l:SetAttribute("Wax", true)
 	end
 	for _, e in F.fill do
 		local _, l = kit:light(kit.CF(e.p[1], e.p[2], e.p[3]), { color = "#" .. e.k, brightness = e.b, range = e.r, shadow = false, name = "Fill" })
@@ -70,6 +70,23 @@ function L.tint(kit)
 		end
 	end
 end
+-- the evening outside, one real light with shadows at each big window: the leading draws its bars on the floor, and there is something cool in the picture for the lamps to be warm against
+function L.evening(kit, step)
+	local V, old = kit.V, kit.cur
+	kit.cur = kit.model
+	local function put(from, to, b, r, a)
+		local _, l = kit:light(kit.look(V(table.unpack(from)), V(table.unpack(to))), { kind = "Spot", face = "Front", color = "#8fa9f0", brightness = b, range = r, angle = a, shadow = true, name = "Evening" })
+		l:SetAttribute("Planned", true)
+	end
+	put({ 7.5, 9.6, -7 }, { 2.5, 1.5, 10 }, 4, 38, 70) -- the front window, on to the floor before the counter
+	if step >= 2 then put({ 7.6, 11, 52 }, { 2.5, 0, 38 }, 3.2, 34, 60) end -- the workshop's
+	if step >= 3 then
+		put({ 32, 16, 53.5 }, { 28, 0, 34 }, 3.4, 42, 56)
+		put({ 51, 15, 17 }, { 33, 0, 20 }, 3, 38, 60)
+	end
+	if step >= 5 then put({ 2.5, 29, 31 }, { -2.5, 13.8, 14 }, 3.2, 36, 60) end
+	kit.cur = old
+end
 function L.apply(kit, One, step)
 	local V, CF, A = kit.V, kit.CF, kit.A
 	local Color3 = require("@lune/roblox").Color3
@@ -82,7 +99,7 @@ function L.apply(kit, One, step)
 		local at = l.Parent.CFrame.Position
 		for _, d in kit.model:GetDescendants() do if d:IsA("BasePart") and d.CastShadow and math.max(d.Size.X, d.Size.Y, d.Size.Z) < 3.2 and (d.CFrame.Position - at).Magnitude < 1.7 then d.CastShadow = false end end
 	end
-	if L.fit(kit) then return end -- what follows is only for a map that has not been fitted yet
+	if L.fit(kit) then L.evening(kit, step) return end -- what follows is only for a map that has not been fitted yet
 	local function put(cf, face, col, bri, range, angle, shadow)
 		local _, l = kit:light(cf, { kind = "Spot", face = face, color = col, brightness = bri, range = range, angle = angle, shadow = shadow, name = "Bounce" })
 		l:SetAttribute("Planned", true)

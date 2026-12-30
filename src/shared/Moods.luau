@@ -62,6 +62,14 @@ Moods.list.Demo = Moods.list.Title -- the graphics demo: the lane at dusk
 Moods.list.Area_road2 = Moods.list.Area_road
 Moods.list.Area_road3 = Moods.list.Area_road -- the same road with the bigger cart
 
+-- INSIDE THE SHOP (30 Dec): the hour outside goes on, but the air in a room is clear, and what no lamp reaches is evening blue and can still be seen into. Jamie: "dim, so the lights show better, but not dark"
+Moods.inside = { ambient = hex("#333c58"), density = 0.12, haze = 0.4, contrast = 0.1, sat = 0.02, exposure = 0.12 }
+function Moods.indoors(m: Mood): Mood
+	local o = table.clone(m) :: any
+	for k, v in Moods.inside :: any do o[k] = v end
+	return o
+end
+
 function Moods.mix(a: Mood, b: Mood, k: number): Mood
 	local o = {} :: any
 	for key, x in a :: any do

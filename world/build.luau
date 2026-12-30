@@ -36,7 +36,7 @@ for _, f in fs.readDir("world") do
 					for _, l in d:GetChildren() do
 						if l:IsA("Light") then
 							nl += 1
-							table.insert(lights, { p = { c[1], c[2], c[3] }, d = { -c[6], -c[9], -c[12] }, k = l.Color:ToHex(), b = l.Brightness, r = l.Range, kind = l.ClassName, a = l:IsA("PointLight") and 0 or l.Angle, sh = l.Shadows, pl = l:GetAttribute("Planned"), an = l:IsA("SpotLight") and l.Angle or nil })
+							table.insert(lights, { p = { c[1], c[2], c[3] }, d = { -c[6], -c[9], -c[12] }, k = l.Color:ToHex(), b = l.Brightness, r = l.Range, kind = l.ClassName, a = l:IsA("PointLight") and 0 or l.Angle, sh = l.Shadows, pl = l:GetAttribute("Planned"), n = l.Parent.Name, dm = l:GetAttribute("Dimmed"), wx = l:GetAttribute("Wax"), an = l:IsA("SpotLight") and l.Angle or nil })
 						end
 					end
 				end
