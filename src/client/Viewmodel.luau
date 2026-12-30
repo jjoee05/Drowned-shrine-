@@ -136,7 +136,7 @@ local function handle() -- one finger a call; nil until all five are there
 	if i <= 5 then fistX[i] = HandPose.solve(i, fistX.sk, FIST, ROUND[i][1], rad(ROUND[i][2]), 0) end
 	return #fistX >= 5
 end
-local function poseFine(q, p, side, view, wide, holds)
+local function poseFine(q, p, side, view, wide, holds, onto) -- onto = { frame, w }: this fist closes round something that is already there, +Y along it
 	local k = K * HANDSCALE
 	local palm = CF(p[1] * K * wide, p[2] * K * wide, p[3] * K) * CFrame.fromEulerAnglesYXZ(rad(p[4]), rad(p[5]), rad(p[6]))
 	local shut = if holds and fistX and #fistX >= 5 then math.clamp((p[21] - 0.42) / 0.55, 0, 1) else 0 -- p[21] = how far the middle finger is curled: 0.36 at rest, 1.05 in a fist
@@ -156,6 +156,16 @@ local function poseFine(q, p, side, view, wide, holds)
 		for n, c in pose do pose[n] = mirror(c) end
 		grip = mirror(grip)
 		hand = mirror(hand)
+	end
+	if onto and onto[2] > 0 then
+		local to, w = view:ToObjectSpace(onto[1]), onto[2]
+		local ax = grip.YVector:Cross(to.YVector)
+		local turn = if ax.Magnitude > 1e-4 then CFrame.fromAxisAngle(ax.Unit, math.atan2(ax.Magnitude, grip.YVector:Dot(to.YVector)) * w) else CFrame.identity
+		local at = grip.Position:Lerp(to.Position, w)
+		hand = CF(at + turn * (hand.Position - grip.Position)) * turn * hand.Rotation
+		pose.Hand = turn * pose.Hand
+		pose.Forearm = CFrame.identity:Lerp(turn, 0.45) * pose.Forearm
+		grip = CF(at) * turn * grip.Rotation
 	end
 	moveFine(q, view * CF(hand.Position), pose)
 	return view * grip
@@ -465,7 +475,7 @@ local function step(dt: number)
 		local d = act and act.def
 		local keys = d and (if side == 1 then d.R else d.L)
 		local along = side == 1 and d and not d.R and d.S or nil -- the other hand goes with the body
-		if keys and not (side == -1 and h.prop) then pose = Motion.track(Poses, keys, d.dur, act.t, pose, if side == 1 then d.absR else d.absL, s[1]) end
+		if keys and not (side == -1 and h.prop) then pose = Motion.track(Poses, keys, d.dur, act.t, pose, if side == 1 then d.absR else d.absL, s[1], d.firm) end
 		if along then pose = Motion.track(Poses, along, d.dur, act.t, pose, false, s[1]) end
 		if keys and d.loop then -- work has no two strokes alike
 			act.size = (act.size or 1) + ((act.sizeTo or 1) - (act.size or 1)) * math.min(1, dt * 4)
@@ -537,7 +547,7 @@ local function step(dt: number)
 			grip = right.wandAt
 		elseif isTool then
 			local kind = h.held.kind
-			grip = poseFine(h.tool, p, side, view, wide, h.prop ~= nil and (kind == "haft" or kind == "bell" or kind == "lantern" or kind == "mug"))
+			grip = poseFine(h.tool, p, side, view, wide, (h.prop ~= nil and (kind == "haft" or kind == "bell" or kind == "lantern" or kind == "mug")) or side == -1 and two2 ~= nil and h.prop == nil, if side == -1 and two2 and rightGrip and right.prop and not h.prop then { rightGrip * CF(0, -two2[3] * K, 0), Hands.firm(two2, act.t) } else nil)
 		else
 			h.rig:apply(Hands.apply(h.rig, p, side, view, K, wide))
 			grip = h.rig.world.Grip

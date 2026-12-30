@@ -24,11 +24,11 @@ local Motion = load("src/client/Feel/Motion.luau")
 local Carry, FMaths = load("src/client/Feel/Carry.luau"), load("src/client/Feel/Maths.luau")
 local Gait = load("src/client/Feel/Gait.luau")
 local OLD = process.env.OLD == "1" -- as the hands moved until 30 Dec 22:30: straight from key to key
-local function played(keys, dur, t, base, abs) -- the pose t seconds into an action, as client/Viewmodel gets there, frame by frame
+local function played(keys, dur, t, base, abs, firm) -- the pose t seconds into an action, as client/Viewmodel gets there, frame by frame
 	local cur, m, now, last = table.clone(base), Motion.new(), 0, base
 	while now < t - 1e-6 do
 		now += 1 / 60
-		local goal = if now >= dur then base elseif OLD then Poses.track(keys, dur, now, base, abs) else Motion.track(Poses, keys, dur, now, base, abs)
+		local goal = if now >= dur then base elseif OLD then Poses.track(keys, dur, now, base, abs) else Motion.track(Poses, keys, dur, now, base, abs, nil, firm)
 		last = goal
 		if OLD then Poses.lerp(cur, goal, 1 - math.exp(-38 / 60), cur) else m:step(cur, goal, 1 / 60, now < dur) end
 	end
@@ -88,7 +88,7 @@ for _, s in serde.decode("json", process.args[1]) do
 		if keys and side == 1 and s.take and s.take > 1 then keys = act.takes[s.take - 1] end
 		local ahead
 		if s.walk or s.stand then pose = carried(s, pose, side) end
-		if keys and s.sim then pose, ahead = played(keys, act.dur, s.t or 0, pose, if side == 1 then act.absR else act.absL) elseif keys then pose = Poses.track(keys, act.dur, s.t or 0, pose, if side == 1 then act.absR else act.absL) end
+		if keys and s.sim then pose, ahead = played(keys, act.dur, s.t or 0, pose, if side == 1 then act.absR else act.absL, act.firm) elseif keys then pose = Poses.track(keys, act.dur, s.t or 0, pose, if side == 1 then act.absR else act.absL) end
 		if side == 1 and (s.sim or s.walk or s.stand) and held.kind == "wand" then -- the fine hand with its true grip, as in the game
 			local w = wands[name] or Tricks.new(name)
 			wands[name] = w
@@ -120,7 +120,7 @@ for _, s in serde.decode("json", process.args[1]) do
 		if s.old or side == 1 and held.kind == "wand" then add(rig) else
 			local q = rigOf(if side == 1 then "hand_fine_right" else "hand_fine_left")
 			local r = {}
-			grip = poseFine(r, pose, side, view, 1, name ~= nil)
+			grip = poseFine(r, pose, side, view, 1, name ~= nil or side == -1 and act and act.two ~= nil, if side == -1 and act and act.two and s.right then { rightGrip * R.CFrame.new(0, -act.two[3], 0), Hands.firm(act.two, s.t) } else nil)
 			q.scale, q.pose = HS, r.pose
 			q:solve(r.root)
 			add(q)

@@ -45,7 +45,8 @@ local function at(T, P, S, i, t)
 	local k2, k3 = k * k, k * k * k
 	return (2 * k3 - 3 * k2 + 1) * pa + (k3 - 2 * k2 + k) * h * ma + (3 * k2 - 2 * k3) * pb + (k3 - k2) * h * mb
 end
-function Motion.track(Poses, keys, dur, t, base, abs, out)
+function Motion.track(Poses, keys, dur, t, base, abs, out, firm) -- firm 0..1: a wrist held stiff by both hands on a heavy thing comes with the arm
+	local loose = 1 - (firm or 0)
 	out = out or table.create(Poses.count)
 	local T, P, S = { 0 }, { base }, { "soft" }
 	for _, key in keys do
@@ -53,7 +54,7 @@ function Motion.track(Poses, keys, dur, t, base, abs, out)
 		if key[1] <= 0 then P[1] = p else table.insert(T, key[1]) table.insert(P, p) table.insert(S, key.ease or "soft") end
 	end
 	if T[#T] < dur then table.insert(T, dur) table.insert(P, base) table.insert(S, "soft") end
-	for i = 1, Poses.count do out[i] = at(T, P, S, i, t - late(i)) end
+	for i = 1, Poses.count do out[i] = at(T, P, S, i, t - late(i) * loose) end
 	return out
 end
 function Motion.new() return setmetatable({ v = {} }, Motion) end
