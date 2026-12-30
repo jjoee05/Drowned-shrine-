@@ -11,6 +11,7 @@ Toasts.list = {
 	craft_coop = { text = "{player} needs hands at the bench!", tone = "info", icon = "wand" },
 	no_material = { text = "No {item} left. We've looked under everything.", tone = "bad", icon = "leaf" },
 	order_new = { text = "An order from {name}: {coins} coins, by day {day}", tone = "info", icon = "book" },
+	wonder_tip = { text = "They throw coins! +{coins}", tone = "good", icon = "coin" },
 	sold_out_day = { text = "SOLD OUT! Every last one.", tone = "good", icon = "star" },
 	order_lost = { text = "{name} has cancelled the order, in capital letters.", tone = "bad", icon = "book" },
 	shop_closed = { text = "The catalogue comes out before opening and after closing.", tone = "bad", icon = "book" },

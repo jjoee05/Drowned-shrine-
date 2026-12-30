@@ -25,6 +25,7 @@ local Crafting = require("./Crafting")
 local Patterns = require("./Patterns")
 local Cast = require("./Cast")
 local Deeds = require("./Deeds")
+local Wonder = require("./DayWonder")
 local Customers = {}
 local D = State.data
 local rng = Cast.rng
@@ -96,6 +97,10 @@ local function enter(case)
 	return e
 end
 local function leave(e, speed: number?, spot: string?)
+	local stay = if cur and cur.e == e then Wonder.left() else 0 -- nobody walks away from his own magic
+	if stay > 0.3 then
+		task.wait(stay)
+	end
 	e.gone = true
 	e.speed = speed or e.speed
 	e.actor:SetAttribute("LookAt", nil)
@@ -379,8 +384,11 @@ local function serve(e)
 		s.stage = "talking"
 		open(s)
 		local a = nextAction(s, 1, TALK)
-		if s.patience <= 0 then
+		local fresh = c.special ~= nil or next(s.tested) == nil -- somebody who has tried all we have does not stand there until the patience runs out (day chat, 30 Dec)
+		for id in D.wands do if not s.tested[id] then fresh = true end end
+		if s.patience <= 0 or not fresh and not Crafting.busy() then
 			outcome = "left"
+			s.none = not fresh
 			break
 		end
 		if a then
@@ -435,11 +443,14 @@ local function serve(e)
 		task.wait(1.6)
 		leave(e)
 	elseif outcome == "left" then
-		if c.special ~= "order" then speak(s, Cast.bark("gave_up", c.vars, "I've been standing here so long I've forgotten what I'm angry about."), "angry", "angry") end
+		if c.special ~= "order" then 
+			if s.none then speak(s, Cast.bark("none_fit", c.vars, "None of them's mine, is it? I'll try tomorrow. They were good bangs."), "warm", "shake")
+			else speak(s, Cast.bark("gave_up", c.vars, "I've been standing here so long I've forgotten what I'm angry about."), "angry", "angry") end
+		end
 		if s.touched then Economy.rep(Balance.rep.ignored) end
 		history(s, "left")
 		task.wait(1.4)
-		leave(e, 9)
+		leave(e, if s.none then nil else 9)
 	else
 		task.wait(math.clamp(Cast.seconds(s.lastText or "") * 0.75, 2.6, 4.2))
 		leave(e)
@@ -637,6 +648,7 @@ function Customers.clear()
 	cur = nil
 	State.patch({ customer = State.NIL, customersLeft = 0 })
 end
+function Customers.queue() return line end
 function Customers.current(): any return cur end -- tests and other server modules only
 function Customers.plan(cases: { any })
 	Customers.today = cases
@@ -653,6 +665,7 @@ local function inbox(kind: string, validate: ((any) -> boolean)?)
 end
 local function isString(a) return type(a) == "string" and #a < 64 end
 function Customers.start()
+	Wonder.start(Customers)
 	inbox("Ask", isString)
 	Net.on("OfferWand", function(player, id) -- a tap on the person sends this
 		Players.touch(player)
