@@ -13,6 +13,7 @@
 --   Viewmodel.glow(amount, seconds, color?)   a flash at the wand tip
 --   Viewmodel.tip() → Vector3          the wand tip where it seems to be in the world (start bolts here). Viewmodel.event:Connect(fn(action, name)) name = "release" | "hit" | "whoosh" | …
 --   Viewmodel.show(on, key?)           hide the hands for a reason of your own
+-- Giving a wand to a customer (client/FolkGive, server/Customers): the hand holds it out, it leaves the hand when their fingers close on it.
 -- The wand you carry is always in the right hand (before you have made one: Gran's), and the lantern in the night areas (attribute NoWand on the player keeps the wand away).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -411,6 +412,7 @@ end
 
 -- ── by itself ───────────────────────────────────────────────────────────────────────────────────────────────
 local autoWand = nil
+local giving = nil :: string? -- the wand that is passing from my hand to theirs
 local GRAN = { wood = "twig", core = "none", rune = "none", handle = "bare", length = 9 }
 local function refresh()
 	local d = ClientState.data
@@ -419,6 +421,21 @@ local function refresh()
 	local want = me ~= nil and not me.down and not Players.LocalPlayer:GetAttribute("NoWand")
 	local id = want and me.wandId or nil
 	if not (id and d.wands and d.wands[id]) then id = if want then "gran" else nil end
+	-- it is in the customer's hand now: held out, taken, and the hand is empty until it comes back or the next one is picked up
+	local c = d.customer
+	local gone = type(c) == "table" and c.stage == "testing" and id ~= nil and c.wandId == id
+	if gone and giving ~= id then
+		giving = id
+		Viewmodel.play("offer")
+		task.delay(0.45, function()
+			if giving ~= id then return end
+			autoWand = nil
+			Viewmodel.hold(nil)
+			Viewmodel.stop("offer")
+			Haptics.pulse(0.15, 0.3, 0.08)
+		end)
+	elseif not gone then giving = nil end
+	if gone then id = autoWand end
 	if id ~= autoWand then -- only on a change, so that a mission may put something else in the hand
 		autoWand = id
 		Viewmodel.holdWand(if id == "gran" then GRAN elseif id then d.wands[id] else nil)
@@ -467,6 +484,7 @@ end
 function Viewmodel.start()
 	ClientState.changed:Connect(refresh)
 	Players.LocalPlayer:GetAttributeChangedSignal("NoWand"):Connect(refresh)
+	task.defer(function() require("./FolkGive").start() end)
 	RunService:BindToRenderStep("GameHands", Enum.RenderPriority.Camera.Value + 3, step)
 	task.spawn(function()
 		meshes = RS:WaitForChild("Meshes", 30)

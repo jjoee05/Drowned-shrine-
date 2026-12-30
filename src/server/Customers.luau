@@ -1,5 +1,5 @@
 --!nonstrict
--- The queue and the counter: one customer at a time: hello, the thing they do (server/Deeds), what they want, the test flick, haggling, goodbye. Owner: cast (was core).
+-- The queue and the counter: one customer at a time: hello, the thing they do (server/Deeds), what they want, the wand (one press), the flick, the money, goodbye. Owner: cast (was core).
 -- Customers.plan(cases) → today's people · Customers.runDay() yields until the last one has gone · special cases "ambrose" | "order" | "hollow"
 -- Customers.visit = { id, after = n served } → somebody who is an event, not a customer (server/Visitors) turns up once that many have gone
 -- One coroutine serves; remotes only drop actions into its inbox, so nothing can happen twice or at the wrong moment.
@@ -7,6 +7,8 @@ local Shared = game:GetService("ReplicatedStorage").Shared
 local HttpService = game:GetService("HttpService")
 local Net = require(Shared.Net)
 local Actor = require(Shared.Actor)
+local Prompt = require(Shared.Prompt)
+local Signal = require(Shared.Signal)
 local Way = require(Shared.PeopleWay) :: any
 local Items = require(Shared.Items)
 local Balance = require(Shared.Balance)
@@ -16,6 +18,7 @@ local Remarks = require(Shared.Story.Remarks)
 local Wrong = require(Shared.Story.Wrong)
 local Util = require(Shared.Story.Util)
 local State = require("./State")
+local Maps = require("./Maps")
 local Players = require("./Players")
 local Economy = require("./Economy")
 local Crafting = require("./Crafting")
@@ -28,6 +31,7 @@ local rng = Cast.rng
 local FLAT = Vector3.new(1, 0, 1)
 Customers.today = {} :: { any } -- cases
 Customers.visit = nil :: any
+Customers.given = Signal.new() -- (player, actor, wand, match 0..1): the wand is in the customer's hand (day chat builds on it)
 Customers.outcome = nil :: string? -- how the last special customer ended
 local line: { any } = {} -- entries: [1] is at the counter
 local cur = nil :: any -- the session at the counter
@@ -124,8 +128,7 @@ local function view(s)
 	for i, q in c.questions do qs[i] = { id = q.id, text = q.text, asked = s.answers[q.id] ~= nil } end
 	return {
 		id = c.id, name = c.name, trade = c.trade, look = if type(c.look) == "table" then HttpService:JSONEncode(c.look) else "", want = c.want.text, wantLine = c.wantLine, greeting = c.greeting, budget = c.budget, special = c.special,
-		regular = c.regular, visit = c.visit, stage = s.stage, questions = qs, answers = s.answers, offer = s.haggle and s.haggle.offer or nil, wandId = s.wandId,
-		haggle = s.haggle and { offer = s.haggle.offer, ask = s.haggle.ask, patience = s.haggle.patience, beat = s.haggle.beat, max = 3, mood = s.haggle.mood } or nil,
+		regular = c.regular, visit = c.visit, stage = s.stage, questions = qs, answers = s.answers, wandId = s.wandId,
 		patience = math.floor(math.max(0, s.patience) * 50 + 0.5) / 50, tested = s.tested, minGrade = c.want.minGrade, wish = c.wish,
 	}
 end
@@ -190,7 +193,9 @@ local function sell(s, wand, price, m, player)
 	Net.all("Sound", "coin", at.Position)
 	Cast.toast("sold", { wand = wand.name, coins = price, name = c.name }, "Sold {wand} for {coins}", "good", "coin")
 	local thanks = Util.fill(Util.pick(rng, c.want.thanks or { "Lovely. Thank you." }), c.vars)
-	speak(s, thanks, "jolly", "bow")
+	if s.remark then thanks = s.remark .. (if #s.remark + #thanks < 110 then " " .. thanks else "") end -- what they think of it, in the same breath
+	speak(s, thanks, if m > 0.55 then "jolly" else nil, if m > 0.8 then "laugh" else "lift")
+	task.delay(1.6, function() Players.autoEquip() end) -- the next wand is in the hand for the next customer
 	local happy = math.clamp(m * 0.75 + (if price <= c.budget then 0.25 else 0.05), 0, 1)
 	L.happySum += happy
 	L.happyN += 1
@@ -199,18 +204,61 @@ local function sell(s, wand, price, m, player)
 	State.patch({ flags = D.flags })
 	Patterns.check()
 end
--- the test flick. returns match, and whether they still want it
+-- ── giving them a wand: one press at the person (or a tap on them), no screen ───────────────────────────────
+-- the prompt hangs on the customer. Anybody with a wand in the hand may press; the first one counts
+local function best(s, player) -- the wand this player gives: the one in the hand, else any that nobody holds and they have not tried
+	local w = Players.wandOf(player)
+	if w then return w end
+	for id, x in D.wands do if not s.tested[id] and Players.equip(player, id) then return x end end
+	return nil
+end
+local function tell(player, text) Net.fire(player, "Toast", { text = text, tone = "info", icon = "wand" }) end
+function Customers.give(player, wandId: string?): boolean
+	local s = cur
+	if not s or not Players.info(player) or D.phase ~= "Day" or s.stage ~= "talking" then return false end
+	local w = if wandId then D.wands[wandId] else best(s, player)
+	if not w then
+		tell(player, if next(D.wands) then "The others are holding every wand we have." else "You have no wand to give. Make one while they wait.")
+		return false
+	end
+	if s.tested[w.id] then
+		tell(player, `{s.case.first or s.case.name} has tried that one. Take another in your hand.`)
+		return false
+	end
+	for _, a in s.inbox do if a.kind == "OfferWand" then return false end end -- somebody was quicker
+	table.insert(s.inbox, { kind = "OfferWand", player = player, arg = w.id })
+	return true
+end
+local GIVE = "GiveWand"
+local function handle(e) -- where the wand is given: a point in front of them, at the height of the hands
+	local at = Instance.new("Attachment")
+	at.Name = GIVE
+	at.Position = Vector3.new(0, 3.9, -0.6)
+	at.Parent = e.actor
+	e.prompt = Prompt.make(at, { action = "Give the wand", object = e.case.first or e.case.name, dist = 12, name = GIVE }, function(p)
+		Players.touch(p)
+		Customers.give(p)
+	end)
+	e.prompt.Enabled = false
+end
+local function open(s) -- may somebody give them something just now?
+	local on = s.stage == "talking" and next(D.wands) ~= nil
+	if s.e.prompt and s.e.prompt.Parent and s.e.prompt.Enabled ~= on then s.e.prompt.Enabled = on end
+	if s.e.actor.Parent then s.e.actor:SetAttribute("Wants", if s.stage == "talking" then s.case.want.text else nil) end -- the line over them (client/FolkGive)
+end
+local function shutTill() -- the old way in, at the counter itself
+	local till = Maps.markerPart("Till", Cast.shop())
+	local p = till and till:FindFirstChild("Do_till")
+	if p then p.Enabled = false end
+end
+local GRAB = 0.45 -- seconds until their fingers close on it (Anim/folk_acts take)
+-- they take it, look at it and try it. returns match
 local function test(s, wand, player): number
 	local c, actor = s.case, s.e.actor
 	s.stage, s.wandId = "testing", wand.id
 	s.tested[wand.id] = true
+	open(s)
 	show(s)
-	Actor.anim(actor, "take")
-	actor:SetAttribute("Holding", Items.wandModel(wand))
-	task.wait(1.1)
-	Actor.anim(actor, "flick")
-	Net.all("Sound", "flick", actor.Position)
-	task.wait(0.55)
 	local m, reasons = WandMath.match(wand, c.want)
 	if c.want.minGrade and wand.grade < c.want.minGrade then m = math.max(0, m - 0.22) end
 	local liked = nil -- a wood, a core, a rune or a grip that this one has a soft spot for
@@ -220,7 +268,17 @@ local function test(s, wand, player): number
 		s.liked = s.liked or {}
 		for _, k in { wand.core, wand.wood, wand.rune, wand.handle } do if c.likes[k] then s.liked[k] = true end end -- it goes into the notebook
 	end
-	local tip = actor.CFrame * CFrame.new(1.2, 4.4, -1.6)
+	Actor.say(actor, "") -- whatever they were saying, they stop for this
+	Actor.anim(actor, "take")
+	task.wait(GRAB)
+	actor:SetAttribute("Holding", Items.wandModel(wand))
+	Net.all("Sound", "flick", actor.Position, { vol = 0.25, pitch = 0.7 })
+	Customers.given:Fire(player, actor, wand, m)
+	task.wait(1.15) -- a good look at it
+	Actor.anim(actor, "flick")
+	Net.all("Sound", "flick", actor.Position)
+	task.wait(0.5)
+	local tip = actor.CFrame * CFrame.new(0.5, 3.6, -2.2)
 	if m < 0.3 then
 		local ok, w = pcall(Wrong.pick, rng, wand, 1 - m / 0.3)
 		if not ok or not w then w = { text = "Something has gone wrong with the ceiling.", say = "I'd like a different one.", fx = "soot", sound = "wand_pop", size = 1 } end
@@ -228,25 +286,25 @@ local function test(s, wand, player): number
 		Net.all("Sound", w.sound or "wand_pop", tip.Position)
 		Actor.anim(actor, "hurt")
 		Net.all("Toast", { text = Util.fill(w.text, c.vars), tone = "bad", icon = "wand" })
-		task.wait(1.6)
+		task.wait(1.2)
+		actor:SetAttribute("Holding", nil) -- and gives it back
 		speak(s, Util.fill(w.say or "", c.vars), "worried", "shake")
 		Economy.stat(player, "mismatch", 1)
 	else
 		Net.all("FX", "cast", tip, { color = Items.materials[wand.core].color, m = m, small = true })
 		Net.all("Sound", "wand_good", tip.Position, { pitch = 0.85 + 0.3 * m })
-		Actor.anim(actor, "lift") -- up to the light with it, to see what it is made of
-		task.wait(0.9)
-		speak(s, liked or Remarks.wand(rng, wand, m, used), if m > 0.7 then "jolly" else nil, if m > 0.7 then "laugh" else "nod")
-		task.wait(1.4)
+		task.wait(0.45)
+		s.remark = liked or Remarks.wand(rng, wand, m, used)
 	end
 	s.reasons = reasons
 	return m
 end
--- ── haggling. returns "sold" | "storm" | "refuse" ───────────────────────────────────────────────
-local HAGGLE_LINES = {
-	open = "I can manage {offer}.", hold = "You drive a hard bargain. {offer}, then.", lower = "Now that is civil. {offer}.", charmed = "Oh, go on. {offer}, and I'm robbing myself.",
-	uncharmed = "Don't you eyelash me. Still {offer}.", storm = "I have never been so insulted by a stick. Good day.", accept = "Done.",
-}
+-- ── the price: what it is worth to them, paid at once. A cushion, or a shop with a good name, brings them nearer to what we would have asked ──
+local function price(s, wand, m): number
+	local c = s.case
+	local low, ask = Balance.offer(wand, m, c.budget, D.rep, Economy.effect("offer") + (if c.wish and c.wish == wand.pattern then Balance.fan[Items.pattern[c.wish].row] else 0), c.takenMul)
+	return math.floor(low + (ask - low) * math.clamp(0.45 + Economy.effect("haggle") * 0.8 + 0.2 * D.rep / 100, 0, 1) + 0.5)
+end
 local function nextAction(s, limit: number, allowed: { [string]: boolean })
 	local t = 0
 	while t < limit do
@@ -259,52 +317,12 @@ local function nextAction(s, limit: number, allowed: { [string]: boolean })
 	end
 	return nil
 end
-local HAGGLE = { HaggleMove = true, Refuse = true }
-local function haggle(s, wand, m, player): (string, number, any)
-	local c = s.case
-	local offer, ask = Balance.offer(wand, m, c.budget, D.rep, Economy.effect("offer") + (if c.wish and c.wish == wand.pattern then Balance.fan[Items.pattern[c.wish].row] else 0), c.takenMul)
-	local h = { offer = offer, ask = ask, patience = math.min(1, 0.55 + 0.35 * m + Economy.effect("haggle") * 0.4), beat = 1, mood = "open" }
-	s.haggle, s.stage = h, "haggling"
-	local function push(line)
-		h.mood = line
-		local text = Cast.bark("haggle_" .. line, { offer = h.offer, first = c.first }, HAGGLE_LINES[line])
-		speak(s, text, nil, if line == "storm" then "angry" elseif line == "charmed" then "laugh" else "think")
-		Net.all("Haggle", { offer = h.offer, ask = h.ask, patience = math.max(0, h.patience), beat = h.beat, max = 3, mood = line, line = text, wandId = wand.id })
-		show(s)
-	end
-	push("open")
-	local result, by = "sold", player
-	while h.beat <= 3 do
-		local a = nextAction(s, Balance.time.haggleBeat, HAGGLE)
-		if not a then break end -- nobody answers: they take the wand at their own price
-		if a.kind == "Refuse" then result, by = "refuse", a.player break end
-		local r = Balance.haggle(h, a.arg, rng(), D.rep, Economy.effect("haggle"))
-		if a.arg == "charm" then Economy.stat(a.player, "charm", 1) end
-		if r == "hold" or r == "charmed" then Economy.stat(a.player, "haggled", 1) end
-		if r == "accept" then break end
-		if r == "storm" then
-			push("storm")
-			result = "storm"
-			break
-		end
-		h.beat += 1
-		push(r)
-	end
-	if result == "sold" then
-		h.mood = "accept"
-		task.wait(0.6)
-	end
-	Net.all("Haggle", nil)
-	return result, h.offer, by
-end
 -- ── one customer, from hello to goodbye ────────────────────────────────────────────────────────────────────
 local TALK = { Ask = true, OfferWand = true, Refuse = true }
 local function goal(s)
 	local v = { first = s.case.first }
 	if next(D.wands) == nil then
 		Cast.goal("no_stock", v, "Nothing left to sell. Make a wand while they wait!")
-	elseif D.day == 1 and next(s.answers) == nil then
-		Cast.goal("tut_ask", v, "Ask {first} a question or two")
 	elseif D.day == 1 then
 		Cast.goal("tut_offer", v, "Offer {first} the wand that suits the job")
 	else
@@ -313,7 +331,7 @@ local function goal(s)
 end
 local function serve(e)
 	local c = e.case
-	local s = { case = c, e = e, stage = "arriving", answers = {}, tested = {}, patience = 1, inbox = {}, touched = false, haggle = nil, wandId = nil }
+	local s = { case = c, e = e, stage = "arriving", answers = {}, tested = {}, patience = 1, inbox = {}, touched = false, wandId = nil }
 	cur = s
 	show(s)
 	local t = 0
@@ -323,6 +341,8 @@ local function serve(e)
 		e.goal, e.at = cf, cf
 		Actor.move(e.actor, cf, 0)
 	end
+	shutTill()
+	if not e.prompt then handle(e) end
 	local a, out = e.actor, not Cast.indoors()
 	if a:GetAttribute("Lamp") then a:SetAttribute("Lamp", "down") end -- their own light is set down by their feet: yours is better
 	if not out then Net.all("Sound", "door_bell", a.Position) end
@@ -357,6 +377,7 @@ local function serve(e)
 	while not outcome do
 		goal(s)
 		s.stage = "talking"
+		open(s)
 		local a = nextAction(s, 1, TALK)
 		if s.patience <= 0 then
 			outcome = "left"
@@ -384,19 +405,10 @@ local function serve(e)
 						Economy.rep(Balance.rep.mismatch * 0.5)
 						s.wandId = nil
 					else
-						local r, price, by = haggle(s, wand, m, a.player)
-						s.haggle = nil
-						if r == "sold" then
-							if D.wands[wand.id] then
-								if c.special == "hollow" then D.flags.hollowWand = wand end
-								sell(s, wand, price, m, by)
-								outcome = "sold"
-							end
-						elseif r == "storm" then
-							outcome = "storm"
-						else
-							outcome = "refused"
-							s.by = by
+						if D.wands[wand.id] then
+							if c.special == "hollow" then D.flags.hollowWand = wand end
+							sell(s, wand, price(s, wand, m), m, a.player)
+							outcome = "sold"
 						end
 					end
 					s.inbox = {}
@@ -407,8 +419,8 @@ local function serve(e)
 	end
 	-- goodbye -------------------------------------------------------------------------------------------------
 	s.stage = "leaving"
+	open(s)
 	e.actor:SetAttribute("Holding", if outcome == "sold" and s.wandId then e.actor:GetAttribute("Holding") else nil)
-	s.haggle = nil
 	show(s)
 	if c.special == "hollow" then
 		Customers.outcome = if outcome == "sold" then "sold" else "refused"
@@ -422,14 +434,14 @@ local function serve(e)
 		history(s, "refused")
 		task.wait(1.6)
 		leave(e)
-	elseif outcome == "storm" or outcome == "left" then
-		if outcome == "left" and c.special ~= "order" then speak(s, Cast.bark("gave_up", c.vars, "I've been standing here so long I've forgotten what I'm angry about."), "angry", "angry") end
-		if s.touched then Economy.rep(if outcome == "storm" then Balance.rep.storm else Balance.rep.ignored) end
+	elseif outcome == "left" then
+		if c.special ~= "order" then speak(s, Cast.bark("gave_up", c.vars, "I've been standing here so long I've forgotten what I'm angry about."), "angry", "angry") end
+		if s.touched then Economy.rep(Balance.rep.ignored) end
 		history(s, "left")
 		task.wait(1.4)
 		leave(e, 9)
 	else
-		task.wait(1.8)
+		task.wait(math.clamp(Cast.seconds(s.lastText or "") * 0.75, 2.6, 4.2))
 		leave(e)
 	end
 	if c.special == "order" then
@@ -457,6 +469,9 @@ local function serveAmbrose(e)
 		Cast.say("ambrose", "Good morning! I should like your worst wand, please. Somebody ought to.", { mood = "jolly" })
 	end
 	s.stage = "talking"
+	shutTill()
+	if not e.prompt then handle(e) end
+	open(s)
 	show(s)
 	Cast.goal("tut_ambrose", {}, "Offer Ambrose your worst wand")
 	local a, wand = nil, nil
@@ -477,10 +492,13 @@ local function serveAmbrose(e)
 	end
 	local player = a and a.player or Players.list()[1]
 	s.stage, s.wandId = "testing", wand.id
+	open(s)
 	show(s)
 	Actor.anim(e.actor, "take")
+	task.wait(GRAB)
 	e.actor:SetAttribute("Holding", Items.wandModel(wand))
-	task.wait(1.4)
+	Customers.given:Fire(player, e.actor, wand, 1)
+	task.wait(1.2)
 	Actor.anim(e.actor, "flick")
 	Net.all("Sound", "flick", e.actor.Position)
 	task.wait(0.6)
@@ -517,6 +535,7 @@ end
 -- ── the day ────────────────────────────────────────────────────────────────────────────────────────────────
 function Customers.runDay()
 	local todo = table.clone(Customers.today)
+	Players.autoEquip() -- everybody starts the day with a wand in the hand, if there is one
 	Economy.day.customers = #todo
 	line = {}
 	local running = true
@@ -585,7 +604,6 @@ function Customers.runDay()
 			warn("[Customers] " .. tostring(err))
 			cur = nil
 			State.patch({ customer = State.NIL })
-			Net.all("Haggle", nil)
 			if not e.gone then leave(e) end
 		end
 		local k = table.find(line, e)
@@ -620,11 +638,12 @@ local function inbox(kind: string, validate: ((any) -> boolean)?)
 	end)
 end
 local function isString(a) return type(a) == "string" and #a < 64 end
-local MOVES = { hold = true, lower = true, charm = true, accept = true }
 function Customers.start()
 	inbox("Ask", isString)
-	inbox("OfferWand", isString)
-	inbox("HaggleMove", function(a) return isString(a) and MOVES[a] == true end)
+	Net.on("OfferWand", function(player, id) -- a tap on the person sends this
+		Players.touch(player)
+		if id == nil or isString(id) then Customers.give(player, id) end
+	end)
 	inbox("Refuse")
 end
 return Customers

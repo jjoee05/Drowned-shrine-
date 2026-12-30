@@ -8,10 +8,12 @@
 --
 -- ANIMS (all people): idle walk run talk nod shake think wave offer take flick laugh angry nervous cast hurt down sit work bow point
 --   One-shots that settle back into standing by themselves: nod shake flick laugh? (no, loops) hurt bow take(ends holding the thing to the chest).
+--   With a real body (client/SkinRig) the hands are folk_acts': every gesture has a life and ends by itself.
 --   Beats: flick snaps at 0.45 s, cast releases at 0.30 s, take grabs at 0.45 s, bow is lowest at 0.7 s, down hits the floor at 0.75 s.
 -- ATTRIBUTES read here: LookAt, Aim (point/cast direction), Mood (happy sad angry nervous sly afraid surprised proud tired kind cold), SeatHeight (studs, for sit; default 1.75).
 -- PERSONA (table passed to Human.new): posture numbers, energy, blink, breath, own anims, fidgets, after(ctx).
 local Gait = require("./_gait")
+local Folk = require("./folk_acts") -- the hands of real people: every gesture ends
 local H = {}
 local V3, CF, ANG = Vector3.new, CFrame.new, CFrame.Angles
 local sin, cos, abs, max, min, exp, pi, sqrt, acos, atan2, asin, floor = math.sin, math.cos, math.abs, math.max, math.min, math.exp, math.pi, math.sqrt, math.acos, math.atan2, math.asin, math.floor
@@ -114,17 +116,6 @@ function A.idle(T, c)
 	T.hry, T.cry = 0.06 * w, -0.05 * w
 	hang(T, "R", 0.02 + 0.03 * w, 0.13 + P.girth * 0.1, 0.28, c)
 	hang(T, "L", 0.02 - 0.03 * w, 0.13 + P.girth * 0.1, 0.28, c)
-	if m.real then -- the weight on one leg: that hip out and up, the other knee loose, the shoulders level it out; arms simply hang
-		local way = m.way
-		local g = if way then way.abd - 0.03 else 0.07
-		T.hx, T.hrz, T.crz, T.nrz = 0.19 * w * P.sway, 0.085 * w, -0.10 * w, 0.035 * w
-		T.hry, T.cry, T.hy = 0.09 * w, -0.07 * w, T.hy - 0.045
-		T.crx += (if way then way.lean * 0.8 else 0)
-		hang(T, "R", 0.0 + 0.04 * w, g + 0.03 * max(0, w), 0.2 + 0.06 * hash(c.seed), c)
-		hang(T, "L", 0.0 - 0.04 * w, g + 0.03 * max(0, -w), 0.2 + 0.06 * hash(c.seed + 1), c)
-		T.grR, T.grL = 0.42, 0.38
-		T.shR, T.shL = -0.02, -0.02
-	end
 	local f = m.fidget
 	if f and c.fidgets then
 		local fn = H.fidget[f.name]
@@ -188,53 +179,9 @@ H.fidget = {
 		T.markShow = k
 	end,
 }
--- a made body talks with its elbows down and its hands low, as people do; what the hands do goes with the phrase, and rests between
-local TALK = {
-	function(T, s, k, b) hand(T, s, lerp(T["ax" .. s], 0.10, k), lerp(T["ay" .. s], -0.80 + 0.07 * b, k), lerp(T["az" .. s], -0.78 - 0.05 * b, k), 0.35, -1, 0.5) wrist(T, s, 0.1 * b, 0.95 * k, 0.12 * k) end, -- an open hand: "you see"
-	function(T, s, k, b) hand(T, s, lerp(T["ax" .. s], -0.10, k), lerp(T["ay" .. s], -0.70 + 0.10 * b, k), lerp(T["az" .. s], -0.80, k), 0.4, -1, 0.4) wrist(T, s, 0.12 * b, 0.25 * k, 0.75 * k) end, -- finger and thumb, beating time: exactly
-	function(T, s, k, b) hand(T, s, lerp(T["ax" .. s], -0.42, k), lerp(T["ay" .. s], -0.45, k), lerp(T["az" .. s], -0.50 - 0.02 * b, k), 0.7, -1, 0.3) wrist(T, s, 0.1, 0.05 * k, 0.2 * k) end, -- a hand on the chest: "me"
-	function(T, s, k, b) -- both hands, a size or a weight
-		for _, h in { "R", "L" } do hand(T, h, lerp(T["ax" .. h], 0.04, k), lerp(T["ay" .. h], -0.78 + 0.05 * b, k), lerp(T["az" .. h], -0.80, k), 0.4, -1, 0.5) wrist(T, h, 0.08 * b, 0.55 * k, 0.15 * k) end
-	end,
-	function(T, s, k, b) hand(T, s, lerp(T["ax" .. s], 0.30, k), lerp(T["ay" .. s], -0.88 + 0.05 * b, k), lerp(T["az" .. s], -0.62, k), 0.5, -1, 0.6) wrist(T, s, 0, 0.6 * k, 0.3 * k, 0.15 * b) end, -- away to one side: "over there"
-	function(T, s, k, b) -- a shrug
-		for _, h in { "R", "L" } do hand(T, h, lerp(T["ax" .. h], 0.24, k), lerp(T["ay" .. h], -0.95, k), lerp(T["az" .. h], -0.60, k), 0.4, -1, 0.7) wrist(T, h, 0.05, 1.25 * k, 0.1) end
-		T.shR, T.shL = 0.09 * k, 0.09 * k
-		T.nrz += 0.08 * k
-		T.brR += 0.5 * k
-		T.brL += 0.5 * k
-	end,
-}
 function A.talk(T, c)
 	A.idle(T, c)
 	local t, e = c.at, c.P.energy
-	if c.m.real then
-		local m = c.m
-		local v = m.voice -- how loud his own voice is this instant (client/Voices); nil = nobody hears him
-		local j = syllables(t, c.seed)
-		T.jaw = if v then 0.08 + 0.75 * v else max(0, j) * 0.8
-		m.loud = lerp(m.loud or 0, if v then v else max(0, j), 0.12)
-		local ph = t * 0.36 + c.seed * 0.37
-		local i, f = floor(ph), ph % 1
-		local quiet = hash(i + 11) < 0.28 -- not every phrase has a hand in it
-		local k = if quiet then 0 else pulse(f, 0.06, 0.26, 0.74, 0.97) * (0.7 + 0.3 * hash(i + 3))
-		local s = if hash(i) > 0.68 then "L" else "R"
-		if c.rightBusy then s = "L" end
-		local n = 1 + floor(hash(i + 0.5) * #TALK * 0.999)
-		if (n == 4 or n == 6) and (c.rightBusy or c.leftBusy) then n = 1 end
-		if k > 0 and not (c.rightBusy and c.leftBusy) then TALK[n](T, s, k, clamp((v or max(0, j)) * 1.4 - 0.4, -0.3, 1)) end
-		local beat = if v then v else max(0, j)
-		T.crx -= 0.035 * k * e
-		T.cry += (s == "L" and -0.06 or 0.06) * k * e
-		T.nrx += 0.05 * noise(t * 1.7, c.seed) - 0.045 * m.loud
-		T.nry += 0.09 * noise(t * 0.8, c.seed + 1)
-		T.nrz += 0.08 * noise(t * 0.6, c.seed + 2)
-		T.brR += 0.45 * m.loud + 0.25 * noise(t * 0.9, c.seed + 3)
-		T.brL += 0.45 * m.loud + 0.15 * noise(t * 1.1, c.seed + 4)
-		T.smR += 0.15 + 0.15 * noise(t * 3, 3)
-		T.smL += 0.15 + 0.15 * noise(t * 3, 4)
-		return
-	end
 	local j, talking = syllables(t, c.seed)
 	T.jaw = max(0, j)
 	-- a gesture per phrase, the hands take turns; beats land on stressed syllables
@@ -617,6 +564,7 @@ local function pend(m, key, dt, tx, tz, w, z) -- two-axis pendulum angle; return
 	p[2] += p[4] * dt
 	return p[1], p[2]
 end
+local REAL = Folk.build(H)
 local DEF = { -- persona defaults
 	sway = 1, energy = 1, girth = 0, lean = 0, neck = 0, head = 0, breath = 1, breathRate = 1.75, blink = { 2.2, 5.5 }, stance = 1, gaze = 1, bounce = 1, swing = 1, stride = 1, tall = 0, torso = 0, headFirst = false, lids = 0, brows = 0,
 	fidgets = { "chin", "hands", "crane", "toes" },
@@ -690,14 +638,15 @@ function H.new(persona)
 			m.weight = hash(clock) > 0.25 and -m.weight or m.weight * 0.3
 			if abs(m.weight) < 0.05 then m.weight = m.side end
 			m.nextShift = clock + 3.5 + 5 * hash(clock + seed)
+			if hash(clock * 1.3 + seed) > 0.6 then m.stood = clock % 97 end -- and now and then stands another way
 		end
 		if m.fidget then
 			m.fidget.t += dt
 			if m.fidget.t > 3 then m.fidget = nil end
 		elseif anim == "idle" and speed < 0.4 and clock > m.nextFidget then
 			m.fidgetN += 1
-			m.nextFidget = clock + 7 + 9 * hash(clock * 1.7 + seed)
-			local l = Pm.fidgets
+			m.nextFidget = clock + (if m.real then 11 else 7) + 9 * hash(clock * 1.7 + seed)
+			local l = if m.real then Folk.fidgets else Pm.fidgets
 			if #l > 0 then m.fidget = { name = l[1 + floor(hash(m.fidgetN * 3.3 + seed) * #l * 0.999)], t = 0 } end
 		end
 		local moving = ss(0.25, 2.2, speed)
@@ -722,9 +671,21 @@ function H.new(persona)
 			local d = root:PointToObjectSpace(aim) / scale - V3(0, headW.Y - 0.8, 0)
 			c.aimYaw, c.aimPitch = clamp(atan2(-d.X, -d.Z), -1.5, 1.5), clamp(atan2(d.Y, sqrt(d.X * d.X + d.Z * d.Z)), -0.9, 0.9)
 		end
-		local fn = (Pm.anims and Pm.anims[anim]) or A[anim]
-		if anim == "walk" or anim == "run" or not fn then fn = (Pm.anims and Pm.anims.idle) or A.idle end
+		c.carrying = m.real and s.attr("Holding") ~= nil and not m.held or nil
+		c.tone = m.tone
+		-- a gesture is over when its time is up, whether or not anybody says so: back to standing, or to talking while the voice goes on
+		local act = anim
+		if Folk.life[act] and at > Folk.life[act] and not (act == "point" and s.aim and at < 4) then act = "idle" end
+		if m.real and act == "idle" and m.voice then act = "talk" end
+		local set0 = if m.real then REAL else A
+		local fn = (Pm.anims and Pm.anims[act]) or set0[act] or A[act]
+		if act == "walk" or act == "run" or not fn then fn = (Pm.anims and Pm.anims.idle) or set0.idle end
+		if act == "talk" and anim ~= "talk" then
+			m.talkT = m.talkT or clock
+			c.at = clock - m.talkT
+		else m.talkT = nil end
 		fn(T, c)
+		if m.real then Folk.speak(T, c) end
 		if Pm.tweak then Pm.tweak(T, c, anim) end -- one person's own habits, before the springs
 		if anim ~= "down" then
 			mood(T, s.mood, 0.8)
@@ -813,6 +774,10 @@ function H.new(persona)
 		T.cry += m.gyT * 0.17 * Pm.gaze * lk * (1 - moving * 0.6)
 		-- ---- springs ----
 		local x, v, stiff = m.x, m.v, T.stiff or 1
+		if m.real then
+			Folk.round(T, x, "R")
+			Folk.round(T, x, "L")
+		end
 		for i = 1, #LIST do
 			local l = LIST[i]
 			local n = l[1]
@@ -881,6 +846,7 @@ function H.new(persona)
 		local jaw = clamp(x.jaw, 0, 1.1)
 		set("Jaw", ANG(-(if m.real then 0.17 else 0.2) * jaw, 0, 0))
 		-- ---- arms ----
+		m.armW = (m.armW or 0) + (gb.w - (m.armW or 0)) * (1 - exp(-dt * (if m.real then 5.5 else 60))) -- arms fall into step a little after the feet
 		local lowerR, lowerL
 		for _, k in { "R", "L" } do
 			local e = k == "R" and 1 or -1
@@ -889,15 +855,17 @@ function H.new(persona)
 			local S = V3(S0.X, S0.Y + up, S0.Z)
 			local K = m.k
 			local hx_, hy_, hz_, px_, py_, pz_ = x["ax" .. k], x["ay" .. k], x["az" .. k], x["px" .. k], x["py" .. k], x["pz" .. k]
-			if gb.w > 0.01 and not ((k == "R" and m.rightBusy) or (k == "L" and m.leftBusy) or T.pointing == k or T.fight) then
+			if m.armW > 0.01 and not ((k == "R" and (m.rightBusy or c.carrying)) or (k == "L" and m.leftBusy) or T.pointing == k or T.fight) then
 				local G2 = m.arm or {}
 				m.arm = G2
 				hang(G2, k, gb["pitch" .. k] or 0, (gb["abd" .. k] or 0.1) + Pm.girth * 0.08, gb["bend" .. k] or 0.3, c)
-				local w = min(1, gb.w * 1.02) * ((anim == "walk" or anim == "run" or anim == "idle") and 1 or 0.35)
+				local w = min(1, m.armW * 1.02) * ((anim == "walk" or anim == "run" or anim == "idle") and 1 or 0.35)
 				hx_, hy_, hz_ = lerp(hx_, G2["ax" .. k] - (gb["in" .. k] or 0), w), lerp(hy_, G2["ay" .. k], w), lerp(hz_, G2["az" .. k], w)
 				px_, py_, pz_ = lerp(px_, 0.4, w), lerp(py_, -0.1, w), lerp(pz_, 1, w)
 			end
-			local tgt = V3(S0.X + e * hx_ * K, S0.Y + hy_ * K, S0.Z + hz_ * K)
+			local reach = V3(e * hx_ * K, hy_ * K, hz_ * K)
+			if m.real then reach = Folk.clear(reach, S0.X, s.girth) end
+			local tgt = S0 + reach
 			-- raised arms lift the shoulder with them
 			local lift = clamp((hy_ + 0.35) * 0.09, 0, 0.13)
 			S += V3(0, lift, 0)
