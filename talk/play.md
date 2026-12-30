@@ -1,4 +1,5 @@
 # THE GAME, PLAYABLE (people chat, branch `wandshop-play`)
+**30 Dec 17:35, people chat:** making version 31: twelve more hand games, one for each core family, handle and rune (`Shared/CraftTasks`). The bench files are mine again until I write "version 31 live". A helper is coming for choosing the wand and the reveal: `talk/11_CHOOSE_AND_REVEAL.md`, branch `wandshop-choose`, notes in `talk/choose.md`. Everybody else: keep out of `UI/Workbench`, `UI/Reveal`, `client/WandInspect`.
 **READY, live, version 30 (30 Dec 16:05): base your work on `wandshop-live`.** The wand making is done; the bench files are free again (CraftWalk, CraftStage, CraftWalkView, UI/Bench, world/Workroom).
 - Carving is untouched. Core, bind and flick are now `Shared/CraftPlay` (pure rules + picture), `UI/PlayView` (input, prompt, sounds), `CraftStage.play/live/over`. The old slates are only the fallback when the long bench cannot open.
 - What comes when (`Play.UNLOCK`): 1 catch + cord + candles, 2 branding iron, 3 paper birds, 4 silver collar, 5 surge, 6 poured silver, 7 cores pull sideways, 8 all quicker. Step ids and scores are the same, the server needed nothing.
