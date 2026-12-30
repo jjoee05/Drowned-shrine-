@@ -28,18 +28,14 @@ local GLOW = { neon = true }
 -- what it is made of. Each returns the piece for place i of n
 Wonder.make = {
 	none = function(s, i) return ball(0.16 + 0.14 * h(i), "#4a4642", { trans = 0.35 }) end,
-	feather = function(s, i) return bit("reveal_feather", "vane", 1.9 + 1.9 * h(i + 3) ^ 2, if h(i) < 0.3 then "#8a6f50" elseif h(i) < 0.7 then "#efe4ce" else "#bfa27a") end,
-	unicorn = function(s, i) return if i % 7 == 0 then ball(0.03 + 0.03 * h(i), "#fff2c4", GLOW) else bit("reveal_flower", "petals", if i % 3 == 0 then 2.6 else 3 + 3 * h(i + 7), if i % 3 == 0 then "#4f7a3a" elseif h(i) < 0.55 then "#fdfaff" elseif h(i) < 0.8 then "#e3ccff" else "#ffd9e4") end,
+	feather = function(s, i) return bit("reveal_feather", "vane", 0.8 + 1.1 * h(i + 3) ^ 2, if h(i) < 0.3 then "#8a6f50" elseif h(i) < 0.7 then "#efe4ce" else "#bfa27a") end,
+	unicorn = function(s, i) return ball(0.012 + 0.022 * h(i), if h(i + 1) < 0.6 then "#fff4d8" else "#dfe8ff", GLOW) end, -- the creature itself: Shared/DayBeast. This is what hangs in the air round it
 	pale = function(s, i) return ball(0.028 + 0.035 * h(i), "#eef4ff", GLOW) end,
-	cinder = function(s, i) return if i % 3 == 0 then ball(0.02 + 0.03 * h(i), if h(i + 1) < 0.5 then "#ff7a2a" else "#ffc04a", GLOW) else bit("candle", "flame", 1.7 + 1.9 * h(i + 5), if h(i) < 0.5 then "#ff8a2e" else "#ffbe55", GLOW) end,
+	cinder = function(s, i) return ball(0.008 + 0.024 * h(i) ^ 2, if h(i + 1) < 0.55 then "#ff6a22" else "#ffb84a", GLOW) end,
 	tempest = function(s, i) return if i <= s.rods then { rod = true, size = if i <= s.trunk then 0.13 else 0.055, color = if i <= s.trunk then "#f2f5ff" else "#b9c9ff", neon = true } else bit("reveal_flower", "petals", 1.8 + 1.4 * h(i + 7), if h(i) < 0.5 then "#7a4c22" else "#a8702c") end,
-	phoenix = function(s, i) return if i <= s.bird then bit("reveal_feather", "vane", if i > s.bird - 5 then 3.4 else 2.3, if i % 4 == 0 then "#ffd36a" elseif i % 4 == 2 then "#ff9a34" else "#f4571c", { neon = i % 2 == 0 }) else ball(0.03 + 0.04 * h(i), if h(i + 2) < 0.5 then "#ff8430" else "#ffd070", GLOW) end,
-	serpent = function(s, i)
-		if i > s.n - 2 then return ball(0.05, "#eafcff", GLOW) end
-		local u = (i - 1) / (s.n - 3)
-		return ball(if i <= 3 then 0.25 - 0.02 * i elseif i <= 7 then 0.16 else 0.07 + 0.15 * sin(pi * min(1, 0.32 + 0.68 * u)) ^ 0.8, "#4d9fb8", { glass = true, trans = 0.22 })
-	end,
-	whisker = function(s, i) return bit(if i % 2 == 0 then "reveal_pebble_a" else "reveal_pebble_b", "stone", 2 + 3.4 * h(i + 2) ^ 2, if h(i) < 0.5 then "#77726a" else "#5b564f") end,
+	phoenix = function(s, i) return ball(0.01 + 0.026 * h(i) ^ 2, if h(i + 1) < 0.5 then "#ff7a2a" else "#ffc860", GLOW) end,
+	serpent = function(s, i) return ball(0.02 + 0.05 * h(i) ^ 2, "#9fd4e4", { glass = true, trans = 0.3 }) end,
+	whisker = function(s, i) return bit(if i % 2 == 0 then "reveal_pebble_a" else "reveal_pebble_b", "stone", 0.7 + 1.5 * h(i + 2) ^ 2, if h(i) < 0.5 then "#77726a" else "#5b564f") end,
 }
 local HIDE = CF(0, -60, 0)
 local MID = 3 -- studs behind the customer
@@ -65,25 +61,12 @@ function Move.feather(s, t, o) -- up in a burst, then down round everybody, as s
 		put(o, i, CF(p.X, y, p.Z) * A(sin(x * 2.1 + i) * 0.7, a, cos(x * 1.7 + i * 2) * 0.9), sm(0, 0.12, x) * (1 - sm(s.long - 0.7, s.long, t)))
 	end
 end
-function Move.unicorn(s, t, o) -- an arch of flowers grows over them, from both feet at once, and meets above the hat; more arches behind it for a rarer wand
+function Move.unicorn(s, t, o) -- light like dust in a barn, that has all the time in the world
+	local on = sm(0.1, 1, t) * (1 - sm(s.long - 1, s.long - 0.1, t))
 	for i = 1, s.n do
-		local arch = (i - 1) % s.arches
-		local u = ((i - 1) // s.arches + 0.5) / (s.n / s.arches)
-		local side = if i % 2 == 0 then 1 else -1
-		local e = side * (1 - u) -- -1 .. 1, both ends first
-		local w, top = 2.3 + 0.75 * arch, 7.1 + 0.5 * arch
-		local ang = e * pi * 0.5
-		local wob = 0.32
-		local p = V3(sin(ang) * w + (h(i + 3) - 0.5) * wob, top * cos(ang) ^ 0.72 + (h(i + 4) - 0.5) * wob, 0.6 + arch * 1.7 + (h(i + 5) - 0.5) * wob * 1.6)
-		local born = 0.03 + arch * 0.22 + u * min(1.5, s.long * 0.34)
-		local gone = 1 - sm(s.long - 0.9 + 0.5 * h(i), s.long - 0.3 + 0.3 * h(i), t)
-		local x = t - born
-		if i % 7 == 0 then
-			put(o, i, CF(p + V3(sin(x * 1.5 + i) * 0.3, 0.5 * max(0, x), 0)), sm(0, 0.4, x) * gone)
-		else
-			local out = V3(sin(ang) * 0.6, cos(ang) * 0.35, -1) -- they all look at whoever made the wand
-			put(o, i, CFrame.lookAt(p, p + out) * A(-pi / 2 + 0.5 * (h(i + 6) - 0.5) + 0.04 * sin(t * 1.7 + i), h(i + 8) * 6.28, 0.5 * (h(i + 2) - 0.5)), if x < 0 then 0 else back(x / 0.5) * gone)
-		end
+		local a, r = h(i + 9) * 6.28 + t * 0.1, s.wide * sqrt(h(i + 11))
+		local y = 0.4 + 7 * h(i + 5) + 0.5 * sin(t * 0.7 + i)
+		put(o, i, CF(cos(a) * r + 0.3 * sin(t * 0.6 + i * 2), y, MID + sin(a) * r), on * (0.55 + 0.45 * sin(t * (1 + h(i)) + i)))
 	end
 end
 function Move.pale(s, t, o) -- it snows. Only here
@@ -94,22 +77,13 @@ function Move.pale(s, t, o) -- it snows. Only here
 		put(o, i, CF(cos(a) * r + 0.3 * sin(t * 1.1 + i), y, MID - 1 + sin(a) * r * 0.8 + 0.3 * cos(t * 0.9 + i * 2)), on * min(1, y * 2))
 	end
 end
-function Move.cinder(s, t, o) -- small fires come off the wand one after another, and hang round them in a turning stair
-	local out = sm(0.1, 0.3 + s.long * 0.25, t)
+function Move.cinder(s, t, o) -- the air over a forge: sparks go up, turning, and go out
+	local on = sm(0.1, 0.8, t) * (1 - sm(s.long - 1, s.long - 0.1, t))
 	for i = 1, s.n do
-		local u = i / s.n
-		if i % 3 ~= 0 then
-			local lick = 0.8 + 0.25 * sin(t * 11 + i * 2.1) + 0.15 * sin(t * 23 + i)
-			local a = u * 2 * pi * (1.5 + 0.35 * s.r) + t * 0.55
-			local r = 1.5 + (s.wide * 0.55 - 0.7) * (0.35 + 0.65 * u)
-			local p = s.tip:Lerp(V3(cos(a) * r, 2.6 + 4.6 * u + 0.15 * sin(t * 2 + i), 1.2 + sin(a) * r), sm(u * 0.5, u * 0.5 + 0.8, t))
-			put(o, i, CF(p) * A(0, i, 0.12 * sin(t * 7 + i)), sm(u * 0.5, u * 0.5 + 0.3, t) * (1 - sm(s.long * (0.66 + 0.2 * h(i + 2)), s.long * (0.76 + 0.22 * h(i + 2)), t)), lick)
-		else
-			local x = (t * (0.35 + 0.2 * h(i)) + h(i + 3)) % 1
-			local a = u * 40
-			local r = (0.6 + s.wide * 0.6 * out) * (0.6 + 0.5 * h(i + 6))
-			put(o, i, CF(cos(a + x * 1.6) * r, 1.5 + x * (4 + 3 * h(i + 4)), 1.2 + sin(a + x * 1.6) * r), sm(0.3, 0.9, t) * (1 - x) * (1 - sm(s.long - 0.8, s.long, t)))
-		end
+		local every = 1.6 + 1.6 * h(i + 4)
+		local x = ((t + h(i) * 9) % every) / every
+		local a, r = h(i + 9) * 6.28 + x * 1.2, s.wide * 0.75 * sqrt(h(i + 11))
+		put(o, i, CF(cos(a) * r + 0.3 * sin(t * 3 + i), 0.2 + x * (5 + 4 * h(i + 5)), MID + sin(a) * r), on * sm(0, 0.08, x) * (1 - x) * (0.7 + 0.3 * sin(t * 19 + i)))
 	end
 end
 Wonder.STRIKE = 0.62 -- never more than one in this many seconds: nobody's eyes are hurt by a wand
@@ -144,68 +118,24 @@ function Move.tempest(s, t, o) -- a storm of one's own: leaves go round, and it 
 		put(o, i, CF(cos(a) * r, 2 + 5 * h(i + 5) * sm(0, 1.4, t) + 0.4 * sin(t * 3 + i), 1.5 + sin(a) * r) * A(t * 5 + i, a, t * 4), on)
 	end
 end
-function Move.phoenix(s, t, o) -- it gets up off the wand, opens its wings over them for everybody to see, and is away over the trees
-	local go = s.long - 1.5
-	local function where(x)
-		local up = sm(0.04, 0.85, x)
-		local away = clamp((x - go) / 1.4, 0, 1)
-		local p = s.tip:Lerp(V3(0.3 * sin(x * 1.3), 5.9 + 0.22 * sin(x * 2.1), 0.9), up)
-		return p + V3(5 * away * away, 1.2 * sin(away * pi * 0.6) + 5 * away * away, 15 * away * away), away
-	end
-	local at, away = where(t)
-	local size = (0.72 + 0.11 * s.r) * sm(0.04, 0.75, t) * (1 - 0.6 * away) * (1 - sm(0.85, 1, away))
-	-- upright, breast to the seller; then it lies down on the air and goes
-	local body = CF(at) * A(0.12 * sin(t * 1.9), 0.18 * sin(t * 1.1) - 0.3 * away, 0.05 * sin(t * 1.6)) * A(pi / 2 - 0.25 - 1.1 * sm(0, 0.5, away), 0, 0)
-	local open = sm(0.35, 1.05, t)
-	local flap = sin(t * (4.6 + 3 * away))
-	local w = floor((s.bird - 7) / 2) -- plumes in one wing
-	for i = 1, s.bird do
-		local cf
-		if i <= 2 * w then -- two rows in each wing: long ones behind, short ones over their roots
-			local side, m = if i <= w then -1 else 1, (i - 1) % w
-			local long = m % 3 ~= 2
-			local j = (m + 1) / w
-			local lift = 0.4 * flap * j -- the tips come forward and go back
-			local x = (0.18 + 1.95 * j) * (0.25 + 0.75 * open)
-			local arch = 0.8 * sin(j * pi * 0.75) + 0.24 * flap * j
-			local lie = CF(side * x, lift + (if long then 0 else 0.07), -0.5 - arch) * A(0, side * (0.1 + 1.25 * j * j) * open, side * 0.2 * flap)
-			cf = lie * CF(0, 0, if long then 0.62 + 0.3 * j else 0.2)
-		else -- a head, a breast, a tail like a comet's
-			local j = i - 2 * w
-			cf = if j == 1 then CF(0, 0.05, -1.35) * A(0, pi, 0) elseif j == 2 then CF(0, 0.12, -0.3) else CF((j - 5) * 0.2, 0.02, 1.25) * A(0.1 * sin(t * 4 - j), (j - 5) * 0.24 + 0.08 * sin(t * 2.3 + j), 0)
-		end
-		put(o, i, body * CF(cf.Position * size) * (cf - cf.Position), size)
-	end
-	for i = s.bird + 1, s.n do -- sparks run down off it
-		local born = 0.3 + h(i) * (s.long - 1)
-		local x = t - born
-		if x < 0 then put(o, i, HIDE, 0) else
-			local p = where(born)
-			put(o, i, CF(p.X + 3.4 * (h(i + 1) - 0.5) + 0.25 * sin(x * 3 + i), max(0.05, p.Y - 0.3 - 0.8 * x - 0.6 * x * x * h(i + 2)), p.Z + 1.2 * (h(i + 3) - 0.5)), max(0, 1 - x / (1.4 + h(i + 4))))
+function Move.phoenix(s, t, o) -- embers run down off its wings
+	for i = 1, s.n do
+		local every = 1.3 + 1.1 * h(i + 4)
+		local x = (t + h(i) * every) % every
+		if t - x < 0.1 or t > s.long - 0.9 + x * 0.5 then put(o, i, HIDE, 0) else
+			local side = h(i + 1) * 2 - 1
+			put(o, i, CF(side * 4 + 0.35 * sin(x * 3 + i), max(0.04, 6.6 + 1.2 * abs(side) - 0.5 * x - 0.9 * x * x * (0.5 + h(i + 2))), 1.6 + 2.6 * (h(i + 3) - 0.5) + 0.3 * cos(x * 2.3 + i)), 1 - x / every)
 		end
 	end
 end
-function Move.serpent(s, t, o) -- the wet of the road gets up on end, goes round them, and has a look at whoever made the wand
-	local gone = 1 - sm(s.long - 0.6, s.long - 0.1, t)
-	local far = 33 * sm(-0.2, s.long * 0.62, t) - 3 -- how far its nose has come: fast at first, then it stops to look
-	local function way(u) -- up in a coil, over the hat, and down again to eye height in front
-		local a = u * 0.46 + 2.2
-		local over = sm(23, 30, u)
-		local r = 2.7 - 0.6 * sm(0, 20, u)
-		local p = V3(cos(a) * r, 0.1 + 6.6 * sm(-2, 17, u) + 0.22 * sin(u * 0.9 + t * 2), 1 + sin(a) * r)
-		return p:Lerp(V3(1.7 + 0.35 * sin(t * 1.3), 5.1 + 0.3 * sin(t * 1.9), -1.9 + 0.25 * sin(t * 1.1)), over)
+function Move.serpent(s, t, o) -- the river runs off it
+	for i = 1, s.n do
+		local every = 0.8 + 0.7 * h(i + 4)
+		local x = (t + h(i) * every) % every
+		local a = h(i + 9) * 6.28
+		local r = 2 + 0.9 * h(i + 11)
+		put(o, i, CF(cos(a) * r, max(0.03, 1.5 + 3.5 * h(i + 5) - 7 * x * x), 0.4 + sin(a) * r), if t - x < 0.2 then 0 else sm(0, 0.1, x) * (1 - sm(s.long - 0.9, s.long - 0.3, t)))
 	end
-	local head, neck = way(far), way(far - 1.2)
-	local m = s.n - 2
-	for i = 1, m do
-		local u = far - (i - 1) * 0.2
-		if u <= -3 then put(o, i, HIDE, 0) continue end
-		local p = way(u)
-		put(o, i, CF(p.X, max(-0.05, p.Y - (1 - gone) * p.Y * (0.7 + 0.3 * h(i))), p.Z), sm(-3, 0, u) * (if t > s.long - 0.6 then max(0.35, gone) * (1 - sm(s.long - 0.12, s.long, t)) else 1))
-	end
-	local d = head - neck
-	local look = CFrame.lookAt(head, head + (if d.Magnitude > 1e-3 then d else V3(0, 0, -1)):Lerp(V3(-0.5, 0.1, -3), sm(20, 29, far)))
-	for e = 1, 2 do put(o, m + e, look * CF((e * 2 - 3) * 0.17, 0.13, -0.2), (if gone < 1 then 0 else 1) * sm(0, 2, far)) end
 end
 function Move.whisker(s, t, o) -- the stones of the road get up, hang there as if they had forgotten something, and remember it all at once
 	local drop = s.long - 0.95
@@ -227,21 +157,22 @@ function Move.wrong(s, t, o)
 		put(o, i, CF(p.X, max(0.06, p.Y), p.Z) * A(t * 9 + i, i, t * 7), sm(0, 0.06, t) * (1 - sm(s.long * 0.7, s.long, t)), if s.pieces[i].rod then 0.7 else nil)
 	end
 end
+local BIG = { phoenix = true, serpent = true, unicorn = true, cinder = true, tempest = true, pale = true } -- somebody comes, and wants to be looked at
 function Wonder.new(p: any): any
 	local r = clamp(p.r or 1, 1, 7)
 	local kind = if Wonder.make[p.kind] then p.kind else "none"
 	local s = setmetatable({ kind = kind, r = r, seed = p.seed or 1, wrong = p.wrong == true, tip = Wonder.TIP, wide = Wonder.WIDE[r] } :: any, Wonder)
 	s.n = floor(Wonder.N[r] * (if p.few then 0.6 else 1))
-	s.trunk, s.rods, s.strikes, s.beats, s.bird, s.arches = 12, 24, min(9, 1 + r), min(6, 1 + floor(r * 0.8)), if r >= 5 then 63 elseif r >= 3 then 47 else 35, if r >= 6 then 3 elseif r >= 4 then 2 else 1
-	if kind == "serpent" then s.n = floor(s.n * 1.2) + 14 elseif kind == "phoenix" then s.n = s.n + s.bird elseif kind == "tempest" then s.n += 24 elseif kind == "none" then s.n = min(s.n, 16) elseif kind == "pale" then s.n = floor(s.n * 1.8) end
-	s.long = if s.wrong then 1.8 elseif kind == "none" then min(3, Wonder.LONG[r]) else max(Wonder.LONG[r], if kind == "phoenix" or kind == "serpent" then 3.4 else 0)
+	s.trunk, s.rods, s.strikes, s.beats = 12, 24, min(9, 1 + r), min(6, 1 + floor(r * 0.8))
+	if kind == "tempest" then s.n += 24 elseif kind == "none" then s.n = min(s.n, 16) elseif kind == "pale" then s.n = floor(s.n * 1.5) end
+	s.long = if s.wrong then 1.8 elseif kind == "none" then min(3, Wonder.LONG[r]) else max(Wonder.LONG[r], if BIG[kind] then 4 else 0)
 	s.pieces = {}
 	for i = 1, s.n do s.pieces[i] = Wonder.make[kind](s, i) end
 	s.move = if s.wrong then Move.wrong else Move[kind]
 	s.own = s.n
-	s.motes, s.ring = if p.few then 14 else 26, if kind == "none" or s.wrong then 0 else 40
+	s.motes, s.ring = if p.few then 14 else 26, if kind == "none" or s.wrong then 0 elseif p.few then 45 else 90
 	for i = 1, s.motes do table.insert(s.pieces, ball(0.018 + 0.02 * h(i), p.color or "#ffe6b0", GLOW)) end
-	for z = 1, s.ring do table.insert(s.pieces, { rod = true, size = 0.012 + 0.018 * h(z + 60), color = if h(z + 40) < 0.5 then "#fff3d6" else p.color or "#ffe6b0", neon = true }) end
+	for z = 1, s.ring do table.insert(s.pieces, { rod = true, size = 0.005 + 0.011 * h(z + 60) ^ 2, color = if h(z + 40) < 0.5 then "#fff3d6" else p.color or "#ffe6b0", neon = true }) end
 	s.n += s.motes + s.ring
 	return s
 end
@@ -251,11 +182,6 @@ function Wonder.at(self: any, t: number, out: any): any
 	self.n = self.own
 	if t >= 0 then
 		self.move(self, t, out)
-		if self.turn and self.turn ~= 0 and not self.wrong and (self.kind == "unicorn" or self.kind == "phoenix") then -- these have a face, and it looks into the camera
-			local c = CF(0, 0, 0.5) * A(0, -self.turn, 0) * CF(0, 0, -0.5)
-			local far = if self.kind == "phoenix" then sm(0.3, 1.2, t) else 1
-			for i = 1, (if self.kind == "phoenix" then self.bird else self.own) do out[i].cf = out[i].cf:Lerp(c * out[i].cf, far) end
-		end
 	else for i = 1, self.own do put(out, i, HIDE, 0) end end
 	self.n = n
 	local wind, tip = self.wind or 1, self.tipNow or self.tip
@@ -270,14 +196,15 @@ function Wonder.at(self: any, t: number, out: any): any
 	end
 	for i = 1, self.ring do -- the snap: light flies off the tip the way sparks fly off a wheel, forwards and wide, and bends to the ground
 		local j = self.own + self.motes + i
-		local life = 0.35 + 0.55 * h(i + 31)
+		local life = 0.25 + 0.75 * h(i + 31) ^ 2
+		local t = t - 0.16 * h(i + 35) ^ 1.5
 		local u = t / life
 		if u <= 0 or u >= 1 then put(out, j, HIDE, 0) else
 			local a, e = h(i + 32) * 6.28, h(i + 33) ^ 0.6 * 1.35
 			local d = V3(sin(e) * cos(a), sin(e) * sin(a) + 0.25, -cos(e))
-			local v = (6 + 9 * h(i + 34)) * (0.8 + 0.08 * self.r)
+			local v = (6 + 9 * h(i + 34)) * (0.7 + 0.06 * self.r)
 			local function p(x) return self.tip + d * v * (1 - exp(-3.2 * x)) / 3.2 - V3(0, 3.5 * x * x, 0) end
-			local x, y = p(max(0, t - 0.035 - 0.05 * (1 - u))), p(t)
+			local x, y = p(max(0, t - 0.012 - 0.03 * (1 - u) * h(i + 36))), p(t)
 			local q = y - x
 			if q.Magnitude < 0.01 or y.Y < 0.05 then put(out, j, HIDE, 0) else put(out, j, CFrame.lookAt((x + y) / 2, y, if abs(q.Unit.Y) > 0.95 then V3(1, 0, 0) else V3(0, 1, 0)), (1 - u) ^ 0.7, q.Magnitude) end
 		end
@@ -300,7 +227,6 @@ function Wonder.light(self: any, t: number): (Vector3, number, number)
 		b *= if k >= 0 and k < self.strikes then 0.3 + 2.4 * exp(-since * 7) * min(1, since * 25) else 0.3
 	end
 	local p = self.tip + V3(0, 1.2, 0.8)
-	if self.kind == "phoenix" and not self.wrong and self.now and self.now[1] then p = self.now[self.bird - 5].cf.Position end
 	return p, b * on, 8 + self.wide * 1.6
 end
 function Wonder.jump(self: any, t: number): number

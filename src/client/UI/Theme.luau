@@ -543,6 +543,7 @@ function Theme.parchment(parent, x, y, w, h, o)
 	if o.lines then
 		for yy = o.lineTop or 70, h - 30, o.lines do box(sheet, 26, yy, w - 52, 1, { color = C.inkBlue, trans = 0.72, z = 5 }) end
 	end
+	sheet:SetAttribute("Glass", false) -- ink stays ink on paper, also when the paper lies on glass
 	local content = new("Frame", { Name = "Content", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 6, Parent = sheet })
 	sheet.Parent = parent
 	return content, sheet

@@ -8,6 +8,7 @@ local Prompt = require(Shared.Prompt)
 local Items = require(Shared.Items)
 local Balance = require(Shared.Balance)
 local CaseGen = require(Shared.CaseGen)
+local DayMix = require(Shared.DayMix)
 local Newspaper = require(Shared.Story.Newspaper)
 local Names = require(Shared.Story.Names)
 local Wants = require(Shared.Story.Wants)
@@ -28,6 +29,7 @@ local Patterns = require("./Patterns")
 local Customers = require("./Customers")
 local Night = require("./Night")
 local Town = require("./Town")
+local yesterday = nil -- what they wanted (Shared/DayMix)
 local caseMemory = {} -- trades and remarks met lately, so that days do not repeat each other (CaseGen fills it)
 local Game = {}
 local D = State.data
@@ -304,6 +306,7 @@ local function planDay(event: string?)
 		h.budget = Balance.stage[6].budget * 3
 		table.insert(cases, h)
 	end
+	if not tutorial then yesterday = DayMix.spread(rng, cases, D.chapter, yesterday) end
 	if kind == "rush" then
 		for i, c in cases do
 			if c.special == nil then

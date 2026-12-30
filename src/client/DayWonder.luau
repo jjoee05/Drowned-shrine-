@@ -7,6 +7,8 @@ local RS = game:GetService("ReplicatedStorage")
 local Shared = RS:WaitForChild("Shared")
 local Show = require(Shared.DayWonder)
 local DayFilm = require("./DayFilm")
+local Beasts = require(Shared.DayBeast)
+local BeastRig = require("./BeastRig")
 local Rig = require(Shared.Rig)
 local ClientState = require("./ClientState")
 local Controls = require("./Controls")
@@ -74,6 +76,91 @@ local function air(s, folder, root, lead)
 	task.delay(lead, function() e.Enabled = true end)
 	task.delay(lead + math.max(0.5, s.long - 1.6), function() e.Enabled = false end)
 end
+-- WHO COMES: the creature whose gift is in the wand, its real body moved by its real Anim (Shared/DayBeast says where). Nobody, if its body is not loaded on this device: then only the air round him changes
+local function flames(parent, list, breath)
+	local out = {}
+	for i, q in list or {} do
+		local a = Instance.new("Attachment")
+		local e = Instance.new("ParticleEmitter")
+		local size, life = q[4], q[6]
+		e.Texture = "rbxasset://textures/particles/fire_main.dds"
+		e.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.fromHex("#fff0b0")), ColorSequenceKeypoint.new(0.3, Color3.fromHex("#ffa838")), ColorSequenceKeypoint.new(1, Color3.fromHex("#c22a08")) })
+		e.LightEmission, e.LightInfluence, e.Brightness = 1, 0, 1.6
+		e.Size = if breath then NumberSequence.new({ NumberSequenceKeypoint.new(0, size * 0.4), NumberSequenceKeypoint.new(1, size * 2) }) else NumberSequence.new({ NumberSequenceKeypoint.new(0, size), NumberSequenceKeypoint.new(1, size * 0.2) })
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5), NumberSequenceKeypoint.new(0.2, 0.15), NumberSequenceKeypoint.new(1, 1) })
+		e.Rate = q[5] * (if Controls.device == "touch" then 0.5 else 1)
+		e.Lifetime, e.Rotation, e.RotSpeed = NumberRange.new(life * 0.7, life), NumberRange.new(-25, 25), NumberRange.new(-40, 40)
+		e.EmissionDirection = Enum.NormalId.Front
+		e.Speed, e.SpreadAngle, e.Acceleration = NumberRange.new((q[3] or 0.3) * 0.85, q[3] or 0.5), if breath then Vector2.new(5, 5) else Vector2.new(60, 60), V3(0, if breath then 3 else 2.6, 0)
+		e.Enabled = false
+		e.Parent = a
+		a.Parent = parent
+		out[i] = { a = a, e = e, bone = q[1], off = q[2] }
+	end
+	return out
+end
+local function summon(s, folder, root, side)
+	local b = not s.wrong and Beasts.new(s.kind, s.r, s.long, side)
+	if not b then return nil end
+	local ok, rig = pcall(BeastRig.new, b.name, { scale = b.scale, groups = b.look.groups and table.clone(b.look.groups) }, folder)
+	if not ok or not rig then return nil end
+	local anims = script.Parent:FindFirstChild("Anim")
+	local got, fn = pcall(require, anims and anims:FindFirstChild(b.name))
+	if not got then rig:destroy() return nil end
+	local w = { b = b, rig = rig, fn = fn, see = -1, skin = {}, s = { anim = "", animT = 0, speed = 0, tells = {}, seed = 3 } }
+	w.s.attr = function(n) return w.attrs and w.attrs[n] end
+	for piece, part in rig.skin do
+		local n = string.match(piece, "^coat(%d)")
+		if part.Transparency < 1 and not (Controls.device == "touch" and n and tonumber(n) >= 3 and b.name == "unicorn") then table.insert(w.skin, part) end -- a phone: fewer layers of coat
+		part.Transparency = 1
+		for _, x in b.burn do if string.find(piece, x, 1, true) then part.Material, part.Color, part.CastShadow = Enum.Material.Neon, Color3.new(b.tint[1], b.tint[2], b.tint[3]), false end end
+	end
+	local holder = Instance.new("Part")
+	holder.Name, holder.Size, holder.Transparency, holder.Anchored, holder.CanCollide, holder.CanQuery, holder.CanTouch, holder.CastShadow = "Fire", V3(0.1, 0.1, 0.1), 1, true, false, false, false, false
+	holder.CFrame = root
+	local l = Instance.new("PointLight")
+	l.Color, l.Range, l.Brightness, l.Shadows = Color3.fromHex(s.color or "#ffd9a0"):Lerp(Color3.new(1, 1, 1), 0.2), 13, 0, false
+	local at = Instance.new("Attachment")
+	at.Parent = holder
+	l.Parent = at
+	w.lamp, w.light = at, l
+	w.fire, w.breath = flames(holder, b.fire, false), flames(holder, b.breath, true)
+	holder.Parent = folder
+	return w
+end
+local function live_(w, t, dt, root)
+	if t < 0 then return end
+	local q = w.b:at(t)
+	local s = w.s
+	if s.anim ~= q.anim then s.anim, s.animT = q.anim, 0 else s.animT += dt end
+	local cf = root * q.cf
+	local stride = if w.b.name == "dragon" or w.b.name == "troll" then w.b.scale else 1 -- those two count their steps in their own size
+	s.root, s.speed, w.attrs = cf, q.speed / stride, q.attrs
+	s.lookAt, s.aim = q.eye and (root * CF(q.eye)).Position, q.aim and (root * CF(q.aim)).Position
+	local ok, err = pcall(w.fn, w.rig, s, workspace:GetServerTimeNow(), math.min(dt, 0.1))
+	if not ok and not w.warned then w.warned = true warn("[DayWonder] " .. w.rig.name .. ": " .. tostring(err)) end
+	w.rig:apply(cf * (w.rig.mem.rootOffset or CFrame.identity))
+	if math.abs(q.see - w.see) > 0.01 or q.see >= 1 and w.see < 1 or q.see <= 0 and w.see > 0 then
+		w.see = q.see
+		for _, part in w.skin do part.Transparency = 1 - q.see end
+	end
+	local p, k = w.b:lamp(t)
+	w.lamp.WorldPosition = (root * CF(p)).Position
+	w.light.Brightness = 2.6 * k * (if #w.fire > 0 then 0.9 + 0.1 * math.sin(t * 17) * math.sin(t * 7) else 1)
+	local blow = w.b:breathes(t)
+	for _, list in { w.fire, w.breath } do
+		for _, f in list do
+			local on = if list == w.breath then blow else q.see > 0.5
+			if f.e.Enabled ~= on then f.e.Enabled = on end
+			local c = w.rig.world[f.bone]
+			if on and c then
+				local at = c * CF(f.off * w.b.scale)
+				f.a.WorldCFrame = if list == w.breath then at else CFrame.lookAt(at.Position, at.Position + V3(0, 1, 0), V3(1, 0, 0))
+			end
+		end
+	end
+	if w.breath[1] and blow and not w.roared then w.roared = true noise({ "explode", 0.35, 0.5 }, cf.Position) end
+end
 -- small things standing about near the customer: they are whole props of the map, and go back to the hair where they stood
 local function goods(at)
 	local list = {}
@@ -105,6 +192,7 @@ local function stop()
 	live = nil
 	w.conn:Disconnect()
 	for _, g in w.goods do for _, q in g.parts do if q[1].Parent then q[1].CFrame = q[2] end end end
+	if w.beast then pcall(w.beast.rig.destroy, w.beast.rig) end
 	w.folder:Destroy()
 	hush.Enabled = false
 	DayFilm.stop()
@@ -123,6 +211,7 @@ local function step(dt)
 	end
 	DayFilm.step(t, tip)
 	s:at(t, w.out)
+	if w.beast then live_(w.beast, t, dt, w.root) end
 	s.now = w.out
 	local parts, cfs = w.parts, w.cfs
 	for i, p in w.list do
@@ -201,7 +290,11 @@ function Wonder.play(q)
 	air(s, folder, root, -w.t)
 	folder.Parent = workspace
 	live = w
-	DayFilm.play(q, s, root)
+	s.color = q.color
+	local comes = not s.wrong and not (q.quick and s.r < 3) and Beasts.new(s.kind, s.r, s.long, 1) ~= nil
+	s.beast = comes and BeastRig.made(Beasts.WHO[s.kind].name) or nil
+	local side = DayFilm.play(q, s, root) or 1
+	if comes then w.beast = summon(s, folder, root, side) end
 	w.conn = RunService.RenderStepped:Connect(function(dt)
 		local ok, e = pcall(step, math.min(dt, 0.1))
 		if not ok then
