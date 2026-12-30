@@ -24,7 +24,8 @@ return function(ui, d)
 		local q = type(d.roll) == "table" and d.roll or { r = 1, luck = 1, oneIn = 1 }
 		local colors = {}
 		for i, e in Luck.RARITY do colors[i] = e.color end
-		local roll = Roll.new({ r = q.r, colors = colors })
+		local roll = Roll.new({ r = q.r, colors = colors, seed = #tostring(wand.id) * 7 + (string.byte(tostring(wand.id), -1) or 1) })
+		local felt = {} -- what the room is told
 		local kind = Luck.RARITY[roll.r]
 		local dark = Theme.hex("#120a06")
 		local function chance(r) -- "1 in 500", as it stood for this wand
@@ -33,6 +34,26 @@ return function(ui, d)
 			return if c > 0 then math.max(1, math.floor(1 / c + 0.5)) else 1
 		end
 		local function said(n) local t = tostring(math.floor(n)) while true do local k t, k = string.gsub(t, "^(%d+)(%d%d%d)", "%1,%2") if k == 0 then return "1 in " .. t end end end
+		-- the edges of the screen take its colour
+		local edges = {}
+		local rim = box(ui.canvas, 0, 0, 0, 0, { z = 0, name = "Rim" })
+		rim.Size = UDim2.fromScale(1, 1)
+		p.rim = rim
+		for _, e in { { 0, 0, 0.28, 1, 0 }, { 0.72, 0, 0.28, 1, 180 }, { 0, 0, 1, 0.3, 90 }, { 0, 0.7, 1, 0.3, 270 } } do
+			local f = box(rim, 0, 0, 0, 0, { color = Theme.hex(colors[1]), trans = 1 })
+			f.Position, f.Size = UDim2.fromScale(e[1], e[2]), UDim2.fromScale(e[3], e[4])
+			local g = Instance.new("UIGradient")
+			g.Rotation = e[5]
+			g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.5, 0.75), NumberSequenceKeypoint.new(1, 1) })
+			g.Parent = f
+			table.insert(edges, f)
+		end
+		local rimK, rimC = 0, Theme.hex(colors[1])
+		local function tint(want, col, dt)
+			rimK += (want - rimK) * math.min(1, dt * 7)
+			rimC = rimC:Lerp(col, math.min(1, dt * 9))
+			for _, f in edges do f.BackgroundTransparency, f.BackgroundColor3 = 1 - rimK, rimC end
+		end
 		-- the luck meter
 		bar = box(root, 0, 0, W, H, { z = 6, name = "Meter" })
 		local BX0, BY, BW0, BH = 300, 850, 1200, 56
@@ -50,7 +71,10 @@ return function(ui, d)
 			local col = Theme.hex(colors[at])
 			fill.Size = UDim2.fromOffset(math.max(BH - 12, (BW0 - 12) * math.min(1, v / 7)), BH - 12)
 			fill.BackgroundColor3 = col
-			local j = roll.shake * 7
+			local j = roll.shake * (4 + roll.at * 1.6)
+			tube.BackgroundTransparency = 0.15 + 0.35 * roll.hush
+			fill.BackgroundTransparency = 0.55 * roll.hush
+			title.TextTransparency, count.TextTransparency = 0.35 * roll.hush, 0.35 * roll.hush
 			bar.Position = UDim2.fromOffset(math.sin(roll.t * 71) * j, math.cos(roll.t * 57) * j)
 			if roll.at > shownAt then
 				shownAt = roll.at
@@ -66,23 +90,48 @@ return function(ui, d)
 			bar.Visible = false
 			label = box(root, 0, 0, W, H, { z = 6, name = "Words" })
 			local col = Theme.hex(kind.color)
-			local r = text(label, kind.name, 0, 546, W, 136, { font = F.title, size = 96, align = "c", v = "m", color = col, stroke = 6, strokeColor = dark, name = "Tier" })
+			local big = 92 + roll.r * 8 -- the rarer, the louder
+			local r = text(label, if roll.r >= 6 then string.upper(kind.name) .. "!" else kind.name, 0, 660 - big - 34, W, big + 50, { font = F.title, size = big, align = "c", v = "m", color = col, stroke = 7, strokeColor = dark, name = "Tier" })
 			local n = text(label, said(chance(roll.r)), 0, 666, W, 120, { font = F.title, size = 100, align = "c", v = "m", color = C.paperLight, stroke = 6, strokeColor = dark, name = "OneIn" })
 			text(label, (wand.name or "A wand") .. (if q.new then "   ·   first one ever!" else ""), 0, 786, W, 52, { font = F.head, size = 42, align = "c", v = "m", color = C.honey, stroke = 4, strokeColor = dark, name = "Name" })
-			Theme.pop(r, 1.6)
+			Theme.pop(r, 1.4 + 0.12 * roll.r)
 			Theme.pop(n, 2)
-			local carry = Theme.brassButton(label, W / 2 - 320, 866, 300, 96, { text = "Carry it", color = "green", size = 42, sound = "good", name = "Carry", on = function()
+			if roll.r >= 3 then -- the number runs up to what it is, and lands
+				local t0, to = os.clock(), chance(roll.r)
+				p.count = function()
+					local u = math.clamp((os.clock() - t0) / (0.35 + 0.09 * roll.r), 0, 1)
+					n.Text = said(math.max(1, to ^ (1 - (1 - u) ^ 2)))
+					if u >= 1 then
+						p.count = nil
+						n.Text = said(to)
+						Theme.pop(n, 1.5)
+						Theme.sound("stamp", { vol = 0.8 })
+					end
+				end
+			end
+			if roll.r >= 5 then -- one breath of light over everything
+				local f = box(rim, 0, 0, 0, 0, { color = col:Lerp(C.paperLight, 0.4), trans = 0.35 })
+				f.Size = UDim2.fromScale(1, 1)
+				Theme.tween(f, 0.7, { BackgroundTransparency = 1 })
+			end
+			local function again() -- straight on to the next: this one goes into stock
+				if stage then stage.close() end
+				ui.open("Craft")
+			end
+			local more = Theme.brassButton(label, W / 2 - 560, 866, 380, 100, { text = "Make another", size = 46, name = "Again", on = again })
+			local carry = Theme.brassButton(label, W / 2 - 160, 866, 320, 100, { text = "Carry it", color = "green", size = 42, sound = "good", name = "Carry", on = function()
 				if wand.id then ui.send("EquipWand", wand.id) end
 				ui.close()
 			end })
-			Theme.brassButton(label, W / 2 + 20, 866, 300, 96, { text = "Into stock", size = 38, name = "Stock", on = function() ui.close() end })
+			Theme.brassButton(label, W / 2 + 180, 866, 380, 100, { text = "Put it in stock", size = 38, name = "Stock", on = function() ui.close() end })
+			local go = if ui.data.customer or ui.data.demo then carry else more -- somebody is waiting: they come first
 			Theme.sound("stamp", { vol = 0.6 })
-			p.first = carry
+			p.first = go
 			local veil = root:FindFirstChild("Skip")
 			if veil then veil.Selectable = false end
 			if p.token then
-				p.token.first = carry
-				Theme.focus(carry)
+				p.token.first = go
+				Theme.focus(go)
 			end
 		end
 		-- the whole screen is one button until then
@@ -114,7 +163,7 @@ return function(ui, d)
 			if not shown and not p.gone and root.Parent then Draw.wand(root, W * 0.5, H * 0.42, 1040, wand, { thick = 118, rot = -3, z = 6 }).Name = "Drawn" end
 			live = true
 		end
-		if okS and type(RevealStage) == "table" then stage = RevealStage.start(wand, { roll = roll, color = kind.color, onLive = function() live = true end, onBurst = write, onFail = plain }) else plain() end
+		if okS and type(RevealStage) == "table" then stage = RevealStage.start(wand, { roll = roll, events = felt, color = kind.color, onLive = function() live = true end, onBurst = write, onFail = plain }) else plain() end
 		-- turning it: the right stick, a finger or the mouse
 		local drag = nil
 		local okA, Audio = pcall(function() return require("../Audio") end)
@@ -125,10 +174,26 @@ return function(ui, d)
 				roll:step(math.min(dt or 1 / 60, 0.05))
 				meter()
 				for _, e in roll:take() do
-					if e.kind == "climb" then Theme.sound("press", { vol = 0.5 + 0.06 * e.r }) hear("sparkle", 0.5 + 0.05 * e.r, 0.7 + 0.13 * e.r) else hear("cast_big", 0.4 + 0.08 * e.r, 1.25 - 0.07 * e.r) if e.r >= 3 then hear("reveal_good", 0.6, 1) end end
+					table.insert(felt, e)
+					if e.kind == "climb" then
+						Theme.sound("press", { vol = 0.5 + 0.06 * e.r })
+						hear("sparkle", 0.5 + 0.05 * e.r, 0.7 + 0.13 * e.r)
+						hear("candle", 0.6, 0.9 + 0.05 * e.r)
+						rimK = 0.5 + 0.05 * e.r
+					elseif e.kind == "hush" then hear("wand_fizzle", 0.6, 0.8) hear("reveal_bad", 0.25, 1)
+					elseif e.kind == "wake" then hear("thunder_1", 0.4, 1.3) hear("charge", 0.7, 1.1) rimK = 0.8
+					else
+						hear("cast_big", 0.4 + 0.08 * e.r, 1.25 - 0.07 * e.r)
+						if e.r >= 3 then hear("reveal_good", 0.6, 1) end
+						if e.r >= 6 then hear("thunder_1", 0.5, 0.8) end
+						rimK = 0.9
+					end
 				end
+				tint(if roll.hush > 0.3 then 0 else 0.05 + 0.035 * roll.v + 0.14 * roll.shake, Theme.hex(colors[math.max(1, roll.at)]), dt or 1 / 60)
 				if flat and roll.done then write() end
 			end
+			if label then tint(if roll.r >= 3 then 0.08 + 0.028 * roll.r else 0.05, Theme.hex(kind.color), dt or 1 / 60) end
+			if p.count then p.count() end
 			if not stage then return end
 			local x, y = 0, 0
 			local ok, list = pcall(UserInputService.GetGamepadState, UserInputService, Enum.UserInputType.Gamepad1)
@@ -148,6 +213,7 @@ return function(ui, d)
 		p.debug = function() return { write = write, stage = stage, label = label, roll = roll } end
 		p.destroy = function()
 			p.gone = true
+			rim:Destroy()
 			if stage then stage.close() end
 			if p.inspect and p.inspect.isOpen and p.inspect.isOpen() then pcall(p.inspect.hide) end
 		end
