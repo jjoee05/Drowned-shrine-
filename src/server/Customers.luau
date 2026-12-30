@@ -65,9 +65,11 @@ local function mover(e)
 		end
 		if a.Parent and e.goal == goal then
 			local from = a.CFrame.Rotation
-			for i = 1, 5 do
-				if not a.Parent then break end
-				Actor.move(a, CFrame.new(goal.Position) * from:Lerp(goal.Rotation, i / 5), 0)
+			local turn = math.max(4, math.ceil(math.acos(math.clamp(from.LookVector:Dot(goal.LookVector), -1, 1)) / 0.16)) -- as fast as feet can follow, never a snap
+			for i = 1, turn do
+				if not a.Parent or e.goal ~= goal then break end
+				local q = i / turn
+				Actor.move(a, CFrame.new(goal.Position) * from:Lerp(goal.Rotation, q * q * (3 - 2 * q)), 0)
 				task.wait(0.05)
 			end
 			if a.Parent then Actor.anim(a, "idle") end
@@ -115,7 +117,7 @@ local function shuffleUp()
 	end
 end
 local function arrived(e): boolean return e.spot ~= nil and e.at ~= nil and e.at == e.goal end
-local FIDGET = { "think", "nod", "shake", "idle", "lookback" }
+local FIDGET = { "think", "idle", "peer", "idle", "lookback" }
 local FIDGET_OUT = { "warm", "breathe", "lookback", "puddle", "warm", "think", "breathe" } -- out of doors at dusk: cold hands, black trees, a sky in every puddle
 local said = 0 -- when anybody last spoke
 local used = {} -- remarks made lately, so that no two people say the same thing
@@ -383,6 +385,17 @@ local function serve(e)
 			outcome = "left"
 			break
 		end
+		-- nothing here for them: they have tried it all, or there is nothing and nobody is making anything. They do not stand about, and they are not cross
+		local any, untried = false, false
+		for id in D.wands do
+			any = true
+			if not s.tested[id] then untried = true end
+		end
+		s.idle = if untried or Crafting.busy() or a then 0 else (s.idle or 0) + 1
+		if s.idle >= (if any then 5 else 40) then
+			outcome = "nothing"
+			break
+		end
 		if a then
 			s.touched = true
 			if a.kind == "Ask" then ask(s, a)
@@ -433,6 +446,12 @@ local function serve(e)
 		speak(s, Cast.bark("refused", c.vars, "Well! I shall tell my sister."), "sad", "shake")
 		history(s, "refused")
 		task.wait(1.6)
+		leave(e)
+	elseif outcome == "nothing" then
+		local tried = next(s.tested) ~= nil
+		speak(s, Util.fill(Util.pick(rng, if tried then { "Never mind. The right one isn't made yet. I'll come by again.", "Not today, then. No harm done.", "It'll turn up. They do. Good evening to you." } else { "Nothing made yet? I'll come back when there is.", "Another day, then. Mind the damp." }), c.vars), "kind", "nod")
+		history(s, "left")
+		task.wait(2.6)
 		leave(e)
 	elseif outcome == "left" then
 		if c.special ~= "order" then speak(s, Cast.bark("gave_up", c.vars, "I've been standing here so long I've forgotten what I'm angry about."), "angry", "angry") end
