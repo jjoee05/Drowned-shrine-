@@ -93,12 +93,14 @@ export default k=>{const m=k.model('hand_fine_right',{height:3.2,pack:'handfine'
  // ---- the sleeve: shirt linen, a turned-back velvet cuff with braid and two buttons, wool behind it
  const OV=1.18; // taller than wide, like the wrist
  const ring=(fr,fz,nu,nv)=>surf((v,t)=>{const q=v*2*PI,r=fr(t,q);return[sin(q)*r,cos(q)*r*OV,fz(t,q)]},nu,nv,true);
- const frill=q=>.016*sin(q*9+sin(q*2)*2)+.01*sin(q*17+1);
- m.piece('linen','Forearm',shade(ring((t,q)=>(t<.5?lerp(.3,.262,t*2):lerp(.243,.2,t*2-1))+frill(q)*(1-abs(t*2-1))**2*1.1,(t,q)=>.42-(1-abs(t*2-1))*.36+.012*sin(q*5),64,14),(x,y,z)=>lerp(1,.72,ss(.12,.34,z))-.1*exp(-(((z-.115)/.01)**2))),{color:'#efe3c6',slot:'linen',mat:'Fabric',shape:'Cylinder',shadow:true,ao:false});
+ const frill=q=>.021*sin(q*15+sin(q*3)*1.6)+.011*sin(q*6+1)+.006*sin(q*31+sin(q*5)); // gathered by hand: no two pleats alike
+ m.piece('linen','Forearm',shade(ring((t,q)=>(t<.5?lerp(.3,.262,t*2):lerp(.243,.2,t*2-1))+frill(q)*(1-abs(t*2-1))**1.5*1.15,(t,q)=>.42-(1-abs(t*2-1))*.41+.016*sin(q*5)+.007*sin(q*15+sin(q*3)*1.6),150,14),(x,y,z)=>lerp(1,.72,ss(.12,.34,z))-.1*exp(-(((z-.115)/.01)**2))+7*frill(Math.atan2(x,y/OV))*(1-ss(.1,.4,z))),{color:'#efe3c6',slot:'linen',mat:'Fabric',shape:'Cylinder',shadow:true,ao:false});
  const notch=(q,s)=>.16*exp(-(((q-1.75)/.12)**2))*s,along=(q,e)=>lerp(.98,.2,ss(0,1,e)**.9)+notch(q,e)+.012*sin(q*2)*e;
- const cr=(t,q)=>(t<.46?lerp(.405,.45,t/.46):t<.54?.45:lerp(.415,.3,(t-.54)/.46))+.008*sin(q*3+1)+.006*sin(q*7+t*5);
- m.piece('cuff','Forearm',photo(shade(ring(cr,(t,q)=>along(q,t<.5?t*2:2-t*2),64,16),(x,y)=>1-.1*sin(Math.atan2(x,y)*23)**8),'room_velvet',1.2),{color:'#7c1526',slot:'cuff',mat:'Fabric',skin:'room_velvet',shape:'Cylinder',shadow:true,ao:false});
- const at=(q,e,o=0)=>{const r=lerp(.405,.45,e)+o+.008*sin(q*3+1);return[sin(q)*r,cos(q)*r*OV,along(q,e)]};
+ // velvet is soft: it sags under the arm, dents, and breaks into a few deep creases where the wrist bends. 0 at the hem, which the braid keeps round
+ const crease2=(a,w)=>max(0,1-abs(a)/w)**1.6,soft=(q,e)=>{const h=1-e;return(.026*sin(q*2+h*4.2+.6)+.021*sin(q*3-h*6.5)+.011*sin(q*7+h*9+sin(q*2)))*ss(0,.3,h)-(.062*crease2(sin(h*9.5+1.1*sin(q+.7)+.5*sin(q*3)),.5)*(.62+.38*sin(q*2+1))+.036*crease2(sin(h*6.1-1.5*sin(q-1.1)+2.1),.34))*ss(.1,.34,h)};
+ const cr=(t,q)=>(t<.5?soft(q,t*2):soft(q,2-t*2)*.6)+(t<.46?lerp(.405,.45,t/.46):t<.54?.45:lerp(.415,.3,(t-.54)/.46))+.008*sin(q*3+1)+.006*sin(q*7+t*5);
+ m.piece('cuff','Forearm',photo(shade(ring(cr,(t,q)=>along(q,t<.5?t*2:2-t*2),88,30),(x,y,z)=>{const q=Math.atan2(x,y/OV),e=1-ss(.2,.98,z),h=max(0,min(1,(.98-z)/.78)),f=soft(q,h);return min(1.9,max(.4,1.12+11*f+.55*exp(-((h/.075)**2))+.12*sin(q*5+z*13)*sin(q*2-z*7)-.5*exp(-(((q+1.9)/.018)**2))))}),'room_velvet',1.2),{color:'#7c1526',slot:'cuff',mat:'Fabric',skin:'room_velvet',shape:'Cylinder',shadow:true,ao:false});
+ const at=(q,e,o=0)=>{const r=lerp(.405,.45,e)+o+.008*sin(q*3+1)+soft(q,e);return[sin(q)*r,cos(q)*r*OV,along(q,e)]};
  const cord=(e,w,ph)=>limb(Array.from({length:97},(_,i)=>at(i/96*2*PI,e,.008)),()=>w,128,4,(t,a)=>1+.32*sin(a*2+t*420+ph));
  const btn=(q,e)=>{const p=at(q,e,.004),g=lathe([[0,.05],[.02,.049],[.028,.04],[.04,.043],[.05,.034],[.056,.018],[.052,0]].reverse(),18);g.applyQuaternion(new T.Quaternion().setFromUnitVectors(V(0,1,0),V(sin(q),cos(q)/OV,0).normalize()));g.translate(...p);return g};
  m.piece('trim','Forearm',J(cord(.93,.014,0),cord(.8,.009,2),btn(1.18,.52),btn(1.18,.2)),{color:'#d9a648',slot:'trim',mat:'Metal',shape:'Cylinder',shadow:false,ao:false});
