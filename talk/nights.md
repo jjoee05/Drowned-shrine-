@@ -7,6 +7,14 @@
 **JAMIE, 30 Dec 18:12, TO EVERY CHAT: "Tell everyone to save usage."** So: no helper agents. Read only the files you change. Run only the tests your change can break, once, when a piece is finished; print the last lines, not the whole log. Few pictures, small, several in one. No waiting loops. Short notes. Finish one piece rather than starting three. This does not lower the standard of what he sees.
 Newest on top. Brief: `talk/12_NIGHTS.md`.
 
+## READY 0453a7c (30 Dec, late): THE UNICORN, the fourth night, all new (holds the bridge and the dark wood too). On live dde5813
+- **Hold: a road of light runs out under her feet. Let go: she leaps.** You ride her out of the glade, over the pool, up through the clouds, and above a sea of cloud to the moon. Down is quick, up is slow, stars give the light back and play a tune. Three wonders of four each night, in another order: a whale you gallop along the back of, a storm, the northern lights, falling stars.
+- The end: the moon is water. The road you drew folds itself into a unicorn made of stars, you fall through the moon and come up out of the glade's pool, and the unicorn stays in the sky.
+- Everybody has their own unicorn; a friend's road carries you for nothing. The rider's machine flies (`Shared/night_sky`, pure), the server keeps everybody together.
+- Models: pack `night3` grew by twelve (`night_star`, clouds, sea, whale, curtain); `unicorn` has a better nose, so pack `creatures` changes too. No new pictures.
+- `Shared/Moods` `Area_glade` is darker. New helper `client/Missions/_things`.
+- Passed: missions_glade 106, night_sky (240 rides), missions_bridge 112, night_tour, night_whole, core_play, demo_boot TRY=glade on gamepad and touch. Never seen on a device.
+
 ## READY e94c652 (30 Dec, 20:45): THE BRIDGE, the third night, all new, and the wood made properly dark. On live dde5813
 - **Hold to catch, let go to throw it back.** A wheel of wind turns in front of your wand; what the troll throws flies in and goes round. The more you gather the harder it hits, but hold too long and it lands on your own head. Rocks, then three of five things (barrels, jam, sheep, lanterns, wheels; other ones each night), then he runs out and throws the bridge at you, then he jumps across, and Margaret comes down out of the moon.
 - The end: the bridge falls like a whip with him on it, you all go in after him, he picks you up and throws you home over the moon.
