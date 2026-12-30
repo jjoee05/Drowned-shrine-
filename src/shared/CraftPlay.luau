@@ -2,8 +2,8 @@
 -- THE HAND GAMES OF THE BENCH, played with the hand itself over the long bench (world/Workroom). Owner: people chat, 30 Dec. Jamie, 15:08: "it should change as you level up to make it more engaging and cool
 -- with much better made minigames, I like the carving but the rest are terrible". Carving is UI/BenchCarve still. Pure: rules and picture, no Roblox services, so tools/tests/away_craftplay can play it.
 --   Play.level(data) → 1..8        handcart, bigger cart, wagon, wagon in town, tiny shop, ... grand emporium
---   Play.pick(id, level, job) → kind         which game this step is today: the newest technique first, later any that is known
---   Play.UNLOCK[level] → { kind?, title, line }        what is new at that bench
+--   Play.pick(id, level, job, played) → kind         which game this step is: what was put in the wand decides
+--   Play.HEART, GRIP, SPELL        which task belongs to which core, handle and rune. Twelve of them live in Shared/CraftTasks
 --   local g = Play.new(kind, { walk = CraftWalk, level, core, rune, handle, assist = 0..1, skill = 0..0.2, seed })
 --   g:step(dt, inp) → events       inp = { u, v = where a finger or the mouse points on g.plane (nil with a stick), down, tap, sx, sy = the stick, press }
 --   g:picture() → what to show, in CraftWalk's units:  cam, fov, right / left = { hand, x, pose? } or nil, wand, props[name] = { cf, scale }, extra = { {k, cf, size, color, neon, tr, model?} }, light = { p, color, b }
@@ -18,19 +18,35 @@ local smooth, mix, OPEN, EASY = U.smooth, U.mix, U.OPEN, U.EASY
 local X = Walk.X
 local Play = {}
 
--- ── what is learned where ────────────────────────────────────────────────────────────────────────────────────────
-Play.UNLOCK = {
-	{ kind = "cord", title = "A cart, a knife and a cord", line = "Catch the core. Wind the grip. See if it lights a candle." },
-	{ kind = "brand", title = "New at your bench: the branding iron", line = "Heat the iron with the bellows and burn the rune in yourself." },
-	{ kind = "birds", title = "New at your bench: paper birds", line = "A candle stands still. These don't." },
-	{ kind = "collar", title = "New at your bench: the silver collar", line = "Hammer it down while it glows." },
-	{ kind = "surge", title = "New at your bench: the surge", line = "Good wands fight back. Hold on to it." },
-	{ kind = "silver", title = "New at your bench: poured silver", line = "Run molten silver round the rune, and don't spill." },
-	{ kind = "wild", title = "New at your bench: wild hearts", line = "The strongest cores pull sideways as well." },
-	{ kind = "master", title = "The master's bench", line = "Everything you know, and all of it quicker." },
-}
-local STEP = { core = { { "catch", 1 } }, bind = { { "cord", 1 }, { "brand", 2 }, { "collar", 4 }, { "silver", 6 } }, flick = { { "candles", 1 }, { "birds", 3 }, { "surge", 5 } } }
-Play.STEP = STEP
+-- ── what you put in decides what you do ─────────────────────────────────────────────────────────────────────────
+-- A core, a handle and a rune each have a task of their own, so whatever the shop unlocks next is something new to do. The bench adds its own: the iron with the second cart, poured silver with the second shop.
+local HEART = { feather = "catch", none = "catch", whisker = "tug", unicorn = "weave", serpent = "charm", phoenix = "rebirth", dragon = "heart" }
+local GRIP = { cord = "cord", resin = "amber", brass = "collar", carved = "spiral" }
+local SPELL = { none = "candles", spark = "candles", mending = "mend", needle = "stitch", leaf = "grow", clover = "cups", grin = "birds", moon = "stars", crown = "surge" }
+Play.HEART, Play.GRIP, Play.SPELL = HEART, GRIP, SPELL
+Play.BENCH = { brand = 2, silver = 6, surge = 5 } -- from which bench on
+local function hash(s) local h = 7 for i = 1, #s do h = (h * 31 + string.byte(s, i)) % 1000003 end return h end
+Play.hash = hash
+-- job = { jobId, core, handle, rune }, played = { [kind] = how often }
+function Play.pick(id, level, job, played)
+	played = played or {}
+	local function times(k) local n = played[k] return if n == true then 1 else n or 0 end
+	local h = hash(tostring(job.jobId or "x") .. id)
+	if id == "core" then
+		for k, v in HEART do if string.sub(job.core or "none", 1, #k) == k then return v end end
+		return "catch"
+	elseif id == "bind" then
+		local grip = GRIP[job.handle or "bare"]
+		local mark = if (job.rune or "none") == "none" then nil elseif level >= 6 and (times("silver") == 0 or h % 3 ~= 0) then "silver" elseif level >= 2 then "brand" else nil
+		if not grip or not mark then return grip or mark or "cord" end
+		local a, b = times(grip), times(mark)
+		return if a < b then grip elseif b < a then mark elseif h % 2 == 0 then grip else mark -- whichever they have done least
+	end
+	local own = SPELL[job.rune or "none"] or "candles"
+	-- a strong heart in a good shop would rather fight: now and then it is the wand that chooses
+	if level >= 5 and own ~= "surge" and (string.sub(job.core or "", 1, 6) == "dragon" or string.sub(job.core or "", 1, 7) == "phoenix") and h % 3 == 0 then return "surge" end
+	return own
+end
 function Play.level(data)
 	if data.demo and data.phase == "Demo" then return clamp(data.demo.i or 1, 1, 8) end
 	local stage = data.stage or 1
@@ -38,19 +54,6 @@ function Play.level(data)
 	local u = data.upgrades or {}
 	return if u.cart3 then 3 elseif u.cart2 then 2 else 1
 end
-local function hash(s) local h = 7 for i = 1, #s do h = (h * 31 + string.byte(s, i)) % 1000003 end return h end
-Play.hash = hash
-function Play.pick(id, level, job, played)
-	local known = {}
-	for _, q in STEP[id] or {} do if q[2] <= level then table.insert(known, q[1]) end end
-	if #known == 0 then return nil end
-	local newest = known[#known]
-	if #known == 1 or not (played and played[newest]) then return newest end -- what has just been learned is what they want to do
-	if id == "bind" and job.handle == "cord" and hash(tostring(job.jobId) .. "c") % 2 == 0 then return "cord" end
-	local n = hash(tostring(job.jobId or "x") .. id) % (#known * 2)
-	return if n >= #known then newest else known[n + 1]
-end
-
 -- ── small tools ──────────────────────────────────────────────────────────────────────────────────────────────────
 local G = {}
 G.__index = G
@@ -969,7 +972,8 @@ function Aim:charge() -- how full the tip is, 0..1: a slow swell, full for a mom
 	return if k < 0.72 then smooth(k / 0.72) else 1 - smooth((k - 0.86) / 0.14)
 end
 function Aim:grip()
-	local p = V3(X3 + 1.35 + self.at.X * 0.13, 1.25 + self.at.Y * 0.1, 2.55)
+	local h = self.near or V3(1.35, 1.25, 2.55) -- where the hand is
+	local p = V3(X3 + h.X + self.at.X * 0.13, h.Y + self.at.Y * 0.1, h.Z)
 	local aim = self:aimed()
 	local g = CFrame.lookAt(p, aim)
 	return CF(0, 0, 0.12 * self.kick) * g * A(rad(17) * self.kick, rad(3) * self.kick, 0)
@@ -1006,7 +1010,8 @@ function Aim:tick(dt, inp)
 	self:lead(dt, inp, 6.2, Vector2.new(-4.4, -1.6), Vector2.new(4.4, 2.6))
 	self.kickV += (-self.kick * 210 - self.kickV * 17) * dt
 	self.kick += self.kickV * dt
-	self:eye(dt, EYE, LOOKS, 46)
+	local v = self.view
+	if v then self:eye(dt, v[1], v[2], v[3]) else self:eye(dt, EYE, LOOKS, 46) end
 end
 function Aim:fly(dt, land)
 	for i = #self.bolts, 1, -1 do
@@ -1043,7 +1048,7 @@ function Aim:scene()
 		end
 		o.bolt = b.p
 	end
-	o.light = { p = if o.bolt then o.bolt else tip + V3(0, 0.1, 0.2), color = tint, b = if o.bolt then 4 else 0.6 + 1.7 * c }
+	o.light = { p = if o.bolt then o.bolt else tip + V3(0, 0.1, 0.2), color = tint, b = if o.bolt then 4.4 else 1 + 1.9 * c }
 	local held = self.walk:wandHand()
 	local cam = self.cam.Position
 	if not self.roll then -- one way of holding it, however it is pointed: the back of the hand towards the eye
@@ -1289,6 +1294,8 @@ end
 -- ── the door ─────────────────────────────────────────────────────────────────────────────────────────────────────
 local KIND = { catch = Catch, cord = Cord, brand = Brand, collar = Collar, silver = Silver, candles = Candles, birds = Birds, surge = Surge }
 Play.KIND = KIND
+-- the games that belong to one thing you unlock (Shared/CraftTasks): the unicorn's hair is woven, the leaf rune is grown...
+for kind, class in require("./CraftTasks")({ G = G, base = base, Aim = Aim, aimBase = aimBase, thread = thread, ball = ball, lerpc = lerpc, rgb = rgb, near = near, hot = hot, stick = stick, HOLE = HOLE, UPRIGHT = UPRIGHT, HANG = HANG, FEEDS = FEEDS, ONREST = ONREST, X = X, U = U, wick = wick, LONG = LONG, coreModel = Play.coreModel, EYE = EYE, LOOKS = LOOKS }) do KIND[kind] = class end
 function Play.new(kind, c) return KIND[kind].new(c) end
 Play.HOLD = { core = Walk.STEP.core[1] + 3.1, bind = Walk.STEP.bind[1] + 2.24, flick = Walk.STEP.flick[1] }
 function Play.EXIT(id, kind)
@@ -1303,7 +1310,7 @@ function Play.show(walk, o, pic)
 	local eye = pic.cam.Position + (pic.arm or V3(0, 0, 0)) -- arm = where the shoulder is moved to, so that the sleeve does not hide the work
 	o.cam, o.fov = out(pic.cam), pic.fov
 	o.props.wand = { cf = out(pic.wand), world = true }
-	for _, n in { "plume", "iron", "hammer", "die" } do
+	for _, n in { "plume", "iron", "hammer", "die", "knife" } do
 		local q = pic.props[n]
 		if q then o.props[n] = { cf = out(q.cf), scale = q.scale } elseif n ~= "iron" or pic.hideIron then o.props[n] = nil end
 	end

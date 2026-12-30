@@ -74,6 +74,61 @@ function B.new(skill, how, seed)
 			local push = math.clamp((want - g.v) * 2, -1, 1)
 			local d = q.d * push + m.jit * 0.3
 			if how == "finger" then inp.u, inp.v, inp.down = d.X, -d.Y, true else inp.sx, inp.sy = d.X, -d.Y end
+		elseif g.kind == "tug" then
+			m.p = m.p or 0
+			local want = 0.7 + m.jit.X * 0.2 - (if g.twitch > 0 and g.twitch < 0.62 - react * 0.6 then 0.35 * skill + 0.05 else 0) + 0.3 * (1 - skill)
+			if how == "finger" then inp.u, inp.v, inp.down = -0.55 * want * 1.5 * (if m.was then 1 else 0), 0.83 * want * 1.5 * (if m.was then 1 else 0), true m.was = true else inp.sx, inp.sy = -0.45 * want, 0.9 * want end
+		elseif g.kind == "weave" then
+			if not g.phase then
+				local when = g.at0 + (g.i - 1) * g.beat + (rnd() - 0.5) * 0.5 * (1 - skill)
+				if g.t >= when and m.done ~= g.i then
+					m.done = g.i
+					local s_ = g.turn[g.i] * (if rnd() < 0.25 * (1 - skill) then -1 else 1)
+					if how == "finger" then inp.u, inp.v, inp.tap, inp.down = s_, 0, true, true else inp.sx = s_ end
+				elseif how == "finger" then inp.u, inp.v = 0, 0 end
+			end
+		elseif g.kind == "charm" then
+			if not g.phase then local p = V2(g.head.X - g.plane.o.X, g.head.Y - g.plane.o.Y) + m.jit * 1.3 steer(g, inp, p) end
+		elseif g.kind == "rebirth" then
+			local best, by = nil, 9
+			for _, q in g.fall or {} do if not q.ash and q.y < by and q.y < 1.0 and q.y > -1.3 then best, by = q, q.y end end
+			if best then steer(g, inp, toPlane(g, best.p) + m.jit * 0.8) elseif how == "finger" then inp.u, inp.v, inp.down = g.at.X, g.at.Y, true end
+		elseif g.kind == "heart" then
+			local at = g.beats[g.i]
+			if at and not g.phase and g.t > 1 and m.done ~= g.i and g.t >= at + (rnd() - 0.45) * 0.6 * (1 - skill) then m.done = g.i if how == "finger" then inp.tap, inp.u, inp.v = true, 0, 0 else inp.press = true end end
+		elseif g.kind == "amber" then
+			local v = math.clamp((g.phi or 0) * 1.6 * (0.35 + 0.65 * skill) + m.jit.X * 0.9, -1, 1)
+			if how == "finger" then inp.u, inp.v, inp.down = 0, v / 2.2, true else inp.sy = v end
+		elseif g.kind == "spiral" then steer(g, inp, V2(g:line(g.s) + m.jit.X * 0.15, 0)) if not inp.u then inp.sx = math.clamp(inp.sx * 5, -1, 1) end
+		elseif g.kind == "grow" then
+			if g.want then steer(g, inp, eyePlane(g, g.want.p) + m.jit * 1.1) end
+		elseif g.kind == "mend" or g.kind == "stitch" or g.kind == "cups" or g.kind == "stars" then
+			local target, r, hold = nil, 0.3, false
+			if g.kind == "mend" then
+				if g.hold then target = eyePlane(g, g.cup) hold = true else for _, q in g.left do if not q.home then target = eyePlane(g, q.p) break end end end
+			elseif g.kind == "stitch" then if g.i <= g.n then target = eyePlane(g, g:hole(g.i)) r = 0.12 + 0.3 * (1 - skill) end
+			elseif g.kind == "cups" then
+				if g.phase == "pick" then m.cup = m.cup or (if rnd() < 0.34 + 0.66 * skill then g.coin else 1 + math.floor(rnd() * 2.99)) target = eyePlane(g, g:spot(m.cup) + R.Vector3.new(0, 0.3, 0)) else m.cup = nil end
+			elseif g.phase == "draw" then
+				if m.k ~= g.k or m.wr ~= g.wrong then
+					m.k, m.wr = g.k, g.wrong
+					m.star = if rnd() < 0.4 * (1 - skill) then 1 + math.floor(rnd() * 7.99) else g.seq[g.k]
+				end
+				target = eyePlane(g, g:star(m.star))
+			end
+			if target then
+				target += m.jit * 0.3
+				if hold and how ~= "finger" then local d = target - g.at inp.sx, inp.sy = math.clamp(d.X * (0.3 + 9 * (1 - skill)), -0.2 - 0.8 * (1 - skill), 0.2 + 0.8 * (1 - skill)), math.clamp(d.Y * 0.3, -0.2, 0.2)
+				elseif hold then local d = target - g.at local k = math.min(1, (2.2 + 9 * (1 - skill)) * dt / math.max(d.Magnitude, 0.01)) inp.u, inp.v, inp.down = (m.hx or g.at.X) + d.X * k, (m.hy or g.at.Y) + d.Y * k, true m.hx, m.hy = inp.u, inp.v
+				else
+					m.hx, m.hy = nil, nil
+					steer(g, inp, target)
+					if m.cool < 0 and (g.at - target).Magnitude < r then
+						if how == "finger" then inp.tap = true else inp.press = true end
+						m.cool = 0.4 + react
+					end
+				end
+			end
 		else
 			local target, go = nil, true
 			if g.kind == "candles" then

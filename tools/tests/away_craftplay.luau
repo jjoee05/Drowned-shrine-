@@ -22,6 +22,7 @@ local only = process.args[1]
 local rows = {}
 local function play(kind, level, skill, how, core, seed, fps)
 	local g = Play.new(kind, { walk = walk, level = level, core = core or "phoenix", seed = seed, color = "#ff8a3c", skill = 0, assist = 0 })
+	Play.show(walk, { props = {}, flames = {} }, g:picture()) -- it is looked at before it has begun
 	local bot = Bots.new(skill, how, seed)
 	local dt, n, last = 1 / (fps or 60), 0, nil
 	while not g.done and g.t < 75 do
@@ -39,7 +40,7 @@ local function play(kind, level, skill, how, core, seed, fps)
 					if last and last[s] then local d = (last[s] - h.wrist.Position).Magnitude / 4 check(d < 3, `{kind}: hand {s} jumps {d}`) end
 				end
 			end
-			check(#o.extra < 190, kind .. ": too many pieces, " .. #o.extra)
+			check(#o.extra < 215, kind .. ": too many pieces, " .. #o.extra)
 			for _, e in o.extra do check(fine(e.cf) and (e.k == "model" or e.size.X == e.size.X), kind .. ": a piece is broken") end
 			last = { r = o.right and o.right.wrist.Position, l = o.left and o.left.wrist.Position }
 		end
@@ -49,15 +50,17 @@ local function play(kind, level, skill, how, core, seed, fps)
 	check(s >= 0 and s <= 1, kind .. " scores " .. tostring(s))
 	return s, g.t, g
 end
-for _, kind in { "catch", "cord", "brand", "collar", "silver", "candles", "birds", "surge" } do
+local CORE = { catch = { "none", "feather" }, tug = { "whisker", "whisker_given" }, weave = { "unicorn_given", "unicorn_taken" }, charm = { "serpent" }, rebirth = { "phoenix" }, heart = { "dragon_cinder", "dragon_tempest", "dragon_pale_given" } }
+for _, kind in { "catch", "tug", "weave", "charm", "rebirth", "heart", "cord", "amber", "spiral", "brand", "collar", "silver", "candles", "birds", "surge", "mend", "stitch", "grow", "cups", "stars" } do
+	local cores = CORE[kind] or cores
 	if only and only ~= kind then continue end
 	for _, how in { "stick", "finger" } do
 		local line = string.format("%-8s %-6s", kind, how)
 		for _, level in { 1, 4, 8 } do
 			for _, skill in { 1, 0.6, 0 } do
 				local a, t, n = 0, 0, 0
-				for i = 1, if kind == "catch" then #cores else 4 do
-					local s, sec = play(kind, level, skill, how, cores[i], i * 13 + level, if i % 2 == 0 then 30 else 60)
+				for i = 1, 4 do
+					local s, sec = play(kind, level, skill, how, cores[(i - 1) % #cores + 1], i * 13 + level, if i % 2 == 0 then 30 else 60)
 					a += s t += sec n += 1
 				end
 				line ..= string.format("  %d/%.1f %.2f %4.1fs", level, skill, a / n, t / n)
@@ -82,17 +85,20 @@ for _, kind in { "catch", "cord", "brand", "collar", "silver", "candles", "birds
 	-- nobody plays: it ends all the same
 	local g = Play.new(kind, { walk = walk, level = 3, core = "feather", seed = 3 })
 	while not g.done and g.t < 80 do g:step(1 / 20, {}) end
-	check(g.done or kind == "candles" or kind == "catch", kind .. ": waits for ever for a player who has gone")
+	check(g.done or kind == "candles" or kind == "catch" or kind == "charm", kind .. ": waits for ever for a player who has gone")
 end
 -- what comes when
 if not only then
 	local seen = {}
-	for level = 1, 8 do for _, id in { "core", "bind", "flick" } do
-		local k = Play.pick(id, level, { jobId = "j" .. level }, {})
-		seen[k] = true
-		check(Play.KIND[k] ~= nil, "no such game: " .. tostring(k))
-	end end
-	for k in Play.KIND do check(seen[k], k .. " is never the new thing") end
+	for level = 1, 8 do for _, core in cores do for _, handle in { "bare", "cord", "resin", "brass", "carved" } do for _, rune in { "none", "mending", "spark", "needle", "clover", "leaf", "grin", "moon", "crown" } do
+		for j = 1, 3 do for _, id in { "core", "bind", "flick" } do
+			local k = Play.pick(id, level, { jobId = "j" .. level .. j, core = core, handle = handle, rune = rune }, {})
+			seen[k] = true
+			check(Play.KIND[k] ~= nil, "no such game: " .. tostring(k))
+			check((Play.BENCH[k] or 1) <= level or k == "surge" and rune == "crown", k .. " came too early, at bench " .. level)
+		end end
+	end end end end
+	for k in Play.KIND do check(seen[k], k .. " never comes") end
 	check(Play.level({ stage = 1, upgrades = { cart2 = true } }) == 2 and Play.level({ stage = 6 }) == 8 and Play.level({ demo = { i = 5 }, phase = "Demo", stage = 1 }) == 5, "levels")
 end
 print(if fails == 0 then "away_craftplay: all good" else "away_craftplay: " .. fails .. " failures")

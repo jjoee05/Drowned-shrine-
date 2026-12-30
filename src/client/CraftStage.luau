@@ -20,6 +20,7 @@ local Stage = {}
 local Camera, Audio, meshes
 local st: any = nil
 local started = false
+local made = -1 -- wands made in this visit: somebody who knows the way walks it faster
 local function opt(name)
 	local m = script.Parent:FindFirstChild(name)
 	if not m then return nil end
@@ -199,6 +200,17 @@ local function draw(dt)
 		local l = s.walk.origin:Inverse() * wf
 		for _, e in s.Play.place(s.walk, q:worn(CF(l.Position / s.S) * l.Rotation)) do table.insert(list, e) end
 	end
+	s.wake = (s.wake or 0) + ((s.streak or 0) - (s.wake or 0)) * math.min(1, dt * 2)
+	if s.wake > 0.05 then -- good work wakes it: each step done well and there is more light about the wood, winding round it
+		local wf, c = o.props.wand.cf, s.coreColor
+		for i = 1, math.floor(5.5 * s.wake) do
+			local k = (i * 0.618 + s.clock * (0.05 + 0.02 * s.wake)) % 1
+			local a = i * 2.4 + s.clock * (0.7 + 0.35 * s.wake)
+			local r = 0.21 + 0.05 * math.sin(s.clock * 2 + i)
+			local z = 0.016 + 0.011 * math.sin(s.clock * 5 + i * 1.7)
+			table.insert(list, { k = "ball", cf = wf * CF(math.cos(a) * r * s.S, math.sin(a) * r * s.S, (0.4 - 3.1 * k) * s.S), size = V3(z, z, z) * 2 * s.S, color = { c.R + (1 - c.R) * 0.35, c.G + (1 - c.G) * 0.35, c.B + (1 - c.B) * 0.35 }, neon = true, tr = 0.1 })
+		end
+	end
 	if #list > 0 or s.dirty then
 		pieces(s, list)
 		s.dirty = #list > 0
@@ -332,7 +344,7 @@ local function tick(dt)
 	if not s.ready and s.walk.hand and s.walk.hand.prepare then s.ready = s.walk.hand:prepare(1) >= 1 end
 	local gap = s.want - s.t
 	local v = 0
-	if gap > 0 then v = if s.pace == "walk" then math.min(1, gap * 6 + 0.1) else math.clamp(gap * 1.6, 0.25, 1.9) end
+	if gap > 0 then v = if s.pace == "walk" then math.min(1 + 0.28 * math.min(3, made), gap * 6 + 0.1) else math.clamp(gap * 1.6, 0.25, 1.9) end
 	s.v += (v - s.v) * math.min(1, dt * 7) -- hands do not start or stop at once
 	local before = s.t
 	s.t = math.min(s.want, s.t + s.v * dt)
@@ -460,6 +472,7 @@ function Stage.open(job)
 		end, { hold = true, sway = 0, blend = 0.7 })
 	end
 	st.con = RunService.RenderStepped:Connect(tick)
+	made += 1
 	return true
 end
 
@@ -487,7 +500,7 @@ end
 function Stage.play(id, kind, g)
 	local s = st
 	if not s or s.warned then return false end
-	for _, n in { "craft_hammer", "craft_die", "craft_bird", "craft_wing" } do if not Rig.exists(n) then return false end end
+	for _, n in { "craft_hammer", "craft_die", "craft_bird", "craft_wing", "craft_leaf", "craft_bud", "craft_flower", "craft_thimble", "craft_shard_1", "craft_seam_6" } do if not Rig.exists(n) then return false end end
 	s.at, s.pace = id, "walk"
 	local hold = s.Play.HOLD[id]
 	if s.t > hold or s.t < hold - 8 then
@@ -497,6 +510,19 @@ function Stage.play(id, kind, g)
 	s.want = hold
 	s.game = { id = id, kind = kind, g = g, hold = hold }
 	return true
+end
+-- a step is over: was it well done? → how many in a row
+function Stage.good(score)
+	local s = st
+	if not s then return 0 end
+	s.streak = if score >= 0.85 then math.min(4, (s.streak or 0) + 1) else math.max(0, (s.streak or 0) - 1)
+	if score >= 0.85 then
+		local wf = s.o.props.wand.cf
+		local l = s.walk.origin:Inverse() * (wf * CF(0, 0, -1.2 * s.S)).Position
+		Stage.burst(l / s.S, 12 * s.streak, s.coreColor)
+		Stage.say("sparkle", 0.35 + 0.1 * s.streak, 0.8 + 0.12 * s.streak)
+	end
+	return s.streak
 end
 function Stage.live() return st ~= nil and st.game ~= nil and st.game.live == true end
 function Stage.walker() return st and st.walk, st and st.coreColor end

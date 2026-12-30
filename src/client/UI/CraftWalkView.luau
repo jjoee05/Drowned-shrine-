@@ -52,7 +52,7 @@ function View.open(ui, root, job, design)
 	clear()
 	task.delay(0.1, clear)
 	task.delay(0.4, clear)
-	return { beat = S.beat, close = function()
+	return { beat = S.beat, good = S.good, close = function()
 		for i = #undo, 1, -1 do undo[i]() end
 		undo = {}
 		S.close()

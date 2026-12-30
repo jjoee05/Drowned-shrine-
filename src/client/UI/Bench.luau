@@ -376,6 +376,11 @@ return function(ui, job)
 		local id = steps[p.at]
 		local sc = V.sim:score()
 		p.scores[id] = math.floor(sc * 1000 + 0.5) / 1000
+		if walking and walking.good then -- well done, again and again: the wand wakes up
+			local n = walking.good(sc)
+			local words = { nil, "It stirs", "It hums", "It is alive" }
+			if sc >= 0.85 and n and words[n] then task.delay(0.2, function() if root.Parent then kit.shout(words[n]) end end) end
+		end
 		local before = #work.marks
 		local slips = V.slips
 		if slips == nil and type(V.result) == "function" then -- the live lathe and the furnace report through V.result()
