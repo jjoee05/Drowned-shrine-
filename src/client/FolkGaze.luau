@@ -73,6 +73,7 @@ function Gaze.think(live, players, now)
 			end
 			m.what = m.what or (if near and nd < 10 and r < 0.62 then "you" else "about")
 		end
+		if e.rig.mem then e.rig.mem.hears = if m.what == "speaker" and speaker and live[speaker] and live[speaker].rig and live[speaker].rig.mem then live[speaker].rig.mem.saying else nil end
 	end
 end
 function Gaze.look(e, now, given)

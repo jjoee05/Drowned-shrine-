@@ -147,15 +147,15 @@ function G.step(m, root, scale, speed, vel, dt, P)
 	end
 	local w, k = S.w, m.hip / 3
 	out.w = w
-	out.hx = w * k * 0.068 * P.sway * sin(ph - 0.3)
+	out.hx = w * k * 0.068 * P.sway * sin(ph - 0.3) * 1.25
 	out.hy = w * k * (-0.085 - 0.075 * A - 0.062 * A * P.bounce * cos(2 * ph - 0.35))
 	out.hz = w * k * 0.022 * A * sin(2 * ph)
-	out.hrz = w * 0.062 * A * P.hip * sin(ph + 0.63)
-	out.hry = w * 0.095 * A * P.hip * cos(ph)
+	out.hrz = w * 0.080 * A * P.hip * sin(ph + 0.63)
+	out.hry = w * 0.125 * A * P.hip * cos(ph)
 	out.hrx = w * (-0.025 + P.lean * 0.3)
-	out.cry = -out.hry - w * 0.075 * A * cos(ph - 0.12)
+	out.cry = -out.hry - w * 0.17 * A * min(1.2, (P.swingR + P.swingL) / 2) * cos(ph - 0.22) -- the shoulders turn against the hips, a little late
 	out.crz = -out.hrz * 0.85 + w * 0.02 * P.sway * sin(ph - 0.3)
-	out.crx = w * (P.lean * 0.7 - 0.02 * A - 0.014 * A * cos(2 * ph - 0.5))
+	out.crx = w * (P.lean * 0.7 - 0.045 * A - 0.014 * A * cos(2 * ph - 0.5))
 	-- the head stays level and looks where he is going
 	out.nry = -(out.hry + out.cry)
 	out.nrz = -(out.hrz + out.crz) * 0.8
@@ -164,11 +164,11 @@ function G.step(m, root, scale, speed, vel, dt, P)
 		local h = ph + (if s == "R" then 0 else pi)
 		local g = (if s == "R" then P.swingR else P.swingL) * min(1.15, A ^ 0.8)
 		local fwd = -cos(h - 0.12) -- back as his own heel lands, forward with the other
-		out["pitch" .. s] = -0.05 + 0.29 * g * fwd + 0.05 * g * sin(2 * h)
-		out["bend" .. s] = P.elbow + 0.17 * g * (1 - cos(h - 0.42))
+		out["pitch" .. s] = -0.13 + 0.46 * g * fwd + 0.05 * g * sin(2 * h) -- from well behind the hip to well before it
+		out["bend" .. s] = P.elbow * 0.6 + 0.20 * g * (1 - cos(h - 0.55)) -- nearly straight behind, bent in front, and the forearm comes after the arm
 		out["in" .. s] = 0.09 * g * max(0, fwd)
 		out["abd" .. s] = P.abd
-		out["wrist" .. s] = 0.10 * g * sin(h - 0.5)
+		out["wrist" .. s] = 0.20 * g * sin(h - 0.7)
 	end
 	return out
 end
