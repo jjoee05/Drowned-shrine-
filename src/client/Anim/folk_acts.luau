@@ -23,6 +23,28 @@ F.LEAD = { take = 0, hurt = 0, startle = 0, shade = 0, flick = 0, talk = 0, idle
 F.EYES = { -- where the eyes go as it begins, until the body has its own idea: yaw, pitch, how long
 	take = { 0.05, -0.42, 0.95 }, offer = { -0.10, -0.40, 0.6 }, think = { -0.35, 0.18, 0.5 }, warm = { 0, -0.5, 1.2 }, cuff = { 0.2, -0.5, 1 }, lift = { -0.1, -0.15, 0.6 }, nervous = { 0.1, -0.5, 0.5 }, angry = { 0, -0.03, 1 }, peer = { 0, -0.3, 2 },
 }
+-- HE HAS A WEIGHT. When the feet stop the body runs on, comes back and is still; the arms swing after it. When he sets off he leans into it. vel = the root's own speed, forward is -Z. Returns how far the body is ahead of its feet
+function F.weight(m, vel, dt)
+	local q = m.mass
+	if not q then
+		q = { p = 0, v = 0, a = 0, was = vel.Z, sp = 0 }
+		m.mass = q
+	end
+	local a = math.clamp((q.was - vel.Z) / max(dt, 1 / 240), -14, 14) -- + faster forward, - slower
+	q.was = vel.Z
+	q.a += (a - q.a) * (1 - exp(-dt / 0.07)) -- the server's small jerks are not his
+	local push = if q.a < 0 then -q.a * 0.95 else q.a * 0.30
+	if abs(q.a) < 1.2 then push *= abs(q.a) / 1.2 end
+	local left = math.min(dt, 0.1)
+	while left > 0 do
+		local h = math.min(left, 1 / 90)
+		q.v += (push - 36 * q.p - 6.2 * q.v) * h -- one run on, one small sway back
+		q.p += q.v * h
+		left -= h
+	end
+	q.p = math.clamp(q.p, -0.12, 0.30)
+	return q.p
+end
 function F.relay(m, T, dt) -- targets on their way to the springs
 	local q = m.relay
 	if not q then

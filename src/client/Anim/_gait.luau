@@ -96,7 +96,7 @@ function G.step(m, root, scale, speed, vel, dt, P)
 		return nil
 	end
 	local rate = speed / L
-	if swinging then rate = max(rate, 0.62) end
+	if swinging then rate = max(rate, 0.62 + 0.75 * ss(1.6, 0.3, speed) * (if S.w > 0.9 then 1 else 0)) end -- he has stopped: that foot comes down now, not in slow motion
 	m.phase = (m.phase + rate * dt) % 1
 	S.w = min(1, S.w + dt / 0.3)
 	local ph, A = m.phase * 2 * pi, clamp(speed / easy, 0.3, 1.3)

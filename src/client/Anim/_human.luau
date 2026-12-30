@@ -709,7 +709,12 @@ function H.new(persona)
 		if afoot and m.foot.L then
 			local on = m.walk and m.walk.on
 			W = Gait.step(m, root, scale, speed, root:VectorToWorldSpace(m.vel), dt, m.way)
-			if on and not W then m.nextShift = clock + 2 end
+			if on and not W then
+				m.nextShift = clock + 2
+				-- the foot that is in front stays there and rests; only the one behind is brought up. One step, not a shuffle
+				local r, l = root:PointToObjectSpace(m.foot.R.p), root:PointToObjectSpace(m.foot.L.p)
+				if m.real then m.weight = (if r.Z < l.Z then -1 else 1) * max(0.6, abs(m.weight)) end
+			end
 		elseif m.walk then m.walk.on, m.walk.w = false, 0 end
 		local gb = m.gb
 		if W then for n, val in W do if type(val) == "number" then gb[n] = val end end else for n, val in gb do gb[n] = val * exp(-dt * (n == "w" and 6 or 8)) end end
@@ -796,6 +801,9 @@ function H.new(persona)
 				T["az" .. k] += 0.014 * noise(clock * 0.8 + i * 4, seed + 25)
 				T["ax" .. k] += 0.010 * noise(clock * 0.6 + i * 6, seed + 26)
 			end
+			m.ahead = if T.sit or T.lie or T.fight then 0 else Folk.weight(m, m.vel, dt)
+			if not m.rightBusy and not c.carrying then T.azR -= 1.15 * m.ahead end
+			if not m.leftBusy then T.azL -= 0.95 * m.ahead end
 			Folk.relay(m, T, dt)
 		else
 			T.nry += m.gyT * 0.6 * Pm.gaze * lk
@@ -827,8 +835,8 @@ function H.new(persona)
 		-- ---- trunk ----
 		local tall, torso = Pm.tall, Pm.torso
 		local g0 = 1 - 0.85 * gb.w
-		local ghrx, ghrz, gcrx, gcrz = x.hrx + (gb.hrx or 0), x.hrz * g0 + (gb.hrz or 0), x.crx + (gb.crx or 0), x.crz * g0 + (gb.crz or 0)
-		local hips = CF(x.hx * g0 + (gb.hx or 0), m.hip + tall + x.hy + (gb.hy or 0) + 0.006 * br, x.hz + (gb.hz or 0)) * ANG(0, x.hry * g0 + (gb.hry or 0), 0) * ANG(ghrx, 0, ghrz)
+		local ghrx, ghrz, gcrx, gcrz = x.hrx + (gb.hrx or 0), x.hrz * g0 + (gb.hrz or 0), x.crx + (gb.crx or 0) - 0.30 * (m.ahead or 0), x.crz * g0 + (gb.crz or 0)
+		local hips = CF(x.hx * g0 + (gb.hx or 0), m.hip + tall + x.hy + (gb.hy or 0) + 0.006 * br, x.hz + (gb.hz or 0) - 0.55 * (m.ahead or 0)) * ANG(0, x.hry * g0 + (gb.hry or 0), 0) * ANG(ghrx, 0, ghrz)
 		if m.lie > 0.001 then hips = CF(0, 0, 0) * CF(hips.Position) * ANG(0, 0.35 * m.lie, 0) * ANG(0, 0, -1.42 * m.lie * m.side) * ANG(x.hrx, 0, 0) end
 		local function set(bone, cf) pose[bone] = scale == 1 and cf or CF(cf.Position * scale) * cf.Rotation end
 		set("Hips", CF(0, -m.hip, 0) * hips)
@@ -836,7 +844,7 @@ function H.new(persona)
 		set("Chest", chestP)
 		local chest = hips * CF(m.chest0) * chestP
 		-- the neck shares the turn with the head
-		local ny, nx, nz = clamp(x.nry + (gb.nry or 0), -1.25, 1.25), clamp(x.nrx + (gb.nrx or 0), -0.85, 0.75), x.nrz + (gb.nrz or 0)
+		local ny, nx, nz = clamp(x.nry + (gb.nry or 0), -1.25, 1.25), clamp(x.nrx + (gb.nrx or 0) + 0.22 * (m.ahead or 0), -0.85, 0.75), x.nrz + (gb.nrz or 0)
 		local neckP = CF(0, Pm.neckUp or 0, 0) * ANG(0, ny * 0.35, 0) * ANG(nx * 0.35 + Pm.neck, 0, nz * 0.4)
 		local headP = ANG(0, ny * 0.65, 0) * ANG(nx * 0.65 - Pm.neck - 0.02 * br, 0, nz * 0.6)
 		set("Neck", neckP)
