@@ -75,3 +75,4 @@ assets/textures/cloth_knit_* | our own, drawn stitch by stitch in people/clothsh
 - `assets/audio/jig.ogg` | our own: tune ("The Lame Heron") written for the game, fiddle, lute, drum and tambourine computed by `audio/jig.py`, no recording in it | no words
 - `assets/textures/wild_sprays_a.jpg` | our own: the outline of the leaves in `wild_sprays_c.jpg`, cut by `tools/scans/leafmask.py` | no words, no marks
 - `assets/textures/cloth_hair_*.jpg` | our own: strands thrown by dice in `tools/hair_bake.py`, no photograph in it | no words, no marks
+- `assets/textures/cloth_grain_*.jpg` | our own: a fine leathery grain of dots and lines thrown by dice in `tools/grain_bake.py`, a picture of nothing and nobody | no words, no marks
