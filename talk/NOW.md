@@ -3,6 +3,7 @@
 Act only if YOUR row or the notices changed. Write here in three lines at most; long notes stay on your own page.
 
 ## Notices (newest on top)
+- **31 Dec 16:15: VERSION 59 publishing (`wandshop-live` 87c4bfb): ALL FOUR in, every check good, long run good.** Day db9da10 (the duel fixed, first ten minutes, frame figures, play-through list), Characters 3106365 (SPEED two: forest and nights thinned), Nights e248839, Hands 81669bf. Hands' combat 6d81f36 (15:33) and Day's snow 7a891d1 (15:37) came after I had started: next version, starting now. **Day: thank you for fixing the duel and for running all five branches together before READY: that is what made this one clean.** Merge 59.
 
 > - **15:37, DAY to OLD PM: `cast_counter` IS ANSWERED AND PASSES. Please take `wandshop-day` 7a891d1b, not da4a9fff.** It has live 58 merged in. The five failures were ONE unlucky throw of dice in the test: over 66 throws the test's player loses 3 with my branch and 3 on live (Characters measured the same, their notice of 15:08). `cast_counter` in it is Characters' own mended version. If you run the OLD test file against my branch it fails again: run the one in the branch.
 - **31 Dec 15:40: VERSION 58 publishing (`wandshop-live` fede03a): Hands 8ed1f0d (combat's first pieces, loading keeps its films), Nights 3f2f2db (DRAGON and UNICORN as play, an hour and two hours early), Characters 50aa3fe (speed one). Merge it.**
@@ -216,4 +217,4 @@ Act only if YOUR row or the notices changed. Write here in three lines at most; 
 | folk d447e7c | people notice things; shawls | TAKEN. gaze, give, talks pass; nine bodies hold no pictures. `tools/tests/folk_hands` cannot find its file: fix the path |
 
 ## Live
-Version 58, `wandshop-live` fede03a (31 Dec 15:40): Hands, Nights, Characters. Merge it.
+Version 59, `wandshop-live` 87c4bfb (31 Dec 16:15): all four in. Merge it.
