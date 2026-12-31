@@ -573,6 +573,7 @@ local DEF = { -- persona defaults
 local function init(rig, P, s)
 	local m, b = rig.mem, rig.d.bones
 	m.human = true
+	m.corners = rig.corners == true -- Shared/FolkSmile
 	m.real = rig.person ~= nil -- a body made to measure (client/SkinRig)
 	m.chest0, m.neck0, m.head0 = b.Chest.off.Position, b.Neck.off.Position, b.Head.off.Position
 	m.hip = b.Hips.pos.Y
@@ -886,13 +887,17 @@ function H.new(persona)
 			local e = k == "R" and 1 or -1
 			local b = k == "R" and bR or bL
 			set("Eye" .. k, ANG(ep, 0, 0) * ANG(0, ey - e * 0.025, 0))
-			local open = 0.42 * lid + 0.55 * max(0, ep) + 0.5 * min(0, ep)
+			local open = 0.42 * lid - (if m.real then 0.15 * max(0, x["sm" .. k]) else 0) + 0.55 * max(0, ep) + 0.5 * min(0, ep)
 			local bt = x["bt" .. k]
 			set("Lid" .. k, ANG(lerp(clamp(open, -0.95, 0.4), -0.98, b), 0, e * (-0.16 * bt) * (1 - b)))
 			local br2 = x["br" .. k]
 			set("Brow" .. k, CF(0, 0.062 * clamp(br2, -1.1, 1.3) - 0.022 * b, 0) * ANG(0, 0, -e * 0.3 * clamp(bt, -1.2, 1.2)))
 			local sm = clamp(x["sm" .. k], -1.2, 1.3)
-			set("Mouth" .. k, CF(0, 0.012 * sm, 0) * ANG(0, 0, e * 0.24 * sm))
+			if m.real then -- a made face (Shared/FolkSmile). Until 31 Dec the bone lifted the MIDDLE of the lip: whoever was happy frowned
+				local up, dn = max(0, sm), max(0, -sm)
+				if m.corners then set("Mouth" .. k, CF(e * (0.026 * up - 0.008 * dn), 0.034 * up - 0.026 * dn, 0.018 * up))
+				else set("Mouth" .. k, CF(0, -0.024 * up + 0.016 * dn, 0.008 * up) * ANG(0, 0, e * (0.30 * up - 0.20 * dn))) end
+			else set("Mouth" .. k, CF(0, 0.012 * sm, 0) * ANG(0, 0, e * 0.24 * sm)) end
 		end
 		local jaw = clamp(x.jaw, 0, 1.1)
 		set("Jaw", ANG(-(if m.real then 0.17 else 0.2) * jaw, 0, 0))

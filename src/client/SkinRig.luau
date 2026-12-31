@@ -5,6 +5,7 @@
 local RS = game:GetService("ReplicatedStorage")
 local Shared = RS:WaitForChild("Shared")
 local Rig = require(Shared.Rig)
+local Smile = require(Shared.FolkSmile)
 local Cloth = require(script.Parent.PeopleCloth)
 local SkinRig = setmetatable({}, { __index = Rig })
 SkinRig.__index = SkinRig
@@ -61,7 +62,7 @@ function SkinRig.new(person, look, parent, meshes)
 	local d = tpl and def(person, tpl)
 	if not d then return nil end
 	look = look or {}
-	local self = setmetatable({ name = "customer", person = person, d = d, look = look, scale = 1, pose = {}, world = {}, mem = {}, items = {}, meshes = meshes, root = CFrame.identity, _parts = {}, _cfs = {}, skin = {}, bones = {} }, SkinRig)
+	local self = setmetatable({ name = "customer", person = person, corners = Smile.corners, d = d, look = look, scale = 1, pose = {}, world = {}, mem = {}, items = {}, meshes = meshes, root = CFrame.identity, _parts = {}, _cfs = {}, skin = {}, bones = {} }, SkinRig)
 	self.model = Instance.new("Model")
 	self.model.Name = person
 	local body = tpl:Clone()
