@@ -7,11 +7,13 @@
 --   wights  two things that were trees come to see what the light is
 --   unicorn it walks up to the lantern. Everybody stands still
 --   troll   a troll leans over the counter. He wants to know what it costs
+--   mags    Mags Rook has found a bit of luck, and three thimbles. Which one is it under?
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Net = require(Shared.Net)
 local Actor = require(Shared.Actor)
 local Items = require(Shared.Items)
 local Balance = require(Shared.Balance)
+local Cups = require(Shared.Cups)
 local Kit = require("../Missions/_kit")
 local Foes = require("../Missions/_foes")
 local Stage = require("./_stage")
@@ -351,5 +353,77 @@ Small.troll = { from = 1, gap = 8, weight = 1.5, run = function(q)
 	task.delay(1, Stage.comeBack, q.line)
 	walkOff(S, a, 6)
 	return got
+end }
+-- ── three thimbles ─────────────────────────────────────────────────────────────────────────────────────────
+-- Mags Rook finds things, and this time it was a bit of luck that somebody dropped. Follow it. Three rounds, each quicker; nothing is paid to play, and what has been won stays won. Shared/Cups, client/Thimbles
+local PICKS = { { id = "1", text = "The left one" }, { id = "2", text = "The middle one" }, { id = "3", text = "The right one" } }
+local GOOD = { "Ha! Sharp. My crow couldn't do that. Quicker, then.", "Twice! All right. All RIGHT. Now I shall take my gloves off." }
+local WRONG = { "Nobody home, dear. You blinked. Everybody blinks.", "Ooh, so close. It was laughing at you, that one.", "And I was being SLOW. Your face! Never mind. Never mind." }
+Small.mags = { from = 1, gap = 4, weight = 2.5, run = function(q)
+	for _, e in q.line do if e.case and e.case.look and e.case.look.person == "mags" and not e.gone then return "none" end end -- she is standing in the queue already
+	local S = Stage.place()
+	local front = S.counter
+	for i, e in q.line do -- she walks round the queue to the front of it, as finders do; it makes room and watches her hands
+		local p = e.actor
+		if p and p.Parent and not e.gone then
+			local to = p.Position + S.axis * (4.5 + i * 0.3)
+			p:SetAttribute("LookAt", front.Position + V3(0, 3.6, 0))
+			e.goal = Kit.face(to, -S.axis)
+		end
+	end
+	local a = Actor.spawn("customer", front * CF(0, 0, 0) + S.axis * 14, { Who = "visitor", Mood = "sly",
+		Look = { person = "mags", groups = { body = "small", outfit = "traveller", cloak = "short", head = "round", nose = "long", hair = "bun", beard = "none", brow = "thin", hat = "none", extra = "basket" }, colors = { outfit = "#686d5e", cloak = "#3b382f", hair = "#9a948a" } } }, nil, "Visitor")
+	local at = front.Position + S.axis * 0.4
+	Actor.walk(a, { at }, 5, Kit.face(at, -S.axis))
+	local function away(r)
+		workspace:SetAttribute("Thimbles", nil)
+		task.delay(1, Stage.comeBack, q.line)
+		walkOff(S, a, 5)
+		return r
+	end
+	local got = Cast.ask(nil, { speaker = "Mags Rook", actor = a, mood = "sly", auto = 14, default = "no", text = "Look what I found in the road. A bit of LUCK. Somebody's dropped it. Can you keep your eye on it? Doesn't cost anything.",
+		choices = { { id = "yes", text = "Go on. I'm watching" }, { id = "no", text = "Not now, Mags" } } })
+	if got ~= "yes" then
+		Cast.say("Mags Rook", "Suit yourself. Come on, bird. They're busy.", { actor = a, mood = "sly", wait = true })
+		return away("no")
+	end
+	local face = a.CFrame
+	local where = face * CF(0, 3.35, -1.75)
+	local _, yaw = face:ToOrientation()
+	local won = 0
+	for round = 1, #Cups.ROUNDS do
+		local seed = math.floor(Cast.rng() * 1e6) + round
+		local plan = Cups.plan(seed, round)
+		local t0 = workspace:GetServerTimeNow() + 0.3
+		local function put(pick) workspace:SetAttribute("Thimbles", string.format("%d|%d|%.3f|%.2f|%.2f|%.2f|%.4f|%d|%.3f", seed, round, t0, where.X, where.Y, where.Z, yaw, pick or 0, if pick then workspace:GetServerTimeNow() else 0)) end
+		put()
+		if round == 1 then Net.all("Sound", "sparkle", where, { vol = 0.4 }) end
+		if round == 1 then Cast.say("Mags Rook", "There it is. Under it goes. Now watch.", { actor = a, mood = "sly", anim = "weave", wait = false, auto = 3 }) end
+		Actor.anim(a, "weave")
+		task.wait(plan.long + 0.5)
+		local pick = tonumber(Cast.ask(nil, { speaker = "Mags Rook", actor = a, mood = "sly", anim = "idle", auto = 12, default = "0", text = if round == 1 then "Well? Where's it got to?" elseif round == 2 then "And now?" else "Last one. Where's your luck?", choices = PICKS })) or 0
+		put(if pick > 0 then pick else plan.last)
+		task.wait(if pick == plan.last then 0.9 else 1.7)
+		if pick ~= plan.last then
+			Cast.say("Mags Rook", if pick == 0 then "Gone to sleep, have you? It was there all along." else WRONG[round], { actor = a, mood = "jolly", anim = "laugh", wait = true })
+			break
+		end
+		won = round
+		Net.all("FX", "sparkle", where, {})
+		if GOOD[round] then Cast.say("Mags Rook", GOOD[round], { actor = a, mood = "surprised", wait = true }) end
+	end
+	workspace:SetAttribute("Thimbles", nil)
+	if won == 0 then return away("lost") end
+	local n = prize(0.2 * won)
+	if won >= 2 then Economy.give(if won == 3 then "whisker_given" else "feather", 1) end
+	if won == 3 then
+		Economy.rep(2)
+		Cast.say("Mags Rook", "Three! Nobody gets three. Take it, it's yours, it likes you. And this, off a troll. Don't ask.", { actor = a, mood = "surprised", wait = true })
+		toast(`You kept your eye on it! {n} coins and a troll's whisker, freely given`, "good", "star")
+	else
+		Cast.say("Mags Rook", "Here. You earned that much. I'll be back when you've had some sleep.", { actor = a, mood = "kind", wait = true })
+		toast(if won == 2 then `Two out of three: {n} coins and an owl's feather` else `One out of three: {n} coins`, "good", "coin")
+	end
+	return away(if won == 3 then "won" else "some")
 end }
 return Small

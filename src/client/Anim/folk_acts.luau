@@ -14,7 +14,7 @@ local min, pi = math.min, math.pi
 -- not in the list: goes on for as long as somebody wants it (work, sit, down, doze, fiddle, hold: those have a reason all the time)
 F.life = {
 	wave = 1.95, point = 1.85, lift = 2.75, take = 3.1, flick = 1.5, swish = 14, offer = 7, warm = 4.4, breathe = 2.9, think = 3.6, laugh = 2.3, angry = 2.6, nervous = 5.5, shade = 2, peer = 7,
-	show = 3.5, hatheart = 90, cradle = 90, finger = 90, pay = 1.5, clap = 2.9, greet = 1.9, hug = 3, cheer = 2.4, hop = 2.2, kiss = 2.6, pocket = 2.8, doff = 2.6, weigh = 2.8, draw = 2.4, reap = 1.9, snuff = 2.6, floor = 7.6,
+	show = 3.5, hatheart = 90, cradle = 90, finger = 90, weave = 90, pay = 1.5, clap = 2.9, greet = 1.9, hug = 3, cheer = 2.4, hop = 2.2, kiss = 2.6, pocket = 2.8, doff = 2.6, weigh = 2.8, draw = 2.4, reap = 1.9, snuff = 2.6, floor = 7.6,
 	nod = 1.6, shake = 2, startle = 1.7, bow = 2, hurt = 2.2, cast = 1.5, lookback = 3.4, puddle = 3.6,
 }
 F.fidgets = { "crane", "toes", "cuff", "crane", "rub", "coat" }
@@ -978,6 +978,23 @@ function F.build(H)
 	A.case = DayCase.build(H, to, touch, A) -- the collector and his case (day chat: client/Anim/day_case)
 	A.seven = DaySeven.build(H, to, touch, A) -- the inspector's case with seven hollows (day chat: client/Anim/day_seven)
 	A.sevened = DaySeven.build(H, to, touch, A, DaySeven.SHOWN)
+	function A.weave(T, c) -- Mags' three thimbles go round before her (client/Thimbles): nothing touches them, her fingers only tell them where. Her eyes are on yours
+		c.carrying = nil
+		A.idle(T, c)
+		local t = c.at
+		local k = ss(0, 0.6, t)
+		local a = t * 5.2
+		local r, l = sin(a), sin(a + 2.3)
+		to(T, "R", k, 0.02 - 0.20 * r, -0.30 + 0.09 * math.cos(a), -1.02 + 0.10 * math.cos(a), 0.15, -1, -0.45)
+		to(T, "L", k, 0.02 - 0.20 * l, -0.30 + 0.09 * math.cos(a + 2.3), -1.02 + 0.10 * math.cos(a + 2.3), 0.15, -1, -0.45)
+		wrist(T, "R", 0.25 * k * r, -0.30 * k, 0.25)
+		wrist(T, "L", 0.25 * k * l, -0.30 * k, 0.25)
+		T.nrx -= 0.13 * k
+		T.crx -= 0.07 * k
+		T.nrz += 0.06 * k * sin(t * 1.3)
+		T.smR += 0.5 * k
+		T.smL += 0.5 * k
+	end
 	A.stamped = Sign.build(H, touch, Stamp.build(H, to, touch, A, Stamp.SHOWN), Stamp.SHOWN) -- and Hollow signs it, before your eyes
 	function A.lift(T, c) -- holds the thing before his eyes and turns it to the light
 		c.carrying = true
