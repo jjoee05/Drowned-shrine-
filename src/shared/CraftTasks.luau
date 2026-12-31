@@ -164,7 +164,7 @@ function Tug:picture()
 		if self.phase == "loose" then
 			local k = smooth(self.tp / 0.9)
 			self.H = self.H:Lerp(HOLE + V3(0, K.LONG[self.model], 0.02), k)
-			root = ROOT:Lerp(HOLE + V3(0.02, 0.06, 0.02), smooth(self.tp / 0.55)) + V3(0, 0.9 * sin(min(1, self.tp / 0.55) * pi), 0)
+			root = ROOT:Lerp(HOLE + V3(0.02, 0.06, 0.02), smooth((self.tp - 0.14) / 0.5)) + V3(0, 0.9 * sin(clamp((self.tp - 0.14) / 0.5, 0, 1) * pi), 0)
 		end
 		-- the whisker: thick at the root, it hangs when it is slack and hums when it is strained
 		local red = clamp((self.T - 0.72) / 0.28, 0, 1)
@@ -194,7 +194,8 @@ function Tug:picture()
 			local p0, p1 = path[max(f, 1)], path[min(f + 1, n)]
 			local p = p0:Lerp(p1, q - f)
 			if self.two and not self.phase or not self.held then self.held = p end -- letting go, it leaves from where it held: it does not fall with the whisker
-			local g = fistAt(self, "left", self.held, p1 - p0, self.walk.g.line, o.armL)
+			if not self.phase or not self.heldTo then self.heldTo = p1 - p0 end -- torn loose, it thrashes: the hand that lets go does not turn with it
+			local g = fistAt(self, "left", self.held, self.heldTo, self.walk.g.line, o.armL)
 			local come = smooth(clamp(b / 0.8, 0, 1))
 			local shake = 0.024 * limit
 			local off = V3(1.5, -1.7, 1.3) * (1 - come) + V3(shake * sin(t * 47 + 1), shake * cos(t * 53), 0)

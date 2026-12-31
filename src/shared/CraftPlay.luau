@@ -1161,11 +1161,11 @@ local KIT = { hot = hot, G = G, base = base, Aim = Aim, aimBase = aimBase, threa
 for kind, class in require("./CraftTasks")(KIT) do KIND[kind] = class end
 for kind, class in require("./CraftCarve")(KIT) do KIND[kind] = class end -- the shaping of the wood, and the lacquer
 function Play.new(kind, c) return KIND[kind].new(c) end
-Play.HOLD = { carve = Walk.STEP.carve[1], core = Walk.STEP.core[1] + 3.1, bind = Walk.STEP.bind[1] + 2.24, flick = Walk.STEP.flick[1] }
+Play.HOLD = { carve = Walk.STEP.carve[1] - 0.85, core = Walk.STEP.core[1] + 3.1, bind = Walk.STEP.bind[1] + 2.24, flick = Walk.STEP.flick[1] }
 function Play.EXIT(id, kind)
-	if id == "carve" then return Walk.STEP.carve[1] + 12.3 end
+	if id == "carve" then return Walk.STEP.carve[2] end -- it is turned and oiled: the hand takes it and goes
 	if id == "core" then return Walk.STEP.core[1] + 10.95 end
-	if id == "bind" then return Walk.STEP.bind[1] + (if kind == "brand" then 6.95 else 9.65) end
+	if id == "bind" then return Walk.STEP.bind[1] + (if kind == "brand" then 6.95 else 12.1) end
 	return Walk.STEP.flick[1] + 0.45 + 9.95 + 1.0
 end
 -- CraftWalk's moment o, with the game's picture laid over it: places in the world

@@ -434,6 +434,34 @@ films.Hollow = { phases = { Day = true, Finale = true }, seconds = 6, play = fun
 	return true
 end }
 
+-- the last thing you see on the evening after a move (Shared/DayHook): somebody who thinks he is alone. No word is said; one lamp, far off
+films.Hook = { phases = { Closing = true, Night = true, Dawn = true }, seconds = 6, play = function(film, p)
+	local q = require(Shared.DayHook)[p.n]
+	local cf = placeOf(p.actor)
+	if not q or typeof(p.at) ~= "CFrame" or not cf then return false end
+	local at = p.at
+	film.length = q.long
+	film.back = 0.7
+	film:mood("Closing")
+	black(true, 0)
+	veil.BackgroundTransparency = 0
+	local lamp = Instance.new("Part")
+	lamp.Size, lamp.Transparency, lamp.Anchored, lamp.CanCollide, lamp.CanQuery, lamp.CanTouch = V3(0.1, 0.1, 0.1), 1, true, false, false, false
+	lamp.CFrame = at * CFrame.new(q.from.X * 0.9, 6.4, -3.4)
+	local l = Instance.new("PointLight")
+	l.Color, l.Brightness, l.Range, l.Shadows, l.Parent = Color3.fromRGB(255, 190, 122), 2.8, 17, true, lamp
+	lamp.Parent = workspace
+	local a, b = clear((at * CFrame.new(q.aimA)).Position, (at * CFrame.new(q.from)).Position), clear((at * CFrame.new(q.aimB)).Position, (at * CFrame.new(q.to)).Position)
+	film:shoot(function(t)
+		local k = ease(t / film.length * 0.92 + 0.04)
+		return look(a:Lerp(b, k), (at * CFrame.new(q.aimA:Lerp(q.aimB, k))).Position), q.fovA + (q.fovB - q.fovA) * k
+	end, 0, 0.35)
+	call("Audio", "music", "", 1.2)
+	film.after_ = function() lamp:Destroy() call("Audio", "music", nil, 1.5) end
+	film:after(0.15, function() black(false, 1.0) end)
+	film:after(q.long - 0.8, function() black(true, 0.7) end)
+	return true
+end }
 -- the mask falls: a whip round to the face, one hard knock, and the name comes off
 films.Hushed = { phases = { Day = true, Night = true, Finale = true, Closing = true }, seconds = 3.5, play = function(film, p)
 	local cf, me = placeOf(p.actor), eye()
@@ -469,6 +497,24 @@ films.Hushed = { phases = { Day = true, Night = true, Finale = true, Closing = t
 end }
 
 -- from the Lane, at night, towards our own door: what they see
+-- once a chapter, somebody who does not know he is watched (server/Hooks). A slow walk of the eye, and no words
+films.Hook = { phases = { Night = true, Closing = true }, seconds = 9, play = function(film, p)
+	for _, k in { "from", "to", "at0", "at1" } do if typeof(p[k]) ~= "Vector3" then return false end end
+	local me = eye()
+	if me and (me - p.at0).Magnitude > 220 then return false end
+	black(true, 0)
+	black(false, 1.1)
+	local a, b = clear(p.at0, p.from), clear(p.at1, p.to)
+	film:shoot(function(t)
+		local k = ease(t / film.length)
+		return look(a:Lerp(b, k), p.at0:Lerp(p.at1, k)), (p.fov0 or 46) + ((p.fov1 or 34) - (p.fov0 or 46)) * k
+	end, 0, 0.35)
+	call("Audio", "music", "", 1.2)
+	film.after_ = function() call("Audio", "music", nil, 1.5) end
+	film:after(math.max(1, film.length - 0.7), function() black(true, 0.6) end)
+	return true
+end }
+
 films.Raid = { phases = { Night = true, Finale = true }, seconds = 3, play = function(film)
 	local door = marker("Raid1") or marker("Door")
 	local d = if door then V3(door.Position.X, 0, math.min(door.Position.Z, 1)) else V3(-8, 0, 0) -- the door has never been anywhere else

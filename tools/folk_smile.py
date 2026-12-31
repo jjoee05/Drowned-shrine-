@@ -27,7 +27,7 @@ def smile(b):
     cx=next((x for x in np.arange(.05,.13,.005) if low(x)<.15),.09) # where the lower lip ends
     front=(P[:,2]<z0+.12);d=(P[:,0]-cx)**2+(P[:,1]-y0)**2+(~front)*9;cz=P[d.argmin(),2]
     for name,P,Q,W,F in S:
-        if any(k in name.lower() for k in('teeth','tongue','eye')): continue
+        if any(k in name.lower() for k in('teeth','tongue','eye','scarf','shawl','shirt','coat','robe','waist','collar','hat','band','tie')): continue # a mouth does not pull a scarf
         ch=np.zeros(len(P),bool)
         # the lower lip goes with the jaw nearly to the corners: an open mouth is an oval, not a V
         ax=np.abs(P[:,0]);jw=F[:,ix['Jaw']];lip=(jw>.06)&(ax<cx+.02)&(P[:,1]<y0+.012)&(P[:,1]>y0-.13)&(P[:,2]<z0+.12)

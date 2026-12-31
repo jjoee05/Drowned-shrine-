@@ -3,6 +3,7 @@
 -- THE WHOLE GAME AT ONCE: the real server (mock.luau, driven by robot players) and the real client, every module on its boot list, in one process. What the server sends to player 1
 -- goes into the client; actors and maps are mirrored. Properties are checked against Roblox's own class database. Not checked: physics, looks, real engine quirks. Owner: home lead.
 local process, fs, R = require("@lune/process"), require("@lune/fs"), require("@lune/roblox")
+local CLOCK = { ahead = 1.7e9 } -- one clock for the server and the player, as in Roblox. Until 31 Dec they were 1.7 billion seconds apart here, and nothing the server times ever moved in this test
 local Mock, Bots, Stub = require("./mock"), require("./core_bots"), require("../uishot/stub")
 local SECONDS, DEVICE, BOTS = tonumber(process.args[1]) or 900, process.args[2] or "gamepad", tonumber(process.args[3]) or 1
 local function signal(W) return W.ev(W.inst("Folder"), "Destroying") end
@@ -85,7 +86,7 @@ local wsMeta = {}
 local extra = { CurrentCamera = cam, Terrain = W.inst("Folder") }
 local wsp = setmetatable({}, { __index = function(_, k)
 	if extra[k] then return extra[k] end
-	if k == "GetServerTimeNow" then return function() return W.now + 1e6 end end
+	if k == "GetServerTimeNow" then return function() return W.now + CLOCK.ahead end end
 	if k == "Raycast" then return function(_, o, d) if d.Y < -0.5 then return { Position = R.Vector3.new(o.X, 0, o.Z), Normal = R.Vector3.new(0, 1, 0), Instance = extra.floor, Material = R.Enum.Material.Wood, Distance = o.Y } end return nil end end
 	if k == "BulkMoveTo" then return function(_, ps, cs)
 		if #ps ~= #cs then error(`BulkMoveTo: {#ps} parts, {#cs} CFrames`, 2) end
@@ -634,6 +635,20 @@ while S.now() < SECONDS and serious() < 12 do
 			print(`  his case: {n} parts, {long} s, gone {not DC.isOut()}`)
 			if n < 12 or long < 5 or DC.isOut() then table.insert(W.errors, "the case is not as it should be") end
 		end
+		do -- the last thing you see (Shared/DayHook, films.Hook): all five, each ends by itself and leaves nothing
+			local St, H = W.require("src/client/Story.luau"), S.require("src/shared/DayHook.luau")
+			local who
+			for _, p in ws:FindFirstChild("Actors"):GetChildren() do local r = W.require("src/client/ActorRenderer").rigOf(p) if r and r:boneCF("HandL") then who = p break end end
+			local l = {}
+			for n = 1, 5 do
+				local before, long = #ws:GetChildren(), 0
+				St.play("Hook", { n = n, at = who.CFrame, actor = who, seconds = H[n].long })
+				for i = 1, 120 do W.step(0.1, 1 / 10) if St.busy() ~= "Hook" then break end long = i / 10 end
+				table.insert(l, string.format("%.1f", long))
+				if math.abs(long - H[n].long) > 0.6 or #ws:GetChildren() > before then table.insert(W.errors, `hook {n}: {long} s, {#ws:GetChildren() - before} things left behind`) end
+			end
+			print("  the hooks: " .. table.concat(l, ", ") .. " s")
+		end
 		do -- the ride to town (client/Story toTown), on the real maps: world/build Area_road3, Street, Shop2 first
 			local St, old = W.require("src/client/Story.luau"), ws:FindFirstChild("Area_road")
 			old.Name = "Elsewhere"
@@ -684,6 +699,7 @@ while S.now() < SECONDS and serious() < 12 do
 		end
 	end
 	if VISIT then watch() end
+	CLOCK.ahead = S.now() + 1.7e9 - W.now - 0.25
 	W.step(0.25, 1 / 8)
 	if MONKEY and (turn % 4 == 0 or REAL and last == "Night") then monkey() end
 	forward()
