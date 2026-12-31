@@ -329,6 +329,7 @@ local function glad(s, m: number): string
 	end
 	return how
 end
+local PAID = 0.92 -- seconds until the coins leave their hand (Anim/folk_acts pay)
 local function sell(s, wand, price, m, player)
 	local c = s.case
 	Economy.removeWand(wand.id)
@@ -340,9 +341,14 @@ local function sell(s, wand, price, m, player)
 	Economy.stat(player, "sold", 1)
 	Economy.stat(player, "coins", price)
 	history(s, "sold", wand, price)
-	local at = CFrame.new(s.e.actor.Position + Vector3.new(0, 3.5, 0))
-	Net.all("FX", "coin", at, { n = math.clamp(price // 8, 3, 24) })
-	Net.all("Sound", "coin", at.Position)
+	local a = s.e.actor -- they pay: out of the pocket, over the counter, into the till
+	a:SetAttribute("Pay", if m > 0.8 then 1 else nil)
+	Actor.anim(a, "pay")
+	task.wait(PAID)
+	local till = Maps.markerPart("Till", Cast.shop())
+	Net.all("FX", "coin", a.CFrame * CFrame.new(-0.45, if m > 0.8 then 3.9 else 3.35, -1.5), { n = math.clamp(price // 8, 3, 24), to = till and (till.Position - a.Position).Magnitude < 14 and till.Position or nil })
+	Net.all("Sound", "coin", a.Position)
+	task.wait(0.45)
 	Cast.toast("sold", { wand = wand.name, coins = price, name = c.name }, "Sold {wand} for {coins}", "good", "coin")
 	local thanks = Util.fill(Util.pick(rng, c.want.thanks or { "Lovely. Thank you." }), c.vars)
 	if s.remark then thanks = s.remark .. (if #s.remark + #thanks < 110 then " " .. thanks else "") end -- what they think of it, in the same breath
@@ -423,12 +429,13 @@ local function test(s, wand, player): number
 		for _, k in { wand.core, wand.wood, wand.rune, wand.handle } do if c.likes[k] then s.liked[k] = true end end -- it goes into the notebook
 	end
 	Actor.say(actor, "") -- whatever they were saying, they stop for this
+	local clock = Wonder.clock(wand, c.quick, m < 0.3) -- the same time as the film and the magic keep (server/DayWonder)
+	actor:SetAttribute("Admire", clock.look) -- so that he gets round to looking up at you (Anim/folk_acts take)
 	Actor.anim(actor, "take")
 	task.wait(GRAB)
 	actor:SetAttribute("Holding", Items.wandModel(wand))
 	Net.all("Sound", "flick", actor.Position, { vol = 0.25, pitch = 0.7 })
 	Customers.given:Fire(player, actor, wand, m)
-	local clock = Wonder.clock(wand, c.quick, m < 0.3) -- the same time as the film and the magic keep (server/DayWonder)
 	task.wait(clock.look) -- a good look at it
 	actor:SetAttribute("Wind", clock.wind)
 	actor:SetAttribute("Hold", clock.hold)
@@ -687,6 +694,7 @@ local function serveAmbrose(e)
 	s.stage, s.wandId = "testing", wand.id
 	open(s)
 	show(s)
+	e.actor:SetAttribute("Admire", 0.8) -- Film.LOOK of a wand of the second kind, as below
 	Actor.anim(e.actor, "take")
 	task.wait(GRAB)
 	e.actor:SetAttribute("Holding", Items.wandModel(wand))
@@ -721,7 +729,10 @@ local function serveAmbrose(e)
 	Economy.stat(player, "sold", 1)
 	Economy.stat(player, "coins", price)
 	Economy.record({ day = D.day, name = "Ambrose Wick", wand = wand.name, tier = wand.tier, price = price, outcome = "sold", truth = "honest" })
-	Net.all("FX", "coin", CFrame.new(e.actor.Position + Vector3.new(0, 3.5, 0)), { n = 6 })
+	Actor.anim(e.actor, "pay")
+	task.wait(PAID)
+	local till = Maps.markerPart("Till", Cast.shop())
+	Net.all("FX", "coin", e.actor.CFrame * CFrame.new(-0.45, 3.35, -1.5), { n = 6, to = till and (till.Position - e.actor.Position).Magnitude < 14 and till.Position or nil })
 	Net.all("Sound", "coin", e.actor.Position)
 	Cast.toast("sold", { wand = wand.name, coins = price, name = "Ambrose Wick" }, "Sold {wand} for {coins}", "good", "coin")
 	Patterns.check()
