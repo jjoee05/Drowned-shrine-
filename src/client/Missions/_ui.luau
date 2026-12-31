@@ -195,11 +195,11 @@ function Ui.medal(o)
 	local f = Theme.box(stage(), UDim.new(0.5, 0), UDim.new(0, 118), 860, h, { anchor = { 0.5, 0 }, name = "Medal" })
 	local pane = Theme.glass(f, 0, 0, 860, h, { clear = 0.12 })
 	local col = METAL[o.grade] or METAL.bronze
-	Theme.text(pane, string.upper(o.grade), 176, 22, 640, 74, { font = F.head, size = 62, color = col, v = "m", z = 6 })
+	Theme.text(pane, string.upper(o.grade) .. (if o.red then ", UNDER A RED MOON" else ""), 176, 22, if o.red then 660 else 400, 74, { font = F.head, size = if o.red then 44 else 62, color = col, v = "m", z = 6 })
 	local seal = Theme.waxSeal(pane, 92, 74, 116, { color = col, seed = 4, z = 7, letter = string.upper(string.sub(o.grade, 1, 1)) })
 	seal.Visible = false
 	local better = o.best and o.best ~= o.grade and not (o.best == "gold")
-	if better then Theme.text(pane, "Before: " .. o.best, 560, 34, 264, 50, { font = F.italic, size = 27, color = C.mist, align = "r", v = "m", z = 6 }) end
+	if better and not o.red then Theme.text(pane, "Before: " .. o.best, 560, 34, 264, 50, { font = F.italic, size = 27, color = C.mist, align = "r", v = "m", z = 6 }) end
 	for i, r in rows do
 		local y = 118 + (i - 1) * 46
 		Theme.text(pane, r.text, 40, y, 420, 42, { size = 28, color = C.cream, v = "m", scaled = true, min = 20, z = 6 })

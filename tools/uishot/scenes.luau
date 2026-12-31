@@ -8,7 +8,8 @@ function L.medal(W) -- the card at the end of a night. Owner: nights
 	W.step(3)
 end
 function L.medalgold(W)
-	W.require("src/client/Missions/_ui").medal({ grade = "gold", rows = { { text = "Rings", k = 0.94, n = "17 of 18" }, { text = "Through the very middle", k = 0.9, n = "11" }, { text = "In a row", k = 1, n = "12" }, { text = "Ahead of the dark", k = 1, n = "never caught" } } })
+	W.require("src/client/Missions/_ui").medal({ grade = "gold", red = true, rows = { { text = "Rings", k = 0.94, n = "17 of 18" }, { text = "Through the very middle", k = 0.9, n = "11" }, { text = "In a row", k = 1, n = "12" }, { text = "Ahead of the dark", k = 1, n = "never caught" } } })
+	W.step(3)
 end
 function L.theme(W)
 	local T = W.require("src/client/UI/Theme")
