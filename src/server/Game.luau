@@ -742,8 +742,15 @@ local function alone()
 	end)
 	if not ok then warn("[Game] alone: " .. tostring(e)) end
 end
+local tonight = {} -- the day's rockets: Economy.day is wiped before the evening begins
 local function evening(who: string?)
 	closingGoal()
+	if D.stage >= 2 and #tonight >= 2 then
+		State.patch({ rockets = { id = D.day, list = tonight } })
+		local gold = 0
+		for _, q in tonight do if q.big then gold += 1 end end
+		Cast.toast("rockets", { n = #tonight }, if gold > 0 then "{n} wands sold, and a rocket over the Lane for each. Look out for the gold one!" else "{n} wands sold, and a rocket over the Lane for each. Look up!", "good", "star")
+	end
 	local moved = false
 	waitReady("Locking up", function()
 		if Economy.pendingStage and os.clock() >= tipped then
@@ -768,6 +775,7 @@ local function closing()
 	Game.setPhase("Closing")
 	Customers.clear()
 	if first() then return firstEvening() end
+	tonight = Economy.day.rockets or {}
 	wordOut()
 	updatePrompts() -- the takings are in: what they buy (treat)
 	-- he comes when he has something to say. Every other evening the takings are a line, and the evening is yours at once

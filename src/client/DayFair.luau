@@ -130,6 +130,7 @@ local function step(dt)
 end
 function Day.isUp() return up ~= nil end
 function Day.start()
+	require("./DayRockets").start() -- one for every wand sold, when the shop has shut
 	require("./DayLanterns").start() -- the ones we paid for, over the Lane
 	local look = 0
 	RunService:BindToRenderStep("DayFair", Enum.RenderPriority.Camera.Value + 10, function(dt)

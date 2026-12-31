@@ -732,6 +732,23 @@ while S.now() < SECONDS and serious() < 12 do
 			for k, v in keep do d[k] = v end
 			run(5)
 		end
+		do -- a rocket for every wand sold (client/DayRockets)
+			local CS, DR = W.require("src/client/ClientState"), W.require("src/client/DayRockets")
+			local was, ph, street = CS.data.rockets, CS.data.phase, ws:FindFirstChild("Street")
+			local fake = nil
+			if not street then fake = W.inst("Folder") fake.Name = "Street" fake.Parent = ws end
+			CS.data.phase, CS.data.rockets = "Closing", { id = "test", list = { { c = "#e8903a" }, { c = "#8fb8ff", big = true }, { c = "#c84b3a" } } }
+			local before, most, sparks = DR.count(), 0, 0
+			for _ = 1, 160 do
+				W.step(0.1, 1 / 10)
+				local f = ws:FindFirstChild("DayRockets")
+				if f then most = math.max(most, #f:GetChildren()) end
+			end
+			print(`  rockets: {DR.count() - before} of 3, {most} at once, cleared away {ws:FindFirstChild("DayRockets") == nil}`)
+			if DR.count() - before ~= 3 or ws:FindFirstChild("DayRockets") then table.insert(W.errors, "the rockets are not as they should be") end
+			CS.data.rockets, CS.data.phase = was, ph
+			if fake then fake:Destroy() end
+		end
 		do -- the lanterns we paid for (client/DayLanterns): one hangs from before, the second is new
 			local CS, DL = W.require("src/client/ClientState"), W.require("src/client/DayLanterns")
 			local was, street = CS.data.flags, ws:FindFirstChild("Street")

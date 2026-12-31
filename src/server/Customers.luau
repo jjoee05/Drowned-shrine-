@@ -358,6 +358,8 @@ local function sell(s, wand, price, m, player)
 	Economy.coins(price)
 	local L = Economy.day
 	L.sold += 1
+	L.rockets = L.rockets or {} -- one goes up over the Lane tonight, in the colour of what is inside (client/DayRockets)
+	table.insert(L.rockets, { c = (Items.materials[wand.core] or {}).color or "#ffd58a", big = wand.grade >= 78 or (wand.rarity or 1) >= 5 or nil })
 	D.flags.sold = (D.flags.sold or 0) + 1
 	D.flags.lastWand = wand -- it may turn up again in the wrong hands (server/Hooks 2)
 	Economy.stat(player, "sold", 1)
