@@ -16,7 +16,7 @@ def near(P,S,n=1): # nearest corners of S, in pieces
     for a in range(0,len(P),400):
         x=((P[a:a+400,None]-S[None])**2).sum(2);i=np.argpartition(x,n-1,1)[:,:n];r[a:a+400]=i;d[a:a+400]=np.take_along_axis(x,i,1)
     return r,np.sqrt(d)
-def cover(b,low,top,reach,keep,ask=None,down=0): # what lies under (or in) the other cloth and faces the same way is cut away, but for a hand's breadth along the seam
+def cover(b,low,top,reach,keep,ask=None,down=0,side=0): # what lies under (or in) the other cloth and faces the same way is cut away, but for a hand's breadth along the seam
     from folk_lean import u8
     P=low['POSITION'].astype(float);S=top['POSITION'].astype(float);N=top['NORMAL'][:,:3].astype(float)/u8(top['NORMAL']);M=low['NORMAL'][:,:3].astype(float)/u8(low['NORMAL'])
     q=(P>S.min(0)-reach).all(1)&(P<S.max(0)+reach).all(1)
@@ -26,6 +26,7 @@ def cover(b,low,top,reach,keep,ask=None,down=0): # what lies under (or in) the o
     i,d=near(P[q],S,8);face=(N[i]*M[q][:,None]).sum(2).mean(1);eg=edge(top);rim=S[eg];r=near(P[q],rim)[1][:,0] if len(rim) else np.full(len(q),9.);in_=~eg[i[np.arange(len(q)),d.argmin(1)]] # beyond the hem the nearest is the hem itself: that is not under it
     def below(p): # the upper cloth lies straight above this spot, not beside it
         i,d=near(p,S,6);w=1/(d+.004);w/=w.sum(1,keepdims=True);n=(N[i]*w[...,None]).sum(1);n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9);v=p-(S[i]*w[...,None]).sum(1);return np.linalg.norm(v-(v*n).sum(1)[:,None]*n,axis=1)<.045
+    if side: in_&=below(P[q]-[side,0,0])&below(P[q]+[side,0,0])&below(P[q]-[side*.5,0,0])&below(P[q]+[side*.5,0,0]) # what swings out at the side must have cloth behind it
     if down: in_&=below(P[q])&below(P[q]-[0,down,0])&below(P[q]-[0,down*.5,0])
     dead=np.zeros(len(P),bool);dead[q[(d.min(1)<reach)&(face>.25)&(r>keep)&in_]]=True;T=low['I'].reshape(-1,3);low['I']=T[~dead[T].all(1)].ravel().astype(np.uint32);return int(dead.sum())
 def hem(b,top,low,lift,band): # the open edge of the upper cloth round the arm lies on the lower cloth, evenly, and moves with it
@@ -117,3 +118,28 @@ def under_hat(b): # and no lock of hair through the brim
     for a in range(0,len(P),400):
         p=P[a:a+400];d=((p[:,None,[0,2]]-H[None][:,:,[0,2]])**2).sum(2);w=d<.05**2;lo=np.where(w,H[None,:,1],9.).min(1);k=lo<9;p[k,1]=np.minimum(p[k,1],lo[k]-.012);P[a:a+400]=p
     L['POSITION'][:]=P.astype(L['POSITION'].dtype)
+def ride(b): # an apron lies on the skirt: it goes where the skirt under it goes, a finger's breadth above it. By itself it swung through it, and dark spots came and went near the hem
+    from folk_lean import u8,ss
+    ap,sk=(next((m for n,m in b.M.items() if n.startswith(x)),None) for x in('apron','skirt'))
+    if ap is None or sk is None: return
+    P=ap['POSITION'].astype(float);S=sk['POSITION'].astype(float);N=sk['NORMAL'][:,:3].astype(float)/u8(sk['NORMAL']);i,d=near(P,S,12);w=np.exp(-(d**2-d[:,:1].min(1,keepdims=True)**2)/(2*.05**2))+1e-9;w/=w.sum(1,keepdims=True);n=(N[i]*w[...,None]).sum(1);n[:,1]*=.3;n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9)
+    top=S[:,1].max();g=ss(.02,.14,top-P[:,1]) # at the waistband it is sewn on
+    x,y=near(P,S,12);lift=np.max(np.where(y<.13,((S[x]-P[:,None])*n[:,None]).sum(2),-9),1)+.028 # over the highest fold near by, not over the nearest point
+    mv=np.clip(lift,0,.11)*g;u,k=np.unique(P.round(4),axis=0,return_inverse=True);k=k.ravel();T=k[ap['I'].reshape(-1,3).astype(int)];E=np.concatenate([T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]]);E=np.concatenate([E,E[:,::-1]]);c=np.maximum(np.bincount(E[:,0],minlength=len(u)),1);q=np.zeros(len(u));np.maximum.at(q,k,mv)
+    for _ in range(6): z=np.bincount(E[:,0],weights=q[E[:,1]],minlength=len(u))/c;q=np.maximum(q*.5+z*.5,q*.9)
+    v=np.zeros((len(u),3));np.add.at(v,k,n);v/=np.maximum(np.linalg.norm(v,axis=1,keepdims=True),1e-9);ap['POSITION'][:]=(P+v[k]*q[k][:,None]).astype(ap['POSITION'].dtype)
+    F=full(ap,len(b.names));G=full(sk,len(b.names));F=F*(1-g[:,None])+(G[i]*w[...,None]).sum(1)*g[:,None];back(ap,F,np.arange(len(P)))
+    soot(sk,.78);cover(b,sk,ap,.16,.08,None,.09,.10) # they move as one now, so what is hidden may go; and it was painted black there
+def beneath(b): # coats and sleeves came through the cloak or the shawl that lies on them, in pale and dark spots: what lies hidden under it at the shoulders and the upper arm is cut away
+    sh,el=b.B['UpperArmR'],b.B['LowerArmR'];n_=0
+    for t,low in (('cloak_Felt',sh[1]-.22),('shawl',el[1]+.12)):
+        top=next((m for n,m in b.M.items() if n.startswith(t)),None)
+        if top is None: continue
+        for n,m in b.M.items():
+            if m is top or not n.startswith(('suit_','sleeve_','robe_','costume_','bodice_','tunic_','jumper_','waist_','shirt_','lining_','wool_','coat_')): continue
+            n_+=cover(b,m,top,.15,.07,lambda p:p[:,1]>low,.09)
+            if t=='cloak_Felt': n_+=cover(b,m,top,.17,.05,lambda p:p[:,1]>sh[1]-.06) # on top of the shoulder it lies on the coat always
+            if n.startswith('lining_') and t=='cloak_Felt': # it looks the other way, so it was not found; on the shoulders nobody ever sees it
+                T=m['I'].reshape(-1,3);y=m['POSITION'][:,1];k=((y>low)&(y<b.B['Neck'][1]-.02))[T].all(1);n_+=int(k.sum());m['I']=T[~k].ravel().astype(np.uint32)
+    ride(b)
+    return n_
