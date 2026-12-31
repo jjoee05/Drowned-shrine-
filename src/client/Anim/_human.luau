@@ -890,10 +890,12 @@ function H.new(persona)
 			set("Eye" .. k, ANG(ep, 0, 0) * ANG(0, ey - e * 0.025, 0))
 			local open = 0.42 * lid - (if m.real then 0.15 * max(0, x["sm" .. k]) else 0) + 0.55 * max(0, ep) + 0.5 * min(0, ep)
 			local bt = x["bt" .. k]
+			if m.real then bt += 0.72 * clamp(1 + bt, 0, 1) end -- the made faces were born with their brows down: the whole queue looked cross with you. At rest they are easy; who means to be angry still is
 			set("Lid" .. k, ANG(lerp(clamp(open, -0.95, 0.4), -0.98, b), 0, e * (-0.16 * bt) * (1 - b)))
-			local br2 = x["br" .. k]
+			local br2 = x["br" .. k] + (if m.real then 0.10 * clamp(1 + bt, 0, 1) else 0)
 			set("Brow" .. k, CF(0, 0.062 * clamp(br2, -1.1, 1.3) - 0.022 * b, 0) * ANG(0, 0, -e * 0.3 * clamp(bt, -1.2, 1.2)))
 			local sm = clamp(x["sm" .. k], -1.2, 1.3)
+			if m.real and m.corners then sm += 0.30 * clamp(1 + sm * 3, 0, 1) end -- and the corners of the mouth do not hang
 			if m.real then -- a made face (Shared/FolkSmile). Until 31 Dec the bone lifted the MIDDLE of the lip: whoever was happy frowned
 				local up, dn = max(0, sm), max(0, -sm)
 				local fk = m.faceK or 1

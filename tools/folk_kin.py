@@ -206,6 +206,20 @@ def pip():
     P,I,U,Q=tubes(L,7);b.add('plait_Hair','brow_Hair',P,I,lin('#c5612a')*(np.array(T)[Q]*(.82+.18*np.sin(np.arange(len(P))*1.9)))[:,None],{'Head':1-ss(.05,.35,U),'Chest':ss(.05,.35,U)})
     for s,c in (('boots','#3f2a1b'),('waist','#8a5a33'),('trousers','#4b4436'),('hat','#5d6b3c'),('scarf','#c46a34'),('hair','#c5612a'),('brow','#8f4520'),('shirt','#cdbb9a')): b.paint(s,c,.95)
     b.scale(.90);b.save('pip')
+# three whose own faces came out wrong: a squashed nose and a flat skull, a chin like a shovel, cheeks like dough. Safe to run twice: every piece of the old head goes
+def swap(who,donor,wide=1,long=1,nose=0,chin=0,keep=(),tash=None,hair=None,brow=None,skin=None):
+    b=Body(who);a=Body(donor);hb=b.B['Head'].copy();old=b.M;kept={n:m for n,m in b.M.items() if n.startswith(keep)} if keep else {};parts=[p for p in('eyes','brow','hair','head') if p not in keep]
+    if tash: b.drop('tash')
+    newhead(b,a,1.0,parts)
+    if tash: b.borrow(a,'tash','Neck',1.0)
+    b.M.update(kept);b.shape(lambda p:p+(b.B['Head']-hb),'hat','band',*keep)
+    f=face(b,wide,long,nose,chin);b.shape(f,'head','eyes','brow','tash',*(() if 'hair' in keep else ('hair',)));b.shape(lambda p:np.where(p[:,1:2]>b.B['Neck'][1]-.05,f(p),p),'hands');[b.bone(n,f(b.B[n][None])[0]) for n in FB if n not in('Head','HairB')]
+    for s,c in (('hair',hair),('brow',brow),('tash',hair)):
+        if c: b.paint(s,c,.9)
+    b.save(who)
+def osric(): swap('osric','rafe',1.07,.97,-.01,.0,hair='#5a4030',brow='#4a3426')
+def percy(): swap('percy','tobias',.97,1.03,.02,.008,tash=True,hair='#6e4a2e',brow='#5a3c26')
+def moll(): swap('moll','fenella',1.12,.96,.012,-.004,hair='#c9ab74',brow='#a08256')
 if __name__=='__main__':
     import sys;os.chdir(ROOT)
     for f in (sys.argv[1:] or ('ambrose','hollow','tansy','brack','pip')): globals()[f]()
