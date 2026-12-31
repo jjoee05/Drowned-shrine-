@@ -635,9 +635,9 @@ local function serve(e)
 		local wood = D.flags.pairWood
 		if wood then
 			local name = Items.materials[wood] and Items.materials[wood].name or wood
-			c.want.text = `{name}, the same as hers`
+			c.want.text = `{name}, the same again`
 			c.wantLine = Util.fill(DayKinds.PAIR[2].want, { wood = string.lower(name) })
-		else c.pair, c.want, c.wantLine = nil, { id = "any", text = "One that works", aff = {}, budgetMul = 1, lines = { "" }, thanks = { DayKinds.PAIR.without } }, "She couldn't find hers. Anything nice will do, then." end
+		else c.pair, c.want, c.wantLine = nil, { id = "any", text = "One that works", aff = {}, budgetMul = 1, lines = { "" }, thanks = { DayKinds.PAIR.without } }, DayKinds.PAIR.alone end
 	end
 	s.early = early and not c.special and (not chosen or chosen.early)
 	s.chosen = chosen

@@ -26,9 +26,9 @@ Kinds.PIP = {
 Kinds.MUFFLED = { "Mmf. Mm-mmf mmf.", "Mmmf? Mmf mmf. MMF.", "Mf mmf mmmf, mf mmf.", "Mmmf. (It goes into the fog, and does not come out.)", "Mm. Mmmf mmf, mm?" }
 Kinds.HELLO = { "Mmf!", "Mmmf mmf.", "Mm? MM!" }
 Kinds.PAIR = {
-	{ hello = "We're getting married at four! I'm first, because I was first there as well.", want = "Something with luck in it, please. And then he wants one off the very same wood." },
-	{ hello = "I'm the other one.", want = "The same wood as hers, please: {wood}. I don't mind about the rest. I'm very easy. She'll tell you." },
-	yes = "That's it. That's the same tree. We match! Oh, we MATCH!", no = "It's lovely, but it isn't the same wood. I promised.", without = "Well. We'll match in other ways. It's a long marriage.",
+	{ hello = "We're getting married at four! I'm first, because I was first there as well.", want = "Anything nice, please. And then my other half wants one off the very same wood." },
+	{ hello = "I'm the other one.", want = "The same wood, please: {wood}. I don't mind about the rest. I'm very easy. Ask anybody." },
+	yes = "That's it. That's the same tree. We match! Oh, we MATCH!", no = "It's lovely, but it isn't the same wood. I promised.", alone = "My other half found nothing. Anything nice will do, then.", without = "Well. We'll match in other ways. It's a long marriage.",
 }
 Kinds.FOG_PAY, Kinds.ALARM_PAY, Kinds.PAIR_PAY = 1.3, 1.35, 0.5 -- purse, purse, and what the pair adds when they match (of his price)
 -- cases are changed in place. api = { byId = Wants.byId, stage, day, give = DayMix.give }
@@ -58,9 +58,8 @@ function Kinds.apply(kind: string, cases: { any }, rng, api): any
 			table.remove(cases, table.find(cases, c) :: number)
 			table.insert(cases, c)
 		end
-		a.want = table.clone(api.byId.luck)
-		a.want.text = "Luck, for a wedding"
-		b.want = { id = "pair", text = "The same wood as hers", aff = {}, budgetMul = 1.2, lines = { b.wantLine }, thanks = { Kinds.PAIR.yes } }
+		a.want = { id = "bride", text = "Something nice, for a wedding", aff = {}, budgetMul = 1.2, lines = { a.wantLine }, thanks = { "Oh, that's the one. Now remember the wood. Please remember the wood." } } -- easy to please: the question of the day is the second one
+		b.want = { id = "pair", text = "The same wood again", aff = {}, budgetMul = 1.2, lines = { b.wantLine }, thanks = { Kinds.PAIR.yes } }
 	end
 	return { pip = Kinds.PIP[kind] }
 end
