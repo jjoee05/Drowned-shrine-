@@ -322,7 +322,7 @@ local function stepTopRight(dt)
 		end
 	end
 	count.out += ((if on then 1 else 0) - count.out) * Maths.damp(9, dt)
-	put(count.frame, "Position", UDim2.new(0.5, 0, 0, margin.y + 40 + (if bars.on then 12 + 78 * math.min(#bars.list, 3) else 0) - (1 - count.out * visible) * 220))
+	put(count.frame, "Position", UDim2.new(0.5, 0, 0, margin.y + 40 + (if bars.on then (if small then 100 else 12) + 78 * math.min(#bars.list, 3) else 0) - (1 - count.out * visible) * 220))
 	put(count.frame, "Visible", count.out * visible > 0.02)
 end
 
@@ -447,7 +447,7 @@ local function notePlace(i) -- below the purse, or beside the sky on a small scr
 	local fight = small and bars.on -- a phone in a fight: under the bars and to the right of the crosshair
 	local y = if fight then margin.y + 170 elseif small then margin.y + 4 else margin.y + 334
 	for j = 1, i - 1 do y += notes[j].h + 20 end
-	return UDim2.new(1, (if fight then -margin.x - 230 elseif small then -margin.x - 380 else -margin.x) - 470, 0, y)
+	return UDim2.new(1, (if fight then -margin.x - 150 elseif small then -margin.x - 380 else -margin.x) - 470, 0, y)
 end
 function settleNotes() for i, n in notes do tween(n.frame, 0.35, { Position = notePlace(i) }, Enum.EasingStyle.Quint) end end
 local nextNote
