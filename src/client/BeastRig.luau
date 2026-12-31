@@ -70,6 +70,7 @@ function Beast.new(name, look, parent)
 		part.Material, part.Reflectance = (Enum.Material :: any)[q[1]], q[2]
 		part.Color = Color3.new(1, 1, 1)
 		part.CastShadow = kind ~= "Eyes" and not string.find(piece, "^whisker")
+		if kind == "Web" and string.match(piece, "^web%d*_") then part.Transparency = 0.16 end -- wing and fin: skin so thin that the moon comes through it
 		if kind == "Hair" or kind == "Feather" or kind == "Web" or kind == "Glow" then part.DoubleSided = true end
 	end
 	local given = look.groups or {}
