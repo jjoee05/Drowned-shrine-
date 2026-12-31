@@ -733,7 +733,10 @@ local function serve(e)
 	else
 		task.wait(if c.quick then 0.7 else math.clamp(Cast.seconds(s.lastText or "") * 0.75, 2.6, 4.2))
 		if c.collect and s.sold then DayCoach.keep(e, s.sold) end
-		leave(e, nil, nil, if s.great then "glad" else nil)
+		if c.forged then -- towards the bridge, and not in a hurry: every lamp he passes goes out (client/DayDark)
+			e.actor:SetAttribute("Douses", true)
+			leave(e, 4.6, "QueueStart")
+		else leave(e, nil, nil, if s.great then "glad" else nil) end
 	end
 	if c.forged then -- the real Constable comes tomorrow (Story/Dialogue forged_*)
 		local how = if outcome == "sold" then "sold" elseif outcome == "refused" then "torn" else "left"

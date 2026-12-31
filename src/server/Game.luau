@@ -616,6 +616,7 @@ local function day()
 		return
 	end
 	Cast.event("Day")
+	if D.flags.forged == "sold" and D.flags.seen_forged_sold and not D.flags.forgedLit then Cast.flag("forgedLit", true) end -- she has told us, and has them lit again (client/DayDark)
 	if D.flags.forged_torn and not D.flags.forgedPaid then -- the Constable remembers it
 		Cast.flag("forgedPaid", true)
 		local n = math.floor(Balance.stage[D.stage].budget * 1.2 + 0.5)
@@ -741,10 +742,12 @@ local function closing()
 	Cast.goal("closing_sheet", {}, "")
 	local here = him and him.Parent
 	local score = DaySheet.stars(Economy.scoreNow())
+	local still = if not core and not first and who == "hollow" and DaySeven.laid(D.flags) > 0 and DaySeven.laid(D.flags) < 7 then "none" else nil -- nothing new: he opens it all the same, and we see what lies there and what is missing
+	local case = core or still
 	-- a new core first: that is what he comes for. Then what the day was worth. Only the first few seconds are waited for; the rest he does while the evening is already ours
 	if here then
-		if core then
-			him:SetAttribute("Seven", core)
+		if case then
+			him:SetAttribute("Seven", case)
 			Cast.anim(him, "seven")
 			task.wait(DaySeven.SHOWN)
 		else
@@ -770,13 +773,15 @@ local function closing()
 		task.wait(DaySheet.LONG - DaySheet.SHOWN)
 		if him.Parent and him:GetAttribute("Anim") == "stamped" then Cast.anim(him, "idle") end
 	end
-	if core then
+	if case then
 		local n = DaySeven.laid(D.flags)
-		local fee = math.floor(Balance.sample("oak", D.stage) * 0.25 / 5 + 0.5) * 5
-		Economy.coins(fee)
-		Cast.toast("seven", { n = n, coins = fee }, "Cores for the Inspector: {n} of 7. +{coins}", "good", "star")
+		if core then
+			local fee = math.floor(Balance.sample("oak", D.stage) * 0.25 / 5 + 0.5) * 5
+			Economy.coins(fee)
+			Cast.toast("seven", { n = n, coins = fee }, "Cores for the Inspector: {n} of 7. +{coins}", "good", "star")
+		else Cast.toast("seven_still", { n = n }, "Cores for the Inspector: {n} of 7", "info", "star") end
 		if here and him.Parent then
-			Cast.say(who, DaySeven.word(core, n), { actor = him, mood = if n >= 5 then "gentle" else "cold", anim = "sevened", wait = false })
+			Cast.say(who, if core then DaySeven.word(core, n) else DaySeven.still(n), { actor = him, mood = if n >= 5 then "gentle" else "cold", anim = "sevened", wait = false })
 			task.spawn(function()
 				task.wait(DaySeven.LONG - DaySeven.SHOWN)
 				if not him.Parent or him:GetAttribute("Anim") ~= "sevened" then return end
