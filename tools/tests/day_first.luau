@@ -37,5 +37,33 @@ for _, seed in { 3, 5, 8 } do
 	for _, w in waits do check(w <= 11, `somebody is waited for {w} s`) end
 	check(before > 0, "nobody was ever seen waiting at the edge of the light")
 end
+-- the first spell: four dead lanterns on the evening of the first day, lit by us, or by themselves if we only stand there
+for _, hit in { true, false } do
+	local S = Mock.new({ seed = 4, modules = Bots.missions(nil, 0.85), quiet = true })
+	S.boot()
+	Bots.add(S, Bots.team(), "Ada", { skill = 0.8 })
+	local M = function(k) return S.require("src/" .. k .. ".luau") end
+	local D, Kit, First = M("server/State").data, M("server/Missions/_kit"), M("server/DayFirstSpell")
+	local enemy, made = Kit.Combat.enemy, 0
+	Kit.Combat.enemy = function(part, x)
+		local e = enemy(part, x)
+		if part.Name == "FirstLantern" then made += 1 if hit then S.task.spawn(function() S.task.wait(1.5 * made) if e.alive then e:hurt(9, { by = M("server/Players").list()[1], at = e:center() }) end end) end end
+		return e
+	end
+	local t, from, to, title = 0, nil, nil, nil
+	while D.phase ~= "Night" and t < 900 do
+		S.run(0.25) t += 0.25
+		if D.mission and D.mission.id == "firstspell" then from = from or t to = t title = D.objective end
+	end
+	print(`the first spell, {if hit then "shot" else "only looked at"}: {made} lanterns, {First.lit} lit, {to and to - from} s, "{title}"`)
+	check(made == 4 and First.lit == 4, "the lanterns do not all burn")
+	check(to and to - from < (if hit then 12 else 55), "it takes too long")
+	check(D.phase == "Night" and D.mission == nil and not M("server/Players").fighting and not Kit.Combat.active, "it does not end")
+	S.run(50)
+	local left = 0
+	for _, a in M("shared/Actor").folder():GetChildren() do if a.Name == "FirstLantern" then left += 1 end end
+	check(left == 0 and #S.problems == 0, "left behind: " .. left .. " " .. tostring(S.problems[1]))
+	Kit.Combat.enemy = enemy
+end
 print(if bad == 0 then `day_first: all good ({n} checks)` else `day_first: {bad} of {n} wrong`)
 if bad > 0 then require("@lune/process").exit(1) end
