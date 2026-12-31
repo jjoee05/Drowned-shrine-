@@ -27,7 +27,10 @@ const other=[[7.0,2.1,.5],[12.8,3.4,.42],[15.2,.9,.38],[17,-2.2,.34],[7.4,-1.9,.
 const at=(y0,y1)=>other.filter(o=>o[0]>=y0&&o[0]<y1).map(o=>o[1]);
 const rags=[];// what hangs under it when it stands up
 for(let i=0;i<14;i++){const a=i/14*6.28+R()*.3,r=R.r(.3,1.7);rags.push(rootlet([[cos(a)*r,.6,sin(a)*r],[cos(a)*r*1.05,-.6,sin(a)*r*1.05],[cos(a)*r*1.1+R.r(-.3,.3),-R.r(1.4,2.4),sin(a)*r*1.1]],.17,.02,5,4))}
-m.piece('foot','Base',merge(seg(0,9,1),...rags),{color:BK,slot:'bark',mat:'Slate',shape:'Cylinder'});
+// where each leg leaves the trunk the wood runs down over it in a rib, so that no leg looks stuck on
+const ribs=[];for(let i=1;i<=N;i++){const a=front+((i-1)/N)*2*PI+.2,d=TS.S((a/(2*PI))%1,.12).clone().sub(TS.C.getPoint(.12)).setY(0).normalize(),u=(r,y)=>[d.x*r,y,d.z*r],h=1+.22*sin(i*2.7);
+ ribs.push(bark(sweep([u(1.3,7.2*h),u(1.42,5.6*h),u(1.5,4.3),u(1.62,3.2),u(1.95,2.35),u(2.45,1.75)],[{w:.06,a:.1,b:.1},{w:.3,a:.38,b:.3},{w:.52,a:.62,b:.5},{w:.74,a:.86,b:.7},{w:.76,a:.84,b:.74},{w:.4,a:.44,b:.42}],{side:[-d.z,0,d.x]}).mesh(0,1,12,12),{a:.1,f:1.7,k:.4,lo:.5}))}
+m.piece('foot','Base',merge(seg(0,9,1),...ribs,...rags),{color:BK,slot:'bark',mat:'Slate',shape:'Cylinder'});
 m.piece('trunk1','Trunk1',merge(seg(9,18,1),eyR.ring,eyL.ring,...at(J3[0]+.3,J3[1]-.3).map(o=>o.ring)),{color:BK,slot:'bark',mat:'Slate',shape:'Cylinder'});
 m.piece('trunk2','Trunk2',merge(seg(18,27,1),...at(J3[1]-.3,J3[2]).map(o=>o.ring)),{color:BK,slot:'bark',mat:'Slate',shape:'Cylinder'});
 m.piece('trunk3','Trunk3',merge(seg(27,40),...at(J3[2],40).map(o=>o.ring)),{color:BK,slot:'bark',mat:'Slate',shape:'Cylinder'});

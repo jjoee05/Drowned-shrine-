@@ -7,7 +7,7 @@ local Troll = {}
 Troll.KIND = {
 	rock = { r = 4.6, hurt = 7, models = { "boulder_real_a", "boulder_real_b", "boulder_real_c" }, scale = 0.34, up = 9, spin = 3, weight = 1, dmg = 1 },
 	barrel = { r = 4.6, hurt = 6, models = { "real_barrel" }, scale = 1.15, up = 7, spin = 5, weight = 1, dmg = 1 },
-	jar = { r = 4, hurt = 2, models = { "jam_jar" }, scale = 1.7, up = 11, spin = 7, weight = 0.5, dmg = 0.5 },
+	jar = { r = 4, hurt = 2, models = { "night_jam" }, scale = 1.7, up = 11, spin = 7, weight = 0.5, dmg = 0.5 },
 	sheep = { r = 4.4, hurt = 3, models = { "night_sheep" }, scale = 1, up = 13, spin = 1.6, weight = 1, dmg = 1.6 },
 	lantern = { r = 4.2, hurt = 6, models = { "lantern_hang" }, scale = 1, up = 8, spin = 4, weight = 0.7, dmg = 1.3 },
 	wheel = { r = 4.6, hurt = 7, models = { "cart_wheel_a" }, scale = 1.25, up = 3, spin = 9, weight = 1, dmg = 1.2 },

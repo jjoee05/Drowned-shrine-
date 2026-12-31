@@ -75,8 +75,8 @@ W.bot(p, function()
 			snap("s", s, look(f))
 			for _, t in x.trees do -- face<studs>: the nearest one that is awake, from close by
 				if t.pose0 and t.pose0 ~= "rooted" and (t.a.CFrame.Position - W.pos(p)).Magnitude < 45 then
-					local fc = (t.a.CFrame * CF(0, 13.6 * t.scale, -1.5 * t.scale)).Position
-					local o = (t.a.CFrame * CF(2 * t.scale, 11.5 * t.scale, -9 * t.scale)).Position
+					local fc = (t.a.CFrame * CF(0, (if s > 60 then 8.5 else 13.6) * t.scale, -1.5 * t.scale)).Position
+					local o = (t.a.CFrame * CF(2 * t.scale, (if s > 60 then 9 else 11.5) * t.scale, (if s > 60 then -15 else -9) * t.scale)).Position
 					snap("face", s, R.CFrame.lookAt(o, fc), 74)
 					break
 				end
