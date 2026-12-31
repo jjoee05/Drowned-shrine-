@@ -144,6 +144,7 @@ function B.new(skill, how, seed)
 			end
 		else
 			local target, go = nil, true
+			if g.phase == "wake" then if g.tp > 1.1 and not g.wokeAt then if how == "finger" then inp.tap, inp.u, inp.v = true, g.at.X, g.at.Y else inp.press = true end end return inp end
 			if g.kind == "candles" then
 				for i, x in g.set do if not g.lit[x] then target = eyePlane(g, g.plane.o * 0 + (function() local P = B.Play return P.wick(x) end)()) break end end
 			elseif g.kind == "birds" then

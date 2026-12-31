@@ -978,7 +978,17 @@ function Candles:step(dt, inp)
 	for _, i in self.set do if not self.lit[i] then table.insert(dark, wick(i)) end end
 	self:pull(dt, inp, dark, 0.8)
 	if self.endAt then
+		self.goal = self.goal:Lerp(Vector2.new(0.1 + 0.7 * sin((self.t - self.wokeAt) * 1.7), 1.35), 1 - exp(-dt * 3)) -- it leads them round
 		if self.t > self.endAt then self.done = true end
+	elseif self.phase == "wake" then -- they all burn. One more, not at anything: for the whole room
+		self.tp += dt
+		self.goal = self.goal:Lerp(Vector2.new(0.35, 0.55), 1 - exp(-dt * 1.6)) -- the hand lifts it by itself
+		if (inp.press or inp.tap) and self.tp > 0.45 or self.tp > 4.5 then
+			self.wokeAt, self.endAt, self.prompt = self.t, self.t + 3.1, ""
+			self.kickV += 16
+			self:say("release", { p = (self:grip() * CF(0, 0, -2.8)).Position, praise = "It knows you now" })
+			self:say("all", {})
+		end
 	elseif (inp.press or inp.tap) and self.t > 0.3 then
 		if inp.tap and inp.u then self.at = self.goal end
 		self:fire()
@@ -990,10 +1000,12 @@ function Candles:step(dt, inp)
 		self.at = was
 		if best and bd < 0.42 * (1 + 0.5 * self.easy) then
 			self.lit[best] = true
+			self.litT = self.litT or {}
+			self.litT[best] = self.t
 			self:say("lit", { p = wick(best), i = best })
 		else self:say("wide", { p = b.b }) self.hits += 1 end
 	end)
-	if self.gust and not self.endAt then
+	if self.gust and not self.endAt and not self.phase then
 		self.gust -= dt
 		if self.gust < 0.8 and not self.gustSaid then self.gustSaid = true self:say("draught", {}) end
 		if self.gust <= 0 then
@@ -1011,23 +1023,72 @@ function Candles:step(dt, inp)
 	local n = 0
 	for i = 1, 6 do
 		if self.lit[i] then n += 1 end
-		local want = if self.lit[i] or (self.endAt and self.t > self.endAt - 0.75 + i * 0.05) then 1 else 0
+		local w = self.wokeAt and self.t - self.wokeAt - 0.1 - i * 0.04 or -1
+		local want = if w > 0 then 1 + 1.3 * exp(-max(0, w - 0.25) * 1.6) elseif self.lit[i] then 1 else 0
+		if self.lit[i] and self.litT and self.litT[i] and self.t - self.litT[i] < 0.16 then want = 1.7 end -- it catches with a leap
 		if self.lit[i] and self.gustSaid then want = 0.5 + 0.2 * sin(self.t * 31 + i) end
 		self.flames[i] = near(self.flames[i], want, dt, 12)
 	end
-	if n >= #self.set and not self.endAt then self.endAt = self.t + 0.9 self:say("all", { praise = "Every one" }) end
+	if n >= #self.set and not self.phase then
+		self.phase, self.tp, self.took = "wake", 0, self.t
+		self.prompt = "Now once more, for the whole room"
+		self:say("full", { praise = "Every one" })
+	end
 	if self.t > 50 then self.done = true end
 	return self:take()
 end
 function Candles:score()
 	local n, need = 0, #self.set + self.out
 	for _, i in self.set do if self.lit[i] then n += 1 end end
-	return clamp((1 - 0.09 * max(0, self.shots - need) - max(0, self.t - 3 - need * 2.1) / 45) * n / #self.set, 0, 1)
+	return clamp((1 - 0.09 * max(0, self.shots - need) - max(0, (self.took or self.t) - 3 - need * 2.1) / 45) * n / #self.set, 0, 1)
 end
 function Candles:progress() local n = 0 for _, i in self.set do if self.lit[i] then n += 1 end end return n / #self.set end
 function Candles:picture()
 	local o = self:scene()
 	for _, i in self.set do if not self.lit[i] then local p = wick(i) + V3(0, 0.02, 0) ball(o.extra, p, 0.022, ORANGE, { neon = true, tr = 0.2 + 0.3 * (0.5 + 0.5 * sin(self.t * 5 + i)) }) end end
+	local e, t = o.extra, self.t
+	local tip = (o.wand * CF(0, 0, -2.8)).Position
+	if self.phase == "wake" and not self.wokeAt then -- the light of every candle leans towards the wand and runs up into it
+		local full = smooth(self.tp / 1.2)
+		for i = 1, 6 do
+			local from = wick(i) + V3(0, 0.12, 0)
+			for j = 1, 4 do
+				local q = (t * 0.8 + j / 4 + i * 0.17) % 1
+				local p = from:Lerp(tip, smooth(q)) + V3(0, 0.55 * sin(q * pi), 0.2 * sin(q * pi + i))
+				ball(e, p, (0.012 + 0.016 * full) * sin(q * pi) + 0.004, lerpc(GOLD, WHITE, q), { neon = true, tr = 0.6 - 0.5 * full })
+			end
+		end
+		ball(e, tip, 0.06 + 0.09 * full + 0.012 * sin(t * 21), WHITE, { neon = true })
+		o.light.b += 2.2 * full
+	elseif self.wokeAt then
+		local w = t - self.wokeAt
+		local C = V3(X3 + 0.05, 1.95, 0.1)
+		local q = clamp(w / 0.8, 0, 1)
+		if q < 1 then -- a ring of light runs out over the desk and up the wall
+			local rr = 0.2 + 3.6 * (1 - (1 - q) ^ 2.2)
+			for i = 0, 27 do
+				local a = i / 28 * 2 * pi
+				local p = tip + V3(cos(a) * rr, sin(a) * rr * 0.75, 0)
+				if p.Y > 0.1 then table.insert(e, { k = "ball", cf = CF(p) * A(0, 0, a), size = V3(0.05 * (1 - q * 0.7), rr * 0.27, 0.05 * (1 - q * 0.7)), color = lerpc(WHITE, self.tint, q), neon = true, tr = 0.1 + 0.88 * q * q }) end
+			end
+		end
+		local die = smooth((w - 2.1) / 0.95)
+		for i = 1, 6 do -- out of every flame a string of embers climbs; they fall in step and wheel once round, high over the desk, then come down like snow
+			local from = wick(i) + V3(0, 0.15, 0)
+			for j = 1, 17 do
+				local late = 0.08 + i * 0.05 + j * 0.035
+				local k = smooth((w - late) / 1.0)
+				if k > 0 then
+					local a = i / 6 * 2 * pi + j * 0.055 * pi + w * 1.7
+					local r = 2.75 - 0.05 * j + 0.16 * sin(j * 2.3)
+					local on = C + V3(cos(a) * r, 0.62 * sin(a * 2 + 0.6) * 0.5 + 0.35 + 0.02 * j, sin(a) * r * 0.75)
+					local p = from:Lerp(on, k) + V3(0.1 * sin(w * 3 + j), 0.5 * sin(k * pi), 0) - V3(0, 0.9 * die * (0.5 + 0.5 * sin(j * 5 + i)), 0)
+					ball(e, p, (0.05 - 0.0018 * j) * (1 + 0.25 * sin(t * 13 + j * 3 + i)) * (1 - 0.6 * die), lerpc(lerpc(WHITE, GOLD, j / 9), self.tint, j / 17), { neon = true, tr = clamp(0.05 + 0.02 * j + 0.93 * die, 0, 0.97) })
+				end
+			end
+		end
+		o.light = { p = C + V3(0, 0.3, 1.2), color = lerpc(self.tint, GOLD, 0.5), b = 2.2 + 7 * exp(-w * 2.2) + 2.5 * (1 - die) }
+	end
 	return o
 end
 -- 2. paper birds
@@ -1087,7 +1148,11 @@ function Birds:step(dt, inp)
 	end)
 	for _, q in self.tame or {} do
 		q.t += dt
-		if not q.down then
+		if self.endAt and self.t > self.endAt - 1.0 + 0.05 * (q.s % 4) then -- when it is all over they go up together, out over your head
+			if not q.up then q.up, q.down, q.t = true, false, 0.3 self:say("bird", { p = q.p }) end
+			q.v = q.v:Lerp(V3(0.7 * sin(q.s * 3), 2.6, 3.4), 1 - exp(-dt * 3.2))
+			q.p += q.v * dt
+		elseif not q.down then
 			local d = q.seat + V3(0, 0.5 * clamp((q.seat - q.p).Magnitude - 0.2, 0, 1), 0) - q.p
 			q.v = q.v:Lerp(d.Unit * min(3.4, d.Magnitude * 2.6 + 0.25), 1 - exp(-dt * (1.4 + 2.2 * q.t)))
 			q.p += q.v * dt
@@ -1095,7 +1160,7 @@ function Birds:step(dt, inp)
 		end
 	end
 	for i = 1, 6 do self.flames[i] = near(self.flames[i], if i <= self.got * 6 / self.n then 1 else 0, dt, 8) end
-	if self.sent >= self.n and #self.birds == 0 and not self.endAt then self.endAt = self.t + (if self.got > 0 then 1.7 else 0.7) if self.gone == 0 then self:say("all", { praise = "Not one got out" }) end end
+	if self.sent >= self.n and #self.birds == 0 and not self.endAt then self.endAt = self.t + (if self.got > 0 then 2.4 else 0.7) if self.gone == 0 then self:say("all", { praise = "Not one got out" }) end end
 	if self.endAt and self.t > self.endAt then self.done = true end
 	return self:take()
 end
@@ -1317,6 +1382,8 @@ for kind, class in require("./CraftTasks")(KIT) do KIND[kind] = class end
 for kind, class in require("./CraftCarve")(KIT) do KIND[kind] = class end -- the shaping of the wood, and the lacquer
 function Play.new(kind, c) return KIND[kind].new(c) end
 Play.HOLD = { carve = Walk.STEP.carve[1] - 0.85, core = Walk.STEP.core[1] + 3.1, bind = Walk.STEP.bind[1] + 2.24, flick = Walk.STEP.flick[1] }
+-- only the rune needs the iron out of the fire. For a dip, a collar, resin... the walk stops when the wand lies on its rest
+function Play.hold(id, kind) return if id == "bind" and kind ~= "brand" then Walk.STEP.bind[1] + 1.02 else Play.HOLD[id] end
 function Play.EXIT(id, kind)
 	if id == "carve" then return Walk.STEP.carve[2] end -- it is turned and oiled: the hand takes it and goes
 	if id == "core" then return Walk.STEP.core[1] + 10.95 end
