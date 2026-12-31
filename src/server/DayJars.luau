@@ -35,6 +35,9 @@ local function play(M, w)
 			k += 1
 			local v = Plan.throw(Cast.rng(), Cast.rng(), Cast.rng(), q.gold)
 			local a = M:actor(if q.gold then "bottle_a" else "jam_jar", CFrame.new(Plan.FROM), { Look = { scale = if q.gold then 1.35 else 1.7 } }, nil, "Jar") -- as large as life they are three thumbs of glass at thirty feet: nobody on a phone would see one
+			local l = Instance.new("PointLight") -- a stub of candle in each, or they are dark glass against dark houses
+			l.Color, l.Range, l.Brightness, l.Shadows = if q.gold then Color3.fromRGB(255, 214, 120) else Color3.fromRGB(255, 150, 84), 8, 2.4, false
+			l.Parent = a
 			local j = { a = a, v = v, t0 = t, spin = Cast.rng() * 6, turn = 3 + Cast.rng() * 5 }
 			Actor.anim(w.nib, "flick")
 			M:sound("dodge", Plan.FROM, { vol = 0.4, pitch = 1.4 })
@@ -127,7 +130,7 @@ function Jars.open()
 	live = w
 	if not w.prompt then w.prompt = p:FindFirstChildWhichIsA("ProximityPrompt") end
 	label(w)
-	if (D.flags.jarsBest or 0) == 0 then task.delay(6, function() if live == w and not w.busy then Cast.toast("jars_say", {}, "Nib is out in the Lane with a crate of jam jars. She throws, you shoot.", "info", "star") end end) end
+	if (D.flags.jarsBest or 0) == 0 then task.delay(6, function() if live == w and not w.busy then Cast.toast("jars_say", {}, "Nib is out in the Lane with a crate of jam jars, and a candle in each. She throws, you shoot.", "info", "star") end end) end
 end
 function Jars.go() if live then go(live) end end -- for the test
 function Jars.isOpen() return live ~= nil end
