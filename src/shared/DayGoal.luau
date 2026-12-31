@@ -34,7 +34,7 @@ function Goal.treat(D: any, costs: (string) -> number): any
 	return best and { id = best.id, say = if best.repeatable then "Hang lanterns over the Lane" else best.name .. ", yours tonight", name = best.name, cost = cost }
 end
 Goal.spot = {
-	tut_bench = "Bench", tut_more = "Bench", no_stock = "Bench", tut_bell = "Bell", dawn = "Bench", dawn_open = "Bell", tut_ambrose = "Till", tut_ask = "Till", tut_offer = "Till", serve = "Till",
+	tut_bench = "Bench", tut_more = "Bench", no_stock = "Bench", sold_out_day = "Till", tut_bell = "Bell", dawn = "Bench", dawn_open = "Bell", tut_ambrose = "Till", tut_ask = "Till", tut_offer = "Till", serve = "Till",
 	maker = "Maker6", letter = "LetterSpot", grow = "CertSpot", closing = "Bell", night = "NightBoard", tut_night = "NightBoard",
 }
 return Goal

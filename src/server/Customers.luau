@@ -603,7 +603,7 @@ local function goal(s)
 	if s.case.forged then
 		Cast.goal("forged", v, DayLetter.GOAL.choose)
 	elseif #Line.free() == 0 then
-		Cast.goal("no_stock", v, "Nothing left to sell. Make a wand while they wait!")
+		Cast.goal("sold_out_day", v, "Nothing left to sell. Tell {first} so")
 	elseif D.day == 1 then
 		Cast.goal("tut_offer", v, "Offer {first} the wand that suits the job")
 	else

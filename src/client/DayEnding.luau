@@ -71,6 +71,7 @@ function E.all() -- every one of them, and up over the roofs of the stalls: the 
 	for i in Plan.LIST do home["m" .. i] = true end
 	makers().force(home)
 	makers().wave()
+	game:GetService("Lighting"):SetAttribute("Dial", 0.6) -- a phone in a bright room must see the people in the doorways too
 	mood("Dawn", 7) -- and it gets light
 	if key then key:Destroy() key = nil end
 	walk, slow, fov = nil, 0.7, 62
@@ -82,6 +83,7 @@ function E.done()
 	E.on, home = false, {}
 	makers().force(nil)
 	if key then key:Destroy() key = nil end
+	game:GetService("Lighting"):SetAttribute("Dial", nil)
 	mood(nil, 1)
 	pcall(Camera.release, 0)
 end
