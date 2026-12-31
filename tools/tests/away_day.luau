@@ -69,6 +69,18 @@ for chapter = 1, 6 do
 	end
 	check(twice == 0 and row == 0, `chapter {chapter}: {twice} of {people} want the same as somebody else that day, {row} in a row`)
 end
+-- the savings jar (Shared/DayJar): full means enough, and never before; the cloth comes down again
+do
+	local R, lfs, luau = require("@lune/roblox"), require("@lune/fs"), require("@lune/luau")
+	local J = luau.load(lfs.readFile("src/shared/DayJar.luau"), { environment = { CFrame = R.CFrame, Vector3 = R.Vector3 } })()
+	for _, cost in { 16, 28, 140, 5200 } do
+		local last = 0
+		for c = 0, cost * 2, math.max(1, cost // 90) do local l = J.level(c, { cost = cost }) check(l >= last and (l == 10) == (c >= cost) and (l == 0) == (c <= 0), `the jar: {l} of {c}/{cost}`) last = l end
+	end
+	for _, n in { 1, 6, 14 } do local top = 0 for t = 0, 4, 0.02 do top = math.max(top, J.cap(t, n)) end check(top > 0.95 and J.cap(4, n) == 0, "the jar's cloth") end
+	local a, b = R.Vector3.new(0, 4, 0), R.Vector3.new(1, 4, 4)
+	check((J.fly(a, b, 0, 2).Position - a).Magnitude < 0.01 and (J.fly(a, b, 1, 2).Position - b).Magnitude < 0.01, "a coin misses the jar")
+end
 -- the collector (Shared/DayCase): short lines for every wand, and a case that ends up shut and gone
 do
 	local C = require("../../src/shared/DayCase")

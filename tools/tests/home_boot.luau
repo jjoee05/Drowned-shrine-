@@ -523,6 +523,19 @@ while S.now() < SECONDS and serious() < 12 do
 			print(`  the coach: {parts} parts, horse {horse}, here for {away / 10} s, gone {not DC.isHere()}`)
 			if parts < 30 or not horse or DC.isHere() then table.insert(W.errors, "the coach is not as it should be") end
 		end
+		do -- the savings jar (client/DayJar) on the counter that stands here
+			local CS, DJ = W.require("src/client/ClientState"), W.require("src/client/DayJar")
+			local coins, phase = CS.data.coins, CS.data.phase
+			CS.data.phase, CS.data.coins = "Day", 3
+			for _ = 1, 20 do W.step(0.1, 1 / 10) end
+			local f = ws:FindFirstChild("DayJar")
+			local low, most = DJ.level(), 0
+			CS.data.coins = 60
+			for _ = 1, 40 do W.step(0.05, 1 / 20) local n = 0 for _, d in f and f:GetChildren() or {} do if d:IsA("BasePart") then n += 1 end end most = math.max(most, n) end
+			print(`  the jar: stands {f ~= nil}, level {low} then {DJ.level()}, {most - 1} coins in the air at most`)
+			if not f or not low or low > 5 or DJ.level() ~= 10 or most < 4 then table.insert(W.errors, "the jar is not as it should be") end
+			CS.data.coins, CS.data.phase = coins, phase
+		end
 		do -- his case on the counter (client/DayCase)
 			local CS, DC = W.require("src/client/ClientState"), W.require("src/client/DayCase")
 			local M = ws:FindFirstChild("Area_road"):FindFirstChild("Markers")
