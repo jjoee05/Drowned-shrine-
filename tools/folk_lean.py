@@ -227,7 +227,8 @@ def locks(b): # hair ended in one clean line, like a lid. Small locks grow out o
     V,I,U,Q=tubes(L,4);like=next(n for n in b.M if n.startswith('hair'));b.add('locks_Hair',like,V,I,np.array(col)[Q]*(.80+.28*U)[:,None],{'Head':np.ones(len(V))})
 def lean(data):
     from folk_hand import give
-    b=Body(data);eyes(b);hats(b);give(b);cuffs(b);pits(b);capes(b);shawls(b);locks(b);tones(b);n0,n1=thin(b);return b.bytes(),n0,n1
+    from folk_cheek import cheeks
+    b=Body(data);eyes(b);cheeks(b);hats(b);give(b);cuffs(b);pits(b);capes(b);shawls(b);locks(b);tones(b);n0,n1=thin(b);return b.bytes(),n0,n1
 def thin(b,share=None): # share = the same for every piece (a hand by itself)
     one=lambda P:np.round(P,4);every={};n0=n1=0
     for n,m in b.M.items():
