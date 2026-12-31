@@ -34,6 +34,33 @@ def pits(b): # under the arm the cloth went from chest to sleeve within one row,
         m['WEIGHTS_0'][C]=v.astype(m['WEIGHTS_0'].dtype);m['JOINTS_0'][C]=o.astype(m['JOINTS_0'].dtype);n0+=len(C)
     return n0
 PIT=60
+def hats(b): # every brim was a flat plate and every ribbon a thread standing off it. A top hat and a bowler are rolled up at the sides and dip fore and aft; a wide brim has been rained on; the ribbon is silk with a width, tight to the crown
+    H=next((m for n,m in b.M.items() if n.startswith(('hat_Felt','hat_Straw'))),None);R=next((m for n,m in b.M.items() if n.startswith('band')),None)
+    if H is None or R is None: return
+    P=H['POSITION'].astype(float);y=P[:,1];lo,h=y.min(),np.ptp(y);top=P[y>lo+h*.55];cx,cz=[(top[:,i].max()+top[:,i].min())/2 for i in(0,2)];r=np.hypot(P[:,0]-cx,P[:,2]-cz);mid=(y>lo+h*.3)&(y<lo+h*.6);rc=np.percentile(r[mid],60)+.025;rm=r.max();wide=rm>.622;tall=h>.33
+    q=np.random.default_rng(len(P)).uniform(0,6.28,3)
+    def bend(p):
+        p=p.copy();x,z=p[:,0]-cx,p[:,2]-cz;r=np.hypot(x,z)+1e-9;t=np.clip((r-rc)/(rm-rc),0,1);t=t*t*(3-2*t)*.5+t*t*.5;f=np.arctan2(x,-z);s=np.abs(np.sin(f))
+        if wide: p[:,1]+=t*(.050*s**2-.030*(1-s**2)+.022*np.sin(2*f+q[0])*.6+.020*np.sin(3*f+q[1])+.010*np.sin(5*f+q[2]))
+        else:
+            k=(.165 if tall else .12)*s**3;p[:,1]+=t*(k-.004*(1-s**2));p[:,0]-=np.sign(x)*t*k*.42
+        return p
+    def turn(m,f):
+        P=m['POSITION'].astype(float);e=1e-3;J=np.stack([(f(P+e*d)-f(P-e*d))/(2*e) for d in np.eye(3)],2);g=u8(m['NORMAL']);N=m['NORMAL'][:,:3].astype(float)/g
+        N=np.einsum('nji,nj->ni',np.linalg.inv(J),N);N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9);m['POSITION'][:]=f(P).astype(m['POSITION'].dtype);m['NORMAL'][:,:3]=(N*g).astype(m['NORMAL'].dtype)
+    turn(H,bend)
+    B=R['POSITION'].astype(float);b0,bh=B[:,1].min(),np.ptp(B[:,1]);w=.115 if tall else .085;ys=np.sort(y[mid]);Pn=bend(P);
+    def ribbon(p):
+        p=p.copy();x,z=p[:,0]-cx,p[:,2]-cz;r=np.hypot(x,z)+1e-9;p[:,1]=b0-.004+(p[:,1]-b0)*(w/bh);on=np.exp(-((r-.33)/.09)**2)
+        return p
+    turn(R,ribbon);B=R['POSITION'].astype(float);cr=P[(y>lo+h*.12)]
+    a=np.arctan2(B[:,0]-cx,B[:,2]-cz);ca=np.arctan2(cr[:,0]-cx,cr[:,2]-cz);rr=np.hypot(cr[:,0]-cx,cr[:,2]-cz)
+    for i in range(len(B)): # tight to the felt behind it
+        d=np.abs((ca-a[i]+np.pi)%(2*np.pi)-np.pi)+np.abs(cr[:,1]-B[i,1])*6;j=np.argsort(d)[:6];j=j[rr[j]<rc+.03]
+        if len(j): k=(np.median(rr[j])+.010)/max(np.hypot(B[i,0]-cx,B[i,2]-cz),1e-6);B[i,0]=cx+(B[i,0]-cx)*k;B[i,2]=cz+(B[i,2]-cz)*k
+    R['POSITION'][:]=B.astype(R['POSITION'].dtype)
+    c=R['COLOR_0'];g=u8(c);v=c[:,:3].astype(float)/g
+    if np.median(v.max(1)-v.min(1))<.07 and np.median(v)>.25: c[:,:3]=(np.clip(v*.16,0,1)*g).astype(c.dtype) # a pale grey ribbon read as air between brim and crown
 def capes(b): # the little cape of a robe hung on the chest alone, so an arm that came forward went through it. What lies on an arm goes with the arm, and lies a finger above it
     m=b.M.get('robe_Felt')
     if m is None or 'UpperArmR' not in b.B: return 0
@@ -94,7 +121,7 @@ def locks(b): # hair ended in one clean line, like a lid. Small locks grow out o
     if not L: return
     V,I,U,Q=tubes(L,4);like=next(n for n in b.M if n.startswith('hair'));b.add('locks_Hair',like,V,I,np.array(col)[Q]*(.80+.28*U)[:,None],{'Head':np.ones(len(V))})
 def lean(data):
-    b=Body(data);eyes(b);pits(b);capes(b);locks(b);one=lambda P:np.round(P,4);every={};n0=n1=0
+    b=Body(data);eyes(b);hats(b);pits(b);capes(b);locks(b);one=lambda P:np.round(P,4);every={};n0=n1=0
     for n,m in b.M.items():
         for k in {tuple(q) for q in one(m['POSITION'])}: every[k]=every.get(k,0)+1
     k_of=lambda n:next((k for s,k in KEEP if n.startswith(s)),CLOTH);less=min(1,MOST/sum(len(m['I'])//3*k_of(n) for n,m in b.M.items()))   # nobody over MOST, however big he is
