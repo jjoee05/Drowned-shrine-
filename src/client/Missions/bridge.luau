@@ -635,6 +635,18 @@ return function(C)
 		if not b then return end
 		local v = b.Position - (belt.at or b.Position)
 		belt.at = b.Position
+		-- and the moon finds whichever side of him you are looking at, so that he is never a hole in the sky
+		if not belt.moon then
+			belt.moon = C:part({ Size = V3(0.1, 0.1, 0.1), Transparency = 1 })
+			local l = Instance.new("PointLight")
+			l.Color, l.Range, l.Brightness, l.Shadows = hex("#a9c2ff"), 44, 0, false
+			l.Parent = belt.moon
+			belt.moonL = l
+		end
+		local eye = C:eye()
+		local side = (eye - b.Position) * FLAT
+		belt.moon.CFrame = CF(b.Position + V3(0, 15, 0) + (if side.Magnitude > 1 then side.Unit else V3(0, 0, 1)) * 15)
+		belt.moonL.Brightness += ((if film then 0 else 3.8) - belt.moonL.Brightness) * 0.08
 		belt.vx += (-belt.x * 0.9 - belt.vx * 0.09 + clamp(v.Y, -2, 2) * 0.25)
 		belt.x = clamp(belt.x + belt.vx * 0.1, -0.9, 0.9)
 		for i = 1, 2 do

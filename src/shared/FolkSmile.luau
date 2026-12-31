@@ -1,3 +1,8 @@
---!strict
--- Have the uploaded bodies been through tools/folk_smile.py? false: the mouth bones hold the upper lip and the cheek; true: they hold the corners of the mouth. Owner: characters.
-return { corners = false }
+-- Has the body the game got of this person been through tools/folk_smile.py? Before: the mouth bones hold the upper lip and the cheek; after: the corners of the mouth. Owner: characters.
+-- Nobody has to switch anything: these are the bodies as they went up before 31 Dec; as soon as somebody's number is another one, his new body is there. One at a time if an upload stops half way.
+local Ids = require(script.Parent.gen.AssetIds) :: any
+local OLD = { ada = 118080890822326, adela = 109792700738788, alf = 107644978425760, ambrose = 79093461926904, ann = 125525964202965, avery = 109679975712554, ben = 111422215072477, bess = 135441987312146, brack = 91868253387968, brimble = 97060093351429, crake = 135142932268353, dora = 79834452514277, dorcas = 128712689670732, edie = 126769296075501, enoch = 139907520537065, ezra = 111768786879798, fenella = 92757766173764, fitch = 70644461990100, fred = 80881825655282, george = 127274626427371, granny = 123049236989389, hester = 75957712021778, hob = 130760985722995, hollow = 80243511748051, hugh = 90252218081045, ivy = 90908623227761, jack = 74794972363097, joan = 81431298077781, jory = 129834856742032, lil = 112349633347761, mags = 80438538204348, martha = 78930442722200, moll = 106667177938871, nan = 136859216566170, ned = 85390993409705, nib = 132194420712540, osric = 102532229739343, percy = 122300380016418, pip = 96258259973876, posy = 98290087905185, rafe = 129083754406250, ruth = 122001619646088, silas = 84280383042554, sim = 116137956390953, strake = 91198479668071, tam = 79881451509766, tansy = 123351761693687, thief = 113243397048893, tobias = 113997574243965, walter = 112449346715825, wat = 116460248520112 }
+return { done = function(person: string): boolean
+	local id = (Ids.people or {})[person]
+	return id ~= nil and id ~= OLD[person]
+end }

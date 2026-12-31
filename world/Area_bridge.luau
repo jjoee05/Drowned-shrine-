@@ -185,7 +185,7 @@ return function(Kit)
 	local shelf = at(-2, 31.4, 0)
 	for k = 0, 1 do kit:box(shelf * CF(0, 2.2 + k * 1.7, 0.4), V(7.6, 0.28, 1.3), "WoodPlanks", "#6f5236", { collide = false, tilt = 1.2 }) end
 	for _, x in { -3.3, 3.2 } do kit:box(shelf * CF(x, 2, 0.6), V(0.4, 4.4, 0.5), "Wood", "#5d4129", { collide = false }) end
-	for i = 1, 11 do kit:prop("jam_jar", shelf * CF(-3.1 + (i - 1) % 6 * 1.12 + r(-0.1, 0.1), 2.35 + math.floor((i - 1) / 6) * 1.7, 0.3) * A(0, r(-30, 30), 0), nil, r(1, 1.35)) end -- washed, in rows
+	for i = 1, 11 do kit:prop(if i % 4 == 0 then "night_jam" else "night_jar", shelf * CF(-3.1 + (i - 1) % 6 * 1.12 + r(-0.1, 0.1), 2.35 + math.floor((i - 1) / 6) * 1.7, 0.3) * A(0, r(-30, 30), 0), nil, r(1, 1.35)) end -- washed, in rows
 	local w0, w1 = at(-16, 17).Position + V(0, 6, 0), at(4.5, 14.6).Position + V(0, 6.2, 0)
 	Set.rope(kit, w0, w1, { d = 0.12, sag = 1, n = 8 })
 	kit:prop("rope_post", at(-16, 17, 0, -0.3), nil, 1.45)
