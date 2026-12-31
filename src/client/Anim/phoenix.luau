@@ -386,7 +386,12 @@ return function(rig, s, t, dt)
 	-- fire
 	local heat = q.heat * (tonumber(s.attr("Heat")) or 1)
 	local g = math.clamp(heat * (0.9 + 0.1 * sin(t * 9.7) * sin(t * 4.1)), 0, 1.4)
-	local e = min(1, g) * (if form == "reborn" then 0.36 else 1) -- coals between the feathers, not paper over them
-	local w = math.clamp(form == "reborn" and math.max(0, g - 1.05) or (g - 0.9), 0, 1)
-	B.setGlow(rig, form == "reborn" and "flame" or "ember", Color3.new(lerp(lerp(COLD[1], HOT[1], e), WHITE[1], w), lerp(lerp(COLD[2], HOT[2], e), WHITE[2], w), lerp(lerp(COLD[3], HOT[3], e), WHITE[3], w)))
+	local e = min(1, g)
+	local w = math.clamp(if form == "reborn" then max(0, g - 1.05) else g - 0.9, 0, 1)
+	local function heatOf(cold, hot, k) return Color3.new(lerp(lerp(cold[1], hot[1], k), WHITE[1], w), lerp(lerp(cold[2], hot[2], k), WHITE[2], w), lerp(lerp(cold[3], hot[3], k), WHITE[3], w)) end
+	if form == "dying" then B.setGlow(rig, "ember", heatOf(COLD, HOT, e)) return end
+	-- three heats, each breathing in its own time, as a bed of coals does: the quills, the inner barbs, the skin under them
+	B.setGlow(rig, "flame", heatOf(COLD, { 1, 0.66, 0.24 }, e * (0.92 + 0.08 * sin(t * 7.3))))
+	B.setGlow(rig, "blaze", heatOf(COLD, { 0.96, 0.32, 0.07 }, e * (0.86 + 0.14 * sin(t * 3.1 + 1))))
+	B.setGlow(rig, "coal", heatOf({ 0.07, 0.03, 0.03 }, { 0.3, 0.05, 0.02 }, e * (0.75 + 0.25 * sin(t * 1.7 + 2))))
 end
