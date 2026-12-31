@@ -15,6 +15,7 @@ local clamp, sin, cos, pi, exp, max, min, floor = math.clamp, math.sin, math.cos
 local W = {}
 W.__index = W
 W.WAND = "wand_f_fine"
+local Tips = require("./HandGrip").tip
 local chan = Handling.chan
 local X = { 0, 7.5, 15.4, 23.4 } -- where the stations are (world/Workroom)
 W.X = X
@@ -104,6 +105,8 @@ function W.new(origin, rest, S, name)
 	local self = setmetatable({ origin = origin, S = S, rest = rest }, W)
 	self.g = W.grips()
 	self.hand = Handling.new(name or W.WAND, rest, S)
+	local tp = Tips[name or W.WAND]
+	self.tip = if tp then V3(tp[1], tp[2], tp[3]) else V3(0, 0, -2.78)
 	local o = origin:ToObjectSpace(rest)
 	self.lie = CF(o.Position / S) * o.Rotation -- the wand on the last board, in our units
 	self:score()

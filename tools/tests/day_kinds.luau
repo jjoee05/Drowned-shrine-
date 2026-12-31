@@ -250,6 +250,17 @@ for _, n in { 1, 3 } do
 	print(`the last day with {n} on the shelf: {t} s, he went {C.outcome}`)
 	check(done and C.outcome ~= nil, "the Inspector never came: the game cannot end")
 end
+-- the last picture: thirteen people under thirteen lamps and Ambrose, and they are gone when the shop opens (server/DayDoors)
+do
+	local S, M, D = world("plain", 6)
+	local Doors = M("server/DayDoors")
+	Doors.open(S.rnd, D)
+	check(Doors.count() == 14, `{Doors.count()} people in the last picture`)
+	Doors.open(S.rnd, D)
+	check(Doors.count() == 14, "twice as many")
+	Doors.close()
+	check(Doors.count() == 0, "they stay for good")
+end
 -- and on the real bench: whatever was made well enough to have a twin, the twin is worth nearly as much
 do
 	local S = Mock.new({ seed = 12, modules = Bots.missions(nil, 0.85), quiet = true })

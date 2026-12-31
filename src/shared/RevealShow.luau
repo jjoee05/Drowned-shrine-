@@ -178,7 +178,7 @@ function HEART.cinder(q) -- it breathes: rings of fire go out from the wand and 
 	end
 end
 function HEART.tempest(q) -- small weather. It looks for the candles
-	local tip = (q.W * CF(TIP)).Position
+	local tip = (q.W * CF(q.tip or TIP)).Position
 	for i = 1, 2 + floor(2 * q.big) do
 		local beat = floor(q.u * 3.1 + i * 0.37)
 		local f = fr(q.u * 3.1 + i * 0.37)
@@ -307,7 +307,7 @@ end
 function Show:picture()
 	local t, b, l = self.t, self.band, {}
 	local W, G2, away = self:frame(t)
-	local tip = (W * CF(TIP)).Position
+	local tip = (W * CF(self.walk.tip or TIP)).Position
 	local mid = (W * CF(0, 0, -1.25)).Position
 	local hh = function(n) return self:h(n) end
 	-- how awake it is
@@ -393,7 +393,7 @@ function Show:picture()
 		if u > 0 then
 			local big = ({ 0, 0, 0, 0.12, 0.5, 1 })[b]
 			local kk = sm(0, 0.6, u) * (1 - (if b == 6 then 0.96 else 0.85) * sm(self.long - 1.0, self.long + 1.6, t))
-			if kk > 0.03 then (HEART[self.o.family] or HEART.plain)({ l = l, u = u, k = kk, W = W, mid = mid, c = self.c, c2 = self.c2, big = big, h = hh }) end
+			if kk > 0.03 then (HEART[self.o.family] or HEART.plain)({ l = l, tip = self.walk.tip, u = u, k = kk, W = W, mid = mid, c = self.c, c2 = self.c2, big = big, h = hh }) end
 		end
 	end
 	-- dust in the light: a few motes, the more the better it is

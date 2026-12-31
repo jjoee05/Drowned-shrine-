@@ -838,7 +838,7 @@ while S.now() < SECONDS and serious() < 12 do
 					local pn = UI.current == "Ending"
 					if not pn then break end
 					seen[DM.count()] = true
-					if DM.count() == 13 and W.require("src/client/Atmosphere").key == "Dawn" and not dawn then dawn = i / 10 end
+					if DM.count() == 13 and (W.require("src/client/Atmosphere").key == "Dawn" or W.require("src/client/Atmosphere").key == "Ending") and not dawn then dawn = i / 10 end
 					local b = W.playerGui and W.playerGui:FindFirstChild("ReadyButton", true) or (W.gui and W.gui.SelectedObject and i > 20 and W.gui.SelectedObject.Name == "ReadyButton" and W.gui.SelectedObject)
 					if b then ready = i / 10 break end
 				end

@@ -66,6 +66,7 @@ end
 if string.find(process.args[1] or "", "%.json$") then
 	local all = {}
 	for _, q in serde.decode("json", fs.readFile(process.args[1])) do
+		if q.who == "ambrose" then q.groups = q.groups or { extra = "staffL" } end -- in the film he holds his staff as he does in the game
 		local P = Pose.new(q.who, q)
 		P.s.lookAt = V3(table.unpack(q.look or { 0.4, 5, -7 }))
 		if q.guard then P.attrs.Guard, P.attrs.Holding = true, "wand" end

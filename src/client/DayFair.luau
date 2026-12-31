@@ -140,7 +140,7 @@ function Day.start()
 		if look <= 0 then
 			look = 1
 			local d = ClientState.data
-			local want = (d.dayKind == "rush" or d.dayKind == "wedding") and OPEN[d.phase] == true and not d.mission
+			local want = (d.dayKind == "rush" or d.dayKind == "wedding" or d.dayKind == "opening") and OPEN[d.phase] == true and not d.mission
 			if not want then take() elseif not up then
 				local ok, e = pcall(put)
 				if not ok then warn("[DayFair] " .. tostring(e)) look = 1e9 end
