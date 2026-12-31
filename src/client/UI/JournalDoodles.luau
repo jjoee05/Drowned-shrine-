@@ -43,7 +43,7 @@ L.note, L.sound = L.look, L.bell
 local Doodles = { list = L }
 -- a portrait as an engraver cuts it (tools/engrave.py): slanting lines that swell in the shadow. Same angles as there
 local ANG, R = math.rad(-24), 0.72
-function Doodles.engrave(parent, face, x, y, size, color, plain) -- plain: square ends, half the instances, for small ones
+function Doodles.engrave(parent, face, x, y, size, color, plain, least) -- least: leave out lines thinner than this (1..4), for a small screen. plain: square ends, half the instances, for small ones
 	local f = Theme.box(parent, x, y, size, size, { z = 3, name = "Portrait" })
 	local dx, dy = math.cos(ANG), math.sin(ANG)
 	local n, l, w = face.n, face.l, face.w or 2
@@ -56,7 +56,7 @@ function Doodles.engrave(parent, face, x, y, size, color, plain) -- plain: squar
 		while i <= n do -- runs are joined where a long one had to be cut in two
 			local broad = if i < n then string.byte(runs, at) - 48 else 0
 			if broad ~= was then
-				if was > 0 then
+				if was >= (least or 1) then
 					local a, b = (from / n - 0.5) * 2 * R, (i / n - 0.5) * 2 * R
 					Theme.line(f, (ox + dx * a) * size, (oy + dy * a) * size, (ox + dx * b) * size, (oy + dy * b) * size, math.max(1, pitch * 0.2 * was), color)
 				end

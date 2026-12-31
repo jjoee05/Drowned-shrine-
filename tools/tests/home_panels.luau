@@ -229,5 +229,14 @@ do -- the end: not while people talk, not twice, and also for somebody who comes
 	L.fire("State", { phase = "Ending", day = 9 }, true) L.step(3.5) check(L.UI.current == "Ending", "a late joiner sees nothing of the end")
 	clean(W, "ending order") clean(L, "late joiner")
 end
+do -- a loaded shop opens the notebook at what we know, once; a new one does not
+	local L = director({ state = { phase = "Title" } })
+	L.fire("State", { phase = "Dawn", day = 12, chapter = 3, flags = { seen_wand_back = true, seen_hollow_first = true, seven = { oak = true }, missions = { oak = { n = 1 } } } }, true) L.step(8)
+	check(L.UI.current == "Journal", "a loaded shop is not told what happened so far")
+	if L.UI.current == "Journal" then L.UI.close("Journal") end
+	L.fire("State", { phase = "Day" }, false) L.step(8) check(L.UI.current ~= "Journal", "so far comes twice")
+	local N = director({ state = { phase = "Title" } })
+	N.fire("State", { phase = "Dawn", day = 1, chapter = 1, flags = {} }, true) N.step(8) check(N.UI.current ~= "Journal", "a new shop is told about a past it has not got")
+end
 print(if bad == 0 then `home_panels: all good ({n} checks)` else `{bad} of {n} failed`)
 process.exit(if bad == 0 then 0 else 1)

@@ -1,15 +1,19 @@
 --!nonstrict
--- 6 THE LAST EMBER. Owner: night. One sentence: carry the dying ember up the cliff, light every beacon on the way, and don't let the wind put it out. (talk/night.md)
+-- 6 THE LAST EMBER. Owner: nights. One sentence: carry the dying ember up the cliff, light every beacon on the way, and don't let the wind put it out.
+-- Every beacon you light throws you up to the next ledge on its own hot air. At the top it goes dark in the nest, the storm knocks you off the cliff, and what you saved comes down after you.
+-- Then: leave it its fire, or bottle it. (the fall and the flight: shared/night_ember)
 -- One button: the ember floats after your wand; press at a cold beacon and the fire jumps across, and the ember is fed. When a gust comes, turn to face it and press: it breaks on your wand.
 -- How big the flame is, is how much is left. Let it die to a spark and it goes home to the last beacon you lit: nothing is ever lost but a bit of cliff. No bar, no hands to open and close, no stranger with a lantern.
--- Cues: cl_ember {actor}(keep) · cl_heat {k} · cl_beacons {list}(keep) · cl_lit {i, at, from} · cl_gust {id, t, time, dir, k}(keep) · cl_broke {id, by, dir, left} · cl_hit {k} · cl_spark {on} · cl_reborn {at, t} · cl_all {t}      and pt_* (Missions/_point)
+-- Cues: cl_ember {actor}(keep) · cl_heat {k} · cl_beacons {list}(keep) · cl_lit {i, at, from} · cl_gust {id, t, time, dir, k}(keep) · cl_broke {id, by, dir, left} · cl_hit {k} · cl_spark {on} · cl_reborn {at, t} · cl_all {t} · cl_up {from, to, t0, time, by} · cl_storm {t, dir} · cl_fall {plan, order}(keep) · cl_bird {actor, plan, order}(keep) · cl_cry {i} · cl_set {at} · cl_dark {i}      and pt_* (Missions/_point)
 local Kit = require("./_kit")
 local Point = require("./_point")
+local Ride = require(game:GetService("ReplicatedStorage").Shared.night_ember)
 local Actor = Kit.Actor
 local V3, FLAT = Vector3.new, Kit.FLAT
 local TUNE = { life = 36, gust = 0.42, gap = 7.5, gapTop = 5, warn = 1.9, blow = 1.4, spark = 7, reach = 30, bored = 130 }
 local function reward(M)
 	local d = M.data
+	if d.how == "cruel" then return { success = true, materials = { phoenix = 3, stormpine = 2, resin = 1 }, best = M:line("best_cruel") } end
 	if d.born then return { success = true, materials = { phoenix = if d.lost == 0 then 2 else 1, stormpine = 2, resin = 1 }, best = M:line(if d.lost == 0 then "best_perfect" else "best_kind") } end
 	local n = d.lit or 0
 	return { success = false, materials = { stormpine = if n >= 4 then 2 elseif n >= 2 then 1 else 0 } }
@@ -120,6 +124,29 @@ local function play(M)
 				tellFires()
 				M:goal(goalFor())
 				if d.lit == #fires then M:toast("all", "good") end
+				M:spawn(function() -- a new fire breathes in, and out
+					task.wait(0.9)
+					local top = floor(M:marker("Lift" .. t.fire).Position)
+					local n = 0
+					for _, q in M:up() do
+						if (M:pos(q) - f.at).Magnitude < 17 then
+							n += 1
+							local from, to = M:feet(q), top + V3(0, 0, (n - 1) * 1.6)
+							local time = 1.75
+							M:hold(q, true)
+							M:cue("cl_up", { from = from, to = to, t0 = workspace:GetServerTimeNow(), time = time, by = q.UserId })
+							M:spawn(function()
+								task.wait(time)
+								if q.Parent then
+									M:warp(q, CFrame.new(to) * catch.Rotation)
+									M:hold(q, false)
+								end
+							end)
+						end
+					end
+					d.lifts = (d.lifts or 0) + n
+					M:sound("wind_gust", f.at, { pitch = 0.6, vol = 1 })
+				end)
 			end
 			return { fed = true, new = new }
 		elseif t.kind == "nest" then
@@ -141,6 +168,7 @@ local function play(M)
 	-- ── the climb ──
 	local lastY = {}
 	M:every(0.1, function(dt)
+		if d.flying then return end
 		for _, p in M:up() do -- who fell
 			local y = M:pos(p).Y
 			local s = lastY[p] or { y = y, t = 0 }
@@ -237,43 +265,140 @@ local function play(M)
 	P.fly("ember", CFrame.new(cup), 1, 5)
 	P.set("ember", { on = false })
 	P.set("nest", { on = false })
+	d.flying = true
 	M:goal("back")
-	task.wait(1.2)
-	Actor.anim(ember, "hatch")
+	task.wait(1.1)
+	M:anim(ember, "out") -- it goes out. That's all. Nothing happens
+	M:sound("phoenix_cry", cup, { pitch = 1.4, vol = 0.5 })
+	task.wait(1.9)
+	M:toast("dark", "info")
+	task.wait(0.8)
+	-- the wind you have been breaking all night comes back for you, from behind the hill, and it is much too big
+	local tStorm = workspace:GetServerTimeNow() + 1.7
+	M:cue("cl_storm", { t = tStorm, dir = V3(0, 0, 1) })
+	M:sound("wind_gust", cup - V3(0, 0, 40), { vol = 1, pitch = 0.55 })
+	task.wait(1.7)
+	local order = {}
+	for _, q in M:up() do
+		if #order < 4 then
+			table.insert(order, q.UserId)
+			M:hold(q, true)
+		end
+	end
+	local land = Kit.face(M:ground(home + V3(0, 6, 8)), V3(0, 0, -1))
+	local list_ = {}
+	for i, f in fires do list_[i] = f.at end
+	local plan = { t0 = workspace:GetServerTimeNow(), top = V3(cup.X + (if cup.X > 16 then 0 else 8), cup.Y + 2, cup.Z + 20), fires = list_, land = land }
+	local function clock() return workspace:GetServerTimeNow() - plan.t0 end
+	local function sent() return { t0 = plan.t0, top = plan.top, fires = plan.fires, land = plan.land } end
+	local total = Ride.total(plan)
+	d.plan, d.fell = plan, true
+	M:keep("cl_fall", { plan = sent(), order = order })
+	M:goal("fall")
+	task.wait(math.max(0, Ride.WAKE - clock()))
+	M:cue("cl_reborn", { at = cup, t = workspace:GetServerTimeNow() })
 	M:sound("phoenix_rebirth", cup)
-	M:cue("cl_reborn", { at = cup, t = workspace:GetServerTimeNow() + 2.4 })
-	task.wait(2.4)
 	P.drop("ember")
 	ember:Destroy()
 	M:keep("cl_ember", nil)
-	local bird = M:actor("phoenix", Kit.face(cup + V3(0, 0.4, 0), M:pos(who) - cup), { Look = { groups = { form = "reborn" } }, Anim = "call", Heat = 1 }, nil, "phoenix")
-	M:sound("phoenix_cry", cup, { vol = 1 })
-	M:cue("cl_all", { t = workspace:GetServerTimeNow() })
-	for _, f in fires do f.lit = true end
-	tellFires()
-	d.born = true
-	M:ally("phoenix", "kind")
+	local bird = M:actor("phoenix", Ride.bird(plan, Ride.WAKE), { Look = { scale = Ride.SIZE, groups = { form = "reborn" } }, Anim = "glide", Heat = 1 }, nil, "phoenix")
+	M:keep("cl_bird", { actor = bird, plan = sent(), order = order })
+	d.born, d.how = true, "kind"
 	M.prize = reward(M)
+	d.cries = 0
+	local off = M:on("cry", function(p)
+		if d.how2 or os.clock() - (d.cryT or 0) < 0.5 or not table.find(order, p.UserId) then return end
+		d.cryT = os.clock()
+		d.cries += 1
+		M:sound("phoenix_cry", bird.Position, { vol = 1, pitch = 0.9 + 0.1 * (d.cries % 3) })
+		local i, dd = Ride.near(plan, bird.Position)
+		M:cue("cl_cry", { i = if dd < 60 then i else nil })
+	end)
+	while clock() < total do
+		task.wait(0.1)
+		local t = clock()
+		if t > Ride.CATCH and M.live ~= false and d.fell == true then
+			d.fell = "caught"
+			M:goal("fly")
+			M:sound("phoenix_cry", bird.Position, { vol = 1 })
+		end
+		local cf = Ride.bird(plan, math.min(t, total))
+		M:anim(bird, if t < Ride.CATCH then "glide" elseif t > total - 1.2 then "land" elseif cf.LookVector.Y > 0.05 or t < Ride.CATCH + 2 then "fly" else "glide")
+		Actor.move(bird, cf, 40)
+		if #M:up() == 0 then break end
+	end
+	if type(off) == "function" then off() end
+	d.how2 = true
+	M:keep("cl_fall", nil)
+	M:keep("cl_bird", nil)
+	Actor.move(bird, land, 0)
+	M:anim(bird, "idle")
+	local n = 0
+	for _, q in M:players() do
+		if table.find(order, q.UserId) then
+			n += 1
+			M:warp(q, Kit.face(M:ground((land * CFrame.new((n - 2.5) * 3.4 + 1.7, 5, -13)).Position), -land.LookVector))
+			M:hold(q, false)
+		end
+	end
+	M:cue("cl_set", { at = land.Position })
+	if not (who and who.Parent and M:isUp(who)) then who = M:up()[1] end
+	if not who then return M.prize end
+	bird:SetAttribute("LookAt", M:pos(who) + V3(0, 1.5, 0))
+	M:goal("ask")
+	task.wait(1.8)
+	Actor.anim(bird, "bow")
+	task.wait(1.4)
+	local c = M:choice(who, { speaker = "narrator", key = "ask", auto = 24, choices = { { id = "kind", text = M:line("ask_kind") }, { id = "cruel", text = M:line("ask_cruel") } } }, { timeout = 25, default = "kind" }) or "kind"
+	d.how = c
+	M:ally("phoenix", c)
+	M.prize = reward(M)
+	if not (who.Parent and M:isUp(who)) then who = M:up()[1] or who end
+	if c == "cruel" then -- all of it, in a jar. And the fires go with it, from the top
+		M:goal("done")
+		M:sound("phoenix_cry", bird.Position, { pitch = 0.7 })
+		for h = 1, 8 do
+			bird:SetAttribute("Heat", 1 - h / 8)
+			task.wait(0.12)
+		end
+		local at = bird.Position + V3(0, 3.4, 0)
+		bird:Destroy()
+		local jar = M:actor("phoenix_ember", CFrame.new(at), { Anim = "shelter", Heat = 1, Look = { scale = 1.6 } }, nil, "core")
+		P.put("core", { actor = jar, r = 1.8, kind = "plume", reach = 60, on = false })
+		if who.Parent then P.lift(who, "core") end
+		for i = #fires, 1, -1 do
+			task.wait(0.55)
+			fires[i].lit = false
+			M:cue("cl_dark", { i = i })
+			M:sound("wind_gust", fires[i].at, { vol = 0.5, pitch = 1.3 })
+		end
+		tellFires()
+		M:toast("jar", "info")
+		task.wait(2.6)
+		P.dawn(at + V3(0, 3, 0), "dark_home")
+		return M.prize
+	end
+	M:cue("cl_all", { t = workspace:GetServerTimeNow() })
 	M:toast("born", "good")
-	task.wait(2.4)
 	Actor.anim(bird, "takeoff")
-	local up = 0
-	M:every(0.05, function(dt) -- up, and once round over the whole coast
+	M:sound("phoenix_cry", bird.Position, { vol = 1 })
+	local up, mid = 0, land.Position + V3(0, 0, 20)
+	M:every(0.05, function(dt) -- up, and round over the whole beach
 		up += dt
 		if up < 0.35 then return end
 		if up > 1.1 then M:anim(bird, "fly") end
-		local a = up * 0.9
-		local r = math.min(26, up * 9)
-		local at = cup + V3(math.cos(a) * r, math.min(24, (up - 0.35) * 8), math.sin(a) * r)
+		local a = -math.pi / 2 + up * 0.8
+		local r = math.min(30, 20 + up * 3)
+		local at = mid + V3(math.cos(a) * r, math.min(34, (up - 0.35) * 9), math.sin(a) * r)
 		local ahead = V3(-math.sin(a), 0.1, math.cos(a))
 		Actor.move(bird, CFrame.lookAt(at, at + ahead), 14)
 	end)
 	task.wait(2.2)
-	local n = if d.lost == 0 then 2 else 1
+	n = if d.lost == 0 then 2 else 1
 	M:goal("plume")
 	for i = 1, n do -- and something comes down, turning over
 		local from = bird.Position
-		local at = M:ground(M:pos(who) + V3(i * 3 - 4, 6, -4), 6, 30) + V3(0, 3.4, 0)
+		local at = M:ground(M:pos(who) + V3(i * 3 - 4, 6, 4), 6, 30) + V3(0, 3.4, 0)
 		local a = M:actor("core_plume", CFrame.new(from), { Look = { scale = 2 } }, nil, "plume" .. i)
 		P.put("p" .. i, { actor = a, r = 1.8, kind = "plume", reach = 60, on = false })
 		task.wait(0.1)
@@ -283,12 +408,12 @@ local function play(M)
 			P.set("p" .. i, { on = true })
 		end)
 	end
-	M:sound("phoenix_sing", cup + V3(0, 14, 0), { vol = 0.9 })
+	M:sound("phoenix_sing", bird.Position, { vol = 0.9 })
 	M:waitFor(function() return (d.took or 0) >= n end, 14)
 	if d.lost == 0 and who.Parent then M:award(who, M:line("award_never")) end
 	if (d.broke or 0) >= 6 and M:up()[1] then M:award(M:pick(M:up()), M:line("award_wind")) end
 	task.wait(2.5)
-	P.dawn(cup + V3(0, 6, 0), if d.lost == 0 then "home_two" else "home")
+	P.dawn(mid + V3(0, 14, 0), if d.lost == 0 then "home_two" else "home")
 	return M.prize
 end
 Kit.Lines.text.cliffs = {
@@ -298,7 +423,11 @@ Kit.Lines.text.cliffs = {
 		carry = "On to the next beacon. When the wind comes, face it and press",
 		spark = "ONE SPARK LEFT. Get it to a fire!",
 		nest = "All lit. Put it in the nest at the top",
-		back = "Stand back",
+		back = "Wait for it",
+		fall = "Ah",
+		fly = "Press, and it sings",
+		ask = "It has you, and it has set you down",
+		done = "Back to the lantern",
 		plume = "It's dropped something for you",
 		leave = "Back to the lantern",
 	},
@@ -307,10 +436,15 @@ Kit.Lines.text.cliffs = {
 	out = "It goes out. Far below, the last fire you lit coughs, and there it is again.",
 	fell = "The last fire you lit is still burning. That's where you wake up.",
 	all = "Every beacon on the cliff. Ships will be very confused.",
-	born = "It goes quite dark. Then it doesn't.",
+	dark = "It goes out. That's all. You were too late.",
+	ask = "It bends its head to you. It is all fire, and there's a jar in your bag. A jar of that would light a shop for a year.",
+	ask_kind = "Let it go", ask_cruel = "Bottle it (3 plumes, no bird)",
+	jar = "It doesn't fight. It fits in the jar quite easily. The beacons go out, top to bottom.",
+	dark_home = "One warm jar. Seven cold fires.",
+	born = "You carried it up. It carried you down. That's fair.",
 	home = "Seven fires on the cliff, and one in the sky.",
 	home_two = "Seven fires on the cliff, one in the sky, and two feathers too warm to pocket.",
-	best_perfect = "It never went out", best_kind = "Lit every beacon on the cliff",
+	best_perfect = "It never went out", best_kind = "Lit every beacon on the cliff", best_cruel = "Bottled the last one",
 	award_never = "Kept It In", award_wind = "Broke The Wind (Not Like That)",
 }
 return Kit.mission({ id = "cliffs", area = "Area_cliffs", minutes = 8, combat = false, play = play, finish = reward })

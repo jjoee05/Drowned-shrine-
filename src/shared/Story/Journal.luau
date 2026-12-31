@@ -54,6 +54,20 @@ Journal.story = {
 	{ id = "s_seventh", title = "The Seventh", text = "It's in the vault. It's warm through the door. He'll come in by the front, and he'll ask nicely.", chapter = 6, flag = "dragonDone" },
 	{ id = "s_names", title = "Names First", text = "Thirteen of them, all alight. There's humming upstairs. We've left a lamp on.", chapter = 6, flag = "names_home" },
 } :: { any }
+-- WHAT WE KNOW (talk/10_STORY.md, 3): the whole story in six lines, one a chapter, learnt when it is found out and not before. Who has skipped every word can read these. thing = its engraving (UI/JournalFaces)
+Journal.known = {
+	{ thing = "k_stool", text = "Nobody has made a wand on this street for fifteen years. We are the first." },
+	{ thing = "k_snuff", text = "A wand we sold put out every light in a house. Somebody is using them.", flag = "seen_wand_back" },
+	{ thing = "k_door", text = "Thirteen wandmakers vanished in one night. Our shop was Ambrose's.", flag = "seen_c3_dawn1" },
+	{ thing = "k_list", text = "The list of seven cores is in the Inspector's own hand.", flag = "list_found" },
+	{ thing = "k_sign", text = "There is no Guild. Look: one hand signed everything. Hollow took them.", flag = "confessed" },
+	{ thing = "k_case", text = "He needs the seventh, and he is coming for it himself.", flag = "dragonDone" },
+} :: { any }
+function Journal.knows(flags: { [string]: any }?): { any } -- all six, those we have not found out yet without their words
+	local r = {}
+	for i, e in Journal.known do r[i] = if not e.flag or (flags and flags[e.flag]) then e else {} end
+	return r
+end
 Journal.materials = {
 	twig = { note = "It was on the floor. Now it's stock." },
 	ash = { note = "Does as it's told. Good for a first wand, or a tired Friday." },
