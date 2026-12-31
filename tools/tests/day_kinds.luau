@@ -69,6 +69,26 @@ do
 		check(t > 12, "it is over before it has begun")
 	else print("no rats this time: " .. next(ids)) check(n == 0, "rats on the wrong day") end
 end
+-- fire and flood: the work of those who do not serve
+for _, q in { { "weather", 3 }, { "douse", 5 } } do
+	local S, M, D, me = world("plain")
+	local C = M("server/DayChores")
+	C.start(q[1])
+	S.run(30)
+	local f = S.workspace:FindFirstChild("DayChores")
+	check(f ~= nil and C.left() == q[2] and #f:GetChildren() == q[2], `{q[1]}: {C.left()} to do, not {q[2]}`)
+	local coins = D.coins
+	for i = 1, q[2] do
+		local p = f:GetChildren()[1]
+		p:FindFirstChild("Do_chore").Triggered:Fire(me)
+		S.run(0.2)
+		check(C.left() == q[2] - i and math.abs(f:GetAttribute("Left") - (q[2] - i) / q[2]) < 1e-6, `{q[1]}: after {i} there are {C.left()}`)
+	end
+	print(`{q[1]}: done, {D.coins - coins} coins`)
+	check(D.coins > coins, "work for nothing")
+	C.stop()
+	check(S.workspace:FindFirstChild("DayChores") == nil, "it stays after the day")
+end
 -- fog
 do
 	local S, M, D, me = world("fog", 5)
