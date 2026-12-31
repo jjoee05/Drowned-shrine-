@@ -358,7 +358,7 @@ local function draw(dt)
 	for _, e in s.walk:events(s.told, s.t) do
 		sound(e)
 		if e[2] == "bloom" then s.sparks:Emit(46) elseif e[2] == "seal" then s.sparks:Emit(18) elseif e[2] == "brand" then s.sparks:Emit(26) s.smoke:Emit(8) elseif e[2] == "quench" then s.smoke:Emit(24) elseif e[2] == "spark" then
-			s.fx.CFrame = wand * CF(0, 0, -2.78 * s.S)
+			s.fx.CFrame = wand * CF((s.walk.tip or Vector3.new(0, 0, -2.78)) * s.S)
 			s.sparks:Emit(30)
 		end
 		if e[2] == "seal" or e[2] == "brand" then if Camera and Camera.shake then pcall(Camera.shake, 0.12, 0.25) end end
@@ -628,7 +628,7 @@ end
 function Stage.pixel(what)
 	local s = st
 	if not s then return nil end
-	return (s.wandCF * CF(0, 0, (if what == "tip" then -2.78 else -0.2) * s.S)).Position
+	return (s.wandCF * CF((if what == "tip" then s.walk.tip or Vector3.new(0, 0, -2.78) else Vector3.new(0, 0, -0.2)) * s.S)).Position
 end
 function Stage.close(now)
 	local s = st

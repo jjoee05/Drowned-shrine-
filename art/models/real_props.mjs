@@ -64,7 +64,7 @@ export default k=>{const out=[];
   for(const e of[0,n]){const c=sp[e],t=tan[e].clone().multiplyScalar(e?-1:1),m=new T.Matrix4().makeBasis(side[e],t,nor[e]).setPosition(c.x+t.x*.07,c.y+t.y*.07,c.z+t.z*.07);B.add(new T.CylinderGeometry(r*.93,r*.9,.11,10,4),{uv:(p)=>[p.y*30,Math.atan2(p.z,p.x)],c:(p)=>.5+.12*sin(p.y*230)},m)}
   mk('real_rope',.62,[['rope',B.geo(),{mat:'Fabric',shadow:false}]])}
  // ── the finger post ──
- { const H0=-1,H1=8.85,post=new Bag('beam'),sq=(a,e)=>{const c=cos(a),s=sin(a);return[Math.sign(c)*abs(c)**e,Math.sign(s)*abs(s)**e]};
+ { const H0=-1,H1=8.85,post=new Bag('beam'),sq=(a,e)=>{const c=cos(a),s=sin(a);return[(c<0?-1:1)*abs(c)**e,Math.sign(s)*abs(s)**e]};
   post.grid((u,v)=>{const y=lerp(H0,H1+.22,u),a=v*2*PI,[cx,cz]=sq(a,.42),tip=1-ss(H1-.02,H1+.22,y),w=lerp(.36,.3,ss(0,8,y))*(1+.06*fbm(cos(a)*1.5,y*.55,sin(a)*1.5))*(1+.2*exp(-max(0,y)/.5))*max(.02,tip);
    const check=.035*max(0,sin(a*2+.4))**24*ss(1,2.2,y)*(1-ss(6.2,7.6,y));                                             // a drying crack down one face
    return[cx*(w-check)+.1*sin(y*.33+.4)-.035,y,cz*(w-check)+.04*sin(y*.5+2)]},110,28,{uv:(u,v)=>[v*1.15+.07*sin(u*9),u*2.5],c:(u,v,p,n)=>{const y=p.y;return lerp(.62,1,ss(-.1,1.1,y))*lerp(1,.82,ss(8.2,8.9,y))*(.9+.12*fbm(p.x*3,y*.8,p.z*3))*lerp(.8,1,ss(-.6,.5,n.y+.4))}});
@@ -106,16 +106,24 @@ export default k=>{const out=[];
   sheet.grid((u,v)=>{const x=(u-.5)*3.5,z=(v-.5)*2.3,edge=max(abs(u-.5),abs(v-.5))*2;return[x+.04*sin(z*3),.03+.035*(fbm(x*1.4,z*1.4,2)+1)+.05*ss(.85,1,edge)*max(0,vn(x*2,z*2,7)),z+.05*sin(x*2)]},28,20,{uv:(u,v)=>[u*3.5/2.4,v*2.3/2.4],c:(u,v,p)=>.8+.2*fbm(u*6,v*6,9)});
   mk('real_bedroll',.66,[['roll',roll.geo(),{mat:'Fabric',color:'#8f7460',shadow:false}],['sheet',sheet.geo(),{mat:'Fabric',color:'#7c705c',shadow:false}]])}
 
- { const B=new Bag('jute'),f=(u,v)=>{const t=u,q=v*2*PI,b=sin(cl(t*1.12)*PI)**.55,r0=t<.8?lerp(.72,.78,t)*b+.02:lerp(.17,.36,ss(.8,1,t)),l=1+.06*sin(q*3+1)+.04*sin(q*5+t*9)+(t>.62?.13*sin(q*11)*ss(.62,.8,t):0)+.06*fbm(cos(q)*2,t*4,sin(q)*2),r=r0*l,sl=.16*ss(.4,1,t);return[cos(q)*r+sl,t*1.8*(1-.05*sin(q+1))*(1-.06*(1-b)),sin(q)*r*.92]};
-  B.grid(f,44,40,{uv:(u,v)=>[v*3.4,u*1.7],c:(u,v,p,n)=>lerp(.5,1,ss(0,.4,p.y))*lerp(.75,1,ss(-.6,.4,n.y))*(1-.4*exp(-((u-.8)**2)/.0012))*(.9+.1*fbm(u*8,v*8,1))});
-  B.grid((u,v)=>{const p=f(.8+u*.2,v);return[p[0]*.985,p[1],p[2]*.985]},6,40,{flip:true,uv:(u,v)=>[v*3.4,u*.4],c:.4});
-  mk('real_sack',1.8,[['cloth',B.geo(),{mat:'Fabric',shadow:false}]])}
+ // it stands on its own weight: a flat seat with two sewn corners, the belly low, the cloth above it slack and lying in folds, the neck tied and fallen over to one side
+ { const B=new Bag('jute'),cord=new Bag(null),TIE=.74,mix=(x,p)=>{for(let i=1;i<p.length;i++)if(x<=p[i][0]){const a=p[i-1],b=p[i],k=(x-a[0])/(b[0]-a[0]);return lerp(a[1],b[1],k*k*(3-2*k))}return p[p.length-1][1]};
+  const f=(u,v)=>{const q=v*2*PI,cx=cos(q),sz=sin(q);if(u<.09){const p=body(0,q),k=(u/.09)**.6;return[p[0]*k,.015+.05*k**6,p[2]*k]}return body((u-.09)/.91,q);function body(t,q){
+    const c=cos(q),s=sin(q),sq=lerp(1,1/(c**4+s**4)**.25,.8*(1-ss(.05,.6,t))),ear=.14*exp(-(((t-.03)/.07)**2))*max(0,abs(c)-.8)/.2;
+    let r=mix(t,[[0,.8],[.1,.86],[.34,.8],[.55,.62],[TIE-.03,.21],[TIE+.02,.19],[.86,.36],[1,.47]]);
+    const slack=ss(.12,.4,t)*(1-ss(.6,.72,t)),fold=sin(t*19+5*fbm(c*1.1,s*1.1,4)+2.2*sin(q+.8)),pleat=ss(.42,.7,t);
+    r*=1+.05*slack*(1-abs(fold)*1.7)*ss(-.35,.5,fbm(c*1.9,t*2.3,s*1.9+6))+.05*fbm(c*1.7+3,t*3,s*1.7)+pleat*(.07+.1*ss(.78,1,t))*sin(q*9+1.4*sin(q*2))+.03*sin(q*2+t*4);
+    const lean=ss(.4,1,t);return[c*r*sq*1.04+ear*(c<0?-1:1)+.34*lean**1.3,.05+t*1.72*(1-.07*sin(q+.6)*ss(.1,.6,t))-.16*lean*lean*(1+.6*c)+.03*slack*fold,s*r*sq*.8+.07*lean]}};
+  B.grid(f,64,48,{uv:(u,v)=>[v*3.2,u*1.9],c:(u,v,p,n)=>{const t=(u-.09)/.91;return lerp(.42,1,ss(0,.45,p.y))*lerp(.62,1,ss(-.7,.35,n.y))*(1-.5*exp(-((t-TIE)**2)/.0016))*(.86+.16*fbm(u*9,v*7,1))}});
+  B.grid((u,v)=>{const p=f(.8+u*.2,v),m=f(1,.25),o=f(1,.75),cx=(m[0]+o[0])/2,cz=(m[2]+o[2])/2,k=.93;return[lerp(cx,p[0],k),p[1]-.004,lerp(cz,p[2],k)]},6,48,{flip:true,uv:(u,v)=>[v*3.2,u*.4],c:.35});
+  for(const h of[0,.022,-.024]){const at=v=>V(...f(.09+.91*(TIE+h),v));cord.grid((u,v)=>{const p=at(u),m=at(u+.5).add(p).multiplyScalar(.5),d=p.clone().sub(m).normalize(),a=v*2*PI;return[p.x+d.x*(.012+cos(a)*.022),p.y+sin(a)*.022,p.z+d.z*(.012+cos(a)*.022)]},30,6,{c:(u,v)=>.8+.2*sin(u*150+v*6.28)})}
+  mk('real_sack',1.8,[['cloth',B.geo(),{mat:'Fabric',color:'#b4aea0',shadow:false}],['cord',cord.geo(),{mat:'Fabric',color:'#6d5a42',shadow:false}]])}
  { const B=new Bag('canvas'),f=(u,v)=>{const pin=ss(0,.45,v);return[(u-.5)*(1-.16*v*sin(PI*u)-.06*v)+.03*sin(v*4),-v*(1+.1*sin(u*4.2+.7))-.13*sin(PI*u)*(1-v*.6)+.03*sin(u*11)*v,(.1*sin(u*8.5+1)+.05*sin(u*17+v*2))*pin+.03*fbm(u*3,v*3,1)]};
   B.grid(f,16,14,{uv:(u,v)=>[u/1.4,v/1.4],c:(u,v,p,n)=>.82+.18*sin(u*8.5+1)*ss(0,.5,v)});B.grid((u,v)=>{const p=f(u,v);return[p[0],p[1],p[2]+.012]},16,14,{flip:true,uv:(u,v)=>[u/1.4,v/1.4],c:.7});
   mk('real_cloth',1.05,[['cloth',B.geo(),{mat:'Fabric',color:'#d8ccb0',slot:'cloth',shadow:false}]])}
  // ── the milestone ──
  { const B=new Bag('lichen'),Y0=-.6,Y1=2.55,W=.74,TH=.3;
-  B.grid((u,v)=>{const y=lerp(Y0,Y1,u),a=v*2*PI,c=cos(a),s=sin(a),arch=y>1.8?sqrt(max(.0004,1-((y-1.8)/(Y1-1.8))**2)):1,ex=.34,x=Math.sign(c)*abs(c)**ex*W*arch,z=Math.sign(s)*abs(s)**ex*TH*lerp(1,.8,ss(1.8,Y1,y))*(arch**.35);
+  B.grid((u,v)=>{const y=lerp(Y0,Y1,u),a=v*2*PI,c=cos(a),s=sin(a),arch=y>1.8?sqrt(max(.0004,1-((y-1.8)/(Y1-1.8))**2)):1,ex=.34,x=(c<0?-1:1)*abs(c)**ex*W*arch,z=Math.sign(s)*abs(s)**ex*TH*lerp(1,.8,ss(1.8,Y1,y))*(arch**.35);
    const d=.03*fbm(x*2.2,y*2.2,z*4)+.05*max(0,fbm(x*1.3+5,y*1.3,z*2+3)-.25)*-1;const k=1+d/max(.2,hypot(x,z));return[x*k+.02*sin(y*2),y,z*k+(y-1)*.03]},60,56,
    {uv:(u,v,p)=>{const a=v*2*PI,face=abs(sin(a))>abs(cos(a))*.42;return face?[p.x/2.6+.5+(sin(a)<0?.37:0),p.y/2.6+.1]:[p.z/2.6+.2,p.y/2.6+.1]},c:(u,v,p,n)=>lerp(.55,1,ss(-.1,.9,p.y))*(.9+.14*fbm(p.x*3,p.y*3,p.z*3))*lerp(.8,1,ss(-.7,.3,n.y+.5))});
   mk('real_milestone',2.55,[['stone',B.geo(),{mat:'Slate'}]])}

@@ -85,7 +85,7 @@ return function(kit, land, M)
 	for _, p in { { -28, 176, 1 }, { 24, 148, 1.15 }, { -52, 178, 0.9 }, { 52, 172, 1.05 }, { -30, 150, 0.8 }, { 58, 190, 0.85 } } do
 		if outside(p[1], p[2]) < 3 then
 			local cf = land.at(p[1], p[2], r(0, 360), -0.3)
-			kit:prop("charred_tree", cf, nil, p[3])
+			kit:prop(if math.abs(p[1]) > 40 then "bare_mid" else "oak_bare", cf, { colors = { bark = "#3b3532", moss = "#2c2725", leaf = "#2b221e", leaf2 = "#2b221e" } }, p[3] * 0.62) -- a real tree, burnt: bark gone to charcoal, a few curled leaves
 			Set.trunk(kit, cf, 1.8 * p[3], 14)
 		end
 	end
@@ -179,6 +179,20 @@ return function(kit, land, M)
 	for i = 1, 13 do -- scorches and ash break up the floor
 		local a, d = i * 2.4, math.sqrt(i / 13) * 60
 		splat(math.cos(a) * d, M.AZ + math.sin(a) * d, r(8, 14), kit.pick({ "Basalt", "Slate" }), { "#4a4244", "#524847", "#443c3f", "#594e4b" }, { n = 7 })
+	end
+	-- cinders and grit lie in drifts, thickest where the fight begins; what he has eaten lies about, blackened
+	local G, laid = require("./ground"), 0
+	G.cover(kit, land, { x0 = -66, x1 = 66, z0 = M.AZ - 66, z1 = -70, gap = 8.2, focus = { { 0, M.AZ, 74 } }, kind = function(x, z)
+		if laid < 58 and Land.fbm(x, z, 15, 9) > -0.02 and outside(x, z) < -4 then
+			laid += 1
+			local g = G.piece(kit, land, kit.pick({ "floor_path_a", "floor_path_b", "floor_path_c" }), x, z, r(0, 360), r(0.95, 1.12), r(-0.03, 0.02))
+			for _, p in g:GetChildren() do if p:IsA("BasePart") then p.Color = Kit.hex(kit.pick({ "#8a8280", "#968d88", "#a3978f" })) end end -- burnt with everything else
+		end
+		return nil
+	end })
+	for i = 1, 11 do
+		local a, d = i * 2.1 + 0.4, 22 + (i * 37 % 34)
+		kit:prop("bones_pile", land.at(math.cos(a) * d, M.AZ + math.sin(a) * d, i * 77, -0.12), { colors = { bone = "#5f554c" } }, 0.7 + (i % 4) * 0.22)
 	end
 	for i = 1, 24 do -- a causeway: the same columns, worn down to paving
 		local a, d = i / 24 * 6.28, i % 3 == 0 and r(34, 46) or r(56, 70)

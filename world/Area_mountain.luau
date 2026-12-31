@@ -42,7 +42,8 @@ return function(Kit)
 				return if bare > 0.8 then "Slate" else "Snow", Land.mix("#9fafc6", "#8c9cb4", 0.5 + n):Lerp(Kit.hex("#4c5464"), bare)
 			elseif z > -66 then return "Slate", Land.mix("#565c72", "#6b6f86", 0.5 + n) end
 			if up < 0.7 then return "Basalt", Land.mix("#4d4a50", "#6a6260", 0.5 + n) end
-			return "Slate", Land.mix("#6b5f58", "#5a5356", 0.5 + n)
+			if outside(x, z) > 1.5 then return "Slate", Land.mix("#6b5f58", "#5a5356", 0.5 + n) end
+			return "Ground", Land.mix("#c2b6ac", "#a1979a", 0.5 + n), { skin = "ash" } -- the bowl he lives in: ash and cinder, not a mossy boulder (31 Dec)
 		end,
 	})
 	land.mark("Farm", -6, 190, 14, 136)

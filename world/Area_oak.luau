@@ -122,11 +122,15 @@ kit:prop("boulder", land.lean(q[1], q[2], r(0, 360), 0.6, -0.5 * q[3]), nil, q[3
 	-- ───────── underfoot: the ruts our cart made, leaves deep in the lane, trodden earth where we stopped, moss on the hill ─────────
 	Ground.road(kit, land, at, len, { from = 0.42, to = 0.66 })
 	Ground.road(kit, land, at, len, { from = 0.04, to = 0.4, step = 10.6, far = true })
-	Ground.cover(kit, land, { x0 = -58, x1 = 24, z0 = -26, z1 = 58, max = 46, gap = 7.6, focus = { { CX, CZ - 3, 11 }, { -18, 2, 12 }, { -32, 0, 14 }, { -10, 18, 12 }, { 2, 14, 9 } }, kind = function(x, z)
+	Ground.cover(kit, land, { x0 = -84, x1 = 24, z0 = -26, z1 = 58, max = 74, gap = 7.4, focus = { { CX, CZ - 3, 11 }, { -18, 2, 12 }, { -32, 0, 14 }, { -48, 0, 15 }, { -64, 0, 14 }, { -78, 0, 10 }, { -10, 18, 12 }, { 2, 14, 9 } }, kind = function(x, z)
 		if near(x, z) < 5.4 or math.sqrt(x * x + z * z) < 9 then return nil end
 		if ((x - CX) / 6.5) ^ 2 + ((z - CZ + 2) / 5.5) ^ 2 < 1 then return "mud" end
 		return if lane(x, z) > 0.15 or fbm(x, z, 22, 6) > 0.16 then "leaf" else "moss"
 	end })
+	-- the lane's edges: it was the plainest ground of the whole first night. Ferns, fallen wood, stones and tufts close in on both sides; the middle stays clear for the ride
+	Set.scatter(kit, land, { n = 74, x0 = -96, x1 = -22, z0 = -25, z1 = 25, gap = 3.6, region = function(x, z) local a = math.abs(z) return a > 10.5 + 2.5 * fbm(x, z, 9, 3) and near(x, z) > 5 end, list = {
+		{ TREES.fern, 0.6, 1.2, lean = 0.7 }, { "grass_tuft", 0.9, 1.7, lean = 0.8 }, { "grass_tuft", 0.8, 1.5, lean = 0.8 }, { TREES.bush, 0.5, 0.85 }, { "rock_b", 0.4, 1.1, lean = 0.8, sink = 0.2 }, { "rock_c", 0.4, 0.9, lean = 0.8, sink = 0.2 } } })
+	for i, q in { { -53, 13.5, 70, 0.8 }, { -71, -14, 110, 0.9 }, { -36, -15, 25, 0.7 } } do kit:prop(if i == 3 then "stump" else "log", land.at(q[1], q[2], q[3], -0.15), nil, q[4]) end
 	Ground.understory(kit, land, { n = 90, x0 = -98, x1 = 98, z0 = -98, z1 = 104, gap = 6.5, region = function(x, z) return near(x, z) > 5 and lane(x, z) < 0.1 and math.sqrt(x * x + z * z) > 20 and math.sqrt((x - CX) ^ 2 + (z - CZ) ^ 2) > 10 end })
 	Set.ringWall(kit, O, 0, 0, 108, 112, -8, 70, 20)
 	Set.walk(kit, land, at, 0.4, 0.97, "oak path")

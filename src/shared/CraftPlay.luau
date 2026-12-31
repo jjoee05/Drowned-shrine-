@@ -935,7 +935,7 @@ function Aim:fire()
 	local c = self:charge()
 	self.shots += 1
 	local strong = c > 0.62 - 0.35 * self.easy
-	local tip = (self:grip() * CF(0, 0, -2.78)).Position
+	local tip = (self:grip() * CF(self.walk.tip or V3(0, 0, -2.78))).Position
 	local to = self:aimed()
 	table.insert(self.bolts, { a = tip, b = to, at = self.at, t = 0, d = (to - tip).Magnitude / 30, strong = strong, p = tip })
 	self.kickV += 7 + 5 * c
@@ -971,7 +971,7 @@ function Aim:scene()
 	local o = { cam = self.cam * A(0.012 * self.kick, 0, 0), fov = self.fov, wand = G2, props = {}, extra = {}, flames = self.flames, dim = 1.8 }
 	local e, t = o.extra, self.t
 	local c = self:charge()
-	local tip = (G2 * CF(0, 0, -2.8)).Position
+	local tip = (G2 * CF(self.walk.tip or V3(0, 0, -2.8))).Position
 	local tint = lerpc(self.tint, WHITE, 0.2 + 0.5 * c)
 	ball(e, tip, 0.03 + 0.05 * c, tint, { neon = true })
 	ball(e, tip, 0.08 + 0.17 * c, tint, { neon = true, tr = 0.8 })
@@ -1023,7 +1023,7 @@ function Candles:step(dt, inp)
 		if (inp.press or inp.tap) and self.tp > 0.45 or self.tp > 4.5 then
 			self.wokeAt, self.endAt, self.prompt = self.t, self.t + 3.1, ""
 			self.kickV += 16
-			self:say("release", { p = (self:grip() * CF(0, 0, -2.8)).Position, praise = "It knows you now" })
+			self:say("release", { p = (self:grip() * CF(self.walk.tip or V3(0, 0, -2.8))).Position, praise = "It knows you now" })
 			self:say("all", {})
 		end
 	elseif (inp.press or inp.tap) and self.t > 0.3 then
@@ -1084,7 +1084,7 @@ function Candles:picture()
 	local o = self:scene()
 	for _, i in self.set do if not self.lit[i] then local p = wick(i) + V3(0, 0.02, 0) ball(o.extra, p, 0.022, ORANGE, { neon = true, tr = 0.2 + 0.3 * (0.5 + 0.5 * sin(self.t * 5 + i)) }) end end
 	local e, t = o.extra, self.t
-	local tip = (o.wand * CF(0, 0, -2.8)).Position
+	local tip = (o.wand * CF(self.walk.tip or V3(0, 0, -2.8))).Position
 	if self.phase == "wake" and not self.wokeAt then -- the light of every candle leans towards the wand and runs up into it
 		local full = smooth(self.tp / 1.2)
 		for i = 1, 6 do
@@ -1264,7 +1264,7 @@ function Surge:step(dt, inp)
 			local a = self.r(0, 2 * pi)
 			self.pullTo = Vector2.new(cos(a), 0.7 * sin(a)) * self.r(1.5, 2.6) * self.wild
 			self.kickV += 5
-			self:say("buck", { p = (self:grip() * CF(0, 0, -2.8)).Position })
+			self:say("buck", { p = (self:grip() * CF(self.walk.tip or V3(0, 0, -2.8))).Position })
 		end
 		self.push = self.push:Lerp(self.pullTo or Vector2.zero, 1 - exp(-dt * 6))
 		if inp.u then self.at += self.push * dt * 2.6 else self.goal += self.push * dt end
@@ -1301,7 +1301,7 @@ function Surge:picture()
 	local o = self:scene()
 	local e, t = o.extra, self.t
 	local orb = self:orb()
-	local tip = (o.wand * CF(0, 0, -2.8)).Position
+	local tip = (o.wand * CF(self.walk.tip or V3(0, 0, -2.8))).Position
 	local tint = lerpc(self.tint, WHITE, 0.4)
 	local r = 0.5 + 0.02 * sin(t * 5)
 	if self.endAt then
