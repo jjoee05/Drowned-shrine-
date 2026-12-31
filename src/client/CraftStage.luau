@@ -196,7 +196,7 @@ local function draw(dt)
 	local g = s.game
 	if g and g.live then
 		o = s.Play.show(s.walk, o, g.g:picture())
-		if not s.mix and Flow.leaps(s.raw, o, s.S) then s.mix = { o = s.o, k = 0, len = 0.5 } end -- between two parts of a game
+		if not s.mix and g.kind ~= "reveal" and Flow.leaps(s.raw, o, s.S) then s.mix = { o = s.o, k = 0, len = 0.5 } end -- between two parts of a game
 	end
 	s.raw = if g and g.live then o else nil
 	if s.mix then -- from the walk into the game and back: nothing jumps
@@ -392,7 +392,7 @@ local function tick(dt)
 	local g = s.game
 	if g and not g.live and s.t >= g.hold - 0.02 and s.o then
 		g.live = true
-		s.mix = { o = s.o, k = 0 }
+		s.mix = { o = s.o, k = 0, len = if g.kind == "reveal" then 0.6 else nil } -- the reveal (RevealStage) has a clock of its own
 	end
 	local ok, err = pcall(draw, dt)
 	if not ok and not s.warned then
