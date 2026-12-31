@@ -1,14 +1,27 @@
 """python3 tools/engrave.py  → src/client/UI/JournalFaces.luau : portraits for the notebook as an engraver cuts them, slanting lines that swell in the shadow. Made out of pictures of our own bodies, drawn by the game with plain lines: nothing is uploaded. Owner: interface.
-Needs /tmp/f_<name>.png (560 x 560, tools/people_look.mjs) or tiles of /tmp/story0.png with /tmp/story1.png as their silhouettes (tools/people_line.mjs). When somebody gets a new body: picture him again, run this again."""
+Needs /tmp/f_<name>.png (560 x 560, tools/people_look.mjs on the unpacked body: ambrose --shots '1.5,5.4,-6.2|0,5.36,0|16.5', hollow '1.7,5.7,-6.2|0,5.77,0|12.5', pip '1.5,4.45,-6|0,4.42,0|10.5', tansy '1.4,5.0,-6.2|0,5.12,0|15', brack '1.6,6.1,-6.2|0,6.1,0|11.5', grumbold (troll.glb) '7,19,-36|0,18.4,0|18', crake '1.7,5.6,-6.2|0,5.75,0|13'), and /tmp/pl_*.png from tools/place_look.mjs. When somebody gets a new body: picture him again, run this again."""
 import cv2,numpy as np,json
 N,M=88,132 # lines, samples along one
 ANG=np.radians(-24);D=np.array([np.cos(ANG),np.sin(ANG)]);Q=np.array([-D[1],D[0]]);R=.72
+def walk(can,eps,least): # every edge once: a pixel already walked is not drawn again
+    left=can>0;ed=[]
+    for y0,x0 in zip(*np.nonzero(can)):
+        if not left[y0,x0]: continue
+        way=[]
+        for _ in range(2): # out from here one way, then the other
+            x,y=x0,y0;w=[(x,y)];left[y,x]=False
+            while True:
+                nx=[(x+a,y+c) for a,c in((1,0),(0,1),(-1,0),(0,-1),(1,1),(-1,1),(1,-1),(-1,-1)) if 0<=x+a<560 and 0<=y+c<560 and left[y+c,x+a]]
+                if not nx: break
+                x,y=nx[0];left[y,x]=False;w.append((x,y))
+            way.append(w)
+        c=np.array(way[1][::-1]+way[0][1:],np.int32)
+        if len(c)>least: ed.append((len(c),cv2.approxPolyDP(c.reshape(-1,1,2),eps,False)[:,0]/560.))
+    return ed
 def load():
-    a,s=cv2.imread('/tmp/story0.png'),cv2.imread('/tmp/story1.png');out={}
-    for i,n in enumerate(('ambrose','hollow','pip','tansy','brack')):
-        t,m=a[:,i*560:(i+1)*560],s[:,i*560:(i+1)*560];out[n]=(t,(m.mean(2)<90).astype(np.uint8))
-    for n in('crake','grumbold'):
-        t=cv2.imread(f'/tmp/f_{n}.png');bg=t[6:40,6:40].reshape(-1,3).mean(0);m=(np.abs(t.astype(float)-bg).max(2)>9).astype(np.uint8);m=cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((9,9)));out[n]=(t,m)
+    out={}
+    for n in('ambrose','hollow','pip','tansy','brack','crake','grumbold'):
+        t=cv2.imread(f'/tmp/f_{n}.png');t=cv2.medianBlur(t,17) if n=='grumbold' else t;bg=t[6:40,6:40].reshape(-1,3).mean(0);m=(np.abs(t.astype(float)-bg).max(2)>9).astype(np.uint8);m=cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((9,9)));out[n]=(t,m)
     return out
 AB='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
 def pack(rows): # runs: how broad, then how long (A = 1 .. 9 = 62)
@@ -33,7 +46,7 @@ for n,(t,m) in load().items():
         r='';o=np.array([.5,.5])+Q*((k+.5)/N-.5)*2*R
         for i in range(M):
             p=o+D*((i+.5)/M-.5)*2*R;x,y=int(p[0]*560),int(p[1]*560);d=0
-            if 0<=x<560 and 0<=y<560 and m[y,x]: d=(1-g[y,x])**1.15*4.6*fade[y,x]
+            if 0<=x<560 and 0<=y<560 and m[y,x]: d=(1-g[y,x])**1.35*4.3*fade[y,x]
             r+=str(int(np.clip(round(d),0,4)))
         # single samples join their neighbours: fewer pieces
         r=list(r)
@@ -59,7 +72,16 @@ for n,(t,m) in load().items():
     if len(cur)>2: ed.append(cur)
     for q in ed:
         for a,b in zip(q[:-1],q[1:]): cv2.line(pic,tuple((a*560).astype(int)),tuple((b*560).astype(int)),40,2,cv2.LINE_AA);segs+=1
-    L.append(f'\tp_{n} = {{ l = {N}, n = {M}, rows = "{pack(rows)}", edge = {{ '+', '.join('"'+''.join('%02d%02d'%(min(99,round(p[0]*100)),min(99,round(p[1]*100))) for p in q)+'"' for q in ed)+' } },')
+    # brows, eyes, nose, mouth, plaits: drawn, not shaded
+    lum=cv2.cvtColor(t,cv2.COLOR_BGR2GRAY);lum=cv2.createCLAHE(2.5,(6,6)).apply(lum);can=cv2.Canny(cv2.GaussianBlur(lum,(0,0),1.6 if n=='grumbold' else 1.3),*((34,80) if n=='grumbold' else (48,112)));inner=cv2.erode(m.astype(np.uint8),np.ones((9,9)));can[(inner==0)|(fade<.5)]=0
+    fe=sorted(walk(can,1.0,13),key=lambda e:-min(e[0],90)*np.exp(-(((e[1].mean(0)-[.5,.55])/[.2,.24])**2).sum()));tot=0 # the face first
+    if 1:
+        for ln,c in fe:
+            mid=c.mean(0)
+            if tot+len(c)>430: break
+            tot+=len(c);ed.append(c)
+            for a,b in zip(c[:-1],c[1:]): cv2.line(pic,tuple((a*560).astype(int)),tuple((b*560).astype(int)),40,2,cv2.LINE_AA);segs+=1
+    L.append(f'\tp_{n} = {{ w = 3, l = {N}, n = {M}, rows = "{pack(rows)}", edge = {{ '+', '.join('"'+''.join('%03d%03d'%(min(999,round(p[0]*1000)),min(999,round(p[1]*1000))) for p in q)+'"' for q in ed)+' } },')
     pre.append(pic);print(n,'pieces',segs)
 # the towns and the notebook's things (tools/place_look.mjs): the same lines, and the edges of things as a pen would find them
 NEWS=['n_'+q for q in('cat','duck','tree','bridge','hat','bird','bell','bucket','hole','candle')] # the Candle's own blocks
@@ -90,20 +112,7 @@ for n in('Crookwick','Saltmarrow','Oakhanger','High Tarn','story','almanac','pad
                 a,c=o+D*(i/M-.5)*2*R,o+D*(j/M-.5)*2*R;cv2.line(pic,tuple((a*560).astype(int)),tuple((c*560).astype(int)),40,max(1,round(int(r[i])*1.35)),cv2.LINE_AA);segs+=1
             i=j
     can=cv2.Canny((cv2.GaussianBlur(g,(0,0),.9)*255).astype(np.uint8),40,100);can[fade<.35]=0
-    # walk every edge once: a pixel already walked is not drawn again
-    left=can>0;ed=[]
-    for y0,x0 in zip(*np.nonzero(can)):
-        if not left[y0,x0]: continue
-        way=[]
-        for _ in range(2): # out from here one way, then the other
-            x,y=x0,y0;w=[(x,y)];left[y,x]=False
-            while True:
-                nx=[(x+a,y+c) for a,c in((1,0),(0,1),(-1,0),(0,-1),(1,1),(-1,1),(1,-1),(-1,-1)) if 0<=x+a<560 and 0<=y+c<560 and left[y+c,x+a]]
-                if not nx: break
-                x,y=nx[0];left[y,x]=False;w.append((x,y))
-            way.append(w)
-        c=np.array(way[1][::-1]+way[0][1:],np.int32)
-        if len(c)>(26 if n in MAP else 20): ed.append((len(c),cv2.approxPolyDP(c.reshape(-1,1,2),1.1 if n=='pad' else 1.4 if n in('n_bird','n_hole') else 2.8 if n in MAP else 2.0,False)[:,0]/560.))
+    ed=walk(can,1.1 if n=='pad' else 1.4 if n in('n_bird','n_hole') else 2.8 if n in MAP else 2.0,26 if n in MAP else 20)
     ed.sort(key=lambda e:-e[0]);keep=[];tot=0
     for ln,c in ed:
         if tot+len(c)>(760 if n=='pad' else 560 if n in('n_bird','n_hole') else 185 if n in MAP else 430): break
@@ -116,3 +125,4 @@ L.append('} :: { [string]: { l: number, n: number, rows: string, edge: { string 
 open('src/client/UI/JournalFaces.luau','w').write('\n'.join(L)+'\n');cv2.imwrite('/tmp/eng.png',np.vstack([np.hstack([cv2.resize(p,(480,480),interpolation=cv2.INTER_AREA) for p in pre[7+i:10+i]]) for i in(0,3)]));cv2.imwrite('/tmp/pad.png',255-pre[13])
 cv2.imwrite('/tmp/news.png',np.vstack([np.hstack([cv2.resize(p,(400,400),interpolation=cv2.INTER_AREA) for p in pre[14+i:19+i]]) for i in(0,5)]))
 cv2.imwrite('/tmp/map.png',np.vstack([np.hstack([cv2.resize(p,(400,400),interpolation=cv2.INTER_AREA) for p in pre[24+i:28+i]]) for i in(0,4)]))
+cv2.imwrite('/tmp/folk.png',np.hstack([cv2.resize(p,(400,400),interpolation=cv2.INTER_AREA) for p in pre[:7]]))
