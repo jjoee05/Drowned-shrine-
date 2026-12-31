@@ -297,7 +297,7 @@ function Catch:step(dt, inp)
 		self.depth = min(1, self.depth + rate * dt)
 		self.push = near(self.push or 0, push, dt, 14)
 		self.H = HOLE + V3(0.05 * self.lean, self.len * (1 - self.depth) + 0.02, 0.02)
-		self:eye(dt, V3(HOLE.X - 0.5, 4.9 - 0.45 * self.depth, 4.5 - 0.6 * self.depth), V3(HOLE.X + 0.25, 4.1 - 0.5 * self.depth, 0), 40)
+		self:eye(dt, V3(HOLE.X - 0.5, 4.8 - 0.4 * self.depth, 4.3 - 0.7 * self.depth), V3(HOLE.X + 0.18, 4.1 - 0.45 * self.depth, 0), 35)
 		if self.depth >= 1 then
 			self.phase, self.tp, self.bounce = "cap", 0, 0
 			self.rise = max(0.62, 1.12 / self.pace)
@@ -327,7 +327,7 @@ function Catch:step(dt, inp)
 				if self.bounce >= 3 then self.cap, self.capAt = 0.1, t self:say("cap", { p = HOLE, grade = 0.1 }) end
 				self.tp = 0
 			end
-		elseif t > self.capAt + 0.55 then self.done = true end
+		elseif t > self.capAt + 0.95 then self.done = true end
 	end
 	return self:take()
 end
@@ -375,16 +375,18 @@ function Catch:picture()
 		local g = self.glow or 0.42
 		local on = self.capAt == nil or self.t < self.capAt + 0.3
 		if on then
-			for i = 0, 5 do
-				local z = min(g - i * 0.1 * (if self.tp > 1 then 1 else -1), 0.44)
-				if z > -2.75 then table.insert(e, { k = "cyl", cf = UPRIGHT * CF(0, 0, z) * A(0, pi / 2, 0), size = V3(0.11, 0.34 - 0.03 * i, 0.34 - 0.03 * i), color = lerpc(WHITE, tint, i / 4), neon = true, tr = 0.25 + 0.11 * i }) end
-			end
+			Play.lit(e, (0.42 - min(g, 0.4)) / 3.1, tint) -- the light runs inside the wood
 			if g > 0.42 then ball(e, HOLE + V3(0, (g - 0.42) * 1.4, 0), 0.16, WHITE, { neon = true, tr = 0.2 }) end
-			o.light = { p = (UPRIGHT * CF(0, 0.3, g)).Position + V3(0, 0, 0.5), color = tint, b = 2.6 }
+			o.light = { p = (UPRIGHT * CF(0, 0.3, g)).Position + V3(0, 0, 0.5), color = tint, b = 3.4 }
+		end
+		if self.capAt then -- sealed: it runs once down the whole wand and back into itself, and a ring goes out from under the finger
+			local s1 = self.t - self.capAt - 0.1
+			if s1 > 0 and s1 < 0.8 then Play.lit(e, smooth(s1 / 0.7), lerpc(tint, WHITE, 0.3)) o.light = { p = (UPRIGHT * CF(0, 0.3, 0.42 - 3.1 * smooth(s1 / 0.7))).Position + V3(0, 0, 0.5), color = tint, b = 3.6 * (1 - s1 / 0.8) + 0.6 } end
+			if s1 > 0 and s1 < 0.5 then for i = 0, 17 do local a = i / 18 * 2 * pi local r = 0.12 + 1.1 * s1 ball(e, HOLE + V3(cos(a) * r, 0.03, sin(a) * r), 0.026 * (1 - s1 / 0.5), lerpc(WHITE, tint, s1 * 2), { neon = true, tr = 0.1 }) end end
 		end
 		-- the ring round the hole says when
 		local r = 0.3 + (if self.capAt then 0 else 0.03 * sin(t * 8))
-		for i = 0, 11 do ball(e, HOLE + V3(cos(i * pi / 6) * r, 0.02, sin(i * pi / 6) * r), 0.018, GOLD, { neon = true, tr = 0.25 }) end
+		if not self.capAt then for i = 0, 11 do ball(e, HOLE + V3(cos(i * pi / 6) * r, 0.02, sin(i * pi / 6) * r), 0.018, GOLD, { neon = true, tr = 0.25 }) end end
 		-- as anybody would: one finger on top, the back of the hand up, the others tucked away; down it goes, stays a moment and gives a little
 		local press = { { 0, 0.3, 0.2, 0.15 }, { 0.03, 0.3, 0.35, 0.2 }, { 0, 0.75, 0.85, 0.4 }, { -0.02, 1, 1.05, 0.5 }, { -0.06, 1.1, 1.05, 0.5 } }
 		local since = if self.capAt then self.t - self.capAt else 0
@@ -594,7 +596,7 @@ function Collar.new(c)
 	self.goal, self.at = Vector2.new(0.1, 0), Vector2.new(0.3, -0.2)
 	self.prompt = "{press} to strike each swelling. Quick, while it glows"
 	self.marks, self.spin, self.spinTo = {}, 0, 0
-	self:eye(0, V3(CX.X - 0.2, 2.35, 4.1), CX + V3(0.16, 0.06, 0.02), 27)
+	self:eye(0, V3(CX.X - 0.1, 2.6, 4.55), CX + V3(0.3, 0.04, 0.02), 27)
 	self:turn()
 	return self
 end
@@ -651,7 +653,7 @@ function Collar:step(dt, inp)
 			if self.side >= self.sides then self.endAt = self.t + 1.3 self.prompt = "" self:say("closed", { praise = if self.miss == 0 then "Flawless" else "It holds" }) else self:turn() self:say("round", {}) end
 		end
 	end
-	self:eye(dt, V3(CX.X - 0.2, 2.35, 4.1), CX + V3(0.16, 0.06, 0.02), 27)
+	self:eye(dt, V3(CX.X - 0.1, 2.6, 4.55), CX + V3(0.3, 0.04, 0.02), 27)
 	if self.endAt and self.t > self.endAt or self.t > 50 then self.done = true end
 	return self:take()
 end
@@ -1186,7 +1188,25 @@ local function wood(z)
 	local i = floor(k)
 	return mx, my, WOOD[i + 1] + (WOOD[i + 2] - WOOD[i + 1]) * (k - i)
 end
-local KIT = { wood = wood, hot = hot, G = G, base = base, Aim = Aim, aimBase = aimBase, thread = thread, ball = ball, lerpc = lerpc, rgb = rgb, near = near, hot = hot, stick = stick, HOLE = HOLE, UPRIGHT = UPRIGHT, HANG = HANG, FEEDS = FEEDS, ONREST = ONREST, X = X, U = U, wick = wick, LONG = LONG, coreModel = Play.coreModel, EYE = EYE, LOOKS = LOOKS }
+-- the core on its way down inside the wood: the light comes through the grain, not round it
+local function lit(list, k, color)
+	local at = 0.42 - 3.1 * k
+	for j = 0, 6 do
+		local a = j / 7 * 2 * pi + 0.4
+		for i = -4, 4 do
+			local z = at + i * 0.085 + 0.03 * sin(j * 5)
+			if z < 0.38 and z > -2.7 then
+				local mx, my, r = wood(z)
+				local w = math.exp(-(i / 2.2) ^ 2)
+				local b = a + 0.22 * sin(z * 6 + j)
+				table.insert(list, { k = "ball", cf = UPRIGHT * CF(mx + cos(b) * r, my + sin(b) * r, z), size = V3(0.012 + 0.02 * w, 0.012 + 0.02 * w, 0.13), color = lerpc(color, WHITE, 0.75 * w), neon = true, tr = 0.85 - 0.8 * w })
+			end
+		end
+	end
+	if at < 0.42 and at > -2.7 then local mx, my, r = wood(at) table.insert(list, { k = "ball", cf = UPRIGHT * CF(mx, my, at), size = V3(2 * r + 0.1, 2 * r + 0.1, 0.42), color = color, neon = true, tr = 0.72 }) end
+end
+Play.lit = lit
+local KIT = { lit = lit, wood = wood, hot = hot, G = G, base = base, Aim = Aim, aimBase = aimBase, thread = thread, ball = ball, lerpc = lerpc, rgb = rgb, near = near, hot = hot, stick = stick, HOLE = HOLE, UPRIGHT = UPRIGHT, HANG = HANG, FEEDS = FEEDS, ONREST = ONREST, X = X, U = U, wick = wick, LONG = LONG, coreModel = Play.coreModel, EYE = EYE, LOOKS = LOOKS }
 for kind, class in require("./CraftTasks")(KIT) do KIND[kind] = class end
 for kind, class in require("./CraftCarve")(KIT) do KIND[kind] = class end -- the shaping of the wood, and the lacquer
 function Play.new(kind, c) return KIND[kind].new(c) end
