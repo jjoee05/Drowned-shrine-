@@ -32,6 +32,8 @@ local function pitch() -- the middle of whatever we sell from, on the ground; fr
 		local cloth = map:FindFirstChild("canvas", true)
 		if cloth then return map, CF(cloth.Position.X, 0, cloth.Position.Z) end
 	end
+	local lane = (d.stage or 1) >= 3 and workspace:FindFirstChild("Street") -- a real shop: across the Lane before its door, where our cart used to stand
+	if lane then return lane, CF(-5.8, 0, -4.6) end
 	return nil
 end
 local function put()
@@ -134,7 +136,7 @@ function Day.start()
 		if look <= 0 then
 			look = 1
 			local d = ClientState.data
-			local want = (d.dayKind == "rush" or d.dayKind == "wedding") and OPEN[d.phase] == true and (d.stage or 1) <= 2 and not d.mission
+			local want = (d.dayKind == "rush" or d.dayKind == "wedding") and OPEN[d.phase] == true and not d.mission
 			if not want then take() elseif not up then
 				local ok, e = pcall(put)
 				if not ok then warn("[DayFair] " .. tostring(e)) look = 1e9 end
