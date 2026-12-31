@@ -12,7 +12,7 @@ local TABS = { "Controls", "Picture", "Sound", "Buttons" }
 local lastTab = "Controls"
 local ONLY = { padSens = "gamepad", mouseSens = "keyboard", touchSens = "touch", stickSwap = "gamepad", vibration = "gamepad" } -- a phone has no sticks to swap
 local HELP = { -- action, what it does here
-	{ "Interact", "Use, talk, pick up" }, { "Cast", "Cast a spell; work the tool in your hand" }, { "Ward", "Raise a ward" }, { "Dodge", "Step aside" },
+	{ "Interact", "Use, talk, pick up" }, { "Cast", "Tap: light. Hold: heavy. At the bench: the tool" }, { "Ward", "Block; in the last moment it goes back" }, { "Dodge", "Step aside" },
 	{ "Sprint", "Run" }, { "Next", "Next wand" }, { "Journal", "Open the journal" }, { "Flick", "Toss your wand. Press again on the catch" }, { "Inspect", "Hold your wand up and turn it" },
 }
 -- the pad itself, cut in gold (tools/place_look.mjs models it and prints these spots): where each button is on it, and where its words stand. side -1 left, 1 right, 0 over the top
@@ -23,7 +23,7 @@ local PAD = {
 }
 -- where each one's words stand round the drawn phone: "l"/"r" a side and the height in the drawing, "t" over the top, "b" under it
 local PHONE = {
-	{ "Pause", "r", 40, "Stop here, settings" }, { "Journal", "r", 182, "Open the journal" }, { "Jump", "r", 316, "Jump" }, { "Cast", "r", 462, "Cast a spell; work the tool in your hand" },
+	{ "Pause", "r", 40, "Stop here, settings" }, { "Journal", "r", 182, "Open the journal" }, { "Jump", "r", 316, "Jump" }, { "Cast", "r", 462, "Tap: light. Hold: heavy. At the bench: the tool" },
 	{ "Flick", "l", 268, "Toss your wand, again to catch" }, { "Next", "t", -1, "Next wand" }, { "Inspect", "t", 1, "Look at your wand" }, { "Dodge", "b", -1, "Step aside" }, { "Ward", "b", 1, "Raise a ward" },
 }
 return function(ui, d)

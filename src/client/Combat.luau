@@ -26,7 +26,7 @@ local V3, FLAT = Vector3.new, Vector3.new(1, 0, 1)
 local WHITE, GOLD, RED = Color3.new(1, 1, 1), Color3.fromHex("#ffd58a"), Color3.fromHex("#ff7a4a")
 local me = Players.LocalPlayer
 
-local Combat: any = { active = false, fired = Signal.new(), hit = Signal.new() }
+local Combat: any = { active = false, fired = Signal.new(), hit = Signal.new(), parried = Signal.new(), stepped = Signal.new() }
 Combat.reticle = { show = false, charge = 0, hot = 0, guard = 1, warding = false, broken = false, hitT = -9, critT = -9, killT = -9, friend = nil, beat = 0, beatT = -9, readyAt = 0, fullAt = nil }
 local R = Combat.reticle
 local RANGE, QUICK_HOLD, BIG = 170, 0.22, 0.35
@@ -507,6 +507,7 @@ function cues.parry(d)
 		Camera.shake(0.18, 0.25)
 		Camera.punchFov(-3)
 		Viewmodel.play("parry")
+		Combat.parried:Fire()
 		Controls.rumble(0.5, 1, 0.12)
 	end
 end
@@ -540,6 +541,7 @@ function cues.wardBreak(d)
 	end
 end
 function cues.dodged()
+	Combat.stepped:Fire()
 	Me.sound("dodged")
 	Camera.punchFov(4)
 end
