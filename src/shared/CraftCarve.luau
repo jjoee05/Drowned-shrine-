@@ -9,6 +9,7 @@ local clamp, sin, cos, pi, max, min, floor, abs = math.clamp, math.sin, math.cos
 return function(K)
 local G, base, thread, ball, lerpc, rgb, near, U, X = K.G, K.base, K.thread, K.ball, K.lerpc, K.rgb, K.near, K.U, K.X
 local smooth = U.smooth
+local exp = math.exp
 local WHITE, GOLD, CREAM = rgb("#fff6e4"), rgb("#ffc25a"), rgb("#f3d3a0")
 local NEON = { neon = true }
 local function glow(tr) return { neon = true, tr = tr } end
@@ -91,7 +92,7 @@ end
 function Carve:drop()
 	if self.strip > 0.3 then
 		table.insert(self.fallen, { p = AXIS + V3(self.at.X, 0, 0) + LOW * 0.16, l = self.strip, t = 0, s = #self.fallen * 1.7 + self.strip, d = self.way })
-		if #self.fallen > 4 then table.remove(self.fallen, 1) end
+		if #self.fallen > 6 then table.remove(self.fallen, 1) end
 		if self.strip > self.long then self.long = self.strip end
 	end
 	self.strip, self.told = 0, if (self.wholes or 0) > 0 then 2 else 0 -- who has done it once need not be told on the way
@@ -306,19 +307,11 @@ function Carve:picture()
 		local y = if u < 1 then h * (1 - u * u) elseif u < 1.7 then 0.12 * h * sin((u - 1) / 0.7 * pi) else 0
 		local go = min(u, 1.7)
 		local at = V3(clamp(q.p.X - q.d * 0.12 * go + 0.1 * sin(q.s * 3), -1.5, 1.5), 0.07 + y, q.p.Z + 0.08 + (0.14 + 0.13 * sin(q.s * 2.3)) * go)
-		local turn = 0.5 * sin(q.s * 1.9) + 0.6 * (go - 1.7)
-		local n = 7 + floor(9 * min(1, q.l / 2.75))
-		local wide = 0.12 + 0.2 * q.l
-		local prev
-		for i = 0, n do
-			local k = i / n
-			local a = k * (7 + 7 * q.l)
-			local c = 0.045 + 0.02 * q.l
-			local along = (k - 0.5) * wide * 2
-			local p = at + V3(cos(turn) * along - sin(turn) * c * sin(a), c + c * cos(a), sin(turn) * along + cos(turn) * c * sin(a))
-			if prev then strip(e, prev, p, if gr.thin then 0.05 else 0.066, V3(-sin(turn) * sin(a), cos(a), cos(turn) * sin(a)), if gr.lit then lerpc(rgb("#ff7a2a"), rgb("#4a2414"), min(1, q.t / 2.5)) else lerpc(pale, WHITE, 0.1 + 0.15 * sin(a)), if gr.lit and q.t < 1.6 then NEON elseif gr.pale then { tr = 0.45 } else nil) end
-			prev = p
-		end
+		-- a rolled shaving, the longer the stroke the longer the roll. It tumbles down and rocks till it lies
+		local rock = 0.25 * sin(q.t * 14) * exp(-max(0, u - 1) * 2.2) * (if u > 1 then 1 else 0)
+		local cf = CF(at) * A(0, 2.6 * sin(q.s * 1.9) + 0.8 * go, 0) * A((1 - min(1, u)) * 3 + rock, 0, 0.04)
+		local col = if gr.lit then lerpc(rgb("#ff7a2a"), rgb("#4a2414"), min(1, q.t / 2.5)) else lerpc(pale, deep, 0.12)
+		table.insert(e, { k = "model", model = if q.l > 1.9 then "craft_ribbon_3" elseif q.l > 0.9 then "craft_ribbon_2" else "craft_ribbon_1", cf = cf, color = col, neon = gr.lit and q.t < 1.6 or nil, tr = if gr.pale then 0.45 else nil })
 	end
 	-- THE CHISEL
 	local r = self:radius(x)
