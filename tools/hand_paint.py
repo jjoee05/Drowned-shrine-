@@ -1,6 +1,6 @@
-"""python3 tools/hand_paint.py → paints assets/people/hand_right|left.glb.xz again, from the hands as people/hands.py left them (git 8b98d75). Only the colour and the shading direction of each corner change: shape, bones and weights stay byte for byte.
+"""python3 tools/hand_paint.py → paints assets/people/hand_right|left.glb.xz again, from the hands as people/hands.py left them (git 8b98d75). mend(): no corner past the web hangs on two fingers (skin was drawn out in slivers between them), and the joints lose the string round them (31 Dec). The bones stay byte for byte.
 Folds are a shade of the skin and not a red line, palms flush where blood lies near (finger pads, heels), and no patch of skin has the next one's colour. No picture is used. Then: python3 tools/hand_geo.py for the preview. Owner: hands."""
-import json,lzma,struct,subprocess
+import json,lzma,re,struct,subprocess
 import numpy as np
 from scipy.spatial import cKDTree
 rng=np.random.RandomState(5)
@@ -11,6 +11,54 @@ def noise(p,s):
 E1=lambda x:np.exp(-x*x)
 def ss(a,b,x): t=np.clip((x-a)/(b-a),0,1);return t*t*(3-2*t)
 def mul(c,m,k): return c*(1+(np.array(m)-1)*np.clip(k,0,1)[:,None])
+FING=('Thumb','Index','Middle','Ring','Pinky')
+def mend(P,N,tri,J,W,names,at,tips,side):
+    """→ P, N, J, W. P, N on the right hand's side. Corners that lie on one spot stay on one spot: everything is a function of place, direction and weights."""
+    n=len(P);full=np.zeros((n,len(names)));np.add.at(full,(np.arange(n)[:,None],J),W);ix={q:i for i,q in enumerate(names)}
+    fam={f:[i for i,q in enumerate(names) if q.startswith(f)] for f in FING};M=np.stack([full[:,fam[f]].sum(1) for f in FING],1)
+    # 1. one finger to a corner. Past the web, the skin belongs to the finger whose middle it looks away from
+    line={f:[at[f+'1'],at[f+'2'],at[f+'3'],tips[f]] for f in FING};score=np.full((n,5),-9.);past=np.zeros((n,5))
+    for i,f in enumerate(FING):
+        best=np.full(n,9.);foot=np.zeros((n,3));q=line[f];c=0
+        for a,b in zip(q,q[1:]):
+            d=b-a;L=np.linalg.norm(d);t=np.clip((P-a)@d/L**2,0,1);o=P-a-t[:,None]*d;r=np.linalg.norm(o,axis=1);m=r<best;best[m]=r[m];foot[m]=o[m];past[m,i]=(c+t*L)[m];c+=L
+        score[:,i]=(foot*N).sum(1)/np.maximum(best,1e-6)-best*4
+    two=np.sort(M,1)[:,-2]>.004;score=np.where(M>.004,score,-9);own=np.where(two,score.argmax(1),M.argmax(1));web=np.array([.24,.21,.21,.21,.17]);far=past[np.arange(n),own]>web[own];fix=two&far
+    _,wi=np.unique(np.round(P,5),axis=0,return_inverse=True);wi=wi.ravel() # an islet of one finger in the skin of the next goes over to its neighbours
+    for _ in range(12):
+        v=np.zeros((wi.max()+1,5))
+        for x in range(3):
+            for y in range(3): np.add.at(v,(wi[tri[:,x]],own[tri[:,y]]),1)
+        new=v[wi].argmax(1);ch=far&(new!=own)&(M[np.arange(n),new]>.004)
+        if not ch.any(): break
+        own=np.where(ch,new,own);fix|=ch
+    for i in range(5):
+        w=np.flatnonzero(fix&(own==i));src=np.flatnonzero((M[:,i]>.5)&~two)
+        if len(w)==0: continue
+        d,k=cKDTree(P[src]).query(P[w],k=6);g=1/(d+.004);g/=g.sum(1,keepdims=True);full[w]=(full[src[k]]*g[:,:,None]).sum(1)
+    M2=np.stack([full[:,fam[f]].sum(1) for f in FING],1);o=M2.argmax(1);t=o[tri];lost=((t!=t[:,:1]).any(1)&(M2[tri].max(2)>.5).all(1)&far[tri].all(1));tri[lost]=tri[lost][:,:1];print(side,'corners freed',int(fix.sum()),'bridges between two fingers cut',int(lost.sum()))
+    # 2. the joints: how thick the finger is, evened out along it; a third of the fold stays
+    P0=P.copy()
+    for i,f in enumerate(FING):
+        for k in(2,3):
+            q=line[f];t=q[k-1]-q[k-2];t2=q[k]-q[k-1];t=t/np.linalg.norm(t)+t2/np.linalg.norm(t2);t/=np.linalg.norm(t);v=P0-q[k-1];h=v@t;m=(M2[:,i]>.6)&(np.abs(h)<.26)&(np.linalg.norm(v,axis=1)<.34);w=np.flatnonzero(m);v=v[w]-h[w][:,None]*t;h=h[w]
+            e=np.cross(t,[0,0,1.]) if abs(t[2])<.9 else np.cross(t,[0,1.,0]);e/=np.linalg.norm(e);g=np.cross(t,e);xy=np.c_[v@e,v@g];mid=[];zs=np.arange(-.24,.25,.02)
+            for z in zs: u=xy[np.abs(h-z)<.03];mid.append((u.max(0)+u.min(0))/2 if len(u)>12 else [np.nan]*2)
+            mid=np.array(mid);ok=~np.isnan(mid[:,0]);C=np.c_[[np.polyval(np.polyfit(zs[ok],mid[ok,j],2),h) for j in(0,1)]].T;u=xy-C;R=np.hypot(*u.T);a=np.arctan2(u[:,1],u[:,0]);rm=np.median(R)
+            K=np.c_[h/.055,np.cos(a)*rm/.03,np.sin(a)*rm/.03];d,nb=cKDTree(K).query(K,k=min(800,len(K)),workers=-1);g_=np.exp(-d*d/2);X=(h[nb]-h[:,None])/.055 # a straight line fitted to the neighbours along the finger, so that a taper stays a taper
+            s0,s1,s2=g_.sum(1),(g_*X).sum(1),(g_*X*X).sum(1);y0,y1=(g_*R[nb]).sum(1),(g_*X*R[nb]).sum(1);Rs=(s2*y0-s1*y1)/np.maximum(s0*s2-s1*s1,1e-9)
+            nailside=ss(-.15,.25,N[w,0]) if f!='Thumb' else 0*h;amt=ss(.15,.09,np.abs(h))*(1-nailside*(ss(.03,.07,h) if k==3 else 0))*ss(.6,.9,M2[w,i])
+            if f=='Thumb' and k==3: amt*=ss(.10,.05,h)
+            new=R+(Rs-R)*amt*.88;P[w]+=((new/np.maximum(R,1e-6)-1)[:,None]*u)@np.stack([e,g])
+    # corners on one spot stay together; the shading follows the new shape
+    _,wi=np.unique(np.round(P0,5),axis=0,return_inverse=True);wi=wi.ravel();cnt=np.bincount(wi);P=np.stack([np.bincount(wi,P[:,j])/cnt for j in range(3)],1)[wi]
+    def geo(p):
+        fn=np.cross(p[tri[:,1]]-p[tri[:,0]],p[tri[:,2]]-p[tri[:,0]]);o=np.zeros((cnt.size,3))
+        for j in range(3): np.add.at(o,wi[tri[:,j]],fn)
+        return (o/(np.linalg.norm(o,axis=1,keepdims=True)+1e-12))[wi]
+    g0,g1=geo(P0),geo(P);sg=np.sign((g0*N).sum(1).mean());N=N+(g1-g0)*sg;N/=np.linalg.norm(N,axis=1,keepdims=True);print(side,'skin moved at most',np.linalg.norm(P-P0,axis=1).max().round(4))
+    f2=np.stack([np.bincount(wi,full[:,j],cnt.size)/cnt for j in range(full.shape[1])],1)[wi];J=np.argsort(-f2,1,kind='stable')[:,:4];W=np.take_along_axis(f2,J,1);W/=W.sum(1,keepdims=True);q=np.round(W*255).astype(int);q[:,0]+=255-q.sum(1)
+    return P,N,J,q,tri
 for side,sx in(('right',1),('left',-1)):
     d=bytearray(lzma.decompress(subprocess.check_output(['git','show',f'8b98d75:assets/people/hand_{side}.glb.xz'])));n=struct.unpack('<I',d[12:16])[0];j=json.loads(d[20:20+n]);o0=28+n
     def view(i,t,k):
@@ -18,13 +66,21 @@ for side,sx in(('right',1),('left',-1)):
     ps=[p['attributes'] for m in j['meshes'] for p in m['primitives']];cols=[view(a['COLOR_0'],np.uint8,4) for a in ps]
     P=np.concatenate([view(a['POSITION'],np.float32,3) for a in ps]).astype(float)*[sx,1,1];Nn=np.concatenate([view(a['NORMAL'],np.float32,3) for a in ps]).astype(float)*[sx,1,1]
     names=[j['nodes'][q]['name'] for q in j['skins'][0]['joints']];J=np.concatenate([view(a['JOINTS_0'],np.uint8,4) for a in ps]);W=np.concatenate([view(a['WEIGHTS_0'],np.uint8,4) for a in ps])/255
+    par={q:i for i,x in enumerate(j['nodes']) for q in x.get('children',[])}
+    def at(i): return np.array(j['nodes'][i].get('translation',[0,0,0]))+(at(par[i]) if i in par else 0)
+    J3={q['name']:at(i)*[sx,1,1] for i,q in enumerate(j['nodes']) if 'name' in q}
+    if side=='right': HB_=open('src/shared/HandBones.luau').read();TIP={m[1]:np.array([float(x) for x in re.findall(r'Vector3\.new\(([^)]*)\)',m[2])[3].split(',')]) for m in re.finditer(r'\{ name = "(\w+)", at = \{(.*?)\}, r',HB_)}
+    base=0;tri=[]
+    for m in j['meshes']:
+        for p_ in m['primitives']: a_=j['accessors'][p_['indices']];tri.append(view(p_['indices'],{5123:np.uint16,5125:np.uint32}[a_['componentType']],1).reshape(-1,3).astype(int)+base);base+=j['accessors'][p_['attributes']['POSITION']]['count']
+    tv=[(view(p_['indices'],{5123:np.uint16,5125:np.uint32}[j['accessors'][p_['indices']]['componentType']],1)) for m in j['meshes'] for p_ in m['primitives']];P,Nn,J,Wq,T3=mend(P,Nn,np.concatenate(tri),J.astype(int),W,names,J3,TIP,side);W=Wq/255
     on=lambda f:sum(W[:,k]*np.array([f(q) for q in names])[J[:,k]] for k in range(4))
     tip=on(lambda q:q.endswith('3') and q[-2]!='H');back=ss(-.05,.45,Nn[:,0]);palm=ss(.05,.6,-Nn[:,0]);finger=on(lambda q:q[-1] in'123')
     c=np.concatenate(cols)[:,:3]/255.
     # the colour round about, without the folds: the brighter half of the neighbours
     _,near=cKDTree(P).query(P,k=60,workers=-1);lum=c.mean(1);L=lum[near];top=L>=np.quantile(L,.55,axis=1,keepdims=True);soft=(c[near]*top[:,:,None]).sum(1)/top.sum(1,keepdims=True)
     fold=np.clip(1-lum/soft.mean(1),0,1)*(1-ss(.35,.7,tip)*ss(-.2,.2,Nn[:,0])) # the nails keep their edges
-    keep=soft*(1-.42*fold)[:,None];keep=mul(keep,[1.0,.9,.86],fold*1.2);nail=ss(.35,.7,tip)*ss(-.2,.2,Nn[:,0]);dark=np.clip(.74*soft.mean(1)/np.maximum(lum,1e-3),1,2.2);c=keep*(1-nail[:,None])+c*dark[:,None]*nail[:,None] # and round a nail it is shade, not dirt
+    ring=1-.62*finger*(1-back*.6);keep=soft*(1-.42*fold*ring)[:,None];keep=mul(keep,[1.0,.9,.86],fold*1.2*ring);nail=ss(.35,.7,tip)*ss(-.2,.2,Nn[:,0]);dark=np.clip(.74*soft.mean(1)/np.maximum(lum,1e-3),1,2.2);c=keep*(1-nail[:,None])+c*dark[:,None]*nail[:,None] # and round a nail it is shade, not dirt
     mean=Nn[near[:,:36]].mean(1);mean/=np.linalg.norm(mean,axis=1,keepdims=True)+1e-9;m=(np.clip(fold*5,0,1)*finger*.6)[:,None];M=Nn*(1-m)+mean*m;M/=np.linalg.norm(M,axis=1,keepdims=True) # the rings round the fingers: a soft dent
     skin=1-nail;y,z=P[:,1],P[:,2]
     pad=tip*palm+finger*palm*.35;heel=E1(np.hypot((y-.17)/.15,(z+.26)/.24))*palm+E1(np.hypot((y+.19)/.13,(z+.22)/.24))*palm;row=E1((z+.66)/.075)*palm*(1-finger) # finger pads, the two heels, the cushions under the fingers
@@ -71,6 +127,11 @@ for side,sx in(('right',1),('left',-1)):
     c=c*(1+.022*e*skin)[:,None];c=np.clip(c,0,1)
     raw=np.frombuffer(d,np.uint8);at=lambda q:q.__array_interface__['data'][0]-raw.__array_interface__['data'][0];k=0;put=[]
     for q,u in zip(cols,[view(x['NORMAL'],np.float32,3) for x in ps]):
-        m=len(q);w=np.array(q);w[:,:3]=np.round(c[k:k+m]*255);put+=[(at(q),w.tobytes()),(at(u),(M[k:k+m]*[sx,1,1]).astype(np.float32).tobytes())];k+=m
+        m=len(q);w=np.array(q);w[:,:3]=np.round(c[k:k+m]*255);put+=[(at(q),w.tobytes()),(at(u),(M[k:k+m]*[sx,1,1]).astype(np.float32).tobytes())]+[(at(view(ps[len(put)//5][q_],t_,k_)),v_[k:k+m].astype(t_).tobytes()) for q_,t_,k_,v_ in(('POSITION',np.float32,3,P*[sx,1,1]),('JOINTS_0',np.uint8,4,J),('WEIGHTS_0',np.uint8,4,Wq))];k+=m
+    k=t0=0 # and the triangles, with the bridges folded to nothing
+    for q,v_ in zip(cols,tv): m=len(v_)//3;put.append((at(v_),(T3[t0:t0+m]-k).astype(v_.dtype).tobytes()));t0+=m;k+=len(q)
     for o,b in put: d=d[:o]+b+d[o+len(b):] # (a new array: the views hold the old one)
+    k=0 # the box round each mesh, as its file says it
+    for x in ps: a_=j['accessors'][x['POSITION']];q=(P*[sx,1,1]).astype(np.float32)[k:k+a_['count']];a_['min'],a_['max']=q.min(0).tolist(),q.max(0).tolist();k+=a_['count']
+    h=json.dumps(j,separators=(',',':')).encode();h+=b' '*(-len(h)%4);body=bytes(d[20+n:]);d=b'glTF'+struct.pack('<II',2,20+len(h)+len(body))+struct.pack('<I',len(h))+b'JSON'+h+body
     open(f'assets/people/hand_{side}.glb.xz','wb').write(lzma.compress(bytes(d),preset=9));print(side,'fold mean',fold.mean().round(3),'colour',c.mean(0).round(2))
