@@ -573,6 +573,7 @@ local DEF = { -- persona defaults
 local function init(rig, P, s)
 	local m, b = rig.mem, rig.d.bones
 	m.human = true
+	m.corners = rig.corners == true -- Shared/FolkSmile
 	m.real = rig.person ~= nil -- a body made to measure (client/SkinRig)
 	m.chest0, m.neck0, m.head0 = b.Chest.off.Position, b.Neck.off.Position, b.Head.off.Position
 	m.hip = b.Hips.pos.Y
@@ -851,7 +852,7 @@ function H.new(persona)
 		set("Chest", chestP)
 		local chest = hips * CF(m.chest0) * chestP
 		-- the neck shares the turn with the head
-		local ny, nx, nz = clamp(x.nry + (gb.nry or 0), -1.25, 1.25), clamp(x.nrx + (gb.nrx or 0) + 0.5 * (m.ahead or 0), -0.85, 0.75), x.nrz + (gb.nrz or 0)
+		local ny, nx, nz = clamp(x.nry + (gb.nry or 0), -1.25, 1.25), clamp(x.nrx + (gb.nrx or 0) + 0.5 * (m.ahead or 0) - 0.07 * (T.beat or 0), -0.85, 0.75), x.nrz + (gb.nrz or 0)
 		local neckP = CF(0, Pm.neckUp or 0, 0) * ANG(0, ny * 0.35, 0) * ANG(nx * 0.35 + Pm.neck, 0, nz * 0.4)
 		local headP = ANG(0, ny * 0.65, 0) * ANG(nx * 0.65 - Pm.neck - 0.02 * br, 0, nz * 0.6)
 		set("Neck", neckP)
@@ -861,6 +862,7 @@ function H.new(persona)
 		if m.real then -- where his own chin and knees are, seen from his chest: hands that touch themselves really touch
 			local eyes = rig.d.bones.EyeR
 			local ep = if eyes then eyes.off.Position else V3(0, 0.4, -0.35)
+			m.faceK = if eyes then clamp(abs(ep.X) / 0.093, 0.7, 1.15) else 1 -- a child's mouth is a small mouth
 			m.chin = chest:PointToObjectSpace(head * V3(0.03, ep.Y - 0.40, ep.Z - 0.06))
 			m.chestCF = chest
 		end
@@ -886,23 +888,32 @@ function H.new(persona)
 			local e = k == "R" and 1 or -1
 			local b = k == "R" and bR or bL
 			set("Eye" .. k, ANG(ep, 0, 0) * ANG(0, ey - e * 0.025, 0))
-			local open = 0.42 * lid + 0.55 * max(0, ep) + 0.5 * min(0, ep)
+			local open = 0.42 * lid - (if m.real then 0.15 * max(0, x["sm" .. k]) else 0) + 0.55 * max(0, ep) + 0.5 * min(0, ep)
 			local bt = x["bt" .. k]
 			set("Lid" .. k, ANG(lerp(clamp(open, -0.95, 0.4), -0.98, b), 0, e * (-0.16 * bt) * (1 - b)))
 			local br2 = x["br" .. k]
 			set("Brow" .. k, CF(0, 0.062 * clamp(br2, -1.1, 1.3) - 0.022 * b, 0) * ANG(0, 0, -e * 0.3 * clamp(bt, -1.2, 1.2)))
 			local sm = clamp(x["sm" .. k], -1.2, 1.3)
-			set("Mouth" .. k, CF(0, 0.012 * sm, 0) * ANG(0, 0, e * 0.24 * sm))
+			if m.real then -- a made face (Shared/FolkSmile). Until 31 Dec the bone lifted the MIDDLE of the lip: whoever was happy frowned
+				local up, dn = max(0, sm), max(0, -sm)
+				local fk = m.faceK or 1
+				local lp = m.lips or 0 -- speaking: + wide (ee), - round and pushed out (oo)
+				if m.corners then set("Mouth" .. k, CF(fk * V3(e * (0.026 * up - 0.008 * dn + (if lp > 0 then 0.020 else 0.034) * lp), 0.034 * up - 0.026 * dn - 0.004 * abs(lp), 0.018 * up + (if lp < 0 then 0.030 else 0.010) * lp)))
+				else set("Mouth" .. k, CF(0, -0.024 * up + 0.016 * dn, 0.008 * up) * ANG(0, 0, e * (0.30 * up - 0.20 * dn))) end
+			else set("Mouth" .. k, CF(0, 0.012 * sm, 0) * ANG(0, 0, e * 0.24 * sm)) end
 		end
 		local jaw = clamp(x.jaw, 0, 1.1)
-		set("Jaw", ANG(-(if m.real then 0.17 else 0.2) * jaw, 0, 0))
+		if m.real then -- the bone of a made body lies just behind the lips; a jaw hangs by the ears. So it goes down and back as well as round (until 31 Dec nobody's mouth could be seen to open)
+			local oo = max(0, -(m.lips or 0))
+			set("Jaw", CF((m.faceK or 1) * V3(0, -(0.082 - 0.022 * oo) * jaw, 0.022 * jaw - 0.012 * oo)) * ANG(-0.20 * jaw, 0, 0))
+		else set("Jaw", ANG(-0.2 * jaw, 0, 0)) end
 		-- ---- arms ----
 		m.armW = (m.armW or 0) + (gb.w - (m.armW or 0)) * (1 - exp(-dt * (if m.real then 5.5 else 60))) -- arms fall into step a little after the feet
 		local lowerR, lowerL
 		for _, k in { "R", "L" } do
 			local e = k == "R" and 1 or -1
 			local S0 = m.sh[k]
-			local up = x["sh" .. k] + 0.012 * br
+			local up = x["sh" .. k] + 0.012 * br + 0.045 * (T.beat or 0) -- a clap shakes the shoulders
 			local S = V3(S0.X, S0.Y + up, S0.Z)
 			local K = m.k
 			local hx_, hy_, hz_, px_, py_, pz_ = x["ax" .. k], x["ay" .. k], x["az" .. k], x["px" .. k], x["py" .. k], x["pz" .. k]

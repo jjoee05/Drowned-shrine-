@@ -45,7 +45,7 @@ function Pose.new(who, q)
 	local anim = Pose.load("src/client/Anim/customer.luau")
 	local Rig = Pose.load("src/shared/Rig.luau")
 	local look = { person = who, groups = q.groups or {}, colors = {} }
-	local rig = setmetatable({ name = "customer", person = who, d = def(who), look = look, scale = 1, pose = {}, world = {}, mem = {}, items = {}, root = CF(),
+	local rig = setmetatable({ name = "customer", person = who, corners = q.corners ~= false, d = def(who), look = look, scale = 1, pose = {}, world = {}, mem = {}, items = {}, root = CF(),
 		showGroup = function(self, k, v) self.look.groups[k] = v end, setColor = function() end, pieces = function() return {} end }, { __index = Rig })
 	local attrs = q.attrs or {}
 	local s = { who = Way[who], girth = Girth[who], anim = "idle", animT = 0, speed = 0, tells = {}, seed = q.seed or 7, mood = q.mood, attr = function(n) return attrs[n] end, root = CF() }

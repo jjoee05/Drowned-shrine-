@@ -21,6 +21,6 @@ for n,bs in B.items():
     for i in range(7):
         y=s[1]-i*.3;m=v[(abs(v[:,1]-y)<.12)];c=m[abs(m[:,0])<.42]
         if len(c)<4: f.append(f[-1] if f else .4);b.append(b[-1] if b else .3);w.append(w[-1] if w else .5);continue
-        f.append(-np.percentile(c[:,2]-s[2],1));b.append(np.percentile(c[:,2]-s[2],99));w.append(np.percentile(abs(m[abs(m[:,2]-s[2])<.45][:,0]),98))
+        f.append(-np.percentile(c[:,2]-s[2],1));b.append(np.percentile(c[:,2]-s[2],99));w.append(np.percentile(abs(q[:,0]),98) if len(q:=m[abs(m[:,2]-s[2])<.45]) else w[-1] if w else .5)
     out[n]=dict(f=[round(float(q),3) for q in f],b=[round(float(q),3) for q in b],s=[round(float(q),3) for q in w]);L.append('\t%s = { %s },'%(n,', '.join('%s = { %s }'%(k,', '.join('%.2f'%q for q in out[n][k])) for k in'fbs')))
 open('src/shared/FolkGirth.luau','w').write('\n'.join(L+['} :: { [string]: { f: { number }, b: { number }, s: { number } } }','']));json.dump(out,open('build/folk/girth.json','w'))

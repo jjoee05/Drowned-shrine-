@@ -193,6 +193,11 @@ function ActorRenderer.start()
 				end
 			end
 			e.rig:apply(cf * (e.rig.mem.rootOffset or CFrame.identity))
+			local hit = e.rig.mem.clapped
+			if hit ~= e.clapped then
+				e.clapped = hit
+				if hit and ActorRenderer.heard then ActorRenderer.heard(e.rig:boneCF("HandR"), e.s and e.s.seed or 0, hit) end
+			end
 			local grip = e.held and e.rig:boneCF("GripR")
 			if grip then e.held:apply(grip) end
 		end
