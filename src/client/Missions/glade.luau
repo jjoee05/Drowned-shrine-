@@ -1248,17 +1248,17 @@ return function(C)
 				end
 			end
 			if u < 11.2 and not d.short then figure(M0 * CF(0, 0, -84), ss(5.9, 7.2, u) * 1.001 - 0.0005, ss(7.3, 9.3, u), t) else figure(g0 * CF(17, 12, -46), if u > 11.2 then 1 else -1, 1, t) end
-			if not d.short and u > 15.2 and Rig.def("core_hair") then -- a hair, out of her mane, into your hand
-				C.hair = C.hair or T.make("core_hair", 1.5, { light = { k = "#dfeaff", r = 9, b = 1.4 } })
+			if not d.short and u > 15.2 and Rig.def("night_lock") then -- a hair, out of her mane, into your hand
+				C.hair = C.hair or T.make("night_lock", 0.62, { light = { k = "#dfeaff", r = 9, b = 1.4 } })
 				local cf = view(min(u, 20))
 				local k = ss(15.2, 17, u)
 				local from = (rider(mi, u) * CF(0.4, 7.2, -3)).Position
-				local palm = (cf * CF(0.5, -0.95, -2.6)).Position
+				local palm = (cf * CF(0.62, -0.95, -2)).Position
 				if u > END then
 					local o, f = C:eye()
-					palm = CFrame.lookAt(o, o + f):PointToWorldSpace(V3(0.5, -0.95, -2.6))
+					palm = CFrame.lookAt(o, o + f):PointToWorldSpace(V3(0.62, -0.95, -2))
 				end
-				T.put(C.hair, CF(from:Lerp(palm, k) + UP * 1.2 * sin(k * pi)) * ANG(0.3 * sin(t), t * 0.9, 0.5))
+				T.put(C.hair, CF(from:Lerp(palm, k) + UP * 1.2 * sin(k * pi)) * ANG(0, t * 0.5, 0) * CF(0, 0.93, 0) * ANG(0.09 * sin(t * 1.3) + 0.5 * sin(k * pi), 0, 0.12 * sin(t * 0.9 + 1)) * CF(0, -0.93, 0)) -- it hangs from its knot and swings
 			end
 			local cam = workspace.CurrentCamera
 			if cam then
