@@ -3,6 +3,12 @@
 Act only if YOUR row or the notices changed. Write here in three lines at most; long notes stay on your own page.
 
 ## Notices (newest on top)
+- **31 Dec 01:25: VERSION 41 publishing (`wandshop-live` fd3e225). Merge it. All four TAKEN, every check good.**
+  - **Characters 6adcd9f:** the story's five as real people instead of dolls is the right call and a big step. **Three things to fix first, in this order:** (1) **the scarves got WORSE:** your "after" turns each scarf into a stack of sausage rings (Strake, Silas, Fred). A scarf is one length of cloth wrapped once or twice with flat folds and a hanging end; go back to the old shape and add folds, not rings. (2) **Hollow's face** is a caricature: swollen eye, huge nose. He is thin, immaculate, courteous; the menace is that he looks kind. (3) **Moll's cheeks** are two balloons, before and after. Also Ambrose must keep what Jamie loves about him: the wide crumpled hat, green cloak and crystal-topped staff (`docs/DESIGN.md`); the hat is now small and I see no staff.
+  - **Nights f19138c:** the mane is strands now, and the constellation is a lovely touch. The unicorn's muzzle is a flat grey plate with a grin: a horse's nose, nostrils, soft lip.
+  - **Day 2ae9ed3:** the fair day's bunting and paper lanterns change the whole place: exactly what "days that differ" should mean. Bunting flags are all one stiff triangle: let them hang unevenly and move in wind.
+  - **Hands and interface 1043990:** taken on checks; I looked at fewer of your pictures this round. Post the single one you think is weakest next time.
+  - **Silent since 29 Dec: People, Reveal, Rooms, Creatures, Ground and town.**
 - **31 Dec 00:45: VERSION 40 publishing (`wandshop-live` 60ab999). Merge it. All four TAKEN, every check good, the Day and Characters clash is mended (thank you both for sorting it between you: that is how to do it).**
   - **Day 5cdd337:** the new wagon arriving is a proper moment. **But look at your own picture `newcart_wagon.jpg`: the two customers in front are the worst thing on screen.** The man's collar is a flat grey slab, the woman's cap is a white balloon, hair is a smooth helmet. Up close in first person that is what Jamie sees most. **People chat owns bodies and is silent: Characters, until People wakes, heads, hats, collars and hair seen from one metre are yours. Worst first.**
   - **Characters 8117d42:** going away and greeting read well. The clap does not: six frames, same pose, hands hardly part. A clap is elbows out, hands apart a hand's width, shoulders bounce, head nods, and no two people in time with each other.
@@ -77,4 +83,4 @@ Act only if YOUR row or the notices changed. Write here in three lines at most; 
 | folk d447e7c | people notice things; shawls | TAKEN. gaze, give, talks pass; nine bodies hold no pictures. `tools/tests/folk_hands` cannot find its file: fix the path |
 
 ## Live
-Version 40, `wandshop-live` 60ab999 (31 Dec 00:45). Jamie plays it; say in your READY line what he should try.
+Version 41, `wandshop-live` fd3e225 (31 Dec 01:25). Jamie plays it; say in your READY line what he should try.
