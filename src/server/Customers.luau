@@ -31,6 +31,7 @@ local Wonder = require("./DayWonder")
 local DayCoach = require("./DayCoach")
 local DayCase = require(Shared.DayCase)
 local DayLetter = require(Shared.DayLetter)
+local Line = require("./DayLine")
 local Customers = {}
 local D = State.data
 local rng = Cast.rng
@@ -375,6 +376,12 @@ local function sell(s, wand, price, m, player)
 		Cast.toast("knew", { coins = n }, "You knew before they asked. +{coins}", "good", "star")
 		task.delay(1.7, function() if a.Parent and cur == s then speak(s, Util.pick(rng, { "How did you know? I hadn't even said!", "I never told you what it was for. I never told ANYBODY.", "You just... looked at me. And went and got it." }), "jolly", "laugh") end end)
 	end
+	if s.chosen then
+		local n = math.max(1, math.floor(price * Line.BONUS + 0.5))
+		Economy.coins(n)
+		Economy.stat(player, "coins", n)
+		Cast.toast("chosen", { name = c.first or c.name, coins = n }, "{name} chose it in the queue. +{coins}", "good", "coin")
+	end
 	s.great = m > 0.8
 	if s.great then crowd("joy") end
 	Patterns.check()
@@ -384,7 +391,7 @@ end
 local function best(s, player) -- the wand this player gives: the one in the hand, else any that nobody holds and they have not tried
 	local w = Players.wandOf(player)
 	if w then return w end
-	for id, x in D.wands do if not s.tested[id] and Players.equip(player, id) then return x end end
+	for id, x in D.wands do if not s.tested[id] and not x.keep and Players.equip(player, id) then return x end end
 	return nil
 end
 local function tell(player, text) Net.fire(player, "Toast", { text = text, tone = "info", icon = "wand" }) end
@@ -392,8 +399,9 @@ function Customers.give(player, wandId: string?): boolean
 	local s = cur
 	if not s or not Players.info(player) or D.phase ~= "Day" or s.stage ~= "talking" and s.stage ~= "hello" then return false end
 	local w = if wandId then D.wands[wandId] else best(s, player)
+	if w and w.keep then w = nil end
 	if not w then
-		tell(player, if next(D.wands) then "The others are holding every wand we have." else "You have no wand to give. Make one while they wait.")
+		tell(player, if #Line.free() > 0 then "The others are holding every wand we have." else "You have no wand to give. Make one while they wait.")
 		return false
 	end
 	if s.tested[w.id] then
@@ -417,7 +425,7 @@ local function handle(e) -- where the wand is given: a point in front of them, a
 	e.prompt.Enabled = false
 end
 local function open(s) -- may somebody give them something just now?
-	local on = (s.stage == "talking" or s.stage == "hello") and next(D.wands) ~= nil
+	local on = (s.stage == "talking" or s.stage == "hello") and #Line.free() > 0
 	if s.e.prompt and s.e.prompt.Parent and s.e.prompt.Enabled ~= on then s.e.prompt.Enabled = on end
 	if s.e.actor.Parent then s.e.actor:SetAttribute("Wants", if s.stage == "talking" then s.case.want.text else nil) end -- the line over them (client/FolkGive)
 end
@@ -552,13 +560,13 @@ local function goal(s)
 	local v = { first = s.case.first }
 	if s.case.forged then
 		Cast.goal("forged", v, DayLetter.GOAL.choose)
-	elseif next(D.wands) == nil then
+	elseif #Line.free() == 0 then
 		Cast.goal("no_stock", v, "Nothing left to sell. Make a wand while they wait!")
 	elseif D.day == 1 then
 		Cast.goal("tut_offer", v, "Offer {first} the wand that suits the job")
 	else
 		local n = 0
-		for id in D.wands do if not s.tested[id] then n += 1 end end
+		for id, w in D.wands do if not s.tested[id] and not w.keep then n += 1 end end
 		if n >= 2 and (D.flags.eyes or 0) < 4 then Cast.goal("serve_eyes", v, "Show {first} your wands. Watch the eyes") else Cast.goal("serve", v, "Find {first} the right wand") end
 	end
 end
@@ -586,7 +594,14 @@ local function serve(e)
 	s.stage = "hello"
 	open(s)
 	task.spawn(keen, s)
-	if not c.quick then speak(s, c.greeting, nil, if c.special == "hollow" then "bow" elseif out and rng() < 0.35 then "warm" else "wave") end
+	local chosen = e.picked and D.wands[e.picked.id] and e.picked or nil -- he has had his from the queue (server/DayLine): he shows it, tries it and pays
+	if chosen then
+		D.wands[chosen.id].keep = nil
+		e.actor:SetAttribute("Wants", nil)
+		speak(s, Util.pick(rng, Line.said.here), "jolly", "greet")
+		task.wait(1.1)
+		table.insert(s.inbox, 1, { kind = "OfferWand", player = if chosen.player.Parent then chosen.player else Players.list()[1], arg = chosen.id })
+	elseif not c.quick then speak(s, c.greeting, nil, if c.special == "hollow" then "bow" elseif out and rng() < 0.35 then "warm" else "wave") end
 	local early = hear(s, if c.quick then 0.3 else math.min(3.6, Cast.seconds(c.greeting) * 0.72))
 	if c.quick or early then -- in a hurry: hello was enough. Or you were
 	elseif c.deed and (c.visit == 1 or rng() < 0.45) then
@@ -600,7 +615,8 @@ local function serve(e)
 		end
 	end
 	for _, x in s.inbox do early = early or x.kind == "OfferWand" end
-	s.early = early and not c.special
+	s.early = early and not c.special and (not chosen or chosen.early)
+	s.chosen = chosen
 	if c.forged then Customers.manCame(true) end
 	s.stage = "talking"
 	if not early then speak(s, c.wantLine, nil, "point") end
@@ -625,7 +641,7 @@ local function serve(e)
 		open(s)
 		local a = nextAction(s, 1, TALK)
 		local fresh = c.special ~= nil or next(s.tested) == nil -- somebody who has tried all we have does not stand there until the patience runs out (day chat, 30 Dec)
-		for id in D.wands do if not s.tested[id] then fresh = true end end
+		for id, w in D.wands do if not s.tested[id] and not w.keep then fresh = true end end
 		if s.patience <= 0 or not fresh and not Crafting.busy() then
 			outcome = "left"
 			s.none = not fresh
@@ -834,6 +850,8 @@ function Customers.runDay()
 	Economy.day.customers = #todo
 	line = {}
 	local running = true
+	Line.release()
+	Line.run({ list = function() return line end, arrived = arrived, suits = suits, face = face, alive = function() return running end })
 	local function fillLine()
 		while #line < 4 and #todo > 0 do
 			local nextCase = todo[1]
@@ -932,7 +950,18 @@ function Customers.runDay()
 		if not e then break end
 		shuffleUp()
 		-- nothing left, and the bench is for mornings: that is not a wait, that is a triumph. The shop shuts early
-		if served > 0 and next(D.wands) == nil and not Crafting.busy() and e.case.special == nil then
+		local kept = false
+		for _, q in line do kept = kept or q.picked ~= nil end
+		if served > 0 and #Line.free() == 0 and kept and not e.picked and e.case.special == nil then -- nothing left for him, but somebody behind him has his already
+			Cast.say(e.case.name, Cast.bark("sold_out", e.case.vars, "Sold out? On this road? I'll be first in the queue tomorrow, then."), { actor = e.actor, wait = false })
+			task.wait(1.6)
+			table.remove(line, 1)
+			leave(e)
+			shuffleUp()
+			served += 1
+			continue
+		end
+		if served > 0 and #Line.free() == 0 and not e.picked and not Crafting.busy() and e.case.special == nil then
 			local t0 = 0
 			while filling and t0 < 6 do t0 += task.wait(0.1) end
 			Economy.day.customers = served
@@ -960,6 +989,7 @@ function Customers.runDay()
 		task.wait(if e.case.quick then 0.2 else 1.2)
 	end
 	running = false
+	Line.release()
 	State.patch({ customersLeft = 0 })
 end
 -- everybody out (used when the day is cut short)
