@@ -30,6 +30,7 @@ local function run(who, act, o)
 	P:play(act)
 	P.s.aim = if act == "show" then V3(({ 7, -7, 5, -6 })[#who % 4 + 1], ({ 10, 3, 2.4, 5 })[#who % 4 + 1], ({ -5, 2, -4, -8 })[#who % 4 + 1]) else nil -- up at a sign, back at a door, down at a bench, along the road
 	P.s.speed = if act == "walk" then P.s.who.pace else 0
+	local eyed = {}
 	local life, last, up, coat, g = Folk.life[act] or 0, {}, { R = 0, L = 0 }, { R = 0, L = 0 }, Girth[who]
 	local T = math.max(life + 3.5, 6)
 	for i = 1, math.floor(T / dt) do
@@ -44,7 +45,7 @@ local function run(who, act, o)
 		for _, k in { "R", "L" } do
 			local sh = w["UpperArm" .. k].Position
 			local reach = (w["Hand" .. k].Position - sh)
-			local h, tip = w["Hand" .. k].Position, (w["Fingers" .. k] * R.CFrame.new(0, -0.3, 0)).Position
+			local h, tip = w["Hand" .. k].Position, if w["Middle2" .. k] then (w["Middle2" .. k] * R.CFrame.new(0, -0.62 * (rig.d.bones["Middle1" .. k].off.Position).Magnitude, 0)).Position else (w["Fingers" .. k] * R.CFrame.new(0, -0.3, 0)).Position -- the real end of the longest finger
 			if h.X ~= h.X or math.abs(h.X) > 50 then return fail("not a number", who .. " " .. act) end
 			-- where it is
 			local K = rig.mem.k
@@ -70,7 +71,9 @@ local function run(who, act, o)
 				-- not over the eyes, not in the face
 				local e = w.Head:PointToObjectSpace(q) - (rig.d.bones.EyeR.off.Position + rig.d.bones.EyeL.off.Position) / 2
 				local level = q.Y - w.Head:PointToWorldSpace((rig.d.bones.EyeR.off.Position + rig.d.bones.EyeL.off.Position) / 2).Y -- over them as somebody standing in front sees it: a man who bows over his own hands hides nothing
-				if math.abs(e.X) < 0.2 and math.abs(e.Y) < 0.12 and e.Z < 0.1 and e.Z > -0.75 and level > -0.22 then fail("over the eyes", `{who} {act} {name}{k} at {string.format("%.2f", t)} s`) end
+				local over = math.abs(e.X) < 0.2 and math.abs(e.Y) < 0.12 and e.Z < 0.1 and e.Z > -0.75 and level > -0.22
+				eyed[name .. k] = if over then (eyed[name .. k] or 0) + dt else 0 -- on its way to a hat it may pass them for a twentieth of a second
+				if eyed[name .. k] > 0.05 then fail("over the eyes", `{who} {act} {name}{k} at {string.format("%.2f", t)} s`) end
 				if math.abs(e.X) < 0.22 and e.Y < 0.4 and e.Y > -0.42 and e.Z > 0 and e.Z < 0.6 then fail("in the head", `{who} {act} {name}{k} at {string.format("%.2f", t)} s`) end
 			end
 			coat[k] = if inside > coat[k] then inside else 0 -- a hand coming out from behind the back may brush the coat for a fifth of a second
