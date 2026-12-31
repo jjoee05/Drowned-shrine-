@@ -1,6 +1,8 @@
 """Clothes that lay in one another. A shirt with short sleeves had long ones laid over it, a shirt hung out of its dungarees, the lining of a neckline came out in black flaps. Now the long sleeve comes out from under the hem
 of the shirt: what of it lay in the shoulder is cut away, the hem lies on it and goes where it goes. Used by tools/folk_lean.py. Owner: characters."""
 import numpy as np
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 def full(m,n):
     from folk_lean import u8
     W=m['WEIGHTS_0'].astype(float);W/=np.maximum(W.sum(1,keepdims=True),1e-9);F=np.zeros((len(W),n));[np.add.at(F,(np.arange(len(W)),m['JOINTS_0'][:,z].astype(int)),W[:,z]) for z in range(4)];return F
@@ -77,7 +79,7 @@ def scraps(b): # bits of sleeve that stayed on the hip where the arm had hung: t
     return n_
 def cloth(b):
     from folk_lean import u8
-    scraps(b)
+    scraps(b);ironed(b)
     if 'tunic_Linen' in b.M: bib(b)
     if 'dungaree_Linen' in b.M: soot(b.M['dungaree_Linen'])
     for n in ('suit_Tweed','tunic_Linen','jumper_Knit','waist_Tweed','costume_Tweed','breeches_Tweed','trousers_Tweed','trousers_Wool'):
@@ -133,6 +135,28 @@ def ride(b): # an apron lies on the skirt: it goes where the skirt under it goes
     v=np.zeros((len(u),3));np.add.at(v,k,n);v/=np.maximum(np.linalg.norm(v,axis=1,keepdims=True),1e-9);ap['POSITION'][:]=(P+v[k]*q[k][:,None]).astype(ap['POSITION'].dtype)
     F=full(ap,len(b.names));G=full(sk,len(b.names));F=F*(1-g[:,None])+(G[i]*w[...,None]).sum(1)*g[:,None];back(ap,F,np.arange(len(P)))
     soot(sk,.78);cover(b,sk,ap,.16,.10,None,.10,.13) # they move as one now, so what is hidden may go; and it was painted black there
+def ironed(b): # the robes came out of the computer creased like paper: hard three-cornered dents over chest and sleeves. The dents go, the folds stay. 31 Dec
+    from folk_lean import u8
+    for n,m in b.M.items():
+        if not n.startswith('robe_'): continue
+        P=m['POSITION'].astype(float);T=m['I'].reshape(-1,3).astype(int);u,k=np.unique(P.round(4),axis=0,return_inverse=True);k=k.ravel();T=k[T];E=np.concatenate([T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]]);S=np.sort(E,1);q,i,c=np.unique(S,axis=0,return_inverse=True,return_counts=True);rim=np.zeros(len(u),bool);rim[q[c==1].ravel()]=True
+        E=np.concatenate([q,q[:,::-1]]);d=np.maximum(np.bincount(E[:,0],minlength=len(u)),1)[:,None];hip=b.B['Hips'][1];w=np.clip((u[:,1]-hip+.35)/.5,.22,1)[:,None]*np.where(rim,0,1)[:,None];X=u.copy()
+        A=coo_matrix((np.ones(len(E)),(E[:,0],E[:,1])),shape=(len(u),)*2).tocsr()
+        for z in range(26): # there and back again (Taubin): it does not shrink
+            for l in(.55,-.57): X=X+w*l*(A@X/d-X)
+        mv=X-u;ln=np.linalg.norm(mv,axis=1,keepdims=True);X=u+mv*np.minimum(1,.11/np.maximum(ln,1e-9))
+        def light():
+            f=np.cross(X[T[:,1]]-X[T[:,0]],X[T[:,2]]-X[T[:,0]]);N=np.zeros((len(u),3));[np.add.at(N,T[:,j],f) for j in range(3)];return N/np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-12)
+        c,l=connected_components(A,directed=False);sz=np.bincount(l);yoke=[z for z in np.argsort(-sz)[1:4] if np.ptp(u[l==z][:,0])>1.2 and u[l==z][:,1].min()>hip+.4]
+        if yoke: # the cape over the shoulders lies on what is under it, everywhere
+            y=l==yoke[0];V=light();O0=np.zeros((len(u),3));np.add.at(O0,k,m['NORMAL'][:,:3].astype(float));V=V*np.where((V*O0).sum(1)<0,-1,1)[:,None];Y=np.flatnonzero(y);U=np.flatnonzero(~y)
+            i,d=near(X[U],X[Y],6);w_=1/(d+.01);w_/=w_.sum(1,keepdims=True);h=(((X[U][:,None]-X[Y][i])*V[Y][i]).sum(2)*w_).sum(1);dn=(V[Y][i]*w_[...,None]).sum(1);dn/=np.maximum(np.linalg.norm(dn,axis=1,keepdims=True),1e-9);side=np.linalg.norm(X[U]-(X[Y][i]*w_[...,None]).sum(1)-dn*h[:,None],axis=1)
+            q_=np.where((d[:,0]<.17)&(side<.07)&(h>-.03),np.clip(h+.03,0,.10),0);X[U]-=dn*q_[:,None] # what is under it gives way
+            fl=np.array([1,.0,1]);hem_=X[Y][near(X[U]*fl,X[Y]*fl,40)[0]][:,:,1].min(1);und=np.zeros(len(u),bool);und[U]=(d[:,0]<.24)&(side<.12)&(X[U][:,1]>hem_+.24);f_=np.cross(X[T[:,1]]-X[T[:,0]],X[T[:,2]]-X[T[:,0]]);f_*=np.sign((f_*O0[T].sum(1)).sum(1))[:,None];c_=X[T].mean(1);ax=np.where(np.abs(c_[:,0])>.42,np.sign(c_[:,0])*.5,c_[:,0]*.6);o_=c_-np.stack([ax,np.minimum(c_[:,1],X[y][:,1].max()-.55),0*ax-.05],1);cut_=und[T].all(1)|(y[T].all(1)&((f_*o_).sum(1)<0));T=T[~cut_];m['I']=m['I'].reshape(-1,3)[~cut_].ravel() # and what nobody can see is not there: the lining of the cape came through it in dark flecks
+        m['POSITION'][:]=X[k].astype(m['POSITION'].dtype)
+        f=np.cross(X[T[:,1]]-X[T[:,0]],X[T[:,2]]-X[T[:,0]]);N=np.zeros((len(u),3));[np.add.at(N,T[:,j],f) for j in range(3)];N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-12);O=m['NORMAL'][:,:3].astype(float)
+        if (N[k]*O).sum()<0: N=-N
+        g=u8(m['NORMAL']);m['NORMAL'][:,:3]=(N[k] if g==1 else np.round(N[k]*g)).astype(m['NORMAL'].dtype)
 def tied(b): # an apron is tied on: a band round the waist, over its torn upper edge and the seam of skirt and blouse. 31 Dec
     from folk_lean import u8
     ap=next((m for n,m in b.M.items() if n.startswith('apron')),None);sk=next((m for n,m in b.M.items() if n.startswith('skirt')),None)
