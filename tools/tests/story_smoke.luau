@@ -62,6 +62,9 @@ for _, b in D.beats do
 	FLAGS["seen_" .. b.id] = true
 	if b.sets then FLAGS[b.sets] = true end
 end
+for _, f in require("@lune/fs").readDir("src/server") do -- and those the server sets by itself (Customers: forgedOver)
+	if string.match(f, "%.luau$") then for k in string.gmatch(require("@lune/fs").readFile("src/server/" .. f), "flags%.(%w+) = true") do FLAGS[k] = true end end
+end
 local jbad = 0
 for _, e in m.Journal.story do if e.flag and not FLAGS[e.flag] then jbad += 1 print("BAD journal flag", e.id, e.flag) end end
 for id in require("../../src/shared/Items").materials do if not m.Journal.materials[id] then jbad += 1 print("BAD no note", id) end end

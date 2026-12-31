@@ -28,12 +28,12 @@ def tint(pose,who): # Shared/FaceLight, the same numbers: skin and linen near a 
     if os.environ.get('FACE') in('0','day') or 'Head' not in pose:return None  # FACE=day: only Shared/DayFace
     h=root@cf(pose['Head']);at=(h@[0,.1,-.4,1])[:3];way=-h[:3,2];E=np.zeros(3)
     for l in LIT:  # the lamps as Shared/DayFace leaves them
-        to=np.array(l['p'])-at;d=np.linalg.norm(to)
+        k_,j_=(1,1) if l.get('pl') else (.95,1.2) if 'road' in SRC else (.62,.86);l=dict(l,b=l['b']*k_,r=l['r']*j_);to=np.array(l['p'])-at;d=np.linalg.norm(to)
         if l.get('kind','PointLight')=='PointLight' and d<l['r']:E+=l['b']*(1-(d/l['r'])**2)*(.35+.65*max(0,to@way/max(d,.1)))*(np.array([int(l['k'][i:i+2],16) for i in(0,2,4)])/255)**2.2
     FL=dict((k,float(v)) for k,v in __import__('re').findall(r'(ROOM|SKIN|LINEN|EVEN) = ([\d.]+)',open('src/shared/FaceLight.luau').read().split('local Face = {')[1].split('}')[0]))
     def f(how,even):q=np.where(E>FL['ROOM'],((FL['ROOM']/np.maximum(E,1e-6))**how)**(1/2.2),1);return q+(q[0]-q)*even
     return{'Skin':f(FL['SKIN']*(min(1,max(0,(DARK[who]-.30)/.16)) if who in DARK else 1),FL['EVEN']),'Linen':f(FL['LINEN'],1)}
-def whole(who,pose):  # the person as the game has him: smooth, every corner its own painted colour (the weave and the skin sheets are not drawn)
+def whole(who,pose,lights=None):  # the person as the game has him: smooth, every corner its own painted colour (the weave and the skin sheets are not drawn)
     face=tint(pose,who);j,acc,names,ibm=body(who);M=np.stack([root@cf(pose[n])@ibm[i] if n in pose else np.eye(4) for i,n in enumerate(names)]);out=[]
     for m in j['meshes']:
         a=m['primitives'][0]['attributes'];p=acc(a['POSITION']);q=acc(a['NORMAL']);J=acc(a['JOINTS_0']).astype(int);w=acc(a['WEIGHTS_0']);c=acc(a['COLOR_0'])[:,:3]/255. if 'COLOR_0' in a else np.ones((len(p),3))*.7
