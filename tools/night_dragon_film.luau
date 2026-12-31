@@ -39,6 +39,11 @@ table.insert(W.listeners, function(q, n, k, x)
 	if n ~= "MissionCue" then return end
 	if k == "dr_sweep" then sweeps += 1 sweepAt, sweepD = W.t, x elseif k == "dr_end" then landed = W.t end
 end)
+local spits, spitAt, chokeAt = 0, 0, nil
+table.insert(W.listeners, function(q, n, k)
+	if n ~= "MissionCue" then return end
+	if k == "dr_spit" then spits += 1 spitAt = W.t elseif k == "dr_choke" then chokeAt = W.t end
+end)
 local lastAnim, animT = nil, 0
 W.task.spawn(function()
 	while true do
@@ -67,6 +72,12 @@ W.task.spawn(function()
 			local cf, fov = nil, 90
 			if (w.kind == "s" or w.kind == "v") and sweeps == w.n and W.t - sweepAt >= w.s then
 				if w.kind == "s" then cf = R.CFrame.lookAt(eyes, sweepD.from:Lerp(b.Position + V3(0, 14, 0), 0.5)) else cf = R.CFrame.lookAt(eyes + (eyes - sweepD.from).Unit * 22 + V3(0, 26, 0), sweepD.from:Lerp(eyes, 0.55)) end
+			elseif w.kind == "k" and x.plan then -- the nth fire along its spine, u of its way
+				local sp = require("./tests/night_dragon_bot").Ride.sparks(x.plan)[w.n]
+				if sp and 1000 + W.t - x.plan.t0 >= sp.t - sp.run * (1 - w.s) and cl.film then cf, fov = cl.film(0, 0) end
+			elseif w.kind == "l" and x.plan and x.plan.last and 1000 + W.t - x.plan.t0 >= x.plan.last - w.s and cl.film then cf, fov = cl.film(0, 0)
+			elseif w.kind == "b" and spits >= w.n and W.t - spitAt >= w.s then cf = R.CFrame.lookAt(eyes, b.Position + V3(0, 14, 0))
+			elseif w.kind == "c" and chokeAt and W.t - chokeAt >= w.s then cf = R.CFrame.lookAt(eyes, b.Position + V3(0, 14, 0))
 			elseif w.kind == "d" and x.downAt and W.t - x.downAt >= w.s then cf = W.cam.CFrame
 			elseif (w.kind == "t" or w.kind == "o") and x.plan and 1000 + W.t - x.plan.t0 >= w.s then
 				if w.kind == "t" and cl.film then cf, fov = cl.film(0, 0) else local n = w.k % 3 cf = R.CFrame.lookAt((at * (if n == 1 then CF(30, 58, 52) elseif n == 2 then CF(-34, -26, -62) else CF(40, 44, -58))).Position, (at * CF(0, 12, 0)).Position) end

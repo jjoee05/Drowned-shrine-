@@ -2,6 +2,14 @@
 local Stub = require("./stub")
 local S = {}
 local L = {}
+function L.medal(W) -- the card at the end of a night. Owner: nights
+	W.require("src/client/Missions/_ui").medal({ grade = "silver", best = "bronze", tip = "Raise your ward just before a fireball lands: it goes back", rows = {
+		{ text = "Stopped its fire, or went through it", k = 1, n = "3" }, { text = "Fireballs sent back", k = 0.33, n = "1 of 3" }, { text = "In time with its heart", k = 0.62, n = "best run 8" }, { text = "Never thrown", k = 0.67, n = "thrown 1" } } })
+	W.step(3)
+end
+function L.medalgold(W)
+	W.require("src/client/Missions/_ui").medal({ grade = "gold", rows = { { text = "Rings", k = 0.94, n = "17 of 18" }, { text = "Through the very middle", k = 0.9, n = "11" }, { text = "In a row", k = 1, n = "12" }, { text = "Ahead of the dark", k = 1, n = "never caught" } } })
+end
 function L.theme(W)
 	local T = W.require("src/client/UI/Theme")
 	local g = T.new("ScreenGui", { Name = "T", Parent = W.playerGui })

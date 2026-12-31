@@ -486,6 +486,11 @@ local function play(M)
 	M:anim(S.a, "calm")
 	S.a:SetAttribute("LookAt", nil)
 	task.wait(1.6)
+	M:grade({
+		{ text = "Never bitten", k = 1 - d.bites / (3 + many), w = 1.5, n = if d.bites == 0 then "not once" else `bitten {d.bites}`, tip = "Walk, don't run. When it turns its head to you, stand still" },
+		{ text = "Scales", k = #d.got / (LOOSE + 1), n = `{#d.got} of {LOOSE + 1}`, tip = "Take the loose ones while a bell rings somewhere else" },
+		{ text = "Bells well used", k = 1 - math.max(0, d.rung - 5) / 12, n = `{d.rung} rung`, tip = "One bell, then move while it listens" },
+	})
 	local who = if d.ringer and d.ringer.Parent and M:isUp(d.ringer) then d.ringer else M:up()[1]
 	local c = who and M:choice(who, { speaker = "narrator", key = "ask", auto = 24, choices = { { id = "kind", text = M:line("ask_kind") }, { id = "cruel", text = M:line("ask_cruel") } } }, { timeout = 25, default = "kind" }) or "kind"
 	d.how = c

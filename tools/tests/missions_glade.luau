@@ -28,7 +28,7 @@ local function play(W, o)
 				if n % 2 == 0 then W.input(p, "at", { s = st.s, x = st.x, y = st.y, vx = st.vx, vy = st.vy, v = st.v, h = st.hold, L = st.L }) end
 				for _, e in out do
 					if e[1] == "fell" then W.input(p, "fell", {}) end
-					if e[1] == "moon" then W.input(p, "done", { n = st.n, all = #x.lay.stars }) end
+					if e[1] == "moon" then W.input(p, "done", { n = st.n, all = #x.lay.stars, rings = st.rings, fine = st.fine, caught = st.caught, best = st.best }) end
 				end
 				table.clear(out)
 			end

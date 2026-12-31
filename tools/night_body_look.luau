@@ -8,7 +8,7 @@ local W = Mock.world({ map = "Area_glade", players = 1, seed = 3, wand = WANDS.o
 local film = F.start(W, "Area_glade", "Area_glade")
 local cl = W.client(W.players[1])
 local Rig, Anim = cl.load("src/shared/Rig.luau"), cl.load("src/client/Anim/" .. a[1] .. ".luau")
-local real, still = F.beast(Rig, a[1], {}), Rig.new(a[1], {}, nil, nil)
+local real, still = F.beast(Rig, a[1], if a[1] == "dragon" then { groups = { type = "cinder", wound = "plate" }, colors = { scales = "#a8483a", scales2 = "#96402f", membrane = "#a53b22", belly = "#e2c48e", horn = "#8d8078" } } else {}), Rig.new(a[1], {}, nil, nil)
 local at = W.origin + V3(0, 0, 0)
 local function pose(rig, cf) for n = 1, 40 do pcall(Anim, rig, { anim = a[2], animT = n * 0.05, speed = 0, seed = 1, tells = {}, root = cf, attr = function(k) return ({ Glow = 0.8, Trust = 1 })[k] end }, W.t + n * 0.05, 0.05) end rig:apply(cf) end
 local GAP = tonumber(process.env.GAP) or 12

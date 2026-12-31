@@ -12,7 +12,7 @@ local V3, FLAT = Vector3.new, Kit.FLAT
 local function reward(M)
 	local d = M.data
 	if not d.moon then return { success = false, materials = { moonwater = if d.rode then 1 else 0 } } end
-	local good = (d.best or 0) >= 0.6
+	local good = (d.best or 0) >= 0.6 or (M.graded and M.graded.grade ~= "bronze") -- well ridden: she gives you two
 	if d.how == "cruel" then return { success = true, materials = { unicorn_taken = 3, moonwater = 2 }, best = M:line("best_taken") } end
 	return { success = true, materials = { unicorn_given = if good then 2 else 1, moonwater = 2 }, best = M:line(if (d.best or 0) >= 0.85 then "best_sky" elseif good then "best_two" else "best_one") }
 end
@@ -100,6 +100,7 @@ local function play(M)
 		if not st or st.out or os.clock() - d.t0 < 38 then return end
 		st.out, st.ok = os.clock(), true
 		st.n = num(v.n, 0, all)
+		st.rings, st.fine, st.caught, st.best = num(v.rings, 0, #d.lay.rings), num(v.fine, 0, #d.lay.rings), num(v.caught, 0, 99), num(v.best, 0, #d.lay.rings)
 		d.best = math.max(d.best or 0, st.n / all)
 		if st.n / all >= (d.bestBy and d.bestN or 0) then d.bestBy, d.bestN = p, st.n / all end
 	end)
@@ -138,6 +139,25 @@ local function play(M)
 	for i, p in M:players() do -- where the picture ends is where they stand
 		M:warp(p, Kit.face(M:ground(pool - to * 47 + side * ((i - 1) * 10 - (M:count() - 1) * 5) + V3(0, 6, 0)), to))
 		M:hold(p, true)
+	end
+	if d.moon then
+		local n, rings, fine, caught, row, of = 0, 0, 0, 0, 0, #d.lay.rings
+		for _, st in d.state do
+			if st.ok then
+				n += 1
+				rings += st.rings
+				fine += st.fine
+				caught += st.caught
+				row = math.max(row, st.best)
+			end
+		end
+		n = math.max(n, 1)
+		M:grade({
+			{ text = "Rings", k = rings / n / of * 1.1, w = 2, n = `{math.floor(rings / n + 0.5)} of {of}`, tip = "Every line of stars ends in a ring: follow the stars" },
+			{ text = "Through the very middle", k = fine / n / of * 1.6, n = tostring(math.floor(fine / n + 0.5)), tip = "Aim for the light in the middle of a ring: it throws her forward" },
+			{ text = "In a row", k = row / 9, n = tostring(row), tip = "Rings one after another are worth more" },
+			{ text = "Ahead of the dark", k = 1 - caught / n / 4, n = if caught == 0 then "never caught" else `caught {caught}`, tip = "Let go to dive, hold to catch her: a dive makes her quick" },
+		})
 	end
 	if d.moon and d.bestBy and d.bestBy.Parent then M:award(d.bestBy, M:line("award_sky")) end
 	task.wait(3)
@@ -188,7 +208,7 @@ local function play(M)
 	return reward(M)
 end
 Kit.Lines.text.glade = {
-	goals = { draw = "Hold", ride = "Hold: road. Let go: leap", moon = "...", leave = "..." },
+	goals = { draw = "Hold", ride = "Through the rings! Hold: road. Let go: dive", moon = "...", leave = "..." },
 	given = "There's a hair across your palm. It's still warm.",
 	given_two = "Two hairs across your palm. She must like you.",
 	ask = "She stands and lets you comb it out. A hair or two comes away by itself, and they're the best there are. There's also a knife in your bag, and a whole mane.",
