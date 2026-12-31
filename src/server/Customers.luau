@@ -326,7 +326,8 @@ local function remembered(s, outcome, wand)
 	State.patch({ flags = D.flags })
 end
 local function history(s, outcome, wand, price)
-	Economy.record({ day = D.day, name = s.case.name, look = s.case.look, wand = wand and wand.name, tier = wand and wand.tier, price = price, outcome = outcome })
+	Economy.record({ day = D.day, name = s.case.name, look = s.case.look, wand = wand and wand.name, tier = wand and wand.tier, price = price, outcome = outcome,
+		model = if outcome == "sold" and wand then Items.wandModel(wand) else nil, grade = if outcome == "sold" and wand then wand.grade else nil }) -- so that it can be met again in the street (server/Town)
 	remembered(s, outcome, wand)
 end
 -- how somebody is glad of his wand (client/Anim/folk_acts). It suits him, and it is never one of the last two: the tenth customer should still be worth looking at
