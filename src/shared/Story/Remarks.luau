@@ -6,6 +6,7 @@
 -- Remarks.waiting(rng, o) -> said by somebody further back in the queue
 -- used = a table the caller keeps: nothing is said twice until everything has been said once.
 local Util = require("./Util")
+local DayLines = require("../DayLines") -- day's bag for the queue: both lots are said
 local Remarks = {}
 Remarks.wood = {
 	twig = { "It's off a hedge. I know the hedge.", "It's got a leaf on. I'll leave the leaf on." },
@@ -147,6 +148,10 @@ function Remarks.waiting(rng: any, o: any?): string
 		local all = true
 		for _, s in heard do if not (o.used and o.used[s]) then all = false end end
 		if not all then return fresh(rng, heard, o.used) end -- each once: news is not news twice
+	end
+	if Util.num(rng) < 0.6 then
+		local s = DayLines.next(function() return Util.num(rng) end, "waiting")
+		if s then return s end
 	end
 	return fresh(rng, Remarks.queue, o and o.used)
 end

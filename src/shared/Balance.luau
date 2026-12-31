@@ -120,7 +120,7 @@ end
 function Balance.dawnTwigs(stage: number, have: number): number return math.max(0, Balance.stage[stage].customers + 2 - have) end
 -- what the assistant uses, by lessons taken
 Balance.assistant = {
-	[0] = { n = 2, wood = "ash", core = "feather", skill = 0.5 }, [1] = { n = 3, wood = "birch", core = "feather", skill = 0.62 },
+	[0] = { n = 2, wood = "oak", core = "whisker", skill = 0.6 }, [1] = { n = 3, wood = "heartwood", core = "whisker_given", skill = 0.78 }, -- 31 Dec: were ash and birch with a feather, 15 coins each in a shop where people come with 200; the lessons (950) made it 19. Now 30, and 55
 }
 -- scores a wand explodes at: pure failure only, never on day 1
 function Balance.explodes(scores): boolean

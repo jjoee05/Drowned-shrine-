@@ -40,6 +40,7 @@ local Cast = require("./Cast")
 local Crafting = require("./Crafting")
 local DayRats = require("./DayRats")
 local DayChores = require("./DayChores")
+local DayLines = require(Shared.DayLines)
 local DayJars = require("./DayJars")
 local InspectStage = require("./InspectStage")
 local Patterns = require("./Patterns")
@@ -508,7 +509,7 @@ local function planDay(event: string?)
 		for i, c in cases do
 			if c.special == nil then
 				c.quick = true
-				if i % 3 ~= 0 then c.want = { id = "any", text = "Anything, quickly", aff = {}, budgetMul = 0.9, lines = { "Anything!" }, thanks = { "Ta!", "Perfect. Bye!", "You're a star. Must run!" } } c.wantLine, c.wish = ({ "Anything! I'm late!", "Whatever's nearest!", "First one you touch. Go on!" })[(i + D.day) % 3 + 1], nil end
+				if i % 3 ~= 0 then c.want = { id = "any", text = "Anything, quickly", aff = {}, budgetMul = 0.9, lines = { "Anything!" }, thanks = { "Ta!", "Perfect. Bye!", "You're a star. Must run!" } } c.wantLine, c.wish = DayLines.next(rng, "hurry"), nil end
 			end
 		end
 	elseif kind == "collector" then
