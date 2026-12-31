@@ -13,7 +13,7 @@ local Economy = require("./Economy")
 local Cast = require("./Cast")
 local Town = {}
 local rng = Cast.rng
-local WALKERS = 3
+local WALKERS = 2 -- the first of them is often two people
 local function awake(): boolean
 	local p = State.data.phase
 	return p == "Demo" and State.data.stage > 1 or p == "Title" or p == "Dawn" or p == "Day" or p == "Closing"
@@ -107,9 +107,39 @@ local function passer(k: number)
 		if not mine then look.person = someone() or look.person end -- the same faces that come to the counter, but never one who stands there now
 		local a = Actor.spawn("customer", CFrame.new(pts[i] + side), { Look = look, Who = "passer", Holding = mine and mine.model or nil }, nil, "Passer")
 		local speed = 3.9 + rng() * 1.3
+		-- two who go together: side by side, at one pace, looking at each other now and then more than at the road
+		local b, sideB = nil, nil
+		if k == 1 and not Cast.onRoad() and rng() < 0.6 then
+			local ahead = pts[i + dir] - pts[i]
+			sideB = side + Vector3.new(-ahead.Z, 0, ahead.X).Unit * (if rng() < 0.5 then 1.9 else -1.9)
+			local lookB = CaseGen.look(rng)
+			lookB.person = someone() or lookB.person
+			b = Actor.spawn("customer", CFrame.new(pts[i] + sideB), { Look = lookB, Who = "passer" }, nil, "Passer")
+			speed = math.min(speed, 4.1)
+			a:SetAttribute("With", true)
+			b:SetAttribute("With", true)
+			task.spawn(function()
+				while a.Parent and b.Parent do
+					task.wait(2.5 + rng() * 4)
+					local x, y = a, b
+					if rng() < 0.5 then x, y = b, a end
+					if not (x.Parent and y.Parent) then break end
+					if not x:GetAttribute("LookAt") then
+						local t = 0
+						while t < 1.6 and x.Parent and y.Parent do -- where the other is while both go on
+							x:SetAttribute("LookAt", y.Position + Vector3.new(0, 4.6, 0))
+							if t == 0 and rng() < 0.4 then Net.all("Sound", "murmur", x.Position, { vol = 0.3 }) end
+							t += task.wait(0.2)
+						end
+						if x.Parent then x:SetAttribute("LookAt", nil) end
+					end
+				end
+			end)
+		end
 		local met = false
 		while a.Parent and pts[i + dir] and awake() do
 			i += dir
+			if b and b.Parent then task.spawn(Actor.walk, b, { pts[i] + sideB }, speed) end
 			if not Actor.walk(a, { pts[i] + side }, speed) then break end
 			-- stop at the window, wave at whoever is about, or just get on with it
 			local near = nil
@@ -119,7 +149,12 @@ local function passer(k: number)
 			end
 			if near and mine and not met then
 				met = true
+				if b and b.Parent then
+					b:SetAttribute("LookAt", a.Position + Vector3.new(0, 4, 0))
+					task.delay(1.6, function() if b.Parent then Actor.anim(b, if (mine.grade or 50) >= 35 then "clap" else "startle") end end)
+				end
 				shows(a, mine, near)
+				if b and b.Parent then b:SetAttribute("LookAt", nil) end
 			elseif near and not met and rng() < 0.6 then
 				met = true
 				a:SetAttribute("LookAt", near.Position + Vector3.new(0, 1.6, 0))
@@ -135,6 +170,7 @@ local function passer(k: number)
 			end
 		end
 		a:Destroy()
+		if b then b:Destroy() end
 		task.wait(3 + rng() * 14)
 	end
 end

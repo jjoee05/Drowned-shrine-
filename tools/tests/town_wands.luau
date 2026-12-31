@@ -21,11 +21,14 @@ for _, stage in { 1, 4 } do
 	State.patch({ stage = stage, chapter = stage, day = 5, records = recs })
 	Maps.load("Shop" .. stage)
 	if stage >= 3 then Maps.load("Street") end
-	local seen, twice, most = {}, 0, 0
+	local seen, twice, most, near, far = {}, 0, 0, 0, 0
 	for _ = 1, 1600 do
 		w.run(0.25)
 		if D.phase ~= "Day" then State.patch({ phase = "Day" }) end
 		local who, held = {}, 0
+		local pair = {}
+		for _, a in Actor.folder():GetChildren() do if a:GetAttribute("With") then table.insert(pair, a.Position) end end
+		if #pair == 2 then if (pair[1] - pair[2]).Magnitude < 3.6 then near += 1 else far += 1 end end
 		for _, a in Actor.folder():GetChildren() do
 			local p = string.match(a:GetAttribute("Look") or "", '"person":"([%w_]+)"')
 			if p and who[p] and (a.Name == "Passer" or who[p] == "Passer") then twice += 1 end
@@ -42,6 +45,10 @@ for _, stage in { 1, 4 } do
 	local n = 0
 	for _ in seen do n += 1 end
 	print(`  stage {stage}: {n} of 4 came back with their wand and used it, at most {most} at once, twice in the street {twice}`)
+	if stage > 1 then
+		print(`  two together: {near} times side by side, {far} times not`)
+		check(near > 60 and far < near * 0.08, "a couple loses each other")
+	end
 	check(n >= 2, "nobody comes back with his wand")
 	check(twice == 0, "the same person twice: " .. twice)
 	check(#w.problems == 0, tostring(w.problems[1]))
