@@ -704,6 +704,7 @@ function F.build(H)
 	end
 	-- ── one thing, then back ───────────────────────────────────────────────────────────────────────────────
 	-- hats that come off to say hello, half as wide as here (hoods and linen caps stay on)
+	local ROBE = { hugh = 2, ezra = 2, fenella = 2, hob = 1, ambrose = 1, dorcas = 2, edie = 2, hester = 2, tansy = 2 } -- 2 = and no cloak over it
 	local HAT = { wat = 0.43, hob = 0.62, jory = 0.30, mags = 0.54, silas = 0.27, enoch = 0.37, strake = 0.43, joan = 0.29, ezra = 0.41, brimble = 0.39, ada = 0.64, avery = 0.54, hugh = 0.45, ned = 0.33, george = 0.51, fred = 0.33, hester = 0.53, lil = 0.51, percy = 0.33, martha = 0.63, crake = 0.54, nib = 0.31, collector = 0.39, pip = 0.28 }
 	function A.wave(T, c) -- hello, and by it you know who has come: a hat is lifted, a child waves with the whole arm, the old lay a hand on the heart, the others have a small wave beside the shoulder
 		A.idle(T, c)
@@ -711,7 +712,7 @@ function F.build(H)
 		local age = c.s.who and c.s.who.age or 0.5
 		local s = if c.rightBusy or c.carrying then "L" else "R"
 		local free = not (s == "L" and c.leftBusy)
-		local hat = free and s == "R" and m.chin and HAT[m.person]
+		local hat = free and s == "R" and m.chin and ROBE[m.person] ~= 2 and HAT[m.person]
 		T.smR += 0.6
 		T.smL += 0.6
 		if hat then
@@ -1379,6 +1380,7 @@ function F.build(H)
 		glow(T, k, 0.6)
 		T.lid -= 1.3 * pulse(t, 0.5, 0.8, 2.0, 2.4)
 	end
+	-- a robe is cut close under the arm: straight up it would tear. Whoever wears one holds the wand high before him, and says hello with a small wave
 	function A.cheer(T, c) -- the arm with the wand straight up, twice, from the knees
 		A.idle(T, c)
 		local t = c.at
@@ -1389,7 +1391,8 @@ function F.build(H)
 		T.tiptoe = 0.7 * up
 		T.crx += 0.12 * up - 0.12 * dip
 		T.nrx += 0.26 * up
-		to(T, "R", max(up, dip * 0.6), 0.42 + 0.22 * sin(pi * up), lerp(-0.7, 1.42, up), -0.20, 1, 0, 0.2)
+		local robe = ROBE[c.m.person] ~= nil
+		to(T, "R", max(up, dip * 0.6), if robe then 0.16 else 0.42 + 0.22 * sin(pi * up), lerp(-0.7, if robe then 0.12 else 1.42, up), if robe then lerp(-0.6, -1.05, up) else -0.20, 1, if robe then -0.5 else 0, 0.2)
 		wrist(T, "R", 0.1 * up, 0.2, 0.95)
 		c.m.aimWand, c.m.wandLag = Vector3.new(0.05, 1, -0.25) * up + Vector3.new(0, 0.3, -1) * (1 - up), 0.05
 		if not c.leftBusy then

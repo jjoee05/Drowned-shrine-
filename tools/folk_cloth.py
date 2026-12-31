@@ -79,7 +79,7 @@ def scraps(b): # bits of sleeve that stayed on the hip where the arm had hung: t
     return n_
 def cloth(b):
     from folk_lean import u8
-    scraps(b);ironed(b);gown(b)
+    scraps(b);ironed(b);slope(b);gown(b)
     if 'tunic_Linen' in b.M: bib(b)
     if 'dungaree_Linen' in b.M: soot(b.M['dungaree_Linen'])
     for n in [q for q in b.M if q.startswith('scarf')]: soot(b.M[n],.86) # a hand had lain on it: a black stain on every scarf
@@ -251,6 +251,14 @@ def soles(b): # shoes were socks of leather: a sole under each, a pale line of s
             Q=np.concatenate(Q);C=np.concatenate(C);I=np.array(I);f=np.cross(Q[I[0,1]]-Q[I[0,0]],Q[I[0,2]]-Q[I[0,0]])
             if f@np.array([Q[0,0]-c[0],0,Q[0,2]-c[1]])<0: I=I[:,::-1]
             i,d=near(Q,p,8);w=1/(d+.01);w/=w.sum(1,keepdims=True);join(b,m,Q,I,C,(F[q][i]*w[...,None]).sum(1))
+def slope(b): # the shoulders of a robe were padded balls, square as a box: sleeve head and cape come in to the arm, and the shoulder falls away as a shoulder does. 31 Dec
+    from folk_lean import ss
+    if 'robe_Felt' not in b.M: return
+    s,e=b.B['UpperArmR'],b.B['LowerArmR'];xs=abs(s[0])
+    for n,m in b.M.items():
+        if not (n.startswith(('robe_','sleeve_')) or n.endswith('_Skin') and not n.startswith(('head','fine'))): continue
+        P=m['POSITION'].astype(float);x=np.abs(P[:,0]);y=P[:,1];a=xs-.10;w=ss(e[1]-.10,e[1]+.45,y)*ss(a,a+.12,x);out=np.maximum(x-a,0);nx=np.where(x>a,x-out*.32*w,x);P[:,2]=s[2]+(P[:,2]-s[2])*(1-.13*w*ss(a+.05,a+.25,x))
+        P[:,1]=y-.13*ss(xs-.30,xs+.24,x)*ss(s[1]-.45,s[1]+.12,y);P[:,0]=np.sign(P[:,0])*nx;m['POSITION'][:]=P.astype(m['POSITION'].dtype)
 def gown(b): # below its rope a robe was split between the legs to the waist, two black gaps and a tongue. It is cut anew from the rope down: one round of cloth in folds, wider at the hem, that goes with the legs as the old one did. 31 Dec
     from folk_lean import u8,ss
     from scipy.ndimage import gaussian_filter1d as gf,maximum_filter1d as mf
