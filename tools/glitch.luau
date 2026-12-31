@@ -175,6 +175,7 @@ local function make(kinds, seed)
 		local wait = s.mix ~= nil and s.mix.len == nil
 		if wait then s.v = 0 end
 		if gap > 0 and not wait then v = if s.pace == "walk" then math.min(1, gap * 6 + 0.1) else math.clamp(gap * 1.6, 0.25, 1.9) end
+		v *= tonumber(process.env.QUICK or "1")
 		s.v += (v - s.v) * math.min(1, DT * 7)
 		local h = if s.pace == "walk" and not (s.game and s.game.live) then Walk.haste(s.stir or 9) else 1
 		s.haste = if h < s.haste then h else s.haste + (h - s.haste) * math.min(1, DT * 5)

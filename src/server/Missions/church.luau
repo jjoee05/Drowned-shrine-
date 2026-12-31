@@ -301,7 +301,7 @@ local function play(M)
 		return if n > 0 then at / n else origin + V3(0, 2, -14)
 	end
 	local turnTo = nil
-	local function glide(to, sec) -- along the canal, low, to where it can hear you
+	local function glide(to, sec, face) -- (face: whom it turns to once it is there) along the canal, low, to where it can hear you
 		local s1 = W.near(to)
 		M:anim(S.a, "swim")
 		local t1 = os.clock()
@@ -311,7 +311,7 @@ local function play(M)
 			S.a:SetAttribute("Depth", S.depth)
 			local left = swim(s1, 34, dt)
 			local at, dir = W.at(S.s)
-			local want = if left < 1.5 then Kit.unit((to - at) * FLAT, dir) else dir * S.dir
+			local want = if left < 1.5 then Kit.unit(((if face then face() else to) - at) * FLAT, dir) else dir * S.dir
 			S.look = Kit.unit(S.look:Lerp(want, math.min(1, dt * 3)), want)
 			Actor.move(S.a, CFrame.lookAt(V3(at.X, level, at.Z), V3(at.X, level, at.Z) + S.look), S.speed or 0)
 			if left < 1.5 and ((S.look - want).Magnitude < 0.2) then break end
@@ -366,7 +366,7 @@ local function play(M)
 				local score = math.min(pier, 5.5) * 3 - math.abs(z - (z0 + (if see > 0 then 13 else -13)))
 				if score > bs then best, bs = z, score end
 			end
-			glide(V3(origin.X + side * 17, level, origin.Z + best), 9)
+			glide(V3(origin.X + side * 17, level, origin.Z + best), 9, middle) -- and it comes up face to face
 		end
 		Actor.anim(S.a, "surface")
 		S.a:SetAttribute("LookAt", middle())
