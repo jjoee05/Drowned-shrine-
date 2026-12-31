@@ -14,9 +14,15 @@ const seg=(a,b,top)=>{const g=new T.BufferGeometry(),r0=a?a+1:0,r1=b==NR?NR+2:b+
 const kn=(y,a,s,big)=>{const t=TS;let lo=0,hi=1;for(let i=0;i<20;i++){const c=(lo+hi)/2;t.C.getPoint(c).y<y?lo=c:hi=c}return{t:lo,a,s,big}};
 const pt=(q,l=0)=>TS.S(q.a/(2*PI),q.t,l);
 // knots: a lip of bark round a dark hole. Angles: front (-Z) is u = .25 … found by trying
-const knot=(q,sy=1.2)=>{const c=pt(q,-.04),d=pt(q,1).sub(pt(q,0)).normalize(),yaw=Math.atan2(d.x,d.z);return{c,d,yaw,ring:solid(put(K.deform(new T.TorusGeometry(q.s,q.s*.36,6,12),(x,y,z)=>[x*(1+.12*sin(y*7)),y,z]),c.x,c.y,c.z,0,yaw,.2*sin(q.a*9),[1,sy,.8])),hole:solid(put(ball(q.s*.97,q.s*.97,.14,10,6),c.x+d.x*.03,c.y,c.z+d.z*.03,0,yaw,0,[1,sy,.8]))}};
+// each is a place where a bough once was: the bark swells up round it in rings, folds over the top like a brow, and falls away into a hollow. slant: its inner end hangs lower
+const knot=(q,sy=1.2,brow=.35,slant=0)=>{const c=pt(q,-.04),d=pt(q,1).sub(pt(q,0)).normalize(),yaw=Math.atan2(d.x,d.z),y0=TS.C.getPoint(q.t).y,w0=pt(q).sub(TS.C.getPoint(q.t)).length(),id=q.a*7.3+q.s*31,
+ g=K.surf((u,v)=>{const A=u*2*PI,r=v<.55?lerp(2.7,1.12,(v/.55)**.8):lerp(1.12,0,(v-.55)/.45),up=max(0,sin(A)),wob=1+.10*sin(A*3+id)+.06*sin(A*5+id*2)+.05*sin(A*9+r*3);const X=cos(A)*r*q.s*wob*1.12,Y=sin(A)*r*q.s*sy*wob*(1+.22*up*ss(1,1.8,r))+slant*X;
+  const rim=exp(-(((r-1.14)/.36)**2)),h=.07-.24*ss(1.75,2.7,r)+rim*q.s*(.62+brow*2.1*up*up)+.055*sin(r*15+1.2*sin(A*2+id))*ss(1.1,1.35,r)*ss(2.6,1.7,r)*(.6+.8*up)-.03*ss(.95,.7,r);
+  return TS.S(q.a/(2*PI)-X/(2*PI*w0)*-1,kn(y0+Y,0,1).t,h).toArray()},34,20);
+ const n=(x,y,z)=>{const p=V(x,y,z).sub(pt(q)),o=p.dot(d),R=p.addScaledVector(d,-o),e=R.length()/q.s;return cl(lerp(.05,1,ss(.8,1.28,e))*(.72+.28*ss(-.02,.2,o))*(.86+.2*B.noise(x*7,y*4,z*7)),.03,1.1)};
+ return{c,d,yaw,ring:shade(solid(g),n)}};
 const front=(()=>{let b=0,bz=9;for(let i=0;i<64;i++){const p=TS.S(i/64,.35);if(p.z<bz){bz=p.z;b=i/64*2*PI}}return b})();
-const eR=knot(kn(9.35,front+.5,.4),.95),eL=knot(kn(10.05,front-.36,.33),1.25);const side=eR.c.x>eL.c.x?1:-1;const[eyR,eyL]=side>0?[eR,eL]:[eL,eR];
+const eR=knot(kn(9.35,front+.5,.4),.9,.5,.28),eL=knot(kn(10.05,front-.36,.35),1.05,.5,-.3);const side=eR.c.x>eL.c.x?1:-1;const[eyR,eyL]=side>0?[eR,eL]:[eL,eR];
 const other=[[7.0,2.1,.5],[12.8,3.4,.42],[15.2,.9,.38],[17,-2.2,.34],[7.4,-1.9,.46],[21.5,2.2,.26]].map(([y,a,s])=>[y,knot(kn(y,front+a,s))]);
 const at=(y0,y1)=>other.filter(o=>o[0]>=y0&&o[0]<y1).map(o=>o[1]);
 const rags=[];// what hangs under it when it stands up
@@ -28,14 +34,13 @@ m.piece('trunk3','Trunk3',merge(seg(27,40),...at(J3[2],40).map(o=>o.ring)),{colo
 m.bone('Heart','Trunk1',pt(kn(5.2,front,1),.1).toArray());
 // mouth: a crooked split; the dark behind it lies inside the wood (bone Maw) and is pushed out through the bark when it opens
 const cp=(y,da,l)=>pt(kn(y,front+da,1),l);const mo=[];for(const[da,y]of[[-.72,8.5],[-.45,8.05],[-.12,8.2],[.2,7.7],[.5,7.75],[.8,7.2]])mo.push(cp(y,da,.0));const mc=cp(7.95,0,0);
-m.bone('Jaw','Trunk1',mc.toArray()).bone('Maw','Trunk1',mc.toArray());const lips=[1,-1].map(s=>rootlet(mo.map((p,i)=>V(p.x,p.y+s*.07*sin(i/5*PI),p.z-.03)),.085,.05,11,5));
+m.bone('Jaw','Trunk1',mc.toArray()).bone('Maw','Trunk1',mc.toArray());const lips=[1,-1].map(s=>rootlet(mo.map((p,i)=>V(p.x,p.y+s*.07*sin(i/5*PI),p.z-.03)),.15,.07,14,7,.12));
 m.piece('mouth','Maw',shade(solid(K.limb(mo.map((p,i)=>{const c=cp([8.5,8.02,8.12,7.68,7.68,7.2][i],[-.62,-.42,-.12,.2,.46,.7][i],-.66);return c}),t=>.3*sin(PI*cl(t,.06,.94))**.6*(1+.18*sin(t*17)),12,8)),()=>1),{color:'#1f1d1e',slot:'dark',shadow:false});
 m.piece('lip_top','Trunk1',lips[0],{color:B2,slot:'bark',mat:'Slate',shadow:false,shape:'Block'});m.piece('lip_low','Jaw',lips[1],{color:B2,slot:'bark',mat:'Slate',shadow:false,shape:'Block'});
-m.piece('holes','Trunk1',merge(eyR.hole,eyL.hole,...at(J3[0]+.3,J3[1]-.3).map(o=>o.hole)),{color:'#2b2a2c',slot:'dark',shadow:false,shape:'Block'});m.piece('holes2','Trunk2',merge(...at(J3[1]-.3,J3[2]).map(o=>o.hole)),{color:'#2b2a2c',slot:'dark',shadow:false,shape:'Block'});
 // eyes: wet amber, shut behind lids of bark
 for(const[e,n]of[[eyR,'R'],[eyL,'L']]){const l=n.toLowerCase(),c=e.c.clone().addScaledVector(e.d,-.02);m.bone('Eye'+n,'Trunk1',c.toArray()).bone('Lid'+n,'Trunk1',c.toArray());const f=(g,o)=>put(g,c.x+e.d.x*o,c.y,c.z+e.d.z*o,0,e.yaw,0);
  m.piece('eye_'+l,'Eye'+n,solid(f(ball(.27,.29,.15,12,8),.04)),{color:'#d8b766',slot:'eye',refl:.12,shadow:false});m.piece('pupil_'+l,'Eye'+n,solid(f(ball(.06,.19,.05,7,6),.17)),{color:'#17110c',slot:'pupil',shadow:false});
- for(const[q,s]of[['up',1],['low',-1]]){m.bone('Lid'+q+n,'Lid'+n,c.toArray());const g=B.both(K.surf((u,v)=>{const a=lerp(-1.5,1.5,u),b=v*1.5;return[.37*sin(a)*cos(b*.6),s*.4*sin(b)*(.35+.65*cos(a*.8))*1,.08+.13*cos(b)*cos(a*.8)]},8,4));m.piece('lid_'+q+'_'+l,'Lid'+q+n,shade(f(g,.05),(x,y,z)=>.75+.25*B.noise(x*6,y*14,z*6)),{color:'#5d5a54',slot:'lid',mat:'Slate',shadow:false})}}
+ for(const[q,s]of[['up',1],['low',-1]]){m.bone('Lid'+q+n,'Lid'+n,c.toArray());const g=B.both(K.surf((u,v)=>{const a=lerp(-1.5,1.5,u),b=v*1.5;return[.37*sin(a)*cos(b*.6),s*.4*sin(b)*(.35+.65*cos(a*.8))*1,.08+.13*cos(b)*cos(a*.8)+.018*sin(b*9+a)]},14,9));m.piece('lid_'+q+'_'+l,'Lid'+q+n,shade(f(g,.05),(x,y,z)=>.34+.3*B.noise(x*6,y*14,z*6)),{color:'#a5a198',slot:'lid',mat:'Slate',shadow:false})}}
 // ---- boughs. Two of them are arms, though not until later
 const strands=[];const hang=(p,l)=>strands.push({pts:[p,[p[0]+.1,p[1]-l*.5,p[2]+.08],[p[0]-.05,p[1]-l,p[2]]],r:R.r(.07,.13),c:R.r(.65,1)});
 for(const[n,s]of[['R',1],['L',-1]]){const l=n.toLowerCase(),sh=[.4+s*.9,14.6-(s<0?1.4:0),-.2],el=[s*4.9,17.6-(s<0?1.6:0),-1.2],wr=[s*7.4,22-(s<0?1.8:0),-1.7];m.bone('Arm'+n,'Trunk2',sh).bone('Fore'+n,'Arm'+n,el).bone('Hand'+n,'Fore'+n,wr);
@@ -54,4 +59,4 @@ for(let i=1;i<=N;i++){const a=front+((i-1)/N)*2*PI*1+.2,c=cos(a),s=sin(a)*0,dir=
  m.piece('rootc'+i,'RootC'+i,merge(rootlet([u(5.15*L,.4,bw),u(5.9*L,.18,bw+.1),u(6.7*L,-.05,bw+.35),u(7.6*L,-.5,bw+.2)],.31,.03,6,6,.12),rootlet([u(5.5*L,.25,bw),u(6.3*L,.05,bw-.6),u(7*L,-.4,bw-1)],.17,.02,4,4)),{color:BK,slot:'bark',mat:'Slate',shape:'Block',shadow:false})}
 // ---- the seam
 const sm=(id,b,y0,y1,w,n)=>{const g=[],line=(a0,a1,Y0,Y1,ww,nn)=>{const p=[];for(let i=0;i<=nn;i++){const t=i/nn,q=kn(lerp(Y0,Y1,t),front+lerp(a0,a1,t)+R.r(-.13,.13),1);p.push([q.a/(2*PI),q.t])}for(const e of[1,-1])g.push(crack(TS.S,p,ww*(e>0?1:.55),e>0?.2:.24))};line(sm.a,sm.a+(y1-y0)*.13,y0,y1,w,n);for(let i=0;i<3;i++){const t=R.r(.15,.8),y=lerp(y0,y1,t),a=sm.a+(y1-y0)*.13*t;line(a,a+R.pick([-1,1])*R.r(.5,.9),y,y+R.r(.8,1.8),w*.45,4)}sm.a+=(y1-y0)*.13;m.piece(id,b,merge(...g),{color:'#ffce7a',slot:'glow',mat:'Neon',group:'seam:on',shadow:false,ao:false,shape:'Block'})};
-sm.a=-1.25;sm('seam0','Base',.6,J3[0],.13,8);sm('seam1','Trunk1',J3[0],J3[1],.12,12);sm('seam2','Trunk2',J3[1],J3[2],.09,11);sm('seam3','Trunk3',J3[2],25.5,.06,9);photo(m,{skin:'birch',slots:['bark'],tile:7,trunk:['foot','trunk1','trunk2','trunk3']});photo(m,{skin:'moss',slots:['moss'],tile:3});return m}
+sm.a=-1.25;sm('seam0','Base',.6,J3[0],.13,8);sm('seam1','Trunk1',J3[0],J3[1],.12,12);sm('seam2','Trunk2',J3[1],J3[2],.09,11);sm('seam3','Trunk3',J3[2],25.5,.06,9);photo(m,{skin:'birch',slots:['bark','lid'],tile:7,trunk:['foot','trunk1','trunk2','trunk3']});photo(m,{skin:'moss',slots:['moss'],tile:3});return m}

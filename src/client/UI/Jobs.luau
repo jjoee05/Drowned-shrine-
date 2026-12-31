@@ -5,6 +5,7 @@
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Theme = require("./Theme")
 local Draw = require("./Draw")
+local Doodles = require("./JournalDoodles")
 local C, F, box, text, line, hex = Theme.C, Theme.F, Theme.box, Theme.text, Theme.line, Theme.hex
 local INK, FAINT = hex("#3a2614"), hex("#7d5c37")
 local MW, MH = 1130, 800 -- the map
@@ -39,28 +40,15 @@ local function pen(f, pts, th, col, o) -- a crooked line through points, never q
 	o = o or {}
 	for i = 2, #pts do line(f, pts[i - 1][1], pts[i - 1][2], pts[i][1], pts[i][2], th or 3, col or INK, { round = true, z = o.z or 2, trans = o.trans }) end
 end
-local function tree(f, x, y, s, round)
-	line(f, x, y, x, y - s * 0.4, s * 0.09, INK, { round = true, z = 2 })
-	if round then
-		for _, q in { { 0, -0.72, 0.62 }, { -0.24, -0.56, 0.44 }, { 0.24, -0.54, 0.46 } } do box(f, x + q[1] * s, y + q[2] * s, q[3] * s, q[3] * s, { color = hex("#c3b06f"), corner = 0.5, anchor = AN, stroke = 2.5, strokeColor = INK, z = 2 }) end
-		pen(f, { { x - s * 0.1, y - s * 0.62 }, { x + s * 0.02, y - s * 0.55 }, { x + s * 0.14, y - s * 0.66 } }, 2, FAINT)
-	else
-		for i = 0, 2 do
-			local w, yy = s * (0.62 - i * 0.15), y - s * (0.28 + i * 0.24)
-			pen(f, { { x - w / 2, yy }, { x, yy - s * 0.32 }, { x + w / 2, yy }, { x - w / 2, yy } }, 2.6, INK)
-			pen(f, { { x + w * 0.08, yy - s * 0.07 }, { x + w * 0.26, yy - s * 0.05 } }, 2, FAINT)
-		end
+-- the places, cut from little models of our own (tools/place_look.mjs m_*, tools/engrave.py). cx, cy = the middle of a square of that size
+local function place(f, id, cx, cy, size)
+	local e = Doodles.engrave(f, Doodles.faces["m_" .. id], cx - size / 2, cy - size / 2, size, INK, true)
+	e.ZIndex = 2
+	return function(x, y, w, h, col, o) -- a light in it, at a spot the model printed
+		o = o or {}
+		box(f, cx + (x - 0.5) * size, cy + (y - 0.5) * size, w * 2.4, h * 2.4, { color = col, trans = 0.72, corner = 0.5, anchor = AN, z = 3 })
+		return box(f, cx + (x - 0.5) * size, cy + (y - 0.5) * size, w, h, { color = col, corner = o.corner or 0.5, anchor = AN, z = 4, stroke = 1.5, strokeColor = INK })
 	end
-end
-local function peak(f, x, y, w, h, snow)
-	pen(f, { { x - w / 2, y }, { x - w * 0.27, y - h * 0.52 }, { x - w * 0.17, y - h * 0.5 }, { x, y - h }, { x + w * 0.13, y - h * 0.66 }, { x + w * 0.22, y - h * 0.6 }, { x + w / 2, y } }, 3.6, INK)
-	for i = 0, 4 do line(f, x + w * (0.05 + i * 0.075), y - h * (0.78 - i * 0.15), x + w * (0.0 + i * 0.085), y - h * (0.5 - i * 0.11), 2, FAINT, { round = true, z = 2 }) end
-	if snow then pen(f, { { x - w * 0.12, y - h * 0.7 }, { x - w * 0.04, y - h * 0.62 }, { x + w * 0.02, y - h * 0.72 }, { x + w * 0.1, y - h * 0.64 } }, 2.4, INK) end
-end
-local function house(f, x, y, s, lit)
-	box(f, x - s / 2, y - s * 0.62, s, s * 0.62, { color = hex("#e8cf96"), stroke = 2.6, strokeColor = INK, z = 2 })
-	pen(f, { { x - s * 0.62, y - s * 0.6 }, { x, y - s * 1.2 }, { x + s * 0.62, y - s * 0.6 } }, 3, INK, { z = 3 })
-	box(f, x - s * 0.13, y - s * 0.46, s * 0.26, s * 0.28, { color = if lit then C.lantern else INK, z = 3 })
 end
 local function wave(f, x, y, w, col)
 	local p = {}
@@ -91,47 +79,29 @@ local function drawMap(f)
 		pen(f, p, 2.8, hex("#4c6672"))
 	end
 	-- the mountain: three peaks, smoke, and one eye nobody will discuss
-	peak(f, 98, 330, 170, 128, true)
-	peak(f, 300, 322, 150, 104, true)
-	peak(f, 196, 344, 236, 196, true)
-	for i = 0, 5 do box(f, 222 + i * 23 + math.sin(i * 1.7) * 5, 152 - i * 3, 15 + i * 5, 12 + i * 3, { corner = 0.5, anchor = AN, stroke = 2, strokeColor = FAINT, strokeTrans = 0.12 * i, z = 1 }) end
-	box(f, 178, 292, 22, 11, { corner = 0.5, stroke = 2.4, strokeColor = INK, color = hex("#d98b2b"), anchor = AN, z = 3 })
-	box(f, 178, 292, 3, 11, { color = INK, anchor = AN, z = 4 })
+	local peak = place(f, "peak", 190, 236, 344)
+	peak(0.53, 0.64, 20, 10, hex("#d98b2b"))
+	box(f, 190 + 0.03 * 344, 236 + 0.14 * 344, 3, 10, { color = INK, anchor = AN, z = 5 })
 	-- the walking wood: some of the trees have footprints
-	for _, q in { { 66, 520, 74 }, { 128, 496, 66 }, { 104, 566, 86 }, { 236, 510, 72 }, { 292, 486, 60 }, { 250, 570, 82 }, { 42, 600, 70 } } do tree(f, q[1], q[2], q[3]) end
-	tree(f, 178, 556, 100)
-	box(f, 178, 522, 7, 24, { color = C.lantern, corner = 0.5, anchor = AN, z = 4 })
+	local wood = place(f, "wood", 176, 508, 300)
+	wood(0.5, 0.6, 8, 20, C.lantern)
 	for i = 0, 4 do for s = 0, 1 do box(f, 196 + i * 20 + s * 8, 588 + i * 7 + s * 9, 5, 9, { color = INK, corner = 0.5, rot = 60, z = 2 }) end end
 	-- the oak, leaning, as it has for ninety years
-	line(f, 392, 726, 414, 664, 11, INK, { round = true, z = 2 })
-	for _, q in { { 426, 640, 64 }, { 392, 652, 48 }, { 458, 656, 48 }, { 438, 672, 42 } } do box(f, q[1], q[2], q[3], q[3] * 0.86, { color = hex("#c3b06f"), corner = 0.5, anchor = AN, stroke = 3, strokeColor = INK, z = 2 }) end
+	place(f, "oak", 400, 680, 176)
 	-- the bridge. It would like to be drawn larger
-	for i = 0, 8 do
-		local a = math.pi * (1 - i / 8)
-		local b = math.pi * (1 - (i + 1) / 8)
-		if i < 8 then for _, r in { 62, 44 } do line(f, 566 + math.cos(a) * r, 486 - math.sin(a) * r * 0.62, 566 + math.cos(b) * r, 486 - math.sin(b) * r * 0.62, 3.4, INK, { round = true, z = 4 }) end end
-		line(f, 566 + math.cos(a) * 44, 486 - math.sin(a) * 27, 566 + math.cos(a) * 62, 486 - math.sin(a) * 38, 2.4, INK, { z = 4 })
-	end
-	for _, dx in { -10, 10 } do box(f, 566 + dx, 482, 8, 6, { color = hex("#d98b2b"), corner = 0.5, anchor = AN, z = 5 }) end
+	local bridge = place(f, "bridge", 566, 452, 206)
+	for s = -1, 1, 2 do bridge(0.5 + s * 0.05, 0.635, 9, 7, hex("#d98b2b")) end
 	-- the glade: a ring of round trees, a pool, one horn
-	for i = 0, 6 do tree(f, 590 + math.cos(i / 7 * 6.28 + 0.4) * 92, 268 + math.sin(i / 7 * 6.28 + 0.4) * 34, 54, true) end
-	box(f, 590, 262, 70, 22, { corner = 0.5, color = hex("#c3d0d6"), stroke = 2.4, strokeColor = INK, anchor = AN, z = 4 })
-	pen(f, { { 582, 238 }, { 596, 206 }, { 600, 240 } }, 2.6, INK, { z = 5 })
+	place(f, "glade", 590, 246, 262)
 	-- the cliffs, and what lies at the bottom that ought to be at the top
-	for i = 0, 6 do pen(f, { { 900 + i * 19, 216 - i * 4 }, { 904 + i * 19, 252 }, { 896 + i * 21, 292 + (i % 3) * 8 } }, 2.8, INK) end
-	pen(f, { { 884, 222 }, { 930, 204 }, { 980, 206 }, { 1024, 192 } }, 4, INK)
-	for i = -2, 2 do line(f, 1000 + i * 7, 316, 1000 + i * 11, 300 - (2 - math.abs(i)) * 8, 4, hex("#c0561c"), { round = true, z = 3 }) end
+	local cliff = place(f, "cliff", 938, 262, 190)
+	cliff(0.75, 0.83, 13, 11, hex("#c0561c"))
 	-- St Bride's, to the shoulders in the lake
-	box(f, 906, 590, 226, 64, { corner = 0.5, color = hex("#a9bcbc"), trans = 0.15, stroke = 2.6, strokeColor = hex("#4c6672"), anchor = AN, z = 2 })
-	box(f, 880, 512, 36, 74, { color = hex("#e8cf96"), stroke = 3, strokeColor = INK, z = 3 })
-	pen(f, { { 876, 514 }, { 898, 466 }, { 920, 514 } }, 3.4, INK, { z = 4 })
-	pen(f, { { 922, 584 }, { 922, 552 }, { 962, 540 }, { 990, 556 }, { 990, 584 } }, 3.4, INK, { z = 4 })
-	box(f, 898, 536, 14, 18, { color = INK, corner = 5, anchor = AN, z = 4 })
-	for _, q in { { 846, 588 }, { 902, 602 }, { 960, 592 } } do wave(f, q[1], q[2], 46, hex("#4c6672")) end
+	box(f, 906, 592, 214, 62, { corner = 0.5, color = hex("#a9bcbc"), trans = 0.45, anchor = AN, z = 1 })
+	place(f, "church", 906, 540, 250)
 	-- Crookwick, on its slope; one window lit
-	for i, q in { { 566, 668, 34 }, { 610, 654, 40 }, { 656, 664, 36 }, { 700, 648, 44 }, { 744, 666, 34 }, { 634, 690, 34 }, { 684, 696, 38 } } do house(f, q[1], q[2], q[3], i == 6) end
-	line(f, 724, 652, 724, 588, 14, INK, { z = 2 })
-	pen(f, { { 712, 590 }, { 724, 562 }, { 736, 590 } }, 4, INK)
+	local town = place(f, "town", 656, 640, 236)
+	town(0.438, 0.672, 9, 11, C.lantern, { corner = 2 })
 	-- the roads, trodden
 	local gate = { 650, 640 }
 	for _, r in { { gate, { 560, 716 }, { 480, 734 }, { 402, 732 } }, { { 402, 732 }, { 300, 700 }, { 210, 610 } }, { gate, { 616, 566 }, { 582, 500 } }, { { 572, 446 }, { 520, 372 }, { 566, 300 } }, { { 520, 372 }, { 420, 310 }, { 306, 344 } }, { { 566, 450 }, { 740, 400 }, { 826, 300 }, { 890, 240 } }, { gate, { 770, 616 }, { 838, 578 } } } do
@@ -140,7 +110,7 @@ local function drawMap(f)
 	-- her remarks
 	local function note(str, x, y, w, rot, size) text(f, str, x, y, w, 40, { font = F.hand, size = size or 25, color = FAINT, rot = rot or 0, scaled = true, min = 20, z = 3 }) end
 	note("sea (cold)", 1036, 404, 92, 78, 24)
-	note("mind the edge", 838, 318, 170, -6)
+	note("mind the edge", 706, 206, 150, -6)
 	note("he IS in", 632, 500, 100, -8)
 	note("home", 778, 650, 80, 5)
 	-- a rose with too many norths

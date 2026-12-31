@@ -236,8 +236,12 @@ function Stub.new(opts)
 		for _, c in self._ch do if c._c == n then return c end end
 		return nil
 	end
-	function methods:FindFirstChildWhichIsA(n)
-		for _, c in self._ch do if c:IsA(n) then return c end end
+	function methods:FindFirstChildWhichIsA(n, deep)
+		for _, c in self._ch do
+			if c:IsA(n) then return c end
+			local q = deep and c:FindFirstChildWhichIsA(n, true)
+			if q then return q end
+		end
 		return nil
 	end
 	function methods:FindFirstAncestorOfClass(n)

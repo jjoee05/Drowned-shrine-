@@ -195,6 +195,56 @@ local function reveal(o) return function(W) boot(W, closing({ phase = "Day" })) 
 L.reveal = function(W) local w = table.clone(S.wands.w1) w.marks = { { step = "carve", kind = "gouge", text = "A gouge where the knife went in too far.", at = 0.3 }, { step = "core", kind = "short", text = "The core sits short of the tip." }, { step = "bind", kind = "hasty", text = "The rune was burnt in a hurry: pale at one end." } } reveal({ wand = w })(W) end
 L.revealclean = reveal({ coop = true, by = "Jo & Marlow" })
 L.revealburst = reveal({ exploded = true })
+-- the real Hud over an empty room (hands and interface): hud (a day), hudnight (a job, hurt, a note, a line said)
+local function hud(state, act) return function(W)
+	local device = W.controls.device
+	local R3 = require("@lune/roblox")
+	W.mods["src/client/Hud"] = nil
+	local sig = function() return { Connect = function() return { Disconnect = function() end } end } end
+	local press = {} -- W.press2("Triggered", prompt): as if a button were pressed on something
+	local function on(n) return { Connect = function(_, fn) press[n] = fn return { Disconnect = function() end } end } end
+	W.press2 = function(n, ...) press[n](...) end
+	W.services.ProximityPromptService = { PromptShown = on("Shown"), PromptHidden = on("Hidden"), PromptTriggered = on("Triggered"), PromptButtonHoldBegan = on("Began"), PromptButtonHoldEnded = on("Ended") }
+	W.services.Lighting = W.services.Lighting or W.inst("Folder")
+	W.services.Players.PlayerRemoving = W.services.Players.PlayerRemoving or sig()
+	W.get = W.get or {}
+	W.get.IsTenFootInterface = function() return function() return device ~= "touch" end end
+	local nop = function() end
+	W.mods["src/client/Camera"] = { mode = "play", cframe = R3.CFrame.new(0, 5, 0), body = { speed = 0, down = 0 }, setUIMode = nop, shake = nop, kick = nop, punchFov = nop }
+	W.played = {}
+	W.mods["src/client/Viewmodel"] = { play = function(n) table.insert(W.played, n) end, stop = function(n) table.insert(W.played, "-" .. n) end, canPlay = function() return false end, event = { Connect = nop } }
+	W.mods["src/client/DayWonder"] = { start = nop, init = nop }
+	W.mods["src/client/DayGuide"] = { start = nop, init = nop }
+	W.mods["src/client/Feel/Haptics"] = { pulse = nop }
+	local CS = W.require("src/client/ClientState")
+	CS.init()
+	local H = W.require("src/client/Hud")
+	H.init()
+	H.start()
+	W.fire("State", state, true)
+	W.step(2.5)
+	if act then act(W, H) end
+end end
+L.hud = hud(closing({ phase = "Day", day = 9, clock = 0.4, objective = "Somebody is at the counter." }))
+L.hudnight = hud(closing({ phase = "Night", day = 9, objective = "Take the wedge to the oak", mission = { id = "oak", title = "The Falling Oak", bars = { { label = "The oak", value = 0.62 } } } }), function(W, H)
+	H.toast({ text = "A new core for the shelf: oak heart-grain.", tone = "good", icon = "wand" })
+	H.subtitle("Mother Tansy", "Stand on the side it isn't falling. That's the whole of forestry.", 6)
+	W.step(1)
+end)
+L.hudhurt = hud(closing({ phase = "Night", day = 9, objective = "Get to the bell", players = { ["1"] = { name = "Jo", coat = 1, ready = false, hp = 24, maxHp = 100, down = false, where = "Area_church" }, ["2"] = { name = "Marlow", coat = 2, ready = false, hp = 60, maxHp = 100, down = false, where = "Area_church" } } }), function(W, H)
+	H.hurt(26)
+	W.step(0.15)
+end)
+L.hudpress = hud(closing({ phase = "Day", day = 9 }), function(W) -- which movement each press starts; prints and fails when wrong
+	local me = W.services.Players.LocalPlayer
+	local function prompt(text, hold, hand) return { ActionText = text, ObjectText = "", HoldDuration = hold, GetAttribute = function() return hand end } end
+	local function said(f) table.clear(W.played) f() local r = {} for _, n in W.played do if string.sub(n, 1, 1) ~= "-" then table.insert(r, n) end end return table.concat(r, " ") end
+	for _, q in { { "Pick up", 0, "take" }, { "Open the shop", 0, "open" }, { "Speak to them", 0, "greet" }, { "Give the wand", 0, "" }, { "Make a wand", 0, "reach" }, { "Knock twice", 0, "stroke", "stroke" }, { "Look closer", 0.4, "" }, { "Take it", 0.4, "take" } } do
+		local got = said(function() W.press2("Triggered", prompt(q[1], q[2], q[4]), me) end)
+		print(`press {q[1]}: {got}`)
+		if got ~= q[3] then error(`{q[1]} plays {got}, not {q[3]}`) end
+	end
+end)
 -- the finished label, by rarity (hands and interface): revealdone1 .. revealdone7
 for r, q in { { 1, 1 }, { 1, 3 }, { 1.2, 12 }, { 2, 60 }, { 2, 500 }, { 3, 5000 }, { 4, 60000 } } do L["revealdone" .. r] = function(W) reveal({ roll = { r = r, luck = q[1], oneIn = q[2], new = r == 5 } })(W) for _, z in W.UI.UI and { 1 } or { 1 } do W.click(W.find("Skip")) W.step(4) end end end
 -- the pause board (front): each tab

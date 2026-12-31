@@ -3,7 +3,7 @@
 #   rows 1-2: four clouds that float (flat underneath) · row 3: two banks, soft below, for the sea of cloud · row 4: a bank, and a rag of mist
 # The moon stands ahead of the rider and above, so it is BEHIND them: bright rims, dark bellies.
 import numpy as np
-from scipy.ndimage import zoom,gaussian_filter,shift
+from scipy.ndimage import zoom,gaussian_filter,shift,label
 from PIL import Image
 W,H,D=512,256,150
 def noise(r,sh,cell): # smooth noise, one axis after the other
@@ -40,9 +40,10 @@ def bake(seed,kind):
         for i in range(12):px=r.uniform(-1.2,1.2);lumps.append((px,1+r.uniform(-.3,.3),r.uniform(-.3,.3),r.uniform(.3,.6)))
     for px,py,pz,R in lumps:f=np.maximum(f,1-np.sqrt((u-px)**2+((v-py)*(1.0))**2+(q-pz)**2)/R)
     n1=.5*(fbm(r,f.shape,30,5,.58)+turned(fbm(r,(d,h+w,h+w),34,5,.58),h,w));n2=fbm(r,f.shape,8,3,.6)
-    if kind=='rag':den=np.clip(f*.5+.75*n1-.62,0,1)*.35
+    if kind=='rag':den=np.clip(f*.5+.75*n1-.62,0,1)*.6
     else:den=np.clip((f+.95*(n1-.42)+.28*(n2-.45))*5.5,0,1)
-    if kind=='float':den*=np.clip((v-base-.03*n1)*16,0,1)
+    if kind=='float': # underneath it is ragged: lumps hang down, and it thins to nothing
+        big=turned(noise(r,(d,h+w,h+w),26),h,w);mid=turned(noise(r,(d,h+w,h+w),9),h,w);hang=.42*(big[:,h//2:h//2+1,:]-.5)+.2*(mid-.5);den*=np.clip((v-base-.02+hang+.12*(n2-.5)+.10*(u/1.2)**2*-1)*4.6,0,1)
     if kind=='bank':den*=np.clip((v-.04)*4,0,1)
     den=gaussian_filter(den,.6)
     # light: from behind (far z) and above. Walk from the far side towards us
@@ -64,6 +65,8 @@ def bake(seed,kind):
     col=C/np.maximum(A,1e-4)[...,None];col=1-np.exp(-col*1.15)
     if kind=='bank':
         fade=np.clip((v[0]-.1)/.62,0,1);A=A*(fade*fade*(3-2*fade))
+    if kind=='float': # no crumbs lying about by themselves
+        lab,n=label(A>.12);big=np.bincount(lab.ravel())[1:].argmax()+1;A=A*gaussian_filter((gaussian_filter((lab==big).astype(float),3)>.08).astype(float),2)
     ex=np.clip((1-np.abs(x[0]/w-.5)*2)*6,0,1);A=A*ex*np.clip(y[0]/6,0,1)*np.clip((h-1-y[0])/4,0,1)
     im=np.dstack([np.clip(col,0,1),A]);im=np.clip(zoom(im,(S,S,1),order=1),0,1)
     return (im*255).astype(np.uint8)
