@@ -21,7 +21,7 @@ tt=0.;r_=0
 while tt<.992:
     w=wd(tt);step=max(.10,.215*w);
     a=(np.arange(na)+.5*(r_%2))/na;u.append(a);t.append(np.full(na,tt));sz.append(np.full(na,step));tt+=step/LEN;r_+=1
-u,t,sz=map(np.concatenate,(u,t,sz));y=np.sin(u*2*np.pi);keep=(y>-.80)&(R.rand(len(u))>.012);u,t,sz=u[keep],t[keep],sz[keep];o=np.argsort(-t);u,t,sz=u[o],t[o],sz[o]
+u,t,sz=map(np.concatenate,(u,t,sz));y=np.sin(u*2*np.pi);keep=(y>-.34)&(R.rand(len(u))>.012);u,t,sz=u[keep],t[keep],sz[keep];o=np.argsort(-t);u,t,sz=u[o],t[o],sz[o]
 P,N=skinp(u,t);c=hide(P,u)*(1+R.normal(0,.10,(len(P),1)));wr=R.rand(len(P),1)**3
 def scol(t_,e): q=c*(.42+.58*min(1,t_*1.9));return q*(1.0 if e else .72)+(GD*.35+.10)*(.30*wr)*(1 if t_>.6 or e else 0)
 W_=2*np.pi*wd(t)*.97/na*1.55;s=horny(P,N,np.repeat(A(0,0,1)[None],len(P),0),sz*2.05,W_,c*1.12,R,lift=.09,rim=c*1.5+GD*.35,keel=.15,jit=.02,rows=(0,.58,1),wide=(.76,1,.40),turn=.85,rock=.10);s['W']=Wb(s['src']);k.add('scales','Scale',s)
@@ -29,7 +29,7 @@ bt=[];tt=.03
 while tt<.985:
     st=.30*wd(tt)**.6;t0,t1=tt,tt+st*1.35/LEN
     def f(a,b,t0=t0,t1=t1): q=.75+(a-.5)*.42;sn=np.sin(np.pi*np.clip(a,.02,.98))**.3;p,_=skinp(q,t0+(t1-t0)*np.minimum(b/.86,1)*(1-.10*np.abs(2*a-1)**3),.02+(.03+.075*np.minimum(b/.86,1)**1.5)*sn*np.where(b>.9,.25,1));return p
-    q=sheet(f,6,4,lambda a,b,p:mix(np.repeat(BL[None],len(a),0),np.repeat((GN*.9)[None],len(a),0),np.clip(np.abs(2*a-1)**2.2*.75+.55*ss(.05,.45,noise(p*A(1.6,1.6,.8),8))+.25*ss(.2,.4,noise(p*4,9)),0,1))*np.where(b>.9,.20,.42+.62*np.minimum(b,.8))[:,None]*(1+.22*noise(p*1.3,3)+.10*np.sin(a*40+4*noise(p*2,1)))[:,None]);
+    q=sheet(f,6,4,lambda a,b,p:mix(np.repeat(BL[None],len(a),0),np.repeat((GN*.9)[None],len(a),0),np.clip(np.abs(2*a-1)**2.2*.75+.55*ss(.05,.45,noise(p*A(1.6,1.6,.8),8))+.25*ss(.2,.4,noise(p*4,9)),0,1))*np.where(b>.9,.20,.42+.62*np.minimum(b,.8))[:,None]*(1+.22*noise(p*1.3,3)+.10*np.sin(a*40+4*noise(p*2,1))-.34*np.exp(-(np.abs(noise(p*A(2.2,2.2,.7),14))/.05)**2)-.22*np.exp(-((a-.5)/.02)**2)+.16*(np.abs(b-.8)<.1))[:,None]);
     if q['n'][:,1].mean()>0: q['i']=q['i'][:,::-1];q['n']=-q['n']
     q['W']=Wb(q['v']);bt.append(q);tt+=st/LEN
 k.add('belly','Scale',*bt)

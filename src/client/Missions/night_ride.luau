@@ -1057,7 +1057,7 @@ return function(C, plan, own)
 			local z = -r(40, 330)
 			shore(({ "pine_mid", "birch_mid", "pine_far", "oak_mid" })[1 + math.floor(r() * 3.99)], side * (66 + 48 * math.min(1, -z / 200) + r(8, 60)), z, r(0.9, 1.5), 1.5)
 		end
-		for i = 1, if small then 6 else 14 do shore("pine_far", -90 + i * (if small then 28 else 13), -r(345, 385), r(1, 1.5), 3) end
+		for i = 1, if small then 6 else 14 do shore(if i % (if small then 3 else 2) == 0 then "pine_mid" else "pine_far", -90 + i * (if small then 28 else 13), if i % 2 == 0 then -r(340, 356) else -r(366, 392), r(1, 1.5), 3) end -- the near row in full, the far-away kind only behind it
 		for i = 1, if small then 6 else 14 do shore("reeds_real", (if i % 2 == 0 then 1 else -1) * r(14, 80), -r(306, 316), r(1, 1.6), -0.6) end
 		-- the mill lights, and the cart waiting at the end of the boards
 		local cart = frame * CF(9, 2.2, -327) * ANG(0, math.pi, 0)
@@ -1225,6 +1225,11 @@ return function(C, plan, own)
 				local s = frame * CF(-17, -11 + 7.6 * e + math.sin(q * 1.6) * 0.12, -298) * ANG(0, math.rad(186), 0)
 				if S.how == "cruel" then s *= CF(0, -9 * math.min(1, (C:now() - S.howT) / 3) ^ 2, 0) end
 				legs(1.2, if S.how then 0.05 else 0.25, dt)
+				for i = 1, 8 do -- it sits: the knees go down under the water, or they lie round it like petals
+					local an = (i - 0.5) / 8 * math.pi * 2
+					local out = V3(math.cos(an), 0, math.sin(an))
+					S.rig.pose["Hip" .. i] = CFrame.fromAxisAngle(out:Cross(UP), -0.62) * (S.rig.pose["Hip" .. i] or CF())
+				end
 				S.rig:apply(s)
 				if S.how == "kind" then -- it takes at once: he has been waiting for it
 					S.tree = S.tree or put({ model = "sapling_real", cf = FAR, scale = 0.5 })

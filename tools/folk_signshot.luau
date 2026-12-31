@@ -29,9 +29,12 @@ for _, q in serde.decode("json", fs.readFile(process.args[1])) do
 		local h = board:PointToObjectSpace(fist)
 		if q.who == "hollow" and Sign.busy(t) > 0.05 then
 			local nib = board * Sign.tip(t)
-			local pen = R.CFrame.lookAt(nib, nib + board:VectorToWorldSpace((h - Sign.tip(t) + V3(0.04, 0.02, -0.17)).Unit), board.UpVector)
+			local pen = R.CFrame.lookAt(nib, nib + (w.Index1R.Position:Lerp(w.Thumb2R.Position, 0.35) + w.HandR.ZVector * -0.03 - nib).Unit, board.UpVector)
 			for _, x in PEN do put(pen * CF(0, 0, -(x[1] + x[2] / 2)), { x[3], x[3], x[2] }, x[4]) end
 			if t > Sign.FROM and t < Sign.OFF then worst = math.max(worst, ((h - Sign.tip(t)) - Sign.GRIP).Magnitude) end
+			local tip = board:PointToObjectSpace(w.Index2R * V3(0, -0.20, 0)) - Sign.tip(t)
+			local web = board:PointToObjectSpace(w.Index1R.Position) - Sign.tip(t)
+			print(string.format("   finger tip %.2f %.2f %.2f   knuckle %.2f %.2f %.2f", tip.X, tip.Y, tip.Z, web.X, web.Y, web.Z))
 			print(string.format("t %.2f fist from the nib %.2f %.2f %.2f", t, h.X - Sign.tip(t).X, h.Y - Sign.tip(t).Y, h.Z - Sign.tip(t).Z))
 		end
 		local f = { _things = out }
