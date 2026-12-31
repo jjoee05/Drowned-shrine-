@@ -13,6 +13,7 @@ local DayUnveil = require(Shared.DayUnveil)
 local DayRide = require(Shared.DayRide)
 local DayJar = require(Shared.DayJar)
 local DaySheet = require(Shared.DaySheet)
+local DaySeven = require(Shared.DaySeven)
 local Regulars = require(Shared.Story.Regulars)
 local Actor = require(Shared.Actor)
 local Newspaper = require(Shared.Story.Newspaper)
@@ -531,32 +532,6 @@ local function day()
 	end
 	task.wait(1.5)
 end
--- Hollow buys "samples" of great cores for the Guild. Every one he gets makes the last night worse.
-local function sample()
-	if D.stage < 3 or D.flags.endless then return end
-	D.flags.sampled = D.flags.sampled or {}
-	for _, id in { "dragon_cinder", "dragon_tempest", "dragon_pale", "phoenix", "serpent", "unicorn_given", "unicorn_taken", "whisker", "whisker_given" } do
-		local kind = string.gsub(id, "_%a+$", "")
-		if (D.materials[id] or 0) > 0 and not D.flags.sampled[kind] then
-			D.flags.sampled[kind] = true
-			local m, coins = Items.materials[id], Balance.sample(id, D.stage)
-			local v = { item = string.lower(m.name), coins = coins }
-			local got = Cast.ask(nil, { speaker = "hollow", mood = "cold", auto = 30, text = Cast.bark("hollow_sample", v, "The Guild keeps a sample of every great core. For safety. {coins} coins for the {item}?"), choices = {
-				{ id = "keep", text = Cast.bark("sample_no", v, "It isn't for sale.") }, { id = "sell", text = Cast.bark("sample_yes", v, `Sell it for {coins} coins`) },
-			} })
-			if got == "sell" and (D.materials[id] or 0) > 0 then
-				Economy.give(id, -1)
-				Economy.coins(coins)
-				D.flags.hollowCores = (D.flags.hollowCores or 0) + 1
-				Cast.say("hollow", Cast.bark("hollow_thanks", v, "Most public-spirited."), { mood = "cold", anim = "bow" })
-			else
-				Cast.say("hollow", Cast.bark("hollow_no", v, "Of course. One grows attached. I shall ask again when you are tired."), { mood = "cold" })
-			end
-			State.patch({ flags = D.flags })
-			return
-		end
-	end
-end
 local function closingGoal()
 	local g = DayGoal.next(D)
 	if g and g.found and g.afford then Cast.goal("grow", { say = g.say, coins = g.cost }, "{say}: {coins} coins") else Cast.goal("closing", {}, "Close for the night") end
@@ -602,12 +577,14 @@ local function evening(who: string?)
 	end, Balance.time.closingMax)
 	if who and not moved then Cast.leave(who) end
 end
+-- THE CASE WITH SEVEN HOLLOWS (Shared/DaySeven): of every legend we have come home from he takes one sliver. Our own core stays ours. It is what the game counts in, so it is seen, not said
 local function closing()
 	Game.setPhase("Closing")
 	Customers.clear()
 	if first() then return firstEvening() end
 	-- he comes when he has something to say. Every other evening the takings are a line, and the evening is yours at once
-	local due = D.flags.certFirst ~= true or D.day % 4 == 0
+	local core = if D.flags.endless then nil else DaySeven.due(D.flags)
+	local due = D.flags.certFirst ~= true or D.day % 4 == 0 or core ~= nil
 	pcall(function() due = due or #Dialogue.forEvent("Closing", D.chapter, D.flags.chapterDay or 1, D.flags) > 0 end)
 	if not due then
 		Economy.certificate(false, true)
@@ -625,27 +602,61 @@ local function closing()
 		if Cast.event("first_certificate", nil, { hollow = true }) == 0 then Cast.say("hollow", "Good evening. Hollow. I am from the Guild. Please don't get up.", { mood = "cold", anim = "bow" }) end
 	end
 	Cast.event("Closing", nil, { [who] = true })
-	if not first then sample() end
 	-- his word on the day is something he does, not a page: up to the counter, the pen, the stamp, and he turns the board round (client/Anim/day_stamp, client/DaySheet)
 	local him = Cast.bring(who, "Customer")
 	Cast.goal("closing_sheet", {}, "")
-	local stamped = him and him.Parent
-	if stamped then
-		him:SetAttribute("Stars", DaySheet.stars(Economy.scoreNow()))
-		Cast.anim(him, "stamp")
-		task.wait(DaySheet.SHOWN)
+	local here = him and him.Parent
+	local score = DaySheet.stars(Economy.scoreNow())
+	-- a new core first: that is what he comes for. Then what the day was worth. Only the first few seconds are waited for; the rest he does while the evening is already ours
+	if here then
+		if core then
+			him:SetAttribute("Seven", core)
+			Cast.anim(him, "seven")
+			task.wait(DaySeven.SHOWN)
+		else
+			him:SetAttribute("Stars", score)
+			Cast.anim(him, "stamp")
+			task.wait(DaySheet.SHOWN)
+		end
+	end
+	if core then
+		D.flags.seven = D.flags.seven or {}
+		D.flags.seven[core] = true
+		State.patch({ flags = D.flags })
 	end
 	lastCert = Economy.certificate(first)
 	Economy.dayDone = true
 	Economy.newDay()
-	task.spawn(Save.write)
-	if stamped and him.Parent then
-		local g = lastCert.grade
-		Cast.say(who, `{g.title}. {if lastCert.remark ~= "" and #lastCert.remark < 90 then lastCert.remark else g.line}`, { mood = if g.id == "legendary" or g.id == "splendid" then "proud" else "cold", anim = "stamped", wait = false })
-		task.delay(DaySheet.LONG - DaySheet.SHOWN, function() if him.Parent and him:GetAttribute("Anim") == "stamped" then Cast.anim(him, "idle") end end)
-		local a = lastCert.awards[1]
+	local cert = lastCert
+	local function verdict()
+		local g = cert.grade
+		Cast.say(who, `{g.title}. {if cert.remark ~= "" and #cert.remark < 90 then cert.remark else g.line}`, { actor = him, mood = if g.id == "legendary" or g.id == "splendid" then "proud" else "cold", anim = "stamped", wait = false })
+		local a = cert.awards[1]
 		if a and a.title and a.text then task.delay(4, function() Cast.toast("award", {}, `{a.title}! {a.text}`, "good", "star") end) end
+		task.wait(DaySheet.LONG - DaySheet.SHOWN)
+		if him.Parent and him:GetAttribute("Anim") == "stamped" then Cast.anim(him, "idle") end
 	end
+	if core then
+		local n = DaySeven.laid(D.flags)
+		local fee = math.floor(Balance.sample("oak", D.stage) * 0.25 / 5 + 0.5) * 5
+		Economy.coins(fee)
+		Cast.toast("seven", { n = n, coins = fee }, "Cores for the Inspector: {n} of 7. +{coins}", "good", "star")
+		if here and him.Parent then
+			Cast.say(who, DaySeven.word(core, n), { actor = him, mood = if n >= 5 then "gentle" else "cold", anim = "sevened", wait = false })
+			task.spawn(function()
+				task.wait(DaySeven.LONG - DaySeven.SHOWN)
+				if not him.Parent or him:GetAttribute("Anim") ~= "sevened" then return end
+				Cast.anim(him, "idle")
+				task.wait(0.5)
+				if not him.Parent or Cast.actors[who] ~= him then return end
+				him:SetAttribute("Stars", score)
+				Cast.anim(him, "stamp")
+				task.wait(DaySheet.SHOWN)
+				if him.Parent and him:GetAttribute("Anim") == "stamp" then verdict() end
+			end)
+		end
+	elseif here and him.Parent then task.spawn(verdict) end
+	task.spawn(Save.write)
 	evening(who)
 end
 -- ── the end ────────────────────────────────────────────────────────────────────────────────────────────────

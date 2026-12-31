@@ -11,6 +11,7 @@ local Actor = require(Shared.Actor)
 local Items = require(Shared.Items)
 local Maps = require("./Maps")
 local DayGoal = require(game:GetService("ReplicatedStorage").Shared.DayGoal)
+local DaySeven = require(game:GetService("ReplicatedStorage").Shared.DaySeven)
 local State = require("./State")
 local Players = require("./Players")
 local Dialogue = require(Shared.Story.Dialogue)
@@ -355,6 +356,8 @@ end
 function Cast.goal(key: string, vars: any?, fallback: string?)
 	if key == "night" and State.data.day <= 1 then key = "tut_night" end -- one job, no board to read
 	local s = Util.fill(Toasts.objective[key] or fallback or "", vars)
+	local legend = if key == "night" and not State.data.flags.endless then DaySeven.next(State.data.flags, State.data.stage) else nil
+	if legend then s = `Core {legend.n} of 7: {legend.title}` end -- the night has one thing to go for, and it is the same thing the Inspector counts
 	local at = DayGoal.spot[key]
 	if s ~= State.data.objective or at ~= State.data.guide then State.patch({ objective = s, guide = at or State.NIL }) end
 end

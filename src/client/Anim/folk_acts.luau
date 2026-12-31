@@ -6,6 +6,7 @@
 local Swish = require("./day_swish")
 local Stamp = require("./day_stamp")
 local DayCase = require("./day_case")
+local DaySeven = require("./day_seven")
 local F = {}
 local sin, max, abs, exp, floor = math.sin, math.max, math.abs, math.exp, math.floor
 local min, pi = math.min, math.pi
@@ -721,6 +722,8 @@ function F.build(H)
 	A.swish = Swish.build(H, to, A) -- the whole gesture of trying a wand (day chat: client/Anim/day_swish)
 	A.stamp = Stamp.build(H, to, touch, A) -- the inspector fills in his sheet and stamps it (day chat: client/Anim/day_stamp)
 	A.case = DayCase.build(H, to, touch, A) -- the collector and his case (day chat: client/Anim/day_case)
+	A.seven = DaySeven.build(H, to, touch, A) -- the inspector's case with seven hollows (day chat: client/Anim/day_seven)
+	A.sevened = DaySeven.build(H, to, touch, A, DaySeven.SHOWN)
 	A.stamped = Stamp.build(H, to, touch, A, Stamp.SHOWN)
 	function A.lift(T, c) -- holds the thing before his eyes and turns it to the light
 		c.carrying = true

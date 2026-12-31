@@ -93,6 +93,21 @@ do
 	for t = 0, C.LONG, 0.02 do local a, r, b, l = C.hands(t) check(a >= 0 and b >= 0 and r.Magnitude < 3.2 and l.Magnitude < 3.2, "his hands, at " .. t) end
 	do local _, r0, _, l0 = C.hands(0) for t = 0.02, C.LONG, 0.02 do local _, r, _, l = C.hands(t) check((r - r0).Magnitude < 0.24 and (l - l0).Magnitude < 0.24, "a hand jumps at " .. t) r0, l0 = r, l end end
 end
+-- seven cores (Shared/DaySeven): one goal, counted the same everywhere, said in one breath
+do
+	local S = require("../../src/shared/DaySeven")
+	local f = { missions = {}, seven = {} }
+	check(S.due(f) == nil and S.next(f, 1).id == "oak" and S.line(f) == "Cores for the Inspector: 0 of 7", "nothing won yet")
+	for i, id in S.ORDER do
+		check(S.next(f, S.CHAPTER[id]).id == id, "the next legend: " .. id)
+		check(#`Core {i} of 7: {S.TITLE[id]}` <= 46, "too long a goal")
+		f.missions[id] = { n = 1, tries = 2 }
+		check(S.due(f) == id and #S.word(id, i) < 115 and #S.word(id, i) > 5, "he does not ask for " .. id)
+		f.seven[id] = true
+		check(S.laid(f) == i and S.due(f) == nil, "the count at " .. id)
+	end
+	check(S.next(f, 6) == nil, "after seven there is nothing")
+end
 -- a fair day (Shared/DayFair): nothing hangs in a face, nothing tears loose in the wind
 do
 	local R, lfs, luau = require("@lune/roblox"), require("@lune/fs"), require("@lune/luau")

@@ -437,6 +437,7 @@ local function watch()
 	if vis.out > 0 and all == 0 then vis.back = true end
 end
 local phases, last, drawn = {}, nil, 0
+local cards = {} :: any
 local t0 = os.clock()
 local function serious()
 	local n = 0
@@ -595,6 +596,19 @@ while S.now() < SECONDS and serious() < 12 do
 				who:SetAttribute("Anim", "idle")
 				print(`  the inspector's board: out for {out} s, {marks} stars, never further from him than {string.format("%.1f, between %.1f and %.1f high", near, low, high)}, gone {not DS.isOut()}`)
 				if out < 8 or marks ~= 3 or near > 6 or DS.isOut() then table.insert(W.errors, "the board is not as it should be") end
+				-- and his case: the second legend goes into it, the first lies there already
+				local CS, D7 = W.require("src/client/ClientState"), W.require("src/client/DaySeven")
+				local was = CS.data.flags
+				CS.data.flags = { seven = { oak = true } }
+				who:SetAttribute("Seven", "wood")
+				who:SetAttribute("AnimT0", env.workspace:GetServerTimeNow())
+				who:SetAttribute("Anim", "seven")
+				local held, parts7 = 0, 0
+				for i = 1, 125 do W.step(0.1, 1 / 10) local f = ws:FindFirstChild("DaySeven") if f then held = i / 10 parts7 = #f:GetDescendants() end end
+				who:SetAttribute("Anim", "idle")
+				CS.data.flags = was
+				print(`  the seven hollows: out for {held} s, {parts7} pieces, gone {not D7.isOut()}`)
+				if held < 9 or parts7 < 20 or D7.isOut() then table.insert(W.errors, "the seven hollows are not as they should be") end
 			else print("  nobody here to hold the board") end
 		end
 		do -- his case on the counter (client/DayCase)
@@ -666,6 +680,7 @@ while S.now() < SECONDS and serious() < 12 do
 	W.step(0.25, 1 / 8)
 	if MONKEY and (turn % 4 == 0 or REAL and last == "Night") then monkey() end
 	forward()
+	do local DC = W.require("src/client/DayChapter") local up = DC.isUp() and DC.now() or nil if up and up ~= cards.last then table.insert(cards, "chapter " .. up .. " at " .. tostring(last)) end cards.last = up end
 	spent.client += os.clock() - c0
 	sv.RunService.PreSimulation:Fire(0.125)
 	sv.RunService.PostSimulation:Fire(0.125)
@@ -688,6 +703,7 @@ for _, e in W.errors do
 	end
 	uniq[key] += 1
 end
+print("  chapter cards shown: " .. (#cards > 0 and table.concat(cards, ", ") or "none"))
 print(`\nphases {table.concat(phases, " ")} · {inbox} messages reached the client · most actors {most}, drawn {drawn} · client sent {#W.sent} · {W.instances} instances · {string.format("%.0f", os.clock() - t0)} s`)
 local function list(t) local r = {} for k, v in t do table.insert(r, k .. " " .. v) end table.sort(r) return table.concat(r, ", ") end
 print("client sent: " .. list(ignored))

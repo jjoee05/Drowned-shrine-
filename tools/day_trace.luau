@@ -19,7 +19,7 @@ on(team.bots[1].player, function(ev, a, x)
 	if ev == "Cutscene" then t0 = t0 or w.now() say(`CUTSCENE {a} {x and x.seconds or ""}s`) end
 	if not t0 then return end
 	if ev == "State" then
-		if a.phase then say("======== " .. tostring(a.phase) .. " day " .. tostring(D.day) .. ", coins " .. tostring(D.coins)) end
+		if a.phase then say("======== " .. tostring(a.phase) .. " day " .. tostring(D.day) .. ", coins " .. tostring(D.coins)) local m = {} for k, v in D.flags.missions or {} do table.insert(m, k .. " " .. v.n .. "/" .. v.tries) end say("  nights so far: " .. table.concat(m, ", ")) end
 		if a.objective and a.objective ~= "\0nil" then say("GOAL  " .. a.objective) end
 		if a.coach ~= nil then local c = a.coach say("COACH " .. (if type(c) ~= "table" then "gone" elseif c.go then "drives off" elseif c.board then "he comes back, the door opens" else "is coming")) end
 		if type(a.customer) == "table" and a.customer.id ~= team.cid then team.cid = a.customer.id say(`customer {a.customer.name}: wants "{a.customer.want}"`) end
