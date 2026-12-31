@@ -961,7 +961,7 @@ function Game.loop()
 		else
 			safely("Closing", closing)
 			Game.setPhase("Night")
-			if D.flags.opened == D.day - 1 and not D.flags.finaleWon and not D.flags.endless then -- the night between: nothing is left out there, for the first time
+			if D.flags.opened ~= nil and D.day - D.flags.opened <= 1 and not D.flags.finaleWon and not D.flags.endless then -- the night between: nothing is left out there, for the first time
 				safely("Night", function()
 					State.patch({ jobs = {} })
 					Cast.goal("night_before", {}, "The notice board is empty. He said tomorrow")
