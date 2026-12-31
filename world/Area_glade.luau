@@ -104,7 +104,7 @@ return function(Kit)
 		kit:solid(land.at(x, z, a) * CF(0, 5 * s, 0), V(3, 10 * s, 2.4))
 	end
 	kit:prop("tent", land.at(CAMP[1] + 7, CAMP[2] - 3, 250), nil, 0.9)
-	kit:prop("camp_fire", land.at(CAMP[1], CAMP[2] + 1, 0), nil, 0.9)
+	require("./lib/night_fire")(kit, Kit, land.at(CAMP[1], CAMP[2] + 1, 0), 0.9)
 	kit:light(land.at(CAMP[1], CAMP[2] + 1, 0) * CF(0, 1.8, 0), { color = "#ff9a4c", range = 26, brightness = 1.6 })
 	kit:prop("crate", land.at(CAMP[1] + 3, CAMP[2] + 8, 25), nil, 1)
 	kit:prop("sack", land.at(CAMP[1] - 1, CAMP[2] + 8, 70), nil, 1)
