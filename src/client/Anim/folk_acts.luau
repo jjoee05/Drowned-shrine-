@@ -25,7 +25,7 @@ F.LAG = {
 	axR = 0.07, ayR = 0.07, azR = 0.07, axL = 0.07, ayL = 0.07, azL = 0.07, pxR = 0.05, pyR = 0.05, pzR = 0.05, pxL = 0.05, pyL = 0.05, pzL = 0.05,
 	wrR = 0.12, twR = 0.12, wyR = 0.12, wrL = 0.12, twL = 0.12, wyL = 0.12, grR = 0.13, grL = 0.13,
 }
-F.LEAD = { take = 0, hurt = 0, startle = 0, shade = 0, flick = 0, talk = 0, idle = 0, walk = 0, run = 0, cast = 0, draw = 0, reap = 0, snuff = 0, hold = 0, floor = 0, down = 0 } -- every other movement starts in the eyes this long before the body: 0.14
+F.LEAD = { take = 0, hurt = 0, startle = 0, shade = 0, flick = 0, talk = 0, idle = 0, walk = 0, run = 0, cast = 0, draw = 0, reap = 0, snuff = 0, hold = 0, floor = 0, down = 0, jig = 0, jigclap = 0, jigplay = 0 } -- every other movement starts in the eyes this long before the body: 0.14
 F.EYES = { -- where the eyes go as it begins, until the body has its own idea: yaw, pitch, how long
 	take = { 0.05, -0.42, 0.95 }, offer = { -0.10, -0.40, 0.6 }, think = { -0.35, 0.18, 0.5 }, warm = { 0, -0.5, 1.2 }, cuff = { 0.2, -0.5, 1 }, lift = { -0.1, -0.15, 0.6 }, nervous = { 0.1, -0.5, 0.5 }, angry = { 0, -0.03, 1 }, peer = { 0, -0.3, 2 },
 }
@@ -1235,6 +1235,91 @@ function F.build(H)
 		T.brR += (wide or 0.5) * k
 		T.brL += (wide or 0.5) * k
 		T.lid -= 0.35 * k
+	end
+	-- FITCH'S JIG (Shared/Jig): two beats a second, and everybody on the same one: these three have no pace of their own. t is given a tenth early, that is what the body needs to get there
+	function A.jigclap(T, c)
+		A.idle(T, c)
+		local t = c.at + 0.09
+		local k = ss(0, 0.45, t)
+		if c.rightBusy or c.leftBusy or c.carrying then k *= 0.0 end
+		local g = ss(0, 0.45, t)
+		local u = ((c.at + 0.012) % 0.5) / 0.5 -- the palms go straight to the arms, without a spring
+		local open = sin(pi * u) ^ 0.8 -- shut on the beat
+		if u < (c.m.jigU or 0) and k > 0.6 then c.m.clapped = (c.m.clapped or 0) + 1 end
+		c.m.jigU = u
+		T.open = 0.85 * open * k
+		T.beat = (0.5 - open) * k
+		local dip = math.cos(2 * pi * u)
+		T.hy -= 0.045 * (0.5 + 0.5 * dip) * g
+		T.hx += 0.05 * sin(pi * t / 0.5) * g
+		T.nrx += 0.06 * dip * g
+		T.nrz += 0.07 * sin(pi * t / 0.5) * g
+		to(T, "R", k, -0.41, -0.46, -0.94, 1.25, -0.25, 0.35)
+		to(T, "L", k, -0.41, -0.51, -0.94, 1.25, -0.25, 0.35)
+		wrist(T, "R", 0.05, 0.15 * k, 0.10)
+		wrist(T, "L", 0.05, 0.50 * k, 0.12)
+		glow(T, g, 0.7)
+		T.stiff = 1.7
+	end
+	function A.jig(T, c) -- a hop on one foot, the other up before it, and over again on the other side. The old do it lower, the arms go as they like
+		A.idle(T, c)
+		local t = c.at + 0.09
+		local k = ss(0, 0.5, t)
+		local u = (t % 0.5) / 0.5
+		local left = math.floor(t / 0.5) % 2 == 0
+		local old = (c.s and c.s.who and c.s.who.age) or 0.4
+		local own = hash(c.seed * 1.31 + 3)
+		local big = lerp(1.25, 0.75, old) * (0.85 + 0.3 * own)
+		local hop = sin(pi * u)
+		local s = if left then 1 else -1
+		T.hy += (0.17 * hop * big - 0.09 * (1 - hop)) * k
+		T["step" .. (if left then "L" else "R")] = (0.35 + 0.65 * hop) * k * big
+		T["step" .. (if left then "R" else "L")] = 0.30 * hop * k * big
+		T.hx += 0.07 * s * k
+		T.crz += 0.06 * s * k
+		T.nrz -= 0.10 * s * k
+		T.cry += 0.16 * s * hop * k
+		T.nrx += 0.06 * k
+		local way = math.floor(own * 3)
+		local free = not (c.rightBusy or c.carrying)
+		if way == 0 then -- hands on the hips
+			if free then to(T, "R", k, 0.16, -1.02, -0.18, -0.6, -0.3, 0.7) end
+			if not c.leftBusy then to(T, "L", k, 0.16, -1.02, -0.18, -0.6, -0.3, 0.7) end
+		elseif way == 1 then -- one in the air, and change over
+			local a, b = if left then 1 else 0.15, if left then 0.15 else 1
+			if free then to(T, "R", k, 0.34, lerp(-0.55, 0.92, a), -0.42, 0.6, 0.2, 0.7) end
+			if not c.leftBusy then to(T, "L", k, 0.34, lerp(-0.55, 0.92, b), -0.42, 0.6, 0.2, 0.7) end
+		else -- elbows
+			if free then to(T, "R", k, 0.06, -0.50 + 0.14 * s, -0.62, 0.8, -0.7, 0.3) wrist(T, "R", 0.1, 0.1, 0.9) end
+			if not c.leftBusy then to(T, "L", k, 0.06, -0.50 - 0.14 * s, -0.62, 0.8, -0.7, 0.3) wrist(T, "L", 0.1, 0.1, 0.9) end
+		end
+		T.jaw = max(T.jaw, 0.25 * k)
+		glow(T, k, 1)
+		T.stiff = 2
+	end
+	function A.jigplay(T, c) -- the fiddle under his chin (client/Jig puts it there): the left hand far out and turned up under the neck of it, the bow three to a beat, and he cannot keep his feet still either
+		c.carrying = nil
+		A.idle(T, c)
+		local t = c.at + 0.07
+		local k = ss(0, 0.5, t)
+		local u = (t % 0.5) / 0.5
+		local bow = sin(t * 4 * pi) * (0.8 + 0.3 * sin(t * pi))
+		to(T, "L", k, 0.10, -0.02 + 0.012 * sin(t * 17), -1.22, 0.55, -1, 0.1)
+		wrist(T, "L", 0.15, 1.5 * k, 0.55)
+		to(T, "R", k, 0.20 + 0.30 * bow, -0.16 - 0.10 * bow, -0.98 - 0.16 * bow, 1, -0.35, 0.25)
+		wrist(T, "R", 0.15, 0.35 + 0.18 * bow, 0.6)
+		T.shR += 0.05 * k
+		T.nrz += 0.24 * k
+		T.nry += 0.34 * k
+		T.nrx -= 0.10 * k - 0.05 * math.cos(2 * pi * u) * k
+		T.crz += 0.05 * sin(pi * t / 0.5) * k
+		T.hx += 0.06 * sin(pi * t / 0.5) * k
+		T.hy -= 0.05 * (0.5 + 0.5 * math.cos(2 * pi * u)) * k
+		T.stepR = max(0, sin(2 * pi * u)) * 0.22 * k -- his boot
+		T.lid -= 0.35 * k
+		T.smR += 0.6 * k
+		T.smL += 0.6 * k
+		T.stiff = 1.6
 	end
 	function A.clap(T, c) -- for somebody else's luck: elbows out, the hands a good hand's breadth apart and together again; it shakes the shoulders and the head. Everybody has his own time, and it slows
 		A.idle(T, c)

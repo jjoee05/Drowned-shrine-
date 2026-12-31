@@ -245,6 +245,16 @@ local function small(id, o)
 		end
 	end
 	if o.walk then w.task.spawn(function() while true do w.task.wait(0.5) local r = Players.root(Players.list()[1]) if r then r.CFrame = r.CFrame * require("@lune/roblox").CFrame.new(0, 0, w.rnd() < 0.5 and 1.6 or -1.6) end end end) end
+	if o.claps then w.task.spawn(function() -- Fitch: somebody who hits this share of the beats
+		local J, ws = w.require("src/shared/Jig.luau"), workspaceOf(w)
+		while not ws:GetAttribute("Jig") do w.task.wait(0.1) end
+		local t0 = tonumber(string.split(ws:GetAttribute("Jig"), "|")[1])
+		for i, b in J.beats do
+			while ws:GetServerTimeNow() - t0 < b do w.task.wait(1 / 30) end
+			w.send(Players.list()[1], "MissionInput", "jig", { i = i, how = if w.rnd() < o.claps then 1 + i % 2 else 0 })
+			o.danced = math.max(o.danced or 0, ws:GetAttribute("JigHands") or 0)
+		end
+	end) for k = 1, 5 do Actor.spawn("customer", w.require("src/server/Cast.luau").spot("Customer") * require("@lune/roblox").CFrame.new(k * 2, 0, -8), {}, nil, "Onlooker") end end
 	local out, done, t = nil, false, 0
 	w.task.spawn(function() out = Visitors.run(id, { line = {}, late = 0.5 }) done = true end)
 	while not done and t < 200 do w.run(0.25) t += 0.25 end
@@ -258,6 +268,11 @@ local function small(id, o)
 	check(#w.problems == 0, name .. ": " .. tostring(w.problems[1]))
 	check(left == 0 and D.mission == nil and not Combat.active and not Players.fighting, name .. ": something is still going on")
 	check(t < 90, name .. ": too long")
+	if o.claps then
+		print(`      {o.danced or 0} danced or clapped along`)
+		check((o.claps < 0.2) == ((o.danced or 0) < 3), name .. ": the street does not do as it should")
+		for _, a in Actor.folder():GetChildren() do check(a:GetAttribute("Anim") ~= "jig" and a:GetAttribute("Anim") ~= "jigclap", "somebody is still dancing") end
+	end
 end
 print("3 the small ones")
 for _, stage in { 1, 4 } do
@@ -265,6 +280,7 @@ for _, stage in { 1, 4 } do
 	for _, id in { "thief", "wisps", "wights" } do small(id, { stage = stage, hit = 0.7, want = "won" }) small(id, { stage = stage }) end
 	small("unicorn", { stage = stage, want = "won" }) small("unicorn", { stage = stage, walk = true, want = "lost" })
 	for eye = 0, 3 do small("mags", { stage = stage, answer = "yes", eye = eye, want = if eye == 3 then "won" elseif eye == 0 then "lost" else "some" }) end small("mags", { stage = stage, want = "no" })
+	for _, c in { 0.96, 0.6, 0.1 } do small("fitch", { stage = stage, answer = "yes", claps = c, want = if c > 0.9 then "won" elseif c > 0.5 then "some" else "lost" }) end small("fitch", { stage = stage, answer = "no", want = "no" })
 	for _, a in { "sell", "jam", "no" } do small("troll", { stage = stage, answer = a }) end
 end
 do -- the thimbles themselves: never two in one place, no jumps, and they end where the server says

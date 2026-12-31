@@ -55,14 +55,14 @@ FIRE=ramp(('#430d08','#74190c','#a62f10','#d85516','#f5932f','#ffd878'));ASH=ram
 for form in('reborn','dying'):
     D=form=='dying';R=np.random.RandomState(12 if D else 9);bird.unit=unit;C=ASH if D else FIRE
     def place(p): x,y,z=p.T;return np.clip(.28+.40*ss(-1,-8,z)*ss(33,20,y)+.35*ss(17,11,y)+.25*(y>38)*ss(-9,-13,z)-.12*ss(-2,8,z)+.22*fbm(p*.12,3),0,1)
-    P,N=scatter(vf,nf,ff,52000,lambda c:np.where(eye_(c)|((c[:,2]<-14.0)&(c[:,1]>38)),0,1)*np.where(c[:,1]>37,2.6,1),R);P,N=spaced(P,N,lambda p:ln(p)*(.30 if D else .29),R)
+    P,N=scatter(vf,nf,ff,52000,lambda c:np.where(eye_(c)|((c[:,2]<-14.0)&(c[:,1]>38)),0,1)*np.where(c[:,1]>37,2.6,1),R);P,N=spaced(P,N,lambda p:ln(p)*(.34 if D else .355),R)
     if D: q=(noise(P*.22,5)+.22*(P[:,1]<30)-.25*(P[:,1]>33)*(P[:,1]<39))>-.10;P,N=P[q],N[q]
     o=np.argsort(P[:,1]*.8-P[:,2]);P,N=P[o],N[o];m=len(P);F=B.flow(P)+(.28 if D else .08)*np.stack([noise(P*.4,k_) for k_ in(1,2,3)],1);L=ln(P)*(1+R.normal(0,.09,m))*(.9 if D else 1);t0=place(P)+R.normal(0,.06,m)
     def fc(t0,m,D=D,C=C):
         k_=(1+R.normal(0,.08,(m,1)));return lambda t,e:C(np.clip(t0+(.26*t-.10 if not D else .05*t),0,1))*k_*(.52 if t<.05 else 1)*(.62 if e==0 else 1)*(1-.42*(t>.9)*(1 if not D else .3))
     hot=lambda t0,m,C=C: (lambda q:(lambda t,e:C(np.clip(.20+.62*t0+.42-.98*np.asarray(t)-.10*e,0,1))*q))(1+R.normal(0,.10,(m,1)))
     if not D: # thin long flames for a coat; the head has hair-fine ones
-        hd=P[:,1]>36.5;P=P+N*.26;q=[barbed(P[~hd],N[~hd],F[~hd],L[~hd]*1.30,L[~hd]*.66,hot(t0[~hd],(~hd).sum()),R,nb=9,lift=.15,ragged=.18,rake=.30,glow=(.60,.085),inner=2),barbed(P[hd],N[hd],F[hd],L[hd]*1.15,L[hd]*.42,hot(t0[hd],hd.sum()),R,nb=4,lift=.10,ragged=.3,glow=(.55,.13))];ct=join(*q)
+        hd=P[:,1]>36.5;P=P+N*.26;q=[barbed(P[~hd],N[~hd],F[~hd],L[~hd]*1.38,L[~hd]*.78,hot(t0[~hd],(~hd).sum()),R,nb=9,lift=.15,ragged=.18,rake=.30,glow=(.60,.085),inner=2),barbed(P[hd],N[hd],F[hd],L[hd]*1.2,L[hd]*.52,hot(t0[hd],hd.sum()),R,nb=4,lift=.10,ragged=.3,glow=(.55,.13))];ct=join(*q)
     else: ct=plume(P,N,F,L,L*(.42 if D else .56),fc(t0,m),R,lift=np.where(R.rand(m)<(.3 if D else .0),.35,.10),rows=(0,.45,.84,1),wide=(.4,1,.70,0),jit=.14 if D else .05)
     ct['W']=W(ct['src'])
     P,N=scatter(vf,nf,ff,3600 if D else 6000,lambda c:np.where(eye_(c)|(c[:,2]<-13.6),0,1)*np.where((c[:,1]<17)|(c[:,1]>31),1.8,.6),R);m=len(P);c=C(np.clip(place(P)+.12,0,1))*(1+R.normal(0,.12,(m,1)));dn=coat(P,N,B.flow(P)+.4*R.normal(0,1,(m,3)),ln(P)*R.uniform(.5,1.15,m)*(.6 if D else 1),np.full(m,.17),c*.5,c,R,lift=.35 if D else .2,clump=.4,per=6,seg=1);dn['W']=np.repeat(W(P),3,0)
