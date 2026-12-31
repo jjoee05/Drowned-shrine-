@@ -137,6 +137,7 @@ sv.CollectionService = {
 for _, n in { "SoundService", "ProximityPromptService", "ContentProvider", "Lighting" } do sv[n] = W.inst(n) end
 M.PreloadAsync = function() end
 sv.ReplicatedFirst = { WaitForChild = function() return { WaitForChild = function() return { _mod = "src/first/LoadScreen" } end } end }
+local realT, realSteps, realFrom = 0, {}, nil
 local covers, longest, upAt = 0, 0, nil -- the loading screen (client/Loading): how often, and how long at most
 sv.AssetService = { CreateEditableImage = function() error("not allowed here") end }
 sv.UserGameSettings = nil
@@ -257,7 +258,7 @@ if REAL then
 	local Jobs, was = S.require("src/shared/Story/Jobs.luau"), Night.jobs
 	Night.jobs = function()
 		local j = Jobs[REAL] or {}
-		return { { id = REAL, title = j.title or REAL, area = j.area or ("Area_" .. REAL), danger = 1, reward = {}, text = "test", unlocked = true, blurb = "test", kind = "legend" } }
+		return { { id = REAL, title = j.title or REAL, area = j.area or ("Area_" .. REAL), danger = 1, reward = {}, text = "test", unlocked = true, blurb = "test", kind = "legend", times = 0 } }
 	end
 end
 local inner = first.receive or first.handle
@@ -686,6 +687,7 @@ while S.now() < SECONDS and serious() < 12 do
 				W.step(1 / 30, 1 / 30)
 				up = up or Jig.isUp()
 				if J.beats[next] and w0:GetServerTimeNow() - t0 >= J.beats[next] - 0.02 then next += 1 Jig.clap() end
+				if process.env.JIGSHOT and next == 14 then fs.writeFile(`build/shots/day_jig.json`, require("@lune/serde").encode("json", { nodes = W.dump(), count = W.count() })) end
 			end
 			J.judge = judge
 			w0:SetAttribute("Jig", nil)
@@ -1017,6 +1019,15 @@ while S.now() < SECONDS and serious() < 12 do
 	if VISIT then watch() end
 	CLOCK.ahead = S.now() + 1.7e9 - W.now - 0.25
 	W.step(0.25, 1 / 8)
+	if REAL then
+		local N = S.require("src/server/Night.luau")
+		if N.live and N.live.id == REAL then
+			realT = math.floor(S.now() - (realFrom or S.now()))
+			realFrom = realFrom or S.now()
+			local o = S.require("src/server/State.luau").data.objective
+			if o and realSteps[#realSteps] ~= o then table.insert(realSteps, o) end
+		end
+	end
 	if MONKEY and (turn % 4 == 0 or REAL and last == "Night") then monkey() end
 	forward()
 	do local DC = W.require("src/client/DayChapter") local up = DC.isUp() and DC.now() or nil if up and up ~= cards.last then table.insert(cards, "chapter " .. up .. " at " .. tostring(last)) end cards.last = up end
@@ -1071,6 +1082,10 @@ if W.tally then
 	for i = 1, math.min(45, #l) do print(string.format("  %7.2f %7.2f  %s", l[i][2], l[i][3], l[i][1])) end
 end
 print("panels seen: " .. list(panels))
+if REAL then
+	print("the real night: played " .. realT .. " s of " .. REAL .. ", steps: " .. table.concat(realSteps, " | "))
+	if realT < 5 then table.insert(W.errors, "the real night was never played") end
+end
 print(string.format("loading screen: %d times, the longest %.1f s%s", covers, longest, if upAt then ", STILL UP for " .. math.floor(W.env.os.clock() - upAt) .. " s" else ""))
 if covers == 0 or longest > 40 or upAt and W.env.os.clock() - upAt > 40 then table.insert(W.errors, "the loading screen did not come, or did not go") end
 if VISIT then

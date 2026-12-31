@@ -707,7 +707,12 @@ local function serve(e)
 		-- HE HAS EYES TOO (day, 31 Dec): when nothing happens for a while he looks along the shelf himself. Is there nothing on it for him, he says so kindly and goes, and costs us nothing; there is, he asks for it.
 		-- One stood there for up to two minutes with a customer nobody could help, twice on some days
 		s.still = if a then 0 else (s.still or 0) + 1
-		if not a and (not c.special or c.special == "order" and s.still >= 40) and not c.collect and not c.pair and not c.forged and not Crafting.busy() and s.still >= 20 and s.stage == "talking" then
+		do -- whoever is still going through his wands is not idle: each other one in a hand gives time
+			local held = ""
+			for _, p in Players.list() do local w = Players.wandOf(p) held ..= (w and w.id or "-") .. "," end
+			if s.held ~= held then s.held = held s.still = math.min(s.still, 8) end
+		end
+		if not a and (not c.special or c.special == "order" and s.still >= 40) and not c.collect and not c.pair and not c.forged and not Crafting.busy() and s.still >= 16 and s.stage == "talking" then
 			local best, hi = nil, 0
 			for id, w in D.wands do
 				local m = if w.keep or s.tested[id] then 0 else suits(c, w)
@@ -717,8 +722,8 @@ local function serve(e)
 				outcome, s.none = "left", true
 				s.touched = false
 				break
-			elseif s.still == 30 and best then speak(s, Cast.bark("asks_for", { wand = best.name }, "May I try that one? {wand}, is it? It's been looking at me."), "warm", "point")
-			elseif s.still >= 65 and c.special == nil then -- he has asked, and nobody has answered. He does not stand there for ever
+			elseif s.still == 22 and best then speak(s, Cast.bark("asks_for", { wand = best.name }, "May I try that one? {wand}, is it? It's been looking at me."), "warm", "point")
+			elseif s.still >= 42 and c.special == nil then -- he has asked, and nobody has answered. He does not stand there for ever
 				outcome, s.none, s.touched = "left", true, false
 				break
 			end

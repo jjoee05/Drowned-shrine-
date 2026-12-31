@@ -402,6 +402,7 @@ local function stepParty(dt)
 	end
 end
 
+local settleNotes
 -- ── mission bars, top middle ────────────────────────────────────────────────────────────────────────────────
 local function missionBars()
 	local m = ClientState.data.mission
@@ -422,7 +423,10 @@ local function missionBars()
 			end
 		end
 	end
-	bars.on = #list > 0
+	if bars.on ~= (#list > 0) then
+		bars.on = #list > 0
+		if small and settleNotes then settleNotes() end
+	end
 	for i, b in list do
 		local e = bars.list[i]
 		if e then
@@ -439,11 +443,12 @@ end
 -- ── notes sealed with wax ───────────────────────────────────────────────────────────────────────────────────
 local notes, waiting = {}, {}
 local function notePlace(i) -- below the purse, or beside the sky on a small screen where thumbs own the right edge
-	local y = if small then margin.y + 4 else margin.y + 334
+	local fight = small and bars.on -- a phone in a fight: under the bars and to the right of the crosshair
+	local y = if fight then margin.y + 170 elseif small then margin.y + 4 else margin.y + 334
 	for j = 1, i - 1 do y += notes[j].h + 20 end
-	return UDim2.new(1, (if small then -margin.x - 380 else -margin.x) - 470, 0, y)
+	return UDim2.new(1, (if fight then -margin.x - 230 elseif small then -margin.x - 380 else -margin.x) - 470, 0, y)
 end
-local function settleNotes() for i, n in notes do tween(n.frame, 0.35, { Position = notePlace(i) }, Enum.EasingStyle.Quint) end end
+function settleNotes() for i, n in notes do tween(n.frame, 0.35, { Position = notePlace(i) }, Enum.EasingStyle.Quint) end end
 local nextNote
 local function dropNote(n)
 	local i = table.find(notes, n)

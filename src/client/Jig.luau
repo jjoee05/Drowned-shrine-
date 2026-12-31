@@ -55,8 +55,17 @@ local function face(w)
 		dots[i].Visible = false
 	end
 	if Controls.device ~= "touch" then pcall(Theme.glyph, b, "Cast", 75, 128, 34) end
+	-- a television is looked at from the sofa: as tall a share of it as of a phone
+	local view = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize
+	local scale = Instance.new("UIScale")
+	scale.Scale = math.clamp((view and view.Y or 720) / 700, 0.85, 1.7)
+	scale.Parent = b
+	local C, F = Theme.C, Theme.F
+	local mid = (WIDE + 150) / 2
+	local say = Theme.text(b, if Controls.device == "touch" then "Tap when the light is in the ring" else "Clap when the light is in the ring", mid - 220, -8, 440, 40, { font = F.head, size = 27, color = C.cream, align = "c", v = "m", stroke = 1.5, strokeColor = C.shadow, strokeTrans = 0.4 })
+	local many = Theme.text(b, "", mid - 120, 112, 380, 34, { font = F.head, size = 22, color = C.paperLight, align = "c", v = "m", stroke = 1.5, strokeColor = C.shadow, strokeTrans = 0.4 })
 	g.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-	return g, b, ring, edge, dots
+	return g, b, ring, edge, dots, say, many
 end
 local function begin(v)
 	stop()
@@ -68,7 +77,7 @@ local function begin(v)
 	local mesh = RS:FindFirstChild("Meshes")
 	w.fiddle, w.bow = Rig.new("cast_fiddle", {}, f, mesh), Rig.new("cast_bow", {}, f, mesh)
 	f.Parent = workspace
-	w.gui, w.board, w.ring, w.edge, w.dots = face(w)
+	w.gui, w.board, w.ring, w.edge, w.dots, w.say, w.many = face(w)
 	live = w
 	RunService:BindToRenderStep("Jig", Enum.RenderPriority.Camera.Value + 8, step) -- after his body has been put in its place
 end
@@ -155,6 +164,14 @@ function step(dt)
 	end
 	for i = n + 1, #w.dots do w.dots[i].Visible = false end
 	w.flash = math.max(0, w.flash - dt * 4)
+	-- what there is to say about it: how to, then how many it has caught
+	local word = if t < Plan.IN + 3.2 and w.row < 3 then nil elseif w.row >= 12 then `{w.row} in a row` else ""
+	if word and word ~= w.word then w.word = word w.say.Text = word end
+	local n2 = workspace:GetAttribute("JigHands") or 0
+	if n2 ~= w.count then
+		w.count = n2
+		w.many.Text = if n2 == 0 then "" elseif n2 == 1 then "Somebody's foot is going" elseif n2 < 5 then `{n2} of them have joined in` else `{n2} dancing. The whole road!`
+	end
 	local s = 56 + 26 * w.flash + math.min(w.row, 20) * 0.5
 	w.ring.Size = UDim2.fromOffset(s, s)
 	w.ring.BackgroundColor3, w.ring.BackgroundTransparency = w.tone or GOLD, 1 - 0.6 * w.flash
