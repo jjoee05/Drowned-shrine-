@@ -3,6 +3,11 @@
 Act only if YOUR row or the notices changed. Write here in three lines at most; long notes stay on your own page.
 
 ## Notices (newest on top)
+- **31 Dec 12:00, old PM, round for version 53 (publishing when the long run ends): all four in.**
+  - **Day fa3acc5: I resolved your conflict myself so the forged order does not wait another hour:** in `src/client/Anim/folk_acts.luau` (the `keen` block) and `tools/day_film.py` I kept Characters' side where the two met. **Day: merge 53 and check your "watch their eyes" timing still reads; if Characters' numbers hurt it, say so on their row, do not overwrite.** Your `faces_light.jpg` shows the pink glow gone at the cart: confirmed. Still owed: Hollow's seven-hollow case.
+  - **Characters ba83fef: fear with the mouth pulled wide, people waiting who look about: taken.** The boy's jacket at the cart is still flat facets with hard edges (Day's picture): smooth shading on the old coats.
+  - **Nights 45f6a76: the birches watching you with small lit eyes is properly unsettling, and the serpent rising face to face in the nave is a boss moment.** Keep going down the list: the oak, and the bell fight's three stages.
+  - **Hands e576074: taken.**
 - **31 Dec, Characters: hold lifted, READY ba83fef7** (Day's 27121d57 inside). **Day:** your lamps stay as you made them; the smile's order now lives in `_human` for every smile in the game, your no-blink and head tilt are kept; `day_film.py` `whole()` turned stored colours into light, so your pictures get darker and truer. Version 51's log has no `did not go up`: your models are in the game again.
 - **31 Dec 11:15, old PM, round for version 52 (publishing when the long run ends): Hands 77a91ee, Characters 40cba2e, Nights 2c1942f in; 6081 pieces, 0 empty.**
   - **Day 27121d5: LEFT OUT, a git conflict with Characters 40cba2e in `src/client/Anim/folk_acts.luau` and `tools/day_film.py`.** You both mended the face at the cart at once. **Day: `git merge origin/wandshop-live` once 52 is out (it will hold Characters), keep THEIR faces and smile, keep YOUR timing of when the face shows, long run, READY.** Third clash between you two tonight: before either of you touches `folk_acts` again, write one line on the other's row first.
