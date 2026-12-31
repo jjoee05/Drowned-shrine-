@@ -22,6 +22,9 @@ def settle(b): # locks were as thick as fingers and each lit by itself: worms. T
     for i,j in enumerate(J):
         j=np.asarray(j);j=j[(d[j]*d[i]).sum(1)>.5] if len(j)>1 else j;w=np.exp(-((u[j]-u[i])**2).sum(1)/(2*CLOSE**2))+1e-9;m[i]=(w*r[j]).sum()/w.sum()
     r2=m+(r-m)*FLAT+.012;u2=o+d*r2[:,None]
+    Z=np.concatenate([m['POSITION'] for n,m in b.M.items() if n.startswith('head') and n.endswith('_Skin')]).astype(float);Z=Z[Z[:,1]>b.B['EyeR'][1]+.10]-mid;zr=np.linalg.norm(Z,axis=1) # and never into the scalp
+    if len(Z)>30:
+        g,j=cKDTree(Z/zr[:,None]).query(d,k=4);y=(d[:,1]>.25)&(g[:,0]<.12);fl=zr[j].max(1)+.006;up=y&(r>zr[j].min(1)-.01)&(r2<fl);r2[up]=fl[up]+.4*(r[up]-zr[j].min(1)[up]).clip(0,.03);u2=o+d*r2[:,None]
     H=lambda z:np.array([z[np.asarray(j)].mean() for j in J]) # the level itself, smoothed once more, gives the light
     m2=H(m);t2=cKDTree(o+d*m2[:,None]);_,N8=t2.query(o+d*m2[:,None],k=min(24,len(u)))
     Q=(o+d*m2[:,None])[N8];Q=Q-Q.mean(1,keepdims=True);_,V=np.linalg.eigh(np.einsum('nki,nkj->nij',Q,Q));sh=V[:,:,0];sh*=np.where((sh*d).sum(1)<0,-1,1)[:,None];sh=.5*sh+.5*d;sh/=np.linalg.norm(sh,axis=1,keepdims=True)

@@ -114,6 +114,32 @@ def wrists(b): # the arm filled its shirt cuff to the brim and came through it w
         if f is None or 'cuff'+S.lower()+'_Linen' not in b.M: continue
         h=b.B['Hand'+S];ax=h-b.B['LowerArm'+S];ax/=np.linalg.norm(ax);P=f['POSITION'].astype(float);t=(P-h)@ax;T=f['I'].reshape(-1,3);f['I']=T[~(t<-.09)[T].all(1)].ravel().astype(np.uint32)
         near_=np.abs(t)<.05;c=(P[near_].max(0)+P[near_].min(0))/2 if near_.any() else h;v=P-c;v-=(v@ax)[:,None]*ax;P-=v*(.24*(1-ss(-.02,.075,t)))[:,None];f['POSITION'][:]=P.astype(f['POSITION'].dtype)
+def pate(b): # under their hats all but a few were monks, women too, and whoever waves lifts his hat to you: hair grows over the crown, in the colour of the rest (31 Dec)
+    from folk_lean import u8,ss
+    from scipy.spatial import cKDTree
+    if not any(n.startswith('hat_') for n in b.M) or 'staff_Leather' in b.M: return # Ambrose is bald, and it suits him
+    H=[(n,m) for n,m in b.M.items() if n.startswith('hair') and n.endswith('_Hair')]
+    if not H: return
+    G=max(H,key=lambda q:len(q[1]['I']))[1];HP=np.concatenate([m['POSITION'] for _,m in H]).astype(float);HC=np.concatenate([m['COLOR_0'][:,:3].astype(float)/u8(m['COLOR_0']) for _,m in H]);e=b.B['EyeR'];r=np.random.default_rng(len(HP))
+    for n,s in [q for q in b.M.items() if q[0].startswith('head') and q[0].endswith('_Skin')]:
+        P=s['POSITION'].astype(float);up=P[P[:,1]>e[1]]
+        if len(up)<30: continue
+        top=up[:,1].max();c=(up.max(0)+up.min(0))/2;phi=np.arctan2(P[:,0]-c[0],-(P[:,2]-c[2]));a=np.abs(phi)
+        line=e[1]+(top-e[1])*(.70-.10*ss(.2,.9,a)-.30*ss(.9,1.6,a))+.012*np.sin(phi*23)+.008*np.sin(phi*41+1)
+        d,i=cKDTree(HP).query(P,k=12);on=(P[:,1]>line)
+        T=s['I'].reshape(-1,3).astype(int);T=T[on[T].all(1)]
+        if not len(T): continue
+        q=np.unique(T);z=np.zeros(len(P),int);z[q]=np.arange(len(q));N=s['NORMAL'][:,:3].astype(float)/u8(s['NORMAL']);u,k=np.unique(P[q].round(4),axis=0,return_inverse=True);k=k.ravel();M=np.zeros((len(u),3));np.add.at(M,k,N[q]);M/=np.maximum(np.linalg.norm(M,axis=1,keepdims=True),1e-9)
+        lift=(.004+.013*ss(0,.06,P[q,1]-line[q]))[:,None];w=np.exp(-d[q]**2/(2*.06**2))+1e-9;w/=w.sum(1,keepdims=True);far=np.median(HC[HP[:,1]>np.percentile(HP[:,1],60)],0);col=(HC[i[q]]*w[...,None]).sum(1);g=ss(.04,.16,d[q,0])[:,None];col=(col*(1-g)+far*g)*(.90+.16*np.sin(phi[q]*37)*np.sin(phi[q]*15+2))[:,None]
+        new={'POSITION':P[q]+M[k]*lift,'NORMAL':M[k]}
+        for key in [x for x in G if isinstance(G[x],np.ndarray) and x!='I']:
+            o=G[key];v=np.zeros((len(q),o.shape[1]))
+            if key in new: v[:,:3]=new[key]*(1 if o.dtype==np.float32 else np.iinfo(o.dtype).max)
+            elif key=='COLOR_0': v[:]=u8(o);v[:,:3]=np.clip(col,0,1)*u8(o)
+            elif key=='JOINTS_0': v=s[key][q]
+            elif key=='WEIGHTS_0': v=s[key][q].astype(float)/u8(s[key])*u8(o)
+            G[key]=np.concatenate([o,np.asarray(v).round().astype(o.dtype) if o.dtype!=np.float32 else np.asarray(v,np.float32)])
+        G['I']=np.concatenate([G['I'],(z[T]+len(o)).ravel().astype(np.uint32)])
 def under_hat(b): # and no lock of hair through the brim
     H=[m['POSITION'].astype(float) for n,m in b.M.items() if n.startswith(('hat_Felt','hat_Straw'))];L=b.M.get('locks_Hair')
     if not H or L is None: return

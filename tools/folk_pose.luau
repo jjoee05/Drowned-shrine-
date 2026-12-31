@@ -44,7 +44,7 @@ function Pose.new(who, q)
 	q = q or {}
 	local anim = Pose.load("src/client/Anim/customer.luau")
 	local Rig = Pose.load("src/shared/Rig.luau")
-	local look = { person = who, groups = q.groups or { extra = who == "ambrose" and "staffL" or nil }, colors = {} }
+	local look = { person = who, groups = q.groups or {}, colors = {} }
 	local rig = setmetatable({ name = "customer", person = who, corners = q.corners ~= false, d = def(who), look = look, scale = 1, pose = {}, world = {}, mem = {}, items = {}, root = CF(),
 		showGroup = function(self, k, v) self.look.groups[k] = v end, setColor = function() end, pieces = function() return {} end }, { __index = Rig })
 	local attrs = q.attrs or {}
@@ -66,6 +66,7 @@ end
 if string.find(process.args[1] or "", "%.json$") then
 	local all = {}
 	for _, q in serde.decode("json", fs.readFile(process.args[1])) do
+		if q.who == "ambrose" then q.groups = q.groups or { extra = "staffL" } end -- in the film he holds his staff as he does in the game
 		local P = Pose.new(q.who, q)
 		P.s.lookAt = V3(table.unpack(q.look or { 0.4, 5, -7 }))
 		if q.guard then P.attrs.Guard, P.attrs.Holding = true, "wand" end

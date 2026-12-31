@@ -130,6 +130,12 @@ def tones(b): # a dark face by one lamp at dusk was two eyes and a hat: the dark
     S=[m for n,m in b.M.items() if n.endswith('_Skin')];h=[m for n,m in b.M.items() if n.startswith('head')]
     if not h: return
     l=float(np.median(np.concatenate([m['COLOR_0'][:,:3].astype(float)/u8(m['COLOR_0']) for m in h])@[.2126,.7152,.0722]))
+    fh=[m for n,m in b.M.items() if n.startswith('fine')] # the women's hands were a third darker than their faces: brown gloves (31 Dec)
+    if fh:
+        med=lambda M:np.median(np.concatenate([m['COLOR_0'][:,:3].astype(float)/u8(m['COLOR_0']) for m in M]),0);z=np.clip(med(h)*.95/np.maximum(med(fh),1e-3),1,1.8)
+        if z.max()>1.12:
+            for m in fh+[m for n,m in b.M.items() if n.startswith('hands')]:
+                g=u8(m['COLOR_0']);c=np.clip(m['COLOR_0'][:,:3].astype(float)/g,0,1);m['COLOR_0'][:,:3]=np.clip(c*z/(1+c*(z-1)*.55),0,1).__mul__(g).astype(m['COLOR_0'].dtype)
     if l>=.40: return
     k=1-.24*ss(.40,.24,l)
     for m in S: g=u8(m['COLOR_0']);m['COLOR_0'][:,:3]=(np.clip(m['COLOR_0'][:,:3].astype(float)/g,0,1)**k*g).astype(m['COLOR_0'].dtype)
@@ -241,8 +247,8 @@ def lean(data):
     from folk_cheek import cheeks
     from folk_brow import brows
     from folk_hairlay import strands,grain,settle,weave,worn
-    from folk_cloth import cloth,crown,wrists,under_hat,beneath,tied
-    b=Body(data);eyes(b);cheeks(b);brows(b);hats(b);crown(b);cloth(b);give(b);cuffs(b);wrists(b);pits(b);capes(b);shawls(b);beneath(b);tied(b);locks(b);under_hat(b);settle(b);worn(b);tones(b);n0,n1=thin(b);strands(b);grain(b);weave(b);return b.bytes(),n0,n1
+    from folk_cloth import cloth,crown,wrists,under_hat,beneath,tied,pate
+    b=Body(data);eyes(b);cheeks(b);brows(b);hats(b);crown(b);cloth(b);give(b);cuffs(b);wrists(b);pits(b);capes(b);shawls(b);beneath(b);tied(b);locks(b);under_hat(b);pate(b);settle(b);worn(b);tones(b);n0,n1=thin(b);strands(b);grain(b);weave(b);return b.bytes(),n0,n1
 def thin(b,share=None): # share = the same for every piece (a hand by itself)
     one=lambda P:np.round(P,4);every={};n0=n1=0
     for n,m in b.M.items():

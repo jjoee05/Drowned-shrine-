@@ -15,6 +15,7 @@ Cloth.base = { Tweed = "Fabric", Felt = "Fabric", Linen = "Fabric", Straw = "Fab
 local LEVELS = { { upTo = 9, size = 512 }, { upTo = 20, size = 256 }, { upTo = 45, size = 128 }, { upTo = math.huge, size = 0 } } -- 0 = too far to see a thread
 local DEEP = { Hair = 1.15, Skin = 1, Knit = 1.1, Leather = 0.8 }
 local made, list, dead, running = {}, {}, false, false
+local most = 512 -- the largest sheet this machine has room for: halved when it says no, and only below 128 are the clothes left plain
 local function phone() return UserInputService.TouchEnabled and not GuiService:IsTenFootInterface() end
 local function shrink(img, n)
 	while img.Size.X > n do
@@ -45,7 +46,7 @@ local function look(kind, size)
 			local c = {}
 			for prop, k in { ColorMap = "c", NormalMap = "n", RoughnessMap = "r" } do
 				local id = IDS[KIND[kind] .. "_" .. k]
-				if not id then error(KIND[kind] .. "_" .. k .. " is not there") end
+				if not id then return nil end -- this one cloth has not gone up: the others are laid all the same (one missing sheet used to undress everybody)
 				local n = if k == "r" then math.min(256, size) else size
 				local img = shrink(AssetService:CreateEditableImageAsync(Content.fromUri("rbxassetid://" .. string.format("%.0f", id))), n)
 				table.insert(imgs, img)
@@ -55,13 +56,16 @@ local function look(kind, size)
 			end
 			return AssetService:CreateSurfaceAppearanceAsync(c)
 		end)
-		if ok then
+		if ok and not r then
+			for _, i in imgs do i:Destroy() end
+		elseif ok then
 			pcall(function() r.AlphaMode = Enum.AlphaMode.Overlay end)
 			made[key] = { look = r, images = imgs } -- the images must live on: the surface is drawn from them
 		else
 			for _, i in imgs do i:Destroy() end
-			dead = true
-			warn("[PeopleCloth] clothes keep plain cloth: " .. tostring(r))
+			most = math.min(most, size / 2)
+			dead = most < 128
+			warn("[PeopleCloth] no room for a sheet of " .. size .. (if dead then ", clothes keep plain cloth: " else ", the next smaller one: ") .. tostring(r))
 		end
 	end)
 	return false
@@ -85,7 +89,7 @@ local function step()
 		local far = (e.part.Position - eye).Magnitude
 		local lv = Cloth.level(far, e.level)
 		if lv ~= e.level then
-			local size = LEVELS[lv].size
+			local size = math.min(LEVELS[lv].size, most)
 			local s = if size > 0 then look(e.kind, size) else nil
 			if size == 0 or s then
 				if e.sa then
