@@ -121,7 +121,10 @@ local function sweep(M) -- the shadow of the whole road, laid down flat
 	Actor.anim(M.crake, "reap")
 	local at = M:ground(M.crake.Position)
 	Combat.slam({ owner = M.e, at = at, dir = Kit.unit((M:pos(p) - at) * FLAT), len = 26, width = 6, shape = "line", time = 1.15, dmg = 15, noward = true, push = 14, color = T.ink, kind = "sign" })
-	M:wait(1.5)
+	M:wait(1.15)
+	cue("shake", { k = 0.4, time = 0.45 }) -- a whole road's worth of shadow, coming down
+	M:sound("slam", at + V3(0, 1, 0), { pitch = 0.7, vol = 0.6 })
+	M:wait(0.35)
 end
 local function lamplight(M, untilK)
 	M:goal("lamplight")
@@ -158,7 +161,7 @@ local function dark(M, untilK)
 	M.phase = "dark"
 	say(M, "dark")
 	M:wait(1.3)
-	for _, l in M.lamps do setLamp(M, l, false) end
+	for _, l in M.lamps do if not l.keep then setLamp(M, l, false) end end
 	M:keep("visit_dark", { t0 = workspace:GetServerTimeNow(), from = M.crake.Position, speed = 60, all = true })
 	M:sound("wand_fizzle", M.mid)
 	M.crake:SetAttribute("Unseen", true)
@@ -169,7 +172,7 @@ local function dark(M, untilK)
 		if M.e:stunned() then M:wait(0.25) continue end
 		local c = M.crake
 		local lit = nil
-		for _, l in M.lamps do if l.lit then lit = l end end
+		for _, l in M.lamps do if l.lit and not l.keep then lit = l end end -- the one you once carried after him he walks round
 		if lit and (lit.since or 0) < os.clock() - 1.6 then -- he cannot leave a light alone: he comes to it, and that is when you have him
 			local side = Kit.unit((lit.at - M.mid) * FLAT, M.dir)
 			shift(M, M:ground(lit.at + side * 3))
@@ -407,7 +410,8 @@ function Duel.run(q, visit: number)
 		if p and ((p - ground) * FLAT).Magnitude < 15 and ((p - ground) * FLAT).Magnitude > 5 then at = p end
 		local a = Actor.spawn("real_lantern", CF(at), { Lit = true, Lantern = true }, nil, "LeftLantern")
 		table.insert(out, a)
-		table.insert(lamps, { a = a, at = at, lit = true })
+		table.insert(lamps, { a = a, at = at, lit = true, keep = i == 1 and visit > 1 and D.flags.crakeLamp == "kind" })
+		if i == 2 and D.flags.crakeLamp == "wronged" then break end -- he has been round beforehand
 	end
 	local real = Duel.mission.run
 	Duel.setup = function(M)
@@ -447,7 +451,28 @@ function Duel.run(q, visit: number)
 		Net.all("Toast", { text = `Isidor Crake, beaten at your own counter. {prize} coins, and out of his wand: {string.lower(Items.materials[core].name)} and a brass ferrule`, tone = "good", icon = "star" })
 		Cast.say("crake", Crake.pick(rng, "leave"), { actor = crake, mood = "warm", wait = false })
 		require("../Patterns").check()
+		task.wait(2.2)
+		-- and one lamp: he asked for it. He is already walking away from it, into the dark, while you choose
+		local away = task.spawn(function() Actor.walk(crake, { crake.Position:Lerp(start.Position, 0.45) }, 2.6) end)
+		local last = lamps[1]
+		for _, l in lamps do if l ~= last then l.a:SetAttribute("Lit", false) end end
+		last.a:SetAttribute("Lit", true)
+		local c = Cast.ask(nil, { speaker = "narrator", actor = crake, auto = 20, default = "kind", text = Crake.pick(rng, "lamp"),
+			choices = { { id = "kind", text = "Carry the lamp after him" }, { id = "cruel", text = "Put it out, and keep the brass (3 more)" } } })
+		D.flags.crakeLamp = if c == "cruel" then "wronged" else "kind"
+		if c == "cruel" then
+			Economy.give("brass", 3)
+			last.a:SetAttribute("Lit", false)
+			Net.all("Sound", "wand_fizzle", last.at)
+			Net.all("Toast", { text = Crake.pick(rng, "lamp_out"), tone = "info" })
+		else
+			last.a:Destroy()
+			crake:SetAttribute("Lamp", "hand") -- it goes up the lane with him, and you can watch it all the way
+			Net.all("Sound", "match_light", crake.Position)
+			Net.all("Toast", { text = Crake.pick(rng, "lamp_on"), tone = "good" })
+		end
 		task.wait(1.5)
+		pcall(task.cancel, away)
 		task.spawn(function()
 			Actor.walk(crake, { start.Position }, 4.6)
 			crake:Destroy()

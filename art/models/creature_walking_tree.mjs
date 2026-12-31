@@ -9,7 +9,11 @@ const TS=sweep([[0,-.9,0],[0,1.4,0],[.15,4.2,0],[.5,9,.1],[.3,14,.15],[-.25,20,0
 const flute=(g)=>K.deform(g,(x,y,z)=>{const a=Math.atan2(z,x),f=ss(9,0,y),q=1+(.17*cos(a*N+.5)+.05*sin(a*3+y*.4))*f+.05*sin(a*5+y*.5);return[x*q,y,z*q]});
 // the trunk is made once and then cut across, so the joints cannot be seen; a dark ball fills each joint when it bends
 const NU=26,NR=40,WH=bark(flute(TS.mesh(0,1,NU,NR)),{a:.17,f:1.9,k:.1,lo:.4});
-const seg=(a,b,top)=>{const g=new T.BufferGeometry(),r0=a?a+1:0,r1=b==NR?NR+2:b+1;for(const n of['position','normal','color'])g.setAttribute(n,new T.Float32BufferAttribute(WH.attributes[n].array.slice(r0*NU*18,r1*NU*18),3));if(!top)return g;const c=TS.C.getPoint(b/NR),w=TS.ks[0](b/NR)*.9;return merge(g,shade(solid(put(ball(w,w*.8,w,14,6),c.x,c.y,c.z)),()=>.4))};
+const seg=(a,b,top)=>{const g=new T.BufferGeometry(),r0=a?a+1:0,r1=b==NR?NR+2:b+1;for(const n of['position','normal','color'])g.setAttribute(n,new T.Float32BufferAttribute(WH.attributes[n].array.slice(r0*NU*18,r1*NU*18),3));if(!top)return g;const c=TS.C.getPoint(b/NR),w=TS.ks[0](b/NR)*.9;
+ // and the bark itself goes on up inside the next length like a sleeve: when the trunk bends you see more bark, not the sky
+ const sl=new T.BufferGeometry(),s0=(b+1)*NU*18,s1=(b+3)*NU*18;for(const n of['position','normal','color'])sl.setAttribute(n,new T.Float32BufferAttribute(WH.attributes[n].array.slice(s0,s1),3));
+ const sp=sl.attributes.position,yb=TS.C.getPoint((b+1)/NR).y,yt=TS.C.getPoint((b+3)/NR).y;for(let i=0;i<sp.count;i++){const y=sp.getY(i),q=1-.02-.08*cl((y-yb)/(yt-yb),0,1),o=TS.C.getPoint(cl((b+1+2*(y-yb)/(yt-yb))/NR,0,1));sp.setXYZ(i,o.x+(sp.getX(i)-o.x)*q,y,o.z+(sp.getZ(i)-o.z)*q)}
+ return merge(g,sl,shade(solid(put(ball(w,w*.8,w,14,6),c.x,c.y,c.z)),()=>.4))};
 ['Trunk1','Trunk2','Trunk3'].forEach((n,i)=>{const c=TS.C.getPoint([9,18,27][i]/NR);J3.push(c.y);m.bone(n,i?'Trunk'+i:'Base',c.toArray())});
 const kn=(y,a,s,big)=>{const t=TS;let lo=0,hi=1;for(let i=0;i<20;i++){const c=(lo+hi)/2;t.C.getPoint(c).y<y?lo=c:hi=c}return{t:lo,a,s,big}};
 const pt=(q,l=0)=>TS.S(q.a/(2*PI),q.t,l);
