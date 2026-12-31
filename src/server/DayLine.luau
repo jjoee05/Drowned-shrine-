@@ -5,6 +5,7 @@
 -- A wand that somebody keeps (wand.keep = his name) is out of everybody's hands until then. Called by Customers.runDay; what it needs from there comes in `api`
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Prompt = require(Shared.Prompt)
+local DayLines = require(game:GetService("ReplicatedStorage").Shared.DayLines)
 local Items = require(Shared.Items)
 local State = require("./State")
 local Players = require("./Players")
@@ -13,13 +14,6 @@ local Cast = require("./Cast")
 local Net = require(Shared.Net)
 local D = State.data
 local Line = { NEAR = 6.5, SEES = 7.5, FITS = 0.55, BONUS = 0.12 }
-Line.said = {
-	wait = { "Is that for me? I thought I'd be here till Thursday.", "Oh! Service at the back. That's new.", "I hadn't got my sentence ready. Right." },
-	yes = { "That one. I'll hold on to it, if it's all the same to you.", "Oh, it's warm. That's mine, isn't it?", "I'll keep it under my arm. Nobody touch my arm." },
-	no = { "It's a nice one. It isn't mine.", "No. I'd only worry about it.", "Mm. Somebody else's, that." },
-	nearly = { "Nearly. You're close, I can feel it in my hat.", "That's its cousin. I want the other one.", "Not quite. Don't go away, though." },
-	here = { "Your friend's seen to me already. I've got it here.", "I've chosen! I did it back there, where it's cold.", "This one. We've had time to get to know each other." },
-}
 function Line.free(): { any } -- the wands that nobody in the queue has chosen
 	local l = {}
 	for _, w in D.wands do if not w.keep then table.insert(l, w) end end
@@ -49,7 +43,7 @@ function Line.pass(to, tested: any): any
 	Net.fire(to, "Toast", { text = `{from.DisplayName} passes you {best.w.name}.`, tone = "info", icon = "wand" })
 	return best.w
 end
-local function pick(l) return l[math.random(#l)] end
+local function pick(key: string): string return DayLines.next(math.random, key) :: string end
 local function may(e, api): boolean
 	local c = e.case
 	return not (e.gone or e.picked or e.leaving or c.special or c.quick or c.collect or c.forged or c.pair) and e.actor.Parent ~= nil and api.arrived(e)
@@ -84,7 +78,7 @@ local function press(e, p, api)
 	e.tried = e.tried or {}
 	if m < Line.FITS then
 		e.tried[w.id] = true
-		return talk(e, pick(if m >= 0.3 then Line.said.nearly else Line.said.no), if m >= 0.3 then "warm" else "worried", "shake")
+		return talk(e, pick(if m >= 0.3 then "line_nearly" else "line_no"), if m >= 0.3 then "warm" else "worried", "shake")
 	end
 	e.acts = true
 	w.keep = e.case.name
@@ -101,7 +95,7 @@ local function press(e, p, api)
 	task.delay(1.9, function()
 		e.acts = nil
 		if e.actor.Parent and not e.gone then
-			talk(e, pick(Line.said.yes), "jolly", "nod")
+			talk(e, pick("line_yes"), "jolly", "nod")
 			Net.fire(p, "Toast", { text = `{e.case.first or e.case.name} has chosen. Next!`, tone = "good", icon = "wand" })
 		end
 	end)
