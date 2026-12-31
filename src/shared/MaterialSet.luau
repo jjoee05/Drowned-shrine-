@@ -24,6 +24,8 @@ M.skins = {
 	kit_a = { set = "wild_kit_a", studs = 8, fine = 1024 }, kit_b = { set = "wild_kit_b", studs = 8, fine = 1024 }, kit_c = { set = "wild_kit_c", studs = 8, fine = 1024 },
 	plank = { set = "wild_plank", studs = 6, fine = 512 }, beam = { set = "wild_beam", studs = 6, fine = 512 }, board = { set = "wild_board", studs = 6, fine = 512 }, jute = { set = "wild_jute", studs = 2, fine = 512 }, canvas = { set = "wild_canvas", studs = 3, fine = 512 }, lichen = { set = "wild_lichen", studs = 6, fine = 512 },
 	setts = { set = "wild_setts", studs = 12.5, fine = 1024 }, flagstone = { set = "wild_flag", studs = 5, fine = 512 }, iron = { set = "wild_iron", studs = 4, fine = 512 }, -- the town's ground (art/models/town_ground.mjs)
+	coat = { set = "wild_coat", studs = 2, fine = 512 }, -- short hair (tools/coat_bake.py; nights)
+	whale = { set = "wild_whale", studs = 16, fine = 512 }, -- wet slate skin (tools/whale_bake.py; nights)
 	birch = { set = "wild_birch", studs = 8, fine = 512 }, sprays = { set = "wild_sprays", studs = 8, fine = 1024 }, pinetrunk = { set = "wild_pinetrunk", studs = 8, fine = 512 },
 	-- the town (tools/scans/townsheets.py)
 	cobble = { set = "town_cobble", studs = 6.25, fine = 512 }, ochre = { set = "town_ochre", studs = 7.5, fine = 512 }, lime = { set = "town_lime", studs = 8.5, fine = 512 }, worn = { set = "town_worn", studs = 8, fine = 512 },
