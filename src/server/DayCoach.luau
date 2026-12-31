@@ -16,8 +16,8 @@ function Coach.points(): { Vector3 }?
 	if s == 2 then return { Vector3.new(-100, 0, -18), Vector3.new(-55, 0, -18.5), Vector3.new(-20, 0, -19), Vector3.new(20, 0, -19.5), Vector3.new(60, 0, -19.5), Vector3.new(110, 0, -19.5) } elseif s ~= 1 then return nil end
 	local l = {}
 	for _, m in { "WalkA1", "WalkA2", "WalkA3", "Door", "WalkA4", "WalkA5", "WalkA6" } do
-		local ok, cf = pcall(Cast.spot, m)
-		if not ok or not cf then return nil end
+		if not Cast.has(m) then return nil end -- no such mark here (Cast.spot would give one and the same place for all of them: a road without a direction). He comes on foot
+		local cf = Cast.spot(m)
 		table.insert(l, cf.Position + (if m == "Door" then Vector3.new(0, 0, 0.6) else Vector3.new(0, 0, 0)))
 	end
 	table.insert(l, 1, l[1] - Vector3.new(34, 0, -1))
@@ -94,11 +94,22 @@ function Coach.keep(e, wand)
 	table.insert(p.wands, 1, mine)
 	while #p.wands > 3 do table.remove(p.wands) end
 	n += 1
-	State.patch({ case = { n = n, at = now() + 0.15, cf = e.actor.CFrame, wands = show, r = r }, flags = State.data.flags })
-	Actor.anim(e.actor, "offer")
-	task.wait(Case.LAID)
-	if e.actor.Parent then e.actor:SetAttribute("Holding", nil) end
-	task.wait(Case.LONG - Case.LAID)
+	local a = e.actor
+	local from = a.CFrame
+	Actor.anim(a, "walk") -- up to the counter, near enough to reach
+	for i = 1, 14 do
+		task.wait(0.05)
+		if not a.Parent then return end
+		local u = i / 14
+		Actor.move(a, from * CFrame.new(0, 0, -Case.STEP * u * u * (3 - 2 * u)), 3)
+	end
+	Actor.move(a, from * CFrame.new(0, 0, -Case.STEP), 0)
+	State.patch({ case = { n = n, at = now(), cf = from, wands = show, r = r, actor = a }, flags = State.data.flags })
+	Actor.anim(a, "case")
+	task.wait(Case.TAKEN)
+	if a.Parent then a:SetAttribute("Holding", nil) end
+	task.wait(Case.LONG - Case.TAKEN)
+	if a.Parent then Actor.anim(a, "idle") end
 	State.patch({ case = State.NIL })
 end
 function Coach.clear() if State.data.coach then State.patch({ coach = State.NIL }) end end

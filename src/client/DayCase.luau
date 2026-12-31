@@ -8,6 +8,8 @@ local Rig = require(Shared.Rig)
 local ClientState = require("./ClientState")
 local Theme = require("./UI/Theme")
 local V3, CF, A = Vector3.new, CFrame.new, CFrame.Angles
+local Actors = require("./ActorRenderer")
+require("./Anim/day_case").plan = Plan.hands -- his hands and the case go by the same numbers
 local Case = {}
 local live = nil
 local GLOW = { "#ffc890", "#ffc890", "#cfe0b0", "#a9c8ff", "#d7b0ff", "#ffd27a", "#ffe9b8" }
@@ -19,7 +21,7 @@ local function start(q)
 	local meshes = RS:FindFirstChild("Meshes")
 	local rig = Rig.new("day_case", {}, folder, meshes)
 	if not rig then return folder:Destroy() end
-	local over = q.cf * CF(0, 6, -3.86)
+	local over = q.cf * CF(0, 6, -Plan.FAR)
 	local rp = RaycastParams.new()
 	rp.FilterType = Enum.RaycastFilterType.Exclude
 	local not_ = { folder }
@@ -29,6 +31,7 @@ local function start(q)
 	local ok, hit = pcall(workspace.Raycast, workspace, over.Position, V3(0, -4, 0), rp)
 	local y = if ok and hit then hit.Position.Y else q.cf.Y + 3.95
 	local w = { q = q, rig = rig, folder = folder, wands = {}, base = CF(over.X, math.clamp(y, q.cf.Y + 2.4, q.cf.Y + 4.6), over.Z) * q.cf.Rotation * A(0, math.pi, 0) } -- its +Z is our side
+	if q.actor and q.actor.Parent then q.actor:SetAttribute("CaseAt", (q.cf * CF(0, 0, -Plan.STEP)):PointToObjectSpace(w.base.Position)) end
 	for i, x in q.wands do
 		local r = Plan.SLOTS[i] and Rig.new(x.model, { scale = 0.52, colors = x.colors }, folder, meshes)
 		if r then w.wands[i] = r end
@@ -50,18 +53,19 @@ local function step()
 	local t = workspace:GetServerTimeNow() - w.q.at
 	if t > Plan.LONG then return stop() end
 	local q = Plan.at(math.max(0, t))
-	local at = w.base * CF(0, q.up, -q.back)
+	local at = w.base * Plan.where(q)
 	if q.see < 0.5 then at = CF(0, -300, 0) end
 	w.rig.pose.Lid = A(-2.1 * q.lid, 0, 0)
 	w.rig:apply(at)
+	local his = w.q.actor and w.q.actor.Parent and Actors.rigOf(w.q.actor)
+	local hand = his and his:boneCF("HandR")
 	for i, r in w.wands do
-		local up = if i == 1 then 1 - q.wand else 0
-		r:apply(at * CF(-0.62, 0.185 + 1.1 * up, Plan.SLOTS[i] - 0.5 * up) * A(0.5 * up, -math.pi / 2, 0) * (if i == 1 and t < 1.55 then CF(0, -300, 0) else CF()))
+		if i == 1 and t < Plan.TAKEN then r:apply(CF(0, -300, 0)) else r:apply(at * Plan.wand(i, q, hand and at:PointToObjectSpace(hand * V3(0, -0.12, 0)))) end
 	end
 	w.lamp.CFrame = at * CF(0, 0.9, 0.2)
 	w.light.Brightness = (0.8 + 0.12 * (w.q.r or 3)) * q.glow
 	local n = 0
-	for i, s in { 0.42, 0.85, Plan.LAID, 5.12 } do if t >= s then n = i end end
+	for i, s in { 0.60, 1.05, Plan.LAID, 6.72 } do if t >= s then n = i end end
 	if n ~= (w.heard or 0) then
 		w.heard = n
 		if n == 1 then sound(w, "box_close", 0.45, 0.7) elseif n == 2 then sound(w, "box_open", 0.7, 0.9) elseif n == 3 then sound(w, "sparkle", 0.25 + 0.08 * (w.q.r or 3), 0.9) elseif n == 4 then sound(w, "box_close", 0.7, 0.95) end

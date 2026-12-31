@@ -12,6 +12,10 @@ local function sm(a, b, t) local u = clamp((t - a) / (b - a), 0, 1) return u * u
 local function flat(v) return V3(v.X, 0, v.Z) end
 function R.way(points)
 	local r = setmetatable({ p = {}, s = {}, long = 0 } :: any, R)
+	local all = points
+	points = {}
+	for _, p in all do if #points == 0 or (p - points[#points]).Magnitude > 0.05 then table.insert(points, p) end end -- the same place twice has no direction
+	if #points < 2 then points = { all[1], all[1] + Vector3.new(1, 0, 0) } end
 	local n = #points
 	for i = 1, n - 1 do
 		local a, b, c, d = points[max(1, i - 1)], points[i], points[i + 1], points[min(n, i + 2)]

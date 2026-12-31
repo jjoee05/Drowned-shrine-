@@ -521,7 +521,10 @@ while S.now() < SECONDS and serious() < 12 do
 			local q = { n = 77, come = env.workspace:GetServerTimeNow(), points = pts }
 			CS.changed:Fire({ coach = q })
 			local parts, horse, away = 0, false, 0
+			local function cost() local c = os.clock() for _ = 1, 20 do W.step(1 / 60, 1 / 60) end return (os.clock() - c) * 50 end
+			local with = {}
 			for i = 1, 260 do
+				if i == 20 or i == 125 then table.insert(with, cost()) end
 				if i == 130 then q = table.clone(q) q.board = env.workspace:GetServerTimeNow() CS.changed:Fire({ coach = q }) end
 				if i == 160 then q = table.clone(q) q.go = env.workspace:GetServerTimeNow() CS.changed:Fire({ coach = q }) end
 				W.step(0.1, 1 / 10)
@@ -529,6 +532,8 @@ while S.now() < SECONDS and serious() < 12 do
 				if f then local n = 0 for _, d in f:GetDescendants() do if d:IsA("BasePart") then n += 1 end end parts = math.max(parts, n) horse = horse or f:FindFirstChild("unicorn") ~= nil away = i end
 			end
 			CS.changed:Fire({ coach = "" })
+			W.step(0.1, 1 / 10)
+			print(string.format("  one frame here: %.1f ms with the coach driving, %.1f standing, %.1f without it", with[1], with[2], cost()))
 			print(`  the coach: {parts} parts, horse {horse}, here for {away / 10} s, gone {not DC.isHere()}`)
 			if parts < 30 or not horse or DC.isHere() then table.insert(W.errors, "the coach is not as it should be") end
 		end
@@ -583,7 +588,10 @@ while S.now() < SECONDS and serious() < 12 do
 		do -- his case on the counter (client/DayCase)
 			local CS, DC = W.require("src/client/ClientState"), W.require("src/client/DayCase")
 			local M = ws:FindFirstChild("Area_road"):FindFirstChild("Markers")
-			CS.changed:Fire({ case = { n = 5, at = env.workspace:GetServerTimeNow(), cf = M:FindFirstChild("Customer").CFrame, r = 5, wands = { { model = "wand_a_fine", r = 5 }, { model = "wand_b_fine", r = 3 } } } })
+			local him
+			for _, p in ws:FindFirstChild("Actors"):GetChildren() do local r = W.require("src/client/ActorRenderer").rigOf(p) if r and r:boneCF("HandL") then him = p break end end
+			if him then him:SetAttribute("AnimT0", env.workspace:GetServerTimeNow()) him:SetAttribute("Anim", "case") end
+			CS.changed:Fire({ case = { n = 5, actor = him, at = env.workspace:GetServerTimeNow(), cf = M:FindFirstChild("Customer").CFrame, r = 5, wands = { { model = "wand_a_fine", r = 5 }, { model = "wand_b_fine", r = 3 } } } })
 			local n, long = 0, 0
 			for i = 1, 90 do
 				W.step(0.1, 1 / 10)

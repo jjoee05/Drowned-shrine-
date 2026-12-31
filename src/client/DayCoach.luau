@@ -54,6 +54,7 @@ local function step(dt)
 	local now = workspace:GetServerTimeNow()
 	local t = now - q.come
 	local away = q.go and now >= q.go
+	if away and now > q.go + Plan.AWAY then return stop() end
 	local f = if away then Plan.leave(w.way, now - q.go) else Plan.at(w.way, t)
 	local cf = f.coach
 	if not away then -- the springs feel him
@@ -64,11 +65,23 @@ local function step(dt)
 	for b, r in WHEEL do pose[b] = A(0, 0, -f.roll / r) end
 	local open = Plan.door(t, q.board and q.board - q.come, q.go and q.go - q.come)
 	pose.Door = A(0, -1.75 * open, 0)
-	w.rig:apply(cf)
-	w.lamps[3][3].Brightness = 2.2 * open
-	for _, l in w.lamps do l[1].CFrame = cf * l[2] end
+	-- what stands still is not moved: most of the time it only waits
+	local rest = f.speed == 0 and w.was and w.open == open and (w.was.Position - cf.Position).Magnitude < 0.001 and w.was.UpVector:Dot(cf.UpVector) > 0.9999995
+	if not rest then
+		w.was, w.open = cf, open
+		w.rig:apply(cf)
+		w.lamps[3][3].Brightness = 2.2 * open
+		for _, l in w.lamps do l[1].CFrame = cf * l[2] end
+	end
 	if w.horse then
-		w.horse.step(f.horse, f.speed, dt)
+		w.owed = (w.owed or 0) + dt
+		w.turn = (w.turn or 0) + 1
+		local far = (workspace.CurrentCamera.CFrame.Position - f.horse.Position).Magnitude
+		local every = if f.speed == 0 then (if far > 45 then 4 else 2) elseif far > 45 then 2 else 1 -- it breathes and flicks an ear: that does not need every frame
+		if w.turn % every ~= 0 then return end
+		w.horse.step(f.horse, f.speed, w.owed)
+		w.owed = 0
+		if rest then return end
 		for i, s in Ride.shafts(cf, f.horse, V3(2.95, 5.0, 0.35)) do
 			local p = w.straps[i]
 			if not p then
@@ -89,7 +102,6 @@ local function step(dt)
 			end
 		end
 	end
-	if q.go and now > q.go + Plan.AWAY then stop() end
 end
 function Coach.isHere() return live ~= nil end
 function Coach.start()
