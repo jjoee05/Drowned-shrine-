@@ -88,7 +88,7 @@ def weights(p,bones,segs,power=3.,soft=.35): # segs: bone → (a, b, r[, mask])
 def split(q,name,mat):
     out=[];t=q['i'];k=int(np.ceil(len(t)/LIM))
     for j in range(k):
-        s=t[j*len(t)//k:(j+1)*len(t)//k];u,r=np.unique(s,return_inverse=True);out.append(dict(name=f'{name}{j+1 if k>1 else ""}_{mat}',v=q['v'][u],n=q['n'][u],c=q['c'][u],W=q['W'][u],i=r.reshape(-1,3)))
+        s=t[j*len(t)//k:(j+1)*len(t)//k];u,r=np.unique(s,return_inverse=True);out.append(dict(name=f'{name}{j+1 if k>1 else ""}_{mat}',v=q['v'][u],n=q['n'][u],c=q['c'][u],W=q['W'][u],i=r.reshape(-1,3)));'u' in q and out[-1].update(u=q['u'][u])
     return out
 def whole(w): # weights in whole 255ths that still add up
     q=np.floor(w*255);r=(255-q.sum(1)).astype(int);q[:,0]+=r;return q
@@ -113,6 +113,7 @@ def save(path,parts,joints,parents,scale):
     for p in parts:
         w4=np.argsort(-p['W'],1)[:,:4];w=np.take_along_axis(p['W'],w4,1);w/=np.maximum(w.sum(1,keepdims=True),1e-9);w4[w<=0]=0;n=len(p['v'])
         at={'POSITION':arr(p['v']*scale,'VEC3',5126,34962),'NORMAL':arr(unit(p['n']),'VEC3',5126,34962),'COLOR_0':arr(np.c_[np.clip(p['c'],0,1)*255+.5,np.full(n,255)],'VEC4',5121,34962,True),'JOINTS_0':arr(w4,'VEC4',5121,34962),'WEIGHTS_0':arr(whole(w),'VEC4',5121,34962,True)}
+        if 'u' in p: at['TEXCOORD_0']=arr(p['u'],'VEC2',5126,34962) # only hair that hangs has a place on a sheet of strands
         assert len(p['i'])<=20000,p['name'];mesh.append({'name':p['name'],'primitives':[{'attributes':at,'indices':arr(p['i'].reshape(-1),'SCALAR',5125 if n>65000 else 5123,34963),'material':0}]});nodes.append({'name':p['name'],'mesh':len(mesh)-1,'skin':0});top.append(len(nodes)-1)
     j=json.dumps({'asset':{'version':'2.0'},'scene':0,'scenes':[{'nodes':top}],'nodes':nodes,'meshes':mesh,'materials':[{'name':'plain','pbrMetallicRoughness':{'metallicFactor':0,'roughnessFactor':.8}}],'accessors':acc,'bufferViews':views,'skins':[{'joints':list(range(len(bone))),'inverseBindMatrices':ibm,'skeleton':0}],'buffers':[{'byteLength':len(buf)}]}).encode()
     while len(j)%4: j+=b' '
@@ -129,7 +130,9 @@ def join(*q):
     for d in q:
         for k in('v','n','c','src'): r[k].append(d[k])
         r['i'].append(d['i']+o);o+=len(d['v'])
-    return {k:np.concatenate(v) for k,v in r.items()}
+    r={k:np.concatenate(v) for k,v in r.items()}
+    if any('u' in d for d in q): r['u']=np.concatenate([d['u'] if 'u' in d else np.zeros((len(d['v']),2)) for d in q])
+    return r
 def tube(pts,r,c,nu=6,nv=8): # a thread, whisker, claw: pts along it, r(t)
     P=np.array(pts,float);t0=np.linspace(0,1,len(P))
     from scipy.interpolate import CubicSpline
