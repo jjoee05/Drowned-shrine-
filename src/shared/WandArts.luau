@@ -1,0 +1,72 @@
+--!strict
+-- EVERY WAND FIGHTS ITS OWN WAY (pure). Owner: hands. Jamie, 31 Dec: "heavy and a light ability for every wand".
+-- The CORE decides what the light and the heavy do, the WOOD speed against weight (through WandMath.combat), the RUNE one twist, and the GRADE how forgiving it is:
+-- a better made wand gathers faster, has a wider moment for the perfect release and for the parry. So the bench matters in the fight.
+-- Arts.of(wand) → { light = {name, text, ...}, heavy = {...}, rune = {id, text}?, stats = WandMath.combat plus perfect, parry, cost, refill, drain }
+--   light: dmg speed size poise pierce burn={dps,s} chill={k,s} chain=k focus (given back on the third beat) mend
+--   heavy: the same, and burst={r,k} chain={n,k} mark=s mend=r cost
+local WandMath = require("./WandMath")
+local Items = require("./Items")
+local Arts = {}
+local function row(light: any, heavy: any) return { light = light, heavy = heavy } end
+local L: { [string]: any } = {
+	none = row({ name = "Spit", text = "A small hot spark. It is a stick." }, { name = "Splinters", text = "Bursts where it lands.", burst = { r = 5, k = 0.4 } }),
+	feather = row({ name = "Quill", text = "Thin and quick, straight as a look.", dmg = 0.92, speed = 1.3, size = 0.7 }, { name = "The owl stoops", text = "Goes through everybody in its way.", pierce = 5, speed = 1.35, dmg = 1.05 }),
+	whisker = row({ name = "Shove", text = "Slow, and it pushes.", dmg = 0.95, speed = 0.82, size = 1.3, poise = 2 }, { name = "Fist on the bridge", text = "The ground jumps: everybody near staggers.", burst = { r = 9, k = 0.35 }, poise = 3.2, speed = 0.85 }),
+	whisker_given = row({ name = "Pebble", text = "A friendly knock on the head.", poise = 1.6, size = 1.1 }, { name = "The toll", text = "Knocks down all it reaches, and pays you focus for each.", burst = { r = 7, k = 0.35 }, poise = 2.4, toll = 0.08 }),
+	unicorn_given = row({ name = "Clean bolt", text = "Every third one mends you a little.", dmg = 0.92, speed = 1.1, mend = 3 }, { name = "Mercy", text = "Hurts one, and heals every friend near you.", dmg = 0.8, mend = 20, near = 26 }),
+	unicorn_taken = row({ name = "Bitter bolt", text = "It remembers being cut.", dmg = 1.18 }, { name = "What was cut", text = "The hardest single blow there is. It costs more.", dmg = 1.6, cost = 0.46, poise = 1.4 }),
+	serpent = row({ name = "Rill", text = "Cold water: whoever it touches slows.", chill = { 0.72, 1.6 }, speed = 0.95 }, { name = "Undertow", text = "Drags at everybody round the place it lands.", burst = { r = 9, k = 0.3 }, chill = { 0.4, 4 } }),
+	phoenix = row({ name = "Ember dart", text = "Goes on burning for a moment.", dmg = 0.85, burn = { 2.4, 2 } }, { name = "Wave of fire", text = "A ring of fire that burns on.", dmg = 0.85, burst = { r = 8, k = 0.45 }, burn = { 5, 4 } }),
+	dragon_cinder = row({ name = "Slag", text = "Heavy, slow and glowing.", dmg = 1.3, speed = 0.75, size = 1.4, poise = 1.5 }, { name = "The furnace door", text = "It opens. Everything near is thrown down.", dmg = 1.15, burst = { r = 11, k = 0.55 }, poise = 2.6, burn = { 4, 2.5 }, cost = 0.44 }),
+	dragon_tempest = row({ name = "Fork", text = "Jumps to one more, standing near.", dmg = 0.88, speed = 1.35, chain = { 1, 0.45, 13 } }, { name = "Nine strikes", text = "Lightning from one to the next to the next.", speed = 1.5, chain = { 5, 0.65, 17 }, poise = 1.4 }),
+	dragon_pale = row({ name = "Pale needle", text = "Bites deepest where it is weak.", dmg = 0.95, speed = 1.5, size = 0.65, crit = 1.3 }, { name = "The blind eye", text = "Marks it: for six seconds everything hurts it more.", dmg = 1.05, mark = 6, speed = 1.4 }),
+}
+L.dragon_cinder_given = row({ name = "Hearth coal", text = "Heavy and warm.", dmg = 1.2, speed = 0.85, size = 1.3, burn = { 2, 2 } }, { name = "She lends her breath", text = "Fire for them, and warmth for your friends.", dmg = 1.05, burst = { r = 11, k = 0.5 }, burn = { 5, 3 }, mend = 10, near = 26, poise = 2 })
+L.dragon_tempest_given = row({ name = "Lucky fork", text = "Jumps to one more, and gives focus back on the third.", speed = 1.35, chain = { 1, 0.5, 14 }, focus = 0.05 }, { name = "Next Thursday's weather", text = "Lightning through all of them.", speed = 1.5, chain = { 6, 0.65, 19 } })
+L.dragon_pale_given = row({ name = "Touch", text = "Finds the weak place, gently.", speed = 1.45, size = 0.7, crit = 1.3, mend = 2 }, { name = "She shows you where", text = "Marks it for eight seconds, for everybody.", mark = 8, speed = 1.4, mend = 8, near = 20 })
+Arts.cores = L
+local RUNE: { [string]: any } = {
+	mending = { text = "A perfect release mends you.", perfectMend = 8 }, spark = { text = "Gathers faster.", charge = 0.85 }, needle = { text = "The heavy goes through one more.", pierce = 1 },
+	clover = { text = "The third beat gives focus back.", focus = 0.07 }, leaf = { text = "Focus comes back faster.", refill = 1.3 }, grin = { text = "What staggers, staggers longer.", stun = 0.6 },
+	moon = { text = "Blocking costs less.", drain = 0.75 }, crown = { text = "A longer moment for the perfect release.", perfect = 0.07 },
+}
+Arts.runes = RUNE
+local DEFAULT = { dmg = 9, rate = 2.4, speed = 95, color = "#ffd58a", ward = 55, charge = 0.9 }
+local FILL = { dmg = 1, speed = 1, size = 1, poise = 1, pierce = 1 }
+local cache: { [any]: any } = setmetatable({}, { __mode = "k" }) :: any
+local function full(t: any, r: any): any
+	local o = table.clone(t)
+	for k, v in FILL do if o[k] == nil then o[k] = v end end
+	o.pierce += r.pierce or 0
+	return o
+end
+function Arts.of(wand: any): any
+	if wand and cache[wand] then return cache[wand] end
+	local st: any = table.clone(DEFAULT)
+	if wand then
+		local ok, c = pcall(WandMath.combat, wand)
+		if ok then for k, v in c do st[k] = v end end
+	end
+	st.dmg, st.rate, st.speed = math.clamp(st.dmg, 4, 40), math.clamp(st.rate, 0.8, 6), math.clamp(st.speed, 50, 220)
+	st.ward, st.charge = math.clamp(st.ward, 20, 160), math.clamp(st.charge, 0.35, 2)
+	local g = math.clamp((wand and wand.grade or 30) / 100, 0, 1)
+	local rune = wand and RUNE[wand.rune] or {}
+	local a = L[wand and wand.core or "none"] or L.none
+	st.charge = math.clamp(st.charge * (rune.charge or 1), 0.35, 2)
+	st.perfect = 0.13 + 0.1 * g + (rune.perfect or 0) -- seconds after the flash in which a release is perfect
+	st.parry = 0.2 + 0.07 * g -- seconds after the ward goes up
+	st.cost = a.heavy.cost or 0.34 -- of the focus bar
+	st.refill, st.drain, st.stun, st.perfectMend, st.beatFocus = rune.refill or 1, rune.drain or 1, rune.stun or 0, rune.perfectMend or 0, (rune.focus or 0) + (a.light.focus or 0)
+	local core = Items.materials[wand and wand.core or "none"]
+	local out = { light = full(a.light, {}), heavy = full(a.heavy, rune), rune = if rune.text then { id = wand.rune, text = rune.text } else nil, stats = st, core = wand and wand.core or "none", element = core and core.of or wand and wand.core or "none" }
+	if wand then cache[wand] = out end
+	return out
+end
+-- THE RHYTHM. A light falls in time when the button goes down just as the wand is ready again: from EARLY before to LATE after. Three in time: the third is the big one
+Arts.EARLY, Arts.LATE, Arts.THIRD = 0.07, 0.19, 1.7
+function Arts.inTime(gap: number, rate: number, slack: number?): boolean
+	local s = slack or 0
+	return gap >= 1 / rate - Arts.EARLY - s and gap <= 1 / rate + Arts.LATE + s
+end
+return Arts
