@@ -327,8 +327,8 @@ return function(C)
 				local cf = Ride.bird(fall, t)
 				local s = seat(mine, cf)
 				local q = Ride.bird(fall, t + 0.35) -- you look where it is going a little before it does
-				local want = cf.Rotation:Lerp(q.Rotation, 0.45) * CFrame.Angles(-0.08, 0, 0)
-				local e = s.Position + cf.UpVector * (1.25 * S) - cf.LookVector * (0.5 * S) + V3(0, 0.12 * math.sin(t * 7), 0)
+				local want = cf.Rotation:Lerp(q.Rotation, 0.45) * CFrame.Angles(-0.13, 0, 0)
+				local e = s.Position + cf.UpVector * (2.05 * S) - cf.LookVector * (0.85 * S) + V3(0, 0.12 * math.sin(t * 7), 0)
 				eyeCF = eyeCF.Rotation:Lerp(want, 1 - math.exp(-dt * (4 + 5 * math.clamp(t - Ride.CATCH, 0, 1)))) + (if t < Ride.CATCH + 0.4 then eye:Lerp(e, (t - Ride.CATCH) / 0.4) else e)
 				eyeFov = 90 - 6 * math.clamp((t - Ride.CATCH - 14) / 5, 0, 1)
 			end
