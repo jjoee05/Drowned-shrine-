@@ -112,10 +112,12 @@ return function(C)
 			if q.k ~= to then
 				q.k = if to > q.k then min(to, q.k + dt * 7) else max(to, q.k - dt * 1.6)
 				T.put(q.h, q.cf * CF(0, -0.75 * (1 - q.k) ^ 2, 0))
+				if q.light then q.light.Brightness = 2.6 * q.k end
 			end
 			if q.gone and q.k <= 0 then
 				table.remove(cracks, n)
 				T.free(q.h)
+				if q.lamp then q.lamp:Destroy() end
 			end
 		end
 	end)
@@ -160,17 +162,30 @@ return function(C)
 			d.fan[i + 100] = seam
 			d.fan[i] = {}
 			if i % 2 == 0 then -- and it splits: the same broken crust with fire in it that the floor is full of, a length at a time
-				local dirs = math.random() * 9
-				for j = 1, max(1, math.floor(len / (if C.small then 11 else 6.6))) do
-					local step = if C.small then 11 else 6.6
-					local p0 = onFloor(d.from + dir * (14 + step * (j - 1)) + side * sin(dirs + j * 1.9) * 0.8)
-					local p1 = onFloor(d.from + dir * (14 + step * j) + side * sin(dirs + j * 1.9 + 1.9) * 0.8)
-					local h = T.make("night_fissure_" .. ({ "a", "b", "c" })[(i + j) % 3 + 1], if i == 0 then 0.95 else 0.7)
-					for _, id in { "slow", "hot" } do if h.by[id] then h.by[id].Color = if d.type == "cinder" then hex(if id == "hot" then "#e9701f" else "#8c230a") elseif id == "hot" then tint else tint:Lerp(Color3.new(), 0.5) end end
-					local q = { h = h, cf = CFrame.lookAt((p0 + p1) / 2, p1) * CFrame.Angles(0, math.pi / 2, 0) * CF(0, -0.1, 0), k = 0, want = 0, i = i, j = j }
-					table.insert(d.fan[i], q)
-					table.insert(cracks, q)
+				local step, n = (if C.small then 11 else 6.6), 0
+				local function split(p, a2, count, size, branch) -- a crack finds its own way: it wanders, and it forks
+					local at2, base = p, a2
+					for _ = 1, count do
+						n += 1
+						a2 = base + clamp((a2 - base) * 0.6 + (math.random() - 0.5) * 0.95, -0.6, 0.6)
+						local to = onFloor(at2 + V3(sin(a2), 0, cos(a2)) * step * size)
+						local h = T.make("night_fissure_" .. ({ "a", "b", "c" })[(i + n) % 3 + 1], size)
+						for _, id in { "slow", "hot" } do if h.by[id] then h.by[id].Color = if d.type == "cinder" then hex(if id == "hot" then "#e9701f" else "#8c230a") elseif id == "hot" then tint else tint:Lerp(Color3.new(), 0.5) end end
+						local q = { h = h, cf = CFrame.lookAt((at2 + to) / 2, to) * CFrame.Angles(0, math.pi / 2, 0) * CF(0, -0.1, 0), k = 0, want = 0, i = i, j = branch and branch + n * 0.6 or n }
+						if not C.small and n % 2 == 1 and not branch then -- and the rocks beside it are lit from below
+							q.lamp = C:part({ Size = V3(0.1, 0.1, 0.1), Transparency = 1, CFrame = CF((at2 + to) / 2 + V3(0, 1.3, 0)) })
+							local l = Instance.new("PointLight")
+							l.Color, l.Range, l.Brightness, l.Shadows = if d.type == "cinder" then hex("#ff7a3a") else tint, 15, 0, false
+							l.Parent = q.lamp
+							q.light = l
+						end
+						table.insert(d.fan[i], q)
+						table.insert(cracks, q)
+						at2 = to
+						if not branch and not C.small and count > 2 and n % 3 == 2 then split(to, a2 + (if math.random() < 0.5 then 0.85 else -0.85), 2, size * 0.62, n) end
+					end
 				end
+				split(from, a, max(1, math.floor(len / step)), if i == 0 then 0.95 else 0.74)
 			end
 		end
 		C:sound("tell_blow", nil, { pitch = 0.7, vol = 0.9 })
@@ -193,7 +208,7 @@ return function(C)
 			for i, p in d.fan do -- they fill from its side to the other
 				if i >= 100 then continue end
 				local on = if t < d.t then (if i == 0 then 0.35 + 0.6 * k * (0.7 + 0.3 * sin(t * 22)) else 0.65 * clamp(k * 10 - i, 0, 1)) else 0
-				for j, q in p do q.want = if t < d.t and k * 14 - i - j * 0.45 > 0 then 1 else 0 end
+				for _, q in p do q.want = if t < d.t and k * 14 - i - q.j * 0.45 > 0 then 1 else 0 end
 				local seam = d.fan[i + 100]
 				if seam then seam.set(on * clamp(k * 12 - i - 1, 0, 1)) end
 			end
