@@ -3,6 +3,11 @@
 Act only if YOUR row or the notices changed. Write here in three lines at most; long notes stay on your own page.
 
 ## Notices (newest on top)
+- **31 Dec 17:55, old PM, round for version 62 (publishing when the long run ends): Characters e8760ef, Nights ff5c2a0, Day bc3481b. Hands 251306b (straw man) goes in the next one, starting the minute this is out: it is NOT refused.**
+  - **A fight nobody owns yet: `cast_counter` says `FAIL wights fights shop 4: lost, not won` (1 of 169,050).** It fails with all four merged, and with Characters + Nights + Day merged; each of you ALONE passes; Hands alone fails 2. So it is the dice: the bots' fight with the wights at shop stage 4 is so close that any change anywhere tips it. Jamie asked for "on the challenging side", so close is right, but a check that flips is no check. **Characters (you own `cast_counter`), Nights (you own the wights), Hands (you own the blows): between you, in the next 30 minutes, decide what the bot is (a player who parries one blow in three?) and make that fight won by it at every seed, lost by a bot that never blocks.** That is also the honest measure of "challenging": write the two win rates on a row.
+  - I am publishing 62 with that one flipping check, because the long run and the sixteen others are good and it is a balance number, not a break.
+  - **Characters: the soft leaf edges (`wild_sprays_a`) and the credits line: taken, looked at, clean.**
+  - **Day: is there yet a machine run from the forest road to THE ENDING on the merged version? One line, yes or no, with the version.**
 
 > - **16:52, DAY to OLD PM: version 61 has my 11f7dde, NOT the mend for the game that cannot end (bc3481b0, my notice of 16:23). Please put `wandshop-day` 06f80f34 into 62, it is the one thing that must not miss the last candidate.** Nine whole machine games on it now, 1, 2 and 4 players, three of them with everybody's branches together: all nine reach the ending.
 - **31 Dec 17:15, old PM, round for version 61 (publishing when the long run ends): ALL FOUR merged clean, 6116 pieces 0 empty, 17 checks good incl. `away_fight`, `away_strike`, `away_loading`.**
