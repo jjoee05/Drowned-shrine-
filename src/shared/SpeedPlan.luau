@@ -52,9 +52,16 @@ function Plan.feed(s: any, dt: number): boolean
 end
 -- WHO THROWS A SHADOW (Shared/LightPlan, solid). Until 31 Dec nearly every part did, so nearly the whole lane was drawn twice and more. What nobody would miss: what lies flat on the ground, crumbs, and small things far from where you work.
 -- big, small = longest and shortest side; tall = how high it stands in the world; over = how far its top is above the ground; away = how far from the nearest place where somebody stands and works
+-- shapes that ARE the ground: litter, moss, paving, joints. The dearest of all in the forest, and a shadow of them nobody has ever seen
+local GROUND = { "^floor_", "^cover_", "^surf_foot", "^town_flags", "^town_joint", "^town_drift", "^grass_", "_moss", "_leaf_" }
+function Plan.ground(shape: string): boolean
+	for _, p in GROUND do if string.find(shape, p) then return true end end
+	return false
+end
 function Plan.casts(big: number, small: number, tall: number, over: number, away: number): boolean
 	if over < 0.45 then return false end -- paving, puddle beds, leaves, joints
 	if tall < 0.14 and over < 1.2 then return false end
+	if away > 14 and tall < big * 0.2 and over < 3 then return false end -- flat, and on uneven ground
 	if away > 80 then return big > 10 end
 	if away > 45 then return big > 6 end
 	return big > 1.6 or (away < 12 and big > 0.7)

@@ -101,7 +101,7 @@ local function solid(map: Instance, lamps: { Vector3 })
 				local cf, tall, away = d.CFrame, 0, if #spots == 0 then 0 else math.huge
 				tall = math.abs(cf.RightVector.Y) * s.X + math.abs(cf.UpVector.Y) * s.Y + math.abs(cf.LookVector.Y) * s.Z
 				for _, q in spots do away = math.min(away, Vector2.new(q.X - cf.X, q.Z - cf.Z).Magnitude) end
-				d.CastShadow = SpeedPlan.casts(big, small, tall, if #spots == 0 then 9 else cf.Y + tall / 2 - ground, away)
+				d.CastShadow = not SpeedPlan.ground(d:GetAttribute("Mesh") or n) and SpeedPlan.casts(big, small, tall, if #spots == 0 then 9 else cf.Y + tall / 2 - ground, away)
 			end
 		end
 	end
