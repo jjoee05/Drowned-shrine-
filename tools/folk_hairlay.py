@@ -61,6 +61,65 @@ def worn(b): # cloth that has been lived in: pale where it rubs (elbows, folds, 
         w=u;[w:=.5*w+.5*avg(w) for _ in range(6)];d=((w-u)*N).sum(1);rim=np.zeros(z);rim[E[c==1].ravel()]=1;d[rim>0]=0;d=.5*d+.5*avg(d) # against the same cloth ironed: what stands out and what lies in
         r=rim;[r:=np.maximum(r,.55*(A@r>0)*np.minimum(avg(r)*3,1)) for _ in range(1)]
         k_=(1+.24*ss(.004,.022,-d)-.34*ss(.003,.022,d)+.20*np.clip(r,0,1))[k][:,None];C=m['COLOR_0'];q=1 if C.dtype==np.float32 else np.iinfo(C.dtype).max;v=np.clip(C[:,:3].astype(float)/q*k_,0,1);C=C.copy();C[:,:3]=(v*q).astype(C.dtype);m['COLOR_0']=C
+def hang(b,n,P,N): # a piece with both arms down at the sides, as people stand; and the way back for its light directions
+    m=b.M[n];W=m['WEIGHTS_0'].astype(float);W/=np.maximum(W.sum(1,keepdims=True),1e-9);turn=[]
+    for S in 'RL':
+        s,e=b.B['UpperArm'+S],b.B['LowerArm'+S];v=(e-s)[:2];a=np.arctan2(v[0],-v[1]);w=np.sign(v[0])*.10-a;R=np.array([[np.cos(w),-np.sin(w),0],[np.sin(w),np.cos(w),0],[0,0,1]]);ix=[z for z,x in enumerate(b.names) if x.endswith(S) and x.startswith(('UpperArm','LowerArm','Hand','Finger','Thumb','Index','Middle','Ring','Pinky','Grip'))]
+        k=(W*np.isin(m['JOINTS_0'],ix)).sum(1)[:,None];P=P*(1-k)+((P-s)@R.T+s)*k;N=N*(1-k)+(N@R.T)*k;N=N/np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9);turn.append((k,w))
+    def home(N,old): # turned back by as much as it was turned
+        for (k,w) in turn:
+            a=-w*k[old,0];c,s=np.cos(a),np.sin(a);N=np.stack([N[:,0]*c-N[:,1]*s,N[:,0]*s+N[:,1]*c,N[:,2]],1)
+        return N
+    return P,N,home
+def facing(b): # in folds, under the arms above all, the cloth had light directions that looked the wrong way: a back shone as if the lamp stood behind it. Every corner looks where its cloth looks when the arms hang. 31 Dec
+    for n,m in b.M.items():
+        if n.split('_')[-1] not in ('Felt','Linen','Tweed','Knit','Leather','Straw','Skin'): continue
+        P0=m['POSITION'].astype(float);g=1 if m['NORMAL'].dtype==np.float32 else np.iinfo(m['NORMAL'].dtype).max;N0=m['NORMAL'][:,:3].astype(float)/g;P,N,home=hang(b,n,P0,N0);T=m['I'].reshape(-1,3).astype(int);f=np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]]);a=np.linalg.norm(f,axis=1);f1=f/np.maximum(a[:,None],1e-12);u,w=np.unique(P0.round(4),axis=0,return_inverse=True);w=w.ravel()
+        G=np.zeros((len(u),3));[np.add.at(G,w[T[:,j]],f) for j in range(3)];G/=np.maximum(np.linalg.norm(G,axis=1,keepdims=True),1e-12);bad=(N*G[w]).sum(1)<.8;N=np.where(bad[:,None],G[w],N) # what all the cloth round it does
+        d=(N[T]*f1[:,None]).sum(2);c=(d<.62)&(a[:,None]>1e-9)
+        if not (c.any() or bad.any()): continue
+        t,j=np.where(c);o=len(P);new=T[t,j];old=np.concatenate([np.arange(o),new])
+        for q in list(m):
+            if isinstance(m[q],np.ndarray) and q!='I': m[q]=np.concatenate([m[q],m[q][new]])
+        z=f1[t]*.75+.25*N[new];N=np.concatenate([N,z/np.maximum(np.linalg.norm(z,axis=1,keepdims=True),1e-9)]);T=T.copy();T[t,j]=o+np.arange(len(new));m['I']=T.ravel().astype(np.uint32);ch=np.concatenate([bad,np.ones(len(new),bool)]);B=home(N,old);B=np.where(ch[:,None],B,N0[old]);K=m['NORMAL'].copy();K[:,:3]=B if g==1 else np.round(B*g);m['NORMAL']=K
+HOLLOW={'Skin':.30,'Hair':.42,'Eyes':0,'Metal':.3} # how much darker the deepest hollow is; cloth .62
+def hollows(b): # most lamps in the game throw no shadow and shine through a body: a fold deep under the arm glowed gold. How shut in every spot is (forty ways out, half a stud far) is painted in once and for all: with the arms out, as the body is built, and with the arms hanging, as he stands. 31 Dec
+    names=[n for n in b.M if not n.startswith(('staff','crystal'))];C=.045;P0={n:b.M[n]['POSITION'].astype(float) for n in names};N0={n:b.M[n]['NORMAL'][:,:3].astype(float)/(1 if b.M[n]['NORMAL'].dtype==np.float32 else np.iinfo(b.M[n]['NORMAL'].dtype).max) for n in names}
+    g=np.arange(40)+.5;ph=np.arccos(1-2*g/40);th=np.pi*(1+5**.5)*g;D=np.stack([np.cos(th)*np.sin(ph),np.cos(ph),np.sin(th)*np.sin(ph)],1)
+    def shut(P,N):
+        lo=np.min([p.min(0) for p in P.values()],0)-.2;sz=(np.ceil((np.max([p.max(0) for p in P.values()],0)+.2-lo)/C)).astype(int)
+        def fill(ns):
+            O=np.zeros(sz,bool)
+            for n in ns:
+                p=P[n];T=b.M[n]['I'].reshape(-1,3).astype(int);a,c,d=p[T[:,0]],p[T[:,1]],p[T[:,2]];L=np.maximum(np.linalg.norm(c-a,axis=1),np.linalg.norm(d-a,axis=1))
+                for k in (1,3,6):
+                    s=(L<=C*1.2) if k==1 else (L>C*1.2)&(L<=C*4) if k==3 else L>C*4
+                    if not s.any(): continue
+                    for x in range(k+1):
+                        for y in range(k+1-x): q=a[s]+(c[s]-a[s])*x/k+(d[s]-a[s])*y/k;v=((q-lo)/C).astype(int);O[v[:,0],v[:,1],v[:,2]]=True
+            return O
+        al=fill(names);nohat=fill([n for n in names if not n.startswith(('hat','band'))]);R={}
+        for n in names:
+            kd=n.split('_')[-1]
+            if not HOLLOW.get(kd,.72): continue
+            O=nohat if kd in('Skin','Hair') else al;S=P[n]+N[n]*C*1.6;occ=np.zeros(len(S));tot=np.zeros(len(S))
+            for d in D:
+                c=np.clip(N[n]@d,0,1);tot+=c;free=c>.05;hit=np.zeros(len(S))
+                for st in (.06,.10,.15,.21,.28,.36,.46,.58):
+                    v=np.clip(((S+d*st-lo)/C).astype(int),0,sz-1);h=O[v[:,0],v[:,1],v[:,2]]&free&(hit==0);hit[h]=1-.55*st/.58
+                occ+=c*hit
+            R[n]=np.clip((occ/np.maximum(tot,1e-6)-.16)/.58,0,1)
+        return R
+    A=shut(P0,N0);P1,N1={},{}
+    for n in names: P1[n],N1[n],_=hang(b,n,P0[n],N0[n])
+    Z=shut(P1,N1)
+    for n in A:
+        m=b.M[n];kd=n.split('_')[-1];dark=HOLLOW.get(kd,.72);o=.45*A[n]+.55*Z[n] if n.startswith(('head','hair','eyes','brow','beard','locks')) else np.maximum(.5*(A[n]+Z[n]),.92*Z[n])
+        if kd not in('Skin','Hair','Eyes','Metal') and not n.startswith(('cloak','lining','shawl','scarf')): # the web of the armpit, whatever the arm does
+            W=m['WEIGHTS_0'].astype(float);W/=np.maximum(W.sum(1,keepdims=True),1e-9);ar=(W*np.isin(m['JOINTS_0'],[z for z,x in enumerate(b.names) if x.startswith(('UpperArm','LowerArm'))])).sum(1);y=np.clip((b.B['UpperArmR'][1]-.06-P0[n][:,1])/.16,0,1);o=np.maximum(o,np.clip(5.5*ar*(1-ar),0,1)*y*1.22)
+        u,k=np.unique(P0[n].round(4),axis=0,return_inverse=True);k=k.ravel();w=np.zeros(len(u));np.add.at(w,k,o);w/=np.bincount(k);T=k[m['I'].reshape(-1,3).astype(int)];E=np.concatenate([T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]]);E=np.concatenate([E,E[:,::-1]]);c=np.maximum(np.bincount(E[:,0],minlength=len(u)),1)
+        for _ in range(3): w=.5*w+.5*np.bincount(E[:,0],weights=w[E[:,1]],minlength=len(u))/c
+        o=w[k][:,None];K=m['COLOR_0'];q=1 if K.dtype==np.float32 else np.iinfo(K.dtype).max;f=1-dark*o*(np.array([.72,1.05,1.1]) if kd=='Skin' else 1);K=K.copy();K[:,:3]=(np.clip(K[:,:3].astype(float)/q*f,0,1)*q).astype(K.dtype);m['COLOR_0']=K
 GRAIN=.5 # studs of the fine grain (cloth_grain) on one sheet
 def grain(b): # faces and hands: each corner lies on the sheet as seen from the side it looks to; what looks to another side has corners of its own
     for n,m in b.M.items():
