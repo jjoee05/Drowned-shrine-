@@ -411,5 +411,5 @@ return function(rig, s, t, dt)
 	-- three heats, each breathing in its own time, as a bed of coals does: the quills, the inner barbs, the skin under them
 	B.setGlow(rig, "flame", heatOf(COLD, { 1, 0.66, 0.24 }, e * (0.92 + 0.08 * sin(t * 7.3))))
 	B.setGlow(rig, "blaze", heatOf(COLD, { 0.96, 0.32, 0.07 }, e * (0.86 + 0.14 * sin(t * 3.1 + 1))))
-	B.setGlow(rig, "coal", heatOf({ 0.07, 0.03, 0.03 }, { 0.3, 0.05, 0.02 }, e * (0.75 + 0.25 * sin(t * 1.7 + 2))))
+	B.setGlow(rig, "coal", heatOf({ 0.07, 0.03, 0.03 }, { 0.66, 0.17, 0.05 }, e * (0.75 + 0.25 * sin(t * 1.7 + 2))))
 end
