@@ -265,4 +265,102 @@ function R.magicTrail(E, _, p, live) -- where = the Instance to follow
 	live(h)
 	if p.time then E.after(p.time, h.stop) end
 end
+-- ── WHAT A WAND STRIKES WITH (owner: hands, 31 Dec). One look for every core: p.element, p.power 0..1 (0 = a light, over 0.3 a heavy), p.r = how far a burst reaches, p.perfect
+-- A hit reads in three beats: a white core that lasts two frames, the thing itself thrown outwards, and what is left hanging in the air
+local HIT = {}
+local function core(E, cf, c, k) -- the first two frames
+	E.burst(L.flash, cf, 1, { color = Color3.new(1, 1, 1), scale = 0.5 + 1.1 * k })
+	E.light(cf, { color = c, bright = 4 + 8 * k, range = 13 + 16 * k, dur = 0.16 + 0.22 * k })
+end
+local function wave(E, cf, c, r) -- along the ground, as far as it really reaches
+	local y = E.floor(cf.Position + V3(0, 1, 0), 14)
+	local at = CF(cf.Position.X, (y or cf.Position.Y - 2) + 0.15, cf.Position.Z)
+	E.ring(at, { r0 = r * 0.12, r1 = r, dur = 0.36, width = 0.5, color = c })
+	E.after(0.05, function() E.ring(at, { r0 = r * 0.05, r1 = r * 0.7, dur = 0.42, width = 0.22, color = c:Lerp(Color3.new(1, 1, 1), 0.4) }) end)
+	E.burst(L.skirt, at, 8, { scale = math.clamp(r / 8, 0.5, 1.6) })
+	return at
+end
+function HIT.none(E, cf, p, c, k)
+	E.bits("chip", K.chip, cf.Position, { n = n(p, 4 + 10 * k), dir = cf.LookVector, spread = 0.9, speed = { 6, 12 + 10 * k }, color = "#5a4030", scale = 0.7 })
+	E.burst(L.spark, out(cf), n(p, 8 + 12 * k), { color = c })
+end
+function HIT.feather(E, cf, p, c, k)
+	E.burst(L.spark, out(cf), n(p, 9 + 10 * k), { color = c, scale = 0.8 })
+	E.bits("feather", K.feather, cf.Position, { n = n(p, 2 + 11 * k), dir = cf.LookVector + V3(0, 0.5, 0), spread = 0.8, speed = { 4, 9 + 6 * k }, stagger = 0.08 })
+end
+function HIT.whisker(E, cf, p, c, k)
+	E.bits("clod", K.clod, cf.Position - V3(0, 1, 0), { n = n(p, 3 + 16 * k), dir = V3(0, 1, 0), spread = 0.9, speed = { 7, 12 + 12 * k }, scale = 0.7 + k })
+	E.burst(L.dust, up(cf), n(p, 4 + 9 * k), { color = Color3.fromHex("#8a7a5c"), scale = 0.8 + 0.9 * k })
+	E.ring(out(cf), { r0 = 0.3, r1 = 1.6 + 2.4 * k, dur = 0.3, width = 0.3, color = c })
+end
+function HIT.unicorn_given(E, cf, p, c, k)
+	E.burst(L.glint, cf, n(p, 9 + 16 * k), { color = c, scale = 1 + 0.5 * k })
+	E.ring(out(cf), { r0 = 0.1, r1 = 1.4 + 1.6 * k, dur = 0.5, width = 0.08, color = c })
+	E.burst(L.mote, cf, n(p, 6 + 14 * k), { color = c, scale = 1.3 })
+end
+function HIT.unicorn_taken(E, cf, p, c, k)
+	E.bits("shard", K.shard, cf.Position, { n = n(p, 5 + 15 * k), dir = cf.LookVector, spread = 0.7, speed = { 9, 16 + 12 * k }, color = "#c9b8dc", scale = 0.8 + 0.6 * k })
+	E.burst(L.soot, out(cf), n(p, 2 + 5 * k), { color = SICK, scale = 0.6 + 0.6 * k })
+end
+function HIT.serpent(E, cf, p, c, k)
+	E.burst(L.drop, up(cf), n(p, 14 + 26 * k), { color = c:Lerp(Color3.new(1, 1, 1), 0.45), scale = 0.9 + 0.8 * k })
+	E.burst(L.frost, up(cf), n(p, 1 + 4 * k), { color = c, scale = 0.35 + 0.4 * k })
+	E.burst(L.mist, up(cf), n(p, 1 + 2 * k), { scale = 0.2 + 0.25 * k })
+end
+function HIT.phoenix(E, cf, p, c, k)
+	E.burst(L.flame, up(cf), n(p, 7 + 16 * k), { scale = 0.9 + 0.9 * k })
+	E.burst(L.ember, up(cf), n(p, 6 + 18 * k), { color = c, scale = 1.2 })
+	E.burst(L.spark, out(cf), n(p, 10), { color = c })
+end
+function HIT.dragon_cinder(E, cf, p, c, k)
+	E.burst(L.flame, up(cf), n(p, 6 + 14 * k), { scale = 1.2 + 1.3 * k })
+	E.burst(L.soot, up(cf), n(p, 4 + 9 * k), { scale = 0.9 + 0.9 * k })
+	E.bits("clod", K.clod, cf.Position, { n = n(p, 4 + 12 * k), dir = V3(0, 1, 0), spread = 1, speed = { 8, 15 + 12 * k }, color = "#ff5a20", scale = 0.5 + 0.4 * k })
+	E.after(0.1, function() E.burst(L.ember, up(cf), n(p, 8 + 12 * k), { scale = 1.3 }) end)
+end
+function HIT.dragon_tempest(E, cf, p, c, k)
+	E.burst(L.spark, cf, n(p, 14 + 18 * k), { color = c, scale = 1.2 })
+	for i = 1, 2 + math.floor(3 * k) do
+		local a, r = math.random() * 6.28, 1.6 + 2.6 * k
+		E.bolt(cf.Position, cf.Position + V3(math.cos(a) * r, (math.random() - 0.3) * r, math.sin(a) * r), { color = c, width = 0.14 + 0.16 * k, forks = 1 })
+	end
+end
+function HIT.dragon_pale(E, cf, p, c, k)
+	E.bits("shard", K.shard, cf.Position, { n = n(p, 4 + 9 * k), dir = cf.LookVector, spread = 0.5, speed = { 10, 18 + 8 * k }, scale = 0.8 })
+	E.burst(L.glint, cf, n(p, 6 + 12 * k), { color = c })
+	E.ring(out(cf), { r0 = 1.8 + 1.5 * k, r1 = 0.15, dur = 0.3, width = 0.07, color = c }) -- it closes, like an eye
+end
+function R.artHit(E, cf, p)
+	local c, k = E.color(p.color, HONEY), math.clamp(p.power or 0, 0, 1)
+	core(E, cf, c, k)
+	local fn = HIT[p.element or "none"] or HIT.none
+	fn(E, cf, p, c, k)
+	if p.r then
+		local at = wave(E, cf, c, p.r)
+		if fn == HIT.phoenix or fn == HIT.dragon_cinder then -- a ring of fire where the wave went by
+			for i = 1, 10 do
+				local a = i / 10 * 6.28
+				E.after(0.03 * (i % 4), function() E.burst(L.flame, at + V3(math.cos(a), 0.05, math.sin(a)) * p.r * 0.72, 3, { scale = 0.9 }) end)
+			end
+		end
+	end
+	if p.perfect then
+		E.ring(out(cf), { r0 = 0.3, r1 = 4.2, dur = 0.24, width = 0.14, color = Color3.new(1, 1, 1) })
+		E.burst(L.glint, cf, n(p, 14), { color = Color3.fromHex("#fff2cc"), scale = 1.4 })
+	end
+end
+function R.artCast(E, cf, p) -- at the tip as it leaves: small, and of the same stuff
+	local c, k = E.color(p.color, HONEY), math.clamp(p.power or 0, 0, 1)
+	E.burst(L.flash, cf, 1, { color = c, scale = 0.35 + 0.6 * k })
+	E.light(cf, { color = c, bright = 2 + 5 * k, range = 9 + 9 * k, dur = 0.14 + 0.12 * k })
+	local e = p.element
+	if e == "phoenix" or e == "dragon_cinder" then
+		E.burst(L.ember, out(cf), n(p, 5 + 10 * k), { color = c })
+		if k > 0 then E.burst(L.flame, out(cf), n(p, 5 * k), { scale = 0.5 + 0.5 * k }) end
+	elseif e == "serpent" then E.burst(L.drop, out(cf), n(p, 7 + 10 * k), { color = c, scale = 0.7 })
+	elseif e == "feather" then E.bits("feather", K.feather, cf.Position, { n = 1 + math.floor(3 * k), dir = V3(0, 1, 0), spread = 0.6, speed = { 2, 5 } }) E.burst(L.spark, out(cf), n(p, 6), { color = c, scale = 0.6 })
+	elseif e == "whisker" then E.burst(L.dust, out(cf), n(p, 2 + 4 * k), { scale = 0.35 + 0.3 * k }) E.burst(L.spark, out(cf), n(p, 6), { color = c })
+	else E.burst(L.spark, out(cf), n(p, 8 + 12 * k), { color = c, scale = 0.8 + 0.4 * k }) end
+	if k > 0 then E.ring(out(cf), { r0 = 0.1, r1 = 0.8 + 1.2 * k, dur = 0.22, width = 0.09, color = c }) end
+end
 return { list = R, layers = L, kinds = K }
