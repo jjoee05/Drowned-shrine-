@@ -373,6 +373,27 @@ function F.build(H)
 				T.brR += 0.4 * on
 				T.brL += 0.4 * on
 				T.shR -= 0.02 * on
+				local bye = (if hash(seed * 5.3) > 0.35 then pulse(t, 1.15, 1.45, 2.45, 2.85) * on else 0) -- once (two in three do, or it would be a habit of the house) he turns round, still walking, and waves it at you
+				local show = (if hash(seed * 7.1) > 0.35 then pulse(t, 3.5, 3.8, 5.0, 5.4) * on else 0) -- and further off, when he thinks nobody sees: a great wizard
+				if c.carrying and bye > 0 then
+					local w = sin((t - 1.4) * 9.5)
+					to(T, "R", bye, 0.56 + 0.10 * w, 0.62, 0.05, 1, 0.1, 0.4)
+					wrist(T, "R", 0.1, 0.2, 0.85)
+					c.m.aimWand, c.m.wandLag = V(0.15 + 0.75 * w, 1, 0.15) * bye + V(-0.45, 0.85, -0.45) * (1 - bye), 0.05
+					T.cry -= 0.55 * bye
+					T.nry -= 0.95 * bye
+					T.nrx += (0.10 + 0.34 * look) * bye
+					T.glanceY, T.glanceP = -1.2 * bye, 0
+					T.jaw = max(T.jaw, 0.22 * bye)
+				elseif c.carrying and show > 0 then
+					local a = (t - 3.6) * 7.4
+					to(T, "R", show, 0.02 + 0.30 * sin(a), -0.10 + 0.26 * math.cos(a), -1.05, 0.7, -0.8, 0.3)
+					c.m.aimWand, c.m.wandLag = V(0.65 * sin(a - 0.5), 0.35 + 0.65 * math.cos(a - 0.5), -1), 0.04
+					T.nrx += 0.40 * look * show
+					T.shR += 0.08 * show
+				end
+				local who = c.s.who
+				if who and (who.age or 0.5) < 0.28 then T.hy += 0.13 * abs(sin(t * 6.3)) * on T.tiptoe = 0.5 * abs(sin(t * 6.3)) * on end -- the young ones skip
 			elseif how == "cross" then -- fists, chin down, and once a look over the shoulder to see whether you are sorry
 				local back = pulse(t, 1.3, 1.6, 2.2, 2.6) * on
 				mood(T, "angry", 0.9 * on)
