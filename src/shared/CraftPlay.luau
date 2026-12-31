@@ -1152,11 +1152,65 @@ function Surge:picture()
 	local r = 0.5 + 0.02 * sin(t * 5)
 	if self.endAt then
 		local k = 1 - (self.endAt - t)
-		ball(e, orb, 0.5 + 3.4 * smooth(k), WHITE, { neon = true, tr = 0.35 + 0.62 * smooth(k * 1.1) })
+		-- it breaks: a white heart that is gone at once, a ring that runs out along the wall, and comets that fly, slow down and rain on the desk
+		if k < 0.22 then ball(e, orb, 0.75 * (1 - k / 0.22) + 0.1, WHITE, { neon = true }) end
+		for ring = 0, 1 do
+			local q = clamp((k - 0.12 * ring) / 0.75, 0, 1)
+			if q > 0 and q < 1 then
+				local rr = 0.3 + 3.1 * (1 - (1 - q) ^ 2.4)
+				for i = 0, 27 do
+					local a = i / 28 * 2 * pi + ring * 0.11
+					local d = V3(cos(a), sin(a) * 0.82, 0)
+					table.insert(e, { k = "ball", cf = CF(orb + d * rr) * A(0, 0, a), size = V3(0.045 * (1 - 0.7 * q), rr * 0.27, 0.045 * (1 - 0.7 * q)), color = lerpc(WHITE, tint, q), neon = true, tr = 0.1 + 0.85 * q * q })
+				end
+			end
+		end
+		for i = 1, 22 do
+			local a = i * 2.399
+			local v = V3(cos(a), sin(a), 0.35 + 0.4 * sin(i * 5)) * (2.1 + 1.5 * ((i * 0.618) % 1))
+			local function at(q) q = max(q, 0) return orb + v * (1 - math.exp(-q * 3.4)) / 1.25 + V3(0, -1.5 * q * q, 0) end
+			for j = 0, 2 do
+				local p1, p2 = at(k - j * 0.045), at(k - (j + 1) * 0.045)
+				thread(e, p1, p2, (0.052 - 0.013 * j) * (1 - k * 0.6), lerpc(lerpc(WHITE, tint, 0.3 * j), self.tint, k), { neon = true, tr = clamp(0.2 * j + 0.6 * k ^ 4, 0, 0.95) })
+			end
+		end
 		o.light = { p = orb + V3(0, 0, 1), color = tint, b = 11 * (1 - k * 0.8) }
 	else
-		ball(e, orb, r, rgb("#8fa2b8"), { glass = true, tr = 0.6 })
-		ball(e, orb, max(0.05, r * 0.92 * self.fill ^ 0.5), lerpc(self.tint, WHITE, self.fill), { neon = true, tr = 0.25 })
+		-- a storm in a glass ball: it wakes, gathers, and beats against the glass
+		local full = self.phase == "loose"
+		local shiver = if full then V3(sin(t * 61), cos(t * 53), 0) * 0.025 else V3(0, 0, 0)
+		orb += shiver
+		ball(e, orb, r, rgb("#5d7390"), { glass = true, tr = 0.8 })
+		local core = 0.05 + (0.17 + 0.04 * sin(t * (5 + 14 * self.fill))) * self.fill ^ 0.6
+		ball(e, orb, core, WHITE, { neon = true })
+		ball(e, orb, core * 1.7, self.tint, { neon = true, tr = 0.72 })
+		for i = 1, 1 + floor(6 * self.fill) do -- lightning from the heart to the glass, never twice the same way
+			local s0 = floor(t * 14 + i * 3.7)
+			local a, b = s0 * 2.4 + i * 1.9, s0 * 1.3 + i
+			local d = V3(cos(a) * cos(b), sin(a) * cos(b), abs(sin(b)))
+			local was = orb + d * core * 0.8
+			for j = 1, 4 do
+				local h = j / 4
+				local p = orb + d * (core * 0.8 + (r - core * 0.8) * h) + V3(sin(s0 * 3 + j * 5), cos(s0 * 5 + j * 7), 0) * 0.09 * sin(h * pi)
+				thread(e, was, p, 0.013 - 0.002 * j, lerpc(WHITE, tint, h), { neon = true, tr = 0.05 })
+				was = p
+			end
+		end
+		for i = 1, 16 do -- sparks that go round in it, faster the fuller
+			local a = i * 2.4 + t * (1.2 + 3.5 * self.fill) * (if i % 2 == 0 then 1 else -0.7)
+			local h = sin(i * 1.7 + t * 0.6) * 0.7
+			local rr = r * 0.86 * (1 - h * h) ^ 0.5
+			ball(e, orb + V3(cos(a) * rr, h * r, sin(a) * rr), 0.012 + 0.012 * self.fill, lerpc(self.tint, WHITE, 0.5), { neon = true, tr = 0.15 })
+		end
+		for i = 0, 13 do -- the light along its rim, brightest up on the left
+			local a = i / 13 * 2.3 + 1.2
+			table.insert(e, { k = "ball", cf = CF(orb + V3(cos(a) * r, sin(a) * r, 0.05)) * A(0, 0, a), size = V3(0.02, 0.1, 0.02) * sin((i + 0.5) / 14 * pi) ^ 0.7, color = lerpc(WHITE, tint, 0.3), neon = true, tr = 0.35 })
+		end
+		if full then for i = 1, 14 do -- it draws the light of the room in
+			local q = (t * 1.3 + i * 0.37) % 1
+			local a = i * 2.4 + 2 * q
+			ball(e, orb + V3(cos(a), sin(a), 0.2) * (r + 1.3 * (1 - q)), 0.022 * q, tint, { neon = true, tr = 0.7 * (1 - q) })
+		end end
 		-- the light between them: a rope of it that will not lie still
 		local to = if self.on then orb else self:aimed()
 		local last = tip
