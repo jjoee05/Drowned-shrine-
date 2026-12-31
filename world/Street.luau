@@ -306,6 +306,7 @@ return function(Kit)
 	-- walls that stop players at both ends and behind the rows
 	kit:solid(CF(-98, 15, -17), V(1, 30, 40)) kit:solid(CF(0, 25, -36.5) * CF(0, 6, 0), V(0.1, 0.1, 0.1))
 	require("./lib/lane_wear")(kit, S, Kit)
+	require("./lib/lane_makers")(kit, Kit) -- the thirteen (day)
 	require("./lib/town").real(kit, Kit, { lane = true }) -- every plain block wears its real twin, and the lane itself is laid (surfaces chat; world/lib/town.luau)
 	require("./lib/lane_age")(kit.model, kit.R, Kit)
 	P.place(kit, "Street")
