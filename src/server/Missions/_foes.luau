@@ -40,6 +40,7 @@ function Foes.spawn(M, kind, cf, o)
 	o = o or {}
 	local K = Foes.kinds[kind]
 	local sc = Combat.scale()
+	local day = string.sub(M.id or "", 1, 6) == "visit_" -- in the daytime, among the customers, they are a nuisance and not a battle
 	local look = table.clone(o.look or K.look or {})
 	if K.scale then look.scale = K.scale end
 	local a = M:actor(K.model, cf, { Look = look, Mood = "angry", Foe = kind, WandColor = o.wandColor or "#b46bff" }, nil, kind)
@@ -59,7 +60,7 @@ function Foes.spawn(M, kind, cf, o)
 	local function play(n) Actor.anim(a, K.anim[n] or n) end
 	foe.anim, foe.play = anim, play
 	foe.e = Combat.enemy(a, {
-		hp = K.hp * sc.hp * (o.hp or 1), radius = K.radius, height = K.height, stagger = K.stagger * sc.hp,
+		hp = K.hp * sc.hp * (o.hp or 1) * (if day then 0.4 else 1), radius = K.radius, height = K.height, stagger = K.stagger * sc.hp,
 		onHit = function(e, info)
 			if info and info.kind == "burn" then if o.onHit then o.onHit(foe, info) end return end
 			local heavy = info and (info.kind == "heavy" or info.charged)
@@ -94,7 +95,7 @@ function Foes.spawn(M, kind, cf, o)
 			task.delay(1.6, function() a:Destroy() end)
 		end,
 	})
-	local dmgMul, spMul = o.dmg or 1, o.speed or 1
+	local dmgMul, spMul = (o.dmg or 1) * (if day then 0.75 else 1), o.speed or 1
 	local rest = os.clock() + M:rand(0.5, 1.4)
 	local strafe = if M:rand() < 0.5 then 1 else -1
 	local blinkT, netT = os.clock() + M:rand(3, 6), os.clock() + 4
