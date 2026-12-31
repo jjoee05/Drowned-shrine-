@@ -12,6 +12,9 @@ for _, m in map.markers do
 end
 if cart == "town" then for _, p in map.parts do if p.e == "wagon_top__canvas" then F = CF(p.c[1], 0, p.c[3]) end end end
 local plan = Fair.plan(function() return -0.2 end)
+local wedding = process.args[4] == "wedding" -- the good linen, and petals (client/DayPetals)
+local WHITE = { "#efe6d6", "#e6cfc4", "#f3ede2", "#d9b0a8" }
+if wedding then for _, q in plan.things do if q.color then q.color = WHITE[(q.seed or 0) % #WHITE + 1] end end end
 print(#plan.things .. " things on " .. #plan.ropes .. " ropes")
 local Geo = {}
 local function pieces(model) Geo[model] = Geo[model] or serde.decode("json", fs.readFile("build/geo/" .. model .. ".json")).pieces return Geo[model] end
@@ -21,6 +24,14 @@ local function put(model, cf, size, color)
 	for _, p in pieces(model) do
 		local c = back * cf * CF(V3(p.pos[1], p.pos[2], p.pos[3]) * size)
 		table.insert(parts, { s = "Part", z = { p.size[1] * size, p.size[2] * size, p.size[3] * size }, c = { c:GetComponents() }, k = string.sub(color or p.color, 2), m = p.mat, t = 0, r = 0, sh = true, e = model .. "__" .. p.id })
+	end
+end
+if wedding then
+	math.randomseed(5)
+	for i = 1, 230 do
+		local lie, a, r = i > 110, math.random() * 6.28, (if i > 60 and i < 200 then 3.4 else 10) * math.sqrt(math.random())
+		local c = CF(math.cos(a) * r, if lie then 0.03 else math.random() * 8, math.sin(a) * r) * R.CFrame.Angles(if lie then 0 else math.random() * 2, math.random() * 6, if lie then 0.05 else math.random() * 2)
+		table.insert(parts, { s = "Ball", z = { 0.1, 0.014, 0.16 }, c = { c:GetComponents() }, k = string.sub(({ "#f3e6da", "#ecd3cb", "#e2b7b0", "#f6efe6", "#d99c9c" })[i % 5 + 1], 2), m = "Fabric", t = 0, r = 0, sh = false })
 	end
 end
 if not plain then

@@ -35,6 +35,7 @@ local Players = require("./Players")
 local Economy = require("./Economy")
 local Cast = require("./Cast")
 local Crafting = require("./Crafting")
+local DayRats = require("./DayRats")
 local InspectStage = require("./InspectStage")
 local Patterns = require("./Patterns")
 local Customers = require("./Customers")
@@ -230,8 +231,9 @@ local function waitReady(label: string, tick: (() -> any)?, max: number?)
 		for _, p in l do if Players.info(p).ready then n += 1 end end
 		if n == 0 and not (max and now - started > max) then goAt = nil -- past the limit the countdown runs even if everybody has wandered off
 		elseif n >= #l then goAt = math.min(goAt or math.huge, now + Balance.time.allReady)
-		elseif n * 2 >= #l then goAt = math.min(goAt or math.huge, now + Balance.time.countdown)
-		else goAt = goAt or now + 60 end
+		elseif n * 2 > #l then goAt = math.min(goAt or math.huge, now + Balance.time.countdown)
+		else goAt = goAt or now + 60 end -- half of us is not most of us: with two, one bell used to open the shop over the other one's head (day, 31 Dec)
+		if D.phase == "Dawn" and goAt and Crafting.busy() and now - started < 420 then goAt = math.max(goAt, now + 3) end -- never while a wand is being made
 		if max and now - started > max and #l > 0 then goAt = math.min(goAt or math.huge, now + Balance.time.countdown) end
 		local key = goAt and math.floor(goAt + 0.5) * 10 + n
 		if key ~= shown then
@@ -422,6 +424,7 @@ local function consequences(): string? -- robberies and curses that are due toda
 end
 -- WHAT KIND OF DAY IT IS (talk/day.md). Told at dawn, so that the morning has a question in it: many plain wands, or one kept back?
 --   rush: three more people, in a hurry, not fussy; everybody served = a purse from all of them      collector: the last one in the queue pays for how rare a wand is, and for nothing else
+local kindRats = false -- today they are really there (server/DayRats)
 local kindTold = nil :: string? -- what Pip calls out about it
 local function kindOfDay(): string return if Game.finaleDue() then "plain" else DayKinds.of(D.day) end
 local function planDay(event: string?)
@@ -487,7 +490,7 @@ local function planDay(event: string?)
 		table.insert(cases, c)
 	end
 	local told = DayKinds.apply(kind, cases, rng, { byId = Wants.byId, stage = D.stage, day = D.day, give = DayMix.give })
-	kindTold, D.flags.pairWood = told.pip, nil
+	kindTold, D.flags.pairWood, kindRats = told.pip, nil, told.want == "scare"
 	-- "people are asking for": what today's customers will want, so that the morning's crafting is a decision and not a guess
 	local asks, seen = {}, {}
 	for _, c in cases do
@@ -626,7 +629,9 @@ local function day()
 		Economy.rep(Balance.rep.order)
 		Cast.toast("forged_paid", { coins = n }, "From the Watch, in a sock. +{coins}", "good", "coin")
 	end
+	if kindRats then DayRats.start() end
 	Customers.runDay()
+	DayRats.stop()
 	if kind == "rush" and Economy.day.sold >= math.max(4, Economy.day.customers) then -- not one of them went away with empty hands
 		local n = math.floor(Balance.stage[D.stage].budget * 0.8 + 0.5)
 		Economy.coins(n)

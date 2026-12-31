@@ -41,6 +41,34 @@ do
 	for id, x in ids do k += 1 print("alarm: " .. x .. " want " .. id) end
 	check(k == 1, "an alarm, and they want different things")
 end
+-- rats: chased by one who does not serve
+do
+	local S, M, D, me = world("alarm")
+	local Rats, P, R = M("server/DayRats"), M("server/Players"), require("@lune/roblox")
+	S.run(16)
+	local n = Rats.count()
+	local ids = {}
+	for _, c in M("server/Customers").today do ids[c.want.id] = true end
+	if ids.scare then
+		check(n >= 4 and #Rats.all() == n, `{n} rats, {#Rats.all()} in the lane`)
+		local coins, t = D.coins, 0
+		while Rats.count() > 0 and D.phase == "Day" and t < 200 do
+			local best, d = nil, 1e9
+			for _, r in Rats.all() do if r.Parent then local x = (r.Position - P.root(me).Position).Magnitude if x < d then best, d = r, x end end end
+			if best then -- on foot, 16 studs a second
+				local at = P.root(me).Position
+				local way = (best.Position - at) * R.Vector3.new(1, 0, 1)
+				if way.Magnitude > 0.5 then P.root(me).CFrame = R.CFrame.new(at + way.Unit * math.min(way.Magnitude, 1.6)) end
+			end
+			S.run(0.1) t += 0.1
+			local q = M("server/Customers").current()
+			if q then q.patience = 1 end
+		end
+		print(string.format("rats: %d chased off in %.0f s, %d coins", n - Rats.count(), t, D.coins - coins))
+		check(Rats.count() == 0, "they cannot be caught: " .. Rats.count() .. " left")
+		check(t > 12, "it is over before it has begun")
+	else print("no rats this time: " .. next(ids)) check(n == 0, "rats on the wrong day") end
+end
 -- fog
 do
 	local S, M, D, me = world("fog", 5)

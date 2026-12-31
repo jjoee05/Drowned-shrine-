@@ -30,6 +30,25 @@ function Line.release() -- the day is over, or was cut short: nobody keeps anyth
 	for _, w in D.wands do if w.keep then w.keep = nil any = true end end
 	if any then State.patch({ wands = D.wands }) end
 end
+-- a wand in a friend's hand is not out of reach: whoever serves and has none is passed one, by somebody who is not showing his to anyone just now
+local shows = setmetatable({}, { __mode = "k" }) -- [player] = when he last held one up to somebody in the queue
+function Line.pass(to, tested: any): any
+	local from, best = nil, nil
+	for _, p in Players.list() do
+		local w = p ~= to and Players.wandOf(p)
+		if w and not w.keep and not (tested and tested[w.id]) and os.clock() - (shows[p] or -99) > 6 then
+			local r, me = Players.root(p), Players.root(to)
+			local d = if r and me then (r.Position - me.Position).Magnitude else 99
+			if not best or d < best.d then from, best = p, { w = w, d = d } end
+		end
+	end
+	if not from or not best then return nil end
+	Players.equip(from, nil)
+	if not Players.equip(to, best.w.id) then return nil end
+	Net.fire(from, "Toast", { text = `{to.DisplayName} needs your wand at the counter.`, tone = "info", icon = "wand" })
+	Net.fire(to, "Toast", { text = `{from.DisplayName} passes you {best.w.name}.`, tone = "info", icon = "wand" })
+	return best.w
+end
 local function pick(l) return l[math.random(#l)] end
 local function may(e, api): boolean
 	local c = e.case
@@ -50,6 +69,7 @@ end
 -- pressed: ask him, or give him what is in the hand
 local function press(e, p, api)
 	if not may(e, api) or D.phase ~= "Day" or e.acts then return end
+	shows[p] = os.clock()
 	local w = Players.wandOf(p)
 	local root = Players.root(p)
 	if root then task.spawn(api.face, e, root.Position - e.actor.Position) end
@@ -113,15 +133,18 @@ function Line.run(api) -- api = { list(), arrived(e), suits(case, wand), face(e,
 					end) }
 				end
 				-- the nearest player who is up: his wand is what the face speaks of
-				local w, near = nil, Line.SEES
+				local w, near, by = nil, Line.SEES, nil
 				for _, p in Players.list() do
 					local x, root = Players.wandOf(p), Players.isUp(p) and Players.root(p)
 					local d = if root then (root.Position - e.actor.Position).Magnitude else 99
-					if d < near then w, near = x or false, d end
+					if d < near then w, near, by = x or false, d, p end
 				end
 				if near < Line.SEES then e.fidget = math.max(e.fidget or 0, os.clock() + 1.2) end -- somebody is talking to him: he does not look at the trees
 				local id = w and w.id or nil
-				if id ~= e.held then e.held, e.since = id, os.clock() end
+				if id ~= e.held then
+					e.held, e.since = id, os.clock()
+					if by then shows[by] = os.clock() end
+				end
 				local k = nil
 				if id and os.clock() - e.since > 0.22 then
 					local m = api.suits(e.case, w)

@@ -387,6 +387,7 @@ local function sell(s, wand, price, m, player)
 	if c.pair == 1 then D.flags.pairWood = wand.wood elseif c.pair == 2 and m > 0.9 then -- two of one tree
 		local n = math.max(3, math.floor(price * DayKinds.PAIR_PAY + 0.5))
 		Economy.coins(n)
+		a:SetAttribute("Petals", true)
 		Net.all("Sound", "reveal_good")
 		Net.all("FX", "coin", a.CFrame * CFrame.new(-0.45, 3.9, -1.5), { n = 10 })
 		Cast.toast("pair", { coins = n }, "They match! A purse from the whole wedding. +{coins}", "good", "star")
@@ -401,7 +402,7 @@ local function best(s, player) -- the wand this player gives: the one in the han
 	local w = Players.wandOf(player)
 	if w then return w end
 	for id, x in D.wands do if not s.tested[id] and not x.keep and Players.equip(player, id) then return x end end
-	return nil
+	return Line.pass(player, s.tested)
 end
 local function tell(player, text) Net.fire(player, "Toast", { text = text, tone = "info", icon = "wand" }) end
 function Customers.give(player, wandId: string?): boolean
@@ -901,7 +902,7 @@ function Customers.runDay()
 			local ga, gb = a.goal, b.goal
 			a.busy, b.busy = true, true
 			local ab = b.actor.Position - a.actor.Position
-			local function half(e, to) return (e.goal.LookVector * FLAT).Unit * 0.55 + (to * FLAT).Unit end -- towards one another, one shoulder still to the counter
+			local function half(e, to) return ((e.goal or e.actor.CFrame).LookVector * FLAT).Unit * 0.55 + (to * FLAT).Unit end -- towards one another, one shoulder still to the counter
 			task.spawn(face, a, half(a, ab))
 			task.wait(0.35 + own() * 0.4)
 			task.spawn(face, b, half(b, -ab))

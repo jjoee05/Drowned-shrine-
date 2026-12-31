@@ -752,6 +752,23 @@ while S.now() < SECONDS and serious() < 12 do
 			for k, v in keep do d[k] = v end
 			W.step(0.5)
 		end
+		do -- a wedding (client/DayPetals): a few all day, a shower for the pair, and all of them gone after it
+			local CS, P = W.require("src/client/ClientState"), W.require("src/client/DayPetals")
+			local d, a = CS.data, ws:FindFirstChild("Actors"):GetChildren()[1]
+			local kind, phase = d.dayKind, d.phase
+			d.dayKind, d.phase = "wedding", "Day"
+			for _ = 1, 100 do W.step(0.1, 1 / 10) end
+			local few = P.count()
+			a:SetAttribute("Petals", true)
+			local most = 0
+			for _ = 1, 60 do W.step(0.1, 1 / 10) most = math.max(most, P.count()) end
+			d.dayKind = "plain"
+			a:SetAttribute("Petals", nil)
+			for _ = 1, 260 do P.step(0.1) end
+			print(string.format("  petals: %d, then %d, then %d, folder left %s", few, most, P.count(), tostring(ws:FindFirstChild("DayPetals") ~= nil)))
+			if most < 40 or P.count() > 0 or ws:FindFirstChild("DayPetals") then table.insert(W.errors, "the petals are not as they should be") end
+			d.dayKind, d.phase = kind, phase
+		end
 		do -- a fog day (client/DayFog): the air thickens, and is given back as it was
 			local CS, F = W.require("src/client/ClientState"), W.require("src/client/DayFog")
 			local d, L = CS.data, sv.Lighting
