@@ -274,7 +274,7 @@ if LAST then
 	local mats = {}
 	for id in S.require("src/shared/Items.luau").materials do mats[id] = 6 end
 	S.require("src/server/Save.luau").load = function()
-		return { day = 30, stage = 6, coins = 4000, rep = 80, materials = mats, wands = {}, upgrades = {}, flags = { dragonDone = 29, firstMade = true, forged = true } }, true
+		return { day = 30, stage = 6, coins = 4000, rep = 80, materials = mats, wands = {}, upgrades = {}, flags = { dragonDone = 28, opened = 29, firstMade = true, forged = true } }, true
 	end
 end
 if REAL == "ending" then S.require("src/server/Night.luau").finale = function() return true end end
@@ -1100,7 +1100,7 @@ while S.now() < SECONDS and serious() < 12 do
 	CLOCK.ahead = S.now() + 1.7e9 - W.now - 0.25
 	W.step(0.25, 1 / 8)
 	if REAL == "ending" then
-		first.afk = S.require("src/server/State.luau").data.phase == "Ending" -- he sits still for the credits
+		first.afk = ({ Finale = true, Ending = true })[S.require("src/server/State.luau").data.phase] == true -- he sits still for the scene and the credits (it used to say "ready" during the scene: no player can)
 		local f, U = ws:FindFirstChild("DayMakers"), W.require("src/client/UI")
 		if first.afk and turn % 20 == 0 then
 			local c = W.require("src/client/Camera").cframe.Position
