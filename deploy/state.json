@@ -278,8 +278,8 @@
    "id": 114281857539595
   },
   "church_0": {
-   "hash": "24b63341ce8acc81907ecbc6c1ed304f155a5d7d",
-   "id": 121457562511894
+   "hash": "1b4d0896c8442f17e90f060b49f5ec8ec364a473",
+   "id": 136920932166414
   },
   "core_0": {
    "hash": "fced9a378b27e83a724eed06bb49bdc69ef3d3ac",
@@ -338,12 +338,12 @@
    "id": 124668013199775
   },
   "day_1": {
-   "hash": "a79ec12b7276cd66daab9819d314db0570c4ed8a",
-   "id": 119970190503629
+   "hash": "d81f5fb05f3804c15a162acfd20ccdfed491d9bb",
+   "id": 90170117995498
   },
   "day_2": {
-   "hash": "3ff2917886b82b503f8bf68b17ec79bfbecdc8e3",
-   "id": 99550593584671
+   "hash": "82230357302efd653ceb5b9a0e238bac3c7acafb",
+   "id": 131464329391021
   },
   "forge_0": {
    "hash": "ecdc6057a8dfdd392fdf6e876079df41fbcf3703",
@@ -2053,5 +2053,5 @@
  },
  "universeId": 10796218585,
  "userId": "3670662176",
- "version": 52
+ "version": 53
 }
