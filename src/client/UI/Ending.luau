@@ -84,9 +84,9 @@ return function(ui, d)
 		for k = 1, 3 do box(shopw, w * 0.12 * k, 0, 2, 58, { color = hex("#15101a"), z = 3 }) end
 		table.insert(panes, shopw)
 		box(f, w * 0.66, h - 84, w * 0.24, 84, { color = Theme.shade(col, 0.45), stroke = 2, strokeColor = hex("#120e18"), corner = 4, z = 2 })
-		local sign = box(f, 4, h - 116, w - 8, 30, { color = hex("#201823"), stroke = 2, strokeColor = hex("#0f0b13"), corner = 3, z = 4 })
+		local sign = box(f, 2, h - 131, w - 4, 48, { color = hex("#201823"), stroke = 2, strokeColor = hex("#0f0b13"), corner = 3, z = 4 })
 		Theme.texture(sign, "ui_wood", 0.5, 256, hex("#8a6a58"))
-		local name = text(sign, "", 3, 0, w - 14, 30, { font = F.head, size = 25, color = C.brassLight, align = "c", v = "m", scaled = true, min = 10, trans = 1, z = 3 })
+		local name = text(sign, "", 2, 0, w - 8, 48, { font = F.head, size = 25, lh = 0.84, color = C.brassLight, align = "c", v = "m", scaled = true, min = 14, trans = 1, z = 3 })
 		-- the lamp, on its bracket over the door
 		local lx, ly = x + w * 0.85, GROUND - 150
 		line(lane, lx - 16, ly - 30, lx, ly - 30, 4, hex("#0f0b13"), { z = 7 })
@@ -157,7 +157,7 @@ return function(ui, d)
 		morning(1, 5)
 		-- the account of the shop
 		account = box(stage, 0, 0, 1840, 1040, { name = "Account", z = 3 })
-		local c = Theme.parchment(account, 330, 26, 1180, 664, { seed = 77, tone = "cream", rot = -0.4, z = 2, lift = 16, mug = false })
+		local c = Theme.parchment(account, 200, 26, 1180, 664, { seed = 77, tone = "cream", rot = -0.4, z = 2, lift = 16, mug = false })
 		text(c, "The Crooked Wand", 60, 10, 1060, 104, { font = F.title, size = 78, color = C.ink, align = "c", v = "m" })
 		text(c, "An honest account, so far", 60, 108, 1060, 44, { font = F.hand, size = 34, color = C.inkSoft, align = "c", v = "m" })
 		Theme.rule(c, 340, 162, 500)
@@ -200,7 +200,7 @@ return function(ui, d)
 		end
 		Theme.open(account, "drop", true)
 		Theme.sound("page")
-		p.ready = Ready(ui, account, 640, 704, 560, { text = "Open the shop", waiting = "Five more minutes" })
+		p.ready = Ready(ui, account, 1420, 400, 400, { text = "Open the shop", waiting = "Five more minutes" })
 		p.first = p.ready.button
 		if p.token then
 			p.token.first = p.first

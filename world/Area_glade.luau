@@ -95,6 +95,24 @@ return function(Kit)
 		end
 		kit:light(land.at(d[1], d[2], 0, 1.6), { color = "#b4ccff", brightness = 1.5, range = 12 })
 	end
+	do -- her meadow: long silver grass in drifts, deep under the trees' edge and round the water, worn short where she runs
+		local names, n = { "a", "b", "a", "c", "b" }, 0
+		for i = -13, 13 do
+			for j = -13, 15 do
+				local x, z = i * 5.4 + (j % 2) * 2.7 + r(-1.3, 1.3), j * 4.7 + r(-1.2, 1.2)
+				local p, R = pool(x, z), math.sqrt(x * x + z * z)
+				local ring, way = math.abs(oval(x, z) - 1), trail(x, z)
+				local deep = 0.5 + 0.9 * fbm(x, z, 26, 11) + 0.25 * ss(48, 66, R)
+				local ok = p > 21.5 and R < 72 and way > 3.2 and (x - CAMP[1]) ^ 2 + (z - CAMP[2]) ^ 2 > 250 and (x - KNOLL[1]) ^ 2 + (z - KNOLL[2]) ^ 2 > 60
+				if ok and deep > 0.3 + 0.32 * ss(0.14, 0.03, ring) then
+					n += 1
+					kit:prop("night_meadow_" .. names[(n * 3 + i) % 5 + 1], land.lean(x, z, r(-24, 24), 0.9, -0.02), { colors = { grass = kit.pick({ "#94a283", "#a5b096", "#84936f", "#b2b8a4" }) } }, r(0.85, 1.2) * (0.72 + 0.4 * math.clamp(deep, 0, 1)))
+				end
+			end
+		end
+		print("  meadow", n)
+	end
+	for _, p in { { -16, -14, 34 }, { 15, 4, 34 } } do kit:light(CF(O + V(p[1], 7, p[2])), { color = "#c4d6ff", brightness = 1.1, range = p[3] }) end -- the water gives the moon back to everything that leans over it
 	for i, p in { { -9, -12 }, { 12, 3 }, { 5, -15 }, { -15, 1 } } do kit:prop("lily_pads", CF(O + V(p[1], -0.88, p[2])) * A(0, i * 80, 0), nil, r(0.9, 1.3)) end
 	for i = 1, 7 do -- seven stones; the eighth went for a gatepost
 		local a = i * 45
@@ -104,7 +122,7 @@ return function(Kit)
 		kit:solid(land.at(x, z, a) * CF(0, 5 * s, 0), V(3, 10 * s, 2.4))
 	end
 	kit:prop("tent", land.at(CAMP[1] + 7, CAMP[2] - 3, 250), nil, 0.9)
-	kit:prop("camp_fire", land.at(CAMP[1], CAMP[2] + 1, 0), nil, 0.9)
+	require("./lib/night_fire")(kit, Kit, land.at(CAMP[1], CAMP[2] + 1, 0), 0.9)
 	kit:light(land.at(CAMP[1], CAMP[2] + 1, 0) * CF(0, 1.8, 0), { color = "#ff9a4c", range = 26, brightness = 1.6 })
 	kit:prop("crate", land.at(CAMP[1] + 3, CAMP[2] + 8, 25), nil, 1)
 	kit:prop("sack", land.at(CAMP[1] - 1, CAMP[2] + 8, 70), nil, 1)

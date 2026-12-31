@@ -224,12 +224,12 @@ return function(Kit)
 	-- ───────── wood that floats, wood that does not ─────────
 	for _, p in { { -6.4, 33, 4, 3 }, { -6.2, 27.6, -7, -4 }, { -6.6, 22, 10, 5 }, { -5.9, 15.6, -16, -6 }, { 6.5, 19, -5, 4 }, { 6.2, 13.4, 9, -3 }, { 6.8, 2.6, -12, 6 }, { 6.1, -3.6, 14, -7 }, { -6.3, -3.4, 5, 3 }, { -5.6, -10, -24, -9 } } do
 		local cf = at(p[1], -3 + r(-0.15, 0.3), p[2], p[3]) * A(p[4] * 1.4, 0, p[4])
-		kit:prop("church_pew", cf, { colors = { wood = kit.pick({ "#5a4634", "#4d3d30", "#63503c" }) } }, 1)
+		kit:prop("church_pew", cf, { colors = { wood = kit.pick({ "#b39b7e", "#a08a70", "#bba588" }) } }, 1)
 		kit:solid(cf * CF(0, 0.9, 0.2), V(8, 1.7, 1.7))
 	end
-	kit:prop("church_pew", at(-9.2, -0.9, 10.2, 58) * A(0, 0, 63), { colors = { wood = "#4d3d30" } }, 1) -- on its end against a pier
+	kit:prop("church_pew", at(-9.2, -0.9, 10.2, 58) * A(0, 0, 63), { colors = { wood = "#aa9276" } }, 1) -- on its end against a pier
 	for _, p in { { -10.3, -33, -90 }, { 10.3, -24.5, 90 }, { 10.3, -33, 90 } } do -- choir stalls
-		kit:prop("church_pew", at(p[1], -2.1, p[2], p[3]) * A(r(-3, 3), 0, r(-3, 3)), { colors = { wood = "#46382d" } }, 1)
+		kit:prop("church_pew", at(p[1], -2.1, p[2], p[3]) * A(r(-3, 3), 0, r(-3, 3)), { colors = { wood = "#978168" } }, 1)
 		kit:solid(at(p[1], -1.2, p[2]), V(1.7, 1.7, 8))
 	end
 	for _, p in { { 1.6, 21 }, { -1.2, 13 }, { 0.8, 0.6 }, { 2, -6 }, { -1.6, -17 }, { 20, 12 }, { -19, 26 }, { 16, -22 }, { -15.5, -22 } } do kit:prop("book_open", at(p[1], 0.02, p[2], r(0, 360)) * A(r(-4, 4), 0, r(-4, 4)), { colors = { cover = kit.pick({ "#5b2d2a", "#2f3d4a", "#3f4a33" }), paper = "#c9c3ad" } }, 0.9) end -- hymn books
