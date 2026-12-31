@@ -960,14 +960,14 @@ function F.build(H)
 		for _, s in { "R", "L" } do
 			if not ((s == "R" and (c.rightBusy or c.carrying)) or (s == "L" and c.leftBusy)) then
 				local e = if s == "R" then 1 else -1
-				if c.m.chin then touch(T, c.m, s, cup, c.m.chin + V(0.10 * e, -0.48 - 0.02 * blow, -0.16 - 0.02 * e), 0.55, -1, 0.1) else to(T, s, cup, -0.46, -0.30, -0.70, 0.5, -1, 0.2) end
+				if c.m.chin then touch(T, c.m, s, cup, c.m.chin + V(0.10 * e, -0.43 - 0.02 * blow, -0.21 - 0.02 * e), 0.55, -1, 0.1) else to(T, s, cup, -0.46, -0.30, -0.70, 0.5, -1, 0.2) end
 				to(T, s, rub, -0.52, -0.56 + 0.07 * r * e, -0.86 + 0.09 * r * e, 0.7, -0.75, 0.3)
 				wrist(T, s, 0.1 * cup + 0.2 * r * e, 0.15 * k, lerp(0.42, 0.10, rub))
 			end
 		end
 		if k * rub > 0.5 then T.snap = true end
 		T.crx -= 0.05 * k + 0.03 * blow * cup + 0.10 * rub
-		T.nrx -= 0.05 * cup - 0.02 * rub
+		T.nrx -= (0.17 + 0.05 * blow) * cup - 0.02 * rub -- and the mouth comes down to them
 		T.shR += 0.13 * k + 0.05 * abs(r)
 		T.shL += 0.13 * k + 0.05 * abs(r)
 		T.cry += 0.035 * r
@@ -989,7 +989,8 @@ function F.build(H)
 		local blow = pulse(t, 0.8, 1.0, 1.6, 1.9)
 		for _, s in { "R", "L" } do
 			if not ((s == "R" and (c.rightBusy or c.carrying)) or (s == "L" and c.leftBusy)) then
-				to(T, s, k, -0.46, -0.30, -0.70, 0.5, -1, 0.2)
+				local e = if s == "R" then 1 else -1
+				if c.m.chin then touch(T, c.m, s, k, c.m.chin + V(0.11 * e, -0.42 - 0.02 * blow, -0.21 - 0.02 * e), 0.55, -1, 0.1) else to(T, s, k, -0.46, -0.30, -0.70, 0.5, -1, 0.2) end
 				wrist(T, s, 0.15 * k, 0.1 * k, 0.5)
 			end
 		end
@@ -1391,10 +1392,11 @@ function F.build(H)
 		T.nrz += 0.08 * sin(t * 0.9) * k
 		T.lid -= 0.3 * k
 		T.brR += 0.4 * k
-		if not (c.rightBusy or c.leftBusy or c.carrying) and F.slim(c.s.girth) then
-			local b = (c.s.girth and c.s.girth.b and c.s.girth.b[5] or 0.4) + 0.14 -- in the small of his own back, not out behind him
-			to(T, "R", k, -0.46, -1.12, b, 1, 0.1, 0.35)
-			to(T, "L", k, -0.40, -1.20, b - 0.03, 1, 0.1, 0.35)
+		if not (c.rightBusy or c.leftBusy or c.carrying) and F.slim(c.s.girth) and c.m.person ~= "nib" then -- his arms are too short for it
+			local b = (c.s.girth and c.s.girth.b and c.s.girth.b[5] or 0.4) + 0.20 -- in the small of his own back, not out behind him
+			local round_ = 0.50 * sin(math.pi * k) -- round his own hips, not through them
+			to(T, "R", k, -0.46 + round_, -1.12, b, 1, 0.1, 0.35)
+			to(T, "L", k, -0.40 + round_, -1.20, b - 0.03, 1, 0.1, 0.35)
 			wrist(T, "R", 0.1, 0.1, 0.45)
 			wrist(T, "L", 0.1, 0.1, 0.45)
 		end
