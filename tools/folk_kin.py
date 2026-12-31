@@ -1,6 +1,6 @@
 """python3 tools/folk_kin.py : the five people of the story get bodies like everybody else's -> assets/people/<name>.glb.xz. Made from bodies we already have: other cloth, other colours, another build, a hat or a cloak or a head borrowed. No pictures, nothing downloaded, the same every time. Owner: characters."""
 import json,struct,lzma,os,numpy as np
-os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'))
+ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
 CT={5121:np.uint8,5123:np.uint16,5125:np.uint32,5126:np.float32,5120:np.int8,5122:np.int16};NC=dict(SCALAR=1,VEC2=2,VEC3=3,VEC4=4,MAT4=16);TC={np.dtype(v):k for k,v in CT.items()};CN={v:k for k,v in NC.items()}
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 def lin(h): # dyed with plants and worn for years: never as loud as the number
@@ -8,7 +8,8 @@ def lin(h): # dyed with plants and worn for years: never as loud as the number
 lin0=lambda h:np.array([(lambda c:c/12.92 if c<=.04045 else ((c+.055)/1.055)**2.4)(int(h[i:i+2],16)/255) for i in(1,3,5)])
 class Body:
     def __init__(s,who):
-        d=lzma.open(f'assets/people/{who}.glb.xz').read();l=struct.unpack('<I',d[12:16])[0];s.j=j=json.loads(d[20:20+l]);o=28+l;s.N=j['nodes'];s.par={c:i for i,x in enumerate(s.N) for c in x.get('children',[])};s.names=[s.N[i]['name'] for i in j['skins'][0]['joints']]
+        s.keep=isinstance(who,(bytes,bytearray))
+        d=bytes(who) if isinstance(who,(bytes,bytearray)) else lzma.open(f'assets/people/{who}.glb.xz').read();l=struct.unpack('<I',d[12:16])[0];s.j=j=json.loads(d[20:20+l]);o=28+l;s.N=j['nodes'];s.par={c:i for i,x in enumerate(s.N) for c in x.get('children',[])};s.names=[s.N[i]['name'] for i in j['skins'][0]['joints']]
         def acc(i): a=j['accessors'][i];v=j['bufferViews'][a['bufferView']];t=np.dtype(CT[a['componentType']]);n=NC[a['type']];return np.ndarray((a['count'],n),t,d,o+v.get('byteOffset',0)+a.get('byteOffset',0),strides=(v.get('byteStride') or t.itemsize*n,t.itemsize)).copy()
         s.M={}
         for m in j['meshes']:
@@ -63,6 +64,9 @@ class Body:
         for m in s.M.values(): m['POSITION']=(m['POSITION']*k).astype(np.float32)
         s.B={n:p*k for n,p in s.B.items()}
     def save(s,who):
+        with lzma.open(f'assets/people/{who}.glb.xz','wb',preset=6) as q: q.write(s.bytes())
+        print(who,len(s.M),'pieces',os.path.getsize(f'assets/people/{who}.glb.xz')//1024,'KB')
+    def bytes(s):
         j=s.j;ix={x['name']:i for i,x in enumerate(s.N)};w0={}
         for n in s.names: # bones back to steps from their parents
             p=s.par.get(ix[n]);pn=s.N[p]['name'] if p is not None else None;s.N[ix[n]]['translation']=[float(v) for v in s.B[n]-(s.B[pn] if pn in s.B else 0)]
@@ -84,12 +88,11 @@ class Body:
             if c: x['children']=c
         nodes=keep+new;sk=dict(j['skins'][0]);sk['joints']=[name2.index(n) for n in s.names];sk['inverseBindMatrices']=put(ibm)
         if 'skeleton' in sk: sk['skeleton']=name2.index(s.N[j['skins'][0]['skeleton']]['name'])
-        out=dict(asset=dict(version='2.0',generator='folk_kin'),scene=0,scenes=[dict(nodes=[name2.index(r) for r in roots]+([] if holder else [len(keep)+i for i in range(len(new))]))],nodes=nodes,meshes=mesh,skins=[sk],accessors=accs,bufferViews=views,buffers=[dict(byteLength=len(buf)+(-len(buf)%4))])
+        out=dict(asset=dict(version='2.0',generator=j.get('asset',{}).get('generator','') if s.keep else 'folk_kin'),scene=0,scenes=[dict(nodes=[name2.index(r) for r in roots]+([] if holder else [len(keep)+i for i in range(len(new))]))],nodes=nodes,meshes=mesh,skins=[sk],accessors=accs,bufferViews=views,buffers=[dict(byteLength=len(buf)+(-len(buf)%4))])
         if 'materials' in j: out['materials']=[{k:v for k,v in m.items() if k in('name','doubleSided','alphaMode')}|{'pbrMetallicRoughness':{k:v for k,v in m.get('pbrMetallicRoughness',{}).items() if not k.endswith('Texture')}} for m in j['materials']]
         while len(buf)%4: buf.append(0)
         h=json.dumps(out,separators=(',',':')).encode();h+=b' '*(-len(h)%4);g=struct.pack('<4sII',b'glTF',2,28+len(h)+len(buf))+struct.pack('<I4s',len(h),b'JSON')+h+struct.pack('<I4s',len(buf),b'BIN\0')+bytes(buf)
-        with lzma.open(f'assets/people/{who}.glb.xz','wb',preset=6) as q: q.write(g)
-        print(who,len(s.M),'pieces',os.path.getsize(f'assets/people/{who}.glb.xz')//1024,'KB')
+        return g
 def stout(b,k,belly=.0,out=0.): # wider from the hips to the shoulders, a belly in front. Sleeves are left alone and the arms hang a little further out (out)
     hy,cy=b.B['Hips'][1],b.B['UpperArmR'][1];A={S:[i for i,n in enumerate(b.names) if n in('UpperArm'+S,'LowerArm'+S,'Hand'+S,'Fingers'+S,'Grip'+S)] for S in 'RL'}
     for n,m in b.M.items():
@@ -204,5 +207,5 @@ def pip():
     for s,c in (('boots','#3f2a1b'),('waist','#8a5a33'),('trousers','#4b4436'),('hat','#5d6b3c'),('scarf','#c46a34'),('hair','#c5612a'),('brow','#8f4520'),('shirt','#cdbb9a')): b.paint(s,c,.95)
     b.scale(.90);b.save('pip')
 if __name__=='__main__':
-    import sys
+    import sys;os.chdir(ROOT)
     for f in (sys.argv[1:] or ('ambrose','hollow','tansy','brack','pip')): globals()[f]()
