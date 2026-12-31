@@ -4,7 +4,7 @@
 --   Hold.add(p, side, name, t, k)    t = seconds held, k = 0..1 how much of it (it fades in and out). Written into a pose of Feel/Poses (right-hand numbers; the left is the mirror)
 -- Ward: something leans on it. The palm is pushed back and shoves out again, never in step; the fingers brace one after another; after a second the arm starts to shake.
 -- Charge: the left hand winds the light onto the tip, round and round, closer and quicker, the fingers drawing it in; the wand is dragged after it.
-local Hold = { knows = { ward = true, charge = true } }
+local Hold = { knows = { ward = true, charge = true, offer = true } }
 local sin, cos, exp, min = math.sin, math.cos, math.exp, math.min
 local JOINT = { 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5 } -- which finger a joint is on
 local function fingers(p, f) -- f(finger, joint) → curl, spread
@@ -44,6 +44,22 @@ function Hold.add(p, side, name, t, k)
 			p[6] += (5 * sin(t * 1.9) + 0.7 * shake) * k
 			p[7] += (8 * late - 3 + 0.6 * shake) * k
 		end
+	elseif name == "offer" then
+		-- held out and waiting: it breathes, it is weighed, turned a little to the light, nudged an inch nearer; the longer they think, the lower it sinks and is lifted again
+		local wait = 1 - exp(-t / 3)
+		local sink = (0.5 - 0.5 * cos(t * 1.05)) * wait
+		local near = math.max(0, sin(t * 1.55 - 0.9)) ^ 4 -- "go on"
+		local turn = sin(t * 0.83 + 0.4) * 0.7 + sin(t * 1.9) * 0.3
+		local after = sin((t - 0.35) * 0.83 + 0.4) * 0.7 + sin((t - 0.35) * 1.9) * 0.3 -- the hand under it follows
+		local q = if side == 1 then turn else after
+		p[1] += 0.035 * q * side * k
+		p[2] += (0.03 * sin(t * 1.9 - (if side == 1 then 0 else 0.4)) - 0.11 * sink + 0.05 * near) * k
+		p[3] += (0.07 * sink - 0.2 * near) * k
+		p[4] += (-4 * sink + 5 * near + 2 * q) * k
+		p[5] += 4 * q * side * k
+		p[6] += (if side == 1 then 7 * turn else -5 * after) * k
+		p[7] += (6 * near - 5 * sink) * k
+		if side == -1 then fingers(p, function(f) return (0.1 * sin(t * 1.3 - f * 0.5) - 0.12 * near) * k, 0 end) end
 	elseif name == "charge" then
 		k *= 1.5
 		local full = 1 - exp(-t / 0.55)

@@ -10,6 +10,7 @@ local Balance = require(Shared.Balance)
 local CaseGen = require(Shared.CaseGen)
 local DayMix = require(Shared.DayMix)
 local DayUnveil = require(Shared.DayUnveil)
+local DayRide = require(Shared.DayRide)
 local Regulars = require(Shared.Story.Regulars)
 local Actor = require(Shared.Actor)
 local Newspaper = require(Shared.Story.Newspaper)
@@ -155,12 +156,12 @@ local function waitReady(label: string, tick: (() -> any)?, max: number?)
 end
 -- ── moving house ───────────────────────────────────────────────────────────────────────────────────────────
 -- whoever has bought from us before comes to look at the new one: people you know first (Shared/DayUnveil says where they stand)
-local function neighbours()
+local function neighbours(P: CFrame?)
 	local list, have = {}, {}
 	for id in D.flags.regulars or {} do if Regulars.byId[id] then table.insert(list, id) have[id] = true end end
 	table.sort(list)
 	for _, id in { "hob", "nan", "bess", "jory", "tam", "wat" } do if not have[id] and #list < #DayUnveil.crowd then table.insert(list, id) end end
-	local m = Cast.spot("Cart")
+	local m = P or Cast.spot("Cart")
 	local F = CFrame.lookAt(m.Position, m.Position + m.LookVector * Vector3.new(1, 0, 1))
 	local came = {}
 	for i, q in DayUnveil.crowd do
@@ -176,6 +177,19 @@ local function neighbours()
 		end
 	end
 	return came
+end
+-- the lamps wake, they say what people say, and go home, each in his own time. Yields until the film is over
+local function seen(came)
+	task.wait(DayUnveil.FIRST + DayUnveil.BETWEEN + 0.6)
+	for _, q in came do task.delay(q.at, function() if q.a.Parent then Actor.anim(q.a, q.anim) end end) end
+	task.wait(DayUnveil.STAY - 0.4)
+	for i, q in came do
+		task.delay(0.5 * i, function()
+			q.a:SetAttribute("LookAt", nil)
+			pcall(Cast.walk, q.a, Cast.spot(if i % 2 == 0 then "QueueEnd" else "QueueStart"), 5.5 + (i % 3) * 0.6)
+			if q.a.Parent then q.a:Destroy() end
+		end)
+	end
 end
 -- a better cart on the forest road: the same wood, the same pitch, what stands on it is new
 local function newCart()
@@ -196,16 +210,8 @@ local function newCart()
 		Maps.unload(old)
 		came = neighbours()
 	end
-	task.wait(DayUnveil.DARK - 1.4 + DayUnveil.FIRST + DayUnveil.BETWEEN + 0.6)
-	for _, q in came do task.delay(q.at, function() if q.a.Parent then Actor.anim(q.a, q.anim) end end) end
-	task.wait(DayUnveil.STAY - 0.4)
-	for i, q in came do -- they have seen it; they go home, each in his own time
-		task.delay(0.5 * i, function()
-			q.a:SetAttribute("LookAt", nil)
-			pcall(Cast.walk, q.a, Cast.spot(if i % 2 == 0 then "QueueEnd" else "QueueStart"), 5.5 + (i % 3) * 0.6)
-			if q.a.Parent then q.a:Destroy() end
-		end)
-	end
+	task.wait(DayUnveil.DARK - 1.4)
+	seen(came)
 	Save.write()
 end
 local function cartDue(): boolean return D.stage == 1 and Cast.cart ~= Items.cart(D.upgrades) end
@@ -221,7 +227,7 @@ local function moveHouse()
 	end
 	Economy.clearStock()
 	local old = Cast.shop()
-	if from == 1 then task.wait(4.6) Maps.load("Street") end -- the ride to town plays on the road (client/Story); then the lane is put up behind the dark
+	if from == 1 then task.wait(DayRide.ROAD - 1.4) Maps.load("Street") end -- the ride to town plays on the road (client/Story); then the lane is put up behind the dark
 	Economy.applyStage(to)
 	Maps.load(Cast.shop())
 	if from == 1 then street() everyoneHome() end
@@ -229,7 +235,13 @@ local function moveHouse()
 	Maps.unload(old)
 	dress()
 	everyoneHome()
-	task.wait(5.6)
+	if from == 1 then -- down the Lane on the bench, and then there it stands (client/Story toTown)
+		local cloth = workspace:FindFirstChild(Cast.shop())
+		cloth = cloth and cloth:FindFirstChild("canvas", true)
+		local came = if cloth then neighbours(CFrame.new(cloth.Position.X - 3, 0, cloth.Position.Z)) else {}
+		task.wait(DayRide.LANE + 1.2)
+		seen(came)
+	else task.wait(5.6) end
 	Cast.toast("stage" .. to, { shop = Items.stages[to].name }, "{shop}!", "good", "key")
 	Cast.event("stage" .. to)
 	Patterns.check()

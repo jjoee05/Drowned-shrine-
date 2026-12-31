@@ -308,11 +308,36 @@ local function monkey()
 		local r = if rnd:NextNumber() < 0.7 then VM.flick() else VM.inspect()
 		tricks.asked = (tricks.asked or 0) + 1
 		for _ = 1, 26 do W.step(1 / 30, 1 / 30) end
+		if r and tricks.asked % 5 == 2 then -- and get hit: from in front, from the left, from the right, hard and lightly
+			for k = 1, 3 do
+				VM.play("hurt", { take = k, force = 0.4 + 0.3 * k })
+				tricks.hurt = (tricks.hurt or 0) + 1
+				for _ = 1, 14 do W.step(1 / 30, 1 / 30) end
+			end
+			W.require("src/client/Hud").hurt(20, require("@lune/roblox").Vector3.new(9, 0, 0))
+			for _ = 1, 30 do W.step(1 / 30, 1 / 30) end
+		end
+		if r and tricks.asked % 4 == 1 then -- and hand the wand over, and take another
+			VM.play("offer")
+			for _ = 1, 21 do W.step(1 / 30, 1 / 30) end
+			VM.give()
+			if VM.busy() == "given" then tricks.given = (tricks.given or 0) + 1 end
+			for _ = 1, 40 do W.step(1 / 30, 1 / 30) end
+			VM.holdWand({ wood = "oak", core = "phoenix_given", rune = "leaf", handle = "bare", length = 9 })
+			for _ = 1, 20 do W.step(1 / 30, 1 / 30) end
+		end
 		if r and tricks.asked % 3 == 0 then -- and hold a spell: Feel/Hold
 			local name = if tricks.asked % 2 == 0 then "ward" else "charge"
 			if name == "ward" then VM.play("ward") else VM.charge(1) end
 			for _ = 1, 30 do W.step(1 / 30, 1 / 30) end
 			if VM.busy() == name then tricks["held " .. name] = (tricks["held " .. name] or 0) + 1 end
+			if name == "ward" then -- struck, caught, broken
+				for _, blow in { "wardhit", "parry", "wardbreak" } do
+					VM.play(blow)
+					tricks[blow] = (tricks[blow] or 0) + 1
+					for _ = 1, 16 do W.step(1 / 30, 1 / 30) end
+				end
+			end
 			if name == "ward" then VM.stop("ward") else VM.charge(nil) end
 			for _ = 1, 12 do W.step(1 / 30, 1 / 30) end
 		end
@@ -465,6 +490,43 @@ while S.now() < SECONDS and serious() < 12 do
 			end
 			print(`  new cart: seen {seen}, lamps {before}, fewest lit {least}, after {lit()}, over {St.busy() == nil}`)
 			if not seen or least >= before or lit() < before or St.busy() then table.insert(W.errors, "the new cart was not seen as it should be") end
+		end
+		do -- a fair day (client/DayFair) over the cart that stands here
+			local CS, DF = W.require("src/client/ClientState"), W.require("src/client/DayFair")
+			local kind, phase = CS.data.dayKind, CS.data.phase
+			CS.data.dayKind, CS.data.phase = "rush", "Day"
+			for _ = 1, 30 do W.step(0.1, 1 / 10) CS.data.dayKind = "rush" end
+			local f, n, lights = ws:FindFirstChild("DayFair"), 0, 0
+			for _, d in f and f:GetDescendants() or {} do if d:IsA("BasePart") then n += 1 elseif d:IsA("PointLight") then lights += 1 end end
+			CS.data.dayKind = "plain"
+			for _ = 1, 15 do W.step(0.1, 1 / 10) end
+			print(`  a fair day: {n} parts, {lights} lights, down again {ws:FindFirstChild("DayFair") == nil}`)
+			if n < 90 or lights < 2 or ws:FindFirstChild("DayFair") then table.insert(W.errors, "the fair is not as it should be") end
+			CS.data.dayKind, CS.data.phase = kind, phase
+		end
+		do -- the ride to town (client/Story toTown), on the real maps: world/build Area_road3, Street, Shop2 first
+			local St, old = W.require("src/client/Story.luau"), ws:FindFirstChild("Area_road")
+			old.Name = "Elsewhere"
+			for _, n in { "Area_road3", "Street", "Shop2" } do toClient(R.deserializeModel(fs.readFile(`build/maps/{n}.rbxm`))[1], ws) end
+			local function dark(n) local c = 0 for _, d in ws:FindFirstChild(n):GetDescendants() do if d:IsA("PointLight") and not d.Enabled then c += 1 end end return c end
+			local shop0, horse, most, straps, seconds = dark("Shop2"), false, 0, 0, 0
+			St.play("ShopUpgrade", { from = 1, to = 2, name = "Lantern Lane", seconds = 7 })
+			for i = 1, 400 do
+				W.step(0.1, 1 / 10)
+				local h = ws:FindFirstChild("WagonRide")
+				if h then
+					local n = 0
+					for _, d in h:GetChildren() do if d:IsA("BasePart") then n += 1 end end
+					most = math.max(most, n)
+					horse = horse or h:FindFirstChild("unicorn") ~= nil
+				end
+				if not St.busy() then break end
+				seconds = i / 10
+			end
+			print(`  to town: {seconds} s, {most} pieces on the road, horse {horse}, left behind {ws:FindFirstChild("WagonRide") ~= nil}, dark lamps {shop0} before, {dark("Shop2")} after`)
+			if not horse or most < 30 or seconds < 18 or seconds > 34 or ws:FindFirstChild("WagonRide") or dark("Shop2") > shop0 then table.insert(W.errors, "the ride to town is not as it should be") end
+			for _, n in { "Area_road3", "Street", "Shop2" } do ws:FindFirstChild(n):Destroy() end
+			old.Name = "Area_road"
 		end
 		local DW = W.require("src/client/DayWonder.luau")
 		for i, kind in { "phoenix", "unicorn", "serpent", "feather", "whisker", "cinder", "pale", "tempest" } do

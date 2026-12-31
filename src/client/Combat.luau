@@ -487,7 +487,7 @@ function cues.parry(d)
 	if p == me then
 		Camera.shake(0.18, 0.25)
 		Camera.punchFov(-3)
-		Viewmodel.play("wardhit")
+		Viewmodel.play("parry")
 		Controls.rumble(0.5, 1, 0.12)
 	end
 end
@@ -513,6 +513,7 @@ function cues.wardBreak(d)
 		R.broken = true
 		R.warding = false
 		Viewmodel.stop("ward")
+		Viewmodel.play("wardbreak")
 		Controls.speed("ward", nil)
 		Camera.shake(0.35, 0.4)
 		Controls.rumble(0.9, 0.6, 0.25)

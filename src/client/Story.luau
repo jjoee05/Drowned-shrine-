@@ -238,65 +238,153 @@ local function road(film)
 	film.after_ = function() call("Audio", "music", nil, 2) end
 	return true
 end
--- moving to town: our own wagon rolls away down the forest road (copies of its pieces, on this screen only), then the dark, then the lane
+local function pitch(map) -- where it stands: the middle of the wagon's own cloth, or the marker of a cart; -Z = the front
+	local l = map:FindFirstChild("Markers")
+	local m = l and l:FindFirstChild("Cart")
+	if m then return CFrame.lookAt(m.Position, m.Position + flat(m.CFrame.LookVector)) end
+	for _, d in map:GetDescendants() do if d:IsA("BasePart") and d.Name == "canvas" then return CFrame.new(d.Position.X - 3, 0, d.Position.Z) end end
+	return nil
+end
+-- MOVING TO TOWN (owner: day): the wagon with a horse before it, past you on the forest road; then from its own bench over the horse's ears down the Lane; then it stands there and its lamps wake (unveil).
+-- Where everything is at any moment: Shared/DayRide. All of it only on this screen. The horse is the unicorn's body in another coat; is it not loaded, then the wagon knows the way by itself.
+local function horse(parent)
+	local Beast, R = opt("BeastRig"), require(Shared.DayRide)
+	local anims = script.Parent:FindFirstChild("Anim")
+	local mod = anims and anims:FindFirstChild("unicorn")
+	if not Beast or not mod then return nil end
+	local ok, rig = pcall(Beast.new, "unicorn", { scale = R.SCALE }, parent)
+	local got, fn = pcall(require, mod)
+	if not ok or not rig or not got then return nil end
+	for piece, part in rig.skin do
+		local hide = false
+		for _, n in R.HIDE do hide = hide or string.find(piece, n) ~= nil end
+		local c = if string.find(piece, "^hair") then R.COAT.mane else R.COAT[string.match(piece, "_(%a+)$") or ""]
+		if hide then part.Transparency = 1 elseif c then part.Color = Color3.new(c[1], c[2], c[3]) end
+	end
+	local s = { anim = "walk", animT = 0, speed = 0, tells = {}, seed = 5, attr = function(n) return if n == "Trust" then 1 elseif n == "Glow" then 0 else nil end }
+	return { rig = rig, step = function(cf, speed, dt)
+		local want = if speed > 0.6 then "walk" else "alert"
+		if s.anim ~= want then s.anim, s.animT = want, 0 else s.animT += dt end
+		s.root, s.speed = cf, speed
+		pcall(fn, rig, s, workspace:GetServerTimeNow(), math.min(dt, 0.1))
+		rig:apply(cf * (rig.mem.rootOffset or CFrame.identity))
+	end }
+end
+local unveil_ -- further down
 local function toTown(film, p)
+	local R = require(Shared.DayRide)
 	local map = workspace:FindFirstChild("Area_road3")
 	local m, w4, w5, w6 = marker("Cart"), marker("WalkA4"), marker("WalkA5"), marker("WalkA6")
 	if not (map and m and w4 and w5 and w6) then return false end
-	local T = CFrame.new(m.Position) * CFrame.new(3, 0, -0.4)
 	local hold = Instance.new("Folder")
 	hold.Name = "WagonRide"
-	local parts = {}
-	local WANT = { Prop_wagon_body = true, Prop_wagon_top = true, Prop_cart_wheel_a = true, Prop_cart_wheel_b = true, Prop_real_lantern = true, Prop_shop_boxrow_a = true, Prop_shop_boxrow_b = true }
-	for _, d in map:GetDescendants() do
-		if d:IsA("Model") and WANT[d.Name] then
-			local list, mid = {}, V3(0, 0, 0)
-			for _, q in d:GetDescendants() do if q:IsA("BasePart") then table.insert(list, q) mid += q.Position end end
-			if #list == 0 or (mid / #list - T.Position).Magnitude > 10 then continue end
-			local wheel = string.match(d.Name, "wheel") ~= nil
-			local hub = T:PointToObjectSpace(d:GetPivot().Position)
-			for _, q in list do
-				local c = q:Clone()
-				c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch = true, false, false, false
-				c.Parent = hold
-				table.insert(parts, { c = c, at = T:ToObjectSpace(q.CFrame), hub = if wheel then CFrame.new(hub) else nil })
+	local parts, hidden = {}, {}
+	local function clear_(inside, T) -- what stands at the camp (or is there before we are) is not seen while it is on the road
+		for _, d in inside:GetDescendants() do
+			if d:IsA("BasePart") and R.inBox(T:PointToObjectSpace(d.Position)) and not (d.Parent and string.find(d.Parent.Name, "floor", 1, true)) then
+				table.insert(hidden, { d, d.Transparency })
+				d.Transparency = 1
+			elseif d:IsA("Light") and d.Parent and d.Parent:IsA("BasePart") and R.inBox(T:PointToObjectSpace(d.Parent.Position)) and d.Enabled then
+				table.insert(hidden, { d })
+				d.Enabled = false
 			end
 		end
 	end
+	local function show_()
+		for _, q in hidden do if q[1].Parent then if q[2] then q[1].Transparency = q[2] else q[1].Enabled = true end end end
+		table.clear(hidden)
+	end
+	local T = CFrame.new(m.Position) * CFrame.new(3, 0, -0.4)
+	local hubs = {}
+	for _, d in map:GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency < 1 and d.Parent then
+			local at = T:ToObjectSpace(d.CFrame)
+			if not (R.goes(d.Parent.Name) and R.inBox(at.Position)) then continue end
+			local c = d:Clone()
+			c.Anchored, c.CanCollide, c.CanQuery, c.CanTouch = true, false, false, false
+			c.Parent = hold
+			local wheel = string.find(d.Parent.Name, "wheel") ~= nil
+			local key = (if at.X > 0 then "f" else "b") .. (if at.Z > 0 then "l" else "r")
+			if wheel and d.Name == "hub" then hubs[key] = CFrame.new(at.Position) end
+			table.insert(parts, { c = c, at = if d.Name == "shafts" then R.LIFT * at else at, key = if wheel then key else nil })
+		end
+	end
+	if #parts < 8 then hold:Destroy() return false end
+	clear_(map, T)
+	local lamps, straps = {}, {}
+	for i, q in R.LAMPS do
+		local lamp = Instance.new("Part")
+		lamp.Size, lamp.Transparency, lamp.Anchored, lamp.CanCollide, lamp.CanQuery, lamp.CanTouch = V3(0.1, 0.1, 0.1), 1, true, false, false, false
+		local l = Instance.new("PointLight")
+		l.Color, l.Brightness, l.Range, l.Shadows, l.Parent = Color3.fromRGB(255, 176, 106), q[2], q[3], i == 1, lamp
+		lamp.Parent = hold
+		lamps[i] = lamp
+	end
 	hold.Parent = workspace
-	local lamp = Instance.new("Part")
-	lamp.Size, lamp.Transparency, lamp.Anchored, lamp.CanCollide, lamp.CanQuery, lamp.CanTouch = V3(0.1, 0.1, 0.1), 1, true, false, false, false
-	local l = Instance.new("PointLight")
-	l.Color, l.Brightness, l.Range, l.Shadows, l.Parent = Color3.fromRGB(255, 176, 106), 2.2, 20, false, lamp
-	lamp.Parent = hold
-	film.after_ = function() hold:Destroy() end
-	local line = { w4.Position + V3(8, 0, 0), w4.Position:Lerp(w5.Position, 0.75), w5.Position + V3(8, 0, 0), w6.Position, w6.Position + V3(26, 0, -3) }
-	local GO, len = 5.4, 11 -- seconds of road, studs of it
+	local ox = horse(hold)
+	local over = false
+	local function away() if over then return end over = true if ox then pcall(ox.rig.destroy, ox.rig) end hold:Destroy() show_() end
+	film.after_ = away
+	local function put(f, dt)
+		for _, q in parts do
+			local hub = q.key and hubs[q.key]
+			q.c.CFrame = f.wagon * (if hub then hub * CFrame.Angles(0, 0, -f.roll / 1.74) * hub:Inverse() * q.at else q.at)
+		end
+		for i, q in R.LAMPS do lamps[i].CFrame = f.wagon * CFrame.new(q[1]) end
+		if not ox then return end
+		ox.step(f.horse, f.speed, dt)
+		for i, q in R.shafts(f.wagon, f.horse) do
+			local s = straps[i]
+			if not s then
+				s = Instance.new("Part")
+				s.Shape, s.Material, s.Color = Enum.PartType.Cylinder, (Enum.Material :: any)[q.mat], Color3.fromHex(q.color)
+				s.Anchored, s.CanCollide, s.CanQuery, s.CanTouch, s.CastShadow = true, false, false, false, false
+				s.Parent = hold
+				straps[i] = s
+			end
+			s.Size, s.CFrame = q.size, q.cf
+		end
+	end
+	local function ride(way, at) -- a camera that moves everything it looks at
+		local t0, last = os.clock(), os.clock()
+		film:shoot(function()
+			local now = os.clock()
+			local f = at(way, now - t0)
+			if not over then put(f, math.max(1 / 240, now - last)) end
+			last = now
+			return f.cam, f.fov
+		end, 0, 0.25)
+	end
 	film:mood("Area_road")
-	film.length = 8.6
+	film.length = 40
 	black(true, 0)
 	veil.BackgroundTransparency = 0
-	film:after(0.1, function() black(false, 0.7) end)
-	film:after(GO - 0.9, function() black(true, 0.8) end)
-	film:shoot(function(t)
-		local s = t * (len / GO) * 2.2
-		local u = 0.25 + s / 27
-		local at, ahead = curve(line, math.min(u, 3.9)), curve(line, math.min(u + 0.12, 3.95))
-		local dir = flat(ahead - at, V3(1, 0, 0))
-		local rock = math.sin(t * 3.1) * 0.014 + math.sin(t * 7.3) * 0.006
-		local base = CFrame.fromMatrix(at + V3(0, 0.06 + math.abs(math.sin(t * 5.2)) * 0.03, 0), dir, V3(0, 1, 0)) * CFrame.Angles(rock, 0, rock * 0.5)
-		for _, q in parts do
-			q.c.CFrame = if q.hub then base * q.hub * CFrame.Angles(0, 0, -s / 1.74) * q.hub:Inverse() * q.at else base * q.at
-		end
-		lamp.CFrame = base * CFrame.new(-1, 5.2, -4.4)
-		local side = V3(dir.Z, 0, -dir.X)
-		return look(curve(line, 0.25) + V3(-13 + s * 0.35, 3.2 + t * 0.25, -4.5), at + V3(0, 4, 0) + side * 0.5), 50
-	end, 0, 0.3)
-	film:say(0.7, "Nine miles. The wagon knew the way.", 3)
-	film:after(GO + 0.2, function()
-		text(card, if type(p.name) == "string" then p.name else "Lantern Lane", 0, 90, 1200, 110, { font = F.title, size = 80, color = C.brassLight, align = "c", v = "m", scaled = true, min = 40 })
-		Theme.rule(card, 400, 214, 400, C.brass)
-		sound("sting_upgrade", 0.8)
+	local a, b, c = w4.Position, w5.Position, w6.Position
+	ride(R.road({ a + V3(-6, 0, 0), a + V3(8, 0, 0), b, c, c + V3(26, 0, -3) }), R.onRoad)
+	film:after(0.15, function() black(false, 0.8) end)
+	film:say(0.9, if ox then "Nine miles. The horse knew the way." else "Nine miles. The wagon knew the way.", 3)
+	film:after(R.ROAD - 0.8, function() black(true, 0.7) end)
+	film:after(R.ROAD + 0.1, function()
+		local from = os.clock()
+		while run == film and not (workspace:FindFirstChild("Street") and workspace:FindFirstChild("Shop2") and pitch(workspace.Shop2)) and os.clock() - from < 8 do task.wait(0.1) end
+		if run ~= film then return end
+		local shop = workspace:FindFirstChild("Shop2")
+		local F = shop and pitch(shop)
+		if not F then return Story.stop(true) end
+		task.wait(0.5) -- the last of it streams in
+		if run ~= film then return end
+		film:mood("Closing")
+		local P = (F * CFrame.new(3, 0, 0)).Position
+		clear_(shop, CFrame.new(P))
+		ride(R.lane({ V3(-90, 0, -17.5), V3(-60, 0, -18.5), V3(-30, 0, -19.5), V3(0, 0, -19), V3(40, 0, -19) }), function(way, t) return R.inLane(way, t, 69, P + V3(1, 2.6, -1.4)) end)
+		black(false, 0.8)
+		sound("shop_bell", 0.25, 0.7)
+		film:say(0.8, "Lantern Lane, Crookwick.", 2.6)
+		film:after(R.LANE - 0.6, function() black(true, 0.5) end)
+		film:after(R.LANE, function()
+			away()
+			unveil_(film, p, "Shop2", 0.3)
+		end)
 	end)
 	return true
 end
@@ -429,12 +517,11 @@ films.Travel = { phases = { Night = true, Finale = true }, seconds = 2, noSkip =
 	return true
 end }
 
--- A NEW CART (owner: day). The moth lights it, lamp by lamp, and the neighbours look on: Shared/DayUnveil. p = { cart, name, line }
-films.NewCart = { phases = { Closing = true, Dawn = true, Night = true }, seconds = 14, play = function(film, p)
+-- A NEW CART, OR THE WAGON IN ITS NEW PLACE (owner: day). The moth lights it, lamp by lamp, and the neighbours look on: Shared/DayUnveil.
+-- name = the map it stands in (it need not be there yet), after = seconds from now that it stays dark at least, black_ = the screen is black already
+local function unveil(film, p, name, after)
 	local U = require(Shared.DayUnveil)
 	local Guide, Flames = opt("DayGuide"), opt("Flames")
-	local name = ({ "Area_road", "Area_road2", "Area_road3" })[p.cart] or "Area_road2"
-	black(true, 0.7)
 	local dark, map, u = {}, nil, nil
 	local function light(all) -- whatever happens, nobody is left with a dark cart
 		for _, q in dark do
@@ -444,7 +531,9 @@ films.NewCart = { phases = { Closing = true, Dawn = true, Night = true }, second
 		end
 		if all and map and map.Parent and Flames and Flames._ then task.spawn(pcall, Flames._.bind, map) end
 	end
+	local before = film.after_
 	film.after_ = function()
+		if before then pcall(before) end
 		if Guide and Guide.lead then Guide.lead(nil) end
 		light(true)
 		black(false, 0.5)
@@ -452,23 +541,25 @@ films.NewCart = { phases = { Closing = true, Dawn = true, Night = true }, second
 	local t0, F = nil, nil
 	local function ready() -- the new one is there: put its lamps out, before anybody sees it
 		map = workspace:FindFirstChild(name)
-		local l = map and map:FindFirstChild("Markers")
-		local m = l and l:FindFirstChild("Cart")
-		if not m then return false end
-		F = CFrame.lookAt(m.Position, m.Position + flat(m.CFrame.LookVector))
+		F = map and pitch(map)
+		if not F then return false end
 		if Flames and Flames._ then pcall(Flames._.unbind, map) end
 		local lamps = {}
+		local function mine(at)
+			local q = F:PointToObjectSpace(at)
+			return if math.abs(q.X - 3) < 7.5 and math.abs(q.Z) < 7 and q.Y > 3.5 then q else nil
+		end
 		for _, d in map:GetDescendants() do
 			if d:IsA("PointLight") and d.Parent:IsA("BasePart") then
-				local q = F:PointToObjectSpace(d.Parent.Position)
-				if math.abs(q.X - 3) < 7.5 and math.abs(q.Z) < 7 and q.Y > 3.5 then
+				local q = mine(d.Parent.Position)
+				if q then
 					table.insert(lamps, q)
 					table.insert(dark, { lamp = d, b = d.Brightness, at = q })
 					d.Enabled = false
 				end
 			elseif d:IsA("BasePart") and d.Name == "flame" and d.Material == Enum.Material.Neon then
-				local q = F:PointToObjectSpace(d.Position)
-				if math.abs(q.X - 3) < 7.5 and math.abs(q.Z) < 7 and q.Y > 3.5 then
+				local q = mine(d.Position)
+				if q then
 					table.insert(dark, { flame = d, tr = d.Transparency, size = d.Size, cf = d.CFrame, at = q })
 					d.Transparency = 1
 					local g = d.Parent:FindFirstChild("glass") -- lantern glass is lit from within (client/Flames does it on every other evening)
@@ -486,48 +577,52 @@ films.NewCart = { phases = { Closing = true, Dawn = true, Night = true }, second
 		end
 		return true
 	end
-	film:after(1.0, function()
-		while run == film and not workspace:FindFirstChild(name) and os.clock() - film.born < 7 do task.wait(0.1) end
-		task.wait(math.max(0.2, U.DARK - (os.clock() - film.born)))
-		if run ~= film then return end
-		if not ready() then return Story.stop(true) end
-		film.length = os.clock() - film.born + u.long
-		t0 = os.clock()
-		local rung, woke = false, 0
-		film:shoot(function()
-			local t = os.clock() - t0
-			local go, i = U.moth(u, t)
-			if Guide and Guide.lead then
-				if go then Guide.lead((F * CFrame.new(go)).Position, (F * CFrame.new(u.lamps[1] + V3(3.5, -2.4, -5))).Position) else Guide.lead(nil) end
-			end
-			for _, q in dark do
-				local k = U.glow(u, q.i, t)
-				if q.lamp and q.lamp.Parent then q.lamp.Enabled, q.lamp.Brightness = k > 0, q.b * k * (0.95 + 0.05 * math.sin(t * 13 + q.i * 2))
-				elseif q.flame and q.flame.Parent then
-					q.flame.Transparency = if k > 0 then q.tr else 1
-					local s = math.clamp(k, 0.05, 1.25)
-					if q.glass and q.glass.Parent and k > 0 then
-						q.glass.Material, q.glass.Color, q.glass.Transparency = Enum.Material.Neon, Color3.fromRGB(255, 158, 74), 1 - 0.42 * math.min(1, k)
-					end
-					q.flame.Size = V3(q.size.X, q.size.Y * s, q.size.Z)
-					q.flame.CFrame = q.cf * CFrame.new(0, q.size.Y * (s - 1) / 2, 0)
+	local from = os.clock()
+	while run == film and not workspace:FindFirstChild(name) and os.clock() - from < 7 do task.wait(0.1) end
+	task.wait(math.max(0.2, after - (os.clock() - from)))
+	if run ~= film then return end
+	if not ready() then return Story.stop(true) end
+	film.length = os.clock() - film.born + u.long
+	t0 = os.clock()
+	local rung, woke = false, 0
+	film:shoot(function()
+		local t = os.clock() - t0
+		local go = U.moth(u, t)
+		if Guide and Guide.lead then
+			if go then Guide.lead((F * CFrame.new(go)).Position, (F * CFrame.new(u.lamps[1] + V3(3.5, -2.4, -5))).Position) else Guide.lead(nil) end
+		end
+		for _, q in dark do
+			local k = U.glow(u, q.i, t)
+			if q.lamp and q.lamp.Parent then q.lamp.Enabled, q.lamp.Brightness = k > 0, q.b * k * (0.95 + 0.05 * math.sin(t * 13 + q.i * 2))
+			elseif q.flame and q.flame.Parent then
+				q.flame.Transparency = if k > 0 then q.tr else 1
+				local s = math.clamp(k, 0.05, 1.25)
+				if q.glass and q.glass.Parent and k > 0 then
+					q.glass.Material, q.glass.Color, q.glass.Transparency = Enum.Material.Neon, Color3.fromRGB(255, 158, 74), 1 - 0.42 * math.min(1, k)
 				end
+				q.flame.Size = V3(q.size.X, q.size.Y * s, q.size.Z)
+				q.flame.CFrame = q.cf * CFrame.new(0, q.size.Y * (s - 1) / 2, 0)
 			end
-			while woke < u.n and t >= u.wake[woke + 1] do
-				woke += 1
-				sound("match_light", 0.75, 0.86 + 0.09 * woke)
-			end
-			if not rung and t > u.all then
-				rung = true
-				sound("sting_upgrade", 0.8)
-			end
-			local cf, fov = U.shot(u, t)
-			return F * cf, fov
-		end, 0, 0.3)
-		black(false, 1.1)
-		film:say(u.all + 0.5, if type(p.name) == "string" then p.name else "The new cart", 3.2, "high")
-		if type(p.line) == "string" then film:say(u.all + 1.1, p.line, 2.6) end
-	end)
+		end
+		while woke < u.n and t >= u.wake[woke + 1] do
+			woke += 1
+			sound("match_light", 0.75, 0.86 + 0.09 * woke)
+		end
+		if not rung and t > u.all then
+			rung = true
+			sound("sting_upgrade", 0.8)
+		end
+		local cf, fov = U.shot(u, t)
+		return F * cf, fov
+	end, 0, 0.3)
+	black(false, 1.1)
+	film:say(u.all + 0.5, if type(p.name) == "string" then p.name else "The new cart", 3.2, "high")
+	if type(p.line) == "string" then film:say(u.all + 1.1, p.line, 2.6) end
+end
+unveil_ = unveil
+films.NewCart = { phases = { Closing = true, Dawn = true, Night = true }, seconds = 14, play = function(film, p)
+	black(true, 0.7)
+	film:after(1.0, function() unveil(film, p, ({ "Area_road", "Area_road2", "Area_road3" })[p.cart] or "Area_road2", require(Shared.DayUnveil).DARK - 1) end)
 	return true
 end }
 

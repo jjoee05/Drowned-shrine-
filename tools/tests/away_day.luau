@@ -69,6 +69,20 @@ for chapter = 1, 6 do
 	end
 	check(twice == 0 and row == 0, `chapter {chapter}: {twice} of {people} want the same as somebody else that day, {row} in a row`)
 end
+-- a fair day (Shared/DayFair): nothing hangs in a face, nothing tears loose in the wind
+do
+	local R, lfs, luau = require("@lune/roblox"), require("@lune/fs"), require("@lune/luau")
+	local Fa = luau.load(lfs.readFile("src/shared/DayFair.luau"), { environment = { CFrame = R.CFrame, Vector3 = R.Vector3 } })()
+	for _, few in { false, true } do
+		local p = Fa.plan(function() return 0 end, few)
+		check(#p.things > (if few then 24 else 50) and #p.things < 80, "the fair: " .. #p.things .. " things")
+		for t = 0, 60, 0.5 do for _, q in p.things do
+			local c = Fa.hang(p, q, t)
+			local low = (c * R.CFrame.new(0, -1.05 * q.size, 0)).Position.Y
+			check(c.X == c.X and low > 5.9 and math.abs(c.UpVector.Y) > 0.5, `the fair: {q.model} hangs at {low} at {t}`)
+		end end
+	end
+end
 -- a new cart (Shared/DayUnveil): every lamp wakes, in order; the camera never jumps, never stands in the ground or in a neighbour; and at the end the lamps are as the map has them
 do
 	local R, lfs, luau = require("@lune/roblox"), require("@lune/fs"), require("@lune/luau")
