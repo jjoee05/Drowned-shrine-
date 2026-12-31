@@ -286,8 +286,14 @@ for _, same in { true, false } do
 	local today = C.today
 	check(today[#today].pair == 2 and today[#today - 1].pair == 1, "the pair is not at the end")
 	for id in D.wands do E.removeWand(id) end
-	local a, b = wand(M, "oak", "feather"), wand(M, if same then "oak" else "ash", "whisker")
-	if not same then b.pattern, b.rune = "nothing_alike", "nothing_alike" end -- else they match in shape, and that is a match too (DayFit.twinOf)
+	local a, b -- laid out when the first of the two is at the counter: somebody before them may help himself to one (that was "dice" in this test)
+	local function lay()
+		for id in D.wands do E.removeWand(id) end
+		a, b = wand(M, "oak", "feather"), wand(M, if same then "oak" else "ash", "whisker")
+		if not same then b.pattern, b.rune = "nothing_alike", "nothing_alike" end
+	end
+	wand(M, "oak", "feather") wand(M, "oak", "feather") wand(M, "oak", "feather")
+	-- -- else they match in shape, and that is a match too (DayFit.twinOf)
 	local got, t, coins, gone = {}, 0, 0, 0
 	while D.phase == "Day" and t < 900 do
 		S.run(0.25) t += 0.25
@@ -297,6 +303,7 @@ for _, same in { true, false } do
 		if q.stage ~= "talking" or got[q.case.pair or 0] == q then continue end
 		if q.case.pair == 1 then
 			got[1] = q
+			lay()
 			-- luck may not be what an oak is for: she takes what she is given here
 			q.case.want = { id = "any", text = "x", aff = {}, budgetMul = 1, lines = { "" } }
 			C.give(me, a.id)
