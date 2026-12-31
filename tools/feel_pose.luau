@@ -121,7 +121,9 @@ for _, s in serde.decode("json", process.args[1]) do
 		if s.walk or s.stand then swings[side] = nil pose = carried(s, pose, side, held.hang) end
 		if s.ride and process.env.NORIDE ~= "1" then pose = ridden(s, pose, side, held.hang) end
 		if keys and s.sim then pose, ahead = played(keys, act.dur, s.t or 0, pose, if side == 1 then act.absR else act.absL and not full, act.firm, s.held and act.hold) if s.held and Hold then Hold.add(pose, side, s.action, math.max(0, s.t - act.hold), math.clamp((s.t - act.hold) / 0.3, 0, 1)) end elseif keys then pose = Poses.track(keys, act.dur, s.t or 0, pose, if side == 1 then act.absR else act.absL) end
-		if side == 1 and (s.sim or s.walk or s.stand or s.trick) and held.kind == "wand" then -- the fine hand with its true grip, as in the game
+		if side == 1 and not s.old and held.kind == "wand" and not (act and act.absR) then -- always: the simple hand once fooled me about "offer"
+			if not string.find(name, "_fine$") then name ..= "_fine" end
+			ahead = ahead or 0 -- the fine hand with its true grip, as in the game
 			local w = wands[name] or Tricks.new(name)
 			wands[name] = w
 			while not w:prepare() do end
