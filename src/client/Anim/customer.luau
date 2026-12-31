@@ -47,7 +47,8 @@ local TOOL = {
 }
 local function hold(rig, m, extra, trade)
 	m.rightBusy, m.leftBusy, m.busyArms, m.busyHand = false, false, nil, {}
-	local stick = extra == "staff" and "R" or extra == "cane" and "L"
+	local stick = extra == "staff" and "R" or (extra == "cane" or extra == "staffL") and "L"
+	local tall = extra == "staff" or extra == "staffL" -- a staff is held at the chest, a cane at the hip
 	if stick then
 		local right = stick == "R"
 		local function free(c) return not (right and (c.T_anim or false)) end
@@ -61,7 +62,7 @@ local function hold(rig, m, extra, trade)
 			local k = c.m.phase * 2 * pi + (right and pi or 0)
 			local mv = Human.ss(0.25, 2.2, c.s.speed or 0)
 			local z = -0.6 - 0.28 * cos(k) * mv
-			Human.hand(T, stick, right and 0.26 or 0.16, right and -0.34 or -0.9, z, 0.8, -0.7, 0.6)
+			Human.hand(T, stick, tall and 0.30 or 0.16, tall and -0.42 or -0.9, z, 0.8, -0.7, 0.6)
 			Human.wrist(T, stick, 0, 0, 0.92)
 			m.stickLift = max(0, sin(k)) * 0.22 * mv
 			m.stickLean = -0.16 * cos(k) * mv - 0.05
@@ -104,7 +105,7 @@ local function after(rig, s, c)
 	local t, scale = c.t, rig.scale
 	local bones = rig.d.bones
 	-- things in the hands
-	if g.extra == "staff" or g.extra == "cane" then
+	if g.extra == "staff" or g.extra == "cane" or g.extra == "staffL" then
 		local k = g.extra == "staff" and "R" or "L"
 		local hand = m["hand" .. k]
 		local off = bones["Grip" .. k].off.Position
@@ -112,7 +113,7 @@ local function after(rig, s, c)
 			local lean = m.stickLean or 0
 			local want = ANG(pi / 2 + lean, 0, k == "R" and -0.03 or 0.04) -- its long axis is Z; stand it up
 			local at = hand * off
-			local foot = (k == "R" and 2.3 or 1.45)
+			local foot = if g.extra == "staffL" then 2.35 * 1.03 elseif k == "R" then 2.3 else 1.45
 			local slide = (at.Y - foot - (m.stickLift or 0)) -- slide through the fist until the ferrule meets the floor
 			set("Grip" .. k, CF(hand.Rotation:Inverse() * (UP * -slide)) * Human.upright(hand, off, want))
 		else

@@ -98,6 +98,15 @@ Poses.actions = {
 		S = { { 0.1, x = -0.02, y = 0.02, z = -0.05, rx = 1, ry = 2 }, { 0.3, x = 0.13, y = -0.07, z = 0.24, rx = 5, ry = -9, rz = -9, wx = 7, ease = "out" }, { 0.5, x = 0.1, y = -0.11, z = 0.2, rx = 2, ry = -7, rz = -7, wx = 1 }, { 0.74, x = -0.03, y = 0.03, z = -0.05, rx = 3, ry = 3, rz = 3, wx = 3 } }, absL = true, ev = { { 0.38, "hit" } }, buzz = { 0.05, 0.25, 0.07 }, at = "hit" },
 	reach = { dur = 0.56, hold = 0.22, L = { { 0.07, x = 0.72, y = -1.0, z = -1.8, rx = 22, ry = 18, rz = 50, wx = 12, shape = "rest" }, { 0.22, x = 0.55, y = -0.72, z = -2.55, rx = 14, ry = 14, rz = 58, wx = 6, shape = "open", ease = "out" } },
 		S = { { 0.22, x = 0.11, y = -0.05, z = 0.2, rx = 4, ry = -8, rz = -7, wx = 6, ease = "out" } }, absL = true, ev = { { 0.2, "hit" } }, buzz = { 0, 0.2, 0.05 }, at = "hit" },
+	-- to somebody: a hand comes up, open, tips once each way
+	greet = { dur = 1.05, L = { { 0.12, x = 0.8, y = -1.15, z = -1.6, rx = 26, ry = 12, rz = 56, wx = 14, shape = "rest" }, { 0.3, x = 0.66, y = -0.5, z = -1.98, rx = 60, ry = 8, rz = 84, wx = 8, shape = "open", ease = "out" }, { 0.44, x = 0.72, y = -0.47, z = -2.0, rx = 60, ry = 2, rz = 100, wx = 4, shape = "rest" }, { 0.6, x = 0.6, y = -0.49, z = -2.0, rx = 60, ry = 14, rz = 76, wx = 6, shape = "open" }, { 0.78, x = 0.7, y = -0.8, z = -1.8, rx = 40, ry = 12, rz = 70, wx = -10, shape = "rest" } },
+		S = { { 0.3, x = 0.06, y = -0.08, z = 0.1, rx = -4, ry = -4, rz = -4, wx = -4, ease = "out" }, { 0.7, x = 0.03, y = -0.03, z = 0.03, rx = -2 } }, absL = true },
+	-- to look closely: a finger goes to it (and along it, Feel/Hold)
+	peer = { dur = 0.86, hold = 0.34, L = { { 0.1, x = 0.72, y = -1.0, z = -1.8, rx = 22, ry = 18, rz = 44, wx = 12, shape = "rest" }, { 0.34, x = 0.62, y = -0.54, z = -2.4, rx = 26, ry = 14, rz = 36, wx = -2, shape = "point", ease = "out" }, { 0.52, x = 0.62, y = -0.7, z = -2.2, rx = 24, ry = 20, rz = 42, wx = 6, shape = "rest" } },
+		S = { { 0.34, x = 0.1, y = -0.1, z = 0.14, rx = -6, ry = -6, rz = -6, wx = -4, ease = "out" } }, absL = true, ev = { { 0.32, "hit" } }, buzz = { 0, 0.12, 0.04 }, at = "hit" },
+	-- to something with a coat: laid on it, drawn along it, lifted off
+	stroke = { dur = 1.35, hold = 0.3, L = { { 0.12, x = 0.7, y = -0.8, z = -2.0, rx = 20, ry = 14, rz = 24, wx = 16, shape = "rest" }, { 0.3, x = 0.58, y = -0.56, z = -2.66, rx = 6, ry = 12, rz = 10, wx = -4, shape = "open", ease = "out" }, { 0.78, x = 0.5, y = -0.7, z = -2.0, rx = 16, ry = 16, rz = 14, wx = 14, shape = "rest" }, { 0.95, x = 0.5, y = -0.72, z = -1.85, rx = 24, ry = 16, rz = 22, wx = 22, shape = "rest" } },
+		S = { { 0.3, x = 0.12, y = -0.12, z = 0.2, rx = -4, ry = -8, rz = -8, wx = -4, ease = "out" }, { 0.8, x = 0.04, y = -0.05, z = 0.06, rx = -2 } }, absL = true, ev = { { 0.29, "hit" } }, buzz = { 0, 0.1, 0.12 }, at = "hit" },
 	-- a door: the flat hand lands, the arm gives, then the whole body goes behind it
 	open = { dur = 1.08, L = { { 0.22, x = 0.62, y = -0.6, z = -2.3, rx = 34, ry = 4, rz = 84, wx = 30, shape = "open", ease = "out" }, { 0.32, x = 0.6, y = -0.62, z = -2.16, rx = 38, ry = 6, rz = 84, wx = 38, shape = "open" }, { 0.62, x = 0.48, y = -0.48, z = -2.72, rx = 32, ry = -2, rz = 87, wx = 30, shape = "open", ease = "in" }, { 0.8, x = 0.66, y = -0.9, z = -2.4, rx = 22, ry = 8, rz = 52, wx = 12, shape = "rest" } },
 		S = { { 0.24, x = 0.08, y = -0.05, z = 0.16, rx = 4, ry = -6, rz = -6, wx = 5, ease = "out" }, { 0.36, x = 0.09, y = -0.09, z = 0.22, rx = 7, ry = -7, rz = -8, wx = 8 }, { 0.62, x = 0.15, y = 0.03, z = 0.1, rx = 1, ry = -12, rz = -12, wx = -4 }, { 0.84, x = 0.02, y = -0.03, z = -0.04, rx = 3, ry = 2, rz = 3, wx = 3 } }, absL = true, ev = { { 0.24, "hit" } }, kick = { -0.4, 0, 0 }, buzz = { 0.22, 0.08, 0.14 }, at = "hit" },
@@ -189,5 +198,14 @@ function Poses.heldFor(name)
 	if string.match(name, "^wand_%a$") or string.match(name, "^wand_%a_fine$") then -- the fine one too: consoles had it lying on an open palm until 30 Dec
 		 return HELD.wand end
 	return HELD[name] or { kind = "item", grip = { 0, 0, 0, 0, 0, 0 }, flat = true }
+end
+-- which of them a prompt wants, by its first words. A prompt can say so itself: attribute Hand = "take" and so on. "" = none (handing a wand over has its own, client/Viewmodel)
+local HANDS = {
+	{ "", { "Give" } }, { "take", { "Pick up", "Take", "Buy", "Get", "Lift", "Help up", "Grab", "Gather", "Catch", "Pull", "Split" } }, { "open", { "Open", "Close", "Push", "Go ", "Enter", "Leave", "Set off", "Lock", "Knock", "Unlock" } },
+	{ "greet", { "Speak", "Talk", "Greet", "Ask", "Listen", "Wave", "Thank" } }, { "stroke", { "Stroke", "Pet", "Pat", "Calm" } }, { "peer", { "Read", "Look", "Count", "Browse", "Check", "Decide", "Inspect", "Examine", "Search" } },
+}
+function Poses.handFor(action)
+	for _, h in HANDS do for _, w in h[2] do if string.sub(action, 1, #w) == w then return h[1] end end end
+	return "reach"
 end
 return Poses
