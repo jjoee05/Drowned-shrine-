@@ -83,22 +83,34 @@ return function(C)
 	local FRONT = 7
 	-- it is not a floor. It is light, spun: threads that swing across one another and never lie flat, two to say where the edge is, thin ones between
 	local THREAD = {
-		{ w = 0.045, t = 0.25, white = 0.6, a = 1, f = 0, p = -pi / 2 }, { w = 0.045, t = 0.25, white = 0.6, a = 1, f = 0, p = pi / 2 },
-		{ w = 0.05, t = 0.3, white = 0.55, a = 0.82, f = 0.19, p = 0 }, { w = 0.032, t = 0.45, white = 0.2, a = 0.9, f = 0.13, p = 2.1 }, { w = 0.032, t = 0.4, white = 0.4, a = 0.6, f = 0.27, p = 4 },
+		{ w = 0.03, t = 0.35, white = 0.6, a = 0.84, f = 0.19, p = 0 }, { w = 0.024, t = 0.45, white = 0.35, a = 0.62, f = 0.27, p = 4 },
 	}
-	if not small then
-		for _, q in { { w = 0.035, t = 0.45, white = 0.1, a = 0.95, f = 0.23, p = 1.1 }, { w = 0.04, t = 0.3, white = 0, gold = true, a = 0.7, f = 0.17, p = 5.2 }, { w = 0.03, t = 0.5, white = 0.3, a = 0.45, f = 0.31, p = 3 }, { w = 0.03, t = 0.5, white = 0.1, a = 0.86, f = 0.1, p = 0.4 } } do table.insert(THREAD, q) end
-	end
-	local HAZE = {} -- [segment] = the soft light round it, that makes one glow of all the threads
+	if not small then table.insert(THREAD, { w = 0.026, t = 0.4, white = 0, gold = true, a = 0.7, f = 0.17, p = 5.2 }) end
+	-- the light itself: each length is two soft glows drawn out along it, a broad one in its own colour and a whiter one down the middle, and every one reaches into the next, so that there is no edge and no joint
+	local HAZE = {} -- [segment] = { p, a0, a1, broad, core }
 	local hazeId = Ids.images and Ids.images.fx_glow
+	local REACH = 0.75 -- how far past its own ends a length glows, in lengths
 	local function haze(s, c)
 		local p = C:part({ Size = V3(0.1, 0.1, 0.1), Transparency = 1, CFrame = T.FAR })
-		local g, i = Instance.new("BillboardGui"), Instance.new("ImageLabel")
-		g.Name, g.LightInfluence, g.AlwaysOnTop, g.MaxDistance, g.Size, g.ClipsDescendants = "fx_glow", 0, false, 260, UDim2.fromScale(BEDW * 2.3, BEDW * 1.7), false
-		i.BackgroundTransparency, i.Size, i.ImageColor3, i.ImageTransparency = 1, UDim2.fromScale(1, 1), c:Lerp(WHITE, 0.15), 0.42
-		if hazeId then i.Image = "rbxassetid://" .. string.format("%.0f", hazeId) end
-		i.Parent, g.Parent = g, p
-		HAZE[s] = { p = p, i = i, g = g }
+		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+		a0.Parent, a1.Parent = p, p
+		local h = { p = p, a0 = a0, a1 = a1, k = -1 }
+		for name, q in { broad = { BEDW * 1.15, c:Lerp(WHITE, 0.12) }, core = { BEDW * 0.42, c:Lerp(WHITE, 0.7) } } do
+			local b = Instance.new("Beam")
+			b.Name, b.TextureMode, b.TextureLength, b.TextureSpeed = "fx_glow", Enum.TextureMode.Stretch, 1, 0
+			if hazeId then b.Texture = "rbxassetid://" .. string.format("%.0f", hazeId) end
+			b.Attachment0, b.Attachment1, b.FaceCamera, b.Segments = a0, a1, true, 1
+			b.LightEmission, b.LightInfluence, b.Color, b.Width0, b.Width1 = 0.9, 0, ColorSequence.new(q[2]), q[1], q[1]
+			b.Parent = p
+			h[name] = b
+		end
+		HAZE[s] = h
+	end
+	local function shine(h, k) -- 0..1, in twelve steps: a new sequence only when it would show
+		k = math.floor(clamp(k, 0, 1) * 12 + 0.5) / 12
+		if h.k == k then return end
+		h.k = k
+		h.broad.Transparency, h.core.Transparency = NumberSequence.new(1 - 0.5 * k), NumberSequence.new(1 - 0.42 * k)
 	end
 	local function road(uid, k, c)
 		local r = { segs = {}, i = 0, n = k, last = nil, color = c }
@@ -109,7 +121,8 @@ return function(C)
 				s[j] = C:part({ Size = V3(q.w, q.w * 0.6, LEN), Material = Enum.Material.Neon, Color = if q.gold then hex("#ffe3a6"):Lerp(c, 0.2) else c:Lerp(WHITE, q.white), Transparency = q.t, CFrame = T.FAR })
 			end
 			r.segs[i] = s
-			if i % (if small then 3 else 2) == 0 then haze(s, c) end
+			haze(s, c)
+			shine(HAZE[s], 1)
 		end
 		roads[uid] = r
 		return r
@@ -119,7 +132,7 @@ return function(C)
 	local function strand(j, q)
 		local th = THREAD[j]
 		local x = th.a * sin(q.u * th.f + th.p)
-		return q[1] + q.side * (x * q[2]) + UP * ((if j > 2 then 0.2 * cos(q.u * th.f * 1.3 + th.p) else 0) * min(1, q[2] / 1.5))
+		return q[1] + q.side * (x * q[2]) + UP * (0.2 * cos(q.u * th.f * 1.3 + th.p) * min(1, q[2] / 1.5))
 	end
 	local function laySeg(s, a, b)
 		local d = b[1] - a[1]
@@ -127,7 +140,11 @@ return function(C)
 		b.side = b.side or (d:Cross(UP)).Unit
 		a.side = a.side or b.side
 		local hz = HAZE[s]
-		if hz then T.part(hz.p, CF((a[1] + b[1]) / 2)) end
+		if hz then
+			local reach = d * (0.5 + REACH)
+			T.part(hz.p, CF((a[1] + b[1]) / 2))
+			hz.a0.Position, hz.a1.Position = -reach, reach
+		end
 		for j, part in s do
 			local p, q = strand(j, a), strand(j, b)
 			local n = (q - p).Magnitude
@@ -467,7 +484,7 @@ return function(C)
 			end
 		elseif set.kind == "comets" then
 			for k, q in set.list do
-				o.l[k] = { h = T.make("night_star", 7, { color = "#ffe2a8", light = { k = "#ffd9a0", r = 40, b = 3 } }), tail = neon({ Size = V3(0.8, 0.8, 46), Color = hex("#ffcf86"), Transparency = 0.45, CFrame = T.FAR }), core = neon({ Size = V3(0.3, 0.3, 26), Color = hex("#fff4dc"), Transparency = 0.05, CFrame = T.FAR }), at = Sky.world(lay, q.s, q.x, q.y), fr = Sky.at(lay, q.s), q = q }
+				o.l[k] = { h = T.make("night_star", 7, { color = "#ffe2a8", light = { k = "#ffd9a0", r = 40, b = 3 } }), tail = Draw.seam(V3(), UP, hex("#ffb765"), 9), core = Draw.seam(V3(), UP, hex("#fff0cf"), 2.6), at = Sky.world(lay, q.s, q.x, q.y), fr = Sky.at(lay, q.s), q = q }
 			end
 		end
 		return o
@@ -477,7 +494,7 @@ return function(C)
 		for _, q in o.l do
 			if q.h then T.free(q.h) end
 			for _, p in q.p or {} do p:Destroy() end
-			if q.tail then q.tail:Destroy() q.core:Destroy() end
+			if q.tail then q.tail.free() q.core.free() end
 		end
 		for _, q in o.lit or {} do T.free(q.h) end
 		for _, q in o.vap or {} do uncard(q.c) end
@@ -662,8 +679,10 @@ return function(C)
 						local dir = -(if d >= 0 then off else -off)
 						dir = if dir.Magnitude > 0.1 then dir.Unit else -UP
 						T.mid(q.h, CF(at) * ANG(t * 5, t * 3, 0))
-						T.part(q.tail, CFrame.lookAt(at - dir * 23, at))
-						T.part(q.core, CFrame.lookAt(at - dir * 13, at))
+						q.tail.move(at + dir * 12, at - dir * 62) -- (a seam is brightest in its middle: it starts ahead of the star)
+						q.core.move(at + dir * 7, at - dir * 30)
+						q.tail.set(0.85)
+						q.core.set(1)
 						if d < 120 and not q.cry then
 							q.cry = true
 							C:sound("whoosh", at, { pitch = 1.5, vol = 0.6, rolloff = 300 })
@@ -671,8 +690,8 @@ return function(C)
 					elseif not q.gone then
 						q.gone = d < -40 or st.spent[set.i * 100 + k]
 						T.put(q.h, T.FAR)
-						T.part(q.tail, T.FAR)
-						T.part(q.core, T.FAR)
+						q.tail.set(0)
+						q.core.set(0)
 					end
 				end
 			end
@@ -941,7 +960,7 @@ return function(C)
 		for i = 1, FRONT do
 			local s = r.segs[i]
 			for j, p in s do p.Transparency = 1 - (1 - THREAD[j].t) * (0.3 + 0.7 * low) * flick end
-			if HAZE[s] then HAZE[s].i.ImageTransparency = 1 - 0.5 * (0.2 + 0.8 * low) * flick end
+			if HAZE[s] then shine(HAZE[s], (0.35 + 0.65 * low) * flick) end
 		end
 		-- the others
 		for uid, o in others do

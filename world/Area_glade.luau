@@ -107,6 +107,9 @@ return function(Kit)
 				if ok and deep > 0.3 + 0.32 * ss(0.14, 0.03, ring) then
 					n += 1
 					kit:prop("night_meadow_" .. names[(n * 3 + i) % 5 + 1], land.lean(x, z, r(-24, 24), 0.9, -0.02), { colors = { grass = kit.pick({ "#94a283", "#a5b096", "#84936f", "#b2b8a4" }) } }, r(0.85, 1.2) * (0.72 + 0.4 * math.clamp(deep, 0, 1)))
+				elseif ok and R < 62 then -- where she runs it is worn down to turf, not to earth
+					n += 1
+					Set.prop(kit, "night_meadow_" .. names[(n * 3 + i) % 3 + 1], land.lean(x, z, r(0, 360), 0.95, -0.03), V(r(1, 1.2), r(0.3, 0.46), r(1, 1.2)), { grass = kit.pick({ "#7f8f6a", "#8b9a74", "#73835f" }) })
 				end
 			end
 		end

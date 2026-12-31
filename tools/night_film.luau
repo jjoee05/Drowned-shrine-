@@ -71,7 +71,9 @@ function F.start(W, map, mood)
 		local function beams(x) -- ribbons of light or air (Beam): a chain of slips that turn to the eye, each as clear as the ribbon is there
 			for _, d in x:GetChildren() do
 				if d.ClassName == "Beam" and d.Enabled ~= false and d.Attachment0 and d.Attachment1 and d.Parent and d.Parent.CFrame then
-					local h, A0, A1 = d.Parent.CFrame, d.Attachment0, d.Attachment1
+					local h = d.Parent.CFrame
+					local function frame(q) local c = q.CFrame return { CFrame = c or CF(q.Position or V3(0, 0, 0)) } end -- (one that was only ever given a place)
+					local A0, A1 = frame(d.Attachment0), frame(d.Attachment1)
 					local p0, p3 = (h * A0.CFrame).Position, (h * A1.CFrame).Position
 					if (p0 - eye).Magnitude < 260 and (p3 - p0).Magnitude > 0.05 then
 						local p1, p2 = p0 + (h * A0.CFrame).RightVector * (d.CurveSize0 or 0), p3 - (h * A1.CFrame).RightVector * (d.CurveSize1 or 0)
