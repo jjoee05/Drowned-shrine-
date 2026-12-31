@@ -28,6 +28,9 @@ Crake.lines = {
 	won = { "Oh. Oh, well done. A hundred and nine, and I'd quite forgotten what that felt like." }, won2 = { "Twice. You've done it TWICE. I shall have to take up something else. I have always liked bees." },
 	gift = { "One wand, from every maker. That's the rule. Nobody said which way round. Take mine to pieces. It's very good, inside." },
 	leave = { "Leave a lamp on. I should like to be able to find it, next time." },
+	lamp = { "He goes off up the lane without a light. There's one lantern left on the ground, still burning." },
+	lamp_on = { "He holds it out in front of him as if it might go off. He'll know that one again." },
+	lamp_out = { "You hear him walk into something. Then you don't hear him." },
 	lost = { "A hundred and ten. It's a lovely piece of work. I am sorry. I'm always a little sorry." }, lost2 = { "There. It'll hang by a window. That's more than most of them get." },
 	after = { "(Somebody strikes a match. Then somebody else does.)" },
 } :: { [string]: { string } }

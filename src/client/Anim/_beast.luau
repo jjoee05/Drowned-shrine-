@@ -200,7 +200,9 @@ function B.setGlow(rig, slot, c)
 	rig:setColor(slot, c)
 end
 function B.apply(rig, P)
-	local pose = rig.pose
-	for _, n in rig.d.order do pose[n] = P[n] end
+	local pose, k = rig.pose, rig.scale or 1
+	-- P is in the creature's own measure. A half-size one must also RISE half as far: without this every small tree stood on air
+	if k == 1 then for _, n in rig.d.order do pose[n] = P[n] end return end
+	for _, n in rig.d.order do local p = P[n] pose[n] = p and p + p.Position * (k - 1) end
 end
 return B
