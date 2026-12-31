@@ -398,6 +398,11 @@ local function play(M)
 	if perfect then for _, p in M:players() do M:award(p, M:line("award_whole")) end end
 	task.wait(1.6)
 	M:toast(if perfect then "home_whole" elseif d.len >= 3 then "home_clip" else "home_smash", "good")
+	M:grade({
+		{ text = "The log came down whole", k = (d.len - 1) / (Ride.LENGTHS - 1), w = 2, n = `{d.len} of {Ride.LENGTHS} lengths`, tip = "Lean round the rocks, hop the trunks, and blast what you can't" },
+		{ text = "Golden acorns", k = (d.got or 0) / math.max(1, d.all or 1) * 1.15, n = `{d.got or 0} of {d.all or 0}`, tip = "The acorns lie on the best line down" },
+		{ text = "Beat the stump", k = (d.beaten or 0) / 3, n = `{d.beaten or 0} of 3`, tip = "When the stump rears up, blast it before you reach it" },
+	})
 	task.wait(math.max(1, TUNE.home - 1.6))
 	local c = M:ask(M:up()[1], "oak")
 	M.prize = reward(M)
