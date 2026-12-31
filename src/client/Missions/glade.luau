@@ -500,6 +500,7 @@ return function(C)
 			if q.tail then q.tail:Destroy() q.core:Destroy() end
 		end
 		for _, q in o.lit or {} do T.free(q.h) end
+		for _, q in o.vap or {} do uncard(q.c) end
 		for _, q in o.roof or {} do uncard(q) end
 		if o.lamp then o.lamp:Destroy() end
 		shown.set[o.set.i] = nil
@@ -520,6 +521,55 @@ return function(C)
 					if age < 0 or age > 2.6 then T.put(q.h, T.FAR) else
 						local z = q.size * ss(0, 0.12, age) * (1 - ss(0.5, 2.6, age))
 						T.put(q.h, base * CF(q.p) * ANG(0, q.a, 0) * CF(0, (1 - z / q.size) * -1.5, 0))
+					end
+				end
+				-- it comes up under the clouds: they heap, tear open and are thrown aside, and pour off its back in rags
+				local over = base.Position.Y + 15 - lay.sea -- how far its back is out of them
+				o.vap = o.vap or {}
+				local function vap(n, at, wide, v, life, g, hold)
+					table.insert(o.vap, { c = card(n, at, wide, { trans = 1 }), n = n, p = at, wide = wide, v = v, t = t, life = life, g = g, hold = hold or 0.12 })
+				end
+				if u < 0.6 and over > -20 and not o.heap then
+					o.heap = true
+					C:rumble(0.5, 0.1, 0.9)
+					for i = 1, if small then 7 else 13 do
+						local a, w = i * 2.4, 5 + 4.2 * math.sqrt(i)
+						vap(5 + i % 3, V3(base.X, lay.sea - 9, base.Z) + base:VectorToWorldSpace(V3(cos(a) * w, 0, sin(a) * w * 2.6)), 46 - i, UP * (15 - i * 0.5) + base:VectorToWorldSpace(V3(cos(a) * 3, 0, 0)), 2.3, 5, 0.3)
+					end
+				end
+				if u < 0.6 and over > -9 and not o.torn then
+					o.torn = true
+					C:shake(0.8, 1.4)
+					C:rumble(1, 0.5, 1.2)
+					C:sound("splash", base.Position, { pitch = 0.22, vol = 1, rolloff = 600 })
+					local n = if small then 26 else 60
+					for i = 1, n do
+						local a = i * 2.39996
+						local dir = V3(cos(a), 0, sin(a))
+						local thick = i % 2 == 0 -- a lump of cloud to every sheet of spray, and the spray goes highest
+						local h, side = if thick then 38 + math.random() * 62 else 50 + math.random() * 66, 6 + math.random() * 26
+						vap(if thick then 5 + i % 3 else 8, V3(base.X, lay.sea - 2, base.Z) + base:VectorToWorldSpace(V3(dir.X * 13, 0, dir.Z * 44 - 14)), if thick then 15 + math.random() * 24 else 18 + math.random() * 26, base:VectorToWorldSpace(V3(dir.X * side, h, dir.Z * side * 0.6)), 2.3 + math.random() * 1.3, 38, 0.08 + math.random() * 0.2)
+					end
+				end
+				if u < 0.75 and over > -3 and over < 40 and t > (o.ragT or 0) then
+					o.ragT = t + (if small then 0.14 else 0.07)
+					local z, side = -52 + math.random() * 96, if math.random() < 0.5 then -1 else 1
+					local wet = clamp(1 - (over - 6) / 20, 0.25, 1)
+					vap(if math.random() < 0.6 then 8 else 4 + math.random(3), (base * CF(side * (8 + math.random() * 7), 9 - math.random() * 9, z)).Position, (9 + math.random() * 13) * (0.5 + 0.5 * wet), base:VectorToWorldSpace(V3(side * (4 + math.random() * 6), 2, 6)), 1.5, 12)
+				end
+				for i = #o.vap, 1, -1 do
+					local q = o.vap[i]
+					local age = t - q.t
+					if age > q.life then
+						uncard(q.c)
+						table.remove(o.vap, i)
+					else
+						q.c.at = q.p + q.v * (1 - exp(-0.9 * age)) / 0.9 - UP * (q.g * age * age / 2)
+						q.c.p.CFrame = CF(q.c.at)
+						local w = q.wide * (0.7 + 0.75 * ss(0, q.life, age))
+						q.c.wide = w
+						q.c.g.Size = UDim2.fromScale(w, w / 2)
+						q.c.o.trans = 1 - 0.92 * ss(0, q.hold, age) * (1 - ss(q.life * 0.45, q.life, age))
 					end
 				end
 				if u > 0.3 and u < 0.8 and t > (o.spoutT or 0) then -- it breathes
