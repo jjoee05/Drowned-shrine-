@@ -16,6 +16,7 @@ local HALF = CFrame.Angles(0, math.pi, 0) -- the importer turns the whole model 
 local LOOK = { Hair = { "Fabric", 0 }, Feather = { "Fabric", 0 }, Skin = { "SmoothPlastic", 0 }, Scale = { "SmoothPlastic", 0.02 }, Horn = { "SmoothPlastic", 0.02 }, Web = { "Leather", 0 }, Glow = { "Neon", 0 }, Bark = { "Wood", 0 }, Eyes = { "Glass", 0.12 } }
 local THIN = { whisker = true, hair = true, coat = true, down = true, face = true, scales = true, moss = true, flakes = true, leaves = true, coverts = true, lids = true }
 local Cloth = require(script.Parent.PeopleCloth)
+local GRAIN = { unicorn = { { "^hair%d*_", "Hair" } }, owl = { { "^coat%d*_", "Hair" }, { "^coverts%d*_", "Hair" }, { "^quills%d*_", "Hair" } }, dragon = { { "^scales%d*_", "Leather" }, { "^face%d*_", "Leather" } } }
 local GROUP = { wound = "plate", form = "reborn", hold = "cup", hurt = "off", seam = "off" } -- how they come when Look says nothing
 local defs = {}
 local function def(name, tpl)
@@ -73,7 +74,9 @@ function Beast.new(name, look, parent)
 		part.Color = Color3.new(1, 1, 1)
 		-- what lies close on the skin throws the same shadow as the skin under it, and hanging hair is most of a unicorn: only skin, wings, horns and claws are drawn again for every lamp
 		part.CastShadow = kind ~= "Eyes" and kind ~= "Glow" and not (THIN[string.match((string.gsub(piece, "^%a+%-%a+_", "")), "^%a+") or ""] and not string.find(piece, "^face%d*_Scale"))
-		if kind == "Hair" and string.find(piece, "^hair%d*_") and name == "unicorn" then pcall(Cloth.dress, part, "Hair") end -- strands along every lock of mane and tail, near the eye
+		for _, g in GRAIN[name] or {} do -- strands along every lock of mane and tail and every feather, hide on every scale; only near the eye
+			if string.find(piece, g[1]) then pcall(Cloth.dress, part, g[2]) end
+		end
 		if kind == "Web" and string.match(piece, "^web%d*_") then part.Transparency = 0.16 end -- wing and fin: skin so thin that the moon comes through it
 		if kind == "Hair" or kind == "Feather" or kind == "Web" or kind == "Glow" then part.DoubleSided = true end
 	end

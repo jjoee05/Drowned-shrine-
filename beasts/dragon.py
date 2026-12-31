@@ -96,7 +96,10 @@ jsC=hidecoat(jv,jn,jf,JW,14000,lambda c:np.where(jt(c),0,1/hs(c)**2),hs,WJ,room=
 wrk=lambda p,N,q=1.:hide(p,N)*(.42+.22*np.abs(np.sin(noise(p*1.4,2)*9))[:,None])
 def mouth(p,c,m): r=mix(flat('#6b302c',len(p)),flat('#2a0f0e',len(p)),np.clip(.4+noise(p*A(3,1,1.6),4)+ss(-31,-28.5,p[:,2]),0,1));return np.where(m[:,None],r*(1+.18*np.sin(p[:,2]*7))[:,None],c)
 pl_=ss(.5,0,plated(v)*1.);skin=[dict(v=v,n=n,c=mix(wrk(v,n),np.repeat(BE[None],len(v),0)*(.62+.12*noise(v*A(1.5,.8,.8),6))[:,None],pl_),i=f,src=v,W=W(v)),dict(v=hv,n=hn,c=mouth(hv,wrk(hv,hn),inner(hv)&(hn[:,1]<-.2)),i=hf,src=hv,W=WH(hv)),dict(v=jv,n=jn,c=mouth(jv,wrk(jv,jn),jt(jv)&(hn[:0,0].sum()==0)),i=jf,src=jv,W=WJ(jv))]
-k.add('skin','Skin',*skin);k.add('scales','Scale',sc,*PLT);k.add('face','Scale',hsC,jsC)
+k.add('skin','Skin',*skin);
+for q_ in PLT: # the belly plates: grain across each, by where it lies along her
+    c_=q_['v'].mean(0);q_['u']=np.c_[q_['v'][:,0],np.linalg.norm(q_['v'][:,1:]-c_[1:],axis=1)*np.sign((q_['v'][:,1:]-c_[1:])@A(.5,-.8))]/3.+np.random.RandomState(int(abs(c_[2])*99)).rand(2)
+lay(sc,3.);lay(hsC,2.);lay(jsC,2.);k.add('scales','Scale',sc,*PLT);k.add('face','Scale',hsC,jsC)
 # ── plates along the back, crocodile fashion: two rows that become one down the tail; thorns among them
 HC,HT='#4a4036','#a3927a'
 if KIND=='pale': HC,HT='#8f8471','#d9d0bb'

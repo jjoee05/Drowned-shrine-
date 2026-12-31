@@ -19,7 +19,7 @@ def quill(root,dirn,nrm,L,w,col,seg=9,bend=.05,lead=.33,blunt=.8,notch=0,sag=.03
         for k in range(3): a=j*4+k;I+=[(a,a+1,a+5),(a,a+5,a+4)]
     I=np.array(I);g=np.cross(V[I[0][1]]-V[I[0][0]],V[I[0][2]]-V[I[0][0]])
     if g@N<0: I=I[:,::-1]
-    return dict(v=V,n=M,c=np.clip(C,0,1),i=I,src=V)
+    x=np.stack([np.abs(o_)*w*pw for o_ in(-fr,0*t,(1-lead)*.5+0*t,(1-lead)+0*t)],1).reshape(-1);y=np.repeat(L*t,4);T_=10.;return dict(v=V,n=M,c=np.clip(C,0,1),i=I,src=V,u=np.c_[x*.77-y*.64,x*.64+y*.77]/T_+(L*7.13%1)) # strands along the barbs (core.lay)
 def wing(J,BN,sp,R):
     """sp: prim (lengths of 10 from the wrist outwards), sec (length), w (widths prim, sec), pc(i,t,e) primaries' colour, sc(i,t,e), cov(k, n) → colour function of small feathers for row k, rows = [(length, width, back from the bone, count)...]"""
     out=[];small=[]
