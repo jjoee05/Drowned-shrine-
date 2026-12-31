@@ -67,7 +67,7 @@ function SkinRig.new(person, look, parent, meshes)
 		look.groups = table.clone(look.groups)
 		look.groups.extra = "none"
 	end
-	local self = setmetatable({ name = "customer", person = person, corners = Smile.corners, d = d, look = look, scale = 1, pose = {}, world = {}, mem = {}, items = {}, meshes = meshes, root = CFrame.identity, _parts = {}, _cfs = {}, skin = {}, bones = {} }, SkinRig)
+	local self = setmetatable({ name = "customer", person = person, corners = Smile.done(person), d = d, look = look, scale = 1, pose = {}, world = {}, mem = {}, items = {}, meshes = meshes, root = CFrame.identity, _parts = {}, _cfs = {}, skin = {}, bones = {} }, SkinRig)
 	self.model = Instance.new("Model")
 	self.model.Name = person
 	local body = tpl:Clone()

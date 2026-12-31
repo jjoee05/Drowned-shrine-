@@ -6,10 +6,15 @@ ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 def lin(h): # dyed with plants and worn for years: never as loud as the number
     c=lin0(h);l=c@[.2126,.7152,.0722];return (l+(c-l)*.52)*.95+.004
 lin0=lambda h:np.array([(lambda c:c/12.92 if c<=.04045 else ((c+.055)/1.055)**2.4)(int(h[i:i+2],16)/255) for i in(1,3,5)])
+RAW='c7123e8' # assets/people holds FINISHED bodies since 31 Dec (light, dressed, with a smile: tools/folk_smile.py). As they were made, 102,000 triangles each, they are in this commit
+def raw(who):
+    import subprocess
+    r=subprocess.run(['git','show',f'{RAW}:assets/people/{who}.glb.xz'],capture_output=True)
+    return lzma.decompress(r.stdout) if r.returncode==0 else lzma.open(f'assets/people/{who}.glb.xz').read()
 class Body:
     def __init__(s,who):
         s.keep=isinstance(who,(bytes,bytearray))
-        d=bytes(who) if isinstance(who,(bytes,bytearray)) else lzma.open(f'assets/people/{who}.glb.xz').read();l=struct.unpack('<I',d[12:16])[0];s.j=j=json.loads(d[20:20+l]);o=28+l;s.N=j['nodes'];s.par={c:i for i,x in enumerate(s.N) for c in x.get('children',[])};s.names=[s.N[i]['name'] for i in j['skins'][0]['joints']]
+        d=bytes(who) if isinstance(who,(bytes,bytearray)) else raw(who);l=struct.unpack('<I',d[12:16])[0];s.j=j=json.loads(d[20:20+l]);o=28+l;s.N=j['nodes'];s.par={c:i for i,x in enumerate(s.N) for c in x.get('children',[])};s.names=[s.N[i]['name'] for i in j['skins'][0]['joints']]
         def acc(i): a=j['accessors'][i];v=j['bufferViews'][a['bufferView']];t=np.dtype(CT[a['componentType']]);n=NC[a['type']];return np.ndarray((a['count'],n),t,d,o+v.get('byteOffset',0)+a.get('byteOffset',0),strides=(v.get('byteStride') or t.itemsize*n,t.itemsize)).copy()
         s.M={}
         for m in j['meshes']:
@@ -64,7 +69,9 @@ class Body:
         for m in s.M.values(): m['POSITION']=(m['POSITION']*k).astype(np.float32)
         s.B={n:p*k for n,p in s.B.items()}
     def save(s,who):
-        with lzma.open(f'assets/people/{who}.glb.xz','wb',preset=6) as q: q.write(s.bytes())
+        from folk_smile import smile
+        g=s.bytes();r=smile(bytearray(g))
+        with lzma.open(f'assets/people/{who}.glb.xz','wb',preset=9) as q: q.write(r[0] if r else g)
         print(who,len(s.M),'pieces',os.path.getsize(f'assets/people/{who}.glb.xz')//1024,'KB')
     def bytes(s):
         j=s.j;ix={x['name']:i for i,x in enumerate(s.N)};w0={}
