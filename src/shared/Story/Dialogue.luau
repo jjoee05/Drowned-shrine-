@@ -15,7 +15,7 @@ local Dialogue = {}
 Dialogue.scenes = {
 	-- 1 THE STOOL
 	c1_dawn = {
-		{ speaker = "pip", mood = "jolly", text = "A wand stall! Out here! Quick, make one, before somebody comes!" },
+		{ speaker = "pip", mood = "jolly", text = "A WAND stall? There's been nobody made a wand here for fifteen years! Quick, make one, before somebody comes!" },
 	},
 	ambrose_first = {
 		{ speaker = "ambrose", mood = "jolly", text = "A wand stall! Well, bless my hat." },
