@@ -110,6 +110,7 @@ function B.new(skill, how, seed)
 			local at = g.beats[g.i]
 			if at and not g.phase and g.t > 1 and m.done ~= g.i and g.t >= at + (rnd() - 0.45) * 0.6 * (1 - skill) then m.done = g.i if how == "finger" then inp.tap, inp.u, inp.v = true, 0, 0 else inp.press = true end end
 		elseif g.kind == "amber" then
+			if g.spark and g.spark.near and rnd() < 0.25 * skill then if how == "finger" then inp.tap = true else inp.press = true end end
 			local v = math.clamp((g.phi or 0) * 1.6 * (0.35 + 0.65 * skill) + m.jit.X * 0.9, -1, 1)
 			if how == "finger" then inp.u, inp.v, inp.down = 0, v / 2.2, true else inp.sy = v end
 		elseif g.kind == "spiral" then steer(g, inp, V2(g:line(g.s) + m.jit.X * 0.15, 0)) if not inp.u then inp.sx = math.clamp(inp.sx * 5, -1, 1) end
