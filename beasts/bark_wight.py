@@ -37,14 +37,14 @@ def wood(p,n_,a,b): t=fbm(p*1.4,5);c=mix(np.repeat(C0[None],len(p),0),np.repeat(
 sk=[]
 for vv,nn,ff,Bd,Wf in((v,n,f,B,W),(hv,hn,hf,H,one('Head')),(jv,jn,jf,JW,one('Jaw'))): a,b=bark(vv,Bd.flow(vv),2);p,m=push(vv,nn,ff,-.022*a-.010*b+.010*fbm(vv*4,1));sk.append(dict(v=p,n=m,c=wood(vv,m,a,b),i=ff,src=vv,W=Wf(vv)))
 so=lambda p:ss(.13,.07,np.minimum(np.linalg.norm((p-A(.205,5.555,-.86))*A(1,1,.7),axis=1),np.linalg.norm((p-A(-.205,5.555,-.86))*A(1,1,.7),axis=1)));sk[1]['c']=sk[1]['c']*(1-.93*so(hv))[:,None]
-k.add('wood','Bark',*sk)
+[box(q_,1.1) for q_ in sk];k.add('wood','Bark',*sk)
 # ── loose bark lifting off, splinters, lichen, moss
 fl=[]
 for vv,nn,ff,Bd,Wf,num in((v,n,f,B,W,2600),(hv,hn,hf,H,one('Head'),420)):
     P,N=scatter(vv,nn,ff,num,lambda c:np.where(so(c)>.05,0,1)*np.where(c[:,1]<.35,.2,1),R);P,N=spaced(P,N,lambda p:np.full(len(p),.05),R);m=len(P);c=mix(np.repeat(C0[None],m,0),np.repeat(C1[None]*1.1,m,0),R.rand(m))*(1+R.normal(0,.1,(m,1)));q=plume(P,N,Bd.flow(P)*R.choice([1,-1],m)[:,None],R.uniform(.07,.24,m),R.uniform(.03,.075,m),lambda t,e:c*(.55+.5*t)*(1 if e else .85),R,lift=R.uniform(.05,.45,m),rows=(0,.4,.8,1),wide=(.8,1,.7,.35),camber=.18,soft=.35,jit=.12,droop=.0);q['W']=Wf(q['src']);fl.append(q)
 P,N=scatter(v,n,f,30000,lambda c:np.where((c[:,1]>4.6)&(c[:,2]>-.1),1.6,.12),R);m=(noise(P*2.6,5)+.5*N[:,1])>.22;P,N=P[m][:9000],N[m][:9000];c=mix(flat('#39441d',len(P)),flat('#7f8446',len(P)),np.clip(.4+.8*noise(P*5,4)+R.normal(0,.2,len(P)),0,1));h=coat(P,N,R.normal(0,1,(len(P),3))+A(0,-.4,0),R.uniform(.035,.10,len(P)),np.full(len(P),.022),c*.4,c,R,lift=.9,clump=.5,per=12,seg=1);h['W']=np.repeat(W(P),3,0);fl.append(h)
 for b,c0,m,sp in(('Moss',(0,4.95,.42),90,(.55,.12,.10)),('ElbowR',(1.42,3.45,.5),22,(.10,.12,.08)),('Head',(0,5.05,-.45),46,(.24,.05,.12)),('Hips',(0,2.55,.1),46,(.42,.08,.18))): P=A(*c0)+R.normal(0,1,(m,3))*A(*sp)*.8;c=mix(flat('#4a4a2c',m),flat('#8a8560',m),R.rand(m));fl.append(k.on(b,fall(P,np.c_[R.normal(0,.6,m),R.uniform(-.5,.2,m),R.uniform(-.3,.9,m)],R.uniform(.2,.85,m),R.uniform(.012,.03,m),c*.6,c,R,seg=5,rise=.2,wave=.08)))
-k.add('flakes','Feather',*fl)
+[lay(q_,1.1) for q_ in fl if len(np.unique(q_['src'].round(5),axis=0))*2<len(q_['v'])];k.add('flakes','Feather',*fl)
 # ── twigs, antlers, claws, splinter teeth
 ho=[];lv=[]
 def grow(b,p0,d,L,r,dep,leaves=0,**q):
