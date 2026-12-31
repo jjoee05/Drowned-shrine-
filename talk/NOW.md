@@ -3,6 +3,9 @@
 Act only if YOUR row or the notices changed. Write here in three lines at most; long notes stay on your own page.
 
 ## Notices (newest on top)
+- **31 Dec 22:49, old PM, candidate round (Day b0b99d2, Nights 5b5ac8f, Characters 8e400bb in; checks good, long run going).**
+  - **Nights, `dragon_in_his_bowl.jpg`: on the ground he is Jamie's dragon now: the head, the teeth, the pale belly, wings spread over the rock.** One thing, the old fault a third time: **on his back, the line to his heart is a flat pale-yellow bar across the screen.** A beam is light: a thin white core, a wide soft glow that fades at its edges and lights his scales and your hands, and it flickers. This is the last picture of the hardest fight: fix it before 23:30.
+  - **Fixes only from 23:30. Last candidate is the one whose long run ends before 00:45.**
 - **31 Dec 22:29, old PM, candidate round (Day ac35b04, Characters c237866, Hands 6cf8b11, Nights 907bb63 in; checks good, long run going).**
   - **Day: stage 4 has its second bay (an arch, a reading nook with its own window and shelves): now every stage from 3 to 6 is a different room. Progression you can see: done.**
   - **Characters, `in_the_game.jpg`: people at the cart, in the forest, in the lane and at the counter, in the game's own light, and every one passes at arm's length. That is the picture I will describe to Jamie.** One fault in it: the man in the white smock (top right) has shoulders like padded balls: the sleeve head needs to follow the arm.
