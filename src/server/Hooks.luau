@@ -1,6 +1,7 @@
 --!nonstrict
--- WHAT IS SEEN AND NOT SAID (talk/10_STORY.md, 4). At nightfall, once in every chapter, ten seconds of somebody who does not know he is watched. No words. It is why anybody wants tomorrow. Owner: characters.
--- Hooks.play(n) yields until it is over; Cast.event calls it for a beat with `hook = n` (Story/Dialogue.beats). The camera: client/Story films.Hook. Nobody misses anything by skipping it: he only misses the best part.
+-- WHAT IS SEEN AND NOT SAID (talk/10_STORY.md, 4). At nightfall, in chapters 2, 4, 5 and 6, ten seconds of somebody who does not know he is watched. No words. It is why anybody wants tomorrow. Owner: characters.
+-- Hooks.play(n) yields until it is over; Cast.event calls it for a beat with `hook = n` (Story/Dialogue.beats). The camera: client/Story films.Unseen. Nobody misses anything by skipping it: he only misses the best part.
+-- 1 and 3 are not played: the evening after a move shows the same (Shared/DayHook, day). They stay here for whoever wants the acting.
 --   1 Ambrose, alone at the roadside, holds your twig like glass. It coughs. He puts it away where nobody can take it.
 --   2 Far down the road Hollow buys a wand from a man in a hood. It is one of yours.
 --   3 Hollow, outside your new door. One finger, not quite touching. He goes on.
@@ -43,7 +44,7 @@ local function wand(flag: string): string?
 end
 -- from, to = where the eye is; at0, at1 = what it looks at
 local function film(from, to, at0, at1, seconds, fov0, fov1)
-	Net.all("Cutscene", "Hook", { from = from, to = to, at0 = at0, at1 = at1, fov0 = fov0 or 46, fov1 = fov1 or 34, seconds = seconds, dark = true })
+	Net.all("Cutscene", "Unseen", { from = from, to = to, at0 = at0, at1 = at1, fov0 = fov0 or 46, fov1 = fov1 or 34, seconds = seconds, dark = true })
 end
 local function person(Cast, look: any, cf: CFrame, more: any?): BasePart
 	local attrs = {} :: any

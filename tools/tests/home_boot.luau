@@ -604,6 +604,32 @@ while S.now() < SECONDS and serious() < 12 do
 				who:SetAttribute("Anim", "idle")
 				print(`  the inspector's board: out for {out} s, {marks} stars, never further from him than {string.format("%.1f, between %.1f and %.1f high", near, low, high)}, gone {not DS.isOut()}`)
 				if out < 8 or marks ~= 3 or near > 6 or DS.isOut() then table.insert(W.errors, "the board is not as it should be") end
+				-- and when it is Hollow he signs it before our eyes (client/FolkSign, Anim/folk_sign); nobody else does. Characters
+				local wasWho, moves = who:GetAttribute("Who"), rawget(env.workspace, "BulkMoveTo")
+				rawset(env.workspace, "BulkMoveTo", function(_, ps, cs) for i, q in ps do if cs[i].X ~= cs[i].X then error("NaN") end q.CFrame = cs[i] end end)
+				for _, name in { "wat", "hollow" } do
+					who:SetAttribute("Who", name)
+					who:SetAttribute("AnimT0", env.workspace:GetServerTimeNow())
+					who:SetAttribute("Anim", "stamped")
+					local ink, pen, off = 0, 0, 0
+					for _ = 1, 45 do
+						W.step(0.1, 1 / 10)
+						local f, at = ws:FindFirstChild("FolkSign"), DS.where()
+						local n = 0
+						for _, d in f and f:GetChildren() or {} do
+							if d.Position.Y > -100 then
+								if d.Name == "ink" then n += 1 if at then off = math.max(off, (d.Position - at).Magnitude) end else pen += 1 end
+							end
+						end
+						ink = math.max(ink, n)
+					end
+					who:SetAttribute("Anim", "idle")
+					for _ = 1, 8 do W.step(0.1, 1 / 10) end
+					print(`  {name} signs: {ink} bits of ink, pen seen {pen > 0}, never further than {string.format("%.2f", off)} from the middle of the board, gone {ws:FindFirstChild("FolkSign") == nil}`)
+					if (name == "hollow") ~= (ink > 25 and pen > 0) or off > 0.75 or ws:FindFirstChild("FolkSign") then table.insert(W.errors, "Hollow's signature is not as it should be") end
+				end
+				who:SetAttribute("Who", wasWho)
+				rawset(env.workspace, "BulkMoveTo", moves)
 				-- and his case: the second legend goes into it, the first lies there already
 				local CS, D7 = W.require("src/client/ClientState"), W.require("src/client/DaySeven")
 				local was = CS.data.flags
