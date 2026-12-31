@@ -496,9 +496,8 @@ films.Hushed = { phases = { Day = true, Night = true, Finale = true, Closing = t
 	return true
 end }
 
--- from the Lane, at night, towards our own door: what they see
--- once a chapter, somebody who does not know he is watched (server/Hooks). A slow walk of the eye, and no words
-films.Hook = { phases = { Night = true, Closing = true }, seconds = 9, play = function(film, p)
+-- at nightfall, somebody who does not know he is watched (server/Hooks; films.Hook is the evening after a move). A slow walk of the eye, and no words
+films.Unseen = { phases = { Night = true, Closing = true }, seconds = 9, play = function(film, p)
 	for _, k in { "from", "to", "at0", "at1" } do if typeof(p[k]) ~= "Vector3" then return false end end
 	local me = eye()
 	if me and (me - p.at0).Magnitude > 220 then return false end
@@ -515,6 +514,7 @@ films.Hook = { phases = { Night = true, Closing = true }, seconds = 9, play = fu
 	return true
 end }
 
+-- from the Lane, at night, towards our own door: what they see
 films.Raid = { phases = { Night = true, Finale = true }, seconds = 3, play = function(film)
 	local door = marker("Raid1") or marker("Door")
 	local d = if door then V3(door.Position.X, 0, math.min(door.Position.Z, 1)) else V3(-8, 0, 0) -- the door has never been anywhere else

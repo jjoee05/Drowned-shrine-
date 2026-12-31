@@ -154,7 +154,7 @@ local function free(W, m)
 	clean(W, m)
 end
 -- every id in the server's source, with full, empty and nonsense parameters
-local ids, PH = {}, { Intro = "Title", Hollow = "Finale", Raid = "Night", Travel = "Night", Ending = "Ending", ShopUpgrade = "Closing", Hook = "Night", Alone = "Closing" }
+local ids, PH = {}, { Intro = "Title", Hollow = "Finale", Raid = "Night", Travel = "Night", Ending = "Ending", ShopUpgrade = "Closing", Unseen = "Night", Alone = "Closing" }
 for _, f in fs.readDir("src/server") do if string.find(f, "%.luau$") then for id in string.gmatch(fs.readFile("src/server/" .. f), '"Cutscene", "([%w_]+)"') do ids[id] = true end end end
 ids.LampsOut = true -- and one it has not thought of yet
 local count = 0
@@ -165,7 +165,7 @@ for id in ids do
 		local W = director({ state = { phase = PH[id] or "Day", players = two, stage = 3 } })
 		local a = part(W, V3(2.5, 0, 10))
 		-- what server/Hooks and server/Game (alone) really send: a film with a camera of its own is told where it is
-		local own = if id == "Hook" then { n = 1, seconds = 9, from = V3(6, 5, 4), to = V3(4, 5, 6), at0 = V3(2.5, 4, 10), at1 = V3(2.5, 4.4, 10) } elseif id == "Alone" then { n = 4, seconds = 4.6, at = a.CFrame, actor = a } else nil
+		local own = if id == "Unseen" then { n = 1, seconds = 9, from = V3(6, 5, 4), to = V3(4, 5, 6), at0 = V3(2.5, 4, 10), at1 = V3(2.5, 4.4, 10) } elseif id == "Alone" then { n = 4, seconds = 4.6, at = a.CFrame, actor = a } else nil
 		W.fire("Cutscene", id, if i == 1 and own then own elseif i == 1 then { actor = a, seconds = 6, name = "Sorrel Dankworth", title = "The Falling Oak", to = 2, sold = true, shake = 0.4, text = "One by one." } elseif i == 2 then nil elseif i == 3 then { actor = "gone", seconds = 0 / 0, title = 7, name = {}, at = "there" } else { seconds = 1e9, actor = a })
 		W.step(0.5)
 		if i == 1 then check(W.story.busy() == id, m .. ": nothing plays") end
