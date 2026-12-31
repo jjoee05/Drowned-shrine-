@@ -911,7 +911,11 @@ local function finale()
 	end
 	Net.all("Cutscene", "Hollow", { actor = actor, seconds = 6, sold = Customers.outcome == "sold" })
 	task.wait(6)
-	if actor and actor.Parent then actor:Destroy() end
+	if actor and actor.Parent then -- he stays, and speaks. He was put away here and then walked in again from the end of the Lane: eighteen seconds of nothing at the turning point of the story (31 Dec)
+		actor:SetAttribute("Seven", nil)
+		if Cast.actors.hollow and Cast.actors.hollow ~= actor then Cast.actors.hollow:Destroy() end
+		Cast.actors.hollow = actor
+	end
 	local won = Night.finale()
 	Night.last = nil
 	if won then return ending() end
