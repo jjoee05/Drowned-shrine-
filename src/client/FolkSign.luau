@@ -27,10 +27,9 @@ local function part(folder, name, size, color, material)
 end
 -- the pen, from its nib up: { how far, length, thickness, colour }
 Sign.PEN = { { 0.000, 0.075, 0.016, "#8d8a86" }, { 0.070, 0.090, 0.036, "#d8c9a4" }, { 0.155, 0.240, 0.026, "#d8c9a4" } }
-function Sign.pen(board: CFrame, fist: Vector3, t: number): CFrame -- its nib on the paper where it writes; its holder through his fist
+function Sign.pen(board: CFrame, web: Vector3, t: number): CFrame -- its nib on the paper where it writes; its holder leans in the web of the thumb
 	local nib = board * Sign.tip(t)
-	local h = board:PointToObjectSpace(fist) - Sign.tip(t)
-	local way = (h + V3(0.04, 0.02, -0.17)).Unit
+	local way = (board:PointToObjectSpace(web) - Sign.tip(t)).Unit
 	return CFrame.lookAt(nib, nib + board:VectorToWorldSpace(way), board.UpVector)
 end
 local function start(a)
@@ -65,12 +64,13 @@ local function step(dt)
 	if not t or t > Plan.LONG or not rig then return stop() end
 	local L, R = rig:boneCF("HandL"), rig:boneCF("HandR")
 	if not L or not R then return end
+	local I, T1 = rig:boneCF("Index1R"), rig:boneCF("Thumb2R")
 	local board = Plan.place(L, R, a.CFrame.Rotation, t)
 	table.clear(parts)
 	table.clear(places)
 	for _, q in w.ink do if t >= q[3] then table.insert(parts, q[1]) table.insert(places, board * q[2]) end end
 	local writing = Sign.busy(t) > 0.05
-	local pen = if writing then Sign.pen(board, R * V3(0, -0.12, 0), t) else CF(0, -300, 0)
+	local pen = if writing then Sign.pen(board, if I and T1 then I.Position:Lerp(T1.Position, 0.35) + R.ZVector * -0.03 else R * V3(0, -0.12, 0), t) else CF(0, -300, 0)
 	for _, q in w.pen do table.insert(parts, q[1]) table.insert(places, pen * q[2]) end
 	workspace:BulkMoveTo(parts, places, Enum.BulkMoveMode.FireCFrameChanged)
 	if not w.heard and t >= Sign.FROM then
