@@ -26,7 +26,7 @@ Dialogue.scenes = {
 		} },
 	},
 	ambrose_buys = {
-		{ speaker = "ambrose", mood = "wonder", text = "It does nothing whatever! And then a small cough. Did you hear? Like somebody at the back of a church." },
+		{ speaker = "ambrose", mood = "wonder", first = { anim = "lift", secs = 1.8 }, anim = "lift", text = "It does nothing whatever! And then a small cough. Did you hear? Like somebody at the back of a church." },
 		{ speaker = "ambrose", mood = "gentle", text = "Hedge twig, off the bend by the bridge. You can smell the ducks in it. It'll be company." },
 		{ speaker = "ambrose", mood = "jolly", text = "Nine coins. No, ten. Don't argue with me, I'm haggling." },
 	},
@@ -40,28 +40,28 @@ Dialogue.scenes = {
 		{ speaker = "hollow", mood = "gentle", anim = "nod", text = "You need only improve." },
 	},
 	c1_night = {
-		{ speaker = "tansy", mood = "dry", text = "You're the new sticks. I'm Tansy. Good wands want good wood, and good wood is out there in the dark." },
+		{ speaker = "tansy", mood = "dry", first = { anim = "peer", secs = 1.4 }, text = "You're the new sticks. I'm Tansy. Good wands want good wood, and good wood is out there in the dark." },
 	},
 	job_oak = {
 		{ speaker = "tansy", mood = "dry", text = "The Falling Oak. It falls towards the side you cut. People forget that. Once." },
 	},
 	won_oak = {
 		{ speaker = "pip", mood = "wonder", text = "You dropped the Falling Oak! My nan had a bet on that. Her nan had the other side of it." },
-		{ speaker = "pip", mood = "jolly", text = "Heard it land from here. Every dog on the road apologised." },
+		{ speaker = "pip", mood = "jolly", anim = "laugh", text = "Heard it land from here. Every dog on the road apologised." },
 	},
 	lost_oak = {
 		{ speaker = "pip", mood = "warm", text = "Oak's still up, then. Don't mind it. It's seen off three mayors and a balloon." },
 	},
 	c1_dawn2 = {
 		{ speaker = "ambrose", mood = "jolly", text = "Good morning! It's coughed twice in the night. I think it's settling in." },
-		{ speaker = "ambrose", mood = "wonder", text = "Is that ash? North side of the hill, wet spring. Sorry. I had it by the nose before I'd said hello.", choices = {
+		{ speaker = "ambrose", mood = "wonder", first = { anim = "peer", secs = 1.0 }, anim = "peer", text = "Is that ash? North side of the hill, wet spring. Sorry. I had it by the nose before I'd said hello.", choices = {
 			{ id = "maker", text = "Were you a wandmaker?", reply = { { speaker = "ambrose", mood = "flat", text = "Me? No, no." }, { speaker = "ambrose", mood = "gentle", text = "I held the door for somebody who was. You pick up the smells." } } },
 			{ id = "nose", text = "That's quite a nose.", reply = { { speaker = "ambrose", mood = "jolly", text = "Isn't it? It arrives a little before I do. People have time to hide the biscuits." } } },
 		} },
 		{ speaker = "ambrose", mood = "warm", text = "Well, I'll be off. I like to be home before the lamps. It's a rule of mine. I've only the one." },
 	},
 	c1_closing2 = {
-		{ speaker = "hollow", mood = "cold", text = "Good evening. There is a hat-mark on your stool. A wide one. You have a regular customer." },
+		{ speaker = "hollow", mood = "cold", first = { anim = "peer", secs = 1.6 }, show = "Stool", text = "Good evening. There is a hat-mark on your stool. A wide one. You have a regular customer." },
 		{ speaker = "hollow", mood = "flat", text = "He does not stay to be inspected, I notice.", choices = {
 			{ id = "shy", text = "He likes to be home by lamp-lighting.", reply = { { speaker = "hollow", mood = "gentle", text = "Yes. I imagine he does." } } },
 			{ id = "name", text = "Shall we introduce you?", reply = { { speaker = "hollow", mood = "cold", text = "Do not trouble him. I am sure he has enough to remember." } } },
@@ -84,7 +84,7 @@ Dialogue.scenes = {
 	},
 	c2_closing1 = {
 		{ speaker = "narrator", text = "Your brazier is roaring. He stands a yard away from it, on the side with the draught." },
-		{ speaker = "hollow", mood = "cold", text = "You write down everybody's name, I see. Very proper. A person's hand is the whole of the person.", choices = {
+		{ speaker = "hollow", mood = "cold", first = { anim = "peer", secs = 1.4 }, text = "You write down everybody's name, I see. Very proper. A person's hand is the whole of the person.", choices = {
 			{ id = "his", text = "And what do we write down for you?", reply = { { speaker = "hollow", mood = "flat", text = "Nothing." }, { speaker = "hollow", mood = "gentle", text = "I sign things. It is not the same." } } },
 			{ id = "cold", text = "Come nearer the fire.", reply = { { speaker = "hollow", mood = "cold", text = "You are kind. It does nothing for me. I have never liked to say so to a fire." } } },
 		} },
@@ -99,7 +99,7 @@ Dialogue.scenes = {
 		{ speaker = "ambrose", mood = "gentle", text = "Mind him, and pass your inspections, and don't mention me. I owe the Guild for a pudding." },
 	},
 	wand_back = {
-		{ speaker = "brack", mood = "worried", text = "Morning. Not a loud one. That wand Mr Crake had off you? It's been seen, down Fish Steps. Your mark's on the handle." },
+		{ speaker = "brack", mood = "worried", first = { anim = "lookback", secs = 1.2 }, text = "Morning. Not a loud one. That wand Mr Crake had off you? It's been seen, down Fish Steps. Your mark's on the handle." },
 		{ speaker = "brack", mood = "dry", text = "Some fellow put out every candle in a house with it. There were people in the house. They're all right. They're whispering." },
 		{ speaker = "brack", mood = "gentle", text = "You weren't to know. It's a good wand. It's only been in bad company.", choices = {
 			{ id = "sorry", text = "We should have held on to it.", reply = { { speaker = "brack", mood = "warm", text = "You'll hold on to the next one. That's all a conscience is. It's a grip." } } },
@@ -123,15 +123,15 @@ Dialogue.scenes = {
 	},
 	c2_night1 = {
 		{ speaker = "tansy", mood = "dry", text = "You're not my only customers, before you get grand. There's a gentleman wants one of everything." },
-		{ speaker = "tansy", mood = "dry", text = "One heart of oak. One whisker. One of this, one of that. Seven things. Pays double." },
-		{ speaker = "tansy", mood = "flat", text = "I say I've none. I've a shed full. But my lantern goes out when he asks, and that lantern likes everybody." },
+		{ speaker = "tansy", mood = "dry", anim = "think", text = "One heart of oak. One whisker. One of this, one of that. Seven things. Pays double." },
+		{ speaker = "tansy", mood = "flat", first = { anim = "lookback", secs = 1.4 }, text = "I say I've none. I've a shed full. But my lantern goes out when he asks, and that lantern likes everybody." },
 	},
 	job_wood = {
 		{ speaker = "tansy", mood = "dry", text = "The Walking Wood. The trees only move when you're not looking at them. There's a lot of trees. You've not many eyes." },
 		{ speaker = "tansy", mood = "sly", text = "One's got a light in it. Follow that. If something creaks behind you, turn round and show it your wand." },
 	},
 	won_wood = {
-		{ speaker = "pip", mood = "wonder", text = "There's a tree outside the baker's this morning. It wasn't there last night. It's got its back to us." },
+		{ speaker = "pip", mood = "wonder", first = { anim = "lookback", secs = 1.4 }, text = "There's a tree outside the baker's this morning. It wasn't there last night. It's got its back to us." },
 		{ speaker = "pip", mood = "dry", text = "It followed you home, didn't it. You can't keep it." },
 	},
 	lost_wood = {
@@ -144,7 +144,7 @@ Dialogue.scenes = {
 	won_bridge = {
 		{ speaker = "narrator", text = "There is a rock on the doorstep. It has been washed. There is a note tied round it, in very large writing." },
 		{ speaker = "grumbold", mood = "jolly", text = "THIS ONE IS FOR YOU TO KEEP AT YOUR HOUSE. THEN WHEN YOU COME YOU CAN BRING IT. THEN I CAN THROW IT." },
-		{ speaker = "pip", mood = "dry", text = "I've got to print that. 'Local bridge makes friend.' It'll run for a week." },
+		{ speaker = "pip", mood = "dry", anim = "nod", text = "I've got to print that. 'Local bridge makes friend.' It'll run for a week." },
 	},
 	lost_bridge = {
 		{ speaker = "pip", mood = "warm", text = "Grumbold sent your boots back. He's cleaned them. I think it was meant as an insult, but look at them." },
@@ -182,7 +182,7 @@ Dialogue.scenes = {
 		} },
 	},
 	c3_closing2 = {
-		{ speaker = "hollow", mood = "cold", text = "I passed a cat. It went up a wall." },
+		{ speaker = "hollow", mood = "cold", first = { anim = "lookback", secs = 1.2 }, text = "I passed a cat. It went up a wall." },
 		{ speaker = "hollow", mood = "flat", text = "You are asking people what their wands are for. I heard you from the lane.", choices = {
 			{ id = "always", text = "We always ask.", reply = { { speaker = "hollow", mood = "gentle", text = "Always? Then you are already better than the last people here." } } },
 			{ id = "maybe", text = "We forget sometimes.", reply = { { speaker = "hollow", mood = "gentle", text = "Everybody does. I have known it take only the once." } } },
@@ -194,15 +194,15 @@ Dialogue.scenes = {
 	},
 	c3_night2 = {
 		{ speaker = "narrator", text = "At the far end of the lane somebody is standing under the last lamp. Then it is only the lamp." },
-		{ speaker = "tansy", mood = "flat", text = "Don't wave. The last lot waved." },
+		{ speaker = "tansy", mood = "flat", first = { anim = "lookback", secs = 1.4 }, text = "Don't wave. The last lot waved." },
 		{ speaker = "tansy", mood = "dry", text = "And if you're called from behind tonight, in a voice you know, count who's in front of you before you turn round." },
 	},
 	job_glade = {
 		{ speaker = "tansy", mood = "dry", text = "There's a unicorn in the glade. It'll follow a light, if the light's polite. Lead it round to where the moon gets in." },
-		{ speaker = "tansy", mood = "angry", text = "There's wire in that grass. Men left it. Snap every bit you see, and be as rude as you like about them." },
+		{ speaker = "tansy", mood = "angry", anim = "angry", text = "There's wire in that grass. Men left it. Snap every bit you see, and be as rude as you like about them." },
 	},
 	won_glade = {
-		{ speaker = "pip", mood = "wonder", text = "You've got glade on your boots. It's gone and flowered on the mat. Did you see it? What did it do?" },
+		{ speaker = "pip", mood = "wonder", first = { anim = "peer", secs = 1.2 }, text = "You've got glade on your boots. It's gone and flowered on the mat. Did you see it? What did it do?" },
 		{ speaker = "pip", mood = "gentle", text = "You're standing different. I'm not saying better. I'm saying I'd print it." },
 	},
 	lost_glade = {
@@ -218,7 +218,7 @@ Dialogue.scenes = {
 		} },
 	},
 	c4_dawn1 = {
-		{ speaker = "pip", mood = "worried", text = "Lamplighter says there's folk stood about the lane at night. Not doing anything. Facing your window." },
+		{ speaker = "pip", mood = "worried", first = { anim = "lookback", secs = 1.4 }, text = "Lamplighter says there's folk stood about the lane at night. Not doing anything. Facing your window." },
 		{ speaker = "pip", mood = "dry", text = "He said good evening and they all said it back. All together. A bit late." },
 		{ speaker = "pip", mood = "warm", text = "I'm not worried. I've drawn a rude face on the shutter. It's facing out." },
 	},
@@ -275,7 +275,7 @@ Dialogue.scenes = {
 		{ speaker = "ambrose", mood = "sad", anim = "nervous", text = "I'd like to go home now. No. That's what I did the last time. Fetch the constable. And don't let me sit down until I've said it." },
 	},
 	c5_dawn1 = {
-		{ speaker = "ambrose", mood = "flat", text = "Your inspector. He came in here out of the snow, the winter of 297, and asked for something to make a little quiet. So polite." },
+		{ speaker = "ambrose", mood = "flat", first = { anim = "think", secs = 1.4 }, text = "Your inspector. He came in here out of the snow, the winter of 297, and asked for something to make a little quiet. So polite." },
 		{ speaker = "ambrose", mood = "sad", first = { anim = "nod", secs = 1.0 }, text = "I asked him what length. That's the only question I asked. I never said, quiet for whom? By morning there wasn't a maker left." },
 		{ speaker = "ambrose", mood = "sad", anim = "hatheart", text = "And it's thirteen. The one I dropped was Wilhelmina. My sister. She made every wand I ever put my name to.", choices = {
 			{ id = "tea", text = "He won't take tea. He says it would only go cold.", reply = { { speaker = "pip", mood = "frightened", text = "I've sold that man a paper. He said keep the change. It stuck to my hand." } } },
@@ -318,7 +318,7 @@ Dialogue.scenes = {
 		{ speaker = "hollow", mood = "cold", anim = "bow", text = "Until tomorrow. Do keep up the standard. I should hate to be ended by poor work." },
 	},
 	c5_night1 = {
-		{ speaker = "tansy", mood = "flat", text = "Your inspector came by just now. I told him I knew what he was. He said, 'Then that makes one of us, madam.'" },
+		{ speaker = "tansy", mood = "flat", first = { anim = "lookback", secs = 1.4 }, text = "Your inspector came by just now. I told him I knew what he was. He said, 'Then that makes one of us, madam.'" },
 		{ speaker = "tansy", mood = "flat", text = "My lantern went out. So he lit it again for me. With his finger. It burnt blue till he'd gone round the corner." },
 		{ speaker = "tansy", mood = "gentle", text = "I've given Ambrose something from the ninth jar. He'll sleep, or he'll see through walls. Either's a rest." },
 	},
@@ -356,12 +356,12 @@ Dialogue.scenes = {
 		{ speaker = "narrator", text = "On his way out he touches the old stool, once, with two fingers. In the morning there is frost on it." },
 	},
 	c6_night1 = {
-		{ speaker = "tansy", mood = "gentle", text = "Whatever you've been good to, out there in the dark, it remembers. They talk to each other. I only mention it." },
-		{ speaker = "tansy", mood = "dry", text = "And whatever you haven't." },
+		{ speaker = "tansy", mood = "gentle", first = { anim = "lookback", secs = 1.2 }, text = "Whatever you've been good to, out there in the dark, it remembers. They talk to each other. I only mention it." },
+		{ speaker = "tansy", mood = "dry", anim = "nod", text = "And whatever you haven't." },
 	},
 	c6_night2 = {
 		{ speaker = "narrator", text = "Behind you, in the shop, a thousand boxes stop muttering. All at once, like crickets." },
-		{ speaker = "ambrose", mood = "gentle", text = "It's only for a moment. He's walking past." },
+		{ speaker = "ambrose", mood = "gentle", first = { anim = "lookback", secs = 1.6 }, text = "It's only for a moment. He's walking past." },
 		{ speaker = "tansy", mood = "flat", text = "Every night about now. He never looks in. I'd like it better if he looked in." },
 	},
 	job_dragon = {
@@ -417,7 +417,7 @@ Dialogue.scenes = {
 	after_dawn = {
 		{ speaker = "pip", mood = "jolly", text = "Morning! CONSTABLE SITS ON VILLAINS. That's the front page. The buckets got a paragraph each." },
 		{ speaker = "ambrose", mood = "warm", text = "I've been to Tallow Street. There's a pigeon in the president's chair. I've voted for it." },
-		{ speaker = "ambrose", mood = "gentle", text = "I've brought her knife. I thought I might make one. A bad one. You'll have to show me; I only ever did the door." },
+		{ speaker = "ambrose", mood = "gentle", first = { anim = "offer", secs = 1.4 }, anim = "offer", text = "I've brought her knife. I thought I might make one. A bad one. You'll have to show me; I only ever did the door." },
 	},
 	after_closing = {
 		{ speaker = "brack", mood = "proud", text = "GOOD EVENING! I'm the Inspector! Nobody else would, and I've got a pen. How many wands? Lovely! Any deaths? LOVELY!" },
@@ -432,7 +432,7 @@ Dialogue.scenes = {
 		{ speaker = "pip", mood = "worried", text = "You've been robbed! I'm so sorry! I've already printed it! Can you spell 'ransacked'? I couldn't." },
 	},
 	curse = {
-		{ speaker = "pip", mood = "worried", text = "Don't touch the doorknob. It's humming. Somebody's been at it in the night, and the wand was one of yours." },
+		{ speaker = "pip", mood = "worried", first = { anim = "finger", secs = 1.6 }, anim = "finger", text = "Don't touch the doorknob. It's humming. Somebody's been at it in the night, and the wand was one of yours." },
 		{ speaker = "pip", mood = "dry", text = "It'll wear off by tomorrow. Until then the milk's off, the clock's rude and I'm staying out here." },
 	},
 } :: { [string]: { any } }
