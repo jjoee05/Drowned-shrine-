@@ -434,15 +434,15 @@ films.Hollow = { phases = { Day = true, Finale = true }, seconds = 6, play = fun
 	return true
 end }
 
--- the last thing you see on the evening after a move (Shared/DayHook): somebody who thinks he is alone. No word is said; one lamp, far off
-films.Hook = { phases = { Closing = true, Night = true, Dawn = true }, seconds = 6, play = function(film, p)
+-- the Inspector, when he thinks he is alone (Shared/DayHook). No word is said; one lamp, far off
+films.Alone = { phases = { Closing = true, Night = true, Dawn = true, Finale = true }, seconds = 6, play = function(film, p)
 	local q = require(Shared.DayHook)[p.n]
 	local cf = placeOf(p.actor)
 	if not q or typeof(p.at) ~= "CFrame" or not cf then return false end
 	local at = p.at
 	film.length = q.long
 	film.back = 0.7
-	film:mood("Closing")
+	if p.n < 6 then film:mood("Closing") end
 	black(true, 0)
 	veil.BackgroundTransparency = 0
 	local lamp = Instance.new("Part")
@@ -450,7 +450,7 @@ films.Hook = { phases = { Closing = true, Night = true, Dawn = true }, seconds =
 	lamp.CFrame = at * CFrame.new(q.from.X * 0.9, 6.4, -3.4)
 	local l = Instance.new("PointLight")
 	l.Color, l.Brightness, l.Range, l.Shadows, l.Parent = Color3.fromRGB(255, 190, 122), 2.8, 17, true, lamp
-	lamp.Parent = workspace
+	pcall(function() lamp.Parent = workspace end)
 	local a, b = clear((at * CFrame.new(q.aimA)).Position, (at * CFrame.new(q.from)).Position), clear((at * CFrame.new(q.aimB)).Position, (at * CFrame.new(q.to)).Position)
 	film:shoot(function(t)
 		local k = ease(t / film.length * 0.92 + 0.04)
@@ -496,7 +496,7 @@ films.Hushed = { phases = { Day = true, Night = true, Finale = true, Closing = t
 	return true
 end }
 
--- at nightfall, somebody who does not know he is watched (server/Hooks; films.Hook is the evening after a move). A slow walk of the eye, and no words
+-- at nightfall, somebody who does not know he is watched (server/Hooks; films.Alone is the Inspector by himself, after a move). A slow walk of the eye, and no words
 films.Unseen = { phases = { Night = true, Closing = true }, seconds = 9, play = function(film, p)
 	for _, k in { "from", "to", "at0", "at1" } do if typeof(p[k]) ~= "Vector3" then return false end end
 	local me = eye()

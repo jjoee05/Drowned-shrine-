@@ -1,0 +1,22 @@
+// What the mountain keeps under its floor. Owner: nights.
+//   night_fissure_a/b/c   7.4 studs of a crack along X: the crust has broken and lifted in plates on both sides, and between them it runs, wide here and nearly shut there (they lap over one another end to end)
+//   night_ice_a/b         ice grown out of the rock: six-sided, no two sides the same, each point cut off aslant, clear at the tips and full of the dark at the root
+import {rock} from './_nature.mjs';
+export default k=>{const{T,V,rng,merge,put,shade,flat,lerp,ss,sin,cos,PI,max,min,abs,surf}=k,out=[];
+ const start=(n,h)=>{const m=k.model(n,{height:h,pack:'night'});m.bone('Root',null,[0,0,0]);out.push(m);return m};
+ for(const[n,seed]of[['a',11],['b',23],['c',37]]){const R=rng(seed),m=start('night_fissure_'+n,.8),L=7.4,N=26,ph=R()*9,J=[...Array(N+1)].map(()=>R.r(-.13,.13)),W=[...Array(N+1)].map((_,i)=>{const s=i/N;return (.10+.34*abs(sin(s*7+ph))*R.r(.5,1.2)+.10*R())*ss(0,.10,s)*ss(1,.90,s)+.02});
+  const mid=s=>.42*sin(s*5+ph)*sin(s*PI)+.16*sin(s*13+ph*2)*sin(s*PI),at=(a,i)=>lerp(a[Math.floor(i)],a[min(N,Math.ceil(i))],i%1);
+  const run=(f,y,cup)=>surf((u,v)=>{const i=v*N,s=v,w=at(W,i)*f,c=mid(s)+at(J,i)*.5;return[(s-.5)*L,y-cup*(1-(2*u-1)**2),c+(u-.5)*2*w]},4,N);
+  m.piece('pit','Root',run(2.3,.035,0),{color:'#120c0b',slot:'pit',mat:'Basalt',shadow:false,shape:'Block'});
+  m.piece('slow','Root',shade(run(1.25,.055,0),(x,y,z)=>.55+.45*abs(sin(x*3.1+z*5+ph))),{color:'#8c230a',slot:'lava',mat:'Neon',shadow:false,shape:'Block'});
+  m.piece('hot','Root',shade(run(.32,.075,0),(x)=>.6+.4*abs(sin(x*2.3+ph))),{color:'#e9701f',slot:'lava2',mat:'Neon',shadow:false,shape:'Block'});
+  const pl=[];for(const sd of[-1,1]){let x=-L/2+.2;while(x<L/2-.2){const w=R.r(.55,1.25),d=R.r(.45,1.1),h=R.r(.10,.26),s=(x+w/2)/L+.5,i=max(0,min(N,s*N)),z=mid(s)+sd*(at(W,i)*1.15+d*.48),q=6,g=new T.CylinderGeometry(1,1.12,1,q,1);const p=g.attributes.position,key={};for(let j=0;j<p.count;j++){const a=Math.round(Math.atan2(p.getZ(j),p.getX(j))*99),r=key[a]??=R.r(.72,1.12);p.setX(j,p.getX(j)*r);p.setZ(j,p.getZ(j)*r)}g.scale(w*.62,h,d*.62);pl.push(shade(put(flat(g),(s-.5)*L,h*.30,z,sd*R.r(.10,.34),R.r(-.25,.25),R.r(-.12,.12)),(X,Y,Z)=>{const n=abs(Z-mid(X/L+.5));return lerp(1.0,.62,ss(.9,.1,n))*(.85+.3*R())}));x+=w*R.r(.72,.98)}
+   for(let j=0;j<5;j++){const s=R.r(.06,.94);pl.push(put(rock(R,R.r(.08,.2),R.r(.07,.15),R.r(.08,.2),{d:0,cuts:4}),(s-.5)*L,.02,mid(s)+sd*R.r(.7,1.5)))}}
+  m.piece('crust','Root',merge(pl),{color:'#4a4346',slot:'rock',mat:'Slate',shape:'Block'})}
+ for(const[n,seed,cnt]of[['a',5,11],['b',19,8]]){const R=rng(seed),m=start('night_ice_'+n,5),big=[],core=[],chips=[];
+  const pr=(h,r)=>{const a0=R()*6,rr=[...Array(6)].map(()=>R.r(.68,1.15)),tx=R.r(-.35,.35),tz=R.r(-.35,.35),P=[],lay=[[0,.86],[h*.30,1],[h*.70,.93],[h*.84,.80]];const ring=([y,f],c)=>rr.map((q,i)=>{const a=a0+i/6*2*PI,x=cos(a)*r*q*f,z=sin(a)*r*q*f;return V(x,y+(c?(x*tx+z*tz)*2.2:0),z)});const rs=lay.map((l,i)=>ring(l,i==3)),tip=V(tx*r*.8,h,tz*r*.8);const tri=(a,b,c)=>P.push(...a.toArray(),...b.toArray(),...c.toArray());for(let j=0;j<3;j++)for(let i=0;i<6;i++){const e=(i+1)%6;tri(rs[j][i],rs[j+1][i],rs[j+1][e]);tri(rs[j][i],rs[j+1][e],rs[j][e])}for(let i=0;i<6;i++)tri(rs[3][i],tip,rs[3][(i+1)%6]);const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.computeVertexNormals();const face=[...Array(40)].map(()=>R.r(.72,1.1));let t=-1;return shade(g,(x,y,z)=>{t++;return face[Math.floor(t/6)%40]*lerp(.30,1.05,ss(-.1*h,.8*h,y))})};
+  for(let i=0;i<cnt;i++){const q=i*2.4+R.r(-.3,.3),d=.20*i**.85,h=lerp(5,1.1,(i/(cnt-1))**.8)*R.r(.8,1.12),lean=[sin(q)*.10*i**.9+R.r(-.08,.08),R()*3,-cos(q)*.10*i**.9+R.r(-.08,.08)];big.push(put(pr(h,h*R.r(.085,.12)+.05),cos(q)*d,-.3,sin(q)*d,...lean));if(i<4)core.push(put(pr(h*.62,h*.035),cos(q)*d,-.2,sin(q)*d,...lean))}
+  for(let i=0;i<14;i++){const a=R()*6.3,d=R.r(.5,2.0);chips.push(put(pr(R.r(.25,.7),R.r(.06,.13)),cos(a)*d,-.05,sin(a)*d,R.r(-1.1,1.1),R()*3,R.r(-1.1,1.1)))}
+  const foot=[];for(let i=0;i<9;i++){const a=i*.7;foot.push(put(rock(R,R.r(.4,.8),R.r(.25,.5),R.r(.4,.7),{d:1,cuts:6}),cos(a)*R.r(.7,1.5),-.05,sin(a)*R.r(.7,1.5)))}
+  m.piece('ice','Root',merge([...big,...chips]),{color:'#5f9fb4',slot:'glass',mat:'Glass',refl:.12,trans:.28,shape:'Ball'});m.piece('light','Root',merge(core),{color:'#3f8ea6',slot:'glow',mat:'Neon',trans:.25,shape:'Cylinder',shadow:false});m.piece('foot','Root',merge(foot),{color:'#4d5162',slot:'rock',mat:'Slate',shape:'Ball'})}
+ return out}

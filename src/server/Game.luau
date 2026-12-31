@@ -15,6 +15,7 @@ local DayJar = require(Shared.DayJar)
 local DaySheet = require(Shared.DaySheet)
 local DaySeven = require(Shared.DaySeven)
 local DayHook = require(Shared.DayHook)
+local DayMakers = require(Shared.DayMakers)
 local Regulars = require(Shared.Story.Regulars)
 local Actor = require(Shared.Actor)
 local Newspaper = require(Shared.Story.Newspaper)
@@ -47,7 +48,7 @@ local lastCert = nil :: any
 -- ── phases ─────────────────────────────────────────────────────────────────────────────────────────────────
 local OPEN = { -- which world prompts are live in which phase
 	craft = { Dawn = true }, bell = { Dawn = true, Closing = true }, catalogue = { Dawn = true, Closing = true }, paper = { Dawn = true, Day = true, Closing = true },
-	till = { Day = true }, board = { Night = true }, grow = { Dawn = true, Closing = true }, stump = { Dawn = true },
+	till = { Day = true }, board = { Night = true }, grow = { Dawn = true, Closing = true }, stump = { Dawn = true }, maker = { Dawn = true, Day = true, Closing = true, Night = true },
 }
 -- the first day has one way through it: nothing to read, nothing to choose from (talk/day.md)
 local LATER = { paper = true, catalogue = true, stump = true }
@@ -89,7 +90,28 @@ end
 local function board(map: string) hook("board", "NightBoard", map, { action = "Look for work", object = "Night board", dist = 12 }, function(p)
 		if not first() then Net.fire(p, "Open", "Jobs", {}) end -- the first night there is one job, and the press is the answer (client/DayGuide)
 	end) end
-local function street() board("Street") updatePrompts() end -- once, each time the lane is put up
+-- the thirteen old wandmakers' signs in the Lane (Shared/DayMakers): stop, look, and the small lamp under the sign burns again. It stays lit
+local function maker(i: number)
+	local m, who = DayMakers.LIST[i], Names.vanished[i]
+	hook("maker", "Maker" .. i, "Street", { action = "Look", object = m.sign, hold = 0.3, dist = 10 }, function(p)
+		local f = D.flags
+		f.makers = f.makers or {}
+		local new = not f.makers["m" .. i]
+		f.makers["m" .. i] = true
+		if new then State.patch({ flags = f }) Net.all("Sound", "match_light", (DayMakers.at(i) * CFrame.new(DayMakers.LAMP)).Position) end
+		local n = DayMakers.lit(f)
+		Cast.toast("maker", {}, `{who.name} left {m.left}. {who.note}`, "info", "book", { p })
+		if new then
+			Cast.toast("maker_lit", { n = n }, if n < 13 then "Lamps lit in the Lane: {n} of 13" else "Thirteen of thirteen. They can find their way home.", "good", "star")
+			if n == 13 then Economy.award(p.DisplayName, "Thirteen Lamps", `{p.DisplayName} lit them all. Nobody had asked.`) end
+		end
+	end)
+end
+local function street()
+	board("Street")
+	if D.stage >= 2 then for i in DayMakers.LIST do maker(i) end end
+	updatePrompts()
+end -- once, each time the lane is put up
 -- prompts live inside the shop model and go when it goes
 local tipped = 0 -- until when the savings jar is still lying down
 local function jar(shop: string): Instance? -- where the savings jar stands on every screen (client/DayJar: beside the cushion): the press belongs there
@@ -259,7 +281,7 @@ local function moveHouse()
 	local old = Cast.shop()
 	if from == 1 then task.wait(DayRide.ROAD - 1.4) Maps.load("Street") end -- the ride to town plays on the road (client/Story); then the lane is put up behind the dark
 	Economy.applyStage(to)
-	D.flags.hook = from -- the chapter that has ended has one more thing to show (hookOut)
+	D.flags.hook = from -- the chapter that has ended has one more thing to show (alone)
 	Maps.load(Cast.shop())
 	if from == 1 then street() everyoneHome() end
 	task.wait(0.5) -- the new building streams in before the old one goes (shop chat, 28 Dec)
@@ -559,40 +581,37 @@ local function firstEvening()
 		return "go"
 	end, Balance.time.closingMax)
 end
--- the evening after a move, when we have locked up: one look at somebody who thinks he is alone (Shared/DayHook). Never on the evening of the move itself, which is ours
-local function hookOut()
+-- when we have moved, and locked up: one look at somebody who thinks he is alone (Shared/DayHook). It ends the chapter: the last thing on the evening of the move. Not on the first night of a new one: that has its own (server/Hooks)
+local function alone()
 	local n = D.flags.hook
-	local q = n and DayHook[n]
-	if not q or D.stage < 2 then return end
+	if not n or D.stage < 2 or D.flags.endless or D.flags.chapterDay == 1 then return end
+	local q = DayHook[n]
 	D.flags.hook = nil
 	State.patch({ flags = D.flags })
+	if not q or n > 5 then return end
 	local ok, e = pcall(function()
 		Cast.remove(q.who)
 		local at = CFrame.new(q.at) * CFrame.Angles(0, math.rad(q.yaw), 0)
-		local start = if q.walk then at * CFrame.Angles(0, -math.pi / 2, 0) * CFrame.new(0, 0, q.walk) else at
-		local a = Cast.spawn(q.who, start)
-		if q.admire then a:SetAttribute("Admire", q.admire) end
+		local side = at * CFrame.Angles(0, -math.pi / 2, 0) -- the way he walks past
+		local a = Cast.spawn(q.who, if q.walk then side * CFrame.new(0, 0, q.walk) else at)
 		if q.seven then a:SetAttribute("Seven", q.seven) end
 		a:SetAttribute("Stars", 5)
-		if q.wand then
-			local f = D.flags.firstWand
-			a:SetAttribute("Holding", if q.wand == "first" and type(f) == "table" then Items.wandModel(f) else Items.wandModel({ wood = "oak", core = "none", tier = "Good" }))
-		end
-		Net.all("Cutscene", "Hook", { n = n, at = at, actor = a, seconds = q.long })
+		if q.wand and D.flags.firstWand then a:SetAttribute("Holding", Items.wandModel(D.flags.firstWand)) end
+		Net.all("Cutscene", "Alone", { n = n, at = at, actor = a, seconds = q.long })
 		if q.walk then
 			task.spawn(function()
 				Actor.walk(a, { at.Position }, 4.2, at)
 				task.wait(1.9)
-				if a.Parent then Actor.walk(a, { (at * CFrame.Angles(0, -math.pi / 2, 0) * CFrame.new(0, 0, -q.walk)).Position }, 4.2) end
+				if a.Parent then Actor.walk(a, { (side * CFrame.new(0, 0, -q.walk)).Position }, 4.2) end
 			end)
 		else
 			Cast.anim(a, q.act)
-			if q.skip then a:SetAttribute("AnimT0", workspace:GetServerTimeNow() - q.skip) end
+			a:SetAttribute("AnimT0", workspace:GetServerTimeNow() - (q.skip or 0))
 		end
 		task.wait(q.long - 0.1)
 		Cast.remove(q.who)
 	end)
-	if not ok then warn("[Game] hook: " .. tostring(e)) end
+	if not ok then warn("[Game] alone: " .. tostring(e)) end
 end
 local function evening(who: string?)
 	closingGoal()
@@ -613,7 +632,7 @@ local function evening(who: string?)
 		return false
 	end, Balance.time.closingMax)
 	if who and not moved then Cast.leave(who) end
-	if not moved then hookOut() end
+	alone()
 end
 -- THE CASE WITH SEVEN HOLLOWS (Shared/DaySeven): of every legend we have come home from he takes one sliver. Our own core stays ours. It is what the game counts in, so it is seen, not said
 local function closing()
@@ -716,6 +735,14 @@ local function finale()
 	local f = D.flags
 	local actor = Customers.hollowActor
 	Customers.hollowActor = nil
+	if actor and actor.Parent then
+		actor:SetAttribute("Seven", "none")
+		Cast.anim(actor, "seven")
+		actor:SetAttribute("AnimT0", workspace:GetServerTimeNow() - DayHook[6].skip)
+		Net.all("Cutscene", "Alone", { n = 6, at = actor.CFrame, actor = actor, seconds = DayHook[6].long })
+		task.wait(DayHook[6].long)
+		if actor.Parent then Cast.anim(actor, "idle") end
+	end
 	Net.all("Cutscene", "Hollow", { actor = actor, seconds = 6, sold = Customers.outcome == "sold" })
 	task.wait(6)
 	if actor and actor.Parent then actor:Destroy() end

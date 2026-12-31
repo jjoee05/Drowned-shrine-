@@ -69,8 +69,8 @@ function ANIM.graze(q, c)
 	q.look = up
 	q.pitch = -14 * d
 	q.y -= 0.62 * d
-	q.n1, q.n2, q.n3 = lerp(q.n1, -76, d), lerp(q.n2, -33, d), lerp(q.n3, -14, d)
-	q.hp = lerp(q.hp, -60 - tear * 6, d)
+	q.n1, q.n2, q.n3 = lerp(q.n1, -58, d), lerp(q.n2, -20, d), lerp(q.n3, -4, d)
+	q.hp = lerp(q.hp, -24 - tear * 6, d)
 	q.hy = lerp(q.hy, sin(t * 0.7) * 9 + tear * 4, d)
 	q.ny = lerp(q.ny, sin(t * 0.33) * 16, d)
 	q.jaw = (5 + 6 * sin(t * 10.4)) * d + up * 3 * max(0, sin(t * 9))
@@ -140,7 +140,7 @@ function ANIM.run(q, c)
 	q.hp = -4 + sin(w - 0.7) * 3
 	q.hy, q.ny = 0, 0
 	q.er, q.el = -0.9, -0.9
-	q.t1, q.t2 = 46 + sin(w) * 10, 20 + sin(w - 1) * 14
+	q.t1, q.t2 = 36 + sin(w) * 10, 14 + sin(w - 1) * 12
 	q.wind = 1
 	q.look = 0.25
 	q.jaw = 4
@@ -271,7 +271,7 @@ function ANIM.sleep(q, c)
 	q.hp, q.hy, q.hr = -26 + b * 1.4, 0, -12
 	q.lid = 1
 	q.er, q.el = -0.5, -0.4 + 0.9 * bump(0, 0.06, 0.12, 0.3, t % 4.7)
-	q.t1, q.t2, q.ts = -12, 6, 20
+	q.t1, q.t2, q.ts = 12, -6, 20
 	q.glow = 0.3 + 0.16 * b
 end
 function ANIM.down(q, c)
@@ -371,7 +371,7 @@ return function(rig, s, t, dt)
 	B.mix(mem, name, q, FADE[name] or 0.35, dt)
 	local trust = s.attr("Trust")
 	local turn = B.motion(mem, s, dt)
-	P.Barrel = CF(q.x, q.y, q.z) * A(rad(q.pitch), rad(q.yaw), rad(q.roll) + turn * (RUN[name] and 0.12 or 0.02))
+	P.Barrel = CF(q.x, q.y + 0.6 * q.lie, q.z) * A(rad(q.pitch), rad(q.yaw), rad(q.roll) + turn * (RUN[name] and 0.12 or 0.02))
 	P.Chest = A(rad(q.cp), rad(q.cy) + turn * 0.05, rad(q.cr))
 	P.Hips = A(rad(q.hip), rad(q.hyaw) - turn * 0.06, rad(q.hroll))
 	-- neck and gaze: the eyes arrive first, then the head, then the neck
@@ -394,8 +394,8 @@ return function(rig, s, t, dt)
 	local lid = math.clamp(max(q.lid, B.blink(t, s.seed, 4.2)), 0, 1)
 	for _, n in { "R", "L" } do
 		local sx = n == "R" and 1 or -1
-		local ax = V3(cos(1.2), 0, sin(1.2) * sx)
-		P["Lid" .. n] = CFrame.fromAxisAngle(ax, -rad(76 * lid))
+		local ax = V3(0, 0.79, 0.613) * sx -- the lid turns about the line of her face
+		P["Lid" .. n] = CFrame.fromAxisAngle(ax, -lid)
 		P["Eye" .. n] = A(0, math.clamp(ly * lw - gy, -0.3, 0.3), 0)
 		local e = n == "R" and q.er or q.el
 		if trust then e = lerp(e - 0.7 * (1 - trust), max(e, 0.5), trust) end
@@ -419,10 +419,11 @@ return function(rig, s, t, dt)
 	local hdown = math.asin(math.clamp(hd.Y, -1, 1))
 	P.Lock = A(-hdown * 0.5 - rad(34 * wind) + rad(slow * 3), 0, rad(slow * 5))
 	P.Beard = A(-hdown * 0.8 - rad(46 * wind + sin(t * 9) * 5 * wind) + rad(slow * 4), 0, rad(slow * 4))
-	local tl = B.spring(mem, "tail", V3(q.t1 + q.pitch * -0.5, q.t2, q.ts - turn * 14), 60, 8, dt)
+	-- t1, t2: how far it is lifted. (Until 31 Dec it turned the other way: at a gallop the tail went in under her)
+	local tl = B.spring(mem, "tail", V3(-q.t1 + q.pitch * -0.5, -q.t2, q.ts - turn * 14), 60, 8, dt)
 	P.Tail1 = A(rad(tl.X), 0, 0) * A(0, rad(tl.Z * 0.5), rad(-tl.Z * 0.4))
 	P.Tail2 = A(rad(tl.Y + tl.X * 0.25), 0, rad(-tl.Z * 0.6))
-	local t3 = B.spring(mem, "tail3", V3(tl.X * 0.4 + 24 * wind, 0, tl.Z), 34, 6, dt)
+	local t3 = B.spring(mem, "tail3", V3(tl.X * 0.2 - 9 * wind, 0, tl.Z), 34, 6, dt)
 	P.Tail3 = A(rad(t3.X + sin(t * 2 - 1) * 2), 0, rad(-t3.Z * 0.7))
 	-- legs
 	local bones = rig.d.bones
