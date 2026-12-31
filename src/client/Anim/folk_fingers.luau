@@ -30,7 +30,7 @@ function Fingers.set(set: any, side: string, e: number, curl: number, o: any)
 		set(f[1] .. "1" .. side, ANG(open, 0, 0) * ANG(0, 0, -e * (k1 + w)))
 		set(f[1] .. "2" .. side, ANG(0, 0, -e * math.max(0, k2 + w * 0.7)))
 	end
-	local t1, t2 = 0.10 + 0.42 * g + 0.30 * point, 0.12 + 0.62 * g + 0.40 * point
+	local t1, t2 = -0.42 + 0.95 * g + 0.30 * point, 0.02 + 0.72 * g + 0.40 * point -- at rest it stands off a little
 	t1, t2 = t1 + (0.55 - t1) * pinch, t2 + (0.40 - t2) * pinch
 	local a1, a2 = T1, T2
 	if e < 0 then a1, a2 = V3(T1.X, -T1.Y, -T1.Z), V3(T2.X, -T2.Y, -T2.Z) end
