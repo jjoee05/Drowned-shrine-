@@ -52,8 +52,13 @@ local function still(w, away)
 			end
 		end
 	end
+	local sprites = {}
 	local function walk(x, model)
 		for _, d in x:GetChildren() do
+			if d.ClassName == "BillboardGui" and d.Enabled ~= false and d.Parent and (d.Name == "fx_glow" or d.Name == "night_moon") then
+				local i, at = d:FindFirstChildOfClass("ImageLabel"), d.Parent.CFrame.Position
+				if i and i.ImageTransparency < 0.98 and (at - eye).Magnitude < 260 then table.insert(sprites, { img = "assets/images/" .. d.Name .. ".png", r = { 0, 0, 1, 1 }, p = { at.X, at.Y, at.Z }, s = { d.Size.X.Scale, d.Size.Y.Scale }, k = i.ImageColor3:ToHex(), t = i.ImageTransparency, a = 0 }) end
+			end
 			local nm = d.Name
 			local m = if string.sub(nm, 1, 5) == "Prop_" then string.sub(nm, 6) elseif Models[nm] and d.ClassName == "Model" then nm else model
 			if d.ClassName == "Part" or d.ClassName == "MeshPart" then
@@ -74,7 +79,7 @@ local function still(w, away)
 		end
 	end
 	walk(W.map.Parent, nil)
-	w.out = { name = "Area_ride", parts = parts, lights = lights, markers = {} } -- written at the end: a file may not be written inside the make-believe clock
+	w.out = { name = "Area_ride", parts = parts, lights = lights, markers = {}, sprites = if #sprites > 0 then sprites else nil, stars = 0 } -- written at the end: a file may not be written inside the make-believe clock
 	local l = cf.Position + cf.LookVector * 30
 	print(string.format("%d %s fov %d|%.2f,%.2f,%.2f|%.2f,%.2f,%.2f", w.k, w.spec, fov or 70, eye.X, eye.Y, eye.Z, l.X, l.Y, l.Z))
 	w.done = true

@@ -86,6 +86,15 @@ return function(C, plan, own)
 			if not l.Parent and h.parts[1] then l.Parent = h.parts[1] end
 			h.lamp = l
 		end
+		if e.model == "night_acorn" and not h.halo and h.parts[1] and Ids.images and Ids.images.fx_glow then -- the light it gives to the mist round it
+			local g = Instance.new("BillboardGui")
+			g.Name, g.LightInfluence, g.MaxDistance, g.Size = "fx_glow", 0, 260, UDim2.fromScale(7.5, 7.5)
+			local im = Instance.new("ImageLabel")
+			im.BackgroundTransparency, im.Size, im.Image = 1, UDim2.fromScale(1, 1), "rbxassetid://" .. string.format("%.0f", Ids.images.fx_glow)
+			im.ImageColor3, im.ImageTransparency = hex("#ffa848"), 0.35
+			im.Parent, g.Parent = g, h.parts[1]
+			h.halo = im
+		end
 		move(h, e.cf)
 		return h
 	end
@@ -867,7 +876,13 @@ return function(C, plan, own)
 		-- golden acorns turn; trees that were struck go over; trees that are going to fall, fall
 		for tg, h in props do
 			if tg.kind == "acorn" then
-				if tg.s - st.s < 110 then move(h, CF(h.cf.Position) * ANG(0, t * 2.4 + tg.i * 0.5, 0.16)) end
+				if tg.s - st.s < 110 then
+					local a = t * 2.4 + tg.i * 0.5
+					h.at = h.cf0 == tg and h.at or h.cf.Position
+					h.cf0 = tg
+					move(h, CF(h.at + V3(0, 0.28 * math.sin(t * 2.1 + tg.i), 0)) * ANG(0.12 * math.sin(a * 0.7), a, 0.2))
+					if h.halo then h.halo.ImageTransparency = 0.4 - 0.18 * math.sin(t * 5 + tg.i * 1.7) end
+				end
 			elseif tg.fell then
 				local q = tg.fell
 				q.k = math.min(1, q.k + dt * (0.5 + q.k * 3))
