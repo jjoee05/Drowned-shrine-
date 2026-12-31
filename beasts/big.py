@@ -31,7 +31,7 @@ def eye(o,d,r,iris,slit=None,pup=.3,rim='#0a0806',bulge=.07,white=None): # a wet
 def lid(o,d,r,ax,ang,c0,c1,cover=(-.62,1.05),wide=1.15,fl=False): # built shut over the eye, then opened by the turn that will shut it. ang = the closing turn (radians, about ax)
     o=A(*o);d=unit(A(*d));ax=unit(A(*ax));e=unit(d-ax*(d@ax));up=np.cross(ax,e);up=up if up[1]>0 else -up
     def f(u,v): a=(u-.5)*2*wide;b=cover[0]+(cover[1]-cover[0])*v;p=np.sin(a)[:,None]*ax+(np.cos(a)*np.cos(b))[:,None]*e+(np.cos(a)*np.sin(b))[:,None]*up;return o+rotv(p*r*(1+.03*np.sin(b*22)[:,None]),ax,-ang)
-    q=sheet(f,18,12,lambda u,v,p:mix(flat(c0,len(u)),flat(c1,len(u)),np.clip(v*1.4,0,1))*(.8+.2*np.sin(v*40))[:,None]);g=(np.cross(q['v'][q['i'][:,1]]-q['v'][q['i'][:,0]],q['v'][q['i'][:,2]]-q['v'][q['i'][:,0]])*(q['v'][q['i']].mean(1)-o)).sum(1).mean()
+    q=sheet(f,18,12,lambda u,v,p:mix(flat(c0,len(u)),flat(c1,len(u)),np.clip(v*1.4,0,1))*(.93+.07*np.sin(v*40))[:,None]);g=(np.cross(q['v'][q['i'][:,1]]-q['v'][q['i'][:,0]],q['v'][q['i'][:,2]]-q['v'][q['i'][:,0]])*(q['v'][q['i']].mean(1)-o)).sum(1).mean()
     if g<0: q['i']=q['i'][:,::-1];q['n']=-q['n']
     return q
 def fall(P,O,L,w,c0,c1,R,seg=6,rise=.35,wave=.06,drop=1.,stiff=1.6): # long hair: leaves the root along O, then hangs; one ribbon each
