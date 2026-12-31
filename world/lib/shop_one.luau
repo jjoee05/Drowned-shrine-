@@ -145,7 +145,7 @@ function One.build(kit, step)
 		for i = 0, 11 do kit:marker("CertWall" .. (i + 1), CF(14.45, 4.6 + math.floor(i / 4) * 2.5, 17 + (i % 4) * 2) * A(0, 90, 0)) end -- they climb the wall by the stair, in sight of the counter
 		kit:prop("room_licence", CF(14.47, 4.7, 17) * A(0, 90, 0)) kit:cyl(CF(14.4, 6.4, 19), 0.08, 0.3, "Metal", C.iron, NC)
 		-- S1: four stools. The fifth is one of the same
-		for i, q in { { 6.3, 2.6, 20 }, { 9.6, 2.4, 75 }, { -11.3, 13.2, 10 }, { -11.2, 3.2, 130 } } do odd("Stool" .. i, "S1", function() kit:prop("stool", CF(q[1], 0, q[2]) * A(0, q[3], 0)) end) end
+		for i, q in { step >= 4 and { 9.7, 7.2, 20 } or { 6.3, 2.6, 20 }, { 9.6, 2.4, 75 }, { -11.3, 13.2, 10 }, { -11.2, 3.2, 130 } } do odd("Stool" .. i, "S1", function() kit:prop("stool", CF(q[1], 0, q[2]) * A(0, q[3], 0)) end) end
 		wrong("S1", function() kit:prop("stool", CF(-3.4, 0, 2.7) * A(0, 48, 0)) end)
 		-- S2: the price board. One word
 		odd("PriceBoard", "S2", function()
@@ -201,6 +201,33 @@ function One.build(kit, step)
 	untilStep(5, 1, function() F.rear(kit, -15, 15, 12, 24.8, 13.5, { pitch = 26 }) end)
 
 	-- ══ 2 THE BACK WORKSHOP ════════════════════════════════════════════════════════════════════════════════════
+	-- WHAT YOU SEE FROM BEHIND THE COUNTER (day, 31 Dec). The rooms were added where nobody stands: from the till, where one spends every day, shop 3, 4, 5 and 6 were the same picture, for 750, 1,700 and 3,600 coins.
+	-- So each step also puts something into the front room, in sight of the counter, and nothing in anybody's way
+	add(4, function() -- a proper wandshop: glass
+		local case = kit:prop("display_case", CF(5.5, 0, 2.72) * A(0, 180, 0), nil, 0.8) kit:solid(CF(5.5, 1.8, 2.72), V(4.2, 3.6, 1.9))
+		for _, q in case and case:GetDescendants() or {} do if q.Name == "velvet" and q:IsA("BasePart") then q.Color = require("@lune/roblox").Color3.fromHex("#8a3a48") end end -- it was pink as a sugar mouse
+		for i, w in { "wand_b", "wand_d", "wand_f" } do kit:prop(w, CF(4.2 + (i - 1) * 1.3, 2.86, 2.72) * A(0, 8 - i * 6, 0), nil, 0.52) end
+		kit:prop("clock_wall", CF(-8, 9.1, 1.32) * A(0, 180, 0), nil, 0.95)
+		kit:prop("plant_pot", CF(11, 0, 2.6), nil, 1.25)
+	end)
+	add(5, function() -- two floors: a light one looks up at
+		kit:prop("room_chandelier", CF(0.6, 12.1, 6.6), nil, 0.94)
+		for i = 0, 5 do local a = math.rad(i * 60 + 20) kit:ball(CF(0.6 + math.cos(a) * 1.62, 9, 6.6 + math.sin(a) * 1.62), V(0.13, 0.32, 0.13), "Neon", "#ffd08a", { shadow = false, collide = false }) end
+		kit:light(CF(0.6, 8.4, 6.6), { color = "#ffbf78", brightness = 1.15, range = 19, name = "Chandelier" })
+		kit:prop("room_candelabra", CF(-4.95, 3.42, 14.1) * A(0, 20, 0), nil, 0.8)
+		for i = -1, 1 do kit:ball(CF(-4.95 + i * 0.42, 5.72 + (i == 0 and 0.16 or 0), 14.1 - i * 0.16), V(0.1, 0.26, 0.1), "Neon", "#ffd08a", { shadow = false, collide = false }) end
+	end)
+	add(6, function() -- the grand emporium: gilt, a red carpet from the door, and two that are not for sale
+		for i, q in { { -11.9, 5.2, "wand_h" }, { -3.9, 3.1, "wand_e" } } do
+			prop("room_plinth", q[1], 0, q[2], i * 90, 1, { 1.6, 3.1, 1.6 })
+			kit:prop("wand_cushion", CF(q[1], 3.08, q[2]), nil, 0.8) kit:prop(q[3], CF(q[1], 3.5, q[2]) * A(0, 24, 0), nil, 0.66)
+		end
+		b(-9.7, -6.3, 0.07, 0.1, 1.5, 12.2, "Fabric", "#6d1a22", { collide = false, shadow = false })
+		for _, x in { -9.55, -6.45 } do b(x - 0.09, x + 0.09, 0.1, 0.112, 1.5, 12.2, "Fabric", "#b58a3a", { collide = false, shadow = false }) end
+		kit:text(CF(4.9, 12.3, 2.24) * A(0, 180, 0), V(11, 0.86, 0.06), "THE CROOKED WAND", { back = "#2a1a12", color = "#e2b25a", font = "Fondamento", mat = "Wood" })
+		for _, y in { 11.84, 12.76 } do b(-0.7, 10.5, y - 0.04, y + 0.04, 2.2, 2.3, "Metal", "#b98a3c", NC) end
+	end)
+
 	add(2, function()
 		for x = 0, 5 do for z = 0, 3 do kit:prop(({ "room_flags_a", "room_flags_b", "room_flags_c" })[(x * 2 + z) % 3 + 1], CF(-12.085 + x * 4.83, 0.02, 26.7 + z * 5.4) * A(0, (x + z) % 2 * 180, 0)) end end
 		b(-14.95, 14.95, -0.5, -0.06, 23.8, 46.3, "Slate", "#4a443c")
