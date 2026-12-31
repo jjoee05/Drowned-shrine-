@@ -160,7 +160,7 @@ return function(C)
 			local lamp = C:part({ Size = V3(0.1, 0.1, 0.1), Transparency = 1, CFrame = CF(d.to + V3(0, 14, 0)) })
 			o.lamp = lamp
 		end
-		if not C.did then C:hint("Cast", "Hold") end
+		if not C.did then C:hint("Cast", "Hold: catch it") end
 	end)
 	C:frame(function(dt, t) -- where everything is
 		dt = min(dt, 0.05)
@@ -446,7 +446,7 @@ return function(C)
 			C:fx("castHit", CF(o.pos), { color = if d.neat then "#fff0c0" else "#cfe2ec", power = if d.neat then 0.6 else 0.3 })
 			C:shake(0.12, 0.15)
 			C:rumble(0.55, 0.4, 0.09)
-			if not C.did then C:hint("Cast", "Let go") end
+			if not C.did then C:hint("Cast", "Let go: throw it back") end
 		end
 	end)
 	C:on("tr_back", function(d)
@@ -516,7 +516,7 @@ return function(C)
 			end
 		end
 	end))
-	C:after(2.5, function() if not C.did then C:hint("Cast", "Hold") end end)
+	C:after(2.5, function() if not C.did then C:hint("Cast", "Hold: catch it") end end)
 
 	-- ── what it does to him ──
 	local WEAR = { -- where the best things end up
