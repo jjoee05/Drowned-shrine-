@@ -52,11 +52,13 @@ function Sign.tip(t: number): Vector3 -- where the nib is on the board; y = how 
 		elseif t > a[1] then p = a[2]:Lerp(b[2], (t - a[1]) / (b[1] - a[1])) break
 		else break end
 	end
-	local up = 0.30 * (1 - sm(Sign.REACH + 0.35, Sign.FROM - 0.02, t)) + 0.05 * sm(6.48, 6.55, t) * (1 - sm(6.60, 6.67, t)) + 0.45 * sm(Sign.OFF, Sign.OFF + 0.25, t)
+	local up = 0.30 * (1 - sm(Sign.REACH + 0.35, Sign.FROM - 0.02, t)) + 0.05 * sm(6.48, 6.55, t) * (1 - sm(6.60, 6.67, t)) + 0.13 * sm(Sign.OFF, Sign.OFF + 0.25, t)
 	return p + V3(0, up, 0)
 end
-Sign.GRIP = V3(-0.03, 0.42, 0.40) -- from the nib to the middle of his fist, on the board: his hand comes round from his own side
-Sign.NEAR = V3(0.36, 0.04, 0.34)
+Sign.ALONG = V3(0.92, 0, 0.38)
+Sign.POLE = V3(1, -0.4, 0) -- where the elbow is
+Sign.GRIP = V3(-0.17, 0.66, 0.40) -- from the nib to the middle of his fist, on the board: his hand comes round from his own side
+Sign.NEAR = V3(0.52, 0.04, 0.60)
 function Sign.busy(t: number): number return sm(Sign.REACH, Sign.REACH + 0.5, t) * (1 - sm(Sign.OFF + 0.30, Sign.DONE + 0.15, t)) end
 -- wraps what he does while the board is shown (Anim/day_stamp); only his own name is signed
 function Sign.build(H: any, touch: any, before: any, from: number)
@@ -73,12 +75,17 @@ function Sign.build(H: any, touch: any, before: any, from: number)
 		local near = sm(Sign.REACH - 0.25, Sign.REACH + 0.35, t + 0.09) * (1 - sm(Sign.OFF + 0.25, Sign.DONE + 0.25, t + 0.09))
 		local kL, pL = Plan.board(t + 0.09)
 		touch(T, m, "L", kL, m.chestCF:PointToObjectSpace(mid + pL + Sign.NEAR * near), 0.55, -1, 0.35)
-		touch(T, m, "R", k, m.chestCF:PointToObjectSpace(mid + board * (Sign.tip(t + 0.07) + Sign.GRIP)), 0.75, -1.0, 0.0)
-		wrist(T, "R", 0.30 * k, -0.35 * k, 0.12 + 1.15 * k)
+		touch(T, m, "R", k, m.chestCF:PointToObjectSpace(mid + board * (Sign.tip(t + 0.15) + Sign.GRIP)), Sign.POLE.X, Sign.POLE.Y, Sign.POLE.Z)
+		wrist(T, "R", 0, 0, 0.12 + 0.35 * k)
+		local r = board.Rotation -- palm to the paper, the fingers along the line and a little down it, thumb on top where the pen is
+		local along = (r * Sign.ALONG).Unit
+		local up = r.YVector
+		T.holdR = { CFrame.fromMatrix(Vector3.zero, up, -along, up:Cross(-along)), k }
+		T.penR = k
 		-- not one look at the paper: he looks at you, and is pleased
 		T.glanceP, T.glanceY = 0, 0
-		T.cry += 0.10 * k -- the shoulder goes round with the arm
-		T.nry -= 0.10 * k
+		T.cry += 0.24 * k -- the shoulder goes round with the arm
+		T.nry -= 0.24 * k
 		T.nrz += 0.05 * k
 		T.brR += 0.25 * pulse(t, 6.5, 6.9, 7.4, 8.0)
 		local glad = 0.30 * pulse(t, 7.2, 7.7, 8.4, 9.2)
