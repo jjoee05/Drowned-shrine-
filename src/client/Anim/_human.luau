@@ -1091,6 +1091,8 @@ function H.new(persona)
 				pos, pitch, yaw = pos:Lerp(q, k) + V3(0, 0.35 * sin(pi * k) * (T.out or 0), 0), (T.out or 0) * k * (if e == m.side then 0.75 else 0.25), -e * (0.12 + 0.2 * (T.out or 0))
 			end
 			if T.tiptoe then pos += V3(0, 0.16 * T.tiptoe, 0); pitch -= 0.38 * T.tiptoe end
+			local step = T["step" .. k] -- dancing: this foot leaves the ground, 1 = to the height of the other shin
+			if step then pos += V3(0, 0.85 * step, -0.52 * step); pitch -= 0.7 * step end
 			if not wf then f.p = root * (V3(lp.X, 0, lp.Z) * scale) end
 			if m.tap and m.weight * e < 0 and not wf and lunge == 0 then pitch += 0.30 * m.tap end -- the foot he does not stand on taps
 			if has["Toe" .. k] then set("Toe" .. k, ANG(toe, 0, 0)) end

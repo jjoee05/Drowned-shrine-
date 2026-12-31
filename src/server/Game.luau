@@ -40,6 +40,7 @@ local Cast = require("./Cast")
 local Crafting = require("./Crafting")
 local DayRats = require("./DayRats")
 local DayChores = require("./DayChores")
+local DayJars = require("./DayJars")
 local InspectStage = require("./InspectStage")
 local Patterns = require("./Patterns")
 local Customers = require("./Customers")
@@ -764,8 +765,10 @@ local function evening(who: string?)
 		Cast.toast("rockets", { n = #tonight }, if gold > 0 then "{n} wands sold, and a rocket over the Lane for each. Look out for the gold one!" else "{n} wands sold, and a rocket over the Lane for each. Look up!", "good", "star")
 	end
 	local moved = false
+	if not Economy.pendingStage then DayJars.open() end
 	waitReady("Locking up", function()
 		if Economy.pendingStage and os.clock() >= tipped then
+			DayJars.close()
 			moveHouse()
 			moved = true
 			closingGoal()
@@ -779,6 +782,7 @@ local function evening(who: string?)
 		end
 		return false
 	end, Balance.time.closingMax)
+	DayJars.close()
 	if who and not moved then Cast.leave(who) end
 	alone()
 end
