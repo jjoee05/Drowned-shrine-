@@ -79,4 +79,28 @@ function L.next(rng: () -> number, key: string): string?
 	L.last[key] = s
 	return s
 end
+-- more ways of saying what one has come for (added to Story/Wants lines: each had three or four, and a good customer comes a dozen times)
+L.WANT = {
+	healing = { "For my hands to be kinder than they are.", "The baby's got a cough, and so has the other baby.", "For sitting up with people. It's mostly sitting. Now and then it's more.", "Soft. Like putting a blanket on somebody who's asleep." },
+	candles = { "I've nine candles and a bad back.", "For the reading lamp. I've got to a good bit.", "One little flame, when I say. Not when it feels like it.", "My matches get wet. My matches always get wet." },
+	finding = { "My spectacles. They're on my head. It's the other pair.", "There was a ring. I'd like to stop looking under the same chair.", "Something that knows where I put things. I never do.", "I had a brother went to sea. It needn't be much. Just which way to wave." },
+	mending = { "It's a teapot. It's always been the same teapot.", "My boots, first. Then the roof. Then we'll see.", "I break things. I'd like to be able to say sorry properly.", "There's a crack in the bell, and it's making the hymns sound cross." },
+	garden = { "Leeks. I'll say no more than that. There's a show.", "I've a windowsill and big ideas.", "The apple tree's sulking. I think it's something I said.", "Something green, for a street that isn't." },
+	scare = { "There's a goose. That's all I'll say about it. There's a goose.", "The rats have started using the front door.", "I'm small, and it's a long road home.", "I want them to look round and think: ooh. That's all. Just: ooh." },
+	weather = { "I hang out washing. The sky takes it personally.", "Just over my hat. The rest can do what it likes.", "The roof lets in the stars. I like the stars. I don't like what comes with them.", "I'm getting married in a field." },
+	steady = { "I mend watches. They notice if you breathe.", "I paint the eyes on dolls. You only get the one go.", "My hand's started to have ideas of its own.", "For small stitches. The sort nobody sees unless they're wrong." },
+	show = { "My sister's husband has one with a light in it. That's all. That's the whole reason.", "I'm to give a speech. I'd like them to look at something else.", "Glitter's fine. Glitter's more than fine.", "I want to walk in, and for there to be a small gasp." },
+	douse = { "We've a thatched roof and an uncle who smokes.", "The chimney's caught twice. It's caught ME twice.", "I'm a baker. It's a good trade, until it isn't.", "I'd sleep better if it stood by the bed. With a bucket's sort of face." },
+	locks = { "It's my own door! It's my own door, honestly. I've just got a face.", "The lid's been on that jar since my wedding.", "There's a drawer, and I'd like to know.", "For a gate. It's not a wicked gate. It's just had enough." },
+	warding = { "Something came down the lane and stood there. It didn't do anything. I didn't like how it didn't.", "For over the cradle.", "The dog won't go in the yard after six. He's a sensible dog.", "I've never locked a door in my life. I'd like to go on like that." },
+	silence = { "There's a family upstairs with a drum.", "For a library. It's a loud library.", "Only at night, and only the clock.", "My own head, if it'll do heads. No? Then the pub next door." },
+	kindle = { "The forge has gone out. It's never gone out before.", "For a bonfire. For a BIG bonfire. For the children, obviously.", "It's a cold house, and there's a lot of it.", "I'd like to point at a thing and have it regret it." },
+	luck = { "I've had the other sort. I'd like to try this one.", "There's a raffle, and there's a ham.", "Enough to go round. I've five at home.", "Just so the toast falls the right way up. I'd take it from there." },
+	undo = { "There's a wall where there wasn't one. I'd like there not to be one.", "I'm a clockmaker. It's the other half of the job.", "A knot. You haven't seen this knot.", "I built it wrong in 281, and I've looked at it every day since." },
+} :: { [string]: { string } }
+-- the same bag for a list that lives somewhere else
+function L.of(rng: () -> number, key: string, list: { string }): string
+	L.LIST[key] = L.LIST[key] or list
+	return L.next(rng, key) or list[1]
+end
 return L
