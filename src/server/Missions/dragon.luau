@@ -101,7 +101,7 @@ local function play(M)
 			if M.ctx.net then pcall(M.ctx.net.fire, p, "Toast", { text = (if w then w.name else "Gran's old stick") .. ". " .. NightWand.words("dragon", w, prof(p)), tone = "info", icon = "wand" }) end
 		end
 	end)
-	local function scaleDmg(n) return n * 1.3 * (1 - easy * 0.12) end -- three clean blows and you are down; every night it beats you it is a little kinder
+	local function scaleDmg(n) return n * 1.3 * (1 - easy * (if easy > 0 then 0.18 else 0.1)) end -- three clean blows and you are down; every night it beats you it is a little kinder
 	M:every(0.3, function() -- who has been laid out
 		for _, p in M:players() do
 			local up = M:isUp(p)
