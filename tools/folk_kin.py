@@ -4,7 +4,7 @@ ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
 CT={5121:np.uint8,5123:np.uint16,5125:np.uint32,5126:np.float32,5120:np.int8,5122:np.int16};NC=dict(SCALAR=1,VEC2=2,VEC3=3,VEC4=4,MAT4=16);TC={np.dtype(v):k for k,v in CT.items()};CN={v:k for k,v in NC.items()}
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 def lin(h): # dyed with plants and worn for years: never as loud as the number
-    c=lin0(h);l=c@[.2126,.7152,.0722];return (l+(c-l)*.52)*.95+.004
+    c=lin0(h);l=c@[.2126,.7152,.0722];c=(l+(c-l)*.58)*(.40+.55*ss(.18,.70,l))+.003;return np.where(c<=.0031308,c*12.92,1.055*np.maximum(c,1e-9)**(1/2.4)-.055) # written as a screen colour: that is how Roblox reads it (measured 31 Dec; until then every cloth dyed here came out nearly black)
 lin0=lambda h:np.array([(lambda c:c/12.92 if c<=.04045 else ((c+.055)/1.055)**2.4)(int(h[i:i+2],16)/255) for i in(1,3,5)])
 RAW='c7123e8' # assets/people holds FINISHED bodies since 31 Dec (light, dressed, with a smile: tools/folk_smile.py). As they were made, 102,000 triangles each, they are in this commit
 def raw(who):

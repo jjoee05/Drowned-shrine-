@@ -57,6 +57,8 @@ function Flow.kit(walk, o, byHand) -- byHand = the wood is turned by the player:
 		local b = math.max(0.9 * off, 1.3 * last)
 		if b > 0.05 then o.lamp = { p = o.props.wand.cf.Position + Vector3.new(0, 0.5, 0) * walk.S + (o.cam.Position - o.props.wand.cf.Position) * 0.2, color = Flow.WARM or { 1, 0.72, 0.4 }, b = b } end
 	end
+	-- the desk's own light is up before you get there, as bright as it will be for the spell
+	if o.station and o.station > 2.15 and not o.dim then o.dim = 1 + 0.8 * math.clamp((o.station - 2.15) / 0.5, 0, 1) end
 	return o
 end
 
