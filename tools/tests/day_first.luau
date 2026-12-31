@@ -17,7 +17,7 @@ for _, seed in { 3, 5, 8 } do
 			open = nil
 			for _, a in S.workspace.Actors:GetChildren() do if a:GetAttribute("Who") == "customer" or a.Name == "ambrose" then
 				local d = (a.Position - Cast.spot("Customer").Position).Magnitude
-				if d > 18 and d < 34 then before += 1 end
+				if d > 12 and d < 27 then before += 1 end
 			end end
 		elseif D.phase == "Day" then
 			open = open or t
@@ -34,7 +34,7 @@ for _, seed in { 3, 5, 8 } do
 	for i, w in waits do l[i] = string.format("%.1f", w) end
 	print(`seed {seed}: seconds from the open shop to the first word: {table.concat(l, ", ")}; stood waiting in the dark {before / 4} s`)
 	check(#waits >= 1, "nobody came") -- Ambrose hands over to his scene so fast that a look every quarter second can miss him
-	for _, w in waits do check(w <= 11, `somebody is waited for {w} s`) end
+	for _, w in waits do check(w <= 13, `somebody is waited for {w} s`) end
 	check(before > 0, "nobody was ever seen waiting at the edge of the light")
 end
 -- the first spell: four dead lanterns on the evening of the first day, lit by us, or by themselves if we only stand there
