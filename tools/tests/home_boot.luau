@@ -678,6 +678,38 @@ while S.now() < SECONDS and serious() < 12 do
 			print(`  lamps in the lane: {one}, then {two}, put away {DM.count()}`)
 			if one ~= 1 or two ~= 2 then table.insert(W.errors, "the lamps of the thirteen are not as they should be") end
 		end
+		do -- the letter over the counter (client/DayLetter): it hangs, comes up before the eyes, goes back, is torn, and nothing is left
+			local CS, DL = W.require("src/client/ClientState"), W.require("src/client/DayLetter")
+			local d, keep = CS.data, {}
+			for _, k in { "flags", "stage", "phase", "day" } do keep[k] = d[k] end
+			local fake = nil
+			if not ws:FindFirstChild("Shop2") then
+				fake = W.inst("Folder") fake.Name = "Shop2"
+				local m, c = W.inst("Folder"), W.inst("Part")
+				m.Name, c.Name, c.CFrame, m.Parent, c.Parent = "Markers", "Customer", R.CFrame.new(-5.5, 0, -11.4), fake, m
+				fake.Parent = ws
+			end
+			d.flags, d.stage, d.phase = { forged = "here", forgedDay = d.day }, 2, "Dawn"
+			local function run(n) for _ = 1, n do W.step(0.1, 1 / 10) end end
+			local function far() local f = ws:FindFirstChild("DayLetter") local p = f and f:FindFirstChild("page") return if p then (p.Position - wsp.CurrentCamera.CFrame.Position).Magnitude else -1 end
+			local function count() local n = 0 local f = ws:FindFirstChild("DayLetter") for _, x in f and f:GetDescendants() or {} do if x:IsA("BasePart") then n += 1 end end return n end
+			run(10)
+			local hung, parts = far(), count()
+			DL.read() run(12)
+			local held = far()
+			DL.read() run(12)
+			local back = far()
+			d.flags = { forged = "torn", forgedDay = d.day }
+			run(8)
+			local halves = count()
+			run(40)
+			local left = ws:FindFirstChild("DayLetter") ~= nil
+			print(string.format("  the letter: %d parts, %.1f studs away, held %.2f, back %.1f, torn into %d parts, left behind %s", parts, hung, held, back, halves, tostring(left)))
+			if parts < 3 or hung < 0 or held < 0.5 or held > 2.5 or halves < 5 or left then table.insert(W.errors, "the letter is not as it should be") end
+			if fake then fake:Destroy() end
+			for k, v in keep do d[k] = v end
+			run(5)
+		end
 		do -- the last thing you see (Shared/DayHook, films.Alone): each, each ends by itself and leaves nothing
 			local St, H = W.require("src/client/Story.luau"), S.require("src/shared/DayHook.luau")
 			local who
