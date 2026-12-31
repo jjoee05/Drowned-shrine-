@@ -252,6 +252,14 @@ function Viewmodel.hold(name, look, opts)
 	if h.wantName == name and not look then return end
 	h.wantName, h.wantLook, h.dirty = name, look, true
 end
+-- somebody takes it out of my hand: it is gone from where it is, and the hands stay and let it go. (hold(nil) puts it away: hand and thing go down together)
+function Viewmodel.give()
+	local h = hands[1]
+	if not h.prop then return Viewmodel.hold(nil) end
+	h.wantName, h.wantLook = nil, nil
+	swap(h)
+	Viewmodel.play("given")
+end
 function Viewmodel.holdWand(wand)
 	if not wand then
 		Viewmodel.hold(nil)
@@ -645,8 +653,7 @@ local function refresh()
 		task.delay(0.7, function() -- server/Customers GRAB: their fingers are round it
 			if giving ~= id then return end
 			autoWand = nil
-			Viewmodel.hold(nil)
-			Viewmodel.stop("offer")
+			Viewmodel.give()
 			Haptics.pulse(0.15, 0.3, 0.08)
 		end)
 	elseif not gone then giving = nil end

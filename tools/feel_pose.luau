@@ -27,6 +27,7 @@ local Hold = if process.env.NOHOLD == "1" then nil else load("src/client/Feel/Ho
 local OLD = process.env.OLD == "1" -- as the hands moved until 30 Dec 22:30: straight from key to key
 local function played(keys, dur, t, base, abs, firm, hold) -- the pose t seconds into an action, as client/Viewmodel gets there, frame by frame
 	local cur, m, now, last = table.clone(base), Motion.new(), 0, base
+	if abs and keys[1][1] == 0 then cur = Poses.resolve(keys[1], base, abs) end -- it goes on from where another action left off
 	while now < t - 1e-6 do
 		now += 1 / 60
 		local goal = if now >= dur and not hold then base elseif OLD then Poses.track(keys, dur, now, base, abs) else Motion.track(Poses, keys, dur, if hold then math.min(now, hold) else now, base, abs, nil, firm)

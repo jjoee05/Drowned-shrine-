@@ -308,6 +308,15 @@ local function monkey()
 		local r = if rnd:NextNumber() < 0.7 then VM.flick() else VM.inspect()
 		tricks.asked = (tricks.asked or 0) + 1
 		for _ = 1, 26 do W.step(1 / 30, 1 / 30) end
+		if r and tricks.asked % 4 == 1 then -- and hand the wand over, and take another
+			VM.play("offer")
+			for _ = 1, 21 do W.step(1 / 30, 1 / 30) end
+			VM.give()
+			if VM.busy() == "given" then tricks.given = (tricks.given or 0) + 1 end
+			for _ = 1, 40 do W.step(1 / 30, 1 / 30) end
+			VM.holdWand({ wood = "oak", core = "phoenix_given", rune = "leaf", handle = "bare", length = 9 })
+			for _ = 1, 20 do W.step(1 / 30, 1 / 30) end
+		end
 		if r and tricks.asked % 3 == 0 then -- and hold a spell: Feel/Hold
 			local name = if tricks.asked % 2 == 0 then "ward" else "charge"
 			if name == "ward" then VM.play("ward") else VM.charge(1) end
