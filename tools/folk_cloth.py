@@ -91,7 +91,7 @@ def cloth(b):
     if blouse:
         y=stub(b,body);T=sl['I'].reshape(-1,3);sl['I']=T[~(sl['POSITION'][:,1]>y+.012)[T].any(1)].ravel().astype(np.uint32);tape(b,body,sl,y)
         for n,m in b.M.items(): # the skin of the neck came through the blouse in pink spots
-            if n.endswith('_Skin') and not n.startswith('fine'): cover(b,m,body,.10,.05,lambda P:P[:,1]<b.B['Neck'][1]+.03)
+            if n.endswith('_Skin') and not n.startswith('fine'): cover(b,m,body,.10,.05,lambda P:P[:,1]<b.B['Neck'][1]-.06)
     else: cover(b,sl,body,.12,.11)
     g=u8(body['COLOR_0']);c=body['COLOR_0'][:,:3].astype(float)/g;l=c@[.2126,.7152,.0722];md=np.median(l);k=np.clip((md*.97-l)/(md*.35),0,1)[:,None];c=c+k*(np.median(c,0)*(.90+.10*l[:,None]/md)-c);body['COLOR_0'][:,:3]=(c if g==1 else np.round(np.clip(c,0,1)*g)).astype(body['COLOR_0'].dtype) # what lay under the sleeve was painted as black as a cellar
 def crown(b): # the forehead of whoever wears a hat came out through the felt
@@ -140,6 +140,41 @@ def pate(b): # under their hats all but a few were monks, women too, and whoever
             elif key=='WEIGHTS_0': v=s[key][q].astype(float)/u8(s[key])*u8(o)
             G[key]=np.concatenate([o,np.asarray(v).round().astype(o.dtype) if o.dtype!=np.float32 else np.asarray(v,np.float32)])
         G['I']=np.concatenate([G['I'],(z[T]+len(o)).ravel().astype(np.uint32)])
+def buttons(b): # coats and blouses were shut by nothing. Horn on a coat, bone on a blouse, sewn where the cloth meets in front, going with the cloth under them
+    from folk_lean import u8
+    G=[(n,m) for n,m in b.M.items() if n.startswith(('suit_','bodice_'))]
+    if not G or any(n.startswith(('shawl','robe_')) for n in b.M): return
+    n0,m=G[0];suit=n0.startswith('suit_');P=m['POSITION'].astype(float);T=m['I'].reshape(-1,3).astype(int);V=P[T]
+    def front(V,x,y): # the cloth that is hit first, coming from in front
+        a,c,d=V[:,0],V[:,1],V[:,2];q=(c[:,0]-a[:,0])*(d[:,1]-a[:,1])-(d[:,0]-a[:,0])*(c[:,1]-a[:,1]);q=np.where(np.abs(q)<1e-10,1e-10,q);u=((x-a[:,0])*(d[:,1]-a[:,1])-(d[:,0]-a[:,0])*(y-a[:,1]))/q;v=((c[:,0]-a[:,0])*(y-a[:,1])-(x-a[:,0])*(c[:,1]-a[:,1]))/q;h=np.where((u>=0)&(v>=0)&(u+v<=1))[0]
+        if not len(h): return None
+        z=a[h,2]+u[h]*(c[h,2]-a[h,2])+v[h]*(d[h,2]-a[h,2]);i=h[z.argmin()];return z.min(),i
+    sh,hp=b.B['UpperArmR'][1],b.B['ThighR'][1];O=[x['POSITION'].astype(float)[x['I'].reshape(-1,3).astype(int)] for n,x in b.M.items() if n.startswith(('tie_','shirt_','scarf','apron','sash','waist_','beard'))]
+    free=lambda x,y,z:all((lambda f:f is None or f[0]>z-.004)(front(o,x,y)) for o in O)
+    if suit:
+        x=-.10;ys=[y for y in np.arange(sh-.25,hp,-.02) if (f:=front(V,x,y)) and free(x,y,f[0]) and free(x+.09,y,f[0]+.03)]
+        if len(ys)<8 or ys[0]<hp+.25: return # open, or under a scarf
+        ys=[y for y in (ys[0]-.24,ys[0]-.50) if y>hp+.02];R,col=.030,(.16,.11,.075)
+    else: x=-.004;ys=[sh+.02-.16*k for k in range(7)];ys=[y for y in ys if y>hp+.28];R,col=.017,(.80,.74,.62)
+    Q=[];I=[];W=[];C=[];src=[]
+    for y in ys:
+        f=front(V,x,y)
+        if f is None or not free(x,y,f[0]): continue
+        z,i=f;a=V[i];n=np.cross(a[1]-a[0],a[2]-a[0]);nb=np.where(np.linalg.norm(P-[x,y,z],axis=1)<.05)[0]
+        n=(m['NORMAL'][nb,:3].astype(float)/u8(m['NORMAL'])).sum(0) if len(nb) else n;n/=max(np.linalg.norm(n),1e-9)
+        if n[2]>0: n=-n
+        r=np.cross(n,[0,1,0]);r/=np.linalg.norm(r);s=np.cross(r,n);c=np.array([x,y,z])+n*.003;o=len(Q);K=10
+        for rad,h in ((1.,-.006),(1.,.008),(.72,.012),(.58,.007)):
+            for k in range(K): an=2*np.pi*k/K;Q.append(c+(r*np.cos(an)+s*np.sin(an))*R*rad+n*h);C.append(np.array(col)*(1.15 if rad<1 and h>.01 else .75 if rad<.6 else 1))
+        Q.append(c+n*.007);C.append(np.array(col)*.7)
+        for g in range(3):
+            for k in range(K): p,q,u,v=o+g*K+k,o+g*K+(k+1)%K,o+(g+1)*K+k,o+(g+1)*K+(k+1)%K;I+=[[p,q,v],[p,v,u]]
+        for k in range(K): I.append([o+3*K+k,o+3*K+(k+1)%K,o+4*K])
+        src+=[T[i][np.linalg.norm(a-[x,y,z],axis=1).argmin()]]*(4*K+1)
+    if not Q: return
+    Q=np.array(Q);I=np.array(I);a=np.cross(Q[I[0,1]]-Q[I[0,0]],Q[I[0,2]]-Q[I[0,0]]);mid=Q[:4*10+1].mean(0)
+    if a@(Q[I[0]].mean(0)-mid)<0: I=I[:,::-1]
+    F=full(m,len(b.names))[src];b.add('button_Leather',n0,Q,I,np.array(C),{b.names[j]:F[:,j] for j in np.where(F.any(0))[0]})
 def under_hat(b): # and no lock of hair through the brim
     H=[m['POSITION'].astype(float) for n,m in b.M.items() if n.startswith(('hat_Felt','hat_Straw'))];L=b.M.get('locks_Hair')
     if not H or L is None: return
@@ -205,6 +240,14 @@ def tied(b): # an apron is tied on: a band round the waist, over its torn upper 
     V=np.concatenate(V);I=np.array(I);cr=np.cross(V[I[:,1]]-V[I[:,0]],V[I[:,2]]-V[I[:,0]]);out=V[I].mean(1)-np.array([cx,y,cz])
     if (cr*out).sum()<0: I=I[:,::-1]
     S=sk['POSITION'].astype(float);G=full(sk,len(b.names));i,d=near(V,S,8);w=1/(d**2+1e-3);w/=w.sum(1,keepdims=True);F=(G[i]*w[...,None]).sum(1);F/=F.sum(1,keepdims=True);like=next(n for n in b.M if n.startswith('apron'));b.add('sash_Linen',like,V,I,np.concatenate(C),{n_:F[:,z] for z,n_ in enumerate(b.names) if F[:,z].max()>.01})
+def tuck(b,skin,top,nk): # collar bones that stood through a collar in pale snippets go back behind it
+    from folk_lean import u8
+    P=skin['POSITION'].astype(float);q=np.where((P[:,1]<nk+.10)&(P[:,1]>nk-.40)&(np.abs(P[:,0])<.55))[0]
+    if not len(q): return
+    S=top['POSITION'].astype(float);k=S[:,1]>nk-.55;S,N=S[k],(top['NORMAL'][:,:3].astype(float)/u8(top['NORMAL']))[k];M=(skin['NORMAL'][:,:3].astype(float)/u8(skin['NORMAL']))[q]
+    if len(S)<20: return
+    i,d=near(P[q],S,6);f=(N[i]*M[:,None]).sum(2)>.2;w=np.exp(-d**2/(2*.03**2))*f+1e-12;w/=w.sum(1,keepdims=True);n=(N[i]*w[...,None]).sum(1);n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9);v=P[q]-(S[i]*w[...,None]).sum(1);s=(v*n).sum(1);side=np.linalg.norm(v-s[:,None]*n,axis=1)
+    mv=np.where((d.min(1)<.11)&f.any(1)&(side<.06)&(s>-.024),s+.024,0).clip(0,.08);P[q]-=n*mv[:,None];skin['POSITION'][:]=P.astype(skin['POSITION'].dtype)
 def poke(b,top): # what still stands out THROUGH the cloak behind and on the shoulders (a line from the middle of the chest meets the cloak before it meets the coat): away with it. Only Hollow had it, in a patch as big as a hand
     T=top['I'].reshape(-1,3).astype(int);V=top['POSITION'].astype(float)[T];sh,nk=b.B['UpperArmR'],b.B['Neck'];c=np.array([0,sh[1]-.35,nk[2]]);e1,e2=V[:,1]-V[:,0],V[:,2]-V[:,0];n_=0
     for n,m in b.M.items():
@@ -231,8 +274,9 @@ def beneath(b): # coats and sleeves came through the cloak or the shawl that lie
     nk=b.B['Neck'][1]
     du,sh_=b.M.get('dungaree_Linen'),b.M.get('shirt_Linen')
     if du is not None and sh_ is not None: n_+=cover(b,sh_,du,.12,.045) # and the shirt through the bib
-    for t in ('tunic_','jumper_','suit_','waist_','robe_','costume_','coat_','wool_','shirt_'): # his own shoulder blades looked out through his coat (seen from behind: tools/folk_holes.py)
+    for t in ('bodice_','blouse_','tunic_','jumper_','suit_','waist_','robe_','costume_','coat_','wool_','shirt_'): # his own shoulder blades looked out through his coat (seen from behind: tools/folk_holes.py)
         for g,top in [q for q in b.M.items() if q[0].startswith(t)]:
             for n,m in b.M.items():
-                if n.endswith('_Skin') and not n.startswith('fine'): n_+=cover(b,m,top,.16,.03,lambda P:(P[:,1]<nk-.02)&(P[:,1]>sh[1]-.75))
+                if n.endswith('_Skin') and not n.startswith('fine'): n_+=cover(b,m,top,.16,.03,lambda P:(P[:,1]<nk-.08)&(P[:,1]>sh[1]-.75))
+                if n.endswith('_Skin') and not n.startswith('fine'): tuck(b,m,top,nk)
     return n_
