@@ -100,7 +100,7 @@ function One.build(kit, step)
 		for i = 0, 4 do for j = 0, 1 do kit:prop((i == 1 or i == 2) and "inner_floor_b" or (i + j) % 2 == 0 and "inner_floor_a" or "inner_floor_c", CF(-12.44 + i * 4.12, 0, 6.45 + j * 11.7) * A(0, i == 2 and 180 or 0, 0)) end end
 		for i = 0, 1 do kit:prop("inner_floor_d", CF(8.2 + i * 4.2, 0, 8) * A(0, i * 180, 0)) end
 		boards(wellX[1], 14.5, 0, 0.6, wellZ[1], { "#1c130d" })
-		wz(-14.75, 0, 24.8, 0, 13.2, 0.5, {}, "Plaster", PL)
+		wz(-14.75, 0, 24.8, 0, 13.2, 0.5, if step >= 4 then { { 12.4, 20, 0, 10 } } else {}, "Plaster", PL)
 		wz(14.75, 0, 24.8, 0, 13.2, 0.5, { { 9.3, 14.9, 0, 10 } }, "Plaster", PL)
 		wx(24.4, -15, 15, 0, 13.2, 0.8, { { -10.8, -5.2, 0, 10 } }, "Plaster", PL)
 		for _, z in { 9, 15.2 } do b(14, 15.2, 0, 10.5, z - 0.35, z + 0.35, "Wood", C.walnut) end
@@ -128,7 +128,7 @@ function One.build(kit, step)
 		kit:prop("wand_cushion", CF(-0.7, 3.42, 13.4)) odd("Candle", "candle", function() kit:prop("room_candlestick", CF(5.8, 3.42, 13.5)) end, CF(5.8, 3.42, 13.5))
 		prop("stool", 3.2, 0, 16.4)
 		kit:prop("shop_bay_slim", CF(-0.7, 0, 23.8)) kit:solid(CF(-0.7, 5.6, 23), V(4.2, 11.2, 2)) kit:prop("shop_bay_slim", CF(3.7, 0, 23.8)) kit:solid(CF(3.7, 5.6, 23), V(4.2, 11.2, 2))
-		for i = 0, 1 do bay(-14.3, 0, 7.6 + i * 8.6, -90) end
+		for i = 0, if step >= 4 then 0 else 1 do bay(-14.3, 0, 7.6 + i * 8.6, -90) end
 		kit:prop("ladder_rail", CF(-12.3, 0, 10) * A(0, -90, 0))
 		-- the hearth, under the front's own chimney
 		for _, z in { 2.9, 8.1 } do b(12.3, 14.5, 0, 5.8, z - 0.65, z + 0.65, "Limestone", "#8b8478") end
@@ -209,6 +209,18 @@ function One.build(kit, step)
 	-- WHAT YOU SEE FROM BEHIND THE COUNTER (day, 31 Dec). The rooms were added where nobody stands: from the till, where one spends every day, shop 3, 4, 5 and 6 were the same picture, for 750, 1,700 and 3,600 coins.
 	-- So each step also puts something into the front room, in sight of the counter, and nothing in anybody's way
 	add(4, function() -- a proper wandshop: glass
+		-- THE SECOND BAY: the wall beside the counter is knocked through, and there is a room beyond it: an arch, two tall walls of wands, a second window, a chair to try one in (old PM, 31 Dec: "he pays 1,700 coins and stands in the same box")
+		local X0, Z0, Z1 = -23.4, 10.9, 21.5
+		b(X0, -14.5, -0.5, -0.06, Z0, Z1, "WoodPlanks", "#1c130d") for i, x in { -21.45, -17.33 } do kit:prop(i == 1 and "inner_floor_a" or "inner_floor_c", CF(x, 0, 16.2) * A(0, i * 180, 0)) end b(-15.3, -14.2, -0.06, 0.05, 12.5, 19.9, "Wood", C.walnut)
+		wz(X0, Z0, Z1, 0, 12.4, 0.5, { { 13.5, 18.9, 3.6, 9.8 } }, "Plaster", PL) wx(Z0, X0, -14.8, 0, 12.4, 0.5, {}, "Plaster", PL) wx(Z1, X0, -14.8, 0, 12.4, 0.5, {}, "Plaster", PL)
+		S.leaded(kit, CF(X0, 3.6, 16.2) * A(0, 90, 0), 5.4, 6.2, 2, { step = 1.5 })
+		b(X0, -15, 12.4, 12.55, Z0, Z1, "WoodPlanks", C.oak, { shadow = false }) for _, z in { 13.4, 16.2, 19 } do b(X0 + 0.2, -15, 11.7, 12.4, z - 0.3, z + 0.3, "Wood", C.walnut, NC) end
+		b(X0 - 0.6, -14.9, 12.6, 13, Z0 - 0.4, Z1 + 0.4, "Slate", "#3c3b42")
+		for _, z in { 12.4, 20 } do b(-15.35, -14.15, 0, 10.2, z - 0.36, z + 0.36, "Wood", C.walnut) beam({ -14.75, 8.2, z }, { -14.75, 10, z + (if z < 16 then 1.8 else -1.8) }, 0.5, 0.5, C.walnut) end
+		b(-15.35, -14.15, 9.9, 10.8, 12, 20.4, "Wood", C.walnut)
+		bay(-19.2, 0, Z1 - 0.35, 0) bay(-19.2, 0, Z0 + 0.35, 180)
+		prop("room_armchair", -21.4, 0, 16.6, -70, 0.9, { 2.8, 3, 2.8 }) kit:prop("inner_rug", CF(-18.6, 0.03, 16.2) * A(0, 90, 0), nil, 0.62)
+		lamp(-19.2, 11.7, 16.2, 1.7, 22, true) kit:light(CF(-19.4, 6.2, 16.2), { color = "#ffb870", brightness = 0.9, range = 13, name = "Fill" })
 		kit:prop("display_case", CF(5.5, 0, 2.72) * A(0, 180, 0), { colors = { velvet = "#7a2434" } }, 0.8) kit:solid(CF(5.5, 1.8, 2.72), V(4.2, 3.6, 1.9))
 		for i, w in { "wand_b", "wand_d", "wand_f" } do kit:prop(w, CF(4.2 + (i - 1) * 1.3, 2.86, 2.72) * A(0, 8 - i * 6, 0), nil, 0.52) end
 		kit:prop("clock_wall", CF(-8, 9.1, 1.32) * A(0, 180, 0), nil, 0.95)

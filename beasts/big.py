@@ -34,7 +34,7 @@ def lid(o,d,r,ax,ang,c0,c1,cover=(-.62,1.05),wide=1.15,fl=False): # built shut o
     q=sheet(f,18,12,lambda u,v,p:mix(flat(c0,len(u)),flat(c1,len(u)),np.clip(v*1.4,0,1))*(.93+.07*np.sin(v*40))[:,None]);g=(np.cross(q['v'][q['i'][:,1]]-q['v'][q['i'][:,0]],q['v'][q['i'][:,2]]-q['v'][q['i'][:,0]])*(q['v'][q['i']].mean(1)-o)).sum(1).mean()
     if g<0: q['i']=q['i'][:,::-1];q['n']=-q['n']
     return q
-def fall(P,O,L,w,c0,c1,R,seg=6,rise=.35,wave=.06,drop=1.,stiff=1.6,kin=0.,over=None,ph=None,freq=6.,to=None,full=1.): # long hair: leaves the root along O, then hangs; one ribbon each
+def fall(P,O,L,w,c0,c1,R,seg=6,rise=.35,wave=.06,drop=1.,stiff=1.6,kin=0.,over=None,ph=None,freq=6.,to=None,full=1.,fine=0.): # long hair: leaves the root along O, then hangs; one ribbon each
     n=len(P);L=np.asarray(L)*np.ones(n);w=np.asarray(w)*np.ones(n);t=np.linspace(0,1,seg+1);O=unit(O);ph=(R.rand(n)*6.28*(1-kin)+kin*noise(P*2.6,7)*11) if ph is None else ph;V=[];C=[];M=[];G=A(0,-1,0)
     side=unit(np.cross(O+A(1e-3,0,1e-3),G));Q=[]
     for x in t: Q.append(P+O*(L*rise*(1-(1-x)**stiff))[:,None]+G*(L*drop*(1-rise*.6)*x**1.7)[:,None]+side*(np.sin(ph+x*freq)*wave*L*min(1,x*full))[:,None]+(0 if to is None else (to-P)*x**1.5*.85))
@@ -43,8 +43,8 @@ def fall(P,O,L,w,c0,c1,R,seg=6,rise=.35,wave=.06,drop=1.,stiff=1.6,kin=0.,over=N
         for j in range(1,seg+1): q.append(over(q[-1]+Q[j]-Q[j-1]))
         Q=q
     for j,x in enumerate(t):
-        d=unit(Q[min(seg,j+1)]-Q[max(0,j-1)]);s=unit(np.cross(d,O+G*.2));hw=(w*.5*(1-.85*x**2.5))[:,None]
-        for e in(-1,1): V.append(Q[j]+s*hw*e);C.append(c0+(c1-c0)*x);M.append(unit(np.cross(s,d)*np.sign((np.cross(s,d)*O).sum(1,keepdims=True)+1e-9)+O*.6+s*.3*e))
+        d=unit(Q[min(seg,j+1)]-Q[max(0,j-1)]);s=unit(np.cross(d,O+G*.2));hw=(w*.5*(1-.85*x**2.5)*(1-fine*(1-min(1,x*2.4))))[:,None] # fine: thin at the root, where the rider looks down on it
+        for e in(-1,1): V.append(Q[j]+s*hw*e);C.append(c0+(c1-c0)*x);M.append(unit(np.cross(s,d)*np.sign((np.cross(s,d)*O).sum(1,keepdims=True)+1e-9)+O*.6+s*.3*e-G*(3.*fine*max(0,1-x*1.8))))
     # where each corner lies on the sheet of strands (cloth_hair, drawn big: 1.1 studs across, 2.6 along): along the lock = up the sheet; the sheet starts anywhere, so no two are alike
     u0=np.random.RandomState(n).rand(n,2);ln_=np.cumsum([0*L]+[np.linalg.norm(Q[j]-Q[j-1],axis=1) for j in range(1,seg+1)],0);U=np.stack([np.stack([u0[:,0]+e*w*.5/1.1,u0[:,1]+ln_[j]/2.6],1) for j in range(seg+1) for e in(-1,1)],1).reshape(-1,2)
     V=np.stack(V,1);m=2*(seg+1);I=np.concatenate([[(2*j,2*j+1,2*j+3),(2*j,2*j+3,2*j+2)] for j in range(seg)]);return dict(v=V.reshape(-1,3),n=np.stack(M,1).reshape(-1,3),c=np.clip(np.stack([c*np.ones((n,3)) for c in C],1).reshape(-1,3),0,1),i=(np.arange(n)[:,None,None]*m+I[None]).reshape(-1,3),src=np.repeat(P,m,0),u=U)
