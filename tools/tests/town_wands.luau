@@ -51,6 +51,33 @@ for _, stage in { 1, 4 } do
 	end
 	check(n >= 2, "nobody comes back with his wand")
 	check(twice == 0, "the same person twice: " .. twice)
+	do -- the queue watches somebody practise: three sent back, a spoon, and nothing at all at night
+		local Combat, Economy = req("Combat"), req("Economy")
+		local pl = Players.list()[1]
+		local at = Players.root(pl).Position
+		local crowd = {}
+		for k = 1, 5 do crowd[k] = Actor.spawn("customer", require("@lune/roblox").CFrame.new(at + require("@lune/roblox").Vector3.new(k * 2, -3, 9)), {}, nil, "Onlooker") end
+		local function doing(...) local n = 0 for _, a in crowd do if table.find({ ... }, a:GetAttribute("Anim")) then n += 1 end end return n end
+		local function still() for _, a in crowd do a:SetAttribute("Anim", "idle") end end
+		local boons = 0
+		local was = Economy.boon
+		Economy.boon = function(k, v) boons += 1 return was(k, v) end
+		State.patch({ phase = "Day" })
+		Combat.active = true
+		w.run(1)
+		local clapped = 0
+		for k = 1, 3 do Combat.onParry:Fire(pl) w.run(0.9) clapped += doing("clap", "cheer") still() end
+		local info = Players.info(pl)
+		info.hp = 100 w.run(0.6) info.hp = 95 w.run(1.2)
+		local laughed = doing("laugh", "startle")
+		still()
+		State.patch({ phase = "Night" })
+		Combat.onParry:Fire(pl) w.run(1)
+		print(`  practising: {clapped} claps for three blows sent back, {laughed} laugh at the spoon, {boons} better day, at night {doing("clap", "cheer")}`)
+		check(clapped >= 7 and laughed >= 2 and boons == 1 and doing("clap", "cheer") == 0, "the queue does not watch as it should")
+		Combat.active = false
+		Economy.boon = was
+	end
 	check(#w.problems == 0, tostring(w.problems[1]))
 end
 print(if bad == 0 then "TOWN WANDS OK" else `TOWN WANDS {bad} FAILED`)

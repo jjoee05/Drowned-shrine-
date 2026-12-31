@@ -363,7 +363,7 @@ return function(C)
 		if d then press() end
 	end)
 	C:keep(release)
-	C:after(3, function() if not C.firstCut and tree == "stand" then C:hint("Cast", "Hold") end end)
+	C:after(3, function() if not C.firstCut and tree == "stand" then C:hint("Cast", "Hold: aim at the light") end end)
 	C:frame(function(dt)
 		if down and tree == "stand" and os.clock() >= nextAt then press() end
 		local on = false

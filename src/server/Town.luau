@@ -241,5 +241,6 @@ end
 function Town.start()
 	for k = 1, WALKERS do task.spawn(passer, k) end
 	task.spawn(cat)
+	require("./Crowd").start() -- they watch you practise
 end
 return Town
