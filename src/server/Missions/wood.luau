@@ -15,7 +15,7 @@ local Wood = require(Shared.night_wood)
 local NightWand = require(Shared.NightWand)
 local WandMath = require(Shared.WandMath)
 local V3, FLAT = Vector3.new, Kit.FLAT
-local MODEL, TALL = "walking_tree", 33
+local MODEL, TALL = "night_tree", 33
 local TUNE = { range = 80, slow = 5.2, quick = 8.6, calm = 2.1, reach = 4.9, hold = 1.5, holdHelp = 4.5, run = 14.6, runTime = 34, far = 58, idle = 45 }
 
 local function reward(M)

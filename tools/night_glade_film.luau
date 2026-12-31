@@ -22,11 +22,17 @@ local ground = {}
 table.insert(film.extra, function(put, lights, eye)
 	if not d().rode then
 		for _, u in d().unis or {} do
-			local rig = Rig.new("unicorn", {}, nil, nil)
+			local rig = F.beast(Rig, "unicorn", {})
 			for n = 1, 20 do pcall(Anim, rig, { anim = u:GetAttribute("Anim"), animT = n * 0.05, speed = 5, seed = 1, tells = {}, lookAt = eye, root = u.CFrame, attr = function(k) return u:GetAttribute(k) end }, W.t + n * 0.05, 0.05) end
 			rig:apply(u.CFrame)
-			for _, q in rig.items do put(q.part, "unicorn") end
+			table.insert(film.now, { rig = rig })
 		end
+	end
+	for _, q in cl.mission.live and cl.mission.live.riders or {} do -- up there she is the same body, in the pose the ride gives her
+		local b = F.beast(Rig, "unicorn", {})
+		b.pose = q.rig.pose
+		b:solve(q.cf)
+		table.insert(film.now, { rig = b })
 	end
 	table.insert(lights, { p = { eye.X, eye.Y - 0.6, eye.Z }, d = { 0, -1, 0 }, k = "ffb066", b = if d().rode then 0.2 else 1.7, r = 26, kind = "PointLight", a = 0, sh = false, n = "Lantern" })
 end)

@@ -566,15 +566,7 @@ return function(C)
 	C:on("wd_small", function()
 		doorTo(38, 1.3)
 		C:sound("door_open", door and door.hinge.Position, { pitch = 1.2, vol = 0.6 })
-		local g = Rig.new("walking_tree", { scale = 0.075 }, C.folder, meshes)
-		local B = sib("BeastRig")
-		if B and B.new then
-			local r = B.new("walking_tree", { scale = 0.075 }, C.folder)
-			if r then
-				if g then g:destroy() end
-				g = r
-			end
-		end
+		local g = Rig.new("night_tree", { scale = 0.075 }, C.folder, meshes)
 		if not g or not door then return end
 		C:keep(function() g:destroy() end)
 		local ok, anim = pcall(function() return require("../Anim/walking_tree") end)

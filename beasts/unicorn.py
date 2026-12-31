@@ -1,4 +1,4 @@
-"""The unicorn: a white wild thing with a red deer's build, a horse's crest, a goat's beard and cloven feet, winter coat, mud to the knee. python3 beasts/unicorn.py → assets/people/unicorn.glb  Owner: creatures chat."""
+"""The unicorn: a white wild thing with a red deer's build, a horse's crest, a goat's beard and cloven feet, summer coat, short and white, a long mane (31 Dec, nights: she had come out a shaggy llama). python3 beasts/unicorn.py → assets/people/unicorn.glb  Owner: creatures chat."""
 import sys,os;sys.path.insert(0,os.path.dirname(__file__))
 from big import *
 k=Kit('unicorn',31);J,R,BN=k.J,k.R,k.BN;sx=lambda p,s:A(p[0]*s,p[1],p[2]);a=lambda n,s=1:sx(J[n+'R'],s)
@@ -13,7 +13,7 @@ B.both(legs);B.cone((0,5.2,2.45),(0,4.95,3.15),.14,.085,.12,flow=(0,-1,.6)).cone
 hd=lambda x,y,z:A(x,8.35+(y*.96 if z<-.5 else y),-3.1+(-.5+(z+.5)*.83 if z<-.5 else z)) # the old head's own measure
 H=Body();H.egg((0,8.40,-3.28),(.29,.29,.42),flow=(0,.1,1)).cone((0,8.42,-3.45),(0,7.80,-4.50),.235,.135,.12,flow=(0,.62,.8)).cone((0,8.52,-3.55),(0,8.02,-4.42),.12,.075,.12,flow=(0,.6,.8)).egg((0,7.72,-4.60),(.155,.15,.17),.08,flow=(0,.5,.8)).cone((0,8.35,-3.1),(0,7.9,-2.75),.27,.30,.2,flow=(0,-1,.3))
 H.both(lambda s:H.egg((.155*s,8.05,-3.52),(.10,.27,.32),.12,flow=(0,.1,1),rot=(.5,0,0)).cone((.12*s,7.95,-3.75),(.055*s,7.60,-4.42),.085,.055,.08,flow=(0,.5,.8)).cone((.13*s,8.60,-3.62),(.235*s,8.50,-3.42),.05,.06,.07,flow=(0,.4,1)).egg((.085*s,7.76,-4.72),(.06,.05,.06),.03).egg((.095*s,7.765,-4.775),(.032,.045,.05),.02,cut=True).egg((.265*s,8.398,-3.64),(.12,.095,.115),.035,cut=True))
-v,n,f=mesh(B,(-1.0,.3,-2.95),(1.0,8.6,3.7),.075,19000);hv,hn_,hf=mesh(H,(-.45,7.35,-4.95),(.45,8.85,-2.4),.026,14000)
+v,n,f=mesh(B,(-1.0,.3,-3.42),(1.0,8.6,3.7),.075,19000);hv,hn_,hf=mesh(H,(-.45,7.35,-4.95),(.45,8.85,-2.4),.026,14000)
 sd=lambda s:(lambda p:ss(.02,.30,p[:,0]*s)*ss(5.6,4.6,p[:,1]));bk=lambda p:1+0*p[:,0]
 g={'Barrel':((0,5.0,-.2),(0,5.1,.7),.75),'Chest':((0,5.0,-1.9),(0,5.0,-.95),.72),'Hips':((0,5.2,1.4),(0,5.2,2.3),.62),'Neck1':(J['Neck1'],J['Neck2']-A(0,.1,0),.40),'Neck2':(J['Neck2'],J['Neck3']-A(0,.1,0),.28),'Neck3':(J['Neck3'],J['Head'],.25),'Head':((0,8.35,-3.1),(0,8.2,-3.8),.3),'Tail1':((0,5.15,2.6),(0,4.98,3.1),.1),'Tail2':(J['Tail2'],J['Tail3'],.08)}
 for s,q in((1,'R'),(-1,'L')):
@@ -23,31 +23,33 @@ ax=unit(A(0,-.74,-1.05)) # along the face
 def jawk(p): # what belongs to the lower jaw: under the line of the lips
     q=p-A(0,7.98,-3.72);t=q@ax;d=q@unit(np.cross(A(1,0,0),ax));d=d if True else d;up=np.cross(ax,A(1,0,0));up=up if up[1]>0 else -up;y=q@unit(up);return ss(-.150,-.185,y-.02*t)*ss(.12,.42,t),y-.02*t+.168,t
 def WH(p): j,_,_=jawk(p);w=weights(p,BN,{'Neck3':((0,7.6,-2.70),(0,8.1,-2.85),.27),'Head':((0,8.35,-3.2),(0,7.75,-4.6),.26)},3.,.003);w*=(1-j)[:,None];w[:,BN.index('Jaw')]+=j;return w
-WHT,IV,GRY,SKN,MUD=hexc('#efece4'),hexc('#ddd6c8'),hexc('#8f8a88'),hexc('#7a6c69'),hexc('#5e4b38')
+WHT,IV,GRY,SKN,MUD=hexc('#f4f3f0'),hexc('#e8e6e4'),hexc('#a9a7b4'),hexc('#b09a98'),hexc('#8d8278')
 def col(p,N):
-    b=fbm(p*1.3,3)[:,None];y=p[:,1:2];c=mix(np.repeat(WHT[None],len(p),0),np.repeat(IV[None],len(p),0),np.clip(.35+1.1*b[:,0],0,1));lg=ss(3.3,1.6,y+.4*b)*.55;c=c*(1-lg)+GRY*lg;dap=ss(.12,.4,np.sin(p[:,2:3]*7+3*b)*np.sin(y*7+4*b)+.4*b)*.13*(y>4.3);c=c*(1-dap);md=np.clip(ss(1.9,.3,y+.9*fbm(p*2.5,6)[:,None])*.85+ss(4.5,4.0,y)*(np.abs(p[:,0:1])<.4)*.25,0,.9);return c*(1-md)+MUD*md*(1+.3*b)
-def ln(p): y=p[:,1];z=p[:,2];L=np.full(len(p),.155);L=np.where(y<2.4,.085,L);L=np.where((z<-1.9)&(y>4.0)&(y<6.2),.32,L);L=np.where((y<4.45)&(z>-1.9)&(z<1.2)&(np.abs(p[:,0])<.55)&(y>3.9),.26,L);return np.where(y>6.2,.19,L)
-P,N=scatter(v,n,f,92000,lambda c:np.where((c[:,1]<.42)|((c[:,1]>8.25)&(c[:,2]<-2.9)),0,1)*np.where(c[:,1]<2.6,2.3,1),R);F=B.flow(P)+.30*np.stack([fbm(P*1.4,q) for q in(1,2,3)],1);L=ln(P)*(1+R.normal(0,.12,len(P)));c=col(P,N)*(1+R.normal(0,.05,(len(P),1)))*np.clip(.72+.28*ss(-.9,.2,N[:,1:2]),0,1);ct=coat(P,N,F,L,.013+.055*L,c*.62,c*1.04,R,lift=.20,clump=.40,per=16,seg=1);ct['W']=W(ct['src'])
+    b=fbm(p*1.3,3)[:,None];y=p[:,1:2];c=mix(np.repeat(WHT[None],len(p),0),np.repeat(IV[None],len(p),0),np.clip(.35+1.1*b[:,0],0,1));lg=ss(2.6,1.2,y+.4*b)*.30;c=c*(1-lg)+GRY*lg;dap=ss(.12,.4,np.sin(p[:,2:3]*7+3*b)*np.sin(y*7+4*b)+.4*b)*.06*(y>4.3);c=c*(1-dap);md=np.clip(ss(1.9,.3,y+.9*fbm(p*2.5,6)[:,None])*.30,0,.4);return c*(1-md)+MUD*md*(1+.3*b)
+def ln(p): y=p[:,1];z=p[:,2];L=np.full(len(p),.075);L=np.where(y<2.4,.05,L);L=np.where((z<-1.9)&(y>4.0)&(y<5.7),.12,L);return np.where(y>6.2,.07,L)
+P,N=scatter(v,n,f,70000,lambda c:np.where((c[:,1]<.42)|((c[:,1]>8.25)&(c[:,2]<-2.9)),0,1)*np.where(c[:,1]<2.6,2.3,1),R);F=B.flow(P)+.30*np.stack([fbm(P*1.4,q) for q in(1,2,3)],1);L=ln(P)*(1+R.normal(0,.12,len(P)));c=col(P,N)*(1+R.normal(0,.05,(len(P),1)))*np.clip(.72+.28*ss(-.9,.2,N[:,1:2]),0,1);ct=coat(P,N,F,L,.020+.055*L,c*.86,c*1.05,R,lift=.13,clump=.18,per=12,seg=1);ct['W']=W(ct['src'])
 eyh=lambda c:np.hypot(np.hypot((c[:,1]-8.398)/.95,(c[:,2]+3.635)/1.15),(np.abs(c[:,0])-.24)/2)<.095
 nose=lambda c:np.linalg.norm((c-A(0,7.74,-4.72))*A(1,1,1.3),axis=1)
-P,N=scatter(hv,hn_,hf,30000,lambda c:np.where(eyh(c)|(nose(c)<.13),0,1)*np.where(nose(c)<.26,.45,1),R);F=H.flow(P)+.12*np.stack([noise(P*4,q) for q in(1,2,3)],1);L=(.05+.06*ss(-4.3,-3.2,P[:,2]))*(1+R.normal(0,.12,len(P)));L=np.where((P[:,1]<8.1)&(P[:,2]>-3.5),.14,L);c=np.repeat(WHT[None],len(P),0)*(1+.10*fbm(P*4,3))[:,None];gm=ss(.36,.14,nose(P))[:,None]*.75+.35*ss(.16,.09,np.hypot(P[:,1]-8.398,P[:,2]+3.635))[:,None];c=(c*(1-gm)+SKN*.9*gm)*(1+R.normal(0,.05,(len(P),1)));_,ml,mt=jawk(P);lp=np.exp(-(ml/.012)**2)*ss(.35,.6,mt);c=c*(1-.8*lp)[:,None]
-fc=coat(P,N,F,L,np.full(len(P),.011),c*.62,c*1.02,R,lift=.16,clump=.25,per=10,seg=1);fc['W']=WH(fc['src'])
-def hskin(p): _,ml,mt=jawk(p);m=(np.exp(-(ml/.013)**2)*ss(.30,.55,mt))[:,None];nh=ss(.055,.03,np.minimum(np.linalg.norm(p-A(.098,7.765,-4.76),axis=1),np.linalg.norm(p-A(-.098,7.765,-4.76),axis=1)))[:,None];c=SKN*(1+.25*noise(p*14,2))[:,None]*.85;w=ss(.18,.34,nose(p))[:,None];c=c*(1-w)+WHT*.55*w;return c*(1-.85*np.maximum(m,nh))
-k.add('skin','Hair',dict(v=v,n=n,c=col(v,n)*.5,i=f,src=v,W=W(v)));k.add('coat','Hair',ct);k.add('face','Hair',fc);k.add('muzzle','Skin',dict(v=hv,n=hn_,c=hskin(hv),i=hf,src=hv,W=WH(hv)))
+P,N=scatter(hv,hn_,hf,30000,lambda c:np.where(eyh(c)|(nose(c)<.13),0,1)*np.where(nose(c)<.26,.45,1),R);F=H.flow(P)+.12*np.stack([noise(P*4,q) for q in(1,2,3)],1);L=(.04+.03*ss(-4.3,-3.2,P[:,2]))*(1+R.normal(0,.12,len(P)));L=np.where((P[:,1]<8.1)&(P[:,2]>-3.5),.08,L);c=np.repeat(WHT[None],len(P),0)*(1+.10*fbm(P*4,3))[:,None];gm=ss(.36,.14,nose(P))[:,None]*.75+.35*ss(.16,.09,np.hypot(P[:,1]-8.398,P[:,2]+3.635))[:,None];c=(c*(1-gm)+SKN*.9*gm)*(1+R.normal(0,.05,(len(P),1)));_,ml,mt=jawk(P);lp=np.exp(-(ml/.012)**2)*ss(.35,.6,mt);c=c*(1-.8*lp)[:,None]
+fc=coat(P,N,F,L,np.full(len(P),.011),c*.84,c*1.03,R,lift=.12,clump=.15,per=10,seg=1);fc['W']=WH(fc['src'])
+def hskin(p): _,ml,mt=jawk(p);m=(np.exp(-(ml/.013)**2)*ss(.30,.55,mt))[:,None];nh=ss(.055,.03,np.minimum(np.linalg.norm(p-A(.098,7.765,-4.76),axis=1),np.linalg.norm(p-A(-.098,7.765,-4.76),axis=1)))[:,None];c=SKN*(1+.25*noise(p*14,2))[:,None]*.85;w=ss(.18,.34,nose(p))[:,None];c=c*(1-w)+WHT*.88*w;return c*(1-.85*np.maximum(m,nh))
+k.add('skin','Hair',dict(v=v,n=n,c=col(v,n)*.90,i=f,src=v,W=W(v)));k.add('coat','Hair',ct);k.add('face','Hair',fc);k.add('muzzle','Skin',dict(v=hv,n=hn_,c=hskin(hv),i=hf,src=hv,W=WH(hv)))
 # ── mane, forelock, beard, tail, feathers over the hooves: hair by the lock, some of it knotted
 hair=[]
-def locks(b,P,O,L,w=.045,dark=.0,**q): m=len(P);c=np.repeat(WHT[None],m,0)*(1+R.normal(0,.07,(m,1)))*(1-dark);c=np.where(R.rand(m,1)<.25,IV*.9,c);h=fall(P,O,L,w,c*.62,c*1.02,R,**q);hair.append(k.on(b,h))
-for i,(t0,t1,m,l) in enumerate(((.10,.42,330,1.35),(.40,.72,360,1.5),(.70,1.0,330,1.2))):
-    t=R.uniform(t0,t1,m);P=A(0,5.95,-1.62)+(A(0,8.42,-2.80)-A(0,5.95,-1.62))*t[:,None]+np.c_[R.normal(0,.05,m),.10+0*t,.10-.18*np.sin(t*3.1)*-1*.4+R.normal(0,.05,m)];s=np.where(R.rand(m)<.78,-1,1);locks(f'Mane{i+1}',P,np.c_[s*R.uniform(.5,1.1,m),R.uniform(.5,1.0,m),R.uniform(.0,.5,m)],R.uniform(.55,1.05,m)*l,w=R.uniform(.025,.075,m),rise=.30,wave=.05,seg=7)
-m=130;P=A(0,8.66,-3.20)+R.normal(0,1,(m,3))*A(.07,.02,.06);locks('Lock',P,np.c_[R.normal(0,.35,m),np.full(m,.45),R.uniform(-1.1,-.5,m)],R.uniform(.3,.62,m),w=R.uniform(.02,.05,m),rise=.55,seg=5)
-m=110;P=A(0,7.66,-4.30)+R.normal(0,1,(m,3))*A(.05,.02,.10);locks('Beard',P,np.c_[R.normal(0,.2,m),np.full(m,-1.),R.uniform(-.2,.5,m)],R.uniform(.22,.62,m),w=R.uniform(.015,.035,m),rise=.3,seg=4)
-m=420;t=R.rand(m);P=np.where(t[:,None]<.25,A(0,4.95,3.17),A(0,4.95,3.17)*(1-t[:,None])+A(0,4.18,3.52)*t[:,None])+R.normal(0,.035,(m,3));locks('Tail3',P,np.c_[R.normal(0,.5,m),R.uniform(-.6,.2,m),R.uniform(.2,1,m)],R.uniform(1.0,2.6,m),w=R.uniform(.03,.07,m),rise=.18,wave=.05,seg=6)
+def locks(b,P,O,L,w=.045,dark=.0,**q): m=len(P);c=np.repeat(WHT[None],m,0)*(1+R.normal(0,.07,(m,1)))*(1-dark);c=np.where(R.rand(m,1)<.25,IV*.9,c);h=fall(P,O,L,w,c*.80,c*1.03,R,**q);hair.append(k.on(b,h))
+for i,(t0,t1,m,l) in enumerate(((.05,.42,620,2.3),(.38,.72,680,2.5),(.68,1.0,600,2.1))):
+    t=R.uniform(t0,t1,m);P=A(0,5.95,-1.62)+(A(0,8.42,-2.80)-A(0,5.95,-1.62))*t[:,None]+np.c_[R.normal(0,.05,m),.10+0*t,.10-.18*np.sin(t*3.1)*-1*.4+R.normal(0,.05,m)];s=np.where(R.rand(m)<.5,-1,1);locks(f'Mane{i+1}',P,np.c_[s*R.uniform(.5,1.1,m),R.uniform(.5,1.0,m),R.uniform(.0,.5,m)],R.uniform(.55,1.05,m)*l,w=R.uniform(.025,.07,m),rise=.26,wave=.075,seg=8)
+for i,(t0,t1,m) in enumerate(((.02,.42,300),(.38,.72,300),(.68,1.02,280))): # the crest itself: short hair standing up out of the parting, and falling back over it
+    t=R.uniform(t0,t1,m);P=A(0,5.95,-1.62)+(A(0,8.42,-2.80)-A(0,5.95,-1.62))*t[:,None]+np.c_[R.normal(0,.045,m),.08+0*t,.12+R.normal(0,.05,m)];locks(f'Mane{i+1}',P,np.c_[R.normal(0,.55,m),R.uniform(.5,1.0,m),R.uniform(.3,1.0,m)],R.uniform(.35,.8,m),w=R.uniform(.03,.06,m),rise=.5,wave=.04,seg=5)
+m=190;P=A(0,8.66,-3.20)+R.normal(0,1,(m,3))*A(.07,.02,.06);locks('Lock',P,np.c_[R.normal(0,.35,m),np.full(m,.45),R.uniform(-1.1,-.5,m)],R.uniform(.5,1.15,m),w=R.uniform(.02,.045,m),rise=.4,seg=5)
+m=46;P=A(0,7.66,-4.30)+R.normal(0,1,(m,3))*A(.05,.02,.10);locks('Beard',P,np.c_[R.normal(0,.2,m),np.full(m,-1.),R.uniform(-.2,.5,m)],R.uniform(.12,.34,m),w=R.uniform(.012,.026,m),rise=.3,seg=4)
+m=640;t=R.rand(m);P=np.where(t[:,None]<.25,A(0,4.95,3.17),A(0,4.95,3.17)*(1-t[:,None])+A(0,4.18,3.52)*t[:,None])+R.normal(0,.035,(m,3));locks('Tail3',P,np.c_[R.normal(0,.5,m),R.uniform(-.6,.2,m),R.uniform(.2,1,m)],R.uniform(1.5,3.3,m),w=R.uniform(.03,.065,m),rise=.18,wave=.05,seg=6)
 for s,q in((1,'R'),(-1,'L')):
-    for b,x,z in(('FHoof',.44,-1.36),('HHoof',.45,2.10)): m=110;th=R.uniform(-1.9,1.9,m);P=np.c_[x*s+np.sin(th)*.10,R.uniform(.55,.85,m),z+np.cos(th)*.09];locks(b+q,P,np.c_[np.sin(th)*.6,0*th-.3,np.cos(th)],R.uniform(.22,.5,m),w=.022,dark=.45,rise=.35,seg=4)
+    for b,x,z in(('FHoof',.44,-1.36),('HHoof',.45,2.10)): m=110;th=R.uniform(-1.9,1.9,m);P=np.c_[x*s+np.sin(th)*.10,R.uniform(.55,.85,m),z+np.cos(th)*.09];locks(b+q,P,np.c_[np.sin(th)*.6,0*th-.3,np.cos(th)],R.uniform(.22,.5,m),w=.026,dark=.10,rise=.35,seg=4)
 k.add('hair','Hair',*hair)
 bare=[];earh=[]
 for s,q in((1,'R'),(-1,'L')):
-    e_,h_=ear(J['Ear'+q]+A(0,-.05,0),(s*.62,.78,.12),(s*.45,.0,-1),.72,.165,WHT*.75,hexc('#8d7470')*.8,R,hairs=900,hl=.07);bare+=[k.on('Ear'+q,x) for x in e_];earh+=[k.on('Ear'+q,x) for x in h_]
+    e_,h_=ear(J['Ear'+q]+A(0,-.05,0),(s*.62,.78,.12),(s*.45,.0,-1),.54,.135,WHT*.92,hexc('#8d7470')*.8,R,hairs=900,hl=.07);bare+=[k.on('Ear'+q,x) for x in e_];earh+=[k.on('Ear'+q,x) for x in h_]
 k.add('ears','Hair',*earh)
 # ── cloven hooves: two claws each, worn unevenly, with growth rings
 def claw(b,x,z,s,o):
