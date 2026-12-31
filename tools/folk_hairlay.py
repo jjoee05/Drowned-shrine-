@@ -11,6 +11,14 @@ def apart(m,mid): # what looks outward and what looks along the head are laid se
     for a in list(m):
         if isinstance(m[a],np.ndarray) and a!='I': m[a]=m[a][old]
     m['I']=i.ravel().astype(np.uint32);m['_side']=(u%2).astype(bool)
+GRAIN=.5 # studs of the fine grain (cloth_grain) on one sheet
+def grain(b): # faces and hands: each corner lies on the sheet as seen from the side it looks to; what looks to another side has corners of its own
+    for n,m in b.M.items():
+        if not n.endswith('_Skin'): continue
+        P=m['POSITION'].astype(float);T=m['I'].reshape(-1,3).astype(int);f=np.abs(np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]]))*[1,.9,1.15];a=f.argmax(1);u,i=np.unique((T*3+a[:,None]).ravel(),return_inverse=True);old,ax=u//3,u%3
+        for k in list(m):
+            if isinstance(m[k],np.ndarray) and k!='I': m[k]=m[k][old]
+        m['I']=i.ravel().astype(np.uint32);p=m['POSITION'].astype(float);m['TEXCOORD_0']=(np.stack([np.where(ax==0,p[:,2],p[:,0]),np.where(ax==1,p[:,2],-p[:,1])],1)/GRAIN).astype(np.float32)
 def strands(b):
     nk=b.B['Neck'][1];S=np.concatenate([m['POSITION'] for n,m in b.M.items() if n.startswith('head') and n.endswith('_Skin')]).astype(float);S=S[S[:,1]>nk+.1];mid=(S.max(0)+S.min(0))/2;R=np.random.default_rng(3)
     for n,m in b.M.items():
