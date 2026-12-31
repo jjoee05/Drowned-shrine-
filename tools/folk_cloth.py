@@ -81,7 +81,7 @@ def cloth(b):
     if 'tunic_Linen' in b.M: bib(b)
     if 'dungaree_Linen' in b.M: soot(b.M['dungaree_Linen'])
     for n in ('suit_Tweed','tunic_Linen','jumper_Knit','waist_Tweed','costume_Tweed','breeches_Tweed','trousers_Tweed','trousers_Wool'):
-        if n in b.M: soot(b.M[n],.62)
+        if n in b.M: soot(b.M[n],.82 if n.startswith("jumper") and any(q.startswith("apron") for q in b.M) else .62)
     sl,body=b.M.get('sleeve_Linen'),b.M.get('shirt_Linen') or b.M.get('bodice_Linen');blouse='shirt_Linen' not in b.M
     if sl is None or body is None: return
     hem(b,body,sl,.012,.12)
@@ -127,12 +127,12 @@ def ride(b): # an apron lies on the skirt: it goes where the skirt under it goes
     if ju is not None: cover(b,sk,ju,.13,.11) # and the skirt came through the hem of the jumper
     P=ap['POSITION'].astype(float);S=sk['POSITION'].astype(float);N=sk['NORMAL'][:,:3].astype(float)/u8(sk['NORMAL']);i,d=near(P,S,12);w=np.exp(-(d**2-d[:,:1].min(1,keepdims=True)**2)/(2*.05**2))+1e-9;w/=w.sum(1,keepdims=True);n=(N[i]*w[...,None]).sum(1);n[:,1]*=.3;n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9)
     top=S[:,1].max();g=ss(.02,.14,top-P[:,1]) # at the waistband it is sewn on
-    x,y=near(P,S,12);lift=np.max(np.where(y<.13,((S[x]-P[:,None])*n[:,None]).sum(2),-9),1)+.028 # over the highest fold near by, not over the nearest point
+    x,y=near(P,S,12);lift=np.max(np.where(y<.13,((S[x]-P[:,None])*n[:,None]).sum(2),-9),1)+.038 # over the highest fold near by, not over the nearest point
     mv=np.clip(lift,0,.11)*g;u,k=np.unique(P.round(4),axis=0,return_inverse=True);k=k.ravel();T=k[ap['I'].reshape(-1,3).astype(int)];E=np.concatenate([T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]]);E=np.concatenate([E,E[:,::-1]]);c=np.maximum(np.bincount(E[:,0],minlength=len(u)),1);q=np.zeros(len(u));np.maximum.at(q,k,mv)
     for _ in range(6): z=np.bincount(E[:,0],weights=q[E[:,1]],minlength=len(u))/c;q=np.maximum(q*.5+z*.5,q*.9)
     v=np.zeros((len(u),3));np.add.at(v,k,n);v/=np.maximum(np.linalg.norm(v,axis=1,keepdims=True),1e-9);ap['POSITION'][:]=(P+v[k]*q[k][:,None]).astype(ap['POSITION'].dtype)
     F=full(ap,len(b.names));G=full(sk,len(b.names));F=F*(1-g[:,None])+(G[i]*w[...,None]).sum(1)*g[:,None];back(ap,F,np.arange(len(P)))
-    soot(sk,.78);cover(b,sk,ap,.16,.08,None,.09,.10) # they move as one now, so what is hidden may go; and it was painted black there
+    soot(sk,.78);cover(b,sk,ap,.16,.10,None,.10,.13) # they move as one now, so what is hidden may go; and it was painted black there
 def tied(b): # an apron is tied on: a band round the waist, over its torn upper edge and the seam of skirt and blouse. 31 Dec
     from folk_lean import u8
     ap=next((m for n,m in b.M.items() if n.startswith('apron')),None);sk=next((m for n,m in b.M.items() if n.startswith('skirt')),None)
