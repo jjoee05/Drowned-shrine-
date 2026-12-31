@@ -200,6 +200,7 @@ return function(ui, d)
 		rows = {}
 		list = LISTS[tab](D(), J)
 		seen[tab] = #list
+		local thumb = Theme.device() == "touch" -- fewer lines, each one easy to hit
 		local s = Theme.scroll(listBox, 0, 0, 716, 756, { gap = 6, z = 4 })
 		local head, n = nil, 0
 		for i, e in list do
@@ -210,7 +211,7 @@ return function(ui, d)
 				h.LayoutOrder = n
 			end
 			n += 1
-			local tall = if e.short then 92 else 66
+			local tall = if e.short then (if thumb then 104 else 92) elseif thumb then 98 else 66
 			local b = Theme.button(s, 0, 0, 672, tall, { name = "Row_" .. tostring(e.id), on = function() pick(e.id) end })
 			b.LayoutOrder = n
 			local on = box(b, 0, 0, 672, tall, { color = Theme.hex("#e8c987"), trans = 0.35, corner = 8, z = 1, name = "On" })
@@ -218,7 +219,7 @@ return function(ui, d)
 			if e.mat then box(b, 14, 16, 34, 34, { color = Theme.hex(e.mat.color or "#8a6a48"), corner = if e.mat.kind == "wood" then 6 else 0.5, stroke = 2, strokeColor = INK, z = 3 })
 			elseif e.wand then box(b, 14, 28, 36, 10, { color = Theme.hex(Draw.mat(e.wand.wood).color or "#8a6a48"), corner = 0.5, stroke = 2, strokeColor = INK, z = 3, rot = -14 })
 			else line(b, 20, tall / 2, 38, tall / 2, 4, C.inkRed, { round = true, z = 3 }) end
-			text(b, e.title, 64, 0, if e.wand or e.mat then 480 else 596, if e.short then 40 else tall, { font = if e.short then F.italic else F.head, size = if e.short then 25 else 37, color = if e.short then C.inkFaint else INK, v = "m", scaled = true, min = 20, z = 3 })
+			text(b, e.title, 64, 0, if e.wand or e.mat then 480 else 596, if e.short then 40 else tall, { font = if e.short then F.italic else F.head, size = if e.short then 25 elseif thumb then 43 else 37, color = if e.short then C.inkFaint else INK, v = "m", scaled = true, min = 20, z = 3 })
 			if e.short then text(b, e.text, 64, 36, 596, 54, { font = F.hand, size = 29, color = INK, v = "m", scaled = true, min = 18, z = 3 }) end
 			if e.wand then text(b, tostring(e.wand.grade or ""), 556, 0, 100, tall, { font = F.bold, size = 38, color = C.inkRed, align = "r", v = "m", z = 3 }) end
 			if e.mat then text(b, `x{e.n}`, 556, 0, 100, tall, { font = F.bold, size = 32, color = C.inkSoft, align = "r", v = "m", z = 3 }) end

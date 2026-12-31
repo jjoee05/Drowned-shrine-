@@ -19,12 +19,23 @@ local STAND = {
 	{ 0.05, -0.17, 0.11, -5, -4, -11, -5 }, -- hanging, weight on the other leg
 }
 Carry.STAND = STAND
+-- ways to hold a lantern while one stands in the dark
+local LAMP = {
+	{ 0, 0, 0, 0, 0, 0, 0 },
+	{ 0.1, 0.36, -0.26, 5, -4, -8, 8 }, -- up and out: what is over there
+	{ -0.16, -0.12, -0.24, -6, 6, 8, -6 }, -- low and across: what did I step on
+	{ -0.06, 0.22, 0.04, 3, 10, 4, 4 }, -- before the face
+	{ 0.2, 0.1, 0.12, 0, -8, -10, -4 }, -- in close, to one side
+}
+Carry.LAMP = LAMP
 function Carry.new(random)
 	local self = setmetatable({ random = random or math.random, t = 0, foot = 0, still = 0, next = 2.5, at = 1, free = 0 }, Carry)
 	self.pull = Maths.spring(Vector3.zero, 1.7, 0.42) -- the body sets off, the arm comes after
 	self.jolt = Maths.spring(Vector3.zero, 3.4, 0.33) -- a footfall in the wrist
 	self.a, self.v = { 0, 0, 0, 0, 0, 0, 0 }, { 0, 0, 0, 0, 0, 0, 0 }
 	self.b = { phase = 0, amp = 0, run = 0, bob = 1 }
+	self.lamp = { a = { 0, 0, 0, 0, 0, 0, 0 }, v = { 0, 0, 0, 0, 0, 0, 0 }, at = 1, next = 1.6 }
+	self.hang = Maths.spring(Vector3.zero, 1.05, 0.13) -- the lantern under the hand: it hears of every move of the hand and is long in coming to rest
 	return self
 end
 function Carry:step(dt, b)
@@ -57,7 +68,28 @@ function Carry:step(dt, b)
 		self.a[i] += self.v[i] * dt
 	end
 end
-function Carry:add(p, side, weight)
+function Carry:light(dt, quiet) -- the other hand, with a lantern in it: call after step. quiet = there is something else to do: it stays where it rests
+	local l = self.lamp
+	if self.still == 0 or quiet then l.at, l.next = 1, self.still + 1.2 + 1.6 * self.random() elseif self.still > l.next then
+		local n = 1 + math.floor(self.random() * (#LAMP - 1) * 0.999)
+		if n >= l.at then n += 1 end
+		l.at, l.next = n, self.still + 3 + 4 * self.random()
+	end
+	local to = LAMP[l.at]
+	local w = if self.still > 0 then 2.5 else 6 -- it is heavy: slow to start, and it goes a little too far
+	local ax, az = l.v[1], l.v[3]
+	for i = 1, 7 do
+		local f = w * (if i <= 3 then 1.1 else 0.85)
+		l.v[i] += ((to[i] - l.a[i]) * f * f - 2 * 0.72 * f * l.v[i]) * dt
+		l.a[i] += l.v[i] * dt
+	end
+	ax, az = l.v[1] - ax, l.v[3] - az
+	Maths.kick(self.hang, V3(clamp(-az * 2.4, -0.3, 0.3), 0, clamp(ax * 2.4, -0.3, 0.3)))
+	local still = 1 - clamp(self.b.amp * 2, 0, 1)
+	self.hang.goal = V3(0.022 * sin(self.t * 0.93), 0, 0.034 * sin(self.t * 1.31 + 0.6)) * still
+	return Maths.stepSpring(self.hang, dt) -- radians: about x, about z
+end
+function Carry:add(p, side, weight, lamp)
 	local b, t = self.b, self.t
 	local amp, run, bob = b.amp, b.run, b.bob
 	local two = (b.phase % 2) * pi + (if side == 1 then 0 else pi)
@@ -83,7 +115,13 @@ function Carry:add(p, side, weight)
 	p[6] += (-l.X * 85 * side + j.Y * 9) * w
 	p[7] += (l.Z * 48 - j.X * 17) * w
 	-- standing
-	if side == 1 then
+	if lamp then
+		local rest = 1 - clamp(amp * 2, 0, 1)
+		for i = 1, 7 do p[i] += self.lamp.a[i] * rest end
+		p[2] += 0.02 * sin(t * 1.25 - 0.4) * rest
+		p[4] += 1.3 * sin(t * 0.61 + 1) * rest
+		p[6] += 1.6 * sin(t * 0.47) * rest
+	elseif side == 1 then
 		local rest = w * (1 - clamp(amp * 2, 0, 1))
 		for i = 1, 7 do p[i] += self.a[i] * rest end
 		local breath = sin(t * 1.25)
