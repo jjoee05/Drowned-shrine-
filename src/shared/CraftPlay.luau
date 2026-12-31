@@ -1385,13 +1385,13 @@ local KIT = { lit = lit, wood = wood, hot = hot, G = G, base = base, Aim = Aim, 
 for kind, class in require("./CraftTasks")(KIT) do KIND[kind] = class end
 for kind, class in require("./CraftCarve")(KIT) do KIND[kind] = class end -- the shaping of the wood, and the lacquer
 function Play.new(kind, c) return KIND[kind].new(c) end
-Play.HOLD = { carve = Walk.STEP.carve[1] - 0.85, core = Walk.STEP.core[1] + 3.1, bind = Walk.STEP.bind[1] + 2.24, flick = Walk.STEP.flick[1] }
+Play.HOLD = { carve = Walk.STEP.carve[1] - 0.85, core = Walk.STEP.core[1] + 1.75, bind = Walk.STEP.bind[1] + 2.24, flick = Walk.STEP.flick[1] }
 -- only the rune needs the iron out of the fire. For a dip, a collar, resin... the walk stops when the wand lies on its rest
 function Play.hold(id, kind) return if id == "bind" and kind ~= "brand" then Walk.STEP.bind[1] + 1.02 else Play.HOLD[id] end
 function Play.EXIT(id, kind)
 	if id == "carve" then return Walk.STEP.carve[2] end -- it is turned and oiled: the hand takes it and goes
-	if id == "core" then return Walk.STEP.core[1] + 10.95 end
-	if id == "bind" then return Walk.STEP.bind[1] + (if kind == "brand" then 6.95 else 12.1) end
+	if id == "core" then return Walk.STEP.core[1] + 13.3 end -- it is in and sealed: the hand comes for the wand, nobody stares at the vice
+	if id == "bind" then return Walk.STEP.bind[1] + (if kind == "brand" then 10.7 elseif kind == "collar" or kind == "silver" then 12.1 else 14.5) end -- hot metal goes into the bucket; lacquer, resin and carving do not
 	return Walk.STEP.flick[1] + 0.45 + 9.95 + 1.0
 end
 -- CraftWalk's moment o, with the game's picture laid over it: places in the world

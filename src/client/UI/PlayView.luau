@@ -112,7 +112,11 @@ function View.make(id, stage, data, coreColor)
 		V.sim.score = function() return g:score() end
 		V.sim.jolt = function() end
 		function V.stepWith(dt, inp)
-			if g.done or not stage.live() then queued = false return extra end
+			if g.done or not stage.live() then
+				if (queued or inp.tap) and stage.hurry then stage.hurry() end
+				queued = false
+				return extra
+			end
 			inp.press = queued
 			queued = false
 			woke += dt
