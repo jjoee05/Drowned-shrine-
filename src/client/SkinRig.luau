@@ -108,7 +108,7 @@ function SkinRig:tint()
 	end
 	self:shadow(true)
 end
-local FLAT = { brow = true, clasp = true, band = true, eyes = true, fringe = true, tie = true, tash = true, locks = true }
+local FLAT = { brow = true, clasp = true, band = true, eyes = true, fringe = true, tie = true, tash = true, locks = true, sash = true }
 function SkinRig:shadow(on) for n, p in self.skin do p.CastShadow = on and not FLAT[string.match(n, "^%a+")] end end
 -- NEAR AND FAR (31 Dec, client/Speed): a person is 47,000 triangles, a third of them hair, fingers and brows nobody can see across the lane, and every shadow drew them all again.
 -- near = within arm's reach and a bit: every piece throws its shadow. Further off the clothes and the hat do it. fine = fingers, single hairs, a face that moves. shade = throws a shadow at all

@@ -3,7 +3,7 @@ How much of each piece stays: a face more than a coat, for the face is what you 
 import ctypes,subprocess,os,sys,hashlib,numpy as np
 D=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,D)
 from folk_kin import Body
-KEEP=[('head',.62),('eyes',.55),('fine',1),('cuffr',1),('cuffl',1),('hands',.42),('brow',.55),('tash',.60),('beard',.50),('hair',.42),('plait',.55),('hat',.40),('band',1),('locks',1),('monocle',1),('scarf',.55),('fringe',.85),('clasp',.45),('crystal',1),('staff',.55),('boots',.24),('ladyboots',.18),('lining',.22),('cloak',.38),('tie',.6),('shirt',.5)];CLOTH=.38;MOST=48000;LIGHT=.06;PAINT=.10 # how many studs out of place a whole turn of the light, or black for white, is worth
+KEEP=[('head',.62),('eyes',.55),('fine',1),('cuffr',1),('cuffl',1),('hands',.42),('brow',.55),('tash',.60),('beard',.50),('hair',.42),('plait',.55),('hat',.40),('band',1),('sash',1),('locks',1),('monocle',1),('scarf',.55),('fringe',.85),('clasp',.45),('crystal',1),('staff',.55),('boots',.24),('ladyboots',.18),('lining',.22),('cloak',.38),('tie',.6),('shirt',.5)];CLOTH=.38;MOST=48000;LIGHT=.06;PAINT=.10 # how many studs out of place a whole turn of the light, or black for white, is worth
 SO='/tmp/folk_lean_%s.so'%hashlib.md5(open(D+'/folk_lean.c','rb').read()).hexdigest()[:10]
 if not os.path.exists(SO): subprocess.check_call(['gcc','-O2','-shared','-fPIC',D+'/folk_lean.c','-o',SO,'-lm'])
 C=ctypes.CDLL(SO);C.lean.restype=ctypes.c_int
@@ -240,8 +240,8 @@ def lean(data):
     from folk_hand import give
     from folk_cheek import cheeks
     from folk_brow import brows
-    from folk_cloth import cloth,crown,wrists,under_hat,beneath
-    b=Body(data);eyes(b);cheeks(b);brows(b);hats(b);crown(b);cloth(b);give(b);cuffs(b);wrists(b);pits(b);capes(b);shawls(b);beneath(b);locks(b);under_hat(b);tones(b);n0,n1=thin(b);return b.bytes(),n0,n1
+    from folk_cloth import cloth,crown,wrists,under_hat,beneath,tied
+    b=Body(data);eyes(b);cheeks(b);brows(b);hats(b);crown(b);cloth(b);give(b);cuffs(b);wrists(b);pits(b);capes(b);shawls(b);beneath(b);tied(b);locks(b);under_hat(b);tones(b);n0,n1=thin(b);return b.bytes(),n0,n1
 def thin(b,share=None): # share = the same for every piece (a hand by itself)
     one=lambda P:np.round(P,4);every={};n0=n1=0
     for n,m in b.M.items():
