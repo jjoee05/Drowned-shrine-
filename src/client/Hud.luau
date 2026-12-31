@@ -23,6 +23,7 @@ local Haptics = require("./Feel/Haptics")
 local Kit = require("./Feel/HudKit")
 local DayGoal = require(Shared.DayGoal)
 local DayGuide = require("./DayGuide")
+local DayFair = require("./DayFair")
 local DayWonder = require("./DayWonder")
 local Maths = require("./Feel/Maths")
 local Me = require("./Feel/Me")
@@ -531,7 +532,6 @@ function Hud.hurt(amount, from)
 	red = math.max(red, 0.35 + 0.6 * k)
 	redHold = 0.12
 	Haptics.pulse(0.35 + 0.6 * k, 0.4 + 0.3 * k, 0.18 + 0.2 * k)
-	Viewmodel.play("hurt")
 	local side = 0
 	if typeof(from) == "Vector3" then
 		local v = Camera.cframe:VectorToObjectSpace(from - Camera.cframe.Position)
@@ -541,6 +541,7 @@ function Hud.hurt(amount, from)
 			arcs[1].t, arcs[1].from = 0, from
 		end
 	end
+	Viewmodel.play("hurt", { take = if side < -0.4 then 2 elseif side > 0.4 then 3 else 1, force = 0.62 + 0.5 * k })
 	Camera.kick(1.2 + 1.6 * k, side * 1.5, side * (1.5 + 2.5 * k))
 	Camera.shake(0.12 + 0.35 * k, 0.4)
 end
@@ -846,6 +847,7 @@ end
 function Hud.start()
 	RunService:BindToRenderStep("GameHud", Enum.RenderPriority.Camera.Value + 8, step)
 	DayWonder.start()
+	DayFair.start()
 	DayGuide.start(canvas, function() return visible, canvas.AbsoluteSize / scaler.Scale, scaler.Scale end)
 end
 return Hud

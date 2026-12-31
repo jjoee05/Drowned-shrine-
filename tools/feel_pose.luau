@@ -27,6 +27,7 @@ local Hold = if process.env.NOHOLD == "1" then nil else load("src/client/Feel/Ho
 local OLD = process.env.OLD == "1" -- as the hands moved until 30 Dec 22:30: straight from key to key
 local function played(keys, dur, t, base, abs, firm, hold) -- the pose t seconds into an action, as client/Viewmodel gets there, frame by frame
 	local cur, m, now, last = table.clone(base), Motion.new(), 0, base
+	if abs and keys[1][1] == 0 then cur = Poses.resolve(keys[1], base, abs) end -- it goes on from where another action left off
 	while now < t - 1e-6 do
 		now += 1 / 60
 		local goal = if now >= dur and not hold then base elseif OLD then Poses.track(keys, dur, now, base, abs) else Motion.track(Poses, keys, dur, if hold then math.min(now, hold) else now, base, abs, nil, firm)
@@ -86,7 +87,13 @@ for _, s in serde.decode("json", process.args[1]) do
 		local held = Poses.heldFor(name)
 		local pose = Poses.right[held.kind]
 		local keys = act and (if side == 1 then act.R or act.S else act.L)
+		if s.over then -- a layer on something that is held
+			local o = Poses.actions[s.over]
+			local ok = if side == 1 then o.R else o.L
+			if ok then pose = table.clone(Poses.track(ok, o.dur, o.hold, pose, if side == 1 then o.absR else o.absL)) if Hold then Hold.add(pose, side, s.over, 0.8, 1) end end
+		end
 		if keys and side == 1 and s.take and s.take > 1 then keys = act.takes[s.take - 1] end
+		if keys and side == -1 and s.take and s.take > 1 and act.takesL then keys = act.takesL[s.take - 1] end
 		local ahead
 		if s.walk or s.stand then pose = carried(s, pose, side) end
 		if keys and s.sim then pose, ahead = played(keys, act.dur, s.t or 0, pose, if side == 1 then act.absR else act.absL, act.firm, s.held and act.hold) if s.held and Hold then Hold.add(pose, side, s.action, math.max(0, s.t - act.hold), math.clamp((s.t - act.hold) / 0.3, 0, 1)) end elseif keys then pose = Poses.track(keys, act.dur, s.t or 0, pose, if side == 1 then act.absR else act.absL) end

@@ -47,7 +47,7 @@ local function run(who, act, o)
 			if h.X ~= h.X or math.abs(h.X) > 50 then return fail("not a number", who .. " " .. act) end
 			-- where it is
 			local K = rig.mem.k
-			local high = (h.Y - sh.Y) / K > -0.98
+			local high = (h.Y - sh.Y) / K > -0.98 + (if g and math.max(g.f[4], g.f[5]) > 0.75 then 0.08 else 0) -- a man with a belly rests his hands on it
 			local may = t < life + 0.55 or talking or (o.voice and t < o.voice + 1.0) or (rig.mem.fidget ~= nil) or rig.mem.lastFidget and t - rig.mem.lastFidget < 0.6
 			if rig.mem.fidget then rig.mem.lastFidget = t end
 			if high and not may then
