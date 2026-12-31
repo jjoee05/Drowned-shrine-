@@ -204,7 +204,7 @@ return function(rig, s, t, dt)
 	local gy = B.spring(mem, "gy", ly * lw, 9, 5, dt)
 	local gp = B.spring(mem, "gp", min(0, lp) * lw, 9, 5, dt)
 	local up = q.up
-	P.Base = CF(q.x, up * 3.4 + q.y, q.z) * A(rad(q.pitch), rad(q.yaw) + gy * 0.12, rad(q.roll))
+	P.Base = CF(q.x, up * 3.1 + q.y, q.z) * A(rad(q.pitch), rad(q.yaw) + gy * 0.12, rad(q.roll))
 	-- wind: slow lean of the trunk, quicker the thinner the wood
 	local w = q.wind
 	local gust = 0.6 + 0.4 * sin(t * 0.31 + s.seed) + 0.25 * sin(t * 0.83)
