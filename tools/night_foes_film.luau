@@ -23,6 +23,11 @@ local mod = Kit.mission({ id = "foes", area = "Area_wood", minutes = 1, again = 
 	return { success = true }
 end, finish = function() return { success = false } end })
 table.insert(film.extra, function(_, lights, eye)
+	for _, f in group or {} do -- the light on their edges
+		local h = f.a.Parent and f.a:FindFirstChild("Edge")
+		local l = h and h:FindFirstChildWhichIsA("PointLight")
+		if l then local q = (f.a.CFrame * CF(h.Position)).Position table.insert(lights, { p = { q.X, q.Y, q.Z }, d = { 0, -1, 0 }, k = "b9ccff", b = l.Brightness, r = l.Range, kind = "PointLight", a = 0, sh = false, n = "Edge" }) end
+	end
 	table.insert(lights, { p = { eye.X, eye.Y - 0.6, eye.Z }, d = { 0, -1, 0 }, k = "ffb066", b = 1.7, r = 26, kind = "PointLight", a = 0, sh = false, n = "Lantern" })
 end)
 local shot, t0 = 0, nil
