@@ -1,5 +1,5 @@
 --!nonstrict
--- THE END. The real Lantern Lane before dawn (client/EndLane; where there is no lane in the world, a drawn one): thirteen dead shops. The credits go by, and then the names come home, one lamp each, and it gets light. Last, the shop's own account of itself
+-- THE END. Lantern Lane before dawn: thirteen dead shops along the bottom of the screen. The credits go by, and then the names come home, one lamp each, and it gets light. Last, the shop's own account of itself
 -- and one button: tomorrow. Owner: story screens. Opened by client/Story after its film (or for somebody who joins during the end).
 -- d = Cutscene "Ending" params { wand = first wand sold, creatures = flags.allies, day, sold, duels }; anything missing is read from State.flags or left out. Words: Story/Credits.
 -- One press goes straight to the account; there everybody says ready (ReadyUp). Closes only with the phase: there is nothing behind it to go back to.
@@ -26,121 +26,122 @@ return function(ui, d)
 	local root = Theme.new("Frame", { Name = "Ending", Size = UDim2.fromScale(1, 1), BackgroundColor3 = hex("#0a0d1a"), Active = true, ZIndex = 1, Parent = ui.canvas })
 	local p = { root = root, selfOpen = true, context = "ui", full = true, dim = 0, openSound = "page" }
 	local flags = ui.data.flags or {}
+	local okR, Real = pcall(function() return require("../DayEnding") end)
+	local real = okR and Real.begin() -- in the real Lane, before the real signs (day, 31 Dec); without one, the street of paper below
+	-- ── the sky, night over morning ──────────────────────────────────────────────────────────────────────────
 	local bleed = 160 -- past the safe area
-	local lit, light, morning = 0, nil, nil
-	local okV, vista = pcall(function() return require(script.Parent.Parent.EndLane).open() end)
-	if not okV then warn("[Ending] " .. tostring(vista)) vista = nil end
-	if vista then
+	local function sky(cols, z)
+		local s = box(root, -bleed, -bleed, W + bleed * 2, H + bleed * 2, { color = C.white, z = z })
+		Theme.grad(s, cols, 90)
+		return s
+	end
+	sky({ hex("#5c6f9c"), hex("#a9a0b4"), hex("#f0bd8e"), hex("#ffdca0"), hex("#ffdca0") }, 1)
+	local nightSky = sky({ hex("#070a16"), hex("#101834"), hex("#27305a"), hex("#3a3a62"), hex("#3a3a62") }, 2)
+	local r = Theme.rng(297)
+	local stars = {}
+	for i = 1, 70 do
+		local s = r(2, 5)
+		stars[i] = box(root, r(0, W), r(0, H * 0.62), s, s, { color = hex("#fff3d6"), trans = r(0.1, 0.6), corner = 0.5, z = 3 })
+	end
+	local moon = box(root, W * 0.83, 150, 92, 92, { grad = { hex("#fdf3d2"), hex("#d8cba4") }, gradRot = 50, corner = 0.5, anchor = AN, z = 3 })
+	for i = 1, 3 do box(moon, 46, 46, 92 + i * 34, 92 + i * 34, { color = hex("#fdf3d2"), trans = 0.88 + i * 0.03, corner = 0.5, anchor = AN, z = 0 }) end
+	-- ── the Lane ────────────────────────────────────────────────────────────────────────────────────────────
+	local lane = Theme.stage(ui.canvas, 1920, 1080, { name = "Lane", pad = 0, z = 4 })
+	lane.Parent = root
+	for i = -3, 24 do -- roofs behind roofs
+		local x, h = i * 96 + r(-20, 20), r(150, 250)
+		local b = box(lane, x, GROUND - h, 104, h + 4, { color = hex("#161a30"), z = 1 })
+		local rise = r(50, 96)
+		for k = 0, 25 do box(lane, x + 52, GROUND - h - (k + 0.5) * rise / 26, 118 * (1 - k / 26) + 3, rise / 26 + 1, { color = hex("#161a30"), anchor = AN, z = 1 }) end
+		if r() > 0.5 then box(b, 74, -r(50, 92), 18, 90, { color = hex("#161a30") }) end
+	end
+	box(lane, -900, GROUND - 200, 3720, 204, { color = hex("#120f1a"), z = 4 }) -- the dark between two houses
+	local ground = box(lane, -900, GROUND, 3720, 420, { grad = { hex("#1c1a26"), hex("#0c0a12") }, z = 8 })
+	box(ground, 0, 0, 3720, 5, { color = hex("#4a4254") })
+	for i = 0, 78 do box(ground, i * 48 + (i % 2) * 8, 18 + (i % 3) * 26, 34, 9, { color = hex("#39334a"), trans = 0.5, corner = 0.5 }) end
+	local shops = {}
+	local SW = 1920 / SHOPS
+	for i = 1, SHOPS do
+		local x = (i - 1) * SW + 7
+		local w, h = SW - 14, r(176, 250)
+		local col = hex(({ "#3b2c33", "#2c3340", "#38313f", "#2f3a36", "#40332e" })[(i * 3) % 5 + 1])
+		local f = box(lane, x, GROUND - h, w, h, { z = 5, name = "Shop" .. i, grad = { Theme.shade(col, 1.15), col, Theme.shade(col, 0.6) }, stroke = 2, strokeColor = hex("#120e18") })
+		-- a roof that has been leaning on its neighbour for two hundred years
+		local tip, rise = w / 2 + r(-16, 16), r(58, 100)
+		Theme.texture(f, "ui_wood_v", 0.55, 300, Theme.shade(col, 1.7))
+		local beam = hex("#1a1219") -- the timbers, no two the same age
+		for _, q in { { 5, h - 118, 5, 4 }, { w - 5, h - 118, w - 5, 4 }, { 5, 7, w - 5, 7 }, { 5, h - 120, w - 5, h - 120 }, { w * 0.72, h - 120, w - 6, 10 }, { w * 0.28, 8, 6, h * 0.24 } } do line(f, q[1], q[2], q[3], q[4], 7, beam, { z = 2 }) end
+		for k = 0, 21 do
+			local u = k / 21
+			local half = (w / 2 + 12) * (1 - u) + 3
+			box(lane, x + w / 2 + (tip - w / 2) * u, GROUND - h - u * rise, half * 2 + (k % 3), rise / 21 + 2, { color = Theme.shade(hex("#2b2236"), 0.72 + (k % 3) * 0.2 + r(0, 0.1)), anchor = AN, z = 6, corner = 2 })
+		end
+		local panes = {}
+		for k = 0, 1 do
+			local q = box(f, w * (0.11 + k * 0.31), h - 174, w * 0.26, 44, { color = hex("#10121e"), stroke = 3, strokeColor = hex("#15101a"), corner = 3, z = 2 })
+			box(q, w * 0.12, 0, 2, 44, { color = hex("#15101a"), z = 3 }) box(q, 0, 21, w * 0.26, 2, { color = hex("#15101a"), z = 3 })
+			table.insert(panes, q)
+		end
+		local shopw = box(f, w * 0.1, h - 80, w * 0.48, 58, { color = hex("#10121e"), stroke = 3, strokeColor = hex("#15101a"), corner = 3, z = 2 })
+		for k = 1, 3 do box(shopw, w * 0.12 * k, 0, 2, 58, { color = hex("#15101a"), z = 3 }) end
+		table.insert(panes, shopw)
+		box(f, w * 0.66, h - 84, w * 0.24, 84, { color = Theme.shade(col, 0.45), stroke = 2, strokeColor = hex("#120e18"), corner = 4, z = 2 })
+		local sign = box(f, 2, h - 131, w - 4, 48, { color = hex("#201823"), stroke = 2, strokeColor = hex("#0f0b13"), corner = 3, z = 4 })
+		Theme.texture(sign, "ui_wood", 0.5, 256, hex("#8a6a58"))
+		local name = text(sign, "", 2, 0, w - 8, 48, { font = F.head, size = 25, lh = 0.84, color = C.brassLight, align = "c", v = "m", scaled = true, min = 14, trans = 1, z = 3 })
+		-- the lamp, on its bracket over the door
+		local lx, ly = x + w * 0.85, GROUND - 150
+		line(lane, lx - 16, ly - 30, lx, ly - 30, 4, hex("#0f0b13"), { z = 7 })
+		line(lane, lx, ly - 30, lx, ly - 14, 3, hex("#0f0b13"), { z = 7 })
+		local halo = {}
+		for k = 1, 9 do halo[k] = box(lane, lx, ly, 26 + k * 24, 26 + k * 24, { color = C.lantern, trans = 1, corner = 0.5, anchor = AN, z = 7 }) end
+		local lamp = box(lane, lx, ly, 20, 28, { color = hex("#1b1a26"), corner = 5, stroke = 3, strokeColor = hex("#0f0b13"), anchor = AN, z = 8 })
+		local pool = {}
+		for k = 1, 5 do pool[k] = box(lane, x + w * 0.62, GROUND + 6 + k * 5, 60 + k * 26, 6 + k * 7, { color = C.lantern, trans = 1, corner = 0.5, anchor = AN, z = 9 }) end
+		shops[i] = { panes = panes, name = name, lamp = lamp, halo = halo, pool = pool, sign = sign, lx = lx, ly = ly }
+	end
+	local lit = 0
+	local function morning(k, t) -- 0 night … 1 day
+		tween(nightSky, t, { BackgroundTransparency = k }, Enum.EasingStyle.Sine)
+		for i, s in stars do tween(s, t, { BackgroundTransparency = math.min(1, 0.25 + k * (0.8 + (i % 5) * 0.2)) }, Enum.EasingStyle.Sine) end
+		tween(moon, t, { Position = UDim2.fromOffset(W * 0.83 + k * 70, 150 + k * 330), BackgroundTransparency = k * 0.8 }, Enum.EasingStyle.Sine)
+	end
+	local function light(i, who, quick)
+		local s = shops[i]
+		if not s or s.on then return end
+		s.on = true
+		lit += 1
+		local t = if quick then 0.15 else 0.7
+		s.name.Text = who or ""
+		tween(s.name, t, { TextTransparency = 0 })
+		tween(s.sign, t, { BackgroundColor3 = hex("#4b2a1e") })
+		s.lamp.BackgroundColor3 = hex("#fff0c0")
+		if not quick then Theme.pop(s.lamp, 2.1, 0.6) end
+		for k, h in s.halo do tween(h, t, { BackgroundTransparency = 0.86 + k * 0.011 }) end
+		for k, q in s.panes do tween(q, t * 1.4, { BackgroundColor3 = if k == 2 then hex("#e2a04c") else hex("#ffcf7a") }, nil, nil, if quick then 0 else k * 0.18) end
+		for _, q in s.pool do tween(q, t, { BackgroundTransparency = 0.88 }) end
+		morning(0.62 * lit / SHOPS, t * 2)
+	end
+	local lights = nil -- the shop windows and the sky of that morning (client/EndLights)
+	if real then
+		local okL, l = pcall(function() return require("../EndLights").begin() end)
+		if okL then lights = l else warn("[Ending] " .. tostring(l)) end
+		if lights then ui.bin:add(lights.close) end
 		root.BackgroundTransparency = 1
-		ui.bin:add(vista.close)
-		local shade = box(root, -bleed, H * 0.42, W + bleed * 2, H * 0.58 + bleed, { color = hex("#05060c"), z = 1 }) -- something for the words to lie on
-		Theme.new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.45, 0.45), NumberSequenceKeypoint.new(1, 0.12) }), Parent = shade })
-		light = function(i, _, quick)
-			vista.light(i, quick)
-			lit = vista.lit
-		end
-		morning = function(k, t)
-			vista.morning(t)
-			tween(shade, t, { BackgroundTransparency = 1 }, Enum.EasingStyle.Sine)
-		end
-	else
-		-- ── the sky, night over morning ──────────────────────────────────────────────────────────────────────────
-		local function sky(cols, z)
-			local s = box(root, -bleed, -bleed, W + bleed * 2, H + bleed * 2, { color = C.white, z = z })
-			Theme.grad(s, cols, 90)
-			return s
-		end
-		sky({ hex("#5c6f9c"), hex("#a9a0b4"), hex("#f0bd8e"), hex("#ffdca0"), hex("#ffdca0") }, 1)
-		local nightSky = sky({ hex("#070a16"), hex("#101834"), hex("#27305a"), hex("#3a3a62"), hex("#3a3a62") }, 2)
-		local r = Theme.rng(297)
-		local stars = {}
-		for i = 1, 70 do
-			local s = r(2, 5)
-			stars[i] = box(root, r(0, W), r(0, H * 0.62), s, s, { color = hex("#fff3d6"), trans = r(0.1, 0.6), corner = 0.5, z = 3 })
-		end
-		local moon = box(root, W * 0.83, 150, 92, 92, { grad = { hex("#fdf3d2"), hex("#d8cba4") }, gradRot = 50, corner = 0.5, anchor = AN, z = 3 })
-		for i = 1, 3 do box(moon, 46, 46, 92 + i * 34, 92 + i * 34, { color = hex("#fdf3d2"), trans = 0.88 + i * 0.03, corner = 0.5, anchor = AN, z = 0 }) end
-		-- ── the Lane ────────────────────────────────────────────────────────────────────────────────────────────
-		local lane = Theme.stage(ui.canvas, 1920, 1080, { name = "Lane", pad = 0, z = 4 })
-		lane.Parent = root
-		for i = -3, 24 do -- roofs behind roofs
-			local x, h = i * 96 + r(-20, 20), r(150, 250)
-			local b = box(lane, x, GROUND - h, 104, h + 4, { color = hex("#161a30"), z = 1 })
-			local rise = r(50, 96)
-			for k = 0, 25 do box(lane, x + 52, GROUND - h - (k + 0.5) * rise / 26, 118 * (1 - k / 26) + 3, rise / 26 + 1, { color = hex("#161a30"), anchor = AN, z = 1 }) end
-			if r() > 0.5 then box(b, 74, -r(50, 92), 18, 90, { color = hex("#161a30") }) end
-		end
-		box(lane, -900, GROUND - 200, 3720, 204, { color = hex("#120f1a"), z = 4 }) -- the dark between two houses
-		local ground = box(lane, -900, GROUND, 3720, 420, { grad = { hex("#1c1a26"), hex("#0c0a12") }, z = 8 })
-		box(ground, 0, 0, 3720, 5, { color = hex("#4a4254") })
-		for i = 0, 78 do box(ground, i * 48 + (i % 2) * 8, 18 + (i % 3) * 26, 34, 9, { color = hex("#39334a"), trans = 0.5, corner = 0.5 }) end
-		local shops = {}
-		local SW = 1920 / SHOPS
-		for i = 1, SHOPS do
-			local x = (i - 1) * SW + 7
-			local w, h = SW - 14, r(176, 250)
-			local col = hex(({ "#3b2c33", "#2c3340", "#38313f", "#2f3a36", "#40332e" })[(i * 3) % 5 + 1])
-			local f = box(lane, x, GROUND - h, w, h, { z = 5, name = "Shop" .. i, grad = { Theme.shade(col, 1.15), col, Theme.shade(col, 0.6) }, stroke = 2, strokeColor = hex("#120e18") })
-			-- a roof that has been leaning on its neighbour for two hundred years
-			local tip, rise = w / 2 + r(-16, 16), r(58, 100)
-			Theme.texture(f, "ui_wood_v", 0.55, 300, Theme.shade(col, 1.7))
-			local beam = hex("#1a1219") -- the timbers, no two the same age
-			for _, q in { { 5, h - 118, 5, 4 }, { w - 5, h - 118, w - 5, 4 }, { 5, 7, w - 5, 7 }, { 5, h - 120, w - 5, h - 120 }, { w * 0.72, h - 120, w - 6, 10 }, { w * 0.28, 8, 6, h * 0.24 } } do line(f, q[1], q[2], q[3], q[4], 7, beam, { z = 2 }) end
-			for k = 0, 21 do
-				local u = k / 21
-				local half = (w / 2 + 12) * (1 - u) + 3
-				box(lane, x + w / 2 + (tip - w / 2) * u, GROUND - h - u * rise, half * 2 + (k % 3), rise / 21 + 2, { color = Theme.shade(hex("#2b2236"), 0.72 + (k % 3) * 0.2 + r(0, 0.1)), anchor = AN, z = 6, corner = 2 })
-			end
-			local panes = {}
-			for k = 0, 1 do
-				local q = box(f, w * (0.11 + k * 0.31), h - 174, w * 0.26, 44, { color = hex("#10121e"), stroke = 3, strokeColor = hex("#15101a"), corner = 3, z = 2 })
-				box(q, w * 0.12, 0, 2, 44, { color = hex("#15101a"), z = 3 }) box(q, 0, 21, w * 0.26, 2, { color = hex("#15101a"), z = 3 })
-				table.insert(panes, q)
-			end
-			local shopw = box(f, w * 0.1, h - 80, w * 0.48, 58, { color = hex("#10121e"), stroke = 3, strokeColor = hex("#15101a"), corner = 3, z = 2 })
-			for k = 1, 3 do box(shopw, w * 0.12 * k, 0, 2, 58, { color = hex("#15101a"), z = 3 }) end
-			table.insert(panes, shopw)
-			box(f, w * 0.66, h - 84, w * 0.24, 84, { color = Theme.shade(col, 0.45), stroke = 2, strokeColor = hex("#120e18"), corner = 4, z = 2 })
-			local sign = box(f, 2, h - 131, w - 4, 48, { color = hex("#201823"), stroke = 2, strokeColor = hex("#0f0b13"), corner = 3, z = 4 })
-			Theme.texture(sign, "ui_wood", 0.5, 256, hex("#8a6a58"))
-			local name = text(sign, "", 2, 0, w - 8, 48, { font = F.head, size = 25, lh = 0.84, color = C.brassLight, align = "c", v = "m", scaled = true, min = 14, trans = 1, z = 3 })
-			-- the lamp, on its bracket over the door
-			local lx, ly = x + w * 0.85, GROUND - 150
-			line(lane, lx - 16, ly - 30, lx, ly - 30, 4, hex("#0f0b13"), { z = 7 })
-			line(lane, lx, ly - 30, lx, ly - 14, 3, hex("#0f0b13"), { z = 7 })
-			local halo = {}
-			for k = 1, 9 do halo[k] = box(lane, lx, ly, 26 + k * 24, 26 + k * 24, { color = C.lantern, trans = 1, corner = 0.5, anchor = AN, z = 7 }) end
-			local lamp = box(lane, lx, ly, 20, 28, { color = hex("#1b1a26"), corner = 5, stroke = 3, strokeColor = hex("#0f0b13"), anchor = AN, z = 8 })
-			local pool = {}
-			for k = 1, 5 do pool[k] = box(lane, x + w * 0.62, GROUND + 6 + k * 5, 60 + k * 26, 6 + k * 7, { color = C.lantern, trans = 1, corner = 0.5, anchor = AN, z = 9 }) end
-			shops[i] = { panes = panes, name = name, lamp = lamp, halo = halo, pool = pool, sign = sign, lx = lx, ly = ly }
-		end
-		morning = function(k, t) -- 0 night … 1 day
-			tween(nightSky, t, { BackgroundTransparency = k }, Enum.EasingStyle.Sine)
-			for i, s in stars do tween(s, t, { BackgroundTransparency = math.min(1, 0.25 + k * (0.8 + (i % 5) * 0.2)) }, Enum.EasingStyle.Sine) end
-			tween(moon, t, { Position = UDim2.fromOffset(W * 0.83 + k * 70, 150 + k * 330), BackgroundTransparency = k * 0.8 }, Enum.EasingStyle.Sine)
-		end
-		light = function(i, who, quick)
-			local s = shops[i]
-			if not s or s.on then return end
-			s.on = true
-			lit += 1
-			local t = if quick then 0.15 else 0.7
-			s.name.Text = who or ""
-			tween(s.name, t, { TextTransparency = 0 })
-			tween(s.sign, t, { BackgroundColor3 = hex("#4b2a1e") })
-			s.lamp.BackgroundColor3 = hex("#fff0c0")
-			if not quick then Theme.pop(s.lamp, 2.1, 0.6) end
-			for k, h in s.halo do tween(h, t, { BackgroundTransparency = 0.86 + k * 0.011 }) end
-			for k, q in s.panes do tween(q, t * 1.4, { BackgroundColor3 = if k == 2 then hex("#e2a04c") else hex("#ffcf7a") }, nil, nil, if quick then 0 else k * 0.18) end
-			for _, q in s.pool do tween(q, t, { BackgroundTransparency = 0.88 }) end
-			morning(0.62 * lit / SHOPS, t * 2)
-		end
+		for _, x in root:GetChildren() do if x:IsA("GuiObject") then x.Visible = false end end
+		local shade = box(root, -bleed, -bleed, W + bleed * 2, H * 0.62 + bleed, { color = hex("#05060c"), z = 3, name = "Shade" }) -- white words on a street full of windows
+		local g = Instance.new("UIGradient")
+		g.Rotation, g.Transparency = 90, NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(0.7, 0.5), NumberSequenceKeypoint.new(1, 1) })
+		g.Parent = shade
+		local foot = box(root, -bleed, H * 0.66, W + bleed * 2, H * 0.34 + bleed, { color = hex("#05060c"), z = 3, name = "Foot" }) -- the names stand below: over them is the sign they belong to
+		local g2 = Instance.new("UIGradient")
+		g2.Rotation, g2.Transparency = 90, NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.35), NumberSequenceKeypoint.new(1, 0.2) })
+		g2.Parent = foot
 	end
 	-- ── the words ───────────────────────────────────────────────────────────────────────────────────────────
 	local stage = Theme.stage(ui.canvas, 1840, 1040, { name = "Words", pad = 14, z = 10 })
 	stage.Parent = root
-	local words = box(stage, 0, if vista then 500 else 0, 1840, if vista then 540 else 620, { name = "Reel", clip = true }) -- in the lane the signs are what one looks at: the words keep to the foot of it
+	local words = box(stage, 0, 0, 1840, 620, { name = "Reel", clip = true })
 	local ok, list = pcall(function() return require(Shared.Story.Credits).list end)
 	list = ok and type(list) == "table" and #list > 0 and list or FALLBACK
 	local finished = false
@@ -159,11 +160,12 @@ return function(ui, d)
 		f:Destroy()
 	end
 	local function big(f, s, y, size, o)
-		if Theme.device() == "touch" then size *= 1.22 end
 		o = o or {}
+		if Theme.device() == "touch" then size *= 1.2 end
 		return text(f, s, 120, y, 1600, size * 1.35, { font = o.font or F.title, size = size, color = o.color or C.waxCandle, align = "c", v = "m", scaled = true, min = 28, stroke = 2.5, strokeColor = hex("#0a0d1a"), strokeTrans = 0.35 })
 	end
 	local account
+	local n0 = 0 -- how many names have gone by
 	local function finale()
 		if finished then return end
 		finished = true
@@ -172,7 +174,15 @@ return function(ui, d)
 		local names = {}
 		for _, e in list do if e.kind == "name" then table.insert(names, e.text) end end
 		for i = 1, SHOPS do light(i, names[i], true) end
+		if real then Real.all() end
+		if lights then lights.morning(7) end
 		morning(1, 5)
+		if real then -- the last thing to look at is the Lane itself, all thirteen lit and the day coming up behind it; the paper can wait
+			local foot = root:FindFirstChild("Foot")
+			if foot then tween(foot, 1.2, { BackgroundTransparency = 1 }) end
+			task.wait(if n0 >= SHOPS then 7.5 else 4)
+			if not root.Parent then return end
+		end
 		-- the account of the shop
 		account = box(stage, 0, 0, 1840, 1040, { name = "Account", z = 3 })
 		local c = Theme.parchment(account, 200, 26, 1180, 664, { seed = 77, tone = "cream", rot = -0.4, z = 2, lift = 16, mug = false })
@@ -227,21 +237,20 @@ return function(ui, d)
 	end
 	skipB = Theme.brassButton(stage, 1500, 18, 320, 74, { name = "SkipCredits", reach = 16, text = "To the morning", color = "dark", size = 32, z = 20, on = finale })
 	p.first = skipB
-	if vista then
-		vista.cut = function() -- from one side of the lane to the other: an eye that shuts for a moment
-			local lid = box(root, -bleed, -bleed, W + bleed * 2, H + bleed * 2, { color = hex("#080504"), z = 2, name = "Lid" })
-			tween(lid, 0.55, { BackgroundTransparency = 1 }, Enum.EasingStyle.Sine)
-			task.delay(0.6, function() lid:Destroy() end)
-		end
-	end
 	-- ── the reel ────────────────────────────────────────────────────────────────────────────────────────────
-	if not vista then root.BackgroundTransparency = 0 end
+	root.BackgroundTransparency = if real then 1 else 0
 	local curtain = box(root, -bleed, -bleed, W + bleed * 2, H + bleed * 2, { color = hex("#080504"), z = 60, name = "Curtain" })
 	tween(curtain, 1.4, { BackgroundTransparency = 1 }, Enum.EasingStyle.Sine)
 	ui.bin:add(task.spawn(function()
 		local i, n = 1, 0
 		while i <= #list and not finished do
 			local e = list[i]
+			if real then
+				local low = e.kind == "name"
+				words.Position = UDim2.fromOffset(0, if low then 590 else 0)
+				local sh = root:FindFirstChild("Shade")
+				if sh and low and not sh:GetAttribute("Gone") then sh:SetAttribute("Gone", true) tween(sh, 1, { BackgroundTransparency = 1 }) end
+			end
 			if e.kind == "title" then
 				show(function(f) return { big(f, e.text or "", 170, 100), big(f, e.sub or "", 330, 46, { font = F.hand, color = C.honey }) } end, 3)
 			elseif e.kind == "role" then -- all the roles in a row go up the screen together
@@ -252,7 +261,7 @@ return function(ui, d)
 				end
 				i -= 1
 				local rowH = 74
-				local f = box(words, 0, if vista then 540 else 620, 1840, #roles * rowH, { name = "Roll" })
+				local f = box(words, 0, 620, 1840, #roles * rowH, { name = "Roll" })
 				for k, q in roles do
 					text(f, q.text or "", 60, (k - 1) * rowH, 830, rowH, { font = F.head, size = 38, color = C.honey, align = "r", v = "m", scaled = true, min = 26, stroke = 2, strokeColor = hex("#0a0d1a"), strokeTrans = 0.4 })
 					text(f, q.sub or "", 940, (k - 1) * rowH, 850, rowH, { font = F.hand, size = 38, color = C.waxCandle, v = "m", scaled = true, min = 26, stroke = 2, strokeColor = hex("#0a0d1a"), strokeTrans = 0.4 })
@@ -263,10 +272,13 @@ return function(ui, d)
 				f:Destroy()
 			elseif e.kind == "name" then
 				n += 1
+				n0 = n
 				light(n, e.text)
+				if real then Real.name(n) end
+				if lights then lights.on(n) end
 				Theme.sound("match", { vol = 0.6 })
 				Theme.sound("name", { vol = 0.55, pitch = 0.9 + n * 0.02 })
-				show(function(f) return { big(f, e.text or "", 210, 88, { color = C.brassLight }), big(f, e.sub or "", 344, 38, { font = F.hand }) } end, if n == SHOPS then 3.2 elseif vista then 2.25 else 1.65)
+				show(function(f) return { big(f, e.text or "", 210, 88, { color = C.brassLight }), big(f, e.sub or "", 344, 38, { font = F.hand }) } end, if n == SHOPS then 3.4 elseif real then 2.3 else 1.65) -- in the real Lane one has to get there first
 			elseif e.kind == "line" then
 				show(function(f) return { big(f, e.text or "", 250, 60, { font = F.head }) } end, 1.7)
 			end
@@ -281,16 +293,19 @@ return function(ui, d)
 		if type(more) == "table" and not finished then for k, v in more do d[k] = v end end
 	end
 	function p.back()
-		if not finished then finale() end
+		if not finished then task.spawn(finale) end
 		return true
 	end
-	function p.action(a) if a == "Confirm" and not finished and Theme.device() ~= "gamepad" then finale() end end
+	function p.action(a) if a == "Confirm" and not finished and Theme.device() ~= "gamepad" then task.spawn(finale) end end
 	function p.update(patch) if p.ready then p.ready.update(patch) end end
 	function p.closing(done)
 		curtain.BackgroundTransparency = 1
 		tween(curtain, 0.55, { BackgroundTransparency = 0 }, Enum.EasingStyle.Sine)
 		if account then Theme.close(account, "drop", nil, true) end
-		task.delay(0.6, done)
+		task.delay(0.6, function()
+			if real then Real.done() end
+			done()
+		end)
 	end
 	p.lit = function() return lit end
 	return p

@@ -700,7 +700,7 @@ films.Ending = { phases = { Ending = true, Finale = true }, seconds = 75, play =
 	film.length = math.min(13, film.length)
 	film.cutBack = true
 	film.after_ = function() credits(p) end
-	film:mood("LastDawn") -- it gets light at the end of the credits, when the last of the thirteen is home (client/EndLane)
+	film:mood("LastDawn") -- it gets light at the end of the credits, when the last of the thirteen is home (client/DayEnding)
 	veil.BackgroundTransparency = 0
 	black(false, 1.8)
 	local door = marker("Door")

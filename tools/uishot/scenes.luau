@@ -370,11 +370,6 @@ local function fin(secs, act) return function(W)
 	W.step(secs) if act then act(W) end
 end end
 L.ending, L.endingroles, L.endingaccount = fin(33), fin(11), fin(3, function(W) W.press("Back") W.step(7) end)
-local function inLane(f) return function(W) -- the same with the real lane behind it: the picture is given with --bg
-	W.require("src/client/EndLane").open = function() local v = { lit = 0 } v.light = function() v.lit += 1 end v.morning, v.close = function() end, function() end return v end
-	f(W)
-end end
-L.lanetitle, L.lanename, L.laneroles, L.laneaccount = inLane(fin(2.2)), inLane(fin(31)), inLane(fin(11)), inLane(L.endingaccount)
 S.list = L
 local function demo(nights) return function(W) -- the graphics demo's buttons (client/Demo)
 	W.env.workspace.GetAttribute = function() return "look" end

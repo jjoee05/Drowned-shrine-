@@ -44,6 +44,7 @@ Wants.list = {
 }
 Wants.byId = {} :: { [string]: any }
 for _, w in Wants.list do Wants.byId[w.id] = w end
+for id, l in require("../DayLines").WANT do for _, x in l do if Wants.byId[id] then table.insert(Wants.byId[id].lines, x) end end end -- more ways of saying it (day, 31 Dec)
 -- the SHAPE some customers hope for: Wants.wishes[pattern id in Items.patterns] = { ways of saying it }. Said after the want line.
 -- things, so a wish proves nothing. Each line holds the one detail that tells the shapes apart.   Wants.wish(rng, id) -> string ("" when there is none)
 Wants.wishes = {
