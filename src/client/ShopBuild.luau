@@ -27,9 +27,11 @@ local function partsOf(m)
 	return l
 end
 -- one unit = one direct child of the group: a wall, or a whole piece of furniture. Lights belong to whatever hangs nearest above them
-local function gather(group)
+local function gather(groups) -- a step may be laid down in several groups of one name (the front room's things and the new room itself): all of them rise. Until 31 Dec only the first did, and the vault stood there at once
 	local units, lights = {}, {}
-	for _, c in group:GetChildren() do
+	local all = {}
+	for _, g in groups do for _, c in g:GetChildren() do table.insert(all, c) end end
+	for _, c in all do
 		local ps = partsOf(c)
 		local e = { parts = {}, lights = {} }
 		local lo, hi = V3(1e9, 1e9, 1e9), V3(-1e9, -1e9, -1e9)
@@ -132,12 +134,12 @@ function ShopBuild.start_(step)
 		-- the new map has come: hide the room at once, wait for its pieces, then raise it
 		if not s.units then
 			local map = workspace:FindFirstChild("Shop" .. step)
-			local group = map and map:FindFirstChild("Step_" .. step)
-			if group then
+			local groups, n = {}, 0
+			for _, g in if map then map:GetChildren() else {} do if g.Name == "Step_" .. step then table.insert(groups, g) n += #g:GetDescendants() end end
+			if #groups > 0 then
 				s.count = s.count or -1
-				local n = #group:GetDescendants()
 				if n == s.count then -- nothing more has arrived since the last frame
-					s.units, s.lights = gather(group)
+					s.units, s.lights = gather(groups)
 					s.plan = Show.plan(s.units, step)
 					s.rise = s.t
 					for _, l in s.lights do l.l.Enabled = false end
