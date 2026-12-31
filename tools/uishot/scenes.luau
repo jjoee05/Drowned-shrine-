@@ -195,6 +195,42 @@ local function reveal(o) return function(W) boot(W, closing({ phase = "Day" })) 
 L.reveal = function(W) local w = table.clone(S.wands.w1) w.marks = { { step = "carve", kind = "gouge", text = "A gouge where the knife went in too far.", at = 0.3 }, { step = "core", kind = "short", text = "The core sits short of the tip." }, { step = "bind", kind = "hasty", text = "The rune was burnt in a hurry: pale at one end." } } reveal({ wand = w })(W) end
 L.revealclean = reveal({ coop = true, by = "Jo & Marlow" })
 L.revealburst = reveal({ exploded = true })
+-- the real Hud over an empty room (hands and interface): hud (a day), hudnight (a job, hurt, a note, a line said)
+local function hud(state, act) return function(W)
+	local device = W.controls.device
+	local R3 = require("@lune/roblox")
+	W.mods["src/client/Hud"] = nil
+	local sig = function() return { Connect = function() return { Disconnect = function() end } end } end
+	W.services.ProximityPromptService = { PromptShown = sig(), PromptHidden = sig(), PromptTriggered = sig(), PromptButtonHoldBegan = sig(), PromptButtonHoldEnded = sig() }
+	W.services.Lighting = W.services.Lighting or W.inst("Folder")
+	W.services.Players.PlayerRemoving = W.services.Players.PlayerRemoving or sig()
+	W.get = W.get or {}
+	W.get.IsTenFootInterface = function() return function() return device ~= "touch" end end
+	local nop = function() end
+	W.mods["src/client/Camera"] = { mode = "play", cframe = R3.CFrame.new(0, 5, 0), body = { speed = 0, down = 0 }, setUIMode = nop, shake = nop, kick = nop, punchFov = nop }
+	W.mods["src/client/Viewmodel"] = { play = nop, canPlay = function() return false end, event = { Connect = nop } }
+	W.mods["src/client/DayWonder"] = { start = nop, init = nop }
+	W.mods["src/client/DayGuide"] = { start = nop, init = nop }
+	W.mods["src/client/Feel/Haptics"] = { pulse = nop }
+	local CS = W.require("src/client/ClientState")
+	CS.init()
+	local H = W.require("src/client/Hud")
+	H.init()
+	H.start()
+	W.fire("State", state, true)
+	W.step(2.5)
+	if act then act(W, H) end
+end end
+L.hud = hud(closing({ phase = "Day", day = 9, clock = 0.4, objective = "Somebody is at the counter." }))
+L.hudnight = hud(closing({ phase = "Night", day = 9, objective = "Take the wedge to the oak", mission = { id = "oak", title = "The Falling Oak", bars = { { label = "The oak", value = 0.62 } } } }), function(W, H)
+	H.toast({ text = "A new core for the shelf: oak heart-grain.", tone = "good", icon = "wand" })
+	H.subtitle("Mother Tansy", "Stand on the side it isn't falling. That's the whole of forestry.", 6)
+	W.step(1)
+end)
+L.hudhurt = hud(closing({ phase = "Night", day = 9, objective = "Get to the bell", players = { ["1"] = { name = "Jo", coat = 1, ready = false, hp = 24, maxHp = 100, down = false, where = "Area_church" }, ["2"] = { name = "Marlow", coat = 2, ready = false, hp = 60, maxHp = 100, down = false, where = "Area_church" } } }), function(W, H)
+	H.hurt(26)
+	W.step(0.15)
+end)
 -- the finished label, by rarity (hands and interface): revealdone1 .. revealdone7
 for r, q in { { 1, 1 }, { 1, 3 }, { 1.2, 12 }, { 2, 60 }, { 2, 500 }, { 3, 5000 }, { 4, 60000 } } do L["revealdone" .. r] = function(W) reveal({ roll = { r = r, luck = q[1], oneIn = q[2], new = r == 5 } })(W) for _, z in W.UI.UI and { 1 } or { 1 } do W.click(W.find("Skip")) W.step(4) end end end
 -- the pause board (front): each tab
