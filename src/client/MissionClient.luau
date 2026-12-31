@@ -234,6 +234,23 @@ function common.slow(d)
 	end
 end
 function common.warp(d) if d.look and Camera and Camera.face then task.delay(0.05, Camera.face, d.look) end end
+function common.grade(d) -- not one of the mission's own things: it stays a moment when the night is over
+	if not Ui then return end
+	local w = Ui.medal(d)
+	task.delay(w.land, function()
+		if Audio and Audio.play then Audio.play(if d.grade == "bronze" then "coin" else "levelup", nil, { pitch = if d.grade == "gold" then 1.12 else 0.95 }) end
+		if Controls and Controls.rumble then Controls.rumble(0.7, 0.5, 0.18) end
+	end)
+end
+function common.again()
+	if Camera and Camera.shake then Camera.shake(0.4, 0.4) end
+	if Audio and Audio.play then Audio.play("ward_ready", nil, { pitch = 0.8 }) end
+	if live then
+		live:hint("Dodge", "Up again!")
+		local c = live
+		c:after(1.6, function() c:hint(nil) end)
+	end
+end
 function common.shake(d) if Camera and Camera.shake then Camera.shake(d.k or 0.3, d.time or 0.6) end end
 function common.look(d) if Camera and Camera.lookAt then Camera.lookAt(d.at, d.time or 0.7) end end
 local function onCue(kind, data)

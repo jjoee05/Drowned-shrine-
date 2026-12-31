@@ -37,6 +37,7 @@ return function(C)
 		return cf or (actor and actor.Parent and actor.CFrame * CF(rest or V3(0, 12, 0))) or CF(0, -500, 0)
 	end
 
+	local WOUND = V3(0, 10.6, -12.2)
 	local T = Things(C)
 	local Break = require("./_break")(C, function(m, k) return T.make(m, k) end, function(h, cf) T.mid(h, cf) end, function(h) T.free(h) end)
 	local FX = sib("FX")
@@ -130,9 +131,83 @@ return function(C)
 	end
 	C:keep(wipe)
 	local function onFloor(p) return (Draw.ground(p + V3(0, 6, 0), 4, 24)) + V3(0, 0.14, 0) end
+	local fillK, fillL, stopFill = 0, nil, nil
+	-- hit it while it breathes in: every blow goes up a note, and the light in its chest swells
+	C:on("dr_fill", function(d)
+		fillK = d.k
+		C:sound("bench_thump", nil, { pitch = 0.8 + 0.9 * d.k, vol = 0.9 })
+		if d.by == C.uid then C:rumble(0.3 + 0.4 * d.k, 0.6 * d.k, 0.07) end
+	end)
+	C:on("dr_choke", function(d)
+		if sweep then sweep.dead = true end
+		wipe()
+		C:hint(nil)
+		local m = bone(d.actor, "Mouth", V3(0, 24, -36))
+		for i = 1, 3 do C:after((i - 1) * 0.09, function()
+			C:fx("explodeWand", CF(m.Position + V3(math.random(-3, 3), math.random(-2, 3), math.random(-3, 3))), { color = color, size = 3.4 - i * 0.6 })
+		end) end
+		local p, l = glow(m.Position, 60, 9, nil)
+		C:after(0.05, function() game:GetService("TweenService"):Create(l, TweenInfo.new(0.7), { Brightness = 0 }):Play() end)
+		C:after(0.9, function() p:Destroy() end)
+		C:shake(0.9, 0.7)
+		C:rumble(1, 0.8, 0.35)
+	end)
+	C:on("dr_through", function()
+		C:sound("levelup", nil, { vol = 0.45, pitch = 1.35 })
+		C:shake(0.3, 0.3)
+		C:rumble(0.4, 1, 0.2)
+	end)
+	C:on("dr_chain", function(d)
+		if d.n >= 2 then C:sound("bell_counter", nil, { pitch = min(1.9, 0.9 + 0.09 * d.n), vol = 0.5 }) end
+	end)
+	-- a ball of fire: it swells between its teeth first, then it comes; a ring closes on it while it is yours to send back
+	C:on("dr_spit", function(d)
+		local p, l = glow(bone(d.actor, "Mouth", V3(0, 24, -36)).Position, 26, 0)
+		local _, im = Draw.halo(p, tint, 8, 1)
+		local stop
+		stop = C:frame(function(_, t)
+			local k = clamp(1 - (d.t - t) / 0.42, 0, 1)
+			p.CFrame = bone(d.actor, "Mouth", V3(0, 24, -36))
+			l.Brightness = 5 * k
+			if im then im.ImageTransparency = 1 - 0.8 * k end
+			if t > d.t + 0.05 then stop() p:Destroy() end
+		end)
+		if d.by == C.uid then
+			C:sound("tell_bolt", nil, { pitch = 0.85 + 0.08 * d.i, vol = 0.8 })
+			if (C.toldBack or 0) < 4 then
+				C.toldBack = (C.toldBack or 0) + 1
+				C:hint("Ward", "Just before it lands!")
+				C:after(1.9, function() C:hint(nil) end)
+			end
+		end
+	end)
+	C:on("dr_back", function(d)
+		C.toldBack = 9
+		C:hint(nil)
+		local b, t0 = Draw.bolt(hex("#ffe9b8"), 2.6), C:now()
+		local stop
+		stop = C:frame(function(_, t)
+			local k = (t - t0) / max(0.05, d.time)
+			local to = bone(d.actor, "Breast", WOUND).Position
+			if k >= 1 then
+				stop()
+				b.stop()
+				C:fx("explodeWand", CF(to), { color = "#ffd58a", size = 2.6 })
+				C:sound("hit_stone", to, { pitch = 0.6 })
+				if d.by == C.uid then
+					C:sound("levelup", nil, { vol = 0.4, pitch = 1 + 0.08 * d.n })
+					C:shake(0.45, 0.35)
+					C:rumble(0.9, 0.6, 0.2)
+				end
+				return
+			end
+			b.move(d.from:Lerp(to, k) + V3(0, 5 * sin(k * pi), 0), to - d.from)
+		end)
+	end)
 	C:on("dr_sweep", function(d)
 		wipe()
 		sweep = d
+		fillK = 0
 		d.shades, d.fan = {}, {}
 		-- what is safe: behind each rock that still stands, a cool patch
 		for _, k in rocks do
@@ -184,9 +259,10 @@ return function(C)
 			end
 		end
 		C:sound("tell_blow", nil, { pitch = 0.7, vol = 0.9 })
-		if (C.toldHide or 0) < 2 then
+		if d.again then C:sound("dragon_growl", nil, { pitch = 1.5, vol = 0.7 }) end
+		if (C.toldHide or 0) < 2 and not d.again then
 			C.toldHide = (C.toldHide or 0) + 1
-			C:hint("Move", "Behind a rock!")
+			C:hint("Cast", "Its chest! Or behind a rock")
 			C:after(max(0.5, d.t - C:now()), function() C:hint(nil) end)
 		end
 		-- the fire itself
@@ -195,6 +271,12 @@ return function(C)
 		local hot, hl = glow(V3(0, -400, 0), 60, 0, if d.type == "cinder" then hex("#ff8a3a") else nil)
 		local lit, burnT, held, stop = false, 0, false, nil
 		stop = C:frame(function(_, t)
+			if d.dead then
+				stop()
+				nozzle:Destroy()
+				hot:Destroy()
+				return
+			end
 			local m = bone(d.actor, "Mouth", V3(0, 24, -36))
 			local dir = Ride.sweep(d, t)
 			local to = d.from + dir * 34
@@ -339,9 +421,16 @@ return function(C)
 	end)
 
 	-- ── the light in its chest, and the plate over it ──
-	local WOUND = V3(3.66, 12.9, -9.55)
 	local open = nil
 	local wp, wl = glow(V3(0, -400, 0), 20, 0)
+	local wg, wi = Draw.halo(wp, tint, 8, 1) -- what to shoot at, and how long there is: it is big when it opens and small when it closes
+	local wg2, wi2 = Draw.halo(wp, hex("#fff0c8"), 3, 1)
+	local function mark(size, k)
+		if not wg then return end
+		wg.MaxDistance, wg2.MaxDistance = 400, 400
+		wg.Size, wg2.Size = UDim2.fromScale(size, size), UDim2.fromScale(size * 0.42, size * 0.42)
+		wi.ImageColor3, wi.ImageTransparency, wi2.ImageTransparency = tint, 1 - 0.85 * k, 1 - 0.9 * k
+	end
 	C:on("dr_plate", function(d)
 		if d.half then
 			local cf = bone(d.actor, "Wound", WOUND)
@@ -385,13 +474,25 @@ return function(C)
 		end
 	end)
 	C:frame(function(_, t)
-		if not open then return end
-		if t > open.till or typeof(open.actor) ~= "Instance" or not open.actor.Parent then
-			open = nil
+		if sweep and not sweep.dead and not sweep.again and t < sweep.t and typeof(sweep.actor) == "Instance" and sweep.actor.Parent then -- it is filling: each blow swells it
+			wp.CFrame = bone(sweep.actor, "Breast", WOUND) * CF(0, 0, -1)
+			wl.Brightness = 2 + 5 * fillK + math.sin(t * 24)
+			mark(9 + 6 * fillK + 1.2 * math.sin(t * 24), clamp((sweep.t - t) * 5, 0, 1))
+			return
+		end
+		if not open then
+			mark(1, 0)
 			wl.Brightness = 0
 			return
 		end
-		wp.CFrame = bone(open.actor, "Wound", WOUND) * CF(1.6, 0, 0)
+		if t > open.till or typeof(open.actor) ~= "Instance" or not open.actor.Parent then
+			open = nil
+			wl.Brightness = 0
+			mark(1, 0)
+			return
+		end
+		if not open.soft then mark(5.5 + 7.5 * clamp((open.till - t) / 3.7, 0, 1) + 0.5 * math.sin(t * 9), 1) else mark(1, 0) end
+		wp.CFrame = bone(open.actor, "Breast", WOUND) * CF(0, 0, -1)
 		wl.Brightness = if open.soft then 0.9 + 0.5 * math.sin(t * 2) else 2.2 + 1.4 * math.sin(t * 9)
 		if not open.soft and t - (open.s or 0) > 0.5 then
 			open.s = t
@@ -442,7 +543,20 @@ return function(C)
 		return rel
 	end
 	local SEATS = { V3(0, 0, -1), V3(-1.5, -0.3, 2.6), V3(1.5, -0.3, 5), V3(0, -0.4, 8) }
-	local function seat(i, base) return base * rel * CF(SEATS[i] or SEATS[1]) end
+	local leanX, leanV, burnt, sparks, passed = 0, 0, {}, nil, {}
+	local Controls = sib("Controls")
+	local function seat(i, base) return base * rel * CF(SEATS[i] or SEATS[1]) * CF(if i == ride.i then leanX * Ride.LANE else 0, 0, 0) end
+	-- one lane of fire: a ball that runs down the backbone, and the glow it throws ahead of itself
+	local balls = {}
+	local function ball(n)
+		if balls[n] then return balls[n] end
+		local p, l = glow(V3(0, -400, 0), 11, 0)
+		local g, im = Draw.halo(p, tint:Lerp(Color3.new(1, 1, 1), 0.75), 3.2, 1)
+		local g2, im2 = Draw.halo(p, tint, 8.5, 1)
+		balls[n] = { p = p, l = l, g = g, im = im, im2 = im2, way = Draw.seam(V3(0, -400, 0), V3(0, -400, 1), tint, 1.5) }
+		C:keep(function() balls[n].way.free() end)
+		return balls[n]
+	end
 	local function rolling(t) -- what it is up to: name, 0..1 of the warning, 0..1 of the thing
 		if not ride.plan then return nil, 0, 0 end
 		for _, q in Ride.rolls(ride.plan) do
@@ -507,16 +621,23 @@ return function(C)
 			dt = min(dt, 0.08)
 			local t = if ride.plan then clock() else -1
 			withers(dt)
+			do -- the stick: left and right along its back
+				local ax = Controls and Controls.axis and Controls.axis("Move")
+				local want = clamp(if C.lean then C.lean(t) or 0 elseif ax then ax.X else 0, -1, 1)
+				if ride.plan and ride.plan.calm then want = 0 end
+				leanV += ((want - leanX) * 90 - leanV * 15) * dt
+				leanX = clamp(leanX + leanV * dt, -1.15, 1.15)
+			end
 			local base = rootNow(t)
 			local cf = seat(ride.i, base)
 			local q, warn, k = rolling(if ride.plan then t else -99)
 			-- the body of a rider: thrown about by it, and holding on
 			fling = max(0, fling - dt / 1.7)
 			local hang = sin(min(1, (1 - fling) * 1.0) * pi) * (if fling > 0 then 1 else 0)
-			local eye = (cf * CF(0.9 * hang * ride.side, 5 - 3.6 * hang - (if down then 1.1 else 0), 2.4)).Position
+			local eye = (cf * CF(0.9 * hang * ride.side, 6.2 - 3.8 * hang - (if down then 1.1 else 0), 2.4)).Position
 			local pitch = -0.04 - (if down then 0.10 else 0) + 0.10 * warn * (1 - k)
 			local turn = if q and k <= 0 then 0.10 * warn * -q.dir else 0
-			tilt += ((0.35 * hang * ride.side) - tilt) * min(1, dt * 8)
+			tilt += ((0.35 * hang * ride.side - 0.13 * leanX) - tilt) * min(1, dt * 8)
 			local want = CF(eye) * cf.Rotation * ANG(pitch, turn, tilt)
 			eyeCF = want
 			eyeFov = 78 + (if q then 12 * sin(pi * k) + 5 * warn else 0) + 3 * flash
@@ -560,6 +681,7 @@ return function(C)
 		pull = d.k
 		if d.by == C.uid and d.q and d.q > 0 then
 			flash = d.q
+			if d.run and d.run >= 2 then C:sound("bell_counter", nil, { pitch = min(2, 0.8 + 0.07 * d.run), vol = 0.4 }) end
 			C:sound(if d.q > 0.5 then "bench_thump" else "ui_error", nil, { pitch = if d.q > 0.5 then 0.6 + 0.5 * pull else 0.8, vol = if d.q > 0.5 then 0.9 else 0.4 })
 			if d.q > 0.5 and heartP then C:fx("embers", CF(heartP.Position), { small = true, color = color, size = 0.7 }) end
 			C:rumble(0.3 + 0.5 * d.q, 0.2, 0.08)
@@ -578,8 +700,16 @@ return function(C)
 	end)
 	C:on("dr_held", function(d)
 		if d.by ~= C.uid then return end
-		C:sound("levelup", nil, { vol = 0.25, pitch = 1.3 })
-		C:rumble(0.6, 0.3, 0.5)
+		C:sound("levelup", nil, { vol = if d.fine then 0.6 else 0.25, pitch = if d.fine then 1.5 else 1.2 })
+		C:rumble(if d.fine then 1 else 0.6, 0.3, 0.5)
+		if d.fine then flash = 1 end
+	end)
+	C:on("dr_torn", function(d) -- out it comes
+		flash = 1.6
+		C:shake(1, 0.9)
+		C:rumble(1, 1, 0.6)
+		C:sound("bench_crack", nil, { pitch = 0.6, vol = 1 })
+		if heartP then for i = 0, 3 do C:after(i * 0.1, function() if heartP then C:fx("explodeWand", CF(heartP.Position + UP * i), { color = color, size = 2.2 }) end end) end end
 	end)
 	C:on("dr_calm", function()
 		hint(nil)
@@ -646,6 +776,61 @@ return function(C)
 		end
 		-- its heart, through its back
 		local base = rootNow(t)
+		-- the fire that runs along its spine
+		if rel and plan and mine then
+			sparks = sparks or Ride.sparks(plan)
+			local n = 0
+			local quiet = plan.calm or (plan.last and plan.last - Ride.LAST)
+			for i, s in sparks do
+				local u = (t - (s.t - s.run)) / s.run -- 0 at its shoulders, 1 at you
+				if u <= 0 or u > 1.22 or (quiet and s.t > quiet) then continue end
+				if not passed[i] and u > 0 then
+					passed[i] = 1
+					C:sound("tell_bolt", nil, { pitch = 1.15 - 0.2 * #s.lanes, vol = 0.55 })
+					if (C.toldLean or 0) < 3 then
+						C.toldLean = (C.toldLean or 0) + 1
+						hintNow = "lean"
+						C:hint("Move", "Lean out of its way")
+						C:after(s.run + 0.2, function() if hintNow == "lean" then hint(nil) end end)
+					end
+				end
+				if passed[i] == 1 and u >= 1 then
+					passed[i] = 2
+					local hit = false
+					for _, x in s.lanes do if math.abs(leanX - x) < Ride.WIDE then hit = true end end
+					if hit then
+						C:send("burn", { i = i })
+						C:shake(0.8, 0.5)
+						C:rumble(1, 0.7, 0.3)
+						C:sound("wand_explode", nil, { vol = 0.5, pitch = 1.3 })
+						C:fx("embers", base * rel * CF(leanX * Ride.LANE, 3.5, -3), { color = color, size = 1.6 })
+					else
+						C:sound("whoosh", nil, { pitch = 1.5, vol = 0.6 })
+						C:rumble(0.15, 0.5, 0.08)
+					end
+				end
+				for _, x in s.lanes do
+					n += 1
+					local b = ball(n)
+					local function along(v) -- from between its shoulder blades to under your knees
+						return (base * rel * CF(x * Ride.LANE * (0.45 + 0.55 * clamp(v, 0, 1)), 3.3 + 1.2 * (1 - clamp(v, 0, 1)) ^ 2 + 0.6 * max(0, v) - 0.7 * math.abs(x), -21 + 20 * v)).Position
+					end
+					local k = clamp(u * 6, 0, 1) * clamp((1.22 - u) * 6, 0, 1)
+					local flick = 0.88 + 0.12 * sin(t0 * 37 + x)
+					b.p.CFrame = CF(along(u) + UP * 0.6)
+					b.l.Brightness = 3.4 * k * flick
+					if b.im then b.im.ImageTransparency, b.im2.ImageTransparency = 1 - 0.96 * k, 1 - 0.7 * k * flick end
+					b.way.move(along(u), along(min(1.05, u + 0.5)))
+					b.way.set(k * 0.9 * (1 - 0.4 * u))
+				end
+			end
+			for i = n + 1, #balls do
+				local b = balls[i]
+				b.l.Brightness = 0
+				if b.im then b.im.ImageTransparency, b.im2.ImageTransparency = 1, 1 end
+				b.way.set(0)
+			end
+		end
 		if rel and mine then
 			local at = base * rel * CF(0, 1.5, -6.6)
 			local nb = rig and rig:boneCF("Neck2")
@@ -654,13 +839,15 @@ return function(C)
 			local near = 9
 			if plan then for _, b in Ride.beats(plan) do if b > t - 0.3 then near = b - t break end end end
 			local hit = exp(-(near / 0.11) ^ 2)
-			heartL.Brightness = 0.7 + 4.5 * hit + 3 * flash
+			heartL.Brightness = 0.35 + 3 * hit + 3 * flash
 			beatG.g.Size = UDim2.fromScale(2.6 + 4.6 * hit + 2 * flash, 2.6 + 4.6 * hit + 2 * flash)
 			beatG.i.ImageTransparency = 0.45 - 0.4 * hit
-			local come = clamp(1 - near / 0.7, 0, 1) -- a wide soft light that closes on it, and is there on the beat
-			local w = 3.5 + 15 * (1 - come)
+			local great = plan and plan.last and not plan.calm and near > -0.3 -- the last one: from far, and slow
+			local lead = if great then 2.3 else 0.7
+			local come = clamp(1 - near / lead, 0, 1) -- a wide soft light that closes on it, and is there on the beat
+			local w = 3.5 + (if great then 34 else 15) * (1 - come)
 			ringG.g.Size = UDim2.fromScale(w, w)
-			ringG.i.ImageTransparency = if near < 0.7 and near > 0 then 1 - 0.34 * come else 1
+			ringG.i.ImageTransparency = if near < lead and near > 0 then 1 - (if great then 0.75 else 0.34) * come else 1
 			if near < 0.03 and near > -0.2 and ride.beat ~= math.floor((t + near) * 10) then
 				ride.beat = math.floor((t + near) * 10)
 				C:sound("bench_thump", at.Position, { pitch = 0.42, vol = 0.8 })
@@ -671,7 +858,7 @@ return function(C)
 			if show > 0.01 and cam then strand(at.Position, (cam.CFrame * CF(0.75, -0.85, -2.2)).Position, min(1, 0.25 + show), t0) end
 			-- what to do now, in one word
 			if plan and not plan.calm then
-				if q and k < 0.9 then hint("hold", if down then "Hold on!" else "HOLD!") elseif t > 9 and t < 15 then hint("tap", "Tap with its heart") elseif hintNow ~= "late" then hint(nil) end
+				if plan.last then hint("last", if near < 0.3 and near > -0.2 then "NOW!" else "Wait for it...") elseif q and k < 0.9 then hint("hold", if down then "Hold on!" else "HOLD!") elseif t > 9 and t < 11.4 then hint("tap", "Tap with its heart") elseif hintNow ~= "late" and hintNow ~= "lean" then hint(nil) end
 			elseif hintNow then hint(nil) end
 		end
 		if q and wasRoll ~= q.t then -- its muscles gather under you

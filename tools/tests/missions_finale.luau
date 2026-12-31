@@ -29,7 +29,7 @@ case("wrong at every door, 2", { players = 2, seed = 41, door = "wrong", which =
 case("nobody answers the door, 2", { players = 2, seed = 42, door = "none", gesture = "point", pre = keep })
 case("clumsy with his manners, 1", { players = 1, seed = 43, clumsy = true, pre = keep })
 case("nobody does anything, 1", { players = 1, seed = 44, idle = true }, function(r) T.ok(not r.success and (r.why == "down" or r.why == "time"), "a clean failure: " .. r.why) end)
-case("all down in the duel, 2", { players = 2, seed = 45, pre = function(W) keep(W) W.task.spawn(function() while not (W.last and W.last.stage == 2) do W.task.wait(0.5) end W.task.wait(4) for _, p in W.players do W.hp[p] = 0 end end) end }, function(r) T.ok(not r.success and r.why == "down", "fails cleanly") T.ok(r.flags.finaleReached == 2, "the next night starts nearer") end)
+case("all down in the duel, 2", { players = 2, seed = 45, pre = function(W) keep(W) W.task.spawn(function() while not (W.last and W.last.stage == 2) do W.task.wait(0.5) end W.task.wait(4) W.mod.live.fell = 9 for _, p in W.players do W.hp[p] = 0 end end) end }, function(r) T.ok(not r.success and r.why == "down", "fails cleanly") T.ok(r.flags.finaleReached == 2, "the next night starts nearer") end)
 case("the phoenix lifts them, 2", { players = 2, seed = 46, flags = { allies = { phoenix = "kind" } }, pre = function(W) keep(W) W.task.spawn(function() while not (W.last and W.last.stage == 1) do W.task.wait(0.5) end W.task.wait(4) for _, p in W.players do W.hp[p] = 0 end end) end }, function(r, W, d) wins(r) T.ok(d.came.phoenix == "kind", "it came") end)
 case("the carrier leaves, 2", { players = 2, seed = 47, carrier = 1, pre = function(W)
 	keep(W)

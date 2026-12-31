@@ -47,4 +47,4 @@ local function finish(M, why)
 	if why == "down" then M:toast("lost_down", "bad") elseif why == "time" then M:toast("lost_time", "bad") end
 	return { success = false, materials = {} }
 end
-return Kit.mission({ id = "finale", area = "Shop6", minutes = 14, play = play, finish = finish })
+return Kit.mission({ id = "finale", area = "Shop6", minutes = 14, again = 3, play = play, finish = finish })

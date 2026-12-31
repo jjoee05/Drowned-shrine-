@@ -51,7 +51,7 @@ W=lambda p:weights(p,BN,SG,3.,.4);parts=[]
 eye_=lambda c:np.hypot(np.hypot(c[:,1]-41.25,c[:,2]+12.24),(np.abs(c[:,0])-2.3)*.5)<1.02
 ln=lambda p:.74*np.where(p[:,1]>37,1.8+.9*ss(-12,-8,p[:,2]),np.where(p[:,1]>25.5,3.0,np.where((np.abs(p[:,0])>2.2)&(p[:,1]<16),2.4,4.0)))
 ramp=lambda h:(lambda t:(lambda C:C[np.clip(t*(len(C)-1),0,len(C)-1.001).astype(int)]+(C[np.clip(t*(len(C)-1),0,len(C)-1.001).astype(int)+1]-C[np.clip(t*(len(C)-1),0,len(C)-1.001).astype(int)])*((np.clip(t*(len(C)-1),0,len(C)-1.001))%1)[:,None])(np.array([hexc(x) for x in h])))
-FIRE=ramp(('#0f0606','#230a08','#4f130b','#9a2f10','#d9681c','#ffb245'));ASH=ramp(('#3f3a37','#5d5651','#7a726b','#938a80','#a89d90'))
+FIRE=ramp(('#430d08','#74190c','#a62f10','#d85516','#f5932f','#ffd878'));ASH=ramp(('#3f3a37','#5d5651','#7a726b','#938a80','#a89d90'))
 for form in('reborn','dying'):
     D=form=='dying';R=np.random.RandomState(12 if D else 9);bird.unit=unit;C=ASH if D else FIRE
     def place(p): x,y,z=p.T;return np.clip(.28+.40*ss(-1,-8,z)*ss(33,20,y)+.35*ss(17,11,y)+.25*(y>38)*ss(-9,-13,z)-.12*ss(-2,8,z)+.22*fbm(p*.12,3),0,1)
@@ -105,6 +105,20 @@ for form in('reborn','dying'):
                 c0=ps(np.array([.86]))[0]+A(0,.35,0);dd=unit(end-p1);sx_=unit(np.cross(dd,A(0,1,0)))
                 for rr,cl_,h in((3.3,'#7a1d0c',.0),(2.4,BZ,.10),(1.5,'#1a0705',.20),(.95,FL,.30)):
                     m=90;an=R.uniform(0,6.283,m);r1=rr*np.sqrt(R.uniform(.25,1,m));P=c0+dd*(np.cos(an)*r1*1.35)[:,None]+sx_*(np.sin(an)*r1)[:,None]+A(0,h,0);c=flat(cl_,m)*(1+R.normal(0,.12,(m,1))) if isinstance(cl_,str) else np.zeros((m,3));q=coat(P,np.repeat(A(0,1,0)[None],m,0),dd+(P-c0)*.2,np.full(m,rr*.65),np.full(m,rr*.28),c*.8,c,R,lift=.04,clump=0,seg=1);q['c']=q['c'] if isinstance(cl_,str) else np.repeat(flag(cl_,.8)[None],len(q['v']),0);q['W']=ww(q['src'][:,2]);tl.append(q)
+    if not D: # the train: long locks of flame that pour away behind her and curl over at the ends, as in every picture of her there ever was
+        for i in range(11):
+            x=(i/10-.5)*2;b=('L','C','R')[int(np.clip(round(x*1.2)+1,0,2))];p0=J['Tail']+A(x*2.0,.3-.5*abs(x),-.5);ln_=R.uniform(66,108)*(1-.18*abs(x));turn=R.choice([-1,1])*R.uniform(.7,1.25);up_=R.uniform(-.25,.35);cu=R.uniform(3.2,5.4)
+            tt=np.linspace(0,1,48);an=x*.30+turn*.55*np.sin(tt*2.6)+turn*cu*np.maximum(0,tt-.62)**1.6*2.6;el=-.10-.32*tt+up_*np.sin(tt*5)+.55*np.maximum(0,tt-.6);st=A(1,1,1)*np.stack([np.sin(an)*np.cos(el),np.sin(el),np.cos(an)*np.cos(el)],1)*ln_/47;sh=p0+np.r_[np.zeros((1,3)),np.cumsum(st,0)[:-1]]
+            p1=J['Tip'+b];pb=J['Plume'+b]
+            def wt(z,b=b,p1=p1,pb=pb): w=np.zeros((len(z),len(BN)));r=ss(p1[2]-6,p1[2]+4,z);r0=ss(pb[2]-1,pb[2]+5,z)*(1-r);w[:,BN.index('Tip'+b)]=r;w[:,BN.index('Plume'+b)]=r0;w[:,BN.index('Tail')]=1-r-r0;return w
+            d_=unit(np.gradient(sh,axis=0));sd_=unit(np.cross(d_,A(0,1,0)[None]));uv=np.cross(sd_,d_)
+            for j in range(20): # one lock is many threads; they part toward the end
+                e=R.normal(0,1,2);k0=int(R.uniform(0,9));k1=int(R.uniform(34,48));sp=(.35+2.3*tt**1.4)*(1-.45*ss(.8,1,tt));wv=.35*np.sin(tt*R.uniform(9,15)+R.rand()*6)*tt;path=sh+sd_*((e[0]*sp+wv)[:,None])+uv*((e[1]*sp*.6)[:,None]);path=path[k0:k1:3];n_=len(path)
+                if n_<5: continue
+                hot_=R.rand()<.22;wd=R.uniform(.55,1.05)*(.7 if hot_ else 1);T_=np.linspace(k0/47,k1/47,n_);dd=unit(np.gradient(path,axis=0));ax_=unit(np.cross(dd,unit(R.normal(0,1,3)+A(0,.6,0))[None]));hw=(wd*np.sin(np.pi*np.clip(.10+.90*np.linspace(0,1,n_),0,1))**.7)[:,None]*.5
+                V_=np.stack([path-ax_*hw,path+ax_*hw],1).reshape(-1,3);nn_=np.repeat(np.cross(ax_,dd)*1.,2,0);nn_*=np.sign(nn_[:,1:2]+1e-6)
+                c_=np.repeat(C(np.clip(1.02-.80*T_+R.normal(0,.07),0,1)),2,0)*(1+R.normal(0,.06)) if not hot_ else flag(FL if j%2 else BZ,.95)*np.ones((2*n_,3))
+                I_=np.concatenate([[(2*q,2*q+1,2*q+3),(2*q,2*q+3,2*q+2)] for q in range(n_-1)]);I_=np.concatenate([I_,I_[:,::-1]]);g_=dict(v=V_,n=unit(nn_),c=c_,i=I_,src=np.repeat(path,2,0));g_['W']=wt(V_[:,2]);tl.append(g_)
     # crest
     m=22 if not D else 4;cr=[]
     for i in range(m): x=(i/(m-1)-.5)*2;l=(R.uniform(5,9.5)*(1-.35*x*x)) if not D else R.uniform(3,6);cr.append(one('Crest',bird.quill(J['Crest']+A(x*1.3,-.3*x*x,abs(x)*.8),(x*.28,.30 if not D else .15,1),(0,1,-.8),l,1.25 if not D else .7,lambda t,e:C(np.clip(.35+.6*np.asarray(t),0,1))*(.65 if e==0 else 1),seg=6,bend=.05*x,sag=.18,blunt=.5)))
