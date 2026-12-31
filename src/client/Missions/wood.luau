@@ -107,6 +107,8 @@ return function(C)
 	local function eyesOf(t) -- two sparks. They are what is left when the light goes
 		local p = {}
 		for i = 1, 2 do p[i] = C:part({ Shape = Enum.PartType.Ball, Size = V3(0.25, 0.29, 0.2) * t.scale, Material = Enum.Material.Neon, Color = WARM, Transparency = 1 }) end
+		p.slit = {} -- and a slit in each, that follows you
+		for i = 1, 2 do p.slit[i] = C:part({ Shape = Enum.PartType.Ball, Size = V3(0.075, 0.23, 0.08) * t.scale, Material = Enum.Material.SmoothPlastic, Color = hex("#0c0705"), Transparency = 1 }) end
 		return p
 	end
 	local function h_seen(t) return t.h ~= nil and t.h.seen end
@@ -175,13 +177,16 @@ return function(C)
 			t.glow += (want - t.glow) * math.min(1, dt * 5)
 			local rig = C:rig(t.a)
 			local show = t.glow > 0.03 and rig ~= nil
-			for i, q in t.eyes do
+			for i, q in ipairs(t.eyes) do
+				local slit = t.eyes.slit[i]
 				local b = show and rig.boneCF and rig:boneCF(if i == 1 then "EyeR" else "EyeL") or nil
 				if b then
 					q.CFrame = b * CF(0, 0, -0.14 * t.scale)
+					slit.CFrame = b * CF(0, 0, -0.225 * t.scale)
+					slit.Transparency = if t.glow > 0.2 then 0 else 1
 					q.Transparency = 1 - t.glow * math.min(1, 0.55 + 0.45 * dark.k + (if red then 0.4 else 0))
 					q.Color = if red then RED else WARM
-				elseif q.Transparency < 1 then q.Transparency = 1 end
+				elseif q.Transparency < 1 then q.Transparency, slit.Transparency = 1, 1 end
 			end
 			if left > 0 then -- held in the light: it runs out, and stutters at the end
 				if not t.lamp then
