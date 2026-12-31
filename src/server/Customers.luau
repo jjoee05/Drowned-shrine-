@@ -338,6 +338,7 @@ local function sell(s, wand, price, m, player)
 	local L = Economy.day
 	L.sold += 1
 	D.flags.sold = (D.flags.sold or 0) + 1
+	D.flags.lastWand = wand -- it may turn up again in the wrong hands (server/Hooks 2)
 	Economy.stat(player, "sold", 1)
 	Economy.stat(player, "coins", price)
 	history(s, "sold", wand, price)
