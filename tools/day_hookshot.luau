@@ -1,5 +1,5 @@
 --!nocheck
--- lune run tools/day_hookshot <out dir> <map> <"n,t;n,t…"> : the last thing you see (Shared/DayHook), as client/Story films.Hook shows it, for tools/day_film.py. Only for hooks where he stands. Map: Street
+-- lune run tools/day_hookshot <out dir> <map> <"n,t;n,t…"> : the last thing you see (Shared/DayHook), as client/Story films.Alone shows it, for tools/day_film.py. Only for hooks where he stands. Map: Street
 local fs, serde, process, R, luau = require("@lune/fs"), require("@lune/serde"), require("@lune/process"), require("@lune/roblox"), require("@lune/luau")
 local V3, CF, A = R.Vector3.new, R.CFrame.new, R.CFrame.Angles
 local a = process.args

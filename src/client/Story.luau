@@ -434,8 +434,8 @@ films.Hollow = { phases = { Day = true, Finale = true }, seconds = 6, play = fun
 	return true
 end }
 
--- the last thing you see on the evening after a move (Shared/DayHook): somebody who thinks he is alone. No word is said; one lamp, far off
-films.Hook = { phases = { Closing = true, Night = true, Dawn = true, Finale = true }, seconds = 6, play = function(film, p)
+-- the Inspector, when he thinks he is alone (Shared/DayHook). No word is said; one lamp, far off
+films.Alone = { phases = { Closing = true, Night = true, Dawn = true, Finale = true }, seconds = 6, play = function(film, p)
 	local q = require(Shared.DayHook)[p.n]
 	local cf = placeOf(p.actor)
 	if not q or typeof(p.at) ~= "CFrame" or not cf then return false end
