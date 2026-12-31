@@ -743,7 +743,8 @@ function F.build(H)
 		local drop = (1 - k) * -1.15 + sin(math.pi * k) * -0.10 -- up from his side in a curve, not on a rail
 		if k > 0 then
 			put(T, s, turn, -sin(ay) * flat * k, sin(ap) * lift * k + drop, -math.cos(ay) * flat * k - 0.30 * (1 - k), 0.7, -0.9, 0.3)
-			wrist(T, s, 0.10 * k - 0.12 * jab, (if s == "R" then 1 else 1) * 0.55 * k, 0.12)
+			wrist(T, s, 0.10 * k - 0.12 * jab, 0.30 * k, 0.12)
+			T["idx" .. s] = k
 		else T.nrx += 0.20 * pulse(t, 0.55, 0.72, 0.78, 1.05) end -- chin up: there
 		T.crx -= 0.05 * k * (1 - ap)
 		T["sh" .. s] += 0.10 * k
@@ -815,6 +816,7 @@ function F.build(H)
 		local shy = pulse(t, 1.7, 1.85, 2.0, 2.6)
 		to(T, "R", k, -0.18, -0.16, -1.28 + 0.16 * shy, 0.5, -1, 0.3)
 		wrist(T, "R", 0.10 + 0.05 * noise(t * 7, c.seed) * k, 0.1, 0.42)
+		T.idxR = k
 		T.crx -= 0.12 * k - 0.10 * shy
 		T.cry += 0.12 * k
 		T.nrx += 0.06 * k
