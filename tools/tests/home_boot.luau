@@ -136,6 +136,8 @@ sv.CollectionService = {
 }
 for _, n in { "SoundService", "ProximityPromptService", "ContentProvider", "Lighting" } do sv[n] = W.inst(n) end
 M.PreloadAsync = function() end
+sv.ReplicatedFirst = { WaitForChild = function() return { WaitForChild = function() return { _mod = "src/first/LoadScreen" } end } end }
+local covers, longest, upAt = 0, 0, nil -- the loading screen (client/Loading): how often, and how long at most
 sv.AssetService = { CreateEditableImage = function() error("not allowed here") end }
 sv.UserGameSettings = nil
 sv.LogService = { MessageOut = signal(W), GetLogHistory = function() return {} end }
@@ -217,6 +219,7 @@ local function stage(step)
 		end
 	end
 end
+do local L = W.require("src/client/Loading") L.changed:Connect(function(up) local now = W.env.os.clock() if up then covers += 1 upAt = upAt or now elseif upAt then longest = math.max(longest, now - upAt) upAt = nil end end) end
 stage("init")
 stage("start")
 -- ── wire the two together ──
@@ -901,6 +904,8 @@ print("client sent: " .. list(ignored))
 print("instances alive (screen+world): " .. table.concat(live, " · "))
 do local n = "" for k, v in tricks do n ..= k .. " " .. v .. ", " end print("tricks: " .. n) end
 print("panels seen: " .. list(panels))
+print(string.format("loading screen: %d times, the longest %.1f s%s", covers, longest, if upAt then ", STILL UP for " .. math.floor(W.env.os.clock() - upAt) .. " s" else ""))
+if covers == 0 or longest > 40 or upAt and W.env.os.clock() - upAt > 40 then table.insert(W.errors, "the loading screen did not come, or did not go") end
 if VISIT then
 	print(string.format("the visitor: darkness up to %.2f, %d of %d lamps went out, all back on: %s, a lantern seen in %d steps, the lock lasted %d", vis.dark, vis.out, vis.all or 0, tostring(vis.back), vis.lamps, vis.lock))
 	if vis.dark < 0.4 or vis.out < 3 or not vis.back or vis.lamps < 10 or vis.lock < 5 then table.insert(W.errors, "the visitor did not look like one") end

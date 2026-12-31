@@ -160,11 +160,22 @@ return function(ui)
 			task.wait(0.7)
 		end
 	end))
+	for _, L in letters do L.up.Scale = 0 end
+	menu.Position = UDim2.new(0.5, 0, 1, 80)
+	local function arrive() -- once the loading screen has gone (client/Loading): the letters light one by one for somebody who can see them
 	hang.Position = UDim2.new(0.5, 0, 0, 40)
 	Theme.tween(hang, 1.4, { Position = UDim2.new(0.5, 0, 0, 64) }, Enum.EasingStyle.Quint)
-	menu.Position = UDim2.new(0.5, 0, 1, 80)
 	Theme.tween(menu, 0.6, { Position = UDim2.new(0.5, 0, 0.5, 30) }, Enum.EasingStyle.Quint, nil, 0.9)
 	cascade()
+	end
+	local L_ = script.Parent.Parent:FindFirstChild("Loading")
+	local okL, Loading = pcall(require, L_)
+	if L_ and okL and Loading.busy() then
+		ui.bin:add(task.spawn(function()
+			Loading.clear()
+			if root.Parent then arrive() end
+		end))
+	else arrive() end
 	draw()
 	guests()
 	function p.update(patch)
