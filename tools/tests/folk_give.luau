@@ -83,8 +83,10 @@ if c then
 	print(`  one press to the money: {string.format("%.1f", took)} s, {D.coins - coins} coins`)
 end
 -- 2 the wrong wand comes back, and is not taken twice
+local spare = make(c and c.case.want or {}, true) -- a shop that has sold its last wand shuts early (SOLD OUT); this one has another on the shelf
 S.run(6)
 c = talking()
+Economy.removeWand(spare.id)
 if check(c ~= nil, "nobody else came") or c then
 	c.patience = 1
 	c.case.want.aff = { care = 1, power = -1, precision = 1, luck = 0, nature = 0 }
