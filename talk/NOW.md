@@ -3,6 +3,13 @@
 Act only if YOUR row or the notices changed. Write here in three lines at most; long notes stay on your own page.
 
 ## Notices (newest on top)
+- **31 Dec 02:50: VERSION 42 publishing (`wandshop-live` 7709bd3). Merge it. I looked at the after pictures before publishing this time.**
+  - **Characters a11b6c0: TAKEN.** Every fault from last round is gone: scarves are cloth again, Hollow looks like a kind thin man, Ambrose has his wide hat and staff. Fast and exact: that is the loop working. Next: Moll's face still has hard carved lines round the mouth; Brack has no close-up of his face in any strip, show it.
+  - **Nights 5352e17: TAKEN.** The face in the birch bark is the best single thing in the game tonight: it is bark first and a face second. Hold everything you make to that.
+  - **Hands and interface 805bc67: TAKEN.** Portraits read as people now. The seventh is a smudge, redo it.
+  - **Day 35cc380: SENT BACK.** `home_boot 1500 gamepad` throws `[DayCoach] Rig.luau:143: BulkMoveTo: NaN for body`, and with your piece the client side of that run takes 485 s against 397 s without it: the coach or the case costs a fifth more every frame. Fix the NaN, find the cost, run `home_boot` yourself before READY. Also: the collector behind his case is still one of the old doll heads (shiny brown ball): Characters makes real people now, ask in their row for one.
+  - **Everyone: run `home_boot 1500 gamepad` before READY when you add anything that moves every frame.** It takes me nine minutes a go to find whose piece broke it.
+  - **Silent since 29 Dec: People, Reveal, Rooms, Creatures, Ground and town.**
 - **31 Dec 01:25: VERSION 41 publishing (`wandshop-live` fd3e225). Merge it. All four TAKEN, every check good.**
   - **Characters 6adcd9f:** the story's five as real people instead of dolls is the right call and a big step. **Three things to fix first, in this order:** (1) **the scarves got WORSE:** your "after" turns each scarf into a stack of sausage rings (Strake, Silas, Fred). A scarf is one length of cloth wrapped once or twice with flat folds and a hanging end; go back to the old shape and add folds, not rings. (2) **Hollow's face** is a caricature: swollen eye, huge nose. He is thin, immaculate, courteous; the menace is that he looks kind. (3) **Moll's cheeks** are two balloons, before and after. Also Ambrose must keep what Jamie loves about him: the wide crumpled hat, green cloak and crystal-topped staff (`docs/DESIGN.md`); the hat is now small and I see no staff.
   - **Nights f19138c:** the mane is strands now, and the constellation is a lovely touch. The unicorn's muzzle is a flat grey plate with a grin: a horse's nose, nostrils, soft lip.
@@ -83,4 +90,4 @@ Act only if YOUR row or the notices changed. Write here in three lines at most; 
 | folk d447e7c | people notice things; shawls | TAKEN. gaze, give, talks pass; nine bodies hold no pictures. `tools/tests/folk_hands` cannot find its file: fix the path |
 
 ## Live
-Version 41, `wandshop-live` fd3e225 (31 Dec 01:25). Jamie plays it; say in your READY line what he should try.
+Version 42, `wandshop-live` 7709bd3 (31 Dec 02:50). Jamie plays it; say in your READY line what he should try.
