@@ -17,6 +17,7 @@ local DaySeven = require(Shared.DaySeven)
 local DayHook = require(Shared.DayHook)
 local DayMakers = require(Shared.DayMakers)
 local DayLetter = require(Shared.DayLetter)
+local DayKinds = require(Shared.DayKinds)
 local Regulars = require(Shared.Story.Regulars)
 local Actor = require(Shared.Actor)
 local Newspaper = require(Shared.Story.Newspaper)
@@ -421,10 +422,8 @@ local function consequences(): string? -- robberies and curses that are due toda
 end
 -- WHAT KIND OF DAY IT IS (talk/day.md). Told at dawn, so that the morning has a question in it: many plain wands, or one kept back?
 --   rush: three more people, in a hurry, not fussy; everybody served = a purse from all of them      collector: the last one in the queue pays for how rare a wand is, and for nothing else
-local function kindOfDay(): string
-	if D.day < 3 or Game.finaleDue() then return "plain" end
-	return ({ "rush", "collector", "plain" })[(D.day - 3) % 3 + 1]
-end
+local kindTold = nil :: string? -- what Pip calls out about it
+local function kindOfDay(): string return if Game.finaleDue() then "plain" else DayKinds.of(D.day) end
 local function planDay(event: string?)
 	local kind = kindOfDay()
 	local ok, paper = pcall(Newspaper.issue, D.day, D.chapter, { event = event, rng = rng, duel = if D.flags.duelDay == D.day - 1 then D.flags.duelHow else nil })
@@ -487,10 +486,12 @@ local function planDay(event: string?)
 		c.wantLine, c.budget = "I collect. Show me the rarest thing you have.", Balance.stage[D.stage].budget * 4
 		table.insert(cases, c)
 	end
+	local told = DayKinds.apply(kind, cases, rng, { byId = Wants.byId, stage = D.stage, day = D.day, give = DayMix.give })
+	kindTold, D.flags.pairWood = told.pip, nil
 	-- "people are asking for": what today's customers will want, so that the morning's crafting is a decision and not a guess
 	local asks, seen = {}, {}
 	for _, c in cases do
-		if not seen[c.want.id] and c.special == nil and #asks < 3 then
+		if not seen[c.want.id] and c.special == nil and c.pair ~= 2 and #asks < 3 then
 			seen[c.want.id] = true
 			table.insert(asks, c.want.text)
 		end
@@ -580,6 +581,7 @@ local function dawn()
 	if D.dayKind == "rush" or D.dayKind == "collector" then
 		Cast.say("pip", Cast.bark("pip_" .. D.dayKind, {}, if D.dayKind == "rush" then "Fair day! Half the road's coming, and they're all late. Plain wands. Lots!" else "There's a collector on the road! Only wants rare. Keep your best one back!"), { mood = "jolly", wait = false })
 	end
+	if kindTold then Cast.say("pip", kindTold, { mood = "jolly", wait = false }) end
 	waitReady("Opening", function()
 		dawnGoal()
 		if Economy.pendingStage and os.clock() >= tipped then
@@ -616,6 +618,7 @@ local function day()
 		return
 	end
 	Cast.event("Day")
+	if D.flags.forged == "sold" and D.flags.seen_forged_sold and not D.flags.forgedLit then Cast.flag("forgedLit", true) end -- she has told us, and has them lit again (client/DayDark)
 	if D.flags.forged_torn and not D.flags.forgedPaid then -- the Constable remembers it
 		Cast.flag("forgedPaid", true)
 		local n = math.floor(Balance.stage[D.stage].budget * 1.2 + 0.5)
@@ -741,10 +744,12 @@ local function closing()
 	Cast.goal("closing_sheet", {}, "")
 	local here = him and him.Parent
 	local score = DaySheet.stars(Economy.scoreNow())
+	local still = if not core and not first and who == "hollow" and DaySeven.laid(D.flags) > 0 and DaySeven.laid(D.flags) < 7 then "none" else nil -- nothing new: he opens it all the same, and we see what lies there and what is missing
+	local case = core or still
 	-- a new core first: that is what he comes for. Then what the day was worth. Only the first few seconds are waited for; the rest he does while the evening is already ours
 	if here then
-		if core then
-			him:SetAttribute("Seven", core)
+		if case then
+			him:SetAttribute("Seven", case)
 			Cast.anim(him, "seven")
 			task.wait(DaySeven.SHOWN)
 		else
@@ -770,13 +775,15 @@ local function closing()
 		task.wait(DaySheet.LONG - DaySheet.SHOWN)
 		if him.Parent and him:GetAttribute("Anim") == "stamped" then Cast.anim(him, "idle") end
 	end
-	if core then
+	if case then
 		local n = DaySeven.laid(D.flags)
-		local fee = math.floor(Balance.sample("oak", D.stage) * 0.25 / 5 + 0.5) * 5
-		Economy.coins(fee)
-		Cast.toast("seven", { n = n, coins = fee }, "Cores for the Inspector: {n} of 7. +{coins}", "good", "star")
+		if core then
+			local fee = math.floor(Balance.sample("oak", D.stage) * 0.25 / 5 + 0.5) * 5
+			Economy.coins(fee)
+			Cast.toast("seven", { n = n, coins = fee }, "Cores for the Inspector: {n} of 7. +{coins}", "good", "star")
+		else Cast.toast("seven_still", { n = n }, "Cores for the Inspector: {n} of 7", "info", "star") end
 		if here and him.Parent then
-			Cast.say(who, DaySeven.word(core, n), { actor = him, mood = if n >= 5 then "gentle" else "cold", anim = "sevened", wait = false })
+			Cast.say(who, if core then DaySeven.word(core, n) else DaySeven.still(n), { actor = him, mood = if n >= 5 then "gentle" else "cold", anim = "sevened", wait = false })
 			task.spawn(function()
 				task.wait(DaySeven.LONG - DaySeven.SHOWN)
 				if not him.Parent or him:GetAttribute("Anim") ~= "sevened" then return end

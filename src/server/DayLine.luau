@@ -33,7 +33,7 @@ end
 local function pick(l) return l[math.random(#l)] end
 local function may(e, api): boolean
 	local c = e.case
-	return not (e.gone or e.picked or e.leaving or c.special or c.quick or c.collect or c.forged) and e.actor.Parent ~= nil and api.arrived(e)
+	return not (e.gone or e.picked or e.leaving or c.special or c.quick or c.collect or c.forged or c.pair) and e.actor.Parent ~= nil and api.arrived(e)
 end
 local function off(e)
 	if e.ask then
@@ -55,7 +55,7 @@ local function press(e, p, api)
 	if root then task.spawn(api.face, e, root.Position - e.actor.Position) end
 	if not e.asked and not (w and (e.actor:GetAttribute("Keen") or 0) >= 3) then
 		e.asked = true
-		e.actor:SetAttribute("Wants", e.case.want.text)
+		e.actor:SetAttribute("Wants", if e.case.muffled then "Mmf?" else e.case.want.text)
 		talk(e, e.case.wantLine, nil, "point")
 		return
 	end

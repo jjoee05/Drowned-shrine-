@@ -21,16 +21,22 @@ function Case.lid(t: number): number -- radians
 end
 function Case.hold(t: number): Vector3 return V3(-0.08, -0.13, 0.12):Lerp(V3(-0.05, -0.42, 0.24), sm(4.0, 4.5, t)) end
 local COAT, LIGHT = V3(-0.02, -0.62, -0.46), V3(0.34, -0.10, -0.92)
-function Case.right(t: number, slot: Vector3, board: CFrame?): (number, Vector3)
+function Case.right(t: number, slot: Vector3, board: CFrame?, still: boolean?): (number, Vector3) -- still: nothing new. One finger goes round the hollows, counting, and stays on the one in the middle
 	local _, p, r = Case.board(t)
 	local B = board or CF(p) * r * CF(-Case.hold(t))
 	local q
 	if t < 1.55 then -- the lid: under its free edge, up with it, let go
 		local a = math.min(1.1, Case.lid(t))
 		q = B * V3(0.10, 0.10 + 0.80 * sin(a), -0.40 + 0.84 * math.cos(a))
-		return sm(0.35, 0.85, t), q:Lerp(COAT, sm(1.35, 1.85, t))
+		return sm(0.35, 0.85, t), if still then q else q:Lerp(COAT, sm(1.35, 1.85, t))
 	end
 	local at = B * (slot + V3(0, 0.10, 0.02))
+	if still and t <= 5 then
+		local a = 0.5 * pi - 1.55 * pi * sm(1.75, 3.05, t) -- from the nearest one round to the far side
+		local ring = V3(0.262 * math.cos(a), 0.10 + 0.018 * math.abs(sin(a * 3)), 0.262 * sin(a)) -- it dips into each
+		local over = (B * V3(0.10, 0.10 + 0.80 * sin(1.1), -0.40 + 0.84 * math.cos(1.1))):Lerp(B * ring, sm(1.5, 1.85, t))
+		return 1 - sm(3.9, 4.4, t), over:Lerp(B * V3(0, 0.105, 0.01), sm(3.05, 3.4, t))
+	end
 	if t < 1.9 then q = (B * V3(0.10, 0.8, 0)):Lerp(COAT, sm(1.4, 1.9, t))
 	elseif t < 2.95 then q = COAT:Lerp(LIGHT, sm(1.98, 2.45, t)) + V3(0, 0.02 * sin(t * 2.2), 0)
 	elseif t < 3.72 then q = LIGHT:Lerp(at + V3(0, 0.25, 0), sm(2.95, 3.3, t)):Lerp(at, sm(3.22, 3.5, t))
@@ -58,12 +64,13 @@ function Case.build(H: any, to: any, touch: any, A_: any, from: number?)
 		A_.idle(T, c)
 		local m, t = c.m, c.at + (from or 0)
 		if not m.chestCF then return end
+		local still = c.s.attr("Seven") == "none"
 		local slot = Case.SLOT[c.s.attr("Seven") or "oak"] or Case.SLOT.oak
 		local mid = (m.chestCF * m.sh.R):Lerp(m.chestCF * m.sh.L, 0.5)
 		local kL, pL = Case.board(t + 0.09)
 		local real = nil
 		if m.handL and t > 0.5 then real = CF(-mid + m.handL * V3(0, -0.10, 0)) * select(3, Case.board(t)) * CF(-Case.hold(t)) end
-		local kR, pR = Case.right(t + 0.14, slot, real)
+		local kR, pR = Case.right(t + 0.14, slot, real, still)
 		touch(T, m, "L", kL, m.chestCF:PointToObjectSpace(mid + pL), 0.55, -1, 0.35)
 		wrist(T, "L", 0.10 * kL, 1.15 * kL, 0.12 + 0.24 * kL)
 		if kR > 0 then
@@ -71,7 +78,7 @@ function Case.build(H: any, to: any, touch: any, A_: any, from: number?)
 			wrist(T, "R", -0.10 * kR, 0.05, 0.12 + 0.60 * kR)
 		end
 		local work = ss(0.3, 0.8, t) * (1 - ss(4.0, 4.6, t))
-		local fond = pulse(t, 2.1, 2.45, 2.95, 3.2) -- it is held to the light longer than anybody needs
+		local fond = if still then 0.6 * pulse(t, 3.1, 3.4, 3.8, 4.2) else pulse(t, 2.1, 2.45, 2.95, 3.2) -- it is held to the light longer than anybody needs
 		T.nrx -= 0.30 * work * (1 - 0.8 * fond)
 		T.nrz += 0.10 * fond + 0.05 * noise(t * 0.5, 4)
 		T.glanceP = -0.40 * work * (1 - 0.7 * fond)

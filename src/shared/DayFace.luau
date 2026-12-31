@@ -7,7 +7,7 @@
 local Face = {}
 export type Lamp = { p: Vector3, b: number, r: number }
 Face.UP = 4.7 -- how high a face is over the marker
-Face.MOST = 3.7 -- all lamps together, on the road. Skin and white linen look after the rest themselves (client/FaceLight, characters, tuned to this number)
+Face.MOST = 5.4 -- all lamps together, on the road. Skin and white linen look after the rest themselves (client/FaceLight, characters, tuned to this number)
 Face.COLOR = "#ffb676"
 local function at(l: Lamp, d: number, b: number, r: number): number return b * math.max(0, 1 - (d / r) ^ 2) end -- how a lamp of the engine fades (Shared/LightPlan)
 function Face.sum(lamps: { Lamp }, face: Vector3): number

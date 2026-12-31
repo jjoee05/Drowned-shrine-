@@ -78,7 +78,7 @@ function step(dt)
 	while w.heard < #BEATS and t >= BEATS[w.heard + 1][1] do
 		w.heard += 1
 		local b = BEATS[w.heard]
-		if t - b[1] < 0.4 then sound(board.Position, b[2], b[3], b[4]) end
+		if t - b[1] < 0.4 and not (w.new == "none" and (b[2] == "sparkle" or b[2] == "teacup")) then sound(board.Position, b[2], b[3], b[4]) end
 	end
 end
 function Seven.where(): Vector3? return live and live.seen and live.rig:boneCF("Root").Position or nil end

@@ -7,7 +7,7 @@ local Pose = require("./folk_pose")
 local Plan = Pose.load("src/client/Anim/day_seven.luau")
 local have = tonumber(a[3])
 local ORDER = { "oak", "wood", "bridge", "glade", "church", "cliffs", "dragon" }
-local new = ORDER[have]
+local new = if a[6] == "still" then "none" else ORDER[have] -- still: an evening with nothing new
 local cam = {}
 for x in string.gmatch(a[5], "[^,|]+") do table.insert(cam, tonumber(x)) end
 local model = serde.decode("json", fs.readFile("build/geo/day_seven.json"))
