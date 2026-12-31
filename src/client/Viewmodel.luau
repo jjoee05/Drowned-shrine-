@@ -463,6 +463,7 @@ local function step(dt: number)
 	local phase, amp, run = b.stride.phase, b.stride.amp * bob, b.run
 	local two = (phase % 2) * math.pi
 	carry:step(dt, { phase = phase, amp = b.stride.amp, run = run, ahead = b.ahead, side = b.side, grounded = b.grounded, bob = bob })
+	local hangs = carry:light(dt, act ~= nil or #layers > 0)
 	local breath = math.sin(clock * Maths.lerp(1.25, 3.2, b.effort)) * Maths.lerp(0.012, 0.035, b.effort)
 	wall += (wallAhead(view) - wall) * Maths.damp(14, dt)
 	chargeNow += (chargeGoal - chargeNow) * Maths.damp(9, dt)
@@ -521,7 +522,7 @@ local function step(dt: number)
 			for i, v in Poses.shapes.fist do p[9 + i] += (v - p[9 + i]) * r end
 		else -- it carries something: Feel/Carry. A lantern swings by itself and is carried more quietly; looking at a wand or a trick is work
 			h.free = (h.free or 1) + ((if inUse or along or (side == 1 and (looking or trick and trick:busy())) then 0.12 elseif h.held.hang then 0.55 else 1) - (h.free or 1)) * Maths.damp(9, dt)
-			carry:add(p, side, h.free)
+			carry:add(p, side, h.free, h.held.hang)
 		end
 		-- a spell held: Feel/Hold. It comes in once the hand has arrived, and goes out as it is let go
 		local held = act and act.def.hold and not act.stopping and act.t >= act.def.hold and Hold.knows[act.name]
@@ -586,7 +587,7 @@ local function step(dt: number)
 				Maths.kick(h.swing, V3(math.clamp(push.Z * 0.22, -1.4, 1.4), 0, math.clamp(-push.X * 0.22 + Camera.swayX * dt * 2.2, -1.4, 1.4)))
 				h.swing.goal = V3(math.cos(two * 2) * 0.03, 0, math.sin(two) * 0.07) * amp
 				local a = Maths.stepSpring(h.swing, dt)
-				swing = A(math.clamp(a.X, -0.6, 0.6), 0, math.clamp(a.Z, -0.6, 0.6))
+				swing = A(math.clamp(a.X + hangs.X, -0.6, 0.6), 0, math.clamp(a.Z + hangs.Z, -0.6, 0.6))
 			elseif d and d.turn and side == 1 and not isFine then
 				local k = Maths.smooth((act.t - 0.2) / 0.4)
 				grip *= A(0, 0, (math.sin(clock * 0.9) * 1.1 + 0.3) * k) -- rolls it to catch the light along the grain

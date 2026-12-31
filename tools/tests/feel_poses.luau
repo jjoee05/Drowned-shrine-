@@ -70,6 +70,35 @@ for name in Hold.knows do
 		ok(near < -0.45, `{name} {side} held: in the eye ({near})`)
 	end
 end
+-- the lantern while one stands: a minute of it never jumps, never freezes, keeps to its own side; and rests while there is something to do
+do
+	local fs, luau, R = require("@lune/fs"), require("@lune/luau"), require("@lune/roblox")
+	local function load(n) return luau.load(fs.readFile("src/client/Feel/" .. n .. ".luau"), { debugName = n, environment = setmetatable({ Vector3 = R.Vector3, CFrame = R.CFrame, require = function(q) return load((string.gsub(q, "^%./", ""))) end }, { __index = getfenv() }) })() end
+	local Carry = load("Carry")
+	local seed = 5
+	local function random() seed = (seed * 16807) % 2147483647 return seed / 2147483647 end
+	local c = Carry.new(random)
+	local last, worst, lo, hi, side, tilt = nil, 0, 9, -9, 9, 0
+	local function run(seconds, quiet)
+		for _ = 1, seconds * 60 do
+			c:step(1 / 60, { phase = 0, amp = 0, run = 0, ahead = 0, side = 0, grounded = true, bob = 1 })
+			local h = c:light(1 / 60, quiet)
+			local p = table.clone(P.right.lantern)
+			c:add(p, -1, 0.55, true)
+			for i = 1, 9 do ok(p[i] == p[i], "lantern NaN") end
+			if last then for i = 1, 3 do worst = math.max(worst, math.abs(p[i] - last[i])) end end
+			lo, hi, side, tilt = math.min(lo, p[2]), math.max(hi, p[2]), math.min(side, p[1]), math.max(tilt, math.abs(h.X), math.abs(h.Z))
+			last = p
+		end
+	end
+	run(60)
+	ok(worst < 0.03, `lantern jumps {worst}`)
+	ok(hi - lo > 0.25, `lantern: a statue ({hi - lo})`)
+	ok(side > 1.1, `lantern comes across to {side}`)
+	ok(tilt > 0.05 and tilt < 0.5, `lantern swings {tilt}`)
+	run(4, true)
+	ok(math.abs(last[2] - P.right.lantern[2]) < 0.06, `lantern does not rest ({last[2]})`)
+end
 -- what the hand does when a button is pressed on something (Hud): every prompt in the game finds a movement that exists
 for text, want in { ["Pick up"] = "take", ["Take another wand"] = "take", ["Buy it: 40 coins"] = "take", ["Open the shop"] = "open", ["Go home"] = "open", ["Set off"] = "open", ["Speak to them"] = "greet", ["Stroke"] = "stroke", ["Read the label"] = "peer", ["Look closer"] = "peer", ["Give the wand"] = "", ["Make a wand"] = "reach" } do
 	local got = P.handFor(text)

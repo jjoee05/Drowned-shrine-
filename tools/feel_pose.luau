@@ -37,7 +37,8 @@ local function played(keys, dur, t, base, abs, firm, hold) -- the pose t seconds
 	return cur, last
 end
 -- { walk = 0 (walks) .. 1 (runs), t = seconds since setting off, stop = when it stops } or { stand = seconds }: carrying, as client/Viewmodel does it
-local function carried(s, base, side)
+local swings = {}
+local function carried(s, base, side, hung)
 	local p = table.clone(base)
 	local seed = s.seed or 1
 	local function random() seed = (seed * 16807) % 2147483647 return seed / 2147483647 end
@@ -48,6 +49,7 @@ local function carried(s, base, side)
 		local want = if s.stand or s.stop and now > s.stop then 0 else 11 + 11 * s.walk
 		sp += (want - sp) * (1 - math.exp(-9 / 60))
 		Gait.advance(st, sp, true, 1 / 60)
+		if hung then swings[side] = c.light and process.env.OLDLAMP ~= "1" and c:light(1 / 60) or nil end
 		c:step(1 / 60, { phase = st.phase, amp = st.amp, run = s.walk or 0, ahead = sp, side = 0, grounded = true, bob = 1 })
 	end
 	if OLD then
@@ -58,7 +60,7 @@ local function carried(s, base, side)
 		p[3] += pump * 0.12 * r
 		p[4] += (10 + pump * 5) * r
 		p[6] += 8 * pump * r
-	else c:add(p, side, 1) end
+	else c:add(p, side, if hung then 0.55 else 1, hung and process.env.OLDLAMP ~= "1") end
 	return p
 end
 local Tricks = load("src/shared/WandTricks.luau")
@@ -95,7 +97,7 @@ for _, s in serde.decode("json", process.args[1]) do
 		if keys and side == 1 and s.take and s.take > 1 then keys = act.takes[s.take - 1] end
 		if keys and side == -1 and s.take and s.take > 1 and act.takesL then keys = act.takesL[s.take - 1] end
 		local ahead
-		if s.walk or s.stand then pose = carried(s, pose, side) end
+		if s.walk or s.stand then swings[side] = nil pose = carried(s, pose, side, held.hang) end
 		if keys and s.sim then pose, ahead = played(keys, act.dur, s.t or 0, pose, if side == 1 then act.absR else act.absL, act.firm, s.held and act.hold) if s.held and Hold then Hold.add(pose, side, s.action, math.max(0, s.t - act.hold), math.clamp((s.t - act.hold) / 0.3, 0, 1)) end elseif keys then pose = Poses.track(keys, act.dur, s.t or 0, pose, if side == 1 then act.absR else act.absL) end
 		if side == 1 and (s.sim or s.walk or s.stand or s.trick) and held.kind == "wand" then -- the fine hand with its true grip, as in the game
 			local w = wands[name] or Tricks.new(name)
@@ -138,7 +140,8 @@ for _, s in serde.decode("json", process.args[1]) do
 		if side == 1 then rightGrip = grip end
 		if name then
 			local prop = rigOf(name)
-			prop:solve(Hands.propAt(held, prop, grip, side, 1, view, R.CFrame.new()))
+			local h = swings[side]
+			prop:solve(Hands.propAt(held, prop, grip, side, 1, view, if h and held.hang then R.CFrame.Angles(h.X, 0, h.Z) else R.CFrame.new()))
 			add(prop)
 		end
 	end
