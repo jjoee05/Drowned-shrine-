@@ -30,7 +30,8 @@ local function separate(foe)
 	for _, o in foe.group do
 		if o ~= foe and not o.dead then
 			local d = (p - o.a.Position) * FLAT
-			if d.Magnitude < 5 and d.Magnitude > 0.01 then push += d.Unit * (5 - d.Magnitude) end
+			local room = 2.6 + foe.K.radius + o.K.radius -- each has to be seen whole
+			if d.Magnitude < room and d.Magnitude > 0.01 then push += d.Unit * (room - d.Magnitude) * 1.6 end
 		end
 	end
 	return push
@@ -104,6 +105,7 @@ function Foes.spawn(M, kind, cf, o)
 		return best, best and (M:feet(best) - a.Position).Magnitude or 1e9
 	end
 	local function off() return foe.dead or foe.e:stunned() end
+	local stand = K.stand or K.reach and K.reach + 1.4 * K.radius -- how far off it fights
 	local function pace() return if foe.e.pace then foe.e:pace() else 1 end
 	local function blow(p, wind)
 		play("wind")
@@ -113,7 +115,11 @@ function Foes.spawn(M, kind, cf, o)
 		while t < wind do -- it goes on turning to you until the arm comes down
 			t += task.wait(0.05)
 			if off() then return end
-			if t < wind * 0.7 and M:root(p) then Actor.move(a, CFrame.new(a.Position) * a.CFrame.Rotation:Lerp(Kit.face(Vector3.zero, M:feet(p) - a.Position, a.CFrame.LookVector), 0.16), 0) end
+			if t > wind - 0.24 and M:root(p) then -- and it comes in with the blow: until then it stands where you can see all of it
+				local v = (M:feet(p) - a.Position) * FLAT
+				local go = math.min(v.Magnitude - (K.reach - 0.9), 1.5)
+				if go > 0 and v.Magnitude < stand + 4 then Actor.move(a, a.CFrame + v.Unit * go, 14) end
+			elseif t < wind * 0.7 and M:root(p) then Actor.move(a, CFrame.new(a.Position) * a.CFrame.Rotation:Lerp(Kit.face(Vector3.zero, M:feet(p) - a.Position, a.CFrame.LookVector), 0.16), 0) end
 		end
 		play("strike")
 		M:sound("whoosh", a.Position)
@@ -202,7 +208,7 @@ function Foes.spawn(M, kind, cf, o)
 		task.wait(0.55)
 		if off() then return end
 		local p = foe.target
-		if p and M:isUp(p) then if K.cast then castAt(p) elseif (M:feet(p) - a.Position).Magnitude < K.reach + 3 then swing(p) elseif K.leap then leap(p) end end
+		if p and M:isUp(p) then if K.cast then castAt(p) elseif (M:feet(p) - a.Position).Magnitude < stand + 2.5 then swing(p) elseif K.leap then leap(p) end end
 	end
 	local function change() -- half gone: it is not playing any more
 		play(if wood then "wind" else "stun")
@@ -280,18 +286,21 @@ function Foes.spawn(M, kind, cf, o)
 			if not ready and d < 15 and (others or t < rest) and K.wits then -- not its moment yet: it goes round you, just out of reach, looking for your back
 				slot += dt * 0.7 * strafe
 				if M:rand() < 0.006 then strafe = -strafe end
-				local at = feet + V3(math.cos(slot), 0, math.sin(slot)) * (K.reach + 3.5)
+				local at = feet + V3(math.cos(slot), 0, math.sin(slot)) * (stand + 3.5)
 				anim("walk")
 				M:step(a, at + away * 0.6, K.speed * spMul * pace() * 0.62, dt, { look = feet })
-			elseif d > K.reach then
+			elseif d > stand then
 				anim(if d > 14 then "run" else "walk")
 				M:step(a, feet + away * 0.5, K.speed * spMul * pace() * (if d > 14 then 1.35 else 1), dt)
 			else
 				anim("idle")
-				M:step(a, a.Position + away * 0.3, 3, dt, { look = feet })
+				if d < stand - 1.2 then -- too near: it gives ground, and you see its arms again
+					anim("walk")
+					M:step(a, a.Position - Kit.unit((feet - a.Position) * FLAT) * 3 + away * 0.6, K.speed * 0.8, dt, { look = feet })
+				else M:step(a, a.Position + away * 0.5, 4, dt, { look = feet }) end
 			end
 			if ready then
-				if d < K.reach + 1 then act(swing)
+				if d < stand + 1 then act(swing)
 				elseif K.leap and d > 9 and d < 19 and M:rand() < 0.03 then act(leap)
 				elseif K.net and t > netT and d > 7 and d < 24 then
 					netT = t + 7
