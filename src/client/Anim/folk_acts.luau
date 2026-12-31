@@ -14,7 +14,7 @@ local min, pi = math.min, math.pi
 -- not in the list: goes on for as long as somebody wants it (work, sit, down, doze, fiddle, hold: those have a reason all the time)
 F.life = {
 	wave = 1.95, point = 1.85, lift = 2.75, take = 3.1, flick = 1.5, swish = 14, offer = 7, warm = 4.4, breathe = 2.9, think = 3.6, laugh = 2.3, angry = 2.6, nervous = 5.5, shade = 2, peer = 7,
-	hatheart = 90, cradle = 90, finger = 90, pay = 1.5, clap = 2.9, greet = 1.9, hug = 3, cheer = 2.4, hop = 2.2, kiss = 2.6, pocket = 2.8, doff = 2.6, weigh = 2.8, draw = 2.4, reap = 1.9, snuff = 2.6, floor = 7.6,
+	show = 3.5, hatheart = 90, cradle = 90, finger = 90, pay = 1.5, clap = 2.9, greet = 1.9, hug = 3, cheer = 2.4, hop = 2.2, kiss = 2.6, pocket = 2.8, doff = 2.6, weigh = 2.8, draw = 2.4, reap = 1.9, snuff = 2.6, floor = 7.6,
 	nod = 1.6, shake = 2, startle = 1.7, bow = 2, hurt = 2.2, cast = 1.5, lookback = 3.4, puddle = 3.6,
 }
 F.fidgets = { "crane", "toes", "cuff", "crane", "rub", "coat" }
@@ -726,6 +726,33 @@ function F.build(H)
 		T.crx -= 0.04 * k
 		T.brR += 0.3 * k
 		T.brL += 0.3 * k
+	end
+	function A.show(T, c) -- a real thing in the room (attribute Aim): the eyes go to it, the shoulder follows, the arm goes out straight at it; then he looks round at you, his arm still up, to see whether you have seen it
+		A.idle(T, c)
+		local t, ay, ap = c.at, c.aimYaw, c.aimPitch
+		local s = if c.rightBusy or c.carrying or (ay > 0.45 and not c.leftBusy) then "L" else "R"
+		local k = ss(0.22, 0.74, t) * (1 - ss(2.65, 3.4, t))
+		if (s == "L" and ay < -0.10) or (s == "R" and ay > 0.6) then k = 0 end -- the free hand is on the wrong side: then the head shows it, not an arm across the face
+		local jab = pulse(t, 0.70, 0.82, 0.88, 1.12) + 0.7 * pulse(t, 1.95, 2.07, 2.13, 2.4) -- there; and again: THERE
+		local turn = ay * 0.62 * ss(0.10, 0.6, t) * (1 - ss(2.7, 3.45, t))
+		T.hry += turn * 0.35
+		T.cry += turn * 0.65
+		local far = 0.90 + 0.07 * jab
+		local lift = 1.45 * far
+		local flat = math.cos(ap) * lift
+		local drop = (1 - k) * -1.15 + sin(math.pi * k) * -0.10 -- up from his side in a curve, not on a rail
+		if k > 0 then
+			put(T, s, turn, -sin(ay) * flat * k, sin(ap) * lift * k + drop, -math.cos(ay) * flat * k - 0.30 * (1 - k), 0.7, -0.9, 0.3)
+			wrist(T, s, 0.10 * k - 0.12 * jab, (if s == "R" then 1 else 1) * 0.55 * k, 0.12)
+		else T.nrx += 0.20 * pulse(t, 0.55, 0.72, 0.78, 1.05) end -- chin up: there
+		T.crx -= 0.05 * k * (1 - ap)
+		T["sh" .. s] += 0.10 * k
+		local seen = ss(1.22, 1.40, t)
+		if seen < 0.5 then T.glanceY, T.glanceP = ay, ap end -- after that at you
+		T.nry -= turn * 0.55 * seen
+		T.brR += 0.45 * pulse(t, 1.35, 1.6, 2.3, 2.8)
+		T.brL += 0.45 * pulse(t, 1.35, 1.6, 2.3, 2.8)
+		T.nrx -= 0.16 * pulse(t, 1.85, 2.05, 2.1, 2.4)
 	end
 	-- ── what is acted and not told (Story/Dialogue: anim, first). These three hold until he does something else (server/Cast HOLD) ──
 	function A.hatheart(T, c) -- the hat comes off and is held against the chest, the head goes down: a door he has not stood in front of for fifteen years

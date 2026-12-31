@@ -186,8 +186,36 @@ function Cast.leave(who: string, wait: boolean?)
 end
 -- what holds until somebody does something else (client/Anim/folk_acts): a hat against the heart, a twig like glass, a finger that does not touch
 local HOLD = { hatheart = true, cradle = true, finger = true }
+-- what somebody shows us while he speaks (Story/Dialogue: show = one of these, or a person). Marker, how high, and what to show when this shop has none
+local THINGS = { Far = { "QueueStart", 5 }, Sign = { "Door", 9.5 }, Door = { "Door", 4 }, Vault = { "Vault", 3, "Door" }, Bench = { "Bench", 2.4 }, Till = { "Till", 3 }, Stool = { "Hall", 1.6, "Customer" } }
+local elsewhere = {} -- who has something better to look at than you, and until when
+function Cast.thing(name: string): Vector3?
+	local a = Cast.actors[name]
+	if a then return if a.Parent then a.Position + Vector3.new(0, 1, 0) else nil end
+	local q = THINGS[name]
+	if not q then return nil end
+	return Cast.spot(if q[3] and not Cast.has(q[1]) then q[3] else q[1]).Position + Vector3.new(0, q[2], 0)
+end
+local function shows(actor, name: string): string -- the arm goes out at it, and everybody who stands by looks too, each when he gets round to it
+	local at = Cast.thing(name)
+	if not at then return "point" end
+	actor:SetAttribute("Aim", at)
+	local n = 0
+	for p in people do
+		if p ~= actor and p.Parent and (p.Position - at).Magnitude > 3 then
+			n += 1
+			task.delay(0.35 + 0.22 * n, function()
+				if not p.Parent then return end
+				elsewhere[p] = os.clock() + 2.0
+				p:SetAttribute("LookAt", at)
+			end)
+		end
+	end
+	return "show"
+end
 function Cast.anim(p: BasePart?, name: string)
 	if not (p and p.Parent) then return end
+	if name ~= "show" and p:GetAttribute("Aim") then p:SetAttribute("Aim", nil) end
 	if HOLD[name] and p:GetAttribute("Anim") == name then return end -- he is doing it already
 	if name == "cradle" and p:GetAttribute("Who") == "ambrose" and State.data.flags.firstWand then -- the twig he bought from us
 		local ok, m = pcall(Items.wandModel, State.data.flags.firstWand)
@@ -222,7 +250,7 @@ function Cast.say(speaker: string, text: string, o: any?)
 			Cast.anim(actor, o.first.anim)
 			task.wait(o.first.secs or 1.2)
 		end
-		Cast.anim(actor, o.anim or MOODANIM[o.mood or ""] or "talk")
+		Cast.anim(actor, if o.show then shows(actor, o.show) else o.anim or MOODANIM[o.mood or ""] or "talk")
 		if o.to == nil then Actor.say(actor, text) end -- out loud, when it is meant for everybody
 	end
 	local w = { votes = {}, to = o.to, next = 0 }
@@ -260,7 +288,7 @@ function Cast.ask(player: any, q: any): string?
 			Cast.anim(actor, q.first.anim)
 			task.wait(q.first.secs or 1.2)
 		end
-		Cast.anim(actor, q.anim or "talk")
+		Cast.anim(actor, if q.show then shows(actor, q.show) else q.anim or "talk")
 		if player == nil then Actor.say(actor, q.text) end
 	end
 	local w = { valid = valid, votes = {}, to = player and { player }, next = 0, answer = nil }
@@ -283,7 +311,7 @@ local function playLines(lines, actors, vars, id, made)
 		if l.choices and #l.choices > 0 then
 			local cs = {}
 			for k, c in l.choices do cs[k] = { id = c.id, text = Util.fill(c.text, vars) } end
-			local got = Cast.ask(nil, { speaker = l.speaker, text = text, mood = l.mood, anim = l.anim, first = l.first, actor = actor, choices = cs, scene = id, close = false })
+			local got = Cast.ask(nil, { speaker = l.speaker, text = text, mood = l.mood, anim = l.anim, first = l.first, show = l.show, actor = actor, choices = cs, scene = id, close = false })
 			for _, c in l.choices do
 				if c.id == got then
 					table.insert(made, c.id)
@@ -293,7 +321,7 @@ local function playLines(lines, actors, vars, id, made)
 				end
 			end
 		else
-			Cast.say(l.speaker, text, { actor = actor, mood = l.mood, anim = l.anim, first = l.first, scene = id, i = i, n = #lines })
+			Cast.say(l.speaker, text, { actor = actor, mood = l.mood, anim = l.anim, first = l.first, show = l.show, scene = id, i = i, n = #lines })
 		end
 	end
 	return nil
@@ -416,8 +444,12 @@ function Cast.start()
 			task.wait(0.2)
 			for p in people do
 				if not p.Parent then
-					people[p] = nil
+					people[p], elsewhere[p] = nil, nil
 					continue
+				end
+				if elsewhere[p] then
+					if os.clock() < elsewhere[p] then continue end
+					elsewhere[p] = nil
 				end
 				local best, bd = nil, 20
 				for _, pl in Players.list() do

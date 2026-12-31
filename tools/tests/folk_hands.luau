@@ -16,7 +16,7 @@ local function fail(k, what)
 	local a = string.match(what, "^%w+ (%S+ ?%a*)")
 	worst[k][3][a] = (worst[k][3][a] or 0) + 1
 end
-local ACTS = { "idle", "talk", "nod", "shake", "think", "wave", "offer", "take", "flick", "laugh", "angry", "nervous", "hurt", "bow", "point", "shade", "warm", "breathe", "lookback", "puddle", "peer", "lift", "startle", "walk", "nothing_like_it", "floor", "hug", "cheer", "hop", "kiss", "pocket", "doff", "weigh", "clap", "greet", "pay" }
+local ACTS = { "idle", "talk", "nod", "shake", "think", "wave", "offer", "take", "flick", "laugh", "angry", "nervous", "hurt", "bow", "point", "shade", "warm", "breathe", "lookback", "puddle", "peer", "lift", "startle", "walk", "nothing_like_it", "floor", "hug", "cheer", "hop", "kiss", "pocket", "doff", "weigh", "clap", "greet", "pay", "show" }
 local COVER = { breathe = true, shade = true, think = true } -- may come near the face, never over the eyes
 local function run(who, act, o)
 	local P = Pose.new(who, { seed = o.seed, mood = o.mood, attrs = if o.wand then { Holding = "wand" } else {} })
@@ -28,6 +28,7 @@ local function run(who, act, o)
 		for _ = 1, math.floor(0.7 / dt) do P:step(dt) end
 	end
 	P:play(act)
+	P.s.aim = if act == "show" then V3(({ 7, -7, 5, -6 })[#who % 4 + 1], ({ 10, 3, 2.4, 5 })[#who % 4 + 1], ({ -5, 2, -4, -8 })[#who % 4 + 1]) else nil -- up at a sign, back at a door, down at a bench, along the road
 	P.s.speed = if act == "walk" then P.s.who.pace else 0
 	local life, last, up, coat, g = Folk.life[act] or 0, {}, { R = 0, L = 0 }, { R = 0, L = 0 }, Girth[who]
 	local T = math.max(life + 3.5, 6)
