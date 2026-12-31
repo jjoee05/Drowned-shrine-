@@ -169,6 +169,18 @@ local function enter(case)
 	task.spawn(mover, e)
 	return e
 end
+-- the first day: he sets out while the wand is still being made, and stands at the edge of the light until it is done. Nobody looks at an empty road for a quarter of a minute (day, 31 Dec)
+local soon = {} :: { [any]: any }
+function Customers.early(case, far: number?)
+	if not case or soon[case] then return end
+	local e = enter(case)
+	soon[case] = e
+	local at, from = Cast.spot("Customer"), e.actor.Position
+	local way = (from - at.Position) * FLAT
+	if way.Magnitude < (far or 24) + 6 then return end
+	local p = at.Position + way.Unit * (far or 24)
+	e.goal = CFrame.lookAt(Vector3.new(p.X, from.Y, p.Z + (from.Z - p.Z) * 0.6), Vector3.new(at.Position.X, from.Y, at.Position.Z))
+end
 local function leave(e, speed: number?, spot: string?, how: string?) -- how: glad, cross or sad; you see it in the walk (client/Anim/folk_acts GOING)
 	local stay = if cur and cur.e == e and not e.case.quick then Wonder.left() else 0 -- nobody walks away from his own magic
 	if stay > 0.3 then
@@ -887,7 +899,10 @@ function Customers.runDay()
 			if nextCase.special == "hollow" and #line > 0 then break end
 			local comes = table.remove(todo, 1)
 			if comes.collect then pcall(DayCoach.fetch, comes, line) end
-			table.insert(line, enter(comes))
+			local e = soon[comes]
+			soon[comes] = nil
+			if e then e.goal, e.at = nil, nil end -- where he waited was not the counter
+			table.insert(line, if e and e.actor.Parent then e else enter(comes))
 			if comes.from then DayCoach.watch(line[#line]) end
 			shuffleUp()
 			task.wait(0.8 + rng() * 1.2)
@@ -1023,6 +1038,8 @@ end
 -- everybody out (used when the day is cut short)
 function Customers.clear()
 	for _, e in line do leave(e, 12) end
+	for _, e in soon do leave(e, 12) end
+	table.clear(soon)
 	line = {}
 	cur = nil
 	State.patch({ customer = State.NIL, customersLeft = 0 })

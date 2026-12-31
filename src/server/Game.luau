@@ -516,6 +516,15 @@ local function oneWand(max: number)
 	while (next(D.wands) == nil and t < max) or (next(Crafting.jobs) and t < max + 60) do t += task.wait(0.25) end
 	if not D.flags.firstMade then Cast.flag("firstMade", true) end
 end
+-- somebody has seen the light, and comes while we are still at it
+local function onHisWay(case, after: number)
+	task.spawn(function()
+		local t = 0
+		while not Crafting.busy() and t < 20 and D.phase == "Dawn" do t += task.wait(0.25) end
+		task.wait(after)
+		if D.phase == "Dawn" and D.day == 1 then Customers.early(case) end
+	end)
+end
 -- the morning's goal counts: how many wands there are, how many people are coming
 dawnGoal = function()
 	local n = 0
@@ -565,6 +574,7 @@ local function dawn()
 	if D.day == 1 then
 		Cast.goal("tut_bench", {}, "Make your first wand")
 		task.spawn(Cast.event, "Dawn") -- he talks, you walk
+		onHisWay((Customers.today or {})[1], 9)
 		oneWand(150)
 		Net.all("Sound", "shop_bell", Cast.spot("Bell").Position)
 		Cast.say("pip", Cast.bark("pip_coming", {}, "Somebody's coming! Look as if you do this every day!"), { mood = "jolly", wait = false })
@@ -604,7 +614,7 @@ local function day()
 	Game.setPhase("Day")
 	Net.all("Sound", "shop_open", Cast.spot("Door").Position)
 	local kind = D.dayKind
-	Cast.goal(if kind == "rush" then "day_rush" else "day", {}, "Serve the queue")
+	if first() then Cast.goal("tut_look_up", {}, "There's somebody at the edge of your light") else Cast.goal(if kind == "rush" then "day_rush" else "day", {}, "Serve the queue") end
 	if first() then -- two short rounds: make one, sell one, make one, sell one. By then nobody needs telling
 		local all = Customers.today
 		Customers.plan({ all[1] })
@@ -614,9 +624,10 @@ local function day()
 		if next(D.wands) == nil then
 			Game.setPhase("Dawn")
 			Cast.goal("tut_more", {}, "Make another. Somebody has seen the light!")
+			onHisWay(all[1], 1)
 			oneWand(150)
 			Game.setPhase("Day")
-			Cast.goal("day", {}, "Serve the queue")
+			Cast.goal("tut_look_up", {}, "There's somebody at the edge of your light")
 		end
 		Customers.runDay()
 		task.wait(1)
