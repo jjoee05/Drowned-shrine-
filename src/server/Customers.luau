@@ -12,6 +12,7 @@ local Signal = require(Shared.Signal)
 local Way = require(Shared.PeopleWay) :: any
 local Items = require(Shared.Items)
 local DayToss = require("./DayToss")
+local DayFit = require(Shared.DayFit)
 local Balance = require(Shared.Balance)
 local WandMath = require(Shared.WandMath)
 local Regulars = require(Shared.Story.Regulars)
@@ -399,7 +400,12 @@ local function sell(s, wand, price, m, player)
 		Economy.stat(player, "coins", n)
 		Cast.toast("chosen", { name = c.first or c.name, coins = n }, "{name} chose it in the queue. +{coins}", "good", "coin")
 	end
-	if c.pair == 1 then D.flags.pairWood = D.flags.pairBy and wand[D.flags.pairBy] or nil elseif c.pair == 2 and m > 0.9 then -- two of one tree
+	if c.pair == 1 then
+		local rest = {}
+		for _, w in D.wands do table.insert(rest, w) end
+		D.flags.pairBy, D.flags.pairThing = DayFit.twinOf(wand, rest, D.flags.pairBy)
+		D.flags.pairWood = wand[D.flags.pairBy]
+	elseif c.pair == 2 and m > 0.9 then -- two of one tree
 		local n = math.max(3, math.floor(price * DayKinds.PAIR_PAY + 0.5))
 		Economy.coins(n)
 		a:SetAttribute("Petals", true)

@@ -64,4 +64,11 @@ function Fit.alike(wands: { any }): (string?, string?)
 	end
 	return nil, nil
 end
+-- and when the first of the two has chosen: what the other can still match. The thing they said, if there is one left with it; else whatever another of our wands has in common with this one; else the wood, and it is bad luck
+function Fit.twinOf(wand: any, left: { any }, said: string?): (string, string)
+	local function has(k) local v = wand[k] if not v or v == "none" then return false end for _, w in left do if w[k] == v then return true end end return false end
+	if said and has(said) then for _, q in Fit.SAME do if q[1] == said then return q[1], q[2] end end end
+	for _, q in Fit.SAME do if has(q[1]) then return q[1], q[2] end end
+	return "wood", "wood"
+end
 return Fit
