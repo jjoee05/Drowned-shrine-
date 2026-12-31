@@ -38,7 +38,7 @@ def wing(J,BN,sp,R):
                     fan=np.c_[s*(.05+1.15*f**1.6),0*f,1+0*f] if nm=='Pr' else np.c_[s*.05+0*f,0*f,1+0*f];l=L*(1+R.normal(0,.05,m))*(1 if nm!='Pr' else 1.05)
                     idx=(np.clip((f*5).astype(int),0,4)+1) if nm=='Pr' else (5-np.clip((f*5).astype(int),0,4)) if nm=='Se' else None
                     c=sp['cov'](k,m,side);q0=plume(P,np.repeat(A(0,side,0)[None],m,0),fan,l,W*np.ones(m),c,R,lift=.06+.03*k,rows=(0,.35,.75,.93,1),wide=(.45,.95,1.,.62,0),droop=.05)
-                    w0=np.zeros((len(q0['v']),len(BN)));kk=np.repeat(np.arange(m),15)
+                    w0=np.zeros((len(q0['v']),len(BN)));kk=np.repeat(np.arange(m),len(q0['v'])//m)
                     for j in range(len(kk)): w0[j,BN.index((f'{nm}{idx[kk[j]]}{q}') if idx is not None else 'Te'+q)]=1
                     q0['W']=w0;small.append(q0)
             # the arm itself, under little scale-like feathers in front

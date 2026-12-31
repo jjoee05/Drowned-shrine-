@@ -70,7 +70,7 @@ function Beast.new(name, look, parent)
 		part.Material, part.Reflectance = (Enum.Material :: any)[q[1]], q[2]
 		part.Color = Color3.new(1, 1, 1)
 		part.CastShadow = kind ~= "Eyes" and not string.find(piece, "^whisker")
-		if kind == "Hair" or kind == "Feather" or kind == "Web" then part.DoubleSided = true end
+		if kind == "Hair" or kind == "Feather" or kind == "Web" or kind == "Glow" then part.DoubleSided = true end
 	end
 	local given = look.groups or {}
 	for piece in self.skin do -- until told otherwise, the first of each group
