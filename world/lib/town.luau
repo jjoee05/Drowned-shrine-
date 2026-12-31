@@ -43,6 +43,8 @@ local function tint(c, skin, at)
 		return rgb((c.R * 0.72 + g * 0.28) * k, (c.G * 0.72 + g * 0.28) * k, (c.B * 0.72 + g * 0.28) * k)
 	elseif skin == "cloth" then
 		return rgb(c.R * 1.5, c.G * 1.5, c.B * 1.5)
+	elseif skin == "room_velvet" then -- the photograph of the velvet is grey: all the red is ours (it was washed out to pink, 31 Dec)
+		return c
 	elseif skin == "tiles" then
 		return rgb(c.R * 1.75 * v + 0.05, c.G * 1.75 * v + 0.05, c.B * 1.75 * v + 0.05)
 	end

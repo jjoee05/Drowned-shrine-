@@ -84,6 +84,18 @@ export default k=>{const out=[];
   br.grid((u,v)=>{const a=lerp(A0-.05,A1+.05,u),b=v*2*PI;return[cos(a)*(4+.06*cos(b)),6.9+.06*sin(b),-sin(a)*(3.8+.06*cos(b))]},60,8,{uv:(u,v)=>[v*.2,u*7]});
   for(let i=0;i<34;i++){const a=lerp(A0+.03,A1-.03,i/33);br.grid((u,v)=>{const b=u*2*PI,g=v*2*PI,r=.105+.016*cos(g);return[cos(a)*(4+r*cos(b)),6.86+r*sin(b),-sin(a)*(3.8+r*cos(b))]},9,4,{uv:(u,v)=>[u*.3,v*.1]})}
   mk('room_curtain',7,[['cloth',c,{mat:'Fabric',color:'#7a2630'}],['rail',br,{mat:'Metal'}]])}
+ // ── the shop window's curtains, shop 4 and up: velvet on a brass pole, each held back to its side with a cord, a short swag between. 10.8 wide, 7 long, hangs down from the origin (the middle of the pole), the room at +Z
+ { const L=B('room_velvet'),Rr=B('room_velvet'),c=B('room_velvet'),br=B('room_brass'),cd=B('room_brass'),TIE=.6;
+  const ph=(v,e)=>sin(v*46+1.7*sin(v*7+e))*.75+.4*sin(v*23+2+e);
+  for(const e of[-1,1]){const at=(u,v)=>{const near=ss(.06,TIE,u),far=ss(TIE,1,u),w=u<TIE?lerp(3.05,.78,near**1.25):lerp(.78,1.5,far**.7),y=-lerp(.1,6.95,u)+(1-near)*0-.55*sin(PI*cl(u/TIE,0,1))*v**1.6*.9,d=lerp(.09,.2,ss(0,.3,u))*lerp(1,.62,exp(-(((u-TIE)/.07)**2)));
+     return[e*(5.25-w*v),y+(u>.97?.03*ph(v,e):0),.02+d*ph(v,e)+.22*exp(-(((u-TIE)/.16)**2))*sin(PI*v)]};
+   for(const s of[0,1])(e<0?L:Rr).grid((u,v)=>{const p=at(u,v);return s?[p[0],p[1],p[2]-.03]:p},20,72,{flip:(e<0)!==!!s,uv:(u,v)=>[v*2.6,u*2.3],c:(u,v)=>{const q=ph(v,e);return lerp(.4,1.08,ss(-.95,.9,s?-q:q))*(1-.35*exp(-(((u-TIE)/.05)**2)))*lerp(1,.75,ss(.88,1,u))}});
+   cd.grid((u,v)=>{const a=u*2*PI,b=v*2*PI,x=e*(5.25-.4)+cos(a)*.5,z=.1+sin(a)*.36,y=-.1-6.85*TIE+.2*cos(a)*e;return[x+cos(a)*cos(b)*.05,y+sin(b)*.05+.012*sin(u*90+v*6.3),z+sin(a)*cos(b)*.05]},40,6,{uv:(u,v)=>[u*3,v*.2]})}
+  const sw=(u,v)=>{const k=(u*3)%1,b=u>=1?0:4*k*(1-k),y=-.06-v*(.5+.62*b),q=sin(v*17+b*2.2)*.5+.5;return[lerp(-5.3,5.3,u),y,.3+.16*b*v**.6+.07*q*(.3+.7*b)*v+.05*(1-b)*sin(u*120)]};
+  for(const s of[0,1])c.grid((u,v)=>{const p=sw(u,v);return s?[p[0],p[1],p[2]-.03]:p},72,9,{flip:!s,uv:(u,v)=>[u*5,v*.5],c:(u,v)=>s?.4:lerp(.55,1.05,.5+.5*sin(v*17+4*((u*3)%1)*(1-(u*3)%1)*2.2))*lerp(1,.8,v)});
+  br.grid((u,v)=>{const b=v*2*PI,x=lerp(-5.7,5.7,u);return[x,.04+.075*sin(b),.12+.075*cos(b)]},4,10,{uv:(u,v)=>[v*.2,u*7]});
+  for(const e of[-1,1])br.grid((u,v)=>{const t=u*PI,b=v*2*PI,r=.17*sin(t)*(1+.18*cos(t*3));return[e*(5.72+.17*(1-cos(t))),.04+r*sin(b),.12+r*cos(b)]},10,12,{uv:(u,v)=>[v*.4,u*.4]});
+  mk('room_drapes',7,[['left',L,{mat:'Fabric',color:'#6e2430'}],['right',Rr,{mat:'Fabric',color:'#6e2430'}],['swag',c,{mat:'Fabric',color:'#6e2430'}],['pole',br,{mat:'Metal',shadow:false}],['cord',cd,{mat:'Metal',color:'#e8c480',shadow:false}]])}
  // ── a sign board: two planks battened together, painted over and over, chipped to the wood at the edges, nail heads bleeding rust. 3 x .78 x .09, middle at the origin; S.sign stretches it and writes on it
  { const b=B('paint'),nl=B('iron');[[-.39,.02,3],[.03,.39,7]].forEach(([y0,y1,sd])=>{const f=(x,y)=>-.045+.012*noise(x*1.3,y*3,sd)+.02*(1-ss(0,.03,min(y-y0,y1-y)))+.02*(1-ss(0,.05,1.5-abs(x))),ed=x=>.012*noise(x*4,sd,1),X=u=>(u-.5)*3+(abs(u-.5)>.49?.02*noise(sd,u*9,2):0);
    for(const s of[1,-1])b.grid((u,v)=>{const x=X(u),y=lerp(y0,y1,v)+(v<.02||v>.98?ed(x):0);return[x,y,s*f(x,y)]},34,8,{flip:s>0,uv:(u,v)=>[v*.12+sd*.31,u*.62+sd*.17],c:(u,v,p)=>.86+.16*noise(p.x*3,p.y*6,sd)-.2*(1-ss(0,.05,min(v,1-v)))*(sd==3&&v>.5||sd==7&&v<.5?1:.3)});

@@ -204,11 +204,11 @@ function One.build(kit, step)
 	-- WHAT YOU SEE FROM BEHIND THE COUNTER (day, 31 Dec). The rooms were added where nobody stands: from the till, where one spends every day, shop 3, 4, 5 and 6 were the same picture, for 750, 1,700 and 3,600 coins.
 	-- So each step also puts something into the front room, in sight of the counter, and nothing in anybody's way
 	add(4, function() -- a proper wandshop: glass
-		local case = kit:prop("display_case", CF(5.5, 0, 2.72) * A(0, 180, 0), nil, 0.8) kit:solid(CF(5.5, 1.8, 2.72), V(4.2, 3.6, 1.9))
-		for _, q in case and case:GetDescendants() or {} do if q.Name == "velvet" and q:IsA("BasePart") then q.Color = require("@lune/roblox").Color3.fromHex("#8a3a48") end end -- it was pink as a sugar mouse
+		kit:prop("display_case", CF(5.5, 0, 2.72) * A(0, 180, 0), { colors = { velvet = "#7a2434" } }, 0.8) kit:solid(CF(5.5, 1.8, 2.72), V(4.2, 3.6, 1.9))
 		for i, w in { "wand_b", "wand_d", "wand_f" } do kit:prop(w, CF(4.2 + (i - 1) * 1.3, 2.86, 2.72) * A(0, 8 - i * 6, 0), nil, 0.52) end
 		kit:prop("clock_wall", CF(-8, 9.1, 1.32) * A(0, 180, 0), nil, 0.95)
 		kit:prop("plant_pot", CF(11, 0, 2.6), nil, 1.25)
+		kit:prop("room_drapes", CF(4.9, 11.15, 2.15)) -- and velvet at the window: the first thing one sees that is new, from the counter
 	end)
 	add(5, function() -- two floors: a light one looks up at
 		kit:prop("room_chandelier", CF(0.6, 12.1, 6.6), nil, 0.94)
