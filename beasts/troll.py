@@ -17,8 +17,9 @@ H=Body();H.egg((0,18.9,-4.1),(2.05,1.75,2.0),flow=(0,-.4,1)).egg((0,18.0,-4.7),(
 H.both(lambda s:H.cone((.25*s,19.15,-6.15),(1.75*s,19.05,-5.65),.42,.38,.4,flow=(s,0,0)).egg((1.25*s,17.35,-6.0),(1.15,.85,.95),.55,flow=(s*.3,-1,0)).egg((1.75*s,18.0,-5.6),(.75,.7,.7),.5).egg((1.0*s,17.85,-6.45),(.5,.35,.4),.35).egg((.52*s,17.85,-7.15),(.42,.38,.42),.25).egg((.36*s,17.60,-7.35),(.20,.16,.30),.08,cut=True).egg((1.13*s,18.42,-6.85),(.50,.36,.62),.16,cut=True)).egg((0,18.02,-7.25),(.72,.68,.72),.35)
 JW=Body();JW.egg((0,16.45,-5.0),(2.0,.85,1.75),flow=(0,-1,0)).egg((0,16.35,-6.15),(1.25,.62,.75),.5,flow=(0,-1,0)).cone((-1.1,16.95,-6.35),(1.1,16.95,-6.35),.30,.30,.35).both(lambda s:JW.egg((1.15*s,16.35,-4.4),(.95,.8,1.2),.5,flow=(0,-1,0)))
 def wr(p,s): # hide: folds that run round the limbs, a net of cracks between them, lumps, warts
-    a=np.clip(ridge(p*A(.55,2.1,.55),1),0,1)**5*.13;b=np.clip(ridge(p*2.4,2),0,1)**3*.045;c=fbm(p*.7,3)*.16;w=np.clip(noise(p*1.9,7)-.42,0,1)*.5;return (-a-b+c+w)*s,np.clip(a/.13+b/.045*.6,0,1)
-v,n,f=mesh(B,(-9.8,.02,-5.2),(9.8,19.6,5.3),.24,56000);hv,hn,hf=mesh(H,(-3.2,15.8,-8.6),(3.2,21.0,.6),.115,30000);jv,jn,jf=mesh(JW,(-3.0,15.2,-7.4),(3.0,17.6,-2.6),.115,13000)
+    q=p+.35*np.stack([noise(p*.8,k_) for k_ in(21,22,23)],1) # (31 Dec, nights) folds sag and wander; between them a net of fine cracks. It is all in the skin itself: he wore stuck-on plates before, and they looked like leaves
+    a=np.clip(ridge(q*A(.42,1.25,.42),1),0,1)**6*.22;a2=np.clip(ridge(q*A(.9,2.6,.9),4),0,1)**4*.10;b=np.clip(ridge(p*2.2,2),0,1)**3*.055+np.clip(ridge(p*3.6,6),0,1)**3*.03;c=fbm(p*.7,3)*.18;w=np.clip(noise(p*1.9,7)-.42,0,1)*.6;return (-a-a2-b+c+w)*s,np.clip(a/.22*.9+a2/.10*.6+b/.085*.75,0,1)
+v,n,f=mesh(B,(-9.8,.02,-5.2),(9.8,19.6,5.3),.175,76000);hv,hn,hf=mesh(H,(-3.2,15.8,-8.6),(3.2,21.0,.6),.095,36000);jv,jn,jf=mesh(JW,(-3.0,15.2,-7.4),(3.0,17.6,-2.6),.095,15000)
 sd=lambda s:(lambda p:ss(.1,1.6,p[:,0]*s));ar=lambda s:(lambda p:ss(2.8,5.0,p[:,0]*s-(p[:,1]<13)*1.6*(p[:,1]>7)))
 g={'Hips':((0,9.2,.4),(0,9.4,0),3.4),'Spine':((0,11,-.2),(0,12.8,0),3.6),'Chest':((0,14.4,.5),(0,16.6,1.2),3.5),'Neck':((0,17.7,-1.4),(0,18.1,-2.4),1.7)}
 for s,q in((1,'R'),(-1,'L')):
@@ -28,7 +29,7 @@ def WH(p): w=np.zeros((len(p),len(BN)));z=ss(-2.4,-1.4,p[:,2]);no=ss(1.05,.55,np
 one=lambda b:(lambda p:np.eye(len(BN))[[BN.index(b)]*len(p)])
 S0,S1,S2,DK,PNK,MOS,LIC=map(hexc,('#4f4b3e','#665f4c','#3a382c','#16140f','#6e4a3e','#3f4820','#83866a'))
 def hide(p,n_,cr,face=0):
-    a=fbm(p*.35,3);b=fbm(p*1.7,5);c=mix(np.repeat(S0[None],len(p),0),np.repeat(S1[None],len(p),0),np.clip(.45+a+.3*b,0,1));c=mix(c,np.repeat(S2[None],len(p),0),np.clip(ss(.15,.5,-a)*.8,0,1));pk=np.clip((ss(3.4,1.6,p[:,1])*(np.abs(p[:,0])>6)*.55+ss(1.5,.4,p[:,1])*.3+face*.35*ss(-5.6,-6.8,p[:,2]))*(1+b),0,.7);c=mix(c,np.repeat(PNK[None],len(p),0),pk);c=mix(c,np.repeat(DK[None],len(p),0),np.clip(cr,0,1)*.62)
+    a=fbm(p*.35,3);b=fbm(p*1.7,5);c=mix(np.repeat(S0[None],len(p),0),np.repeat(S1[None],len(p),0),np.clip(.45+a+.3*b,0,1));c=mix(c,np.repeat(S2[None],len(p),0),np.clip(ss(.15,.5,-a)*.8,0,1));pk=np.clip((ss(3.4,1.6,p[:,1])*(np.abs(p[:,0])>6)*.55+ss(1.5,.4,p[:,1])*.3+face*.35*ss(-5.6,-6.8,p[:,2]))*(1+b),0,.7);c=mix(c,np.repeat(PNK[None],len(p),0),pk);c=mix(c,np.repeat(DK[None],len(p),0),np.clip(cr,0,1)*.86)
     li=ss(.36,.44,noise(p*1.35,11)+.35*noise(p*5,2))*ss(-.2,.4,n_[:,1]);c=mix(c,np.repeat(LIC[None],len(p),0),li*.7);ms=mossy(p,n_);c=mix(c,np.repeat(MOS[None],len(p),0)*.6,ms*.8);wet=ss(2.6,.2,p[:,1]+b)*.5;return mix(c,np.repeat(hexc('#3b3223')[None],len(p),0),wet)*(1+.10*b)[:,None]
 def mossy(p,n_): return np.clip(ss(.0,.5,n_[:,1]+.6*fbm(p*.6,9))*ss(13.5,16.5,p[:,1])*ss(-1.2,.8,p[:,2]+.4*np.abs(p[:,0])),0,1)
 sk=[]
@@ -39,18 +40,10 @@ for vv,nn,ff,Wf,sc,fc in((v,n,f,W,1.,0),(hv,hn,hf,WH,.55,1),(jv,jn,jf,one('Jaw')
     if vv is hv: ins=(vv[:,1]<17.05)&(nn[:,1]<-.35)&(vv[:,2]<-4.6)&(np.abs(vv[:,0])<1.7);c=np.where(ins[:,None],hexc('#4a2320')*(1+.3*noise(vv*3,1))[:,None],c)
     if vv is jv: ins=(vv[:,1]>16.9)&(vv[:,2]>-6.3)&(np.abs(vv[:,0])<1.4);c=np.where(ins[:,None],hexc('#5a2a26')*(1+.3*noise(vv*3,1))[:,None],c)
     sk.append(dict(v=p,n=m,c=c,i=ff,src=vv,W=Wf(vv)))
-k.add('hide','Skin',*[dict(q,c=q['c']*np.where(np.minimum(np.linalg.norm(q['src']-J['EyeR'],axis=1),np.linalg.norm(q['src']-J['EyeL'],axis=1))<.6,.9,.50)[:,None]) for q in sk])
-# elephant's hide: small plates with cracks between them, each a little different, finer on the face
-pl=[]
-for (vv,nn,ff,Wf,num,sz),q0 in zip(((v,n,f,W,52000,.40),(hv,hn,hf,WH,26000,.17),(jv,jn,jf,one('Jaw'),9000,.17)),sk):
-    P,N=scatter(q0['v'],q0['n'],ff,num,lambda c:1+0*c[:,0],R);e=np.minimum(np.linalg.norm(P-J['EyeR'],axis=1),np.linalg.norm(P-J['EyeL'],axis=1));bad=e<.62
-    if vv is hv: bad|=(P[:,1]<17.05)&(P[:,2]<-4.6)&(np.abs(P[:,0])<1.6)
-    if vv is jv: bad|=(P[:,1]>16.92)&(np.abs(P[:,0])<1.5)
-    P,N=P[~bad],N[~bad];hands=(np.abs(P[:,0])>6.2)&(P[:,1]<5.5)|(P[:,1]<1.6);l=lambda p:sz*np.where((np.abs(p[:,0])>6.2)&(p[:,1]<5.5)|(p[:,1]<1.6),.62,1)*(1+.35*noise(p*.5,3));P,N=spaced(P,N,lambda p:l(p)*(.80 if sz>.3 else .68),R);m=len(P);c=hide(P,N,.15+.1*R.rand(m),0 if sz>.3 else 1)*(1+R.normal(0,.10,(m,1)));q=plume(P-N*sz*.02,N,A(0,-1,0)+R.normal(0,.55,(m,3)),l(P)*1.12,l(P)*R.uniform(.9,1.35,m),lambda t,e:c*(1.12 if (e==0 and .2<t<.8) else .52),R,lift=.03,rows=(0,.25,.75,1),wide=(.55,1,.95,.5),camber=.10,soft=.35,jit=.0,droop=.06);q['W']=np.repeat(Wf(P),12,0);pl.append(q)
-k.add('plates','Skin',*pl)
+k.add('hide','Skin',*[dict(q,c=q['c']*np.where(np.minimum(np.linalg.norm(q['src']-J['EyeR'],axis=1),np.linalg.norm(q['src']-J['EyeL'],axis=1))<.6,1.,1.)[:,None]*(.62+.38*ss(-.8,.35,q['n'][:,1]))[:,None]) for q in sk])
 # ── hair: thin and coarse on arms, chest and shins; moss in cushions on back and shoulders, hanging off him
 hair=[]
-P,N=scatter(v,n,f,15000,lambda c:(np.where((np.abs(c[:,0])>4.2)&(c[:,1]>5.4),1.3,.45)+(c[:,2]<-2)*(c[:,1]>13.5)*1.2)*(c[:,1]>1.4),R);c=mix(flat('#5b4a35',len(P)),flat('#8a7a5c',len(P)),R.rand(len(P)));h=coat(P,N,B.flow(P)+.3*R.normal(0,1,(len(P),3)),R.uniform(.35,1.1,len(P)),np.full(len(P),.035),c*.6,c,R,lift=.35,clump=.35,per=9,seg=1);h['W']=W(P)[np.repeat(np.arange(len(P)),3)];hair.append(h)
+P,N=scatter(v,n,f,11000,lambda c:(np.where((np.abs(c[:,0])>4.2)&(c[:,1]>5.4),1.3,.45)+(c[:,2]<-2)*(c[:,1]>13.5)*1.2)*(c[:,1]>1.4),R);c=mix(flat('#2c2518',len(P)),flat('#5a4d36',len(P)),R.rand(len(P)));h=coat(P,N,B.flow(P)+.45*np.stack([fbm(P*.9,q) for q in(1,2,3)],1)+.12*R.normal(0,1,(len(P),3)),R.uniform(.3,.85,len(P)),np.full(len(P),.045),c*.6,c,R,lift=.22,clump=.62,per=14,seg=2,bend=1.3);h['W']=W(P)[np.repeat(np.arange(len(P)),5)];hair.append(h)
 P,N=scatter(v,n,f,60000,lambda c:1+0*c[:,0],R);m=mossy(P,N)>R.uniform(.35,.8,len(P));P,N=P[m][:17000],N[m][:17000];c=mix(flat('#3c471f',len(P)),flat('#7d8440',len(P)),np.clip(.4+.8*noise(P*1.6,4)+R.normal(0,.2,len(P)),0,1));h=coat(P+N*.02,N,A(0,-.7,0)+R.normal(0,.6,(len(P),3)),R.uniform(.12,.34,len(P)),np.full(len(P),.10),c*.40,c,R,lift=.9,clump=.5,per=12,seg=1);h['W']=np.repeat(W(P),3,0);hair.append(h)
 P,N=scatter(v,n,f,3000,lambda c:np.where((c[:,1]>14.5)&(np.abs(c[:,0])>3.6)&(c[:,1]<18),1,0),R);m=(N[:,1]<.45)&(N[:,1]>-.5);P,N=P[m][:330],N[m][:330];c=mix(flat('#3c471f',len(P)),flat('#7d7a40',len(P)),R.rand(len(P)));h=fall(P,N,R.uniform(.7,2.6,len(P)),R.uniform(.05,.12,len(P)),c*.6,c,R,seg=5,rise=.2);h['W']=np.repeat(W(P),12,0);hair.append(h)
 # whiskers, brows, beard, the wisps on his crown
@@ -81,12 +74,12 @@ for s,q in((1,'R'),(-1,'L')):
 k.add('eyes','Eyes',*ey);k.add('bare','Skin',*bare,*ld)
 # ── cloth: sacking apron on a rope, his own bad knitting, a hat that was never his
 def weave(p,c,s,fr=9.): return np.repeat(hexc(c)[None],len(p),0)*(.82+.13*np.sin(p[:,0]*fr+p[:,2]*fr)*1+.13*np.sin(p[:,1]*fr)+.22*fbm(p*.8,s))[:,None]
-def apron(u,vv): a=(u-.5)*3.7;r=1+.05*np.sin(a*7)*vv+.10*vv+.03*np.sin(a*17+vv*4);y=9.95-.2*np.cos(a)-4.7*vv*(1-.10*np.sin(a*3)**2);return np.c_[np.sin(a)*(4.55-.25*vv)*r,y,-.35-np.cos(a)*(4.25-.55*vv)*r]
-ap=sheet(apron,74,34,lambda u,vv,p:weave(p,'#7d6a4c',5)*(1-.45*ss(.55,1,vv+.4*noise(p*.9,8)))[:,None]*(1-.5*ss(.30,.36,noise(p*.8,12)))[:,None])
-t=ap['i'];cv=ap['v'][t].mean(1);uv=(9.8-cv[:,1])/4.7;ap['i']=t[~((uv>.90)&(noise(cv*2.6,3)>.05))]
+def apron(u,vv): a=(u-.5)*3.7;r=1+.05*np.sin(a*7)*vv+.10*vv+.03*np.sin(a*17+vv*4);y=9.95-.2*np.cos(a)-4.7*vv*(1-.10*np.sin(a*3)**2)*(1-.05*np.abs(noise(np.c_[u*38,0*u,0*u],3))-.07*np.abs(noise(np.c_[u*11,0*u,0*u],5))-.30*np.exp(-((u-.21)/.012)**2)-.22*np.exp(-((u-.62)/.010)**2)-.16*np.exp(-((u-.86)/.014)**2));return np.c_[np.sin(a)*(4.55-.25*vv)*r,y,-.35-np.cos(a)*(4.25-.55*vv)*r]
+ap=sheet(apron,150,18,lambda u,vv,p:weave(p,'#7d6a4c',5)*(1-.45*ss(.55,1,vv+.4*noise(p*.9,8)))[:,None]*(1-.5*ss(.30,.36,noise(p*.8,12)))[:,None])
 if (ap['n'][:,2]*-1+0).mean()<0: ap['i']=ap['i'][:,::-1];ap['n']=-ap['n']
 def Wc(p): h=ss(8.8,6.2,p[:,1])*.42;w=np.zeros((len(p),len(BN)));w[:,BN.index('Hips')]=1-h;s=ss(-1.5,1.5,p[:,0]);w[:,BN.index('HipR')]=h*s;w[:,BN.index('HipL')]=h*(1-s);return w
-ap['W']=Wc(ap['v']);cl=[ap]
+ap['W']=Wc(ap['v']);cl=[ap];m=260;u_=R.uniform(.01,.99,m);P=apron(u_,0*u_+.985);q=fall(P,np.c_[R.normal(0,.2,m),-np.ones(m),R.normal(0,.2,m)],R.uniform(.15,.55,m)*(1+(R.rand(m)<.12)*1.5),.035,flat('#4a3e2b',m),flat('#8a7650',m),R,seg=3);q['W']=Wc(q['v']);cl.append(q) # threads out of the hem
+if 1: pass
 def patch(u0,v0,w,h_,c): q=sheet(lambda u,vv:apron(u0+(u-.5)*w,v0+(vv-.5)*h_)*A(1.012,1,1)+A(0,0,-.05),9,8,lambda u,vv,p:weave(p,c,9,14)*(1-.45*((np.abs(u-.5)>.42)|(np.abs(vv-.5)>.42)))[:,None]);(q['n'][:,2].mean()>0) and (q.update(i=q['i'][:,::-1],n=-q['n']));q['W']=Wc(q['v']);cl.append(q)
 patch(.33,.45,.13,.30,'#565a56');patch(.70,.62,.11,.24,'#7a4a34')
 th=np.linspace(0,2*np.pi,60);rp=[tube(np.c_[np.sin(th)*4.62+.10*np.sin(th*46+o),9.85-.25*np.cos(th)+.13*np.cos(th*46+o),-.30-np.cos(th)*4.3],lambda t:.13+0*t,lambda u,vv,p:weave(p,'#8f7a52',2,20),6,220) for o in(0,np.pi)];cl+=[k.on('Hips',q) for q in rp]
