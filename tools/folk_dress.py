@@ -22,7 +22,7 @@ def dress(b):
     hats=[acc(m['primitives'][0]['attributes']['POSITION']) for m in j['meshes'] if m['name'].startswith(('hat','band'))];rim=min((h[:,1].min() for h in hats),default=99)
     # cheeks like balloons (Moll): below the eyes no face is wider than it is at the eyes
     eye=at('EyeR')[1];F=[acc(m['primitives'][0]['attributes']['POSITION']) for m in j['meshes'] if m['name'].startswith('head')]
-    if F:
+    if F and j['asset'].get('generator')!='folk_kin':
         A=np.concatenate(F);A=A[A[:,2]<at('EyeR')[2]+.17];w0=np.abs(A[np.abs(A[:,1]-eye-.15)<.05][:,0]).max();ys=np.arange(eye-.46,eye+.03,.01) # the face in front of the ears, against its own forehead
         W=np.array([np.abs(A[np.abs(A[:,1]-y)<.03][:,0]).max() if (np.abs(A[:,1]-y)<.03).any() else 0 for y in ys]);lim=w0*np.interp(ys-eye,[-.46,-.36,-.30,-.24,-.18,-.10,0],[.62,.76,.93,1.02,1.06,1.05,1.05]);over=np.clip(1-lim/np.maximum(W,1e-6),0,.5)
         if over.max()>.13:

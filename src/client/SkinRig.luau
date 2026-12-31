@@ -62,6 +62,11 @@ function SkinRig.new(person, look, parent, meshes)
 	local d = tpl and def(person, tpl)
 	if not d then return nil end
 	look = look or {}
+	if look.groups and look.groups.extra ~= "none" then -- a made body carries no staff, cane or basket: its hands are free, not closed round nothing
+		look = table.clone(look)
+		look.groups = table.clone(look.groups)
+		look.groups.extra = "none"
+	end
 	local self = setmetatable({ name = "customer", person = person, corners = Smile.corners, d = d, look = look, scale = 1, pose = {}, world = {}, mem = {}, items = {}, meshes = meshes, root = CFrame.identity, _parts = {}, _cfs = {}, skin = {}, bones = {} }, SkinRig)
 	self.model = Instance.new("Model")
 	self.model.Name = person

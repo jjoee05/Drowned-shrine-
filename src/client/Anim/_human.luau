@@ -862,6 +862,7 @@ function H.new(persona)
 		if m.real then -- where his own chin and knees are, seen from his chest: hands that touch themselves really touch
 			local eyes = rig.d.bones.EyeR
 			local ep = if eyes then eyes.off.Position else V3(0, 0.4, -0.35)
+			m.faceK = if eyes then clamp(abs(ep.X) / 0.093, 0.7, 1.15) else 1 -- a child's mouth is a small mouth
 			m.chin = chest:PointToObjectSpace(head * V3(0.03, ep.Y - 0.40, ep.Z - 0.06))
 			m.chestCF = chest
 		end
@@ -895,15 +896,16 @@ function H.new(persona)
 			local sm = clamp(x["sm" .. k], -1.2, 1.3)
 			if m.real then -- a made face (Shared/FolkSmile). Until 31 Dec the bone lifted the MIDDLE of the lip: whoever was happy frowned
 				local up, dn = max(0, sm), max(0, -sm)
+				local fk = m.faceK or 1
 				local lp = m.lips or 0 -- speaking: + wide (ee), - round and pushed out (oo)
-				if m.corners then set("Mouth" .. k, CF(e * (0.026 * up - 0.008 * dn + (if lp > 0 then 0.020 else 0.034) * lp), 0.034 * up - 0.026 * dn - 0.004 * abs(lp), 0.018 * up + (if lp < 0 then 0.030 else 0.010) * lp))
+				if m.corners then set("Mouth" .. k, CF(fk * V3(e * (0.026 * up - 0.008 * dn + (if lp > 0 then 0.020 else 0.034) * lp), 0.034 * up - 0.026 * dn - 0.004 * abs(lp), 0.018 * up + (if lp < 0 then 0.030 else 0.010) * lp)))
 				else set("Mouth" .. k, CF(0, -0.024 * up + 0.016 * dn, 0.008 * up) * ANG(0, 0, e * (0.30 * up - 0.20 * dn))) end
 			else set("Mouth" .. k, CF(0, 0.012 * sm, 0) * ANG(0, 0, e * 0.24 * sm)) end
 		end
 		local jaw = clamp(x.jaw, 0, 1.1)
 		if m.real then -- the bone of a made body lies just behind the lips; a jaw hangs by the ears. So it goes down and back as well as round (until 31 Dec nobody's mouth could be seen to open)
 			local oo = max(0, -(m.lips or 0))
-			set("Jaw", CF(0, -(0.082 - 0.022 * oo) * jaw, 0.022 * jaw - 0.012 * oo) * ANG(-0.20 * jaw, 0, 0))
+			set("Jaw", CF((m.faceK or 1) * V3(0, -(0.082 - 0.022 * oo) * jaw, 0.022 * jaw - 0.012 * oo)) * ANG(-0.20 * jaw, 0, 0))
 		else set("Jaw", ANG(-0.2 * jaw, 0, 0)) end
 		-- ---- arms ----
 		m.armW = (m.armW or 0) + (gb.w - (m.armW or 0)) * (1 - exp(-dt * (if m.real then 5.5 else 60))) -- arms fall into step a little after the feet

@@ -12,18 +12,22 @@ local sin, cos, max, exp = math.sin, math.cos, math.max, math.exp
 local CAST = { hollow = true, brack = true, pip = true, tansy = true, apprentice = true }
 local LOOKS = {
 	hollow = { -- thin, immaculate, grey: nothing on him has ever been creased
+		person = "hollow", -- a body of their own (tools/folk_kin.py); what follows is only for as long as it is loading
 		groups = { body = "tall", outfit = "coat", cloak = "long", head = "long", nose = "hook", hair = "swept", beard = "none", brow = "thin", hat = "top", extra = "cane" },
 		colors = { skin = "#c9beb4", hair = "#8d9299", outfit = "#5c636d", cloak = "#3f454e", hat = "#3a3f47", trim = "#9aa3ad", eyes = "#7d8a96", vest = "#767d87", legs = "#454b54", boots = "#23262b" }, scale = 1.04,
 	},
 	brack = { -- huge, cheerful, terrifying to criminals
+		person = "brack", -- a body of their own (tools/folk_kin.py); what follows is only for as long as it is loading
 		groups = { body = "stout", outfit = "coat", cloak = "short", head = "square", nose = "broad", hair = "bun", beard = "none", brow = "heavy", hat = "cap", extra = "none" },
 		colors = { skin = "#d99b78", hair = "#7a3b1f", outfit = "#27395c", cloak = "#1d2b47", hat = "#1d2b47", trim = "#d9a648", vest = "#7c1526", legs = "#2a3040", boots = "#1c1714" }, scale = 1.2,
 	},
 	pip = { -- newspaper girl, all elbows
+		person = "pip", -- a body of their own (tools/folk_kin.py); what follows is only for as long as it is loading
 		groups = { body = "small", outfit = "traveller", cloak = "none", head = "young", nose = "snub", hair = "braids", beard = "none", brow = "soft", hat = "cap", extra = "satchel" },
 		colors = { skin = "#e9b995", hair = "#c5612a", outfit = "#8a5a33", hat = "#5d6b3c", trim = "#e08a4a", vest = "#a9772f", legs = "#4b4436", boots = "#4a2f1d" }, scale = 0.86,
 	},
 	tansy = { -- swamp-witch, zero patience
+		person = "tansy", -- a body of their own (tools/folk_kin.py); what follows is only for as long as it is loading
 		groups = { body = "stout", outfit = "robe", cloak = "hood", head = "round", nose = "long", hair = "wild", beard = "none", brow = "bushy", hat = "pointy", extra = "staff" },
 		colors = { skin = "#c69b78", hair = "#a9a694", outfit = "#4d5a34", cloak = "#38452b", hat = "#3b3a26", trim = "#8fa35a", vest = "#6a5a34", legs = "#3a3626", boots = "#2c241a" }, scale = 0.94,
 	},

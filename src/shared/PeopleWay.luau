@@ -47,4 +47,10 @@ return {
 	rafe = { age = 0.00, weight = 0.25, male = true, pace = 4.54, voice = { 1, 3, 1.08 } },
 	granny = { age = 1.00, weight = 0.60, male = false, pace = 2.84, voice = { 2, 1, 0.82 } },
 	thief = { age = 0.04, weight = 0.15, male = true, pace = 4.38, voice = { 7, 2.5, 1.12 } },
+	-- the story's own people (tools/folk_kin.py)
+	ambrose = { age = 0.80, weight = 0.92, male = true, pace = 3.9, voice = { 1, 1, 1.0 } },
+	hollow = { age = 0.60, weight = 0.18, male = true, pace = 4.6, voice = { 1, -2, 0.85 } },
+	tansy = { age = 0.84, weight = 0.70, male = false, pace = 3.8, voice = { 2, -2, 1.0 } },
+	brack = { age = 0.44, weight = 0.95, male = false, pace = 4.6, voice = { 2, -3, 1.0 } },
+	pip = { age = 0.05, weight = 0.22, male = false, pace = 5.4, voice = { 2, 3, 1.15 } },
 } :: { [string]: { age: number, weight: number, male: boolean, pace: number, voice: { number } } }
