@@ -543,7 +543,7 @@ return function(ui, job)
 		end
 	end))
 	-- steady hands
-	local assistB = Theme.button(stage, 1500, 948, 350, 74, { z = 8, name = "Assist", sound = "press", on = function() p.toggleAssist() end })
+	local assistB = Theme.button(stage, 1500, 948, 350, 74, { z = 8, reach = 20, name = "Assist", sound = "press", on = function() p.toggleAssist() end })
 	local ac = Theme.slate(assistB, 0, 0, 350, 74, { seed = 3, tone = "old", mug = false, stain = false })
 	local al = text(ac, "", 64, 0, 270, 72, { font = F.hand, size = 31, v = "m", scaled = true })
 	Theme.glyph(assistB, "Extra", 36, 37, 46)
