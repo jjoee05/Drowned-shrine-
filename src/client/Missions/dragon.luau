@@ -568,22 +568,56 @@ return function(C)
 	local HEARTAT = CF(0, 2.7, 3.6)
 	local look, handle, release, bound = V3(0, 0, 0), nil, nil, false
 	local eyeCF, eyeFov, tilt = CFrame.new(), 78, 0
+	-- the line to its heart is light, not a bar: a hair of white, a wide soft glow round it that fades at its edges and flickers, and it lights your hands and the scales it passes over
+	local sleeve, lineLight = {}, nil
+	local PALE = tint:Lerp(Color3.new(1, 1, 1), 0.82)
 	local function strand(a, b, k, t)
 		ride.parts = ride.parts or {}
 		local parts = ride.parts
 		local n = if C.small then 10 else 18
 		local function at(x) return a:Lerp(b, x) + V3(sin(x * 9 + t * 1.3) * 0.35, -sin(x * pi) * 0.5 + sin(x * 7 - t) * 0.16, cos(x * 8 + t) * 0.3) * sin(x * pi) end
+		local flick = 0.86 + 0.09 * sin(t * 23) + 0.05 * sin(t * 37 + 1)
 		for i = 1, n do
 			if not parts[i] then
-				parts[i] = Draw.stroke(Vector3.zero, V3(0, 0, 1), 0.1, tint, { trans = 1 })
+				parts[i] = Draw.stroke(Vector3.zero, V3(0, 0, 1), 0.1, PALE, { trans = 1 })
 				C:keep(function() Draw.free(parts[i]) end)
 			end
 			local x0, x1 = (i - 1) / n, i / n
 			if x0 < k then
-				Draw.setStroke(parts[i], at(x0), at(min(k, x1)), (0.055 + 0.03 * sin(t * 4 - i * 0.6) + 0.07 * flash) * (1 - 0.78 * x0))
-				parts[i].Transparency = 0.05
+				local near = 0.10 + 0.9 * min(1, (1 - x0) * 1.5) ^ 1.6 -- (b is your hand) by your eye it would be as broad as an arm
+				Draw.setStroke(parts[i], at(x0), at(min(k, x1)), (0.030 + 0.010 * sin(t * 9 - i * 0.9) + 0.035 * flash) * near)
+				parts[i].Transparency = 0.12 + 0.88 * clamp((x0 - 0.3) / 0.35, 0, 1) -- and no thread is thin enough beside your eye: there only the soft light is left
 			else parts[i].Transparency = 1 end
 		end
+		local m = if C.small then 3 else 5
+		for i = 1, m do
+			for w, q in { { 1.5, 0.5 }, { 0.30, 1 } } do
+				local id = (i - 1) * 2 + w
+				if not sleeve[id] then
+					sleeve[id] = Draw.seam(V3(0, -400, 0), V3(0, -400, 1), if w == 1 then tint else PALE, q[1])
+					C:keep(function() sleeve[id].free() end)
+				end
+				local x0, x1 = (i - 1.45) / m, (i + 0.45) / m -- each piece fades at both ends, so they lie over one another
+				x0, x1 = max(0.03, x0), min(k, x1)
+				if x1 - x0 > 0.04 and k > 0 then
+					sleeve[id].move(at(x0), at(x1))
+					sleeve[id].set(q[2] * (flick + 0.3 * flash) * (if i == m then 0.6 else 1))
+				else sleeve[id].set(0) end
+			end
+		end
+		if not lineLight then
+			lineLight = C:part({ Size = V3(0.1, 0.1, 0.1), Transparency = 1 })
+			local l = Instance.new("PointLight")
+			l.Color, l.Range, l.Shadows, l.Parent = tint, 11, false, lineLight
+		end
+		lineLight.CFrame = CF(at(0.7 * k))
+		local l = lineLight:FindFirstChildOfClass("PointLight")
+		if l then l.Brightness = if k > 0.05 then (1.6 + 1.6 * flash) * flick else 0 end
+	end
+	local function unstrand() -- no line held: nothing of it may stay behind in the air
+		for _, q in sleeve do q.set(0) end
+		local l = lineLight and lineLight:FindFirstChildOfClass("PointLight")
+		if l then l.Brightness = 0 end
 	end
 	local heartP, heartL, beatG, ringG = nil, nil, nil, nil
 	local function begin()
@@ -855,7 +889,7 @@ return function(C)
 			end
 			show += (pull - show) * min(1, dt * 8)
 			local cam = workspace.CurrentCamera
-			if show > 0.01 and cam then strand(at.Position, (cam.CFrame * CF(0.75, -0.85, -2.2)).Position, min(1, 0.25 + show), t0) end
+			if show > 0.01 and cam then strand(at.Position, (cam.CFrame * CF(0.75, -0.85, -2.2)).Position, min(1, 0.25 + show), t0) else unstrand() end
 			-- what to do now, in one word
 			if plan and not plan.calm then
 				if plan.last then hint("last", if near < 0.3 and near > -0.2 then "NOW!" else "Wait for it...") elseif q and k < 0.9 then hint("hold", if down then "Hold on!" else "HOLD!") elseif t > 9 and t < 11.4 then hint("tap", "Tap with its heart") elseif hintNow ~= "late" and hintNow ~= "lean" then hint(nil) end
@@ -886,6 +920,7 @@ return function(C)
 		if handle then handle.stop() handle = nil end
 		RunService:UnbindFromRenderStep("DragonRide")
 		bound = false
+		unstrand()
 		if ride then for _, p in ride.parts or {} do Draw.fade(p, 1.2) end end
 		if heartP then heartP:Destroy() heartP = nil end
 		if clouds then clouds.off() moon.off() end
