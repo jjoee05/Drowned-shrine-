@@ -88,6 +88,45 @@ function Draw.stroke(a, b, thick, color, o)
 	end
 	return p
 end
+-- a wisp of moving air: soft at both ends, never an edge.   Draw.wisp(color, width) → { set(a, b, bend, k 0..1), free() }
+function Draw.wisp(color, width)
+	local holder = Instance.new("Part")
+	holder.Name, holder.Anchored, holder.CanCollide, holder.CanQuery, holder.CanTouch, holder.CastShadow = "Wisp", true, false, false, false, false
+	holder.Transparency, holder.Size, holder.CFrame = 1, V3(0.1, 0.1, 0.1), CF()
+	local a0, a1, beam = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
+	a0.Parent, a1.Parent = holder, holder
+	beam.Attachment0, beam.Attachment1, beam.FaceCamera, beam.Segments = a0, a1, true, 10
+	beam.LightEmission, beam.LightInfluence, beam.Color = 0.35, 0.4, ColorSequence.new(Draw.color(color))
+	beam.Width0, beam.Width1, beam.Enabled = width, width * 0.4, false
+	beam.Parent = holder
+	holder.Parent = folder
+	local shown = -1
+	return {
+		part = holder,
+		set = function(a, b, bend, k)
+			k = math.floor(math.clamp(k, 0, 1) * 12 + 0.5) / 12 -- twelve strengths: a new sequence only when it would show
+			if k <= 0 then
+				if shown ~= 0 then shown = 0 beam.Enabled = false end
+				return
+			end
+			local d = b - a
+			local len = math.max(d.Magnitude, 0.1)
+			local x = d / len
+			local up = if math.abs(x.Y) > 0.95 then Vector3.xAxis else Vector3.yAxis
+			local z = x:Cross(up).Unit
+			local y = z:Cross(x)
+			a0.CFrame = CFrame.fromMatrix(a, (x + y * bend).Unit, (y - x * bend).Unit)
+			a1.CFrame = CFrame.fromMatrix(b, (x - y * bend * 0.6).Unit, (y + x * bend * 0.6).Unit)
+			beam.CurveSize0, beam.CurveSize1 = len / 3, len / 3
+			if k ~= shown then
+				shown = k
+				beam.Enabled = true
+				beam.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.35, 1 - 0.34 * k), NumberSequenceKeypoint.new(0.7, 1 - 0.2 * k), NumberSequenceKeypoint.new(1, 1) })
+			end
+		end,
+		free = function() holder:Destroy() end,
+	}
+end
 -- ── spells in flight ──
 local bolts = {}
 local function sparkle(parent, color, rate)

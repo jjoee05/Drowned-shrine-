@@ -67,6 +67,33 @@ function F.start(W, map, mood)
 				walk(d, m)
 			end
 		end
+		local function beams(x) -- ribbons of light or air (Beam): a chain of slips that turn to the eye, each as clear as the ribbon is there
+			for _, d in x:GetChildren() do
+				if d.ClassName == "Beam" and d.Enabled ~= false and d.Attachment0 and d.Attachment1 and d.Parent and d.Parent.CFrame then
+					local h, A0, A1 = d.Parent.CFrame, d.Attachment0, d.Attachment1
+					local p0, p3 = (h * A0.CFrame).Position, (h * A1.CFrame).Position
+					if (p0 - eye).Magnitude < 260 and (p3 - p0).Magnitude > 0.05 then
+						local p1, p2 = p0 + (h * A0.CFrame).RightVector * (d.CurveSize0 or 0), p3 - (h * A1.CFrame).RightVector * (d.CurveSize1 or 0)
+						local N, last = 12, p0
+						for i = 1, N do
+							local t = i / N
+							local q = p0 * (1 - t) ^ 3 + p1 * 3 * t * (1 - t) ^ 2 + p2 * 3 * t * t * (1 - t) + p3 * t ^ 3
+							local at, u, tr = (q + last) / 2, t - 0.5 / N, 0
+							local K = d.Transparency.Keypoints
+							for j = 1, #K - 1 do if u >= K[j].Time and u <= K[j + 1].Time then tr = K[j].Value + (K[j + 1].Value - K[j].Value) * (u - K[j].Time) / math.max(1e-4, K[j + 1].Time - K[j].Time) end end
+							local w = d.Width0 + (d.Width1 - d.Width0) * u
+							if tr < 0.985 and (q - last).Magnitude > 1e-3 then
+								local cf = R.CFrame.lookAt(at, q, (eye - at).Unit)
+								table.insert(parts, { s = "Block", z = { w, 0.01, (q - last).Magnitude }, c = comps(cf), k = d.Color.Keypoints[1].Value:ToHex(), m = if d.LightEmission > 0.6 then "Neon" else "SmoothPlastic", t = tr, r = 0, sh = false })
+							end
+							last = q
+						end
+					end
+				end
+				beams(d)
+			end
+		end
+		beams(W.map.Parent)
 		local sprites = {}
 		local function bills(x) -- flat pictures that face the eye
 			for _, d in x:GetChildren() do
