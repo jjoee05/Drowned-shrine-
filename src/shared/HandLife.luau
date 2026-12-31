@@ -211,6 +211,29 @@ function L:step(dt, o)
 			props[name] = c
 		end
 	end
+	-- what lies on the wand goes where the wand goes: lacquer, thread, a glow, a ring of light. (It used to stay behind, and the wood slid out of its own colour.)
+	-- near the wood it follows all the way; further off less and less, so a thread that comes in from the side leans over instead of breaking
+	local was, now = o.props.wand and o.props.wand.cf, props.wand and props.wand.cf
+	if was and now and o.extra and #o.extra > 0 then
+		local by = now * was:Inverse()
+		local far = (now.Position - was.Position).Magnitude
+		if far > 0.001 * self.S or angle(was.Rotation:Inverse() * now.Rotation) > math.rad(0.05) then
+			local S, list = self.S, table.create(#o.extra)
+			for i, e in o.extra do
+				list[i] = e
+				if e.size and e.k ~= "model" and e.size.Y > 0.5 * S then continue end -- the top of a pot, a wheel: not on the wand
+				local l = was:PointToObjectSpace(e.cf.Position) / S
+				local off = math.sqrt(l.X * l.X + l.Y * l.Y + math.max(0, l.Z - 0.62, -2.9 - l.Z) ^ 2)
+				local k = clamp((0.42 - off) / 0.22, 0, 1)
+				if k > 0 then
+					local c = table.clone(e)
+					c.cf = if k == 1 then by * e.cf else e.cf:Lerp(by * e.cf, k * k * (3 - 2 * k))
+					list[i] = c
+				end
+			end
+			o.extra = list
+		end
+	end
 	o.props = props
 	return o
 end
