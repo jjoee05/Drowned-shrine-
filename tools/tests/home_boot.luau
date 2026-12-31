@@ -320,6 +320,13 @@ local function monkey()
 			end
 			VM.lantern(false)
 		end
+		if r and tricks.asked % 4 == 0 then -- and stand about, dreaming; half the time something wakes him
+			for k = 1, 3 do
+				VM.dream()
+				tricks.dreams = (tricks.dreams or 0) + 1
+				if k == 2 then W.step(0.7) VM.wake() W.step(0.4) else W.step(3.3) end
+			end
+		end
 		if r and tricks.asked % 4 == 3 then -- and put a hand to things
 			for _, n in { "take", "open", "greet", "peer", "stroke", "reach" } do
 				VM.play(n, { at = if n == "take" then 0.24 else nil })

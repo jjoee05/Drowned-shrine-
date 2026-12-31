@@ -86,6 +86,15 @@ return function(C, plan, own)
 			if not l.Parent and h.parts[1] then l.Parent = h.parts[1] end
 			h.lamp = l
 		end
+		if e.model == "night_acorn" and not h.halo and h.parts[1] and Ids.images and Ids.images.fx_glow then -- the light it gives to the mist round it
+			local g = Instance.new("BillboardGui")
+			g.Name, g.LightInfluence, g.MaxDistance, g.Size = "fx_glow", 0, 260, UDim2.fromScale(7.5, 7.5)
+			local im = Instance.new("ImageLabel")
+			im.BackgroundTransparency, im.Size, im.Image = 1, UDim2.fromScale(1, 1), "rbxassetid://" .. string.format("%.0f", Ids.images.fx_glow)
+			im.ImageColor3, im.ImageTransparency = hex("#ffa848"), 0.35
+			im.Parent, g.Parent = g, h.parts[1]
+			h.halo = im
+		end
 		move(h, e.cf)
 		return h
 	end
@@ -867,7 +876,13 @@ return function(C, plan, own)
 		-- golden acorns turn; trees that were struck go over; trees that are going to fall, fall
 		for tg, h in props do
 			if tg.kind == "acorn" then
-				if tg.s - st.s < 110 then move(h, CF(h.cf.Position) * ANG(0, t * 2.4 + tg.i * 0.5, 0.16)) end
+				if tg.s - st.s < 110 then
+					local a = t * 2.4 + tg.i * 0.5
+					h.at = h.cf0 == tg and h.at or h.cf.Position
+					h.cf0 = tg
+					move(h, CF(h.at + V3(0, 0.28 * math.sin(t * 2.1 + tg.i), 0)) * ANG(0.12 * math.sin(a * 0.7), a, 0.2))
+					if h.halo then h.halo.ImageTransparency = 0.4 - 0.18 * math.sin(t * 5 + tg.i * 1.7) end
+				end
 			elseif tg.fell then
 				local q = tg.fell
 				q.k = math.min(1, q.k + dt * (0.5 + q.k * 3))
@@ -1022,7 +1037,9 @@ return function(C, plan, own)
 		local a = math.atan2(f.X, -f.Z)
 		local DEEP = 50 + 0.5
 		local water = lip.Y - 50
+		local shine = require("./_moonwater")(C)
 		local frame = CFrame.fromMatrix(V3(lip.X, water, lip.Z), right, UP) -- under the lip, forward = -Z
+		local function onPond(at) return frame:PointToObjectSpace(at).Z > -307 end
 		local list = { put({ model = "night_pond", cf = frame, scale = 1 }), put({ model = "night_jetty", cf = frame * CF(9, 0.3, -300), scale = 1 }) }
 		local pond = C:part({ Size = V3(230, 0.2, 330), CFrame = frame * CF(0, -0.1, -172), Material = Enum.Material.Glass, Color = Color3.fromHex("#0c131c"), Transparency = 0.12, Reflectance = 0.32 })
 		pond.Parent = folder
@@ -1122,7 +1139,11 @@ return function(C, plan, own)
 				all(flight(u))
 				if cam then -- the moon stands exactly behind them at the top of it
 					local dir = (flight(0.42).Position + V3(0, 8.5, 0) - (frame * CF(side * 41, 53, -(26 + REACH * 0.39))).Position).Unit
-					if t < LAND - 0.75 then moonAt(cam.CFrame.Position, dir, 210) else moonAt(cam.CFrame.Position, (frame.LookVector + V3(0, 0.3, 0) + frame.RightVector * 0.5).Unit, 200) end
+					if t < LAND - 0.75 then moonAt(cam.CFrame.Position, dir, 210) else
+						local to = (frame.LookVector + V3(0, 0.3, 0) + frame.RightVector * 0.5).Unit
+						moonAt(cam.CFrame.Position, to, 200)
+						shine(t, true, to, water, onPond)
+					end
 				end
 				if S.rig then -- and somebody else jumped
 					local q = clock(t - 0.55)
@@ -1148,7 +1169,11 @@ return function(C, plan, own)
 			local far = REACH + 2 + 58 * (1 - math.exp(-q * 1.15))
 			local bob = math.sin(q * 5) * 1.6 * math.exp(-q * 1.3)
 			all(frame * CF(4.5 * math.min(1, q / 2), -2.6 + bob * 0.5 - 1.6 * math.exp(-q * 6), -far) * ANG(0.05 * bob - 0.35 * math.exp(-q * 5), 0, 0.05 * math.sin(q * 3.1) * math.exp(-q * 0.7)))
-			if cam then moonAt(cam.CFrame.Position, (frame.LookVector + V3(0, 0.26, 0) + frame.RightVector * 0.62).Unit, 200) end
+			if cam then
+				local to = (frame.LookVector + V3(0, 0.26, 0) + frame.RightVector * 0.62).Unit
+				moonAt(cam.CFrame.Position, to, 200)
+				shine(t, true, to, water, onPond)
+			end
 			if not splashed then
 				splashed = true
 				local at = (frame * CF(0, 0, -REACH)).Position

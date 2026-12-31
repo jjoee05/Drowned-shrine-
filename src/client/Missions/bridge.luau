@@ -76,6 +76,8 @@ return function(C)
 		table.insert(pool[h.key], h)
 	end
 
+	local Break = require("./_break")(C, make, put, free)
+
 	-- ── flying ──
 	local function trollBone(name, off)
 		local rig = troll and C:rig(troll)
@@ -225,6 +227,39 @@ return function(C)
 					if math.abs(o.vel.Y) < 2 then o.vel, o.spin = Vector3.zero, Vector3.zero end
 				end
 				if t > o.till then o.state = "gone" end
+			elseif o.state == "roll" then
+				local R = h.mid
+				o.speed = max(0, o.speed - dt * (if o.speed > 9 then 4.5 else 6))
+				o.dir = CFrame.Angles(0, o.lean * dt * 0.9 * clamp(1 - o.speed / 23, 0, 1), 0) * o.dir -- it curls in on itself as it slows
+				o.pos += o.dir * o.speed * dt
+				o.turn += o.speed / R * dt
+				if t > (o.look or 0) then
+					o.look = t + 0.12
+					o.floor = Draw.ground(o.pos, 3, 60).Y
+				end
+				o.up -= 60 * dt
+				o.y = (o.y or o.pos.Y) + o.up * dt
+				local down = o.floor + (if o.tip > 0 then max(0.25, R * cos(min(o.tip, pi / 2))) else R)
+				if o.y < down then
+					o.y = down
+					if o.up < -7 then
+						C:sound("hit_stone", o.pos, { pitch = 1.1, vol = 0.45 })
+						C:fx("dust", CF(o.pos - V3(0, R, 0)), { size = 0.8 })
+					end
+					o.up = if o.up < -7 then -o.up * 0.42 else 0
+				end
+				o.pos = V3(o.pos.X, o.y, o.pos.Z)
+				if o.speed < 4 and o.tip < pi / 2 then -- and over it goes, like a coin
+					o.fallV = (o.fallV or 0.25) + dt * (0.6 + 5.5 * sin(min(o.tip, 1.5)))
+					o.tip = min(pi / 2, o.tip + o.fallV * dt)
+					if o.tip >= pi / 2 then
+						C:sound("bench_chop", o.pos, { pitch = 0.6, vol = 0.7 })
+						C:fx("dust", CF(o.pos), { size = 1.1 })
+						o.speed = 0
+					end
+				end
+				o.rot = CFrame.lookAt(Vector3.zero, o.dir) * ANG(0, 0, o.lean * (o.tip + 0.05 * sin(t * 7) * (1 - o.tip / 1.6))) * ANG(-o.turn, 0, 0)
+				if t > o.till then o.state = "gone" end
 			elseif o.state == "stay" then
 				if o.stand then -- a plank stuck in the ground goes on shaking
 					local q = max(0, 1 - (t - o.since) / 0.9)
@@ -250,6 +285,7 @@ return function(C)
 				if o.hat then put(o.hat, CF(o.pos) * o.rot * CF(0, h.mid * 0.95, 0)) end
 			end
 		end
+		Break.step(dt, t)
 		if #moveP > 0 then
 			workspace:BulkMoveTo(moveP, moveC, Enum.BulkMoveMode.FireCFrameChanged)
 			table.clear(moveP)
@@ -270,12 +306,12 @@ return function(C)
 		if o.kind == "jar" then
 			C:sound("bench_crack", o.to, { pitch = 1.6 })
 			C:fx("splash", CF(g), { color = "#6b1238", size = 0.7 })
-			local q = C:part({ Shape = Enum.PartType.Cylinder, Size = V3(0.06, 2.6, 2.2), CFrame = CF(g + V3(0, 0.05, 0)) * ANG(0, 0, pi / 2), Color = hex("#4a0f26"), Material = Enum.Material.Glass, Transparency = 0.15, Reflectance = 0.1 })
-			Draw.fade(q, 9)
+			Break.burst("jar", g + V3(0, 0.6, 0), dir * 9, g.Y)
 			o.state = "gone"
 		elseif o.kind == "barrel" then
 			C:sound("wood_crack", o.to, { pitch = 0.9 })
 			C:fx("woodchips", CF(g + V3(0, 1, 0)), { size = 2 })
+			Break.burst("barrel", g + V3(0, 1.7, 0), dir * 20, g.Y)
 			o.state = "gone"
 		elseif o.kind == "plank" then
 			C:sound("bench_chop", o.to, { pitch = 0.7 })
@@ -288,7 +324,18 @@ return function(C)
 			o.pos, o.spin = g + V3(0, o.h.mid, 0), Vector3.zero
 		else
 			C:sound(if o.kind == "margaret" then "slam" else "hit_stone", o.to, { pitch = if o.kind == "margaret" then 0.4 else 0.8, vol = 1 })
-			if o.kind == "lantern" then C:fx("fire", CF(g), { size = 1.4, time = 2.2 }) end
+			if o.kind == "lantern" then
+				C:fx("fire", CF(g), { size = 1.4, time = 2.2 })
+				C:sound("bench_crack", o.to, { pitch = 1.3, vol = 0.7 })
+				Break.burst("lantern", g + V3(0, 0.8, 0), dir * 12, g.Y)
+			elseif o.kind == "rock" then Break.burst("rock", g + V3(0, 0.7, 0), dir * 14, g.Y)
+			elseif o.kind == "wheel" then -- a wheel does what wheels do: it lands on its rim, bounces, and goes on without him
+				o.state, o.till, o.since = "roll", now + 7, now
+				o.pos, o.dir, o.speed, o.up, o.turn, o.tip = g + V3(0, o.h.mid, 0), CFrame.Angles(0, (math.random() - 0.5) * 0.7, 0) * dir, 23, 13, 0, 0
+				o.lean = if math.random() < 0.5 then -1 else 1
+				o.floor = g.Y
+				return
+			end
 			o.state, o.till, o.floor = "fall", now + (if o.kind == "margaret" then 4 else 5), g.Y + o.h.mid * 0.8
 			o.vel = if o.kind == "margaret" then Vector3.zero else dir * 24 + V3(math.random(-6, 6), 16, 0)
 		end
@@ -498,9 +545,21 @@ return function(C)
 			C:sound(if d.kind == "sheep" then "troll_voice" else "ui_stamp", d.at, { pitch = if d.kind == "sheep" then 2.8 else 0.7, rolloff = 220 })
 			return
 		end
-		if d.kind == "jar" then C:fx("splash", CF(d.at), { color = "#6b1238", size = 1.6 }) o.state = "gone" return end
+		local away = -(over or V3(0, 0, -1)) * 9
+		local feet = troll and troll.CFrame.Position.Y + 0.1 or nil
+		if d.kind == "jar" then
+			C:fx("splash", CF(d.at), { color = "#6b1238", size = 1.6 })
+			Break.burst("jar", d.at, away, nil)
+			o.state = "gone"
+			return
+		end
+		if d.kind == "barrel" or d.kind == "rock" or d.kind == "plank" then Break.burst(d.kind, d.at, away, feet) end
+		if d.kind == "barrel" or d.kind == "plank" then
+			C:fx("woodchips", CF(d.at), { size = 2.4 })
+			o.state = "gone"
+			return
+		end
 		if d.kind == "lantern" then C:fx("fire", CF(d.at), { size = 2, time = 0.9 }) end
-		if d.kind == "barrel" or d.kind == "plank" then C:fx("woodchips", CF(d.at), { size = 2.4 }) end
 		o.state, o.till, o.floor = "fall", C:now() + 3.2, nil
 		o.vel = -(over or V3(0, 0, -1)) * math.random(4, 14) + V3(math.random(-16, 16), math.random(14, 30), 0)
 		if d.again then C:after(0.35, function() C:sound("hit_stone", d.at, { pitch = 1.3, vol = 0.7, rolloff = 220 }) C:fx("dust", CF(d.at - V3(0, 5, 0)), { size = 1.4 }) end) end

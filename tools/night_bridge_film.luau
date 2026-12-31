@@ -5,6 +5,8 @@ local Mock, F, WANDS = require("./tests/missions_mock"), require("./night_film")
 local V3, CF = R.Vector3.new, R.CFrame.new
 local a = process.args
 local want = {}
+local breaks = string.sub(a[2] or "", 1, 1) == "b"
+local s0done = false
 for i = 2, #a do want[i - 1] = { spec = a[i], k = i - 1 } end
 local W = Mock.world({ groups = { "BridgeSpan" }, map = "Area_bridge", players = 1, seed = tonumber(a[1]) or 3, wand = WANDS.oak, flags = {} })
 W.flags = {}
@@ -80,10 +82,34 @@ W.bot(p, function()
 		local best, bt = nil, 9
 		for _, t in x.things do if t.state == "air" then local l = t.t0 + t.time - 1000 - W.t if l < bt then best, bt = t, l end end end
 		local w = x.whirls[p]
-		if best and bt < 0.35 and not w and not pressing then pressing = true cl.controlsDown = true W.task.spawn(function() cl.press("Cast", if best.kind == "margaret" then 0.85 else 1.45) pressing = false end) end
+		if best and bt < 0.35 and not w and not pressing and not breaks then pressing = true cl.controlsDown = true W.task.spawn(function() cl.press("Cast", if best.kind == "margaret" then 0.85 else 1.45) pressing = false end) end
 		local s = due("a", W.t - start) or (w and due("w", #w.list + (if W.t % 1 > 0 then 0 else 0))) or (W.t - phaseT > 3 and due("r", x.round)) or nil
 		if best and best.kind == "margaret" and not s then for _, q in want do local v = string.match(q.spec, "^m([%d%.]+)$") if v and not q.done and bt <= tonumber(v) then q.done = true s = q end end end
 		if s then film.still(s.k, s.spec, cf, 90) end
+		if breaks and W.t - start > 1.5 and not s0done then -- b<kind><seconds after it lands>, as bbarrel0.5: one of each, thrown to the ground before me by hand
+			s0done = true
+			W.task.spawn(function()
+				for n, w in want do
+					local kind, after = string.match(w.spec, "^b(%a+)([%d%.]*)$")
+					local e = eyes()
+					local f = ((x.troll.Position - e) * V3(1, 0, 1)).Unit
+					local to = e + (if kind == "wheel" then f * 3 else f * -9) + V3(0, 1.2, 0)
+					local from = x.troll.Position + V3(0, 14, 0)
+					W.mod.live:cue("tr_throw", { id = 9000 + n, kind = kind, m = 1, from = from, to = to, t0 = 1000 + W.t, time = 1, up = 6, by = 0 })
+					W.task.wait(1)
+					W.mod.live:cue("tr_land", { id = 9000 + n, hit = {}, at = to, kind = kind })
+					W.task.wait(tonumber(after) or 0.5)
+					local g = to - V3(0, 2.8, 0)
+					local eye2, see = g + f * 10 + V3(-3, 5.5, 0), g + V3(0, 1.2, 0)
+					if kind == "wheel" then -- wherever it has rolled to
+						for _, m in W.map.Parent:GetDescendants() do if m.Name == "cart_wheel_a" and m.ClassName == "Model" then local q = m:GetChildren()[1] if q and q.CFrame.Position.Y > -300 and (q.CFrame.Position - g).Magnitude < 90 then see = q.CFrame.Position end end end
+						eye2 = see + f * 8 + V3(-4, 4, 0)
+					end
+					film.still(w.k, w.spec, R.CFrame.lookAt(eye2, see), 70)
+					W.task.wait(1.5)
+				end
+			end)
+		end
 		if x.friend then
 			T0 = T0 or W.t + 0.1
 			local e = due("e", W.t - T0)
