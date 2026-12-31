@@ -17,7 +17,8 @@ local cl = W.client(p)
 local Rig, Anim = cl.load("src/shared/Rig.luau"), cl.load("src/client/Anim/troll.luau")
 local d = function() return W.mod and W.mod.live and W.mod.live.data or {} end
 local lastAnim, animT = nil, 0
-local rig = Rig.new("troll", {}, nil, nil)
+local rig = F.beast(Rig, "troll", {})
+film.beasts = { { rig = rig } }
 -- the troll as client/ActorRenderer would have him, so that what sticks to him sticks to him
 W.task.spawn(function()
 	while true do
@@ -36,7 +37,6 @@ W.task.spawn(function()
 	end
 end)
 table.insert(film.extra, function(put, lights, eye)
-	for _, q in rig.items do put(q.part, "troll") end
 	if not d().friend then table.insert(lights, { p = { eye.X, eye.Y - 0.6, eye.Z }, d = { 0, -1, 0 }, k = "ffb066", b = 1.7, r = 26, kind = "PointLight", a = 0, sh = false, n = "Lantern" }) end
 end)
 local pressing = false

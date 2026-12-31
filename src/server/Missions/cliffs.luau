@@ -351,7 +351,7 @@ local function play(M)
 	task.wait(1.4)
 	local c = M:choice(who, { speaker = "narrator", key = "ask", auto = 24, choices = { { id = "kind", text = M:line("ask_kind") }, { id = "cruel", text = M:line("ask_cruel") } } }, { timeout = 25, default = "kind" }) or "kind"
 	d.how = c
-	M:ally("phoenix", c)
+	M:ally("phoenix", if c == "cruel" then "wronged" else "kind")
 	M.prize = reward(M)
 	if not (who.Parent and M:isUp(who)) then who = M:up()[1] or who end
 	if c == "cruel" then -- all of it, in a jar. And the fires go with it, from the top
