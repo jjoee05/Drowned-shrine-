@@ -18,7 +18,7 @@ local HUMAN = { idle = "idle", walk = "walk", run = "run", wind = "angry", strik
 local WIGHT = { idle = "idle", walk = "walk", run = "run", wind = "windup", strike = "attack", cast = "windup", hurt = "hurt", stun = "stunned", die = "die", rise = "rise" }
 Foes.HUMAN, Foes.WIGHT = HUMAN, WIGHT
 Foes.kinds = {
-	wight = { model = "bark_wight", anim = WIGHT, hp = 105, speed = 8.5, reach = 4.6, dmg = 14, wind = 0.8, rest = 1.1, leap = true, radius = 1.9, height = 2.7, stagger = 44, string = 3, wits = true },
+	wight = { model = "bark_wight", anim = WIGHT, hp = 92, speed = 8.5, reach = 4.6, dmg = 14, wind = 0.8, rest = 1.1, leap = true, radius = 1.9, height = 2.7, stagger = 44, string = 3, wits = true },
 	sprout = { model = "bark_wight", anim = WIGHT, hp = 26, speed = 11, reach = 3, dmg = 7, wind = 0.6, rest = 0.9, radius = 1.4, height = 1.4, stagger = 8, half = false, scale = 0.55 },
 	hushed = { model = "customer", anim = HUMAN, hp = 95, speed = 8, cast = true, near = 13, far = 30, dmg = 12, wind = 0.75, rest = 1.7, bolt = 40, radius = 1.6, height = 3, stagger = 40, look = HUSHED_LOOK, blink = true, wits = true },
 	duelist = { model = "customer", anim = HUMAN, hp = 165, speed = 9.5, cast = true, near = 9, far = 22, dmg = 11, wind = 0.6, rest = 1.6, bolt = 46, volley = 3, radius = 1.6, height = 3, stagger = 62, look = HUSHED_LOOK, blink = true, wits = true },
@@ -40,6 +40,7 @@ function Foes.spawn(M, kind, cf, o)
 	o = o or {}
 	local K = Foes.kinds[kind]
 	local sc = Combat.scale()
+	local day = string.sub(M.id or "", 1, 6) == "visit_" -- in the daytime, among the customers, they are a nuisance and not a battle
 	local look = table.clone(o.look or K.look or {})
 	if K.scale then look.scale = K.scale end
 	local a = M:actor(K.model, cf, { Look = look, Mood = "angry", Foe = kind, WandColor = o.wandColor or "#b46bff" }, nil, kind)
@@ -59,7 +60,7 @@ function Foes.spawn(M, kind, cf, o)
 	local function play(n) Actor.anim(a, K.anim[n] or n) end
 	foe.anim, foe.play = anim, play
 	foe.e = Combat.enemy(a, {
-		hp = K.hp * sc.hp * (o.hp or 1), radius = K.radius, height = K.height, stagger = K.stagger * sc.hp,
+		hp = K.hp * sc.hp * (o.hp or 1) * (if day then 0.4 else 1), radius = K.radius, height = K.height, stagger = K.stagger * sc.hp,
 		onHit = function(e, info)
 			if info and info.kind == "burn" then if o.onHit then o.onHit(foe, info) end return end
 			local heavy = info and (info.kind == "heavy" or info.charged)
@@ -94,7 +95,7 @@ function Foes.spawn(M, kind, cf, o)
 			task.delay(1.6, function() a:Destroy() end)
 		end,
 	})
-	local dmgMul, spMul = o.dmg or 1, o.speed or 1
+	local dmgMul, spMul = (o.dmg or 1) * (if day then 0.75 else 1), o.speed or 1
 	local rest = os.clock() + M:rand(0.5, 1.4)
 	local strafe = if M:rand() < 0.5 then 1 else -1
 	local blinkT, netT = os.clock() + M:rand(3, 6), os.clock() + 4
@@ -250,7 +251,7 @@ function Foes.spawn(M, kind, cf, o)
 		local function act(fn)
 			if not Combat.turn(p, foe.e, 1.6) then
 				waited += 0.35
-				if waited < 1.4 or Combat.shooter(p).mercy > workspace:GetServerTimeNow() then -- it waits a little. Not politely
+				if waited < 2.8 or Combat.shooter(p).mercy > workspace:GetServerTimeNow() then -- it waits a little. Not politely
 					rest = t + 0.35
 					return
 				end

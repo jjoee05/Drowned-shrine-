@@ -251,7 +251,7 @@ return function(C)
 			end
 		end
 		if not roads[C.uid] then road(C.uid, if small then 34 else 58, color) end
-		if not sentDraw then C:hint("Cast", "Hold") end
+		if not sentDraw then C:hint("Cast", "Hold: call her with light") end
 	end)
 	C:on("gl_come", function(d)
 		if d.by == C.uid then
