@@ -98,8 +98,10 @@ local function duel(o)
 	local ask = Cast.ask
 	Cast.ask = function(_, q)
 		w.task.wait(0.5)
+		for _, c in q.choices or {} do if o.lamp and c.id == o.lamp then return o.lamp end end
 		return if o.answer then o.answer else q.default
 	end
+	if o.before then D.flags.crakeLamp, D.flags.duels, D.flags.visits = o.before, 1, { last = 0, n = { duel = 1 }, day = {} } end
 	-- a queue of two, one with a lantern
 	local line = {}
 	for i = 1, 2 do
@@ -160,7 +162,8 @@ local function duel(o)
 	for _, p in Players.list() do check(Players.isUp(p), o.name .. ": somebody is still on the ground") end
 	if o.want == "paid" then check(D.coins < coins or coins == 0, "he was not paid") check(left == wands, "paid, and a wand is gone") end
 	if o.want == "won" then
-		check(D.coins > coins and left >= wands and (D.flags.duels or 0) == 1, o.name .. ": nothing was won")
+		check(D.flags.crakeLamp == (if o.lamp == "cruel" then "wronged" else "kind"), o.name .. ": nobody remembers the lamp")
+		check(D.coins > coins and left >= wands and (D.flags.duels or 0) == (if o.before then 2 else 1), o.name .. ": nothing was won")
 		check(took < 150, o.name .. ": too long, " .. took)
 		check(blocked > 0, o.name .. ": he can be hurt where there is no light")
 	end
@@ -178,6 +181,8 @@ duel_({ name = "one player, on the road", answer = "fight", want = "won", skill 
 duel_({ name = "one player, on the forest road", answer = "fight", want = "won", skill = 0.5, stage = 1 })
 duel_({ name = "one player, clumsy", answer = "fight", want = "won", skill = 0.42, stage = 1, seed = 14 }) -- 30 Dec: seed 9 loses since his moves have a wind-up (dice); 12 seeds won 12 of 12 before and after, in the same time
 duel_({ name = "four players, on the Lane", answer = "fight", want = "won", skill = 0.95, bots = 4, stage = 4 })
+duel_({ name = "again, and he kept the lamp", answer = "fight", want = "won", skill = 0.5, stage = 2, before = "kind", lamp = "cruel" })
+duel_({ name = "again, and it was put out", answer = "fight", want = "won", skill = 0.5, stage = 2, before = "wronged", lamp = "kind" })
 duel_({ name = "stands there and is beaten", answer = "fight", want = "lost", skill = 0 })
 duel_({ name = "the same, with one wand left", answer = "fight", want = "lost", skill = 0, wands = 1 })
 -- 4 the small ones: every answer, players who fight and players who stand there, on the road and on the Lane

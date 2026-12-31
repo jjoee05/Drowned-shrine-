@@ -77,7 +77,7 @@ Dialogue.scenes = {
 	c2_dawn1 = {
 		{ speaker = "brack", mood = "jolly", anim = "greet", text = "MORNING! Brack, Constable. That noise was only me knocking. Is the door all right? You've no door. Good!" },
 		{ speaker = "brack", mood = "worried", first = { anim = "lookback", secs = 1.6 }, text = "Now. The Hushed. Folk who gave something up for quiet: their warmth, their name. They come at NIGHT, and they put lamps out." },
-		{ speaker = "brack", mood = "proud", anim = "point", text = "So keep that lantern lit. If the road goes dark from the far end, one lamp at a time, that's not weather. Wands out.", choices = {
+		{ speaker = "brack", mood = "proud", show = "Far", text = "So keep that lantern lit. If the road goes dark from the far end, one lamp at a time, that's not weather. Wands out.", choices = {
 			{ id = "want", text = "Who else is out there?", reply = { { speaker = "brack", mood = "worried", text = "A gentleman called Crake. He collects wands off people he's beaten. He says good evening first." } } },
 			{ id = "tail", text = "Can't you arrest them?", reply = { { speaker = "brack", mood = "proud", text = "I did! Twice! It got dark, somebody said good evening, and I'd arrested a hedge." } } },
 		} },
@@ -149,7 +149,7 @@ Dialogue.scenes = {
 			{ id = "count", text = "That's twelve.", reply = { { speaker = "ambrose", mood = "sad", first = { anim = "think", secs = 1.6 }, text = "So it is. I'll have dropped one. It's a draughty lane." } } },
 			{ id = "gone", text = "What happened to them?", reply = { { speaker = "ambrose", mood = "sad", text = "One night there were lamps over thirteen doors. In the morning there was just weather." } } },
 		} },
-		{ speaker = "ambrose", mood = "warm", anim = "point", text = "Now then! There's a lens in that drawer. She used it for splinters. I use it for looking at how things are joined." },
+		{ speaker = "ambrose", mood = "warm", show = "Bench", text = "Now then! There's a lens in that drawer. She used it for splinters. I use it for looking at how things are joined." },
 	},
 	c3_closing1 = {
 		{ speaker = "narrator", text = "He steps over the loose board by the door. You only found that board yesterday. You found it with your shin." },
@@ -214,7 +214,7 @@ Dialogue.scenes = {
 			{ id = "home", text = "Closer to home.", flag = "suspects", reply = { { speaker = "brack", mood = "gentle", anim = "nod", text = "Don't tell me. One's never proof. You tell me when it's two, and I'll bring the big whistle." } } },
 			{ id = "nowhere", text = "Couldn't say.", reply = { { speaker = "brack", mood = "warm", text = "Keep your eyes open, then. It's a hand you'd know again." } } },
 		} },
-		{ speaker = "brack", mood = "dry", anim = "point", text = "Whatever you bring home at night, lock it in that vault. And if anybody admires it, count it again." },
+		{ speaker = "brack", mood = "dry", show = "Vault", text = "Whatever you bring home at night, lock it in that vault. And if anybody admires it, count it again." },
 	},
 	c4_closing1 = {
 		{ speaker = "hollow", mood = "cold", anim = "peer", text = "You have a records book on the counter. How conscientious. May I? Who had this shop before you?", choices = {
@@ -292,7 +292,7 @@ Dialogue.scenes = {
 			{ id = "alive", text = "The makers. Are they dead?", reply = { { speaker = "ambrose", mood = "wonder", first = { anim = "think", secs = 1.4 }, text = "I never went to look. But Tansy says there's singing under the water at St Bride's. Flat. Perpetua was always flat." } } },
 			{ id = "ask", text = "We'd have asked him what it was for.", reply = { { speaker = "ambrose", mood = "warm", text = "I know you would. Why d'you think I keep coming round?" } } },
 		} },
-		{ speaker = "ambrose", mood = "warm", anim = "point", text = "He'll have to come to us, in the end. In at the door and up to the counter. And that's the one place you're better than I was." },
+		{ speaker = "ambrose", mood = "warm", show = "Door", text = "He'll have to come to us, in the end. In at the door and up to the counter. And that's the one place you're better than I was." },
 	},
 	c5_closing2 = {
 		{ speaker = "hollow", mood = "gentle", first = { anim = "peer", secs = 1.8 }, text = "You have pinned my certificates beside a list of mine. The early ones are better. I was enjoying myself.", choices = {
@@ -322,7 +322,7 @@ Dialogue.scenes = {
 	stage6 = {
 		{ speaker = "brack", mood = "proud", anim = "bow", text = "I've counted the ways in. Eleven. I've put a bucket on each." },
 		{ speaker = "ambrose", mood = "wonder", first = { anim = "think", secs = 1.8 }, text = "Wilhelmina drew this room, on the back of a bill for glue. The ladders, the bones. I told her we'd never need the ladders." },
-		{ speaker = "ambrose", mood = "gentle", anim = "point", text = "And there's a stool, look. In the very middle, all by itself. I always took it for a blot." },
+		{ speaker = "ambrose", mood = "gentle", show = "Stool", text = "And there's a stool, look. In the very middle, all by itself. I always took it for a blot." },
 	},
 	c6_dawn1 = {
 		{ speaker = "brack", mood = "dry", text = "Six on that list a person might come by. The seventh's got a mountain on top of it. That's what he's been paying you for." },
@@ -368,7 +368,7 @@ Dialogue.scenes = {
 	-- THE FINALE
 	finale = {
 		{ speaker = "hollow", mood = "flat", first = { anim = "hatheart", secs = 2.6 }, text = "Six I have by me. The seventh is in this shop. They want binding at a warm bench, and yours is the only one left. I saw to that." },
-		{ speaker = "ambrose", mood = "angry", anim = "point", text = "Vesper. So that's what the V is. I never asked you that, either. Well, it's past my bedtime, and I'm not going home." },
+		{ speaker = "ambrose", mood = "angry", show = "hollow", text = "Vesper. So that's what the V is. I never asked you that, either. Well, it's past my bedtime, and I'm not going home." },
 		{ speaker = "hollow", mood = "gentle", text = "I left one maker on this Lane, Mr Wick, so that there might one day be another wand. I left the wrong Wick." },
 		{ speaker = "ambrose", mood = "sad", text = "She made them. I only held the door. I've had fifteen years of knowing it." },
 		{ speaker = "hollow", mood = "cold", anim = "bow", text = "When the last lamp is dark I shall come in. You have been the best company I have had. Good night. I mean that." },
@@ -391,7 +391,7 @@ Dialogue.scenes = {
 		{ speaker = "ambrose", mood = "gentle", anim = "cradle", text = "Company." },
 		{ speaker = "hollow", mood = "wonder", anim = "laugh", text = "Oh." },
 		{ speaker = "narrator", text = "It is a laugh. And then there is only a grey coat, folded very neatly over the back of the customers' chair. It is still warm." },
-		{ speaker = "pip", mood = "wonder", anim = "point", text = "The sign. Look at the SIGN! There's names coming up through the paint! Glim! Ashlar! MARROW!" },
+		{ speaker = "pip", mood = "wonder", show = "Sign", text = "The sign. Look at the SIGN! There's names coming up through the paint! Glim! Ashlar! MARROW!" },
 		{ speaker = "ambrose", mood = "sad", first = { anim = "hatheart", secs = 3.0 }, anim = "hatheart", text = "Wilhelmina Wick. That's all of them. I didn't drop any." },
 		{ speaker = "ambrose", mood = "warm", text = "Well? It's nearly morning. There'll be a queue. What do we say to them?", choices = {
 			{ id = "for", text = "What's it for?", reply = { { speaker = "ambrose", mood = "proud", anim = "nod", text = "That's it. That's the whole trade. Open the door." } } },
@@ -426,7 +426,6 @@ Dialogue.beats = {
 	{ id = "c1_dawn", scene = "c1_dawn", chapter = 1, at = "Dawn", nth = 1, who = "pip" },
 	{ id = "ambrose_first", scene = "ambrose_first", chapter = 1, at = "first_customer", who = "ambrose", sets = "ambrose_met" },
 	{ id = "hollow_first", scene = "hollow_first", chapter = 1, at = "first_certificate", who = "hollow", sets = "hollow_met" },
-	{ id = "hook1", hook = 1, chapter = 1, at = "Night", nth = 1 }, -- server/Hooks: seen, not said
 	{ id = "c1_night", scene = "c1_night", chapter = 1, at = "Night", nth = 1 },
 	{ id = "c1_dawn2", scene = "c1_dawn2", chapter = 1, at = "Dawn", nth = 2 },
 	{ id = "c1_closing2", scene = "c1_closing2", chapter = 1, at = "Closing", nth = 3 },
@@ -439,7 +438,6 @@ Dialogue.beats = {
 	{ id = "stage3", scene = "stage3", chapter = 3, at = "stage3" },
 	{ id = "c3_dawn1", scene = "c3_dawn1", chapter = 3, at = "Dawn", nth = 1 },
 	{ id = "c3_closing1", scene = "c3_closing1", chapter = 3, at = "Closing", nth = 1 },
-	{ id = "hook3", hook = 3, chapter = 3, at = "Night", nth = 1 }, -- server/Hooks: seen, not said
 	{ id = "c3_night1", scene = "c3_night1", chapter = 3, at = "Night", nth = 1 },
 	{ id = "c3_dawn2", scene = "c3_dawn2", chapter = 3, at = "Dawn", nth = 2 },
 	{ id = "c3_closing2", scene = "c3_closing2", chapter = 3, at = "Closing", nth = 2 },

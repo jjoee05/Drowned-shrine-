@@ -1151,8 +1151,9 @@ function H.new(persona)
 			a, b = clamp(a, lo, hi), clamp(b, -0.5, 0.5)
 			set(bone, ANG(a, 0, b))
 		end
-		headBone("Beard1", "b1", 0.45, 0.45, 11, 0.35, -0.12, 0.6, 0.05 * jaw + max(0, -hp) * 0.25)
-		headBone("Beard2", "b2", 0.3, 0.9, 8.5, 0.24, -0.25, 0.7, max(0, -hp) * 0.2)
+		local chin = max(0, chP - hp) -- how far the head is down on the chest: a beard swings, but it does not go through him
+		headBone("Beard1", "b1", 0.45, 0.45, 11, 0.35, -0.12 + 1.30 * chin, 0.6 + 0.6 * chin, 0.05 * jaw + max(0, -hp) * 0.25)
+		headBone("Beard2", "b2", 0.3, 0.9, 8.5, 0.24, -0.25 + 0.95 * min(chin, 0.6), 0.7, max(0, -hp) * 0.2)
 		headBone("HairB", "hb", 0.55, 0.8, 8.8, 0.3, -0.5, 0.12)
 		if has.HatTip then -- the tip whips the other way: it stands up instead of hanging
 			local a, b = pend(m, "ht", dt, -ha.Z * 0.02 - drag * 0.9 + 0.012 * ha.Y, ha.X * 0.018 - m.hyr * 0.07, 9.5, 0.17)
