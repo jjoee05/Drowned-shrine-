@@ -5,6 +5,7 @@
 -- Units: x outwards from that shoulder, y from the shoulder, z forward negative; 1.59 = a whole arm. On these bodies: belt -1.25, breastbone -0.4, lips +0.5, eyes +0.8; the far shoulder is x = -1.1.
 local Swish = require("./day_swish")
 local Stamp = require("./day_stamp")
+local Sign = require("./folk_sign")
 local DayCase = require("./day_case")
 local DaySeven = require("./day_seven")
 local F = {}
@@ -903,7 +904,7 @@ function F.build(H)
 	A.case = DayCase.build(H, to, touch, A) -- the collector and his case (day chat: client/Anim/day_case)
 	A.seven = DaySeven.build(H, to, touch, A) -- the inspector's case with seven hollows (day chat: client/Anim/day_seven)
 	A.sevened = DaySeven.build(H, to, touch, A, DaySeven.SHOWN)
-	A.stamped = Stamp.build(H, to, touch, A, Stamp.SHOWN)
+	A.stamped = Sign.build(H, touch, Stamp.build(H, to, touch, A, Stamp.SHOWN), Stamp.SHOWN) -- and Hollow signs it, before your eyes
 	function A.lift(T, c) -- holds the thing before his eyes and turns it to the light
 		c.carrying = true
 		A.idle(T, c)
