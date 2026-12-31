@@ -110,7 +110,7 @@ reset()
 Players.info(p).hp = 100
 local blows = 0
 while Players.isUp(p) and blows < 12 do Combat.shooter(p).mercy = -9 Combat.hurt(p, 12, V3(0, 3, -8), { source = g }) blows += 1 end
-ok(blows >= 3 and blows <= 4, "clean blows until you are down: " .. blows)
+ok(blows == 3, "clean blows until you are down: " .. blows)
 Players.revive(p)
 w.run(1)
 g:remove()
