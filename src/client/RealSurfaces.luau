@@ -211,17 +211,31 @@ function Real.take(d) -- true when it was something for us
 	return true
 end
 local cursor = 1
+local rush = false
+function Real.hurry(on) rush = on == true end -- behind the loading screen (client/Loading): nobody sees a slow frame, so everything is put on at once
+function Real.left() -- how many things in sight still wait for their picture. 0 = nothing will change any more where the eye is
+	local n = math.max(0, #queue - head + 1)
+	if dead or Real.meshes >= MESHES or not Real.eye then return n end
+	for _, e in meshes do
+		if not e.sa and e.row and e.p.Parent and (e.p.CFrame.Position - Real.eye).Magnitude - e.big / 2 < NEAR - 2 then n += 1 end
+	end
+	return n
+end
 function Real.step(eye, budget) -- a little work a frame
 	Real.eye = eye
+	local from = os.clock()
+	if rush then budget = 1200 end
 	local n = 0
 	while head <= #queue and n < budget do
 		local d = queue[head]
 		queue[head] = false
 		head += 1
 		if d and d.Parent and not skipped(d) and Real.take(d) then n += 1 end
+		if rush and os.clock() - from > 0.02 then break end
 	end
 	if head > #queue and #queue > 0 then table.clear(queue) head = 1 end
-	for _ = 1, math.min(#meshes, 60) do
+	for i = 1, math.min(#meshes, if rush then 2000 else 60) do
+		if i > 60 and os.clock() - from > 0.034 then break end
 		if cursor > #meshes then cursor = 1 end
 		local e = meshes[cursor]
 		if not e then break end

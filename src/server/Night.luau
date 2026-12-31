@@ -13,6 +13,7 @@ local Wants = require(Shared.Story.Wants)
 local State = require("./State")
 local Save = require("./Save")
 local Maps = require("./Maps")
+local Gate = require("./LoadGate") -- the loading screen (owner: hands)
 local Players = require("./Players")
 local Economy = require("./Economy")
 local Crafting = require("./Crafting")
@@ -78,7 +79,22 @@ function Night.play(def): any
 	flags.missions = flags.missions or {}
 	local log = flags.missions[def.id] or { n = 0, tries = 0 }
 	flags.missions[def.id] = log
+	if not def.home then Gate.cover(def.title, nil, if def.tour then { def.tour } else nil) end
 	local map = if def.home then Maps.get(def.area) else Maps.load(def.area)
+	if not def.home then -- everybody stands there, held still, until all of it has arrived on every screen. Only then does the clock start (server/LoadGate)
+		local l = if def.tour then { def.tour } else Players.list()
+		for i, p in l do
+			Players.teleport(p, Maps.marker("Arrive" .. (i - 1) % 4 + 1, def.area) or Maps.marker("Arrive1", def.area) or Cast.spot("SpawnShop1"), def.area)
+			local r = Players.root(p)
+			if r then r.Anchored = true end
+		end
+		Gate.settle({ def.area }, l)
+		for _, p in l do
+			local r = Players.root(p)
+			if r then r.Anchored = false end
+		end
+		task.delay(0.35, Gate.lift, l)
+	end
 	local t0 = workspace:GetServerTimeNow()
 	local minutes = def.minutes or (def.module and def.module.minutes) or Balance.jobs.defaultMinutes
 	local total = minutes * 60 + (if def.home then 0 else Economy.effect("night"))
@@ -279,9 +295,12 @@ function Night.play(def): any
 end
 -- brings everybody back and tidies the area away
 local function goHome(def)
+	if not def.home then Gate.cover("Home") end
 	Players.restoreAll()
 	for i, p in Players.list() do Players.teleport(p, Cast.spot("SpawnShop" .. ((i - 1) % 4 + 1)), Cast.shop()) end
 	if not def.home then
+		Gate.settle({ Cast.shop() }, nil, 10)
+		Gate.lift()
 		task.wait(0.3)
 		for _, a in Actor.folder():GetChildren() do -- anything a mission forgot out there (areas lie 4000 studs away)
 			if a:IsA("BasePart") and Cast.away(a.Position) then a:Destroy() end
@@ -308,6 +327,7 @@ function Night.tour(p: Player, id: string?): boolean
 	local hp = (Players.info(p) :: any).hp
 	local def = { id = id, module = module, area = module.area or Balance.jobs.area[id], title = (Jobs[id] or {}).title or id, minutes = Balance.jobs.minutes[id] or module.minutes, tour = p }
 	Night.play(def)
+	Gate.cover("Home", nil, { p })
 	Players.fighting = fighting
 	State.patch({ objective = had.objective or "", timer = if had.timer == nil then State.NIL else had.timer })
 	if p.Parent then
@@ -318,6 +338,8 @@ function Night.tour(p: Player, id: string?): boolean
 	task.wait(0.3)
 	for _, a in Actor.folder():GetChildren() do if a:IsA("BasePart") and Cast.away(a.Position) then a:Destroy() end end
 	Maps.unload(def.area)
+	Gate.settle({ Cast.shop() }, { p }, 8)
+	Gate.lift({ p })
 	return true
 end
 -- ── the board ──────────────────────────────────────────────────────────────────────────────────────────────
@@ -366,6 +388,7 @@ local function choose(p, id)
 	for _, j in D.jobs do
 		if j.id == id and j.unlocked then
 			votes[Players.uid(p)] = id
+			if j.area and j.id ~= "rest" then Gate.ahead({ j.area }) end -- its shapes are on their way before we are
 			State.patch({ votes = votes })
 			return
 		end
@@ -490,7 +513,7 @@ function Night.run()
 		Cast.say("tansy", Cast.bark("job_" .. id, {}, Cast.bark("tansy_go", {}, "Take the lantern. Bring back the lantern. The rest of you is optional.")), { mood = "dry" })
 	end
 	Net.all("Cutscene", "Travel", { area = job.area, title = job.title, seconds = 2 })
-	task.wait(1.2)
+	task.wait(0.4)
 	local module = mission(if id == "commission" then "forage" else id)
 	local def = { id = id, module = module, area = if id == "forage" or id == "commission" then job.area else (module and module.area or job.area), title = job.title, minutes = Balance.jobs.minutes[id] or (module and module.minutes), want = job.want }
 	local r = Night.play(def)
