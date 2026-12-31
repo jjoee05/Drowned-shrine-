@@ -148,12 +148,12 @@ local function make(kinds, seed)
 		local live = s.game and s.game.live
 		if live then
 			o = Play.show(w, o, s.game.g:picture())
-			if not s.mix and Flow.leaps(s.raw, o, S) then s.mix = { o = s.o, k = 0, len = 0.5 } end
+			if not s.mix and Flow.leaps(s.raw, o, S) then s.mix = { o = s.o, k = 0, len = 0.5, inside = true } end
 		end
 		s.raw = if live then o else nil
 		if s.mix then
 			s.mix.k += DT / (s.mix.len or Flow.LEN)
-			if s.mix.k >= 1 then s.mix = nil else o = Flow.between(s.mix.o, o, s.mix.k, S) end
+			if s.mix.k >= 1 then s.mix = nil else o = Flow.between(s.mix.o, o, s.mix.k, S, s.mix.inside) end
 		end
 		Flow.keep(s.o, o, DT)
 		s.o = o
@@ -193,7 +193,7 @@ local function make(kinds, seed)
 		local g = Play.new(kind, { walk = w, level = level, core = core, color = TINT[core], seed = 5 + seed, assist = 0 })
 		local bot = Bots.new(skill, how, 3 + seed)
 		s.pace = "walk"
-		local hold = Play.HOLD[id]
+		local hold = Play.hold(id, kind)
 		s.want = hold
 		s.game = { id = id, kind = kind, g = g, hold = hold }
 		label, since = "walk to " .. id, 0

@@ -69,7 +69,7 @@ W.task.spawn(function()
 				if w.kind == "s" then cf = R.CFrame.lookAt(eyes, sweepD.from:Lerp(b.Position + V3(0, 14, 0), 0.5)) else cf = R.CFrame.lookAt(eyes + (eyes - sweepD.from).Unit * 22 + V3(0, 26, 0), sweepD.from:Lerp(eyes, 0.55)) end
 			elseif w.kind == "d" and x.downAt and W.t - x.downAt >= w.s then cf = W.cam.CFrame
 			elseif (w.kind == "t" or w.kind == "o") and x.plan and 1000 + W.t - x.plan.t0 >= w.s then
-				if w.kind == "t" and cl.film then cf, fov = cl.film(0, 0) else cf = R.CFrame.lookAt((at * CF(46, 14, -30)).Position, (at * CF(0, 10, 0)).Position) end
+				if w.kind == "t" and cl.film then cf, fov = cl.film(0, 0) else local n = w.k % 3 cf = R.CFrame.lookAt((at * (if n == 1 then CF(30, 58, 52) elseif n == 2 then CF(-34, -26, -62) else CF(40, 44, -58))).Position, (at * CF(0, 12, 0)).Position) end
 			elseif w.kind == "h" and x.plan and x.plan.home and 1000 + W.t - x.plan.t0 - x.plan.home >= w.s then
 				if cl.film then cf, fov = cl.film(0, 0) end
 			elseif w.kind == "e" and landed and W.t - landed >= w.s then cf = W.cam.CFrame end
