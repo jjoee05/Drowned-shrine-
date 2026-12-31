@@ -290,7 +290,8 @@ function Combat.hurt(player, n, from, o): string
 		end
 	end
 	n = math.min(T.maxHit, n * (if o.tick then 1 else Combat.scale().dmg))
-	if not o.tick and n >= 8 then n = math.max(n, T.clean) elseif not o.tick then n *= 1.6 end -- a blow is a blow: you count them
+	local phase = State.data.phase
+	if (phase == "Night" or phase == "Finale") and not o.tick then n = if n >= 8 then math.max(n, T.clean) else n * 1.6 end -- at night a blow is a blow: you count them. Who calls by day (server/Visits) keeps his own strength
 	if not o.tick then s.mercy = t + T.mercy end
 	local pl = P()
 	if pl and pl.damage then pl.damage(player, n, from) end

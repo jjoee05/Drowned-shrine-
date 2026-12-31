@@ -485,7 +485,8 @@ while S.now() < SECONDS and serious() < 12 do
 			print(`shot {name}: {d.phase} "{d.objective}" coins {d.coins} guide {d.guide}`)
 		end
 	end
-	if process.env.DAYBEAST and not SHOTS.beasts and S.now() > 60 then -- every creature that comes when a wand is tried, on bodies of nothing but bones (tools/beast_skel.py first). Owner: day
+	if process.env.DAYBEAST and not SHOTS.beasts and S.now() > 60 and not W.require("src/client/Story").busy() and W.require("src/client/Camera").mode == "play" and not W.require("src/client/UI").busy() and not W.require("src/client/Loading").busy() then -- a film is not begun over a bench, a reveal or a loading screen
+	-- -- every creature that comes when a wand is tried, on bodies of nothing but bones (tools/beast_skel.py first). Owner: day
 		SHOTS.beasts = true
 		local I, V = env.Instance, env.Vector3
 		local people, RS_ = I.new("Folder"), sv.ReplicatedStorage

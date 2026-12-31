@@ -20,6 +20,7 @@ Combat.setActive(true)
 local root = p.Character:FindFirstChild("HumanoidRootPart")
 root.CFrame = R.CFrame.new(0, 3, 0)
 q.Character:FindFirstChild("HumanoidRootPart").CFrame = R.CFrame.new(6, 3, 0)
+State.data.phase = "Night"
 local wand
 Combat.wandOf = function() return wand end
 local seq = 0
