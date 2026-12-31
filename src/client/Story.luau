@@ -457,7 +457,7 @@ films.Alone = { phases = { Closing = true, Night = true, Dawn = true, Finale = t
 		return look(a:Lerp(b, k), (at * CFrame.new(q.aimA:Lerp(q.aimB, k))).Position), q.fovA + (q.fovB - q.fovA) * k
 	end, 0, 0.35)
 	call("Audio", "music", "", 1.2)
-	film.after_ = function() lamp:Destroy() call("Audio", "music", nil, 1.5) end
+	film.after_ = function() pcall(lamp.Destroy, lamp) call("Audio", "music", nil, 1.5) end
 	film:after(0.15, function() black(false, 1.0) end)
 	film:after(q.long - 0.8, function() black(true, 0.7) end)
 	return true
