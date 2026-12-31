@@ -87,6 +87,11 @@ for _, s in serde.decode("json", process.args[1]) do
 		local held = Poses.heldFor(name)
 		local pose = Poses.right[held.kind]
 		local keys = act and (if side == 1 then act.R or act.S else act.L)
+		if s.over then -- a layer on something that is held
+			local o = Poses.actions[s.over]
+			local ok = if side == 1 then o.R else o.L
+			if ok then pose = table.clone(Poses.track(ok, o.dur, o.hold, pose, if side == 1 then o.absR else o.absL)) if Hold then Hold.add(pose, side, s.over, 0.8, 1) end end
+		end
 		if keys and side == 1 and s.take and s.take > 1 then keys = act.takes[s.take - 1] end
 		if keys and side == -1 and s.take and s.take > 1 and act.takesL then keys = act.takesL[s.take - 1] end
 		local ahead

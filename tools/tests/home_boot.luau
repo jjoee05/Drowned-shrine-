@@ -331,6 +331,13 @@ local function monkey()
 			if name == "ward" then VM.play("ward") else VM.charge(1) end
 			for _ = 1, 30 do W.step(1 / 30, 1 / 30) end
 			if VM.busy() == name then tricks["held " .. name] = (tricks["held " .. name] or 0) + 1 end
+			if name == "ward" then -- struck, caught, broken
+				for _, blow in { "wardhit", "parry", "wardbreak" } do
+					VM.play(blow)
+					tricks[blow] = (tricks[blow] or 0) + 1
+					for _ = 1, 16 do W.step(1 / 30, 1 / 30) end
+				end
+			end
 			if name == "ward" then VM.stop("ward") else VM.charge(nil) end
 			for _ = 1, 12 do W.step(1 / 30, 1 / 30) end
 		end

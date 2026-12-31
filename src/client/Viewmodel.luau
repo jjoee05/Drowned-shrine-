@@ -7,7 +7,7 @@
 --   Viewmodel.hold(name | nil, look?, {hand = "right"|"left"})   puts a prop in a hand (old one down, new one up). Wands get a flourish. look = {groups, colors}
 --   Viewmodel.holdWand(wand | nil)     the same from a wand record (model and colours from Shared.Items)
 --   Viewmodel.lantern(on)              left hand holds a lantern that really lights the way
---   Viewmodel.play(name, {speed})      draw cast castbig charge ward wardhit flick chop saw offer take reach open inspect write drink hurt climb nudge → seconds until the thing happens (hit/release)
+--   Viewmodel.play(name, {speed})      draw cast castbig charge ward wardhit parry wardbreak flick chop saw offer given take reach open inspect write drink hurt climb nudge → seconds until the thing happens (hit/release)
 --   Viewmodel.stop(name?)              lets go of a held or looping action (charge, ward, offer, reach, inspect, saw, write, climb)
 --   Viewmodel.charge(0..1 | nil)       raises the wand, trembles and glows by the amount; nil lowers it
 --   Viewmodel.glow(amount, seconds, color?)   a flash at the wand tip
