@@ -374,7 +374,11 @@ Customers.manCame = function(here: boolean) -- he stands at the counter, or has 
 end
 local function newOrder()
 	if D.stage == 2 and D.chapter == 2 and D.flags.forged == nil then return end -- the first order in town is one that nobody has written (forged)
-	if D.order or D.day < 3 or rng() > 0.4 + 0.3 * Economy.effect("orders") then return end
+	-- THE BIG ORDER (31 Dec): the story has found the next room and only the money is missing, for four or five days on end from the fourth shop on. Then somebody writes who pays a good part of it, for one good wand.
+	-- So there is something to make, and not only something to wait for
+	local saving = D.stage >= 4 and DayGoal.next(D) or nil
+	if saving and (not saving.found or saving.afford) then saving = nil end
+	if D.order or D.day < 3 or not saving and rng() > 0.4 + 0.3 * Economy.effect("orders") then return end
 	local list = {}
 	D.flags.orders = D.flags.orders or {}
 	for _, c in Jobs.commissions or {} do
@@ -394,6 +398,10 @@ local function newOrder()
 	local up = Economy.effect("orders")
 	local order = { id = c.id, from = c.from, title = c.title, text = c.text, want = w.text, wantId = w.id, due = D.day + 2 + (if rng() < 0.5 then 1 else 0), minGrade = math.min(c.minGrade or 40, CAP[D.stage]),
 		reward = math.floor(Balance.stage[D.stage].budget * 1.9 * (1 + 0.25 * up) * math.clamp(w.budgetMul or 1, 0.8, 1.6) + 0.5) }
+	if saving then
+		order.reward = math.max(order.reward, math.floor(saving.cost * 0.28 / 5 + 0.5) * 5)
+		order.due = D.day + 1
+	end
 	State.patch({ order = order, flags = D.flags })
 	Cast.toast("order_new", { name = order.from, day = order.due, coins = order.reward }, "An order from {name}: {coins} coins, by day {day}", "info", "book")
 end
@@ -552,7 +560,7 @@ dawnGoal = function()
 	end
 	for _ in D.wands do n += 1 end
 	local come = #(Customers.today or {})
-	local k = math.min(come, D.day + #Players.list() - 1, math.max(3 + #Players.list(), math.ceil(come * 0.75))) -- enough to open with. Selling out is a triumph, not a mistake
+	local k = math.min(come, D.day + #Players.list() - 1, math.clamp(math.ceil(come * 0.75), 3 + #Players.list(), 5 + #Players.list())) -- enough to open with. Selling out is a triumph, not a mistake
 	if n < k then Cast.goal("dawn", { n = n, k = k }, "Make wands, then ring the bell") else Cast.goal("dawn_open", {}, "Ring the bell to open") end
 end
 local function dawn()
