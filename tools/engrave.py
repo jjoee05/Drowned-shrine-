@@ -1,5 +1,5 @@
 """python3 tools/engrave.py  → src/client/UI/JournalFaces.luau : portraits for the notebook as an engraver cuts them, slanting lines that swell in the shadow. Made out of pictures of our own bodies, drawn by the game with plain lines: nothing is uploaded. Owner: interface.
-Needs /tmp/f_<name>.png (560 x 560, tools/people_look.mjs on the unpacked body: ambrose --shots '1.5,5.4,-6.2|0,5.36,0|16.5', hollow '1.7,5.7,-6.2|0,5.77,0|12.5', pip '1.5,4.45,-6|0,4.42,0|10.5', tansy '1.4,5.0,-6.2|0,5.12,0|15', brack '1.6,6.1,-6.2|0,6.1,0|11.5', grumbold (troll.glb) '7,19,-36|0,18.4,0|18', crake '1.7,5.6,-6.2|0,5.75,0|13'), and /tmp/pl_*.png from tools/place_look.mjs. When somebody gets a new body: picture him again, run this again."""
+Needs /tmp/f_<name>.png (560 x 560, tools/people_look.mjs on the unpacked body: ambrose --shots '1.5,5.4,-6.2|0,5.36,0|16.5', hollow '1.7,5.7,-6.2|0,5.77,0|12.5', pip '1.5,4.45,-6|0,4.42,0|10.5', tansy '1.4,5.0,-6.2|0,5.12,0|15', brack '1.6,6.1,-6.2|0,6.1,0|11.5', grumbold (troll.glb) '3.5,19,-36|-0.2,18.3,0|16.5' --clay '{"hide1":"#6d6353","hide2":"#6d6353","hide3":"#a2967e","hide4":"#a2967e","bare":"#d8c8b4","plates":null,"hair":null}' (his pebbles only make noise), crake '1.7,5.6,-6.2|0,5.75,0|13'), and /tmp/pl_*.png from tools/place_look.mjs. When somebody gets a new body: picture him again, run this again."""
 import cv2,numpy as np,json
 N,M=88,132 # lines, samples along one
 ANG=np.radians(-24);D=np.array([np.cos(ANG),np.sin(ANG)]);Q=np.array([-D[1],D[0]]);R=.72
@@ -21,7 +21,7 @@ def walk(can,eps,least): # every edge once: a pixel already walked is not drawn 
 def load():
     out={}
     for n in('ambrose','hollow','pip','tansy','brack','crake','grumbold'):
-        t=cv2.imread(f'/tmp/f_{n}.png');t=cv2.medianBlur(t,17) if n=='grumbold' else t;bg=t[6:40,6:40].reshape(-1,3).mean(0);m=(np.abs(t.astype(float)-bg).max(2)>9).astype(np.uint8);m=cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((9,9)));out[n]=(t,m)
+        t=cv2.imread(f'/tmp/f_{n}.png');bg=t[6:40,6:40].reshape(-1,3).mean(0);m=(np.abs(t.astype(float)-bg).max(2)>9).astype(np.uint8);m=cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((9,9)));out[n]=(t,m)
     return out
 AB='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
 def pack(rows): # runs: how broad, then how long (A = 1 .. 9 = 62)
@@ -39,7 +39,7 @@ for n,(t,m) in load().items():
     big=max((cv2.contourArea(c),i) for i,c in enumerate(cv2.findContours(m,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE)[0]))[1];cs=cv2.findContours(m,cv2.RETR_EXTERNAL,cv2.CHAIN_APPROX_NONE)[0];m=np.zeros_like(m);cv2.drawContours(m,cs,big,1,-1)
     g=cv2.cvtColor(t,cv2.COLOR_BGR2GRAY).astype(np.float32)/255
     v=g[m>0];lo,hi=np.quantile(v,[.03,.96]);g=np.clip((g-lo)/(hi-lo),0,1);cl=cv2.createCLAHE(3.0,(4,4)).apply((g*255).astype(np.uint8))/255.;g=.35*g+.65*cl
-    g=cv2.GaussianBlur(g.astype(np.float32),(0,0),4 if n=='grumbold' else 1.3);e=cv2.GaussianBlur(g,(0,0),1.5)-cv2.GaussianBlur(g,(0,0),7);g=np.clip(g+2.6*e,0,1)
+    g=cv2.GaussianBlur(g.astype(np.float32),(0,0),1.3);e=cv2.GaussianBlur(g,(0,0),1.5)-cv2.GaussianBlur(g,(0,0),7);g=np.clip(g+2.6*e,0,1)
     yy,xx=np.mgrid[:560,:560]/560.;fade=np.clip((1.02-np.hypot((xx-.5)/.62,(yy-.46)/.62))/.22,0,1) # the bust runs out to nothing, as in a book
     rows=[];segs=0;pic=np.full((560,560),255,np.uint8)
     for k in range(N):
