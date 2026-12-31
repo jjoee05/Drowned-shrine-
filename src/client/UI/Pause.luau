@@ -4,6 +4,7 @@
 -- Every line comes from client/Settings.defs, so a new setting shows up here by itself. A change is heard and seen at once. Pad: A on − or +, LB/RB turn the tabs, B leaves.
 -- d = { tab = "Controls"|"Picture"|"Sound"|"Buttons" }
 local Theme = require("./Theme")
+local Doodles = require("./JournalDoodles")
 local C, F, box, text = Theme.C, Theme.F, Theme.box, Theme.text
 local W, H = 1800, 984
 local TABS = { "Controls", "Picture", "Sound", "Buttons" }
@@ -12,6 +13,12 @@ local ONLY = { padSens = "gamepad", mouseSens = "keyboard", touchSens = "touch",
 local HELP = { -- action, what it does here
 	{ "Interact", "Use, talk, pick up" }, { "Cast", "Cast a spell; work the tool in your hand" }, { "Ward", "Raise a ward" }, { "Dodge", "Step aside" },
 	{ "Sprint", "Run" }, { "Next", "Next wand" }, { "Journal", "Open the journal" }, { "Flick", "Toss your wand. Press again on the catch" }, { "Inspect", "Hold your wand up and turn it" },
+}
+-- the pad itself, cut in gold (tools/place_look.mjs models it and prints these spots): where each button is on it, and where its words stand. side -1 left, 1 right, 0 over the top
+local PAD = {
+	{ "Ward", 0.239, 0.175, -1, 1 }, { "Sprint", 0.241, 0.245, -1, 2 }, { "Stick", 0.223, 0.413, -1, 3 }, { "Flick", 0.396, 0.554, -1, 4 },
+	{ "Interact", 0.704, 0.412, 0 },
+	{ "Cast", 0.761, 0.175, 1, 1 }, { "Next", 0.759, 0.245, 1, 2 }, { "Journal", 0.773, 0.344, 1, 3 }, { "Dodge", 0.841, 0.412, 1, 4 }, { "Inspect", 0.648, 0.557, 1, 5 },
 }
 -- on a phone: the words and colours of Feel/Touch.luau's own buttons
 local TOUCH = { Interact = { "Tap it", "#6b4527" }, Cast = { "Cast", "#8c1721" }, Ward = { "Ward", "#27395c" }, Dodge = { "Dodge", "#3d6f5a" }, Sprint = { "Stick", "#3a2415", "Push it to the very edge to run" }, Next = { "Next", "#6b4527" }, Journal = { "Book", "#5d2a1c" }, Flick = { "Trick", "#3a2415" }, Inspect = { "Look", "#3a2415" } }
@@ -97,6 +104,40 @@ return function(ui, d)
 		table.clear(redraw)
 		body = box(page, 50, 150, 1090, 680, { trans = 1, name = "Body" })
 		for k, b in tabs do Theme.label(b).TextColor3 = if k == tab then C.brassLight else C.mist end
+		if tab == "Buttons" and Theme.device() == "gamepad" then
+			local px, py, size = 275, 86, 540
+			local pic = Doodles.engrave(body, Doodles.faces.pad, px, py, size, Theme.shade(C.brass, 0.62))
+			pic.ZIndex = 2
+			local words = {}
+			for _, h in HELP do words[h[1]] = h[2] end
+			words.Stick = if Settings.get("stickSwap") then "Look about" else "Walk"
+			words.Flick = "Toss your wand, again to catch"
+			for _, q in PAD do
+				local sx, sy = px + q[2] * size, py + q[3] * size
+				local say, side = words[q[1]], q[4]
+				local lx, ly -- where the line ends
+				if side == 0 then
+					lx, ly = sx, 66
+					Theme.glyph(body, q[1], sx - 190, 34, 60, { z = 6 })
+					text(body, say, sx - 150, 4, 270, 60, { font = F.body, size = 30, color = C.ink, v = "m", scaled = true, min = 22 })
+				else
+					ly = 48 + (q[5] - 1) * 122
+					lx = if side < 0 then 246 else 844
+					Theme.glyph(body, q[1], if side < 0 then 214 else 876, ly, 60, { z = 6 })
+					text(body, say, if side < 0 then 0 else 916, ly - 56, if side < 0 then 174 else 174, 112, { font = F.body, size = 29, color = C.ink, align = if side < 0 then "r" else "l", v = "m", wrap = true, scaled = true, min = 25 })
+				end
+				-- out from the button, then level to the words
+				local kx = if side == 0 then lx else lx - side * math.min(70, math.abs(lx - sx) * 0.4)
+				if side == 0 then
+					Theme.line(body, sx, sy, sx, ly, 3, C.lantern)
+				else
+					Theme.line(body, sx, sy, kx, ly, 3, C.lantern)
+					Theme.line(body, kx, ly, lx, ly, 3, C.lantern)
+				end
+				box(body, sx, sy, 13, 13, { color = C.lantern, corner = 0.5, anchor = { 0.5, 0.5 }, z = 5, stroke = 3, strokeColor = C.glassLow, name = "Spot" })
+			end
+			return
+		end
 		if tab == "Buttons" then
 			for i, h in HELP do
 				local x, y = ((i - 1) % 2) * 550, math.floor((i - 1) / 2) * 132 + 6

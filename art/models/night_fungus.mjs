@@ -1,0 +1,18 @@
+// What grows in the walking wood. Owner: nights. night_fungus: honey fungus on a buried root, twenty caps of every age crowding each other, tan with a dark middle and a pale wet rim, gills, a rag of ring on the stem · night_bonnet: ghost bonnets, thin grey bells you can nearly see through, each on a hair of a stem. About 2 high, foot at the origin
+import {noise} from './_nature.mjs';import {photo} from './_real.mjs';
+export default k=>{const{T,V,rng,limb,merge,shade,lerp,ss,sin,cos,PI,abs,min,max,surf,cl}=k,TAU=2*PI,out=[];
+ const turn=(g,p,n,sp)=>{const o=new T.Object3D();o.position.copy(p);o.quaternion.setFromUnitVectors(V(0,1,0),n.clone().normalize());o.rotateY(sp);o.updateMatrix();return g.applyMatrix4(o.matrix)},mg=(l,skin)=>{const g=merge(l);if(skin)g.userData={skin};return g};
+ const make=(name,seed,n,kind)=>{const m=k.model(name,{height:2,pack:'night3'}),R=rng(seed),caps=[],gills=[],stems=[],rings=[];m.bone('Root',null,[0,0,0]);const ghost=kind=='ghost';
+  const spots=[];for(let i=0;i<n;i++){const a=i*2.4+R.r(-.4,.4),d=(ghost?1.15:.95)*Math.sqrt(i/n)+R.r(-.06,.06),old=R()**.8;spots.push({a,d,old})}
+  for(const{a,d,old}of spots){const r=ghost?lerp(.13,.26,old):lerp(.13,.46,old),H=(ghost?lerp(.7,1.5,R()):lerp(.45,1.35,old)*(1-.25*d)),b=V(cos(a)*d*.62,-.12,sin(a)*d*.62),lean=ghost?.32:.5,t=V(cos(a)*(d*.62+lean*d*H)+R.r(-.07,.07),H,sin(a)*(d*.62+lean*d*H)+R.r(-.07,.07)),mid=b.clone().lerp(t,.5).add(V(cos(a)*-.08,.04,sin(a)*-.08)),sr=ghost?.022:lerp(.045,.085,old);
+   stems.push(limb([b,b.clone().lerp(mid,.5).add(V(0,.02,0)),mid,mid.clone().lerp(t,.6),t],q=>sr*(1+.55*(1-q)**3-.12*q),8,6));
+   const N=t.clone().sub(mid).normalize().lerp(V(0,1,0),.35),flat=ghost?.95:lerp(.95,.34,old),wav=R()*9,sp=R()*TAU,edge=ghost?.03:.05*old;
+   const y=(q,A)=>flat*r*(1-q**(ghost?2.6:2.1))+(!ghost?.1*r*Math.exp(-((q/.22)**2)):.16*r*Math.exp(-((q/.2)**2)))+edge*r*1.4*sin(A*3+wav)*q**3,rad=(q,A)=>r*q*(1+.05*sin(A*5+wav)*q+.03*noise(cos(A)*3,sin(A)*3,wav));
+   const cap=surf((u,v)=>{const A=u*TAU;return[cos(A)*rad(v,A),y(v,A),sin(A)*rad(v,A)]},15,6);
+   const cr=r;caps.push(turn(photo(shade(cap,(x,yy,z)=>{const q=Math.hypot(x,z)/cr,A=Math.atan2(z,x);if(ghost)return cl(.55+.5*ss(.9,.2,q)*.4+.3*q-(.18*abs(sin(A*15))*ss(.3,1,q)),.25,1.1);const sc=ss(.62,.74,noise(x*26+wav,z*26,3))*(1-q)*.45;return cl(1.5*lerp(.42,1.02,ss(.05,.75,q))-sc-.28*ss(.93,1,q)+.14*(noise(x*7,z*7,wav)-.5),.3,1.8)}),ghost?'canvas':'mud',ghost?1.6:1.3),t,N,sp));
+   const G=ghost?16:30,gl=surf((u,v)=>{const A=(1-u)*TAU,q=lerp(.12,.965,v),dep=(.5+.5*cos(A*G))*(ghost?.05:.1)*r*sin(PI*min(1,v*1.05));return[cos(A)*rad(q,A),y(q,A)-.045*r-dep-.02*r,sin(A)*rad(q,A)]},G*2,2);
+   gills.push(turn(shade(gl,(x,yy,z)=>{const A=Math.atan2(z,x);return cl(.42+.5*(.5-.5*cos(A*G))*.9,.3,1)}),t,N,sp));
+   if(!ghost&&old>.35){const h=.74,p=mid.clone().lerp(t,h-.2);rings.push(turn(shade(surf((u,v)=>{const A=(1-u)*TAU,q=sr*(1.02+v*(.7+.5*sin(A*4+wav)));return[cos(A)*q,-.09*v*v-.03*v*sin(A*5+wav),sin(A)*q]},14,3),()=>.85),p,N,sp))}}
+  m.piece('caps','Root',mg(caps,ghost?'canvas':'mud'),{color:ghost?'#dfe6e4':'#ffd9a6',mat:'Slate',shape:'Ball',ao:false});m.piece('gills','Root',mg(gills),{color:ghost?'#aab4b2':'#c9ab82',mat:'Sand',shape:'Ball',ao:false,shadow:false});
+  m.piece('stems','Root',(()=>{const g=photo(shade(merge(stems),(x,yy,z)=>cl(lerp(.45,1,ss(0,.7,yy))+.1*(noise(x*30,yy*4,z*30)-.5),.3,1.1)),'beam',1.4,{grain:'y'});g.userData={skin:'beam'};return g})(),{color:ghost?'#d8dcd6':'#f2dcc0',mat:'Wood',shape:'Block',ao:false});if(rings.length)m.piece('rings','Root',mg(rings),{color:'#9c8560',mat:'Sand',shape:'Ball',ao:false,shadow:false});out.push(m)};
+ make('night_fungus',21,16,'honey');make('night_bonnet',34,13,'ghost');return out}

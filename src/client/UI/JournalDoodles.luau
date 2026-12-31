@@ -1,6 +1,8 @@
 --!nonstrict
 -- Ink doodles for the notebook, as pen strokes in a square 0..1 (y down). A stroke = { {x,y}, .. }. Owner: furnace chat.   Doodles.draw(parent, id, x, y, size, color)
 local Draw = require("./Draw")
+local Theme = require("./Theme")
+local Faces = require("./JournalFaces")
 local function ring(cx, cy, rx, ry, a, b, n) -- part of an oval, in turns
 	local r = {}
 	for i = 0, n or 14 do local t = (a or 0) + ((b or 1) - (a or 0)) * i / (n or 14) table.insert(r, { cx + math.cos(t * math.pi * 2) * rx, cy + math.sin(t * math.pi * 2) * (ry or rx) }) end
@@ -39,7 +41,55 @@ local L = {
 }
 L.note, L.sound = L.look, L.bell
 local Doodles = { list = L }
+-- a portrait as an engraver cuts it (tools/engrave.py): slanting lines that swell in the shadow. Same angles as there
+local ANG, R = math.rad(-24), 0.72
+function Doodles.engrave(parent, face, x, y, size, color)
+	local f = Theme.box(parent, x, y, size, size, { z = 3, name = "Portrait" })
+	local dx, dy = math.cos(ANG), math.sin(ANG)
+	local n, l, w = face.n, face.l, face.w or 2
+	local pitch = size * 2 * R / l
+	local at, runs = 1, face.rows
+	for k = 0, l - 1 do
+		local c = ((k + 0.5) / l - 0.5) * 2 * R
+		local ox, oy = 0.5 - dy * c, 0.5 + dx * c
+		local i, from, was = 0, 0, 0
+		while i <= n do -- runs are joined where a long one had to be cut in two
+			local broad = if i < n then string.byte(runs, at) - 48 else 0
+			if broad ~= was then
+				if was > 0 then
+					local a, b = (from / n - 0.5) * 2 * R, (i / n - 0.5) * 2 * R
+					Theme.line(f, (ox + dx * a) * size, (oy + dy * a) * size, (ox + dx * b) * size, (oy + dy * b) * size, math.max(1, pitch * 0.2 * was), color)
+				end
+				from, was = i, broad
+			end
+			if i == n then break end
+			local q = string.byte(runs, at + 1)
+			i += if q >= 97 then q - 70 elseif q >= 65 then q - 64 else q + 5
+			at += 2
+		end
+	end
+	for _, e in face.edge do
+		local px, py
+		for i = 1, #e, w * 2 do
+			local qx, qy = tonumber(string.sub(e, i, i + w - 1)) / 10 ^ w * size, tonumber(string.sub(e, i + w, i + w * 2 - 1)) / 10 ^ w * size
+			if px then Theme.line(f, px, py, qx, qy, math.max(1.5, size / 190), color, { round = true }) end
+			px, py = qx, qy
+		end
+	end
+	return f
+end
+-- is there an engraving for it?
+function Doodles.big(id) return Faces[id or ""] ~= nil end
+Doodles.faces = Faces
 function Doodles.draw(parent, id, x, y, size, color)
-	for _, s in L[id or ""] or L.story do Draw.poly(parent, s, x, y, size, math.max(3, size / 46), color, { z = 3, name = "Doodle" }) end
+	local face = Faces[id or ""]
+	if face then return Doodles.engrave(parent, face, x, y, size, color) end
+	-- pen and ink: the stroke, and a thinner second one that never quite follows it
+	for n, s in L[id or ""] or L.story do
+		Draw.poly(parent, s, x, y, size, math.max(3, size / 62), color, { z = 3, name = "Doodle" })
+		local again = {}
+		for i, q in s do again[i] = { q[1] + 0.009 * math.sin(i * 2.3 + n), q[2] + 0.009 * math.cos(i * 1.7 + n * 2) } end
+		Draw.poly(parent, again, x, y, size, math.max(1.5, size / 170), color, { z = 3, name = "Doodle" })
+	end
 end
 return Doodles
