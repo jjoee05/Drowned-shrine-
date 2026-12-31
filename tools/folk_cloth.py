@@ -65,9 +65,22 @@ def bib(b): # the skin of the neck stopped above some necklines, and the game dr
             if isinstance(m[a],np.ndarray) and a!='I': m[a]=np.concatenate([m[a],m[a][v],m[a][v]])
         m['POSITION'][o:]=np.concatenate(new).astype(m['POSITION'].dtype);a,z=e[:,0],e[:,1];A,Z=at[a]+o,at[z]+o
         m['I']=np.concatenate([T.ravel(),np.stack([z,a,A,z,A,Z],1).ravel(),np.stack([Z,A,A+c,Z,A+c,Z+c],1).ravel()]).astype(np.uint32)
+def soot(m,lo=.80,by=None): # where an arm hung when the body was made the cloth was painted black: it walked about with him as a dirty hole
+    from folk_lean import u8
+    g=u8(m['COLOR_0']);c=m['COLOR_0'][:,:3].astype(float)/g;l=c@[.2126,.7152,.0722];md=np.median(l);hue=np.median(c,0);k=np.clip((md*lo-l)/(md*lo*.45),0,1)[:,None];c=c+k*(hue*(lo*.92+.16*l[:,None]/max(md,1e-6))-c);m['COLOR_0'][:,:3]=(c if g==1 else np.round(np.clip(c,0,1)*g)).astype(m['COLOR_0'].dtype)
+def scraps(b): # bits of sleeve that stayed on the hip where the arm had hung: they walked about with it as dirty patches
+    n_=0
+    for n,m in b.M.items():
+        if not n.startswith(('sleeve_','cuff')): continue
+        A=[i for i,x in enumerate(b.names) if x.startswith(('UpperArm','LowerArm','Hand','Finger'))];a=full(m,len(b.names))[:,A].sum(1);P=m['POSITION'];bad=(a<.35)&(P[:,1]<b.B['UpperArmR'][1]-.35);T=m['I'].reshape(-1,3);k=~bad[T].any(1);n_+=int((~k).sum());m['I']=T[k].ravel().astype(np.uint32)
+    return n_
 def cloth(b):
     from folk_lean import u8
+    scraps(b)
     if 'tunic_Linen' in b.M: bib(b)
+    if 'dungaree_Linen' in b.M: soot(b.M['dungaree_Linen'])
+    for n in ('suit_Tweed','tunic_Linen','jumper_Knit','waist_Tweed','costume_Tweed','breeches_Tweed','trousers_Tweed','trousers_Wool'):
+        if n in b.M: soot(b.M[n],.62)
     sl,body=b.M.get('sleeve_Linen'),b.M.get('shirt_Linen') or b.M.get('bodice_Linen');blouse='shirt_Linen' not in b.M
     if sl is None or body is None: return
     hem(b,body,sl,.012,.12)
