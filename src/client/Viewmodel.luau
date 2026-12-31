@@ -298,8 +298,8 @@ end
 function Viewmodel.canPlay() return trick ~= nil and trick.ready == true and shown > 0.9 end
 function Viewmodel.inspecting() return looking end
 function Viewmodel.play(name, opts)
-	if looking then Viewmodel.inspect(false) end
-	if trick and name ~= "fidget" then trick.act, trick.next, trick.fade = nil, nil, nil end -- a spell does not wait for a trick
+	if looking and not (opts and opts.body) then Viewmodel.inspect(false) end
+	if trick and name ~= "fidget" and not (opts and opts.body) then trick.act, trick.next, trick.fade = nil, nil, nil end -- a spell does not wait for a trick
 	local def = Poses.actions[name]
 	if not def then
 		warn("[Viewmodel] no action " .. tostring(name))
@@ -321,6 +321,7 @@ function Viewmodel.play(name, opts)
 			def = table.clone(def)
 			def.R = def.takes[k - 1]
 			if def.takesL then def.L = def.takesL[k - 1] end
+			if def.takesH then def.H = def.takesH[k - 1] end
 		end
 	end
 	local a = { name = name, def = def, t = opts and opts.at or 0, speed = opts and opts.speed or 1, pace = opts and opts.speed or 1, force = opts and opts.force, stopping = false }
@@ -497,9 +498,10 @@ local function step(dt: number)
 			if not d.absR then for i = 1, 9 do pose[i] = rest[i] + (pose[i] - rest[i]) * act.size end end
 		end
 		for i, l in layers do
-			local lk = if side == 1 then l.def.R else l.def.L
+			local full = side == -1 and h.prop ~= nil and l.def.absL -- a hand with something in it moves with it from where it is
+			local lk = if side == 1 then l.def.R elseif full then l.def.H else l.def.L
 			local under = pose
-			if lk and not (side == -1 and h.prop and l.def.absL) then pose = Motion.track(Poses, lk, l.def.dur, l.t, pose, if side == 1 then l.def.absR else l.def.absL, s[2 + i % 2])
+			if lk then pose = Motion.track(Poses, lk, l.def.dur, l.t, pose, if side == 1 then l.def.absR else l.def.absL and not full, s[2 + i % 2])
 				if l.force and pose ~= under then for q = 1, 9 do pose[q] = under[q] + (pose[q] - under[q]) * l.force end end -- a graze or a blow
 			end
 		end
@@ -735,9 +737,26 @@ function Viewmodel.init()
 		end
 	end
 end
+-- the body jumps, lands, steps aside: the arms hear of it, whatever else they are doing
+function Viewmodel.body(name, opts)
+	if riding.k > 0.3 then return end -- the saddle does the moving
+	opts = opts or {}
+	opts.body = true
+	Viewmodel.play(name, opts)
+end
 function Viewmodel.start()
+	Controls.jumped:Connect(function() Viewmodel.body("jump") end)
+	Controls.landed:Connect(function(speed) if (speed or 0) > 9 then Viewmodel.body("land", { force = math.clamp((speed or 0) / 46, 0.35, 1.25) }) end end)
 	Controls.pressed:Connect(function(action)
 		if Controls.context ~= "play" then return end
+		if action == "Dodge" then
+			task.delay(0.03, function() -- did he? it is refused in the air and too soon after the last
+				local v = Controls.motion.velocity
+				if Vector3.new(v.X, 0, v.Z).Magnitude < 22 then return end
+				local side = Camera.cframe:VectorToObjectSpace(v).X
+				Viewmodel.body("sidestep", { take = if side < -11 then 2 elseif side > 11 then 3 else 1 })
+			end)
+		end
 		if action == "Flick" then Viewmodel.flick() elseif action == "Inspect" then Viewmodel.inspect() elseif action == "Dodge" or action == "Cast" or action == "Ward" then if looking then Viewmodel.inspect(false) end end
 	end)
 	ClientState.changed:Connect(refresh)

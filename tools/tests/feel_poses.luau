@@ -22,6 +22,16 @@ for name, a in P.actions do
 		ok(found, name .. ": at names an event")
 	end
 	for _, e in a.ev or {} do ok(e[1] < a.dur, name .. " event in time") end
+	for _, h in { a.H or false, a.takesH and a.takesH[1] or false, a.takesH and a.takesH[2] or false } do -- the hand with a lantern in it
+		if not h then continue end
+		local last, worst = nil, 0
+		for t = 0, a.dur, 1 / 240 do
+			local p = P.track(h, a.dur, t, P.right.lantern, false)
+			if last then for i = 1, 3 do worst = math.max(worst, math.abs(p[i] - last[i])) end end
+			last = p
+		end
+		ok(worst < 0.1, `{name} H never teleports ({worst})`)
+	end
 	for side, keys in { R = a.R or false, L = a.L or false } do
 		if not keys then continue end
 		local abs = if side == "R" then a.absR else a.absL

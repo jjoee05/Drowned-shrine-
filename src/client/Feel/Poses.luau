@@ -125,6 +125,7 @@ Poses.actions = {
 			{ { 0.055, x = 0.42, y = 0.1, z = 0.22, rx = 12, ry = -20, rz = -40, wx = 18, wy = -16, ease = "in" }, { 0.18, x = 0.36, y = -0.2, z = 0.2, rx = -8, ry = -12, rz = -20, wx = -24, wy = 10 }, { 0.38, x = 0.08, y = -0.2, z = 0.06, rx = -9, ry = 5, rz = 12, wx = -10 }, { 0.62, x = -0.03, y = 0.04, z = -0.02, rx = 3, rz = -4, wx = 5 } },
 			{ { 0.055, x = -0.46, y = 0.05, z = 0.1, rx = 8, ry = 24, rz = 40, wx = 14, wy = 18, ease = "in" }, { 0.18, x = -0.36, y = -0.24, z = 0.2, rx = -14, ry = 14, rz = 26, wx = -28, wy = -8 }, { 0.38, x = -0.08, y = -0.22, z = 0.1, rx = -8, ry = -4, rz = -8, wx = -8 }, { 0.62, x = 0.03, y = 0.04, z = -0.02, rx = 4, rz = 3, wx = 5 } },
 		},
+		H = { { 0.06, x = 0.08, y = 0.1, z = 0.4, rx = 16, rz = -10, wx = 10, ease = "in" }, { 0.2, x = 0.06, y = -0.26, z = 0.24, rx = -8, wx = -10 }, { 0.44, y = -0.12, z = 0.06, rx = -3 }, { 0.64, y = 0.04 } },
 		takesL = {
 			-- it came from this side: the arm goes up between
 			{ { 0.12, x = 0.92, y = -0.36, z = -1.75, rx = 66, ry = 6, rz = 96, wx = 26, shape = "open", ease = "out" }, { 0.25, x = 0.74, y = -0.4, z = -1.62, rx = 62, ry = 14, rz = 100, wx = 2, shape = "fist" }, { 0.44, x = 0.7, y = -0.85, z = -1.5, rx = 44, ry = 20, rz = 76, wx = -8, shape = "cradle" }, { 0.68, x = 0.8, y = -1.6, z = -1.4, rx = 16, ry = 14, rz = 20, shape = "rest" } },
@@ -132,6 +133,32 @@ Poses.actions = {
 			{ { 0.12, x = 0.2, y = -1.12, z = -1.7, rx = 30, ry = 24, rz = 40, wx = 14, shape = "open", ease = "out" }, { 0.24, x = -0.42, y = -1.1, z = -1.5, rx = 24, ry = 34, rz = 24, wx = -6, shape = "pinch" }, { 0.46, x = -0.34, y = -1.16, z = -1.45, rx = 22, ry = 34, rz = 22, wx = -10, shape = "pinch" }, { 0.7, x = 0.6, y = -1.6, z = -1.4, rx = 14, ry = 18, rz = 10, shape = "rest" } },
 		},
 		absL = true },
+	-- what the body does to the arms (Viewmodel.body). H = the left hand when it has a lantern in it: from where it is, not from nowhere
+	jump = { dur = 0.62, layer = true,
+		R = { { 0.07, y = -0.16, z = 0.1, rx = -10, wx = -14, ease = "in" }, { 0.2, x = 0.2, y = 0.24, z = -0.04, rx = 16, ry = -8, rz = -20, wx = 20, ease = "out" }, { 0.4, x = 0.1, y = 0.12, z = 0, rx = 6, rz = -8, wx = -6 } },
+		L = { { 0.09, x = 0.95, y = -1.7, z = -1.5, rx = 10, ry = 10, rz = 40, shape = "rest" }, { 0.24, x = 1.12, y = -0.78, z = -1.85, rx = 34, ry = -4, rz = 66, wx = 16, shape = "open", ease = "out" }, { 0.44, x = 1.05, y = -1.15, z = -1.7, rx = 24, ry = 4, rz = 56, wx = -4, shape = "rest" } },
+		H = { { 0.09, y = -0.18, z = 0.08, rx = -8, ease = "in" }, { 0.24, x = 0.12, y = 0.3, z = -0.06, rx = 10, rz = -8, wx = 8, ease = "out" }, { 0.44, x = 0.05, y = 0.12, rx = 3 } }, absL = true },
+	land = { dur = 0.56, layer = true,
+		R = { { 0.07, x = 0.04, y = -0.42, z = 0.1, rx = -16, rz = 8, wx = -34, ease = "in" }, { 0.2, x = 0.02, y = -0.2, z = 0.06, rx = 2, wx = 14 }, { 0.38, y = 0.05, z = -0.02, rx = 3, wx = -4 } },
+		L = { { 0.08, x = 1.0, y = -1.0, z = -1.8, rx = 6, ry = 0, rz = 80, wx = -16, shape = "open", ease = "out" }, { 0.24, x = 0.96, y = -1.3, z = -1.7, rx = 14, ry = 4, rz = 70, wx = 10, shape = "rest" }, { 0.42, x = 0.95, y = -1.8, z = -1.5, rx = 12, ry = 8, rz = 40, shape = "rest" } },
+		H = { { 0.08, y = -0.44, z = 0.06, rx = -12, wx = -14, ease = "in" }, { 0.22, y = -0.16, rx = 3, wx = 6 }, { 0.4, y = 0.05, rx = 1 } }, absL = true },
+	-- a step aside: the body is gone already, the arms come after. Takes: 1 back, 2 to the left, 3 to the right
+	sidestep = { dur = 0.6, layer = true,
+		R = { { 0.06, x = -0.04, y = 0.05, z = -0.36, rx = 4, wx = 18, ease = "in" }, { 0.2, x = 0.04, y = -0.12, z = -0.14, rx = -6, rz = -6, wx = -16 }, { 0.38, y = 0.04, z = 0.08, rx = 3, wx = 5 } },
+		L = { { 0.09, x = 0.78, y = -0.8, z = -2.2, rx = 26, ry = 8, rz = 80, wx = 10, shape = "open", ease = "out" }, { 0.26, x = 0.8, y = -1.05, z = -1.9, rx = 24, ry = 10, rz = 70, wx = -8, shape = "rest" }, { 0.44, x = 0.9, y = -1.8, z = -1.5, rx = 12, ry = 10, rz = 40, shape = "rest" } },
+		H = { { 0.07, z = -0.34, rx = 6, y = 0.04, ease = "in" }, { 0.22, y = -0.12, z = -0.1, rx = -4 }, { 0.4, y = 0.04, z = 0.06, rx = 2 } }, absL = true,
+		takes = {
+			{ { 0.06, x = 0.4, y = -0.06, z = 0.04, rx = 2, ry = -16, rz = -34, wx = 10, wy = -14, ease = "in" }, { 0.2, x = 0.14, y = -0.16, z = 0.08, rx = -6, ry = -4, rz = 8, wx = -14, wy = 8 }, { 0.4, x = -0.05, y = 0.04, rx = 3, ry = 2, rz = 5, wx = 4 } },
+			{ { 0.06, x = -0.44, y = 0.02, z = 0.02, rx = 4, ry = 18, rz = 34, wx = 8, wy = 14, ease = "in" }, { 0.2, x = -0.16, y = -0.14, z = 0.08, rx = -6, ry = 4, rz = -8, wx = -14, wy = -8 }, { 0.4, x = 0.05, y = 0.04, rx = 3, ry = -2, rz = -5, wx = 4 } },
+		},
+		takesL = {
+			{ { 0.09, x = 0.5, y = -0.86, z = -1.9, rx = 20, ry = 24, rz = 50, wx = 10, shape = "open", ease = "out" }, { 0.26, x = 0.8, y = -1.05, z = -1.75, rx = 20, ry = 12, rz = 66, wx = -8, shape = "rest" }, { 0.44, x = 0.95, y = -1.8, z = -1.5, rx = 12, ry = 10, rz = 40, shape = "rest" } },
+			{ { 0.09, x = 1.25, y = -0.62, z = -1.8, rx = 40, ry = -8, rz = 92, wx = 16, shape = "open", ease = "out" }, { 0.26, x = 1.1, y = -1.0, z = -1.75, rx = 26, ry = 2, rz = 76, wx = -6, shape = "rest" }, { 0.44, x = 0.95, y = -1.8, z = -1.5, rx = 12, ry = 10, rz = 40, shape = "rest" } },
+		},
+		takesH = {
+			{ { 0.07, x = -0.34, y = -0.04, rz = 14, ry = 10, ease = "in" }, { 0.22, x = -0.1, y = -0.14, z = 0.06, rz = -4 }, { 0.4, x = 0.04, y = 0.03, rz = -2 } },
+			{ { 0.07, x = 0.34, y = 0.02, rz = -14, ry = -8, ease = "in" }, { 0.22, x = 0.1, y = -0.14, z = 0.06, rz = 4 }, { 0.4, x = -0.04, y = 0.03, rz = 2 } },
+		} },
 	climb = { dur = 1.1, loop = { 0, 1.1 }, absR = true, absL = true,
 		R = { { 0, x = 0.72, y = 0.12, z = -2.15, rx = 30, ry = 4, rz = 84, wx = -18, shape = "fist" }, { 0.45, x = 0.72, y = -1.25, z = -1.8, rx = 26, ry = 6, rz = 80, wx = -14, shape = "fist" }, { 0.8, x = 0.8, y = -0.35, z = -1.8, rx = 50, ry = 4, rz = 82, wx = 10, shape = "open", ease = "out" }, { 1.1, x = 0.72, y = 0.12, z = -2.15, rx = 30, ry = 4, rz = 84, wx = -18, shape = "fist" } },
 		L = { { 0, x = 0.72, y = -1.25, z = -1.8, rx = 26, ry = 6, rz = 80, wx = -14, shape = "fist" }, { 0.25, x = 0.8, y = -0.35, z = -1.8, rx = 50, ry = 4, rz = 82, wx = 10, shape = "open", ease = "out" }, { 0.55, x = 0.72, y = 0.12, z = -2.15, rx = 30, ry = 4, rz = 84, wx = -18, shape = "fist" }, { 1.1, x = 0.72, y = -1.25, z = -1.8, rx = 26, ry = 6, rz = 80, wx = -14, shape = "fist" } },
