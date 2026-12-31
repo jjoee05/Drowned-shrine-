@@ -201,6 +201,7 @@ function Story.stop(quick)
 	black(false, if quick then 0.35 else 0.8)
 	hush()
 	skip.Visible = false
+	if film.word then film.word() end
 	if film.after_ then
 		local ok, e = pcall(film.after_, quick)
 		if not ok then warn(`[Story] {film.id}, afterwards: {e}`) end
@@ -335,6 +336,7 @@ local function toTown(film, p)
 	end
 	film:mood("Area_road")
 	film.length = 40
+	film.canSkip, film.wait = true, true -- hold to skip: while we are on the road the town is still being put up, so it is granted at the end of the road
 	black(true, 0)
 	veil.BackgroundTransparency = 0
 	local a, b, c = w4.Position, w5.Position, w6.Position
@@ -351,6 +353,12 @@ local function toTown(film, p)
 		if not F then return Story.stop(true) end
 		task.wait(0.5) -- the last of it streams in
 		if run ~= film then return end
+		film.wait = nil
+		if film.asked then -- we are put down in the new shop a moment after it stands
+			task.wait(0.6)
+			if run == film then Story.stop(true) end
+			return
+		end
 		film:mood("Closing")
 		local P = (F * CFrame.new(3, 0, 0)).Position
 		clear_(shop, CFrame.new(P))
@@ -709,7 +717,7 @@ local function beatClock(dt) -- every frame: the clock, the thumb on the button
 		Story.stop()
 		return
 	end
-	if film.def.noSkip then return end
+	if film.def.noSkip and not film.canSkip then return end
 	if t > 0.9 and not skip.Visible then skip.Visible = true end
 	local Controls = opt("Controls")
 	local down = film.finger == true
@@ -724,7 +732,19 @@ local function beatClock(dt) -- every frame: the clock, the thumb on the button
 		film.lamps = n
 		for i, r in ring do r.BackgroundTransparency = if i <= n then 0 else 0.85 end
 	end
-	if film.held >= HOLD then Story.stop(true) end
+	if film.held >= HOLD then
+		if not film.wait then return Story.stop(true) end
+		if not film.asked then -- not yet: the place we would come out in is still being put up. It is remembered
+			film.asked = true
+			sound("ui_tick", 0.5, 1.3)
+			local l = skip:FindFirstChildWhichIsA("TextLabel")
+			if l then
+				local was = l.Text
+				l.Text = "Nearly there"
+				film.word = function() l.Text = was end
+			end
+		end
+	end
 end
 
 function Story.init()

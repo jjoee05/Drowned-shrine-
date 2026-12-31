@@ -634,6 +634,15 @@ while S.now() < SECONDS and serious() < 12 do
 			end
 			print(`  to town: {seconds} s, {most} pieces on the road, horse {horse}, left behind {ws:FindFirstChild("WagonRide") ~= nil}, dark lamps {shop0} before, {dark("Shop2")} after`)
 			if not horse or most < 30 or seconds < 18 or seconds > 34 or ws:FindFirstChild("WagonRide") or dark("Shop2") > shop0 then table.insert(W.errors, "the ride to town is not as it should be") end
+			-- and again, by somebody who has seen it: he holds the button from the start
+			local Con = W.require("src/client/Controls.luau")
+			local isDown, long = Con.isDown, 0
+			Con.isDown = function(n) return n == "Back" end
+			St.play("ShopUpgrade", { from = 1, to = 2, name = "Lantern Lane", seconds = 7 })
+			for i = 1, 400 do W.step(0.1, 1 / 10) if not St.busy() then break end long = i / 10 end
+			Con.isDown = isDown
+			print(`  the same, skipped: {long} s, left behind {ws:FindFirstChild("WagonRide") ~= nil}, dark lamps {dark("Shop2")}`)
+			if long > 9 or long < 5 or St.busy() or ws:FindFirstChild("WagonRide") or dark("Shop2") > shop0 then table.insert(W.errors, "the ride to town cannot be skipped") end
 			for _, n in { "Area_road3", "Street", "Shop2" } do ws:FindFirstChild(n):Destroy() end
 			old.Name = "Area_road"
 		end

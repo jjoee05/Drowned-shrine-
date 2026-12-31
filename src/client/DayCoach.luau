@@ -57,6 +57,12 @@ local function step(dt)
 	if away and now > q.go + Plan.AWAY then return stop() end
 	local f = if away then Plan.leave(w.way, now - q.go) else Plan.at(w.way, t)
 	local cf = f.coach
+	if cf.X ~= cf.X or cf.LookVector.X ~= cf.LookVector.X or f.horse.X ~= f.horse.X then -- it never may; if it does, he simply has no coach today, and the log says which road it was
+		local l = {}
+		for _, p in q.points do table.insert(l, tostring(p)) end
+		warn(`[DayCoach] no direction at {t} s, road: {table.concat(l, " | ")}`)
+		return stop()
+	end
 	if not away then -- the springs feel him
 		if t > Plan.STOP + 1.2 then cf *= A(Plan.sink(t - Plan.STOP - 1.2), 0, 0) end
 		if q.board and now > q.board + 1.2 then cf *= A(Plan.sink(now - q.board - 1.2), 0, 0) end

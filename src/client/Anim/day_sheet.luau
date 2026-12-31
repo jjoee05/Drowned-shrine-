@@ -17,7 +17,7 @@ function Sheet.board(t: number): (number, Vector3, CFrame)
 	local pitch = 0.42 + (1.36 - 0.42) * sm(3.95, 4.35, t)
 	return up * (1 - down), p, A(0, -pi * sm(4.15, Sheet.SHOWN, t) + 0.22 * show, 0) * A(pitch, 0, 0.05 * (1 - show))
 end
-function Sheet.hold(t: number): Vector3 return Sheet.HOLD:Lerp(V3(-0.06, -0.15, 0.36), sm(3.95, 4.4, t)) end -- where on the board that hand is: under it, then at its foot, behind
+function Sheet.hold(t: number): Vector3 return Sheet.HOLD:Lerp(V3(-0.06, -0.42, 0.37), sm(3.95, 4.4, t)) end -- where on the board that hand is: under it, then at its foot, behind
 -- his right hand, in the board's own space (true) or in the room's (false); and what is in it
 local POCKET, MOUTH = V3(0.30, -1.30, -0.34), V3(0.10, 0.10, -0.66)
 function Sheet.right(t: number, board: CFrame?): (number, Vector3, string?) -- board = where it really is
@@ -29,7 +29,7 @@ function Sheet.right(t: number, board: CFrame?): (number, Vector3, string?) -- b
 		local lift = 0.16 * (1 - sm(0.7, 0.93, t)) + 0.04 * sm(1.63, 1.67, t) * (1 - sm(1.74, 1.77, t)) + 0.012 * math.abs(sin(t * 23)) + 0.22 * sm(1.9, 2.0, t)
 		return sm(0.25, 0.8, t), B * V3(x - 0.10, 0.13 + lift, 0.40 + 0.02 * sin(t * 27)), "Pen"
 	end
-	local on = B * V3(-0.20, 0.27, -0.12)
+	local on = B * V3(-0.20, 0.17, -0.12)
 	local over = B * V3(0.05, 0.86, 0.0)
 	local q
 	if t < 2.35 then q = (B * V3(0.22, 0.33, 0.13)):Lerp(POCKET, sm(2.0, 2.35, t))
@@ -54,6 +54,8 @@ function Sheet.place(handL: CFrame, handR: CFrame, face: CFrame, t: number): (CF
 		return board, board * CF(tip), what
 	end
 	local foot = V3(p.X, math.max(0.012, p.Y - 0.30), p.Z):Lerp(V3(0.02, math.max(0.012, p.Y - 0.30), -0.10), near) -- it comes down where the mark will be
+	local press = Sheet.sm(Sheet.DOWN - 0.13, Sheet.DOWN, t) * (1 - Sheet.sm(3.72, 3.84, t)) -- whoever it is and however long his arm: when it is down it is DOWN
+	foot = V3(foot.X, foot.Y + (0.010 - foot.Y) * press, foot.Z)
 	local breath = Sheet.sm(2.5, 2.78, t) * (1 - Sheet.sm(2.98, 3.14, t))
 	return board, board * CF(foot + V3(0, 0.30, 0)) * A(1.25 * breath, 0, 0) * CF(0, -0.30, 0), what
 end
