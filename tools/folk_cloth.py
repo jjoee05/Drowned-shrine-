@@ -82,6 +82,7 @@ def cloth(b):
     scraps(b);ironed(b)
     if 'tunic_Linen' in b.M: bib(b)
     if 'dungaree_Linen' in b.M: soot(b.M['dungaree_Linen'])
+    for n in [q for q in b.M if q.startswith('scarf')]: soot(b.M[n],.86) # a hand had lain on it: a black stain on every scarf
     for n in ('suit_Tweed','tunic_Linen','jumper_Knit','waist_Tweed','costume_Tweed','breeches_Tweed','trousers_Tweed','trousers_Wool'):
         if n in b.M: soot(b.M[n],.82 if n.startswith("jumper") and any(q.startswith("apron") for q in b.M) else .62)
     sl,body=b.M.get('sleeve_Linen'),b.M.get('shirt_Linen') or b.M.get('bodice_Linen');blouse='shirt_Linen' not in b.M
