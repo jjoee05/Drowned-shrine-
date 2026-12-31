@@ -4,7 +4,7 @@
 --   Hold.add(p, side, name, t, k)    t = seconds held, k = 0..1 how much of it (it fades in and out). Written into a pose of Feel/Poses (right-hand numbers; the left is the mirror)
 -- Ward: something leans on it. The palm is pushed back and shoves out again, never in step; the fingers brace one after another; after a second the arm starts to shake.
 -- Charge: the left hand winds the light onto the tip, round and round, closer and quicker, the fingers drawing it in; the wand is dragged after it.
-local Hold = { knows = { ward = true, charge = true, offer = true } }
+local Hold = { knows = { ward = true, charge = true, offer = true, reach = true, peer = true, stroke = true } }
 local sin, cos, exp, min = math.sin, math.cos, math.exp, math.min
 local JOINT = { 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5 } -- which finger a joint is on
 local function fingers(p, f) -- f(finger, joint) → curl, spread
@@ -60,6 +60,48 @@ function Hold.add(p, side, name, t, k)
 		p[6] += (if side == 1 then 7 * turn else -5 * after) * k
 		p[7] += (6 * near - 5 * sink) * k
 		if side == -1 then fingers(p, function(f) return (0.1 * sin(t * 1.3 - f * 0.5) - 0.12 * near) * k, 0 end) end
+	elseif name == "reach" then
+		-- hands at work on something: feel for it, get a grip, turn it, let go, again; never the same length twice
+		local q = t * 5.4 + 0.9 * sin(t * 1.7)
+		local grip = 0.5 - 0.5 * cos(q)
+		if side == -1 then
+			p[1] += 0.09 * sin(q * 0.5 + 0.4) * k
+			p[2] += (0.05 * sin(q - 0.6) - 0.05 * grip) * k
+			p[3] += (0.1 * grip - 0.05) * k
+			p[5] += 7 * sin(q * 0.5) * k
+			p[6] += (24 * sin(q - 0.9) - 8) * k
+			p[7] += 10 * sin(q - 0.4) * k
+			fingers(p, function(f) return (0.75 * math.clamp(0.5 - 0.5 * cos(q - f * 0.28), 0, 1)) * k, 0 end)
+		else
+			p[1] += 0.015 * sin(q * 0.5) * k
+			p[2] += 0.015 * sin(q - 1) * k
+			p[6] += 1.6 * sin(q - 1.2) * k
+		end
+	elseif name == "peer" then
+		-- the finger goes along the line, comes back for the next, stops at a word
+		if side == -1 then
+			local u = (t * 0.55) % 1
+			local along = if u < 0.75 then 0.5 - 0.5 * cos(u / 0.75 * math.pi) else 0.5 + 0.5 * cos((u - 0.75) / 0.25 * math.pi)
+			if u < 0.75 then along += 0.05 * sin(t * 7) * sin(u / 0.75 * math.pi) end
+			p[1] -= (0.42 * along - 0.16) * k -- to the right, as one reads
+			p[2] += (0.03 * sin(t * 2.1) - 0.06 * (0.5 - 0.5 * cos(t * 1.3)) + (if u > 0.75 then 0.05 * sin((u - 0.75) / 0.25 * math.pi) else 0)) * k
+			p[3] += (if u > 0.75 then 0.08 * sin((u - 0.75) / 0.25 * math.pi) else 0) * k
+			p[5] -= 9 * along * k
+			p[6] += 5 * sin(t * 2.6) * k
+			p[7] += 6 * sin(t * 3.4) * k
+		end
+	elseif name == "stroke" then
+		-- along the coat and back over it in the air
+		if side == -1 then
+			local q = t * 3.1
+			local s0, c0 = sin(q), cos(q)
+			p[1] += 0.05 * c0 * k
+			p[2] += (0.12 * math.max(0, -s0) - 0.05 * math.max(0, s0)) * k
+			p[3] += (0.32 - 0.32 * c0) * k
+			p[4] += (7 - 7 * c0) * k
+			p[7] += (12 * sin(q - 0.7) + 6) * k
+			fingers(p, function(f) return (0.2 + 0.16 * sin(q - 0.5 - f * 0.3)) * k, 0 end)
+		end
 	elseif name == "charge" then
 		k *= 1.5
 		local full = 1 - exp(-t / 0.55)

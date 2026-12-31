@@ -201,14 +201,18 @@ local function hud(state, act) return function(W)
 	local R3 = require("@lune/roblox")
 	W.mods["src/client/Hud"] = nil
 	local sig = function() return { Connect = function() return { Disconnect = function() end } end } end
-	W.services.ProximityPromptService = { PromptShown = sig(), PromptHidden = sig(), PromptTriggered = sig(), PromptButtonHoldBegan = sig(), PromptButtonHoldEnded = sig() }
+	local press = {} -- W.press2("Triggered", prompt): as if a button were pressed on something
+	local function on(n) return { Connect = function(_, fn) press[n] = fn return { Disconnect = function() end } end } end
+	W.press2 = function(n, ...) press[n](...) end
+	W.services.ProximityPromptService = { PromptShown = on("Shown"), PromptHidden = on("Hidden"), PromptTriggered = on("Triggered"), PromptButtonHoldBegan = on("Began"), PromptButtonHoldEnded = on("Ended") }
 	W.services.Lighting = W.services.Lighting or W.inst("Folder")
 	W.services.Players.PlayerRemoving = W.services.Players.PlayerRemoving or sig()
 	W.get = W.get or {}
 	W.get.IsTenFootInterface = function() return function() return device ~= "touch" end end
 	local nop = function() end
 	W.mods["src/client/Camera"] = { mode = "play", cframe = R3.CFrame.new(0, 5, 0), body = { speed = 0, down = 0 }, setUIMode = nop, shake = nop, kick = nop, punchFov = nop }
-	W.mods["src/client/Viewmodel"] = { play = nop, canPlay = function() return false end, event = { Connect = nop } }
+	W.played = {}
+	W.mods["src/client/Viewmodel"] = { play = function(n) table.insert(W.played, n) end, stop = function(n) table.insert(W.played, "-" .. n) end, canPlay = function() return false end, event = { Connect = nop } }
 	W.mods["src/client/DayWonder"] = { start = nop, init = nop }
 	W.mods["src/client/DayGuide"] = { start = nop, init = nop }
 	W.mods["src/client/Feel/Haptics"] = { pulse = nop }
@@ -230,6 +234,16 @@ end)
 L.hudhurt = hud(closing({ phase = "Night", day = 9, objective = "Get to the bell", players = { ["1"] = { name = "Jo", coat = 1, ready = false, hp = 24, maxHp = 100, down = false, where = "Area_church" }, ["2"] = { name = "Marlow", coat = 2, ready = false, hp = 60, maxHp = 100, down = false, where = "Area_church" } } }), function(W, H)
 	H.hurt(26)
 	W.step(0.15)
+end)
+L.hudpress = hud(closing({ phase = "Day", day = 9 }), function(W) -- which movement each press starts; prints and fails when wrong
+	local me = W.services.Players.LocalPlayer
+	local function prompt(text, hold, hand) return { ActionText = text, ObjectText = "", HoldDuration = hold, GetAttribute = function() return hand end } end
+	local function said(f) table.clear(W.played) f() local r = {} for _, n in W.played do if string.sub(n, 1, 1) ~= "-" then table.insert(r, n) end end return table.concat(r, " ") end
+	for _, q in { { "Pick up", 0, "take" }, { "Open the shop", 0, "open" }, { "Speak to them", 0, "greet" }, { "Give the wand", 0, "" }, { "Make a wand", 0, "reach" }, { "Knock twice", 0, "stroke", "stroke" }, { "Look closer", 0.4, "" }, { "Take it", 0.4, "take" } } do
+		local got = said(function() W.press2("Triggered", prompt(q[1], q[2], q[4]), me) end)
+		print(`press {q[1]}: {got}`)
+		if got ~= q[3] then error(`{q[1]} plays {got}, not {q[3]}`) end
+	end
 end)
 -- the finished label, by rarity (hands and interface): revealdone1 .. revealdone7
 for r, q in { { 1, 1 }, { 1, 3 }, { 1.2, 12 }, { 2, 60 }, { 2, 500 }, { 3, 5000 }, { 4, 60000 } } do L["revealdone" .. r] = function(W) reveal({ roll = { r = r, luck = q[1], oneIn = q[2], new = r == 5 } })(W) for _, z in W.UI.UI and { 1 } or { 1 } do W.click(W.find("Skip")) W.step(4) end end end

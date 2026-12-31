@@ -49,6 +49,7 @@ for name in Hold.knows do
 	local a = P.actions[name]
 	ok(a.hold, name .. " can be held")
 	for _, side in { 1, -1 } do
+		if side == 1 and not a.R then continue end -- the other hand only goes along
 		local base = P.track(if side == 1 then a.R else a.L, a.dur, a.hold, P.right[if side == 1 then "wand" else "none"], if side == 1 then a.absR else a.absL)
 		local last, worst, turn, lo, hi, near = nil, 0, 0, 9, -9, -9
 		for f = 0, 60 * 20 do
@@ -68,6 +69,12 @@ for name in Hold.knows do
 		ok(hi - lo > 0.05, `{name} {side} held: a statue ({hi - lo})`)
 		ok(near < -0.45, `{name} {side} held: in the eye ({near})`)
 	end
+end
+-- what the hand does when a button is pressed on something (Hud): every prompt in the game finds a movement that exists
+for text, want in { ["Pick up"] = "take", ["Take another wand"] = "take", ["Buy it: 40 coins"] = "take", ["Open the shop"] = "open", ["Go home"] = "open", ["Set off"] = "open", ["Speak to them"] = "greet", ["Stroke"] = "stroke", ["Read the label"] = "peer", ["Look closer"] = "peer", ["Give the wand"] = "", ["Make a wand"] = "reach" } do
+	local got = P.handFor(text)
+	ok(got == want, `{text}: {got}, not {want}`)
+	ok(got == "" or P.actions[got], got .. " is a movement")
 end
 ok(P.heldFor("wand_c").kind == "wand" and P.heldFor(nil).kind == "none" and P.heldFor("jam_jar").kind == "item", "held kinds")
 print(`feel_poses: {n - bad}/{n} passed`)

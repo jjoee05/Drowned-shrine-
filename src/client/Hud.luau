@@ -20,6 +20,7 @@ local Controls = require("./Controls")
 local Settings = require("./Settings")
 local Viewmodel = require("./Viewmodel")
 local Haptics = require("./Feel/Haptics")
+local Poses = require("./Feel/Poses")
 local Kit = require("./Feel/HudKit")
 local DayGoal = require(Shared.DayGoal)
 local DayGuide = require("./DayGuide")
@@ -706,6 +707,7 @@ local function shown(prompt)
 	t.conns = { prompt:GetPropertyChangedSignal("ActionText"):Connect(redo), prompt:GetPropertyChangedSignal("ObjectText"):Connect(redo) }
 	tags[prompt] = t
 end
+local function handOf(p) return p:GetAttribute("Hand") or Poses.handFor(p.ActionText) end
 local function promptEvents()
 	ProximityPromptService.PromptShown:Connect(shown)
 	ProximityPromptService.PromptHidden:Connect(function(p) loseTag(p) end)
@@ -713,13 +715,14 @@ local function promptEvents()
 		local t = tags[p]
 		if who ~= player or not t or p.HoldDuration <= 0 then return end
 		t.holding = true
-		Viewmodel.play("reach")
+		local h = handOf(p) -- a thing to take or a door is felt for first; the taking itself comes when the ring is full
+		if h ~= "" then Viewmodel.play(if h == "take" or h == "open" then "reach" else h) end
 	end)
 	ProximityPromptService.PromptButtonHoldEnded:Connect(function(p, who)
 		local t = tags[p]
 		if who ~= player then return end
 		if t then t.holding = false end
-		Viewmodel.stop("reach")
+		for _, n in { "reach", "peer", "stroke" } do Viewmodel.stop(n) end
 	end)
 	ProximityPromptService.PromptTriggered:Connect(function(p, who)
 		if who ~= player then return end
@@ -729,8 +732,11 @@ local function promptEvents()
 			t.hold = 1
 			Theme.pop(t.frame, 0.86, 0.3)
 		end
-		if p.HoldDuration <= 0 then Viewmodel.play("reach") end
-		Viewmodel.stop("reach")
+		local h = handOf(p)
+		if p.HoldDuration <= 0 then
+			if h ~= "" then Viewmodel.play(h) end
+		elseif h == "take" or h == "open" then Viewmodel.play(h, { at = 0.24 }) end -- the hand is there already
+		for _, n in { "reach", "peer", "stroke" } do Viewmodel.stop(n) end
 		Haptics.pulse(0.1, 0.35, 0.08)
 		Me.sound("ui_click", nil, { vol = 0.4, group = "UI" })
 	end)
