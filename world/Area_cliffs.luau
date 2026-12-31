@@ -18,8 +18,24 @@ return function(Kit)
 	}
 	-- smooth face of the wall: z of the surface at (x, y)
 	local function face(x, y) return -0.3 * y + 66 * ss(56, 118, math.abs(x)) - 6 * ss(60, 0, math.abs(x)) end
+	local function clear(x, y) -- how far from the way up
+		local best = 1e9
+		for i = 2, #R do
+			local a, b = R[i - 1], R[i]
+			local dx, dy = b[1] - a[1], b[2] - a[2]
+			local t = math.clamp(((x - a[1]) * dx + (y - a[2]) * dy) / math.max(1, dx * dx + dy * dy), 0, 1)
+			best = math.min(best, math.sqrt((x - a[1] - dx * t) ^ 2 + (y - a[2] - dy * t) ^ 2))
+		end
+		return best
+	end
+	-- ribs and gullies, tall and leaning, with a shelf broken across them here and there: a cliff the sea has been at, not a curtain. Smooth where the way goes
+	local function ribs(x, y)
+		local w = x + y * 0.16 + 9 * Land.n(x, y, 60, 14)
+		local k = 1 - math.abs(2 * ((w / 31) % 1) - 1)
+		return (13 * k * k - 4 + 5 * Land.n(x * 1.6, y * 0.35, 20, 15) - 4 * ss(0.5, 0.95, math.abs(2 * ((y / 47 + 0.3 * Land.n(x, 0, 40, 16)) % 1) - 1))) * ss(13, 30, clear(x, y))
+	end
 	local function rough(x, y)
-		local z = face(x, y) + 5 * Land.n(x, y, 26, 3) + 2.4 * Land.n(x, y, 11, 8)
+		local z = face(x, y) + 5 * Land.n(x, y, 26, 3) + 2.4 * Land.n(x, y, 11, 8) + ribs(x, y)
 		for i = 2, #R do -- hollow the wall behind every ledge so that there is room to walk
 			local a, b = R[i - 1], R[i]
 			if b[3] ~= "ladder" then
@@ -42,13 +58,16 @@ return function(Kit)
 	local xs, vs = Land.lines(-130, 130, 14), {}
 	for i = 0, 21 do vs[i + 1] = i / 21 end
 	Land.sheet(kit, O, #xs, #vs, function(i, j)
-		local x = xs[i] + (i > 1 and i < #xs and kit.r(-3, 3) or 0)
+		local x = xs[i] + (i > 1 and i < #xs and kit.r(-2, 2) or 0)
 		local y = -8 + (crest(x) + 8) * vs[j] + (j > 1 and j < #vs and kit.r(-2.6, 2.6) or 0)
 		return V(x, y, rough(x, y))
 	end, V(0, 0, 1), 3, function(m, n)
 		local k = fbm(m.X, m.Y * 2.2, 40, 6)
 		if n.Y > 0.62 then return "Grass", Land.mix("#6a7a5a", "#7c8468", 0.5 + k) end
-		return "Slate", Land.mix("#5e6472", "#858a92", 0.45 + k)
+		-- water has run down it for ever: long black streaks, and between them bands where the rock is bare and pale
+		local wet = ss(0.02, 0.34, Land.n(m.X * 1.5 + m.Y * 0.1, m.Y * 0.16, 15, 21))
+		local pale = ss(0.05, 0.4, Land.n(m.X * 0.5, m.Y + m.X * 0.22, 17, 22))
+		return "Slate", Land.mix("#5e6472", "#858a92", 0.45 + k):Lerp(Kit.hex("#c3c8cf"), 0.6 * pale):Lerp(Kit.hex("#1c2028"), 0.8 * wet)
 	end)
 	-- shingle beach and sea bed
 	local beach = Land.new(kit, O, {
