@@ -104,7 +104,7 @@ return function(C)
 			end
 		end
 	end)
-	local seams, cracks = {}, {} -- cracks: { h, cf, k open 0..1, want, gone }
+	local cracks = {} -- cracks: { h, cf, k open 0..1, want, gone }
 	C:frame(function(dt) -- they break up through the floor, and close again under it
 		for n = #cracks, 1, -1 do
 			local q = cracks[n]
@@ -124,8 +124,6 @@ return function(C)
 	local function wipe()
 		for _, q in cracks do q.gone = true end
 		for _, p in marks do Draw.fade(p, 0.3) end
-		for _, s in seams do s.free(0.4) end
-		table.clear(seams)
 		for _, p in lamps do p:Destroy() end
 		table.clear(marks)
 		table.clear(lamps)
@@ -157,9 +155,6 @@ return function(C)
 			local dir = V3(sin(a), 0, cos(a))
 			local side = V3(-dir.Z, 0, dir.X)
 			local from, len = onFloor(d.from + dir * 14), if i == 0 then 62 else 30
-			local seam = Draw.seam(from, onFloor(d.from + dir * (14 + len)), tint, if i == 0 then 9 else 5) -- the rock heats from under
-			table.insert(seams, seam)
-			d.fan[i + 100] = seam
 			d.fan[i] = {}
 			if i % 2 == 0 then -- and it splits: the same broken crust with fire in it that the floor is full of, a length at a time
 				local step, n = (if C.small then 11 else 6.6), 0
@@ -206,11 +201,8 @@ return function(C)
 			nozzle.CFrame = CFrame.lookAt(m.Position, to)
 			local k = clamp(1 - (d.t - t) / 2.05, 0, 1)
 			for i, p in d.fan do -- they fill from its side to the other
-				if i >= 100 then continue end
 				local on = if t < d.t then (if i == 0 then 0.35 + 0.6 * k * (0.7 + 0.3 * sin(t * 22)) else 0.65 * clamp(k * 10 - i, 0, 1)) else 0
 				for _, q in p do q.want = if t < d.t and k * 14 - i - q.j * 0.45 > 0 then 1 else 0 end
-				local seam = d.fan[i + 100]
-				if seam then seam.set(on * clamp(k * 12 - i - 1, 0, 1)) end
 			end
 			for _, l in d.shades do l.Brightness = (2.6 + 0.5 * sin(t * 6)) * k end
 			if t >= d.t and not lit then
@@ -319,12 +311,8 @@ return function(C)
 		end
 		for _, s in { 1, -1 } do -- where it is safe to stand must be plain on a small screen
 			local a = d.from + side * s * d.width / 2
-			for i = 0, 5 do
-				local g1, g2 = Draw.ground(a + d.dir * d.len * i / 6, 6, 22), Draw.ground(a + d.dir * d.len * (i + 1) / 6, 6, 22)
-				table.insert(l.edge, Draw.stroke(g1 + V3(0, 0.1, 0), g2 + V3(0, 0.1, 0), 0.12, tint, { trans = 0.25 }))
-			end
-			local glowLine = Draw.seam(Draw.ground(a, 6, 22) + V3(0, 0.2, 0), Draw.ground(a + d.dir * d.len, 6, 22) + V3(0, 0.2, 0), tint, 4)
-			glowLine.set(0.8)
+			local glowLine = Draw.streak(Draw.ground(a, 6, 22) + V3(0, 0.2, 0), Draw.ground(a + d.dir * d.len, 6, 22) + V3(0, 0.2, 0), tint, 5)
+			glowLine.set(1)
 			table.insert(l.seams, glowLine)
 		end
 		C:after(d.time, function() if lanes[d.id] == l then dropLane(d.id) end end)

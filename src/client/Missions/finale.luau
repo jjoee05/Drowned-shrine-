@@ -152,7 +152,7 @@ return function(C)
 		truth = d.a
 		if not shades and truth then
 			shades = {}
-			for i = 1, 13 do shades[i] = Draw.seam(truth.Position, truth.Position + V3(0, 0, 1), INK, 1.1, true) end -- soft, as shadows are
+			for i = 1, 13 do shades[i] = Draw.streak(truth.Position, truth.Position + V3(0, 0, 1), INK, 1.1, true) end -- soft, as shadows are
 			C:keep(function() for _, p in shades do p.free() end end)
 		end
 		if not truth and shades then for _, p in shades do p.set(0) end end
