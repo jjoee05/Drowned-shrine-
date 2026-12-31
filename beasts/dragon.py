@@ -27,7 +27,8 @@ for s,q in((1,'R'),(-1,'L')):
 # ── the head: a long flat skull, ridges, a jaw with muscle
 H=Body();H.cone((0,25.2,-25.4),(0,25.3,-28.2),1.75,1.75,.8,flow=(0,0,1)).egg((0,25.6,-28.4),(1.95,1.35,2.3),.8,flow=(0,.1,1)).cone((0,25.4,-29.4),(0,25.05,-34.9),1.42,.98,.8,flow=(0,.1,1),sq=((0,1,0),.80)).egg((0,25.1,-35.0),(1.12,.70,.95),.5,flow=(0,0,1))
 H.both(lambda s:H.cone((.95*s,26.05,-32.2),(1.75*s,26.75,-28.6),.22,.50,.5,flow=(0,.2,1)).cone((1.75*s,26.75,-28.6),(2.0*s,26.3,-27.0),.5,.55,.5,flow=(0,0,1)).cone((.55*s,26.1,-31.2),(.62*s,25.75,-34.6),.26,.30,.35,flow=(0,0,1)).egg((.62*s,25.62,-35.15),(.42,.34,.5),.25,flow=(0,.3,1)).cone((1.15*s,24.85,-34.6),(1.75*s,24.95,-29.4),.34,.42,.4,flow=(0,0,1)).egg((1.85*s,25.0,-27.6),(.85,1.15,1.6),.7,flow=(0,0,1)))
-H.both(lambda s:H.egg((1.95*s,25.82,-29.65),(.85,.62,.78),.22,cut=True).egg((.66*s,25.72,-35.62),(.17,.13,.24),.08,cut=True))
+H.both(lambda s:H.cone((1.05*s,26.30,-31.7),(2.02*s,26.56,-29.9),.20,.40,.22,flow=(0,.1,1)).cone((2.02*s,26.56,-29.9),(2.10*s,26.40,-28.3),.40,.34,.25,flow=(0,0,1)).cone((1.0*s,25.35,-31.9),(1.95*s,25.10,-29.0),.20,.42,.3,flow=(0,0,1))) # brow like a ledge, and a cheekbone under it
+H.both(lambda s:H.egg((2.0*s,25.80,-29.72),(.66,.40,.60),.16,cut=True).egg((.66*s,25.72,-35.62),(.17,.13,.24),.08,cut=True))
 H.cone((0,23.9,-28.5),(0,24.1,-35.6),.95,.55,.3,cut=True,sq=((0,1,0),.55)) if 0 else None
 JW=Body();JW.both(lambda s:JW.cone((1.55*s,24.18,-27.0),(.66*s,24.08,-34.7),.72,.42,.4,flow=(0,0,1))).egg((0,23.85,-30.5),(1.25,.55,3.9),.6,flow=(0,0,1)).egg((0,24.05,-34.7),(.86,.46,.74),.4,flow=(0,0,1)).egg((0,23.7,-27.0),(1.5,.9,1.4),.6,flow=(0,0,1))
 print('flesh');lo,hi=(-24.5,.05,-26.8),(24.5,19,44)
@@ -55,13 +56,13 @@ def slen(p): # length of a scale by place
 def shield(P,N,F,L,wd,cfun,lift,keel=.16,rows=(0,.3,.68,.92,1),wide=(.86,1.,.86,.42,0),soft=.35,jit=.05):
     m=len(P);c=cfun;tone=(1+R.normal(0,.13,(m,1)));worn=np.clip(R.normal(.25,.2,(m,1)),0,.7)
     def col(t,e): base=c*tone*(.50+.5*min(1,t*2.1));edge=(.30*worn if (e==1 or t>.85) else 0);return base*(1-edge)+LT*1.35*edge+(base*.35 if e==0 and t>.1 else 0)
-    return plume(P,N,F,L,L*wd,col,R,lift=lift,rows=rows,wide=wide,camber=keel,jit=jit,soft=soft,droop=.10)
+    return horny(P,N,F,L*1.06,L*wd*1.05,c,R,lift=lift,rim=LT*1.15,keel=np.maximum(keel,.10) if np.ndim(keel) else keel,jit=jit)
 def hidecoat(v,n,f,Bd,num,dens,lf,Wf,room=.52,**kw):
     P,N=scatter(v,n,f,num,dens,R);o=np.argsort(-lf(P)+R.normal(0,.02,len(P)));P,N=spaced(P[o],N[o],lambda p:lf(p)*room,R);F=Bd.flow(P);be=belly(P,N)>.5;L=lf(P)*(1+R.normal(0,.09,len(P)));q=shield(P,N,F,L,np.where(be,1.12,.92),hide(P,N),np.where(be,.03,.13),**kw);q['W']=Wf(q['src']);return q
 sc=hidecoat(vf,nf,ff,B,60000,lambda c:1/slen(c)**2*np.where((c[:,2]<-26.2)&(c[:,1]>20),0,1),slen,W)
 hs=lambda p:np.clip(.62-.055*(-27-p[:,2]),.17,.62)*np.where(np.hypot(p[:,1]-25.85,p[:,2]+29.65)<1.5,.5,1)
 WH=lambda p:(lambda w:w)(np.eye(len(BN))[[BN.index('Head')]*len(p)]);WJ=lambda p:np.eye(len(BN))[[BN.index('Jaw')]*len(p)]
-inner=lambda c:(c[:,1]<24.62)&(c[:,2]<-28.6);eyeh=lambda c:np.hypot(c[:,1]-25.82,(c[:,2]+29.65)/1.15)<.60
+inner=lambda c:(c[:,1]<24.62)&(c[:,2]<-28.6);eyeh=lambda c:np.hypot(c[:,1]-25.82,(c[:,2]+29.70)/1.25)<.42
 hsC=hidecoat(hv,hn,hf,H,22000,lambda c:np.where(inner(c)|(eyeh(c)&(np.abs(c[:,0])>1.0)),0,1/hs(c)**2),hs,WH,room=.60,keel=.2)
 jt=lambda c:(c[:,1]>24.22+.02*(c[:,2]+30))&(c[:,2]<-28.0)
 jsC=hidecoat(jv,jn,jf,JW,14000,lambda c:np.where(jt(c),0,1/hs(c)**2),hs,WJ,room=.60)
@@ -99,28 +100,33 @@ for b,p,d in TOE: d=unit(d*A(1,0,1));l=R.uniform(1.15,1.45);bone.append(k.on(b,t
 th=[]
 for s in(1,-1):
     for i in range(15):
-        z=-35.5+.46*i;wd=np.interp(z,[-35.8,-34.8,-33.4,-29.0],[.35,.95,1.08,1.66]);l=(.55+.42*np.sin(i*1.9+.6)**2)*R.uniform(.8,1.15)*(1 if i<11 else .6);p=A(wd*s,24.72,z)
-        if R.rand()>.07: th.append(k.on('Head',tube([p+A(0,.22,0),p+A(.05*s,-l*.45,-.02),p+A(-.02*s,-l,.10)],lambda t:.135*(1-t)**.7+.01,lambda u,vv,q:mix(flat('#7d6238',len(u)),flat('#d8ccae',len(u)),ss(.1,.55,vv)),6,6)))
+        z=-35.5+.46*i;wd=np.interp(z,[-35.8,-34.8,-33.4,-29.0],[.35,.95,1.08,1.66]);l=(.55+.42*np.sin(i*1.9+.6)**2)*R.uniform(.8,1.15)*(1 if i<11 else .6)*(1.75 if i in(2,3,7) else 1);tr_=.135*(1.45 if i in(2,3,7) else 1);p=A(wd*s,24.72,z)
+        if R.rand()>.07: th.append(k.on('Head',tube([p+A(0,.22,0),p+A(.05*s,-l*.45,-.02),p+A(-.02*s,-l,.10)],lambda t,tr_=tr_:tr_*(1-t)**.7+.01,lambda u,vv,q:mix(flat('#7d6238',len(u)),flat('#d8ccae',len(u)),ss(.1,.55,vv)),6,6)))
         z+=.23;wd=np.interp(z,[-35.4,-34.6,-33,-29],[.3,.72,.86,1.45]);p=A(wd*s,24.18,z);l*=.8
         if R.rand()>.10 and i>1: th.append(k.on('Jaw',tube([p-A(0,.25,0),p+A(.05*s,l*.45,0),p+A(0,l,.08)],lambda t:.12*(1-t)**.7+.01,lambda u,vv,q:mix(flat('#7d6238',len(u)),flat('#d8ccae',len(u)),ss(.1,.55,vv)),6,6)))
+for s in(1,-1): # gums: dark wet flesh the teeth stand in
+    for b,y,sg,zz,ww in(('Head',24.80,-1,[-35.8,-34.8,-33.4,-31,-29.0],[.35,.95,1.08,1.38,1.66]),('Jaw',24.16,1,[-35.4,-34.6,-33,-31,-29],[.3,.72,.86,1.16,1.45])):
+        q=tube([A(w*s,y,z) for z,w in zip(zz,ww)],lambda t:.17*(1+.35*np.abs(np.sin(t*np.pi*15)))*(1-.5*t**4),lambda u,vv,p:mix(flat('#4a1d1b',len(u)),flat('#241010',len(u)),np.clip(.5+.8*noise(p*3,2),0,1)),7,60);th.append(k.on(b,q))
 k.add('horn','Horn',*bone,*th)
 tg=k.on('Jaw',sheet(lambda u,vv:np.c_[(u-.5)*1.3*np.sqrt(np.maximum(.03,1-(1-vv)**3)),24.25+.22*np.cos((u-.5)*3)-.10*np.exp(-((u-.5)/.06)**2)+.12*np.sin(vv*4),-34.4+5.6*vv],10,16,lambda u,vv,p:flat('#6e3a3a',len(u))*(1-.5*vv+.2*noise(p*4,1))[:,None]))
 if (np.cross(tg['v'][tg['i'][0][1]]-tg['v'][tg['i'][0][0]],tg['v'][tg['i'][0][2]]-tg['v'][tg['i'][0][0]]))[1]<0: tg['i']=tg['i'][:,::-1];tg['n']=-tg['n']
 # ── eyes and lids (the lid turns about z, Anim/dragon)
 ey=[];ld=[tg]
 for s,q in((1,'R'),(-1,'L')):
-    o=J['Eye'+q]-A(.10*s,0,0);d=A(s,.08,-.55);ey.append(k.on('Eye'+q,eye(o,d,.62,(PAL[6],PAL[7]),slit=(.10,.62))))
-    ld.append(k.on('Lid'+q,lid(o,A(s,.05,-.25),.69,(0,0,1),-s*1.187,'#171310',PAL[1],cover=(-.75,1.0),wide=1.25)))
-    ld.append(k.on('Head',tube([o+A(s*(.36-.10*abs(np.cos(a))),np.sin(a)*.62,np.cos(a)*.74) for a in np.linspace(0,2*np.pi,17)],lambda t:.13+.03*np.sin(t*40),lambda u,vv,p:np.repeat(DK[None]*.8,len(u),0)*(1+.3*noise(p*5,2))[:,None],7,34)))
+    o=J['Eye'+q]-A(.02*s,.03,.02);d=A(s,-.02,-.50);ey.append(k.on('Eye'+q,eye(o,d,.42,(PAL[6],PAL[7]),slit=(.09,.70),bulge=.04)))
+    ld.append(k.on('Lid'+q,lid(o,A(s,.05,-.25),.47,(0,0,1),-s*1.187,'#171310',PAL[1],cover=(-.35,1.05),wide=1.25)))
+    ld.append(k.on('Head',tube([o+A(s*(.22-.07*abs(np.cos(a))),np.sin(a)*(.36 if np.sin(a)<0 else .30),np.cos(a)*.52) for a in np.linspace(0,2*np.pi,17)],lambda t:.10+.025*np.sin(t*40),lambda u,vv,p:np.repeat(DK[None]*.8,len(u),0)*(1+.3*noise(p*5,2))[:,None],7,34)))
 k.add('eyes','Eyes',*ey);k.add('lids','Skin',*ld)
 # ── wings: finger bones with knuckles, and skin like a bat's: veins, a paler light through it, tears at the edge
 WY=16.4;wri=A(22.5,WY,-6.5);elb=A(10.8,WY,2.2);sho=A(3.3,WY,-5);rad=np.pi/180;fang=[a*rad for a in(7,33,59,86)];flen=[24.5,25.5,22.5,18.5];fore=np.arctan2(elb[2]-wri[2],elb[0]-wri[0]);pt=lambda a,l,y=0:wri+A(np.cos(a)*l,y,np.sin(a)*l)
 fing=[];web=[]
 def veil(f,uv,seed,nu,nv,b,s,tear=1.):
-    U,V=np.meshgrid(np.linspace(0,1,nu+1),np.linspace(0,1,nv+1));u,vv=U.ravel(),V.ravel();p=f(u,vv);nz=noise(np.c_[p[:,0]*.9,p[:,2]*.9,0*u+seed],seed);p[:,1]+=.05*np.sin(vv*26+3*nz)+.10*nz*np.minimum(1,4*u*(1-u))
-    ve=np.exp(-(np.abs(noise(np.c_[u*7+vv*1.4,vv*2.6,0*u+seed*3],seed+4))/.075)**2)*.8+np.exp(-(np.abs(noise(np.c_[u*17,vv*8,0*u+seed*5],seed+9))/.07)**2)*.4;th=np.minimum(u,1-u)*2
-    c=mix(np.repeat(W0[None],len(u),0),np.repeat(W1[None],len(u),0),np.clip(.15+.75*th+.35*nz,0,1));c=c*(1-.50*np.clip(ve,0,1))[:,None]*(1-.40*ss(.8,1,vv))[:,None]*(.75+.25*ss(0,.2,vv))[:,None]
-    i=np.arange((nu+1)*nv).reshape(nv,nu+1)[:,:-1].ravel();t=np.concatenate([np.c_[i,i+1,i+nu+2],np.c_[i,i+nu+2,i+nu+1]]);cu,cv=u[t].mean(1),vv[t].mean(1);h=noise(np.c_[cu*9,cv*7,0*cu+seed],seed+2);t=t[~(((h>.30-.5*(cv-.93))&(cv>.93)&(tear>0))|((h>.62)&(cv>.55)&(cu>.2)&(cu<.8)))]
+    nu,nv=int(nu*1.7),int(nv*.62);U,V=np.meshgrid(np.linspace(0,1,nu+1),np.linspace(0,1,nv+1)**.8);u,vv=U.ravel(),V.ravel();Q=np.random.RandomState(int(seed)*7+3);end=1-.035*np.abs(noise(np.c_[u*16,0*u,0*u+seed],3))-.05*np.abs(noise(np.c_[u*5,0*u,0*u+seed],7))
+    for _ in range(int(3*tear)+1): u0,dp,wd_=Q.uniform(.08,.92),Q.uniform(.08,.34),Q.uniform(.030,.055);end=end-dp*np.maximum(0,1-np.abs(u-u0)/wd_)*(1-.0*u) # old tears run up from the edge and close to a point
+    p=f(u,vv*np.clip(end,.4,1));nz=noise(np.c_[p[:,0]*.9,p[:,2]*.9,0*u+seed],seed);p[:,1]+=.05*np.sin(vv*26+3*nz)+.10*nz*np.minimum(1,4*u*(1-u))
+    ve=np.exp(-(np.abs(noise(np.c_[u*7+vv*1.4,vv*2.6,0*u+seed*3],seed+4))/.060)**2)*1.0+np.exp(-(np.abs(noise(np.c_[u*17,vv*8,0*u+seed*5],seed+9))/.07)**2)*.4;th=np.minimum(u,1-u)*2
+    c=mix(np.repeat(W0[None],len(u),0),np.repeat(W1[None],len(u),0),np.clip(.15+.75*th+.35*nz,0,1));c=c*(1+.12*noise(np.c_[u*30,vv*30,0*u],seed))[:,None]*(1-.62*np.clip(ve,0,1))[:,None]*(1-.40*ss(.8,1,vv))[:,None]*(.75+.25*ss(0,.2,vv))[:,None]
+    i=np.arange((nu+1)*nv).reshape(nv,nu+1)[:,:-1].ravel();t=np.concatenate([np.c_[i,i+1,i+nu+2],np.c_[i,i+nu+2,i+nu+1]]);pass
     if s<0: p=p*A(-1,1,1)
     g=np.cross(p[t[:,1]]-p[t[:,0]],p[t[:,2]]-p[t[:,0]]);t=t if g[:,1].mean()>0 else t[:,::-1];nn=np.zeros_like(p)
     for j in range(3): np.add.at(nn,t[:,j],np.cross(p[t[:,1]]-p[t[:,0]],p[t[:,2]]-p[t[:,0]]))
