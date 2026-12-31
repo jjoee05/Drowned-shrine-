@@ -213,9 +213,19 @@ function One.build(kit, step)
 		for i, w in { "wand_b", "wand_d", "wand_f" } do kit:prop(w, CF(4.2 + (i - 1) * 1.3, 2.86, 2.72) * A(0, 8 - i * 6, 0), nil, 0.52) end
 		kit:prop("clock_wall", CF(-8, 9.1, 1.32) * A(0, 180, 0), nil, 0.95)
 		kit:prop("plant_pot", CF(11, 0, 2.6), nil, 1.25)
+		-- and from the Lane: the sign of the trade, a wand as long as a man, gilt, on an iron arm
+		kit:post(CF(-13.6, 15.9, -3.9) * A(90, 0, 0), 0.16, 5, "Metal", C.iron, NC) S.beam(kit, V(-13.6, 13.4, -1.7), V(-13.6, 15.8, -4.6), 0.12, 0.12, "Metal", C.iron, NC)
+		for _, z in { -3.4, -5.6 } do kit:post(CF(-13.6, 15.35, z), 0.05, 1.1, "Metal", C.iron, NC) end
+		local big = kit:prop("wand_e", CF(-13.6, 14.7, -4.5) * A(0, 90, 0) * A(0, 0, 8), nil, 3)
+		for _, q in big and big:GetDescendants() or {} do if q:IsA("BasePart") then q.Material = require("@lune/roblox").Enum.Material.Metal q.Color = require("@lune/roblox").Color3.fromHex("#d9a441") q:SetAttribute("Skin", "room_brass") end end
+		kit:light(CF(-12.6, 13.4, -5.4), { color = "#ffc37c", brightness = 1.6, range = 8, name = "StarLight" })
+		for _, x in { -0.9, 10.9 } do S.wallLantern(kit, CF(x, 9.2, -1.5), { r = 13, b = 0.9, scale = 0.8 }) end
 		kit:prop("room_drapes", CF(4.9, 11.15, 2.15)) -- and velvet at the window: the first thing one sees that is new, from the counter
 	end)
 	add(5, function() -- two floors: a light one looks up at
+		-- from the Lane: a row of small lamps under the first floor
+		for i = 0, 11 do local x = -13.2 + i * 2.4 kit:post(CF(x, 12.62, -2.5), 0.03, 0.5, "Metal", C.iron, NC) kit:ball(CF(x, 12.28, -2.5), V(0.22, 0.3, 0.22), "Neon", "#ffc27a", { shadow = false, collide = false }) end
+		for _, x in { -8.4, 0, 8.4 } do kit:light(CF(x, 12, -3), { color = "#ffb870", brightness = 0.7, range = 12, name = "StarLight" }) end
 		-- it hangs from the upper ceiling, down through the well, on a long chain
 		kit:prop("room_chandelier", CF(0.15, 14.6, 5.9), nil, 1.1) kit:post(CF(0.15, 18.6, 5.9), 0.09, 8.2, "Metal", "#8a6a34", NC)
 		for i = 0, 5 do local a = math.rad(i * 60 + 20) kit:ball(CF(0.15 + math.cos(a) * 1.9, 10.98, 5.9 + math.sin(a) * 1.9), V(0.15, 0.36, 0.15), "Neon", "#ffd08a", { shadow = false, collide = false }) end
@@ -233,8 +243,14 @@ function One.build(kit, step)
 		for _, x in { -9.55, -6.45 } do b(x - 0.09, x + 0.09, 0.1, 0.112, 1.5, 12.2, "Fabric", "#b58a3a", { collide = false, shadow = false }) end
 		kit:text(CF(9.2, 12.25, 2.24) * A(0, 180, 0), V(6.4, 0.74, 0.06), "THE CROOKED WAND", { back = "#2a1a12", color = "#e2b25a", font = "Fondamento", mat = "Wood" })
 		for _, y in { 11.84, 12.76 } do b(6, 12.4, y - 0.04, y + 0.04, 2.2, 2.3, "Metal", "#b98a3c", NC) end
+		-- from the Lane: the hall's great window is lit from within, its name in gilt over it
+		for _, y in { 9, 20 } do kit:light(CF(29.5, y, 7), { color = "#ffc07a", brightness = 2, range = 20, name = "StarLight" }) end
+		for i = 0, 4 do local p = b(21.2 + i * 3.4, 24.4 + i * 3.4, 23.5, 28.2, 3.2, 3.3, "Neon", ({ "#857257", "#8c7552", "#7a6a52" })[i % 3 + 1], { shadow = false, collide = false, name = "Pane" }) kit:tag("LitWindow", p) kit:attr(p, "Lit", true) end -- its top lights glow, as all the windows of the Lane do
+		kit:text(CF(29.5, 30.6, 2.35), V(16.5, 2, 0.12), "WANDMAKERS", { back = "#1f2f2a", color = "#e2b25a", font = "Fondamento", mat = "Wood" })
+		for _, y in { 29.5, 31.7 } do b(21, 38, y - 0.07, y + 0.07, 2.2, 2.45, "Metal", "#b98a3c", NC) end
+		for i = 0, 6 do local x = 21.8 + i * 2.57 kit:post(CF(x, 29.1, 2.1), 0.03, 0.6, "Metal", C.iron, NC) kit:ball(CF(x, 28.7, 2.1), V(0.24, 0.32, 0.24), "Neon", "#ffc27a", { shadow = false, collide = false }) end
 		-- a second floor of wands, seen up through the well, with a lamp on them
-		kit:prop("shop_bay_low", CF(-1.1, UP, -0.75) * A(0, 180, 0), nil, 0.8) kit:solid(CF(-1.1, UP + 3, -0.4), V(6.8, 6, 1.6))
+		kit:prop("shop_bay_low", CF(-1.1, UP, -0.3) * A(0, 180, 0), nil, 0.8) kit:solid(CF(-1.1, UP + 3, 0), V(6.8, 6, 1.6))
 		for _, x in { W[1], W[2] } do b(x - 0.36, x + 0.36, 11.62, 11.72, W[3] - 0.3, W[4] + 0.3, "Metal", "#b98a3c", NC) end for _, z in { W[3], W[4] } do b(W[1] - 0.3, W[2] + 0.3, 11.62, 11.72, z - 0.36, z + 0.36, "Metal", "#b98a3c", NC) end -- gilt round the well
 	end)
 
@@ -371,7 +387,7 @@ function One.build(kit, step)
 		b(11, 14.5, UP - 0.5, UP, wellZ[1], wellZ[1] + 2, "WoodPlanks", OAKS[1]) -- the last stair steps off here
 		local wins = {}
 		for i, x in { 3.4, 6.4, 9.4 } do table.insert(wins, { x - 1.2, x + 1.2, 1.7, if i == 2 then 6.6 else 6 }) end -- the three in front's gable, measured from her mesh
-		wx(-1.3, -15, 15, 13.2, 21.2, 0.5, wins, "Plaster", PL)
+		wx(-0.85, -15, 15, 13.2, 21.2, 0.5, wins, "Plaster", PL) -- behind the front's own face: at -1.3 it stood in front of the timbers and of two lit windows, and the dearer shop looked the poorer from the Lane (31 Dec)
 		wz(-14.75, -1.5, 24.8, 13.2, 21.2, 0.5, {}, "Plaster", PL) wz(14.75, -1.5, 24.8, 13.2, 21.2, 0.5, { { 9.3, 14.9, 0.6, 7.6 } }, "Plaster", PL)
 		wx(24.4, -15, 15, 13.2, 21.2, 0.8, { { -6.4, 4.4, 4.2, 8 } }, "Plaster", PL)
 		-- a ceiling under the front's two roofs; the timber casing is where their valley comes through (front_base, x -8..-3.6, down to 20.2)
