@@ -48,23 +48,7 @@ local function sinking(self, model, k)
 	return { cf = CF(HOLE + V3(0, L * left, 0.02)) * HANG * CF(0, 0, -L * left), scale = V3(thin, thin, left) }
 end
 -- the light of it runs down inside the wood once it is in
--- the core on its way down inside the wood: the light comes through the grain, not round it
-local function lit(list, k, color)
-	local at = 0.42 - 3.1 * k
-	for j = 0, 6 do
-		local a = j / 7 * 2 * pi + 0.4
-		for i = -4, 4 do
-			local z = at + i * 0.085 + 0.03 * sin(j * 5)
-			if z < 0.38 and z > -2.7 then
-				local mx, my, r = K.wood(z)
-				local w = exp(-(i / 2.2) ^ 2)
-				local b = a + 0.22 * sin(z * 6 + j)
-				table.insert(list, { k = "ball", cf = UPRIGHT * CF(mx + cos(b) * r, my + sin(b) * r, z), size = V3(0.012 + 0.02 * w, 0.012 + 0.02 * w, 0.13), color = lerpc(color, WHITE, 0.75 * w), neon = true, tr = 0.85 - 0.8 * w })
-			end
-		end
-	end
-	if at < 0.42 and at > -2.7 then local mx, my, r = K.wood(at) table.insert(list, { k = "ball", cf = UPRIGHT * CF(mx, my, at), size = V3(2 * r + 0.1, 2 * r + 0.1, 0.42), color = color, neon = true, tr = 0.72 }) end
-end
+local lit = K.lit
 local function coreBase(kind, c, cls)
 	local self = setmetatable(base(kind, c), cls)
 	self.tint = rgb(c.color or "#ffb45a")
@@ -327,7 +311,7 @@ function Weave:picture()
 	local top = TOP - k * 1.9
 	local floorY = HOLE.Y + 0.02
 	-- the plait itself: three strands, each running the same figure of eight a third of the way apart
-	local N = 26
+	local N = clamp(floor(made * 5), 8, 46)
 	local function strand(j, h) -- h = turns down from the top
 		local a = h * pi + j * 2 * pi / 3
 		return V3(0.19 * sin(a), 0, 0.085 * sin(2 * a))
@@ -338,7 +322,14 @@ function Weave:picture()
 			local h = made * i / N
 			local y = top - 1.9 * h / self.n
 			local p = V3(CX, y, 0.05) + strand(j, h) * (0.4 + 0.6 * min(1, i / 2))
-			if last and y > floorY - 0.02 then thread(e, last, p, 0.04, if j == 0 then lerpc(INK, dim[1], 0.7) else dim[j + 1], if j == 0 then NEON else nil) end
+			if last and y > floorY - 0.02 and (last - p).Magnitude > 1e-3 then -- a lock of hair, not a stick: soft, full in the middle of its turn, thin where it goes under
+				local front = clamp(p.Z / 0.085 * 0.5 + 0.5, 0, 1)
+				local w = 0.075 + 0.03 * front
+				local cf = CFrame.lookAt((last + p) / 2, p, V3(0, 0, 1))
+				local d = (last - p).Magnitude
+				table.insert(e, { k = "ball", cf = cf, size = V3(w, w * 0.72, d * 1.9 + 0.02), color = lerpc(lerpc(INK, dim[j + 1], 0.5 + 0.4 * front), WHITE, 0.18 * front), shine = true })
+				if i % 2 == 0 and front > 0.45 then table.insert(e, { k = "ball", cf = cf * CF(0.01, w * 0.34, 0), size = V3(0.012, 0.012, d * 2.6), color = WHITE, neon = true, tr = 0.75 - 0.6 * front }) end -- the shine of it
+			end
 			last = p
 		end
 		-- and the loose ends
@@ -902,7 +893,7 @@ function Amber.new(c)
 	self.need = 7 + 0.25 * self.level
 	self.s = self.r(0, 6)
 	self.prompt = "It runs. Roll the wand up and down to keep the thick of it on top"
-	self:eye(0, V3(X2 + 0.3, 2.35, 3.2), V3(X2 + 0.3, 0.6, 1.05), 28)
+	self:eye(0, V3(X2 + 0.3, 1.95, 3.1), V3(X2 + 0.3, 0.56, 1.0), 25)
 	return self
 end
 function Amber:step(dt, inp)
@@ -919,6 +910,7 @@ function Amber:step(dt, inp)
 		local q = if a < 0.6 then 1 elseif a < 1.1 then 0.4 else 0
 		self.good += q * dt
 		self.set = min(1, self.set + q * dt / self.need)
+		self.clear = clamp((self.clear or 0) + (if a < 0.3 then 1 elseif a < 0.6 then 0.2 else -0.8) * dt / self.need * 1.3, 0, 1) -- kept right on top it dries without a cloud in it
 	end
 	if a > 1.0 and not self.warned then self.warned = true self:say("warn", { p = MID }) elseif a < 0.6 then self.warned = false end
 	if a > 2.1 then
@@ -931,24 +923,39 @@ function Amber:step(dt, inp)
 		self:say("drip", { p = MID + V3(0, -0.2, 0) })
 	end
 	for _, d in self.drops do d.t += dt end
-	self:eye(dt, V3(X2 + 0.3, 2.35, 3.2), V3(X2 + 0.3, 0.6, 1.05), 28)
-	if self.set >= 1 and not self.endAt then self.endAt = t + 0.7 self:say("set", { p = MID, praise = if self.drips == 0 then "Clear as honey" else "It has set" }) end
+	self:eye(dt, V3(X2 + 0.3, 1.95, 3.1), V3(X2 + 0.3, 0.56, 1.0), 25)
+	if self.set >= 1 and not self.endAt then self.endAt = t + 0.7 self:say("set", { p = MID, praise = if self.drips == 0 and self.clear > 0.6 then "Clear as honey" elseif self.drips == 0 then "Not a drop lost" else "It has set" }) end
 	if self.endAt and t > self.endAt or t > 36 then self.done = true end
 	return self:take()
 end
 function Amber:score() return if self.all < 0.1 then 0 else clamp((self.good / self.all * 1.1 - 0.09 * self.drips) * (0.2 + 0.8 * self.set), 0, 1) end
 function Amber:progress() return self.set end
 function Amber:coat(at, list, phi, live) -- at = the wand's place unrolled: X along it
+	-- one skin of resin over the turned wood. The heavy side is not laid on: every slice of it hangs a little off the middle, so it is thick where it has run to and thin where it left
 	local hotk = 1 - self.set
-	for s = -3, 3 do -- a smooth sleeve of it, fatter in the middle
-		local r = 0.158 + 0.016 * cos(s / 3 * 1.4)
-		table.insert(list, { k = "cyl", cf = at * CF(s * 0.1, 0, 0), size = V3(0.101, r * 2, r * 2), color = lerpc(AMBER, HONEY, 0.3 + 0.12 * cos(s)), glass = true, tr = 0.3 })
-	end
 	local n = (at * A(phi, 0, 0)):VectorToWorldSpace(V3(0, 1, 0))
 	local heap = if live then 0.45 + 0.55 * hotk else 0.35
-	for i = -3, 3 do -- and the heavy side of it
-		local w = 1 - (abs(i) / 3.6) ^ 2
-		ball(list, at * V3(i * 0.095, 0, 0) + n * (0.1 + 0.055 * heap * w), 0.05 + 0.075 * w, lerpc(AMBER, HONEY, 0.45), { glass = true, tr = 0.22 })
+	local clear = self.clear or 0
+	local skin = lerpc(lerpc(rgb("#8a4208"), AMBER, 0.5 + 0.4 * clear), HONEY, 0.15 + 0.35 * clear)
+	-- (clear things are made of few, long, smooth pieces: every wall inside them is seen)
+	local function drop(x, long, r, off, tr) table.insert(list, { k = "ball", cf = at * CF(x, 0.005, 0) * CF(at:VectorToObjectSpace(n * off)), size = V3(long, 2 * r, 2 * r), color = skin, glass = true, tr = tr }) end
+	drop(-0.13, 0.78, 0.126, 0.006, 0.42 + 0.12 * clear) -- over the belly of the grip
+	drop(0.2, 0.44, 0.15, 0.006, 0.42 + 0.12 * clear) -- over the pommel
+	drop(-0.02 + 0.02 * sin(phi * 3), 0.66, 0.1 + 0.02 * heap, 0.03 + 0.055 * heap, 0.4) -- and the heavy side, which runs
+	-- one long light on it, where the lamp strikes
+	local top = at:VectorToWorldSpace(V3(0, cos(0.5), sin(0.5)))
+	for i = -4, 4 do
+		local x = -0.03 + i * 0.075
+		local _, _, r = K.wood(x)
+		local w = cos(i / 4.6 * pi / 2)
+		table.insert(list, { k = "ball", cf = at * CF(x, 0, 0) * CF(at:VectorToObjectSpace(top * (0.128 + 0.02 * w + 0.02 * heap * w * max(0, n:Dot(top))))), size = V3(0.1, 0.014 * w, 0.014 * w), color = WHITE, neon = true, tr = 0.35 + 0.35 * (1 - w) })
+	end
+	-- what is caught in it for good: grains of gold
+	for i = 1, 9 do
+		local x = -0.33 + 0.6 * ((i * 0.618) % 1)
+		local _, _, r = K.wood(x)
+		local a = i * 2.4 + phi * hotk * 0.4
+		ball(list, at * V3(x, cos(a) * (r + 0.014), sin(a) * (r + 0.014)), 0.007 + 0.004 * (i % 3), lerpc(GOLD, WHITE, 0.3), glow(0.15 + 0.3 * hotk))
 	end
 end
 function Amber:worn(wand)
@@ -962,16 +969,14 @@ function Amber:picture()
 	self:coat(CF(MID), e, self.phi, true)
 	-- the thick of it: a heavy bead with the fire in it
 	local n = around(self.phi)
-	local p = MID + n * 0.225
-	for i = -2, 2 do ball(e, p + AX * (i * 0.1) + n * (0.01 * sin(t * 4 + i) - 0.035), 0.036 - 0.005 * abs(i), lerpc(HONEY, WHITE, 0.3), glow(0.35 + 0.3 * self.set)) end
-	for i = 1, 5 do ball(e, MID + around(self.phi + 0.5 * sin(i * 3)) * 0.18 + AX * (0.3 * sin(i * 5)), 0.012, WHITE, glow(0.3)) end -- bubbles
+	local p = MID + n * 0.17
 	if abs(self.phi) > 1 then -- a thread of it lets go
 		local k = (abs(self.phi) - 1) / 1.1
 		for i = 0, 4 do ball(e, p + V3(0, -0.34 * k * i / 4, 0), 0.04 - 0.005 * i + (if i == 4 then 0.02 else 0), HONEY, glow(0.1)) end
 	end
 	for _, d in self.drops do if d.t < 0.5 then ball(e, MID + V3(d.x, -0.25 - 3 * d.t * d.t, 0.15), 0.045, HONEY, NEON) end end
 	-- where it belongs: two marks of light over the wood
-	for _, s in { -1, 1 } do for i = 0, 4 do ball(e, MID + around(s * 0.62) * 0.27 + AX * (-0.36 + 0.18 * i), 0.011, if abs(self.phi) < 0.62 then GOLD else RED, NEON) end end
+	for _, s in { -1, 1 } do for i = 0, 4 do ball(e, MID + around(s * 0.62) * 0.21 + AX * (-0.36 + 0.18 * i), 0.009, if abs(self.phi) < 0.62 then GOLD else RED, NEON) end end
 	o.light = { p = MID + V3(0, 0.7, 0.35), color = HONEY, b = 0.8 + 0.6 * (1 - self.set) }
 	leftRolls(self, o, math.deg(self.roll))
 	return o
