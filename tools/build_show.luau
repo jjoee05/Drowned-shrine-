@@ -11,9 +11,10 @@ local function n(v) return math.round(v * 1000) / 1000 end
 for i, ts in times do
 	local t = tonumber(ts)
 	local model = One.build(Kit.new("Grow", 3), step)
-	local group = model:FindFirstChild("Step_" .. step)
-	local units = {}
-	for _, c in group:GetChildren() do
+	local groups, all, units = {}, {}, {}
+	for _, g in model:GetChildren() do if g.Name == "Step_" .. step then groups[g] = true for _, c in g:GetChildren() do table.insert(all, c) end end end
+	local function new(d) for g in groups do if d:IsDescendantOf(g) then return true end end return false end
+	for _, c in all do
 		local e, lo, hi = { parts = {} }, R.Vector3.new(1e9, 1e9, 1e9), R.Vector3.new(-1e9, -1e9, -1e9)
 		local ps = c:IsA("BasePart") and { c } or {}
 		for _, d in c:GetDescendants() do if d:IsA("BasePart") then table.insert(ps, d) end end
@@ -37,7 +38,7 @@ for i, ts in times do
 		local shape = d.ClassName == "Part" and d.Shape.Name or d.ClassName
 		if d:FindFirstChildOfClass("SpecialMesh") then shape = "Ball" elseif d:FindFirstChildOfClass("CylinderMesh") then shape = "Upright" end
 		if d.Transparency < 1 then table.insert(parts, { s = shape, z = { n(d.Size.X), n(d.Size.Y), n(d.Size.Z) }, c = c, k = d.Color:ToHex(), m = d.Material.Name, t = n(d.Transparency), r = n(d.Reflectance), e = d:GetAttribute("Mesh"), w = d.CastShadow and 1 or 0 }) end
-		if t > 3.4 or not d:IsDescendantOf(group) then for _, l in d:GetChildren() do if l:IsA("Light") then table.insert(lights, { p = { c[1], c[2], c[3] }, d = { -c[6], -c[9], -c[12] }, k = l.Color:ToHex(), b = l.Brightness, r = l.Range, kind = l.ClassName, a = 90, w = l.Shadows and 1 or 0 }) end end end
+		if t > 3.4 or not new(d) then for _, l in d:GetChildren() do if l:IsA("Light") then table.insert(lights, { p = { c[1], c[2], c[3] }, d = { -c[6], -c[9], -c[12] }, k = l.Color:ToHex(), b = l.Brightness, r = l.Range, kind = l.ClassName, a = 90, w = l.Shadows and 1 or 0 }) end end end
 	end end
 	fs.writeFile(`build/maps/Grow{step}_{i}.json`, serde.encode("json", { name = "Grow", parts = parts, lights = lights, markers = {} }))
 	local cf, fov = Show.camera(step, 1.6 + t)
