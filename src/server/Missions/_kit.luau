@@ -419,6 +419,14 @@ function M:ally(who, how)
 	a[who] = how
 	self:flag("allies", a)
 end
+-- the last thing every night asks, the same way each time: lines ask, ask_kind, ask_cruel of this night. → "kind" | "cruel" (nobody there: kind), and whoever it was remembers: flags.allies[who] = "kind" | "wronged"
+function M:ask(p, who)
+	p = if p and p.Parent and self:isUp(p) then p else self:up()[1]
+	local c = p and self:choice(p, { speaker = "narrator", key = "ask", auto = 24, choices = { { id = "kind", text = self:line("ask_kind") }, { id = "cruel", text = self:line("ask_cruel") } } }, { timeout = 25, default = "kind" }) or "kind"
+	self:ally(who, if c == "cruel" then "wronged" else "kind")
+	self.data.how = c
+	return c
+end
 function M:award(p, title, text)
 	self.awards = self.awards or {}
 	table.insert(self.awards, { player = p, name = p.Name, title = title, text = text })

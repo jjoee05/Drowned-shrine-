@@ -23,7 +23,7 @@ local function reward(M)
 	local n, k = d.len or 1, (d.got or 0) / math.max(1, d.all or 1)
 	return {
 		success = true,
-		materials = { oak = n + 2, resin = 1 + (if k >= 0.4 then 1 else 0), feather = 1 + (if k >= 0.75 then 1 else 0), ash = if (d.sheep or 0) > 0 then 1 else nil },
+		materials = { oak = n + 2, resin = 1 + (if k >= 0.4 then 1 else 0) + (if d.how == "cruel" then 3 else 0), feather = 1 + (if k >= 0.75 then 1 else 0), ash = if (d.sheep or 0) > 0 then 1 else nil },
 		best = M:line("best_" .. (if n >= Ride.LENGTHS then "whole" elseif n >= 3 then "clip" else "smash")),
 	}
 end
@@ -398,11 +398,20 @@ local function play(M)
 	if perfect then for _, p in M:players() do M:award(p, M:line("award_whole")) end end
 	task.wait(1.6)
 	M:toast(if perfect then "home_whole" elseif d.len >= 3 then "home_clip" else "home_smash", "good")
-	task.wait(TUNE.home - 1.6)
+	task.wait(math.max(1, TUNE.home - 1.6))
+	local c = M:ask(M:up()[1], "oak")
+	M.prize = reward(M)
+	M:cue("ride_choice", { how = c })
+	M:toast(if c == "kind" then "planted" else "burnt", if c == "kind" then "good" else "info")
+	task.wait(3.6)
 	return reward(M)
 end
 Kit.Lines.text.oak = {
 	goals = { fell = "Cut it down", run = "It's going", ride = "Hold on", fly = "...", home = "Home" },
+	ask = "The stump has swum the whole pond after you. It's looking at your pocket. There's an acorn in there, and it was his.",
+	ask_kind = "Plant it in him", ask_cruel = "Boil him down (3 more resin)",
+	planted = "He shuts his eyes. In a hundred years, somebody will need an oak.",
+	burnt = "He burns very well. He'd have been proud of that, once.",
 	one_wand = "That's the only one you brought.",
 	wind = "The wind gets tired of waiting, and does it for you.",
 	home_whole = "Every last piece of it. The miller is going to want a word.",

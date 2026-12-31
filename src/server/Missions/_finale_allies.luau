@@ -42,7 +42,7 @@ function Allies.wood(M)
 	local h = how(M, "wood")
 	if h == "kind" then
 		local at, inwards = street(M, 17)
-		local tree = M:actor("walking_tree", Kit.face(M:ground(at, 3, 12), inwards), { Anim = "uproot" }, nil, "wood")
+		local tree = M:actor("night_tree", Kit.face(M:ground(at, 3, 12), inwards), { Anim = "uproot" }, nil, "wood")
 		M:sound("tree_groan", at)
 		M:cue("fin_roots", { door = M:marker("Door").Position, inwards = inwards, on = true })
 		M:cue("shake", { k = 0.35, time = 1.4 })

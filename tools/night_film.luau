@@ -45,8 +45,10 @@ function F.start(W, map, mood)
 				table.insert(parts, { s = if d.Shape == R.Enum.PartType.Ball then "Ball" else "Block", z = { d.Size.X, d.Size.Y, d.Size.Z }, c = comps(d.CFrame), k = d.Color:ToHex(), m = d.Material.Name, t = d.Transparency, r = d.Reflectance or 0, sh = false })
 			end
 		end
+		local real = { unicorn = true, dragon = true, serpent = true, phoenix = true, troll = true }
 		local function walk(x, model)
 			for _, d in x:GetChildren() do
+				if real[d.Name] and d.ClassName == "Model" then continue end
 				local m = if string.sub(d.Name, 1, 5) == "Prop_" then string.sub(d.Name, 6) elseif Models[d.Name] and d.ClassName == "Model" then d.Name else model
 				if d.ClassName == "Part" or d.ClassName == "MeshPart" then
 					local at = d.CFrame.Position
@@ -87,16 +89,17 @@ function F.start(W, map, mood)
 				table.insert(parts, n)
 			end
 		end
+		film.now = {} -- creatures of this one picture
 		for _, fn in film.extra do fn(put, lights, eye) end
 		if lampsOff then lights = { { p = { eye.X, -900, eye.Z }, d = { 0, -1, 0 }, k = "000000", b = 0, r = 1, kind = "PointLight", a = 0, sh = false, n = "None" } } end
 		local beasts = {}
-		for _, b in film.beasts or {} do
+		for _, l in { film.beasts or {}, film.now } do for _, b in l do
 			if not b.when or b.when() then
 				local w = {}
 				for n, c in b.rig.world do w[n] = comps(c) end
 				table.insert(beasts, { name = b.body or b.rig.name, scale = b.rig.scale, groups = b.rig.look.groups, glow = b.rig.glow, b = w })
 			end
-		end
+		end end
 		table.insert(film.list, { k = k, out = { beasts = if #beasts > 0 then beasts else nil, name = map, parts = parts, lights = lights, markers = {}, sprites = if #sprites > 0 then sprites else nil, stars = film.stars or 2600 } })
 		local l = eye + cf.LookVector * 30
 		print(string.format("%s %s fov %d|%.2f,%.2f,%.2f|%.2f,%.2f,%.2f", mood .. k, name, fov or 84, eye.X, eye.Y, eye.Z, l.X, l.Y, l.Z) .. (if film.roll then string.format("|%.3f,%.3f,%.3f", cf.UpVector.X, cf.UpVector.Y, cf.UpVector.Z) else ""))

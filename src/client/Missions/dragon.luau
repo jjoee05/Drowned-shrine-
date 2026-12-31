@@ -362,6 +362,23 @@ return function(C)
 		end
 	end)
 
+	-- the moon stands behind it, always: a cold edge along neck, back and wings, so that you can read its body against the sky
+	local rim, beast = C:part({ Name = "MoonRim", Size = V3(0.1, 0.1, 0.1), Transparency = 1, CFrame = CF(0, -500, 0) }), nil
+	local rimL = Instance.new("PointLight")
+	rimL.Color, rimL.Range, rimL.Brightness, rimL.Shadows = hex("#a9c2ff"), 58, 0, false
+	rimL.Parent = rim
+	C:on("dr_type", function(d) beast = d.actor or beast end)
+	C:on("dr_sweep", function(d) beast = d.actor or beast end)
+	C:on("dr_down", function(d) beast = d and d.actor or beast end)
+	C:frame(function()
+		local cam = workspace.CurrentCamera
+		if not beast or not beast.Parent or not cam then return end
+		local at = beast.Position + V3(0, 16, 0)
+		local v = at - cam.CFrame.Position
+		rim.CFrame = CF(at + (v * FLAT + V3(0, 0, 1e-3)).Unit * 17 + V3(0, 17, 0))
+		rimL.Brightness = clamp((v.Magnitude - 14) / 20, 0, 1) * 3.2
+	end)
+
 	-- ───────────── ITS BACK ─────────────
 	local Camera, Atmosphere = sib("Camera") or {}, sib("Atmosphere")
 	local ride: any = nil -- { actor, plan, order, i = my seat }
