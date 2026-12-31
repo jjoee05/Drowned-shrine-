@@ -912,6 +912,29 @@ function Amber:step(dt, inp)
 		self.set = min(1, self.set + q * dt / self.need)
 		self.clear = clamp((self.clear or 0) + (if a < 0.3 then 1 elseif a < 0.6 then 0.2 else -0.8) * dt / self.need * 1.3, 0, 1) -- kept right on top it dries without a cloud in it
 	end
+	-- sparks drift over from the fire while it is still soft: press as one dips to the resin, and it is caught in it for good
+	self.kept = self.kept or {}
+	local nth = (self.sparks or 0) + 1
+	if not self.spark and not self.endAt and nth <= 3 and self.set > ({ 0.12, 0.4, 0.66 })[nth] then
+		self.sparks = nth
+		self.spark = { t = 0, side = if nth % 2 == 0 then -1 else 1, x = self.r(-0.2, 0.2), life = 1.9 / self.pace }
+	end
+	local sp = self.spark
+	if sp then
+		sp.t += dt
+		local k = sp.t / sp.life
+		local dip = exp(-((k - 0.5) / 0.16) ^ 2)
+		sp.p = MID + AX * (sp.x + sp.side * 1.3 * (k - 0.5)) + V3(0, 0.62 - 0.44 * dip + 0.03 * sin(t * 9), 0.12 + 0.2 * (0.5 - k))
+		sp.near = abs(k - 0.5) < 0.125 * (1 + 0.6 * self.easy)
+		if inp.press or inp.tap then
+			if sp.near then
+				table.insert(self.kept, { x = clamp(sp.x + sp.side * 1.3 * (k - 0.5), -0.3, 0.3), a = -self.roll + 0.75 + 0.3 * sin(nth * 4), t = t })
+				self.spark = nil
+				self:say("curl", { p = sp.p, pitch = 0.9 + 0.15 * #self.kept, praise = ({ "Caught a spark", "Two of them", "Three sparks in the amber" })[#self.kept] })
+			elseif inp.press then self:say("puff_out", { p = sp.p }) end
+		elseif k >= 1 then self.spark = nil end
+	end
+	self.prompt = if self.endAt then "" elseif sp and sp.t < sp.life * 0.7 and #self.kept == 0 then "{press} as the spark dips, and it is yours" else "It runs. Roll the wand up and down to keep the thick of it on top"
 	if a > 1.0 and not self.warned then self.warned = true self:say("warn", { p = MID }) elseif a < 0.6 then self.warned = false end
 	if a > 2.1 then
 		self.drips += 1
@@ -944,6 +967,16 @@ function Amber:coat(at, list, phi, live) -- at = the wand's place unrolled: X al
 	drop(-0.13, 0.78, 0.126, 0.006, 0.42 + 0.12 * clear) -- over the belly of the grip
 	drop(0.2, 0.44, 0.15, 0.006, 0.42 + 0.12 * clear) -- over the pommel
 	drop(-0.02 + 0.02 * sin(phi * 3), 0.66, 0.1 + 0.02 * heap, 0.03 + 0.055 * heap, 0.4) -- and the heavy side, which runs
+	for _, q in self.kept or {} do -- the sparks that were caught: they turn with the wood and never go out
+		local ang = q.a + (if live then self.roll else 0)
+		local mx, my, r = K.wood(q.x)
+		local out = max(r + 0.03, (if q.x > 0.05 then 0.15 else 0.127) * (1 - (min(1, abs(q.x + (if q.x > 0.05 then -0.2 else 0.13)) / 0.42)) ^ 2) ^ 0.5)
+		local p = at * V3(q.x, cos(ang) * out, sin(ang) * out)
+		local beat = 0.85 + 0.15 * sin((self.t or 0) * 5 + q.x * 20)
+		ball(list, p, 0.024 * beat, WHITE, NEON)
+		ball(list, p, 0.05 * beat, rgb("#ff8a1e"), glow(0.35))
+		ball(list, p, 0.1 * beat, rgb("#ff6a10"), glow(0.78))
+	end
 	-- one long light on it, where the lamp strikes
 	local top = at:VectorToWorldSpace(V3(0, cos(0.5), sin(0.5)))
 	for i = -4, 4 do
@@ -975,6 +1008,13 @@ function Amber:picture()
 	if abs(self.phi) > 1 then -- a thread of it lets go
 		local k = (abs(self.phi) - 1) / 1.1
 		for i = 0, 4 do ball(e, p + V3(0, -0.34 * k * i / 4, 0), 0.04 - 0.005 * i + (if i == 4 then 0.02 else 0), HONEY, glow(0.1)) end
+	end
+	local sp = self.spark
+	if sp and sp.p then
+		ball(e, sp.p, 0.03 + 0.006 * sin(t * 23), WHITE, NEON)
+		ball(e, sp.p, 0.075, rgb("#ff8a2a"), glow(0.62))
+		for i = 1, 5 do ball(e, sp.p + V3(-sp.side * 0.045 * i, 0.012 * i + 0.012 * sin(t * 15 + i), 0), 0.018 * (1 - i / 6), rgb("#ff8a2a"), glow(0.15 * i)) end
+		if sp.near then for i = 0, 9 do local b = i / 10 * 2 * pi ball(e, sp.p + V3(cos(b), sin(b), 0) * 0.12, 0.009, WHITE, NEON) end end
 	end
 	for _, d in self.drops do if d.t < 0.5 then ball(e, MID + V3(d.x, -0.25 - 3 * d.t * d.t, 0.15), 0.045, HONEY, NEON) end end
 	-- where it belongs: two marks of light over the wood
