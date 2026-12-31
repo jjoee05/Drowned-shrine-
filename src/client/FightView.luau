@@ -46,6 +46,39 @@ local function build()
 	ends = { box(hub, 160 - BAR / 2 - 7, 215.5, 9, 9, { anchor = { 0.5, 0.5 }, rot = 45, color = C.gilt, z = 3 }), box(hub, 160 + BAR / 2 + 7, 215.5, 9, 9, { anchor = { 0.5, 0.5 }, rot = 45, color = C.gilt, z = 3 }) }
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 end
+-- the teacher: one line at a time in the first fights, gone as soon as it has been done
+local LESSONS = {
+	{ id = "beat", action = "Cast", text = "Tap as the ring closes. The third in time is the big one.", secs = 11 },
+	{ id = "perfect", action = "Cast", text = "Hold. Let go in the white flash.", secs = 12 },
+	{ id = "parry", action = "Ward", text = "Raise it as the glint turns white, and it goes back at them.", secs = 12 },
+	{ id = "step", action = "Dodge", text = "Pale blue cannot be blocked. Step.", secs = 9 },
+}
+local lesson, line, lineK, lastDone, learnt = nil, nil, 0, 0, {}
+function View.learnt(id) learnt[id] = true end
+local function teach(dt, t)
+	if lesson and (learnt[lesson.id] or lesson.t > lesson.secs) then
+		learnt[lesson.id] = true
+		lesson, lastDone = nil, t
+	end
+	if not lesson and t - lastDone > 1.6 then
+		for _, l in LESSONS do if not learnt[l.id] then
+			lesson = l
+			lesson.t = 0
+			if line then line:Destroy() end
+			line = Theme.new("CanvasGroup", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(900, 64), BackgroundTransparency = 1, GroupTransparency = 1, Parent = gui })
+			line.Position = UDim2.new(0.5, 0, 0.5, math.floor(86 * scaler.Scale))
+			Theme.new("UIScale", { Scale = scaler.Scale * (if gui.AbsoluteSize.Y < 560 then 0.85 else 0.9), Parent = line })
+			local words = if Theme.device() == "touch" then l.action .. ": " .. string.lower(string.sub(l.text, 1, 1)) .. string.sub(l.text, 2) else l.text -- a phone has no letters on its buttons, but a name
+			local w = math.min(800, 13.6 * #words)
+			Theme.glyph(line, l.action, 450 - w / 2 - 34, 32, 50, { z = 3 })
+			Theme.text(line, words, 450 - w / 2 + 4, 0, 860 - (450 - w / 2), 64, { font = Theme.F.head, size = 34, color = C.cream, v = "m", stroke = 1.6, strokeColor = C.shadow, strokeTrans = 0.35, wrap = false, z = 3 })
+			break
+		end end
+	end
+	if lesson then lesson.t += dt end
+	lineK += ((if lesson then 1 else 0) - lineK) * Maths.damp(8, dt)
+	if line then line.GroupTransparency = 1 - lineK end
+end
 local function step(dt)
 	local want = if R.show or R.warding then 1 else 0
 	if want == 0 and shown == 0 then return end
@@ -60,6 +93,7 @@ local function step(dt)
 	hub.GroupTransparency = 1 - shown
 	local h = gui.AbsoluteSize.Y
 	scaler.Scale = if h < 560 then 0.78 else math.max(0.8, h / 1080)
+	teach(dt, t)
 	-- the dot
 	warm += (R.hot - warm) * Maths.damp(16, dt)
 	local st = Combat.stats()
@@ -120,6 +154,12 @@ local function step(dt)
 end
 function View.start()
 	build()
+	Combat.fired:Connect(function(_, beat, perfect)
+		if beat == 3 then learnt.beat = true end
+		if perfect then learnt.perfect = true end
+	end)
+	Combat.parried:Connect(function() learnt.parry = true end)
+	Combat.stepped:Connect(function() learnt.step = true end)
 	RunService:BindToRenderStep("FightView", Enum.RenderPriority.Camera.Value + 9, step)
 end
 View._ = { step = step, build = build }

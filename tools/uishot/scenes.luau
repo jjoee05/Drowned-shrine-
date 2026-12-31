@@ -386,7 +386,7 @@ L.loadingnight = load_(0.3, "The Drowned Bell", "A lantern on the ground can be 
 local function fight(set) return function(W) -- client/FightView on its own
 	local st = W.require("src/shared/WandArts").of({ core = "phoenix", rune = "none", wood = "ash", grade = 70, temper = 0, aff = { care = 0.5, precision = 0.5, power = 0.5, mischief = 0, luck = 0, nature = 0 } }).stats
 	local R = { show = true, charge = 0, hot = 0, guard = 1, warding = false, broken = false, hitT = -9, critT = -9, killT = -9, beat = 0, beatT = -9, readyAt = 0 }
-	W.mods["src/client/Combat"] = { reticle = R, stats = function() return st end }
+	W.mods["src/client/Combat"] = { reticle = R, stats = function() return st end, fired = { Connect = function() end }, parried = { Connect = function() end }, stepped = { Connect = function() end } }
 	local V = W.require("src/client/FightView")
 	V.start()
 	W.step(1, 1 / 60)
