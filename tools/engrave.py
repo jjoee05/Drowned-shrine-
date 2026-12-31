@@ -63,13 +63,14 @@ for n,(t,m) in load().items():
     pre.append(pic);print(n,'pieces',segs)
 # the towns and the notebook's things (tools/place_look.mjs): the same lines, and the edges of things as a pen would find them
 NEWS=['n_'+q for q in('cat','duck','tree','bridge','hat','bird','bell','bucket','hole','candle')] # the Candle's own blocks
-for n in('Crookwick','Saltmarrow','Oakhanger','High Tarn','story','almanac','pad',*NEWS):
-    N,M=(112,150) if n=='pad' else (88,132)
+MAP=['m_'+q for q in('peak','wood','oak','bridge','glade','cliff','church','town')] # the night map: small, so few lines
+for n in('Crookwick','Saltmarrow','Oakhanger','High Tarn','story','almanac','pad',*NEWS,*MAP):
+    N,M=(112,150) if n=='pad' else (60,90) if n in MAP else (88,132)
     if n=='pad': pass # cut in gold on black: the lines are the light, not the shadow
     t=cv2.imread('/tmp/pl_'+n.lower().replace(' ','')+'.png');g=cv2.cvtColor(t,cv2.COLOR_BGR2GRAY).astype(np.float32)/255
     yy,xx=np.mgrid[:560,:560]/560.;wob=.03*np.sin(np.arctan2(yy-.5,xx-.5)*7)+.02*np.sin(np.arctan2(yy-.5,xx-.5)*17+1)
-    fade=np.ones_like(g) if n in('story','almanac','pad',*NEWS) else np.clip((1.0+wob-((np.abs(xx-.5)/.49)**3.2+(np.abs(yy-.5)/.49)**3.2)**(1/3.2))/.16,0,1)
-    b=cv2.GaussianBlur(g,(0,0),1.6);b=np.clip(b+.7*(b-cv2.GaussianBlur(g,(0,0),22)),0,1);rows=[];segs=0;pic=np.full((560,560),255,np.uint8)
+    fade=np.ones_like(g) if n in('story','almanac','pad',*NEWS,*MAP) else np.clip((1.0+wob-((np.abs(xx-.5)/.49)**3.2+(np.abs(yy-.5)/.49)**3.2)**(1/3.2))/.16,0,1)
+    b=cv2.GaussianBlur(g,(0,0),1.9 if n in MAP else 1.6);b=np.clip(b+.7*(b-cv2.GaussianBlur(g,(0,0),22)),0,1);rows=[];segs=0;pic=np.full((560,560),255,np.uint8)
     for k in range(N):
         o=np.array([.5,.5])+Q*((k+.5)/N-.5)*2*R;r=[]
         for i in range(M):
@@ -102,10 +103,10 @@ for n in('Crookwick','Saltmarrow','Oakhanger','High Tarn','story','almanac','pad
                 x,y=nx[0];left[y,x]=False;w.append((x,y))
             way.append(w)
         c=np.array(way[1][::-1]+way[0][1:],np.int32)
-        if len(c)>20: ed.append((len(c),cv2.approxPolyDP(c.reshape(-1,1,2),1.1 if n=='pad' else 1.4 if n in('n_bird','n_hole') else 2.0,False)[:,0]/560.))
+        if len(c)>(26 if n in MAP else 20): ed.append((len(c),cv2.approxPolyDP(c.reshape(-1,1,2),1.1 if n=='pad' else 1.4 if n in('n_bird','n_hole') else 2.8 if n in MAP else 2.0,False)[:,0]/560.))
     ed.sort(key=lambda e:-e[0]);keep=[];tot=0
     for ln,c in ed:
-        if tot+len(c)>(760 if n=='pad' else 560 if n in('n_bird','n_hole') else 430): break
+        if tot+len(c)>(760 if n=='pad' else 560 if n in('n_bird','n_hole') else 185 if n in MAP else 430): break
         tot+=len(c);keep.append(c)
     for q in keep:
         for a,c in zip(q[:-1],q[1:]): cv2.line(pic,tuple((a*560).astype(int)),tuple((c*560).astype(int)),40,2,cv2.LINE_AA);segs+=1
@@ -114,3 +115,4 @@ for n in('Crookwick','Saltmarrow','Oakhanger','High Tarn','story','almanac','pad
 L.append('} :: { [string]: { l: number, n: number, rows: string, edge: { string }, w: number? } }')
 open('src/client/UI/JournalFaces.luau','w').write('\n'.join(L)+'\n');cv2.imwrite('/tmp/eng.png',np.vstack([np.hstack([cv2.resize(p,(480,480),interpolation=cv2.INTER_AREA) for p in pre[7+i:10+i]]) for i in(0,3)]));cv2.imwrite('/tmp/pad.png',255-pre[13])
 cv2.imwrite('/tmp/news.png',np.vstack([np.hstack([cv2.resize(p,(400,400),interpolation=cv2.INTER_AREA) for p in pre[14+i:19+i]]) for i in(0,5)]))
+cv2.imwrite('/tmp/map.png',np.vstack([np.hstack([cv2.resize(p,(400,400),interpolation=cv2.INTER_AREA) for p in pre[24+i:28+i]]) for i in(0,4)]))
