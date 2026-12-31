@@ -79,6 +79,24 @@ local function teach(dt, t)
 	lineK += ((if lesson then 1 else 0) - lineK) * Maths.damp(8, dt)
 	if line then line.GroupTransparency = 1 - lineK end
 end
+-- another wand in the hand: what this one does, for a moment, over the crosshair
+local arts, artsK, artsT, holding = nil, 0, -9, nil
+local function names(dt, t)
+	local a = Combat.arts and Combat.arts()
+	if a and a ~= holding then
+		holding = a
+		artsT = t
+		if arts then arts:Destroy() end
+		arts = Theme.new("CanvasGroup", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0.5, math.floor(-92 * scaler.Scale)), Size = UDim2.fromOffset(700, 86), BackgroundTransparency = 1, GroupTransparency = 1, Parent = gui })
+		Theme.new("UIScale", { Scale = scaler.Scale * 0.9, Parent = arts })
+		for i, q in { { "Tap", a.light.name }, { "Hold", a.heavy.name } } do
+			Theme.text(arts, q[1], 0, (i - 1) * 42, 300, 42, { font = Theme.F.italic, size = 26, color = C.honey, align = "r", v = "m", stroke = 1.6, strokeColor = C.shadow, strokeTrans = 0.35, wrap = false })
+			Theme.text(arts, q[2], 316, (i - 1) * 42, 384, 42, { font = Theme.F.head, size = 35, color = C.cream, v = "m", stroke = 1.6, strokeColor = C.shadow, strokeTrans = 0.35, wrap = false, name = if i == 1 then "Light" else "Heavy" })
+		end
+	end
+	artsK += ((if t - artsT < 2.6 then 1 else 0) - artsK) * Maths.damp(8, dt)
+	if arts then arts.GroupTransparency = 1 - artsK end
+end
 local function step(dt)
 	local want = if R.show or R.warding then 1 else 0
 	if want == 0 and shown == 0 then return end
@@ -93,6 +111,7 @@ local function step(dt)
 	hub.GroupTransparency = 1 - shown
 	local h = gui.AbsoluteSize.Y
 	scaler.Scale = if h < 560 then 0.78 else math.max(0.8, h / 1080)
+	names(dt, t)
 	teach(dt, t)
 	-- the dot
 	warm += (R.hot - warm) * Maths.damp(16, dt)

@@ -95,7 +95,9 @@ function Combat.players(): { any }
 	for _, p in l do if rootOf(p) then table.insert(r, p) end end
 	return r
 end
+Combat.serial = 0 -- goes up with every fight that begins or ends: how somebody (server/StrawMan) knows that his is no longer the one
 function Combat.setActive(on: boolean, playersFn: any?)
+	Combat.serial += 1
 	Combat.active = on
 	allowed = if on then playersFn else nil
 	for _, s in shooters do s.shots, s.turns, s.ward = {}, {}, false end

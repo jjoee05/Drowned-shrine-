@@ -379,19 +379,24 @@ function Cast.event(at: string, nth: number?, keep: any?): number
 		local need, came = {}, {}
 		for w in string.gmatch(tostring(b.who or ""), "%a+") do if STORY[w] then need[w] = true end end
 		for _, l in Dialogue.scenes[b.scene] or {} do if STORY[l.speaker] then need[l.speaker] = true end end
+		local lines = Dialogue.scenes[b.scene] or {}
+		local opens, here = lines[1] and lines[1].speaker, false -- who speaks first
+		here = opens == nil or not need[opens] or Cast.actors[opens] ~= nil
 		local left = 0
 		for w in need do
+			if at == "finale" and w == "hollow" and Cast.actors.hollow then table.insert(came, w) end -- he has stayed from the counter (server/Game finale), and goes when he has spoken
 			if not Cast.actors[w] then
 				table.insert(came, w)
 				left += 1
 				task.spawn(function()
 					Cast.bring(w)
 					left -= 1
+					if w == opens then here = true end
 				end)
 			end
 		end
 		local t = 0
-		while left > 0 and t < 16 do t += task.wait(0.1) end -- a slow walker may still be on the way: they talk while walking
+		while left > 0 and t < 16 and not (here and t >= 3) do t += task.wait(0.1) end -- (31 Dec) for whoever opens the scene, and three seconds of grace for the rest: the last night began with eighteen seconds of nobody speaking, because a constable was still coming down the Lane -- a slow walker may still be on the way: they talk while walking
 		Cast.scene(b.scene)
 		for _, w in came do if not (keep and keep[w]) then Cast.leave(w) end end
 	end
