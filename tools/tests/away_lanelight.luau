@@ -7,11 +7,16 @@ local function signal() return { Connect = function(s, f) s.f = f return { Disco
 local ws = { ChildAdded = signal(), ChildRemoved = signal(), CurrentCamera = { CFrame = R.CFrame.new(0, 5.5, -14) } }
 local kids = {}
 function ws:FindFirstChild(n) return kids[n] end
-local L = { SetAttribute = function() end, ClockTime = 9.2, GetSunDirection = function(s) local h = (s.ClockTime - 6) / 12 * math.pi return R.Vector3.new(0.917 * math.cos(h), 0.917 * math.sin(h), -0.4) end }
+local L = { SetAttribute = function() end, GetAttribute = function() return 4 end, ClockTime = 9.2, GetSunDirection = function(s) local h = (s.ClockTime - 6) / 12 * math.pi return R.Vector3.new(0.917 * math.cos(h), 0.917 * math.sin(h), -0.4) end }
 local render, touch, warned = signal(), false, {}
 local realNew = R.Instance.new
 -- workspace is a table here: a folder parented to it is only noted; world positions of attachments are kept by hand
 local wp = {}
+local folder = {}
+local function shared(n) -- Shared modules that ask for one another (LightPlan → DayFace, SpeedPlan)
+	folder[n] = folder[n] or { n = n }
+	return luau.load(fs.readFile("src/shared/" .. n .. ".luau"), { debugName = n, environment = setmetatable({ script = { Parent = setmetatable({}, { __index = function(_, k) return k end }) }, require = shared, Vector2 = R.Vector2, Vector3 = R.Vector3, Color3 = R.Color3, CFrame = R.CFrame, Enum = R.Enum }, { __index = getfenv() }) })()
+end
 local function load()
 	return luau.load(fs.readFile("src/client/LaneLight.luau"), { debugName = "LaneLight", environment = {
 		CFrame = R.CFrame, Vector3 = R.Vector3, Vector2 = R.Vector2, Color3 = R.Color3, Enum = R.Enum, NumberRange = R.NumberRange, NumberSequence = R.NumberSequence, NumberSequenceKeypoint = R.NumberSequenceKeypoint, ColorSequence = R.ColorSequence,
@@ -32,7 +37,7 @@ local function load()
 		require = function(m) return m end,
 		game = { GetService = function(_, n)
 			if n == "RunService" then return { RenderStepped = render } elseif n == "Lighting" then return L elseif n == "UserInputService" then return { TouchEnabled = touch } elseif n == "GuiService" then return { IsTenFootInterface = function() return false end } end
-			return { WaitForChild = function() return { WaitForChild = function() return require("../../src/shared/LightPlan") end, gen = { AssetIds = { images = { fx_shaft = 1, fx_streak = 2, fx_blob = 3, fx_edge = 4 } } } } end }
+			return { WaitForChild = function() return { WaitForChild = function() return shared("LightPlan") end, gen = { AssetIds = { images = { fx_shaft = 1, fx_streak = 2, fx_blob = 3, fx_edge = 4 } } } } end }
 		end },
 	} })()
 end

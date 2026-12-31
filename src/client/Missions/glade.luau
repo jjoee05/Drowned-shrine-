@@ -733,6 +733,17 @@ return function(C)
 	end)
 	local mine = {} -- the road I drew, for afterwards: { {x, y, on} }
 	local lean = 0
+	local night = { k = 0, black = 0, beat = 1, f = {}, cc = Instance.new("ColorCorrectionEffect") }
+	night.cc.Name, night.cc.Parent = "NightBehind", game:GetService("Lighting")
+	C:keep(night.cc)
+	C:keep(function() for _, f in night.f do f.free() end end)
+	local hintN = 0
+	local function hold_(sec, action, text)
+		hintN += 1
+		local n = hintN
+		C:hint(action, text)
+		C:after(sec, function() if n == hintN then C:hint(nil) end end)
+	end
 	local lastYaw, bank, sendT, kick, taught, idle, speedK, sampleS = nil, 0, 0, 0, 0, 0, 0, 0
 	local rootCF = CF()
 	bank_ = function() return if mode == "fly" then bank * 0.62 else 0 end
@@ -819,9 +830,37 @@ return function(C)
 				if Camera.kick then Camera.kick(-9, 0, 5) end
 				local h = fallen[e[2]]
 				if h then T.put(h, h.cf * CF(0, 0, -3.5) * ANG(0.1, 0.35, 0.5)) end
+			elseif what == "ring" then
+				local fine, row = e[3], e[4]
+				C:sound("bell_counter", nil, { pitch = min(2, 0.75 + 0.08 * row), vol = 0.7 })
+				C:sound("whoosh", nil, { pitch = if fine then 1.3 else 1, vol = 0.7 })
+				if fine then C:sound("lens", nil, { pitch = min(1.8, 0.9 + 0.06 * row), vol = 0.6 }) end
+				C:rumble(if fine then 0.7 else 0.35, if fine then 0.9 else 0.5, 0.14)
+				if Camera.punchFov then Camera.punchFov(if fine then 11 else 6) end
+				local h = shown.rings and shown.rings[e[2]]
+				if h then h.won, h.fine = C:now(), fine end
+				if fine then C:fx("sparkle", CF((root * CF(0, 6, -14)).Position), { size = 3, color = "#ffe6a8" }) end
+			elseif what == "miss" then
+				C:sound("wind_gust", nil, { pitch = 0.8, vol = 0.45 })
+				C:rumble(0.25, 0, 0.12)
+			elseif what == "wakes" then
+				C:sound("hushed_reveal", nil, { vol = 0.8, pitch = 0.7 })
+				C:sound("unicorn_neigh", nil, { vol = 0.7 })
+				C:shake(0.4, 0.9)
+				hold_(3, "Move", "The dark is behind you!")
+			elseif what == "caught" then
+				C:sound("slam", nil, { pitch = 0.5, vol = 0.9 })
+				C:sound("unicorn_neigh", nil, { vol = 0.8, pitch = 0.9 })
+				C:shake(0.9, 0.5)
+				C:rumble(1, 0.8, 0.4)
+				night.black = 1
+				sampleS = st.s
+				local r = roads[C.uid]
+				if r then r.last, r.b = nil, nil end
+				if e[2] <= 3 then hold_(2.6, "Cast", "Rings make her quick") end
 			elseif what == "lift" then C:sound("wind_gust", nil, { vol = 0.5 })
 			elseif what == "fell" then C:send("fell", { n = st.n })
-			elseif what == "moon" then C:send("done", { n = st.n, all = #lay.stars }) end
+			elseif what == "moon" then C:send("done", { n = st.n, all = #lay.stars, rings = st.rings, fine = st.fine, caught = st.caught, best = st.best }) end
 		end
 		table.clear(out)
 	end
@@ -829,6 +868,72 @@ return function(C)
 		st.fell, st.L, st.dry = nil, 0.5, 0
 		C:sound("revive", nil, { vol = 0.8 })
 	end)
+	-- the rings, and the dark
+	local function sky2(s, t, dt)
+		shown.rings = shown.rings or {}
+		for k = max(1, st.ring - 2), min(#lay.rings, st.ring + 3) do
+			local q = lay.rings[k]
+			if not shown.rings[k] and q.s > s - 5 and q.s < s + 460 then
+				local f = Sky.at(lay, q.s)
+				local at = Sky.world(lay, q.s, q.x, q.y)
+				local h = { q = q, at = at, face = CF(at) * f.Rotation * ANG(pi / 2, 0, 0), a = Draw.flat("fx_ring", hex("#ffe0a0")), b = Draw.flat("fx_glow", hex("#ffd58a")), c = Draw.flat("fx_ring", hex("#ffd58a")), p = {} }
+				h.c.label.Parent.AlwaysOnTop = true -- a breath of it shows through her head and neck, so you never lose it
+				for j = 1, if small then 6 else 10 do h.p[j] = T.make("night_star", 1.5, { color = "#fff0c8" }) end
+				shown.rings[k] = h
+			end
+		end
+		for k, h in shown.rings do
+			local q = h.q
+			local d = q.s - s
+			local won = h.won and t - h.won
+			if (won and won > 0.7) or (not won and d < -14) then
+				h.a.free()
+				h.b.free()
+				h.c.free()
+				for _, p in h.p do T.free(p) end
+				shown.rings[k] = nil
+				continue
+			end
+			local next_ = k == st.ring or won
+			local r = q.r * (if won then 1 + 1.6 * won else 1)
+			local far = clamp((460 - d) / 120, 0, 1)
+			local k2 = far * (if won then 1 - won / 0.7 else 1) * (if next_ then 1 else 0.4)
+			h.a.label.ImageColor3 = if won and h.fine then hex("#fffbe8") elseif next_ then hex("#ffdf9a") else hex("#a9c2ff")
+			h.a.set(h.face * ANG(0, t * 0.6, 0), r * 2.5, r * 2.5, k2)
+			h.c.set(h.face * ANG(0, t * 0.6, 0), r * 2.5, r * 2.5, if next_ and not won then 0.3 * far else 0)
+			h.b.set(h.face, r * 1.1, r * 1.1, k2 * (if won then 0.5 else 0.13 + 0.05 * sin(t * 5))) -- its middle, where you want to be
+			for j, p in h.p do
+				local a = j / #h.p * 2 * pi + t * 0.8
+				T.mid(p, h.face * CF(cos(a) * r, 0, sin(a) * r) * ANG(0, t * 2 + j, 0))
+			end
+		end
+		-- how near it is: colour goes first, then the light, then it has long fingers on both sides of you
+		local near = if st.dark and not st.done then clamp(1 - (s - st.dark - 12) / 130, 0, 1) else 0
+		night.k += (near - night.k) * min(1, dt * 3)
+		night.black = max(0, night.black - dt * 1.5)
+		night.cc.Saturation, night.cc.Brightness, night.cc.Contrast = -0.75 * night.k, -0.16 * night.k - 1.0 * night.black, 0.15 * night.k
+		set("amb_storm", 0.9 * night.k, 0.6)
+		night.beat -= dt * (0.8 + 1.8 * night.k)
+		if night.k > 0.25 and night.beat < 0 then
+			night.beat = 1
+			C:sound("bench_thump", nil, { pitch = 0.4, vol = 0.9 * night.k })
+			C:rumble(0.5 * night.k, 0, 0.08)
+		end
+		local cam = workspace.CurrentCamera
+		if cam and (night.k > 0.12 or night.on) then
+			night.on = night.k > 0.12
+			for j = 1, if small then 6 else 10 do
+				local f = night.f[j] or Draw.seam(V3(), UP, hex("#05060c"), 7, true)
+				night.f[j] = f
+				local a = j * 2.399 + 0.25 * sin(t * 0.9 + j)
+				local w = 9 + 2.5 * sin(t * 1.7 + j * 2)
+				local reach = -6 + 34 * night.k * (0.7 + 0.3 * sin(t * 2.3 + j * 1.3))
+				local c = cam.CFrame
+				f.move((c * CF(cos(a) * w * 1.15, sin(a) * w * 0.8, 6)).Position, (c * CF(cos(a) * w * 0.95, sin(a) * w * 0.62, -reach)).Position)
+				f.set(if night.on then min(1, night.k * 1.5) else 0)
+			end
+		end
+	end
 	local out = {}
 	local function pose(s, x, y, vx, vy, v, roll)
 		local f = Sky.at(lay, s)
@@ -847,7 +952,7 @@ return function(C)
 		local lv = f.LookVector
 		local yaw0, pitch0 = math.atan2(-lv.X, -lv.Z), math.asin(clamp(lv.Y, -1, 1))
 		local ax = Controls.axis and Controls.axis("Move")
-		local sx = if ax then ax.X else 0
+		local sx, sy = if ax then ax.X else 0, if ax then ax.Y else 0 -- one thumb is the reins, all four ways; the other is the road
 		local wantYaw = yaw0 - math.atan(st.vx / max(20, st.v)) * 0.9
 		local wantPitch = pitch0 + math.atan(st.vy / max(30, st.v)) * 0.55 - 0.13
 		local lx, ly = 0, 0
@@ -871,9 +976,12 @@ return function(C)
 		end
 		if workspace:GetAttribute("NightLet") then help.hold = false end
 		if workspace:GetAttribute("NightPilot") then input = help hold = help.hold else -- she looks where she is going: up and down is mostly her own business
-			input.y = clamp(ly * 1.2 + help.y * (if abs(ly) > 0.3 then 0.25 else 0.8), -1, 1)
+			local learn = 1 - ss(Sky.LEAVE, Sky.LEVEL, st.s) -- at first she knows the way. Out over the clouds she waits for you
+			if lay.easy or C:easy() then learn = max(learn, 0.5) end
+			local up = clamp(ly * 1.2 + sy * 1.15, -1, 1)
+			input.y = clamp(up + help.y * (if abs(up) > 0.25 then 0.1 else 0.22 + 0.58 * learn), -1, 1)
 			idle = if abs(input.x) > 0.1 then 0 else idle + dt
-			if idle > 0.8 then input.x = help.x * 0.45 end
+			if idle > 0.8 then input.x = help.x * 0.45 * learn end
 		end
 		for uid, o in others do
 			local d = o.d
@@ -962,6 +1070,11 @@ return function(C)
 		if mode ~= "fly" or not lay or t < T0 then return T.flush() end
 		field(st.s, t, dt)
 		wonders(st.s, t, dt)
+		sky2(st.s, t, dt)
+		if not C.toldRing and lay.rings[1] and st.s > lay.rings[1].s - 150 then
+			C.toldRing = true
+			hold_(3, "Move", "Steer her through the ring")
+		end
 		-- my road
 		local r = roadFor(C.uid, st, st.hold and not st.back, dt) -- on the whale's back there is no road: the whale is the road
 		local low = clamp(st.L / 0.25, 0, 1)
@@ -1121,6 +1234,15 @@ return function(C)
 		if Camera.setFov then Camera.setFov("sky", nil) end
 		for _, o in shown.set do closeSet(o) end
 		for k, h in shown.stars do T.free(h.h) shown.stars[k] = nil end
+		for k, h in shown.rings or {} do
+			h.a.free()
+			h.b.free()
+				h.c.free()
+			for _, p in h.p do T.free(p) end
+			shown.rings[k] = nil
+		end
+		night.cc.Saturation, night.cc.Brightness, night.cc.Contrast = 0, 0, 0
+		for _, f in night.f do f.set(0) end
 		shown.clouds, shown.puffs = {}, {}
 		clearSea()
 		for _, r in roads do for _, s in r.segs do hideSeg(s) end end

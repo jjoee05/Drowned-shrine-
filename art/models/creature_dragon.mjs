@@ -155,7 +155,7 @@ const strip=(i0,i1,n,w)=>{const g=[];for(let j=0;j<n;j++){const i=lerp(i0,i1,(j+
 m.piece('glow_throat','Neck5',merge(strip(1.05,2.0,4,.2)),{color:'#40140a',slot:'glow',mat:'Neon',shadow:false,shape:'Block'});
 m.piece('glow_neck','Neck3',merge(strip(3.05,4.1,4,.24)),{color:'#40140a',slot:'glow_neck',mat:'Neon',shadow:false,shape:'Block'});
 m.piece('glow_chest','Chest',merge(strip(6.1,8.3,6,.3)),{color:'#40140a',slot:'glow_chest',mat:'Neon',shadow:false,shape:'Block'});
-m.bone('Mouth','Head',[0,hy-.8,hz-9]).bone('Throat','Neck6',[0,23.6,-24.5]).bone('Back','Chest',[0,17.6,-1.5]).bone('BackRear','Hips',[0,16.6,7]);
+m.bone('Mouth','Head',[0,hy-.8,hz-9]).bone('Throat','Neck6',[0,23.6,-24.5]).bone('Back','Chest',[0,17.6,-1.5]).bone('BackRear','Hips',[0,16.6,7]).bone('Breast','Chest',[0,10.6,-12.2]); // where the fire shows when it breathes in: what you shoot at
 // ------------------------------------------------------------ the old wound: a slab of mismatched plate grown over a broken ballista bolt, right breast
 {const u=.955,t=tz(6.12);const c=S(u,t,.2),n=S(u,t,1.2).sub(S(u,t,.2)).normalize();m.bone('Wound','Chest',c.toArray());const ts=.42/N;
  const pl=[];for(const[du,dt,w,l]of[[-.045,-.9,.05,2],[.03,-.75,.045,2],[-.01,.1,.055,2.1],[.055,.3,.04,1.7],[-.06,.45,.042,1.7]]){const g=K.surf((a,b)=>{const q=(a*2-1),e=sqrt1(1-q*q*.8);return S(u+du+q*w,t+ts*(dt+l*b*e-.2),lerp(.25,.95,b)*(1-.45*q*q)*(b>.95?.5:1)+.12).toArray()},6,4);const cc=g.attributes.position,co=new Float32Array(cc.count*3),kk=R.r(.8,1);for(let i=0;i<cc.count;i++){const v=[.3,.62,.85,1,.6][i/7|0]*kk*(i%2?1:.9);co[i*3]=co[i*3+1]=co[i*3+2]=v}g.setAttribute('color',new T.BufferAttribute(co,3));pl.push(K.flat(fixW(g)))}

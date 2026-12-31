@@ -187,6 +187,48 @@ function Ui.pull(o)
 		if danger then f.Rotation = math.sin(os.clock() * 60) * 0.8 else f.Rotation = 0 end
 	end }
 end
+-- how it went: the seal, what you did (a bar each), and what would have made it better. Goes by itself.   medal{grade, rows = {{text,k,n}}, tip, best}
+local METAL = { gold = Color3.fromHex("#e8b647"), silver = Color3.fromHex("#b9c4cf"), bronze = Color3.fromHex("#b06a3a") }
+function Ui.medal(o)
+	local rows = o.rows or {}
+	local h = 128 + #rows * 46 + (if o.tip then 62 else 14)
+	local f = Theme.box(stage(), UDim.new(0.5, 0), UDim.new(0, 118), 860, h, { anchor = { 0.5, 0 }, name = "Medal" })
+	local pane = Theme.glass(f, 0, 0, 860, h, { clear = 0.12 })
+	local col = METAL[o.grade] or METAL.bronze
+	Theme.text(pane, string.upper(o.grade), 176, 22, 640, 74, { font = F.head, size = 62, color = col, v = "m", z = 6 })
+	local seal = Theme.waxSeal(pane, 92, 74, 116, { color = col, seed = 4, z = 7, letter = string.upper(string.sub(o.grade, 1, 1)) })
+	seal.Visible = false
+	local better = o.best and o.best ~= o.grade and not (o.best == "gold")
+	if better then Theme.text(pane, "Before: " .. o.best, 560, 34, 264, 50, { font = F.italic, size = 27, color = C.mist, align = "r", v = "m", z = 6 }) end
+	for i, r in rows do
+		local y = 118 + (i - 1) * 46
+		Theme.text(pane, r.text, 40, y, 420, 42, { size = 28, color = C.cream, v = "m", scaled = true, min = 20, z = 6 })
+		local set = Theme.meter(pane, 474, y, 190, 42, { color = if r.k > 0.7 then METAL.gold elseif r.k > 0.4 then METAL.silver else METAL.bronze, z = 6 })
+		set(0, true)
+		Theme.text(pane, r.n or "", 682, y, 146, 42, { size = 26, color = C.mist, align = "r", v = "m", scaled = true, min = 18, z = 6 })
+		task.delay(0.35 + i * 0.28, function()
+			if not f.Parent then return end
+			set(math.max(0.02, r.k))
+			Theme.sound("ui_move", { pitch = 0.9 + 0.12 * i })
+		end)
+	end
+	if o.tip then Theme.text(pane, "Next time: " .. o.tip, 40, h - 62, 780, 50, { font = F.italic, size = 26, color = C.gilt, align = "c", v = "m", scaled = true, min = 18, z = 6 }) end
+	Theme.open(f, "pop", true)
+	task.delay(0.5 + #rows * 0.28, function()
+		if not f.Parent then return end
+		seal.Visible = true
+		Theme.pop(seal, 1.9, 0.28)
+		Theme.shake(f, 6, 0.2)
+	end)
+	local gone = false
+	local function destroy()
+		if gone then return end
+		gone = true
+		Theme.close(f, "pop", function() f:Destroy() end, true)
+	end
+	task.delay(o.time or 8.5, destroy)
+	return { destroy = destroy, land = 0.5 + #rows * 0.28 }
+end
 Ui.Theme, Ui.stage = Theme, stage
 -- which way a danger outside the view lies: an inked claw at the edge of the page
 function Ui.claw(angle, color)

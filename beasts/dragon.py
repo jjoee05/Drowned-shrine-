@@ -2,19 +2,20 @@
 import sys,os;sys.path.insert(0,os.path.dirname(__file__))
 from big import *
 KIND=sys.argv[1] if len(sys.argv)>1 else 'cinder';k=Kit('dragon',21);J,R,BN=k.J,k.R,k.BN
-PAL=dict(cinder=('#2b2927','#4a4039','#6b5a4a','#8f7d62','#57291d','#a85a38','#d98a22','#7a3a08'),tempest=('#33383a','#525a5c','#767f80','#a3aba6','#2d4450','#5b8394','#c9d6d2','#4f8396'),pale=('#8d877b','#aba393','#c4bba8','#d3cab6','#7d6a60','#b49a8b','#cfd3d0','#9aa3a0'))[KIND]
+PAL=dict(cinder=('#2a100d','#571c15','#8c3a28','#d2b57e','#4d120b','#b83c1e','#d98a22','#7a3a08'),tempest=('#33383a','#525a5c','#767f80','#c4cec8','#2d4450','#5b8394','#c9d6d2','#4f8396'),pale=('#8d877b','#aba393','#c4bba8','#e6dcc4','#7d6a60','#b49a8b','#cfd3d0','#9aa3a0'))[KIND]
 DK,MD,LT,BE,W0,W1=[hexc(h) for h in PAL[:6]]
 sx=lambda p,s:A(p[0]*s,p[1],p[2])
 B=Body()
-B.egg((0,13.3,-4.6),(3.9,4.4,5.6),flow=(0,-.05,1)).egg((0,12.6,2.4),(3.5,3.7,7),2.5,flow=(0,0,1)).egg((0,12.7,8.2),(3.2,3.3,4.2),2.5,flow=(0,0,1)).cone((0,16.0,-7),(0,15.0,9),1.3,1.2,2.2,flow=(0,0,1))
-NK=[J['Chest']+A(0,.4,-5)]+[J[f'Neck{i}'] for i in range(1,7)]+[J['Head']];NR=[3.7,3.1,2.65,2.3,2.05,1.85,1.7,1.6]
+B.egg((0,13.1,-5.0),(4.9,5.5,6.3),flow=(0,-.05,1)).egg((0,12.4,2.4),(4.0,4.2,7),2.5,flow=(0,0,1)).egg((0,12.7,8.2),(3.8,3.7,4.6),2.5,flow=(0,0,1)).cone((0,16.4,-7),(0,15.3,9),1.7,1.4,2.2,flow=(0,0,1))
+B.both(lambda s:B.egg((2.9*s,13.2,-7.6),(2.5,3.3,3.0),1.6,flow=(0,-.3,1))) # the great muscles of the breast, one each side
+NK=[J['Chest']+A(0,.4,-5)]+[J[f'Neck{i}'] for i in range(1,7)]+[J['Head']];NR=[4.9,4.15,3.5,3.0,2.62,2.3,2.02,1.78]
 for i in range(7): B.cone(NK[i],NK[i+1],NR[i],NR[i+1],1.6 if i<2 else .8,flow=tuple(NK[i]-NK[i+1]))
-TL=[J['Hips']+A(0,.2,0)]+[J[f'Tail{i}'] for i in range(1,9)]+[A(0,4.9,40.6),A(0,5.4,43.4)];TR=[3.0,2.5,2.05,1.65,1.33,1.05,.82,.62,.46,.32,.16]
+TL=[J['Hips']+A(0,.2,0)]+[J[f'Tail{i}'] for i in range(1,9)]+[A(0,4.9,40.6),A(0,5.4,43.4)];TR=[3.5,3.0,2.5,2.0,1.6,1.25,.96,.72,.52,.35,.17]
 for i in range(10): B.cone(TL[i],TL[i+1],TR[i],TR[i+1],1.0 if i<2 else .5,flow=tuple(TL[i+1]-TL[i]))
 def limbs(s):
     a=lambda n:sx(J[n+'R'],s)
-    B.cone(sx((2.4,14.6,-5.8),s),a('Shoulder'),2.2,2.1,1.6,flow=(0,-1,.4)).cone(a('Shoulder'),a('Elbow'),2.05,1.25,1.2,flow=(0,-1,.3)).egg(sx((4.5,9.6,-5.6),s),(1.1,2.0,1.2),.8,flow=(0,-1,.2)).cone(a('Elbow'),a('Hand'),1.35,.78,.8,flow=(0,-1,-.3)).cone(a('Hand'),sx((4.9,1.0,-7.4),s),.85,.85,.4,flow=(0,-1,-.6))
-    B.cone(sx((2.2,14.2,9),s),a('Hip'),2.0,2.6,1.6,flow=(0,-1,0)).cone(a('Hip'),a('Knee'),2.6,1.45,1.4,flow=(0,-1,-.4)).cone(a('Knee'),a('Hock'),1.5,.82,.8,flow=(0,-1,.6)).egg(sx((4.9,6.9,6.6),s),(1.0,1.8,1.4),.7,flow=(0,-1,.5)).cone(a('Hock'),a('Toes'),.85,.8,.5,flow=(0,-1,-.6))
+    B.cone(sx((2.4,14.6,-5.8),s),a('Shoulder'),2.9,2.9,1.8,flow=(0,-1,.4)).cone(a('Shoulder'),a('Elbow'),2.75,1.62,1.3,flow=(0,-1,.3)).egg(sx((4.7,9.8,-5.8),s),(1.6,2.5,1.7),.8,flow=(0,-1,.2)).cone(a('Elbow'),a('Hand'),1.78,1.02,.8,flow=(0,-1,-.3)).cone(a('Hand'),sx((4.9,1.0,-7.4),s),1.05,1.0,.4,flow=(0,-1,-.6))
+    B.cone(sx((2.2,14.2,9),s),a('Hip'),2.5,3.3,1.8,flow=(0,-1,0)).cone(a('Hip'),a('Knee'),3.3,1.8,1.5,flow=(0,-1,-.4)).cone(a('Knee'),a('Hock'),1.9,1.05,.8,flow=(0,-1,.6)).egg(sx((4.9,6.9,6.6),s),(1.4,2.1,1.8),.7,flow=(0,-1,.5)).cone(a('Hock'),a('Toes'),1.05,1.0,.5,flow=(0,-1,-.6))
     # wing arm: shoulder muscle, long bones, the web of skin in front of the elbow
     B.cone(sx((2.0,16.0,-4),s),a('Arm'),1.7,1.5,1.6,flow=(s,0,0)).cone(a('Arm'),a('Fore'),1.35,.82,.9,flow=(s,0,.5)).egg(sx((5.8,16.6,-2.6),s),(2.3,.95,1.3),.8,flow=(s,0,.6),rot=(0,-.75*s,0)).cone(a('Fore'),a('Wrist'),.85,.58,.5,flow=(s,0,-.5)).egg(sx((14,16.6,.0),s),(2.6,.72,.8),.6,flow=(s,0,-.5),rot=(0,.63*s,0)).egg(a('Wrist'),(.95,.7,.9),.4,flow=(s,0,0))
 B.both(limbs)
@@ -22,7 +23,7 @@ TOE=[]
 for s,q in((1,'R'),(-1,'L')):
     for foot,c,l in(('Hand',sx((4.9,.75,-7.3),s),2.3),('Toes',sx((4.8,.75,7.0),s),2.6)):
         for i,an in enumerate((-.62,-.18,.22,.68)):
-            d=A(np.sin(an+.06*s),0,-np.cos(an));L=l*(1,1.12,1.08,.86)[i];p0=c+d*.25;p1=c+d*L*.5+A(0,.28,0);p2=c+d*L+A(0,-.12,0);B.cone(p0,p1,.62,.50,.35,flow=tuple(d)).cone(p1,p2,.50,.40,.2,flow=tuple(d));TOE.append((foot+q,p2,d))
+            d=A(np.sin(an+.06*s),0,-np.cos(an));L=l*(1,1.12,1.08,.86)[i];p0=c+d*.25;p1=c+d*L*.5+A(0,.28,0);p2=c+d*L+A(0,-.12,0);B.cone(p0,p1,.74,.60,.35,flow=tuple(d)).cone(p1,p2,.60,.48,.2,flow=tuple(d));TOE.append((foot+q,p2,d))
         if foot=='Hand': d=A(-s*.5,0,.8);B.cone(c+d*.2,c+d*1.2+A(0,.1,0),.45,.34,.3,flow=tuple(d));TOE.append((foot+q,c+d*1.2+A(0,.1,0),unit(d)))
 # ── the head: a long flat skull, ridges, a jaw with muscle
 H=Body();H.cone((0,25.2,-25.4),(0,25.3,-28.2),1.75,1.75,.8,flow=(0,0,1)).egg((0,25.6,-28.4),(1.95,1.35,2.3),.8,flow=(0,.1,1)).cone((0,25.4,-29.4),(0,25.05,-34.9),1.42,.98,.8,flow=(0,.1,1),sq=((0,1,0),.80)).egg((0,25.1,-35.0),(1.12,.70,.95),.5,flow=(0,0,1))
@@ -59,7 +60,33 @@ def shield(P,N,F,L,wd,cfun,lift,keel=.16,rows=(0,.3,.68,.92,1),wide=(.86,1.,.86,
     return horny(P,N,F,L*1.06,L*wd*1.05,c,R,lift=lift,rim=LT*1.15,keel=np.maximum(keel,.10) if np.ndim(keel) else keel,jit=jit)
 def hidecoat(v,n,f,Bd,num,dens,lf,Wf,room=.52,**kw):
     P,N=scatter(v,n,f,num,dens,R);o=np.argsort(-lf(P)+R.normal(0,.02,len(P)));P,N=spaced(P[o],N[o],lambda p:lf(p)*room,R);F=Bd.flow(P);be=belly(P,N)>.5;L=lf(P)*(1+R.normal(0,.09,len(P)));q=shield(P,N,F,L,np.where(be,1.12,.92),hide(P,N),np.where(be,.03,.13),**kw);q['W']=Wf(q['src']);return q
-sc=hidecoat(vf,nf,ff,B,60000,lambda c:1/slen(c)**2*np.where((c[:,2]<-26.2)&(c[:,1]>20),0,1),slen,W)
+# the pale front: broad plates from the throat to under the tail, each lapping the next, like the belly of a snake; no small scales under them
+LINE=curve(AX,400);LT_=np.gradient(LINE,axis=0);LT_/=np.linalg.norm(LT_,axis=1)[:,None]
+def under(p): # → along the spine 0..399, angle from straight down (0) round to straight up (pi)
+    from scipy.spatial import cKDTree
+    i=cKDTree(LINE).query(p)[1];t=LT_[i];w=p-LINE[i];up=A(0,1,0)[None]-t*t[:,1:2];up/=np.linalg.norm(up,axis=1)[:,None]+1e-6;y=(w*up).sum(1);x=w[:,0];return i,np.arctan2(np.abs(x),-y)
+def reach_(z): return np.interp(z,[-28,-20,-11,-5,4,12,22],[.95,.95,.88,.74,.66,.6,.35]) # how far round they go
+def plates():
+    from scipy.spatial import cKDTree
+    kd=cKDTree(v);out=[];RU=lambda z:np.interp(z,[-27,-20,-9,0,12,21],[1.9,2.4,5.0,5.2,4.0,2.4]);UP=A(0,1,0)[None]-LT_*LT_[:,1:2];UP/=np.linalg.norm(UP,axis=1)[:,None]
+    U_=v[kd.query(LINE-UP*RU(LINE[:,2])[:,None],k=6)[1]].mean(1);ker=np.ones(9)/9;U_=np.stack([np.convolve(np.pad(U_[:,q],4,'edge'),ker,'valid') for q in range(3)],1);s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(U_,axis=0),axis=1))]+1e-6*np.arange(400);at=.8 # measured along her belly, not her backbone: they are longer at the breast
+    while True:
+        i=int(np.searchsorted(s,at))
+        if i>=398 or LINE[i][2]>21: break
+        q=LINE[i];z=q[2];L=float(np.interp(z,[-27,-20,-9,2,12,21],[.95,1.15,1.75,1.7,1.4,.9]));wide=float(reach_(z));nu,nv=14,5;U,VV=np.meshgrid(np.linspace(-1,1,nu+1),np.linspace(0,1,nv+1));u,w=U.ravel(),VV.ravel()
+        back=1-.30*np.abs(u)**2.6;d=at+L*1.42*(w*back)-.1;fi=np.interp(d,s,np.arange(400.));o=np.stack([np.interp(fi,np.arange(400.),LINE[:,q]) for q in range(3)],1);t=unit(np.stack([np.interp(fi,np.arange(400.),LT_[:,q]) for q in range(3)],1));up=A(0,1,0)[None]-t*t[:,1:2];up/=np.linalg.norm(up,axis=1)[:,None]
+        a=u*wide;dr=-up*np.cos(a)[:,None]+A(1,0,0)[None]*np.sin(a)[:,None];r0=RU(o[:,2]);_,k_=kd.query(o+dr*r0[:,None],k=4);p=v[k_].mean(1);nn=n[k_].mean(1);nn/=np.linalg.norm(nn,axis=1)[:,None]+1e-6
+        rise=.05+.26*w**1.6*(1-.55*np.abs(u)**3);rise=np.where(w>.97,.02,rise);rise=np.where(np.abs(u)>.97,.01,rise);p=p+nn*(rise*(.55+.25*L))[:,None]
+        tone=R.uniform(.86,1.06);co=np.repeat(BE[None],len(p),0)*(tone*(.50+.55*ss(0,.55,w))*(1-.30*np.abs(u)**4)*(1-.35*(w>.97)))[:,None]*(1+.16*noise(p*A(1.6,.8,.8),6)+.10*noise(p*5,3))[:,None];co=mix(co,np.repeat((MD*1.1)[None],len(p),0),.45*ss(.62,1,np.abs(u)))
+        m=np.arange((nu+1)*nv).reshape(nv,nu+1)[:,:-1].ravel();tr_=np.concatenate([np.c_[m,m+1,m+nu+2],np.c_[m,m+nu+2,m+nu+1]]);g_=np.cross(p[tr_[:,1]]-p[tr_[:,0]],p[tr_[:,2]]-p[tr_[:,0]])
+        if (g_*nn[tr_[:,0]]).sum()<0: tr_=tr_[:,::-1];g_=-g_
+        N_=np.zeros_like(p)
+        for q_ in range(3): np.add.at(N_,tr_[:,q_],g_)
+        out.append(dict(v=p,n=unit(N_+1e-9),c=np.clip(co,0,1),i=tr_,src=p,W=W(np.repeat(p[(nu+1)*2+nu//2][None],len(p),0)*.5+p*.5)));at+=L
+    return out
+PLT=plates();from scipy.spatial import cKDTree as KD_;KP=KD_(np.concatenate([(q['v'][q['i'][:,0]]+q['v'][q['i'][:,1]]+q['v'][q['i'][:,2]])/3 for q in PLT]))
+plated=lambda c:np.where(KP.query(c)[0]<.42,0,1)
+sc=hidecoat(vf,nf,ff,B,60000,lambda c:1/slen(c)**2*np.where((c[:,2]<-26.2)&(c[:,1]>20),0,1)*plated(c),slen,W)
 hs=lambda p:np.clip(.62-.055*(-27-p[:,2]),.17,.62)*np.where(np.hypot(p[:,1]-25.85,p[:,2]+29.65)<1.5,.5,1)
 WH=lambda p:(lambda w:w)(np.eye(len(BN))[[BN.index('Head')]*len(p)]);WJ=lambda p:np.eye(len(BN))[[BN.index('Jaw')]*len(p)]
 inner=lambda c:(c[:,1]<24.62)&(c[:,2]<-28.6);eyeh=lambda c:np.hypot(c[:,1]-25.82,(c[:,2]+29.70)/1.25)<.42
@@ -68,8 +95,8 @@ jt=lambda c:(c[:,1]>24.22+.02*(c[:,2]+30))&(c[:,2]<-28.0)
 jsC=hidecoat(jv,jn,jf,JW,14000,lambda c:np.where(jt(c),0,1/hs(c)**2),hs,WJ,room=.60)
 wrk=lambda p,N,q=1.:hide(p,N)*(.42+.22*np.abs(np.sin(noise(p*1.4,2)*9))[:,None])
 def mouth(p,c,m): r=mix(flat('#6b302c',len(p)),flat('#2a0f0e',len(p)),np.clip(.4+noise(p*A(3,1,1.6),4)+ss(-31,-28.5,p[:,2]),0,1));return np.where(m[:,None],r*(1+.18*np.sin(p[:,2]*7))[:,None],c)
-skin=[dict(v=v,n=n,c=wrk(v,n),i=f,src=v,W=W(v)),dict(v=hv,n=hn,c=mouth(hv,wrk(hv,hn),inner(hv)&(hn[:,1]<-.2)),i=hf,src=hv,W=WH(hv)),dict(v=jv,n=jn,c=mouth(jv,wrk(jv,jn),jt(jv)&(hn[:0,0].sum()==0)),i=jf,src=jv,W=WJ(jv))]
-k.add('skin','Skin',*skin);k.add('scales','Scale',sc);k.add('face','Scale',hsC,jsC)
+pl_=ss(.5,0,plated(v)*1.);skin=[dict(v=v,n=n,c=mix(wrk(v,n),np.repeat(BE[None],len(v),0)*(.62+.12*noise(v*A(1.5,.8,.8),6))[:,None],pl_),i=f,src=v,W=W(v)),dict(v=hv,n=hn,c=mouth(hv,wrk(hv,hn),inner(hv)&(hn[:,1]<-.2)),i=hf,src=hv,W=WH(hv)),dict(v=jv,n=jn,c=mouth(jv,wrk(jv,jn),jt(jv)&(hn[:0,0].sum()==0)),i=jf,src=jv,W=WJ(jv))]
+k.add('skin','Skin',*skin);k.add('scales','Scale',sc,*PLT);k.add('face','Scale',hsC,jsC)
 # ── plates along the back, crocodile fashion: two rows that become one down the tail; thorns among them
 HC,HT='#4a4036','#a3927a'
 if KIND=='pale': HC,HT='#8f8471','#d9d0bb'
@@ -84,7 +111,7 @@ for j,i in enumerate(seq):
     for s in((1,-1) if two else(0,)):
         side=np.cross(t,upv);w=side*s*r*.62;ds,ii=kd.query(q+upv*np.interp(q[2],[-26,-10,0,10,43],[1.7,3.2,3.4,3.0,.3])+w);b=v[ii]-upv*.15
         if np.linalg.norm(b-q)>6.5: continue
-        h=r*R.uniform(.75,1.25)*(1.0 if not two else .85);br=R.rand()<.10;e=b+upv*h*(.45 if br else 1)+t*h*(.75 if not br else .4)+w*.12
+        h=r*R.uniform(.8,1.25)*(1.0 if not two else .9)*np.interp(q[2],[-26,-21,-15,-10,4,9,16],[2.1,1.9,1.1,.62,.62,1.2,1.3]);br=R.rand()<.10;e=b+upv*h*(.45 if br else 1)+t*h*(.75 if not br else .4)+w*.12
         c=tube([b-t*r*.42,b+upv*h*.45+t*h*.1,e],lambda u,h=h,br=br:.40*h*(1-u)**(.8 if not br else .35)+.03,lambda u,vv,p:mix(flat(HC,len(u)),flat(HT,len(u)),np.clip(vv*1.2-.1,0,1))*(.75+.25*np.abs(np.sin(vv*13))[:,None])*(1+.25*noise(p*A(3,1,3),2))[:,None],7,9);c['W']=np.repeat(W(b[None]),len(c['v']),0);bone.append(c)
 # ── horns: two great ones swept back (his left is broken), four behind the jaw, a row along the brow
 def hn_(pts,r,**q): bone.append(k.on('Head',horn(pts,r,HC,HT,**q)))
@@ -93,6 +120,10 @@ bone.append(k.on('Head',tube([(-1.35,26.5,-27.6),(-1.9,27.9,-26.0),(-2.4,28.75,-
 bone.append(k.on('Head',tube([(-2.38,28.74,-23.95),(-2.44,28.80,-23.70),(-2.5,28.62,-23.52)],lambda t:.36*(1-t)**.4,lambda u,vv,p:flat('#b8a88c',len(u))*(.7+.4*noise(p*6,1))[:,None],10,5)))
 for s in(1,-1):
     for a,b_,r in(((2.25,25.9,-26.9),(3.6,26.5,-24.2),.34),((2.35,25.0,-26.8),(3.9,25.0,-24.5),.36),((2.1,24.2,-26.9),(3.2,23.5,-24.9),.30)): hn_([sx(a,s),sx((np.array(a)+b_)/2+A(.25,.1,0),s),sx(b_,s)*A(1,1,1)+A(0,R.normal(0,.15),0)],r*R.uniform(.85,1.1),rings=7,nv=16)
+    for a,b_,r in(((.55,26.9,-27.2),(1.0,29.2,-23.4),.36),((1.9,26.3,-27.2),(3.5,28.0,-23.0),.42)): hn_([sx(a,s),sx((np.array(a)+b_)/2+A(.1,.45,-.2),s),sx(b_,s)],r*R.uniform(.9,1.1),rings=9,nv=20) # a crown, not two horns
+    for i in range(1,6): # and a ruff of thorns down each side of the neck
+        for m_ in(.15,.62): 
+            q_=NK[i+1]*(1-m_)+NK[i]*m_;a_=J['Chest']-J['Head'];a_=unit(A(0,a_[1],a_[2]));b0=q_+A(s*NR[i]*.86,NR[i]*.48,0);l_=1.0+.22*(6-i);c=horn([b0-A(s*.2,.1,0),b0+A(s*.45,.35,.35)*l_,b0+A(s*.62,.45,1.15)*l_],.26+.03*(6-i),HC,HT,rings=4,seg=7,nv=9);c['W']=np.repeat(W(q_[None]),len(c['v']),0);bone.append(c)
     for i in range(6): z=-31.0+.72*i;b0=A((1.12+.13*i)*s,26.95+.06*np.sin(i),z);hn_([b0-A(0,.15,0),b0+A(.12*s,.28,.2),b0+A(.2*s,.42+.05*i,.62)],.17+.018*i,rings=3,seg=6,nv=6)
     for i in range(5): z=-34+1.25*i;b0=A((.55+.2*i)*s,23.62,z);bone.append(k.on('Jaw',horn([b0,b0+A(.1*s,-.25,.15),b0+A(.15*s,-.42,.45)],.15+.02*i,HC,HT,rings=3,seg=6,nv=6)))
 for b,p,d in TOE: d=unit(d*A(1,0,1));l=R.uniform(1.15,1.45);bone.append(k.on(b,tube([p-d*.18+A(0,.05,0),p+d*l*.45+A(0,.30,0),p+d*l*.85+A(0,.02,0),p+d*l+A(0,-.50,0)],lambda t:.36*(1-t)**.75+.02,lambda u,vv,p:mix(flat('#1f1a17',len(u)),flat('#6a5b4a',len(u)),ss(.55,1,vv))*(.8+.3*noise(np.c_[u*9,vv*2,vv*0],1))[:,None],8,10)))
