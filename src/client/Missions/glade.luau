@@ -86,32 +86,16 @@ return function(C)
 		{ w = 0.03, t = 0.35, white = 0.6, a = 0.84, f = 0.19, p = 0 }, { w = 0.024, t = 0.45, white = 0.35, a = 0.62, f = 0.27, p = 4 },
 	}
 	if not small then table.insert(THREAD, { w = 0.026, t = 0.4, white = 0, gold = true, a = 0.7, f = 0.17, p = 5.2 }) end
-	-- the light itself: each length is two soft glows drawn out along it, a broad one in its own colour and a whiter one down the middle, and every one reaches into the next, so that there is no edge and no joint
-	local HAZE = {} -- [segment] = { p, a0, a1, broad, core }
-	local hazeId = Ids.images and Ids.images.fx_glow
-	local REACH = 0.75 -- how far past its own ends a length glows, in lengths
+	-- the light itself: each length is two soft glows lying along it, a broad one in its own colour and a whiter one down the middle, and every one reaches into the next, so that there is no edge and no joint
+	local HAZE = {} -- [segment] = { broad, core, k }
 	local function haze(s, c)
-		local p = C:part({ Size = V3(0.1, 0.1, 0.1), Transparency = 1, CFrame = T.FAR })
-		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
-		a0.Parent, a1.Parent = p, p
-		local h = { p = p, a0 = a0, a1 = a1, k = -1 }
-		for name, q in { broad = { BEDW * 1.15, c:Lerp(WHITE, 0.12) }, core = { BEDW * 0.42, c:Lerp(WHITE, 0.7) } } do
-			local b = Instance.new("Beam")
-			b.Name, b.TextureMode, b.TextureLength, b.TextureSpeed = "fx_glow", Enum.TextureMode.Stretch, 1, 0
-			if hazeId then b.Texture = "rbxassetid://" .. string.format("%.0f", hazeId) end
-			b.Attachment0, b.Attachment1, b.FaceCamera, b.Segments = a0, a1, true, 1
-			b.LightEmission, b.LightInfluence, b.Color, b.Width0, b.Width1 = 0.9, 0, ColorSequence.new(q[2]), q[1], q[1]
-			b.Parent = p
-			h[name] = b
-		end
-		HAZE[s] = h
+		HAZE[s] = { broad = Draw.flat("fx_bar", c:Lerp(WHITE, 0.12)), core = Draw.flat("fx_bar", c:Lerp(WHITE, 0.7)), k = 1 }
 	end
-	local function shine(h, k) -- 0..1, in twelve steps: a new sequence only when it would show
-		k = math.floor(clamp(k, 0, 1) * 12 + 0.5) / 12
-		if h.k == k then return end
+	local function shine(h, k)
 		h.k = k
-		h.broad.Transparency, h.core.Transparency = NumberSequence.new(1 - 0.5 * k), NumberSequence.new(1 - 0.42 * k)
+		h.broad.label.ImageTransparency, h.core.label.ImageTransparency = 1 - 0.62 * k, 1 - 0.55 * k
 	end
+	C:keep(function() for _, h in HAZE do h.broad.free() h.core.free() end end)
 	local function road(uid, k, c)
 		local r = { segs = {}, i = 0, n = k, last = nil, color = c }
 		for i = 1, k do
@@ -122,7 +106,6 @@ return function(C)
 			end
 			r.segs[i] = s
 			haze(s, c)
-			shine(HAZE[s], 1)
 		end
 		roads[uid] = r
 		return r
@@ -141,9 +124,13 @@ return function(C)
 		a.side = a.side or b.side
 		local hz = HAZE[s]
 		if hz then
-			local reach = d * (0.5 + REACH)
-			T.part(hz.p, CF((a[1] + b[1]) / 2))
-			hz.a0.Position, hz.a1.Position = -reach, reach
+			local l = d.Magnitude
+			local x = d / l
+			local z = x:Cross(UP).Unit
+			local cf = CFrame.fromMatrix((a[1] + b[1]) / 2 + UP * 0.25, x, z:Cross(x), z)
+			local w = (a[2] + b[2]) -- (a joint gives half its width)
+			hz.broad.set(cf, l * 2.1, w * 2.3, 0.62 * hz.k)
+			hz.core.set(cf + UP * 0.03, l * 2.1, w * 0.85, 0.55 * hz.k)
 		end
 		for j, part in s do
 			local p, q = strand(j, a), strand(j, b)
@@ -156,7 +143,7 @@ return function(C)
 	end
 	local function hideSeg(s)
 		for _, p in s do T.part(p, T.FAR) end
-		if HAZE[s] then T.part(HAZE[s].p, T.FAR) end
+		if HAZE[s] then HAZE[s].broad.set(T.FAR, 1, 1, 0) HAZE[s].core.set(T.FAR, 1, 1, 0) end
 	end
 	local function commit(r, a, b) -- behind her it stays, until the wand needs that bit of light again
 		r.i = r.i % (r.n - FRONT) + 1
@@ -450,7 +437,7 @@ return function(C)
 	end
 
 	-- ── the wonders ──
-	local BOLT = if small then 14 else 26
+	local BOLT = if small then 8 else 16
 	local function neon(props) props.Material = Enum.Material.Neon return C:part(props) end
 	local function openSet(set)
 		local o = { set = set, l = {} }
@@ -462,10 +449,22 @@ return function(C)
 		elseif set.kind == "storm" then
 			for k, q in set.list do
 				local b = { at = Sky.world(lay, q.s, q.x, 0), p = {}, seed = k * 13.7 }
-				for j = 1, BOLT do b.p[j] = neon({ Size = V3(0.2, 1, 0.2), Color = hex("#f4f3ff"), Transparency = 1, CFrame = T.FAR }) end
-				b.g = {}
-				for j = 1, 4 do b.g[j] = Draw.seam(b.at, b.at + UP, hex("#9a94ff"), if j == 4 then 7 else 13) end -- the air burning round it, three lengths down and one along the branch
-				C:keep(function() for _, h in b.g do h.free() end end)
+				-- what you see of lightning is light: white-hot air along the whole path, violet air round that, and the clouds above and below lit from inside
+				b.hot_, b.air, b.age, b.next = {}, {}, 9, 0
+				for j = 1, BOLT do b.hot_[j] = Draw.seam(b.at, b.at + UP, hex("#f6f4ff"), 3.6) end -- one to each length of the path, and past both its ends: no solid line anywhere
+				for j = 1, if small then 2 else 3 do b.air[j] = Draw.seam(b.at, b.at + UP, hex("#8a84ff"), 22) end
+				b.arm = {}
+				for j = 1, if small then 2 else 4 do b.arm[j] = Draw.seam(b.at, b.at + UP, hex("#cfcbff"), 1.5) end
+				b.cloud = {}
+				for j, y in { 70, -30 } do
+					local p = C:part({ Size = V3(0.1, 0.1, 0.1), Transparency = 1, CFrame = CF(b.at + UP * y) })
+					local g, im = Draw.halo(p, hex("#b7b4ff"), if j == 1 then 120 else 96, 1)
+					if g then g.MaxDistance = 900 end
+					b.cloud[j] = { p = p, im = im }
+				end
+				C:keep(function()
+					for _, l in { b.hot_, b.air, b.arm } do for _, h in l do h.free() end end
+				end)
 				o.l[k] = b
 			end
 			o.roof = {}
@@ -603,11 +602,10 @@ return function(C)
 					local on = d > -20 and d < 210
 					local hot = d < 125 or st.spent[set.i * 100 + k]
 					if on then
-						local flick = if hot then (if sin(t * 38 + b.seed) > -0.5 then 1 else 0.35) else 0.13
-						local jag = math.floor(t * (if hot then 11 else 2) + b.seed)
-						if jag ~= b.jag or not b.on then -- a new path: broken in the middle, and each half in the middle again, as real ones are
-							b.jag = jag
-							local r2 = Random.new(jag * 7 + k * 100)
+						b.age += dt
+						if t > b.next then -- it strikes, again and again in the same place: that is what you fly between
+							b.next = t + (if hot then rng:NextNumber(0.42, 0.95) else rng:NextNumber(1.2, 2.8))
+							b.age, b.clap = 0, d / 340 + 0.12
 							local function path(p0, p1, rough)
 								local l = { p0, p1 }
 								for _ = 1, if small then 3 else 4 do
@@ -616,7 +614,7 @@ return function(C)
 										local a, c = l[u], l[u + 1]
 										local w = (c - a).Magnitude * rough
 										m[#m + 1] = a
-										m[#m + 1] = (a + c) / 2 + V3(r2:NextNumber(-w, w), r2:NextNumber(-w, w) * 0.3, r2:NextNumber(-w, w))
+										m[#m + 1] = (a + c) / 2 + V3(rng:NextNumber(-w, w), rng:NextNumber(-w, w) * 0.3, rng:NextNumber(-w, w))
 									end
 									m[#m + 1] = l[#l]
 									l = m
@@ -624,42 +622,53 @@ return function(C)
 								return l
 							end
 							local foot = V3(b.at.X, b.at.Y - 34, b.at.Z)
-							local main = path(b.at + V3(r2:NextNumber(-9, 9), 82, r2:NextNumber(-6, 6)), foot, 0.2)
+							local main = path(b.at + V3(rng:NextNumber(-9, 9), 82, rng:NextNumber(-6, 6)), foot, 0.2)
 							local from = main[math.floor(#main * 0.4)]
-							local arm = if hot then path(from, from + V3(if k % 2 == 0 then 19 else -19, -26, r2:NextNumber(-8, 8)), 0.2) else {}
-							local n = 0
-							local function lay(l, w0, w1, step)
-								for u = 1, #l - step, step do
-									n += 1
-									local p = b.p[n]
-									if not p then return end
-									local a, c = l[u], l[u + step]
-									local w = (w0 + (w1 - w0) * u / #l) * r2:NextNumber(0.7, 1.25) * (if hot then 1 else 0.45)
-									p.Size = V3(w, w, (c - a).Magnitude + w * 0.6)
-									T.part(p, CFrame.lookAt((a + c) / 2, c))
+							local arm = path(from, from + V3(if rng:NextNumber() < 0.5 then 19 else -19, -26, rng:NextNumber(-8, 8)), 0.2)
+							local function along(list, l, over)
+								local N, last = #list, #l - 1
+								local function at(x)
+									x = clamp(x, 0, last)
+									local k = math.min(math.floor(x), last - 1)
+									return l[k + 1]:Lerp(l[k + 2], x - k)
+								end
+								for u, h in list do h.move(at((u - 1) / N * last - over), at(u / N * last + over)) end
+							end
+							for u, h in b.hot_ do -- each on its own straight length, reaching a little beyond it
+								local a, c = main[u], main[u + 1]
+								if a and c then
+									local past = (c - a) * 0.16
+									h.move(a - past, c + past)
 								end
 							end
-							lay(main, 0.2, 0.13, 1)
-							lay(arm, 0.11, 0.03, 2)
-							for u = n + 1, #b.p do T.part(b.p[u], T.FAR) end
-							for u = 1, 3 do
-								local a, c = main[math.max(1, math.floor((u - 1.35) / 3 * #main) + 1)], main[math.min(#main, math.ceil((u + 0.35) / 3 * #main))]
-								b.g[u].move(a, c)
+							along(b.air, main, 1)
+							for u, h in b.arm do
+								local w = (#arm - 1) / #b.arm
+								local a, c = arm[math.floor((u - 1) * w) + 1], arm[math.floor(u * w) + 1]
+								h.move(a - (c - a) * 0.12, c + (c - a) * 0.12)
 							end
-							if #arm > 0 then b.g[4].move(arm[1], arm[#arm]) end
+							if hot then flash = max(flash, 0.35 + 0.3 * clamp(1 - d / 125, 0, 1)) end
 						end
-						for _, p in b.p do p.Transparency = 1 - flick end
-						for u, h in b.g do h.set(if u == 4 and not hot then 0 else flick * (if u == 4 then 0.5 else 0.75)) end
+						if b.clap and b.age > b.clap then -- the sound comes after, by as far as it is off
+							b.clap = nil
+							C:sound("thunder", b.at, { vol = if hot then 0.8 else 0.4, pitch = 0.85 + 0.3 * rng:NextNumber(), rolloff = 420 })
+						end
+						-- full for a blink, almost out, full again; then it hangs in the eye and goes violet
+						local g = b.age
+						local e = if g < 0.06 then 1 elseif g < 0.1 then 0.25 elseif g < 0.17 then 0.9 else 0.75 * math.exp(-(g - 0.17) * 7)
+						local seen = if hot then 1 else 0.6
+						for _, h in b.hot_ do h.set(e * seen * (if g < 0.17 then 1 else 0.7)) end
+						for _, h in b.air do h.set(max(e * seen, if hot then 0.2 + 0.05 * sin(t * 23 + b.seed) else 0.06)) end -- and the air there never quite goes dark: do not fly into that
+						for u, h in b.arm do h.set(e * seen * (0.85 - 0.16 * u)) end
+						for _, c in b.cloud do if c.im then c.im.ImageTransparency = 1 - 0.7 * e * seen end end
 						if hot and not b.hot then
 							b.hot = true
-							flash = max(flash, 0.55)
-							C:sound("thunder", b.at, { vol = 0.9, pitch = 0.9 + 0.3 * rng:NextNumber(), rolloff = 400 })
 							C:rumble(0.4, 0.2, 0.15)
 						end
 						if hot and abs(d) < nd then near, nd = b, abs(d) end
 					elseif b.on then
-						for _, p in b.p do T.part(p, T.FAR) end
-						for _, h in b.g do h.set(0) end
+						for _, l in { b.hot_, b.air, b.arm } do for _, h in l do h.set(0) end end
+						for _, c in b.cloud do if c.im then c.im.ImageTransparency = 1 end end
 					end
 					b.on = on
 				end
