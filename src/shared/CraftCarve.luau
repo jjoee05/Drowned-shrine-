@@ -500,18 +500,16 @@ function Dip:score() return clamp(self.good / 3, 0, 1) end
 function Dip:progress() return clamp((self.i - 1 + (if self.state == "up" then 1 elseif self.state == "draw" then 0.7 elseif self.state == "down" and self.h < 0 then 0.5 else 0)) / 3, 0, 1) end
 function Dip:coat(wand, list, wet)
 	-- the later colours lie over the first, each a little less high: three bands, the last at the end
-	local PROF = { 0.118, 0.12, 0.137, 0.132, 0.137, 0.118, 0.112, 0.136, 0.118 }
 	for j = 1, 24 do
 		local z = -0.6 + (j - 0.5) * 0.0413
 		local n = nil
 		for i = 1, 3 do local b = self.bands[i] if b and z > b.to - 0.02 then n = i end end
 		if n then
-			local b, k = self.bands[n], clamp((z + 0.615) / 0.11, 1, 8.999)
-			local prof = PROF[floor(k)] + (PROF[floor(k) + 1] - PROF[floor(k)]) * (k % 1)
-			local fat = 0.014 + 0.05 * smooth((z - 0.12) / 0.14) -- it fills the rings of the pommel
+			local b, fat = self.bands[n], 0.022
+			local mx, my, prof = K.wood(z)
 			local lip = 0.012 * math.exp(-((z - b.to) / 0.035) ^ 2) -- it stands a little proud where it stopped
 			local col = lerpc(b.c, rgb("#120a16"), 0.3 * clamp((z - b.to) / 0.3, 0, 1)) -- deeper where more of it lies
-			table.insert(list, { k = "cyl", cf = wand * CF(0, 0, z) * A(0, pi / 2, 0), size = V3(0.0425, 2 * prof + fat + lip, 2 * prof + fat + lip), color = lerpc(col, WHITE, 0.05 + 0.5 * lip / 0.012 * 0.3), shine = true })
+			table.insert(list, { k = "cyl", cf = wand * CF(mx, my, z) * A(0, pi / 2, 0), size = V3(0.0425, 2 * prof + fat + lip, 2 * prof + fat + lip), color = lerpc(col, WHITE, 0.05 + 0.5 * lip / 0.012 * 0.3), shine = true })
 		end
 	end
 	local eye = self.cam.Position
@@ -522,14 +520,22 @@ function Dip:coat(wand, list, wet)
 			local l = wand:PointToObjectSpace(eye)
 			local a = math.atan2(l.Y, l.X) + 0.55
 			local len = min(nextTo, 0.36) - b.to
-			if len > 0.05 then table.insert(list, { k = "ball", cf = wand * CF(cos(a) * 0.137, sin(a) * 0.137, b.to + len * 0.5), size = V3(0.022, 0.022, len * 0.78), color = lerpc(b.c, WHITE, 0.82), neon = true, tr = 0.75 - 0.6 * g }) end
+			if len > 0.05 then
+				local n = max(2, floor(len / 0.05))
+				for q = 1, n do -- the light follows the turned shape
+					local z = b.to + len * (0.12 + 0.76 * (q - 0.5) / n)
+					local mx, my, r = K.wood(z)
+					local w = sin((q - 0.5) / n * pi) ^ 0.6
+					table.insert(list, { k = "ball", cf = wand * CF(mx + cos(a) * (r + 0.008), my + sin(a) * (r + 0.008), z), size = V3(0.02 * w, 0.02 * w, len * 0.76 / n * 1.7), color = lerpc(b.c, WHITE, 0.82), neon = true, tr = 0.75 - 0.6 * g })
+				end
+			end
 		end
 		local run = self.runs[i]
 		if b and run then -- where it tore, two runs stay in the coat
 			for k = 1, 2 do
 				local l = wand:PointToObjectSpace(eye)
 				local a = math.atan2(l.Y, l.X) - 0.5 + 0.8 * k - 0.4
-				for q = 0, 2 do table.insert(list, { k = "ball", cf = wand * CF(cos(a) * 0.14, sin(a) * 0.14, b.to + 0.05 + q * 0.035 * (1 + run)), size = V3(1, 1, 1.5) * (0.026 + 0.009 * q), color = lerpc(b.c, WHITE, 0.12), shine = true }) end
+				for q = 0, 2 do local z = b.to + 0.05 + q * 0.035 * (1 + run) local mx, my, r = K.wood(z) table.insert(list, { k = "ball", cf = wand * CF(mx + cos(a) * (r + 0.008), my + sin(a) * (r + 0.008), z), size = V3(1, 1, 1.5) * (0.026 + 0.009 * q), color = lerpc(b.c, WHITE, 0.12), shine = true }) end
 			end
 		end
 	end
@@ -569,7 +575,7 @@ function Dip:picture()
 		local shiver = if st > 0.85 then 0.012 * sin(t * 90) * (st - 0.85) / 0.25 else 0
 		for j = 0, 15 do
 			local k = (j + 0.5) / 16
-			local rr = 0.148 + (0.2 - 0.05 * st) * (1 - k) ^ 3.2
+			local rr = 0.112 + (0.2 - 0.05 * st) * (1 - k) ^ 3.2
 			table.insert(e, { k = "cyl", cf = CF(mid.X + (foot.X - POT.X) * k + shiver * k, mid.Y + tall * k, mid.Z + (foot.Z - POT.Z) * k) * A(0, 0, pi / 2), size = V3(tall / 16 + 0.006, 2 * rr, 2 * rr), color = lerpc(lerpc(rgb("#140c18"), col, 0.82), WHITE, 0.3 * k * k * st), shine = true })
 		end
 		if st > 0.6 then for i = 0, 11 do local a = i / 12 * 2 * pi + t * 2 ball(e, mid + V3(cos(a) * 0.17, tall + 0.01, sin(a) * 0.17), 0.012 + 0.02 * (st - 0.6), WHITE, NEON) end end

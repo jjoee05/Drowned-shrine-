@@ -667,11 +667,19 @@ end
 function Collar:ring(at, list, heat, live) -- at = the collar's own frame: X along the wand
 	local col = if heat < 0.28 then rgb("#c9ced6") else lerpc(rgb("#c9ced6"), hot(min(0.26 + heat * 0.4, 0.7)), min(1, (heat - 0.2) * 2.2))
 	local neon = heat > 0.42
-	for i = 0, 15 do
-		local a = i / 16 * 2 * pi
-		table.insert(list, { k = "block", cf = at * A(a, 0, 0) * CF(0, RING - 0.02, 0), size = V3(RW, 0.05, 0.075), color = if i % 2 == 0 then col else lerpc(col, BLACK, 0.08), neon = neon, metal = not neon })
+	-- a band with a belly, turned over at both ends into a twisted cord
+	for i = 0, 8 do
+		local u = (i - 4) / 4.5
+		local r = RING + 0.012 - 0.03 * u * u
+		local c = if neon then lerpc(col, rgb("#8a1c08"), 0.55 * u * u) else lerpc(col, BLACK, 0.1 * (i % 2) + 0.12 * u * u)
+		table.insert(list, { k = "cyl", cf = at * CF(u * RW * 0.5, 0, 0), size = V3(RW / 9 + 0.004, 2 * r, 2 * r), color = c, neon = neon, metal = not neon })
 	end
-	for _, s in { -1, 1 } do table.insert(list, { k = "cyl", cf = at * CF(s * RW * 0.5, 0, 0), size = V3(0.05, RING * 2 + 0.065, RING * 2 + 0.065), color = lerpc(col, WHITE, 0.12), neon = neon, metal = not neon }) end
+	for _, s in { -1, 1 } do
+		for i = 0, 15 do
+			local a = i / 16 * 2 * pi
+			table.insert(list, { k = "ball", cf = at * CF(s * RW * 0.5, 0, 0) * A(a, 0, 0) * CF(0, RING - 0.004, 0) * A(0, rad(38) * s, 0), size = V3(0.05, 0.05, 0.1), color = lerpc(col, if neon then rgb("#ffd890") else WHITE, 0.18), neon = neon, metal = not neon })
+		end
+	end
 	for _, m in self.marks do ball(list, (at * A(m.a, 0, 0) * CF(m.z, RING + 0.004, 0)).Position, 0.028, lerpc(col, BLACK, 0.55), nil) end
 	return col, neon
 end
@@ -1169,7 +1177,16 @@ end
 local KIND = { catch = Catch, brand = Brand, collar = Collar, silver = Silver, candles = Candles, birds = Birds, surge = Surge }
 Play.KIND = KIND
 -- the games that belong to one thing you unlock (Shared/CraftTasks): the unicorn's hair is woven, the leaf rune is grown...
-local KIT = { hot = hot, G = G, base = base, Aim = Aim, aimBase = aimBase, thread = thread, ball = ball, lerpc = lerpc, rgb = rgb, near = near, hot = hot, stick = stick, HOLE = HOLE, UPRIGHT = UPRIGHT, HANG = HANG, FEEDS = FEEDS, ONREST = ONREST, X = X, U = U, wick = wick, LONG = LONG, coreModel = Play.coreModel, EYE = EYE, LOOKS = LOOKS }
+-- how thick the wand really is at a place along it (measured on the model, bench_wand: wand_f_fine). z = along the wand, the tip is -. → where the middle of the wood is (it is a crooked wand), its radius
+local WOOD = { 0.065, 0.074, 0.106, 0.088, 0.09, 0.1, 0.095, 0.078, 0.082, 0.088, 0.091, 0.092, 0.092, 0.09, 0.086, 0.083, 0.081, 0.081, 0.086, 0.098, 0.112, 0.124, 0.124, 0.111, 0.094, 0.075, 0.05 } -- from -0.62 on, every 0.04
+local function wood(z)
+	local mx, my = clamp(0.0068 - 0.0215 * (z - 0.13), 0.001, 0.02), 0.0095
+	if z < -0.62 then return mx, my, 0.062 - 0.013 * clamp((-0.62 - z) / 2.1, 0, 1) * 1.8 end
+	local k = clamp((z + 0.62) / 0.04, 0, #WOOD - 1.001)
+	local i = floor(k)
+	return mx, my, WOOD[i + 1] + (WOOD[i + 2] - WOOD[i + 1]) * (k - i)
+end
+local KIT = { wood = wood, hot = hot, G = G, base = base, Aim = Aim, aimBase = aimBase, thread = thread, ball = ball, lerpc = lerpc, rgb = rgb, near = near, hot = hot, stick = stick, HOLE = HOLE, UPRIGHT = UPRIGHT, HANG = HANG, FEEDS = FEEDS, ONREST = ONREST, X = X, U = U, wick = wick, LONG = LONG, coreModel = Play.coreModel, EYE = EYE, LOOKS = LOOKS }
 for kind, class in require("./CraftTasks")(KIT) do KIND[kind] = class end
 for kind, class in require("./CraftCarve")(KIT) do KIND[kind] = class end -- the shaping of the wood, and the lacquer
 function Play.new(kind, c) return KIND[kind].new(c) end
