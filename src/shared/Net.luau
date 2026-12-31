@@ -17,9 +17,11 @@ Net.names = {
 	"MissionCue", -- (kind, payload) mission-specific client cues
 	"Hurt", -- ({amount, from: Vector3})
 	"Teleported", -- (areaKey) client fades back in, sets atmosphere
+	"Loading", -- ({on|need|keys|go, id}) the loading screen: server/LoadGate ↔ client/Loading
 	"Haggle", -- ({offer, patience, beat, max})
 	"Open", -- (panel, data?) a world prompt asks this player's client to open a panel: "Craft" | "Catalogue" | "Jobs" | "Newspaper" | "Papers" | "Customer" | "Journal"
 	-- client → server
+	"Loaded", -- ("hello" | id)
 	"Demo", -- ("up"|"back"|"town"|"shop"|"next"|"prev") the graphics demo (Shared/DemoMode, server/Demo)
 	"Tour", -- (stage: number | "home") the owner only: look at any shop stage without playing to it; nothing is saved meanwhile
 	"ClientReady", "DialogueReply", -- (key, choiceId)

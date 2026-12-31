@@ -375,6 +375,14 @@ local function demo(nights) return function(W) -- the graphics demo's buttons (c
 	W.step(0.2)
 	if nights then D.nights(true) end
 end end
+local function load_(k, name, tip) return function(W)
+	local Screen = W.require("src/first/LoadScreen")
+	Screen.show(name, tip, true)
+	Screen.progress(k)
+	W.step(2.5)
+end end
+L.loading = load_(0.62, nil, "If all the lamps go out at once, it isn't the wind.")
+L.loadingnight = load_(0.3, "The Drowned Bell", "A lantern on the ground can be lit from thirty feet, with a good wand and a bad temper.")
 L.demo_bar, L.demo_nights = demo(false), demo(true)
 function S.run(name, w, h, device)
 	local W = Stub.new({ w = w, h = h, device = device })

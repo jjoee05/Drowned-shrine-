@@ -21,6 +21,7 @@ local function slurp(d)
 end
 slurp("src/shared")
 slurp("src/client")
+slurp("src/first")
 local serde = require("@lune/serde")
 local Stub = {}
 local NOKEY = { Name = "Unknown" } -- Lune's KeyCode has no Unknown
