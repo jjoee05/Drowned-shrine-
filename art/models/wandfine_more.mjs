@@ -1,4 +1,4 @@
-// THE OTHER EIGHT WANDS (31 Dec): Items.patterns named twenty and only twelve could ever be learned. wand_k … wand_r and their close-up versions. Owner: hands.
+// THE OTHER EIGHT WANDS (31 Dec): Items.patterns named eighteen and only ten could ever be learned. wand_k … wand_r and their close-up versions. Owner: hands.
 // Built as the fine ones are (wandfine_set.mjs: same axis, grip at the origin, pommel z +0.42, tip z -2.78, slots wood / core / metal). The plain version is the same wand with fewer rings.
 import {C,T,V,J,lat,lathe,tor,ball,put,limb,surf,flat,twoSided,deform,lerp,ss,cl,sin,cos,PI,max,min,abs,exp,TAU,n2,fbm,tone} from './_still.mjs';
 import {fine,band,wind,onS,seam,poly} from './wandfine_set.mjs';
