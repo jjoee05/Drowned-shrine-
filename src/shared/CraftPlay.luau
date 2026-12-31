@@ -1087,7 +1087,11 @@ function Birds:step(dt, inp)
 	end)
 	for _, q in self.tame or {} do
 		q.t += dt
-		if not q.down then
+		if self.endAt and self.t > self.endAt - 1.0 + 0.05 * (q.s % 4) then -- when it is all over they go up together, out over your head
+			if not q.up then q.up, q.down, q.t = true, false, 0.3 self:say("bird", { p = q.p }) end
+			q.v = q.v:Lerp(V3(0.7 * sin(q.s * 3), 2.6, 3.4), 1 - exp(-dt * 3.2))
+			q.p += q.v * dt
+		elseif not q.down then
 			local d = q.seat + V3(0, 0.5 * clamp((q.seat - q.p).Magnitude - 0.2, 0, 1), 0) - q.p
 			q.v = q.v:Lerp(d.Unit * min(3.4, d.Magnitude * 2.6 + 0.25), 1 - exp(-dt * (1.4 + 2.2 * q.t)))
 			q.p += q.v * dt
@@ -1095,7 +1099,7 @@ function Birds:step(dt, inp)
 		end
 	end
 	for i = 1, 6 do self.flames[i] = near(self.flames[i], if i <= self.got * 6 / self.n then 1 else 0, dt, 8) end
-	if self.sent >= self.n and #self.birds == 0 and not self.endAt then self.endAt = self.t + (if self.got > 0 then 1.7 else 0.7) if self.gone == 0 then self:say("all", { praise = "Not one got out" }) end end
+	if self.sent >= self.n and #self.birds == 0 and not self.endAt then self.endAt = self.t + (if self.got > 0 then 2.4 else 0.7) if self.gone == 0 then self:say("all", { praise = "Not one got out" }) end end
 	if self.endAt and self.t > self.endAt then self.done = true end
 	return self:take()
 end
@@ -1317,6 +1321,8 @@ for kind, class in require("./CraftTasks")(KIT) do KIND[kind] = class end
 for kind, class in require("./CraftCarve")(KIT) do KIND[kind] = class end -- the shaping of the wood, and the lacquer
 function Play.new(kind, c) return KIND[kind].new(c) end
 Play.HOLD = { carve = Walk.STEP.carve[1] - 0.85, core = Walk.STEP.core[1] + 3.1, bind = Walk.STEP.bind[1] + 2.24, flick = Walk.STEP.flick[1] }
+-- only the rune needs the iron out of the fire. For a dip, a collar, resin... the walk stops when the wand lies on its rest
+function Play.hold(id, kind) return if id == "bind" and kind ~= "brand" then Walk.STEP.bind[1] + 1.02 else Play.HOLD[id] end
 function Play.EXIT(id, kind)
 	if id == "carve" then return Walk.STEP.carve[2] end -- it is turned and oiled: the hand takes it and goes
 	if id == "core" then return Walk.STEP.core[1] + 10.95 end
