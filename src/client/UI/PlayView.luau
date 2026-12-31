@@ -14,7 +14,7 @@ local TEACH = {
 	weave = { title = "Weave the hair", icon = "updown", text = "Three strands. Flick the stick towards the one that shines, just as the ring closes on it.", touch = "Three strands. Tap the side that shines, just as the ring closes on it.", say = "Left over, right over. Mostly." },
 	charm = { title = "Charm the serpent", icon = "circle", text = "The water remembers its owner. Keep your hand by its head and it will wind itself in.", touch = "The water remembers its owner. Keep your finger by its head and it will wind itself in.", say = "It goes pale just before it turns." },
 	rebirth = { title = "Out of the ashes", icon = "updown", text = "The plume burns and scatters. Catch the bright embers in your hand. Leave the ash.", touch = "The plume burns and scatters. Drag your hand to catch the bright embers. Leave the ash.", say = "Every ember you catch goes back into it." },
-	heart = { title = "The heartbeat", icon = "press", text = "It is still beating. Press with every beat as the ring closes, and it will calm.", touch = "It is still beating. Tap with every beat as the ring closes, and it will calm.", say = "Two and a rest. Two and a rest." },
+	heart = { title = "The heartbeat", icon = "press", text = "It is still beating. Press with every beat as the ring closes. Once you beat together the light goes, and you have to listen.", touch = "It is still beating. Tap with every beat as the ring closes. Once you beat together the light goes, and you have to listen.", say = "Two and a rest. It holds its breath before the last one." },
 	amber = { title = "The resin grip", icon = "updown", text = "It is still soft and it runs. Push up and down to roll the wand and keep the thick of it on top.", touch = "It is still soft and it runs. Drag up and down to roll the wand and keep the thick of it on top.", say = "Slowly. It is honey, not water." },
 	spiral = { title = "The carved spiral", icon = "updown", text = "The wood turns by itself. Move the knife left and right to stay on the chalk line.", touch = "The wood turns by itself. Drag the knife left and right to stay on the chalk line.", say = "Look at the chalk that is coming, not at the blade." },
 	mend = { title = "Mending: a broken cup", icon = "press", text = "Point at a piece and press to take hold. Bring it gently to the cup.", touch = "Tap a piece to take hold, then drag it gently to the cup.", say = "Rush it and it slips." },
@@ -124,7 +124,7 @@ function View.make(id, stage, data, coreColor)
 		function V.event(e)
 			local s = SAY[e.kind]
 			if s and s[2] == 0 then stage.say(s[1], s[3] * (e.w and 0.55 + 0.45 * e.w or 1), (s[4] or 1) * (if e.pitch then e.pitch elseif e.kind == "strike" then 0.8 + 0.05 * math.min(e.run or 0, 12) elseif e.kind == "coil" then 0.9 + 0.03 * (e.n or 0) elseif TUNE[e.kind] then TUNE[e.kind][(((e.n or 1) - 1) % 8) + 1] else 1)) end
-			if e.kind == "beat" then stage.say("bench_thump", 0.55, 0.55) end
+			if e.kind == "beat" then stage.say("bench_thump", 0.8, if e.n % 2 == 1 then 0.55 else 0.48) kit.rumble(0.45, 0.1, 0.09) end -- it has to be playable with the eyes shut
 			local q = SPARK[e.kind]
 			if q then stage.burst(e.p or g.plane.o, q[1], if q[2] == "core" then coreColor else q[2], q[3]) end
 			if e.kind == "burst" then stage.burst(e.p, 10, "#ffb45a") end
