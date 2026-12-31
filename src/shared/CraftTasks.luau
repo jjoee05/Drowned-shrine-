@@ -489,8 +489,25 @@ function Charm:picture()
 		self.H0 = self.H0 or self.H
 		self.H = away(self.H0, (self.tp - 0.2) / 0.9, 1)
 	end
-	local hx = mix(OPEN, EASY, 0.35 + 0.12 * sin(t * 2.4))
-	o.right = { hand = CF(self.H + V3(0.62, -0.5, 0.3)) * A(0, 0, 0.12 * sin(t * 1.9)) * HANG * FEEDS, x = hx }
+	-- the hand plays it like a flute: palm to its head wherever it swims, the fingers one after another, slower as it calms. When it pales they stop, wide open, and the hand leans the way it is going to turn
+	local fear = near(self.fear or 0, if self.pale and not self.phase then 1 else 0, 1 / 60, 9)
+	self.fear = fear
+	local at = self.H + V3(0.8, -1.12, 0.4 + 0.12 * fear)
+	local d = self.head - (self.H + V3(0.5, -0.5, 0.3))
+	d = V3(-0.8, 0.1, 0.45) + (if d.Magnitude > 0.05 then d.Unit * 0.55 else V3(0, 0, 0))
+	local sway = 0.3 * sin(t * 1.9) * (1 - fear) + 0.3 * self.dir * fear * (if self.turnAt < 0.45 then -1 else 0)
+	local F = V3(-0.22 + sway, 0.9, -0.42 + 0.12 * cos(t * 1.9)).Unit
+	local X_ = -(d - F * d:Dot(F)).Unit
+	local hx = mix(OPEN, EASY, 0.3)
+	local beat = 6.2 - 2.4 * self.calm
+	for i = 1, 5 do
+		local wave = max(0, sin(t * beat - (i - 1) * 0.85)) * (1 - fear) * (if i == 1 then 0.35 else 1)
+		hx[i][2] += 0.42 * wave - 0.22 * fear
+		hx[i][3] += 0.5 * wave - 0.2 * fear
+		hx[i][4] += 0.24 * wave - 0.08 * fear
+		hx[i][1] *= 1 + 0.9 * fear
+	end
+	o.right = { hand = CFrame.fromMatrix(at, X_, (-F):Cross(X_), -F), x = hx }
 	o.light = { p = self.head + V3(0, 0.1, 0.6), color = lerpc(sea, foam, 0.25), b = 1.6 + (if self.on then 1.1 else 0) }
 	return o
 end
@@ -534,11 +551,13 @@ function Rebirth:step(dt, inp)
 			table.remove(self.fall, i)
 			if q.ash then
 				self.ash += 1
+				self.ashAt = self.t
 				self.hits += 1
 				self.got = max(0, self.got - 1)
 				self:say("ashes", { p = q.p })
 			else
 				self.got += 1
+				self.gotAt = self.t
 				table.insert(self.fly, { a = q.p, t = 0 })
 				self:say("ember", { p = q.p, n = self.got, praise = if self.got % 5 == 0 then "Burning bright" else nil })
 			end
@@ -563,7 +582,7 @@ end
 function Rebirth:score() return clamp((1 - 0.05 * self.lost - 0.08 * self.ash) * min(1, self.got / self.need), 0, 1) end
 function Rebirth:progress() return if self.phase then 1 else min(1, self.got / self.need) * 0.95 end
 function Rebirth:picture()
-	local o = { cam = self.cam, fov = self.fov, wand = UPRIGHT, props = {}, extra = {}, arm = ARM }
+	local o = { cam = self.cam, fov = self.fov, wand = UPRIGHT, props = {}, extra = {}, arm = ARM, armL = V3(-ARM.X, ARM.Y, ARM.Z) }
 	local e, t = o.extra, self.t
 	local FIRE, DEEP = rgb("#ffb43c"), rgb("#ff5a1a")
 	local L = K.LONG[self.model]
@@ -607,7 +626,7 @@ function Rebirth:picture()
 			local up = (i % 6) / 6 * L * self.show
 			local at = top + V3((0.03 + 0.1 * q) * sin(i * 3 + t * 4), up + q * 0.55, 0.05 * cos(i * 2 + t))
 			local h = 0.3 * (1 - q) * (0.5 + 0.6 * self.show)
-			thread(e, at, at + V3(0.05 * sin(t * 9 + i), h + 0.01, 0), 0.05 * (1 - q) * (0.5 + 0.7 * self.show) + 0.004, lerpc(FIRE, DEEP, 0.2 + q), glow(0.05 + 0.4 * q))
+			thread(e, at, at + V3(0.05 * sin(t * 9 + i), h + 0.01, 0), 0.05 * (1 - q) * (0.5 + 0.7 * self.show) + 0.004, lerpc(FIRE, DEEP, 0.2 + q), { neon = true, tr = 0.05 + 0.4 * q, fire = true })
 		end
 		ball(e, top + V3(0, L * self.show * 0.5, 0), 0.35 + 0.45 * self.show, DEEP, glow(0.88))
 		for i = 1, 26 do -- and the air is full of it
@@ -624,13 +643,27 @@ function Rebirth:picture()
 			end
 		end
 		for _, q in self.fly do
-			local a = smooth(q.t)
+			local a = smooth((q.t - 0.24) / 0.76) -- it lies in the palms for a moment before it is thrown
+			q.a = q.a:Lerp(if q.t < 0.24 then self.H + V3(0, -0.28, 0.12) else q.a, 0.3)
 			ball(e, q.a:Lerp(top + V3(0, L * self.show, 0), a) + V3(0, 0.9 * sin(a * pi), 0.2 * sin(a * pi)), 0.09, WHITE, NEON)
 			ball(e, q.a:Lerp(top + V3(0, L * self.show, 0), max(0, a - 0.1)) + V3(0, 0.9 * sin(max(0, a - 0.1) * pi), 0.2 * sin(max(0, a - 0.1) * pi)), 0.07, FIRE, glow(0.4))
 		end
 		o.light = { p = top + V3(0.1, 0.5, 0.7), color = FIRE, b = 2.8 + 3 * self.show + 0.3 * sin(t * 11) }
 	end
-	o.right = { hand = CF(self.H + V3(0.2, -0.1, 0.05)) * HANG * FEEDS, x = mix(OPEN, EASY, 0.45) }
+	-- two hands, a bowl: it gives under what falls in, closes a little, and tosses it up into the feather. Ash burns: they fly apart and shake it off
+	local got = self.gotAt and t - self.gotAt or 9
+	local ouch = self.ashAt and max(0, 1 - (t - self.ashAt) / 0.7) or 0
+	local dip = if got < 0.14 then smooth(got / 0.14) elseif got < 0.5 then 1 - 1.5 * smooth((got - 0.14) / 0.14) + 0.5 * smooth((got - 0.28) / 0.22) else 0
+	local part = if self.phase then smooth(self.tp / 0.5) else 0
+	for _, side in { "right", "left" } do
+		local m = if side == "left" then -1 else 1
+		local w = 0.05 * sin(t * 1.7 + m) + 0.24 * ouch * sin(ouch * 22 + m)
+		local at = V3(self.H.X * m, self.H.Y, self.H.Z) + V3(0.53 + 0.35 * ouch + 0.6 * part, -0.62 - 0.17 * dip + w * 0.4, 0.5)
+		local fwd = V3(-0.17 + 0.25 * part + 0.2 * ouch, 0.62 - 0.3 * dip - 0.3 * part, -0.75)
+		local lift = 0.72 + 0.2 * dip - 0.75 * part + 0.9 * ouch * sin(ouch * 22 + m) -- the thumbs are the rim of it, the little fingers its bottom
+		local cup = CFrame.lookAt(at, at + fwd, V3(cos(lift), sin(lift), 0.15)) -- palm up
+		o[side] = { hand = cup, x = mix(OPEN, EASY, clamp(0.85 + 0.45 * dip - 0.6 * ouch - 0.6 * part, 0, 1.35)) }
+	end
 	return o
 end
 
