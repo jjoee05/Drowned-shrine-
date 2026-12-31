@@ -11,8 +11,8 @@ local U = {}
 U.DARK = 2.6 -- seconds behind the black, while one cart goes and the other comes
 U.FIRST, U.BETWEEN, U.STAY = 2.1, 2.7, 4.4
 U.crowd = {
-	{ x = -5.4, z = -10.6, turn = -0.30, at = 0.25, anim = "laugh" }, { x = -3.7, z = -11.7, turn = -0.16, at = 0.9, anim = "nod" }, { x = 4.0, z = -11.8, turn = 0.16, at = 0.5, anim = "wave" },
-	{ x = 5.5, z = -10.6, turn = 0.32, at = 0.1, anim = "lift" }, { x = 7.2, z = -9.4, turn = 0.5, at = 1.2, anim = "laugh" },
+	{ x = -4.6, z = -10.7, turn = -0.30, at = 0.25, anim = "laugh" }, { x = -3.1, z = -11.9, turn = -0.16, at = 0.9, anim = "nod" }, { x = 3.4, z = -12.0, turn = 0.16, at = 0.5, anim = "wave" },
+	{ x = 4.9, z = -10.8, turn = 0.32, at = 0.1, anim = "lift" }, { x = 6.5, z = -9.7, turn = 0.5, at = 1.2, anim = "laugh" },
 }
 local function sm(a, b, t) local u = clamp((t - a) / (b - a), 0, 1) return u * u * u * (u * (u * 6 - 15) + 10) end
 function U.order(lamps) -- the hanging lantern on the road's side first, on along the front, and in to the back
@@ -52,7 +52,7 @@ function U.shot(u, t)
 	local along = sm(u.wake[1] + 0.35, max(u.wake[1] + 0.9, u.all - 0.1), t)
 	local p2, l2 = V3(z.X * 0.5 + a.X * 0.5 + s * 1.2, 5.1, min(a.Z, -4) - 5.6 * min(1.08, far)), z:Lerp(a, 0.35)
 	-- and back, over the shoulders of whoever has come
-	local p3, l3 = V3(u.mid.X + s * 0.6, 5.9, -16.2 * far), V3(u.mid.X, 5.5, -2)
+	local p3, l3 = V3(u.mid.X + s * 0.6, 6.0, -17.4 * far), V3(u.mid.X, 5.5, -2)
 	local near, back = sm(0.1, U.FIRST - 0.05, t), sm(u.all - 0.5, u.all + 1.9, t)
 	local creep = clamp((t - u.all) / U.STAY, 0, 1.2)
 	p3 += V3(-s * 1.1 * creep, 0.25 * creep, 0.9 * creep)
