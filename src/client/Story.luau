@@ -496,7 +496,7 @@ films.Hushed = { phases = { Day = true, Night = true, Finale = true, Closing = t
 	return true
 end }
 
--- at nightfall, somebody who does not know he is watched (server/Hooks; films.Hook is the evening after a move). A slow walk of the eye, and no words
+-- at nightfall, somebody who does not know he is watched (server/Hooks; films.Alone is the Inspector by himself, after a move). A slow walk of the eye, and no words
 films.Unseen = { phases = { Night = true, Closing = true }, seconds = 9, play = function(film, p)
 	for _, k in { "from", "to", "at0", "at1" } do if typeof(p[k]) ~= "Vector3" then return false end end
 	local me = eye()

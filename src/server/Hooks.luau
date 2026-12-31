@@ -1,7 +1,7 @@
 --!nonstrict
--- WHAT IS SEEN AND NOT SAID (talk/10_STORY.md, 4). At nightfall, in chapters 2, 4, 5 and 6, ten seconds of somebody who does not know he is watched. No words. It is why anybody wants tomorrow. Owner: characters.
+-- WHAT IS SEEN AND NOT SAID (talk/10_STORY.md, 4). At nightfall, once in every chapter, ten seconds of somebody who does not know he is watched. No words. It is why anybody wants tomorrow. Owner: characters.
 -- Hooks.play(n) yields until it is over; Cast.event calls it for a beat with `hook = n` (Story/Dialogue.beats). The camera: client/Story films.Unseen. Nobody misses anything by skipping it: he only misses the best part.
--- 1 and 3 are not played: the evening after a move shows the same (Shared/DayHook, day). They stay here for whoever wants the acting.
+-- The Inspector alone with his case and his stamp, and the last hollow, are day's (Shared/DayHook, films.Alone).
 --   1 Ambrose, alone at the roadside, holds your twig like glass. It coughs. He puts it away where nobody can take it.
 --   2 Far down the road Hollow buys a wand from a man in a hood. It is one of yours.
 --   3 Hollow, outside your new door. One finger, not quite touching. He goes on.

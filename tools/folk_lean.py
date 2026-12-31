@@ -61,6 +61,46 @@ def hats(b): # every brim was a flat plate and every ribbon a thread standing of
     R['POSITION'][:]=B.astype(R['POSITION'].dtype)
     c=R['COLOR_0'];g=u8(c);v=c[:,:3].astype(float)/g
     if np.median(v.max(1)-v.min(1))<.07 and np.median(v)>.25: c[:,:3]=(np.clip(v*.16,0,1)*g).astype(c.dtype) # a pale grey ribbon read as air between brim and crown
+def cuffs(b): # a robe's sleeve was two skins, cloth and lining, that came through each other (dark specks at the elbow), and ended in a stiff ring round half the hand. The lining goes, the cloth is gathered to the wrist, and a turned-back cuff is sewn on
+    m=b.M.get('robe_Felt');Hs=[x for n,x in b.M.items() if n.startswith('hands')]
+    if m is None or not Hs or 'HandR' not in b.B: return
+    P=m['POSITION'].astype(float);W=m['WEIGHTS_0'].astype(float);W/=np.maximum(W.sum(1,keepdims=True),1e-9);J=m['JOINTS_0'].astype(int);own=[i for i,n in enumerate(b.names) if n.startswith(('LowerArm','Hand','Fingers'))] # hips and neck are kept with the hands
+    S=np.concatenate([x['POSITION'][(np.isin(x['JOINTS_0'],own)*x['WEIGHTS_0'].astype(float)).sum(1)>.6*x['WEIGHTS_0'].astype(float).sum(1)] for x in Hs]).astype(float);R=P.copy();N=m['NORMAL'][:,:3].astype(float)
+    T=m['I'].reshape(-1,3).astype(int);drop=np.zeros(len(T),bool);more={a:[m[a]] for a in m if isinstance(m[a],np.ndarray) and a!='I'};tri=[];n0=len(P)
+    rd=lambda D,wr:np.array([np.median(wr[np.argsort(x)[:6]]) for x in D]);col=m['COLOR_0'];cg=u8(col)
+    for k in 'RL':
+        h,e=b.B['Hand'+k],b.B['LowerArm'+k];long=np.linalg.norm(h-e);ax=(h-e)/long;on=sum((J==b.names.index(n+k))*W for n in('LowerArm','Hand')).sum(1);t=(P-h)@ax
+        s=(S-h)@ax;w=S[(np.abs(s+.03)<.06)&(np.linalg.norm(S-h,axis=1)<.4)];mid=(w.max(0)+w.min(0))/2 if len(w)>8 else h
+        f=np.cross(ax,[1.,0,0]);f/=np.linalg.norm(f);g_=np.cross(ax,f);D=P-mid;a,c=D@f,D@g_;r=np.hypot(a,c)+1e-9;an=np.arctan2(c,a);wd=w-mid;wa=np.arctan2(wd@g_,wd@f);wr=np.hypot(wd@f,wd@g_)
+        near=(on>.45)&(np.linalg.norm(P-h,axis=1)<long+.2);out=(N*(f*np.cos(an)[:,None]+g_*np.sin(an)[:,None])).sum(1)
+        inner=near&(out<-.15);end=near&(t>-.045);drop|=(inner[T].sum(1)>=2)&near[T].all(1);drop|=end[T].any(1)&near[T].all(1)
+        q=np.where(near)[0];rw=rd(np.abs((an[q][:,None]-wa[None]+np.pi)%(2*np.pi)-np.pi),wr);g=ss(-.60,-.13,t[q]);r2=rw+.042+np.maximum(r[q]-rw,0)*.16+.013*np.sin(an[q]*8+2)*np.exp(-((t[q]+.20)/.13)**2)
+        rn=r[q]+(np.minimum(r2,np.maximum(r[q],rw+.03))-r[q])*g;R[q]=P[q]+(f*np.cos(an[q])[:,None]+g_*np.sin(an[q])[:,None])*(rn-r[q])[:,None]
+        M=30;A=np.linspace(0,2*np.pi,M,endpoint=False);A=(A+np.pi)%(2*np.pi)-np.pi;rw=rd(np.abs((A[:,None]-wa[None]+np.pi)%(2*np.pi)-np.pi),wr);rw=np.mean([np.roll(rw,z) for z in(-2,-1,0,1,2)],0)
+        prof=[(-.185,.034),(-.190,.066),(-.165,.084),(-.10,.088),(-.02,.086),(.030,.082),(.048,.064),(.044,.036),(.01,.012),(-.06,.004)];V=[]
+        for y,o in prof: V.append(mid+ax*(y+.010*np.sin(A*2+1)*(y>-.1)-((mid-h)@ax))[:,None]+(f*np.cos(A)[:,None]+g_*np.sin(A)[:,None])*(rw+o+.005*np.sin(A*5+y*30))[:,None])
+        V=np.array(V);K=len(prof);id_=lambda y,x:n0+y*M+x%M;ts=[]
+        for y in range(K-1):
+            for x in range(M): ts+=[(id_(y,x),id_(y+1,x),id_(y+1,x+1)),(id_(y,x),id_(y+1,x+1),id_(y,x+1))]
+        ts=np.array(ts);F=V.reshape(-1,3);fn=np.cross(F[ts[:,1]-n0]-F[ts[:,0]-n0],F[ts[:,2]-n0]-F[ts[:,0]-n0]);vn=np.zeros_like(F);[np.add.at(vn,ts[:,i]-n0,fn) for i in range(3)]
+        rad=np.tile(f*np.cos(A)[:,None]+g_*np.sin(A)[:,None],(K,1))
+        if (vn[M*3:M*4]*rad[M*3:M*4]).sum()<0: ts=ts[:,::-1];vn=-vn
+        vn/=np.maximum(np.linalg.norm(vn,axis=1,keepdims=True),1e-12);o_=near&(out>.3)&(t<-.1);src=np.where(o_)[0]
+        if not len(src): continue
+        base=np.median(col[src][:,:3].astype(float),0)
+        for a_,L_ in more.items():
+            z=np.repeat(m[a_][src[:1]],len(F),0)
+            if a_=='POSITION': z[:]=F
+            elif a_=='NORMAL': z[:,:3]=(vn*u8(m[a_])).astype(z.dtype)
+            elif a_=='COLOR_0': z[:,:3]=np.clip(base*(.86+.10*np.sin(np.tile(A,K)*7+np.repeat(np.arange(K),M)))[:,None]*np.repeat([.8,.95,1.1,1.05,1.05,1.12,1.0,.6,.4,.35],M)[:,None],0,cg).astype(z.dtype)
+            elif a_=='JOINTS_0': z[:]=0;z[:,0]=b.names.index('LowerArm'+k);z[:,1]=b.names.index('Hand'+k)
+            elif a_=='WEIGHTS_0': v=np.repeat(ss(-.16,.10,np.array([y for y,_ in prof]))*.55,M);h_=u8(m[a_]);z[:]=0;z[:,1]=(v*h_).astype(z.dtype) if h_==1 else np.round(v*h_).astype(z.dtype);z[:,0]=h_-z[:,1]
+            L_.append(z)
+        tri.append(ts);n0+=len(F)
+    ch=np.linalg.norm(R-P,axis=1)>1e-5;K_=T[~drop];fn=np.cross(R[K_[:,1]]-R[K_[:,0]],R[K_[:,2]]-R[K_[:,0]]);u,k=np.unique(P.round(4),axis=0,return_inverse=True);k=k.ravel();A=np.zeros((len(u),3));[np.add.at(A,k[K_[:,i]],fn) for i in range(3)];A=A[k];A/=np.maximum(np.linalg.norm(A,axis=1,keepdims=True),1e-12)
+    more['NORMAL'][0]=m['NORMAL'].copy();more['NORMAL'][0][ch,:3]=(A[ch]*u8(m['NORMAL'])).astype(m['NORMAL'].dtype);more['POSITION'][0]=R.astype(m['POSITION'].dtype)
+    for a_,L_ in more.items(): m[a_]=np.concatenate(L_)
+    m['I']=np.concatenate([K_]+tri).ravel().astype(np.uint32)
 def capes(b): # the little cape of a robe hung on the chest alone, so an arm that came forward went through it. What lies on an arm goes with the arm, and lies a finger above it
     m=b.M.get('robe_Felt')
     if m is None or 'UpperArmR' not in b.B: return 0
@@ -121,7 +161,7 @@ def locks(b): # hair ended in one clean line, like a lid. Small locks grow out o
     if not L: return
     V,I,U,Q=tubes(L,4);like=next(n for n in b.M if n.startswith('hair'));b.add('locks_Hair',like,V,I,np.array(col)[Q]*(.80+.28*U)[:,None],{'Head':np.ones(len(V))})
 def lean(data):
-    b=Body(data);eyes(b);hats(b);pits(b);capes(b);locks(b);one=lambda P:np.round(P,4);every={};n0=n1=0
+    b=Body(data);eyes(b);hats(b);cuffs(b);pits(b);capes(b);locks(b);one=lambda P:np.round(P,4);every={};n0=n1=0
     for n,m in b.M.items():
         for k in {tuple(q) for q in one(m['POSITION'])}: every[k]=every.get(k,0)+1
     k_of=lambda n:next((k for s,k in KEEP if n.startswith(s)),CLOTH);less=min(1,MOST/sum(len(m['I'])//3*k_of(n) for n,m in b.M.items()))   # nobody over MOST, however big he is

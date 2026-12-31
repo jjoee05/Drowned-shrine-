@@ -426,6 +426,7 @@ Dialogue.beats = {
 	{ id = "c1_dawn", scene = "c1_dawn", chapter = 1, at = "Dawn", nth = 1, who = "pip" },
 	{ id = "ambrose_first", scene = "ambrose_first", chapter = 1, at = "first_customer", who = "ambrose", sets = "ambrose_met" },
 	{ id = "hollow_first", scene = "hollow_first", chapter = 1, at = "first_certificate", who = "hollow", sets = "hollow_met" },
+	{ id = "hook1", hook = 1, chapter = 1, at = "Night", nth = 1 }, -- server/Hooks: seen, not said
 	{ id = "c1_night", scene = "c1_night", chapter = 1, at = "Night", nth = 1 },
 	{ id = "c1_dawn2", scene = "c1_dawn2", chapter = 1, at = "Dawn", nth = 2 },
 	{ id = "c1_closing2", scene = "c1_closing2", chapter = 1, at = "Closing", nth = 3 },
@@ -438,6 +439,7 @@ Dialogue.beats = {
 	{ id = "stage3", scene = "stage3", chapter = 3, at = "stage3" },
 	{ id = "c3_dawn1", scene = "c3_dawn1", chapter = 3, at = "Dawn", nth = 1 },
 	{ id = "c3_closing1", scene = "c3_closing1", chapter = 3, at = "Closing", nth = 1 },
+	{ id = "hook3", hook = 3, chapter = 3, at = "Night", nth = 1 }, -- server/Hooks: seen, not said
 	{ id = "c3_night1", scene = "c3_night1", chapter = 3, at = "Night", nth = 1 },
 	{ id = "c3_dawn2", scene = "c3_dawn2", chapter = 3, at = "Dawn", nth = 2 },
 	{ id = "c3_closing2", scene = "c3_closing2", chapter = 3, at = "Closing", nth = 2 },
