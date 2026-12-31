@@ -6,10 +6,10 @@
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Theme = require("./Theme")
 local Draw = require("./Draw")
+local Doodles = require("./JournalDoodles")
 local Ready = require("./Ready")
 local C, F, box, text, line, hex = Theme.C, Theme.F, Theme.box, Theme.text, Theme.line, Theme.hex
 local INK, GREY = hex("#231d18"), hex("#5a5046")
-local AN = { 0.5, 0.5 }
 local PW, PH, FOLD = 1240, 984, 470
 
 -- ── what the editor sends ───────────────────────────────────────────────────────────────────────────────────
@@ -34,74 +34,7 @@ local function issue(data)
 	}
 end
 
--- ── woodcuts: one small bad drawing a day, chosen by what is in the news ─────────────────────────────────────────
-local function pen(f, pts, th, col) for i = 2, #pts do line(f, pts[i - 1][1], pts[i - 1][2], pts[i][1], pts[i][2], th or 4, col or INK, { round = true, z = 3 }) end end
-local function blob(f, x, y, w, h, o) return box(f, x, y, w, h, { color = (o and o.color) or INK, corner = (o and o.corner) or 0.5, anchor = AN, rot = o and o.rot, z = (o and o.z) or 3 }) end
-local PAPER = hex("#e6dfcd")
-local CUT = {}
-function CUT.cat(f) -- in office
-	blob(f, 165, 170, 116, 130) blob(f, 165, 92, 92, 80, { z = 4 })
-	for s = -1, 1, 2 do
-		pen(f, { { 165 + s * 40, 84 }, { 165 + s * 40, 42 }, { 165 + s * 14, 60 } }, 12)
-		blob(f, 165 + s * 19, 90, 17, 13, { color = PAPER, z = 5 }) blob(f, 165 + s * 19, 90, 4, 13, { z = 6 })
-		for i = -1, 1 do line(f, 165 + s * 26, 108 + i * 3, 165 + s * 72, 106 + i * 11, 2, INK, { z = 5 }) end
-	end
-	pen(f, { { 215, 220 }, { 262, 206 }, { 268, 160 }, { 248, 146 } }, 13)
-	pen(f, { { 126, 132 }, { 165, 158 }, { 204, 132 } }, 7, PAPER) blob(f, 165, 166, 24, 24, { color = PAPER, z = 5 }) blob(f, 165, 166, 14, 14, { z = 6 })
-end
-function CUT.duck(f)
-	blob(f, 172, 166, 168, 84) blob(f, 96, 108, 62, 58, { z = 4 }) pen(f, { { 104, 120 }, { 122, 150 } }, 30) pen(f, { { 246, 156 }, { 276, 130 } }, 18)
-	pen(f, { { 70, 110 }, { 40, 116 }, { 68, 120 } }, 9) blob(f, 90, 100, 11, 11, { color = PAPER, z = 5 })
-	pen(f, { { 146, 150 }, { 190, 142 }, { 226, 164 }, { 180, 178 }, { 150, 164 } }, 4, PAPER)
-	for i = 0, 2 do pen(f, { { 50 + i * 30, 218 + i * 10 }, { 110 + i * 30, 212 + i * 10 }, { 170 + i * 30, 220 + i * 10 }, { 240 + i * 14, 213 + i * 10 } }, 3) end
-end
-function CUT.tree(f)
-	pen(f, { { 166, 236 }, { 160, 170 }, { 170, 120 } }, 26) pen(f, { { 164, 150 }, { 112, 108 }, { 96, 66 } }, 11) pen(f, { { 168, 136 }, { 224, 96 }, { 244, 54 } }, 11) pen(f, { { 170, 124 }, { 172, 60 }, { 150, 34 } }, 9)
-	for _, q in { { 112, 108, 66, 96 }, { 224, 96, 262, 104 }, { 96, 66, 72, 40 }, { 244, 54, 268, 34 }, { 172, 66, 200, 34 } } do line(f, q[1], q[2], q[3], q[4], 6, INK, { round = true, z = 3 }) end
-	for s = -1, 1, 2 do blob(f, 164 + s * 6, 160, 6, 9, { color = PAPER, z = 5 }) end
-	pen(f, { { 160, 232 }, { 122, 246 } }, 12) pen(f, { { 172, 232 }, { 214, 240 } }, 12)
-end
-function CUT.bridge(f)
-	for i = 0, 11 do
-		local a, b = math.pi * (1 - i / 12), math.pi * (1 - (i + 1) / 12)
-		for _, r in { 92, 128 } do line(f, 165 + math.cos(a) * r, 206 - math.sin(a) * r * 0.86, 165 + math.cos(b) * r, 206 - math.sin(b) * r * 0.86, 6, INK, { round = true, z = 3 }) end
-		line(f, 165 + math.cos(a) * 92, 206 - math.sin(a) * 79, 165 + math.cos(a) * 128, 206 - math.sin(a) * 110, 4, INK, { z = 3 })
-	end
-	for s = -1, 1, 2 do blob(f, 165 + s * 22, 172, 22, 15) blob(f, 165 + s * 22, 173, 7, 7, { color = PAPER, z = 5 }) end
-	for i = 0, 2 do pen(f, { { 34, 216 + i * 11 }, { 120, 210 + i * 11 }, { 205, 217 + i * 11 }, { 296, 211 + i * 11 } }, 3) end
-end
-function CUT.hat(f)
-	blob(f, 165, 206, 236, 34) pen(f, { { 118, 198 }, { 144, 112 }, { 192, 48 } }, 24) pen(f, { { 212, 198 }, { 190, 124 }, { 192, 48 } }, 24) blob(f, 164, 166, 92, 74, { corner = 14 }) blob(f, 170, 112, 48, 70, { corner = 12, rot = 14 })
-	pen(f, { { 112, 184 }, { 164, 192 }, { 220, 182 } }, 8, PAPER) box(f, 152, 178, 28, 22, { stroke = 4, strokeColor = PAPER, z = 5 })
-end
-function CUT.bird(f) -- crows, pigeons, and on one occasion the sun
-	for i, q in { { 92, 96, 1 }, { 210, 74, 0.8 }, { 164, 160, 1.25 }, { 262, 150, 0.6 } } do
-		local x, y, s = q[1], q[2], q[3]
-		pen(f, { { x - 56 * s, y - 14 * s }, { x - 24 * s, y - 24 * s }, { x, y }, { x + 26 * s, y - 28 * s }, { x + 58 * s, y - 16 * s } }, 10 * s) blob(f, x, y + 5 * s, 34 * s, 17 * s) pen(f, { { x + 14 * s, y + 4 * s }, { x + 30 * s, y + 7 * s } }, 5 * s)
-	end
-	pen(f, { { 34, 232 }, { 130, 222 }, { 300, 234 } }, 5)
-end
-function CUT.bell(f) -- also clocks: the block was cut for one and is used for both
-	blob(f, 165, 134, 176, 176) blob(f, 165, 134, 148, 148, { color = PAPER, z = 4 })
-	for i = 0, 12 do local a = i / 13 * 6.283 - 1.57 blob(f, 165 + math.cos(a) * 62, 134 + math.sin(a) * 62, 8, 8, { z = 5 }) end
-	line(f, 165, 134, 165, 84, 8, INK, { round = true, z = 6 }) line(f, 165, 134, 200, 150, 9, INK, { round = true, z = 6 }) blob(f, 165, 134, 15, 15, { z = 7 })
-	for s = -1, 1, 2 do line(f, 165 + s * 54, 210, 165 + s * 74, 238, 13, INK, { round = true, z = 2 }) end
-end
-function CUT.bucket(f)
-	pen(f, { { 96, 104 }, { 118, 222 }, { 212, 222 }, { 234, 104 } }, 9)
-	for i = 0, 7 do line(f, 106 + i * 17, 112, 122 + i * 12.4, 218, 5, INK, { z = 3 }) end
-	blob(f, 165, 104, 144, 32) blob(f, 165, 104, 124, 20, { color = PAPER, z = 5 }) pen(f, { { 96, 100 }, { 120, 44 }, { 165, 28 }, { 210, 44 }, { 234, 100 } }, 6)
-	pen(f, { { 252, 176 }, { 268, 204 }, { 252, 214 }, { 240, 202 }, { 252, 176 } }, 5)
-end
-function CUT.hole(f)
-	blob(f, 165, 176, 230, 74) for i = 0, 5 do blob(f, 165, 176 + i * 2, 214 - i * 30, 62 - i * 10, { color = hex(({ "#231d18", "#3a322b", "#1b1613", "#3a322b", "#1b1613", "#0e0b09" })[i + 1]), z = 4 + i }) end
-	blob(f, 226, 76, 40, 44) blob(f, 226, 54, 62, 9) blob(f, 226, 40, 36, 30, { corner = 4 }) pen(f, { { 226, 96 }, { 236, 138 } }, 34) pen(f, { { 222, 104 }, { 188, 128 } }, 8) for i = 0, 6 do line(f, 40 + i * 9, 214 + i * 2, 24 + i * 13, 236, 3, INK, { z = 2 }) end
-end
-function CUT.candle(f) -- the paper's own block, for days with no picture
-	blob(f, 165, 172, 46, 118, { corner = 5 }) blob(f, 165, 234, 128, 16) pen(f, { { 224, 232 }, { 250, 216 }, { 236, 200 }, { 222, 218 } }, 7) line(f, 165, 112, 165, 98, 5, INK, { z = 3 })
-	blob(f, 165, 76, 24, 48) blob(f, 165, 84, 10, 24, { color = PAPER, z = 5 }) pen(f, { { 152, 122 }, { 152, 160 } }, 6, PAPER)
-	for i = 0, 11 do local a = i / 12 * 6.283 line(f, 165 + math.cos(a) * 46, 78 + math.sin(a) * 46, 165 + math.cos(a) * (if i % 2 == 0 then 76 else 62), 78 + math.sin(a) * (if i % 2 == 0 then 76 else 62), 4, INK, { round = true, z = 2 }) end
-end
+-- ── woodcuts: one picture a day, chosen by what is in the news. Cut from our own models by tools/engrave.py (n_cat, n_duck ..) ─────
 local WORDS = { { "cat", { "CAT", "DEPUTY MAYOR", "KITTEN" } }, { "tree", { "TREE", "MARROW" } }, { "bridge", { "BRIDGE" } }, { "hat", { "HAT", "GHOST", "SCARECROW" } }, { "duck", { "DUCK", "SWIMMING", "UNDER WATER", "GOOSE" } }, { "bird", { "CROW", "SUNS", "PIGEON", "OWL" } }, { "bell", { "CLOCK", "BELL", "COACH" } }, { "bucket", { "BUCKET", "FIRE", "JAR" } }, { "hole", { "HOLE", "SAFE", "MAYOR" } } }
 local function cutFor(headline)
 	for _, w in WORDS do for _, k in w[2] do if string.find(headline, "%f[%a]" .. k) then return w[1] end end end
@@ -157,9 +90,9 @@ return function(ui, d)
 	column(830, q.articles[2])
 	for _, x in { 428, 811 } do box(B, x, y0 + 14, 1.5, 282, { color = GREY }) end
 	local kind = cutFor(q.headline)
-	local art = box(B, 455, y0 + 16, 330, 250, { color = PAPER, stroke = 5, strokeColor = INK, z = 3, clip = true, name = "Woodcut" })
-	for i = 0, 12 do line(art, 0, 12 + i * 20, 330, 8 + i * 20 + (i % 3) * 3, if i % 2 == 0 then 1.4 else 2.2, INK, { trans = 0.72, z = 1 }) end -- the grain of the block
-	CUT[kind](art)
+	local art = box(B, 455, y0 + 16, 330, 250, { trans = 1, z = 3, clip = true, name = "Woodcut" })
+	Doodles.engrave(art, Doodles.faces["n_" .. kind], 0, -40, 330, INK)
+	for _, q in { { 0, 0, 330, 3 }, { 0, 247, 330, 3 }, { 0, 0, 3, 250 }, { 327, 0, 3, 250 } } do box(art, q[1], q[2], q[3], q[4], { color = INK, z = 5 }) end
 	text(B, CAPTION[kind], 436, y0 + 268, 368, 34, { font = F.italic, size = 25, color = GREY, align = "c", v = "m", scaled = true, min = 23 })
 	local y1 = y0 + 308
 	box(B, 36, y1, PW - 72, 2, { color = INK })

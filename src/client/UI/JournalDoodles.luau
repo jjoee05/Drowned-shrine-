@@ -48,20 +48,24 @@ function Doodles.engrave(parent, face, x, y, size, color)
 	local dx, dy = math.cos(ANG), math.sin(ANG)
 	local n, l, w = face.n, face.l, face.w or 2
 	local pitch = size * 2 * R / l
+	local at, runs = 1, face.rows
 	for k = 0, l - 1 do
 		local c = ((k + 0.5) / l - 0.5) * 2 * R
 		local ox, oy = 0.5 - dy * c, 0.5 + dx * c
-		local row = string.sub(face.rows, k * n + 1, (k + 1) * n)
-		local i = 1
-		while i <= n do
-			local ch = string.sub(row, i, i)
-			local j = i
-			while j <= n and string.sub(row, j, j) == ch do j += 1 end
-			if ch ~= "0" then
-				local a, b = ((i - 1) / n - 0.5) * 2 * R, ((j - 1) / n - 0.5) * 2 * R
-				Theme.line(f, (ox + dx * a) * size, (oy + dy * a) * size, (ox + dx * b) * size, (oy + dy * b) * size, math.max(1, pitch * 0.2 * tonumber(ch)), color)
+		local i, from, was = 0, 0, 0
+		while i <= n do -- runs are joined where a long one had to be cut in two
+			local broad = if i < n then string.byte(runs, at) - 48 else 0
+			if broad ~= was then
+				if was > 0 then
+					local a, b = (from / n - 0.5) * 2 * R, (i / n - 0.5) * 2 * R
+					Theme.line(f, (ox + dx * a) * size, (oy + dy * a) * size, (ox + dx * b) * size, (oy + dy * b) * size, math.max(1, pitch * 0.2 * was), color)
+				end
+				from, was = i, broad
 			end
-			i = j
+			if i == n then break end
+			local q = string.byte(runs, at + 1)
+			i += if q >= 97 then q - 70 elseif q >= 65 then q - 64 else q + 5
+			at += 2
 		end
 	end
 	for _, e in face.edge do
