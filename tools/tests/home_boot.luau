@@ -534,6 +534,16 @@ while S.now() < SECONDS and serious() < 12 do
 			for _ = 1, 40 do W.step(0.05, 1 / 20) local n = 0 for _, d in f and f:GetChildren() or {} do if d:IsA("BasePart") then n += 1 end end most = math.max(most, n) end
 			print(`  the jar: stands {f ~= nil}, level {low} then {DJ.level()}, {most - 1} coins in the air at most`)
 			if not f or not low or low > 5 or DJ.level() ~= 10 or most < 4 then table.insert(W.errors, "the jar is not as it should be") end
+			for _ = 1, 20 do W.step(0.1, 1 / 10) end
+			local lid = DJ.lid() -- and it is bought from the jar: over it goes, empty, the coins on the counter
+			CS.data.phase = "Closing"
+			for _ = 1, 4 do W.step(0.1, 1 / 10) end
+			CS.data.coins = 0
+			local flat, out = 0, 0
+			for i = 1, 34 do W.step(0.05, 1 / 20) if i == 34 and f then for _, d in f:GetChildren() do if d:IsA("Part") and math.abs(d.Size.X - 0.025) < 1e-3 then flat += 1 if d.Position.Y > -100 then out += 1 end end end end end
+			print(`  bought from the jar: a seat for the moth {lid ~= nil}, {out} of {flat} coins on the counter`)
+			if not lid or flat < 40 or out < flat then table.insert(W.errors, "the jar did not tip") end
+			for _ = 1, 100 do W.step(0.1, 1 / 10) end
 			CS.data.coins, CS.data.phase = coins, phase
 		end
 		do -- his case on the counter (client/DayCase)

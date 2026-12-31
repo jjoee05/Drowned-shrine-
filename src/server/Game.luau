@@ -11,6 +11,7 @@ local CaseGen = require(Shared.CaseGen)
 local DayMix = require(Shared.DayMix)
 local DayUnveil = require(Shared.DayUnveil)
 local DayRide = require(Shared.DayRide)
+local DayJar = require(Shared.DayJar)
 local Regulars = require(Shared.Story.Regulars)
 local Actor = require(Shared.Actor)
 local Newspaper = require(Shared.Story.Newspaper)
@@ -72,8 +73,8 @@ function Game.setPhase(p: string)
 	State.patch({ phase = p, countdown = State.NIL })
 	updatePrompts()
 end
-local function hook(kind: string, marker: string, map: string, o, fn)
-	local part = Maps.markerPart(marker, map)
+local function hook(kind: string, marker: any, map: string, o, fn)
+	local part = if type(marker) == "string" then Maps.markerPart(marker, map) else marker
 	if not part then return end
 	prompts[kind] = prompts[kind] or {}
 	o.name = "Do_" .. kind
@@ -87,6 +88,32 @@ local function board(map: string) hook("board", "NightBoard", map, { action = "L
 	end) end
 local function street() board("Street") updatePrompts() end -- once, each time the lane is put up
 -- prompts live inside the shop model and go when it goes
+local tipped = 0 -- until when the savings jar is still lying down
+local function jar(shop: string): Instance? -- where the savings jar stands on every screen (client/DayJar: beside the cushion): the press belongs there
+	local map = workspace:FindFirstChild(shop)
+	if not map then return nil end
+	local ok, at = pcall(function()
+		local c = Cast.spot("Customer").Position
+		for _, name in { "wandbox_open", "coin_pile" } do
+			local best, near = nil, 9
+			for _, m in map:GetDescendants() do
+				if m:IsA("Model") and string.find(m.Name, name, 1, true) then
+					local sum, n = Vector3.zero, 0
+					for _, p in m:GetChildren() do if p:IsA("BasePart") then sum += p.Position n += 1 end end
+					if n > 0 and (sum / n - c).Magnitude < near then best, near = sum / n, (sum / n - c).Magnitude end
+				end
+			end
+			if best then return best end
+		end
+		return nil
+	end)
+	if not ok or not at then return nil end
+	local p = Instance.new("Part")
+	p.Name, p.Size, p.Transparency, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = "JarSpot", Vector3.new(0.2, 0.2, 0.2), 1, true, false, false, false, false
+	p.CFrame = CFrame.new(at + Vector3.new(0, 0.7, 0))
+	p.Parent = map
+	return p
+end
 local function dress()
 	local shop = Cast.shop()
 	for i = 1, 4 do
@@ -101,9 +128,9 @@ local function dress()
 	hook("bell", "Bell", shop, { action = "Open the shop", object = "Bell" }, function(p) Game.ready(p, true) end)
 	hook("catalogue", "Catalogue", shop, { action = "Browse", object = "Catalogue" }, function(p) Net.fire(p, "Open", "Catalogue", {}) end)
 	hook("paper", "PaperSpot", shop, { action = "Read", object = "The Crookwick Candle" }, function(p) Net.fire(p, "Open", "Newspaper", {}) end)
-	hook("grow", "CertSpot", shop, { action = "Buy it", object = "The next one", hold = 0.6, dist = 11 }, function(p)
+	hook("grow", jar(shop) or "CertSpot", shop, { action = "Buy it", object = "The next one", hold = 0.6, dist = 11 }, function(p)
 		local g = DayGoal.next(D)
-		if g then Economy.buy(p, g.id) end
+		if g and Economy.buy(p, g.id) then tipped = os.clock() + DayJar.TIP end -- the jar goes over first (client/DayJar), then the new one comes
 		updatePrompts()
 	end)
 	if Cast.onRoad() then board(shop) end
@@ -214,7 +241,7 @@ local function newCart()
 	seen(came)
 	Save.write()
 end
-local function cartDue(): boolean return D.stage == 1 and Cast.cart ~= Items.cart(D.upgrades) end
+local function cartDue(): boolean return os.clock() >= tipped and D.stage == 1 and Cast.cart ~= Items.cart(D.upgrades) end
 local function moveHouse()
 	local from, to = D.stage, D.stage + 1
 	Crafting.stopAll()
@@ -459,7 +486,7 @@ local function dawn()
 	end
 	waitReady("Opening", function()
 		dawnGoal()
-		if Economy.pendingStage then
+		if Economy.pendingStage and os.clock() >= tipped then
 			moveHouse()
 			planDay() -- a bigger shop has more visitors
 			dawnGoal()
@@ -558,7 +585,7 @@ local function evening(who: string?)
 	closingGoal()
 	local moved = false
 	waitReady("Locking up", function()
-		if Economy.pendingStage then
+		if Economy.pendingStage and os.clock() >= tipped then
 			moveHouse()
 			moved = true
 			closingGoal()

@@ -60,6 +60,17 @@ local function put(map, customer)
 			if n then w.tiers[tonumber(n)] = p end
 		end
 	end
+	w.way, w.us = Plan.way(best[2], customer.CFrame)
+	local ray = RaycastParams.new()
+	ray.FilterType, ray.FilterDescendantsInstances = Enum.RaycastFilterType.Include, { map }
+	local function ground(x, z) -- what stands there on the counter: a cushion is something to fall on, the edge of the counter is not
+		local hit = workspace:Raycast((w.way * CF(x, 0.9, z)).Position, V3(0, -1.2, 0), ray)
+		return if hit then math.clamp(hit.Position.Y - best[2].Y, 0, 0.6) else 0
+	end
+	w.under = function()
+		w.rise, w.ground = ground(0.8 * Plan.SIZE, 0), {}
+		for i = 1, Plan.POUR do w.ground[i] = ground(Plan.rest(i, w.us)) end
+	end
 	local p = Instance.new("Part")
 	p.Size, p.Transparency, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = V3(0.1, 0.1, 0.1), 1, true, false, false, false, false
 	p.CFrame = w.at * CF(0, 0.55, 0)
@@ -102,8 +113,48 @@ local function step(dt)
 	if coins ~= w.seen then
 		local gain = coins - w.seen
 		w.seen = coins
-		if gain > 0 and d.phase ~= "Dawn" then throw(w, gain, level) elseif not w.t then show(w, level) else w.want = level end
-	elseif not w.t then show(w, level) end
+		if gain < 0 and w.level >= 10 and d.phase ~= "Day" and -gain >= (w.cost or 1e9) * 0.9 then -- it is bought
+			for _, c in w.coins do c.p:Destroy() end -- a sale still in the air
+			w.coins, w.t = {}, nil
+			w.tip = 0
+			w.under()
+			w.pour = {}
+			for i = 1, Plan.POUR do
+				local p = Instance.new("Part")
+				p.Shape, p.Material, p.Color, p.Reflectance = Enum.PartType.Cylinder, Enum.Material.Metal, Color3.fromHex(if i % 3 == 0 then "#a9743a" else "#c39a4b"), 0.12
+				p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+				p.Size = V3(0.025, 0.2, 0.2)
+				p.CFrame = CF(0, -300, 0)
+				p.Parent = w.folder
+				w.pour[i] = p
+			end
+			sound(w, "teacup", 0.4, 0.8)
+		elseif gain > 0 and d.phase ~= "Dawn" then throw(w, gain, level) elseif not w.t then show(w, level) else w.want = level end
+	elseif not w.t and not w.tip then show(w, level) end
+	w.cost = g and g.cost
+	if w.tip then
+		w.tip += dt
+		local x = w.tip
+		show(w, math.ceil(10 * Plan.left(x) - 0.01))
+		local body, lid = Plan.over(w.at, w.way, w.us, x, w.rise)
+		w.rig.pose.Cap = (body * CF(0, 0.8 * Plan.SIZE, 0)):Inverse() * lid
+		w.rig:apply(body)
+		for i, p in w.pour do
+			local c = Plan.pour(i, x, w.us, w.rise, w.ground[i])
+			if c then p.CFrame = w.way * c end
+		end
+		if x > 0.55 and not w.fell then w.fell = true sound(w, "coin", 0.9, 0.8) sound(w, "coins", 0.9, 0.9) end
+		if x > 0.95 and not w.fell2 then w.fell2 = true sound(w, "coins", 0.7, 1.1) end
+		w.light.Brightness = math.max(0, 0.9 - x)
+		if x > 9 then -- nobody took us away (a room that is still to be built): it stands up again, empty
+			for _, p in w.pour do p:Destroy() end
+			w.rig.pose.Cap = nil
+			w.rig:apply(w.at)
+			w.tip, w.pour, w.fell, w.fell2, w.lift = nil, nil, nil, nil, nil
+			show(w, level)
+		end
+		return
+	end
 	local cap = 0
 	if w.t then
 		w.t += dt
@@ -138,7 +189,7 @@ local function step(dt)
 		w.rig:apply(w.at)
 	end
 end
-function Jar.where(): Vector3? return up and up.at.Position or nil end
+function Jar.lid(): Vector3? return if up and up.level >= 10 and not up.tip and not up.t then (up.at * CF(0, 0.845 * Plan.SIZE, 0)).Position else nil end -- where a moth may sit
 function Jar.level(): number? return up and up.level or nil end
 function Jar.start()
 	local look = 0
