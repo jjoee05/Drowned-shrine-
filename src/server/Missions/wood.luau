@@ -161,8 +161,9 @@ local function play(M)
 			M:keep("wd_heart", { n = d.pieces })
 			M:toast("bite", "bad")
 			letGo(p, false)
-			graceT[p] = os.clock() + 8
-			for _, q in trees do if ((q.a.Position - M:pos(p)) * FLAT).Magnitude < 45 then q.shy = os.clock() + 7 end end
+			local run = d.phase == "run"
+			graceT[p] = os.clock() + (if run then 999 else 8) -- once is enough in the last run: after that they are at his heels, and only a man who stops is caught
+			for _, q in trees do if ((q.a.Position - M:pos(p)) * FLAT).Magnitude < 45 then q.shy = os.clock() + (if run then 1.1 + (q.i % 3) * 0.3 else 7) end end
 			if d.phase == "run" then -- thrown, and as it happens in the right direction
 				local s = trail.near(M:pos(p))
 				local at = trail.at(math.min(trail.total - 14, s + 22))
@@ -189,7 +190,7 @@ local function play(M)
 		local k = a / trail.total
 		-- who hunts tonight: the nearest few to everybody, more of them the closer you are to home
 		local want = {}
-		local each = if d.phase == "run" then 4 else math.min(5, 1 + math.floor(k * 4.2) + (if d.stir and d.stir > now then 2 else 0)) - (if #ups > 2 then 1 else 0)
+		local each = if d.phase == "run" then 7 else math.min(5, 1 + math.floor(k * 4.2) + (if d.stir and d.stir > now then 2 else 0)) - (if #ups > 2 then 1 else 0)
 		for _, p in ups do
 			if not held[p] then
 				local l = {}
@@ -245,12 +246,12 @@ local function play(M)
 				if not by then recycle(t, a + 30, math.min(trail.total - 26, a + 75)) end
 				continue
 			end
-			local speed = if d.phase == "run" then TUNE.run + (if dist > 40 then 5 elseif dist < 14 then -1.8 else 0) else (TUNE.slow + (TUNE.quick - TUNE.slow) * k) * t.bold
+			local speed = if d.phase == "run" then math.clamp(math.max(10, M:speed(q)) + (dist - (15 - 7.5 * math.clamp(1 - (trail.total - trail.near(h)) / 80, 0, 1)) - (t.i % 4) * 2.2) * 0.9, 8, 26) else (TUNE.slow + (TUNE.quick - TUNE.slow) * k) * t.bold
 			if d.dark then speed *= 1.5 end
-			speed = math.max(speed, if M:speed(q) > 9.5 then math.min(17, M:speed(q) * 1.3) else 0) -- run, and so do they
+			if d.phase ~= "run" then speed = math.max(speed, if M:speed(q) > 9.5 then math.min(17, M:speed(q) * 1.3) else 0) end -- run, and so do they. In the last run they are always just behind, and nearer the nearer the door
 			if t.red then speed = 6 end
 			go(t, h + Kit.unit((pos - h) * FLAT, -t.a.CFrame.LookVector) * math.min(dist, GAP), speed * (1 - 0.08 * easy), dt, dist, h) -- up to his face, never through him
-			if ((t.a.Position - h) * FLAT).Magnitude < TUNE.reach and now > (graceT[q] or 0) and not d.dark then -- its fingers are in your hair: half a second to turn round
+			if ((t.a.Position - h) * FLAT).Magnitude < TUNE.reach and (now > (graceT[q] or 0) or d.phase == "run" and M:speed(q) < 3 and now > (graceT[q] or 0) - 994) and not d.dark then -- its fingers are in your hair: half a second to turn round
 				t.touch = (t.touch or 0) + dt
 				if t.touch > (if d.phase == "run" then 0.1 else 0.55) then
 					t.touch = 0
@@ -491,7 +492,7 @@ local function play(M)
 	M:keep("wd_shut", { grabs = d.grabs, n = d.pieces })
 	M:goal("shut")
 	for _, t in trees do -- they stand all round it, very close, and very still
-		if ((t.a.Position - inside) * FLAT).Magnitude > 40 then recycle(t, trail.total - 60, trail.total - 30) end
+		if ((t.a.Position - inside) * FLAT).Magnitude > 60 then recycle(t, trail.total - 60, trail.total - 30) end
 	end
 	task.wait(4.2)
 	M:toast(if d.pieces >= Wood.PIECES then "home_clean" elseif d.pieces > 1 then "home_all" else "home_some", "good")

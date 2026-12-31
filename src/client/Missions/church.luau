@@ -23,8 +23,9 @@ return function(C)
 				C:rumble(0.5, 0.3, 0.2)
 			end
 		else
-			local s = Draw.stroke(at, if own then P.tip() else at + V3(0, 3, 0), 0.08, SEA, { trans = 0.15 })
-			Draw.fade(s, 0.25)
+			local w = Draw.wisp(SEA, 0.3, 1)
+			w.set(at, if own then P.tip() else at + V3(0, 3, 0), 0.15, 1)
+			C:after(0.16, function() w.free() end)
 			C:sound("wisp", at, { pitch = 0.8 + 0.6 * loose, vol = 0.7 })
 			tug = 1
 			if t.kind == "wild" then
@@ -41,9 +42,7 @@ return function(C)
 	end })
 	-- a hoop of light running out over the water
 	local function hoop(at, far, time, color, thick)
-		local n = if C.small then 14 else 24
-		local h = { at = V3(at.X, level + 0.12, at.Z), far = far, time = time, t = 0, s = {}, thick = thick or 0.12 }
-		for i = 1, n do h.s[i] = Draw.stroke(h.at, h.at + V3(0, 0.1, 0), 0.1, color or SEA, { trans = 0.4 }) end
+		local h = { at = V3(at.X, level + 0.2, at.Z), far = far, time = time, t = 0, r = Draw.ring(color or SEA, if C.small then 6 else 9), thick = (thick or 0.12) * 9 }
 		table.insert(rings, h)
 	end
 	C:frame(function(dt)
@@ -52,19 +51,15 @@ return function(C)
 			h.t += dt
 			local k = h.t / h.time
 			if k >= 1 then
-				for _, s in h.s do Draw.free(s) end
+				h.r.free()
 				table.remove(rings, i)
 				continue
 			end
 			local r = 1 + (h.far - 1) * (1 - (1 - k) * (1 - k))
-			for j, s in h.s do
-				local a, b = j / #h.s * 2 * pi, (j + 0.85) / #h.s * 2 * pi
-				Draw.setStroke(s, h.at + V3(cos(a) * r, 0, sin(a) * r), h.at + V3(cos(b) * r, 0, sin(b) * r), h.thick)
-				s.Transparency = 0.35 + 0.65 * k
-			end
+			h.r.set(h.at, r, 0.8 * (1 - k), h.thick * (1 + k))
 		end
 	end)
-	C:keep(function() for _, h in rings do for _, s in h.s do Draw.free(s) end end end)
+	C:keep(function() for _, h in rings do h.r.free() end end)
 	local function light(part, color, range)
 		local l = Instance.new("PointLight")
 		l.Color, l.Range, l.Brightness, l.Shadows = color, range, 0, false
@@ -175,15 +170,20 @@ return function(C)
 	-- ── the bite: a rim of light on the water where the jaws will shut ──
 	local bite, rim = nil, {}
 	local function clear()
-		for _, s in rim do Draw.free(s) end
+		for _, s in rim do s.free() end
 		table.clear(rim)
+		if bite and bite.part then bite.part:Destroy() end
 		bite = nil
 	end
 	C:keep(clear)
 	C:on("ch_strike", function(d)
 		clear()
 		bite = d
-		for i = 1, 24 do rim[i] = Draw.stroke(d.at, d.at + V3(0, 0.1, 0), 0.16, HOT, { trans = 0.3 }) end
+		bite.top = math.max(level, (Draw.ground(d.at + V3(0, 3, 0), 1, 8)).Y) + 0.25 -- on the water, or on the stone if that is where you stand
+		local p = C:part({ Size = V3(0.1, 0.1, 0.1), Transparency = 1, CFrame = CF(d.at.X, bite.top + 1.6, d.at.Z) })
+		bite.lamp, bite.part = light(p, HOT, d.r * 2.6), p
+		rim[1], rim[2] = Draw.ring(HOT, 9), Draw.ring(HOT, 7) -- where the jaws will shut, and how near they are
+		C:fx("embers", CF(V3(d.at.X, level + 0.2, d.at.Z)), { color = "#bfe9df", time = math.max(0.3, d.t - C:now()), size = 2 }) -- it is boiling under there
 		C:sound("tell_blow", d.at, { vol = 0.8 })
 		local me = C:me()
 		if me and ((me.Position - d.at) * FLAT).Magnitude < d.r + 1 then
@@ -195,13 +195,11 @@ return function(C)
 	C:frame(function(_, t)
 		if not bite then return end
 		local k = math.clamp((t - bite.from) / (bite.t - bite.from), 0, 1)
-		local c = V3(bite.at.X, level + 0.14, bite.at.Z)
-		for i = 1, 24 do
-			local r = if i <= 12 then bite.r else bite.r * k
-			local a, b = i / 12 * 2 * pi, (i + 0.8) / 12 * 2 * pi
-			Draw.setStroke(rim[i], c + V3(cos(a) * r, 0, sin(a) * r), c + V3(cos(b) * r, 0, sin(b) * r), 0.14)
-			rim[i].Transparency = 0.5 - 0.4 * k
-		end
+		local c = V3(bite.at.X, bite.top, bite.at.Z)
+		local beat = 0.85 + 0.15 * sin(t * (9 + 16 * k))
+		rim[1].set(c, bite.r, 1, 2.6 + 0.6 * beat)
+		rim[2].set(c, math.max(0.6, bite.r * k), 0.6 + 0.4 * k, 1.6 + 1.6 * k)
+		if bite.lamp then bite.lamp.Brightness = (2 + 7 * k * k) * beat end
 		if t > bite.t + 0.4 then clear() end
 	end)
 	C:on("ch_bite", function(d)
@@ -242,14 +240,17 @@ return function(C)
 			local rig = C:rig(S)
 			local ok, cf = pcall(function() return rig and rig:boneCF("Jaw") end)
 			local from = if ok and cf then cf.Position else S.Position + V3(0, 9, 0)
-			local last = from
-			for k = 1, 7 do
-				local u = k / 7
-				local p = from:Lerp(at, u) + V3(0, sin(u * pi) * 5, 0)
-				local s = Draw.stroke(last, p, 0.1, SEA, { trans = 0.15 })
-				C:after(0.05 + k * 0.05, function() Draw.fade(s, 0.5) end)
-				last = p
-			end
+			local w, t0, stop = Draw.wisp(SEA, 0.55, 1), 0, nil -- a breath of light, going over in an arch
+			stop = C:frame(function(dt)
+				t0 += dt
+				local u = math.min(1, t0 / 0.35)
+				w.set(from, from:Lerp(at, u), 0.9, 1 - math.clamp((t0 - 0.4) / 0.6, 0, 1))
+				if t0 > 1 then
+					stop()
+					w.free()
+				end
+			end)
+			C:keep(w.free)
 		end
 		if d.own then C:rumble(0.45, 0.3, 0.2) end
 	end)
