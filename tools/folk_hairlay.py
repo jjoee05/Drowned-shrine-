@@ -116,7 +116,7 @@ def hollows(b): # most lamps in the game throw no shadow and shine through a bod
     for n in A:
         m=b.M[n];kd=n.split('_')[-1];dark=HOLLOW.get(kd,.72);o=.45*A[n]+.55*Z[n] if n.startswith(('head','hair','eyes','brow','beard','locks')) else np.maximum(.5*(A[n]+Z[n]),.92*Z[n])
         if kd not in('Skin','Hair','Eyes','Metal') and not n.startswith(('cloak','lining','shawl','scarf')): # the web of the armpit, whatever the arm does
-            W=m['WEIGHTS_0'].astype(float);W/=np.maximum(W.sum(1,keepdims=True),1e-9);ar=(W*np.isin(m['JOINTS_0'],[z for z,x in enumerate(b.names) if x.startswith(('UpperArm','LowerArm'))])).sum(1);y=np.clip((b.B['UpperArmR'][1]-.06-P0[n][:,1])/.16,0,1);o=np.maximum(o,np.clip(5.5*ar*(1-ar),0,1)*y*1.22)
+            W=m['WEIGHTS_0'].astype(float);W/=np.maximum(W.sum(1,keepdims=True),1e-9);ar=(W*np.isin(m['JOINTS_0'],[z for z,x in enumerate(b.names) if x.startswith(('UpperArm','LowerArm','Hand','Finger','Thumb','Index','Middle','Ring','Pinky','Grip'))])).sum(1);y=np.clip((b.B['UpperArmR'][1]-.06-P0[n][:,1])/.16,0,1);o=np.maximum(o,np.clip(5.5*ar*(1-ar),0,1)*y*1.22)
         u,k=np.unique(P0[n].round(4),axis=0,return_inverse=True);k=k.ravel();w=np.zeros(len(u));np.add.at(w,k,o);w/=np.bincount(k);T=k[m['I'].reshape(-1,3).astype(int)];E=np.concatenate([T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]]);E=np.concatenate([E,E[:,::-1]]);c=np.maximum(np.bincount(E[:,0],minlength=len(u)),1)
         for _ in range(3): w=.5*w+.5*np.bincount(E[:,0],weights=w[E[:,1]],minlength=len(u))/c
         o=w[k][:,None];K=m['COLOR_0'];q=1 if K.dtype==np.float32 else np.iinfo(K.dtype).max;f=1-dark*o*(np.array([.72,1.05,1.1]) if kd=='Skin' else 1);K=K.copy();K[:,:3]=(np.clip(K[:,:3].astype(float)/q*f,0,1)*q).astype(K.dtype);m['COLOR_0']=K
