@@ -190,6 +190,24 @@ end
 -- the notebook (furnace chat)
 local function journal(tab, o) return function(W) boot(W, closing({ phase = "Day", day = 9, chapter = 4, stage = 4, materials = { oak = 3, ash = 1, feather = 2, whisker = 1, brass = 4 }, flags = { firstWand = true, seen_c2_dawn1 = true, seen_wand_back = true, seen_c3_dawn1 = true, list_found = true }, customer = { id = "c1", name = "Osric Pell", stage = "talking", want = { text = "Something for lighting the stove, that will not argue." }, clues = { { id = "k1", channel = "look", text = "His breath smokes, and he is standing by the stove." }, { id = "k2", channel = "talk", text = "Says the coach came in on Thursday." } } }, records = { { day = 8, name = "Mrs Pobjoy", wand = "The Patient Ash", outcome = "sold", truth = "honest" } } })) W.fire("Open", "Journal", { tab = tab }) W.step(1.4) end end
 for _, t in { "today", "signs", "people", "places", "story", "wands", "woods" } do L["journal_" .. t] = journal(t) end
+for k, q in { { 1, 1, {}, {} }, { 4, 3, { seen_wand_back = true, seen_c3_dawn1 = true, list_found = true }, { "oak", "wood", "bridge", "glade" } }, { 6, 6, { seen_wand_back = true, seen_c3_dawn1 = true, list_found = true, confessed = true, dragonDone = true }, { "oak", "wood", "bridge", "glade", "church", "cliffs", "dragon" } } } do
+	L["journal_known" .. k] = function(W)
+		local flags = table.clone(q[3]) flags.seen_hollow_first, flags.missions, flags.seven, flags.firstWand = true, {}, {}, true
+		for i, id in q[4] do flags.missions[id] = { n = 1 } if i < #q[4] or k == 3 then flags.seven[id] = true end end
+		boot(W, closing({ phase = "Day", day = 3 + k * 5, chapter = q[1], stage = q[2], flags = flags })) W.fire("Open", "Journal", { tab = "story" }) W.step(1.4)
+	end
+end
+-- a saved shop is loaded: from the title into the day, and the notebook opens by itself
+L.sofar = function(W)
+	boot(W, { phase = "Title", players = two, title = { saved = true } })
+	W.fire("State", closing({ phase = "Dawn", day = 12, chapter = 3, stage = 3, flags = { firstWand = true, seen_hollow_first = true, seen_wand_back = true, seen_c3_dawn1 = true, seven = { oak = true, wood = true }, missions = { oak = { n = 1 }, wood = { n = 1 }, bridge = { n = 1 } } } }), true)
+	W.step(6)
+end
+L.sofar_new = function(W) -- a new shop: nothing to look back on
+	boot(W, { phase = "Title", players = two })
+	W.fire("State", closing({ phase = "Dawn", day = 1, chapter = 1, stage = 1, flags = {} }), true)
+	W.step(8)
+end
 L.journal_troll = function(W) L.journal_people(W) W.ev(W.playerGui:FindFirstChild("Row_grumbold", true), "Activated"):Fire() W.step(1) end
 -- the reveal (old PM chat): a marked wand, a clean one, and one that burst
 local function reveal(o) return function(W) boot(W, closing({ phase = "Day" })) local r = { wand = table.clone(S.wands.w1), by = "Marlow", exploded = false, coop = false } for k, v in o or {} do r[k] = v end W.fire("CraftReveal", r) W.step(1.5) end end
