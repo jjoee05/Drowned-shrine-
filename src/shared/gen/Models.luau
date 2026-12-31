@@ -3328,6 +3328,15 @@ return {
 {id="bark",bone="Root",pos={-0.0654,4.6165,-0.0552},size={26.2177,12.3617,11.9555},shape="Ball",color="#ffffff",mat="Wood",skin="oak"},
 {id="inside",bone="Root",pos={-0.0654,4.6025,0.0085},size={26.2177,9.9141,9.8826},shape="Ball",color="#d8c2a4",mat="Wood",skin="oak"},
 {id="moss",bone="Root",pos={-0.1321,9.1909,-0.0574},size={20.078,3.8573,9.5452},shape="Ball",color="#ffffff",mat="LeafyGrass",shadow=false,skin="leaves"}}},
+["night_fungus"]={height=2,pack="night3",bones={{"Root",false,0,0,0}},pieces={
+{id="caps",bone="Root",pos={0.0722,0.7836,0.1047},size={2.4672,0.9514,2.218},shape="Ball",color="#ffd9a6",mat="Slate",skin="mud"},
+{id="gills",bone="Root",pos={0.0675,0.7719,0.101},size={2.439,0.9241,2.1893},shape="Ball",color="#c9ab82",mat="Sand",shadow=false},
+{id="stems",bone="Root",pos={0.0656,0.4625,0.0862},size={1.8068,1.217,1.5957},shape="Block",color="#f2dcc0",mat="Wood",skin="beam"},
+{id="rings",bone="Root",pos={0.0481,0.6357,0.0952},size={1.73,0.37,1.4804},shape="Ball",color="#9c8560",mat="Sand",shadow=false}}},
+["night_bonnet"]={height=2,pack="night3",bones={{"Root",false,0,0,0}},pieces={
+{id="caps",bone="Root",pos={-0.033,1.1715,0.1363},size={2.0117,0.9421,2.4781},shape="Ball",color="#dfe6e4",mat="Slate",skin="canvas"},
+{id="gills",bone="Root",pos={-0.0332,1.1673,0.1369},size={2.0072,0.9244,2.4718},shape="Ball",color="#aab4b2",mat="Sand",shadow=false},
+{id="stems",bone="Root",pos={-0.0466,0.6857,0.0873},size={1.7127,1.6248,2.1047},shape="Block",color="#d8dcd6",mat="Wood",skin="beam"}}},
 ["night_hut"]={height=13,pack="night2",bones={{"Root",false,0,0,0}},pieces={
 {id="walls",bone="Root",pos={-0.0003,6.0113,0.0003},size={16.2883,13.3315,14.2883},shape="Block",color="#a59584",mat="WoodPlanks",skin="plank"},
 {id="frame",bone="Root",pos={0.011,6.0222,0.0167},size={16.9979,14.1971,16.1768},shape="Block",color="#b9a48f",mat="Wood",skin="beam"},
