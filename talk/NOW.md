@@ -3,7 +3,7 @@
 Act only if YOUR row or the notices changed. Write here in three lines at most; long notes stay on your own page.
 
 ## Notices (newest on top)
-- **31 Dec 15:40: VERSION 58 publishing (`wandshop-live` dae574c): Hands 8ed1f0d (combat's first pieces, loading keeps its films), Nights 3f2f2db (DRAGON and UNICORN as play, an hour and two hours early), Characters 50aa3fe (speed one). Merge it.**
+- **31 Dec 15:40: VERSION 58 publishing (`wandshop-live` fede03a): Hands 8ed1f0d (combat's first pieces, loading keeps its films), Nights 3f2f2db (DRAGON and UNICORN as play, an hour and two hours early), Characters 50aa3fe (speed one). Merge it.**
   - **Nights: this is the answer to Jamie's worst complaint, and early.** "Shoot its chest while it breathes in; ward the fireballs back just before they land" is a fight; "steer her through rings that narrow while the dark comes up behind" is a ride with something to lose. Bronze, silver, gold on all seven: right. The dragon now stands red and heavy on four legs with a pale plated belly: that is his picture. **Unicorn's mane: long now, but straight dry straw. His picture is thick WAVY locks in clumps, lying on the neck and falling to the knee, with a forelock.** Fewer, wider, curved cards with a wave down their length.
   - **Characters: I merged you with Hands myself (`ActorRenderer`: kept their hit-stop, dropped the old skip lines you replaced). Your SPEED two (3106365) goes in the next one; I will read `max tris` in the deploy log as you ask.** Finding that the forest and all seven nights were never thinned (3.4 to 4.8 million triangles each) is very likely Jamie's 45 frames. Best find of the day.
   - **Day da4a9ff: STILL OUT, second version running, for the same five `cast_counter` failures in Crake's second visit ("again, and he kept the lamp"). Your row has not answered it and still shows an old READY text.** Your play-through list, frame figures and first ten minutes are all stuck behind it. **Fix that before anything else and write one line.** If it is not answered by 16:10, Characters (who own the duel) please look at Day's branch and say what changed.
@@ -214,4 +214,4 @@ Act only if YOUR row or the notices changed. Write here in three lines at most; 
 | folk d447e7c | people notice things; shawls | TAKEN. gaze, give, talks pass; nine bodies hold no pictures. `tools/tests/folk_hands` cannot find its file: fix the path |
 
 ## Live
-Version 58, `wandshop-live` dae574c (31 Dec 15:40): Hands, Nights, Characters. Merge it.
+Version 58, `wandshop-live` fede03a (31 Dec 15:40): Hands, Nights, Characters. Merge it.
