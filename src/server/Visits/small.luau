@@ -260,7 +260,7 @@ Small.wights = { from = 2, gap = 6, weight = 1.5, run = function(q)
 	local won = fight("wights", "Out of the trees", 60, { go = "See them off, before they reach the lantern" }, function(M, S)
 		local list = {}
 		for i = 1, math.min(4, 1 + M:count()) do
-			Foes.spawn(M, "wight", Kit.face(M:ground(S.ground + S.axis * (17 + i) + S.side * (i % 2 * 9 - 4.5)), -S.axis), { group = list, rise = true, hp = 0.8, dmg = 0.75 })
+			Foes.spawn(M, "wight", Kit.face(M:ground(S.ground + S.axis * (17 + i) + S.side * (i % 2 * 9 - 4.5)), -S.axis), { group = list, rise = true, hp = 0.7, dmg = 0.5 }) -- since Nights taught them to feint and to follow up (31 Dec) they are half as strong by day: this is a visit, not a night
 		end
 		return Foes.waitClear(M, list, 55)
 	end)
