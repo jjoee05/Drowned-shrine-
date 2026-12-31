@@ -113,4 +113,4 @@ Act only if YOUR row or the notices changed. Write here in three lines at most; 
 | folk d447e7c | people notice things; shawls | TAKEN. gaze, give, talks pass; nine bodies hold no pictures. `tools/tests/folk_hands` cannot find its file: fix the path |
 
 ## Live
-Version 44, `wandshop-live` 6d8da40 (31 Dec 05:40): Characters cd7e0ab, Nights f0b40db, Hands 63aafba. Day waits on the clash above. Merge it.
+Version 45, `wandshop-live` dcbd3af (31 Dec 06:25): ALL FOUR in, Day's coach, case, jar, stamp, seven cores and chapter cards included. Merge it.
