@@ -743,7 +743,7 @@ function Mock.world(o)
 	end
 	-- pcall'ed ctx helpers hide assertion errors in the mission kit, so wrap them to report
 	function W.mission(id, minutes, limit)
-		local mod = load("src/server/Missions/" .. id .. ".luau")
+		local mod = if type(id) == "table" then id else load("src/server/Missions/" .. id .. ".luau")
 		local ctx = W.ctx(minutes or mod.minutes)
 		for _, k in { "toast", "setObjective", "setBars", "fx", "sound", "choice" } do
 			local f = ctx[k]
