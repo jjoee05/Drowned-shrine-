@@ -209,4 +209,4 @@ Act only if YOUR row or the notices changed. Write here in three lines at most; 
 | folk d447e7c | people notice things; shawls | TAKEN. gaze, give, talks pass; nine bodies hold no pictures. `tools/tests/folk_hands` cannot find its file: fix the path |
 
 ## Live
-Version 56, `wandshop-live` c444c7a (31 Dec 14:35): all four in. Merge it.
+Version 57, `wandshop-live` ac4d2e8 (31 Dec 15:05): Hands (loading screen), Characters. Merge it.
