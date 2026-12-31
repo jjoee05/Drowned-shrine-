@@ -182,21 +182,43 @@ def under_hat(b): # and no lock of hair through the brim
     for a in range(0,len(P),400):
         p=P[a:a+400];d=((p[:,None,[0,2]]-H[None][:,:,[0,2]])**2).sum(2);w=d<.05**2;lo=np.where(w,H[None,:,1],9.).min(1);k=lo<9;p[k,1]=np.minimum(p[k,1],lo[k]-.012);P[a:a+400]=p
     L['POSITION'][:]=P.astype(L['POSITION'].dtype)
-def ride(b): # an apron lies on the skirt: it goes where the skirt under it goes, a finger's breadth above it. By itself it swung through it, and dark spots came and went near the hem
+def rays(V,X,Y): # how far in front (the smallest z) the cloth V stands at each (x,y); nan = none
+    Z=np.full(len(X),np.nan)
+    for a in range(0,len(X),64):
+        x,y=X[a:a+64,None],Y[a:a+64,None];p,c,d=V[None,:,0],V[None,:,1],V[None,:,2];q=(c[...,0]-p[...,0])*(d[...,1]-p[...,1])-(d[...,0]-p[...,0])*(c[...,1]-p[...,1]);q=np.where(np.abs(q)<1e-10,1e-10,q)
+        u=((x-p[...,0])*(d[...,1]-p[...,1])-(d[...,0]-p[...,0])*(y-p[...,1]))/q;v=((c[...,0]-p[...,0])*(y-p[...,1])-(x-p[...,0])*(c[...,1]-p[...,1]))/q;h=(u>=-1e-6)&(v>=-1e-6)&(u+v<=1+1e-6);z=np.where(h,p[...,2]+u*(c[...,2]-p[...,2])+v*(d[...,2]-p[...,2]),9.).min(1);Z[a:a+64]=np.where(z>8,np.nan,z)
+    return Z
+def ride(b): # the aprons were scraps: ragged at the sides, slit along the folds, torn at the waist, with a hole. A new one is cut for each: one piece of linen, gathered at the band, laid over the folds of the skirt with a hem all round, and it goes where the skirt under it goes. 31 Dec
     from folk_lean import u8,ss
-    ap,sk=(next((m for n,m in b.M.items() if n.startswith(x)),None) for x in('apron','skirt'))
+    from scipy.ndimage import gaussian_filter,minimum_filter
+    ap,sk=(next((n for n in b.M if n.startswith(x)),None) for x in('apron','skirt'))
     if ap is None or sk is None: return
-    T=ap['I'].reshape(-1,3);ap['I']=T[ap['POSITION'][T][:,:,2].mean(1)<-.02].ravel() # rags of it had stayed on her back, between the folds of the skirt
-    ju=next((m for n,m in b.M.items() if n.startswith('jumper')),None)
-    if ju is not None: cover(b,sk,ju,.13,.11) # and the skirt came through the hem of the jumper
-    P=ap['POSITION'].astype(float);S=sk['POSITION'].astype(float);N=sk['NORMAL'][:,:3].astype(float)/u8(sk['NORMAL']);i,d=near(P,S,12);w=np.exp(-(d**2-d[:,:1].min(1,keepdims=True)**2)/(2*.05**2))+1e-9;w/=w.sum(1,keepdims=True);n=(N[i]*w[...,None]).sum(1);n[:,1]*=.3;n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9)
-    top=S[:,1].max();g=ss(.02,.14,top-P[:,1]) # at the waistband it is sewn on
-    x,y=near(P,S,12);lift=np.max(np.where(y<.13,((S[x]-P[:,None])*n[:,None]).sum(2),-9),1)+.038 # over the highest fold near by, not over the nearest point
-    mv=np.clip(lift,0,.11)*g;u,k=np.unique(P.round(4),axis=0,return_inverse=True);k=k.ravel();T=k[ap['I'].reshape(-1,3).astype(int)];E=np.concatenate([T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]]);E=np.concatenate([E,E[:,::-1]]);c=np.maximum(np.bincount(E[:,0],minlength=len(u)),1);q=np.zeros(len(u));np.maximum.at(q,k,mv)
-    for _ in range(6): z=np.bincount(E[:,0],weights=q[E[:,1]],minlength=len(u))/c;q=np.maximum(q*.5+z*.5,q*.9)
-    v=np.zeros((len(u),3));np.add.at(v,k,n);v/=np.maximum(np.linalg.norm(v,axis=1,keepdims=True),1e-9);ap['POSITION'][:]=(P+v[k]*q[k][:,None]).astype(ap['POSITION'].dtype)
-    F=full(ap,len(b.names));G=full(sk,len(b.names));F=F*(1-g[:,None])+(G[i]*w[...,None]).sum(1)*g[:,None];back(ap,F,np.arange(len(P)))
-    soot(sk,.78);cover(b,sk,ap,.16,.10,None,.10,.13) # they move as one now, so what is hidden may go; and it was painted black there
+    A,K=b.M[ap],b.M[sk];ju=next((m for n,m in b.M.items() if n.startswith('jumper')),None)
+    if ju is not None: tuck(b,K,ju,b.B['Hips'][1]+.60,.75,1.2,.03,.12) # the skirt came through the hem of the jumper; cut away there it was left with battlements
+    g=u8(A['COLOR_0']);col=np.percentile(A['COLOR_0'][:,:3].astype(float)/g,78,axis=0);P=A['POSITION'].astype(float);top=P[:,1].max();low=P[:,1].min();S=K['POSITION'].astype(float);V=S[K['I'].reshape(-1,3).astype(int)]
+    if ju is not None: q=ju['POSITION'].astype(float);q=q[ju['I'].reshape(-1,3).astype(int)];V=np.concatenate([V,q[(q[:,:,1].max(1)<top+.1)&(np.abs(q[:,:,0]).max(1)<.62)]])
+    V=V[V[:,:,2].min(1)<.1];nx,ny=31,34;s=np.linspace(-1,1,nx);t_=np.linspace(0,1,ny);s_,T=np.meshgrid(s,t_);hw=.45+.17*ss(0,.55,T)+.02*T;X=s_*hw;Y=top-(top-low)*T+.02*np.sin(s_*8.5+1.1)*ss(.8,1,T)+.10*np.abs(s_)**7*ss(.75,1,T)+.012*np.sin(s_*5+1)*ss(.7,1,T)
+    Z=rays(V,X.ravel(),Y.ravel()).reshape(X.shape)
+    for r in range(ny): # no cloth there: as beside it
+        ok=~np.isnan(Z[r]);Z[r]=np.interp(s,s[ok],Z[r][ok]) if ok.sum()>3 else np.nan
+    for r in range(ny):
+        if np.isnan(Z[r]).any(): Z[r]=Z[r-1] if r else np.nanmin(Z,0)
+    E=gaussian_filter(minimum_filter(Z,(3,3),mode='nearest'),(1.6,1.0),mode='nearest');E=np.minimum(E,Z-.004);E=gaussian_filter(E,(.9,.6),mode='nearest')-.034
+    E-=.016*(np.sin(s_*13+.6)*.6+np.sin(s_*22+2)*.4)*(1-ss(.02,.55,T))*ss(0,.05,T) # gathers under the band
+    fo=.020*np.sin(s_*8.5+1.1+.5*np.sin(T*3))+.012*np.sin(s_*15+T*1.2+.4);E-=(np.abs(fo)**.85*np.sign(fo)+.012)*ss(.03,.45,T)*(1-.35*ss(.7,1,np.abs(s_))) # and folds that run down from them
+    E+=.020*(ss(.90,1,np.abs(s_))) # the edges lie on the skirt
+    G=np.stack([X,Y,E],2);hem=G[-1].copy();hem[:,2]+=.020;hem[:,1]+=.006;roll=G[-2].copy();roll[:,2]-=.0
+    G[-2]=G[-1]+[0,.030,-.004];Q=np.concatenate([G.reshape(-1,3),hem]);n_=ny*nx;I=[]
+    for r in range(ny):
+        for c in range(nx-1): a,d,e,f=r*nx+c,r*nx+c+1,(r+1)*nx+c,(r+1)*nx+c+1;I+=[[a,d,e],[d,f,e]]
+    for e_ in(0,nx-1): # and its sides have a thickness
+        o=len(Q);z=G[:,e_].copy();z[:,2]+=.024;z[:,0]-=.004*np.sign(z[:,0]);Q=np.concatenate([Q,z])
+        for r in range(ny-1): a,d,e,f=r*nx+e_,o+r,(r+1)*nx+e_,o+r+1;I+=[[a,d,e],[d,f,e]] if e_ else [[a,e,d],[d,e,f]]
+    I=np.array(I);k=I[2*(nx-1)*10+30];nrm=np.cross(Q[k[1]]-Q[k[0]],Q[k[2]]-Q[k[0]])
+    if nrm[2]>0: I=I[:,::-1]
+    F0=full(K,len(b.names));i,d=near(Q,S,28);w=np.exp(-(d**2-d[:,:1].min(1,keepdims=True)**2)/(2*.09**2))+1e-9;w/=w.sum(1,keepdims=True);F=(F0[i]*w[...,None]).sum(1);F/=F.sum(1,keepdims=True)
+    C=np.repeat(col[None],len(Q),0)*(1+.04*np.sin(Q[:,0]*19+Q[:,1]*7))[:,None];b.add(ap,ap,Q,I,C,{x:F[:,z] for z,x in enumerate(b.names) if F[:,z].max()>.01})
+    soot(K,.78);cover(b,K,b.M[ap],.16,.15,None,.10,.13) # they move as one, so what is hidden may go
 def ironed(b): # the robes came out of the computer creased like paper: hard three-cornered dents over chest and sleeves. The dents go, the folds stay. 31 Dec
     from folk_lean import u8
     for n,m in b.M.items():
@@ -240,14 +262,14 @@ def tied(b): # an apron is tied on: a band round the waist, over its torn upper 
     V=np.concatenate(V);I=np.array(I);cr=np.cross(V[I[:,1]]-V[I[:,0]],V[I[:,2]]-V[I[:,0]]);out=V[I].mean(1)-np.array([cx,y,cz])
     if (cr*out).sum()<0: I=I[:,::-1]
     S=sk['POSITION'].astype(float);G=full(sk,len(b.names));i,d=near(V,S,8);w=1/(d**2+1e-3);w/=w.sum(1,keepdims=True);F=(G[i]*w[...,None]).sum(1);F/=F.sum(1,keepdims=True);like=next(n for n in b.M if n.startswith('apron'));b.add('sash_Linen',like,V,I,np.concatenate(C),{n_:F[:,z] for z,n_ in enumerate(b.names) if F[:,z].max()>.01})
-def tuck(b,skin,top,nk): # collar bones that stood through a collar in pale snippets go back behind it
+def tuck(b,skin,top,nk,down=.40,wide=.55,reach=.024,most=.08): # collar bones that stood through a collar in pale snippets go back behind it
     from folk_lean import u8
-    P=skin['POSITION'].astype(float);q=np.where((P[:,1]<nk+.10)&(P[:,1]>nk-.40)&(np.abs(P[:,0])<.55))[0]
+    P=skin['POSITION'].astype(float);q=np.where((P[:,1]<nk+.10)&(P[:,1]>nk-down)&(np.abs(P[:,0])<wide))[0]
     if not len(q): return
-    S=top['POSITION'].astype(float);k=S[:,1]>nk-.55;S,N=S[k],(top['NORMAL'][:,:3].astype(float)/u8(top['NORMAL']))[k];M=(skin['NORMAL'][:,:3].astype(float)/u8(skin['NORMAL']))[q]
+    S=top['POSITION'].astype(float);k=S[:,1]>nk-down-.15;S,N=S[k],(top['NORMAL'][:,:3].astype(float)/u8(top['NORMAL']))[k];M=(skin['NORMAL'][:,:3].astype(float)/u8(skin['NORMAL']))[q]
     if len(S)<20: return
     i,d=near(P[q],S,6);f=(N[i]*M[:,None]).sum(2)>.2;w=np.exp(-d**2/(2*.03**2))*f+1e-12;w/=w.sum(1,keepdims=True);n=(N[i]*w[...,None]).sum(1);n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9);v=P[q]-(S[i]*w[...,None]).sum(1);s=(v*n).sum(1);side=np.linalg.norm(v-s[:,None]*n,axis=1)
-    mv=np.where((d.min(1)<.11)&f.any(1)&(side<.06)&(s>-.024),s+.024,0).clip(0,.08);P[q]-=n*mv[:,None];skin['POSITION'][:]=P.astype(skin['POSITION'].dtype)
+    mv=np.where((d.min(1)<.11)&f.any(1)&(side<.06)&(s>-reach),s+reach,0).clip(0,most);P[q]-=n*mv[:,None];skin['POSITION'][:]=P.astype(skin['POSITION'].dtype)
 def poke(b,top): # what still stands out THROUGH the cloak behind and on the shoulders (a line from the middle of the chest meets the cloak before it meets the coat): away with it. Only Hollow had it, in a patch as big as a hand
     T=top['I'].reshape(-1,3).astype(int);V=top['POSITION'].astype(float)[T];sh,nk=b.B['UpperArmR'],b.B['Neck'];c=np.array([0,sh[1]-.35,nk[2]]);e1,e2=V[:,1]-V[:,0],V[:,2]-V[:,0];n_=0
     for n,m in b.M.items():
