@@ -396,7 +396,7 @@ local function sell(s, wand, price, m, player)
 		Economy.stat(player, "coins", n)
 		Cast.toast("chosen", { name = c.first or c.name, coins = n }, "{name} chose it in the queue. +{coins}", "good", "coin")
 	end
-	if c.pair == 1 then D.flags.pairWood = wand.wood elseif c.pair == 2 and m > 0.9 then -- two of one tree
+	if c.pair == 1 then D.flags.pairWood = D.flags.pairBy and wand[D.flags.pairBy] or nil elseif c.pair == 2 and m > 0.9 then -- two of one tree
 		local n = math.max(3, math.floor(price * DayKinds.PAIR_PAY + 0.5))
 		Economy.coins(n)
 		a:SetAttribute("Petals", true)
@@ -459,9 +459,9 @@ end
 -- WATCH THEIR EYES (day). From the moment they stand there they see what is in your hand, and it shows (attribute Keen: 1 not that one .. 4 that one! acted by Anim/folk_acts, heard by client/DayKeen).
 -- So the time they talk is not waiting time: you go through your wands and read a face. And whoever puts the right one into their hand before they have asked for it has done something they will talk about
 local function suits(c, wand): number
-	local k = DayKinds.match(c, wand, D.flags.pairWood)
-	if k then return k end
 	local m = WandMath.match(wand, c.want)
+	local k = DayKinds.match(c, wand, D.flags.pairBy, D.flags.pairWood, m)
+	if k then return k end
 	if c.want.minGrade and wand.grade < c.want.minGrade then m = math.max(0, m - 0.22) end
 	for _, k in { wand.core, wand.wood, wand.rune, wand.handle } do if c.likes and c.likes[k] then return math.min(1, m + Regulars.LIKE) end end
 	return m
@@ -511,7 +511,7 @@ local function test(s, wand, player): number
 	open(s)
 	show(s)
 	local m, reasons = WandMath.match(wand, c.want)
-	m = DayKinds.match(c, wand, D.flags.pairWood) or m
+	m = DayKinds.match(c, wand, D.flags.pairBy, D.flags.pairWood, m) or m
 	if c.want.minGrade and wand.grade < c.want.minGrade then m = math.max(0, m - 0.22) end
 	local liked = nil -- a wood, a core, a rune or a grip that this one has a soft spot for
 	for _, k in { wand.core, wand.wood, wand.rune, wand.handle } do liked = liked or (c.likes and c.likes[k]) end
@@ -644,12 +644,14 @@ local function serve(e)
 		end
 	end
 	for _, x in s.inbox do early = early or x.kind == "OfferWand" end
+	if c.pair == 1 then c.wantLine = Util.fill(c.wantLine, { thing = D.flags.pairThing or "look" }) end
 	if c.pair == 2 then
-		local wood = D.flags.pairWood
-		if wood then
-			local name = Items.materials[wood] and Items.materials[wood].name or wood
-			c.want.text = `{name}, the same again`
-			c.wantLine = Util.fill(DayKinds.PAIR[2].want, { wood = string.lower(name) })
+		local what, by = D.flags.pairWood, D.flags.pairBy
+		local q = what and (if by == "pattern" then Items.pattern[what] elseif by == "rune" then Items.rune and Items.rune[what] else Items.materials[what])
+		if what then
+			local name = q and q.name or what
+			c.want.text = `{name}, to match`
+			c.wantLine = Util.fill(DayKinds.PAIR[2].want, { what = string.lower(name), thing = D.flags.pairThing or "look" })
 		else c.pair, c.want, c.wantLine = nil, { id = "any", text = "One that works", aff = {}, budgetMul = 1, lines = { "" }, thanks = { DayKinds.PAIR.without } }, DayKinds.PAIR.alone end
 	end
 	s.early = early and not c.special and (not chosen or chosen.early)

@@ -18,6 +18,8 @@ local DayHook = require(Shared.DayHook)
 local DayMakers = require(Shared.DayMakers)
 local DayLetter = require(Shared.DayLetter)
 local DayKinds = require(Shared.DayKinds)
+local WandMath = require(Shared.WandMath)
+local DayFit = require(Shared.DayFit)
 local Regulars = require(Shared.Story.Regulars)
 local Actor = require(Shared.Actor)
 local Newspaper = require(Shared.Story.Newspaper)
@@ -641,6 +643,12 @@ local function day()
 		Economy.coins(n)
 		Economy.rep(Balance.rep.order)
 		Cast.toast("forged_paid", { coins = n }, "From the Watch, in a sock. +{coins}", "good", "coin")
+	end
+	do -- the shelf is what it is: whoever comes wants something that can be found on it (Shared/DayFit)
+		local shelf = {}
+		for _, w in D.wands do table.insert(shelf, w) end
+		DayFit.open(rng, Customers.today or {}, shelf, D.chapter, { match = WandMath.match, wants = Wants.list, give = DayMix.give, regular = function(c) local q = c.regular and Regulars.byId[c.regular] return q and q.wants end })
+		D.flags.pairBy, D.flags.pairThing = DayFit.alike(shelf)
 	end
 	if kindRats then DayRats.start() elseif kindWant then DayChores.start(kindWant) end
 	Customers.runDay()
