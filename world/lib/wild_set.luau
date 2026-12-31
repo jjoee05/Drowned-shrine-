@@ -69,7 +69,8 @@ end
 -- props' lantern hung at cf (top of chain) with its light
 function Set.lantern(kit, cf, o)
 	o = o or {}
-	kit:prop("lantern_hang", cf, nil, o.scale or 0.8)
+	local g = kit:prop("lantern_hang", cf, nil, o.scale or 0.8)
+	for _, p in g:GetDescendants() do if p:IsA("BasePart") then p.CastShadow = false end end -- its own cage stood in its own light: a hard black square on the ground under every lamp
 	kit:light(cf * CF(0, -2 * (o.scale or 0.8), 0), { color = o.color or "#ffb566", brightness = o.brightness or 1.6, range = o.range or 26, shadow = o.shadow })
 end
 -- small glowing plants: mushrooms with a faint real light every now and then
