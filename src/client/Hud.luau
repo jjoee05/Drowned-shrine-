@@ -23,6 +23,7 @@ local Haptics = require("./Feel/Haptics")
 local Kit = require("./Feel/HudKit")
 local DayGoal = require(Shared.DayGoal)
 local DayGuide = require("./DayGuide")
+local DayFair = require("./DayFair")
 local DayWonder = require("./DayWonder")
 local Maths = require("./Feel/Maths")
 local Me = require("./Feel/Me")
@@ -846,6 +847,7 @@ end
 function Hud.start()
 	RunService:BindToRenderStep("GameHud", Enum.RenderPriority.Camera.Value + 8, step)
 	DayWonder.start()
+	DayFair.start()
 	DayGuide.start(canvas, function() return visible, canvas.AbsoluteSize / scaler.Scale, scaler.Scale end)
 end
 return Hud
