@@ -322,7 +322,7 @@ function Viewmodel.play(name, opts)
 			if def.takesL then def.L = def.takesL[k - 1] end
 		end
 	end
-	local a = { name = name, def = def, t = 0, speed = opts and opts.speed or 1, pace = opts and opts.speed or 1, force = opts and opts.force, stopping = false }
+	local a = { name = name, def = def, t = opts and opts.at or 0, speed = opts and opts.speed or 1, pace = opts and opts.speed or 1, force = opts and opts.force, stopping = false }
 	if def.layer then
 		for i = #layers, 1, -1 do if layers[i].name == name then table.remove(layers, i) end end
 		table.insert(layers, a)

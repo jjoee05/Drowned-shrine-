@@ -20,6 +20,7 @@ local Controls = require("./Controls")
 local Settings = require("./Settings")
 local Viewmodel = require("./Viewmodel")
 local Haptics = require("./Feel/Haptics")
+local Poses = require("./Feel/Poses")
 local Kit = require("./Feel/HudKit")
 local DayGoal = require(Shared.DayGoal)
 local DayGuide = require("./DayGuide")
@@ -56,9 +57,10 @@ end
 
 -- dark air behind words, thinning out to nothing: side = "l" (thick at the left), "r", "c"
 local function air(parent, x, y, w, h, side, a)
-	return box(parent, x, y, w, h, { color = C.glassLow, grad = { C.glassLow }, gradRot = 0, gradTrans = if side == "l" then { 1 - (a or 0.72), 1 - (a or 0.72) * 0.8, 1 } elseif side == "r" then { 1, 1 - (a or 0.72) * 0.8, 1 - (a or 0.72) } else { 1, 1 - (a or 0.72), 1 - (a or 0.72), 1 }, z = 0, name = "Air" })
+	return box(parent, x, y, w, h, { color = C.glassLow, grad = { C.glassLow }, gradRot = 0, gradTrans = if side == "l" then { { 0, 1 }, { 0.05, 1 - (a or 0.72) }, { 0.5, 1 - (a or 0.72) * 0.8 }, { 1, 1 } } elseif side == "r" then { { 0, 1 }, { 0.5, 1 - (a or 0.72) * 0.8 }, { 0.95, 1 - (a or 0.72) }, { 1, 1 } } else { 1, 1 - (a or 0.72), 1 - (a or 0.72), 1 }, z = 0, name = "Air" })
 end
 -- ── objective: a strip of paper that unrolls from its seal, is written on, and rolls up again when it has been read ─
+local bars = { key = "", list = {}, out = 0 } -- the job's own bars, top middle
 local goal = { text = "", open = false, w = 0, readT = 0, still = 0 }
 local function goalParts()
 	goal.frame = box(canvas, 0, 0, 900, 150, { name = "Objective" })
@@ -185,7 +187,7 @@ local function topRight()
 	save.label = text(save.frame, "", -60, 0, 320, 36, { font = F.head, size = 27, color = C.cream, align = "r", v = "m", stroke = 1.5, strokeColor = C.shadow, strokeTrans = 0.6, scaled = true, min = 20, wrap = false })
 	save.set, save.bar = Theme.meter(save.frame, 20, 38, 240, 20, { color = C.brassLight })
 	count = { frame = box(canvas, UDim.new(0.5, 0), 0, 460, 110, { anchor = { 0.5, 0 }, name = "Countdown" }), out = 0 }
-	Theme.ribbon(count.frame, 60, 18, 340, 62, { text = "", color = C.velvet, tails = true })
+	Theme.ribbon(count.frame, 60, 18, 340, 62, { text = "", color = C.velvet, tails = true, font = F.bold, size = 36 })
 	count.label = count.frame:FindFirstChildWhichIsA("TextLabel", true)
 end
 local function stepTopRight(dt)
@@ -302,7 +304,7 @@ local function stepTopRight(dt)
 		end
 	end
 	count.out += ((if on then 1 else 0) - count.out) * Maths.damp(9, dt)
-	count.frame.Position = UDim2.new(0.5, 0, 0, margin.y + 40 - (1 - count.out * visible) * 220)
+	count.frame.Position = UDim2.new(0.5, 0, 0, margin.y + 40 + (if bars.on then 12 + 78 * math.min(#bars.list, 3) else 0) - (1 - count.out * visible) * 220)
 	count.frame.Visible = count.out * visible > 0.02
 end
 
@@ -325,7 +327,7 @@ local function lockets()
 				e.frame = box(canvas, 0, 0, 360, 108, { name = "Locket" })
 				e.face = Kit.portrait(e.frame, 0, 4, 96, p, i.coat)
 				if not e.me then e.name = text(e.frame, p.DisplayName, 110, 14, 240, 40, { font = F.head, size = 32, color = C.cream, v = "m", stroke = 1.5, strokeColor = C.shadow, strokeTrans = 0.6, wrap = false }) end
-				e.set, e.bar = Theme.meter(e.frame, 104, 58, 196, 28, { color = hex("#c0392e") })
+				e.set, e.bar = Theme.meter(e.frame, 104, 50, 236, 40, { color = hex("#e2503a") })
 				e.bar.Visible = false
 				e.tick = Kit.seal(e.frame, 82, 84, 44, "good", "tick", 9)
 				e.tick.Visible = false
@@ -384,7 +386,6 @@ local function stepParty(dt)
 end
 
 -- ── mission bars, top middle ────────────────────────────────────────────────────────────────────────────────
-local bars = { key = "", list = {}, out = 0 }
 local function missionBars()
 	local m = ClientState.data.mission
 	local list = m and m.bars or {}
@@ -503,13 +504,30 @@ function Hud.subtitle(speaker, str, seconds)
 end
 
 -- ── harm ────────────────────────────────────────────────────────────────────────────────────────────────────
-local edge, arcs, downUi, grey = {}, {}, nil, nil
+local edge, bleed, arcs, downUi, grey = {}, {}, {}, nil, nil
 local red, redHold, beat = 0, 0, 0
 local function harmParts()
 	for i, r in { 90, 180, 270, 0 } do -- top, right, bottom, left: colour at the rim, clear inwards
 		local side = i % 2 == 0
-		local f = box(over, if i == 2 then UDim.new(0.72, 0) else 0, if i == 3 then UDim.new(0.66, 0) else 0, UDim.new(if side then 0.28 else 1, 0), UDim.new(if side then 1 else 0.34, 0), { color = C.velvet, gradRot = r, grad = { Color3.new(1, 1, 1) }, gradTrans = { 0, 0.62, 0.9, 1 }, trans = 1, name = "Edge" })
+		local f = box(over, if i == 2 then UDim.new(0.84, 0) else 0, if i == 3 then UDim.new(0.8, 0) else 0, UDim.new(if side then 0.16 else 1, 0), UDim.new(if side then 1 else 0.2, 0), { color = hex("#3a0406"), gradRot = r, grad = { Color3.new(1, 1, 1) }, gradTrans = { 0, 0.62, 0.9, 1 }, trans = 1, name = "Edge" })
 		edge[i] = f
+	end
+	-- the edge bleeds in like ink into paper: slanting strokes, no two as long, and the picture in the middle stays clean
+	local rng = Theme.rng(11)
+	local function stroke(px, py, long, thick)
+		local f = box(over, UDim.new(px, 0), UDim.new(py, 0), UDim.new(0, 1), UDim.new(0, thick), { anchor = { 0.5, 0.5 }, color = hex(if rng() > 0.4 then "#4a0608" else "#7d1012"), rot = -24, trans = 1, name = "Bleed" })
+		f.Size = UDim2.new(long * 2, 0, 0, thick)
+		Theme.grad(f, { C.white, C.white }, 0, { { 0, 1 }, { 0.16, 0.9 }, { 0.42, 0.12 }, { 0.58, 0.12 }, { 0.84, 0.9 }, { 1, 1 } })
+		table.insert(bleed, { f = f, k = 0.55 + 0.45 * rng() })
+	end
+	for i = 1, 34 do
+		local y = (i - 0.5) / 34 + rng(-0.012, 0.012)
+		local mid = 1 - math.sin(y * math.pi) * 0.5 -- longer towards the corners
+		for x = 0, 1 do stroke(x, y, (0.05 + 0.11 * rng()) * mid, rng(3, 9)) end
+	end
+	for i = 1, 26 do
+		local x = (i - 0.5) / 26 + rng(-0.015, 0.015)
+		for y = 0, 1 do stroke(x, y, (0.05 + 0.06 * rng()) * (1 - math.sin(x * math.pi) * 0.45), rng(3, 9)) end
 	end
 	for i = 1, 3 do -- a stroke of red round the middle of the view, pointing at what hurt us
 		local f = box(over, UDim.new(0.5, 0), UDim.new(0.5, 0), UDim.new(0.46, 0), UDim.new(0.46, 0), { anchor = { 0.5, 0.5 }, corner = 0.5, name = "From" })
@@ -580,8 +598,14 @@ local function stepHarm(dt)
 	local a = math.min(1, math.max(red, pulse))
 	for _, f in edge do
 		f.Visible = a > 0.01
-		f.BackgroundTransparency = 1 - a * 0.85
+		f.BackgroundTransparency = 1 - a * 0.7
 	end
+	if a > 0.01 or bleed.on then for _, q in ipairs(bleed) do -- the long ones only when it is bad
+		local v = Maths.clamp01(a * 1.9 - (1 - q.k) * 1.4)
+		q.f.Visible = v > 0.01
+		q.f.BackgroundTransparency = 1 - v * 0.9
+	end end
+	bleed.on = a > 0.01
 	for _, r in arcs do
 		if r.t < 1 then
 			r.t = math.min(1, r.t + dt / 1.5)
@@ -683,6 +707,7 @@ local function shown(prompt)
 	t.conns = { prompt:GetPropertyChangedSignal("ActionText"):Connect(redo), prompt:GetPropertyChangedSignal("ObjectText"):Connect(redo) }
 	tags[prompt] = t
 end
+local function handOf(p) return p:GetAttribute("Hand") or Poses.handFor(p.ActionText) end
 local function promptEvents()
 	ProximityPromptService.PromptShown:Connect(shown)
 	ProximityPromptService.PromptHidden:Connect(function(p) loseTag(p) end)
@@ -690,13 +715,14 @@ local function promptEvents()
 		local t = tags[p]
 		if who ~= player or not t or p.HoldDuration <= 0 then return end
 		t.holding = true
-		Viewmodel.play("reach")
+		local h = handOf(p) -- a thing to take or a door is felt for first; the taking itself comes when the ring is full
+		if h ~= "" then Viewmodel.play(if h == "take" or h == "open" then "reach" else h) end
 	end)
 	ProximityPromptService.PromptButtonHoldEnded:Connect(function(p, who)
 		local t = tags[p]
 		if who ~= player then return end
 		if t then t.holding = false end
-		Viewmodel.stop("reach")
+		for _, n in { "reach", "peer", "stroke" } do Viewmodel.stop(n) end
 	end)
 	ProximityPromptService.PromptTriggered:Connect(function(p, who)
 		if who ~= player then return end
@@ -706,8 +732,11 @@ local function promptEvents()
 			t.hold = 1
 			Theme.pop(t.frame, 0.86, 0.3)
 		end
-		if p.HoldDuration <= 0 then Viewmodel.play("reach") end
-		Viewmodel.stop("reach")
+		local h = handOf(p)
+		if p.HoldDuration <= 0 then
+			if h ~= "" then Viewmodel.play(h) end
+		elseif h == "take" or h == "open" then Viewmodel.play(h, { at = 0.24 }) end -- the hand is there already
+		for _, n in { "reach", "peer", "stroke" } do Viewmodel.stop(n) end
 		Haptics.pulse(0.1, 0.35, 0.08)
 		Me.sound("ui_click", nil, { vol = 0.4, group = "UI" })
 	end)

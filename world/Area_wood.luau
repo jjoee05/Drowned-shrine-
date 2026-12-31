@@ -146,7 +146,7 @@ return function(Kit)
 	Set.scatter(kit, land, { n = 16, x0 = -100, x1 = 100, z0 = -100, z1 = 100, gap = 24, keep = keep, region = function(x, z) return (near(x, z)) > 10 and clearing(x, z) > 13 and far(x, z, 6) end, list = {
 		{ "log", 0.8, 1.1, lean = 1, colors = { moss = "#5d7750" } }, { "roots", 0.9, 1.4, lean = 0.9 }, { "stump", 0.7, 1.1, lean = 0.6 }, { "boulder", 0.5, 0.8, lean = 0.5, sink = 0.6, colors = { moss = "#5d7750" } },
 	} })
-	Set.scatter(kit, land, { n = 9, x0 = -96, x1 = 96, z0 = -96, z1 = 96, gap = 30, keep = keep, region = function(x, z) local q = near(x, z) return q > 6 and q < 16 end, list = { { "night_bonnet", 0.7, 1.05, lean = 0.6 }, { "night_fungus", 0.6, 1.1, lean = 0.6 } } })
+	Set.scatter(kit, land, { n = 17, x0 = -96, x1 = 96, z0 = -96, z1 = 96, gap = 19, keep = keep, region = function(x, z) local q = near(x, z) return q > 5 and q < 14 end, list = { { "night_bonnet", 0.8, 1.3, lean = 0.6 }, { "night_bonnet", 0.6, 1, lean = 0.6 }, { "night_fungus", 0.6, 1.1, lean = 0.6 } } })
 	Set.ringWall(kit, O, 0, 0, 114, 114, -10, 60, 20)
 	Set.walk(kit, land, at, 0.05, 0.97, "wood path")
 	require("./lib/town").real(kit, Kit, { props = true }) -- rope, iron, cloth, boards and stone in photographed materials, as on the forest road
