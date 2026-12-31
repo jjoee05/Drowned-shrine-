@@ -10,6 +10,7 @@
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Net = require(Shared.Net)
 local Prompt = require(Shared.Prompt)
+local Items = require(Shared.Items)
 local Actor = require(Shared.Actor)
 local Combat = require("../Combat")
 local Lines = require("./_lines")
@@ -429,6 +430,10 @@ function M:ask(p, who)
 end
 -- how well it went: 0..1 → "bronze" | "silver" | "gold", and everybody sees the card. rows = up to four { text, k = 0..1, n = "3 of 5" }: what they did, never what happened to them
 Kit.GRADES = { "bronze", "silver", "gold" }
+-- what a silver (one) or a gold (two) brings home besides: a little of the wood that comes NEXT, a step ahead of what the shop has. (It was emberwood on every night: the best wood but one, on the very first.)
+local PRIZE = { oak = "birch", wood = "willow", bridge = "yew", glade = "yew", church = "stormpine", cliffs = "emberwood", dragon = "ghostwood" }
+Kit.PRIZE = PRIZE
+local function extra(grade) return if grade == "gold" then 2 elseif grade == "silver" then 1 else 0 end
 function M:grade(rows, less)
 	local sum, w = 0, 0
 	for _, r in rows do
@@ -444,7 +449,8 @@ function M:grade(rows, less)
 	for i, r in rows do list[i] = { text = r.text, k = Kit.clamp01(r.k), n = r.n } end
 	if (self.fell or 0) > 0 then table.insert(list, { text = "Got up again", k = 0, n = "x " .. self.fell }) end
 	self.graded = { grade = g, score = score }
-	self:cue("grade", { grade = g, red = self.red, rows = list, tip = if g ~= "gold" and worst then worst.tip else nil, best = (self.flags.grades or {})[self.id] })
+	local prize = Items.materials[PRIZE[self.id] or ""]
+	self:cue("grade", { grade = g, red = self.red, rows = list, prize = prize and { name = prize.name, n = extra(g), color = prize.color } or nil, tip = if g ~= "gold" and worst then worst.tip else nil, best = (self.flags.grades or {})[self.id] })
 	local all = table.clone(self.flags.grades or {})
 	if (table.find(Kit.GRADES, g) or 0) > (table.find(Kit.GRADES, all[self.id] or "") or 0) then
 		all[self.id] = g
@@ -563,8 +569,8 @@ function Kit.mission(def)
 		end
 		if m.graded and result.success then -- worth doing twice
 			result.grade = m.graded.grade
-			local more = if result.grade == "gold" then 2 elseif result.grade == "silver" then 1 else 0
-			if more > 0 then result.materials[def.bonus or "emberwood"] = (result.materials[def.bonus or "emberwood"] or 0) + more end
+			local more, what = extra(result.grade), PRIZE[def.id]
+			if more > 0 and what then result.materials[what] = (result.materials[what] or 0) + more end
 			if result.best then result.best = string.upper(string.sub(result.grade, 1, 1)) .. string.sub(result.grade, 2) .. ". " .. result.best end
 		end
 		m:clean()

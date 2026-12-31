@@ -191,12 +191,13 @@ end
 local METAL = { gold = Color3.fromHex("#e8b647"), silver = Color3.fromHex("#b9c4cf"), bronze = Color3.fromHex("#b06a3a") }
 function Ui.medal(o)
 	local rows = o.rows or {}
-	local h = 128 + #rows * 46 + (if o.tip then 62 else 14)
+	local z = o.prize
+	local h = 128 + #rows * 46 + (if z then 50 else 0) + (if o.tip then 62 else 14)
 	local f = Theme.box(stage(), UDim.new(0.5, 0), UDim.new(0, 118), 860, h, { anchor = { 0.5, 0 }, name = "Medal" })
 	local pane = Theme.glass(f, 0, 0, 860, h, { clear = 0.12 })
 	local col = METAL[o.grade] or METAL.bronze
 	Theme.text(pane, string.upper(o.grade) .. (if o.red then ", UNDER A RED MOON" else ""), 176, 22, if o.red then 660 else 400, 74, { font = F.head, size = if o.red then 44 else 62, color = col, v = "m", z = 6 })
-	local seal = Theme.waxSeal(pane, 92, 74, 116, { color = col, seed = 4, z = 7, letter = string.upper(string.sub(o.grade, 1, 1)) })
+	local seal = Theme.waxSeal(pane, 92, 64, 100, { color = col, seed = 4, z = 7, letter = string.upper(string.sub(o.grade, 1, 1)) })
 	seal.Visible = false
 	local better = o.best and o.best ~= o.grade and not (o.best == "gold")
 	if better and not o.red then Theme.text(pane, "Before: " .. o.best, 560, 34, 264, 50, { font = F.italic, size = 27, color = C.mist, align = "r", v = "m", z = 6 }) end
@@ -211,6 +212,11 @@ function Ui.medal(o)
 			set(math.max(0.02, r.k))
 			Theme.sound("ui_move", { pitch = 0.9 + 0.12 * i })
 		end)
+	end
+	if z then -- what it was worth, or would have been
+		local won = z.n > 0
+		local say = if z.n >= 2 then `Brought home for the gold: {z.n} {z.name}` elseif won then `Brought home for the silver: 1 {z.name}. Gold brings 2` else `Silver brings home 1 {z.name}, gold 2`
+		Theme.text(pane, say, 40, 122 + #rows * 46, 780, 44, { size = 28, color = if won then C.honey else C.mist, align = "c", v = "m", scaled = true, min = 20, z = 6 })
 	end
 	if o.tip then Theme.text(pane, "Next time: " .. o.tip, 40, h - 62, 780, 50, { font = F.italic, size = 26, color = C.gilt, align = "c", v = "m", scaled = true, min = 18, z = 6 }) end
 	Theme.open(f, "pop", true)
