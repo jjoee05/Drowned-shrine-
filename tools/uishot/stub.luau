@@ -535,7 +535,7 @@ function Stub.new(opts)
 		return res
 	end
 	W.playerGui = W.inst("PlayerGui")
-	local lp = { Name = opts.name or "Jo", DisplayName = opts.name or "Jo", UserId = opts.uid or 1, PlayerGui = W.playerGui, WaitForChild = function(_, n) return W.playerGui end, FindFirstChild = function() return W.playerGui end, Character = nil, CharacterAdded = signal(W) }
+	local lp = { Name = opts.name or "Jo", DisplayName = opts.name or "Jo", UserId = opts.uid or 1, PlayerGui = W.playerGui, WaitForChild = function(_, n) return W.playerGui end, FindFirstChild = function() return W.playerGui end, Character = nil, CharacterAdded = signal(W), GetAttribute = function() return nil end, SetAttribute = function() end, GetAttributeChangedSignal = function() return signal(W) end }
 	W.player = lp
 	local services = {
 		RunService = rs, TweenService = ts, UserInputService = uis, GuiService = gsProxy,
