@@ -732,28 +732,38 @@ function F.build(H)
 		T.brR += 0.4 * k
 		T.brL += 0.25 * k
 	end
-	function A.warm(T, c) -- palms to the fire, then rubbed
+	function A.warm(T, c) -- a cold dusk: both hands cupped at the mouth and two long breaths into them, then a hard quick rub, the shoulders in it, and from one cold foot to the other
 		A.idle(T, c)
 		local t = c.at
-		local k = pulse(t, 0, 0.6, 3.7, 4.35)
-		local rub = pulse(t, 1.9, 2.2, 3.3, 3.7)
-		local r = 0.05 * sin(t * 15) * rub
+		local k = pulse(t, 0, 0.5, 3.75, 4.4)
+		local rub = pulse(t, 1.85, 2.15, 3.45, 3.9)
+		local cup = k * (1 - rub)
+		local blow = pulse(t, 0.55, 0.75, 0.95, 1.12) + pulse(t, 1.22, 1.38, 1.62, 1.8)
+		local r = sin(t * 19) * rub * (0.75 + 0.25 * sin(t * 2.6))
 		for _, s in { "R", "L" } do
 			if not ((s == "R" and (c.rightBusy or c.carrying)) or (s == "L" and c.leftBusy)) then
 				local e = if s == "R" then 1 else -1
-				to(T, s, k, lerp(-0.22, -0.52, rub), lerp(-0.86, -0.92, rub), lerp(-1.12, -0.84, rub) + r * e, 0.4, -1, 0.5)
-				wrist(T, s, 0.2 * k * (1 - rub), lerp(-0.35, 0.05, rub) * k, 0.12)
+				if c.m.chin then touch(T, c.m, s, cup, c.m.chin + V(0.10 * e, -0.48 - 0.02 * blow, -0.16 - 0.02 * e), 0.55, -1, 0.1) else to(T, s, cup, -0.46, -0.30, -0.70, 0.5, -1, 0.2) end
+				to(T, s, rub, -0.52, -0.56 + 0.07 * r * e, -0.86 + 0.09 * r * e, 0.7, -0.75, 0.3)
+				wrist(T, s, 0.1 * cup + 0.2 * r * e, 0.15 * k, lerp(0.42, 0.10, rub))
 			end
 		end
-		T.crx -= 0.16 * k
-		T.hrx -= 0.05 * k
-		T.hz += 0.06 * k
-		T.shR += 0.08 * k
-		T.shL += 0.08 * k
-		T.hx += 0.05 * sin(t * 2.2) * k -- from one cold foot to the other
-		T.nrx += 0.04 * k
-		T.smR += 0.3 * k
-		T.smL += 0.3 * k
+		if k * rub > 0.5 then T.snap = true end
+		T.crx -= 0.05 * k + 0.03 * blow * cup + 0.10 * rub
+		T.nrx -= 0.05 * cup - 0.02 * rub
+		T.shR += 0.13 * k + 0.05 * abs(r)
+		T.shL += 0.13 * k + 0.05 * abs(r)
+		T.cry += 0.035 * r
+		T.hy -= 0.05 * k
+		T.hx += 0.11 * sin(t * 6.2) * rub -- stamping
+		T.hrz += 0.06 * sin(t * 6.2) * rub
+		T.lid -= 0.55 * cup
+		T.jaw = max(T.jaw, 0.16 * blow * cup)
+		if blow * cup > 0.3 then c.m.lips, c.m.blew = -0.8, true elseif c.m.blew then c.m.lips, c.m.blew = nil, nil end
+		T.smR += 0.45 * rub
+		T.smL += 0.45 * rub
+		T.brR += 0.25 * blow
+		T.brL += 0.25 * blow
 	end
 	function A.breathe(T, c) -- blows into his hands: before the mouth, never over the eyes
 		A.idle(T, c)
