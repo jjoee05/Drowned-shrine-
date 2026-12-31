@@ -719,7 +719,9 @@ local function firstEvening()
 		if not cartDue() then return false end
 		newCart()
 		Cast.goal("tut_look", {}, "")
-		task.wait(3) -- a moment to walk round it
+		task.wait(1.5)
+		require("./DayFirstSpell").run() -- and the road before it is dark
+		task.wait(1.5)
 		return "go"
 	end, Balance.time.closingMax)
 end
