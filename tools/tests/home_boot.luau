@@ -244,6 +244,8 @@ end
 do local L = W.require("src/client/Loading") L.changed:Connect(function(up) local now = W.env.os.clock() if up then covers += 1 upAt = upAt or now elseif upAt then longest = math.max(longest, now - upAt) upAt = nil end end) end
 stage("init")
 stage("start")
+local step0_
+if process.env.WRITES then W.tally, W.tallyFrames = {}, 0 step0_ = W.step W.step = function(a, b) W.tallyFrames += math.max(1, math.round(a / (b or 1 / 60))) return step0_(a, b) end end
 -- ── wire the two together ──
 S.boot()
 maps()
@@ -505,7 +507,8 @@ while S.now() < SECONDS and serious() < 12 do
 			print(`shot {name}: {d.phase} "{d.objective}" coins {d.coins} guide {d.guide}`)
 		end
 	end
-	if process.env.DAYBEAST and not SHOTS.beasts and S.now() > 60 then -- every creature that comes when a wand is tried, on bodies of nothing but bones (tools/beast_skel.py first). Owner: day
+	if process.env.DAYBEAST and not SHOTS.beasts and S.now() > 60 and not W.require("src/client/Story").busy() and W.require("src/client/Camera").mode == "play" and not W.require("src/client/UI").busy() and not W.require("src/client/Loading").busy() then -- a film is not begun over a bench, a reveal or a loading screen
+	-- -- every creature that comes when a wand is tried, on bodies of nothing but bones (tools/beast_skel.py first). Owner: day
 		SHOTS.beasts = true
 		local I, V = env.Instance, env.Vector3
 		local people, RS_ = I.new("Folder"), sv.ReplicatedStorage
@@ -993,6 +996,16 @@ end
 print("client sent: " .. list(ignored))
 print("instances alive (screen+world): " .. table.concat(live, " · "))
 do local n = "" for k, v in tricks do n ..= k .. " " .. v .. ", " end print("tricks: " .. n) end
+if W.tally then
+	local l, f = {}, W.tallyFrames
+	for k, e in W.tally do table.insert(l, { k, e[1] / f, e[2] / f }) end
+	table.sort(l, function(a, b) return a[2] > b[2] end)
+	local a, b = 0, 0
+	for _, e in l do a += e[2] b += e[3] end
+	print(string.format("writes a frame: %.0f that change something, %.0f that do not (%d frames)", a, b, f))
+	if process.env.WRITES == "2" then table.sort(l, function(a, b) return a[3] > b[3] end) end
+	for i = 1, math.min(45, #l) do print(string.format("  %7.2f %7.2f  %s", l[i][2], l[i][3], l[i][1])) end
+end
 print("panels seen: " .. list(panels))
 print(string.format("loading screen: %d times, the longest %.1f s%s", covers, longest, if upAt then ", STILL UP for " .. math.floor(W.env.os.clock() - upAt) .. " s" else ""))
 if covers == 0 or longest > 40 or upAt and W.env.os.clock() - upAt > 40 then table.insert(W.errors, "the loading screen did not come, or did not go") end
