@@ -6,6 +6,7 @@
 --   surface(2.2 → idle: rises out of the water at the root, head to 13) idle(loop: reared 13 high, swaying, watches LookAt) listen(loop: low, head tilted, ear fins wide: it heard a bell)
 --   roar(2.6 → idle; sound from 0.7) lunge(1.7 → idle; draws back until 0.55, jaws shut on Aim/LookAt at 0.72, reach 26) hurt(0.7 → idle)
 --   coil(loop: rings around the point Aim or its root; attributes Radius (4.6), Turns (2.2); it tightens over 3 s) trapped(loop: a knot straining upward, falls, strains again; Tight = 0..1 how beaten it is)
+--   leap(out of the water at attribute From, over a height of High studs, and in again at To; Pace studs a second (36). All 60 studs of it go over, one after the other: about 3.4 s. Leave the root where it is)
 --   calm(loop: chin on the stones in front of it, eyes half shut: freed or tamed) sink(4, holds: lets go and slides under)
 -- Attributes: LookAt, Aim, Depth, Radius, Turns, Tight, Mood ("angry" = eyes hot), EyeColor "#hex". Mount bones: Head, Jaw, S3 (rider or rope), S10, S26.
 local B = require("./_beast")
@@ -232,8 +233,48 @@ function ANIM.dive(q, c)
 	q.eye = 1
 	return swim(q, c, c.depth or 7)
 end
+-- the way of a leap: up out of the deep, over, and down: a list of points one stud apart
+local function arch(from, to, high)
+	local out, d = {}, to - from
+	local flat = V3(d.X, 0, d.Z)
+	local rise = V3(flat.X, 4 * high, flat.Z).Unit -- how steep it leaves the water
+	for i = 70, 1, -1 do -- before: it has been running along the bottom, and turned up
+		local k = i / 70
+		table.insert(out, from + V3(-rise.X * min(i, 9), -min(9, i * rise.Y), -rise.Z * min(i, 9)) - flat.Unit * max(0, i - 9) * 0.55 + V3(0, 0, max(0, i - 9) * 0.83 * k))
+	end
+	local prev, acc = from, 0
+	table.insert(out, from)
+	for i = 1, 200 do
+		local u = i / 200
+		local p = from + flat * u + V3(0, 4 * high * u * (1 - u) + d.Y * u, 0)
+		acc += (p - prev).Magnitude
+		if acc >= 1 then
+			table.insert(out, p)
+			acc -= 1
+		end
+		prev = p
+	end
+	for i = 1, 90 do table.insert(out, to + V3(rise.X * min(i, 9), -min(9, i * rise.Y), rise.Z * min(i, 9)) + V3(0, 0, max(0, i - 9))) end
+	return out
+end
+function ANIM.leap(q, c)
+	local w = c.way
+	local d = 70 + c.at * c.pace -- how far its nose has come
+	local out = {}
+	for i = 0, N do
+		local x = math.clamp(d - i * L * c.size, 1, #w - 1)
+		local k = floor(x)
+		out[i + 1] = c.loc(w[k]:Lerp(w[k + 1], x - k))
+	end
+	local u = math.clamp((d - 70) / max(1, #w - 160), 0, 1)
+	q.jaw = 4 + 26 * bump(0.05, 0.3, 0.5, 0.85, u)
+	q.frill = 1 - 0.8 * ss(0.6, 1, u)
+	q.look, q.eye = 0, 1.3
+	q.fin, q.finw = 1, 3
+	return out
+end
 local LEN = { surface = 2.2, roar = 2.6, lunge = 1.7, hurt = 0.7 }
-local FADE = { swim = 0.9, dive = 1.3, surface = 0.25, idle = 0.5, listen = 0.9, roar = 0.2, lunge = 0.12, hurt = 0.08, coil = 1.5, trapped = 0.6, calm = 1.6, sink = 0.3 }
+local FADE = { swim = 0.9, dive = 1.3, surface = 0.25, idle = 0.5, listen = 0.9, roar = 0.2, lunge = 0.12, hurt = 0.08, coil = 1.5, trapped = 0.6, calm = 1.6, sink = 0.3, leap = 0.02 }
 local EYE, HOT, OUT = { 0.72, 1, 0.8 }, { 1, 0.62, 0.22 }, { 0.12, 0.2, 0.16 }
 
 return function(rig, s, t, dt)
@@ -284,7 +325,11 @@ return function(rig, s, t, dt)
 	local q = defaults()
 	q.inward = 0
 	local center = loc(s.aim) or V3(0, 0, 0)
-	local nodes = ANIM[name](q, { t = t + s.seed, at = at, seed = s.seed, speed = s.speed / size, turn = turn, wave = mem.wave, trail = trail, depth = s.attr("Depth"), aim = loc(s.aim) or loc(s.lookAt) or V3(0, 3, -16),
+	if name == "leap" then
+		local a, b = s.attr("From"), s.attr("To")
+		if not a or not b then name = "swim" elseif mem.wayA ~= a or mem.wayB ~= b or not mem.way then mem.wayA, mem.wayB, mem.way = a, b, arch(a, b, s.attr("High") or 15) end
+	end
+	local nodes = ANIM[name](q, { way = mem.way, pace = s.attr("Pace") or 36, size = size, loc = loc, t = t + s.seed, at = at, seed = s.seed, speed = s.speed / size, turn = turn, wave = mem.wave, trail = trail, depth = s.attr("Depth"), aim = loc(s.aim) or loc(s.lookAt) or V3(0, 3, -16),
 		center = center, radius = s.attr("Radius") or 4.6, turns = s.attr("Turns") or 2.2, tight = math.clamp(s.attr("Tight") or 0, 0, 1) })
 	if #nodes ~= N + 1 then nodes = lay(nodes) end
 	-- from one shape to another: the points glide across, then the links are pulled back to their length
@@ -312,7 +357,7 @@ return function(rig, s, t, dt)
 	-- reared up, the crest runs down its back: the plane it faces in says which side that is
 	local face = (nodes[1] - nodes[2]) * V3(1, 0, 1)
 	local side = if face.Magnitude > 0.3 then face.Unit:Cross(UP) else nil
-	if name == "swim" or name == "dive" or q.inward > 0.5 then side = nil end
+	if name == "swim" or name == "dive" or name == "leap" or q.inward > 0.5 then side = nil end
 	for i = N, 1, -1 do
 		local f = (nodes[i] - nodes[i + 1]).Unit
 		local lvl = (1 - f.Y * f.Y) ^ 2
@@ -347,6 +392,7 @@ return function(rig, s, t, dt)
 	mem.yh = (mem.yh or yaw0) + (((yaw0 - (mem.yh or yaw0)) + pi) % (2 * pi) - pi) * min(1, dt * 9)
 	local free = 1 - 0.7 * lw
 	local head = A(0, mem.yh + gy + rad(q.hy) * free, 0) * A(rad(q.hp) * (1 - 0.5 * lw) + gp, 0, rad(q.hr))
+	if name == "leap" then head, mem.yh = B.rotOf(neck) * A(rad(6), 0, 0), math.atan2(-f.X, -f.Z) end -- nose along the way it is going
 	P.Head = CF(-bones.Head.pos) * CF(nodes[1]) * head
 	-- the first lengths of neck lean into the turn of the head
 	for i = 1, 2 do
