@@ -3,7 +3,7 @@
 -- Until 31 Dec there were three, in the same order for ever, and day eleven was day four with dearer wands. A day needs an idea of its own, told at dawn so that the morning has a question in it:
 --   rush       many people, not fussy                     collector  one who pays for how rare a wand is
 --   fog        it swallows every word: nobody can be heard. What they want is only in their eyes (server/Customers keen), and they pay for being understood
---   wedding    the last two are a pair, and want wands of the same wood: make two alike, and do not sell the second one
+--   wedding    the last two are a pair, and want two wands that have something in common, a wood, a shape, a heart: see what they are, and do not sell the second one (which: Shared/DayFit.alike, when the shop opens)
 --   alarm      something is loose in the town, and everybody wants the same thing against it. Dear
 local Kinds = {}
 Kinds.START = 6 -- the first five days are the old ones: there is enough that is new in them
@@ -21,14 +21,14 @@ Kinds.ALARM = {
 }
 Kinds.PIP = {
 	fog = "FOG! Thick as porridge! It eats everything you say, you won't hear a WORD from them! Watch their eyes!",
-	wedding = "There's a wedding! The pair of them want two wands off the SAME wood. Make two alike, and don't sell one!",
+	wedding = "There's a wedding! The pair of them want two wands that MATCH! Look what we've got two of, and don't sell the second one!",
 }
 Kinds.MUFFLED = { "Mmf. Mm-mmf mmf.", "Mmmf? Mmf mmf. MMF.", "Mf mmf mmmf, mf mmf.", "Mmmf. (It goes into the fog, and does not come out.)", "Mm. Mmmf mmf, mm?" }
 Kinds.HELLO = { "Mmf!", "Mmmf mmf.", "Mm? MM!" }
 Kinds.PAIR = {
-	{ hello = "We're getting married at four! I'm first, because I was first there as well.", want = "Anything nice, please. And then my other half wants one off the very same wood." },
-	{ hello = "I'm the other one.", want = "The same wood, please: {wood}. I don't mind about the rest. I'm very easy. Ask anybody." },
-	yes = "That's it. That's the same tree. We match! Oh, we MATCH!", no = "It's lovely, but it isn't the same wood. I promised.", alone = "My other half found nothing. Anything nice will do, then.", without = "Well. We'll match in other ways. It's a long marriage.",
+	{ hello = "We're getting married at four! I'm first, because I was first there as well.", want = "Anything nice, please. And then my other half wants one with the very same {thing}." },
+	{ hello = "I'm the other one.", want = "The same {thing}, please: {what}. I don't mind about the rest. I'm very easy. Ask anybody." },
+	yes = "That's it. That's the very same. We match! Oh, we MATCH!", no = "It's lovely, but it isn't the same. I promised.", alone = "My other half found nothing. Anything nice will do, then.", without = "Well. We'll match in other ways. It's a long marriage.",
 }
 Kinds.FOG_PAY, Kinds.ALARM_PAY, Kinds.PAIR_PAY = 1.3, 1.35, 0.5 -- purse, purse, and what the pair adds when they match (of his price)
 -- cases are changed in place. api = { byId = Wants.byId, stage, day, give = DayMix.give }
@@ -47,6 +47,7 @@ function Kinds.apply(kind: string, cases: { any }, rng, api): any
 		local a = can[(api.day // #Kinds.LIST) % #can + 1]
 		for i, c in plain do
 			api.give(rng, c, api.byId[a.want])
+			c.alarm = true -- in a hurry like that any GOOD wand helps: Kinds.match
 			c.wantLine, c.questions, c.budget = a.line[(i - 1) % #a.line + 1], {}, math.floor((c.budget or 10) * Kinds.ALARM_PAY + 0.5)
 		end
 		return { pip = a.pip, want = a.want }
@@ -58,11 +59,15 @@ function Kinds.apply(kind: string, cases: { any }, rng, api): any
 			table.remove(cases, table.find(cases, c) :: number)
 			table.insert(cases, c)
 		end
-		a.want = { id = "bride", text = "Something nice, for a wedding", aff = {}, budgetMul = 1.2, lines = { a.wantLine }, thanks = { "Oh, that's the one. Now remember the wood. Please remember the wood." } } -- easy to please: the question of the day is the second one
-		b.want = { id = "pair", text = "The same wood again", aff = {}, budgetMul = 1.2, lines = { b.wantLine }, thanks = { Kinds.PAIR.yes } }
+		a.want = { id = "bride", text = "Something nice, for a wedding", aff = {}, budgetMul = 1.2, lines = { a.wantLine }, thanks = { "Oh, that's the one. Now remember what it's like. Please remember." } } -- easy to please: the question of the day is the second one
+		b.want = { id = "pair", text = "One to match", aff = {}, budgetMul = 1.2, lines = { b.wantLine }, thanks = { Kinds.PAIR.yes } }
 	end
 	return { pip = Kinds.PIP[kind] }
 end
--- the second of a pair looks at nothing but the wood
-function Kinds.match(c: any, wand: any, wood: string?): number? if c.pair ~= 2 then return nil end return if wood and wand.wood == wood then 0.95 else 0.2 end
+-- the second of a pair looks at one thing only: by = "wood" | "pattern" | "core" | "rune", what = the first one's. And when something is loose in the town, how well a wand is made counts as much as what it is for
+function Kinds.match(c: any, wand: any, by: string?, what: string?, m: number?): number?
+	if c.pair == 2 then return if by and what and wand[by] == what then 0.95 else 0.2 end
+	if c.alarm and m then return math.max(m, math.min(0.9, 0.42 + 0.006 * (wand.grade or 0))) end
+	return nil
+end
 return Kinds
