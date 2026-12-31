@@ -135,11 +135,11 @@ do
 	for id in D.wands do E.removeWand(id) end
 	St.patch({ phase = "Dawn", day = D.day + 1 })
 	check(Cr.TWIN > 0.6 and Cr.TWIN < 0.9, "twin: the bar")
-	Cr._twin({ wood = "oak", core = "feather", rune = "leaf", pattern = "twig", scores = { carve = 0.5 }, maker = "A", rarity = 2 }, 0.5)
+	Cr._twin({ wood = "oak", core = "feather", rune = "leaf", pattern = "twig", maker = "A", rarity = 2 }, 0.5, { carve = 0.5 })
 	S.run(5)
 	local n = 0 for _ in D.wands do n += 1 end
 	check(n == 0, "poor work has a twin")
-	for _ = 1, 6 do Cr._twin({ wood = "oak", core = "feather", rune = "leaf", pattern = "twig", scores = { carve = 0.9, core = 0.9, bind = 0.9, flick = 0.9 }, maker = "A", rarity = 2 }, 0.9) end
+	for _ = 1, 6 do Cr._twin({ wood = "oak", core = "feather", rune = "leaf", pattern = "twig", maker = "A", rarity = 2 }, 0.9, { carve = 0.9, core = 0.9, bind = 0.9, flick = 0.9 }) end
 	S.run(5)
 	n = 0
 	for _, w in D.wands do n += 1 check(w.wood == "oak" and w.core == "feather" and w.name ~= nil and w.grade > 30, "the twin is another wand") end
@@ -249,6 +249,24 @@ for _, n in { 1, 3 } do
 	end
 	print(`the last day with {n} on the shelf: {t} s, he went {C.outcome}`)
 	check(done and C.outcome ~= nil, "the Inspector never came: the game cannot end")
+end
+-- and on the real bench: whatever was made well enough to have a twin, the twin is worth nearly as much
+do
+	local S = Mock.new({ seed = 12, modules = Bots.missions(nil, 0.85), quiet = true })
+	S.boot()
+	Bots.add(S, Bots.team(), "Ada", { skill = 0.9 })
+	local M = function(k) return S.require("src/" .. k .. ".luau") end
+	local D, E = M("server/State").data, M("server/Economy")
+	local last, add, pairs_, worst = nil, E.addWand, 0, 99
+	E.addWand = function(w, ...)
+		if last and w.wood == last.wood and w.core == last.core and w.rune == last.rune and w.pattern == last.pattern and w.maker == last.maker then pairs_ += 1 worst = math.min(worst, w.grade - last.grade) end
+		last = w
+		return add(w, ...)
+	end
+	local t = 0
+	while D.day <= 8 and t < 4000 do S.run(1) t += 1 end
+	print(`twins from the bench: {pairs_}, the worst is {worst} against its brother`)
+	check(pairs_ >= 3 and worst > -9, "a twin is not worth what its brother is")
 end
 -- a wedding, once with the same wood and once without
 for _, same in { true, false } do
