@@ -17,6 +17,8 @@ for _, q in J.plan() do
 	local v, s = J.throw(math.random(), math.random(), math.random(), q.gold), now - q.t
 	if s > 0 and J.at(v, s).Y > 0 then mesh(if q.gold then "bottle_a" else "jam_jar", if q.gold then 1.35 else 1.7, CF(J.at(v, s)) * R.CFrame.Angles(s * 4, 0, s * 2)) local p = (back * CF(J.at(v, s))).Position table.insert(lights, { a = 0, b = 2.4, d = { 0, 0, -1 }, k = if q.gold then "ffd678" else "ff9654", kind = "PointLight", n = "Light", p = { p.X, p.Y, p.Z }, r = 8, sh = false }) end
 end
+mesh("real_lantern", 1.2, CF(J.NIB + V3(0.3, 1.16, 2.5)))
+do local p = (back * CF(J.NIB + V3(0.3, 1.8, 2.5))).Position table.insert(lights, { a = 0, b = 1.4, d = { 0, 0, -1 }, k = "ffb060", kind = "PointLight", n = "Light", p = { p.X, p.Y, p.Z }, r = 17, sh = false }) end
 mesh("real_crate", 1, CF(J.NIB + V3(0.6, 0, 2.6)) * R.CFrame.Angles(0, 0.3, 0))
 local k = 0
 for shot in string.gmatch(process.args[3], "[^;]+") do

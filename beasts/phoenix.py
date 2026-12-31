@@ -58,6 +58,7 @@ for form in('reborn','dying'):
     P,N=scatter(vf,nf,ff,52000,lambda c:np.where(eye_(c)|((c[:,2]<-14.0)&(c[:,1]>38)),0,1)*np.where(c[:,1]>37,2.6,1),R);P,N=spaced(P,N,lambda p:ln(p)*(.34 if D else .355),R)
     if D: q=(noise(P*.22,5)+.22*(P[:,1]<30)-.25*(P[:,1]>33)*(P[:,1]<39))>-.10;P,N=P[q],N[q]
     o=np.argsort(P[:,1]*.8-P[:,2]);P,N=P[o],N[o];m=len(P);F=B.flow(P)+(.28 if D else .08)*np.stack([noise(P*.4,k_) for k_ in(1,2,3)],1);L=ln(P)*(1+R.normal(0,.09,m))*(.9 if D else 1);t0=place(P)+R.normal(0,.06,m)
+    if not D: ax=np.interp(P[:,1],[20,24.6,31.5,38,41],[-3.5,-4.8,-8.4,-9.2,-10.6]);t0=t0+.62*ss(.5,-3.2,P[:,2]-ax)*ss(19,25,P[:,1])*(1-.45*(P[:,1]>43)) # a throat and face of gold, as in Jamie's picture
     def fc(t0,m,D=D,C=C):
         k_=(1+R.normal(0,.08,(m,1)));return lambda t,e:C(np.clip(t0+(.26*t-.10 if not D else .05*t),0,1))*k_*(.52 if t<.05 else 1)*(.62 if e==0 else 1)*(1-.42*(t>.9)*(1 if not D else .3))
     hot=lambda t0,m,C=C: (lambda q:(lambda t,e:C(np.clip(.20+.62*t0+.42-.98*np.asarray(t)-.10*e,0,1))*q))(1+R.normal(0,.10,(m,1)))
@@ -67,6 +68,8 @@ for form in('reborn','dying'):
     ct['W']=W(ct['src'])
     P,N=scatter(vf,nf,ff,3600 if D else 6000,lambda c:np.where(eye_(c)|(c[:,2]<-13.6),0,1)*np.where((c[:,1]<17)|(c[:,1]>31),1.8,.6),R);m=len(P);c=C(np.clip(place(P)+.12,0,1))*(1+R.normal(0,.12,(m,1)));dn=coat(P,N,B.flow(P)+.4*R.normal(0,1,(m,3)),ln(P)*R.uniform(.5,1.15,m)*(.6 if D else 1),np.full(m,.17),c*.5,c,R,lift=.35 if D else .2,clump=.4,per=6,seg=1);dn['W']=np.repeat(W(P),3,0)
     if not D: dn['c']=np.clip(dn['c']*A(1.0,.8,.7),0,1)
+    if not D: # a skirt of belly feathers on the body alone: it hangs over the crease when a leg moves, where there was a black hole
+        m2=220;an=R.uniform(0,2*np.pi,m2);rr=R.uniform(.45,1,m2);P=np.c_[np.sin(an)*4.9*rr,18.2-2.9*np.sqrt(np.maximum(0,1-rr**2*.9))+R.uniform(-.3,.6,m2),-1.2+np.cos(an)*6.4*rr];N=unit(np.c_[np.sin(an)*rr,-.55*np.ones(m2),np.cos(an)*rr]);F=np.c_[np.sin(an)*.15,-.8*np.ones(m2),.6*np.ones(m2)];fl_=np.arange(m2)<70;sg_=np.where(np.arange(m2)%2==0,1,-1);P[fl_]=np.c_[sg_*R.uniform(4.3,5.2,m2),R.uniform(17.6,20.8,m2),R.uniform(-2.5,6,m2)][fl_];N[fl_]=np.c_[sg_,0*an-.1,0*an][fl_];t2=np.clip(R.normal(.55,.08,m2)+.35*ss(-2,-6,P[:,2]),0,1.2);k2=join(barbed(P,N,F,R.uniform(3.6,5.2,m2),np.full(m2,2.6),hot(t2,m2),R,nb=8,lift=.10,ragged=.2,glow=(.55,.09),under=True));k2['W']=one('Body',k2)['W'];ct=joinw(ct,k2)
     # wings on the old bones: bird.wing builds with a fan of its own, which is then hung on Prim, Fore and Arm
     J2={b:p for b,p in J.items()};B2=list(BN)
     for s,q in((1,'R'),(-1,'L')): J2['Tip'+q]=J['Tip'+q+'_'];B2+=['Tip'+q]
@@ -120,8 +123,11 @@ for form in('reborn','dying'):
                 c_=np.repeat(C(np.clip(1.02-.80*T_+R.normal(0,.07),0,1)),2,0)*(1+R.normal(0,.06)) if not hot_ else flag(FL if j%2 else BZ,.95)*np.ones((2*n_,3))
                 I_=np.concatenate([[(2*q,2*q+1,2*q+3),(2*q,2*q+3,2*q+2)] for q in range(n_-1)]);I_=np.concatenate([I_,I_[:,::-1]]);g_=dict(v=V_,n=unit(nn_),c=c_,i=I_,src=np.repeat(path,2,0));g_['W']=wt(V_[:,2]);tl.append(g_)
     # crest
-    m=22 if not D else 4;cr=[]
-    for i in range(m): x=(i/(m-1)-.5)*2;l=(R.uniform(5,9.5)*(1-.35*x*x)) if not D else R.uniform(3,6);cr.append(one('Crest',bird.quill(J['Crest']+A(x*1.3,-.3*x*x,abs(x)*.8),(x*.28,.30 if not D else .15,1),(0,1,-.8),l,1.25 if not D else .7,lambda t,e:C(np.clip(.35+.6*np.asarray(t),0,1))*(.65 if e==0 else 1),seg=6,bend=.05*x,sag=.18,blunt=.5)))
+    m=34 if not D else 4;cr=[]
+    for i in range(m): x=(i/(m-1)-.5)*2;l=(R.uniform(6,13)*(1-.3*x*x)) if not D else R.uniform(3,6);cr.append(one('Crest',bird.quill(J['Crest']+A(x*1.3,-.3*x*x,abs(x)*.8),(x*.34+R.normal(0,.08)*(not D),R.uniform(-.75,-.15) if not D else .15,1),(0,1,-.8),l,.8 if not D else .7,lambda t,e:C(np.clip(.35+.6*np.asarray(t),0,1))*(.65 if e==0 else 1),seg=6,bend=.05*x,sag=.18,blunt=.5)))
+    if not D: # and locks of flame swept back from behind the eyes
+        for i in range(16):
+            s_=1 if i%2 else -1;cr.append(one('Head',bird.quill(A(s_*R.uniform(1.9,2.5),R.uniform(38.4,42.0),R.uniform(-10.6,-8.6)),(s_*R.uniform(.18,.5),R.uniform(-.45,.05),1),(s_,.4,-.3),R.uniform(4,8),.75,lambda t,e:C(np.clip(.35+.6*np.asarray(t),0,1)),seg=6,bend=.05*s_,sag=.14,blunt=.5)))
     bird.quill,bird.plume=qk,pl
     g='form-'+form+'_'
     if D: parts+=split(joinw(ct,dn),g+'coat','Feather')+split(joinw(*fl,*tl,*cr),g+'quills','Feather')+split(joinw(*sm),g+'coverts','Feather')
@@ -134,13 +140,14 @@ for form in('reborn','dying'):
     if D: # embers under the bald skin
         c=v[f].mean(1);t=f[(np.abs(noise(c*.32,8))<.045)&(c[:,1]<34)&(c[:,1]>14)];u,r=np.unique(t,return_inverse=True);q=dict(v=v[u]+n[u]*.12,n=n[u],c=np.ones((len(u),3)),i=r.reshape(-1,3),src=v[u]);q['W']=W(v[u]);parts+=split(q,g+'ember','Glow')
     else: # her skin is a bed of coals: dull red all over, brighter in the breast and along the cracks. It shows only between the feathers
-        c=v[f].mean(1);bd=(c[:,1]>15)&(c[:,1]<37.5);cr_=np.abs(noise(c*.30,8))<.028;br=np.zeros(len(c),bool)
+        c=v[f].mean(1);bd=(c[:,1]>11.5)&(c[:,1]<37.5);cr_=np.abs(noise(c*.30,8))<.028;br=np.zeros(len(c),bool)
         for sel,k_ in((bd&~(cr_|br),'coal'),(bd&(cr_|br),'blaze')): t=f[sel];u,r=np.unique(t,return_inverse=True);q=dict(v=v[u]+n[u]*.10,n=n[u],c=np.clip(.72+.5*fbm(v[u]*.25,2),.4,1)[:,None]*np.ones((len(u),3)),i=r.reshape(-1,3),src=v[u]);q['W']=W(v[u]);glows[k_].append(q)
         for k_,l in glows.items(): parts+=split(joinw(*l),g+k_,'Glow')
 R=np.random.RandomState(3);sc=hexc('#4a241c')*(1+.35*noise(v*1.6,2)+.25*np.abs(np.sin(noise(v*.8,4)*8)))[:,None]*.75
+sc=np.where((v[:,1:2]>11.5)&(v[:,1:2]<39),hexc('#8a2e14')*(1+.3*noise(v*1.6,2))[:,None],sc) # warm under the feathers, so no gap is a black hole
 sk=dict(v=v,n=n,c=sc,i=f,src=v,W=W(v))
-hc=lambda u,vv,p:mix(flat('#4a3227',len(u)),flat('#0f0b0a',len(u)),ss(.10,.75,vv))*(1+.2*noise(p*A(2,2,.7),3))[:,None]
-bill=[one('Head',tube([(0,40.7,-13.2),(0,40.95,-15.2),(0,40.4,-17.1),(0,38.6,-18.2)],lambda t:1.18*(1-t**1.8)+.04,hc,16,18)),one('Jaw',tube([(0,39.6,-13.0),(0,39.35,-14.8),(0,39.2,-16.2)],lambda t:.85*(1-.85*t**2),hc,12,8)),one('Head',tube([(-1.1,40.9,-14.6),(0,42.0,-14.5),(1.1,40.9,-14.6)],lambda t:.25+.1*np.sin(np.pi*t),lambda u,vv,p:flat('#8a4a1c',len(u)),7,12))]
+hc=lambda u,vv,p:mix(flat('#a8762c',len(u)),flat('#1a1210',len(u)),ss(.18,.85,vv))*(1+.2*noise(p*A(2,2,.7),3))[:,None]
+bill=[one('Head',tube([(0,40.7,-13.2),(0,40.85,-14.9),(0,40.35,-16.4),(0,38.95,-17.2)],lambda t:.98*(1-t**1.8)+.04,hc,16,18)),one('Jaw',tube([(0,39.6,-13.0),(0,39.4,-14.5),(0,39.3,-15.5)],lambda t:.70*(1-.85*t**2),hc,12,8)),one('Head',tube([(-1.1,40.9,-14.6),(0,42.0,-14.5),(1.1,40.9,-14.6)],lambda t:.25+.1*np.sin(np.pi*t),lambda u,vv,p:flat('#8a4a1c',len(u)),7,12))]
 eyes=[];lid_=[]
 for s,q in((1,'R'),(-1,'L')):
     o=J['Eye'+q]+A(.02*s,-.02,0);lid_.append(one('Head',tube([(1.15*s,41.55,-14.0),(2.15*s,41.95,-13.05),(2.75*s,42.0,-12.0),(2.55*s,41.75,-10.9)],lambda t:.23*np.sin(np.pi*(.12+.8*t))+.03,lambda u,vv,p:flat('#1b0b08',len(u))*(1+.3*noise(p*2,1))[:,None],8,14)));d=A(s,.0,-.42);eyes.append(one('Eye'+q,eye(o,d,.70,('#e08a1e','#5c2206'),pup=.46,bulge=.05)));lid_.append(one('Lid'+q,lid(o,d,.76,(np.cos(1.2),0,np.sin(1.2)*s),-1.29,'#160a08','#3a1a12',cover=(-.6,1.1),wide=1.3)))
