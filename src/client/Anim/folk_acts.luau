@@ -338,16 +338,22 @@ function F.build(H)
 		if abs(m.keen) > 0.03 then
 			local q, t = m.keen, m.keenT
 			if q > 0 then -- the eyes open, the brows go up, he leans to it; and when it is the one, a hand comes up by itself
-				local start = q * pulse(t, 0, 0.12, 0.2, 0.7)
-				T.lid += 0.95 * q + 0.35 * start
-				T.brR += 0.85 * q + 0.4 * start
-				T.brL += 0.85 * q + 0.4 * start
-				T.smR += 0.75 * q
-				T.smL += 0.75 * q
-				T.crx -= 0.13 * q * q
+				-- a face that is glad, in the order a real one does it: the eyes jump open; one corner of the mouth, then the other; then the cheeks come up under the eyes and close them a little. The brows only start, they do not stay up
+				local start = q * pulse(t, 0, 0.12, 0.3, 0.95)
+				local one, two = q * ss(0.22, 0.75, t), q * ss(0.42, 1.15, t)
+				local warm = q * q * ss(0.7, 1.4, t)
+				local r = m.side > 0
+				T.lid += 0.75 * start + 0.18 * q - 0.24 * warm
+				T.brR += 0.62 * start + (if r then 0.30 else 0.16) * q
+				T.brL += 0.62 * start + (if r then 0.16 else 0.30) * q
+				T.smR += if r then 0.52 * one else 0.36 * two
+				T.smL += if r then 0.36 * two else 0.52 * one
+				T.crx -= 0.10 * q * q
 				T.hz -= 0.07 * q
-				T.nrx += 0.13 * q * q + 0.12 * q -- he leans, but his face stays up: you must be able to see it
-				if not m.voice then T.jaw = max(T.jaw, 0.20 * q * q) end
+				T.nrx += 0.12 * q * q + 0.10 * q -- he leans, but his face stays up: you must be able to see it
+				T.nrz += 0.05 * warm * m.side -- and the head goes over a little to that side
+				if not m.voice then T.jaw = max(T.jaw, 0.16 * start + 0.05 * q * q) end -- a breath in, no gape
+				if t < 1.6 and m.blinkAt then m.blinkAt += c.dt end -- nobody blinks at that moment, and you are reading this face
 				T.tiptoe = max(T.tiptoe or 0, 0.4 * ss(0.8, 1, q) * (0.6 + 0.4 * sin(t * 5)))
 				local want = ss(0.75, 1, q) * ss(0.15, 0.6, t)
 				if want > 0.01 and not busy and not c.carrying then
@@ -357,6 +363,7 @@ function F.build(H)
 			else -- a little back from it, one brow, and a slow no
 				local n = -q
 				local no = sin(t * 7.5) * pulse(t, 0.05, 0.25, 0.9, 1.35)
+				if t < 1.4 and m.blinkAt then m.blinkAt += c.dt end
 				T.lid -= 0.22 * n
 				T.brR += 0.35 * n
 				T.brL -= 0.30 * n

@@ -2,16 +2,34 @@
 """tools/day_film.py <dir> <map> <n> <WxH> <out.jpg> [cols]: the frames of tools/day_film.luau with the real person and the creature that comes (build/folk/<who>.glb, tools/folk_bones.py) standing in a built map, through the film's own camera. Preview, not Roblox. Owner: day."""
 import json,struct,sys,subprocess,os,numpy as np,cv2
 D,MAP,N,WH,OUT=sys.argv[1:6];N=int(N);W,H=map(int,WH.split('x'));cols=int(sys.argv[6]) if len(sys.argv)>6 else 3;TAG=os.path.basename(D.rstrip('/')).replace('.','_')  # several films at once: each its own copy of the map and of the bodies
-base=json.load(open(f'build/maps/{MAP}.json'));keep=open(f'build/maps/{MAP}.json').read();SRC=MAP;MAP=MAP if MAP.startswith('Street') else MAP[:-1]+os.environ.get('SLOT','9');PERSON='day_'+TAG  # tools/render.mjs lights a map by its name: Area_road4 .. 9 are roads too (SLOT = a digit of its own for each film running)
+base=json.load(open(f'build/maps/{MAP}.json'));keep=open(f'build/maps/{MAP}.json').read();SRC=MAP;MAP=MAP if MAP.startswith('Street') else (MAP if MAP[-1].isdigit() else MAP+'_')[:-1]+os.environ.get('SLOT','9');PERSON='day_'+TAG  # tools/render.mjs lights a map by its name: Area_road4 .. 9 are roads too (SLOT = a digit of its own for each film running)
 T={5126:('f4',4),5121:('u1',1),5123:('u2',2),5125:('u4',4)};K={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16}
 def cf(c):M=np.eye(4);M[:3,3]=c[:3];M[:3,:3]=np.array(c[3:12]).reshape(3,3);return M
 root=cf(next(m['cf'] for m in base['markers'] if m['name']=='Customer'))
+def even(m,name):  # Shared/DayFace: the lamps that meet on the customer's face, brought down together (FACE=0: as it was)
+    road='road' in name
+    if os.environ.get('FACE')=='0' or not road:return
+    f=root[:3,3]+[0,4.7,0];k,j=(.95,1.2) if road else (.62,.86);L=[l for l in m['lights'] if l['kind']=='PointLight' and not l.get('dm') and l['n'] not in('StreetLight','ShopLight') and np.linalg.norm(np.array(l['p'])-f)<24]
+    a=[l['b']*k*max(0,1-(np.linalg.norm(np.array(l['p'])-f)/(l['r']*j))**2) for l in L];s=(3.7 if road else 3)/max(sum(a),1e-6)
+    if s>=1:return
+    for l,q in zip(L,a):
+        b,r=l['b']*k,l['r']*j
+        if q>.02:d=np.linalg.norm(np.array(l['p'])-f);r=min(r,d/(1-s*q/b)**.5);l['k']='ffb676'
+        else:l['k']='ffb06a'
+        l.update(b=float(b),r=float(r),pl=1,sh=l['sh'] or road)
 def body(who):
     b=open(f'build/beast/{who}.glb' if os.path.exists(f'build/beast/{who}.glb') else f'build/folk/{who}.glb','rb').read();n=struct.unpack('<I',b[12:16])[0];j=json.loads(b[20:20+n]);B=b[28+n:]
     def acc(i):
         a=j['accessors'][i];v=j['bufferViews'][a['bufferView']];t,s=T[a['componentType']];o=v.get('byteOffset',0)+a.get('byteOffset',0);c=K[a['type']]
         return np.frombuffer(B,t,a['count']*c,o).reshape(-1,c)
     sk=j['skins'][0];return j,acc,[j['nodes'][i]['name'] for i in sk['joints']],acc(sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1)
+def whole(who,pose):  # the person as the game has him: smooth, every corner its own painted colour (the weave and the skin sheets are not drawn)
+    j,acc,names,ibm=body(who);M=np.stack([root@cf(pose[n])@ibm[i] if n in pose else np.eye(4) for i,n in enumerate(names)]);out=[]
+    for m in j['meshes']:
+        a=m['primitives'][0]['attributes'];p=acc(a['POSITION']);q=acc(a['NORMAL']);J=acc(a['JOINTS_0']).astype(int);w=acc(a['WEIGHTS_0']);c=acc(a['COLOR_0'])[:,:3]/255. if 'COLOR_0' in a else np.ones((len(p),3))*.7
+        A=np.einsum('vk,vkij->vij',w/np.maximum(w.sum(1,keepdims=True),1e-6),M[J]);p=np.einsum('vij,vj->vi',A[:,:3,:3],p)+A[:,:3,3];q=np.einsum('vij,vj->vi',A[:,:3,:3],q);q/=np.maximum(np.linalg.norm(q,axis=1,keepdims=True),1e-6)
+        ix=acc(m['primitives'][0]['indices']).ravel().astype(int);out.append(dict(p=p[ix].ravel().round(4).tolist(),n=q[ix].ravel().round(3).tolist(),c=c[ix].ravel().round(3).tolist(),kind=m['name'].split('_')[-1],piece=m['name']))
+    return out
 def pieces(who,pose,tag,skip=None,many=14,glow=None,coat=None):
     j,acc,names,ibm=body(who);M=np.stack([cf(pose[n])@ibm[i] if n in pose else np.eye(4) for i,n in enumerate(names)]);out=[]
     for m in j['meshes']:
@@ -62,7 +80,7 @@ def smoke(im,F,C):
     return np.clip(out,0,255).astype(np.uint8)
 ims=[]
 for i in range(1,N+1):
-    F=json.load(open(f'{D}/f{i}.json'));m=json.loads(keep);geo=[]
+    F=json.load(open(f'{D}/f{i}.json'));m=json.loads(keep);geo=[];even(m,SRC)
     for i_,g_ in F.get('off',[]):
         p_=m['parts'][i_];p_['z'][1]*=max(.02,g_)
         if g_<=0:p_['z']=[.001,.001,.001]
@@ -75,8 +93,7 @@ for i in range(1,N+1):
     for p,mid,z in (pieces(F['who'],F['pose'],'b') if F.get('who') else []):
         geo.append(p);L=np.eye(4);L[:3,3]=mid;add(dict(s='Part',z=z.tolist(),k=p['color'][1:],m=p['mat'],t=0,r=0,sh=True,e=PERSON+'__'+p['id']),L)
     for j_,c_ in enumerate(F.get('crowd',[])):
-        for p,mid,z in pieces(c_['who'],c_['pose'],'c%d'%j_,None,9):
-            geo.append(p);L=np.eye(4);L[:3,3]=mid;add(dict(s='Part',z=z.tolist(),k=p['color'][1:],m=p['mat'],t=0,r=0,sh=True,e=PERSON+'__'+p['id']),L)
+        m.setdefault('beasts',[]).append(dict(raw=whole(c_['who'],c_['pose'])))
     if F.get('beast'):
         B=F['beast']
         for p,mid,z in pieces(B['name'],B['pose'],'z',['form-dying','wound-open','hurt-on','coat3','coat4','coat5']+(['horn_Horn','glow'] if B.get('coat') else []),20,B['glow'],B.get('coat')):
