@@ -8,10 +8,10 @@ local State = require("./State")
 local Cast = require("./Cast")
 local Visitors = {}
 local D = State.data
-local LIST = { "duel", "rafe", "granny", "thief", "wisps", "wights", "unicorn", "troll", "mags" } -- the duel has a file of its own; the small ones share Visits/small
+local LIST = { "duel", "rafe", "granny", "thief", "wisps", "wights", "unicorn", "troll", "mags", "fitch" } -- the duel has a file of its own; the small ones share Visits/small
 local mods = {}
 local function mod(id)
-	mods[id] = mods[id] or (if id == "duel" then require("./Visits/duel") else require("./Visits/small")[id])
+	mods[id] = mods[id] or (if id == "duel" then require("./Visits/duel") elseif id == "fitch" then require("./Visits/jig") else require("./Visits/small")[id])
 	return mods[id]
 end
 Visitors.live = nil :: string?

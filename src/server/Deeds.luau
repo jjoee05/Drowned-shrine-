@@ -421,13 +421,22 @@ function L.measure(S)
 end
 -- Fitch: plays for the queue
 function L.tune(S)
-	local got = S.ask("What'll it be? I take requests. I don't take them well.", { { id = "fast", text = "Something quick" }, { id = "slow", text = "Something sad" }, { id = "quiet", text = "Do you know any silence?" } }, 8, "quiet")
+	local got = S.ask("What'll it be? I take requests. I don't take them well.", { { id = "fast", text = "Something quick (clap along)" }, { id = "slow", text = "Something sad" }, { id = "quiet", text = "Do you know any silence?" } }, 8, "quiet")
 	if got == "quiet" then
 		S.line("I do. It's a duet. You start.", "bow")
 		S.wait(1.2)
 		return
 	end
-	S.anim("fiddle")
+	if got == "fast" then -- his jig, whole, and whoever claps to it (server/Visits/jig)
+		local J = require("./Visits/jig")
+		local k = J.play(S.actor)
+		S.wait(1.2)
+		local n = J.pay(k)
+		S.line(J.word(k), "bow", "jolly")
+		if n > 0 then S.toast(`Half the hat: {n} coins, and a queue in a good mood`, "good", "coin") end
+		return
+	end
+	S.anim("jigplay")
 	for i = 1, if got == "fast" then 9 else 5 do -- the bells and the glass, played as a scale: he has a good ear
 		S.sound("unicorn_chime", 0.55)
 		Net.all("Sound", "bell_counter", S.actor.Position + V3(0, 4, 0), { vol = 0.4, pitch = ({ 1, 1.125, 1.25, 1.5, 1.334, 1.25, 1.125, 1.5, 2 })[i] * (if got == "slow" then 0.6 else 0.9) })

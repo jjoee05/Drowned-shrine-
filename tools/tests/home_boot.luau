@@ -651,6 +651,41 @@ while S.now() < SECONDS and serious() < 12 do
 				if held < 9 or parts7 < 20 or D7.isOut() then table.insert(W.errors, "the seven hollows are not as they should be") end
 			else print("  nobody here to hold the board") end
 		end
+		do -- Fitch's jig (client/Jig) and Mags' thimbles (client/Thimbles): a thumb that keeps time, and everything gone afterwards
+			local J, C, Jig = W.require("src/shared/Jig"), W.require("src/shared/Cups"), W.require("src/client/Jig")
+			local w0 = env.workspace
+			local t0 = w0:GetServerTimeNow() + 0.5
+			w0:SetAttribute("Jig", string.format("%.3f|0|4|0|1", t0))
+			local next, sent, good = 1, 0, 0
+			local judge = J.judge
+			J.judge = function(t, n) local i, how = judge(t, n) sent += 1 if how > 0 then good += 1 end return i, how end
+			local up = false
+			for _ = 1, 30 * 30 do
+				W.step(1 / 30, 1 / 30)
+				up = up or Jig.isUp()
+				if J.beats[next] and w0:GetServerTimeNow() - t0 >= J.beats[next] - 0.02 then next += 1 Jig.clap() end
+			end
+			J.judge = judge
+			w0:SetAttribute("Jig", nil)
+			W.step(0.1, 1 / 10)
+			print(`  Fitch's jig: up {up}, {good} of {sent} claps in time, gone {ws:FindFirstChild("JigThings") == nil and not Jig.isUp()}`)
+			if not up or good < #J.beats - 1 or ws:FindFirstChild("JigThings") or Jig.isUp() then table.insert(W.errors, "Fitch's jig is not as it should be") end
+			local plan = C.plan(7, 2)
+			local n0 = w0:GetServerTimeNow()
+			local function put(pick) w0:SetAttribute("Thimbles", string.format("7|2|%.3f|0|3|0|0|%d|%.3f", n0, pick, w0:GetServerTimeNow())) end
+			put(0)
+			local parts, lit = 0, 0
+			for i = 1, 90 do
+				W.step(0.1, 1 / 10)
+				local f = ws:FindFirstChild("Thimbles")
+				if f then parts = #f:GetChildren() local l = f:FindFirstChild("Luck") if l and l.Transparency < 0.5 then lit += 1 end end
+				if i == 65 then put(plan.last) end
+			end
+			w0:SetAttribute("Thimbles", nil)
+			W.step(0.1, 1 / 10)
+			print(`  three thimbles: {parts} parts, the luck seen for {lit / 10} s, gone {ws:FindFirstChild("Thimbles") == nil}`)
+			if parts < 4 or lit < 15 or lit > 50 or ws:FindFirstChild("Thimbles") then table.insert(W.errors, "the thimbles are not as they should be") end
+		end
 		do -- his case on the counter (client/DayCase)
 			local CS, DC = W.require("src/client/ClientState"), W.require("src/client/DayCase")
 			local M = ws:FindFirstChild("Area_road"):FindFirstChild("Markers")
