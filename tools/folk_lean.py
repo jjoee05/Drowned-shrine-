@@ -196,7 +196,12 @@ def capes(b): # the little cape of a robe hung on the chest alone, so an arm tha
     P[C]+=np.stack([np.sign(P[C,0])*.022,-.012+0*x,np.sign(P[C,2])*.055*ss(sh[1]+.12,sh[1]-.12,P[C,1])],1)*g
     o=np.argsort(-F[C],1)[:,:4];v=np.take_along_axis(F[C],o,1);v/=np.maximum(v.sum(1,keepdims=True),1e-9);h=u8(m['WEIGHTS_0'])
     if h>1: v=np.round(v*h);v[:,0]+=h-v.sum(1)
-    m['WEIGHTS_0'][C]=v.astype(m['WEIGHTS_0'].dtype);m['JOINTS_0'][C]=o.astype(m['JOINTS_0'].dtype);m['POSITION'][:]=P.astype(m['POSITION'].dtype);return len(C)
+    m['WEIGHTS_0'][C]=v.astype(m['WEIGHTS_0'].dtype);m['JOINTS_0'][C]=o.astype(m['JOINTS_0'].dtype);m['POSITION'][:]=P.astype(m['POSITION'].dtype)
+    from folk_cloth import cover # the robe under it was painted dark and came through as soon as he moved: what the cape hides is cut away, of the robe, the sleeves and the shoulders
+    rr=np.full(len(P),-1);rr[C]=np.arange(len(C));tc=cape[T].all(1);top=dict(POSITION=P[C],NORMAL=m['NORMAL'][C],I=rr[T[tc]].ravel());low=dict(POSITION=P,NORMAL=m['NORMAL'],I=T[~tc].ravel());from folk_cloth import near;nc=np.where(~cape&(P[:,1]>P[C,1].min()-.12))[0];cl=nc[near(P[nc],P[C])[1][:,0]<.20];gc=u8(m['COLOR_0']);vc=m['COLOR_0'][:,:3].astype(float)/gc;lv=vc[cl]@[.2126,.7152,.0722];mm=np.median(vc@[.2126,.7152,.0722]);vc[cl]*=np.clip(np.maximum(lv,mm*.95)/np.maximum(lv,.02),1,5)[:,None];m['COLOR_0'][:,:3]=(vc if gc==1 else np.round(np.clip(vc,0,1)*gc)).astype(m['COLOR_0'].dtype);cover(b,low,top,.24,.07,lambda p:~cape,.10);m['I']=np.concatenate([T[tc].ravel(),low['I']]).astype(np.uint32)
+    for n,q in b.M.items():
+        if n.endswith('_Skin') and not n.startswith('fine'): cover(b,q,top,.14,.035,lambda p:p[:,1]<b.B['Neck'][1]+.02)
+    return len(C)
 def locks(b): # hair ended in one clean line, like a lid. Small locks grow out of its own edge and fall unevenly over brow, temples and neck; where no hat sits, a few stand up from the crown
     from folk_kin import tubes
     H=[m for n,m in b.M.items() if n.startswith('hair')]
@@ -235,7 +240,8 @@ def lean(data):
     from folk_hand import give
     from folk_cheek import cheeks
     from folk_brow import brows
-    b=Body(data);eyes(b);cheeks(b);brows(b);hats(b);give(b);cuffs(b);pits(b);capes(b);shawls(b);locks(b);tones(b);n0,n1=thin(b);return b.bytes(),n0,n1
+    from folk_cloth import cloth,crown
+    b=Body(data);eyes(b);cheeks(b);brows(b);hats(b);crown(b);cloth(b);give(b);cuffs(b);pits(b);capes(b);shawls(b);locks(b);tones(b);n0,n1=thin(b);return b.bytes(),n0,n1
 def thin(b,share=None): # share = the same for every piece (a hand by itself)
     one=lambda P:np.round(P,4);every={};n0=n1=0
     for n,m in b.M.items():
