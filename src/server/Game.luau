@@ -42,6 +42,7 @@ local DayRats = require("./DayRats")
 local DayChores = require("./DayChores")
 local DayLines = require(Shared.DayLines)
 local DayJars = require("./DayJars")
+local DayDoors = require("./DayDoors")
 local InspectStage = require("./InspectStage")
 local Patterns = require("./Patterns")
 local Customers = require("./Customers")
@@ -900,10 +901,14 @@ local function ending()
 	local f = D.flags
 	Net.all("Cutscene", "Ending", { seconds = 75, wand = f.firstWand, creatures = f.allies or {}, day = D.day, sold = f.sold, duels = f.duels, vanished = Names.vanished })
 	Cast.goal("ending", {}, "")
+	for _, id in { "ambrose", "hollow" } do local p = Cast.actors[id] if p then Cast.actors[id] = nil p:Destroy() end end -- he is out there now
+	local okD, eD = pcall(DayDoors.open, rng, D)
+	if not okD then warn("[Game] the last picture: " .. tostring(eD)) end
 	Cast.flag("endless", true)
 	Economy.dayDone = true
 	Save.write()
 	waitReady("Tomorrow", nil, 90)
+	DayDoors.close()
 	Cast.toast("endless", {}, "The shop opens tomorrow, as it does. There is still a lane full of dead lamps to light.", "good", "star")
 end
 local function finale()

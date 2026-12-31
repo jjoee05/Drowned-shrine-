@@ -19,6 +19,9 @@ Makers.LIST = {
 	{ sign = "Thole", left = "a left glove", x = 86.3, side = 1 },
 	{ sign = "Wick, Wands", left = "a wand, half carved", x = -79.8, side = 1 },
 }
+-- the last picture (server/DayDoors): where one stands under each sign, looking at the lamp in the middle of the Lane; free of walls, benches and barrows (measured on the built Lane)
+Makers.STAND = { V3(-71.7, 0, -29.5), V3(-64.6, 0, -29.5), V3(-51.7, 0, -27.7), V3(-38.1, 0, -29.5), V3(-20.1, 0, -29.5), V3(-6.1, 0, -29.5), V3(8.6, 0, -29), V3(22.3, 0, -29.5), V3(60.1, 0, -29.5), V3(74.1, 0, -29.5), V3(58.2, 0, -9.6), V3(86.3, 0, -9.6), V3(-79.8, 0, -10.8) }
+Makers.AMBROSE = CFrame.lookAt(V3(-25, 0, -20.5), V3(20, 0, -24)) -- his back to us, the twig in his hands: he looks down the whole row
 Makers.FIRST = 6 -- the one straight across from our first pitch: the moth shows it on the first morning in town
 Makers.GIFT = { customers = 1, patience = 0.25 } -- for good, when all thirteen burn (server/Economy effect)
 Makers.ARM = 9.35 -- how high the iron arm is
