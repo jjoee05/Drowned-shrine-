@@ -145,6 +145,29 @@ do
 	for _, w in D.wands do n += 1 check(w.wood == "oak" and w.core == "feather" and w.name ~= nil and w.grade > 30, "the twin is another wand") end
 	check(n == (if D.stage >= 4 then 2 else 1), "twins in a morning: " .. n)
 end
+-- heads up: the coin he flips you. Caught at the best moment it is worth twice, late or never nothing, and nobody can say he caught it before it can be there
+do
+	local S, M, D, me = world("plain", 6)
+	local T, P, Pl = M("server/DayToss"), M("shared/DayToss"), M("server/Players")
+	local Vis = require("@lune/roblox")
+	local Actor = M("shared/Actor")
+	local a = Actor.spawn("customer", Pl.root(me).CFrame * Vis.CFrame.new(0, 0, -6), {}, nil, "Tosser")
+	local function go(at, say)
+		local before = D.coins
+		T.throw(me, a, 100)
+		check(type(me:GetAttribute("Toss")) == "string", "nothing is thrown")
+		S.run(at)
+		S.send(me, "MissionInput", "toss", { t = say or at })
+		S.run(0.05)
+		local n = D.coins - before
+		S.run(3.2)
+		check(me:GetAttribute("Toss") == nil, "it hangs in the air for good")
+		return n
+	end
+	local best, ok, late, lie = go(1.0), go(0.85), go(1.4), go(0.2, 1.0)
+	print(`the coin: {best} right out of the air, {ok} caught, {late} late, {lie} for a liar`)
+	check(best == P.worth(100, 2, 0) and ok == P.worth(100, 1, 1) and late == 0 and lie == 0, "what a caught coin is worth")
+end
 -- a wedding, once with the same wood and once without
 for _, same in { true, false } do
 	local S, M, D, me = world("wedding", 5)

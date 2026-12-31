@@ -11,6 +11,7 @@ local Prompt = require(Shared.Prompt)
 local Signal = require(Shared.Signal)
 local Way = require(Shared.PeopleWay) :: any
 local Items = require(Shared.Items)
+local DayToss = require("./DayToss")
 local Balance = require(Shared.Balance)
 local WandMath = require(Shared.WandMath)
 local Regulars = require(Shared.Story.Regulars)
@@ -407,6 +408,7 @@ local function sell(s, wand, price, m, player)
 		Cast.toast("pair", { coins = n }, "They match! A purse from the whole wedding. +{coins}", "good", "star")
 	end
 	s.great = m > 0.8
+	if m >= 0.8 and not c.forged and D.day >= 2 and D.stage >= 1 then task.delay(1.1, function() if a.Parent and D.phase == "Day" then DayToss.throw(player, a, price) end end) end -- heads up!
 	if s.great then crowd("joy") end
 	Patterns.check()
 end
@@ -1090,6 +1092,7 @@ function Customers.tear(player: Player): boolean -- the forged order, torn up be
 	return true
 end
 function Customers.start()
+	DayToss.start()
 	Wonder.start(Customers)
 	inbox("Ask", isString)
 	Net.on("OfferWand", function(player, id) -- a tap on the person sends this

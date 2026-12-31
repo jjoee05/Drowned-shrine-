@@ -732,6 +732,25 @@ while S.now() < SECONDS and serious() < 12 do
 			for k, v in keep do d[k] = v end
 			run(5)
 		end
+		do -- the coin he flips you (client/DayToss): once caught, once let go
+			local CS, DT, P = W.require("src/client/ClientState"), W.require("src/client/DayToss"), W.require("src/shared/DayToss")
+			local me, ph = W.player, CS.data.phase
+			CS.data.phase = "Day"
+			local up, left = 0, 0
+			for i = 1, 2 do
+				me:SetAttribute("Toss", i .. "|0|4|-6")
+				for k = 1, 60 do
+					W.step(0.05, 1 / 20)
+					if DT.isUp() then up += 1 end
+					if i == 1 and k == 20 then DT.press() end
+				end
+				if DT.isUp() then left += 1 end
+				me:SetAttribute("Toss", nil)
+			end
+			print(`  the coin: in the air for {up} pictures, {left} left hanging`)
+			if up < 40 or left > 0 then table.insert(W.errors, "the coin is not as it should be") end
+			CS.data.phase = ph
+		end
 		do -- a rocket for every wand sold (client/DayRockets)
 			local CS, DR = W.require("src/client/ClientState"), W.require("src/client/DayRockets")
 			local was, ph, street = CS.data.rockets, CS.data.phase, ws:FindFirstChild("Street")
