@@ -152,7 +152,8 @@ local function glowImage()
 	return glowId
 end
 -- heat coming up out of the ground along a line: one soft glow drawn out long, no edge anywhere.   Draw.seam(a, b, color, width) → { set(k 0..1), free(time?) }
-function Draw.seam(a, b, color, width)
+--   dark = true: a soft shadow instead of a glow.   .move(a, b) carries it
+function Draw.seam(a, b, color, width, dark)
 	color = Draw.color(color)
 	local h = Instance.new("Part")
 	h.Name, h.Anchored, h.CanCollide, h.CanQuery, h.CanTouch, h.CastShadow = "Seam", true, false, false, false, false
@@ -165,7 +166,7 @@ function Draw.seam(a, b, color, width)
 		beam = Instance.new("Beam")
 		beam.Name, beam.Texture, beam.TextureMode, beam.TextureLength, beam.TextureSpeed = "fx_glow", image, Enum.TextureMode.Stretch, 1, 0
 		beam.Attachment0, beam.Attachment1, beam.FaceCamera, beam.Segments = a0, a1, true, 1
-		beam.LightEmission, beam.LightInfluence, beam.Color = 1, 0, ColorSequence.new(color)
+		beam.LightEmission, beam.LightInfluence, beam.Color = if dark then 0 else 1, 0, ColorSequence.new(color)
 		beam.Width0, beam.Width1, beam.Enabled = width, width, false
 		beam.Parent = h
 	end
@@ -178,7 +179,9 @@ function Draw.seam(a, b, color, width)
 		beam.Enabled = k > 0
 		beam.Transparency = NumberSequence.new(1 - 0.75 * k)
 	end
-	return { part = h, set = set, free = function(time)
+	return { part = h, set = set, move = function(p, q)
+		a0.Position, a1.Position = p - h.Position, q - h.Position
+	end, free = function(time)
 		local k0, n = shown, 6
 		for i = 1, if time then n else 0 do task.delay(time * i / n, function() if not gone then set(k0 * (1 - i / n)) end end) end
 		task.delay(time or 0, function() gone = true h:Destroy() end)
@@ -432,28 +435,73 @@ function Draw.warn(shape, o)
 		end
 		inner = function(k) return arc(math.max(0.3, o.r * k)), true end
 	end
-	local pts = outline()
-	for i = 1, #pts - 1 do rim[i] = Draw.stroke(g(pts[i]), g(pts[i + 1]), 0.22, col, { trans = 0.35 }) end
-	local h = {}
+	local h, bits = {}, {}
+	local lamp = Instance.new("Part") -- the heat of it lights whatever stands there: that is what an eye catches first
+	lamp.Name, lamp.Anchored, lamp.CanCollide, lamp.CanQuery, lamp.CanTouch, lamp.CastShadow, lamp.Transparency = "Warn", true, false, false, false, false, 1
+	lamp.Size = V3(0.1, 0.1, 0.1)
+	local glow = Instance.new("PointLight")
+	glow.Color, glow.Shadows, glow.Brightness = col, false, 0
+	glow.Parent = lamp
+	if shape == "line" or shape == "cone" then
+		local pts = outline()
+		local far = if shape == "line" then o.at + dir * o.len / 2 else o.at + dir * o.r * 0.6
+		glow.Range = math.min(40, (if shape == "line" then o.len * 0.6 else o.r) + 4)
+		lamp.CFrame = CF(g(far) + V3(0, 1.6, 0))
+		local function run(a, b, w)
+			local q = Draw.seam(g(a), g(b), col, w)
+			table.insert(bits, q)
+			return q
+		end
+		if shape == "line" then
+			local s1, s2, e = side * o.width / 2, -side * o.width / 2, dir * o.len
+			h.rim = { run(o.at + s1, o.at + s1 + e, 1.5), run(o.at + s2, o.at + s2 + e, 1.5) }
+			h.front = { run(o.at + s1, o.at + s2, 2.2) }
+		else
+			local n = #pts
+			h.rim = { run(o.at, pts[2], 1.4), run(o.at, pts[n - 1], 1.4) }
+			h.front = {}
+			for i = 1, 4 do h.front[i] = run(o.at, o.at + dir, 1.8) end
+		end
+	else
+		glow.Range = math.min(40, o.r * 2.2 + 4)
+		lamp.CFrame = CF(g(o.at) + V3(0, 1.6, 0))
+		h.ring, h.fill = Draw.ring(col, if o.r < 4 then 6 else 9), Draw.ring(col, 6)
+		table.insert(bits, h.ring)
+		table.insert(bits, h.fill)
+	end
+	lamp.Parent = folder
 	function h.set(k)
 		if dead then return end
-		local l = inner(k)
-		for i = 1, #l - 1 do
-			if not fill[i] then fill[i] = Draw.stroke(l[i], l[i + 1], 0.34, col, {}) end
-			Draw.setStroke(fill[i], g(l[i]), g(l[i + 1]), 0.2 + 0.25 * k)
-			fill[i].Color = col:Lerp(Color3.new(1, 0.95, 0.8), k * k)
+		local beat = 0.85 + 0.15 * math.sin(os.clock() * (9 + 16 * k))
+		glow.Brightness = (1.4 + 5.5 * k * k) * beat
+		if h.ring then
+			local at = g(o.at) + V3(0, 0.1, 0)
+			h.ring.set(at, o.r, 0.8 + 0.2 * k, math.clamp(o.r * 0.42, 1, 2.8) * beat)
+			h.fill.set(at, math.max(0.4, o.r * k), 0.55 + 0.45 * k, math.clamp(o.r * 0.3, 0.8, 2) * (1 + k))
+			return
 		end
-		for _, p in rim do p.Transparency = 0.45 - 0.35 * k end
+		for _, q in h.rim do q.set(0.75 + 0.25 * k) end
+		local l = inner(k)
+		if shape == "line" then h.front[1].move(g(l[1]), g(l[#l]))
+		else
+			for i, q in h.front do -- each reaches past its neighbour, so that the front is one soft bow
+				local a, b = math.max(1, math.floor((i - 1.4) / 4 * (#l - 1)) + 1), math.min(#l, math.ceil((i + 0.4) / 4 * (#l - 1)) + 1)
+				q.move(g(l[a]), g(l[b]))
+			end
+		end
+		for _, q in h.front do q.set(0.6 + 0.4 * k) end
 	end
 	function h.stop(time)
 		if dead then return end
 		dead = true
-		for _, p in rim do Draw.fade(p, time or 0.25) end
-		for _, p in fill do Draw.fade(p, time or 0.25) end
+		for _, q in bits do q.free(time or 0.25) end
+		TweenService:Create(glow, TweenInfo.new(time or 0.25), { Brightness = 0 }):Play()
+		task.delay((time or 0.25) + 0.05, function() lamp:Destroy() end)
 	end
 	function h.hit() -- it has landed: full for a blink, then gone
 		if dead then return end
 		h.set(1)
+		glow.Brightness = 11
 		h.stop(0.4)
 	end
 	h.set(0.02)
