@@ -6,6 +6,7 @@ for l in open(sys.argv[1],errors='ignore'):
     m=re.search(r'Z (\S+)\s+pieces (\d+) max tris on screen\s+(\d+)',l)
     if m: T[m[1]]=int(m[3])/max(int(m[2]),1)
 def casts(big,small,tall,over,away):
+    if away<0: return big>3 and tall>.3
     if over<.45 or (tall<.14 and over<1.2): return False
     if away>14 and tall<big*.2 and over<3: return False
     if away>80: return big>10
@@ -14,9 +15,9 @@ def casts(big,small,tall,over,away):
 def sight(big,tall,k): return big*k*(.45 if tall<.35 else 1)
 for m in sys.argv[2:] or ['Area_road','Area_road2','Area_road3','Street','Shop3','Shop4','Shop6']:
     if not os.path.exists(f'build/maps/{m}.json'): continue
-    M=json.load(open(f'build/maps/{m}.json'));K=[(k['name'],k['cf'][:3]) for k in M['markers']];S=[c for n,c in K if n in('Customer','Till') or n.startswith('Bench') or 'Spawn' in n] or [[0,0,0]];g=min(s[1] for s in S);at=next((c for n,c in K if n in('Till','PlayerSpawn1','Customer')),S[0]);D={};a=[0]*8;n=[0]*8
+    M=json.load(open(f'build/maps/{m}.json'));K=[(k['name'],k['cf'][:3]) for k in M['markers']];S=[c for n,c in K if n in('Customer','Till') or n.startswith('Bench') or 'Spawn' in n];night=not S;S=S or [K[0][1]];g=min(s[1] for s in S);at=next((c for n,c in K if n in('Till','PlayerSpawn1','Customer')),S[0]);D={};a=[0]*8;n=[0]*8
     for p in M['parts']:
-        t=T.get((p.get('e') or '').split('__')[0],12);z=p['z'];big,small=max(z),min(z);c=p['c'];tall=sum(abs(c[6+i])*z[i] for i in range(3));over=c[1]+tall/2-g;away=min(math.hypot(c[0]-s[0],c[2]-s[2]) for s in S);d=math.dist(c[:3],at)-big/2;a[0]+=t;n[0]+=1
+        t=T.get((p.get('e') or '').split('__')[0],12);z=p['z'];big,small=max(z),min(z);c=p['c'];tall=sum(abs(c[6+i])*z[i] for i in range(3));over=c[1]+tall/2-g;away=min(math.hypot(c[0]-s[0],c[2]-s[2]) for s in S) if not night else -1;d=math.dist(c[:3],at)-big/2;a[0]+=t;n[0]+=1
         old=p['m'] not in('Neon','Glass') and p['t']<.3 and big>=.22;new=old and not re.search(r'^(floor_|cover_|surf_foot|town_flags|town_joint|town_drift|grass_)|_moss|_leaf_',p.get('e') or '') and casts(big,small,tall,over,away)
         if old: a[1]+=t;n[1]+=1
         if new: a[2]+=t;n[2]+=1;D[(p.get('e') or '?').split('__')[0]]=D.get((p.get('e') or '?').split('__')[0],0)+t
