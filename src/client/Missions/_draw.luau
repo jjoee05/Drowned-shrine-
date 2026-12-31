@@ -144,12 +144,48 @@ local function sparkle(parent, color, rate)
 end
 -- a soft ball of light that always faces you: the glow round a spell. Nothing in Roblox glows softly by itself; this picture does
 local glowId = nil
-function Draw.halo(parent, color, size, trans)
+local function glowImage()
 	if glowId == nil then
 		local ok, id = pcall(function() return require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").gen.AssetIds).images.fx_glow end)
 		glowId = if ok and id then "rbxassetid://" .. string.format("%.0f", id) else false
 	end
-	if not glowId then return nil end
+	return glowId
+end
+-- heat coming up out of the ground along a line: one soft glow drawn out long, no edge anywhere.   Draw.seam(a, b, color, width) → { set(k 0..1), free(time?) }
+function Draw.seam(a, b, color, width)
+	color = Draw.color(color)
+	local h = Instance.new("Part")
+	h.Name, h.Anchored, h.CanCollide, h.CanQuery, h.CanTouch, h.CastShadow = "Seam", true, false, false, false, false
+	h.Transparency, h.Size, h.CFrame = 1, V3(0.1, 0.1, 0.1), CF((a + b) / 2)
+	local a0, a1, beam = Instance.new("Attachment"), Instance.new("Attachment"), nil
+	a0.Position, a1.Position = a - h.Position, b - h.Position
+	a0.Parent, a1.Parent = h, h
+	local image = glowImage()
+	if image then
+		beam = Instance.new("Beam")
+		beam.Name, beam.Texture, beam.TextureMode, beam.TextureLength, beam.TextureSpeed = "fx_glow", image, Enum.TextureMode.Stretch, 1, 0
+		beam.Attachment0, beam.Attachment1, beam.FaceCamera, beam.Segments = a0, a1, true, 1
+		beam.LightEmission, beam.LightInfluence, beam.Color = 1, 0, ColorSequence.new(color)
+		beam.Width0, beam.Width1, beam.Enabled = width, width, false
+		beam.Parent = h
+	end
+	h.Parent = folder
+	local shown, gone = 0, false
+	local function set(k)
+		k = math.floor(math.clamp(k, 0, 1) * 14 + 0.5) / 14
+		if gone or not beam or k == shown then return end
+		shown = k
+		beam.Enabled = k > 0
+		beam.Transparency = NumberSequence.new(1 - 0.75 * k)
+	end
+	return { part = h, set = set, free = function(time)
+		local k0, n = shown, 6
+		for i = 1, if time then n else 0 do task.delay(time * i / n, function() if not gone then set(k0 * (1 - i / n)) end end) end
+		task.delay(time or 0, function() gone = true h:Destroy() end)
+	end }
+end
+function Draw.halo(parent, color, size, trans)
+	if not glowImage() then return nil end
 	local g = Instance.new("BillboardGui")
 	g.Name, g.LightInfluence, g.MaxDistance, g.Size = "fx_glow", 0, 260, UDim2.fromScale(size, size)
 	local im = Instance.new("ImageLabel")
