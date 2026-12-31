@@ -43,39 +43,58 @@ L.note, L.sound = L.look, L.bell
 local Doodles = { list = L }
 -- a portrait as an engraver cuts it (tools/engrave.py): slanting lines that swell in the shadow. Same angles as there
 local ANG, R = math.rad(-24), 0.72
+local PEN, busy = 60, 0 -- strokes in one frame, shared by every drawing on the page that is not finished
 function Doodles.engrave(parent, face, x, y, size, color, plain, least) -- least: leave out lines thinner than this (1..4), for a small screen. plain: square ends, half the instances, for small ones
 	local f = Theme.box(parent, x, y, size, size, { z = 3, name = "Portrait" })
 	local dx, dy = math.cos(ANG), math.sin(ANG)
 	local n, l, w = face.n, face.l, face.w or 2
 	local pitch = size * 2 * R / l
 	local at, runs = 1, face.rows
-	for k = 0, l - 1 do
-		local c = ((k + 0.5) / l - 0.5) * 2 * R
-		local ox, oy = 0.5 - dy * c, 0.5 + dx * c
-		local i, from, was = 0, 0, 0
-		while i <= n do -- runs are joined where a long one had to be cut in two
-			local broad = if i < n then string.byte(runs, at) - 48 else 0
-			if broad ~= was then
-				if was >= (least or 1) then
-					local a, b = (from / n - 0.5) * 2 * R, (i / n - 0.5) * 2 * R
-					Theme.line(f, (ox + dx * a) * size, (oy + dy * a) * size, (ox + dx * b) * size, (oy + dy * b) * size, math.max(1, pitch * 0.2 * was), color)
+	-- the pen is quick, not instant: a face is hundreds of strokes, and all of them in one picture was a stumble every time the book opened
+	local made = 0
+	local function stroke(...)
+		made += 1
+		if made % math.max(6, PEN // busy) == 0 then
+			task.wait()
+			if not f.Parent then return false end -- the page was turned
+		end
+		Theme.line(f, ...)
+		return true
+	end
+	local function cut()
+		for k = 0, l - 1 do
+			local c = ((k + 0.5) / l - 0.5) * 2 * R
+			local ox, oy = 0.5 - dy * c, 0.5 + dx * c
+			local i, from, was = 0, 0, 0
+			while i <= n do -- runs are joined where a long one had to be cut in two
+				local broad = if i < n then string.byte(runs, at) - 48 else 0
+				if broad ~= was then
+					if was >= (least or 1) then
+						local a, b = (from / n - 0.5) * 2 * R, (i / n - 0.5) * 2 * R
+						if not stroke((ox + dx * a) * size, (oy + dy * a) * size, (ox + dx * b) * size, (oy + dy * b) * size, math.max(1, pitch * 0.2 * was), color) then return end
+					end
+					from, was = i, broad
 				end
-				from, was = i, broad
+				if i == n then break end
+				local q = string.byte(runs, at + 1)
+				i += if q >= 97 then q - 70 elseif q >= 65 then q - 64 else q + 5
+				at += 2
 			end
-			if i == n then break end
-			local q = string.byte(runs, at + 1)
-			i += if q >= 97 then q - 70 elseif q >= 65 then q - 64 else q + 5
-			at += 2
+		end
+		for _, e in face.edge do
+			local px, py
+			for i = 1, #e, w * 2 do
+				local qx, qy = tonumber(string.sub(e, i, i + w - 1)) / 10 ^ w * size, tonumber(string.sub(e, i + w, i + w * 2 - 1)) / 10 ^ w * size
+				if px and not stroke(px, py, qx, qy, math.max(1.5, size / 190), color, if plain then nil else { round = true }) then return end
+				px, py = qx, qy
+			end
 		end
 	end
-	for _, e in face.edge do
-		local px, py
-		for i = 1, #e, w * 2 do
-			local qx, qy = tonumber(string.sub(e, i, i + w - 1)) / 10 ^ w * size, tonumber(string.sub(e, i + w, i + w * 2 - 1)) / 10 ^ w * size
-			if px then Theme.line(f, px, py, qx, qy, math.max(1.5, size / 190), color, if plain then nil else { round = true }) end
-			px, py = qx, qy
-		end
-	end
+	task.spawn(function()
+		busy += 1
+		pcall(cut)
+		busy -= 1
+	end)
 	return f
 end
 -- is there an engraving for it?

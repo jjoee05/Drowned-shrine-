@@ -9,7 +9,7 @@ end
 local Play, Walk, Show, Power, Items = load("CraftPlay"), load("CraftWalk"), load("RevealShow"), load("WandPower"), load("Items")
 local map, m = serde.decode("json", fs.readFile("build/maps/Workroom.json")), {}
 for _, k in map.markers do m[k.name] = R.CFrame.new(table.unpack(k.cf)) end
-local w = Walk.new(m.Origin, m.WandRest, 4)
+local w = Walk.new(m.Origin, m.WandRest, 4, process.env.WAND)
 local function flat(c) local t = { c:GetComponents() } for i, v in t do t[i] = math.round(v * 1e4) / 1e4 end return t end
 local function hand(h) if not h then return nil end local p = {} for k, c in h.pose do p[k] = flat(c) end return { wrist = flat(h.wrist), pose = p } end
 local frames = {}

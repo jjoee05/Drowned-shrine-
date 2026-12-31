@@ -16,4 +16,4 @@ for(const l of 'abcdefghijklmnopqr'){const n=`wand_${l}_fine`,d=JSON.parse(fs.re
  for(let z=0;z<NZ;z++)for(let k=0;k<4;k++){const row=R.slice(z*NA,z*NA+NA);if(!row.some(v=>v))break;for(let a=0;a<NA;a++)if(!row[a])R[z*NA+a]=Math.max(row[(a+1)%NA],row[(a+NA-1)%NA])}
  out+=`\t${n} = "`+Array.from(R,v=>{const q=Math.min(4095,Math.round(v/.0002));return K[q>>6]+K[q&63]}).join('')+'",\n';
  const line=Array.from({length:NZ},(_,z)=>{const r=[...R.slice(z*NA,z*NA+NA)];return (Z0-z*DZ).toFixed(2)+':'+Math.min(...r).toFixed(2).slice(1)+'-'+Math.max(...r).toFixed(2).slice(1)});console.log(l,seen.join(' '));console.log('  ',line.filter((_,i)=>i%2==0&&i>3&&i<52).join(' '))}
-fs.writeFileSync(root+'/src/shared/HandGrip.luau',out+'} }\n');
+fs.writeFileSync(root+'/src/shared/HandGrip.luau',out+'}, tip = { -- where the magic leaves, in the same units (bone Tip): not every wand is straight\n'+'abcdefghijklmnopqr'.split('').map(l=>{const n=`wand_${l}_fine`,b=JSON.parse(fs.readFileSync(`${root}/build/geo/${n}.json`)).bones.find(b=>b[0]=='Tip');return`\t${n} = { ${b.slice(2,5).map(v=>+v.toFixed(4)).join(', ')} },\n`}).join('')+'} }\n');
