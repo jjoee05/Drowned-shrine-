@@ -1,0 +1,102 @@
+--!nocheck
+-- lune run tools/tests/day_kinds : THE KINDS OF DAY (Shared/DayKinds) on the real server: which come when, a fog day by the eyes alone, a wedding that matches and one that does not, everybody wanting the same
+local Mock, Bots = require("./mock"), require("./core_bots")
+local bad, n = 0, 0
+local function check(ok, what) n += 1 if not ok then bad += 1 print("FAIL " .. what) end end
+local function world(kind, seed)
+	local S = Mock.new({ seed = seed or 3, modules = Bots.missions(nil, 0.85), quiet = true })
+	S.boot()
+	local M = function(k) return S.require("src/" .. k .. ".luau") end
+	local Kinds, of = M("shared/DayKinds"), nil
+	of = Kinds.of
+	Kinds.of = function(day) return if day >= 4 then kind else "plain" end
+	local team = Bots.team()
+	Bots.add(S, team, "Ada", { skill = 0.9 })
+	local D = M("server/State").data
+	local t = 0
+	while not (D.phase == "Day" and D.day >= 4) and t < 6000 do S.run(1) t += 1 end
+	for _, b in team.bots do b.afk = true end
+	return S, M, D, team.bots[1].player, of
+end
+local function wand(M, wood, core)
+	local E, W, D = M("server/Economy"), M("shared/WandMath"), M("server/State").data
+	local ok, w = pcall(W.make, { id = E.wandId(), wood = wood, core = core or "feather", rune = "none", pattern = "twig", scores = { carve = 0.9, core = 0.9, bind = 0.9, flick = 0.9 }, maker = "Ada", day = D.day, roll = 0.5 })
+	if ok then E.addWand(w) return w end
+end
+-- which come when
+do
+	local _, _, _, _, of = world("plain")
+	local l, seen = {}, {}
+	for d = 1, 20 do table.insert(l, of(d)) seen[of(d)] = true end
+	print(table.concat(l, " "))
+	for _, k in { "rush", "collector", "fog", "wedding", "alarm", "plain" } do check(seen[k], "never a " .. k) end
+	for d = 4, 20 do check(l[d] ~= l[d - 1], `day {d} is the same as the day before`) end
+end
+-- everybody the same
+do
+	local S, M, D = world("alarm")
+	local ids = {}
+	for _, c in M("server/Customers").today do if c.special == nil then ids[c.want.id] = (ids[c.want.id] or 0) + 1 end end
+	local k = 0
+	for id, x in ids do k += 1 print("alarm: " .. x .. " want " .. id) end
+	check(k == 1, "an alarm, and they want different things")
+end
+-- fog
+do
+	local S, M, D, me = world("fog", 5)
+	local C, P = M("server/Customers"), M("server/Players")
+	local c, t = nil, 0
+	while not c and t < 200 do S.run(0.25) t += 0.25 local q = C.current() if q and q.case.muffled and q.stage == "talking" then c = q end end
+	check(c ~= nil, "nobody comes out of the fog")
+	if c then
+		check(D.customer.want == "Mmf?" and c.e.actor:GetAttribute("Wants") == "Mmf?", "it is written over him what he wants")
+		check(string.find(D.objective, "eyes") ~= nil, "the goal says: " .. tostring(D.objective))
+		for id in D.wands do M("server/Economy").removeWand(id) end
+		for _, w in { "ash", "oak", "willow", "birch", "yew", "holly" } do for _, k in { "feather", "whisker", "none" } do wand(M, w, k) end end
+		local best, hi = nil, -1
+		for _, w in D.wands do local m = M("shared/WandMath").match(w, c.case.want) if m > hi then best, hi = w, m end end
+		P.root(me).CFrame = c.e.actor.CFrame * require("@lune/roblox").CFrame.new(0, 0, -5)
+		P.equip(me, nil) S.run(0.3) P.equip(me, best.id) S.run(0.7)
+		check((c.e.actor:GetAttribute("Keen") or 0) >= 3, "his eyes say nothing")
+		C.give(me, best.id)
+		t = 0
+		while D.wands[best.id] and t < 30 do S.run(0.25) t += 0.25 end
+		check(D.wands[best.id] == nil, "he did not take it")
+	end
+end
+-- a wedding, once with the same wood and once without
+for _, same in { true, false } do
+	local S, M, D, me = world("wedding", 5)
+	local C, E = M("server/Customers"), M("server/Economy")
+	local today = C.today
+	check(today[#today].pair == 2 and today[#today - 1].pair == 1, "the pair is not at the end")
+	for id in D.wands do E.removeWand(id) end
+	local a, b = wand(M, "oak", "feather"), wand(M, if same then "oak" else "ash", "whisker")
+	local got, t, coins, gone = {}, 0, 0, 0
+	while D.phase == "Day" and t < 900 do
+		S.run(0.25) t += 0.25
+		local q = C.current()
+		if not q then continue end
+		if not q.case.pair and not q.case.special then q.patience = 0 continue end
+		if q.stage ~= "talking" or got[q.case.pair or 0] == q then continue end
+		if q.case.pair == 1 then
+			got[1] = q
+			-- luck may not be what an oak is for: she takes what she is given here
+			q.case.want = { id = "any", text = "x", aff = {}, budgetMul = 1, lines = { "" } }
+			C.give(me, a.id)
+		elseif q.case.pair == 2 then
+			got[2] = q
+			if same then print("he says: " .. q.case.wantLine) end
+			coins = D.coins
+			C.give(me, b.id)
+			S.run(12)
+			gone = D.coins - coins
+			if not same then q.patience = 0 end
+		end
+	end
+	check(got[1] and got[2], "the pair never came to the counter")
+	if same then check(D.wands[b.id] == nil and gone > 0, "they match, and he did not take it") else check(D.wands[b.id] ~= nil, "it is another wood, and he took it") end
+	print(if same then `they match: {gone} coins` else "another wood: he keeps his promise")
+end
+print(if bad == 0 then `day_kinds: all good ({n} checks)` else `day_kinds: {bad} of {n} wrong`)
+if bad > 0 then require("@lune/process").exit(1) end

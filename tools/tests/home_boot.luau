@@ -710,6 +710,63 @@ while S.now() < SECONDS and serious() < 12 do
 			for k, v in keep do d[k] = v end
 			run(5)
 		end
+		do -- the road goes dark (client/DayDark): he walks past three posts, one after the other goes out; next day they come back
+			local CS, DD, LL = W.require("src/client/ClientState"), W.require("src/client/DayDark"), W.require("src/client/LaneLight")
+			local d, keep, old = CS.data, {}, ws:FindFirstChild("Street")
+			for _, k in { "flags", "stage" } do keep[k] = d[k] end
+			if not old then
+				local map = W.inst("Model") map.Name = "Street"
+				for _, x in { 21.5, 47, 76, -30 } do
+					local p, l = W.inst("Part"), W.inst("PointLight")
+					p.Name, p.CFrame, l.Brightness, l.Range = "StreetLight", R.CFrame.new(x, 11.2, -12), 1.15, 24
+					l:SetAttribute("Post", true)
+					l.Parent = p p.Parent = map
+				end
+				map.Parent = ws
+				local folder, lamps, parts = W.inst("Folder"), {}, LL._.parts -- LaneLight's own list, without its sun
+				for _, p in map:GetChildren() do local l = p:FindFirstChildWhichIsA("PointLight") table.insert(lamps, { l = l, base = l.Brightness, at = p.CFrame.Position, post = true }) end
+				LL._.parts = function() return folder, lamps, {}, {}, {} end
+				d.flags, d.stage = { forged = "sold" }, 2
+				local him = W.inst("Part") him:SetAttribute("Douses", true) him.CFrame = R.CFrame.new(-5, 0, -14)
+				him.Parent = ws:FindFirstChild("Actors")
+				local seen = {}
+				for i = 1, 190 do
+					him.CFrame = R.CFrame.new(-5 + i * 0.46, 0, -14)
+					W.step(0.1, 1 / 10)
+					local n = DD.count()
+					if n ~= seen[#seen] then table.insert(seen, n) end
+				end
+				him:Destroy()
+				for _ = 1, 10 do W.step(0.1, 1 / 10) end
+				local out, of = DD.count()
+				local glow = 0
+				for _, q in map:GetChildren() do glow += q:FindFirstChildWhichIsA("PointLight").Brightness end
+				d.flags = { forged = "sold", forgedLit = true }
+				for _ = 1, 50 do W.step(0.1, 1 / 10) end
+				local back = DD.count()
+				print(string.format("  the lamps he passes: %s; dark %d of %d, light left %.2f, next day dark %d", table.concat(seen, " "), out, of, glow, back))
+				if table.concat(seen, " ") ~= "0 1 2 3" or out ~= 3 or of ~= 3 or back ~= 0 then table.insert(W.errors, "the road does not go dark as it should") end
+				map:Destroy()
+				LL._.parts = parts
+			end
+			for k, v in keep do d[k] = v end
+			W.step(0.5)
+		end
+		do -- a fog day (client/DayFog): the air thickens, and is given back as it was
+			local CS, F = W.require("src/client/ClientState"), W.require("src/client/DayFog")
+			local d, L = CS.data, sv.Lighting
+			local air = L:FindFirstChildOfClass("Atmosphere")
+			if not air then air = W.inst("Atmosphere") air.Density = 0.34 air.Parent = L end
+			local kind, phase, was = d.dayKind, d.phase, air.Density
+			d.dayKind, d.phase = "fog", "Day"
+			for _ = 1, 120 do F.step(0.1) end
+			local thick = air.Density
+			d.dayKind = "plain"
+			for _ = 1, 120 do F.step(0.1) end
+			print(string.format("  fog: %.2f, then %.2f, then %.2f, puffs left %s", was, thick, air.Density, tostring(ws:FindFirstChild("DayFog") ~= nil)))
+			if thick < was + 0.03 or math.abs(air.Density - was) > 0.01 or ws:FindFirstChild("DayFog") then table.insert(W.errors, "the fog is not as it should be") end
+			d.dayKind, d.phase = kind, phase
+		end
 		do -- the last thing you see (Shared/DayHook, films.Alone): each, each ends by itself and leaves nothing
 			local St, H = W.require("src/client/Story.luau"), S.require("src/shared/DayHook.luau")
 			local who

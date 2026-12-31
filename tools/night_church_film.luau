@@ -34,6 +34,7 @@ end)
 local noteAt, leaps, leapAt, biteAt, notes = nil, 0, 0, nil, 0
 table.insert(W.listeners, function(q, n, k, x)
 	if n ~= "MissionCue" then return end
+	if k == "ch_wave" and not cl.wave then cl.wave = { t = W.t + x.t - W.workspace:GetServerTimeNow(), d = x } end
 	if k == "ch_note" and not x.own then notes += 1 if notes == 2 then noteAt = W.t end elseif k == "ch_leap" then leaps += 1 leapAt = W.t cl.leapD = x elseif k == "ch_strike" then biteAt = biteAt or W.t end
 end)
 local lastAnim, animT, askAt = nil, 0, nil
@@ -64,6 +65,9 @@ W.task.spawn(function()
 					for _, fn in cl.net.MissionCue or {} do fn("ch_strike", { at = at, r = 5.5, t = now + 1.5, from = now }) fn("ch_note", { i = 1, n = 1, of = 2 }) end
 				end
 				if W.t - fakeAt >= w.s then cf = R.CFrame.lookAt(eyes + V3(3, 1.5, 0), at) end
+			elseif w.kind == "v" and cl.wave and W.t - cl.wave.t >= w.s - 2.5 then -- v<seconds after she tears loose>: the wave, looking at her
+				local at = cl.wave.d.at
+				cf = R.CFrame.lookAt(eyes, V3(at.X, eyes.Y + 0.6, at.Z))
 			elseif w.kind == "a" and W.t >= w.s then cf = W.cam.CFrame
 			elseif w.kind == "b" and biteAt and W.t - biteAt >= w.s then cf = W.cam.CFrame
 			elseif w.kind == "n" and noteAt and W.t - noteAt >= w.s then cf = R.CFrame.lookAt(eyes, b.Position + V3(0, 9, 0))

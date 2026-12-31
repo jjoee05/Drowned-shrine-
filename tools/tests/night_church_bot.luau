@@ -56,7 +56,9 @@ local function play(W, o, cl)
 						else W.goTo(p, q.actor.Position, speed, 16, 3) end
 					end
 				else
-					if x.S.mode ~= "bell" and i == 1 then
+					if x.wave then -- up on the nearest stone, and stay there
+						if o.wet then W.task.wait(0.1) else W.goTo(p, stone(W, W.pos(p)), 15, 1.5, 3) W.task.wait(0.1) end
+					elseif x.S.mode ~= "bell" and i == 1 then
 						local b, bd = 1, 1e9
 						for k = 1, 4 do local dd = flat(W.markers["Bell" .. k].Position, W.pos(p)) if dd < bd then b, bd = k, dd end end
 						hit("b" .. b, W.markers["Bell" .. b].Position + V3(0, 5, 1))

@@ -10,7 +10,7 @@ def even(m,name):  # Shared/DayFace: the lamps that meet on the customer's face,
     road='road' in name
     if os.environ.get('FACE')=='0' or not road:return
     f=root[:3,3]+[0,4.7,0];k,j=(.95,1.2) if road else (.62,.86);L=[l for l in m['lights'] if l['kind']=='PointLight' and not l.get('dm') and l['n'] not in('StreetLight','ShopLight') and np.linalg.norm(np.array(l['p'])-f)<24]
-    a=[l['b']*k*max(0,1-(np.linalg.norm(np.array(l['p'])-f)/(l['r']*j))**2) for l in L];s=(3.7 if road else 3)/max(sum(a),1e-6)
+    a=[l['b']*k*max(0,1-(np.linalg.norm(np.array(l['p'])-f)/(l['r']*j))**2) for l in L];s=(5.4 if road else 3)/max(sum(a),1e-6)
     if s>=1:return
     for l,q in zip(L,a):
         b,r=l['b']*k,l['r']*j

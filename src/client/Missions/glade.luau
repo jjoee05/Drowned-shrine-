@@ -83,8 +83,8 @@ return function(C)
 	local FRONT = 7
 	-- it is not a floor. It is light, spun: threads that swing across one another and never lie flat, two to say where the edge is, thin ones between
 	local THREAD = {
-		{ w = 0.07, t = 0.1, white = 0.7, a = 1, f = 0, p = -pi / 2 }, { w = 0.07, t = 0.1, white = 0.7, a = 1, f = 0, p = pi / 2 },
-		{ w = 0.075, t = 0.2, white = 0.55, a = 0.82, f = 0.19, p = 0 }, { w = 0.05, t = 0.35, white = 0.2, a = 0.9, f = 0.13, p = 2.1 }, { w = 0.05, t = 0.3, white = 0.4, a = 0.6, f = 0.27, p = 4 },
+		{ w = 0.045, t = 0.25, white = 0.6, a = 1, f = 0, p = -pi / 2 }, { w = 0.045, t = 0.25, white = 0.6, a = 1, f = 0, p = pi / 2 },
+		{ w = 0.05, t = 0.3, white = 0.55, a = 0.82, f = 0.19, p = 0 }, { w = 0.032, t = 0.45, white = 0.2, a = 0.9, f = 0.13, p = 2.1 }, { w = 0.032, t = 0.4, white = 0.4, a = 0.6, f = 0.27, p = 4 },
 	}
 	if not small then
 		for _, q in { { w = 0.035, t = 0.45, white = 0.1, a = 0.95, f = 0.23, p = 1.1 }, { w = 0.04, t = 0.3, white = 0, gold = true, a = 0.7, f = 0.17, p = 5.2 }, { w = 0.03, t = 0.5, white = 0.3, a = 0.45, f = 0.31, p = 3 }, { w = 0.03, t = 0.5, white = 0.1, a = 0.86, f = 0.1, p = 0.4 } } do table.insert(THREAD, q) end
@@ -95,7 +95,7 @@ return function(C)
 		local p = C:part({ Size = V3(0.1, 0.1, 0.1), Transparency = 1, CFrame = T.FAR })
 		local g, i = Instance.new("BillboardGui"), Instance.new("ImageLabel")
 		g.Name, g.LightInfluence, g.AlwaysOnTop, g.MaxDistance, g.Size, g.ClipsDescendants = "fx_glow", 0, false, 260, UDim2.fromScale(BEDW * 2.3, BEDW * 1.7), false
-		i.BackgroundTransparency, i.Size, i.ImageColor3, i.ImageTransparency = 1, UDim2.fromScale(1, 1), c:Lerp(WHITE, 0.15), 0.55
+		i.BackgroundTransparency, i.Size, i.ImageColor3, i.ImageTransparency = 1, UDim2.fromScale(1, 1), c:Lerp(WHITE, 0.15), 0.42
 		if hazeId then i.Image = "rbxassetid://" .. string.format("%.0f", hazeId) end
 		i.Parent, g.Parent = g, p
 		HAZE[s] = { p = p, i = i, g = g }
@@ -433,6 +433,7 @@ return function(C)
 	end
 
 	-- ── the wonders ──
+	local BOLT = if small then 14 else 26
 	local function neon(props) props.Material = Enum.Material.Neon return C:part(props) end
 	local function openSet(set)
 		local o = { set = set, l = {} }
@@ -444,7 +445,10 @@ return function(C)
 		elseif set.kind == "storm" then
 			for k, q in set.list do
 				local b = { at = Sky.world(lay, q.s, q.x, 0), p = {}, seed = k * 13.7 }
-				for j = 1, 24 do b.p[j] = neon({ Size = V3(0.3, 1, 0.3), Color = hex(if j > 12 then "#8f8cff" else "#f1f2ff"), Transparency = 1, CFrame = T.FAR }) end
+				for j = 1, BOLT do b.p[j] = neon({ Size = V3(0.2, 1, 0.2), Color = hex("#f4f3ff"), Transparency = 1, CFrame = T.FAR }) end
+				b.g = {}
+				for j = 1, 4 do b.g[j] = Draw.seam(b.at, b.at + UP, hex("#9a94ff"), if j == 4 then 7 else 13) end -- the air burning round it, three lengths down and one along the branch
+				C:keep(function() for _, h in b.g do h.free() end end)
 				o.l[k] = b
 			end
 			o.roof = {}
@@ -584,30 +588,51 @@ return function(C)
 					if on then
 						local flick = if hot then (if sin(t * 38 + b.seed) > -0.5 then 1 else 0.35) else 0.13
 						local jag = math.floor(t * (if hot then 11 else 2) + b.seed)
-						local r2 = Random.new(jag * 7 + k * 100)
-						local top = b.at + UP * 82
-						local wx, wz = 0, 0
-						local fork = nil
-						for j = 1, 12 do -- eight down, and a branch of four that comes to nothing
-							if j == 9 then
-								if not hot then T.part(b.p[j], T.FAR) T.part(b.p[j + 12], T.FAR) continue end
-								top = fork
-							elseif j > 9 and not hot then T.part(b.p[j], T.FAR) T.part(b.p[j + 12], T.FAR) continue end
-							local pull = if j > 8 then 1 else 0
-							wx = clamp(wx + r2:NextNumber(-5, 5) + pull * (if k % 2 == 0 then 4 else -4), -7 - pull * 14, 7 + pull * 14)
-							wz = clamp(wz + r2:NextNumber(-5, 5), -7, 7)
-							local p = V3(b.at.X + wx, top.Y - r2:NextNumber(9, 19) * (1 - pull * 0.45), b.at.Z + wz)
-							if j == 8 then p = V3(b.at.X, b.at.Y - 34, b.at.Z) end
-							local n = (p - top).Magnitude + 0.1
-							local m = CFrame.lookAt((top + p) / 2, p) * ANG(pi / 2, 0, 0)
-							local thin = (if j > 8 then 0.12 else 0.26) * (if hot then 1 else 0.5)
-							b.p[j].Size, b.p[j + 12].Size = V3(thin, n, thin), V3(thin * 5, n, thin * 5)
-							T.part(b.p[j], m)
-							T.part(b.p[j + 12], m)
-							b.p[j].Transparency, b.p[j + 12].Transparency = 1 - flick, 1 - flick * 0.2
-							top = p
-							if j == 3 then fork = p end
+						if jag ~= b.jag or not b.on then -- a new path: broken in the middle, and each half in the middle again, as real ones are
+							b.jag = jag
+							local r2 = Random.new(jag * 7 + k * 100)
+							local function path(p0, p1, rough)
+								local l = { p0, p1 }
+								for _ = 1, if small then 3 else 4 do
+									local m = {}
+									for u = 1, #l - 1 do
+										local a, c = l[u], l[u + 1]
+										local w = (c - a).Magnitude * rough
+										m[#m + 1] = a
+										m[#m + 1] = (a + c) / 2 + V3(r2:NextNumber(-w, w), r2:NextNumber(-w, w) * 0.3, r2:NextNumber(-w, w))
+									end
+									m[#m + 1] = l[#l]
+									l = m
+								end
+								return l
+							end
+							local foot = V3(b.at.X, b.at.Y - 34, b.at.Z)
+							local main = path(b.at + V3(r2:NextNumber(-9, 9), 82, r2:NextNumber(-6, 6)), foot, 0.2)
+							local from = main[math.floor(#main * 0.4)]
+							local arm = if hot then path(from, from + V3(if k % 2 == 0 then 19 else -19, -26, r2:NextNumber(-8, 8)), 0.2) else {}
+							local n = 0
+							local function lay(l, w0, w1, step)
+								for u = 1, #l - step, step do
+									n += 1
+									local p = b.p[n]
+									if not p then return end
+									local a, c = l[u], l[u + step]
+									local w = (w0 + (w1 - w0) * u / #l) * r2:NextNumber(0.7, 1.25) * (if hot then 1 else 0.45)
+									p.Size = V3(w, w, (c - a).Magnitude + w * 0.6)
+									T.part(p, CFrame.lookAt((a + c) / 2, c))
+								end
+							end
+							lay(main, 0.2, 0.13, 1)
+							lay(arm, 0.11, 0.03, 2)
+							for u = n + 1, #b.p do T.part(b.p[u], T.FAR) end
+							for u = 1, 3 do
+								local a, c = main[math.max(1, math.floor((u - 1.35) / 3 * #main) + 1)], main[math.min(#main, math.ceil((u + 0.35) / 3 * #main))]
+								b.g[u].move(a, c)
+							end
+							if #arm > 0 then b.g[4].move(arm[1], arm[#arm]) end
 						end
+						for _, p in b.p do p.Transparency = 1 - flick end
+						for u, h in b.g do h.set(if u == 4 and not hot then 0 else flick * (if u == 4 then 0.5 else 0.75)) end
 						if hot and not b.hot then
 							b.hot = true
 							flash = max(flash, 0.55)
@@ -615,7 +640,10 @@ return function(C)
 							C:rumble(0.4, 0.2, 0.15)
 						end
 						if hot and abs(d) < nd then near, nd = b, abs(d) end
-					elseif b.on then for _, p in b.p do T.part(p, T.FAR) end end
+					elseif b.on then
+						for _, p in b.p do T.part(p, T.FAR) end
+						for _, h in b.g do h.set(0) end
+					end
 					b.on = on
 				end
 				if o.lamp:FindFirstChildOfClass("PointLight") then

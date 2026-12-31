@@ -211,6 +211,60 @@ return function(C)
 		for i = 1, 4 do C:fx("splash", CF(d.at + V3(sin(i * 1.7) * 3, 0.5, cos(i * 1.7) * 3)), { size = 2.2 }) end
 		hoop(d.at, 22, 2, SEA, 0.2)
 	end)
+	-- ── the wave: the water draws off towards it, stands up, and comes down the whole church, wall to wall ──
+	local T = require("./_things")(C)
+	local wave
+	C:on("ch_wave", function(d)
+		if wave then return end
+		wave = { d = d, l = {}, spit = 0 }
+		for _, way in { -1, 1 } do
+			for i = 1, 4 do
+				local n = 4
+				table.insert(wave.l, { h = T.make("night_surge_" .. (if (i + way) % 4 < 2 then "b" else "a"), 1.02), way = way, x = (i - (n + 1) / 2) * 12.62 * way, seed = way })
+			end
+		end
+		C:hint("Move", "Up on a stone!")
+		C:shake(0.7, 1.4)
+		C:rumble(0.6, 0.3, d.t - C:now())
+		C:sound("amb_river", d.at, { vol = 1, pitch = 0.6, fade = 1.2 })
+	end)
+	C:frame(function(dt, t)
+		if not wave then return end
+		local d = wave.d
+		local k = t - d.t
+		local r = math.max(0, k) * d.speed
+		if r > d.far + 14 then
+			for _, q in wave.l do T.free(q.h) end
+			T.flush()
+			wave = nil
+			C:hint(nil)
+			return
+		end
+		local stand = math.clamp((k + 1.1) / 1.1, 0, 1) * math.clamp((d.far + 12 - r) / 22, 0, 1) -- it gathers, runs, and dies away
+		stand = stand * stand * (3 - 2 * stand)
+		for _, q in wave.l do
+			local z = d.at.Z + q.way * (3 + r + 0.7 * sin(t * 1.3 + q.seed))
+			local y = level - 4 * (1 - stand) + 0.25 * sin(t * 5 + q.seed * 2) * stand - 0.15
+			T.put(q.h, CF(d.at.X + q.x, y, z) * CFrame.Angles(0, if q.way > 0 then pi else 0, 0))
+		end
+		T.flush()
+		wave.spit -= dt
+		if wave.spit < 0 and stand > 0.4 then
+			wave.spit = if C.small then 0.22 else 0.11
+			for _, way in { -1, 1 } do C:fx("splash", CF(d.at.X + math.random(-22, 22), level + 2.4, d.at.Z + way * (4 + r)), { size = 1.6 }) end
+		end
+		local me = C:me()
+		if me and k > 0 then
+			local near = math.clamp(1 - math.abs(math.abs(me.Position.Z - d.at.Z) - r) / 26, 0, 1)
+			C:shake(0.5 * near, 0.12)
+			C:rumble(0.8 * near, 0.4 * near, 0.1)
+			if near > 0.85 and not wave.hit then
+				wave.hit = true
+				C:sound("slam", nil, { vol = 0.9, pitch = 0.6 })
+				C:sound("splash", nil, { vol = 1, pitch = 0.45 })
+			end
+		end
+	end)
 	-- ── the one that itches ──
 	C:on("ch_loose", function(d) loose = d.k end)
 	C:on("ch_free", function(d)
