@@ -10,7 +10,7 @@ local min, pi = math.min, math.pi
 -- not in the list: goes on for as long as somebody wants it (work, sit, down, doze, fiddle, hold: those have a reason all the time)
 F.life = {
 	wave = 1.5, point = 1.85, lift = 2.75, take = 3.1, flick = 1.5, swish = 14, offer = 7, warm = 4.4, breathe = 2.9, think = 3.6, laugh = 2.3, angry = 2.6, nervous = 5.5, shade = 2, peer = 7,
-	hug = 3, cheer = 2.4, hop = 2.2, kiss = 2.6, pocket = 2.8, doff = 2.6, weigh = 2.8, draw = 2.4, reap = 1.9, snuff = 2.6, floor = 7.6,
+	clap = 2.9, greet = 1.9, hug = 3, cheer = 2.4, hop = 2.2, kiss = 2.6, pocket = 2.8, doff = 2.6, weigh = 2.8, draw = 2.4, reap = 1.9, snuff = 2.6, floor = 7.6,
 	nod = 1.6, shake = 2, startle = 1.7, bow = 2, hurt = 2.2, cast = 1.5, lookback = 3.4, puddle = 3.6,
 }
 F.fidgets = { "crane", "toes", "cuff", "crane", "rub", "coat" }
@@ -898,6 +898,40 @@ function F.build(H)
 		T.brR += (wide or 0.5) * k
 		T.brL += (wide or 0.5) * k
 		T.lid -= 0.35 * k
+	end
+	function A.clap(T, c) -- for somebody else's luck: quick at first, then slower, never quite even; the palms really meet
+		A.idle(T, c)
+		local t = c.at
+		local k = pulse(t, 0, 0.35, 2.3, 2.9)
+		if c.rightBusy or c.leftBusy or c.carrying then k = 0 end
+		local ph = t * 21 - t * t * 1.5 + c.seed
+		local open = (0.5 + 0.5 * sin(ph)) ^ 0.8 * (0.75 + 0.25 * noise(t * 2.3, c.seed))
+		T.open = 0.46 * open * k -- too quick for the springs: straight to the arms (_human)
+		to(T, "R", k, -0.41, -0.58, -0.88, 0.8, -0.8, 0.4)
+		to(T, "L", k, -0.41, -0.62, -0.88, 0.8, -0.8, 0.4)
+		wrist(T, "R", 0.05, 0.15 * k, 0.12)
+		wrist(T, "L", 0.05, 0.55 * k, 0.15)
+		T.crx -= 0.04 * k
+		T.nrz += 0.07 * sin(t * 3 + c.seed) * k
+		T.nrx += 0.05 * k - 0.03 * (1 - open) * k
+		T.shR += 0.04 * k
+		T.shL += 0.04 * k
+		glow(T, k, 0.6)
+		T.stiff = 1.8
+		T.snap = k > 0.9 or nil
+	end
+	function A.greet(T, c) -- to somebody he knows by sight: the chin goes up, a small wave from the hip, a nod after it
+		A.idle(T, c)
+		local t = c.at
+		local up, n, w = pulse(t, 0, 0.18, 0.3, 0.5), pulse(t, 0.45, 0.62, 0.68, 0.95), pulse(t, 0.0, 0.3, 1.1, 1.55)
+		T.nrx += 0.20 * up - 0.30 * n
+		T.crx -= 0.04 * n
+		local s = if c.rightBusy or c.carrying then "L" else "R"
+		if not (s == "L" and c.leftBusy) then
+			to(T, s, w, 0.24, -0.34, -0.80, 0.7, -1, 0.4)
+			wrist(T, s, -0.1, 0.95 * w, 0.12, 0.25 * sin(t * 13) * w)
+		end
+		glow(T, pulse(t, 0, 0.3, 1.2, 1.9), 0.8)
 	end
 	function A.hug(T, c) -- holds it to the chest with both hands, eyes shut, and rocks it
 		A.idle(T, c)

@@ -225,6 +225,54 @@ local function speak(s, text: string, mood: string?, anim: string?)
 	said = os.clock()
 end
 local function annoy(s, n: number) s.patience -= n / (1 + Economy.effect("patience")) end
+-- ── the queue is an audience: what happens at the counter happens to them too ─────────────────────────────────
+local ACT = { bang = { "laugh", "shake", "laugh", "think" }, joy = { "clap", "clap", "nod", "laugh", "clap" } }
+local function crowd(kind: string)
+	local spoke = false
+	for i = 2, #line do
+		local e = line[i]
+		if not e or e.busy or e.case.special or not arrived(e) or not e.actor.Parent or own() < 0.12 then continue end
+		e.fidget = os.clock() + 7 + own() * 6
+		task.delay((if kind == "bang" then 1.0 else 0.35) + own() * 0.9, function() -- after the fright (client/FolkGaze), each in his own time
+			if e.gone or e.busy or not e.actor.Parent or line[1] == e then return end
+			local l = ACT[kind]
+			local how = l[1 + math.floor(own() * #l * 0.999)]
+			Actor.anim(e.actor, how)
+			if not spoke and own() < 0.55 and os.clock() - said > 5 and #line > 1 then
+				spoke = true
+				said = os.clock()
+				task.wait(if kind == "bang" then 0.5 else 1.4)
+				if e.actor.Parent and not e.gone then Cast.say(e.case.name, Remarks.crowd(function() return own() end, kind, { used = used }), { actor = e.actor, anim = how, wait = false }) end
+			end
+			task.wait(3)
+			if e.actor.Parent and not e.gone and not e.busy and line[1] ~= e and e.actor:GetAttribute("Anim") == how then Actor.anim(e.actor, "idle") end
+		end)
+	end
+end
+local function greet(e) -- somebody joins the end of the line: a word without words, to and fro
+	local i = table.find(line, e)
+	local o = i and i > 1 and line[i - 1]
+	if e.met or e.case.special then return end
+	e.met = true
+	if not o or o == line[1] or o.busy or o.case.special or not arrived(o) or own() < 0.25 then return end
+	local ga, gb = o.goal, e.goal
+	o.busy, e.busy = true, true
+	local d = e.actor.Position - o.actor.Position
+	task.spawn(face, o, (o.goal.LookVector * FLAT).Unit * 0.5 + (d * FLAT).Unit)
+	task.wait(0.35 + own() * 0.3)
+	if o.actor.Parent and o.goal == ga then Actor.anim(o.actor, "greet") end
+	task.wait(0.55 + own() * 0.3)
+	if e.actor.Parent and e.goal == gb then Actor.anim(e.actor, if own() < 0.5 then "greet" else "nod") end
+	task.wait(1.7)
+	for _, p in { { o, ga }, { e, gb } } do
+		local x = p[1]
+		x.busy = nil
+		if x.goal == p[2] and x.actor.Parent and not x.gone and line[1] ~= x then
+			Actor.anim(x.actor, "idle")
+			task.spawn(face, x, p[2].LookVector)
+		end
+	end
+end
 -- ── actions ────────────────────────────────────────────────────────────────────────────────────────────────
 local function ask(s, a)
 	local q = nil
@@ -307,6 +355,7 @@ local function sell(s, wand, price, m, player)
 	Economy.rep(if m > 0.8 then Balance.rep.great else Balance.rep.sold)
 	State.patch({ flags = D.flags })
 	s.great = m > 0.8
+	if s.great then crowd("joy") end
 	Patterns.check()
 end
 -- ── giving them a wand: one press at the person (or a tap on them), no screen ───────────────────────────────
@@ -394,6 +443,7 @@ local function test(s, wand, player): number
 		Net.all("FX", w.fx or "soot", tip, { size = w.size, color = Items.materials[wand.core].color, wrong = w.id })
 		Net.all("Sound", w.sound or "wand_pop", tip.Position)
 		Actor.anim(actor, "hurt")
+		crowd("bang")
 		Net.all("Toast", { text = Util.fill(w.text, c.vars), tone = "bad", icon = "wand" })
 		task.wait(1.2)
 		actor:SetAttribute("Holding", nil) -- and gives it back
@@ -736,6 +786,7 @@ function Customers.runDay()
 			task.wait(1)
 			for i = 2, #line do
 				local e = line[i]
+				if e and not e.met and arrived(e) and not e.busy then task.spawn(greet, e) end
 				if e and arrived(e) and not e.busy and os.clock() > e.fidget and e.actor.Parent then
 					e.fidget = os.clock() + 7 + rng() * 12
 					local l = if Cast.indoors() then FIDGET else FIDGET_OUT

@@ -76,6 +76,9 @@ Remarks.back = {
 -- the days after Isidor Crake came by. won / lost
 Remarks.won = { "Is it TRUE? They say all the lamps went out, and you put them back with your bare hands!", "I was in the ditch. When he came. I saw all of it. I'm telling it better every time.", "My nephew's playing at being you. He's got a stick, and his sister has to be Mr Crake." }
 Remarks.lost = { "I heard. Everybody's heard. He's done it to better people than us, if that's any use. It isn't, is it.", "I've brought my own light, tonight. I thought you might want another one.", "He'll come back, you know. They do. You'll have him next time." }
+-- from the queue, when a wand has gone off in somebody's hand, and when somebody has been made happy
+Remarks.bang = { "I'd like one that doesn't do that, please.", "Stand back. No. Further.", "This is why I let people go in front of me.", "I checked my hat first. Then the rest of me. We're both fine.", "Can I have the next one outside?", "You could feel that one in your teeth." }
+Remarks.joy = { "Oh, look at that FACE.", "I want to feel like that. Can I feel like that?", "I only came for a plain one. Now I don't know.", "Did you see it light? I saw it light.", "That's set me right up, and it isn't even mine.", "Well, don't cry, or I'll start." }
 Remarks.queue = { "Is it moving? It moved. No, that was somebody leaning.", "I was behind him. I'm still behind him. I've got to know the back of that hat very well.", "Stand in the light, love, there's room.", "Careful, there's a puddle there. No, there. That's it. You've found it.", "I only came out for a candle.", "I don't mind waiting. It's warm on this side." }
 
 local function fresh(rng: any, list: { string }, used: any): string
@@ -121,4 +124,5 @@ function Remarks.place(rng: any, o: any): string?
 	return fresh(rng, Util.pick(rng, pool), o.used)
 end
 function Remarks.waiting(rng: any, o: any?): string return fresh(rng, Remarks.queue, o and o.used) end
+function Remarks.crowd(rng: any, kind: string, o: any?): string return fresh(rng, (Remarks :: any)[kind], o and o.used) end
 return Remarks

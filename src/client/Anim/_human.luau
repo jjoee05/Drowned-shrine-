@@ -926,6 +926,7 @@ function H.new(persona)
 				hx_, hy_, hz_ = lerp(hx_, G2["ax" .. k] - 0.20 * max(0, go), w), lerp(hy_, G2["ay" .. k], w), lerp(hz_, G2["az" .. k], w)
 				px_, py_, pz_ = lerp(px_, 0.35, w), lerp(py_, -0.1, w), lerp(pz_, 1, w)
 			end
+			if T.open then hx_ += T.open * (if k == "R" then 1 else 0.7) end
 			local reach = V3(e * hx_ * K, hy_ * K, hz_ * K)
 			if m.real then reach = Folk.clear(reach, S0.X, s.girth) end
 			local tgt = S0 + reach
