@@ -13,7 +13,7 @@ function Kinds.of(day: number): string
 	if day < Kinds.START then return ({ "rush", "collector", "plain" })[(day - 3) % 3 + 1] end
 	return Kinds.LIST[(day - Kinds.START) % #Kinds.LIST + 1]
 end
-Kinds.WORD = { rush = "Rush!", fog = "Fog", wedding = "Wedding", alarm = "Alarm!", snow = "Snow" } -- beside the sky (client/Hud)
+Kinds.WORD = { rush = "Rush!", fog = "Fog", wedding = "Wedding", alarm = "Alarm!", snow = "Snow", opening = "Grand opening" } -- beside the sky (client/Hud)
 Kinds.ALARM = {
 	{ want = "scare", pip = "RATS! Down every drain in Crookwick! Everybody wants something that frightens them. Everybody!", line = { "Rats. In the boots. I was IN the boots.", "They've had the cheese and they're looking at the cat.", "One of them's wearing my hat.", "Rats! Big ones! One held the door for me!" } },
 	{ want = "douse", from = 2, pip = "Chimney fire on Tallow Street! It's out, but nobody's sleeping till they've something that puts fires out!", line = { "I can smell smoke. Can you smell smoke? I can smell smoke.", "It went up like a goose. I don't know why a goose.", "Something wet. I don't care how it's done.", "I've been carrying this bucket since six." } },
@@ -22,6 +22,7 @@ Kinds.ALARM = {
 Kinds.PIP = {
 	snow = "SNOW! In Crookwick! Mrs Finney has gone out to look at it in her slippers! There's a heap as high as me in front of your door!",
 	fog = "FOG! Thick as porridge! It eats everything you say, you won't hear a WORD from them! Watch their eyes!",
+	opening = "GRAND OPENING! The biggest shop in the Lane! I've told EVERYBODY! They're back past the baker's already!",
 	wedding = "There's a wedding! The pair of them want two wands that MATCH! Look what we've got two of, and don't sell the second one!",
 }
 Kinds.MUFFLED = { "Mmf. Mm-mmf mmf.", "Mmmf? Mmf mmf. MMF.", "Mf mmf mmmf, mf mmf.", "Mmmf. (It goes into the fog, and does not come out.)", "Mm. Mmmf mmf, mm?" }
@@ -31,7 +32,13 @@ Kinds.PAIR = {
 	{ hello = "I'm the other one.", want = "The same {thing}, please: {what}. I don't mind about the rest. I'm very easy. Ask anybody." },
 	yes = "That's it. That's the very same. We match! Oh, we MATCH!", no = "It's lovely, but it isn't the same. I promised.", alone = "My other half found nothing. Anything nice will do, then.", without = "Well. We'll match in other ways. It's a long marriage.",
 }
-Kinds.SNOW_PAY = 1.25
+Kinds.SNOW_PAY, Kinds.OPENING_PAY = 1.25, 1.3
+Kinds.OPENING = { -- the day the whole town comes to look
+	"I remember when this was a stool. I sat on it. You charged me nothing for that.", "It's got a gallery! What's it FOR? No, don't tell me. I love it.", "My gran says there was a shop like this once. She's outside. She won't stop crying. She's very happy.",
+	"I've brought my cousin, and my cousin's brought hers. We're only looking. We're not. We've got money.", "You'll want to know: the last one still works. I've told everyone. That's why there's a queue.", "I walked past three times. I thought, that can't be the ones with the cart.",
+	"Is it true there's a dragon upstairs? The bones of one? Can I say I've seen it?", "I haven't been down this end since the lamps went out. It looks well. It looks ever so well.", "Fifteen years I've been buying gloves instead. I don't even like gloves.",
+	"They're putting flags up as far as the bridge. The troll's got one. He's holding it.",
+}
 Kinds.FOG_PAY, Kinds.ALARM_PAY, Kinds.PAIR_PAY = 1.3, 1.35, 0.5 -- purse, purse, and what the pair adds when they match (of his price)
 -- cases are changed in place. api = { byId = Wants.byId, stage, day, give = DayMix.give }
 function Kinds.apply(kind: string, cases: { any }, rng, api): any
@@ -42,6 +49,11 @@ function Kinds.apply(kind: string, cases: { any }, rng, api): any
 			c.muffled, c.budget = true, math.floor((c.budget or 10) * Kinds.FOG_PAY + 0.5)
 			c.greeting, c.wantLine, c.questions = Kinds.HELLO[1 + math.floor(rng() * #Kinds.HELLO * 0.999)], Kinds.MUFFLED[1 + math.floor(rng() * #Kinds.MUFFLED * 0.999)], {}
 			c.deed = nil -- nobody tells a story into a fog
+		end
+	elseif kind == "opening" then -- they come to see it, and to say what became of the last one
+		for i, c in plain do
+			c.budget = math.floor((c.budget or 10) * Kinds.OPENING_PAY + 0.5)
+			c.greeting = Kinds.OPENING[(i - 1) % #Kinds.OPENING + 1]
 		end
 	elseif kind == "snow" then
 		for _, c in plain do c.budget = math.floor((c.budget or 10) * Kinds.SNOW_PAY + 0.5) end
