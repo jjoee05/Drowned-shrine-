@@ -692,6 +692,21 @@ local function serve(e)
 			any = true
 			if not s.tested[id] then untried = true end
 		end
+		-- HE HAS EYES TOO (day, 31 Dec): when nothing happens for a while he looks along the shelf himself. Is there nothing on it for him, he says so kindly and goes, and costs us nothing; there is, he asks for it.
+		-- One stood there for up to two minutes with a customer nobody could help, twice on some days
+		s.still = if a then 0 else (s.still or 0) + 1
+		if not a and (not c.special or c.special == "order" and s.still >= 40) and not c.collect and not c.pair and not c.forged and not Crafting.busy() and s.still >= 20 and s.stage == "talking" then
+			local best, hi = nil, 0
+			for id, w in D.wands do
+				local m = if w.keep or s.tested[id] then 0 else suits(c, w)
+				if m > hi then best, hi = w, m end
+			end
+			if hi < 0.45 then
+				outcome, s.none = "left", true
+				s.touched = false
+				break
+			elseif s.still == 30 and best then speak(s, Cast.bark("asks_for", { wand = best.name }, "May I try that one? {wand}, is it? It's been looking at me."), "warm", "point") end
+		end
 		s.idle = if untried or Crafting.busy() or a then 0 else (s.idle or 0) + 1
 		if s.idle >= (if any then 5 else 40) then
 			outcome = "nothing"

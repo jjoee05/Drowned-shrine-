@@ -163,7 +163,8 @@ function Bots.add(w, team, name, o)
 				if s.title and s.title.host == tostring(p.UserId) then send("Begin", { newGame = o.newGame ~= false }) end
 				task.wait(2)
 			elseif s.phase == "Dawn" then
-				local need = math.min(12, (s.customersLeft or 4) + 1)
+				local k = tonumber(string.match(s.objective or "", "^Make wands: %d+ of (%d+)")) -- as many as the goal asks for, like anybody; it used to make one for every customer, and the mornings looked twice as long as they are
+				local need = math.max(k or 0, 1)
 				if b.craft then continue end
 				if stock() < need and craftOne(#team.bots > 1 and rnd() < 0.3) then continue end
 				if b.lead() and s.upgrades and rnd() < 0.05 then send("BuyUpgrade", "whetstone") end

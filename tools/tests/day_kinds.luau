@@ -128,6 +128,23 @@ do
 	check(G.treat({ stage = 6, coins = 20, upgrades = all }, cost) == nil, "it asks for money we have not got")
 	check(L.count(nil) == 0 and L.count({ lamps = 3 }) == 3 and L.count({ lamps = 40 }) == #L.X, "how many hang")
 end
+-- two from one branch: only for good work, only so many in a morning, and the second is like the first
+do
+	local S, M, D, me = world("plain", 5)
+	local Cr, E, St = M("server/Crafting"), M("server/Economy"), M("server/State")
+	for id in D.wands do E.removeWand(id) end
+	St.patch({ phase = "Dawn", day = D.day + 1 })
+	check(Cr.TWIN > 0.6 and Cr.TWIN < 0.9, "twin: the bar")
+	Cr._twin({ wood = "oak", core = "feather", rune = "leaf", pattern = "twig", scores = { carve = 0.5 }, maker = "A", rarity = 2 }, 0.5)
+	S.run(5)
+	local n = 0 for _ in D.wands do n += 1 end
+	check(n == 0, "poor work has a twin")
+	for _ = 1, 6 do Cr._twin({ wood = "oak", core = "feather", rune = "leaf", pattern = "twig", scores = { carve = 0.9, core = 0.9, bind = 0.9, flick = 0.9 }, maker = "A", rarity = 2 }, 0.9) end
+	S.run(5)
+	n = 0
+	for _, w in D.wands do n += 1 check(w.wood == "oak" and w.core == "feather" and w.name ~= nil and w.grade > 30, "the twin is another wand") end
+	check(n == (if D.stage >= 4 then 2 else 1), "twins in a morning: " .. n)
+end
 -- a wedding, once with the same wood and once without
 for _, same in { true, false } do
 	local S, M, D, me = world("wedding", 5)

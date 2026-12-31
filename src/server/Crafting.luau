@@ -55,6 +55,31 @@ local function drop(j, refund)
 	for _, p in j.crew do rest(p) end
 	publish()
 end
+-- TWO FROM ONE BRANCH (day, 31 Dec): well made, and there was enough for a second one, the same wood and heart. The mornings of the big shops were four or five wands long; whoever is good at it is now done in half the time,
+-- and has two alike for a wedding. Not for the very rare: there is never a second of those. Once a morning in the small shops, twice from the proper wandshop on
+Crafting.TWIN = 0.78
+local twins = { day = 0, n = 0 }
+local function twin(wand, skill: number)
+	local d = State.data
+	if d.phase ~= "Dawn" or d.stage < 2 or skill < Crafting.TWIN or (wand.rarity or 1) > 4 then return end
+	if twins.day ~= d.day then twins.day, twins.n = d.day, 0 end
+	if twins.n >= (if d.stage >= 4 then 2 else 1) then return end
+	twins.n += 1
+	local scores = {}
+	for k, v in wand.scores or {} do scores[k] = math.clamp(v - 0.06, 0, 1) end
+	local w = WandMath.make({ id = Economy.wandId(), wood = wand.wood, core = wand.core, rune = wand.rune, pattern = wand.pattern, scores = scores, maker = wand.maker, day = d.day, roll = Cast.rng() })
+	w.rarity, w.marks = wand.rarity, {}
+	task.delay(3.5, function() -- when the first has been looked at
+		if State.data.phase ~= "Dawn" and State.data.phase ~= "Day" then return end
+		Economy.addWand(w)
+		local at = Cast.spot("Bench") + Vector3.new(0, 3.6, 0)
+		Net.all("FX", "sparkle", at, { color = Items.materials[w.core].color })
+		Net.all("Sound", "wisp", at.Position, { vol = 0.6, pitch = 1.2 })
+		Cast.toast("twin", { wand = w.name }, "So well cut that there was enough for two! {wand} is its twin.", "good", "wand")
+		publish()
+	end)
+end
+Crafting._twin = twin -- for the test
 local function finish(j)
 	if jobs[j.id] ~= j then return end
 	jobs[j.id] = nil
@@ -106,6 +131,7 @@ local function finish(j)
 	else
 		if not State.data.flags.firstMade then Cast.flag("firstMade", true) end
 		Economy.addWand(wand)
+		twin(wand, WandMath.skill(scores))
 		if wand.grade >= 60 and not State.data.flags.fine then Cast.flag("fine", true) end
 		local L = Economy.day
 		if not L.best or wand.grade > L.best.grade then L.best = { name = wand.name, tier = wand.tier, grade = wand.grade, maker = wand.maker } end
