@@ -22,7 +22,8 @@ local function case(n, k, o, check, extra)
 		if extra then extra(W) end
 	end, function(r, W)
 		if check then check(r, W) end
-		if W.mod.live then print("    sweeps " .. tostring(d(W).sweeps) .. ", hid " .. tostring(d(W).hid) .. ", flights " .. tostring(d(W).flights) .. ", chest hits " .. tostring(d(W).chest) .. ", laid out " .. tostring(d(W).downs or 0) .. ", flung " .. tostring(d(W).flung or 0) .. ", " .. tostring(d(W).how)) end
+		if W.mod.live then print("    grade " .. (if W.mod.live.graded then W.mod.live.graded.grade .. string.format(" %.2f", W.mod.live.graded.score) else "none") .. ", choked " .. tostring(d(W).choked) .. ", back " .. tostring(d(W).back) .. "/" .. tostring(d(W).spat) .. ", burns " .. tostring(d(W).burns) .. ", beats " .. tostring(d(W).good) .. "/" .. tostring(d(W).beats) .. " run " .. tostring(d(W).run) .. ", lasts " .. tostring(d(W).lasts) .. ", fell " .. tostring(W.mod.live.fell) .. ", chain " .. tostring(d(W).chain))
+		print("    sweeps " .. tostring(d(W).sweeps) .. ", hid " .. tostring(d(W).hid) .. ", flights " .. tostring(d(W).flights) .. ", chest hits " .. tostring(d(W).chest) .. ", laid out " .. tostring(d(W).downs or 0) .. ", flung " .. tostring(d(W).flung or 0) .. ", " .. tostring(d(W).how)) end
 	end)
 end
 for _, k in { "cinder", "tempest", "pale" } do

@@ -468,7 +468,7 @@ local function spread(player, e, shot, at)
 	local paid = if e.thing then 0 else 1
 	if how.burst then
 		local r = how.burst.r * (0.6 + 0.4 * shot.charge)
-		cue("art", { kind = "burst", at = at, r = r, element = shot.element, color = shot.st.color, perfect = shot.perfect })
+		cue("art", { kind = "burst", at = at, r = r, element = shot.element, color = shot.st.color, perfect = shot.perfect, who = player.UserId })
 		for _, o in table.clone(enemies) do
 			if o ~= e and o.alive and not o.thing and (o:center() - at).Magnitude < r + o.radius then
 				paid += 1

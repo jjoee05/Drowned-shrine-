@@ -427,6 +427,31 @@ function M:ask(p, who)
 	self.data.how = c
 	return c
 end
+-- how well it went: 0..1 → "bronze" | "silver" | "gold", and everybody sees the card. rows = up to four { text, k = 0..1, n = "3 of 5" }: what they did, never what happened to them
+Kit.GRADES = { "bronze", "silver", "gold" }
+function M:grade(rows, less)
+	local sum, w = 0, 0
+	for _, r in rows do
+		local x = r.w or 1
+		sum += Kit.clamp01(r.k) * x
+		w += x
+	end
+	local score = Kit.clamp01(sum / math.max(w, 1e-3) - 0.08 * (self.fell or 0) - (less or 0))
+	local g = if score >= 0.72 then "gold" elseif score >= 0.42 then "silver" else "bronze"
+	local worst = nil
+	for _, r in rows do if not worst or r.k < worst.k then worst = r end end
+	local list = {}
+	for i, r in rows do list[i] = { text = r.text, k = Kit.clamp01(r.k), n = r.n } end
+	if (self.fell or 0) > 0 then table.insert(list, { text = "Got up again", k = 0, n = "x " .. self.fell }) end
+	self.graded = { grade = g, score = score }
+	self:cue("grade", { grade = g, rows = list, tip = if g ~= "gold" and worst then worst.tip else nil, best = (self.flags.grades or {})[self.id] })
+	local all = table.clone(self.flags.grades or {})
+	if (table.find(Kit.GRADES, g) or 0) > (table.find(Kit.GRADES, all[self.id] or "") or 0) then
+		all[self.id] = g
+		self:flag("grades", all)
+	end
+	return g
+end
 function M:award(p, title, text)
 	self.awards = self.awards or {}
 	table.insert(self.awards, { player = p, name = p.Name, title = title, text = text })
@@ -493,6 +518,20 @@ function Kit.mission(def)
 			gone = if #ctx.players() == 0 then gone + dt else 0
 			local ok, ended = pcall(ctx.ended)
 			if ok and ended then why = if #ctx.players() == 0 then "gone" elseif down > 0 then "down" else "time" end
+			if down > 1.8 and (def.again or 0) + (if ctx.mercy and ctx.mercy > 0 then 1 else 0) > (m.fell or 0) and m.data.fair ~= false then -- everybody is on the floor: up again, where you fell, and it goes on. It costs you your grade
+				m.fell = (m.fell or 0) + 1
+				down = 0
+				local ok2, pl = pcall(function() return require("../Players") end)
+				for _, p in m:players() do
+					if ok2 and pl.revive then
+						pl.revive(p)
+						if pl.heal then pl.heal(p, 20) end
+					end
+					Combat.shooter(p).mercy = workspace:GetServerTimeNow() + 2.5
+				end
+				m:cue("again", { n = m.fell })
+				if m.data.onAgain then task.spawn(m.data.onAgain) end
+			end
 			if down > 3 then why = "down" end
 			if gone > 1 then why = "gone" end
 		end
@@ -510,6 +549,12 @@ function Kit.mission(def)
 		for k, v in m.newFlags or {} do result.flags[k] = v end
 		result.awards = result.awards or m.awards or {}
 		result.why = why or "done"
+		if m.graded and result.success then -- worth doing twice
+			result.grade = m.graded.grade
+			local more = if result.grade == "gold" then 2 elseif result.grade == "silver" then 1 else 0
+			if more > 0 then result.materials[def.bonus or "emberwood"] = (result.materials[def.bonus or "emberwood"] or 0) + more end
+			if result.best then result.best = string.upper(string.sub(result.grade, 1, 1)) .. string.sub(result.grade, 2) .. ". " .. result.best end
+		end
 		m:clean()
 		if current == m then current = nil end
 		return result

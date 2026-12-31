@@ -184,17 +184,12 @@ local function clear()
 	table.clear(streaks)
 	table.clear(shafts)
 end
--- If the console struggles, shadow lamps go one at a time (never under two) before anything else is lost; they come back only after a long smooth stretch
-local many, slowFor, smoothFor = 5, 0, 0
-local function ease(dt)
-	if dt > 0.25 then return end -- a map being put up, not a slow picture
-	if dt > 0.027 then slowFor, smoothFor = slowFor + dt, 0 elseif dt < 0.0185 then slowFor, smoothFor = math.max(0, slowFor - dt), smoothFor + dt else slowFor = math.max(0, slowFor - dt * 0.5) end
-	if slowFor > 3 and many > 2 then many, slowFor = many - 1, 0 elseif smoothFor > 25 and many < 5 then many, smoothFor = many + 1, 0 end
-	Lighting:SetAttribute("ShadowLamps", many)
-end
+-- How many lamps may throw shadows is decided for the whole game by client/Speed (31 Dec): the watcher that stood here slept between 37 and 54 frames, and 45 is what Jamie got
+local many = 4
+local function ease() many = Lighting:GetAttribute("ShadowLamps") or 4 end
 local function step(dt)
 	local cam = workspace.CurrentCamera
-	ease(dt)
+	ease()
 	if not folder or not cam then return end
 	local at = cam.CFrame.Position
 	local away = math.abs(at.X) > 130 or at.Z > 40 or at.Z < -60 or at.Y > 60 or at.Y < 0.5 -- a close-up stage, a night area, the back of the shop

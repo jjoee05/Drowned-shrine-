@@ -4,6 +4,8 @@
 -- A way through the sky made new every night. The rider's own machine runs `step`; the server only gets told.
 --   Sky.course(seed, start CFrame) → lay { n, pts, stars, clouds, sets, sea (height), total, moon }     Sky.at(lay, s) → CFrame (−Z = onward)      Sky.world(lay, s, x, y) → Vector3
 --   Sky.new() → st      Sky.step(st, lay, { x, y, hold }, w, dt, out)  out gets { what, ... }      Sky.wand(p) → w      Sky.pilot(st, lay) → input
+-- What it asks of you: RINGS of light stand in the sky, wide at first, then narrower, then narrow and out to the side. Through one: quick, and lit. Through its middle: quicker. THE DARK comes up behind and never
+-- stops; if it reaches you, you are back at the last ring you went through, a second later. st.dark = where it is, lay.rings = { { s, x, y, r, step, i } }.
 -- s = studs along the way, x = to the right of it, y = above it. s, x, y are where her feet are.
 local Sky = {}
 local V3, CF, ANG = Vector3.new, CFrame.new, CFrame.Angles
@@ -18,6 +20,7 @@ Sky.DS, Sky.TOTAL = 10, 4700
 Sky.WIDE, Sky.HIGH, Sky.DIP = 42, 40, 24 -- how far from the middle of the way she may go; the clouds lie DIP below it
 Sky.LEAVE, Sky.LEVEL, Sky.LAST = 130, 600, 4060 -- off the ground; out above the clouds; up to the moon
 Sky.SET = 430
+Sky.EYE = 9.9 -- the rider sees over her head: a ring is where his eyes are, not her feet
 Sky.HALF = 70 -- half a whale
 local function dice(seed)
 	local s = seed % 2147483647
@@ -112,6 +115,7 @@ function Sky.course(seed, start, opts)
 		end
 	end
 	lay.n = #lay.pts
+	lay.easy = opts and opts.easy or nil
 	-- three wonders of four, in another order every night
 	local names = shuffle(r, { "whale", "storm", "curtain", "comets" })
 	for i, at in { 930, 1960, 3010 } do
@@ -179,6 +183,27 @@ function Sky.course(seed, start, opts)
 		local a = k * 0.7
 		table.insert(lay.stars, { s = Sky.TOTAL - 330 + k * 14, x = 9 * cos(a), y = 6 + 8 * sin(a) })
 	end
+	-- the rings: at the end of every line of stars, so the stars show you the way to it; and each a bit harder to be in the middle of
+	lay.rings = {}
+	local lines, hi = {}, 0
+	for _, q in lay.stars do
+		if q.line and q.line > 0 and (not lines[q.line] or q.s > lines[q.line].s) then
+			lines[q.line] = q
+			hi = max(hi, q.line)
+		end
+	end
+	for i = 1, hi do
+		local q = lines[i]
+		if q and q.s > Sky.LEAVE + 40 and q.s < Sky.TOTAL - 380 then
+			local step = if q.s < 1400 then 1 elseif q.s < 2900 then 2 else 3
+			local off = ({ 0, 7, 12 })[step] * (if opts and opts.easy then 0.6 else 1)
+			local a = r(0, 2 * pi)
+			table.insert(lay.rings, { s = q.s + 24, x = clamp(q.x + cos(a) * off, -28, 28), y = clamp(q.y + 5 + sin(a) * off * 0.7, -2, 34), r = ({ 11, 9, 7.2 })[step] * (if opts and opts.easy then 1.2 else 1), step = step })
+		end
+	end
+	table.insert(lay.rings, { s = Sky.TOTAL - 70, x = 0, y = 12, r = 9, step = 3, last = true }) -- and the last stands in front of the moon
+	table.sort(lay.rings, function(a, b) return a.s < b.s end)
+	for k, q in lay.rings do q.i = k end
 	table.sort(lay.stars, function(a, b) return a.s < b.s end)
 	for k, q in lay.stars do q.i = k end
 	return lay
@@ -211,7 +236,7 @@ function Sky.back(set, s, x) -- how high its back is under you, or nil
 	return up + 15 * math.sqrt(1 - q * q) * (1 - (x / 15) ^ 2 * 0.5), q
 end
 function Sky.new(lay)
-	return { s = if lay then lay.first else 0, x = 0, y = 0, vx = 0, vy = 0, v = 30, L = 0.75, hold = false, on = true, next = 1, got = {}, n = 0, chain = 0, chainT = 0, comet = 0, dunk = 0, stun = 0, cl = {}, spent = {} }
+	return { s = if lay then lay.first else 0, x = 0, y = 0, vx = 0, vy = 0, v = 30, L = 0.75, hold = false, on = true, next = 1, got = {}, n = 0, chain = 0, chainT = 0, comet = 0, dunk = 0, stun = 0, cl = {}, spent = {}, ring = 1, rings = 0, fine = 0, row = 0, best = 0, caught = 0, back = nil, safe = 0, dark = nil }
 end
 function Sky.step(st, lay, input, w, dt, out)
 	if st.done then return end
@@ -317,10 +342,8 @@ function Sky.step(st, lay, input, w, dt, out)
 			if st.L <= 0 then st.dry = (st.dry or 0) + 1 else st.dry = 0 end
 			st.chain = 0
 			table.insert(out, { "dunk", st.dry })
-			if st.dry >= 7 then
-				st.fell = true
-				table.insert(out, { "fell" })
-				st.dry = 0
+			if st.dry >= 4 then -- no light, and no road: the dark has only to pick you up
+				st.dark, st.dry = st.s + 1, 0
 			end
 			if not st.fell then st.L = max(st.L, 0.2) end
 		end
@@ -333,6 +356,47 @@ function Sky.step(st, lay, input, w, dt, out)
 				st.L, st.v, st.chain = max(0, st.L - 0.12 * w.calm), st.v * 0.78, 0
 				table.insert(out, { "cloud", k })
 			end
+		end
+	end
+	-- the rings
+	while lay.rings[st.ring] and lay.rings[st.ring].s <= st.s do
+		local q = lay.rings[st.ring]
+		local far = math.sqrt((st.x - q.x) ^ 2 + (st.y + Sky.EYE - q.y) ^ 2)
+		if far < q.r + 1.2 then
+			local fine = far < q.r * 0.45
+			st.rings += 1
+			st.row += 1
+			st.best = max(st.best, st.row)
+			if fine then st.fine += 1 end
+			st.v = min(100, st.v + (if fine then 14 else 8) + min(6, st.row * 0.75))
+			st.L = min(1, st.L + (if fine then 0.3 else 0.18))
+			st.safe = q.i
+			if st.dark then st.dark -= if fine then 34 else 16 end
+			table.insert(out, { "ring", st.ring, fine, st.row })
+		else
+			st.row = 0
+			table.insert(out, { "miss", st.ring })
+		end
+		st.ring += 1
+	end
+	-- the dark: it wakes when you are out over the clouds
+	if not st.dark and st.s > Sky.LEVEL + 40 then
+		st.dark = st.s - 210
+		table.insert(out, { "wakes" })
+	end
+	if st.dark then
+		local step = if st.s < 1700 then 1 elseif st.s < 3200 then 2 else 3
+		local v = ({ 53, 60, 66 })[step] * (1 - 0.06 * min(5, max(0, st.caught - 1))) * (if lay.easy then 0.88 else 1)
+		st.dark = max(st.dark + v * dt, st.s - 260)
+		if st.dark > st.s - 5 and st.s < Sky.TOTAL - 90 then -- it has you. A breath, and you are at the last ring you went through
+			st.caught += 1
+			local q = lay.rings[st.safe] or { s = Sky.LEVEL + 60, x = 0, y = 14 }
+			st.s, st.x, st.y, st.vx, st.vy, st.v, st.L = max(q.s, Sky.LEVEL + 60), q.x, q.y - Sky.EYE, 0, 6, 56, max(st.L, 0.8)
+			st.dark, st.row, st.chain, st.stun, st.back = st.s - 190, 0, 0, 0, nil
+			for k, q2 in lay.rings do if q2.s > st.s then st.ring = k break end end
+			st.next = 1
+			table.insert(out, { "caught", st.caught })
+			return
 		end
 	end
 	-- stars
@@ -368,6 +432,10 @@ function Sky.pilot(st, lay, sloppy)
 	for k = st.next, #lay.stars do
 		local q = lay.stars[k]
 		if q.s > look then tx, ty = q.x, q.y - 5 break end
+	end
+	do -- the ring comes first
+		local q = lay.rings[st.ring]
+		if q and q.s - st.s < 120 then tx, ty = q.x, q.y - Sky.EYE end
 	end
 	for _, set in lay.sets do
 		if st.s > set.s0 - 40 and st.s < set.s1 then

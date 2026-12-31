@@ -104,6 +104,14 @@ do
 		FAKE.run(0.4)
 		clean(name)
 	end
+	for _, e in { "none", "feather", "whisker", "unicorn_given", "unicorn_taken", "serpent", "phoenix", "dragon_cinder", "dragon_tempest", "dragon_pale" } do -- what each core strikes with
+		for _, k in { 0, 0.3, 1 } do
+			FX.play("artCast", CFrame.new(0, 3, -10), { element = e, color = "#ffd58a", power = k })
+			FX.play("artHit", CFrame.new(0, 3, -10), { element = e, color = "#ffd58a", power = k, r = if k == 1 then 9 else nil, perfect = k == 1 })
+			FAKE.run(0.5)
+		end
+		clean("artHit " .. e)
+	end
 	netHandlers.FX("coin", CFrame.new(0, 3, -10), { n = 24 })
 	FAKE.run(8)
 	clean("effects at rest")

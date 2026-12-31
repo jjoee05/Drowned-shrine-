@@ -346,6 +346,11 @@ local function play(M)
 	if not who then return M.prize end
 	bird:SetAttribute("LookAt", M:pos(who) + V3(0, 1.5, 0))
 	M:goal("ask")
+	M:grade({
+		{ text = "Kept the ember alight", k = 1 - d.lost / 3, w = 2, n = if d.lost == 0 then "never lost it" else `lost it {d.lost}`, tip = "Turn your back to a gust, or stand behind a rock, before it comes" },
+		{ text = "Ghosts of the wind broken", k = (d.broke or 0) / 6, n = tostring(d.broke or 0), tip = "Strike the wind when it has a face" },
+		{ text = "Quick up the cliff", k = 1 - (os.clock() - M.t0 - 200) / 200, n = `{math.floor((os.clock() - M.t0) / 60)}:{string.format("%02d", math.floor((os.clock() - M.t0) % 60))}`, tip = "Go between gusts, all of the way to the next fire" },
+	})
 	task.wait(1.8)
 	Actor.anim(bird, "bow")
 	task.wait(2)
