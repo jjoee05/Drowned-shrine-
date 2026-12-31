@@ -91,9 +91,53 @@ return function(ui, d)
 			label = box(root, 0, 0, W, H, { z = 6, name = "Words" })
 			local col = Theme.hex(kind.color)
 			local big = 92 + roll.r * 8 -- the rarer, the louder
-			local r = text(label, if roll.r >= 6 then string.upper(kind.name) .. "!" else kind.name, 0, 660 - big - 34, W, big + 50, { font = F.title, size = big, align = "c", v = "m", color = col, stroke = 7, strokeColor = dark, name = "Tier" })
-			local n = text(label, said(chance(roll.r)), 0, 666, W, 120, { font = F.title, size = 100, align = "c", v = "m", color = C.paperLight, stroke = 6, strokeColor = dark, name = "OneIn" })
-			text(label, (wand.name or "A wand") .. (if q.new then "   ·   first one ever!" else ""), 0, 786, W, 52, { font = F.head, size = 42, align = "c", v = "m", color = C.honey, stroke = 4, strokeColor = dark, name = "Name" })
+			-- light behind the words: none for a plain one, a whole sunrise for the rarest. It turns, slowly
+			local ty = 660 - big / 2 - 10
+			if roll.r >= 3 then
+				local fan = box(label, W / 2, ty, 10, 10, { trans = 1, anchor = { 0.5, 0.5 }, z = 0, name = "Rays" })
+				local many, long = 4 + roll.r * 2, 260 + 90 * roll.r
+				for i = 1, many do
+					local far = long * (if i % 2 == 0 then 1 else 0.7)
+					local ray = box(fan, 5, 5, far * 2, 16 + 5 * roll.r, { color = col, anchor = { 0.5, 0.5 }, rot = (i - 1) * 180 / many, z = 0 })
+					local g = Instance.new("UIGradient")
+					g.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.36, 0.92 - 0.025 * roll.r), NumberSequenceKeypoint.new(0.47, 1), NumberSequenceKeypoint.new(0.53, 1), NumberSequenceKeypoint.new(0.64, 0.92 - 0.025 * roll.r), NumberSequenceKeypoint.new(1, 1) })
+					g.Parent = ray
+				end
+				if not Theme.calm then p.turn = function(dt) fan.Rotation += dt * (2 + roll.r) end end
+			end
+			-- the word, as if cast in it: light on top, deep at the foot, its own glow round it
+			local word = if roll.r >= 6 then string.upper(kind.name) else kind.name
+			local o = { font = F.title, size = big, align = "c", v = "m" }
+			local function cast(dy, c, stroke, sc, st, z, name)
+				local q = table.clone(o)
+				q.color, q.z, q.name = c, z, name
+				local t = text(label, word, 0, 660 - big - 34 + dy, W, big + 50, q)
+				if stroke then Theme.stroke(t, stroke, sc, st, "text") end
+				return t
+			end
+			if roll.r >= 2 then cast(0, col, 16 + 2 * roll.r, col, 0.93 - 0.012 * roll.r, 1, "Glow").TextTransparency = 1 end
+			cast(5, dark, 3, dark, 0.45, 2, "Shade").TextTransparency = 0.25
+			local r = cast(0, C.white, 2.5, col:Lerp(dark, 0.78), 0, 3, "Tier")
+			Theme.grad(r, { col:Lerp(C.white, 0.72), col:Lerp(C.white, 0.18), Theme.shade(col, 0.72) }, 90)
+			local n = text(label, said(chance(roll.r)), 0, 668, W, 84, { font = F.bold, size = 66, align = "c", v = "m", color = C.paperLight, stroke = 2.5, strokeColor = dark, z = 3, name = "OneIn" })
+			local half = 170 + 9 * #said(chance(roll.r))
+			for s = -1, 1, 2 do -- a gilt line to each side, thinning out
+				local l = box(label, W / 2 + s * (half + 150), 712, 300, 3, { color = col:Lerp(C.gilt, 0.4), anchor = { 0.5, 0.5 }, z = 3 })
+				local g = Instance.new("UIGradient")
+				g.Transparency = NumberSequence.new(if s < 0 then 1 else 0, if s < 0 then 0 else 1)
+				g.Parent = l
+				box(label, W / 2 + s * half, 712, 12, 12, { color = col:Lerp(C.gilt, 0.4), rot = 45, anchor = { 0.5, 0.5 }, z = 3 })
+			end
+			for i = 1, 7 do -- how far up the ladder: seven stones, lit as far as it came
+				local on = i <= roll.r
+				local c = Theme.hex(colors[i])
+				local stone = box(label, W / 2 + (i - 4) * 46, 768, if i == roll.r then 22 else 15, if i == roll.r then 22 else 15, { color = if on then c else dark, trans = if on then 0 else 0.35, rot = 45, anchor = { 0.5, 0.5 }, z = 3, stroke = 2, strokeColor = if on then c:Lerp(C.white, 0.55) else C.gilt, strokeTrans = if on then 0 else 0.6, name = "Stone" })
+				if on then
+					local k = Theme.new("UIScale", { Scale = 0.01, Parent = stone })
+					task.delay(0.09 * i, function() if stone.Parent then Theme.tween(k, 0.3, { Scale = 1 }, Enum.EasingStyle.Back) end end)
+				end
+			end
+			text(label, (wand.name or "A wand") .. (if q.new then "   ·   first one ever!" else ""), 0, 792, W, 52, { font = F.italic, size = 40, align = "c", v = "m", color = C.honey, stroke = 2, strokeColor = dark, z = 3, name = "Name" })
 			Theme.pop(r, 1.4 + 0.12 * roll.r)
 			Theme.pop(n, 2)
 			if roll.r >= 3 then -- the number runs up to what it is, and lands
@@ -118,12 +162,12 @@ return function(ui, d)
 				if stage then stage.close() end
 				ui.open("Craft")
 			end
-			local more = Theme.brassButton(label, W / 2 - 560, 866, 380, 100, { text = "Make another", size = 46, name = "Again", on = again })
-			local carry = Theme.brassButton(label, W / 2 - 160, 866, 320, 100, { text = "Carry it", color = "green", size = 42, sound = "good", name = "Carry", on = function()
+			local more = Theme.brassButton(label, W / 2 - 590, 872, 370, 94, { text = "Make another", size = 42, name = "Again", on = again })
+			local carry = Theme.brassButton(label, W / 2 - 185, 872, 370, 94, { text = "Carry it", color = "green", size = 42, sound = "good", name = "Carry", on = function()
 				if wand.id then ui.send("EquipWand", wand.id) end
 				ui.close()
 			end })
-			Theme.brassButton(label, W / 2 + 180, 866, 380, 100, { text = "Put it in stock", size = 38, name = "Stock", on = function() ui.close() end })
+			Theme.brassButton(label, W / 2 + 220, 872, 370, 94, { text = "Put it in stock", size = 42, name = "Stock", on = function() ui.close() end })
 			local go = if ui.data.customer or ui.data.demo then carry else more -- somebody is waiting: they come first
 			Theme.sound("stamp", { vol = 0.6 })
 			p.first = go
@@ -194,6 +238,7 @@ return function(ui, d)
 			end
 			if label then tint(if roll.r >= 3 then 0.08 + 0.028 * roll.r else 0.05, Theme.hex(kind.color), dt or 1 / 60) end
 			if p.count then p.count() end
+			if p.turn then p.turn(dt or 1 / 60) end
 			if not stage then return end
 			local x, y = 0, 0
 			local ok, list = pcall(UserInputService.GetGamepadState, UserInputService, Enum.UserInputType.Gamepad1)

@@ -102,10 +102,10 @@ for n in('Crookwick','Saltmarrow','Oakhanger','High Tarn','story','almanac','pad
                 x,y=nx[0];left[y,x]=False;w.append((x,y))
             way.append(w)
         c=np.array(way[1][::-1]+way[0][1:],np.int32)
-        if len(c)>20: ed.append((len(c),cv2.approxPolyDP(c.reshape(-1,1,2),1.1 if n=='pad' else 2.0,False)[:,0]/560.))
+        if len(c)>20: ed.append((len(c),cv2.approxPolyDP(c.reshape(-1,1,2),1.1 if n=='pad' else 1.4 if n in('n_bird','n_hole') else 2.0,False)[:,0]/560.))
     ed.sort(key=lambda e:-e[0]);keep=[];tot=0
     for ln,c in ed:
-        if tot+len(c)>(760 if n=='pad' else 430): break
+        if tot+len(c)>(760 if n=='pad' else 560 if n in('n_bird','n_hole') else 430): break
         tot+=len(c);keep.append(c)
     for q in keep:
         for a,c in zip(q[:-1],q[1:]): cv2.line(pic,tuple((a*560).astype(int)),tuple((c*560).astype(int)),40,2,cv2.LINE_AA);segs+=1
