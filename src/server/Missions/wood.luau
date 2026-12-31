@@ -515,7 +515,7 @@ local function play(M)
 	return reward(M)
 end
 Kit.Lines.text.wood = {
-	goals = { take = "Take its heart", home = "Get it home. Don't look away", run = "RUN", shut = "..." },
+	goals = { take = "Take its heart", home = "Get it home. They walk when you don't look", run = "RUN", shut = "..." },
 	ask = "It's about as high as your knee, and it's looking at the thing in your hand. It has walked all this way after it.",
 	ask_kind = "Let it stay by the fire", ask_cruel = "Put it out, and keep splitting (2 more heartwood)",
 	stays = "It puts its roots in the coal bucket and goes to sleep.",

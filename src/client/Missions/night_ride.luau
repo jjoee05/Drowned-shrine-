@@ -554,7 +554,7 @@ return function(C, plan, own)
 				C:shake(0.4, 0.8)
 				if not C.taughtStump then
 					C.taughtStump = true
-					C:hint("Cast", "!")
+					C:hint("Cast", "Blast it!")
 					C:after(3.5, function() C:hint(nil) end)
 				end
 			end
@@ -974,7 +974,7 @@ return function(C, plan, own)
 		mark.Enabled = m ~= nil
 		if tg and tg ~= "stump" and not C.taughtCast and Ride.KIND[tg.kind].hurts then
 			C.taughtCast = true
-			C:hint("Cast", "!")
+			C:hint("Cast", "Blast it!")
 			C:after(2.4, function() C:hint(nil) end)
 		end
 		if not C.taughtHop then
@@ -982,7 +982,7 @@ return function(C, plan, own)
 				local q = lay.things[i]
 				if q.kind == "trunk" and q.s - st.s < 95 and C.taughtCast then
 					C.taughtHop = true
-					C:hint("Jump", "!")
+					C:hint("Jump", "Hop it!")
 					C:after(2.2, function() C:hint(nil) end)
 					break
 				end
