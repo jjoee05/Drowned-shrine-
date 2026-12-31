@@ -811,16 +811,34 @@ function Silver:picture()
 	for _, q in self.seg do
 		local a, b = q.a, q.a + q.d * q.l
 		thread(e, on(a, 0.066), on(b, 0.066), 0.05, rgb("#17110d"), nil)
-		if self.far > q.s then
-			local c = q.a + q.d * min(q.l, self.far - q.s)
-			local old = clamp(1.05 - (self.far - q.s) * 0.16, 0.2, 1)
-			thread(e, on(a, 0.082), on(c, 0.082), 0.036, lerpc(silver, GOLD, 0.35 * old * self.heat), { neon = true })
+		if self.far > q.s then -- it runs hot, and behind the bead it goes from gold to red to metal, standing a little round in its groove
+			local to = min(q.l, self.far - q.s)
+			local n = max(1, math.ceil(to / 0.1))
+			for i = 1, n do
+				local s0, s1 = to * (i - 1) / n, to * i / n
+				local mid = q.s + (s0 + s1) / 2
+				local hotk = clamp(1 - (self.far - mid) / 1.15, 0, 1)
+				local ripple = 0.004 * hotk * sin(t * 12 + mid * 16)
+				local c = if hotk > 0.55 then lerpc(ORANGE, WHITE, (hotk - 0.55) / 0.45) elseif hotk > 0.12 then lerpc(rgb("#9a5a48"), ORANGE, (hotk - 0.12) / 0.43) else silver
+				local run = self.endAt and exp(-((mid / self.total - (t - self.endAt + 0.7) / 0.6) / 0.07) ^ 2) or 0 -- when it is full a gleam goes once all the way round
+				local w = 0.044 + 0.006 * hotk + 0.01 * run
+				local cold = hotk <= 0.12 and run <= 0.25
+				thread(e, on(q.a + q.d * s0, 0.1 + ripple), on(q.a + q.d * s1, 0.1 + ripple), w, lerpc(c, WHITE, run), { neon = not cold, metal = cold or nil })
+				if i == 1 then ball(e, on(q.a, 0.1), w, lerpc(c, WHITE, run), { neon = not cold, metal = cold or nil }) end
+			end
 		end
 	end
 	local goal = self.pts[#self.pts]
 	for i = 0, 9 do local a = i / 10 * 2 * pi + t ball(e, on(goal + Vector2.new(cos(a), sin(a)) * 0.13, 0.09), 0.014, GOLD, { neon = true }) end
-	ball(e, on(bead, 0.12), 0.078, WHITE, { neon = true })
-	ball(e, on(bead, 0.13), 0.14, GOLD, { neon = true, tr = 0.72 })
+	-- the bead: heavy, bright, drawn out when it runs and heaped up when it stops
+	local _, q = self:where(self.s)
+	local go = clamp(abs(self.v) / 1.6, 0, 1)
+	self.lag = (self.lag or Vector2.zero):Lerp(self.tilt, 0.15)
+	local lean = (self.tilt - self.lag) * 0.05
+	local bp = on(bead + lean, 0.135)
+	table.insert(e, { k = "ball", cf = CFrame.lookAt(bp, on(bead + lean + q.d * 0.1, 0.135), plate.YVector), size = V3(0.15 - 0.03 * go, 0.12 - 0.02 * go, 0.16 + 0.11 * go), color = lerpc(rgb("#ffd890"), WHITE, 0.5 + 0.3 * sin(t * 9)), neon = true })
+	ball(e, bp, 0.15, GOLD, { neon = true, tr = 0.82 })
+	for i = 1, 5 do local k = (t * 0.9 + i * 0.37) % 1 ball(e, bp + V3(0.06 * sin(i * 5 + t * 3), 0.05 + 0.34 * k, 0.05 * cos(i * 3)), 0.011 * (1 - k) + 0.002, lerpc(GOLD, ORANGE, k), { neon = true, tr = 0.2 + 0.7 * k }) end
 	for _, q in self.lost do ball(e, on(q.p, 0.07), q.r, silver, { metal = true, flat = plate.YVector }) end
 	o.light = { p = on(bead, 0.5), color = GOLD, b = 1.5 }
 	local cam = self.cam.Position
@@ -1062,11 +1080,22 @@ function Birds:step(dt, inp)
 		if best and bd < 0.62 * (1 + 0.4 * self.easy) then
 			local q = table.remove(self.birds, best)
 			self.got += 1
+			self.tame = self.tame or {} -- it is not gone: it turns to gold, comes round and settles on the desk
+			table.insert(self.tame, { p = q.at, v = V3(q.side * 1.6, 1.3, 0.4), t = 0, s = q.s, c = q.c, seat = V3(X3 - 2.35 + 4.5 * ((self.got * 0.618 + 0.1) % 1), 0.3, -0.75 + 0.35 * sin(self.got * 2.3)), face = (if self.got % 2 == 0 then 1 else -1) * (1.25 + 0.4 * sin(self.got * 3.1)) })
 			self:say("burst", { p = q.at, color = q.c, n = self.got, praise = if self.got % 3 == 0 then "Three!" else nil })
 		else self:say("wide", { p = b.b }) end
 	end)
+	for _, q in self.tame or {} do
+		q.t += dt
+		if not q.down then
+			local d = q.seat + V3(0, 0.5 * clamp((q.seat - q.p).Magnitude - 0.2, 0, 1), 0) - q.p
+			q.v = q.v:Lerp(d.Unit * min(3.4, d.Magnitude * 2.6 + 0.25), 1 - exp(-dt * (1.4 + 2.2 * q.t)))
+			q.p += q.v * dt
+			if (q.seat - q.p).Magnitude < 0.07 or q.t > 4 then q.down, q.p, q.land = true, q.seat, self.t self:say("perch", { p = q.p }) end
+		end
+	end
 	for i = 1, 6 do self.flames[i] = near(self.flames[i], if i <= self.got * 6 / self.n then 1 else 0, dt, 8) end
-	if self.sent >= self.n and #self.birds == 0 and not self.endAt then self.endAt = self.t + 0.7 if self.gone == 0 then self:say("all", { praise = "Not one got out" }) end end
+	if self.sent >= self.n and #self.birds == 0 and not self.endAt then self.endAt = self.t + (if self.got > 0 then 1.7 else 0.7) if self.gone == 0 then self:say("all", { praise = "Not one got out" }) end end
 	if self.endAt and self.t > self.endAt then self.done = true end
 	return self:take()
 end
@@ -1074,16 +1103,39 @@ function Birds:score() return clamp(self.got / self.n - 0.03 * max(0, self.shots
 function Birds:progress() return (self.got + self.gone) / self.n end
 function Birds:picture()
 	local o = self:scene()
+	local function bird(f, flap, body, wing, neon)
+		table.insert(o.extra, { k = "model", model = "craft_bird", cf = f, color = body, neon = neon })
+		for _, s in { -1, 1 } do table.insert(o.extra, { k = "model", model = "craft_wing", cf = f * CF(s * 0.03, 0.05, -0.02) * A(0, 0, s * flap) * (if s < 0 then A(0, 0, pi) else CF()), color = wing, neon = neon }) end
+	end
 	for _, b in self.birds do
 		local p, q = flight(b, b.t), flight(b, b.t + 0.06)
 		local d = (q - p)
-		local f = CFrame.lookAt(p, p + V3(d.X, d.Y * 0.6, d.Z)) * A(0, 0, -0.5 * clamp(d.Y * 5, -1, 1))
-		local flap = 0.75 * sin(b.t * 13 + b.s) + 0.15
-		local lit = lerpc(BLACK, b.c, 0.62 + 0.1 * sin(b.t * 9 + b.s)) -- paper with an ember folded into it
-		ball(o.extra, p + V3(0, 0.02, 0), 0.045, GOLD, { neon = true })
-		ball(o.extra, p, 0.3, ORANGE, { neon = true, tr = 0.88 })
-		table.insert(o.extra, { k = "model", model = "craft_bird", cf = f, color = lerpc(BLACK, lit, 0.8), neon = true })
-		for _, s in { -1, 1 } do table.insert(o.extra, { k = "model", model = "craft_wing", cf = f * CF(s * 0.03, 0.05, -0.02) * A(0, 0, s * flap) * (if s < 0 then A(0, 0, pi) else CF()), color = lit, neon = true }) end
+		-- a few quick strokes, then it sails with its wings up
+		local beat = b.t * 13 + b.s
+		local row = smooth(0.5 + 1.6 * sin(b.t * 2.1 + b.s))
+		local flap = (0.8 * sin(beat)) * row + (0.32 + 0.05 * sin(b.t * 5)) * (1 - row) + 0.12
+		local f = CFrame.lookAt(p + V3(0, -0.035 * sin(beat) * row, 0), p + V3(d.X, d.Y * 0.6, d.Z)) * A(0.12 * row, 0, -0.6 * clamp(d.Y * 5, -1, 1))
+		ball(o.extra, p + V3(0, 0.02, 0), 0.05, GOLD, { neon = true }) -- paper with an ember folded into it
+		bird(f, flap, lerpc(BLACK, b.c, 0.58), lerpc(BLACK, b.c, 0.5 + 0.16 * sin(beat) * row), true)
+		for i = 1, 7 do -- and the ember leaves sparks behind
+			local w = flight(b, max(0, b.t - i * 0.055))
+			ball(o.extra, w + V3(0, -0.012 * i * i * 0.3, 0), 0.02 * (1 - i / 8), lerpc(GOLD, ORANGE, i / 7), { neon = true, tr = 0.15 + 0.1 * i })
+		end
+	end
+	for _, q in self.tame or {} do
+		local k = smooth(q.t / 0.35)
+		local gold = lerpc(q.c, rgb("#ffcf5e"), k)
+		if q.down then -- it sits, folds its wings with a shake, and now and then looks round
+			local s = self.t - q.land
+			local shake = exp(-s * 5) * sin(s * 40)
+			bird(CF(q.p + V3(0, 0.05 * exp(-s * 9), 0)) * A(0, q.face + 0.25 * smooth(2 * sin(self.t * 0.9 + q.s) - 1), 0.1 * shake), 0.85 + 0.3 * shake - 0.4 * exp(-s * 7), lerpc(gold, rgb("#8a5a20"), 0.25), gold, nil)
+			ball(o.extra, q.p + V3(0, 0.05, 0), 0.05, GOLD, { neon = true, tr = 0.35 })
+		else
+			local f = CFrame.lookAt(q.p, q.p + V3(q.v.X, q.v.Y * 0.5, q.v.Z + 0.01)) * A(0, 0, -0.35 * clamp(q.v.X, -1, 1))
+			bird(f, 0.35 + 0.65 * sin(q.t * 15), lerpc(BLACK, gold, 0.75), lerpc(BLACK, gold, 0.85), true)
+			ball(o.extra, q.p, 0.2 * (1 - k) + 0.05, WHITE, { neon = true, tr = 0.15 })
+			for i = 1, 5 do ball(o.extra, q.p - q.v * 0.05 * i + V3(0, -0.01 * i, 0), 0.024 * (1 - i / 6), lerpc(WHITE, GOLD, i / 5), { neon = true, tr = 0.1 + 0.13 * i }) end
+		end
 	end
 	return o
 end
