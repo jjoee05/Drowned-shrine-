@@ -68,7 +68,8 @@ local function run(who, act, o)
 				end
 				-- not over the eyes, not in the face
 				local e = w.Head:PointToObjectSpace(q) - (rig.d.bones.EyeR.off.Position + rig.d.bones.EyeL.off.Position) / 2
-				if math.abs(e.X) < 0.2 and math.abs(e.Y) < 0.12 and e.Z < 0.1 and e.Z > -0.75 then fail("over the eyes", `{who} {act} {name}{k} at {string.format("%.2f", t)} s`) end
+				local level = q.Y - w.Head:PointToWorldSpace((rig.d.bones.EyeR.off.Position + rig.d.bones.EyeL.off.Position) / 2).Y -- over them as somebody standing in front sees it: a man who bows over his own hands hides nothing
+				if math.abs(e.X) < 0.2 and math.abs(e.Y) < 0.12 and e.Z < 0.1 and e.Z > -0.75 and level > -0.22 then fail("over the eyes", `{who} {act} {name}{k} at {string.format("%.2f", t)} s`) end
 				if math.abs(e.X) < 0.22 and e.Y < 0.4 and e.Y > -0.42 and e.Z > 0 and e.Z < 0.6 then fail("in the head", `{who} {act} {name}{k} at {string.format("%.2f", t)} s`) end
 			end
 			coat[k] = if inside > coat[k] then inside else 0 -- a hand coming out from behind the back may brush the coat for a fifth of a second

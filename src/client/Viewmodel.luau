@@ -48,6 +48,7 @@ local hands = {}
 for _, side in { 1, -1 } do hands[side] = { side = side, held = Poses.heldFor(nil), up = 0, swing = Maths.spring(Vector3.zero, 1.1, 0.28), was = Vector3.zero } end
 local act = nil -- {name, def, t, speed, stopping}
 local layers = {}
+local quiet -- which idle moment was last
 local hidden = {}
 local shown = 0
 local chargeNow, chargeGoal = 0, 0
@@ -295,6 +296,15 @@ function Viewmodel.inspect(on)
 	-- while it is held to the eye the look stick (mouse, finger) turns the wand, not the head
 	Controls.grab = if on then function(yaw, pitch) if trick then trick:turn(-yaw * 1.5, pitch * 1.1) end end else nil
 end
+function Viewmodel.dream() -- a quiet moment
+	local k = math.random(1, 2)
+	if k >= (quiet or 3) then k += 1 end -- never the same one twice
+	quiet = k
+	Viewmodel.play("fidget", { take = if k == 2 and hands[-1].prop then 1 else k }) -- a palm to tap it in must be empty
+end
+function Viewmodel.wake() -- the idle moment ends where it is; the weight of the arm (Feel/Motion) carries it home
+	for i = #layers, 1, -1 do if layers[i].name == "fidget" then table.remove(layers, i) end end
+end
 function Viewmodel.canPlay() return trick ~= nil and trick.ready == true and shown > 0.9 end
 function Viewmodel.inspecting() return looking end
 function Viewmodel.play(name, opts)
@@ -321,9 +331,11 @@ function Viewmodel.play(name, opts)
 			def = table.clone(def)
 			def.R = def.takes[k - 1]
 			if def.takesL then def.L = def.takesL[k - 1] end
+			if def.takesEv then def.ev = def.takesEv[k - 1] end
 			if def.takesH then def.H = def.takesH[k - 1] end
 		end
 	end
+	if name ~= "fidget" then Viewmodel.wake() end -- there is something to do: no more dreaming
 	local a = { name = name, def = def, t = opts and opts.at or 0, speed = opts and opts.speed or 1, pace = opts and opts.speed or 1, force = opts and opts.force, stopping = false }
 	if def.layer then
 		for i = #layers, 1, -1 do if layers[i].name == name then table.remove(layers, i) end end
@@ -376,6 +388,7 @@ local function happen(a: any, from: number, to: number)
 	for _, e in a.def.ev or {} do
 		if e[1] >= from and e[1] < to then
 			if e[2] == "whoosh" then Me.sound("flick", nil, { vol = 0.45, pitch = if a.name == "chop" then 0.62 else 0.95 }) end
+			if e[2] == "pat" then Me.sound("knock_wood", nil, { vol = 0.1, pitch = 1.8 }) end
 			if e[2] == "sip" then Me.sound("teacup", nil, { vol = 0.4 }) end
 			if e[2] == "release" and (a.name == "cast" or a.name == "castbig" or a.name == "flick") then Viewmodel.glow(if a.name == "castbig" then 1.6 else 0.9, 0.22) end
 			if e[2] == a.def.at then
@@ -442,9 +455,10 @@ local function step(dt: number)
 	for i = #layers, 1, -1 do if not advance(layers[i], dt) then table.remove(layers, i) end end
 	-- a quiet moment: turn the wand over in the fingers
 	if act or #layers > 0 or b.speed > 1 or chargeGoal > 0 or Controls.context ~= "play" then idle = 0 else idle += dt end
+	if b.speed > 6 or chargeGoal > 0 or Controls.context ~= "play" then Viewmodel.wake() end
 	if idle > nextFidget and right.held == Poses.held.wand then
 		nextFidget = 8 + math.random() * 9
-		Viewmodel.play("fidget")
+		Viewmodel.dream()
 	end
 	-- the wand's own performance
 	local fine = right.fine

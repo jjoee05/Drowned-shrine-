@@ -108,7 +108,7 @@ function SkinRig:tint()
 	end
 	self:shadow(true)
 end
-local FLAT = { brow = true, clasp = true, band = true, eyes = true, fringe = true, tie = true, tash = true }
+local FLAT = { brow = true, clasp = true, band = true, eyes = true, fringe = true, tie = true, tash = true, locks = true }
 function SkinRig:shadow(on) for n, p in self.skin do p.CastShadow = on and not FLAT[string.match(n, "^%a+")] end end
 function SkinRig:apply(root)
 	Rig.apply(self, root)
