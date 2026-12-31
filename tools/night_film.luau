@@ -71,9 +71,30 @@ function F.start(W, map, mood)
 		local function beams(x) -- ribbons of light or air (Beam): a chain of slips that turn to the eye, each as clear as the ribbon is there
 			for _, d in x:GetChildren() do
 				if d.ClassName == "Beam" and d.Enabled ~= false and d.Attachment0 and d.Attachment1 and d.Parent and d.Parent.CFrame then
-					local h, A0, A1 = d.Parent.CFrame, d.Attachment0, d.Attachment1
+					local h = d.Parent.CFrame
+					local function frame(q) local c = q.CFrame return { CFrame = c or CF(q.Position or V3(0, 0, 0)) } end -- (one that was only ever given a place)
+					local A0, A1 = frame(d.Attachment0), frame(d.Attachment1)
 					local p0, p3 = (h * A0.CFrame).Position, (h * A1.CFrame).Position
-					if (p0 - eye).Magnitude < 260 and (p3 - p0).Magnitude > 0.05 then
+					if string.sub(d.Name, 1, 3) == "fx_" and (p0 - eye).Magnitude < 900 then -- a soft picture drawn out along the ribbon, turned to the eye: exactly that, in one piece or in slices round a bend
+						local p1, p2 = p0 + (h * A0.CFrame).RightVector * (d.CurveSize0 or 0), p3 - (h * A1.CFrame).RightVector * (d.CurveSize1 or 0)
+						local N = if (d.CurveSize0 or 0) == 0 then 1 else 10
+						local tr = d.Transparency.Keypoints[1].Value
+						local function at(t) return p0 * (1 - t) ^ 3 + p1 * 3 * t * (1 - t) ^ 2 + p2 * 3 * t * t * (1 - t) + p3 * t ^ 3 end
+						for i = 1, if tr < 0.985 then N else 0 do
+							local a, b = cf:PointToObjectSpace(at((i - 1) / N)), cf:PointToObjectSpace(at(i / N))
+							local near = -0.6 -- what is behind the eye is cut off
+							if a.Z > near and b.Z > near then continue end
+							local ua, ub = (i - 1) / N, i / N
+							if a.Z > near then local k = (near - a.Z) / (b.Z - a.Z) a, ua = a:Lerp(b, k), ua + (ub - ua) * k elseif b.Z > near then local k = (near - b.Z) / (a.Z - b.Z) b, ub = b:Lerp(a, k), ub + (ua - ub) * k end
+							local z = math.min(math.max(-a.Z, 0.6), math.max(-b.Z, 0.6)) * 0.5 + math.max(-a.Z, -b.Z) * 0.5
+							local x0, y0, x1, y1 = a.X / -a.Z * z, a.Y / -a.Z * z, b.X / -b.Z * z, b.Y / -b.Z * z
+							local L = math.sqrt((x1 - x0) ^ 2 + (y1 - y0) ^ 2)
+							local w = d.Width0 + (d.Width1 - d.Width0) * (ua + ub) / 2
+							if L < 0.02 then continue end
+							local m = cf * V3((x0 + x1) / 2, (y0 + y1) / 2, -z)
+							table.insert(sprites, { img = "assets/images/" .. d.Name .. ".png", r = { ua, 0, ub - ua, 1 }, p = { m.X, m.Y, m.Z }, s = { L * (if N > 1 then 1.04 else 1), w }, k = d.Color.Keypoints[1].Value:ToHex(), t = tr, a = math.atan2(y1 - y0, x1 - x0) })
+						end
+					elseif string.sub(d.Name, 1, 3) ~= "fx_" and (p0 - eye).Magnitude < 260 and (p3 - p0).Magnitude > 0.05 then
 						local p1, p2 = p0 + (h * A0.CFrame).RightVector * (d.CurveSize0 or 0), p3 - (h * A1.CFrame).RightVector * (d.CurveSize1 or 0)
 						local N, last = 12, p0
 						for i = 1, N do
@@ -102,6 +123,12 @@ function F.start(W, map, mood)
 		beams(W.map.Parent)
 		local function bills(x) -- flat pictures that face the eye
 			for _, d in x:GetChildren() do
+				if d.ClassName == "SurfaceGui" and d.Enabled ~= false and d.Parent and d.Parent.CFrame and string.sub(d.Name, 1, 3) == "fx_" then -- a picture lying on the top of a plate
+					local i, q = d:FindFirstChildOfClass("ImageLabel"), d.Parent
+					if i and i.ImageTransparency < 0.98 and (q.CFrame.Position - eye).Magnitude < 420 then
+						table.insert(sprites, { img = "assets/images/" .. d.Name .. ".png", r = { 0, 0, 1, 1 }, p = { 0, 0, 0 }, s = { q.Size.X, q.Size.Z }, flat = comps(q.CFrame * CF(0, q.Size.Y / 2, 0)), k = i.ImageColor3:ToHex(), t = i.ImageTransparency })
+					end
+				end
 				if d.ClassName == "BillboardGui" and d.Enabled ~= false and d.Parent then
 					local i = d:FindFirstChildOfClass("ImageLabel")
 					if not d.Parent.CFrame then continue end

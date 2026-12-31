@@ -234,7 +234,7 @@ local function hud(state, act) return function(W)
 	W.mods["src/client/Viewmodel"] = { play = function(n) table.insert(W.played, n) end, stop = function(n) table.insert(W.played, "-" .. n) end, canPlay = function() return false end, event = { Connect = nop } }
 	W.mods["src/client/DayWonder"] = { start = nop, init = nop }
 	W.mods["src/client/DayGuide"] = { start = nop, init = nop }
-	for _, n in { "DayCase", "DayJar", "DaySheet", "DaySeven", "DayMakers", "DayKeen", "DayLetter", "DayDark", "DayFog" } do W.mods["src/client/" .. n] = { start = nop } end -- things in the room, not on the screen
+	for _, n in { "DayCase", "DayJar", "DaySheet", "DaySeven", "DayMakers", "DayKeen", "DayLetter", "DayDark", "DayFog", "DayPetals", "DayStorm" } do W.mods["src/client/" .. n] = { start = nop } end -- things in the room, not on the screen
 	W.mods["src/client/Feel/Haptics"] = { pulse = nop }
 	local CS = W.require("src/client/ClientState")
 	CS.init()

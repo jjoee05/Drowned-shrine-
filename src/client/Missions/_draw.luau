@@ -143,13 +143,62 @@ local function sparkle(parent, color, rate)
 	return e
 end
 -- a soft ball of light that always faces you: the glow round a spell. Nothing in Roblox glows softly by itself; this picture does
-local glowId = nil
-local function glowImage()
-	if glowId == nil then
-		local ok, id = pcall(function() return require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").gen.AssetIds).images.fx_glow end)
-		glowId = if ok and id then "rbxassetid://" .. string.format("%.0f", id) else false
+local ids: any = nil
+local function glowImage(name) -- fx_glow a ball of light, fx_bar one drawn out long, fx_ring a ring; until the newer two are up, the ball stands in
+	if ids == nil then
+		local ok, list = pcall(function() return require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").gen.AssetIds).images end)
+		ids = if ok and type(list) == "table" then list else false
 	end
-	return glowId
+	local id = ids and (ids[name or "fx_glow"] or ids.fx_glow)
+	return if id then "rbxassetid://" .. string.format("%.0f", id) else false
+end
+-- light lying on the ground, flat, whatever the camera does: a picture on the top of an unseen plate. (A ribbon that turns to the eye sinks half of itself into the floor.)
+--   Draw.flat(name, color, dark?) → { set(cf, wide, deep, k 0..1), free(time?) }      cf: middle, X = wide, Z = deep, Y out of the ground
+function Draw.flat(name, color, dark)
+	color = Draw.color(color)
+	local p = Instance.new("Part")
+	p.Name, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Transparency = "Flat", true, false, false, false, false, 1
+	p.Size, p.CFrame = V3(1, 0.05, 1), FAR
+	local g, im = Instance.new("SurfaceGui"), Instance.new("ImageLabel")
+	g.Name, g.Face, g.LightInfluence, g.MaxDistance = name, Enum.NormalId.Top, 0, 400
+	g.SizingMode, g.CanvasSize, g.Brightness = Enum.SurfaceGuiSizingMode.FixedSize, Vector2.new(256, 256), if dark then 1 else 2.2
+	im.BackgroundTransparency, im.Size, im.ImageColor3, im.ImageTransparency = 1, UDim2.fromScale(1, 1), color, 1
+	local image = glowImage(name)
+	if image then im.Image = image end
+	im.Parent = g
+	g.Parent = p
+	p.Parent = folder
+	local shown, gone = -1, false
+	return { part = p, label = im, set = function(cf, wide, deep, k)
+		if gone then return end
+		if k <= 0.01 then
+			if shown ~= 0 then shown = 0 g.Enabled = false end
+			return
+		end
+		if shown <= 0 then g.Enabled = true end
+		shown = k
+		p.Size, p.CFrame = V3(math.max(wide, 0.05), 0.05, math.max(deep, 0.05)), cf
+		im.ImageTransparency = 1 - math.min(k, 1)
+	end, free = function(time)
+		if gone then return end
+		if time then TweenService:Create(im, TweenInfo.new(time), { ImageTransparency = 1 }):Play() end
+		gone = true
+		if time then task.delay(time + 0.05, function() p:Destroy() end) else p:Destroy() end
+	end }
+end
+-- the same along a line on the ground.   Draw.streak(a, b, color, width, dark?) → { set(k), move(a, b), free(time?) }
+function Draw.streak(a, b, color, width, dark)
+	local h = Draw.flat("fx_bar", color, dark)
+	local k = 0
+	local function lay()
+		local d = b - a
+		local l = d.Magnitude
+		if l < 0.05 then return end
+		local x = d / l
+		local z = x:Cross(if math.abs(x.Y) > 0.95 then Vector3.zAxis else Vector3.yAxis).Unit
+		h.set(CFrame.fromMatrix((a + b) / 2, x, z:Cross(x), z), l * 1.28, width, k) -- past both ends, where the picture has faded
+	end
+	return { part = h.part, set = function(v) k = v lay() end, move = function(p, q) a, b = p, q lay() end, free = h.free }
 end
 -- heat coming up out of the ground along a line: one soft glow drawn out long, no edge anywhere.   Draw.seam(a, b, color, width) → { set(k 0..1), free(time?) }
 --   dark = true: a soft shadow instead of a glow.   .move(a, b) carries it
@@ -161,10 +210,10 @@ function Draw.seam(a, b, color, width, dark)
 	local a0, a1, beam = Instance.new("Attachment"), Instance.new("Attachment"), nil
 	a0.Position, a1.Position = a - h.Position, b - h.Position
 	a0.Parent, a1.Parent = h, h
-	local image = glowImage()
+	local image = glowImage("fx_bar")
 	if image then
 		beam = Instance.new("Beam")
-		beam.Name, beam.Texture, beam.TextureMode, beam.TextureLength, beam.TextureSpeed = "fx_glow", image, Enum.TextureMode.Stretch, 1, 0
+		beam.Name, beam.Texture, beam.TextureMode, beam.TextureLength, beam.TextureSpeed = "fx_bar", image, Enum.TextureMode.Stretch, 1, 0
 		beam.Attachment0, beam.Attachment1, beam.FaceCamera, beam.Segments = a0, a1, true, 1
 		beam.LightEmission, beam.LightInfluence, beam.Color = if dark then 0 else 1, 0, ColorSequence.new(color)
 		beam.Width0, beam.Width1, beam.Enabled = width, width, false
@@ -187,50 +236,20 @@ function Draw.seam(a, b, color, width, dark)
 		task.delay(time or 0, function() gone = true h:Destroy() end)
 	end }
 end
--- light running round in water: a ring with no line in it, uneven, brighter here than there.   Draw.ring(color, n) → { set(at, radius, k 0..1, width), free() }
-function Draw.ring(color, n)
-	color = Draw.color(color)
-	n = n or 8
-	local h = Instance.new("Part")
-	h.Name, h.Anchored, h.CanCollide, h.CanQuery, h.CanTouch, h.CastShadow = "Ring", true, false, false, false, false
-	h.Transparency, h.Size, h.CFrame = 1, V3(0.1, 0.1, 0.1), CF()
-	local arcs, image = {}, glowImage()
-	for i = 1, if image then n else 0 do
-		local a0, a1, b = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
-		a0.Parent, a1.Parent = h, h
-		b.Name, b.Texture, b.TextureMode, b.TextureLength, b.TextureSpeed = "fx_glow", image, Enum.TextureMode.Stretch, 1, 0
-		b.Attachment0, b.Attachment1, b.FaceCamera, b.Segments = a0, a1, true, 8
-		b.LightEmission, b.LightInfluence, b.Color, b.Enabled = 1, 0, ColorSequence.new(color), false
-		b.Parent = h
-		arcs[i] = { a0, a1, b, math.random() * 6.28, -1 }
-	end
-	h.Parent = folder
-	local span = 2 * math.pi / n * 1.9 -- each reaches well over its neighbours: their soft ends make one ring
-	return { part = h, set = function(at, r, k, width)
-		h.CFrame = CF(at)
-		local curve = 4 / 3 * math.tan(span / 4) * r
-		local now = os.clock()
-		for i, q in arcs do
-			local a = i / n * 2 * math.pi
-			local s, e = a - span / 2, a + span / 2
-			q[1].CFrame = CFrame.fromMatrix(V3(math.cos(s) * r, 0, math.sin(s) * r), V3(-math.sin(s), 0, math.cos(s)), Vector3.yAxis)
-			q[2].CFrame = CFrame.fromMatrix(V3(math.cos(e) * r, 0, math.sin(e) * r), V3(-math.sin(e), 0, math.cos(e)), Vector3.yAxis)
-			q[3].CurveSize0, q[3].CurveSize1, q[3].Width0, q[3].Width1 = curve, curve, width, width
-			local v = math.floor(math.clamp(k * (0.72 + 0.28 * math.sin(now * 5 + q[4])), 0, 1) * 12 + 0.5) / 12
-			if v ~= q[5] then
-				q[5] = v
-				q[3].Enabled = v > 0
-				q[3].Transparency = NumberSequence.new(1 - 0.85 * v)
-			end
-		end
-	end, free = function() h:Destroy() end }
+-- light running round in water: a ring with no line in it, uneven, brighter here than there.   Draw.ring(color) → { set(at, radius, k 0..1), free() }
+function Draw.ring(color)
+	local h, seed = Draw.flat("fx_ring", color), math.random() * 6.28
+	return { part = h.part, set = function(at, r, k)
+		local t = os.clock()
+		h.set(CF(at) * CFrame.Angles(0, seed + t * 0.35, 0), r * 2.5, r * 2.5, k * (0.9 + 0.1 * math.sin(t * 6 + seed))) -- (the bright line stands at .8 of the picture)
+	end, free = h.free }
 end
 function Draw.halo(parent, color, size, trans)
 	if not glowImage() then return nil end
 	local g = Instance.new("BillboardGui")
 	g.Name, g.LightInfluence, g.MaxDistance, g.Size = "fx_glow", 0, 260, UDim2.fromScale(size, size)
 	local im = Instance.new("ImageLabel")
-	im.BackgroundTransparency, im.Size, im.Image = 1, UDim2.fromScale(1, 1), glowId
+	im.BackgroundTransparency, im.Size, im.Image = 1, UDim2.fromScale(1, 1), glowImage()
 	im.ImageColor3, im.ImageTransparency = color, trans or 0.35
 	im.Parent = g
 	g.Parent = parent
@@ -448,7 +467,7 @@ function Draw.warn(shape, o)
 		glow.Range = math.min(40, (if shape == "line" then o.len * 0.6 else o.r) + 4)
 		lamp.CFrame = CF(g(far) + V3(0, 1.6, 0))
 		local function run(a, b, w)
-			local q = Draw.seam(g(a), g(b), col, w)
+			local q = Draw.streak(g(a), g(b), col, w * 1.5)
 			table.insert(bits, q)
 			return q
 		end
@@ -465,7 +484,7 @@ function Draw.warn(shape, o)
 	else
 		glow.Range = math.min(40, o.r * 2.2 + 4)
 		lamp.CFrame = CF(g(o.at) + V3(0, 1.6, 0))
-		h.ring, h.fill = Draw.ring(col, if o.r < 4 then 6 else 9), Draw.ring(col, 6)
+		h.ring, h.fill = Draw.ring(col), Draw.ring(col)
 		table.insert(bits, h.ring)
 		table.insert(bits, h.fill)
 	end
@@ -476,8 +495,8 @@ function Draw.warn(shape, o)
 		glow.Brightness = (1.4 + 5.5 * k * k) * beat
 		if h.ring then
 			local at = g(o.at) + V3(0, 0.1, 0)
-			h.ring.set(at, o.r, 0.8 + 0.2 * k, math.clamp(o.r * 0.42, 1, 2.8) * beat)
-			h.fill.set(at, math.max(0.4, o.r * k), 0.55 + 0.45 * k, math.clamp(o.r * 0.3, 0.8, 2) * (1 + k))
+			h.ring.set(at, o.r, 1)
+			h.fill.set(at, math.max(0.4, o.r * k), 0.6 + 0.4 * k)
 			return
 		end
 		for _, q in h.rim do q.set(0.75 + 0.25 * k) end

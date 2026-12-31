@@ -41,6 +41,54 @@ do
 	for id, x in ids do k += 1 print("alarm: " .. x .. " want " .. id) end
 	check(k == 1, "an alarm, and they want different things")
 end
+-- rats: chased by one who does not serve
+do
+	local S, M, D, me = world("alarm")
+	local Rats, P, R = M("server/DayRats"), M("server/Players"), require("@lune/roblox")
+	S.run(16)
+	local n = Rats.count()
+	local ids = {}
+	for _, c in M("server/Customers").today do ids[c.want.id] = true end
+	if ids.scare then
+		check(n >= 4 and #Rats.all() == n, `{n} rats, {#Rats.all()} in the lane`)
+		local coins, t = D.coins, 0
+		while Rats.count() > 0 and D.phase == "Day" and t < 200 do
+			local best, d = nil, 1e9
+			for _, r in Rats.all() do if r.Parent then local x = (r.Position - P.root(me).Position).Magnitude if x < d then best, d = r, x end end end
+			if best then -- on foot, 16 studs a second
+				local at = P.root(me).Position
+				local way = (best.Position - at) * R.Vector3.new(1, 0, 1)
+				if way.Magnitude > 0.5 then P.root(me).CFrame = R.CFrame.new(at + way.Unit * math.min(way.Magnitude, 1.6)) end
+			end
+			S.run(0.1) t += 0.1
+			local q = M("server/Customers").current()
+			if q then q.patience = 1 end
+		end
+		print(string.format("rats: %d chased off in %.0f s, %d coins", n - Rats.count(), t, D.coins - coins))
+		check(Rats.count() == 0, "they cannot be caught: " .. Rats.count() .. " left")
+		check(t > 12, "it is over before it has begun")
+	else print("no rats this time: " .. next(ids)) check(n == 0, "rats on the wrong day") end
+end
+-- fire and flood: the work of those who do not serve
+for _, q in { { "weather", 3 }, { "douse", 5 } } do
+	local S, M, D, me = world("plain")
+	local C = M("server/DayChores")
+	C.start(q[1])
+	S.run(30)
+	local f = S.workspace:FindFirstChild("DayChores")
+	check(f ~= nil and C.left() == q[2] and #f:GetChildren() == q[2], `{q[1]}: {C.left()} to do, not {q[2]}`)
+	local coins = D.coins
+	for i = 1, q[2] do
+		local p = f:GetChildren()[1]
+		p:FindFirstChild("Do_chore").Triggered:Fire(me)
+		S.run(0.2)
+		check(C.left() == q[2] - i and math.abs(f:GetAttribute("Left") - (q[2] - i) / q[2]) < 1e-6, `{q[1]}: after {i} there are {C.left()}`)
+	end
+	print(`{q[1]}: done, {D.coins - coins} coins`)
+	check(D.coins > coins, "work for nothing")
+	C.stop()
+	check(S.workspace:FindFirstChild("DayChores") == nil, "it stays after the day")
+end
 -- fog
 do
 	local S, M, D, me = world("fog", 5)
