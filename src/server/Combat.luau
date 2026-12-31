@@ -7,6 +7,9 @@
 -- Combat.bolt{from, dir|to, speed, dmg, r, color, owner, life, kind, drop, onHit} · Combat.slam{at, r, time, dmg, push, shape="ring"|"line"|"cone", dir, len, width, owner, kind, onHit}
 -- Combat.tell(part|nil, {time, kind, at, r, dir, len, width, shape, color}) draws a warning only.  Combat.turn(player, enemy, seconds) → may this enemy attack now?
 -- Combat.onCast:Connect(fn(player, origin, dir, charge)) · Combat.scale() → {hp, count, dmg, n} · Combat.setActive(bool)
+-- 31 Dec (owner now: hands; Nights owns the foes): ONE FOCUS BAR (the guard: attribute "Guard" 0..1). A light barely touches it, a heavy spends it, a ward burns it, standing your ground refills it. Empty = no ward, no heavy.
+--   onHit(e, info): info.kind "light"|"heavy"|"parry"|"burst"|"burn"|"chain", info.beat 1..3, info.perfect, info.same = how many of that kind in a row, info.charge
+--   e:guard(seconds) a foe behind its guard: lights glance off (o.onGuard(e, info)), a heavy or a parry breaks it (o.onBreak(e, info)) and staggers. e:guarding() · e:pace() 0.35..1 = how fast it may walk (chilled)
 -- Client → server besides Cast/Ward: MissionInput "hit" {seq,id,at,zone?|friend=userId}, "dodge" {}, "wand" {out=bool}
 local HttpService = game:GetService("HttpService")
 local CollectionService = game:GetService("CollectionService")
@@ -15,6 +18,7 @@ local Shared = game:GetService("ReplicatedStorage").Shared
 local Net = require(Shared.Net)
 local Signal = require(Shared.Signal)
 local State = require("./State")
+local Arts = require(Shared.WandArts) -- what each wand's light and heavy do
 
 local Combat: any = {}
 Combat.onCast = Signal.new()
@@ -22,16 +26,17 @@ Combat.onParry = Signal.new()
 Combat.active = false
 Combat.TUNE = {
 	range = 170, -- studs a player bolt may travel
-	maxHit = 34, -- one enemy blow never takes more (players have 100)
+	clean = 26, -- what a clean blow of 10 or more takes, whatever the mission says. Set it to 34 (three blows and you are down) once every night starts again in five seconds (Nights)
+	maxHit = 36, -- one enemy blow never takes more (players have 100)
 	mercy = 0.75, -- seconds without further damage after a hit
 	parry = 0.27, -- seconds after raising the ward in which it is a parry (includes some network grace)
 	dodge = 0.36, dodgeGap = 0.85,
-	guardDrain = 5, guardBack = 17, guardWait = 1.0, breakTime = 2.4,
+	guardDrain = 7, guardBack = 24, guardWait = 0.9, lightCost = 0.018, still = 1.35, -- still: standing your ground refills that much faster
+	perfect = 1.4, breakTime = 2.4,
 	chargeMul = 2.7, mend = 0.34,
 	hp = { 1, 1.6, 2.15, 2.7 }, count = { 1, 1.5, 2, 2.5 }, dmg = { 0.85, 1, 1.05, 1.1 },
 }
 local T = Combat.TUNE
-local DEFAULT: any = { dmg = 9, rate = 2.4, speed = 95, color = "#ffd58a", ward = 55, charge = 0.9 }
 local enemies: { [number]: any } = {}
 Combat.enemies = enemies
 local bolts = {}
@@ -76,21 +81,8 @@ function Combat.wandOf(player): any
 	local id = ok and info and info.wandId
 	return id and State.data.wands and State.data.wands[id] or nil
 end
-function Combat.stats(player): any
-	local w = Combat.wandOf(player)
-	if w then
-		local ok, r = pcall(function() return require(Shared.WandMath).combat(w) end)
-		if ok and type(r) == "table" then
-			local out: any = {}
-			for k, v in DEFAULT do out[k] = if type(r[k]) == type(v) then r[k] else v end
-			out.color = r.color or DEFAULT.color
-			out.dmg, out.rate = math.clamp(out.dmg, 4, 40), math.clamp(out.rate, 0.8, 6)
-			out.speed, out.ward, out.charge = math.clamp(out.speed, 50, 220), math.clamp(out.ward, 20, 160), math.clamp(out.charge, 0.35, 2)
-			return out
-		end
-	end
-	return DEFAULT
-end
+function Combat.arts(player): any return Arts.of(Combat.wandOf(player)) end
+function Combat.stats(player): any return Combat.arts(player).stats end
 function Combat.scale(): any
 	local n = 0
 	for _, p in Combat.players() do if p then n += 1 end end
@@ -149,20 +141,65 @@ function Enemy:stun(sec)
 	cue("stun", { id = self.id, time = sec })
 	if self.o.onStagger then task.spawn(self.o.onStagger, self) end
 end
+function Enemy:guard(sec)
+	if not self.alive or self:stunned() then return end
+	self.guardT = now() + sec
+	self.part:SetAttribute("GuardUntil", self.guardT)
+end
+function Enemy:guarding(): boolean return now() < (self.guardT or -9) end
+function Enemy:lower()
+	self.guardT = -9
+	self.part:SetAttribute("GuardUntil", nil)
+end
+function Enemy:pace(): number return if now() < (self.chillT or -9) then self.chillK else 1 end
+function Enemy:chill(k, sec)
+	if self.thing then return end
+	self.chillK, self.chillT = math.min(k, if now() < (self.chillT or -9) then self.chillK else 1), now() + sec
+	self.part:SetAttribute("ChillUntil", self.chillT)
+end
+function Enemy:burn(dps, sec, by)
+	if self.thing then return end
+	self.fire = { dps = math.max(dps, if self.fire then self.fire.dps else 0), till = now() + sec, by = by, next = now() + 0.5 }
+	self.part:SetAttribute("BurnUntil", self.fire.till)
+end
+function Enemy:mark(sec)
+	self.markT = now() + sec
+	self.part:SetAttribute("MarkUntil", self.markT)
+end
 function Enemy:hurt(n, info)
 	if not self.alive then return 0 end
 	info = info or {}
+	info.kind = info.kind or (if info.parry then "parry" elseif (info.charge or 0) > 0 then "heavy" else "light")
+	if info.kind == "light" or info.kind == "heavy" then
+		self.same = if self.lastKind == info.kind then (self.same or 1) + 1 else 1
+		self.lastKind = info.kind
+	end
+	info.same = self.same or 1
+	if self:guarding() and not self.thing then
+		if info.kind == "heavy" or info.kind == "parry" then
+			self:lower()
+			cue("foeBreak", { id = self.id, at = info.at or self:center() })
+			if self.o.onBreak then task.spawn(self.o.onBreak, self, info) end
+			self:stun((self.o.stunTime or 1.3) + 0.4 + (info.stun or 0))
+			n *= 0.6
+		elseif info.kind ~= "burn" then
+			cue("foeGuard", { id = self.id, at = info.at or self:center(), by = info.by and info.by.UserId })
+			if self.o.onGuard then task.spawn(self.o.onGuard, self, info) end
+			return 0
+		end
+	end
 	if self.thing then
 		if self.o.onHit then task.spawn(self.o.onHit, self, info) end
 		return 0
 	end
 	n *= 1 - (self.o.resist or 0)
 	if self:stunned() then n *= 1.35 end
+	if now() < (self.markT or -9) then n *= 1.35 end
 	if self.filter then n = self.filter(self, n, info) or 0 end
 	self.hp = math.max(0, self.hp - n)
 	self.part:SetAttribute("HpK", self.hp / self.max)
 	info.dmg = n
-	cue("dmg", { id = self.id, k = self.hp / self.max, at = info.at or self:center(), n = math.round(n), by = info.by and info.by.UserId, zone = info.zone, crit = info.zone ~= nil or info.parry, dead = self.hp <= 0 })
+	cue("dmg", { id = self.id, k = self.hp / self.max, at = info.at or self:center(), n = math.round(n), by = info.by and info.by.UserId, zone = info.zone, crit = info.zone ~= nil or info.parry, kind = info.kind, beat = info.beat, perfect = info.perfect, dead = self.hp <= 0 })
 	if self.hp <= 0 then
 		self.alive = false
 		if self.o.onHit then self.o.onHit(self, info) end
@@ -170,9 +207,13 @@ function Enemy:hurt(n, info)
 		self:remove()
 		return n
 	end
-	self.poise += n * (info.charged and 1.8 or 1)
+	if info.kind == "burn" then
+		if self.o.onHit then task.spawn(self.o.onHit, self, info) end
+		return n
+	end
+	self.poise += n * (info.charged and 1.8 or 1) * (info.poise or 1)
 	if self.o.onHit then task.spawn(self.o.onHit, self, info) end
-	if self.o.stagger and self.poise >= self.o.stagger and not self:stunned() then self:stun(self.o.stunTime or 1.3) end
+	if self.o.stagger and self.poise >= self.o.stagger and not self:stunned() then self:stun((self.o.stunTime or 1.3) + (info.stun or 0)) end
 	return n
 end
 function Enemy:remove()
@@ -225,8 +266,8 @@ function Combat.hurt(player, n, from, o): string
 		local f = facing(player) * Vector3.new(1, 0, 1)
 		local ahead = d.Magnitude < 1.5 or f.Magnitude < 0.01 or f.Unit:Dot(d.Unit) > -0.1
 		if ahead then
-			if t - s.wardT <= T.parry and not s.spam and not o.tick then
-				s.guard = math.min(1, s.guard + 0.25)
+			if t - s.wardT <= T.parry * 0.2 + Combat.stats(player).parry * 0.98 and not s.spam and not o.tick then
+				s.guard = math.min(1, s.guard + 0.35)
 				player:SetAttribute("Guard", s.guard)
 				cue("parry", { who = player.UserId, at = root.Position + d.Unit * 2.5 + Vector3.new(0, 1.4, 0), id = src and src.id })
 				if src and src.alive then
@@ -236,7 +277,7 @@ function Combat.hurt(player, n, from, o): string
 				return "parry"
 			end
 			local st = Combat.stats(player)
-			s.guard -= n / st.ward
+			s.guard -= n / st.ward * st.drain
 			player:SetAttribute("Guard", math.max(0, s.guard))
 			if s.guard > 0 then
 				cue("warded", { who = player.UserId, at = root.Position + d.Unit * 2.5 + Vector3.new(0, 1.4, 0) })
@@ -249,6 +290,7 @@ function Combat.hurt(player, n, from, o): string
 		end
 	end
 	n = math.min(T.maxHit, n * (if o.tick then 1 else Combat.scale().dmg))
+	if not o.tick and n >= 8 then n = math.max(n, T.clean) elseif not o.tick then n *= 1.6 end -- a blow is a blow: you count them
 	if not o.tick then s.mercy = t + T.mercy end
 	local pl = P()
 	if pl and pl.damage then pl.damage(player, n, from) end
@@ -257,6 +299,7 @@ end
 -- ───────────────────────── warnings, slams, bolts
 function Combat.tell(part, o)
 	o.part, o.t0 = part, now()
+	if o.noward then o.color = "#9fd8ff" end -- pale blue: this one is not for blocking, step
 	o.t1 = o.t0 + o.time
 	o.owner = nil
 	cue("tell", o)
@@ -276,7 +319,7 @@ function Combat.inside(pos: Vector3, o): boolean
 end
 function Combat.push(player, v: Vector3, time: number?) Net.fire(player, "MissionCue", "push", { v = v, time = time or 0.25 }) end
 function Combat.slam(o)
-	Combat.tell(o.owner and o.owner.part, { time = o.time, kind = o.kind or "slam", at = o.at, r = o.r, dir = o.dir, len = o.len, width = o.width, shape = o.shape or "ring", color = o.color, cos = o.cos })
+	Combat.tell(o.owner and o.owner.part, { time = o.time, kind = o.kind or "slam", at = o.at, r = o.r, dir = o.dir, len = o.len, width = o.width, shape = o.shape or "ring", color = o.color, cos = o.cos, noward = o.noward })
 	task.delay(o.time, function()
 		if not Combat.active then return end
 		if o.owner and (not o.owner.alive or (o.owner:stunned() and not o.always)) then return end
@@ -368,19 +411,95 @@ local function onCast(player, p)
 	if type(p) ~= "table" or not finite(p.origin) or not finite(p.dir) or type(p.charge) ~= "number" then return end
 	if not Combat.active or not isUp(player) or p.dir.Magnitude < 0.5 then return end
 	if player:GetAttribute("NoWand") then return end
-	local s, t, st, root = shooter(player), now(), Combat.stats(player), rootOf(player) :: BasePart
+	local s, t, art, root = shooter(player), now(), Combat.arts(player), rootOf(player) :: BasePart
+	local st = art.stats
 	if t < s.next - 0.12 then return end
 	if (p.origin - root.Position).Magnitude > 11 then return end
+	local gap = t - s.last
 	local charge = math.clamp(p.charge == p.charge and p.charge or 0, 0, 1)
-	charge = math.min(charge, (t - s.last) / st.charge + 0.2)
-	if charge < 0.35 then charge = 0 end
+	charge = math.min(charge, gap / st.charge + 0.2)
+	if charge < 0.35 or s.guard < st.cost * 0.6 then charge = 0 end -- nothing left to gather: it goes off as a light
+	local heavy = charge > 0
+	local perfect = heavy and p.perfect == true and charge >= 0.95
+	local beat = 1
+	if not heavy and p.beat == (s.beat or 0) + 1 and Arts.inTime(gap, st.rate, 0.12) then beat = p.beat end
+	s.beat = if heavy or beat >= 3 then 0 else beat
+	local cost = if heavy then st.cost * (0.6 + 0.4 * charge) * (if perfect then 0.5 else 1) else T.lightCost
+	s.guard = math.clamp(s.guard - cost + (if beat == 3 then st.beatFocus else 0), 0, 1)
+	if heavy then s.wardOff = t end
 	s.next, s.last, s.castT = t + 1 / st.rate, t, t
+	local how = if heavy then art.heavy else art.light
 	local dir = p.dir.Unit
 	local seq = if type(p.seq) == "number" then p.seq else 0
 	for k, sh in s.shots do if t - sh.t > 3.5 then s.shots[k] = nil end end
-	s.shots[seq] = { t = t, origin = p.origin, dir = dir, charge = charge, dmg = st.dmg * (1 + (T.chargeMul - 1) * charge), speed = st.speed * (1 + 0.25 * charge), left = if charge >= 0.95 then 2 else 1, hit = {} }
-	others(player, "bolt", { from = p.origin, dir = dir, speed = st.speed * (1 + 0.25 * charge), color = st.color, charge = charge, who = player.UserId })
+	local speed = st.speed * how.speed * (1 + 0.25 * charge)
+	local dmg = st.dmg * how.dmg * (1 + (T.chargeMul - 1) * charge) * (if perfect then T.perfect else 1) * (if beat == 3 then Arts.THIRD else 1)
+	s.shots[seq] = { t = t, origin = p.origin, dir = dir, charge = charge, dmg = dmg, speed = speed, left = if heavy then how.pierce + (if charge >= 0.95 then 1 else 0) elseif beat == 3 then 2 else 1, hit = {}, how = how, heavy = heavy, beat = beat, perfect = perfect, st = st, element = art.element }
+	if beat == 3 and how.mend then Combat.warm(player, how.mend, 0) end
+	if heavy and perfect and st.perfectMend > 0 then Combat.warm(player, st.perfectMend, 0) end
+	if heavy and how.near then Combat.warm(player, how.mend * (0.5 + 0.5 * charge), how.near) end
+	others(player, "bolt", { from = p.origin, dir = dir, speed = speed, color = st.color, charge = charge, who = player.UserId })
 	Combat.onCast:Fire(player, p.origin, dir, charge)
+end
+-- warmth: the caster, and every friend within `near` studs
+function Combat.warm(player, hp, near)
+	local pl, r = P(), rootOf(player)
+	if not (pl and pl.heal and r) then return end
+	for _, q in if near > 0 then Combat.players() else { player } do
+		local qr = rootOf(q)
+		if isUp(q) and qr and (q == player or (qr.Position - r.Position).Magnitude < near) then
+			pl.heal(q, math.floor(hp + 0.5))
+			cue("mend", { who = q.UserId, k = 1, at = qr.Position })
+		end
+	end
+end
+-- what the spell does to whoever stands round the one it struck
+local function spread(player, e, shot, at)
+	local how, k = shot.how, if shot.heavy then 0.4 + 0.6 * shot.charge else 1
+	local function touch(o)
+		if how.burn then o:burn(how.burn[1], how.burn[2] * k, player) end
+		if how.chill then o:chill(how.chill[1], how.chill[2] * k) end
+	end
+	if e.alive then
+		touch(e)
+		if how.mark then e:mark(how.mark * k) end
+	end
+	local paid = if e.thing then 0 else 1
+	if how.burst then
+		local r = how.burst.r * (0.6 + 0.4 * shot.charge)
+		cue("art", { kind = "burst", at = at, r = r, element = shot.element, color = shot.st.color, perfect = shot.perfect })
+		for _, o in table.clone(enemies) do
+			if o ~= e and o.alive and not o.thing and (o:center() - at).Magnitude < r + o.radius then
+				paid += 1
+				touch(o)
+				o:hurt(shot.dmg * how.burst.k, { by = player, at = o:center(), kind = "burst", charge = shot.charge, charged = true, poise = how.poise, stun = shot.st.stun })
+			end
+		end
+	end
+	if how.chain then
+		local from, seen, dmg = e, { [e.id] = true }, shot.dmg
+		for i = 1, how.chain[1] do
+			local best, bd = nil, how.chain[3]
+			for _, o in enemies do
+				local d = (o:center() - from:center()).Magnitude
+				if o.alive and not o.thing and not seen[o.id] and d < bd then best, bd = o, d end
+			end
+			if not best then break end
+			local a, b = from:center(), best:center()
+			seen[best.id] = true
+			from = best
+			dmg *= how.chain[2]
+			local n = dmg
+			task.delay(0.07 * i, function()
+				cue("art", { kind = "chain", at = a, to = b, element = shot.element, color = shot.st.color })
+				if best.alive then best:hurt(n, { by = player, at = b, kind = "chain", poise = how.poise, stun = shot.st.stun }) end
+			end)
+		end
+	end
+	if how.toll and paid > 0 then
+		local s = shooter(player)
+		s.guard = math.min(1, s.guard + how.toll * paid)
+	end
 end
 local function onHitClaim(player, p)
 	if type(p.seq) ~= "number" or not finite(p.at) then return end
@@ -411,7 +530,9 @@ local function onHitClaim(player, p)
 	if type(p.zone) == "string" then
 		for _, z in e.zones do if z.name == p.zone then mul, zone = z.mul or 1.8, z.name end end
 	end
-	e:hurt(shot.dmg * mul, { by = player, at = p.at, zone = zone, charge = shot.charge, charged = shot.charge > 0.6, dir = shot.dir })
+	if zone and shot.how.crit then mul *= shot.how.crit end
+	e:hurt(shot.dmg * mul, { by = player, at = p.at, zone = zone, charge = shot.charge, charged = shot.charge > 0.6, dir = shot.dir, kind = if shot.heavy then "heavy" else "light", beat = shot.beat, perfect = shot.perfect, poise = shot.how.poise, stun = shot.st.stun })
+	if shot.heavy or shot.how.burn or shot.how.chill or shot.how.chain then spread(player, e, shot, p.at) end
 end
 -- warm spells help a downed friend back up from a distance
 function Combat.mend(friend, by, amount)
@@ -460,24 +581,31 @@ local function onMissionInput(player, kind, p)
 end
 local function tick(dt)
 	local t = now()
-	for _, e in enemies do
+	for _, e in table.clone(enemies) do
 		local pos = e.part.Position
 		e.vel += ((pos - e.lastPos).Magnitude / math.max(dt, 0.01) - e.vel) * 0.4
 		e.lastPos = pos
+		local f = e.fire
+		if f and t >= f.next then
+			f.next = t + 0.5
+			if t > f.till then e.fire = nil else e:hurt(f.dps * 0.5, { by = f.by, kind = "burn" }) end
+		end
 	end
 	stepBolts(t)
 	for player, s in shooters do
 		if s.ward then
-			s.guard -= T.guardDrain / 100 * dt
+			s.guard -= T.guardDrain / 100 * dt * Combat.stats(player).drain
 			if s.guard <= 0 or not isUp(player) then
 				s.guard, s.ward, s.broken = math.max(0, s.guard), false, t
 				player:SetAttribute("WardUp", nil)
 				if isUp(player) then cue("wardBreak", { who = player.UserId }) end
 			end
 		elseif s.guard < 1 and t - s.wardOff > T.guardWait then
-			s.guard = math.min(1, s.guard + T.guardBack / 100 * dt)
+			local r = player.Parent and rootOf(player)
+			local v = r and r.AssemblyLinearVelocity
+			s.guard = math.min(1, s.guard + T.guardBack / 100 * dt * Combat.stats(player).refill * (if v and (v * FLAT).Magnitude < 2 then T.still else 1))
 		end
-		local g = math.round(s.guard * 20) / 20
+		local g = math.round(s.guard * 50) / 50
 		if g ~= s.shown then
 			s.shown = g
 			player:SetAttribute("Guard", g)
