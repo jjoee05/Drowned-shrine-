@@ -277,6 +277,9 @@ function Show:pose(t) -- the wand's frame when it is in the hand
 	return g * CF(0, breath + 0.03 * proud, 0) * A(-droop + jerk + proud + hum + self.ty, 0.012 * sin(t * 1.1), 0)
 end
 function Show:away(t) return if self.band == 6 then hill(1.9, 3.3, 6.6, 7.6, t) else 0 end
+-- the hand covers the best of it: the bell, the rose, the bird are all on the handle. So a decent wand lifts out of the fingers once its name is up, turns round, and comes back (the masterpiece has its own flight)
+function Show:lift(t) local e = self.long + 0.35 return if self.band >= 3 and self.band < 6 then hill(e, e + 0.9, e + 3.1, e + 4.0, t) else 0 end
+local FREE = CF(X3 - 0.04, 1.74, 1.3) * GRIP.Rotation * CF(0, 0, 1.18) -- all of it in the picture
 function Show:frame(t)
 	local g = self:pose(t)
 	local a = self:away(t)
@@ -288,6 +291,11 @@ function Show:frame(t)
 		local spin = self.side * (t - 1.9) * 0.9
 		local float = CF(c) * A(0.10 * sin(t * 0.8), spin, 0.09 * sin(t * 0.63)) * A(pi / 2, 0, 0) * CF(0, 0, 1.2)
 		w = w:Lerp(float, a)
+	end
+	local q = self:lift(t)
+	if q > 0 then
+		local e = self.long + 0.35
+		w = w:Lerp(FREE * CF(0, 0.02 * sin(t * 1.7), 0) * A(0, 0, roll + self.side * 2 * pi * sm(e + 0.4, e + 3.4, t)), q)
 	end
 	return w, g, a
 end
@@ -439,6 +447,13 @@ function Show:picture()
 		pose = {}
 		for n, c in held.pose do pose[n] = c:Lerp(CFrame.new(c.Position), 0.62 * open) end
 		hand = CF(V3(0.10, -0.62, 0.35) * away) * hand
+	end
+	local q = self:lift(t)
+	if q > 0 then
+		local open = sm(0, 0.4, q)
+		pose = {}
+		for n, c in held.pose do pose[n] = c:Lerp(CFrame.new(c.Position), 0.6 * open) end
+		hand = CF(V3(0.34, -0.62, 0.3) * q) * hand
 	end
 	self.wand, self.mid, self.tip = W, mid, tip
 	return { cam = CFrame.lookAt(eye, look), fov = fov, wand = W, props = {}, extra = Show.solid(l), flames = self:candles(t), light = { p = lp, color = mixc(self.c, WHITE, 0.25), b = bl },
