@@ -22,6 +22,17 @@ function Goal.next(D: any): any
 	if not q then return nil end
 	return { id = "stage", name = if q.n == 2 then "Move to town" else Items.stages[q.n].name, full = Items.stages[q.n].name, say = SAY[q.n], cost = q.cost, found = q.found, afford = q.afford, hint = if q.found then nil else q.say }
 end
+-- the shop is whole, or the next one is far off: is there something in the catalogue we could have tonight? The dearest we can pay for; when everything is ours, the next lantern over the Lane. costs = { [id] = price now }
+function Goal.treat(D: any, costs: (string) -> number): any
+	if (D.stage or 1) < 6 then return nil end
+	local up, best, cost = D.upgrades or {}, nil, 0
+	for _, u in Items.upgrades do
+		if u.only or up[u.id] and not u.repeatable or (u.stage or 1) > D.stage then continue end
+		local c = costs(u.id)
+		if c <= (D.coins or 0) and (best == nil or best.repeatable or (c > cost and not u.repeatable)) then best, cost = u, c end
+	end
+	return best and { id = best.id, say = if best.repeatable then "Hang lanterns over the Lane" else best.name .. ", yours tonight", name = best.name, cost = cost }
+end
 Goal.spot = {
 	tut_bench = "Bench", tut_more = "Bench", no_stock = "Bench", tut_bell = "Bell", dawn = "Bench", dawn_open = "Bell", tut_ambrose = "Till", tut_ask = "Till", tut_offer = "Till", serve = "Till",
 	maker = "Maker6", letter = "LetterSpot", grow = "CertSpot", closing = "Bell", night = "NightBoard", tut_night = "NightBoard",

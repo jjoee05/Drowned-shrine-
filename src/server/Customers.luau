@@ -11,6 +11,8 @@ local Prompt = require(Shared.Prompt)
 local Signal = require(Shared.Signal)
 local Way = require(Shared.PeopleWay) :: any
 local Items = require(Shared.Items)
+local DayToss = require("./DayToss")
+local DayFit = require(Shared.DayFit)
 local Balance = require(Shared.Balance)
 local WandMath = require(Shared.WandMath)
 local Regulars = require(Shared.Story.Regulars)
@@ -168,6 +170,18 @@ local function enter(case)
 	e.seed = own() * 900
 	task.spawn(mover, e)
 	return e
+end
+-- the first day: he sets out while the wand is still being made, and stands at the edge of the light until it is done. Nobody looks at an empty road for a quarter of a minute (day, 31 Dec)
+local soon = {} :: { [any]: any }
+function Customers.early(case, far: number?)
+	if not case or soon[case] then return end
+	local e = enter(case)
+	soon[case] = e
+	local at, from = Cast.spot("Customer"), e.actor.Position
+	local way = (from - at.Position) * FLAT
+	if way.Magnitude < (far or 24) + 6 then return end
+	local p = at.Position + way.Unit * (far or 24)
+	e.goal = CFrame.lookAt(Vector3.new(p.X, from.Y, p.Z + (from.Z - p.Z) * 0.6), Vector3.new(at.Position.X, from.Y, at.Position.Z))
 end
 local function leave(e, speed: number?, spot: string?, how: string?) -- how: glad, cross or sad; you see it in the walk (client/Anim/folk_acts GOING)
 	local stay = if cur and cur.e == e and not e.case.quick then Wonder.left() else 0 -- nobody walks away from his own magic
@@ -346,6 +360,8 @@ local function sell(s, wand, price, m, player)
 	Economy.coins(price)
 	local L = Economy.day
 	L.sold += 1
+	L.rockets = L.rockets or {} -- one goes up over the Lane tonight, in the colour of what is inside (client/DayRockets)
+	table.insert(L.rockets, { c = (Items.materials[wand.core] or {}).color or "#ffd58a", big = wand.grade >= 78 or (wand.rarity or 1) >= 5 or nil })
 	D.flags.sold = (D.flags.sold or 0) + 1
 	D.flags.lastWand = wand -- it may turn up again in the wrong hands (server/Hooks 2)
 	Economy.stat(player, "sold", 1)
@@ -384,7 +400,12 @@ local function sell(s, wand, price, m, player)
 		Economy.stat(player, "coins", n)
 		Cast.toast("chosen", { name = c.first or c.name, coins = n }, "{name} chose it in the queue. +{coins}", "good", "coin")
 	end
-	if c.pair == 1 then D.flags.pairWood = wand.wood elseif c.pair == 2 and m > 0.9 then -- two of one tree
+	if c.pair == 1 then
+		local rest = {}
+		for _, w in D.wands do table.insert(rest, w) end
+		D.flags.pairBy, D.flags.pairThing = DayFit.twinOf(wand, rest, D.flags.pairBy)
+		D.flags.pairWood = wand[D.flags.pairBy]
+	elseif c.pair == 2 and m > 0.9 then -- two of one tree
 		local n = math.max(3, math.floor(price * DayKinds.PAIR_PAY + 0.5))
 		Economy.coins(n)
 		a:SetAttribute("Petals", true)
@@ -393,6 +414,7 @@ local function sell(s, wand, price, m, player)
 		Cast.toast("pair", { coins = n }, "They match! A purse from the whole wedding. +{coins}", "good", "star")
 	end
 	s.great = m > 0.8
+	if m >= 0.8 and not c.forged and D.day >= 2 and D.stage >= 1 then task.delay(1.1, function() if a.Parent and D.phase == "Day" then DayToss.throw(player, a, price) end end) end -- heads up!
 	if s.great then crowd("joy") end
 	Patterns.check()
 end
@@ -447,9 +469,9 @@ end
 -- WATCH THEIR EYES (day). From the moment they stand there they see what is in your hand, and it shows (attribute Keen: 1 not that one .. 4 that one! acted by Anim/folk_acts, heard by client/DayKeen).
 -- So the time they talk is not waiting time: you go through your wands and read a face. And whoever puts the right one into their hand before they have asked for it has done something they will talk about
 local function suits(c, wand): number
-	local k = DayKinds.match(c, wand, D.flags.pairWood)
-	if k then return k end
 	local m = WandMath.match(wand, c.want)
+	local k = DayKinds.match(c, wand, D.flags.pairBy, D.flags.pairWood, m)
+	if k then return k end
 	if c.want.minGrade and wand.grade < c.want.minGrade then m = math.max(0, m - 0.22) end
 	for _, k in { wand.core, wand.wood, wand.rune, wand.handle } do if c.likes and c.likes[k] then return math.min(1, m + Regulars.LIKE) end end
 	return m
@@ -499,7 +521,7 @@ local function test(s, wand, player): number
 	open(s)
 	show(s)
 	local m, reasons = WandMath.match(wand, c.want)
-	m = DayKinds.match(c, wand, D.flags.pairWood) or m
+	m = DayKinds.match(c, wand, D.flags.pairBy, D.flags.pairWood, m) or m
 	if c.want.minGrade and wand.grade < c.want.minGrade then m = math.max(0, m - 0.22) end
 	local liked = nil -- a wood, a core, a rune or a grip that this one has a soft spot for
 	for _, k in { wand.core, wand.wood, wand.rune, wand.handle } do liked = liked or (c.likes and c.likes[k]) end
@@ -632,12 +654,14 @@ local function serve(e)
 		end
 	end
 	for _, x in s.inbox do early = early or x.kind == "OfferWand" end
+	if c.pair == 1 then c.wantLine = Util.fill(c.wantLine, { thing = D.flags.pairThing or "look" }) end
 	if c.pair == 2 then
-		local wood = D.flags.pairWood
-		if wood then
-			local name = Items.materials[wood] and Items.materials[wood].name or wood
-			c.want.text = `{name}, the same again`
-			c.wantLine = Util.fill(DayKinds.PAIR[2].want, { wood = string.lower(name) })
+		local what, by = D.flags.pairWood, D.flags.pairBy
+		local q = what and (if by == "pattern" then Items.pattern[what] elseif by == "rune" then Items.rune and Items.rune[what] else Items.materials[what])
+		if what then
+			local name = q and q.name or what
+			c.want.text = `{name}, to match`
+			c.wantLine = Util.fill(DayKinds.PAIR[2].want, { what = string.lower(name), thing = D.flags.pairThing or "look" })
 		else c.pair, c.want, c.wantLine = nil, { id = "any", text = "One that works", aff = {}, budgetMul = 1, lines = { "" }, thanks = { DayKinds.PAIR.without } }, DayKinds.PAIR.alone end
 	end
 	s.early = early and not c.special and (not chosen or chosen.early)
@@ -677,6 +701,21 @@ local function serve(e)
 		for id in D.wands do
 			any = true
 			if not s.tested[id] then untried = true end
+		end
+		-- HE HAS EYES TOO (day, 31 Dec): when nothing happens for a while he looks along the shelf himself. Is there nothing on it for him, he says so kindly and goes, and costs us nothing; there is, he asks for it.
+		-- One stood there for up to two minutes with a customer nobody could help, twice on some days
+		s.still = if a then 0 else (s.still or 0) + 1
+		if not a and (not c.special or c.special == "order" and s.still >= 40) and not c.collect and not c.pair and not c.forged and not Crafting.busy() and s.still >= 20 and s.stage == "talking" then
+			local best, hi = nil, 0
+			for id, w in D.wands do
+				local m = if w.keep or s.tested[id] then 0 else suits(c, w)
+				if m > hi then best, hi = w, m end
+			end
+			if hi < 0.45 then
+				outcome, s.none = "left", true
+				s.touched = false
+				break
+			elseif s.still == 30 and best then speak(s, Cast.bark("asks_for", { wand = best.name }, "May I try that one? {wand}, is it? It's been looking at me."), "warm", "point") end
 		end
 		s.idle = if untried or Crafting.busy() or a then 0 else (s.idle or 0) + 1
 		if s.idle >= (if any then 5 else 40) then
@@ -887,7 +926,10 @@ function Customers.runDay()
 			if nextCase.special == "hollow" and #line > 0 then break end
 			local comes = table.remove(todo, 1)
 			if comes.collect then pcall(DayCoach.fetch, comes, line) end
-			table.insert(line, enter(comes))
+			local e = soon[comes]
+			soon[comes] = nil
+			if e then e.goal, e.at = nil, nil end -- where he waited was not the counter
+			table.insert(line, if e and e.actor.Parent then e else enter(comes))
 			if comes.from then DayCoach.watch(line[#line]) end
 			shuffleUp()
 			task.wait(0.8 + rng() * 1.2)
@@ -1023,6 +1065,8 @@ end
 -- everybody out (used when the day is cut short)
 function Customers.clear()
 	for _, e in line do leave(e, 12) end
+	for _, e in soon do leave(e, 12) end
+	table.clear(soon)
 	line = {}
 	cur = nil
 	State.patch({ customer = State.NIL, customersLeft = 0 })
@@ -1054,6 +1098,7 @@ function Customers.tear(player: Player): boolean -- the forged order, torn up be
 	return true
 end
 function Customers.start()
+	DayToss.start()
 	Wonder.start(Customers)
 	inbox("Ask", isString)
 	Net.on("OfferWand", function(player, id) -- a tap on the person sends this

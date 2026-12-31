@@ -8,7 +8,7 @@ export default k=>{const out=[];const o={ao:false,shadow:false};
  {const m=k.model('day_pennant',{height:.9,pack:'day'}).bone('Root',null,[0,0,0]);
   const f=(u,v)=>{const w=.31*(1-v**1.15)+.012*sin(v*9)*v,x=(u*2-1)*w;return[x+.03*v*sin(v*3),-.84*v-.012*sin(u*PI)*(1-v),.05*sin(u*5.2+v*3.4)*v+.035*sin(v*6.5+1)*v]};
   const c=(u,v)=>{const hem=v<.09?.72+.2*sin(u*60)**2:1,fold=.84+.22*sin(u*5.2+v*3.4+1.1),dirt=1-.28*ss(.55,1,v),weave=.965+.035*sin(u*190)*sin(v*230),edge=1-.18*ss(.86,1,abs(u*2-1));return min(1,hem*fold*dirt*weave*edge)};
-  m.piece('cloth','Root',tri(18,f,c),{...o,mat:'Fabric',color:'#ffffff',shadow:true});out.push(m)}
+  m.piece('cloth','Root',tri(18,f,c),{...o,mat:'Fabric',color:'#ffffff',shadow:false});out.push(m)}
  {const m=k.model('day_paperlantern',{height:.95,pack:'day'}).bone('Root',null,[0,0,0]);const R=rng(5);
   const prof=v=>.30*sqrt(max(0,sin(PI*(.10+.80*v))))*(1-.045*abs(sin(v*PI*11))**.6)+.0;const y=v=>-.16-.62*v;
   // the paper in five belts: brightest where the candle stands, brown under the lid; and the wire hoops that hold it, which are what makes it a lantern and not a lamp

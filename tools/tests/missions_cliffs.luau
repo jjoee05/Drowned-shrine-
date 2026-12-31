@@ -25,7 +25,7 @@ case("cliffs solo, dawdles", 1, { still = true, speed = 4, seed = 5 }, function(
 case("cliffs trio", 3, { seed = 6 }, function(r) T.ok(r.success, "wins") end)
 case("cliffs, nobody comes", 2, { nobody = true, seed = 4 }, function(r, W) T.ok(not r.success and W.took < 180, "it goes out") end)
 case("cliffs, the one with the ember leaves", 2, { seed = 9 }, function(r) T.ok(r.success, "the other one takes it on") end, function(W) W.task.delay(40, function() W.leave(W.players[1]) end) end)
-case("cliffs, all down", 2, { seed = 9 }, function(r) T.ok(r.why == "down", "ends") end, function(W) W.task.delay(30, function() for _, p in W.players do W.hp[p] = 0 end end) end)
+case("cliffs, all down", 2, { seed = 9 }, function(r) T.ok(r.why == "down", "ends") end, function(W) W.task.delay(30, function() W.mod.live.fell = 9 for _, p in W.players do W.hp[p] = 0 end end) end)
 case("cliffs, everyone leaves", 2, { seed = 9 }, function(r) T.ok(r.why == "gone", "ends at once") end, function(W) W.task.delay(20, function() for _, p in table.clone(W.players) do W.leave(p) end end) end)
 T.case("cliffs, falls off", { map = "Area_cliffs", players = 1, seed = 2, wand = WANDS.ash }, "cliffs", function(W)
 	W.bot(W.players[1], function(p)

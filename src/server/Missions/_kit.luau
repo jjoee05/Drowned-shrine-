@@ -518,7 +518,7 @@ function Kit.mission(def)
 			gone = if #ctx.players() == 0 then gone + dt else 0
 			local ok, ended = pcall(ctx.ended)
 			if ok and ended then why = if #ctx.players() == 0 then "gone" elseif down > 0 then "down" else "time" end
-			if down > 1.8 and (def.again or 0) + (if ctx.mercy and ctx.mercy > 0 then 1 else 0) > (m.fell or 0) and m.data.fair ~= false then -- everybody is on the floor: up again, where you fell, and it goes on. It costs you your grade
+			if down > 1.8 and (def.again or (if def.area and def.id ~= "raid" then 2 else -9)) + (if ctx.mercy and ctx.mercy > 0 then 1 else 0) > (m.fell or 0) and m.data.fair ~= false then -- everybody is on the floor: up again, where you fell, and it goes on. It costs you your grade
 				m.fell = (m.fell or 0) + 1
 				down = 0
 				local ok2, pl = pcall(function() return require("../Players") end)
