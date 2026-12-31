@@ -313,15 +313,16 @@ function Viewmodel.play(name, opts)
 	end
 	if def.takes then -- another one than last time
 		local n = #def.takes + 1
-		local k = math.random(1, n - 1)
-		if k >= (Viewmodel._take or n) then k += 1 end
+		local k = opts and opts.take or math.random(1, n - 1)
+		if not (opts and opts.take) and k >= (Viewmodel._take or n) then k += 1 end
 		Viewmodel._take = k
 		if k > 1 then
 			def = table.clone(def)
 			def.R = def.takes[k - 1]
+			if def.takesL then def.L = def.takesL[k - 1] end
 		end
 	end
-	local a = { name = name, def = def, t = 0, speed = opts and opts.speed or 1, pace = opts and opts.speed or 1, stopping = false }
+	local a = { name = name, def = def, t = 0, speed = opts and opts.speed or 1, pace = opts and opts.speed or 1, force = opts and opts.force, stopping = false }
 	if def.layer then
 		for i = #layers, 1, -1 do if layers[i].name == name then table.remove(layers, i) end end
 		table.insert(layers, a)
@@ -493,7 +494,10 @@ local function step(dt: number)
 		end
 		for i, l in layers do
 			local lk = if side == 1 then l.def.R else l.def.L
-			if lk and not (side == -1 and h.prop and l.def.absL) then pose = Motion.track(Poses, lk, l.def.dur, l.t, pose, if side == 1 then l.def.absR else l.def.absL, s[2 + i % 2]) end
+			local under = pose
+			if lk and not (side == -1 and h.prop and l.def.absL) then pose = Motion.track(Poses, lk, l.def.dur, l.t, pose, if side == 1 then l.def.absR else l.def.absL, s[2 + i % 2])
+				if l.force and pose ~= under then for q = 1, 9 do pose[q] = under[q] + (pose[q] - under[q]) * l.force end end -- a graze or a blow
+			end
 		end
 		local cur = h.cur
 		if not cur then

@@ -88,6 +88,7 @@ for _, s in serde.decode("json", process.args[1]) do
 		local pose = Poses.right[held.kind]
 		local keys = act and (if side == 1 then act.R or act.S else act.L)
 		if keys and side == 1 and s.take and s.take > 1 then keys = act.takes[s.take - 1] end
+		if keys and side == -1 and s.take and s.take > 1 and act.takesL then keys = act.takesL[s.take - 1] end
 		local ahead
 		if s.walk or s.stand then pose = carried(s, pose, side) end
 		if keys and s.sim then pose, ahead = played(keys, act.dur, s.t or 0, pose, if side == 1 then act.absR else act.absL, act.firm, s.held and act.hold) if s.held and Hold then Hold.add(pose, side, s.action, math.max(0, s.t - act.hold), math.clamp((s.t - act.hold) / 0.3, 0, 1)) end elseif keys then pose = Poses.track(keys, act.dur, s.t or 0, pose, if side == 1 then act.absR else act.absL) end

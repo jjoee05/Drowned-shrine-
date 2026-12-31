@@ -308,6 +308,15 @@ local function monkey()
 		local r = if rnd:NextNumber() < 0.7 then VM.flick() else VM.inspect()
 		tricks.asked = (tricks.asked or 0) + 1
 		for _ = 1, 26 do W.step(1 / 30, 1 / 30) end
+		if r and tricks.asked % 5 == 2 then -- and get hit: from in front, from the left, from the right, hard and lightly
+			for k = 1, 3 do
+				VM.play("hurt", { take = k, force = 0.4 + 0.3 * k })
+				tricks.hurt = (tricks.hurt or 0) + 1
+				for _ = 1, 14 do W.step(1 / 30, 1 / 30) end
+			end
+			W.require("src/client/Hud").hurt(20, require("@lune/roblox").Vector3.new(9, 0, 0))
+			for _ = 1, 30 do W.step(1 / 30, 1 / 30) end
+		end
 		if r and tricks.asked % 4 == 1 then -- and hand the wand over, and take another
 			VM.play("offer")
 			for _ = 1, 21 do W.step(1 / 30, 1 / 30) end
