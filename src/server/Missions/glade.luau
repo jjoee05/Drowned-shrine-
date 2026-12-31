@@ -13,6 +13,7 @@ local function reward(M)
 	local d = M.data
 	if not d.moon then return { success = false, materials = { moonwater = if d.rode then 1 else 0 } } end
 	local good = (d.best or 0) >= 0.6
+	if d.how == "cruel" then return { success = true, materials = { unicorn_taken = 3, moonwater = 2 }, best = M:line("best_taken") } end
 	return { success = true, materials = { unicorn_given = if good then 2 else 1, moonwater = 2 }, best = M:line(if (d.best or 0) >= 0.85 then "best_sky" elseif good then "best_two" else "best_one") }
 end
 local function num(v, a, b) return if type(v) == "number" and v == v then math.clamp(v, a, b) else 0 end
@@ -129,7 +130,6 @@ local function play(M)
 	for p, st in d.state do if st.ok or first then d.moon = true table.insert(ok, p.UserId) end end
 	-- ── the moon, and home through it ──
 	M.prize = reward(M)
-	if d.moon then M:ally("unicorn", "kind") end
 	M:goal("moon")
 	local t = workspace:GetServerTimeNow() + 0.05
 	M:keep("gl_moon", { t0 = t, order = order, ok = ok, short = not d.moon })
@@ -144,13 +144,58 @@ local function play(M)
 	for _, p in M:players() do M:hold(p, false) end
 	M:toast(if not d.moon then "wet" elseif (d.best or 0) >= 0.6 then "given_two" else "given", if d.moon then "good" else "info")
 	M:goal("leave")
-	task.wait(5)
+	if d.moon then -- she has come out of the water after you, and she stands
+		local who = if d.bestBy and d.bestBy.Parent then d.bestBy else M:up()[1]
+		local at = who and M:ground(M:pos(who) + to * 11 + V3(0, 6, 0))
+		if at then
+			local her = M:actor("unicorn", Kit.face(at + to * 12, -to), { Anim = "approach", Trust = 1 }, nil, "unicornLast")
+			local k = 0
+			M:every(0.05, function(dt)
+				if k >= 1 or d.how then return false end
+				k = math.min(1, k + dt / 2.6)
+				Kit.Actor.move(her, Kit.face(at + to * 12 * (1 - k), -to), 4.6)
+				if k >= 1 then M:anim(her, "idle") end
+				return true
+			end)
+			task.wait(3)
+			her:SetAttribute("LookAt", M:pos(who) + V3(0, 1.5, 0))
+			local c = M:ask(who, "unicorn")
+			M.prize = reward(M)
+			if c == "cruel" then
+				Kit.Actor.anim(her, "startle")
+				her:SetAttribute("Trust", 0)
+				her:SetAttribute("Glow", 0.1)
+				M:sound("unicorn_leap", at)
+				task.wait(0.5)
+				M:anim(her, "bolt")
+				local v = 0
+				M:every(0.05, function(dt)
+					v += dt * 26
+					Kit.Actor.move(her, Kit.face(at + (to + side * 0.7).Unit * v, to + side * 0.7), 26)
+					return v < 130
+				end)
+				M:toast("taken", "info")
+				task.wait(3.4)
+			else
+				Kit.Actor.anim(her, "bow")
+				M:sound("unicorn_chime", at)
+				M:toast("bows", "good")
+				task.wait(3.2)
+			end
+		end
+	end
+	task.wait(4)
 	return reward(M)
 end
 Kit.Lines.text.glade = {
 	goals = { draw = "Hold", ride = "Hold: road. Let go: leap", moon = "...", leave = "..." },
 	given = "There's a hair across your palm. It's still warm.",
 	given_two = "Two hairs across your palm. She must like you.",
+	ask = "She stands and lets you comb it out. A hair or two comes away by itself, and they're the best there are. There's also a knife in your bag, and a whole mane.",
+	ask_kind = "Take only what she gives", ask_cruel = "Cut her mane (3 hairs, taken)",
+	bows = "One knee, and her horn to the ground. You don't tell anybody about that part.",
+	taken = "She's gone before the knife is back in the bag. The hair in your hand pulls towards the trees.",
+	best_taken = "Came home with the mane",
 	wet = "You came down in the pool. So did she. She thinks it was your fault.",
 	best_sky = "Swept the sky clean", best_two = "Rode to the moon", best_one = "Rode to the moon, just about",
 	award_sky = "Most Of The Stars",

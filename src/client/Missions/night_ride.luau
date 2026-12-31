@@ -1039,6 +1039,7 @@ return function(C, plan, own)
 		local water = lip.Y - 50
 		local shine = require("./_moonwater")(C)
 		local frame = CFrame.fromMatrix(V3(lip.X, water, lip.Z), right, UP) -- under the lip, forward = -Z
+		S.pond = frame
 		local function onPond(at) return frame:PointToObjectSpace(at).Z > -307 end
 		local list = { put({ model = "night_pond", cf = frame, scale = 1 }), put({ model = "night_jetty", cf = frame * CF(9, 0.3, -300), scale = 1 }) }
 		local pond = C:part({ Size = V3(230, 0.2, 330), CFrame = frame * CF(0, -0.1, -172), Material = Enum.Material.Glass, Color = Color3.fromHex("#0c131c"), Transparency = 0.12, Reflectance = 0.32 })
@@ -1222,8 +1223,14 @@ return function(C, plan, own)
 				rise = math.min(1, rise + dt * 0.7)
 				local e = rise * rise * (3 - 2 * rise)
 				local s = frame * CF(-17, -11 + 7.6 * e + math.sin(q * 1.6) * 0.12, -298) * ANG(0, math.rad(186), 0)
-				legs(1.2, 0.25, dt)
+				if S.how == "cruel" then s *= CF(0, -9 * math.min(1, (C:now() - S.howT) / 3) ^ 2, 0) end
+				legs(1.2, if S.how then 0.05 else 0.25, dt)
 				S.rig:apply(s)
+				if S.how == "kind" then -- it takes at once: he has been waiting for it
+					S.tree = S.tree or put({ model = "sapling_real", cf = FAR, scale = 0.5 })
+					local g = math.min(1, (C:now() - S.howT) / 2.6)
+					move(S.tree, s * CF(0.2, 8.2 + 0.4 * g - 0.8 * (1 - g), 0.3) * ANG(0, 0, 0.03 * math.sin(t * 1.3)))
+				end
 				if not S.up then
 					S.up = true
 					C:sound("splash", s.Position, { pitch = 0.8, rolloff = 160 })
@@ -1232,6 +1239,20 @@ return function(C, plan, own)
 				end
 			end
 		end)
+	end)
+	C:on("ride_choice", function(d)
+		S.how, S.howT = d.how, C:now()
+		local at = S.pond and (S.pond * CF(-17, 4, -298)).Position
+		if not at then return end
+		if d.how == "kind" then
+			C:sound("wight_purr", at, { pitch = 0.6, vol = 1, rolloff = 200 })
+			C:fx("sparkle", CF(at + UP * 5), { size = 3, color = "#bfe08a", time = 1.4 })
+			C:sound("levelup", nil, { vol = 0.4 })
+			for _, e in S.rig and S.rig:pieces("eyes") or {} do C:after(1.2, function() e.Transparency = 1 end) end -- shut
+		else
+			for i = 0, 5 do C:after(i * 0.4, function() C:fx("fire", CF(at + V3(math.sin(i * 2) * 2, 1, math.cos(i * 2) * 2)), { size = 3, time = 1.2 }) end) end
+			C:sound("cast_fire", at, { pitch = 0.6, vol = 1 })
+		end
 	end)
 	return { news = function(d)
 		plan.order, ids = d.order, d.order

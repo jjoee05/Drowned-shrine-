@@ -22,7 +22,7 @@ local function reward(M)
 	local d = M.data
 	if not d.taken then return { success = false, materials = {} } end
 	local n = d.pieces or 1
-	return { success = d.home == true, materials = if d.home then { heartwood = n, birch = 2, resin = 1 } else { birch = 1 }, best = if d.home then M:line(if n >= Wood.PIECES then "best_clean" elseif n >= 2 then "best_all" else "best_some") else nil }
+	return { success = d.home == true, materials = if d.home then { heartwood = n + (if d.how == "cruel" then 2 else 0), birch = 2, resin = 1 } else { birch = 1 }, best = if d.home then M:line(if n >= Wood.PIECES then "best_clean" elseif n >= 2 then "best_all" else "best_some") else nil }
 end
 local function play(M)
 	local d = M.data
@@ -489,14 +489,24 @@ local function play(M)
 	task.wait(4.2)
 	M:toast(if d.pieces >= Wood.PIECES then "home_clean" elseif d.pieces > 1 then "home_all" else "home_some", "good")
 	M:cue("wd_small", {})
-	M:ally("wood", "kind")
-	M:flag("sapling", true) -- it stays: Pip finds it outside the baker's
 	if d.grabs == 0 and M:up()[1] then M:award(M:up()[1], M:line("award_clean")) end
-	task.wait(6)
+	task.wait(5.4)
+	local c = M:ask(d.by, "wood")
+	M.prize = reward(M)
+	M:cue("wd_choice", { how = c })
+	if c == "kind" then
+		M:flag("sapling", true) -- it stays: Pip finds it outside the baker's
+		M:toast("stays", "good")
+	else M:toast("out", "info") end
+	task.wait(4)
 	return reward(M)
 end
 Kit.Lines.text.wood = {
 	goals = { take = "Take its heart", home = "Get it home. Don't look away", run = "RUN", shut = "..." },
+	ask = "It's about as high as your knee, and it's looking at the thing in your hand. It has walked all this way after it.",
+	ask_kind = "Let it stay by the fire", ask_cruel = "Put it out, and keep splitting (2 more heartwood)",
+	stays = "It puts its roots in the coal bucket and goes to sleep.",
+	out = "You can hear it on the step for a while. Then you can hear all the others.",
 	bite = "It took a bite of the heart back.",
 	home_clean = "The whole heart, still beating. And something small has followed you in.",
 	home_all = "Most of a heart. And something small has followed you in.",
