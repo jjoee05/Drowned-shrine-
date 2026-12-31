@@ -826,6 +826,31 @@ while S.now() < SECONDS and serious() < 12 do
 			for _ = 1, 20 do W.step(0.1, 1 / 10) end
 			print(`  the end in the Lane: {before} lamps before, {dark} dark, {one}, {two}, {all}, after it {DM.count()}; camera {mode}, {math.floor(near)} from the first sign, then {Cam.mode}`)
 			if not ok or before ~= 2 or dark ~= 0 or one ~= 1 or two ~= 2 or all ~= 13 or DM.count() ~= 2 or mode ~= "cutscene" or Cam.mode ~= "play" or near > 12 or ws:FindFirstChild("EndingKey") then table.insert(W.errors, "the end in the Lane is not as it should be") end
+			do -- and the page itself over it, from the first word to the button
+				local UI, ph = W.require("src/client/UI"), CS.data.phase
+				CS.data.phase = "Ending"
+				UI.open("Ending", { day = 41, sold = 100, creatures = { dragon = "kind" } })
+				local seen, ready, most_, dawn = {}, nil, 0, false
+				for i = 1, 1000 do
+					W.step(0.1, 1 / 10)
+					most_ = math.max(most_, DM.count())
+					local pn = UI.current == "Ending"
+					if not pn then break end
+					seen[DM.count()] = true
+					if DM.count() == 13 and W.require("src/client/Atmosphere").key == "Dawn" and not dawn then dawn = i / 10 end
+					local b = W.playerGui and W.playerGui:FindFirstChild("ReadyButton", true) or (W.gui and W.gui.SelectedObject and i > 20 and W.gui.SelectedObject.Name == "ReadyButton" and W.gui.SelectedObject)
+					if b then ready = i / 10 break end
+				end
+				local steps = 0
+				for _ in seen do steps += 1 end
+				print(`  the last page over the Lane: {UI.current}, {most_} lamps in {steps} steps, dawn at {dawn}, the button at {ready} s, camera {Cam.mode}`)
+				if most_ ~= 13 or steps < 12 or not dawn then table.insert(W.errors, "the last page does not light the Lane") end
+				CS.data.phase = ph
+				if UI.close then pcall(UI.close, "Ending", true) end
+				for _ = 1, 30 do W.step(0.1, 1 / 10) end
+				print(`  and after it: {UI.current}, {DM.count()} lamps, camera {Cam.mode}`)
+				if Cam.mode ~= "play" or DM.count() ~= 2 then table.insert(W.errors, "the Lane is not given back after the last page") end
+			end
 			CS.data.flags = was
 			if fake then fake:Destroy() end
 		end

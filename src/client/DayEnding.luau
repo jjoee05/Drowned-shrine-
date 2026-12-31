@@ -33,6 +33,7 @@ local function lamp_(p: Vector3, to: Vector3)
 	l.Brightness = 0.35
 	game:GetService("TweenService"):Create(l, TweenInfo.new(1.4, Enum.EasingStyle.Sine, Enum.EasingDirection.Out, 0, false, 0.6), { Brightness = 1.9 }):Play()
 end
+local function mood(k, s) pcall(function() require("./Atmosphere").set(k, s) end) end
 local function shot(_, dt)
 	dt = math.clamp(dt or 1 / 60, 0, 0.1)
 	if walk then
@@ -49,6 +50,7 @@ function E.begin(): boolean
 	if not workspace:FindFirstChild("Street") then return false end
 	E.on, at, look_, walk, slow, fov = true, nil, nil, 0, 1.5, 58
 	makers().force({})
+	mood("Night", 0)
 	local ok = pcall(Camera.cutscene, shot, { hold = true, blend = 0 })
 	if not ok then E.done() return false end
 	return true
@@ -69,6 +71,7 @@ function E.all() -- every one of them, and up over the roofs of the stalls: the 
 	for i in Plan.LIST do home["m" .. i] = true end
 	makers().force(home)
 	makers().wave()
+	mood("Dawn", 7) -- and it gets light
 	if key then key:Destroy() key = nil end
 	walk, slow, fov = nil, 0.7, 62
 	want, wantLook = V3(-52, 15.5, -19.5), V3(10, 7.5, -24)
@@ -79,6 +82,7 @@ function E.done()
 	E.on, home = false, {}
 	makers().force(nil)
 	if key then key:Destroy() key = nil end
+	mood(nil, 1)
 	pcall(Camera.release, 0)
 end
 return E

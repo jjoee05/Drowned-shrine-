@@ -160,6 +160,7 @@ return function(ui, d)
 		return text(f, s, 120, y, 1600, size * 1.35, { font = o.font or F.title, size = size, color = o.color or C.waxCandle, align = "c", v = "m", scaled = true, min = 28, stroke = 2.5, strokeColor = hex("#0a0d1a"), strokeTrans = 0.35 })
 	end
 	local account
+	local n0 = 0 -- how many names have gone by
 	local function finale()
 		if finished then return end
 		finished = true
@@ -170,6 +171,12 @@ return function(ui, d)
 		for i = 1, SHOPS do light(i, names[i], true) end
 		if real then Real.all() end
 		morning(1, 5)
+		if real then -- the last thing to look at is the Lane itself, all thirteen lit and the day coming up behind it; the paper can wait
+			local foot = root:FindFirstChild("Foot")
+			if foot then tween(foot, 1.2, { BackgroundTransparency = 1 }) end
+			task.wait(if n0 >= SHOPS then 7.5 else 4)
+			if not root.Parent then return end
+		end
 		-- the account of the shop
 		account = box(stage, 0, 0, 1840, 1040, { name = "Account", z = 3 })
 		local c = Theme.parchment(account, 200, 26, 1180, 664, { seed = 77, tone = "cream", rot = -0.4, z = 2, lift = 16, mug = false })
@@ -259,6 +266,7 @@ return function(ui, d)
 				f:Destroy()
 			elseif e.kind == "name" then
 				n += 1
+				n0 = n
 				light(n, e.text)
 				if real then Real.name(n) end
 				Theme.sound("match", { vol = 0.6 })
@@ -278,10 +286,10 @@ return function(ui, d)
 		if type(more) == "table" and not finished then for k, v in more do d[k] = v end end
 	end
 	function p.back()
-		if not finished then finale() end
+		if not finished then task.spawn(finale) end
 		return true
 	end
-	function p.action(a) if a == "Confirm" and not finished and Theme.device() ~= "gamepad" then finale() end end
+	function p.action(a) if a == "Confirm" and not finished and Theme.device() ~= "gamepad" then task.spawn(finale) end end
 	function p.update(patch) if p.ready then p.ready.update(patch) end end
 	function p.closing(done)
 		curtain.BackgroundTransparency = 1
