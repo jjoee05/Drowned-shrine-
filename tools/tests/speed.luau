@@ -34,6 +34,7 @@ check(not P.casts(6, 0.1, 0.1, 0.05, 3), "paving throws a shadow")
 check(P.casts(3, 0.4, 1.2, 1.2, 5), "a chest at the pitch throws none")
 check(not P.casts(2, 0.4, 2, 3, 60), "a crate at the end of the lane throws one")
 check(P.ground("cover_real_a__litter") and P.ground("town_flags_n_a__stone") and not P.ground("town_beam_9__wood"), "what is ground")
+check(P.casts(4, 1, 3, 9, -1) and not P.casts(2, 1, 2, 9, -1), "the night areas")
 check(P.casts(20, 1, 12, 12, 200), "a house throws none")
 print(bad == 0 and "SPEED OK" or bad .. " FAULTS")
 if bad > 0 then require("@lune/process").exit(1) end
