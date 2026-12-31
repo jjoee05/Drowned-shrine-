@@ -1241,7 +1241,7 @@ function F.build(H)
 		A.idle(T, c)
 		local t = c.at + 0.09
 		local k = ss(0, 0.45, t)
-		if c.rightBusy or c.leftBusy or c.carrying then k *= 0.0 end
+		if c.rightBusy or c.leftBusy or c.carrying or c.m.person == "ambrose" then k = 0 end
 		local g = ss(0, 0.45, t)
 		local u = ((c.at + 0.012) % 0.5) / 0.5 -- the palms go straight to the arms, without a spring
 		local open = sin(pi * u) ^ 0.8 -- shut on the beat
@@ -1281,7 +1281,7 @@ function F.build(H)
 		T.cry += 0.16 * s * hop * k
 		T.nrx += 0.06 * k
 		local way = math.floor(own * 3)
-		local free = not (c.rightBusy or c.carrying)
+		local free = not (c.rightBusy or c.carrying or c.m.person == "ambrose") -- he has his staff in it
 		if way == 0 then -- hands on the hips
 			if free then to(T, "R", k, 0.16, -1.02, -0.18, -0.6, -0.3, 0.7) end
 			if not c.leftBusy then to(T, "L", k, 0.16, -1.02, -0.18, -0.6, -0.3, 0.7) end
