@@ -8,6 +8,23 @@ local F = { Models = Models }
 local function comps(c) local t = { c:GetComponents() } for k, v in t do t[k] = math.round(v * 1000) / 1000 end return t end
 local piece = {}
 for name, m in Models do piece[name] = {} for _, pc in m.pieces do piece[name][pc.id] = pc end end
+-- a creature in the body it really has in the game (BeastRig, assets/people): its own skeleton under the same rig calls. film.beasts = { { rig, when = fn → bool } }      python3 tools/beast_skel.py first
+function F.beast(Rig, name, look)
+	local own = serde.decode("json", fs.readFile("build/beast/" .. name .. "_skel.json"))
+	local d = { bones = {}, order = {}, pieces = {}, height = 1 }
+	local function add(n)
+		if d.bones[n] then return end
+		local q = own[n]
+		if q[1] ~= "" then add(q[1]) end
+		local pos = V3(q[2], q[3], q[4])
+		d.bones[n] = { name = n, parent = if q[1] ~= "" then q[1] else nil, pos = pos, off = R.CFrame.new(if q[1] ~= "" then pos - d.bones[q[1]].pos else pos) }
+		table.insert(d.order, n)
+	end
+	for n in own do add(n) end
+	look = look or {}
+	look.groups = look.groups or {}
+	return setmetatable({ name = name, d = d, look = look, scale = look.scale or 1, pose = {}, world = {}, mem = {}, items = {}, root = R.CFrame.new(), _parts = {}, _cfs = {}, skin = {}, glow = {}, setColor = function(self, slot, c) self.glow[slot] = c:ToHex() end, showGroup = function(self, g, v) self.look.groups[g] = v end, pieces = function() return {} end, apply = function(self, root) self:solve(root) end }, Rig)
+end
 function F.start(W, map, mood)
 	rawget(W.map.Parent, "_r").BulkMoveTo = function(_, parts, cfs) for i, q in parts do q.CFrame = cfs[i] end end
 	local base = serde.decode("json", fs.readFile("build/maps/" .. map .. ".json"))
@@ -72,9 +89,17 @@ function F.start(W, map, mood)
 		end
 		for _, fn in film.extra do fn(put, lights, eye) end
 		if lampsOff then lights = { { p = { eye.X, -900, eye.Z }, d = { 0, -1, 0 }, k = "000000", b = 0, r = 1, kind = "PointLight", a = 0, sh = false, n = "None" } } end
-		table.insert(film.list, { k = k, out = { name = map, parts = parts, lights = lights, markers = {}, sprites = if #sprites > 0 then sprites else nil, stars = film.stars or 2600 } })
+		local beasts = {}
+		for _, b in film.beasts or {} do
+			if not b.when or b.when() then
+				local w = {}
+				for n, c in b.rig.world do w[n] = comps(c) end
+				table.insert(beasts, { name = b.body or b.rig.name, scale = b.rig.scale, groups = b.rig.look.groups, glow = b.rig.glow, b = w })
+			end
+		end
+		table.insert(film.list, { k = k, out = { beasts = if #beasts > 0 then beasts else nil, name = map, parts = parts, lights = lights, markers = {}, sprites = if #sprites > 0 then sprites else nil, stars = film.stars or 2600 } })
 		local l = eye + cf.LookVector * 30
-		print(string.format("%s %s fov %d|%.2f,%.2f,%.2f|%.2f,%.2f,%.2f", mood .. k, name, fov or 84, eye.X, eye.Y, eye.Z, l.X, l.Y, l.Z))
+		print(string.format("%s %s fov %d|%.2f,%.2f,%.2f|%.2f,%.2f,%.2f", mood .. k, name, fov or 84, eye.X, eye.Y, eye.Z, l.X, l.Y, l.Z) .. (if film.roll then string.format("|%.3f,%.3f,%.3f", cf.UpVector.X, cf.UpVector.Y, cf.UpVector.Z) else ""))
 	end
 	function film.follow(group) -- a group of the map that the client moves: drawn where it is now
 		film.moved = film.moved or {}
