@@ -14,6 +14,7 @@ local DayRide = require(Shared.DayRide)
 local DayJar = require(Shared.DayJar)
 local DaySheet = require(Shared.DaySheet)
 local DaySeven = require(Shared.DaySeven)
+local DayHook = require(Shared.DayHook)
 local Regulars = require(Shared.Story.Regulars)
 local Actor = require(Shared.Actor)
 local Newspaper = require(Shared.Story.Newspaper)
@@ -258,6 +259,7 @@ local function moveHouse()
 	local old = Cast.shop()
 	if from == 1 then task.wait(DayRide.ROAD - 1.4) Maps.load("Street") end -- the ride to town plays on the road (client/Story); then the lane is put up behind the dark
 	Economy.applyStage(to)
+	D.flags.hook = from -- the chapter that has ended has one more thing to show (hookOut)
 	Maps.load(Cast.shop())
 	if from == 1 then street() everyoneHome() end
 	task.wait(0.5) -- the new building streams in before the old one goes (shop chat, 28 Dec)
@@ -557,6 +559,41 @@ local function firstEvening()
 		return "go"
 	end, Balance.time.closingMax)
 end
+-- the evening after a move, when we have locked up: one look at somebody who thinks he is alone (Shared/DayHook). Never on the evening of the move itself, which is ours
+local function hookOut()
+	local n = D.flags.hook
+	local q = n and DayHook[n]
+	if not q or D.stage < 2 then return end
+	D.flags.hook = nil
+	State.patch({ flags = D.flags })
+	local ok, e = pcall(function()
+		Cast.remove(q.who)
+		local at = CFrame.new(q.at) * CFrame.Angles(0, math.rad(q.yaw), 0)
+		local start = if q.walk then at * CFrame.Angles(0, -math.pi / 2, 0) * CFrame.new(0, 0, q.walk) else at
+		local a = Cast.spawn(q.who, start)
+		if q.admire then a:SetAttribute("Admire", q.admire) end
+		if q.seven then a:SetAttribute("Seven", q.seven) end
+		a:SetAttribute("Stars", 5)
+		if q.wand then
+			local f = D.flags.firstWand
+			a:SetAttribute("Holding", if q.wand == "first" and type(f) == "table" then Items.wandModel(f) else Items.wandModel({ wood = "oak", core = "none", tier = "Good" }))
+		end
+		Net.all("Cutscene", "Hook", { n = n, at = at, actor = a, seconds = q.long })
+		if q.walk then
+			task.spawn(function()
+				Actor.walk(a, { at.Position }, 4.2, at)
+				task.wait(1.9)
+				if a.Parent then Actor.walk(a, { (at * CFrame.Angles(0, -math.pi / 2, 0) * CFrame.new(0, 0, -q.walk)).Position }, 4.2) end
+			end)
+		else
+			Cast.anim(a, q.act)
+			if q.skip then a:SetAttribute("AnimT0", workspace:GetServerTimeNow() - q.skip) end
+		end
+		task.wait(q.long - 0.1)
+		Cast.remove(q.who)
+	end)
+	if not ok then warn("[Game] hook: " .. tostring(e)) end
+end
 local function evening(who: string?)
 	closingGoal()
 	local moved = false
@@ -576,6 +613,7 @@ local function evening(who: string?)
 		return false
 	end, Balance.time.closingMax)
 	if who and not moved then Cast.leave(who) end
+	if not moved then hookOut() end
 end
 -- THE CASE WITH SEVEN HOLLOWS (Shared/DaySeven): of every legend we have come home from he takes one sliver. Our own core stays ours. It is what the game counts in, so it is seen, not said
 local function closing()

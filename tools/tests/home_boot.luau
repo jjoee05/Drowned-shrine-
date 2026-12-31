@@ -635,6 +635,20 @@ while S.now() < SECONDS and serious() < 12 do
 			print(`  his case: {n} parts, {long} s, gone {not DC.isOut()}`)
 			if n < 12 or long < 5 or DC.isOut() then table.insert(W.errors, "the case is not as it should be") end
 		end
+		do -- the last thing you see (Shared/DayHook, films.Hook): all five, each ends by itself and leaves nothing
+			local St, H = W.require("src/client/Story.luau"), S.require("src/shared/DayHook.luau")
+			local who
+			for _, p in ws:FindFirstChild("Actors"):GetChildren() do local r = W.require("src/client/ActorRenderer").rigOf(p) if r and r:boneCF("HandL") then who = p break end end
+			local l = {}
+			for n = 1, 5 do
+				local before, long = #ws:GetChildren(), 0
+				St.play("Hook", { n = n, at = who.CFrame, actor = who, seconds = H[n].long })
+				for i = 1, 120 do W.step(0.1, 1 / 10) if St.busy() ~= "Hook" then break end long = i / 10 end
+				table.insert(l, string.format("%.1f", long))
+				if math.abs(long - H[n].long) > 0.6 or #ws:GetChildren() > before then table.insert(W.errors, `hook {n}: {long} s, {#ws:GetChildren() - before} things left behind`) end
+			end
+			print("  the hooks: " .. table.concat(l, ", ") .. " s")
+		end
 		do -- the ride to town (client/Story toTown), on the real maps: world/build Area_road3, Street, Shop2 first
 			local St, old = W.require("src/client/Story.luau"), ws:FindFirstChild("Area_road")
 			old.Name = "Elsewhere"

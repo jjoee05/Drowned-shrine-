@@ -6,7 +6,7 @@ local sm = Sheet.sm
 local V3, CF, A = Vector3.new, CFrame.new, CFrame.Angles
 local sin, pi, clamp = math.sin, math.pi, math.clamp
 local Case = { LAID = 3.62, SHOWN = 4.95, LOWER = 10.1, LONG = 11 }
-Case.SLOT = { dragon = V3(0, 0.045, 0) }
+Case.SLOT = { dragon = V3(0, 0.045, 0), none = V3(0, 0.045, 0) } -- none: there is nothing new; his fingers lie on the one in the middle
 for i, id in { "oak", "wood", "bridge", "glade", "church", "cliffs" } do local a = (i - 1) * pi / 3 - pi / 2 Case.SLOT[id] = V3(0.262 * math.cos(a), 0.045, 0.262 * sin(a)) end
 function Case.board(t: number): (number, Vector3, CFrame) -- how much of his left arm it takes, where that hand is, how the case is turned
 	local up, down = sm(0.05, 0.8, t), sm(Case.LOWER, Case.LOWER + 0.8, t)
