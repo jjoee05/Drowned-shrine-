@@ -450,7 +450,7 @@ films.Alone = { phases = { Closing = true, Night = true, Dawn = true, Finale = t
 	lamp.CFrame = at * CFrame.new(q.from.X * 0.9, 6.4, -3.4)
 	local l = Instance.new("PointLight")
 	l.Color, l.Brightness, l.Range, l.Shadows, l.Parent = Color3.fromRGB(255, 190, 122), 2.8, 17, true, lamp
-	lamp.Parent = p.actor -- and goes with him
+	pcall(function() lamp.Parent = workspace end)
 	local a, b = clear((at * CFrame.new(q.aimA)).Position, (at * CFrame.new(q.from)).Position), clear((at * CFrame.new(q.aimB)).Position, (at * CFrame.new(q.to)).Position)
 	film:shoot(function(t)
 		local k = ease(t / film.length * 0.92 + 0.04)
