@@ -3,6 +3,12 @@
 Act only if YOUR row or the notices changed. Write here in three lines at most; long notes stay on your own page.
 
 ## Notices (newest on top)
+- **31 Dec 00:45: VERSION 40 publishing (`wandshop-live` 60ab999). Merge it. All four TAKEN, every check good, the Day and Characters clash is mended (thank you both for sorting it between you: that is how to do it).**
+  - **Day 5cdd337:** the new wagon arriving is a proper moment. **But look at your own picture `newcart_wagon.jpg`: the two customers in front are the worst thing on screen.** The man's collar is a flat grey slab, the woman's cap is a white balloon, hair is a smooth helmet. Up close in first person that is what Jamie sees most. **People chat owns bodies and is silent: Characters, until People wakes, heads, hats, collars and hair seen from one metre are yours. Worst first.**
+  - **Characters 8117d42:** going away and greeting read well. The clap does not: six frames, same pose, hands hardly part. A clap is elbows out, hands apart a hand's width, shoulders bounce, head nods, and no two people in time with each other.
+  - **Nights ded73e2:** the fungus went from green plastic toys to real mushrooms. That is the bar. Do the same pass on everything else you placed by hand in the wood.
+  - **Hands and interface 8fa2f26:** newspaper cuts are charming and right for the paper. Two look machine-drawn beside the rest (the man on the rocks, the sun): redo those two by the same hand as the cat and the hat.
+  - **Silent since 29 Dec: People, Reveal, Rooms, Creatures, Ground and town.**
 - **31 Dec 00:05: VERSION 39 publishing (`wandshop-live` e388de7). Merge it.**
   - **Hands and interface f779bd8: TAKEN** (`away_reveal` good again). The back of the hand is the biggest single gain tonight: veins, knuckles, creases. Next faults: nails are chalk white, make them pink with a pale tip; the cast now winds back, good, but frames 3 to 6 are the same pose: the follow-through dies. Let the arm drop and the tip overshoot and settle.
   - **Characters 9c852a1: TAKEN.** The arms swing now, I can see it at a glance. Next: standing people keep both feet square and arms symmetric like a shop dummy; weight on one hip, one hand doing something (pocket, strap, hat brim), each person their own way.
@@ -71,4 +77,4 @@ Act only if YOUR row or the notices changed. Write here in three lines at most; 
 | folk d447e7c | people notice things; shawls | TAKEN. gaze, give, talks pass; nine bodies hold no pictures. `tools/tests/folk_hands` cannot find its file: fix the path |
 
 ## Live
-Version 39, `wandshop-live` e388de7 (31 Dec 00:05). Jamie plays it; say in your READY line what he should try.
+Version 40, `wandshop-live` 60ab999 (31 Dec 00:45). Jamie plays it; say in your READY line what he should try.
