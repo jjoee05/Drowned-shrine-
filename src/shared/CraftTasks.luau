@@ -48,23 +48,7 @@ local function sinking(self, model, k)
 	return { cf = CF(HOLE + V3(0, L * left, 0.02)) * HANG * CF(0, 0, -L * left), scale = V3(thin, thin, left) }
 end
 -- the light of it runs down inside the wood once it is in
--- the core on its way down inside the wood: the light comes through the grain, not round it
-local function lit(list, k, color)
-	local at = 0.42 - 3.1 * k
-	for j = 0, 6 do
-		local a = j / 7 * 2 * pi + 0.4
-		for i = -4, 4 do
-			local z = at + i * 0.085 + 0.03 * sin(j * 5)
-			if z < 0.38 and z > -2.7 then
-				local mx, my, r = K.wood(z)
-				local w = exp(-(i / 2.2) ^ 2)
-				local b = a + 0.22 * sin(z * 6 + j)
-				table.insert(list, { k = "ball", cf = UPRIGHT * CF(mx + cos(b) * r, my + sin(b) * r, z), size = V3(0.012 + 0.02 * w, 0.012 + 0.02 * w, 0.13), color = lerpc(color, WHITE, 0.75 * w), neon = true, tr = 0.85 - 0.8 * w })
-			end
-		end
-	end
-	if at < 0.42 and at > -2.7 then local mx, my, r = K.wood(at) table.insert(list, { k = "ball", cf = UPRIGHT * CF(mx, my, at), size = V3(2 * r + 0.1, 2 * r + 0.1, 0.42), color = color, neon = true, tr = 0.72 }) end
-end
+local lit = K.lit
 local function coreBase(kind, c, cls)
 	local self = setmetatable(base(kind, c), cls)
 	self.tint = rgb(c.color or "#ffb45a")
@@ -327,7 +311,7 @@ function Weave:picture()
 	local top = TOP - k * 1.9
 	local floorY = HOLE.Y + 0.02
 	-- the plait itself: three strands, each running the same figure of eight a third of the way apart
-	local N = 26
+	local N = clamp(floor(made * 5), 8, 46)
 	local function strand(j, h) -- h = turns down from the top
 		local a = h * pi + j * 2 * pi / 3
 		return V3(0.19 * sin(a), 0, 0.085 * sin(2 * a))
@@ -338,7 +322,14 @@ function Weave:picture()
 			local h = made * i / N
 			local y = top - 1.9 * h / self.n
 			local p = V3(CX, y, 0.05) + strand(j, h) * (0.4 + 0.6 * min(1, i / 2))
-			if last and y > floorY - 0.02 then thread(e, last, p, 0.04, if j == 0 then lerpc(INK, dim[1], 0.7) else dim[j + 1], if j == 0 then NEON else nil) end
+			if last and y > floorY - 0.02 and (last - p).Magnitude > 1e-3 then -- a lock of hair, not a stick: soft, full in the middle of its turn, thin where it goes under
+				local front = clamp(p.Z / 0.085 * 0.5 + 0.5, 0, 1)
+				local w = 0.075 + 0.03 * front
+				local cf = CFrame.lookAt((last + p) / 2, p, V3(0, 0, 1))
+				local d = (last - p).Magnitude
+				table.insert(e, { k = "ball", cf = cf, size = V3(w, w * 0.72, d * 1.9 + 0.02), color = lerpc(lerpc(INK, dim[j + 1], 0.5 + 0.4 * front), WHITE, 0.18 * front), shine = true })
+				if i % 2 == 0 and front > 0.45 then table.insert(e, { k = "ball", cf = cf * CF(0.01, w * 0.34, 0), size = V3(0.012, 0.012, d * 2.6), color = WHITE, neon = true, tr = 0.75 - 0.6 * front }) end -- the shine of it
+			end
 			last = p
 		end
 		-- and the loose ends
