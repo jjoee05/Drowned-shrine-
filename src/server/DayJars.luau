@@ -109,7 +109,7 @@ function Jars.close()
 	live = nil
 	if not w then return end
 	w.folder:Destroy()
-	for _, a in { w.nib, w.crate } do if a.Parent then a:Destroy() end end
+	for _, a in { w.nib, w.crate, w.lamp } do if a.Parent then a:Destroy() end end
 end
 function Jars.open()
 	Jars.close()
@@ -125,7 +125,8 @@ function Jars.open()
 	p.Parent = f
 	f.Parent = workspace
 	local crate = Actor.spawn("real_crate", CFrame.new(Plan.NIB + Vector3.new(0.6, 0, 2.6)) * CFrame.Angles(0, 0.3, 0), {}, nil, "Nib")
-	local w = { nib = nib, crate = crate, folder = f, busy = false }
+	local lamp = Actor.spawn("real_lantern", CFrame.new(Plan.NIB + Vector3.new(0.3, 1.16, 2.5)), { Lit = true, Lantern = true, Look = { scale = 1.2 } }, nil, "Nib") -- she stood in the darkest bit of the Lane, and one walked past her
+	local w = { nib = nib, crate = crate, lamp = lamp, folder = f, busy = false }
 	w.prompt = Prompt.make(p, { action = "Have a go", object = "Nib's jars", hold = 0.3, dist = 11, name = "Do_jars" }, function(who) if Players.isUp(who) then task.spawn(go, w) end end)
 	live = w
 	if not w.prompt then w.prompt = p:FindFirstChildWhichIsA("ProximityPrompt") end
