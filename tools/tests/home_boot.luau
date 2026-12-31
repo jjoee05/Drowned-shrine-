@@ -137,7 +137,7 @@ sv.CollectionService = {
 for _, n in { "SoundService", "ProximityPromptService", "ContentProvider", "Lighting" } do sv[n] = W.inst(n) end
 M.PreloadAsync = function() end
 sv.ReplicatedFirst = { WaitForChild = function() return { WaitForChild = function() return { _mod = "src/first/LoadScreen" } end } end }
-local realT, realSteps, realFrom = 0, {}, nil
+local realT, realSteps, realFrom, endSeen = 0, {}, nil, nil
 local covers, longest, upAt = 0, 0, nil -- the loading screen (client/Loading): how often, and how long at most
 sv.AssetService = { CreateEditableImage = function() error("not allowed here") end }
 sv.UserGameSettings = nil
@@ -269,7 +269,7 @@ end
 S.boot()
 maps()
 local team = Bots.team()
-local LAST = REAL == "finale" -- mission "finale": a saved game is brought back on the very day of the last night
+local LAST = REAL == "finale" or REAL == "ending" -- "ending": and the last night is won at once: the film, the lane and the account -- mission "finale": a saved game is brought back on the very day of the last night
 if LAST then
 	local mats = {}
 	for id in S.require("src/shared/Items.luau").materials do mats[id] = 6 end
@@ -277,6 +277,7 @@ if LAST then
 		return { day = 30, stage = 6, coins = 4000, rep = 80, materials = mats, wands = {}, upgrades = {}, flags = { dragonDone = 29, firstMade = true, forged = true } }, true
 	end
 end
+if REAL == "ending" then S.require("src/server/Night.luau").finale = function() return true end end
 for i = 1, BOTS do Bots.add(S, team, ({ "Jo", "Barnaby", "Cressida", "Dudley" })[i], { skill = 0.72, newGame = if LAST then false else nil }) end
 local first = team.bots[1]
 if REAL and not LAST then
@@ -1045,6 +1046,16 @@ while S.now() < SECONDS and serious() < 12 do
 	if VISIT then watch() end
 	CLOCK.ahead = S.now() + 1.7e9 - W.now - 0.25
 	W.step(0.25, 1 / 8)
+	if REAL == "ending" then
+		first.afk = S.require("src/server/State.luau").data.phase == "Ending" -- he sits still for the credits
+		local f = ws:FindFirstChild("EndLane")
+		local U = W.require("src/client/UI")
+		if f and turn % 20 == 0 then
+			local n, c = #f:GetChildren(), W.require("src/client/Camera").cframe.Position
+			local k = ("%s lamps %d, camera %.0f %.0f %.0f"):format(tostring(U.current), n, c.X, c.Y, c.Z)
+			if k ~= endSeen then print("  the end: " .. k) endSeen = k end
+		end
+	end
 	if REAL then
 		local N = S.require("src/server/Night.luau")
 		if N.live and N.live.id == REAL then
@@ -1054,7 +1065,7 @@ while S.now() < SECONDS and serious() < 12 do
 			if o and realSteps[#realSteps] ~= o then table.insert(realSteps, o) end
 		end
 	end
-	if MONKEY and (turn % 4 == 0 or REAL and last == "Night") then monkey() end
+	if MONKEY and not first.afk and (turn % 4 == 0 or REAL and last == "Night") then monkey() end
 	forward()
 	do local DC = W.require("src/client/DayChapter") local up = DC.isUp() and DC.now() or nil if up and up ~= cards.last then table.insert(cards, "chapter " .. up .. " at " .. tostring(last)) end cards.last = up end
 	spent.client += os.clock() - c0
@@ -1117,7 +1128,8 @@ end
 print("panels seen: " .. list(panels))
 if REAL then
 	print("the real night: played " .. realT .. " s of " .. REAL .. ", steps: " .. table.concat(realSteps, " | "))
-	if realT < 5 then table.insert(W.errors, "the real night was never played") end
+	if realT < 5 and REAL ~= "ending" then table.insert(W.errors, "the real night was never played") end
+	if REAL == "ending" and not endSeen then table.insert(W.errors, "the ending in the lane was never seen") end
 end
 print(string.format("loading screen: %d times, the longest %.1f s%s", covers, longest, if upAt then ", STILL UP for " .. math.floor(W.env.os.clock() - upAt) .. " s" else ""))
 if covers == 0 or longest > 40 or upAt and W.env.os.clock() - upAt > 40 then table.insert(W.errors, "the loading screen did not come, or did not go") end
