@@ -24,6 +24,11 @@ return function(C)
 			p.Parent = box
 			h.parts[i], h.rel[i], h.by[pc.id] = p, CF(V3(pc.pos[1], pc.pos[2], pc.pos[3]) * scale), p
 		end
+		if model == "night_star" and h.parts[1] then -- a star is a point too bright to look at: what you see is its glow (the rays are hairs in it)
+			local c = Color3.fromHex(o.color or "#ffffff")
+			C.Draw.halo(h.parts[1], c, scale * 1.35, 0.38)
+			C.Draw.halo(h.parts[1], c:Lerp(Color3.new(1, 1, 1), 0.75), scale * 0.42, 0.05)
+		end
 		if o.light and h.parts[1] then
 			local l = Instance.new("PointLight")
 			l.Color, l.Range, l.Brightness, l.Shadows = Color3.fromHex(o.light.k), o.light.r, o.light.b, false
