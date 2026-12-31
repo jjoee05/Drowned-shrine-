@@ -83,8 +83,9 @@ end
 local arts, artsK, artsT, holding = nil, 0, -9, nil
 local function names(dt, t)
 	local a = Combat.arts and Combat.arts()
-	if a and a ~= holding then
-		holding = a
+	local key = a and a.light.name .. "|" .. a.heavy.name -- by name, not by table: the wand arrives as a new table with every word from the server, and this was built again every frame
+	if key and key ~= holding then
+		holding = key
 		artsT = t
 		if arts then arts:Destroy() end
 		arts = Theme.new("CanvasGroup", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0.5, math.floor(-92 * scaler.Scale)), Size = UDim2.fromOffset(700, 86), BackgroundTransparency = 1, GroupTransparency = 1, Parent = gui })

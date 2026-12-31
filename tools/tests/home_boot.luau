@@ -247,6 +247,24 @@ stage("init")
 stage("start")
 local step0_
 if process.env.WRITES then W.tally, W.tallyFrames = {}, 0 step0_ = W.step W.step = function(a, b) W.tallyFrames += math.max(1, math.round(a / (b or 1 / 60))) return step0_(a, b) end end
+-- who makes how many things on the screen: something built again every frame costs a player his frame rate and nobody sees why
+local tally = {}
+do
+	local old = W.env.Instance.new
+	W.env.Instance.new = function(c, ...)
+		local k = c
+		for lv = 2, 7 do
+			local src, ln = debug.info(lv, "sl")
+			if not src then break end
+			if not src:find("Theme") then
+				k ..= " " .. (src:match("([%w_]+/[%w_]+%.luau)") or "?") .. ":" .. tostring(ln)
+				break
+			end
+		end
+		tally[k] = (tally[k] or 0) + 1
+		return old(c, ...)
+	end
+end
 -- ── wire the two together ──
 S.boot()
 maps()
@@ -1079,6 +1097,13 @@ if W.tally then
 	print(string.format("writes a frame: %.0f that change something, %.0f that do not (%d frames)", a, b, f))
 	if process.env.WRITES == "2" then table.sort(l, function(a, b) return a[3] > b[3] end) end
 	for i = 1, math.min(45, #l) do print(string.format("  %7.2f %7.2f  %s", l[i][2], l[i][3], l[i][1])) end
+end
+do
+	local l = {}
+	for k, n in tally do table.insert(l, { k, n }) end
+	table.sort(l, function(a, b) return a[2] > b[2] end)
+	for i = 1, math.min(12, #l) do print("made " .. l[i][2] .. " " .. l[i][1]) end
+	for _, e in l do if e[1]:find("^CanvasGroup") and e[2] > 600 then table.insert(W.errors, "built again and again: " .. e[1] .. ", " .. e[2] .. " times") end end
 end
 print("panels seen: " .. list(panels))
 if REAL then
