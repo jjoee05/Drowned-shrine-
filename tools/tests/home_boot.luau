@@ -793,6 +793,34 @@ while S.now() < SECONDS and serious() < 12 do
 			for k, v in keep do d[k] = v end
 			run(5)
 		end
+		do -- the end in the real Lane (client/DayEnding): dark signs, one name, all of them, and everything is given back
+			local CS, DE, DM, Cam = W.require("src/client/ClientState"), W.require("src/client/DayEnding"), W.require("src/client/DayMakers"), W.require("src/client/Camera")
+			local was, street = CS.data.flags, ws:FindFirstChild("Street")
+			local fake = nil
+			if not street then fake = W.inst("Folder") fake.Name = "Street" fake.Parent = ws end
+			CS.data.flags = { makers = { m3 = true, m4 = true } }
+			for _ = 1, 8 do W.step(0.1, 1 / 10) end
+			local before = DM.count()
+			local ok = DE.begin()
+			for _ = 1, 20 do W.step(0.1, 1 / 10) end
+			local dark, mode = DM.count(), Cam.mode
+			DE.name(1)
+			for _ = 1, 20 do W.step(0.1, 1 / 10) end
+			local one = DM.count()
+			local near = (Cam.cframe.Position - W.env.Vector3.new(-68, 7, -28)).Magnitude
+			DE.name(13)
+			for _ = 1, 20 do W.step(0.1, 1 / 10) end
+			local two = DM.count()
+			DE.all()
+			for _ = 1, 30 do W.step(0.1, 1 / 10) end
+			local all = DM.count()
+			DE.done()
+			for _ = 1, 20 do W.step(0.1, 1 / 10) end
+			print(`  the end in the Lane: {before} lamps before, {dark} dark, {one}, {two}, {all}, after it {DM.count()}; camera {mode}, {math.floor(near)} from the first sign, then {Cam.mode}`)
+			if not ok or before ~= 2 or dark ~= 0 or one ~= 1 or two ~= 2 or all ~= 13 or DM.count() ~= 2 or mode ~= "cutscene" or Cam.mode ~= "play" or near > 12 or ws:FindFirstChild("EndingKey") then table.insert(W.errors, "the end in the Lane is not as it should be") end
+			CS.data.flags = was
+			if fake then fake:Destroy() end
+		end
 		do -- a snow day (client/DaySnow): it comes, it lies higher in the evening, a heap that is cleared is gone, and at night nothing is left
 			local CS, DS = W.require("src/client/ClientState"), W.require("src/client/DaySnow")
 			local d, keep, street = CS.data, { CS.data.dayKind, CS.data.phase, CS.data.mission }, ws:FindFirstChild("Street")

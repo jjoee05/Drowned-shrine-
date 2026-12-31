@@ -26,6 +26,8 @@ return function(ui, d)
 	local root = Theme.new("Frame", { Name = "Ending", Size = UDim2.fromScale(1, 1), BackgroundColor3 = hex("#0a0d1a"), Active = true, ZIndex = 1, Parent = ui.canvas })
 	local p = { root = root, selfOpen = true, context = "ui", full = true, dim = 0, openSound = "page" }
 	local flags = ui.data.flags or {}
+	local okR, Real = pcall(function() return require("../DayEnding") end)
+	local real = okR and Real.begin() -- in the real Lane, before the real signs (day, 31 Dec); without one, the street of paper below
 	-- ── the sky, night over morning ──────────────────────────────────────────────────────────────────────────
 	local bleed = 160 -- past the safe area
 	local function sky(cols, z)
@@ -120,6 +122,18 @@ return function(ui, d)
 		for _, q in s.pool do tween(q, t, { BackgroundTransparency = 0.88 }) end
 		morning(0.62 * lit / SHOPS, t * 2)
 	end
+	if real then
+		root.BackgroundTransparency = 1
+		for _, x in root:GetChildren() do if x:IsA("GuiObject") then x.Visible = false end end
+		local shade = box(root, -bleed, -bleed, W + bleed * 2, H * 0.62 + bleed, { color = hex("#05060c"), z = 3, name = "Shade" }) -- white words on a street full of windows
+		local g = Instance.new("UIGradient")
+		g.Rotation, g.Transparency = 90, NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(0.7, 0.5), NumberSequenceKeypoint.new(1, 1) })
+		g.Parent = shade
+		local foot = box(root, -bleed, H * 0.66, W + bleed * 2, H * 0.34 + bleed, { color = hex("#05060c"), z = 3, name = "Foot" }) -- the names stand below: over them is the sign they belong to
+		local g2 = Instance.new("UIGradient")
+		g2.Rotation, g2.Transparency = 90, NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.35), NumberSequenceKeypoint.new(1, 0.2) })
+		g2.Parent = foot
+	end
 	-- ── the words ───────────────────────────────────────────────────────────────────────────────────────────
 	local stage = Theme.stage(ui.canvas, 1840, 1040, { name = "Words", pad = 14, z = 10 })
 	stage.Parent = root
@@ -154,6 +168,7 @@ return function(ui, d)
 		local names = {}
 		for _, e in list do if e.kind == "name" then table.insert(names, e.text) end end
 		for i = 1, SHOPS do light(i, names[i], true) end
+		if real then Real.all() end
 		morning(1, 5)
 		-- the account of the shop
 		account = box(stage, 0, 0, 1840, 1040, { name = "Account", z = 3 })
@@ -210,13 +225,19 @@ return function(ui, d)
 	skipB = Theme.brassButton(stage, 1500, 18, 320, 74, { name = "SkipCredits", reach = 16, text = "To the morning", color = "dark", size = 32, z = 20, on = finale })
 	p.first = skipB
 	-- ── the reel ────────────────────────────────────────────────────────────────────────────────────────────
-	root.BackgroundTransparency = 0
+	root.BackgroundTransparency = if real then 1 else 0
 	local curtain = box(root, -bleed, -bleed, W + bleed * 2, H + bleed * 2, { color = hex("#080504"), z = 60, name = "Curtain" })
 	tween(curtain, 1.4, { BackgroundTransparency = 1 }, Enum.EasingStyle.Sine)
 	ui.bin:add(task.spawn(function()
 		local i, n = 1, 0
 		while i <= #list and not finished do
 			local e = list[i]
+			if real then
+				local low = e.kind == "name"
+				words.Position = UDim2.fromOffset(0, if low then 590 else 0)
+				local sh = root:FindFirstChild("Shade")
+				if sh and low and not sh:GetAttribute("Gone") then sh:SetAttribute("Gone", true) tween(sh, 1, { BackgroundTransparency = 1 }) end
+			end
 			if e.kind == "title" then
 				show(function(f) return { big(f, e.text or "", 170, 100), big(f, e.sub or "", 330, 46, { font = F.hand, color = C.honey }) } end, 3)
 			elseif e.kind == "role" then -- all the roles in a row go up the screen together
@@ -239,9 +260,10 @@ return function(ui, d)
 			elseif e.kind == "name" then
 				n += 1
 				light(n, e.text)
+				if real then Real.name(n) end
 				Theme.sound("match", { vol = 0.6 })
 				Theme.sound("name", { vol = 0.55, pitch = 0.9 + n * 0.02 })
-				show(function(f) return { big(f, e.text or "", 210, 88, { color = C.brassLight }), big(f, e.sub or "", 344, 38, { font = F.hand }) } end, if n == SHOPS then 2.6 else 1.65)
+				show(function(f) return { big(f, e.text or "", 210, 88, { color = C.brassLight }), big(f, e.sub or "", 344, 38, { font = F.hand }) } end, if n == SHOPS then 3.4 elseif real then 2.3 else 1.65) -- in the real Lane one has to get there first
 			elseif e.kind == "line" then
 				show(function(f) return { big(f, e.text or "", 250, 60, { font = F.head }) } end, 1.7)
 			end
@@ -265,7 +287,10 @@ return function(ui, d)
 		curtain.BackgroundTransparency = 1
 		tween(curtain, 0.55, { BackgroundTransparency = 0 }, Enum.EasingStyle.Sine)
 		if account then Theme.close(account, "drop", nil, true) end
-		task.delay(0.6, done)
+		task.delay(0.6, function()
+			if real then Real.done() end
+			done()
+		end)
 	end
 	p.lit = function() return lit end
 	return p
