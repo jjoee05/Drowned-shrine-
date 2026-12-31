@@ -100,7 +100,16 @@ return function(Kit)
 			kit:prop(if s > 0 then "night_post" else "night_post_b", cf * A(if z > 0 then 4 else -4, r(0, 360), r(-2, 2)), nil, 0.95)
 			Set.trunk(kit, cf, 2, 11)
 			local e = z > 0 and 1 or -1 -- and the stays that hold them back
-			Set.rope(kit, (cf * CF(0, 8, 0)).Position, land.at(s * 8.5, z + e * 11, 0, 0.1).Position, { d = 0.3, sag = 0.4, n = 3, color = "#584a36" })
+			do
+				local p0, p1 = (cf * CF(0, 8, 0)).Position, land.at(s * 8.5, z + e * 11, 0, 0.1).Position
+				local prev = p0
+				for k = 1, 4 do
+					local t = k / 4
+					local p = p0:Lerp(p1, t) - V(0, 0.4 * 4 * t * (1 - t), 0)
+					hemp("a", prev, p, 0.34, "#7d6c52")
+					prev = p
+				end
+			end
 			kit:prop("rope_post", land.at(s * 8.5, z + e * 11, 0, -0.9), nil, 0.55)
 		end
 	end
