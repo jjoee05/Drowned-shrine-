@@ -1123,7 +1123,17 @@ function F.build(H)
 			to(T, s, k * (1 - bah), -0.12, -0.60 + (if hit > 0 then 0.62 else 0.20) * hit, -1.10 + 0.10 * max(0, hit), 0.6, -1, 0.4)
 			to(T, s, bah, 1.15, -0.34, -0.42, 0.7, -1, 0.3)
 			if bah > 0 then T.snap = true end
-			wrist(T, s, -0.15 * hit, 0.35 * k, 0.12)
+			local how = floor((c.m.whoN or 0) / 0.137 + 0.5) % 3 -- each has his own: the flat of the hand, a finger under your nose, a fist on the counter
+			local on = k * (1 - bah)
+			if how == 1 then
+				local wag = sin(t * 15) * pulse(t, 0.95, 1.05, 1.32, 1.42)
+				to(T, s, on * 0.55, -0.05, -0.12 + 0.10 * max(0, hit), -1.12, 0.7, -1, 0.3)
+				wrist(T, s, 0.28 * on - 0.12 * hit, 0.05, 0.12, 0.22 * wag * on)
+				T["idx" .. s] = on
+			elseif how == 2 then
+				wrist(T, s, -0.10 * hit, 0.25 * k, lerp(0.12, 1, on))
+				T.stiff = 1.8
+			else wrist(T, s, -0.15 * hit, 0.35 * k, 0.12) end
 		end
 		local o = if s == "R" then "L" else "R"
 		T["gr" .. o] = lerp(T["gr" .. o], 1, k) -- and the other one is a fist
