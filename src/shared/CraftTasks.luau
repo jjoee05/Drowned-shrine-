@@ -149,7 +149,7 @@ end
 function Tug:score() return clamp(max(0.15, 1 - 0.13 * self.miss - max(0, self.t - 12) / 40) * (if self.phase then 1 else (3 - self.roots) / 3), 0, 1) end
 function Tug:progress() return if self.phase then 0.9 + 0.1 * min(1, self.tp) else (3 - self.roots + self.k) / 3 * 0.9 end
 function Tug:picture()
-	local o = { cam = self.cam, fov = self.fov, wand = UPRIGHT, props = {}, extra = {}, arm = V3(3.0, 1.5, -2.4), armL = V3(-2.8, 0.2, -2.6) }
+	local o = { cut = self.phase or "", cam = self.cam, fov = self.fov, wand = UPRIGHT, props = {}, extra = {}, arm = V3(3.0, 1.5, -2.4), armL = V3(-2.8, 0.2, -2.6) }
 	local e, t = o.extra, self.t
 	local green = rgb("#6f8a4a")
 	if self.phase == "in" then
@@ -307,7 +307,7 @@ end
 function Weave:score() return clamp(self.good / self.n, 0, 1) end
 function Weave:progress() return min(1, (self.i - 1) / self.n) end
 function Weave:picture()
-	local o = { cam = self.cam, fov = self.fov, wand = UPRIGHT, props = {}, extra = {}, arm = ARM }
+	local o = { cut = self.phase or "", cam = self.cam, fov = self.fov, wand = UPRIGHT, props = {}, extra = {}, arm = ARM }
 	local e, t = o.extra, self.t
 	local col = lerpc(self.tint, WHITE, 0.1)
 	local dim = { lerpc(INK, rgb("#aebcf2"), 0.82), lerpc(INK, rgb("#f0e4ff"), 0.78), lerpc(INK, rgb("#7f93dc"), 0.85) }
@@ -684,9 +684,11 @@ function Heart.new(c)
 		table.insert(self.beats, at + short * (1 + 0.15 * self.easy))
 		at += short + gap * (0.82 + 0.5 * k) + (if self.level >= 7 and i % 3 == 0 then 0.35 else 0)
 	end
+	self.beats[self.n] += 1.15 -- before the very last one it holds its breath
+	self.trust, self.dark = 0, 0 -- how well the two of you beat together: the better, the less there is to see. Then it is only heard and felt
 	self.i, self.thump, self.wild, self.run = 1, 9, 1, 0
 	self.prompt = "{press} with every beat"
-	self:eye(0, V3(HOLE.X + 0.1, 4.7, 5.2), V3(HOLE.X + 0.1, 4.1, 0), 42)
+	self:eye(0, V3(HOLE.X + 0.1, 4.75, 5.2), V3(HOLE.X + 0.1, 4.28, 0), 35)
 	return self
 end
 function Heart:step(dt, inp)
@@ -695,6 +697,7 @@ function Heart:step(dt, inp)
 	self.hurt = max(0, (self.hurt or 0) - dt)
 	if self.phase then
 		self.tp += dt
+		self.dark = near(self.dark, 0, dt, 5)
 		self:eye(dt, V3(HOLE.X - 0.5, 4.6, 5.1), V3(HOLE.X + 0.1, 3.5, 0), 42)
 		if self.tp > 1.9 then self.done = true end
 		return self:take()
@@ -707,6 +710,7 @@ function Heart:step(dt, inp)
 		self.good += q
 		self.i += 1
 		self.rung = false
+		self.trust = if q >= 0.8 then min(1, self.trust + 0.26) elseif q > 0.3 then self.trust * 0.7 else 0
 		self.wild = max(0, self.wild + (if q >= 0.8 then -1.25 / self.n elseif q > 0 then -0.6 / self.n else 0.8 / self.n))
 		if self.i > self.n then
 			self.phase, self.tp, self.prompt = "in", 0, ""
@@ -725,7 +729,7 @@ function Heart:step(dt, inp)
 			self.miss += 1
 			self.hits += 1
 			self.hurt = 0.35
-			self.run = 0
+			self.run, self.trust = 0, 0
 			self.good -= 0.4
 			self:say("kick", { p = V3(HOLE.X, 4.4, 0.4) })
 		end
@@ -737,13 +741,15 @@ function Heart:step(dt, inp)
 		next(0)
 	end
 	self.flash = max(0, (self.flash or 0) - dt * 3)
-	self:eye(dt, V3(HOLE.X + 0.1, 4.7, 5.2), V3(HOLE.X + 0.1, 4.1, 0), 42)
+	self.dark = near(self.dark, if self.phase then 0 else self.trust, dt, if self.trust > self.dark then 1.8 else 7)
+	self.prompt = if self.phase then "" elseif self.i == self.n and self.t > self.beats[self.n - 1] + 0.3 then "It holds its breath. Wait for it" elseif self.dark > 0.55 then "Don't look. Listen" elseif self.i < 7 then "{press} with every beat" else ""
+	self:eye(dt, V3(HOLE.X + 0.1, 4.75, 5.2 - 0.35 * self.dark), V3(HOLE.X + 0.1, 4.28, 0), 35)
 	return self:take()
 end
 function Heart:score() return clamp(self.good / self.n, 0, 1) end
 function Heart:progress() return min(1, (self.i - 1) / self.n) end
 function Heart:picture()
-	local o = { cam = self.cam, fov = self.fov, wand = UPRIGHT, props = {}, extra = {}, arm = ARM }
+	local o = { cut = self.phase or "", cam = self.cam, fov = self.fov, wand = UPRIGHT, props = {}, extra = {}, arm = ARM }
 	local e, t = o.extra, self.t
 	local C = V3(HOLE.X, 4.42, 0.12)
 	local beat = exp(-self.thump * 7)
@@ -757,36 +763,66 @@ function Heart:picture()
 		rp = rp:Lerp(HOLE + V3(0.02, 1.7 - 1.7 * smooth((self.tp - 0.6) / 0.6), 0.05), k)
 	end
 	local tail = if self.phase then lp:Lerp(HOLE + V3(0, 0, 0.02), smooth(self.tp / 0.5)) else lp
-	-- the string: cords twisted round each other, swelling in the middle with every beat
-	local n = 14
-	for j = 0, 2 do
+	-- the string: a knot of muscle, cords laid round a fire. With every beat it draws itself together and swells, and the fire shows in the seams
+	local wave = clamp(self.thump * 3.2, 0, 1.4) -- the beat runs along it from the left fist to the right one
+	local cords, n = 7, 13
+	local from, to = if self.phase then tail else lp + (rp - lp).Unit * 0.02, if self.phase then rp else rp + (lp - rp).Unit * 0.02
+	if not self.phase then from, to = lp + (lp - rp).Unit * 0.34, rp + (rp - lp).Unit * 0.34 end
+	local long = (to - from).Magnitude
+	local slim = if self.phase then 1 - 0.75 * smooth(self.tp / 0.7) else 1 -- it goes into the wand as thin as a string
+	local dirk = rgb("#3a0c0c")
+	local flesh = lerpc(rgb("#8a1a14"), self.hue, if self.breath == "fire" then 0.15 else 0.4)
+	for j = 0, cords - 1 do
 		local last
 		for i = 0, n do
 			local k = i / n
-			local m = if self.phase then k else clamp((k - 0.2) / 0.6, 0, 1) -- as thick as the fists are closed where they hold it
-			local a = k * 8 + j * 2.1 + t * 0.6
-			local r = 0.03 + (0.055 + 0.12 * beat) * sin(m * pi) ^ 2
-			local p = (if self.phase then tail else lp + (lp - rp).Unit * 0.34):Lerp(if self.phase then rp else rp + (rp - lp).Unit * 0.34, k) + V3(sh * sin(m * pi) * sin(t * 17 + k * 9) * 1.5, cos(a) * r - 0.12 * sin(m * pi) + sh * sin(m * pi) * cos(t * 21 + k * 7) * 1.5, sin(a) * r)
-			if last and (last - p).Magnitude > 0.001 then thread(e, last, p, (0.045 + 0.05 * sin(m * pi) ^ 2 * (0.6 + beat)) * min(1, (rp - tail).Magnitude / 0.6), lerpc(rgb("#5a1410"), self.hue, (if j == 1 then 0.85 else 0.35) + 0.4 * beat), if j == 1 or beat > 0.4 then NEON else nil) end
+			local m = if self.phase then k else clamp((k - 0.23) / 0.54, 0, 1) -- as thick as the fists are closed where they hold it
+			local hump = sin(m * pi) ^ 2 * slim
+			local here = exp(-((k - wave) / 0.22) ^ 2) * (1 - clamp(self.thump * 1.6 - 0.5, 0, 1))
+			local a = k * 3.4 + j / cords * 2 * pi + 0.25 * sin(t * 0.7)
+			local r = 0.03 + (0.2 + 0.08 * beat + 0.07 * here) * hump * (1 + 0.16 * sin(j * 2.4))
+			local p = from:Lerp(to, k) + V3(sh * sin(m * pi) * sin(t * 17 + k * 9) * 1.5, cos(a) * r - 0.1 * hump + sh * sin(m * pi) * cos(t * 21 + k * 7) * 1.5, sin(a) * r)
+			if last and (last - p).Magnitude > 0.001 then
+				local d = p - last
+				local w = (0.05 + (0.15 + 0.03 * beat) * hump) * min(1, long / 0.6) -- muscle: long soft swellings that lie over one another, no joints
+				table.insert(e, { k = "ball", cf = CFrame.lookAt((p + last) / 2, p), size = V3(w, w * (1 + 0.25 * hump), d.Magnitude * 1.7 + w * 0.5), color = lerpc(lerpc(dirk, flesh, 0.3 + 0.6 * (0.5 + 0.5 * cos(a - 0.6))), self.hue, clamp(0.6 * here + 0.12 * beat, 0, 0.85)), shine = true })
+			end
 			last = p
 		end
 	end
 	if not self.phase then
-		ball(e, C + V3(0, -0.12, 0), 0.17 + 0.17 * beat, lerpc(self.hue, WHITE, 0.4 * beat), glow(0.35))
-		ball(e, C + V3(0, -0.12, 0), 0.34 + 0.5 * beat, self.hue, glow(0.84))
+		-- the fire inside it
+		local along = (rp - lp).Unit
+		local core = CFrame.lookAt(C + V3(0, -0.1, 0), C + V3(0, -0.1, 0) + along)
+		table.insert(e, { k = "ball", cf = core, size = V3(0.34 + 0.14 * beat, 0.34 + 0.14 * beat, 1.0 + 0.1 * beat), color = lerpc(self.hue, WHITE, 0.25 + 0.5 * beat), neon = true, fire = true })
+		
+		-- veins of light on the skin of it
+		for q = 0, 2 do
+			local last
+			for i = 0, 7 do
+				local k = 0.24 + 0.52 * i / 7
+				local m = (k - 0.2) / 0.6
+				local a = k * 3.4 + (q * 2 + 0.5) / cords * 2 * pi + 0.25 * sin(t * 0.7)
+				local r = (0.245 + 0.1 * beat) * sin(m * pi) ^ 2 + 0.03
+				local p = from:Lerp(to, k) + V3(0, cos(a) * r - 0.1 * sin(m * pi) ^ 2, sin(a) * r)
+				if last then thread(e, last, p, 0.016 + 0.016 * exp(-((k - wave) / 0.16) ^ 2), lerpc(self.hue, WHITE, 0.3 + 0.6 * exp(-((k - wave) / 0.16) ^ 2)), NEON) e[#e].fire = true end
+				last = p
+			end
+		end
+		local seen = 1 - smooth((self.dark - 0.25) / 0.5) -- together: nothing to look at any more
 		-- rings close in on it: one for each beat to come
 		for a = 0, 2 do
 			local at = self.beats[self.i + a]
 			if at then
 				local left = at - t
-				if left < 1.15 and left > -0.2 then
-					local r = 0.36 + 1.15 * max(0, left)
+				if left < 1.15 and left > -0.2 and seen > 0.02 and a < 2 then
+					local r = 0.42 + 1.05 * max(0, left)
 					local hit = a == 0 and abs(left) < 0.1
-					for q = 0, 23 do local b = q / 24 * 2 * pi ball(e, C + V3(cos(b) * r, -0.12 + sin(b) * r, 0.25), if hit then 0.03 else 0.017, if hit then WHITE else GOLD, glow(clamp(left * 0.7 - 0.1 + a * 0.15, 0, 0.8))) end
+					for q = 0, 23 do local b = q / 24 * 2 * pi ball(e, C + V3(cos(b) * r, -0.12 + sin(b) * r, 0.25), if hit then 0.03 else 0.017, if hit then WHITE else GOLD, glow(1 - seen * (1 - clamp(left * 0.7 - 0.1 + a * 0.15, 0, 0.8)))) end
 				end
 			end
 		end
-		for q = 0, 23 do local b = q / 24 * 2 * pi ball(e, C + V3(cos(b) * 0.36, -0.12 + sin(b) * 0.36, 0.25), 0.012, WHITE, glow(0.35)) end
+		if seen > 0.02 then for q = 0, 23 do local b = q / 24 * 2 * pi ball(e, C + V3(cos(b) * 0.42, -0.12 + sin(b) * 0.42, 0.25), 0.012, WHITE, glow(1 - 0.65 * seen)) end end
 		-- what it breathes when it is angry
 		local m = floor(3 + 13 * wild)
 		if self.breath == "storm" then
@@ -804,7 +840,11 @@ function Heart:picture()
 				local k = (t * (if self.breath == "fire" then 1.3 else 0.5) + i * 0.618) % 1
 				local x = sin(i * 12.9) * 0.95
 				local dir = if self.breath == "fire" then 1 else -1
-				ball(e, C + V3(x + 0.1 * sin(t * 5 + i), dir * k * 0.95 - 0.05, 0.1 * cos(i * 7)), (if dir > 0 then 0.1 * (1 - k) else 0.03) + 0.006, lerpc(WHITE, self.hue, 0.2 + k), glow(0.15 + 0.6 * k))
+				if dir > 0 then -- tongues of flame that lick up off its back
+					local x2 = sin(i * 12.9) * 0.5
+					local h = 0.34 * sin(k * pi) * (0.6 + 0.4 * sin(i * 5)) * (0.7 + 0.6 * beat)
+					if h > 0.03 then table.insert(e, { k = "ball", cf = CF(C + V3(x2 + 0.05 * sin(t * 6 + i), 0.12 + 0.12 * cos(x2 * 3) + h * 0.4 + 0.2 * k, 0.1 * cos(i * 7))) * A(0, 0, 0.35 * sin(t * 7 + i * 2)), size = V3(0.09 * (1 - 0.6 * k), h, 0.06), color = lerpc(rgb("#ffd070"), self.hue, k), neon = true, fire = true, tr = 0.1 + 0.6 * k }) end
+				else ball(e, C + V3(x + 0.1 * sin(t * 5 + i), dir * k * 0.95 - 0.05, 0.1 * cos(i * 7)), 0.036, lerpc(WHITE, self.hue, 0.2 + k), glow(0.15 + 0.6 * k)) end
 			end
 		end
 	elseif self.tp > 0.9 then lit(e, (self.tp - 0.9) / 0.9, self.hue) end
@@ -815,7 +855,8 @@ function Heart:picture()
 		o.right = fistAt(self, "right", rp, lp - rp, self.walk.g.rope, o.arm)
 		o.left = fistAt(self, "left", lp, rp - lp, self.walk.g.rope, o.arm)
 	end
-	o.light = { p = C + V3(0, 0, 0.9), color = self.hue, b = 0.9 + 3.6 * beat + 0.8 * (self.flash or 0) }
+	o.light = { p = C + V3(0, 0, 0.9), color = self.hue, b = 0.9 - 0.45 * self.dark + 3.6 * beat + 0.8 * (self.flash or 0) }
+	o.dim = 1 - 0.86 * self.dark
 	return o
 end
 
