@@ -891,23 +891,39 @@ function H.new(persona)
 		ey += 0.018 * noise(clock * 2.1, seed + 4)
 		ep += 0.012 * noise(clock * 1.7, seed + 5)
 		if Pm.headFirst then ey, ep = clamp(m.eyeStill and ey or 0, -0.1, 0.1), ep * 0.3 end
+		-- a smile is not drawn, it happens: one corner goes first and stays a little higher (whose, is his own), the cheeks come after it and push the lower lids up, and the eyes narrow
+		local lead = if hash(seed * 3.7) > 0.5 then "R" else "L"
+		local joy = m.joy or { R = 0, L = 0, cheek = 0 }
+		m.joy = joy
+		if m.real then
+			local want = max(0, min(x.smR, x.smL))
+			joy.lead = lerp(joy.lead or 0, want, 1 - exp(-dt * 9))
+			joy.R = lerp(joy.R, joy.lead * (if lead == "R" then 1 else 0.80), 1 - exp(-dt * (if lead == "R" then 30 else 5)))
+			joy.L = lerp(joy.L, joy.lead * (if lead == "L" then 1 else 0.80), 1 - exp(-dt * (if lead == "L" then 30 else 5)))
+			joy.cheek = lerp(joy.cheek, clamp((joy.lead - 0.22) / 0.68, 0, 1), 1 - exp(-dt * 4.5))
+		end
 		for _, k in { "R", "L" } do
 			local e = k == "R" and 1 or -1
 			local b = k == "R" and bR or bL
 			set("Eye" .. k, ANG(ep, 0, 0) * ANG(0, ey - e * 0.025, 0))
-			local open = 0.42 * lid - (if m.real then 0.15 * max(0, x["sm" .. k]) else 0) + 0.55 * max(0, ep) + 0.5 * min(0, ep)
+			local open = 0.42 * lid * (1 - 0.6 * joy.cheek) - 0.07 * joy.cheek + 0.55 * max(0, ep) + 0.5 * min(0, ep)
 			local bt = x["bt" .. k]
-			if m.real then bt += 0.72 * clamp(1 + bt, 0, 1) end -- the made faces were born with their brows down: the whole queue looked cross with you. At rest they are easy; who means to be angry still is
+			if m.real then bt += 0.72 * clamp(1 + bt, 0, 1) - 0.55 * joy.cheek end -- the made faces were born with their brows down: the whole queue looked cross with you. At rest they are easy; who means to be angry still is
 			set("Lid" .. k, ANG(lerp(clamp(open, -0.95, 0.4), -0.98, b), 0, e * (-0.16 * bt) * (1 - b)))
 			local br2 = x["br" .. k] + (if m.real then 0.10 * clamp(1 + bt, 0, 1) else 0)
 			set("Brow" .. k, CF(0, 0.062 * clamp(br2, -1.1, 1.3) - 0.022 * b, 0) * ANG(0, 0, -e * 0.3 * clamp(bt, -1.2, 1.2)))
 			local sm = clamp(x["sm" .. k], -1.2, 1.3)
+			if m.real and sm > 0 then sm = min(sm, 1) + joy[k] - max(0, min(x.smR, x.smL)) end -- what is meant for one corner only stays
+			if has["Cheek" .. k] then
+				local q = joy.cheek * (if k == lead then 1 else 0.88)
+				set("Cheek" .. k, CF((m.faceK or 1) * V3(e * 0.010 * q, 0.033 * q, -0.021 * q)))
+			end
 			if m.real and m.corners then sm += 0.30 * clamp(1 + sm * 3, 0, 1) end -- and the corners of the mouth do not hang
 			if m.real then -- a made face (Shared/FolkSmile). Until 31 Dec the bone lifted the MIDDLE of the lip: whoever was happy frowned
 				local up, dn = max(0, sm), max(0, -sm)
 				local fk = m.faceK or 1
 				local lp = m.lips or 0 -- speaking: + wide (ee), - round and pushed out (oo)
-				if m.corners then set("Mouth" .. k, CF(fk * V3(e * (0.026 * up - 0.008 * dn + (if lp > 0 then 0.020 else 0.034) * lp), 0.034 * up - 0.026 * dn - 0.004 * abs(lp), 0.018 * up + (if lp < 0 then 0.030 else 0.010) * lp)))
+				if m.corners then set("Mouth" .. k, CF(fk * V3(e * (0.034 * up - 0.008 * dn + (if lp > 0 then 0.020 else 0.034) * lp), 0.026 * up - 0.026 * dn - 0.004 * abs(lp), 0.027 * up + (if lp < 0 then 0.030 else 0.010) * lp)))
 				else set("Mouth" .. k, CF(0, -0.024 * up + 0.016 * dn, 0.008 * up) * ANG(0, 0, e * (0.30 * up - 0.20 * dn))) end
 			else set("Mouth" .. k, CF(0, 0.012 * sm, 0) * ANG(0, 0, e * 0.24 * sm)) end
 		end
