@@ -581,10 +581,10 @@ local function firstEvening()
 		return "go"
 	end, Balance.time.closingMax)
 end
--- some evening after a move, when we have locked up: one look at the Inspector when he thinks he is alone (Shared/DayHook). Not on the first night of a chapter: that has its own (server/Hooks)
+-- when we have moved, and locked up: one look at somebody who thinks he is alone (Shared/DayHook). It ends the chapter: the last thing on the evening of the move. Not on the first night of a new one: that has its own (server/Hooks)
 local function alone()
 	local n = D.flags.hook
-	if not n or D.stage < 2 or (D.flags.chapterDay or 0) < 2 then return end
+	if not n or D.stage < 2 or D.flags.endless or D.flags.chapterDay == 1 then return end
 	local q = DayHook[n]
 	D.flags.hook = nil
 	State.patch({ flags = D.flags })
@@ -592,12 +592,22 @@ local function alone()
 	local ok, e = pcall(function()
 		Cast.remove(q.who)
 		local at = CFrame.new(q.at) * CFrame.Angles(0, math.rad(q.yaw), 0)
-		local a = Cast.spawn(q.who, at)
+		local side = at * CFrame.Angles(0, -math.pi / 2, 0) -- the way he walks past
+		local a = Cast.spawn(q.who, if q.walk then side * CFrame.new(0, 0, q.walk) else at)
 		if q.seven then a:SetAttribute("Seven", q.seven) end
 		a:SetAttribute("Stars", 5)
+		if q.wand and D.flags.firstWand then a:SetAttribute("Holding", Items.wandModel(D.flags.firstWand)) end
 		Net.all("Cutscene", "Alone", { n = n, at = at, actor = a, seconds = q.long })
-		Cast.anim(a, q.act)
-		a:SetAttribute("AnimT0", workspace:GetServerTimeNow() - q.skip)
+		if q.walk then
+			task.spawn(function()
+				Actor.walk(a, { at.Position }, 4.2, at)
+				task.wait(1.9)
+				if a.Parent then Actor.walk(a, { (side * CFrame.new(0, 0, -q.walk)).Position }, 4.2) end
+			end)
+		else
+			Cast.anim(a, q.act)
+			a:SetAttribute("AnimT0", workspace:GetServerTimeNow() - (q.skip or 0))
+		end
 		task.wait(q.long - 0.1)
 		Cast.remove(q.who)
 	end)
@@ -622,7 +632,7 @@ local function evening(who: string?)
 		return false
 	end, Balance.time.closingMax)
 	if who and not moved then Cast.leave(who) end
-	if not moved then alone() end
+	alone()
 end
 -- THE CASE WITH SEVEN HOLLOWS (Shared/DaySeven): of every legend we have come home from he takes one sliver. Our own core stays ours. It is what the game counts in, so it is seen, not said
 local function closing()

@@ -422,7 +422,7 @@ Brand.__index = Brand
 local FIRE = CF(X2 - 0.15, 1.37, -1.8) * A(0, pi, 0) * A(rad(-118), 0, 0) * A(0, rad(176), 0) * CF(0, 1.62, 0)
 local IF = CFrame.fromMatrix(V3(0, 0, 0), V3(1, 0, 0), V3(0, 0, 1), V3(0, -1, 0)) * A(0, rad(180), 0) * CF(0, 0.4, 0)
 local MARK = (ONREST * CF(0, 0.118, -0.2)).Position
-local HEAD = V3(-0.42, 0, -0.9).Unit
+local HEAD = V3(-0.78, 0, -0.62).Unit -- the handle comes in from the right, so the hand stands beside the work and not in front of the eye
 local function iron(h, tip, off)
 	local y = -HEAD
 	local z = V3(0, 1, 0)
@@ -464,7 +464,7 @@ function Brand:step(dt, inp)
 	elseif self.phase == "carry" then
 		self.tp += dt
 		self.heat = max(0.9, self.heat)
-		self:eye(dt, V3(X2 + 0.45, 2.75, 3.45), MARK + V3(0.05, 0.15, 0), 34)
+		self:eye(dt, V3(X2 + 0.1, 3.0, 3.9), MARK + V3(0.42, 0.2, 0), 36)
 		if self.tp > 1.5 then
 			self.phase, self.tp = "aim", 0
 			self.prompt = "{press} when it is over the ring"
@@ -475,7 +475,7 @@ function Brand:step(dt, inp)
 		self.heat = max(0.45, self.heat - 0.045 * self.pace * dt)
 		local sh = (0.05 + 0.006 * self.level) * (1 - self.easy)
 		self.wob = Vector2.new(sin(self.t * 2.3) + 0.6 * sin(self.t * 3.9 + 1), cos(self.t * 1.9) + 0.5 * sin(self.t * 4.4)) * sh
-		self:eye(dt, V3(X2 + 0.4, 2.35, 3.0), MARK + V3(0.02, 0.05, 0), 30)
+		self:eye(dt, V3(X2 + 0.05, 2.75, 3.6), MARK + V3(0.38, 0.1, 0), 34)
 		if (self.tp > 0.3 and (inp.press or inp.tap == true and not inp.u)) or self.tp > 14 or (inp.tap and inp.u and (inp.mouse or self.touched)) then
 			self.off = self.at + self.wob
 			self.err = self.off.Magnitude
@@ -495,10 +495,12 @@ function Brand:step(dt, inp)
 			self:say("up", { p = MARK, grade = self.lift, praise = if self.lift == 1 then "Perfect" elseif self.burn < 0.9 then "A bit pale" elseif self.scorch then "Scorched it" else "Good and clear" })
 			if self.scorch then self.hits += 1 end
 		end
-		self:eye(dt, V3(X2 + 0.38, 2.15, 2.75), MARK, 27)
-	else
+		self:eye(dt, V3(X2, 2.5, 3.3), MARK + V3(0.32, 0.06, 0), 32)
+	else -- the iron is lifted away, and there it is: burnt in, still glowing. Time to look at it
 		self.tp += dt
-		if self.tp > 0.3 then self.done = true end
+		self.prompt = ""
+		self:eye(dt, V3(X2 - 0.05, 2.0, 2.7), MARK + V3(0.02, 0, 0), 27)
+		if self.tp > 1.7 then self.done = true end
 	end
 	return self:take()
 end
@@ -535,10 +537,18 @@ function Brand:picture()
 			local to = V3(at.X, 0, -at.Y)
 			if self.phase == "aim" then cf = iron(0.42 + 0.02 * sin(t * 2), 6, to)
 			elseif self.phase == "burn" then cf = iron(0.42 * (1 - smooth(self.tp / 0.16)) - 0.008 + 0.004 * sin(t * 30), 0.7 * sin(t * 3), to)
-			else cf = iron(0.5 * smooth(self.tp / 0.3), 10 * smooth(self.tp / 0.3), to) end
+			else local k = smooth(self.tp / 0.7) cf = iron(0.75 * k, 14 * k, to + V3(0.7, 0, 0.1) * smooth((self.tp - 0.15) / 0.9)) end
 		end
 		-- the chalk ring on the grip: where it has to go
-		if self.phase ~= "carry" or self.tp > 0.8 then
+		if self.phase == "up" then
+			local k = clamp((self.burn or 1) - 0.1, 0, 1)
+			o.rune, o.runeHot = 1, k * (1 - 0.45 * smooth(self.tp / 1.7)) * (if self.scorch then 0.6 else 1)
+			for i = 1, 7 do -- the last sparks run round the cut and go out
+				local q = (self.tp * 1.1 + i * 0.37) % 1
+				if self.tp < 1.3 then ball(e, MARK + V3(0.2 * sin(i * 7), 0.03 + 0.3 * q, 0.1 * cos(i * 5)), 0.013 * (1 - q) + 0.003, lerpc(GOLD, ORANGE, q), { neon = true, tr = 0.1 + 0.8 * q }) end
+			end
+		end
+		if self.phase ~= "carry" and self.phase ~= "up" or self.phase == "carry" and self.tp > 0.8 then
 			local g = if self.phase == "aim" then clamp(1 - (self.at + (self.wob or Vector2.zero)).Magnitude * 2.5, 0, 1) else 1
 			local burn = self.burn or 0
 			local col = if self.phase == "burn" or self.phase == "up" then (if burn < 1 then hot(0.3 + 0.62 * burn) elseif burn < 1.12 then GOLD else lerpc(GOLD, BLACK, (burn - 1.12) * 5)) else lerpc(rgb("#e8e2d4"), GOLD, g)
@@ -546,14 +556,16 @@ function Brand:picture()
 				local a = i / 22 * 2 * pi
 				local q = sin(a) * 1.25 -- how far round the wood
 				local up = V3(0, cos(q), sin(q))
-				ball(e, (ONREST * CF(0, 0, -0.2)).Position + V3(cos(a) * 0.3, 0, 0) + up * 0.142, if self.phase == "aim" then 0.014 else 0.016 + 0.006 * min(burn, 1.2), col, { neon = true, flat = up })
+				ball(e, (ONREST * CF(0, 0, -0.2)).Position + V3(cos(a) * 0.3, 0, 0) + up * 0.142, if self.phase == "aim" then 0.013 else 0.012 + 0.003 * min(burn, 1.2), col, { neon = true, flat = up })
 			end
 		end
 		o.light = { p = cf.Position + (cf * CF(0, -1.62, -0.3)).Position * 0 + V3(0, 0, 0), color = ORANGE, b = 0.9 * self.heat }
 		o.light.p = (cf * CF(0, -1.62, 0)).Position + V3(0, 0.35, 0.5)
+		if self.phase == "up" then o.smoke = 0.9 * (1 - smooth(self.tp / 1.5)) o.light.p = MARK + V3(0, 0.4, 0.4) end
 		if self.phase == "burn" then o.smoke = 0.4 + self.burn o.light.b = 0.8 + 1.1 * self.burn end
 	end
 	o.props.iron = { cf = cf }
+	if self.phase == "aim" or self.phase == "burn" or self.phase == "up" then o.heat = min(1, self.heat) * 0.72 end -- black iron round a glowing face
 	-- the hand is on the bellows' side of nothing while it heats; then it has the iron
 	local cam = self.cam.Position
 	local G2 = cf * IF:Inverse()
@@ -655,11 +667,19 @@ end
 function Collar:ring(at, list, heat, live) -- at = the collar's own frame: X along the wand
 	local col = if heat < 0.28 then rgb("#c9ced6") else lerpc(rgb("#c9ced6"), hot(min(0.26 + heat * 0.4, 0.7)), min(1, (heat - 0.2) * 2.2))
 	local neon = heat > 0.42
-	for i = 0, 15 do
-		local a = i / 16 * 2 * pi
-		table.insert(list, { k = "block", cf = at * A(a, 0, 0) * CF(0, RING - 0.02, 0), size = V3(RW, 0.05, 0.075), color = if i % 2 == 0 then col else lerpc(col, BLACK, 0.08), neon = neon, metal = not neon })
+	-- a band with a belly, turned over at both ends into a twisted cord
+	for i = 0, 8 do
+		local u = (i - 4) / 4.5
+		local r = RING + 0.012 - 0.03 * u * u
+		local c = if neon then lerpc(col, rgb("#8a1c08"), 0.55 * u * u) else lerpc(col, BLACK, 0.1 * (i % 2) + 0.12 * u * u)
+		table.insert(list, { k = "cyl", cf = at * CF(u * RW * 0.5, 0, 0), size = V3(RW / 9 + 0.004, 2 * r, 2 * r), color = c, neon = neon, metal = not neon })
 	end
-	for _, s in { -1, 1 } do table.insert(list, { k = "cyl", cf = at * CF(s * RW * 0.5, 0, 0), size = V3(0.05, RING * 2 + 0.065, RING * 2 + 0.065), color = lerpc(col, WHITE, 0.12), neon = neon, metal = not neon }) end
+	for _, s in { -1, 1 } do
+		for i = 0, 15 do
+			local a = i / 16 * 2 * pi
+			table.insert(list, { k = "ball", cf = at * CF(s * RW * 0.5, 0, 0) * A(a, 0, 0) * CF(0, RING - 0.004, 0) * A(0, rad(38) * s, 0), size = V3(0.05, 0.05, 0.1), color = lerpc(col, if neon then rgb("#ffd890") else WHITE, 0.18), neon = neon, metal = not neon })
+		end
+	end
 	for _, m in self.marks do ball(list, (at * A(m.a, 0, 0) * CF(m.z, RING + 0.004, 0)).Position, 0.028, lerpc(col, BLACK, 0.55), nil) end
 	return col, neon
 end
@@ -1157,7 +1177,16 @@ end
 local KIND = { catch = Catch, brand = Brand, collar = Collar, silver = Silver, candles = Candles, birds = Birds, surge = Surge }
 Play.KIND = KIND
 -- the games that belong to one thing you unlock (Shared/CraftTasks): the unicorn's hair is woven, the leaf rune is grown...
-local KIT = { hot = hot, G = G, base = base, Aim = Aim, aimBase = aimBase, thread = thread, ball = ball, lerpc = lerpc, rgb = rgb, near = near, hot = hot, stick = stick, HOLE = HOLE, UPRIGHT = UPRIGHT, HANG = HANG, FEEDS = FEEDS, ONREST = ONREST, X = X, U = U, wick = wick, LONG = LONG, coreModel = Play.coreModel, EYE = EYE, LOOKS = LOOKS }
+-- how thick the wand really is at a place along it (measured on the model, bench_wand: wand_f_fine). z = along the wand, the tip is -. → where the middle of the wood is (it is a crooked wand), its radius
+local WOOD = { 0.065, 0.074, 0.106, 0.088, 0.09, 0.1, 0.095, 0.078, 0.082, 0.088, 0.091, 0.092, 0.092, 0.09, 0.086, 0.083, 0.081, 0.081, 0.086, 0.098, 0.112, 0.124, 0.124, 0.111, 0.094, 0.075, 0.05 } -- from -0.62 on, every 0.04
+local function wood(z)
+	local mx, my = clamp(0.0068 - 0.0215 * (z - 0.13), 0.001, 0.02), 0.0095
+	if z < -0.62 then return mx, my, 0.062 - 0.013 * clamp((-0.62 - z) / 2.1, 0, 1) * 1.8 end
+	local k = clamp((z + 0.62) / 0.04, 0, #WOOD - 1.001)
+	local i = floor(k)
+	return mx, my, WOOD[i + 1] + (WOOD[i + 2] - WOOD[i + 1]) * (k - i)
+end
+local KIT = { wood = wood, hot = hot, G = G, base = base, Aim = Aim, aimBase = aimBase, thread = thread, ball = ball, lerpc = lerpc, rgb = rgb, near = near, hot = hot, stick = stick, HOLE = HOLE, UPRIGHT = UPRIGHT, HANG = HANG, FEEDS = FEEDS, ONREST = ONREST, X = X, U = U, wick = wick, LONG = LONG, coreModel = Play.coreModel, EYE = EYE, LOOKS = LOOKS }
 for kind, class in require("./CraftTasks")(KIT) do KIND[kind] = class end
 for kind, class in require("./CraftCarve")(KIT) do KIND[kind] = class end -- the shaping of the wood, and the lacquer
 function Play.new(kind, c) return KIND[kind].new(c) end
@@ -1174,6 +1203,7 @@ function Play.show(walk, o, pic)
 	local function out(cf) return O * (CF(cf.Position * S) * cf.Rotation) end
 	local eye = pic.cam.Position + (pic.arm or V3(0, 0, 0)) -- arm = where the shoulder is moved to, so that the sleeve does not hide the work
 	o.cam, o.fov = out(pic.cam), pic.fov
+	o.cut = pic.cut
 	o.props.wand = { cf = out(pic.wand), world = true }
 	for _, n in { "plume", "iron", "hammer", "die", "knife", "lathe", "gouge", "pot" } do
 		local q = pic.props[n]
@@ -1192,6 +1222,7 @@ function Play.show(walk, o, pic)
 	end
 	o.heat = pic.heat or o.heat
 	o.smoky = pic.smoke
+	if pic.rune then o.rune, o.runeHot = pic.rune, pic.runeHot or 0 end
 	o.dim = pic.dim
 	return o
 end

@@ -683,7 +683,7 @@ while S.now() < SECONDS and serious() < 12 do
 			local who
 			for _, p in ws:FindFirstChild("Actors"):GetChildren() do local r = W.require("src/client/ActorRenderer").rigOf(p) if r and r:boneCF("HandL") then who = p break end end
 			local l = {}
-			for n = 4, 6 do
+			for _, n in { 1, 3, 4, 5, 6 } do
 				local before, long = #ws:GetChildren(), 0
 				St.play("Alone", { n = n, at = who.CFrame, actor = who, seconds = H[n].long })
 				for i = 1, 120 do W.step(0.1, 1 / 10) if St.busy() ~= "Alone" then break end long = i / 10 end

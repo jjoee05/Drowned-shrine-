@@ -410,6 +410,7 @@ end
 function Cast.goal(key: string, vars: any?, fallback: string?)
 	if key == "night" and State.data.day <= 1 then key = "tut_night" end -- one job, no board to read
 	local s = Util.fill(Toasts.objective[key] or fallback or "", vars)
+	if key == "tut_night" then s = "First of seven legends: The Falling Oak" end
 	local legend = if key == "night" and not State.data.flags.endless then DaySeven.next(State.data.flags, State.data.stage) else nil
 	if legend then s = `Core {legend.n} of 7: {legend.title}` end -- the night has one thing to go for, and it is the same thing the Inspector counts
 	local at = DayGoal.spot[key]

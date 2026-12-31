@@ -24,12 +24,12 @@ while tt<.992:
 u,t,sz=map(np.concatenate,(u,t,sz));y=np.sin(u*2*np.pi);keep=(y>-.80)&(R.rand(len(u))>.012);u,t,sz=u[keep],t[keep],sz[keep];o=np.argsort(-t);u,t,sz=u[o],t[o],sz[o]
 P,N=skinp(u,t);c=hide(P,u)*(1+R.normal(0,.10,(len(P),1)));wr=R.rand(len(P),1)**3
 def scol(t_,e): q=c*(.42+.58*min(1,t_*1.9));return q*(1.0 if e else .72)+(GD*.35+.10)*(.30*wr)*(1 if t_>.6 or e else 0)
-W_=2*np.pi*wd(t)*.97/na*1.55;s=plume(P,N,np.repeat(A(0,0,1)[None],len(P),0),sz*2.05,W_,scol,R,lift=.10,rows=(0,.38,.78,1),wide=(.70,1,.72,0),camber=.13,jit=.02,soft=.45,droop=.10);s['W']=Wb(s['src']);k.add('scales','Scale',s)
+W_=2*np.pi*wd(t)*.97/na*1.55;s=horny(P,N,np.repeat(A(0,0,1)[None],len(P),0),sz*2.05,W_,c*1.12,R,lift=.09,rim=c*1.5+GD*.35,keel=.15,jit=.02,rows=(0,.58,1),wide=(.76,1,.40),turn=.85,rock=.10);s['W']=Wb(s['src']);k.add('scales','Scale',s)
 bt=[];tt=.03
 while tt<.985:
     st=.30*wd(tt)**.6;t0,t1=tt,tt+st*1.35/LEN
-    def f(a,b,t0=t0,t1=t1): q=.75+(a-.5)*.42;p,_=skinp(q,t0+(t1-t0)*b,.02+.07*b*np.sin(np.pi*np.clip(a,.02,.98))**.3);return p
-    q=sheet(f,7,2,lambda a,b,p:np.repeat(BL[None],len(a),0)*(.50+.50*b)[:,None]*(1+.22*noise(p*1.3,3))[:,None]);
+    def f(a,b,t0=t0,t1=t1): q=.75+(a-.5)*.42;sn=np.sin(np.pi*np.clip(a,.02,.98))**.3;p,_=skinp(q,t0+(t1-t0)*np.minimum(b/.86,1)*(1-.10*np.abs(2*a-1)**3),.02+(.03+.075*np.minimum(b/.86,1)**1.5)*sn*np.where(b>.9,.25,1));return p
+    q=sheet(f,6,4,lambda a,b,p:mix(np.repeat(BL[None],len(a),0),np.repeat((GN*.9)[None],len(a),0),np.clip(np.abs(2*a-1)**2.2*.75+.55*ss(.05,.45,noise(p*A(1.6,1.6,.8),8))+.25*ss(.2,.4,noise(p*4,9)),0,1))*np.where(b>.9,.20,.42+.62*np.minimum(b,.8))[:,None]*(1+.22*noise(p*1.3,3)+.10*np.sin(a*40+4*noise(p*2,1)))[:,None]);
     if q['n'][:,1].mean()>0: q['i']=q['i'][:,::-1];q['n']=-q['n']
     q['W']=Wb(q['v']);bt.append(q);tt+=st/LEN
 k.add('belly','Scale',*bt)
@@ -65,16 +65,16 @@ one=lambda b:(lambda p:np.eye(len(BN))[[BN.index(b)]*len(p)]);inr=lambda c:(c[:,
 def mth(p,N,c,m): r=mix(flat('#8b5a55',len(p)),flat('#3a1a1c',len(p)),np.clip(.35+noise(p*A(2,1,1.2),4)+ss(Z-3,Z-1.2,p[:,2]),0,1));return np.where(m[:,None],r*(1+.16*np.sin(p[:,2]*9))[:,None],c)
 k.add('head','Skin',dict(v=hv,n=hn,c=mth(hv,hn,hide(hv,0)*(.55+.25*noise(hv*3,2))[:,None],inr(hv)&(hn[:,1]<-.2)),i=hf,src=hv,W=one('Head')(hv)),dict(v=jv,n=jn,c=mth(jv,jn,mix(hide(jv,0),np.repeat(BL[None],len(jv),0),.5+0*jv[:,0])*(.55+.25*noise(jv*3,2))[:,None],jt(jv)&(jn[:,1]>.2)),i=jf,src=jv,W=one('Jaw')(jv)))
 hs=lambda p:np.clip(.17+.055*(p[:,2]-Z+5.2),.15,.42)
-def hc(v,n,f,Bd,num,bad,b,dk=1.): P,N=scatter(v,n,f,num,lambda c:np.where(bad(c),0,1/hs(c)**2),R);o=np.argsort(-P[:,2]);P,N=spaced(P[o],N[o],lambda p:hs(p)*.60,R);c=hide(P,0);c=mix(c,np.repeat(BL[None],len(P),0),dk+0*P[:,0])*(1+R.normal(0,.10,(len(P),1)));q=plume(P,N,Bd.flow(P),hs(P)*1.05,hs(P)*.98,lambda t,e:c*(.45+.55*min(1,t*2))*(1 if e else .8),R,lift=.09,rows=(0,.35,.78,1),wide=(.75,1,.75,0),camber=.12,soft=.5);q['W']=one(b)(q['src']);return q
+def hc(v,n,f,Bd,num,bad,b,dk=1.): P,N=scatter(v,n,f,num,lambda c:np.where(bad(c),0,1/hs(c)**2),R);o=np.argsort(-P[:,2]);P,N=spaced(P[o],N[o],lambda p:hs(p)*.60,R);c=hide(P,0);c=mix(c,np.repeat(BL[None],len(P),0),dk+0*P[:,0])*(1+R.normal(0,.10,(len(P),1)));q=horny(P,N,Bd.flow(P),hs(P)*1.08,hs(P)*1.02,c*1.1,R,lift=.09,rim=c*1.5+GD*.3,keel=.13);q['W']=one(b)(q['src']);return q
 eyh=lambda c:np.hypot(c[:,1]-Y-.5,(c[:,2]-Z+2.2)/1.2)<.27
 k.add('face','Scale',hc(hv,hn,hf,H,16000,lambda c:inr(c)|(eyh(c)&(np.abs(c[:,0])>.5)),'Head',0.),hc(jv,jn,jf,JW,10000,jt,'Jaw',.45))
 bn=[];th=[]
 for s in(1,-1):
     for i in range(17):
-        z=-5.25+.24*i;x=np.interp(z,[-5.4,-5,-4.4,-2.6,-1.4],[.22,.46,.55,.70,.92]);l=(.22+.52*(np.sin(i*2.1+s)**2)*(1 if i<12 else .5))*R.uniform(.8,1.2);p=h(x*s,-.02,z)
-        if R.rand()>.08: th.append(k.on('Head',tube([p,p+A(.05*s,-l*.5,-.03),p+A(-.03*s,-l,.12)],lambda t:.060*(1-t)**.7+.004,lambda u,v,q:mix(flat('#8a7f5c',len(u)),flat('#d9d3bd',len(u)),ss(.05,.5,v)),6,6)))
+        z=-5.25+.24*i;x=np.interp(z,[-5.4,-5,-4.4,-2.6,-1.4],[.22,.46,.55,.70,.92]);l=(.20+.42*(np.sin(i*2.1+s)**2)*(1 if i<12 else .5))*R.uniform(.8,1.2)*(1.7 if i in(1,2,6) else 1);tr_=.085*(1.35 if i in(1,2,6) else 1);p=h(x*s,-.02,z)
+        if R.rand()>.08: th.append(k.on('Head',tube([p,p+A(.05*s,-l*.5,-.03),p+A(-.03*s,-l,.12)],lambda t,tr_=tr_:tr_*(1-t)**.75+.004,lambda u,v,q:mix(flat('#8a7f5c',len(u)),flat('#d9d3bd',len(u)),ss(.05,.5,v)),6,6)))
         z+=.12;x=np.interp(z,[-5.1,-4.7,-4,-2,-1],[.18,.40,.48,.72,.9]);p=h(x*s,-.52,z)
-        if i>0 and R.rand()>.08: th.append(k.on('Jaw',tube([p,p+A(.05*s,l*.45,-.02),p+A(0,l*.9,.10)],lambda t:.055*(1-t)**.7+.004,lambda u,v,q:mix(flat('#8a7f5c',len(u)),flat('#d9d3bd',len(u)),ss(.05,.5,v)),6,6)))
+        if i>0 and R.rand()>.08: th.append(k.on('Jaw',tube([p,p+A(.05*s,l*.45,-.02),p+A(0,l*.9,.10)],lambda t:.078*(1-t)**.75+.004,lambda u,v,q:mix(flat('#8a7f5c',len(u)),flat('#d9d3bd',len(u)),ss(.05,.5,v)),6,6)))
     for x,y,z,a,b,c_,r in((.88,.95,-1.55,1.35,1.75,.25,.20),(1.12,.62,-1.0,1.95,1.0,.65,.14),(.42,1.02,-.9,.6,1.6,.55,.13)): bn.append(k.on('Head',horn([h(s*x,y,z),h(s*(x+(a-x)*.45),y+(b-y)*.62,z+(c_-z)*.42),h(s*a,b*(1 if s>0 or r<.2 else .8),c_)],r,'#5a513c','#b5a883',rings=9,nv=24)))
     q='R' if s>0 else 'L';w=[h(s*.42,.06,-5.15),h(s*.95,-.05,-5.2),h(s*1.35,-.3,-4.7),h(s*1.9,-1,-3.7),h(s*2.05,-1.7,-2.4)]
     bn.append(k.on('Whisk'+q,tube(w[:3],lambda t:.085-.03*t,lambda u,v,p:flat('#6d6547',len(u)),6,8)));bn.append(k.on('Whisk2'+q,tube(w[2:],lambda t:.055*(1-.85*t)+.004,lambda u,v,p:flat('#6d6547',len(u)),6,14)))

@@ -152,6 +152,23 @@ def plume(P,N,F,L,W,col,R,lift=.08,rows=(0,.5,.86,1),wide=(.30,1.,.72,0),camber=
             if j<k-2 or wide[-1]>0: I.append((a+e,b+e+1,b+e))
     V=np.stack(V,1);C=np.stack([np.broadcast_to(c,(n,3)) for c in C],1);M=np.stack(M,1);I=np.array(I);m=3*k;g=np.cross(V[:,I[0][1]]-V[:,I[0][0]],V[:,I[0][2]]-V[:,I[0][0]]);idx=(np.arange(n)[:,None,None]*m+I[None]);bad=(g*U).sum(1)<0;idx[bad]=idx[bad][:,:,::-1]
     return dict(v=V.reshape(-1,3),n=M.reshape(-1,3),c=np.clip(C.reshape(-1,3),0,1),i=idx.reshape(-1,3),src=np.repeat(P,m,0))
+def horny(P,N,F,L,W,c,R,lift=.1,rim=None,keel=.16,rows=(0,.40,.80,1),wide=(.84,1.,.84,.40),jit=.05,turn=.75,rock=.13,droop=.13,thick=.05):
+    """one scale of horn each, with a body to it (31 Dec, nights): domed across and keeled down the middle, so each catches the light by itself; a rounded end that turns down and shows its thickness; dark where the next one lies on it,
+    worn pale along the keel and the rim. c = n colours, rim = the worn colour. Three points a row: the roundness is in the normals, so it costs what a flat card did"""
+    n=len(P);L=np.asarray(L)*np.ones(n);W=np.asarray(W)*np.ones(n);T=unit(F-(F*N).sum(1,keepdims=True)*N+R.normal(0,jit,(n,3)));D=unit(T+N*(np.asarray(lift)*np.ones(n))[:,None]);S=unit(np.cross(D,N));U=np.cross(S,D);U=np.where((U*N).sum(1,keepdims=True)<0,-U,U);V=[];C=[];M=[]
+    k0=np.asarray(keel)*np.ones(n);wob=R.normal(0,.10,(n,len(rows)));tone=1+R.normal(0,.12,(n,1));worn=np.clip(R.normal(.35,.22,(n,1)),.05,.9);rk=unit(N+R.normal(0,rock,(n,3)));rim=c*1.9+.05 if rim is None else rim;nr=len(rows);E=(-1,0,1);q_=len(E)
+    grow=R.uniform(0,6.28,(n,1))
+    for j,(t,w) in enumerate(zip(rows,wide)):
+        ce=P+D*(L*t)[:,None]-U*(droop*L*t**2.2)[:,None]
+        for i,e in enumerate(E):
+            h=(1-abs(e)**1.8)*.75+.25*(1-abs(e))**2;V.append(ce+S*(W*.5*w*e*(1+wob[:,j]))[:,None]+U*(k0*W*w**.5*h)[:,None]-D*(L*.05*abs(e)**2*(t>.6))[:,None])
+            q=c*tone*(.34+.66*min(1,t*1.7))*(1-.22*(abs(e)>.4)*(abs(e)<.8))*(1+.10*np.sin(t*17+grow));ed=worn*(.62 if j==nr-1 else .30 if abs(e)==1 and t>.3 else .42 if e==0 and t>.3 else 0);C.append(q*(1-ed)+rim*ed);M.append(unit(rk*.9+S*(turn*e)+D*(.55*(t>.85))))
+    m=q_*nr;V+= [V[(nr-1)*q_+i]-U*(thick*W)[:,None]-D*(.02*L)[:,None] for i in range(q_)];C+=[c*.22]*q_;M+=[unit(D+N*.2)]*q_
+    I=[]
+    for j in range(nr):
+        for i in range(q_-1): a,b=j*q_+i,j*q_+q_+i;I+=[(a,a+1,b+1),(a,b+1,b)]
+    V=np.stack(V,1);C=np.stack(C,1);M=np.stack(M,1);I=np.array(I);k=m+q_;idx=np.arange(n)[:,None,None]*k+I[None];g=np.cross(V[:,I[0][1]]-V[:,I[0][0]],V[:,I[0][2]]-V[:,I[0][0]]);bad=(g*U).sum(1)<0;idx[bad]=idx[bad][:,:,::-1]
+    return dict(v=V.reshape(-1,3),n=M.reshape(-1,3),c=np.clip(C.reshape(-1,3),0,1),i=idx.reshape(-1,3),src=np.repeat(P,k,0))
 def spaced(P,N,d,R): # throw out roots that crowd one another: d(p) = room each wants
     T=cKDTree(P);keep=np.ones(len(P),bool);r=d(P)
     for i in range(len(P)):
