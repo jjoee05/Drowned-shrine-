@@ -164,6 +164,7 @@ for id in ids do
 		local m = `{id} #{i}`
 		local W = director({ state = { phase = PH[id] or "Day", players = two, stage = 3 } })
 		local a = part(W, V3(2.5, 0, 10))
+		if id == "Hook" and not rawget(W.env.workspace, "_ch") then rawset(W.env.workspace, "_ch", {}) rawset(W.env.workspace, "_e", {}) end -- it hangs a lamp in the lane
 		W.fire("Cutscene", id, if i == 1 and (id == "Hook" or id == "Unseen") then { actor = a, seconds = 6, n = 1, at = CF(2.5, 0, 10), from = V3(6, 5, 3), to = V3(4, 5, 5), at0 = V3(2.5, 4, 10), at1 = V3(2.5, 4.5, 10) } elseif i == 1 then { actor = a, seconds = 6, name = "Sorrel Dankworth", title = "The Falling Oak", to = 2, sold = true, shake = 0.4, text = "One by one." } elseif i == 2 then nil elseif i == 3 then { actor = "gone", seconds = 0 / 0, title = 7, name = {}, at = "there" } else { seconds = 1e9, actor = a })
 		W.step(0.5)
 		if i == 1 then check(W.story.busy() == id, m .. ": nothing plays") end
