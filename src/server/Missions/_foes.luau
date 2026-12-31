@@ -8,13 +8,14 @@
 -- foe.hold = true freezes a brain (for scenes). Add a row to Foes.kinds to make a new enemy; rows are data only.
 local Kit = require("./_kit")
 local Combat, Actor = Kit.Combat, Kit.Actor
+local Items = require(game:GetService("ReplicatedStorage").Shared.Items)
 local V3, FLAT = Vector3.new, Vector3.new(1, 0, 1)
 local Foes = {}
-local HUSHED_LOOK = { groups = { body = "tall", outfit = "robe", cloak = "hood", head = "long", nose = "long", hair = "none", beard = "none", hat = "hood", extra = "none" }, colors = { skin = "#b9bcc0", outfit = "#3a3942", cloak = "#2a2831", hat = "#2a2831", trim = "#7a4b9c", eyes = "#c9b8dc" } }
-local TRAPPER_LOOK = { groups = { body = "stout", outfit = "coat", cloak = "short", head = "square", nose = "big", hair = "short", beard = "short", hat = "cap", extra = "satchel" }, colors = { skin = "#c79a7c", outfit = "#4c4030", cloak = "#39402f", hat = "#33291d", trim = "#6b4527", eyes = "#2a1a10" } }
+local HUSHED_LOOK = { person = "thief", groups = { body = "tall", outfit = "robe", cloak = "hood", head = "long", nose = "long", hair = "none", beard = "none", hat = "hood", extra = "none" }, colors = { skin = "#b9bcc0", outfit = "#3a3942", cloak = "#2a2831", hat = "#2a2831", trim = "#7a4b9c", eyes = "#c9b8dc" } }
+local TRAPPER_LOOK = { person = "thief", groups = { body = "stout", outfit = "coat", cloak = "short", head = "square", nose = "big", hair = "short", beard = "short", hat = "cap", extra = "satchel" }, colors = { skin = "#c79a7c", outfit = "#4c4030", cloak = "#39402f", hat = "#33291d", trim = "#6b4527", eyes = "#2a1a10" } }
 Foes.HUSHED_LOOK, Foes.TRAPPER_LOOK = HUSHED_LOOK, TRAPPER_LOOK
 -- canonical action → state name in that model's Anim module
-local HUMAN = { idle = "idle", walk = "walk", run = "run", wind = "angry", strike = "flick", cast = "cast", hurt = "hurt", stun = "nervous", die = "down", rise = "idle" }
+local HUMAN = { idle = "idle", walk = "walk", run = "run", wind = "draw", strike = "flick", cast = "cast", hurt = "hurt", stun = "nervous", die = "down", rise = "idle" }
 local WIGHT = { idle = "idle", walk = "walk", run = "run", wind = "windup", strike = "attack", cast = "windup", hurt = "hurt", stun = "stunned", die = "die", rise = "rise" }
 Foes.HUMAN, Foes.WIGHT = HUMAN, WIGHT
 Foes.kinds = {
@@ -45,6 +46,10 @@ function Foes.spawn(M, kind, cf, o)
 	if K.scale then look.scale = K.scale end
 	local a = M:actor(K.model, cf, { Look = look, Mood = "angry", Foe = kind, WandColor = o.wandColor or "#b46bff" }, nil, kind)
 	local wood = K.model == "bark_wight"
+	if K.model == "customer" then -- a real body under a hood, and it stands as somebody stands who means it
+		a:SetAttribute("Guard", true)
+		if K.cast then a:SetAttribute("Holding", Items.wandModel({ pattern = "duel" })) end
+	end
 	-- moonlight on its edges, from behind and above: you read a dark thing by its outline. It jumps when an arm goes up
 	local hook, edge = Instance.new("Attachment"), Instance.new("PointLight")
 	hook.Name, hook.Position = "Edge", V3(0, (K.height or 3) * 1.9, 2.6)

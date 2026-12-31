@@ -687,6 +687,7 @@ while S.now() < SECONDS and serious() < 12 do
 				W.step(1 / 30, 1 / 30)
 				up = up or Jig.isUp()
 				if J.beats[next] and w0:GetServerTimeNow() - t0 >= J.beats[next] - 0.02 then next += 1 Jig.clap() end
+				if process.env.JIGSHOT and next == 14 then fs.writeFile(`build/shots/day_jig.json`, require("@lune/serde").encode("json", { nodes = W.dump(), count = W.count() })) end
 			end
 			J.judge = judge
 			w0:SetAttribute("Jig", nil)

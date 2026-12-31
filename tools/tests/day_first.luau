@@ -47,7 +47,7 @@ for _, hit in { true, false } do
 	local enemy, made = Kit.Combat.enemy, 0
 	Kit.Combat.enemy = function(part, x)
 		local e = enemy(part, x)
-		if part.Name == "FirstLantern" then made += 1 if hit then S.task.spawn(function() S.task.wait(1.5 * made) if e.alive then e:hurt(9, { by = M("server/Players").list()[1], at = e:center() }) end end) end end
+		if part.Name == "FirstLantern" and part:GetAttribute("Lantern") then made += 1 if hit then S.task.spawn(function() S.task.wait(1.5 * made) if e.alive then e:hurt(9, { by = M("server/Players").list()[1], at = e:center() }) end end) end end
 		return e
 	end
 	local t, from, to, title = 0, nil, nil, nil

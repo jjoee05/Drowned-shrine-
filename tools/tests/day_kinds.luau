@@ -217,7 +217,6 @@ for _, n in { 1, 3 } do
 	for _ = 1, n do wand(M, "oak", "feather") end
 	local hollow = M("shared/CaseGen").new(S.rnd, 6, D.day, 6, "hollow")
 	hollow.name, hollow.first, hollow.budget = "Vesper Hollow", "Inspector", 900
-	C.outcome = nil
 	local cases = {}
 	for i = 1, 4 do
 		local c = M("shared/CaseGen").new(S.rnd, 2, D.day, 2)
@@ -225,9 +224,22 @@ for _, n in { 1, 3 } do
 		table.insert(cases, c)
 	end
 	table.insert(cases, hollow)
+	do -- the game's own day must be over first: two days at once took each other's customers (this test failed now and then for that and nothing else)
+		local w = 0
+		while D.phase == "Day" and w < 900 do
+			local q = C.current()
+			if q then q.patience = 0 end
+			S.run(0.5) w += 0.5
+		end
+		check(D.phase ~= "Day", "the old day does not end")
+		for id in D.wands do E.removeWand(id) end
+		for _ = 1, n do wand(M, "oak", "feather") end
+		St.patch({ phase = "Day" })
+	end
 	S.task.spawn(C.clear) S.run(2)
 	C.plan(cases)
 	C.visit = nil
+	C.outcome = nil
 	local done, t, sold = false, 0, 0
 	S.task.spawn(function() C.runDay() done = true end)
 	while not done and t < 400 do
