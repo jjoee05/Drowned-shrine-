@@ -109,7 +109,7 @@ local function drawMap(f)
 	end
 	-- her remarks
 	local function note(str, x, y, w, rot, size) text(f, str, x, y, w, 40, { font = F.hand, size = size or 25, color = FAINT, rot = rot or 0, scaled = true, min = 20, z = 3 }) end
-	note("sea (cold)", 1036, 404, 92, 78, 24)
+	note("sea (cold)", 1026, 396, 116, 78, 30)
 	note("mind the edge", 706, 206, 150, -6)
 	note("he IS in", 632, 500, 100, -8)
 	note("home", 778, 650, 80, 5)
@@ -282,8 +282,8 @@ return function(ui, d)
 			local glow = Theme.stroke(rim, 4, C.brassLight, 1)
 			text(c, j.title or id, 12, 15, w - 24, 46, { font = F.handBold, size = 30, color = if open then C.ink else C.inkFaint, align = "c", v = "m", scaled = true, min = 20 })
 			if open then
-				if (j.danger or 0) > 0 then claws(c, w / 2 - 5 * 24 * 1.18 / 2, 74, j.danger, 24) else text(c, if id == "rest" then "z z z" else "quiet", 12, 58, w - 24, 34, { font = F.hand, size = 25, color = C.inkFaint, align = "c", v = "m" }) end
-			else text(c, "not tonight", 12, 58, w - 24, 34, { font = F.hand, size = 25, color = C.inkRed, align = "c", v = "m" }) end
+				if (j.danger or 0) > 0 then claws(c, w / 2 - 5 * 24 * 1.18 / 2, 74, j.danger, 24) else text(c, if id == "rest" then "z z z" else "quiet", 12, 54, w - 24, 40, { font = F.hand, size = 30, color = C.inkFaint, align = "c", v = "m" }) end
+			else text(c, "not tonight", 12, 54, w - 24, 40, { font = F.hand, size = 30, color = C.inkRed, align = "c", v = "m" }) end
 			Theme.nail(b, w / 2, 8, 20, 9)
 			if (j.times or 0) > 0 and open then text(c, "✓", w - 38, h - 40, 30, 34, { font = F.bold, size = 26, color = C.inkGreen, align = "c", v = "m" }) end
 			notes[id] = { b = b, lift = lift, glow = glow, w = w, h = h, seals = box(b, 0, 0, w, h, { z = 14, name = "Votes" }), sig = "" }

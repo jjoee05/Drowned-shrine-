@@ -38,7 +38,7 @@ return function(kit, land, M)
 	end
 	kit:solid(house * CF(7, 2, -8), V(9, 4, 2.2))
 	kit:light(house * CF(3, 1.6, 2), { color = "#ff7a3a", brightness = 2.2, range = 22 })
-	kit:prop("camp_fire", house * CF(4, 0.2, 2.6), nil, 0.9)
+	require("./night_fire")(kit, Kit, house * CF(4, 0.2, 2.6), 0.9)
 	kit:emitter(house * CF(2, 3, 1), { Texture = "rbxasset://textures/particles/smoke_main.dds", Rate = 5, Lifetime = Kit.roblox.NumberRange.new(5, 8), Speed = Kit.roblox.NumberRange.new(2, 4), Size = Kit.roblox.NumberSequence.new({ Kit.roblox.NumberSequenceKeypoint.new(0, 2), Kit.roblox.NumberSequenceKeypoint.new(1, 9) }), Transparency = Kit.roblox.NumberSequence.new({ Kit.roblox.NumberSequenceKeypoint.new(0, 0.7), Kit.roblox.NumberSequenceKeypoint.new(1, 1) }), Color = Kit.roblox.ColorSequence.new(Kit.hex("#2b2728")) }, V(6, 1, 6))
 	-- the line: from the house over the cart and away up the field, ash in the middle, singed at the edges
 	local ax, az, bx, bz = -46, 214, 27, 148

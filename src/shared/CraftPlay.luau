@@ -696,10 +696,14 @@ function Collar:picture()
 	local wand = turn * CF(CX):ToObjectSpace(ONREST)
 	local o = { cam = self.cam, fov = self.fov, wand = wand, props = {}, extra = {} }
 	local e, t = o.extra, self.t
-	local col, neon = self:ring(turn, e, self.heat, true)
+	-- fresh out of the fire: it comes in from the end of the wood, slides on over the pommel, jars and sits
+	local on = clamp((t - 0.04) / 0.5, 0, 1)
+	local away = 1.35 * (1 - on) ^ 2 * (1 + on) + 0.03 * exp(-max(0, t - 0.54) * 11) * sin(max(0, t - 0.54) * 46)
+	local slide = CF(AX * away + V3(0, 0.16 * sin(min(1, away) * pi), 0))
+	local col, neon = self:ring(slide * turn, e, self.heat + 0.12 * (1 - on), true)
 	local off = self.spin - self.spinTo
 	for _, b in self.bumps do
-		if b.k > 0 then
+		if b.k > 0 and on >= 1 then
 			local pulse = 0.5 + 0.5 * sin(t * 7 + b.s)
 			local p = CX + V3(b.z, 0, 0) + around(b.a + off, RING + 0.012)
 			ball(e, p, 0.062 * (0.6 + 0.4 * b.k), lerpc(GOLD, WHITE, 0.3 + 0.5 * pulse), { neon = true, flat = around(b.a + off, 1) })

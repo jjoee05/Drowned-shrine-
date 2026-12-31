@@ -44,7 +44,11 @@ return function(Kit)
 	local r = kit.r
 	local function deck(t) return V(0, 0.2 - 4 * 3.6 * t * (1 - t), 37 - 74 * t) + O end
 	local function rail(t, s) return deck(t) + V(s * (4.55 - 0.25 * math.sin(t * math.pi)), 3.7 + 0.35 * (2 * t - 1) ^ 2, 0) end
-	local HEMP = { "#6e5d45", "#62523c", "#584a36" }
+	local HEMP = { "#8f7d62", "#867458", "#7d6c52" }
+	local function hemp(kind, a, b, d, color) -- one length of laid rope between two points (art/models/night_hemp)
+		local d0, l0 = if kind == "a" then 0.4 elseif kind == "b" then 0.2 else 0.15, if kind == "c" then 3.4 else 4.6
+		Set.prop(kit, "night_rope_" .. kind, Kit.look((a + b) / 2, b), V(d / d0, d / d0, ((b - a).Magnitude + 0.04) / l0), { rope = color or kit.pick(HEMP) })
+	end
 	kit:group("BridgeSpan", function()
 		for i = 0, 9 do -- what your feet believe in
 			local a, b = deck(i / 10), deck((i + 1) / 10)
@@ -59,25 +63,25 @@ return function(Kit)
 			Set.prop(kit, "bridge_plank", cf, V(r(0.93, 1.03), 1, r(0.86, 0.98)), { wood = kit.pick({ "#7d5c3c", "#8a6746", "#6f5236", "#75604a" }) })
 		end
 		for _, s in { -1, 1 } do
-			for k, q in { { 0, 0.34 }, { -1.75, 0.2 } } do -- hand rope and knee rope
+			for k, q in { { 0, 0.4 }, { -1.75, 0.24 } } do -- hand rope and knee rope
 				local prev = rail(0, s) + V(0, q[1], 0)
 				for i = 1, 16 do
 					local p = rail(i / 16, s) + V(0, q[1] + r(-0.05, 0.05), 0)
-					kit:cyl(Kit.look((prev + p) / 2, p) * A(0, 90, 0), q[2], (p - prev).Magnitude + 0.15, "Fabric", kit.pick(HEMP), { shadow = k == 1, collide = false })
+					hemp(if k == 1 then "a" else "b", prev, p, q[2], HEMP[k])
 					prev = p
 				end
 			end
 			local prev = deck(0) + V(s * 4.3, -0.62, 0) -- the cable the planks are tied to
 			for i = 1, 12 do
 				local p = deck(i / 12) + V(s * 4.3, -0.62, 0)
-				kit:cyl(Kit.look((prev + p) / 2, p) * A(0, 90, 0), 0.42, (p - prev).Magnitude + 0.2, "Fabric", "#4f4230", { shadow = false, collide = false })
+				hemp("a", prev, p, 0.46, "#6b5b45")
 				prev = p
 			end
 			for i = 1, 20 do -- hangers, each with its own idea of upright
 				local t = (i - 0.5) / 20
 				local a, b = rail(t, s), deck(t) + V(s * 4.35, -0.6, r(-0.7, 0.7))
-				kit:cyl(Kit.look((a + b) / 2, b) * A(0, 90, 0), 0.15, (b - a).Magnitude, "Fabric", kit.pick(HEMP), { shadow = false, collide = false })
-				if i % 5 == 2 then kit:cyl(CF(a) * A(0, 90, 0), 0.6, 0.55, "Fabric", "#584a36", { shadow = false, collide = false }) end
+				hemp("c", a, b, 0.16)
+				Set.prop(kit, "night_lash", CF(a) * A(0, 0, r(0, 360)), if i % 5 == 2 then 1.1 else 0.86) -- tied on, not stuck on
 			end
 		end
 		for i, t in { 0.13, 0.36, 0.62, 0.86 } do -- lanterns tied to the hand rope, first one side, then the other: they go down with it
@@ -86,8 +90,7 @@ return function(Kit)
 		for i, s in { -1, 1 } do -- where the ropes have been worrying themselves thin
 			kit:group("RopeCut" .. i, function()
 				local at = rail(0.03, s)
-				for k = -1, 1 do kit:cyl(CF(at) * CF(0, 0, k * 0.34) * A(0, 90, 0), if k == 0 then 0.74 else 0.66, 0.33, "Fabric", "#6a5a43", { shadow = false, collide = false }) end -- the lashing, three turns
-				for k = 1, 5 do kit:cyl(CF(at) * A(r(-60, 60), r(0, 360), r(20, 80)) * CF(0.4, 0, 0), 0.07, r(0.7, 1.2), "Fabric", "#8a775a", { shadow = false, collide = false }) end
+				kit:prop("night_fray", CF(at), nil, 1.35)
 			end)
 		end
 	end)
@@ -106,7 +109,7 @@ return function(Kit)
 	Set.lantern(kit, land.at(4.2, -38.4) * CF(0, 8, 0), { brightness = 2.4, range = 40, color = "#ffc58a" })
 	Set.beam(kit, land.at(5.4, -38.2).Position + V(0, 8.2, 0), land.at(3.9, -38.4).Position + V(0, 8.3, 0), 0.3, 0.3)
 	for _, x in { -9.5, 9.5 } do -- he has lit two fires, in case anybody comes
-		kit:prop("camp_fire", land.at(x, -42.5, x * 7, 0), nil, 1.5)
+		require("./lib/night_fire")(kit, Kit, land.at(x, -42.5, x * 7, 0), 1.5)
 		kit:light(land.at(x, -42.5) * CF(0, 3.6, 0), { color = "#ff9a4d", brightness = 5, range = 50, shadow = x > 0 })
 	end
 	kit:marker("TrollSpot", Kit.look(O + V(0, -2.4, 14), O + V(0, -2.4, 40)))
@@ -145,7 +148,14 @@ return function(Kit)
 			end
 			local lip = mid(x) + e * 37.5
 			if not (e > 0 and goat(x, lip) < 8) and math.abs(x) > (if e > 0 then 31 else 11) and math.abs(x) < 70 then
-				kit:prop("ivy_patch", CF(O + V(x + 3, land.y(x, lip) - 6.2, lip - e * 2.6)) * A(e * -14, e > 0 and 0 or 180, 0), nil, r(0.8, 1.15))
+				local ix, top = x + 3, land.y(x + 3, lip) -- ivy lies on the rock: where the face is three down and nine down, and flat between the two
+				local function face(drop) for q = 0, 40 do local zz = lip - e * q * 0.4 if land.y(ix, zz) < top - drop then return zz end end return nil end
+				local za, zb = face(3), face(9)
+				if za and zb then
+					local up, dn = O + V(ix, top - 3, za), O + V(ix, top - 9, zb)
+					local slope = math.deg(math.atan2(math.abs(zb - za), 6))
+					kit:prop("ivy_patch", CF((up + dn) / 2 + V(0, 0, -e * 0.35)) * A(0, e > 0 and 0 or 180, 0) * A(slope, 0, 0) * CF(0, -1, 0), nil, r(0.8, 1.1))
+				end
 				kit:prop(kit.pick({ "rock_a", "rock_c", "bush_b" }), land.lean(x + r(-4, 4), lip + e * 2.5, r(0, 360), 0.8, -0.3), nil, r(0.8, 1.5))
 			end
 		end
@@ -170,7 +180,7 @@ return function(Kit)
 	Still.wayLight(kit, land, 37, 52, 200)
 	-- ───────── his camp: a fire, a tent he does not fit in, and everything anybody ever dropped ─────────
 	local function at(x, z, yaw, dy) return land.at(x, z, yaw, dy) end
-	kit:prop("camp_fire", at(-4, 21, 20, 0), nil, 1.15)
+	require("./lib/night_fire")(kit, Kit, at(-4, 21, 20, 0), 1.15)
 	kit:light(at(-4, 21) * CF(0, 1.9, 0), { color = "#ff9a4d", brightness = 2, range = 27, shadow = true })
 	kit:emitter(at(-4, 21) * CF(0, 3, 0), { Texture = "rbxasset://textures/particles/smoke_main.dds", Rate = 3, Lifetime = Kit.roblox.NumberRange.new(4, 7), Speed = Kit.roblox.NumberRange.new(1.5, 3), Size = Kit.roblox.NumberSequence.new(1.6, 4), Transparency = Kit.roblox.NumberSequence.new(0.86, 1) })
 	kit:prop("tent", at(13.6, 18.6, 78, -0.2), { colors = { canvas = "#7a6a4e" } }, 0.85)
@@ -179,7 +189,7 @@ return function(Kit)
 	kit:prop("barrel", at(12, 31, 70), nil, 0.95)
 	kit:prop("crate", at(6.6, 30.8, 24), nil, 1.05)
 	kit:prop("crate", at(6.9, 30.7, 50) * CF(0, 2.15, 0), nil, 0.8)
-	kit:prop("sack", at(3.6, 30.6, 0), nil, 1.2)
+	kit:prop("sack", at(4.4, 28.8, 40, -0.3) * A(9, 0, 5), nil, 1.2)
 	kit:prop("log", at(-5, 26.4, 8), nil, 0.62) -- where one sits
 	kit:prop("stool", at(1.4, 21.6, 200), nil, 1) -- where the other one would
 	local shelf = at(-2, 31.4, 0)
@@ -187,13 +197,20 @@ return function(Kit)
 	for _, x in { -3.3, 3.2 } do kit:box(shelf * CF(x, 2, 0.6), V(0.4, 4.4, 0.5), "Wood", "#5d4129", { collide = false }) end
 	for i = 1, 11 do kit:prop(if i % 4 == 0 then "night_jam" else "night_jar", shelf * CF(-3.1 + (i - 1) % 6 * 1.12 + r(-0.1, 0.1), 2.35 + math.floor((i - 1) / 6) * 1.7, 0.3) * A(0, r(-30, 30), 0), nil, r(1, 1.35)) end -- washed, in rows
 	local w0, w1 = at(-16, 17).Position + V(0, 6, 0), at(4.5, 14.6).Position + V(0, 6.2, 0)
-	Set.rope(kit, w0, w1, { d = 0.12, sag = 1, n = 8 })
-	kit:prop("rope_post", at(-16, 17, 0, -0.3), nil, 1.45)
-	kit:prop("rope_post", at(4.5, 14.6, 0, -0.3), nil, 1.45)
-	for i, c in { "#8c4a3f", "#d8cba6", "#4f6b6c", "#b9ad8c" } do -- his washing. One of them is a sail
-		local t, h = 0.1 + i * 0.17, i == 2 and 3 or 2
-		local p = w0:Lerp(w1, t) - V(0, 4 * t * (1 - t) + h / 2, 0)
-		kit:box(Kit.look(p, p + (w1 - w0):Cross(V(0, 1, 0))) * A(r(-7, 7), 0, r(-2, 2)), V(i == 2 and 3.2 or 1.8, h, 0.1), "Fabric", c, { collide = false })
+	do
+		local prev = w0
+		for i = 1, 8 do
+			local t = i / 8
+			local p = w0:Lerp(w1, t) - V(0, 4 * t * (1 - t), 0)
+			hemp("b", prev, p, 0.13)
+			prev = p
+		end
+	end
+	kit:prop("rope_post", at(-16, 17, 0, -0.3), nil, 1.62)
+	kit:prop("rope_post", at(4.5, 14.6, 0, -0.3), nil, 1.62)
+	for i, q in { { "towel", 0.12, 1 }, { "johns", 0.31, 1 }, { "sock", 0.49, 1.05 }, { "sail", 0.73, 1 } } do -- his washing. One of them is a sail. There is only ever one sock
+		local p = w0:Lerp(w1, q[2]) - V(0, 4 * q[2] * (1 - q[2]) - 0.04, 0)
+		kit:prop("night_wash_" .. q[1], Kit.look(p, p + (w1 - w0):Cross(V(0, 1, 0))) * A(r(-5, 5), 0, 0), nil, q[3])
 	end
 	-- ───────── the banks ─────────
 	Still.way(kit, land, trailAt, trailLen, { from = 0.05, to = 1, w = 6.5, colors = { "#6b6a4e", "#716b50", "#66654b", "#756f54" }, every = 6, edge = { { "grass_tuft", 0.9, 1.5 }, { "flowers_a", 0.7, 1.1 }, { "rock_a", 0.7, 1.3 }, { "fern", 0.6, 1 } } })

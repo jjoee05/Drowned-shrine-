@@ -128,7 +128,7 @@ return function(ui, d)
 			text(b, if known then Growth.rooms[n].name else "?", 8, if id == "vault" then 4 elseif id == "upstairs" and st ~= "open" then 3 else 8, q[3] - 16, if id == "upstairs" and st ~= "open" then 28 else 34, { font = F.handBold, size = 27, color = if st == "later" then C.inkFaint elseif st == "next" then C.inkRed else INK, align = "c", v = "m", scaled = true, min = 18, z = 3 })
 			buttons[n] = b
 		end
-		if s <= Growth.STREET then text(house, "Ours, one day. Boarded up for fifteen years.", 120, 612, 700, 40, { font = F.hand, size = 32, color = C.inkSoft, align = "c", v = "m", scaled = true }) end
+		if s <= Growth.STREET then text(house, "Ours, one day. Boarded up for fifteen years.", 44, 128, 290, 96, { font = F.hand, size = 36, color = C.inkSoft, v = "m", scaled = true, rot = -2 }) end
 	end
 	-- ── the strip: what this room is, and the way to it ──────────────────────────────────────────────────────────
 	local strip = box(page, 50, 696, 830, 250, { name = "Strip" })
