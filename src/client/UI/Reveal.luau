@@ -137,7 +137,11 @@ return function(ui, d)
 					task.delay(0.09 * i, function() if stone.Parent then Theme.tween(k, 0.3, { Scale = 1 }, Enum.EasingStyle.Back) end end)
 				end
 			end
-			text(label, (wand.name or "A wand") .. (if q.new then "   ·   first one ever!" else ""), 0, 792, W, 52, { font = F.italic, size = 40, align = "c", v = "m", color = C.honey, stroke = 2, strokeColor = dark, z = 3, name = "Name" })
+			text(label, (wand.name or "A wand") .. (if q.new then "   ·   first one ever!" else ""), 0, 780, W, 52, { font = F.italic, size = 40, align = "c", v = "m", color = C.honey, stroke = 2, strokeColor = dark, z = 3, name = "Name" })
+			local okA, art = pcall(function() return require(game:GetService("ReplicatedStorage").Shared.WandArts).of(wand) end) -- what it will do in a fight: made here, decided here
+			if okA then
+				text(label, `Tap: {art.light.name}   ·   Hold: {art.heavy.name}`, 0, 830, W, 38, { font = F.head, size = 31, align = "c", v = "m", color = C.cream, stroke = 2, strokeColor = dark, z = 3, name = "Arts", scaled = true, min = 22 })
+			end
 			Theme.pop(r, 1.4 + 0.12 * roll.r)
 			Theme.pop(n, 2)
 			if roll.r >= 3 then -- the number runs up to what it is, and lands
@@ -162,12 +166,12 @@ return function(ui, d)
 				if stage then stage.close() end
 				ui.open("Craft")
 			end
-			local more = Theme.brassButton(label, W / 2 - 590, 872, 370, 94, { text = "Make another", size = 42, name = "Again", on = again })
-			local carry = Theme.brassButton(label, W / 2 - 185, 872, 370, 94, { text = "Carry it", color = "green", size = 42, sound = "good", name = "Carry", on = function()
+			local more = Theme.brassButton(label, W / 2 - 590, 874, 370, 94, { text = "Make another", size = 42, name = "Again", on = again })
+			local carry = Theme.brassButton(label, W / 2 - 185, 874, 370, 94, { text = "Carry it", color = "green", size = 42, sound = "good", name = "Carry", on = function()
 				if wand.id then ui.send("EquipWand", wand.id) end
 				ui.close()
 			end })
-			Theme.brassButton(label, W / 2 + 220, 872, 370, 94, { text = "Put it in stock", size = 42, name = "Stock", on = function() ui.close() end })
+			Theme.brassButton(label, W / 2 + 220, 874, 370, 94, { text = "Put it in stock", size = 42, name = "Stock", on = function() ui.close() end })
 			local go = if ui.data.customer or ui.data.demo then carry else more -- somebody is waiting: they come first
 			Theme.sound("stamp", { vol = 0.6 })
 			p.first = go

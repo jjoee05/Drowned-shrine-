@@ -221,6 +221,7 @@ L.journal_troll = function(W) L.journal_people(W) W.ev(W.playerGui:FindFirstChil
 local function reveal(o) return function(W) boot(W, closing({ phase = "Day" })) local r = { wand = table.clone(S.wands.w1), by = "Marlow", exploded = false, coop = false } for k, v in o or {} do r[k] = v end W.fire("CraftReveal", r) W.step(1.5) end end
 L.reveal = function(W) local w = table.clone(S.wands.w1) w.marks = { { step = "carve", kind = "gouge", text = "A gouge where the knife went in too far.", at = 0.3 }, { step = "core", kind = "short", text = "The core sits short of the tip." }, { step = "bind", kind = "hasty", text = "The rune was burnt in a hurry: pale at one end." } } reveal({ wand = w })(W) end
 L.revealclean = reveal({ coop = true, by = "Jo & Marlow" })
+L.reveallate = function(W) L.revealclean(W) W.step(12) end
 L.revealburst = reveal({ exploded = true })
 -- the real Hud over an empty room (hands and interface): hud (a day), hudnight (a job, hurt, a note, a line said)
 local function hud(state, act) return function(W)
@@ -392,9 +393,10 @@ end end
 L.loading = load_(0.62, nil, "If all the lamps go out at once, it isn't the wind.")
 L.loadingnight = load_(0.3, "The Drowned Bell", "A lantern on the ground can be lit from thirty feet, with a good wand and a bad temper.")
 local function fight(set) return function(W) -- client/FightView on its own
-	local st = W.require("src/shared/WandArts").of({ core = "phoenix", rune = "none", wood = "ash", grade = 70, temper = 0, aff = { care = 0.5, precision = 0.5, power = 0.5, mischief = 0, luck = 0, nature = 0 } }).stats
+	local ARTS_ = W.require("src/shared/WandArts").of({ core = "phoenix", rune = "none", wood = "ash", grade = 70, temper = 0, aff = { care = 0.5, precision = 0.5, power = 0.5, mischief = 0, luck = 0, nature = 0 } })
+	local st = ARTS_.stats
 	local R = { show = true, charge = 0, hot = 0, guard = 1, warding = false, broken = false, hitT = -9, critT = -9, killT = -9, beat = 0, beatT = -9, readyAt = 0 }
-	W.mods["src/client/Combat"] = { reticle = R, stats = function() return st end, fired = { Connect = function() end }, parried = { Connect = function() end }, stepped = { Connect = function() end } }
+	W.mods["src/client/Combat"] = { reticle = R, stats = function() return st end, arts = function() return ARTS_ end, fired = { Connect = function() end }, parried = { Connect = function() end }, stepped = { Connect = function() end } }
 	local V = W.require("src/client/FightView")
 	V.start()
 	W.step(1, 1 / 60)
