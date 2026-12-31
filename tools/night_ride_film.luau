@@ -39,11 +39,13 @@ local function still(w, away)
 	if rawget(cam, "film") then cf, fov = cam.film() else cf = CF(eye) * R.CFrame.Angles(0, cam.yaw, 0) * R.CFrame.Angles(cam.pitch, 0, 0) fov = 84 end
 	if w.cf then cf = w.cf end
 	if w.look then cf = R.CFrame.lookAt(w.look[1], w.look[2]) end
+	local mine = string.sub(w.spec, 1, 2) == "my"
 	eye = cf.Position
 	if (eye - W.markers.Oak.Position).Magnitude < 420 then
 		for _, q in base.parts do if not (q.e and string.sub(q.e, 1, 9) == "night_oak") then table.insert(parts, q) end end
 		for _, q in base.lights do table.insert(lights, q) end
 	end
+	if mine then table.insert(lights, { p = { eye.X, eye.Y - 0.6, eye.Z }, d = { 0, -1, 0 }, k = "ffb066", b = 1.7, r = 26, kind = "PointLight", a = 0, sh = false, n = "Lantern" }) end -- the lantern in his left hand
 	local function lampsOf(inst, at)
 		for _, l in inst:GetChildren() do
 			if l.ClassName == "PointLight" or l.ClassName == "SpotLight" then
@@ -94,6 +96,7 @@ W.bot(p, function()
 		cl.lookAt(foot + V3(-3, 4.6 + 3.4 * (0.5 + 0.5 * math.sin(n * 1.7)), 5.5 * math.sin(n * 0.61)))
 		cl.press("Cast", 0.7)
 		if n == 14 then for _, w in want do if w.spec == "cut" then w.look = { foot + V3(-13, 5, 17), foot + V3(0, 7, 0) } still(w) end end end
+		for _, w in want do local c = string.match(w.spec, "^my(%d+)$") if c and tonumber(c) == n then local e = W.root(p).Position + V3(0, 1.6, 0) w.look = { e, foot + V3(0, 6.5, 0) } still(w) end end -- my<presses>: what I see as I cut
 	end
 	local crack = W.t
 	for _, x in W.warnings do print('WARN', string.sub(x, 1, 400)) end
@@ -139,6 +142,7 @@ W.bot(p, function()
 				local kind, num = string.match(w.spec, "^(%a[%a_]*)([%d%.]*)$")
 				num = tonumber(num) or 0
 				local s = q.log and q.log.s
+				if kind == "myfall" and W.t - crack > num then local e = W.root(p).Position + V3(0, 1.6, 0) w.look = { e, foot + V3(-8, 15, -4) } still(w) end
 				if kind == "fall" and W.t - crack > num then w.look = { foot + V3(-6, 7, 40), foot + V3(-22, 14, 0) } still(w)
 				elseif kind == "up" and off and W.t - off > num then still(w)
 				elseif kind == "s" and s and s > num then still(w)
