@@ -14,7 +14,7 @@ def lm(s):
     for i in range(4): x=(-1.0,-.32,.32,.92)[i];B.egg(q(3.35+x*1.05,.52,-2.45+.12*abs(i-1)*1.5),((.52,.42,.40,.36)[i],.48,.62),.22,flow=(0,0,-1))
 B.both(lm)
 H=Body();H.egg((0,18.9,-4.1),(2.05,1.75,2.0),flow=(0,-.4,1)).egg((0,18.0,-4.7),(2.25,1.5,1.9),1.0,flow=(0,-1,.4)).cone((0,18.2,-3.2),(0,18.0,-1.6),1.8,1.9,.8,flow=(0,-.4,1)).cone((0,18.9,-6.0),(0,17.7,-7.0),.55,.75,.5,flow=(0,-1,0))
-H.both(lambda s:H.cone((.25*s,19.15,-6.15),(1.75*s,19.05,-5.65),.42,.38,.4,flow=(s,0,0)).egg((1.25*s,17.35,-6.0),(1.15,.85,.95),.55,flow=(s*.3,-1,0)).egg((1.75*s,18.0,-5.6),(.75,.7,.7),.5).egg((1.0*s,17.85,-6.45),(.5,.35,.4),.35).egg((.52*s,17.85,-7.15),(.42,.38,.42),.25).egg((.36*s,17.60,-7.35),(.20,.16,.30),.08,cut=True).egg((1.13*s,18.42,-6.85),(.50,.36,.62),.16,cut=True)).egg((0,18.02,-7.25),(.72,.68,.72),.35)
+H.both(lambda s:H.cone((.25*s,19.15,-6.15),(1.75*s,19.05,-5.65),.42,.38,.4,flow=(s,0,0)).egg((1.25*s,17.35,-6.0),(1.15,.85,.95),.55,flow=(s*.3,-1,0)).egg((1.75*s,18.0,-5.6),(.75,.7,.7),.5).egg((1.0*s,17.85,-6.45),(.5,.35,.4),.35).egg((.52*s,17.85,-7.15),(.42,.38,.42),.25).egg((.36*s,17.60,-7.35),(.20,.16,.30),.08,cut=True).egg((1.13*s,18.40,-6.85),(.44,.27,.70),.13,cut=True)).egg((0,18.02,-7.25),(.72,.68,.72),.35)
 JW=Body();JW.egg((0,16.45,-5.0),(2.0,.85,1.75),flow=(0,-1,0)).egg((0,16.35,-6.15),(1.25,.62,.75),.5,flow=(0,-1,0)).cone((-1.1,16.95,-6.35),(1.1,16.95,-6.35),.30,.30,.35).both(lambda s:JW.egg((1.15*s,16.35,-4.4),(.95,.8,1.2),.5,flow=(0,-1,0)))
 def wr(p,s): # hide: folds that run round the limbs, a net of cracks between them, lumps, warts
     q=p+.35*np.stack([noise(p*.8,k_) for k_ in(21,22,23)],1) # (31 Dec, nights) folds sag and wander; between them a net of fine cracks. It is all in the skin itself: he wore stuck-on plates before, and they looked like leaves
@@ -70,7 +70,10 @@ for q in hn_:
     pass
 ey=[];ld=[]
 for s,q in((1,'R'),(-1,'L')):
-    o=J['Eye'+q]+A(0,0,.12);d=A(.12*s,-.03,-1);ey.append(k.on('Eye'+q,eye(o,d,.37,('#8a6a30','#5a4a24'),pup=.32,white='#b9ab8c')));ld.append(k.on('Lid'+q,lid(o,d,.40,(1,0,0),-1.08,'#3a3226','#7d745c',cover=(-.6,1.15),wide=1.35)));ld.append(k.on('Head',tube([o+A(np.cos(t)*.42,-.06+np.sin(t)*.33,-.16-.06*np.sin(t)) for t in np.linspace(np.pi*.98,np.pi*2.02,12)],lambda t:.10*np.sin(np.pi*np.clip(t,.08,.92)),lambda u,vv,p:np.repeat(S0[None]*.75,len(u),0)*(1+.3*noise(p*6,1))[:,None],8,20)))
+    o=J['Eye'+q]+A(0,-.03,.30);d=A(.12*s,-.03,-1);ey.append(k.on('Eye'+q,eye(o,d,.33,('#7a5520','#33230f'),pup=.40,white='#5e4c36')));ld.append(k.on('Lid'+q,lid(o,d,.365,(1,0,0),-1.08,'#241c14','#4f4334',cover=(-.38,1.2),wide=1.35)));
+    skn=lambda u,vv,p:mix(flat('#5a4a3a',len(u)),flat('#2c231b',len(u)),np.clip(.45+.8*noise(p*5,2),0,1))*(.75+.25*np.sin(vv*46)[:,None]**2)
+    for y0,h0,r0,out in((.03,.27,.115,-.22),(.16,.34,.13,-.26),(-.05,-.25,.085,-.20),(-.17,-.36,.10,-.16),(-.31,-.44,.075,-.08)): # old lids: folds of his own hide over and under, the bags of two hundred years
+        ts=np.linspace(-1,1,13);ld.append(k.on('Head',tube([o+A(t*.50,y0+(h0-y0)*(1-abs(t)**2.2)*(1 if h0>0 else 1)-.10*s*t*(1 if h0>0 else -.4),out+.24*abs(t)**2) for t in ts],lambda t,r0=r0:r0*np.sin(np.pi*np.clip(t,.05,.95))**.7,skn,8,26)))
 k.add('eyes','Eyes',*ey);k.add('bare','Skin',*bare,*ld)
 # ── cloth: sacking apron on a rope, his own bad knitting, a hat that was never his
 def weave(p,c,s,fr=9.): return np.repeat(hexc(c)[None],len(p),0)*(.82+.13*np.sin(p[:,0]*fr+p[:,2]*fr)*1+.13*np.sin(p[:,1]*fr)+.22*fbm(p*.8,s))[:,None]

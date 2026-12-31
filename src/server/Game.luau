@@ -90,6 +90,7 @@ end
 local function board(map: string) hook("board", "NightBoard", map, { action = "Look for work", object = "Night board", dist = 12 }, function(p)
 		if not first() then Net.fire(p, "Open", "Jobs", {}) end -- the first night there is one job, and the press is the answer (client/DayGuide)
 	end) end
+local dawnGoal -- further down
 -- the thirteen old wandmakers' signs in the Lane (Shared/DayMakers): stop, look, and the small lamp under the sign burns again. It stays lit
 local function maker(i: number)
 	local m, who = DayMakers.LIST[i], Names.vanished[i]
@@ -100,10 +101,23 @@ local function maker(i: number)
 		f.makers["m" .. i] = true
 		if new then State.patch({ flags = f }) Net.all("Sound", "match_light", (DayMakers.at(i) * CFrame.new(DayMakers.LAMP)).Position) end
 		local n = DayMakers.lit(f)
-		Cast.toast("maker", {}, `{who.name} left {m.left}. {who.note}`, "info", "book", { p })
-		if new then
-			Cast.toast("maker_lit", { n = n }, if n < 13 then "Lamps lit in the Lane: {n} of 13" else "Thirteen of thirteen. They can find their way home.", "good", "star")
-			if n == 13 then Economy.award(p.DisplayName, "Thirteen Lamps", `{p.DisplayName} lit them all. Nobody had asked.`) end
+		if not new then Cast.toast("maker", {}, `{who.name} left {m.left}. {who.note}`, "info", "book", { p }) return end
+		f.taught = f.taught or {}
+		f.taught[who.name] = true
+		Cast.toast("maker", {}, `{who.name} left {m.left}. {who.note}`, "info", "book")
+		if n < 13 then Cast.toast("maker_lit", { n = n }, "Lamps lit in the Lane: {n} of 13", "good", "star") end
+		if #Patterns.check() == 0 and n < 13 then -- their pattern goes on our wall (Items.patternEarned: taught). Whoever left none has left something in the lamp
+			local coins = 3 + 2 * D.stage
+			Economy.coins(coins)
+			Cast.toast("maker_coins", { coins = coins }, "There is something in the lamp. +{coins}", "good", "coin")
+		end
+		if D.guide == "Maker6" then dawnGoal() end
+		if n == 13 and not f.thirteen then
+			f.thirteen = true
+			State.patch({ flags = f })
+			Economy.award(p.DisplayName, "Thirteen Lamps", `{p.DisplayName} lit them all. Nobody had asked.`)
+			Net.all("Cutscene", "Thirteen", { seconds = 9 })
+			task.delay(9.5, function() Cast.toast("thirteen", {}, "The Lane is lit. One more customer every day, and nobody minds waiting.", "good", "star") end)
 		end
 	end)
 end
@@ -449,8 +463,12 @@ local function oneWand(max: number)
 	if not D.flags.firstMade then Cast.flag("firstMade", true) end
 end
 -- the morning's goal counts: how many wands there are, how many people are coming
-local function dawnGoal()
+dawnGoal = function()
 	local n = 0
+	-- the first free moment in town: there is something to look at, straight across from us. It is said once, and it stands in nobody's way
+	if D.stage >= 2 and DayMakers.lit(D.flags) == 0 and (D.flags.chapterDay or 1) <= 2 and D.phase == "Dawn" and not Crafting.busy() and D.chapter == 2 then
+		return Cast.goal("maker", {}, "Whose old sign is that, across the lane?")
+	end
 	for _ in D.wands do n += 1 end
 	local k = math.min(#(Customers.today or {}), D.day + #Players.list() - 1, 4 + #Players.list()) -- enough to open with. Selling out is a triumph, not a mistake
 	if n < k then Cast.goal("dawn", { n = n, k = k }, "Make wands, then ring the bell") else Cast.goal("dawn_open", {}, "Ring the bell to open") end
