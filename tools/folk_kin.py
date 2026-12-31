@@ -166,10 +166,23 @@ def ambrose():
     b.renormal('robe','cloak','lining')
     for s,c in (('robe','#6b4a30'),('cloak','#2f6b46'),('lining','#7a4a2a'),('beard','#b88a52'),('tash','#c09258'),('hair','#a5794a'),('brow','#8f6a3c'),('boots','#3a2a1c')): b.paint(s,c,.9)
     b.scale(1.03);b.save('ambrose')
-def hollow():
-    b=Body('brimble');k=Body('crake');b.drop('tash');hb=b.B['Head'].copy();newhead(b,Body('ned'),1.0);b.shape(lambda p:p+(b.B['Head']-hb),'hat','band');b.borrow(k,'cloak','Chest',[.93,b.B['Chest'][1]/k.B['Chest'][1],.95]);b.borrow(k,'lining','Chest',[.93,b.B['Chest'][1]/k.B['Chest'][1],.95]);b.borrow(k,'clasp','Chest',[.93,b.B['Chest'][1]/k.B['Chest'][1],.95])
-    thin=face(b,.93,1.035,.004,.006);b.shape(thin,'head','eyes','brow','hair','hands');[b.bone(n,thin(b.B[n][None])[0]) for n in FB if n not in('Head','HairB')];hy=b.M['hat_Felt']['POSITION'][:,1].min();b.shape(lambda p:(p-[0,hy,0])*[.94,1.12,.96]+[0,hy+.02,0],'hat','band')
-    for s,c in (('suit','#4d545e'),('cloak','#363c45'),('lining','#59616d'),('hat','#343941'),('band','#9aa3ad'),('tie','#aab4c0'),('shirt','#d4d8dc'),('hair','#a2a8b0'),('brow','#8d9299'),('boots','#1d1f22'),('clasp','#c9d0d8')): b.paint(s,c,.8)
+def hollow(face_of='walter',wide=.94,long=1.05,nose=.006,chin=.010,hair_of='crake'): # fifty, thin, courteous, immaculate: grey swept hair, a face with time in it, and you would trust him with your keys
+    b=Body('brimble');k=Body('crake');a=Body(face_of);b.drop('tash','beard');hb=b.B['Head'].copy();newhead(b,a,1.0,('eyes','brow','head'));h=Body(hair_of);b.drop('hair')
+    hw=lambda q:np.abs(np.concatenate([m['POSITION'] for n,m in q.M.items() if n.startswith('head')])[:,0]).max();z=hw(a)/hw(h);b.borrow(h,'hair','EyeR',[z,1.,1.]) # his own width of head under somebody else's hair
+    for m in [m for n,m in b.M.items() if n.startswith('hair')]: m['POSITION'][:,0]+=(-(b.B['EyeR'][0]-h.B['EyeR'][0]*z))
+    b.shape(lambda p:p+(b.B['Head']-hb),'hat','band')
+    for s in ('cloak','lining','clasp'): b.borrow(k,s,'Chest',[.93,b.B['Chest'][1]/k.B['Chest'][1],.95])
+    thin=face(b,wide,long,nose,chin);b.shape(thin,'head','eyes','brow','hair');b.shape(lambda p:np.where(p[:,1:2]>b.B['Neck'][1]-.05,thin(p),p),'hands');[b.bone(n,thin(b.B[n][None])[0]) for n in FB if n not in('Head','HairB')]
+    rim=min(m['POSITION'][:,1].min() for n,m in b.M.items() if n.startswith('hat'));to=b.B['EyeR'][1]+.135;b.shape(lambda p:(p-[0,rim,0])*[.97,1.12,.99]+[0,to,0],'hat','band') # it sits on his brow, not on his hair
+    for m in [m for n,m in b.M.items() if n.startswith(('hair','head'))]: # and the hair lies flat under it
+        p=m['POSITION'];q=ss(to-.01,to+.10,p[:,1])[:,None];c=np.array([b.B['Head'][0],0,b.B['Head'][2]]);p[:]=(p*(1-q)+((p-c)*[.86,1,.86]+c-[0,.05,0])*q).astype(np.float32)
+    e=b.B['EyeR'] # shaved within the hour, and pale: he is seldom out by day
+    for m in [m for n,m in b.M.items() if n.startswith('head')]:
+        g=1 if m['COLOR_0'].dtype==np.float32 else np.iinfo(m['COLOR_0'].dtype).max;c=m['COLOR_0'][:,:3].astype(float)/g;P=m['POSITION'];ch=c[(np.abs(P[:,1]-e[1]+.13)<.04)&(P[:,2]<e[2]+.06)]
+        if len(ch): cheek=np.median(ch,0)
+        k=ss(e[1]-.12,e[1]-.22,P[:,1])*ss(e[1]-.62,e[1]-.50,P[:,1])*(1-ss(1.75,2.2,c[:,0]/np.maximum(c[:,1],1e-4)))[:]*.80;c=c*(1-k[:,None])+cheek*k[:,None]*(.55+.45*c.sum(1,keepdims=True)/max(cheek.sum(),1e-6)).clip(.7,1.05)
+        c=c.mean(1,keepdims=True)*.14+c*.86;m['COLOR_0'][:,:3]=np.clip(c*[.99,1.02,1.07],0,1)*g
+    for s,c in (('suit','#4d545e'),('cloak','#363c45'),('lining','#59616d'),('hat','#343941'),('band','#9aa3ad'),('tie','#aab4c0'),('shirt','#d4d8dc'),('hair','#a2a8b0'),('brow','#7f848c'),('boots','#1d1f22'),('clasp','#c9d0d8')): b.paint(s,c,.8)
     b.scale(1.05);b.save('hollow')
 def tansy():
     b=Body('dorcas');stout(b,.05,.20);b.shape(face(b,1.04,1.05,.11,.06),'head','eyes','brow');b.renormal('robe')

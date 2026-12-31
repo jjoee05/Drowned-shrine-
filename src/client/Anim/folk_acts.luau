@@ -4,13 +4,16 @@
 -- still going, or just stands. No caller has to remember to end anything (that was the fault: "wave" and "point" went on for minutes).
 -- Units: x outwards from that shoulder, y from the shoulder, z forward negative; 1.59 = a whole arm. On these bodies: belt -1.25, breastbone -0.4, lips +0.5, eyes +0.8; the far shoulder is x = -1.1.
 local Swish = require("./day_swish")
+local Stamp = require("./day_stamp")
+local DayCase = require("./day_case")
+local DaySeven = require("./day_seven")
 local F = {}
 local sin, max, abs, exp, floor = math.sin, math.max, math.abs, math.exp, math.floor
 local min, pi = math.min, math.pi
 -- not in the list: goes on for as long as somebody wants it (work, sit, down, doze, fiddle, hold: those have a reason all the time)
 F.life = {
-	wave = 1.5, point = 1.85, lift = 2.75, take = 3.1, flick = 1.5, swish = 14, offer = 7, warm = 4.4, breathe = 2.9, think = 3.6, laugh = 2.3, angry = 2.6, nervous = 5.5, shade = 2, peer = 7,
-	clap = 2.9, greet = 1.9, hug = 3, cheer = 2.4, hop = 2.2, kiss = 2.6, pocket = 2.8, doff = 2.6, weigh = 2.8, draw = 2.4, reap = 1.9, snuff = 2.6, floor = 7.6,
+	wave = 1.95, point = 1.85, lift = 2.75, take = 3.1, flick = 1.5, swish = 14, offer = 7, warm = 4.4, breathe = 2.9, think = 3.6, laugh = 2.3, angry = 2.6, nervous = 5.5, shade = 2, peer = 7,
+	pay = 1.5, clap = 2.9, greet = 1.9, hug = 3, cheer = 2.4, hop = 2.2, kiss = 2.6, pocket = 2.8, doff = 2.6, weigh = 2.8, draw = 2.4, reap = 1.9, snuff = 2.6, floor = 7.6,
 	nod = 1.6, shake = 2, startle = 1.7, bow = 2, hurt = 2.2, cast = 1.5, lookback = 3.4, puddle = 3.6,
 }
 F.fidgets = { "crane", "toes", "cuff", "crane", "rub", "coat" }
@@ -373,6 +376,27 @@ function F.build(H)
 				T.brR += 0.4 * on
 				T.brL += 0.4 * on
 				T.shR -= 0.02 * on
+				local bye = (if hash(seed * 5.3) > 0.35 then pulse(t, 1.15, 1.45, 2.45, 2.85) * on else 0) -- once (two in three do, or it would be a habit of the house) he turns round, still walking, and waves it at you
+				local show = (if hash(seed * 7.1) > 0.35 then pulse(t, 3.5, 3.8, 5.0, 5.4) * on else 0) -- and further off, when he thinks nobody sees: a great wizard
+				if c.carrying and bye > 0 then
+					local w = sin((t - 1.4) * 9.5)
+					to(T, "R", bye, 0.56 + 0.10 * w, 0.62, 0.05, 1, 0.1, 0.4)
+					wrist(T, "R", 0.1, 0.2, 0.85)
+					c.m.aimWand, c.m.wandLag = V(0.15 + 0.75 * w, 1, 0.15) * bye + V(-0.45, 0.85, -0.45) * (1 - bye), 0.05
+					T.cry -= 0.55 * bye
+					T.nry -= 0.95 * bye
+					T.nrx += (0.10 + 0.34 * look) * bye
+					T.glanceY, T.glanceP = -1.2 * bye, 0
+					T.jaw = max(T.jaw, 0.22 * bye)
+				elseif c.carrying and show > 0 then
+					local a = (t - 3.6) * 7.4
+					to(T, "R", show, 0.02 + 0.30 * sin(a), -0.10 + 0.26 * math.cos(a), -1.05, 0.7, -0.8, 0.3)
+					c.m.aimWand, c.m.wandLag = V(0.65 * sin(a - 0.5), 0.35 + 0.65 * math.cos(a - 0.5), -1), 0.04
+					T.nrx += 0.40 * look * show
+					T.shR += 0.08 * show
+				end
+				local who = c.s.who
+				if who and (who.age or 0.5) < 0.28 then T.hy += 0.13 * abs(sin(t * 6.3)) * on T.tiptoe = 0.5 * abs(sin(t * 6.3)) * on end -- the young ones skip
 			elseif how == "cross" then -- fists, chin down, and once a look over the shoulder to see whether you are sorry
 				local back = pulse(t, 1.3, 1.6, 2.2, 2.6) * on
 				mood(T, "angry", 0.9 * on)
@@ -633,19 +657,62 @@ function F.build(H)
 		end
 	end
 	-- ── one thing, then back ───────────────────────────────────────────────────────────────────────────────
-	function A.wave(T, c) -- a small one: a hand up beside the shoulder, twice to and fro
+	-- hats that come off to say hello, half as wide as here (hoods and linen caps stay on)
+	local HAT = { wat = 0.43, hob = 0.62, jory = 0.30, mags = 0.54, silas = 0.27, enoch = 0.37, strake = 0.43, joan = 0.29, ezra = 0.41, brimble = 0.39, ada = 0.64, avery = 0.54, hugh = 0.45, ned = 0.33, george = 0.51, fred = 0.33, hester = 0.53, lil = 0.51, percy = 0.33, martha = 0.63, crake = 0.54, nib = 0.31, collector = 0.39, pip = 0.28 }
+	function A.wave(T, c) -- hello, and by it you know who has come: a hat is lifted, a child waves with the whole arm, the old lay a hand on the heart, the others have a small wave beside the shoulder
 		A.idle(T, c)
-		local t = c.at
-		local k = pulse(t, 0, 0.3, 0.9, 1.3)
+		local t, m = c.at, c.m
+		local age = c.s.who and c.s.who.age or 0.5
 		local s = if c.rightBusy or c.carrying then "L" else "R"
-		if s == "L" and c.leftBusy then k = 0 end
-		to(T, s, k, 0.20 + 0.06 * sin(t * 11) * k, -0.02, -0.58, 0.5, -1, 0.3)
-		wrist(T, s, 0, 0.95 * k, 0.1, 0.3 * sin(t * 11 - 1) * k)
-		T.nrx += 0.05 * k
-		T.brR += 0.5 * k
-		T.brL += 0.5 * k
+		local free = not (s == "L" and c.leftBusy)
+		local hat = free and s == "R" and m.chin and HAT[m.person]
 		T.smR += 0.6
 		T.smL += 0.6
+		if hat then
+			local k, off, n = pulse(t, 0, 0.40, 1.35, 1.85), pulse(t, 0.66, 0.86, 1.06, 1.30), pulse(t, 0.66, 0.90, 1.0, 1.32)
+			local wide = max(0, hat - 0.36) * 0.8 -- a broad brim goes higher, or it hides him
+			touch(T, m, "R", k, m.chin + V(max(0.54, hat * 1.00) + 0.13 * off, 0.33 + (0.26 + wide) * off, -0.36 - 0.06 * off), 0.9, -0.7, 0.2)
+			T.axR += 0.80 * sin(pi * k) -- up past the ear, not across the face
+			T.hatUp = wide
+			wrist(T, "R", 0.15 * k, 0.25 * k, lerp(0.35, 0.62, k))
+			T.hatOff = pulse(t, 0.82, 1.02, 1.20, 1.42) -- the hand is a moment behind what it is told
+			T.crx -= 0.10 * n
+			T.nrx -= 0.12 * n
+			T.brR += 0.5 * k
+			T.brL += 0.5 * k
+		elseif age < 0.16 and free then -- the whole arm, and up on the toes
+			local k = pulse(t, 0, 0.26, 1.35, 1.75)
+			local w = sin(t * 11.5)
+			to(T, s, k, 0.36 + 0.20 * w * k + 0.60 * sin(pi * k), 0.92, -0.22, 1, 0, 0.3)
+			wrist(T, s, 0, 0.6 * k, 0.05, 0.35 * sin(t * 11.5 - 0.8) * k)
+			T.crz += 0.07 * w * k
+			T.tiptoe = 0.6 * k
+			T.hy += 0.05 * abs(w) * k
+			T.nrx += 0.12 * k
+			T.smR += 0.5 * k
+			T.smL += 0.5 * k
+			T.brR += 0.7 * k
+			T.brL += 0.7 * k
+			if not m.voice then T.jaw = max(T.jaw, 0.25 * k) end
+		elseif age > 0.66 and free then -- a hand on the heart, and a bow that costs something
+			local k, n = pulse(t, 0, 0.45, 1.25, 1.85), pulse(t, 0.35, 0.80, 1.05, 1.6)
+			to(T, s, k, -0.42, -0.40, -0.60, 0.9, -0.8, 0.2)
+			wrist(T, s, 0.05, 0.05, 0.12)
+			T.crx -= 0.20 * n
+			T.hrx -= 0.05 * n
+			T.nrx -= 0.14 * n
+			T.lid -= 0.9 * pulse(t, 0.6, 0.78, 0.95, 1.15)
+			T.brR += 0.35 * k
+			T.brL += 0.35 * k
+		else
+			local k = if free then pulse(t, 0, 0.3, 1.0, 1.4) else 0
+			to(T, s, k, 0.20 + 0.09 * sin(t * 11) * k, -0.02, -0.58, 0.5, -1, 0.3)
+			wrist(T, s, 0, 0.95 * k, 0.1, 0.34 * sin(t * 11 - 1) * k)
+			T.nrx += 0.12 * pulse(t, 0, 0.2, 0.3, 0.5) - 0.12 * pulse(t, 0.4, 0.6, 0.65, 0.9)
+			T.nrz += 0.10 * k * m.side
+			T.brR += 0.5 * k
+			T.brL += 0.5 * k
+		end
 	end
 	function A.point(T, c)
 		if c.s.aim then return H.anims.point(T, c) end
@@ -659,6 +726,38 @@ function F.build(H)
 		T.brR += 0.3 * k
 		T.brL += 0.3 * k
 	end
+	function A.pay(T, c) -- the free hand goes into the pocket, digs, and comes out over your counter: poured from the palm, or (attribute Pay = 1: he is delighted) tossed up with a flick. The coins leave it at 0.92 s: server/Customers PAID
+		A.idle(T, c)
+		local t = c.at
+		local toss = c.s.attr("Pay") == 1
+		local dig = pulse(t, 0, 0.24, 0.36, 0.60)
+		local out = pulse(t, 0.34, 0.64, 0.98, 1.45)
+		local fling = if toss then pulse(t, 0.60, 0.74, 0.86, 1.1) else 0
+		local wind = if toss then pulse(t, 0.46, 0.60, 0.62, 0.72) else 0
+		if c.carrying or c.rightBusy then -- the wand stays with him, held to his chest: it is his
+			to(T, "R", ss(0, 0.3, t) * (1 - ss(1.1, 1.5, t)), -0.34, -0.66, -0.62, 0.6, -1, 0.3)
+			c.m.aimWand, c.m.wandLag = V(-0.55, 0.8, -0.2), 0.12
+		end
+		if not c.leftBusy then
+			to(T, "L", dig, 0.09, -1.20 + 0.035 * sin(t * 30) * dig, -0.38, 1, -0.1, 0.5)
+			to(T, "L", out, -0.06, -0.66 - 0.16 * wind + 0.34 * fling, -1.30 - 0.04 * fling, 0.4, -1, 0.5)
+			local pour = if toss then 0 else ss(0.64, 0.78, t) * (1 - ss(1.0, 1.3, t))
+			wrist(T, "L", 0.10 - 0.5 * fling, lerp(1.25 * out, -0.55, pour) + 0.10 * sin(t * 26) * pour, lerp(0.75, 0.06, max(pour, fling))) -- palm up with it, and over
+			T.shL += 0.10 * dig
+			T.cry -= 0.16 * out - 0.10 * dig
+		end
+		T.hrz -= 0.05 * dig
+		T.crx -= 0.12 * out * (1 - fling)
+		T.nrx -= 0.20 * dig + 0.16 * out * (1 - fling) - 0.26 * fling
+		if t < 0.95 and fling < 0.2 then T.glanceY, T.glanceP = 0.28, -0.6 elseif fling > 0.2 then T.glanceY, T.glanceP = 0.1, 0.35 end -- he watches what he pays; or watches it fly
+		T.smR += 0.3 + 0.8 * fling
+		T.smL += 0.3 + 0.8 * fling
+		T.brR += 0.5 * fling
+		T.brL += 0.5 * fling
+		T.stiff = 1.6
+		if fling > 0.05 then T.snap = true end
+	end
+
 	function A.offer(T, c) -- palm up, at the waist, held out over the counter
 		A.idle(T, c)
 		local k = ss(0, 0.55, c.at) * (1 - ss(6.2, 7, c.at))
@@ -678,25 +777,34 @@ function F.build(H)
 		c.carrying = nil
 		A.idle(T, c)
 		local t = c.at
-		local out, back, low = ss(0.10, 0.60, t), ss(0.82, 1.5, t), ss(2.4, 3.0, t)
+		local L = tonumber(c.s.attr("Admire")) or 1.9 -- how long he has it before he tries it (server/Customers sets it): everything below fits into that, or nobody ever sees it
+		local done = 0.70 + L
+		local out, back, low = ss(0.10, 0.60, t), ss(0.76, 0.80 + min(0.5, 0.45 * L), t), ss(done, done + 0.5, t)
 		local lean = ss(0.02, 0.5, t)
 		local up = sin(3.14159 * out) * (1 - back) -- over the edge of the counter, not through it
-		to(T, "R", out, lerp(-0.14, -0.40, back), lerp(-0.72, -0.62, back) - 0.5 * low + 0.10 * up, lerp(-1.18, -0.80, back) + 0.16 * low, 0.35, -1, 0.5)
-		wrist(T, "R", 0.1 + 0.12 * back, lerp(0.8, 0.45, back) * out, if t < 0.60 then lerp(0.25, 0.04, out) else 0.8)
+		local lay = back * (1 - low) -- it lies across both his hands, as one holds something that was made for one
+		local you = if L < 0.5 then 0 else pulse(t, done - min(0.72, 0.58 * L), done - min(0.72, 0.58 * L) + 0.17, done, done + 0.45) -- and then he looks up, at whoever made it
+		to(T, "R", out, lerp(-0.10, -0.26, back), lerp(-0.62, -0.60, back) - 0.5 * low + 0.12 * up + 0.05 * you, lerp(-1.34, -0.92, back) + 0.16 * low, 0.35, -1, 0.5)
+		wrist(T, "R", 0.1 + 0.05 * back, lerp(0.8, 0.55, back) * out, if t < 0.60 then lerp(0.25, 0.04, out) else 0.8)
+		if back > 0.02 then c.m.aimWand, c.m.wandLag = V(-1, 0.10 + 0.05 * sin(t * 2.4), -0.22) * lay + V(-0.25, 0.7, -0.6) * (1 - lay), 0.09 end
 		if not c.leftBusy then
-			local l = back * (1 - low)
-			to(T, "L", l, -0.36, -0.72, -0.80, 0.4, -1, 0.5)
-			wrist(T, "L", 0.1, 0.9 * l, 0.3)
+			to(T, "L", lay, -0.43, -0.57 + 0.05 * you, -1.00, 0.4, -1, 0.5)
+			wrist(T, "L", 0.05, 1.15 * lay, 0.16) -- palm up, under it
 		end
-		T.crx -= 0.13 * lean * (1 - back)
-		T.cry += 0.12 * lean * (1 - back) -- that shoulder comes forward with the arm
-		T.hz -= 0.12 * lean * (1 - back)
-		T.nrx -= 0.16 * back * (1 - low)
-		if back > 0.1 and low < 0.6 then T.glanceP, T.glanceY = -0.55, 0 end
-		T.brR += 0.45 * out * (1 - low)
-		T.brL += 0.45 * out * (1 - low)
-		T.smR += 0.5 * back
-		T.smL += 0.5 * back
+		T.crx -= 0.19 * lean * (1 - back) + 0.05 * lay - 0.10 * you
+		T.cry += 0.20 * lean * (1 - back) -- that shoulder comes forward with the arm
+		T.hz -= 0.16 * lean * (1 - back)
+		T.nrx -= 0.26 * lay * (1 - you) - 0.05 * you
+		T.nrz += 0.09 * lay * (1 - you) * c.m.side
+		if back > 0.1 and low < 0.6 and you < 0.3 then T.glanceP, T.glanceY = -0.55, -0.12 + 0.24 * sin(t * 3.2) end -- along it, from the handle to the tip
+		T.brR += 0.45 * out * (1 - low) + 0.45 * you
+		T.brL += 0.45 * out * (1 - low) + 0.45 * you
+		T.lid += 0.25 * you
+		T.shR += 0.10 * you
+		T.shL += 0.10 * you
+		T.smR += 0.35 * back + 0.75 * you
+		T.smL += 0.35 * back + 0.75 * you
+		if not c.m.voice then T.jaw = max(T.jaw, 0.20 * you) end
 		T.markShow = out
 		T.stiff = 1.25
 	end
@@ -717,6 +825,11 @@ function F.build(H)
 		T.stiff = if t > 0.38 and t < 0.9 then 2.2 else 1.3
 	end
 	A.swish = Swish.build(H, to, A) -- the whole gesture of trying a wand (day chat: client/Anim/day_swish)
+	A.stamp = Stamp.build(H, to, touch, A) -- the inspector fills in his sheet and stamps it (day chat: client/Anim/day_stamp)
+	A.case = DayCase.build(H, to, touch, A) -- the collector and his case (day chat: client/Anim/day_case)
+	A.seven = DaySeven.build(H, to, touch, A) -- the inspector's case with seven hollows (day chat: client/Anim/day_seven)
+	A.sevened = DaySeven.build(H, to, touch, A, DaySeven.SHOWN)
+	A.stamped = Stamp.build(H, to, touch, A, Stamp.SHOWN)
 	function A.lift(T, c) -- holds the thing before his eyes and turns it to the light
 		c.carrying = true
 		A.idle(T, c)
@@ -1014,7 +1127,7 @@ function F.build(H)
 		T.tiptoe = 0.7 * up
 		T.crx += 0.12 * up - 0.12 * dip
 		T.nrx += 0.26 * up
-		to(T, "R", max(up, dip * 0.6), 0.42, lerp(-0.7, 1.42, up), -0.20, 1, 0, 0.2)
+		to(T, "R", max(up, dip * 0.6), 0.42 + 0.22 * sin(pi * up), lerp(-0.7, 1.42, up), -0.20, 1, 0, 0.2)
 		wrist(T, "R", 0.1 * up, 0.2, 0.95)
 		c.m.aimWand, c.m.wandLag = Vector3.new(0.05, 1, -0.25) * up + Vector3.new(0, 0.3, -1) * (1 - up), 0.05
 		if not c.leftBusy then
