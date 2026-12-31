@@ -33,6 +33,7 @@ local State = require("./State")
 local Save = require("./Save")
 local Meshes = require("./Meshes")
 local Maps = require("./Maps")
+local Gate = require("./LoadGate") -- the loading screen (owner: hands)
 local Players = require("./Players")
 local Economy = require("./Economy")
 local Cast = require("./Cast")
@@ -298,6 +299,7 @@ local function newCart()
 	Crafting.stopAll()
 	local cart = Items.cart(D.upgrades)
 	local good = Items.upgrade["cart" .. cart]
+	Gate.fetch({ Items.roads[cart] }) -- its shapes first, unseen, so that nothing is missing when the lamps come on
 	Net.all("Cutscene", "NewCart", { cart = cart, name = good.name, line = string.match(good.desc or "", "^[^%.]+%."), seconds = 14 }) -- client/Story: the moth lights it, lamp by lamp
 	task.wait(1.0)
 	for who in table.clone(Cast.actors) do Cast.remove(who) end
@@ -320,6 +322,7 @@ local function cartDue(): boolean return os.clock() >= tipped and D.stage == 1 a
 local function moveHouse()
 	local from, to = D.stage, D.stage + 1
 	Crafting.stopAll()
+	Gate.fetch(if from == 1 then { "Street", Maps.shopName(to) } else { Maps.shopName(to) })
 	Net.all("Cutscene", "ShopUpgrade", { from = from, to = to, name = Items.stages[to].name, seconds = 7 })
 	task.wait(1.4) -- the screen is dark by now
 	for who in table.clone(Cast.actors) do Cast.remove(who) end
@@ -947,6 +950,7 @@ local function begin()
 	end
 	Game.resumed = not fresh and not Economy.dayDone -- the same morning again
 	State.patch({ title = State.NIL })
+	Gate.cover(nil)
 	local t = 0
 	while not Players.world and t < 60 do t += task.wait(0.1) end
 	Cast.cart = Items.cart(D.upgrades)
@@ -956,6 +960,8 @@ local function begin()
 		everyoneHome()
 		task.delay(1.5, function() if Cast.onRoad() then Maps.unload("Street") end end)
 	end
+	Gate.settle({ Cast.shop() })
+	Gate.lift()
 	if fresh then
 		Net.all("Cutscene", "Intro", { seconds = 9 })
 		task.wait(8)
@@ -1050,6 +1056,7 @@ function Game.tour(p: Player, to: any)
 		if not tourHome then tourHome = D.stage end
 		(Save :: any).hold = true
 		Crafting.stopAll()
+		Gate.cover(Items.stages[to].name)
 		for who in table.clone(Cast.actors) do Cast.remove(who) end
 		if Game.assistant then
 			Game.assistant:Destroy()
@@ -1069,6 +1076,8 @@ function Game.tour(p: Player, to: any)
 			Maps.unload(old)
 		end
 		if to == 1 then Maps.unload("Street") end
+		Gate.settle({ new })
+		Gate.lift()
 	end
 	if to == tourHome then
 		tourHome = nil;

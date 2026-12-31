@@ -50,6 +50,19 @@ def mend(P,N,tri,J,W,names,at,tips,side):
             nailside=ss(-.15,.25,N[w,0]) if f!='Thumb' else 0*h;amt=ss(.15,.09,np.abs(h))*(1-nailside*(ss(.03,.07,h) if k==3 else 0))*ss(.6,.9,M2[w,i])
             if f=='Thumb' and k==3: amt*=ss(.10,.05,h)
             new=R+(Rs-R)*amt*.88;P[w]+=((new/np.maximum(R,1e-6)-1)[:,None]*u)@np.stack([e,g])
+    # 3. the nails lay over the very end of the finger, like little cups: smooth the back of the last joint and lay a plate on it, where nails grow
+    plate=np.zeros(n);along=np.zeros(n);rim=np.zeros(n);bare=np.zeros(n)
+    for i,f in enumerate(FING):
+        a,b=line[f][2],line[f][3];L=np.linalg.norm(b-a);t=(b-a)/L;bk=BACK[f]-t*(BACK[f]@t);bk/=np.linalg.norm(bk);cr=np.cross(bk,t)
+        w=np.flatnonzero((M2[:,i]>.6)&((P-a)@t>-.05));v=P[w]-a;h,c,u=v@t,v@cr,v@bk;up=ss(-.1,.35,N[w]@bk);top=up>.05
+        band=(h>.35*L)&(h<.8*L);cm=(c[band].max()+c[band].min())/2;half=(c[band].max()-c[band].min())/2;c=c-cm
+        K=np.c_[h/.03,c/.018];tr=cKDTree(K[top]);d,nb=tr.query(K,k=300);g=np.exp(-d*d/2);U=u[top][nb];H=h[top][nb]-h[:,None];C=c[top][nb]-c[:,None] # the back of the finger without the old nail
+        X=np.stack([np.ones_like(H),H/.03,C/.018,(C/.018)**2],-1);G=np.einsum('ij,ijk,ijl->ikl',g,X,X)+np.eye(4)*1e-3;S=np.linalg.solve(G,np.einsum('ij,ijk,ij->ik',g,X,U)[:,:,None])[:,0,0]
+        th=f=='Thumb';hc,hl,wd=.66*L,(.36 if th else .33)*L,half*(.74 if th else .72);e=(np.abs(c/wd)**2.9+np.abs((h-hc)/hl)**2.9)**(1/2.9);root=np.clip((h-hc)/hl,-1.3,1.3)
+        mid_=top&(np.abs(c)<wd*.4)&(np.abs(h-hc*.8)<hl*.7);q=np.polyfit(h[mid_],S[mid_],1);flat=np.polyval(q,h)-((c/wd)**2)*wd*.42 # a plate is straighter than the finger under it
+        inn=ss(1.02,.93,e);r=half;new=S+inn*(.5*np.clip(flat-S,-.01,.02)+.035*r+.02*r*np.clip(root,0,1))-np.exp(-((e-1.06)/.06)**2)*.05*r*ss(1.0,.5,root)+np.exp(-((e-1.24)/.1)**2)*.035*r*ss(.9,.3,root)
+        k=up*ss(-.045,.0,h);P[w]+=((new-u)*k)[:,None]*bk;on=(k>.15);plate[w]=np.where(on,inn,0);along[w]=(root+1)/2;rim[w]=np.where(on,np.exp(-((e-1.04)/.055)**2)*ss(1.05,.6,root),0);bare[w]=k*ss(-.03,.02,h)
+        print(side,f,'nail',int((plate[w]>.5).sum()),'corners, finger',half.round(3),'half wide')
     # corners on one spot stay together; the shading follows the new shape
     _,wi=np.unique(np.round(P0,5),axis=0,return_inverse=True);wi=wi.ravel();cnt=np.bincount(wi);P=np.stack([np.bincount(wi,P[:,j])/cnt for j in range(3)],1)[wi]
     def geo(p):
@@ -58,7 +71,7 @@ def mend(P,N,tri,J,W,names,at,tips,side):
         return (o/(np.linalg.norm(o,axis=1,keepdims=True)+1e-12))[wi]
     g0,g1=geo(P0),geo(P);sg=np.sign((g0*N).sum(1).mean());N=N+(g1-g0)*sg;N/=np.linalg.norm(N,axis=1,keepdims=True);print(side,'skin moved at most',np.linalg.norm(P-P0,axis=1).max().round(4))
     f2=np.stack([np.bincount(wi,full[:,j],cnt.size)/cnt for j in range(full.shape[1])],1)[wi];J=np.argsort(-f2,1,kind='stable')[:,:4];W=np.take_along_axis(f2,J,1);W/=W.sum(1,keepdims=True);q=np.round(W*255).astype(int);q[:,0]+=255-q.sum(1)
-    return P,N,J,q,tri
+    return P,N,J,q,tri,(plate,along,rim,bare)
 for side,sx in(('right',1),('left',-1)):
     d=bytearray(lzma.decompress(subprocess.check_output(['git','show',f'8b98d75:assets/people/hand_{side}.glb.xz'])));n=struct.unpack('<I',d[12:16])[0];j=json.loads(d[20:20+n]);o0=28+n
     def view(i,t,k):
@@ -70,10 +83,11 @@ for side,sx in(('right',1),('left',-1)):
     def at(i): return np.array(j['nodes'][i].get('translation',[0,0,0]))+(at(par[i]) if i in par else 0)
     J3={q['name']:at(i)*[sx,1,1] for i,q in enumerate(j['nodes']) if 'name' in q}
     if side=='right': HB_=open('src/shared/HandBones.luau').read();TIP={m[1]:np.array([float(x) for x in re.findall(r'Vector3\.new\(([^)]*)\)',m[2])[3].split(',')]) for m in re.finditer(r'\{ name = "(\w+)", at = \{(.*?)\}, r',HB_)}
+    BACK={m[1]:np.array([float(x) for x in re.findall(r'Vector3\.new\(([^)]*)\)',m[2])[2].split(',')]) for m in re.finditer(r'\{ name = "(\w+)".*?back = \{(.*?)\}',HB_)}
     base=0;tri=[]
     for m in j['meshes']:
         for p_ in m['primitives']: a_=j['accessors'][p_['indices']];tri.append(view(p_['indices'],{5123:np.uint16,5125:np.uint32}[a_['componentType']],1).reshape(-1,3).astype(int)+base);base+=j['accessors'][p_['attributes']['POSITION']]['count']
-    tv=[(view(p_['indices'],{5123:np.uint16,5125:np.uint32}[j['accessors'][p_['indices']]['componentType']],1)) for m in j['meshes'] for p_ in m['primitives']];P,Nn,J,Wq,T3=mend(P,Nn,np.concatenate(tri),J.astype(int),W,names,J3,TIP,side);W=Wq/255
+    tv=[(view(p_['indices'],{5123:np.uint16,5125:np.uint32}[j['accessors'][p_['indices']]['componentType']],1)) for m in j['meshes'] for p_ in m['primitives']];P,Nn,J,Wq,T3,(NP,NA,NR,NB)=mend(P,Nn,np.concatenate(tri),J.astype(int),W,names,J3,TIP,side);W=Wq/255
     on=lambda f:sum(W[:,k]*np.array([f(q) for q in names])[J[:,k]] for k in range(4))
     tip=on(lambda q:q.endswith('3') and q[-2]!='H');back=ss(-.05,.45,Nn[:,0]);palm=ss(.05,.6,-Nn[:,0]);finger=on(lambda q:q[-1] in'123')
     c=np.concatenate(cols)[:,:3]/255.
@@ -81,6 +95,7 @@ for side,sx in(('right',1),('left',-1)):
     _,near=cKDTree(P).query(P,k=60,workers=-1);lum=c.mean(1);L=lum[near];top=L>=np.quantile(L,.55,axis=1,keepdims=True);soft=(c[near]*top[:,:,None]).sum(1)/top.sum(1,keepdims=True)
     fold=np.clip(1-lum/soft.mean(1),0,1)*(1-ss(.35,.7,tip)*ss(-.2,.2,Nn[:,0])) # the nails keep their edges
     ring=1-.62*finger*(1-back*.6);keep=soft*(1-.42*fold*ring)[:,None];keep=mul(keep,[1.0,.9,.86],fold*1.2*ring);nail=ss(.35,.7,tip)*ss(-.2,.2,Nn[:,0]);dark=np.clip(.74*soft.mean(1)/np.maximum(lum,1e-3),1,2.2);c=keep*(1-nail[:,None])+c*dark[:,None]*nail[:,None] # and round a nail it is shade, not dirt
+    clean=NB*(1-.0*nail);src=np.flatnonzero((NB<.05)&(finger>.6)&(back>.3));dd,kk=cKDTree(P[src]).query(P,k=40);under_=c[src][kk].mean(1);c=c*(1-clean[:,None])+under_*clean[:,None];soft=soft*(1-clean[:,None])+under_*clean[:,None];fold=fold*(1-clean);nail=ss(.2,.7,NP) # the old nail's paint goes, skin as on the joint below
     mean=Nn[near[:,:36]].mean(1);mean/=np.linalg.norm(mean,axis=1,keepdims=True)+1e-9;m=(np.clip(fold*5,0,1)*finger*.6)[:,None];M=Nn*(1-m)+mean*m;M/=np.linalg.norm(M,axis=1,keepdims=True) # the rings round the fingers: a soft dent
     skin=1-nail;y,z=P[:,1],P[:,2]
     pad=tip*palm+finger*palm*.35;heel=E1(np.hypot((y-.17)/.15,(z+.26)/.24))*palm+E1(np.hypot((y+.19)/.13,(z+.22)/.24))*palm;row=E1((z+.66)/.075)*palm*(1-finger) # finger pads, the two heels, the cushions under the fingers
@@ -109,21 +124,11 @@ for side,sx in(('right',1),('left',-1)):
     c=mul(c,[.86,.76,.68],skin*back*np.clip(noise(P*48,17)-1.1,0,1)*.5)
     # nails: a clean pink plate, paler at the root
     # the plate is seen through: the bed's blood in the middle, a pale half moon at the root, a thin worn-white rim, and a shadow where it goes under the skin
-    raw_=np.concatenate(cols)[:,:3]/255.;pale=raw_[:,1]/np.maximum(raw_[:,0],1e-3);bk=nail>.35;plate=np.zeros(len(P)) # the plate itself: greyer than the skin round it
-    for f in('Thumb','Index','Middle','Ring','Pinky'):
-        own=on(lambda q,f=f:f in q)>.5;w=bk&own
-        if w.sum()<8: continue
-        a_,b_=np.quantile(pale[w],[.3,.93]);plate[w]=ss(a_+(b_-a_)*.45,a_+(b_-a_)*.8,pale[w]);o_=np.linalg.norm(P-np.median(P[w&(plate>.5)],axis=0),axis=1);q_=np.quantile(o_[w&(plate>.5)],.5);plate[w]*=1-ss(q_*1.45,q_*1.6,o_[w]) # nothing off to the side of it
-        print(side,f,'plate',int((plate[w]>.5).sum()),'of',int(w.sum()),a_.round(2),b_.round(2))
-    plate=np.median(plate[near[:,:14]],axis=1);plate=.5*plate+.5*plate[near[:,:6]].mean(1)
-    bed=np.array([.80,.49,.43]);along=np.zeros(len(P))
-    for f in('Thumb','Index','Middle','Ring','Pinky'):
-        own=on(lambda q,f=f:q.startswith(f) or f in q);w=plate*own>.4
-        if w.sum()<8: print('no nail',f);continue
-        ax=J3[f'{f}3']-J3[f'{f}2'];ax/=np.linalg.norm(ax);h=P@ax;lo,hi=np.quantile(h[w],[.04,.985]);along[w]=np.clip((h[w]-lo)/(hi-lo),0,1)
+    bed=np.array([.90,.63,.55]);plate=NP;along=NA
     lit=c.mean(1);rel=np.clip(lit/np.maximum(soft.mean(1),1e-3),.6,1.12);tone=bed[None]*(soft.mean(1)/.72)[:,None]*rel[:,None]
-    tone=tone+(np.array([.86,.64,.58])-tone)*(E1((along-.02)/.15)*.5)[:,None];rim=ss(.89,.95,along);tone=tone+(np.array([.88,.76,.66])-tone)*(rim*.75)[:,None]
+    tone=tone+(np.array([.94,.76,.69])-tone)*(E1((along-.02)/.15)*.6)[:,None];rim=ss(.86,.93,along);tone=tone+(np.array([.95,.86,.76])-tone)*(rim*.8)[:,None]
     k_=ss(.2,.6,plate)[:,None];c=c*(1-k_)+tone*k_
+    c=mul(c,[.70,.50,.44],NR*(1-k_[:,0]*.5)*.6) # the skin's edge round the plate
     c=c*(1+.022*e*skin)[:,None];c=np.clip(c,0,1)
     raw=np.frombuffer(d,np.uint8);at=lambda q:q.__array_interface__['data'][0]-raw.__array_interface__['data'][0];k=0;put=[]
     for q,u in zip(cols,[view(x['NORMAL'],np.float32,3) for x in ps]):
