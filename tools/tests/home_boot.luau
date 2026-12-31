@@ -479,6 +479,25 @@ while S.now() < SECONDS and serious() < 12 do
 			if n < 90 or lights < 2 or ws:FindFirstChild("DayFair") then table.insert(W.errors, "the fair is not as it should be") end
 			CS.data.dayKind, CS.data.phase = kind, phase
 		end
+		do -- the collector's coach (client/DayCoach) on the road that stands here
+			local CS, DC = W.require("src/client/ClientState"), W.require("src/client/DayCoach")
+			local M = ws:FindFirstChild("Area_road"):FindFirstChild("Markers")
+			local pts = {}
+			for _, n in { "WalkA1", "WalkA2", "WalkA3", "Door", "WalkA4", "WalkA5", "WalkA6" } do table.insert(pts, M:FindFirstChild(n).Position) end
+			local q = { n = 77, come = env.workspace:GetServerTimeNow(), points = pts }
+			CS.changed:Fire({ coach = q })
+			local parts, horse, away = 0, false, 0
+			for i = 1, 260 do
+				if i == 130 then q = table.clone(q) q.board = env.workspace:GetServerTimeNow() CS.changed:Fire({ coach = q }) end
+				if i == 160 then q = table.clone(q) q.go = env.workspace:GetServerTimeNow() CS.changed:Fire({ coach = q }) end
+				W.step(0.1, 1 / 10)
+				local f = ws:FindFirstChild("DayCoach")
+				if f then local n = 0 for _, d in f:GetDescendants() do if d:IsA("BasePart") then n += 1 end end parts = math.max(parts, n) horse = horse or f:FindFirstChild("unicorn") ~= nil away = i end
+			end
+			CS.changed:Fire({ coach = "" })
+			print(`  the coach: {parts} parts, horse {horse}, here for {away / 10} s, gone {not DC.isHere()}`)
+			if parts < 30 or not horse or DC.isHere() then table.insert(W.errors, "the coach is not as it should be") end
+		end
 		do -- the ride to town (client/Story toTown), on the real maps: world/build Area_road3, Street, Shop2 first
 			local St, old = W.require("src/client/Story.luau"), ws:FindFirstChild("Area_road")
 			old.Name = "Elsewhere"

@@ -21,6 +21,7 @@ on(team.bots[1].player, function(ev, a, x)
 	if ev == "State" then
 		if a.phase then say("======== " .. tostring(a.phase) .. " day " .. tostring(D.day) .. ", coins " .. tostring(D.coins)) end
 		if a.objective and a.objective ~= "\0nil" then say("GOAL  " .. a.objective) end
+		if a.coach ~= nil then local c = a.coach say("COACH " .. (if type(c) ~= "table" then "gone" elseif c.go then "drives off" elseif c.board then "he comes back, the door opens" else "is coming")) end
 		if type(a.customer) == "table" and a.customer.id ~= team.cid then team.cid = a.customer.id say(`customer {a.customer.name}: wants "{a.customer.want}"`) end
 	elseif ev == "Dialogue" and a then
 		words += select(2, string.gsub(a.text or "", "%S+", "")) lines += 1

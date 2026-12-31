@@ -28,6 +28,7 @@ local Patterns = require("./Patterns")
 local Cast = require("./Cast")
 local Deeds = require("./Deeds")
 local Wonder = require("./DayWonder")
+local DayCoach = require("./DayCoach")
 local Customers = {}
 local D = State.data
 local rng = Cast.rng
@@ -101,6 +102,8 @@ local function mover(e)
 		local a = e.actor
 		Actor.anim(a, "walk")
 		local t0, way = os.clock(), Cast.dry(Cast.path(goal.Position, a.Position), a.Position) -- round the puddles, not through them
+		if e.case.out then table.insert(way, 1, e.case.out) e.case.out = nil end -- down the step first
+		if e.gone and e.case.back then table.insert(way, #way, e.case.back) end -- and up it again
 		local o = { a = a.Position, stuck = 0, room = if Cast.indoors() then 1.5 else 3.2 }
 		for i, target in way do
 			o.b = target
@@ -142,7 +145,7 @@ local function mover(e)
 	if e.actor.Parent then e.actor:Destroy() end
 end
 local function enter(case)
-	local start = Cast.spot("QueueStart")
+	local start = case.from or Cast.spot("QueueStart") -- from: out of the door of his own coach (server/DayCoach)
 	local look = case.look
 	local actor
 	if case.special == "hollow" then
@@ -173,7 +176,7 @@ local function leave(e, speed: number?, spot: string?, how: string?) -- how: gla
 	e.actor:SetAttribute("Going", how)
 	if how == "glad" then e.speed *= 1.12 elseif how == "sad" then e.speed *= 0.82 end
 	if e.actor:GetAttribute("Lamp") then e.actor:SetAttribute("Lamp", "hand") end -- they pick their light up again
-	e.goal = Cast.spot(spot or (if rng() < 0.5 then "QueueEnd" else "QueueStart"))
+	e.goal = e.case.home or Cast.spot(spot or (if rng() < 0.5 then "QueueEnd" else "QueueStart"))
 end
 local SPOTS = { "Customer", "Queue1", "Queue2", "Queue3" }
 local function clear(cf, e): boolean -- has the one before him left the place?
@@ -743,7 +746,10 @@ function Customers.runDay()
 			local nextCase = todo[1]
 			-- Hollow does not queue. He comes when everybody else has gone.
 			if nextCase.special == "hollow" and #line > 0 then break end
-			table.insert(line, enter(table.remove(todo, 1)))
+			local comes = table.remove(todo, 1)
+			if comes.collect then pcall(DayCoach.fetch, comes, line) end
+			table.insert(line, enter(comes))
+			if comes.from then DayCoach.watch(line[#line]) end
 			shuffleUp()
 			task.wait(0.8 + rng() * 1.2)
 		end
