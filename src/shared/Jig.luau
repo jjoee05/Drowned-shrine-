@@ -10,6 +10,8 @@ for bar = 0, Jig.BARS - 1 do
 	for _, b in if bar < 4 then { 0 } elseif bar >= 16 and bar % 2 == 1 and bar < 23 then { 0, 1 / 3, 2 / 3 } else { 0, 0.5 } do table.insert(Jig.beats, Jig.IN + bar + b) end
 end
 table.insert(Jig.beats, Jig.IN + Jig.BARS) -- all together
+-- the tune itself, six to a bar, in half tones above his G; 99 = the last one goes on. Only for when the recording is not there (Roblox looks at every new sound first): then small bells play it (client/Jig)
+Jig.tune = { 0, 4, 7, 12, 7, 4, 2, 5, 9, 7, 5, 2, 0, 4, 7, 12, 11, 9, 7, 99, 4, 2, 99, 99, 0, 4, 7, 12, 7, 4, 5, 9, 12, 9, 7, 5, 4, 7, 4, 2, 5, -1, 0, 99, 99, 0, 99, -5, 0, 4, 7, 12, 7, 4, 2, 5, 9, 7, 5, 2, 0, 4, 7, 12, 11, 9, 7, 5, 4, 2, 99, 99, 0, 4, 7, 12, 7, 4, 5, 9, 12, 9, 7, 5, 4, 7, 4, 2, 5, -1, 0, 99, 99, 4, 5, 2, 7, 12, 12, 16, 12, 7, 9, 12, 9, 7, 4, 0, 2, 5, 2, 9, 5, 2, -1, 2, 7, 5, 4, 2, 12, 16, 12, 11, 14, 11, 9, 12, 9, 7, 9, 7, 5, 4, 2, 7, 5, -1, 0, 99, 99, 4, 2, 0 }
 -- a hand has come down at t: which clap was that, and how good? next = the first one not yet judged. → index, 2 | 1 | 0 (0 = nobody was clapping there)
 function Jig.judge(t: number, next: number): (number?, number)
 	local best, off = nil, Jig.GOOD
