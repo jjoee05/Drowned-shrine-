@@ -1,5 +1,5 @@
 --!nocheck
-local heldAt
+local heldAt, shutAt
 -- tools/night_film.sh night_wood_film <seed> <spec>...    specs: start | s<studs along the way> | back<studs> (looking behind) | dark<n> (the n-th time the light goes) | ring | run<seconds> | hut | grab
 local process, R = require("@lune/process"), require("@lune/roblox")
 local Mock, F, WANDS = require("./tests/missions_mock"), require("./night_film"), require("./tests/night_wands")
@@ -12,7 +12,22 @@ local W = Mock.world({ map = "Area_wood", players = 1, seed = tonumber(a[1]) or 
 W.flags = {}
 local film = F.start(W, "Area_wood", "Area_wood")
 film.loose = { "night_heart", "lantern_hang" }
-film.hide.night_hut_door = nil
+film.hide.night_hut_door = true -- the client swings a real one
+do
+	local serde, fs = require("@lune/serde"), require("@lune/fs")
+	local g, m = W.instance("Model"), W.instance("Model")
+	g.Name, m.Name = "HutDoor", "Prop_night_hut_door"
+	for _, q in serde.decode("json", fs.readFile("build/maps/Area_wood.json")).parts do
+		local id = q.e and string.match(q.e, "^night_hut_door__(.+)$")
+		if id then
+			local d = W.instance("MeshPart")
+			d.Name, d.Size, d.CFrame, d.Color, d.Transparency = id, V3(q.z[1], q.z[2], q.z[3]), CF(table.unpack(q.c)), R.Color3.fromHex(q.k), 0
+			d.Parent = m
+		end
+	end
+	m.Parent = g
+	g.Parent = W.map
+end
 local p = W.players[1]
 local cl = W.client(p)
 local Rig, Anim = cl.load("src/shared/Rig.luau"), cl.load("src/client/Anim/walking_tree.luau")
@@ -69,6 +84,20 @@ W.bot(p, function()
 			if x.dark and not wasDark then darkN += 1 end
 			wasDark = x.dark
 			if x.phase == "done" then
+				shutAt = shutAt or W.t
+				local more = false
+				for _, w in want do -- shut<sec after the door goes>: what stands inside, looking at the door
+					local at = tonumber(string.match(w.spec, "^shut([%d%.]+)$") or "")
+					if at and not w.done then
+						more = true
+						if W.t - shutAt >= at then
+							w.done = true
+							local i, dr = W.markers.Inside.Position, W.markers.Door.Position
+							film.still(w.k, w.spec, R.CFrame.lookAt(i + (i - dr) * V3(0.1, 0, 0.1) + V3(0, 4.6, 0), dr + V3(1.2, 4.0, 0)), 72)
+						end
+					end
+				end
+				if more then W.task.wait(0.02) continue end
 				W.task.wait(1)
 				local i, dr = W.markers.Inside.Position, W.markers.Door.Position
 				snap("hut", 1, R.CFrame.lookAt(i + (i - dr) * V3(0.7, 0, 0.7) + V3(0, 4.6, 0), dr + V3(0, 4.4, 0)))

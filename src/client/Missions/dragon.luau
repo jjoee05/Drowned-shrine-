@@ -104,8 +104,26 @@ return function(C)
 			end
 		end
 	end)
+	local seams, cracks = {}, {} -- cracks: { h, cf, k open 0..1, want, gone }
+	C:frame(function(dt) -- they break up through the floor, and close again under it
+		for n = #cracks, 1, -1 do
+			local q = cracks[n]
+			local to = if q.gone then 0 else q.want
+			if q.k ~= to then
+				q.k = if to > q.k then min(to, q.k + dt * 7) else max(to, q.k - dt * 1.6)
+				T.put(q.h, q.cf * CF(0, -0.75 * (1 - q.k) ^ 2, 0))
+			end
+			if q.gone and q.k <= 0 then
+				table.remove(cracks, n)
+				T.free(q.h)
+			end
+		end
+	end)
 	local function wipe()
+		for _, q in cracks do q.gone = true end
 		for _, p in marks do Draw.fade(p, 0.3) end
+		for _, s in seams do s.free(0.4) end
+		table.clear(seams)
 		for _, p in lamps do p:Destroy() end
 		table.clear(marks)
 		table.clear(lamps)
@@ -136,14 +154,23 @@ return function(C)
 			local a = d.a0 + (d.a1 - d.a0) * i / 8
 			local dir = V3(sin(a), 0, cos(a))
 			local side = V3(-dir.Z, 0, dir.X)
-			local from, n, len = onFloor(d.from + dir * 14), if C.small then 4 else 6, if i == 0 then 62 else 30
+			local from, len = onFloor(d.from + dir * 14), if i == 0 then 62 else 30
+			local seam = Draw.seam(from, onFloor(d.from + dir * (14 + len)), tint, if i == 0 then 9 else 5) -- the rock heats from under
+			table.insert(seams, seam)
+			d.fan[i + 100] = seam
 			d.fan[i] = {}
-			for j = 1, n do -- the stone splits along it
-				local to = onFloor(d.from + dir * (14 + len * j / n) + side * math.random(-10, 10) * 0.13)
-				local p = Draw.stroke(from, to, (if i == 0 then 0.42 else 0.2) * (1.15 - 0.6 * j / n), tint, { trans = 1 })
-				table.insert(d.fan[i], p)
-				table.insert(marks, p)
-				from = to
+			if i % 2 == 0 then -- and it splits: the same broken crust with fire in it that the floor is full of, a length at a time
+				local dirs = math.random() * 9
+				for j = 1, max(1, math.floor(len / (if C.small then 11 else 6.6))) do
+					local step = if C.small then 11 else 6.6
+					local p0 = onFloor(d.from + dir * (14 + step * (j - 1)) + side * sin(dirs + j * 1.9) * 0.8)
+					local p1 = onFloor(d.from + dir * (14 + step * j) + side * sin(dirs + j * 1.9 + 1.9) * 0.8)
+					local h = T.make("night_fissure_" .. ({ "a", "b", "c" })[(i + j) % 3 + 1], if i == 0 then 0.95 else 0.7)
+					for _, id in { "slow", "hot" } do if h.by[id] then h.by[id].Color = if d.type == "cinder" then hex(if id == "hot" then "#e9701f" else "#8c230a") elseif id == "hot" then tint else tint:Lerp(Color3.new(), 0.5) end end
+					local q = { h = h, cf = CFrame.lookAt((p0 + p1) / 2, p1) * CFrame.Angles(0, math.pi / 2, 0) * CF(0, -0.1, 0), k = 0, want = 0, i = i, j = j }
+					table.insert(d.fan[i], q)
+					table.insert(cracks, q)
+				end
 			end
 		end
 		C:sound("tell_blow", nil, { pitch = 0.7, vol = 0.9 })
@@ -164,8 +191,11 @@ return function(C)
 			nozzle.CFrame = CFrame.lookAt(m.Position, to)
 			local k = clamp(1 - (d.t - t) / 2.05, 0, 1)
 			for i, p in d.fan do -- they fill from its side to the other
+				if i >= 100 then continue end
 				local on = if t < d.t then (if i == 0 then 0.35 + 0.6 * k * (0.7 + 0.3 * sin(t * 22)) else 0.65 * clamp(k * 10 - i, 0, 1)) else 0
-				for j, q in p do q.Transparency = 1 - on * clamp(k * 14 - i - j * 0.5, 0, 1) end
+				for j, q in p do q.want = if t < d.t and k * 14 - i - j * 0.45 > 0 then 1 else 0 end
+				local seam = d.fan[i + 100]
+				if seam then seam.set(on * clamp(k * 12 - i - 1, 0, 1)) end
 			end
 			for _, l in d.shades do l.Brightness = (2.6 + 0.5 * sin(t * 6)) * k end
 			if t >= d.t and not lit then
@@ -254,10 +284,11 @@ return function(C)
 		lanes[id] = nil
 		for _, h in l.fires do h() end
 		for _, p in l.edge do Draw.fade(p, 0.6) end
+		for _, s in l.seams do s.free(0.6) end
 	end
 	C:keep(function() for id in lanes do dropLane(id) end end)
 	C:on("dr_lane", function(d)
-		local l = { fires = {}, edge = {}, till = C:now() + d.time }
+		local l = { fires = {}, edge = {}, seams = {}, till = C:now() + d.time }
 		lanes[d.id] = l
 		local side = V3(-d.dir.Z, 0, d.dir.X)
 		local fire = d.type == "cinder"
@@ -275,8 +306,11 @@ return function(C)
 			local a = d.from + side * s * d.width / 2
 			for i = 0, 5 do
 				local g1, g2 = Draw.ground(a + d.dir * d.len * i / 6, 6, 22), Draw.ground(a + d.dir * d.len * (i + 1) / 6, 6, 22)
-				table.insert(l.edge, Draw.stroke(g1 + V3(0, 0.1, 0), g2 + V3(0, 0.1, 0), 0.24, tint, { trans = 0.25 }))
+				table.insert(l.edge, Draw.stroke(g1 + V3(0, 0.1, 0), g2 + V3(0, 0.1, 0), 0.12, tint, { trans = 0.25 }))
 			end
+			local glowLine = Draw.seam(Draw.ground(a, 6, 22) + V3(0, 0.2, 0), Draw.ground(a + d.dir * d.len, 6, 22) + V3(0, 0.2, 0), tint, 4)
+			glowLine.set(0.8)
+			table.insert(l.seams, glowLine)
 		end
 		C:after(d.time, function() if lanes[d.id] == l then dropLane(d.id) end end)
 	end)

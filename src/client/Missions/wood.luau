@@ -552,14 +552,72 @@ return function(C)
 		if Controls and Controls.speed then Controls.speed("wood", nil) end
 		local A = sib("Audio")
 		if A and A.music then pcall(A.music, "", 0.2) end
-		doorTo(0, 0.24, "slam")
-		C:after(0.24, function()
-			C:sound("door_close", nil, { vol = 1, pitch = 0.8 })
+		-- it slams on an arm that was already inside
+		local CAUGHT, OFF = 0.24, 1.62
+		doorTo(25, CAUGHT, "slam")
+		C:after(CAUGHT, function()
 			C:shake(0.8, 0.5)
 			C:rumble(1, 0.8, 0.3)
+			C:sound("wight_screech", door and door.hinge.Position, { pitch = 0.6, vol = 0.9 })
+			if door then C:fx("woodchips", door.hinge * CF(4.6, 4, 0), { size = 2 }) end
 		end)
+		local g = door and Rig.new("night_arm", { scale = 1.15 }, C.folder, meshes)
+		if g then
+			C:keep(function() g:destroy() end)
+			local t0, stop, knocks = 0, nil, { 0.7, 0.95, 1.3 }
+			stop = C:frame(function(dt)
+				t0 += dt
+				local come, go = math.clamp((t0 - 0.05) / 0.19, 0, 1), math.clamp((t0 - OFF) / 0.16, 0, 1)
+				local hit = 0
+				for _, at in knocks do if t0 > at then hit = math.max(hit, 1 - (t0 - at) / 0.22) end end
+				local z = -5.2 * (1 - come) ^ 2 - 7 * go * go + 0.35 * hit
+				local grope = math.clamp((t0 - 0.3) / 0.3, 0, 1)
+				local gap = door.hinge * CF(4.78, 4.2 + 0.12 * math.sin(t0 * 23) * hit, -0.9) -- it turns where the door has it, not at the wrist
+				local eye = gap:PointToObjectSpace(C:eye()) -- it knows where you are
+				local yaw = math.clamp(math.atan2(eye.X, math.max(eye.Z, 0.5)), -0.62, 0.15) * grope
+				local here = gap * ANG(math.rad(5 + 11 * math.sin(t0 * 5.1)) * grope, yaw + math.rad(7 * math.sin(t0 * 7.3)) * grope, 0) * CF(0, 0, 2.7 + z) * ANG(0, 0, math.rad(-20 + 30 * math.sin(t0 * 4)) * grope)
+				for n = 1, 5 do -- each finger has a mind of its own, and they all close when the door bites
+					local w = 0.5 + 0.5 * math.sin(t0 * 11 + n * 1.3)
+					local curl = math.rad(-14 + 48 * w + 40 * hit)
+					local spread = math.rad(({ -15, -5, 5, 14, 38 })[n]) * (1 - 0.5 * hit)
+					g.pose["F" .. n] = ANG(curl, spread, 0)
+					g.pose["G" .. n] = ANG(curl * 1.3 + math.rad(8), 0, 0)
+				end
+				g:apply(here)
+				if go >= 1 then
+					stop()
+					g:destroy()
+				end
+			end)
+			C:after(OFF - 0.02, function() C:sound("wood_crack", door.hinge.Position, { vol = 1, pitch = 1.3 }) end)
+			C:after(OFF + 0.06, function() doorTo(0, 0.14, "slam") end)
+			C:after(OFF + 0.2, function() -- and it leaves you something to remember it by
+				C:shake(0.9, 0.45)
+				C:rumble(1, 0.6, 0.25)
+				C:sound("door_close", nil, { vol = 1, pitch = 0.8 })
+				C:fx("woodchips", door.hinge * CF(4.8, 4, 0.4), { size = 2 })
+				local twig = Rig.new("night_twig", { scale = 1.15 }, C.folder, meshes)
+				if twig then
+					C:keep(function() twig:destroy() end)
+					local at, u, fall = door.hinge * CF(4.3, 3.9, 0.5), 0, nil
+					fall = C:frame(function(dt)
+						u = math.min(1, u + dt / 0.55)
+						local y = if u < 0.8 then 3.75 * (1 - (u / 0.8) ^ 2) else 0.22 * math.sin((u - 0.8) / 0.2 * math.pi)
+						twig:apply(CF(at.Position) * CF(0, -3.75 + y, 0.9 * u) * door.hinge.Rotation * ANG(0, 2.2 * u, 5 * (1 - u)))
+						if u >= 1 then fall() end
+					end)
+				end
+			end)
+		else C:after(OFF, function() doorTo(0, 0.14, "slam") end) end
 		C:after(0.3, function() if door and Camera and Camera.lookAt then Camera.lookAt(door.hinge.Position + V3(0, 3, 0) + door.hinge.RightVector * 2.5, 0.5) end end)
-		for i, at in { 0.7, 0.95, 1.3 } do C:after(at, function() C:sound("slam", door and door.hinge.Position, { vol = 0.7 - i * 0.12, pitch = 0.8 }) C:shake(0.4 - i * 0.08, 0.3) end) end
+		for i, at in { 0.7, 0.95, 1.3 } do -- they all lean on it
+			C:after(at, function()
+				C:sound("slam", door and door.hinge.Position, { vol = 0.7 - i * 0.08, pitch = 0.8 })
+				C:shake(0.45, 0.3)
+				doorTo(37 - i * 3, 0.07)
+				C:after(0.09, function() doorTo(25, 0.12) end)
+			end)
+		end
 		-- and then, quite politely
 		for i, at in { 2.7, 3.0, 3.3 } do C:after(at, function() C:sound("knock_wood", door and door.hinge.Position, { vol = 0.7, pitch = 1.5 }) end) end
 	end)

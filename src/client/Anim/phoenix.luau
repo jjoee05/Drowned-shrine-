@@ -3,7 +3,7 @@
 -- Anim names (seconds):
 --   dying: huddle(loop, sunk on the ground, shivers, one eye on you) flicker(loop, the light almost goes, coughs) hop(loop, dragging a wing; move ≤ 3)
 --   rebirth(5 → idle: shakes, goes out at 1.5, silence, at 2.0 the new bird bursts up: play your FX at 2.0; changes the form itself) 
---   reborn: idle(loop, perched) walk(loop) call(2.2 → idle, sound at 0.4) give(3 → idle: draws a plume from its own tail and holds it out from 1.7 at bone Jaw) bow(2.4 → idle) sleep(loop)
+--   reborn: idle(loop, perched) walk(loop) call(2.2 → idle, sound at 0.4) give(3 → idle: draws a plume from its own tail and holds it out from 1.7 at bone Jaw) bow(2.4 → idle) sleep(loop) offer(loop: wings opened and lifted as on a shield, burning: it is asking you something)
 --   takeoff(1.1 → fly; off the ground at 0.35) fly(loop) glide(loop) hover(loop) land(1.1 → idle; feet down at 0.6)
 -- Attributes: LookAt, Heat 0..1 (dying: how much ember is left; reborn: brightness; default 1). Fly along +speed with the actor; banks into turns by itself. Mount bones: Head, Jaw (beak), Body, Tail, HandR/L.
 local B = require("./_beast")
@@ -43,6 +43,24 @@ function ANIM.idle(q, c)
 	q.roll = sin(t * 38) * 2.5 * r
 	q.tail, q.fan = -8 - b, 0.1 + 0.6 * r
 	q.heat = 0.85 + 0.12 * b
+end
+-- it asks you something: wings opened and lifted as on a shield, tail fanned up behind, low on its legs, burning. Loops
+function ANIM.offer(q, c)
+	local t = c.t
+	ANIM.idle(q, c)
+	local k = ss(0, 1.1, c.at)
+	local b, b2 = sin(t * 1.25), sin(t * 1.25 - 0.9)
+	q.y = lerp(q.y, -0.42 + 0.03 * b, k)
+	q.pitch = lerp(q.pitch, 34, k)
+	q.n1, q.n2 = lerp(q.n1, 14 + b, k), lerp(q.n2, -26, k)
+	q.hy, q.ny, q.hr = q.hy * (1 - k), q.ny * (1 - k), q.hr * (1 - k * 0.6)
+	q.hp = lerp(q.hp, -8, k)
+	q.f = 1 - 0.95 * k
+	q.e, q.e2, q.tw = (25 + 4 * b) * k, (16 + 6 * b2) * k, -24 * k
+	q.crest = lerp(q.crest, 34 + 4 * b, k)
+	q.tail, q.fan = lerp(q.tail, 74, k), lerp(q.fan, 1.6, k)
+	q.lid = 0.02
+	q.heat = 0.95 + (0.34 + 0.08 * b) * k
 end
 function ANIM.sleep(q, c)
 	local b = sin(c.t * 1.05)
