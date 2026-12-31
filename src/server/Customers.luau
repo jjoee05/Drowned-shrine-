@@ -162,7 +162,7 @@ local function enter(case)
 	task.spawn(mover, e)
 	return e
 end
-local function leave(e, speed: number?, spot: string?)
+local function leave(e, speed: number?, spot: string?, how: string?) -- how: glad, cross or sad; you see it in the walk (client/Anim/folk_acts GOING)
 	local stay = if cur and cur.e == e and not e.case.quick then Wonder.left() else 0 -- nobody walks away from his own magic
 	if stay > 0.3 then
 		task.wait(stay)
@@ -170,6 +170,8 @@ local function leave(e, speed: number?, spot: string?)
 	e.gone = true
 	e.speed = speed or e.speed
 	e.actor:SetAttribute("LookAt", nil)
+	e.actor:SetAttribute("Going", how)
+	if how == "glad" then e.speed *= 1.12 elseif how == "sad" then e.speed *= 0.82 end
 	if e.actor:GetAttribute("Lamp") then e.actor:SetAttribute("Lamp", "hand") end -- they pick their light up again
 	e.goal = Cast.spot(spot or (if rng() < 0.5 then "QueueEnd" else "QueueStart"))
 end
@@ -223,6 +225,54 @@ local function speak(s, text: string, mood: string?, anim: string?)
 	said = os.clock()
 end
 local function annoy(s, n: number) s.patience -= n / (1 + Economy.effect("patience")) end
+-- ── the queue is an audience: what happens at the counter happens to them too ─────────────────────────────────
+local ACT = { bang = { "laugh", "shake", "laugh", "think" }, joy = { "clap", "clap", "nod", "laugh", "clap" } }
+local function crowd(kind: string)
+	local spoke = false
+	for i = 2, #line do
+		local e = line[i]
+		if not e or e.busy or e.case.special or not arrived(e) or not e.actor.Parent or own() < 0.12 then continue end
+		e.fidget = os.clock() + 7 + own() * 6
+		task.delay((if kind == "bang" then 1.0 else 0.35) + own() * 0.9, function() -- after the fright (client/FolkGaze), each in his own time
+			if e.gone or e.busy or not e.actor.Parent or line[1] == e then return end
+			local l = ACT[kind]
+			local how = l[1 + math.floor(own() * #l * 0.999)]
+			Actor.anim(e.actor, how)
+			if not spoke and own() < 0.55 and os.clock() - said > 5 and #line > 1 then
+				spoke = true
+				said = os.clock()
+				task.wait(if kind == "bang" then 0.5 else 1.4)
+				if e.actor.Parent and not e.gone then Cast.say(e.case.name, Remarks.crowd(function() return own() end, kind, { used = used }), { actor = e.actor, anim = how, wait = false }) end
+			end
+			task.wait(3)
+			if e.actor.Parent and not e.gone and not e.busy and line[1] ~= e and e.actor:GetAttribute("Anim") == how then Actor.anim(e.actor, "idle") end
+		end)
+	end
+end
+local function greet(e) -- somebody joins the end of the line: a word without words, to and fro
+	local i = table.find(line, e)
+	local o = i and i > 1 and line[i - 1]
+	if e.met or e.case.special then return end
+	e.met = true
+	if not o or o == line[1] or o.busy or o.case.special or not arrived(o) or own() < 0.25 then return end
+	local ga, gb = o.goal, e.goal
+	o.busy, e.busy = true, true
+	local d = e.actor.Position - o.actor.Position
+	task.spawn(face, o, (o.goal.LookVector * FLAT).Unit * 0.5 + (d * FLAT).Unit)
+	task.wait(0.35 + own() * 0.3)
+	if o.actor.Parent and o.goal == ga then Actor.anim(o.actor, "greet") end
+	task.wait(0.55 + own() * 0.3)
+	if e.actor.Parent and e.goal == gb then Actor.anim(e.actor, if own() < 0.5 then "greet" else "nod") end
+	task.wait(1.7)
+	for _, p in { { o, ga }, { e, gb } } do
+		local x = p[1]
+		x.busy = nil
+		if x.goal == p[2] and x.actor.Parent and not x.gone and line[1] ~= x then
+			Actor.anim(x.actor, "idle")
+			task.spawn(face, x, p[2].LookVector)
+		end
+	end
+end
 -- ── actions ────────────────────────────────────────────────────────────────────────────────────────────────
 local function ask(s, a)
 	local q = nil
@@ -257,6 +307,28 @@ local function history(s, outcome, wand, price)
 	Economy.record({ day = D.day, name = s.case.name, look = s.case.look, wand = wand and wand.name, tier = wand and wand.tier, price = price, outcome = outcome })
 	remembered(s, outcome, wand)
 end
+-- how somebody is glad of his wand (client/Anim/folk_acts). It suits him, and it is never one of the last two: the tenth customer should still be worth looking at
+local GLAD = {
+	young = { "hop", "cheer", "hug", "laugh", "kiss" }, grown = { "hug", "cheer", "kiss", "doff", "laugh", "pocket" }, old = { "doff", "kiss", "hug", "laugh" },
+	fair = { "lift", "weigh", "doff", "pocket" }, -- it will do nicely
+}
+local before = {} :: { string }
+local function glad(s, m: number): string
+	if s.case.special == "hollow" then return "lift" end
+	local way = s.case.look and Way[s.case.look.person]
+	local age = way and way.age or 0.4
+	local from = if m <= 0.8 then GLAD.fair elseif age < 0.28 then GLAD.young elseif age > 0.66 then GLAD.old else GLAD.grown
+	local l = {}
+	for _, x in from do if not table.find(before, x) then table.insert(l, x) end end
+	local how = l[1 + math.floor(own() * #l * 0.999)]
+	table.insert(before, how)
+	if #before > 2 then table.remove(before, 1) end
+	if how == "pocket" then
+		local a = s.e.actor
+		task.delay(1.3, function() if a.Parent and a:GetAttribute("Anim") == "pocket" then a:SetAttribute("Holding", nil) end end) -- it is in his coat now
+	end
+	return how
+end
 local function sell(s, wand, price, m, player)
 	local c = s.case
 	Economy.removeWand(wand.id)
@@ -274,7 +346,7 @@ local function sell(s, wand, price, m, player)
 	Cast.toast("sold", { wand = wand.name, coins = price, name = c.name }, "Sold {wand} for {coins}", "good", "coin")
 	local thanks = Util.fill(Util.pick(rng, c.want.thanks or { "Lovely. Thank you." }), c.vars)
 	if s.remark then thanks = s.remark .. (if #s.remark + #thanks < 110 then " " .. thanks else "") end -- what they think of it, in the same breath
-	speak(s, thanks, if m > 0.55 then "jolly" else nil, if m > 0.8 then "laugh" else "lift")
+	speak(s, thanks, if m > 0.55 then "jolly" else nil, glad(s, m))
 	task.delay(1.6, function() Players.autoEquip() end) -- the next wand is in the hand for the next customer
 	local happy = math.clamp(m * 0.75 + (if price <= c.budget then 0.25 else 0.05), 0, 1)
 	L.happySum += happy
@@ -282,6 +354,8 @@ local function sell(s, wand, price, m, player)
 	if not L.happiest or happy > (L.happiestV or 0) then L.happiest, L.happiestV = { name = c.name, text = thanks }, happy end
 	Economy.rep(if m > 0.8 then Balance.rep.great else Balance.rep.sold)
 	State.patch({ flags = D.flags })
+	s.great = m > 0.8
+	if s.great then crowd("joy") end
 	Patterns.check()
 end
 -- ── giving them a wand: one press at the person (or a tap on them), no screen ───────────────────────────────
@@ -369,6 +443,7 @@ local function test(s, wand, player): number
 		Net.all("FX", w.fx or "soot", tip, { size = w.size, color = Items.materials[wand.core].color, wrong = w.id })
 		Net.all("Sound", w.sound or "wand_pop", tip.Position)
 		Actor.anim(actor, "hurt")
+		crowd("bang")
 		Net.all("Toast", { text = Util.fill(w.text, c.vars), tone = "bad", icon = "wand" })
 		task.wait(1.2)
 		actor:SetAttribute("Holding", nil) -- and gives it back
@@ -460,6 +535,11 @@ local function serve(e)
 			local slow = if Crafting.busy() then 0.45 else 1
 			s.patience -= dt / span * slow
 			if math.abs(s.patience - (s.shownPatience or 1)) > 0.04 then show(s) end
+			local fed = if s.patience < 0.2 then 3 elseif s.patience < 0.4 then 2 elseif s.patience < 0.62 then 1 else 0 -- his foot begins to tap (client/Anim/folk_acts)
+			if s.fed ~= fed and e.actor.Parent then
+				s.fed = fed
+				e.actor:SetAttribute("Fed", if fed > 0 then fed else nil)
+			end
 		end
 	end
 	local outcome = nil
@@ -523,6 +603,7 @@ local function serve(e)
 	-- goodbye -------------------------------------------------------------------------------------------------
 	s.stage = "leaving"
 	open(s)
+	e.actor:SetAttribute("Fed", nil)
 	e.actor:SetAttribute("Holding", if outcome == "sold" and s.wandId then e.actor:GetAttribute("Holding") else nil)
 	show(s)
 	if c.special == "hollow" then
@@ -536,7 +617,7 @@ local function serve(e)
 		speak(s, Cast.bark("refused", c.vars, "Well! I shall tell my sister."), "sad", "shake")
 		history(s, "refused")
 		task.wait(1.6)
-		leave(e)
+		leave(e, nil, nil, "sad")
 	elseif outcome == "nothing" then
 		local tried = next(s.tested) ~= nil
 		speak(s, Util.fill(Util.pick(rng, if tried then { "Never mind. The right one isn't made yet. I'll come by again.", "Not today, then. No harm done.", "It'll turn up. They do. Good evening to you." } else { "Nothing made yet? I'll come back when there is.", "Another day, then. Mind the damp." }), c.vars), "kind", "nod")
@@ -551,10 +632,10 @@ local function serve(e)
 		if s.touched then Economy.rep(Balance.rep.ignored) end
 		history(s, "left")
 		task.wait(1.4)
-		leave(e, if s.none then nil else 9)
+		leave(e, if s.none then nil else 6.4, nil, if s.none then "sad" else "cross")
 	else
 		task.wait(if c.quick then 0.7 else math.clamp(Cast.seconds(s.lastText or "") * 0.75, 2.6, 4.2))
-		leave(e)
+		leave(e, nil, nil, if s.great then "glad" else nil)
 	end
 	if c.special == "order" then
 		if outcome ~= "sold" then
@@ -705,6 +786,7 @@ function Customers.runDay()
 			task.wait(1)
 			for i = 2, #line do
 				local e = line[i]
+				if e and not e.met and arrived(e) and not e.busy then task.spawn(greet, e) end
 				if e and arrived(e) and not e.busy and os.clock() > e.fidget and e.actor.Parent then
 					e.fidget = os.clock() + 7 + rng() * 12
 					local l = if Cast.indoors() then FIDGET else FIDGET_OUT

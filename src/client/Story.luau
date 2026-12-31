@@ -3,7 +3,7 @@
 --   Story.play(id, params?) → bool        false = not here, not now (at the bench, too far off, somebody else has the camera)
 --   Story.stop(quick?)                    ends what is running: camera, black bars, controls, forced light. Safe at any time
 --   Story.busy() → id | nil               Story.changed:Connect(fn(id | nil))
--- Ids: Intro Hollow Hushed Raid Travel Ending ShopUpgrade (only when ShopBuild has no show for that step). ANY OTHER id is a beat:
+-- Ids: Intro Hollow Hushed Raid Travel Ending NewCart ShopUpgrade (only when ShopBuild has no show for that step). ANY OTHER id is a beat:
 --   Net.all("Cutscene", "AnyName", { seconds = 4, actor = part | at = Vector3, text = "one line", title = "bigger", shake = 0..1, dark = true })   looks at the thing, says the line, lets go.
 --   This is meant for the finale mission: the lamps going out, the crowd at the door, the last blow.
 -- Safety: a film ends by its own clock, by hold-to-skip, by a phase it does not belong to, or by any error; the camera function itself refuses to run on, and then Camera frees itself.
@@ -425,6 +425,108 @@ films.Travel = { phases = { Night = true, Finale = true }, seconds = 2, noSkip =
 		Theme.rule(card, 400, 236, 400, C.brass)
 		tween(t, 0.5, { TextTransparency = 0 })
 		sound("match_light", 0.7)
+	end)
+	return true
+end }
+
+-- A NEW CART (owner: day). The moth lights it, lamp by lamp, and the neighbours look on: Shared/DayUnveil. p = { cart, name, line }
+films.NewCart = { phases = { Closing = true, Dawn = true, Night = true }, seconds = 14, play = function(film, p)
+	local U = require(Shared.DayUnveil)
+	local Guide, Flames = opt("DayGuide"), opt("Flames")
+	local name = ({ "Area_road", "Area_road2", "Area_road3" })[p.cart] or "Area_road2"
+	black(true, 0.7)
+	local dark, map, u = {}, nil, nil
+	local function light(all) -- whatever happens, nobody is left with a dark cart
+		for _, q in dark do
+			if q.lamp and q.lamp.Parent then q.lamp.Enabled, q.lamp.Brightness = true, q.b end
+			if q.flame and q.flame.Parent then q.flame.Transparency, q.flame.Size, q.flame.CFrame = q.tr, q.size, q.cf end
+			if q.glass and q.glass.Parent then q.glass.Material, q.glass.Color, q.glass.Transparency = q.was[1], q.was[2], q.was[3] end
+		end
+		if all and map and map.Parent and Flames and Flames._ then task.spawn(pcall, Flames._.bind, map) end
+	end
+	film.after_ = function()
+		if Guide and Guide.lead then Guide.lead(nil) end
+		light(true)
+		black(false, 0.5)
+	end
+	local t0, F = nil, nil
+	local function ready() -- the new one is there: put its lamps out, before anybody sees it
+		map = workspace:FindFirstChild(name)
+		local l = map and map:FindFirstChild("Markers")
+		local m = l and l:FindFirstChild("Cart")
+		if not m then return false end
+		F = CFrame.lookAt(m.Position, m.Position + flat(m.CFrame.LookVector))
+		if Flames and Flames._ then pcall(Flames._.unbind, map) end
+		local lamps = {}
+		for _, d in map:GetDescendants() do
+			if d:IsA("PointLight") and d.Parent:IsA("BasePart") then
+				local q = F:PointToObjectSpace(d.Parent.Position)
+				if math.abs(q.X - 3) < 7.5 and math.abs(q.Z) < 7 and q.Y > 3.5 then
+					table.insert(lamps, q)
+					table.insert(dark, { lamp = d, b = d.Brightness, at = q })
+					d.Enabled = false
+				end
+			elseif d:IsA("BasePart") and d.Name == "flame" and d.Material == Enum.Material.Neon then
+				local q = F:PointToObjectSpace(d.Position)
+				if math.abs(q.X - 3) < 7.5 and math.abs(q.Z) < 7 and q.Y > 3.5 then
+					table.insert(dark, { flame = d, tr = d.Transparency, size = d.Size, cf = d.CFrame, at = q })
+					d.Transparency = 1
+					local g = d.Parent:FindFirstChild("glass") -- lantern glass is lit from within (client/Flames does it on every other evening)
+					if g and g:IsA("BasePart") then dark[#dark].glass, dark[#dark].was = g, { g.Material, g.Color, g.Transparency } end
+				end
+			end
+		end
+		if #lamps == 0 then return false end
+		local v = workspace.CurrentCamera.ViewportSize
+		u = U.new(U.order(lamps), if v.Y > 1 then v.X / v.Y else nil)
+		for _, q in dark do -- a flame belongs to the lamp next to it
+			local best, d = 1, 1e9
+			for i, l in u.lamps do local e = (l - q.at).Magnitude if e < d then best, d = i, e end end
+			q.i = best
+		end
+		return true
+	end
+	film:after(1.0, function()
+		while run == film and not workspace:FindFirstChild(name) and os.clock() - film.born < 7 do task.wait(0.1) end
+		task.wait(math.max(0.2, U.DARK - (os.clock() - film.born)))
+		if run ~= film then return end
+		if not ready() then return Story.stop(true) end
+		film.length = os.clock() - film.born + u.long
+		t0 = os.clock()
+		local rung, woke = false, 0
+		film:shoot(function()
+			local t = os.clock() - t0
+			local go, i = U.moth(u, t)
+			if Guide and Guide.lead then
+				if go then Guide.lead((F * CFrame.new(go)).Position, (F * CFrame.new(u.lamps[1] + V3(3.5, -2.4, -5))).Position) else Guide.lead(nil) end
+			end
+			for _, q in dark do
+				local k = U.glow(u, q.i, t)
+				if q.lamp and q.lamp.Parent then q.lamp.Enabled, q.lamp.Brightness = k > 0, q.b * k * (0.95 + 0.05 * math.sin(t * 13 + q.i * 2))
+				elseif q.flame and q.flame.Parent then
+					q.flame.Transparency = if k > 0 then q.tr else 1
+					local s = math.clamp(k, 0.05, 1.25)
+					if q.glass and q.glass.Parent and k > 0 then
+						q.glass.Material, q.glass.Color, q.glass.Transparency = Enum.Material.Neon, Color3.fromRGB(255, 158, 74), 1 - 0.42 * math.min(1, k)
+					end
+					q.flame.Size = V3(q.size.X, q.size.Y * s, q.size.Z)
+					q.flame.CFrame = q.cf * CFrame.new(0, q.size.Y * (s - 1) / 2, 0)
+				end
+			end
+			while woke < u.n and t >= u.wake[woke + 1] do
+				woke += 1
+				sound("match_light", 0.75, 0.86 + 0.09 * woke)
+			end
+			if not rung and t > u.all then
+				rung = true
+				sound("sting_upgrade", 0.8)
+			end
+			local cf, fov = U.shot(u, t)
+			return F * cf, fov
+		end, 0, 0.3)
+		black(false, 1.1)
+		film:say(u.all + 0.5, if type(p.name) == "string" then p.name else "The new cart", 3.2, "high")
+		if type(p.line) == "string" then film:say(u.all + 1.1, p.line, 2.6) end
 	end)
 	return true
 end }
