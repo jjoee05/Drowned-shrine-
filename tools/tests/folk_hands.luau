@@ -16,7 +16,7 @@ local function fail(k, what)
 	local a = string.match(what, "^%w+ (%S+ ?%a*)")
 	worst[k][3][a] = (worst[k][3][a] or 0) + 1
 end
-local ACTS = { "idle", "talk", "nod", "shake", "think", "wave", "offer", "take", "flick", "laugh", "angry", "nervous", "hurt", "bow", "point", "shade", "warm", "breathe", "lookback", "puddle", "peer", "lift", "startle", "walk", "nothing_like_it", "floor", "hug", "cheer", "hop", "kiss", "pocket", "doff", "weigh", "clap", "greet" }
+local ACTS = { "idle", "talk", "nod", "shake", "think", "wave", "offer", "take", "flick", "laugh", "angry", "nervous", "hurt", "bow", "point", "shade", "warm", "breathe", "lookback", "puddle", "peer", "lift", "startle", "walk", "nothing_like_it", "floor", "hug", "cheer", "hop", "kiss", "pocket", "doff", "weigh", "clap", "greet", "pay" }
 local COVER = { breathe = true, shade = true, think = true } -- may come near the face, never over the eyes
 local function run(who, act, o)
 	local P = Pose.new(who, { seed = o.seed, mood = o.mood, attrs = if o.wand then { Holding = "wand" } else {} })
@@ -68,7 +68,8 @@ local function run(who, act, o)
 				end
 				-- not over the eyes, not in the face
 				local e = w.Head:PointToObjectSpace(q) - (rig.d.bones.EyeR.off.Position + rig.d.bones.EyeL.off.Position) / 2
-				if math.abs(e.X) < 0.2 and math.abs(e.Y) < 0.12 and e.Z < 0.1 and e.Z > -0.75 then fail("over the eyes", `{who} {act} {name}{k} at {string.format("%.2f", t)} s`) end
+				local level = q.Y - w.Head:PointToWorldSpace((rig.d.bones.EyeR.off.Position + rig.d.bones.EyeL.off.Position) / 2).Y -- over them as somebody standing in front sees it: a man who bows over his own hands hides nothing
+				if math.abs(e.X) < 0.2 and math.abs(e.Y) < 0.12 and e.Z < 0.1 and e.Z > -0.75 and level > -0.22 then fail("over the eyes", `{who} {act} {name}{k} at {string.format("%.2f", t)} s`) end
 				if math.abs(e.X) < 0.22 and e.Y < 0.4 and e.Y > -0.42 and e.Z > 0 and e.Z < 0.6 then fail("in the head", `{who} {act} {name}{k} at {string.format("%.2f", t)} s`) end
 			end
 			coat[k] = if inside > coat[k] then inside else 0 -- a hand coming out from behind the back may brush the coat for a fifth of a second

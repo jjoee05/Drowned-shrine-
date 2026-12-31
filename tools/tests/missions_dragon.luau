@@ -14,79 +14,15 @@ do
 	for n in string.gmatch(fs.readFile("src/client/Audio.luau"), "([%w_]+) = {") do sounds[n] = true end
 	for n in string.gmatch(fs.readFile("src/client/FX/Recipes.luau"), "R%.(%w+)[ (]") do fx[n] = true end
 end
-local d = function(W) return W.mod.live and W.mod.live.data or {} end
-local seqs = 0
--- o: skill = share of warnings it dodges   aim = share of shots at the chest that hit the chest   still   nobody
-local function play(W, o, clients)
-	local tells = {}
-	table.insert(W.listeners, function(p, n, k, x)
-		if n ~= "MissionCue" or p ~= W.players[1] then return end
-		if k == "tell" and x.at then tells[x] = W.t + x.time x.skip = {} elseif k == "dr_lane" then local y = { shape = "line", at = x.from, dir = x.dir, len = x.len, width = x.width, r = 0, skip = {} } tells[y] = W.t + x.time end
-	end)
-	local s = 17
-	local function dice() s = s * 48271 % 2147483647 return s / 2147483647 end
-	local function danger(p, at)
-		for x, till in tells do
-			if till < W.t then tells[x] = nil continue end
-			if x.skip[p] == nil then x.skip[p] = dice() > (o.skill or 0.8) end
-			if x.skip[p] then continue end
-			local v = (at - x.at) * FLAT
-			if x.shape == "line" then
-				local dir = (x.dir * FLAT).Unit
-				local al = v:Dot(dir)
-				local side = v - dir * al
-				if al > -3 and al < x.len + 2 and side.Magnitude < x.width / 2 + 2 then return if side.Magnitude > 0.3 then side.Unit else V3(-dir.Z, 0, dir.X) end
-			elseif x.shape == "cone" then
-				if v.Magnitude < x.r + 2 and (v.Magnitude < 2 or v.Unit:Dot((x.dir * FLAT).Unit) > (x.cos or 0.6) - 0.1) then return V3(-v.Unit.Z, 0, v.Unit.X) end
-			elseif v.Magnitude < x.r + 2 then return if v.Magnitude > 0.3 then v.Unit else V3(1, 0, 0) end
-		end
-		return nil
-	end
-	local mid = W.markers.Arena.Position
-	for i, p in W.players do
-		W.bot(p, function()
-			while not d(W).F do W.task.wait(0.1) end
-			while W.mod.live and W.mod.live.data.F do
-				W.task.wait(0.05)
-				if not W.mod.live then return end
-				local x, me = d(W), W.pos(p)
-				if o.still or not W.alive(p) then W.task.wait(1) continue end
-				local F = x.F
-				if F.phase == "sleep" then W.goTo(p, mid + V3(i * 6 - 12, 0, 50), 14, 4, 20) W.task.wait(0.2) continue end
-				local run = danger(p, me - V3(0, 3, 0))
-				if run then W.goTo(p, me + run * 12, 15, 1, 0.45) continue end
-				if F.phase == "heart" then
-					if x.string then W.task.wait(1) continue end
-					local at = x.P and x.P.list.heart and x.P.list.heart.at
-					if not at then W.task.wait(0.3) continue end
-					if (at - me).Magnitude > 24 then W.goTo(p, at, 12, 17, 2) continue end
-					if clients and clients[p] then
-						clients[p].lookAt(at)
-						W.task.wait(0.05)
-						clients[p].press("Cast", 0.6)
-					else
-						seqs += 1
-						W.input(p, "pt", { id = "heart", seq = seqs })
-						W.task.wait(0.4)
-					end
-				elseif F.e and F.e.alive then
-					local dist = ((me - x.a.Position) * FLAT).Magnitude
-					if dist > 70 and F.phase == "foot" then W.goTo(p, x.a.Position, 14, 50, 1) else
-						W.lookAt(p, F.e:center())
-						W.shoot(p, F.e, 0, if dice() < (o.aim or 0.7) then "wound" else nil)
-					end
-				else W.task.wait(0.2) end
-			end
-		end)
-	end
-end
+local Bot = require("./night_dragon_bot")
+local d, play = Bot.d, Bot.play
 local function case(n, k, o, check, extra)
 	T.case(n, { map = "Area_mountain", players = k, seed = o.seed or 3, wand = WANDS[o.with or "serpent"], flags = o.flags }, "dragon", function(W)
 		if not o.nobody then play(W, o) end
 		if extra then extra(W) end
 	end, function(r, W)
 		if check then check(r, W) end
-		if W.mod.live then print("    flights " .. tostring(d(W).flights) .. ", chest hits " .. tostring(d(W).chest) .. ", laid out " .. tostring(d(W).downs or 0)) end
+		if W.mod.live then print("    sweeps " .. tostring(d(W).sweeps) .. ", hid " .. tostring(d(W).hid) .. ", flights " .. tostring(d(W).flights) .. ", chest hits " .. tostring(d(W).chest) .. ", laid out " .. tostring(d(W).downs or 0) .. ", flung " .. tostring(d(W).flung or 0) .. ", " .. tostring(d(W).how)) end
 	end)
 end
 for _, k in { "cinder", "tempest", "pale" } do

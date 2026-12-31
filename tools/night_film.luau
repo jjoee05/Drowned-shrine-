@@ -74,7 +74,7 @@ function F.start(W, map, mood)
 		if lampsOff then lights = { { p = { eye.X, -900, eye.Z }, d = { 0, -1, 0 }, k = "000000", b = 0, r = 1, kind = "PointLight", a = 0, sh = false, n = "None" } } end
 		table.insert(film.list, { k = k, out = { name = map, parts = parts, lights = lights, markers = {}, sprites = if #sprites > 0 then sprites else nil, stars = film.stars or 2600 } })
 		local l = eye + cf.LookVector * 30
-		print(string.format("%s %s fov %d|%.2f,%.2f,%.2f|%.2f,%.2f,%.2f", mood .. k, name, fov or 84, eye.X, eye.Y, eye.Z, l.X, l.Y, l.Z))
+		print(string.format("%s %s fov %d|%.2f,%.2f,%.2f|%.2f,%.2f,%.2f", mood .. k, name, fov or 84, eye.X, eye.Y, eye.Z, l.X, l.Y, l.Z) .. (if film.roll then string.format("|%.3f,%.3f,%.3f", cf.UpVector.X, cf.UpVector.Y, cf.UpVector.Z) else ""))
 	end
 	function film.follow(group) -- a group of the map that the client moves: drawn where it is now
 		film.moved = film.moved or {}

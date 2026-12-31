@@ -1,8 +1,22 @@
 --!nonstrict
--- The Dragon, the part you see and feel. Owner: night. Rules and truth: server/Missions/dragon. Casting, warding and dodging are client/Combat's; the last beat is Missions/_point.
---   breath that follows its teeth · lanes of fire you can read on a small screen · the light in its chest, and a note that says now · the plate coming off in heavy pieces · one strand, drawn out of it like thread
-local Point = require("./_point")
-local V3, CF, FLAT = Vector3.new, CFrame.new, Vector3.new(1, 0, 1)
+-- The Dragon, the part you see and feel. Owner: nights. Rules and truth: server/Missions/dragon. Casting, warding and dodging are client/Combat's; the ride is shared/night_dragon and this file.
+--   the sweep: which side it starts from, how far it goes, and the cool dark behind every rock that will hold · rocks that glow, and burst · breath that follows its teeth · lanes of fire you can read on a small screen
+--   the light in its chest, and a note that says now · the plate coming off in heavy pieces · and its back: one button, tap to its heart, hold when it looks round
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+local RS = game:GetService("ReplicatedStorage")
+local Ride = require(RS:WaitForChild("Shared").night_dragon)
+local Ids = require(RS.Shared.gen.AssetIds)
+local Things = require("./_things")
+local Clouds = require("./_clouds")
+local Moon = require("./_moon")
+local V3, CF, ANG, FLAT, UP = Vector3.new, CFrame.new, CFrame.Angles, Vector3.new(1, 0, 1), Vector3.yAxis
+local sin, cos, min, max, clamp, pi, exp = math.sin, math.cos, math.min, math.max, math.clamp, math.pi, math.exp
+local function sib(name)
+	local ok, m = pcall(require, "../" .. name)
+	return ok and type(m) == "table" and m or nil
+end
+local function hex(s) return Color3.fromHex(s) end
 return function(C)
 	local Draw = C.Draw
 	local kind, tint, color = "cinder", Color3.fromHex("#ff7a2a"), "#ff7a2a"
@@ -23,6 +37,187 @@ return function(C)
 		return cf or (actor and actor.Parent and actor.CFrame * CF(rest or V3(0, 12, 0))) or CF(0, -500, 0)
 	end
 
+	local T = Things(C)
+	local Break = require("./_break")(C, function(m, k) return T.make(m, k) end, function(h, cf) T.mid(h, cf) end, function(h) T.free(h) end)
+	local FX = sib("FX")
+
+	-- ───────── the rocks, and the fire they are for ─────────
+	local rocks, sweep, marks, lamps = {}, nil, {}, {}
+	local function group(name)
+		local map = workspace:FindFirstChild(C.area or "Area_mountain")
+		return name and map and map:FindFirstChild(name, true)
+	end
+	C:on("dr_rocks", function(d)
+		for i, k in d.rocks do
+			local old = rocks[i]
+			rocks[i] = { at = k.at, r = k.r, out = k.out, name = k.name, heat = old and old.heat or 0, want = if k.hot > 0 then 1 else 0, glow = old and old.glow, tint = old and old.tint }
+		end
+	end)
+	C:on("dr_hot", function(d)
+		local k = rocks[d.i]
+		if not k then return end
+		k.want = 1
+		C:sound("bench_crack", k.at, { pitch = 0.5, vol = 0.8 })
+		C:fx("dust", CF(k.at + V3(0, 5, 0)), { size = 2 })
+	end)
+	C:on("dr_burst", function(d)
+		local k = rocks[d.i]
+		if not k then return end
+		k.out, k.want, k.heat = true, 0, 0
+		if k.glow then k.glow.light.Brightness, k.glow.sheet.ImageTransparency = 0, 1 end
+		local g = Draw.ground(k.at + V3(0, 14, 0), 6, 40)
+		local away = if sweep then ((k.at - sweep.from) * FLAT).Unit * 12 else Vector3.zero
+		for j = 1, if C.small then 1 else 3 do Break.burst("rock", g + V3(0, 1.5 + j * 1.6, 0), away, g.Y) end
+		for j = 0, 3 do C:fx("dust", CF(g + V3(cos(j * 1.6) * 4, 2, sin(j * 1.6) * 4)), { size = 4 }) end
+		C:fx("embers", CF(g + V3(0, 3, 0)), { size = 3, time = 1 })
+		local me = C:me()
+		local near = me and clamp(1.2 - (me.Position - k.at).Magnitude / 60, 0.15, 1) or 0.3
+		C:shake(0.8 * near, 0.7)
+		C:rumble(0.9 * near, 0.5 * near, 0.3)
+		C:sound("slam", k.at, { pitch = 0.8 })
+	end)
+	C:frame(function(dt) -- heat goes in quickly and comes out slowly
+		for _, k in rocks do
+			k.heat += (k.want * 0.75 + (k.lick or 0) - k.heat) * min(1, dt * (if (k.lick or 0) > 0 then 9 else 0.9))
+			k.lick = max(0, (k.lick or 0) - dt * 3)
+			if k.heat > 0.02 and not k.out then
+				if not k.glow then
+					local p = C:part({ Size = V3(0.1, 0.1, 0.1), Transparency = 1, CFrame = CF(k.at + V3(0, 3, 0)) })
+					local l = Instance.new("PointLight")
+					l.Color, l.Range, l.Shadows, l.Brightness = hex("#ff5a1e"), 18, false, 0
+					l.Parent = p
+					local g, im = Instance.new("BillboardGui"), Instance.new("ImageLabel")
+					g.Name, g.LightInfluence, g.MaxDistance, g.Size = "fx_glow", 0, 400, UDim2.fromScale(k.r * 4.4, k.r * 3)
+					im.BackgroundTransparency, im.Size, im.ImageColor3, im.ImageTransparency = 1, UDim2.fromScale(1, 1), hex("#ff4a14"), 1
+					if Ids.images and Ids.images.fx_glow then im.Image = "rbxassetid://" .. string.format("%.0f", Ids.images.fx_glow) end
+					im.Parent, g.Parent = g, p
+					k.glow = { light = l, sheet = im }
+				end
+				k.glow.light.Brightness = 3.4 * k.heat
+				k.glow.sheet.ImageTransparency = 1 - 0.5 * k.heat
+				if not k.tint then
+					local g = group(k.name)
+					k.tint = {}
+					for _, p in g and g:GetDescendants() or {} do if p:IsA("BasePart") and p.Transparency < 1 then table.insert(k.tint, { p = p, c = p.Color }) end end
+				end
+				for _, q in k.tint do q.p.Color = q.c:Lerp(hex("#c23a12"), clamp(k.heat, 0, 1) * 0.7) end
+			end
+		end
+	end)
+	local function wipe()
+		for _, p in marks do Draw.fade(p, 0.3) end
+		for _, p in lamps do p:Destroy() end
+		table.clear(marks)
+		table.clear(lamps)
+	end
+	C:keep(wipe)
+	local function onFloor(p) return (Draw.ground(p + V3(0, 6, 0), 4, 24)) + V3(0, 0.14, 0) end
+	C:on("dr_sweep", function(d)
+		wipe()
+		sweep = d
+		d.shades, d.fan = {}, {}
+		-- what is safe: behind each rock that still stands, a cool patch
+		for _, k in rocks do
+			if k.out then continue end
+			local v = (k.at - d.from) * FLAT
+			local far, dir = v.Magnitude, v.Unit
+			if far > 100 then continue end
+			local at = k.at + dir * (k.r + 4)
+			local p = C:part({ Size = V3(0.1, 0.1, 0.1), Transparency = 1, CFrame = CF((Draw.ground(at + V3(0, 6, 0), 4, 24)) + V3(0, 3.4, 0)) })
+			local l = Instance.new("PointLight") -- cold, where the rest is about to be hot
+			l.Color, l.Range, l.Brightness, l.Shadows = hex("#5fb4ff"), 13, 0, false
+			l.Parent = p
+			table.insert(d.shades, l)
+			table.insert(lamps, p)
+			C:fx("sparkle", CF(p.CFrame.Position - V3(0, 2, 0)), { color = "#9fd8ff", size = 1.4, time = 2 })
+		end
+		-- where it starts, and which way it goes: spokes of the fan, that light up one after another
+		for i = 0, 8 do
+			local a = d.a0 + (d.a1 - d.a0) * i / 8
+			local dir = V3(sin(a), 0, cos(a))
+			local side = V3(-dir.Z, 0, dir.X)
+			local from, n, len = onFloor(d.from + dir * 14), if C.small then 4 else 6, if i == 0 then 62 else 30
+			d.fan[i] = {}
+			for j = 1, n do -- the stone splits along it
+				local to = onFloor(d.from + dir * (14 + len * j / n) + side * math.random(-10, 10) * 0.13)
+				local p = Draw.stroke(from, to, (if i == 0 then 0.42 else 0.2) * (1.15 - 0.6 * j / n), tint, { trans = 1 })
+				table.insert(d.fan[i], p)
+				table.insert(marks, p)
+				from = to
+			end
+		end
+		C:sound("tell_blow", nil, { pitch = 0.7, vol = 0.9 })
+		if (C.toldHide or 0) < 2 then
+			C.toldHide = (C.toldHide or 0) + 1
+			C:hint("Move", "Behind a rock!")
+			C:after(max(0.5, d.t - C:now()), function() C:hint(nil) end)
+		end
+		-- the fire itself
+		local nozzle = C:part({ Size = V3(0.2, 0.2, 0.2), Transparency = 1, CFrame = bone(d.actor, "Mouth", V3(0, 24, -36)) })
+		C:fx("embers", nozzle, { color = d.type ~= "cinder" and color or nil, time = max(0.2, d.t - C:now()), size = 2.6 }) -- breathing in
+		local hot, hl = glow(V3(0, -400, 0), 60, 0, if d.type == "cinder" then hex("#ff8a3a") else nil)
+		local lit, burnT, held, stop = false, 0, false, nil
+		stop = C:frame(function(_, t)
+			local m = bone(d.actor, "Mouth", V3(0, 24, -36))
+			local dir = Ride.sweep(d, t)
+			local to = d.from + dir * 34
+			nozzle.CFrame = CFrame.lookAt(m.Position, to)
+			local k = clamp(1 - (d.t - t) / 2.05, 0, 1)
+			for i, p in d.fan do -- they fill from its side to the other
+				local on = if t < d.t then (if i == 0 then 0.35 + 0.6 * k * (0.7 + 0.3 * sin(t * 22)) else 0.65 * clamp(k * 10 - i, 0, 1)) else 0
+				for j, q in p do q.Transparency = 1 - on * clamp(k * 14 - i - j * 0.5, 0, 1) end
+			end
+			for _, l in d.shades do l.Brightness = (2.6 + 0.5 * sin(t * 6)) * k end
+			if t >= d.t and not lit then
+				lit = true
+				C:fx(if d.type == "cinder" then "breathFire" else "breathStorm", nozzle, { time = d.time, size = 4, color = if d.type == "pale" then color else nil })
+				C:shake(0.45, d.time)
+			end
+			if lit and t < d.t + d.time then
+				hot.CFrame = CF(to + V3(0, 5, 0))
+				hl.Brightness = 5 + 1.5 * sin(t * 31)
+				if t > burnT then -- what it touches goes on burning a little
+					burnT = t + (if C.small then 0.2 else 0.09)
+					for _, far in if C.small then { 34 } else { 24, 42, 64 } do
+						local at = d.from + dir * (far + math.random(-5, 5))
+						local shade = Ride.covered(d.from, at, rocks)
+						if not shade then C:fx(if d.type == "cinder" then "fire" else "sparkle", CF(onFloor(at)), { time = 1.3, size = 2.2, color = if d.type == "cinder" then nil else color }) end
+					end
+				end
+				for _, q in rocks do
+					local v = (q.at - d.from) * FLAT
+					if not q.out and v.Unit:Dot(dir) > Ride.BEAM then q.lick = 1 end
+				end
+				local r = C:me()
+				if r then
+					local v = (r.Position - d.from) * FLAT
+					local on = v.Unit:Dot(dir)
+					local near = clamp((on - 0.9) * 10, 0, 1)
+					C:rumble(0.15 + 0.8 * near, 0.7 * near, 0.08)
+					if on > Ride.BEAM and not held then
+						held = true
+						local i = Ride.covered(d.from, r.Position, rocks)
+						if i then -- it goes by on both sides of you
+							C:shake(0.6, 0.7)
+							C:sound("whoosh", rocks[i].at, { pitch = 0.5, vol = 1 })
+							local out = v.Unit
+							local side = V3(-out.Z, 0, out.X)
+							for s = -1, 1, 2 do C:fx("embers", CF(rocks[i].at + side * s * rocks[i].r + V3(0, 4, 0)), { size = 3, time = 0.7 }) end
+						end
+					end
+				end
+			end
+			if t > d.t + d.time + 0.5 then
+				stop()
+				nozzle:Destroy()
+				hot:Destroy()
+				if sweep == d then
+					wipe()
+					sweep = nil
+				end
+			end
+		end)
+	end)
 
 	-- ───────── breath: a carrier at its teeth pulls the jet along ─────────
 	C:on("dr_breath", function(d)
@@ -167,64 +362,298 @@ return function(C)
 		end
 	end)
 
-	-- ── the heart ──
-	local P, pull, show, home = nil, 0, 0, nil
-	local parts = {}
+	-- ───────────── ITS BACK ─────────────
+	local Camera, Atmosphere = sib("Camera") or {}, sib("Atmosphere")
+	local ride: any = nil -- { actor, plan, order, i = my seat }
+	local rel, relT = nil, 0
+	local pull, show, flash, fling, brace = 0, 0, 0, 0, 0
+	local down, hintNow = false, nil
+	local clouds, moon, stars = nil, nil, nil
+	local tint2 = Instance.new("ColorCorrectionEffect")
+	tint2.Name, tint2.Parent = "DragonSky", game:GetService("Lighting")
+	C:keep(tint2)
+	local function clock() return C:now() - ride.plan.t0 end
+	local function rootNow(t) return if ride.plan and t > 0 then Ride.at(ride.plan, t) else ride.actor.CFrame end
+	local function hint(name, text)
+		if hintNow == name then return end
+		hintNow = name
+		C:hint(if name then "Cast" else nil, text)
+	end
+	-- the withers, as they really move under you: where the bone was, seen from its feet, a breath late
+	local function withers(dt)
+		local rig = C:rig(ride.actor)
+		local b = rig and rig:boneCF("Back")
+		local want = if b and rig.root then rig.root:ToObjectSpace(b) else CF(0, 17, -2)
+		rel = if rel then rel:Lerp(want, 1 - exp(-dt * 7)) else want
+		return rel
+	end
+	local SEATS = { V3(0, 0, -1), V3(-1.5, -0.3, 2.6), V3(1.5, -0.3, 5), V3(0, -0.4, 8) }
+	local function seat(i, base) return base * rel * CF(SEATS[i] or SEATS[1]) end
+	local function rolling(t) -- what it is up to: name, 0..1 of the warning, 0..1 of the thing
+		if not ride.plan then return nil, 0, 0 end
+		for _, q in Ride.rolls(ride.plan) do
+			local u = t - q.t
+			if u > -Ride.TELL and u < q.time + 0.4 then return q, clamp(1 + u / Ride.TELL, 0, 1), clamp(u / q.time, 0, 1) end
+		end
+		return nil, 0, 0
+	end
+	local HEARTAT = CF(0, 2.7, 3.6)
+	local look, handle, release, bound = V3(0, 0, 0), nil, nil, false
+	local eyeCF, eyeFov, tilt = CFrame.new(), 78, 0
 	local function strand(a, b, k, t)
-		local function at(x) return a:Lerp(b, x) + V3(math.sin(x * 9 + t * 1.3) * 0.5, -math.sin(x * math.pi) * 0.8 + math.sin(x * 7 - t) * 0.25, math.cos(x * 8 + t) * 0.45) * math.sin(x * math.pi) end
-		for i = 1, 18 do
+		ride.parts = ride.parts or {}
+		local parts = ride.parts
+		local n = if C.small then 10 else 18
+		local function at(x) return a:Lerp(b, x) + V3(sin(x * 9 + t * 1.3) * 0.35, -sin(x * pi) * 0.5 + sin(x * 7 - t) * 0.16, cos(x * 8 + t) * 0.3) * sin(x * pi) end
+		for i = 1, n do
 			if not parts[i] then
 				parts[i] = Draw.stroke(Vector3.zero, V3(0, 0, 1), 0.1, tint, { trans = 1 })
 				C:keep(function() Draw.free(parts[i]) end)
 			end
-			local x0, x1 = (i - 1) / 18, i / 18
+			local x0, x1 = (i - 1) / n, i / n
 			if x0 < k then
-				Draw.setStroke(parts[i], at(x0), at(math.min(k, x1)), 0.1 + 0.05 * math.sin(t * 4 - i * 0.6))
+				Draw.setStroke(parts[i], at(x0), at(min(k, x1)), (0.055 + 0.03 * sin(t * 4 - i * 0.6) + 0.07 * flash) * (1 - 0.78 * x0))
 				parts[i].Transparency = 0.05
 			else parts[i].Transparency = 1 end
 		end
 	end
-	C:on("dr_heart", function(d)
-		if P then return end
-		home = d.actor
-		P = Point(C, { reach = 34, hold = true, wide = 8, feel = function(_, own, _, at)
-			C:sound("wisp", at, { pitch = 0.6 + 0.8 * pull, vol = 0.9 })
-			C:sound("bench_thump", at, { pitch = 0.45, vol = 0.9 })
-			C:fx("embers", CF(at), { small = true, color = color, size = 0.8 })
-			if own then
-				C:shake(0.07, 0.12)
-				C:rumble(0.5, 0.3, 0.1)
+	local heartP, heartL, beatG, ringG = nil, nil, nil, nil
+	local function begin()
+		if bound then return end
+		bound = true
+		C:hint(nil)
+		heartP, heartL = glow(V3(0, -400, 0), 16, 0, tint)
+		local function sheet(trans)
+			local g, im = Instance.new("BillboardGui"), Instance.new("ImageLabel")
+			g.Name, g.LightInfluence, g.MaxDistance, g.AlwaysOnTop = "fx_glow", 0, 400, false
+			im.BackgroundTransparency, im.Size, im.ImageColor3, im.ImageTransparency = 1, UDim2.fromScale(1, 1), tint:Lerp(Color3.new(1, 1, 1), 0.25), trans
+			if Ids.images and Ids.images.fx_glow then im.Image = "rbxassetid://" .. string.format("%.0f", Ids.images.fx_glow) end
+			im.Parent, g.Parent = g, heartP
+			return { g = g, i = im }
+		end
+		beatG, ringG = sheet(0.2), sheet(1)
+		if Camera.cutscene then
+			handle = Camera.cutscene(function() return eyeCF, eyeFov end, { hold = true, blend = 0.7, sway = 0.25 })
+			C:keep(function() if handle then handle.stop() end end)
+		end
+		release = C:grab({ "Cast" }, function(_, d)
+			down = d
+			if not ride or not ride.plan then return end
+			local t = clock()
+			C:send("hold", { on = d })
+			if d and not rolling(t) then C:send("beat", { t = t }) end
+			if d then
+				brace = 1
+				C:sound("wisp", nil, { pitch = 0.7 + 0.7 * pull, vol = 0.35 })
 			end
-		end })
-		P.posOf.heart = function() return bone(d.actor, "Wound", WOUND).Position end
-		C:hint("Cast", "Get close. Hold, and draw it out")
-		C.taught = false
+		end)
+		C:keep(function() if release then release() end end)
+		RunService:BindToRenderStep("DragonRide", Enum.RenderPriority.Camera.Value - 1, function(dt)
+			if not ride or not ride.actor.Parent then return end
+			dt = min(dt, 0.08)
+			local t = if ride.plan then clock() else -1
+			withers(dt)
+			local base = rootNow(t)
+			local cf = seat(ride.i, base)
+			local q, warn, k = rolling(if ride.plan then t else -99)
+			-- the body of a rider: thrown about by it, and holding on
+			fling = max(0, fling - dt / 1.7)
+			local hang = sin(min(1, (1 - fling) * 1.0) * pi) * (if fling > 0 then 1 else 0)
+			local eye = (cf * CF(0.9 * hang * ride.side, 5 - 3.6 * hang - (if down then 1.1 else 0), 2.4)).Position
+			local pitch = -0.04 - (if down then 0.10 else 0) + 0.10 * warn * (1 - k)
+			local turn = if q and k <= 0 then 0.10 * warn * -q.dir else 0
+			tilt += ((0.35 * hang * ride.side) - tilt) * min(1, dt * 8)
+			local want = CF(eye) * cf.Rotation * ANG(pitch, turn, tilt)
+			eyeCF = want
+			eyeFov = 78 + (if q then 12 * sin(pi * k) + 5 * warn else 0) + 3 * flash
+			local me = C:me()
+			if me then me.CFrame = CF(eye - UP * 1.6) * CFrame.lookAt(Vector3.zero, cf.LookVector * FLAT + V3(0, 0, 1e-3)).Rotation end
+			for i, uid in ride.order or {} do
+				if uid ~= C.uid then
+					local o = nil
+					for _, p in Players:GetPlayers() do if p.UserId == uid then o = p.Character and p.Character:FindFirstChild("HumanoidRootPart") end end
+					if o then o.CFrame = seat(i, base) * CF(0, 1.4, 0) end
+				end
+			end
+		end)
+		C:keep(function() RunService:UnbindFromRenderStep("DragonRide") end)
+	end
+	C:on("dr_down", function(d)
+		if not d or not d.actor then return end
+		ride = ride or { actor = d.actor, i = 1, side = 1, order = {} }
 	end)
-	C:on("dr_pull", function(d) pull = d.k end)
-	C:frame(function(dt, t)
-		if not home then return end
-		show += (pull - show) * math.min(1, dt * 8)
-		if show > 0.01 and home.Parent then
-			local r = C:me()
-			local to = if P then P.tip() elseif r then r.Position else home.Position
-			strand(bone(home, "Wound", WOUND).Position, to, show, t)
-			wl.Brightness = 1.4 + 2.4 * (0.5 + 0.5 * math.sin(t * (3 + 5 * show)))
+	C:on("dr_on", function(d)
+		if d.by == C.uid and ride then
+			begin()
+			C:shake(0.25, 0.4)
+			C:rumble(0.5, 0.2, 0.2)
 		end
 	end)
+	C:on("dr_ride", function(d)
+		if not d or not d.actor then return end
+		local new = not ride or not ride.plan
+		ride = ride or { actor = d.actor, side = 1 }
+		ride.actor, ride.plan, ride.order = d.actor, d.plan, d.order
+		ride.i = table.find(d.order, C.uid) or 1
+		if new then
+			C:drive(d.actor, function() return if ride and ride.plan and clock() > 0 then Ride.at(ride.plan, clock()) else nil end)
+			if table.find(d.order, C.uid) then begin() end
+			clouds, moon = Clouds(C, { air = "#34446e" }), Moon(C)
+			C:keep(function() clouds.off() end)
+		end
+	end)
+	C:on("dr_pull", function(d)
+		pull = d.k
+		if d.by == C.uid and d.q and d.q > 0 then
+			flash = d.q
+			C:sound(if d.q > 0.5 then "bench_thump" else "ui_error", nil, { pitch = if d.q > 0.5 then 0.6 + 0.5 * pull else 0.8, vol = if d.q > 0.5 then 0.9 else 0.4 })
+			if d.q > 0.5 and heartP then C:fx("embers", CF(heartP.Position), { small = true, color = color, size = 0.7 }) end
+			C:rumble(0.3 + 0.5 * d.q, 0.2, 0.08)
+		end
+	end)
+	C:on("dr_flung", function(d)
+		if d.by ~= C.uid then return end
+		fling = 1
+		ride.side = if math.random() < 0.5 then -1 else 1
+		C:shake(1, 1.1)
+		C:rumble(1, 1, 0.6)
+		C:sound("whoosh", nil, { pitch = 0.6, vol = 1 })
+		C:sound("bench_crack", nil, { pitch = 0.7, vol = 0.6 })
+		C.flungTold = (C.flungTold or 0) + 1
+		C:after(1.5, function() if C.flungTold <= 2 then hint("late", "Hold when it looks round") C:after(2.2, function() if hintNow == "late" then hint(nil) end end) end end)
+	end)
+	C:on("dr_held", function(d)
+		if d.by ~= C.uid then return end
+		C:sound("levelup", nil, { vol = 0.25, pitch = 1.3 })
+		C:rumble(0.6, 0.3, 0.5)
+	end)
+	C:on("dr_calm", function()
+		hint(nil)
+		C:shake(0.3, 0.8)
+		C:rumble(0.8, 0.8, 0.5)
+		C:sound("levelup", nil, { vol = 0.6 })
+	end)
+	-- with somebody up, it carries its neck low and its head high, where you can see it; and it looks round at you, first the neck, then the eye: that is your warning
+	function C.ridePose(rig)
+		if not ride or not ride.plan or not rig.pose then return end
+		local t = clock()
+		local P = rig.pose
+		local on = clamp((t - 1.5) / 1.5, 0, 1) * (if ride.plan.home then clamp((ride.plan.home + 8 - t) / 2, 0, 1) else 1)
+		local q, warn, k = rolling(t)
+		local e = if q then min(1, warn * 1.8) * min(1, 3 * (1 - k)) else 0
+		e = e * e * (3 - 2 * e)
+		for i = 1, 6 do
+			local n = "Neck" .. i
+			if P[n] then P[n] *= ANG((if i <= 2 then -0.2 elseif i >= 4 then 0.17 else 0) * on, (if i >= 3 then 0.46 else 0.08) * e * (q and q.dir or 0), 0) end
+		end
+		if P.Head then P.Head *= ANG(-0.1 * on - 0.14 * e, 0.62 * e * (q and q.dir or 0), 0) end
+		rig:apply(rig.root)
+	end
+	local wasRoll, high, nextWind = nil, false, 0
+	C:frame(function(dt, t0)
+		flash = max(0, flash - dt * 4)
+		brace = max(0, brace - dt * 5)
+		if not ride then
+			Break.step(dt, t0)
+			T.flush()
+			return
+		end
+		local plan = ride.plan
+		local t = if plan then clock() else -1
+		local mine = bound
+		-- it looks round at you: neck first, then the head, and that is your warning
+		local q, warn, k = rolling(if plan then t else -99)
+		local rig = C:rig(ride.actor)
+		if rig and rig.pose and rig.root and plan then C.ridePose(rig) end
+		if plan then
+			local cam = workspace.CurrentCamera
+			local eye = cam and cam.CFrame.Position or Vector3.zero
+			local sea = plan.mid.Y + Ride.CLOUD
+			local gone = plan.home and t > plan.home + 9.6
+			if eye.Y > sea - 70 and not gone then
+				clouds.shown = clamp((eye.Y - (sea - 62)) / 40, 0, 1)
+				clouds.sea(eye, sea)
+			elseif high then clouds.off() end
+			local _, _, roll = (cam and cam.CFrame or CF()):ToOrientation()
+			clouds.air(roll)
+			local up = eye.Y > sea - 12 and not gone
+			if up ~= high then
+				high = up
+				if Atmosphere and Atmosphere.set then Atmosphere.set(if up then "Area_glade" else nil, 1.6) end
+				C:sound("wind_gust", nil, { vol = 0.9, pitch = 0.8 })
+				C:shake(0.3, 0.5)
+				for i = 1, if C.small then 5 else 12 do clouds.puff(eye + V3(math.random(-26, 26), math.random(-10, 14), math.random(-26, 26)), math.random(16, 34), V3(0, if up then -8 else 8, 0), 1.6, 0.15) end
+			end
+			if high then
+				local dir = V3(0.35, 0.34, -0.87).Unit
+				moon.at(eye + dir * 420, 46, roll)
+			else moon.off() end
+			tint2.Brightness = 0.35 * exp(-((eye.Y - sea) / 9) ^ 2)
+		end
+		-- its heart, through its back
+		local base = rootNow(t)
+		if rel and mine then
+			local at = base * rel * CF(0, 1.5, -6.6)
+			local nb = rig and rig:boneCF("Neck2")
+			if nb then at = CF((base * rig.root:ToObjectSpace(nb) * HEARTAT).Position) end
+			heartP.CFrame = at
+			local near = 9
+			if plan then for _, b in Ride.beats(plan) do if b > t - 0.3 then near = b - t break end end end
+			local hit = exp(-(near / 0.11) ^ 2)
+			heartL.Brightness = 0.7 + 4.5 * hit + 3 * flash
+			beatG.g.Size = UDim2.fromScale(2.6 + 4.6 * hit + 2 * flash, 2.6 + 4.6 * hit + 2 * flash)
+			beatG.i.ImageTransparency = 0.45 - 0.4 * hit
+			local come = clamp(1 - near / 0.7, 0, 1) -- a wide soft light that closes on it, and is there on the beat
+			local w = 3.5 + 15 * (1 - come)
+			ringG.g.Size = UDim2.fromScale(w, w)
+			ringG.i.ImageTransparency = if near < 0.7 and near > 0 then 1 - 0.34 * come else 1
+			if near < 0.03 and near > -0.2 and ride.beat ~= math.floor((t + near) * 10) then
+				ride.beat = math.floor((t + near) * 10)
+				C:sound("bench_thump", at.Position, { pitch = 0.42, vol = 0.8 })
+				C:rumble(0.22, 0.05, 0.06)
+			end
+			show += (pull - show) * min(1, dt * 8)
+			local cam = workspace.CurrentCamera
+			if show > 0.01 and cam then strand(at.Position, (cam.CFrame * CF(0.75, -0.85, -2.2)).Position, min(1, 0.25 + show), t0) end
+			-- what to do now, in one word
+			if plan and not plan.calm then
+				if q and k < 0.9 then hint("hold", if down then "Hold on!" else "HOLD!") elseif t > 9 and t < 15 then hint("tap", "Tap with its heart") elseif hintNow ~= "late" then hint(nil) end
+			elseif hintNow then hint(nil) end
+		end
+		if q and wasRoll ~= q.t then -- its muscles gather under you
+			wasRoll = q.t
+			C:sound("dragon_growl", base.Position, { pitch = 1.35, vol = 1 })
+			C:sound("tell_bolt", nil, { pitch = 0.8, vol = 0.7 })
+			C:shake(0.2, Ride.TELL)
+			C:rumble(0.4, 0.2, Ride.TELL)
+			C:after(Ride.TELL, function()
+				C:sound("wind_gust", nil, { vol = 1, pitch = 1.2 })
+				C:shake(if down then 0.4 else 0.9, q.time)
+				C:rumble(0.8, 0.6, q.time)
+			end)
+		end
+		if plan and t > nextWind and t > 1 then
+			nextWind = t + 2.6
+			C:sound("wind_gust", nil, { vol = 0.35, pitch = 0.7 + 0.2 * math.random() })
+		end
+		Break.step(dt, t0)
+		T.flush()
+	end)
 	C:on("dr_end", function(d)
-		C:hint(nil)
-		if P then P.on = false end
+		hint(nil)
+		if release then release() release = nil end
+		if handle then handle.stop() handle = nil end
+		RunService:UnbindFromRenderStep("DragonRide")
+		bound = false
+		if ride then for _, p in ride.parts or {} do Draw.fade(p, 1.2) end end
+		if heartP then heartP:Destroy() heartP = nil end
+		if clouds then clouds.off() moon.off() end
+		if Atmosphere and Atmosphere.set then Atmosphere.set(nil, 1) end
+		ride = nil
+		open = nil
+		wl.Brightness = 0
 		C:shake(0.4, 0.8)
 		C:rumble(0.8, 0.8, 0.5)
-		local cf = bone(d.actor, "Wound", WOUND)
-		C:fx("castHit", CF(cf.Position), { color = color, power = 1 })
-		C:sound("levelup", nil, { vol = 0.6 })
-		C:after(2.2, function() -- it winds itself up in your hand
-			home = nil
-			for _, p in parts do Draw.fade(p, 1.2) end
-			table.clear(parts)
-			open = nil
-			wl.Brightness = 0
-		end)
+		C:sound("levelup", nil, { vol = if d.how == "kind" then 0.6 else 0.2 })
 	end)
 end

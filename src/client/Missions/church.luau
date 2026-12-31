@@ -111,7 +111,7 @@ return function(C)
 			local ang = sin(b.ph) * b.amp * 1.1
 			if rig then rig.pose.Bell, rig.pose.Clapper = CFrame.Angles(ang, 0, 0), CFrame.Angles(-ang * 0.7 + 0.25 * sin(b.ph - 0.6) * b.amp, 0, 0) end
 			b.glow = math.max(0, b.glow - dt * 0.9)
-			b.light.Brightness = 0.55 + 2.4 * b.glow
+			b.light.Brightness = if b.dead then 0.25 else 0.55 + 2.4 * b.glow
 		end
 		-- the scales, down in the dark
 		tug = math.max(0, tug - dt * 3)
@@ -224,5 +224,114 @@ return function(C)
 		C:fx("castHit", CF(d.at), { color = "#69e0c8", power = 1 })
 		C:fx("splash", CF(V3(d.at.X, level, d.at.Z)), { size = 3 })
 		for i = 0, 3 do C:after(i * 0.2, function() hoop(d.at, 40, 2.6, SEA, 0.16) end) end
+	end)
+	-- ───────── it sings, and you ring it back ─────────
+	local need, turn = nil, false
+	local NOTE = { "#ffb866", "#ffd9a0", "#ff9a6a", "#ffe9c8" }
+	C:on("ch_note", function(d)
+		local b = bells[d.i]
+		if not b then return end
+		b.glow, b.amp = 1.6, math.max(b.amp, if d.own then 0.75 else 0.4)
+		b.till, b.want = 0, 0.02
+		b.light.Color = if d.own then BRONZE else SEA
+		b.sung = if d.own then nil else C:now()
+		local at = b.a.Position + V3(0, 3.5, 0)
+		hoop(b.a.Position, if d.own then 26 else 16, 1.6, if d.own then BRONZE else SEA, 0.16)
+		C:fx("sparkle", CF(at), { color = if d.own then NOTE[d.i] else "#69e0c8", size = 2, time = 0.8 })
+		if S and S.Parent and not d.own then -- from its throat to the bell: look where it goes
+			local rig = C:rig(S)
+			local ok, cf = pcall(function() return rig and rig:boneCF("Jaw") end)
+			local from = if ok and cf then cf.Position else S.Position + V3(0, 9, 0)
+			local last = from
+			for k = 1, 7 do
+				local u = k / 7
+				local p = from:Lerp(at, u) + V3(0, sin(u * pi) * 5, 0)
+				local s = Draw.stroke(last, p, 0.1, SEA, { trans = 0.15 })
+				C:after(0.05 + k * 0.05, function() Draw.fade(s, 0.5) end)
+				last = p
+			end
+		end
+		if d.own then C:rumble(0.45, 0.3, 0.2) end
+	end)
+	C:on("ch_turn", function(d)
+		turn, need = d.on, d.need
+		if d.on and (C.songTold or 0) < 1 then
+			C.songTold = 1
+			C:hint("Cast", "Ring them back to it, in order")
+			C:after(3.5, function() C:hint(nil) end)
+		elseif not d.on then C:hint(nil) end
+	end)
+	C:on("ch_wrong", function()
+		C:shake(0.25, 0.4)
+		C:rumble(0.5, 0.5, 0.25)
+		if S then hoop(S.Position, 18, 1.1, HOT, 0.14) end
+	end)
+	C:on("ch_right", function(d)
+		C:rumble(0.7, 0.4, 0.5)
+		for i = 0, 3 do C:after(i * 0.16, function() for _, b in bells do b.glow = 1.3 b.amp = 0.3 end if S then hoop(S.Position, 20 + 8 * i, 1.8, BRONZE, 0.12) end end) end
+	end)
+	C:frame(function(_, t)
+		if turn and need and bells[need] then bells[need].glow = math.max(bells[need].glow, 0.55 + 0.35 * sin(t * 5)) end
+	end)
+	-- ── over your head ──
+	C:on("ch_leap", function(d)
+		local flat = (d.to - d.from) * FLAT
+		local run = flat.Magnitude + d.high * 0.7
+		local T0, T1 = d.t, d.t + (run + 5) / d.pace -- its nose goes in
+		local T2 = d.t + 62 / d.pace -- its tail comes out
+		local T3 = T1 + 62 / d.pace
+		local out_, in_, drip, thumped = false, false, 0, false
+		C:sound("tell_blow", d.from, { vol = 0.7 })
+		hoop(d.from, 9, 0.8, SEA, 0.2)
+		local stop
+		stop = C:frame(function(_, t)
+			local me = C:me()
+			local function near(p) return if me then math.clamp(1.25 - (me.Position - p).Magnitude / 55, 0.1, 1) else 0.3 end
+			if t > T0 and not out_ then
+				out_ = true
+				local k = near(d.from)
+				C:shake(0.7 * k, 0.8)
+				C:rumble(k, 0.6 * k, 0.4)
+				C:sound("splash", d.from, { vol = 1, pitch = 0.55 })
+				for i = 1, if C.small then 3 else 7 do C:fx("splash", CF(V3(d.from.X + sin(i * 2.4) * 2.4, level + 0.2, d.from.Z + cos(i * 2.4) * 2.4)), { size = 3.4 }) end
+				hoop(d.from, 30, 2.4, SEA, 0.22)
+				C:sound("whoosh", d.from:Lerp(d.to, 0.5) + V3(0, d.high, 0), { pitch = 0.45, vol = 1 })
+			end
+			if t > drip and t > T0 and t < T3 then -- it streams
+				drip = t + (if C.small then 0.16 else 0.07)
+				local u = math.clamp((t - T0) / (T1 - T0), 0, 1) * math.random()
+				if t > T1 then u = 1 - math.clamp(1 - (t - T2) / (T3 - T2), 0, 1) * math.random() end
+				local p = d.from + flat * u
+				C:fx("splash", CF(p + V3(0, 4 * d.high * u * (1 - u) - 1.5, 0)), { size = 0.7 })
+				if math.random() < 0.5 then C:fx("splash", CF(V3(p.X + math.random(-2, 2), level + 0.1, p.Z + math.random(-2, 2))), { size = 0.5 }) end
+				if t < T2 then C:fx("splash", CF(V3(d.from.X, level + 0.1, d.from.Z)), { size = 1.2 }) end
+				if t > T1 then
+					C:fx("splash", CF(V3(d.to.X, level + 0.1, d.to.Z)), { size = 2.2 })
+					C:rumble(0.35 * near(d.to), 0.3 * near(d.to), 0.1)
+				end
+			end
+			if t > T1 and not in_ then
+				in_ = true
+				local k = near(d.to)
+				C:shake(0.9 * k, 1.1)
+				C:rumble(k, 0.8 * k, 0.6)
+				C:sound("splash", d.to, { vol = 1, pitch = 0.42 })
+				C:sound("slam", d.to, { vol = 0.7, pitch = 0.6 })
+				for i = 1, if C.small then 4 else 9 do C:fx("splash", CF(V3(d.to.X + sin(i * 2.4) * 3, level + 0.2, d.to.Z + cos(i * 2.4) * 3)), { size = 4 }) end
+				for i = 0, 2 do C:after(i * 0.22, function() hoop(d.to, 46 - 8 * i, 2.8, SEA, 0.24) end) end
+				for _, b in bells do b.amp = math.max(b.amp, 0.25) b.glow = 0.8 end -- the wave sets them all murmuring
+				C:sound("bell_tower", bells[1] and bells[1].a.Position or d.to, { pitch = 0.6, vol = 0.3 })
+			end
+			if t > T3 + 0.2 then stop() end
+		end)
+	end)
+	C:on("ch_hush", function()
+		turn = false
+		for i, b in bells do C:after(i * 0.25, function()
+			C:sound("bench_crack", b.a.Position, { pitch = 0.6, vol = 0.8 })
+			C:fx("dust", CF(b.a.Position + V3(0, 3, 0)), { size = 1 })
+			b.amp, b.dead = 0, true
+			b.light.Color = Color3.fromHex("#5a6a78")
+		end) end
 	end)
 end

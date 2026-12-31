@@ -1181,7 +1181,7 @@ function Play.show(walk, o, pic)
 	end
 	local r, l = pic.right, pic.left
 	o.right = r and walk:held("right", r.hand, r.x, eye, r.pose) or nil
-	o.left = l and walk:held("left", l.hand, l.x, eye) or nil
+	o.left = l and walk:held("left", l.hand, l.x, if pic.armL then pic.cam.Position + pic.armL else eye) or nil -- armL = a shoulder of its own
 	o.extra = Play.place(walk, pic.extra)
 	if pic.flames then o.flames = pic.flames end
 	o.lamp = pic.light and { p = O * (pic.light.p * S), color = pic.light.color, b = pic.light.b } or nil

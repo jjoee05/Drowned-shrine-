@@ -114,7 +114,7 @@ for _, s in serde.decode("json", process.args[1]) do
 			if ok then pose = table.clone(Poses.track(ok, o.dur, o.hold, pose, if side == 1 then o.absR else o.absL)) if Hold then Hold.add(pose, side, s.over, 0.8, 1) end end
 		end
 		if keys and side == 1 and s.take and s.take > 1 then keys = act.takes[s.take - 1] end
-		if keys and side == -1 and s.take and s.take > 1 and act.takesL then keys = act.takesL[s.take - 1] end
+		if act and side == -1 and s.take and s.take > 1 and act.takesL then keys = act.takesL[s.take - 1] end
 		local full = side == -1 and name ~= nil and act and act.H
 		if full then keys = if s.take and s.take > 1 and act.takesH then act.takesH[s.take - 1] else act.H end
 		local ahead

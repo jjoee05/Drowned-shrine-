@@ -70,4 +70,4 @@ assets/textures/cloth_knit_* | our own, drawn stitch by stitch in people/clothsh
 - `wild_snow` (Poly Haven snow_02, relief of snow_03), `wild_ash` (Poly Haven burned_ground_01), `wild_shingle` (Poly Haven low_tide_rocks): CC0, copies at github.com/zuujis-cc0
 - `assets/images/night_clouds.png` | our own: light walked through vapour by `tools/cloud_bake.py`, no photograph in it | no words, no marks
 - `assets/images/night_moon.png` | our own: seas and craters thrown by dice in `tools/moon_bake.py`, no photograph in it | no words, no marks
-- `assets/textures/wild_coat_*.jpg`, `wild_whale_*.jpg`, `wild_wool_*.jpg` | our own: hair, wet hide and fleece laid by dice in `tools/coat_bake.py`, `tools/whale_bake.py`, `tools/wool_bake.py`, no photograph in them | no words, no marks
+- `assets/textures/wild_coat_*.jpg`, `wild_whale_*.jpg`, `wild_wool_*.jpg`, `wild_snake_*.jpg` | our own: hair, wet hide, fleece and snake's scales laid by dice in `tools/snake_bake.py`, `tools/coat_bake.py`, `tools/whale_bake.py`, `tools/wool_bake.py`, no photograph in them | no words, no marks

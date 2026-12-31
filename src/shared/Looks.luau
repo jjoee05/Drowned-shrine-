@@ -109,6 +109,8 @@ function Looks.random(rng, o)
 end
 
 Looks.ambrose = Looks.finish({ person = "ambrose", groups = { body = "stout", outfit = "robe", cloak = "long", head = "long", nose = "bulb", hair = "long", beard = "long", brow = "bushy", hat = "wide", extra = "staffL" }, colors = { skin = "#e6b896", cloak = "#2f6b46", outfit = "#6b4a30", hat = "#5a4030", beard = "#b08a5a", hair = "#a07c50", trim = "#a8502c", eyes = "#5f8a72" }, scale = 1 })
+-- the collector of the coach (days 4, 7, 10): plum velvet, a top hat, a white pointed beard, a gold eyeglass
+Looks.collector = Looks.finish({ person = "collector", groups = { body = "tall", outfit = "coat", cloak = "long", head = "long", nose = "long", hair = "short", beard = "goatee", brow = "bushy", hat = "top", extra = "none" }, colors = { skin = "#6d4630", cloak = "#2c2834", outfit = "#64324f", hat = "#29232c", beard = "#d6d1c7", hair = "#cdc8be", trim = "#b48b3f", eyes = "#4a3524" }, scale = 1 })
 Looks.assistant = Looks.finish({ groups = { body = "small", outfit = "apron", cloak = "none", head = "young", nose = "button", hair = "wild", beard = "none", brow = "soft", hat = "none", extra = "glasses" }, colors = { skin = "#f0c8a8", outfit = "#3d6f5a", vest = "#80583a", hair = "#a5562a", eyes = "#7a5a34" }, scale = 0.92 })
 local INK = { "#1f4a9a", "#a3202c", "#1f7046", "#b0620f" } -- Theme.ink, one per coat
 function Looks.pc(coat)

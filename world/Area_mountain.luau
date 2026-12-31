@@ -72,8 +72,10 @@ return function(Kit)
 	for i, p in { { -20, -118 }, { 24, -128 }, { -34, -148 }, { 32, -164 }, { -18, -176 }, { 8, -196 } } do
 		land.mark("Rock" .. i, p[1], p[2], 0, -90)
 		local cf = land.at(p[1], p[2], kit.r(0, 360), -0.6)
-		kit:prop(i % 2 == 0 and "crag_b" or "boulder", cf, nil, i % 2 == 0 and 0.78 or 1.5)
-		kit:solid(cf * CF(0, 4, 0), V(9, 9, 8))
+		kit:group("HideRock" .. i, function() -- what you hide behind, until it bursts
+			kit:prop(i % 2 == 0 and "crag_b" or "boulder", cf, nil, i % 2 == 0 and 0.78 or 1.5)
+			kit:solid(cf * CF(0, 4, 0), V(9, 9, 8))
+		end)
 	end
 	require("./lib/mountain_dress")(kit, land, { O = O, outside = outside, near = near, at = at, AZ = AZ, FLOOR = FLOOR, AR = AR, len = len })
 	land.mark("Exit", 12, 230, 0, 150)
