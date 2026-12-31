@@ -423,12 +423,13 @@ local function test(s, wand, player): number
 		for _, k in { wand.core, wand.wood, wand.rune, wand.handle } do if c.likes[k] then s.liked[k] = true end end -- it goes into the notebook
 	end
 	Actor.say(actor, "") -- whatever they were saying, they stop for this
+	local clock = Wonder.clock(wand, c.quick, m < 0.3) -- the same time as the film and the magic keep (server/DayWonder)
+	actor:SetAttribute("Admire", clock.look) -- so that he gets round to looking up at you (Anim/folk_acts take)
 	Actor.anim(actor, "take")
 	task.wait(GRAB)
 	actor:SetAttribute("Holding", Items.wandModel(wand))
 	Net.all("Sound", "flick", actor.Position, { vol = 0.25, pitch = 0.7 })
 	Customers.given:Fire(player, actor, wand, m)
-	local clock = Wonder.clock(wand, c.quick, m < 0.3) -- the same time as the film and the magic keep (server/DayWonder)
 	task.wait(clock.look) -- a good look at it
 	actor:SetAttribute("Wind", clock.wind)
 	actor:SetAttribute("Hold", clock.hold)

@@ -678,25 +678,34 @@ function F.build(H)
 		c.carrying = nil
 		A.idle(T, c)
 		local t = c.at
-		local out, back, low = ss(0.10, 0.60, t), ss(0.82, 1.5, t), ss(2.4, 3.0, t)
+		local L = tonumber(c.s.attr("Admire")) or 1.9 -- how long he has it before he tries it (server/Customers sets it): everything below fits into that, or nobody ever sees it
+		local done = 0.70 + L
+		local out, back, low = ss(0.10, 0.60, t), ss(0.76, 0.80 + min(0.5, 0.45 * L), t), ss(done, done + 0.5, t)
 		local lean = ss(0.02, 0.5, t)
 		local up = sin(3.14159 * out) * (1 - back) -- over the edge of the counter, not through it
-		to(T, "R", out, lerp(-0.14, -0.40, back), lerp(-0.72, -0.62, back) - 0.5 * low + 0.10 * up, lerp(-1.18, -0.80, back) + 0.16 * low, 0.35, -1, 0.5)
-		wrist(T, "R", 0.1 + 0.12 * back, lerp(0.8, 0.45, back) * out, if t < 0.60 then lerp(0.25, 0.04, out) else 0.8)
+		local lay = back * (1 - low) -- it lies across both his hands, as one holds something that was made for one
+		local you = if L < 0.5 then 0 else pulse(t, done - min(0.72, 0.58 * L), done - min(0.72, 0.58 * L) + 0.17, done, done + 0.45) -- and then he looks up, at whoever made it
+		to(T, "R", out, lerp(-0.10, -0.26, back), lerp(-0.62, -0.60, back) - 0.5 * low + 0.12 * up + 0.05 * you, lerp(-1.34, -0.92, back) + 0.16 * low, 0.35, -1, 0.5)
+		wrist(T, "R", 0.1 + 0.05 * back, lerp(0.8, 0.55, back) * out, if t < 0.60 then lerp(0.25, 0.04, out) else 0.8)
+		if back > 0.02 then c.m.aimWand, c.m.wandLag = V(-1, 0.10 + 0.05 * sin(t * 2.4), -0.22) * lay + V(-0.25, 0.7, -0.6) * (1 - lay), 0.09 end
 		if not c.leftBusy then
-			local l = back * (1 - low)
-			to(T, "L", l, -0.36, -0.72, -0.80, 0.4, -1, 0.5)
-			wrist(T, "L", 0.1, 0.9 * l, 0.3)
+			to(T, "L", lay, -0.43, -0.57 + 0.05 * you, -1.00, 0.4, -1, 0.5)
+			wrist(T, "L", 0.05, 1.15 * lay, 0.16) -- palm up, under it
 		end
-		T.crx -= 0.13 * lean * (1 - back)
-		T.cry += 0.12 * lean * (1 - back) -- that shoulder comes forward with the arm
-		T.hz -= 0.12 * lean * (1 - back)
-		T.nrx -= 0.16 * back * (1 - low)
-		if back > 0.1 and low < 0.6 then T.glanceP, T.glanceY = -0.55, 0 end
-		T.brR += 0.45 * out * (1 - low)
-		T.brL += 0.45 * out * (1 - low)
-		T.smR += 0.5 * back
-		T.smL += 0.5 * back
+		T.crx -= 0.19 * lean * (1 - back) + 0.05 * lay - 0.10 * you
+		T.cry += 0.20 * lean * (1 - back) -- that shoulder comes forward with the arm
+		T.hz -= 0.16 * lean * (1 - back)
+		T.nrx -= 0.26 * lay * (1 - you) - 0.05 * you
+		T.nrz += 0.09 * lay * (1 - you) * c.m.side
+		if back > 0.1 and low < 0.6 and you < 0.3 then T.glanceP, T.glanceY = -0.55, -0.12 + 0.24 * sin(t * 3.2) end -- along it, from the handle to the tip
+		T.brR += 0.45 * out * (1 - low) + 0.45 * you
+		T.brL += 0.45 * out * (1 - low) + 0.45 * you
+		T.lid += 0.25 * you
+		T.shR += 0.10 * you
+		T.shL += 0.10 * you
+		T.smR += 0.35 * back + 0.75 * you
+		T.smL += 0.35 * back + 0.75 * you
+		if not c.m.voice then T.jaw = max(T.jaw, 0.20 * you) end
 		T.markShow = out
 		T.stiff = 1.25
 	end
