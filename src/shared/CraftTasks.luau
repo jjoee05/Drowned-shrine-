@@ -71,7 +71,7 @@ local function closing(x, k) -- a fist closing round what already lies in the pa
 	local o = {}
 	for i, f in x do
 		local c = smooth(clamp(k * 1.6 - (if i == 1 then 0.6 else (5 - i) * 0.15), 0, 1))
-		local w = 0.35 + 0.65 * c
+		local w = 0.1 + 0.9 * c
 		o[i] = { f[1], f[2] * w, f[3] * w, f[4] * w }
 	end
 	return o
@@ -139,7 +139,7 @@ function Tug:step(dt, inp)
 	-- the second hand: it comes up when there is enough whisker to hold and stays on it until that is slack again or has slapped it off
 	local far = (self:hold() - ROOT).Magnitude
 	if self.numb > 0 or far < 1.0 then self.two = false elseif far > 1.3 then self.two = true end
-	self.both = clamp((self.both or 0) + dt / (if self.two then 0.62 elseif self.numb > 0 then -0.36 else -0.46), 0, 1)
+	self.both = clamp((self.both or 0) + dt / (if self.two then 0.74 elseif self.numb > 0 then -0.42 else -0.5), 0, 1)
 	-- and the back behind them: it leans away with the pull, shakes at the limit, and staggers when a root lets go
 	local lean, give = self.T * self.T, sin(clamp(self.jump / 0.3, 0, 1) * pi)
 	self:eye(dt, V3(X1 + 0.85 - 0.16 * lean, 3.1 + 0.14 * lean - 0.1 * give, 5.7 + 0.34 * lean + 0.5 * give), V3(X1 + 0.95 - 0.1 * lean, 1.85 + 0.12 * lean + 0.3 * give, 0.1), 42)
@@ -172,7 +172,7 @@ function Tug:picture()
 		local last, n = root, 16
 		local path = {}
 		local b = self.both or 0
-		if self.phase then b *= 1 - clamp(self.tp / 0.42, 0, 1) end
+		if self.phase then b *= 1 - clamp(self.tp / 0.46, 0, 1) end
 		local kh = clamp(1 - 0.86 / max((self.H - root).Magnitude, 0.9), 0.12, 0.8) -- where the lower fist is on it
 		for i = 1, n do
 			local k = i / n
