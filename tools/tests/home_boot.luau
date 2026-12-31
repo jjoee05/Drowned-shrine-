@@ -137,7 +137,7 @@ sv.CollectionService = {
 for _, n in { "SoundService", "ProximityPromptService", "ContentProvider", "Lighting" } do sv[n] = W.inst(n) end
 M.PreloadAsync = function() end
 sv.ReplicatedFirst = { WaitForChild = function() return { WaitForChild = function() return { _mod = "src/first/LoadScreen" } end } end }
-local realT, realSteps, realFrom = 0, {}, nil
+local realT, realSteps, realFrom, endSeen, endShown = 0, {}, nil, nil, nil
 local covers, longest, upAt = 0, 0, nil -- the loading screen (client/Loading): how often, and how long at most
 sv.AssetService = { CreateEditableImage = function() error("not allowed here") end }
 sv.UserGameSettings = nil
@@ -269,7 +269,7 @@ end
 S.boot()
 maps()
 local team = Bots.team()
-local LAST = REAL == "finale" -- mission "finale": a saved game is brought back on the very day of the last night
+local LAST = REAL == "finale" or REAL == "ending" -- "ending": and the last night is won at once: the film, the lane and the account -- mission "finale": a saved game is brought back on the very day of the last night
 if LAST then
 	local mats = {}
 	for id in S.require("src/shared/Items.luau").materials do mats[id] = 6 end
@@ -277,6 +277,7 @@ if LAST then
 		return { day = 30, stage = 6, coins = 4000, rep = 80, materials = mats, wands = {}, upgrades = {}, flags = { dragonDone = 29, firstMade = true, forged = true } }, true
 	end
 end
+if REAL == "ending" then S.require("src/server/Night.luau").finale = function() return true end end
 for i = 1, BOTS do Bots.add(S, team, ({ "Jo", "Barnaby", "Cressida", "Dudley" })[i], { skill = 0.72, newGame = if LAST then false else nil }) end
 local first = team.bots[1]
 if REAL and not LAST then
@@ -801,6 +802,59 @@ while S.now() < SECONDS and serious() < 12 do
 			for k, v in keep do d[k] = v end
 			run(5)
 		end
+		do -- the end in the real Lane (client/DayEnding): dark signs, one name, all of them, and everything is given back
+			local CS, DE, DM, Cam = W.require("src/client/ClientState"), W.require("src/client/DayEnding"), W.require("src/client/DayMakers"), W.require("src/client/Camera")
+			local was, street = CS.data.flags, ws:FindFirstChild("Street")
+			local fake = nil
+			if not street then fake = W.inst("Folder") fake.Name = "Street" fake.Parent = ws end
+			CS.data.flags = { makers = { m3 = true, m4 = true } }
+			for _ = 1, 8 do W.step(0.1, 1 / 10) end
+			local before = DM.count()
+			local ok = DE.begin()
+			for _ = 1, 20 do W.step(0.1, 1 / 10) end
+			local dark, mode = DM.count(), Cam.mode
+			DE.name(1)
+			for _ = 1, 20 do W.step(0.1, 1 / 10) end
+			local one = DM.count()
+			local near = (Cam.cframe.Position - W.env.Vector3.new(-68, 7, -28)).Magnitude
+			DE.name(13)
+			for _ = 1, 20 do W.step(0.1, 1 / 10) end
+			local two = DM.count()
+			DE.all()
+			for _ = 1, 30 do W.step(0.1, 1 / 10) end
+			local all = DM.count()
+			DE.done()
+			for _ = 1, 20 do W.step(0.1, 1 / 10) end
+			print(`  the end in the Lane: {before} lamps before, {dark} dark, {one}, {two}, {all}, after it {DM.count()}; camera {mode}, {math.floor(near)} from the first sign, then {Cam.mode}`)
+			if not ok or before ~= 2 or dark ~= 0 or one ~= 1 or two ~= 2 or all ~= 13 or DM.count() ~= 2 or mode ~= "cutscene" or Cam.mode ~= "play" or near > 12 or ws:FindFirstChild("EndingKey") then table.insert(W.errors, "the end in the Lane is not as it should be") end
+			do -- and the page itself over it, from the first word to the button
+				local UI, ph = W.require("src/client/UI"), CS.data.phase
+				CS.data.phase = "Ending"
+				UI.open("Ending", { day = 41, sold = 100, creatures = { dragon = "kind" } })
+				local seen, ready, most_, dawn = {}, nil, 0, false
+				for i = 1, 1000 do
+					W.step(0.1, 1 / 10)
+					most_ = math.max(most_, DM.count())
+					local pn = UI.current == "Ending"
+					if not pn then break end
+					seen[DM.count()] = true
+					if DM.count() == 13 and W.require("src/client/Atmosphere").key == "Dawn" and not dawn then dawn = i / 10 end
+					local b = W.playerGui and W.playerGui:FindFirstChild("ReadyButton", true) or (W.gui and W.gui.SelectedObject and i > 20 and W.gui.SelectedObject.Name == "ReadyButton" and W.gui.SelectedObject)
+					if b then ready = i / 10 break end
+				end
+				local steps = 0
+				for _ in seen do steps += 1 end
+				print(`  the last page over the Lane: {UI.current}, {most_} lamps in {steps} steps, dawn at {dawn}, the button at {ready} s, camera {Cam.mode}`)
+				if most_ ~= 13 or steps < 12 or not dawn then table.insert(W.errors, "the last page does not light the Lane") end
+				CS.data.phase = ph
+				if UI.close then pcall(UI.close, "Ending", true) end
+				for _ = 1, 30 do W.step(0.1, 1 / 10) end
+				print(`  and after it: {UI.current}, {DM.count()} lamps, camera {Cam.mode}`)
+				if Cam.mode ~= "play" or DM.count() ~= 2 then table.insert(W.errors, "the Lane is not given back after the last page") end
+			end
+			CS.data.flags = was
+			if fake then fake:Destroy() end
+		end
 		do -- a snow day (client/DaySnow): it comes, it lies higher in the evening, a heap that is cleared is gone, and at night nothing is left
 			local CS, DS = W.require("src/client/ClientState"), W.require("src/client/DaySnow")
 			local d, keep, street = CS.data, { CS.data.dayKind, CS.data.phase, CS.data.mission }, ws:FindFirstChild("Street")
@@ -1045,6 +1099,16 @@ while S.now() < SECONDS and serious() < 12 do
 	if VISIT then watch() end
 	CLOCK.ahead = S.now() + 1.7e9 - W.now - 0.25
 	W.step(0.25, 1 / 8)
+	if REAL == "ending" then
+		first.afk = S.require("src/server/State.luau").data.phase == "Ending" -- he sits still for the credits
+		local f, U = ws:FindFirstChild("DayMakers"), W.require("src/client/UI")
+		if first.afk and turn % 20 == 0 then
+			local c = W.require("src/client/Camera").cframe.Position
+			local k = ("%s lamps %d, camera %.0f %.0f %.0f"):format(tostring(U.current), f and #f:GetChildren() or 0, c.X, c.Y, c.Z)
+			if k ~= endShown then print("  the end: " .. k) endShown = k end
+			if f and #f:GetChildren() == 13 and U.current == "Ending" then endSeen = true end
+		end
+	end
 	if REAL then
 		local N = S.require("src/server/Night.luau")
 		if N.live and N.live.id == REAL then
@@ -1054,7 +1118,7 @@ while S.now() < SECONDS and serious() < 12 do
 			if o and realSteps[#realSteps] ~= o then table.insert(realSteps, o) end
 		end
 	end
-	if MONKEY and (turn % 4 == 0 or REAL and last == "Night") then monkey() end
+	if MONKEY and not first.afk and (turn % 4 == 0 or REAL and last == "Night") then monkey() end
 	forward()
 	do local DC = W.require("src/client/DayChapter") local up = DC.isUp() and DC.now() or nil if up and up ~= cards.last then table.insert(cards, "chapter " .. up .. " at " .. tostring(last)) end cards.last = up end
 	spent.client += os.clock() - c0
@@ -1117,7 +1181,8 @@ end
 print("panels seen: " .. list(panels))
 if REAL then
 	print("the real night: played " .. realT .. " s of " .. REAL .. ", steps: " .. table.concat(realSteps, " | "))
-	if realT < 5 then table.insert(W.errors, "the real night was never played") end
+	if realT < 5 and REAL ~= "ending" then table.insert(W.errors, "the real night was never played") end
+	if REAL == "ending" and not endSeen then table.insert(W.errors, "the ending in the lane was never seen") end
 end
 print(string.format("loading screen: %d times, the longest %.1f s%s", covers, longest, if upAt then ", STILL UP for " .. math.floor(W.env.os.clock() - upAt) .. " s" else ""))
 if covers == 0 or longest > 40 or upAt and W.env.os.clock() - upAt > 40 then table.insert(W.errors, "the loading screen did not come, or did not go") end

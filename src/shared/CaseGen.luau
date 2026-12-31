@@ -12,6 +12,7 @@ local Wants = require("./Story/Wants")
 local Covers = require("./Story/Covers")
 local Papers = require("./Story/Papers")
 local Regulars = require("./Story/Regulars")
+local DayLines = require("./DayLines")
 local Remarks = require("./Story/Remarks")
 local CaseGen = {}
 CaseGen.looks = nil :: any -- the server puts Shared.Looks here (people owner); without it Looks are built from the cover's hints
@@ -84,7 +85,7 @@ function CaseGen.new(rng, chapter: number, day: number, stage: number, storyId: 
 	}
 	if num(rng) < 0.14 then case.budget = math.floor(case.budget * 1.4 + 0.5) end -- a few never look at the price
 	case.takenMul = if num(rng) < 0.1 then 2.4 else 0.9
-	case.wantLine = fill(pick(rng, want.lines), person.vars)
+	case.wantLine = fill(DayLines.of(rng, "want_" .. tostring(want.id), want.lines), person.vars)
 	if r then
 		case.look.person = r.id -- the body made for them (PeopleBook)
 		case.regular, case.visit, case.deed, case.mood, case.likes = r.id, visit, r.deed, r.mood, r.likes

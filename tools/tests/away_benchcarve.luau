@@ -156,7 +156,8 @@ do -- with a pattern the outline comes first, and nothing is lost by it
 	for i, a in shapes do for j = i + 1, #shapes do
 		local d = 0
 		for k, v in a[2] do d = math.max(d, math.abs(v - shapes[j][2][k])) end
-		if d < near then near, who = d, a[1] .. " and " .. shapes[j][1] end
+		local same = a[1]:gsub("_fine", ""):gsub("'", "") == shapes[j][1]:gsub("_fine", ""):gsub("'", "") and a[1]:find("_fine") ~= shapes[j][1]:find("_fine") -- the plain and the close-up version of one and the same wand
+		if d < near and not same then near, who = d, a[1] .. " and " .. shapes[j][1] end
 	end end
 	print(string.format("shapes: %d, the most alike are %s, %.2f of the blank apart", #shapes, who, near))
 	check(near > 0.04, "two wands look the same")

@@ -98,79 +98,82 @@ local function names(dt, t)
 	artsK += ((if t - artsT < 2.6 then 1 else 0) - artsK) * Maths.damp(8, dt)
 	if arts then arts.GroupTransparency = 1 - artsK end
 end
+local put = Theme.put
 local function step(dt)
 	local want = if R.show or R.warding then 1 else 0
 	if want == 0 and shown == 0 then return end
 	shown += (want - shown) * Maths.damp(if want == 1 then 14 else 9, dt)
 	if want == 0 and shown < 0.02 then
 		shown = 0
-		gui.Enabled = false
+		put(gui, "Enabled", false)
 		return
 	end
 	local t = os.clock()
-	gui.Enabled = true
-	hub.GroupTransparency = 1 - shown
+	put(gui, "Enabled", true)
+	put(hub, "GroupTransparency", 1 - shown)
 	local h = gui.AbsoluteSize.Y
-	scaler.Scale = if h < 560 then 0.78 else math.max(0.8, h / 1080)
+	put(scaler, "Scale", if h < 560 then 0.78 else math.max(0.8, h / 1080))
 	names(dt, t)
 	teach(dt, t)
 	-- the dot
 	warm += (R.hot - warm) * Maths.damp(16, dt)
 	local st = Combat.stats()
 	local mine = Color3.fromHex(st.color)
-	dot.BackgroundColor3 = C.cream:Lerp(mine, warm)
+	put(dot, "BackgroundColor3", C.cream:Lerp(mine, warm))
 	local d = 6 + 3 * warm
-	dot.Size = UDim2.fromOffset(d, d)
+	put(dot, "Size", UDim2.fromOffset(d, d))
 	-- the rhythm: from the cast until just after the wand is ready again
 	local left = (R.readyAt or 0) - t
 	local on = left > -0.12 and left < 0.6 and not R.warding and R.charge <= 0
 	local k = math.clamp(left * st.rate, 0, 1)
-	ring.Size = UDim2.fromOffset(18 + 52 * k, 18 + 52 * k)
-	ringS.Color = if left < 0.07 then WHITE else C.brassLight
-	ringS.Transparency = if not on then 1 elseif left < 0.07 then 0.05 else 0.75 - 0.45 * (1 - k)
+	put(ring, "Size", UDim2.fromOffset(18 + 52 * k, 18 + 52 * k))
+	put(ringS, "Color", if left < 0.07 then WHITE else C.brassLight)
+	put(ringS, "Transparency", if not on then 1 elseif left < 0.07 then 0.05 else 0.75 - 0.45 * (1 - k))
 	for i, l in lamps do
 		local lit = i <= (R.beat or 0) and t - (R.beatT or -9) < 1.1
-		l.BackgroundTransparency = if lit then 0 else 0.78
-		l.BackgroundColor3 = if lit and R.beat == 3 then WHITE else C.brassLight
+		put(l, "BackgroundTransparency", if lit then 0 else 0.78)
+		put(l, "BackgroundColor3", if lit and R.beat == 3 then WHITE else C.brassLight)
 		local s = if lit and i == R.beat then 7 + 9 * math.max(0, 1 - (t - R.beatT) * 5) else 7
-		l.Size = UDim2.fromOffset(s, s)
+		put(l, "Size", UDim2.fromOffset(s, s))
 	end
 	-- the heavy
 	local c = R.charge
 	local flash = R.fullAt and t >= R.fullAt and t <= R.fullAt + st.perfect
 	local r = if flash then 15 else 46 - 27 * c * c
 	for _, b in brackets do
-		b.f.Position = UDim2.fromOffset(160 + b.sx * r, 160 + b.sy * r)
+		put(b.f, "Position", UDim2.fromOffset(160 + b.sx * r, 160 + b.sy * r))
 		local col = if flash then WHITE else C.cream:Lerp(mine, c)
 		local tr = if c <= 0 then 1 elseif flash then 0 else 0.55 - 0.45 * c
-		b.a.BackgroundColor3, b.b.BackgroundColor3 = col, col
-		b.a.BackgroundTransparency, b.b.BackgroundTransparency = tr, tr
+		put(b.a, "BackgroundColor3", col)
+		put(b.b, "BackgroundColor3", col)
+		put(b.a, "BackgroundTransparency", tr)
+		put(b.b, "BackgroundTransparency", tr)
 	end
-	halo.Size = if flash then UDim2.fromOffset(64, 64) else UDim2.fromOffset(24, 24)
-	halo.BackgroundColor3 = if flash then mine else C.shadow
-	halo.BackgroundTransparency = if flash then 0.6 else 0.72
+	put(halo, "Size", if flash then UDim2.fromOffset(64, 64) else UDim2.fromOffset(24, 24))
+	put(halo, "BackgroundColor3", if flash then mine else C.shadow)
+	put(halo, "BackgroundTransparency", if flash then 0.6 else 0.72)
 	-- hits
 	local age, crit, kill = t - R.hitT, t - R.critT < 0.4, t - R.killT < 0.5
 	local a = math.clamp(1 - age / (if kill then 0.42 else 0.2), 0, 1)
 	for i, f in ticks do
 		local ang = math.rad(45 + (i - 1) * 90)
 		local out = (if kill then 20 + 22 * (1 - a) else 17 + 5 * (1 - a))
-		f.Position = UDim2.fromOffset(160 + math.cos(ang) * out, 160 + math.sin(ang) * out)
-		f.BackgroundTransparency = 1 - a
-		f.BackgroundColor3 = if kill then HOT elseif crit then C.lantern else WHITE
-		f.Size = UDim2.fromOffset(if crit or kill then 20 else 14, 3.5)
+		put(f, "Position", UDim2.fromOffset(160 + math.cos(ang) * out, 160 + math.sin(ang) * out))
+		put(f, "BackgroundTransparency", 1 - a)
+		put(f, "BackgroundColor3", if kill then HOT elseif crit then C.lantern else WHITE)
+		put(f, "Size", UDim2.fromOffset(if crit or kill then 20 else 14, 3.5))
 	end
 	-- focus
 	focus += (R.guard - focus) * Maths.damp(18, dt)
 	late = if focus > late then focus else math.max(focus, late - dt * 0.45)
 	local low = R.broken or R.guard < st.cost * 0.6
-	fill.Size, ghost.Size = UDim2.fromOffset(BAR * focus, 7), UDim2.fromOffset(BAR * late, 7)
-	fill.BackgroundColor3 = if R.broken then COLD elseif low then HOT else C.brassLight
-	fill.BackgroundTransparency = if low then 0.15 + 0.25 * math.sin(t * 14) else 0
+	put(fill, "Size", UDim2.fromOffset(BAR * focus, 7))
+	put(ghost, "Size", UDim2.fromOffset(BAR * late, 7))
+	put(fill, "BackgroundColor3", if R.broken then COLD elseif low then HOT else C.brassLight)
 	local quiet = if focus > 0.985 and not R.warding and c <= 0 then 0.55 else 0 -- full and unused: it steps back
-	bar.BackgroundTransparency = 0.45 + quiet * 0.6
-	if not low then fill.BackgroundTransparency = quiet end
-	for _, e in ends do e.BackgroundTransparency = quiet end
+	put(bar, "BackgroundTransparency", 0.45 + quiet * 0.6)
+	put(fill, "BackgroundTransparency", if low then 0.15 + 0.25 * math.sin(t * 14) else quiet)
+	for _, e in ends do put(e, "BackgroundTransparency", quiet) end
 end
 function View.start()
 	build()

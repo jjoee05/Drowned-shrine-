@@ -5,10 +5,11 @@
 local Util = require("./Story/Util")
 local Wants = require("./Story/Wants")
 local Regulars = require("./Story/Regulars")
+local DayLines = require("./DayLines")
 local Mix = {}
 function Mix.give(rng, c, w) -- this customer wants that instead, and says so
 	c.want = w
-	c.wantLine = Util.fill(Util.pick(rng, w.lines), c.vars or {})
+	c.wantLine = Util.fill(DayLines.of(rng, "want_" .. w.id, w.lines), c.vars or {})
 	if c.wish then c.wantLine ..= " " .. Wants.wish(rng, c.wish) end
 	for i = #(c.questions or {}), 1, -1 do
 		local q = c.questions[i]

@@ -7,7 +7,7 @@ const up=g=>put(g,0,0,0,-PI/2,0,0),A=-.42,B=2.78;
 export const poly=(n,q,ph=0)=>{const w=TAU/n,a=(((q+ph)%w)+w)%w-w/2;return cos(w/2)/cos(a)};
 // o: prof [[r,y]..], cuts [[y,depth,width]..] incised lines, split = y where the handle piece ends, knots [[y,q,size]..], fig {..} grain, bend [ax,az,kink] or fx/fz,
 //    warp(y,q,r) extra radius multiplier, tint(y,q,r) extra shade, seg, nh/ns ring counts, flat = faceted handle, metal/core/extra builders
-function fine(k,name,o){const R=rng(o.seed||5),p0=profile(o.prof),cuts=o.cuts||[],knots=o.knots||[];
+export function fine(k,name,o){const R=rng(o.seed||5),p0=profile(o.prof),cuts=o.cuts||[],knots=o.knots||[];
  const r=y=>{let v=p0(y);for(const[cy,d,w]of cuts)v*=1-d*exp(-(((y-cy)/w)**2));return v};
  const warp=(y,q)=>{const pr=p0(y);let w=1+(o.oval??.025)*cos(2*q+y*.7)-(o.groove??.016)*figure(pr*cos(q),y,pr*sin(q),o.fig)*ss(.02,.05,pr);for(const[ky,kq,ks]of knots){const dq=Math.atan2(sin(q-kq),cos(q-kq))*p0(ky),d=hypot(dq,y-ky)/ks;w+=.16*exp(-d*d)-.1*exp(-d*d*9)}return o.warp?w*o.warp(y,q,pr):w};
  const[bx_,bz_,kk]=o.bend||[.02,.012,.012],fx=o.fx||(y=>bx_*sin((y-A)/(B-A)*PI*1.15)+kk*ss(1.5,2.7,y)),fz=o.fz||(y=>bz_*sin((y-A)/(B-A)*PI*.8+.6));
@@ -15,7 +15,7 @@ function fine(k,name,o){const R=rng(o.seed||5),p0=profile(o.prof),cuts=o.cuts||[
  const shade=(x,y,z)=>{const xx=x-fx(y),zz=z-fz(y),q=Math.atan2(zz,xx),rr=hypot(xx,zz);let m=lerp(1.06,o.contrast??.6,figure(xx,y,zz,o.fig));
    m*=lerp(.42,1,cl(1-(rs(y)-rr)/.022));m*=lerp(.9,1.05,fbm(y*3+2,q*1.3,2));
    for(const[ky,kq,ks]of knots){const dq=Math.atan2(sin(q-kq),cos(q-kq))*p0(ky),d=hypot(dq,y-ky)/ks;m*=lerp(1,.45+.3*sin(d*16),exp(-d*d*1.4))}return o.tint?m*o.tint(y,q,rr):m};
- const bowed=g=>bow(g,fx,fz),seg=o.seg||36,part=(y0,y1,n,sg)=>bowed(turn(r,rings(r,y0,y1,n),sg,warp));
+ const bowed=g=>bow(g,fx,fz),seg=o.seg||36,part=(y0,y1,n,sg)=>bowed(turn(r,o.even&&y0<0?[...rings(r,y0,y1,floor(n*.42)),...Array.from({length:Math.ceil(n*.58)},(_,i)=>lerp(-.215,.345,i/(n*.58)))].sort((a,b)=>a-b).filter((v,i,l)=>!i||v-l[i-1]>1e-4):rings(r,y0,y1,n),sg,warp)); // even: carving in the grip needs rings where the outline has none
  const E=o.end||B,m=k.model(name,{height:3.2,pack:'wandfine'}).bone('Root',null,[0,0,0]).bone('Tip','Root',o.tip?[o.tip[0],o.tip[2],-o.tip[1]]:[fx(B),fz(B),-B]);const sp=o.split||.62;
  const hand=tone(part(A,sp,o.nh||106,seg),shade);
  m.piece('wood','Root',up(J(o.flat?flat(hand):hand)),{color:o.wood,slot:'wood',mat:'Wood',shape:'Cylinder',ao:false});
@@ -26,13 +26,13 @@ function fine(k,name,o){const R=rng(o.seed||5),p0=profile(o.prof),cuts=o.cuts||[
  if(o.core)m.piece('core','Root',up(J(o.core(ctx))),{color:o.coreColor||'#ffdf9a',slot:'core',mat:'Neon',shape:'Ball',shadow:false,ao:false});
  if(o.extra)o.extra(m,ctx);
  return bake(m,{floor:false,k:.5,res:110,reach:5})}
-const band=(c,y,t=.006,lift=.6)=>c.at(put(tor(c.r(y)+t*lift,t,40,5),0,y,0,PI/2,0,0),y);
+export const band=(c,y,t=.006,lift=.6)=>c.at(put(tor(c.r(y)+t*lift,t,40,5),0,y,0,PI/2,0,0),y);
 // a thread wound on the surface from y0 to y1 (follows facets and swellings)
-const wind=(c,y0,y1,turns,thick,ph=0,lift=.6,rs=5)=>{const n=Math.ceil(turns*14)+2;return c.bowed(limb(Array.from({length:n},(_,i)=>{const t=i/(n-1),y=lerp(y0,y1,t),q=t*turns*TAU+ph,R=c.rad(y,q)+thick*lift;return[cos(q)*R,y,sin(q)*R]}),()=>thick,n-1,rs))};
+export const wind=(c,y0,y1,turns,thick,ph=0,lift=.6,rs=5)=>{const n=Math.ceil(turns*14)+2;return c.bowed(limb(Array.from({length:n},(_,i)=>{const t=i/(n-1),y=lerp(y0,y1,t),q=t*turns*TAU+ph,R=c.rad(y,q)+thick*lift;return[cos(q)*R,y,sin(q)*R]}),()=>thick,n-1,rs))};
 // a line let into the surface along the wand at angle q (optionally spiralling)
 // a point on (or out from) the bent surface at height y and angle q
-const onS=(c,y,q,out=0)=>{const R=c.rad(y,q)+out;return[cos(q)*R+c.fx(y),y,sin(q)*R+c.fz(y)]};
-const seam=(c,y0,y1,q0,thick,twist=0,n=40)=>c.bowed(limb(Array.from({length:n},(_,i)=>{const t=i/(n-1),y=lerp(y0,y1,t),q=q0+twist*t,R=c.rad(y,q)+thick*.15;return[cos(q)*R,y,sin(q)*R]}),t=>thick*sin(cl(t*1.02)*PI)**.35,n,4));
+export const onS=(c,y,q,out=0)=>{const R=c.rad(y,q)+out;return[cos(q)*R+c.fx(y),y,sin(q)*R+c.fz(y)]};
+export const seam=(c,y0,y1,q0,thick,twist=0,n=40)=>c.bowed(limb(Array.from({length:n},(_,i)=>{const t=i/(n-1),y=lerp(y0,y1,t),q=q0+twist*t,R=c.rad(y,q)+thick*.15;return[cos(q)*R,y,sin(q)*R]}),t=>thick*sin(cl(t*1.02)*PI)**.35,n,4));
 export default k=>{const out=[];
  // f — acorn knuckles (yew). An acorn for a pommel, its cup knobbled; then the wood swells and pinches like finger joints, a silver ferrule in every waist.
  out.push(fine(k,'wand_f_fine',{seed:6,wood:'#4c3a33',contrast:.4,fig:{f:17,px:.3,pz:.1,lean:.06,wob:1.5,seed:4},metalColor:C.silver,coreColor:'#bcd8ff',
