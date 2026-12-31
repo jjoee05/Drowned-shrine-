@@ -53,7 +53,7 @@ def hide(p,N):
     a=fbm(p*.16,3);b=fbm(p*.7,5);band=ss(.05,.5,np.sin(p[:,2]*.55+2.2*a)+.5*b)*.7;c=mix(np.repeat(DK[None],len(p),0),np.repeat(MD[None],len(p),0),np.clip(.45+.9*b+.2*a,0,1));c=mix(c,np.repeat(DK[None]*.7,len(p),0),band*.75);top=ss(.2,.9,N[:,1]);c=mix(c,np.repeat((DK*.8)[None],len(p),0),top*.55);c=mix(c,np.repeat(LT[None],len(p),0),np.clip(ss(.1,-.6,N[:,1])*.5+.25*ss(.2,.6,a),0,1));be=belly(p,N)*(np.abs(p[:,0])<3.6)
     c=mix(c,np.repeat(BE[None],len(p),0)*(1+.2*b)[:,None],be*.85);dust=ss(4,.3,p[:,1])*.5;return mix(c,np.repeat(hexc('#6d5c47')[None],len(p),0),dust)
 def slen(p): # length of a scale by place
-    x,y,z=np.abs(p[:,0]),p[:,1],p[:,2];L=np.full(len(p),1.05);L=np.where(z>10,np.clip(1.15-.026*(z-10),.38,1.15),L);L=np.where((z<-9)&(y>15.5)&(x<3.4),.95-.02*(y-15),L);L=np.where((y<11)&(x>2.6)&(z<11),.45+.055*y,L);L=np.where((x>3.6)&(y>15),np.clip(.95-.028*x,.38,.95),L);return np.maximum(L,.3)
+    x,y,z=np.abs(p[:,0]),p[:,1],p[:,2];L=np.full(len(p),1.05);L=np.where(z>10,np.clip(1.15-.026*(z-10),.38,1.15),L);L=np.where((z<-9)&(y>15.5)&(x<3.4),.95-.02*(y-15),L);L=np.where((y<11)&(x>2.6)&(z<11),.45+.055*y,L);L=np.where((x>3.6)&(y>15),np.clip(.95-.028*x,.38,.95),L);return np.maximum(L*1.2,.36)
 def shield(P,N,F,L,wd,cfun,lift,keel=.16,rows=(0,.3,.68,.92,1),wide=(.86,1.,.86,.42,0),soft=.35,jit=.05):
     m=len(P);c=cfun;tone=(1+R.normal(0,.13,(m,1)));worn=np.clip(R.normal(.25,.2,(m,1)),0,.7)
     def col(t,e): base=c*tone*(.50+.5*min(1,t*2.1));edge=(.30*worn if (e==1 or t>.85) else 0);return base*(1-edge)+LT*1.35*edge+(base*.35 if e==0 and t>.1 else 0)

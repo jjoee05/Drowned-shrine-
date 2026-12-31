@@ -25,7 +25,7 @@ case("church solo, slips at the song", 1, { slip = 4 }, function(r, W) T.ok(r.su
 case("church trio", 3, { seed = 6 }, function(r) T.ok(r.success, "wins") end)
 case("church four, twigs, loud", 4, { seed = 8, with = "twig", loud = true }, function(r) T.ok(r.success, "wins") end)
 case("church, nobody comes", 2, { nobody = true, seed = 4 }, function(r, W) T.ok(not r.success and W.took < 200, "it is left in peace") end)
-case("church, all down", 2, { seed = 9 }, function(r) T.ok(r.why == "down", "ends") end, function(W) W.task.delay(25, function() for _, p in W.players do W.hp[p] = 0 end end) end)
+case("church, all down", 2, { seed = 9 }, function(r) T.ok(r.why == "down", "ends") end, function(W) W.task.delay(25, function() W.mod.live.fell = 9 for _, p in W.players do W.hp[p] = 0 end end) end)
 case("church, partner leaves", 2, { seed = 9 }, function(r) T.ok(r.success, "the other one finishes") end, function(W) W.task.delay(30, function() W.leave(W.players[2]) end) end)
 case("church, everyone leaves", 2, { seed = 9 }, function(r) T.ok(r.why == "gone", "ends at once") end, function(W) W.task.delay(20, function() for _, p in table.clone(W.players) do W.leave(p) end end) end)
 T.case("church, splashes about in front of it", { map = "Area_church", players = 1, seed = 2 }, "church", function(W)

@@ -59,6 +59,7 @@ function Plan.ground(shape: string): boolean
 	return false
 end
 function Plan.casts(big: number, small: number, tall: number, over: number, away: number): boolean
+	if away < 0 then return big > 3 and tall > 0.3 end -- a night area: one walks and fights everywhere
 	if over < 0.45 then return false end -- paving, puddle beds, leaves, joints
 	if tall < 0.14 and over < 1.2 then return false end
 	if away > 14 and tall < big * 0.2 and over < 3 then return false end -- flat, and on uneven ground
