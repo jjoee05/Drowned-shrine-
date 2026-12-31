@@ -124,17 +124,23 @@ return function(kit, land, M)
 				local cf = land.at(x + k * 9.2, z + r(-3, 3), r(0, 360), -0.4)
 				kit:prop("stalagmites", cf, nil, r(0.6, 0.95))
 			else
-				local cf = land.at(x + k * 8.6, z + r(-2, 2), r(0, 360), -0.3)
-				kit:prop("crystal", cf, nil, r(0.9, 1.5))
+				local cf = land.at(x + k * 7.3, z + r(-2, 2), r(0, 360), -0.3)
+				kit:prop(k > 0 and "night_ice_a" or "night_ice_b", cf, nil, r(0.9, 1.5))
 				if i % 2 == 0 then kit:light(cf * CF(-k * 1.5, 3, 0), { color = "#7fd4e8", brightness = 1.7, range = 24 }) end
 			end
 		end
 	end
 	land.mark("Look", 0, -61, 0, M.AZ)
 	for _, s in { -1, 1 } do -- the far mouth: two crags like door posts, icicles over it
-		local cf = land.at(s * 15, -70, r(0, 360), -1)
-		kit:prop("crag_a", cf, nil, 1.05)
+		local cf = CF(O + V(s * 15.5, M.FLOOR - 2, -70)) * A(0, s * 40, s * 4)
+		kit:prop("crag_a", cf, nil, 1.35)
 		kit:solid(cf * CF(0, 12, 0), V(9, 26, 8))
+	end
+	-- the brow of the cave: fallen crags wedged across it, two deep, so that the roof has no straight edge anywhere
+	for i = -3, 3 do
+		local x = i * 8.6 + r(-1.5, 1.5)
+		kit:prop("cliff_chunk_b", CF(O + V(x, M.FLOOR + 26 + math.abs(i) * -0.8 + r(-1, 1), -69.5 + r(-1, 1))) * A(180 + r(-14, 14), r(0, 360), r(-12, 12)), { colors = { rock = "#5f6272", moss = "#5f6272" } }, r(1.15, 1.45))
+		kit:prop(i % 2 == 0 and "crag_a" or "crag_b", CF(O + V(x + 3, M.FLOOR + 29.5 + r(-1, 1.5), -64.5 + r(-1.5, 1.5))) * A(r(-8, 8), r(0, 360), r(-9, 9)), { colors = { rock = kit.pick({ "#5c585e", "#646068" }) } }, i % 2 == 0 and r(0.95, 1.25) or r(1.5, 1.9))
 	end
 	for i = -1, 1 do kit:prop("icicles", CF(O + V(i * 6.6, M.FLOOR + 21.4, -67.6)), nil, 1.1) end
 
@@ -142,24 +148,31 @@ return function(kit, land, M)
 	local n = 30
 	for i = 0, n - 1 do
 		local a = i / n * math.pi * 2 + 0.05
-		local x, z = math.cos(a) * r(77, 81), M.AZ + math.sin(a) * r(77, 81)
+		-- at the FOOT of the wall, standing on the floor: placed up on its face they hung in the air like balloons (31 Dec)
+		local x, z = math.cos(a) * r(71, 74.5), M.AZ + math.sin(a) * r(71, 74.5)
 		local gate, bed = math.abs(x) < 17 and z > M.AZ, math.abs(x) < 34 and z < M.AZ
 		if not gate and not bed then
-			kit:prop(i % 3 == 0 and "crag_b" or "crag_a", land.at(x, z, r(0, 360), -3), { colors = { rock = kit.pick({ "#4c484d", "#544e50", "#454650" }) } }, i % 3 == 0 and r(1.4, 2) or r(1, 1.5))
+			local big = i % 3 ~= 0
+			local cf = CF(O + V(x, M.FLOOR - (big and 2.4 or 1.6), z)) * A(r(-5, 5), r(0, 360), r(-5, 5))
+			kit:prop(big and "crag_a" or "crag_b", cf, { colors = { rock = kit.pick({ "#5c585e", "#645e60", "#555660" }) } }, big and r(0.8, 1.35) or r(1.2, 1.8))
+			kit:solid(CF(O + V(x, M.FLOOR + 6, z)) * A(0, math.deg(-a), 0), V(7, 14, 9))
+			for k = 1, 3 do -- what has come off it, over the years
+				local b, d = a + r(-0.1, 0.1), r(64, 71)
+				local bx, bz = math.cos(b) * d, M.AZ + math.sin(b) * d
+				if outside(bx, bz) < -1.5 then kit:prop(kit.pick({ "rock_a", "rock_b", "boulder" }), land.at(bx, bz, r(0, 360), -0.35), { colors = { rock = kit.pick({ "#5c585e", "#645e60" }) } }, k == 1 and r(0.5, 0.8) or r(0.6, 1.5)) end
+			end
 		end
-		if i % 2 == 0 and not gate and not (z < M.AZ - 30 and math.abs(x) < 58) then kit:prop("crag_a", CF(O + V(math.cos(a) * 92, M.FLOOR + 8, M.AZ + math.sin(a) * 92)) * A(r(-4, 4), r(0, 360), r(-4, 4)), nil, r(2.2, 2.9)) end
 	end
 	-- the floor remembers being a volcano: cracks that still glow, set into long scorches
 	for i, c in { { -58, -120, 24, 34 }, { 52, -92, 200, 30 }, { -14, -208, 100, 34 }, { 56, -186, 130, 28 }, { -62, -170, 80, 26 }, { 10, -84, 175, 20 } } do
 		local x, z, a = c[1], c[2], math.rad(c[3])
-		for k = 1, math.floor(c[4] / 4.5) do
-			local nx, nz = x + math.cos(a) * 4.5, z + math.sin(a) * 4.5
+		for k = 1, math.floor(c[4] / 6.2) do -- broken crust with the fire in it, a length at a time (it was an orange ribbon laid on the floor until 31 Dec)
+			local nx, nz = x + math.cos(a) * 6.2, z + math.sin(a) * 6.2
 			local p, q = (land.at(x, z)).Position, (land.at(nx, nz)).Position
-			local mid = Kit.look((p + q) / 2, q)
-			kit:box(mid * CF(0, 0.02, 0), V(r(1.4, 2.4), 0.14, 5.2), "Basalt", "#1b1718", { collide = false, shadow = false })
-			kit:box(mid * CF(0, 0.07, 0), V(r(0.18, 0.5), 0.12, 4.9), "Neon", k % 2 == 0 and "#ff7a30" or "#d9481c", { collide = false, shadow = false })
-			if k % 3 == 2 then kit:light(mid * CF(0, 1.4, 0), { color = "#ff7a3a", brightness = 1.1, range = 15 }) end
-			x, z, a = nx, nz, a + r(-0.55, 0.55)
+			local mid = Kit.look((p + q) / 2, q) * A(0, 90, 0)
+			kit:prop("night_fissure_" .. ({ "a", "b", "c" })[(k + i) % 3 + 1], mid * CF(0, 0.03, 0), nil, 1)
+			if k % 2 == 0 then kit:light(mid * CF(0, 1.4, 0), { color = "#ff7a3a", brightness = 1.2, range = 16 }) end
+			x, z, a = nx, nz, a + r(-0.4, 0.4)
 		end
 		if i % 2 == 1 then kit:emitter(land.at(x, z, 0, 0.6), { Texture = "rbxasset://textures/particles/smoke_main.dds", Rate = 3, Lifetime = Kit.roblox.NumberRange.new(3, 5), Speed = Kit.roblox.NumberRange.new(1.5, 3), Size = Kit.roblox.NumberSequence.new(1.5, 5), Transparency = Kit.roblox.NumberSequence.new({ Kit.roblox.NumberSequenceKeypoint.new(0, 0.8), Kit.roblox.NumberSequenceKeypoint.new(1, 1) }), Color = Kit.roblox.ColorSequence.new(Kit.hex("#8a8288")) }, V(3, 0.4, 3)) end
 	end
