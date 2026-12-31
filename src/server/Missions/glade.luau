@@ -81,10 +81,10 @@ local function play(M)
 	local start = Kit.face(M:ground(arrive + to * 4 + V3(0, 6, 0)), to)
 	local run = Sky.loop(CFrame.lookAt(V3(pool.X, pool.Y, pool.Z), V3(pool.X, pool.Y, pool.Z) + to))
 	for i, p in run do run[i] = V3(p.X, math.max(pool.Y + 0.25, M:ground(p + V3(0, 9, 0), 6, 30).Y), p.Z) end
-	d.lay = Sky.course(seed, start, { easy = easy, water = pool.Y + 0.25, run = run })
+	d.lay = Sky.course(seed, start, { easy = easy, red = M.red, water = pool.Y + 0.25, run = run })
 	local r0 = workspace:GetServerTimeNow() + 0.15
 	d.t0 = os.clock()
-	M:keep("gl_ride", { t0 = r0, seed = seed, cf = start, order = order, easy = easy, water = pool.Y + 0.25, run = run })
+	M:keep("gl_ride", { t0 = r0, seed = seed, cf = start, order = order, easy = easy, red = M.red, water = pool.Y + 0.25, run = run })
 	M:sound("unicorn_neigh", arrive)
 	M:goal("ride")
 	local all = #d.lay.stars

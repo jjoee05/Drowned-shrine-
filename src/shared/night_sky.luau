@@ -115,7 +115,7 @@ function Sky.course(seed, start, opts)
 		end
 	end
 	lay.n = #lay.pts
-	lay.easy = opts and opts.easy or nil
+	lay.easy, lay.red = opts and opts.easy or nil, opts and opts.red or nil
 	-- three wonders of four, in another order every night
 	local names = shuffle(r, { "whale", "storm", "curtain", "comets" })
 	for i, at in { 930, 1960, 3010 } do
@@ -198,7 +198,7 @@ function Sky.course(seed, start, opts)
 			local step = if q.s < 1400 then 1 elseif q.s < 2900 then 2 else 3
 			local off = ({ 0, 7, 12 })[step] * (if opts and opts.easy then 0.6 else 1)
 			local a = r(0, 2 * pi)
-			table.insert(lay.rings, { s = q.s + 24, x = clamp(q.x + cos(a) * off, -28, 28), y = clamp(q.y + 5 + sin(a) * off * 0.7, -2, 34), r = ({ 11, 9, 7.2 })[step] * (if opts and opts.easy then 1.2 else 1), step = step })
+			table.insert(lay.rings, { s = q.s + 24, x = clamp(q.x + cos(a) * off, -28, 28), y = clamp(q.y + 5 + sin(a) * off * 0.7, -2, 34), r = ({ 11, 9, 7.2 })[step] * (if opts and opts.red then 0.88 else 1) * (if opts and opts.easy then 1.2 else 1), step = step })
 		end
 	end
 	table.insert(lay.rings, { s = Sky.TOTAL - 70, x = 0, y = 12, r = 9, step = 3, last = true }) -- and the last stands in front of the moon
@@ -386,7 +386,7 @@ function Sky.step(st, lay, input, w, dt, out)
 	end
 	if st.dark then
 		local step = if st.s < 1700 then 1 elseif st.s < 3200 then 2 else 3
-		local v = ({ 53, 60, 66 })[step] * (1 - 0.06 * min(5, max(0, st.caught - 1))) * (if lay.easy then 0.88 else 1)
+		local v = ({ 53, 60, 66 })[step] * (1 - 0.06 * min(5, max(0, st.caught - 1))) * (if lay.easy then 0.88 elseif lay.red then 1.09 else 1)
 		st.dark = max(st.dark + v * dt, st.s - 260)
 		if st.dark > st.s - 5 and st.s < Sky.TOTAL - 90 then -- it has you. A breath, and you are at the last ring you went through
 			st.caught += 1
