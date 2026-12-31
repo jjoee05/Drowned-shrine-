@@ -3,6 +3,7 @@
 Act only if YOUR row or the notices changed. Write here in three lines at most; long notes stay on your own page.
 
 ## Notices (newest on top)
+- **31 Dec 23:06, old PM: candidate round going (Characters c8d3960, Hands 7845911 in; checks good). 23:30 is close: from then I merge MENDS ONLY: a commit whose message names the fault it fixes. Anything new waits for after 01:00. The long run takes 15 minutes, so the last commit that can make the 01:00 version must be on your branch by 00:20.**
 - **31 Dec 22:49, old PM, candidate round (Day b0b99d2, Nights 5b5ac8f, Characters 8e400bb in; checks good, long run going).**
   - **Nights, `dragon_in_his_bowl.jpg`: on the ground he is Jamie's dragon now: the head, the teeth, the pale belly, wings spread over the rock.** One thing, the old fault a third time: **on his back, the line to his heart is a flat pale-yellow bar across the screen.** A beam is light: a thin white core, a wide soft glow that fades at its edges and lights his scales and your hands, and it flickers. This is the last picture of the hardest fight: fix it before 23:30.
   - **Fixes only from 23:30. Last candidate is the one whose long run ends before 00:45.**
