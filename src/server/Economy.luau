@@ -237,11 +237,14 @@ end
 -- ── the certificate ────────────────────────────────────────────────────────────────────────────────────────
 local extraAwards = {} -- from last night's mission
 function Economy.award(playerName: string, title: string, text: string?) table.insert(extraAwards, { id = "night", player = playerName, title = title, text = text or "" }) end
-function Economy.certificate(first: boolean?, quiet: boolean?): any -- quiet: no sheet of paper, one line
+function Economy.scoreNow(): number -- what today comes to so far
+	local L = Economy.day
+	return Balance.score({ sold = L.sold, customers = L.customers, best = if L.best then L.best.grade else 0, duels = L.duels, exploded = L.exploded, happy = if L.happyN > 0 then L.happySum / L.happyN else 0.3 })
+end
+function Economy.certificate(first: boolean?, quiet: boolean?): any -- quiet: one line. Else the inspector has it on his board (server/Game: the page is not opened any more)
 	local L = Economy.day
 	local flags = D.flags
-	local best = if L.best then L.best.grade else 0
-	local score = Balance.score({ sold = L.sold, customers = L.customers, best = best, duels = L.duels, exploded = L.exploded, happy = if L.happyN > 0 then L.happySum / L.happyN else 0.3 })
+	local score = Economy.scoreNow()
 	local pay = Balance.pay(D.stage, score, Economy.effect("pay"))
 	flags.remarks = flags.remarks or {}
 	local names = {}
@@ -270,7 +273,7 @@ function Economy.certificate(first: boolean?, quiet: boolean?): any -- quiet: no
 	}
 	State.patch({ flags = flags })
 	Economy.coins(pay, "pay")
-	if quiet then Cast.toast("day_done", { sold = L.sold, coins = L.takings + L.bounty + pay }, "Today: {sold} sold, {coins} coins", "good", "coin") else Net.all("Certificate", cert) end
+	Cast.toast("day_done", { sold = L.sold, coins = L.takings + L.bounty + pay }, "Today: {sold} sold, {coins} coins", "good", "coin")
 	return cert
 end
 -- ── moving house ───────────────────────────────────────────────────────────────────────────────────────────

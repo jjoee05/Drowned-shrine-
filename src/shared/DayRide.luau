@@ -12,6 +12,10 @@ local function sm(a, b, t) local u = clamp((t - a) / (b - a), 0, 1) return u * u
 local function flat(v) return V3(v.X, 0, v.Z) end
 function R.way(points)
 	local r = setmetatable({ p = {}, s = {}, long = 0 } :: any, R)
+	local all = points
+	points = {}
+	for _, p in all do if #points == 0 or (p - points[#points]).Magnitude > 0.05 then table.insert(points, p) end end -- the same place twice has no direction
+	if #points < 2 then points = { all[1], all[1] + Vector3.new(1, 0, 0) } end
 	local n = #points
 	for i = 1, n - 1 do
 		local a, b, c, d = points[max(1, i - 1)], points[i], points[i + 1], points[min(n, i + 2)]
@@ -96,10 +100,12 @@ function R.inLane(self: any, t: number, stop: number, place: Vector3)
 end
 -- a bay horse is the unicorn's body without what makes it one (client/BeastRig): the horn and the light are not shown, the coat is this colour times its own white
 R.COAT = { Hair = { 0.40, 0.235, 0.14 }, mane = { 0.10, 0.075, 0.065 }, Skin = { 0.30, 0.22, 0.19 }, Horn = { 0.25, 0.2, 0.17 } }
+R.DARK = { Hair = { 0.085, 0.075, 0.075 }, mane = { 0.035, 0.03, 0.032 }, Skin = { 0.10, 0.085, 0.085 }, Horn = { 0.12, 0.10, 0.09 } }
 R.HIDE = { "^horn", "^glow", "^hurt" }
 -- the shafts are the wagon's own (piece "shafts", they lie on the ground at the camp): R.LIFT turns them up at the wagon's nose. What else ties the two together: straps over the back, the reins. { s, size, cf, color, mat }
 R.LIFT = CF(6.7, 2.0, 0) * A(0, 0, 0.19) * CF(-6.7, -2.0, 0)
-function R.shafts(wagon, horse)
+function R.shafts(wagon, horse, hands: Vector3?) -- hands = where the reins end, in the wagon's own space (z = half the width between them)
+	hands = hands or V3(6.7, 4.9, 0.3)
 	local l = {}
 	local function bar(a, b, thick, color, mat)
 		local d = b - a
@@ -107,7 +113,7 @@ function R.shafts(wagon, horse)
 	end
 	for _, s in { -1, 1 } do
 		bar((horse * CF(1.12 * s, 3.3, -0.6)).Position, (horse * CF(0.42 * s, 5.02, -0.55)).Position, 0.11, "2a1c14", "Leather")
-		local mouth, hand = (horse * CF(0.3 * s, 7.0, -3.5)).Position, (wagon * CF(6.7, 4.9, 0.3 * s)).Position
+		local mouth, hand = (horse * CF(0.3 * s, 7.0, -3.5)).Position, (wagon * CF(hands.X, hands.Y, hands.Z * s)).Position
 		local low = (mouth + hand) / 2 - V3(0, 0.75, 0)
 		bar(mouth, low, 0.05, "2a1c14", "Leather")
 		bar(low, hand, 0.05, "2a1c14", "Leather")

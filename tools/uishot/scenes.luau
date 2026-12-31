@@ -216,6 +216,7 @@ local function hud(state, act) return function(W)
 	W.mods["src/client/Viewmodel"] = { play = function(n) table.insert(W.played, n) end, stop = function(n) table.insert(W.played, "-" .. n) end, canPlay = function() return false end, event = { Connect = nop } }
 	W.mods["src/client/DayWonder"] = { start = nop, init = nop }
 	W.mods["src/client/DayGuide"] = { start = nop, init = nop }
+	for _, n in { "DayCase", "DayJar", "DaySheet", "DaySeven" } do W.mods["src/client/" .. n] = { start = nop } end -- things in the room, not on the screen
 	W.mods["src/client/Feel/Haptics"] = { pulse = nop }
 	local CS = W.require("src/client/ClientState")
 	CS.init()
@@ -227,6 +228,7 @@ local function hud(state, act) return function(W)
 	if act then act(W, H) end
 end end
 L.hud = hud(closing({ phase = "Day", day = 9, clock = 0.4, objective = "Somebody is at the counter." }))
+L.hudchapter = hud(closing({ phase = "Closing", day = 5, stage = 2, chapter = 2, flags = { seven = { oak = true, bridge = true } } }), function(W) local C = W.require("src/client/DayChapter.luau") C.ask(2) W.step(4) end) -- the card of a chapter (day)
 L.hudnight = hud(closing({ phase = "Night", day = 9, objective = "Take the wedge to the oak", mission = { id = "oak", title = "The Falling Oak", bars = { { label = "The oak", value = 0.62 } } } }), function(W, H)
 	H.toast({ text = "A new core for the shelf: oak heart-grain.", tone = "good", icon = "wand" })
 	H.subtitle("Mother Tansy", "Stand on the side it isn't falling. That's the whole of forestry.", 6)
