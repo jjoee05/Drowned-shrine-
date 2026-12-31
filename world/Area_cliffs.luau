@@ -207,7 +207,17 @@ return function(Kit)
 	for i, p in { { -14, 57.6 }, { 0, 100.2 }, { 30, 131.4 }, { -38, 181.8 } } do local q = pt(p[1], p[2], 2.5) kit:marker("Forage" .. (i + 3), look(q, q + V(0, 0, 9))) end
 	summit.mark("Forage8", -26, -104, 0, -118)
 	Set.lanternPole(kit, beach.at(12, 34, 200), { shadow = true })
+	Set.lanternPole(kit, beach.at(-15, 21, 30), { h = 7.5, brightness = 2, range = 30 }) -- the way to the wall, past the wreckage
 	Set.prop(kit, "boat", beach.at(-26, 40, 60, -0.2) * A(0, 0, 14), 1)
+	-- what the sea has left: a line of drift along the high water, wreckage, stones in banks under the wall, thrift where the spray does not reach (the first thing seen of this night was bare gravel)
+	for i = 1, 15 do
+		local x = -62 + i * 8 + r(-2.5, 2.5)
+		local z = 37 + 5 * math.sin(i * 1.7) + r(-2, 2)
+		if math.abs(x - 12) > 4 or z > 38 then kit:prop(kit.pick({ "log", "roots", "log" }), beach.at(x, z, r(60, 120), -0.25), nil, r(0.28, 0.55)) end
+	end
+	for _, q in { { "crate", -9, 20, 24, 0.95 }, { "barrel", -12.5, 18, 70, 0.9 }, { "rope_coil", -7, 23, 0, 1 }, { "barrel", 27, 27, 200, 1 }, { "crate", 24, 23, 130, 0.8 } } do kit:prop(q[1], beach.at(q[2], q[3], q[4], -0.22) * A(if q[1] == "barrel" then 82 else r(-8, 8), 0, r(-6, 6)), nil, q[5]) end
+	Set.scatter(kit, beach, { n = 16, x0 = -40, x1 = 44, z0 = 2, z1 = 36, gap = 4, keep = { { 2, 28, 7 }, { 12, 34, 3 }, { 42, 6, 6 } }, list = { { "rock_c", 0.35, 0.8, lean = 0.8, sink = 0.2 }, { "rock_a", 0.3, 0.7, lean = 0.8, sink = 0.2 } } })
+	Set.scatter(kit, beach, { n = 34, x0 = -56, x1 = 56, z0 = -4, z1 = 11, gap = 2.6, keep = { { 42, 6, 7 } }, list = { { "grass_tuft", 0.8, 1.6, lean = 0.7 }, { "grass_tuft", 0.7, 1.3, lean = 0.7 }, { "fern", 0.5, 0.8, lean = 0.7 } } })
 	Set.scatter(kit, beach, { n = 26, x0 = -70, x1 = 70, z0 = 2, z1 = 70, gap = 5, keep = { { 0, 28, 14 }, { -20, 6, 12 } }, list = { { "rock_a", 0.8, 2 }, { "rock_b", 0.8, 2 }, { "boulder", 0.5, 1 }, { "log", 0.6, 0.9 } } })
 	Set.scatter(kit, summit, { n = 16, x0 = -44, x1 = 44, z0 = -160, z1 = -84, gap = 7, keep = { { 0, -118, 19 }, { 28, -80, 12 } }, list = { { "boulder", 0.5, 1 }, { "rock_a", 1, 2 }, { "tree_twisted", 0.5, 0.8 } } })
 	Set.scatter(kit, summit, { n = 70, x0 = -48, x1 = 48, z0 = -160, z1 = -84, gap = 3.4, keep = { { 0, -118, 17 } }, list = { { "grass_tuft", 0.8, 1.5, lean = 0.8 }, { "grass_tuft", 0.7, 1.3, lean = 0.8 }, { "fern", 0.5, 0.8, lean = 0.7 }, { "rock_c", 0.3, 0.7, lean = 0.8, sink = 0.2 } } })
