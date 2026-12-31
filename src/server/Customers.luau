@@ -963,7 +963,7 @@ function Customers.runDay()
 			task.wait(0.7)
 			if a.goal == ga and b.goal == gb and running then
 				said = os.clock()
-				local text = DayLines.next(rng, "waiting")
+				local text = Remarks.waiting(rng, { used = used, chapter = if D.flags.seen_ending then "after" else math.clamp(D.chapter or 1, 1, 6) })
 				Actor.anim(a.actor, "talk")
 				Cast.say(a.case.name, text, { actor = a.actor, wait = false })
 				task.wait(math.clamp(Cast.seconds(text) * 0.55, 1.4, 3.4))
@@ -992,7 +992,7 @@ function Customers.runDay()
 					Actor.anim(e.actor, l[math.max(1, math.ceil(rng() * #l))])
 					if #line == 2 and e.case.special == nil and os.clock() - said > 9 and rng() < 0.3 then -- somebody back there has an opinion
 						said = os.clock()
-						Cast.say(e.case.name, DayLines.next(rng, "waiting"), { actor = e.actor, wait = false })
+						Cast.say(e.case.name, Remarks.waiting(rng, { used = used, chapter = if D.flags.seen_ending then "after" else math.clamp(D.chapter or 1, 1, 6) }), { actor = e.actor, wait = false })
 					end
 					task.delay(2.2, function() if e.actor.Parent and arrived(e) and not e.busy and line[1] ~= e then Actor.anim(e.actor, "idle") end end)
 				end
