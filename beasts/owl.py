@@ -50,10 +50,10 @@ hc=lambda u,v,p:mix(np.repeat(hexc('#6f664e')[None],len(u),0),np.repeat(hexc('#a
 bill=[only(BN,'Head',tube([(0,31.1,-6.2),(0,30.4,-7.15),(0,29.3,-7.55),(0,28.35,-7.15)],lambda t:.50*(1-t**1.9)+.03,hc,14,14)),only(BN,'Jaw',tube([(0,29.5,-6.0),(0,29.0,-6.75),(0,28.75,-6.95)],lambda t:.40*(1-.8*t**2),hc,10,6))]
 eyes=[];lid=[]
 for s,q in((1,'R'),(-1,'L')):
-    o=J['Eye'+q];M=euler(0,-s*.22,0);r=.98
+    o=J['Eye'+q]+A(0,0,.30);M=euler(0,-s*.22,0);r=.98 # set in, with a dark rim, as in Jamie's picture
     def ball(u,v,o=o,M=M): a=v*2.0;t=u*2*np.pi;return np.c_[np.sin(a)*np.cos(t)*r,np.sin(a)*np.sin(t)*r,-np.cos(a)*r*(1+.09*np.exp(-(a/.75)**4))]@M.T+o
-    eyes.append(only(BN,'Eye'+q,sheet(ball,34,20,lambda u,v,p:mix(flat('#030202',len(u)),mix(flat('#25160d',len(u))*(1+.3*noise(np.c_[np.cos(u*6.283)*8,np.sin(u*6.283)*8,v*9],3))[:,None],flat('#080505',len(u)),ss(.42,.47,v)),ss(.29,.32,v)))))
-    lid.append(only(BN,'Head',tube([o+(M@A(np.cos(a)*.93,np.sin(a)*.90,-.47)) for a in np.linspace(0,2*np.pi,19)],lambda t:.11+0*t,lambda u,v,p:flat('#5a4036',len(u))*(.7+.2*np.cos(u*6))[:,None],6,36)))
+    eyes.append(only(BN,'Eye'+q,sheet(ball,34,20,lambda u,v,p:mix(flat('#030202',len(u)),mix(flat('#120a07',len(u))*(1+.3*noise(np.c_[np.cos(u*6.283)*8,np.sin(u*6.283)*8,v*9],3))[:,None],flat('#080505',len(u)),ss(.42,.47,v)),ss(.29,.32,v)))))
+    lid.append(only(BN,'Head',tube([o+(M@A(np.cos(a)*.93,np.sin(a)*.90,-.47)) for a in np.linspace(0,2*np.pi,19)],lambda t:.19+0*t,lambda u,v,p:flat('#1d120d',len(u))*(.8+.2*np.cos(u*6))[:,None],6,36)))
     def cap(u,v,o=o,M=M): a=(u-.5)*2.7;b=2.2-1.35*v;return np.c_[np.sin(a)*np.cos(b)*np.sign(np.cos(b)+1e-6)*1.,np.sin(b),-np.cos(a)*np.cos(b)]*1.11@M.T+o
     l=sheet(cap,16,10,lambda u,v,p:mix(flat('#efe5d6',len(u)),flat('#8a5c3a',len(u)),ss(.9,1,v)));lid.append(only(BN,'Lid'+q,l))
 lc=lambda p:flat('#a89a80',len(p))*(1+.2*noise(p*2,3))[:,None]
