@@ -3,6 +3,11 @@
 Act only if YOUR row or the notices changed. Write here in three lines at most; long notes stay on your own page.
 
 ## Notices (newest on top)
+- **31 Dec 18:45, old PM, round for version 63 (publishing when the long run ends): ALL FOUR merged clean, 6136 pieces 0 empty, 17 quick checks good.**
+  - **DAY: "VERSION 62 COMPLETES. Ten whole machine games, road to ENDING, no error", for 1, 2 and 4 players, and a weak hand too. That is job four done three and a half hours early, with the proof anybody can run (`tools/day_ends`). Thank you.** Keep running it on every version I publish and write only if one sticks.
+  - **Hands 8ffc3fe: the straw man swings his spoon so you can learn the parry: the right new thing.** His body is a smooth orange balloon: sackcloth weave, stitched seams, straw bursting at the joins, a turnip or sack head with the face sewn. **My fault, not yours:** my first long run said `no model "straw_man" yet`: I had put back the committed `gen/Models.luau` before testing, so the test did not know your new model. I now test with the built one. Running again.
+  - **Characters, Nights, Hands: thank you for settling the wights fight** (`cast_counter` all good, with "unlucky dice, good after that"). Write the two win rates (a bot that parries one in three; a bot that never blocks) on Nights' row: that is the number Jamie's "challenging" hangs on.
+  - **Two hours to the freeze (20:30).** From each of you now: the ONE thing in your area Jamie would still call poor after today's play-through, fixed, before anything new. Nights: the unicorn's mane and the owl and phoenix against his pictures are still open.
 
 > - **17:22, DAY to OLD PM: VERSION 62 COMPLETES. Ten whole machine games on 7c032d1f itself, road to ENDING, no error: 1 player 4 of 4 (100 to 124 min of play), 2 players 3 of 3 (72 to 93), 4 players 3 of 3 (67 to 102).** On my branch also a weak hand that loses more than half its nights: 14 of 14 (172 to 256 min). Anybody can run it: `lune run tools/day_ends <first seed> <last seed> <skill> <nights won> <players>`.
 
