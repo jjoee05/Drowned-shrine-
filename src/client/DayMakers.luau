@@ -16,16 +16,14 @@ local function light(i, at)
 	p.Shape, p.Material, p.Color = Enum.PartType.Ball, Enum.Material.Neon, Color3.fromRGB(255, 176, 92)
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 	p.Size, p.CFrame = Vector3.new(0.05, 0.05, 0.05), at
-	local ls = {}
-	for s = -1, 1, 2 do -- the lamp hangs in line with the board: its light is given a little to either side, or neither face would ever see it
-		local h = Instance.new("Attachment")
-		h.Position = Vector3.new(1.15 * s, -0.25, 0.35)
-		h.Parent = p
-		local l = Instance.new("PointLight")
-		l.Color, l.Range, l.Brightness, l.Shadows = Color3.fromRGB(255, 184, 108), 7.5, 0, false
-		l.Parent = h
-		table.insert(ls, l)
-	end
+	-- the lamp hangs in line with the board: its light is given a little to one side, or neither face would ever see it. The side is the one we look from: one light for each lamp, not two (speed, 31 Dec)
+	local h = Instance.new("Attachment")
+	h.Position = Vector3.new(1.15, -0.25, 0.35)
+	h.Parent = p
+	local l = Instance.new("PointLight")
+	l.Color, l.Range, l.Brightness, l.Shadows = Color3.fromRGB(255, 184, 108), 7.5, 0, false
+	l.Parent = h
+	local ls = { l }
 	local b = Instance.new("BillboardGui") -- the halo a small flame has in damp air
 	b.Size, b.LightInfluence, b.MaxDistance, b.AlwaysOnTop = UDim2.fromScale(1.3, 1.3), 0, 160, false
 	local g = Instance.new("ImageLabel")
@@ -33,7 +31,7 @@ local function light(i, at)
 	g.Parent = b
 	b.Parent = p
 	p.Parent = folder
-	return { halo = b, glow = g, part = p, lights = ls, at = at, t = 0 }
+	return { halo = b, glow = g, part = p, lights = ls, hang = h, at = at, t = 0 }
 end
 local function step(dt)
 	look -= dt
@@ -55,9 +53,14 @@ local function step(dt)
 	local now = os.clock()
 	for i, q in lamps do
 		if q.t < 4 then q.t += dt else
-			local near = (q.at.Position - cam).Magnitude < (if wave and now - wave < 11 then 200 else 70) -- far off only the flame is seen
+			local near = (q.at.Position - cam).Magnitude < (if wave and now - wave < 11 then 200 else 42) -- far off only the flame is seen
 			if near ~= q.near then q.near = near for _, l in q.lights do l.Enabled = near end end
 			if not near then continue end
+			q.wait = (q.wait or i * 0.004) + dt
+			if q.wait < 0.06 and not (wave and now - wave < 11) then continue end -- a flame does not need sixty pictures a second
+			q.wait = 0
+			local side = if q.at:PointToObjectSpace(cam).X >= 0 then 1 else -1
+			if side ~= q.side then q.side = side q.hang.Position = Vector3.new(1.15 * side, -0.25, 0.35) end
 		end
 		local k = math.clamp(q.t / 2.4, 0, 1)
 		local catch = if q.t < 1.1 then 0.35 + 0.35 * math.sin(q.t * 23) * math.sin(q.t * 7) else 1 -- it spits, it goes nearly out, it takes

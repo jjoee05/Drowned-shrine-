@@ -143,6 +143,28 @@ sv.Stats = { GetTotalMemoryUsageMb = function() return 900 end }
 env.UserSettings = function() return { GetService = function() return setmetatable({ SavedQualityLevel = { Value = 7 } }, { __index = function() return nil end }) end } end
 sv.HapticService.SetMotor = function() end
 sv.RunService.IsStudio = function() return false end
+-- PROFILE=1: what every module costs in one frame, by name and by phase (day, 31 Dec). Lune is not Roblox: read it as "who is dear", not as milliseconds on a phone; the drawing itself (triangles, lights, shadows) is not in it
+local PROFILE, cost, phaseNow = process.env.PROFILE == "1", {}, "Title"
+if PROFILE then
+	local function timed(fn, name)
+		return function(...)
+			local c = os.clock()
+			fn(...)
+			local x = os.clock() - c
+			local p = cost[phaseNow] or {} cost[phaseNow] = p
+			local q = p[name] or { t = 0, n = 0, most = 0 } p[name] = q
+			q.t += x q.n += 1 q.most = math.max(q.most, x)
+		end
+	end
+	local function who(fn) return (string.gsub(string.match(debug.info(fn, "s"), "src/client/([^\"]+)") or debug.info(fn, "s"), "%.luau.*$", "")) end
+	local bind = sv.RunService.BindToRenderStep
+	sv.RunService.BindToRenderStep = function(self, n, p, fn) return bind(self, n, p, timed(fn, who(fn))) end
+	for _, k in { "Heartbeat", "RenderStepped", "PreRender", "PreSimulation", "PostSimulation" } do
+		local e = sv.RunService[k]
+		local con = e and e.Connect
+		if con then sv.RunService[k] = setmetatable({ Connect = function(_, fn) return con(e, timed(fn, who(fn))) end, connect = nil }, { __index = function(_, x) local v = e[x] return if type(v) == "function" then function(_, ...) return v(e, ...) end else v end }) end
+	end
+end
 function M:GetSharedTexture() return "" end
 rawset(cam, "NearPlaneZ", -0.1)
 M.IsTenFootInterface = function() return DEVICE == "gamepad" end
@@ -879,6 +901,7 @@ while S.now() < SECONDS and serious() < 12 do
 	if ph ~= last then
 		last = ph
 		table.insert(phases, ph)
+		phaseNow = ph
 		table.insert(live, `{ph} {count(W.playerGui)}+{count(ws)}`)
 	end
 	local k = 0
@@ -897,6 +920,17 @@ end
 print("  chapter cards shown: " .. (#cards > 0 and table.concat(cards, ", ") or "none"))
 print(`\nphases {table.concat(phases, " ")} · {inbox} messages reached the client · most actors {most}, drawn {drawn} · client sent {#W.sent} · {W.instances} instances · {string.format("%.0f", os.clock() - t0)} s`)
 local function list(t) local r = {} for k, v in t do table.insert(r, k .. " " .. v) end table.sort(r) return table.concat(r, ", ") end
+if PROFILE then
+	for _, ph in { "Dawn", "Day", "Closing", "Night" } do
+		local l, sum = {}, 0
+		local frames = 0
+		for n, q in cost[ph] or {} do frames = math.max(frames, q.n) end
+		for n, q in cost[ph] or {} do local ms = q.t * 1000 / math.max(1, frames) sum += ms table.insert(l, { n, ms, q.most * 1000 }) end
+		table.sort(l, function(a, b) return a[2] > b[2] end)
+		print(string.format("PROFILE %s: %.2f ms a frame in all, %d frames", ph, sum, frames))
+		for i = 1, math.min(16, #l) do print(string.format("   %-24s %6.3f ms  (worst %6.1f)", l[i][1], l[i][2], l[i][3])) end
+	end
+end
 print("client sent: " .. list(ignored))
 print("instances alive (screen+world): " .. table.concat(live, " · "))
 do local n = "" for k, v in tricks do n ..= k .. " " .. v .. ", " end print("tricks: " .. n) end
