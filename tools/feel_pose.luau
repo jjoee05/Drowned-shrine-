@@ -23,14 +23,15 @@ local Rig, Poses, Hands = load("src/shared/Rig.luau"), load("src/client/Feel/Pos
 local Motion = load("src/client/Feel/Motion.luau")
 local Carry, FMaths = load("src/client/Feel/Carry.luau"), load("src/client/Feel/Maths.luau")
 local Gait = load("src/client/Feel/Gait.luau")
+local Hold = if process.env.NOHOLD == "1" then nil else load("src/client/Feel/Hold.luau") -- held: the button stays down
 local OLD = process.env.OLD == "1" -- as the hands moved until 30 Dec 22:30: straight from key to key
-local function played(keys, dur, t, base, abs, firm) -- the pose t seconds into an action, as client/Viewmodel gets there, frame by frame
+local function played(keys, dur, t, base, abs, firm, hold) -- the pose t seconds into an action, as client/Viewmodel gets there, frame by frame
 	local cur, m, now, last = table.clone(base), Motion.new(), 0, base
 	while now < t - 1e-6 do
 		now += 1 / 60
-		local goal = if now >= dur then base elseif OLD then Poses.track(keys, dur, now, base, abs) else Motion.track(Poses, keys, dur, now, base, abs, nil, firm)
+		local goal = if now >= dur and not hold then base elseif OLD then Poses.track(keys, dur, now, base, abs) else Motion.track(Poses, keys, dur, if hold then math.min(now, hold) else now, base, abs, nil, firm)
 		last = goal
-		if OLD then Poses.lerp(cur, goal, 1 - math.exp(-38 / 60), cur) else m:step(cur, goal, 1 / 60, now < dur) end
+		if OLD then Poses.lerp(cur, goal, 1 - math.exp(-38 / 60), cur) else m:step(cur, goal, 1 / 60, hold ~= nil or now < dur) end
 	end
 	return cur, last
 end
@@ -88,7 +89,7 @@ for _, s in serde.decode("json", process.args[1]) do
 		if keys and side == 1 and s.take and s.take > 1 then keys = act.takes[s.take - 1] end
 		local ahead
 		if s.walk or s.stand then pose = carried(s, pose, side) end
-		if keys and s.sim then pose, ahead = played(keys, act.dur, s.t or 0, pose, if side == 1 then act.absR else act.absL, act.firm) elseif keys then pose = Poses.track(keys, act.dur, s.t or 0, pose, if side == 1 then act.absR else act.absL) end
+		if keys and s.sim then pose, ahead = played(keys, act.dur, s.t or 0, pose, if side == 1 then act.absR else act.absL, act.firm, s.held and act.hold) if s.held and Hold then Hold.add(pose, side, s.action, math.max(0, s.t - act.hold), math.clamp((s.t - act.hold) / 0.3, 0, 1)) end elseif keys then pose = Poses.track(keys, act.dur, s.t or 0, pose, if side == 1 then act.absR else act.absL) end
 		if side == 1 and (s.sim or s.walk or s.stand or s.trick) and held.kind == "wand" then -- the fine hand with its true grip, as in the game
 			local w = wands[name] or Tricks.new(name)
 			wands[name] = w

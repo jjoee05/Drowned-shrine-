@@ -37,7 +37,7 @@ return function(ui)
 			x += w + gap
 		end
 	end
-	text(hang, "The", 0, 30, SW, 70, { font = F.title, size = 62, color = C.cream, align = "c", v = "m", z = 8 })
+	text(hang, "The", 0, 20, SW, 90, { font = F.title, size = 62, color = C.cream, align = "c", v = "m", z = 8 })
 	row("Crooked Wand", 168, 178, 6, 8)
 	Theme.rule(hang, 330, 268, SW - 660, C.gilt, { z = 8 })
 	text(hang, "Wands made, mended and regretted", 0, 284, SW, 46, { font = F.head, size = 36, color = C.mist, align = "c", v = "m", z = 8 })

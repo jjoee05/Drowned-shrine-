@@ -166,6 +166,7 @@ function Wonder.new(p: any): any
 	s.n = floor(Wonder.N[r] * (if p.few then 0.6 else 1))
 	s.trunk, s.rods, s.strikes, s.beats = 12, 24, min(9, 1 + r), min(6, 1 + floor(r * 0.8))
 	if kind == "tempest" then s.n += 24 elseif kind == "none" then s.n = min(s.n, 16) elseif kind == "pale" then s.n = floor(s.n * 1.5) end
+	if kind == "feather" and r >= 3 and not s.wrong then s.n = 9 end -- somebody comes, and the feathers are only what falls off her (old PM: a cloud of flecks hid her)
 	s.long = if s.wrong then 1.8 elseif kind == "none" then min(3, Wonder.LONG[r]) else max(Wonder.LONG[r], if BIG[kind] then 4 elseif r >= 3 and (kind == "feather" or kind == "whisker") then 5 else 0)
 	s.pieces = {}
 	for i = 1, s.n do s.pieces[i] = Wonder.make[kind](s, i) end

@@ -104,8 +104,8 @@ function LISTS.woods(D, J)
 	return r
 end
 local TABS = {
-	{ "today", "Today", "#7c1526", "Nobody at the counter, and nothing on the books." }, { "faces", "Faces", "#27395c", "Nobody has come back yet. They will." }, { "people", "People", "#3d6f5a", "" }, { "places", "Places", "#7a531a", "" },
-	{ "story", "Our story", "#5d2a1c", "It has not started yet." }, { "wands", "Wands", "#7a4b9c", "No wands in the shop. That will not do." }, { "woods", "Woods", "#5a6b2f", "The shelf is bare. The woods are open at night." },
+	{ "today", "Today", "#6b1c24", "Nobody at the counter, and nothing on the books." }, { "faces", "Faces", "#2b3648", "Nobody has come back yet. They will." }, { "people", "People", "#37493c", "" }, { "places", "Places", "#6b4d24", "" },
+	{ "story", "Our story", "#4f2c20", "It has not started yet." }, { "wands", "Wands", "#4a3547", "No wands in the shop. That will not do." }, { "woods", "Woods", "#4d5330", "The shelf is bare. The woods are open at night." },
 }
 
 return function(ui, d)
@@ -167,15 +167,16 @@ return function(ui, d)
 			local m = e.mat
 			box(pageBox, 92, 172, 150, 150, { grad = { Theme.shade(Theme.hex(m.color or "#8a6a48"), 1.25), Theme.hex(m.color or "#8a6a48"), Theme.shade(Theme.hex(m.color or "#8a6a48"), 0.6) }, gradRot = 55, corner = if m.kind == "wood" then 14 else 0.5, stroke = 5, strokeColor = INK, z = 3 })
 			if m.kind == "wood" then for i = 1, 3 do line(pageBox, 104, 172 + i * 36, 230, 166 + i * 38, 3, Theme.shade(Theme.hex(m.color or "#8a6a48"), 0.55), { round = true, z = 4, trans = 0.35 }) end end
-			text(pageBox, `{e.n} left`, 270, 176, 420, 56, { font = F.head, size = 44, color = INK, v = "m" })
+			text(pageBox, `{e.n} left`, 270, 176, 420, 56, { font = F.bold, size = 44, color = INK, v = "m" })
 			text(pageBox, m.desc or "", 270, 234, 450, 96, { font = F.italic, size = 27, color = C.inkSoft, scaled = true, min = 19 })
 			text(pageBox, e.text, 70, 372, 660, 240, { font = F.hand, size = 40, color = INK, lh = 1.1, scaled = true, min = 26 })
 			local t, best = m.aff or {}, Draw.topAffs(m.aff or {}, 3)
 			if #best > 0 and (t[best[1].id or best[1][1] or ""] or 1) ~= 0 then Draw.traits(pageBox, { aff = t }, 76, 640, 420, { n = 3, row = 46 }) end
 			return
 		end
-		Doodles.draw(pageBox, e.doodle, 262, 146, 276, INK)
-		text(pageBox, e.text, 70, 432, 660, 330, { font = F.hand, size = 41, color = INK, lh = 1.1, scaled = true, min = 26 })
+		local big = Doodles.big(e.doodle) -- an engraving is worth the room
+		Doodles.draw(pageBox, e.doodle, if big then 196 else 262, if big then 132 else 146, if big then 408 else 276, INK)
+		text(pageBox, e.text, 70, if big then 556 else 432, 660, if big then 226 else 330, { font = F.hand, size = 41, color = INK, lh = 1.1, scaled = true, min = 26 })
 		if e.note then text(pageBox, e.note, 70, 776, 660, 50, { font = F.handBold, size = 31, color = C.inkRed, scaled = true, min = 22 }) end
 	end
 	-- a line that nobody wrote: from the second chapter on, on one day in three, always the same line all that day
@@ -219,8 +220,8 @@ return function(ui, d)
 			else line(b, 20, tall / 2, 38, tall / 2, 4, C.inkRed, { round = true, z = 3 }) end
 			text(b, e.title, 64, 0, if e.wand or e.mat then 480 else 596, if e.short then 40 else tall, { font = if e.short then F.italic else F.head, size = if e.short then 25 else 37, color = if e.short then C.inkFaint else INK, v = "m", scaled = true, min = 20, z = 3 })
 			if e.short then text(b, e.text, 64, 36, 596, 54, { font = F.hand, size = 29, color = INK, v = "m", scaled = true, min = 18, z = 3 }) end
-			if e.wand then text(b, tostring(e.wand.grade or ""), 556, 0, 100, tall, { font = F.head, size = 38, color = C.inkRed, align = "r", v = "m", z = 3 }) end
-			if e.mat then text(b, `x{e.n}`, 556, 0, 100, tall, { font = F.hand, size = 32, color = C.inkSoft, align = "r", v = "m", z = 3 }) end
+			if e.wand then text(b, tostring(e.wand.grade or ""), 556, 0, 100, tall, { font = F.bold, size = 38, color = C.inkRed, align = "r", v = "m", z = 3 }) end
+			if e.mat then text(b, `x{e.n}`, 556, 0, 100, tall, { font = F.bold, size = 32, color = C.inkSoft, align = "r", v = "m", z = 3 }) end
 			rows[e.id] = { b = b, on = on }
 		end
 		if not rows[picked[tab] or ""] then picked[tab] = list[1] and list[1].id or nil end
@@ -251,8 +252,12 @@ return function(ui, d)
 		local y = 74 + (i - 1) * 118
 		local b = Theme.button(root, 1604, y, 172, 96, { name = "Ribbon_" .. t[1], z = 0, on = function() turn(t[1]) end })
 		local col = Theme.hex(t[3])
-		box(b, 0, 0, 172, 96, { grad = { Theme.shade(col, 0.7), Theme.shade(col, 1.25), col }, gradRot = 0, corner = 6, stroke = 2, strokeColor = Theme.shade(col, 0.45), z = 1 })
-		for _, o in { 7, 87 } do Theme.dashes(b, 34, o, 168, o, 2, Theme.shade(col, 1.9), { z = 2, trans = 0.35 }) end
+		-- a strip of old leather: worn pale along its edges, stitched, its end cut to a point
+		box(b, 0, 0, 148, 96, { grad = { Theme.shade(col, 0.55), Theme.shade(col, 1.05), Theme.shade(col, 0.92) }, gradRot = 0, corner = 3, stroke = 1.5, strokeColor = Theme.shade(col, 0.4), z = 1 })
+		box(b, 148, 48, 67, 67, { color = Theme.shade(col, 0.92), rot = 45, anchor = { 0.5, 0.5 }, z = 0 })
+		box(b, 0, 0, 148, 5, { color = Theme.shade(col, 1.75), trans = 0.55, z = 2 })
+		box(b, 0, 91, 148, 5, { color = C.shadow, trans = 0.6, z = 2 })
+		for _, o in { 11, 84 } do Theme.dashes(b, 34, o, 148, o, 2, Theme.hex("#c9a76a"), { z = 2, trans = 0.3, dash = 9, gap = 7 }) end
 		text(b, t[2], 70, 0, 98, 96, { font = F.head, size = 31, color = C.waxCandle, v = "m", align = "c", scaled = true, min = 16, z = 3 })
 		local dot = box(b, 142, 6, 24, 24, { color = C.lantern, corner = 0.5, stroke = 3, strokeColor = C.wax, z = 5 })
 		dot.Visible = false

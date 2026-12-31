@@ -16,7 +16,7 @@ local function fail(k, what)
 	local a = string.match(what, "^%w+ (%S+ ?%a*)")
 	worst[k][3][a] = (worst[k][3][a] or 0) + 1
 end
-local ACTS = { "idle", "talk", "nod", "shake", "think", "wave", "offer", "take", "flick", "laugh", "angry", "nervous", "hurt", "bow", "point", "shade", "warm", "breathe", "lookback", "puddle", "peer", "lift", "startle", "walk", "nothing_like_it", "floor" }
+local ACTS = { "idle", "talk", "nod", "shake", "think", "wave", "offer", "take", "flick", "laugh", "angry", "nervous", "hurt", "bow", "point", "shade", "warm", "breathe", "lookback", "puddle", "peer", "lift", "startle", "walk", "nothing_like_it", "floor", "hug", "cheer", "hop", "kiss", "pocket", "doff", "weigh", "clap", "greet" }
 local COVER = { breathe = true, shade = true, think = true } -- may come near the face, never over the eyes
 local function run(who, act, o)
 	local P = Pose.new(who, { seed = o.seed, mood = o.mood, attrs = if o.wand then { Holding = "wand" } else {} })
@@ -83,7 +83,7 @@ end
 local list = if args[1] and Pose.load then { args[1] } else Pose.people
 for i, who in list do
 	for j, act in ACTS do
-		run(who, act, { seed = i * 7 + j, dt = 1 / 30, voice = if j % 2 == 0 then 3 else nil, tone = ({ "happy", "cross", "shy", "sad", "sly", "plain" })[(i + j) % 6 + 1], wand = act == "take" or act == "flick" or act == "lift" or (i + j) % 9 == 0 })
+		run(who, act, { seed = i * 7 + j, dt = 1 / 30, voice = if j % 2 == 0 then 3 else nil, tone = ({ "happy", "cross", "shy", "sad", "sly", "plain" })[(i + j) % 6 + 1], wand = act == "take" or act == "flick" or act == "lift" or act == "hug" or act == "cheer" or act == "hop" or act == "kiss" or act == "pocket" or act == "doff" or act == "weigh" or (i + j) % 9 == 0 })
 		if (i + j) % 4 == 0 then run(who, act, { seed = i + j * 3, dt = 1 / 16, from = ACTS[(i * 5 + j * 3) % 22 + 1], voice = 2 }) end
 	end
 end

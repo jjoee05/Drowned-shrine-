@@ -36,6 +36,7 @@ local Me = require("./Feel/Me")
 local Poses = require("./Feel/Poses")
 local Motion = require("./Feel/Motion")
 local Carry = require("./Feel/Carry")
+local Hold = require("./Feel/Hold")
 local Theme = require("./UI/Theme")
 local V3, CF, A, rad = Vector3.new, CFrame.new, CFrame.Angles, math.rad
 local Viewmodel = {}
@@ -510,6 +511,14 @@ local function step(dt: number)
 			h.free = (h.free or 1) + ((if inUse or along or (side == 1 and (looking or trick and trick:busy())) then 0.12 elseif h.held.hang then 0.55 else 1) - (h.free or 1)) * Maths.damp(9, dt)
 			carry:add(p, side, h.free)
 		end
+		-- a spell held: Feel/Hold. It comes in once the hand has arrived, and goes out as it is let go
+		local held = act and act.def.hold and not act.stopping and act.t >= act.def.hold and Hold.knows[act.name]
+		if held then h.held4, h.heldAs = (h.held4 or 0) + dt, act.name end
+		h.heldK = Maths.approach(h.heldK or 0, if held then 1 else 0, dt / (if held then 0.3 else 0.14))
+		if h.heldK > 0 then
+			if not held then h.held4 += dt end
+			Hold.add(p, side, h.heldAs, h.held4, Maths.smooth(h.heldK))
+		else h.held4 = 0 end
 		local ease = Maths.smooth(h.up)
 		p[1] = p[1] * aspect + (sw.X + dr.X) * side + Maths.noise(clock * 0.35, side + 5) * 0.012
 		p[2] += sw.Y + dr.Y + breath + Camera.dip * 0.45 - (1 - ease) * 1.7 - (1 - shown) * 1.8 - lower * 0.35
