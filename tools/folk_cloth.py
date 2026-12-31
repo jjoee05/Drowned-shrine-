@@ -35,6 +35,22 @@ def hem(b,top,low,lift,band): # the open edge of the upper cloth round the arm l
     r=near(S,S[e])[1][:,0];q=np.where((r<band)&(arm>.3))[0];i,d=near(S[q],P,16);w=np.exp(-d**2/(2*.04**2))+1e-9;w/=w.sum(1,keepdims=True);n=(M[i]*w[...,None]).sum(1);n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9);s=((S[q]-(P[i]*w[...,None]).sum(1))*n).sum(1);g=1-ss(band*.35,band,r[q])
     mv=np.clip(lift-s,-.02,.08)*g*(d.min(1)<.12);j,d2=near(S[q],S[q],min(24,len(q)));v=np.exp(-d2**2/(2*.035**2));mv=(mv[j]*v).sum(1)/v.sum(1);S[q]+=n*mv[:,None];top['POSITION'][:]=S.astype(top['POSITION'].dtype)
     F=full(top,len(b.names));G=full(low,len(b.names));F[q]=F[q]*(1-g[:,None])+(G[i]*w[...,None]).sum(1)*g[:,None];back(top,F,q)
+def stub(b,body): # how low the short sleeve of a blouse comes
+    P=body['POSITION'].astype(float);q=edge(body)&(np.abs(P[:,0])>b.B['UpperArmR'][0]*.7)&(P[:,1]>b.B['LowerArmR'][1]+.1);return float(np.median(P[q,1])) if q.any() else b.B['UpperArmR'][1]-.3
+def tape(b,body,sl,y): # where sleeve and blouse meet a tape is sewn on, gathered a little: the seam under it nobody sees
+    from folk_lean import u8
+    g=u8(body['COLOR_0']);col=np.median(body['COLOR_0'][:,:3].astype(float)/g,0);A=np.concatenate([body['POSITION'],sl['POSITION']]).astype(float);G=full(body,len(b.names));BP=body['POSITION'].astype(float);V=[];I=[];C=[];W=[]
+    for s in (1,-1):
+        c=b.B['UpperArm'+('R' if s>0 else 'L')];e=b.B['LowerArm'+('R' if s>0 else 'L')];f=(c[1]-y)/(c[1]-e[1]);c=c+(e-c)*f;q=A[(np.abs(A[:,1]-y)<.05)&(np.hypot(A[:,0]-c[0],A[:,2]-c[2])<.34)&(A[:,0]*s>abs(c[0])-.26)];c=np.array([(q[:,0].max()+q[:,0].min())/2,y,(q[:,2].max()+q[:,2].min())/2])
+        n=40;t=np.linspace(0,2*np.pi,n,endpoint=False);a=np.arctan2(q[:,2]-c[2],q[:,0]-c[0]);r=np.hypot(q[:,0]-c[0],q[:,2]-c[2]);R=np.array([np.percentile(r[np.abs(np.angle(np.exp(1j*(a-x))))<.22],78) if (np.abs(np.angle(np.exp(1j*(a-x))))<.22).sum()>2 else np.median(r) for x in t])
+        for _ in range(4): R=(np.roll(R,1)+2*R+np.roll(R,-1))/4
+        prof=[(-.050,-.030),(-.042,.012),(-.020,.020),(.0,.013),(.020,.020),(.042,.012),(.050,-.030)];o=sum(len(v) for v in V);k=len(prof) # a flat tape, drawn in along its middle
+        for j,(h,d) in enumerate(prof): rr=R+d+.003*np.sin(t*13+j);V.append(np.stack([c[0]+rr*np.cos(t),np.full(n,y+h)+.004*np.sin(t*2),c[2]+rr*np.sin(t)],1));C.append(np.repeat((col*(.80 if j in(0,6) else .74 if j==3 else .92))[None],n,0)*(1+.06*np.sin(t*13))[:,None])
+        for j in range(k-1):
+            for z in range(n): p,u=o+j*n+z,o+j*n+(z+1)%n;I+=[[p,p+n,u],[u,p+n,u+n]]
+    V=np.concatenate(V);I=np.array(I);cr=np.cross(V[I[:,1]]-V[I[:,0]],V[I[:,2]]-V[I[:,0]]);mid=V[I].mean(1);cx=np.where(mid[:,0]>0,b.B['UpperArmR'][0],-b.B['UpperArmR'][0]);out=mid-np.stack([cx,mid[:,1],0*cx],1)
+    if (cr*out).sum()<0: I=I[:,::-1]
+    i,d=near(V,BP,8);w=1/(d**2+1e-3);w/=w.sum(1,keepdims=True);F=(G[i]*w[...,None]).sum(1);F=F/F.sum(1,keepdims=True);b.add('tape_Linen','bodice_Linen',V,I,np.concatenate(C),{n:F[:,z] for z,n in enumerate(b.names) if F[:,z].max()>.01})
 def bib(b): # the skin of the neck stopped above some necklines, and the game draws a cloth from one side only: one looked through him at the sky. The skin goes on down, under the cloth
     from folk_lean import u8
     nk=b.B['Neck']
@@ -49,12 +65,30 @@ def bib(b): # the skin of the neck stopped above some necklines, and the game dr
             if isinstance(m[a],np.ndarray) and a!='I': m[a]=np.concatenate([m[a],m[a][v],m[a][v]])
         m['POSITION'][o:]=np.concatenate(new).astype(m['POSITION'].dtype);a,z=e[:,0],e[:,1];A,Z=at[a]+o,at[z]+o
         m['I']=np.concatenate([T.ravel(),np.stack([z,a,A,z,A,Z],1).ravel(),np.stack([Z,A,A+c,Z,A+c,Z+c],1).ravel()]).astype(np.uint32)
+def soot(m,lo=.80,by=None): # where an arm hung when the body was made the cloth was painted black: it walked about with him as a dirty hole
+    from folk_lean import u8
+    g=u8(m['COLOR_0']);c=m['COLOR_0'][:,:3].astype(float)/g;l=c@[.2126,.7152,.0722];md=np.median(l);hue=np.median(c,0);k=np.clip((md*lo-l)/(md*lo*.45),0,1)[:,None];c=c+k*(hue*(lo*.92+.16*l[:,None]/max(md,1e-6))-c);m['COLOR_0'][:,:3]=(c if g==1 else np.round(np.clip(c,0,1)*g)).astype(m['COLOR_0'].dtype)
+def scraps(b): # bits of sleeve that stayed on the hip where the arm had hung: they walked about with it as dirty patches
+    n_=0
+    for n,m in b.M.items():
+        if not n.startswith(('sleeve_','cuff')): continue
+        A=[i for i,x in enumerate(b.names) if x.startswith(('UpperArm','LowerArm','Hand','Finger'))];a=full(m,len(b.names))[:,A].sum(1);P=m['POSITION'];bad=(a<.35)&(P[:,1]<b.B['UpperArmR'][1]-.35);T=m['I'].reshape(-1,3);k=~bad[T].any(1);n_+=int((~k).sum());m['I']=T[k].ravel().astype(np.uint32)
+    return n_
 def cloth(b):
     from folk_lean import u8
+    scraps(b)
     if 'tunic_Linen' in b.M: bib(b)
-    sl,body=b.M.get('sleeve_Linen'),b.M.get('shirt_Linen')
+    if 'dungaree_Linen' in b.M: soot(b.M['dungaree_Linen'])
+    for n in ('suit_Tweed','tunic_Linen','jumper_Knit','waist_Tweed','costume_Tweed','breeches_Tweed','trousers_Tweed','trousers_Wool'):
+        if n in b.M: soot(b.M[n],.62)
+    sl,body=b.M.get('sleeve_Linen'),b.M.get('shirt_Linen') or b.M.get('bodice_Linen');blouse='shirt_Linen' not in b.M
     if sl is None or body is None: return
-    hem(b,body,sl,.012,.12);cover(b,sl,body,.12,.11)
+    hem(b,body,sl,.012,.12)
+    if blouse:
+        y=stub(b,body);T=sl['I'].reshape(-1,3);sl['I']=T[~(sl['POSITION'][:,1]>y+.012)[T].any(1)].ravel().astype(np.uint32);tape(b,body,sl,y)
+        for n,m in b.M.items(): # the skin of the neck came through the blouse in pink spots
+            if n.endswith('_Skin') and not n.startswith('fine'): cover(b,m,body,.10,.05,lambda P:P[:,1]<b.B['Neck'][1]+.03)
+    else: cover(b,sl,body,.12,.11)
     g=u8(body['COLOR_0']);c=body['COLOR_0'][:,:3].astype(float)/g;l=c@[.2126,.7152,.0722];md=np.median(l);k=np.clip((md*.97-l)/(md*.35),0,1)[:,None];c=c+k*(np.median(c,0)*(.90+.10*l[:,None]/md)-c);body['COLOR_0'][:,:3]=(c if g==1 else np.round(np.clip(c,0,1)*g)).astype(body['COLOR_0'].dtype) # what lay under the sleeve was painted as black as a cellar
 def crown(b): # the forehead of whoever wears a hat came out through the felt
     H=[m['POSITION'].astype(float) for n,m in b.M.items() if n.startswith(('hat_Felt','hat_Straw'))]
@@ -69,3 +103,17 @@ def crown(b): # the forehead of whoever wears a hat came out through the felt
             d=np.abs(np.angle(np.exp(1j*(ha-a[i]))));w=(d<.22)&(np.abs(H[:,1]-P[q[i],1])<.05)
             if w.any(): mv[i]=max(0,r[i]-(hr[w].min()-.03))
         k=np.minimum(mv,.12)/np.maximum(r,1e-6);P[q,0]-=(P[q,0]-c[0])*k;P[q,2]-=(P[q,2]-c[2])*k;m['POSITION'][:]=P.astype(m['POSITION'].dtype)
+def wrists(b): # the arm filled its shirt cuff to the brim and came through it when the hand bent
+    from folk_lean import ss
+    for S in 'RL':
+        f=b.M.get('fine'+S.lower()+'_Skin')
+        if f is None or 'cuff'+S.lower()+'_Linen' not in b.M: continue
+        h=b.B['Hand'+S];ax=h-b.B['LowerArm'+S];ax/=np.linalg.norm(ax);P=f['POSITION'].astype(float);t=(P-h)@ax;T=f['I'].reshape(-1,3);f['I']=T[~(t<-.09)[T].all(1)].ravel().astype(np.uint32)
+        near_=np.abs(t)<.05;c=(P[near_].max(0)+P[near_].min(0))/2 if near_.any() else h;v=P-c;v-=(v@ax)[:,None]*ax;P-=v*(.24*(1-ss(-.02,.075,t)))[:,None];f['POSITION'][:]=P.astype(f['POSITION'].dtype)
+def under_hat(b): # and no lock of hair through the brim
+    H=[m['POSITION'].astype(float) for n,m in b.M.items() if n.startswith(('hat_Felt','hat_Straw'))];L=b.M.get('locks_Hair')
+    if not H or L is None: return
+    H=np.concatenate(H);P=L['POSITION'].astype(float)
+    for a in range(0,len(P),400):
+        p=P[a:a+400];d=((p[:,None,[0,2]]-H[None][:,:,[0,2]])**2).sum(2);w=d<.05**2;lo=np.where(w,H[None,:,1],9.).min(1);k=lo<9;p[k,1]=np.minimum(p[k,1],lo[k]-.012);P[a:a+400]=p
+    L['POSITION'][:]=P.astype(L['POSITION'].dtype)
