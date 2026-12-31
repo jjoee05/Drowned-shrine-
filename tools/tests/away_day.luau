@@ -108,6 +108,20 @@ do
 	end
 	check(S.next(f, 6) == nil, "after seven there is nothing")
 end
+-- the thirteen old signs (Shared/DayMakers): one for every name in the story, each at its own place, over everybody's head
+do
+	local RR = require("@lune/roblox")
+	local M = require("@lune/luau").load(require("@lune/fs").readFile("src/shared/DayMakers.luau"), { environment = { CFrame = RR.CFrame, Vector3 = RR.Vector3 } })()
+	local N = require("../../src/shared/Story/Names").vanished
+	check(#M.LIST == 13 and #N == 13, "there were thirteen")
+	for i, m in M.LIST do
+		local word = string.match(m.sign, "%a%a%a%a+")
+		check(string.find(N[i].shop .. " " .. N[i].name, word, 1, true) ~= nil, `sign {i} says {m.sign}, the story says {N[i].shop}`)
+		check(#`{N[i].name} left {m.left}. {N[i].note}` < 130, "too long to read in passing: " .. m.sign)
+		for j = 1, i - 1 do check((M.at(i).Position - M.at(j).Position).Magnitude > 8, "two signs in one place") end
+	end
+	check(M.lit({}) == 0 and M.lit({ makers = { m1 = true, m13 = true } }) == 2, "the count of lamps")
+end
 -- a fair day (Shared/DayFair): nothing hangs in a face, nothing tears loose in the wind
 do
 	local R, lfs, luau = require("@lune/roblox"), require("@lune/fs"), require("@lune/luau")

@@ -661,15 +661,32 @@ while S.now() < SECONDS and serious() < 12 do
 			print(`  his case: {n} parts, {long} s, gone {not DC.isOut()}`)
 			if n < 12 or long < 5 or DC.isOut() then table.insert(W.errors, "the case is not as it should be") end
 		end
-		do -- the last thing you see (Shared/DayHook, films.Hook): all five, each ends by itself and leaves nothing
+		do -- the thirteen lamps (client/DayMakers): one was lit yesterday, one is lit now
+			local CS, DM = W.require("src/client/ClientState"), W.require("src/client/DayMakers")
+			local was, street = CS.data.flags, ws:FindFirstChild("Street")
+			local fake = nil
+			if not street then fake = W.inst("Folder") fake.Name = "Street" fake.Parent = ws end
+			CS.data.flags = { makers = { m3 = true } }
+			for _ = 1, 10 do W.step(0.1, 1 / 10) end
+			local one = DM.count()
+			CS.data.flags = { makers = { m3 = true, m13 = true } }
+			for _ = 1, 50 do W.step(0.1, 1 / 10) end
+			local two = DM.count()
+			if fake then fake:Destroy() end
+			CS.data.flags = was
+			for _ = 1, 10 do W.step(0.1, 1 / 10) end
+			print(`  lamps in the lane: {one}, then {two}, put away {DM.count()}`)
+			if one ~= 1 or two ~= 2 then table.insert(W.errors, "the lamps of the thirteen are not as they should be") end
+		end
+		do -- the last thing you see (Shared/DayHook, films.Alone): each, each ends by itself and leaves nothing
 			local St, H = W.require("src/client/Story.luau"), S.require("src/shared/DayHook.luau")
 			local who
 			for _, p in ws:FindFirstChild("Actors"):GetChildren() do local r = W.require("src/client/ActorRenderer").rigOf(p) if r and r:boneCF("HandL") then who = p break end end
 			local l = {}
-			for n = 1, 5 do
+			for n = 4, 6 do
 				local before, long = #ws:GetChildren(), 0
-				St.play("Hook", { n = n, at = who.CFrame, actor = who, seconds = H[n].long })
-				for i = 1, 120 do W.step(0.1, 1 / 10) if St.busy() ~= "Hook" then break end long = i / 10 end
+				St.play("Alone", { n = n, at = who.CFrame, actor = who, seconds = H[n].long })
+				for i = 1, 120 do W.step(0.1, 1 / 10) if St.busy() ~= "Alone" then break end long = i / 10 end
 				table.insert(l, string.format("%.1f", long))
 				if math.abs(long - H[n].long) > 0.6 or #ws:GetChildren() > before then table.insert(W.errors, `hook {n}: {long} s, {#ws:GetChildren() - before} things left behind`) end
 			end
