@@ -41,7 +41,7 @@ W.finds = {
 	{ model = "barrel", scale = 0.8, action = "Lift the lid", object = "A barrel", text = "It's full of rainwater and one very content toad. He looks at the lid until you put it back.", mat = "brass" },
 	{ model = "stump", scale = 0.8, action = "Count the rings", object = "A stump", text = "Two hundred and six. In the middle somebody has cut a heart, and two letters, and grown round them.", mat = "resin" },
 	{ model = "bucket", scale = 1, action = "Look in the bucket", object = "A bucket", text = "The moon is in it. You tip it out, carefully, and it goes back up.", mat = nil },
-	{ model = "jam_jar", scale = 1.4, action = "Read the label", object = "A jam jar, licked clean", text = "The label says PLUM. Under that, in a very large thumbprint: MORE.", mat = nil },
+	{ model = "night_jar", scale = 1.4, action = "Read the label", object = "A jam jar, licked clean", text = "The label says PLUM. Under that, in a very large thumbprint: MORE.", mat = nil },
 	{ model = "basket", scale = 1, action = "Look in the basket", object = "Somebody's picnic", text = "Two cups, one of them never used. You put the cloth back the way it was.", mat = "feather" },
 	{ model = "log_hollow", scale = 0.4, action = "Listen at the end", object = "A hollow log", text = "There's a hedgehog in there, doing the accounts. He's got to nine and started again.", mat = "resin" },
 }

@@ -29,8 +29,11 @@ table.insert(film.extra, function(put, lights, eye) -- the trees, as client/Acto
 					local at = rig:boneCF(b)
 					if at then
 						local e = W.instance("Part")
-						e.Shape, e.Size, e.Color, e.Material, e.CFrame, e.Transparency, e.Name = R.Enum.PartType.Ball, V3(0.36, 0.42, 0.3) * t.scale, R.Color3.fromHex(if t.red then "#ff4a2a" else "#ffb45e"), R.Enum.Material.Neon, at * CF(0, 0, -0.14 * t.scale), 0, "Spark"
+						e.Shape, e.Size, e.Color, e.Material, e.CFrame, e.Transparency, e.Name = R.Enum.PartType.Ball, V3(0.25, 0.29, 0.2) * t.scale, R.Color3.fromHex(if t.red then "#ff4a2a" else "#ffb45e"), R.Enum.Material.Neon, at * CF(0, 0, -0.14 * t.scale), 0, "Spark"
 						put(e, nil)
+						local g = W.instance("Part")
+						g.Shape, g.Size, g.Color, g.Material, g.CFrame, g.Transparency, g.Name = R.Enum.PartType.Ball, V3(0.075, 0.23, 0.08) * t.scale, R.Color3.fromHex("#0c0705"), R.Enum.Material.SmoothPlastic, at * CF(0, 0, -0.225 * t.scale), 0, "Slit"
+						put(g, nil)
 					end
 				end
 			end
@@ -70,6 +73,14 @@ W.bot(p, function()
 				continue
 			end
 			snap("s", s, look(f))
+			for _, t in x.trees do -- face<studs>: the nearest one that is awake, from close by
+				if t.pose0 and t.pose0 ~= "rooted" and (t.a.CFrame.Position - W.pos(p)).Magnitude < 45 then
+					local fc = (t.a.CFrame * CF(0, (if s > 60 then 8.5 else 13.6) * t.scale, -1.5 * t.scale)).Position
+					local o = (t.a.CFrame * CF(2 * t.scale, (if s > 60 then 9 else 11.5) * t.scale, (if s > 60 then -15 else -9) * t.scale)).Position
+					snap("face", s, R.CFrame.lookAt(o, fc), 74)
+					break
+				end
+			end
 			if n % 6 == 0 and x.phase ~= "run" then
 				W.look(p, -f)
 				cl.look = -f

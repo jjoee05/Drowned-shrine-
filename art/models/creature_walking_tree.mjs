@@ -27,7 +27,10 @@ const other=[[7.0,2.1,.5],[12.8,3.4,.42],[15.2,.9,.38],[17,-2.2,.34],[7.4,-1.9,.
 const at=(y0,y1)=>other.filter(o=>o[0]>=y0&&o[0]<y1).map(o=>o[1]);
 const rags=[];// what hangs under it when it stands up
 for(let i=0;i<14;i++){const a=i/14*6.28+R()*.3,r=R.r(.3,1.7);rags.push(rootlet([[cos(a)*r,.6,sin(a)*r],[cos(a)*r*1.05,-.6,sin(a)*r*1.05],[cos(a)*r*1.1+R.r(-.3,.3),-R.r(1.4,2.4),sin(a)*r*1.1]],.17,.02,5,4))}
-m.piece('foot','Base',merge(seg(0,9,1),...rags),{color:BK,slot:'bark',mat:'Slate',shape:'Cylinder'});
+// where each leg leaves the trunk the wood runs down over it in a rib, so that no leg looks stuck on
+const ribs=[];for(let i=1;i<=N;i++){const a=front+((i-1)/N)*2*PI+.2,d=TS.S((a/(2*PI))%1,.12).clone().sub(TS.C.getPoint(.12)).setY(0).normalize(),u=(r,y)=>[d.x*r,y,d.z*r],h=1+.22*sin(i*2.7);
+ ribs.push(bark(sweep([u(1.3,7.2*h),u(1.42,5.6*h),u(1.5,4.3),u(1.62,3.2),u(1.95,2.35),u(2.45,1.75)],[{w:.06,a:.1,b:.1},{w:.3,a:.38,b:.3},{w:.52,a:.62,b:.5},{w:.74,a:.86,b:.7},{w:.76,a:.84,b:.74},{w:.4,a:.44,b:.42}],{side:[-d.z,0,d.x]}).mesh(0,1,12,12),{a:.1,f:1.7,k:.4,lo:.5}))}
+m.piece('foot','Base',merge(seg(0,9,1),...ribs,...rags),{color:BK,slot:'bark',mat:'Slate',shape:'Cylinder'});
 m.piece('trunk1','Trunk1',merge(seg(9,18,1),eyR.ring,eyL.ring,...at(J3[0]+.3,J3[1]-.3).map(o=>o.ring)),{color:BK,slot:'bark',mat:'Slate',shape:'Cylinder'});
 m.piece('trunk2','Trunk2',merge(seg(18,27,1),...at(J3[1]-.3,J3[2]).map(o=>o.ring)),{color:BK,slot:'bark',mat:'Slate',shape:'Cylinder'});
 m.piece('trunk3','Trunk3',merge(seg(27,40),...at(J3[2],40).map(o=>o.ring)),{color:BK,slot:'bark',mat:'Slate',shape:'Cylinder'});
@@ -35,7 +38,12 @@ m.bone('Heart','Trunk1',pt(kn(5.2,front,1),.1).toArray());
 // mouth: a crooked split; the dark behind it lies inside the wood (bone Maw) and is pushed out through the bark when it opens
 const cp=(y,da,l)=>pt(kn(y,front+da,1),l);const mo=[];for(const[da,y]of[[-.72,8.5],[-.45,8.05],[-.12,8.2],[.2,7.7],[.5,7.75],[.8,7.2]])mo.push(cp(y,da,.0));const mc=cp(7.95,0,0);
 m.bone('Jaw','Trunk1',mc.toArray()).bone('Maw','Trunk1',mc.toArray());const lips=[1,-1].map(s=>rootlet(mo.map((p,i)=>V(p.x,p.y+s*.07*sin(i/5*PI),p.z-.03)),.15,.07,14,7,.12));
-m.piece('mouth','Maw',shade(solid(K.limb(mo.map((p,i)=>{const c=cp([8.5,8.02,8.12,7.68,7.68,7.2][i],[-.62,-.42,-.12,.2,.46,.7][i],-.66);return c}),t=>.3*sin(PI*cl(t,.06,.94))**.6*(1+.18*sin(t*17)),12,8)),()=>1),{color:'#1f1d1e',slot:'dark',shadow:false});
+// the inside: a sheet that follows the trunk, black in the middle, torn at the edge, with the wood splintered into teeth
+{const da=u=>lerp(-.74,.8,u),yc=u=>{const Q=[8.5,8.05,8.15,7.72,7.72,7.2],t=u*5,i=min(4,Math.floor(t));return lerp(Q[i],Q[i+1],ss(0,1,t-i))},hh=u=>.50*max(0,sin(PI*u))**.55*(.78+.45*B.noise(u*9,3,1)),fl=u=>.035-.42*cos(da(u));
+ const mp=(u,w,o=0)=>cp(yc(u)+w*hh(u)-.12*(1-w*w),da(u),fl(u)+o);
+ m.piece('mouth','Maw',shade(B.both(K.surf((u,v)=>{const w=lerp(-1,1,v),j=.86+.2*B.noise(u*26,w>0?7:2,4);return mp(u,w*(abs(w)>.99?j:1),-.05*w*w).toArray()},40,8)),(x,y,z)=>{const u=cl((Math.atan2(x-mc.x,-(z))/1.0+.75)/1.5,0,1);return .16+.5*ss(.25,.5,abs(y-yc(u)))}),{color:'#160d09',slot:'dark',shadow:false});
+ const tt=[];for(let i=0;i<19;i++){const u=lerp(.1,.92,(i+R.r(-.3,.3))/18),w=i%2?1:-1,b=mp(u,w*1.05,.0),e=mp(cl(u+R.r(-.03,.03),0,1),w*R.r(.1,.55),.03),c=b.clone().lerp(e,.5);tt.push(K.limb([b,c,e],t=>R.r(.05,.085)*(1-t*.93),4,4))}
+ m.piece('teeth','Maw',shade(solid(merge(...tt)),()=>.8),{color:'#b79c78',slot:'splinter',mat:'Wood',shadow:false,shape:'Block'})}
 m.piece('lip_top','Trunk1',lips[0],{color:B2,slot:'bark',mat:'Slate',shadow:false,shape:'Block'});m.piece('lip_low','Jaw',lips[1],{color:B2,slot:'bark',mat:'Slate',shadow:false,shape:'Block'});
 // eyes: wet amber, shut behind lids of bark
 for(const[e,n]of[[eyR,'R'],[eyL,'L']]){const l=n.toLowerCase(),c=e.c.clone().addScaledVector(e.d,-.02);m.bone('Eye'+n,'Trunk1',c.toArray()).bone('Lid'+n,'Trunk1',c.toArray());const f=(g,o)=>put(g,c.x+e.d.x*o,c.y,c.z+e.d.z*o,0,e.yaw,0);
