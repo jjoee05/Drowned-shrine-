@@ -6,6 +6,7 @@
 -- A Roblox lamp fades as 1 - (distance / range) squared: too even. A real flame is hot close by and falls away fast, so what matters is made of two or three lamps of different reach (post.core, main, wide).
 -- LightPlan.apply(map) rewrites the lamps of a map when it is put up (server/Maps); client/LaneLight and client/Flames take their own numbers from here.
 local DayFace = require(script.Parent.DayFace)
+local SpeedPlan = require(script.Parent.SpeedPlan)
 local LightPlan = {}
 export type Lamp = { b: number, r: number }
 LightPlan.color = { post = "#ffb877", flame = "#ffa35c", oil = "#ffb06a", window = "#ffbd80", hearth = "#ff7a2e", gate = "#8fa6e8" }
@@ -71,6 +72,15 @@ local BRIGHT = { flame = true, flames = true, core = true, ember = true, embers 
 -- Now everything solid does; not glass, not what glows, not water, not crumbs, and not the cage of a lantern round its own flame.
 -- WINDOWS: a sheet of Neon is a coloured card. Such a pane goes dark here and gets the attribute Window; client/Windows hangs a lit room behind it. Other glowing things keep a third of their glow.
 local function solid(map: Instance, lamps: { Vector3 })
+	-- where somebody stands and works: near there small things keep their shadow (Shared/SpeedPlan.casts, 31 Dec: nearly every part of the lane was drawn again for every shadow)
+	local spots, ground = {}, math.huge
+	local marks = map:FindFirstChild("Markers")
+	for _, k in if marks then marks:GetChildren() else {} do
+		if k:IsA("BasePart") and (k.Name == "Customer" or k.Name == "Till" or string.find(k.Name, "^Bench") or string.find(k.Name, "Spawn")) then
+			table.insert(spots, k.Position)
+			ground = math.min(ground, k.Position.Y)
+		end
+	end
 	for _, d in map:GetDescendants() do
 		if not d:IsA("BasePart") then continue end
 		local s, n = d.Size, d.Name
@@ -87,7 +97,12 @@ local function solid(map: Instance, lamps: { Vector3 })
 		elseif d.Material ~= Enum.Material.Glass and d.Transparency < 0.3 and big >= 0.22 and n ~= "Water" and n ~= "PuddleBed" and n ~= "Contact" and n ~= "glass" then
 			local cage = false
 			if big < 3.2 then for _, q in lamps do if (q - d.Position).Magnitude < 1.5 then cage = true break end end end
-			if not cage then d.CastShadow = true end
+			if not cage then
+				local cf, tall, away = d.CFrame, 0, if #spots == 0 then 0 else math.huge
+				tall = math.abs(cf.RightVector.Y) * s.X + math.abs(cf.UpVector.Y) * s.Y + math.abs(cf.LookVector.Y) * s.Z
+				for _, q in spots do away = math.min(away, Vector2.new(q.X - cf.X, q.Z - cf.Z).Magnitude) end
+				d.CastShadow = not SpeedPlan.ground(d:GetAttribute("Mesh") or n) and SpeedPlan.casts(big, small, tall, if #spots == 0 then 9 else cf.Y + tall / 2 - ground, away)
+			end
 		end
 	end
 end
