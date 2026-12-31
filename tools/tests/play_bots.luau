@@ -51,8 +51,13 @@ function B.new(skill, how, seed)
 			if skill < 0.3 and rnd() < 0.7 then inp.sx = 0 end
 		elseif g.kind == "dip" then
 			local want = 0.42 - ({ -0.34, -0.12, 0.1 })[g.i]
-			local go = g.t > 0.6 and g.state ~= "up" and -g.h < want - 0.02 + m.jit.X * 0.35
+			local go = g.t > 0.6 and g.state ~= "up" and g.state ~= "draw" and -g.h < want - 0.02 + m.jit.X * 0.35
 			if how == "finger" then inp.u, inp.v, inp.down = 0, 0, go else inp.sy = if go then -1 else 0 end
+			if g.state == "draw" then -- pulls until it nearly tears; a poor one just yanks
+				m.pull = math.clamp(((0.8 + m.jit.Y * 0.6) * (g.bears or 0.8) - 0.4) / 0.95, 0, 1)
+				if skill < 0.3 then m.pull = 1 end
+				if how == "finger" then m.fy = (m.fy or -1) + m.pull / 0.8 * dt inp.u, inp.v, inp.down = 0, m.fy, true else inp.sy = 0.12 + 0.88 * m.pull end
+			else m.pull, m.fy = 0, nil end
 		elseif g.kind == "brand" then
 			if g.phase == "heat" then
 				if g.heat < 0.86 + m.jit.X * 0.2 and m.cool < 0 then inp.press = true m.cool = 0.24 end

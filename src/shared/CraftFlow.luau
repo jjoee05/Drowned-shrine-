@@ -54,9 +54,18 @@ function Flow.kit(walk, o, byHand) -- byHand = the wood is turned by the player:
 end
 
 -- two pictures of one game in a row: did the wood or the eye leap from one to the other? Then it wants a change of its own, a short one
+-- how fast the eye was going, kept with the picture for the change that may start from it
+function Flow.keep(was, o, dt)
+	if not was or not was.cam or dt <= 0 then return end
+	local v = (o.cam.Position - was.cam.Position) / dt
+	o.cv = if v.Magnitude < 12 * 4 then v else nil
+end
+-- a game wakes up slowly when the hands have just got there. t = seconds since it is the player's
+function Flow.wake(t) return math.clamp(0.15 + 0.85 * t / 0.4, 0.15, 1) end
 function Flow.leaps(x, y, S)
 	if not x or not y or not x.props.wand or not y.props.wand then return false end
 	local a, b = x.props.wand.cf, y.props.wand.cf
+	if x.cut ~= y.cut then return true end -- the game says it itself: the hands take hold in another way now
 	if (x.props.gouge == nil) ~= (y.props.gouge == nil) or (x.props.hammer == nil) ~= (y.props.hammer == nil) then return true end -- a tool is put down, another taken up
 	return (a.Position - b.Position).Magnitude > 0.22 * S or ((a * CF(0, 0, -2 * S)).Position - (b * CF(0, 0, -2 * S)).Position).Magnitude > 0.5 * S or (x.cam.Position - y.cam.Position).Magnitude > 0.035 * S
 end
@@ -75,7 +84,8 @@ local DEFAULT = { smoky = 0, blow = 0, heat = 0, station = 0, oil = 0, paleK = 1
 function Flow.between(a, b, k, S)
 	local o = table.clone(b)
 	local e = ease(k)
-	o.cam, o.fov = a.cam:Lerp(b.cam, e), a.fov + (b.fov - a.fov) * e
+	local from = if a.cv then a.cam + a.cv * 0.22 * (1 - math.exp(-k * Flow.LEN / 0.22)) else a.cam -- an eye that was on its way runs out, it does not stop dead
+	o.cam, o.fov = from:Lerp(b.cam, e), a.fov + (b.fov - a.fov) * e
 	for _, n in NUM do
 		local x, y = a[n] or DEFAULT[n], b[n] or DEFAULT[n]
 		if type(x) == "number" and type(y) == "number" and (a[n] or b[n]) then o[n] = x + (y - x) * e end
