@@ -17,6 +17,7 @@ local DaySeven = require(Shared.DaySeven)
 local DayHook = require(Shared.DayHook)
 local DayMakers = require(Shared.DayMakers)
 local DayLetter = require(Shared.DayLetter)
+local DayKinds = require(Shared.DayKinds)
 local Regulars = require(Shared.Story.Regulars)
 local Actor = require(Shared.Actor)
 local Newspaper = require(Shared.Story.Newspaper)
@@ -421,10 +422,8 @@ local function consequences(): string? -- robberies and curses that are due toda
 end
 -- WHAT KIND OF DAY IT IS (talk/day.md). Told at dawn, so that the morning has a question in it: many plain wands, or one kept back?
 --   rush: three more people, in a hurry, not fussy; everybody served = a purse from all of them      collector: the last one in the queue pays for how rare a wand is, and for nothing else
-local function kindOfDay(): string
-	if D.day < 3 or Game.finaleDue() then return "plain" end
-	return ({ "rush", "collector", "plain" })[(D.day - 3) % 3 + 1]
-end
+local kindTold = nil :: string? -- what Pip calls out about it
+local function kindOfDay(): string return if Game.finaleDue() then "plain" else DayKinds.of(D.day) end
 local function planDay(event: string?)
 	local kind = kindOfDay()
 	local ok, paper = pcall(Newspaper.issue, D.day, D.chapter, { event = event, rng = rng, duel = if D.flags.duelDay == D.day - 1 then D.flags.duelHow else nil })
@@ -487,10 +486,12 @@ local function planDay(event: string?)
 		c.wantLine, c.budget = "I collect. Show me the rarest thing you have.", Balance.stage[D.stage].budget * 4
 		table.insert(cases, c)
 	end
+	local told = DayKinds.apply(kind, cases, rng, { byId = Wants.byId, stage = D.stage, day = D.day, give = DayMix.give })
+	kindTold, D.flags.pairWood = told.pip, nil
 	-- "people are asking for": what today's customers will want, so that the morning's crafting is a decision and not a guess
 	local asks, seen = {}, {}
 	for _, c in cases do
-		if not seen[c.want.id] and c.special == nil and #asks < 3 then
+		if not seen[c.want.id] and c.special == nil and c.pair ~= 2 and #asks < 3 then
 			seen[c.want.id] = true
 			table.insert(asks, c.want.text)
 		end
@@ -580,6 +581,7 @@ local function dawn()
 	if D.dayKind == "rush" or D.dayKind == "collector" then
 		Cast.say("pip", Cast.bark("pip_" .. D.dayKind, {}, if D.dayKind == "rush" then "Fair day! Half the road's coming, and they're all late. Plain wands. Lots!" else "There's a collector on the road! Only wants rare. Keep your best one back!"), { mood = "jolly", wait = false })
 	end
+	if kindTold then Cast.say("pip", kindTold, { mood = "jolly", wait = false }) end
 	waitReady("Opening", function()
 		dawnGoal()
 		if Economy.pendingStage and os.clock() >= tipped then

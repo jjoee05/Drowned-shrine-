@@ -31,6 +31,7 @@ local Wonder = require("./DayWonder")
 local DayCoach = require("./DayCoach")
 local DayCase = require(Shared.DayCase)
 local DayLetter = require(Shared.DayLetter)
+local DayKinds = require(Shared.DayKinds)
 local Line = require("./DayLine")
 local Customers = {}
 local D = State.data
@@ -210,12 +211,13 @@ local used = {} -- remarks made lately, so that no two people say the same thing
 local function late(): number return 1 - math.clamp((D.customersLeft or 0) / math.max(1, Economy.day.customers or 1), 0, 1) end
 Customers.late = late
 -- ── what everybody may see ─────────────────────────────────────────────────────────────────────────────────
+local function asks(c): string return if c.muffled then "Mmf?" else c.want.text end -- a fog day: nobody can be heard (Shared/DayKinds)
 local function view(s)
 	local c = s.case
 	local qs = {}
 	for i, q in c.questions do qs[i] = { id = q.id, text = q.text, asked = s.answers[q.id] ~= nil } end
 	return {
-		id = c.id, name = c.name, trade = c.trade, look = if type(c.look) == "table" then HttpService:JSONEncode(c.look) else "", want = c.want.text, wantLine = c.wantLine, greeting = c.greeting, budget = c.budget, special = c.special,
+		id = c.id, name = c.name, trade = c.trade, look = if type(c.look) == "table" then HttpService:JSONEncode(c.look) else "", want = asks(c), wantLine = c.wantLine, greeting = c.greeting, budget = c.budget, special = c.special,
 		regular = c.regular, visit = c.visit, stage = s.stage, questions = qs, answers = s.answers, wandId = s.wandId,
 		patience = math.floor(math.max(0, s.patience) * 50 + 0.5) / 50, tested = s.tested, minGrade = c.want.minGrade, wish = c.wish,
 	}
@@ -382,6 +384,13 @@ local function sell(s, wand, price, m, player)
 		Economy.stat(player, "coins", n)
 		Cast.toast("chosen", { name = c.first or c.name, coins = n }, "{name} chose it in the queue. +{coins}", "good", "coin")
 	end
+	if c.pair == 1 then D.flags.pairWood = wand.wood elseif c.pair == 2 and m > 0.9 then -- two of one tree
+		local n = math.max(3, math.floor(price * DayKinds.PAIR_PAY + 0.5))
+		Economy.coins(n)
+		Net.all("Sound", "reveal_good")
+		Net.all("FX", "coin", a.CFrame * CFrame.new(-0.45, 3.9, -1.5), { n = 10 })
+		Cast.toast("pair", { coins = n }, "They match! A purse from the whole wedding. +{coins}", "good", "star")
+	end
 	s.great = m > 0.8
 	if s.great then crowd("joy") end
 	Patterns.check()
@@ -427,7 +436,7 @@ end
 local function open(s) -- may somebody give them something just now?
 	local on = (s.stage == "talking" or s.stage == "hello") and #Line.free() > 0
 	if s.e.prompt and s.e.prompt.Parent and s.e.prompt.Enabled ~= on then s.e.prompt.Enabled = on end
-	if s.e.actor.Parent then s.e.actor:SetAttribute("Wants", if s.stage == "talking" then s.case.want.text else nil) end -- the line over them (client/FolkGive)
+	if s.e.actor.Parent then s.e.actor:SetAttribute("Wants", if s.stage == "talking" then asks(s.case) else nil) end -- the line over them (client/FolkGive)
 end
 local function shutTill() -- the old way in, at the counter itself
 	local till = Maps.markerPart("Till", Cast.shop())
@@ -437,6 +446,8 @@ end
 -- WATCH THEIR EYES (day). From the moment they stand there they see what is in your hand, and it shows (attribute Keen: 1 not that one .. 4 that one! acted by Anim/folk_acts, heard by client/DayKeen).
 -- So the time they talk is not waiting time: you go through your wands and read a face. And whoever puts the right one into their hand before they have asked for it has done something they will talk about
 local function suits(c, wand): number
+	local k = DayKinds.match(c, wand, D.flags.pairWood)
+	if k then return k end
 	local m = WandMath.match(wand, c.want)
 	if c.want.minGrade and wand.grade < c.want.minGrade then m = math.max(0, m - 0.22) end
 	for _, k in { wand.core, wand.wood, wand.rune, wand.handle } do if c.likes and c.likes[k] then return math.min(1, m + Regulars.LIKE) end end
@@ -487,6 +498,7 @@ local function test(s, wand, player): number
 	open(s)
 	show(s)
 	local m, reasons = WandMath.match(wand, c.want)
+	m = DayKinds.match(c, wand, D.flags.pairWood) or m
 	if c.want.minGrade and wand.grade < c.want.minGrade then m = math.max(0, m - 0.22) end
 	local liked = nil -- a wood, a core, a rune or a grip that this one has a soft spot for
 	for _, k in { wand.core, wand.wood, wand.rune, wand.handle } do liked = liked or (c.likes and c.likes[k]) end
@@ -511,7 +523,11 @@ local function test(s, wand, player): number
 	Net.all("Sound", "flick", actor.Position)
 	task.wait(0.12)
 	local tip = actor.CFrame * CFrame.new(0.5, 3.6, -2.2)
-	if m < 0.3 then
+	if m < 0.3 and c.pair == 2 then -- there is nothing wrong with it. It is the wrong tree
+		actor:SetAttribute("Holding", nil)
+		speak(s, DayKinds.PAIR.no, "warm", "shake")
+		task.wait(1.2)
+	elseif m < 0.3 then
 		local ok, w = pcall(Wrong.pick, rng, wand, 1 - m / 0.3)
 		if not ok or not w then w = { text = "Something has gone wrong with the ceiling.", say = "I'd like a different one.", fx = "soot", sound = "wand_pop", size = 1 } end
 		Net.all("FX", w.fx or "soot", tip, { size = w.size, color = Items.materials[wand.core].color, wrong = w.id })
@@ -567,7 +583,7 @@ local function goal(s)
 	else
 		local n = 0
 		for id, w in D.wands do if not s.tested[id] and not w.keep then n += 1 end end
-		if n >= 2 and (D.flags.eyes or 0) < 4 then Cast.goal("serve_eyes", v, "Show {first} your wands. Watch the eyes") else Cast.goal("serve", v, "Find {first} the right wand") end
+		if s.case.muffled then Cast.goal("fog", v, "You can't hear {first}. Watch the eyes") elseif n >= 2 and (D.flags.eyes or 0) < 4 then Cast.goal("serve_eyes", v, "Show {first} your wands. Watch the eyes") else Cast.goal("serve", v, "Find {first} the right wand") end
 	end
 end
 local function serve(e)
@@ -615,6 +631,14 @@ local function serve(e)
 		end
 	end
 	for _, x in s.inbox do early = early or x.kind == "OfferWand" end
+	if c.pair == 2 then
+		local wood = D.flags.pairWood
+		if wood then
+			local name = Items.materials[wood] and Items.materials[wood].name or wood
+			c.want.text = `{name}, the same as hers`
+			c.wantLine = Util.fill(DayKinds.PAIR[2].want, { wood = string.lower(name) })
+		else c.pair, c.want, c.wantLine = nil, { id = "any", text = "One that works", aff = {}, budgetMul = 1, lines = { "" }, thanks = { DayKinds.PAIR.without } }, "She couldn't find hers. Anything nice will do, then." end
+	end
 	s.early = early and not c.special and (not chosen or chosen.early)
 	s.chosen = chosen
 	if c.forged then Customers.manCame(true) end

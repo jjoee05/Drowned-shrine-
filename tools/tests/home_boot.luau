@@ -752,6 +752,21 @@ while S.now() < SECONDS and serious() < 12 do
 			for k, v in keep do d[k] = v end
 			W.step(0.5)
 		end
+		do -- a fog day (client/DayFog): the air thickens, and is given back as it was
+			local CS, F = W.require("src/client/ClientState"), W.require("src/client/DayFog")
+			local d, L = CS.data, sv.Lighting
+			local air = L:FindFirstChildOfClass("Atmosphere")
+			if not air then air = W.inst("Atmosphere") air.Density = 0.34 air.Parent = L end
+			local kind, phase, was = d.dayKind, d.phase, air.Density
+			d.dayKind, d.phase = "fog", "Day"
+			for _ = 1, 120 do F.step(0.1) end
+			local thick = air.Density
+			d.dayKind = "plain"
+			for _ = 1, 120 do F.step(0.1) end
+			print(string.format("  fog: %.2f, then %.2f, then %.2f, puffs left %s", was, thick, air.Density, tostring(ws:FindFirstChild("DayFog") ~= nil)))
+			if thick < was + 0.03 or math.abs(air.Density - was) > 0.01 or ws:FindFirstChild("DayFog") then table.insert(W.errors, "the fog is not as it should be") end
+			d.dayKind, d.phase = kind, phase
+		end
 		do -- the last thing you see (Shared/DayHook, films.Alone): each, each ends by itself and leaves nothing
 			local St, H = W.require("src/client/Story.luau"), S.require("src/shared/DayHook.luau")
 			local who
