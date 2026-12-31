@@ -12,6 +12,7 @@ local Cast = require("./Cast")
 local D = State.data
 local Chores = {}
 Chores.KIND = {
+	snow = { at = { { -7, -12.6 }, { 6, -14 }, { -19, -16.5 }, { 17, -19 }, { -2, -24 } }, n = 5, action = "Clear the snow", object = "A heap as high as Pip", hold = 1.1, sound = "splash", one = "A way through! {n} heaps to go. +{coins}", last = "You can see the cobbles again! A purse from the neighbours. +{coins}", say = "Snow before the door! Clear a way through.", award = "Snow Plough", why = "cleared the last heap, and found a hat in it." },
 	flood = { at = { { 21, -11.6 }, { -36, -11.6 }, { 58, -11.6 } }, n = 3, action = "Clear the drain", object = "Leaves, a boot, a fish", hold = 1.5, sound = "splash", one = "Down it goes! {n} drains to go. +{coins}", last = "The Lane has a road again! A purse from the neighbours. +{coins}", say = "The drains are stopped up! Clear them and the water goes.", award = "Plumber Royal", why = "cleared the last drain in the Lane. It was a boot." },
 	fire = { at = { { -12, -16 }, { 4, -20.5 }, { 13, -13.5 }, { -21, -23 }, { 19, -24.5 }, { -3, -27 }, { 27, -17 } }, n = 5, action = "Stamp it out", object = "A spark from Tallow Street", hold = 0.5, sound = "wand_fizzle", one = "Out! {n} to go. +{coins}", last = "Every spark is out. The Lane can breathe. A purse for it! +{coins}", say = "Sparks are coming over the roofs! Stamp them out!", award = "Hot Foot", why = "stamped out the last spark. Boots will be needed." },
 }
@@ -23,7 +24,7 @@ function Chores.stop()
 end
 function Chores.start(want: string)
 	Chores.stop()
-	local id = if want == "douse" then "fire" elseif want == "weather" then "flood" else nil
+	local id = if want == "douse" then "fire" elseif want == "weather" then "flood" elseif want == "snow" then "snow" else nil
 	local q = id and Chores.KIND[id]
 	if not q or D.stage < 2 then return end
 	local f = Instance.new("Folder")

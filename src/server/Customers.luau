@@ -716,7 +716,11 @@ local function serve(e)
 				outcome, s.none = "left", true
 				s.touched = false
 				break
-			elseif s.still == 30 and best then speak(s, Cast.bark("asks_for", { wand = best.name }, "May I try that one? {wand}, is it? It's been looking at me."), "warm", "point") end
+			elseif s.still == 30 and best then speak(s, Cast.bark("asks_for", { wand = best.name }, "May I try that one? {wand}, is it? It's been looking at me."), "warm", "point")
+			elseif s.still >= 65 and c.special == nil then -- he has asked, and nobody has answered. He does not stand there for ever
+				outcome, s.none, s.touched = "left", true, false
+				break
+			end
 		end
 		s.idle = if untried or Crafting.busy() or a then 0 else (s.idle or 0) + 1
 		if s.idle >= (if any then 5 else 40) then

@@ -773,6 +773,35 @@ while S.now() < SECONDS and serious() < 12 do
 			for k, v in keep do d[k] = v end
 			run(5)
 		end
+		do -- a snow day (client/DaySnow): it comes, it lies higher in the evening, a heap that is cleared is gone, and at night nothing is left
+			local CS, DS = W.require("src/client/ClientState"), W.require("src/client/DaySnow")
+			local d, keep, street = CS.data, { CS.data.dayKind, CS.data.phase, CS.data.mission }, ws:FindFirstChild("Street")
+			local fake = nil
+			if not street then fake = W.inst("Folder") fake.Name = "Street" fake.Parent = ws end
+			local old = ws:FindFirstChild("DayChores")
+			if old then old:Destroy() end
+			local f = W.inst("Folder") f.Name = "DayChores" f:SetAttribute("Kind", "snow") f:SetAttribute("Left", 1)
+			local a = W.inst("Part") a.CFrame = W.env.CFrame.new(-7, 0.3, -12.6) a.Parent = f
+			f.Parent = ws
+			d.dayKind, d.phase, d.mission = "snow", "Day", nil
+			for _ = 1, 10 do W.step(0.1, 1 / 10) end
+			local up, low = DS.isUp(), DS.height()
+			local s = ws:FindFirstChild("DaySnow")
+			local n, heaps = 0, 0
+			for _, x in s and s:GetChildren() or {} do n += 1 if x.Name == "day_snowheap" then heaps += 1 end end
+			a:Destroy()
+			for _ = 1, 60 do W.step(0.1, 1 / 10) end
+			local rest = 0
+			for _, x in s and s:GetChildren() or {} do if x.Name == "day_snowheap" then rest += 1 end end
+			local high = DS.height()
+			d.phase = "Night"
+			for _ = 1, 10 do W.step(0.1, 1 / 10) end
+			print(`  snow: {n} pieces, {heaps} heap then {rest}, lies {string.format("%.3f then %.3f", low, high)}, left at night {DS.isUp()}`)
+			if not up or n < 28 or heaps ~= 1 or rest ~= 0 or high <= low or DS.isUp() then table.insert(W.errors, "the snow is not as it should be") end
+			d.dayKind, d.phase, d.mission = keep[1], keep[2], keep[3]
+			f:Destroy()
+			if fake then fake:Destroy() end
+		end
 		do -- the coin he flips you (client/DayToss): once caught, once let go
 			local CS, DT, P = W.require("src/client/ClientState"), W.require("src/client/DayToss"), W.require("src/shared/DayToss")
 			local me, ph = W.player, CS.data.phase
