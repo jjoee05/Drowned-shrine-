@@ -24,6 +24,6 @@ function Goal.next(D: any): any
 end
 Goal.spot = {
 	tut_bench = "Bench", tut_more = "Bench", no_stock = "Bench", tut_bell = "Bell", dawn = "Bench", dawn_open = "Bell", tut_ambrose = "Till", tut_ask = "Till", tut_offer = "Till", serve = "Till",
-	maker = "Maker6", grow = "CertSpot", closing = "Bell", night = "NightBoard", tut_night = "NightBoard",
+	maker = "Maker6", letter = "LetterSpot", grow = "CertSpot", closing = "Bell", night = "NightBoard", tut_night = "NightBoard",
 }
 return Goal

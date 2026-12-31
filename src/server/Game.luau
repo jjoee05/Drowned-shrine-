@@ -16,6 +16,7 @@ local DaySheet = require(Shared.DaySheet)
 local DaySeven = require(Shared.DaySeven)
 local DayHook = require(Shared.DayHook)
 local DayMakers = require(Shared.DayMakers)
+local DayLetter = require(Shared.DayLetter)
 local Regulars = require(Shared.Story.Regulars)
 local Actor = require(Shared.Actor)
 local Newspaper = require(Shared.Story.Newspaper)
@@ -48,7 +49,7 @@ local lastCert = nil :: any
 -- ── phases ─────────────────────────────────────────────────────────────────────────────────────────────────
 local OPEN = { -- which world prompts are live in which phase
 	craft = { Dawn = true }, bell = { Dawn = true, Closing = true }, catalogue = { Dawn = true, Closing = true }, paper = { Dawn = true, Day = true, Closing = true },
-	till = { Day = true }, board = { Night = true }, grow = { Dawn = true, Closing = true }, stump = { Dawn = true }, maker = { Dawn = true, Day = true, Closing = true, Night = true },
+	till = { Day = true }, board = { Night = true }, grow = { Dawn = true, Closing = true }, stump = { Dawn = true }, maker = { Dawn = true, Day = true, Closing = true, Night = true }, letter = { Dawn = true, Day = true },
 }
 -- the first day has one way through it: nothing to read, nothing to choose from (talk/day.md)
 local LATER = { paper = true, catalogue = true, stump = true }
@@ -65,6 +66,11 @@ local function updatePrompts()
 				if on then q.ActionText, q.ObjectText = `Buy it: {g.cost} coins`, g.full end
 			elseif kind == "bell" then
 				q.ActionText = if D.phase == "Closing" then "Close for the night" else "Open the shop"
+			elseif kind == "letter" then -- read it; and while the man stands there who came for the wand: tear it up
+				on = on and D.order ~= nil and D.order.forged == true and D.flags.forged == "here"
+				local tear = on and D.flags.forgedMan == true
+				q.ActionText, q.ObjectText, q.HoldDuration = if tear then "Tear it up" else "Read", if tear then "And send him away" else "A letter", if tear then 1.1 else 0
+				q:SetAttribute("Tear", if tear then true else nil)
 			elseif kind == "board" then
 				q.ActionText, q.ObjectText = if first() then "Set off" else "Look for work", if first() then "The Falling Oak" else "Night board"
 			end
@@ -164,6 +170,21 @@ local function dress()
 		end)
 	end
 	hook("stump", "Stump", shop, { action = "Split a log", object = "New wood brings luck" }, function(p) require("./Morning").ask(p, "split") end) -- once a morning each (it was in the old menu)
+	if shop == "Shop2" then -- the letter in the Constable's name (Shared/DayLetter): it hangs from the back of our own name board
+		local map = workspace:FindFirstChild(shop)
+		local p = Instance.new("Part")
+		p.Name, p.Size, p.Transparency, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = "LetterSpot", Vector3.new(0.2, 0.2, 0.2), 1, true, false, false, false, false
+		p.CFrame = DayLetter.spot(Cast.spot("Customer")) - Vector3.new(0, 0.5, 0)
+		p.Parent = map and map:FindFirstChild("Markers") or map
+		hook("letter", p, shop, { action = "Read", object = "A letter", dist = 9 }, function(who)
+			if D.flags.forgedMan then
+				if Customers.tear(who) then Economy.award(who.DisplayName, "A Nose For It", `{who.DisplayName} tore up an order from the Constable. Politely.`) end
+			elseif not D.flags.letterRead then
+				Cast.flag("letterRead", true)
+				task.delay(6, function() if D.phase == "Dawn" then dawnGoal() end end)
+			end
+		end)
+	end
 	hook("bell", "Bell", shop, { action = "Open the shop", object = "Bell" }, function(p) Game.ready(p, true) end)
 	hook("catalogue", "Catalogue", shop, { action = "Browse", object = "Catalogue" }, function(p) Net.fire(p, "Open", "Catalogue", {}) end)
 	hook("paper", "PaperSpot", shop, { action = "Read", object = "The Crookwick Candle" }, function(p) Net.fire(p, "Open", "Newspaper", {}) end)
@@ -316,7 +337,25 @@ local function moveHouse()
 end
 -- ── the morning ────────────────────────────────────────────────────────────────────────────────────────────
 local CAP = { 28, 38, 50, 60, 70, 78 } -- what an order may ask for at each stage
+local letterSince = 0
+local function forged() -- one morning in chapter 2 an order hangs over the counter that nobody we know has written
+	D.flags.forgedMan = nil
+	if D.flags.forged == "here" and D.order and D.order.forged then D.flags.forgedDay = D.day end -- he never got to the counter yesterday: it hangs there still
+	if not DayLetter.due(D.flags, D.stage, D.chapter, D.order, D.day) then return end
+	D.flags.orderWaits = D.order -- given back when he has gone (Customers)
+	local c = DayLetter.ORDER
+	local w = Wants.byId[c.want]
+	D.flags.forged, D.flags.forgedDay = "here", D.day
+	State.patch({ flags = D.flags, order = { id = c.id, forged = true, from = c.from, title = c.title, text = c.text, want = w.text, wantId = w.id, due = D.day, minGrade = c.minGrade, reward = math.floor(Balance.stage[D.stage].budget * 2.4 + 0.5) } })
+	updatePrompts()
+	letterSince = os.clock() + 20 -- somebody may still be talking when the morning begins
+end
+Customers.manCame = function(here: boolean) -- he stands at the counter, or has gone
+	Cast.flag("forgedMan", if here then true else nil)
+	updatePrompts()
+end
 local function newOrder()
+	if D.stage == 2 and D.chapter == 2 and D.flags.forged == nil then return end -- the first order in town is one that nobody has written (forged)
 	if D.order or D.day < 3 or rng() > 0.4 + 0.3 * Economy.effect("orders") then return end
 	local list = {}
 	D.flags.orders = D.flags.orders or {}
@@ -414,7 +453,15 @@ local function planDay(event: string?)
 		local c = CaseGen.new(rng, D.chapter, D.day, D.stage, "order", { want = w })
 		c.name, c.order = o.from, o
 		c.first = string.match(o.from, "^%S+") or o.from
-		c.greeting = Cast.bark("order_here", { name = o.from }, "I ordered a wand. It is today. Today has arrived, and so have I.")
+		if o.forged then
+			local m = DayLetter.MAN
+			c.name, c.first, c.forged, c.questions, c.wish, c.likes = m.name, m.first, true, {}, nil, nil
+			c.look = { person = "thief", groups = { body = "small", outfit = "traveller", cloak = "hood", head = "young", nose = "long", hair = "short", beard = "none", brow = "soft", hat = "hood" }, colors = {}, scale = 1 }
+			c.want = table.clone(c.want)
+			c.want.text = "Puts lights out"
+			c.want.thanks, c.wantLine = { m.thanks }, m.want
+		end
+		c.greeting = if o.forged then DayLetter.MAN.hello else Cast.bark("order_here", { name = o.from }, "I ordered a wand. It is today. Today has arrived, and so have I.")
 		table.insert(cases, math.min(#cases + 1, 2 + math.floor(rng() * 2)), c)
 	end
 	if Game.finaleDue() then
@@ -465,6 +512,9 @@ end
 -- the morning's goal counts: how many wands there are, how many people are coming
 dawnGoal = function()
 	local n = 0
+	if D.order and D.order.forged and D.flags.forged == "here" and not D.flags.letterRead and D.phase == "Dawn" and not Crafting.busy() and os.clock() - letterSince < 45 then -- said once; who has other plans is left in peace
+		return Cast.goal("letter", {}, DayLetter.GOAL.read)
+	end
 	-- the first free moment in town: there is something to look at, straight across from us. It is said once, and it stands in nobody's way
 	if D.stage >= 2 and DayMakers.lit(D.flags) == 0 and (D.flags.chapterDay or 1) <= 2 and D.phase == "Dawn" and not Crafting.busy() and D.chapter == 2 then
 		return Cast.goal("maker", {}, "Whose old sign is that, across the lane?")
@@ -501,6 +551,7 @@ local function dawn()
 	end
 	Game.morningNews = nil
 	local event = consequences()
+	forged()
 	planDay(event)
 	newOrder()
 	Save.write()
@@ -564,6 +615,13 @@ local function day()
 		return
 	end
 	Cast.event("Day")
+	if D.flags.forged_torn and not D.flags.forgedPaid then -- the Constable remembers it
+		Cast.flag("forgedPaid", true)
+		local n = math.floor(Balance.stage[D.stage].budget * 1.2 + 0.5)
+		Economy.coins(n)
+		Economy.rep(Balance.rep.order)
+		Cast.toast("forged_paid", { coins = n }, "From the Watch, in a sock. +{coins}", "good", "coin")
+	end
 	Customers.runDay()
 	if kind == "rush" and Economy.day.sold >= math.max(4, Economy.day.customers) then -- not one of them went away with empty hands
 		local n = math.floor(Balance.stage[D.stage].budget * 0.8 + 0.5)
