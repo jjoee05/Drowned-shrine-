@@ -709,7 +709,7 @@ function H.new(persona)
 		m.way = m.way or Gait.of(s.who, seed)
 		if afoot and m.foot.L then
 			local on = m.walk and m.walk.on
-			W = Gait.step(m, root, scale, speed, root:VectorToWorldSpace(m.vel), dt, m.way)
+			W = Gait.step(m, root, scale, speed, root:VectorToWorldSpace(m.vel), dt, if m.real then Folk.going(m, s.attr("Going")) else m.way)
 			if on and not W then
 				m.nextShift = clock + 2
 				-- the foot that is in front stays there and rests; only the one behind is brought up. One step, not a shuffle
@@ -926,6 +926,7 @@ function H.new(persona)
 				hx_, hy_, hz_ = lerp(hx_, G2["ax" .. k] - 0.20 * max(0, go), w), lerp(hy_, G2["ay" .. k], w), lerp(hz_, G2["az" .. k], w)
 				px_, py_, pz_ = lerp(px_, 0.35, w), lerp(py_, -0.1, w), lerp(pz_, 1, w)
 			end
+			if T.open then hx_ += T.open * (if k == "R" then 1 else 0.7) end
 			local reach = V3(e * hx_ * K, hy_ * K, hz_ * K)
 			if m.real then reach = Folk.clear(reach, S0.X, s.girth) end
 			local tgt = S0 + reach
@@ -1037,6 +1038,7 @@ function H.new(persona)
 			end
 			if T.tiptoe then pos += V3(0, 0.16 * T.tiptoe, 0); pitch -= 0.38 * T.tiptoe end
 			if not wf then f.p = root * (V3(lp.X, 0, lp.Z) * scale) end
+			if m.tap and m.weight * e < 0 and not wf and lunge == 0 then pitch += 0.30 * m.tap end -- the foot he does not stand on taps
 			if has["Toe" .. k] then set("Toe" .. k, ANG(toe, 0, 0)) end
 			local hipJ = hips * m.th[k]
 			local foot
