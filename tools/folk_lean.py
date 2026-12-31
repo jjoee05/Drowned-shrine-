@@ -3,7 +3,7 @@ How much of each piece stays: a face more than a coat, for the face is what you 
 import ctypes,subprocess,os,sys,hashlib,numpy as np
 D=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,D)
 from folk_kin import Body
-KEEP=[('head',.62),('eyes',.55),('hands',.42),('brow',.55),('tash',.60),('beard',.50),('hair',.42),('plait',.55),('hat',.40),('band',1),('monocle',1),('scarf',.55),('fringe',.30),('clasp',.30),('crystal',1),('staff',.55),('boots',.24),('ladyboots',.18),('lining',.22),('cloak',.38),('tie',.6),('shirt',.5)];CLOTH=.38;MOST=48000;LIGHT=.06;PAINT=.10 # how many studs out of place a whole turn of the light, or black for white, is worth
+KEEP=[('head',.62),('eyes',.55),('hands',.42),('brow',.55),('tash',.60),('beard',.50),('hair',.42),('plait',.55),('hat',.40),('band',1),('locks',1),('monocle',1),('scarf',.55),('fringe',.30),('clasp',.30),('crystal',1),('staff',.55),('boots',.24),('ladyboots',.18),('lining',.22),('cloak',.38),('tie',.6),('shirt',.5)];CLOTH=.38;MOST=48000;LIGHT=.06;PAINT=.10 # how many studs out of place a whole turn of the light, or black for white, is worth
 SO='/tmp/folk_lean_%s.so'%hashlib.md5(open(D+'/folk_lean.c','rb').read()).hexdigest()[:10]
 if not os.path.exists(SO): subprocess.check_call(['gcc','-O2','-shared','-fPIC',D+'/folk_lean.c','-o',SO,'-lm'])
 C=ctypes.CDLL(SO);C.lean.restype=ctypes.c_int
@@ -39,8 +39,42 @@ def capes(b): # the little cape of a robe hung on the chest alone, so an arm tha
     o=np.argsort(-F[C],1)[:,:4];v=np.take_along_axis(F[C],o,1);v/=np.maximum(v.sum(1,keepdims=True),1e-9);h=u8(m['WEIGHTS_0'])
     if h>1: v=np.round(v*h);v[:,0]+=h-v.sum(1)
     m['WEIGHTS_0'][C]=v.astype(m['WEIGHTS_0'].dtype);m['JOINTS_0'][C]=o.astype(m['JOINTS_0'].dtype);m['POSITION'][:]=P.astype(m['POSITION'].dtype);return len(C)
+def locks(b): # hair ended in one clean line, like a lid. Small locks grow out of its own edge and fall unevenly over brow, temples and neck; where no hat sits, a few stand up from the crown
+    from folk_kin import tubes
+    H=[m for n,m in b.M.items() if n.startswith('hair')]
+    if not H or 'Head' not in b.B: return
+    P=np.concatenate([m['POSITION'] for m in H]).astype(float);N=np.concatenate([m['NORMAL'].astype(float)/u8(m['NORMAL']) for m in H]);C=np.concatenate([m['COLOR_0'][:,:3].astype(float)/u8(m['COLOR_0']) for m in H]);F=[(m['JOINTS_0'].astype(int),m['WEIGHTS_0'].astype(float)) for m in H]
+    hi=b.names.index('Head');on=np.concatenate([((j==hi)*w).sum(1)/np.maximum(w.sum(1),1e-9) for j,w in F]);h=b.B['Head'];eye=b.B['EyeR'][1];r=np.random.default_rng(len(P));c=P[:,[0,2]].mean(0);phi=np.arctan2(P[:,0]-c[0],-(P[:,2]-c[1]));hats=[m['POSITION'][:,1].min() for n,m in b.M.items() if n.startswith(('hat','band','hood'))];rim=min(hats,default=99)
+    low=P[P[:,1]<h[1]-.12]
+    if len(low)>60 and np.ptp(np.percentile(low[:,0],[5,95]))<.42: return # tied back: it lies smooth
+    L=[];col=[];rad=np.hypot(P[:,0]-c[0],P[:,2]-c[1])
+    S=np.concatenate([m['POSITION'] for n,m in b.M.items() if n.startswith('head')]).astype(float)
+    for n in range(84):
+        f=-np.pi+2*np.pi*(n+r.uniform(-.4,.4))/84;q=np.abs(np.angle(np.exp(1j*(phi-f))))<.07
+        q&=on>.9
+        if q.sum()<6: continue
+        i=np.where(q)[0];e=i[P[i,1].argmin()];rimp=P[e]
+        if rimp[1]>rim-.02 or rimp[1]<eye-.22 and abs(f)<2.4: continue # long hair at the sides has ends of its own
+        up=i[(P[i,1]>rimp[1]+.05)&(P[i,1]<rimp[1]+.17)&(N[i]@np.array([np.sin(f),.2,-np.cos(f)])>.2)]
+        if len(up)<2: continue
+        a=P[up[rad[up].argmax()]];d=rimp-a;d/=max(np.linalg.norm(d),1e-6);d=d*.7+np.array([0,-.3,0]);out=np.array([np.sin(f),0,-np.cos(f)]);side=np.array([np.cos(f),0,np.sin(f)])
+        ln=np.linalg.norm(rimp-a)+r.uniform(.015,.085)*(1 if abs(f)<1.1 or abs(f)>2.2 else .55);t=np.linspace(0,1,6)[:,None];w=r.uniform(-.055,.055)
+        p=a+d*ln*t+side*w*t**1.6+out*(.012+.018*np.sin(t*np.pi*.8))
+        for z in range(6): # never into the skin
+            k=((S-p[z])**2).sum(1).argmin();v=(p[z]-S[k])@out
+            if v<.010: p[z]+=out*(.010-v)
+        L.append((p,r.uniform(.017,.026)*np.array([.55,1,1,.8,.5,.06]),.5));col.append(C[up].mean(0)*r.uniform(.82,1.22))
+    if rim>90 and (rad[P[:,1]>eye+.25]<.09).any(): # not on a bald head
+        T=np.where((P[:,1]>eye+.18)&(on>.9)&(N[:,1]>.1))[0]
+        for i in r.choice(T,min(46,len(T)),replace=False) if len(T) else []:
+            fl=np.array([P[i,0]-c[0],-.12,P[i,2]-c[1]-.02]);fl-=N[i]*(fl@N[i]);fl/=max(np.linalg.norm(fl),1e-6);t=np.linspace(0,1,6)[:,None];ln=r.uniform(.10,.20);p=P[i]-N[i]*.004+fl*ln*t+N[i]*(.020*np.sin(t*np.pi*.8))+np.array([0,-.9,0])*(ln*t)**2*1.6+np.cross(N[i],fl)*r.normal(0,.03)*t**1.5
+            for z in range(1,6): # along the head, a finger's thickness off it at most
+                k=((P-p[z])**2).sum(1).argmin();v=(p[z]-P[k])@N[k];p[z]+=N[k]*(np.clip(v,.004,.026)-v)
+            L.append((p,r.uniform(.014,.022)*np.array([.4,1,1,.8,.45,.05]),.5));col.append(C[i]*r.uniform(.85,1.25))
+    if not L: return
+    V,I,U,Q=tubes(L,4);like=next(n for n in b.M if n.startswith('hair'));b.add('locks_Hair',like,V,I,np.array(col)[Q]*(.80+.28*U)[:,None],{'Head':np.ones(len(V))})
 def lean(data):
-    b=Body(data);eyes(b);capes(b);one=lambda P:np.round(P,4);every={};n0=n1=0
+    b=Body(data);eyes(b);capes(b);locks(b);one=lambda P:np.round(P,4);every={};n0=n1=0
     for n,m in b.M.items():
         for k in {tuple(q) for q in one(m['POSITION'])}: every[k]=every.get(k,0)+1
     k_of=lambda n:next((k for s,k in KEEP if n.startswith(s)),CLOTH);less=min(1,MOST/sum(len(m['I'])//3*k_of(n) for n,m in b.M.items()))   # nobody over MOST, however big he is

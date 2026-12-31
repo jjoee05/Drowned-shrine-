@@ -221,6 +221,8 @@ def swap(who,donor,wide=1,long=1,nose=0,chin=0,keep=(),tash=None,hair=None,brow=
     if tash: b.borrow(a,'tash','Neck',1.0)
     b.M.update(kept);b.shape(lambda p:p+(b.B['Head']-hb),'hat','band',*keep)
     f=face(b,wide,long,nose,chin);b.shape(f,'head','eyes','brow','tash',*(() if 'hair' in keep else ('hair',)));b.shape(lambda p:np.where(p[:,1:2]>b.B['Neck'][1]-.05,f(p),p),'hands');[b.bone(n,f(b.B[n][None])[0]) for n in FB if n not in('Head','HairB')]
+    H=[m['POSITION'][:,1].min() for n,m in b.M.items() if n.startswith('hat')]
+    if H: h=b.B['Head'];b.shape(lambda p:p-np.stack([p[:,0]-h[0],0*p[:,0]+.35,p[:,2]-h[2]],1)*.11*ss(min(H)-.03,min(H)+.10,p[:,1])[:,None],'hair') # it lies flat under the hat
     for s,c in (('hair',hair),('brow',brow),('tash',hair)):
         if c: b.paint(s,c,.9)
     b.save(who)
@@ -238,6 +240,7 @@ def collector(): # comes by private coach and wants only what is rare: plum velv
     P,I,U,Q=tubes([(ring,np.full(29,.0085),1.),(ch,np.full(26,.0065),1.)],6);g=lin('#d9a441')*(np.where(Q==0,1.1,.85+.35*(np.arange(len(P))//6%2)))[:,None];w=np.where(Q==0,1.,1-ss(.15,.75,U));b.add('monocle_Metal','clasp_Metal',P,I,g,{'Head':w,'Chest':1-w})
     for s,c in (('suit','#64324f'),('cloak','#2c2834'),('lining','#8e3142'),('hat','#29232c'),('band','#b48b3f'),('tie','#c8a050'),('shirt','#e0d6c2'),('boots','#1f1917'),('hair','#cdc8be'),('beard','#d6d1c7'),('brow','#b9b3a8')): b.paint(s,c,.9)
     b.scale(.985);b.save('collector')
+def edie(): swap('edie','granny',.95,1.04,.016,.006,hair='#a59b8e',brow='#857a6c') # her nose and her chin met like a nutcracker
 if __name__=='__main__':
     import sys;os.chdir(ROOT)
     for f in (sys.argv[1:] or ('ambrose','hollow','tansy','brack','pip')): globals()[f]()
