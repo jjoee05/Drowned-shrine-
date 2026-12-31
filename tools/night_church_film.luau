@@ -57,7 +57,7 @@ W.task.spawn(function()
 			local cf, fov = nil, 90
 			if w.kind == "a" and W.t >= w.s then cf = W.cam.CFrame
 			elseif w.kind == "b" and biteAt and W.t - biteAt >= w.s then cf = W.cam.CFrame
-			elseif w.kind == "n" and noteAt and W.t - noteAt >= w.s then cf = W.cam.CFrame
+			elseif w.kind == "n" and noteAt and W.t - noteAt >= w.s then cf = R.CFrame.lookAt(eyes, b.Position + V3(0, 9, 0))
 			elseif w.kind == "l" and leaps == w.n and W.t - leapAt >= w.s then local D = cl.leapD cf = R.CFrame.lookAt(eyes, D.from:Lerp(D.to, 0.5) + V3(0, D.high * 0.75, 0))
 			elseif w.kind == "c" and askAt and W.t - askAt >= w.s then cf = R.CFrame.lookAt(eyes, b.Position + V3(0, 1, 0)) end
 			if cf then w.done = true film.still(w.k, w.spec, cf, fov) end
