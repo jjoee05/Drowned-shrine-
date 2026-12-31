@@ -16,7 +16,7 @@ local HALF = CFrame.Angles(0, math.pi, 0) -- the importer turns the whole model 
 local LOOK = { Hair = { "Fabric", 0 }, Feather = { "Fabric", 0 }, Skin = { "SmoothPlastic", 0 }, Scale = { "SmoothPlastic", 0.02 }, Horn = { "SmoothPlastic", 0.02 }, Web = { "Leather", 0 }, Glow = { "Neon", 0 }, Bark = { "Wood", 0 }, Eyes = { "Glass", 0.12 } }
 local THIN = { whisker = true, hair = true, coat = true, down = true, face = true, scales = true, moss = true, flakes = true, leaves = true, coverts = true, lids = true }
 local Cloth = require(script.Parent.PeopleCloth)
-local GRAIN = { unicorn = { { "^hair%d*_", "Hair" } }, owl = { { "^coat%d*_", "Hair" }, { "^coverts%d*_", "Hair" }, { "^quills%d*_", "Hair" } }, dragon = { { "^scales%d*_", "Leather" }, { "^face%d*_", "Leather" } } }
+local GRAIN = { unicorn = { { "^hair%d*_", "Hair" } }, owl = { { "^coat%d*_", "Hair" }, { "^coverts%d*_", "Hair" }, { "^quills%d*_", "Hair" } }, walking_tree = { { "^bark%d*_", "Hair" }, { "^plates%d*_", "Hair" } }, bark_wight = { { "^wood%d*_", "Hair" }, { "^flakes%d*_", "Hair" } }, troll = { { "^hide%d*_", "Leather" }, { "^hair%d*_", "Hair" }, { "^cloth%d*_", "Linen" } }, serpent = { { "^scales%d*_", "Leather" }, { "^belly%d*_", "Leather" } }, dragon = { { "^scales%d*_", "Leather" }, { "^face%d*_", "Leather" } } }
 local GROUP = { wound = "plate", form = "reborn", hold = "cup", hurt = "off", seam = "off" } -- how they come when Look says nothing
 local defs = {}
 local function def(name, tpl)
