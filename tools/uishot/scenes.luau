@@ -198,6 +198,11 @@ L.wandshapes = function(W)
 end
 -- the notebook (furnace chat)
 local function journal(tab, o) return function(W) boot(W, closing({ phase = "Day", day = 9, chapter = 4, stage = 4, materials = { oak = 3, ash = 1, feather = 2, whisker = 1, brass = 4 }, flags = { firstWand = true, seen_c2_dawn1 = true, seen_wand_back = true, seen_c3_dawn1 = true, list_found = true }, customer = { id = "c1", name = "Osric Pell", stage = "talking", want = { text = "Something for lighting the stove, that will not argue." }, clues = { { id = "k1", channel = "look", text = "His breath smokes, and he is standing by the stove." }, { id = "k2", channel = "talk", text = "Says the coach came in on Thursday." } } }, records = { { day = 8, name = "Mrs Pobjoy", wand = "The Patient Ash", outcome = "sold", truth = "honest" } } })) W.fire("Open", "Journal", { tab = tab }) W.step(1.4) end end
+L.journal_patterns = function(W)
+	boot(W, closing({ phase = "Day", day = 7, chapter = 3, stage = 3, wands = S.wands, flags = { firstWand = true, patterns = { twig = 1, butter = 1, chair = 1, penny = 3, twins = 4, left = 3, point = 2, fern = 6 } } }))
+	W.fire("Open", "Journal", { tab = "wands" })
+	W.step(1.4)
+end
 for _, t in { "today", "signs", "people", "places", "story", "wands", "woods" } do L["journal_" .. t] = journal(t) end
 for k, q in { { 1, 1, {}, {} }, { 4, 3, { seen_wand_back = true, seen_c3_dawn1 = true, list_found = true }, { "oak", "wood", "bridge", "glade" } }, { 6, 6, { seen_wand_back = true, seen_c3_dawn1 = true, list_found = true, confessed = true, dragonDone = true }, { "oak", "wood", "bridge", "glade", "church", "cliffs", "dragon" } } } do
 	L["journal_known" .. k] = function(W)

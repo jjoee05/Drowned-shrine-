@@ -236,6 +236,19 @@ function Theme.canvas(gui, name)
 	return f
 end
 -- a w×h stage in the middle of a canvas that shrinks if the canvas is lower than the design (wide phones)
+-- for what is worked out every frame: writes only what is new. Telling the engine the same thing sixty times a second costs as much as telling it something. Only for properties nobody else moves (no tweens)
+local kept = setmetatable({}, { __mode = "k" })
+function Theme.put(inst, prop, v)
+	if type(v) == "number" then v = math.floor(v * 256 + 0.5) / 256 end
+	local t = kept[inst]
+	if not t then
+		t = {}
+		kept[inst] = t
+	end
+	if t[prop] == v then return end
+	t[prop] = v
+	inst[prop] = v
+end
 function Theme.stage(canvas, w, h, o)
 	o = o or {}
 	local f = new("Frame", { Name = o.name or "Stage", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(w, h), ZIndex = o.z or 1, Parent = canvas })

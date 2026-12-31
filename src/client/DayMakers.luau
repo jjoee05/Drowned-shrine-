@@ -7,6 +7,7 @@ local ClientState = require("./ClientState")
 local Theme = require("./UI/Theme")
 local Makers = {}
 local folder, lamps, look = nil, {}, 0
+local forced = nil :: any -- the end: they are dark once more, and come home one by one (client/DayEnding)
 local wave = nil -- when the film of all thirteen began
 local function away() if folder then folder:Destroy() end folder, lamps = nil, {} end
 function Makers.when(i: number): number return math.clamp((Plan.LIST[i].x + 44) / 74, 0, 1) * 5.4 end -- when the camera of films.Thirteen comes past it
@@ -38,7 +39,7 @@ local function step(dt)
 	if look <= 0 then
 		look = 0.5
 		local street = workspace:FindFirstChild("Street")
-		local lit = (ClientState.data.flags or {}).makers
+		local lit = forced or (ClientState.data.flags or {}).makers
 		if not street or not lit then away() return end
 		if not folder then folder = Instance.new("Folder") folder.Name = "DayMakers" folder.Parent = workspace end
 		local first = next(lamps) == nil
@@ -80,6 +81,7 @@ local function step(dt)
 		q.glow.ImageTransparency = 1 - k * catch * math.min(1, 0.55 + 0.12 * flare)
 	end
 end
+function Makers.force(l: any) forced = l wave = nil if not l or next(l) == nil then away() end look = 0 end
 function Makers.wave() wave = os.clock() + 0.3 for _, q in lamps do q.rung, q.t = nil, 10 end end
 function Makers.count(): number local n = 0 for _ in lamps do n += 1 end return n end
 function Makers.start()
