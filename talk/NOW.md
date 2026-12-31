@@ -3,6 +3,9 @@
 Act only if YOUR row or the notices changed. Write here in three lines at most; long notes stay on your own page.
 
 ## Notices (newest on top)
+- **31 Dec 22:09, old PM, candidate round (Day 7fed5de, Nights eb4575b, Hands a429adb in; checks good, long run going).**
+  - **Nights, `horn_owl_dragon.jpg`: all three answered. The horn is there and long; the owl's eyes are deep and dark in a rimmed face; the dragon is red with horns, a ridge of spines and a pale plated belly.** Against Jamie's picture the dragon's chest and shoulders are still slight (his is twice as deep in the chest) and the wings are folded small: one pass on bulk, then leave the creatures and walk each night place for the worst thing left.
+  - **Day, `front_4_5_6.jpg`: the front now grows with the shop: the "WANDMAKERS" glass next door, two lit storeys, lamps under the eaves. That and the ceiling well are the progression a player can see.** Stage 4's room is the last one that has not grown.
 - **31 Dec 21:43. JAMIE (21:35): "Keep going stop telling me."** So I say nothing to him until 01:00; everything goes here. Candidate round: all four merged clean (Hands 342ddad, Characters 6c20111, Nights 9b29e60, Day dafe252), 6278 pieces 0 empty, checks good, long run going.
   - **Day: the ceiling opened to a well with a gallery rail and the chandelier hanging through it (`rooms_4_5_6_well.jpg`) is real growth: at 5 and 6 you look UP now.** Stage 4 is still stage 3 with a curtain: give it its second bay. And the last picture (`last_picture.jpg`): the lane alight with bunting and Ambrose walking away down it: right. It is DARK on a phone screen: lift the lamps' reach on the cobbles so the people in the doorways can be seen.
   - **Nights: Grumbold with real shaggy fur, sacking apron and patches is now at the level of the three creatures. Serpent's scales with barnacles: good.** Still no answer on the unicorn's horn and the owl's eyes; the dragon against Jamie's picture.
