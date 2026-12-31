@@ -96,12 +96,13 @@ local function show(d)
 		arrow.Visible = Theme.device() == "touch"
 		hint.Visible = false
 		if choices then
-			local bw, bh, gap = 760, 76, 16
+			local thumb = Theme.device() == "touch"
+			local bw, bh, gap = if thumb then 860 else 760, if thumb then 108 else 76, 16
 			local col = box(root, w - bw + 236, -((bh + gap) * #choices) - 52, bw, (bh + gap) * #choices, { name = "Choices", z = 7 })
 			col.Visible = false
 			local first
 			for i, ch in choices do
-				local b = Theme.paperButton(col, 0, (i - 1) * (bh + gap), bw, bh, { text = ch.text or ch.id, seed = i * 5, glass = true, tilt = 0, z = 2, size = 36, align = "c", padL = 24, on = function()
+				local b = Theme.paperButton(col, 0, (i - 1) * (bh + gap), bw, bh, { text = ch.text or ch.id, seed = i * 5, glass = true, tilt = 0, z = 2, size = if thumb then 44 else 36, align = "c", padL = 24, on = function()
 					Theme.sound("quill")
 					reply(ch.id)
 				end })

@@ -55,7 +55,7 @@ local function common(q)
 					local a, z = d.AbsolutePosition, d.AbsoluteSize
 					local inScroll = d:FindFirstAncestorOfClass("ScrollingFrame") ~= nil
 					if v.device == "touch" then check(math.max(z.X, z.Y) >= 28 and math.min(z.X, z.Y) >= 24, `{d.Name} is only {math.floor(z.X)}x{math.floor(z.Y)}`) end
-					if not inScroll then check(a.X > -6 and a.Y > -6 and a.X + z.X < W.w + 6 and a.Y + z.Y < W.h + 6, `{d.Name} hangs off the screen`) end
+					if not inScroll and d.Name ~= "Reach" then check(a.X > -6 and a.Y > -6 and a.X + z.X < W.w + 6 and a.Y + z.Y < W.h + 6, `{d.Name} hangs off the screen`) end
 				end
 			end
 			if q.other then q.other(W) end

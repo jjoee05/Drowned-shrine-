@@ -40,7 +40,7 @@ return function(ui)
 	text(hang, "The", 0, 20, SW, 90, { font = F.title, size = 62, color = C.cream, align = "c", v = "m", z = 8 })
 	row("Crooked Wand", 168, 178, 6, 8)
 	Theme.rule(hang, 330, 268, SW - 660, C.gilt, { z = 8 })
-	text(hang, "Wands made, mended and regretted", 0, 284, SW, 46, { font = F.head, size = 36, color = C.mist, align = "c", v = "m", z = 8 })
+	text(hang, "Wands made, mended and regretted", 0, 284, SW, 50, { font = F.head, size = 42, color = C.cream, align = "c", v = "m", z = 8, stroke = 2, strokeColor = C.glassLow, strokeTrans = 0.35 })
 	local function cascade()
 		for i, L in letters do
 			L.up.Scale = 0
@@ -110,7 +110,7 @@ return function(ui)
 				text(q, `Day {s.day or 1} · {s.shop or "the stool"} · {s.coins or 0} coins`, 16, 7, 468, 52, { font = F.hand, size = 32, align = "c", v = "m", scaled = true, color = C.inkSoft })
 				y = 200
 			end
-			local b = Theme.brassButton(menu, if s then 90 else 0, y, if s then 440 else 620, if s then 80 else 104, { text = if s then "A new shop" else "Open for business", size = if s then 40 else 56, color = if s then "dark" else "green", on = function()
+			local b = Theme.brassButton(menu, if s then 90 else 0, y, if s then 440 else 620, if s then (if Theme.device() == "touch" then 96 else 80) else 104, { text = if s then "A new shop" else "Open for business", size = if s then 40 else 56, color = if s then "dark" else "green", on = function()
 				if s then
 					confirm = true
 					draw()
