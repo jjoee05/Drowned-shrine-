@@ -12,12 +12,22 @@ def body(who):
         a=j['accessors'][i];v=j['bufferViews'][a['bufferView']];t,s=T[a['componentType']];o=v.get('byteOffset',0)+a.get('byteOffset',0);c=K[a['type']]
         return np.frombuffer(B,t,a['count']*c,o).reshape(-1,c)
     sk=j['skins'][0];return j,acc,[j['nodes'][i]['name'] for i in sk['joints']],acc(sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1)
+DARK=dict((k,float(v)) for k,v in __import__('re').findall(r'(\w+) = ([\d.]+)',open('src/shared/FaceLight.luau').read().split('Face.DARK = {')[1].split('}')[0]))
+def tint(pose,who): # Shared/FaceLight, the same numbers: skin and linen near a strong lamp give way
+    if os.environ.get('FACE')=='0' or 'Head' not in pose:return None
+    h=root@cf(pose['Head']);at=(h@[0,.1,-.4,1])[:3];way=-h[:3,2];E=np.zeros(3)
+    for l in base['lights']:
+        to=np.array(l['p'])-at;d=np.linalg.norm(to)
+        if l.get('kind','PointLight')=='PointLight' and d<l['r']:E+=l['b']*(1-(d/l['r'])**2)*(.35+.65*max(0,to@way/max(d,.1)))*(np.array([int(l['k'][i:i+2],16) for i in(0,2,4)])/255)**2.2
+    f=lambda how:np.where(E>.85,((.85/np.maximum(E,1e-6))**how)**(1/2.2),1);return{'Skin':f(.42*(min(1,max(0,(DARK[who]-.30)/.16)) if who in DARK else 1)),'Linen':f(.42)}
 def pieces(who,pose,tag,skip=None,many=14,glow=None,coat=None):
+    face=tint(pose,who)
     j,acc,names,ibm=body(who);M=np.stack([cf(pose[n])@ibm[i] if n in pose else np.eye(4) for i,n in enumerate(names)]);out=[]
     for m in j['meshes']:
         if skip and any(x in m['name'] for x in skip):continue
         a=m['primitives'][0]['attributes'];p=acc(a['POSITION']);q=acc(a['NORMAL']);J=acc(a['JOINTS_0']).astype(int);w=acc(a['WEIGHTS_0']);c=acc(a['COLOR_0'])[:,:3]/255. if 'COLOR_0' in a else np.ones((len(p),3))*.7
         A=np.einsum('vk,vkij->vij',w/np.maximum(w.sum(1,keepdims=True),1e-6),M[J]);p=np.einsum('vij,vj->vi',A[:,:3,:3],p)+A[:,:3,3];q=np.einsum('vij,vj->vi',A[:,:3,:3],q);q/=np.maximum(np.linalg.norm(q,axis=1,keepdims=True),1e-6)
+        if face:c=c*face.get('Linen' if m['name'].startswith('tie') else m['name'].split('_')[-1],1)
         if coat:
             kd=m['name'].split('_')[-1];c=c*np.array(coat['mane'] if m['name'].startswith('hair') else coat.get(kd,[1,1,1]))
         ix=acc(m['primitives'][0]['indices']).reshape(-1,3).astype(int);fc=c[ix].mean(1).astype(np.float32);k=min(many,len(np.unique((fc*24).astype(int),axis=0)))
