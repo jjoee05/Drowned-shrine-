@@ -52,7 +52,7 @@ local function step(dt)
 	if not w then return end
 	local q = w.q
 	local now = workspace:GetServerTimeNow()
-	local t = now - q.come
+	local t = math.max(0, now - q.come) -- a client's clock can run a hair behind the server's: never a time before he set off (old PM, version 45)
 	local away = q.go and now >= q.go
 	if away and now > q.go + Plan.AWAY then return stop() end
 	local f = if away then Plan.leave(w.way, now - q.go) else Plan.at(w.way, t)
