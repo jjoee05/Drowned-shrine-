@@ -38,7 +38,6 @@ def whole(who,pose):  # the person as the game has him: smooth, every corner its
     for m in j['meshes']:
         a=m['primitives'][0]['attributes'];p=acc(a['POSITION']);q=acc(a['NORMAL']);J=acc(a['JOINTS_0']).astype(int);w=acc(a['WEIGHTS_0']);c=acc(a['COLOR_0'])[:,:3]/255. if 'COLOR_0' in a else np.ones((len(p),3))*.7
         if face:c=c*(face['Skin'] if m['name'].endswith('_Skin') else face['Linen'] if m['name'].endswith('_Linen') or m['name'].startswith('tie') else 1)
-        c=np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4)  # Roblox shows these colours as they are stored, as screen colours; the viewer wants light
         A=np.einsum('vk,vkij->vij',w/np.maximum(w.sum(1,keepdims=True),1e-6),M[J]);p=np.einsum('vij,vj->vi',A[:,:3,:3],p)+A[:,:3,3];q=np.einsum('vij,vj->vi',A[:,:3,:3],q);q/=np.maximum(np.linalg.norm(q,axis=1,keepdims=True),1e-6)
         ix=acc(m['primitives'][0]['indices']).ravel().astype(int);out.append(dict(p=p[ix].ravel().round(4).tolist(),n=q[ix].ravel().round(3).tolist(),c=c[ix].ravel().round(3).tolist(),kind=m['name'].split('_')[-1],piece=m['name']))
     return out
