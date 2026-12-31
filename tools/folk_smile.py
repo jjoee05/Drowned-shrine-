@@ -26,10 +26,14 @@ def smile(b):
     for name,P,Q,W,F in S:
         if any(k in name.lower() for k in('teeth','tongue','eye')): continue
         ch=np.zeros(len(P),bool)
+        # the lower lip goes with the jaw nearly to the corners: an open mouth is an oval, not a V
+        ax=np.abs(P[:,0]);jw=F[:,ix['Jaw']];lip=(jw>.06)&(ax<cx+.02)&(P[:,1]<y0+.012)&(P[:,1]>y0-.13)&(P[:,2]<z0+.12)
+        want=.74*np.clip(1-(ax/(cx+.012))**3.2,0,1)*np.clip(1-(y0-.075-P[:,1])/.055,0,1);up=np.where(lip,np.maximum(want,jw),jw);n=up>jw+1e-4
+        F[n]*=((1-up[n])/np.maximum(1-jw[n],1e-6))[:,None];F[n,ix['Jaw']]=up[n];ch|=n
         for s,b_ in ((1,'MouthR'),(-1,'MouthL')):
             x=P[:,0]*s;c=ix[b_]
             dz=np.clip(1-(P[:,2]-cz-.05)/.12,0,1)
-            k=.90*np.exp(-((x-cx)/.050)**2-((P[:,1]-y0)/.045)**2)+.34*np.exp(-((x-cx-.055)/.055)**2-((P[:,1]-y0-.085)/.060)**2)
+            k=.90*np.exp(-((x-cx)/np.where(x<cx,.040,.050))**2-((P[:,1]-y0)/.045)**2)+.34*np.exp(-((x-cx-.055)/.055)**2-((P[:,1]-y0-.085)/.060)**2)
             k*=dz*np.clip((x+.004)/.03,0,1);k[k<.012]=0;old=F[:,c].copy();n=(old>0)|(k>0)
             F[n,ix['Head']]+=old[n];F[n,c]=0;F[n]*=(1-k[n])[:,None];F[n,c]=k[n];ch|=n
         if not ch.any(): continue

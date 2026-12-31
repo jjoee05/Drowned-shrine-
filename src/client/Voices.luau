@@ -155,6 +155,10 @@ function Voices.start()
 	end)
 	CollectionService:GetInstanceAddedSignal("Actor"):Connect(watch)
 	for _, i in CollectionService:GetTagged("Actor") do watch(i) end
+	ActorRenderer.heard = function(cf, seed, n) -- somebody's palms have met: each pair of hands has its own sound, and no two claps are quite as loud
+		if not cf or not Audio.ready("fv_clap1") then return end
+		Audio.play("fv_clap" .. 1 + math.floor(seed) % 6, cf.Position, { pitch = 0.94 + 0.12 * ((seed * 7.31 + n * 0.37) % 1), vol = 0.32 + 0.16 * ((n * 0.61 + seed) % 1), vary = 0.04, group = "SFX" })
+	end
 	RunService:BindToRenderStep("Voices", Enum.RenderPriority.Camera.Value + 4, step)
 end
 Voices.say = begin

@@ -895,12 +895,16 @@ function H.new(persona)
 			local sm = clamp(x["sm" .. k], -1.2, 1.3)
 			if m.real then -- a made face (Shared/FolkSmile). Until 31 Dec the bone lifted the MIDDLE of the lip: whoever was happy frowned
 				local up, dn = max(0, sm), max(0, -sm)
-				if m.corners then set("Mouth" .. k, CF(e * (0.026 * up - 0.008 * dn), 0.034 * up - 0.026 * dn, 0.018 * up))
+				local lp = m.lips or 0 -- speaking: + wide (ee), - round and pushed out (oo)
+				if m.corners then set("Mouth" .. k, CF(e * (0.026 * up - 0.008 * dn + (if lp > 0 then 0.020 else 0.034) * lp), 0.034 * up - 0.026 * dn - 0.004 * abs(lp), 0.018 * up + (if lp < 0 then 0.030 else 0.010) * lp))
 				else set("Mouth" .. k, CF(0, -0.024 * up + 0.016 * dn, 0.008 * up) * ANG(0, 0, e * (0.30 * up - 0.20 * dn))) end
 			else set("Mouth" .. k, CF(0, 0.012 * sm, 0) * ANG(0, 0, e * 0.24 * sm)) end
 		end
 		local jaw = clamp(x.jaw, 0, 1.1)
-		set("Jaw", ANG(-(if m.real then 0.17 else 0.2) * jaw, 0, 0))
+		if m.real then -- the bone of a made body lies just behind the lips; a jaw hangs by the ears. So it goes down and back as well as round (until 31 Dec nobody's mouth could be seen to open)
+			local oo = max(0, -(m.lips or 0))
+			set("Jaw", CF(0, -(0.082 - 0.022 * oo) * jaw, 0.022 * jaw - 0.012 * oo) * ANG(-0.20 * jaw, 0, 0))
+		else set("Jaw", ANG(-0.2 * jaw, 0, 0)) end
 		-- ---- arms ----
 		m.armW = (m.armW or 0) + (gb.w - (m.armW or 0)) * (1 - exp(-dt * (if m.real then 5.5 else 60))) -- arms fall into step a little after the feet
 		local lowerR, lowerL

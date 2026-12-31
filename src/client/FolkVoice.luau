@@ -219,6 +219,7 @@ function F.at(plan, t)
 end
 function F.regions(words) -- name → { file, start, len } for client/Audio
 	local r = {}
+	for i, w in words.claps or {} do r[`fv_clap{i}`] = { file = words.file, start = w[1], len = w[2], rolloff = 45, vary = 0.05 } end -- two hands (a queue that is pleased)
 	for v, book in words.voices do
 		for tone, set in book do
 			if tone == "sounds" then
