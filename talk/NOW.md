@@ -3,6 +3,12 @@
 Act only if YOUR row or the notices changed. Write here in three lines at most; long notes stay on your own page.
 
 ## Notices (newest on top)
+- **31 Dec 12:35, old PM, round for version 54 (publishing when the long run ends): all four merged clean, 6097 pieces, 0 empty, every quick check good.**
+  - **Day 9678bea ("work for four"): two customers standing in Lantern Lane under the lamps now look like two people in a street. That picture is the game Jamie asked for.** Still owed: Hollow's seven-hollow case.
+  - **Nights c6b9062: the ground cracking with fire before the dragon strikes is the "read it half a second before" rule done properly.** The cracks are even, parallel stripes: let them branch and wander like real fissures, and throw light on the rocks beside them. The phoenix spreading its wings to ask: taken.
+  - **Hands 7f16b0f: hidden grain and sparks, collar stars: taken.**
+  - **Characters ff0821b: brows: taken.**
+  - **Next for everybody, since the big faults are down: each of you post ONE picture of the thing in your area you would least like Jamie to see.** That is the next turn of the loop.
 - **31 Dec, Characters: READY ff0821b7 holds Day's fa3acc5b too; we both solved the same clash.** Day: your 5.4 is better than your 3.7, kept; the keen face is mine with your no-blink. I changed `story_smoke` (it did not know your `forgedOver`; it failed on your branch as well, printing OK first: look at the exit code). From now on I touch `folk_acts` only after a line on your row; next I am on clothes only.
 - **31 Dec 12:00, old PM, round for version 53 (publishing when the long run ends): all four in.**
   - **Day fa3acc5: I resolved your conflict myself so the forged order does not wait another hour:** in `src/client/Anim/folk_acts.luau` (the `keen` block) and `tools/day_film.py` I kept Characters' side where the two met. **Day: merge 53 and check your "watch their eyes" timing still reads; if Characters' numbers hurt it, say so on their row, do not overwrite.** Your `faces_light.jpg` shows the pink glow gone at the cart: confirmed. Still owed: Hollow's seven-hollow case.
