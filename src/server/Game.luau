@@ -456,9 +456,10 @@ end
 --   rush: three more people, in a hurry, not fussy; everybody served = a purse from all of them      collector: the last one in the queue pays for how rare a wand is, and for nothing else
 local kindRats, kindWant = false, nil :: string? -- today they are really there (server/DayRats); fire or flood (server/DayChores)
 local kindTold = nil :: string? -- what Pip calls out about it
-local function kindOfDay(): string return if Game.finaleDue() then "plain" else DayKinds.of(D.day) end
+local function kindOfDay(): string return if Game.finaleDue() then "plain" elseif Game.openingDue() then "opening" else DayKinds.of(D.day) end
 local function planDay(event: string?)
 	local kind = kindOfDay()
+	if kind == "opening" then D.flags.opened = D.day end
 	local ok, paper = pcall(Newspaper.issue, D.day, D.chapter, { event = event, rng = rng, duel = if D.flags.duelDay == D.day - 1 then D.flags.duelHow else nil })
 	if not ok then
 		warn("[Game] newspaper: " .. tostring(paper))
@@ -466,7 +467,7 @@ local function planDay(event: string?)
 	end
 	local n = Balance.customers(D.stage, Economy.effect("customers")) + (if D.day >= 2 then ({ 0, 1, 2, 3 })[math.clamp(#Players.list(), 1, 4)] else 0) -- one more for every pair of hands: the others serve the queue (server/DayLine)
 		 + (if D.flags.word == D.day then 2 else 0) -- wordOut
-		 + (if kind == "rush" then 3 elseif kind == "collector" then -1 else 0)
+		 + (if kind == "rush" or kind == "opening" then 3 elseif kind == "collector" then -1 else 0)
 	local tutorial = D.day == 1
 	local cases = CaseGen.day(rng, D.chapter, D.day, D.stage, if tutorial then (if #Players.list() > 2 then 2 else 1) else n, { memory = caseMemory, known = D.flags.patterns, people = D.flags.regulars })
 	if tutorial then
@@ -538,7 +539,13 @@ local function planDay(event: string?)
 end
 function Game.finaleDue(): boolean
 	local f = D.flags
-	return D.stage >= 6 and f.dragonDone ~= nil and not f.finaleWon and Night.has("finale") -- he does not come before there is a last night to play
+	return D.stage >= 6 and f.dragonDone ~= nil and not f.finaleWon and f.opened ~= nil and D.day > f.opened and Night.has("finale") -- he does not come before there is a last night to play
+end
+-- THE GRAND OPENING (31 Dec): the biggest shop there is, worked for for ninety minutes, was ours for nine: dragon tonight, the end tomorrow. Now the day after the dragon belongs to the shop: everybody comes,
+-- everybody pays, the Lane is hung with flags. In the evening he looks at his case and says that he will come tomorrow, as a customer
+function Game.openingDue(): boolean
+	local f = D.flags
+	return D.stage >= 6 and f.dragonDone ~= nil and not f.finaleWon and not f.endless and (f.opened == nil or f.opened == D.day)
 end
 -- wait until there is a wand to sell, and nobody is still at the bench. The clock is only for a player who has walked away
 local function oneWand(max: number)
@@ -804,7 +811,9 @@ local function closing()
 	updatePrompts() -- the takings are in: what they buy (treat)
 	-- he comes when he has something to say. Every other evening the takings are a line, and the evening is yours at once
 	local core = if D.flags.endless then nil else DaySeven.due(D.flags)
-	local due = D.flags.certFirst ~= true or D.day % 4 == 0 or core ~= nil
+	if core == "dragon" then core = nil end -- the seventh stays in our vault (the journal says so): that is why he has to come for it
+	local opening = D.flags.opened == D.day and not D.flags.endless
+	local due = D.flags.certFirst ~= true or D.day % 4 == 0 or core ~= nil or opening
 	pcall(function() due = due or #Dialogue.forEvent("Closing", D.chapter, D.flags.chapterDay or 1, D.flags) > 0 end)
 	if not due then
 		Economy.certificate(false, true)
@@ -866,7 +875,7 @@ local function closing()
 			Cast.toast("seven", { n = n, coins = fee }, "Cores for the Inspector: {n} of 7. +{coins}", "good", "star")
 		else Cast.toast("seven_still", { n = n }, "Cores for the Inspector: {n} of 7", "info", "star") end
 		if here and him.Parent then
-			Cast.say(who, if core then DaySeven.word(core, n) else DaySeven.still(n), { actor = him, mood = if n >= 5 then "gentle" else "cold", anim = "sevened", wait = false })
+			Cast.say(who, if core then DaySeven.word(core, n) elseif opening then DaySeven.TOMORROW else DaySeven.still(n), { actor = him, mood = if n >= 5 then "gentle" else "cold", anim = "sevened", wait = false })
 			task.spawn(function()
 				task.wait(DaySeven.LONG - DaySeven.SHOWN)
 				if not him.Parent or him:GetAttribute("Anim") ~= "sevened" then return end
@@ -947,7 +956,15 @@ function Game.loop()
 		else
 			safely("Closing", closing)
 			Game.setPhase("Night")
-			safely("Night", Night.run)
+			if D.flags.opened == D.day - 1 and not D.flags.finaleWon and not D.flags.endless then -- the night between: nothing is left out there, for the first time
+				safely("Night", function()
+					State.patch({ jobs = {} })
+					Cast.goal("night_before", {}, "The notice board is empty. He said tomorrow")
+					Cast.toast("night_before", {}, "Nothing is left out there. For the first time the notice board is empty. Get some sleep: he said tomorrow.", "info", "moon")
+					alone()
+					task.wait(7)
+				end)
+			else safely("Night", Night.run) end
 		end
 	end
 end
