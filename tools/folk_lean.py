@@ -3,7 +3,7 @@ How much of each piece stays: a face more than a coat, for the face is what you 
 import ctypes,subprocess,os,sys,hashlib,numpy as np
 D=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,D)
 from folk_kin import Body
-KEEP=[('head',.62),('eyes',.55),('fine',1),('cuffr',1),('cuffl',1),('hands',.42),('brow',.55),('tash',.60),('beard',.50),('hair',.42),('plait',.55),('hat',.40),('band',1),('sash',1),('locks',1),('monocle',1),('scarf',.55),('fringe',.85),('clasp',.45),('crystal',1),('staff',.55),('boots',.24),('ladyboots',.18),('lining',.22),('cloak',.38),('tie',.6),('shirt',.5)];CLOTH=.38;MOST=48000;LIGHT=.06;PAINT=.10 # how many studs out of place a whole turn of the light, or black for white, is worth
+KEEP=[('button',1),('head',.62),('eyes',.55),('fine',1),('cuffr',1),('cuffl',1),('hands',.42),('brow',.55),('tash',.60),('beard',.50),('hair',.42),('plait',.55),('hat',.40),('band',1),('sash',1),('locks',1),('monocle',1),('scarf',.55),('fringe',.85),('clasp',.45),('crystal',1),('staff',.55),('boots',.24),('ladyboots',.18),('lining',.22),('cloak',.38),('tie',.6),('shirt',.5)];CLOTH=.38;MOST=48000;LIGHT=.06;PAINT=.10 # how many studs out of place a whole turn of the light, or black for white, is worth
 SO='/tmp/folk_lean_%s.so'%hashlib.md5(open(D+'/folk_lean.c','rb').read()).hexdigest()[:10]
 if not os.path.exists(SO): subprocess.check_call(['gcc','-O2','-shared','-fPIC',D+'/folk_lean.c','-o',SO,'-lm'])
 C=ctypes.CDLL(SO);C.lean.restype=ctypes.c_int
@@ -130,6 +130,12 @@ def tones(b): # a dark face by one lamp at dusk was two eyes and a hat: the dark
     S=[m for n,m in b.M.items() if n.endswith('_Skin')];h=[m for n,m in b.M.items() if n.startswith('head')]
     if not h: return
     l=float(np.median(np.concatenate([m['COLOR_0'][:,:3].astype(float)/u8(m['COLOR_0']) for m in h])@[.2126,.7152,.0722]))
+    fh=[m for n,m in b.M.items() if n.startswith('fine')] # the women's hands were a third darker than their faces: brown gloves (31 Dec)
+    if fh:
+        med=lambda M:np.median(np.concatenate([m['COLOR_0'][:,:3].astype(float)/u8(m['COLOR_0']) for m in M]),0);z=np.clip(med(h)*.95/np.maximum(med(fh),1e-3),1,1.8)
+        if z.max()>1.12:
+            for m in fh+[m for n,m in b.M.items() if n.startswith('hands')]:
+                g=u8(m['COLOR_0']);c=np.clip(m['COLOR_0'][:,:3].astype(float)/g,0,1);m['COLOR_0'][:,:3]=np.clip(c*z/(1+c*(z-1)*.55),0,1).__mul__(g).astype(m['COLOR_0'].dtype)
     if l>=.40: return
     k=1-.24*ss(.40,.24,l)
     for m in S: g=u8(m['COLOR_0']);m['COLOR_0'][:,:3]=(np.clip(m['COLOR_0'][:,:3].astype(float)/g,0,1)**k*g).astype(m['COLOR_0'].dtype)
@@ -200,7 +206,7 @@ def capes(b): # the little cape of a robe hung on the chest alone, so an arm tha
     from folk_cloth import cover # the robe under it was painted dark and came through as soon as he moved: what the cape hides is cut away, of the robe, the sleeves and the shoulders
     rr=np.full(len(P),-1);rr[C]=np.arange(len(C));tc=cape[T].all(1);top=dict(POSITION=P[C],NORMAL=m['NORMAL'][C],I=rr[T[tc]].ravel());low=dict(POSITION=P,NORMAL=m['NORMAL'],I=T[~tc].ravel());from folk_cloth import near;nc=np.where(~cape&(P[:,1]>P[C,1].min()-.12))[0];cl=nc[near(P[nc],P[C])[1][:,0]<.20];gc=u8(m['COLOR_0']);vc=m['COLOR_0'][:,:3].astype(float)/gc;lv=vc[cl]@[.2126,.7152,.0722];mm=np.median(vc@[.2126,.7152,.0722]);vc[cl]*=np.clip(np.maximum(lv,mm*.95)/np.maximum(lv,.02),1,5)[:,None];m['COLOR_0'][:,:3]=(vc if gc==1 else np.round(np.clip(vc,0,1)*gc)).astype(m['COLOR_0'].dtype);cover(b,low,top,.24,.07,lambda p:~cape,.10);m['I']=np.concatenate([T[tc].ravel(),low['I']]).astype(np.uint32)
     for n,q in b.M.items():
-        if n.endswith('_Skin') and not n.startswith('fine'): cover(b,q,top,.14,.035,lambda p:p[:,1]<b.B['Neck'][1]+.02)
+        if n.endswith('_Skin') and not n.startswith('fine'): cover(b,q,top,.14,.035,lambda p:p[:,1]<b.B['Neck'][1]-.07)
     return len(C)
 def locks(b): # hair ended in one clean line, like a lid. Small locks grow out of its own edge and fall unevenly over brow, temples and neck; where no hat sits, a few stand up from the crown
     from folk_kin import tubes
@@ -241,8 +247,8 @@ def lean(data):
     from folk_cheek import cheeks
     from folk_brow import brows
     from folk_hairlay import strands,grain,settle,weave,worn
-    from folk_cloth import cloth,crown,wrists,under_hat,beneath,tied
-    b=Body(data);eyes(b);cheeks(b);brows(b);hats(b);crown(b);cloth(b);give(b);cuffs(b);wrists(b);pits(b);capes(b);shawls(b);beneath(b);tied(b);locks(b);under_hat(b);settle(b);worn(b);tones(b);n0,n1=thin(b);strands(b);grain(b);weave(b);return b.bytes(),n0,n1
+    from folk_cloth import cloth,crown,wrists,under_hat,beneath,tied,pate,buttons
+    b=Body(data);eyes(b);cheeks(b);brows(b);hats(b);crown(b);cloth(b);give(b);cuffs(b);wrists(b);pits(b);capes(b);shawls(b);beneath(b);tied(b);buttons(b);locks(b);under_hat(b);pate(b);settle(b);worn(b);tones(b);n0,n1=thin(b);strands(b);grain(b);weave(b);return b.bytes(),n0,n1
 def thin(b,share=None): # share = the same for every piece (a hand by itself)
     one=lambda P:np.round(P,4);every={};n0=n1=0
     for n,m in b.M.items():

@@ -175,7 +175,7 @@ def hollow(face_of='walter',wide=.94,long=1.05,nose=.006,chin=.010,hair_of='crak
     hw=lambda q:np.abs(np.concatenate([m['POSITION'] for n,m in q.M.items() if n.startswith('head')])[:,0]).max();z=hw(a)/hw(h);b.borrow(h,'hair','EyeR',[z,1.,1.]) # his own width of head under somebody else's hair
     for m in [m for n,m in b.M.items() if n.startswith('hair')]: m['POSITION'][:,0]+=(-(b.B['EyeR'][0]-h.B['EyeR'][0]*z))
     b.shape(lambda p:p+(b.B['Head']-hb),'hat','band')
-    for s in ('cloak','lining','clasp'): b.borrow(k,s,'Chest',[.93,b.B['Chest'][1]/k.B['Chest'][1],.95])
+    for s in ('cloak','lining','clasp'): b.borrow(k,s,'Chest',[1.04,b.B['Chest'][1]/k.B['Chest'][1],1.04])
     thin=face(b,wide,long,nose,chin);b.shape(thin,'head','eyes','brow','hair');b.shape(lambda p:np.where(p[:,1:2]>b.B['Neck'][1]-.05,thin(p),p),'hands');[b.bone(n,thin(b.B[n][None])[0]) for n in FB if n not in('Head','HairB')]
     rim=min(m['POSITION'][:,1].min() for n,m in b.M.items() if n.startswith('hat'));to=b.B['EyeR'][1]+.135;b.shape(lambda p:(p-[0,rim,0])*[.97,1.12,.99]+[0,to,0],'hat','band') # it sits on his brow, not on his hair
     for m in [m for n,m in b.M.items() if n.startswith(('hair','head'))]: # and the hair lies flat under it
