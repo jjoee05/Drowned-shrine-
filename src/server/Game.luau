@@ -402,6 +402,11 @@ local function newOrder()
 	if saving then
 		order.reward = math.max(order.reward, math.floor(saving.cost * 0.28 / 5 + 0.5) * 5)
 		order.due = D.day + 1
+		-- it is there to get us on, so it asks for a wand that WE can make: as good as the better half of what lies on the shelf, and never more than usual (a weak hand stood an hour before the last shop, and every such letter came to nothing)
+		local g = {}
+		for _, w in D.wands do table.insert(g, w.grade) end
+		table.sort(g)
+		order.minGrade = math.clamp(math.floor(g[math.ceil(#g * 0.6)] or 30), 20, order.minGrade)
 	end
 	State.patch({ order = order, flags = D.flags })
 	Cast.toast("order_new", { name = order.from, day = order.due, coins = order.reward }, "An order from {name}: {coins} coins, by day {day}", "info", "book")
@@ -906,7 +911,11 @@ local function finale()
 	end
 	Net.all("Cutscene", "Hollow", { actor = actor, seconds = 6, sold = Customers.outcome == "sold" })
 	task.wait(6)
-	if actor and actor.Parent then actor:Destroy() end
+	if actor and actor.Parent then -- he stays, and speaks. He was put away here and then walked in again from the end of the Lane: eighteen seconds of nothing at the turning point of the story (31 Dec)
+		actor:SetAttribute("Seven", nil)
+		if Cast.actors.hollow and Cast.actors.hollow ~= actor then Cast.actors.hollow:Destroy() end
+		Cast.actors.hollow = actor
+	end
 	local won = Night.finale()
 	Night.last = nil
 	if won then return ending() end

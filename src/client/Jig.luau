@@ -120,6 +120,21 @@ function step(dt)
 		w.silent = w.sound == nil
 		if w.sound and t > 0.15 then pcall(function() w.sound.e.sound.TimePosition = t end) end -- somebody who came late hears it where it is
 	end
+	if w.sound and not w.heard and t > 1.2 then -- has it really come? A sound still in review at Roblox never loads
+		w.heard = true
+		local ok, there = pcall(function() return w.sound.e.sound.IsLoaded end)
+		if ok and there == false then w.silent = true end
+	end
+	if w.silent and t >= Plan.IN then -- the bells know it too
+		local i = math.floor((t - Plan.IN) * 6) + 1
+		if i ~= w.note and Plan.tune[i] then
+			w.note = i
+			if Plan.tune[i] < 99 then
+				if w.bell then pcall(function() w.bell:stop(0.3) end) end -- or they would all ring at once
+				w.bell = audio("bell_counter_1", w.at, { vol = if i % 3 == 1 then 0.5 else 0.3, pitch = 0.8 * 2 ^ (Plan.tune[i] / 12), vary = 0 })
+			end
+		end
+	end
 	hold(w)
 	while Plan.beats[w.next] and t > Plan.beats[w.next] + Plan.GOOD do -- that one is gone
 		if t > Plan.IN + 2 then Net.send("MissionInput", "jig", { i = w.next, how = 0 }) end -- the first two are for finding out what this is
