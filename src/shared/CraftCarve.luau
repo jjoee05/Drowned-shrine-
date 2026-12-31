@@ -286,6 +286,14 @@ function Dip:step(dt, inp)
 	self.ring += dt
 	local down = if inp.u then inp.down == true else (inp.sy or 0) < -0.35 or inp.hold == true
 	self:eye(dt, V3(POT.X - 0.25, 2.5, 5.0), V3(POT.X + 0.05, 1.2, 1.5), 42)
+	-- how the wand hangs in the hand: it swings when the hand sets off or stops, thickly when it is in the lacquer. Only for the eye
+	local rise = clamp((self.h - (self.hWas or self.h)) / max(dt, 1e-3), -4, 4)
+	self.hWas = self.h
+	self.riseWas = near(self.riseWas or 0, rise, dt, 9)
+	local stiff, soft = 90, if self.h < 0 then 9 else 4.2
+	self.lvx = (self.lvx or 0) + ((-(rise - self.riseWas) * 0.13 + 0.035 * sin(self.t * 1.9) - (self.lx or 0)) * stiff - (self.lvx or 0) * soft) * dt
+	self.lvz = (self.lvz or 0) + (((rise - self.riseWas) * 0.09 + 0.04 * sin(self.t * 1.3 + 1) - (self.lz or 0)) * stiff - (self.lvz or 0) * soft) * dt
+	self.lx, self.lz = clamp((self.lx or 0) + self.lvx * dt, -0.2, 0.2), clamp((self.lz or 0) + self.lvz * dt, -0.2, 0.2)
 	if self.endAt then
 		self.h = near(self.h, 0.95, dt, 4)
 		if self.t > self.endAt then self.done = true end
@@ -343,7 +351,14 @@ function Dip:picture()
 	local t = self.t
 	local y = TOPY + self.h
 	local sway = 0.02 * sin(t * 1.7)
-	local wand = CF(POT.X + sway, y + 0.42, POT.Z) * A(pi / 2 + 0.03 * sin(t * 1.3), 0, 0) * A(0, 0, t * 0.5) -- tip up, pommel down
+	-- once it is out: two short shakes for the drops, then it is turned to the light and looked at, then back over the pot
+	local b = if self.endAt then 0.75 + (self.t - (self.endAt - 0.8)) elseif self.state == "up" then self.back else 9
+	local shake = if b < 0.4 then sin(b * 34) * 0.085 * smooth(b / 0.06) * (1 - smooth((b - 0.16) / 0.24)) else 0
+	local look = if b < 9 then smooth((b - 0.18) / 0.3) * (if self.endAt then 1 else 1 - smooth((b - 0.56) / 0.2)) else 0
+	local roll = 0.3 * sin(t * 0.8) + 0.75 * look -- the fingers turn it a little, to and fro: it never spins in a still hand
+	self.stirs = (self.stirs or 0) + ((if self.state == "down" and self.h < -0.03 then 0.05 else 0) - (self.stirs or 0)) * 0.1
+	local foot = V3(POT.X + sway + self.stirs * sin(t * 5), y - 0.1, POT.Z + self.stirs * cos(t * 5)) -- the pommel: it leans about this
+	local wand = CF(foot) * A((self.lx or 0) + 0.3 * look, 0, (self.lz or 0) + shake - 0.16 * look) * CF(0, 0.52, 0) * A(pi / 2, 0, 0) * A(0, 0, roll) -- tip up, pommel down
 	local o = { cam = self.cam, fov = self.fov, wand = wand, props = { pot = { cf = CF(POT) } }, extra = {}, heat = 0.2 }
 	local e = o.extra
 	self:coat(wand, e, true)
@@ -365,7 +380,7 @@ function Dip:picture()
 		for i = 0, 15 do local a = i / 16 * 2 * pi ball(e, wand * V3(cos(a) * 0.185, sin(a) * 0.185, z), 0.015, lerpc(GOLD, WHITE, 0.5 + 0.5 * sin(t * 7)), NEON) end
 	end
 	local hold = wand * CF(0, 0, -1.12)
-	o.right = { hand = U.settle(CFrame.lookAt(hold.Position, hold.Position + wand.LookVector, V3(0, 0, 1)), self.walk.g.wand.w, U.elbowOf(self.cam.Position, U.RS, hold.Position), 0), x = self.walk.g.wand.x }
+	o.right = { hand = U.settle(CFrame.lookAt(hold.Position, hold.Position + wand.LookVector, (wand * A(0, 0, -roll * 0.7)).YVector * (if (wand * A(0, 0, -roll)).YVector.Z < 0 then -1 else 1)), self.walk.g.wand.w, U.elbowOf(self.cam.Position, U.RS, hold.Position), 0), x = self.walk.g.wand.x }
 	o.arm = V3(2.9, 0.9, -2.4)
 	o.light = { p = mid + V3(0, 0.55, 0.45), color = lerpc(col, WHITE, 0.25), b = 1.9 + (if self.state == "down" and self.h < 0 then 1 else 0) }
 	return o

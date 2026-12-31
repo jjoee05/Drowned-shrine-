@@ -591,7 +591,60 @@ return function(C)
 		end)
 		C:sound("whoosh", nil, { pitch = 0.4, vol = 0.8 })
 	end)
+	-- in the air a heavy man does what he can: pushes off with one leg after the other, arms going round to keep him upright, knees up, and then both feet feeling for the ground
+	local flying = nil
+	function C.leapPose(rig, t)
+		if not (flying and rig) then return end
+		local k = (t - flying.t0) / flying.time
+		if k < -0.32 or k > 1.12 then return end
+		local P = rig.pose
+		local function b(a0, a1, a2, a3, x) -- up, stay, down, eased
+			local function s(a, c, q) q = clamp((q - a) / (c - a), 0, 1) return q * q * (3 - 2 * q) end
+			return s(a0, a1, x) * (1 - s(a2, a3, x))
+		end
+		local function add(n, x, y, z) if P[n] then P[n] = P[n] * ANG(math.rad(x), math.rad(y or 0), math.rad(z or 0)) end end
+		local squat = b(-0.32, -0.1, -0.06, 0.05, k)
+		for n, late in { R = 0, L = 0.09 } do
+			local sx = if n == "R" then 1 else -1
+			local q = k - late
+			local push, tuck, reach = b(-0.02, 0.08, 0.16, 0.32, q), b(0.2, 0.42, 0.62, 0.84, q), b(0.68, 0.9, 1, 1.1, q)
+			add("Hip" .. n, 26 * squat - 38 * push + (66 - 300 * late * 0.3) * tuck + 34 * reach, 0, -sx * 9 * tuck)
+			add("Knee" .. n, -52 * squat - 16 * push - 88 * tuck - 14 * reach)
+			add("Foot" .. n, 24 * squat - 40 * push + 22 * tuck + 24 * reach)
+			local wheel = b(0.02, 0.16, 0.4, 0.62, k)
+			local a = t * 10.5 + (if n == "R" then 0 else 2.3)
+			add("Shoulder" .. n, 62 * sin(a) * wheel, 0, sx * (26 + 18 * cos(a)) * wheel)
+			add("Elbow" .. n, (18 + 16 * sin(a - 0.7)) * wheel)
+		end
+		add("Spine", -14 * squat - 12 * b(0.2, 0.45, 0.6, 0.85, k) + 7 * b(0, 0.1, 0.15, 0.3, k))
+		add("Head", 10 * b(0.55, 0.8, 1, 1.1, k) - 8 * squat)
+		rig:apply(rig.root)
+	end
+	-- two of his own lanterns hang from his belt when he comes over, so that you see who it is
+	local belt = nil
+	C:frame(function(_, t)
+		if not (flying or belt) or not troll then return end
+		if not belt then
+			belt = { x = 0, vx = 0 }
+			for i = 1, 2 do
+				belt[i] = make("lantern_hang", 0.72)
+				for _, p in belt[i].parts do local l = p:FindFirstChildOfClass("PointLight") if l then l.Range, l.Brightness = 40, 3.4 end end
+			end
+		end
+		local b = trollBone("Hips", CF())
+		if not b then return end
+		local v = b.Position - (belt.at or b.Position)
+		belt.at = b.Position
+		belt.vx += (-belt.x * 0.9 - belt.vx * 0.09 + clamp(v.Y, -2, 2) * 0.25)
+		belt.x = clamp(belt.x + belt.vx * 0.1, -0.9, 0.9)
+		for i = 1, 2 do
+			local at = (b * CF(if i == 1 then 4.9 else -4.9, 0.2, -4.2)).Position
+			put(belt[i], CF(at) * b.Rotation * ANG(belt.x + 0.08 * sin(t * 2.1 + i), 0, 0.1 * sin(t * 1.7 + i * 2)) * CF(0, -1, 0))
+		end
+	end)
+	C:frame(function(_, t) if flying and troll then C.leapPose(C:rig(troll), t) if t > flying.t0 + flying.time + 0.4 then flying = nil end end end)
 	C:on("tr_leap", function(d)
+		flying = d
 		local face = CFrame.lookAt(Vector3.zero, ((d.from - d.to) * FLAT) * -1)
 		mover = function(t)
 			local k = (t - d.t0) / d.time

@@ -37,15 +37,39 @@ local function shuffle(r, l)
 	end
 	return l
 end
+-- first she runs: once round the pool on the grass, over three fallen trees. pool = CFrame in the middle of the water, −Z = the way she will leave. → flat points every DS studs, up to where the way into the sky begins
+Sky.JOIN = 60
+Sky.LOGS = { 0.24, 0.5, 0.73 } -- where they lie, as a part of the run
+function Sky.loop(pool)
+	local P = { { 0, 101 }, { 1, 87 }, { 8, 65 }, { 23, 45 }, { 40, 23 }, { 46, -2 }, { 40, -26 }, { 17, -40 }, { -16, -40 }, { -40, -25 }, { -47, 0 }, { -41, 25 }, { -25, 41 }, { -7, 41 }, { 0, 27 }, { 0, 10 } }
+	local out, last, left = {}, nil, 0
+	for i = 2, #P - 2 do
+		local a, p, q, d = P[i - 1], P[i], P[i + 1], P[i + 2]
+		for j = 0, 39 do
+			local u = j / 40
+			local function f(k) return p[k] + 0.5 * u * (q[k] - a[k] + u * (2 * a[k] - 5 * p[k] + 4 * q[k] - d[k] + u * (3 * (p[k] - q[k]) + d[k] - a[k]))) end
+			local at = (pool * CF(f(1), 0, f(2) + 4)).Position
+			if not last then table.insert(out, at) else
+				left += (at - last).Magnitude
+				if left >= Sky.DS then
+					left -= Sky.DS
+					table.insert(out, at)
+				end
+			end
+			last = at
+		end
+	end
+	return out
+end
 function Sky.at(lay, s)
-	local k = clamp(s / Sky.DS, 0, lay.n - 1.001)
+	local k = clamp((s - lay.first) / Sky.DS, 0, lay.n - 1.001)
 	local i = floor(k)
 	return lay.pts[i + 1]:Lerp(lay.pts[i + 2], k - i)
 end
 function Sky.world(lay, s, x, y) return (Sky.at(lay, s) * CF(x, 0, 0)).Position + V3(0, y, 0) end
 function Sky.course(seed, start, opts)
 	local r = dice(seed)
-	local lay = { seed = seed, pts = {}, stars = {}, clouds = {}, sets = {}, total = Sky.TOTAL, n = 0 }
+	local lay = { seed = seed, pts = {}, stars = {}, clouds = {}, sets = {}, total = Sky.TOTAL, n = 0, first = 0, logs = {} }
 	-- the way itself
 	local a1, a2, p1, p2 = r(0.28, 0.5) * (if r() < 0.5 then -1 else 1), r(0.12, 0.25), r(0, 6), r(0, 6)
 	local u1, u2 = r(0.03, 0.07), r(0, 6)
@@ -61,9 +85,33 @@ function Sky.course(seed, start, opts)
 		lay.pts[i + 1] = cf + pos
 		pos += cf.LookVector * Sky.DS
 	end
-	lay.n = #lay.pts
 	lay.sea = lay.pts[floor(Sky.LEVEL / Sky.DS) + 1].Position.Y - Sky.DIP
-	lay.moon = lay.pts[lay.n]
+	lay.moon = lay.pts[#lay.pts]
+	lay.up = lay.pts[1] -- which way the whole of it faces
+	local run = opts and opts.run
+	if run and #run > 6 then -- the run on the grass takes the place of the first steps
+		local j = floor(Sky.JOIN / Sky.DS) + 1
+		local all = {}
+		for i, p in run do
+			local k = ss(#run - 5, #run, i)
+			all[i] = V3(p.X, p.Y + (lay.pts[j].Position.Y - p.Y) * k, p.Z)
+		end
+		local pts = {}
+		for i, p in all do
+			local q = all[i + 1] or lay.pts[j].Position
+			local o = all[i - 1] or p
+			local d = q - o
+			pts[i] = CFrame.lookAt(p, p + (if d.Magnitude > 0.5 then d else base.LookVector))
+		end
+		for i = j, #lay.pts do table.insert(pts, lay.pts[i]) end
+		lay.pts, lay.first = pts, Sky.JOIN - #run * Sky.DS
+		for i, u in Sky.LOGS do
+			local s = floor(lay.first + u * #run * Sky.DS)
+			lay.logs[i] = { s = s, i = i }
+			for k = -3, 3 do table.insert(lay.stars, { s = s + k * 8, x = 0, y = 5 + 7 * cos(k / 3 * 1.35), line = -i }) end -- over it, that way
+		end
+	end
+	lay.n = #lay.pts
 	-- three wonders of four, in another order every night
 	local names = shuffle(r, { "whale", "storm", "curtain", "comets" })
 	for i, at in { 930, 1960, 3010 } do
@@ -162,8 +210,8 @@ function Sky.back(set, s, x) -- how high its back is under you, or nil
 	if abs(q) >= 1 or abs(x) > 11 then return nil end
 	return up + 15 * math.sqrt(1 - q * q) * (1 - (x / 15) ^ 2 * 0.5), q
 end
-function Sky.new()
-	return { s = 0, x = 0, y = 0, vx = 0, vy = 0, v = 30, L = 0.75, hold = false, on = true, next = 1, got = {}, n = 0, chain = 0, chainT = 0, comet = 0, dunk = 0, stun = 0, cl = {}, spent = {} }
+function Sky.new(lay)
+	return { s = if lay then lay.first else 0, x = 0, y = 0, vx = 0, vy = 0, v = 30, L = 0.75, hold = false, on = true, next = 1, got = {}, n = 0, chain = 0, chainT = 0, comet = 0, dunk = 0, stun = 0, cl = {}, spent = {} }
 end
 function Sky.step(st, lay, input, w, dt, out)
 	if st.done then return end
@@ -209,6 +257,13 @@ function Sky.step(st, lay, input, w, dt, out)
 	if st.y > Sky.HIGH - 8 then st.vy -= (st.y - Sky.HIGH + 8) * 12 * dt st.y = min(st.y, Sky.HIGH) end
 	-- what is under her: the ground, a whale, the clouds
 	st.on = hold
+	for k, q in lay.logs do
+		if q.s > t0 and q.s <= st.s and st.y < 2.6 and not st.spent[-k] then -- into it instead of over it
+			st.spent[-k] = true
+			st.v, st.vy, st.y, st.chain = st.v * 0.55, 15, 2.7, 0
+			table.insert(out, { "trip", k })
+		end
+	end
 	if st.s < Sky.LEAVE and st.y < 0 then st.y, st.vy, st.on = 0, max(0, st.vy), true
 	elseif st.s >= Sky.LEAVE and st.s < Sky.LEVEL and st.y < -12 then st.y, st.vy = -12, max(st.vy, 24) table.insert(out, { "lift" }) end
 	for _, set in lay.sets do
@@ -324,6 +379,7 @@ function Sky.pilot(st, lay, sloppy)
 		end
 	end
 	for k, q in lay.clouds do if not st.cl[k] and q.s > st.s and q.s < st.s + 70 and abs(q.x - st.x) < q.r + 4 then tx = q.x + (if st.x > q.x then 1 else -1) * (q.r + 7) end end
+	for _, q in lay.logs do if q.s > st.s and q.s < st.s + 34 then ty = max(ty, 7) end end
 	local dy = ty - st.y
 	local hold = dy > -9 or st.vy < -26 or st.y < -8
 	return { x = clamp((tx - st.x) / 9, -1, 1) * (sloppy or 1), y = clamp(dy / 7, -1, 1) * (sloppy or 1), hold = hold }

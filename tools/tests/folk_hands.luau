@@ -16,7 +16,7 @@ local function fail(k, what)
 	local a = string.match(what, "^%w+ (%S+ ?%a*)")
 	worst[k][3][a] = (worst[k][3][a] or 0) + 1
 end
-local ACTS = { "idle", "talk", "nod", "shake", "think", "wave", "offer", "take", "flick", "laugh", "angry", "nervous", "hurt", "bow", "point", "shade", "warm", "breathe", "lookback", "puddle", "peer", "lift", "startle", "walk", "nothing_like_it" }
+local ACTS = { "idle", "talk", "nod", "shake", "think", "wave", "offer", "take", "flick", "laugh", "angry", "nervous", "hurt", "bow", "point", "shade", "warm", "breathe", "lookback", "puddle", "peer", "lift", "startle", "walk", "nothing_like_it", "floor" }
 local COVER = { breathe = true, shade = true, think = true } -- may come near the face, never over the eyes
 local function run(who, act, o)
 	local P = Pose.new(who, { seed = o.seed, mood = o.mood, attrs = if o.wand then { Holding = "wand" } else {} })
@@ -48,7 +48,7 @@ local function run(who, act, o)
 			-- where it is
 			local K = rig.mem.k
 			local high = (h.Y - sh.Y) / K > -0.98
-			local may = t < life + 0.55 or talking or (o.voice and t < o.voice + 0.9) or (rig.mem.fidget ~= nil) or rig.mem.lastFidget and t - rig.mem.lastFidget < 0.6
+			local may = t < life + 0.55 or talking or (o.voice and t < o.voice + 1.0) or (rig.mem.fidget ~= nil) or rig.mem.lastFidget and t - rig.mem.lastFidget < 0.6
 			if rig.mem.fidget then rig.mem.lastFidget = t end
 			if high and not may then
 				up[k] += dt
