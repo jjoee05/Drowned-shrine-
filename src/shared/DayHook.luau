@@ -14,5 +14,7 @@ local Hook = {
 	{ who = "hollow", act = "seven", seven = "none", skip = 1.1, at = V3(-60, 0, -17), yaw = 200, from = V3(-3.4, 7.0, -0.2), to = V3(-2.2, 6.9, -0.3), aimA = V3(0, 4.3, -0.9), aimB = V3(0, 4.0, -1.0), fovA = 48, fovB = 40, long = 4.6 },
 	-- the Guild at work: one man, one stamp, no Guild
 	{ who = "hollow", act = "stamp", skip = 0.4, at = V3(-60, 0, -17), yaw = 200, from = V3(-3.8, 5.9, -7.2), to = V3(-2.1, 5.7, -5.2), aimA = V3(0, 4.2, 0), aimB = V3(0, 4.3, -0.5), fovA = 44, fovB = 38, long = 4.5 },
+	-- the last day: he has come as a customer. Before anybody understands it he opens the case once more: six lie in it, and his finger is on the one that is left (server/Game finale, played where he stands)
+	{ who = "hollow", act = "seven", seven = "none", skip = 1.1, from = V3(-3.4, 7.0, -0.2), to = V3(-2.2, 6.9, -0.3), aimA = V3(0, 4.3, -0.9), aimB = V3(0, 4.0, -1.0), fovA = 48, fovB = 38, long = 3.8 },
 }
 return Hook

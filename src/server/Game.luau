@@ -15,6 +15,7 @@ local DayJar = require(Shared.DayJar)
 local DaySheet = require(Shared.DaySheet)
 local DaySeven = require(Shared.DaySeven)
 local DayHook = require(Shared.DayHook)
+local DayMakers = require(Shared.DayMakers)
 local Regulars = require(Shared.Story.Regulars)
 local Actor = require(Shared.Actor)
 local Newspaper = require(Shared.Story.Newspaper)
@@ -47,7 +48,7 @@ local lastCert = nil :: any
 -- ── phases ─────────────────────────────────────────────────────────────────────────────────────────────────
 local OPEN = { -- which world prompts are live in which phase
 	craft = { Dawn = true }, bell = { Dawn = true, Closing = true }, catalogue = { Dawn = true, Closing = true }, paper = { Dawn = true, Day = true, Closing = true },
-	till = { Day = true }, board = { Night = true }, grow = { Dawn = true, Closing = true }, stump = { Dawn = true },
+	till = { Day = true }, board = { Night = true }, grow = { Dawn = true, Closing = true }, stump = { Dawn = true }, maker = { Dawn = true, Day = true, Closing = true, Night = true },
 }
 -- the first day has one way through it: nothing to read, nothing to choose from (talk/day.md)
 local LATER = { paper = true, catalogue = true, stump = true }
@@ -89,7 +90,28 @@ end
 local function board(map: string) hook("board", "NightBoard", map, { action = "Look for work", object = "Night board", dist = 12 }, function(p)
 		if not first() then Net.fire(p, "Open", "Jobs", {}) end -- the first night there is one job, and the press is the answer (client/DayGuide)
 	end) end
-local function street() board("Street") updatePrompts() end -- once, each time the lane is put up
+-- the thirteen old wandmakers' signs in the Lane (Shared/DayMakers): stop, look, and the small lamp under the sign burns again. It stays lit
+local function maker(i: number)
+	local m, who = DayMakers.LIST[i], Names.vanished[i]
+	hook("maker", "Maker" .. i, "Street", { action = "Look", object = m.sign, hold = 0.3, dist = 10 }, function(p)
+		local f = D.flags
+		f.makers = f.makers or {}
+		local new = not f.makers["m" .. i]
+		f.makers["m" .. i] = true
+		if new then State.patch({ flags = f }) Net.all("Sound", "match_light", (DayMakers.at(i) * CFrame.new(DayMakers.LAMP)).Position) end
+		local n = DayMakers.lit(f)
+		Cast.toast("maker", {}, `{who.name} left {m.left}. {who.note}`, "info", "book", { p })
+		if new then
+			Cast.toast("maker_lit", { n = n }, if n < 13 then "Lamps lit in the Lane: {n} of 13" else "Thirteen of thirteen. They can find their way home.", "good", "star")
+			if n == 13 then Economy.award(p.DisplayName, "Thirteen Lamps", `{p.DisplayName} lit them all. Nobody had asked.`) end
+		end
+	end)
+end
+local function street()
+	board("Street")
+	if D.stage >= 2 then for i in DayMakers.LIST do maker(i) end end
+	updatePrompts()
+end -- once, each time the lane is put up
 -- prompts live inside the shop model and go when it goes
 local tipped = 0 -- until when the savings jar is still lying down
 local function jar(shop: string): Instance? -- where the savings jar stands on every screen (client/DayJar: beside the cushion): the press belongs there
@@ -716,6 +738,14 @@ local function finale()
 	local f = D.flags
 	local actor = Customers.hollowActor
 	Customers.hollowActor = nil
+	if actor and actor.Parent then
+		actor:SetAttribute("Seven", "none")
+		Cast.anim(actor, "seven")
+		actor:SetAttribute("AnimT0", workspace:GetServerTimeNow() - DayHook[6].skip)
+		Net.all("Cutscene", "Hook", { n = 6, at = actor.CFrame, actor = actor, seconds = DayHook[6].long })
+		task.wait(DayHook[6].long)
+		if actor.Parent then Cast.anim(actor, "idle") end
+	end
 	Net.all("Cutscene", "Hollow", { actor = actor, seconds = 6, sold = Customers.outcome == "sold" })
 	task.wait(6)
 	if actor and actor.Parent then actor:Destroy() end

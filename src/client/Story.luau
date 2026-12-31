@@ -435,14 +435,14 @@ films.Hollow = { phases = { Day = true, Finale = true }, seconds = 6, play = fun
 end }
 
 -- the last thing you see on the evening after a move (Shared/DayHook): somebody who thinks he is alone. No word is said; one lamp, far off
-films.Hook = { phases = { Closing = true, Night = true, Dawn = true }, seconds = 6, play = function(film, p)
+films.Hook = { phases = { Closing = true, Night = true, Dawn = true, Finale = true }, seconds = 6, play = function(film, p)
 	local q = require(Shared.DayHook)[p.n]
 	local cf = placeOf(p.actor)
 	if not q or typeof(p.at) ~= "CFrame" or not cf then return false end
 	local at = p.at
 	film.length = q.long
 	film.back = 0.7
-	film:mood("Closing")
+	if p.n < 6 then film:mood("Closing") end
 	black(true, 0)
 	veil.BackgroundTransparency = 0
 	local lamp = Instance.new("Part")
