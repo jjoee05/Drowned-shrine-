@@ -1,12 +1,15 @@
 """python3 tools/folk_smile.py <folder with *.glb> : gives MouthR and MouthL the CORNERS of the mouth. As made, they hold the middle of the upper lip and the cheek, so lifting them turned a smile upside down.
 Only bone weights change, no picture, and a body already done is left alone. Runs on the unpacked bodies (build/folk here; assets/people in deploy, right after xz -dkf). When the uploaded bodies have been through this, set `corners = true` in src/shared/FolkSmile.luau. Owner: characters."""
 import json,struct,glob,os,sys,numpy as np
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
+from folk_dress import dress # hair, caps and scarves seen from one metre
 CT={5121:np.uint8,5123:np.uint16,5125:np.uint32,5126:np.float32};NC=dict(SCALAR=1,VEC2=2,VEC3=3,VEC4=4)
 def smile(b):
     l=struct.unpack('<I',b[12:16])[0];j=json.loads(b[20:20+l]);o=28+l;j.setdefault('asset',{})
     if 'skins' not in j or '+smile' in j['asset'].get('generator',''): return None
     N=j['nodes'];J=[N[i]['name'] for i in j['skins'][0]['joints']]
     if not {'MouthR','MouthL','Jaw','Head','EyeR'}<=set(J): return None
+    b=dress(b);l=struct.unpack('<I',b[12:16])[0];j=json.loads(b[20:20+l]);o=28+l;j.setdefault('asset',{})
     ix={n:i for i,n in enumerate(J)}
     def acc(i): a=j['accessors'][i];v=j['bufferViews'][a['bufferView']];return np.ndarray((a['count'],NC[a['type']]),CT[a['componentType']],b,o+v.get('byteOffset',0)+a.get('byteOffset',0),strides=(v['byteStride'],np.dtype(CT[a['componentType']]).itemsize) if v.get('byteStride') else None)
     S=[]

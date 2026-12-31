@@ -910,28 +910,29 @@ function F.build(H)
 		T.brL += (wide or 0.5) * k
 		T.lid -= 0.35 * k
 	end
-	function A.clap(T, c) -- for somebody else's luck: quick at first, then slower, never quite even; the palms really meet
+	function A.clap(T, c) -- for somebody else's luck: elbows out, the hands a good hand's breadth apart and together again; it shakes the shoulders and the head. Everybody has his own time, and it slows
 		A.idle(T, c)
 		local t = c.at
 		local k = pulse(t, 0, 0.35, 2.3, 2.9)
 		if c.rightBusy or c.leftBusy or c.carrying then k = 0 end
-		local ph = t * 21 - t * t * 1.5 + c.seed
-		local open = (0.5 + 0.5 * sin(ph)) ^ 0.8 * (0.75 + 0.25 * noise(t * 2.3, c.seed))
+		local own = hash(c.seed * 1.31 + 3)
+		local ph = t * (17.5 + 6 * own) - t * t * (0.9 + 0.7 * own) + c.seed * 2.3
+		local open = (0.5 + 0.5 * sin(ph)) ^ 0.75 * (0.8 + 0.2 * noise(t * 2.3, c.seed))
 		if open < 0.2 and (c.m.wasOpen or 0) >= 0.2 and k > 0.6 then c.m.clapped = (c.m.clapped or 0) + 1 end -- the palms meet: client/Voices lets it be heard
 		c.m.wasOpen = open
-		T.open = 0.46 * open * k -- too quick for the springs: straight to the arms (_human)
-		to(T, "R", k, -0.41, -0.58, -0.88, 0.8, -0.8, 0.4)
-		to(T, "L", k, -0.41, -0.62, -0.88, 0.8, -0.8, 0.4)
-		wrist(T, "R", 0.05, 0.15 * k, 0.12)
-		wrist(T, "L", 0.05, 0.55 * k, 0.15)
-		T.crx -= 0.04 * k
-		T.nrz += 0.07 * sin(t * 3 + c.seed) * k
-		T.nrx += 0.05 * k - 0.03 * (1 - open) * k
-		T.shR += 0.04 * k
-		T.shL += 0.04 * k
-		glow(T, k, 0.6)
+		T.open = 0.80 * open * k -- too quick for the springs: straight to the arms (_human)
+		T.beat = (0.5 - open) * k
+		local high = 0.10 * (own - 0.5)
+		to(T, "R", k, -0.41, -0.50 + high, -0.94, 1.25, -0.25, 0.35)
+		to(T, "L", k, -0.41, -0.55 + high, -0.94, 1.25, -0.25, 0.35)
+		wrist(T, "R", 0.05, 0.15 * k, 0.10)
+		wrist(T, "L", 0.05, 0.50 * k, 0.12)
+		T.crx += 0.05 * k
+		T.nrz += 0.09 * sin(t * 3 + c.seed) * k
+		T.nrx += 0.10 * k
+		T.hy += 0.02 * sin(ph * 0.5) * k
+		glow(T, k, 0.7)
 		T.stiff = 1.8
-		T.snap = k > 0.9 or nil
 	end
 	function A.greet(T, c) -- to somebody he knows by sight: the chin goes up, a small wave from the hip, a nod after it
 		A.idle(T, c)

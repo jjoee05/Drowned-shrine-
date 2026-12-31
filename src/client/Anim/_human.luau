@@ -852,7 +852,7 @@ function H.new(persona)
 		set("Chest", chestP)
 		local chest = hips * CF(m.chest0) * chestP
 		-- the neck shares the turn with the head
-		local ny, nx, nz = clamp(x.nry + (gb.nry or 0), -1.25, 1.25), clamp(x.nrx + (gb.nrx or 0) + 0.5 * (m.ahead or 0), -0.85, 0.75), x.nrz + (gb.nrz or 0)
+		local ny, nx, nz = clamp(x.nry + (gb.nry or 0), -1.25, 1.25), clamp(x.nrx + (gb.nrx or 0) + 0.5 * (m.ahead or 0) - 0.07 * (T.beat or 0), -0.85, 0.75), x.nrz + (gb.nrz or 0)
 		local neckP = CF(0, Pm.neckUp or 0, 0) * ANG(0, ny * 0.35, 0) * ANG(nx * 0.35 + Pm.neck, 0, nz * 0.4)
 		local headP = ANG(0, ny * 0.65, 0) * ANG(nx * 0.65 - Pm.neck - 0.02 * br, 0, nz * 0.6)
 		set("Neck", neckP)
@@ -911,7 +911,7 @@ function H.new(persona)
 		for _, k in { "R", "L" } do
 			local e = k == "R" and 1 or -1
 			local S0 = m.sh[k]
-			local up = x["sh" .. k] + 0.012 * br
+			local up = x["sh" .. k] + 0.012 * br + 0.045 * (T.beat or 0) -- a clap shakes the shoulders
 			local S = V3(S0.X, S0.Y + up, S0.Z)
 			local K = m.k
 			local hx_, hy_, hz_, px_, py_, pz_ = x["ax" .. k], x["ay" .. k], x["az" .. k], x["px" .. k], x["py" .. k], x["pz" .. k]
