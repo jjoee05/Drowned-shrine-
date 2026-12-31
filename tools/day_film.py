@@ -2,7 +2,7 @@
 """tools/day_film.py <dir> <map> <n> <WxH> <out.jpg> [cols]: the frames of tools/day_film.luau with the real person and the creature that comes (build/folk/<who>.glb, tools/folk_bones.py) standing in a built map, through the film's own camera. Preview, not Roblox. Owner: day."""
 import json,struct,sys,subprocess,os,numpy as np,cv2
 D,MAP,N,WH,OUT=sys.argv[1:6];N=int(N);W,H=map(int,WH.split('x'));cols=int(sys.argv[6]) if len(sys.argv)>6 else 3;TAG=os.path.basename(D.rstrip('/')).replace('.','_')  # several films at once: each its own copy of the map and of the bodies
-base=json.load(open(f'build/maps/{MAP}.json'));keep=open(f'build/maps/{MAP}.json').read();SRC=MAP;MAP=MAP[:-1]+os.environ.get('SLOT','9');PERSON='day_'+TAG  # tools/render.mjs lights a map by its name: Area_road4 .. 9 are roads too (SLOT = a digit of its own for each film running)
+base=json.load(open(f'build/maps/{MAP}.json'));keep=open(f'build/maps/{MAP}.json').read();SRC=MAP;MAP=MAP if MAP.startswith('Street') else MAP[:-1]+os.environ.get('SLOT','9');PERSON='day_'+TAG  # tools/render.mjs lights a map by its name: Area_road4 .. 9 are roads too (SLOT = a digit of its own for each film running)
 T={5126:('f4',4),5121:('u1',1),5123:('u2',2),5125:('u4',4)};K={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16}
 def cf(c):M=np.eye(4);M[:3,3]=c[:3];M[:3,:3]=np.array(c[3:12]).reshape(3,3);return M
 root=cf(next(m['cf'] for m in base['markers'] if m['name']=='Customer'))
@@ -12,12 +12,14 @@ def body(who):
         a=j['accessors'][i];v=j['bufferViews'][a['bufferView']];t,s=T[a['componentType']];o=v.get('byteOffset',0)+a.get('byteOffset',0);c=K[a['type']]
         return np.frombuffer(B,t,a['count']*c,o).reshape(-1,c)
     sk=j['skins'][0];return j,acc,[j['nodes'][i]['name'] for i in sk['joints']],acc(sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1)
-def pieces(who,pose,tag,skip=None,many=14,glow=None):
+def pieces(who,pose,tag,skip=None,many=14,glow=None,coat=None):
     j,acc,names,ibm=body(who);M=np.stack([cf(pose[n])@ibm[i] if n in pose else np.eye(4) for i,n in enumerate(names)]);out=[]
     for m in j['meshes']:
         if skip and any(x in m['name'] for x in skip):continue
         a=m['primitives'][0]['attributes'];p=acc(a['POSITION']);q=acc(a['NORMAL']);J=acc(a['JOINTS_0']).astype(int);w=acc(a['WEIGHTS_0']);c=acc(a['COLOR_0'])[:,:3]/255. if 'COLOR_0' in a else np.ones((len(p),3))*.7
         A=np.einsum('vk,vkij->vij',w/np.maximum(w.sum(1,keepdims=True),1e-6),M[J]);p=np.einsum('vij,vj->vi',A[:,:3,:3],p)+A[:,:3,3];q=np.einsum('vij,vj->vi',A[:,:3,:3],q);q/=np.maximum(np.linalg.norm(q,axis=1,keepdims=True),1e-6)
+        if coat:
+            kd=m['name'].split('_')[-1];c=c*np.array(coat['mane'] if m['name'].startswith('hair') else coat.get(kd,[1,1,1]))
         ix=acc(m['primitives'][0]['indices']).reshape(-1,3).astype(int);fc=c[ix].mean(1).astype(np.float32);k=min(many,len(np.unique((fc*24).astype(int),axis=0)))
         if k>1:_,lab,cen=cv2.kmeans(fc,k,None,(3,12,.01),1,cv2.KMEANS_PP_CENTERS);lab=lab[:,0]
         else:lab=np.zeros(len(fc),int);cen=fc[:1]
@@ -64,6 +66,7 @@ for i in range(1,N+1):
     for i_,g_ in F.get('off',[]):
         p_=m['parts'][i_];p_['z'][1]*=max(.02,g_)
         if g_<=0:p_['z']=[.001,.001,.001]
+    for i_ in F.get('gone',[]):m['parts'][i_]['z']=[.001]*3;m['parts'][i_]['c'][1]-=60
     for i_ in F.get('lit',[]):m['parts'][i_].update(m='Neon',k='ff9e4a',t=.58)
     for i_,g_ in F.get('dim2',[]):m['lights'][i_]['b']*=g_
     def add(p,local):
@@ -76,13 +79,14 @@ for i in range(1,N+1):
             geo.append(p);L=np.eye(4);L[:3,3]=mid;add(dict(s='Part',z=z.tolist(),k=p['color'][1:],m=p['mat'],t=0,r=0,sh=True,e=PERSON+'__'+p['id']),L)
     if F.get('beast'):
         B=F['beast']
-        for p,mid,z in pieces(B['name'],B['pose'],'z',['form-dying','wound-open','hurt-on','coat3','coat4','coat5'],20,B['glow']):
+        for p,mid,z in pieces(B['name'],B['pose'],'z',['form-dying','wound-open','hurt-on','coat3','coat4','coat5']+(['horn_Horn','glow'] if B.get('coat') else []),20,B['glow'],B.get('coat')):
             geo.append(p);L=np.eye(4);L[:3,3]=mid;add(dict(s='Part',z=z.tolist(),k=p['color'][1:],m=p['mat'],t=1-B['see'],r=0,sh=True,e=PERSON+'__'+p['id']),L)
     json.dump(dict(name=PERSON,bones=[['Root',None,0,0,0]],height=5,pieces=[dict(bone='Root',shape='Block',**p) for p in geo]),open(f'build/geo/{PERSON}.json','w'))
     for l in F['lights']:l['p']=(root@np.array([*l['p'],1]))[:3].tolist();m['lights'].append(l)
     if F['dim']>0:
         for l in m['lights'][:len(json.loads(keep)['lights'])]:l['b']*=1-.35*F['dim']
     json.dump(m,open(f'build/maps/{MAP}.json','w'));C=root@cf(F['cam']);e=C[:3,3];t=e-C[:3,2]*10
+    if F.get('gone') and base['name'].startswith('Str') or 'Street' in SRC:pass
     r=subprocess.run(['node','tools/render.mjs','map',MAP,'--light','game','--fov',f"{F['fov']:.2f}",'--size',f'{W}x{H}','--shot','d|%f,%f,%f|%f,%f,%f'%(*e,*t)],capture_output=True,text=True)
     im=cv2.imread(f'build/shots/{MAP}_d.jpg')
     if im is None:print(r.stdout[-300:],r.stderr[-300:]);break
@@ -90,6 +94,6 @@ for i in range(1,N+1):
     d=F['dim'];g=im.astype(np.float32)/255;l=g.mean(2,keepdims=True);g=l+(g-l)*(1-.16*d);hot=np.clip(g-.72,0,1)*1.6;g=g+cv2.GaussianBlur(hot,(0,0),W/90)*.9+cv2.GaussianBlur(hot,(0,0),W/28)*.6;g=np.clip((g-.5)*(1+.22*d)+.5-.13*d,0,1)  # client/DayFilm's colour correction
     yy,xx=np.mgrid[-1:1:H*1j,-1:1:W*1j];g*=(1-.42*F['bars']*np.clip((xx**2*.55+yy**2*.6)-.25,0,1))[...,None];im=(g*255).astype(np.uint8)
     im=(im*(1-F.get('black',0))).astype(np.uint8);b=int(H*.105*F['bars']);im[:b]=0;im[H-b:]=0;ims.append(im);cv2.imwrite(f'{D}/f{i}.jpg',im,[1,92])
-os.remove(f'build/maps/{MAP}.json')
+(os.remove(f'build/maps/{MAP}.json') if MAP!=SRC else open(f'build/maps/{MAP}.json','w').write(keep))
 while len(ims)%cols:ims.append(ims[-1]*0)
 cv2.imwrite(OUT,np.vstack([np.hstack(ims[i:i+cols]) for i in range(0,len(ims),cols)]),[1,87])
