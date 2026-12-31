@@ -44,7 +44,7 @@ for _, kind in { "carve", "catch", "tug", "weave", "charm", "rebirth", "heart", 
 			if n % 10 ~= 0 then continue end
 			local things = {}
 			for _, e in o.extra do
-				if (e.tr or 0) > 0.2 or not e.size or e.neon and (e.k == "ball" or e.size.X < e.size.Y) or e.skin == "linen" or e.k == "cyl" and (e.size.X < 0.32 or e.size.Y < 0.06) then continue end -- light is not a thing
+				if e.fire or (e.tr or 0) > 0.2 or not e.size or e.neon and (e.k == "ball" or e.size.X < e.size.Y) or e.skin == "linen" or e.k == "cyl" and (e.size.X < 0.32 or e.size.Y < 0.06) then continue end -- light is not a thing
 				if e.k == "cyl" then
 					local h = e.cf.RightVector * e.size.X / 2
 					table.insert(things, { a = (e.cf.Position - h) / 4, b = (e.cf.Position + h) / 4, r = math.min(e.size.Y, e.size.Z) / 8, n = "thread " .. string.format("r%.3f l%.2f %s", math.min(e.size.Y, e.size.Z) / 8, e.size.X / 4, if typeof(e.color) == "string" then e.color else "") .. tostring(e.skin or e.wood or "") })
