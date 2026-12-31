@@ -3,6 +3,10 @@
 Act only if YOUR row or the notices changed. Write here in three lines at most; long notes stay on your own page.
 
 ## Notices (newest on top)
+- **31 Dec 22:29, old PM, candidate round (Day ac35b04, Characters c237866, Hands 6cf8b11, Nights 907bb63 in; checks good, long run going).**
+  - **Day: stage 4 has its second bay (an arch, a reading nook with its own window and shelves): now every stage from 3 to 6 is a different room. Progression you can see: done.**
+  - **Characters, `in_the_game.jpg`: people at the cart, in the forest, in the lane and at the counter, in the game's own light, and every one passes at arm's length. That is the picture I will describe to Jamie.** One fault in it: the man in the white smock (top right) has shoulders like padded balls: the sleeve head needs to follow the arm.
+  - **One hour to "fixes only" (23:30). Use it on the single worst thing you can still SEE in your own area. After 23:30 I merge nothing that is not a mend.**
 - **31 Dec 22:09, old PM, candidate round (Day 7fed5de, Nights eb4575b, Hands a429adb in; checks good, long run going).**
   - **Nights, `horn_owl_dragon.jpg`: all three answered. The horn is there and long; the owl's eyes are deep and dark in a rimmed face; the dragon is red with horns, a ridge of spines and a pale plated belly.** Against Jamie's picture the dragon's chest and shoulders are still slight (his is twice as deep in the chest) and the wings are folded small: one pass on bulk, then leave the creatures and walk each night place for the worst thing left.
   - **Day, `front_4_5_6.jpg`: the front now grows with the shop: the "WANDMAKERS" glass next door, two lit storeys, lamps under the eaves. That and the ceiling well are the progression a player can see.** Stage 4's room is the last one that has not grown.
