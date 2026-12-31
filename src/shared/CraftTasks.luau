@@ -1007,23 +1007,29 @@ function Spiral:step(dt, inp)
 	self.t += dt
 	self:lead(dt, inp, 0.95, V2(-0.5, -0.3), V2(0.5, 0.3))
 	if self.t > 0.8 and not self.endAt then
-		self.s = min(TURNS, self.s + dt * self.speed)
+		self.flow = self.flow or 0 -- the truer the cut, the quicker the wood comes round: who can hold the line at full speed is a carver
+		self.s = min(TURNS, self.s + dt * self.speed * (0.85 + 1.15 * self.flow))
 		local off = abs(self.at.X - self:line(self.s))
 		local tol = 0.056 * (1 + 0.8 * self.easy)
 		local q = if off < tol then 1 elseif off < tol * 2.2 then 1 - (off - tol) / (tol * 1.2) * 0.8 else 0
 		self.q = near(self.q or 1, q, dt, 10)
-		self.all += dt
-		self.good += dt * q
+		self.flow = if q > 0.85 then min(1, self.flow + dt / 3.4) else max(0, self.flow - dt * 1.5)
+		if self.flow >= 1 and not self.full then self.full = true self:say("curl", { p = self.plane.o + AX * self.at.X, praise = "It sings" }) elseif self.flow < 0.5 then self.full = false end
+		local turn = dt * (0.85 + 1.15 * self.flow) -- counted by the cut that is made, not by the clock
+		self.all += turn
+		self.good += turn * q
 		if q > 0.9 then self.run += dt else if self.run > 0.6 and q < 0.2 then self.hits += 1 self:say("slip", { p = self.plane.o + AX * self.at.X }) end if q < 0.5 then self.run = 0 end end
 		if self.run > 2.2 then self.run = 0.01 self:say("curl", { p = self.plane.o + AX * self.at.X, praise = "Sweet" }) end
 		local i = floor(self.s * 16) + 1
 		if not self.cuts[i] then
 			self.cuts[i] = { x = self.at.X, q = q }
-			if i % 4 == 0 then self:say("shave", { p = self.plane.o + AX * self.at.X, q = q }) end
+			if i % 4 == 0 then self:say("shave", { p = self.plane.o + AX * self.at.X, q = q, w = 0.35 + 0.65 * self.flow, pitch = 0.85 + 0.65 * self.flow }) end
 		end
 		if self.s >= TURNS then self.endAt = self.t + 0.7 self:say("set", { praise = if self.good / self.all > 0.9 then "A perfect twist" else "It twists" }) end
 	end
-	self:eye(dt, V3(X2 + 0.2, 1.75, 3.45), V3(X2 + 0.36, 0.44, 1.1), 27)
+	local fl = near(self.lean or 0, if self.endAt then 0 else self.flow or 0, dt, 2)
+	self.lean = fl
+	self:eye(dt, V3(X2 + 0.2 + 0.12 * fl, 1.75 - 0.14 * fl, 3.45 - 0.4 * fl), V3(X2 + 0.36, 0.46, 1.1), 27 - 2.5 * fl)
 	if self.endAt and self.t > self.endAt then self.done = true end
 	return self:take()
 end
@@ -1043,7 +1049,8 @@ function Spiral:groove(at, list, turned, half, wand)
 		local w = 0.0055 + 0.0035 * q.q
 		local p = mid + c.YVector * (r - w * 0.8) -- sunk into the wood, crooked as it is
 		if last and front and (last - p).Magnitude < 0.3 then -- fresh wood in the cut, its far wall in shadow
-			thread(list, last, p, w * 0.8, lerpc(rgb("#7a4a28"), rgb("#e0a868"), q.q))
+			local hotk = if half and self.flow then self.flow * clamp(1 - (self.s - (i - 1) / 16) / 1.6, 0, 1) elseif half then 0 else 0 -- cut well and fast, it stays warm a while
+			thread(list, last, p, w * (0.8 + 0.25 * hotk), lerpc(lerpc(rgb("#7a4a28"), rgb("#e0a868"), q.q), rgb("#ffb43c"), hotk), if hotk > 0.25 then NEON else nil)
 			thread(list, last + c.XVector * w * 1.3, p + c.XVector * w * 1.3, w * 1.25, rgb("#1c0c06"))
 		end
 		last = p
@@ -1086,7 +1093,12 @@ function Spiral:picture()
 			last = p
 		end
 	end
-	o.light = { p = MID + V3(0, 0.8, 0.5), color = GOLD, b = 0.8 }
+	local fl = self.lean or 0
+	for i = 1, floor(9 * fl) do -- chips and sparks fly off the edge
+		local q = (t * 2.2 + i * 0.37) % 1
+		ball(e, edge + V3(-0.25 * q * (1 + 0.4 * sin(i * 5)), 0.42 * q - 0.5 * q * q, 0.18 * sin(i * 3) * q), 0.014 * (1 - q) + 0.003, lerpc(WHITE, GOLD, q), glow(0.1 + 0.7 * q))
+	end
+	o.light = { p = MID + V3(0, 0.8, 0.5), color = GOLD, b = 0.8 + 0.9 * fl }
 	leftRolls(self, o, math.deg(roll))
 	return o
 end
