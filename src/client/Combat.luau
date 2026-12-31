@@ -616,6 +616,29 @@ local function stepWorn(now, clock)
 	for part in worn do if not foes[part] then worn[part] = nil end end
 end
 
+-- the heavy, gathering at the tip of the wand: a small hot ball of what the core is made of, and it grows
+local orb, orbT = nil, 0
+local function gather(k, st, clock, full)
+	local tip = k > 0 and Viewmodel.tip and Viewmodel.tip() or nil
+	if not tip or (tip - Camera.cframe.Position).Magnitude > 8 then
+		if orb then orb.stop() orb = nil end
+		return
+	end
+	orb = orb or Draw.bolt(Draw.color(st.color), 0.5, { still = true })
+	local hot = full and clock <= full + st.perfect
+	local s = (0.05 + 0.13 * k) * (1 + 0.1 * math.sin(clock * 31)) * (if hot then 1.35 else 1)
+	orb.p.Size = V3(s, s, s)
+	orb.p.Color = Draw.color(st.color):Lerp(WHITE, if hot then 1 else 0.45 + 0.3 * k)
+	if orb.g then orb.g.Size = UDim2.fromScale(0.3 + 1.1 * k + (if hot then 0.7 else 0), 0.3 + 1.1 * k + (if hot then 0.7 else 0)) end
+	orb.l.Range, orb.l.Brightness = 4 + 9 * k, 0.6 + 2 * k + (if hot then 2 else 0)
+	orb.e.Enabled, orb.t.Enabled = false, false
+	orb.p.CFrame = CFrame.new(tip)
+	if clock > orbT then
+		orbT = clock + 0.08
+		Me.fx("artGather", CFrame.new(tip), { element = arts().element, color = st.color, power = k, small = Controls.device == "touch" })
+	end
+end
+
 -- ── every frame ─────────────────────────────────────────────────────────────────────────────────────────────
 local function step(dt)
 	local now, clock = workspace:GetServerTimeNow(), os.clock()
@@ -664,6 +687,8 @@ local function step(dt)
 			Controls.speed("charge", 0.72)
 			if k >= 1 and R.charge < 1 then
 				R.fullAt = clock
+				local tip = Viewmodel.tip and Viewmodel.tip()
+				if tip then Me.fx("artGather", CFrame.new(tip), { element = arts().element, color = st.color, power = 1, perfect = true }) end
 				Me.sound("charge_full")
 				Controls.rumble(0.2, 0.7, 0.1)
 				Viewmodel.glow(1.6, 0.25, Draw.color(st.color))
@@ -677,6 +702,7 @@ local function step(dt)
 		Controls.speed("charge", nil)
 		if hum then hum:stop(0.1) hum = nil end
 	end
+	gather(if R.guard >= st.cost * 0.6 then R.charge else 0, st, clock, R.fullAt)
 	if queued > 0 and can and clock >= nextCast then
 		if clock - queued < 0.22 then
 			fire(0, queued)

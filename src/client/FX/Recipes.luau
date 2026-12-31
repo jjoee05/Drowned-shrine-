@@ -349,6 +349,23 @@ function R.artHit(E, cf, p)
 		E.burst(L.glint, cf, n(p, 14), { color = Color3.fromHex("#fff2cc"), scale = 1.4 })
 	end
 end
+local GATHER = { -- what crawls about the tip while the heavy gathers: layer, how many, how big
+	none = { "spark", 2, 0.35 }, feather = { "glint", 2, 0.7 }, whisker = { "dust", 1, 0.22 }, unicorn_given = { "glint", 3, 0.9 }, unicorn_taken = { "soot", 1, 0.25 }, serpent = { "drop", 3, 0.45 },
+	phoenix = { "ember", 3, 1 }, dragon_cinder = { "flame", 2, 0.35 }, dragon_tempest = { "spark", 3, 0.6 }, dragon_pale = { "mote", 3, 1 },
+}
+function R.artGather(E, cf, p) -- called a dozen times a second with power = how full
+	local c, k, g = E.color(p.color, HONEY), math.clamp(p.power or 0, 0, 1), GATHER[p.element or "none"] or GATHER.none
+	E.burst(L[g[1]], up(cf), n(p, g[2] * (0.5 + k)), { color = if g[1] == "flame" or g[1] == "dust" then nil else c, scale = g[3] * (0.5 + 0.7 * k) })
+	if p.element == "dragon_tempest" and k > 0.4 and math.random() < 0.5 then
+		local a = math.random() * 6.28
+		E.bolt(cf.Position, cf.Position + V3(math.cos(a), math.random() - 0.3, math.sin(a)) * (0.35 + 0.5 * k), { color = c, width = 0.05, forks = 0 })
+	end
+	if p.perfect then -- full: now
+		E.burst(L.flash, cf, 1, { color = Color3.new(1, 1, 1), scale = 0.9 })
+		E.ring(out(cf), { r0 = 1.1, r1 = 0.1, dur = 0.18, width = 0.08, color = Color3.new(1, 1, 1) })
+		E.light(cf, { color = c, bright = 7, range = 16, dur = 0.25 })
+	end
+end
 function R.artCast(E, cf, p) -- at the tip as it leaves: small, and of the same stuff
 	local c, k = E.color(p.color, HONEY), math.clamp(p.power or 0, 0, 1)
 	E.burst(L.flash, cf, 1, { color = c, scale = 0.35 + 0.6 * k })
