@@ -6,16 +6,16 @@ PAL=dict(cinder=('#2a100d','#571c15','#8c3a28','#d2b57e','#4d120b','#b83c1e','#d
 DK,MD,LT,BE,W0,W1=[hexc(h) for h in PAL[:6]]
 sx=lambda p,s:A(p[0]*s,p[1],p[2])
 B=Body()
-B.egg((0,13.1,-5.0),(4.9,5.5,6.3),flow=(0,-.05,1)).egg((0,12.4,2.4),(4.0,4.2,7),2.5,flow=(0,0,1)).egg((0,12.7,8.2),(3.8,3.7,4.6),2.5,flow=(0,0,1)).cone((0,16.4,-7),(0,15.3,9),1.7,1.4,2.2,flow=(0,0,1))
-B.both(lambda s:B.egg((2.9*s,13.2,-7.6),(2.5,3.3,3.0),1.6,flow=(0,-.3,1))) # the great muscles of the breast, one each side
-NK=[J['Chest']+A(0,.4,-5)]+[J[f'Neck{i}'] for i in range(1,7)]+[J['Head']];NR=[4.9,4.15,3.5,3.0,2.62,2.3,2.02,1.78]
+B.egg((0,12.0,-5.3),(5.7,6.6,6.9),flow=(0,-.05,1)).egg((0,12.4,2.4),(4.0,4.2,7),2.5,flow=(0,0,1)).egg((0,12.7,8.2),(3.8,3.7,4.6),2.5,flow=(0,0,1)).cone((0,16.4,-7),(0,15.3,9),1.7,1.4,2.2,flow=(0,0,1))
+B.both(lambda s:B.egg((3.3*s,12.9,-8.2),(3.1,4.3,3.6),1.6,flow=(0,-.3,1))) # the great muscles of the breast, one each side
+NK=[J['Chest']+A(0,.4,-5)]+[J[f'Neck{i}'] for i in range(1,7)]+[J['Head']];NR=[5.0,4.3,3.6,3.05,2.64,2.3,2.02,1.78]
 for i in range(7): B.cone(NK[i],NK[i+1],NR[i],NR[i+1],1.6 if i<2 else .8,flow=tuple(NK[i]-NK[i+1]))
 TL=[J['Hips']+A(0,.2,0)]+[J[f'Tail{i}'] for i in range(1,9)]+[A(0,4.9,40.6),A(0,5.4,43.4)];TR=[3.5,3.0,2.5,2.0,1.6,1.25,.96,.72,.52,.35,.17]
 for i in range(10): B.cone(TL[i],TL[i+1],TR[i],TR[i+1],1.0 if i<2 else .5,flow=tuple(TL[i+1]-TL[i]))
 def limbs(s):
     a=lambda n:sx(J[n+'R'],s)
-    B.cone(sx((2.4,14.6,-5.8),s),a('Shoulder'),2.9,2.9,1.8,flow=(0,-1,.4)).cone(a('Shoulder'),a('Elbow'),2.75,1.62,1.3,flow=(0,-1,.3)).egg(sx((4.7,9.8,-5.8),s),(1.6,2.5,1.7),.8,flow=(0,-1,.2)).cone(a('Elbow'),a('Hand'),1.78,1.02,.8,flow=(0,-1,-.3)).cone(a('Hand'),sx((4.9,1.0,-7.4),s),1.05,1.0,.4,flow=(0,-1,-.6))
-    B.cone(sx((2.2,14.2,9),s),a('Hip'),2.5,3.3,1.8,flow=(0,-1,0)).cone(a('Hip'),a('Knee'),3.3,1.8,1.5,flow=(0,-1,-.4)).cone(a('Knee'),a('Hock'),1.9,1.05,.8,flow=(0,-1,.6)).egg(sx((4.9,6.9,6.6),s),(1.4,2.1,1.8),.7,flow=(0,-1,.5)).cone(a('Hock'),a('Toes'),1.05,1.0,.5,flow=(0,-1,-.6))
+    B.cone(sx((2.4,14.6,-5.8),s),a('Shoulder'),3.6,3.7,1.8,flow=(0,-1,.4)).cone(a('Shoulder'),a('Elbow'),3.5,1.95,1.3,flow=(0,-1,.3)).egg(sx((4.7,9.8,-5.8),s),(1.6,2.5,1.7),.8,flow=(0,-1,.2)).cone(a('Elbow'),a('Hand'),1.78,1.02,.8,flow=(0,-1,-.3)).cone(a('Hand'),sx((4.9,1.0,-7.4),s),1.05,1.0,.4,flow=(0,-1,-.6))
+    B.cone(sx((2.2,14.2,9),s),a('Hip'),2.8,3.7,1.8,flow=(0,-1,0)).cone(a('Hip'),a('Knee'),3.7,2.0,1.5,flow=(0,-1,-.4)).cone(a('Knee'),a('Hock'),1.9,1.05,.8,flow=(0,-1,.6)).egg(sx((4.9,6.9,6.6),s),(1.4,2.1,1.8),.7,flow=(0,-1,.5)).cone(a('Hock'),a('Toes'),1.05,1.0,.5,flow=(0,-1,-.6))
     # wing arm: shoulder muscle, long bones, the web of skin in front of the elbow
     B.cone(sx((2.0,16.0,-4),s),a('Arm'),1.7,1.5,1.6,flow=(s,0,0)).cone(a('Arm'),a('Fore'),1.35,.82,.9,flow=(s,0,.5)).egg(sx((5.8,16.6,-2.6),s),(2.3,.95,1.3),.8,flow=(s,0,.6),rot=(0,-.75*s,0)).cone(a('Fore'),a('Wrist'),.85,.58,.5,flow=(s,0,-.5)).egg(sx((14,16.6,.0),s),(2.6,.72,.8),.6,flow=(s,0,-.5),rot=(0,.63*s,0)).egg(a('Wrist'),(.95,.7,.9),.4,flow=(s,0,0))
 B.both(limbs)
@@ -68,7 +68,7 @@ def under(p): # → along the spine 0..399, angle from straight down (0) round t
 def reach_(z): return np.interp(z,[-28,-20,-11,-5,4,12,22],[.95,.95,.88,.74,.66,.6,.35]) # how far round they go
 def plates():
     from scipy.spatial import cKDTree
-    kd=cKDTree(v);out=[];RU=lambda z:np.interp(z,[-27,-20,-9,0,12,21],[1.9,2.4,5.0,5.2,4.0,2.4]);UP=A(0,1,0)[None]-LT_*LT_[:,1:2];UP/=np.linalg.norm(UP,axis=1)[:,None]
+    kd=cKDTree(v);out=[];RU=lambda z:np.interp(z,[-27,-20,-9,0,12,21],[1.9,2.45,6.2,6.2,4.1,2.4]);UP=A(0,1,0)[None]-LT_*LT_[:,1:2];UP/=np.linalg.norm(UP,axis=1)[:,None]
     U_=v[kd.query(LINE-UP*RU(LINE[:,2])[:,None],k=6)[1]].mean(1);ker=np.ones(9)/9;U_=np.stack([np.convolve(np.pad(U_[:,q],4,'edge'),ker,'valid') for q in range(3)],1);s=np.r_[0,np.cumsum(np.linalg.norm(np.diff(U_,axis=0),axis=1))]+1e-6*np.arange(400);at=.8 # measured along her belly, not her backbone: they are longer at the breast
     while True:
         i=int(np.searchsorted(s,at))
@@ -187,10 +187,10 @@ def ember(sel,name,only=None):
     vv,nn,ff_=v,n,f;c=vv[ff_].mean(1);nm=nn[ff_].mean(1);t=ff_[sel(c,nm)];u,r=np.unique(t,return_inverse=True);q=dict(v=vv[u]+nn[u]*.05,n=nn[u],c=np.ones((len(u),3)),i=r.reshape(-1,3),src=vv[u]);q['W']=W(vv[u]);k.add(name,'Glow',q)
 und=lambda N:N[:,1]<-.15
 thr=lambda c,N:(np.abs(c[:,0])>.5)&(np.abs(c[:,0])<1.9)
-ember(lambda c,N:und(N)&thr(c,N)&(c[:,2]<-20)&(c[:,1]>20)&(noise(c*1.1,1)>-.1),'glow');ember(lambda c,N:(N[:,2]<0)&thr(c,N)&(c[:,2]>=-20)&(c[:,2]<-11.5)&(c[:,1]>13)&(np.abs(c[:,0])<2.8)&(noise(c*1.1,1)>-.05),'glow_neck');ember(lambda c,N:und(N)&(np.abs(c[:,0])>.7)&(np.abs(c[:,0])<3.4)&(c[:,2]>=-11.5)&(c[:,2]<-3)&(c[:,1]<14)&(noise(c*1.,1)>.05),'glow_chest')
+ember(lambda c,N:und(N)&thr(c,N)&(c[:,2]<-20)&(c[:,1]>20)&(noise(c*1.1,1)>-.1),'glow');ember(lambda c,N:(N[:,2]<0)&thr(c,N)&(c[:,2]>=-20)&(c[:,2]<-11.5)&(c[:,1]>13)&(np.abs(c[:,0])<2.8)&(noise(c*1.1,1)>-.05),'glow_neck');ember(lambda c,N:und(N)&(np.abs(c[:,0])>.7)&(np.abs(c[:,0])<4.2)&(c[:,2]>=-13)&(c[:,2]<-3)&(c[:,1]<14)&(noise(c*1.,1)>.05),'glow_chest')
 if KIND=='cinder': ember(lambda c,N:(np.abs(noise(c*.55,8))<.035)&(np.abs(c[:,0])<4.4)&(c[:,2]>-20)&(c[:,2]<4)&(c[:,1]>9.5)&(N[:,1]<.6)&(np.abs(c[:,0])<3.6)&~((c[:,1]>14)&(np.abs(c[:,0])>2.4)&(c[:,2]>-7)),'cracks')
 # ── the old wound: mismatched plates grown over a broken bolt; torn open when it breaks
-o=J['Wound'];nw=unit(A(.86,-.05,-.5));side=unit(np.cross(nw,A(0,1,0)));up=np.cross(side,nw)
+o=J['Wound'];nw=unit(A(.86,-.05,-.5));d_=v-o;al=d_@nw;nr_=np.linalg.norm(d_-al[:,None]*nw,axis=1)<.9;o=o+nw*max(0,al[nr_].max()-.15 if nr_.any() else 0);side=unit(np.cross(nw,A(0,1,0)));up=np.cross(side,nw)
 pl=[]
 for a,b,l,wd in((-1.1,.9,2.0,1.5),(.7,1.1,1.7,1.4),(-.2,.0,2.3,1.9),(1.1,-.7,1.6,1.3),(-1.2,-.9,1.7,1.4)):
     P=(o+side*a+up*(b+.7)+nw*.10)[None];q=shield(P,nw[None],(-up+side*R.normal(0,.25))[None],np.array([l]),wd/l*1.15,np.repeat(hexc('#6d4f3a')[None],1,0),.10,keel=.22,rows=(0,.2,.5,.8,1),wide=(.6,1,1,.7,.0));pl.append(k.on('Wound',q))

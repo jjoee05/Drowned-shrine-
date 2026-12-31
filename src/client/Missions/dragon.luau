@@ -475,7 +475,7 @@ return function(C)
 	end)
 	C:frame(function(_, t)
 		if sweep and not sweep.dead and not sweep.again and t < sweep.t and typeof(sweep.actor) == "Instance" and sweep.actor.Parent then -- it is filling: each blow swells it
-			wp.CFrame = bone(sweep.actor, "Breast", WOUND) * CF(0, 0, -1)
+			wp.CFrame = bone(sweep.actor, "Breast", WOUND) * CF(0, 0, -1.9)
 			wl.Brightness = 2 + 5 * fillK + math.sin(t * 24)
 			mark(9 + 6 * fillK + 1.2 * math.sin(t * 24), clamp((sweep.t - t) * 5, 0, 1))
 			return
@@ -492,7 +492,7 @@ return function(C)
 			return
 		end
 		if not open.soft then mark(5.5 + 7.5 * clamp((open.till - t) / 3.7, 0, 1) + 0.5 * math.sin(t * 9), 1) else mark(1, 0) end
-		wp.CFrame = bone(open.actor, "Breast", WOUND) * CF(0, 0, -1)
+		wp.CFrame = bone(open.actor, "Breast", WOUND) * CF(0, 0, -1.9)
 		wl.Brightness = if open.soft then 0.9 + 0.5 * math.sin(t * 2) else 2.2 + 1.4 * math.sin(t * 9)
 		if not open.soft and t - (open.s or 0) > 0.5 then
 			open.s = t
