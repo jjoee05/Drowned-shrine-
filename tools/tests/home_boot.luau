@@ -732,6 +732,26 @@ while S.now() < SECONDS and serious() < 12 do
 			for k, v in keep do d[k] = v end
 			run(5)
 		end
+		do -- the lanterns we paid for (client/DayLanterns): one hangs from before, the second is new
+			local CS, DL = W.require("src/client/ClientState"), W.require("src/client/DayLanterns")
+			local was, street = CS.data.flags, ws:FindFirstChild("Street")
+			local own = street == nil
+			if own then street = W.inst("Folder") street.Name = "Street" street.Parent = ws end
+			CS.data.flags = { lamps = 1 }
+			for _ = 1, 25 do W.step(0.1, 1 / 10) end
+			local one = DL.count()
+			CS.data.flags = { lamps = 2 }
+			for _ = 1, 50 do W.step(0.1, 1 / 10) end
+			local n, lights, neon = 0, 0, 0
+			local f = ws:FindFirstChild("DayLanterns")
+			for _, x in f and f:GetDescendants() or {} do if x:IsA("BasePart") then n += 1 if tostring(x.Material):find("Neon") then neon += 1 end elseif x.ClassName == "PointLight" then lights += 1 end end
+			print(`  lanterns over the Lane: {one}, then {DL.count()} ropes, {n} parts, {neon} burning, {lights} lights`)
+			if one ~= 1 or DL.count() ~= 2 or lights ~= 2 or neon < 10 then table.insert(W.errors, "the lanterns over the Lane are not as they should be") end
+			CS.data.flags = was
+			if own then street:Destroy() end
+			for _ = 1, 20 do W.step(0.1, 1 / 10) end
+			if not (was and was.lamps) and ws:FindFirstChild("DayLanterns") then table.insert(W.errors, "the lanterns stay up") end
+		end
 		do -- the road goes dark (client/DayDark): he walks past three posts, one after the other goes out; next day they come back
 			local CS, DD, LL = W.require("src/client/ClientState"), W.require("src/client/DayDark"), W.require("src/client/LaneLight")
 			local d, keep, old = CS.data, {}, ws:FindFirstChild("Street")

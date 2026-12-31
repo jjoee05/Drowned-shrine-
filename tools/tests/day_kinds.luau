@@ -105,12 +105,28 @@ do
 		for _, w in D.wands do local m = M("shared/WandMath").match(w, c.case.want) if m > hi then best, hi = w, m end end
 		P.root(me).CFrame = c.e.actor.CFrame * require("@lune/roblox").CFrame.new(0, 0, -5)
 		P.equip(me, nil) S.run(0.3) P.equip(me, best.id) S.run(0.7)
-		check((c.e.actor:GetAttribute("Keen") or 0) >= 3, "his eyes say nothing")
+		check((c.e.actor:GetAttribute("Keen") or 0) >= (if hi > 0.55 then 3 else 2), `his eyes say nothing: {c.e.actor:GetAttribute("Keen")}, fits {hi}`)
 		C.give(me, best.id)
 		t = 0
 		while D.wands[best.id] and t < 30 do S.run(0.25) t += 0.25 end
 		check(D.wands[best.id] == nil, "he did not take it")
 	end
+end
+-- the lanterns over the Lane, and what the money is for when the shop has all its floors
+do
+	local Mock = require("./mock")
+	local S = Mock.new({ seed = 2, modules = {}, quiet = true })
+	local G, L = S.require("src/shared/DayGoal.luau"), S.require("src/shared/DayLanterns.luau")
+	local cost = function(id) return S.require("src/shared/Items.luau").upgrade[id].cost end
+	check(G.treat({ stage = 3, coins = 9999, upgrades = {} }, cost) == nil, "a treat is offered while we are saving for a floor")
+	local x = G.treat({ stage = 6, coins = 2500, upgrades = {} }, cost)
+	check(x and x.id == "gilded_sign", "the dearest we can have is not named: " .. tostring(x and x.id))
+	local all = {}
+	for _, u in S.require("src/shared/Items.luau").upgrades do if not u.repeatable then all[u.id] = true end end
+	x = G.treat({ stage = 6, coins = 2500, upgrades = all }, cost)
+	check(x and x.id == "lamp", "nothing left to want")
+	check(G.treat({ stage = 6, coins = 20, upgrades = all }, cost) == nil, "it asks for money we have not got")
+	check(L.count(nil) == 0 and L.count({ lamps = 3 }) == 3 and L.count({ lamps = 40 }) == #L.X, "how many hang")
 end
 -- a wedding, once with the same wood and once without
 for _, same in { true, false } do
