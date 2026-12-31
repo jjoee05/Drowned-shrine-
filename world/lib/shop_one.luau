@@ -100,7 +100,7 @@ function One.build(kit, step)
 		for i = 0, 4 do for j = 0, 1 do kit:prop((i == 1 or i == 2) and "inner_floor_b" or (i + j) % 2 == 0 and "inner_floor_a" or "inner_floor_c", CF(-12.44 + i * 4.12, 0, 6.45 + j * 11.7) * A(0, i == 2 and 180 or 0, 0)) end end
 		for i = 0, 1 do kit:prop("inner_floor_d", CF(8.2 + i * 4.2, 0, 8) * A(0, i * 180, 0)) end
 		boards(wellX[1], 14.5, 0, 0.6, wellZ[1], { "#1c130d" })
-		wz(-14.75, 0, 24.8, 0, 13.2, 0.5, {}, "Plaster", PL)
+		wz(-14.75, 0, 24.8, 0, 13.2, 0.5, if step >= 4 then { { 12.4, 20, 0, 10 } } else {}, "Plaster", PL)
 		wz(14.75, 0, 24.8, 0, 13.2, 0.5, { { 9.3, 14.9, 0, 10 } }, "Plaster", PL)
 		wx(24.4, -15, 15, 0, 13.2, 0.8, { { -10.8, -5.2, 0, 10 } }, "Plaster", PL)
 		for _, z in { 9, 15.2 } do b(14, 15.2, 0, 10.5, z - 0.35, z + 0.35, "Wood", C.walnut) end
@@ -128,7 +128,7 @@ function One.build(kit, step)
 		kit:prop("wand_cushion", CF(-0.7, 3.42, 13.4)) odd("Candle", "candle", function() kit:prop("room_candlestick", CF(5.8, 3.42, 13.5)) end, CF(5.8, 3.42, 13.5))
 		prop("stool", 3.2, 0, 16.4)
 		kit:prop("shop_bay_slim", CF(-0.7, 0, 23.8)) kit:solid(CF(-0.7, 5.6, 23), V(4.2, 11.2, 2)) kit:prop("shop_bay_slim", CF(3.7, 0, 23.8)) kit:solid(CF(3.7, 5.6, 23), V(4.2, 11.2, 2))
-		for i = 0, 1 do bay(-14.3, 0, 7.6 + i * 8.6, -90) end
+		for i = 0, if step >= 4 then 0 else 1 do bay(-14.3, 0, 7.6 + i * 8.6, -90) end
 		kit:prop("ladder_rail", CF(-12.3, 0, 10) * A(0, -90, 0))
 		-- the hearth, under the front's own chimney
 		for _, z in { 2.9, 8.1 } do b(12.3, 14.5, 0, 5.8, z - 0.65, z + 0.65, "Limestone", "#8b8478") end
@@ -209,13 +209,35 @@ function One.build(kit, step)
 	-- WHAT YOU SEE FROM BEHIND THE COUNTER (day, 31 Dec). The rooms were added where nobody stands: from the till, where one spends every day, shop 3, 4, 5 and 6 were the same picture, for 750, 1,700 and 3,600 coins.
 	-- So each step also puts something into the front room, in sight of the counter, and nothing in anybody's way
 	add(4, function() -- a proper wandshop: glass
+		-- THE SECOND BAY: the wall beside the counter is knocked through, and there is a room beyond it: an arch, two tall walls of wands, a second window, a chair to try one in (old PM, 31 Dec: "he pays 1,700 coins and stands in the same box")
+		local X0, Z0, Z1 = -23.4, 10.9, 21.5
+		b(X0, -14.5, -0.5, -0.06, Z0, Z1, "WoodPlanks", "#1c130d") for i, x in { -21.45, -17.33 } do kit:prop(i == 1 and "inner_floor_a" or "inner_floor_c", CF(x, 0, 16.2) * A(0, i * 180, 0)) end b(-15.3, -14.2, -0.06, 0.05, 12.5, 19.9, "Wood", C.walnut)
+		wz(X0, Z0, Z1, 0, 12.4, 0.5, { { 13.5, 18.9, 3.6, 9.8 } }, "Plaster", PL) wx(Z0, X0, -14.8, 0, 12.4, 0.5, {}, "Plaster", PL) wx(Z1, X0, -14.8, 0, 12.4, 0.5, {}, "Plaster", PL)
+		S.leaded(kit, CF(X0, 3.6, 16.2) * A(0, 90, 0), 5.4, 6.2, 2, { step = 1.5 })
+		b(X0, -15, 12.4, 12.55, Z0, Z1, "WoodPlanks", C.oak, { shadow = false }) for _, z in { 13.4, 16.2, 19 } do b(X0 + 0.2, -15, 11.7, 12.4, z - 0.3, z + 0.3, "Wood", C.walnut, NC) end
+		b(X0 - 0.6, -14.9, 12.6, 13, Z0 - 0.4, Z1 + 0.4, "Slate", "#3c3b42")
+		for _, z in { 12.4, 20 } do b(-15.35, -14.15, 0, 10.2, z - 0.36, z + 0.36, "Wood", C.walnut) beam({ -14.75, 8.2, z }, { -14.75, 10, z + (if z < 16 then 1.8 else -1.8) }, 0.5, 0.5, C.walnut) end
+		b(-15.35, -14.15, 9.9, 10.8, 12, 20.4, "Wood", C.walnut)
+		bay(-19.2, 0, Z1 - 0.35, 0) bay(-19.2, 0, Z0 + 0.35, 180)
+		prop("room_armchair", -21.4, 0, 16.6, -70, 0.9, { 2.8, 3, 2.8 }) kit:prop("inner_rug", CF(-18.6, 0.03, 16.2) * A(0, 90, 0), nil, 0.62)
+		lamp(-19.2, 11.7, 16.2, 1.7, 22, true) kit:light(CF(-19.4, 6.2, 16.2), { color = "#ffb870", brightness = 0.9, range = 13, name = "Fill" })
 		kit:prop("display_case", CF(5.5, 0, 2.72) * A(0, 180, 0), { colors = { velvet = "#7a2434" } }, 0.8) kit:solid(CF(5.5, 1.8, 2.72), V(4.2, 3.6, 1.9))
 		for i, w in { "wand_b", "wand_d", "wand_f" } do kit:prop(w, CF(4.2 + (i - 1) * 1.3, 2.86, 2.72) * A(0, 8 - i * 6, 0), nil, 0.52) end
 		kit:prop("clock_wall", CF(-8, 9.1, 1.32) * A(0, 180, 0), nil, 0.95)
 		kit:prop("plant_pot", CF(11, 0, 2.6), nil, 1.25)
+		-- and from the Lane: the sign of the trade, a wand as long as a man, gilt, on an iron arm
+		kit:post(CF(-13.6, 15.9, -3.9) * A(90, 0, 0), 0.16, 5, "Metal", C.iron, NC) S.beam(kit, V(-13.6, 13.4, -1.7), V(-13.6, 15.8, -4.6), 0.12, 0.12, "Metal", C.iron, NC)
+		for _, z in { -3.4, -5.6 } do kit:post(CF(-13.6, 15.35, z), 0.05, 1.1, "Metal", C.iron, NC) end
+		local big = kit:prop("wand_e", CF(-13.6, 14.7, -4.5) * A(0, 90, 0) * A(0, 0, 8), nil, 3)
+		for _, q in big and big:GetDescendants() or {} do if q:IsA("BasePart") then q.Material = require("@lune/roblox").Enum.Material.Metal q.Color = require("@lune/roblox").Color3.fromHex("#d9a441") q:SetAttribute("Skin", "room_brass") end end
+		kit:light(CF(-12.6, 13.4, -5.4), { color = "#ffc37c", brightness = 1.6, range = 8, name = "StarLight" })
+		for _, x in { -0.9, 10.9 } do S.wallLantern(kit, CF(x, 9.2, -1.5), { r = 13, b = 0.9, scale = 0.8 }) end
 		kit:prop("room_drapes", CF(4.9, 11.15, 2.15)) -- and velvet at the window: the first thing one sees that is new, from the counter
 	end)
 	add(5, function() -- two floors: a light one looks up at
+		-- from the Lane: a row of small lamps under the first floor
+		for i = 0, 11 do local x = -13.2 + i * 2.4 kit:post(CF(x, 12.62, -2.5), 0.03, 0.5, "Metal", C.iron, NC) kit:ball(CF(x, 12.28, -2.5), V(0.22, 0.3, 0.22), "Neon", "#ffc27a", { shadow = false, collide = false }) end
+		for _, x in { -8.4, 0, 8.4 } do kit:light(CF(x, 12, -3), { color = "#ffb870", brightness = 0.7, range = 12, name = "StarLight" }) end
 		-- it hangs from the upper ceiling, down through the well, on a long chain
 		kit:prop("room_chandelier", CF(0.15, 14.6, 5.9), nil, 1.1) kit:post(CF(0.15, 18.6, 5.9), 0.09, 8.2, "Metal", "#8a6a34", NC)
 		for i = 0, 5 do local a = math.rad(i * 60 + 20) kit:ball(CF(0.15 + math.cos(a) * 1.9, 10.98, 5.9 + math.sin(a) * 1.9), V(0.15, 0.36, 0.15), "Neon", "#ffd08a", { shadow = false, collide = false }) end
@@ -233,8 +255,14 @@ function One.build(kit, step)
 		for _, x in { -9.55, -6.45 } do b(x - 0.09, x + 0.09, 0.1, 0.112, 1.5, 12.2, "Fabric", "#b58a3a", { collide = false, shadow = false }) end
 		kit:text(CF(9.2, 12.25, 2.24) * A(0, 180, 0), V(6.4, 0.74, 0.06), "THE CROOKED WAND", { back = "#2a1a12", color = "#e2b25a", font = "Fondamento", mat = "Wood" })
 		for _, y in { 11.84, 12.76 } do b(6, 12.4, y - 0.04, y + 0.04, 2.2, 2.3, "Metal", "#b98a3c", NC) end
+		-- from the Lane: the hall's great window is lit from within, its name in gilt over it
+		for _, y in { 9, 20 } do kit:light(CF(29.5, y, 7), { color = "#ffc07a", brightness = 2, range = 20, name = "StarLight" }) end
+		for i = 0, 4 do local p = b(21.2 + i * 3.4, 24.4 + i * 3.4, 23.5, 28.2, 3.2, 3.3, "Neon", ({ "#857257", "#8c7552", "#7a6a52" })[i % 3 + 1], { shadow = false, collide = false, name = "Pane" }) kit:tag("LitWindow", p) kit:attr(p, "Lit", true) end -- its top lights glow, as all the windows of the Lane do
+		kit:text(CF(29.5, 30.6, 2.35), V(16.5, 2, 0.12), "WANDMAKERS", { back = "#1f2f2a", color = "#e2b25a", font = "Fondamento", mat = "Wood" })
+		for _, y in { 29.5, 31.7 } do b(21, 38, y - 0.07, y + 0.07, 2.2, 2.45, "Metal", "#b98a3c", NC) end
+		for i = 0, 6 do local x = 21.8 + i * 2.57 kit:post(CF(x, 29.1, 2.1), 0.03, 0.6, "Metal", C.iron, NC) kit:ball(CF(x, 28.7, 2.1), V(0.24, 0.32, 0.24), "Neon", "#ffc27a", { shadow = false, collide = false }) end
 		-- a second floor of wands, seen up through the well, with a lamp on them
-		kit:prop("shop_bay_low", CF(-1.1, UP, -0.75) * A(0, 180, 0), nil, 0.8) kit:solid(CF(-1.1, UP + 3, -0.4), V(6.8, 6, 1.6))
+		kit:prop("shop_bay_low", CF(-1.1, UP, -0.3) * A(0, 180, 0), nil, 0.8) kit:solid(CF(-1.1, UP + 3, 0), V(6.8, 6, 1.6))
 		for _, x in { W[1], W[2] } do b(x - 0.36, x + 0.36, 11.62, 11.72, W[3] - 0.3, W[4] + 0.3, "Metal", "#b98a3c", NC) end for _, z in { W[3], W[4] } do b(W[1] - 0.3, W[2] + 0.3, 11.62, 11.72, z - 0.36, z + 0.36, "Metal", "#b98a3c", NC) end -- gilt round the well
 	end)
 
@@ -371,7 +399,7 @@ function One.build(kit, step)
 		b(11, 14.5, UP - 0.5, UP, wellZ[1], wellZ[1] + 2, "WoodPlanks", OAKS[1]) -- the last stair steps off here
 		local wins = {}
 		for i, x in { 3.4, 6.4, 9.4 } do table.insert(wins, { x - 1.2, x + 1.2, 1.7, if i == 2 then 6.6 else 6 }) end -- the three in front's gable, measured from her mesh
-		wx(-1.3, -15, 15, 13.2, 21.2, 0.5, wins, "Plaster", PL)
+		wx(-0.85, -15, 15, 13.2, 21.2, 0.5, wins, "Plaster", PL) -- behind the front's own face: at -1.3 it stood in front of the timbers and of two lit windows, and the dearer shop looked the poorer from the Lane (31 Dec)
 		wz(-14.75, -1.5, 24.8, 13.2, 21.2, 0.5, {}, "Plaster", PL) wz(14.75, -1.5, 24.8, 13.2, 21.2, 0.5, { { 9.3, 14.9, 0.6, 7.6 } }, "Plaster", PL)
 		wx(24.4, -15, 15, 13.2, 21.2, 0.8, { { -6.4, 4.4, 4.2, 8 } }, "Plaster", PL)
 		-- a ceiling under the front's two roofs; the timber casing is where their valley comes through (front_base, x -8..-3.6, down to 20.2)

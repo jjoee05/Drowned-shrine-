@@ -16,7 +16,7 @@ local function shot(p, to, fov, lit, key)
 		local c = back * Plan.at(i) * CF(Plan.LAMP)
 		table.insert(parts, { s = "Ball", z = { 0.13, 0.13, 0.13 }, c = { c:GetComponents() }, k = "ffb05c", m = "Neon", t = 0, r = 0, sh = false })
 		local q = (back * Plan.at(i) * CF(Plan.LAMP) * CF(1.15, -0.25, 0.35)).Position
-		table.insert(lights, { a = 0, b = 2.1, d = { 0, 0, -1 }, k = "ffb86c", kind = "PointLight", n = "Light", p = { q.X, q.Y, q.Z }, r = 7.5, sh = false })
+		table.insert(lights, { a = 0, b = if lit.all then 3.7 else 2.1, d = { 0, 0, -1 }, k = "ffb86c", kind = "PointLight", n = "Light", p = { q.X, q.Y, q.Z }, r = if lit.all then 16 else 7.5, sh = false })
 	end end
 	if key then local q = back * key table.insert(lights, { a = 0, b = 1.9, d = { 0, 0, -1 }, k = "ffc480", kind = "PointLight", n = "Light", p = { q.X, q.Y, q.Z }, r = 9, sh = false }) end
 	local cam = back * R.CFrame.lookAt(p, to)
