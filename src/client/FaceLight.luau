@@ -47,7 +47,7 @@ function Light.update(e: any, root: CFrame, now: number)
 	local was = e.lit or Vector3.zero
 	local is = was:Lerp(V3(r, g, b), if e.lit then 0.35 else 1)
 	e.lit = is
-	local skin, linen = Face.tint(is.X, is.Y, is.Z, Face.skin(rig.person)), Face.tint(is.X, is.Y, is.Z, Face.LINEN)
+	local skin, linen = Face.tint(is.X, is.Y, is.Z, Face.skin(rig.person)), Face.tint(is.X, is.Y, is.Z, Face.LINEN, 1)
 	local old = e.tinted
 	if old and math.abs(old.R - skin.R) + math.abs(old.G - skin.G) < 0.012 then return end
 	e.tinted = skin

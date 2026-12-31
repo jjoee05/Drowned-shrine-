@@ -5,6 +5,7 @@
 -- The budget, in Roblox brightness on a pale thing: right under a post about 1; between two posts about 0.2, and most of that from the sky; a candle 1 on its own table and nothing across the room.
 -- A Roblox lamp fades as 1 - (distance / range) squared: too even. A real flame is hot close by and falls away fast, so what matters is made of two or three lamps of different reach (post.core, main, wide).
 -- LightPlan.apply(map) rewrites the lamps of a map when it is put up (server/Maps); client/LaneLight and client/Flames take their own numbers from here.
+local DayFace = require(script.Parent.DayFace)
 local LightPlan = {}
 export type Lamp = { b: number, r: number }
 LightPlan.color = { post = "#ffb877", flame = "#ffa35c", oil = "#ffb06a", window = "#ffbd80", hearth = "#ff7a2e", gate = "#8fa6e8" }
@@ -120,5 +121,8 @@ function LightPlan.apply(map: Instance)
 			if string.match(map.Name, "^Area_road") then l.Shadows = true end
 		end
 	end
+	local marks = map:FindFirstChild("Markers") -- the pitches in the open (day, 31 Dec): every lamp above was right by itself, and six of them met on the customer's face
+	local spot = marks and marks:FindFirstChild("Customer")
+	if spot then DayFace.apply(map, (spot :: BasePart).Position) end
 end
 return LightPlan
