@@ -30,7 +30,7 @@ sd=lambda s:(lambda p:ss(.0,.25,p[:,0]*s));arm=lambda s:(lambda p:ss(.55,.95,p[:
 g={'Hips':((-.25,2.65,.15),(.25,2.65,.15),.2),'Spine':((0,3.1,.25),(0,3.8,.36),.16),'Chest':[((0,4.0,.38),(0,4.8,.32),.2),((0,4.3,-.35),(0,4.3,.2),.5)],'Neck':((0,5.0,-.08),(0,5.25,-.25),.16)}
 for s,q in((1,'R'),(-1,'L')): j=lambda b:J[b+q];m=arm(s);l=sd(s);g.update({'Shoulder'+q:(j('Shoulder'),j('Elbow')+A(0,.1,0),.18,m),'Elbow'+q:(j('Elbow'),j('Hand')+A(0,.1,0),.14,m),'Hand'+q:(j('Hand')-A(0,.05,0),j('Claws')+A(0,.05,0),.12,m),'Hip'+q:(j('Hip')-A(0,.1,0),j('Knee')+A(0,.12,0),.18,lambda p,l=l:l(p)*ss(2.7,2.3,p[:,1])),'Knee'+q:(j('Knee')-A(0,.05,0),j('Foot')+A(0,.12,0),.15,l),'Foot'+q:(j('Foot')-A(0,.08,0),j('Foot')-A(0,.35,.3),.2,l)})
 W=lambda p:weights(p,BN,g,3.,.0025);one=lambda b:(lambda p:np.eye(len(BN))[[BN.index(b)]*len(p)])
-C0,C1,C2,DK,GR=map(hexc,('#5c4935','#80694d','#3d3023','#17110c','#6a7350'))
+C0,C1,C2,DK,GR=map(hexc,('#74766f','#abaca3','#484c4e','#0b0c0e','#7f8a72')) # driftwood: dead, silver, black in the furrows; on brown leaves at night you see every finger of it
 def bark(p,F,s): # furrows that run with the grain
     d=unit(F);x=unit(np.cross(d,A(.21,.13,.97)));y=np.cross(d,x);q=np.c_[(p*d).sum(1)*2.2,(p*x).sum(1)*15,(p*y).sum(1)*15];a=np.clip(ridge(q,s),0,1)**2;b=np.clip(ridge(q*A(1.6,2.1,2.1),s+3),0,1)**2;return a,b
 def wood(p,n_,a,b): t=fbm(p*1.4,5);c=mix(np.repeat(C0[None],len(p),0),np.repeat(C1[None],len(p),0),np.clip(.5+.9*t,0,1));c=mix(c,np.repeat(C2[None],len(p),0),ss(.1,.5,-t));c=mix(c,np.repeat(DK[None],len(p),0),np.clip(.80*a+.45*b,0,.9));gr=ss(.12,.5,noise(p*2.1,9)+.5*n_[:,1]-.12)*.55;c=mix(c,np.repeat(GR[None],len(p),0),gr);md=ss(.7,.05,p[:,1]+.3*t)*.6;return mix(c,np.repeat(hexc('#2b2118')[None],len(p),0),md)
@@ -48,7 +48,7 @@ k.add('flakes','Feather',*fl)
 # ── twigs, antlers, claws, splinter teeth
 ho=[];lv=[]
 def grow(b,p0,d,L,r,dep,leaves=0,**q):
-    o=[];t=[];twig(p0,d,L,r,R,dep,o,t,**q);ho.extend(k.on(b,x) for x in limbs_(o,'#3d3023','#7a6448',R))
+    o=[];t=[];twig(p0,d,L,r,R,dep,o,t,**q);ho.extend(k.on(b,x) for x in limbs_(o,'#4a4c4c','#aeb0a6',R))
     if leaves and t: P=np.repeat(np.array([x[0] for x in t]),leaves,0);D=np.repeat(np.array([x[1] for x in t]),leaves,0)+R.normal(0,.8,(len(P),3));m=R.rand(len(P))<.7;P,D=P[m],D[m];lv.append(k.on(b,leaf(P,D,R.uniform(.10,.22,len(P)),R.uniform(.05,.10,len(P)),hexc('#6b4522'),hexc('#a8733a'),R)))
 grow('AntlerR',(.26,5.82,-.55),(.45,1,.15),.62,.068,3,2,up=.35,spread=.7);grow('AntlerL',(-.26,5.82,-.55),(-.55,1,.2),.42,.066,1,0,up=.2,nmin=1,nmax=2)
 for b,p,d in(('ShoulderR',(.95,4.95,.15),(.5,1,.5)),('ShoulderL',(-.95,4.95,.15),(-.7,.8,.6)),('Chest',(.25,4.9,.45),(.2,.7,1)),('Chest',(-.35,4.6,.45),(-.4,.4,1)),('ElbowR',(1.5,3.2,.42),(.5,.3,1)),('KneeL',(-.66,1.2,-.1),(-.6,.6,-.5)),('HipR',(.55,2.2,.1),(.8,.4,.4)),('ElbowL',(-1.5,3.0,.35),(-.7,.4,.6))): grow(b,p,d,R.uniform(.16,.38),.026,1,1)
@@ -59,7 +59,7 @@ for i in range(11): x=(i-5)*.034;p=A(x,5.06+.012*abs(i-5),-1.10+.05*abs(x)*6);l=
 k.add('twigs','Bark',*ho);k.add('leaves','Feather',*lv)
 # ── the ember in the ribs, two sparks in the sockets
 def coal(b,c,r,s_): c=A(*c);return k.on(b,outward(sheet(lambda u,vv:(lambda d:c+d*A(*r)*(1+.45*noise(d*2+s_,s_))[:,None])(np.c_[np.cos(u*6.283)*np.sin(vv*np.pi),np.cos(vv*np.pi),np.sin(u*6.283)*np.sin(vv*np.pi)]),14,10,lambda u,vv,p:np.ones((len(u),3))),c))
-k.add('glow','Glow',coal('Heart',(0,4.25,-.12),(.15,.21,.12),2),*[coal('Heart',(x,y,z),(.03,.03,.03),i) for i,(x,y,z) in enumerate(((.2,4.5,-.1),(-.22,4.42,-.05),(.12,3.95,-.12)))],*[coal('Head',(s*.205,5.555,-.83),(.040,.034,.030),3) for s in(1,-1)])
+k.add('glow','Glow',coal('Heart',(0,4.25,-.12),(.15,.21,.12),2),*[coal('Heart',(x,y,z),(.03,.03,.03),i) for i,(x,y,z) in enumerate(((.2,4.5,-.1),(-.22,4.42,-.05),(.12,3.95,-.12)))],*[coal('Head',(s*.205,5.555,-.83),(.056,.048,.036),3) for s in(1,-1)])
 wf=[];P=A(0,4.25,-.12)+unit(R.normal(0,1,(26,3)))*A(.19,.25,.15);# roots that hold it
 for p in P: d=unit(np.cross(p-A(0,4.25,-.12),R.normal(0,1,3)));wf.append(k.on('Heart',tube([p-d*.16+(p-A(0,4.25,-.12))*.4,p,p+d*.16+(p-A(0,4.25,-.12))*.4],lambda t:.013+0*t,lambda u,vv,q:flat('#2a1d14',len(u)),5,7)))
 k.add('cage','Bark',*wf);k.save()
