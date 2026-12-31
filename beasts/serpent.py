@@ -21,7 +21,7 @@ tt=0.;r_=0
 while tt<.992:
     w=wd(tt);step=max(.10,.215*w);
     a=(np.arange(na)+.5*(r_%2))/na;u.append(a);t.append(np.full(na,tt));sz.append(np.full(na,step));tt+=step/LEN;r_+=1
-u,t,sz=map(np.concatenate,(u,t,sz));y=np.sin(u*2*np.pi);keep=(y>-.80)&(R.rand(len(u))>.012);u,t,sz=u[keep],t[keep],sz[keep];o=np.argsort(-t);u,t,sz=u[o],t[o],sz[o]
+u,t,sz=map(np.concatenate,(u,t,sz));y=np.sin(u*2*np.pi);keep=(y>-.34)&(R.rand(len(u))>.012);u,t,sz=u[keep],t[keep],sz[keep];o=np.argsort(-t);u,t,sz=u[o],t[o],sz[o]
 P,N=skinp(u,t);c=hide(P,u)*(1+R.normal(0,.10,(len(P),1)));wr=R.rand(len(P),1)**3
 def scol(t_,e): q=c*(.42+.58*min(1,t_*1.9));return q*(1.0 if e else .72)+(GD*.35+.10)*(.30*wr)*(1 if t_>.6 or e else 0)
 W_=2*np.pi*wd(t)*.97/na*1.55;s=horny(P,N,np.repeat(A(0,0,1)[None],len(P),0),sz*2.05,W_,c*1.12,R,lift=.09,rim=c*1.5+GD*.35,keel=.15,jit=.02,rows=(0,.58,1),wide=(.76,1,.40),turn=.85,rock=.10);s['W']=Wb(s['src']);k.add('scales','Scale',s)
