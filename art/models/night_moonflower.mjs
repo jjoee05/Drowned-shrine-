@@ -1,0 +1,14 @@
+// What grows where a unicorn has stood. Owner: nights. night_moonflower_a/b/c: a clump a stud and a half across: broad dark leaves, thin stalks, and white trumpets that open only to the moon, lit a little from down inside. c is mostly buds.
+export default k=>{const{T,V,rng,merge,lerp,ss,sin,cos,PI,max,min,surf,shade}=k,out=[];
+ for(const[n,seed,cnt,open]of[['a',3,7,.9],['b',9,5,1],['c',15,6,.35]]){const R=rng(seed),m=k.model('night_moonflower_'+n,{height:1.7,pack:'night'});m.bone('Root',null,[0,0,0]);const st=[],lf=[],pe=[],th=[];
+  for(let i=0;i<10;i++){const a=i*2.4+R.r(-.3,.3),L=R.r(.55,1.1),w=R.r(.13,.22),r0=R.r(.02,.3),up=R.r(.25,.75),c=cos(a),s=sin(a);const L1=surf((u,v)=>{const x=(u-.5)*2*w*sin(PI*min(1,v*.9+.08))**.7,d=r0+L*v*(1-.25*v*up),y=-.05+L*up*(1.5*v-1.15*v*v)+Math.abs(u-.5)*w*1.1;return[c*d-s*x,y,s*d+c*x]},4,6);lf.push(shade(L1,(x,y,z)=>R.r(.85,1)*lerp(.35,1,ss(0,.4,y))))}
+  for(let i=0;i<cnt;i++){const a=i*2.4+R.r(-.4,.4),d=R.r(.05,.32),h=R.r(.7,1.55),b=V(cos(a)*d,-.05,sin(a)*d),t=V(cos(a)*(d+R.r(.1,.4)),h,sin(a)*(d+R.r(.1,.4))),mid=b.clone().lerp(t,.55).add(V(cos(a)*-.05,.12,0));const C=new T.CatmullRomCurve3([b,mid,t]);const q=new T.TubeGeometry(C,3,.018,3,false);st.push(shade(q,(x,y)=>lerp(.5,1,y)));
+   const D=C.getTangent(1).add(V(R.r(-.4,.4),R.r(.1,.5),R.r(-.4,.4))).normalize(),X=V(0,1,0).cross(D).normalize(),Y=D.clone().cross(X),op=R()<open?R.r(.75,1.1):R.r(.12,.3),l=R.r(.26,.36),tw=R()*6;
+   // five petals run together into one trumpet: narrow, then thrown back at the lip, with a point to each
+   const P=(u,v)=>{const g=u*2*PI+tw+v*.5*(1.1-op),lobe=.5+.5*cos(5*g),r=.028+.055*v+(.26*op)*ss(.45,1,v)**1.4*(.72+.28*lobe),y=l*v*(1-.10*op*ss(.7,1,v))-.055*op*(1-lobe)*ss(.8,1,v);return t.clone().addScaledVector(X,cos(g)*r).addScaledVector(Y,sin(g)*r).addScaledVector(D,y).toArray()};
+   const G=surf(P,15,4,true).toNonIndexed(),F=G.clone(),fp=F.attributes.position;for(let j=0;j<fp.count;j+=3){const s=[fp.getX(j),fp.getY(j),fp.getZ(j)];fp.setXYZ(j,fp.getX(j+1),fp.getY(j+1),fp.getZ(j+1));fp.setXYZ(j+1,...s)}F.computeVertexNormals();
+   for(const g of[G,F])pe.push(shade(g,(x,y,z)=>{const v=V(x,y,z).sub(t).dot(D)/l;const g=Math.atan2(V(x,y,z).sub(t).dot(Y),V(x,y,z).sub(t).dot(X));return lerp(.28,1.05,ss(.1,.95,v))*(.86+.14*cos(g*5+tw*5))}));
+   if(op>.5)th.push(shade(new T.SphereGeometry(.042,6,5).translate(...t.clone().addScaledVector(D,l*.52).toArray()),()=>1))}
+  m.piece('leaves','Root',merge([...lf,...st].map(g=>g.index?g.toNonIndexed():g)),{color:'#33503f',slot:'leaf',mat:'LeafyGrass',shadow:false,shape:'Block'});
+  m.piece('petals','Root',merge(pe),{color:'#c3d0ee',slot:'petal',mat:'Fabric',shadow:false,ao:false,shape:'Ball'});if(th.length)m.piece('throat','Root',merge(th),{color:'#ffe9b0',slot:'throat',mat:'Neon',shadow:false,ao:false,shape:'Ball'});out.push(m)}
+ return out}
