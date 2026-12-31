@@ -186,8 +186,8 @@ def beneath(b): # coats and sleeves came through the cloak or the shawl that lie
         if top is None: continue
         for n,m in b.M.items():
             if m is top or not n.startswith(('suit_','sleeve_','robe_','costume_','bodice_','tunic_','jumper_','waist_','shirt_','lining_','wool_','coat_')): continue
-            n_+=cover(b,m,top,.15,.07,lambda p:p[:,1]>low,.09)
-            if t=='cloak_Felt': n_+=cover(b,m,top,.17,.05,lambda p:p[:,1]>sh[1]-.06) # on top of the shoulder it lies on the coat always
+            n_+=cover(b,m,top,.15,.13,lambda p:p[:,1]>low,.13)
+            if t=='cloak_Felt': n_+=cover(b,m,top,.19,.10,lambda p:p[:,1]>sh[1]-.06,.07) # on top of the shoulder it lies on the coat always
             if n.startswith('lining_') and t=='cloak_Felt': # it looks the other way, so it was not found; on the shoulders nobody ever sees it
                 T=m['I'].reshape(-1,3);y=m['POSITION'][:,1];k=((y>low)&(y<b.B['Neck'][1]-.02))[T].all(1);n_+=int(k.sum());m['I']=T[~k].ravel().astype(np.uint32)
     ride(b)
