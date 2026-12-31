@@ -46,10 +46,12 @@ def smile(b):
             g=np.iinfo(W.dtype).max;z=np.round(v*g).astype(int);z[:,0]+=g-z.sum(1);W[ch]=z[ch]
         Q[ch]=t[ch]
     j['asset']['generator']=j['asset'].get('generator','')+'+smile';h=json.dumps(j,separators=(',',':')).encode();h+=b' '*(-len(h)%4);body=bytes(b[20+l:])
-    return struct.pack('<4sII',b'glTF',2,20+len(h)+len(body))+struct.pack('<I4s',len(h),b'JSON')+h+body,cx,y0
+    from folk_lean import lean
+    out,a,b_=lean(struct.pack('<4sII',b'glTF',2,20+len(h)+len(body))+struct.pack('<I4s',len(h),b'JSON')+h+body)
+    return out,a,b_
 if __name__=='__main__':
-    n=0
+    n=a=b=0
     for f in sorted(glob.glob(os.path.join(sys.argv[1],'*.glb'))):
         r=smile(bytearray(open(f,'rb').read()))
-        if r: open(f,'wb').write(r[0]);n+=1
-    print(n,'mouths')
+        if r: open(f,'wb').write(r[0]);n+=1;a+=r[1];b+=r[2]
+    print(n,'bodies done;',a//max(n,1),'triangles each before,',b//max(n,1),'after')

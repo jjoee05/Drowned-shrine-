@@ -62,7 +62,7 @@ function SkinRig.new(person, look, parent, meshes)
 	local d = tpl and def(person, tpl)
 	if not d then return nil end
 	look = look or {}
-	if look.groups and look.groups.extra ~= "none" then -- a made body carries no staff, cane or basket: its hands are free, not closed round nothing
+	if look.groups and look.groups.extra ~= "none" and look.groups.extra ~= "staffL" then -- a made body carries no staff, cane or basket: its hands are free, not closed round nothing
 		look = table.clone(look)
 		look.groups = table.clone(look.groups)
 		look.groups.extra = "none"

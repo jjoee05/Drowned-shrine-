@@ -108,7 +108,7 @@ function Looks.random(rng, o)
 	return Looks.finish({ groups = g, colors = c, scale = math.floor((0.95 + 0.09 * num(rng)) * 100 + 0.5) / 100 })
 end
 
-Looks.ambrose = Looks.finish({ person = "ambrose", groups = { body = "stout", outfit = "robe", cloak = "long", head = "long", nose = "bulb", hair = "long", beard = "long", brow = "bushy", hat = "wide", extra = "staff" }, colors = { skin = "#e6b896", cloak = "#2f6b46", outfit = "#6b4a30", hat = "#5a4030", beard = "#b08a5a", hair = "#a07c50", trim = "#a8502c", eyes = "#5f8a72" }, scale = 1 })
+Looks.ambrose = Looks.finish({ person = "ambrose", groups = { body = "stout", outfit = "robe", cloak = "long", head = "long", nose = "bulb", hair = "long", beard = "long", brow = "bushy", hat = "wide", extra = "staffL" }, colors = { skin = "#e6b896", cloak = "#2f6b46", outfit = "#6b4a30", hat = "#5a4030", beard = "#b08a5a", hair = "#a07c50", trim = "#a8502c", eyes = "#5f8a72" }, scale = 1 })
 Looks.assistant = Looks.finish({ groups = { body = "small", outfit = "apron", cloak = "none", head = "young", nose = "button", hair = "wild", beard = "none", brow = "soft", hat = "none", extra = "glasses" }, colors = { skin = "#f0c8a8", outfit = "#3d6f5a", vest = "#80583a", hair = "#a5562a", eyes = "#7a5a34" }, scale = 0.92 })
 local INK = { "#1f4a9a", "#a3202c", "#1f7046", "#b0620f" } -- Theme.ink, one per coat
 function Looks.pc(coat)

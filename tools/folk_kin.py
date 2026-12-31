@@ -1,6 +1,6 @@
 """python3 tools/folk_kin.py : the five people of the story get bodies like everybody else's -> assets/people/<name>.glb.xz. Made from bodies we already have: other cloth, other colours, another build, a hat or a cloak or a head borrowed. No pictures, nothing downloaded, the same every time. Owner: characters."""
 import json,struct,lzma,os,numpy as np
-os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'))
+ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..')
 CT={5121:np.uint8,5123:np.uint16,5125:np.uint32,5126:np.float32,5120:np.int8,5122:np.int16};NC=dict(SCALAR=1,VEC2=2,VEC3=3,VEC4=4,MAT4=16);TC={np.dtype(v):k for k,v in CT.items()};CN={v:k for k,v in NC.items()}
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 def lin(h): # dyed with plants and worn for years: never as loud as the number
@@ -8,7 +8,8 @@ def lin(h): # dyed with plants and worn for years: never as loud as the number
 lin0=lambda h:np.array([(lambda c:c/12.92 if c<=.04045 else ((c+.055)/1.055)**2.4)(int(h[i:i+2],16)/255) for i in(1,3,5)])
 class Body:
     def __init__(s,who):
-        d=lzma.open(f'assets/people/{who}.glb.xz').read();l=struct.unpack('<I',d[12:16])[0];s.j=j=json.loads(d[20:20+l]);o=28+l;s.N=j['nodes'];s.par={c:i for i,x in enumerate(s.N) for c in x.get('children',[])};s.names=[s.N[i]['name'] for i in j['skins'][0]['joints']]
+        s.keep=isinstance(who,(bytes,bytearray))
+        d=bytes(who) if isinstance(who,(bytes,bytearray)) else lzma.open(f'assets/people/{who}.glb.xz').read();l=struct.unpack('<I',d[12:16])[0];s.j=j=json.loads(d[20:20+l]);o=28+l;s.N=j['nodes'];s.par={c:i for i,x in enumerate(s.N) for c in x.get('children',[])};s.names=[s.N[i]['name'] for i in j['skins'][0]['joints']]
         def acc(i): a=j['accessors'][i];v=j['bufferViews'][a['bufferView']];t=np.dtype(CT[a['componentType']]);n=NC[a['type']];return np.ndarray((a['count'],n),t,d,o+v.get('byteOffset',0)+a.get('byteOffset',0),strides=(v.get('byteStride') or t.itemsize*n,t.itemsize)).copy()
         s.M={}
         for m in j['meshes']:
@@ -47,11 +48,25 @@ class Body:
                 P=m['POSITION'].astype(float);_,w=np.unique(np.round(P,4),axis=0,return_inverse=True);w=w.ravel();q=np.zeros((w.max()+1,3));q[w]=P;t=w[m['I'].reshape(-1,3)];f=np.cross(q[t[:,1]]-q[t[:,0]],q[t[:,2]]-q[t[:,0]]);r=np.zeros_like(q)
                 for e in range(3): np.add.at(r,t[:,e],f)
                 r=(r/np.maximum(np.linalg.norm(r,axis=1,keepdims=True),1e-9))[w];o=m['NORMAL'];g=1 if o.dtype==np.float32 else np.iinfo(o.dtype).max;r*=np.sign((r*o).sum(1).mean()) or 1;m['NORMAL']=(r*g).astype(o.dtype)
+    def add(s,name,like,P,I,C,W): # a piece of our own: corners, triangles, colour of each corner, {bone: weight of each corner}
+        t=s.M[like];n=len(P);m={'_n':dict(t['_n']),'_m':t['_m'],'POSITION':np.asarray(P,np.float32),'I':np.asarray(I,np.uint32).ravel()}
+        B=list(W);w=np.stack([np.asarray(W[b],float) for b in B],1);o=np.argsort(-w,1)[:,:4];v=np.take_along_axis(w,o,1);v/=np.maximum(v.sum(1,keepdims=True),1e-9);ix=np.array([s.names.index(b) for b in B])[o]
+        if v.shape[1]<4: v=np.pad(v,((0,0),(0,4-v.shape[1])));ix=np.pad(ix,((0,0),(0,4-ix.shape[1])))
+        m['JOINTS_0']=ix.astype(t['JOINTS_0'].dtype);g=1 if t['WEIGHTS_0'].dtype==np.float32 else np.iinfo(t['WEIGHTS_0'].dtype).max;m['WEIGHTS_0']=(v*g).astype(t['WEIGHTS_0'].dtype)
+        c=np.zeros((n,t['COLOR_0'].shape[1]));c[:]=1;c[:,:3]=np.clip(C,0,1);g=1 if t['COLOR_0'].dtype==np.float32 else np.iinfo(t['COLOR_0'].dtype).max;m['COLOR_0']=(c*g).astype(t['COLOR_0'].dtype)
+        for k in t:
+            if isinstance(t[k],np.ndarray) and k not in m: m[k]=np.zeros((n,t[k].shape[1]),t[k].dtype)
+        m['NORMAL']=np.asarray(P,np.float32)*0;f=np.cross(P[I[:,1]]-P[I[:,0]],P[I[:,2]]-P[I[:,0]]);r=np.zeros((n,3))
+        for e in range(3): np.add.at(r,I[:,e],f)
+        r/=np.maximum(np.linalg.norm(r,axis=1,keepdims=True),1e-9);g=1 if t['NORMAL'].dtype==np.float32 else np.iinfo(t['NORMAL'].dtype).max;m['NORMAL']=(r*g).astype(t['NORMAL'].dtype);s.M[name]=m
     def bone(s,n,p): s.B[n]=np.array(p,float)
     def scale(s,k):
         for m in s.M.values(): m['POSITION']=(m['POSITION']*k).astype(np.float32)
         s.B={n:p*k for n,p in s.B.items()}
     def save(s,who):
+        with lzma.open(f'assets/people/{who}.glb.xz','wb',preset=6) as q: q.write(s.bytes())
+        print(who,len(s.M),'pieces',os.path.getsize(f'assets/people/{who}.glb.xz')//1024,'KB')
+    def bytes(s):
         j=s.j;ix={x['name']:i for i,x in enumerate(s.N)};w0={}
         for n in s.names: # bones back to steps from their parents
             p=s.par.get(ix[n]);pn=s.N[p]['name'] if p is not None else None;s.N[ix[n]]['translation']=[float(v) for v in s.B[n]-(s.B[pn] if pn in s.B else 0)]
@@ -73,12 +88,11 @@ class Body:
             if c: x['children']=c
         nodes=keep+new;sk=dict(j['skins'][0]);sk['joints']=[name2.index(n) for n in s.names];sk['inverseBindMatrices']=put(ibm)
         if 'skeleton' in sk: sk['skeleton']=name2.index(s.N[j['skins'][0]['skeleton']]['name'])
-        out=dict(asset=dict(version='2.0',generator='folk_kin'),scene=0,scenes=[dict(nodes=[name2.index(r) for r in roots]+([] if holder else [len(keep)+i for i in range(len(new))]))],nodes=nodes,meshes=mesh,skins=[sk],accessors=accs,bufferViews=views,buffers=[dict(byteLength=len(buf)+(-len(buf)%4))])
+        out=dict(asset=dict(version='2.0',generator=j.get('asset',{}).get('generator','') if s.keep else 'folk_kin'),scene=0,scenes=[dict(nodes=[name2.index(r) for r in roots]+([] if holder else [len(keep)+i for i in range(len(new))]))],nodes=nodes,meshes=mesh,skins=[sk],accessors=accs,bufferViews=views,buffers=[dict(byteLength=len(buf)+(-len(buf)%4))])
         if 'materials' in j: out['materials']=[{k:v for k,v in m.items() if k in('name','doubleSided','alphaMode')}|{'pbrMetallicRoughness':{k:v for k,v in m.get('pbrMetallicRoughness',{}).items() if not k.endswith('Texture')}} for m in j['materials']]
         while len(buf)%4: buf.append(0)
         h=json.dumps(out,separators=(',',':')).encode();h+=b' '*(-len(h)%4);g=struct.pack('<4sII',b'glTF',2,28+len(h)+len(buf))+struct.pack('<I4s',len(h),b'JSON')+h+struct.pack('<I4s',len(buf),b'BIN\0')+bytes(buf)
-        with lzma.open(f'assets/people/{who}.glb.xz','wb',preset=6) as q: q.write(g)
-        print(who,len(s.M),'pieces',os.path.getsize(f'assets/people/{who}.glb.xz')//1024,'KB')
+        return g
 def stout(b,k,belly=.0,out=0.): # wider from the hips to the shoulders, a belly in front. Sleeves are left alone and the arms hang a little further out (out)
     hy,cy=b.B['Hips'][1],b.B['UpperArmR'][1];A={S:[i for i,n in enumerate(b.names) if n in('UpperArm'+S,'LowerArm'+S,'Hand'+S,'Fingers'+S,'Grip'+S)] for S in 'RL'}
     for n,m in b.M.items():
@@ -88,34 +102,81 @@ def stout(b,k,belly=.0,out=0.): # wider from the hips to the shoulders, a belly 
         q[:,0]+=out*(r-l);m['POSITION']=q.astype(np.float32)
     for S,e in (('R',1),('L',-1)):
         for i in A[S]: b.B[b.names[i]]=b.B[b.names[i]]+np.array([out*e,0,0])
+def tubes(L,k=6): # L = [(points, radii, flat)] -> corners, triangles, how far along (0..1), which one
+    P,I,U,N,at=[],[],[],[],0
+    for n,(q,r,flat) in enumerate(L):
+        q=np.asarray(q,float);t=np.gradient(q,axis=0);t/=np.maximum(np.linalg.norm(t,axis=1,keepdims=True),1e-9);a=np.cross(t,[0,0,1.]);bad=np.linalg.norm(a,axis=1)<.05;a[bad]=[1,0,0];a/=np.linalg.norm(a,axis=1,keepdims=True);c=np.cross(t,a);m=len(q)
+        for h in range(k): g=2*np.pi*h/k;P.append(q+(a*np.cos(g)+c*np.sin(g)*flat)*np.asarray(r)[:,None]);U.append(np.linspace(0,1,m));N.append(np.full(m,n))
+        for h in range(k):
+            x,y=at+h*m,at+(h+1)%k*m
+            for i in range(m-1): I+=[[x+i,y+i,x+i+1],[y+i,y+i+1,x+i+1]]
+        at+=m*k
+    P=np.concatenate(P);I=np.array(I);return P,I,np.concatenate(U),np.concatenate(N)
+def front(b,start,ys,half=.16,gap=.05): # how far out the clothes stand in front, at these heights
+    P=np.concatenate([m['POSITION'] for n,m in b.M.items() if n.startswith(start)]);return np.array([P[(np.abs(P[:,1]-y)<.07)&(np.abs(P[:,0])<half)][:,2].min(initial=-.25)-gap for y in ys])
 def face(b,wide=1.,long=1.,nose=0.,chin=0.):
     e,h=b.B['EyeR'],b.B['Head']
     def f(p):
         q=p.copy();y=p[:,1];w=ss(h[1]-.12,h[1]+.06,y);q[:,0]*=1+(wide-1)*w;q[:,1]=np.where(y>h[1]-.1,h[1]-.1+(y-h[1]+.1)*(1+(long-1)*w),y)
         n=np.exp(-(p[:,0]/.055)**2-((y-e[1]+.115)/.075)**2)*ss(e[2]+.02,e[2]-.10,p[:,2]);q[:,2]-=nose*n;q[:,1]-=nose*.35*n;c=np.exp(-(p[:,0]/.09)**2-((y-e[1]+.37)/.06)**2)*ss(e[2]+.12,e[2],p[:,2]);q[:,2]-=chin*c;return q
     return f
+FB=('Head','Jaw','EyeR','LidR','BrowR','MouthR','EyeL','LidL','BrowL','MouthL','HairB','Beard1','Beard2')
+def newhead(b,a,k,parts=('eyes','brow','hair','head')): # somebody else's head on this neck; the piece called hands also holds the inside of the mouth and the lids
+    b.drop('head','eyes','brow','hair')
+    for x in parts: b.borrow(a,x,'Neck',k)
+    b.cut('hands',lambda p:p[:,1]<b.B['Neck'][1]-.3);a.cut('hands',lambda p:p[:,1]>a.B['Neck'][1]-.1);b.borrow(a,'hands','Neck',k)
+    for n in FB: b.bone(n,b.B['Neck']+(a.B[n]-a.B['Neck'])*k)
 def ambrose():
     b=Body('hob');e=b.B['EyeR'];y0=e[1]-.37
     stout(b,.36,.40,.09);b.shape(lambda p:p+np.stack([p[:,0]*.06,0*p[:,0],np.where(p[:,2]>0,.05,-.10)],1)*ss(2.,4.,p[:,1])[:,None],'cloak','lining','clasp')
     b.shape(face(b,1.10,1.0,.05),'head','eyes','brow')
-    b.drop('beard');w=Body('walter');b.borrow(w,'beard','EyeR',[1.12,1.05,1.05],(0,0,-.01)) # a beard with a history
-    def beard(p):
-        y1=e[1]-.33;d=np.maximum(0,y1-p[:,1]);q=p.copy();q[:,1]-=d*2.9;v=ss(0,.9,d*3.9);q[:,0]=p[:,0]*(1+.55*np.sin(np.minimum(v,1)*np.pi)-.25*v)+.025*np.sin(d*30+p[:,0]*6)*v;q[:,2]=p[:,2]-.30*ss(.10,1.2,d*3.9);return q
-    b.shape(beard,'beard');b.shape(lambda p:(p-[0,e[1]-.19,0])*[1.45,1.3,1.10]+[0,e[1]-.19,.02],'tash')
+    b.drop('beard');r=np.random.default_rng(7);L=[];T=[];jaw=e[1]-.36;end=b.B['Hips'][1]+.22 # the beard with a history: ninety locks from ear to ear, down over the belly to the belt
+    ys=np.linspace(jaw+.2,end-.2,60);fr=np.minimum.accumulate(front(b,'robe',ys)[::1])
+    for layer,num in ((0,34),(1,32),(2,24)):
+        for n in range(num):
+            u=(n+r.uniform(.2,.8))/num*2-1;a=u*1.32;x0=np.sin(a)*(.205-.02*layer);z0=e[2]+.17-np.cos(a)*(.235+.012*layer);y0=jaw+.045+.17*np.abs(u)**1.6-.03*(1-abs(u))-.012*layer;ln=(y0-end)*(1-.42*abs(u)**1.5)*(1-.13*layer)*r.uniform(.90,1.04);m=16;t=np.linspace(0,1,m)
+            y=y0-ln*t;wide=1+1.10*np.sin(np.minimum(t*1.25,1)*np.pi*.62)-.95*t**2.2;ph,am=r.uniform(0,6),r.uniform(.008,.022);x=x0*wide+am*np.sin(t*r.uniform(7,11)+ph)*ss(.05,.4,t);z=z0+(np.minimum(np.interp(-y,-ys,fr)-.035*layer,z0-.02*t)-z0)*ss(.02,.42,t)+.10*np.abs(x)*ss(.1,.5,t)+am*.6*np.cos(t*9+ph)
+            L.append((np.stack([x,y,z],1),(.036+.010*r.uniform(-1,1))*(1-t**2.4*.92)*(.55+.45*ss(0,.12,t)),.62));T.append(r.uniform(.72,1.22))
+    P,I,U,Q=tubes(L);T=np.array(T)[Q];g=.80+.20*np.sin(np.arange(len(P))*2.4);col=lin('#b88a52')*(T*g*(.78+.34*U))[:,None];hang=ss(.12,.75,U);b.add('beard_Hair','tash_Hair',P,I,col,{'Jaw':(1-ss(.05,.30,U)),'Beard1':ss(.05,.30,U)*(1-hang*.6),'Beard2':hang*.45,'Chest':ss(.25,.7,U)*.55})
+    b.shape(lambda p:(p-[0,e[1]-.19,0])*[1.7,1.6,1.25]+[0,e[1]-.196,.022],'tash')
     b.shape(lambda p:p+np.stack([0*p[:,0],.012+0*p[:,0],-.02+0*p[:,0]],1),'brow')
-    hy=b.M['hat_Felt']['POSITION'][:,1].min()
-    def hat(p): h=np.maximum(0,p[:,1]-hy-.10);q=(p-[0,hy,0])*[1.10,1.25,1.10]+[0,hy,0];q[:,0]+=h*.30;q[:,2]+=h*.25;q[:,1]+=.045*np.sin(p[:,0]*4+1)*ss(.3,.6,np.hypot(p[:,0],p[:,2]));return q
-    b.shape(hat,'hat','band');b.renormal('robe','beard','hat','cloak','lining')
-    for s,c in (('robe','#6b4a30'),('cloak','#2f6b46'),('lining','#7a4a2a'),('hat','#5a4030'),('band','#a8502c'),('beard','#b88a52'),('tash','#c09258'),('hair','#a5794a'),('brow','#8f6a3c'),('boots','#3a2a1c')): b.paint(s,c,.9)
+    hy=b.M['hat_Felt']['POSITION'][:,1].min();b.drop('hat','band');h=b.B['Head'];r=np.random.default_rng(11);n=64;cz=h[2]-.02
+    prof=[(.245,-.02),(.26,.01),(.46,.0),(.70,.015),(.86,.05),(.90,.085),(.86,.10),(.68,.055),(.45,.04),(.285,.07),(.270,.15),(.262,.22),(.255,.30),(.245,.38),(.225,.46),(.196,.54),(.160,.61),(.115,.67),(.062,.71),(0,.72)];V=[];C=[] # wide, crumpled, sat on more than once: the hat everybody remembers
+    for i,(R_,y) in enumerate(prof):
+        for k in range(n):
+            a=2*np.pi*k/n;up=ss(.12,.40,y);br=ss(.30,.85,R_)*(y<.12);w=br*(.075*np.sin(2*a+.6)+.045*np.sin(3*a+2.2)+.018*np.sin(7*a));f=1+up*(.10*np.sin(2*a+y*9)+.07*np.sin(3*a-y*13+1)+.04*np.sin(6*a+y*21));sag=-.16*up*np.exp(-(np.angle(np.exp(1j*(a-3.6)))/1.1)**2);V.append([R_*f*np.sin(a)+.13*max(0,y-.2),hy+y*1.02+w+sag-.030*np.sin(y*26+a)*up,cz-R_*f*np.cos(a)*1.07+.20*max(0,y-.2)]);q=.80+.26*r.uniform()+.20*np.sin(y*26+a)*up-.12*br;C.append(lin('#5a4030')*q if not .06<y<.17 or R_>.35 else lin('#a8502c')*(.85+.25*r.uniform()))
+    I=np.array([[i*n+k,i*n+(k+1)%n,(i+1)*n+k] for i in range(len(prof)-1) for k in range(n)]+[[i*n+(k+1)%n,(i+1)*n+(k+1)%n,(i+1)*n+k] for i in range(len(prof)-1) for k in range(n)]);V=np.array(V);tp=.6*ss(.35,.7,V[:,1]-hy);b.add('hat_Felt','robe_Felt',V,I[:,::-1],np.array(C),{'Hat':1-tp,'HatTip':tp})
+    # the staff: a root that was asked nicely, and what it holds. Hangs on GripL; its long axis is the grip's -Z (client/Anim/customer stands it up)
+    G=b.B['GripL'];m=40;t=np.linspace(-2.35,3.05,m);wx,wy=.035*np.sin(t*1.7+1)+.018*np.sin(t*4.1),.030*np.sin(t*1.3)+.016*np.sin(t*5.3);rad=(.052+.012*np.sin(t*6.1)+.010*np.sin(t*11))*(1-.25*ss(-.5,-2.3,t))
+    L=[(np.stack([wx,wy,-t],1),rad,1.)];T=[1.]
+    for q in range(5): # roots that close round the crystal
+        a=q*2*np.pi/5+.3;u=np.linspace(0,1,14);o=.055+.135*np.sin(u*np.pi*.80);L.append((np.stack([wx[-1]+o*np.cos(a+u*1.1),wy[-1]+o*np.sin(a+u*1.1),-(2.95+u*.62)],1),.030*(1-.72*u),1.));T.append(1.1)
+    P,I,U,Q=tubes(L,7);P=P+G;b.add('staff_Leather','boots_Leather',P,I,lin('#6a4c30')*(np.array(T)[Q]*(.80+.28*np.sin(np.arange(len(P))*1.7)))[:,None],{'GripL':np.ones(len(P))})
+    c0=np.array([wx[-1],wy[-1],-3.33]);kv=[];ks=6 # the crystal: six sides, a point at each end
+    for z,q in ((-.24,0.),(-.13,.075),(.12,.088),(.29,0.)):
+        for g in range(ks): kv.append(c0+[q*np.cos(g*np.pi/3+z),q*np.sin(g*np.pi/3+z),-z])
+    kv=np.array(kv);ki=np.array([[a*ks+g,a*ks+(g+1)%ks,(a+1)*ks+g] for a in range(3) for g in range(ks)]+[[a*ks+(g+1)%ks,(a+1)*ks+(g+1)%ks,(a+1)*ks+g] for a in range(3) for g in range(ks)]);fv=kv[ki].reshape(-1,3)+G;fi=np.arange(len(fv)).reshape(-1,3);b.add('crystal_Eyes','eyes_Eyes',fv,fi,np.repeat(np.linspace(.75,1.25,len(ki))[:,None],3,0)*np.array([.52,.86,.74]),{'GripL':np.ones(len(fv))})
+    b.renormal('robe','cloak','lining')
+    for s,c in (('robe','#6b4a30'),('cloak','#2f6b46'),('lining','#7a4a2a'),('beard','#b88a52'),('tash','#c09258'),('hair','#a5794a'),('brow','#8f6a3c'),('boots','#3a2a1c')): b.paint(s,c,.9)
     b.scale(1.03);b.save('ambrose')
 def hollow():
-    b=Body('brimble');k=Body('crake');b.drop('tash');b.borrow(k,'cloak','Chest',[.93,b.B['Chest'][1]/k.B['Chest'][1],.95]);b.borrow(k,'lining','Chest',[.93,b.B['Chest'][1]/k.B['Chest'][1],.95]);b.borrow(k,'clasp','Chest',[.93,b.B['Chest'][1]/k.B['Chest'][1],.95])
-    b.shape(face(b,.86,1.07,-.045,.02),'head','eyes','brow','hair');hy=b.M['hat_Felt']['POSITION'][:,1].min();b.shape(lambda p:(p-[0,hy,0])*[.94,1.12,.94]+[0,hy+.03,0],'hat','band')
+    b=Body('brimble');k=Body('crake');b.drop('tash');hb=b.B['Head'].copy();newhead(b,Body('ned'),1.0);b.shape(lambda p:p+(b.B['Head']-hb),'hat','band');b.borrow(k,'cloak','Chest',[.93,b.B['Chest'][1]/k.B['Chest'][1],.95]);b.borrow(k,'lining','Chest',[.93,b.B['Chest'][1]/k.B['Chest'][1],.95]);b.borrow(k,'clasp','Chest',[.93,b.B['Chest'][1]/k.B['Chest'][1],.95])
+    thin=face(b,.93,1.035,.004,.006);b.shape(thin,'head','eyes','brow','hair','hands');[b.bone(n,thin(b.B[n][None])[0]) for n in FB if n not in('Head','HairB')];hy=b.M['hat_Felt']['POSITION'][:,1].min();b.shape(lambda p:(p-[0,hy,0])*[.94,1.12,.96]+[0,hy+.02,0],'hat','band')
     for s,c in (('suit','#4d545e'),('cloak','#363c45'),('lining','#59616d'),('hat','#343941'),('band','#9aa3ad'),('tie','#aab4c0'),('shirt','#d4d8dc'),('hair','#a2a8b0'),('brow','#8d9299'),('boots','#1d1f22'),('clasp','#c9d0d8')): b.paint(s,c,.8)
     b.scale(1.05);b.save('hollow')
 def tansy():
     b=Body('dorcas');stout(b,.05,.20);b.shape(face(b,1.04,1.05,.11,.06),'head','eyes','brow');b.renormal('robe')
-    for s,c in (('robe','#3d4a2c'),('shawl','#5c5136'),('fringe','#6d6140'),('hat','#2f3a26'),('hair','#8f9486'),('brow','#6f7468'),('ladyboots','#2a2018')): b.paint(s,c,.95)
+    b.shape(lambda p:p+np.stack([p[:,0]*.03,0*p[:,0],-.075*ss(.05,-.2,p[:,2])],1),'shawl','fringe')
+    b.drop('hat');h=b.B['Head'];e=b.B['EyeR'];cy=e[1]+.13;cz=h[2]-.03;n=56;prof=[(.255,-.03),(.27,.0),(.42,-.035),(.56,-.03),(.60,.005),(.55,.02),(.40,.015),(.275,.05),(.262,.12),(.250,.20),(.222,.34),(.188,.48),(.158,.60),(.128,.72),(.096,.84),(.060,.95),(.022,1.03),(0,1.04)];V=[];C=[];r=np.random.default_rng(3)
+    for i,(R_,y) in enumerate(prof): # pointed, slept in, and it gave way half up
+        for k in range(n):
+            a=2*np.pi*k/n;t=np.clip(y/1.04,0,1);w=(.030*np.sin(2*a+1)+.020*np.sin(3*a+4)) if .3<R_<.7 else 0;f=1+(.055*np.sin(a*3+y*19)+.04*np.sin(a*5-y*31))*ss(.12,.4,y);bx=.05*t+.42*max(0,t-.42)**1.3;bz=.10*t+.62*max(0,t-.42)**1.25;V.append([R_*f*np.sin(a)*1.0+bx,cy+y-.55*max(0,t-.5)**1.6*1.04+w-.018*np.sin(y*34)*ss(.3,.5,y),cz-R_*f*np.cos(a)*1.1+bz]);C.append(lin('#2f3a26')*(.80+.30*r.uniform()+.12*np.sin(y*34)) if not .045<y<.125 else lin('#6b5a2e')*(.9+.2*r.uniform()))
+    I=np.array([[i*n+k,i*n+(k+1)%n,(i+1)*n+k] for i in range(len(prof)-1) for k in range(n)]+[[i*n+(k+1)%n,(i+1)*n+(k+1)%n,(i+1)*n+k] for i in range(len(prof)-1) for k in range(n)]);V=np.array(V);tp=ss(.45,.95,V[:,1]-cy);b.add('hat_Felt','robe_Felt',V,I[:,::-1],np.array(C),{'Hat':1-tp,'HatTip':tp})
+    b.drop('hair');L=[];T=[] # hair like a hedge in winter
+    for q in range(150):
+        a=r.uniform(.62,2*np.pi-.62);st=np.array([np.sin(a)*.205,e[1]+r.uniform(-.02,.12),h[2]-.02-np.cos(a)*.235]);m=11;t=np.linspace(0,1,m);ln=r.uniform(.30,.62);o=np.array([np.sin(a),0,-np.cos(a)]);k1,k2=r.uniform(0,6,2);x=st+o*(.13*np.sin(t*2.2)[:,None]*r.uniform(.5,1.5))+np.stack([.045*np.sin(t*r.uniform(5,12)+k1)*t,-ln*t**1.15,.045*np.cos(t*r.uniform(5,12)+k2)*t],1);L.append((x,np.maximum(.024*(1-t**1.5)*r.uniform(.6,1.25),.0015),.7));T.append(r.uniform(.6,1.25))
+    P,I,U,Q=tubes(L,5);b.add('hair_Hair','brow_Hair',P,I,lin('#a9a694')*(np.array(T)[Q]*(.75+.35*U))[:,None],{'Head':1-.75*ss(.2,.9,U),'HairB':.75*ss(.2,.9,U)})
+    for s,c in (('robe','#3d4a2c'),('shawl','#5c5136'),('fringe','#6d6140'),('brow','#6f7468'),('ladyboots','#2a2018')): b.paint(s,c,.95)
     b.save('tansy')
 def brack():
     b=Body('martha');n=Body('nib');b.drop('hat','band');b.borrow(n,'hat','Head',1.16,(0,.03,0));stout(b,.24,.10,.07);b.shape(face(b,1.10,.98),'head','eyes','brow');b.renormal('wool','jumper')
@@ -123,17 +184,28 @@ def brack():
     for s,c in (('wool','#22314f'),('jumper','#27395c'),('cloak','#1a2742'),('lining','#7c1526'),('hat','#1a2742'),('boots','#17130f'),('clasp','#d9a648'),('hair','#7a3b1f'),('brow','#5e2d17')): b.paint(s,c,.95)
     b.scale(1.15);b.save('brack')
 def pip():
-    b=Body('nib');a=Body('posy' if 0 else 'fenella');off=b.B['Neck']-a.B['Neck'];HD=('head','eyes','brow','hair')
-    FB=('Head','Jaw','EyeR','LidR','BrowR','MouthR','EyeL','LidL','BrowL','MouthL','HairB','Beard1','Beard2');k=.90
-    b.drop(*HD);b.borrow(a,'eyes','Neck',k);b.borrow(a,'brow','Neck',k);b.borrow(a,'hair','Neck',k);b.borrow(a,'head','Neck',k)
-    b.cut('hands',lambda p:p[:,1]<b.B['Neck'][1]-.3);a.cut('hands',lambda p:p[:,1]>a.B['Neck'][1]-.1);b.borrow(a,'hands','Neck',k) # that piece also holds the inside of the mouth and the lids
-    for n in FB: b.bone(n,b.B['Neck']+(a.B[n]-a.B['Neck'])*k)
-    h=b.B['Head'];b.shape(lambda p:p+[0,.02,.0],'hat')
-    def braids(p): # what falls below the jaw is plaited: two, to the front, over the scarf
-        q=p.copy();d=np.maximum(0,h[1]-.02-p[:,1]);s=np.sign(p[:,0])+(p[:,0]==0);k=ss(.0,.16,d);cx,cz=s*.25,h[2]-.10;tw=.62*(1-.22*np.abs(np.sin(d*17)));q[:,0]=p[:,0]*(1-k)+(cx+(p[:,0]-cx)*tw*.55)*k;q[:,2]=p[:,2]*(1-k)+(cz+(p[:,2]-cz)*tw*.42-.12*ss(.1,.4,d))*k;q[:,1]-=d*.55*k;return q
-    b.shape(braids,'hair');b.renormal('hair')
+    b=Body('nib');newhead(b,Body('fenella'),.90)
+    h=b.B['Head'];young=face(b,1.13,.89,-.030,-.012) # a child's face: round, short, a small nose, big eyes
+    e0=b.B['EyeR'].copy();b.shape(young,'head','brow','hair','hands','eyes')
+    for n in FB:
+        if n not in('Head','HairB'): b.bone(n,young(b.B[n][None])[0])
+    def eyes(p):
+        q=p.copy()
+        for s_ in (1,-1):
+            c=b.B['EyeR']*[s_,1,1];d=np.sqrt(((p-c)**2).sum(1));k=np.exp(-(d/.075)**2)*.16;q+=(p-c)*k[:,None]*[1,1,.0]
+        return q
+    b.shape(eyes,'head','hands','eyes');hy=b.M['hat_Tweed']['POSITION'][:,1].min();b.shape(lambda p:p+[0,-.03,.0],'hat')
+    b.cut('hair',lambda p:p[:,1]>h[1]-.09-.10*ss(-.02,.16,p[:,2]-h[2])) # the rest is drawn into the plaits
+    def nape(p): k=ss(h[1]+.10,h[1]-.10,p[:,1])*.22;q=p.copy();q[:,0]*=1-k*.6;q[:,2]=h[2]+(p[:,2]-h[2])*(1-k);return q
+    b.shape(nape,'hair');b.renormal('hair');L=[];T=[];r=np.random.default_rng(5)
+    for s_ in (1,-1): # two plaits, three strands each, over the scarf and down the front
+        m=64;t=np.linspace(0,1,m);y=h[1]-.02-1.02*t;x=s_*(.215+.075*np.sin(np.minimum(t*2.2,1)*np.pi*.5)-.05*t);sf=np.interp(-y,-np.linspace(h[1],h[1]-1.2,40),front(b,('scarf','waist'),np.linspace(h[1],h[1]-1.2,40),.34,.055));z=h[2]-.02+(np.minimum(sf,h[2]-.1)-h[2]+.02)*ss(.02,.30,t);R0=.047*(1-.45*t)
+        for g in range(3):
+            f=t*30+g*2*np.pi/3;L.append((np.stack([x+R0*1.05*np.sin(f),y,z-R0*.62*np.sin(2*f)],1),R0*.80*(1-.6*ss(.95,1,t)),1.));T.append(1+.12*g-.1)
+        L.append((np.stack([x[-4]+.004*np.zeros(8),y[-1]-.13*np.linspace(0,1,8),z[-1]+0*np.zeros(8)],1),.034*np.sin(np.linspace(.35,np.pi*.97,8)),1.));T.append(.9)
+    P,I,U,Q=tubes(L,7);b.add('plait_Hair','brow_Hair',P,I,lin('#c5612a')*(np.array(T)[Q]*(.82+.18*np.sin(np.arange(len(P))*1.9)))[:,None],{'Head':1-ss(.05,.35,U),'Chest':ss(.05,.35,U)})
     for s,c in (('boots','#3f2a1b'),('waist','#8a5a33'),('trousers','#4b4436'),('hat','#5d6b3c'),('scarf','#c46a34'),('hair','#c5612a'),('brow','#8f4520'),('shirt','#cdbb9a')): b.paint(s,c,.95)
     b.scale(.90);b.save('pip')
 if __name__=='__main__':
-    import sys
+    import sys;os.chdir(ROOT)
     for f in (sys.argv[1:] or ('ambrose','hollow','tansy','brack','pip')): globals()[f]()
