@@ -18,6 +18,8 @@ local DayHook = require(Shared.DayHook)
 local DayMakers = require(Shared.DayMakers)
 local DayLetter = require(Shared.DayLetter)
 local DayKinds = require(Shared.DayKinds)
+local WandMath = require(Shared.WandMath)
+local DayFit = require(Shared.DayFit)
 local Regulars = require(Shared.Story.Regulars)
 local Actor = require(Shared.Actor)
 local Newspaper = require(Shared.Story.Newspaper)
@@ -56,6 +58,8 @@ local OPEN = { -- which world prompts are live in which phase
 	till = { Day = true }, board = { Night = true }, grow = { Dawn = true, Closing = true }, stump = { Dawn = true }, maker = { Dawn = true, Day = true, Closing = true, Night = true }, letter = { Dawn = true, Day = true },
 }
 -- the first day has one way through it: nothing to read, nothing to choose from (talk/day.md)
+local treated = 0 -- the day of the last treat: one an evening from the jar, the catalogue sells as many as one likes
+local function treat() return if D.phase == "Closing" and treated ~= D.day and not DayGoal.next(D) then DayGoal.treat(D, Economy.upgradeCost) else nil end
 local LATER = { paper = true, catalogue = true, stump = true }
 local function first(): boolean return D.day <= 1 end
 local function updatePrompts()
@@ -67,6 +71,8 @@ local function updatePrompts()
 			if kind == "grow" then -- the next cart, the next shop: bought with one press, as soon as there is the money for it
 				local g = DayGoal.next(D)
 				on = on and g ~= nil and g.found and g.afford and not Economy.pendingStage
+				local x = if not g and OPEN[kind][D.phase] then treat() else nil
+				if x then on, g = true, { cost = x.cost, full = x.name } end
 				if on then q.ActionText, q.ObjectText = `Buy it: {g.cost} coins`, g.full end
 			elseif kind == "bell" then
 				q.ActionText = if D.phase == "Closing" then "Close for the night" else "Open the shop"
@@ -194,6 +200,11 @@ local function dress()
 	hook("paper", "PaperSpot", shop, { action = "Read", object = "The Crookwick Candle" }, function(p) Net.fire(p, "Open", "Newspaper", {}) end)
 	hook("grow", jar(shop) or "CertSpot", shop, { action = "Buy it", object = "The next one", hold = 0.6, dist = 11 }, function(p)
 		local g = DayGoal.next(D)
+		local x = if not g then treat() else nil
+		if x and Economy.buy(p, x.id) then
+			treated = D.day
+			Cast.goal("closing", {}, "Close for the night")
+		end
 		if g and Economy.buy(p, g.id) then tipped = os.clock() + DayJar.TIP end -- the jar goes over first (client/DayJar), then the new one comes
 		updatePrompts()
 	end)
@@ -439,6 +450,7 @@ local function planDay(event: string?)
 		paper = { headline = "NOTHING HAPPENED", lead = "Our printer is unwell.", articles = {}, date = Papers.today(D.day).text }
 	end
 	local n = Balance.customers(D.stage, Economy.effect("customers")) + (if D.day >= 2 then ({ 0, 1, 2, 3 })[math.clamp(#Players.list(), 1, 4)] else 0) -- one more for every pair of hands: the others serve the queue (server/DayLine)
+		 + (if D.flags.word == D.day then 2 else 0) -- wordOut
 		 + (if kind == "rush" then 3 elseif kind == "collector" then -1 else 0)
 	local tutorial = D.day == 1
 	local cases = CaseGen.day(rng, D.chapter, D.day, D.stage, if tutorial then (if #Players.list() > 2 then 2 else 1) else n, { memory = caseMemory, known = D.flags.patterns, people = D.flags.regulars })
@@ -519,6 +531,15 @@ local function oneWand(max: number)
 	while (next(D.wands) == nil and t < max) or (next(Crafting.jobs) and t < max + 60) do t += task.wait(0.25) end
 	if not D.flags.firstMade then Cast.flag("firstMade", true) end
 end
+-- somebody has seen the light, and comes while we are still at it
+local function onHisWay(case, after: number)
+	task.spawn(function()
+		local t = 0
+		while not Crafting.busy() and t < 20 and D.phase == "Dawn" do t += task.wait(0.25) end
+		task.wait(after)
+		if D.phase == "Dawn" and D.day == 1 then Customers.early(case) end
+	end)
+end
 -- the morning's goal counts: how many wands there are, how many people are coming
 dawnGoal = function()
 	local n = 0
@@ -530,7 +551,8 @@ dawnGoal = function()
 		return Cast.goal("maker", {}, "Whose old sign is that, across the lane?")
 	end
 	for _ in D.wands do n += 1 end
-	local k = math.min(#(Customers.today or {}), D.day + #Players.list() - 1, 4 + #Players.list()) -- enough to open with. Selling out is a triumph, not a mistake
+	local come = #(Customers.today or {})
+	local k = math.min(come, D.day + #Players.list() - 1, math.max(3 + #Players.list(), math.ceil(come * 0.75))) -- enough to open with. Selling out is a triumph, not a mistake
 	if n < k then Cast.goal("dawn", { n = n, k = k }, "Make wands, then ring the bell") else Cast.goal("dawn_open", {}, "Ring the bell to open") end
 end
 local function dawn()
@@ -568,6 +590,7 @@ local function dawn()
 	if D.day == 1 then
 		Cast.goal("tut_bench", {}, "Make your first wand")
 		task.spawn(Cast.event, "Dawn") -- he talks, you walk
+		onHisWay((Customers.today or {})[1], 9)
 		oneWand(150)
 		Net.all("Sound", "shop_bell", Cast.spot("Bell").Position)
 		Cast.say("pip", Cast.bark("pip_coming", {}, "Somebody's coming! Look as if you do this every day!"), { mood = "jolly", wait = false })
@@ -607,7 +630,7 @@ local function day()
 	Game.setPhase("Day")
 	Net.all("Sound", "shop_open", Cast.spot("Door").Position)
 	local kind = D.dayKind
-	Cast.goal(if kind == "rush" then "day_rush" else "day", {}, "Serve the queue")
+	if first() then Cast.goal("tut_look_up", {}, "There's somebody at the edge of your light") else Cast.goal(if kind == "rush" then "day_rush" else "day", {}, "Serve the queue") end
 	if first() then -- two short rounds: make one, sell one, make one, sell one. By then nobody needs telling
 		local all = Customers.today
 		Customers.plan({ all[1] })
@@ -617,9 +640,10 @@ local function day()
 		if next(D.wands) == nil then
 			Game.setPhase("Dawn")
 			Cast.goal("tut_more", {}, "Make another. Somebody has seen the light!")
+			onHisWay(all[1], 1)
 			oneWand(150)
 			Game.setPhase("Day")
-			Cast.goal("day", {}, "Serve the queue")
+			Cast.goal("tut_look_up", {}, "There's somebody at the edge of your light")
 		end
 		Customers.runDay()
 		task.wait(1)
@@ -633,6 +657,12 @@ local function day()
 		Economy.coins(n)
 		Economy.rep(Balance.rep.order)
 		Cast.toast("forged_paid", { coins = n }, "From the Watch, in a sock. +{coins}", "good", "coin")
+	end
+	do -- the shelf is what it is: whoever comes wants something that can be found on it (Shared/DayFit)
+		local shelf = {}
+		for _, w in D.wands do table.insert(shelf, w) end
+		DayFit.open(rng, Customers.today or {}, shelf, D.chapter, { match = WandMath.match, wants = Wants.list, give = DayMix.give, regular = function(c) local q = c.regular and Regulars.byId[c.regular] return q and q.wants end })
+		D.flags.pairBy, D.flags.pairThing = DayFit.alike(shelf)
 	end
 	if kindRats then DayRats.start() elseif kindWant then DayChores.start(kindWant) end
 	Customers.runDay()
@@ -649,7 +679,19 @@ local function day()
 end
 local function closingGoal()
 	local g = DayGoal.next(D)
-	if g and g.found and g.afford then Cast.goal("grow", { say = g.say, coins = g.cost }, "{say}: {coins} coins") else Cast.goal("closing", {}, "Close for the night") end
+	if g and g.found and g.afford then Cast.goal("grow", { say = g.say, coins = g.cost }, "{say}: {coins} coins") else
+		local x = treat() -- the money is there to be spent, also when the shop has all its floors
+		if x then Cast.goal("grow", { say = x.say, coins = x.cost }, "{say}: {coins} coins") else Cast.goal("closing", {}, "Close for the night") end
+	end
+end
+-- WORD GETS ROUND: a day on which everybody who came went home with a wand brings two more people tomorrow, and it is said when it happens
+local function wordOut()
+	local L = Economy.day
+	if D.day < 3 or L.sold < 5 or L.sold < L.customers then return end
+	D.flags.word = D.day + 1
+	State.patch({ flags = D.flags })
+	Net.all("Sound", "sting_upgrade", nil, { vol = 0.4 })
+	Cast.toast("word_out", { n = L.sold }, "All {n} went home with a wand. Word gets round: two more will come tomorrow.", "good", "star")
 end
 -- the first evening: no inspector, no paper. The money is in your hand, and there is a better cart for just that much
 local function firstEvening()
@@ -704,8 +746,15 @@ local function alone()
 	end)
 	if not ok then warn("[Game] alone: " .. tostring(e)) end
 end
+local tonight = {} -- the day's rockets: Economy.day is wiped before the evening begins
 local function evening(who: string?)
 	closingGoal()
+	if D.stage >= 2 and #tonight >= 2 then
+		State.patch({ rockets = { id = D.day, list = tonight } })
+		local gold = 0
+		for _, q in tonight do if q.big then gold += 1 end end
+		Cast.toast("rockets", { n = #tonight }, if gold > 0 then "{n} wands sold, and a rocket over the Lane for each. Look out for the gold one!" else "{n} wands sold, and a rocket over the Lane for each. Look up!", "good", "star")
+	end
 	local moved = false
 	waitReady("Locking up", function()
 		if Economy.pendingStage and os.clock() >= tipped then
@@ -730,6 +779,9 @@ local function closing()
 	Game.setPhase("Closing")
 	Customers.clear()
 	if first() then return firstEvening() end
+	tonight = Economy.day.rockets or {}
+	wordOut()
+	updatePrompts() -- the takings are in: what they buy (treat)
 	-- he comes when he has something to say. Every other evening the takings are a line, and the evening is yours at once
 	local core = if D.flags.endless then nil else DaySeven.due(D.flags)
 	local due = D.flags.certFirst ~= true or D.day % 4 == 0 or core ~= nil
