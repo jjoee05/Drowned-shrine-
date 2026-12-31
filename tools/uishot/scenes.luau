@@ -247,6 +247,7 @@ local function hud(state, act) return function(W)
 end end
 L.hud = hud(closing({ phase = "Day", day = 9, clock = 0.4, objective = "Somebody is at the counter." }))
 L.hudchapter = hud(closing({ phase = "Closing", day = 5, stage = 2, chapter = 2, flags = { seven = { oak = true, bridge = true } } }), function(W) local C = W.require("src/client/DayChapter.luau") C.ask(2) W.step(4) end) -- the card of a chapter (day)
+L.hudlegend = hud({ phase = "Dawn", day = 2, stage = 1, chapter = 1, coins = 10, objective = "Make wands: 0 of 2. Then ring the bell", flags = { missions = { oak = { n = 1, tries = 1 } } } }, function(W) local C = W.require("src/client/DayChapter.luau") C.ask("oak") W.step(4.6) end) -- home from a legend (day)
 L.hudnight = hud(closing({ phase = "Night", day = 9, objective = "Take the wedge to the oak", mission = { id = "oak", title = "The Falling Oak", bars = { { label = "The oak", value = 0.62 } } } }), function(W, H)
 	H.toast({ text = "A new core for the shelf: oak heart-grain.", tone = "good", icon = "wand" })
 	H.subtitle("Mother Tansy", "Stand on the side it isn't falling. That's the whole of forestry.", 6)

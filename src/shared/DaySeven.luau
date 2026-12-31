@@ -14,6 +14,11 @@ Seven.CARD = {
 	{ "Two Floors", "One hand has signed everything." },
 	{ "The Emporium", "One hollow left. Who is it for?" },
 }
+-- and the card when we come home from one of the seven (client/DayChapter): what is right again because we went
+Seven.DONE = {
+	oak = "It can lie down at last. The first of seven.", wood = "The trees stand still again, and know where they are.", bridge = "Somebody talked to him. Nobody had, for fifteen years.",
+	glade = "She went home by herself, and did not look afraid.", church = "The village can hear its bell again.", cliffs = "It burns. It will go on burning.", dragon = "That was the last of them. So why is he smiling?",
+}
 Seven.SHOWN, Seven.LONG = 4.95, 11 -- seconds until the case is turned to us, and until it is put away
 local function has(flags, id): boolean local m = flags and flags.missions and flags.missions[id] return m ~= nil and (m.n or 0) > 0 end
 function Seven.won(flags: any): { string }
