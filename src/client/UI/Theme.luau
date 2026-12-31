@@ -745,6 +745,7 @@ local function selectionImage() -- what the pad stands on: a clean gold line wit
 	return s
 end
 local selShared
+local THUMB = 106 -- the least a thumb should have to hit, in panel units (about 41 points on a phone)
 -- makes any TextButton behave: hover lift, press squash, sounds. o = {on, lift, hover=function(bool), sound, tilt}
 function Theme.wire(b, o)
 	o = o or {}
@@ -766,17 +767,17 @@ function Theme.wire(b, o)
 	b.MouseLeave:Connect(function() hover(false) end)
 	b.SelectionGained:Connect(function() hover(true) end)
 	b.SelectionLost:Connect(function() hover(false) end)
-	b.InputBegan:Connect(function(i)
+	local function down(i)
 		if b:GetAttribute("Off") then return end
 		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch or i.KeyCode == Enum.KeyCode.ButtonA then tween(s, 0.07, { Scale = 0.94 }) end
-	end)
-	b.InputEnded:Connect(function(i)
+	end
+	local function up(i)
 		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch or i.KeyCode == Enum.KeyCode.ButtonA then
 			tween(s, 0.22, { Scale = if hovered and i.UserInputType ~= Enum.UserInputType.Touch then (o.lift or 1.045) else 1 }, Enum.EasingStyle.Back)
 		end
-	end)
+	end
 	local last = 0
-	b.Activated:Connect(function()
+	local function act()
 		if b:GetAttribute("Off") then
 			Theme.sound("bad", { vol = 0.6 })
 			Theme.shake(b, 7, 0.25)
@@ -788,14 +789,27 @@ function Theme.wire(b, o)
 		tween(s, 0.25, { Scale = if hovered then (o.lift or 1.045) else 1 }, Enum.EasingStyle.Back)
 		if o.sound ~= false then Theme.sound(o.sound or "press") end
 		if o.on then o.on() end
-	end)
-	return b
+	end
+	b.InputBegan:Connect(down)
+	b.InputEnded:Connect(up)
+	b.Activated:Connect(act)
+	return b, act, down, up
 end
 function Theme.button(parent, x, y, w, h, o) -- bare hit area with behaviour; draw into it yourself
 	o = o or {}
 	local b = new("TextButton", { Name = o.name or "Button", Size = UDim2.fromOffset(w, h) })
 	place(b, x, y, w, h, o)
-	Theme.wire(b, o)
+	local _, act, down, up = Theme.wire(b, o)
+	if Theme.device() == "touch" then -- a thumb is wider than it looks: the button answers a little outside its edges (o.reach = how far)
+		local far = o.reach or 8
+		local rx, ry = math.clamp((THUMB - w) / 2, 0, far), math.clamp((THUMB - h) / 2, 0, far)
+		if rx + ry > 0 then
+			local r = new("TextButton", { Name = "Reach", Size = UDim2.fromOffset(w + rx * 2, h + ry * 2), Position = UDim2.fromOffset(-rx, -ry), ZIndex = -1, Selectable = false, Parent = b })
+			r.InputBegan:Connect(down)
+			r.InputEnded:Connect(up)
+			r.Activated:Connect(act)
+		end
+	end
 	b.Parent = parent
 	return b
 end
@@ -847,7 +861,7 @@ end
 -- round wax "close" button, top right of most panels
 function Theme.closeButton(parent, cx, cy, on)
 	local d = 74
-	local b = Theme.button(parent, cx, cy, d, d, { anchor = { 0.5, 0.5 }, on = on, sound = "back", z = 40, name = "Close" })
+	local b = Theme.button(parent, cx, cy, d, d, { anchor = { 0.5, 0.5 }, on = on, sound = "back", z = 40, name = "Close", reach = 20 })
 	local x = box(b, 0, 0, d, d, { grad = { hex("#2b2420"), hex("#0e0b0a") }, corner = 0.5, stroke = 2, strokeColor = C.gilt, strokeTrans = 0.25, z = 2 })
 	Theme.line(x, d * 0.36, d * 0.36, d * 0.64, d * 0.64, 3, C.cream, { round = true })
 	Theme.line(x, d * 0.64, d * 0.36, d * 0.36, d * 0.64, 3, C.cream, { round = true })

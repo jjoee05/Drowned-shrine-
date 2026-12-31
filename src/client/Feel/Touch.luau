@@ -22,6 +22,7 @@ local PLACE = {
 	Inspect = { x = 102, y = 262, d = 50, text = "Look", tone = "#3a2415" },
 	Pause = { x = 36, y = 318, d = 44, text = "", tone = "#3a2415" },
 }
+Touch.PLACE = PLACE -- the pause board draws the phone from this
 local gui: any, layer: any, stick: any, knob: any, chevron: any
 local discs = {} -- [action] = {frame, scale, glow, d}
 local wanted = {}

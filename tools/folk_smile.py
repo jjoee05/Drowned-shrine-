@@ -1,5 +1,5 @@
 """python3 tools/folk_smile.py <folder with *.glb> : gives MouthR and MouthL the CORNERS of the mouth. As made, they hold the middle of the upper lip and the cheek, so lifting them turned a smile upside down.
-Only bone weights change, no picture, and a body already done is left alone. Runs on the unpacked bodies (build/folk here; assets/people in deploy, right after xz -dkf). When the uploaded bodies have been through this, set `corners = true` in src/shared/FolkSmile.luau. Owner: characters."""
+Only bone weights change, no picture, and a body already done is left alone. Runs on the unpacked bodies (build/folk here; assets/people in deploy, right after xz -dkf). src/shared/FolkSmile.luau tells by itself which of them the game has got. Owner: characters."""
 import json,struct,glob,os,sys,numpy as np
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from folk_dress import dress # hair, caps and scarves seen from one metre
@@ -50,6 +50,15 @@ def smile(b):
     out,a,b_=lean(struct.pack('<4sII',b'glTF',2,20+len(h)+len(body))+struct.pack('<I4s',len(h),b'JSON')+h+body)
     return out,a,b_
 if __name__=='__main__':
+    if len(sys.argv)>1 and sys.argv[1]=='pack': # python3 tools/folk_smile.py pack [who ...] : finishes the bodies in assets/people themselves, so an upload needs no step of its own
+        import lzma,re;from folk_kin import raw
+        ids=sys.argv[2:] or re.findall(r'^\t(\w+) = \{ age',open('src/shared/PeopleWay.luau').read(),re.M);a=b=n=0
+        for w in ids:
+            r=smile(bytearray(raw(w)))
+            if not r: print('not done:',w);continue
+            with lzma.open(f'assets/people/{w}.glb.xz','wb',preset=9) as q: q.write(r[0])
+            n+=1;a+=r[1];b+=r[2]
+        print(n,'bodies finished and packed;',a//max(n,1),'triangles each before,',b//max(n,1),'after');sys.exit()
     n=a=b=0
     for f in sorted(glob.glob(os.path.join(sys.argv[1],'*.glb'))):
         r=smile(bytearray(open(f,'rb').read()))

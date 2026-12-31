@@ -6,10 +6,15 @@ ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
 def lin(h): # dyed with plants and worn for years: never as loud as the number
     c=lin0(h);l=c@[.2126,.7152,.0722];return (l+(c-l)*.52)*.95+.004
 lin0=lambda h:np.array([(lambda c:c/12.92 if c<=.04045 else ((c+.055)/1.055)**2.4)(int(h[i:i+2],16)/255) for i in(1,3,5)])
+RAW='c7123e8' # assets/people holds FINISHED bodies since 31 Dec (light, dressed, with a smile: tools/folk_smile.py). As they were made, 102,000 triangles each, they are in this commit
+def raw(who):
+    import subprocess
+    r=subprocess.run(['git','show',f'{RAW}:assets/people/{who}.glb.xz'],capture_output=True)
+    return lzma.decompress(r.stdout) if r.returncode==0 else lzma.open(f'assets/people/{who}.glb.xz').read()
 class Body:
     def __init__(s,who):
         s.keep=isinstance(who,(bytes,bytearray))
-        d=bytes(who) if isinstance(who,(bytes,bytearray)) else lzma.open(f'assets/people/{who}.glb.xz').read();l=struct.unpack('<I',d[12:16])[0];s.j=j=json.loads(d[20:20+l]);o=28+l;s.N=j['nodes'];s.par={c:i for i,x in enumerate(s.N) for c in x.get('children',[])};s.names=[s.N[i]['name'] for i in j['skins'][0]['joints']]
+        d=bytes(who) if isinstance(who,(bytes,bytearray)) else raw(who);l=struct.unpack('<I',d[12:16])[0];s.j=j=json.loads(d[20:20+l]);o=28+l;s.N=j['nodes'];s.par={c:i for i,x in enumerate(s.N) for c in x.get('children',[])};s.names=[s.N[i]['name'] for i in j['skins'][0]['joints']]
         def acc(i): a=j['accessors'][i];v=j['bufferViews'][a['bufferView']];t=np.dtype(CT[a['componentType']]);n=NC[a['type']];return np.ndarray((a['count'],n),t,d,o+v.get('byteOffset',0)+a.get('byteOffset',0),strides=(v.get('byteStride') or t.itemsize*n,t.itemsize)).copy()
         s.M={}
         for m in j['meshes']:
@@ -64,7 +69,9 @@ class Body:
         for m in s.M.values(): m['POSITION']=(m['POSITION']*k).astype(np.float32)
         s.B={n:p*k for n,p in s.B.items()}
     def save(s,who):
-        with lzma.open(f'assets/people/{who}.glb.xz','wb',preset=6) as q: q.write(s.bytes())
+        from folk_smile import smile
+        g=s.bytes();r=smile(bytearray(g))
+        with lzma.open(f'assets/people/{who}.glb.xz','wb',preset=9) as q: q.write(r[0] if r else g)
         print(who,len(s.M),'pieces',os.path.getsize(f'assets/people/{who}.glb.xz')//1024,'KB')
     def bytes(s):
         j=s.j;ix={x['name']:i for i,x in enumerate(s.N)};w0={}
@@ -206,6 +213,20 @@ def pip():
     P,I,U,Q=tubes(L,7);b.add('plait_Hair','brow_Hair',P,I,lin('#c5612a')*(np.array(T)[Q]*(.82+.18*np.sin(np.arange(len(P))*1.9)))[:,None],{'Head':1-ss(.05,.35,U),'Chest':ss(.05,.35,U)})
     for s,c in (('boots','#3f2a1b'),('waist','#8a5a33'),('trousers','#4b4436'),('hat','#5d6b3c'),('scarf','#c46a34'),('hair','#c5612a'),('brow','#8f4520'),('shirt','#cdbb9a')): b.paint(s,c,.95)
     b.scale(.90);b.save('pip')
+# three whose own faces came out wrong: a squashed nose and a flat skull, a chin like a shovel, cheeks like dough. Safe to run twice: every piece of the old head goes
+def swap(who,donor,wide=1,long=1,nose=0,chin=0,keep=(),tash=None,hair=None,brow=None,skin=None):
+    b=Body(who);a=Body(donor);hb=b.B['Head'].copy();old=b.M;kept={n:m for n,m in b.M.items() if n.startswith(keep)} if keep else {};parts=[p for p in('eyes','brow','hair','head') if p not in keep]
+    if tash: b.drop('tash')
+    newhead(b,a,1.0,parts)
+    if tash: b.borrow(a,'tash','Neck',1.0)
+    b.M.update(kept);b.shape(lambda p:p+(b.B['Head']-hb),'hat','band',*keep)
+    f=face(b,wide,long,nose,chin);b.shape(f,'head','eyes','brow','tash',*(() if 'hair' in keep else ('hair',)));b.shape(lambda p:np.where(p[:,1:2]>b.B['Neck'][1]-.05,f(p),p),'hands');[b.bone(n,f(b.B[n][None])[0]) for n in FB if n not in('Head','HairB')]
+    for s,c in (('hair',hair),('brow',brow),('tash',hair)):
+        if c: b.paint(s,c,.9)
+    b.save(who)
+def osric(): swap('osric','rafe',1.07,.97,-.01,.0,hair='#5a4030',brow='#4a3426')
+def percy(): swap('percy','tobias',.97,1.03,.02,.008,tash=True,hair='#6e4a2e',brow='#5a3c26')
+def moll(): swap('moll','fenella',1.12,.96,.012,-.004,hair='#c9ab74',brow='#a08256')
 if __name__=='__main__':
     import sys;os.chdir(ROOT)
     for f in (sys.argv[1:] or ('ambrose','hollow','tansy','brack','pip')): globals()[f]()

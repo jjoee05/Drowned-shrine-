@@ -22,6 +22,16 @@ for name, a in P.actions do
 		ok(found, name .. ": at names an event")
 	end
 	for _, e in a.ev or {} do ok(e[1] < a.dur, name .. " event in time") end
+	for _, h in { a.H or false, a.takesH and a.takesH[1] or false, a.takesH and a.takesH[2] or false } do -- the hand with a lantern in it
+		if not h then continue end
+		local last, worst = nil, 0
+		for t = 0, a.dur, 1 / 240 do
+			local p = P.track(h, a.dur, t, P.right.lantern, false)
+			if last then for i = 1, 3 do worst = math.max(worst, math.abs(p[i] - last[i])) end end
+			last = p
+		end
+		ok(worst < 0.1, `{name} H never teleports ({worst})`)
+	end
 	for side, keys in { R = a.R or false, L = a.L or false } do
 		if not keys then continue end
 		local abs = if side == "R" then a.absR else a.absL
@@ -69,6 +79,63 @@ for name in Hold.knows do
 		ok(hi - lo > 0.05, `{name} {side} held: a statue ({hi - lo})`)
 		ok(near < -0.45, `{name} {side} held: in the eye ({near})`)
 	end
+end
+-- the lantern while one stands: a minute of it never jumps, never freezes, keeps to its own side; and rests while there is something to do
+do
+	local fs, luau, R = require("@lune/fs"), require("@lune/luau"), require("@lune/roblox")
+	local function load(n) return luau.load(fs.readFile("src/client/Feel/" .. n .. ".luau"), { debugName = n, environment = setmetatable({ Vector3 = R.Vector3, CFrame = R.CFrame, require = function(q) return load((string.gsub(q, "^%./", ""))) end }, { __index = getfenv() }) })() end
+	local Carry = load("Carry")
+	local seed = 5
+	local function random() seed = (seed * 16807) % 2147483647 return seed / 2147483647 end
+	local c = Carry.new(random)
+	local last, worst, lo, hi, side, tilt = nil, 0, 9, -9, 9, 0
+	local function run(seconds, quiet)
+		for _ = 1, seconds * 60 do
+			c:step(1 / 60, { phase = 0, amp = 0, run = 0, ahead = 0, side = 0, grounded = true, bob = 1 })
+			local h = c:light(1 / 60, quiet)
+			local p = table.clone(P.right.lantern)
+			c:add(p, -1, 0.55, true)
+			for i = 1, 9 do ok(p[i] == p[i], "lantern NaN") end
+			if last then for i = 1, 3 do worst = math.max(worst, math.abs(p[i] - last[i])) end end
+			lo, hi, side, tilt = math.min(lo, p[2]), math.max(hi, p[2]), math.min(side, p[1]), math.max(tilt, math.abs(h.X), math.abs(h.Z))
+			last = p
+		end
+	end
+	run(60)
+	ok(worst < 0.03, `lantern jumps {worst}`)
+	ok(hi - lo > 0.25, `lantern: a statue ({hi - lo})`)
+	ok(side > 1.1, `lantern comes across to {side}`)
+	ok(tilt > 0.05 and tilt < 0.5, `lantern swings {tilt}`)
+	run(4, true)
+	ok(math.abs(last[2] - P.right.lantern[2]) < 0.06, `lantern does not rest ({last[2]})`)
+end
+-- being carried: a gallop moves the arms, smoothly; one's own legs, a lift, standing and being put elsewhere do not count
+do
+	local fs, luau, R = require("@lune/fs"), require("@lune/luau"), require("@lune/roblox")
+	local function load(n) return luau.load(fs.readFile("src/client/Feel/" .. n .. ".luau"), { debugName = n, environment = setmetatable({ Vector3 = R.Vector3, CFrame = R.CFrame, require = function(q) return load((string.gsub(q, "^%./", ""))) end }, { __index = getfenv() }) })() end
+	local Riding = load("Riding")
+	local function go(at, walking, seconds, rate)
+		local r, last, worst, lo, hi, most = Riding.new(), nil, 0, 9, -9, 0
+		for i = 1, seconds * rate do
+			r:step(1 / rate, at(i / rate), walking)
+			local p = table.clone(P.right.wand)
+			r:add(p, 1)
+			for q = 1, 9 do ok(p[q] == p[q], "riding NaN") end
+			if last then for q = 1, 3 do worst = math.max(worst, math.abs(p[q] - last[q])) end end
+			lo, hi, most, last = math.min(lo, p[2]), math.max(hi, p[2]), math.max(most, r.k), p
+		end
+		return worst, hi - lo, most, r
+	end
+	local function gallop(t) return R.CFrame.new(0, 5 + 0.42 * math.sin(t * 14.5), -62 * t) end
+	for _, rate in { 60, 30, 20 } do
+		local worst, swing, k = go(gallop, 0, 8, rate)
+		ok(k > 0.95 and swing > 0.15, `a gallop at {rate}: {k}, moves {swing}`)
+		ok(swing < 0.9 and worst < 0.14 * 60 / rate, `a gallop at {rate}: jumps {worst}, moves {swing}`)
+	end
+	local _, _, onFoot = go(function(t) return R.CFrame.new(0, 5, -22 * t) end, 22, 5, 60)
+	local _, _, lift = go(function(t) return R.CFrame.new(0, 5 + 12 * t, 0) end, 0, 5, 60)
+	local _, _, put = go(function(t) return R.CFrame.new(if t > 2 then 900 else 0, 5, 0) end, 0, 5, 60)
+	ok(onFoot == 0 and lift == 0 and put < 0.05, `not riding: on foot {onFoot}, in a lift {lift}, put elsewhere {put}`)
 end
 -- what the hand does when a button is pressed on something (Hud): every prompt in the game finds a movement that exists
 for text, want in { ["Pick up"] = "take", ["Take another wand"] = "take", ["Buy it: 40 coins"] = "take", ["Open the shop"] = "open", ["Go home"] = "open", ["Set off"] = "open", ["Speak to them"] = "greet", ["Stroke"] = "stroke", ["Read the label"] = "peer", ["Look closer"] = "peer", ["Give the wand"] = "", ["Make a wand"] = "reach" } do

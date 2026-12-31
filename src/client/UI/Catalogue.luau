@@ -213,7 +213,7 @@ return function(ui, d)
 		if keep then rows.CanvasPosition = keep end
 	end
 	for i, q in { { "fit", "Fittings" }, { "store", "Stores" } } do
-		tabs[q[1]] = Theme.brassButton(list, 36 + (i - 1) * 300, 26, 284, 78, { text = q[2], size = 40, on = function()
+		tabs[q[1]] = Theme.brassButton(list, 36 + (i - 1) * 300, 26, 284, 78, { text = q[2], size = 40, reach = 14, on = function()
 			tab = q[1]
 			for k, b in tabs do Theme.pop(b, if k == tab then 1.06 else 1) end
 			drawList()

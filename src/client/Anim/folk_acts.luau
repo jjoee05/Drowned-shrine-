@@ -107,7 +107,8 @@ function F.build(H)
 		hand(T, s, lerp(T["ax" .. s], x, k), lerp(T["ay" .. s], y, k), lerp(T["az" .. s], z, k), lerp(T["px" .. s], px or 0.4, k), lerp(T["py" .. s], py or -1, k), lerp(T["pz" .. s], pz or 0.5, k))
 	end
 	local OWN = { -- the ways of standing that belong together in one person; the first is his usual one
-		{ "down", "belt", "wrist" }, { "clasp", "down", "wrist" }, { "belt", "down", "clasp" }, { "behind", "half", "down" }, { "wrist", "clasp", "down" }, { "clasp", "belt", "down" }, { "down", "half", "wrist" }, { "half", "behind", "belt" },
+		{ "down", "belt", "elbow" }, { "clasp", "down", "wrist" }, { "belt", "down", "hip" }, { "behind", "half", "down" }, { "elbow", "hip", "down" }, { "hip", "down", "belt" }, { "down", "half", "elbow" }, { "half", "behind", "belt" },
+		{ "belt", "behind", "down" }, { "hip", "elbow", "belt" }, { "hips", "down", "hip" }, { "wrist", "elbow", "down" },
 	}
 	local function touch(T, m, s, k, p, px, py, pz) -- a hand to a place given in his chest's own space
 		local S = m.sh[s]
@@ -289,7 +290,7 @@ function F.build(H)
 			wrist(T, "R", 0.1, 0.15, 0.85)
 		elseif not busy and (c.s.speed or 0) < 0.4 then
 			-- how he likes to stand: two or three ways of his own, changed as he shifts his weight; one he changes less than the other. Never two arms alike
-			local own = OWN[1 + floor(hash(seed * 1.7 + 4) * #OWN * 0.999)]
+			local own = OWN[1 + floor(hash((m.whoN or seed) * 1.7 + 4) * #OWN * 0.999)]
 			local way2 = own[1 + floor(hash((m.stood or 0) * 3.3 + seed) ^ 1.5 * #own * 0.999)]
 			if c.tone == "shy" or c.tone == "sad" then way2 = if hash(seed) > 0.5 then "clasp" else "wrist" end
 			if way2 == "behind" and not F.slim(c.s.girth) then way2 = "wrist" end
@@ -308,6 +309,17 @@ function F.build(H)
 				hand(T, b, -0.62, -1.16, -0.68, 0.75, -0.3, 0.6)
 				wrist(T, a, 0.15, 0.1, 0.5)
 				wrist(T, b, 0.05, 0.05, 0.72)
+			elseif way2 == "elbow" then -- one arm hangs, the other reaches across and holds it at the elbow
+				hand(T, a, -0.02, -1.44, -0.36, 0.45, -0.1, 1)
+				hand(T, b, -0.84, -1.13, -0.70, 0.8, -0.5, 0.4)
+				wrist(T, b, 0.05, 0.1, 0.6)
+			elseif way2 == "hip" or way2 == "hips" then -- a hand on the hip, over the leg that carries him
+				local n = if way2 == "hips" then 2 else 1
+				for q = 1, n do
+					local h = if q == 1 then a else b
+					hand(T, h, 0.20, -1.14, -0.42, 1, 0, 0.5)
+					wrist(T, h, 0.3, 0.1, 0.5)
+				end
 			elseif way2 == "belt" then -- a thumb in the belt, the elbow out behind
 				hand(T, a, -0.08, -1.17, -0.52 - (if c.s.girth then 0.35 * max(0, (c.s.girth.f and c.s.girth.f[4] or 0.45) - 0.45) else 0), 1, -0.15, 0.6)
 				wrist(T, a, 0.35, 0.15, 0.55)
@@ -770,17 +782,26 @@ function F.build(H)
 		A.idle(T, c)
 		local t = c.at
 		local k = pulse(t, 0, 0.55, 2.9, 3.55)
+		local ah = pulse(t, 2.30, 2.48, 2.95, 3.5) -- and there it is: the thought arrives, the brows go up, the finger leaves the chin with it
 		if c.rightBusy or c.leftBusy or c.carrying then k = 0 end
 		to(T, "L", k, -0.86, -0.90, -0.60, 0.8, -0.8, 0.4)
 		wrist(T, "L", -0.1, 0.1 * k, 0.75)
-		if c.m.chin then touch(T, c.m, "R", k, c.m.chin + Vector3.new(0.10, -0.47 + 0.025 * sin(t * 3.1) * k, -0.05), 0.45, -1, 0.1) else to(T, "R", k, -0.50, -0.14, -0.72, 0.35, -1, 0) end -- it is ON the chin, and strokes it
-		wrist(T, "R", -0.55 * k, 0.15 * k, 0.8)
+		if c.m.chin then touch(T, c.m, "R", k, c.m.chin + Vector3.new(0.09 + 0.10 * ah, -0.33 + 0.035 * sin(t * 3.1) * (k - ah) - 0.02 * ah, -0.07 - 0.26 * ah), 0.45, -1, 0.1) else to(T, "R", k, -0.50, -0.14, -0.72, 0.35, -1, 0) end -- it is ON the chin, and strokes it
+		wrist(T, "R", -0.55 * k + 0.25 * ah * k, 0.15 * k, 0.8)
+		T.nrx += 0.34 * ah
+		T.crx += 0.05 * ah
+		T.brR += 0.35 * ah
+		T.brL += 1.0 * ah
+		T.lid += 0.35 * ah
+		T.smR += 0.55 * ah
+		T.smL += 0.55 * ah
+		if not c.m.voice then T.jaw = max(T.jaw, 0.22 * ah) end
 		T.nrx -= 0.26 * k -- the head comes down to the hand
 		T.crx -= 0.05 * k
 		T.hx += 0.05 * k * c.m.side
 		T.nrz += 0.09 * k
 		T.nry += 0.06 * k
-		if k > 0.2 then T.glanceP, T.glanceY = 0.22, -0.35 + 0.3 * noise(t * 0.45, c.seed) end
+		if k > 0.2 and ah < 0.1 then T.glanceP, T.glanceY = 0.22, -0.35 + 0.3 * noise(t * 0.45, c.seed) end
 		T.brR += 0.45 * k
 		T.brL -= 0.2 * k
 	end
@@ -857,14 +878,17 @@ function F.build(H)
 	function A.angry(T, c) -- he comes at you over the counter: chin out, and the flat of his hand comes down on every point he makes; the last one hardest
 		A.idle(T, c)
 		local t = c.at
-		local k = pulse(t, 0, 0.3, 1.95, 2.55)
+		local k = pulse(t, 0, 0.3, 2.35, 2.95)
 		local hit = 0
 		for n, at in { 0.52, 0.92, 1.42 } do
 			local x = t + 0.12 - at
 			hit += (if n == 3 then 1.35 else 0.9) * (0.8 * ss(-0.24, -0.06, x) * (1 - ss(-0.05, 0.04, x)) - 1.0 * ss(-0.05, 0.05, x) * (1 - ss(0.10, 0.34, x)))
 		end
+		local bah = pulse(t, 1.72, 1.88, 2.35, 2.95) -- and then he throws the whole matter away from him
 		mood(T, "angry", 1)
-		T.crx -= 0.20 * k - 0.07 * hit * k
+		T.crx -= 0.24 * k - 0.13 * hit * k - 0.22 * bah
+		T.nry += (if c.rightBusy or c.carrying then -0.42 else 0.42) * bah
+		T.nrx += 0.10 * bah
 		T.hrx -= 0.05 * k
 		T.hz -= 0.16 * k
 		T.nrx += 0.40 * k + 0.06 * min(0, hit) * k
@@ -873,7 +897,9 @@ function F.build(H)
 		local s = if c.rightBusy or c.carrying then "L" else "R"
 		T.cry += (if s == "R" then 0.16 else -0.16) * k
 		if not (s == "L" and c.leftBusy) then
-			to(T, s, k, -0.12, -0.60 + 0.22 * hit, -1.10 - 0.04 * hit, 0.6, -1, 0.4)
+			to(T, s, k * (1 - bah), -0.12, -0.60 + (if hit > 0 then 0.62 else 0.20) * hit, -1.10 + 0.10 * max(0, hit), 0.6, -1, 0.4)
+			to(T, s, bah, 1.15, -0.34, -0.42, 0.7, -1, 0.3)
+			if bah > 0 then T.snap = true end
 			wrist(T, s, -0.15 * hit, 0.35 * k, 0.12)
 		end
 		local o = if s == "R" then "L" else "R"
