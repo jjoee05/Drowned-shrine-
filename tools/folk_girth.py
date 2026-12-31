@@ -1,4 +1,5 @@
 """python3 tools/folk_girth.py : how far each person's body and clothes stand out in front, behind and to the side, measured on the bodies themselves -> src/shared/FolkGirth.luau (client/Anim keeps hands outside it) and build/folk/girth.json. Owner: characters."""
+# 31 Dec: do not run this again for the shawl wearers (nan adela avery moll dorcas hester lil edie granny tansy): their folds and pins count as girth here, and every hand then 'goes through the coat'. Their numbers are from before the folds.
 import json,struct,os,numpy as np
 os.chdir(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'))
 B=json.load(open('build/folk/bones.json'));out={}
