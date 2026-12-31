@@ -118,7 +118,7 @@ for s,q in((1,'R'),(-1,'L')):
     ld.append(k.on('Head',tube([o+A(s*(.22-.07*abs(np.cos(a))),np.sin(a)*(.36 if np.sin(a)<0 else .30),np.cos(a)*.52) for a in np.linspace(0,2*np.pi,17)],lambda t:.10+.025*np.sin(t*40),lambda u,vv,p:np.repeat(DK[None]*.8,len(u),0)*(1+.3*noise(p*5,2))[:,None],7,34)))
 k.add('eyes','Eyes',*ey);k.add('lids','Skin',*ld)
 # ── wings: finger bones with knuckles, and skin like a bat's: veins, a paler light through it, tears at the edge
-WY=16.4;wri=A(22.5,WY,-6.5);elb=A(10.8,WY,2.2);sho=A(3.3,WY,-5);rad=np.pi/180;fang=[a*rad for a in(7,33,59,86)];flen=[24.5,25.5,22.5,18.5];fore=np.arctan2(elb[2]-wri[2],elb[0]-wri[0]);pt=lambda a,l,y=0:wri+A(np.cos(a)*l,y,np.sin(a)*l)
+WY=16.4;wri=A(22.5,WY,-6.5);elb=A(10.8,WY,2.2);sho=A(3.3,WY,-5);rad=np.pi/180;fang=[a*rad for a in(7,33,59,86)];WS=1.5;flen=[24.5*WS,25.5*WS,22.5*WS,18.5*WS];fore=np.arctan2(elb[2]-wri[2],elb[0]-wri[0]);pt=lambda a,l,y=0:wri+A(np.cos(a)*l,y,np.sin(a)*l)
 fing=[];web=[]
 def veil(f,uv,seed,nu,nv,b,s,tear=1.):
     nu,nv=int(nu*1.7),int(nv*.62);U,V=np.meshgrid(np.linspace(0,1,nu+1),np.linspace(0,1,nv+1)**.8);u,vv=U.ravel(),V.ravel();Q=np.random.RandomState(int(seed)*7+3);end=1-.035*np.abs(noise(np.c_[u*16,0*u,0*u+seed],3))-.05*np.abs(noise(np.c_[u*5,0*u,0*u+seed],7))
@@ -138,15 +138,15 @@ def quad(a,b,c,d,edge):
     a,b,c,d=map(lambda q:A(*q),(a,b,c,d))
     def f(u,vv): e=4*u*(1-u);u_,v_=u[:,None],vv[:,None];p=(a+(b-a)*u_)*(1-v_)+(d+(c-d)*u_)*v_;p[:,1]-=.35*e*vv;p[:,2]-=edge*e*vv*vv;return p
     return f
-c3=(fang[2]+fang[3])/2;c4=(fang[3]+fore)/2;r3=17.2;r4=17;cr=pt(c4-.05,r4+.2,-.7);tr=A(8.2,WY-.5,10.6)
+c3=(fang[2]+fang[3])/2;c4=(fang[3]+fore)/2;r3=17.2*WS;r4=17*WS;cr=pt(c4-.05,r4+.2,-.7);tr=A(8.6,WY-.5,17.0)
 for s,q in((1,'R'),(-1,'L')):
     for i,a in enumerate(fang):
-        L=flen[i];pts=[sx(x,s) for x in(pt(a,-.3),pt(a-.02,L*.33,.12),pt(a,L*.5),pt(a+.03,L*.8,-.25),pt(a+.075,L+.4,-1))];r=.42-.05*i
+        L=flen[i];pts=[sx(x,s) for x in(pt(a,-.3),pt(a-.02,L*.33,.12),pt(a,L*.5),pt(a+.03,L*.8,-.25),pt(a+.075,L+.4,-1))];r=.55-.06*i
         fing.append(k.on(f'Finger{i+1}{q}',tube(pts,lambda t:r*(1-t*.84)*(1+.5*np.exp(-((t-.41)/.03)**2)+.35*np.exp(-((t-.74)/.02)**2)+.05*np.sin(t*90)),lambda u,vv,p:hide(p,np.c_[0*u,np.sin(u*6.283),0*u])*(.55+.35*np.abs(np.sin(vv*L*2.2))[:,None]),9,70)))
         if i==0: 
             for dx,z in((-1.2,.9),(-.3,1.3)): fing.append(k.on(f'Finger1{q}',horn([sx(wri+A(dx,.1,0),s),sx(wri+A(dx-.2,.6,-1.6*z),s),sx(wri+A(dx+.5,-.3,-2.9*z),s)],.36,HC,HT,nv=14)))
     S_=5*(s<0);web+=[veil(patch(fang[0],fang[1],flen[0],flen[1]*.97,sc_=.17),0,1+S_,22,30,'Web1'+q,s),veil(patch(fang[1],fang[2],flen[1]*.97,flen[2]*.97,sc_=.18),0,2+S_,22,30,'Web2'+q,s),veil(patch(fang[2],c3+.03,flen[2]*.97,r3,.4,0,1),0,3+S_,13,28,'Web3a'+q,s),veil(patch(fang[3],c3-.03,flen[3]*.97,r3,.4,0,1),0,4+S_,13,28,'Web3b'+q,s),veil(patch(fang[3],c4+.07,flen[3]*.97,r4,.4,0,1),0,5+S_,13,28,'Web4a'+q,s),
-      veil(quad(pt(c4-.05,.5,-.1),elb+A(.2,-.05,-.1),tr,cr,1.4),0,6+S_,20,24,'Web4b'+q,s),veil(quad(elb+A(.5,-.2,-.3),sho+A(-.6,-.4,.6),(2.9,WY-1.6,9.5),tr+A(1.3,-.25,-.6),1.6),0,7+S_,18,22,'Web5'+q,s)]
+      veil(quad(pt(c4-.05,.5,-.1),elb+A(.2,-.05,-.1),tr,cr,1.4),0,6+S_,20,24,'Web4b'+q,s),veil(quad(elb+A(.5,-.2,-.3),sho+A(-.6,-.4,.6),(2.9,WY-1.6,11.5),tr+A(1.3,-.25,-.6),1.6),0,7+S_,18,22,'Web5'+q,s)]
 k.add('fingers','Scale',*fing);k.add('web','Web',*web)
 # ── the fire in him: skin a finger under the scales at throat, neck and chest. Dark until Anim/dragon lights it
 def ember(sel,name,only=None):
@@ -154,7 +154,7 @@ def ember(sel,name,only=None):
 und=lambda N:N[:,1]<-.15
 thr=lambda c,N:(np.abs(c[:,0])>.5)&(np.abs(c[:,0])<1.9)
 ember(lambda c,N:und(N)&thr(c,N)&(c[:,2]<-20)&(c[:,1]>20)&(noise(c*1.1,1)>-.1),'glow');ember(lambda c,N:(N[:,2]<0)&thr(c,N)&(c[:,2]>=-20)&(c[:,2]<-11.5)&(c[:,1]>13)&(np.abs(c[:,0])<2.8)&(noise(c*1.1,1)>-.05),'glow_neck');ember(lambda c,N:und(N)&(np.abs(c[:,0])>.7)&(np.abs(c[:,0])<3.4)&(c[:,2]>=-11.5)&(c[:,2]<-3)&(c[:,1]<14)&(noise(c*1.,1)>.05),'glow_chest')
-if KIND=='cinder': ember(lambda c,N:(np.abs(noise(c*.55,8))<.035)&(np.abs(c[:,0])<4.4)&(c[:,2]>-20)&(c[:,2]<12)&(c[:,1]>9)&(N[:,1]<.6),'cracks')
+if KIND=='cinder': ember(lambda c,N:(np.abs(noise(c*.55,8))<.035)&(np.abs(c[:,0])<4.4)&(c[:,2]>-20)&(c[:,2]<4)&(c[:,1]>9.5)&(N[:,1]<.6)&(np.abs(c[:,0])<3.6)&~((c[:,1]>14)&(np.abs(c[:,0])>2.4)&(c[:,2]>-7)),'cracks')
 # ── the old wound: mismatched plates grown over a broken bolt; torn open when it breaks
 o=J['Wound'];nw=unit(A(.86,-.05,-.5));side=unit(np.cross(nw,A(0,1,0)));up=np.cross(side,nw)
 pl=[]

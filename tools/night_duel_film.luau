@@ -11,7 +11,7 @@ local G = V3(19992, 0.35, 3998)
 local dir = V3(-0.97, 0, -0.1).Unit
 local eye = G - dir * 7 + V3(0, 4.9, 0)
 local LAMPS = { G + V3(-3, 0, 6.5), G + V3(6, 0, -6.5), G + V3(12, 0, 6) }
-local lit, bolts, carried = { true, true, true }, nil, nil
+local lit, bolts, carried, arcs, glows = { true, true, true }, nil, nil, {}, {}
 table.insert(film.extra, function(put, lights, _)
 	for i, at in LAMPS do
 		if carried and i == 1 then continue end
@@ -26,11 +26,14 @@ table.insert(film.extra, function(put, lights, _)
 		for _, q in rig.items do put(q.part, "real_lantern") end
 		table.insert(lights, { p = { carried.X, carried.Y - 0.6, carried.Z }, d = { 0, -1, 0 }, k = "ffb060", b = 1.6, r = 15, kind = "PointLight", a = 0, sh = false, n = "Lamp" })
 	end
-	if bolts then for _, b in bolts do
-		local e = W.instance("Part")
-		e.Size, e.CFrame, e.Color, e.Material, e.Shape, e.Transparency = V3(b[3], b[3], (b[2] - b[1]).Magnitude), R.CFrame.lookAt((b[1] + b[2]) / 2, b[2]), R.Color3.fromHex(b[4]), R.Enum.Material.Neon, R.Enum.PartType.Block, 0
-		put(e, nil)
-	end end
+	if bolts then
+		for _, b in bolts do
+			local e = W.instance("Part")
+			e.Size, e.CFrame, e.Color, e.Material, e.Shape, e.Transparency = V3(b[3], b[3], if b[6] then b[3] else (b[2] - b[1]).Magnitude * 1.1), R.CFrame.lookAt((b[1] + b[2]) / 2, b[2]), R.Color3.fromHex(b[4]), R.Enum.Material.Neon, if b[6] then R.Enum.PartType.Ball else R.Enum.PartType.Block, b[5] or 0
+			put(e, nil)
+		end
+		for _, q in arcs do table.insert(lights, { p = { q[1].X, q[1].Y, q[1].Z }, d = { 0, -1, 0 }, k = q[2], b = q[3], r = 22, kind = "PointLight", a = 0, sh = false, n = "Lamp" }) end
+	end
 end)
 local k = 0
 local function shot(name, at, anim, t, o)
@@ -53,13 +56,30 @@ local function shot(name, at, anim, t, o)
 	if o.bolt then
 		local a, b = (w.GripR or w.HandR).Position, eye + V3(2.2, -1.1, 0.9)
 		local m = a:Lerp(b, 0.45)
-		bolts = {}
-		for _, q in { { a, m, "7d5bd6", 1 }, { b, m, "ffb46b", 2 } } do
-			local last = q[1]
-			for i = 1, 14 do local u = i / 14 local n = q[1]:Lerp(q[2], u) + V3(0, math.noise(u * 5, q[4]) * 1.4, math.noise(u * 5 + 40, q[4]) * 1.4) * math.sin(u * 3.14) table.insert(bolts, { last, n, 0.06, q[3] }) last = n end
+		bolts, arcs = {}, { { a:Lerp(m, 0.3) + V3(0, 0.6, 0), "8d6be6", 3.2 }, { b:Lerp(m, 0.6), "ffb46b", 2.4 }, { m, "ffecce", 3 } }
+		for _, q in { { a, m, 1, "8d6be6", "e9e0ff" }, { b, m, 2, "ffb46b", "fff2dc" } } do -- client/Missions/_draw arc: a hot thread, three veils, the joints curved
+			local P, n = { q[1] }, 7
+			for i = 1, n do local u = i / n P[i + 1] = q[1]:Lerp(q[2], u) + V3(0, math.noise(u * 4, q[3] * 7.3) * 1.5, math.noise(u * 4 + 40, q[3] * 7.3) * 1.5) * math.sin(u * 3.14) end
+			local function at(t) local i = math.clamp(math.floor(t), 0, n - 1) local f = t - i local p0, p1, p2, p3 = P[math.max(1, i)], P[i + 1], P[i + 2], P[math.min(n + 1, i + 3)]
+				return ((p1 * 2) + (p2 - p0) * f + (p0 * 2 - p1 * 5 + p2 * 4 - p3) * f * f + (p1 * 3 - p0 - p2 * 3 + p3) * f * f * f) * 0.5 end
+			for i = 0, n do table.insert(glows, { P[i + 1], 2.2 + 0.7 * math.noise(i * 1.7, q[3]), q[4], 0.45 }) end
+			for i = 0, n * 8 - 1 do local x, y = at(i / 8), at((i + 1) / 8) for _, v in { { 0.03, 0, q[5] }, { 0.07, 0.6, q[4] } } do table.insert(bolts, { x, y, v[1] * math.min(1, 0.25 + 0.25 * i / 8), v[3], v[2] }) end end
 		end
+table.insert(glows, { m, 6, "ffe2be", 0.15 })
+		table.insert(bolts, { m - V3(0, 0, 0.12), m + V3(0, 0, 0.12), 0.2, "fff4e0", 0, true })
 	end
+	local made = {}
+	for _, g in glows do
+		local p, b, im = W.instance("Part"), W.instance("BillboardGui"), W.instance("ImageLabel")
+		p.Size, p.CFrame, p.Transparency = V3(0.05, 0.05, 0.05), CF(g[1]), 1
+		b.Name, b.Size = "fx_glow", R.UDim2.fromScale(g[2], g[2])
+		im.ImageColor3, im.ImageTransparency, im.Image = R.Color3.fromHex(g[3]), g[4], "x"
+		im.Parent, b.Parent, p.Parent = b, p, W.map.Parent
+		table.insert(made, p)
+	end
+	glows = {}
 	film.still(k, name, R.CFrame.lookAt(o.eye or eye, at + V3(0, o.y or 3.6, 0)), o.fov or 70)
+	for _, p in made do p:Destroy() end
 	bolts, carried = nil, nil
 end
 shot("bow", G + dir * 9, "bow", 0.7)
