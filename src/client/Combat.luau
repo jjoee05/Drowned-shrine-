@@ -22,6 +22,7 @@ local Renderer = require("./ActorRenderer")
 local Me = require("./Feel/Me")
 local Draw = require("./Missions/_draw")
 local Arts = require(Shared.WandArts)
+local Voice = require("./FightSounds")
 local V3, FLAT = Vector3.new, Vector3.new(1, 0, 1)
 local WHITE, GOLD, RED = Color3.new(1, 1, 1), Color3.fromHex("#ffd58a"), Color3.fromHex("#ff7a4a")
 local me = Players.LocalPlayer
@@ -149,15 +150,14 @@ local function fire(charge, pressedAt, perfect)
 	local tip = Viewmodel.tip and Viewmodel.tip() or eye + dir
 	if (tip - eye).Magnitude > 6 or (tip - eye).Magnitude < 0.05 then tip = (CFrame.lookAt(eye, eye + dir) * CFrame.new(0.5, -0.4, -1.4)).Position end
 	local size = (0.75 + charge * 1.5 + (if beat == 3 then 0.6 else 0)) * how.size
-	table.insert(shots, { seq = id, from = eye, tip = tip, dir = dir, speed = speed, t = 0, far = wall and wall.Distance or RANGE, wall = wall, bolt = Draw.bolt(col, size), charge = charge, color = col, hits = {}, beat = beat, perfect = perfect, left = if heavy then how.pierce + (if charge >= 0.95 then 1 else 0) elseif beat == 3 then 2 else 1 })
+	table.insert(shots, { seq = id, from = eye, tip = tip, dir = dir, speed = speed, t = 0, far = wall and wall.Distance or RANGE, wall = wall, bolt = Draw.bolt(col, size), charge = charge, color = col, element = art.element, hits = {}, beat = beat, perfect = perfect, left = if heavy then how.pierce + (if charge >= 0.95 then 1 else 0) elseif beat == 3 then 2 else 1 })
 	local w = if heavy then charge else (beat - 1) * 0.22
 	nextCast, castAt = now + 1 / st.rate, now
 	R.readyAt = nextCast
 	Viewmodel.play(if heavy or beat == 3 then "castbig" else "cast")
 	Viewmodel.glow(1 + charge + (beat - 1) * 0.3 + (if perfect then 1.2 else 0), if perfect then 0.32 else 0.18, col)
-	Me.fx("cast", CFrame.lookAt(tip, tip + dir), { color = st.color, power = math.min(1, w + (if perfect then 0.4 else 0)) })
-	Me.sound(if heavy then "cast_big" else "cast", nil, { pitch = if heavy then (if perfect then 1.1 else 0.96) else BEAT_PITCH[beat] })
-	if perfect then Me.sound("hit_weak", nil, { vol = 0.7, pitch = 1.25 }) end
+	Me.fx("artCast", CFrame.lookAt(tip, tip + dir), { color = st.color, element = art.element, power = if heavy then charge else 0 })
+	Voice.cast(art.element, if heavy then charge else 0, BEAT_PITCH[beat], perfect)
 	Camera.kick(0.9 + w * 2.6, (math.random() - 0.5) * 0.8, (math.random() - 0.5) * 1.2)
 	Camera.punchFov(0.6 + w * 2.6)
 	Controls.rumble(0.15 + w * 0.6, 0.35 + w * 0.5, 0.07 + w * 0.14)
@@ -267,7 +267,9 @@ local function stepShots(dt)
 			local f = hitF
 			s.hits[f.part] = true
 			Net.send("MissionInput", "hit", { seq = s.seq, id = f.part:GetAttribute("EnemyId"), at = hitAt, zone = hitZone })
-			impact(hitAt, -s.dir, s.color, s.charge, false)
+			local k = if s.charge > 0 then 0.35 + 0.65 * s.charge elseif s.beat == 3 then 0.3 else 0
+			Me.fx("artHit", CFrame.lookAt(hitAt, hitAt - s.dir), { color = s.color, element = s.element, power = k, perfect = s.perfect })
+			Voice.hit(s.element, hitAt, k, s.perfect)
 			R.hitT = os.clock()
 			if hitZone then R.critT = R.hitT end
 			Me.sound(if hitZone then "hit_weak" else "hit_tick", nil, { vol = 0.6 })
@@ -579,21 +581,25 @@ function cues.art(d)
 	if d.kind == "chain" then
 		if FXhas("lightning") then Me.fx("lightning", CFrame.new(d.at), { to = d.to, from = d.at, color = d.color, small = true }) end
 		Me.fx("castHit", CFrame.new(d.to), { color = d.color, power = 0.5 })
-		Me.sound("bolt_hit", d.to, { pitch = 1.3 })
+		Voice.hit(d.element, d.to, 0.2)
 	else
-		Me.fx("ringPulse", CFrame.new(d.at), { color = d.color, size = d.r / 3 })
-		Me.fx("dust", CFrame.new(d.at), { size = d.r / 5 })
-		Me.fx("castHit", CFrame.new(d.at), { color = d.color, power = 1 })
-		Me.sound("slam", d.at, { pitch = if d.perfect then 0.9 else 1.05 })
+		Me.fx("artHit", CFrame.new(d.at), { color = d.color, element = d.element, power = 0.7, r = d.r, perfect = d.perfect })
+		if d.who ~= me.UserId then Voice.hit(d.element, d.at, 0.8, d.perfect) end
 		local r = root()
 		local k = if r then math.clamp(1 - (r.Position - d.at).Magnitude / 50, 0, 1) else 0
 		if k > 0 then Camera.shake(0.3 * k, 0.3) Controls.rumble(0.6 * k, 0.4 * k, 0.16) end
 	end
 end
+local fires = setmetatable({}, { __mode = "k" }) -- [part] = os.clock its fire is out
 local worn = {} -- [part] = { t, … } fire, frost and marks shed a little of themselves now and then
-local WEAR = { { "BurnUntil", "#ff7a2a", 0.22 }, { "ChillUntil", "#9fd8ff", 0.4 }, { "MarkUntil", "#f0f3f5", 0.6 }, { "GuardUntil", "#cfd6dc", 0.5 } }
+local WEAR = { { "ChillUntil", "#9fd8ff", 0.4 }, { "MarkUntil", "#f0f3f5", 0.6 }, { "GuardUntil", "#cfd6dc", 0.5 } }
 local function stepWorn(now, clock)
 	for part in foes do
+		local burn = part:GetAttribute("BurnUntil") -- it is on fire, and carries the fire about
+		if burn and burn > now + 0.2 and clock > (fires[part] or 0) then
+			fires[part] = clock + (burn - now)
+			Me.fx("fire", part, { time = burn - now, size = math.clamp((part:GetAttribute("HitR") or 2) * 0.45, 0.5, 2.2) })
+		end
 		for i, w in WEAR do
 			local till = part:GetAttribute(w[1])
 			if till and till > now then
@@ -608,6 +614,29 @@ local function stepWorn(now, clock)
 		end
 	end
 	for part in worn do if not foes[part] then worn[part] = nil end end
+end
+
+-- the heavy, gathering at the tip of the wand: a small hot ball of what the core is made of, and it grows
+local orb, orbT = nil, 0
+local function gather(k, st, clock, full)
+	local tip = k > 0 and Viewmodel.tip and Viewmodel.tip() or nil
+	if not tip or (tip - Camera.cframe.Position).Magnitude > 8 then
+		if orb then orb.stop() orb = nil end
+		return
+	end
+	orb = orb or Draw.bolt(Draw.color(st.color), 0.5, { still = true })
+	local hot = full and clock <= full + st.perfect
+	local s = (0.05 + 0.13 * k) * (1 + 0.1 * math.sin(clock * 31)) * (if hot then 1.35 else 1)
+	orb.p.Size = V3(s, s, s)
+	orb.p.Color = Draw.color(st.color):Lerp(WHITE, if hot then 1 else 0.45 + 0.3 * k)
+	if orb.g then orb.g.Size = UDim2.fromScale(0.3 + 1.1 * k + (if hot then 0.7 else 0), 0.3 + 1.1 * k + (if hot then 0.7 else 0)) end
+	orb.l.Range, orb.l.Brightness = 4 + 9 * k, 0.6 + 2 * k + (if hot then 2 else 0)
+	orb.e.Enabled, orb.t.Enabled = false, false
+	orb.p.CFrame = CFrame.new(tip)
+	if clock > orbT then
+		orbT = clock + 0.08
+		Me.fx("artGather", CFrame.new(tip), { element = arts().element, color = st.color, power = k, small = Controls.device == "touch" })
+	end
 end
 
 -- ── every frame ─────────────────────────────────────────────────────────────────────────────────────────────
@@ -658,6 +687,8 @@ local function step(dt)
 			Controls.speed("charge", 0.72)
 			if k >= 1 and R.charge < 1 then
 				R.fullAt = clock
+				local tip = Viewmodel.tip and Viewmodel.tip()
+				if tip then Me.fx("artGather", CFrame.new(tip), { element = arts().element, color = st.color, power = 1, perfect = true }) end
 				Me.sound("charge_full")
 				Controls.rumble(0.2, 0.7, 0.1)
 				Viewmodel.glow(1.6, 0.25, Draw.color(st.color))
@@ -671,6 +702,7 @@ local function step(dt)
 		Controls.speed("charge", nil)
 		if hum then hum:stop(0.1) hum = nil end
 	end
+	gather(if R.guard >= st.cost * 0.6 then R.charge else 0, st, clock, R.fullAt)
 	if queued > 0 and can and clock >= nextCast then
 		if clock - queued < 0.22 then
 			fire(0, queued)
