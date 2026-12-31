@@ -120,6 +120,13 @@ def cuff(b,piece,robe): # a robe's sleeve was two skins, cloth and lining, that 
     for a_,L_ in more.items(): m[a_]=np.concatenate(L_)
     m['I']=np.concatenate([K_]+tri).ravel().astype(np.uint32)
 cz_=lambda b:float(b.B['Neck'][2])
+def tones(b): # a dark face by one lamp at dusk was two eyes and a hat: the darkest skins are lifted a little, their own colour kept
+    S=[m for n,m in b.M.items() if n.endswith('_Skin')];h=[m for n,m in b.M.items() if n.startswith('head')]
+    if not h: return
+    l=float(np.median(np.concatenate([m['COLOR_0'][:,:3].astype(float)/u8(m['COLOR_0']) for m in h])@[.2126,.7152,.0722]))
+    if l>=.40: return
+    k=1-.24*ss(.40,.24,l)
+    for m in S: g=u8(m['COLOR_0']);m['COLOR_0'][:,:3]=(np.clip(m['COLOR_0'][:,:3].astype(float)/g,0,1)**k*g).astype(m['COLOR_0'].dtype)
 def shawls(b): # a shawl was a smooth cone with a ruled line down the front and wires for a fringe. Now it is wool: folds that deepen towards the hem, gathered by a pin on the breast; tassels that hang
     from folk_kin import tubes
     m=b.M.get('shawl_Knit')
@@ -158,7 +165,7 @@ def shawls(b): # a shawl was a smooth cone with a ruled line down the front and 
     for y in range(len(rings)-1):
         for x in range(M): p0,p1,p2,p3=y*M+x,y*M+(x+1)%M,(y+1)*M+(x+1)%M,(y+1)*M+x;I+=[(p0,p2,p1),(p0,p3,p2)]
     I+=[(len(V)-1,(len(rings)-1)*M+(x+1)%M,(len(rings)-1)*M+x) for x in range(M)]
-    b.add('clasp_Metal','shawl_Knit',np.array(V),np.array(I),np.tile([.42,.27,.09],(len(V),1)),{'Chest':np.ones(len(V))})
+    b.add('clasp_Metal','shawl_Knit',np.array(V),np.array(I),np.tile([.68,.52,.28],(len(V),1)),{'Chest':np.ones(len(V))})
 def capes(b): # the little cape of a robe hung on the chest alone, so an arm that came forward went through it. What lies on an arm goes with the arm, and lies a finger above it
     m=b.M.get('robe_Felt')
     if m is None or 'UpperArmR' not in b.B: return 0
@@ -220,7 +227,7 @@ def locks(b): # hair ended in one clean line, like a lid. Small locks grow out o
     V,I,U,Q=tubes(L,4);like=next(n for n in b.M if n.startswith('hair'));b.add('locks_Hair',like,V,I,np.array(col)[Q]*(.80+.28*U)[:,None],{'Head':np.ones(len(V))})
 def lean(data):
     from folk_hand import give
-    b=Body(data);eyes(b);hats(b);give(b);cuffs(b);pits(b);capes(b);shawls(b);locks(b);n0,n1=thin(b);return b.bytes(),n0,n1
+    b=Body(data);eyes(b);hats(b);give(b);cuffs(b);pits(b);capes(b);shawls(b);locks(b);tones(b);n0,n1=thin(b);return b.bytes(),n0,n1
 def thin(b,share=None): # share = the same for every piece (a hand by itself)
     one=lambda P:np.round(P,4);every={};n0=n1=0
     for n,m in b.M.items():
