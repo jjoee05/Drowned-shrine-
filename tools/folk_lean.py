@@ -62,24 +62,30 @@ def hats(b): # every brim was a flat plate and every ribbon a thread standing of
     c=R['COLOR_0'];g=u8(c);v=c[:,:3].astype(float)/g
     if np.median(v.max(1)-v.min(1))<.07 and np.median(v)>.25: c[:,:3]=(np.clip(v*.16,0,1)*g).astype(c.dtype) # a pale grey ribbon read as air between brim and crown
 def cuffs(b):
-    for n in('robe_Felt','suit_Tweed'): cuff(b,n,n=='robe_Felt')
+    for n,k in(('robe_Felt',1),('suit_Tweed',0),('waist_Tweed',0),('sleeve_Linen',2),('costume_Tweed',3)): cuff(b,n,k) # 1 turned back, 0 a hem and a clean shirt, 2 a buttoned band, 3 short sleeves: knitted wristlets
 def cuff(b,piece,robe): # a robe's sleeve was two skins, cloth and lining, that came through each other (dark specks at the elbow), and ended in a stiff ring round half the hand. The lining goes, the cloth is gathered to the wrist, and a turned-back cuff is sewn on
     m=b.M.get(piece);Hs=[x for n,x in b.M.items() if n.startswith(('hands','fine'))]
     if m is None or not Hs or 'HandR' not in b.B: return
     P=m['POSITION'].astype(float);W=m['WEIGHTS_0'].astype(float);W/=np.maximum(W.sum(1,keepdims=True),1e-9);J=m['JOINTS_0'].astype(int);own=[i for i,n in enumerate(b.names) if n.startswith(('LowerArm','Hand','Fingers','Thumb','Index','Middle','Ring','Pinky'))] # hips and neck are kept with the hands
     S=np.concatenate([x['POSITION'][(np.isin(x['JOINTS_0'],own)*x['WEIGHTS_0'].astype(float)).sum(1)>.6*x['WEIGHTS_0'].astype(float).sum(1)] for x in Hs]).astype(float);R=P.copy();N=m['NORMAL'][:,:3].astype(float)
     T=m['I'].reshape(-1,3).astype(int);drop=np.zeros(len(T),bool);more={a:[m[a]] for a in m if isinstance(m[a],np.ndarray) and a!='I'};tri=[];n0=len(P)
-    rd=lambda D,wr:np.array([np.median(wr[np.argsort(x)[:6]]) for x in D]);col=m['COLOR_0'];cg=u8(col)
+    rd=lambda D,wr:np.array([wr[x<.30].max() if (x<.30).any() else np.median(wr[np.argsort(x)[:4]]) for x in D]);col=m['COLOR_0'];cg=u8(col)
     for k in 'RL':
         h,e=b.B['Hand'+k],b.B['LowerArm'+k];long=np.linalg.norm(h-e);ax=(h-e)/long;on=sum((J==b.names.index(n+k))*W for n in('LowerArm','Hand')).sum(1);t=(P-h)@ax
-        s=(S-h)@ax;w=S[(np.abs(s+.03)<.06)&(np.linalg.norm(S-h,axis=1)<.4)];mid=(w.max(0)+w.min(0))/2 if len(w)>8 else h
+        fm=b.M.get('fine'+k.lower()+'_Skin')
+        if fm is None: continue
+        fp=fm['POSITION'].astype(float);ft=fm['I'].reshape(-1,3).astype(int);w=[] # the wrist as it really is: cut through it
+        for y in(-.045,-.015):
+            s=(fp-h)@ax-y
+            for x0,x1 in((0,1),(1,2),(2,0)): A0,A1=ft[:,x0],ft[:,x1];c_=(s[A0]<0)!=(s[A1]<0);u_=(s[A0]/(s[A0]-s[A1]+1e-12))[c_][:,None];w.append(fp[A0][c_]*(1-u_)+fp[A1][c_]*u_)
+        w=np.concatenate(w);mid=(w.max(0)+w.min(0))/2
         f=np.cross(ax,[1.,0,0]);f/=np.linalg.norm(f);g_=np.cross(ax,f);D=P-mid;a,c=D@f,D@g_;r=np.hypot(a,c)+1e-9;an=np.arctan2(c,a);wd=w-mid;wa=np.arctan2(wd@g_,wd@f);wr=np.hypot(wd@f,wd@g_)
         near=(on>.45)&(np.linalg.norm(P-h,axis=1)<long+.2);out=(N*(f*np.cos(an)[:,None]+g_*np.sin(an)[:,None])).sum(1)
-        inner=near&(out<-.15);end=near&(t>(-.045 if robe else -.02));drop|=(inner[T].sum(1)>=2)&near[T].all(1);drop|=end[T].any(1)&near[T].all(1)
-        q=np.where(near)[0];rw=rd(np.abs((an[q][:,None]-wa[None]+np.pi)%(2*np.pi)-np.pi),wr);g=ss(-.60,-.13,t[q]);r2=rw+(.042 if robe else .036)+np.maximum(r[q]-rw,0)*(.16 if robe else .10)+.013*np.sin(an[q]*8+2)*np.exp(-((t[q]+.20)/.13)**2)
-        rn=r[q]+(np.minimum(r2,np.maximum(r[q],rw+.03))-r[q])*g;R[q]=P[q]+(f*np.cos(an[q])[:,None]+g_*np.sin(an[q])[:,None])*(rn-r[q])[:,None]
+        inner=near&(out<-.15)&(robe!=3);end=near&(t>{0:-.02,1:-.045,2:-.10,3:9}[robe]);drop|=(inner[T].sum(1)>=2)&near[T].all(1);drop|=end[T].any(1)&near[T].all(1)
+        q=np.where(near)[0];rw=rd(np.abs((an[q][:,None]-wa[None]+np.pi)%(2*np.pi)-np.pi),wr);g=ss(-.60,-.13,t[q]);r2=rw+(.036 if robe==0 else .042)+np.maximum(r[q]-rw,0)*(.10 if robe==0 else .16)+.013*np.sin(an[q]*8+2)*np.exp(-((t[q]+.20)/.13)**2)
+        g=g*(robe!=3) if robe!=2 else ss(-.36,-.20,t[q]);rn=r[q]+(np.minimum(r2,np.maximum(r[q],rw+.03))-r[q])*g;R[q]=P[q]+(f*np.cos(an[q])[:,None]+g_*np.sin(an[q])[:,None])*(rn-r[q])[:,None]
         M=30;A=np.linspace(0,2*np.pi,M,endpoint=False);A=(A+np.pi)%(2*np.pi)-np.pi;rw=rd(np.abs((A[:,None]-wa[None]+np.pi)%(2*np.pi)-np.pi),wr);rw=np.mean([np.roll(rw,z) for z in(-2,-1,0,1,2)],0)
-        prof=[(-.185,.034),(-.190,.066),(-.165,.084),(-.10,.088),(-.02,.086),(.030,.082),(.048,.064),(.044,.036),(.01,.012),(-.06,.004)] if robe else [(-.075,.026),(-.080,.044),(-.066,.060),(-.040,.063),(-.015,.063),(.000,.059),(.007,.048),(.003,.033),(-.02,.024),(-.06,.020)];V=[]
+        prof=[(-.185,.034),(-.190,.066),(-.165,.084),(-.10,.088),(-.02,.086),(.030,.082),(.048,.064),(.044,.036),(.01,.012),(-.06,.004)] if robe==1 else [(-.235,.016),(-.240,.036),(-.228,.045),(-.17,.046),(-.10,.045),(-.045,.044),(-.034,.036),(-.036,.022),(-.06,.012),(-.12,.006)] if robe==2 else [(-.235,.004),(-.240,.026),(-.215,.036),(-.15,.033),(-.08,.031),(-.02,.031),(.010,.031),(.026,.022),(.020,.008),(-.03,-.004)] if robe==3 else [(-.075,.026),(-.080,.044),(-.066,.060),(-.040,.063),(-.015,.063),(.000,.059),(.007,.048),(.003,.033),(-.02,.024),(-.06,.020)];V=[]
         def ring(prof,wave): return np.array([mid+ax*(y+wave*np.sin(A*2+1)*(y>-.1)-((mid-h)@ax))[:,None]+(f*np.cos(A)[:,None]+g_*np.sin(A)[:,None])*(rw+o+wave*.5*np.sin(A*5+y*30))[:,None] for y,o in prof])
         for y,o in prof: V.append(mid+ax*(y+(.010 if robe else .003)*np.sin(A*2+1)*(y>-.1)-((mid-h)@ax))[:,None]+(f*np.cos(A)[:,None]+g_*np.sin(A)[:,None])*(rw+o+(.005 if robe else .002)*np.sin(A*5+y*30))[:,None])
         V=np.array(V);K=len(prof);id_=lambda y,x:n0+y*M+x%M;ts=[]
@@ -101,7 +107,7 @@ def cuff(b,piece,robe): # a robe's sleeve was two skins, cloth and lining, that 
             L_.append(z)
         tri.append(ts);n0+=len(F)
         sh=b.M.get('shirt_Linen')
-        if not robe and sh is not None: # a finger's breadth of clean shirt
+        if robe==0 and sh is not None: # a finger's breadth of clean shirt
             V=ring([(-.20,.010),(-.10,.016),(.045,.017),(.056,.013),(.050,.006),(-.02,.003)],.001);K=len(V);ts=[]
             for y in range(K-1):
                 for x in range(M): ts+=[(y*M+x,(y+1)*M+x,(y+1)*M+(x+1)%M),(y*M+x,(y+1)*M+(x+1)%M,y*M+(x+1)%M)]

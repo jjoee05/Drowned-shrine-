@@ -1,7 +1,7 @@
 """tools/folk_hand.py : everybody gets a hand. As made, four fingers were one block on one joint (a mitten). The player's own hand (assets/people/hand_right.glb.xz, chat "hands") is made light, fitted to each person's wrist, size and skin, with a knuckle and a middle joint in every finger:
 bones Thumb1R Thumb2R Index1R Index2R Middle.. Ring.. Pinky.. (and L) on HandR/L. How they bend: client/Anim/folk_fingers.luau. FingersR stays (it holds nothing now) so that whatever hangs on it keeps its place. Used by tools/folk_lean.py. Owner: characters."""
 import lzma,os,numpy as np
-SHARE,CUT=.066,.62 # how much of it stays; where the forearm ends (in the hand's own measure)
+SHARE,CUT=.066,.44 # how much of it stays; where the forearm ends (in the hand's own measure)
 F=('Thumb','Index','Middle','Ring','Pinky');_f=None
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
 def turn(axis,a):
@@ -27,21 +27,26 @@ def fine():
         for A_ in(A1,A2): np.add.at(w,(np.arange(len(P)),A_[J[:,z]]),W[:,z]*.5)
     for f in F[1:]: # the last joint never bends by itself: it has its curve already
         t=sum(((J==b.names.index(f+n))*W).sum(1) for n in('3','H3'))[:,None];R=turn(np.array([0,1.,0]),.38);c=b.B[f+'3'];P=P*(1-t)+((P-c)@R.T+c)*t;N=N*(1-t)+(N@R.T)*t
-    thin_=1-.30*ss(-.06,.22,P[:,2]);P[:,0]*=thin_;P[:,1]*=thin_ # under the cuff there is only an arm
+    thin_=1-.34*ss(-.02,.26,P[:,2]);P[:,0]*=thin_;P[:,1]*=thin_ # under the cuff there is only an arm
     k=P[:,2]<CUT;T=T[k[T].all(1)];u=np.unique(T);r=np.zeros(len(P),int);r[u]=np.arange(len(u));palm=(P[:,2]<-.2)&(P[:,2]>-.8)
     _f=dict(P=P[u],N=N[u]/np.maximum(np.linalg.norm(N[u],axis=1,keepdims=True),1e-9),C=C[u]/np.median(C[palm],0),W=w[u],T=r[T],names=names,B=Bt,long=-P[:,2].min());return _f
 def give(b):
     from folk_lean import u8
-    Hs=[n for n in b.M if n.startswith('hands')]
-    if not Hs or 'HandR' not in b.B or 'Index1R' in b.B: return
+    Hs=[n for n in b.M if n.endswith('_Skin')] # a strip of the left wrist is kept with the head
+    if not any(n.startswith('hands') for n in Hs) or 'HandR' not in b.B or 'Index1R' in b.B: return
     f=fine()
     for S in 'RL':
         e=1 if S=='R' else -1;h=b.B['Hand'+S];own=[i for i,n in enumerate(b.names) if n in('LowerArm'+S,'Hand'+S,'Fingers'+S)];long=0;tone=[]
         for n in Hs:
             m=b.M[n];W=m['WEIGHTS_0'].astype(float);W/=np.maximum(W.sum(1,keepdims=True),1e-9);on=(np.isin(m['JOINTS_0'],own)*W).sum(1)>.6
             if not on.any(): continue
-            P=m['POSITION'].astype(float);long=max(long,np.linalg.norm(P[on]-h,axis=1).max());tone.append(m['COLOR_0'][on][:,:3].astype(float)/u8(m['COLOR_0']));like=n
-            T=m['I'].reshape(-1,3).astype(int);T=T[~on[T].any(1)];m['I']=T.ravel().astype(np.uint32)
+            P=m['POSITION'].astype(float)
+            if n.startswith('hands'): long=max(long,np.linalg.norm(P[on]-h,axis=1).max());tone.append(m['COLOR_0'][on][:,:3].astype(float)/u8(m['COLOR_0']));like=n
+            T=m['I'].reshape(-1,3).astype(int);t_=(P-h)@((h-b.B['LowerArm'+S])/np.linalg.norm(h-b.B['LowerArm'+S]));fore=on&(t_<-.10)&('costume_Tweed' in b.M) # short sleeves show the forearm: there it stays, a little thinner where the wristlet sits
+            if fore.any():
+                ax=(h-b.B['LowerArm'+S])/np.linalg.norm(h-b.B['LowerArm'+S]);near=on&(np.abs(t_+.12)<.06);c0=(P[near].max(0)+P[near].min(0))/2;r_=(P-c0)-((P-c0)@ax)[:,None]*ax;P=P-r_*(.30*ss(-.34,-.24,t_)*fore)[:,None];m['POSITION']=P.astype(np.float32)
+            hip=(np.isin(m['JOINTS_0'],[i for i,x in enumerate(b.names) if x.startswith(('Hips','Thigh'))])*W).sum(1)>.5 # scraps of hip that came through the trousers
+            T=T[~((on&~fore)[T].any(1)|hip[T].any(1))];m['I']=T.ravel().astype(np.uint32)
         d=b.B['Fingers'+S]-h;y=-d/np.linalg.norm(d);x=np.array([e*1.,0,0]);x-=y*(x@y);x/=np.linalg.norm(x);z=np.cross(x,y)*e # back of the hand, up the arm, away from the thumb
         k=long/f['long']*1.0;Q=lambda p:h+k*(p[...,[0]]*x-p[...,[1]]*z*1.0+p[...,[2]]*y)
         P=Q(f['P']);N=f['N'][:,[0]]*x-f['N'][:,[1]]*z+f['N'][:,[2]]*y;T=f['T'] if S=='R' else f['T'][:,::-1]
