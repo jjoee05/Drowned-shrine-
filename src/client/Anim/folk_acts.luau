@@ -331,6 +331,42 @@ function F.build(H)
 				wrist(T, a, 0, 0, 0.5)
 			end
 		end
+		local kn = tonumber(c.s.attr("Keen")) -- what they think of the wand in your hand (server/Customers keen, day): 1 not that one, 2 perhaps, 3 warm, 4 that one!
+		if kn ~= m.keenWas then m.keenWas, m.keenT = kn, 0 end
+		m.keenT = (m.keenT or 9) + c.dt
+		m.keen = lerp(m.keen or 0, if kn == 4 then 1 elseif kn == 3 then 0.55 elseif kn == 2 then 0.18 elseif kn == 1 then -0.8 else 0, 1 - exp(-c.dt * 7))
+		if abs(m.keen) > 0.03 then
+			local q, t = m.keen, m.keenT
+			if q > 0 then -- the eyes open, the brows go up, he leans to it; and when it is the one, a hand comes up by itself
+				local start = q * pulse(t, 0, 0.12, 0.2, 0.7)
+				T.lid += 0.95 * q + 0.35 * start
+				T.brR += 0.85 * q + 0.4 * start
+				T.brL += 0.85 * q + 0.4 * start
+				T.smR += 0.75 * q
+				T.smL += 0.75 * q
+				T.crx -= 0.13 * q * q
+				T.hz -= 0.07 * q
+				T.nrx += 0.13 * q * q + 0.12 * q -- he leans, but his face stays up: you must be able to see it
+				if not m.voice then T.jaw = max(T.jaw, 0.20 * q * q) end
+				T.tiptoe = max(T.tiptoe or 0, 0.4 * ss(0.8, 1, q) * (0.6 + 0.4 * sin(t * 5)))
+				local want = ss(0.75, 1, q) * ss(0.15, 0.6, t)
+				if want > 0.01 and not busy and not c.carrying then
+					to(T, "R", want, -0.12, -0.72 + 0.03 * sin(t * 6), -0.86, 0.45, -1, 0.4)
+					wrist(T, "R", 0.1 * want, 0.95 * want, 0.10 + 0.10 * (0.5 + 0.5 * sin(t * 7)) * want) -- open, and the fingers cannot wait
+				end
+			else -- a little back from it, one brow, and a slow no
+				local n = -q
+				local no = sin(t * 7.5) * pulse(t, 0.05, 0.25, 0.9, 1.35)
+				T.lid -= 0.22 * n
+				T.brR += 0.35 * n
+				T.brL -= 0.30 * n
+				T.smR -= 0.45 * n
+				T.smL -= 0.30 * n
+				T.crx += 0.07 * n
+				T.nry += 0.20 * no * n
+				T.nrz += 0.07 * n * m.side
+			end
+		end
 		local fed = tonumber(c.s.attr("Fed")) or 0 -- how fed up he is with waiting, 0..3 (server/Customers): you see it before you are told
 		m.fed = lerp(m.fed or 0, fed, 1 - exp(-c.dt * 1.2))
 		if m.fed > 0.05 and not m.voice and not m.saying then
@@ -960,14 +996,14 @@ function F.build(H)
 		for _, s in { "R", "L" } do
 			if not ((s == "R" and (c.rightBusy or c.carrying)) or (s == "L" and c.leftBusy)) then
 				local e = if s == "R" then 1 else -1
-				if c.m.chin then touch(T, c.m, s, cup, c.m.chin + V(0.10 * e, -0.48 - 0.02 * blow, -0.16 - 0.02 * e), 0.55, -1, 0.1) else to(T, s, cup, -0.46, -0.30, -0.70, 0.5, -1, 0.2) end
+				if c.m.chin then touch(T, c.m, s, cup, c.m.chin + V(0.10 * e, -0.43 - 0.02 * blow, -0.21 - 0.02 * e), 0.55, -1, 0.1) else to(T, s, cup, -0.46, -0.30, -0.70, 0.5, -1, 0.2) end
 				to(T, s, rub, -0.52, -0.56 + 0.07 * r * e, -0.86 + 0.09 * r * e, 0.7, -0.75, 0.3)
 				wrist(T, s, 0.1 * cup + 0.2 * r * e, 0.15 * k, lerp(0.42, 0.10, rub))
 			end
 		end
 		if k * rub > 0.5 then T.snap = true end
 		T.crx -= 0.05 * k + 0.03 * blow * cup + 0.10 * rub
-		T.nrx -= 0.05 * cup - 0.02 * rub
+		T.nrx -= (0.17 + 0.05 * blow) * cup - 0.02 * rub -- and the mouth comes down to them
 		T.shR += 0.13 * k + 0.05 * abs(r)
 		T.shL += 0.13 * k + 0.05 * abs(r)
 		T.cry += 0.035 * r
@@ -989,7 +1025,8 @@ function F.build(H)
 		local blow = pulse(t, 0.8, 1.0, 1.6, 1.9)
 		for _, s in { "R", "L" } do
 			if not ((s == "R" and (c.rightBusy or c.carrying)) or (s == "L" and c.leftBusy)) then
-				to(T, s, k, -0.46, -0.30, -0.70, 0.5, -1, 0.2)
+				local e = if s == "R" then 1 else -1
+				if c.m.chin then touch(T, c.m, s, k, c.m.chin + V(0.11 * e, -0.42 - 0.02 * blow, -0.21 - 0.02 * e), 0.55, -1, 0.1) else to(T, s, k, -0.46, -0.30, -0.70, 0.5, -1, 0.2) end
 				wrist(T, s, 0.15 * k, 0.1 * k, 0.5)
 			end
 		end
@@ -1391,10 +1428,11 @@ function F.build(H)
 		T.nrz += 0.08 * sin(t * 0.9) * k
 		T.lid -= 0.3 * k
 		T.brR += 0.4 * k
-		if not (c.rightBusy or c.leftBusy or c.carrying) and F.slim(c.s.girth) then
-			local b = (c.s.girth and c.s.girth.b and c.s.girth.b[5] or 0.4) + 0.14 -- in the small of his own back, not out behind him
-			to(T, "R", k, -0.46, -1.12, b, 1, 0.1, 0.35)
-			to(T, "L", k, -0.40, -1.20, b - 0.03, 1, 0.1, 0.35)
+		if not (c.rightBusy or c.leftBusy or c.carrying) and F.slim(c.s.girth) and c.m.person ~= "nib" then -- his arms are too short for it
+			local b = (c.s.girth and c.s.girth.b and c.s.girth.b[5] or 0.4) + 0.20 -- in the small of his own back, not out behind him
+			local round_ = 0.50 * sin(math.pi * k) -- round his own hips, not through them
+			to(T, "R", k, -0.46 + round_, -1.12, b, 1, 0.1, 0.35)
+			to(T, "L", k, -0.40 + round_, -1.20, b - 0.03, 1, 0.1, 0.35)
 			wrist(T, "R", 0.1, 0.1, 0.45)
 			wrist(T, "L", 0.1, 0.1, 0.45)
 		end
