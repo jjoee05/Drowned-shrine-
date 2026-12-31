@@ -2,6 +2,7 @@
 -- Light drawings in the world: spell bolts, ground warnings, glowing strokes. Everything is pooled or destroyed with its owner. Owner: missions.
 -- Draw.ground(pos, up?, down?) → Vector3, normal         Draw.stroke(a, b, thick, color, o) → Part (a thin glowing bar between two points; o = {mat, trans, light})   Draw.setStroke(part, a, b, thick)
 -- Draw.bolt(color, size, o) → {move(pos, dir), stop(at?), alive}      a spell in flight with its own light, trail and sparks
+-- Draw.arc(color, n) → {set(points, power), free()}      a rope of light between two wands      Draw.halo(parent, color, size)      a soft glow
 -- Draw.warn(shape, o) → {set(k 0..1), hit(), stop()}      ground warning that hugs the terrain; o = {at, r, dir, len, width, cos, color}   shape = ring | line | cone
 -- Draw.folder    Draw.fade(part, time) then back to the pool     Draw.color("#hex" | Color3) → Color3
 local TweenService = game:GetService("TweenService")
@@ -102,6 +103,111 @@ local function sparkle(parent, color, rate)
 	e.Parent = parent
 	return e
 end
+-- a soft ball of light that always faces you: the glow round a spell. Nothing in Roblox glows softly by itself; this picture does
+local glowId = nil
+function Draw.halo(parent, color, size, trans)
+	if glowId == nil then
+		local ok, id = pcall(function() return require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").gen.AssetIds).images.fx_glow end)
+		glowId = if ok and id then "rbxassetid://" .. string.format("%.0f", id) else false
+	end
+	if not glowId then return nil end
+	local g = Instance.new("BillboardGui")
+	g.Name, g.LightInfluence, g.MaxDistance, g.Size = "fx_glow", 0, 260, UDim2.fromScale(size, size)
+	local im = Instance.new("ImageLabel")
+	im.BackgroundTransparency, im.Size, im.Image = 1, UDim2.fromScale(1, 1), glowId
+	im.ImageColor3, im.ImageTransparency = color, trans or 0.35
+	im.Parent = g
+	g.Parent = parent
+	return g, im
+end
+-- a rope of light from hand to hand, not a drawn line: one hot thread, a thin veil, and soft balls of glow strung along it so close that they run together (a wide ribbon has an edge, and an edge is a drawing); the joints are curves; where it was a moment ago it still hangs, going out.
+--   Draw.arc(color, n) → { set(points: n + 1 of them, power), free() }
+local VEILS = { { 0.045, 0, 0.85 }, { 0.1, 0.6, 0.35 } } -- width, transparency, how far to white
+function Draw.arc(color, n)
+	color = Draw.color(color)
+	local holder = Instance.new("Part")
+	holder.Name, holder.Anchored, holder.CanCollide, holder.CanQuery, holder.CanTouch, holder.CastShadow = "Arc", true, false, false, false, false
+	holder.Transparency, holder.Size, holder.CFrame = 1, V3(0.1, 0.1, 0.1), CF()
+	local light = Instance.new("PointLight") -- it lights the trees and both faces
+	light.Color, light.Range, light.Brightness, light.Shadows = color, 22, 2.4, false
+	local la = Instance.new("Attachment")
+	la.Parent = holder
+	light.Parent = la
+	local function rope(veils)
+		local at, beams = {}, {}
+		for i = 1, n + 1 do
+			local a = Instance.new("Attachment")
+			a.Parent = holder
+			at[i] = a
+		end
+		for i = 1, n do
+			for v, q in veils do
+				local b = Instance.new("Beam")
+				b.Attachment0, b.Attachment1 = at[i], at[i + 1]
+				b.FaceCamera, b.LightEmission, b.LightInfluence, b.Segments = true, 1, 0, if v == 1 then 6 else 4
+				b.Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), q[3]))
+				b.Width0, b.Width1, b.Transparency = q[1], q[1], NumberSequence.new(q[2])
+				b.Parent = holder
+				table.insert(beams, { b = b, q = q })
+			end
+		end
+		return at, beams
+	end
+	local at, beams = rope(VEILS)
+	local glows = {}
+	for i, a in at do glows[i] = Draw.halo(a, color, 2.4, 0.5) end
+	local gat, gbeams = rope({ { 0.12, 0.6, 0.1 } })
+	local ghost, last, ghostT, put, turn = nil, nil, 0, false, 0
+	local function lay(list, P)
+		for i, a in list do
+			local d = P[math.min(n + 1, i + 1)] - P[math.max(1, i - 1)]
+			d = if d.Magnitude > 1e-3 then d.Unit else Vector3.zAxis
+			local up = if math.abs(d.Y) > 0.95 then Vector3.xAxis else Vector3.yAxis
+			local z = d:Cross(up).Unit
+			a.CFrame = CFrame.fromMatrix(holder.CFrame:PointToObjectSpace(P[i]), d, z:Cross(d)) -- the beam leaves along X
+		end
+	end
+	local function curve(bs, P, per)
+		for k, e in bs do
+			local i = (k - 1) // per + 1
+			local c = (P[i + 1] - P[i]).Magnitude / 3
+			e.b.CurveSize0, e.b.CurveSize1 = c, c
+		end
+	end
+	holder.Parent = folder
+	return {
+		set = function(P, power)
+			power = power or 1
+			local now = os.clock()
+			if not put then put = true holder.CFrame = CF(P[n // 2 + 1]) end -- stays where it began: only the joints move
+			la.Position = P[n // 2 + 1] - holder.Position
+			lay(at, P)
+			turn = (turn + 1) % 3
+			if turn == 1 then -- thickness flickers at twenty a second, not sixty: nobody sees more, and it is most of the work
+				curve(beams, P, #VEILS)
+				for k, e in beams do
+					local w = e.q[1] * (0.7 + 0.45 * power) * (1 + 0.35 * math.noise(now * 17, k * 0.7))
+					local i = (k - 1) // #VEILS + 1
+					e.b.Width0, e.b.Width1 = w * math.min(1, 0.25 + 0.25 * (i - 1)), w * math.min(1, 0.25 + 0.25 * i) -- a thread where it leaves the wand: your own is right before your eyes
+				end
+				for i, g in glows do
+					local w = (1.7 + 0.9 * power) * (1 + 0.45 * math.noise(now * 9, i * 1.7))
+					g.Size = UDim2.fromScale(w, w)
+				end
+			end
+			if now - ghostT > 0.13 then
+				ghost, last, ghostT = last, table.clone(P), now
+				if ghost then lay(gat, ghost) curve(gbeams, ghost, 1) end
+			end
+			if turn == 0 then
+				local t = NumberSequence.new(math.clamp(0.55 + (now - ghostT) / 0.13 * 0.45, 0, 1))
+				for _, e in gbeams do e.b.Transparency = t end
+			end
+			light.Brightness = (1.9 + 1.3 * math.noise(now * 13, 3)) * power
+		end,
+		free = function() holder:Destroy() end,
+	}
+end
 function Draw.bolt(color, size, o)
 	o = o or {}
 	color = Draw.color(color)
@@ -129,10 +235,12 @@ function Draw.bolt(color, size, o)
 		l.Parent = p
 		b.p, b.t, b.l, b.a0, b.a1 = p, t, l, a0, a1
 		b.e = sparkle(p, color, 40)
+		b.g, b.im = Draw.halo(p, color, 3)
 	end
 	local p = b.p
-	p.Size = V3(size, size, size) * 0.42
-	p.Color = color:Lerp(Color3.new(1, 1, 1), 0.55)
+	p.Size = V3(size, size, size) * 0.3 -- small and hot; what you see is the light round it
+	p.Color = color:Lerp(Color3.new(1, 1, 1), 0.7)
+	if b.g then b.g.Size, b.g.Enabled, b.im.ImageColor3 = UDim2.fromScale(2.2 + size * 2.4, 2.2 + size * 2.4), true, color end
 	p.Transparency = 0
 	b.a0.Position, b.a1.Position = V3(0, size * 0.34, 0), V3(0, -size * 0.34, 0)
 	b.t.Color = ColorSequence.new(color:Lerp(Color3.new(1, 1, 1), 0.3), color)
@@ -158,6 +266,7 @@ function Draw.bolt(color, size, o)
 		b.alive = false
 		p.Transparency = 1
 		b.e.Enabled, b.l.Enabled = false, false
+		if b.g then b.g.Enabled = false end
 		task.delay(0.6, function()
 			b.t.Enabled = false
 			p.CFrame = FAR

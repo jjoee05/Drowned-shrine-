@@ -103,10 +103,11 @@ function Visitors.gust(at, r)
 end
 
 -- ── the lock ─────────────────────────────────────────────────────────────────────────
-local SEG = 9
+local SEG = 7
 local function unlock(burst)
 	if not lock then return end
-	for _, l in { lock.his, lock.ours } do for _, p in l do Draw.free(p) end end
+	lock.his.free()
+	lock.ours.free()
 	if lock.ball then lock.ball:Destroy() end
 	if burst and Camera and Camera.shake then Camera.shake(1.1, 0.6) end
 	lock = nil
@@ -115,23 +116,20 @@ local function onLock(d)
 	if type(d) ~= "table" then return unlock() end
 	if d.burst then return unlock(true) end
 	if not lock then
-		lock = { his = {}, ours = {}, k = 0.5, seed = math.random() * 99 }
-		for i = 1, SEG do
-			lock.his[i] = Draw.stroke(V3(), V3(0, 0, 1), 0.2, d.color or "#7d5bd6")
-			lock.ours[i] = Draw.stroke(V3(), V3(0, 0, 1), 0.2, d.mine or "#ffb46b")
-		end
+		lock = { his = Draw.arc(d.color or "#7d5bd6", SEG), ours = Draw.arc(d.mine or "#ffb46b", SEG), k = 0.5, seed = math.random() * 99 }
 		local b = Instance.new("Part")
-		b.Name, b.Shape, b.Size, b.Material, b.Color = "Lock", Enum.PartType.Ball, V3(0.9, 0.9, 0.9), Enum.Material.Neon, Color3.fromRGB(255, 244, 224)
+		b.Name, b.Shape, b.Size, b.Material, b.Color = "Lock", Enum.PartType.Ball, V3(0.4, 0.4, 0.4), Enum.Material.Neon, Color3.fromRGB(255, 244, 224)
 		b.Anchored, b.CanCollide, b.CanQuery, b.CanTouch, b.CastShadow = true, false, false, false, false
 		local l = Instance.new("PointLight")
 		l.Range, l.Brightness, l.Shadows, l.Color = 34, 3, true, Color3.fromRGB(255, 236, 206)
 		l.Parent = b
+		Draw.halo(b, Color3.fromRGB(255, 226, 190), 6, 0.15)
 		b.Parent = workspace
 		lock.ball, lock.light = b, l
 	end
 	lock.a, lock.goal, lock.t = d.a, d.k or 0.5, os.clock()
 end
-local function jag(list, a, b, thick, t, seed, wild)
+local function jag(arc, a, b, power, t, seed, wild)
 	local d = b - a
 	local len = d.Magnitude
 	if len < 0.1 then return end
@@ -139,14 +137,13 @@ local function jag(list, a, b, thick, t, seed, wild)
 	local side = dir:Cross(V3(0, 1, 0))
 	side = if side.Magnitude > 0.01 then side.Unit else V3(1, 0, 0)
 	local up = side:Cross(dir)
-	local prev = a
-	for i, p in list do
-		local k = i / #list
+	local P = { a }
+	for i = 1, SEG do
+		local k = i / SEG
 		local amp = wild * math.sin(math.pi * k)
-		local q = a + d * k + side * (math.noise(k * 5, t * 9, seed) * amp) + up * (math.noise(k * 5 + 40, t * 9, seed) * amp)
-		Draw.setStroke(p, prev, q, thick * (0.75 + 0.5 * math.noise(t * 14, i, seed)))
-		prev = q
+		P[i + 1] = a + d * k + side * (math.noise(k * 4, t * 6, seed) * amp) + up * (math.noise(k * 4 + 40, t * 6, seed) * amp)
 	end
+	arc.set(P, power)
 end
 local function stepLock(dt)
 	local a = lock.a
@@ -160,10 +157,10 @@ local function stepLock(dt)
 	local home = tip or (root and root.Position + V3(0, 1, 0)) or from + a.CFrame.LookVector * 14
 	local meet = home:Lerp(from, 0.12 + 0.76 * lock.k) + V3(0, 0.6 * math.sin(math.pi * lock.k), 0)
 	local w = 0.5 + 1.1 * math.abs(lock.k - 0.5)
-	jag(lock.his, from, meet, 0.17, t, lock.seed, 1.1 * w)
-	jag(lock.ours, home, meet, 0.17, t + 30, lock.seed + 9, 0.9 * w)
+	jag(lock.his, from, meet, 0.7 + 0.8 * (1 - lock.k), t, lock.seed, 1.5 * w)
+	jag(lock.ours, home, meet, 0.7 + 0.8 * lock.k, t + 30, lock.seed + 9, 1.3 * w)
 	lock.ball.CFrame = CF(meet)
-	local s = 0.7 + 0.35 * math.noise(t * 11, 3, lock.seed)
+	local s = 0.34 + 0.2 * math.noise(t * 11, 3, lock.seed)
 	lock.ball.Size = V3(s, s, s)
 	lock.light.Brightness = 2.6 + 1.2 * math.noise(t * 13, 7, lock.seed)
 	if t > (lock.spark or 0) then
