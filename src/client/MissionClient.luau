@@ -242,6 +242,21 @@ function common.grade(d) -- not one of the mission's own things: it stays a mome
 		if Controls and Controls.rumble then Controls.rumble(0.7, 0.5, 0.18) end
 	end)
 end
+local redCC = nil
+function common.redmoon() -- the light itself goes red, and stays so till you are home
+	if redCC then return end
+	redCC = Instance.new("ColorCorrectionEffect")
+	redCC.Name, redCC.TintColor, redCC.Contrast, redCC.Saturation = "RedMoon", Color3.new(1, 0.70, 0.62), 0.1, 0.12
+	redCC.Parent = game:GetService("Lighting")
+	if live then
+		live:keep(function()
+			if redCC then redCC:Destroy() end
+			redCC = nil
+		end)
+	end
+	if Audio and Audio.play then Audio.play("hushed_reveal", nil, { pitch = 0.6, vol = 0.8 }) end
+	if Controls and Controls.rumble then Controls.rumble(0.6, 0.2, 0.8) end
+end
 function common.again()
 	if Camera and Camera.shake then Camera.shake(0.4, 0.4) end
 	if Audio and Audio.play then Audio.play("ward_ready", nil, { pitch = 0.8 }) end

@@ -444,7 +444,7 @@ function M:grade(rows, less)
 	for i, r in rows do list[i] = { text = r.text, k = Kit.clamp01(r.k), n = r.n } end
 	if (self.fell or 0) > 0 then table.insert(list, { text = "Got up again", k = 0, n = "x " .. self.fell }) end
 	self.graded = { grade = g, score = score }
-	self:cue("grade", { grade = g, rows = list, tip = if g ~= "gold" and worst then worst.tip else nil, best = (self.flags.grades or {})[self.id] })
+	self:cue("grade", { grade = g, red = self.red, rows = list, tip = if g ~= "gold" and worst then worst.tip else nil, best = (self.flags.grades or {})[self.id] })
 	local all = table.clone(self.flags.grades or {})
 	if (table.find(Kit.GRADES, g) or 0) > (table.find(Kit.GRADES, all[self.id] or "") or 0) then
 		all[self.id] = g
@@ -495,10 +495,18 @@ function Kit.mission(def)
 		if current then current:clean() end
 		local m = Kit.new(ctx, def.id)
 		current = m
+		-- A RED MOON: a night you have won before may come back worse, and pay double. Every night's rules read ctx.mercy; under a red moon it is less than none
+		if def.area and def.id ~= "finale" and def.id ~= "raid" and ((ctx.flags or {}).redMoon == "now" or (ctx.level or 1) >= 2 and (ctx.mercy or 0) == 0 and m:rand() < 0.34) then
+			m.red, ctx.mercy = true, -2
+		end
 		mod.live = m
 		if Kit.setup then Kit.setup(m) end -- a fight in the daytime puts its people in before it starts (server/Visits)
 		Combat.setActive(def.combat ~= false, ctx.players)
 		m:cue("begin", { id = def.id, area = ctx.map and ctx.map.Name })
+		if m.red then
+			m:keep("redmoon", {})
+			pcall(ctx.toast, "A RED MOON. Everything out here is worse tonight. It pays double.", "bad", "moon")
+		end
 		m:_newcomers()
 		m:every(0.5, function() m:_newcomers() end)
 		m:every(0.1, function(dt) m:_sample(dt) end)
@@ -549,6 +557,10 @@ function Kit.mission(def)
 		for k, v in m.newFlags or {} do result.flags[k] = v end
 		result.awards = result.awards or m.awards or {}
 		result.why = why or "done"
+		if m.red and result.success then
+			for id, n in result.materials do result.materials[id] = n * 2 end
+			if result.best then result.best = "Under a red moon. " .. result.best end
+		end
 		if m.graded and result.success then -- worth doing twice
 			result.grade = m.graded.grade
 			local more = if result.grade == "gold" then 2 elseif result.grade == "silver" then 1 else 0

@@ -209,6 +209,35 @@ do
 	check(left == 0 and S.workspace:FindFirstChild("DayJars") == nil, "she left things behind")
 	Ka.Combat.enemy = enemy
 end
+-- the last day comes, also when the shelf is empty before the Inspector's turn (31 Dec: one game in three never ended)
+for _, n in { 1, 3 } do
+	local S, M, D, me = world("plain", 6)
+	local C, E, St = M("server/Customers"), M("server/Economy"), M("server/State")
+	for id in D.wands do E.removeWand(id) end
+	for _ = 1, n do wand(M, "oak", "feather") end
+	local hollow = M("shared/CaseGen").new(S.rnd, 6, D.day, 6, "hollow")
+	hollow.name, hollow.first, hollow.budget = "Vesper Hollow", "Inspector", 900
+	C.outcome = nil
+	local cases = {}
+	for i = 1, 4 do
+		local c = M("shared/CaseGen").new(S.rnd, 2, D.day, 2)
+		c.want, c.questions, c.wish, c.likes, c.deed = { id = "any", text = "One that works", aff = {}, budgetMul = 1, lines = { "" }, thanks = { "Ta." } }, {}, nil, nil, nil
+		table.insert(cases, c)
+	end
+	table.insert(cases, hollow)
+	S.task.spawn(C.clear) S.run(2)
+	C.plan(cases)
+	C.visit = nil
+	local done, t, sold = false, 0, 0
+	S.task.spawn(function() C.runDay() done = true end)
+	while not done and t < 400 do
+		S.run(0.5) t += 0.5
+		local q = C.current()
+		if q and q.stage == "talking" and q.case.special ~= "hollow" then for id in D.wands do C.give(me, id) break end end
+	end
+	print(`the last day with {n} on the shelf: {t} s, he went {C.outcome}`)
+	check(done and C.outcome ~= nil, "the Inspector never came: the game cannot end")
+end
 -- a wedding, once with the same wood and once without
 for _, same in { true, false } do
 	local S, M, D, me = world("wedding", 5)

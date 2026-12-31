@@ -1216,7 +1216,7 @@ return function(C)
 	C:on("gl_ride", function(d)
 		if mode ~= "ground" then return end
 		order, T0 = d.order, d.t0
-		lay = Sky.course(d.seed, d.cf, { easy = d.easy, water = d.water, run = d.run })
+		lay = Sky.course(d.seed, d.cf, { easy = d.easy, red = d.red, water = d.water, run = d.run })
 		st = Sky.new(lay)
 		sampleS = 0
 		for i, q in lay.logs do -- three trees that came down in the last storm

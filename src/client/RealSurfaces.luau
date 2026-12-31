@@ -19,8 +19,11 @@ local SMALL_FACE, SMALL_MESH = 1.4, 0.7
 local LIFT = 1.28 -- the pictures average about 0.76
 local seen = setmetatable({}, { __mode = "k" })
 local made, dead = {}, false
+local rush = false
+local function rushing() return rush end
 local fine -- pixels a side for the mesh pictures: full 1024 on a television or computer, 512 on a phone; halves when the device says no
 local meshes, queue, head = {}, {}, 1
+local function slow() return (game:GetService("Lighting"):GetAttribute("SpeedLevel") or 0) >= 4 end -- client/Speed: see-through edges cost the graphics chip something, so they are among the first to go
 local function phone() return UserInputService.TouchEnabled and not GuiService:IsTenFootInterface() end
 local function lift(c) return Color3.new(math.min(1, c.R * LIFT), math.min(1, c.G * LIFT), math.min(1, c.B * LIFT)) end
 -- no two boards, stones or tiles of one tone: a few per cent lighter or darker, and a breath warmer or cooler, by where the thing stands
@@ -119,6 +122,19 @@ local function halve(img, n)
 	return img
 end
 local function picture(id, n) return halve(AssetService:CreateEditableImageAsync(Content.fromUri(uri(id))), n) end
+-- leaves, needles and ferns: the sheet's mask (<set>_a, tools/scans/leafmask.py) goes into the picture's alpha, so near the eye a spray has the edges of its leaves and not of the scissors (31 Dec, characters)
+local whole = false
+local ROWS = 96 -- rows at a time: a megapixel in one frame would be felt
+local function cutOut(img, mask, more)
+	local w, h = img.Size.X, img.Size.Y
+	for y = 0, h - 1, ROWS do
+		local at, size = Vector2.new(0, y), Vector2.new(w, math.min(ROWS, h - y))
+		local a, b = img:ReadPixelsBuffer(at, size), mask:ReadPixelsBuffer(at, size)
+		for i = 0, size.X * size.Y * 4 - 4, 4 do buffer.writeu8(a, i + 3, math.min(255, buffer.readu8(b, i) * more)) end
+		img:WritePixelsBuffer(at, size, a)
+		if not rushing() then task.wait() end
+	end
+end
 local function surface(set, level, cap) -- one a set and level, made once. false = being made; nil = cannot be
 	local key0 = set .. (level or 1)
 	if made[key0] ~= nil or dead then return made[key0] end
@@ -133,6 +149,12 @@ local function surface(set, level, cap) -- one a set and level, made once. false
 				if IDS[set .. "_" .. k] then
 					local img = picture(IDS[set .. "_" .. k], if k == "r" then n / 2 elseif k == "m" then math.max(32, n / 4) else n) -- a quarter: a sheet of mixed things (surf_bits, the kits) needs its metal to stay inside its own cell
 					table.insert(imgs, img)
+					if k == "c" and IDS[set .. "_a"] and not whole then
+						local mask = picture(IDS[set .. "_a"], n)
+						local ok2, e2 = pcall(cutOut, img, mask, if (level or 1) > 1 then 1.7 else 1.15) -- a small picture has only parts of leaves in a dot: they count for more, or the crown would thin out with distance
+						mask:Destroy()
+						if not ok2 then error(e2) end
+					end
 					c[key] = Content.fromObject(img)
 					task.wait()
 				end
@@ -140,6 +162,12 @@ local function surface(set, level, cap) -- one a set and level, made once. false
 			return AssetService:CreateSurfaceAppearanceAsync(c)
 		end)
 		if ok then
+			if IDS[set .. "_a"] and not whole and not pcall(function() r.AlphaMode = Enum.AlphaMode.Transparency end) then -- the engine will not have it: whole pictures again, or the gaps between the leaves would be white
+				whole = true
+				for _, i in imgs do i:Destroy() end
+				made[key0] = nil
+				return
+			end
 			made[key0] = { look = r, images = imgs } -- the images must live on: the surface is drawn from them
 			Real.sets += 1
 		else
@@ -155,6 +183,8 @@ local function surface(set, level, cap) -- one a set and level, made once. false
 	end)
 	return false
 end
+-- as far as it is dressed: a thing with a sheet of its own has that picture anyway and needs the finer one only near
+local function reachOf(e) return if e.leaf and slow() then -1 elseif e.own then (if e.leaf and not phone() then 46 else 34) else NEAR end
 local function levelFor(e, far)
 	if e.big < 1.1 then far += 8 end -- a book, a bottle: its picture is always small on the screen
 	local reach = if phone() then 0.7 else 1
@@ -188,7 +218,7 @@ local function mesh(p, row)
 	local own = skinOf(p) ~= nil
 	-- the plain photograph first: it needs no editable picture, has every size of itself built in, and stays when the finer surface is taken off far away or is refused altogether
 	if own then pcall(function() p.TextureID = uri(IDS[row.set .. "_c"]) end) end
-	local e = { p = p, row = row, big = p.Size.Magnitude, own = own }
+	local e = { p = p, row = row, big = p.Size.Magnitude, own = own, leaf = IDS[row.set .. "_a"] ~= nil }
 	if e.big < SMALL_MESH then return end
 	table.insert(meshes, e)
 	p:GetPropertyChangedSignal("Color"):Connect(function() if e.sa then e.sa.Color = if e.own then p.Color else tone(p) end end)
@@ -211,13 +241,12 @@ function Real.take(d) -- true when it was something for us
 	return true
 end
 local cursor = 1
-local rush = false
 function Real.hurry(on) rush = on == true end -- behind the loading screen (client/Loading): nobody sees a slow frame, so everything is put on at once
 function Real.left() -- how many things in sight still wait for their picture. 0 = nothing will change any more where the eye is
 	local n = math.max(0, #queue - head + 1)
 	if dead or Real.meshes >= MESHES or not Real.eye then return n end
 	for _, e in meshes do
-		if not e.sa and e.row and e.p.Parent and (e.p.CFrame.Position - Real.eye).Magnitude - e.big / 2 < NEAR - 2 then n += 1 end
+		if not e.sa and e.row and e.p.Parent and (e.p.CFrame.Position - Real.eye).Magnitude - e.big / 2 < math.min(NEAR, reachOf(e)) - 2 then n += 1 end
 	end
 	return n
 end
@@ -245,7 +274,7 @@ function Real.step(eye, budget) -- a little work a frame
 			meshes[#meshes] = nil
 		else
 			local far = (e.p.CFrame.Position - eye).Magnitude - e.big / 2
-			if e.own and far > 34 then undress(e) -- its own photograph carries on from here, softened properly by the engine
+			if e.own and far > reachOf(e) then undress(e) -- its own photograph carries on from here, softened properly by the engine
 			elseif e.sa and far > FAR then undress(e) elseif e.row and not dead and far < NEAR then
 				local want = levelFor(e, math.max(far, 0))
 				if e.level ~= want and (e.sa or Real.meshes < MESHES) then dress(e, want) end
