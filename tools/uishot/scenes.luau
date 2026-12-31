@@ -234,7 +234,7 @@ local function hud(state, act) return function(W)
 	W.mods["src/client/Viewmodel"] = { play = function(n) table.insert(W.played, n) end, stop = function(n) table.insert(W.played, "-" .. n) end, canPlay = function() return false end, event = { Connect = nop } }
 	W.mods["src/client/DayWonder"] = { start = nop, init = nop }
 	W.mods["src/client/DayGuide"] = { start = nop, init = nop }
-	for _, n in { "DayCase", "DayJar", "DaySheet", "DaySeven", "DayMakers", "DayKeen" } do W.mods["src/client/" .. n] = { start = nop } end -- things in the room, not on the screen
+	for _, n in { "DayCase", "DayJar", "DaySheet", "DaySeven", "DayMakers", "DayKeen", "DayLetter" } do W.mods["src/client/" .. n] = { start = nop } end -- things in the room, not on the screen
 	W.mods["src/client/Feel/Haptics"] = { pulse = nop }
 	local CS = W.require("src/client/ClientState")
 	CS.init()
@@ -246,6 +246,14 @@ local function hud(state, act) return function(W)
 	if act then act(W, H) end
 end end
 L.hud = hud(closing({ phase = "Day", day = 9, clock = 0.4, objective = "Somebody is at the counter." }))
+L.dayletter = function(W) -- the sheet alone, as large as it is held up (client/DayLetter)
+	local T, P = W.require("src/client/UI/Theme"), W.require("src/shared/DayLetter")
+	local g = T.new("ScreenGui", { Name = "T", Parent = W.playerGui })
+	local f = T.box(T.canvas(g), 610, 68, P.CANVAS[1], P.CANVAS[2], { color = T.hex("#e4d5ae") })
+	W.mods["src/client/DayLetter"] = nil
+	W.require("src/client/DayLetter").write(f)
+	W.step(0.5)
+end
 L.hudchapter = hud(closing({ phase = "Closing", day = 5, stage = 2, chapter = 2, flags = { seven = { oak = true, bridge = true } } }), function(W) local C = W.require("src/client/DayChapter.luau") C.ask(2) W.step(4) end) -- the card of a chapter (day)
 L.hudlegend = hud({ phase = "Dawn", day = 2, stage = 1, chapter = 1, coins = 10, objective = "Make wands: 0 of 2. Then ring the bell", flags = { missions = { oak = { n = 1, tries = 1 } } } }, function(W) local C = W.require("src/client/DayChapter.luau") C.ask("oak") W.step(4.6) end) -- home from a legend (day)
 L.hudnight = hud(closing({ phase = "Night", day = 9, objective = "Take the wedge to the oak", mission = { id = "oak", title = "The Falling Oak", bars = { { label = "The oak", value = 0.62 } } } }), function(W, H)

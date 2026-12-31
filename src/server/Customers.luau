@@ -30,6 +30,7 @@ local Deeds = require("./Deeds")
 local Wonder = require("./DayWonder")
 local DayCoach = require("./DayCoach")
 local DayCase = require(Shared.DayCase)
+local DayLetter = require(Shared.DayLetter)
 local Customers = {}
 local D = State.data
 local rng = Cast.rng
@@ -357,7 +358,7 @@ local function sell(s, wand, price, m, player)
 	task.wait(0.45)
 	Cast.toast("sold", { wand = wand.name, coins = price, name = c.name }, "Sold {wand} for {coins}", "good", "coin")
 	local thanks = Util.fill(Util.pick(rng, c.want.thanks or { "Lovely. Thank you." }), c.vars)
-	if s.remark then thanks = s.remark .. (if #thanks > 0 and #s.remark + #thanks < 110 then " " .. thanks else "") end -- what they think of it, in the same breath
+	if s.remark and not c.forged then thanks = s.remark .. (if #thanks > 0 and #s.remark + #thanks < 110 then " " .. thanks else "") end -- what they think of it, in the same breath
 	speak(s, thanks, if m > 0.55 then "jolly" else nil, glad(s, m))
 	task.delay(1.6, function() Players.autoEquip() end) -- the next wand is in the hand for the next customer
 	local happy = math.clamp(m * 0.75 + (if price <= c.budget then 0.25 else 0.05), 0, 1)
@@ -549,7 +550,9 @@ end
 local TALK = { Ask = true, OfferWand = true, Refuse = true }
 local function goal(s)
 	local v = { first = s.case.first }
-	if next(D.wands) == nil then
+	if s.case.forged then
+		Cast.goal("forged", v, DayLetter.GOAL.choose)
+	elseif next(D.wands) == nil then
 		Cast.goal("no_stock", v, "Nothing left to sell. Make a wand while they wait!")
 	elseif D.day == 1 then
 		Cast.goal("tut_offer", v, "Offer {first} the wand that suits the job")
@@ -598,6 +601,7 @@ local function serve(e)
 	end
 	for _, x in s.inbox do early = early or x.kind == "OfferWand" end
 	s.early = early and not c.special
+	if c.forged then Customers.manCame(true) end
 	s.stage = "talking"
 	if not early then speak(s, c.wantLine, nil, "point") end
 	show(s)
@@ -682,6 +686,11 @@ local function serve(e)
 		Customers.outcome = if outcome == "sold" then "sold" else "refused"
 		Customers.hollowActor = e.actor -- stays where he is: Game takes it from here
 		history(s, outcome)
+	elseif c.forged and outcome ~= "sold" then -- the letter lies in two halves, or he has waited long enough
+		if outcome == "refused" then speak(s, DayLetter.MAN.torn, "cold", "nod") end
+		history(s, outcome)
+		task.wait(2.2)
+		leave(e)
 	elseif outcome == "refused" then
 		Economy.day.refused += 1
 		Economy.stat(s.by, "refused", 1)
@@ -710,12 +719,22 @@ local function serve(e)
 		if c.collect and s.sold then DayCoach.keep(e, s.sold) end
 		leave(e, nil, nil, if s.great then "glad" else nil)
 	end
+	if c.forged then -- the real Constable comes tomorrow (Story/Dialogue forged_*)
+		local how = if outcome == "sold" then "sold" elseif outcome == "refused" then "torn" else "left"
+		D.flags.forged = how
+		D.flags["forged_" .. how] = true
+		D.flags.forgedOver = true
+		State.patch({ flags = D.flags })
+		Customers.manCame(false)
+	end
 	if c.special == "order" then
-		if outcome ~= "sold" then
+		if outcome ~= "sold" and not c.forged then
 			Economy.rep(Balance.rep.orderLost)
 			Cast.toast("order_lost", { name = c.name }, "{name} has cancelled the order.", "bad", "book")
 		end
-		State.patch({ order = State.NIL })
+		local waits = if c.forged then D.flags.orderWaits else nil
+		D.flags.orderWaits = nil
+		State.patch({ order = waits or State.NIL, flags = D.flags })
 	end
 	cur = nil
 	State.patch({ customer = State.NIL })
@@ -967,6 +986,15 @@ local function inbox(kind: string, validate: ((any) -> boolean)?)
 	end)
 end
 local function isString(a) return type(a) == "string" and #a < 64 end
+Customers.manCame = function(_here: boolean) end -- Game: the prompt at the letter
+function Customers.tear(player: Player): boolean -- the forged order, torn up before the eyes of the man who came for it
+	local s = cur
+	if not s or not s.case.forged or s.stage ~= "talking" or D.flags.forged ~= "here" then return false end
+	D.flags.forged = "torn"
+	State.patch({ flags = D.flags })
+	table.insert(s.inbox, 1, { kind = "Refuse", player = player })
+	return true
+end
 function Customers.start()
 	Wonder.start(Customers)
 	inbox("Ask", isString)

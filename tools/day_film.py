@@ -8,9 +8,9 @@ def cf(c):M=np.eye(4);M[:3,3]=c[:3];M[:3,:3]=np.array(c[3:12]).reshape(3,3);retu
 root=cf(next(m['cf'] for m in base['markers'] if m['name']=='Customer'))
 def even(m,name):  # Shared/DayFace: the lamps that meet on the customer's face, brought down together (FACE=0: as it was)
     road='road' in name
-    if os.environ.get('FACE')=='0' or not road:return
+    if os.environ.get('FACE') in('0','folk') or not road:return
     f=root[:3,3]+[0,4.7,0];k,j=(.95,1.2) if road else (.62,.86);L=[l for l in m['lights'] if l['kind']=='PointLight' and not l.get('dm') and l['n'] not in('StreetLight','ShopLight') and np.linalg.norm(np.array(l['p'])-f)<24]
-    a=[l['b']*k*max(0,1-(np.linalg.norm(np.array(l['p'])-f)/(l['r']*j))**2) for l in L];s=(3.7 if road else 3)/max(sum(a),1e-6)
+    a=[l['b']*k*max(0,1-(np.linalg.norm(np.array(l['p'])-f)/(l['r']*j))**2) for l in L];s=(5.4 if road else 3)/max(sum(a),1e-6)
     if s>=1:return
     for l,q in zip(L,a):
         b,r=l['b']*k,l['r']*j
@@ -23,19 +23,31 @@ def body(who):
         a=j['accessors'][i];v=j['bufferViews'][a['bufferView']];t,s=T[a['componentType']];o=v.get('byteOffset',0)+a.get('byteOffset',0);c=K[a['type']]
         return np.frombuffer(B,t,a['count']*c,o).reshape(-1,c)
     sk=j['skins'][0];return j,acc,[j['nodes'][i]['name'] for i in sk['joints']],acc(sk['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1)
-def whole(who,pose):  # the person as the game has him: smooth, every corner its own painted colour (the weave and the skin sheets are not drawn)
+def whole(who,pose,lights):  # the person as the game has him: smooth, every corner its own painted colour (the weave and the skin sheets are not drawn)
     j,acc,names,ibm=body(who);M=np.stack([root@cf(pose[n])@ibm[i] if n in pose else np.eye(4) for i,n in enumerate(names)]);out=[]
+    face=tint(pose,who,lights) or {}
     for m in j['meshes']:
         a=m['primitives'][0]['attributes'];p=acc(a['POSITION']);q=acc(a['NORMAL']);J=acc(a['JOINTS_0']).astype(int);w=acc(a['WEIGHTS_0']);c=acc(a['COLOR_0'])[:,:3]/255. if 'COLOR_0' in a else np.ones((len(p),3))*.7
         A=np.einsum('vk,vkij->vij',w/np.maximum(w.sum(1,keepdims=True),1e-6),M[J]);p=np.einsum('vij,vj->vi',A[:,:3,:3],p)+A[:,:3,3];q=np.einsum('vij,vj->vi',A[:,:3,:3],q);q/=np.maximum(np.linalg.norm(q,axis=1,keepdims=True),1e-6)
+        kd=m['name'].split('_')[-1];c=c*np.array(face.get('Linen' if m['name'].startswith('tie') else kd,1))
         ix=acc(m['primitives'][0]['indices']).ravel().astype(int);out.append(dict(p=p[ix].ravel().round(4).tolist(),n=q[ix].ravel().round(3).tolist(),c=c[ix].ravel().round(3).tolist(),kind=m['name'].split('_')[-1],piece=m['name']))
     return out
+DARK=dict((k,float(v)) for k,v in __import__('re').findall(r'(\w+) = ([\d.]+)',open('src/shared/FaceLight.luau').read().split('Face.DARK = {')[1].split('}')[0]))
+def tint(pose,who,lights=None): # Shared/FaceLight, the same numbers: skin and linen near a strong lamp give way
+    if os.environ.get('FACE') in('0','day') or 'Head' not in pose:return None
+    h=root@cf(pose['Head']);at=(h@[0,.1,-.4,1])[:3];way=-h[:3,2];E=np.zeros(3)
+    for l in lights or base['lights']:
+        k_,j_=(1,1) if l.get('pl') else (.95,1.2) if 'road' in SRC else (.62,.86);l=dict(l,b=l['b']*k_,r=l['r']*j_);to=np.array(l['p'])-at;d=np.linalg.norm(to)
+        if l.get('kind','PointLight')=='PointLight' and d<l['r']:E+=l['b']*(1-(d/l['r'])**2)*(.35+.65*max(0,to@way/max(d,.1)))*(np.array([int(l['k'][i:i+2],16) for i in(0,2,4)])/255)**2.2
+    f=lambda how:np.where(E>.85,((.85/np.maximum(E,1e-6))**how)**(1/2.2),1);return{'Skin':f(.42*(min(1,max(0,(DARK[who]-.30)/.16)) if who in DARK else 1)),'Linen':f(.42)}
 def pieces(who,pose,tag,skip=None,many=14,glow=None,coat=None):
+    face=tint(pose,who)
     j,acc,names,ibm=body(who);M=np.stack([cf(pose[n])@ibm[i] if n in pose else np.eye(4) for i,n in enumerate(names)]);out=[]
     for m in j['meshes']:
         if skip and any(x in m['name'] for x in skip):continue
         a=m['primitives'][0]['attributes'];p=acc(a['POSITION']);q=acc(a['NORMAL']);J=acc(a['JOINTS_0']).astype(int);w=acc(a['WEIGHTS_0']);c=acc(a['COLOR_0'])[:,:3]/255. if 'COLOR_0' in a else np.ones((len(p),3))*.7
         A=np.einsum('vk,vkij->vij',w/np.maximum(w.sum(1,keepdims=True),1e-6),M[J]);p=np.einsum('vij,vj->vi',A[:,:3,:3],p)+A[:,:3,3];q=np.einsum('vij,vj->vi',A[:,:3,:3],q);q/=np.maximum(np.linalg.norm(q,axis=1,keepdims=True),1e-6)
+        if face:c=c*face.get('Linen' if m['name'].startswith('tie') else m['name'].split('_')[-1],1)
         if coat:
             kd=m['name'].split('_')[-1];c=c*np.array(coat['mane'] if m['name'].startswith('hair') else coat.get(kd,[1,1,1]))
         ix=acc(m['primitives'][0]['indices']).reshape(-1,3).astype(int);fc=c[ix].mean(1).astype(np.float32);k=min(many,len(np.unique((fc*24).astype(int),axis=0)))
@@ -93,7 +105,7 @@ for i in range(1,N+1):
     for p,mid,z in (pieces(F['who'],F['pose'],'b') if F.get('who') else []):
         geo.append(p);L=np.eye(4);L[:3,3]=mid;add(dict(s='Part',z=z.tolist(),k=p['color'][1:],m=p['mat'],t=0,r=0,sh=True,e=PERSON+'__'+p['id']),L)
     for j_,c_ in enumerate(F.get('crowd',[])):
-        m.setdefault('beasts',[]).append(dict(raw=whole(c_['who'],c_['pose'])))
+        m.setdefault('beasts',[]).append(dict(raw=whole(c_['who'],c_['pose'],m['lights'])))
     if F.get('beast'):
         B=F['beast']
         for p,mid,z in pieces(B['name'],B['pose'],'z',['form-dying','wound-open','hurt-on','coat3','coat4','coat5']+(['horn_Horn','glow'] if B.get('coat') else []),20,B['glow'],B.get('coat')):

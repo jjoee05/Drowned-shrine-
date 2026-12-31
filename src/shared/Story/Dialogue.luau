@@ -106,6 +106,21 @@ Dialogue.scenes = {
 			{ id = "money", text = "Crake took it. We lost.", reply = { { speaker = "brack", mood = "dry", text = "Everybody loses to him once. It's who loses twice that I worry about." } } },
 		} },
 	},
+	-- the order that Constable Brack never wrote (Shared/DayLetter, day). She says whose hand it is not. Whose it is, nobody says
+	forged_sold = {
+		{ speaker = "brack", mood = "worried", anim = "lookback", text = "An order? From ME? I've never ordered a wand in my life. I've got a whistle." },
+		{ speaker = "brack", mood = "dry", text = "That's my name, and a much better hand than mine. Somebody's taken trouble over that." },
+		{ speaker = "brack", mood = "gentle", text = "Every lamp on Fish Steps went out at nine. We've lit them again. Next time a letter tells you not to mention it: mention it." },
+	},
+	forged_torn = {
+		{ speaker = "brack", mood = "wonder", text = "You tore it up? In front of him? On a SMELL? That's police work, that is." },
+		{ speaker = "brack", mood = "dry", text = "That's my name, and a much better hand than mine. Somebody's taken trouble over that." },
+		{ speaker = "brack", mood = "proud", text = "Every lamp on Fish Steps is still lit. I went and counted. Nine! I counted twice, because it was nice." },
+	},
+	forged_left = {
+		{ speaker = "brack", mood = "worried", text = "An order? From ME? I've got a whistle. What would I want with a wand?" },
+		{ speaker = "brack", mood = "dry", text = "That's my name, and a much better hand than mine. And he went off without it? Good. Keep it that way." },
+	},
 	c2_night1 = {
 		{ speaker = "tansy", mood = "dry", text = "You're not my only customers, before you get grand. There's a gentleman wants one of everything." },
 		{ speaker = "tansy", mood = "dry", text = "One heart of oak. One whisker. One of this, one of that. Seven things. Pays double." },
@@ -488,6 +503,9 @@ Dialogue.beats = {
 	{ id = "won_dragon", scene = "won_dragon", at = "won:dragon" },
 	{ id = "lost_dragon", scene = "lost_dragon", at = "lost:dragon" },
 	{ id = "wand_back", scene = "wand_back", at = "Day", needs = "missed", unless = "endless" },
+	{ id = "forged_sold", scene = "forged_sold", at = "Day", needs = "forged_sold", unless = "endless" },
+	{ id = "forged_torn", scene = "forged_torn", at = "Day", needs = "forged_torn", unless = "endless" },
+	{ id = "forged_left", scene = "forged_left", at = "Day", needs = "forged_left", unless = "endless" },
 	{ id = "raid_after", scene = "raid_after", at = "Day", needs = "raids", unless = "endless" },
 	{ id = "robbery", scene = "robbery", at = "robbery" },
 	{ id = "curse", scene = "curse", at = "curse" },
