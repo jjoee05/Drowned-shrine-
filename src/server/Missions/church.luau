@@ -442,7 +442,7 @@ local function play(M)
 	local who = if d.ringer and d.ringer.Parent and M:isUp(d.ringer) then d.ringer else M:up()[1]
 	local c = who and M:choice(who, { speaker = "narrator", key = "ask", auto = 24, choices = { { id = "kind", text = M:line("ask_kind") }, { id = "cruel", text = M:line("ask_cruel") } } }, { timeout = 25, default = "kind" }) or "kind"
 	d.how = c
-	M:ally("serpent", c)
+	M:ally("serpent", if c == "cruel" then "wronged" else "kind")
 	M.prize = reward(M)
 	M:toast(if c == "kind" then "freed" else "hushed", if c == "kind" then "good" else "info")
 	M:goal("done")

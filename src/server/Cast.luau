@@ -184,8 +184,44 @@ function Cast.leave(who: string, wait: boolean?)
 	end
 	if wait then go() else task.spawn(go) end
 end
+-- what holds until somebody does something else (client/Anim/folk_acts): a hat against the heart, a twig like glass, a finger that does not touch
+local HOLD = { hatheart = true, cradle = true, finger = true }
+-- what somebody shows us while he speaks (Story/Dialogue: show = one of these, or a person). Marker, how high, and what to show when this shop has none
+local THINGS = { Far = { "QueueStart", 5 }, Sign = { "Door", 9.5 }, Door = { "Door", 4 }, Vault = { "Vault", 3, "Door" }, Bench = { "Bench", 2.4 }, Till = { "Till", 3 }, Stool = { "Hall", 1.6, "Customer" } }
+local elsewhere = {} -- who has something better to look at than you, and until when
+function Cast.thing(name: string): Vector3?
+	local a = Cast.actors[name]
+	if a then return if a.Parent then a.Position + Vector3.new(0, 1, 0) else nil end
+	local q = THINGS[name]
+	if not q then return nil end
+	return Cast.spot(if q[3] and not Cast.has(q[1]) then q[3] else q[1]).Position + Vector3.new(0, q[2], 0)
+end
+local function shows(actor, name: string): string -- the arm goes out at it, and everybody who stands by looks too, each when he gets round to it
+	local at = Cast.thing(name)
+	if not at then return "point" end
+	actor:SetAttribute("Aim", at)
+	local n = 0
+	for p in people do
+		if p ~= actor and p.Parent and (p.Position - at).Magnitude > 3 then
+			n += 1
+			task.delay(0.35 + 0.22 * n, function()
+				if not p.Parent then return end
+				elsewhere[p] = os.clock() + 2.0
+				p:SetAttribute("LookAt", at)
+			end)
+		end
+	end
+	return "show"
+end
 function Cast.anim(p: BasePart?, name: string)
-	if p and p.Parent then Actor.anim(p :: any, name) end
+	if not (p and p.Parent) then return end
+	if name ~= "show" and p:GetAttribute("Aim") then p:SetAttribute("Aim", nil) end
+	if HOLD[name] and p:GetAttribute("Anim") == name then return end -- he is doing it already
+	if name == "cradle" and p:GetAttribute("Who") == "ambrose" and State.data.flags.firstWand then -- the twig he bought from us
+		local ok, m = pcall(Items.wandModel, State.data.flags.firstWand)
+		if ok and m then p:SetAttribute("Holding", m) end
+	elseif p:GetAttribute("Anim") == "cradle" then p:SetAttribute("Holding", nil) end
+	Actor.anim(p :: any, name)
 end
 -- ── speech ─────────────────────────────────────────────────────────────────────────────────────────────────
 local serial = 0
@@ -210,7 +246,11 @@ function Cast.say(speaker: string, text: string, o: any?)
 	local auto = o.auto or Cast.seconds(text)
 	if actor and actor.Parent then
 		if o.mood then actor:SetAttribute("Mood", o.mood) end
-		Cast.anim(actor, o.anim or MOODANIM[o.mood or ""] or "talk")
+		if o.first then -- first he does it, then he speaks: what is done is what people remember
+			Cast.anim(actor, o.first.anim)
+			task.wait(o.first.secs or 1.2)
+		end
+		Cast.anim(actor, if o.show then shows(actor, o.show) else o.anim or MOODANIM[o.mood or ""] or "talk")
 		if o.to == nil then Actor.say(actor, text) end -- out loud, when it is meant for everybody
 	end
 	local w = { votes = {}, to = o.to, next = 0 }
@@ -223,7 +263,8 @@ function Cast.say(speaker: string, text: string, o: any?)
 		if w.next > 0 and w.next * 2 >= #audience(o.to) then break end
 	end
 	waiting[key] = nil
-	if actor and actor.Parent and actor:GetAttribute("Anim") ~= "walk" then Cast.anim(actor, "idle") end
+	local now = actor and actor.Parent and actor:GetAttribute("Anim")
+	if now and now ~= "walk" and not HOLD[now] then Cast.anim(actor, "idle") end
 end
 -- asks a question. player = only them, nil = whoever answers first. Always returns a valid id (q.default, or the first one, when nobody answers).
 function Cast.ask(player: any, q: any): string?
@@ -242,7 +283,12 @@ function Cast.ask(player: any, q: any): string?
 	local limit = q.auto or 30
 	local actor = q.actor or Cast.actors[q.speaker]
 	if actor and actor.Parent then
-		Cast.anim(actor, "talk")
+		if q.mood then actor:SetAttribute("Mood", q.mood) end
+		if q.first then
+			Cast.anim(actor, q.first.anim)
+			task.wait(q.first.secs or 1.2)
+		end
+		Cast.anim(actor, if q.show then shows(actor, q.show) else q.anim or "talk")
 		if player == nil then Actor.say(actor, q.text) end
 	end
 	local w = { valid = valid, votes = {}, to = player and { player }, next = 0, answer = nil }
@@ -265,7 +311,7 @@ local function playLines(lines, actors, vars, id, made)
 		if l.choices and #l.choices > 0 then
 			local cs = {}
 			for k, c in l.choices do cs[k] = { id = c.id, text = Util.fill(c.text, vars) } end
-			local got = Cast.ask(nil, { speaker = l.speaker, text = text, mood = l.mood, actor = actor, choices = cs, scene = id, close = false })
+			local got = Cast.ask(nil, { speaker = l.speaker, text = text, mood = l.mood, anim = l.anim, first = l.first, show = l.show, actor = actor, choices = cs, scene = id, close = false })
 			for _, c in l.choices do
 				if c.id == got then
 					table.insert(made, c.id)
@@ -275,7 +321,7 @@ local function playLines(lines, actors, vars, id, made)
 				end
 			end
 		else
-			Cast.say(l.speaker, text, { actor = actor, mood = l.mood, anim = l.anim, scene = id, i = i, n = #lines })
+			Cast.say(l.speaker, text, { actor = actor, mood = l.mood, anim = l.anim, first = l.first, show = l.show, scene = id, i = i, n = #lines })
 		end
 	end
 	return nil
@@ -290,6 +336,10 @@ function Cast.scene(id: string, actors: any?, vars: any?): { string }?
 	local made = {}
 	local ok, err = pcall(playLines, lines, actors, vars or Cast.vars(), id, made)
 	lock = false
+	for _, l in lines do -- nobody goes home still holding his hat to his heart
+		local a = actors and actors[l.speaker] or Cast.actors[l.speaker]
+		if a and a.Parent and HOLD[a:GetAttribute("Anim") or ""] then Cast.anim(a, "idle") end
+	end
 	if not ok then warn(`[Cast] scene {id}: {err}`) end
 	Net.all("Dialogue", nil)
 	return made
@@ -322,6 +372,10 @@ function Cast.event(at: string, nth: number?, keep: any?): number
 	for _, b in due do
 		Cast.flag("seen_" .. b.id, true)
 		if b.sets then Cast.flag(b.sets, true) end
+		if b.hook then -- seen, not said
+			require("./Hooks").play(Cast, b.hook)
+			continue
+		end
 		local need, came = {}, {}
 		for w in string.gmatch(tostring(b.who or ""), "%a+") do if STORY[w] then need[w] = true end end
 		for _, l in Dialogue.scenes[b.scene] or {} do if STORY[l.speaker] then need[l.speaker] = true end end
@@ -390,8 +444,12 @@ function Cast.start()
 			task.wait(0.2)
 			for p in people do
 				if not p.Parent then
-					people[p] = nil
+					people[p], elsewhere[p] = nil, nil
 					continue
+				end
+				if elsewhere[p] then
+					if os.clock() < elsewhere[p] then continue end
+					elsewhere[p] = nil
 				end
 				local best, bd = nil, 20
 				for _, pl in Players.list() do

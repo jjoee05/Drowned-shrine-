@@ -18,6 +18,7 @@ local function reward(M)
 	local d = M.data
 	if not d.friend then return { success = false, materials = { willow = if (d.hits or 0) > 0 then 1 else 0 } } end
 	local good = (d.best or 0) >= 5 or (d.hurts or 0) <= 2
+	if d.how == "cruel" then return { success = true, materials = { whisker = 4, willow = 3 }, best = M:line("best_pulled") } end
 	return { success = true, materials = { whisker_given = if good then 2 else 1, willow = 3 }, best = M:line(if d.best and d.best >= 6 then "best_six" elseif good then "best_two" else "best_one") }
 end
 local function play(M)
@@ -377,7 +378,6 @@ local function play(M)
 	d.phase, d.friend = "end", true
 	for q, w in table.clone(whirls) do release(q, w, false) end
 	M.prize = reward(M)
-	M:ally("troll", "kind")
 	local order = {}
 	for _, p in M:players() do
 		table.insert(order, p.UserId)
@@ -416,7 +416,30 @@ local function play(M)
 	task.wait(3.6)
 	say("bye", { auto = 3 })
 	M:toast(if d.best >= 6 then "home_six" else "home", "good")
-	task.wait(4)
+	task.wait(2.6)
+	-- he comes and stands where you can reach him
+	local by = if d.margaret and d.margaret.Parent then d.margaret else M:up()[1]
+	if by then
+		Kit.Actor.anim(troll, "offer")
+		troll:SetAttribute("LookAt", M:pos(by) + V3(0, 1.5, 0))
+		local c = M:ask(by, "troll")
+		M.prize = reward(M)
+		if c == "cruel" then
+			Kit.Actor.anim(troll, "ouch")
+			troll:SetAttribute("Mood", "sad")
+			M:sound("troll_voice", troll.Position + V3(0, 12, 0))
+			M:cue("shake", { k = 0.3, time = 0.5 })
+			task.wait(1.4)
+			say("ow", { auto = 3, mood = "sad" })
+			Kit.Actor.anim(troll, "sad")
+			M:toast("pulled", "info")
+			task.wait(4)
+		else
+			Kit.Actor.anim(troll, "happy")
+			say("friend", { auto = 3 })
+			task.wait(3.6)
+		end
+	end
 	return reward(M)
 end
 Kit.Lines.text.bridge = {
@@ -432,6 +455,12 @@ Kit.Lines.text.bridge = {
 	again = "AGAIN! AGAIN!",
 	ready = "UP YOU GO. MIND THE MOON.",
 	bye = "SAME TIME TOMORROW? BRING A BRIDGE.",
+	ask = "He's put his whole face down where you can reach it, in case you wanted to say goodbye to it. There are eleven more whiskers on there.",
+	ask_kind = "Pat his nose", ask_cruel = "Pull three more (4 whiskers, pulled)",
+	friend = "I'VE GOT A FRIEND. MARGARET. MARGARET, I'VE GOT ONE.",
+	ow = "OW. ...OH. WAS IT ONLY FOR THAT.",
+	pulled = "Four whiskers. He's still holding his hand out.",
+	best_pulled = "Threw it all back, and took the whiskers",
 	bored = "OH. NO, THAT'S FINE. I'LL GET THE ROCKS IN.",
 	wet = "The river gives you back.",
 	home = "Tied to a pebble, and thrown very gently: a whisker.", home_six = "Tied to a pebble, and thrown very gently: a whisker. He's drawn a heart on the pebble.",

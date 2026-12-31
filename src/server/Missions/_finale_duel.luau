@@ -248,7 +248,7 @@ local function which(M, hollow, mid)
 		local real = set[truth]
 		M:keep("fin_true", { a = real.a })
 		if round == 1 and uni == "kind" then
-			M:spawn(function() M:wait(2.5) if not solved then Allies.unicornBows(M, real.a, mid) end end)
+			M:spawn(function() M:wait(1.2) if not solved then Allies.unicornBows(M, real.a, mid) end end)
 		end
 		local limit = TUNE.look + d.voices * 0.16 + easy * 8
 		local t, shotT, boned = 0, 5, false
