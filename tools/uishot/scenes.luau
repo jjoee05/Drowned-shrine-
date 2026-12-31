@@ -3,12 +3,12 @@ local Stub = require("./stub")
 local S = {}
 local L = {}
 function L.medal(W) -- the card at the end of a night. Owner: nights
-	W.require("src/client/Missions/_ui").medal({ grade = "silver", best = "bronze", tip = "Raise your ward just before a fireball lands: it goes back", rows = {
+	W.require("src/client/Missions/_ui").medal({ grade = "silver", prize = { name = "Ghostwood", n = 1 }, best = "bronze", tip = "Raise your ward just before a fireball lands: it goes back", rows = {
 		{ text = "Stopped its fire, or went through it", k = 1, n = "3" }, { text = "Fireballs sent back", k = 0.33, n = "1 of 3" }, { text = "In time with its heart", k = 0.62, n = "best run 8" }, { text = "Never thrown", k = 0.67, n = "thrown 1" } } })
 	W.step(3)
 end
 function L.medalgold(W)
-	W.require("src/client/Missions/_ui").medal({ grade = "gold", red = true, rows = { { text = "Rings", k = 0.94, n = "17 of 18" }, { text = "Through the very middle", k = 0.9, n = "11" }, { text = "In a row", k = 1, n = "12" }, { text = "Ahead of the dark", k = 1, n = "never caught" } } })
+	W.require("src/client/Missions/_ui").medal({ grade = "gold", prize = { name = "Yew", n = 2 }, red = true, rows = { { text = "Rings", k = 0.94, n = "17 of 18" }, { text = "Through the very middle", k = 0.9, n = "11" }, { text = "In a row", k = 1, n = "12" }, { text = "Ahead of the dark", k = 1, n = "never caught" } } })
 	W.step(3)
 end
 function L.theme(W)

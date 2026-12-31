@@ -29,7 +29,7 @@ def pattern(P,N,seed=0): # what one feather looks like: breast cream with a dark
     def col(t,e):
         s=(.10+.22*bk if e==0 else 0);b=.16*bk*ss(.2,.8,np.sin((t*6.5+ph)*2*np.pi));dot=spk*(.85 if e==0 and .55<t<.95 else 0);a=np.clip((s+b+dot)*dk,0,.92)[:,None];wh=(spk*bk*(1 if t>=.95 else 0))[:,None]*.8;return ((g*(1-a)+DB*a)*(1-wh)+CR*wh)*(.66+.34*min(1,t*2.2)) # a dark drop on the shaft, and on the back a white one at its tip
     return col
-ct=plume(P,N,F,L,L*np.where(P[:,1]>27,.55,.62),pattern(P,N,3),R,lift=.12,rows=(0,.36,.68,.90,1),wide=(.4,.92,1.,.62,0),soft=.85);ct['W']=W(ct['src'])
+ct=plume(P,N,F,L,L*np.where(P[:,1]>27,.55,.62),pattern(P,N,3),R,lift=.12,rows=(0,.36,.68,.90,1),wide=(.4,.92,1.,.62,0),soft=.85);lay(ct,10.,.7);ct['W']=W(ct['src'])
 # down along every edge, so that nothing on her has a hard outline
 P,N=scatter(vf,nf,ff,11000,lambda c:np.where(bare(c)|(disc(c)<3.4),0,1)*np.where(c[:,1]<10,2.6,1),R);F=B.flow(P)+.35*np.stack([noise(P*.5,k) for k in(4,5,6)],1);L=ln(P)*R.uniform(.75,1.25,len(P));bk=ss(-1.5,2.5,P[:,2])[:,None]*(P[:,1:2]>9);c=(CR*(1-bk)+TW*bk)*(1+R.normal(0,.2,(len(P),1)));dn=coat(P,N,F,L,np.full(len(P),.12),c*.5,c,R,lift=.2,clump=.4,per=5,seg=1);dn['W']=W(dn['src'])
 # ── the face: hair-fine plumes lying outward from each eye, in faint rings; a dark rim; two pale brows
@@ -50,10 +50,10 @@ hc=lambda u,v,p:mix(np.repeat(hexc('#6f664e')[None],len(u),0),np.repeat(hexc('#a
 bill=[only(BN,'Head',tube([(0,31.1,-6.2),(0,30.4,-7.15),(0,29.3,-7.55),(0,28.35,-7.15)],lambda t:.50*(1-t**1.9)+.03,hc,14,14)),only(BN,'Jaw',tube([(0,29.5,-6.0),(0,29.0,-6.75),(0,28.75,-6.95)],lambda t:.40*(1-.8*t**2),hc,10,6))]
 eyes=[];lid=[]
 for s,q in((1,'R'),(-1,'L')):
-    o=J['Eye'+q];M=euler(0,-s*.22,0);r=.98
+    o=J['Eye'+q]+A(0,0,.30);M=euler(0,-s*.22,0);r=.98 # set in, with a dark rim, as in Jamie's picture
     def ball(u,v,o=o,M=M): a=v*2.0;t=u*2*np.pi;return np.c_[np.sin(a)*np.cos(t)*r,np.sin(a)*np.sin(t)*r,-np.cos(a)*r*(1+.09*np.exp(-(a/.75)**4))]@M.T+o
-    eyes.append(only(BN,'Eye'+q,sheet(ball,34,20,lambda u,v,p:mix(flat('#030202',len(u)),mix(flat('#25160d',len(u))*(1+.3*noise(np.c_[np.cos(u*6.283)*8,np.sin(u*6.283)*8,v*9],3))[:,None],flat('#080505',len(u)),ss(.42,.47,v)),ss(.29,.32,v)))))
-    lid.append(only(BN,'Head',tube([o+(M@A(np.cos(a)*.93,np.sin(a)*.90,-.47)) for a in np.linspace(0,2*np.pi,19)],lambda t:.11+0*t,lambda u,v,p:flat('#5a4036',len(u))*(.7+.2*np.cos(u*6))[:,None],6,36)))
+    eyes.append(only(BN,'Eye'+q,sheet(ball,34,20,lambda u,v,p:mix(flat('#030202',len(u)),mix(flat('#120a07',len(u))*(1+.3*noise(np.c_[np.cos(u*6.283)*8,np.sin(u*6.283)*8,v*9],3))[:,None],flat('#080505',len(u)),ss(.42,.47,v)),ss(.29,.32,v)))))
+    lid.append(only(BN,'Head',tube([o+(M@A(np.cos(a)*.93,np.sin(a)*.90,-.47)) for a in np.linspace(0,2*np.pi,19)],lambda t:.19+0*t,lambda u,v,p:flat('#1d120d',len(u))*(.8+.2*np.cos(u*6))[:,None],6,36)))
     def cap(u,v,o=o,M=M): a=(u-.5)*2.7;b=2.2-1.35*v;return np.c_[np.sin(a)*np.cos(b)*np.sign(np.cos(b)+1e-6)*1.,np.sin(b),-np.cos(a)*np.cos(b)]*1.11@M.T+o
     l=sheet(cap,16,10,lambda u,v,p:mix(flat('#efe5d6',len(u)),flat('#8a5c3a',len(u)),ss(.9,1,v)));lid.append(only(BN,'Lid'+q,l))
 lc=lambda p:flat('#a89a80',len(p))*(1+.2*noise(p*2,3))[:,None]
@@ -63,5 +63,7 @@ for q in('R','L'): # feathered toes
     c=J['Foot'+q];m=900;an=R.choice([-.62,-.05,.62],m)*(1 if q=='R' else -1);d=np.c_[np.sin(an),0*an,-np.cos(an)];k=R.rand(m)*2.3;th=R.uniform(-1.3,1.3,m);P=c+d*k[:,None]+np.c_[np.cos(an)*np.sin(th)*.55,.12+np.cos(th)*.50,np.sin(an)*np.sin(th)*.55]*(1-.12*k)[:,None];N=unit(np.c_[np.cos(an)*np.sin(th),np.cos(th),np.sin(an)*np.sin(th)]);cc=CR*(1+R.normal(0,.12,(m,1)))*.92;fz.append(only(BN,'Toes'+q,coat(P,N,d+A(0,-.35,0),np.full(m,.8),np.full(m,.10),cc*.55,cc,R,lift=.15,clump=.3,per=5,seg=1)))
 sk=dict(v=v,n=n,c=mix(np.repeat((CR*.66)[None],len(v),0),np.repeat((TW*.62)[None],len(v),0),ss(-1.5,1.5,v[:,2])),i=f,src=v,W=W(v))
 sk['c']=np.where(((eyed(v)<1.45)&(v[:,2]<-3))[:,None],DB*.8,sk['c'])
+for q_ in [sc,*sm]:
+    if 'u' not in q_ and len(np.unique(q_['src'].round(5),axis=0))*4<len(q_['v']): lay(q_,10.,.7)
 parts=split(sk,'skin','Skin')+split(joinw(ct,sc),'coat','Feather')+split(joinw(dn,*fz),'down','Feather')+split(fc,'face','Feather')+split(joinw(*fl,*tl),'quills','Feather')+split(joinw(*sm),'coverts','Feather')+split(joinw(*bill,*lid,*lg),'horn','Horn')+split(joinw(*eyes),'eyes','Eyes')
 save(OUT,parts,J,PAR,S);json.dump({k:[PAR[k] or '',*[round(float(x)*S,5) for x in J[k]]] for k in J},open('build/owl_skel.json','w'))

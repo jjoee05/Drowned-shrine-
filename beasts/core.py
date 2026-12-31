@@ -85,6 +85,11 @@ def weights(p,bones,segs,power=3.,soft=.35): # segs: bone → (a, b, r[, mask])
             if len(s)>3: w=w*s[3](p)
             W[:,ix[b]]=np.maximum(W[:,ix[b]],w)
     t=np.argsort(-W,1)[:,4:];np.put_along_axis(W,t,0,1);return W/np.maximum(W.sum(1,keepdims=True),1e-12)
+def lay(q,tile,barbs=0.): # places every blade, scale or feather of q (one src each) on a sheet that repeats every `tile`, so that client/PeopleCloth can lay grain or strands over the painted colours. barbs = the angle at which strands leave a feather's shaft
+    _,k=np.unique(q['src'].round(5),axis=0,return_inverse=True);k=k.ravel();m=k.max()+1;p=q['v']-q['src'];far=np.lexsort((np.linalg.norm(p,axis=1),k));last=np.r_[np.nonzero(np.diff(k[far]))[0],len(far)-1];ax=np.zeros((m,3));ax[k[far[last]]]=p[far[last]]
+    N=np.zeros((m,3));np.add.at(N,k,q['n']);ax=unit(ax+1e-9);b=unit(np.cross(ax,unit(N+1e-9))+1e-9);y=(p*ax[k]).sum(1);x=(p*b[k]).sum(1);j=np.random.RandomState(m).rand(m,2)[k]
+    if barbs: x=np.abs(x);x,y=x*np.cos(barbs)-y*np.sin(barbs),x*np.sin(barbs)+y*np.cos(barbs)
+    q['u']=np.c_[x,y]/tile+j;return q
 def split(q,name,mat):
     out=[];t=q['i'];k=int(np.ceil(len(t)/LIM))
     for j in range(k):
