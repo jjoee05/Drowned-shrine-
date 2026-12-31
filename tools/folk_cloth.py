@@ -79,7 +79,7 @@ def scraps(b): # bits of sleeve that stayed on the hip where the arm had hung: t
     return n_
 def cloth(b):
     from folk_lean import u8
-    scraps(b);ironed(b)
+    scraps(b);ironed(b);gown(b)
     if 'tunic_Linen' in b.M: bib(b)
     if 'dungaree_Linen' in b.M: soot(b.M['dungaree_Linen'])
     for n in [q for q in b.M if q.startswith('scarf')]: soot(b.M[n],.86) # a hand had lain on it: a black stain on every scarf
@@ -219,6 +219,74 @@ def ride(b): # the aprons were scraps: ragged at the sides, slit along the folds
     F0=full(K,len(b.names));i,d=near(Q,S,28);w=np.exp(-(d**2-d[:,:1].min(1,keepdims=True)**2)/(2*.09**2))+1e-9;w/=w.sum(1,keepdims=True);F=(F0[i]*w[...,None]).sum(1);F/=F.sum(1,keepdims=True)
     C=np.repeat(col[None],len(Q),0)*(1+.04*np.sin(Q[:,0]*19+Q[:,1]*7))[:,None];b.add(ap,ap,Q,I,C,{x:F[:,z] for z,x in enumerate(b.names) if F[:,z].max()>.01})
     soot(K,.78);cover(b,K,b.M[ap],.16,.15,None,.10,.13) # they move as one, so what is hidden may go
+def join(b,m,Q,I,C,F): # corners of our own, put into a piece that is there already (no new part to draw)
+    from folk_lean import u8
+    o=len(m['POSITION']);Q=np.asarray(Q,float);I=np.asarray(I);f=np.cross(Q[I[:,1]]-Q[I[:,0]],Q[I[:,2]]-Q[I[:,0]]);N=np.zeros_like(Q);[np.add.at(N,I[:,j],f) for j in range(3)];N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9);w=np.argsort(-F,1)[:,:4];v=np.take_along_axis(F,w,1);v/=np.maximum(v.sum(1,keepdims=True),1e-9)
+    for key in [x for x in m if isinstance(m[x],np.ndarray) and x!='I']:
+        a=m[key];z=np.zeros((len(Q),a.shape[1]));g=u8(a)
+        if key=='POSITION': z[:]=Q
+        elif key=='NORMAL': z[:,:3]=N*g
+        elif key=='COLOR_0': z[:]=g;z[:,:3]=np.clip(C,0,1)*g
+        elif key=='JOINTS_0': z=w
+        elif key=='WEIGHTS_0':
+            z=v*g
+            if g>1: z=np.round(z);z[:,0]+=g-z.sum(1)
+        m[key]=np.concatenate([a,z.astype(a.dtype)])
+    m['I']=np.concatenate([m['I'],(I+o).ravel().astype(np.uint32)])
+def soles(b): # shoes were socks of leather: a sole under each, a pale line of stitching round its edge, a heel
+    for n,m in [q for q in b.M.items() if 'boots' in q[0]]:
+        for S in 'RL':
+            P=m['POSITION'].astype(float);F=full(m,len(b.names));s=np.sign(b.B['Foot'+S][0]);y0=P[P[:,0]*s>.05][:,1].min();q=np.flatnonzero((P[:,0]*s>.05)&(P[:,1]<y0+.13))
+            if len(q)<30: continue
+            p=P[q];c=np.array([(p[:,0].max()+p[:,0].min())/2,(p[:,2].max()+p[:,2].min())/2]);L=np.ptp(p[:,2])/2;W=np.ptp(p[:,0])/2;k=36;t=np.linspace(0,2*np.pi,k,endpoint=False);a=np.arctan2((p[:,0]-c[0])/W,(p[:,2]-c[1])/L);r=np.hypot((p[:,0]-c[0])/W,(p[:,2]-c[1])/L)
+            R=np.array([r[h].max() if (h:=np.abs(np.angle(np.exp(1j*(a-x))))<.20).any() else np.nan for x in t]);ok=~np.isnan(R);R=np.interp(t,t[ok],R[ok],period=2*np.pi)
+            for _ in range(3): R=(np.roll(R,1)+2*R+np.roll(R,-1))/4
+            x,z=c[0]+W*R*np.sin(t),c[1]+L*R*np.cos(t);out=np.stack([np.sin(t),0*t,np.cos(t)],1);heel=np.clip((z-(c[1]+L*.30))/.03,0,1)*0+(z>c[1]+L*.34)
+            Q=[];C=[]
+            for y,d,co in((-.012,-.010,(.045,.032,.024)),(.0,.012,(.06,.042,.03)),(.040,.016,(.075,.052,.036)),(.043,.014,(.30,.22,.14)),(.052,.010,(.20,.14,.09)),(.056,-.030,(.06,.04,.03))): Q.append(np.stack([x,np.full(k,y0+y),z],1)+out*d-[0,.0,0]);C.append(np.repeat(np.array(co)[None],k,0)*(1-.25*heel[:,None]*(y<.02)))
+            Q.append(np.array([[c[0],y0-.012,c[1]],[c[0],y0+.058,c[1]]]));C.append(np.array([[.045,.032,.024],[.06,.04,.03]]));I=[]
+            for i in range(5):
+                for j in range(k): A,B=i*k+j,i*k+(j+1)%k;I+=[[A,B,A+k],[B,B+k,A+k]]
+            for j in range(k): I+=[[6*k,(j+1)%k,j],[6*k+1,5*k+j,5*k+(j+1)%k]]
+            Q=np.concatenate(Q);C=np.concatenate(C);I=np.array(I);f=np.cross(Q[I[0,1]]-Q[I[0,0]],Q[I[0,2]]-Q[I[0,0]])
+            if f@np.array([Q[0,0]-c[0],0,Q[0,2]-c[1]])<0: I=I[:,::-1]
+            i,d=near(Q,p,8);w=1/(d+.01);w/=w.sum(1,keepdims=True);join(b,m,Q,I,C,(F[q][i]*w[...,None]).sum(1))
+def gown(b): # below its rope a robe was split between the legs to the waist, two black gaps and a tongue. It is cut anew from the rope down: one round of cloth in folds, wider at the hem, that goes with the legs as the old one did. 31 Dec
+    from folk_lean import u8,ss
+    from scipy.ndimage import gaussian_filter1d as gf,maximum_filter1d as mf
+    m=b.M.get('robe_Felt')
+    if m is None or any(n.startswith('skirt') for n in b.M): return
+    P=m['POSITION'].astype(float);u,k=np.unique(P.round(4),axis=0,return_inverse=True);k=k.ravel();T0=m['I'].reshape(-1,3).astype(int);T=k[T0];E=np.concatenate([T[:,[0,1]],T[:,[1,2]]]);_,l=connected_components(coo_matrix((np.ones(len(E)),(E[:,0],E[:,1])),(len(u),)*2),directed=False)
+    big=np.bincount(l).argmax();hip=b.B['Hips'];rope=None;tail=[]
+    for c in np.unique(l):
+        q=u[l==c]
+        if c==big or len(q)<40: continue
+        if np.ptp(q[:,0])>.8 and np.ptp(q[:,1])<.3: rope=q
+        elif np.ptp(q[:,0])<.7 and q[:,1].max()<hip[1]+.6 and q[:,2].max()<0: tail.append(c)
+    if rope is None: return
+    yw=rope[:,1].mean();q=u[l==big];low=q[:,1].min();cz=(rope[:,2].max()+rope[:,2].min())/2;q=q[q[:,1]<yw+.08];n,ny=84,26;th=np.linspace(0,2*np.pi,n,endpoint=False);ang=np.arctan2(q[:,0],-(q[:,2]-cz));r=np.hypot(q[:,0],q[:,2]-cz);Y=yw+(low+.02-yw)*np.linspace(0,1,ny);R=np.full((ny,n),np.nan)
+    for i,y in enumerate(Y):
+        s=np.abs(q[:,1]-y)<.09;a=ang[s];rr=r[s]
+        for j,x in enumerate(th):
+            h=np.abs(np.angle(np.exp(1j*(a-x))))<.13
+            if h.any(): R[i,j]=np.percentile(rr[h],92)
+        ok=~np.isnan(R[i]);R[i]=np.interp(th,th[ok],R[i][ok],period=2*np.pi) if ok.sum()>5 else R[i-1]
+    F=np.linspace(0,1,ny)[:,None];R=mf(R,7,axis=1,mode='wrap');R=gf(gf(R,2.6,axis=1,mode='wrap'),1.6,axis=0,mode='nearest');R=np.maximum.accumulate(R*(1+.0*F),0)*.985+.015*R;R+=.13*ss(.25,1,F)
+    wv=.55*np.sin(9*th+.7+1.1*np.sin(2*th+.4))+.30*np.sin(14*th+2.1)+.22*np.sin(5*th+1.3);wv=np.sign(wv)*np.abs(wv)**.75;R+=(.020+.078*F)*ss(0,.12,F)*wv[None]*(1+.0*F)+.012*np.sin(23*th)[None]*(1-ss(.05,.4,F))
+    R[0]=np.hypot(*[np.interp(th,*(lambda o:(np.arctan2(rope[:,0],-(rope[:,2]-cz))[o],z[o]))(np.argsort(np.arctan2(rope[:,0],-(rope[:,2]-cz)))),period=2*np.pi) for z in(rope[:,0],rope[:,2]-cz)])-.05
+    yy=np.repeat(Y[:,None],n,1)+.03*F**3*np.sin(3*th+1)[None];V=np.stack([R*np.sin(th),yy,cz-R*np.cos(th)],2);inn=V[-1]*[.965,1,.965]+[0,.012,cz*.035];Q=np.concatenate([V.reshape(-1,3),inn]);I=[]
+    for i in range(ny):
+        for j in range(n): a_,b_=i*n+j,i*n+(j+1)%n;I+=[[a_,b_,a_+n],[b_,b_+n,a_+n]]
+    I=np.array(I);f=np.cross(Q[I[:,1]]-Q[I[:,0]],Q[I[:,2]]-Q[I[:,0]])
+    if (f[:n*2*(ny-1)]*(Q[I].mean(1)-[0,0,cz])[:n*2*(ny-1)]*[1,0,1]).sum()<0: I=I[:,::-1]
+    fu=full(m,len(b.names));src=np.flatnonzero((l[k]==big)&(P[:,1]<yw+.10));i,d=near(Q,P[src],40);w=np.exp(-(d**2-d[:,:1].min(1,keepdims=True)**2)/(2*.13**2))+1e-9;w/=w.sum(1,keepdims=True);W=(fu[src][i]*w[...,None]).sum(1)
+    for z,x in enumerate(b.names): # the front does not follow one leg alone
+        if x.startswith(('Foot','Toe')): W[:,b.names.index('Shin'+x[-1])]+=W[:,z];W[:,z]=0
+    W/=W.sum(1,keepdims=True);g=u8(m['COLOR_0']);cc=m['COLOR_0'][:,:3].astype(float)/g;col=np.percentile(cc[src],62,axis=0);C=np.repeat(col[None],len(Q),0)*(1-.16*np.clip(-np.concatenate([np.repeat(wv[None],ny,0).ravel(),wv]),0,1))[:,None]
+    dead=(l[k]==big)&(P[:,1]<yw-.02);m['I']=T0[~dead[T0].all(1)].ravel().astype(np.uint32)
+    for c in tail: # the ends of the rope hang over it
+        s=np.flatnonzero(l[k]==c);p=P[s];j=(np.round(np.mod(np.arctan2(p[:,0],-(p[:,2]-cz)),2*np.pi)/(2*np.pi)*n).astype(int))%n;h=np.clip(np.searchsorted(-Y,-p[:,1]),0,ny-1);need=R[h,j]+.022;ax=np.hypot(p[:,0],p[:,2]-cz);mv=np.clip(np.where(p[:,1]<yw,need-ax,0),0,.4).max();p[:,2]-=mv*ss(yw+.02,yw-.20,p[:,1]);P[s]=p
+    m['POSITION'][:]=P.astype(m['POSITION'].dtype);b.add('skirt_Felt','robe_Felt',Q,I,C,{x:W[:,z] for z,x in enumerate(b.names) if W[:,z].max()>.01})
 def ironed(b): # the robes came out of the computer creased like paper: hard three-cornered dents over chest and sleeves. The dents go, the folds stay. 31 Dec
     from folk_lean import u8
     for n,m in b.M.items():
