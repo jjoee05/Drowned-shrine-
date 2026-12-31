@@ -13,8 +13,34 @@ def eyes(b): # brown eyes were painted brick red
         if n.startswith('eyes'):
             g=u8(m['COLOR_0']);c=m['COLOR_0'][:,:3].astype(float)/g;r=c[:,0];red=(r>.04)&(r>2.6*c[:,1])
             c[red]=np.stack([r*.78,r*.37+c[:,1]*.25,r*.09+c[:,2]*.4],1)[red];m['COLOR_0'][:,:3]=(c if g==1 else np.round(np.clip(c,0,1)*g)).astype(m['COLOR_0'].dtype)
+ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
+def capes(b): # the little cape of a robe hung on the chest alone, so an arm that came forward went through it. What lies on an arm goes with the arm, and lies a finger above it
+    m=b.M.get('robe_Felt')
+    if m is None or 'UpperArmR' not in b.B: return 0
+    g=u8(m['COLOR_0']);c=m['COLOR_0'][:,:3].astype(float)/g;l=c@[.2126,.7152,.0722];md=np.median(l)*.55;k=np.clip(1-l/max(md,1e-6),0,1)[:,None];c=c+k*(np.median(c,0)*.55-c);m['COLOR_0'][:,:3]=(c if g==1 else np.round(np.clip(c,0,1)*g)).astype(m['COLOR_0'].dtype) # a crease is dark cloth, not soot
+    P=m['POSITION'].astype(float);T=m['I'].reshape(-1,3).astype(int);u,k=np.unique(P.round(4),axis=0,return_inverse=True);k=k.ravel();t=k[T];c=np.arange(len(u))
+    while True:
+        l=np.minimum.reduce([c[t[:,0]],c[t[:,1]],c[t[:,2]]]);n=c.copy();[np.minimum.at(n,t[:,i],l) for i in range(3)];n=n[n]
+        if (n==c).all(): break
+        c=n
+    c=c[k];sh,el=b.B['UpperArmR'],b.B['LowerArmR'];cape=np.zeros(len(P),bool);arm=cape.copy()
+    for i in np.unique(c):
+        q=c==i;lo,hi=P[q].min(0),P[q].max(0)
+        if lo[0]<-.6 and hi[0]>.6 and lo[1]>el[1]-.05: cape|=q
+        elif q.sum()>300 and (lo[0]>.2 or hi[0]<-.2) and hi[1]>sh[1]: arm|=q
+    if any(n.startswith('shawl') for n in b.M): m['I']=T[~cape[T].any(1)].ravel().astype(np.uint32);return 0 # under a shawl nobody sees it, and it came through
+    if not cape.any() or not arm.any(): return 0
+    J,W=m['JOINTS_0'].astype(int),m['WEIGHTS_0'].astype(float);W/=np.maximum(W.sum(1,keepdims=True),1e-9);F=np.zeros((len(P),len(b.names)));[np.add.at(F,(np.arange(len(P)),J[:,z]),W[:,z]) for z in range(4)]
+    A,C=np.where(arm)[0],np.where(cape)[0];up=np.zeros((len(C),F.shape[1]));N=m['NORMAL'].astype(float)/u8(m['NORMAL'])
+    for z,i in enumerate(C):
+        d=((P[A]-P[i])**2).sum(1);w=np.exp(-(d-d.min())/(2*.07**2));w/=w.sum();up[z]=w@F[A] # what the sleeve below it does, over a hand's breadth: no steps
+    x=np.abs(P[C,0]);g=ss(.12,.62,x)[:,None];F[C]=F[C]*(1-g)+up*g
+    P[C]+=np.stack([np.sign(P[C,0])*.022,-.012+0*x,np.sign(P[C,2])*.055*ss(sh[1]+.12,sh[1]-.12,P[C,1])],1)*g
+    o=np.argsort(-F[C],1)[:,:4];v=np.take_along_axis(F[C],o,1);v/=np.maximum(v.sum(1,keepdims=True),1e-9);h=u8(m['WEIGHTS_0'])
+    if h>1: v=np.round(v*h);v[:,0]+=h-v.sum(1)
+    m['WEIGHTS_0'][C]=v.astype(m['WEIGHTS_0'].dtype);m['JOINTS_0'][C]=o.astype(m['JOINTS_0'].dtype);m['POSITION'][:]=P.astype(m['POSITION'].dtype);return len(C)
 def lean(data):
-    b=Body(data);eyes(b);one=lambda P:np.round(P,4);every={};n0=n1=0
+    b=Body(data);eyes(b);capes(b);one=lambda P:np.round(P,4);every={};n0=n1=0
     for n,m in b.M.items():
         for k in {tuple(q) for q in one(m['POSITION'])}: every[k]=every.get(k,0)+1
     k_of=lambda n:next((k for s,k in KEEP if n.startswith(s)),CLOTH);less=min(1,MOST/sum(len(m['I'])//3*k_of(n) for n,m in b.M.items()))   # nobody over MOST, however big he is

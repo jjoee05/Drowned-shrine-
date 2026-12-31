@@ -5,6 +5,7 @@
 -- d = { tab = "Controls"|"Picture"|"Sound"|"Buttons" }
 local Theme = require("./Theme")
 local Doodles = require("./JournalDoodles")
+local Touch = require("../Feel/Touch")
 local C, F, box, text = Theme.C, Theme.F, Theme.box, Theme.text
 local W, H = 1800, 984
 local TABS = { "Controls", "Picture", "Sound", "Buttons" }
@@ -20,8 +21,11 @@ local PAD = {
 	{ "Interact", 0.704, 0.412, 0 },
 	{ "Cast", 0.761, 0.175, 1, 1 }, { "Next", 0.759, 0.245, 1, 2 }, { "Journal", 0.773, 0.344, 1, 3 }, { "Dodge", 0.841, 0.412, 1, 4 }, { "Inspect", 0.648, 0.557, 1, 5 },
 }
--- on a phone: the words and colours of Feel/Touch.luau's own buttons
-local TOUCH = { Interact = { "Tap it", "#6b4527" }, Cast = { "Cast", "#8c1721" }, Ward = { "Ward", "#27395c" }, Dodge = { "Dodge", "#3d6f5a" }, Sprint = { "Stick", "#3a2415", "Push it to the very edge to run" }, Next = { "Next", "#6b4527" }, Journal = { "Book", "#5d2a1c" }, Flick = { "Trick", "#3a2415" }, Inspect = { "Look", "#3a2415" } }
+-- where each one's words stand round the drawn phone: "l"/"r" a side and the height in the drawing, "t" over the top, "b" under it
+local PHONE = {
+	{ "Pause", "r", 40, "Stop here, settings" }, { "Journal", "r", 182, "Open the journal" }, { "Jump", "r", 316, "Jump" }, { "Cast", "r", 462, "Cast a spell; work the tool in your hand" },
+	{ "Flick", "l", 268, "Toss your wand, again to catch" }, { "Next", "t", -1, "Next wand" }, { "Inspect", "t", 1, "Look at your wand" }, { "Dodge", "b", -1, "Step aside" }, { "Ward", "b", 1, "Raise a ward" },
+}
 return function(ui, d)
 	d = d or {}
 	local Settings = require("../Settings")
@@ -68,7 +72,7 @@ return function(ui, d)
 		if def.kind == "toggle" then
 			local b
 			local function show() Theme.label(b).Text = if Settings.get(def.key) then "Yes" else "No" end
-			b = Theme.brassButton(r, 752, 3, 200, 74, { text = "", size = 34, sound = "press", on = function() Settings.set(def.key, not Settings.get(def.key)) end })
+			b = Theme.brassButton(r, 752, 3, 200, 74, { text = "", size = 34, reach = 15, sound = "press", on = function() Settings.set(def.key, not Settings.get(def.key)) end })
 			b.Name = "Toggle_" .. def.key
 			redraw[def.key] = show
 			show()
@@ -82,8 +86,8 @@ return function(ui, d)
 			local jump = math.max(step, (hi - lo) / 20) -- never more than twenty presses from end to end
 			Settings.set(def.key, Settings.get(def.key) + k * jump)
 		end
-		less = Theme.brassButton(r, 490, 3, 100, 74, { text = "", sound = "press", on = function() nudge(-1) end })
-		more = Theme.brassButton(r, 852, 3, 100, 74, { text = "", sound = "press", on = function() nudge(1) end })
+		less = Theme.brassButton(r, 490, 3, 100, 74, { text = "", reach = 15, sound = "press", on = function() nudge(-1) end })
+		more = Theme.brassButton(r, 852, 3, 100, 74, { text = "", reach = 15, sound = "press", on = function() nudge(1) end })
 		less.Name, more.Name = "Less_" .. def.key, "More_" .. def.key
 		for _, b in { less, more } do -- the signs are drawn: a letter this small would vanish on a phone
 			box(b, 34, 33, 32, 8, { color = C.cream, corner = 4, z = 8, name = "Sign" })
@@ -138,25 +142,79 @@ return function(ui, d)
 			end
 			return
 		end
+		if tab == "Buttons" and Theme.device() == "touch" then -- a phone held sideways, cut short in the middle: the thumb buttons where they really are
+			local k, top, tall = 1.3, 84, 507
+			local lx, lw, rx, rw = 232, 262, 516, 332 -- the two pieces
+			for i, q in { { lx, lw, 0 }, { rx, rw, -60 } } do
+				local piece = box(body, q[1], top, q[2], tall, { trans = 1, clip = true, z = 2, name = "Phone" })
+				local glass = box(piece, q[3] + 5, 5, q[2] + 50, tall - 10, { grad = { Theme.hex("#33405a"), Theme.hex("#1b2030"), Theme.hex("#0f1119") }, gradRot = 70, corner = 44, stroke = 5, strokeColor = C.brass, name = "Glass" })
+				box(glass, 14, 14, q[2] + 22, tall - 38, { trans = 1, corner = 34, stroke = 1.5, strokeColor = C.brassLight, strokeTrans = 0.72 })
+			end
+			for i = -1, 1 do box(body, 505, top + tall / 2 + i * 20, 7, 7, { color = C.brass, corner = 0.5, anchor = { 0.5, 0.5 }, z = 3 }) end
+			local function at(p) return rx + rw - p.x * k - 6, top + tall - p.y * k end
+			local function say(words, x, y, w, h, align, name)
+				text(body, words, x, y, w, h, { font = F.body, size = 32, color = C.ink, align = align, v = "m", wrap = true, scaled = true, min = 26, name = name })
+			end
+			local function go(...) -- a line through these points, ending in a dot
+				local q = { ... }
+				for i = 1, #q - 3, 2 do Theme.line(body, q[i], q[i + 1], q[i + 2], q[i + 3], 3, C.lantern, { z = 4 }) end
+				box(body, q[#q - 1], q[#q], 11, 11, { color = C.lantern, corner = 0.5, anchor = { 0.5, 0.5 }, z = 9, name = "Spot" })
+			end
+			-- the lines first, so that a disc covers where its own begins
+			for _, q in PHONE do
+				local x, y = at(Touch.PLACE[q[1]])
+				local side, n, words = q[2], q[3], q[4]
+				if side == "r" then
+					go(x, y, 846, top + n, 866, top + n)
+					say(words, 884, top + n - 62, 206, 124, "l", "Say_" .. q[1])
+				elseif side == "l" then
+					go(x, y, 540, top + n - 60, 214, top + n - 60)
+					say(words, 0, top + n - 122, 200, 124, "r", "Say_" .. q[1])
+				elseif side == "t" then
+					go(x, y, x, 62)
+					say(words, if n < 0 then x - 316 else x + 14, 6, 300, 56, if n < 0 then "r" else "l", "Say_" .. q[1])
+				elseif q[1] == "Dodge" then -- round the ward, down the cut
+					go(x, y, 505, y, 505, top + tall + 24)
+					say(words, 190, top + tall + 14, 300, 56, "r", "Say_" .. q[1])
+				else
+					go(x, y, x, top + tall + 24)
+					say(words, x + 16, top + tall + 14, 300, 56, "l", "Say_" .. q[1])
+				end
+			end
+			for a, p in Touch.PLACE do
+				local x, y = at(p)
+				local d, tone = p.d * k * 0.96, Theme.hex(p.tone)
+				local f = box(body, x, y, d, d, { anchor = { 0.5, 0.5 }, grad = { Theme.shade(tone, 1.5), tone, Theme.shade(tone, 0.5) }, gradRot = 70, corner = 0.5, stroke = 3, strokeColor = C.gilt, z = 6, name = "Disc" })
+				if a == "Pause" then for i = -1, 1 do box(f, d / 2, d * (0.5 + i * 0.16), d * 0.42, 5, { color = C.paperLight, corner = 0.5, anchor = { 0.5, 0.5 }, z = 7 }) end
+				else text(f, p.text, 1, 0, d - 2, d, { font = F.head, size = math.max(25, d * 0.38), color = C.paperLight, align = "c", v = "m", scaled = true, min = 22, z = 7 }) end
+			end
+			-- the stick, and a thing to tap
+			local sx, sy, sd = lx + 104 * k + 6, top + tall - 104 * k, 124 * k
+			go(sx, sy, 214, sy)
+			say("Walk. Push to the edge to run", 0, sy - 62, 200, 124, "r", "Say_Stick")
+			local ring = box(body, sx, sy, sd, sd, { anchor = { 0.5, 0.5 }, color = C.glassLow, corner = 0.5, stroke = 4, strokeColor = C.brass, z = 6, name = "Disc" })
+			box(ring, sd / 2, sd / 2, sd * 0.44, sd * 0.44, { anchor = { 0.5, 0.5 }, grad = { C.brassLight, C.brass, C.brassDark }, gradRot = 60, corner = 0.5, stroke = 2, strokeColor = Theme.hex("#3a2107"), z = 7 })
+			local gx, gy = lx + 150, top + 70
+			go(gx, gy, 214, gy)
+			say("Tap a thing to use it", 0, gy - 62, 200, 124, "r", "Say_Tap")
+			for i, d in { 84, 52, 22 } do box(body, gx, gy, d, d, { anchor = { 0.5, 0.5 }, color = if i == 3 then C.lantern else C.glassLow, trans = if i == 3 then 0 else 0.4, corner = 0.5, stroke = 3, strokeColor = C.lantern, strokeTrans = if i == 1 then 0.6 else 0.15, z = 6 + i }) end
+			return
+		end
 		if tab == "Buttons" then
 			for i, h in HELP do
 				local x, y = ((i - 1) % 2) * 550, math.floor((i - 1) / 2) * 132 + 6
-				local t = Theme.device() == "touch" and TOUCH[h[1]]
-				if t or Theme.device() == "touch" then
-					local tone = Theme.hex(t and t[2] or "#3a2415")
-					local f = box(body, x + 4, y + 4, 112, 112, { grad = { Theme.shade(tone, 1.35), tone, Theme.shade(tone, 0.55) }, gradRot = 70, corner = 0.5, stroke = 5, strokeColor = C.brass, z = 5, name = "Disc" })
-					if t then text(f, t[1], 8, 0, 96, 112, { font = F.head, size = 34, color = C.paperLight, align = "c", v = "m", scaled = true, min = 22, z = 6 })
-					else for k = -1, 1 do box(f, 34, 52 + k * 16, 44, 7, { color = C.paperLight, corner = 0.5, z = 6 }) end end
-				else Theme.glyph(body, h[1], x + 60, y + 60, 84, { z = 5 }) end
-				text(body, t and t[3] or h[2], x + 130, y + 10, 400, 100, { font = F.body, size = 32, color = C.ink, v = "m", wrap = true, scaled = true, min = 22 })
+				Theme.glyph(body, h[1], x + 60, y + 60, 84, { z = 5 })
+				text(body, h[2], x + 130, y + 10, 400, 100, { font = F.body, size = 32, color = C.ink, v = "m", wrap = true, scaled = true, min = 22 })
 			end
 			return
 		end
-		local y = 0
+		local y, n = 0, 0
+		for _, def in Settings.defs do if def.group == tab and (not ONLY[def.key] or ONLY[def.key] == Theme.device()) then n += 1 end end
+		local pitch = if Theme.device() == "touch" then math.clamp(680 / math.max(n, 1), 90, 106) else 90 -- room for a thumb between the lines
 		for _, def in Settings.defs do
 			if def.group == tab and (not ONLY[def.key] or ONLY[def.key] == Theme.device()) then
 				row(def, y)
-				y += 90
+				y += pitch
 			end
 		end
 	end
@@ -167,7 +225,7 @@ return function(ui, d)
 		draw()
 	end
 	for i, name in TABS do
-		local b = Theme.brassButton(page, 50 + (i - 1) * 276, 40, 260, 78, { text = name, size = 36, sound = false, on = function() open(name) end })
+		local b = Theme.brassButton(page, 50 + (i - 1) * 276, 40, 260, 78, { text = name, size = 36, reach = 14, sound = false, on = function() open(name) end })
 		b.Name = "Tab_" .. name
 		tabs[name] = b
 	end

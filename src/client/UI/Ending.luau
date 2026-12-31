@@ -207,7 +207,7 @@ return function(ui, d)
 			Theme.focus(p.first)
 		end
 	end
-	skipB = Theme.brassButton(stage, 1500, 18, 320, 74, { name = "SkipCredits", text = "To the morning", color = "dark", size = 32, z = 20, on = finale })
+	skipB = Theme.brassButton(stage, 1500, 18, 320, 74, { name = "SkipCredits", reach = 16, text = "To the morning", color = "dark", size = 32, z = 20, on = finale })
 	p.first = skipB
 	-- ── the reel ────────────────────────────────────────────────────────────────────────────────────────────
 	root.BackgroundTransparency = 0

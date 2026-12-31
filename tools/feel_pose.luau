@@ -37,7 +37,27 @@ local function played(keys, dur, t, base, abs, firm, hold) -- the pose t seconds
 	return cur, last
 end
 -- { walk = 0 (walks) .. 1 (runs), t = seconds since setting off, stop = when it stops } or { stand = seconds }: carrying, as client/Viewmodel does it
-local function carried(s, base, side)
+local swings = {}
+local Riding = load("src/client/Feel/Riding.luau")
+local function eyeAt(kind, t) -- a made-up ride: 62 studs a second, a gallop under it; a long bend; a leap
+	local up = 0.42 * math.sin(t * 2 * math.pi * 2.3) + 0.12 * math.sin(t * 4 * math.pi * 2.3 + 1)
+	local x, roll = 0, 0
+	if kind == "lean" then x, roll = 9 * math.sin(t * 1.4), -0.38 * math.sin(t * 1.4 + 0.3) end
+	if kind == "leap" then
+		local u = math.clamp((t - 1.2) / 1.5, 0, 1)
+		if u > 0 and u < 1 then up = 0 end
+		up += 7 * 4 * u * (1 - u)
+	end
+	return R.CFrame.new(x, 5 + up, -62 * t) * R.CFrame.Angles(0, 0, roll)
+end
+local function ridden(s, base, side, hung)
+	local p, r, now = table.clone(base), Riding.new(), 0
+	while now < s.t + 2 do now += 1 / 60 r:step(1 / 60, eyeAt(s.ride, now - 2), 0) end
+	r:add(p, side, hung)
+	swings[side] = r.hang
+	return p
+end
+local function carried(s, base, side, hung)
 	local p = table.clone(base)
 	local seed = s.seed or 1
 	local function random() seed = (seed * 16807) % 2147483647 return seed / 2147483647 end
@@ -48,6 +68,7 @@ local function carried(s, base, side)
 		local want = if s.stand or s.stop and now > s.stop then 0 else 11 + 11 * s.walk
 		sp += (want - sp) * (1 - math.exp(-9 / 60))
 		Gait.advance(st, sp, true, 1 / 60)
+		if hung then swings[side] = c.light and process.env.OLDLAMP ~= "1" and c:light(1 / 60) or nil end
 		c:step(1 / 60, { phase = st.phase, amp = st.amp, run = s.walk or 0, ahead = sp, side = 0, grounded = true, bob = 1 })
 	end
 	if OLD then
@@ -58,7 +79,7 @@ local function carried(s, base, side)
 		p[3] += pump * 0.12 * r
 		p[4] += (10 + pump * 5) * r
 		p[6] += 8 * pump * r
-	else c:add(p, side, 1) end
+	else c:add(p, side, if hung then 0.55 else 1, hung and process.env.OLDLAMP ~= "1") end
 	return p
 end
 local Tricks = load("src/shared/WandTricks.luau")
@@ -94,9 +115,12 @@ for _, s in serde.decode("json", process.args[1]) do
 		end
 		if keys and side == 1 and s.take and s.take > 1 then keys = act.takes[s.take - 1] end
 		if keys and side == -1 and s.take and s.take > 1 and act.takesL then keys = act.takesL[s.take - 1] end
+		local full = side == -1 and name ~= nil and act and act.H
+		if full then keys = if s.take and s.take > 1 and act.takesH then act.takesH[s.take - 1] else act.H end
 		local ahead
-		if s.walk or s.stand then pose = carried(s, pose, side) end
-		if keys and s.sim then pose, ahead = played(keys, act.dur, s.t or 0, pose, if side == 1 then act.absR else act.absL, act.firm, s.held and act.hold) if s.held and Hold then Hold.add(pose, side, s.action, math.max(0, s.t - act.hold), math.clamp((s.t - act.hold) / 0.3, 0, 1)) end elseif keys then pose = Poses.track(keys, act.dur, s.t or 0, pose, if side == 1 then act.absR else act.absL) end
+		if s.walk or s.stand then swings[side] = nil pose = carried(s, pose, side, held.hang) end
+		if s.ride and process.env.NORIDE ~= "1" then pose = ridden(s, pose, side, held.hang) end
+		if keys and s.sim then pose, ahead = played(keys, act.dur, s.t or 0, pose, if side == 1 then act.absR else act.absL and not full, act.firm, s.held and act.hold) if s.held and Hold then Hold.add(pose, side, s.action, math.max(0, s.t - act.hold), math.clamp((s.t - act.hold) / 0.3, 0, 1)) end elseif keys then pose = Poses.track(keys, act.dur, s.t or 0, pose, if side == 1 then act.absR else act.absL) end
 		if side == 1 and (s.sim or s.walk or s.stand or s.trick) and held.kind == "wand" then -- the fine hand with its true grip, as in the game
 			local w = wands[name] or Tricks.new(name)
 			wands[name] = w
@@ -138,7 +162,8 @@ for _, s in serde.decode("json", process.args[1]) do
 		if side == 1 then rightGrip = grip end
 		if name then
 			local prop = rigOf(name)
-			prop:solve(Hands.propAt(held, prop, grip, side, 1, view, R.CFrame.new()))
+			local h = swings[side]
+			prop:solve(Hands.propAt(held, prop, grip, side, 1, view, if h and held.hang then R.CFrame.Angles(h.X, 0, h.Z) else R.CFrame.new()))
 			add(prop)
 		end
 	end
