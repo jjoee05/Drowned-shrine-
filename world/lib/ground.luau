@@ -115,11 +115,11 @@ local TWIN = { -- old name = { names, scale, tree? (three lists by distance) }
 	grass_tuft = { { "grass_real" }, 0.9 }, reeds = { { "reeds_real" }, 1 }, rock_a = { { "rock_real_a", "rock_real_b" }, 0.85 }, rock_b = { { "rock_real_b", "rock_real_c" }, 0.95 }, rock_c = { { "rock_real_c", "rock_real_a" }, 0.9 },
 	boulder = { { "boulder_real_a", "boulder_real_b", "boulder_real_c" }, 1 }, log = { { "log_real" }, 1 }, stump = { { "stump_real" }, 0.85 }, roots = { { "roots_real" }, 0.95 },
 	cliff_chunk_a = { { "cliff_real_a" }, 1 }, cliff_chunk_b = { { "cliff_real_b" }, 1 }, standing_stone = { { "standing_real" }, 1 },
-	tree_oak = { { "oak_real_a", "oak_real_b" }, 0.82, { "oak_mid" }, { "oak_far" } }, tree_birch = { { "birch_real_a", "birch_real_b" }, 0.94, { "birch_mid" }, { "birch_mid" } }, tree_dead = { { "oak_bare" }, 0.8, { "oak_bare" }, { "oak_far" } },
+	tree_oak = { { "oak_real_a", "oak_real_b" }, 0.82, { "oak_mid" }, { "oak_far" } }, tree_birch = { { "birch_real_a", "birch_real_b" }, 0.94, { "birch_mid" }, { "birch_mid" } }, tree_dead = { { "oak_bare" }, 0.8, { "bare_mid" }, { "oak_far" } },
 	tree_pine = { { "pine_real_a", "pine_real_b" }, 0.84, { "pine_mid" }, { "pine_far" } }, tree_far_pine = { { "pine_real_b", "pine_real_a" }, 0.88, { "pine_mid" }, { "pine_far" } }, tree_far_a = { { "oak_mid" }, 0.92, { "oak_mid" }, { "oak_far" } },
 	crate = { { "real_crate" }, 0.95 }, barrel = { { "real_barrel" }, 0.95 }, sack = { { "real_sack" }, 1 }, stool = { { "real_stool" }, 1 }, axe = { { "real_axe" }, 1 }, rope_coil = { { "real_rope" }, 0.8 }, bucket = { { "real_bucket" }, 1 }, signpost = { { "real_signpost" }, 1 }, -- night chat: the old PM's scanned things
 	log_hollow = { { "hollow_real" }, 1 }, crag_a = { { "cliff_real_a" }, 1.15 }, crag_b = { { "cliff_real_b" }, 1.15 }, -- night chat
-	tree_pale = { { "pale_real" }, 1, { "pale_real" }, { "pale_real" } }, tree_twisted = { { "thorn_real" }, 1.05, { "thorn_real" }, { "thorn_real" } },
+	tree_pale = { { "pale_real" }, 1, { "pale_mid" }, { "pale_mid" } }, tree_twisted = { { "thorn_real" }, 1.05, { "thorn_real" }, { "thorn_real" } },
 }
 local C3 = Kit.roblox.Color3
 local function clampc(r, g, b) return C3.new(math.clamp(r, 0.35, 1), math.clamp(g, 0.35, 1), math.clamp(b, 0.35, 1)) end

@@ -269,9 +269,17 @@ end
 S.boot()
 maps()
 local team = Bots.team()
-for i = 1, BOTS do Bots.add(S, team, ({ "Jo", "Barnaby", "Cressida", "Dudley" })[i], { skill = 0.72 }) end
+local LAST = REAL == "finale" -- mission "finale": a saved game is brought back on the very day of the last night
+if LAST then
+	local mats = {}
+	for id in S.require("src/shared/Items.luau").materials do mats[id] = 6 end
+	S.require("src/server/Save.luau").load = function()
+		return { day = 30, stage = 6, coins = 4000, rep = 80, materials = mats, wands = {}, upgrades = {}, flags = { dragonDone = 29, firstMade = true, forged = true } }, true
+	end
+end
+for i = 1, BOTS do Bots.add(S, team, ({ "Jo", "Barnaby", "Cressida", "Dudley" })[i], { skill = 0.72, newGame = if LAST then false else nil }) end
 local first = team.bots[1]
-if REAL then
+if REAL and not LAST then
 	local Night = S.require("src/server/Night.luau")
 	local Jobs, was = S.require("src/shared/Story/Jobs.luau"), Night.jobs
 	Night.jobs = function()
