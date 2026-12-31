@@ -177,10 +177,11 @@ function Customers.early(case, far: number?)
 	if not case or soon[case] then return end
 	local e = enter(case)
 	soon[case] = e
+	e.speed *= 1.45 -- he has seen a light, the first in nine miles: he does not stroll. Eighteen first games: up to 15 s from the open shop to the first word before, see tools/tests/day_first
 	local at, from = Cast.spot("Customer"), e.actor.Position
 	local way = (from - at.Position) * FLAT
-	if way.Magnitude < (far or 24) + 6 then return end
-	local p = at.Position + way.Unit * (far or 24)
+	if way.Magnitude < (far or 17) + 6 then return end
+	local p = at.Position + way.Unit * (far or 17)
 	e.goal = CFrame.lookAt(Vector3.new(p.X, from.Y, p.Z + (from.Z - p.Z) * 0.6), Vector3.new(at.Position.X, from.Y, at.Position.Z))
 end
 local function leave(e, speed: number?, spot: string?, how: string?) -- how: glad, cross or sad; you see it in the walk (client/Anim/folk_acts GOING)
