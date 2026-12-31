@@ -33,6 +33,7 @@ local function pose(w, s, v, t)
 	return { coach = coach, horse = CFrame.lookAt(h, h + hd), speed = v, roll = s }
 end
 function Coach.at(w, t: number)
+	t = max(t, -6) -- before it is due it waits in the fog. (A clock that is far off would put it so many miles away that both axles are in one and the same place: no direction)
 	local T0 = Coach.STOP - Coach.BRAKE
 	local s, v
 	if t < T0 then s, v = Coach.V * t, Coach.V
@@ -43,7 +44,7 @@ function Coach.at(w, t: number)
 	return q
 end
 function Coach.leave(w, x: number)
-	x = max(0, x)
+	x = clamp(x, 0, 60)
 	local up = 3.4
 	local v = Coach.V * min(1, x / up)
 	local s = if x < up then 0.5 * Coach.V / up * x * x else Coach.V * (x - up / 2)
