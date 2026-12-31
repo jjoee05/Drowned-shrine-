@@ -67,6 +67,15 @@ end
 
 -- ═════════ TROLL WHISKER: it has taken root in the tray. Heave, and ease off before it lashes ═════════
 local Tug = class("tug")
+local function closing(x, k) -- a fist closing round what already lies in the palm: each finger unrolls from its own grip, the little finger first, the thumb last
+	local o = {}
+	for i, f in x do
+		local c = smooth(clamp(k * 1.6 - (if i == 1 then 0.6 else (5 - i) * 0.15), 0, 1))
+		local w = 0.35 + 0.65 * c
+		o[i] = { f[1], f[2] * w, f[3] * w, f[4] * w }
+	end
+	return o
+end
 local ROOT = V3(X1 + 2.0, 0.7, 0.35)
 function Tug.new(c)
 	local self = coreBase("tug", c, Tug)
@@ -75,6 +84,10 @@ function Tug.new(c)
 	self.prompt = "Pull up and away. Keep it straining, but ease off when it goes red"
 	self:eye(0, V3(X1 + 0.85, 3.1, 5.7), V3(X1 + 0.95, 1.85, 0.1), 42)
 	return self
+end
+function Tug:hold() -- where the upper fist is
+	local back = 0.7 * (self.whip or 0)
+	return V3(X1 + 1.75 - 0.95 * self.T - 0.22 * (3 - self.roots) - 0.18 * self.k, 1.3 + 1.35 * self.T + 0.2 * (3 - self.roots) + 0.3 * self.k - back, 0.5)
 end
 function Tug:step(dt, inp)
 	self.t += dt
@@ -123,14 +136,20 @@ function Tug:step(dt, inp)
 		if self.roots == 0 then self.phase, self.tp, self.prompt = "loose", 0, "" end
 	end
 	self.jump = max(0, (self.jump or 0) - dt)
-	self:eye(dt, V3(X1 + 0.85, 3.1, 5.7), V3(X1 + 0.95, 1.85, 0.1), 42)
+	-- the second hand: it comes up when there is enough whisker to hold and stays on it until that is slack again or has slapped it off
+	local far = (self:hold() - ROOT).Magnitude
+	if self.numb > 0 or far < 1.0 then self.two = false elseif far > 1.3 then self.two = true end
+	self.both = clamp((self.both or 0) + dt / (if self.two then 0.62 elseif self.numb > 0 then -0.36 else -0.46), 0, 1)
+	-- and the back behind them: it leans away with the pull, shakes at the limit, and staggers when a root lets go
+	local lean, give = self.T * self.T, sin(clamp(self.jump / 0.3, 0, 1) * pi)
+	self:eye(dt, V3(X1 + 0.85 - 0.16 * lean, 3.1 + 0.14 * lean - 0.1 * give, 5.7 + 0.34 * lean + 0.5 * give), V3(X1 + 0.95 - 0.1 * lean, 1.85 + 0.12 * lean + 0.3 * give, 0.1), 42)
 	if self.t > 34 then self.roots, self.phase, self.tp = 0, "loose", 0 end
 	return self:take()
 end
 function Tug:score() return clamp(max(0.15, 1 - 0.13 * self.miss - max(0, self.t - 12) / 40) * (if self.phase then 1 else (3 - self.roots) / 3), 0, 1) end
 function Tug:progress() return if self.phase then 0.9 + 0.1 * min(1, self.tp) else (3 - self.roots + self.k) / 3 * 0.9 end
 function Tug:picture()
-	local o = { cam = self.cam, fov = self.fov, wand = UPRIGHT, props = {}, extra = {}, arm = V3(2.6, 2.9, -2.6) }
+	local o = { cam = self.cam, fov = self.fov, wand = UPRIGHT, props = {}, extra = {}, arm = V3(3.0, 1.5, -2.4), armL = V3(-2.8, 0.2, -2.6) }
 	local e, t = o.extra, self.t
 	local green = rgb("#6f8a4a")
 	if self.phase == "in" then
@@ -139,8 +158,8 @@ function Tug:picture()
 		if self.tp > 0.6 then lit(e, (self.tp - 0.6) / 0.5, rgb("#c8ff8a")) end
 		self.H = HOLE + V3(0.3 * k, (K.LONG[self.model]) * (1 - k) + 0.3 * k, 0.05)
 	else
-		local back = 0.35 * (self.whip or 0) * 2
-		self.H = V3(X1 + 1.75 - 0.95 * self.T - 0.22 * (3 - self.roots) - 0.18 * self.k, 1.3 + 1.35 * self.T + 0.2 * (3 - self.roots) + 0.3 * self.k - back, 0.5) + V3(0.03 * sin(t * 50), 0.03 * cos(t * 43), 0) * max(0, self.T - 0.7) * 2
+		local limit = max(0, self.T - 0.7) * 2
+		self.H = self:hold() + V3(0.03 * sin(t * 50), 0.03 * cos(t * 43), 0) * limit
 		local root = ROOT
 		if self.phase == "loose" then
 			local k = smooth(self.tp / 0.9)
@@ -151,16 +170,35 @@ function Tug:picture()
 		local red = clamp((self.T - 0.72) / 0.28, 0, 1)
 		local col = lerpc(lerpc(green, GOLD, clamp((self.T - 0.35) / 0.3, 0, 0.55)), RED, red)
 		local last, n = root, 16
+		local path = {}
+		local b = self.both or 0
+		if self.phase then b *= 1 - clamp(self.tp / 0.42, 0, 1) end
+		local kh = clamp(1 - 0.86 / max((self.H - root).Magnitude, 0.9), 0.12, 0.8) -- where the lower fist is on it
 		for i = 1, n do
 			local k = i / n
-			local slack = (1 - min(1, self.T * 1.5)) * 0.55 * sin(k * pi)
-			local curl = (if self.twitch > 0 then 0.16 else 0.03) * sin(k * 9 - t * 16) * sin(k * pi)
+			local free = 1 - 0.9 * smooth(clamp((b - 0.6) / 0.4, 0, 1)) * smooth(clamp((k - kh + 0.3) / 0.3, 0, 1)) -- between two fists there is no slack: it can only thrash below them
+			local slack = (1 - min(1, self.T * 1.5)) * 0.55 * sin(k * pi) * free
+			local curl = (if self.twitch > 0 then 0.16 else 0.03) * sin(k * 9 - t * 16) * sin(k * pi) * free
 			local hum = 0.035 * red * sin(k * pi) * sin(t * 95 + i * 2)
 			local whip = 0.9 * (self.whip or 0) * sin(k * 6 - t * 30) * k
 			local p = root:Lerp(self.H, k) + V3(slack * 0.7 + curl + whip, -slack + hum, curl * 0.5)
 			thread(e, last, p, 0.085 - 0.045 * k, col, if red > 0.3 then NEON else nil)
 			if i == n then self.pull = last - p end
 			last = p
+			path[i] = p
+		end
+		-- the lower fist, a hand's breadth under the upper one; it comes up from the left, open, and closes last
+		if b > 0.01 then
+			local q = kh * n
+			local f = math.floor(q)
+			local p0, p1 = path[max(f, 1)], path[min(f + 1, n)]
+			local p = p0:Lerp(p1, q - f)
+			if self.two and not self.phase or not self.held then self.held = p end -- letting go, it leaves from where it held: it does not fall with the whisker
+			local g = fistAt(self, "left", self.held, p1 - p0, self.walk.g.line, o.armL)
+			local come = smooth(clamp(b / 0.8, 0, 1))
+			local shake = 0.024 * limit
+			local off = V3(1.5, -1.7, 1.3) * (1 - come) + V3(shake * sin(t * 47 + 1), shake * cos(t * 53), 0)
+			o.left = { hand = CF(off) * CF(g.hand.Position) * A(-0.42 * (1 - come), 0, 0.52 * (1 - come)) * g.hand.Rotation, x = closing(g.x, clamp((b - 0.8) / 0.2, 0, 1)) }
 		end
 		-- what it holds on to: roots in a clod of moss, torn out one at a time
 		if not self.phase or self.tp < 0.3 then
