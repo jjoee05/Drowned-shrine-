@@ -84,6 +84,7 @@ local function seat(at)
 	moth.seat = if hit and hit.Normal.Y > 0.8 then hit.Position + V3(0, 0.07, 0) else nil
 	return moth.seat
 end
+local exact = nil -- a place to sit that no ray finds: the lid of the savings jar
 local lead = nil -- a film has asked it to come (client/Story films.NewCart)
 local function stepMoth(dt, on, dist)
 	local keen = (ClientState.data.day or 1) <= 3
@@ -107,7 +108,7 @@ local function stepMoth(dt, on, dist)
 			if (goal - m.p).Magnitude < 1.6 then moth.back = math.min(moth.back, 0.5) end
 			m.still = 0
 		else
-			perch = seat(goal)
+			perch = exact or seat(goal)
 			if perch then goal = perch end
 			if m.still > REST and dist > 11 then moth.back = 4 end
 		end
@@ -167,7 +168,7 @@ local function step(dt, canvas, view)
 	local g = if d.mission or d.phase == "Title" or d.phase == "Ending" or d.phase == "Demo" then nil else d.guide
 	if g ~= name then name, since, look, target = g, 0, 0, nil if moth.m then moth.back = 0 end end
 	look -= dt
-	if name and look <= 0 then look, target = 0.7, Guide.where(name) end -- the cart it stands on may have been changed for a better one
+	if name and look <= 0 then look, target, exact = 0.7, Guide.where(name), nil local lid = name == "CertSpot" and require("./DayJar").lid() if lid then target, exact = lid, lid end end -- the cart it stands on may have been changed for a better one
 	local vis, size, scale = view()
 	local free = Controls.context == "play" and Camera.mode == "play" and not Camera.uiMode
 	local on = target ~= nil and free and since > 0.6
