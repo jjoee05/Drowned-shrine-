@@ -168,6 +168,47 @@ do
 	print(`the coin: {best} right out of the air, {ok} caught, {late} late, {lie} for a liar`)
 	check(best == P.worth(100, 2, 0) and ok == P.worth(100, 1, 1) and late == 0 and lie == 0, "what a caught coin is worth")
 end
+-- Nib's jars: they stay over the Lane and in sight; whoever hits them all has gold, whoever hits none loses nothing; the first good round is paid, the second is not; she is gone when we go
+do
+	local V = require("@lune/roblox").Vector3
+	local S, M, D, me = world("plain", 6)
+	local J, P = M("server/DayJars"), M("shared/DayJars")
+	for i = 0, 10 do for k = 0, 10 do
+		local v = P.throw(i / 10, k / 10, (i * 7 % 11) / 10, i % 2 == 0)
+		local t, top = 0, 0
+		while P.at(v, t).Y > 0 do t += 0.05 top = math.max(top, P.at(v, t).Y) end
+		local e = P.at(v, t)
+		check(t > 1.8 and t < 3.4 and top > 10 and top < 19 and e.X > -14 and e.X < 1.5 and e.Z > -25 and e.Z < -16, `a jar flies {t} s, {top} high, to {e}`)
+	end end
+	local St, Ka = M("server/State"), M("server/Missions/_kit")
+	S.task.spawn(M("server/Customers").clear)
+	J.close()
+	St.patch({ phase = "Closing", stage = 3 })
+	local hit = 0
+	local enemy = Ka.Combat.enemy
+	Ka.Combat.enemy = function(part, x) local e = enemy(part, x) S.task.spawn(function() S.task.wait(0.7) if e.alive and part.Parent and S.rnd() < hit then e:hurt(9, { by = me, at = e:center() }) end end) return e end
+	J.open()
+	check(J.isOpen(), "she does not come")
+	for _, h in { 1, 1, 0 } do
+		hit = h
+		local before, t = D.coins, 0
+		S.task.spawn(J.go)
+		S.run(2)
+		check(D.mission ~= nil, "no round")
+		while D.mission and t < 70 do S.run(0.5) t += 0.5 end
+		print(`jars: {J.score} of {P.most()} in {t} s, {D.coins - before} coins, medal {P.medal(J.score)}`)
+		check(h == 0 and J.score == 0 or h == 1 and J.score >= P.most() * 0.95, "the count is wrong")
+		check(t < 45 and not Ka.Combat.active and not M("server/Players").fighting, "it does not end")
+		S.run(3)
+	end
+	check(#S.problems == 0, tostring(S.problems[1]))
+	J.close()
+	S.run(1)
+	local left = 0
+	for _, a in M("shared/Actor").folder():GetChildren() do if a.Name == "Jar" or a.Name == "Nib" then left += 1 end end
+	check(left == 0 and S.workspace:FindFirstChild("DayJars") == nil, "she left things behind")
+	Ka.Combat.enemy = enemy
+end
 -- a wedding, once with the same wood and once without
 for _, same in { true, false } do
 	local S, M, D, me = world("wedding", 5)
