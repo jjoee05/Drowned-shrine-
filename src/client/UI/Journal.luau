@@ -197,15 +197,23 @@ return function(ui, d)
 			Draw.traits(pageBox, w, 76, 350, 420, { n = 3, row = 46 })
 			local y = 504
 			text(pageBox, `Worth about {w.value or "?"}. Made by {w.maker or "us"}.`, 70, y, 660, 44, { font = F.hand, size = 32, color = INK, scaled = true, min = 22 })
-			y += 52
-			for i, m in w.marks or {} do
-				if i > 4 then break end
-				text(pageBox, "·  " .. (m.text or ""), 70, y, 660, 60, { font = F.hand, size = 29, color = C.inkRed, scaled = true, min = 20 })
-				y += 60
+			-- how it fights (Shared/WandArts): the core decides, the rune adds a twist
+			local ok, art = pcall(function() return require(Shared.WandArts).of(w) end)
+			y += 54
+			if ok then
+				line(pageBox, 72, y, 724, y, 1.5, C.inkFaint, { trans = 0.5, z = 2 })
+				for i, q in { { "Cast", art.light, "Tap" }, { "Cast", art.heavy, "Hold" } } do
+					local at = y + 8 + (i - 1) * 78
+					text(pageBox, q[3], 72, at + 4, 78, 40, { font = F.italic, size = 27, color = C.inkSoft, v = "m" })
+					text(pageBox, q[2].name, 152, at, 570, 42, { font = F.head, size = 38, color = C.inkRed, v = "m", scaled = true, min = 26, name = if i == 1 then "Light" else "Heavy" })
+					text(pageBox, q[2].text, 152, at + 38, 570, 38, { font = F.hand, size = 29, color = INK, scaled = true, min = 21, v = "m" })
+				end
+				if art.rune then text(pageBox, "Its rune: " .. art.rune.text, 72, y + 164, 650, 34, { font = F.italic, size = 25, color = C.inkSoft, scaled = true, min = 19, v = "m" }) end
+				y += 202
 			end
-			if #(w.marks or {}) == 0 then
-				text(pageBox, w.history or "Not a mark on it.", 70, y, 660, 120, { font = F.hand, size = 29, color = C.inkSoft, scaled = true, min = 20 })
-			end
+			local marks = w.marks or {}
+			local last = marks[#marks]
+			text(pageBox, if last then "·  " .. (last.text or "") else w.history or "Not a mark on it.", 70, y, 660, 44, { font = F.hand, size = 27, color = if last then C.inkRed else C.inkSoft, scaled = true, min = 19, v = "m" })
 			if Closeup.can(ui) then
 				look = Theme.brassButton(pageBox, 250, 806, 300, 76, { text = "Look closer", size = 36, name = "Look", on = function() Closeup.open(ui, p, w) end })
 			end

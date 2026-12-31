@@ -86,7 +86,7 @@ function SkinRig.new(person, look, parent, meshes)
 	end
 	if self.scale ~= 1 then body:ScaleTo(self.scale) end
 	for _, x in self.base:GetDescendants() do
-		if x:IsA("Bone") then table.insert(self.bones, { b = x, name = x.Name, parent = if x.Parent:IsA("Bone") then x.Parent.Name else nil, rest = x.CFrame }) end
+		if x:IsA("Bone") then table.insert(self.bones, { b = x, name = x.Name, parent = if x.Parent:IsA("Bone") then x.Parent.Name else nil, rest = x.CFrame, small = SkinRig.small(x.Name) }) end
 	end
 	table.sort(self.bones, function(a, b) return (table.find(d.order, a.name) or 0) < (table.find(d.order, b.name) or 0) end)
 	body.Parent = self.model
@@ -110,12 +110,33 @@ function SkinRig:tint()
 end
 local FLAT = { brow = true, clasp = true, band = true, eyes = true, fringe = true, tie = true, tash = true, locks = true }
 function SkinRig:shadow(on) for n, p in self.skin do p.CastShadow = on and not FLAT[string.match(n, "^%a+")] end end
+-- NEAR AND FAR (31 Dec, client/Speed): a person is 47,000 triangles, a third of them hair, fingers and brows nobody can see across the lane, and every shadow drew them all again.
+-- near = within arm's reach and a bit: every piece throws its shadow. Further off the clothes and the hat do it. fine = fingers, single hairs, a face that moves. shade = throws a shadow at all
+local BODY = { suit = true, robe = true, skirt = true, trousers = true, breeches = true, jumper = true, costume = true, waist = true, tunic = true, cloak = true, shawl = true, hat = true, boots = true, vboots = true, ladyboots = true, dungaree = true, bodice = true, sleeve = true, coat = true, wool = true }
+local TINY = { browhair = true, locks = true, cuffr = true, cuffl = true, tape = true, fringe = true }
+local FACE = { Jaw = true, EyeR = true, EyeL = true, LidR = true, LidL = true, BrowR = true, BrowL = true, MouthR = true, MouthL = true, CheekR = true, CheekL = true }
+function SkinRig.small(n: string): boolean return FACE[n] == true or string.find(n, "^Thumb") ~= nil or string.find(n, "^Index") ~= nil or string.find(n, "^Middle") ~= nil or string.find(n, "^Ring") ~= nil or string.find(n, "^Pinky") ~= nil end
+function SkinRig:detail(near: boolean, fine: boolean, shade: boolean)
+	local key = (if near then 4 else 0) + (if fine then 2 else 0) + (if shade then 1 else 0)
+	if self.key == key then return end
+	self.key = key
+	local hat = false
+	for n in self.skin do if string.find(n, "^hat") then hat = true end end
+	for n, p in self.skin do
+		local w = string.match(n, "^%a+")
+		p.CastShadow = shade and (if near then not FLAT[w] and not TINY[w] else BODY[w] == true or (not hat and (w == "hair" or n == "head2_Skin")))
+		if TINY[w] then p.LocalTransparencyModifier = if fine then 0 else 1 end
+	end
+	self.coarse = not fine
+end
 function SkinRig:apply(root)
 	Rig.apply(self, root)
 	local w = self.world
 	local base = root * HALF
 	self.base.CFrame = base
+	local coarse = self.coarse
 	for _, q in self.bones do
+		if coarse and q.small then continue end
 		local want = w[q.name]
 		if want then
 			local up = if q.parent then w[q.parent] else base

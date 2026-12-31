@@ -391,6 +391,20 @@ local function load_(k, name, tip) return function(W)
 end end
 L.loading = load_(0.62, nil, "If all the lamps go out at once, it isn't the wind.")
 L.loadingnight = load_(0.3, "The Drowned Bell", "A lantern on the ground can be lit from thirty feet, with a good wand and a bad temper.")
+local function fight(set) return function(W) -- client/FightView on its own
+	local st = W.require("src/shared/WandArts").of({ core = "phoenix", rune = "none", wood = "ash", grade = 70, temper = 0, aff = { care = 0.5, precision = 0.5, power = 0.5, mischief = 0, luck = 0, nature = 0 } }).stats
+	local R = { show = true, charge = 0, hot = 0, guard = 1, warding = false, broken = false, hitT = -9, critT = -9, killT = -9, beat = 0, beatT = -9, readyAt = 0 }
+	W.mods["src/client/Combat"] = { reticle = R, stats = function() return st end }
+	local V = W.require("src/client/FightView")
+	V.start()
+	W.step(1, 1 / 60)
+	set(R, W.env.os.clock(), st)
+	W.step(0.05, 1 / 60)
+end end
+L.fight_rhythm = fight(function(R, t, st) R.hot, R.guard, R.beat, R.beatT, R.readyAt, R.hitT = 1, 0.94, 2, t - 0.1, t + 0.17, t end)
+L.fight_charge = fight(function(R, t, st) R.hot, R.guard, R.charge = 0.6, 0.7, 0.6 end)
+L.fight_flash = fight(function(R, t, st) R.hot, R.guard, R.charge, R.fullAt = 1, 0.66, 1, t end)
+L.fight_low = fight(function(R, t, st) R.guard, R.killT, R.hitT = 0.12, t, t end)
 L.demo_bar, L.demo_nights = demo(false), demo(true)
 function S.run(name, w, h, device)
 	local W = Stub.new({ w = w, h = h, device = device })

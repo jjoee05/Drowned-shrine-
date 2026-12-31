@@ -13,6 +13,7 @@ local BeastRig = require("./BeastRig") -- animals with real bodies (creatures ch
 local Way = require(Shared.PeopleWay) :: any
 local Girth = require(Shared.FolkGirth) :: any -- how far coats stand out, so that hands stay outside them
 local ClientState = require("./ClientState")
+local Speed = require("./Speed") -- sixty frames
 local FaceLight = require("./FaceLight") -- a face three studs from a lantern is still a face
 local Gaze = require("./FolkGaze") -- what people notice
 local ActorRenderer = {}
@@ -105,6 +106,11 @@ function remove(inst)
 	if e.held then e.held:destroy() end
 	e.rig:destroy()
 end
+function ActorRenderer.struck(inst, seconds, push) -- looks only, on this screen only
+	local e = live[inst]
+	if not e then return end
+	e.stopTill, e.jolt = os.clock() + seconds, push
+end
 function ActorRenderer.rigOf(inst) return live[inst] and live[inst].rig end
 local function playerAdded(p)
 	local function char(c)
@@ -125,6 +131,7 @@ end
 function ActorRenderer.start()
 	BeastRig.start()
 	FaceLight.start()
+	Speed.start()
 	task.spawn(function()
 		meshes = RS:WaitForChild("Meshes", 30)
 		local t = os.clock()
@@ -157,6 +164,22 @@ function ActorRenderer.start()
 			local root = e.getRoot()
 			if not root then continue end
 			local dist = (root.Position - cpos).Magnitude
+			-- whom you do not see moves eight times slower; whom you see from afar, every second picture (each in his own turn). Time is saved up for him, so he never walks slower
+			local seen = dist < 9 or cam.CFrame.LookVector:Dot((root.Position - cpos).Unit) > 0.3
+			local every = if not seen then 8 elseif dist > 24 then 2 else 1
+			e.skip = (e.skip or math.random(0, 7)) + 1
+			e.saved = (e.saved or 0) + dt
+			if every > 1 and e.skip % every ~= 0 and e.cf and dist < 400 then continue end
+			local dt = e.saved
+			e.saved = 0
+			if e.rig.detail then
+				local now_ = Speed.now
+				local fine = dist < now_.fine + (if e.fine then 2 else 0)
+				local shade = dist < now_.folk + (if e.shade then 2 else 0)
+				local near = dist < 12 + (if e.near then 2 else 0) and Speed.level < 3
+				e.fine, e.shade, e.near = fine, shade, near
+				e.rig:detail(near, fine, shade)
+			end
 			local cf = e.cf
 			if not cf or (cf.Position - root.Position).Magnitude > 25 then cf = root end
 			-- the server moves people in small jerks; a weight on a spring makes a smooth way of them
@@ -172,9 +195,18 @@ function ActorRenderer.start()
 			e.cf = cf
 			local s = e.s
 			s.speed = (s.speed or 0) + ((vel * Vector3.new(1, 0, 1)).Magnitude - (s.speed or 0)) * math.min(1, dt * 25)
-			-- far or behind the camera: update less often
-			e.skip = (e.skip or 0) + 1
-			if dist > 40 and cam.CFrame.LookVector:Dot((root.Position - cpos).Unit) < -0.2 and e.skip % 6 ~= 0 then continue end
+			if e.stopTill then -- a blow lands: the body stops for a hair, knocked back, and comes on again (client/Combat)
+				local left = e.stopTill - os.clock()
+				if left > 0 then
+					e.rig:apply(cf * (e.rig.mem.rootOffset or CFrame.identity) + e.jolt)
+					continue
+				end
+				e.stopTill = nil
+			end
+			if e.jolt then
+				e.jolt *= math.exp(-dt * 13)
+				if e.jolt.Magnitude < 0.01 then e.jolt = nil else cf += e.jolt end
+			end
 			s.anim = e.attrs:GetAttribute("Anim") or "idle"
 			if e.states then s.anim = e.states[s.anim] or s.anim end
 			s.animT = math.max(0, now - (e.attrs:GetAttribute("AnimT0") or now))
@@ -195,7 +227,7 @@ function ActorRenderer.start()
 				end
 			end
 			e.rig:apply(cf * (e.rig.mem.rootOffset or CFrame.identity))
-			if e.rig.person and dist < 60 then FaceLight.update(e, cf, now) end
+			if e.rig.person and dist < 30 then FaceLight.update(e, cf, now) end
 			local hit = e.rig.mem.clapped
 			if hit ~= e.clapped then
 				e.clapped = hit
