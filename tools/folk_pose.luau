@@ -44,7 +44,7 @@ function Pose.new(who, q)
 	q = q or {}
 	local anim = Pose.load("src/client/Anim/customer.luau")
 	local Rig = Pose.load("src/shared/Rig.luau")
-	local look = { person = who, groups = q.groups or {}, colors = {} }
+	local look = { person = who, groups = q.groups or { extra = who == "ambrose" and "staffL" or nil }, colors = {} }
 	local rig = setmetatable({ name = "customer", person = who, corners = q.corners ~= false, d = def(who), look = look, scale = 1, pose = {}, world = {}, mem = {}, items = {}, root = CF(),
 		showGroup = function(self, k, v) self.look.groups[k] = v end, setColor = function() end, pieces = function() return {} end }, { __index = Rig })
 	local attrs = q.attrs or {}

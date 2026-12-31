@@ -179,6 +179,16 @@ def tied(b): # an apron is tied on: a band round the waist, over its torn upper 
     V=np.concatenate(V);I=np.array(I);cr=np.cross(V[I[:,1]]-V[I[:,0]],V[I[:,2]]-V[I[:,0]]);out=V[I].mean(1)-np.array([cx,y,cz])
     if (cr*out).sum()<0: I=I[:,::-1]
     S=sk['POSITION'].astype(float);G=full(sk,len(b.names));i,d=near(V,S,8);w=1/(d**2+1e-3);w/=w.sum(1,keepdims=True);F=(G[i]*w[...,None]).sum(1);F/=F.sum(1,keepdims=True);like=next(n for n in b.M if n.startswith('apron'));b.add('sash_Linen',like,V,I,np.concatenate(C),{n_:F[:,z] for z,n_ in enumerate(b.names) if F[:,z].max()>.01})
+def poke(b,top): # what still stands out THROUGH the cloak behind and on the shoulders (a line from the middle of the chest meets the cloak before it meets the coat): away with it. Only Hollow had it, in a patch as big as a hand
+    T=top['I'].reshape(-1,3).astype(int);V=top['POSITION'].astype(float)[T];sh,nk=b.B['UpperArmR'],b.B['Neck'];c=np.array([0,sh[1]-.35,nk[2]]);e1,e2=V[:,1]-V[:,0],V[:,2]-V[:,0];n_=0
+    for n,m in b.M.items():
+        if not n.startswith(('suit_','robe_','costume_','bodice_','tunic_','jumper_','waist_','shirt_','wool_','coat_','sleeve_')): continue
+        P=m['POSITION'].astype(float);dead=np.zeros(len(P),bool)
+        for i in np.where((P[:,1]>sh[1]-.25)&(P[:,2]>nk[2]-.10))[0]:
+            d=P[i]-c;L=np.linalg.norm(d);d/=L;h=np.cross(d,e2);a=(e1*h).sum(1);a=np.where(abs(a)<1e-9,1e-9,a);s=c-V[:,0];u=(s*h).sum(1)/a;q=np.cross(s,e1);v=(q@d)/a;t=(e2*q).sum(1)/a;dead[i]=((u>=0)&(v>=0)&(u+v<=1)&(t>.05)&(t<L+.012)).any()
+        if n.startswith('shirt_'): dead|=(P[:,2]>nk[2]+.03)&(P[:,1]>nk[1]-.12) # a white tongue in the nape, over the collar of the cloak
+        I=m['I'].reshape(-1,3);k=dead[I].any(1);n_+=int(k.sum());m['I']=I[~k].ravel().astype(np.uint32)
+    return n_
 def beneath(b): # coats and sleeves came through the cloak or the shawl that lies on them, in pale and dark spots: what lies hidden under it at the shoulders and the upper arm is cut away
     sh,el=b.B['UpperArmR'],b.B['LowerArmR'];n_=0
     for t,low in (('cloak_Felt',sh[1]-.22),('shawl',el[1]+.12)):
@@ -190,6 +200,7 @@ def beneath(b): # coats and sleeves came through the cloak or the shawl that lie
             if t=='cloak_Felt': n_+=cover(b,m,top,.19,.10,lambda p:p[:,1]>sh[1]-.06,.07) # on top of the shoulder it lies on the coat always
             if n.startswith('lining_') and t=='cloak_Felt': # it looks the other way, so it was not found; on the shoulders nobody ever sees it
                 T=m['I'].reshape(-1,3);y=m['POSITION'][:,1];k=((y>low)&(y<b.B['Neck'][1]-.02))[T].all(1);n_+=int(k.sum());m['I']=T[~k].ravel().astype(np.uint32)
+    if 'cloak_Felt' in b.M: n_+=poke(b,b.M['cloak_Felt'])
     ride(b)
     nk=b.B['Neck'][1]
     du,sh_=b.M.get('dungaree_Linen'),b.M.get('shirt_Linen')
