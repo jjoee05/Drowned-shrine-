@@ -381,7 +381,10 @@ local function tick(dt)
 	local gap = s.want - s.t
 	local v = 0
 	local wait = s.mix ~= nil and s.mix.len == nil -- what the hands are on their way to must not run off meanwhile
-	if gap > 0 and not wait then v = if s.pace == "walk" then math.min(1 + 0.28 * math.min(3, made), gap * 6 + 0.1) else math.clamp(gap * 1.6, 0.25, 1.9) end
+	-- what is only looked at gets shorter with every wand, and a press hurries it along (Stage.hurry)
+	s.hurried = math.max(0, (s.hurried or 0) - dt)
+	local quick = (1 + 0.28 * math.min(3, made)) * (if s.hurried > 0 then 1.8 else 1)
+	if gap > 0 and not wait then v = if s.pace == "walk" then math.min(quick, gap * 6 + 0.1) else math.clamp(gap * 1.6, 0.25, 1.9) * quick end
 	if wait then s.v = 0 end
 	s.v += (v - s.v) * math.min(1, dt * 7) -- hands do not start or stop at once
 	local before = s.t
@@ -570,6 +573,7 @@ function Stage.good(score)
 	return s.streak
 end
 function Stage.live() return st ~= nil and st.game ~= nil and st.game.live == true and (st.mix == nil or st.mix.len ~= nil) end -- not before the hands are there
+function Stage.hurry() if st and not Stage.live() then st.hurried = 1.1 end end -- pressed while there is nothing to do: on with it
 function Stage.shape() return st and st.name end
 function Stage.walker() return st and st.walk, st and st.coreColor end
 function Stage.over()
