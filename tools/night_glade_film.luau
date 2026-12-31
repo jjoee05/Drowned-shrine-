@@ -18,15 +18,31 @@ cam.yaw, cam.pitch = 0, 0
 cam.turn = function(y, q) cam.yaw += y cam.pitch = math.clamp(cam.pitch + q, -1.4, 1.4) end
 local d = function() return W.mod and W.mod.live and W.mod.live.data or {} end
 local Rig, Anim = cl.load("src/shared/Rig.luau"), cl.load("src/client/Anim/unicorn.luau")
+F.beast(Rig, "unicorn", {})
 local ground = {}
 table.insert(film.extra, function(put, lights, eye)
 	if not d().rode then
 		for _, u in d().unis or {} do
-			local rig = Rig.new("unicorn", {}, nil, nil)
+			local rig = F.beast(Rig, "unicorn", {})
 			for n = 1, 20 do pcall(Anim, rig, { anim = u:GetAttribute("Anim"), animT = n * 0.05, speed = 5, seed = 1, tells = {}, lookAt = eye, root = u.CFrame, attr = function(k) return u:GetAttribute(k) end }, W.t + n * 0.05, 0.05) end
 			rig:apply(u.CFrame)
-			for _, q in rig.items do put(q.part, "unicorn") end
+			table.insert(film.now, { rig = rig })
 		end
+	end
+	for _, x in W.mod.live and W.mod.live.data.how ~= false and W.map.Parent:GetDescendants() or {} do -- and at the end, when she comes to you
+		if x.Name == "unicornLast" and x.CFrame then
+			local rig = F.beast(Rig, "unicorn", {})
+			for n = 1, 40 do pcall(Anim, rig, { anim = x:GetAttribute("Anim"), animT = n * 0.05, speed = 0, seed = 1, tells = {}, lookAt = eye, root = x.CFrame, attr = function(k) return x:GetAttribute(k) end }, W.t + n * 0.05, 0.05) end
+			rig:apply(x.CFrame)
+			table.insert(film.now, { rig = rig })
+		end
+	end
+	if d().how then return end
+	for _, q in cl.mission.live and cl.mission.live.riders or {} do -- up there she is the same body, in the pose the ride gives her
+		local b = F.beast(Rig, "unicorn", {})
+		b.pose = q.rig.pose
+		b:solve(q.cf)
+		table.insert(film.now, { rig = b })
 	end
 	table.insert(lights, { p = { eye.X, eye.Y - 0.6, eye.Z }, d = { 0, -1, 0 }, k = "ffb066", b = if d().rode then 0.2 else 1.7, r = 26, kind = "PointLight", a = 0, sh = false, n = "Lantern" })
 end)
@@ -58,6 +74,7 @@ W.bot(p, function()
 			cf = R.CFrame.lookAt(eye, uni.Position + V3(0, 5, 0))
 			cam.yaw = math.atan2(-cf.LookVector.X, -cf.LookVector.Z)
 		else cf = CF(eye) * R.CFrame.fromEulerAnglesYXZ(cam.pitch, cam.yaw, 0) end
+		for _, u in m0 and W.t - m0 > 22 and W.map.Parent:GetDescendants() or {} do if u.Name == "unicornLast" and u.CFrame then cf = R.CFrame.lookAt(eye, u.CFrame.Position + V3(0, 5, 0)) end end
 		W.cam.CFrame = cf
 		local s = cl.skyS and cl.skyS() or 0
 		if cl.film and not m0 then m0 = W.t end

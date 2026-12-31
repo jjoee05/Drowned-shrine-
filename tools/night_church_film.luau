@@ -16,7 +16,8 @@ film.roll, film.sheet = true, "assets/images/night_clouds.png"
 local p = W.players[1]
 local cl = W.client(p)
 local Rig, Anim = cl.load("src/shared/Rig.luau"), cl.load("src/client/Anim/serpent.luau")
-local rig = Rig.new("serpent", {}, nil, nil)
+local rig = F.beast(Rig, "serpent", {})
+film.beasts = { { rig = rig } }
 local d = function() return W.mod and W.mod.live and W.mod.live.data or {} end
 setmetatable(cl.rigs, { __index = function(t, k)
 	if k ~= nil and k.CFrame then
@@ -27,7 +28,6 @@ setmetatable(cl.rigs, { __index = function(t, k)
 	return nil
 end })
 table.insert(film.extra, function(put, lights, eye)
-	for _, q in rig.items do put(q.part, "serpent") end
 	table.insert(lights, { p = { eye.X, eye.Y - 0.6, eye.Z }, d = { 0, -1, 0 }, k = "ffb066", b = 1.2, r = 22, kind = "PointLight", a = 0, sh = false, n = "Lantern" })
 end)
 local noteAt, leaps, leapAt, biteAt, notes = nil, 0, 0, nil, 0

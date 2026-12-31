@@ -20,10 +20,10 @@ table.insert(film.extra, function(put, lights, eye) -- the trees, as client/Acto
 		if (t.a.Position - eye).Magnitude < 130 then
 			local name = t.a:GetAttribute("Anim")
 			if name == "frozen" then name = t.pose0 or "creep" end
-			local rig = Rig.new("walking_tree", { scale = t.scale }, nil, nil)
+			local rig = Rig.new("night_tree", { scale = t.scale }, nil, nil)
 			for n = 1, 40 do pcall(Anim, rig, { anim = name, animT = n * 0.05, speed = if name == "run" then 14 else 4, seed = t.i, tells = {}, lookAt = eye, root = t.a.CFrame, attr = function(k) return t.a:GetAttribute(k) end }, W.t + n * 0.05, 0.05) end
 			rig:apply(t.a.CFrame)
-			for _, q in rig.items do put(q.part, "walking_tree") end
+			for _, q in rig.items do put(q.part, "night_tree") end
 			if name ~= "rooted" then
 				for _, b in { "EyeR", "EyeL" } do
 					local at = rig:boneCF(b)

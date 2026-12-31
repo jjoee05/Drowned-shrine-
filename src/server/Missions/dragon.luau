@@ -666,7 +666,7 @@ local function play(M)
 	M.prize = prize
 	met[kind] = if c == "kind" then "given" else "taken"
 	M:flag("dragonHunt", { stage = 1, met = met, last = kind })
-	M:ally("dragon", c)
+	M:ally("dragon", if c == "cruel" then "wronged" else "kind")
 	M:toast(if c == "kind" then "given" else "taken", if c == "kind" then "good" else "info")
 	if c == "cruel" then M:sound("dragon_hurt", a.Position) else M:sound("dragon_roar", a.Position, { pitch = 1.1 }) end
 	plan = table.clone(plan)

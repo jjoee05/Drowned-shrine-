@@ -386,7 +386,7 @@ return function(rig, s, t, dt)
 	-- fire
 	local heat = q.heat * (tonumber(s.attr("Heat")) or 1)
 	local g = math.clamp(heat * (0.9 + 0.1 * sin(t * 9.7) * sin(t * 4.1)), 0, 1.4)
-	local e = min(1, g)
-	local w = math.clamp(form == "reborn" and g * 0.75 or (g - 0.9), 0, 1)
+	local e = min(1, g) * (if form == "reborn" then 0.36 else 1) -- coals between the feathers, not paper over them
+	local w = math.clamp(form == "reborn" and math.max(0, g - 1.05) or (g - 0.9), 0, 1)
 	B.setGlow(rig, form == "reborn" and "flame" or "ember", Color3.new(lerp(lerp(COLD[1], HOT[1], e), WHITE[1], w), lerp(lerp(COLD[2], HOT[2], e), WHITE[2], w), lerp(lerp(COLD[3], HOT[3], e), WHITE[3], w)))
 end
