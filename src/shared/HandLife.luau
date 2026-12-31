@@ -32,7 +32,7 @@ local function drift(t, a, b, c) return V3(sin(t * 0.71 + a) + 0.5 * sin(t * 1.6
 function L.new(S) return setmetatable({ S = S or 4, t = 0, right = {}, left = {}, held = {} }, L) end
 function L:reset() self.right, self.left, self.held = {}, {}, {} end
 
-function L:_side(dt, side, h, inv)
+function L:_side(dt, side, h, flow)
 	local S, q = self.S, self[side]
 	local hand = CF(h.wrist.Position) * h.wrist.Rotation * h.pose.Hand.Rotation
 	local p = h.wrist.Position / S
@@ -46,20 +46,26 @@ function L:_side(dt, side, h, inv)
 	local v = step / dt
 	local spin = hand.Rotation * q.r:Inverse()
 	local far = step.Magnitude
-	if far > 0.16 * max(1, dt * 60) and (v - q.v).Magnitude > 6 then -- it is somewhere else: go there, do not be there
+	if flow then -- Shared/CraftFlow is taking it somewhere, and does that well: nothing to catch
+		q.v = v
+	elseif far > 0.16 * max(1, dt * 60) and (v - q.v).Magnitude > 6 then -- it is somewhere else: go there, do not be there
 		q.off += q.p + q.v * dt - p
 		q.ov += q.v
-		q.away, q.d0, q.arc = true, max(q.off.Magnitude, 0.05), 0
+		q.d0 = if q.away then max(q.d0, q.off.Magnitude) else max(q.off.Magnitude, 0.05)
+		if not q.away then q.arc = 0 end -- pushed on while it is under way: the bow it is in goes on
+		q.away = true
+		q.soft = SOFT / (1 + 0.28 * max(0, q.d0 - 0.6)) -- a long way takes longer than a short one
 		v = ZERO
 	elseif (v - q.v).Magnitude > 0.9 then q.ov += cap(q.v - v, 5) * (if v.Magnitude < 0.35 * q.v.Magnitude then 0.12 else 1) end -- what hits something stops there: the wrist gives, the finger tips do not go through
-	if angle(spin) > math.rad(7) * max(1, dt * 60) then q.rv = vec(rot(q.rv) * spin:Inverse()) end
+	if not flow and angle(spin) > math.rad(7) * max(1, dt * 60) then q.rv = vec(rot(q.rv) * spin:Inverse()) end
 	q.p, q.v, q.r = p, v, hand.Rotation
 	if L.TUNE.soft == 0 then q.off, q.ov, q.rv = ZERO, ZERO, ZERO end
 	-- a critically damped return, exact for any length of frame
-	local e = math.exp(-SOFT * dt)
-	local j = q.ov + q.off * SOFT
-	q.off, q.ov = (q.off + j * dt) * e, (q.ov - j * SOFT * dt) * e
-	q.rv *= math.exp(-SOFT * 0.8 * dt)
+	local soft = if q.away then q.soft or SOFT else SOFT
+	local e = math.exp(-soft * dt)
+	local j = q.ov + q.off * soft
+	q.off, q.ov = (q.off + j * dt) * e, (q.ov - j * soft * dt) * e
+	q.rv *= math.exp(-soft * 0.8 * dt)
 	if q.away then q.away = q.off.Magnitude > 0.03 else
 		local o = cap(q.off, 0.028) -- it holds something: a few millimetres of give, no more
 		if o ~= q.off then q.off, q.ov = o, q.ov * 0.5 end
@@ -68,9 +74,11 @@ function L:_side(dt, side, h, inv)
 	local bow = ZERO
 	if q.away then
 		local s = clamp(q.off.Magnitude / q.d0, 0, 1)
-		q.arc = min(q.arc + dt * 22, 1)
+		q.arc = min(q.arc + dt * 12, 1)
 		bow = (self.up * 0.75 + self.back * 0.65) * min(0.55, 0.42 * q.d0) * 4 * s * (1 - s) * q.arc
 	end
+	q.bow = (q.bow or ZERO):Lerp(bow, 1 - math.exp(-26 * dt))
+	bow = q.bow
 	q.travel = q.away or q.rv.Magnitude > 0.06
 	-- 2
 	local curl = angle(h.pose.Middle1 * h.pose.Middle2)
@@ -106,7 +114,8 @@ function L:_side(dt, side, h, inv)
 	local t, k = self.t, if side == "left" then 7.3 else 0
 	local idle = drift(t + k, 0.4, 2.1, 4) * math.rad(1.1 + 1.5 * q.calm) * (1 - 0.55 * fist) * L.TUNE.idle
 	idle += V3(math.rad(0.9), 0, 0) * sin(t * 1.55 + k) * q.calm -- breath
-	local R = rot(q.a) * rot(idle)
+	q.amp = clamp((q.amp or 1) + (if flow then -7 else 4) * dt, 0, 1) -- while it is being taken somewhere it adds nothing of its own: what it carries must not slip
+	local R = rot(q.a * q.amp) * rot(idle * q.amp)
 	local from = CF((p + q.off + bow) * S) * rot(q.rv) * hand.Rotation -- where it still was, about its own wrist; the rest about what it holds
 	local at = from * (hold * S)
 	local out = CF(at) * R * CF(-at) * from
@@ -128,7 +137,7 @@ function L:_side(dt, side, h, inv)
 				mem[name] = { was = now, off = CF() }
 			else
 				local d = x.was:Inverse() * now
-				if angle(d) > math.rad(6) * max(1, dt * 60) then
+				if not flow and angle(d) > math.rad(6) * max(1, dt * 60) then
 					x.off = d:Inverse() * x.off
 					x.on = true
 				end
@@ -142,7 +151,15 @@ function L:_side(dt, side, h, inv)
 		end
 	end
 	pose.Hand = h.wrist.Rotation:Inverse() * out.Rotation
-	pose.Forearm = h.wrist.Rotation:Inverse() * rot(q.a * 0.22 + idle * 0.4) * rot(q.rv) * h.wrist.Rotation * h.pose.Forearm.Rotation -- the forearm goes along, but less: the bend is in the wrist
+	-- the arm behind it is heavier still: when the shoulder is said to be somewhere else, or the elbow turns over, it comes round, it is not suddenly there
+	local arm_ = h.wrist.Rotation * h.pose.Forearm.Rotation
+	if q.fr and not flow then
+		local d = arm_ * q.fr:Inverse()
+		if angle(d) > math.rad(3.5) * max(1, dt * 60) then q.fv = vec(rot(q.fv or ZERO) * d:Inverse()) end
+	end
+	q.fr = arm_
+	q.fv = (q.fv or ZERO) * math.exp(-9 * dt)
+	pose.Forearm = h.wrist.Rotation:Inverse() * rot(q.a * 0.22 + idle * 0.4) * rot(q.fv) * h.wrist.Rotation * h.pose.Forearm.Rotation -- the forearm goes along, but less: the bend is in the wrist
 	q.late += (clamp(q.av.Magnitude * 0.05 + moving.Magnitude * 0.02, 0, 0.16) * L.TUNE.late - q.late) * min(1, dt * 7)
 	if q.late > 0.003 then
 		for i = 4, 5 do
@@ -165,7 +182,7 @@ function L:step(dt, o)
 	local raw, new = {}, {}
 	for _, side in { "right", "left" } do
 		local h = o[side]
-		if h and h.pose and h.pose.Hand and h.pose.Middle1 then o[side], raw[side], new[side] = self:_side(dt, side, h) else self[side] = {} end
+		if h and h.pose and h.pose.Hand and h.pose.Middle1 then o[side], raw[side], new[side] = self:_side(dt, side, h, o.flow) else self[side] = {} end
 	end
 	-- 4
 	local props = table.clone(o.props)
@@ -180,9 +197,10 @@ function L:step(dt, o)
 			if q.rel then
 				local same = (rel.Position - q.rel.Position).Magnitude < 0.006 * self.S and angle(q.rel.Rotation:Inverse() * rel.Rotation) < math.rad(0.5)
 				local went = (c.Position - q.c.Position).Magnitude > 0.003 * self.S or angle(q.c.Rotation:Inverse() * c.Rotation) > math.rad(0.25)
+				if went and same and (p.cf.Position - q.pc.Position).Magnitude < 0.0012 * self.S and angle(q.pc.Rotation:Inverse() * p.cf.Rotation) < math.rad(0.1) then same = false end -- it did not stir while the hand did: it stands there, the hand is only near
 				if went or not same then q.w = clamp(q.w + (if same then 8 else -14) * dt, 0, 1) end
 			end
-			q.rel, q.c = rel, c
+			q.rel, q.c, q.pc = rel, c, p.cf
 			if q.w > best then best, who = q.w, side end
 		end
 		if who then

@@ -153,6 +153,11 @@ return function(Kit)
 		local n = R[k + 1] or R[k]
 		mk("Climb" .. i, R[k][1], R[k][2], n[1], n[2])
 	end
+	for i, k in { 2, 6, 8, 10, 14, 16 } do -- where the hot air of a new fire sets you down: at the top of the ladder beside it
+		local t, n = R[k + 1], R[k + 2]
+		local dir = if n[1] > t[1] then 1 else -1
+		mk("Lift" .. i, t[1] + dir * 6, t[2] + (n[2] - t[2]) * 6 / math.abs(n[1] - t[1]) + 0.4, n[1], n[2])
+	end
 	for i, k in { 2, 6, 8, 10, 14, 16 } do
 		local s = R[k][1] > 0 and 1 or -1
 		local p = pt(R[k][1] + s * 3, R[k][2], -1)

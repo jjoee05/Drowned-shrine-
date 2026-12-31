@@ -293,8 +293,27 @@ function UI.init()
 			UI.close()
 		end
 	end)
+	-- SO FAR: a shop that was going before this evening opens its notebook at "What we know" once, as soon as nothing else is going on (talk/10_STORY.md, 3)
+	local told = false
+	local function soFar()
+		local D = ClientState.data
+		if told or not D.phase or D.phase == "Title" or D.phase == "Ending" or D.phase == "Demo" then return end
+		told = true
+		if (D.day or 1) < 2 then return end -- it has only just begun: there is nothing to look back on
+		task.spawn(function()
+			local calm = 0
+			for _ = 1, 90 do -- it waits for a quiet moment, and gives up when none comes
+				task.wait(0.5)
+				local ph = ClientState.data.phase
+				if ph ~= "Dawn" and ph ~= "Day" then return end
+				calm = if not UI.busy() then calm + 1 else 0
+				if calm >= 5 then return UI.open("Journal", { tab = "story", sofar = true }) end
+			end
+		end)
+	end
 	ClientState.changed:Connect(function(patch, full)
 		if patch.phase then onPhase(patch.phase) end
+		if full or patch.phase then soFar() end
 		for _, p in { cur or false, parked or false } do
 			if p and p.update then
 				local ok, e = pcall(p.update, patch, full)

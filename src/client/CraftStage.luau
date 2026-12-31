@@ -146,26 +146,10 @@ local function pieces(s, list)
 		end
 	end
 end
-local function between(a, b, k) -- the picture on its way from one moment to another
-	local o = table.clone(b)
-	o.cam, o.fov = a.cam:Lerp(b.cam, k), a.fov + (b.fov - a.fov) * k
-	for _, side in { "right", "left" } do
-		local x, y = a[side], b[side]
-		if x and y then
-			local pose = {}
-			for n, c in y.pose do pose[n] = if x.pose[n] then x.pose[n]:Lerp(c, k) else c end
-			o[side] = { wrist = x.wrist:Lerp(y.wrist, k), pose = pose }
-		end
-	end
-	o.props = table.clone(b.props)
-	local w, v = a.props.wand, b.props.wand
-	if (w.cf.Position - v.cf.Position).Magnitude < 14 then o.props.wand = { cf = w.cf:Lerp(v.cf, k) } end
-	return o
-end
-
 -- a hand at work is alive: the fingers that hold least let go a little and take hold again, one after the other, more when the hand hurries. They only ever open, so nothing goes through anything
 local Bones = require(Shared.HandBones)
 local HandLife = require(Shared.HandLife)
+local Flow = require(Shared.CraftFlow)
 local EASE = { 0.02, 0.05, 0.03, 0.1, 0.17 }
 local function alive(side, h, t, hurry)
 	local pose = table.clone(h.pose)
@@ -206,22 +190,26 @@ end
 -- ── the picture at time T ──
 local function draw(dt)
 	local s = st
-	local o = s.walk:at(s.t)
+	local o = Flow.kit(s.walk, s.walk:at(s.t), s.byHand)
 	if s.walked and s.t - s.walkedT > 1e-4 then s.stir = s.walk:stir(s.walked, o, s.t - s.walkedT) end
 	if not s.walked or s.t ~= s.walkedT then s.walked, s.walkedT = { cam = o.cam, right = o.right, left = o.left, props = table.clone(o.props) }, s.t end
 	local g = s.game
 	if g and g.live then
 		o = s.Play.show(s.walk, o, g.g:picture())
+		if not s.mix and g.kind ~= "reveal" and Flow.leaps(s.raw, o, s.S) then s.mix = { o = s.o, k = 0, len = 0.5 } end -- between two parts of a game
 	end
+	s.raw = if g and g.live then o else nil
 	if s.mix then -- from the walk into the game and back: nothing jumps
-		s.mix.k += dt / (s.mix.len or 0.6)
-		if s.mix.k >= 1 then s.mix = nil else local k = s.mix.k o = between(s.mix.o, o, k * k * (3 - 2 * k)) end
+		s.mix.k += dt / (s.mix.len or Flow.LEN)
+		if s.mix.k >= 1 then s.mix = nil else o = Flow.between(s.mix.o, o, s.mix.k, s.S) end
 	end
 	-- a game may put a hand somewhere else from one frame to the next (a new blow, a new thread): Shared/HandLife takes it there in a bow
 	s.o = o
 	o = table.clone(o) -- what follows is only for the eye: s.o stays what the rules say
+	s.shine = s.shine or {}
+	Flow.light(s.shine, o, dt)
 	if dt > 0 then s.life:step(dt, o) end
-	local list = o.extra or {}
+	local list = table.clone(o.extra or {}) -- not into the picture itself: that is kept for the next change
 	for _, q in s.worn do -- what has been put on the wand stays on it: the cord, the collar
 		local wf = o.props.wand.cf
 		local l = s.walk.origin:Inverse() * wf
@@ -391,7 +379,9 @@ local function tick(dt)
 	local g0 = s.game
 	local gap = s.want - s.t
 	local v = 0
-	if gap > 0 then v = if s.pace == "walk" then math.min(1 + 0.28 * math.min(3, made), gap * 6 + 0.1) else math.clamp(gap * 1.6, 0.25, 1.9) end
+	local wait = s.mix ~= nil and s.mix.len == nil -- what the hands are on their way to must not run off meanwhile
+	if gap > 0 and not wait then v = if s.pace == "walk" then math.min(1 + 0.28 * math.min(3, made), gap * 6 + 0.1) else math.clamp(gap * 1.6, 0.25, 1.9) end
+	if wait then s.v = 0 end
 	s.v += (v - s.v) * math.min(1, dt * 7) -- hands do not start or stop at once
 	local before = s.t
 	-- where nothing stirs, nobody has to wait: such a moment goes by up to 2.6 times as fast. It slows down at once when something happens, and speeds up gently
@@ -402,7 +392,7 @@ local function tick(dt)
 	local g = s.game
 	if g and not g.live and s.t >= g.hold - 0.02 and s.o then
 		g.live = true
-		s.mix = { o = s.o, k = 0 }
+		s.mix = { o = s.o, k = 0, len = if g.kind == "reveal" then 0.6 else nil } -- the reveal (RevealStage) has a clock of its own
 	end
 	local ok, err = pcall(draw, dt)
 	if not ok and not s.warned then
@@ -562,6 +552,7 @@ function Stage.play(id, kind, g)
 	end
 	s.want = hold
 	s.game = { id = id, kind = kind, g = g, hold = hold }
+	s.byHand = true
 	return true
 end
 -- a step is over: was it well done? → how many in a row
@@ -577,7 +568,7 @@ function Stage.good(score)
 	end
 	return s.streak
 end
-function Stage.live() return st ~= nil and st.game ~= nil and st.game.live == true end
+function Stage.live() return st ~= nil and st.game ~= nil and st.game.live == true and (st.mix == nil or st.mix.len ~= nil) end -- not before the hands are there
 function Stage.shape() return st and st.name end
 function Stage.walker() return st and st.walk, st and st.coreColor end
 function Stage.over()

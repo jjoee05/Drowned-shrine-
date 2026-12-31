@@ -151,7 +151,9 @@ return function(C)
 		local q = rigs[uid]
 		if q then return q end
 		local a = unis[uid]
-		local rig = Rig.new("unicorn", {}, C.folder, meshes)
+		local Beast = sib("BeastRig")
+		local ok, rig = pcall(function() return Beast and Beast.new("unicorn", {}, C.folder) end) -- the same body you saw on the ground: her real coat and mane
+		if not ok or not rig then rig = Rig.new("unicorn", {}, C.folder, meshes) end
 		local vals = { Glow = 0.8, Trust = 1 }
 		q = { rig = rig, vals = vals, anim = "idle", t = 0, sp = 0, cf = a and a.CFrame or T.FAR, seed = #order + 1 }
 		q.s = { anim = "idle", animT = 0, speed = 0, seed = q.seed, tells = {}, attr = function(k) return vals[k] end }
@@ -161,6 +163,7 @@ return function(C)
 		l.Parent = q.lamp
 		q.light = l
 		rigs[uid] = q
+		C.riders = rigs
 		return q
 	end
 	-- what a gallop is not: the leap. Her legs stop where a horse's stop in the air (hind out behind, knees up), her neck goes forward over it, the forefeet reach for the road, and the weight arrives after them

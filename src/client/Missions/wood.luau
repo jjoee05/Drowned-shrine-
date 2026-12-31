@@ -566,15 +566,7 @@ return function(C)
 	C:on("wd_small", function()
 		doorTo(38, 1.3)
 		C:sound("door_open", door and door.hinge.Position, { pitch = 1.2, vol = 0.6 })
-		local g = Rig.new("walking_tree", { scale = 0.075 }, C.folder, meshes)
-		local B = sib("BeastRig")
-		if B and B.new then
-			local r = B.new("walking_tree", { scale = 0.075 }, C.folder)
-			if r then
-				if g then g:destroy() end
-				g = r
-			end
-		end
+		local g = Rig.new("night_tree", { scale = 0.075 }, C.folder, meshes)
 		if not g or not door then return end
 		C:keep(function() g:destroy() end)
 		local ok, anim = pcall(function() return require("../Anim/walking_tree") end)
@@ -583,9 +575,10 @@ return function(C)
 		C:frame(function(dt, now)
 			t0 += dt
 			local q = math.clamp((t0 - 1.1) / 2.6, 0, 1)
+			if C.outT then q = 1 - math.clamp((now - C.outT - 0.7) / 2.2, 0, 1) end -- back the way it came
 			local n = q * 6
 			local y = if q > 0 and q < 1 then math.abs(math.sin(n * math.pi)) * 0.5 else 0
-			if math.floor(n) > hop and q < 1 then
+			if math.floor(n) ~= hop and q < 1 then
 				hop = math.floor(n)
 				C:sound("step_wood", a.Position, { pitch = 1.9, vol = 0.5 })
 			end
@@ -599,7 +592,24 @@ return function(C)
 				doorTo(0, 0.8, "door_close")
 			end
 			if ok and type(anim) == "function" then pcall(anim, g, { anim = if q > 0 and q < 1 then "creep" else "idle", animT = t0, speed = if q > 0 and q < 1 then 2 else 0, seed = 7, tells = {}, lookAt = eye, root = cf, attr = function() return nil end }, now, dt) end
+			if C.outT and q <= 0 then cf = CF(0, -500, 0) end
 			g:apply(cf)
+		end)
+	end)
+	C:on("wd_choice", function(d)
+		if d.how ~= "cruel" then
+			C:sound("wight_purr", nil, { pitch = 2, vol = 0.7 })
+			return
+		end
+		C.outT = C:now()
+		doorTo(38, 0.6)
+		C:sound("door_open", door and door.hinge.Position, { pitch = 1.1, vol = 0.7 })
+		C:after(3, function()
+			doorTo(0, 0.35, "slam")
+			C:shake(0.25, 0.3)
+			C:rumble(0.5, 0.2, 0.2)
+			-- and once more, quite politely
+			for i, at in { 1.1, 1.4 } do C:after(at, function() C:sound("knock_wood", door and door.hinge.Position, { vol = 0.35, pitch = 1.6 }) end) end
 		end)
 	end)
 

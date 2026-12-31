@@ -78,7 +78,10 @@ function LISTS.places(D, J)
 end
 function LISTS.story(D, J)
 	local r = {}
+	local function known() return if J.knows then { id = "known", title = "What we know", text = "", known = J.knows(D.flags), doodle = "story", head = "So far" } else nil end
 	for _, e in if J.unlocked then J.unlocked(D.chapter or 1, D.flags) else {} do table.insert(r, 1, { id = e.id, title = e.title, text = e.text, doodle = "story", head = `Chapter {e.chapter}` }) end
+	local k = known()
+	if k then table.insert(r, 1, k) end
 	return r
 end
 function LISTS.wands(D)
@@ -103,6 +106,26 @@ function LISTS.woods(D, J)
 	end)
 	return r
 end
+-- SEVEN CORES FOR THE INSPECTOR (Shared/DaySeven): seven hollows, those he has are full of the colour of what lies in them, one we have won and not given yet is only half lit. nil before he has asked for them
+local HUE = { oak = "#a8703a", wood = "#7f9a4a", bridge = "#b8c48a", glade = "#e9edff", church = "#4fd6b0", cliffs = "#ff8a3c", dragon = "#e8482a" }
+local function hollows(parent, D, x, y, d, gap)
+	local ok, Seven = pcall(function() return require(Shared.DaySeven) end)
+	local flags = D.flags or {}
+	if not ok or flags.endless or not (flags.seven or #Seven.won(flags) > 0 or flags.seen_hollow_first) then return nil end
+	local f = box(parent, x, y, 7 * d + 6 * gap, d, { name = "Seven", z = 5 })
+	for i, id in Seven.ORDER do
+		local laid = flags.seven and flags.seven[id]
+		local won = flags.missions and flags.missions[id] and (flags.missions[id].n or 0) > 0
+		local c = Theme.hex(HUE[id])
+		local q = box(f, (i - 1) * (d + gap), 0, d, d, { corner = 0.5, grad = { Theme.hex("#8f7a58"), Theme.hex("#4a3a26") }, gradRot = 60, stroke = math.max(1.5, d * 0.05), strokeColor = C.brassDark, name = id })
+		box(q, d * 0.14, d * 0.14, d * 0.72, d * 0.72, { corner = 0.5, grad = { Theme.hex("#1c130d"), Theme.hex("#3a2a1c") }, gradRot = 60 })
+		if laid or won then -- a cut stone: three faces of one colour
+			local g = box(q, d / 2, d / 2, d * 0.44, d * 0.44, { anchor = { 0.5, 0.5 }, rot = 45, corner = 2, grad = { c:Lerp(C.white, 0.55), c, Theme.shade(c, 0.45) }, gradRot = 20, trans = if laid then 0 else 0.55, z = 3, name = "Core" })
+			if laid then box(g, d * 0.07, d * 0.07, d * 0.14, d * 0.14, { color = C.white, trans = 0.35, corner = 0.5, z = 4 }) end
+		end
+	end
+	return f, Seven.line(flags)
+end
 local TABS = {
 	{ "today", "Today", "#6b1c24", "Nobody at the counter, and nothing on the books." }, { "faces", "Faces", "#2b3648", "Nobody has come back yet. They will." }, { "people", "People", "#37493c", "" }, { "places", "Places", "#6b4d24", "" },
 	{ "story", "Our story", "#4f2c20", "It has not started yet." }, { "wands", "Wands", "#4a3547", "No wands in the shop. That will not do." }, { "woods", "Woods", "#4d5330", "The shelf is bare. The woods are open at night." },
@@ -122,13 +145,15 @@ return function(ui, d)
 	local right = Theme.parchment(root, 836, 34, 798, 910, { seed = 58, tone = "cream", rot = 0, z = 3, lift = 5, mug = false, shadow = false })
 	for i, q in { { 802, 40, 0.9 }, { 822, 26, 0.78 }, { 834, 14, 0.62 } } do box(root, q[1], 40, q[2], 898, { color = C.shadow, trans = q[3], z = 6, name = "Gutter" .. i }) end
 	for i = 0, 4 do line(root, 841, 120 + i * 180, 841, 164 + i * 180, 4, Theme.hex("#e9dcb8"), { round = true, z = 7 }) end -- the stitching
-	local title = text(left, "", 64, 26, 620, 84, { font = F.title, size = 66, color = INK, v = "m", scaled = true, min = 30 })
+	local title = text(left, "", 64, 26, 390, 84, { font = F.title, size = 66, color = INK, v = "m", scaled = true, min = 30 })
 	Theme.rule(left, 64, 112, 670, C.inkFaint)
+	hollows(left, D(), 474, 52, 32, 7) -- always there: what all of it is for
 	local listBox = box(left, 44, 126, 716, 756, { name = "ListBox" })
 	local pageBox = box(right, 0, 0, 798, 910, { name = "PageBox" })
 
 	local tab = if LISTS[d.tab or ""] then d.tab else lastTab
 	local picked, list, rows, ribbons, look = {}, {}, {}, {}, nil
+	if d.sofar then picked.story = "known" end
 
 	-- ── the entry ──────────────────────────────────────────────────────────────────
 	local function drawEntry()
@@ -140,7 +165,30 @@ return function(ui, d)
 			for _, t in TABS do if t[1] == tab then text(pageBox, t[4], 120, 330, 560, 200, { font = F.hand, size = 40, color = C.inkSoft, align = "c", v = "m" }) end end
 			return
 		end
-		text(pageBox, e.title, 70, 40, 660, 96, { font = F.head, size = 58, color = INK, scaled = true, min = 30, v = "m" })
+		text(pageBox, if e.known and d.sofar then "So far" else e.title, 70, 40, 660, 96, { font = F.head, size = 58, color = INK, scaled = true, min = 30, v = "m" })
+		if e.known then
+			local row, says = hollows(pageBox, D(), 72, 146, 66, 14)
+			local y, step = 172, 118
+			if row then
+				text(pageBox, says, 72, 218, 660, 44, { font = F.italic, size = 32, color = C.inkSoft, v = "m", scaled = true, min = 24 })
+				y, step = 278, 101
+			end
+			local newest = 0
+			for i, k in e.known do if k.text then newest = i end end
+			for i, k in e.known do
+				local at = y + (i - 1) * step
+				if i > 1 then line(pageBox, 76, at - 2, 724, at - 2, 1.5, C.inkFaint, { trans = 0.55, z = 2 }) end
+				if k.text then
+					Doodles.engrave(pageBox, Doodles.faces[k.thing], 76, at + 4, step - 10, if i == newest then INK else INK:Lerp(C.paperOld, 0.25), true, if Theme.device() == "touch" then 3 else nil)
+					text(pageBox, k.text, 76 + step + 6, at, 646 - step, step - 4, { font = F.hand, size = 35, color = if i == newest then C.inkRed else INK, v = "m", wrap = true, scaled = true, min = 25, z = 3, name = "Known" .. i })
+				else -- there is something here still to be found out
+					box(pageBox, 76 + step / 2 - 5, at + step / 2 - 1, step * 0.62, step * 0.62, { anchor = { 0.5, 0.5 }, corner = 0.5, trans = 1, stroke = 2, strokeColor = C.inkFaint, strokeTrans = 0.45, z = 3 })
+					text(pageBox, "?", 76, at, step - 10, step - 4, { font = F.hand, size = 44, color = C.inkFaint, align = "c", v = "m", z = 3 })
+					line(pageBox, 76 + step + 10, at + step * 0.62, 690 - 40 * (i % 3), at + step * 0.62, 2, C.inkFaint, { trans = 0.6, z = 2 })
+				end
+			end
+			return
+		end
 		if e.wand then
 			local w = e.wand
 			Draw.wand(pageBox, 400, 220, 610, w, { thick = 64, rot = -3, z = 4 })
