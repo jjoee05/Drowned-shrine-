@@ -106,6 +106,11 @@ function remove(inst)
 	if e.held then e.held:destroy() end
 	e.rig:destroy()
 end
+function ActorRenderer.struck(inst, seconds, push) -- looks only, on this screen only
+	local e = live[inst]
+	if not e then return end
+	e.stopTill, e.jolt = os.clock() + seconds, push
+end
 function ActorRenderer.rigOf(inst) return live[inst] and live[inst].rig end
 local function playerAdded(p)
 	local function char(c)
@@ -190,6 +195,18 @@ function ActorRenderer.start()
 			e.cf = cf
 			local s = e.s
 			s.speed = (s.speed or 0) + ((vel * Vector3.new(1, 0, 1)).Magnitude - (s.speed or 0)) * math.min(1, dt * 25)
+			if e.stopTill then -- a blow lands: the body stops for a hair, knocked back, and comes on again (client/Combat)
+				local left = e.stopTill - os.clock()
+				if left > 0 then
+					e.rig:apply(cf * (e.rig.mem.rootOffset or CFrame.identity) + e.jolt)
+					continue
+				end
+				e.stopTill = nil
+			end
+			if e.jolt then
+				e.jolt *= math.exp(-dt * 13)
+				if e.jolt.Magnitude < 0.01 then e.jolt = nil else cf += e.jolt end
+			end
 			s.anim = e.attrs:GetAttribute("Anim") or "idle"
 			if e.states then s.anim = e.states[s.anim] or s.anim end
 			s.animT = math.max(0, now - (e.attrs:GetAttribute("AnimT0") or now))

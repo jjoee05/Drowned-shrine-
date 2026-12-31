@@ -1,0 +1,126 @@
+--!nonstrict
+-- WHAT A FIGHT SHOWS YOU. Owner: hands. Draws Combat.reticle, which until 31 Dec nobody drew: there was no crosshair, no charge and no guard to see.
+--   the dot            where the spell goes; grows warm when it will find somebody
+--   the closing ring   the rhythm: shrinks onto the dot, press as it arrives. Three in time and the third is the big one (three small lamps under the dot)
+--   four brackets      the heavy gathering: they close in, flash white: let go NOW
+--   the bar            focus. A heavy spends it, a ward burns it, standing still brings it back
+--   the ticks          a hit; gold = a weak spot or a perfect one; a cross that opens = it fell
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Theme = require("./UI/Theme")
+local Combat = require("./Combat")
+local Maths = require("./Feel/Maths")
+local C, box = Theme.C, Theme.box
+local View = {}
+local R = Combat.reticle
+local gui, scaler, hub, dot, halo, ring, ringS, bar, fill, ghost, lamps, brackets, ticks, ends
+local shown, focus, late, warm = 0, 1, 1, 0
+local WHITE, HOT, COLD = Color3.new(1, 1, 1), Color3.fromHex("#ff5a3c"), Color3.fromHex("#8a7a66")
+local BAR = 190
+local function build()
+	gui = Theme.new("ScreenGui", { Name = "FightView", IgnoreGuiInset = true, ResetOnSpawn = false, DisplayOrder = 4, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, ScreenInsets = Enum.ScreenInsets.None, Enabled = false })
+	hub = Theme.new("CanvasGroup", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(320, 320), BackgroundTransparency = 1, Parent = gui })
+	scaler = Theme.new("UIScale", { Parent = hub })
+	halo = box(hub, 160, 160, 26, 26, { anchor = { 0.5, 0.5 }, corner = 0.5, color = C.shadow, trans = 0.7 })
+	dot = box(hub, 160, 160, 7, 7, { anchor = { 0.5, 0.5 }, corner = 0.5, color = C.cream, z = 4 })
+	ring = box(hub, 160, 160, 60, 60, { anchor = { 0.5, 0.5 }, corner = 0.5, trans = 1, z = 3 })
+	ringS = Theme.stroke(ring, 2.5, C.brassLight, 1)
+	brackets = {}
+	for i = 1, 4 do -- corners of a square that closes
+		local f = box(hub, 160, 160, 22, 22, { anchor = { 0.5, 0.5 }, z = 3 })
+		local sx, sy = if i == 1 or i == 4 then -1 else 1, if i < 3 then -1 else 1
+		local a = box(f, if sx < 0 then 0 else 4, if sy < 0 then 0 else 19, 18, 3, { color = C.cream })
+		local b = box(f, if sx < 0 then 0 else 19, if sy < 0 then 0 else 4, 3, 18, { color = C.cream })
+		brackets[i] = { f = f, a = a, b = b, sx = sx, sy = sy }
+	end
+	ticks = {}
+	for i = 1, 4 do
+		local f = box(hub, 160, 160, 16, 3.5, { anchor = { 0.5, 0.5 }, rot = 45 + (i - 1) * 90, color = C.cream, trans = 1, z = 5 })
+		ticks[i] = f
+	end
+	lamps = {}
+	for i = 1, 3 do lamps[i] = box(hub, 160 + (i - 2) * 17, 196, 7, 7, { anchor = { 0.5, 0.5 }, rot = 45, color = C.brassLight, trans = 0.75, z = 3 }) end
+	bar = box(hub, 160 - BAR / 2, 212, BAR, 7, { color = C.shadow, trans = 0.45, corner = 0.5, z = 2 })
+	ghost = box(bar, 0, 0, BAR, 7, { color = C.cream, trans = 0.45, corner = 0.5, z = 2 })
+	fill = box(bar, 0, 0, BAR, 7, { color = C.brassLight, corner = 0.5, z = 3 })
+	ends = { box(hub, 160 - BAR / 2 - 7, 215.5, 9, 9, { anchor = { 0.5, 0.5 }, rot = 45, color = C.gilt, z = 3 }), box(hub, 160 + BAR / 2 + 7, 215.5, 9, 9, { anchor = { 0.5, 0.5 }, rot = 45, color = C.gilt, z = 3 }) }
+	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+end
+local function step(dt)
+	local want = if R.show or R.warding then 1 else 0
+	if want == 0 and shown == 0 then return end
+	shown += (want - shown) * Maths.damp(if want == 1 then 14 else 9, dt)
+	if want == 0 and shown < 0.02 then
+		shown = 0
+		gui.Enabled = false
+		return
+	end
+	local t = os.clock()
+	gui.Enabled = true
+	hub.GroupTransparency = 1 - shown
+	local h = gui.AbsoluteSize.Y
+	scaler.Scale = if h < 560 then 0.78 else math.max(0.8, h / 1080)
+	-- the dot
+	warm += (R.hot - warm) * Maths.damp(16, dt)
+	local st = Combat.stats()
+	local mine = Color3.fromHex(st.color)
+	dot.BackgroundColor3 = C.cream:Lerp(mine, warm)
+	local d = 6 + 3 * warm
+	dot.Size = UDim2.fromOffset(d, d)
+	-- the rhythm: from the cast until just after the wand is ready again
+	local left = (R.readyAt or 0) - t
+	local on = left > -0.12 and left < 0.6 and not R.warding and R.charge <= 0
+	local k = math.clamp(left * st.rate, 0, 1)
+	ring.Size = UDim2.fromOffset(18 + 52 * k, 18 + 52 * k)
+	ringS.Color = if left < 0.07 then WHITE else C.brassLight
+	ringS.Transparency = if not on then 1 elseif left < 0.07 then 0.05 else 0.75 - 0.45 * (1 - k)
+	for i, l in lamps do
+		local lit = i <= (R.beat or 0) and t - (R.beatT or -9) < 1.1
+		l.BackgroundTransparency = if lit then 0 else 0.78
+		l.BackgroundColor3 = if lit and R.beat == 3 then WHITE else C.brassLight
+		local s = if lit and i == R.beat then 7 + 9 * math.max(0, 1 - (t - R.beatT) * 5) else 7
+		l.Size = UDim2.fromOffset(s, s)
+	end
+	-- the heavy
+	local c = R.charge
+	local flash = R.fullAt and t >= R.fullAt and t <= R.fullAt + st.perfect
+	local r = if flash then 15 else 46 - 27 * c * c
+	for _, b in brackets do
+		b.f.Position = UDim2.fromOffset(160 + b.sx * r, 160 + b.sy * r)
+		local col = if flash then WHITE else C.cream:Lerp(mine, c)
+		local tr = if c <= 0 then 1 elseif flash then 0 else 0.55 - 0.45 * c
+		b.a.BackgroundColor3, b.b.BackgroundColor3 = col, col
+		b.a.BackgroundTransparency, b.b.BackgroundTransparency = tr, tr
+	end
+	halo.Size = if flash then UDim2.fromOffset(64, 64) else UDim2.fromOffset(24, 24)
+	halo.BackgroundColor3 = if flash then mine else C.shadow
+	halo.BackgroundTransparency = if flash then 0.6 else 0.72
+	-- hits
+	local age, crit, kill = t - R.hitT, t - R.critT < 0.4, t - R.killT < 0.5
+	local a = math.clamp(1 - age / (if kill then 0.42 else 0.2), 0, 1)
+	for i, f in ticks do
+		local ang = math.rad(45 + (i - 1) * 90)
+		local out = (if kill then 20 + 22 * (1 - a) else 17 + 5 * (1 - a))
+		f.Position = UDim2.fromOffset(160 + math.cos(ang) * out, 160 + math.sin(ang) * out)
+		f.BackgroundTransparency = 1 - a
+		f.BackgroundColor3 = if kill then HOT elseif crit then C.lantern else WHITE
+		f.Size = UDim2.fromOffset(if crit or kill then 20 else 14, 3.5)
+	end
+	-- focus
+	focus += (R.guard - focus) * Maths.damp(18, dt)
+	late = if focus > late then focus else math.max(focus, late - dt * 0.45)
+	local low = R.broken or R.guard < st.cost * 0.6
+	fill.Size, ghost.Size = UDim2.fromOffset(BAR * focus, 7), UDim2.fromOffset(BAR * late, 7)
+	fill.BackgroundColor3 = if R.broken then COLD elseif low then HOT else C.brassLight
+	fill.BackgroundTransparency = if low then 0.15 + 0.25 * math.sin(t * 14) else 0
+	local quiet = if focus > 0.985 and not R.warding and c <= 0 then 0.55 else 0 -- full and unused: it steps back
+	bar.BackgroundTransparency = 0.45 + quiet * 0.6
+	if not low then fill.BackgroundTransparency = quiet end
+	for _, e in ends do e.BackgroundTransparency = quiet end
+end
+function View.start()
+	build()
+	RunService:BindToRenderStep("FightView", Enum.RenderPriority.Camera.Value + 9, step)
+end
+View._ = { step = step, build = build }
+return View

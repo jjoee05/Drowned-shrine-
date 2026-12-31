@@ -185,6 +185,14 @@ function Stub.new(opts)
 		if type(v) == "number" and v ~= v then error(`{i._c}.{k} = NaN`, 2) end
 		local old = raw(i, k)
 		i._p[k] = v
+		if W.tally then -- who writes what, and does it change anything (home_boot WRITES=1)
+			local q, top = i, i
+			while q and q._c do top = q q = raw(q, "Parent") if q and q._c == "PlayerGui" then break end end
+			local key = (if top._c == "ScreenGui" then tostring(raw(top, "Name")) else "world") .. " " .. debug.info(2, "s"):match("([%w_/]+)[%.%w\"%]]*$") .. ":" .. debug.info(2, "l") .. " " .. k
+			local e = W.tally[key] or { 0, 0 }
+			W.tally[key] = e
+			e[if old ~= v then 1 else 2] += 1
+		end
 		if old ~= v then
 			dirty = true
 			if i._pc and i._pc[k] then i._pc[k]:Fire() end
