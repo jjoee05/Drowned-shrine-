@@ -4,6 +4,7 @@
 --   PlayView.make(id, stage, data) → function(area, p, kit) → the view UI/Bench wants, or nil when there is no such game
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Play = require(Shared.CraftPlay)
+local CraftFlow = require(Shared.CraftFlow)
 local Theme = require("./Theme")
 local C, F, box, text = Theme.C, Theme.F, Theme.box, Theme.text
 local View = {}
@@ -23,7 +24,7 @@ local TEACH = {
 	stars = { title = "Quiet moon: the stars", icon = "press", text = "It lights a few stars, one after another. Press on them in the same order.", touch = "It lights a few stars, one after another. Tap them in the same order.", say = "Say it under your breath." },
 	catch = { title = "Catch the core", icon = "press", text = "It's alive. Move your hand to it and snatch it, then pull it down into the wand.", touch = "It's alive. Tap it to snatch it, then drag down to pull it into the wand.", say = "Pull while it is calm. Stop when it flares, or it kicks." },
 	carve = { title = "Shape the wood", icon = "updown", text = "The wood turns by itself. Sweep the chisel along it, end to end. One long stroke, one long ribbon.", touch = "The wood turns by itself. Slide your finger along it, end to end. One long stroke, one long ribbon.", say = "You cannot spoil it. Do not hurry it either: let it peel. Every wood has a pace of its own." },
-	dip = { title = "Dip the handle", icon = "updown", text = "Pull the stick down and hold to dip it. Let go when the lacquer reaches the shining ring.", touch = "Hold your finger down to dip it. Let go when the lacquer reaches the shining ring.", say = "Three colours, one over the other." },
+	dip = { title = "Dip the handle", icon = "updown", text = "Stick down to dip it, as far as the shining ring. Then push up and draw it out: hard enough that it clings, not so hard that it tears.", touch = "Hold to dip it, as far as the shining ring. Then slide your finger up to draw it out. Make it cling, but don't let it tear.", say = "Quick at first, softer at the end. That's how it dries like glass." },
 	brand = { title = "Burn the rune", icon = "press", text = "Pump the bellows until the iron is golden. Line it up, press it down, and lift it in time.", touch = "Tap to pump the bellows. Drag the iron over the ring, tap to press it down, tap to lift.", say = "Pale if you lift too soon. Black if you are late." },
 	collar = { title = "The silver collar", icon = "press", text = "Move the hammer over each bright swelling and strike. Be quick: it is cooling.", touch = "Tap each bright swelling to strike it. Be quick: it is cooling.", say = "Cold silver takes two blows." },
 	silver = { title = "Pour the rune", icon = "trace", text = "Tip the plate with the stick. Run the silver right round the rune and brake for the corners.", touch = "Drag to tip the plate. Run the silver right round the rune and brake for the corners.", say = "Fast on the straights, slow into the corners." },
@@ -34,7 +35,7 @@ local TEACH = {
 View.TEACH = TEACH
 -- what each thing sounds like: { sound, how many of them, loudness, pitch }
 local SAY = {
-	bark = { "chop_2", 0, 0.45, 1.3 }, knock = { "chop_1", 0, 0.9 }, shaped = { "forge_wood_set", 0, 0.8 }, lower = { "whoosh_1", 0, 0.2, 0.7 }, plop = { "forge_glug", 0, 0.7, 1.3 }, lift = { "drip_1", 0, 0.8 },
+	bark = { "chop_2", 0, 0.45, 1.3 }, knock = { "chop_1", 0, 0.9 }, shaped = { "forge_wood_set", 0, 0.8 }, lower = { "whoosh_1", 0, 0.2, 0.7 }, plop = { "forge_glug", 0, 0.7, 1.3 }, lift = { "drip_1", 0, 0.8 }, turn = { "drip_1", 0, 0.4, 0.8 }, cling = { "teacup", 0, 0.16, 1.1 }, tear = { "forge_glug", 0, 0.6, 1.9 },
 	pop = { "wand_pop", 0, 1 }, note = { "bell_silver", 0, 0.5 }, tangle = { "rope", 0, 0.7, 0.8 }, lost = { "wisp", 0, 0.4, 0.8 }, ashes = { "forge_cough", 0, 0.5 }, ember = { "sparkle", 0, 0.5 }, kindle = { "candle", 0, 0.5, 1.2 }, reborn = { "phoenix_rebirth", 0, 0.9 }, beat = { "slam", 0, 0.25, 0.6 }, match = { "ward_hit", 0, 0.35 },
 	drip = { "drip_1", 0, 0.9 }, set = { "forge_clink", 0, 0.7 }, shave = { "carve_1", 0, 0.45 }, curl = { "carve_3", 0, 0.6 }, whole = { "bell_silver", 0, 0.4, 1.3 }, record = { "sparkle", 0, 0.7, 1.1 }, chatter = { "knock_wood_2", 0, 0.28, 1.7 }, spit = { "forge_iron_ring", 0, 0.08, 1.9 }, hook = { "charge", 0, 0.4, 1.3 }, join = { "teacup", 0, 0.8 }, stitch = { "quill_1", 0, 0.8 }, prick = { "ui_error", 0, 0.25 }, leaf = { "paper_2", 0, 0.12, 1.5 }, bloom = { "bell_silver", 0, 0.55 }, slide = { "knock_wood_1", 0, 0.35, 1.3 }, win = { "coins_1", 0, 0.9 }, empty = { "wand_fizzle", 0, 0.5 }, star = { "bell_silver", 0, 0.5 },
 	caught = { "whoosh_1", 0, 0.7, 1.3 }, missed = { "whoosh_2", 0, 0.5, 1.1 }, bolt = { "wisp", 0, 0.5, 1.4 }, dash = { "wisp", 0, 0.35, 1.7 }, feed = { "bench_creak", 0, 0.4 }, warn = { "ui_ready", 0, 0.45, 0.8 }, flare = { "ward_hit", 0, 0.45, 0.8 }, kick = { "hit_magic", 0, 0.8, 0.8 }, ["in"] = { "forge_gulp", 0, 0.8 }, cap = { "bench_thump", 0, 1 }, escape = { "forge_bloom", 0, 0.6, 1.2 },
@@ -49,7 +50,7 @@ local SAY = {
 -- a scale of their own: these ring one higher each time
 local SCALE = { 0.75, 0.84, 0.94, 1.0, 1.12, 1.26, 1.41, 1.5 }
 local TUNE = { note = { 1.0, 1.26, 1.5, 1.26, 1.68, 1.5, 1.26, 2.0 }, bloom = SCALE, star = SCALE, join = { 0.9, 1.0, 1.1, 1.2, 1.32, 1.5, 1.6, 1.7 }, ember = SCALE, stitch = SCALE }
-local SPARK = { bark = { 12, "#5a4632" }, spit = { 5, "#cfe6ff" }, whole = { 26, "#ffd27a" }, record = { 34, "#ffe9b0" }, knock = { 26, "#3a2010" }, shaped = { 30, "#ffd27a" }, plop = { 14, "core" }, lift = { 10, "core" }, pop = { 24, "#86a24e" }, note = { 9, "#e8f0ff" }, tangle = { 3, "#8f9ac0" }, ashes = { 8, "#8a8480", true }, ember = { 12, "#ffb43c" }, kindle = { 12, "#ff8a2a" }, reborn = { 90, "#ffb43c" }, match = { 14, "core" }, drip = { 6, "#ffb940" }, set = { 16, "#ffd27a" }, curl = { 10, "#f0c78e" }, shave = { 3, "#f0c78e" }, hook = { 6, "core" }, join = { 20, "#ffc25a" }, stitch = { 8, "core" }, bloom = { 22, "#ffe9b0" }, win = { 40, "#ffc25a" }, empty = { 6, "#c8c4c0", true }, star = { 10, "#cfe0ff" }, dash = { 6, "core" }, caught = { 16, "core" }, missed = { 4, "core" }, kick = { 26, "core" }, cap = { 30, "core" }, escape = { 26, "core" }, down = { 24, "#ffa24a" }, up = { 10, "#ffa24a" }, spit = { 6, "#ffd27a" }, strike = { 12, "#ffd27a" }, dent = { 3, "#c9ced6" }, cast = { 10, "core" }, fizzle = { 6, "#c8c4c0", true }, puff_out = { 5, "#c8c4c0", true }, lit = { 14, "#ffc46a" }, wide = { 9, "core" }, burst = { 22, "#f3e8cf" }, snuffed = { 6, "#c8c4c0", true }, release = { 90, "core" }, buck = { 8, "core" } }
+local SPARK = { bark = { 12, "#5a4632" }, spit = { 5, "#cfe6ff" }, whole = { 26, "#ffd27a" }, record = { 34, "#ffe9b0" }, knock = { 26, "#3a2010" }, shaped = { 30, "#ffd27a" }, plop = { 14, "core" }, lift = { 10, "core" }, tear = { 16, "core" }, pop = { 24, "#86a24e" }, note = { 9, "#e8f0ff" }, tangle = { 3, "#8f9ac0" }, ashes = { 8, "#8a8480", true }, ember = { 12, "#ffb43c" }, kindle = { 12, "#ff8a2a" }, reborn = { 90, "#ffb43c" }, match = { 14, "core" }, drip = { 6, "#ffb940" }, set = { 16, "#ffd27a" }, curl = { 10, "#f0c78e" }, shave = { 3, "#f0c78e" }, hook = { 6, "core" }, join = { 20, "#ffc25a" }, stitch = { 8, "core" }, bloom = { 22, "#ffe9b0" }, win = { 40, "#ffc25a" }, empty = { 6, "#c8c4c0", true }, star = { 10, "#cfe0ff" }, dash = { 6, "core" }, caught = { 16, "core" }, missed = { 4, "core" }, kick = { 26, "core" }, cap = { 30, "core" }, escape = { 26, "core" }, down = { 24, "#ffa24a" }, up = { 10, "#ffa24a" }, spit = { 6, "#ffd27a" }, strike = { 12, "#ffd27a" }, dent = { 3, "#c9ced6" }, cast = { 10, "core" }, fizzle = { 6, "#c8c4c0", true }, puff_out = { 5, "#c8c4c0", true }, lit = { 14, "#ffc46a" }, wide = { 9, "core" }, burst = { 22, "#f3e8cf" }, snuffed = { 6, "#c8c4c0", true }, release = { 90, "core" }, buck = { 8, "core" } }
 local SHAKE = { knock = 0.14, bark = 0.03, pop = 0.16, reborn = 0.3, join = 0.05, match = 0.05, kick = 0.22, cap = 0.12, down = 0.1, strike = 0.06, slip = 0.12, release = 0.5, buck = 0.1, spill = 0.08, escape = 0.12 }
 
 function View.make(id, stage, data, coreColor)
@@ -87,7 +88,7 @@ function View.make(id, stage, data, coreColor)
 			if press and not touch then pic = Theme.glyph(line, "Confirm", 600 - math.min(560, #str * 10.5) - 48, 37, 62) end
 			if str ~= "" then Theme.pop(line, 0.8, 0.2) end
 		end
-		local queued, was = false, false
+		local queued, was, woke = false, false, 0
 		function V.press() queued = true end
 		function V.pointer(x, y, down, mouse)
 			local cam = workspace.CurrentCamera
@@ -114,7 +115,8 @@ function View.make(id, stage, data, coreColor)
 			if g.done or not stage.live() then queued = false return extra end
 			inp.press = queued
 			queued = false
-			local ev = g:step(dt, inp)
+			woke += dt
+			local ev = g:step(dt * CraftFlow.wake(woke), inp)
 			inp.tap = nil
 			return ev
 		end
@@ -131,6 +133,8 @@ function View.make(id, stage, data, coreColor)
 				stage.shake(a, 0.25)
 				kit.rumble(math.min(1, a * 3), math.min(1, a * 2), 0.12)
 			elseif e.kind == "shave" then kit.rumble(0.04, 0.05 + 0.13 * (e.w or 0.5), 0.13) -- the wood is felt all the way along
+			elseif e.kind == "cling" then kit.rumble(0.02, 0.04 + 0.24 * e.w * e.w, 0.11) -- the pull is felt, more and more until it tears
+			elseif e.kind == "tear" then kit.rumble(0.35, 0.2, 0.12)
 			elseif e.kind == "chatter" then kit.rumble(0.3 * e.w, 0.5 * e.w, 0.06)
 			elseif e.kind == "warn" then kit.rumble(0.1, 0.35, 0.15) elseif e.kind == "flare" then kit.rumble(0.45, 0.45, 0.3) elseif e.kind == "knot" or e.kind == "caught" then kit.rumble(0.2, 0.5, 0.1) end
 			if e.kind == "release" then kit.flash(C.white, 0.5) end

@@ -155,6 +155,7 @@ local function make(kinds, seed)
 			s.mix.k += DT / (s.mix.len or Flow.LEN)
 			if s.mix.k >= 1 then s.mix = nil else o = Flow.between(s.mix.o, o, s.mix.k, S) end
 		end
+		Flow.keep(s.o, o, DT)
 		s.o = o
 		o = table.clone(o)
 		s.shine = s.shine or {}
@@ -200,7 +201,7 @@ local function make(kinds, seed)
 		marks[id] = clock
 		while not g.done and g.t < 60 do
 			local was = g.phase
-			if not s.mix or s.mix.len then g:step(DT, bot(g, DT)) end
+			if not s.mix or s.mix.len then s.woke = if s.wokeFor == g then s.woke + DT else 0 s.wokeFor = g g:step(DT * Flow.wake(s.woke), bot(g, DT)) end
 			if g.phase ~= was then label, since = id .. ":" .. kind .. " " .. tostring(g.phase), 0 end
 			tick()
 		end
