@@ -973,7 +973,15 @@ function H.new(persona)
 			set("Hand" .. k, ANG(0, -e * half, 0) * hp2)
 			set("Fingers" .. k, ANG(0, 0, -e * 1.25 * clamp(x["gr" .. k], -0.1, 1.05)))
 			local own = k == "R" and (m.held or s.attr("Holding") ~= nil) and x.penR < 0.3 -- round a wand, not beside it
-			if has["Index1" .. k] then if own then x["gr" .. k] = max(x["gr" .. k], 0.80) end Fingers.set(set, k, e, x["gr" .. k], { t = clock, life = 0.035, point = clamp(x["idx" .. k], 0, 1), pinch = clamp(x["pen" .. k], 0, 1) }) end
+			if has["Index1" .. k] then
+				if own then x["gr" .. k] = max(x["gr" .. k], 0.80) end
+				local g, p, n = x["gr" .. k], x["idx" .. k] - x["pen" .. k], (m.fingN or 0) + 1
+				m.fingN = n
+				if n % 8 < 2 or abs(g - (m["fingG" .. k] or 9)) + abs(p - (m["fingP" .. k] or 9)) > 0.012 then -- a hand at rest is not worked out afresh every frame
+					m["fingG" .. k], m["fingP" .. k] = g, p
+					Fingers.set(set, k, e, g, { t = clock, life = 0.035, point = clamp(x["idx" .. k], 0, 1), pinch = clamp(x["pen" .. k], 0, 1) })
+				end
+			end
 			local elbow = chest * CF(S) * r1 * V3(0, -m.ul * K, 0)
 			local wristCF = CF(elbow) * (chest.Rotation * r2) * CF(0, -m.ll * K, 0) * hp2
 			m["hand" .. k] = wristCF

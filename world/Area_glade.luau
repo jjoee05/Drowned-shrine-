@@ -86,6 +86,15 @@ return function(Kit)
 	Set.scatter(kit, land, { n = 16, x0 = -84, x1 = 84, z0 = -76, z1 = 76, gap = 13, keep = keep, region = function(x, z) return oval(x, z) > 1.5 end, list = { { "bush_a", 0.9, 1.2 }, { "bush_b", 0.9, 1.2 }, { "fern", 1, 1.6 } } })
 	Set.scatter(kit, land, { n = 26, x0 = -70, x1 = 70, z0 = -56, z1 = 56, gap = 6, region = function(x, z) return pool(x, z) > 25 and oval(x, z) < 1.6 end, list = { { "flowers_a", 0.8, 1.3 }, { "flowers_b", 0.8, 1.3 }, { "grass_tuft", 0.9, 1.5 } } })
 	Set.scatter(kit, land, { n = 15, x0 = -40, x1 = 40, z0 = -34, z1 = 28, gap = 5, region = function(x, z) local p = pool(x, z) return p > 18.5 and p < 21 and math.abs(math.atan2(z + 4, x) - 1.4) > 0.5 end, list = { { "reeds", 0.7, 1.1, sink = 0.4 } } })
+	-- moonflowers: in drifts, thick at the water and thinning away along the path she comes by, never sprinkled evenly
+	for i, d in { { -27, 14, 6 }, { -33, -6, 5 }, { -22, -26, 6 }, { 6, -31, 5 }, { 30, -20, 6 }, { 36, 2, 5 }, { 24, 20, 6 }, { 5, 27, 4 }, { 9, 62, 5 }, { -10, 74, 4 }, { 11, 88, 4 }, { -48, -38, 5 } } do
+		for k = 1, d[3] do
+			local a, q = k * 2.4 + i, 1.1 * math.sqrt(k) * r(0.8, 1.5)
+			local x, z = d[1] + math.cos(a) * q * 1.5, d[2] + math.sin(a) * q
+			if pool(x, z) > 20.5 then kit:prop("night_moonflower_" .. ({ "a", "b", "a", "c" })[(k + i) % 4 + 1], land.lean(x, z, r(0, 360), 0.6, -0.04), nil, r(0.9, 1.5)) end
+		end
+		kit:light(land.at(d[1], d[2], 0, 1.6), { color = "#b4ccff", brightness = 1.5, range = 12 })
+	end
 	for i, p in { { -9, -12 }, { 12, 3 }, { 5, -15 }, { -15, 1 } } do kit:prop("lily_pads", CF(O + V(p[1], -0.88, p[2])) * A(0, i * 80, 0), nil, r(0.9, 1.3)) end
 	for i = 1, 7 do -- seven stones; the eighth went for a gatepost
 		local a = i * 45

@@ -366,6 +366,14 @@ local function sell(s, wand, price, m, player)
 	if not L.happiest or happy > (L.happiestV or 0) then L.happiest, L.happiestV = { name = c.name, text = thanks }, happy end
 	Economy.rep(if m > 0.8 then Balance.rep.great else Balance.rep.sold)
 	State.patch({ flags = D.flags })
+	if m > 0.55 then D.flags.eyes = (D.flags.eyes or 0) + 1 end
+	if s.early and m > 0.55 then -- nobody had said a word about what it was for
+		local n = math.max(2, math.floor(price * 0.15 + 0.5))
+		Economy.coins(n)
+		Net.all("FX", "coin", a.CFrame * CFrame.new(-0.45, 3.9, -1.5), { n = 4 })
+		Cast.toast("knew", { coins = n }, "You knew before they asked. +{coins}", "good", "star")
+		task.delay(1.7, function() if a.Parent and cur == s then speak(s, Util.pick(rng, { "How did you know? I hadn't even said!", "I never told you what it was for. I never told ANYBODY.", "You just... looked at me. And went and got it." }), "jolly", "laugh") end end)
+	end
 	s.great = m > 0.8
 	if s.great then crowd("joy") end
 	Patterns.check()
@@ -381,7 +389,7 @@ end
 local function tell(player, text) Net.fire(player, "Toast", { text = text, tone = "info", icon = "wand" }) end
 function Customers.give(player, wandId: string?): boolean
 	local s = cur
-	if not s or not Players.info(player) or D.phase ~= "Day" or s.stage ~= "talking" then return false end
+	if not s or not Players.info(player) or D.phase ~= "Day" or s.stage ~= "talking" and s.stage ~= "hello" then return false end
 	local w = if wandId then D.wands[wandId] else best(s, player)
 	if not w then
 		tell(player, if next(D.wands) then "The others are holding every wand we have." else "You have no wand to give. Make one while they wait.")
@@ -408,7 +416,7 @@ local function handle(e) -- where the wand is given: a point in front of them, a
 	e.prompt.Enabled = false
 end
 local function open(s) -- may somebody give them something just now?
-	local on = s.stage == "talking" and next(D.wands) ~= nil
+	local on = (s.stage == "talking" or s.stage == "hello") and next(D.wands) ~= nil
 	if s.e.prompt and s.e.prompt.Parent and s.e.prompt.Enabled ~= on then s.e.prompt.Enabled = on end
 	if s.e.actor.Parent then s.e.actor:SetAttribute("Wants", if s.stage == "talking" then s.case.want.text else nil) end -- the line over them (client/FolkGive)
 end
@@ -416,6 +424,50 @@ local function shutTill() -- the old way in, at the counter itself
 	local till = Maps.markerPart("Till", Cast.shop())
 	local p = till and till:FindFirstChild("Do_till")
 	if p then p.Enabled = false end
+end
+-- WATCH THEIR EYES (day). From the moment they stand there they see what is in your hand, and it shows (attribute Keen: 1 not that one .. 4 that one! acted by Anim/folk_acts, heard by client/DayKeen).
+-- So the time they talk is not waiting time: you go through your wands and read a face. And whoever puts the right one into their hand before they have asked for it has done something they will talk about
+local function suits(c, wand): number
+	local m = WandMath.match(wand, c.want)
+	if c.want.minGrade and wand.grade < c.want.minGrade then m = math.max(0, m - 0.22) end
+	for _, k in { wand.core, wand.wood, wand.rune, wand.handle } do if c.likes and c.likes[k] then return math.min(1, m + Regulars.LIKE) end end
+	return m
+end
+local function keen(s)
+	local a = s.e.actor
+	local shown, since, seen = nil, 0, nil
+	while cur == s and a.Parent and s.stage ~= "leaving" do
+		task.wait(0.12)
+		local w, near = nil, 13
+		if s.stage == "hello" or s.stage == "talking" then
+			for _, p in Players.list() do
+				local x, i = Players.wandOf(p), Players.info(p)
+				local root = i and Players.isUp(p) and Players.root(p)
+				local at = root and root.Position
+				local d = if x and at then (at - a.Position).Magnitude else 99
+				if d < near then w, near = x, d end
+			end
+		end
+		if w ~= seen then seen, since = w, os.clock() end
+		local k = nil
+		if w and os.clock() - since > 0.22 then -- it takes a moment to see what it is
+			local m = suits(s.case, w)
+			k = if s.tested[w.id] or m < 0.3 then 1 elseif m < 0.55 then 2 elseif m < 0.8 then 3 else 4
+		elseif w then k = shown end
+		if k ~= shown then
+			shown = k
+			a:SetAttribute("Keen", k)
+		end
+	end
+	if a.Parent then a:SetAttribute("Keen", nil) end
+end
+local function hear(s, long: number): boolean -- lets them talk; true = somebody has already put a wand into their hand
+	local t = 0
+	while t < long do
+		for _, a in s.inbox do if a.kind == "OfferWand" then return true end end
+		t += task.wait(0.1)
+	end
+	return false
 end
 local GRAB = 0.7 -- seconds until their fingers close on it (Anim/folk_acts take)
 -- they take it, look at it and try it. returns match
@@ -502,7 +554,9 @@ local function goal(s)
 	elseif D.day == 1 then
 		Cast.goal("tut_offer", v, "Offer {first} the wand that suits the job")
 	else
-		Cast.goal("serve", v, "Find {first} the right wand")
+		local n = 0
+		for id in D.wands do if not s.tested[id] then n += 1 end end
+		if n >= 2 and (D.flags.eyes or 0) < 4 then Cast.goal("serve_eyes", v, "Show {first} your wands. Watch the eyes") else Cast.goal("serve", v, "Find {first} the right wand") end
 	end
 end
 local function serve(e)
@@ -526,9 +580,12 @@ local function serve(e)
 		Actor.anim(a, "shade")
 		task.wait(1.1)
 	end
+	s.stage = "hello"
+	open(s)
+	task.spawn(keen, s)
 	if not c.quick then speak(s, c.greeting, nil, if c.special == "hollow" then "bow" elseif out and rng() < 0.35 then "warm" else "wave") end
-	task.wait(if c.quick then 0.3 else math.min(3.6, Cast.seconds(c.greeting) * 0.72))
-	if c.quick then -- in a hurry: hello was enough
+	local early = hear(s, if c.quick then 0.3 else math.min(3.6, Cast.seconds(c.greeting) * 0.72))
+	if c.quick or early then -- in a hurry: hello was enough. Or you were
 	elseif c.deed and (c.visit == 1 or rng() < 0.45) then
 		Deeds.run(c.deed, { actor = a, name = c.name, first = c.first, regular = c.regular, visit = c.visit, late = late(), stage = D.stage })
 	elseif not c.special and rng() < 0.22 then
@@ -536,11 +593,13 @@ local function serve(e)
 		local line = Remarks.place(rng, { stage = D.stage, late = late(), outdoors = out, lamp = c.lamp, fought = if fought == "won" or fought == "lost" then fought else nil, used = used })
 		if line then
 			speak(s, line, nil, if out and rng() < 0.5 then "lookback" else "talk")
-			task.wait(math.min(3.4, Cast.seconds(line) * 0.7))
+			early = hear(s, math.min(3.4, Cast.seconds(line) * 0.7))
 		end
 	end
+	for _, x in s.inbox do early = early or x.kind == "OfferWand" end
+	s.early = early and not c.special
 	s.stage = "talking"
-	speak(s, c.wantLine, nil, "point")
+	if not early then speak(s, c.wantLine, nil, "point") end
 	show(s)
 	local span = Balance.time.patience * (1 + Economy.effect("patience")) * (if D.flags.cursed == D.day then (if D.flags.curseSoft then 0.85 else 0.7) else 1) * (if c.quick then 0.6 else 1)
 	s.tick = function(dt)

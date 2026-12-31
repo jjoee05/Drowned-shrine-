@@ -3,7 +3,7 @@ How much of each piece stays: a face more than a coat, for the face is what you 
 import ctypes,subprocess,os,sys,hashlib,numpy as np
 D=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,D)
 from folk_kin import Body
-KEEP=[('head',.62),('eyes',.55),('fine',1),('cuffr',1),('cuffl',1),('hands',.42),('brow',.55),('tash',.60),('beard',.50),('hair',.42),('plait',.55),('hat',.40),('band',1),('locks',1),('monocle',1),('scarf',.55),('fringe',.30),('clasp',.30),('crystal',1),('staff',.55),('boots',.24),('ladyboots',.18),('lining',.22),('cloak',.38),('tie',.6),('shirt',.5)];CLOTH=.38;MOST=48000;LIGHT=.06;PAINT=.10 # how many studs out of place a whole turn of the light, or black for white, is worth
+KEEP=[('head',.62),('eyes',.55),('fine',1),('cuffr',1),('cuffl',1),('hands',.42),('brow',.55),('tash',.60),('beard',.50),('hair',.42),('plait',.55),('hat',.40),('band',1),('locks',1),('monocle',1),('scarf',.55),('fringe',.85),('clasp',.45),('crystal',1),('staff',.55),('boots',.24),('ladyboots',.18),('lining',.22),('cloak',.38),('tie',.6),('shirt',.5)];CLOTH=.38;MOST=48000;LIGHT=.06;PAINT=.10 # how many studs out of place a whole turn of the light, or black for white, is worth
 SO='/tmp/folk_lean_%s.so'%hashlib.md5(open(D+'/folk_lean.c','rb').read()).hexdigest()[:10]
 if not os.path.exists(SO): subprocess.check_call(['gcc','-O2','-shared','-fPIC',D+'/folk_lean.c','-o',SO,'-lm'])
 C=ctypes.CDLL(SO);C.lean.restype=ctypes.c_int
@@ -119,6 +119,46 @@ def cuff(b,piece,robe): # a robe's sleeve was two skins, cloth and lining, that 
     more['NORMAL'][0]=m['NORMAL'].copy();more['NORMAL'][0][ch,:3]=(A[ch]*u8(m['NORMAL'])).astype(m['NORMAL'].dtype);more['POSITION'][0]=R.astype(m['POSITION'].dtype)
     for a_,L_ in more.items(): m[a_]=np.concatenate(L_)
     m['I']=np.concatenate([K_]+tri).ravel().astype(np.uint32)
+cz_=lambda b:float(b.B['Neck'][2])
+def shawls(b): # a shawl was a smooth cone with a ruled line down the front and wires for a fringe. Now it is wool: folds that deepen towards the hem, gathered by a pin on the breast; tassels that hang
+    from folk_kin import tubes
+    m=b.M.get('shawl_Knit')
+    if m is None or 'Neck' not in b.B: return
+    P=m['POSITION'].astype(float);nk=b.B['Neck'];top,low=P[:,1].max(),P[:,1].min();r=np.random.default_rng(int(abs(P[:50]).sum()*1e4)%2**32);a=r.uniform(0,6.28,6);cx,cz=0.,float(nk[2])
+    fr=P[(np.abs(P[:,0])<.10)&(np.abs(P[:,1]-(top-.50))<.10)];pin=np.array([.03,top-.50,fr[:,2].min()-.004]) if len(fr) else np.array([.03,top-.5,-.5])
+    u,w=np.unique(P.round(4),axis=0,return_inverse=True);w=w.ravel();t=w[m['I'].reshape(-1,3).astype(int)];e=np.sort(np.concatenate([t[:,[0,1]],t[:,[1,2]],t[:,[2,0]]]),1);q_,c_=np.unique(e,axis=0,return_counts=True);eg=u[np.unique(q_[c_==1])]
+    sl=eg[(np.abs(eg[:,0])<.35)&(eg[:,2]<cz_(b))&(eg[:,1]<top-.12)&(eg[:,1]>low+.35*(top-low))];sx=float(np.median(sl[:,0])) if len(sl)>5 else None # where one side lies over the other
+    if sx is not None: g_=P[(np.abs(P[:,0]-sx)<.08)&(np.abs(P[:,1]-pin[1])<.10)];pin[0]=sx;pin[2]=(g_[:,2].min() if len(g_) else pin[2])-.012
+    def fold(p):
+        x,z=p[:,0]-cx,p[:,2]-cz;h=np.arctan2(x,-z);R=np.hypot(x,z)+1e-9;s=np.clip((top-p[:,1])/(top-low),0,1);k=ss(.10,.95,s)
+        f=.42*np.sin(9*h+a[0]+.8*np.sin(2*h))+.33*np.sin(14*h+a[1]+s*1.5)+.25*np.sin(5*h+a[2]);f=np.sign(f)*np.abs(f)**.8
+        d=p-pin;l=np.linalg.norm(d[:,:2],axis=1);q=np.exp(-(l/.52)**2)*ss(.02,.14,l)*(z<0);an=np.arctan2(d[:,0],-d[:,1]);g=np.cos(an*9+a[3])*q # drawn towards the pin
+        o=.098*k*(f*.5+.40)+.022*g-.012*np.exp(-(l/.10)**2)*(z<0);p=p.copy()
+        if sx is not None: e_=np.exp(-((p[:,0]-sx)/.20)**2)*(z<0)*ss(.10,.40,s);p[:,0]+=e_*(.050*np.sin(p[:,1]*7.5+a[5])+.10*(s-.35)) # its edge falls as cloth falls, not along a ruler
+        p[:,0]+=x/R*o;p[:,2]+=z/R*o;p[:,1]+=.035*k*np.sin(5*h+a[4])*ss(.55,1,s);return p
+    m['POSITION'][:]=fold(P).astype(m['POSITION'].dtype);T=m['I'].reshape(-1,3).astype(int);Q=m['POSITION'].astype(float);u,w=np.unique(P.round(4),axis=0,return_inverse=True);w=w.ravel()
+    fn=np.cross(Q[T[:,1]]-Q[T[:,0]],Q[T[:,2]]-Q[T[:,0]]);A=np.zeros((len(u),3));[np.add.at(A,w[T[:,i]],fn) for i in range(3)];A=A[w];A/=np.maximum(np.linalg.norm(A,axis=1,keepdims=True),1e-12);m['NORMAL'][:,:3]=(A*u8(m['NORMAL'])).astype(m['NORMAL'].dtype)
+    if 'fringe_Knit' not in b.M: return
+    t=w[T];e=np.sort(np.concatenate([t[:,[0,1]],t[:,[1,2]],t[:,[2,0]]]),1);q,c=np.unique(e,axis=0,return_counts=True);rim=np.unique(q[c==1]);first=np.zeros(len(u),int);first[w]=np.arange(len(w));rim=first[rim];rim=rim[P[rim,1]<top-.35*(top-low)];h=np.arctan2(P[rim,0]-cx,-(P[rim,2]-cz));rim=rim[[P[i,1]<P[rim[np.abs((h-x+np.pi)%(2*np.pi)-np.pi)<.10],1].min()+.05 for i,x in zip(rim,h)]] # the hem, not the slit
+    h=np.arctan2(Q[rim,0]-cx,-(Q[rim,2]-cz));o=np.argsort(h);rim,h=rim[o],h[o];C=b.M['fringe_Knit']['COLOR_0'];tone=np.median(C[:,:3].astype(float)/u8(C),0);W=m['WEIGHTS_0'].astype(float);W/=np.maximum(W.sum(1,keepdims=True),1e-9)
+    ring=Q[rim];n=int(np.linalg.norm(np.roll(ring,-1,0)-ring,axis=1).sum()/.062);n=min(max(n,60),130);L=[];own=[]
+    for i in range(n): # one knot, three threads
+        j=rim[np.argmin(np.abs((h-(-np.pi+2*np.pi*(i+.5+r.uniform(-.2,.2))/n)+np.pi)%(2*np.pi)-np.pi))];p=Q[j]+np.array([0,.012,0]);out=np.array([p[0]-cx,0,p[2]-cz]);out/=np.linalg.norm(out)+1e-9;side=np.array([out[2],0,-out[0]]);l=r.uniform(.15,.20)
+        L.append((np.array([p,p-np.array([0,.022,0]),p-np.array([0,.040,0])]),np.array([.009,.016,.010]),1.));own.append(j)
+        for z in(-1,0,1):
+            y=np.array([.030,.075,.13,1.])*np.array([1,1,1,l]);w_=r.uniform(-.012,.012,4)
+            L.append((np.array([p-np.array([0,v,0])+side*(z*.010*min(1,v/.08)+w_[q_]*(v>.05))+out*(.006*np.sin(v*30+i)) for q_,v in enumerate(y)]),np.array([.007,.0085,.008,.004]),1.));own.append(j)
+    V,I,U,Z=tubes(L,3);own=np.array(own)[Z];F={}
+    for k in range(4):
+        for i in np.unique(m['JOINTS_0'][own,k]): g=(m['JOINTS_0'][own,k]==i)*W[own,k];F[b.names[int(i)]]=F.get(b.names[int(i)],0)+g
+    del b.M['fringe_Knit'];b.add('fringe_Knit','shawl_Knit',V,I,tone*(r.uniform(.8,1.15,len(L))[Z]*(1.05-.2*U))[:,None],F)
+    M=18;an=np.linspace(0,2*np.pi,M,endpoint=False);V=[];I=[];rings=[(.052,.000),(.058,.012),(.050,.022),(.040,.018),(.030,.026),(.012,.032)]
+    for ra,y in rings: V+=[pin+np.array([ra*np.cos(x),ra*np.sin(x),-y]) for x in an]
+    V.append(pin+np.array([0,0,-.033]))
+    for y in range(len(rings)-1):
+        for x in range(M): p0,p1,p2,p3=y*M+x,y*M+(x+1)%M,(y+1)*M+(x+1)%M,(y+1)*M+x;I+=[(p0,p2,p1),(p0,p3,p2)]
+    I+=[(len(V)-1,(len(rings)-1)*M+(x+1)%M,(len(rings)-1)*M+x) for x in range(M)]
+    b.add('clasp_Metal','shawl_Knit',np.array(V),np.array(I),np.tile([.42,.27,.09],(len(V),1)),{'Chest':np.ones(len(V))})
 def capes(b): # the little cape of a robe hung on the chest alone, so an arm that came forward went through it. What lies on an arm goes with the arm, and lies a finger above it
     m=b.M.get('robe_Felt')
     if m is None or 'UpperArmR' not in b.B: return 0
@@ -180,7 +220,7 @@ def locks(b): # hair ended in one clean line, like a lid. Small locks grow out o
     V,I,U,Q=tubes(L,4);like=next(n for n in b.M if n.startswith('hair'));b.add('locks_Hair',like,V,I,np.array(col)[Q]*(.80+.28*U)[:,None],{'Head':np.ones(len(V))})
 def lean(data):
     from folk_hand import give
-    b=Body(data);eyes(b);hats(b);give(b);cuffs(b);pits(b);capes(b);locks(b);n0,n1=thin(b);return b.bytes(),n0,n1
+    b=Body(data);eyes(b);hats(b);give(b);cuffs(b);pits(b);capes(b);shawls(b);locks(b);n0,n1=thin(b);return b.bytes(),n0,n1
 def thin(b,share=None): # share = the same for every piece (a hand by itself)
     one=lambda P:np.round(P,4);every={};n0=n1=0
     for n,m in b.M.items():
