@@ -1,5 +1,5 @@
 --!nocheck
--- lune run tools/hook_film <out, not named .json> [frames] : plays server/Hooks on a bare stage with the real people moved by the game's own code, and writes what the camera of films.Hook sees at so many moments. Drawn by tools/hook_film.mjs. Owner: characters.
+-- lune run tools/hook_film <out, not named .json> [frames] : plays server/Hooks on a bare stage with the real people moved by the game's own code, and writes what the camera of films.Unseen sees at so many moments. Drawn by tools/hook_film.mjs. Owner: characters.
 local fs, luau, process, serde, R = require("@lune/fs"), require("@lune/luau"), require("@lune/process"), require("@lune/serde"), require("@lune/roblox")
 local Pose = require("./folk_pose")
 local V3, CF = R.Vector3.new, R.CFrame.new

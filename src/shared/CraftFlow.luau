@@ -57,6 +57,7 @@ end
 function Flow.leaps(x, y, S)
 	if not x or not y or not x.props.wand or not y.props.wand then return false end
 	local a, b = x.props.wand.cf, y.props.wand.cf
+	if (x.props.gouge == nil) ~= (y.props.gouge == nil) or (x.props.hammer == nil) ~= (y.props.hammer == nil) then return true end -- a tool is put down, another taken up
 	return (a.Position - b.Position).Magnitude > 0.22 * S or ((a * CF(0, 0, -2 * S)).Position - (b * CF(0, 0, -2 * S)).Position).Magnitude > 0.5 * S or (x.cam.Position - y.cam.Position).Magnitude > 0.035 * S
 end
 -- light does not blink: it comes up quickly and dies slowly. mem = a table of the caller's

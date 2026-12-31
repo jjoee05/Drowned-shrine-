@@ -122,6 +122,7 @@ local function buttons() -- on a phone the button for another wand is only there
 	Controls.setButtons(if on then { "Jump", "Journal", "Pause", "Next" } else nil)
 end
 function Give.start()
+	require("./FolkSign").start() -- the ink when Hollow signs
 	Controls.pressed:Connect(function(action) if action == "Next" and Controls.context == "play" then Give.swap() end end)
 	-- a tap: a finger that goes down and comes up again in the same place. A finger on a button is that button's (taken)
 	local fingers = {}

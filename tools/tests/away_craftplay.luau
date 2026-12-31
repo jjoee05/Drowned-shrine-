@@ -68,7 +68,7 @@ for _, kind in { "carve", "catch", "tug", "weave", "charm", "rebirth", "heart", 
 				if skill == 1 then check(a / n > 0.72, `{kind} {how} level {level}: a good player gets {a / n}`) check(t / n < 34, `{kind} {how} level {level}: takes {t / n} s`) end
 			end
 		end
-		check(kind == "carve" or rows[kind .. how .. 8 .. 1] > rows[kind .. how .. 8 .. 0] - 0.02, `{kind} {how}: skill makes no difference`)
+		check(rows[kind .. how .. 8 .. 1] > rows[kind .. how .. 8 .. 0] - 0.02, `{kind} {how}: skill makes no difference`)
 		print(line)
 	end
 	do -- a finger: the place under it on the screen is the place the hand goes to

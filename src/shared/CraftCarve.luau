@@ -14,6 +14,17 @@ local NEON = { neon = true }
 local function glow(tr) return { neon = true, tr = tr } end
 local out = {}
 
+-- a flat strip from a to b, w wide; face = the way it looks
+local function strip(list, a, b, w, face, color, o)
+	local d = b - a
+	if d.Magnitude < 1e-4 then return end
+	local n = face - d.Unit * face:Dot(d.Unit)
+	if n.Magnitude < 1e-3 then return end
+	local x, y = d.Unit, n.Unit
+	local q = { k = "block", cf = CFrame.fromMatrix((a + b) / 2, x, y, x:Cross(y)), size = V3(d.Magnitude * 1.12, 0.009, w), color = color }
+	if o then for k, v in o do q[k] = v end end
+	table.insert(list, q)
+end
 local Carve = setmetatable({}, G)
 Carve.__index = Carve
 out.carve = Carve
@@ -25,7 +36,15 @@ local W = (ZA - ZB) / N
 local BLANK = 0.2
 local LOW = V3(0, -0.92, 0.39) -- the edge of the wood nearest the bottom of the screen: that is where the chisel cuts
 local HIGH = -LOW
-local WOODS = { twig = "#8a6a48", ash = "#c9a878", oak = "#9a6c3f", birch = "#d8c09a", willow = "#b79a68" }
+-- Every wood answers in its own way (the makers' notes in Story/Journal say how). hard = how fast it comes off; lo, hi = the pace at which it sings, units a second; say = told once, when it is laid in the lathe
+-- thin = a ribbon like paper; lit = its edge glows; spit = sparks; pale = you see through it; buck = it gives a jump now and then
+local GRAIN = {
+	twig = { hard = 1.3, lo = 0.35, hi = 1.7 }, ash = { hard = 1, lo = 0.45, hi = 1.6 }, oak = { hard = 0.78, lo = 0.35, hi = 1.05, say = "Oak. Lean on it slowly" }, birch = { hard = 1.2, lo = 0.5, hi = 1.7, thin = true, say = "Birch. It peels like paper" },
+	willow = { hard = 1.05, lo = 0.35, hi = 1.15, say = "Willow. Never hurry it" }, yew = { hard = 0.85, lo = 0.45, hi = 1.35, say = "Yew. A steady hand" }, heartwood = { hard = 0.9, lo = 0.45, hi = 1.45, buck = true, say = "It is still walking. Hold on" },
+	stormpine = { hard = 1, lo = 0.6, hi = 1.8, spit = true, say = "Stormpine. Mind the sparks" }, emberwood = { hard = 1.05, lo = 0.45, hi = 1.6, lit = true, say = "Emberwood. The shavings glow" }, ghostwood = { hard = 1.1, lo = 0.45, hi = 1.5, pale = true, say = "Ghostwood. Look past it" },
+}
+local PLAIN = GRAIN.ash
+local WOODS = { yew = "#a8623c", heartwood = "#7d5a34", stormpine = "#8a8f86", emberwood = "#8a3f22", ghostwood = "#d9dde0", twig = "#8a6a48", ash = "#c9a878", oak = "#9a6c3f", birch = "#d8c09a", willow = "#b79a68" }
 function Carve.new(c)
 	local self = setmetatable(base("carve", c), Carve)
 	self.plane = { o = AXIS, x = V3(1, 0, 0), y = HIGH, w = 4, h = 2.2 }
@@ -43,7 +62,11 @@ function Carve.new(c)
 	-- no step so sharp that a chisel could not have made it
 	for _ = 1, 2 do local s = table.clone(self.to) for i = 2, N - 1 do self.to[i] = s[i] * 0.5 + (s[i - 1] + s[i + 1]) * 0.25 end end
 	self.now = table.clone(self.r0)
+	self.floor_ = table.clone(self.r0) -- how deep this stroke may go: every stroke takes one even layer, end to end
 	self.wood = rgb(WOODS[c.wood or "ash"] or "#b98a58")
+	self.grain = GRAIN[c.wood or "ash"] or PLAIN
+	self.v, self.strip, self.long, self.sang, self.cutting, self.fallen, self.way, self.shake = 0, 0, 0, 0, 0, {}, 0, 0
+	self.layers = if self.grain.hard > 1.15 then 2 else 3 -- strokes to a wand; the first one finds the knots
 	self.knots = {}
 	local rnd = self.r
 	for i = 1, 1 + min(3, floor((c.level or 1) / 2)) do table.insert(self.knots, { x = -1.05 + 2.1 * (i - 0.5) / (1 + min(3, floor((c.level or 1) / 2))) + rnd(-0.2, 0.2), a = rnd(0, 6), on = true }) end
@@ -53,16 +76,30 @@ function Carve.new(c)
 	self.bark = {}
 	for j = 1, 28 do self.bark[j] = true end
 	self.left = 1
-	self.prompt = "Sweep the chisel along the wood"
+	self.prompt = self.grain.say or "Sweep the chisel along the wood"
 	self:eye(0, V3(X0, 2.35, 3.95), V3(X0, 1.06, 1.1), 41)
 	return self
 end
 local function xOf(i) return 1.2 + (ZA - (i - 0.5) * W) end -- where slice i lies, from the middle of the wood to the right
 Carve.xOf = xOf
 function Carve:knot() for _, k in self.knots do if k.on and abs(self.at.X - k.x) < 0.13 then return k end end return nil end
+function Carve:layer()
+	local n = self.layers
+	for i = 1, N do self.floor_[i] = max(self.to[i], self.now[i] - (self.r0[i] - self.to[i]) / n * 1.02) end
+end
+-- the ribbon that is being cut comes off: it falls to the bench and lies there
+function Carve:drop()
+	if self.strip > 0.3 then
+		table.insert(self.fallen, { p = AXIS + V3(self.at.X, 0, 0) + LOW * 0.16, l = self.strip, t = 0, s = #self.fallen * 1.7 + self.strip, d = self.way })
+		if #self.fallen > 4 then table.remove(self.fallen, 1) end
+		if self.strip > self.long then self.long = self.strip end
+	end
+	self.strip, self.told = 0, if (self.wholes or 0) > 0 then 2 else 0 -- who has done it once need not be told on the way
+end
 function Carve:step(dt, inp)
 	self.t += dt
 	local t = self.t
+	for _, q in self.fallen do q.t += dt end
 	self.speed = near(self.speed, if self.phase == "end" then 0 else 11, dt, 2.5)
 	self.spin += self.speed * dt
 	self:eye(dt, V3(X0 + 0.12 * self.at.X, 2.35, 3.95), V3(X0 + 0.06 * self.at.X, 1.06, 1.1), 41)
@@ -73,7 +110,13 @@ function Carve:step(dt, inp)
 	end
 	if inp.u then inp.v = 0 else inp.sy = 0 end
 	local was = self.at.X
-	self:lead(dt, inp, 2.3, V2(-1.72, 0), V2(1.72, 0))
+	-- the wood holds the blade: the more there is to take off and the harder it is, the slower it lets you by. A stick pushed right over still sings; it is a hurried finger that chatters
+	local drag = if self.phase == "cut" then clamp(1.3 - 0.8 * self.grain.hard, 0.2, 0.7) * min(1, self.flow * 0.9) else 0
+	self:lead(dt, inp, if self.phase == "cut" then 2.15 * (1 - drag) else 2.3, V2(-1.72, 0), V2(1.72, 0))
+	if self.phase == "cut" and inp.u then
+		local most = 2.7 * (1 - 0.6 * drag) * dt
+		self.at = V2(clamp(self.at.X, was - most, was + most), self.at.Y)
+	end
 	-- a knot stops the blade: knock it out
 	local k = nil
 	if self.phase == "cut" then
@@ -92,18 +135,30 @@ function Carve:step(dt, inp)
 			self.prompt = "{press} to knock out the knot"
 		else
 			self.held = 0
-			self.prompt = "Sweep the chisel along the wood"
+			self.prompt = if t < 3 and self.grain.say then self.grain.say elseif self.harsh and self.harsh > 0.5 then "Slower. Let it peel" elseif self.long < 1.2 and t > 6 then "One long smooth stroke, end to end" else "Sweep the chisel along the wood"
 		end
 	end
 	self.jolt_ = max(0, (self.jolt_ or 0) - dt)
 	local x = self.at.X
 	if self.phase == "cut" then
+		-- how it goes: at its own pace it sings and peels, hurried it chatters, dawdled over it only makes dust
+		local gr = self.grain
+		self.v = near(self.v, abs(x - was) / max(dt, 1e-3), dt, 14)
+		local way = if x > was + 1e-4 then 1 elseif x < was - 1e-4 then -1 else self.way
+		if way ~= self.way or k then self:drop() self.way = way self:layer() end -- it turned back, or a knot stopped it: the ribbon breaks
+		local sings = self.v > gr.lo and self.v < gr.hi
+		local mad = clamp((self.v - gr.hi) / 0.6, 0, 1)
+		local eager = if sings then 1.18 elseif self.v <= gr.lo then 0.75 + 0.43 * self.v / gr.lo else 1.18 - 0.5 * mad
+		if gr.buck and not k then -- it kicks against the hand: a small jump along the wood
+			self.kick = (self.kick or 2.2) - dt
+			if self.kick <= 0 then self.kick = self.r(1.6, 3.2) self.shake = 0.9 self:say("slip", { p = AXIS + V3(x, 0, 0) }) end
+		end
 		local cut, total = 0, 0
 		local half = 0.12
 		for i = 1, N do
 			local d = abs(clamp(xOf(i), -1.4, 1.4) - clamp(x, -1.4, 1.4)) -- the last bit at either end comes by itself
 			if d < half and t > 0.35 then
-				local take = min(max(0, self.now[i] - self.to[i]), dt * 0.62 * (1 - (d / half) ^ 2 * 0.75))
+				local take = min(max(0, self.now[i] - self.floor_[i]), dt * 0.62 * gr.hard * eager * (1 - (d / half) ^ 2 * 0.75))
 				for _, q in self.knots do if q.on and abs(q.x - xOf(i)) < 0.075 then take = 0 end end
 				self.now[i] -= take
 				cut += take
@@ -111,13 +166,38 @@ function Carve:step(dt, inp)
 			total += max(0, self.now[i] - self.to[i]) / (self.r0[i] - self.to[i])
 		end
 		self.left = total / N
-		self.flow = near(self.flow, min(1, cut / dt * 0.12), dt, 12)
-		if self.flow > 0.25 then
+		self.flow = near(self.flow, min(1, cut / dt * 0.42), dt, 12)
+		if self.flow > 0.14 then
 			self.run += dt
+			self.cutting += dt
+			if sings then self.sang += dt end
+			self.harsh = near(self.harsh or 0, mad, dt, 3)
+			if mad > 0.35 then self.shake = max(self.shake, 0.35 + 0.5 * mad) end
+			if mad > 0.6 and self.strip > 0 then self:drop() -- torn
+			elseif self.v > gr.lo * 0.6 then self.strip = min(3.3, self.strip + abs(x - was)) end
 			self.tick_ = (self.tick_ or 0) - dt
-			if self.tick_ <= 0 then self.tick_ = 0.11 self:say("shave", { p = AXIS + V3(x, 0, 0) + LOW * self:radius(x) }) end
-			if self.run > 1.6 and not self.told then self.told = true self.best += 1 self:say("curl", { p = AXIS + V3(x, 0, 0) + LOW * 0.15, praise = "A long one!" }) end
-		else self.run, self.told = max(0, self.run - dt * 4), false end
+			if self.tick_ <= 0 then
+				local at = AXIS + V3(x, 0, 0) + LOW * self:radius(x)
+				self.tick_ = if mad > 0.35 then 0.07 else 0.11
+				if mad > 0.35 then self:say("chatter", { p = at, w = mad }) else self:say("shave", { p = at, w = self.flow, pitch = (if sings then 0.92 else 0.72) * (1 + 0.2 * self.strip) }) end -- the longer it gets, the higher it sings
+				if gr.spit then self:say("spit", { p = at }) end
+			end
+			local told = self.told or 0
+			for i, q in { { 1.2, "A long one!" }, { 1.95, "Keep going..." }, { 2.6, "End to end!" } } do
+				if self.strip > q[1] and told < i then
+					self.told = i
+					self.best += 1
+					if i == 3 then self.wholes = (self.wholes or 0) + 1 end
+					local every = i == 3 and self.wholes >= self.layers - 1
+					self:say(if every then "record" elseif i == 3 then "whole" else "curl", { p = AXIS + V3(x, 0, 0) + LOW * 0.15, praise = if every then "Every stroke whole!" else q[2], n = i })
+				end
+			end
+		else
+			self.run = max(0, self.run - dt * 4)
+			self.harsh = near(self.harsh or 0, 0, dt, 3)
+			if self.run <= 0 and self.strip > 0 then self:drop() end
+		end
+		self.shake = near(self.shake, 0, dt, 9)
 		for j = 1, 28 do -- the bark comes off in rings
 			if self.bark[j] then
 				local a = xOf(1) + W / 2 - (j - 1) / 28 * 3.32 + 0.04
@@ -126,15 +206,16 @@ function Carve:step(dt, inp)
 				if self.now[i] < BLANK - 0.02 then self.bark[j] = false self:say("bark", { p = AXIS + V3(xx, 0, 0) + LOW * 0.18 }) end
 			end
 		end
-		if self.left < 0.05 then
+		if self.left < 0.05 and (abs(x) > 1.4 or self.strip < 0.3 or self.left < 0.004) then -- a ribbon that is on its way is let run out
 			for i = 1, N do self.now[i] = self.to[i] end
 			for j = 1, 28 do self.bark[j] = false end
 			for _, q in self.knots do q.on = false end
+			self:drop()
 			self.phase, self.took = "oil", t
 			self.wet = {}
 			for i = 1, 22 do self.wet[i] = 0 end
 			self.prompt = "Now rub the oil in"
-			self:say("shaped", { p = AXIS, praise = "That's a wand" })
+			self:say("shaped", { p = AXIS, praise = if self.sang > 0.7 * self.cutting and (self.wholes or 0) >= self.layers - 1 then "Like butter" else "That's a wand" })
 		end
 	else
 		self.flow = near(self.flow, 0, dt, 9)
@@ -161,13 +242,14 @@ function Carve:radius(x)
 end
 function Carve:score()
 	local par = 9 + 1.2 * #self.knots
-	local s = 1 - max(0, (self.took or self.t) - par) / 45
+	local s = 1 - max(0, (self.took or self.t) - par) / 45 -- it cannot be spoilt; but who lets it sing is forgiven a slow hand, and gets more out of a quick one
+	if self.cutting > 0.5 then s = min(s, 1) - 0.13 * (1 - self.sang / self.cutting) - 0.05 * (1 - min(1, self.long / 2)) end
 	return clamp(s, 0.45, 1) * (if self.phase == "cut" then 1 - self.left else 1)
 end
 function Carve:progress() return if self.phase == "cut" then (1 - self.left) * 0.8 elseif self.phase == "oil" then 0.8 + 0.2 * self.oil else 1 end
 function Carve:picture()
 	local t = self.t
-	local shake = (self.jolt_ or 0) * 0.05
+	local shake = (self.jolt_ or 0) * 0.05 + 0.011 * self.shake
 	local F = CF(shake * sin(t * 80), shake * cos(t * 95), 0) * FRAME
 	local o = { cam = self.cam, fov = self.fov, wand = F * A(0, 0, -self.spin), props = {}, extra = {}, turn = { bark = self.bark, k = 1.17 } }
 	local e = o.extra
@@ -215,6 +297,29 @@ function Carve:picture()
 			end
 		end
 	end
+	-- the ribbons that have come off: down on to the bench, a bounce, and there they lie till the wand is made
+	for _, q in self.fallen do
+		local gr = self.grain
+		local h = q.p.Y - 0.07
+		local tf = (h / 3.4) ^ 0.5
+		local u = q.t / tf
+		local y = if u < 1 then h * (1 - u * u) elseif u < 1.7 then 0.12 * h * sin((u - 1) / 0.7 * pi) else 0
+		local go = min(u, 1.7)
+		local at = V3(clamp(q.p.X - q.d * 0.12 * go + 0.1 * sin(q.s * 3), -1.5, 1.5), 0.07 + y, q.p.Z + 0.08 + (0.14 + 0.13 * sin(q.s * 2.3)) * go)
+		local turn = 0.5 * sin(q.s * 1.9) + 0.6 * (go - 1.7)
+		local n = 7 + floor(9 * min(1, q.l / 2.75))
+		local wide = 0.12 + 0.2 * q.l
+		local prev
+		for i = 0, n do
+			local k = i / n
+			local a = k * (7 + 7 * q.l)
+			local c = 0.045 + 0.02 * q.l
+			local along = (k - 0.5) * wide * 2
+			local p = at + V3(cos(turn) * along - sin(turn) * c * sin(a), c + c * cos(a), sin(turn) * along + cos(turn) * c * sin(a))
+			if prev then strip(e, prev, p, if gr.thin then 0.05 else 0.066, V3(-sin(turn) * sin(a), cos(a), cos(turn) * sin(a)), if gr.lit then lerpc(rgb("#ff7a2a"), rgb("#4a2414"), min(1, q.t / 2.5)) else lerpc(pale, WHITE, 0.1 + 0.15 * sin(a)), if gr.lit and q.t < 1.6 then NEON elseif gr.pale then { tr = 0.45 } else nil) end
+			prev = p
+		end
+	end
 	-- THE CHISEL
 	local r = self:radius(x)
 	local edge = AXIS + V3(x, 0, 0) + LOW * (r + 0.004) + V3(0, 0, 0.02)
@@ -222,6 +327,7 @@ function Carve:picture()
 	local D = V3(0.42 - lean * 0.5, -0.34, 0.84).Unit -- from the edge back to the hand
 	if self.phase == "cut" then
 		if t < 0.4 then edge += D * 0.6 * (1 - smooth(t / 0.4)) end
+		if self.shake > 0.02 then edge += D * 0.05 * self.shake * abs(sin(t * 61)) + V3(0, 0.02 * self.shake * sin(t * 83), 0) end -- it bounces off the wood
 		if (self.jolt_ or 0) > 0 then edge += D * 0.16 * sin((self.jolt_ or 0) / 0.25 * pi) end
 		local H = CFrame.lookAt(edge + D * 1.52, edge, V3(0, 1, 0)) * A(0, 0, 0.12 * sin(t * 31) * self.flow * 0.3 - lean)
 		o.props.gouge = { cf = H }
@@ -230,14 +336,23 @@ function Carve:picture()
 		thread(e, edge + V3(-0.075, 0, 0.012), edge + V3(0.075, 0, 0.012), 0.009, WHITE, NEON)
 		ball(e, edge + V3(0, 0, 0.03), 0.13, GOLD, glow(0.86))
 		if self.flow > 0.06 then
+			-- THE SHAVING: a ribbon off the edge, wound the way it was cut, as long as this stroke has been. It rolls itself up in the air above the bench
+			local gr = self.grain
 			local last
-			local long = 0.35 + 0.65 * min(1, self.run / 1.6)
-			for i = 0, 15 do -- the shaving: it curls off the edge towards you, longer the longer you keep going
-				local q = i / 15
-				local a = q * 9 * long + t * 13
-				local c = 0.03 + 0.05 * q
-				local p = edge + V3(0.05 - 0.25 * q * long + c * sin(a), -0.06 - 0.5 * q * long + c * cos(a), 0.1 + 0.34 * q * long)
-				if last then thread(e, last, p, (0.028 * (1 - 0.4 * q)) * min(1, self.flow * 2), lerpc(pale, WHITE, 0.15 + 0.2 * sin(a))) end
+			local long = 0.16 + self.strip * 0.62
+			local n = 12 + floor(24 * min(1, self.strip / 2.75))
+			local thick = (if gr.thin then 0.02 else 0.03) * min(1, self.flow * 2)
+			for i = 0, n do -- a peel: it streams away over the wood that is done, turning, sagging under its own weight
+				local q = i / n
+				local a = q * (6 + 11 * long) * -self.way + t * 9
+				local c = (0.035 + 0.085 * min(1, q * 3)) * (1 - 0.2 * q)
+				local sag = 0.1 * q + 0.42 * q * q * min(1.2, long)
+				local p = edge + V3(-self.way * (0.05 + q * long) + 0.03 * sin(a), 0.02 - sag + c * cos(a) + 0.035 * sin(t * 4 - q * 6) * q, 0.12 + 0.3 * min(1, q * 2) + c * sin(a))
+				if last then
+					local col = lerpc(pale, WHITE, 0.15 + 0.2 * sin(a))
+					if gr.lit then col = lerpc(rgb("#ff7a2a"), rgb("#8a3f22"), q) end
+					strip(e, last, p, thick * (2.6 - 1.2 * q), (V3(0, cos(a), sin(a))), col, if gr.lit and q < 0.5 then NEON elseif gr.pale then { tr = 0.45 } else nil)
+				end
 				last = p
 			end
 		end

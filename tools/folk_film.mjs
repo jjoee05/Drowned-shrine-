@@ -2,7 +2,7 @@
 // Colours are the ones painted on the bodies themselves; the weave, the skin and the hair cards of the game are not drawn, so this judges movement, not looks.
 import {chromium} from 'playwright';import fs from 'fs';import {execFileSync} from 'child_process';
 const A=process.argv.slice(2),opt=(n,d)=>{const i=A.indexOf('--'+n);return i<0?d:A[i+1]},[W,H]=opt('tile','230x330').split('x').map(Number),view=opt('view','front'),Q=JSON.parse(fs.readFileSync(A[0]));
-const LUNE=process.env.LUNE||'/home/claude/bin/lune',tmp=A[1]+'.pose.json';execFileSync(LUNE,['run','tools/folk_pose',A[0],tmp],{stdio:'inherit'});const F=JSON.parse(fs.readFileSync(tmp));fs.unlinkSync(tmp);
+const LUNE=process.env.LUNE||'/home/claude/bin/lune',tmp=A[1]+'.pose.json';execFileSync(LUNE,['run',opt('pose','tools/folk_pose'),A[0],tmp],{stdio:'inherit'});const F=JSON.parse(fs.readFileSync(tmp));fs.unlinkSync(tmp);
 const cols=+opt('cols',Math.max(...F.map(f=>f.length))),tiles=[];F.forEach((f,i)=>f.forEach((w,k)=>tiles.push({q:i,who:Q[i].who,w,txt:(k==0?Q[i].who+' ':'')+Q[i].anim+' '+Q[i].times[k]+'s'})));
 const page=`<body style="margin:0;background:#111"><canvas id=o></canvas><script type="importmap">{"imports":{"three":"http://x.test/n/three.module.min.js","three/addons/":"http://x.test/n/addons/"}}</script><script type="module">
 import * as T from 'three';import{GLTFLoader}from'three/addons/loaders/GLTFLoader.js';const D=await(await fetch('/d')).json(),{W,H,cols}=D;
@@ -16,7 +16,8 @@ for(let i=0;i<n;i++){const t=D.tiles[i];if(!M[t.who]){const m=(await L.loadAsync
  const m=M[t.who];S.add(m);m.traverse(b=>{if(b.isBone&&t.w[b.name]){const a=t.w[b.name];b.matrixAutoUpdate=false;const q=new T.Matrix4().set(a[3],a[4],a[5],a[0],a[6],a[7],a[8],a[1],a[9],a[10],a[11],a[2],0,0,0,1);b.userData.w=q}});
  m.traverse(b=>{if(b.isBone&&b.userData.w){const p=b.parent.userData&&b.parent.userData.w;b.matrix.copy(p?p.clone().invert().multiply(b.userData.w):b.userData.w)}});
  if(t.wand){wand.matrixAutoUpdate=false;wand.matrix.copy(m.getObjectByName('GripR').userData.w);S.add(wand)}
- m.updateMatrixWorld(true);r.render(S,c);S.remove(m);S.remove(wand);const X=(i%cols)*W,Y=Math.floor(i/cols)*H;x.drawImage(r.domElement,X,Y);x.fillStyle='#000a';x.fillRect(X,Y,W,17);x.fillStyle='#fff';x.fillText(t.txt,X+4,Y+13)}
+ const held=new T.Group();for(const h of t.w._things||[]){const e=h.p?new T.BufferGeometry():new T.BoxGeometry(...h.z);if(h.p){e.setAttribute('position',new T.Float32BufferAttribute(h.p,3));e.computeVertexNormals()}const q=new T.Mesh(e,new T.MeshStandardMaterial({color:h.k,roughness:.7,side:2})),a=h.c;q.castShadow=q.receiveShadow=true;q.matrixAutoUpdate=false;q.matrix.set(a[3],a[4],a[5],a[0],a[6],a[7],a[8],a[1],a[9],a[10],a[11],a[2],0,0,0,1);held.add(q)}S.add(held);
+ m.updateMatrixWorld(true);r.render(S,c);S.remove(m);S.remove(held);S.remove(wand);const X=(i%cols)*W,Y=Math.floor(i/cols)*H;x.drawImage(r.domElement,X,Y);x.fillStyle='#000a';x.fillRect(X,Y,W,17);x.fillStyle='#fff';x.fillText(t.txt,X+4,Y+13)}
 window.__o=o.toDataURL('image/jpeg',.88)</script>`;
 tiles.forEach(t=>{t.wand=Q[t.q].wand});
 const b=await chromium.launch({executablePath:process.env.CHROME||'/usr/bin/google-chrome',args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),p=await b.newPage({viewport:{width:W,height:H}});p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>{if(m.type()=='error')console.log('page:',m.text())});

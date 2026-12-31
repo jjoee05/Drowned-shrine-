@@ -19,11 +19,14 @@ local MOOD = {}
 for w in string.gmatch("warm jolly dry worried sad angry cold sly proud frightened gentle flat wonder", "%a+") do MOOD[w] = true end
 local ACT = {}
 for n in string.gmatch(require("@lune/fs").readFile("src/client/Anim/folk_acts.luau"), "function A%.(%w+)%(") do ACT[n] = true end
+local THING = {} -- what can be shown (server/Cast THINGS), and people
+for n in string.gmatch(string.match(require("@lune/fs").readFile("src/server/Cast.luau"), "local THINGS = (%b{})"), "(%w+) = {") do THING[n] = true end
 local function lines(id, l)
 	for _, x in l do
 		if not m.Names.speakers[x.speaker] then fail(id, "speaker", x.speaker) end
 		if x.mood and not MOOD[x.mood] then fail(id, "mood", x.mood) end
 		for _, a in { x.anim or "idle", x.first and x.first.anim or "idle" } do if not ACT[a] then fail(id, "nobody can act", a) end end
+		if x.show and not (THING[x.show] or m.Names.speakers[x.show]) then fail(id, "nothing to show", x.show) end
 		if #x.text > 135 then fail(id, #x.text, x.text) end
 		if x.speaker == "hollow" and string.find(string.gsub(x.text, "'s", ""), "%a'%a") then fail(id, "Hollow uses a contraction", x.text) end
 		local ids = {}
