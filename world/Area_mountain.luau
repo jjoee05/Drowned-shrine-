@@ -38,7 +38,14 @@ return function(Kit)
 				if up < 0.7 then return "Slate", Land.mix("#5a5450", "#6b625a", 0.5 + n) end
 				return n > 0.1 and "Ground" or "Grass", if n > -0.12 then Land.mix("#ffffff", "#e8ddd2", 0.5 + n) else Land.mix("#5a4a3c", "#6b6240", 0.5 + n), if n > -0.12 then { skin = "ash" } else nil -- the dragon has been: burnt ground
 			elseif z > 6 then
-				local bare = Land.ss(0.86, 0.42, up) -- snow thins as the slope steepens, instead of stopping at the edge of a triangle
+				-- the lie of the hill, not of one facet: that left angular holes in the snow and in the rock
+				local up2 = 0
+				for a = 0, 5 do
+					local px, pz = x + math.cos(a * 1.047) * 13, z + math.sin(a * 1.047) * 13
+					local gx, gz = h(px + 5, pz) - h(px - 5, pz), h(px, pz + 5) - h(px, pz - 5)
+					up2 += 10 / math.sqrt(100 + gx * gx + gz * gz) / 6
+				end
+				local bare = Land.ss(0.8, 0.46, up2 * 0.85 + up * 0.15)
 				return if bare > 0.8 then "Slate" else "Snow", Land.mix("#9fafc6", "#8c9cb4", 0.5 + n):Lerp(Kit.hex("#4c5464"), bare)
 			elseif z > -66 then return "Slate", Land.mix("#565c72", "#6b6f86", 0.5 + n) end
 			if up < 0.7 then return "Basalt", Land.mix("#4d4a50", "#6a6260", 0.5 + n) end
