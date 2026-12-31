@@ -453,6 +453,19 @@ while S.now() < SECONDS and serious() < 12 do
 			for _, k in { "coat1_Hair", "coat4_Hair", "form-reborn_quills_Feather", "form-dying_coat_Feather", "eyes_Eyes" } do local p = I.new("MeshPart") p.Name = k p.Parent = m end
 			m.Parent = people
 		end
+		do -- the new cart (client/Story films.NewCart), on the cart that stands here
+			local St, map = W.require("src/client/Story.luau"), ws:FindFirstChild("Area_road")
+			local lamps, lit = {}, function() local n = 0 for _, d in map:GetDescendants() do if d:IsA("PointLight") and d.Parent.Name ~= "FlameLamp" and d.Enabled then n += 1 end end return n end
+			local before, least, seen = lit(), 1e9, false
+			St.play("NewCart", { cart = 1, name = "The market cart", line = "A roof over the counter.", seconds = 14 })
+			for _ = 1, 150 do
+				W.step(0.1, 1 / 10)
+				least = math.min(least, lit())
+				seen = seen or St.busy() == "NewCart"
+			end
+			print(`  new cart: seen {seen}, lamps {before}, fewest lit {least}, after {lit()}, over {St.busy() == nil}`)
+			if not seen or least >= before or lit() < before or St.busy() then table.insert(W.errors, "the new cart was not seen as it should be") end
+		end
 		local DW = W.require("src/client/DayWonder.luau")
 		for i, kind in { "phoenix", "unicorn", "serpent", "feather", "whisker", "cinder", "pale", "tempest" } do
 			DW.play({ n = 9000 + i, kind = kind, r = 6, look = 0.2, wind = 0.3, cf = env.CFrame.new(wsp.CurrentCamera.CFrame.Position + V.new(0, 0, -10)), color = "#ffaa44" })

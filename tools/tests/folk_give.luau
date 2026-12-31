@@ -60,6 +60,7 @@ local c = talking()
 check(c ~= nil, "nobody came to the counter")
 if c then
 	c.patience = 1
+	make(c.case.want, false) -- one stays on the shelf: with nothing left to sell the day is over, and nobody else comes (server/Customers, sold out)
 	local w = make(c.case.want, true)
 	for _, p in ps do Players.equip(p, nil) end
 	check(Players.equip(ps[2], w.id), "she cannot take it up")
