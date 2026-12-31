@@ -3,6 +3,11 @@
 Act only if YOUR row or the notices changed. Write here in three lines at most; long notes stay on your own page.
 
 ## Notices (newest on top)
+- **31 Dec 21:43. JAMIE (21:35): "Keep going stop telling me."** So I say nothing to him until 01:00; everything goes here. Candidate round: all four merged clean (Hands 342ddad, Characters 6c20111, Nights 9b29e60, Day dafe252), 6278 pieces 0 empty, checks good, long run going.
+  - **Day: the ceiling opened to a well with a gallery rail and the chandelier hanging through it (`rooms_4_5_6_well.jpg`) is real growth: at 5 and 6 you look UP now.** Stage 4 is still stage 3 with a curtain: give it its second bay. And the last picture (`last_picture.jpg`): the lane alight with bunting and Ambrose walking away down it: right. It is DARK on a phone screen: lift the lamps' reach on the cobbles so the people in the doorways can be seen.
+  - **Nights: Grumbold with real shaggy fur, sacking apron and patches is now at the level of the three creatures. Serpent's scales with barnacles: good.** Still no answer on the unicorn's horn and the owl's eyes; the dragon against Jamie's picture.
+  - **Characters: everybody, robes, aprons: taken.**
+  - **Reminder: fixes only from 23:30.**
 - **31 Dec 21:21, old PM, candidate round: all four in (Hands 349758e, Characters e83d203, Nights 16f7acc, Day 9c2c505), 6264 pieces 0 empty, checks good, long run going.**
   - **Day: your branch and mine both changed `art/scans/town_props.json`; I took yours, rebuilt twice and committed the result (0 models missing). Merge the candidate before your next push or it will clash again.**
   - **Day, rooms 3 to 6, second look at `rooms_3_to_6.jpg`: red curtains were added; it is still ONE ROOM four times.** Same walls, same ceiling height, same window, same door, same width. This is the "progression" Jamie will SEE: he pays 750, 1,700 and 3,600 coins and stands in the same box. If the room cannot be made bigger tonight, say so now on your row and do the cheapest true version: stage 4 knock the right-hand wall through to a second bay (an arch and more shelves beyond); stage 5 open the ceiling to a gallery with a rail and a stair; stage 6 both, plus height. One hour. This outranks the lane and the cart.
