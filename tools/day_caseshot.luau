@@ -53,7 +53,16 @@ for shot in string.gmatch(a[3], "[^;]+") do
 	local lp = (inv * at * CF(0, 0.9, 0.2)).Position
 	table.insert(lights, { a = 0, b = 0.9 * q.glow, d = { 0, 0, -1 }, k = "ffc890", kind = "PointLight", n = "Light", p = { lp.X, lp.Y, lp.Z }, r = 5, sh = false })
 	local ps = {}
+	local gone = {}
+	for ix, m in map.parts do -- the ink, moved as client/DayCase moves it
+		if string.find(m.e or "", "quill", 1, true) and Case.inWay(CF(spot.Position):PointToObjectSpace(V3(m.c[1], m.c[2], m.c[3]))) then
+			table.insert(gone, ix - 1)
+			local p = table.clone(m)
+			p.c = { (inv * (CF(0, 0, Case.aside(n[1])) * CF(table.unpack(m.c)))):GetComponents() }
+			table.insert(parts, p)
+		end
+	end
 	for name, c in W do ps[name] = { (CF(0, 0, -Case.STEP) * c):GetComponents() } end
 	local cam = inv * R.CFrame.lookAt(base * V3(n[2], n[3], n[4]), base * V3(n[5], n[6], n[7]))
-	fs.writeFile(`{a[1]}/f{k}.json`, serde.encode("json", { t = 1, parts = parts, lights = lights, crowd = { { who = who, pose = ps } }, cam = { cam:GetComponents() }, fov = n[8], dim = 0, bars = 0 }))
+	fs.writeFile(`{a[1]}/f{k}.json`, serde.encode("json", { t = 1, gone = gone, parts = parts, lights = lights, crowd = { { who = who, pose = ps } }, cam = { cam:GetComponents() }, fov = n[8], dim = 0, bars = 0 }))
 end

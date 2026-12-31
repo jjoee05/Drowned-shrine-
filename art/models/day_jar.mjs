@@ -12,7 +12,7 @@ export default k=>{const out=[];const m=k.model('day_jar',{height:.92,pack:'day'
  // coins, ten layers of about ten; each lies as it fell
  const R=rng(11);const coin=(r,h)=>merge(lathe([[0,-h],[r*.88,-h],[r,-h*1.05],[r,h*1.05],[r*.9,h*1.25],[0,h]],11));
  for(let l=0;l<10;l++){const g=[];const n=l==0?11:12;for(let i=0;i<n;i++){const big=R()>.35,r=big?.082:.066,a=i/n*2*PI*1.0+R()*.7,d=i<3?.06*R()+.03:.165+.05*R();const y=.052+l*.066+.030*R();g.push(put(shade(coin(r,.0085),(x,yy,z)=>{const e=sqrt(x*x+z*z)/r;return(.72+.28*(.5+.5*sin(x*160)*sin(z*160))*(e<.8?1:0)+.2*(e>.88?1:0))*(.75+.25*((i*7+l*3)%5)/4)}),cos(a)*min(d,.285-r),y,sin(a)*min(d,.285-r),(R()-.5)*1.0,R()*6,(R()-.5)*1.0))}
-  m.piece('tier_'+l,'Root',merge(...g),{mat:'Metal',color:l%3==1?'#b8893c':l%3==2?'#a9743a':'#c39a4b',refl:.10,shadow:false})}
+  m.piece('tier_'+l,'Root',merge(...g),{mat:'Metal',color:l%3==1?'#dcae52':l%3==2?'#cf8f4e':'#e6bd62',refl:.18,shadow:false})}
  // the cap: a round of linen pushed down over the lip and tied; it lifts when a coin goes in
  const cap=surf((u,v)=>{const a=u*2*PI,p=sin(a*11)*.5+.5*sin(a*7+1);if(v<.45){const r=v/.45*.236;return[cos(a)*r,.020+.012*(1-(v/.45)**2)+.003*sin(r*60+a*3),sin(a)*r]}const t=(v-.45)/.55,r=.236+.022*ss(0,.3,t)-.018*exp(-(((t-.42)/.14)**2))+.055*ss(.5,1,t)*(1+.55*p);return[cos(a)*r,.020-.15*t+.010*p*t,sin(a)*r]},84,18,true);
  m.piece('cap','Cap',shade(cap,(x,y,z)=>{const a=Math.atan2(z,x);return(.80+.2*sin(a*11)*ss(.02,-.12,y))*(.96+.04*sin(x*220)*sin(z*220))}).translate(0,.80,0),{mat:'Fabric',color:'#cbbb98',ao:false,shadow:true});

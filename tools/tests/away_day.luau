@@ -88,7 +88,7 @@ do
 	for r = 1, 7 do for k = 0, 9 do for _, best in { false, 1, 3, 5, 7 } do local l = C.line(function() return k / 10 end, r, best or nil) check(#l > 8 and #l < 100, "the collector talks too long: " .. l) end end end
 	for _, p in { false, { met = true, n = 0 }, { met = true, n = 1, best = 2 }, { met = true, n = 3, best = 4 }, { met = true, n = 3, best = 6 } } do check(#C.hello(p or nil) < 80, "a long hello") end
 	local top = 0
-	for t = 0, C.LONG, 0.02 do local q = C.at(t) top = math.max(top, q.lid) check(q.lid > -0.1 and q.lid < 1.25 and q.wand >= 0 and q.wand <= 1, "the case, at " .. t) end
+	for t = 0, C.LONG, 0.02 do local q = C.at(t) top = math.max(top, q.lid) check(q.lid > -0.1 and q.lid < 1.35 and q.wand >= 0 and q.wand <= 1, "the case, at " .. t) end
 	check(top > 0.99 and C.at(C.LONG).see == 0 and C.at(C.LAID).wand > 0.99 and C.at(5).lid > 0.95 and C.at(6.8).lid < 0.01, "the case does not open and shut")
 	for t = 0, C.LONG, 0.02 do local a, r, b, l = C.hands(t) check(a >= 0 and b >= 0 and r.Magnitude < 3.2 and l.Magnitude < 3.2, "his hands, at " .. t) end
 	do local _, r0, _, l0 = C.hands(0) for t = 0.02, C.LONG, 0.02 do local _, r, _, l = C.hands(t) check((r - r0).Magnitude < 0.24 and (l - l0).Magnitude < 0.24, "a hand jumps at " .. t) r0, l0 = r, l end end

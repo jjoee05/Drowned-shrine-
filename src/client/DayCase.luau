@@ -13,7 +13,13 @@ require("./Anim/day_case").plan = Plan.hands -- his hands and the case go by the
 local Case = {}
 local live = nil
 local GLOW = { "#ffc890", "#ffc890", "#cfe0b0", "#a9c8ff", "#d7b0ff", "#ffd27a", "#ffe9b8" }
-local function stop() if live then live.folder:Destroy() live = nil end end
+local function stop()
+	local w = live
+	live = nil
+	if not w then return end
+	for _, q in w.moved do if q[1].Parent then q[1].CFrame = q[2] end end
+	w.folder:Destroy()
+end
 local function start(q)
 	stop()
 	local folder = Instance.new("Folder")
@@ -30,7 +36,13 @@ local function start(q)
 	rp.FilterDescendantsInstances = not_
 	local ok, hit = pcall(workspace.Raycast, workspace, over.Position, V3(0, -4, 0), rp)
 	local y = if ok and hit then hit.Position.Y else q.cf.Y + 3.95
-	local w = { q = q, rig = rig, folder = folder, wands = {}, base = CF(over.X, math.clamp(y, q.cf.Y + 2.4, q.cf.Y + 4.6), over.Z) * q.cf.Rotation * A(0, math.pi, 0) } -- its +Z is our side
+	local w = { q = q, rig = rig, folder = folder, wands = {}, moved = {}, base = CF(over.X, math.clamp(y, q.cf.Y + 2.4, q.cf.Y + 4.6), over.Z) * q.cf.Rotation * A(0, math.pi, 0) } -- its +Z is our side
+	for _, n in { "Area_road3", "Area_road2", "Area_road", "Shop2", "Shop3", "Shop4", "Shop5", "Shop6" } do
+		local map = workspace:FindFirstChild(n)
+		for _, d in map and map:GetDescendants() or {} do
+			if d:IsA("BasePart") and d.Parent and string.find(d.Parent.Name, "quill", 1, true) and Plan.inWay(w.base:PointToObjectSpace(d.Position)) then table.insert(w.moved, { d, d.CFrame }) end
+		end
+	end
 	if q.actor and q.actor.Parent then q.actor:SetAttribute("CaseAt", (q.cf * CF(0, 0, -Plan.STEP)):PointToObjectSpace(w.base.Position)) end
 	for i, x in q.wands do
 		local r = Plan.SLOTS[i] and Rig.new(x.model, { scale = 0.52, colors = x.colors }, folder, meshes)
@@ -54,6 +66,11 @@ local function step()
 	if t > Plan.LONG then return stop() end
 	local q = Plan.at(math.max(0, t))
 	local at = w.base * Plan.where(q)
+	local aside = w.base.LookVector * -Plan.aside(t)
+	if aside ~= w.aside then
+		w.aside = aside
+		for _, m in w.moved do m[1].CFrame = m[2] + aside end
+	end
 	if q.see < 0.5 then at = CF(0, -300, 0) end
 	w.rig.pose.Lid = A(-2.1 * q.lid, 0, 0)
 	w.rig:apply(at)

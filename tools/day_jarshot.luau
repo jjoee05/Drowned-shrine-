@@ -55,10 +55,10 @@ for shot in string.gmatch(a[3], "[^;]+") do
 	end
 	for i = 1, Plan.POUR do
 		local c = Plan.pour(i, x, us, rise, ground(Plan.rest(i, us)))
-		if c then local q = F * c table.insert(parts, { s = "Cylinder", z = { 0.025, 0.2, 0.2 }, c = { (inv * q):GetComponents() }, k = if i % 3 == 0 then "a9743a" else "c39a4b", m = "Metal", t = 0, r = 0.12, sh = true, e = "" }) end
+		if c then local q = F * c table.insert(parts, { s = "Cylinder", z = { 0.025, 0.2, 0.2 }, c = { (inv * q):GetComponents() }, k = if i % 3 == 0 then "cf8f4e" else "e6bd62", m = "Metal", t = 0, r = 0.22, sh = true, e = "" }) end
 	end
 	local lp = (inv * J * CF(0, 0.55, 0)).Position
-	table.insert(lights, { a = 0, b = math.max(0, 0.9 - math.max(0, x)), d = { 0, 0, -1 }, k = "ffc46e", kind = "PointLight", n = "Light", p = { lp.X, lp.Y, lp.Z }, r = 4.5, sh = false })
+	table.insert(lights, { a = 0, b = 0.9 - 0.3 * math.clamp(x, 0, 1), d = { 0, 0, -1 }, k = "ffc46e", kind = "PointLight", n = "Light", p = { lp.X, lp.Y, lp.Z }, r = 4.5, sh = false })
 	local cam = inv * R.CFrame.lookAt(base * V3(v[2], v[3], v[4]), base * V3(v[5], v[6], v[7]))
 	fs.writeFile(`{a[1]}/f{k}.json`, serde.encode("json", { t = 1, gone = gone, parts = parts, lights = lights, crowd = {}, cam = { cam:GetComponents() }, fov = v[8], dim = 0, bars = 0 }))
 end

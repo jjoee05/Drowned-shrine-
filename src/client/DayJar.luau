@@ -93,7 +93,7 @@ local function throw(w, gain, level)
 	local n = Plan.count(gain)
 	for i = 1, n do
 		local p = Instance.new("Part")
-		p.Shape, p.Material, p.Color, p.Reflectance = Enum.PartType.Cylinder, Enum.Material.Metal, Color3.fromHex(if i % 3 == 0 then "#a9743a" else "#c39a4b"), 0.12
+		p.Shape, p.Material, p.Color, p.Reflectance = Enum.PartType.Cylinder, Enum.Material.Metal, Color3.fromHex(if i % 3 == 0 then "#cf8f4e" else "#e6bd62"), 0.22
 		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
 		p.Size = V3(0.025, 0.21, 0.21)
 		p.CFrame = CF(0, -300, 0)
@@ -121,7 +121,7 @@ local function step(dt)
 			w.pour = {}
 			for i = 1, Plan.POUR do
 				local p = Instance.new("Part")
-				p.Shape, p.Material, p.Color, p.Reflectance = Enum.PartType.Cylinder, Enum.Material.Metal, Color3.fromHex(if i % 3 == 0 then "#a9743a" else "#c39a4b"), 0.12
+				p.Shape, p.Material, p.Color, p.Reflectance = Enum.PartType.Cylinder, Enum.Material.Metal, Color3.fromHex(if i % 3 == 0 then "#cf8f4e" else "#e6bd62"), 0.22
 				p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
 				p.Size = V3(0.025, 0.2, 0.2)
 				p.CFrame = CF(0, -300, 0)
@@ -145,7 +145,7 @@ local function step(dt)
 		end
 		if x > 0.55 and not w.fell then w.fell = true sound(w, "coin", 0.9, 0.8) sound(w, "coins", 0.9, 0.9) end
 		if x > 0.95 and not w.fell2 then w.fell2 = true sound(w, "coins", 0.7, 1.1) end
-		w.light.Brightness = math.max(0, 0.9 - x)
+		w.light.Brightness = 0.9 - 0.3 * math.min(1, x) -- it goes on lying over what has run out
 		if x > 9 then -- nobody took us away (a room that is still to be built): it stands up again, empty
 			for _, p in w.pour do p:Destroy() end
 			w.rig.pose.Cap = nil

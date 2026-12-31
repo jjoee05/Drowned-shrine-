@@ -20,11 +20,15 @@ function Case.at(t: number)
 	local land = if t > 0.6 then 0.03 * exp(-(t - 0.6) * 9) * abs(sin((t - 0.6) * 16)) else 0
 	local gone = sm(7.15, 7.8, t)
 	local lid = sm(0.98, 1.62, t) + (if t > 1.62 and t < 3 then 0.035 * exp(-(t - 1.62) * 5) * sin((t - 1.62) * 17) else 0) -- it falls the last bit by itself, and gives
-	lid *= (0.86 + 0.32 * sm(3.2, 4.0, t)) * (1 - sm(6.05, 6.75, t) ^ 1.3) -- upright towards us; once it is on his side it leans right back, so that we see him over it
+	lid *= (0.76 + 0.52 * sm(3.2, 4.0, t)) * (1 - sm(6.05, 6.75, t) ^ 1.3) -- upright towards us; once it is on his side it leans right back, so that we see him over it
 	local k = max(1 - down, gone) -- 1 = down in front of him, behind the counter: it comes over the edge and goes back over it
 	return { up = 0.50 * sin(pi * math.min(1, k * 1.15)) - 1.9 * k * k + land, back = 1.12 * k, see = sm(0, 0.10, t) * (1 - sm(7.65, 7.8, t)), lid = lid, wand = sm(2.05, Case.LAID, t), glow = sm(1.1, 1.8, t) * (1 - sm(6.2, 6.7, t)),
 		turn = pi * (1 - sm(2.85, 3.75, t)) }
 end
+-- what stands in the way of it on the counter (the ink and its quill) is moved towards us before it comes, and back afterwards
+Case.ASIDE = 0.42
+function Case.aside(t: number): number return Case.ASIDE * sm(-0.35, 0.1, t) * (1 - sm(7.2, 7.7, t)) end
+function Case.inWay(p: Vector3): boolean return abs(p.X) < 1.0 and p.Z > 0.45 and p.Z < 1.15 and abs(p.Y) < 1.5 end -- p from the middle of the case, +Z = our side
 function Case.where(q): CFrame return CF(0, q.up, -q.back) * A(0, q.turn, 0) end -- in the counter's space: +Z = our side, so he is at -Z, his right hand at -X
 -- his hands, in the same space: how much of each is busy with it, and where
 local function grip(q, side) return CF(0, q.up, -q.back) * V3(side * 1.03, 0.17, -0.20) end
