@@ -16,8 +16,8 @@ for q in('R','L'):
 fr=lambda y:np.interp(y,[c_[1] for c_ in TC],TR)
 def face(y,x,out=0): c=np.array([np.interp(y,[c_[1] for c_ in TC],[c_[i] for c_ in TC]) for i in range(3)]);r=fr(y)*1.10;return A(x,y,c[2]-np.sqrt(max(.05,r*r-(x-c[0])**2))-out)
 EY={q:J['Eye'+q] for q in('R','L')};mc=J['Maw']
-for q,o in EY.items(): B.egg(o+A(0,0,.05),(.66,.60,.42),.18,flow=UP);B.egg(o+A(0,.02,-.42),(.42,.34,.62),.10,cut=True)
-B.cone(mc+A(-.85,.42,-.05),mc+A(.1,.0,-.12),.10,.13,.10,cut=True).cone(mc+A(.1,.0,-.12),mc+A(.80,-.42,-.02),.13,.09,.10,cut=True)
+for q,o in EY.items(): B.egg(o+A(0,0,.05),(.66,.60,.42),.18,flow=UP);B.egg(o+A(0,.02,-.42),(.52,.40,.80),.10,cut=True)
+B.cone(mc+A(-.85,.42,-.05),mc+A(.1,.0,-.12),.16,.34,.10,cut=True).cone(mc+A(.1,.0,-.12),mc+A(.80,-.42,-.02),.34,.14,.10,cut=True)
 hh=J['Heart'];B.egg(hh+A(0,.4,-.3),(.32,1.5,.5),.2,cut=True).egg(A(-1.4,16.4,.8),(.5,.8,.5),.2,cut=True)
 nose=(EY['R']+EY['L'])/2+A(0,-1.05,-.05);B.cone(nose+A(0,.6,.1),nose+A(.05,-.25,-.35),.24,.30,.2,flow=UP)
 print('wood');v,n,f=mesh(B,(-8.6,.0,-8.2),(8.6,31.4,8.4),.185,76000)
@@ -31,8 +31,8 @@ def bark(p,F): # oak: long plates between deep furrows, cracked across
     d=unit(F);x=unit(np.cross(d,A(.21,.13,.97)));y=np.cross(d,x);w=.35*fbm(p*.5,4);u=(p*d).sum(1);q=np.c_[u*.42,(p*x).sum(1)*2.6+w,(p*y).sum(1)*2.6+w];a=np.clip(ridge(q,2),0,1)**1.6;b=np.clip(ridge(np.c_[u*2.2,q[:,1]*.8,q[:,2]*.8],6),0,1)**3;c=np.clip(ridge(q*A(2.5,2.6,2.6),9),0,1)**2;return a,b,c
 C0,C1,C2,DK,ALG,LIC=map(hexc,('#6b6152','#8d8371','#4d4438','#1b1612','#5d6a3c','#a3a88c'))
 def paint(p,n_,a,b,c):
-    t=fbm(p*.45,5);t2=fbm(p*2.2,7);k_=mix(np.repeat(C0[None],len(p),0),np.repeat(C1[None],len(p),0),np.clip(.45+.8*t+.5*t2,0,1));k_=mix(k_,np.repeat(C2[None],len(p),0),ss(.05,.4,-t)*.7);k_=mix(k_,np.repeat(DK[None],len(p),0),np.clip(.88*a+.40*b+.25*c,0,.93));al=np.clip(ss(-.1,.5,n_[:,2]*.6+.8*fbm(p*.5,11)+.4*n_[:,1])*ss(17,3,p[:,1])*.7,0,.75);k_=mix(k_,np.repeat(ALG[None],len(p),0)*(1-.55*a)[:,None],al);li=ss(.34,.42,noise(p*1.1,13)+.3*noise(p*4,2))*(p[:,1]>4)*(1-a);k_=mix(k_,np.repeat(LIC[None],len(p),0),li*.65);dead=ss(21,27,p[:,1])*.7;k_=mix(k_,np.repeat(hexc('#a59d8c')[None],len(p),0)*(1-.5*a)[:,None],dead);md=ss(1.6,.2,p[:,1]+.5*t2)*.6;return mix(k_,np.repeat(hexc('#352a1e')[None],len(p),0),md)
-F=grain(v);a,b,c=bark(v,F);nk=np.minimum(np.linalg.norm(v-EY['R'],axis=1),np.linalg.norm(v-EY['L'],axis=1));sc=np.clip(np.interp(v[:,1],[0,3,10,18,26,31],[.5,1,1,.75,.35,.1])*np.where(np.abs(v[:,0])>2.4,.6,1),0,1)*ss(.45,.9,nk);d=sc*(-.26*a-.10*b-.07*c+.10*fbm(v*.8,1))-np.clip(np.sin((nk-.35)*17),-1,1)*.045*ss(1.5,.6,nk);p,m=push(v,n,f,d);col=paint(v,m,a,b,c)
+    t=fbm(p*.45,5);t2=fbm(p*2.2,7);k_=mix(np.repeat(C0[None],len(p),0),np.repeat(C1[None],len(p),0),np.clip(.45+.8*t+.5*t2,0,1));k_=mix(k_,np.repeat(C2[None],len(p),0),ss(.05,.4,-t)*.7);k_=mix(k_,np.repeat(DK[None],len(p),0),np.clip(1.15*a+.55*b+.35*c,0,.96));al=np.clip(ss(-.1,.5,n_[:,2]*.6+.8*fbm(p*.5,11)+.4*n_[:,1])*ss(17,3,p[:,1])*.7,0,.75);k_=mix(k_,np.repeat(ALG[None],len(p),0)*(1-.55*a)[:,None],al);li=ss(.34,.42,noise(p*1.1,13)+.3*noise(p*4,2))*(p[:,1]>4)*(1-a);k_=mix(k_,np.repeat(LIC[None],len(p),0),li*.65);dead=ss(21,27,p[:,1])*.7;k_=mix(k_,np.repeat(hexc('#a59d8c')[None],len(p),0)*(1-.5*a)[:,None],dead);md=ss(1.6,.2,p[:,1]+.5*t2)*.6;return mix(k_,np.repeat(hexc('#352a1e')[None],len(p),0),md)
+F=grain(v);a,b,c=bark(v,F);nk=np.minimum(np.linalg.norm(v-EY['R'],axis=1),np.linalg.norm(v-EY['L'],axis=1));sc=np.clip(np.interp(v[:,1],[0,3,10,18,26,31],[.5,1,1,.75,.35,.1])*np.where(np.abs(v[:,0])>2.4,.6,1),0,1)*ss(.45,.9,nk);d=sc*(-.46*a-.18*b-.12*c+.12*fbm(v*.8,1))-np.clip(np.sin((nk-.35)*17),-1,1)*.045*ss(1.5,.6,nk);p,m=push(v,n,f,d);col=paint(v,m,a,b,c)
 hole=np.maximum.reduce([ss(.44,.30,nk)*(np.abs(v[:,2]-EY['R'][2])<.7)*(n[:,2]>-.2),ss(.30,.12,np.linalg.norm((v-mc-A(0,.02,0))*A(.28,1.1,.5)+A(0,(v[:,0]-mc[0]).mean()*0,0),axis=1))*.9,ss(.5,.2,np.linalg.norm((v-hh-A(0,.4,-.05))*A(1.4,.30,1),axis=1))*.7]);col=col*(1-.88*hole)[:,None]
 k.add('bark','Bark',dict(v=p,n=m,c=col,i=f,src=v,W=W(v)))
 # ── plates of bark lifting, moss, brackets, ivy, twigs, the last leaves
@@ -61,14 +61,14 @@ k.add('fungus','Skin',*br)
 # ── eyes deep in their knots, lids of bark (Anim/walking_tree slides them), the dark in the mouth
 ey=[];ld=[]
 for q,s in(('R',1),('L',-1)):
-    o=EY[q]+A(0,0,.10);d_=unit(A(.35*(EY[q][0]-.35),0,-1));ey.append(k.on('Eye'+q,eye(o,d_,.34,('#b98a34','#5e3f16'),slit=(.16,.55))))
+    o=EY[q]+A(0,0,.10);d_=unit(A(.35*(EY[q][0]-.35),0,-1));ey.append(k.on('Eye'+q,eye(o,d_,.27,('#e0a030','#6e3f10'),slit=(.16,.55))))
     for nm,sg in(('Lidup',1),('Lidlow',-1)):
-        def fl_(u,vv,sg=sg,o=o): a=(u-.5)*2.7;b=vv*1.45;return o+np.c_[.44*np.sin(a)*np.cos(b*.5),sg*(.42*np.sin(b)*(.4+.6*np.cos(a*.8))-.01),-.10-.34*np.cos(b)*np.cos(a*.75)-.03*np.sin(b*14)]
+        def fl_(u,vv,sg=sg,o=o): a=(u-.5)*2.7;b=vv*1.45;return o+np.c_[.37*np.sin(a)*np.cos(b*.5),sg*(.35*np.sin(b)*(.4+.6*np.cos(a*.8))-.01),-.10-.34*np.cos(b)*np.cos(a*.75)-.03*np.sin(b*14)]
         t=sheet(fl_,16,14,lambda u,vv,p:mix(flat('#2a221a',len(u)),flat('#7a6f5e',len(u)),np.clip(vv*1.6,0,1))*(.75+.35*np.abs(np.sin(vv*19)))[:,None]);ld.append(k.on(nm+q,outward(t,o)))
-def mw(u,vv): x=(u-.5)*1.7;return mc+np.c_[x,-.48*x+.10*np.sin(x*5)+(vv-.5)*.55*np.sqrt(np.maximum(.02,1-(x/.86)**2)),.22-.04*np.cos((vv-.5)*3)]
+def mw(u,vv): x=(u-.5)*1.7;return mc+np.c_[x,-.48*x+.10*np.sin(x*5)+(vv-.5)*.95*np.sqrt(np.maximum(.02,1-(x/.86)**2)),.22-.04*np.cos((vv-.5)*3)]
 t=sheet(mw,18,6,lambda u,vv,p:flat('#0c0806',len(u)));t=t if t['n'][:,2].mean()<0 else dict(t,i=t['i'][:,::-1],n=-t['n']);ld.append(k.on('Maw',t))
 tt=[]
-for i in range(9): x=(i-4)*.17;pz=mc+A(x,-.48*x+.10*np.sin(x*5)+.13,-.06);l=R.uniform(.12,.30);tt.append(k.on('Trunk1',tube([pz+A(0,.08,.05),pz-A(0,l*.6,0),pz-A(R.normal(0,.03),l,-.02)],lambda t:.045*(1-.85*t),lambda u,vv,p:flat('#8a7a5e',len(u)),5,5)))
+for i in range(13): x=(i-6)*.125;pz=mc+A(x,-.48*x+.10*np.sin(x*5)+(.30 if i%2 else -.30)*np.sqrt(max(.05,1-(x/.9)**2)),-.10);l=R.uniform(.22,.50)*(1 if i%2 else -1);tt.append(k.on('Trunk1',tube([pz+A(0,.10*np.sign(l),.05),pz-A(0,l*.6,0),pz-A(R.normal(0,.03),l,-.02)],lambda t:.075*(1-.9*t),lambda u,vv,p:flat('#8a7a5e',len(u)),5,5)))
 k.add('eyes','Eyes',*ey);k.add('lids','Bark',*ld,*tt)
 # ── the light in its grain: one long split from the root to the crown, seen only when it is awake
 sm=[]

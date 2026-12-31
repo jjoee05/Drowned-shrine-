@@ -190,7 +190,7 @@ function Bots.add(w, team, name, o)
 						send("BuyUpgrade", "stage")
 						task.wait(9)
 					end
-					local spend = b.state.coins * 0.45
+					local spend = if nextS then 0 else b.state.coins * 0.45 -- nothing on the bench runs out any more: whoever saves for the next shop buys no sticks. It ate half the takings, and the shops came days later than for a person
 					for i = #Items.supplies, 1, -1 do
 						local x = Items.supplies[i]
 						if x.stage <= b.state.stage and x.cost <= spend and x.mat ~= "jam" and x.mat ~= "rope" then
