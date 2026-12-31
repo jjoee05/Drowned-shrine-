@@ -123,7 +123,7 @@ function Players.equip(p: Player, wandId: string?)
 	local i = infos[p]
 	if not i then return false end
 	if wandId then
-		if not State.data.wands[wandId] then return false end
+		if not State.data.wands[wandId] or State.data.wands[wandId].keep then return false end -- keep: somebody in the queue has chosen it (server/DayLine)
 		for _, o in infos do if o ~= i and o.wandId == wandId then return false end end
 	end
 	i.wandId = wandId
@@ -146,7 +146,7 @@ function Players.autoEquip()
 		if i.wandId and not State.data.wands[i.wandId] then i.wandId = nil end
 		if i.wandId then used[i.wandId] = true end
 	end
-	for id, w in State.data.wands do if not used[id] then table.insert(free, w) end end
+	for id, w in State.data.wands do if not used[id] and not w.keep then table.insert(free, w) end end
 	table.sort(free, function(a, b) return if a.power ~= b.power then a.power > b.power else a.id < b.id end)
 	for _, p in order do
 		local i = infos[p]

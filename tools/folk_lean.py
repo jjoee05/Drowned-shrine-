@@ -41,7 +41,7 @@ def hats(b): # every brim was a flat plate and every ribbon a thread standing of
     q=np.random.default_rng(len(P)).uniform(0,6.28,3)
     def bend(p):
         p=p.copy();x,z=p[:,0]-cx,p[:,2]-cz;r=np.hypot(x,z)+1e-9;t=np.clip((r-rc)/(rm-rc),0,1);t=t*t*(3-2*t)*.5+t*t*.5;f=np.arctan2(x,-z);s=np.abs(np.sin(f))
-        if wide: p[:,1]+=t*(.050*s**2-.030*(1-s**2)+.022*np.sin(2*f+q[0])*.6+.020*np.sin(3*f+q[1])+.010*np.sin(5*f+q[2]))
+        if wide: fr=np.clip(np.cos(f),0,1)**2;p[:,1]+=t*(.022*fr-(1-fr)*(.045+.050*np.clip(-np.cos(f),0,1))+.6*(1-.6*fr)*(.030*np.sin(2*f+q[0])+.034*np.sin(3*f+q[1])+.016*np.sin(5*f+q[2]))) # soft felt: it hangs at the sides and behind, and leaves the face free
         else:
             k=(.165 if tall else .12)*s**3;p[:,1]+=t*(k-.004*(1-s**2));p[:,0]-=np.sign(x)*t*k*.42
         return p
@@ -61,6 +61,12 @@ def hats(b): # every brim was a flat plate and every ribbon a thread standing of
     R['POSITION'][:]=B.astype(R['POSITION'].dtype)
     c=R['COLOR_0'];g=u8(c);v=c[:,:3].astype(float)/g
     if np.median(v.max(1)-v.min(1))<.07 and np.median(v)>.25: c[:,:3]=(np.clip(v*.16,0,1)*g).astype(c.dtype) # a pale grey ribbon read as air between brim and crown
+    ring=(r>.30)&(r<.40);seat=np.percentile(P[ring,1],10)-b.B['EyeR'][1] if ring.any() else 0
+    if seat>.17: # it stood on the hair like a plate on a pole
+        for m in (H,R): m['POSITION'][:,1]-=.045
+        rim=b.B['EyeR'][1]+seat-.045
+        for n,m in b.M.items(): # what is under the hat is pressed flat
+            if n.startswith('hair'): q=m['POSITION'].astype(float);t=np.clip((q[:,1]-rim)/.06,0,1);q[:,0]=cx+(q[:,0]-cx)*(1-.10*t);q[:,2]=cz+(q[:,2]-cz)*(1-.10*t);q[:,1]-=.055*t;m['POSITION'][:]=q.astype(m['POSITION'].dtype)
 def cuffs(b):
     for n,k in(('robe_Felt',1),('suit_Tweed',0),('waist_Tweed',0),('sleeve_Linen',2),('costume_Tweed',3)): cuff(b,n,k) # 1 turned back, 0 a hem and a clean shirt, 2 a buttoned band, 3 short sleeves: knitted wristlets
 def cuff(b,piece,robe): # a robe's sleeve was two skins, cloth and lining, that came through each other (dark specks at the elbow), and ended in a stiff ring round half the hand. The lining goes, the cloth is gathered to the wrist, and a turned-back cuff is sewn on
@@ -228,7 +234,8 @@ def locks(b): # hair ended in one clean line, like a lid. Small locks grow out o
 def lean(data):
     from folk_hand import give
     from folk_cheek import cheeks
-    b=Body(data);eyes(b);cheeks(b);hats(b);give(b);cuffs(b);pits(b);capes(b);shawls(b);locks(b);tones(b);n0,n1=thin(b);return b.bytes(),n0,n1
+    from folk_brow import brows
+    b=Body(data);eyes(b);cheeks(b);brows(b);hats(b);give(b);cuffs(b);pits(b);capes(b);shawls(b);locks(b);tones(b);n0,n1=thin(b);return b.bytes(),n0,n1
 def thin(b,share=None): # share = the same for every piece (a hand by itself)
     one=lambda P:np.round(P,4);every={};n0=n1=0
     for n,m in b.M.items():

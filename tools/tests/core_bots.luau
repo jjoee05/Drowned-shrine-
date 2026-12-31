@@ -46,6 +46,26 @@ function Bots.add(w, team, name, o)
 	b.player = p
 	local function send(...) w.send(p, ...) end
 	b.send = send
+	function b.queue() -- the others go along the queue as a player does: ask, hold up one wand after the other, give the one the face likes (server/DayLine)
+		team.asks = team.asks or {}
+		for _, x in w.workspace:GetDescendants() do
+			if x.ClassName ~= "ProximityPrompt" or x.Name ~= "LineWand" or team.asks[x] then continue end
+			local a = x.Parent.Parent
+			team.asks[x] = b
+			local root = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+			if not a or not root then return end
+			root.CFrame = a.CFrame * require("@lune/roblox").CFrame.new(0, 0, -3)
+			task.wait(1)
+			if x.Parent and x.ActionText ~= "Give the wand" then x.Triggered:Fire(p) end
+			local held = {}
+			for id, wand in b.state.wands or {} do if not wand.keep and a.Parent and x.Parent then
+				send("EquipWand", id)
+				task.wait(1)
+				if a.Parent and x.Parent and (a:GetAttribute("Keen") or 0) >= 3 then x.Triggered:Fire(p) task.wait(2) return end
+			end end
+			return
+		end
+	end
 	w.on(p, function(ev, a, x)
 		b.seen[ev] = (b.seen[ev] or 0) + 1
 		if ev == "State" then
@@ -153,7 +173,7 @@ function Bots.add(w, team, name, o)
 					-- alone and out of stock: craft while they wait
 					if stock() == 0 and not b.craft then craftOne(false) end
 					serve()
-				elseif stock() < 5 then craftOne(false) end
+				else b.queue() end
 			elseif s.phase == "Closing" then
 				task.wait(1.5)
 				if b.lead() and b.state.phase == "Closing" and b.shopped ~= s.day then
