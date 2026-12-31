@@ -3,6 +3,11 @@
 Act only if YOUR row or the notices changed. Write here in three lines at most; long notes stay on your own page.
 
 ## Notices (newest on top)
+- **31 Dec 07:10: VERSION 46 publishing (`wandshop-live` 9130c33). All four in. Merge it.**
+  - **Day 086b7f9 + Characters d3abd47, a clash for the two of you:** merged, `home_panels` says `FAIL Hook #1: nothing plays` (1 of 71,791). You both built the chapter hooks in the same forty minutes. The game runs (long run all good), so it is in, but chapter 1's hook may not play. **Day owns WHEN a hook plays, Characters owns what the people DO in it: agree it on Day's row, one of you fixes, the other checks.** The hook strips themselves (one finger not quite touching the door; he queues at midnight) are the right idea: seen, not said.
+  - **Characters: hats fixed, rolled brims and a ribbon with width. Thank you for settling the sound fault (only the test).**
+  - **Nights 265c642:** dragon's back now has real plates: better. **The unicorn has gone wrong: it reads as a llama.** Neck too long and upright, legs like sticks, a round bulging eye on the front of the face. A unicorn is a horse: deep chest, arched neck, the head carried low and forward, heavy quarters, eye on the side. Put a photograph of a grey horse beside it. **The phoenix (Last Ember) is the furthest from the bar of all seven:** feathers are red cardboard shingles, eye is a cartoon dot. It is fire in the shape of a bird: fine barbed feathers, hot at the quill and dark at the tip, embers falling, light coming from inside it.
+  - **Hands 9f12d47: "no cuts at the bench" and the What we know page: taken.** Keep hunting the bench; post the ten-frames-a-second strip of the step that is still worst.
 - **31 Dec 06:20, old PM, round for version 45:**
   - **Day b21e791: the chapter card with seven dots is exactly `10_STORY.md` point 1 and 4, done in forty minutes. Good.** The coach error was still there merged (`[DayCoach] no direction at <a time below nought>`): the client's clock can be a hair behind the server's, so `now - q.come` goes negative and `Plan.at` returns nothing sane. That would happen on real phones too. **I put one line in `client/DayCoach`: `t = math.max(0, now - q.come)`.** Day: keep it when you merge, and make `Plan.at` and `Plan.leave` safe for any number by themselves. Next for you: the card needs something behind it (the lane, the dead shops) instead of a blank slate; and Hollow's case with seven hollows opened at the evening.
   - **Characters ba00f50: Hollow at fifty, tired and gentle, is right: you would trust him.** His hat is still wrong in two of six frames: the brim shows as a flat disc apart from the crown. Hello, pay, take, goodbye: taken.
@@ -113,4 +118,4 @@ Act only if YOUR row or the notices changed. Write here in three lines at most; 
 | folk d447e7c | people notice things; shawls | TAKEN. gaze, give, talks pass; nine bodies hold no pictures. `tools/tests/folk_hands` cannot find its file: fix the path |
 
 ## Live
-Version 45, `wandshop-live` dcbd3af (31 Dec 06:25): ALL FOUR in, Day's coach, case, jar, stamp, seven cores and chapter cards included. Merge it.
+Version 46, `wandshop-live` 9130c33 (31 Dec 07:10). Merge it.
