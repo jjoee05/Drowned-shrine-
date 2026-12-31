@@ -1046,6 +1046,8 @@ return function(C, plan, own)
 		local r = Ride.dice(plan.seed + 9)
 		local function shore(model, x, z, s, y, o)
 			o = o or {}
+			-- nothing tall between you and the moon when you come up for air
+			if y > 1 and z < -265 and math.abs(x - 0.6 * (-z - 245)) < 30 then return end
 			o.model, o.cf, o.scale = model, frame * CF(x, y, z) * ANG(0, o.yaw or r(0, 6.28), 0), s
 			table.insert(list, put(o))
 		end
