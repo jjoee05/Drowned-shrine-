@@ -117,6 +117,12 @@ def face(b,wide=1.,long=1.,nose=0.,chin=0.):
         q=p.copy();y=p[:,1];w=ss(h[1]-.12,h[1]+.06,y);q[:,0]*=1+(wide-1)*w;q[:,1]=np.where(y>h[1]-.1,h[1]-.1+(y-h[1]+.1)*(1+(long-1)*w),y)
         n=np.exp(-(p[:,0]/.055)**2-((y-e[1]+.115)/.075)**2)*ss(e[2]+.02,e[2]-.10,p[:,2]);q[:,2]-=nose*n;q[:,1]-=nose*.35*n;c=np.exp(-(p[:,0]/.09)**2-((y-e[1]+.37)/.06)**2)*ss(e[2]+.12,e[2],p[:,2]);q[:,2]-=chin*c;return q
     return f
+FB=('Head','Jaw','EyeR','LidR','BrowR','MouthR','EyeL','LidL','BrowL','MouthL','HairB','Beard1','Beard2')
+def newhead(b,a,k,parts=('eyes','brow','hair','head')): # somebody else's head on this neck; the piece called hands also holds the inside of the mouth and the lids
+    b.drop('head','eyes','brow','hair')
+    for x in parts: b.borrow(a,x,'Neck',k)
+    b.cut('hands',lambda p:p[:,1]<b.B['Neck'][1]-.3);a.cut('hands',lambda p:p[:,1]>a.B['Neck'][1]-.1);b.borrow(a,'hands','Neck',k)
+    for n in FB: b.bone(n,b.B['Neck']+(a.B[n]-a.B['Neck'])*k)
 def ambrose():
     b=Body('hob');e=b.B['EyeR'];y0=e[1]-.37
     stout(b,.36,.40,.09);b.shape(lambda p:p+np.stack([p[:,0]*.06,0*p[:,0],np.where(p[:,2]>0,.05,-.10)],1)*ss(2.,4.,p[:,1])[:,None],'cloak','lining','clasp')
@@ -131,14 +137,28 @@ def ambrose():
     P,I,U,Q=tubes(L);T=np.array(T)[Q];g=.80+.20*np.sin(np.arange(len(P))*2.4);col=lin('#b88a52')*(T*g*(.78+.34*U))[:,None];hang=ss(.12,.75,U);b.add('beard_Hair','tash_Hair',P,I,col,{'Jaw':(1-ss(.05,.30,U)),'Beard1':ss(.05,.30,U)*(1-hang*.6),'Beard2':hang*.45,'Chest':ss(.25,.7,U)*.55})
     b.shape(lambda p:(p-[0,e[1]-.19,0])*[1.7,1.6,1.25]+[0,e[1]-.196,.022],'tash')
     b.shape(lambda p:p+np.stack([0*p[:,0],.012+0*p[:,0],-.02+0*p[:,0]],1),'brow')
-    hy=b.M['hat_Felt']['POSITION'][:,1].min()
-    def hat(p): h=np.maximum(0,p[:,1]-hy-.10);q=(p-[0,hy,0])*[1.10,1.25,1.10]+[0,hy,0];q[:,0]+=h*.30;q[:,2]+=h*.25;q[:,1]+=.045*np.sin(p[:,0]*4+1)*ss(.3,.6,np.hypot(p[:,0],p[:,2]));return q
-    b.shape(hat,'hat','band');b.renormal('robe','beard','hat','cloak','lining')
-    for s,c in (('robe','#6b4a30'),('cloak','#2f6b46'),('lining','#7a4a2a'),('hat','#5a4030'),('band','#a8502c'),('beard','#b88a52'),('tash','#c09258'),('hair','#a5794a'),('brow','#8f6a3c'),('boots','#3a2a1c')): b.paint(s,c,.9)
+    hy=b.M['hat_Felt']['POSITION'][:,1].min();b.drop('hat','band');h=b.B['Head'];r=np.random.default_rng(11);n=64;cz=h[2]-.02
+    prof=[(.245,-.02),(.26,.01),(.46,.0),(.70,.015),(.86,.05),(.90,.085),(.86,.10),(.68,.055),(.45,.04),(.285,.07),(.270,.15),(.262,.22),(.255,.30),(.245,.38),(.225,.46),(.196,.54),(.160,.61),(.115,.67),(.062,.71),(0,.72)];V=[];C=[] # wide, crumpled, sat on more than once: the hat everybody remembers
+    for i,(R_,y) in enumerate(prof):
+        for k in range(n):
+            a=2*np.pi*k/n;up=ss(.12,.40,y);br=ss(.30,.85,R_)*(y<.12);w=br*(.075*np.sin(2*a+.6)+.045*np.sin(3*a+2.2)+.018*np.sin(7*a));f=1+up*(.10*np.sin(2*a+y*9)+.07*np.sin(3*a-y*13+1)+.04*np.sin(6*a+y*21));sag=-.16*up*np.exp(-(np.angle(np.exp(1j*(a-3.6)))/1.1)**2);V.append([R_*f*np.sin(a)+.13*max(0,y-.2),hy+y*1.02+w+sag-.030*np.sin(y*26+a)*up,cz-R_*f*np.cos(a)*1.07+.20*max(0,y-.2)]);q=.80+.26*r.uniform()+.20*np.sin(y*26+a)*up-.12*br;C.append(lin('#5a4030')*q if not .06<y<.17 or R_>.35 else lin('#a8502c')*(.85+.25*r.uniform()))
+    I=np.array([[i*n+k,i*n+(k+1)%n,(i+1)*n+k] for i in range(len(prof)-1) for k in range(n)]+[[i*n+(k+1)%n,(i+1)*n+(k+1)%n,(i+1)*n+k] for i in range(len(prof)-1) for k in range(n)]);V=np.array(V);tp=.6*ss(.35,.7,V[:,1]-hy);b.add('hat_Felt','robe_Felt',V,I[:,::-1],np.array(C),{'Hat':1-tp,'HatTip':tp})
+    # the staff: a root that was asked nicely, and what it holds. Hangs on GripL; its long axis is the grip's -Z (client/Anim/customer stands it up)
+    G=b.B['GripL'];m=40;t=np.linspace(-2.35,3.05,m);wx,wy=.035*np.sin(t*1.7+1)+.018*np.sin(t*4.1),.030*np.sin(t*1.3)+.016*np.sin(t*5.3);rad=(.052+.012*np.sin(t*6.1)+.010*np.sin(t*11))*(1-.25*ss(-.5,-2.3,t))
+    L=[(np.stack([wx,wy,-t],1),rad,1.)];T=[1.]
+    for q in range(5): # roots that close round the crystal
+        a=q*2*np.pi/5+.3;u=np.linspace(0,1,14);o=.055+.135*np.sin(u*np.pi*.80);L.append((np.stack([wx[-1]+o*np.cos(a+u*1.1),wy[-1]+o*np.sin(a+u*1.1),-(2.95+u*.62)],1),.030*(1-.72*u),1.));T.append(1.1)
+    P,I,U,Q=tubes(L,7);P=P+G;b.add('staff_Leather','boots_Leather',P,I,lin('#6a4c30')*(np.array(T)[Q]*(.80+.28*np.sin(np.arange(len(P))*1.7)))[:,None],{'GripL':np.ones(len(P))})
+    c0=np.array([wx[-1],wy[-1],-3.33]);kv=[];ks=6 # the crystal: six sides, a point at each end
+    for z,q in ((-.24,0.),(-.13,.075),(.12,.088),(.29,0.)):
+        for g in range(ks): kv.append(c0+[q*np.cos(g*np.pi/3+z),q*np.sin(g*np.pi/3+z),-z])
+    kv=np.array(kv);ki=np.array([[a*ks+g,a*ks+(g+1)%ks,(a+1)*ks+g] for a in range(3) for g in range(ks)]+[[a*ks+(g+1)%ks,(a+1)*ks+(g+1)%ks,(a+1)*ks+g] for a in range(3) for g in range(ks)]);fv=kv[ki].reshape(-1,3)+G;fi=np.arange(len(fv)).reshape(-1,3);b.add('crystal_Eyes','eyes_Eyes',fv,fi,np.repeat(np.linspace(.75,1.25,len(ki))[:,None],3,0)*np.array([.52,.86,.74]),{'GripL':np.ones(len(fv))})
+    b.renormal('robe','cloak','lining')
+    for s,c in (('robe','#6b4a30'),('cloak','#2f6b46'),('lining','#7a4a2a'),('beard','#b88a52'),('tash','#c09258'),('hair','#a5794a'),('brow','#8f6a3c'),('boots','#3a2a1c')): b.paint(s,c,.9)
     b.scale(1.03);b.save('ambrose')
 def hollow():
-    b=Body('brimble');k=Body('crake');b.drop('tash');b.borrow(k,'cloak','Chest',[.93,b.B['Chest'][1]/k.B['Chest'][1],.95]);b.borrow(k,'lining','Chest',[.93,b.B['Chest'][1]/k.B['Chest'][1],.95]);b.borrow(k,'clasp','Chest',[.93,b.B['Chest'][1]/k.B['Chest'][1],.95])
-    b.shape(face(b,.86,1.07,-.045,.02),'head','eyes','brow','hair');hy=b.M['hat_Felt']['POSITION'][:,1].min();b.shape(lambda p:(p-[0,hy,0])*[.94,1.12,.94]+[0,hy+.03,0],'hat','band')
+    b=Body('brimble');k=Body('crake');b.drop('tash');hb=b.B['Head'].copy();newhead(b,Body('ned'),1.0);b.shape(lambda p:p+(b.B['Head']-hb),'hat','band');b.borrow(k,'cloak','Chest',[.93,b.B['Chest'][1]/k.B['Chest'][1],.95]);b.borrow(k,'lining','Chest',[.93,b.B['Chest'][1]/k.B['Chest'][1],.95]);b.borrow(k,'clasp','Chest',[.93,b.B['Chest'][1]/k.B['Chest'][1],.95])
+    thin=face(b,.93,1.035,.004,.006);b.shape(thin,'head','eyes','brow','hair','hands');[b.bone(n,thin(b.B[n][None])[0]) for n in FB if n not in('Head','HairB')];hy=b.M['hat_Felt']['POSITION'][:,1].min();b.shape(lambda p:(p-[0,hy,0])*[.94,1.12,.96]+[0,hy+.02,0],'hat','band')
     for s,c in (('suit','#4d545e'),('cloak','#363c45'),('lining','#59616d'),('hat','#343941'),('band','#9aa3ad'),('tie','#aab4c0'),('shirt','#d4d8dc'),('hair','#a2a8b0'),('brow','#8d9299'),('boots','#1d1f22'),('clasp','#c9d0d8')): b.paint(s,c,.8)
     b.scale(1.05);b.save('hollow')
 def tansy():
@@ -161,11 +181,7 @@ def brack():
     for s,c in (('wool','#22314f'),('jumper','#27395c'),('cloak','#1a2742'),('lining','#7c1526'),('hat','#1a2742'),('boots','#17130f'),('clasp','#d9a648'),('hair','#7a3b1f'),('brow','#5e2d17')): b.paint(s,c,.95)
     b.scale(1.15);b.save('brack')
 def pip():
-    b=Body('nib');a=Body('posy' if 0 else 'fenella');off=b.B['Neck']-a.B['Neck'];HD=('head','eyes','brow','hair')
-    FB=('Head','Jaw','EyeR','LidR','BrowR','MouthR','EyeL','LidL','BrowL','MouthL','HairB','Beard1','Beard2');k=.90
-    b.drop(*HD);b.borrow(a,'eyes','Neck',k);b.borrow(a,'brow','Neck',k);b.borrow(a,'hair','Neck',k);b.borrow(a,'head','Neck',k)
-    b.cut('hands',lambda p:p[:,1]<b.B['Neck'][1]-.3);a.cut('hands',lambda p:p[:,1]>a.B['Neck'][1]-.1);b.borrow(a,'hands','Neck',k) # that piece also holds the inside of the mouth and the lids
-    for n in FB: b.bone(n,b.B['Neck']+(a.B[n]-a.B['Neck'])*k)
+    b=Body('nib');newhead(b,Body('fenella'),.90)
     h=b.B['Head'];young=face(b,1.13,.89,-.030,-.012) # a child's face: round, short, a small nose, big eyes
     e0=b.B['EyeR'].copy();b.shape(young,'head','brow','hair','hands','eyes')
     for n in FB:

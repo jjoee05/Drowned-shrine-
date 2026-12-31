@@ -24,11 +24,19 @@ def dress(b):
     eye=at('EyeR')[1];F=[acc(m['primitives'][0]['attributes']['POSITION']) for m in j['meshes'] if m['name'].startswith('head')]
     if F and j['asset'].get('generator')!='folk_kin':
         A=np.concatenate(F);A=A[A[:,2]<at('EyeR')[2]+.17];w0=np.abs(A[np.abs(A[:,1]-eye-.15)<.05][:,0]).max();ys=np.arange(eye-.46,eye+.03,.01) # the face in front of the ears, against its own forehead
-        W=np.array([np.abs(A[np.abs(A[:,1]-y)<.03][:,0]).max() if (np.abs(A[:,1]-y)<.03).any() else 0 for y in ys]);lim=w0*np.interp(ys-eye,[-.46,-.36,-.30,-.24,-.18,-.10,0],[.62,.76,.93,1.02,1.06,1.05,1.05]);over=np.clip(1-lim/np.maximum(W,1e-6),0,.5)
+        W=np.array([np.abs(A[np.abs(A[:,1]-y)<.03][:,0]).max() if (np.abs(A[:,1]-y)<.03).any() else 0 for y in ys]);lim=w0*np.interp(ys-eye,[-.46,-.36,-.30,-.24,-.18,-.10,0],[.55,.66,.80,.90,.97,1.0,1.02]);over=np.clip(1-lim/np.maximum(W,1e-6),0,.5)
         if over.max()>.13:
             over=np.convolve(np.pad(over,4,mode='edge'),np.ones(9)/9,'valid')
+            H=[m['primitives'][0] for m in j['meshes'] if m['name'].startswith('head')];o_=np.cumsum([0]+[len(q) for q in F]);TT=np.concatenate([acc(p['indices']).reshape(-1,3).astype(int)+o_[i] for i,p in enumerate(H)]);PP=np.concatenate(F).astype(float);_,ww=np.unique(np.round(PP,4),axis=0,return_inverse=True);ww=ww.ravel()
+            def light(P):
+                q=np.zeros((ww.max()+1,3));q[ww]=P;t=ww[TT];f=np.cross(q[t[:,1]]-q[t[:,0]],q[t[:,2]]-q[t[:,0]]);n=np.zeros_like(q)
+                for e_ in range(3): np.add.at(n,t[:,e_],f)
+                return (n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9))[ww]
+            l0=light(PP)
             for q in F:
-                k=np.interp(q[:,1],ys,over,left=over[0],right=0)*ss(.07,.22,np.abs(q[:,0]))*ss(eye-.60,eye-.44,q[:,1]);q[:,0]=q[:,0]*(1-k);z=k*.55*ss(-.05,-.30,q[:,2]-head[2]);q[:,2]=q[:,2]*(1-z*.35)+head[2]*z*.35
+                k=np.interp(q[:,1],ys,over,left=over[0],right=0)*ss(.045,.17,np.abs(q[:,0]))*ss(eye-.60,eye-.44,q[:,1]);q[:,0]=q[:,0]*(1-k);z=k*.55*ss(-.05,-.30,q[:,2]-head[2]);q[:,2]=q[:,2]*(1-z*1.15)+head[2]*z*1.15
+            l1=light(np.concatenate(F).astype(float));N0=[acc(p['attributes']['NORMAL']) for p in H];sg=np.sign((l0*np.concatenate(N0)).sum(1).mean()) or 1
+            for i,N_ in enumerate(N0): g=1 if N_.dtype==np.float32 else np.iinfo(N_.dtype).max;a=N_.astype(float)/g+sg*(l1-l0)[o_[i]:o_[i+1]];a/=np.maximum(np.linalg.norm(a,axis=1,keepdims=True),1e-9);N_[:]=a.astype(N_.dtype) if g==1 else np.round(a*g).astype(N_.dtype)
     # a shawl is drawn close round the neck: no dark ring to look down into
     nk=at('Neck')
     for m in j['meshes']:
@@ -59,10 +67,12 @@ def dress(b):
             puff=ss(.72*R,R,r)*up;Q[:,0]-=rel[:,0]*.13*puff;Q[:,2]-=rel[:,2]*.13*puff;Q[:,1]-=up*H*(.20+.09*np.sin(phi+seed)+.10*(n2(phi*1.2+9,u*2,seed)-.5))
             g=phi*15+2.2*n1(phi*2.3+20,seed)+.5*np.sin(u*6+phi*2);fold=np.abs(((g/np.pi)%1)-.5)*2;amp=up*(1-.55*ss(.75,1,u))*(.6+.8*n1(phi*3+7,seed+2));crease=n2(phi*3.1,u*5,seed+11)-.5
             Q+=n0*((.034*(.5-fold)*amp)+.030*crease*up)[:,None];shade=(1-.30*amp*ss(.5,1,fold))*(1-.20*(1-ss(.10,.30,u)))*(.93+.20*crease)*np.where(True,.90,1)
-        elif kind=='scarf': # three turns of wool, one over another, ribs along them, squashed where it is folded
-            r=np.hypot(rel[:,0],rel[:,2]);phi=np.arctan2(rel[:,0],-rel[:,2]);y0=np.percentile(y,50);ring=ss(.0,.10,y-(top-.62));v=(top-y)
-            turn=v*7.5+.9*np.sin(phi*1+seed)+.7*(n2(phi*1.6+30,v*2,seed)-.5)*2;wrap=np.abs((turn%1)-.5)*2;rib=np.abs(((v*34+phi*.8+1.2*n2(phi*2+5,v*4,seed+1))%1)-.5)*2;lump=n2(phi*3.3+11,v*5,seed+7)-.5
-            Q+=n0*(ring*(.060*(1-wrap**2.2)-.030)+.010*(1-rib)+.050*lump*(.4+.6*ring))[:,None];shade=(1-.42*ring*ss(.62,1,wrap))*(1-.17*rib)*(1+.24*lump)
+        elif kind=='scarf': # one length of wool, wound once or twice: broad flat folds that run round the neck and die away, a crease here and there; the ends hang and curl a little
+            r=np.hypot(rel[:,0],rel[:,2]);phi=np.arctan2(rel[:,0],-rel[:,2]);v=top-y;tail=ss(.50,.72,v)*(rel[:,2]<.05);rg=1-tail
+            f1=n2(phi*1.15+20,v*4.2+.55*np.sin(phi+seed),seed)-.5;f2=n2(phi*2.1+7,v*8.5+.9*np.sin(phi*1.3+2),seed+4)-.5;cr=np.clip(1-np.abs(n2(phi*2.3+3,v*8.1+phi*.35,seed+9)-.5)*7,0,1)**2*np.clip(np.abs(f1)*5,0,1) # folds long round the neck, short across it
+            hang=n2(rel[:,0]*9+5,v*1.1,seed+2)-.5
+            Q+=n0*(rg*(.056*f1+.026*f2-.012*cr)+tail*(.034*hang-.012*cr))[:,None];Q[:,2]-=tail*.03*np.sin(v*5+seed)
+            shade=(1+rg*(.30*f1+.22*f2)-.10*rg*cr+tail*.26*hang)*(.98-.05*(n2(phi*30,v*30,seed)>.6))
         nn=normals(Q)*flip
         for i,(p,p_,n_,c_,t_) in enumerate(A):
             s=slice(off[i],off[i+1]);p_[:]=Q[s].astype(p_.dtype)
