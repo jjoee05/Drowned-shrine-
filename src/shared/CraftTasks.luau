@@ -1246,7 +1246,8 @@ function Stitch:picture()
 	local e, t = o.extra, self.t
 	local paper, dark = rgb("#d9c39a"), rgb("#a98d62")
 	local fin = if self.endAt then smooth((t - self.endAt + 1.4) / 0.8) else 0
-	local rows = 15
+	local rows = 26
+	local rim = {}
 	for i = 0, rows - 1 do
 		local y = 0.72 + 2.95 * (i + 0.5) / rows
 		local g = self:gap(y)
@@ -1255,10 +1256,20 @@ function Stitch:picture()
 			local outer = s * 1.45 + 0.02 * sin(y * 9 + s)
 			local w = abs(outer - inner)
 			local bend = 0.25 * g + 0.03 * sin(t * 1.3 + y * 2)
-			table.insert(e, { k = "block", cf = CF(X3 + 0.05 + (inner + outer) / 2, y, -1.32 + bend) * A(0, s * -0.35 * g, 0), size = V3(w, 2.95 / rows + 0.006, 0.02), color = lerpc(dark, paper, 0.72 + 0.2 * sin(i * 2.3 + s)) })
-			if i > 1 and i < rows - 1 and i % 2 == 0 then -- lines of writing. They light up when the page is whole
-				local a, b = inner + s * 0.42, outer - s * 0.2
-				if (b - a) * s > 0.1 then table.insert(e, { k = "block", cf = CF(X3 + 0.05 + (a + b) / 2, y, -1.3 + bend) * A(0, s * -0.35 * g, 0), size = V3(abs(b - a) * (0.75 + 0.25 * sin(i * 7 + s)), 0.028, 0.012), color = lerpc(INK, GOLD, fin), neon = fin > 0.2 or nil }) end
+			table.insert(e, { k = "block", cf = CF(X3 + 0.05 + (inner + outer) / 2, y, -1.32 + bend) * A(0, s * -0.35 * g, 0), size = V3(w, 2.95 / rows + 0.006, 0.02), color = lerpc(dark, paper, 0.8 - 0.45 * abs(y - 2.2) ^ 3 / 3.2 + 0.03 * sin(i * 2.3 + s)) })
+			-- the torn edge: a line of pale fibre, not a stair
+			local ep = V3(X3 + 0.05 + inner - s * 0.004, y, -1.305 + bend * 1.3)
+			if rim[s] then thread(e, rim[s], ep, 0.021, lerpc(paper, WHITE, 0.55)) end
+			rim[s] = ep
+			if i > 2 and i < rows - 2 and i % 3 == 0 then -- lines of writing, in words. They light up from the seam outwards when the page is whole
+				local a, b = inner + s * 0.36, outer - s * 0.18
+				local n = 4
+				for q = 0, n - 1 do
+					local k0, k1 = (q + 0.08) / n, (q + 0.62 + 0.3 * abs(sin(i * 3 + q * 5 + s))) / n
+					local x0, x1 = a + (b - a) * k0, a + (b - a) * min(1, k1)
+					local on = clamp(fin * 2.2 - k0 - 0.2, 0, 1)
+					if (x1 - x0) * s > 0.04 then table.insert(e, { k = "block", cf = CF(X3 + 0.05 + (x0 + x1) / 2, y, -1.3 + bend) * A(0, s * -0.35 * g, 0), size = V3(abs(x1 - x0), 0.026 + 0.012 * sin(q * 7 + i), 0.012), color = lerpc(rgb("#4a3626"), GOLD, on), neon = on > 0.3 or nil }) end
+				end
 			end
 		end
 	end
@@ -1278,7 +1289,7 @@ function Stitch:picture()
 			if a == 0 then for q = 0, 9 do local b = q / 10 * 2 * pi + t * 2 ball(e, p + V3(cos(b), sin(b), 0) * (0.15 + 0.03 * sin(t * 6)), 0.014, GOLD, NEON) end end
 		end
 	end
-	o.light = { p = V3(X3, 2.2, 0.4), color = lerpc(GOLD, WHITE, 0.4), b = 1.5 + 1.2 * fin }
+	o.light = { p = V3(X3, 2.2, 0.4), color = lerpc(GOLD, WHITE, 0.4), b = 1.3 + 0.25 * fin }
 	return o
 end
 
