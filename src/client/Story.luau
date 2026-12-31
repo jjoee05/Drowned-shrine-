@@ -469,6 +469,24 @@ films.Hushed = { phases = { Day = true, Night = true, Finale = true, Closing = t
 end }
 
 -- from the Lane, at night, towards our own door: what they see
+-- once a chapter, somebody who does not know he is watched (server/Hooks). A slow walk of the eye, and no words
+films.Hook = { phases = { Night = true, Closing = true }, seconds = 9, play = function(film, p)
+	for _, k in { "from", "to", "at0", "at1" } do if typeof(p[k]) ~= "Vector3" then return false end end
+	local me = eye()
+	if me and (me - p.at0).Magnitude > 220 then return false end
+	black(true, 0)
+	black(false, 1.1)
+	local a, b = clear(p.at0, p.from), clear(p.at1, p.to)
+	film:shoot(function(t)
+		local k = ease(t / film.length)
+		return look(a:Lerp(b, k), p.at0:Lerp(p.at1, k)), (p.fov0 or 46) + ((p.fov1 or 34) - (p.fov0 or 46)) * k
+	end, 0, 0.35)
+	call("Audio", "music", "", 1.2)
+	film.after_ = function() call("Audio", "music", nil, 1.5) end
+	film:after(math.max(1, film.length - 0.7), function() black(true, 0.6) end)
+	return true
+end }
+
 films.Raid = { phases = { Night = true, Finale = true }, seconds = 3, play = function(film)
 	local door = marker("Raid1") or marker("Door")
 	local d = if door then V3(door.Position.X, 0, math.min(door.Position.Z, 1)) else V3(-8, 0, 0) -- the door has never been anywhere else

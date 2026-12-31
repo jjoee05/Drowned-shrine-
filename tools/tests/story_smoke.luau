@@ -17,10 +17,13 @@ end
 local D = m.Dialogue
 local MOOD = {}
 for w in string.gmatch("warm jolly dry worried sad angry cold sly proud frightened gentle flat wonder", "%a+") do MOOD[w] = true end
+local ACT = {}
+for n in string.gmatch(require("@lune/fs").readFile("src/client/Anim/folk_acts.luau"), "function A%.(%w+)%(") do ACT[n] = true end
 local function lines(id, l)
 	for _, x in l do
 		if not m.Names.speakers[x.speaker] then fail(id, "speaker", x.speaker) end
 		if x.mood and not MOOD[x.mood] then fail(id, "mood", x.mood) end
+		for _, a in { x.anim or "idle", x.first and x.first.anim or "idle" } do if not ACT[a] then fail(id, "nobody can act", a) end end
 		if #x.text > 135 then fail(id, #x.text, x.text) end
 		if x.speaker == "hollow" and string.find(string.gsub(x.text, "'s", ""), "%a'%a") then fail(id, "Hollow uses a contraction", x.text) end
 		local ids = {}
@@ -35,11 +38,14 @@ end
 local used, ids = { ambrose_buys = true }, {}
 for _, b in D.beats do
 	if ids[b.id] then fail("beat twice", b.id) end
-	ids[b.id], used[b.scene] = true, true
+	ids[b.id] = true
+	if b.hook then continue end -- server/Hooks
+	used[b.scene] = true
 	if not D.scenes[b.scene] then fail("no scene", b.scene) end
 end
 for id, l in D.scenes do
 	if not used[id] then fail("nobody plays", id) end
+	if #l > 3 and not ({ finale = true, ending = true })[id] then fail(id, #l, "lines: three are enough, the rest is an answer to a question") end
 	lines(id, l)
 end
 if bad > 0 then

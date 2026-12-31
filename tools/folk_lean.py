@@ -14,6 +14,53 @@ def eyes(b): # brown eyes were painted brick red
             g=u8(m['COLOR_0']);c=m['COLOR_0'][:,:3].astype(float)/g;r=c[:,0];red=(r>.04)&(r>2.6*c[:,1])
             c[red]=np.stack([r*.78,r*.37+c[:,1]*.25,r*.09+c[:,2]*.4],1)[red];m['COLOR_0'][:,:3]=(c if g==1 else np.round(np.clip(c,0,1)*g)).astype(m['COLOR_0'].dtype)
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
+def pits(b): # under the arm the cloth went from chest to sleeve within one row, so a raised arm drew it into hard slats. The pull is spread over a hand's breadth
+    if 'UpperArmR' not in b.B: return 0
+    sh,el=b.B['UpperArmR'],b.B['LowerArmR'];n0=0;up=[b.names.index(k) for k in('UpperArmR','UpperArmL')]
+    for n,m in b.M.items():
+        if not n.startswith(('suit','coat','shirt','robe','jacket','dress','gown','waist')) or len(m['POSITION'])<800: continue
+        P=m['POSITION'].astype(float);d=((np.abs(P[:,0])-sh[0]*.93)/.27)**2+((P[:,1]-sh[1]+.36)/.34)**2+((P[:,2]-sh[2])/.34)**2;g=ss(1,.35,d)
+        if g.max()<=0: continue
+        u,k=np.unique(P.round(4),axis=0,return_inverse=True);k=k.ravel();T=k[m['I'].reshape(-1,3).astype(int)];E=np.unique(np.sort(np.concatenate([T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]]),1),axis=0);E=E[E[:,0]!=E[:,1]]
+        W=m['WEIGHTS_0'].astype(float);W/=np.maximum(W.sum(1,keepdims=True),1e-9);F=np.zeros((len(P),len(b.names)));[np.add.at(F,(np.arange(len(P)),m['JOINTS_0'][:,z].astype(int)),W[:,z]) for z in range(4)]
+        G=np.zeros((len(u),F.shape[1]));c=np.bincount(k,minlength=len(u))[:,None];np.add.at(G,k,F);G/=c;gu=np.zeros(len(u));gu[k]=g;near=np.where(gu>0)[0];use=G.any(0);H=G[:,use];deg=np.bincount(E.ravel(),minlength=len(u))[:,None]
+        L_=1/np.maximum(np.linalg.norm(u[E[:,0]]-u[E[:,1]],axis=1),1e-3);dl=np.bincount(E.ravel(),np.repeat(L_,2),minlength=len(u))[:,None]
+        for _ in range(PIT):
+            S=np.zeros_like(H)
+            for q in range(H.shape[1]): S[:,q]=np.bincount(E[:,0],L_*H[E[:,1],q],minlength=len(u))+np.bincount(E[:,1],L_*H[E[:,0],q],minlength=len(u))
+            H=H+(S/np.maximum(dl,1e-9)-H)*(gu[:,None]*.9)*(dl>0)
+        G[:,use]=H;C=np.where(g>0)[0];F=G[k[C]];o=np.argsort(-F,1)[:,:4];v=np.take_along_axis(F,o,1);v/=np.maximum(v.sum(1,keepdims=True),1e-9);h=u8(m['WEIGHTS_0'])
+        if h>1: v=np.round(v*h);v[:,0]+=h-v.sum(1)
+        m['WEIGHTS_0'][C]=v.astype(m['WEIGHTS_0'].dtype);m['JOINTS_0'][C]=o.astype(m['JOINTS_0'].dtype);n0+=len(C)
+    return n0
+PIT=60
+def hats(b): # every brim was a flat plate and every ribbon a thread standing off it. A top hat and a bowler are rolled up at the sides and dip fore and aft; a wide brim has been rained on; the ribbon is silk with a width, tight to the crown
+    H=next((m for n,m in b.M.items() if n.startswith(('hat_Felt','hat_Straw'))),None);R=next((m for n,m in b.M.items() if n.startswith('band')),None)
+    if H is None or R is None: return
+    P=H['POSITION'].astype(float);y=P[:,1];lo,h=y.min(),np.ptp(y);top=P[y>lo+h*.55];cx,cz=[(top[:,i].max()+top[:,i].min())/2 for i in(0,2)];r=np.hypot(P[:,0]-cx,P[:,2]-cz);mid=(y>lo+h*.3)&(y<lo+h*.6);rc=np.percentile(r[mid],60)+.025;rm=r.max();wide=rm>.622;tall=h>.33
+    q=np.random.default_rng(len(P)).uniform(0,6.28,3)
+    def bend(p):
+        p=p.copy();x,z=p[:,0]-cx,p[:,2]-cz;r=np.hypot(x,z)+1e-9;t=np.clip((r-rc)/(rm-rc),0,1);t=t*t*(3-2*t)*.5+t*t*.5;f=np.arctan2(x,-z);s=np.abs(np.sin(f))
+        if wide: p[:,1]+=t*(.050*s**2-.030*(1-s**2)+.022*np.sin(2*f+q[0])*.6+.020*np.sin(3*f+q[1])+.010*np.sin(5*f+q[2]))
+        else:
+            k=(.165 if tall else .12)*s**3;p[:,1]+=t*(k-.004*(1-s**2));p[:,0]-=np.sign(x)*t*k*.42
+        return p
+    def turn(m,f):
+        P=m['POSITION'].astype(float);e=1e-3;J=np.stack([(f(P+e*d)-f(P-e*d))/(2*e) for d in np.eye(3)],2);g=u8(m['NORMAL']);N=m['NORMAL'][:,:3].astype(float)/g
+        N=np.einsum('nji,nj->ni',np.linalg.inv(J),N);N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9);m['POSITION'][:]=f(P).astype(m['POSITION'].dtype);m['NORMAL'][:,:3]=(N*g).astype(m['NORMAL'].dtype)
+    turn(H,bend)
+    B=R['POSITION'].astype(float);b0,bh=B[:,1].min(),np.ptp(B[:,1]);w=.115 if tall else .085;ys=np.sort(y[mid]);Pn=bend(P);
+    def ribbon(p):
+        p=p.copy();x,z=p[:,0]-cx,p[:,2]-cz;r=np.hypot(x,z)+1e-9;p[:,1]=b0-.004+(p[:,1]-b0)*(w/bh);on=np.exp(-((r-.33)/.09)**2)
+        return p
+    turn(R,ribbon);B=R['POSITION'].astype(float);cr=P[(y>lo+h*.12)]
+    a=np.arctan2(B[:,0]-cx,B[:,2]-cz);ca=np.arctan2(cr[:,0]-cx,cr[:,2]-cz);rr=np.hypot(cr[:,0]-cx,cr[:,2]-cz)
+    for i in range(len(B)): # tight to the felt behind it
+        d=np.abs((ca-a[i]+np.pi)%(2*np.pi)-np.pi)+np.abs(cr[:,1]-B[i,1])*6;j=np.argsort(d)[:6];j=j[rr[j]<rc+.03]
+        if len(j): k=(np.median(rr[j])+.010)/max(np.hypot(B[i,0]-cx,B[i,2]-cz),1e-6);B[i,0]=cx+(B[i,0]-cx)*k;B[i,2]=cz+(B[i,2]-cz)*k
+    R['POSITION'][:]=B.astype(R['POSITION'].dtype)
+    c=R['COLOR_0'];g=u8(c);v=c[:,:3].astype(float)/g
+    if np.median(v.max(1)-v.min(1))<.07 and np.median(v)>.25: c[:,:3]=(np.clip(v*.16,0,1)*g).astype(c.dtype) # a pale grey ribbon read as air between brim and crown
 def capes(b): # the little cape of a robe hung on the chest alone, so an arm that came forward went through it. What lies on an arm goes with the arm, and lies a finger above it
     m=b.M.get('robe_Felt')
     if m is None or 'UpperArmR' not in b.B: return 0
@@ -74,7 +121,7 @@ def locks(b): # hair ended in one clean line, like a lid. Small locks grow out o
     if not L: return
     V,I,U,Q=tubes(L,4);like=next(n for n in b.M if n.startswith('hair'));b.add('locks_Hair',like,V,I,np.array(col)[Q]*(.80+.28*U)[:,None],{'Head':np.ones(len(V))})
 def lean(data):
-    b=Body(data);eyes(b);capes(b);locks(b);one=lambda P:np.round(P,4);every={};n0=n1=0
+    b=Body(data);eyes(b);hats(b);pits(b);capes(b);locks(b);one=lambda P:np.round(P,4);every={};n0=n1=0
     for n,m in b.M.items():
         for k in {tuple(q) for q in one(m['POSITION'])}: every[k]=every.get(k,0)+1
     k_of=lambda n:next((k for s,k in KEEP if n.startswith(s)),CLOTH);less=min(1,MOST/sum(len(m['I'])//3*k_of(n) for n,m in b.M.items()))   # nobody over MOST, however big he is
