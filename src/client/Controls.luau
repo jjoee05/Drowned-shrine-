@@ -269,7 +269,7 @@ local function lookStep(dt: number)
 	smoothLook = smoothLook:Lerp(want, Maths.damp(if want.Magnitude < smoothLook.Magnitude then 42 else 26, dt)) -- lets go faster than it takes hold
 	if smoothLook.Magnitude < 1e-3 then return end
 	local slow = 1
-	if down.Cast and Controls.held("Cast") > 0.2 or down.Ward then slow = 0.72 end -- steadier while aiming a charge
+	if down.Cast and Controls.held("Cast") > 0.3 then slow = 0.55 elseif down.Ward then slow = 0.72 end -- steadier while aiming a charge
 	if assist then
 		local ok, a = pcall(assist)
 		if ok and type(a) == "number" then slow *= 1 - 0.5 * Maths.clamp01(a) end

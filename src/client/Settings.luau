@@ -28,6 +28,7 @@ Settings.defs = {
 	{ key = "shake", label = "Camera shake", kind = "slider", min = 0, max = 1, step = 0.1, default = if calm then 0.2 else 1, group = "Picture", show = percent },
 	{ key = "textSize", label = "Text size", kind = "slider", min = 0.9, max = 1.5, step = 0.05, default = big, group = "Picture", show = percent },
 	{ key = "subtitles", label = "Subtitles", kind = "toggle", default = true, group = "Picture" },
+	{ key = "showSpeed", label = "Show speed", kind = "toggle", default = false, group = "Picture" }, -- client/Speed (Characters) writes frames and triangles in a corner
 	{ key = "sfx", label = "Sounds", kind = "slider", min = 0, max = 1, step = 0.05, default = 1, group = "Sound", show = percent },
 	{ key = "music", label = "Music", kind = "slider", min = 0, max = 1, step = 0.05, default = 0.8, group = "Sound", show = percent },
 	{ key = "voice", label = "Voices", kind = "slider", min = 0, max = 1, step = 0.05, default = 1, group = "Sound", show = percent },
@@ -60,6 +61,9 @@ function Settings.reset()
 	for _, d in Settings.defs do Settings.set(d.key, d.default) end
 end
 function Settings.start()
+	local Lighting = game:GetService("Lighting")
+	Lighting:SetAttribute("ShowSpeed", values.showSpeed)
+	Settings.changed:Connect(function(key: string, v: any) if key == "showSpeed" then Lighting:SetAttribute("ShowSpeed", v) end end)
 	local module = script.Parent and script.Parent:FindFirstChild("Audio")
 	if not module then return end
 	local ok, Audio = pcall(require, module)
