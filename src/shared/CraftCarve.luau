@@ -383,6 +383,8 @@ local X2 = X[3]
 local POT = V3(X2 + 0.3, 0, 1.75)
 local TOPY = 0.6 -- where the lacquer stands
 local SETS = { { "#2743a8", "#7a22c4", "#d98a1e" }, { "#0c7a68", "#1c45a8", "#8a5ad0" }, { "#a81d3a", "#d95a18", "#d9a520" }, { "#1f7a33", "#7fae24", "#c98a1a" }, { "#48208a", "#b8307f", "#e07040" } }
+-- how hard each pot may be pulled at: thin lacquer lets go early, thick lacquer stretches a long way first. cling = how tall it stretches
+local POTS = { { lim = 0.86, cling = 0.15 }, { lim = 1.05, cling = 0.2 }, { lim = 1.25, cling = 0.27 } }
 local MARKS = { -0.34, -0.12, 0.1 } -- how far up the handle each colour goes (along the wand: -Z is up here)
 function Dip.new(c)
 	local self = setmetatable(base("dip", c), Dip)
@@ -390,9 +392,13 @@ function Dip.new(c)
 	self.colors = {}
 	for i, h in SETS[1 + floor(self.r() * #SETS * 0.999)] do self.colors[i] = rgb(h) end
 	self.i, self.h, self.v, self.bands, self.good, self.ring = 1, 0.75, 0, {}, 0, 9
+	self.pots, self.gloss, self.runs, self.glass = {}, {}, {}, 0
+	local turn = floor(self.r() * 2.999)
+	for i = 1, 3 do self.pots[i] = POTS[(turn + i * (if self.r() < 0.5 then 1 else 2)) % 3 + 1] end
+	self.strain, self.sung, self.way, self.note = 0, 0, 0, 0
 	self.prompt = ""
 	self.state = "wait"
-	self:eye(0, V3(POT.X - 0.25, 2.5, 5.0), V3(POT.X + 0.05, 1.2, 1.5), 42)
+	self:eye(0, V3(POT.X - 0.3, 2.35, 4.75), V3(POT.X + 0.08, 0.98, 1.6), 35)
 	return self
 end
 -- h = how far the pommel is above the lacquer. Under it: the colour climbs as high as the wood goes in
@@ -400,7 +406,13 @@ function Dip:step(dt, inp)
 	self.t += dt
 	self.ring += dt
 	local down = if inp.u then inp.down == true else (inp.sy or 0) < -0.35 or inp.hold == true
-	self:eye(dt, V3(POT.X - 0.25, 2.5, 5.0), V3(POT.X + 0.05, 1.2, 1.5), 42)
+	-- how hard it is pulled up: the stick pushed up, or a finger that slides up
+	local fv = if inp.u and inp.down and self.fvWas then (inp.v - self.fvWas) / max(dt, 1e-3) else 0
+	self.fvWas = if inp.u and inp.down then inp.v else nil
+	self.fv = near(self.fv or 0, clamp(fv, -3, 3), dt, 14)
+	local pull = if inp.u then clamp(self.fv * 0.8, 0, 1) else clamp(((inp.sy or 0) - 0.12) / 0.88, 0, 1)
+	if self.state == "down" and self.fv > 0.5 then down = false end
+	self:eye(dt, V3(POT.X - 0.3, 2.35, 4.75), V3(POT.X + 0.08, 0.98, 1.6), 35)
 	-- how the wand hangs in the hand: it swings when the hand sets off or stops, thickly when it is in the lacquer. Only for the eye
 	local rise = clamp((self.h - (self.hWas or self.h)) / max(dt, 1e-3), -4, 4)
 	self.hWas = self.h
@@ -427,39 +439,106 @@ function Dip:step(dt, inp)
 		if self.h < 0 then self.bands[self.i] = { to = 0.42 + self.h, c = self.colors[self.i] } end
 		if not down and self.h < -0.08 or -self.h > want + 0.28 then
 			local off = abs(-self.h - want)
-			local q = if off < 0.055 * (1 + self.easy) then 1 elseif off < 0.12 * (1 + self.easy) then 0.85 else 0.6
+			self.q = if off < 0.055 * (1 + self.easy) then 1 elseif off < 0.12 * (1 + self.easy) then 0.85 else 0.6
+			if self.q < 0.7 then self.hits += 1 end
+			self.state, self.from, self.v = "draw", -self.h, 0
+			self.strain, self.sung, self.way, self.note, self.torn, self.over = 0, 0, 0, 0, false, 0
+			self:say("turn", { p = V3(POT.X, TOPY + 0.1, POT.Z), praise = if self.q == 1 then ({ "On the ring", "Lovely", "Beautiful" })[self.i] else nil })
+		end
+		if self.state == "down" and not down and self.h >= -0.08 then self.state = "wait" end
+	elseif self.state == "draw" then
+		-- the lacquer holds on. Left alone the hand comes up slowly and all is well; pulled, it stretches and sings; pulled too hard, it tears.
+		-- the less wood is still in it, the less it can bear: quick at first, softer at the end
+		local pot = self.pots[self.i]
+		local left = clamp(-self.h / self.from, 0, 1)
+		local bears = pot.lim * (0.7 + 0.3 * left) * (1 + 0.3 * self.easy)
+		self.bears = bears
+		self.v = near(self.v, 0.4 + 0.95 * pull, dt, 8)
+		if self.torn then self.v = min(self.v, 0.75) end
+		self.h += self.v * dt
+		self.way += self.v * dt
+		local want = if self.torn then 0 else self.v / bears
+		self.strain = near(self.strain, want, dt, 12)
+		self.prompt = if self.i == 1 and not self.torn then "Pull it up. The harder it clings, the brighter it dries" else ""
+		if self.strain > 0.6 and not self.torn then
+			self.sung += self.v * dt
+			self.note -= dt
+			if self.note <= 0 then
+				self.note = 0.09
+				self:say("cling", { p = V3(POT.X, TOPY + 0.1, POT.Z), w = clamp(self.strain, 0, 1), pitch = 0.8 + 0.7 * (1 - left) + 0.12 * self.i })
+			end
+		end
+		self.over = if self.strain > 1.08 then self.over + dt else max(0, self.over - dt * 2)
+		if self.over > 0.16 and not self.torn then
+			self.torn, self.ring = true, 0
+			self.runs[self.i] = 0.3 + 0.5 * left
+			self:say("tear", { p = V3(POT.X, TOPY + 0.12, POT.Z), w = 0.8 })
+		end
+		if self.h > 0.03 then
+			local g = if self.torn then 0 else clamp(self.sung / max(self.way, 0.01) / 0.7, 0, 1)
+			self.gloss[self.i] = g
+			local q = self.q * (0.86 + 0.14 * g)
 			self.good += q
-			self.state, self.back = "up", 0
-			self.v = 0
-			self:say("lift", { p = V3(POT.X, TOPY + 0.1, POT.Z), n = self.i, praise = if q == 1 then ({ "Perfect", "Lovely", "Beautiful" })[self.i] elseif q > 0.7 then "Good" else nil })
-			if q < 0.7 then self.hits += 1 end
-		elseif not down and self.h >= -0.08 then self.state = "wait" end
+			if g > 0.75 then self.glass += 1 end
+			self.state, self.back, self.strain = "up", 0, 0
+			self:say("lift", { p = V3(POT.X, TOPY + 0.1, POT.Z), n = self.i })
+			if g > 0.75 then self:say("curl", { p = V3(POT.X, TOPY + 0.4, POT.Z), pitch = 0.9 + 0.12 * self.i, praise = "Like glass" }) end
+		end
 	else
 		self.back += dt
 		self.h = near(self.h, 0.62, dt, 5)
 		self.prompt = ""
 		if self.back > 0.75 then
 			self.i += 1
-			if self.i > 3 then self.i = 3 self.endAt = self.t + 0.8 self:say("set", { praise = if self.good > 2.8 then "Like glass" else nil }) else self.state = "wait" end
+			if self.i > 3 then self.i = 3 self.endAt = self.t + 0.8 self:say("set", {}) if self.glass == 3 then self:say("whole", { p = V3(POT.X, TOPY + 0.9, POT.Z), praise = "Three coats of glass!" }) end else self.state = "wait" end
 		end
 	end
 	if self.t > 30 then self.endAt = self.t end
 	return self:take()
 end
 function Dip:score() return clamp(self.good / 3, 0, 1) end
-function Dip:progress() return clamp((self.i - 1 + (if self.state == "up" then 1 elseif self.state == "down" and self.h < 0 then 0.5 else 0)) / 3, 0, 1) end
+function Dip:progress() return clamp((self.i - 1 + (if self.state == "up" then 1 elseif self.state == "draw" then 0.7 elseif self.state == "down" and self.h < 0 then 0.5 else 0)) / 3, 0, 1) end
 function Dip:coat(wand, list, wet)
 	-- the later colours lie over the first, each a little less high: three bands, the last at the end
-	for j = 1, 9 do
-		local z = -0.56 + (j - 0.5) * 0.11
-		local col = nil
-		for i = 1, 3 do local b = self.bands[i] if b and z > b.to - 0.03 then col = b.c end end
-		if col then
-			local prof = ({ 0.118, 0.12, 0.137, 0.132, 0.137, 0.118, 0.112, 0.136, 0.118 })[j]
-			table.insert(list, { k = "cyl", cf = wand * CF(0, 0, z) * A(0, pi / 2, 0), size = V3(0.114, 2 * prof + 0.012, 2 * prof + 0.012), color = lerpc(col, WHITE, 0.08 + 0.1 * (j % 2)), shine = true })
+	for j = 1, 24 do
+		local z = -0.6 + (j - 0.5) * 0.0413
+		local n = nil
+		for i = 1, 3 do local b = self.bands[i] if b and z > b.to - 0.02 then n = i end end
+		if n then
+			local b, fat = self.bands[n], 0.022
+			local mx, my, prof = K.wood(z)
+			local lip = 0.012 * math.exp(-((z - b.to) / 0.035) ^ 2) -- it stands a little proud where it stopped
+			local col = lerpc(b.c, rgb("#120a16"), 0.3 * clamp((z - b.to) / 0.3, 0, 1)) -- deeper where more of it lies
+			table.insert(list, { k = "cyl", cf = wand * CF(mx, my, z) * A(0, pi / 2, 0), size = V3(0.0425, 2 * prof + fat + lip, 2 * prof + fat + lip), color = lerpc(col, WHITE, 0.05 + 0.5 * lip / 0.012 * 0.3), shine = true })
 		end
 	end
-	for i = 1, 3 do local b = self.bands[i] if b and b.to > -0.6 and b.to < 0.4 then table.insert(list, { k = "cyl", cf = wand * CF(0, 0, b.to) * A(0, pi / 2, 0), size = V3(0.022, 0.31, 0.31), color = lerpc(b.c, WHITE, 0.45), neon = wet }) end end
+	local eye = self.cam.Position
+	for i = 1, 3 do
+		local b, g = self.bands[i], self.gloss[i]
+		local nextTo = if self.bands[i + 1] then self.bands[i + 1].to else 0.36
+		if b and g and g > 0.3 then -- a coat that dried like glass carries one long clean light, always on the side of the eye
+			local l = wand:PointToObjectSpace(eye)
+			local a = math.atan2(l.Y, l.X) + 0.55
+			local len = min(nextTo, 0.36) - b.to
+			if len > 0.05 then
+				local n = max(2, floor(len / 0.05))
+				for q = 1, n do -- the light follows the turned shape
+					local z = b.to + len * (0.12 + 0.76 * (q - 0.5) / n)
+					local mx, my, r = K.wood(z)
+					local w = sin((q - 0.5) / n * pi) ^ 0.6
+					table.insert(list, { k = "ball", cf = wand * CF(mx + cos(a) * (r + 0.008), my + sin(a) * (r + 0.008), z), size = V3(0.02 * w, 0.02 * w, len * 0.76 / n * 1.7), color = lerpc(b.c, WHITE, 0.82), neon = true, tr = 0.75 - 0.6 * g })
+				end
+			end
+		end
+		local run = self.runs[i]
+		if b and run then -- where it tore, two runs stay in the coat
+			for k = 1, 2 do
+				local l = wand:PointToObjectSpace(eye)
+				local a = math.atan2(l.Y, l.X) - 0.5 + 0.8 * k - 0.4
+				for q = 0, 2 do local z = b.to + 0.05 + q * 0.035 * (1 + run) local mx, my, r = K.wood(z) table.insert(list, { k = "ball", cf = wand * CF(mx + cos(a) * (r + 0.008), my + sin(a) * (r + 0.008), z), size = V3(1, 1, 1.5) * (0.026 + 0.009 * q), color = lerpc(b.c, WHITE, 0.12), shine = true }) end
+			end
+		end
+	end
 end
 function Dip:worn(wand) local l = {} self:coat(wand, l, false) return l end
 function Dip:picture()
@@ -489,15 +568,27 @@ function Dip:picture()
 	if self.ring < 1 then for i = 0, 17 do local a = i / 18 * 2 * pi local r = 0.13 + 0.28 * self.ring ball(e, mid + V3(cos(a) * r, 0.02, sin(a) * r), 0.02 * (1 - self.ring), WHITE, NEON) end end
 	for i = 1, 7 do local q = (t * 0.45 + i * 0.37) % 1 ball(e, mid + V3(0.27 * sin(i * 5), 0.03 + 0.75 * q, 0.27 * cos(i * 5)), 0.02 * (1 - q) + 0.004, lerpc(col, WHITE, 0.4), glow(0.15 + 0.7 * q)) end
 	if self.state == "up" then for i = 1, 5 do local q = min(1, self.back * 1.6 - i * 0.12) if q > 0 then ball(e, V3(POT.X + 0.04 * sin(i * 3), y - (y - TOPY) * q * q, POT.Z + 0.05 * cos(i * 2)), 0.024 * (1 - 0.4 * q), lerpc(self.colors[self.i], WHITE, 0.3), NEON) end end end
+	-- the lacquer that will not let go: a skirt drawn up round the wood, taller and thinner the harder it is pulled
+	if self.state == "draw" and not self.torn then
+		local st = clamp(self.strain, 0, 1.1)
+		local tall = 0.03 + self.pots[self.i].cling * st * st
+		local shiver = if st > 0.85 then 0.012 * sin(t * 90) * (st - 0.85) / 0.25 else 0
+		for j = 0, 15 do
+			local k = (j + 0.5) / 16
+			local rr = 0.112 + (0.2 - 0.05 * st) * (1 - k) ^ 3.2
+			table.insert(e, { k = "cyl", cf = CF(mid.X + (foot.X - POT.X) * k + shiver * k, mid.Y + tall * k, mid.Z + (foot.Z - POT.Z) * k) * A(0, 0, pi / 2), size = V3(tall / 16 + 0.006, 2 * rr, 2 * rr), color = lerpc(lerpc(rgb("#140c18"), col, 0.82), WHITE, 0.3 * k * k * st), shine = true })
+		end
+		if st > 0.6 then for i = 0, 11 do local a = i / 12 * 2 * pi + t * 2 ball(e, mid + V3(cos(a) * 0.17, tall + 0.01, sin(a) * 0.17), 0.012 + 0.02 * (st - 0.6), WHITE, NEON) end end
+	end
 	-- the mark on the wood: a ring of light
-	if not self.endAt and self.state ~= "up" then
+	if not self.endAt and self.state ~= "up" and self.state ~= "draw" then
 		local z = MARKS[self.i]
 		for i = 0, 15 do local a = i / 16 * 2 * pi ball(e, wand * V3(cos(a) * 0.185, sin(a) * 0.185, z), 0.015, lerpc(GOLD, WHITE, 0.5 + 0.5 * sin(t * 7)), NEON) end
 	end
 	local hold = wand * CF(0, 0, -1.12)
 	o.right = { hand = U.settle(CFrame.lookAt(hold.Position, hold.Position + wand.LookVector, (wand * A(0, 0, -roll * 0.7)).YVector * (if (wand * A(0, 0, -roll)).YVector.Z < 0 then -1 else 1)), self.walk.g.wand.w, U.elbowOf(self.cam.Position, U.RS, hold.Position), 0), x = self.walk.g.wand.x }
 	o.arm = V3(2.9, 0.9, -2.4)
-	o.light = { p = mid + V3(0, 0.55, 0.45), color = lerpc(col, WHITE, 0.25), b = 1.9 + (if self.state == "down" and self.h < 0 then 1 else 0) }
+	o.light = { p = mid + V3(0, 0.55, 0.45), color = lerpc(col, WHITE, 0.25), b = 1.9 + (if self.state == "down" and self.h < 0 then 1 elseif self.state == "draw" then 1 + 1.2 * clamp(self.strain, 0, 1) else 0) }
 	return o
 end
 return out

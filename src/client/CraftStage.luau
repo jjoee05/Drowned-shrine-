@@ -204,6 +204,7 @@ local function draw(dt)
 		if s.mix.k >= 1 then s.mix = nil else o = Flow.between(s.mix.o, o, s.mix.k, s.S) end
 	end
 	-- a game may put a hand somewhere else from one frame to the next (a new blow, a new thread): Shared/HandLife takes it there in a bow
+	if dt > 0 then Flow.keep(s.o, o, dt) end
 	s.o = o
 	o = table.clone(o) -- what follows is only for the eye: s.o stays what the rules say
 	s.shine = s.shine or {}
