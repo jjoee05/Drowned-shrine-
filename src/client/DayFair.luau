@@ -17,6 +17,7 @@ local function take()
 	up.folder:Destroy()
 	up = nil
 end
+local WHITE = { "#efe6d6", "#e6cfc4", "#f3ede2", "#d9b0a8" } -- a wedding: the same ropes, the good linen
 local function pitch() -- the middle of whatever we sell from, on the ground; front = -Z
 	local d = ClientState.data
 	for _, n in if (d.stage or 1) == 1 then { "Area_road3", "Area_road2", "Area_road" } elseif d.stage == 2 then { "Shop2" } else {} do
@@ -31,6 +32,8 @@ local function pitch() -- the middle of whatever we sell from, on the ground; fr
 		local cloth = map:FindFirstChild("canvas", true)
 		if cloth then return map, CF(cloth.Position.X, 0, cloth.Position.Z) end
 	end
+	local lane = (d.stage or 1) >= 3 and workspace:FindFirstChild("Street") -- a real shop: across the Lane before its door, where our cart used to stand
+	if lane then return lane, CF(-5.8, 0, -4.6) end
 	return nil
 end
 local function put()
@@ -64,8 +67,9 @@ local function put()
 		return l
 	end
 	for _, c in plan.poles do for _, q in model("day_fairpole", 1) do q[1].CFrame = F * c * q[2] end end
+	local white = ClientState.data.dayKind == "wedding"
 	for _, q in plan.things do
-		for _, m in model(q.model, q.size, q.color) do
+		for _, m in model(q.model, q.size, if white and q.color then WHITE[(q.seed or 0) % #WHITE + 1] else q.color) do
 			table.insert(w.things, { q, m[2] })
 			table.insert(w.parts, m[1])
 			if m[1].Material == Enum.Material.Neon then
@@ -132,7 +136,7 @@ function Day.start()
 		if look <= 0 then
 			look = 1
 			local d = ClientState.data
-			local want = d.dayKind == "rush" and OPEN[d.phase] == true and (d.stage or 1) <= 2 and not d.mission
+			local want = (d.dayKind == "rush" or d.dayKind == "wedding") and OPEN[d.phase] == true and not d.mission
 			if not want then take() elseif not up then
 				local ok, e = pcall(put)
 				if not ok then warn("[DayFair] " .. tostring(e)) look = 1e9 end
