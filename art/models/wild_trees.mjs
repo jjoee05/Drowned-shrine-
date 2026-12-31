@@ -41,12 +41,14 @@ export default k=>{const{T,V,rng,lerp,ss,cl,sin,cos,PI,min,max,abs,exp,sqrt,hypo
  broad('oak_mid',29,{h:33,r:1.35,lod:1,sprays:AUT,count:330,limbs:8,gnarl:.36});
  broad('oak_far',31,{h:32,r:1.4,lod:2,sprays:AUT,count:95,limbs:6,bare:0});
  broad('oak_bare',37,{h:31,r:1.4,sprays:['oak_bro'],count:60,limbs:10,gnarl:.5,bare:.5,from:.22,spread:1.05,sub:6}); // dead or stripped: all bone
+ broad('bare_mid',37,{h:31,r:1.4,lod:1,sprays:['oak_bro'],count:60,limbs:10,gnarl:.5,bare:.5,from:.22,spread:1.05,sub:6});
  broad('oak_ancient',41,{h:58,r:3.6,sprays:AUT,count:1300,limbs:9,gnarl:.42,size:3.1,from:.22,len:.5,up:.28,roots:11,rootLen:3,tile:8,taper:.7,sub:6});
  const YEL=['birch_yel','birch_yel','birch_yel','birch_green'];
  broad('birch_real_a',51,{h:33,r:.62,bark:'birch',thin:.5,sprays:YEL,count:1150,limbs:14,len:.23,up:.95,gnarl:.2,size:1.35,bole:.93,from:.34,droop:.35,roots:5,rootLen:2.2,tile:3.6,sub:4,bare:.35,taper:1.05,tint:1.05});
  broad('birch_real_b',57,{h:28,r:.52,bark:'birch',thin:.5,sprays:YEL,count:950,limbs:13,len:.25,up:.8,gnarl:.26,size:1.3,bole:.93,from:.3,droop:.45,roots:5,rootLen:2.2,tile:3.6,sub:4,bare:.45,leanK:.14,taper:1.05,tint:1.05});
  broad('birch_mid',59,{h:32,r:.6,lod:1,bark:'birch',thin:.5,sprays:YEL,count:340,limbs:12,len:.23,up:.95,gnarl:.2,size:1.35,bole:.93,from:.34,droop:.35,roots:5,tile:3.6,sub:3,bare:.3,taper:1.05,tint:1.05});
  broad('pale_real',79,{h:46,r:1.5,bark:'birch',sprays:['birch_yel'],count:8,limbs:11,len:.27,up:.7,gnarl:.36,bole:.9,from:.34,roots:8,rootLen:3,tile:7,sub:5,bare:.9,tint:1.05,thin:.75}); // bone-white and bare
+ broad('pale_mid',79,{h:46,r:1.5,lod:1,bark:'birch',sprays:['birch_yel'],count:8,limbs:11,len:.27,up:.7,gnarl:.36,bole:.9,from:.34,roots:8,rootLen:3,tile:7,sub:5,bare:.9,tint:1.05,thin:.75}); // the same past thirty studs (nights, 31 Dec: 52 of the near one were a fifth of all the glade draws)
  broad('thorn_real',83,{h:14,r:.75,sprays:['oak_green2','oak_green','birch_green'],count:620,limbs:7,len:.62,up:.3,gnarl:.75,size:1.15,from:.32,leanK:.34,roots:7,rootLen:3,tile:3.5,sub:5,bare:.2,taper:.6}); // bent by the wind off the sea
  // conifers: a scanned trunk with its own mossy foot, boughs in loose whorls that sweep down and lift at the tips, flat sprays of needles; bare dead sticks below
  const fir=(name,seed,{h,lod=0,w=8.4,from=.13,dens=1,s0=2.5})=>{const R=rng(seed),m=start(name,h),Tr=new Bag(R,'pinetrunk'),W=new Bag(R,'pine'),L=[new Bag(R,'sprays'),new Bag(R,'sprays')];

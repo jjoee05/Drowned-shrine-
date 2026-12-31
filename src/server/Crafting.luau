@@ -60,14 +60,14 @@ end
 Crafting.TWIN = 0.7
 Crafting.TWINS = { 0, 1, 2, 3, 3, 4 } -- so many in a morning, by shop: more people come to a big one, and the morning is to stay as long as it was
 local twins = { day = 0, n = 0 }
-local function twin(wand, skill: number)
+local function twin(wand, skill: number, made: { [string]: number }) -- made = how well each part of it was done. A wand does not carry that with it: for half a day every twin was a dud of 24 (31 Dec, tools/day_money)
 	local d = State.data
 	if d.phase ~= "Dawn" or d.stage < 2 or skill < Crafting.TWIN or (wand.rarity or 1) > 4 then return end
 	if twins.day ~= d.day then twins.day, twins.n = d.day, 0 end
 	if twins.n >= (Crafting.TWINS[d.stage] or 0) then return end
 	twins.n += 1
 	local scores = {}
-	for k, v in wand.scores or {} do scores[k] = math.clamp(v - 0.06, 0, 1) end
+	for k, v in made do scores[k] = math.clamp(v - 0.06, 0, 1) end
 	local w = WandMath.make({ id = Economy.wandId(), wood = wand.wood, core = wand.core, rune = wand.rune, pattern = wand.pattern, scores = scores, maker = wand.maker, day = d.day, roll = Cast.rng() })
 	w.rarity, w.marks = wand.rarity, {}
 	task.delay(3.5, function() -- when the first has been looked at
@@ -132,7 +132,7 @@ local function finish(j)
 	else
 		if not State.data.flags.firstMade then Cast.flag("firstMade", true) end
 		Economy.addWand(wand)
-		twin(wand, WandMath.skill(scores))
+		twin(wand, WandMath.skill(scores), scores)
 		if wand.grade >= 60 and not State.data.flags.fine then Cast.flag("fine", true) end
 		local L = Economy.day
 		if not L.best or wand.grade > L.best.grade then L.best = { name = wand.name, tier = wand.tier, grade = wand.grade, maker = wand.maker } end
