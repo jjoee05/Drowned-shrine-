@@ -57,6 +57,7 @@ local clock, idle, nextFidget = 0, 0, 9
 local sway = Maths.spring(Vector3.zero, 2.6, 0.55)
 local drift = Maths.spring(Vector3.zero, 2.1, 0.7)
 local carry = Carry.new()
+local riding = require("./Feel/Riding").new()
 local glowBall: any, glowAnchor: any, glowLight: any, lampAnchor: any, lampLight: any = nil, nil, nil, nil, nil
 local tipWorld = Vector3.zero
 local lampOn = false
@@ -463,7 +464,9 @@ local function step(dt: number)
 	local phase, amp, run = b.stride.phase, b.stride.amp * bob, b.run
 	local two = (phase % 2) * math.pi
 	carry:step(dt, { phase = phase, amp = b.stride.amp, run = run, ahead = b.ahead, side = b.side, grounded = b.grounded, bob = bob })
-	local hangs = carry:light(dt, act ~= nil or #layers > 0)
+	riding:step(dt, view, b.speed)
+	if riding.k > 0.05 then carry.still = 0 end -- nobody shifts his weight on a gallop
+	local hangs = carry:light(dt, act ~= nil or #layers > 0 or riding.k > 0.05) + riding.hang
 	local breath = math.sin(clock * Maths.lerp(1.25, 3.2, b.effort)) * Maths.lerp(0.012, 0.035, b.effort)
 	wall += (wallAhead(view) - wall) * Maths.damp(14, dt)
 	chargeNow += (chargeGoal - chargeNow) * Maths.damp(9, dt)
@@ -523,6 +526,10 @@ local function step(dt: number)
 		else -- it carries something: Feel/Carry. A lantern swings by itself and is carried more quietly; looking at a wand or a trick is work
 			h.free = (h.free or 1) + ((if inUse or along or (side == 1 and (looking or trick and trick:busy())) then 0.12 elseif h.held.hang then 0.55 else 1) - (h.free or 1)) * Maths.damp(9, dt)
 			carry:add(p, side, h.free, h.held.hang)
+		end
+		if not (empty and not inUse) then
+			h.steady = (h.steady or 0) + ((if act or #layers > 0 then 0.6 else 0) - (h.steady or 0)) * Maths.damp(8, dt)
+			riding:add(p, side, h.held.hang, h.steady)
 		end
 		-- a spell held: Feel/Hold. It comes in once the hand has arrived, and goes out as it is let go
 		local held = act and act.def.hold and not act.stopping and act.t >= act.def.hold and Hold.knows[act.name]

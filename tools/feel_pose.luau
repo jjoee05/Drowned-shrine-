@@ -38,6 +38,25 @@ local function played(keys, dur, t, base, abs, firm, hold) -- the pose t seconds
 end
 -- { walk = 0 (walks) .. 1 (runs), t = seconds since setting off, stop = when it stops } or { stand = seconds }: carrying, as client/Viewmodel does it
 local swings = {}
+local Riding = load("src/client/Feel/Riding.luau")
+local function eyeAt(kind, t) -- a made-up ride: 62 studs a second, a gallop under it; a long bend; a leap
+	local up = 0.42 * math.sin(t * 2 * math.pi * 2.3) + 0.12 * math.sin(t * 4 * math.pi * 2.3 + 1)
+	local x, roll = 0, 0
+	if kind == "lean" then x, roll = 9 * math.sin(t * 1.4), -0.38 * math.sin(t * 1.4 + 0.3) end
+	if kind == "leap" then
+		local u = math.clamp((t - 1.2) / 1.5, 0, 1)
+		if u > 0 and u < 1 then up = 0 end
+		up += 7 * 4 * u * (1 - u)
+	end
+	return R.CFrame.new(x, 5 + up, -62 * t) * R.CFrame.Angles(0, 0, roll)
+end
+local function ridden(s, base, side, hung)
+	local p, r, now = table.clone(base), Riding.new(), 0
+	while now < s.t + 2 do now += 1 / 60 r:step(1 / 60, eyeAt(s.ride, now - 2), 0) end
+	r:add(p, side, hung)
+	swings[side] = r.hang
+	return p
+end
 local function carried(s, base, side, hung)
 	local p = table.clone(base)
 	local seed = s.seed or 1
@@ -98,6 +117,7 @@ for _, s in serde.decode("json", process.args[1]) do
 		if keys and side == -1 and s.take and s.take > 1 and act.takesL then keys = act.takesL[s.take - 1] end
 		local ahead
 		if s.walk or s.stand then swings[side] = nil pose = carried(s, pose, side, held.hang) end
+		if s.ride and process.env.NORIDE ~= "1" then pose = ridden(s, pose, side, held.hang) end
 		if keys and s.sim then pose, ahead = played(keys, act.dur, s.t or 0, pose, if side == 1 then act.absR else act.absL, act.firm, s.held and act.hold) if s.held and Hold then Hold.add(pose, side, s.action, math.max(0, s.t - act.hold), math.clamp((s.t - act.hold) / 0.3, 0, 1)) end elseif keys then pose = Poses.track(keys, act.dur, s.t or 0, pose, if side == 1 then act.absR else act.absL) end
 		if side == 1 and (s.sim or s.walk or s.stand or s.trick) and held.kind == "wand" then -- the fine hand with its true grip, as in the game
 			local w = wands[name] or Tricks.new(name)
