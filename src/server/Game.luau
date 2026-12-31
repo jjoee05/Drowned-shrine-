@@ -12,6 +12,7 @@ local DayMix = require(Shared.DayMix)
 local DayUnveil = require(Shared.DayUnveil)
 local DayRide = require(Shared.DayRide)
 local DayJar = require(Shared.DayJar)
+local DaySheet = require(Shared.DaySheet)
 local Regulars = require(Shared.Story.Regulars)
 local Actor = require(Shared.Actor)
 local Newspaper = require(Shared.Story.Newspaper)
@@ -625,12 +626,26 @@ local function closing()
 	end
 	Cast.event("Closing", nil, { [who] = true })
 	if not first then sample() end
-	Cast.anim(Cast.actors[who], "offer")
+	-- his word on the day is something he does, not a page: up to the counter, the pen, the stamp, and he turns the board round (client/Anim/day_stamp, client/DaySheet)
+	local him = Cast.bring(who, "Customer")
+	Cast.goal("closing_sheet", {}, "")
+	local stamped = him and him.Parent
+	if stamped then
+		him:SetAttribute("Stars", DaySheet.stars(Economy.scoreNow()))
+		Cast.anim(him, "stamp")
+		task.wait(DaySheet.SHOWN)
+	end
 	lastCert = Economy.certificate(first)
-	Net.all("FX", "wax", Cast.spot("CertSpot"), {})
 	Economy.dayDone = true
 	Economy.newDay()
 	task.spawn(Save.write)
+	if stamped and him.Parent then
+		local g = lastCert.grade
+		Cast.say(who, `{g.title}. {if lastCert.remark ~= "" and #lastCert.remark < 90 then lastCert.remark else g.line}`, { mood = if g.id == "legendary" or g.id == "splendid" then "proud" else "cold", anim = "stamped", wait = false })
+		task.delay(DaySheet.LONG - DaySheet.SHOWN, function() if him.Parent and him:GetAttribute("Anim") == "stamped" then Cast.anim(him, "idle") end end)
+		local a = lastCert.awards[1]
+		if a and a.title and a.text then task.delay(4, function() Cast.toast("award", {}, `{a.title}! {a.text}`, "good", "star") end) end
+	end
 	evening(who)
 end
 -- ── the end ────────────────────────────────────────────────────────────────────────────────────────────────

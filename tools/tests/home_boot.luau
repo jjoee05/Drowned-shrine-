@@ -546,6 +546,31 @@ while S.now() < SECONDS and serious() < 12 do
 			for _ = 1, 100 do W.step(0.1, 1 / 10) end
 			CS.data.coins, CS.data.phase = coins, phase
 		end
+		do -- the inspector's board, pen and stamp (client/DaySheet, Anim/day_stamp), in the hands of whoever is here
+			local DS = W.require("src/client/DaySheet")
+			local who
+			for _, p in ws:FindFirstChild("Actors"):GetChildren() do local r = W.require("src/client/ActorRenderer").rigOf(p) if r and r:boneCF("HandL") then who = p break end end
+			if who then
+				who:SetAttribute("Stars", 3)
+				who:SetAttribute("AnimT0", env.workspace:GetServerTimeNow())
+				who:SetAttribute("Anim", "stamp")
+				local out, marks, near, low, high = 0, 0, 0, 99, 0
+				for i = 1, 130 do
+					W.step(0.1, 1 / 10)
+					local f = ws:FindFirstChild("DaySheet")
+					if f then
+						out = i / 10
+						marks = 0
+						for _, d in f:GetDescendants() do if string.find(d.Name, "^star_") and d.Transparency == 0 then marks += 1 end end
+						local at = DS.where()
+						if at then near, low, high = math.max(near, (at - who.Position).Magnitude), math.min(low, at.Y - who.Position.Y), math.max(high, at.Y - who.Position.Y) end
+					end
+				end
+				who:SetAttribute("Anim", "idle")
+				print(`  the inspector's board: out for {out} s, {marks} stars, never further from him than {string.format("%.1f, between %.1f and %.1f high", near, low, high)}, gone {not DS.isOut()}`)
+				if out < 8 or marks ~= 3 or near > 6 or DS.isOut() then table.insert(W.errors, "the board is not as it should be") end
+			else print("  nobody here to hold the board") end
+		end
 		do -- his case on the counter (client/DayCase)
 			local CS, DC = W.require("src/client/ClientState"), W.require("src/client/DayCase")
 			local M = ws:FindFirstChild("Area_road"):FindFirstChild("Markers")
