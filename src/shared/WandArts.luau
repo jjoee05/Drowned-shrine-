@@ -41,8 +41,9 @@ local function full(t: any, r: any): any
 	o.pierce += r.pierce or 0
 	return o
 end
+local BARE = {} -- nothing in the hand: worked out once too, this is asked several times a frame
 function Arts.of(wand: any): any
-	if wand and cache[wand] then return cache[wand] end
+	if cache[wand or BARE] then return cache[wand or BARE] end
 	local st: any = table.clone(DEFAULT)
 	if wand then
 		local ok, c = pcall(WandMath.combat, wand)
@@ -60,7 +61,7 @@ function Arts.of(wand: any): any
 	st.refill, st.drain, st.stun, st.perfectMend, st.beatFocus = rune.refill or 1, rune.drain or 1, rune.stun or 0, rune.perfectMend or 0, (rune.focus or 0) + (a.light.focus or 0)
 	local core = Items.materials[wand and wand.core or "none"]
 	local out = { light = full(a.light, {}), heavy = full(a.heavy, rune), rune = if rune.text then { id = wand.rune, text = rune.text } else nil, stats = st, core = wand and wand.core or "none", element = core and core.of or wand and wand.core or "none" }
-	if wand then cache[wand] = out end
+	cache[wand or BARE] = out
 	return out
 end
 -- THE RHYTHM. A light falls in time when the button goes down just as the wand is ready again: from EARLY before to LATE after. Three in time: the third is the big one
