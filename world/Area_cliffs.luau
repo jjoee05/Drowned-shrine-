@@ -67,6 +67,8 @@ return function(Kit)
 		-- water has run down it for ever: long black streaks, and between them bands where the rock is bare and pale
 		local wet = ss(0.02, 0.34, Land.n(m.X * 1.5 + m.Y * 0.1, m.Y * 0.16, 15, 21))
 		local pale = ss(0.05, 0.4, Land.n(m.X * 0.5, m.Y + m.X * 0.22, 17, 22))
+		local green = Land.n(m.X * 0.9, m.Y * 1.7, 19, 23)
+		if green > 0.34 and wet < 0.4 and clear(m.X, m.Y) > 16 then return "Grass", Land.mix("#a3b08a", "#c2c6a6", 0.5 + k) end -- thrift and hanging grass, where it can hold on
 		return "Slate", Land.mix("#5e6472", "#858a92", 0.45 + k):Lerp(Kit.hex("#c3c8cf"), 0.6 * pale):Lerp(Kit.hex("#1c2028"), 0.8 * wet)
 	end)
 	-- shingle beach and sea bed
