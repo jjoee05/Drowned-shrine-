@@ -46,8 +46,8 @@ function Allies.wood(M)
 		M:sound("tree_groan", at)
 		M:cue("fin_roots", { door = M:marker("Door").Position, inwards = inwards, on = true })
 		M:cue("shake", { k = 0.35, time = 1.4 })
-		M:toast("wood_kind", "good")
-		M:wait(1.8)
+		-- you see who it is: nobody can see over the top of a door
+		H.film(M, "WoodComes", { seconds = 3.6, actor = tree, at = tree.Position + V3(0, 13.5, 0), text = M:line("wood_kind"), shake = 0.3 })
 		M:anim(tree, "reach")
 		tree:SetAttribute("Aim", M:marker("Door").Position + V3(0, 7, 0))
 		M.data.tree = tree
@@ -110,14 +110,30 @@ function Allies.serpent(M, people)
 	if h == "kind" then
 		local at, inwards = street(M, 14, M:marker("Hall").Position.X + 30)
 		local side = V3(-1, 0, 0)
-		local snake = M:actor("serpent", Kit.face(at - V3(0, 1.5, 0), side), { Anim = "swim", Mood = "calm" }, nil, "serpent")
+		local big = M.data.troll
+		if big and big.Parent then -- he makes room: up the lane a little, where he can still see in
+			local a = M:ground(big.Position + V3(19, 6, -5), 3, 14)
+			M:anim(big, "walk")
+			M:spawn(function()
+				for _ = 1, 60 do if not big.Parent or M:step(big, a, 7, M:wait(0.06)) < 0.4 then break end end
+				if big.Parent then M:anim(big, "listen") end
+			end)
+		end
+		local snake = M:actor("serpent", Kit.face(at + V3(0, 3.4, 0), side), { Anim = "swim", Mood = "calm" }, nil, "serpent")
 		M:cue("fin_river", { on = true, soft = true, door = M:marker("Door").Position })
+		M:cue("look", { at = snake.Position + V3(0, 5, 0), time = 0.9 })
 		M:spawn(function() -- past every window in turn, and up at the end of the row
 			local t = 0
 			while t < 5 and snake.Parent do
 				local dt = M:wait(0.06)
 				t += dt
 				Actor.move(snake, snake.CFrame + side * 13 * dt, 13)
+			end
+			-- and at the door it turns, and puts its head in to hear
+			local p0, turned = snake.Position, 0
+			while turned < 1 and snake.Parent do
+				turned = math.min(1, turned + M:wait(0.06) / 0.9)
+				Actor.move(snake, Kit.face(p0:Lerp(V3(M:marker("Door").Position.X, at.Y + 0.6, p0.Z) + inwards * 8.4, turned), side:Lerp(inwards, turned)), 4)
 			end
 			M:anim(snake, "listen")
 		end)
@@ -195,9 +211,9 @@ end
 -- 5. the unicorn will not bow to a coat. Kind: call with the true one. Wronged: returns 1 more false one
 function Allies.unicorn(M) return how(M, "unicorn") end
 function Allies.unicornBows(M, truth, mid)
-	local from = M:marker("Door").Position
-	local u = M:actor("unicorn", H.facing(mid + (from - mid) * FLAT * 0.35, mid), { Anim = "walk", Trust = 1 }, nil, "unicorn")
+	local u = M:actor("unicorn", H.facing(M:ground(M:marker("FinaleHollow").Position), mid), { Anim = "walk", Trust = 1 }, nil, "unicorn")
 	M:sound("unicorn_chime", u.Position)
+	M:cue("look", { at = u.Position + V3(0, 6, 0), time = 0.9 })
 	M:toast("unicorn_kind", "good")
 	local stop = truth.Position + Kit.unit((mid - truth.Position) * FLAT) * 6.5
 	H.go(M, u, { mid + V3(0, 0, -3), stop }, 7, function()
@@ -212,6 +228,7 @@ end
 local function bird(M, at)
 	local b = M:actor("phoenix", CFrame.new(at + V3(0, 9, 0)), { Anim = "hover", Heat = 1 }, nil, "phoenix")
 	M:sound("phoenix_sing", at)
+	M:cue("look", { at = at + V3(0, 8, 0), time = 0.7 })
 	M:fx("embers", CFrame.new(at + V3(0, 5, 0)), { n = 40 })
 	M:fx("heal", CFrame.new(at + V3(0, 2, 0)))
 	M:spawn(function()

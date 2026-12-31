@@ -10,7 +10,9 @@ local piece = {}
 for name, m in Models do piece[name] = {} for _, pc in m.pieces do piece[name][pc.id] = pc end end
 -- a creature in the body it really has in the game (BeastRig, assets/people): its own skeleton under the same rig calls. film.beasts = { { rig, when = fn → bool } }      python3 tools/beast_skel.py first
 function F.beast(Rig, name, look)
-	local own = serde.decode("json", fs.readFile("build/beast/" .. name .. "_skel.json"))
+	F.own = F.own or {}
+	local own = F.own[name] or serde.decode("json", fs.readFile("build/beast/" .. name .. "_skel.json")) -- (reading a file while a mission runs stops its clock: ask for each creature once before it starts)
+	F.own[name] = own
 	local d = { bones = {}, order = {}, pieces = {}, height = 1 }
 	local function add(n)
 		if d.bones[n] then return end
@@ -50,7 +52,7 @@ function F.start(W, map, mood)
 			for _, d in x:GetChildren() do
 				if real[d.Name] and d.ClassName == "Model" then continue end
 				local m = if string.sub(d.Name, 1, 5) == "Prop_" then string.sub(d.Name, 6) elseif Models[d.Name] and d.ClassName == "Model" then d.Name else model
-				if d.ClassName == "Part" or d.ClassName == "MeshPart" then
+				if (d.ClassName == "Part" or d.ClassName == "MeshPart") and d.CFrame then
 					local at = d.CFrame.Position
 					if (at - eye).Magnitude < 460 then
 						put(d, m or (function() for _, n in film.loose or {} do if piece[n][d.Name] then return n end end end)())
@@ -70,6 +72,7 @@ function F.start(W, map, mood)
 			for _, d in x:GetChildren() do
 				if d.ClassName == "BillboardGui" and d.Enabled ~= false and d.Parent then
 					local i = d:FindFirstChildOfClass("ImageLabel")
+					if not d.Parent.CFrame then continue end
 					local at = d.Parent.CFrame.Position
 					if i and i.ImageTransparency < 0.98 and (at - eye).Magnitude < 1400 then
 						local o, z = rawget(i, "_r").ImageRectOffset, rawget(i, "_r").ImageRectSize

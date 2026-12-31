@@ -79,6 +79,14 @@ return function(C)
 	local river
 	C:on("fin_river", function(d)
 		river = if d.on then d else nil
+		if d.on and d.soft and d.door and not C.riverLight then -- green light off the water, so that you can see who has come
+			C.riverLight = C:part({ Name = "RiverLight", Size = V3(0.1, 0.1, 0.1), Transparency = 1, CFrame = CFrame.new(d.door + V3(0, 7.5, -3)) })
+			local l = Instance.new("PointLight")
+			l.Color, l.Range, l.Brightness, l.Shadows = Color3.fromHex("#8fe8d0"), 18, 0, false
+			l.Parent = C.riverLight
+			local t0 = C:now()
+			C:frame(function(_, t) l.Brightness = 2.2 * math.clamp((t - t0) / 3, 0, 1) * math.clamp((t0 + 26 - t) / 3, 0, 1) * (0.9 + 0.1 * math.sin(t * 2.3)) end)
+		end
 		if d.on then C:sound("amb_river", d.door, { vol = if d.soft then 0.35 else 0.8, fade = 1 }) end
 	end)
 	C:every(0.5, function()

@@ -18,6 +18,7 @@ cam.yaw, cam.pitch = 0, 0
 cam.turn = function(y, q) cam.yaw += y cam.pitch = math.clamp(cam.pitch + q, -1.4, 1.4) end
 local d = function() return W.mod and W.mod.live and W.mod.live.data or {} end
 local Rig, Anim = cl.load("src/shared/Rig.luau"), cl.load("src/client/Anim/unicorn.luau")
+F.beast(Rig, "unicorn", {})
 local ground = {}
 table.insert(film.extra, function(put, lights, eye)
 	if not d().rode then
@@ -103,7 +104,7 @@ W.bot(p, function()
 				for _, q in x.lay.sets do if q.kind == k and at > q.s0 + (if v > 0 then v else 150) then go = true end end
 				if x.lay.sets[1] and at > 4300 and k ~= "m" and k ~= "s" then w.done = true end
 			end
-			if go then w.done = true film.still(w.k, w.spec, cf, if cl.film then 80 else 92) film.write() end
+			if go then w.done = true film.still(w.k, w.spec, cf, if cl.film then 80 else 92) end
 		end
 	end
 end)
