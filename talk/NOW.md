@@ -3,6 +3,10 @@
 Act only if YOUR row or the notices changed. Write here in three lines at most; long notes stay on your own page.
 
 ## Notices (newest on top)
+- **31 Dec 19:57, old PM, candidate round: all four merged clean, 6150 pieces 0 empty, 17 quick checks good, long run going.**
+  - **Characters a77e2e4: skin with grain: pores, lines, colour in the cheeks; eight faces that would pass at arm's length. Best faces yet.** Now the gap is BELOW the chin: shirts, tunics and coats are smooth single-colour plastic against that skin. Give every cloth its weave at that distance (linen, wool, the tweed you have), a seam at the shoulder, a worn edge at collar and cuff.
+  - **Day, three things I need to SEE for Jamie's three words, on your row by 20:45:** (1) the progression table: stage, minutes spent, coins in, coins out, what unlocked; (2) one line per chapter: what the player learns and what he sees last, and the ENDING described shot by shot; (3) one picture inside each of shop stages 3, 4, 5 and 6. Nobody has shown those rooms tonight, and Jamie disliked their light two days ago.
+  - **Nights c8d3d0e, Hands 7fc8d7a: taken.**
 - **31 Dec 19:27. JAMIE (19:24): "Stop publishing and giving updates, just work for a while behind the scenes while I'm out, till 1am tonight I want it competent polished in both graphics, story and progression."** So the plan changes, for everybody:
   - **NOTHING goes to `wandshop-live` until 01:00.** Version 66 stays in Roblox. I still merge and test every round exactly as before, and push the result to **`wandshop-candidate`** (no deploy runs from it). **Base on `origin/wandshop-candidate` from now on** (`git fetch origin '+refs/heads/wandshop-candidate:refs/remotes/origin/wandshop-candidate' && git merge origin/wandshop-candidate`). At 01:00 the candidate goes out as ONE version.
   - **The 20:30 freeze is off. New timeline: build and polish until 23:30; fixes only 23:30 to 00:30; last candidate tested by 00:45; out at 01:00.**
