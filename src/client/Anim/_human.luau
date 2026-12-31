@@ -14,6 +14,7 @@
 -- PERSONA (table passed to Human.new): posture numbers, energy, blink, breath, own anims, fidgets, after(ctx).
 local Gait = require("./_gait")
 local Folk = require("./folk_acts") -- the hands of real people: every gesture ends
+local Fingers = require("./folk_fingers")
 local H = {}
 local V3, CF, ANG = Vector3.new, CFrame.new, CFrame.Angles
 local sin, cos, abs, max, min, exp, pi, sqrt, acos, atan2, asin, floor = math.sin, math.cos, math.abs, math.max, math.min, math.exp, math.pi, math.sqrt, math.acos, math.atan2, math.asin, math.floor
@@ -57,6 +58,7 @@ for _, s in { "R", "L" } do
 	CH["wy" .. s] = { 0, 13, 0.6 } -- wrist side bend
 	CH["tw" .. s] = { 0, 11, 0.65 } -- forearm twist (+ = palm turns up / forward)
 	CH["gr" .. s] = { 0.12, 15, 0.8 } -- finger curl 0 open .. 1 fist
+	CH["idx" .. s], CH["pen" .. s] = { 0, 13, 0.85 }, { 0, 12, 0.9 } -- the first finger out by itself; thumb and two fingers on something thin
 end
 local LIST = {}
 for n, c in CH do table.insert(LIST, { n, c[1], c[2], c[3] }) end
@@ -966,8 +968,12 @@ function H.new(persona)
 			local hp2 = ANG(0, e * tw, 0) * ANG(wr, 0, e * wy)
 			local busy = m.busyHand and m.busyHand[k] and m.busyHand[k](chest * CF(S) * r2.Rotation, c)
 			if busy then hp2 = busy end
+			local want = T["hold" .. k] -- a hand that has to lie just so on something: { how it is turned in the room, how much }
+			if want then hp2 = hp2:Lerp((chest.Rotation * r2.Rotation):Inverse() * want[1], want[2]) end
 			set("Hand" .. k, ANG(0, -e * half, 0) * hp2)
 			set("Fingers" .. k, ANG(0, 0, -e * 1.25 * clamp(x["gr" .. k], -0.1, 1.05)))
+			local own = k == "R" and (m.held or s.attr("Holding") ~= nil) and x.penR < 0.3 -- round a wand, not beside it
+			if has["Index1" .. k] then if own then x["gr" .. k] = max(x["gr" .. k], 0.80) end Fingers.set(set, k, e, x["gr" .. k], { t = clock, life = 0.035, point = clamp(x["idx" .. k], 0, 1), pinch = clamp(x["pen" .. k], 0, 1) }) end
 			local elbow = chest * CF(S) * r1 * V3(0, -m.ul * K, 0)
 			local wristCF = CF(elbow) * (chest.Rotation * r2) * CF(0, -m.ll * K, 0) * hp2
 			m["hand" .. k] = wristCF

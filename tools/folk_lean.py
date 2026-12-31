@@ -3,7 +3,7 @@ How much of each piece stays: a face more than a coat, for the face is what you 
 import ctypes,subprocess,os,sys,hashlib,numpy as np
 D=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,D)
 from folk_kin import Body
-KEEP=[('head',.62),('eyes',.55),('hands',.42),('brow',.55),('tash',.60),('beard',.50),('hair',.42),('plait',.55),('hat',.40),('band',1),('locks',1),('monocle',1),('scarf',.55),('fringe',.30),('clasp',.30),('crystal',1),('staff',.55),('boots',.24),('ladyboots',.18),('lining',.22),('cloak',.38),('tie',.6),('shirt',.5)];CLOTH=.38;MOST=48000;LIGHT=.06;PAINT=.10 # how many studs out of place a whole turn of the light, or black for white, is worth
+KEEP=[('head',.62),('eyes',.55),('fine',1),('cuffr',1),('cuffl',1),('hands',.42),('brow',.55),('tash',.60),('beard',.50),('hair',.42),('plait',.55),('hat',.40),('band',1),('locks',1),('monocle',1),('scarf',.55),('fringe',.30),('clasp',.30),('crystal',1),('staff',.55),('boots',.24),('ladyboots',.18),('lining',.22),('cloak',.38),('tie',.6),('shirt',.5)];CLOTH=.38;MOST=48000;LIGHT=.06;PAINT=.10 # how many studs out of place a whole turn of the light, or black for white, is worth
 SO='/tmp/folk_lean_%s.so'%hashlib.md5(open(D+'/folk_lean.c','rb').read()).hexdigest()[:10]
 if not os.path.exists(SO): subprocess.check_call(['gcc','-O2','-shared','-fPIC',D+'/folk_lean.c','-o',SO,'-lm'])
 C=ctypes.CDLL(SO);C.lean.restype=ctypes.c_int
@@ -61,10 +61,12 @@ def hats(b): # every brim was a flat plate and every ribbon a thread standing of
     R['POSITION'][:]=B.astype(R['POSITION'].dtype)
     c=R['COLOR_0'];g=u8(c);v=c[:,:3].astype(float)/g
     if np.median(v.max(1)-v.min(1))<.07 and np.median(v)>.25: c[:,:3]=(np.clip(v*.16,0,1)*g).astype(c.dtype) # a pale grey ribbon read as air between brim and crown
-def cuffs(b): # a robe's sleeve was two skins, cloth and lining, that came through each other (dark specks at the elbow), and ended in a stiff ring round half the hand. The lining goes, the cloth is gathered to the wrist, and a turned-back cuff is sewn on
-    m=b.M.get('robe_Felt');Hs=[x for n,x in b.M.items() if n.startswith('hands')]
+def cuffs(b):
+    for n in('robe_Felt','suit_Tweed'): cuff(b,n,n=='robe_Felt')
+def cuff(b,piece,robe): # a robe's sleeve was two skins, cloth and lining, that came through each other (dark specks at the elbow), and ended in a stiff ring round half the hand. The lining goes, the cloth is gathered to the wrist, and a turned-back cuff is sewn on
+    m=b.M.get(piece);Hs=[x for n,x in b.M.items() if n.startswith(('hands','fine'))]
     if m is None or not Hs or 'HandR' not in b.B: return
-    P=m['POSITION'].astype(float);W=m['WEIGHTS_0'].astype(float);W/=np.maximum(W.sum(1,keepdims=True),1e-9);J=m['JOINTS_0'].astype(int);own=[i for i,n in enumerate(b.names) if n.startswith(('LowerArm','Hand','Fingers'))] # hips and neck are kept with the hands
+    P=m['POSITION'].astype(float);W=m['WEIGHTS_0'].astype(float);W/=np.maximum(W.sum(1,keepdims=True),1e-9);J=m['JOINTS_0'].astype(int);own=[i for i,n in enumerate(b.names) if n.startswith(('LowerArm','Hand','Fingers','Thumb','Index','Middle','Ring','Pinky'))] # hips and neck are kept with the hands
     S=np.concatenate([x['POSITION'][(np.isin(x['JOINTS_0'],own)*x['WEIGHTS_0'].astype(float)).sum(1)>.6*x['WEIGHTS_0'].astype(float).sum(1)] for x in Hs]).astype(float);R=P.copy();N=m['NORMAL'][:,:3].astype(float)
     T=m['I'].reshape(-1,3).astype(int);drop=np.zeros(len(T),bool);more={a:[m[a]] for a in m if isinstance(m[a],np.ndarray) and a!='I'};tri=[];n0=len(P)
     rd=lambda D,wr:np.array([np.median(wr[np.argsort(x)[:6]]) for x in D]);col=m['COLOR_0'];cg=u8(col)
@@ -73,12 +75,13 @@ def cuffs(b): # a robe's sleeve was two skins, cloth and lining, that came throu
         s=(S-h)@ax;w=S[(np.abs(s+.03)<.06)&(np.linalg.norm(S-h,axis=1)<.4)];mid=(w.max(0)+w.min(0))/2 if len(w)>8 else h
         f=np.cross(ax,[1.,0,0]);f/=np.linalg.norm(f);g_=np.cross(ax,f);D=P-mid;a,c=D@f,D@g_;r=np.hypot(a,c)+1e-9;an=np.arctan2(c,a);wd=w-mid;wa=np.arctan2(wd@g_,wd@f);wr=np.hypot(wd@f,wd@g_)
         near=(on>.45)&(np.linalg.norm(P-h,axis=1)<long+.2);out=(N*(f*np.cos(an)[:,None]+g_*np.sin(an)[:,None])).sum(1)
-        inner=near&(out<-.15);end=near&(t>-.045);drop|=(inner[T].sum(1)>=2)&near[T].all(1);drop|=end[T].any(1)&near[T].all(1)
-        q=np.where(near)[0];rw=rd(np.abs((an[q][:,None]-wa[None]+np.pi)%(2*np.pi)-np.pi),wr);g=ss(-.60,-.13,t[q]);r2=rw+.042+np.maximum(r[q]-rw,0)*.16+.013*np.sin(an[q]*8+2)*np.exp(-((t[q]+.20)/.13)**2)
+        inner=near&(out<-.15);end=near&(t>(-.045 if robe else -.02));drop|=(inner[T].sum(1)>=2)&near[T].all(1);drop|=end[T].any(1)&near[T].all(1)
+        q=np.where(near)[0];rw=rd(np.abs((an[q][:,None]-wa[None]+np.pi)%(2*np.pi)-np.pi),wr);g=ss(-.60,-.13,t[q]);r2=rw+(.042 if robe else .036)+np.maximum(r[q]-rw,0)*(.16 if robe else .10)+.013*np.sin(an[q]*8+2)*np.exp(-((t[q]+.20)/.13)**2)
         rn=r[q]+(np.minimum(r2,np.maximum(r[q],rw+.03))-r[q])*g;R[q]=P[q]+(f*np.cos(an[q])[:,None]+g_*np.sin(an[q])[:,None])*(rn-r[q])[:,None]
         M=30;A=np.linspace(0,2*np.pi,M,endpoint=False);A=(A+np.pi)%(2*np.pi)-np.pi;rw=rd(np.abs((A[:,None]-wa[None]+np.pi)%(2*np.pi)-np.pi),wr);rw=np.mean([np.roll(rw,z) for z in(-2,-1,0,1,2)],0)
-        prof=[(-.185,.034),(-.190,.066),(-.165,.084),(-.10,.088),(-.02,.086),(.030,.082),(.048,.064),(.044,.036),(.01,.012),(-.06,.004)];V=[]
-        for y,o in prof: V.append(mid+ax*(y+.010*np.sin(A*2+1)*(y>-.1)-((mid-h)@ax))[:,None]+(f*np.cos(A)[:,None]+g_*np.sin(A)[:,None])*(rw+o+.005*np.sin(A*5+y*30))[:,None])
+        prof=[(-.185,.034),(-.190,.066),(-.165,.084),(-.10,.088),(-.02,.086),(.030,.082),(.048,.064),(.044,.036),(.01,.012),(-.06,.004)] if robe else [(-.075,.026),(-.080,.044),(-.066,.060),(-.040,.063),(-.015,.063),(.000,.059),(.007,.048),(.003,.033),(-.02,.024),(-.06,.020)];V=[]
+        def ring(prof,wave): return np.array([mid+ax*(y+wave*np.sin(A*2+1)*(y>-.1)-((mid-h)@ax))[:,None]+(f*np.cos(A)[:,None]+g_*np.sin(A)[:,None])*(rw+o+wave*.5*np.sin(A*5+y*30))[:,None] for y,o in prof])
+        for y,o in prof: V.append(mid+ax*(y+(.010 if robe else .003)*np.sin(A*2+1)*(y>-.1)-((mid-h)@ax))[:,None]+(f*np.cos(A)[:,None]+g_*np.sin(A)[:,None])*(rw+o+(.005 if robe else .002)*np.sin(A*5+y*30))[:,None])
         V=np.array(V);K=len(prof);id_=lambda y,x:n0+y*M+x%M;ts=[]
         for y in range(K-1):
             for x in range(M): ts+=[(id_(y,x),id_(y+1,x),id_(y+1,x+1)),(id_(y,x),id_(y+1,x+1),id_(y,x+1))]
@@ -97,6 +100,15 @@ def cuffs(b): # a robe's sleeve was two skins, cloth and lining, that came throu
             elif a_=='WEIGHTS_0': v=np.repeat(ss(-.16,.10,np.array([y for y,_ in prof]))*.55,M);h_=u8(m[a_]);z[:]=0;z[:,1]=(v*h_).astype(z.dtype) if h_==1 else np.round(v*h_).astype(z.dtype);z[:,0]=h_-z[:,1]
             L_.append(z)
         tri.append(ts);n0+=len(F)
+        sh=b.M.get('shirt_Linen')
+        if not robe and sh is not None: # a finger's breadth of clean shirt
+            V=ring([(-.20,.010),(-.10,.016),(.045,.017),(.056,.013),(.050,.006),(-.02,.003)],.001);K=len(V);ts=[]
+            for y in range(K-1):
+                for x in range(M): ts+=[(y*M+x,(y+1)*M+x,(y+1)*M+(x+1)%M),(y*M+x,(y+1)*M+(x+1)%M,y*M+(x+1)%M)]
+            ts=np.array(ts);F=V.reshape(-1,3);q_=F[ts[M*2]];fn=np.cross(q_[1]-q_[0],q_[2]-q_[0]);a_=(q_.mean(0)-mid);a_-=ax*(a_@ax)
+            if fn@a_<0: ts=ts[:,::-1]
+            cl=np.percentile(sh['COLOR_0'][:,:3].astype(float)/u8(sh['COLOR_0']),70,axis=0);v=np.repeat(ss(-.10,.06,np.array([-.2,-.1,.045,.056,.05,-.02]))*.6,M)
+            b.add('cuff'+k.lower()+'_Linen','shirt_Linen',F,ts,np.repeat(np.array([.6,.9,1.05,1.05,.6,.35]),M)[:,None]*cl,{'LowerArm'+k:1-v,'Hand'+k:v})
     ch=np.linalg.norm(R-P,axis=1)>1e-5;K_=T[~drop];fn=np.cross(R[K_[:,1]]-R[K_[:,0]],R[K_[:,2]]-R[K_[:,0]]);u,k=np.unique(P.round(4),axis=0,return_inverse=True);k=k.ravel();A=np.zeros((len(u),3));[np.add.at(A,k[K_[:,i]],fn) for i in range(3)];A=A[k];A/=np.maximum(np.linalg.norm(A,axis=1,keepdims=True),1e-12)
     more['NORMAL'][0]=m['NORMAL'].copy();more['NORMAL'][0][ch,:3]=(A[ch]*u8(m['NORMAL'])).astype(m['NORMAL'].dtype);more['POSITION'][0]=R.astype(m['POSITION'].dtype)
     for a_,L_ in more.items(): m[a_]=np.concatenate(L_)
@@ -161,10 +173,14 @@ def locks(b): # hair ended in one clean line, like a lid. Small locks grow out o
     if not L: return
     V,I,U,Q=tubes(L,4);like=next(n for n in b.M if n.startswith('hair'));b.add('locks_Hair',like,V,I,np.array(col)[Q]*(.80+.28*U)[:,None],{'Head':np.ones(len(V))})
 def lean(data):
-    b=Body(data);eyes(b);hats(b);cuffs(b);pits(b);capes(b);locks(b);one=lambda P:np.round(P,4);every={};n0=n1=0
+    from folk_hand import give
+    b=Body(data);eyes(b);hats(b);give(b);cuffs(b);pits(b);capes(b);locks(b);n0,n1=thin(b);return b.bytes(),n0,n1
+def thin(b,share=None): # share = the same for every piece (a hand by itself)
+    one=lambda P:np.round(P,4);every={};n0=n1=0
     for n,m in b.M.items():
         for k in {tuple(q) for q in one(m['POSITION'])}: every[k]=every.get(k,0)+1
     k_of=lambda n:next((k for s,k in KEEP if n.startswith(s)),CLOTH);less=min(1,MOST/sum(len(m['I'])//3*k_of(n) for n,m in b.M.items()))   # nobody over MOST, however big he is
+    if share: k_of,less=lambda n:share,1
     for n,m in b.M.items():
         P=m['POSITION'].astype(np.float64);u,w=np.unique(one(P),axis=0,return_inverse=True);w=w.ravel().astype(np.int32);lock=np.array([every[tuple(q)]>1 for q in u.astype(np.float32)] if 0 else [every.get(tuple(q),0)>1 for q in one(u.astype(np.float32))],np.uint8);u=u.astype(np.float64)
         c=m['COLOR_0'][:,:3].astype(float);c/=1 if m['COLOR_0'].dtype==np.float32 else np.iinfo(m['COLOR_0'].dtype).max;N=m['NORMAL'].astype(float);N/=1 if m['NORMAL'].dtype==np.float32 else np.iinfo(m['NORMAL'].dtype).max
@@ -175,6 +191,6 @@ def lean(data):
         for a in list(m):
             if isinstance(m[a],np.ndarray) and a!='I': m[a]=m[a][used]
         m['I']=r[T].ravel().astype(np.uint32);n0+=t0;n1+=t
-    return b.bytes(),n0,n1
+    return n0,n1
 if __name__=='__main__':   # any other body: python3 tools/folk_lean.py MOST in.glb out.glb (creatures: their own chat decides)
     MOST=int(sys.argv[1]);o,a,z=lean(open(sys.argv[2],'rb').read());open(sys.argv[3],'wb').write(o);print(a,'->',z)
