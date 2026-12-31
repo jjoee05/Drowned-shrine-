@@ -4,9 +4,12 @@ local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Plan = require(Shared.DayMakers)
 local ClientState = require("./ClientState")
+local Theme = require("./UI/Theme")
 local Makers = {}
 local folder, lamps, look = nil, {}, 0
+local wave = nil -- when the film of all thirteen began
 local function away() if folder then folder:Destroy() end folder, lamps = nil, {} end
+function Makers.when(i: number): number return math.clamp((Plan.LIST[i].x + 44) / 74, 0, 1) * 5.4 end -- when the camera of films.Thirteen comes past it
 local function light(i, at)
 	local p = Instance.new("Part")
 	p.Name = "MakerLamp" .. i
@@ -23,8 +26,14 @@ local function light(i, at)
 		l.Parent = h
 		table.insert(ls, l)
 	end
+	local b = Instance.new("BillboardGui") -- the halo a small flame has in damp air
+	b.Size, b.LightInfluence, b.MaxDistance, b.AlwaysOnTop = UDim2.fromScale(1.3, 1.3), 0, 160, false
+	local g = Instance.new("ImageLabel")
+	g.Image, g.BackgroundTransparency, g.Size, g.ImageColor3, g.ImageTransparency = "rbxasset://textures/particles/sparkles_main.dds", 1, UDim2.fromScale(1, 1), Color3.fromRGB(255, 190, 110), 1
+	g.Parent = b
+	b.Parent = p
 	p.Parent = folder
-	return { part = p, lights = ls, at = at, t = 0 }
+	return { halo = b, glow = g, part = p, lights = ls, at = at, t = 0 }
 end
 local function step(dt)
 	look -= dt
@@ -46,18 +55,29 @@ local function step(dt)
 	local now = os.clock()
 	for i, q in lamps do
 		if q.t < 4 then q.t += dt else
-			local near = (q.at.Position - cam).Magnitude < 70 -- far off only the flame is seen
+			local near = (q.at.Position - cam).Magnitude < (if wave and now - wave < 11 then 200 else 70) -- far off only the flame is seen
 			if near ~= q.near then q.near = near for _, l in q.lights do l.Enabled = near end end
 			if not near then continue end
 		end
 		local k = math.clamp(q.t / 2.4, 0, 1)
 		local catch = if q.t < 1.1 then 0.35 + 0.35 * math.sin(q.t * 23) * math.sin(q.t * 7) else 1 -- it spits, it goes nearly out, it takes
+		local w = if wave then now - wave - Makers.when(i) else -1 -- all thirteen, one after the other down the lane
+		local flare = if w > 0 then 2.6 * math.exp(-w * 1.5) * math.min(1, w * 9) else 0
+		if wave and w > 0 and not q.rung then
+			q.rung = true
+			local A_ = Theme.audio()
+			if A_ and A_.play then pcall(A_.play, "match_light", q.at.Position, { vol = 0.7 }) pcall(A_.play, "wisp", nil, { vol = 0.25, pitch = 0.9 + (Plan.LIST[i].x + 90) / 180 * 0.8 }) end
+		end
 		local f = 1 + 0.06 * math.sin(now * 7.3 + i * 2) + 0.05 * math.sin(now * 12.1 + i * 5)
-		for _, l in q.lights do l.Brightness = 2.1 * k * catch * f end
-		local s = (0.05 + 0.05 * k) * (0.9 + 0.1 * f)
+		for _, l in q.lights do l.Brightness = (2.1 * k * catch + flare) * f end
+		local s = (0.06 + 0.07 * k + 0.05 * flare) * (0.9 + 0.1 * f)
 		q.part.Size = Vector3.new(s, s, s)
+		local h = 1.5 + 1.9 * flare / 2.6 + 0.08 * f
+		q.halo.Size = UDim2.fromScale(h, h)
+		q.glow.ImageTransparency = 1 - k * catch * math.min(1, 0.55 + 0.3 * flare)
 	end
 end
+function Makers.wave() wave = os.clock() + 1.2 for _, q in lamps do q.rung, q.t = nil, 10 end end
 function Makers.count(): number local n = 0 for _ in lamps do n += 1 end return n end
 function Makers.start()
 	RunService.Heartbeat:Connect(function(dt)
