@@ -45,8 +45,8 @@ def fall(P,O,L,w,c0,c1,R,seg=6,rise=.35,wave=.06,drop=1.,stiff=1.6,kin=0.,over=N
     for j,x in enumerate(t):
         d=unit(Q[min(seg,j+1)]-Q[max(0,j-1)]);s=unit(np.cross(d,O+G*.2));hw=(w*.5*(1-.85*x**2.5))[:,None]
         for e in(-1,1): V.append(Q[j]+s*hw*e);C.append(c0+(c1-c0)*x);M.append(unit(np.cross(s,d)*np.sign((np.cross(s,d)*O).sum(1,keepdims=True)+1e-9)+O*.6+s*.3*e))
-    # where each corner lies on the sheet of strands (cloth_hair, half a stud a tile): along the lock = up the sheet; the sheet starts anywhere, so no two are alike
-    u0=np.random.RandomState(n).rand(n,2);ln_=np.cumsum([0*L]+[np.linalg.norm(Q[j]-Q[j-1],axis=1) for j in range(1,seg+1)],0);U=np.stack([np.stack([u0[:,0]+e*w*.5/.5,u0[:,1]+ln_[j]/.5],1) for j in range(seg+1) for e in(-1,1)],1).reshape(-1,2)
+    # where each corner lies on the sheet of strands (cloth_hair, drawn big: 1.1 studs across, 2.6 along): along the lock = up the sheet; the sheet starts anywhere, so no two are alike
+    u0=np.random.RandomState(n).rand(n,2);ln_=np.cumsum([0*L]+[np.linalg.norm(Q[j]-Q[j-1],axis=1) for j in range(1,seg+1)],0);U=np.stack([np.stack([u0[:,0]+e*w*.5/1.1,u0[:,1]+ln_[j]/2.6],1) for j in range(seg+1) for e in(-1,1)],1).reshape(-1,2)
     V=np.stack(V,1);m=2*(seg+1);I=np.concatenate([[(2*j,2*j+1,2*j+3),(2*j,2*j+3,2*j+2)] for j in range(seg)]);return dict(v=V.reshape(-1,3),n=np.stack(M,1).reshape(-1,3),c=np.clip(np.stack([c*np.ones((n,3)) for c in C],1).reshape(-1,3),0,1),i=(np.arange(n)[:,None,None]*m+I[None]).reshape(-1,3),src=np.repeat(P,m,0),u=U)
 def ear(o,up,front,h,w,cb,ci,R,cup=1.75,hairs=700,hl=.12): # a deer's or horse's ear: cupped, dark inside, haired outside
     up=unit(A(*up));front=unit(A(*front)-up*(A(*front)@up));sd=np.cross(up,front);o=A(*o);res=[]
