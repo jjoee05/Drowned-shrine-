@@ -475,11 +475,13 @@ return function(C)
 			l.Parent = o.lamp
 		elseif set.kind == "curtain" then
 			for k, q in set.list do
-				for j = 0, 1 do
-					local h = T.make("night_curtain", 1, { trans = 0.72 })
-					for i = 0, 6 do if h.by["b" .. i] then h.by["b" .. i].Transparency = 0.62 + 0.052 * i end end -- it goes out upwards
-					table.insert(o.l, { h = h, cf = CF(Sky.world(lay, q.s + j * 7, q.x, q.y - 16)) * Sky.at(lay, q.s).Rotation * ANG(0, if j == 0 then 0 else pi, 0), k = k * 2 + j })
+				local c = { cf = CF(Sky.world(lay, q.s, q.x, q.y)) * Sky.at(lay, q.s).Rotation, k = k, q = q, g = {}, v = {} }
+				c.n = if small then 6 else 10 -- northern lights are only light: tall soft bars that run into one another, green at the foot, violet where they go out
+				for i = 1, c.n do
+					c.g[i] = Draw.seam(V3(), UP, hex(if i % 3 == 0 then "#7dffd6" else "#5dffa8"), 9)
+					if not small or i % 2 == 0 then c.v[i] = Draw.seam(V3(), UP, hex(if i % 2 == 0 then "#a06bff" else "#5f8cff"), 12) end
 				end
+				table.insert(o.l, c)
 			end
 		elseif set.kind == "comets" then
 			for k, q in set.list do
@@ -494,6 +496,8 @@ return function(C)
 			if q.h then T.free(q.h) end
 			for _, p in q.p or {} do p:Destroy() end
 			if q.tail then q.tail.free() q.core.free() end
+			for _, g in q.g or {} do g.free() end
+			for _, g in q.v or {} do g.free() end
 		end
 		for _, q in o.lit or {} do T.free(q.h) end
 		for _, q in o.vap or {} do uncard(q.c) end
@@ -678,7 +682,30 @@ return function(C)
 					if near then o.lamp.CFrame = CF(near.at) end
 				end
 			elseif set.kind == "curtain" then
-				for _, q in o.l do T.put(q.h, q.cf * CF(1.6 * sin(t * 0.7 + q.k), 1.5 * sin(t * 0.5 + q.k * 2), 1.2 * sin(t * 1.1 + q.k)) * ANG(0, 0.12 * sin(t * 0.8 + q.k), 0)) end
+				for _, q in o.l do
+					local d = q.q.s - s
+					local near = clamp((330 - d) / 90, 0, 1) * clamp((d + 24) / 24, 0, 1)
+					local won = st.spent[set.i * 100 + q.k]
+					for i, g in q.g do
+						local v = q.v[i]
+						if near <= 0 then
+							g.set(0)
+							if v then v.set(0) end
+							continue
+						end
+						local u = (i - 0.5) / q.n * 2 - 1
+						local run = sin(t * 0.9 + i * 0.55 + q.k) -- a fold that runs along it
+						local at = q.cf * V3(u * 13 + 1.6 * sin(t * 0.5 + i), 0, 5 * sin(u * 3.4 + t * 0.6 + q.k))
+						local tall = 40 + 13 * sin(i * 1.7 + q.k * 2) + 7 * run
+						local k = near * (0.62 + 0.3 * run) * (if won then 1.25 else 1)
+						g.move(at - UP * (17 + 2 * run), at + UP * (tall * 0.55))
+						g.set(k)
+						if v then
+							v.move(at + UP * (tall * 0.05), at + UP * tall * 1.45)
+							v.set(k * 0.62)
+						end
+					end
+				end
 			elseif set.kind == "comets" then
 				for k, q in o.l do
 					local d = q.q.s - s
