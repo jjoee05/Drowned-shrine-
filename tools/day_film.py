@@ -8,9 +8,9 @@ def cf(c):M=np.eye(4);M[:3,3]=c[:3];M[:3,:3]=np.array(c[3:12]).reshape(3,3);retu
 root=cf(next(m['cf'] for m in base['markers'] if m['name']=='Customer'))
 def even(m,name):  # Shared/DayFace: the lamps that meet on the customer's face, brought down together (FACE=0: as it was)
     road='road' in name
-    if os.environ.get('FACE') in('0','folk') or not road:return
+    if os.environ.get('FACE')=='0' or not road:return
     f=root[:3,3]+[0,4.7,0];k,j=(.95,1.2) if road else (.62,.86);L=[l for l in m['lights'] if l['kind']=='PointLight' and not l.get('dm') and l['n'] not in('StreetLight','ShopLight') and np.linalg.norm(np.array(l['p'])-f)<24]
-    a=[l['b']*k*max(0,1-(np.linalg.norm(np.array(l['p'])-f)/(l['r']*j))**2) for l in L];s=(5.4 if road else 3)/max(sum(a),1e-6)
+    a=[l['b']*k*max(0,1-(np.linalg.norm(np.array(l['p'])-f)/(l['r']*j))**2) for l in L];s=(3.7 if road else 3)/max(sum(a),1e-6)
     if s>=1:return
     for l,q in zip(L,a):
         b,r=l['b']*k,l['r']*j
@@ -107,7 +107,7 @@ for i in range(1,N+1):
     for p,mid,z in (pieces(F['who'],F['pose'],'b') if F.get('who') else []):
         geo.append(p);L=np.eye(4);L[:3,3]=mid;add(dict(s='Part',z=z.tolist(),k=p['color'][1:],m=p['mat'],t=0,r=0,sh=True,e=PERSON+'__'+p['id']),L)
     for j_,c_ in enumerate(F.get('crowd',[])):
-        m.setdefault('beasts',[]).append(dict(raw=whole(c_['who'],c_['pose'],m['lights'])))
+        m.setdefault('beasts',[]).append(dict(raw=whole(c_['who'],c_['pose'])))
     if F.get('beast'):
         B=F['beast']
         for p,mid,z in pieces(B['name'],B['pose'],'z',['form-dying','wound-open','hurt-on','coat3','coat4','coat5']+(['horn_Horn','glow'] if B.get('coat') else []),20,B['glow'],B.get('coat')):
