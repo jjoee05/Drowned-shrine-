@@ -208,6 +208,7 @@ duel_({ name = "stands there and is beaten", answer = "fight", want = "lost", sk
 duel_({ name = "the same, with one wand left", answer = "fight", want = "lost", skill = 0, wands = 1 })
 if not only then check(dodged > 0, "he can be hurt where there is no light") end
 -- 4 the small ones: every answer, players who fight and players who stand there, on the road and on the Lane
+local function workspaceOf(w) return w.workspace or w.env.workspace end
 local function small(id, o)
 	if only and not string.find(id, only) then return end
 	local w, team, D = world({ bots = o.bots or 1 })
@@ -222,6 +223,11 @@ local function small(id, o)
 	Economy.addWand(WandMath.make({ id = "d2", wood = "ash", core = "none", rune = "none", pattern = "chair", scores = { carve = 0.3, core = 0.3, bind = 0.3, flick = 0.3 }, maker = "Ada", roll = 0.2 }))
 	Cast.ask = function(_, q)
 		w.task.wait(0.4)
+		if o.eye and q.choices[1].id == "1" then -- Mags' thimbles: somebody who follows it (o.eye rounds long), read off what every screen is told
+			local a = string.split(workspaceOf(w):GetAttribute("Thimbles"), "|")
+			local plan = w.require("src/shared/Cups.luau").plan(tonumber(a[1]), tonumber(a[2]))
+			return tostring(if tonumber(a[2]) <= o.eye then plan.last else plan.last % 3 + 1)
+		end
 		for _, c in q.choices do if c.id == o.answer then return c.id end end
 		return q.default or q.choices[1].id
 	end
@@ -258,7 +264,23 @@ for _, stage in { 1, 4 } do
 	for _, id in { "rafe", "granny" } do small(id, { stage = stage, answer = "yes", hit = 0.6, want = "won" }) small(id, { stage = stage, answer = "yes" }) small(id, { stage = stage, want = "no" }) end
 	for _, id in { "thief", "wisps", "wights" } do small(id, { stage = stage, hit = 0.7, want = "won" }) small(id, { stage = stage }) end
 	small("unicorn", { stage = stage, want = "won" }) small("unicorn", { stage = stage, walk = true, want = "lost" })
+	for eye = 0, 3 do small("mags", { stage = stage, answer = "yes", eye = eye, want = if eye == 3 then "won" elseif eye == 0 then "lost" else "some" }) end small("mags", { stage = stage, want = "no" })
 	for _, a in { "sell", "jam", "no" } do small("troll", { stage = stage, answer = a }) end
+end
+do -- the thimbles themselves: never two in one place, no jumps, and they end where the server says
+	local Cups = require("../../src/shared/Cups")
+	for seed = 1, 60 do for round = 1, 3 do
+		local p = Cups.plan(seed, round)
+		local old, t = {}, 0
+		while t < p.long + 0.3 do
+			local at = {}
+			for k = 1, 3 do local x, y, z = Cups.at(p, k, t) at[k] = { x, z } if old[k] then check(math.abs(x - old[k][1]) + math.abs(z - old[k][2]) < 0.45, "a thimble jumps") end end
+			for a = 1, 2 do for b = a + 1, 3 do check(math.sqrt((at[a][1] - at[b][1]) ^ 2 + (at[a][2] - at[b][2]) ^ 2) > 0.6, "two thimbles go through each other") end end
+			old = at
+			t += 1 / 30
+		end
+		check(math.abs(Cups.at(p, p.start, p.long + 1) - (p.last - 2)) < 0.001, "it is not where it should be")
+	end end
 end
 print(if bad == 0 then `cast_counter: all good, {n} checks` else `cast_counter: {bad} of {n} FAILED`)
 process.exit(if bad == 0 then 0 else 1)
