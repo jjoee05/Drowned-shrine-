@@ -709,7 +709,7 @@ function H.new(persona)
 		m.way = m.way or Gait.of(s.who, seed)
 		if afoot and m.foot.L then
 			local on = m.walk and m.walk.on
-			W = Gait.step(m, root, scale, speed, root:VectorToWorldSpace(m.vel), dt, m.way)
+			W = Gait.step(m, root, scale, speed, root:VectorToWorldSpace(m.vel), dt, if m.real then Folk.going(m, s.attr("Going")) else m.way)
 			if on and not W then
 				m.nextShift = clock + 2
 				-- the foot that is in front stays there and rests; only the one behind is brought up. One step, not a shuffle

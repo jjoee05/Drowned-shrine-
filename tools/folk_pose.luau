@@ -76,7 +76,7 @@ if string.find(process.args[1] or "", "%.json$") then
 		local t0, i, frames = P.t, 1, {}
 		if q.wand then P.attrs.Holding = "wand" end
 		P.attrs.Lock = q.lock
-		P.attrs.Fed = q.fed
+		P.attrs.Fed, P.attrs.Going = q.fed, q.going
 		P:play(q.anim)
 		P.s.speed = q.speed or 0
 		local dt = 1 / 60

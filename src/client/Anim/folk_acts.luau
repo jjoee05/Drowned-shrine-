@@ -13,7 +13,7 @@ F.life = {
 	hug = 3, cheer = 2.4, hop = 2.2, kiss = 2.6, pocket = 2.8, doff = 2.6, weigh = 2.8, draw = 2.4, reap = 1.9, snuff = 2.6, floor = 7.6,
 	nod = 1.6, shake = 2, startle = 1.7, bow = 2, hurt = 2.2, cast = 1.5, lookback = 3.4, puddle = 3.6,
 }
-F.fidgets = { "crane", "toes", "cuff", "crane", "rub" }
+F.fidgets = { "crane", "toes", "cuff", "crane", "rub", "coat" }
 -- WHO GOES FIRST (30 Dec: "the animations look terrible": the hand started, the chest came after it and the eyes last of all). A person looks, turns, reaches: eyes at once, the head a tenth of a
 -- second later, the chest after it, then the arm, the wrist and the fingers last. LAG = how late a target reaches its spring (seconds); it also takes the jolt out of every start and stop.
 F.LAG = {
@@ -49,6 +49,22 @@ function F.weight(m, vel, dt)
 	end
 	q.p = math.clamp(q.p, -0.28, 0.18)
 	return q.p, q.s
+end
+-- HOW HE GOES AWAY (attribute Going, server/Customers leave): the same legs, another man. Returns his own walk, bent to it
+local GOING = {
+	glad = { stride = 1.06, bounce = 1.75, swingR = 0.75, swingL = 1.55, lift = 1.5, lean = 0.045, hip = 1.25 },
+	cross = { stride = 0.90, bounce = 1.45, swingR = 0.55, swingL = 0.55, lift = 1.9, lean = -0.13, elbow = 2.0, hip = 0.8 },
+	sad = { stride = 0.80, bounce = 0.55, swingR = 0.35, swingL = 0.35, lift = 0.5, lean = -0.11, hip = 0.7 },
+}
+function F.going(m, how)
+	local g = GOING[how or ""]
+	if not g then return m.way end
+	if m.goneAs ~= how or m.goneFrom ~= m.way then
+		local w = table.clone(m.way)
+		for n, x in g do w[n] = if n == "lean" then w.lean + x else (w[n] or 1) * x end
+		m.goneAs, m.goneFrom, m.goneWay = how, m.way, w
+	end
+	return m.goneWay
 end
 function F.relay(m, T, dt) -- targets on their way to the springs
 	local q = m.relay
@@ -326,6 +342,47 @@ function F.build(H)
 				wrist(T, "L", 0.3 * h, 0.1, 0.5)
 			end
 		else m.tap = nil end
+		local how = c.s.attr("Going")
+		if how then
+			m.goT = (m.goT or 0) + c.dt
+			local t, on = m.goT, ss(0.2, 1.1, c.s.speed or 0)
+			if how == "glad" then -- he carries it in front of him and cannot stop looking at it
+				local look = on * ss(0.3, 0.9, t) * (0.55 + 0.45 * ss(-0.2, 0.2, sin(t * 1.15 + seed)))
+				if c.carrying then
+					to(T, "R", on, -0.22, -0.66 + 0.03 * sin(t * 5), -0.98, 0.5, -1, 0.4)
+					wrist(T, "R", 0.1, 0.35 + 0.25 * sin(t * 1.9), 0.8)
+					c.m.aimWand, c.m.wandLag = Vector3.new(-0.45, 0.85, -0.45), 0.09
+					T.nrx -= 0.34 * look
+					T.nry += 0.10 * look
+					if look > 0.5 then T.glanceY, T.glanceP = 0.05, -0.45 end
+				else T.nrx += 0.10 * on end
+				T.smR += 1.0 * on
+				T.smL += 1.0 * on
+				T.brR += 0.4 * on
+				T.brL += 0.4 * on
+				T.shR -= 0.02 * on
+			elseif how == "cross" then -- fists, chin down, and once a look over the shoulder to see whether you are sorry
+				local back = pulse(t, 1.3, 1.6, 2.2, 2.6) * on
+				mood(T, "angry", 0.9 * on)
+				T.crx -= 0.10 * on
+				T.nrx -= 0.10 * on - 0.16 * back
+				T.shR += 0.09 * on
+				T.shL += 0.09 * on
+				T.grR, T.grL = lerp(T.grR, 1.05, on), lerp(T.grL, 1.05, on)
+				T.cry += 0.45 * back * m.side
+				T.nry += 0.75 * back * m.side
+				if back > 0.3 then T.glanceY, T.glanceP = 1.3 * m.side, 0 end
+			else -- the shoulders go down with him, and a breath that lifts them once
+				local sigh = pulse(t, 0.8, 1.3, 1.5, 2.3) * on
+				mood(T, "sad", 0.9 * on)
+				T.crx -= 0.12 * on - 0.10 * sigh
+				T.nrx -= 0.19 * on - 0.12 * sigh
+				T.shR += 0.16 * sigh - 0.05 * on
+				T.shL += 0.16 * sigh - 0.05 * on
+				T.glanceP = -0.5 * on
+				T.glanceY = 0
+			end
+		else m.goT = nil end
 		local f = m.fidget
 		if f and c.fidgets and not m.voice then
 			local fn = F.habit[f.name]
@@ -357,6 +414,17 @@ function F.build(H)
 			T.nrx -= 0.16 * k
 			T.glanceP = if k > 0.05 then -0.5 * k else nil
 			T.markShow = k
+		end,
+		coat = function(T, c, t) -- pulls the front of his coat straight with both hands, and stands up in it
+			local k, tug = pulse(t, 0, 0.45, 1.1, 1.7), pulse(t, 0.55, 0.68, 0.72, 1.0)
+			if c.rightBusy or c.leftBusy or c.carrying then k = 0 end
+			to(T, "R", k, -0.24, -0.86 - 0.13 * tug, -0.70, 0.9, -0.6, 0.4)
+			to(T, "L", k, -0.24, -0.86 - 0.13 * tug, -0.70, 0.9, -0.6, 0.4)
+			wrist(T, "R", 0.15, 0.1, 0.85)
+			wrist(T, "L", 0.15, 0.1, 0.85)
+			T.crx += 0.09 * tug * k
+			T.nrx += 0.06 * tug * k - 0.08 * k * (1 - tug)
+			T.hy += 0.02 * tug * k
 		end,
 		rub = function(T, c, t) -- rubs his hands, low
 			local k = pulse(t, 0, 0.45, 1.7, 2.4)

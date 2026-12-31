@@ -162,7 +162,7 @@ local function enter(case)
 	task.spawn(mover, e)
 	return e
 end
-local function leave(e, speed: number?, spot: string?)
+local function leave(e, speed: number?, spot: string?, how: string?) -- how: glad, cross or sad; you see it in the walk (client/Anim/folk_acts GOING)
 	local stay = if cur and cur.e == e and not e.case.quick then Wonder.left() else 0 -- nobody walks away from his own magic
 	if stay > 0.3 then
 		task.wait(stay)
@@ -170,6 +170,8 @@ local function leave(e, speed: number?, spot: string?)
 	e.gone = true
 	e.speed = speed or e.speed
 	e.actor:SetAttribute("LookAt", nil)
+	e.actor:SetAttribute("Going", how)
+	if how == "glad" then e.speed *= 1.12 elseif how == "sad" then e.speed *= 0.82 end
 	if e.actor:GetAttribute("Lamp") then e.actor:SetAttribute("Lamp", "hand") end -- they pick their light up again
 	e.goal = Cast.spot(spot or (if rng() < 0.5 then "QueueEnd" else "QueueStart"))
 end
@@ -304,6 +306,7 @@ local function sell(s, wand, price, m, player)
 	if not L.happiest or happy > (L.happiestV or 0) then L.happiest, L.happiestV = { name = c.name, text = thanks }, happy end
 	Economy.rep(if m > 0.8 then Balance.rep.great else Balance.rep.sold)
 	State.patch({ flags = D.flags })
+	s.great = m > 0.8
 	Patterns.check()
 end
 -- ── giving them a wand: one press at the person (or a tap on them), no screen ───────────────────────────────
@@ -564,7 +567,7 @@ local function serve(e)
 		speak(s, Cast.bark("refused", c.vars, "Well! I shall tell my sister."), "sad", "shake")
 		history(s, "refused")
 		task.wait(1.6)
-		leave(e)
+		leave(e, nil, nil, "sad")
 	elseif outcome == "nothing" then
 		local tried = next(s.tested) ~= nil
 		speak(s, Util.fill(Util.pick(rng, if tried then { "Never mind. The right one isn't made yet. I'll come by again.", "Not today, then. No harm done.", "It'll turn up. They do. Good evening to you." } else { "Nothing made yet? I'll come back when there is.", "Another day, then. Mind the damp." }), c.vars), "kind", "nod")
@@ -579,10 +582,10 @@ local function serve(e)
 		if s.touched then Economy.rep(Balance.rep.ignored) end
 		history(s, "left")
 		task.wait(1.4)
-		leave(e, if s.none then nil else 9)
+		leave(e, if s.none then nil else 6.4, nil, if s.none then "sad" else "cross")
 	else
 		task.wait(if c.quick then 0.7 else math.clamp(Cast.seconds(s.lastText or "") * 0.75, 2.6, 4.2))
-		leave(e)
+		leave(e, nil, nil, if s.great then "glad" else nil)
 	end
 	if c.special == "order" then
 		if outcome ~= "sold" then
