@@ -499,6 +499,7 @@ return function(C)
 			for _, p in q.p or {} do p:Destroy() end
 			if q.tail then q.tail:Destroy() q.core:Destroy() end
 		end
+		for _, q in o.lit or {} do T.free(q.h) end
 		for _, q in o.roof or {} do uncard(q) end
 		if o.lamp then o.lamp:Destroy() end
 		shown.set[o.set.i] = nil
@@ -513,6 +514,20 @@ return function(C)
 				local base = Sky.at(lay, clamp(c, 0, lay.total)) + UP * up
 				local beat = sin(t * 1.25)
 				local mid = base * CF(0, 0, 0)
+				o.base = base
+				for j, q in o.lit or {} do -- the stars her hoofs woke: they stay on its back where she trod, and go out one by one
+					local age = t - q.t
+					if age < 0 or age > 2.6 then T.put(q.h, T.FAR) else
+						local z = q.size * ss(0, 0.12, age) * (1 - ss(0.5, 2.6, age))
+						T.put(q.h, base * CF(q.p) * ANG(0, q.a, 0) * CF(0, (1 - z / q.size) * -1.5, 0))
+					end
+				end
+				if u > 0.3 and u < 0.8 and t > (o.spoutT or 0) then -- it breathes
+					o.spoutT = t + 2.7
+					local hole = mid * CF(0, 14.5, -36)
+					C:sound("splash", hole.Position, { pitch = 0.55, vol = 0.8, rolloff = 260 })
+					for i = 0, 4 do C:after(i * 0.07, function() C:fx("mist", hole * CF(0, i * 3.4, 0), { size = 1.4 + i * 0.7 }) end) end
+				end
 				T.put(o.mid, mid * CF(0, 0, -22))
 				T.put(o.head, mid * CF(0, 0, -22) * ANG(0.035 * sin(t * 1.25 + 1), 0, 0))
 				local tail = mid * CF(0, 0, 18) * ANG(-0.1 * beat, 0, 0)
@@ -866,7 +881,7 @@ return function(C)
 		field(st.s, t, dt)
 		wonders(st.s, t, dt)
 		-- my road
-		local r = roadFor(C.uid, st, st.hold, dt)
+		local r = roadFor(C.uid, st, st.hold and not st.back, dt) -- on the whale's back there is no road: the whale is the road
 		local low = clamp(st.L / 0.25, 0, 1)
 		local flick = if low < 1 then 0.5 + 0.5 * sin(t * (30 - 14 * low)) else 1
 		for i = 1, FRONT do
@@ -887,7 +902,14 @@ return function(C)
 			local q = mount(uid)
 			q.vals.Glow = 0.2 + 1.1 * d.L
 			show(q, carry(q, cf, d.h or o.s < Sky.LEAVE, o.vy, dt), "bolt", clamp(d.v * 0.52, 18, 34) * (0.94 + 0.09 * math.noise(t * 0.6, uid % 97)), t, dt, o.vy)
-			roadFor(uid, o, d.h, dt)
+			local on = false
+			for _, set in lay.sets do
+				if set.kind == "whale" and o.s >= set.s0 and o.s < set.s1 then
+					local h = Sky.back(set, o.s, o.x)
+					on = h ~= nil and abs(o.y - h) < 1.5
+				end
+			end
+			roadFor(uid, o, d.h and not on, dt)
 			local b = rootOf(uid)
 			if b then b.CFrame = CFrame.lookAt((cf * CF(0, 8.4, 1.6)).Position, (cf * CF(0, 8.4, -8)).Position) end
 			if d.h and abs(o.s - st.s) < 30 and abs(o.x - st.x) < 7 and not o.told then
@@ -939,6 +961,20 @@ return function(C)
 			C:sound("bench_thump", nil, { vol = if st.hold then 0.1 else 0.3, pitch = if st.hold then 2.4 else 1.2 })
 			C:rumble(0.07, 0, 0.04)
 			C:fx(if st.s < Sky.LEAVE then "splash" else "sparkle", CF((rootCF * CF(0, 0.2, -7)).Position), { size = if st.s < Sky.LEAVE then 0.9 else 0.7, small = true })
+			for i, set in lay.sets do
+				local o = st.back and set.kind == "whale" and shown.set[set.i]
+				if o and o.base then
+					o.lit = o.lit or {}
+					for j = 1, if small then 2 else 4 do
+						o.n = (o.n or 0) % (if small then 10 else 22) + 1
+						local q = o.lit[o.n]
+						if not q then q = { h = T.make("night_star", 1.5, { color = "#dff0ff" }), size = 1.5 } o.lit[o.n] = q end
+						q.t, q.a = t + 0.04 * j, math.random() * pi
+						local p = o.base:PointToObjectSpace((rootCF * CF((math.random() - 0.5) * 20, 0, -5 - math.random() * 22)).Position)
+						q.p = V3(p.X, 15.6 * math.sqrt(max(0.02, 1 - (p.Z / Sky.HALF) ^ 2)) * math.sqrt(max(0.05, 1 - (p.X / 15.5) ^ 2)) - 0.9, p.Z)
+					end
+				end
+			end
 		end
 		if st.s < Sky.JOIN then -- on the grass: let go in front of the first tree and you know the whole game
 			local q = lay.logs[1]
@@ -962,9 +998,9 @@ return function(C)
 		st = Sky.new(lay)
 		sampleS = 0
 		for i, q in lay.logs do -- three trees that came down in the last storm
-			local h = T.make("log", 1.25)
+			local h = T.make("log_real", 1.3 + 0.12 * (i % 2))
 			local g = Draw.ground(Sky.world(lay, q.s, 0, 6))
-			T.put(h, CF(g + UP * -0.2) * Sky.at(lay, q.s).Rotation * ANG(0, 0.12 * (i - 2), 0) * CF(0, 0, 0))
+			T.put(h, CF(g + UP * -0.2) * Sky.at(lay, q.s).Rotation * ANG(0, 0.12 * (i - 2) + pi * (i % 2), 0))
 			fallen[i] = h
 		end
 		startStars()
