@@ -76,7 +76,7 @@ for _, core in { "none", "feather", "whisker", "unicorn_given", "unicorn_taken",
 	ok(X.reticle.charge == 1 and G.speeds.charge ~= nil and G.count(G.fx, "artGather") > 3, core .. ": it gathers, and is seen to")
 	G.let("Cast")
 	ok(G.last("Cast")[2].charge > 0.95 and G.last("Cast")[2].perfect == true, core .. ": let go in the flash: perfect")
-	W.step(1.2, 1 / 60)
+	W.step(2.6, 1 / 60) -- the slowest needs that long to fly out of sight
 	ok(G.speeds.charge == nil and X.reticle.charge == 0 and G.bolts() == 0, core .. ": nothing left hanging, " .. G.bolts())
 	-- too late: a plain heavy
 	G.press("Cast") W.step(0.22 + st.charge + st.perfect + 0.25, 1 / 60) G.let("Cast")
