@@ -219,6 +219,7 @@ function Items.patternEarned(p, flags, stage: number): boolean
 	local l = p.learn
 	local job = l.job and (flags.missions or {})[l.job]
 	return next(l) == nil or p.ch <= stage - 2 or (l.stage ~= nil and stage >= l.stage) or (l.sold ~= nil and (flags.sold or 0) >= l.sold) or (l.duels ~= nil and (flags.duels or 0) >= l.duels)
+		or (p.maker ~= nil and stage >= p.ch and (flags.taught or {})[p.maker] == true) -- its maker's lamp has been lit (Shared/DayMakers, day)
 		or (l.fine ~= nil and flags.fine == true) or (job ~= nil and ((job.n or 0) >= 1 or (job.tries or 0) >= 3))
 end
 return Items
