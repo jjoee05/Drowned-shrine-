@@ -432,7 +432,8 @@ local function planDay(event: string?)
 		warn("[Game] newspaper: " .. tostring(paper))
 		paper = { headline = "NOTHING HAPPENED", lead = "Our printer is unwell.", articles = {}, date = Papers.today(D.day).text }
 	end
-	local n = Balance.customers(D.stage, Economy.effect("customers")) + (if kind == "rush" then 3 elseif kind == "collector" then -1 else 0)
+	local n = Balance.customers(D.stage, Economy.effect("customers")) + (if D.day >= 2 then ({ 0, 1, 2, 3 })[math.clamp(#Players.list(), 1, 4)] else 0) -- one more for every pair of hands: the others serve the queue (server/DayLine)
+		 + (if kind == "rush" then 3 elseif kind == "collector" then -1 else 0)
 	local tutorial = D.day == 1
 	local cases = CaseGen.day(rng, D.chapter, D.day, D.stage, if tutorial then (if #Players.list() > 2 then 2 else 1) else n, { memory = caseMemory, known = D.flags.patterns, people = D.flags.regulars })
 	if tutorial then
