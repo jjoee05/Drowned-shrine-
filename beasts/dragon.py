@@ -2,7 +2,7 @@
 import sys,os;sys.path.insert(0,os.path.dirname(__file__))
 from big import *
 KIND=sys.argv[1] if len(sys.argv)>1 else 'cinder';k=Kit('dragon',21);J,R,BN=k.J,k.R,k.BN
-PAL=dict(cinder=('#2b2927','#4a4039','#6b5a4a','#8f7d62','#3a1f18','#6e3a26','#d98a22','#7a3a08'),tempest=('#33383a','#525a5c','#767f80','#a3aba6','#2d4450','#5b8394','#c9d6d2','#4f8396'),pale=('#8d877b','#aba393','#c4bba8','#d3cab6','#7d6a60','#b49a8b','#cfd3d0','#9aa3a0'))[KIND]
+PAL=dict(cinder=('#2b2927','#4a4039','#6b5a4a','#8f7d62','#57291d','#a85a38','#d98a22','#7a3a08'),tempest=('#33383a','#525a5c','#767f80','#a3aba6','#2d4450','#5b8394','#c9d6d2','#4f8396'),pale=('#8d877b','#aba393','#c4bba8','#d3cab6','#7d6a60','#b49a8b','#cfd3d0','#9aa3a0'))[KIND]
 DK,MD,LT,BE,W0,W1=[hexc(h) for h in PAL[:6]]
 sx=lambda p,s:A(p[0]*s,p[1],p[2])
 B=Body()
