@@ -100,7 +100,12 @@ W.bot(p, function()
 					W.mod.live:cue("tr_land", { id = 9000 + n, hit = {}, at = to, kind = kind })
 					W.task.wait(tonumber(after) or 0.5)
 					local g = to - V3(0, 2.8, 0)
-					film.still(w.k, w.spec, R.CFrame.lookAt(g + (if kind == "wheel" then f * 9 else f * 10) + V3(-3, 5.5, 0), g + V3(0, 1.2, 0)), 70)
+					local eye2, see = g + f * 10 + V3(-3, 5.5, 0), g + V3(0, 1.2, 0)
+					if kind == "wheel" then -- wherever it has rolled to
+						for _, m in W.map.Parent:GetDescendants() do if m.Name == "cart_wheel_a" and m.ClassName == "Model" then local q = m:GetChildren()[1] if q and q.CFrame.Position.Y > -300 and (q.CFrame.Position - g).Magnitude < 90 then see = q.CFrame.Position end end end
+						eye2 = see + f * 8 + V3(-4, 4, 0)
+					end
+					film.still(w.k, w.spec, R.CFrame.lookAt(eye2, see), 70)
 					W.task.wait(1.5)
 				end
 			end)

@@ -3337,6 +3337,16 @@ return {
 {id="glow",bone="Root",pos={0,-0.3,0},size={1.1999,1.2,1.1698},shape="Ball",color="#ffb040",mat="Neon",shadow=false},
 {id="cup",bone="Root",pos={0,0.525,0},size={1.6036,0.63,1.5816},shape="Ball",color="#8f7550",mat="Wood",shadow=false},
 {id="stalk",bone="Root",pos={0.0873,1.0214,0.0297},size={0.3037,0.5057,0.2092},shape="Ball",color="#7a6242",mat="Wood",shadow=false}}},
+["night_bank_fern"]={height=2.6,pack="night3",bones={{"Root",false,0,0,0}},pieces={
+{id="low",bone="Root",pos={0.1169,0.7133,0.122},size={13.4899,1.5266,8.414},shape="Ball",color="#ffffff",mat="LeafyGrass",shadow=false,skin="leaves"},
+{id="bracken",bone="Root",pos={-0.2478,1.0924,-0.74},size={14.8517,2.2158,8.49},shape="Ball",color="#ffffff",mat="LeafyGrass",shadow=false,skin="sprays"}}},
+["night_bank_log"]={height=2.2,pack="night3",bones={{"Root",false,0,0,0}},pieces={
+{id="log",bone="Root",pos={-0.0949,0.6281,-0.0858},size={11.6065,2.7327,1.9789},shape="Ball",color="#cfc6ba",mat="Wood",shadow=false,skin="birch"},
+{id="low",bone="Root",pos={-0.2959,0.6589,0.0724},size={14.7199,1.3977,7.7287},shape="Ball",color="#ffffff",mat="LeafyGrass",shadow=false,skin="leaves"},
+{id="bracken",bone="Root",pos={2.4122,1.2842,0.3972},size={13.2031,1.8492,7.8623},shape="Ball",color="#ffffff",mat="LeafyGrass",shadow=false,skin="sprays"}}},
+["night_bank_stone"]={height=1.8,pack="night3",bones={{"Root",false,0,0,0}},pieces={
+{id="stone",bone="Root",pos={-0.2681,0.398,-0.1246},size={11.4523,2.329,5.407},shape="Block",color="#d9d5cc",mat="Slate",shadow=false,skin="boulder"},
+{id="low",bone="Root",pos={0.0899,0.7322,-0.169},size={14.7655,1.6044,8.5979},shape="Ball",color="#ffffff",mat="LeafyGrass",shadow=false,skin="leaves"}}},
 ["night_stave"]={height=2.8,pack="night3",bones={{"Root",false,0,0,0}},pieces={
 {id="wood",bone="Root",pos={0,1.3726,-0.0184},size={0.46,3.0676,0.5981},shape="Ball",color="#d9ab78",mat="Wood",skin="plank"}}},
 ["night_hoop"]={height=0.2,pack="night3",bones={{"Root",false,0,0,0}},pieces={
