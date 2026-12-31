@@ -62,22 +62,22 @@ local function step(dt)
 		local k = math.clamp(q.t / 2.4, 0, 1)
 		local catch = if q.t < 1.1 then 0.35 + 0.35 * math.sin(q.t * 23) * math.sin(q.t * 7) else 1 -- it spits, it goes nearly out, it takes
 		local w = if wave then now - wave - Makers.when(i) else -1 -- all thirteen, one after the other down the lane
-		local flare = if w > 0 then 2.6 * math.exp(-w * 1.5) * math.min(1, w * 9) else 0
+		local flare = if w > 0 then 5 * math.exp(-w * 0.75) * math.min(1, w * 7) else 0
 		if wave and w > 0 and not q.rung then
 			q.rung = true
 			local A_ = Theme.audio()
 			if A_ and A_.play then pcall(A_.play, "match_light", q.at.Position, { vol = 0.7 }) pcall(A_.play, "wisp", nil, { vol = 0.25, pitch = 0.9 + (Plan.LIST[i].x + 90) / 180 * 0.8 }) end
 		end
 		local f = 1 + 0.06 * math.sin(now * 7.3 + i * 2) + 0.05 * math.sin(now * 12.1 + i * 5)
-		for _, l in q.lights do l.Brightness = (2.1 * k * catch + flare) * f end
-		local s = (0.06 + 0.07 * k + 0.05 * flare) * (0.9 + 0.1 * f)
+		for _, l in q.lights do l.Brightness, l.Range = (2.1 * k * catch + flare) * f, 7.5 + 1.5 * flare end
+		local s = (0.06 + 0.07 * k + 0.03 * flare) * (0.9 + 0.1 * f)
 		q.part.Size = Vector3.new(s, s, s)
-		local h = 1.5 + 1.9 * flare / 2.6 + 0.08 * f
+		local h = 1.5 + 0.6 * flare + 0.08 * f
 		q.halo.Size = UDim2.fromScale(h, h)
-		q.glow.ImageTransparency = 1 - k * catch * math.min(1, 0.55 + 0.3 * flare)
+		q.glow.ImageTransparency = 1 - k * catch * math.min(1, 0.55 + 0.12 * flare)
 	end
 end
-function Makers.wave() wave = os.clock() + 1.2 for _, q in lamps do q.rung, q.t = nil, 10 end end
+function Makers.wave() wave = os.clock() + 0.3 for _, q in lamps do q.rung, q.t = nil, 10 end end
 function Makers.count(): number local n = 0 for _ in lamps do n += 1 end return n end
 function Makers.start()
 	RunService.Heartbeat:Connect(function(dt)
