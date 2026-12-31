@@ -9,6 +9,7 @@ local Point = require("./_point")
 local Loop = require("./_church_loop")
 local Actor = Kit.Actor
 local V3, FLAT = Vector3.new, Kit.FLAT
+local WAVE = { at = { 0.34, 0.7 }, draw = 2.4, speed = 22, far = 95, hurt = 15 } -- the last scale: when the pull passes one of these it tears loose, the water goes out for `draw` seconds, and comes back
 local TUNE = {
 	quiet = 0.42, fill = 0.75, cool = 0.32, tug = 0.15, roam = 9, hunt = 20, bell = 27, hold = 7, holdMore = 7, reach = 25, r = 5.5, bite = 24, warn = 1.5, rest = 5,
 	loose = 3, scale = 6.5, pull = 8, bored = 150,
@@ -59,7 +60,8 @@ local function play(M)
 		d.rung += 1
 		M:cue("ch_ring", { i = i, till = b.till })
 		M:sound("bell_tower", b.at + V3(0, 6, 0), { pitch = 0.75 + i * 0.09, vol = 1 })
-		if S.mode ~= "strike" then
+		if S.mode == "thrash" then b.till = 0 -- it hears nothing just now
+		elseif S.mode ~= "strike" then
 			S.mode, S.bell, S.up = "bell", b, false
 			S.a:SetAttribute("LookAt", nil)
 		else S.next = b end
@@ -110,10 +112,10 @@ local function play(M)
 			end
 			return { got = true }
 		elseif t.kind == "wild" then
-			if S.mode ~= "bell" or not S.up or d.phase ~= "last" then return nil end
+			if S.mode ~= "bell" or not S.up or d.phase ~= "last" or d.wave then return nil end
 			d.pull = (d.pull or 0) + (0.55 + 1.1 * pr.force + (if pr.trick == "deep" then 0.5 else 0)) / (TUNE.pull * (1 + 0.5 * many)) / math.max(1, pr.rate / 2) * (1 + 0.15 * easy)
 			M:cue("ch_loose", { k = math.min(1, d.pull) })
-			if d.pull >= 1 then d.freeBy = p end
+			if d.pull >= 1 then d.freeBy = p elseif WAVE.at[(d.waves or 0) + 1] and d.pull >= WAVE.at[(d.waves or 0) + 1] then d.surge(p) end
 			return { k = d.pull }
 		end
 		return nil
@@ -189,6 +191,50 @@ local function play(M)
 			S.next = nil
 		end)
 	end
+	-- it hurts, and it throws itself about: the canal goes out from under it, and comes back down the church as a wave. The stones with candles on them stand clear of it
+	function d.surge()
+		d.waves = (d.waves or 0) + 1
+		local from = S.a.Position
+		d.wave = { z = from.Z, t = clock() + WAVE.draw }
+		S.mode, S.up, S.bell, S.next = "thrash", false, nil, nil
+		for _, b in bells do b.till = 0 end
+		Actor.anim(S.a, "roar")
+		M:sound("serpent_roar", from, { pitch = 0.85 + 0.12 * d.waves, vol = 1 })
+		if d.waves == 1 then M:toast("wave", "bad") end
+		M:goal("wave")
+		M:cue("ch_wave", { at = V3(origin.X, level, from.Z), t = d.wave.t, speed = WAVE.speed, far = WAVE.far })
+		M:spawn(function()
+			local met = {}
+			while d.wave and clock() < d.wave.t + WAVE.far / WAVE.speed do
+				task.wait(0.05)
+				local r = (clock() - d.wave.t) * WAVE.speed
+				if r < 0 then continue end
+				for _, p in M:up() do
+					local dz = M:pos(p).Z - d.wave.z
+					if not met[p] and math.abs(dz) < r then
+						met[p] = true
+						if math.abs(dz) > r - 5 and wet(p) then
+							local way = V3(0, 0, if dz < 0 then -1 else 1)
+							if M:hurt(p, WAVE.hurt * (1 - 0.15 * easy), M:pos(p) - way * 6) == "hit" then
+								d.soaked = (d.soaked or 0) + 1
+								M:push(p, way * 30 + V3(0, 10, 0), 0.35)
+							end
+						end
+					end
+				end
+			end
+			d.wave = nil
+			for q in d.heat do d.heat[q] = 0 end
+			if not d.free then M:goal("last") end
+		end)
+		M:spawn(function()
+			task.wait(WAVE.draw + 0.6)
+			if S.mode == "thrash" then
+				S.mode, S.cool = "roam", os.clock() + 4
+				M:anim(S.a, "swim")
+			end
+		end)
+	end
 	local t0, feelT = os.clock(), 0
 	while not d.free do
 		local dt = task.wait(0.05)
@@ -208,7 +254,8 @@ local function play(M)
 		end
 		if feelT > 0.2 then feelT = 0 end
 		S.want = 2
-		if S.mode == "roam" then
+		if S.mode == "thrash" then S.want, S.speed = 0.4, 0
+		elseif S.mode == "roam" then
 			S.s = (S.s + S.dir * TUNE.roam * dt) % W.len
 			S.speed = TUNE.roam
 			M:anim(S.a, "swim")
@@ -470,6 +517,7 @@ Kit.Lines.text.church = {
 	goals = {
 		scales = "Ring a bell to send it away. Pull the scales out of the water ({n} left)",
 		last = "The last scale is still on it. Ring a bell, and pull while it listens",
+		wave = "The water's going out. Get up on a stone with candles",
 		song = "It's singing. Ring the same bells back",
 		ask = "It has come to you",
 		done = "Listen",
@@ -477,6 +525,7 @@ Kit.Lines.text.church = {
 	},
 	bite = "It feels you move. Ring a bell first, or stand quite still.",
 	last = "There's one more. It's loose, just behind the jaw, and it itches.",
+	wave = "That hurt. All the water in here just went the other way, and it's coming back.",
 	sings = "Every bell in here used to answer it. Nobody's rung one back in fifteen years.",
 	wrong = "Not that one. It'll sing it again.",
 	ask = "It puts its chin on the stones and waits. There's old bronze in those bells, and the clappers would come out in your hand. It would never hear another note.",
