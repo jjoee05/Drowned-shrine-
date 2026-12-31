@@ -376,10 +376,13 @@ function F.build(H)
 			m.tap = tap
 			T.crx += 0.05 * q
 			T.nrz += 0.07 * q * m.side
-			T.brR -= 0.4 * q
-			T.brL -= 0.4 * q
-			T.smR -= 0.4 * q
-			T.smL -= 0.4 * q
+			T.brR -= (if m.side > 0 then 0.55 else 0.05) * q -- one brow down, the other not; the lids heavy; one corner of the mouth drawn in: enough of this
+			T.brL -= (if m.side > 0 then 0.05 else 0.55) * q
+			T.btR -= 0.50 * q
+			T.btL -= 0.50 * q
+			T.lid -= 0.42 * q
+			T.smR -= (if m.side > 0 then 0.95 else 0.45) * q
+			T.smL -= (if m.side > 0 then 0.45 else 0.95) * q
 			local cyc = (t * 0.17 + hash(seed)) % 1 -- and every six seconds: a look at the road, or a breath let out through the nose
 			local sigh = pulse(cyc, 0.05, 0.14, 0.17, 0.32) * q
 			T.shR += 0.17 * sigh
