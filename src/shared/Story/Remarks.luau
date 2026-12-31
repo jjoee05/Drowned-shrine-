@@ -6,6 +6,7 @@
 -- Remarks.waiting(rng, o) -> said by somebody further back in the queue
 -- used = a table the caller keeps: nothing is said twice until everything has been said once.
 local Util = require("./Util")
+local DayLines = require("../DayLines") -- day's bag for the queue: both lots are said
 local Remarks = {}
 Remarks.wood = {
 	twig = { "It's off a hedge. I know the hedge.", "It's got a leaf on. I'll leave the leaf on." },
@@ -123,6 +124,36 @@ function Remarks.place(rng: any, o: any): string?
 	if o.fought and Util.num(rng) < 0.5 then pool = { pool[1] } end -- it is what everybody is talking about
 	return fresh(rng, Util.pick(rng, pool), o.used)
 end
-function Remarks.waiting(rng: any, o: any?): string return fresh(rng, Remarks.queue, o and o.used) end
+-- WHAT PEOPLE HAVE HEARD (31 Dec): the story goes on in the queue as well. Whoever skips every scene still picks it up here, a chapter at a time; nobody knows the whole of it, and nobody says a name. after = when it is over
+Remarks.heard = {
+	{ "Fifteen years since there was a wandmaker on this road. My mother cried, when it stopped.", "There were thirteen of them, once, in Crookwick. One night, and then there weren't.", "Inspected? By the Guild? I thought the Guild had shut.",
+		"Don't say 'wandmaker' too loud after dark, my gran says. She won't say why.", "Mine's been dead since the winter it all went quiet. The wand. Well. And my uncle." },
+	{ "My brother sold his to a quiet gentleman. Paid double. Didn't blink much.", "Somebody put every candle out on Fish Steps. With a NEW wand, they're saying. And where would you get a new wand?", "They walk about out there at night, and you can't see their breath. In this cold!",
+		"The lamp on our corner went out at nine. So did the next one. I didn't wait to see about the next one." },
+	{ "That's Wick's old door. I never thought I'd see that open.", "Thirteen shops, and every kettle still on its hook. Who goes out and leaves a kettle?", "Your inspector came past our house. The dog was under the bed before he'd got to the gate.",
+		"I bought my first wand on this lane. From a lady. She asked me what it was for. I've been thinking about it ever since." },
+	{ "Everybody's went dead on our street, Tuesday. Only for a minute. Nobody's talked about it.", "There's somebody buying hearts of oak. And whiskers, and I don't know what. Seven of something.", "I count the lamps, on my way. There's one less every night, and it's coming this way.",
+		"They stood under our window. Six of them. They weren't looking at us. They were looking at here." },
+	{ "There's nobody AT that Guildhall. I took them a parcel once. Pigeons.", "My gran remembers that night. She says it was a customer did it. Only a customer.", "I've come early. I want to be home by six. Don't ask me why six.",
+		"She sings, you know. Under the water, at St Bride's. I thought I was the only one who'd heard it." },
+	{ "If it goes quiet tonight we're all going to bang saucepans. Our whole street. We've had a meeting.", "Give me one that'll make a NOISE.", "He was always so polite. That's what I can't get over. He held a gate for me.",
+		"If he comes to this door tonight, he'll find a queue. I've brought a flask." },
+	after = { "I heard them singing, Sunday. All thirteen. One of them's dreadful.", "There's lamps over every door on the lane. I walked up and down it twice. I'd nothing to buy.", "My wand laughed this morning. It's never laughed. I didn't know it could.",
+		"I'm told it was a twig that did it. A TWIG. I've got one of yours that's better than a twig." },
+} :: any
+-- o.chapter = 1..6 or "after": now and then somebody says what he has heard instead of what he thinks of the hat in front
+function Remarks.waiting(rng: any, o: any?): string
+	local heard = o and o.chapter and Remarks.heard[o.chapter]
+	if heard and Util.num(rng) < 0.42 then
+		local all = true
+		for _, s in heard do if not (o.used and o.used[s]) then all = false end end
+		if not all then return fresh(rng, heard, o.used) end -- each once: news is not news twice
+	end
+	if Util.num(rng) < 0.6 then
+		local s = DayLines.next(function() return Util.num(rng) end, "waiting")
+		if s then return s end
+	end
+	return fresh(rng, Remarks.queue, o and o.used)
+end
 function Remarks.crowd(rng: any, kind: string, o: any?): string return fresh(rng, (Remarks :: any)[kind], o and o.used) end
 return Remarks

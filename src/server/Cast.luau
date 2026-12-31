@@ -15,6 +15,7 @@ local DaySeven = require(game:GetService("ReplicatedStorage").Shared.DaySeven)
 local State = require("./State")
 local Players = require("./Players")
 local Dialogue = require(Shared.Story.Dialogue)
+local DayLines = require(Shared.DayLines)
 local Toasts = require(Shared.Story.Toasts)
 local Util = require(Shared.Story.Util)
 local Cast = {}
@@ -422,6 +423,8 @@ function Cast.goal(key: string, vars: any?, fallback: string?)
 	if s ~= State.data.objective or at ~= State.data.guide then State.patch({ objective = s, guide = at or State.NIL }) end
 end
 function Cast.bark(key: string, vars: any?, fallback: string?): string
+	local often = DayLines.next(Cast.rng, key) -- what is said every day has a bag of its own
+	if often then return Util.fill(often, vars or {}) end
 	local s = Dialogue.bark(Cast.rng, key, vars)
 	return if s ~= "" then s else Util.fill(fallback or "", vars)
 end

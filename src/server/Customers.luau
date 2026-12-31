@@ -12,6 +12,7 @@ local Signal = require(Shared.Signal)
 local Way = require(Shared.PeopleWay) :: any
 local Items = require(Shared.Items)
 local DayToss = require("./DayToss")
+local DayLines = require(Shared.DayLines)
 local DayFit = require(Shared.DayFit)
 local Balance = require(Shared.Balance)
 local WandMath = require(Shared.WandMath)
@@ -394,7 +395,7 @@ local function sell(s, wand, price, m, player)
 		Economy.coins(n)
 		Net.all("FX", "coin", a.CFrame * CFrame.new(-0.45, 3.9, -1.5), { n = 4 })
 		Cast.toast("knew", { coins = n }, "You knew before they asked. +{coins}", "good", "star")
-		task.delay(1.7, function() if a.Parent and cur == s then speak(s, Util.pick(rng, { "How did you know? I hadn't even said!", "I never told you what it was for. I never told ANYBODY.", "You just... looked at me. And went and got it." }), "jolly", "laugh") end end)
+		task.delay(1.7, function() if a.Parent and cur == s then speak(s, DayLines.next(rng, "knew"), "jolly", "laugh") end end)
 	end
 	if s.chosen then
 		local n = math.max(1, math.floor(price * Line.BONUS + 0.5))
@@ -639,7 +640,7 @@ local function serve(e)
 	if chosen then
 		D.wands[chosen.id].keep = nil
 		e.actor:SetAttribute("Wants", nil)
-		speak(s, Util.pick(rng, Line.said.here), "jolly", "greet")
+		speak(s, DayLines.next(rng, "line_here"), "jolly", "greet")
 		task.wait(1.1)
 		table.insert(s.inbox, 1, { kind = "OfferWand", player = if chosen.player.Parent then chosen.player else Players.list()[1], arg = chosen.id })
 	elseif not c.quick then speak(s, c.greeting, nil, if c.special == "hollow" then "bow" elseif out and rng() < 0.35 then "warm" else "wave") end
@@ -962,7 +963,7 @@ function Customers.runDay()
 			task.wait(0.7)
 			if a.goal == ga and b.goal == gb and running then
 				said = os.clock()
-				local text = Remarks.waiting(rng, { used = used })
+				local text = Remarks.waiting(rng, { used = used, chapter = if D.flags.seen_ending then "after" else math.clamp(D.chapter or 1, 1, 6) })
 				Actor.anim(a.actor, "talk")
 				Cast.say(a.case.name, text, { actor = a.actor, wait = false })
 				task.wait(math.clamp(Cast.seconds(text) * 0.55, 1.4, 3.4))
@@ -991,7 +992,7 @@ function Customers.runDay()
 					Actor.anim(e.actor, l[math.max(1, math.ceil(rng() * #l))])
 					if #line == 2 and e.case.special == nil and os.clock() - said > 9 and rng() < 0.3 then -- somebody back there has an opinion
 						said = os.clock()
-						Cast.say(e.case.name, Remarks.waiting(rng, { used = used }), { actor = e.actor, wait = false })
+						Cast.say(e.case.name, Remarks.waiting(rng, { used = used, chapter = if D.flags.seen_ending then "after" else math.clamp(D.chapter or 1, 1, 6) }), { actor = e.actor, wait = false })
 					end
 					task.delay(2.2, function() if e.actor.Parent and arrived(e) and not e.busy and line[1] ~= e then Actor.anim(e.actor, "idle") end end)
 				end
