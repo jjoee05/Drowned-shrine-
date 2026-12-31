@@ -89,14 +89,14 @@ function Draw.stroke(a, b, thick, color, o)
 	return p
 end
 -- a wisp of moving air: soft at both ends, never an edge.   Draw.wisp(color, width) → { set(a, b, bend, k 0..1), free() }
-function Draw.wisp(color, width)
+function Draw.wisp(color, width, emission)
 	local holder = Instance.new("Part")
 	holder.Name, holder.Anchored, holder.CanCollide, holder.CanQuery, holder.CanTouch, holder.CastShadow = "Wisp", true, false, false, false, false
 	holder.Transparency, holder.Size, holder.CFrame = 1, V3(0.1, 0.1, 0.1), CF()
 	local a0, a1, beam = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
 	a0.Parent, a1.Parent = holder, holder
 	beam.Attachment0, beam.Attachment1, beam.FaceCamera, beam.Segments = a0, a1, true, 10
-	beam.LightEmission, beam.LightInfluence, beam.Color = 0.35, 0.4, ColorSequence.new(Draw.color(color))
+	beam.LightEmission, beam.LightInfluence, beam.Color = emission or 0.35, if emission then 0 else 0.4, ColorSequence.new(Draw.color(color))
 	beam.Width0, beam.Width1, beam.Enabled = width, width * 0.4, false
 	beam.Parent = holder
 	holder.Parent = folder
@@ -183,6 +183,44 @@ function Draw.seam(a, b, color, width)
 		for i = 1, if time then n else 0 do task.delay(time * i / n, function() if not gone then set(k0 * (1 - i / n)) end end) end
 		task.delay(time or 0, function() gone = true h:Destroy() end)
 	end }
+end
+-- light running round in water: a ring with no line in it, uneven, brighter here than there.   Draw.ring(color, n) → { set(at, radius, k 0..1, width), free() }
+function Draw.ring(color, n)
+	color = Draw.color(color)
+	n = n or 8
+	local h = Instance.new("Part")
+	h.Name, h.Anchored, h.CanCollide, h.CanQuery, h.CanTouch, h.CastShadow = "Ring", true, false, false, false, false
+	h.Transparency, h.Size, h.CFrame = 1, V3(0.1, 0.1, 0.1), CF()
+	local arcs, image = {}, glowImage()
+	for i = 1, if image then n else 0 do
+		local a0, a1, b = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
+		a0.Parent, a1.Parent = h, h
+		b.Name, b.Texture, b.TextureMode, b.TextureLength, b.TextureSpeed = "fx_glow", image, Enum.TextureMode.Stretch, 1, 0
+		b.Attachment0, b.Attachment1, b.FaceCamera, b.Segments = a0, a1, true, 8
+		b.LightEmission, b.LightInfluence, b.Color, b.Enabled = 1, 0, ColorSequence.new(color), false
+		b.Parent = h
+		arcs[i] = { a0, a1, b, math.random() * 6.28, -1 }
+	end
+	h.Parent = folder
+	local span = 2 * math.pi / n * 1.9 -- each reaches well over its neighbours: their soft ends make one ring
+	return { part = h, set = function(at, r, k, width)
+		h.CFrame = CF(at)
+		local curve = 4 / 3 * math.tan(span / 4) * r
+		local now = os.clock()
+		for i, q in arcs do
+			local a = i / n * 2 * math.pi
+			local s, e = a - span / 2, a + span / 2
+			q[1].CFrame = CFrame.fromMatrix(V3(math.cos(s) * r, 0, math.sin(s) * r), V3(-math.sin(s), 0, math.cos(s)), Vector3.yAxis)
+			q[2].CFrame = CFrame.fromMatrix(V3(math.cos(e) * r, 0, math.sin(e) * r), V3(-math.sin(e), 0, math.cos(e)), Vector3.yAxis)
+			q[3].CurveSize0, q[3].CurveSize1, q[3].Width0, q[3].Width1 = curve, curve, width, width
+			local v = math.floor(math.clamp(k * (0.72 + 0.28 * math.sin(now * 5 + q[4])), 0, 1) * 12 + 0.5) / 12
+			if v ~= q[5] then
+				q[5] = v
+				q[3].Enabled = v > 0
+				q[3].Transparency = NumberSequence.new(1 - 0.85 * v)
+			end
+		end
+	end, free = function() h:Destroy() end }
 end
 function Draw.halo(parent, color, size, trans)
 	if not glowImage() then return nil end

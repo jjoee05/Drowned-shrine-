@@ -1,4 +1,5 @@
 --!nocheck
+local fakeAt
 -- tools/night_film.sh night_church_film <seed> <spec>...   a<sec of the night> my own eyes | b<sec after the bite's warning> | n<sec after the 2nd note of the song> | l<k>@<sec after leap k starts> | c<sec after it comes to you>
 local process, R = require("@lune/process"), require("@lune/roblox")
 local Mock, F, WANDS, Bot = require("./tests/missions_mock"), require("./night_film"), require("./tests/night_wands"), require("./tests/night_church_bot")
@@ -55,7 +56,15 @@ W.task.spawn(function()
 		for _, w in want do
 			if w.done then continue end
 			local cf, fov = nil, 90
-			if w.kind == "a" and W.t >= w.s then cf = W.cam.CFrame
+			if w.kind == "w" and noteAt then -- the bite's warning and a hoop, as they look (nobody is bitten)
+				local at = W.pos(p) + V3(-9, 0, 2)
+				if not fakeAt then
+					fakeAt = W.t
+					local now = W.workspace:GetServerTimeNow()
+					for _, fn in cl.net.MissionCue or {} do fn("ch_strike", { at = at, r = 5.5, t = now + 1.5, from = now }) fn("ch_note", { i = 1, n = 1, of = 2 }) end
+				end
+				if W.t - fakeAt >= w.s then cf = R.CFrame.lookAt(eyes + V3(3, 1.5, 0), at) end
+			elseif w.kind == "a" and W.t >= w.s then cf = W.cam.CFrame
 			elseif w.kind == "b" and biteAt and W.t - biteAt >= w.s then cf = W.cam.CFrame
 			elseif w.kind == "n" and noteAt and W.t - noteAt >= w.s then cf = R.CFrame.lookAt(eyes, b.Position + V3(0, 9, 0))
 			elseif w.kind == "l" and leaps == w.n and W.t - leapAt >= w.s then local D = cl.leapD cf = R.CFrame.lookAt(eyes, D.from:Lerp(D.to, 0.5) + V3(0, D.high * 0.75, 0))
