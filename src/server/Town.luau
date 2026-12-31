@@ -26,6 +26,70 @@ local function points(): { Vector3 }
 	end
 	return r
 end
+-- YOUR WANDS LIVE HERE (31 Dec). Who bought one comes past again on another day with it in his hand, and does something with it when you are near: what it does depends on how well you made it. Owner of this part: cast
+local WELL = { "Look! LOOK! It does it every time! I've stopped using matches!", "I showed my sister. She's coming on market day. She's bringing the good purse.", "Still humming. I hold it when I can't sleep. Don't tell anyone.",
+	"The dog follows it about. I think he likes it better than me.", "I found my spectacles with it! They were on my head. But it KNEW.", "Best thing I own. I own a cow." }
+local FAIR = { "It works if you ask it twice. So does my husband.", "A bit of a lean to the left. I've started standing on the right.", "It lit the stove! And the tea towel. But it lit the stove!" }
+local BADLY = { "It's never done that in the house.", "It's all right! It's all right. It was an old hat.", "That's the third eyebrow this week." }
+local told = {} -- who has shown off already today
+local function here(person) -- nobody is in two places at once
+	for _, a in Actor.folder():GetChildren() do
+		local l = a:GetAttribute("Look")
+		if type(l) == "string" and string.find(l, `"{person}"`, 1, true) then return true end
+	end
+	return false
+end
+local function buyer()
+	local can = {}
+	for _, r in State.data.records or {} do
+		if r.outcome == "sold" and r.model and type(r.look) == "table" and r.look.person and r.day < State.data.day and not told[r.name .. State.data.day] and not here(r.look.person) then table.insert(can, r) end
+	end
+	return can[math.max(1, math.ceil(rng() * #can))]
+end
+local function someone()
+	for _ = 1, 8 do
+		local r = Regulars.list[math.floor(rng() * #Regulars.list) + 1]
+		if not here(r.id) then return r.id end
+	end
+	return nil
+end
+local function shows(a, r, near: BasePart)
+	told[r.name .. State.data.day] = true
+	a:SetAttribute("LookAt", near.Position + Vector3.new(0, 1.6, 0))
+	local good = r.grade or 50
+	local tip = a.CFrame * CFrame.new(0.5, 3.9, -2.2)
+	Actor.anim(a, "flick")
+	task.wait(0.55)
+	if not a.Parent then return end
+	if good >= 60 then
+		Net.all("Sound", "sparkle", tip.Position, { vol = 0.6 })
+		Net.all("FX", "sparkle", tip, {})
+		if good >= 78 then Net.all("FX", "confetti", tip * CFrame.new(0, 1.5, 0), {}) end
+	elseif good >= 35 then
+		Net.all("Sound", "flick", tip.Position)
+		Net.all("FX", "embers", tip, {})
+	else
+		Net.all("Sound", "wand_fizzle", tip.Position)
+		Net.all("FX", "soot", tip, {})
+	end
+	task.wait(0.7)
+	if not a.Parent then return end
+	local list = if good >= 60 then WELL elseif good >= 35 then FAIR else BADLY
+	local text = list[math.floor(rng() * #list) + 1]
+	a:SetAttribute("Mood", if good >= 60 then "jolly" elseif good >= 35 then "happy" else "nervous")
+	if State.data.customer == nil and State.data.mission == nil then Cast.say(r.name, text, { actor = a, wait = false, anim = if good >= 35 then "show" else "startle" }) -- nobody is being served: it may be read as well as heard
+	else
+		Actor.anim(a, if good >= 35 then "cheer" else "startle")
+		Actor.say(a, text)
+	end
+	Net.all("Toast", { text = `{r.name} still has {r.wand or "your wand"}`, tone = "good", icon = "wand" })
+	if good >= 60 then Economy.rep(0.3) end
+	task.wait(3.4)
+	if a.Parent then
+		a:SetAttribute("LookAt", nil)
+		Actor.anim(a, "idle")
+	end
+end
 -- one passer-by: a new face every time they have gone round the corner
 local function passer(k: number)
 	task.wait(4 * k + rng() * 5)
@@ -38,9 +102,10 @@ local function passer(k: number)
 		local dir = if rng() < 0.5 then 1 else -1
 		local i = if dir == 1 then 1 else #pts
 		local side = Vector3.new((rng() - 0.5) * 3, 0, (rng() - 0.5) * 3)
-		local look = CaseGen.look(rng)
-		look.person = Regulars.list[math.floor(rng() * #Regulars.list) + 1].id -- the same faces that come to the counter
-		local a = Actor.spawn("customer", CFrame.new(pts[i] + side), { Look = look, Who = "passer" }, nil, "Passer")
+		local mine = if State.data.phase == "Day" and rng() < 0.55 then buyer() else nil
+		local look = if mine then mine.look else CaseGen.look(rng)
+		if not mine then look.person = someone() or look.person end -- the same faces that come to the counter, but never one who stands there now
+		local a = Actor.spawn("customer", CFrame.new(pts[i] + side), { Look = look, Who = "passer", Holding = mine and mine.model or nil }, nil, "Passer")
 		local speed = 3.9 + rng() * 1.3
 		local met = false
 		while a.Parent and pts[i + dir] and awake() do
@@ -52,7 +117,10 @@ local function passer(k: number)
 				local r = Players.root(p)
 				if r and (r.Position - a.Position).Magnitude < 14 then near = r end
 			end
-			if near and not met and rng() < 0.6 then
+			if near and mine and not met then
+				met = true
+				shows(a, mine, near)
+			elseif near and not met and rng() < 0.6 then
 				met = true
 				a:SetAttribute("LookAt", near.Position + Vector3.new(0, 1.6, 0))
 				Actor.anim(a, if rng() < 0.6 then "wave" else "nod")
