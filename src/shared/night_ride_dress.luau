@@ -62,7 +62,16 @@ function Dress.piece(Ride, lay, i, small)
 			local u = (j - 0.5 + r(-0.3, 0.3)) / n
 			if not open(u) then put(B.far[1 + math.floor(r() * (#B.far - 0.01))], p.s + u * L, side * r(46, 72), r(0.95, 1.5), { dy = -1, far = true }) end
 		end
-		n = if small then 3 else 11
+		n = if small then 2 else 7
+		for j = 1, n do -- what lies on the bank: whole patches of it, end to end, so that no slope is a bare carpet of leaves
+			local u = (j - 0.5 + r(-0.3, 0.3)) / n
+			if not open(u) then
+				local s, x = p.s + u * L, side * (15.5 + 15 * r())
+				local _, f = Ride.at(lay, s, x)
+				put(({ "night_bank_fern", "night_bank_log", "night_bank_fern", "night_bank_stone" })[1 + math.floor(r() * 3.99)], s, x, r(0.85, 1.25), { lean = 0.97, dy = -0.2, yaw = math.atan2(f.X, f.Z) + math.pi / 2 + r(-0.6, 0.6) + (if r() < 0.5 then math.pi else 0) })
+			end
+		end
+		n = if small then 2 else 7
 		for j = 1, n do -- the shoulder: bracken in drifts
 			local u = (j - 0.5 + r(-0.4, 0.4)) / n
 			if not open(u) then put(B.low[1 + math.floor(r() * 2.99)], p.s + u * L, side * (12.5 + 17 * r() ^ 1.2), r(1, 1.9), { lean = 0.8 }) end
