@@ -115,6 +115,10 @@ local function stepMoth(dt, on, dist)
 	end
 	Moth.step(m, dt, goal, perch)
 	if m.left and m.k <= 0 then return hide() end
+	-- SPEED (31 Dec): this was the dearest thing in the client, a third of every frame. Sitting down, or far off, a moth is drawn twenty times a second; the arrow is not touched while nobody sees it
+	moth.wait = (moth.wait or 0) + dt
+	if moth.wait < (if m.sits then 1 / 15 elseif (m.p - Camera.cframe.Position).Magnitude > 22 then 1 / 24 else 1 / 40) then return end
+	moth.wait = 0
 	moth.body.CFrame = m.cf
 	if moth.rig then
 		for bone, turn in Moth.wings(m) do moth.rig.pose[bone] = turn end
@@ -122,7 +126,8 @@ local function stepMoth(dt, on, dist)
 	end
 	local breathe = 0.85 + 0.15 * math.sin(clock * 3.1)
 	moth.light.Brightness = 0.6 * m.k * breathe
-	moth.dust.Rate = if m.left then 0 elseif m.sits then 2 else 8 + 20 * m.effort
+	local rate = if m.left then 0 elseif m.sits then 2 else 8 + 4 * math.floor(5 * m.effort + 0.5)
+	if rate ~= moth.rate then moth.rate = rate moth.dust.Rate = rate end
 	moth.glow.ImageTransparency = 1 - 0.55 * m.k * breathe
 end
 -- the arrow at the edge: only while the thing is out of the picture, or a long way off
@@ -157,6 +162,11 @@ local function stepPin(dt, on, dist, vis, size, scale, canvas)
 			pin.turn.Rotation = math.deg(math.atan2(dy, dx))
 		end
 	end
+	if want == 0 and pin.k <= 0.03 then
+		if pin.shown ~= false then pin.shown, pin.k = false, 0 pin.frame.Visible = false end
+		return
+	end
+	pin.shown = true
 	pin.k += (want * vis - pin.k) * math.min(1, dt * 9)
 	pin.frame.Visible = pin.k > 0.03
 	pin.scale.Scale = pin.k * (1 + 0.05 * math.sin(clock * 4))
@@ -169,12 +179,15 @@ local function step(dt, canvas, view)
 	if g ~= name then name, since, look, target = g, 0, 0, nil if moth.m then moth.back = 0 end end
 	look -= dt
 	if name and look <= 0 then look, target, exact = 0.7, Guide.where(name), nil local lid = name == "CertSpot" and require("./DayJar").lid() if lid then target, exact = lid, lid end end -- the cart it stands on may have been changed for a better one
-	local vis, size, scale = view()
 	local free = Controls.context == "play" and Camera.mode == "play" and not Camera.uiMode
 	local on = target ~= nil and free and since > 0.6
 	local dist = if target then (target - Camera.cframe.Position).Magnitude else 0
 	stepMoth(dt, on or lead ~= nil, dist)
-	stepPin(dt, on and ((d.day or 1) <= 3 or since > 16), dist, vis, size, scale, canvas)
+	local arrow = on and ((d.day or 1) <= 3 or since > 16)
+	if arrow or pin.k > 0.03 then
+		local vis, size, scale = view()
+		stepPin(dt, arrow, dist, vis, size, scale, canvas)
+	else stepPin(dt, false, dist, 0, nil, 1, canvas) end
 end
 function Guide.lead(at: Vector3?, from: Vector3?) lead = if at then { at = at, from = from } else nil end -- nil = it is its own moth again
 function Guide.pos(): Vector3? return moth and moth.m and moth.m.p or nil end
