@@ -50,6 +50,13 @@ function Flow.kit(walk, o, byHand) -- byHand = the wood is turned by the player:
 		o.props.knife = nil
 	end
 	if o.t and o.t < walk.STEP.core[1] - 1.1 and not o.props.lathe then o.props.lathe = { cf = walk.origin * CF((Flow.LATHE or LATHE).Position * walk.S) } end
+	-- between two stations the lamps are far apart: the wand itself gives a little light on the way, so that nobody walks through the dark
+	if not o.lamp and o.station and o.props.wand and (o.runeHot or 0) < 0.02 and not ((o.core or 0) > 0 and (o.t or 0) < walk.STEP.core[2]) then
+		local off = math.abs(o.station - math.floor(o.station + 0.5)) * 2
+		local last = math.clamp((o.station - 2.2) / 0.6, 0, 1) -- the desk has no lamp of its own till its candles burn
+		local b = math.max(0.9 * off, 1.3 * last)
+		if b > 0.05 then o.lamp = { p = o.props.wand.cf.Position + Vector3.new(0, 0.5, 0) * walk.S + (o.cam.Position - o.props.wand.cf.Position) * 0.2, color = Flow.WARM or { 1, 0.72, 0.4 }, b = b } end
+	end
 	return o
 end
 
@@ -81,7 +88,7 @@ end
 
 local NUM = { "core", "sealed", "rune", "runeHot", "heat", "blow", "smoky", "station", "oil", "paleK" }
 local DEFAULT = { smoky = 0, blow = 0, heat = 0, station = 0, oil = 0, paleK = 1, core = 0, sealed = 0, rune = 0, runeHot = 0 }
-function Flow.between(a, b, k, S)
+function Flow.between(a, b, k, S, inside) -- inside = between two parts of the same game: its loose pieces are the same ones, they never go away
 	local o = table.clone(b)
 	local e = ease(k)
 	local from = if a.cv then a.cam + a.cv * 0.22 * (1 - math.exp(-k * Flow.LEN / 0.22)) else a.cam -- an eye that was on its way runs out, it does not stop dead
@@ -232,8 +239,20 @@ function Flow.between(a, b, k, S)
 		end
 	end
 	local a0 = if a.turn then 0.2 else 0
-	fade(a.extra or {}, 1 - part(k, a0, a0 + 0.3), if a.turn then W * wa:Inverse() else nil)
-	fade(b.extra or {}, part(k, 0.6, 1), if b.turn then W * wb:Inverse() else nil)
+	if inside then
+		local by = W * wb:Inverse()
+		for _, x in b.extra or {} do -- what lies on the wood goes with the wood, the rest stays where it is
+			local l = wb:PointToObjectSpace(x.cf.Position) / S
+			local off = math.sqrt(l.X * l.X + l.Y * l.Y + math.max(0, l.Z - 0.62, -2.9 - l.Z) ^ 2)
+			local near = if x.size and x.k ~= "model" and x.size.Y > 0.5 * S then 0 else math.clamp((0.42 - off) / 0.2, 0, 1)
+			local c = x
+			if near > 0 then c = table.clone(x) c.cf = x.cf:Lerp(by * x.cf, near) end
+			table.insert(list, c)
+		end
+	else
+		fade(a.extra or {}, 1 - part(k, a0, a0 + 0.3), if a.turn then W * wa:Inverse() else nil)
+		fade(b.extra or {}, part(k, 0.6, 1), if b.turn then W * wb:Inverse() else nil)
+	end
 	o.extra, o.flow = list, true
 	local x, y = a.lamp, b.lamp
 	if x or y then

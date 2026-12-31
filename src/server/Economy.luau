@@ -9,6 +9,7 @@ local Growth = require(Shared.ShopGrowth)
 local Balance = require(Shared.Balance)
 local WandMath = require(Shared.WandMath)
 local Certificate = require(Shared.Story.Certificate)
+local DayMakers = require(Shared.DayMakers)
 local Papers = require(Shared.Story.Papers)
 local State = require("./State")
 local Save = require("./Save")
@@ -58,6 +59,7 @@ function Economy.effect(key: string): number
 	for _, u in Items.upgrades do
 		if D.upgrades[u.id] and u.effect[key] then sum += u.effect[key] * (if u.repeatable then D.flags.lamps or 1 else 1) end
 	end
+	if D.flags.thirteen then sum += DayMakers.GIFT[key] or 0 end -- all the lamps of the Lane burn: people come, and they do not mind waiting
 	local b = D.flags.boons
 	if b and b.day == D.day and b[key] then sum += b[key] end
 	return sum

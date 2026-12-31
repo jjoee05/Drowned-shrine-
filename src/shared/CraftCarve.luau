@@ -541,7 +541,7 @@ function Dip:picture()
 	-- once it is out: two short shakes for the drops, then it is turned to the light and looked at, then back over the pot
 	local b = if self.endAt then 0.75 + (self.t - (self.endAt - 0.8)) elseif self.state == "up" then self.back else 9
 	local shake = if b < 0.4 then sin(b * 34) * 0.085 * smooth(b / 0.06) * (1 - smooth((b - 0.16) / 0.24)) else 0
-	local look = if b < 9 then smooth((b - 0.18) / 0.3) * (if self.endAt then 1 else 1 - smooth((b - 0.56) / 0.2)) else 0
+	local look = if b < 9 then smooth((b - 0.18) / 0.3) * (if self.endAt or self.i == 3 then 1 else 1 - smooth((b - 0.56) / 0.2)) else 0
 	local roll = 0.3 * sin(t * 0.8) + 0.75 * look -- the fingers turn it a little, to and fro: it never spins in a still hand
 	self.stirs = (self.stirs or 0) + ((if self.state == "down" and self.h < -0.03 then 0.05 else 0) - (self.stirs or 0)) * 0.1
 	local foot = V3(POT.X + sway + self.stirs * sin(t * 5), y - 0.1, POT.Z + self.stirs * cos(t * 5)) -- the pommel: it leans about this
@@ -562,16 +562,18 @@ function Dip:picture()
 	for i = 1, 7 do local q = (t * 0.45 + i * 0.37) % 1 ball(e, mid + V3(0.27 * sin(i * 5), 0.03 + 0.75 * q, 0.27 * cos(i * 5)), 0.02 * (1 - q) + 0.004, lerpc(col, WHITE, 0.4), glow(0.15 + 0.7 * q)) end
 	if self.state == "up" then for i = 1, 5 do local q = min(1, self.back * 1.6 - i * 0.12) if q > 0 then ball(e, V3(POT.X + 0.04 * sin(i * 3), y - (y - TOPY) * q * q, POT.Z + 0.05 * cos(i * 2)), 0.024 * (1 - 0.4 * q), lerpc(self.colors[self.i], WHITE, 0.3), NEON) end end end
 	-- the lacquer that will not let go: a skirt drawn up round the wood, taller and thinner the harder it is pulled
-	if self.state == "draw" and not self.torn then
-		local st = clamp(self.strain, 0, 1.1)
-		local tall = 0.03 + self.pots[self.i].cling * st * st
+	local fall = if self.state == "draw" then 0 elseif self.state == "up" then self.back / 0.26 else 1 -- let go: it snaps thin and drops back into the pot
+	if self.state == "draw" and not self.torn or fall > 0 and fall < 1 then
+		if fall == 0 then self.stretched = clamp(self.strain, 0, 1.1) end
+		local st = self.stretched or 0
+		local tall = (0.03 + self.pots[self.i].cling * st * st) * (1 - fall * fall)
 		local shiver = if st > 0.85 then 0.012 * sin(t * 90) * (st - 0.85) / 0.25 else 0
 		for j = 0, 15 do
 			local k = (j + 0.5) / 16
-			local rr = 0.112 + (0.2 - 0.05 * st) * (1 - k) ^ 3.2
+			local rr = (0.112 + (0.2 - 0.05 * st) * (1 - k) ^ 3.2) * (1 - 0.8 * smooth(fall * 1.3) * k)
 			table.insert(e, { k = "cyl", cf = CF(mid.X + (foot.X - POT.X) * k + shiver * k, mid.Y + tall * k, mid.Z + (foot.Z - POT.Z) * k) * A(0, 0, pi / 2), size = V3(tall / 16 + 0.006, 2 * rr, 2 * rr), color = lerpc(lerpc(rgb("#140c18"), col, 0.82), WHITE, 0.3 * k * k * st), shine = true })
 		end
-		if st > 0.6 then for i = 0, 11 do local a = i / 12 * 2 * pi + t * 2 ball(e, mid + V3(cos(a) * 0.17, tall + 0.01, sin(a) * 0.17), 0.012 + 0.02 * (st - 0.6), WHITE, NEON) end end
+		if st > 0.6 and fall == 0 then for i = 0, 11 do local a = i / 12 * 2 * pi + t * 2 ball(e, mid + V3(cos(a) * 0.17, tall + 0.01, sin(a) * 0.17), 0.012 + 0.02 * (st - 0.6), WHITE, NEON) end end
 	end
 	-- the mark on the wood: a ring of light
 	if not self.endAt and self.state ~= "up" and self.state ~= "draw" then

@@ -25,7 +25,7 @@ export default k=>{const out=[];const o={ao:false,shadow:false};
   m.piece('pole','Root',shade(pole,(x,y,z)=>.74+.2*sin(y*3.1+x*20)*sin(y*1.7)+.12*(Math.sin(y*13.7+z*31)>.86?-1.6:0)),{mat:'Wood',color:'#a08d74',shadow:true});
   const knobs=[];for(let i=0;i<7;i++){const t=.12+.12*i+.03*R(),p=bend(t),a=R()*2*PI;knobs.push(put(ball(.05,.035,.05,8,6),p[0]+cos(a)*.11,p[1],p[2]+sin(a)*.11))}
   m.piece('knots','Root',merge(...knobs,put(ball(.11,.15,.11,14,10),...bend(1)),put(limb([[0,0,0],[0,.10,0]],()=>.125,14,2),bend(.975)[0],bend(.975)[1],bend(.975)[2])),{mat:'Wood',color:'#6d5a45'});
-  const rib=[];for(const[h,s]of[[0,1],[PI,1.0]]){const n=70;const w=.085;const P=[];const f=(u,v)=>{const t=.30+.62*u,p=bend(t),a=h+u*2*PI*3.6,r=.148-.05*t;return[p[0]+cos(a)*r,p[1]+(v-.5)*w*2,p[2]+sin(a)*r]};rib.push(surf(n*2,2,(u,v)=>f(u,v)))}
+  const rib=[];for(const[h,s]of[[0,1],[PI,1.0]]){const n=70;const w=.085;const P=[];const f=(u,v)=>{const t=.30+.62*u,p=bend(t),a=h+u*2*PI*3.6,r=.148-.05*t;return[p[0]+cos(a)*r,p[1]+(v-.5)*w*2,p[2]+sin(a)*r]};rib.push(surf((u,v)=>f(u,v),n*2,2))}
   m.piece('ribbon_a','Root',rib[0],{...o,mat:'Fabric',color:'#8a2f2c'});m.piece('ribbon_b','Root',rib[1],{...o,mat:'Fabric',color:'#c9b283'});
   const tails=[];for(let i=0;i<5;i++){const a=i/5*2*PI+.4,l=1.1+.5*R();const p=bend(.985);tails.push(tri(8,(u,v)=>[p[0]+cos(a)*(.12+.16*v)+(u-.5)*.09*-sin(a)+.05*sin(v*5+i)*v,p[1]-l*v,p[2]+sin(a)*(.12+.16*v)+(u-.5)*.09*cos(a)+.05*sin(v*4+i*2)*v],(u,v)=>.75+.25*sin(v*5+i+u)))}
   m.piece('tails','Root',merge(...tails),{...o,mat:'Fabric',color:'#a8442f'});out.push(m)}

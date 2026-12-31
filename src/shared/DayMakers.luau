@@ -19,6 +19,8 @@ Makers.LIST = {
 	{ sign = "Thole", left = "a left glove", x = 86.3, side = 1 },
 	{ sign = "Wick, Wands", left = "a wand, half carved", x = -79.8, side = 1 },
 }
+Makers.FIRST = 6 -- the one straight across from our first pitch: the moth shows it on the first morning in town
+Makers.GIFT = { customers = 1, patience = 0.25 } -- for good, when all thirteen burn (server/Economy effect)
 Makers.ARM = 9.35 -- how high the iron arm is
 function Makers.at(i: number): CFrame -- at the wall, looking out over the lane
 	local m = Makers.LIST[i]

@@ -154,7 +154,7 @@ local function free(W, m)
 	clean(W, m)
 end
 -- every id in the server's source, with full, empty and nonsense parameters
-local ids, PH = {}, { Intro = "Title", Hollow = "Finale", Raid = "Night", Travel = "Night", Ending = "Ending", ShopUpgrade = "Closing", Unseen = "Night", Alone = "Closing" }
+local ids, PH = {}, { Intro = "Title", Hollow = "Finale", Raid = "Night", Travel = "Night", Ending = "Ending", ShopUpgrade = "Closing", Unseen = "Night", Alone = "Closing", Thirteen = "Dawn" }
 for _, f in fs.readDir("src/server") do if string.find(f, "%.luau$") then for id in string.gmatch(fs.readFile("src/server/" .. f), '"Cutscene", "([%w_]+)"') do ids[id] = true end end end
 ids.LampsOut = true -- and one it has not thought of yet
 local count = 0

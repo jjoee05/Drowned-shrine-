@@ -196,12 +196,12 @@ local function draw(dt)
 	local g = s.game
 	if g and g.live then
 		o = s.Play.show(s.walk, o, g.g:picture())
-		if not s.mix and g.kind ~= "reveal" and Flow.leaps(s.raw, o, s.S) then s.mix = { o = s.o, k = 0, len = 0.5 } end -- between two parts of a game
+		if not s.mix and g.kind ~= "reveal" and Flow.leaps(s.raw, o, s.S) then s.mix = { o = s.o, k = 0, len = 0.5, inside = true } end -- between two parts of a game
 	end
 	s.raw = if g and g.live then o else nil
 	if s.mix then -- from the walk into the game and back: nothing jumps
 		s.mix.k += dt / (s.mix.len or Flow.LEN)
-		if s.mix.k >= 1 then s.mix = nil else o = Flow.between(s.mix.o, o, s.mix.k, s.S) end
+		if s.mix.k >= 1 then s.mix = nil else o = Flow.between(s.mix.o, o, s.mix.k, s.S, s.mix.inside) end
 	end
 	-- a game may put a hand somewhere else from one frame to the next (a new blow, a new thread): Shared/HandLife takes it there in a bow
 	if dt > 0 then Flow.keep(s.o, o, dt) end
@@ -546,7 +546,7 @@ function Stage.play(id, kind, g)
 	if not s or s.warned then return false end
 	for _, n in { "craft_hammer", "craft_die", "craft_lathe", "craft_gouge", "craft_pot", "craft_bird", "craft_wing", "craft_leaf", "craft_bud", "craft_flower", "craft_thimble", "craft_shard_1", "craft_seam_6" } do if not Rig.exists(n) then return false end end
 	s.at, s.pace = id, "walk"
-	local hold = s.Play.HOLD[id]
+	local hold = s.Play.hold(id, kind)
 	if s.t > hold or s.t < hold - 8 then
 		s.t = hold - 0.6
 		s.told, s.v = s.t, 0
