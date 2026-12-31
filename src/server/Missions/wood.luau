@@ -498,6 +498,11 @@ local function play(M)
 	M:toast(if d.pieces >= Wood.PIECES then "home_clean" elseif d.pieces > 1 then "home_all" else "home_some", "good")
 	M:cue("wd_small", {})
 	if d.grabs == 0 and M:up()[1] then M:award(M:up()[1], M:line("award_clean")) end
+	M:grade({
+		{ text = "Never touched", k = 1 - d.grabs / 4, w = 2, n = if d.grabs == 0 then "not once" else `grabbed {d.grabs}`, tip = "They only walk when you don't look: turn round before they are near" },
+		{ text = "Heartwood brought home", k = (d.pieces or 0) / Wood.PIECES, n = `{d.pieces or 0} of {Wood.PIECES}`, tip = "A grab costs you a piece" },
+		{ text = "Quick feet", k = 1 - (os.clock() - M.t0 - 150) / 150, n = `{math.floor((os.clock() - M.t0) / 60)}:{string.format("%02d", math.floor((os.clock() - M.t0) % 60))}`, tip = "Look back less often, and only for a blink" },
+	})
 	task.wait(5.4)
 	local c = M:ask(d.by, "wood")
 	M.prize = reward(M)

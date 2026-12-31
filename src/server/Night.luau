@@ -265,7 +265,8 @@ function Night.play(def): any
 	if not result.progress then log.tries += 1 end -- a job that takes several nights (the dragon): a good night that is not the last is neither won nor lost
 	if result.success then
 		log.n += 1
-		if result.best then log.best = result.best end
+		local rank = { bronze = 1, silver = 2, gold = 3 }
+		if result.best and (rank[result.grade or ""] or 0) >= (rank[log.grade or ""] or 0) then log.best, log.grade = result.best, result.grade end -- the board shows the best you ever did
 	end
 	for k, v in result.flags or {} do flags[k] = v end
 	for _, a in result.awards or {} do

@@ -34,10 +34,14 @@ def lid(o,d,r,ax,ang,c0,c1,cover=(-.62,1.05),wide=1.15,fl=False): # built shut o
     q=sheet(f,18,12,lambda u,v,p:mix(flat(c0,len(u)),flat(c1,len(u)),np.clip(v*1.4,0,1))*(.93+.07*np.sin(v*40))[:,None]);g=(np.cross(q['v'][q['i'][:,1]]-q['v'][q['i'][:,0]],q['v'][q['i'][:,2]]-q['v'][q['i'][:,0]])*(q['v'][q['i']].mean(1)-o)).sum(1).mean()
     if g<0: q['i']=q['i'][:,::-1];q['n']=-q['n']
     return q
-def fall(P,O,L,w,c0,c1,R,seg=6,rise=.35,wave=.06,drop=1.,stiff=1.6): # long hair: leaves the root along O, then hangs; one ribbon each
-    n=len(P);L=np.asarray(L)*np.ones(n);w=np.asarray(w)*np.ones(n);t=np.linspace(0,1,seg+1);O=unit(O);ph=R.rand(n)*6.28;V=[];C=[];M=[];G=A(0,-1,0)
+def fall(P,O,L,w,c0,c1,R,seg=6,rise=.35,wave=.06,drop=1.,stiff=1.6,kin=0.,over=None): # long hair: leaves the root along O, then hangs; one ribbon each
+    n=len(P);L=np.asarray(L)*np.ones(n);w=np.asarray(w)*np.ones(n);t=np.linspace(0,1,seg+1);O=unit(O);ph=R.rand(n)*6.28*(1-kin)+kin*noise(P*2.6,7)*11;V=[];C=[];M=[];G=A(0,-1,0)
     side=unit(np.cross(O+A(1e-3,0,1e-3),G));Q=[]
     for x in t: Q.append(P+O*(L*rise*(1-(1-x)**stiff))[:,None]+G*(L*drop*(1-rise*.6)*x**1.7)[:,None]+side*(np.sin(ph+x*6)*wave*L*x)[:,None])
+    if over is not None: # laid over what is under it, a step at a time, so no hair goes through her
+        q=[Q[0]]
+        for j in range(1,seg+1): q.append(over(q[-1]+Q[j]-Q[j-1]))
+        Q=q
     for j,x in enumerate(t):
         d=unit(Q[min(seg,j+1)]-Q[max(0,j-1)]);s=unit(np.cross(d,O+G*.2));hw=(w*.5*(1-.85*x**2.5))[:,None]
         for e in(-1,1): V.append(Q[j]+s*hw*e);C.append(c0+(c1-c0)*x);M.append(unit(np.cross(s,d)*np.sign((np.cross(s,d)*O).sum(1,keepdims=True)+1e-9)+O*.6+s*.3*e))

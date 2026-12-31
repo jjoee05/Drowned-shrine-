@@ -3,6 +3,7 @@
 --   hiding:  D.covered(mouth, player, rocks) → the rock that is between them, or nil        rocks = { { at, r, out } }
 --            D.sweep(s, t) → the way the fire points at t                                   s = { t, time, a0, a1 }
 --   riding:  D.at(plan, t) → where the dragon is (its feet, as an actor is placed)          plan = { t0, from = CFrame, mid, calm?, home?, land? }
+--            D.sparks(plan) → { { t, lanes = { -1..1 }, run } } fire that runs down its backbone at you: be in another lane at t       plan.last = the one great beat at the end
 --            D.beats(plan) → { times }, D.rolls(plan) → { { t, kind, time, dir } }          t in seconds since plan.t0 everywhere
 -- The flight is one formula: every screen draws the same dragon in the same place, and nothing about it has to be sent twice.
 local D = {}
@@ -46,16 +47,48 @@ local ROLLS = {
 }
 function D.rolls(plan)
 	local l = {}
-	for _, r in ROLLS do if not (plan.calm and r.t - D.TELL > plan.calm) then table.insert(l, r) end end
+	local till = math.min(plan.calm or 1e9, if plan.last then plan.last - 3 else 1e9)
+	for _, r in ROLLS do if r.t - D.TELL <= till then table.insert(l, r) end end
 	return l
 end
 function D.beats(plan)
 	local l, t = {}, 9.4
 	while t < 78 do
-		local ok = not (plan.calm and t > plan.calm)
+		local ok = not (plan.calm and t > plan.calm) and not (plan.last and t > plan.last - D.LAST)
 		for _, r in D.rolls(plan) do if t > r.t - D.TELL - 0.15 and t < r.t + r.time + 0.5 then ok = false end end
 		if ok then table.insert(l, t) end
-		t += D.BEAT
+		t += D.beat(t)
+	end
+	if plan.last and not (plan.calm and plan.last > plan.calm) then table.insert(l, plan.last) end
+	return l
+end
+-- its heart goes faster as it gets frightened: three steps
+function D.beat(t) return if t < 21 then D.BEAT elseif t < 31 then 0.74 else 0.64 end
+D.LAST = 2.4 -- the warning of the last great pull
+-- the fire that runs along its spine. One lane, then two, then two and quicker. `run` is how long you see it coming
+D.LANE, D.WIDE = 1.55, 0.56 -- studs from lane to lane; how near (in lanes) it burns you
+function D.sparks(plan)
+	if plan.sparks then return plan.sparks end
+	local l, t, s, was = {}, 11.6, (plan.seed or 7) % 2147483646 + 1, 0
+	local function dice() s = s * 48271 % 2147483647 return s / 2147483647 end
+	while t < 66 do
+		local step = if t < 19 then 1 elseif t < 31 then 2 else 3
+		local run = if step == 1 then 1.5 elseif step == 2 then 1.3 else 1.1
+		local ok = true
+		for _, r in ROLLS do if t > r.t - D.TELL - 0.25 and t < r.t + r.time + run + 0.25 then ok = false end end
+		if ok then
+			local lanes
+			if step == 1 then lanes = { was } -- where you are sitting
+			else -- a gap, and never the one you are in
+				local free = if was == 0 then (if dice() < 0.5 then -1 else 1) elseif dice() < 0.6 then 0 else -was
+				lanes = {}
+				for x = -1, 1 do if x ~= free then table.insert(lanes, x) end end
+				was = free
+			end
+			if step == 1 then was = if was == 0 then (if dice() < 0.5 then -1 else 1) elseif dice() < 0.5 then 0 else -was end
+			table.insert(l, { t = t, lanes = lanes, run = run, free = was })
+		end
+		t += if ok then (if step == 1 then 2.4 elseif step == 2 then 2 else 1.6) else 0.2
 	end
 	return l
 end

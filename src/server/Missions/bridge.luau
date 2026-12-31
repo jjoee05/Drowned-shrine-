@@ -416,6 +416,11 @@ local function play(M)
 	task.wait(3.6)
 	say("bye", { auto = 3 })
 	M:toast(if d.best >= 6 then "home_six" else "home", "good")
+	M:grade({
+		{ text = "Most sent back at once", k = d.best / 6, w = 1.5, n = tostring(d.best), tip = "Hold on while more comes: let go just before it falls on you" },
+		{ text = "Stayed on your feet", k = 1 - d.hurts / (4 + 2 * M:count()), n = if d.hurts == 0 then "not hit once" else `hit {d.hurts}`, tip = "Raise the whirlwind when his arm goes back, not after" },
+		{ text = "Straight back at him", k = d.hits / math.max(1, d.caught), n = `{d.hits} of {d.caught}`, tip = "Look at him when you let go" },
+	})
 	task.wait(2.6)
 	-- he comes and stands where you can reach him
 	local by = if d.margaret and d.margaret.Parent then d.margaret else M:up()[1]
