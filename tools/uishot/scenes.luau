@@ -195,6 +195,8 @@ local function reveal(o) return function(W) boot(W, closing({ phase = "Day" })) 
 L.reveal = function(W) local w = table.clone(S.wands.w1) w.marks = { { step = "carve", kind = "gouge", text = "A gouge where the knife went in too far.", at = 0.3 }, { step = "core", kind = "short", text = "The core sits short of the tip." }, { step = "bind", kind = "hasty", text = "The rune was burnt in a hurry: pale at one end." } } reveal({ wand = w })(W) end
 L.revealclean = reveal({ coop = true, by = "Jo & Marlow" })
 L.revealburst = reveal({ exploded = true })
+-- the finished label, by rarity (hands and interface): revealdone1 .. revealdone7
+for r, q in { { 1, 1 }, { 1, 3 }, { 1.2, 12 }, { 2, 60 }, { 2, 500 }, { 3, 5000 }, { 4, 60000 } } do L["revealdone" .. r] = function(W) reveal({ roll = { r = r, luck = q[1], oneIn = q[2], new = r == 5 } })(W) for _, z in W.UI.UI and { 1 } or { 1 } do W.click(W.find("Skip")) W.step(4) end end end
 -- the pause board (front): each tab
 for _, t in { "Controls", "Picture", "Sound", "Buttons" } do L["pause" .. string.lower(t)] = function(W) boot(W, closing({ phase = "Day" })).open("Pause", { tab = t }) W.step(1) end end
 -- the selling half ------------------------------------------------------------------------------------------------------------------
