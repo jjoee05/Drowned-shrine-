@@ -700,6 +700,7 @@ films.Ending = { phases = { Ending = true, Finale = true }, seconds = 75, play =
 	film.length = math.min(13, film.length)
 	film.cutBack = true
 	film.after_ = function() credits(p) end
+	film:mood("LastDawn") -- it gets light at the end of the credits, when the last of the thirteen is home (client/DayEnding)
 	veil.BackgroundTransparency = 0
 	black(false, 1.8)
 	local door = marker("Door")
@@ -710,7 +711,7 @@ films.Ending = { phases = { Ending = true, Finale = true }, seconds = 75, play =
 		local q = a:Lerp(b, k):Lerp(b:Lerp(c, k), k)
 		return look(q, (d + V3(0, 7, 2)):Lerp(d + V3(14, 9, -14), k)), 52 + 8 * k
 	end, 0, 0.35)
-	film:say(1.6, "Morning, more or less.", 2.6)
+	film:say(1.6, "Nearly morning.", 2.6)
 	film:say(5.2, "Thirteen lamps over thirteen doors.", 2.6)
 	film:say(8.6, "They take a flame, now.", 2.8)
 	film:after(9, function() sound("match_light", 0.7) end)

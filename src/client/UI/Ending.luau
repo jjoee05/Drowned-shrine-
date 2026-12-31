@@ -122,7 +122,11 @@ return function(ui, d)
 		for _, q in s.pool do tween(q, t, { BackgroundTransparency = 0.88 }) end
 		morning(0.62 * lit / SHOPS, t * 2)
 	end
+	local lights = nil -- the shop windows and the sky of that morning (client/EndLights)
 	if real then
+		local okL, l = pcall(function() return require("../EndLights").begin() end)
+		if okL then lights = l else warn("[Ending] " .. tostring(l)) end
+		if lights then ui.bin:add(lights.close) end
 		root.BackgroundTransparency = 1
 		for _, x in root:GetChildren() do if x:IsA("GuiObject") then x.Visible = false end end
 		local shade = box(root, -bleed, -bleed, W + bleed * 2, H * 0.62 + bleed, { color = hex("#05060c"), z = 3, name = "Shade" }) -- white words on a street full of windows
@@ -157,6 +161,7 @@ return function(ui, d)
 	end
 	local function big(f, s, y, size, o)
 		o = o or {}
+		if Theme.device() == "touch" then size *= 1.2 end
 		return text(f, s, 120, y, 1600, size * 1.35, { font = o.font or F.title, size = size, color = o.color or C.waxCandle, align = "c", v = "m", scaled = true, min = 28, stroke = 2.5, strokeColor = hex("#0a0d1a"), strokeTrans = 0.35 })
 	end
 	local account
@@ -170,6 +175,7 @@ return function(ui, d)
 		for _, e in list do if e.kind == "name" then table.insert(names, e.text) end end
 		for i = 1, SHOPS do light(i, names[i], true) end
 		if real then Real.all() end
+		if lights then lights.morning(7) end
 		morning(1, 5)
 		if real then -- the last thing to look at is the Lane itself, all thirteen lit and the day coming up behind it; the paper can wait
 			local foot = root:FindFirstChild("Foot")
@@ -269,6 +275,7 @@ return function(ui, d)
 				n0 = n
 				light(n, e.text)
 				if real then Real.name(n) end
+				if lights then lights.on(n) end
 				Theme.sound("match", { vol = 0.6 })
 				Theme.sound("name", { vol = 0.55, pitch = 0.9 + n * 0.02 })
 				show(function(f) return { big(f, e.text or "", 210, 88, { color = C.brassLight }), big(f, e.sub or "", 344, 38, { font = F.hand }) } end, if n == SHOPS then 3.4 elseif real then 2.3 else 1.65) -- in the real Lane one has to get there first

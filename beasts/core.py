@@ -90,6 +90,8 @@ def lay(q,tile,barbs=0.): # places every blade, scale or feather of q (one src e
     N=np.zeros((m,3));np.add.at(N,k,q['n']);ax=unit(ax+1e-9);b=unit(np.cross(ax,unit(N+1e-9))+1e-9);y=(p*ax[k]).sum(1);x=(p*b[k]).sum(1);j=np.random.RandomState(m).rand(m,2)[k]
     if barbs: x=np.abs(x);x,y=x*np.cos(barbs)-y*np.sin(barbs),x*np.sin(barbs)+y*np.cos(barbs)
     q['u']=np.c_[x,y]/tile+j;return q
+def box(q,tile): # hide or cloth on a whole skin: each corner takes the sheet from the side it faces most
+    a=np.abs(q['n']).argmax(1);p=q['v'];q['u']=np.where((a==0)[:,None],p[:,[2,1]],np.where((a==1)[:,None],p[:,[0,2]],p[:,[0,1]]))/tile;return q
 def split(q,name,mat):
     out=[];t=q['i'];k=int(np.ceil(len(t)/LIM))
     for j in range(k):

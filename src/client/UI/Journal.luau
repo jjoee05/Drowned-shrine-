@@ -88,6 +88,12 @@ function LISTS.wands(D)
 	local r = {}
 	for _, w in D.wands or {} do table.insert(r, { id = w.id, title = w.name or "A wand", wand = w, text = "" }) end
 	table.sort(r, function(a, b) if (a.wand.grade or 0) ~= (b.wand.grade or 0) then return (a.wand.grade or 0) > (b.wand.grade or 0) end return tostring(a.id) < tostring(b.id) end)
+	for _, e in r do e.head = "In the shop" end
+	-- on top, always: every pattern there is, the ones still to be learned as a dark shape and what they cost
+	local know, all = table.clone((D.flags or {}).patterns or {}), {}
+	local n = 0
+	for _, q in Draw.items().patterns do if q.art then table.insert(all, q) if next(q.learn) == nil then know[q.id] = know[q.id] or 1 end if know[q.id] then n += 1 end end end
+	table.insert(r, 1, { id = "patterns", title = `Patterns: {n} of {#all}`, text = "", patterns = all, know = know, head = "What we can make" })
 	return r
 end
 function LISTS.woods(D, J)
@@ -126,9 +132,10 @@ local function hollows(parent, D, x, y, d, gap)
 	end
 	return f, Seven.line(flags)
 end
+local PATWOOD = { "ash", "oak", "willow", "yew", "heartwood", "emberwood" } -- drawn in the wood one has by then
 local TABS = {
 	{ "today", "Today", "#6b1c24", "Nobody at the counter, and nothing on the books." }, { "faces", "Faces", "#2b3648", "Nobody has come back yet. They will." }, { "people", "People", "#37493c", "" }, { "places", "Places", "#6b4d24", "" },
-	{ "story", "Our story", "#4f2c20", "It has not started yet." }, { "wands", "Wands", "#4a3547", "No wands in the shop. That will not do." }, { "woods", "Woods", "#4d5330", "The shelf is bare. The woods are open at night." },
+	{ "story", "Our story", "#4f2c20", "It has not started yet." }, { "wands", "Wands", "#4a3547", "" }, { "woods", "Woods", "#4d5330", "The shelf is bare. The woods are open at night." },
 }
 
 return function(ui, d)
@@ -166,6 +173,23 @@ return function(ui, d)
 			return
 		end
 		text(pageBox, if e.known and d.sofar then "So far" else e.title, 70, 40, 660, 96, { font = F.head, size = 58, color = INK, scaled = true, min = 30, v = "m" })
+		if e.patterns then
+			local next_ = nil -- the first one we have not got: that is the one to go for
+			for _, q in e.patterns do if not e.know[q.id] and (not next_ or q.ch < next_.ch) then next_ = q end end
+			for i, q in e.patterns do
+				local x, y = 66 + (i - 1) % 2 * 346, 150 + (i - 1) // 2 * (if #e.patterns > 18 then 74 else 81)
+				local how = if q.learn.stage and Draw.items().stages[q.learn.stage] then "Buy: " .. Draw.items().stages[q.learn.stage].name else string.gsub(q.how, "^Night job", "At night", 1)
+				local mine = e.know[q.id] ~= nil
+				local w = Draw.wand(pageBox, x + 160, y + 20, 290, { pattern = q.id, id = q.id, wood = PATWOOD[q.row] or "oak", core = "none", rune = "none", handle = q.grip }, { thick = 30, rot = 0, z = 4, shadow = mine, glow = false })
+				if not mine and w then
+					for _, f in w:GetDescendants() do
+						if f:IsA("ImageLabel") then f.ImageColor3, f.ImageTransparency = INK, 0.45 elseif f:IsA("Frame") then f.BackgroundColor3 = INK f.BackgroundTransparency = math.max(f.BackgroundTransparency, 0.45) elseif f:IsA("UIGradient") then f:Destroy() end
+					end
+				end
+				text(pageBox, if mine then q.name elseif q == next_ then "Next: " .. how else how, x, y + 34, 326, 36, { font = if mine then F.head else F.hand, size = if mine then 27 else 25, color = if mine then INK elseif q == next_ then C.inkRed else C.inkSoft, align = "c", v = "m", scaled = true, min = 19, name = "Pattern_" .. q.id })
+			end
+			return
+		end
 		if e.known then
 			local row, says = hollows(pageBox, D(), 72, 146, 66, 14)
 			local y, step = 172, 118
