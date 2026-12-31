@@ -10,7 +10,7 @@ local min, pi = math.min, math.pi
 -- not in the list: goes on for as long as somebody wants it (work, sit, down, doze, fiddle, hold: those have a reason all the time)
 F.life = {
 	wave = 1.5, point = 1.85, lift = 2.75, take = 3.1, flick = 1.5, swish = 14, offer = 7, warm = 4.4, breathe = 2.9, think = 3.6, laugh = 2.3, angry = 2.6, nervous = 5.5, shade = 2, peer = 7,
-	clap = 2.9, greet = 1.9, hug = 3, cheer = 2.4, hop = 2.2, kiss = 2.6, pocket = 2.8, doff = 2.6, weigh = 2.8, draw = 2.4, reap = 1.9, snuff = 2.6, floor = 7.6,
+	pay = 1.5, clap = 2.9, greet = 1.9, hug = 3, cheer = 2.4, hop = 2.2, kiss = 2.6, pocket = 2.8, doff = 2.6, weigh = 2.8, draw = 2.4, reap = 1.9, snuff = 2.6, floor = 7.6,
 	nod = 1.6, shake = 2, startle = 1.7, bow = 2, hurt = 2.2, cast = 1.5, lookback = 3.4, puddle = 3.6,
 }
 F.fidgets = { "crane", "toes", "cuff", "crane", "rub", "coat" }
@@ -659,6 +659,38 @@ function F.build(H)
 		T.brR += 0.3 * k
 		T.brL += 0.3 * k
 	end
+	function A.pay(T, c) -- the free hand goes into the pocket, digs, and comes out over your counter: poured from the palm, or (attribute Pay = 1: he is delighted) tossed up with a flick. The coins leave it at 0.92 s: server/Customers PAID
+		A.idle(T, c)
+		local t = c.at
+		local toss = c.s.attr("Pay") == 1
+		local dig = pulse(t, 0, 0.24, 0.36, 0.60)
+		local out = pulse(t, 0.34, 0.64, 0.98, 1.45)
+		local fling = if toss then pulse(t, 0.60, 0.74, 0.86, 1.1) else 0
+		local wind = if toss then pulse(t, 0.46, 0.60, 0.62, 0.72) else 0
+		if c.carrying or c.rightBusy then -- the wand stays with him, held to his chest: it is his
+			to(T, "R", ss(0, 0.3, t) * (1 - ss(1.1, 1.5, t)), -0.34, -0.66, -0.62, 0.6, -1, 0.3)
+			c.m.aimWand, c.m.wandLag = V(-0.55, 0.8, -0.2), 0.12
+		end
+		if not c.leftBusy then
+			to(T, "L", dig, 0.09, -1.20 + 0.035 * sin(t * 30) * dig, -0.38, 1, -0.1, 0.5)
+			to(T, "L", out, -0.06, -0.66 - 0.16 * wind + 0.34 * fling, -1.30 - 0.04 * fling, 0.4, -1, 0.5)
+			local pour = if toss then 0 else ss(0.64, 0.78, t) * (1 - ss(1.0, 1.3, t))
+			wrist(T, "L", 0.10 - 0.5 * fling, lerp(1.25 * out, -0.55, pour) + 0.10 * sin(t * 26) * pour, lerp(0.75, 0.06, max(pour, fling))) -- palm up with it, and over
+			T.shL += 0.10 * dig
+			T.cry -= 0.16 * out - 0.10 * dig
+		end
+		T.hrz -= 0.05 * dig
+		T.crx -= 0.12 * out * (1 - fling)
+		T.nrx -= 0.20 * dig + 0.16 * out * (1 - fling) - 0.26 * fling
+		if t < 0.95 and fling < 0.2 then T.glanceY, T.glanceP = 0.28, -0.6 elseif fling > 0.2 then T.glanceY, T.glanceP = 0.1, 0.35 end -- he watches what he pays; or watches it fly
+		T.smR += 0.3 + 0.8 * fling
+		T.smL += 0.3 + 0.8 * fling
+		T.brR += 0.5 * fling
+		T.brL += 0.5 * fling
+		T.stiff = 1.6
+		if fling > 0.05 then T.snap = true end
+	end
+
 	function A.offer(T, c) -- palm up, at the waist, held out over the counter
 		A.idle(T, c)
 		local k = ss(0, 0.55, c.at) * (1 - ss(6.2, 7, c.at))
@@ -1023,7 +1055,7 @@ function F.build(H)
 		T.tiptoe = 0.7 * up
 		T.crx += 0.12 * up - 0.12 * dip
 		T.nrx += 0.26 * up
-		to(T, "R", max(up, dip * 0.6), 0.42, lerp(-0.7, 1.42, up), -0.20, 1, 0, 0.2)
+		to(T, "R", max(up, dip * 0.6), 0.42 + 0.22 * sin(pi * up), lerp(-0.7, 1.42, up), -0.20, 1, 0, 0.2)
 		wrist(T, "R", 0.1 * up, 0.2, 0.95)
 		c.m.aimWand, c.m.wandLag = Vector3.new(0.05, 1, -0.25) * up + Vector3.new(0, 0.3, -1) * (1 - up), 0.05
 		if not c.leftBusy then
