@@ -49,6 +49,7 @@ return {
 	thief = { age = 0.04, weight = 0.15, male = true, pace = 4.38, voice = { 7, 2.5, 1.12 } },
 	-- the story's own people (tools/folk_kin.py)
 	ambrose = { age = 0.80, weight = 0.92, male = true, pace = 3.9, voice = { 1, 1, 1.0 } },
+	collector = { age = 0.85, weight = 0.35, male = true, pace = 3.7, voice = { 1, -1, 0.90 } },
 	hollow = { age = 0.60, weight = 0.18, male = true, pace = 4.6, voice = { 1, -2, 0.85 } },
 	tansy = { age = 0.84, weight = 0.70, male = false, pace = 3.8, voice = { 2, -2, 1.0 } },
 	brack = { age = 0.44, weight = 0.95, male = false, pace = 4.6, voice = { 2, -3, 1.0 } },

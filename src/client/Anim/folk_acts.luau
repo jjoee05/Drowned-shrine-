@@ -309,7 +309,7 @@ function F.build(H)
 				wrist(T, b, 0.05, 0.05, 0.72)
 			elseif way2 == "elbow" then -- one arm hangs, the other reaches across and holds it at the elbow
 				hand(T, a, -0.02, -1.44, -0.36, 0.45, -0.1, 1)
-				hand(T, b, -0.84, -1.13, -0.70, 0.8, -0.5, 0.4)
+				hand(T, b, -0.84, -1.17, -0.70, 0.8, -0.5, 0.4)
 				wrist(T, b, 0.05, 0.1, 0.6)
 			elseif way2 == "hip" or way2 == "hips" then -- a hand on the hip, over the leg that carries him
 				local n = if way2 == "hips" then 2 else 1
@@ -1144,7 +1144,8 @@ function F.build(H)
 		local s = if c.rightBusy or c.carrying then "L" else "R"
 		local e = if s == "R" then 1 else -1
 		if not (s == "L" and c.leftBusy) then
-			to(T, s, up, 0.04, 0.50, -0.98, 0.6, -0.8, 0.2)
+			to(T, s, up, 0.10, 0.54, -0.98, 0.6, -0.8, 0.2)
+			T["ax" .. s] += 0.30 * sin(3.14 * up) -- up past his ear, not across his eyes
 			wrist(T, s, 0.1 * up, 0.75 * up, 0.08)
 		end
 		T.nry += 0.2 * e * up
