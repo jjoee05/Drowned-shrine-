@@ -434,6 +434,23 @@ films.Hollow = { phases = { Day = true, Finale = true }, seconds = 6, play = fun
 	return true
 end }
 
+-- the thirteenth lamp (Shared/DayMakers): down the whole Lane once, and one after the other they flare as we pass
+films.Thirteen = { phases = { Dawn = true, Day = true, Closing = true, Night = true }, seconds = 9, play = function(film)
+	film:shoot(function(t) -- at the height of the signs, close enough to read them; the last second it climbs and looks up the whole row
+		local k = math.clamp((t - 0.3) / (film.length - 0.8), 0, 1)
+		local e = k * k * (3 - 2 * k) * 0.55 + k * 0.45
+		local up = ease((t - film.length + 3) / 3)
+		local p = V3(-50 + 84 * e, 7.7 + 3.4 * up, -22.5 + 3.5 * up)
+		return look(p, p + V3(10 - 22 * up, 0.55 - 1.7 * up, -8.2 + 3.2 * up)), 54 + 6 * up
+	end, 0.9, 0.3)
+	film.back = 1.1
+	call("DayMakers", "wave")
+	call("Audio", "music", "dawn", 2)
+	film.after_ = function() call("Audio", "music", nil, 2) end
+	film:say(1.2, "Thirteen lamps.", 2.4)
+	film:say(5.0, "They can find their way home now.", 3)
+	return true
+end }
 -- the Inspector, when he thinks he is alone (Shared/DayHook). No word is said; one lamp, far off
 films.Alone = { phases = { Closing = true, Night = true, Dawn = true, Finale = true }, seconds = 6, play = function(film, p)
 	local q = require(Shared.DayHook)[p.n]
