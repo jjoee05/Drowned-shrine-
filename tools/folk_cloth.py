@@ -81,7 +81,7 @@ def cloth(b):
     if 'tunic_Linen' in b.M: bib(b)
     if 'dungaree_Linen' in b.M: soot(b.M['dungaree_Linen'])
     for n in ('suit_Tweed','tunic_Linen','jumper_Knit','waist_Tweed','costume_Tweed','breeches_Tweed','trousers_Tweed','trousers_Wool'):
-        if n in b.M: soot(b.M[n],.62)
+        if n in b.M: soot(b.M[n],.82 if n.startswith("jumper") and any(q.startswith("apron") for q in b.M) else .62)
     sl,body=b.M.get('sleeve_Linen'),b.M.get('shirt_Linen') or b.M.get('bodice_Linen');blouse='shirt_Linen' not in b.M
     if sl is None or body is None: return
     hem(b,body,sl,.012,.12)
@@ -122,14 +122,38 @@ def ride(b): # an apron lies on the skirt: it goes where the skirt under it goes
     from folk_lean import u8,ss
     ap,sk=(next((m for n,m in b.M.items() if n.startswith(x)),None) for x in('apron','skirt'))
     if ap is None or sk is None: return
+    T=ap['I'].reshape(-1,3);ap['I']=T[ap['POSITION'][T][:,:,2].mean(1)<-.02].ravel() # rags of it had stayed on her back, between the folds of the skirt
+    ju=next((m for n,m in b.M.items() if n.startswith('jumper')),None)
+    if ju is not None: cover(b,sk,ju,.13,.11) # and the skirt came through the hem of the jumper
     P=ap['POSITION'].astype(float);S=sk['POSITION'].astype(float);N=sk['NORMAL'][:,:3].astype(float)/u8(sk['NORMAL']);i,d=near(P,S,12);w=np.exp(-(d**2-d[:,:1].min(1,keepdims=True)**2)/(2*.05**2))+1e-9;w/=w.sum(1,keepdims=True);n=(N[i]*w[...,None]).sum(1);n[:,1]*=.3;n/=np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9)
     top=S[:,1].max();g=ss(.02,.14,top-P[:,1]) # at the waistband it is sewn on
-    x,y=near(P,S,12);lift=np.max(np.where(y<.13,((S[x]-P[:,None])*n[:,None]).sum(2),-9),1)+.028 # over the highest fold near by, not over the nearest point
+    x,y=near(P,S,12);lift=np.max(np.where(y<.13,((S[x]-P[:,None])*n[:,None]).sum(2),-9),1)+.038 # over the highest fold near by, not over the nearest point
     mv=np.clip(lift,0,.11)*g;u,k=np.unique(P.round(4),axis=0,return_inverse=True);k=k.ravel();T=k[ap['I'].reshape(-1,3).astype(int)];E=np.concatenate([T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]]);E=np.concatenate([E,E[:,::-1]]);c=np.maximum(np.bincount(E[:,0],minlength=len(u)),1);q=np.zeros(len(u));np.maximum.at(q,k,mv)
     for _ in range(6): z=np.bincount(E[:,0],weights=q[E[:,1]],minlength=len(u))/c;q=np.maximum(q*.5+z*.5,q*.9)
     v=np.zeros((len(u),3));np.add.at(v,k,n);v/=np.maximum(np.linalg.norm(v,axis=1,keepdims=True),1e-9);ap['POSITION'][:]=(P+v[k]*q[k][:,None]).astype(ap['POSITION'].dtype)
     F=full(ap,len(b.names));G=full(sk,len(b.names));F=F*(1-g[:,None])+(G[i]*w[...,None]).sum(1)*g[:,None];back(ap,F,np.arange(len(P)))
-    soot(sk,.78);cover(b,sk,ap,.16,.08,None,.09,.10) # they move as one now, so what is hidden may go; and it was painted black there
+    soot(sk,.78);cover(b,sk,ap,.16,.10,None,.10,.13) # they move as one now, so what is hidden may go; and it was painted black there
+def tied(b): # an apron is tied on: a band round the waist, over its torn upper edge and the seam of skirt and blouse. 31 Dec
+    from folk_lean import u8
+    ap=next((m for n,m in b.M.items() if n.startswith('apron')),None);sk=next((m for n,m in b.M.items() if n.startswith('skirt')),None)
+    if ap is None or sk is None: return
+    y=ap['POSITION'][:,1].max()-.035;arm=[z for z,n in enumerate(b.names) if 'Arm' in n or 'Hand' in n or 'Finger' in n];Q=[m['POSITION'].astype(float)[full(m,len(b.names))[:,arm].sum(1)<.12] for n,m in b.M.items() if not n.endswith(('_Skin','_Hair','_Eyes')) and not n.startswith(('sleeve','tape','cuff','shawl','cloak','lining','clasp','scarf','fringe','brooch'))];Q=np.concatenate(Q);n=64;t=np.linspace(0,2*np.pi,n,endpoint=False)
+    h=b.B['Hips'];cx,cz=h[0],h[2];ang=lambda q:np.arctan2(q[:,2]-cz,q[:,0]-cx)
+    prof=[(-.062,-.020),(-.055,.014),(-.020,.020),(.0,.021),(.020,.020),(.055,.014),(.062,-.020)];V=[];C=[];I=[];g=u8(ap['COLOR_0']);col=np.median(ap['COLOR_0'][:,:3].astype(float)/g,0)
+    R=[]
+    for dy in(-.05,0,.05): # the band goes over whatever sticks out furthest there
+        q=Q[(np.abs(Q[:,1]-y-dy)<.035)];q=q[np.hypot(q[:,0]-cx,q[:,2]-cz)<.85];a=ang(q);r=np.hypot(q[:,0]-cx,q[:,2]-cz);R.append([np.percentile(r[k],90) if (k:=np.abs(np.angle(np.exp(1j*(a-x))))<.12).sum()>2 else np.nan for x in t])
+    R=np.array(R)
+    for z in R:
+        if np.isnan(z).any(): ok=~np.isnan(z);z[:]=np.interp(t,t[ok],z[ok],period=2*np.pi)
+    for _ in range(3): R=(np.roll(R,1,1)+2*R+np.roll(R,-1,1))/4
+    for j,(u,d) in enumerate(prof):
+        rr=np.array([np.interp(u,(-.05,0,.05),R[:,i]) for i in range(n)])+d;V.append(np.stack([cx+rr*np.cos(t),np.full(n,y+u)+.006*np.sin(t*2+1),cz+rr*np.sin(t)],1));C.append(np.repeat((col*(.70 if j in(0,6) else .93))[None],n,0)*(1+.05*np.sin(t*17+j))[:,None])
+    for j in range(len(prof)-1):
+        for z in range(n): p_,u_=j*n+z,j*n+(z+1)%n;I+=[[p_,p_+n,u_],[u_,p_+n,u_+n]]
+    V=np.concatenate(V);I=np.array(I);cr=np.cross(V[I[:,1]]-V[I[:,0]],V[I[:,2]]-V[I[:,0]]);out=V[I].mean(1)-np.array([cx,y,cz])
+    if (cr*out).sum()<0: I=I[:,::-1]
+    S=sk['POSITION'].astype(float);G=full(sk,len(b.names));i,d=near(V,S,8);w=1/(d**2+1e-3);w/=w.sum(1,keepdims=True);F=(G[i]*w[...,None]).sum(1);F/=F.sum(1,keepdims=True);like=next(n for n in b.M if n.startswith('apron'));b.add('sash_Linen',like,V,I,np.concatenate(C),{n_:F[:,z] for z,n_ in enumerate(b.names) if F[:,z].max()>.01})
 def beneath(b): # coats and sleeves came through the cloak or the shawl that lies on them, in pale and dark spots: what lies hidden under it at the shoulders and the upper arm is cut away
     sh,el=b.B['UpperArmR'],b.B['LowerArmR'];n_=0
     for t,low in (('cloak_Felt',sh[1]-.22),('shawl',el[1]+.12)):
@@ -142,4 +166,11 @@ def beneath(b): # coats and sleeves came through the cloak or the shawl that lie
             if n.startswith('lining_') and t=='cloak_Felt': # it looks the other way, so it was not found; on the shoulders nobody ever sees it
                 T=m['I'].reshape(-1,3);y=m['POSITION'][:,1];k=((y>low)&(y<b.B['Neck'][1]-.02))[T].all(1);n_+=int(k.sum());m['I']=T[~k].ravel().astype(np.uint32)
     ride(b)
+    nk=b.B['Neck'][1]
+    du,sh_=b.M.get('dungaree_Linen'),b.M.get('shirt_Linen')
+    if du is not None and sh_ is not None: n_+=cover(b,sh_,du,.12,.045) # and the shirt through the bib
+    for t in ('tunic_','jumper_','suit_','waist_','robe_','costume_','coat_','wool_','shirt_'): # his own shoulder blades looked out through his coat (seen from behind: tools/folk_holes.py)
+        for g,top in [q for q in b.M.items() if q[0].startswith(t)]:
+            for n,m in b.M.items():
+                if n.endswith('_Skin') and not n.startswith('fine'): n_+=cover(b,m,top,.16,.03,lambda P:(P[:,1]<nk-.02)&(P[:,1]>sh[1]-.75))
     return n_
