@@ -154,6 +154,7 @@ function Hud.objective(str)
 	goal.mine = str
 	writeGoal(str or "", nil)
 end
+local put = Theme.put
 local function stepGoal(dt)
 	if goal.text == "" then
 		goal.seal.Visible = false
@@ -224,11 +225,11 @@ local function stepTopRight(dt)
 		sky.last = clock
 		sky.set(dialT, dialNight, dialTop, dialLow)
 	end
-	sky.word.Text = if d.phase == "Day" and DayKinds.WORD[d.dayKind] then DayKinds.WORD[d.dayKind] else WORD[d.phase] or ""
-	sky.num.Text = "Day " .. tostring(math.max(1, d.day or 1))
+	put(sky.word, "Text", if d.phase == "Day" and DayKinds.WORD[d.dayKind] then DayKinds.WORD[d.dayKind] else WORD[d.phase] or "")
+	put(sky.num, "Text", "Day " .. tostring(math.max(1, d.day or 1)))
 	local right = -margin.x - (if small then 76 else 0) -- on a phone the Book and Pause buttons stand in the top right corner (Feel/Touch): the day coin used to cover them (Jamie's screenshot, 28 Dec 16:47)
 	local up = margin.y - (1 - visible) * 300
-	sky.frame.Position = UDim2.new(1, right - 148, 0, up)
+	put(sky.frame, "Position", UDim2.new(1, right - 148, 0, up))
 	-- purse
 	local coins = d.coins or 0
 	if purse.shown == nil then purse.shown, purse.goal = coins, coins end
@@ -255,11 +256,11 @@ local function stepTopRight(dt)
 			Theme.pop(purse.label, 1.06, 0.12)
 		end
 	end
-	purse.label.Text = Maths.thousands(purse.shown)
+	put(purse.label, "Text", Maths.thousands(purse.shown))
 	purse.showT = math.max(0, purse.showT - dt)
 	local want = if has("Night") or has("Finale") then (if purse.showT > 0 then 1 else 0) else 1
 	purse.out += (want - purse.out) * Maths.damp(8, dt)
-	purse.frame.Position = UDim2.new(1, right - 260 + (1 - purse.out) * 340, 0, up + 166)
+	put(purse.frame, "Position", UDim2.new(1, right - 260 + (1 - purse.out) * 340, 0, up + 166))
 	-- saving
 	local g = if d.phase == "Dawn" or d.phase == "Day" or d.phase == "Closing" then DayGoal.next(d) else nil
 	if g then
@@ -275,8 +276,8 @@ local function stepTopRight(dt)
 		end
 	end
 	save.out += ((if g then 1 else 0) - save.out) * Maths.damp(6, dt)
-	save.frame.Position = UDim2.new(1, right - 260 + (1 - save.out) * 340, 0, up + 250)
-	save.frame.Visible = save.out > 0.02
+	put(save.frame, "Position", UDim2.new(1, right - 260 + (1 - save.out) * 340, 0, up + 250))
+	put(save.frame, "Visible", save.out > 0.02)
 	-- candle
 	local left = d.timer and d.timer - now
 	if left and left > 0 then
@@ -290,8 +291,8 @@ local function stepTopRight(dt)
 			candle.set(left / candle.total, left < 20)
 		end
 		local close = left < 60 or clock - (candle.from or 0) < 8
-		candle.label.Text = if close then Maths.clock(left) else ""
-		candle.label.TextColor3 = if left < 20 then hex("#ffb09a") else C.paperLight
+		put(candle.label, "Text", if close then Maths.clock(left) else "")
+		put(candle.label, "TextColor3", if left < 20 then hex("#ffb09a") else C.paperLight)
 		if left < 10.5 and math.ceil(left) ~= candle.beat then
 			candle.beat = math.ceil(left)
 			Me.sound("clock_tick", nil, { vol = 0.5, group = "UI" })
@@ -299,21 +300,21 @@ local function stepTopRight(dt)
 			Haptics.pulse(0, 0.15, 0.05)
 		end
 		-- a draught: the flame leans and breathes
-		candle.flame.Rotation = Maths.noise(clock * 2.3, 51) * 7
+		put(candle.flame, "Rotation", Maths.noise(clock * 2.3, 51) * 7)
 		local g = 1 + Maths.noise(clock * 9, 52) * 0.07
-		candle.flame.Size = UDim2.fromOffset(108 * 0.24 * g, 108 * 0.34 * (2 - g))
+		put(candle.flame, "Size", UDim2.fromOffset(108 * 0.24 * g, 108 * 0.34 * (2 - g)))
 	else
 		candle.timer, candle.total = nil, nil
 	end
 	candle.out += ((if candle.timer then 1 else 0) - candle.out) * Maths.damp(6, dt)
-	candle.frame.Position = UDim2.new(1, right - 148 - 178, 0, up - 6 - (1 - candle.out) * 240)
-	candle.frame.Visible = candle.out > 0.02 -- put away means gone: on a phone its foot still hung into the picture (Jamie's screenshot, 28 Dec 16:47)
+	put(candle.frame, "Position", UDim2.new(1, right - 148 - 178, 0, up - 6 - (1 - candle.out) * 240))
+	put(candle.frame, "Visible", candle.out > 0.02) -- put away means gone: on a phone its foot still hung into the picture (Jamie's screenshot, 28 Dec 16:47)
 	-- "Setting off in 5"
 	local cd = d.countdown
 	local on = type(cd) == "table" and type(cd.at) == "number" and cd.at - now > 0 and cd.at - now < 30
 	if on then
 		local n = math.ceil(cd.at - now)
-		count.label.Text = `{cd.label or ""}  {n}`
+		put(count.label, "Text", `{cd.label or ""}  {n}`)
 		if n ~= count.n then
 			count.n = n
 			Theme.pop(count.label, 1.18, 0.3)
@@ -321,8 +322,8 @@ local function stepTopRight(dt)
 		end
 	end
 	count.out += ((if on then 1 else 0) - count.out) * Maths.damp(9, dt)
-	count.frame.Position = UDim2.new(0.5, 0, 0, margin.y + 40 + (if bars.on then 12 + 78 * math.min(#bars.list, 3) else 0) - (1 - count.out * visible) * 220)
-	count.frame.Visible = count.out * visible > 0.02
+	put(count.frame, "Position", UDim2.new(0.5, 0, 0, margin.y + 40 + (if bars.on then 12 + 78 * math.min(#bars.list, 3) else 0) - (1 - count.out * visible) * 220))
+	put(count.frame, "Visible", count.out * visible > 0.02)
 end
 
 -- ── party ───────────────────────────────────────────────────────────────────────────────────────────────────
@@ -396,7 +397,7 @@ local function stepParty(dt)
 		local y
 		if small then y = margin.y + 150 + row * 104 else y = -margin.y - 104 - row * 112 end
 		e.y += (y - e.y) * (if e.y == 0 then 1 else Maths.damp(10, dt))
-		e.frame.Position = UDim2.new(0, margin.x - (1 - e.out * visible) * 460, if small then 0 else 1, e.y)
+		put(e.frame, "Position", UDim2.new(0, margin.x - (1 - e.out * visible) * 460, if small then 0 else 1, e.y))
 		if e.out > 0.1 then row += 1 end
 		if e.hp < 0.3 and not e.isDown then e.bar.Rotation = math.sin(clock * 9) * 0.8 else e.bar.Rotation = 0 end
 	end
@@ -619,13 +620,13 @@ local function stepHarm(dt)
 	end
 	local a = math.min(1, math.max(red, pulse))
 	for _, f in edge do
-		f.Visible = a > 0.01
-		f.BackgroundTransparency = 1 - a * 0.7
+		put(f, "Visible", a > 0.01)
+		put(f, "BackgroundTransparency", 1 - a * 0.7)
 	end
 	if a > 0.01 or bleed.on then for _, q in ipairs(bleed) do -- the long ones only when it is bad
 		local v = Maths.clamp01(a * 1.9 - (1 - q.k) * 1.4)
-		q.f.Visible = v > 0.01
-		q.f.BackgroundTransparency = 1 - v * 0.9
+		put(q.f, "Visible", v > 0.01)
+		put(q.f, "BackgroundTransparency", 1 - v * 0.9)
 	end end
 	bleed.on = a > 0.01
 	for _, r in arcs do
@@ -633,28 +634,30 @@ local function stepHarm(dt)
 			r.t = math.min(1, r.t + dt / 1.5)
 			local v = Camera.cframe:VectorToObjectSpace(r.from - Camera.cframe.Position)
 			-- the clear half of the gradient lies away from the danger: point it from the danger to the opposite side
-			r.g.Rotation = math.deg(math.atan2(-v.Z, -v.X))
-			r.s.Transparency = 0.1 + 0.9 * Maths.smooth(r.t)
+			put(r.g, "Rotation", math.deg(math.atan2(-v.Z, -v.X)))
+			put(r.s, "Transparency", 0.1 + 0.9 * Maths.smooth(r.t))
 		elseif r.s.Transparency < 1 then
-			r.s.Transparency = 1
+			put(r.s, "Transparency", 1)
 		end
 	end
 	downUi.k = Maths.approach(downUi.k, if down then 1 else 0, dt / (if down then 1.1 else 0.6))
 	local k = Maths.smooth(downUi.k)
-	downUi.frame.Visible = k > 0.01
+	put(downUi.frame, "Visible", k > 0.01)
 	if k > 0.01 then
-		downUi.frame.BackgroundTransparency = 1 - k * (0.5 + 0.06 * math.sin(clock * 1.6))
-		downUi.title.TextTransparency, downUi.line.TextTransparency = 1 - k, 1 - k
+		put(downUi.frame, "BackgroundTransparency", 1 - k * (0.5 + 0.06 * math.sin(clock * 1.6)))
+		put(downUi.title, "TextTransparency", 1 - k)
+		put(downUi.line, "TextTransparency", 1 - k)
 		for _, l in { downUi.title, downUi.line } do l:FindFirstChildOfClass("UIScale").Scale = scaler.Scale end
-		downUi.title.Text = "Knocked flat"
+		put(downUi.title, "Text", "Knocked flat")
 		if clock - (downUi.last or 0) > 0.4 then
 			downUi.last = clock
-			downUi.line.Text = downWords()
+			put(downUi.line, "Text", downWords())
 		end
 	end
 	local sat = -0.85 * k - 0.35 * low
-	grey.Enabled = sat < -0.01
-	grey.Saturation, grey.Brightness = sat, -0.06 * k
+	put(grey, "Enabled", sat < -0.01)
+	put(grey, "Saturation", sat)
+	put(grey, "Brightness", -0.06 * k)
 end
 
 -- ── prompts: a paper tag tied to the thing ──────────────────────────────────────────────────────────────────
@@ -785,20 +788,20 @@ local function stepTags(dt)
 		t.x += (x - t.x) * f
 		t.y += (y - t.y) * f
 		t.tilt.goal = 0
-		t.frame.Position = UDim2.fromOffset(t.x, t.y)
-		t.frame.Rotation = Maths.stepSpring(t.tilt, dt)
+		put(t.frame, "Position", UDim2.fromOffset(t.x, t.y))
+		put(t.frame, "Rotation", Maths.stepSpring(t.tilt, dt))
 		-- the string runs from the tag to the thing, if the thing is near enough to be tied to
 		local dx, dy = px - t.x, py - t.y
 		local len = math.sqrt(dx * dx + dy * dy)
 		local tied = len > 16 and len < 260 and dy > 0 and sp.Z > 0 and t.scale.Scale > 0.6
-		t.string.Visible, t.knot.Visible = tied, tied
+		put(t.string, "Visible", tied)
+		put(t.knot, "Visible", tied)
 		if tied then
-			t.string.Size = UDim2.fromOffset(3, len)
-			t.string.Position = UDim2.fromOffset(t.x, t.y)
+			put(t.string, "Size", UDim2.fromOffset(3, len))
 			t.string.AnchorPoint = Vector2.new(0.5, 0.5)
-			t.string.Position = UDim2.fromOffset(t.x + dx / 2, t.y + dy / 2)
-			t.string.Rotation = math.deg(math.atan2(dy, dx)) - 90
-			t.knot.Position = UDim2.fromOffset(px, py)
+			put(t.string, "Position", UDim2.fromOffset(t.x + dx / 2, t.y + dy / 2))
+			put(t.string, "Rotation", math.deg(math.atan2(dy, dx)) - 90)
+			put(t.knot, "Position", UDim2.fromOffset(px, py))
 		end
 		if t.holding then
 			t.hold = math.min(1, t.hold + dt / math.max(prompt.HoldDuration, 0.05))
@@ -819,11 +822,11 @@ local function stepDot(dt)
 	dot.k += ((if want then 1 else 0) - dot.k) * Maths.damp(8, dt)
 	local near = next(tags) ~= nil
 	dot.n += ((if near then 1 else 0) - dot.n) * Maths.damp(12, dt)
-	dot.frame.Visible = dot.k > 0.03
+	put(dot.frame, "Visible", dot.k > 0.03)
 	local s = (6 + 4 * dot.n) * scaler.Scale
-	dot.frame.Size = UDim2.fromOffset(s, s)
-	dot.frame.BackgroundTransparency = 1 - dot.k * (0.4 + 0.45 * dot.n)
-	dot.stroke.Transparency = 1 - dot.k * 0.45
+	put(dot.frame, "Size", UDim2.fromOffset(s, s))
+	put(dot.frame, "BackgroundTransparency", 1 - dot.k * (0.4 + 0.45 * dot.n))
+	put(dot.stroke, "Transparency", 1 - dot.k * 0.45)
 end
 
 -- ── together ────────────────────────────────────────────────────────────────────────────────────────────────
@@ -846,7 +849,7 @@ local function step(dt)
 	local phase = ClientState.data.phase
 	local want = next(hidden) == nil and Camera.mode ~= "cutscene" and phase ~= "Title" and phase ~= "Ending"
 	visible += ((if want then 1 else 0) - visible) * Maths.damp(if want then 7 else 10, dt)
-	canvas.Visible = visible > 0.02
+	put(canvas, "Visible", visible > 0.02)
 	stepHarm(dt)
 	stepDot(dt)
 	-- once, when there is a quiet moment: what the wand in your hand can do
@@ -864,8 +867,8 @@ local function step(dt)
 	stepTopRight(dt)
 	stepParty(dt)
 	bars.out += ((if bars.on then 1 else 0) - bars.out) * Maths.damp(8, dt)
-	bars.frame.Position = UDim2.new(0.5, 0, 0, margin.y + (if small then 96 else 6) - (1 - bars.out * visible) * 330)
-	bars.frame.Visible = bars.out * visible > 0.02
+	put(bars.frame, "Position", UDim2.new(0.5, 0, 0, margin.y + (if small then 96 else 6) - (1 - bars.out * visible) * 330))
+	put(bars.frame, "Visible", bars.out * visible > 0.02)
 	stepTags(dt)
 end
 function Hud.init()

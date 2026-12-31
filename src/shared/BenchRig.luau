@@ -171,6 +171,22 @@ function Rig:made(o)
 	p.Parent = self.folder
 	return p
 end
+-- told once: only what is new is written (sixty times a second the same word costs as much as a new one). Everything that sets these two on these parts goes through here
+local told, deep = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
+local function own(p, prop, v)
+	local t = told[p]
+	if not t then
+		t = {}
+		told[p] = t
+	end
+	if t[prop] == v then return end
+	t[prop] = v
+	p[prop] = v
+end
+local function thick(p)
+	if not deep[p] then deep[p] = p.Size.Z end
+	return deep[p]
+end
 function Rig:put(p, cf, raw) table.insert(self.ps, p) table.insert(self.cfs, if self.M and not raw then self.M * cf else cf) end
 function Rig:place(t, cf, k, raw) -- k = scale, raw = already where it belongs in the world
 	for _, e in ipairs(t) do
@@ -240,7 +256,7 @@ function Rig:chalk(o, k)
 	if not k then
 		self.billetOn = false
 		for _, p in self.billet do p.Transparency = 1 end
-		for _, m in self.marks do m.p.Transparency = 1 end
+		for _, m in self.marks do own(m.p, "Transparency", 1) end
 		self.stub.Transparency = 1
 		return
 	end
@@ -252,7 +268,7 @@ function Rig:chalk(o, k)
 	local reach = clamp(k, 0, 1) * 2 * (n - 1)
 	for _, m in self.marks do
 		local when = if m.l == o.top then m.i else 2 * (n - 1) - m.i + 1
-		m.p.Transparency = if when <= reach then 0.08 else 1
+		own(m.p, "Transparency", if when <= reach then 0.08 else 1)
 		if when <= reach and not m.set then
 			m.set = true
 			local a, b = at(m.l, m.i), at(m.l, m.i + 1)
@@ -395,8 +411,9 @@ function Rig:draw(sim, dt, move)
 		-- the slices wait inside the billet
 		if self.stock then for _, t in self.stock do self:place(t, self.axis * CF(-(LW * 1.02 - X0) * S, 0, 0)) end else for _, t in self.ends do self:place(t, self.axis) end end
 		for _, s in self.slice do
-			s.up.Transparency, s.dn.Transparency = 1, 1
-			for _, n in { "Raw", "Cut", "Paper" } do for _, e in ipairs(s[n]) do e.p.Transparency = 1 end end
+			own(s.up, "Transparency", 1)
+			own(s.dn, "Transparency", 1)
+			for _, n in { "Raw", "Cut", "Paper" } do for _, e in ipairs(s[n]) do own(e.p, "Transparency", 1) end end
 			s.look = nil
 		end
 		move(self.ps, self.cfs)
@@ -406,7 +423,7 @@ function Rig:draw(sim, dt, move)
 		local u, c = s.u, self.cuts[i]
 		local look = if c then (if c > 0.985 then "Raw" else "Cut") elseif sim:isPaper(u) then "Paper" else "Raw"
 		if look ~= s.look then
-			for _, n in { "Raw", "Cut", "Paper" } do for _, e in ipairs(s[n]) do e.p.Transparency = if n == look then seen(e.p) + (if sim.trick.ghost then 0.12 else 0) else 1 end end
+			for _, n in { "Raw", "Cut", "Paper" } do for _, e in ipairs(s[n]) do own(e.p, "Transparency", if n == look then seen(e.p) + (if sim.trick.ghost then 0.12 else 0) else 1) end end
 			s.look = look
 		end
 		local cf = lay(u)
@@ -414,12 +431,17 @@ function Rig:draw(sim, dt, move)
 			if look == "Cut" then
 				local a, d = self.cuts[i - 1] or c, self.cuts[i + 1] or c
 				local w = if i >= here - 1 and not self.finish then c else c * 0.6 + (a + d) * 0.2 -- the gouge's next pass takes the edge off a step
-				e.p.Size = V3(e.size.X, e.size.Y * w, e.size.Z * w)
+				if not e.w or math.abs(e.w - w) > 0.0015 then -- a hair: nobody sees less, and every new size costs
+					e.w = w
+					e.p.Size = V3(e.size.X, e.size.Y * w, e.size.Z * w)
+				end
 			end
 			self:put(e.p, cf * e.rel)
 		end
 		-- chalk: pulled towards the eye until it is clear of the stock, along the very line of sight, so that it reads true
-		if c or self.finish then s.up.Transparency, s.dn.Transparency = 1, 1
+		if c or self.finish then
+			own(s.up, "Transparency", 1)
+			own(s.dn, "Transparency", 1)
 		else
 			local a = sim:lineAlpha(u)
 			local y, y0, y1 = sim:line(u), sim:line(max(0, u - 0.5 / N)), sim:line(min(1, u + 0.5 / N))
@@ -431,8 +453,8 @@ function Rig:draw(sim, dt, move)
 				local d = eye.Position - at
 				local p = if q == 1 then s.up else s.dn
 				self:put(p, (eye * CF()).Rotation * A(0, pi, 0) * A(0, 0, math.atan2(-rise, LW / N)) + (at + d.Unit * (R0 * 1.5 * S)))
-				p.Size = V3(math.sqrt((LW / N) ^ 2 + rise ^ 2) * 1.02 * S, (if q == 1 then 0.017 else 0.009) * S, p.Size.Z)
-				p.Transparency = if q == 1 then 1 - a * 0.97 else 1 - a * 0.4
+				own(p, "Size", V3(math.sqrt((LW / N) ^ 2 + rise ^ 2) * 1.02 * S, (if q == 1 then 0.017 else 0.009) * S, thick(p)))
+				own(p, "Transparency", if q == 1 then 1 - a * 0.97 else 1 - a * 0.4)
 			end
 		end
 	end
