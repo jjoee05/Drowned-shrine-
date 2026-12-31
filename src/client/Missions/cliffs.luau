@@ -138,8 +138,8 @@ return function(C)
 	end)
 	-- ── wind you can see ──
 	local streaks = {}
-	for i = 1, if C.small then 12 else 22 do streaks[i] = { p = Draw.stroke(V3(0, -500, 0), V3(1, -500, 0), 0.05, WIND, { trans = 1 }), k = i / 22, o = V3(rng:NextNumber(-13, 13), rng:NextNumber(-4, 6), rng:NextNumber(-13, 13)) } end
-	C:keep(function() for _, s in streaks do Draw.free(s.p) end end)
+	for i = 1, if C.small then 12 else 22 do streaks[i] = { p = Draw.wisp(WIND, 0.1 + 0.2 * rng:NextNumber()), k = i / 22, o = V3(rng:NextNumber(-13, 13), rng:NextNumber(-4, 6), rng:NextNumber(-13, 13)) } end
+	C:keep(function() for _, s in streaks do s.p.free() end end)
 	C:on("cl_gust", function(d)
 		gust = { t = d.t, time = d.time, dir = d.dir, k = d.k }
 		broken = 0
@@ -179,9 +179,8 @@ return function(C)
 					local side = gust.dir:Cross(Vector3.yAxis) * (if i % 2 == 0 then 1 else -1)
 					bend = side * 9 * broken * s.k
 				end
-				Draw.setStroke(s.p, a + bend * 0.6, a + gust.dir * (2.5 + 6 * v) + bend + V3(0, math.sin(s.k * 9) * 0.3, 0), 0.05 + 0.03 * v)
-				s.p.Transparency = 1 - 0.6 * v * math.sin(s.k * math.pi) * (1 - 0.6 * broken)
-			else s.p.Transparency = 1 end
+				s.p.set(a + bend * 0.6, a + gust.dir * (4 + 9 * v) + bend + V3(0, math.sin(s.k * 9) * 0.5, 0), 0.28 * math.sin(t * 2.3 + i * 1.7), (0.5 + 0.5 * v) * math.sin(s.k * math.pi) * (1 - 0.6 * broken))
+			else s.p.set(V3(), V3(0, 0, 1), 0, 0) end
 		end
 	end)
 	-- ── the nest ──

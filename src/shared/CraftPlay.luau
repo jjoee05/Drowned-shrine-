@@ -270,14 +270,21 @@ function Catch:step(dt, inp)
 		local state = if self.beat < warnAt then "calm" elseif self.beat < flareAt then "warn" else "flare"
 		if state ~= self.state then
 			self.state = state
-			if state == "warn" then self:say("warn", { p = self.H }) elseif state == "flare" then self:say("flare", { p = self.H }) self.grace = 0.1 end
+			if state == "warn" then self:say("warn", { p = self.H }) elseif state == "flare" then self:say("flare", { p = self.H }) self.grace = 0.15 end
 		end
 		self.flare = near(self.flare, if state == "flare" then 1 elseif state == "warn" then 0.45 else 0, dt, 14)
 		if state == "flare" and self.beat > flareAt + self.flareFor then self:plan() end
 		self.numb = max(0, (self.numb or 0) - dt)
-		local rate = 0.34 * push
+		local rate = 0.34 * push * (if state == "warn" then 1.9 else 1) -- it runs best just before it flares: who dares to pull on...
+		if state == "warn" and push > 0.3 then self.dare = (self.dare or 0) + dt end
+		if state == "calm" then self.dare, self.dared = 0, false end
 		if state == "flare" then
 			self.grace -= dt
+			if not self.dared and push <= 0.3 and self.numb <= 0 and (self.dare or 0) > self.warnFor * 0.7 then -- ...and lets go in the very last moment
+				self.dared = true
+				self.brave = (self.brave or 0) + 1
+				self:say("curl", { p = self.H, pitch = 0.9 + 0.12 * self.brave, praise = ({ "Brave", "Nerves of steel" })[min(2, self.brave)] })
+			end
 			if push > 0.3 and self.numb <= 0 and self.grace <= 0 then
 				self.kicks += 1
 				self.hits += 1
@@ -638,25 +645,36 @@ function Collar:step(dt, inp)
 			local q = (if bd < 0.055 then 1 else 0.75) * (if self.heat > 0.5 then 1 else 0.6)
 			best.k = if self.heat > 0.42 then 0 else best.k - 0.5
 			self.run += 1
+			-- a hammer has a beat: a blow that falls in time with the last one stamps a star, the others only a dent
+			local T = self:beatTime()
+			local ago = self.t - (self.lastBlow or -9)
+			local off = abs(ago - T * max(1, floor(ago / T + 0.5)))
+			local inTime = self.lastBlow ~= nil and ago < T * 3.5 and off < 0.105 * (1 + 0.7 * self.easy)
+			self.tune = if inTime then (self.tune or 0) + 1 else 0
+			self.lastBlow = self.t
+			self.stars = self.stars or {}
+			table.insert(self.stars, { z = best.z, a = best.a - self.spinTo, star = inTime, t = self.t })
+			if inTime then self.sung = (self.sung or 0) + 1 end
 			if best.k <= 0 then self.good += q end
-			self:say("strike", { p = p, run = self.run, q = q, cold = self.heat < 0.5, praise = if self.run % 5 == 0 then "Ringing!" else nil })
+			self:say("strike", { p = p, run = self.run, q = q, cold = self.heat < 0.5, pitch = if inTime then 0.8 * 2 ^ (({ 0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26 })[min(12, self.tune)] / 12) else 0.75, praise = if inTime and self.tune % 4 == 0 then "In time!" else nil })
 		else
 			self.miss += 1
 			self.hits += 1
-			self.run = 0
+			self.run, self.tune, self.lastBlow = 0, 0, nil
 			table.insert(self.marks, { z = self.at.X, a = LEANS - self.at.Y / RING - self.spinTo })
 			self:say("dent", { p = p })
 		end
 		local left = 0
 		for _, b in self.bumps do if b.k > 0 then left += 1 end end
 		if left == 0 then
-			if self.side >= self.sides then self.endAt = self.t + 1.3 self.prompt = "" self:say("closed", { praise = if self.miss == 0 then "Flawless" else "It holds" }) else self:turn() self:say("round", {}) end
+			if self.side >= self.sides then self.endAt = self.t + 1.3 self.prompt = "" self:say("closed", { praise = if (self.sung or 0) >= self.struck - 1 - self.miss and self.miss == 0 then "It rings like a bell" elseif self.miss == 0 then "Flawless" else "It holds" }) else self:turn() self:say("round", {}) end
 		end
 	end
 	self:eye(dt, V3(CX.X - 0.1, 2.6, 4.55), CX + V3(0.3, 0.04, 0.02), 27)
 	if self.endAt and self.t > self.endAt or self.t > 50 then self.done = true end
 	return self:take()
 end
+function Collar:beatTime() return 0.62 / self.pace end
 function Collar:score()
 	local n = self.sides * #self.bumps
 	return clamp(self.good / max(1, n) - 0.055 * self.miss - max(0, self.t - 20) / 90, 0, 1)
@@ -681,6 +699,15 @@ function Collar:ring(at, list, heat, live) -- at = the collar's own frame: X alo
 			local a = i / 16 * 2 * pi
 			table.insert(list, { k = "ball", cf = at * CF(s * RW * 0.5, 0, 0) * A(a, 0, 0) * CF(0, RING - 0.004, 0) * A(0, rad(38) * s, 0), size = V3(0.05, 0.05, 0.1), color = lerpc(col, if neon then rgb("#ffd890") else WHITE, 0.18), neon = neon, metal = not neon })
 		end
+	end
+	for _, m in self.stars or {} do
+		local f = at * A(m.a, 0, 0) * CF(m.z, RING + 0.013, 0) -- Y out of the metal
+		if m.star then -- six rays round a point, and they shine: all of them together when it is done
+			local fresh = exp(-(self.t - m.t) * 3) + (if self.endAt then 0.9 * exp(-((self.t - self.endAt + 0.9 - 0.25 * m.z) / 0.16) ^ 2) else 0)
+			local c = lerpc(if neon then rgb("#fff0b8") else rgb("#ffc648"), WHITE, fresh)
+			for i = 0, 2 do table.insert(list, { k = "ball", cf = f * A(0, i * pi / 3, 0), size = V3(0.092 + 0.05 * fresh, 0.014, 0.017 + 0.006 * fresh), color = c, neon = neon or fresh > 0.15, metal = not (neon or fresh > 0.15) }) end
+			ball(list, f.Position, 0.013 + 0.01 * fresh, c, { neon = neon or fresh > 0.15 })
+		else ball(list, f.Position, 0.024, lerpc(col, BLACK, 0.4), { flat = f.YVector }) end
 	end
 	for _, m in self.marks do ball(list, (at * A(m.a, 0, 0) * CF(m.z, RING + 0.004, 0)).Position, 0.028, lerpc(col, BLACK, 0.55), nil) end
 	return col, neon
@@ -707,6 +734,12 @@ function Collar:picture()
 			local pulse = 0.5 + 0.5 * sin(t * 7 + b.s)
 			local p = CX + V3(b.z, 0, 0) + around(b.a + off, RING + 0.012)
 			ball(e, p, 0.062 * (0.6 + 0.4 * b.k), lerpc(GOLD, WHITE, 0.3 + 0.5 * pulse), { neon = true, flat = around(b.a + off, 1) })
+			if b == self.near and self.lastBlow and t - self.lastBlow < self:beatTime() * 3.4 then -- the beat comes in as a ring: on it when it closes
+				local T = self:beatTime()
+				local left = 1 - ((t - self.lastBlow) / T) % 1
+				local n = around(b.a + off, 1) local s = n:Cross(AX)
+				for i = 0, 13 do local a = i * pi / 7 ball(e, p + (AX * cos(a) + s * sin(a)) * (0.075 + 0.17 * left) + n * 0.02, 0.0075 + 0.004 * (1 - left), lerpc(WHITE, GOLD, left), { neon = true, tr = 0.65 * left }) end
+			end
 			if b == self.near then for i = 0, 7 do local a = i * pi / 4 local n = around(b.a + off, 1) local s = n:Cross(AX) ball(e, p + (AX * cos(a) + s * sin(a)) * 0.105 + n * 0.02, 0.009, WHITE, { neon = true }) end end
 		end
 	end

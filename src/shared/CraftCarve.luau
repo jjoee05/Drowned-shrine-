@@ -45,6 +45,12 @@ local GRAIN = {
 	stormpine = { hard = 1, lo = 0.6, hi = 1.8, spit = true, say = "Stormpine. Mind the sparks" }, emberwood = { hard = 1.05, lo = 0.45, hi = 1.6, lit = true, say = "Emberwood. The shavings glow" }, ghostwood = { hard = 1.1, lo = 0.45, hi = 1.5, pale = true, say = "Ghostwood. Look past it" },
 }
 local PLAIN = GRAIN.ash
+-- what is hidden in each wood and only comes up under a warm cloth. how = how it is drawn, a, b = its colours
+local FIGURE = {
+	twig = { how = "flecks", a = "#5a3418", b = "#c99a5e", say = "It has a grain after all" }, ash = { how = "flame", a = "#7a4a20", b = "#e6bd80", say = "Flames in the ash" }, oak = { how = "rays", a = "#ecc58a", b = "#fff0c8", say = "Silver rays, right through the oak" },
+	birch = { how = "eyes", a = "#6a3d1c", b = "#f6dfb0", say = "Bird's eyes in the birch" }, willow = { how = "ripple", a = "#7a5a30", b = "#f0d9a0", say = "Ripples, like water" }, yew = { how = "flame", a = "#f0a860", b = "#ffe2b0", say = "The yew burns red and gold" },
+	heartwood = { how = "eyes", a = "#2a1608", b = "#d8a050", say = "It has eyes. They were shut" }, stormpine = { how = "bolt", a = "#cfe6ff", b = "#ffffff", glow = true, say = "There is lightning in it" }, emberwood = { how = "flame", a = "#ff7a2a", b = "#ffd070", glow = true, say = "It is still alight inside" }, ghostwood = { how = "stars", a = "#dfeaff", b = "#ffffff", glow = true, say = "Look. Stars" },
+}
 local WOODS = { yew = "#a8623c", heartwood = "#7d5a34", stormpine = "#8a8f86", emberwood = "#8a3f22", ghostwood = "#d9dde0", twig = "#8a6a48", ash = "#c9a878", oak = "#9a6c3f", birch = "#d8c09a", willow = "#b79a68" }
 function Carve.new(c)
 	local self = setmetatable(base("carve", c), Carve)
@@ -74,6 +80,8 @@ function Carve.new(c)
 	self.goal, self.at = V2(1.35, 0), V2(1.75, 0)
 	self.spin, self.speed, self.run, self.flow, self.idle, self.best = 0, 0, 0, 0, 0, 0
 	self.phase, self.oil, self.tp = "cut", 0, 0
+	self.figure = FIGURE[c.wood or ""] or FIGURE.ash
+	self.warm, self.up, self.fig = 0, 0, {}
 	self.bark = {}
 	for j = 1, 28 do self.bark[j] = true end
 	self.left = 1
@@ -101,19 +109,20 @@ function Carve:step(dt, inp)
 	self.t += dt
 	local t = self.t
 	for _, q in self.fallen do q.t += dt end
-	self.speed = near(self.speed, if self.phase == "end" then 0 else 11, dt, 2.5)
+	self.speed = near(self.speed, if self.phase == "end" then 0.9 elseif self.phase == "oil" then 2.6 else 11, dt, 2.5) -- under the cloth it goes slowly: there is something to see
 	self.spin += self.speed * dt
-	self:eye(dt, V3(X0 + 0.12 * self.at.X, 2.35, 3.95), V3(X0 + 0.06 * self.at.X, 1.06, 1.1), 41)
+	local lean = if self.phase == "end" and self.up > 0.78 then 1 else 0 -- there it is: a closer look
+	self:eye(dt, V3(X0 + 0.12 * self.at.X * (1 - lean), 2.35 - 0.35 * lean, 3.95 - 0.5 * lean), V3(X0 + 0.06 * self.at.X * (1 - lean), 1.06 + 0.06 * lean, 1.1), 41 - 9 * lean)
 	if self.phase == "end" then
 		self.tp += dt
-		if self.tp > 0.9 then self.done = true end
+		if self.tp > (if self.up > 0.78 then 1.8 else 0.9) then self.done = true end
 		return self:take()
 	end
 	if inp.u then inp.v = 0 else inp.sy = 0 end
 	local was = self.at.X
 	-- the wood holds the blade: the more there is to take off and the harder it is, the slower it lets you by. A stick pushed right over still sings; it is a hurried finger that chatters
 	local drag = if self.phase == "cut" then clamp(1.3 - 0.8 * self.grain.hard, 0.2, 0.7) * min(1, self.flow * 0.9) else 0
-	self:lead(dt, inp, if self.phase == "cut" then 2.15 * (1 - drag) else 2.3, V2(-1.72, 0), V2(1.72, 0))
+	self:lead(dt, inp, if self.phase == "cut" then 2.15 * (1 - drag) else 3.5, V2(-1.72, 0), V2(1.72, 0))
 	if self.phase == "cut" and inp.u then
 		local most = 2.7 * (1 - 0.6 * drag) * dt
 		self.at = V2(clamp(self.at.X, was - most, was + most), self.at.Y)
@@ -214,24 +223,42 @@ function Carve:step(dt, inp)
 			self:drop()
 			self.phase, self.took = "oil", t
 			self.wet = {}
-			for i = 1, 22 do self.wet[i] = 0 end
-			self.prompt = "Now rub the oil in"
+			for i = 1, 22 do self.wet[i], self.fig[i] = 0, 0 end
+			self.turned, self.way = x, 0
+			self.prompt = "Rub the oil in, end to end, and quick: get it warm"
 			self:say("shaped", { p = AXIS, praise = if self.sang > 0.7 * self.cutting and (self.wholes or 0) >= self.layers - 1 then "Like butter" else "That's a wand" })
 		end
 	else
 		self.flow = near(self.flow, 0, dt, 9)
-		local sum = 0
+		local sum, seen = 0, 0
+		-- long quick strokes warm the wood, a short one lets it cool. Warm, it drinks, and what is hidden in it comes up
+		self.v = near(self.v, abs(x - was) / max(dt, 1e-3), dt, 14)
+		local way = if x > was + 1e-4 then 1 elseif x < was - 1e-4 then -1 else self.way
+		if way ~= self.way then
+			local long = abs(was - self.turned)
+			if self.way ~= 0 then
+				if long > 2.4 then self.warm = min(1, self.warm + 0.4) self:say("shave", { p = AXIS + V3(was, 0, 0), w = 0.5 + 0.5 * self.warm, pitch = 0.7 + 0.5 * self.warm }) else self.warm *= 0.55 + 0.4 * min(1, long / 2.4) end
+			end
+			self.turned, self.way = was, way
+		end
+		self.warm = clamp(self.warm + (0.22 * min(1.3, self.v / 2.4) - 0.1) * dt, 0, 1)
 		for i = 1, 22 do
 			local d = abs(xOf((i - 0.5) * N / 22) - x)
 			d = min(d, if abs(x) > 1.3 and xOf((i - 0.5) * N / 22) * x > 0 and abs(xOf((i - 0.5) * N / 22)) > 1.3 then 0.1 else 9)
-			if d < 0.24 then self.wet[i] = min(1, self.wet[i] + dt * 5 * (1 - d / 0.24)) end
+			if d < 0.24 then
+				self.wet[i] = min(1, self.wet[i] + dt * 7 * (1 - d / 0.24))
+				self.fig[i] = min(1, self.fig[i] + dt * 20 * smooth((self.warm - 0.2) / 0.4) * (1 - 0.6 * d / 0.24))
+			end
 			sum += self.wet[i]
+			seen += self.fig[i]
 		end
-		self.oil = sum / 22
-		if self.oil > 0.93 or t - self.took > 12 then
+		self.oil, self.up = sum / 22, seen / 22
+		self.oiled = if self.oil > 0.93 then (self.oiled or 0) + dt else 0
+		if self.oil > 0.93 and (self.up > 0.8 or self.oiled > 3.4) or t - self.took > 12 then
+			if self.up > 0.78 then for i = 1, 22 do self.fig[i] = 1 end self:say("whole", { p = AXIS + V3(0, 0.2, 0), praise = self.figure.say }) end
 			for i = 1, 22 do self.wet[i] = 1 end
 			self.phase, self.tp, self.prompt = "end", 0, ""
-			self:say("set", { p = AXIS, praise = if self:score() > 0.93 then "Beautiful" else nil })
+			self:say("set", { p = AXIS, praise = if self.up <= 0.78 and self:score() > 0.93 then "Beautiful" else nil })
 		end
 	end
 	if t > 55 then self.done = true end
@@ -248,6 +275,50 @@ function Carve:score()
 	return clamp(s, 0.45, 1) * (if self.phase == "cut" then 1 - self.left else 1)
 end
 function Carve:progress() return if self.phase == "cut" then (1 - self.left) * 0.8 elseif self.phase == "oil" then 0.8 + 0.2 * self.oil else 1 end
+-- the figure of the wood. on(px, a) = a place on its skin, seen(px, a) = how far it has come up there, out(a) = away from the wood
+function Carve:grainy(e, count, spin, deep, shown, on, seen, out)
+	local f, t = self.figure, self.t
+	local ca, cb = rgb(f.a), rgb(f.b)
+	for j = 1, count do
+		local px = -1.45 + 2.9 * ((j * 0.618) % 1)
+		local a = spin + j * j * 1.13
+		local k = seen(px, a)
+		if k > 0.05 then
+			local lit = f.glow and 0.55 + 0.45 * sin(t * 3 + j * 1.7) or 0
+			local col = lerpc(deep, lerpc(ca, cb, if f.glow then lit else 0.5 + 0.5 * sin(j * 2.1)), k * (if f.glow then 1 else 0.72))
+			local look = if f.glow and k > 0.4 then { neon = true, tr = clamp(1.05 - k * shown, 0, 0.9) } else { shine = true }
+			if f.how == "eyes" then
+				local n = out(a)
+				ball(e, on(px, a), 0.02 * k * shown, lerpc(deep, ca, k), { flat = n })
+				ball(e, on(px, a) + n * 0.003, 0.0105 * k * shown, col, { flat = n })
+			elseif f.how == "stars" then
+				ball(e, on(px, a), (0.008 + 0.008 * (j % 3)) * k * shown, col, look)
+			else
+				local wide = if f.how == "flecks" then 0.03 else 0.085
+				local thick = (if f.glow then 0.0065 else 0.0032) + 0.0028 * (j % 2)
+				local n = if f.how == "rays" or f.how == "flecks" then 1 elseif f.how == "bolt" then 3 else 2
+				local last
+				for i = 0, n do
+					local q = i / n - 0.5
+					local p = if f.how == "rays" then on(px + 0.012 * q, a + 0.9 * q) elseif f.how == "ripple" then on(px + 0.025 * cos(i * pi), a + 1.5 * q) elseif f.how == "bolt" then on(px + wide * 2.4 * q, a + 0.4 * (if i % 2 == 0 then 1 else -1)) else on(px + wide * 2 * q, a + 0.55 * (if i == 1 then 1 else -0.2))
+					if last then thread(e, last, p, thick * (0.4 + 0.6 * k) * shown, col, look) end
+					last = p
+				end
+			end
+		end
+	end
+end
+-- it stays in the wood: the whole make long, until the wand is wrapped
+function Carve:worn(wand)
+	local l = {}
+	if self.up <= 0.78 then return l end
+	self:grainy(l, 34, 0, lerpc(self.wood, rgb("#6e2408"), 0.62), 1, function(px, a)
+		local z = px - 1.2
+		local mx, my, r = K.wood(z)
+		return wand * V3(mx + cos(a) * (r + 0.001), my + sin(a) * (r + 0.001), z)
+	end, function(px) return if px > 1.35 then 0 else 1 end, function(a) return wand:VectorToWorldSpace(V3(cos(a), sin(a), 0)) end)
+	return l
+end
 function Carve:picture()
 	local t = self.t
 	local shake = (self.jolt_ or 0) * 0.05 + 0.011 * self.shake
@@ -275,6 +346,9 @@ function Carve:picture()
 			local n = V3(0, cos(a), sin(a))
 			if n.Z > -0.4 then thread(e, AXIS + V3(x - 0.07, 0, 0) + n * (self:radius(x - 0.07) + 0.0005), AXIS + V3(x + 0.07, 0, 0) + n * (self:radius(x + 0.07) + 0.0005), 0.0045, lerpc(deep, rgb("#2a140a"), 0.35)) end
 		end
+	end
+	if self.wet and self.up > 0.01 then
+		self:grainy(e, 46, self.spin, deep, if self.phase == "end" then 1 + 0.35 * sin(min(1, self.tp / 0.8) * pi) else 1, function(px, a) return AXIS + V3(px, 0, 0) + V3(0, cos(a), sin(a)) * (self:radius(px) + 0.0015) end, function(px, a) return if sin(a) > -0.35 then self.fig[clamp(floor((1.2 + ZA - px) / W / N * 22) + 1, 1, 22)] or 0 else 0 end, function(a) return V3(0, cos(a), sin(a)) end)
 	end
 	for _, q in self.knots do
 		if q.on then
@@ -354,7 +428,7 @@ function Carve:picture()
 	else
 		-- a cloth with oil, wrapped round the wood
 		local lift = if self.phase == "end" then smooth(self.tp / 0.6) else 0
-		local at = AXIS + V3(x, -0.1 * lift, 0.9 * lift)
+		local at = AXIS + V3(x + 0.5 * lift, -0.75 * lift, 0.8 * lift)
 		for i = -2, 2 do
 			table.insert(e, { k = "cyl", cf = CF(at + V3(i * 0.055, 0.004 * sin(t * 25 + i), 0)) * A(0, 0.1 * sin(i * 4), 0.08 * i), size = V3(0.062, 2 * r + 0.085 + 0.012 * sin(i * 5 + t * 9), 2 * r + 0.085 + 0.012 * cos(i * 3)), color = lerpc(rgb("#d9cbb0"), rgb("#a8812c"), 0.45 + 0.1 * sin(i * 3)), skin = "linen" })
 		end
@@ -363,6 +437,7 @@ function Carve:picture()
 		local cam = self.cam.Position
 		o.right = { hand = U.settle(grip, self.walk.g.wand.w, U.elbowOf(cam, U.RS, at), 8 * sin(t * 6)), x = self.walk.g.wand.x }
 		o.light = { p = AXIS + V3(x, 0.7, 0.8), color = GOLD, b = 1.9 + (if self.phase == "end" then 1.6 * sin(min(1, self.tp / 0.9) * pi) else 0) }
+		for i = 1, floor(10 * self.warm) do local q = (t * 1.1 + i * 0.37) % 1 ball(e, at + V3(0.16 * sin(i * 5), r + 0.05 + 0.5 * q, 0.08 * cos(i * 3)), 0.03 + 0.05 * q, CREAM, glow(0.8 + 0.19 * q)) end -- it steams
 		for i = 1, 8 do local q = (t * 0.7 + i * 0.37) % 1 if self.wet and self.oil > 0.2 then ball(e, AXIS + V3(-1.4 + 2.8 * ((i * 0.618) % 1), 0.2 + 0.4 * q, 0.1), 0.014 * (1 - q), GOLD, glow(0.2 + 0.6 * q)) end end
 	end
 	return o

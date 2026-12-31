@@ -33,7 +33,7 @@ function B.new(skill, how, seed)
 					m.cool = 0.6
 				end
 			elseif g.phase == "feed" then
-				m.stop = if g.state == "calm" then 0 else (m.stop or 0) + dt
+				m.stop = if g.state == "calm" or skill > 0.9 and g.state == "warn" and g.beat < g.calm + g.warnFor - 0.03 then 0 elseif skill > 0.9 then 9 else (m.stop or 0) + dt
 				local push = if m.stop > react then 0 else 1
 				if how == "finger" then inp.u, inp.v, inp.down = 0, if push > 0 then -1.2 else 0, push > 0 if push > 0 and not m.was then inp.v = 0 end m.was = push > 0
 				else inp.sy, inp.sx = -push, -g.lean * 1.4 end
@@ -77,7 +77,7 @@ function B.new(skill, how, seed)
 					local d = want - g.at
 					local k = if d.Magnitude > 0.1 then d.Unit else d / 0.1
 					inp.sx, inp.sy = k.X, k.Y
-					if (d.Magnitude < 0.05 or rnd() < dt * 2.5 * (1 - skill)) and m.cool < 0 then inp.press = true m.cool = 0.3 + react end
+					if (d.Magnitude < 0.05 or rnd() < dt * 2.5 * (1 - skill)) and m.cool < 0 and (skill < 0.9 or not g.lastBlow or g.t + 0.075 - g.lastBlow > g:beatTime() * 3.4 or ((g.t + 0.075 - g.lastBlow) / g:beatTime() + 0.08) % 1 < 0.16 and g.t - g.lastBlow > 0.3) then inp.press = true m.cool = 0.3 + react end
 				end
 			end
 		elseif g.kind == "silver" then
@@ -110,6 +110,7 @@ function B.new(skill, how, seed)
 			local at = g.beats[g.i]
 			if at and not g.phase and g.t > 1 and m.done ~= g.i and g.t >= at + (rnd() - 0.45) * 0.6 * (1 - skill) then m.done = g.i if how == "finger" then inp.tap, inp.u, inp.v = true, 0, 0 else inp.press = true end end
 		elseif g.kind == "amber" then
+			if g.spark and g.spark.near and rnd() < 0.25 * skill then if how == "finger" then inp.tap = true else inp.press = true end end
 			local v = math.clamp((g.phi or 0) * 1.6 * (0.35 + 0.65 * skill) + m.jit.X * 0.9, -1, 1)
 			if how == "finger" then inp.u, inp.v, inp.down = 0, v / 2.2, true else inp.sy = v end
 		elseif g.kind == "spiral" then steer(g, inp, V2(g:line(g.s) + m.jit.X * 0.15, 0)) if not inp.u then inp.sx = math.clamp(inp.sx * 5, -1, 1) end

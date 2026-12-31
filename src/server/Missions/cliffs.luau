@@ -332,7 +332,7 @@ local function play(M)
 	M:keep("cl_fall", nil)
 	M:keep("cl_bird", nil)
 	Actor.move(bird, land, 0)
-	M:anim(bird, "idle")
+	M:anim(bird, "offer")
 	local n = 0
 	for _, q in M:players() do
 		if table.find(order, q.UserId) then
@@ -348,7 +348,8 @@ local function play(M)
 	M:goal("ask")
 	task.wait(1.8)
 	Actor.anim(bird, "bow")
-	task.wait(1.4)
+	task.wait(2)
+	M:anim(bird, "offer") -- and there it stands, the whole fire of it open to you, while you make up your mind
 	local c = M:choice(who, { speaker = "narrator", key = "ask", auto = 24, choices = { { id = "kind", text = M:line("ask_kind") }, { id = "cruel", text = M:line("ask_cruel") } } }, { timeout = 25, default = "kind" }) or "kind"
 	d.how = c
 	M:ally("phoenix", if c == "cruel" then "wronged" else "kind")
