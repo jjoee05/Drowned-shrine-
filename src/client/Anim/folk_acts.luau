@@ -5,6 +5,7 @@
 -- Units: x outwards from that shoulder, y from the shoulder, z forward negative; 1.59 = a whole arm. On these bodies: belt -1.25, breastbone -0.4, lips +0.5, eyes +0.8; the far shoulder is x = -1.1.
 local Swish = require("./day_swish")
 local Stamp = require("./day_stamp")
+local Sign = require("./folk_sign")
 local DayCase = require("./day_case")
 local DaySeven = require("./day_seven")
 local F = {}
@@ -13,7 +14,7 @@ local min, pi = math.min, math.pi
 -- not in the list: goes on for as long as somebody wants it (work, sit, down, doze, fiddle, hold: those have a reason all the time)
 F.life = {
 	wave = 1.95, point = 1.85, lift = 2.75, take = 3.1, flick = 1.5, swish = 14, offer = 7, warm = 4.4, breathe = 2.9, think = 3.6, laugh = 2.3, angry = 2.6, nervous = 5.5, shade = 2, peer = 7,
-	pay = 1.5, clap = 2.9, greet = 1.9, hug = 3, cheer = 2.4, hop = 2.2, kiss = 2.6, pocket = 2.8, doff = 2.6, weigh = 2.8, draw = 2.4, reap = 1.9, snuff = 2.6, floor = 7.6,
+	hatheart = 90, cradle = 90, finger = 90, pay = 1.5, clap = 2.9, greet = 1.9, hug = 3, cheer = 2.4, hop = 2.2, kiss = 2.6, pocket = 2.8, doff = 2.6, weigh = 2.8, draw = 2.4, reap = 1.9, snuff = 2.6, floor = 7.6,
 	nod = 1.6, shake = 2, startle = 1.7, bow = 2, hurt = 2.2, cast = 1.5, lookback = 3.4, puddle = 3.6,
 }
 F.fidgets = { "crane", "toes", "cuff", "crane", "rub", "coat" }
@@ -726,6 +727,80 @@ function F.build(H)
 		T.brR += 0.3 * k
 		T.brL += 0.3 * k
 	end
+	-- ── what is acted and not told (Story/Dialogue: anim, first). These three hold until he does something else (server/Cast HOLD) ──
+	function A.hatheart(T, c) -- the hat comes off and is held against the chest, the head goes down: a door he has not stood in front of for fifteen years
+		A.idle(T, c)
+		local t, m = c.at, c.m
+		local k = ss(0.05, 0.75, t)
+		local over = pulse(t, 0.05, 0.42, 0.5, 0.95) -- up to the brim first, and then down with it
+		if m.chin then touch(T, m, "R", over, m.chin + V(0.62, 0.36, -0.36), 0.9, -0.7, 0.2) end
+		local d = ss(0.55, 1.15, t)
+		local front = (c.s.girth and c.s.girth.f and c.s.girth.f[3] or 0.5) -- before a belly and a beard, not in them
+		if m.person == "ambrose" then front += 0.10 end
+		T.hatFront = front
+		to(T, "R", d, -0.30, -0.66, -front - 0.17, 0.8, -0.7, 0.2)
+		wrist(T, "R", 0.1 * d, 0.3 * k, 0.62)
+		if m.person ~= "ambrose" then -- he has his staff in that one
+			to(T, "L", ss(1.0, 1.7, t), -0.50, -0.80, -front - 0.17, 0.8, -0.7, 0.2) -- the other hand finds it too
+			wrist(T, "L", 0.05, 0.25 * d, 0.45)
+		end
+		T.hatHeart = ss(0.42, 1.10, t)
+		local breath = 0.5 + 0.5 * sin(t * 1.5)
+		T.nrx -= 0.20 * d * (0.8 + 0.2 * noise(t * 0.3, c.seed))
+		T.crx -= 0.06 * d - 0.03 * breath * d
+		T.shR += 0.03 * breath
+		T.shL += 0.03 * breath
+		T.btR += 0.35 * d
+		T.btL += 0.35 * d
+		T.lid -= 0.35 * d
+		T.stiff = 0.9
+	end
+	function A.cradle(T, c) -- a hedge twig, held in both hands like glass
+		c.carrying = nil
+		A.idle(T, c)
+		local t = c.at
+		local k = ss(0, 0.9, t)
+		local rock = sin(t * 1.3)
+		local staff = c.m.person == "ambrose" -- one hand, then, up where he can see it
+		if staff then to(T, "R", k, -0.30, -0.22 + 0.015 * rock, -1.18, 0.35, -1, 0.5)
+		else
+			to(T, "R", k, -0.28, -0.62 + 0.015 * rock, -0.80, 0.35, -1, 0.5)
+			to(T, "L", k, -0.42, -0.60 + 0.015 * rock, -0.86, 0.4, -1, 0.5)
+			wrist(T, "L", 0.05, 1.15 * k, 0.16)
+		end
+		wrist(T, "R", 0.1, 0.7 * k, 0.55)
+		c.m.aimWand, c.m.wandLag = if staff then V(-0.75, 0.62 + 0.05 * rock, -0.15) else V(-1, 0.06 + 0.04 * rock, -0.2), 0.14
+		T.nrx -= (if staff then 0.04 else 0.30) * k -- his brim is wide: a bowed head is only a hat
+		T.nrz += 0.12 * k * c.m.side
+		T.crx -= 0.07 * k
+		T.glanceP, T.glanceY = if staff then -0.3 else -0.6, 0
+		T.smR += 0.45 * k
+		T.smL += 0.45 * k
+		T.btR += 0.25 * k
+		T.btL += 0.25 * k
+		T.lid -= 0.3 * k
+		T.stiff = 0.9
+	end
+	function A.finger(T, c) -- one finger goes out to it, and does not quite touch
+		A.idle(T, c)
+		local t = c.at
+		local k = ss(0.2, 1.5, t)
+		local shy = pulse(t, 1.7, 1.85, 2.0, 2.6)
+		to(T, "R", k, -0.18, -0.16, -1.28 + 0.16 * shy, 0.5, -1, 0.3)
+		wrist(T, "R", 0.10 + 0.05 * noise(t * 7, c.seed) * k, 0.1, 0.42)
+		T.crx -= 0.12 * k - 0.10 * shy
+		T.cry += 0.12 * k
+		T.nrx += 0.06 * k
+		T.hz -= 0.06 * k
+		T.btR += 0.6 * k
+		T.btL += 0.6 * k
+		T.lid += 0.25 * k
+		T.brR += 0.3 * k
+		T.brL += 0.3 * k
+		if not c.m.voice then T.jaw = max(T.jaw, 0.10 * k) end
+		T.stiff = 0.9
+	end
+
 	function A.pay(T, c) -- the free hand goes into the pocket, digs, and comes out over your counter: poured from the palm, or (attribute Pay = 1: he is delighted) tossed up with a flick. The coins leave it at 0.92 s: server/Customers PAID
 		A.idle(T, c)
 		local t = c.at
@@ -829,7 +904,7 @@ function F.build(H)
 	A.case = DayCase.build(H, to, touch, A) -- the collector and his case (day chat: client/Anim/day_case)
 	A.seven = DaySeven.build(H, to, touch, A) -- the inspector's case with seven hollows (day chat: client/Anim/day_seven)
 	A.sevened = DaySeven.build(H, to, touch, A, DaySeven.SHOWN)
-	A.stamped = Stamp.build(H, to, touch, A, Stamp.SHOWN)
+	A.stamped = Sign.build(H, touch, Stamp.build(H, to, touch, A, Stamp.SHOWN), Stamp.SHOWN) -- and Hollow signs it, before your eyes
 	function A.lift(T, c) -- holds the thing before his eyes and turns it to the light
 		c.carrying = true
 		A.idle(T, c)

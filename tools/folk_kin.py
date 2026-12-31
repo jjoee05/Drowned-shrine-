@@ -147,6 +147,10 @@ def ambrose():
     P,I,U,Q=tubes(L);T=np.array(T)[Q];g=.80+.20*np.sin(np.arange(len(P))*2.4);col=lin('#b88a52')*(T*g*(.78+.34*U))[:,None];hang=ss(.12,.75,U);b.add('beard_Hair','tash_Hair',P,I,col,{'Jaw':(1-ss(.05,.30,U)),'Beard1':ss(.05,.30,U)*(1-hang*.6),'Beard2':hang*.45,'Chest':ss(.25,.7,U)*.55})
     b.shape(lambda p:(p-[0,e[1]-.19,0])*[1.7,1.6,1.25]+[0,e[1]-.196,.022],'tash')
     b.shape(lambda p:p+np.stack([0*p[:,0],.012+0*p[:,0],-.02+0*p[:,0]],1),'brow')
+    k=Body('crake');b.drop('hair');wd=lambda q:np.abs(np.concatenate([m['POSITION'] for n,m in q.M.items() if n.startswith('head')])[:,0]).max();b.borrow(k,'hair','EyeR',[wd(b)/wd(k)*1.03,1.05,1.04]) # hair for when the hat comes off: a grey-brown fringe round a bare crown
+    b.cut('hair',lambda p:~((p[:,2]<b.B['EyeR'][2]+.17)&(np.abs(p[:,0])<.26)&(p[:,1]>b.B['EyeR'][1]-.02)))
+    for m in [m for n,m in b.M.items() if n.startswith('hair')]:
+        p=m['POSITION'];p[:,0]-=(p[:,0].max()+p[:,0].min())/2;to=b.B['EyeR'][1]+.12;q=ss(to-.01,to+.12,p[:,1])[:,None];c=np.array([b.B['Head'][0],0,b.B['Head'][2]]);p[:]=(p*(1-q)+((p-c)*[.84,1,.84]+c-[0,.06,0])*q).astype(np.float32)
     hy=b.M['hat_Felt']['POSITION'][:,1].min();b.drop('hat','band');h=b.B['Head'];r=np.random.default_rng(11);n=64;cz=h[2]-.02
     prof=[(.245,-.02),(.26,.01),(.46,.0),(.70,.015),(.86,.05),(.90,.085),(.86,.10),(.68,.055),(.45,.04),(.285,.07),(.270,.15),(.262,.22),(.255,.30),(.245,.38),(.225,.46),(.196,.54),(.160,.61),(.115,.67),(.062,.71),(0,.72)];V=[];C=[] # wide, crumpled, sat on more than once: the hat everybody remembers
     for i,(R_,y) in enumerate(prof):
