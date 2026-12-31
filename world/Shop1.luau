@@ -25,7 +25,7 @@ return function(Kit)
 	kit:prop("stool", CF(-0.2, 0, -2.2) * A(0, 40, 0)) kit:solid(CF(-0.2, 1, -2.2), V(1.8, 2, 1.8))
 	-- basket of twigs, stock 5 and 6 stand in a bucket on a box
 	kit:prop("crate", CF(4, 0, -7.1) * A(0, 14, 0), nil, 0.72) kit:prop("bucket", CF(4, 1.45, -7.1), nil, 0.8)
-	kit:prop("barrel_wands", CF(-3.9, 0, -7) * A(0, 60, 0), nil, 0.8) kit:prop("sack", CF(-4.7, 0, -3), nil, 1) kit:prop("basket", CF(3.4, 0, -2.6))
+	kit:prop("barrel_wands", CF(-3.9, 0, -7) * A(0, 60, 0), nil, 0.8) kit:prop("real_sack", CF(-4.7, 0, -3), nil, 1) kit:prop("real_basket", CF(3.4, 0, -2.6), nil, 1.3)
 	for i = 0, 6 do kit:cyl(CF(3.4 + r(-0.3, 0.3), 1, -2.6 + r(-0.2, 0.2)) * A(r(-20, 20), r(0, 180), 70 + r(-12, 12)), 0.09, r(1.6, 2.4), "Wood", pick({ "#7a5c40", "#5c4632" }), NC) end
 	-- catalogue on an old lectern (a birdcage stand)
 	kit:post(CF(-3.6, 1.1, -4.8), 0.22, 2.2, "Wood", C.walnut) kit:post(CF(-3.6, 0.1, -4.8), 1.4, 0.2, "Wood", C.walnut, NC) kit:prop("ledger", CF(-3.6, 2.2, -4.8) * A(10, 225, 0), nil, 0.8)
