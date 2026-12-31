@@ -578,7 +578,7 @@ local function init(rig, P, s)
 	if m.real then -- who he is, as a number: his own habits are his, every day he comes
 		local n = 7
 		for i = 1, #rig.person do n = (n * 31 + string.byte(rig.person, i)) % 9973 end
-		m.whoN = n * 0.137
+		m.whoN, m.person = n * 0.137, rig.person
 	end
 	m.chest0, m.neck0, m.head0 = b.Chest.off.Position, b.Neck.off.Position, b.Head.off.Position
 	m.hip = b.Hips.pos.Y
@@ -1160,7 +1160,8 @@ function H.new(persona)
 		end
 		if has.Hat then
 			local h = pend(m, "hat", dt, clamp(-ha.Y * 0.0016, 0, 0.12) + (T.hatHop or 0), 0, 16, 0.45)
-			set("Hat", CF(0, max(-0.03, h) - (T.hatTug or 0) * 0.35, 0) * ANG((T.hatTug or 0) * 1.1 - max(0, h) * 0.5, 0, max(0, h) * 0.8 * m.side))
+			local off = T.hatOff or 0 -- lifted to you (folk_acts wave): up, a little to his right, and tipped
+			set("Hat", CF(0.13 * off, max(-0.03, h) - (T.hatTug or 0) * 0.35 + (0.30 + (T.hatUp or 0)) * off, -0.10 * off) * ANG((T.hatTug or 0) * 1.1 - max(0, h) * 0.5 - (0.42 - 0.9 * (T.hatUp or 0)) * off, 0, max(0, h) * 0.8 * m.side - 0.22 * off))
 		end
 		hangBone("Satchel", "sat", hipP, hipR, 0.8, 8, 0.25, -0.5, 0.5, 0.05)
 		c.T, c.x, c.hips, c.chest, c.head, c.set, c.moving, c.running, c.speed, c.swirl, c.br, c.hv = T, x, hips, chest, head, set, moving, running, speed, swirl, br, hvv

@@ -9,7 +9,7 @@ local sin, max, abs, exp, floor = math.sin, math.max, math.abs, math.exp, math.f
 local min, pi = math.min, math.pi
 -- not in the list: goes on for as long as somebody wants it (work, sit, down, doze, fiddle, hold: those have a reason all the time)
 F.life = {
-	wave = 1.5, point = 1.85, lift = 2.75, take = 3.1, flick = 1.5, swish = 14, offer = 7, warm = 4.4, breathe = 2.9, think = 3.6, laugh = 2.3, angry = 2.6, nervous = 5.5, shade = 2, peer = 7,
+	wave = 1.95, point = 1.85, lift = 2.75, take = 3.1, flick = 1.5, swish = 14, offer = 7, warm = 4.4, breathe = 2.9, think = 3.6, laugh = 2.3, angry = 2.6, nervous = 5.5, shade = 2, peer = 7,
 	pay = 1.5, clap = 2.9, greet = 1.9, hug = 3, cheer = 2.4, hop = 2.2, kiss = 2.6, pocket = 2.8, doff = 2.6, weigh = 2.8, draw = 2.4, reap = 1.9, snuff = 2.6, floor = 7.6,
 	nod = 1.6, shake = 2, startle = 1.7, bow = 2, hurt = 2.2, cast = 1.5, lookback = 3.4, puddle = 3.6,
 }
@@ -654,19 +654,62 @@ function F.build(H)
 		end
 	end
 	-- ── one thing, then back ───────────────────────────────────────────────────────────────────────────────
-	function A.wave(T, c) -- a small one: a hand up beside the shoulder, twice to and fro
+	-- hats that come off to say hello, half as wide as here (hoods and linen caps stay on)
+	local HAT = { wat = 0.43, hob = 0.62, jory = 0.30, mags = 0.54, silas = 0.27, enoch = 0.37, strake = 0.43, joan = 0.29, ezra = 0.41, brimble = 0.39, ada = 0.64, avery = 0.54, hugh = 0.45, ned = 0.33, george = 0.51, fred = 0.33, hester = 0.53, lil = 0.51, percy = 0.33, martha = 0.63, crake = 0.54, nib = 0.31, collector = 0.39, pip = 0.28 }
+	function A.wave(T, c) -- hello, and by it you know who has come: a hat is lifted, a child waves with the whole arm, the old lay a hand on the heart, the others have a small wave beside the shoulder
 		A.idle(T, c)
-		local t = c.at
-		local k = pulse(t, 0, 0.3, 0.9, 1.3)
+		local t, m = c.at, c.m
+		local age = c.s.who and c.s.who.age or 0.5
 		local s = if c.rightBusy or c.carrying then "L" else "R"
-		if s == "L" and c.leftBusy then k = 0 end
-		to(T, s, k, 0.20 + 0.06 * sin(t * 11) * k, -0.02, -0.58, 0.5, -1, 0.3)
-		wrist(T, s, 0, 0.95 * k, 0.1, 0.3 * sin(t * 11 - 1) * k)
-		T.nrx += 0.05 * k
-		T.brR += 0.5 * k
-		T.brL += 0.5 * k
+		local free = not (s == "L" and c.leftBusy)
+		local hat = free and s == "R" and m.chin and HAT[m.person]
 		T.smR += 0.6
 		T.smL += 0.6
+		if hat then
+			local k, off, n = pulse(t, 0, 0.40, 1.35, 1.85), pulse(t, 0.66, 0.86, 1.06, 1.30), pulse(t, 0.66, 0.90, 1.0, 1.32)
+			local wide = max(0, hat - 0.36) * 0.8 -- a broad brim goes higher, or it hides him
+			touch(T, m, "R", k, m.chin + V(max(0.54, hat * 1.00) + 0.13 * off, 0.33 + (0.26 + wide) * off, -0.36 - 0.06 * off), 0.9, -0.7, 0.2)
+			T.axR += 0.80 * sin(pi * k) -- up past the ear, not across the face
+			T.hatUp = wide
+			wrist(T, "R", 0.15 * k, 0.25 * k, lerp(0.35, 0.62, k))
+			T.hatOff = pulse(t, 0.82, 1.02, 1.20, 1.42) -- the hand is a moment behind what it is told
+			T.crx -= 0.10 * n
+			T.nrx -= 0.12 * n
+			T.brR += 0.5 * k
+			T.brL += 0.5 * k
+		elseif age < 0.16 and free then -- the whole arm, and up on the toes
+			local k = pulse(t, 0, 0.26, 1.35, 1.75)
+			local w = sin(t * 11.5)
+			to(T, s, k, 0.36 + 0.20 * w * k + 0.60 * sin(pi * k), 0.92, -0.22, 1, 0, 0.3)
+			wrist(T, s, 0, 0.6 * k, 0.05, 0.35 * sin(t * 11.5 - 0.8) * k)
+			T.crz += 0.07 * w * k
+			T.tiptoe = 0.6 * k
+			T.hy += 0.05 * abs(w) * k
+			T.nrx += 0.12 * k
+			T.smR += 0.5 * k
+			T.smL += 0.5 * k
+			T.brR += 0.7 * k
+			T.brL += 0.7 * k
+			if not m.voice then T.jaw = max(T.jaw, 0.25 * k) end
+		elseif age > 0.66 and free then -- a hand on the heart, and a bow that costs something
+			local k, n = pulse(t, 0, 0.45, 1.25, 1.85), pulse(t, 0.35, 0.80, 1.05, 1.6)
+			to(T, s, k, -0.42, -0.40, -0.60, 0.9, -0.8, 0.2)
+			wrist(T, s, 0.05, 0.05, 0.12)
+			T.crx -= 0.20 * n
+			T.hrx -= 0.05 * n
+			T.nrx -= 0.14 * n
+			T.lid -= 0.9 * pulse(t, 0.6, 0.78, 0.95, 1.15)
+			T.brR += 0.35 * k
+			T.brL += 0.35 * k
+		else
+			local k = if free then pulse(t, 0, 0.3, 1.0, 1.4) else 0
+			to(T, s, k, 0.20 + 0.09 * sin(t * 11) * k, -0.02, -0.58, 0.5, -1, 0.3)
+			wrist(T, s, 0, 0.95 * k, 0.1, 0.34 * sin(t * 11 - 1) * k)
+			T.nrx += 0.12 * pulse(t, 0, 0.2, 0.3, 0.5) - 0.12 * pulse(t, 0.4, 0.6, 0.65, 0.9)
+			T.nrz += 0.10 * k * m.side
+			T.brR += 0.5 * k
+			T.brL += 0.5 * k
+		end
 	end
 	function A.point(T, c)
 		if c.s.aim then return H.anims.point(T, c) end
