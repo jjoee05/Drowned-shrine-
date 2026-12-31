@@ -367,8 +367,9 @@ local function planDay(event: string?)
 	elseif kind == "collector" then
 		local c = CaseGen.new(rng, D.chapter, D.day, D.stage)
 		c.collect, c.questions, c.wish, c.likes = true, {}, nil, nil
-		c.want = { id = "rarest", text = "The rarest you have", aff = {}, budgetMul = 4, lines = { "The rarest." }, thanks = { "At last. Do you know what you have made? No. They never do." } }
-		c.greeting, c.wantLine, c.budget = "I have come nineteen miles past eleven wandshops.", "I collect. Show me the rarest thing you have.", Balance.stage[D.stage].budget * 4
+		c.want = { id = "rarest", text = "The rarest you have", aff = {}, budgetMul = 4, lines = { "The rarest." }, thanks = { "" } }
+		require("./DayCoach").who(c)
+		c.wantLine, c.budget = "I collect. Show me the rarest thing you have.", Balance.stage[D.stage].budget * 4
 		table.insert(cases, c)
 	end
 	-- "people are asking for": what today's customers will want, so that the morning's crafting is a decision and not a guess

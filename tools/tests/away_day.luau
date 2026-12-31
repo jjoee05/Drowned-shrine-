@@ -69,6 +69,15 @@ for chapter = 1, 6 do
 	end
 	check(twice == 0 and row == 0, `chapter {chapter}: {twice} of {people} want the same as somebody else that day, {row} in a row`)
 end
+-- the collector (Shared/DayCase): short lines for every wand, and a case that ends up shut and gone
+do
+	local C = require("../../src/shared/DayCase")
+	for r = 1, 7 do for k = 0, 9 do for _, best in { false, 1, 3, 5, 7 } do local l = C.line(function() return k / 10 end, r, best or nil) check(#l > 8 and #l < 100, "the collector talks too long: " .. l) end end end
+	for _, p in { false, { met = true, n = 0 }, { met = true, n = 1, best = 2 }, { met = true, n = 3, best = 4 }, { met = true, n = 3, best = 6 } } do check(#C.hello(p or nil) < 80, "a long hello") end
+	local top = 0
+	for t = 0, C.LONG, 0.02 do local q = C.at(t) top = math.max(top, q.lid) check(q.lid > -0.1 and q.lid < 1.1 and q.wand >= 0 and q.wand <= 1, "the case, at " .. t) end
+	check(top > 0.99 and C.at(C.LONG).see == 0 and C.at(C.LAID).wand > 0.99 and C.at(4).lid > 0.95 and C.at(5.3).lid < 0.01, "the case does not open and shut")
+end
 -- a fair day (Shared/DayFair): nothing hangs in a face, nothing tears loose in the wind
 do
 	local R, lfs, luau = require("@lune/roblox"), require("@lune/fs"), require("@lune/luau")

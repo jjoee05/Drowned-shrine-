@@ -29,6 +29,7 @@ local Cast = require("./Cast")
 local Deeds = require("./Deeds")
 local Wonder = require("./DayWonder")
 local DayCoach = require("./DayCoach")
+local DayCase = require(Shared.DayCase)
 local Customers = {}
 local D = State.data
 local rng = Cast.rng
@@ -334,6 +335,7 @@ local function glad(s, m: number): string
 end
 local function sell(s, wand, price, m, player)
 	local c = s.case
+	s.sold = wand
 	Economy.removeWand(wand.id)
 	wand.history ..= `. Sold to {c.name} on day {D.day}`
 	Economy.coins(price)
@@ -348,7 +350,7 @@ local function sell(s, wand, price, m, player)
 	Net.all("Sound", "coin", at.Position)
 	Cast.toast("sold", { wand = wand.name, coins = price, name = c.name }, "Sold {wand} for {coins}", "good", "coin")
 	local thanks = Util.fill(Util.pick(rng, c.want.thanks or { "Lovely. Thank you." }), c.vars)
-	if s.remark then thanks = s.remark .. (if #s.remark + #thanks < 110 then " " .. thanks else "") end -- what they think of it, in the same breath
+	if s.remark then thanks = s.remark .. (if #thanks > 0 and #s.remark + #thanks < 110 then " " .. thanks else "") end -- what they think of it, in the same breath
 	speak(s, thanks, if m > 0.55 then "jolly" else nil, glad(s, m))
 	task.delay(1.6, function() Players.autoEquip() end) -- the next wand is in the hand for the next customer
 	local happy = math.clamp(m * 0.75 + (if price <= c.budget then 0.25 else 0.05), 0, 1)
@@ -456,7 +458,7 @@ local function test(s, wand, player): number
 		Net.all("FX", "cast", tip, { color = Items.materials[wand.core].color, m = m, small = true })
 		Net.all("Sound", "wand_good", tip.Position, { pitch = 0.85 + 0.3 * m })
 		task.wait(math.max(0.45, clock.hold)) -- they stand under it with their mouth open; thank you comes after
-		s.remark = liked or Remarks.wand(rng, wand, m, used)
+		s.remark = if c.collect then DayCoach.remark(rng, wand) else liked or Remarks.wand(rng, wand, m, used)
 	end
 	s.reasons = reasons
 	return m
@@ -617,19 +619,19 @@ local function serve(e)
 		Economy.day.refused += 1
 		Economy.stat(s.by, "refused", 1)
 		Economy.rep(Balance.rep.refused)
-		speak(s, Cast.bark("refused", c.vars, "Well! I shall tell my sister."), "sad", "shake")
+		speak(s, if c.collect then DayCase.REFUSED else Cast.bark("refused", c.vars, "Well! I shall tell my sister."), if c.collect then "dry" else "sad", if c.collect then "nod" else "shake")
 		history(s, "refused")
 		task.wait(1.6)
 		leave(e, nil, nil, "sad")
 	elseif outcome == "nothing" then
 		local tried = next(s.tested) ~= nil
-		speak(s, Util.fill(Util.pick(rng, if tried then { "Never mind. The right one isn't made yet. I'll come by again.", "Not today, then. No harm done.", "It'll turn up. They do. Good evening to you." } else { "Nothing made yet? I'll come back when there is.", "Another day, then. Mind the damp." }), c.vars), "kind", "nod")
+		speak(s, if c.collect then DayCase.NOTHING else Util.fill(Util.pick(rng, if tried then { "Never mind. The right one isn't made yet. I'll come by again.", "Not today, then. No harm done.", "It'll turn up. They do. Good evening to you." } else { "Nothing made yet? I'll come back when there is.", "Another day, then. Mind the damp." }), c.vars), "kind", "nod")
 		history(s, "left")
 		task.wait(2.6)
 		leave(e)
 	elseif outcome == "left" then
 		if c.special ~= "order" then 
-			if s.none then speak(s, Cast.bark("none_fit", c.vars, "None of them's mine, is it? I'll try tomorrow. They were good bangs."), "warm", "shake")
+			if c.collect then speak(s, DayCase.NOTHING, "dry", "nod") elseif s.none then speak(s, Cast.bark("none_fit", c.vars, "None of them's mine, is it? I'll try tomorrow. They were good bangs."), "warm", "shake")
 			else speak(s, Cast.bark("gave_up", c.vars, "I've been standing here so long I've forgotten what I'm angry about."), "angry", "angry") end
 		end
 		if s.touched then Economy.rep(Balance.rep.ignored) end
@@ -638,6 +640,7 @@ local function serve(e)
 		leave(e, if s.none then nil else 6.4, nil, if s.none then "sad" else "cross")
 	else
 		task.wait(if c.quick then 0.7 else math.clamp(Cast.seconds(s.lastText or "") * 0.75, 2.6, 4.2))
+		if c.collect and s.sold then DayCoach.keep(e, s.sold) end
 		leave(e, nil, nil, if s.great then "glad" else nil)
 	end
 	if c.special == "order" then

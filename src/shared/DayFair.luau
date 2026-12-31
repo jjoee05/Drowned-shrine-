@@ -33,7 +33,7 @@ function Fair.plan(ground, few: boolean?): any
 			if lamp then
 				table.insert(p.things, { model = "day_paperlantern", rope = #p.ropes, u = (k + 0.3 * (h(s) - 0.5)) / n, size = 0.95 + 0.4 * h(s + 1), light = (k // 4 % 2 == 0) and not (few and r[4] == "both"), seed = s })
 			elseif not (few and k % 2 == 0) then
-				table.insert(p.things, { model = "day_pennant", rope = #p.ropes, u = (k + 0.22 * (h(s) - 0.5)) / n, size = 0.86 + 0.3 * h(s + 1), color = Fair.COLORS[s % #Fair.COLORS + 1], seed = s, turn = 0.25 * (h(s + 2) - 0.5) })
+				table.insert(p.things, { model = "day_pennant", rope = #p.ropes, u = (k + 0.5 * (h(s) - 0.5)) / n, size = 0.78 + 0.42 * h(s + 1), color = Fair.COLORS[s % #Fair.COLORS + 1], seed = s, turn = 0.7 * (h(s + 2) - 0.5), slip = 0.34 * (h(s + 3) - 0.5) })
 			end
 		end
 	end
@@ -54,8 +54,8 @@ function Fair.hang(plan, q, t: number): any
 	local w = Fair.wind(t - 0.12, at.X + at.Z)
 	local base = CFrame.fromMatrix(at, along, V3(0, 1, 0))
 	if q.model == "day_pennant" then -- light: it lifts with every breath, and flutters when it is up
-		local lift = 0.42 * w + 0.10 * sin(t * (5.1 + 2 * h(q.seed)) + q.seed) * max(0, w)
-		return base * A(lift, q.turn + 0.18 * sin(t * 1.7 + q.seed) * w, 0.05 * sin(t * 2.3 + q.seed * 2))
+		local lift = (0.3 + 0.3 * h(q.seed + 5)) * w + 0.10 * sin(t * (5.1 + 2 * h(q.seed)) + q.seed) * max(0, w)
+		return base * A(lift, q.turn + 0.18 * sin(t * 1.7 + q.seed) * w, (q.slip or 0) + (0.05 + 0.05 * h(q.seed + 4)) * sin(t * (1.9 + h(q.seed)) + q.seed * 2)) -- no two were sewn on by the same hand
 	end
 	local slow = 0.5 * Fair.wind(t - 0.5, at.X + at.Z) -- a lantern has weight: later, and not so far
 	return base * A(0.16 * slow + 0.03 * sin(t * 2.4 + q.seed), q.seed, 0.05 * sin(t * 1.9 + q.seed * 3))

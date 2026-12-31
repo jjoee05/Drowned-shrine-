@@ -3,6 +3,9 @@
 --   Coach.fetch(case, line) yields until he can get out, and fills in case.from, case.out, case.back, case.home      Coach.watch(e) after he is there: it waits for him, and leaves with him in it
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Plan = require(Shared.DayCoach)
+local Case = require(Shared.DayCase)
+local Items = require(Shared.Items)
+local Actor = require(Shared.Actor)
 local State = require("./State")
 local Cast = require("./Cast")
 local Coach = {}
@@ -56,6 +59,47 @@ function Coach.watch(e)
 		task.wait(1.3 + Plan.AWAY)
 		if mine() then State.patch({ coach = State.NIL }) end
 	end)
+end
+-- ── who he is ───────────────────────────────────────────────────────────────
+-- flags.collector = { who = { name, first, kind, trade, look, vars }, n = wands he had from us, best = the rarest, wands = the last three good ones { model, colors, r } }
+function Coach.who(c) -- the same face every time, and he remembers
+	local f = State.data.flags
+	local p = f.collector
+	if type(p) ~= "table" or type(p.who) ~= "table" then
+		p = { who = { name = c.name, first = c.first, kind = c.kind, trade = c.trade, look = c.look, vars = c.vars }, n = 0, best = 0, wands = {} }
+		f.collector = p
+	else
+		for k, v in p.who do c[k] = v end
+	end
+	c.regular = nil
+	c.greeting = Case.hello(p)
+	p.met = true
+end
+function Coach.remark(rng, wand): string
+	local p = State.data.flags.collector
+	return Case.line(rng, wand.rarity or 1, p and p.best)
+end
+-- he has paid. A good one goes into the case, on our own counter, where we can see what lies in it. Yields while he does it
+function Coach.keep(e, wand)
+	local p = State.data.flags.collector
+	if type(p) ~= "table" then return end
+	local r = wand.rarity or 1
+	p.n += 1
+	p.best = math.max(p.best, r)
+	if not Case.opens(r) then return end
+	local core = wand.core ~= "none" and Items.materials[wand.core]
+	local mine = { model = Items.wandModel(wand), colors = if core then { core = core.color } else nil, r = r }
+	local show = { mine }
+	for i = 1, math.min(3, #p.wands) do table.insert(show, p.wands[i]) end
+	table.insert(p.wands, 1, mine)
+	while #p.wands > 3 do table.remove(p.wands) end
+	n += 1
+	State.patch({ case = { n = n, at = now() + 0.15, cf = e.actor.CFrame, wands = show, r = r }, flags = State.data.flags })
+	Actor.anim(e.actor, "offer")
+	task.wait(Case.LAID)
+	if e.actor.Parent then e.actor:SetAttribute("Holding", nil) end
+	task.wait(Case.LONG - Case.LAID)
+	State.patch({ case = State.NIL })
 end
 function Coach.clear() if State.data.coach then State.patch({ coach = State.NIL }) end end
 return Coach
