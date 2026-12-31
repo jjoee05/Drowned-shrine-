@@ -43,6 +43,32 @@ for name, a in P.actions do
 		if not a.loop or a.loop[2] < a.dur then for i = 1, 3 do ok(math.abs(e[i] - P.right.wand[i]) < 1e-6 or keys[#keys][1] == a.dur, name .. " comes back to rest") end end
 	end
 end
+-- a spell held: the hands live, never jump, and stay in front of the eye for as long as anybody holds it
+local Hold = require("../../src/client/Feel/Hold")
+for name in Hold.knows do
+	local a = P.actions[name]
+	ok(a.hold, name .. " can be held")
+	for _, side in { 1, -1 } do
+		local base = P.track(if side == 1 then a.R else a.L, a.dur, a.hold, P.right[if side == 1 then "wand" else "none"], if side == 1 then a.absR else a.absL)
+		local last, worst, turn, lo, hi, near = nil, 0, 0, 9, -9, -9
+		for f = 0, 60 * 20 do
+			local t = f / 60
+			local p = table.clone(base)
+			Hold.add(p, side, name, t, math.min(1, t / 0.3))
+			for i = 1, P.count do ok(p[i] == p[i], name .. " NaN") end
+			if last then
+				for i = 1, 3 do worst = math.max(worst, math.abs(p[i] - last[i])) end
+				for i = 4, 9 do turn = math.max(turn, math.abs(p[i] - last[i])) end
+			end
+			lo, hi, near = math.min(lo, p[2]), math.max(hi, p[2]), math.max(near, p[3])
+			last = p
+		end
+		ok(worst < 0.06, `{name} {side} held: jumps {worst} in a frame`)
+		ok(turn < 6.5, `{name} {side} held: turns {turn} degrees in a frame`)
+		ok(hi - lo > 0.05, `{name} {side} held: a statue ({hi - lo})`)
+		ok(near < -0.45, `{name} {side} held: in the eye ({near})`)
+	end
+end
 ok(P.heldFor("wand_c").kind == "wand" and P.heldFor(nil).kind == "none" and P.heldFor("jam_jar").kind == "item", "held kinds")
 print(`feel_poses: {n - bad}/{n} passed`)
 process.exit(if bad > 0 then 1 else 0)

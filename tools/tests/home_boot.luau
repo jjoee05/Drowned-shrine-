@@ -308,6 +308,14 @@ local function monkey()
 		local r = if rnd:NextNumber() < 0.7 then VM.flick() else VM.inspect()
 		tricks.asked = (tricks.asked or 0) + 1
 		for _ = 1, 26 do W.step(1 / 30, 1 / 30) end
+		if r and tricks.asked % 3 == 0 then -- and hold a spell: Feel/Hold
+			local name = if tricks.asked % 2 == 0 then "ward" else "charge"
+			if name == "ward" then VM.play("ward") else VM.charge(1) end
+			for _ = 1, 30 do W.step(1 / 30, 1 / 30) end
+			if VM.busy() == name then tricks["held " .. name] = (tricks["held " .. name] or 0) + 1 end
+			if name == "ward" then VM.stop("ward") else VM.charge(nil) end
+			for _ = 1, 12 do W.step(1 / 30, 1 / 30) end
+		end
 	end
 	local ok, UI = pcall(W.require, "src/client/UI")
 	local name = ok and lastPanel
