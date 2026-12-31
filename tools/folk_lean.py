@@ -240,8 +240,9 @@ def lean(data):
     from folk_hand import give
     from folk_cheek import cheeks
     from folk_brow import brows
+    from folk_hairlay import strands
     from folk_cloth import cloth,crown,wrists,under_hat,beneath,tied
-    b=Body(data);eyes(b);cheeks(b);brows(b);hats(b);crown(b);cloth(b);give(b);cuffs(b);wrists(b);pits(b);capes(b);shawls(b);beneath(b);tied(b);locks(b);under_hat(b);tones(b);n0,n1=thin(b);return b.bytes(),n0,n1
+    b=Body(data);eyes(b);cheeks(b);brows(b);hats(b);crown(b);cloth(b);give(b);cuffs(b);wrists(b);pits(b);capes(b);shawls(b);beneath(b);tied(b);locks(b);under_hat(b);tones(b);n0,n1=thin(b);strands(b);return b.bytes(),n0,n1
 def thin(b,share=None): # share = the same for every piece (a hand by itself)
     one=lambda P:np.round(P,4);every={};n0=n1=0
     for n,m in b.M.items():

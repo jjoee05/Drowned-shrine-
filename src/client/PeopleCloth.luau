@@ -10,10 +10,10 @@ local GuiService = game:GetService("GuiService")
 local RS = game:GetService("ReplicatedStorage")
 local IDS = require(RS:WaitForChild("Shared").gen.AssetIds).textures or {}
 local Cloth = { worn = 0 }
-local KIND = { Tweed = "cloth_tweed", Felt = "cloth_felt", Linen = "cloth_linen", Straw = "cloth_linen", Knit = "cloth_knit", Leather = "room_s_hide" }
+local KIND = { Tweed = "cloth_tweed", Felt = "cloth_felt", Linen = "cloth_linen", Straw = "cloth_linen", Knit = "cloth_knit", Leather = "room_s_hide", Hair = "cloth_hair" } -- hair: strands thrown by dice (tools/hair_bake.py), laid along every lock by tools/folk_hairlay.py
 Cloth.base = { Tweed = "Fabric", Felt = "Fabric", Linen = "Fabric", Straw = "Fabric", Knit = "Fabric", Leather = "Leather", Metal = "Metal" } -- the plain material underneath
 local LEVELS = { { upTo = 9, size = 512 }, { upTo = 20, size = 256 }, { upTo = 45, size = 128 }, { upTo = math.huge, size = 0 } } -- 0 = too far to see a thread
-local DEEP = { Knit = 1.1, Leather = 0.8 }
+local DEEP = { Hair = 1.15, Knit = 1.1, Leather = 0.8 }
 local made, list, dead, running = {}, {}, false, false
 local function phone() return UserInputService.TouchEnabled and not GuiService:IsTenFootInterface() end
 local function shrink(img, n)

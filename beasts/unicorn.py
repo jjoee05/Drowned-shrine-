@@ -87,8 +87,8 @@ m=850;t=R.uniform(-.02,1.0,m);sd_=R.normal(0,1,m);P=crest(t)+np.c_[sd_*.085,-.01
 hl=fall(P,np.c_[sd_*.75+R.normal(0,.25,m),R.uniform(.12,.4,m),R.uniform(.35,1.0,m)],R.uniform(.40,.95,m),R.uniform(.035,.075,m),c*.78,c*1.02,R,rise=.62,wave=.05,seg=4);hl['W']=W(hl['src']);hair.append(hl)
 m=34;P=h(0,.06,.27)+R.normal(0,1,(m,3))*A(.085,.03,.05);tress('Lock',P,np.c_[R.normal(0,.40,m),np.full(m,.35),R.uniform(-1.1,-.6,m)],R.uniform(.8,1.8,m),n=6,w=(.045,.085),rise=.4,seg=10,out=.03)
 m=14;P=h(0,2.12,-.29)+R.normal(0,1,(m,3))*A(.04,.02,.04);locks('Beard',P,np.c_[R.normal(0,.2,m),np.full(m,-1.),R.uniform(-.2,.5,m)],R.uniform(.05,.12,m),w=.010,rise=.3,seg=3) # a few whiskers under the chin
-m=112;t=R.rand(m);P=np.where(t[:,None]<.35,J['Tail1']+(J['Tail2']-J['Tail1'])*(t/.35)[:,None],J['Tail2']+(J['Tail3']-J['Tail2'])*((t-.35)/.65)[:,None])+R.normal(0,.075,(m,3))+A(0,.08,0);tb=t<.35
-for b,mk in(('Tail1',tb),('Tail3',~tb)): q=P[mk];mm=len(q);tress(b,q,np.c_[R.normal(0,.35,mm),R.uniform(-.2,.4,mm),R.uniform(.4,1,mm)],R.uniform(3.2,4.7,mm)*(1 if b=='Tail3' else .95),w=(.09,.17),wave=(.022,.045),freq=(9,15),rise=.18,out=.05)
+m=165;t=R.rand(m);P=np.where(t[:,None]<.35,J['Tail1']+(J['Tail2']-J['Tail1'])*(t/.35)[:,None],J['Tail2']+(J['Tail3']-J['Tail2'])*((t-.35)/.65)[:,None])+R.normal(0,.075,(m,3))+A(0,.08,0);tb=t<.35
+for b,mk in(('Tail1',tb),('Tail3',~tb)): q=P[mk];mm=len(q);tress(b,q,np.c_[R.normal(0,.35,mm),R.uniform(-.2,.4,mm),R.uniform(.4,1,mm)],R.uniform(3.7,5.3,mm)*(1 if b=='Tail3' else 1.04),w=(.055,.12),wave=(.03,.055),freq=(9,15),rise=.27,out=.075)
 for s,q in((1,'R'),(-1,'L')):
     for b,x,z in(('FHoof',.45,-1.55),('HHoof',.46,2.47)): m=90;th=R.uniform(-2.0,2.0,m);P=np.c_[x*s+np.sin(th)*.14,R.uniform(.50,.80,m),z+np.cos(th)*.13];locks(b+q,P,np.c_[np.sin(th)*.6,0*th-.3,np.cos(th)],R.uniform(.20,.42,m),w=.03,dark=.12,rise=.3,seg=4)
 k.add('hair','Hair',*hair)
