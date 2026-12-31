@@ -69,6 +69,45 @@ for chapter = 1, 6 do
 	end
 	check(twice == 0 and row == 0, `chapter {chapter}: {twice} of {people} want the same as somebody else that day, {row} in a row`)
 end
+-- the savings jar (Shared/DayJar): full means enough, and never before; the cloth comes down again
+do
+	local R, lfs, luau = require("@lune/roblox"), require("@lune/fs"), require("@lune/luau")
+	local J = luau.load(lfs.readFile("src/shared/DayJar.luau"), { environment = { CFrame = R.CFrame, Vector3 = R.Vector3 } })()
+	for _, cost in { 16, 28, 140, 5200 } do
+		local last = 0
+		for c = 0, cost * 2, math.max(1, cost // 90) do local l = J.level(c, { cost = cost }) check(l >= last and (l == 10) == (c >= cost) and (l == 0) == (c <= 0), `the jar: {l} of {c}/{cost}`) last = l end
+	end
+	for _, n in { 1, 6, 14 } do local top = 0 for t = 0, 4, 0.02 do top = math.max(top, J.cap(t, n)) end check(top > 0.95 and J.cap(4, n) == 0, "the jar's cloth") end
+	local a, b = R.Vector3.new(0, 4, 0), R.Vector3.new(1, 4, 4)
+	check((J.fly(a, b, 0, 2).Position - a).Magnitude < 0.01 and (J.fly(a, b, 1, 2).Position - b).Magnitude < 0.01, "a coin misses the jar")
+end
+-- the collector (Shared/DayCase): short lines for every wand, and a case that ends up shut and gone
+do
+	local RR = require("@lune/roblox")
+	local C = require("@lune/luau").load(require("@lune/fs").readFile("src/shared/DayCase.luau"), { environment = { CFrame = RR.CFrame, Vector3 = RR.Vector3 } })()
+	for r = 1, 7 do for k = 0, 9 do for _, best in { false, 1, 3, 5, 7 } do local l = C.line(function() return k / 10 end, r, best or nil) check(#l > 8 and #l < 100, "the collector talks too long: " .. l) end end end
+	for _, p in { false, { met = true, n = 0 }, { met = true, n = 1, best = 2 }, { met = true, n = 3, best = 4 }, { met = true, n = 3, best = 6 } } do check(#C.hello(p or nil) < 80, "a long hello") end
+	local top = 0
+	for t = 0, C.LONG, 0.02 do local q = C.at(t) top = math.max(top, q.lid) check(q.lid > -0.1 and q.lid < 1.35 and q.wand >= 0 and q.wand <= 1, "the case, at " .. t) end
+	check(top > 0.99 and C.at(C.LONG).see == 0 and C.at(C.LAID).wand > 0.99 and C.at(5).lid > 0.95 and C.at(6.8).lid < 0.01, "the case does not open and shut")
+	for t = 0, C.LONG, 0.02 do local a, r, b, l = C.hands(t) check(a >= 0 and b >= 0 and r.Magnitude < 3.2 and l.Magnitude < 3.2, "his hands, at " .. t) end
+	do local _, r0, _, l0 = C.hands(0) for t = 0.02, C.LONG, 0.02 do local _, r, _, l = C.hands(t) check((r - r0).Magnitude < 0.24 and (l - l0).Magnitude < 0.24, "a hand jumps at " .. t) r0, l0 = r, l end end
+end
+-- seven cores (Shared/DaySeven): one goal, counted the same everywhere, said in one breath
+do
+	local S = require("../../src/shared/DaySeven")
+	local f = { missions = {}, seven = {} }
+	check(S.due(f) == nil and S.next(f, 1).id == "oak" and S.line(f) == "Cores for the Inspector: 0 of 7", "nothing won yet")
+	for i, id in S.ORDER do
+		check(S.next(f, S.CHAPTER[id]).id == id, "the next legend: " .. id)
+		check(#`Core {i} of 7: {S.TITLE[id]}` <= 46, "too long a goal")
+		f.missions[id] = { n = 1, tries = 2 }
+		check(S.due(f) == id and #S.word(id, i) < 115 and #S.word(id, i) > 5, "he does not ask for " .. id)
+		f.seven[id] = true
+		check(S.laid(f) == i and S.due(f) == nil, "the count at " .. id)
+	end
+	check(S.next(f, 6) == nil, "after seven there is nothing")
+end
 -- a fair day (Shared/DayFair): nothing hangs in a face, nothing tears loose in the wind
 do
 	local R, lfs, luau = require("@lune/roblox"), require("@lune/fs"), require("@lune/luau")

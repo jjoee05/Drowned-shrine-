@@ -1,13 +1,19 @@
 --!nonstrict
--- 7 THE DRAGON. Owner: night. One sentence: fight the dragon; when its chest burns bright, hit it there, and when it falls, pull out a heartstring. (talk/night.md)
--- One night, not three. It sleeps at the far end of the crater; wake it; it flies, and hangs in the air with its chest alight before every breath; bring it down, break the plate over its heart, then draw the string out with your wand.
--- Cast, ward and dodge are the ordinary ones (server/Combat); only the last beat uses the one-button night wand (Missions/_point). No ballistas, no stones, no camp, no choice box, no bars.
+-- 7 THE DRAGON. Owner: nights. One sentence: hide from the fire, hit the burning chest, climb on when it falls, and hold on. (talk/nights.md)
+-- Three parts, and each asks something else of you:
+--   HIDE   it stands over the crater and sweeps it with fire from one side to the other. Behind a rock you live. The rocks do not: two sweeps and they burst. When the fire stops its chest burns: that is your turn.
+--   SKY    it takes off, hangs on its wings in front of you with its chest alight, and comes for you: move, and shoot.
+--   BACK   it falls. Climb on. It gets up again with you on it, through the clouds, and tries to throw you: it looks round first. Hold on then; between, draw the string out of its heart, a pull to every beat.
+-- Then it is yours, a mile up, and you say what happens to it: let it keep its heart (kind), or cut it out (cruel). It puts you down either way.
 -- Three dragons, one after another: cinder (lanes of fire), tempest (lightning where you stand), pale (falls on you without a sound).
--- Cues: dr_type {type, color}(keep) · dr_plate {open, time, actor | half | gone} · dr_breath · dr_lane · dr_lanes_out · dr_strike · dr_wind {at, dir} · dr_heart {actor}(keep) · dr_pull {k, by} · dr_end {actor}
+-- Cues: dr_type {type, color}(keep) · dr_rocks {rocks}(keep) · dr_sweep {actor, from, a0, a1, t, time, type} · dr_hot {i, k} · dr_burst {i} · dr_plate {open, time, actor | half | gone} · dr_breath · dr_lane · dr_lanes_out · dr_strike
+--   dr_wind {at, dir} · dr_down {actor, at}(keep) · dr_on {by} · dr_ride {actor, plan, order}(keep) · dr_pull {k, by, q} · dr_flung {by, i} · dr_held {by, i} · dr_calm {plan} · dr_home {plan, how} · dr_end {actor, how}
+-- Inputs on its back: hold {on} · beat {t}
 -- Kept in flags.dragonHunt = { stage = 1, met = {type = how}, last = type }, flags.dragonType.
 local Http = game:GetService("HttpService")
 local Kit = require("./_kit")
 local Point = require("./_point")
+local Ride = require(game:GetService("ReplicatedStorage").Shared.night_dragon)
 local Combat, Actor = Kit.Combat, Kit.Actor
 local V3, FLAT = Vector3.new, Kit.FLAT
 local TYPES = { "cinder", "tempest", "pale" }
@@ -16,7 +22,7 @@ local KIND = { cinder = { color = "#ff7a2a", breath = "dragon_breath" }, tempest
 KIND.cinder.look = { scales = "#8a746c", scales2 = "#7d6a66", membrane = "#8a3a26" }
 KIND.tempest.look = { scales = "#7f93b8", scales2 = "#6f83a8", membrane = "#4f6aa0", eye = "#cfe4ff" }
 KIND.pale.look = { scales = "#efe8d6", scales2 = "#e6dcc8", membrane = "#cdb9a8", claw = "#8d8272", eye = "#f2f4ee" }
-local TUNE = { air = 380, foot = 1500, chip = 0.3, body = 0.12, tired = 60, high = 36, lane = 3, pull = 11, near = 34 }
+local TUNE = { air = 340, hide = 620, chip = 0.3, body = 0.12, tired = 60, high = 36, lane = 3, pull = 15, burn = 30 }
 local WOUND = { name = "wound", off = V3(3.66, 12.9, -9.55), r = 3.8, mul = 2, bone = "Wound" }
 local function segDist(p, a, b)
 	local ab = b - a
@@ -26,8 +32,8 @@ end
 local function reward(M)
 	local d = M.data
 	if d.string then
-		local how = if (d.downs or 0) == 0 then "given" else "taken"
-		return { success = true, best = M:line("best_" .. how), materials = { [if how == "given" then `dragon_{d.type}_given` else `dragon_{d.type}`] = 1, emberwood = 2, ghostwood = 1 } }
+		local kind = d.how ~= "cruel"
+		return { success = true, best = M:line(if not kind then "best_cruel" elseif (d.flung or 0) == 0 then "best_held" else "best_given"), materials = { [if kind then `dragon_{d.type}_given` else `dragon_{d.type}`] = 1, emberwood = if kind then 2 else 4, ghostwood = 1 } }
 	end
 	return { success = false, materials = { emberwood = if d.fell then 2 else 1, stormpine = if d.fell then 1 else 0 } }
 end
@@ -54,6 +60,23 @@ local function play(M)
 	end
 	for i, p in M:players() do bring(p, i) end
 	M:every(1, function() for i, p in M:players() do if not seen[p] then bring(p, i) end end end)
+	-- the rocks: all there is between you and it
+	local rocks = {}
+	for i = 1, 6 do
+		local at = M:ground(M:marker("Rock" .. i).Position + V3(0, 14, 0), 20, 60)
+		rocks[i] = { at = V3(at.X, mid.Y, at.Z), r = 5.6, hot = 0, name = "HideRock" .. i }
+	end
+	for i = 1, 4 do
+		local at = M:marker("Perch" .. i).Position
+		table.insert(rocks, { at = V3(at.X, mid.Y, at.Z), r = 6.6, hot = -99 }) -- the four great ones stand
+	end
+	d.rocks = rocks
+	local function tellRocks()
+		local l = {}
+		for i, k in rocks do l[i] = { at = k.at, r = k.r, out = k.out, hot = math.max(0, k.hot), name = k.name } end
+		M:keep("dr_rocks", { rocks = l })
+	end
+	tellRocks()
 	M:prompt(CFrame.new(M:ground((cave * CFrame.new(5, 3, 6)).Position) + V3(0, 2.5, 0)), { action = "Go back down", object = "The path to the lantern", hold = 1.2, dist = 8 }, function(p)
 		M:warp(p, Kit.face(M:ground(M:marker("Exit").Position + V3(-4, 3, 0)), Vector3.zAxis))
 	end)
@@ -352,6 +375,78 @@ local function play(M)
 		end
 		return false
 	end
+	-- the fire: it looks at one side of you, fills itself (you hear it, and its chest shows it), and wipes the crater clean from there to the other side
+	local function sweep()
+		local e = F.e
+		local at = pick() or mid
+		if turnTo(at, 1.5, nil) then return end
+		local cf = a.CFrame
+		local mouth = (cf * CFrame.new(0, 0, -30)).Position
+		mouth = V3(mouth.X, mid.Y, mouth.Z)
+		local v = Kit.unit((at - mouth) * FLAT, cf.LookVector * FLAT)
+		local a1 = math.atan2(v.X, v.Z)
+		local side = if M:rand() < 0.5 then 1 else -1
+		local wide = math.rad(if F.half then 62 else 52)
+		local s = { t = workspace:GetServerTimeNow() + 2.05, time = if F.half then 2.1 else 2.55, a0 = a1 - side * wide, a1 = a1 + side * wide }
+		local function aim(t) return mouth + Ride.sweep(s, t) * 40 + V3(0, 1.5, 0) end
+		a:SetAttribute("LookAt", aim(s.t))
+		a:SetAttribute("Glow", 1)
+		M:sound("dragon_growl", a.Position, { pitch = 1.25 })
+		M:cue("dr_sweep", { actor = a, from = mouth, a0 = s.a0, a1 = s.a1, t = s.t, time = s.time, type = kind })
+		d.sweeps = (d.sweeps or 0) + 1
+		F.sweep = { s = s, from = mouth }
+		if pause(0.85) then F.sweep = nil return end
+		a:SetAttribute("Aim", aim(s.t))
+		Actor.anim(a, "breathe") -- it burns 1.2 s after this
+		if pause(1.2) then F.sweep = nil return end
+		M:sound(K.breath, mouth)
+		local hurt, crossed = {}, {}
+		while true do
+			local t = workspace:GetServerTimeNow()
+			if t > s.t + s.time then break end
+			local dir = Ride.sweep(s, t)
+			a:SetAttribute("Aim", aim(t))
+			for i, k in rocks do
+				local w = (k.at - mouth) * FLAT
+				if not k.out and w:Dot(dir) > 0 and w.Unit:Dot(dir) > Ride.BEAM then crossed[i] = true end
+			end
+			for _, p in M:up() do
+				local f = M:feet(p)
+				local w = (f - mouth) * FLAT
+				if not hurt[p] and w.Magnitude < Ride.REACH and w.Magnitude > 3 and w.Unit:Dot(dir) > Ride.BEAM and f.Y < mid.Y + 16 then
+					if Ride.covered(mouth, f, rocks) then
+						if not (F.hid or {})[p] then
+							F.hid = F.hid or {}
+							F.hid[p] = true
+							d.hid = (d.hid or 0) + 1
+						end
+					else
+						hurt[p] = true
+						M:hurt(p, scaleDmg(TUNE.burn), mouth, { noward = true })
+						M:push(p, dir * 26 + V3(0, 14, 0), 0.4)
+					end
+				end
+			end
+			if pause(0.05) then break end
+		end
+		F.hid, F.sweep = nil, nil
+		for i in crossed do
+			local k = rocks[i]
+			k.hot += 1
+			if k.hot >= 2 then
+				k.out = true
+				M:show(k.name, false)
+				M:cue("dr_burst", { i = i })
+				M:sound("crack", k.at, { pitch = 0.7 })
+			elseif k.hot > 0 then M:cue("dr_hot", { i = i, k = k.hot }) end
+		end
+		tellRocks()
+		if e.alive and kind == "cinder" and d.sweeps % 2 == 0 then -- and some of the ground goes on burning
+			local dir = Ride.sweep(s, s.t + s.time * M:rand(0.3, 0.7))
+			lane(mouth + dir * 12, dir, 62, 8, 7)
+		end
+		pause(0.35)
+	end
 	local function attack(n)
 		local at, p = pick()
 		if not at then
@@ -380,190 +475,283 @@ local function play(M)
 			M:sound("dragon_wing", a.Position, { pitch = 0.8 })
 			if pause(1.75) then return end
 		else
-			if turnTo(at, 1.7, 33) then return end
+			if turnTo(at, 0.9, nil) then return end
 			cf = a.CFrame
 			if p and p.Parent and M:root(p) then at = M:feet(p) end
 			dist = ((at - cf.Position) * FLAT).Magnitude
 			a:SetAttribute("Aim", at + V3(0, 2, 0))
-			if dist < 43 and n % 2 == 0 then
+			if dist < 30 and n % 3 == 0 then
 				Combat.slam({ owner = e, at = M:ground(at), r = 6.5, time = 1.1, dmg = scaleDmg(22), push = 26, kind = "bite", color = K.color })
 				if pause(0.5) then return end
 				Actor.anim(a, "bite")
 				if pause(1.3) then return end
-			else -- it draws breath: the chest burns before the fire does
-				local from = M:ground((cf * CFrame.new(0, 3, -24)).Position)
-				local dir = Kit.unit((at - from) * FLAT, cf.LookVector)
-				Actor.anim(a, "breathe")
-				F.more = 0
-				expose(1.6)
-				M:cue("dr_breath", { actor = a, type = kind, t = workspace:GetServerTimeNow() + 1.25, time = 2.3, dir = dir })
-				M:sound(K.breath, from)
-				if kind == "pale" then
-					Combat.slam({ owner = e, at = from, dir = dir, r = 52, cos = 0.86, shape = "cone", time = 1.4, dmg = scaleDmg(17), push = 40, kind = "scream", color = K.color })
-				else
-					Combat.slam({ owner = e, at = from, dir = dir, len = 74, width = 11, shape = "line", time = 1.35, dmg = scaleDmg(20), kind = "fire", color = K.color, after = function()
-						if e.alive and F.phase == "foot" then lane(from, dir, 74, 10, if kind == "cinder" then 9 else 2.2) end
-					end })
-				end
-				if pause(3.6) then return end
-			end
+			else sweep() if not e.alive then return end end
 		end
 		Actor.anim(a, "idle") -- winded
 		F.more = 0
-		expose(3 + easy * 0.4)
-		pause(2.6)
+		a:SetAttribute("Aim", nil)
+		expose(3.7 + easy * 0.5)
+		M:sound("dragon_growl", a.Position, { pitch = 0.8, vol = 0.8 })
+		pause(3.4)
 	end
-	local function foot()
-		F.up, F.phase = nil, "foot"
-		M:goal("foot")
-		F.frac = F.frac or 1
-		local e = chest(TUNE.foot * Combat.scale().hp, 22)
-		e.hp = e.max * F.frac
-		a:SetAttribute("HpK", F.frac)
+	-- ───────────── HIDE ─────────────
+	local function hide()
+		F.phase = "foot"
+		M:goal("hide")
+		local e = chest(TUNE.hide * Combat.scale().hp, 22)
 		if kind == "tempest" then
 			M:spawn(function()
 				while F.phase == "foot" do
 					task.wait(M:rand(8, 11))
-					if F.phase == "foot" then bolt() end
+					if F.phase == "foot" and not F.sweep then bolt() end
 				end
 			end)
 		end
-		e:stun(4)
-		expose(4) -- it has just fallen out of the sky
-		local n, w = 0, 0
-		while w < 4 and e.alive do w += task.wait(0.1) end
-		if e.alive then
-			Actor.anim(a, "rise")
-			task.wait(1.6)
-		end
-		while e.alive and not F.up do
+		local n = 0
+		while e.alive do
 			n += 1
 			attack(n)
-			F.frac = e.hp / e.max
-			if e.alive and F.frac < 0.5 and not F.half then
+			if e.alive and e.hp / e.max < 0.5 and not F.half then
 				F.half = true
 				M:cue("dr_plate", { half = true, actor = a })
 				M:toast("half", "good")
 				M:sound("crack", a.Position + V3(0, 12, 0))
-				if d.flights < 2 then F.up = true end -- once more into the air, and this time it means it
+				Actor.anim(a, "hurt")
+				pause(0.8)
 			end
 		end
-		if F.up and e.alive then
-			e:remove()
-			F.phase, F.exposed = "up", 0
-			breather(20)
-			roar(3)
-			return false
-		end
-		return true
+		F.phase, F.exposed = "up", 0
+		M:cue("dr_lanes_out", { all = true })
+		table.clear(lanes)
+		breather(25)
+		M:toast("angry", "info")
+		roar(3)
 	end
+	hide()
 	air(1)
-	if not foot() then
-		air(0.6)
-		foot()
-	end
 
-	-- ───────────── the heart ─────────────
-	F.phase = "heart"
+	-- ───────────── ITS BACK ─────────────
+	F.phase = "down"
 	Combat.setActive(false)
 	M:cue("dr_lanes_out", { all = true })
 	table.clear(lanes)
 	a:SetAttribute("Look", Http:JSONEncode({ groups = { type = kind, wound = "open" }, colors = K.look }))
 	a:SetAttribute("Wound", "open")
 	a:SetAttribute("Glow", 1)
-	a:SetAttribute("Mood", "calm")
-	Actor.anim(a, "grounded")
 	M:cue("dr_plate", { gone = true, actor = a })
-	M:sound("dragon_hurt", a.Position + V3(0, 15, 0))
-	M:cue("shake", { k = 0.8, time = 1.2 })
 	M:toast("open", "good")
-	task.wait(1.2)
-	M:goal("heart")
-	d.pull = 0
-	local P = Point.new(M, { reach = TUNE.near, hit = function(p, _, pr)
-		if d.string then return nil end
-		d.pull = math.min(1, d.pull + (0.6 + pr.force + (if pr.trick == "deep" then 0.4 else 0)) / TUNE.pull / math.max(1, pr.rate / 2) / (1 + 0.35 * (M:count() - 1)) * (1 + 0.2 * easy))
-		d.by = p
-		M:cue("dr_pull", { k = d.pull, by = p.UserId })
-		return { k = d.pull }
-	end })
-	d.P = P
-	local chestAt = a.CFrame * CFrame.new(WOUND.off * V3(1, 0.75, 1))
-	P.put("heart", { at = chestAt.Position, r = 3.4, kind = "heart", reach = TUNE.near })
-	M:keep("dr_heart", { actor = a, at = chestAt.Position })
-	local jerk, quiet = 0, 0
-	while d.pull < 1 do
-		quiet += task.wait(0.1)
-		if d.pull > 0.36 * (jerk + 1) and jerk < 2 then -- it isn't as finished as it looks
-			jerk += 1
-			Actor.anim(a, "hurt")
-			M:sound("dragon_growl", a.Position + V3(0, 12, 0))
-			M:cue("shake", { k = 0.5, time = 0.7 })
-			local at = M:ground(chestAt.Position * FLAT + V3(0, a.Position.Y + 4, 0))
-			Combat.setActive(true, M.ctx.players)
-			Combat.slam({ at = at, r = 15, time = 1.2, dmg = scaleDmg(12), push = 44, kind = "stomp", color = K.color })
-			M:spawn(function()
-				task.wait(1.5)
-				Combat.setActive(false)
-				if not d.string then M:anim(a, "grounded") end
-			end)
-		end
-		if quiet > 90 then break end
+	M:goal("climb")
+	M:keep("dr_down", { actor = a, at = a.Position })
+	local on, order = {}, {}
+	local function board(p)
+		if on[p] or #order >= 4 then return end
+		on[p] = true
+		table.insert(order, p.UserId)
+		M:hold(p, true)
+		M:cue("dr_on", { by = p.UserId })
+		M:sound("dragon_step", a.Position)
 	end
+	M:prompt(a.CFrame * CFrame.new(-7, 4, -2), { action = "Climb on", object = "The dragon's back", hold = 0.35, dist = 16 }, function(p) if F.phase == "down" then board(p) end end)
+	M:prompt(a.CFrame * CFrame.new(7, 4, -2), { action = "Climb on", object = "The dragon's back", hold = 0.35, dist = 16 }, function(p) if F.phase == "down" then board(p) end end)
+	local waited, since = 0, nil
+	while true do
+		local dt = task.wait(0.1)
+		waited += dt
+		local up, n = M:up(), 0
+		for _, p in up do
+			if ((M:pos(p) - a.Position) * FLAT).Magnitude < 11 then board(p) end -- near enough to touch is near enough
+			if on[p] then n += 1 end
+		end
+		if n > 0 then since = since or waited end
+		if #up == 0 then waited -= dt end
+		if (n > 0 and n >= #up) or (since and waited - since > 7) or (waited > 20 and #up > 0) then break end
+	end
+	for _, p in M:up() do board(p) end -- nobody is left behind
+	F.phase = "ride"
+	M:keep("dr_down", nil)
+	Actor.anim(a, "rise")
+	M:sound("dragon_growl", a.Position, { pitch = 1.1 })
+	task.wait(1.5)
+	-- up, with you on it
+	local plan: any = { t0 = workspace:GetServerTimeNow() + 0.1, from = a.CFrame, mid = V3(mid.X, a.Position.Y, mid.Z) }
+	d.plan = plan
+	a:SetAttribute("Flying", true)
+	a:SetAttribute("LookAt", nil)
+	Actor.anim(a, "takeoff")
+	M:keep("dr_ride", { actor = a, plan = plan, order = order })
+	M:goal("ride")
+	local function clock() return workspace:GetServerTimeNow() - plan.t0 end
+	local holding, tugged = {}, {}
+	d.pull, d.holding = 0, holding
+	M:on("hold", function(p, v) if on[p] then holding[p] = if type(v) == "table" and v.on == true then clock() else nil end end)
+	local need = TUNE.pull * (1 + 0.4 * (math.max(1, #order) - 1)) / (1 + 0.2 * easy)
+	M:on("beat", function(p, v)
+		if not on[p] or d.string or type(v) ~= "table" or type(v.t) ~= "number" or v.t ~= v.t then return end
+		if math.abs(v.t - clock()) > 0.7 then return end
+		local best, bd = nil, 9
+		for i, b in Ride.beats(plan) do if math.abs(b - v.t) < bd then best, bd = i, math.abs(b - v.t) end end
+		tugged[p] = tugged[p] or {}
+		if not best or tugged[p][best] or bd > Ride.BEAT * 0.5 then return end
+		tugged[p][best] = true
+		local q = if bd < 0.13 then 1 elseif bd < 0.24 then 0.7 else 0.2
+		d.pull = math.min(1, d.pull + q * (0.8 + 0.4 * prof(p).force) / need)
+		d.by = p
+		M:cue("dr_pull", { k = d.pull, by = p.UserId, q = q })
+	end)
+	M:every(0.2, function() -- the server's own dragon goes along behind, for whoever asks where it is
+		if F.phase ~= "ride" and F.phase ~= "home" then return false end
+		Actor.move(a, Ride.at(plan, clock()), 30)
+		return
+	end)
+	M:spawn(function() -- how it flies
+		while F.phase == "ride" or F.phase == "home" do
+			local t = clock()
+			local name = if t < 1.5 then "takeoff" elseif t < 10 then "fly" else "glide"
+			for _, q in Ride.rolls(plan) do
+				if t > q.t - Ride.TELL and t < q.t then name = "fly" elseif t >= q.t and t < q.t + q.time then name = if q.kind == "dive" and t < q.t + q.time * 0.55 then "dive" else "glide" end
+			end
+			if plan.home and t > plan.home + 6.5 then name = "fly" end
+			if plan.home and t > plan.home + 8.4 then name = "land" end
+			M:anim(a, name)
+			if name == "fly" and t - (F.flap or 0) > 1 then
+				F.flap = t
+				M:sound("dragon_wing", a.Position, { vol = 0.6 })
+			end
+			task.wait(0.1)
+		end
+	end)
+	local done = {}
+	while true do
+		task.wait(0.05)
+		local t = clock()
+		for i, q in Ride.rolls(plan) do
+			if not done[i] and t > q.t + 0.3 then -- did you see it coming
+				done[i] = true
+				for _, p in M:players() do
+					if not on[p] then continue end
+					if holding[p] then M:cue("dr_held", { by = p.UserId, i = i }) else
+						d.flung = (d.flung or 0) + 1
+						d.pull = math.max(0, d.pull - 0.14)
+						M:cue("dr_flung", { by = p.UserId, i = i })
+						M:cue("dr_pull", { k = d.pull, by = 0, q = 0 })
+					end
+				end
+			end
+		end
+		local n = 0
+		for _, p in M:players() do if on[p] then n += 1 end end
+		if n == 0 or d.pull >= 1 or t > 66 then break end
+	end
+	-- it has stopped fighting
 	d.string = true
-	P.drop("heart")
-	M:keep("dr_heart", nil)
+	plan = table.clone(plan)
+	plan.calm = clock()
+	d.plan = plan
+	a:SetAttribute("Mood", "calm")
+	M:keep("dr_ride", { actor = a, plan = plan, order = order })
+	M:cue("dr_calm", { plan = plan })
+	M:sound("phoenix_sing", a.Position, { pitch = 0.6, vol = 0.6 })
+	M:goal("choose")
+	while true do -- not in the middle of a roll
+		local busy = false
+		for _, q in Ride.rolls(plan) do if clock() < q.t + q.time + 0.8 and clock() > q.t - Ride.TELL then busy = true end end
+		if not busy then break end
+		task.wait(0.1)
+	end
+	task.wait(1.8)
+	local who = if d.by and d.by.Parent and on[d.by] then d.by else M:up()[1]
+	local c = who and M:choice(who, { speaker = "narrator", key = "ask", auto = 24, choices = { { id = "kind", text = M:line("ask_kind") }, { id = "cruel", text = M:line("ask_cruel") } } }, { timeout = 25, default = "kind" }) or "kind"
+	d.how = c
 	local prize = reward(M)
 	M.prize = prize
-	local how = if (d.downs or 0) == 0 then "given" else "taken"
-	met[kind] = how
+	met[kind] = if c == "kind" then "given" else "taken"
 	M:flag("dragonHunt", { stage = 1, met = met, last = kind })
-	M:ally("dragon", "kind")
-	M:cue("dr_end", { actor = a })
-	M:sound("phoenix_sing", a.Position, { pitch = 0.6, vol = 0.6 })
+	M:ally("dragon", c)
+	M:toast(if c == "kind" then "given" else "taken", if c == "kind" then "good" else "info")
+	if c == "cruel" then M:sound("dragon_hurt", a.Position) else M:sound("dragon_roar", a.Position, { pitch = 1.1 }) end
+	plan = table.clone(plan)
+	plan.home = clock() + 0.6
+	plan.land = Kit.face(M:ground(mid + V3(0, 6, 18)), Vector3.zAxis)
+	d.plan = plan
+	F.phase = "home"
+	M:keep("dr_ride", { actor = a, plan = plan, order = order })
+	M:cue("dr_home", { plan = plan, how = c })
+	M:goal("home")
+	task.wait(10.4)
+	M:keep("dr_ride", nil)
+	F.phase = "done"
+	a:SetAttribute("Flying", nil)
+	Actor.move(a, plan.land, 0)
+	for i, p in M:players() do
+		if on[p] then
+			M:warp(p, Kit.face(M:ground((plan.land * CFrame.new(((i - 1) % 4 - 1.5) * 6, 6, -44)).Position), -plan.land.LookVector))
+			M:hold(p, false)
+		end
+	end
+	M:cue("dr_end", { actor = a, how = c })
 	M:goal("done")
 	if d.by and d.by.Parent then M:award(d.by, M:line("award_string")) end
-	if how == "given" and M:up()[1] then M:award(M:pick(M:up()), M:line("award_stood")) end
-	task.wait(1.5)
-	Actor.anim(a, "rise")
-	a:SetAttribute("LookAt", d.by and d.by.Parent and M:pos(d.by) or mid)
-	M:toast(how, "good")
-	task.wait(2)
-	Actor.anim(a, "spared")
-	task.wait(4.5)
+	if (d.flung or 0) == 0 and M:up()[1] then M:award(M:pick(M:up()), M:line("award_stood")) end
+	a:SetAttribute("LookAt", who and who.Parent and M:pos(who) or mid)
+	if c == "kind" then
+		Actor.anim(a, "idle")
+		task.wait(1.6)
+		M:toast("bow", "good")
+		Actor.anim(a, "spared")
+		task.wait(5)
+	else
+		a:SetAttribute("Glow", nil)
+		Actor.anim(a, "hurt")
+		task.wait(1)
+		M:toast("dark", "info")
+		M:anim(a, "listen")
+		task.wait(4)
+	end
 	Actor.anim(a, "takeoff")
 	M:sound("dragon_wing", a.Position)
 	task.wait(0.8)
 	local up = 0
+	local lift = if c == "kind" then 1 else 0.6 -- it goes heavily, the other way
 	M:every(0.05, function(dt)
 		up += dt
 		if up > 0.9 then M:anim(a, "fly") end
 		local dir = a.CFrame.LookVector * FLAT
-		local at = a.Position + Kit.unit(dir) * dt * math.min(34, up * 14) + V3(0, dt * math.min(16, up * 9), 0)
+		local at = a.Position + Kit.unit(dir) * dt * math.min(34, up * 14) * lift + V3(0, dt * math.min(16, up * 9) * lift, 0)
 		Actor.move(a, CFrame.lookAt(at, at + Kit.unit(dir) + V3(0, 0.12, 0)), 30)
 		return up < 9
 	end)
 	task.wait(3)
-	P.dawn(a.Position, "home")
+	local P = Point.new(M, { reach = 1, hit = function() return nil end })
+	P.dawn(a.Position, if c == "kind" then "home" else "gone")
 	return prize
 end
 Kit.Lines.text.dragon = {
 	goals = {
 		sleep = "It's asleep. It won't be for long",
-		air = "When its chest burns, hit it there. Then get out from under the fire",
-		foot = "It's down! Wait for the light in its chest, and hit it there",
-		heart = "The plate's gone. Get close, and draw a heartstring out",
+		hide = "Fire coming: get behind a rock. When it stops for breath, hit its chest",
+		air = "When its chest burns, hit it. Then get out from under the fire",
+		climb = "It's down. Climb on!",
+		ride = "It looks round: HOLD ON. Between: a tap to every heartbeat",
+		choose = "It has stopped fighting",
+		home = "Hold on to something",
 		done = "Stand still. It's looking at you",
 	},
 	there = "THERE. In the light.",
+	angry = "That was the polite part. It's getting up.",
 	tired = "Nine hundred years old, and it has been flying in circles. It comes down for a sit.",
 	falls = "It's coming DOWN!",
 	half = "The plate has cracked across!",
-	open = "The plate drops off and rings on the stone like a dropped tray.",
-	given = "It gets up. It looks at each of you, slowly, and puts its head down. You could swear it was a bow.",
-	taken = "It gets up. It looks at who fell, and who got up again. It nods, and it does not forgive the hour.",
+	open = "The plate drops off and rings on the stone like a dropped tray. It isn't getting up. Yet.",
+	ask = "The heartstring is out, warm, wound twice round your wrist. The other end is still in the dragon. It's looking at you.",
+	ask_kind = "Cut it short. It can keep the rest. (It will remember)",
+	ask_cruel = "Pull. All of it. (More to sell. It will remember that too)",
+	given = "It breathes in. The light goes back where it lives.",
+	taken = "It comes away all at once. The light in the dragon goes out like a lamp in a window.",
+	bow = "It looks at each of you, slowly, and puts its head down. You could swear it was a bow.",
+	dark = "It looks at your hand, and then at you. Then it doesn't look at you any more.",
 	home = "It goes over the town at breakfast time, quite low. Nobody finishes their egg.",
-	best_given = "Nobody fell", best_taken = "Got up again, and won",
-	award_string = "Has Held A Dragon's Heartstring", award_stood = "Still Standing",
+	gone = "It goes away over the ridge, low, on foot some of the way.",
+	best_given = "Rode the dragon, and let it go", best_held = "Never once let go", best_cruel = "Took all of it",
+	award_string = "Has Held A Dragon's Heartstring", award_stood = "Never Let Go",
 }
 return Kit.mission({ id = "dragon", area = "Area_mountain", minutes = 10, play = play, finish = reward })

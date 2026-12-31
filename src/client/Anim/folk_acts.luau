@@ -4,6 +4,9 @@
 -- still going, or just stands. No caller has to remember to end anything (that was the fault: "wave" and "point" went on for minutes).
 -- Units: x outwards from that shoulder, y from the shoulder, z forward negative; 1.59 = a whole arm. On these bodies: belt -1.25, breastbone -0.4, lips +0.5, eyes +0.8; the far shoulder is x = -1.1.
 local Swish = require("./day_swish")
+local Stamp = require("./day_stamp")
+local DayCase = require("./day_case")
+local DaySeven = require("./day_seven")
 local F = {}
 local sin, max, abs, exp, floor = math.sin, math.max, math.abs, math.exp, math.floor
 local min, pi = math.min, math.pi
@@ -896,6 +899,11 @@ function F.build(H)
 		T.stiff = if t > 0.38 and t < 0.9 then 2.2 else 1.3
 	end
 	A.swish = Swish.build(H, to, A) -- the whole gesture of trying a wand (day chat: client/Anim/day_swish)
+	A.stamp = Stamp.build(H, to, touch, A) -- the inspector fills in his sheet and stamps it (day chat: client/Anim/day_stamp)
+	A.case = DayCase.build(H, to, touch, A) -- the collector and his case (day chat: client/Anim/day_case)
+	A.seven = DaySeven.build(H, to, touch, A) -- the inspector's case with seven hollows (day chat: client/Anim/day_seven)
+	A.sevened = DaySeven.build(H, to, touch, A, DaySeven.SHOWN)
+	A.stamped = Stamp.build(H, to, touch, A, Stamp.SHOWN)
 	function A.lift(T, c) -- holds the thing before his eyes and turns it to the light
 		c.carrying = true
 		A.idle(T, c)

@@ -444,6 +444,7 @@ local function watch()
 	if vis.out > 0 and all == 0 then vis.back = true end
 end
 local phases, last, drawn = {}, nil, 0
+local cards = {} :: any
 local t0 = os.clock()
 local function serious()
 	local n = 0
@@ -532,6 +533,107 @@ while S.now() < SECONDS and serious() < 12 do
 			if n < 90 or lights < 2 or ws:FindFirstChild("DayFair") then table.insert(W.errors, "the fair is not as it should be") end
 			CS.data.dayKind, CS.data.phase = kind, phase
 		end
+		do -- the collector's coach (client/DayCoach) on the road that stands here
+			local CS, DC = W.require("src/client/ClientState"), W.require("src/client/DayCoach")
+			local M = ws:FindFirstChild("Area_road"):FindFirstChild("Markers")
+			local pts = {}
+			for _, n in { "WalkA1", "WalkA2", "WalkA3", "Door", "WalkA4", "WalkA5", "WalkA6" } do table.insert(pts, M:FindFirstChild(n).Position) end
+			local q = { n = 77, come = env.workspace:GetServerTimeNow(), points = pts }
+			CS.changed:Fire({ coach = q })
+			local parts, horse, away = 0, false, 0
+			local function cost() local c = os.clock() for _ = 1, 20 do W.step(1 / 60, 1 / 60) end return (os.clock() - c) * 50 end
+			local with = {}
+			for i = 1, 260 do
+				if i == 20 or i == 125 then table.insert(with, cost()) end
+				if i == 130 then q = table.clone(q) q.board = env.workspace:GetServerTimeNow() CS.changed:Fire({ coach = q }) end
+				if i == 160 then q = table.clone(q) q.go = env.workspace:GetServerTimeNow() CS.changed:Fire({ coach = q }) end
+				W.step(0.1, 1 / 10)
+				local f = ws:FindFirstChild("DayCoach")
+				if f then local n = 0 for _, d in f:GetDescendants() do if d:IsA("BasePart") then n += 1 end end parts = math.max(parts, n) horse = horse or f:FindFirstChild("unicorn") ~= nil away = i end
+			end
+			CS.changed:Fire({ coach = "" })
+			W.step(0.1, 1 / 10)
+			print(string.format("  one frame here: %.1f ms with the coach driving, %.1f standing, %.1f without it", with[1], with[2], cost()))
+			print(`  the coach: {parts} parts, horse {horse}, here for {away / 10} s, gone {not DC.isHere()}`)
+			if parts < 30 or not horse or DC.isHere() then table.insert(W.errors, "the coach is not as it should be") end
+		end
+		do -- the savings jar (client/DayJar) on the counter that stands here
+			local CS, DJ = W.require("src/client/ClientState"), W.require("src/client/DayJar")
+			local coins, phase = CS.data.coins, CS.data.phase
+			CS.data.phase, CS.data.coins = "Day", 3
+			for _ = 1, 20 do W.step(0.1, 1 / 10) end
+			local f = ws:FindFirstChild("DayJar")
+			local low, most = DJ.level(), 0
+			CS.data.coins = 60
+			for _ = 1, 40 do W.step(0.05, 1 / 20) local n = 0 for _, d in f and f:GetChildren() or {} do if d:IsA("BasePart") then n += 1 end end most = math.max(most, n) end
+			print(`  the jar: stands {f ~= nil}, level {low} then {DJ.level()}, {most - 1} coins in the air at most`)
+			if not f or not low or low > 5 or DJ.level() ~= 10 or most < 4 then table.insert(W.errors, "the jar is not as it should be") end
+			for _ = 1, 20 do W.step(0.1, 1 / 10) end
+			local lid = DJ.lid() -- and it is bought from the jar: over it goes, empty, the coins on the counter
+			CS.data.phase = "Closing"
+			for _ = 1, 4 do W.step(0.1, 1 / 10) end
+			CS.data.coins = 0
+			local flat, out = 0, 0
+			for i = 1, 34 do W.step(0.05, 1 / 20) if i == 34 and f then for _, d in f:GetChildren() do if d:IsA("Part") and math.abs(d.Size.X - 0.025) < 1e-3 then flat += 1 if d.Position.Y > -100 then out += 1 end end end end end
+			print(`  bought from the jar: a seat for the moth {lid ~= nil}, {out} of {flat} coins on the counter`)
+			if not lid or flat < 40 or out < flat then table.insert(W.errors, "the jar did not tip") end
+			for _ = 1, 100 do W.step(0.1, 1 / 10) end
+			CS.data.coins, CS.data.phase = coins, phase
+		end
+		do -- the inspector's board, pen and stamp (client/DaySheet, Anim/day_stamp), in the hands of whoever is here
+			local DS = W.require("src/client/DaySheet")
+			local who
+			for _, p in ws:FindFirstChild("Actors"):GetChildren() do local r = W.require("src/client/ActorRenderer").rigOf(p) if r and r:boneCF("HandL") then who = p break end end
+			if who then
+				who:SetAttribute("Stars", 3)
+				who:SetAttribute("AnimT0", env.workspace:GetServerTimeNow())
+				who:SetAttribute("Anim", "stamp")
+				local out, marks, near, low, high = 0, 0, 0, 99, 0
+				for i = 1, 130 do
+					W.step(0.1, 1 / 10)
+					local f = ws:FindFirstChild("DaySheet")
+					if f then
+						out = i / 10
+						marks = 0
+						for _, d in f:GetDescendants() do if string.find(d.Name, "^star_") and d.Transparency == 0 then marks += 1 end end
+						local at = DS.where()
+						if at then near, low, high = math.max(near, (at - who.Position).Magnitude), math.min(low, at.Y - who.Position.Y), math.max(high, at.Y - who.Position.Y) end
+					end
+				end
+				who:SetAttribute("Anim", "idle")
+				print(`  the inspector's board: out for {out} s, {marks} stars, never further from him than {string.format("%.1f, between %.1f and %.1f high", near, low, high)}, gone {not DS.isOut()}`)
+				if out < 8 or marks ~= 3 or near > 6 or DS.isOut() then table.insert(W.errors, "the board is not as it should be") end
+				-- and his case: the second legend goes into it, the first lies there already
+				local CS, D7 = W.require("src/client/ClientState"), W.require("src/client/DaySeven")
+				local was = CS.data.flags
+				CS.data.flags = { seven = { oak = true } }
+				who:SetAttribute("Seven", "wood")
+				who:SetAttribute("AnimT0", env.workspace:GetServerTimeNow())
+				who:SetAttribute("Anim", "seven")
+				local held, parts7 = 0, 0
+				for i = 1, 125 do W.step(0.1, 1 / 10) local f = ws:FindFirstChild("DaySeven") if f then held = i / 10 parts7 = #f:GetDescendants() end end
+				who:SetAttribute("Anim", "idle")
+				CS.data.flags = was
+				print(`  the seven hollows: out for {held} s, {parts7} pieces, gone {not D7.isOut()}`)
+				if held < 9 or parts7 < 20 or D7.isOut() then table.insert(W.errors, "the seven hollows are not as they should be") end
+			else print("  nobody here to hold the board") end
+		end
+		do -- his case on the counter (client/DayCase)
+			local CS, DC = W.require("src/client/ClientState"), W.require("src/client/DayCase")
+			local M = ws:FindFirstChild("Area_road"):FindFirstChild("Markers")
+			local him
+			for _, p in ws:FindFirstChild("Actors"):GetChildren() do local r = W.require("src/client/ActorRenderer").rigOf(p) if r and r:boneCF("HandL") then him = p break end end
+			if him then him:SetAttribute("AnimT0", env.workspace:GetServerTimeNow()) him:SetAttribute("Anim", "case") end
+			CS.changed:Fire({ case = { n = 5, actor = him, at = env.workspace:GetServerTimeNow(), cf = M:FindFirstChild("Customer").CFrame, r = 5, wands = { { model = "wand_a_fine", r = 5 }, { model = "wand_b_fine", r = 3 } } } })
+			local n, long = 0, 0
+			for i = 1, 90 do
+				W.step(0.1, 1 / 10)
+				local f = ws:FindFirstChild("DayCase")
+				if f then long = i / 10 local c = 0 for _, d in f:GetDescendants() do if d:IsA("BasePart") then c += 1 end end n = math.max(n, c) end
+			end
+			print(`  his case: {n} parts, {long} s, gone {not DC.isOut()}`)
+			if n < 12 or long < 5 or DC.isOut() then table.insert(W.errors, "the case is not as it should be") end
+		end
 		do -- the ride to town (client/Story toTown), on the real maps: world/build Area_road3, Street, Shop2 first
 			local St, old = W.require("src/client/Story.luau"), ws:FindFirstChild("Area_road")
 			old.Name = "Elsewhere"
@@ -553,6 +655,15 @@ while S.now() < SECONDS and serious() < 12 do
 			end
 			print(`  to town: {seconds} s, {most} pieces on the road, horse {horse}, left behind {ws:FindFirstChild("WagonRide") ~= nil}, dark lamps {shop0} before, {dark("Shop2")} after`)
 			if not horse or most < 30 or seconds < 18 or seconds > 34 or ws:FindFirstChild("WagonRide") or dark("Shop2") > shop0 then table.insert(W.errors, "the ride to town is not as it should be") end
+			-- and again, by somebody who has seen it: he holds the button from the start
+			local Con = W.require("src/client/Controls.luau")
+			local isDown, long = Con.isDown, 0
+			Con.isDown = function(n) return n == "Back" end
+			St.play("ShopUpgrade", { from = 1, to = 2, name = "Lantern Lane", seconds = 7 })
+			for i = 1, 400 do W.step(0.1, 1 / 10) if not St.busy() then break end long = i / 10 end
+			Con.isDown = isDown
+			print(`  the same, skipped: {long} s, left behind {ws:FindFirstChild("WagonRide") ~= nil}, dark lamps {dark("Shop2")}`)
+			if long > 9 or long < 5 or St.busy() or ws:FindFirstChild("WagonRide") or dark("Shop2") > shop0 then table.insert(W.errors, "the ride to town cannot be skipped") end
 			for _, n in { "Area_road3", "Street", "Shop2" } do ws:FindFirstChild(n):Destroy() end
 			old.Name = "Area_road"
 		end
@@ -576,6 +687,7 @@ while S.now() < SECONDS and serious() < 12 do
 	W.step(0.25, 1 / 8)
 	if MONKEY and (turn % 4 == 0 or REAL and last == "Night") then monkey() end
 	forward()
+	do local DC = W.require("src/client/DayChapter") local up = DC.isUp() and DC.now() or nil if up and up ~= cards.last then table.insert(cards, "chapter " .. up .. " at " .. tostring(last)) end cards.last = up end
 	spent.client += os.clock() - c0
 	sv.RunService.PreSimulation:Fire(0.125)
 	sv.RunService.PostSimulation:Fire(0.125)
@@ -598,6 +710,7 @@ for _, e in W.errors do
 	end
 	uniq[key] += 1
 end
+print("  chapter cards shown: " .. (#cards > 0 and table.concat(cards, ", ") or "none"))
 print(`\nphases {table.concat(phases, " ")} · {inbox} messages reached the client · most actors {most}, drawn {drawn} · client sent {#W.sent} · {W.instances} instances · {string.format("%.0f", os.clock() - t0)} s`)
 local function list(t) local r = {} for k, v in t do table.insert(r, k .. " " .. v) end table.sort(r) return table.concat(r, ", ") end
 print("client sent: " .. list(ignored))

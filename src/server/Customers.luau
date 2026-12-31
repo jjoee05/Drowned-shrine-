@@ -28,6 +28,8 @@ local Patterns = require("./Patterns")
 local Cast = require("./Cast")
 local Deeds = require("./Deeds")
 local Wonder = require("./DayWonder")
+local DayCoach = require("./DayCoach")
+local DayCase = require(Shared.DayCase)
 local Customers = {}
 local D = State.data
 local rng = Cast.rng
@@ -101,6 +103,8 @@ local function mover(e)
 		local a = e.actor
 		Actor.anim(a, "walk")
 		local t0, way = os.clock(), Cast.dry(Cast.path(goal.Position, a.Position), a.Position) -- round the puddles, not through them
+		if e.case.out then table.insert(way, 1, e.case.out) e.case.out = nil end -- down the step first
+		if e.gone and e.case.back then table.insert(way, #way, e.case.back) end -- and up it again
 		local o = { a = a.Position, stuck = 0, room = if Cast.indoors() then 1.5 else 3.2 }
 		for i, target in way do
 			o.b = target
@@ -142,7 +146,7 @@ local function mover(e)
 	if e.actor.Parent then e.actor:Destroy() end
 end
 local function enter(case)
-	local start = Cast.spot("QueueStart")
+	local start = case.from or Cast.spot("QueueStart") -- from: out of the door of his own coach (server/DayCoach)
 	local look = case.look
 	local actor
 	if case.special == "hollow" then
@@ -173,7 +177,7 @@ local function leave(e, speed: number?, spot: string?, how: string?) -- how: gla
 	e.actor:SetAttribute("Going", how)
 	if how == "glad" then e.speed *= 1.12 elseif how == "sad" then e.speed *= 0.82 end
 	if e.actor:GetAttribute("Lamp") then e.actor:SetAttribute("Lamp", "hand") end -- they pick their light up again
-	e.goal = Cast.spot(spot or (if rng() < 0.5 then "QueueEnd" else "QueueStart"))
+	e.goal = e.case.home or Cast.spot(spot or (if rng() < 0.5 then "QueueEnd" else "QueueStart"))
 end
 local SPOTS = { "Customer", "Queue1", "Queue2", "Queue3" }
 local function clear(cf, e): boolean -- has the one before him left the place?
@@ -332,6 +336,7 @@ end
 local PAID = 0.92 -- seconds until the coins leave their hand (Anim/folk_acts pay)
 local function sell(s, wand, price, m, player)
 	local c = s.case
+	s.sold = wand
 	Economy.removeWand(wand.id)
 	wand.history ..= `. Sold to {c.name} on day {D.day}`
 	Economy.coins(price)
@@ -352,7 +357,7 @@ local function sell(s, wand, price, m, player)
 	task.wait(0.45)
 	Cast.toast("sold", { wand = wand.name, coins = price, name = c.name }, "Sold {wand} for {coins}", "good", "coin")
 	local thanks = Util.fill(Util.pick(rng, c.want.thanks or { "Lovely. Thank you." }), c.vars)
-	if s.remark then thanks = s.remark .. (if #s.remark + #thanks < 110 then " " .. thanks else "") end -- what they think of it, in the same breath
+	if s.remark then thanks = s.remark .. (if #thanks > 0 and #s.remark + #thanks < 110 then " " .. thanks else "") end -- what they think of it, in the same breath
 	speak(s, thanks, if m > 0.55 then "jolly" else nil, glad(s, m))
 	task.delay(1.6, function() Players.autoEquip() end) -- the next wand is in the hand for the next customer
 	local happy = math.clamp(m * 0.75 + (if price <= c.budget then 0.25 else 0.05), 0, 1)
@@ -461,7 +466,7 @@ local function test(s, wand, player): number
 		Net.all("FX", "cast", tip, { color = Items.materials[wand.core].color, m = m, small = true })
 		Net.all("Sound", "wand_good", tip.Position, { pitch = 0.85 + 0.3 * m })
 		task.wait(math.max(0.45, clock.hold)) -- they stand under it with their mouth open; thank you comes after
-		s.remark = liked or Remarks.wand(rng, wand, m, used)
+		s.remark = if c.collect then DayCoach.remark(rng, wand) else liked or Remarks.wand(rng, wand, m, used)
 	end
 	s.reasons = reasons
 	return m
@@ -622,19 +627,19 @@ local function serve(e)
 		Economy.day.refused += 1
 		Economy.stat(s.by, "refused", 1)
 		Economy.rep(Balance.rep.refused)
-		speak(s, Cast.bark("refused", c.vars, "Well! I shall tell my sister."), "sad", "shake")
+		speak(s, if c.collect then DayCase.REFUSED else Cast.bark("refused", c.vars, "Well! I shall tell my sister."), if c.collect then "dry" else "sad", if c.collect then "nod" else "shake")
 		history(s, "refused")
 		task.wait(1.6)
 		leave(e, nil, nil, "sad")
 	elseif outcome == "nothing" then
 		local tried = next(s.tested) ~= nil
-		speak(s, Util.fill(Util.pick(rng, if tried then { "Never mind. The right one isn't made yet. I'll come by again.", "Not today, then. No harm done.", "It'll turn up. They do. Good evening to you." } else { "Nothing made yet? I'll come back when there is.", "Another day, then. Mind the damp." }), c.vars), "kind", "nod")
+		speak(s, if c.collect then DayCase.NOTHING else Util.fill(Util.pick(rng, if tried then { "Never mind. The right one isn't made yet. I'll come by again.", "Not today, then. No harm done.", "It'll turn up. They do. Good evening to you." } else { "Nothing made yet? I'll come back when there is.", "Another day, then. Mind the damp." }), c.vars), "kind", "nod")
 		history(s, "left")
 		task.wait(2.6)
 		leave(e)
 	elseif outcome == "left" then
 		if c.special ~= "order" then 
-			if s.none then speak(s, Cast.bark("none_fit", c.vars, "None of them's mine, is it? I'll try tomorrow. They were good bangs."), "warm", "shake")
+			if c.collect then speak(s, DayCase.NOTHING, "dry", "nod") elseif s.none then speak(s, Cast.bark("none_fit", c.vars, "None of them's mine, is it? I'll try tomorrow. They were good bangs."), "warm", "shake")
 			else speak(s, Cast.bark("gave_up", c.vars, "I've been standing here so long I've forgotten what I'm angry about."), "angry", "angry") end
 		end
 		if s.touched then Economy.rep(Balance.rep.ignored) end
@@ -643,6 +648,7 @@ local function serve(e)
 		leave(e, if s.none then nil else 6.4, nil, if s.none then "sad" else "cross")
 	else
 		task.wait(if c.quick then 0.7 else math.clamp(Cast.seconds(s.lastText or "") * 0.75, 2.6, 4.2))
+		if c.collect and s.sold then DayCoach.keep(e, s.sold) end
 		leave(e, nil, nil, if s.great then "glad" else nil)
 	end
 	if c.special == "order" then
@@ -755,7 +761,10 @@ function Customers.runDay()
 			local nextCase = todo[1]
 			-- Hollow does not queue. He comes when everybody else has gone.
 			if nextCase.special == "hollow" and #line > 0 then break end
-			table.insert(line, enter(table.remove(todo, 1)))
+			local comes = table.remove(todo, 1)
+			if comes.collect then pcall(DayCoach.fetch, comes, line) end
+			table.insert(line, enter(comes))
+			if comes.from then DayCoach.watch(line[#line]) end
 			shuffleUp()
 			task.wait(0.8 + rng() * 1.2)
 		end

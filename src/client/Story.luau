@@ -201,6 +201,7 @@ function Story.stop(quick)
 	black(false, if quick then 0.35 else 0.8)
 	hush()
 	skip.Visible = false
+	if film.word then film.word() end
 	if film.after_ then
 		local ok, e = pcall(film.after_, quick)
 		if not ok then warn(`[Story] {film.id}, afterwards: {e}`) end
@@ -247,29 +248,7 @@ local function pitch(map) -- where it stands: the middle of the wagon's own clot
 end
 -- MOVING TO TOWN (owner: day): the wagon with a horse before it, past you on the forest road; then from its own bench over the horse's ears down the Lane; then it stands there and its lamps wake (unveil).
 -- Where everything is at any moment: Shared/DayRide. All of it only on this screen. The horse is the unicorn's body in another coat; is it not loaded, then the wagon knows the way by itself.
-local function horse(parent)
-	local Beast, R = opt("BeastRig"), require(Shared.DayRide)
-	local anims = script.Parent:FindFirstChild("Anim")
-	local mod = anims and anims:FindFirstChild("unicorn")
-	if not Beast or not mod then return nil end
-	local ok, rig = pcall(Beast.new, "unicorn", { scale = R.SCALE }, parent)
-	local got, fn = pcall(require, mod)
-	if not ok or not rig or not got then return nil end
-	for piece, part in rig.skin do
-		local hide = false
-		for _, n in R.HIDE do hide = hide or string.find(piece, n) ~= nil end
-		local c = if string.find(piece, "^hair") then R.COAT.mane else R.COAT[string.match(piece, "_(%a+)$") or ""]
-		if hide then part.Transparency = 1 elseif c then part.Color = Color3.new(c[1], c[2], c[3]) end
-	end
-	local s = { anim = "walk", animT = 0, speed = 0, tells = {}, seed = 5, attr = function(n) return if n == "Trust" then 1 elseif n == "Glow" then 0 else nil end }
-	return { rig = rig, step = function(cf, speed, dt)
-		local want = if speed > 0.6 then "walk" else "alert"
-		if s.anim ~= want then s.anim, s.animT = want, 0 else s.animT += dt end
-		s.root, s.speed = cf, speed
-		pcall(fn, rig, s, workspace:GetServerTimeNow(), math.min(dt, 0.1))
-		rig:apply(cf * (rig.mem.rootOffset or CFrame.identity))
-	end }
-end
+local function horse(parent) local H = opt("DayHorse") return H and H.new(parent) or nil end
 local unveil_ -- further down
 local function toTown(film, p)
 	local R = require(Shared.DayRide)
@@ -357,6 +336,7 @@ local function toTown(film, p)
 	end
 	film:mood("Area_road")
 	film.length = 40
+	film.canSkip, film.wait = true, true -- hold to skip: while we are on the road the town is still being put up, so it is granted at the end of the road
 	black(true, 0)
 	veil.BackgroundTransparency = 0
 	local a, b, c = w4.Position, w5.Position, w6.Position
@@ -373,6 +353,12 @@ local function toTown(film, p)
 		if not F then return Story.stop(true) end
 		task.wait(0.5) -- the last of it streams in
 		if run ~= film then return end
+		film.wait = nil
+		if film.asked then -- we are put down in the new shop a moment after it stands
+			task.wait(0.6)
+			if run == film then Story.stop(true) end
+			return
+		end
 		film:mood("Closing")
 		local P = (F * CFrame.new(3, 0, 0)).Position
 		clear_(shop, CFrame.new(P))
@@ -749,7 +735,7 @@ local function beatClock(dt) -- every frame: the clock, the thumb on the button
 		Story.stop()
 		return
 	end
-	if film.def.noSkip then return end
+	if film.def.noSkip and not film.canSkip then return end
 	if t > 0.9 and not skip.Visible then skip.Visible = true end
 	local Controls = opt("Controls")
 	local down = film.finger == true
@@ -764,7 +750,19 @@ local function beatClock(dt) -- every frame: the clock, the thumb on the button
 		film.lamps = n
 		for i, r in ring do r.BackgroundTransparency = if i <= n then 0 else 0.85 end
 	end
-	if film.held >= HOLD then Story.stop(true) end
+	if film.held >= HOLD then
+		if not film.wait then return Story.stop(true) end
+		if not film.asked then -- not yet: the place we would come out in is still being put up. It is remembered
+			film.asked = true
+			sound("ui_tick", 0.5, 1.3)
+			local l = skip:FindFirstChildWhichIsA("TextLabel")
+			if l then
+				local was = l.Text
+				l.Text = "Nearly there"
+				film.word = function() l.Text = was end
+			end
+		end
+	end
 end
 
 function Story.init()
