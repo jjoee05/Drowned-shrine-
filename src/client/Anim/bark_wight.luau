@@ -344,6 +344,7 @@ return function(rig, s, t, dt)
 	end
 	B.apply(rig, P)
 	-- the light inside: gutters like a candle in a draught
+	if s.attr("Flare") then q.glow = 1.35 end -- the last quarter of a second before the blow
 	local k = math.clamp(q.glow * (s.mood == "angry" and 1.1 or 1) * (0.9 + 0.1 * B.wander(t * 9, s.seed)), 0, 1.35)
 	local base = s.attr("GlowColor")
 	local hot = WARM

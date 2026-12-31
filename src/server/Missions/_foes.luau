@@ -44,6 +44,15 @@ function Foes.spawn(M, kind, cf, o)
 	if K.scale then look.scale = K.scale end
 	local a = M:actor(K.model, cf, { Look = look, Mood = "angry", Foe = kind, WandColor = o.wandColor or "#b46bff" }, nil, kind)
 	local wood = K.model == "bark_wight"
+	-- moonlight on its edges, from behind and above: you read a dark thing by its outline. It jumps when an arm goes up
+	local hook, edge = Instance.new("Attachment"), Instance.new("PointLight")
+	hook.Name, hook.Position = "Edge", V3(0, (K.height or 3) * 1.9, 2.6)
+	edge.Color, edge.Range, edge.Brightness, edge.Shadows = Color3.fromHex("#b9ccff"), 9, 1.3, false
+	edge.Parent, hook.Parent = hook, a
+	local function flare(k) -- 0 calm, 1 the arm is up, 2 now
+		edge.Brightness = 1.3 + 2.2 * k
+		a:SetAttribute("Flare", if k >= 2 then true else nil)
+	end
 	local foe = { a = a, kind = kind, K = K, dead = false, M = M, group = o.group or {} }
 	table.insert(foe.group, foe)
 	local function anim(n) M:anim(a, K.anim[n] or n) end
@@ -111,10 +120,12 @@ function Foes.spawn(M, kind, cf, o)
 		play("wind")
 		a:SetAttribute("LookAt", M:pos(p) + V3(0, 1.5, 0))
 		Combat.tell(a, { time = wind, kind = "melee" })
+		flare(1)
 		local t = 0
 		while t < wind do -- it goes on turning to you until the arm comes down
 			t += task.wait(0.05)
-			if off() then return end
+			if off() then flare(0) return end
+			if t > wind - 0.28 then flare(2) end
 			if t > wind - 0.24 and M:root(p) then -- and it comes in with the blow: until then it stands where you can see all of it
 				local v = (M:feet(p) - a.Position) * FLAT
 				local go = math.min(v.Magnitude - (K.reach - 0.9), 1.5)
@@ -122,6 +133,7 @@ function Foes.spawn(M, kind, cf, o)
 			elseif t < wind * 0.7 and M:root(p) then Actor.move(a, CFrame.new(a.Position) * a.CFrame.Rotation:Lerp(Kit.face(Vector3.zero, M:feet(p) - a.Position, a.CFrame.LookVector), 0.16), 0) end
 		end
 		play("strike")
+		flare(0)
 		M:sound("whoosh", a.Position)
 		local fwd = a.CFrame.LookVector * FLAT
 		for _, q in M:up() do
@@ -154,6 +166,8 @@ function Foes.spawn(M, kind, cf, o)
 	end
 	local function leap(p) -- jumps to where you stood when it crouched: step aside
 		play("wind")
+		flare(1)
+		task.delay(1.05, flare, 0)
 		local from, to = a.Position, M:ground(M:feet(p))
 		Combat.slam({ owner = foe.e, at = to, r = 4.2, time = 1.05, dmg = K.dmg * 1.25 * dmgMul, push = 22, kind = "leap", noward = true })
 		task.wait(0.6)
@@ -169,6 +183,8 @@ function Foes.spawn(M, kind, cf, o)
 	end
 	local function castAt(p)
 		play("wind")
+		flare(1)
+		task.delay(K.wind + 0.1, flare, 0)
 		a:SetAttribute("Aim", M:pos(p))
 		Combat.tell(a, { time = K.wind, kind = "bolt", color = a:GetAttribute("WandColor") })
 		local t = 0

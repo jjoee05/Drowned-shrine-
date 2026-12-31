@@ -723,7 +723,7 @@ local function serve(e)
 			end
 		end
 		s.idle = if untried or Crafting.busy() or a then 0 else (s.idle or 0) + 1
-		if s.idle >= (if any then 5 else 40) then
+		if s.idle >= (if any then 5 elseif c.special == "hollow" then 9 else 40) then
 			outcome = "nothing"
 			break
 		end
@@ -1044,10 +1044,16 @@ function Customers.runDay()
 			Cast.toast("sold_out_day", {}, "SOLD OUT! Every last one.", "good", "star")
 			Cast.say(e.case.name, Cast.bark("sold_out", e.case.vars, "Sold out? On this road? I'll be first in the queue tomorrow, then."), { actor = e.actor, wait = false })
 			task.wait(3)
+			-- THE LAST DAY COMES ALL THE SAME (31 Dec): the Inspector stood at the end of this list and was sent home with it, whenever we had sold out before his turn; then nothing ever ended, day after day
+			local last = nil
+			for _, q in todo do if q.special == "hollow" then last = q end end
 			todo = {}
 			for _, q in line do leave(q) end
 			line = {}
-			break
+			if not last then break end
+			table.insert(todo, last)
+			refill()
+			continue
 		end
 		local ok, err = pcall(if e.case.special == "ambrose" then serveAmbrose else serve, e)
 		if not ok then -- never let one bad customer end the day
