@@ -18,7 +18,7 @@ local REACH = 13 -- studs: as far as the prompt itself
 function Give.order(wands, players, mine, uid) -- the wands this player may take up, always in the same order
 	local others, l = {}, {}
 	for k, p in players or {} do if tostring(k) ~= tostring(uid) and p.wandId then others[p.wandId] = true end end
-	for id, w in wands or {} do if not others[id] then table.insert(l, { id = id, w = w }) end end
+	for id, w in wands or {} do if not others[id] and not w.keep then table.insert(l, { id = id, w = w }) end end
 	table.sort(l, function(a, b)
 		local x, y = a.w.grade or 0, b.w.grade or 0
 		return if x ~= y then x > y else tostring(a.id) < tostring(b.id)

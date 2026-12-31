@@ -120,7 +120,7 @@ local shown: { [number]: { part: BasePart, id: string } } = {}
 local function showStock()
 	-- the six best wands lie about the shop
 	local list = {}
-	for _, w in D.wands do table.insert(list, w) end
+	for _, w in D.wands do if not w.keep then table.insert(list, w) end end
 	table.sort(list, function(a, b) return if a.grade ~= b.grade then a.grade > b.grade else a.id < b.id end)
 	for i = 1, 6 do
 		local w, cur = list[i], shown[i]

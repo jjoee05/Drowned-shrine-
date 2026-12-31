@@ -88,6 +88,45 @@ function Draw.stroke(a, b, thick, color, o)
 	end
 	return p
 end
+-- a wisp of moving air: soft at both ends, never an edge.   Draw.wisp(color, width) → { set(a, b, bend, k 0..1), free() }
+function Draw.wisp(color, width, emission)
+	local holder = Instance.new("Part")
+	holder.Name, holder.Anchored, holder.CanCollide, holder.CanQuery, holder.CanTouch, holder.CastShadow = "Wisp", true, false, false, false, false
+	holder.Transparency, holder.Size, holder.CFrame = 1, V3(0.1, 0.1, 0.1), CF()
+	local a0, a1, beam = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
+	a0.Parent, a1.Parent = holder, holder
+	beam.Attachment0, beam.Attachment1, beam.FaceCamera, beam.Segments = a0, a1, true, 10
+	beam.LightEmission, beam.LightInfluence, beam.Color = emission or 0.35, if emission then 0 else 0.4, ColorSequence.new(Draw.color(color))
+	beam.Width0, beam.Width1, beam.Enabled = width, width * 0.4, false
+	beam.Parent = holder
+	holder.Parent = folder
+	local shown = -1
+	return {
+		part = holder,
+		set = function(a, b, bend, k)
+			k = math.floor(math.clamp(k, 0, 1) * 12 + 0.5) / 12 -- twelve strengths: a new sequence only when it would show
+			if k <= 0 then
+				if shown ~= 0 then shown = 0 beam.Enabled = false end
+				return
+			end
+			local d = b - a
+			local len = math.max(d.Magnitude, 0.1)
+			local x = d / len
+			local up = if math.abs(x.Y) > 0.95 then Vector3.xAxis else Vector3.yAxis
+			local z = x:Cross(up).Unit
+			local y = z:Cross(x)
+			a0.CFrame = CFrame.fromMatrix(a, (x + y * bend).Unit, (y - x * bend).Unit)
+			a1.CFrame = CFrame.fromMatrix(b, (x - y * bend * 0.6).Unit, (y + x * bend * 0.6).Unit)
+			beam.CurveSize0, beam.CurveSize1 = len / 3, len / 3
+			if k ~= shown then
+				shown = k
+				beam.Enabled = true
+				beam.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.35, 1 - 0.34 * k), NumberSequenceKeypoint.new(0.7, 1 - 0.2 * k), NumberSequenceKeypoint.new(1, 1) })
+			end
+		end,
+		free = function() holder:Destroy() end,
+	}
+end
 -- ── spells in flight ──
 local bolts = {}
 local function sparkle(parent, color, rate)
@@ -105,12 +144,86 @@ local function sparkle(parent, color, rate)
 end
 -- a soft ball of light that always faces you: the glow round a spell. Nothing in Roblox glows softly by itself; this picture does
 local glowId = nil
-function Draw.halo(parent, color, size, trans)
+local function glowImage()
 	if glowId == nil then
 		local ok, id = pcall(function() return require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").gen.AssetIds).images.fx_glow end)
 		glowId = if ok and id then "rbxassetid://" .. string.format("%.0f", id) else false
 	end
-	if not glowId then return nil end
+	return glowId
+end
+-- heat coming up out of the ground along a line: one soft glow drawn out long, no edge anywhere.   Draw.seam(a, b, color, width) → { set(k 0..1), free(time?) }
+function Draw.seam(a, b, color, width)
+	color = Draw.color(color)
+	local h = Instance.new("Part")
+	h.Name, h.Anchored, h.CanCollide, h.CanQuery, h.CanTouch, h.CastShadow = "Seam", true, false, false, false, false
+	h.Transparency, h.Size, h.CFrame = 1, V3(0.1, 0.1, 0.1), CF((a + b) / 2)
+	local a0, a1, beam = Instance.new("Attachment"), Instance.new("Attachment"), nil
+	a0.Position, a1.Position = a - h.Position, b - h.Position
+	a0.Parent, a1.Parent = h, h
+	local image = glowImage()
+	if image then
+		beam = Instance.new("Beam")
+		beam.Name, beam.Texture, beam.TextureMode, beam.TextureLength, beam.TextureSpeed = "fx_glow", image, Enum.TextureMode.Stretch, 1, 0
+		beam.Attachment0, beam.Attachment1, beam.FaceCamera, beam.Segments = a0, a1, true, 1
+		beam.LightEmission, beam.LightInfluence, beam.Color = 1, 0, ColorSequence.new(color)
+		beam.Width0, beam.Width1, beam.Enabled = width, width, false
+		beam.Parent = h
+	end
+	h.Parent = folder
+	local shown, gone = 0, false
+	local function set(k)
+		k = math.floor(math.clamp(k, 0, 1) * 14 + 0.5) / 14
+		if gone or not beam or k == shown then return end
+		shown = k
+		beam.Enabled = k > 0
+		beam.Transparency = NumberSequence.new(1 - 0.75 * k)
+	end
+	return { part = h, set = set, free = function(time)
+		local k0, n = shown, 6
+		for i = 1, if time then n else 0 do task.delay(time * i / n, function() if not gone then set(k0 * (1 - i / n)) end end) end
+		task.delay(time or 0, function() gone = true h:Destroy() end)
+	end }
+end
+-- light running round in water: a ring with no line in it, uneven, brighter here than there.   Draw.ring(color, n) → { set(at, radius, k 0..1, width), free() }
+function Draw.ring(color, n)
+	color = Draw.color(color)
+	n = n or 8
+	local h = Instance.new("Part")
+	h.Name, h.Anchored, h.CanCollide, h.CanQuery, h.CanTouch, h.CastShadow = "Ring", true, false, false, false, false
+	h.Transparency, h.Size, h.CFrame = 1, V3(0.1, 0.1, 0.1), CF()
+	local arcs, image = {}, glowImage()
+	for i = 1, if image then n else 0 do
+		local a0, a1, b = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
+		a0.Parent, a1.Parent = h, h
+		b.Name, b.Texture, b.TextureMode, b.TextureLength, b.TextureSpeed = "fx_glow", image, Enum.TextureMode.Stretch, 1, 0
+		b.Attachment0, b.Attachment1, b.FaceCamera, b.Segments = a0, a1, true, 8
+		b.LightEmission, b.LightInfluence, b.Color, b.Enabled = 1, 0, ColorSequence.new(color), false
+		b.Parent = h
+		arcs[i] = { a0, a1, b, math.random() * 6.28, -1 }
+	end
+	h.Parent = folder
+	local span = 2 * math.pi / n * 1.9 -- each reaches well over its neighbours: their soft ends make one ring
+	return { part = h, set = function(at, r, k, width)
+		h.CFrame = CF(at)
+		local curve = 4 / 3 * math.tan(span / 4) * r
+		local now = os.clock()
+		for i, q in arcs do
+			local a = i / n * 2 * math.pi
+			local s, e = a - span / 2, a + span / 2
+			q[1].CFrame = CFrame.fromMatrix(V3(math.cos(s) * r, 0, math.sin(s) * r), V3(-math.sin(s), 0, math.cos(s)), Vector3.yAxis)
+			q[2].CFrame = CFrame.fromMatrix(V3(math.cos(e) * r, 0, math.sin(e) * r), V3(-math.sin(e), 0, math.cos(e)), Vector3.yAxis)
+			q[3].CurveSize0, q[3].CurveSize1, q[3].Width0, q[3].Width1 = curve, curve, width, width
+			local v = math.floor(math.clamp(k * (0.72 + 0.28 * math.sin(now * 5 + q[4])), 0, 1) * 12 + 0.5) / 12
+			if v ~= q[5] then
+				q[5] = v
+				q[3].Enabled = v > 0
+				q[3].Transparency = NumberSequence.new(1 - 0.85 * v)
+			end
+		end
+	end, free = function() h:Destroy() end }
+end
+function Draw.halo(parent, color, size, trans)
+	if not glowImage() then return nil end
 	local g = Instance.new("BillboardGui")
 	g.Name, g.LightInfluence, g.MaxDistance, g.Size = "fx_glow", 0, 260, UDim2.fromScale(size, size)
 	local im = Instance.new("ImageLabel")

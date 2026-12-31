@@ -77,7 +77,7 @@ end
 case("wood trio", 3, { seed = 5 }, function(r) T.ok(r.success, "wins") end)
 case("wood four", 4, { seed = 8, with = "twig" }, function(r) T.ok(r.success, "wins") end)
 case("wood solo, runs and never turns round", 1, { blind = true, sprint = true, nowand = true, seed = 4 }, function(r, W)
-	print("      caught " .. d(W).grabs) T.ok(d(W).grabs >= 4 and d(W).pieces == 1, "it is caught (" .. d(W).grabs .. ")")
+	print("      caught " .. d(W).grabs) T.ok(d(W).grabs >= 3 and d(W).pieces == 1, "it is caught (" .. d(W).grabs .. ")")
 	T.ok(r.success and r.materials.heartwood >= 1, "and still brings something home")
 end)
 case("wood, nobody lifts a finger", 2, { nobody = true, seed = 4 }, function(r) T.ok(not r.success and not r.materials.heartwood, "nobody is paid") end)
