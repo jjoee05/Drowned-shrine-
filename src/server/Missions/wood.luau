@@ -91,6 +91,7 @@ local function play(M)
 
 	-- ── how they walk ──
 	local creakT = 0
+	local GAP = math.min(3.2, TUNE.reach - 0.8) -- studs from the middle of a trunk to the man it wants
 	local held = {} -- [player] = the tree that has him
 	local function stop(t)
 		if t.moving then M:anim(t.a, "frozen") end
@@ -139,6 +140,12 @@ local function play(M)
 		d.grabs += 1
 		held[p], t.has = t, p
 		stop(t)
+		local v = (t.a.Position - M:feet(p)) * FLAT
+		if v.Magnitude < GAP then -- he ran into its arms: it is still in front of him, not round him
+			local look = p.Character and p.Character.PrimaryPart and p.Character.PrimaryPart.CFrame.LookVector * FLAT or Vector3.zAxis
+			local at = M:feet(p) + Kit.unit(if v.Magnitude > 0.6 then v else look, Vector3.zAxis) * GAP
+			M.Actor.move(t.a, t.a.CFrame.Rotation + V3(at.X, t.a.Position.Y, at.Z))
+		end
 		face(t, M:feet(p)) -- nose to nose
 		M:anim(t.a, "reach")
 		local others = 0
@@ -242,7 +249,7 @@ local function play(M)
 			if d.dark then speed *= 1.5 end
 			speed = math.max(speed, if M:speed(q) > 9.5 then math.min(17, M:speed(q) * 1.3) else 0) -- run, and so do they
 			if t.red then speed = 6 end
-			go(t, h, speed * (1 - 0.08 * easy), dt, dist, h)
+			go(t, h + Kit.unit((pos - h) * FLAT, -t.a.CFrame.LookVector) * math.min(dist, GAP), speed * (1 - 0.08 * easy), dt, dist, h) -- up to his face, never through him
 			if ((t.a.Position - h) * FLAT).Magnitude < TUNE.reach and now > (graceT[q] or 0) and not d.dark then -- its fingers are in your hair: half a second to turn round
 				t.touch = (t.touch or 0) + dt
 				if t.touch > (if d.phase == "run" then 0.1 else 0.55) then

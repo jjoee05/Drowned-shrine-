@@ -338,17 +338,21 @@ function F.build(H)
 		if abs(m.keen) > 0.03 then
 			local q, t = m.keen, m.keenT
 			if q > 0 then -- the eyes open, the brows go up, he leans to it; and when it is the one, a hand comes up by itself
-				local start = q * pulse(t, 0, 0.12, 0.2, 0.7)
-				local glad = q * ss(0.10, 0.55, t) -- first he sees it: eyes and brows; only then it reaches the mouth (the cheeks and lids follow by themselves, _human "face")
+				-- first he sees it: eyes and brows, and nobody blinks at that moment; only then it reaches the mouth. One corner first, cheeks and lids follow: _human "face" does that for every smile
+				local start = q * pulse(t, 0, 0.12, 0.3, 0.95)
+				local glad = q * ss(0.10, 0.55, t)
+				local warm = q * q * ss(0.7, 1.4, t)
 				T.lid += 0.75 * start
 				T.brR += 0.52 * q + 0.60 * start
 				T.brL += 0.52 * q + 0.60 * start
 				T.smR += 1.0 * glad
 				T.smL += 1.0 * glad
-				T.crx -= 0.13 * q * q
+				T.crx -= 0.10 * q * q
 				T.hz -= 0.07 * q
-				T.nrx += 0.13 * q * q + 0.12 * q -- he leans, but his face stays up: you must be able to see it
-				if not m.voice then T.jaw = max(T.jaw, 0.30 * start) end
+				T.nrx += 0.12 * q * q + 0.10 * q -- he leans, but his face stays up: you must be able to see it
+				T.nrz += 0.05 * warm * m.side -- and the head goes over a little to that side
+				if not m.voice then T.jaw = max(T.jaw, 0.16 * start) end -- a breath in, no gape
+				if t < 1.6 and m.blinkAt then m.blinkAt += c.dt end
 				T.tiptoe = max(T.tiptoe or 0, 0.4 * ss(0.8, 1, q) * (0.6 + 0.4 * sin(t * 5)))
 				local want = ss(0.75, 1, q) * ss(0.15, 0.6, t)
 				if want > 0.01 and not busy and not c.carrying then
@@ -358,6 +362,7 @@ function F.build(H)
 			else -- a little back from it, one brow, and a slow no
 				local n = -q
 				local no = sin(t * 7.5) * pulse(t, 0.05, 0.25, 0.9, 1.35)
+				if t < 1.4 and m.blinkAt then m.blinkAt += c.dt end
 				T.lid -= 0.22 * n
 				T.brR += 0.35 * n
 				T.brL -= 0.30 * n
@@ -376,10 +381,13 @@ function F.build(H)
 			m.tap = tap
 			T.crx += 0.05 * q
 			T.nrz += 0.07 * q * m.side
-			T.brR -= 0.4 * q
-			T.brL -= 0.4 * q
-			T.smR -= 0.4 * q
-			T.smL -= 0.4 * q
+			T.brR -= (if m.side > 0 then 0.55 else 0.05) * q -- one brow down, the other not; the lids heavy; one corner of the mouth drawn in: enough of this
+			T.brL -= (if m.side > 0 then 0.05 else 0.55) * q
+			T.btR -= 0.50 * q
+			T.btL -= 0.50 * q
+			T.lid -= 0.42 * q
+			T.smR -= (if m.side > 0 then 0.95 else 0.45) * q
+			T.smL -= (if m.side > 0 then 0.45 else 0.95) * q
 			local cyc = (t * 0.17 + hash(seed)) % 1 -- and every six seconds: a look at the road, or a breath let out through the nose
 			local sigh = pulse(cyc, 0.05, 0.14, 0.17, 0.32) * q
 			T.shR += 0.17 * sigh

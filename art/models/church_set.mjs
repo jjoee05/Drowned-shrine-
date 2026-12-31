@@ -106,4 +106,7 @@ export default k=>{const{limb,T,V,rng,merge,put,shade,lerp,ss,sin,cos,PI,min,max
   for(let i=0;i<8;i++){const s=R()<.5?-1:1,e=R()<.5;M.push(put(k.ball(R.r(.5,1.1),R.r(.18,.4),.22,7,5),e?R.r(-.45,.45)*w:s*w*.5,R.r(-1.1,-.3),e?s*d*.5:R.r(-.45,.45)*d,0,e?0:PI/2))}
   m.piece('stone','Root',merge(g),{...STONE,color:'#6a726b'});m.piece('moss','Root',merge(M),{color:'#33402b',slot:'weed',mat:'Grass',shape:'Block',shadow:false})};
  plinth('church_stone',111,6.5,6,3,3);plinth('church_stone_b',117,6,7,2,3);plinth('church_altar',123,20,14,5,4);
- return dress(out)}
+ const done=dress(out)||out;
+ // a round pier wears its photograph wrapped once about it: laid on from the four sides it folded at every corner, like a kaleidoscope (nights, 31 Dec)
+ for(const m of done)if(m.name=='church_pier')for(const p of m.pieces)if(p.id=='stone'){const P=p.geo.attributes.position,U=p.geo.attributes.uv,[cx,cy,cz]=p.pos;for(let i=0;i<P.count;i+=3){const A=V(P.getX(i),P.getY(i),P.getZ(i)),B=V(P.getX(i+1),P.getY(i+1),P.getZ(i+1)),C=V(P.getX(i+2),P.getY(i+2),P.getZ(i+2)),n=B.clone().sub(A).cross(C.clone().sub(A)).normalize();if(abs(n.y)>.75)continue;const a=[A,B,C].map(q=>Math.atan2(q.z+cz,q.x+cx)/(2*PI));for(const j of[1,2]){while(a[j]-a[0]>.5)a[j]-=1;while(a[0]-a[j]>.5)a[j]+=1}[A,B,C].forEach((q,j)=>U.setXY(i+j,-a[j],-(q.y+cy)/8+.5))}U.needsUpdate=true}
+ return done}

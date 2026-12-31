@@ -1,4 +1,5 @@
 --!nocheck
+local heldAt
 -- tools/night_film.sh night_wood_film <seed> <spec>...    specs: start | s<studs along the way> | back<studs> (looking behind) | dark<n> (the n-th time the light goes) | ring | run<seconds> | hut | grab
 local process, R = require("@lune/process"), require("@lune/roblox")
 local Mock, F, WANDS = require("./tests/missions_mock"), require("./night_film"), require("./tests/night_wands")
@@ -59,7 +60,9 @@ W.bot(p, function()
 			if s > x.trail.total - 6 then to = W.markers.Inside.Position end
 			local f = ((to - W.pos(p)) * FLAT + V3(0.01, 0, 0)).Unit
 			if W.mod.live:isHeld(p) then
-				for _, t in x.trees do if t.has == p then local face = (t.a.CFrame * CF(0, 13.2 * t.scale, -3.4 * t.scale)).Position local o = ((W.pos(p) - face) * FLAT).Unit snap("grab", 1, R.CFrame.lookAt(face + o * 7 * t.scale + V3(0, -0.3, 0), face - V3(0, 0.5 * t.scale, 0)), 74) end end
+				heldAt = heldAt or W.t
+				if W.t - heldAt < 1 then W.task.wait(0.1) continue end
+				for _, t in x.trees do if t.has == p then local face = (t.a.CFrame * CF(0, 12 * t.scale, -2.5 * t.scale)).Position local o = ((W.pos(p) - face) * FLAT).Unit snap("grab", 1, R.CFrame.lookAt(face + o * 7 * t.scale + V3(0, -0.3, 0), face - V3(0, 0.5 * t.scale, 0)), 74) end end
 				W.task.wait(0.1)
 				continue
 			end
