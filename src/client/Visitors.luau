@@ -141,7 +141,8 @@ local function jag(arc, a, b, power, t, seed, wild)
 	for i = 1, SEG do
 		local k = i / SEG
 		local amp = wild * math.sin(math.pi * k)
-		P[i + 1] = a + d * k + side * (math.noise(k * 4, t * 6, seed) * amp) + up * (math.noise(k * 4 + 40, t * 6, seed) * amp)
+		-- one long swimming bend, and only a shiver on top of it: seven joints cannot carry a quick wave without an elbow
+		P[i + 1] = a + d * k + side * ((math.noise(k * 1.7, t * 2.6, seed) + 0.12 * math.noise(k * 4, t * 9, seed + 7)) * amp * 1.25) + up * ((math.noise(k * 1.7 + 40, t * 2.6, seed) + 0.12 * math.noise(k * 4 + 40, t * 9, seed + 7)) * amp * 1.25)
 	end
 	arc.set(P, power)
 end

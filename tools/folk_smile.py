@@ -20,7 +20,7 @@ def smile(b):
             P,Q,W=acc(a['POSITION']),acc(a['JOINTS_0']),acc(a['WEIGHTS_0']);w=W.astype(float);w/=np.maximum(w.sum(1,keepdims=True),1e-9);F=np.zeros((len(P),len(J)))
             for k in range(4): np.add.at(F,(np.arange(len(P)),Q[:,k]),w[:,k])
             S.append((m.get('name',''),P,Q,W,F))
-    skin=max((s for s in S if (s[4][:,ix['Head']]>.5).sum()>500),key=lambda s:(s[4][:,ix['MouthR']]>.02).sum(),default=None)
+    skin=max((s for s in S if 'beard' not in s[0].lower() and 'hair' not in s[0].lower() and (s[4][:,ix['Head']]>.5).sum()>500),key=lambda s:(s[4][:,ix['MouthR']]>.02).sum(),default=None)
     if skin is None: return None
     P,F=skin[1],skin[4];r=F[:,ix['MouthR']]*(P[:,0]<.07);i=r.argmax();y0,z0=P[i,1]-.012,P[i,2] # the line between the lips
     low=lambda x:F[((P[:,0]-x)**2+(P[:,1]-y0+.03)**2+(P[:,2]>z0+.12)*9).argmin(),ix['Jaw']]

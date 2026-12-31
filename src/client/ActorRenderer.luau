@@ -13,6 +13,7 @@ local BeastRig = require("./BeastRig") -- animals with real bodies (creatures ch
 local Way = require(Shared.PeopleWay) :: any
 local Girth = require(Shared.FolkGirth) :: any -- how far coats stand out, so that hands stay outside them
 local ClientState = require("./ClientState")
+local FaceLight = require("./FaceLight") -- a face three studs from a lantern is still a face
 local Gaze = require("./FolkGaze") -- what people notice
 local ActorRenderer = {}
 local live = {} -- [Instance] = entry
@@ -123,6 +124,7 @@ function ActorRenderer.init()
 end
 function ActorRenderer.start()
 	BeastRig.start()
+	FaceLight.start()
 	task.spawn(function()
 		meshes = RS:WaitForChild("Meshes", 30)
 		local t = os.clock()
@@ -193,6 +195,7 @@ function ActorRenderer.start()
 				end
 			end
 			e.rig:apply(cf * (e.rig.mem.rootOffset or CFrame.identity))
+			if e.rig.person and dist < 60 then FaceLight.update(e, cf, now) end
 			local hit = e.rig.mem.clapped
 			if hit ~= e.clapped then
 				e.clapped = hit

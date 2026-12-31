@@ -339,15 +339,16 @@ function F.build(H)
 			local q, t = m.keen, m.keenT
 			if q > 0 then -- the eyes open, the brows go up, he leans to it; and when it is the one, a hand comes up by itself
 				local start = q * pulse(t, 0, 0.12, 0.2, 0.7)
-				T.lid += 0.95 * q + 0.35 * start
-				T.brR += 0.85 * q + 0.4 * start
-				T.brL += 0.85 * q + 0.4 * start
-				T.smR += 0.75 * q
-				T.smL += 0.75 * q
+				local glad = q * ss(0.10, 0.55, t) -- first he sees it: eyes and brows; only then it reaches the mouth (the cheeks and lids follow by themselves, _human "face")
+				T.lid += 0.75 * start
+				T.brR += 0.52 * q + 0.60 * start
+				T.brL += 0.52 * q + 0.60 * start
+				T.smR += 1.0 * glad
+				T.smL += 1.0 * glad
 				T.crx -= 0.13 * q * q
 				T.hz -= 0.07 * q
 				T.nrx += 0.13 * q * q + 0.12 * q -- he leans, but his face stays up: you must be able to see it
-				if not m.voice then T.jaw = max(T.jaw, 0.20 * q * q) end
+				if not m.voice then T.jaw = max(T.jaw, 0.30 * start) end
 				T.tiptoe = max(T.tiptoe or 0, 0.4 * ss(0.8, 1, q) * (0.6 + 0.4 * sin(t * 5)))
 				local want = ss(0.75, 1, q) * ss(0.15, 0.6, t)
 				if want > 0.01 and not busy and not c.carrying then
