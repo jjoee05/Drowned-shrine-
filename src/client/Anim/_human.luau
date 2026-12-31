@@ -575,6 +575,11 @@ local function init(rig, P, s)
 	m.human = true
 	m.corners = rig.corners == true -- Shared/FolkSmile
 	m.real = rig.person ~= nil -- a body made to measure (client/SkinRig)
+	if m.real then -- who he is, as a number: his own habits are his, every day he comes
+		local n = 7
+		for i = 1, #rig.person do n = (n * 31 + string.byte(rig.person, i)) % 9973 end
+		m.whoN = n * 0.137
+	end
 	m.chest0, m.neck0, m.head0 = b.Chest.off.Position, b.Neck.off.Position, b.Head.off.Position
 	m.hip = b.Hips.pos.Y
 	m.sh = { R = b.UpperArmR.pos - b.Chest.pos, L = b.UpperArmL.pos - b.Chest.pos }

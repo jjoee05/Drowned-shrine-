@@ -105,7 +105,8 @@ function F.build(H)
 		hand(T, s, lerp(T["ax" .. s], x, k), lerp(T["ay" .. s], y, k), lerp(T["az" .. s], z, k), lerp(T["px" .. s], px or 0.4, k), lerp(T["py" .. s], py or -1, k), lerp(T["pz" .. s], pz or 0.5, k))
 	end
 	local OWN = { -- the ways of standing that belong together in one person; the first is his usual one
-		{ "down", "belt", "wrist" }, { "clasp", "down", "wrist" }, { "belt", "down", "clasp" }, { "behind", "half", "down" }, { "wrist", "clasp", "down" }, { "clasp", "belt", "down" }, { "down", "half", "wrist" }, { "half", "behind", "belt" },
+		{ "down", "belt", "elbow" }, { "clasp", "down", "wrist" }, { "belt", "down", "hip" }, { "behind", "half", "down" }, { "elbow", "hip", "down" }, { "hip", "down", "belt" }, { "down", "half", "elbow" }, { "half", "behind", "belt" },
+		{ "belt", "behind", "down" }, { "hip", "elbow", "belt" }, { "hips", "down", "hip" }, { "wrist", "elbow", "down" },
 	}
 	local function touch(T, m, s, k, p, px, py, pz) -- a hand to a place given in his chest's own space
 		local S = m.sh[s]
@@ -287,7 +288,7 @@ function F.build(H)
 			wrist(T, "R", 0.1, 0.15, 0.85)
 		elseif not busy and (c.s.speed or 0) < 0.4 then
 			-- how he likes to stand: two or three ways of his own, changed as he shifts his weight; one he changes less than the other. Never two arms alike
-			local own = OWN[1 + floor(hash(seed * 1.7 + 4) * #OWN * 0.999)]
+			local own = OWN[1 + floor(hash((m.whoN or seed) * 1.7 + 4) * #OWN * 0.999)]
 			local way2 = own[1 + floor(hash((m.stood or 0) * 3.3 + seed) ^ 1.5 * #own * 0.999)]
 			if c.tone == "shy" or c.tone == "sad" then way2 = if hash(seed) > 0.5 then "clasp" else "wrist" end
 			if way2 == "behind" and not F.slim(c.s.girth) then way2 = "wrist" end
@@ -306,6 +307,17 @@ function F.build(H)
 				hand(T, b, -0.62, -1.16, -0.68, 0.75, -0.3, 0.6)
 				wrist(T, a, 0.15, 0.1, 0.5)
 				wrist(T, b, 0.05, 0.05, 0.72)
+			elseif way2 == "elbow" then -- one arm hangs, the other reaches across and holds it at the elbow
+				hand(T, a, -0.02, -1.44, -0.36, 0.45, -0.1, 1)
+				hand(T, b, -0.84, -1.13, -0.70, 0.8, -0.5, 0.4)
+				wrist(T, b, 0.05, 0.1, 0.6)
+			elseif way2 == "hip" or way2 == "hips" then -- a hand on the hip, over the leg that carries him
+				local n = if way2 == "hips" then 2 else 1
+				for q = 1, n do
+					local h = if q == 1 then a else b
+					hand(T, h, 0.20, -1.14, -0.42, 1, 0, 0.5)
+					wrist(T, h, 0.3, 0.1, 0.5)
+				end
 			elseif way2 == "belt" then -- a thumb in the belt, the elbow out behind
 				hand(T, a, -0.08, -1.17, -0.52 - (if c.s.girth then 0.35 * max(0, (c.s.girth.f and c.s.girth.f[4] or 0.45) - 0.45) else 0), 1, -0.15, 0.6)
 				wrist(T, a, 0.35, 0.15, 0.55)
