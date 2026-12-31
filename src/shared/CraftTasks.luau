@@ -938,7 +938,9 @@ function Amber:coat(at, list, phi, live) -- at = the wand's place unrolled: X al
 	local clear = self.clear or 0
 	local skin = lerpc(lerpc(rgb("#8a4208"), AMBER, 0.5 + 0.4 * clear), HONEY, 0.15 + 0.35 * clear)
 	-- (clear things are made of few, long, smooth pieces: every wall inside them is seen)
-	local function drop(x, long, r, off, tr) table.insert(list, { k = "ball", cf = at * CF(x, 0.005, 0) * CF(at:VectorToObjectSpace(n * off)), size = V3(long, 2 * r, 2 * r), color = skin, glass = true, tr = tr }) end
+	-- it is poured on at the start: from the pommel it creeps along the wood till it is all covered
+	local g = if live then smooth(((self.t or 9) - 0.02) / 0.85) else 1
+	local function drop(x, long, r, off, tr) x, long, r = 0.36 + (x - 0.36) * g, long * (0.12 + 0.88 * g), r * (0.35 + 0.65 * g ^ 0.5) table.insert(list, { k = "ball", cf = at * CF(x, 0.005, 0) * CF(at:VectorToObjectSpace(n * off)), size = V3(long, 2 * r, 2 * r), color = skin, glass = true, tr = tr }) end
 	drop(-0.13, 0.78, 0.126, 0.006, 0.42 + 0.12 * clear) -- over the belly of the grip
 	drop(0.2, 0.44, 0.15, 0.006, 0.42 + 0.12 * clear) -- over the pommel
 	drop(-0.02 + 0.02 * sin(phi * 3), 0.66, 0.1 + 0.02 * heap, 0.03 + 0.055 * heap, 0.4) -- and the heavy side, which runs
@@ -1598,9 +1600,21 @@ function Stars:picture()
 	-- the moon itself, thin at first and full at the end
 	local c = self.plane.o + V3(3.2, 1.75, -0.2)
 	local k = self:progress()
-	ball(e, c, 0.34, MOON, glow(0.05))
-	if k < 0.97 then ball(e, c + V3(0.12 + 0.62 * k, 0.05, 0.16), 0.35, rgb("#07080d"), nil) end
-	ball(e, c, 0.62, MOON, glow(0.88))
+	local R, rows = 0.36, 23
+	self.wax = near(self.wax or 0.08, 0.08 + 0.92 * k, 1 / 60, 3) -- it grows, it does not click
+	ball(e, c + V3(0, 0, -0.05), R * 0.99, rgb("#39425c"), glow(0.72)) -- the dark part, by the light of the earth
+	for i = 1, rows do -- the lit part, row by row: the limb is a half circle, the edge of the shadow half an ellipse
+		local y = R * (-1 + 2 * (i - 0.5) / rows)
+		local w = (R * R - y * y) ^ 0.5
+		local x0, x1 = w * (1 - 2 * self.wax), w
+		if x1 - x0 > 0.012 then table.insert(e, { k = "block", cf = CF(c + V3((x0 + x1) / 2, y, 0)), size = V3(x1 - x0, 2 * R / rows + 0.002, 0.02), color = lerpc(MOON, WHITE, 0.35 + 0.1 * sin(i * 1.7)), neon = true }) end
+	end
+	for i, q in { { 0.13, 0.12, 0.06 }, { 0.2, -0.09, 0.045 }, { -0.08, 0.05, 0.075 }, { 0.02, -0.17, 0.05 }, { -0.17, -0.1, 0.04 } } do -- its seas, where it is lit
+		local w = (R * R - q[2] * q[2]) ^ 0.5
+		if q[1] - q[3] > w * (1 - 2 * self.wax) then ball(e, c + V3(q[1], q[2], 0.018), q[3], rgb("#a9bbe0"), { neon = true, tr = 0.35, flat = V3(0, 0, 1) }) end
+	end
+	ball(e, c + V3(0, 0, -0.1), 0.5, MOON, glow(0.95 - 0.07 * self.wax))
+	ball(e, c + V3(0, 0, -0.1), 0.85, MOON, glow(0.975 - 0.03 * self.wax))
 	for i = 1, 20 do local a = i * 2.4 ball(e, self.plane.o + V3(cos(a) * (0.22 * i), 1.3 + 0.075 * i * sin(a), -0.4), 0.012 + 0.006 * sin(t * 2 + i * 3), MOON, glow(0.35)) end
 	o.light = { p = V3(X3, 2.9, 0.4), color = MOON, b = 1.5 + 1.3 * k + (if full then 1.6 * sin(min(1, self.tp) * pi) else 0) }
 	return o
