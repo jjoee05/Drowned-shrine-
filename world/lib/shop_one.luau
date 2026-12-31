@@ -87,6 +87,9 @@ function One.build(kit, step)
 	local PL, OAKS, DARKS = "#c2a87c", { "#7a5636", "#8a6442", "#6f4c30" }, { "#4a3020", "#3f2a1d", "#553826" }
 	local CLOCK = CF(-4.1, 7.27, 22.66)
 	local st, hs = One.stair, One.hallStair
+	-- THE WELL (step 5): over the place where the customers stand the ceiling is taken out, and from the counter one looks up into the first floor, to the gable windows (old PM, 31 Dec: "not more objects: more room"). x0, x1, z0, z1
+	local W = { -4, 4.3, 2.4, 9.3 }
+	local open = step >= 5
 	local wellX, wellZ = { st.x - st.r - 0.2, 14.5 }, { st.z - st.r - 0.2, st.z + st.r + 0.2 }
 
 	-- ══ 1 THE FRONT SHOP ═══════════════════════════════════════════════════════════════════════════════════════
@@ -104,10 +107,12 @@ function One.build(kit, step)
 		b(14, 15.2, 10, 10.8, 8.6, 15.6, "Wood", C.walnut)
 		for _, x in { -11.1, -4.9 } do b(x - 0.35, x + 0.35, 0, 10.5, 23.7, 25, "Wood", C.walnut) end
 		b(-11.5, -4.5, 10, 10.8, 23.7, 25, "Wood", C.walnut)
-		for _, z in { 1.8, 6.6 } do b(-14.4, 14.4, 11.8, 12.8, z - 0.4, z + 0.4, "Wood", C.walnut, NC) end
+		for _, z in { 1.8, 6.6 } do
+			if open and z > W[3] then b(-14.4, W[1] - 0.3, 11.8, 12.8, z - 0.4, z + 0.4, "Wood", C.walnut, NC) b(W[2] + 0.3, 14.4, 11.8, 12.8, z - 0.4, z + 0.4, "Wood", C.walnut, NC) else b(-14.4, 14.4, 11.8, 12.8, z - 0.4, z + 0.4, "Wood", C.walnut, NC) end
+		end
 		b(-14.4, 14.4, 11.4, 12.9, 11.7, 12.8, "Wood", C.walnut, NC)
-		b(-14.5, 14.5, 13.2, 13.35, 0.8, 12.3, "WoodPlanks", C.oak, { shadow = false })
-		for x = -12, 12, 4 do b(x - 0.25, x + 0.25, 12.7, 13.2, 1, 12, "Wood", C.oak, NC) end
+		for _, q in if open then { { -14.5, W[1], 0.8, 12.3 }, { W[2], 14.5, 0.8, 12.3 }, { W[1], W[2], 0.8, W[3] }, { W[1], W[2], W[4], 12.3 } } else { { -14.5, 14.5, 0.8, 12.3 } } do b(q[1], q[2], 13.2, 13.35, q[3], q[4], "WoodPlanks", C.oak, { shadow = false }) end
+		for x = -12, 12, 4 do if not (open and x > W[1] - 0.5 and x < W[2] + 0.5) then b(x - 0.25, x + 0.25, 12.7, 13.2, 1, 12, "Wood", C.oak, NC) end end
 		-- panelling
 		local function panels(x, z, ry, n, w) for i = 0, n - 1 do kit:prop("inner_panel", CF(x, 0, z) * A(0, ry, 0) * CF((i - (n - 1) / 2) * w, 0, 0), nil, w / 2.4) end end
 		panels(14.5, 19.9, 90, 3, 2.7) panels(10.4, 24, 0, 3, 2.7) panels(-13.1, 24, 0, 1, 2.7) panels(-14.5, 22.6, -90, 1, 2.7) panels(-14.5, 2.4, -90, 1, 2.3) panels(-12.6, 1.26, 180, 1, 2.7)
@@ -204,16 +209,18 @@ function One.build(kit, step)
 	-- WHAT YOU SEE FROM BEHIND THE COUNTER (day, 31 Dec). The rooms were added where nobody stands: from the till, where one spends every day, shop 3, 4, 5 and 6 were the same picture, for 750, 1,700 and 3,600 coins.
 	-- So each step also puts something into the front room, in sight of the counter, and nothing in anybody's way
 	add(4, function() -- a proper wandshop: glass
-		local case = kit:prop("display_case", CF(5.5, 0, 2.72) * A(0, 180, 0), nil, 0.8) kit:solid(CF(5.5, 1.8, 2.72), V(4.2, 3.6, 1.9))
-		for _, q in case and case:GetDescendants() or {} do if q.Name == "velvet" and q:IsA("BasePart") then q.Color = require("@lune/roblox").Color3.fromHex("#8a3a48") end end -- it was pink as a sugar mouse
+		kit:prop("display_case", CF(5.5, 0, 2.72) * A(0, 180, 0), { colors = { velvet = "#7a2434" } }, 0.8) kit:solid(CF(5.5, 1.8, 2.72), V(4.2, 3.6, 1.9))
 		for i, w in { "wand_b", "wand_d", "wand_f" } do kit:prop(w, CF(4.2 + (i - 1) * 1.3, 2.86, 2.72) * A(0, 8 - i * 6, 0), nil, 0.52) end
 		kit:prop("clock_wall", CF(-8, 9.1, 1.32) * A(0, 180, 0), nil, 0.95)
 		kit:prop("plant_pot", CF(11, 0, 2.6), nil, 1.25)
+		kit:prop("room_drapes", CF(4.9, 11.15, 2.15)) -- and velvet at the window: the first thing one sees that is new, from the counter
 	end)
 	add(5, function() -- two floors: a light one looks up at
-		kit:prop("room_chandelier", CF(0.6, 12.1, 6.6), nil, 0.94)
-		for i = 0, 5 do local a = math.rad(i * 60 + 20) kit:ball(CF(0.6 + math.cos(a) * 1.62, 9, 6.6 + math.sin(a) * 1.62), V(0.13, 0.32, 0.13), "Neon", "#ffd08a", { shadow = false, collide = false }) end
-		kit:light(CF(0.6, 8.4, 6.6), { color = "#ffbf78", brightness = 1.15, range = 19, name = "Chandelier" })
+		-- it hangs from the upper ceiling, down through the well, on a long chain
+		kit:prop("room_chandelier", CF(0.15, 14.6, 5.9), nil, 1.1) kit:post(CF(0.15, 18.6, 5.9), 0.09, 8.2, "Metal", "#8a6a34", NC)
+		for i = 0, 5 do local a = math.rad(i * 60 + 20) kit:ball(CF(0.15 + math.cos(a) * 1.9, 10.98, 5.9 + math.sin(a) * 1.9), V(0.15, 0.36, 0.15), "Neon", "#ffd08a", { shadow = false, collide = false }) end
+		kit:light(CF(0.15, 10.3, 5.9), { color = "#ffbf78", brightness = 1.15, range = 20, name = "Chandelier" })
+		kit:light(CF(0.15, 17.6, 5.5), { color = "#ffcf90", brightness = 1.5, range = 18, name = "WellLight" })
 		kit:prop("room_candelabra", CF(-4.95, 3.42, 14.1) * A(0, 20, 0), nil, 0.8)
 		for i = -1, 1 do kit:ball(CF(-4.95 + i * 0.42, 5.72 + (i == 0 and 0.16 or 0), 14.1 - i * 0.16), V(0.1, 0.26, 0.1), "Neon", "#ffd08a", { shadow = false, collide = false }) end
 	end)
@@ -224,8 +231,11 @@ function One.build(kit, step)
 		end
 		b(-9.7, -6.3, 0.07, 0.1, 1.5, 12.2, "Fabric", "#6d1a22", { collide = false, shadow = false })
 		for _, x in { -9.55, -6.45 } do b(x - 0.09, x + 0.09, 0.1, 0.112, 1.5, 12.2, "Fabric", "#b58a3a", { collide = false, shadow = false }) end
-		kit:text(CF(4.9, 12.3, 2.24) * A(0, 180, 0), V(11, 0.86, 0.06), "THE CROOKED WAND", { back = "#2a1a12", color = "#e2b25a", font = "Fondamento", mat = "Wood" })
-		for _, y in { 11.84, 12.76 } do b(-0.7, 10.5, y - 0.04, y + 0.04, 2.2, 2.3, "Metal", "#b98a3c", NC) end
+		kit:text(CF(9.2, 12.25, 2.24) * A(0, 180, 0), V(6.4, 0.74, 0.06), "THE CROOKED WAND", { back = "#2a1a12", color = "#e2b25a", font = "Fondamento", mat = "Wood" })
+		for _, y in { 11.84, 12.76 } do b(6, 12.4, y - 0.04, y + 0.04, 2.2, 2.3, "Metal", "#b98a3c", NC) end
+		-- a second floor of wands, seen up through the well, with a lamp on them
+		kit:prop("shop_bay_low", CF(-1.1, UP, -0.75) * A(0, 180, 0), nil, 0.8) kit:solid(CF(-1.1, UP + 3, -0.4), V(6.8, 6, 1.6))
+		for _, x in { W[1], W[2] } do b(x - 0.36, x + 0.36, 11.62, 11.72, W[3] - 0.3, W[4] + 0.3, "Metal", "#b98a3c", NC) end for _, z in { W[3], W[4] } do b(W[1] - 0.3, W[2] + 0.3, 11.62, 11.72, z - 0.36, z + 0.36, "Metal", "#b98a3c", NC) end -- gilt round the well
 	end)
 
 	add(2, function()
@@ -352,7 +362,11 @@ function One.build(kit, step)
 				if y > 13.3 and z.X > 28 and z.Z > 5 then d:Destroy() end
 			end
 		end
-		boards(-14.5, 14.5, UP, -1.2, VO[3], OAKS)
+		boards(-14.5, W[1], UP, -1.2, VO[3], OAKS) boards(W[2], 14.5, UP, -1.2, VO[3], OAKS) boards(W[1], W[2], UP, -1.2, W[3], OAKS) boards(W[1], W[2], UP, W[4], VO[3], OAKS)
+		-- the well's frame: two trimmers and two headers of walnut, a moulding under them, and the gallery's rail round it
+		for _, x in { W[1], W[2] } do b(x - 0.32, x + 0.32, 11.7, UP + 0.06, W[3] - 0.3, W[4] + 0.3, "Wood", C.walnut, NC) end
+		for _, z in { W[3], W[4] } do b(W[1] - 0.3, W[2] + 0.3, 11.7, UP + 0.06, z - 0.32, z + 0.32, "Wood", C.walnut, NC) end
+		for _, q in { { W[1], W[3], W[2], W[3] }, { W[1], W[4], W[2], W[4] }, { W[1], W[3], W[1], W[4] }, { W[2], W[3], W[2], W[4] } } do rail(q[1], q[2], q[3], q[4], UP) end
 		boards(-14.5, VO[1], UP, VO[3], 24, OAKS) boards(VO[1], VO[2], UP, VO[4], 24, OAKS) b(VO[2], wellX[1], UP - 0.5, UP, VO[3], 24, "WoodPlanks", OAKS[1]) b(wellX[1], 14.5, UP - 0.5, UP, VO[3], wellZ[1], "WoodPlanks", OAKS[2])
 		b(11, 14.5, UP - 0.5, UP, wellZ[1], wellZ[1] + 2, "WoodPlanks", OAKS[1]) -- the last stair steps off here
 		local wins = {}
@@ -387,7 +401,7 @@ function One.build(kit, step)
 			b(-14.2, -14, UP + 3.4, UP + 3.8, 15.3, 15.5, "Metal", C.brass, NC) kit:light(CF(-13.6, UP + 0.4, 16.7), { brightness = 0.7, range = 7 })
 		end)
 		kit:marker("OddDoor", CF(-13, UP, 16.7) * A(0, -90, 0))
-		kit:prop("silver_bell", CF(-3.6, UP, 23), nil, 1.2) prop("workbench", -5, UP, 23, 0, 0.5) kit:prop("inner_rug", CF(-6.4, UP + 0.02, 8.6), nil, 0.9)
+		kit:prop("silver_bell", CF(-3.6, UP, 23), nil, 1.2) prop("workbench", -5, UP, 23, 0, 0.5) kit:prop("inner_rug", CF(-9, UP + 0.02, 8.6), nil, 0.6)
 		lamp(-7, 21, 6.4, 1.1, 20) lamp(9, 21, 9, 1.1, 20) lamp(10.3, 21, 14, 0.8, 16)
 	end)
 	untilStep(6, 5, function() b(14.6, 14.9, UP, 20.8, 9.3, 14.9, "WoodPlanks", "#5d4a34") end) -- a door on to nothing, until there is a balcony

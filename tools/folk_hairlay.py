@@ -22,6 +22,9 @@ def settle(b): # locks were as thick as fingers and each lit by itself: worms. T
     for i,j in enumerate(J):
         j=np.asarray(j);j=j[(d[j]*d[i]).sum(1)>.5] if len(j)>1 else j;w=np.exp(-((u[j]-u[i])**2).sum(1)/(2*CLOSE**2))+1e-9;m[i]=(w*r[j]).sum()/w.sum()
     r2=m+(r-m)*FLAT+.012;u2=o+d*r2[:,None]
+    Z=np.concatenate([m['POSITION'] for n,m in b.M.items() if n.startswith('head') and n.endswith('_Skin')]).astype(float);Z=Z[Z[:,1]>b.B['EyeR'][1]+.10]-mid;zr=np.linalg.norm(Z,axis=1) # and never into the scalp
+    if len(Z)>30:
+        g,j=cKDTree(Z/zr[:,None]).query(d,k=4);y=(d[:,1]>.25)&(g[:,0]<.12);fl=zr[j].max(1)+.006;up=y&(r>zr[j].min(1)-.01)&(r2<fl);r2[up]=fl[up]+.4*(r[up]-zr[j].min(1)[up]).clip(0,.03);u2=o+d*r2[:,None]
     H=lambda z:np.array([z[np.asarray(j)].mean() for j in J]) # the level itself, smoothed once more, gives the light
     m2=H(m);t2=cKDTree(o+d*m2[:,None]);_,N8=t2.query(o+d*m2[:,None],k=min(24,len(u)))
     Q=(o+d*m2[:,None])[N8];Q=Q-Q.mean(1,keepdims=True);_,V=np.linalg.eigh(np.einsum('nki,nkj->nij',Q,Q));sh=V[:,:,0];sh*=np.where((sh*d).sum(1)<0,-1,1)[:,None];sh=.5*sh+.5*d;sh/=np.linalg.norm(sh,axis=1,keepdims=True)
@@ -35,7 +38,13 @@ def weave(b): # cuffs, sashes, fringes and two hats lay on one single point of t
         k=n.split('_')[-1]
         if k not in BOLT: continue
         T=m['I'].reshape(-1,3).astype(int);U=m.get('TEXCOORD_0')
-        if k!='Felt' and U is not None and (np.ptp(U.astype(float)[T],axis=1).max(1)<1e-5).mean()<.2: continue
+        if k!='Felt' and U is not None and (np.ptp(U.astype(float)[T],axis=1).max(1)<1e-5).mean()<.2: # it lies well, but for the places where it is pulled long and smooth (shoulders, under the arm): only those are laid anew
+            P=m['POSITION'].astype(float);V=U.astype(float);f=np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]]);A=np.linalg.norm(f,axis=1);x,y=V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]];B=np.abs(x[:,0]*y[:,1]-x[:,1]*y[:,0]);l0=np.stack([np.linalg.norm(P[T[:,j]]-P[T[:,(j+1)%3]],axis=1)/np.maximum(np.linalg.norm(V[T[:,j]]-V[T[:,(j+1)%3]],axis=1),1e-6) for j in range(3)],1).max(1);md=np.median(l0);bad=(A>1e-7)&((B/np.maximum(A,1e-9)<.38/BOLT[k]**2)|(l0>2.6*md))
+            if not bad.any(): continue
+            a=np.where(bad,np.abs(f*[1,.9,1.15]).argmax(1),3);u,i=np.unique((T*4+a[:,None]).ravel(),return_inverse=True);old,ax=u//4,u%4
+            for q in list(m):
+                if isinstance(m[q],np.ndarray) and q!='I': m[q]=m[q][old]
+            m['I']=i.ravel().astype(np.uint32);p=m['POSITION'].astype(float);w=np.stack([np.where(ax==0,p[:,2],p[:,0]),np.where(ax==1,p[:,2],-p[:,1])],1)/BOLT[k];m['TEXCOORD_0']=np.where((ax==3)[:,None],m['TEXCOORD_0'].astype(float),w).astype(np.float32);continue
         P=m['POSITION'].astype(float);f=np.abs(np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]]))*[1,.9,1.15];a=f.argmax(1);u,i=np.unique((T*3+a[:,None]).ravel(),return_inverse=True);old,ax=u//3,u%3
         for q in list(m):
             if isinstance(m[q],np.ndarray) and q!='I': m[q]=m[q][old]

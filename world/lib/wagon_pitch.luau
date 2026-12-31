@@ -19,11 +19,13 @@ return function(kit, Kit, T, o)
 	kit:prop("counter_bell", T * CF(2.4, 3.62, -3.2), nil, 1.1)
 	-- inside, seen through the hatch: two shelves of boxed wands along the back wall, a lamp from the hoops
 	for i, y in { 3.9, 5.0 } do
-		kit:box(T * CF(0, y, 1.62), V(11.6, 0.12, 0.85), "Wood", "#c9b08f", { collide = false, skin = "beam" })
-		for n, kk in { "a", "b", "a" } do kit:prop("shop_boxrow_" .. (if i == 1 then kk else (if kk == "a" then "b" else "a")), T * CF(-4.1 + (n - 1) * 4.1, y + 0.06, 1.62), nil, 0.9) end
+		kit:box(T * CF(0, y, 1.36), V(11.6, 0.12, 0.85), "Wood", "#c9b08f", { collide = false, skin = "beam" })
+		for n, kk in { "a", "b", "a" } do kit:prop("shop_boxrow_" .. (if i == 1 then kk else (if kk == "a" then "b" else "a")), T * CF(-4.1 + (n - 1) * 4.1, y + 0.06, 1.24), nil, 0.9) end -- not deeper: at 1.62 their backs came out through the boards (31 Dec)
 	end
 	kit:prop("real_lantern", T * CF(1.4, 6.6, 0.5) * A(0, 40, 0)) kit:light(T * CF(1.4, 6.4, 0.2), { color = "#ffb46b", brightness = 2.2, range = 14, shadow = true })
 	kit:light(T * CF(-3.4, 5.6, 0.2), { color = "#ffa860", brightness = 1.1, range = 10 })
+	-- and behind, where we stand and work: a lamp on the boards
+	kit:prop("real_lantern", T * CF(3.2, 4.5, 2.62) * A(0, 12, 0), nil, 0.9) kit:box(T * CF(3.2, 5.62, 2.4), V(0.09, 0.09, 0.62), "Metal", "#2a2523", { collide = false }) kit:light(T * CF(3.2, 4.9, 3.3), { color = "#ffb46b", brightness = 1.5, range = 11 })
 	-- under the awning
 	for _, x in { -3.4, 3.4 } do
 		kit:prop("real_lantern", T * CF(x, 5.05, -3.8) * A(0, x * 20, 0))

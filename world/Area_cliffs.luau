@@ -94,7 +94,9 @@ return function(Kit)
 		paint = function(x, y, z, up)
 			local n = fbm(x, z, 20, 4)
 			if up < 0.75 then return "Slate", Land.mix("#6a707c", "#8a8f96", 0.5 + n) end
-			return n > 0.05 and "Grass" or "Slate", n > 0.05 and "#7a8468" or "#7d828a"
+			-- round the nest the ground has burnt every few hundred years; further off thin turf holds on between the ribs of rock
+			if (x / 1.15) ^ 2 + (z - NEST[2]) ^ 2 < (17 + 5 * n) ^ 2 then return "Ground", Land.mix("#b8aaa0", "#968b88", 0.5 + n), { skin = "ash" } end
+			return n > -0.12 and "Grass" or "Slate", n > -0.12 and "#7a8468" or "#7d828a"
 		end,
 	})
 	local function pt(x, y, out) return O + V(x, y, face(x, y) + (out or 0)) end
@@ -190,6 +192,13 @@ return function(Kit)
 	end
 	summit.mark("Nest", NEST[1], NEST[2], 0, -60)
 	kit:prop("nest", summit.at(NEST[1], NEST[2], 0, -0.3), nil, 1)
+	for i = 1, 9 do -- what other fires left: stones cracked in a ring, embers that never quite go out
+		local a = i / 9 * 6.283 + 0.3
+		local x, z = NEST[1] + math.cos(a) * r(11.5, 14), NEST[2] + math.sin(a) * r(10.5, 13)
+		if not (x > 2 and z > -112) then kit:prop(i % 2 == 0 and "rock_b" or "rock_a", summit.at(x, z, i * 71, -0.3), { colors = { rock = "#5b5350" } }, r(0.6, 1.15)) end
+	end
+	for i = 1, 5 do local a = i * 1.257 kit:prop("real_embers", summit.at(NEST[1] + math.cos(a) * 9.4, NEST[2] + math.sin(a) * 9, i * 50, -0.05), nil, r(0.8, 1.2)) end
+	kit:light(summit.at(NEST[1], NEST[2], 0, 5), { color = "#ff9a4a", brightness = 2.4, range = 34 })
 	summit.mark("Top", 14, -92, NEST[1], NEST[2])
 	beach.mark("Exit", 12, 34, 0, 0)
 	kit:marker("Catch", beach.face(0, 24, -22, 0))
@@ -201,11 +210,12 @@ return function(Kit)
 	Set.prop(kit, "boat", beach.at(-26, 40, 60, -0.2) * A(0, 0, 14), 1)
 	Set.scatter(kit, beach, { n = 26, x0 = -70, x1 = 70, z0 = 2, z1 = 70, gap = 5, keep = { { 0, 28, 14 }, { -20, 6, 12 } }, list = { { "rock_a", 0.8, 2 }, { "rock_b", 0.8, 2 }, { "boulder", 0.5, 1 }, { "log", 0.6, 0.9 } } })
 	Set.scatter(kit, summit, { n = 16, x0 = -44, x1 = 44, z0 = -160, z1 = -84, gap = 7, keep = { { 0, -118, 19 }, { 28, -80, 12 } }, list = { { "boulder", 0.5, 1 }, { "rock_a", 1, 2 }, { "tree_twisted", 0.5, 0.8 } } })
+	Set.scatter(kit, summit, { n = 70, x0 = -48, x1 = 48, z0 = -160, z1 = -84, gap = 3.4, keep = { { 0, -118, 17 } }, list = { { "grass_tuft", 0.8, 1.5, lean = 0.8 }, { "grass_tuft", 0.7, 1.3, lean = 0.8 }, { "fern", 0.5, 0.8, lean = 0.7 }, { "rock_c", 0.3, 0.7, lean = 0.8, sink = 0.2 } } })
 	Set.wall(kit, O, { { -76, 0 }, { -76, 74 }, { 76, 74 }, { 76, 0 } }, -12, 60, 4)
 	Set.wall(kit, O, { { -58, -70 }, { -58, -165 }, { 58, -165 }, { 58, -70 } }, 240, 320, 4)
 	-- underfoot, where people stand: the cart's own ground (Jamie, 28 Dec 19:42)
 	-- the beach is bare shingle, right up to the rock (nobody rakes leaves by the sea)
-	require("./lib/ground").cover(kit, summit, { x0 = -16, x1 = 26, z0 = -134, z1 = -82, max = 12, gap = 7.6, focus = { { 0, -118, 14 }, { 14, -94, 8 } }, kind = function() return "moss" end })
+	require("./lib/ground").cover(kit, summit, { x0 = -16, x1 = 26, z0 = -134, z1 = -82, max = 30, gap = 7.6, focus = { { 14, -94, 13 }, { 0, -118, 32 } }, kind = function(x, z) return if (x / 1.15) ^ 2 + (z - NEST[2]) ^ 2 > 19 ^ 2 then "moss" else nil end })
 	require("./lib/town").real(kit, Kit, { props = true }) -- rope, iron, cloth, boards and stone in photographed materials, as on the forest road
 	require("./lib/shop_lib").finish(kit, { Fabric = "jute", Wood = "beam", WoodPlanks = "plank", Slate = "boulder", Grass = "moss", Basalt = "boulder" })
 	return Set.finish(kit, "Area_cliffs")

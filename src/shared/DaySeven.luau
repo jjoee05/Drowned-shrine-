@@ -48,6 +48,7 @@ local WORD = {
 local LEFT = { "Seven hollows. Seven old legends. Bring me a sliver of each, and the Guild pays.", "Five to go. Do take care of yourself.", "Four more. You are quicker than the others were.", "Three more. I find I am sleeping badly.", "Two. Nobody has ever brought me five.", "One more. Then you may rest. Then everyone may." }
 -- an evening with nothing new: he opens it and looks. What he says of the empty ones
 local STILL = { "One. It looks lonely, don't you think?", "Two. I open it more often than I need to.", "Three. The others can hear them, I believe.", "Four. I find I have stopped sleeping. It is very restful.", "Five. Please don't stop now.", "Six. You will bring me the last one. You are far too kind not to." }
+Seven.TOMORROW = "Six, and you have the seventh. I shall not ask you for it. I shall come tomorrow, and queue, like anybody."
 function Seven.still(n: number): string return STILL[math.clamp(n, 1, 6)] end
 function Seven.word(id: string, n: number): string return if n == 1 then LEFT[1] elseif LEFT[n] then `{WORD[id] or ""} {LEFT[n]}` else WORD[id] or "" end
 return Seven
