@@ -143,7 +143,7 @@ do
 	S.run(5)
 	n = 0
 	for _, w in D.wands do n += 1 check(w.wood == "oak" and w.core == "feather" and w.name ~= nil and w.grade > 30, "the twin is another wand") end
-	check(n == (if D.stage >= 4 then 2 else 1), "twins in a morning: " .. n)
+	check(n == Cr.TWINS[D.stage], "twins in a morning: " .. n)
 end
 -- heads up: the coin he flips you. Caught at the best moment it is worth twice, late or never nothing, and nobody can say he caught it before it can be there
 do

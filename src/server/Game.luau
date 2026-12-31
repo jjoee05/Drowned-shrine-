@@ -548,7 +548,8 @@ dawnGoal = function()
 		return Cast.goal("maker", {}, "Whose old sign is that, across the lane?")
 	end
 	for _ in D.wands do n += 1 end
-	local k = math.min(#(Customers.today or {}), D.day + #Players.list() - 1, 3 + #Players.list()) -- enough to open with. Selling out is a triumph, not a mistake
+	local come = #(Customers.today or {})
+	local k = math.min(come, D.day + #Players.list() - 1, math.max(3 + #Players.list(), math.ceil(come * 0.75))) -- enough to open with. Selling out is a triumph, not a mistake
 	if n < k then Cast.goal("dawn", { n = n, k = k }, "Make wands, then ring the bell") else Cast.goal("dawn_open", {}, "Ring the bell to open") end
 end
 local function dawn()
