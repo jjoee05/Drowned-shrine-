@@ -146,6 +146,12 @@ local function boot()
 	pcall(function() for _, id in (require(Shared.gen.AssetIds) :: any).images or {} do table.insert(ids, { "rbxassetid://" .. id, "rbxassetid://" .. id }) end end)
 	task.spawn(fetch, ids, 2, young)
 	local alive = gather(s, roots, CAP)
+	-- small things that come out in the middle of a day (the moth, the jar, the letter, thimbles…) and are in no map: before the screen goes, or they would pop in one by one
+	local shelf, small = RS:FindFirstChild("Meshes"), {}
+	if shelf and shelf:IsA("Folder") then
+		for _, d in shelf:GetChildren() do if d:IsA("MeshPart") and (string.sub(d.Name, 1, 4) == "day_" or string.sub(d.Name, 1, 5) == "cast_" or string.sub(d.Name, 1, 10) == "hand_fine_") and not had[d.MeshId] then table.insert(small, { d.MeshId, d }) end end
+	end
+	fetch(small, 6, alive)
 	still(alive, 8)
 	if alive() then task.wait(0.7) end -- the light settles
 	lift(s)

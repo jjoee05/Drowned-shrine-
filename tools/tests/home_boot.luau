@@ -145,6 +145,28 @@ sv.Stats = { GetTotalMemoryUsageMb = function() return 900 end }
 env.UserSettings = function() return { GetService = function() return setmetatable({ SavedQualityLevel = { Value = 7 } }, { __index = function() return nil end }) end } end
 sv.HapticService.SetMotor = function() end
 sv.RunService.IsStudio = function() return false end
+-- PROFILE=1: what every module costs in one frame, by name and by phase (day, 31 Dec). Lune is not Roblox: read it as "who is dear", not as milliseconds on a phone; the drawing itself (triangles, lights, shadows) is not in it
+local PROFILE, cost, phaseNow = process.env.PROFILE == "1", {}, "Title"
+if PROFILE then
+	local function timed(fn, name)
+		return function(...)
+			local c = os.clock()
+			fn(...)
+			local x = os.clock() - c
+			local p = cost[phaseNow] or {} cost[phaseNow] = p
+			local q = p[name] or { t = 0, n = 0, most = 0 } p[name] = q
+			q.t += x q.n += 1 q.most = math.max(q.most, x)
+		end
+	end
+	local function who(fn) return (string.gsub(string.match(debug.info(fn, "s"), "src/client/([^\"]+)") or debug.info(fn, "s"), "%.luau.*$", "")) end
+	local bind = sv.RunService.BindToRenderStep
+	sv.RunService.BindToRenderStep = function(self, n, p, fn) return bind(self, n, p, timed(fn, who(fn))) end
+	for _, k in { "Heartbeat", "RenderStepped", "PreRender", "PreSimulation", "PostSimulation" } do
+		local e = sv.RunService[k]
+		local con = e and e.Connect
+		if con then sv.RunService[k] = setmetatable({ Connect = function(_, fn) return con(e, timed(fn, who(fn))) end, connect = nil }, { __index = function(_, x) local v = e[x] return if type(v) == "function" then function(_, ...) return v(e, ...) end else v end }) end
+	end
+end
 function M:GetSharedTexture() return "" end
 rawset(cam, "NearPlaneZ", -0.1)
 M.IsTenFootInterface = function() return DEVICE == "gamepad" end
@@ -716,6 +738,91 @@ while S.now() < SECONDS and serious() < 12 do
 			for k, v in keep do d[k] = v end
 			run(5)
 		end
+		do -- a snow day (client/DaySnow): it comes, it lies higher in the evening, a heap that is cleared is gone, and at night nothing is left
+			local CS, DS = W.require("src/client/ClientState"), W.require("src/client/DaySnow")
+			local d, keep, street = CS.data, { CS.data.dayKind, CS.data.phase, CS.data.mission }, ws:FindFirstChild("Street")
+			local fake = nil
+			if not street then fake = W.inst("Folder") fake.Name = "Street" fake.Parent = ws end
+			local old = ws:FindFirstChild("DayChores")
+			if old then old:Destroy() end
+			local f = W.inst("Folder") f.Name = "DayChores" f:SetAttribute("Kind", "snow") f:SetAttribute("Left", 1)
+			local a = W.inst("Part") a.CFrame = W.env.CFrame.new(-7, 0.3, -12.6) a.Parent = f
+			f.Parent = ws
+			d.dayKind, d.phase, d.mission = "snow", "Day", nil
+			for _ = 1, 10 do W.step(0.1, 1 / 10) end
+			local up, low = DS.isUp(), DS.height()
+			local s = ws:FindFirstChild("DaySnow")
+			local n, heaps = 0, 0
+			for _, x in s and s:GetChildren() or {} do n += 1 if x.Name == "day_snowheap" then heaps += 1 end end
+			a:Destroy()
+			for _ = 1, 60 do W.step(0.1, 1 / 10) end
+			local rest = 0
+			for _, x in s and s:GetChildren() or {} do if x.Name == "day_snowheap" then rest += 1 end end
+			local high = DS.height()
+			d.phase = "Night"
+			for _ = 1, 10 do W.step(0.1, 1 / 10) end
+			print(`  snow: {n} pieces, {heaps} heap then {rest}, lies {string.format("%.3f then %.3f", low, high)}, left at night {DS.isUp()}`)
+			if not up or n < 28 or heaps ~= 1 or rest ~= 0 or high <= low or DS.isUp() then table.insert(W.errors, "the snow is not as it should be") end
+			d.dayKind, d.phase, d.mission = keep[1], keep[2], keep[3]
+			f:Destroy()
+			if fake then fake:Destroy() end
+		end
+		do -- the coin he flips you (client/DayToss): once caught, once let go
+			local CS, DT, P = W.require("src/client/ClientState"), W.require("src/client/DayToss"), W.require("src/shared/DayToss")
+			local me, ph = W.player, CS.data.phase
+			CS.data.phase = "Day"
+			local up, left = 0, 0
+			for i = 1, 2 do
+				me:SetAttribute("Toss", i .. "|0|4|-6")
+				for k = 1, 60 do
+					W.step(0.05, 1 / 20)
+					if DT.isUp() then up += 1 end
+					if i == 1 and k == 20 then DT.press() end
+				end
+				if DT.isUp() then left += 1 end
+				me:SetAttribute("Toss", nil)
+			end
+			print(`  the coin: in the air for {up} pictures, {left} left hanging`)
+			if up < 40 or left > 0 then table.insert(W.errors, "the coin is not as it should be") end
+			CS.data.phase = ph
+		end
+		do -- a rocket for every wand sold (client/DayRockets)
+			local CS, DR = W.require("src/client/ClientState"), W.require("src/client/DayRockets")
+			local was, ph, street = CS.data.rockets, CS.data.phase, ws:FindFirstChild("Street")
+			local fake = nil
+			if not street then fake = W.inst("Folder") fake.Name = "Street" fake.Parent = ws end
+			CS.data.phase, CS.data.rockets = "Closing", { id = "test", list = { { c = "#e8903a" }, { c = "#8fb8ff", big = true }, { c = "#c84b3a" } } }
+			local before, most, sparks = DR.count(), 0, 0
+			for _ = 1, 160 do
+				W.step(0.1, 1 / 10)
+				local f = ws:FindFirstChild("DayRockets")
+				if f then most = math.max(most, #f:GetChildren()) end
+			end
+			print(`  rockets: {DR.count() - before} of 3, {most} at once, cleared away {ws:FindFirstChild("DayRockets") == nil}`)
+			if DR.count() - before ~= 3 or ws:FindFirstChild("DayRockets") then table.insert(W.errors, "the rockets are not as they should be") end
+			CS.data.rockets, CS.data.phase = was, ph
+			if fake then fake:Destroy() end
+		end
+		do -- the lanterns we paid for (client/DayLanterns): one hangs from before, the second is new
+			local CS, DL = W.require("src/client/ClientState"), W.require("src/client/DayLanterns")
+			local was, street = CS.data.flags, ws:FindFirstChild("Street")
+			local own = street == nil
+			if own then street = W.inst("Folder") street.Name = "Street" street.Parent = ws end
+			CS.data.flags = { lamps = 1 }
+			for _ = 1, 25 do W.step(0.1, 1 / 10) end
+			local one = DL.count()
+			CS.data.flags = { lamps = 2 }
+			for _ = 1, 50 do W.step(0.1, 1 / 10) end
+			local n, lights, neon = 0, 0, 0
+			local f = ws:FindFirstChild("DayLanterns")
+			for _, x in f and f:GetDescendants() or {} do if x:IsA("BasePart") then n += 1 if tostring(x.Material):find("Neon") then neon += 1 end elseif x.ClassName == "PointLight" then lights += 1 end end
+			print(`  lanterns over the Lane: {one}, then {DL.count()} ropes, {n} parts, {neon} burning, {lights} lights`)
+			if one ~= 1 or DL.count() ~= 2 or lights ~= 2 or neon < 10 then table.insert(W.errors, "the lanterns over the Lane are not as they should be") end
+			CS.data.flags = was
+			if own then street:Destroy() end
+			for _ = 1, 20 do W.step(0.1, 1 / 10) end
+			if not (was and was.lamps) and ws:FindFirstChild("DayLanterns") then table.insert(W.errors, "the lanterns stay up") end
+		end
 		do -- the road goes dark (client/DayDark): he walks past three posts, one after the other goes out; next day they come back
 			local CS, DD, LL = W.require("src/client/ClientState"), W.require("src/client/DayDark"), W.require("src/client/LaneLight")
 			local d, keep, old = CS.data, {}, ws:FindFirstChild("Street")
@@ -885,6 +992,7 @@ while S.now() < SECONDS and serious() < 12 do
 	if ph ~= last then
 		last = ph
 		table.insert(phases, ph)
+		phaseNow = ph
 		table.insert(live, `{ph} {count(W.playerGui)}+{count(ws)}`)
 	end
 	local k = 0
@@ -903,6 +1011,17 @@ end
 print("  chapter cards shown: " .. (#cards > 0 and table.concat(cards, ", ") or "none"))
 print(`\nphases {table.concat(phases, " ")} · {inbox} messages reached the client · most actors {most}, drawn {drawn} · client sent {#W.sent} · {W.instances} instances · {string.format("%.0f", os.clock() - t0)} s`)
 local function list(t) local r = {} for k, v in t do table.insert(r, k .. " " .. v) end table.sort(r) return table.concat(r, ", ") end
+if PROFILE then
+	for _, ph in { "Dawn", "Day", "Closing", "Night" } do
+		local l, sum = {}, 0
+		local frames = 0
+		for n, q in cost[ph] or {} do frames = math.max(frames, q.n) end
+		for n, q in cost[ph] or {} do local ms = q.t * 1000 / math.max(1, frames) sum += ms table.insert(l, { n, ms, q.most * 1000 }) end
+		table.sort(l, function(a, b) return a[2] > b[2] end)
+		print(string.format("PROFILE %s: %.2f ms a frame in all, %d frames", ph, sum, frames))
+		for i = 1, math.min(16, #l) do print(string.format("   %-24s %6.3f ms  (worst %6.1f)", l[i][1], l[i][2], l[i][3])) end
+	end
+end
 print("client sent: " .. list(ignored))
 print("instances alive (screen+world): " .. table.concat(live, " · "))
 do local n = "" for k, v in tricks do n ..= k .. " " .. v .. ", " end print("tricks: " .. n) end

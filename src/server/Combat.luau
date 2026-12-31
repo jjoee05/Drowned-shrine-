@@ -26,7 +26,7 @@ Combat.onParry = Signal.new()
 Combat.active = false
 Combat.TUNE = {
 	range = 170, -- studs a player bolt may travel
-	clean = 26, -- what a clean blow of 10 or more takes, whatever the mission says. Set it to 34 (three blows and you are down) once every night starts again in five seconds (Nights)
+	clean = 34, -- what a clean blow takes at night, whatever the mission says: three and you are down. Every night starts again on the spot (Nights, 31 Dec)
 	maxHit = 36, -- one enemy blow never takes more (players have 100)
 	mercy = 0.75, -- seconds without further damage after a hit
 	parry = 0.27, -- seconds after raising the ward in which it is a parry (includes some network grace)
@@ -95,7 +95,9 @@ function Combat.players(): { any }
 	for _, p in l do if rootOf(p) then table.insert(r, p) end end
 	return r
 end
+Combat.serial = 0 -- goes up with every fight that begins or ends: how somebody (server/StrawMan) knows that his is no longer the one
 function Combat.setActive(on: boolean, playersFn: any?)
+	Combat.serial += 1
 	Combat.active = on
 	allowed = if on then playersFn else nil
 	for _, s in shooters do s.shots, s.turns, s.ward = {}, {}, false end

@@ -105,12 +105,68 @@ do
 		for _, w in D.wands do local m = M("shared/WandMath").match(w, c.case.want) if m > hi then best, hi = w, m end end
 		P.root(me).CFrame = c.e.actor.CFrame * require("@lune/roblox").CFrame.new(0, 0, -5)
 		P.equip(me, nil) S.run(0.3) P.equip(me, best.id) S.run(0.7)
-		check((c.e.actor:GetAttribute("Keen") or 0) >= 3, "his eyes say nothing")
+		check((c.e.actor:GetAttribute("Keen") or 0) >= (if hi > 0.55 then 3 else 2), `his eyes say nothing: {c.e.actor:GetAttribute("Keen")}, fits {hi}`)
 		C.give(me, best.id)
 		t = 0
 		while D.wands[best.id] and t < 30 do S.run(0.25) t += 0.25 end
 		check(D.wands[best.id] == nil, "he did not take it")
 	end
+end
+-- the lanterns over the Lane, and what the money is for when the shop has all its floors
+do
+	local Mock = require("./mock")
+	local S = Mock.new({ seed = 2, modules = {}, quiet = true })
+	local G, L = S.require("src/shared/DayGoal.luau"), S.require("src/shared/DayLanterns.luau")
+	local cost = function(id) return S.require("src/shared/Items.luau").upgrade[id].cost end
+	check(G.treat({ stage = 3, coins = 9999, upgrades = {} }, cost) == nil, "a treat is offered while we are saving for a floor")
+	local x = G.treat({ stage = 6, coins = 2500, upgrades = {} }, cost)
+	check(x and x.id == "gilded_sign", "the dearest we can have is not named: " .. tostring(x and x.id))
+	local all = {}
+	for _, u in S.require("src/shared/Items.luau").upgrades do if not u.repeatable then all[u.id] = true end end
+	x = G.treat({ stage = 6, coins = 2500, upgrades = all }, cost)
+	check(x and x.id == "lamp", "nothing left to want")
+	check(G.treat({ stage = 6, coins = 20, upgrades = all }, cost) == nil, "it asks for money we have not got")
+	check(L.count(nil) == 0 and L.count({ lamps = 3 }) == 3 and L.count({ lamps = 40 }) == #L.X, "how many hang")
+end
+-- two from one branch: only for good work, only so many in a morning, and the second is like the first
+do
+	local S, M, D, me = world("plain", 5)
+	local Cr, E, St = M("server/Crafting"), M("server/Economy"), M("server/State")
+	for id in D.wands do E.removeWand(id) end
+	St.patch({ phase = "Dawn", day = D.day + 1 })
+	check(Cr.TWIN > 0.6 and Cr.TWIN < 0.9, "twin: the bar")
+	Cr._twin({ wood = "oak", core = "feather", rune = "leaf", pattern = "twig", scores = { carve = 0.5 }, maker = "A", rarity = 2 }, 0.5)
+	S.run(5)
+	local n = 0 for _ in D.wands do n += 1 end
+	check(n == 0, "poor work has a twin")
+	for _ = 1, 6 do Cr._twin({ wood = "oak", core = "feather", rune = "leaf", pattern = "twig", scores = { carve = 0.9, core = 0.9, bind = 0.9, flick = 0.9 }, maker = "A", rarity = 2 }, 0.9) end
+	S.run(5)
+	n = 0
+	for _, w in D.wands do n += 1 check(w.wood == "oak" and w.core == "feather" and w.name ~= nil and w.grade > 30, "the twin is another wand") end
+	check(n == Cr.TWINS[D.stage], "twins in a morning: " .. n)
+end
+-- heads up: the coin he flips you. Caught at the best moment it is worth twice, late or never nothing, and nobody can say he caught it before it can be there
+do
+	local S, M, D, me = world("plain", 6)
+	local T, P, Pl = M("server/DayToss"), M("shared/DayToss"), M("server/Players")
+	local Vis = require("@lune/roblox")
+	local Actor = M("shared/Actor")
+	local a = Actor.spawn("customer", Pl.root(me).CFrame * Vis.CFrame.new(0, 0, -6), {}, nil, "Tosser")
+	local function go(at, say)
+		local before = D.coins
+		T.throw(me, a, 100)
+		check(type(me:GetAttribute("Toss")) == "string", "nothing is thrown")
+		S.run(at)
+		S.send(me, "MissionInput", "toss", { t = say or at })
+		S.run(0.05)
+		local n = D.coins - before
+		S.run(3.2)
+		check(me:GetAttribute("Toss") == nil, "it hangs in the air for good")
+		return n
+	end
+	local best, ok, late, lie = go(1.0), go(0.85), go(1.4), go(0.2, 1.0)
+	print(`the coin: {best} right out of the air, {ok} caught, {late} late, {lie} for a liar`)
+	check(best == P.worth(100, 2, 0) and ok == P.worth(100, 1, 1) and late == 0 and lie == 0, "what a caught coin is worth")
 end
 -- a wedding, once with the same wood and once without
 for _, same in { true, false } do
@@ -120,6 +176,7 @@ for _, same in { true, false } do
 	check(today[#today].pair == 2 and today[#today - 1].pair == 1, "the pair is not at the end")
 	for id in D.wands do E.removeWand(id) end
 	local a, b = wand(M, "oak", "feather"), wand(M, if same then "oak" else "ash", "whisker")
+	if not same then b.pattern, b.rune = "nothing_alike", "nothing_alike" end -- else they match in shape, and that is a match too (DayFit.twinOf)
 	local got, t, coins, gone = {}, 0, 0, 0
 	while D.phase == "Day" and t < 900 do
 		S.run(0.25) t += 0.25

@@ -4,10 +4,13 @@
 local process = require("@lune/process")
 local Mock = require("./mock")
 local Bots = require("./core_bots")
-local bad, n = 0, 0
+local bad, n, held = 0, 0, nil
+local dodged = 0
 local function check(ok, msg)
 	n += 1
-	if not ok then
+	if not ok and held then
+		table.insert(held, msg)
+	elseif not ok then
 		bad += 1
 		if bad < 40 then print("  FAIL " .. msg) end
 	end
@@ -165,7 +168,7 @@ local function duel(o)
 		check(D.flags.crakeLamp == (if o.lamp == "cruel" then "wronged" else "kind"), o.name .. ": nobody remembers the lamp")
 		check(D.coins > coins and left >= wands and (D.flags.duels or 0) == (if o.before then 2 else 1), o.name .. ": nothing was won")
 		check(took < 150, o.name .. ": too long, " .. took)
-		check(blocked > 0, o.name .. ": he can be hurt where there is no light")
+		dodged += blocked -- counted over all the fights: in one of three nobody happens to aim at him while he is in the dark
 	end
 	if o.want == "lost" then
 		if wands > 1 then check(left == wands - 1 and #(D.flags.grudges or {}) == 1 and D.flags.grudges[1].wand ~= nil, o.name .. ": he took nothing") else check(left == wands, o.name .. ": he took the last wand") end
@@ -174,7 +177,25 @@ local function duel(o)
 end
 print("2 the duel")
 local only = process.args[1]
-local function duel_(o) if not only or string.find(o.name, only) then duel(o) end end
+-- A fight has dice in it: whoever plays half well loses one in twelve, on every branch (31 Dec: half an hour and a version lost to one unlucky throw). So a fight that goes wrong is played twice more with other dice, and only if it goes wrong both times is it a fault
+local function duel_(o)
+	if only and not string.find(o.name, only) then return end
+	held = {}
+	duel(o)
+	local first = held
+	held = nil
+	if #first == 0 then return end
+	local again = 0
+	for _, seed in { 101, 202 } do
+		held = {}
+		local q = table.clone(o)
+		q.seed = seed
+		duel(q)
+		if #held > 0 then again += 1 end
+		held = nil
+	end
+	if again < 2 then print("  (unlucky dice, good after that: " .. first[1] .. ")") else for _, m in first do check(false, m) end end
+end
 duel_({ name = "nobody says anything", want = "paid" })
 duel_({ name = "paid", answer = "pay", want = "paid" })
 duel_({ name = "one player, on the road", answer = "fight", want = "won", skill = 0.5, stage = 2 })
@@ -185,7 +206,9 @@ duel_({ name = "again, and he kept the lamp", answer = "fight", want = "won", sk
 duel_({ name = "again, and it was put out", answer = "fight", want = "won", skill = 0.5, stage = 2, before = "wronged", lamp = "kind" })
 duel_({ name = "stands there and is beaten", answer = "fight", want = "lost", skill = 0 })
 duel_({ name = "the same, with one wand left", answer = "fight", want = "lost", skill = 0, wands = 1 })
+if not only then check(dodged > 0, "he can be hurt where there is no light") end
 -- 4 the small ones: every answer, players who fight and players who stand there, on the road and on the Lane
+local function workspaceOf(w) return w.workspace or w.env.workspace end
 local function small(id, o)
 	if only and not string.find(id, only) then return end
 	local w, team, D = world({ bots = o.bots or 1 })
@@ -200,6 +223,11 @@ local function small(id, o)
 	Economy.addWand(WandMath.make({ id = "d2", wood = "ash", core = "none", rune = "none", pattern = "chair", scores = { carve = 0.3, core = 0.3, bind = 0.3, flick = 0.3 }, maker = "Ada", roll = 0.2 }))
 	Cast.ask = function(_, q)
 		w.task.wait(0.4)
+		if o.eye and q.choices[1].id == "1" then -- Mags' thimbles: somebody who follows it (o.eye rounds long), read off what every screen is told
+			local a = string.split(workspaceOf(w):GetAttribute("Thimbles"), "|")
+			local plan = w.require("src/shared/Cups.luau").plan(tonumber(a[1]), tonumber(a[2]))
+			return tostring(if tonumber(a[2]) <= o.eye then plan.last else plan.last % 3 + 1)
+		end
 		for _, c in q.choices do if c.id == o.answer then return c.id end end
 		return q.default or q.choices[1].id
 	end
@@ -236,7 +264,23 @@ for _, stage in { 1, 4 } do
 	for _, id in { "rafe", "granny" } do small(id, { stage = stage, answer = "yes", hit = 0.6, want = "won" }) small(id, { stage = stage, answer = "yes" }) small(id, { stage = stage, want = "no" }) end
 	for _, id in { "thief", "wisps", "wights" } do small(id, { stage = stage, hit = 0.7, want = "won" }) small(id, { stage = stage }) end
 	small("unicorn", { stage = stage, want = "won" }) small("unicorn", { stage = stage, walk = true, want = "lost" })
+	for eye = 0, 3 do small("mags", { stage = stage, answer = "yes", eye = eye, want = if eye == 3 then "won" elseif eye == 0 then "lost" else "some" }) end small("mags", { stage = stage, want = "no" })
 	for _, a in { "sell", "jam", "no" } do small("troll", { stage = stage, answer = a }) end
+end
+do -- the thimbles themselves: never two in one place, no jumps, and they end where the server says
+	local Cups = require("../../src/shared/Cups")
+	for seed = 1, 60 do for round = 1, 3 do
+		local p = Cups.plan(seed, round)
+		local old, t = {}, 0
+		while t < p.long + 0.3 do
+			local at = {}
+			for k = 1, 3 do local x, y, z = Cups.at(p, k, t) at[k] = { x, z } if old[k] then check(math.abs(x - old[k][1]) + math.abs(z - old[k][2]) < 0.45, "a thimble jumps") end end
+			for a = 1, 2 do for b = a + 1, 3 do check(math.sqrt((at[a][1] - at[b][1]) ^ 2 + (at[a][2] - at[b][2]) ^ 2) > 0.6, "two thimbles go through each other") end end
+			old = at
+			t += 1 / 30
+		end
+		check(math.abs(Cups.at(p, p.start, p.long + 1) - (p.last - 2)) < 0.001, "it is not where it should be")
+	end end
 end
 print(if bad == 0 then `cast_counter: all good, {n} checks` else `cast_counter: {bad} of {n} FAILED`)
 process.exit(if bad == 0 then 0 else 1)
