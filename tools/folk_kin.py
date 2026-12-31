@@ -221,12 +221,26 @@ def swap(who,donor,wide=1,long=1,nose=0,chin=0,keep=(),tash=None,hair=None,brow=
     if tash: b.borrow(a,'tash','Neck',1.0)
     b.M.update(kept);b.shape(lambda p:p+(b.B['Head']-hb),'hat','band',*keep)
     f=face(b,wide,long,nose,chin);b.shape(f,'head','eyes','brow','tash',*(() if 'hair' in keep else ('hair',)));b.shape(lambda p:np.where(p[:,1:2]>b.B['Neck'][1]-.05,f(p),p),'hands');[b.bone(n,f(b.B[n][None])[0]) for n in FB if n not in('Head','HairB')]
+    H=[m['POSITION'][:,1].min() for n,m in b.M.items() if n.startswith('hat')]
+    if H: h=b.B['Head'];b.shape(lambda p:p-np.stack([p[:,0]-h[0],0*p[:,0]+.35,p[:,2]-h[2]],1)*.11*ss(min(H)-.03,min(H)+.10,p[:,1])[:,None],'hair') # it lies flat under the hat
     for s,c in (('hair',hair),('brow',brow),('tash',hair)):
         if c: b.paint(s,c,.9)
     b.save(who)
 def osric(): swap('osric','rafe',1.07,.97,-.01,.0,hair='#5a4030',brow='#4a3426')
 def percy(): swap('percy','tobias',.97,1.03,.02,.008,tash=True,hair='#6e4a2e',brow='#5a3c26')
 def moll(): swap('moll','fenella',1.12,.96,.012,-.004,hair='#c9ab74',brow='#a08256')
+def collector(): # comes by private coach and wants only what is rare: plum velvet, a top hat, a white pointed beard, a gold eyeglass on a chain
+    b=Body('crake');a=Body('enoch');t=Body('brimble');b.drop('tash','beard','hat','band')
+    c0=[m['COLOR_0'][m['POSITION'][:,1]<q.B['Chest'][1]][:,:3].astype(float).mean(0) for q in(b,a) for m in(q.M['hands_Skin'],)] # his own hands, not the other man's
+    m=b.M['hands_Skin'];m['COLOR_0'][:,:3]=np.clip(m['COLOR_0'][:,:3]*(c0[1]/c0[0]),0,255 if m['COLOR_0'].dtype==np.uint8 else np.iinfo(m['COLOR_0'].dtype).max if m['COLOR_0'].dtype!=np.float32 else 1)
+    newhead(b,a,1.0);b.borrow(a,'beard','Neck',1.0);b.borrow(t,'hat','Head',1.0);b.borrow(t,'band','Head',1.0)
+    f=face(b,.95,1.03,.006,.010);b.shape(f,'head','eyes','brow','hair','beard');b.shape(lambda p:np.where(p[:,1:2]>b.B['Neck'][1]-.05,f(p),p),'hands');[b.bone(n,f(b.B[n][None])[0]) for n in FB if n not in('Head','HairB')]
+    e=b.B['EyeL'];t=np.linspace(0,2*np.pi,29);R=.062;c=e+np.array([-.004,-.004,-.052]);ring=np.stack([c[0]+R*np.sin(t),c[1]+R*np.cos(t),c[2]+.10*(np.abs(R*np.sin(t)))*(np.sin(t)<0)],1)
+    q=np.linspace(0,1,26);p0=ring[21];y1=b.B['Chest'][1]+.42;p1=np.array([-.20,y1,front(b,'suit',np.array([y1]),.26)[0]+.01]);ch=p0*(1-q)[:,None]+p1*q[:,None];ch[:,0]-=.11*np.sin(q*np.pi)*(1-q*.4);ch[:,1]-=.30*np.sin(q*np.pi)**1.3;ch[:,2]-=.03*np.sin(q*np.pi)
+    P,I,U,Q=tubes([(ring,np.full(29,.0085),1.),(ch,np.full(26,.0065),1.)],6);g=lin('#d9a441')*(np.where(Q==0,1.1,.85+.35*(np.arange(len(P))//6%2)))[:,None];w=np.where(Q==0,1.,1-ss(.15,.75,U));b.add('monocle_Metal','clasp_Metal',P,I,g,{'Head':w,'Chest':1-w})
+    for s,c in (('suit','#64324f'),('cloak','#2c2834'),('lining','#8e3142'),('hat','#29232c'),('band','#b48b3f'),('tie','#c8a050'),('shirt','#e0d6c2'),('boots','#1f1917'),('hair','#cdc8be'),('beard','#d6d1c7'),('brow','#b9b3a8')): b.paint(s,c,.9)
+    b.scale(.985);b.save('collector')
+def edie(): swap('edie','granny',.95,1.04,.016,.006,hair='#a59b8e',brow='#857a6c') # her nose and her chin met like a nutcracker
 if __name__=='__main__':
     import sys;os.chdir(ROOT)
     for f in (sys.argv[1:] or ('ambrose','hollow','tansy','brack','pip')): globals()[f]()
