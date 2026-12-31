@@ -61,6 +61,7 @@ function F.start(W, map, mood)
 			end
 		end
 		bills(W.map.Parent)
+		if require("@lune/process").env.DBG then local n = {} for _, s in sprites do n[s.img] = (n[s.img] or 0) + 1 end for a, b in n do print("SPR", a, b) end end
 		walk(W.map.Parent, nil)
 		for q, inst in film.moved or {} do
 			if inst.Transparency < 0.99 then

@@ -70,11 +70,26 @@ return function(C)
 
 	-- ── the moon on the water: every ripple that happens to lean the right way sends you a splinter of it ──
 	local glints, moonDir = nil, nil
+	-- the moon on the pool: soft gleams that swell on a ripple's shoulder, run together in the middle of her road and break up at its edges; a few hard sparks on top
+	local GLOW = Ids.images and Ids.images.fx_glow
 	local function water(t, on)
 		if not (glade and moonDir) or not (on or glints) then return end
 		if not glints then
 			glints = {}
-			for i = 1, if small then 120 else 320 do glints[i] = { p = C:part({ Size = V3(0.3, 0.03, 0.08), Material = Enum.Material.Neon, Color = hex("#e9efff"), Transparency = 1, CFrame = T.FAR }), t0 = -9, life = 0 } end
+			for i = 1, if small then 90 else 230 do
+				local soft = GLOW and i % 5 ~= 0
+				local g = { t0 = -9, life = 0, soft = soft }
+				g.p = C:part({ Size = V3(0.1, 0.03, 0.05), Material = Enum.Material.Neon, Color = hex("#fff6e2"), Transparency = 1, CFrame = T.FAR })
+				if soft then
+					g.g = Instance.new("BillboardGui")
+					g.g.Name, g.g.LightInfluence, g.g.MaxDistance, g.g.Enabled = "fx_glow", 0, 300, false
+					g.i = Instance.new("ImageLabel")
+					g.i.BackgroundTransparency, g.i.Size, g.i.Image = 1, UDim2.fromScale(1, 1), "rbxassetid://" .. string.format("%.0f", GLOW)
+					g.i.ImageColor3 = hex(({ "#f4f1ea", "#dfe6fb", "#fff4dc" })[i % 3 + 1])
+					g.i.Parent, g.g.Parent = g.g, g.p
+				end
+				glints[i] = g
+			end
 		end
 		local cam = workspace.CurrentCamera
 		if not cam then return end
@@ -84,23 +99,45 @@ return function(C)
 		for _, g in glints do
 			local k = (t - g.t0) / max(0.01, g.life)
 			if k >= 1 or k < 0 then -- this one has rolled over; another ripple has it now
-				g.t0, g.life = t, rng:NextNumber(0.16, 0.55)
+				g.t0, g.life = t, if g.soft then rng:NextNumber(0.35, 1.3) else rng:NextNumber(0.1, 0.3)
 				g.on = false
 				local function bell() return (rng:NextNumber() + rng:NextNumber() + rng:NextNumber() - 1.5) / 0.75 end
-				local el, az = me_ * 0.7 + 0.62 * rng:NextNumber() ^ 1.25, ma + 0.075 * bell()
-				if on and up_ > 0.5 and el > 0.03 then
-					local d = up_ / math.tan(el)
-					local at = V3(eye.X + sin(az) * d, glade.Position.Y + 0.04, eye.Z + cos(az) * d)
-					local x, z = at.X - glade.Position.X, at.Z - glade.Position.Z
-					if (x / 33) ^ 2 + (z / 23) ^ 2 < 1 then
-						g.on, g.b = true, rng:NextNumber(0.45, 1)
-						g.p.Size = V3(clamp(d * rng:NextNumber(0.006, 0.03), 0.07, 1.5), 0.03, clamp(d * 0.0045, 0.03, 0.24))
-						g.p.CFrame = CFrame.lookAt(at, V3(eye.X, at.Y, eye.Z)) * ANG(0, rng:NextNumber(-0.25, 0.25), 0)
+				for _ = 1, 6 do -- as many tries as it takes to fall on water
+					local el, off = me_ * 0.62 + 0.66 * rng:NextNumber() ^ 1.25, bell()
+					local az = ma + (if g.soft then 0.1 else 0.13) * off
+					if on and up_ > 0.5 and el > 0.03 then
+						local d = up_ / math.tan(el)
+						local at = V3(eye.X + sin(az) * d, glade.Position.Y + 0.05, eye.Z + cos(az) * d)
+						local x, z = at.X - glade.Position.X, at.Z - glade.Position.Z
+						if (x / 33) ^ 2 + (z / 23) ^ 2 < 1 then
+							g.on = true
+							if g.soft then
+								local w = clamp(d * rng:NextNumber(0.07, 0.24) * (1.25 - 0.7 * abs(off)), 0.8, 13)
+								g.w, g.h = w, clamp(w * rng:NextNumber(0.1, 0.2) * (0.5 + 1.3 * sin(min(el, 1.2))), 0.16, 2)
+								g.b = min(1, rng:NextNumber(0.55, 1.1) * (1.1 - 0.5 * abs(off)))
+								g.drift = V3(cos(az), 0, -sin(az)) * rng:NextNumber(-0.7, 0.7)
+							else
+								g.b = rng:NextNumber(0.6, 1)
+								local w = clamp(d * rng:NextNumber(0.0022, 0.006), 0.04, 0.3)
+								g.p.Size = V3(w, 0.03, w * 0.45)
+							end
+							g.at = if g.soft then at + UP * (g.h * 0.5) else at -- it faces the eye: kept clear of the water, or half of it drowns
+							g.p.CFrame = CFrame.lookAt(at, V3(eye.X, at.Y, eye.Z))
+						end
 					end
+					if g.on then break end
 				end
+				if g.soft then g.g.Enabled = g.on end
 				k = 0
 			end
-			g.p.Transparency = if g.on then 1 - g.b * sin(k * pi) else 1
+			if g.soft then
+				if g.on then
+					local s = sin(k * pi)
+					g.i.ImageTransparency = 1 - g.b * s
+					g.g.Size = UDim2.fromScale(g.w * (0.65 + 0.35 * s), g.h * (0.55 + 0.45 * s))
+					g.p.CFrame = CF(g.at + g.drift * (k - 0.5))
+				end
+			else g.p.Transparency = if g.on then 1 - g.b * sin(k * pi) else 1 end
 		end
 	end
 
@@ -499,6 +536,8 @@ return function(C)
 			for _, p in q.p or {} do p:Destroy() end
 			if q.tail then q.tail:Destroy() q.core:Destroy() end
 		end
+		for _, q in o.lit or {} do T.free(q.h) end
+		for _, q in o.vap or {} do uncard(q.c) end
 		for _, q in o.roof or {} do uncard(q) end
 		if o.lamp then o.lamp:Destroy() end
 		shown.set[o.set.i] = nil
@@ -513,6 +552,69 @@ return function(C)
 				local base = Sky.at(lay, clamp(c, 0, lay.total)) + UP * up
 				local beat = sin(t * 1.25)
 				local mid = base * CF(0, 0, 0)
+				o.base = base
+				for j, q in o.lit or {} do -- the stars her hoofs woke: they stay on its back where she trod, and go out one by one
+					local age = t - q.t
+					if age < 0 or age > 2.6 then T.put(q.h, T.FAR) else
+						local z = q.size * ss(0, 0.12, age) * (1 - ss(0.5, 2.6, age))
+						T.put(q.h, base * CF(q.p) * ANG(0, q.a, 0) * CF(0, (1 - z / q.size) * -1.5, 0))
+					end
+				end
+				-- it comes up under the clouds: they heap, tear open and are thrown aside, and pour off its back in rags
+				local over = base.Position.Y + 15 - lay.sea -- how far its back is out of them
+				o.vap = o.vap or {}
+				local function vap(n, at, wide, v, life, g, hold)
+					table.insert(o.vap, { c = card(n, at, wide, { trans = 1 }), n = n, p = at, wide = wide, v = v, t = t, life = life, g = g, hold = hold or 0.12 })
+				end
+				if u < 0.6 and over > -20 and not o.heap then
+					o.heap = true
+					C:rumble(0.5, 0.1, 0.9)
+					for i = 1, if small then 7 else 13 do
+						local a, w = i * 2.4, 5 + 4.2 * math.sqrt(i)
+						vap(5 + i % 3, V3(base.X, lay.sea - 9, base.Z) + base:VectorToWorldSpace(V3(cos(a) * w, 0, sin(a) * w * 2.6)), 46 - i, UP * (15 - i * 0.5) + base:VectorToWorldSpace(V3(cos(a) * 3, 0, 0)), 2.3, 5, 0.3)
+					end
+				end
+				if u < 0.6 and over > -9 and not o.torn then
+					o.torn = true
+					C:shake(0.8, 1.4)
+					C:rumble(1, 0.5, 1.2)
+					C:sound("splash", base.Position, { pitch = 0.22, vol = 1, rolloff = 600 })
+					local n = if small then 26 else 60
+					for i = 1, n do
+						local a = i * 2.39996
+						local dir = V3(cos(a), 0, sin(a))
+						local thick = i % 2 == 0 -- a lump of cloud to every sheet of spray, and the spray goes highest
+						local h, side = if thick then 38 + math.random() * 62 else 50 + math.random() * 66, 6 + math.random() * 26
+						vap(if thick then 5 + i % 3 else 8, V3(base.X, lay.sea - 2, base.Z) + base:VectorToWorldSpace(V3(dir.X * 13, 0, dir.Z * 44 - 14)), if thick then 15 + math.random() * 24 else 18 + math.random() * 26, base:VectorToWorldSpace(V3(dir.X * side, h, dir.Z * side * 0.6)), 2.3 + math.random() * 1.3, 38, 0.08 + math.random() * 0.2)
+					end
+				end
+				if u < 0.75 and over > -3 and over < 40 and t > (o.ragT or 0) then
+					o.ragT = t + (if small then 0.14 else 0.07)
+					local z, side = -52 + math.random() * 96, if math.random() < 0.5 then -1 else 1
+					local wet = clamp(1 - (over - 6) / 20, 0.25, 1)
+					vap(if math.random() < 0.6 then 8 else 4 + math.random(3), (base * CF(side * (8 + math.random() * 7), 9 - math.random() * 9, z)).Position, (9 + math.random() * 13) * (0.5 + 0.5 * wet), base:VectorToWorldSpace(V3(side * (4 + math.random() * 6), 2, 6)), 1.5, 12)
+				end
+				for i = #o.vap, 1, -1 do
+					local q = o.vap[i]
+					local age = t - q.t
+					if age > q.life then
+						uncard(q.c)
+						table.remove(o.vap, i)
+					else
+						q.c.at = q.p + q.v * (1 - exp(-0.9 * age)) / 0.9 - UP * (q.g * age * age / 2)
+						q.c.p.CFrame = CF(q.c.at)
+						local w = q.wide * (0.7 + 0.75 * ss(0, q.life, age))
+						q.c.wide = w
+						q.c.g.Size = UDim2.fromScale(w, w / 2)
+						q.c.o.trans = 1 - 0.92 * ss(0, q.hold, age) * (1 - ss(q.life * 0.45, q.life, age))
+					end
+				end
+				if u > 0.3 and u < 0.8 and t > (o.spoutT or 0) then -- it breathes
+					o.spoutT = t + 2.7
+					local hole = mid * CF(0, 14.5, -36)
+					C:sound("splash", hole.Position, { pitch = 0.55, vol = 0.8, rolloff = 260 })
+					for i = 0, 4 do C:after(i * 0.07, function() C:fx("mist", hole * CF(0, i * 3.4, 0), { size = 1.4 + i * 0.7 }) end) end
+				end
 				T.put(o.mid, mid * CF(0, 0, -22))
 				T.put(o.head, mid * CF(0, 0, -22) * ANG(0.035 * sin(t * 1.25 + 1), 0, 0))
 				local tail = mid * CF(0, 0, 18) * ANG(-0.1 * beat, 0, 0)
@@ -866,7 +968,7 @@ return function(C)
 		field(st.s, t, dt)
 		wonders(st.s, t, dt)
 		-- my road
-		local r = roadFor(C.uid, st, st.hold, dt)
+		local r = roadFor(C.uid, st, st.hold and not st.back, dt) -- on the whale's back there is no road: the whale is the road
 		local low = clamp(st.L / 0.25, 0, 1)
 		local flick = if low < 1 then 0.5 + 0.5 * sin(t * (30 - 14 * low)) else 1
 		for i = 1, FRONT do
@@ -887,7 +989,14 @@ return function(C)
 			local q = mount(uid)
 			q.vals.Glow = 0.2 + 1.1 * d.L
 			show(q, carry(q, cf, d.h or o.s < Sky.LEAVE, o.vy, dt), "bolt", clamp(d.v * 0.52, 18, 34) * (0.94 + 0.09 * math.noise(t * 0.6, uid % 97)), t, dt, o.vy)
-			roadFor(uid, o, d.h, dt)
+			local on = false
+			for _, set in lay.sets do
+				if set.kind == "whale" and o.s >= set.s0 and o.s < set.s1 then
+					local h = Sky.back(set, o.s, o.x)
+					on = h ~= nil and abs(o.y - h) < 1.5
+				end
+			end
+			roadFor(uid, o, d.h and not on, dt)
 			local b = rootOf(uid)
 			if b then b.CFrame = CFrame.lookAt((cf * CF(0, 8.4, 1.6)).Position, (cf * CF(0, 8.4, -8)).Position) end
 			if d.h and abs(o.s - st.s) < 30 and abs(o.x - st.x) < 7 and not o.told then
@@ -939,6 +1048,20 @@ return function(C)
 			C:sound("bench_thump", nil, { vol = if st.hold then 0.1 else 0.3, pitch = if st.hold then 2.4 else 1.2 })
 			C:rumble(0.07, 0, 0.04)
 			C:fx(if st.s < Sky.LEAVE then "splash" else "sparkle", CF((rootCF * CF(0, 0.2, -7)).Position), { size = if st.s < Sky.LEAVE then 0.9 else 0.7, small = true })
+			for i, set in lay.sets do
+				local o = st.back and set.kind == "whale" and shown.set[set.i]
+				if o and o.base then
+					o.lit = o.lit or {}
+					for j = 1, if small then 2 else 4 do
+						o.n = (o.n or 0) % (if small then 10 else 22) + 1
+						local q = o.lit[o.n]
+						if not q then q = { h = T.make("night_star", 1.5, { color = "#dff0ff" }), size = 1.5 } o.lit[o.n] = q end
+						q.t, q.a = t + 0.04 * j, math.random() * pi
+						local p = o.base:PointToObjectSpace((rootCF * CF((math.random() - 0.5) * 20, 0, -5 - math.random() * 22)).Position)
+						q.p = V3(p.X, 15.6 * math.sqrt(max(0.02, 1 - (p.Z / Sky.HALF) ^ 2)) * math.sqrt(max(0.05, 1 - (p.X / 15.5) ^ 2)) - 0.9, p.Z)
+					end
+				end
+			end
 		end
 		if st.s < Sky.JOIN then -- on the grass: let go in front of the first tree and you know the whole game
 			local q = lay.logs[1]
@@ -962,9 +1085,9 @@ return function(C)
 		st = Sky.new(lay)
 		sampleS = 0
 		for i, q in lay.logs do -- three trees that came down in the last storm
-			local h = T.make("log", 1.25)
+			local h = T.make("log_real", 1.3 + 0.12 * (i % 2))
 			local g = Draw.ground(Sky.world(lay, q.s, 0, 6))
-			T.put(h, CF(g + UP * -0.2) * Sky.at(lay, q.s).Rotation * ANG(0, 0.12 * (i - 2), 0) * CF(0, 0, 0))
+			T.put(h, CF(g + UP * -0.2) * Sky.at(lay, q.s).Rotation * ANG(0, 0.12 * (i - 2) + pi * (i % 2), 0))
 			fallen[i] = h
 		end
 		startStars()
@@ -1099,12 +1222,12 @@ return function(C)
 				return CFrame.lookAt(eye, look), 74 + 8 * ss(6.6, 8, u)
 			elseif u < 11.2 then return CFrame.lookAt(eye, eye + cf.LookVector * 5 - UP * 3, UP) * ANG(0, 0, (u - 10) * 0.6), 84 end
 			local stand = bankAt + UP * 4.6
-			local k = ss(12.6, 14, u)
-			local p = eye:Lerp(stand, k)
+			local k = ss(12.3, 14, u)
+			local p = eye:Lerp(stand, k) + (cf.RightVector * 7 * (if cf:PointToObjectSpace(stand).X < 0 then -1 else 1) + UP * 2.2) * sin(k * pi) -- off over her shoulder, not through her neck
 			local fwd = (eye + (face * V3(0, 0, 1)) * 30 - UP * 2) -- out of the pool, towards the bank
 			local her = (cf * CF(0, 7.6, -4)).Position
 			local up2 = (g0 * CF(0, 36, -46)).Position
-			look = fwd:Lerp(her, ss(12.4, 13.8, u))
+			look = fwd:Lerp(her, ss(12.2, 13.1, u))
 			look = look:Lerp(up2, ss(16.4, 17.6, u) * (1 - ss(19.2, 20, u) * 0.75))
 			if (look - p).Magnitude < 1 then look = p + face * V3(0, 0, -1) end
 			return CFrame.lookAt(p, look), 80 - 8 * k
@@ -1212,17 +1335,17 @@ return function(C)
 				end
 			end
 			if u < 11.2 and not d.short then figure(M0 * CF(0, 0, -84), ss(5.9, 7.2, u) * 1.001 - 0.0005, ss(7.3, 9.3, u), t) else figure(g0 * CF(17, 12, -46), if u > 11.2 then 1 else -1, 1, t) end
-			if not d.short and u > 15.2 and Rig.def("core_hair") then -- a hair, out of her mane, into your hand
-				C.hair = C.hair or T.make("core_hair", 1.5, { light = { k = "#dfeaff", r = 9, b = 1.4 } })
+			if not d.short and u > 15.2 and Rig.def("night_lock") then -- a hair, out of her mane, into your hand
+				C.hair = C.hair or T.make("night_lock", 0.62, { light = { k = "#dfeaff", r = 9, b = 1.4 } })
 				local cf = view(min(u, 20))
 				local k = ss(15.2, 17, u)
 				local from = (rider(mi, u) * CF(0.4, 7.2, -3)).Position
-				local palm = (cf * CF(0.5, -0.95, -2.6)).Position
+				local palm = (cf * CF(0.62, -0.95, -2)).Position
 				if u > END then
 					local o, f = C:eye()
-					palm = CFrame.lookAt(o, o + f):PointToWorldSpace(V3(0.5, -0.95, -2.6))
+					palm = CFrame.lookAt(o, o + f):PointToWorldSpace(V3(0.62, -0.95, -2))
 				end
-				T.put(C.hair, CF(from:Lerp(palm, k) + UP * 1.2 * sin(k * pi)) * ANG(0.3 * sin(t), t * 0.9, 0.5))
+				T.put(C.hair, CF(from:Lerp(palm, k) + UP * 1.2 * sin(k * pi)) * ANG(0, t * 0.5, 0) * CF(0, 0.93, 0) * ANG(0.09 * sin(t * 1.3) + 0.5 * sin(k * pi), 0, 0.12 * sin(t * 0.9 + 1)) * CF(0, -0.93, 0)) -- it hangs from its knot and swings
 			end
 			local cam = workspace.CurrentCamera
 			if cam then
