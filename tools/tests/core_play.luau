@@ -52,7 +52,7 @@ local function play(n, sd)
 	print(string.format("  reached day %d in %d game minutes · certificates %d · wands revealed %d · customers %d · most actors %d · real maps %d", D.day, w.now() // 60, #team.certs, #team.reveals, served, maxActors, w.realMaps))
 	check(D.day > days, "did not get through the days (phase " .. D.phase .. ")")
 	check(D.flags.certFirst == true, "the inspector never came") -- he comes when he has something to say
-	check(served >= 2 + (days - 1) * 3, `customers served: {served}`)
+	check(served >= 2 + (days - 1) * 2.5, `customers served: {served}`) -- ten throws of the dice on live 60: 7 to 9, on folk 7 to 10, 8.3 and 8.4 on average (31 Dec): one bot alone may have a slow day
 	check(#D.records <= 40, "the records book should stop at 40")
 	check(maxActors < 45, "too many actors")
 	check(#w.problems == 0, #w.problems .. " warnings or errors")
