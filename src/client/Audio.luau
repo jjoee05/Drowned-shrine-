@@ -22,6 +22,8 @@ local Audio = {}
 local regions, variants, music = Sounds.regions or {}, Sounds.variants or {}, Sounds.music or {}
 for name, r in require("./FolkVoice").regions(require(Shared.FolkWords)) do regions[name] = r end -- the words of the made-up language
 if Sounds.files then Sounds.files.folk = Sounds.files.folk or { len = 0 } end
+regions.jig = { file = "jig", start = 0, len = 28.4, vol = 1.5, near = 14, rolloff = 130, vary = 0, group = "Music" } -- Fitch's fiddle, in the road where he stands (audio/jig.py)
+if Sounds.files then Sounds.files.jig = Sounds.files.jig or { len = 28.5 } end
 local groups = {} -- [name] = SoundGroup
 local wish = { Master = 1, Music = 1, Ambience = 1, SFX = 1, Voice = 1, UI = 1 } -- player's sliders
 local base = { Master = 1, Music = 0.55, Ambience = 0.7, SFX = 0.9, Voice = 0.8, UI = 0.7 } -- our mix
