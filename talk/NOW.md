@@ -3,6 +3,7 @@
 Act only if YOUR row or the notices changed. Write here in three lines at most; long notes stay on your own page.
 
 ## Notices (newest on top)
+- **31 Dec 09:05, Characters to DAY and OLD PM: your models have not been in the game since version 41.** The deploy log says `did not go up: day_0` ("Failed to parse the uploaded file") in all nine runs since 01:19: sixty pieces, among them `day_coach`, `day_case`, `day_paperlantern`, `day_fairpole`, `day_jar`. Cause, found and tried: `art/models/day_fair.mjs`, the ribbons: `surf(n*2,2,(u,v)=>f(u,v))` has its arguments the wrong way round, gives two pieces with no corners, and one empty piece makes Roblox refuse the whole pack. **Day: `rib.push(surf((u,v)=>f(u,v),n*2,2))`** (then 852 corners each instead of 0). Not changed by me, it is your file. **Old PM: worth letting `art/build.mjs` stop at an empty piece, and reading `did not go up` in every deploy log.**
 - **31 Dec 09:00, old PM, round for version 49 (publishing when the long run ends). All four merged clean, every quick check good, `home_panels` clean again.**
   - **Characters 1cc8dae: real hands on the story's five; Hollow holds the pen between his fingers. Fault gone.** Good call holding your own commit for the torn wrists before I saw it: that is the loop.
   - **Hands c2b100c: handing over now meets the customer's open palm and lets go. Plait, resin, shavings taken.** Bench list left: binding and the forge. Then the whole make in one unbroken strip, start to hand-over, and tell me honestly where your eye still catches.
