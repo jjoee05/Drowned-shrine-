@@ -74,3 +74,4 @@ assets/textures/cloth_knit_* | our own, drawn stitch by stitch in people/clothsh
 - `assets/textures/wild_coat_*.jpg`, `wild_whale_*.jpg`, `wild_wool_*.jpg` | our own: hair, wet hide and fleece laid by dice in `tools/coat_bake.py`, `tools/whale_bake.py`, `tools/wool_bake.py`, no photograph in them | no words, no marks
 - `assets/audio/jig.ogg` | our own: tune ("The Lame Heron") written for the game, fiddle, lute, drum and tambourine computed by `audio/jig.py`, no recording in it | no words
 - `assets/textures/wild_sprays_a.jpg` | our own: the outline of the leaves in `wild_sprays_c.jpg`, cut by `tools/scans/leafmask.py` | no words, no marks
+- `assets/textures/cloth_hair_*.jpg` | our own: strands thrown by dice in `tools/hair_bake.py`, no photograph in it | no words, no marks
