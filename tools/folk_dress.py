@@ -7,6 +7,7 @@ def n1(x,s=0): i=np.floor(x);f=x-i;f=f*f*(3-2*f);return h1(i+s*57.3)*(1-f)+h1(i+
 def n2(x,y,s=0):
     j=np.floor(y);g=y-j;g=g*g*(3-2*g);return n1(x,s+j*3.17)*(1-g)+n1(x,s+(j+1)*3.17)*g
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
+OVER=None
 def dress(b):
     """b = bytearray of a .glb, changed in place"""
     l=struct.unpack('<I',b[12:16])[0];j=json.loads(b[20:20+l]);o=28+l;N=j['nodes'];par={c:i for i,x in enumerate(N) for c in x.get('children',[])}
@@ -17,7 +18,7 @@ def dress(b):
         return p
     head=at('Head');seed=sum(map(ord,str(j['meshes'][0]['name'])+str(len(b))))%997;G={}
     for m in j['meshes']:
-        n=m['name'];k='hair' if n.startswith('hair') else 'cap' if n.startswith('hat_Linen') else 'scarf' if n.startswith('scarf') else 'beard' if n.startswith('beard') else None
+        n=m['name'];k='hair' if n.startswith('hair') else 'cap' if n.startswith('hat_Linen') else 'scarf' if n.startswith('scarf') else None
         if k: G.setdefault(k,[]).append(m['primitives'][0])
     hats=[acc(m['primitives'][0]['attributes']['POSITION']) for m in j['meshes'] if m['name'].startswith(('hat','band'))];rim=min((h[:,1].min() for h in hats),default=99)
     # cheeks like balloons (Moll): below the eyes no face is wider than it is at the eyes
@@ -25,7 +26,9 @@ def dress(b):
     if F and j['asset'].get('generator')!='folk_kin':
         A=np.concatenate(F);A=A[A[:,2]<at('EyeR')[2]+.17];w0=np.abs(A[np.abs(A[:,1]-eye-.15)<.05][:,0]).max();ys=np.arange(eye-.46,eye+.03,.01) # the face in front of the ears, against its own forehead
         W=np.array([np.abs(A[np.abs(A[:,1]-y)<.03][:,0]).max() if (np.abs(A[:,1]-y)<.03).any() else 0 for y in ys]);lim=w0*np.interp(ys-eye,[-.46,-.36,-.30,-.24,-.18,-.10,0],[.55,.66,.80,.90,.97,1.0,1.02]);over=np.clip(1-lim/np.maximum(W,1e-6),0,.5)
-        if over.max()>.13:
+        over=over*ss(eye-.06,eye-.16,ys)
+        if OVER is not None: OVER.append(float(over.max()))
+        if over.max()>.28: # Moll alone
             over=np.convolve(np.pad(over,4,mode='edge'),np.ones(9)/9,'valid')
             H=[m['primitives'][0] for m in j['meshes'] if m['name'].startswith('head')];o_=np.cumsum([0]+[len(q) for q in F]);TT=np.concatenate([acc(p['indices']).reshape(-1,3).astype(int)+o_[i] for i,p in enumerate(H)]);PP=np.concatenate(F).astype(float);_,ww=np.unique(np.round(PP,4),axis=0,return_inverse=True);ww=ww.ravel()
             def light(P):
@@ -71,14 +74,14 @@ def dress(b):
             r=np.hypot(rel[:,0],rel[:,2]);phi=np.arctan2(rel[:,0],-rel[:,2]);v=top-y;tail=ss(.50,.72,v)*(rel[:,2]<.05);rg=1-tail
             f1=n2(phi*1.15+20,v*4.2+.55*np.sin(phi+seed),seed)-.5;f2=n2(phi*2.1+7,v*8.5+.9*np.sin(phi*1.3+2),seed+4)-.5;cr=np.clip(1-np.abs(n2(phi*2.3+3,v*8.1+phi*.35,seed+9)-.5)*7,0,1)**2*np.clip(np.abs(f1)*5,0,1) # folds long round the neck, short across it
             hang=n2(rel[:,0]*9+5,v*1.1,seed+2)-.5
-            Q+=n0*(rg*(.056*f1+.026*f2-.012*cr)+tail*(.034*hang-.012*cr))[:,None];Q[:,2]-=tail*.03*np.sin(v*5+seed)
+            out=np.stack([rel[:,0]/np.maximum(r,1e-3)*rg,0*r,rel[:,2]/np.maximum(r,1e-3)*rg-tail],1);Q+=out*(rg*(.056*f1+.026*f2-.012*cr)+tail*.034*hang)[:,None];Q[:,2]-=tail*.03*np.sin(v*5+seed)
             shade=(1+rg*(.30*f1+.22*f2)-.10*rg*cr+tail*.26*hang)*(.98-.05*(n2(phi*30,v*30,seed)>.6))
         nn=normals(Q)*flip
         for i,(p,p_,n_,c_,t_) in enumerate(A):
             s=slice(off[i],off[i+1]);p_[:]=Q[s].astype(p_.dtype)
             n_[:]=nn[s].astype(n_.dtype) if n_.dtype==np.float32 else np.round(nn[s]*np.iinfo(n_.dtype).max).astype(n_.dtype)
             if c_ is not None:
-                g=1 if c_.dtype==np.float32 else np.iinfo(c_.dtype).max;c_[:,:3]=np.clip(c_[:,:3].astype(float)*shade[s][:,None],0,g).astype(c_.dtype)
+                g=1 if c_.dtype==np.float32 else np.iinfo(c_.dtype).max;k0=c_[:,:3].astype(float);md=np.median(k0,0)*.55;lo=np.clip(1-k0.sum(1)/max(md.sum(),1e-6),0,1)[:,None] if kind=='hair' else 0;c_[:,:3]=(k0*(1-lo)+md*lo).astype(c_.dtype);c_[:,:3]=np.clip(c_[:,:3].astype(float)*shade[s][:,None],0,g).astype(c_.dtype)
             a=j['accessors'][p['attributes']['POSITION']]
             if 'min' in a: a['min'],a['max']=[float(q) for q in p_.min(0)],[float(q) for q in p_.max(0)]
     h=json.dumps(j,separators=(',',':')).encode();h+=b' '*(-len(h)%4);body=bytes(b[20+l:])
