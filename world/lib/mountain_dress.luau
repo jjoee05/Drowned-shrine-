@@ -176,6 +176,14 @@ return function(kit, land, M)
 		end
 		if i % 2 == 1 then kit:emitter(land.at(x, z, 0, 0.6), { Texture = "rbxasset://textures/particles/smoke_main.dds", Rate = 3, Lifetime = Kit.roblox.NumberRange.new(3, 5), Speed = Kit.roblox.NumberRange.new(1.5, 3), Size = Kit.roblox.NumberSequence.new(1.5, 5), Transparency = Kit.roblox.NumberSequence.new({ Kit.roblox.NumberSequenceKeypoint.new(0, 0.8), Kit.roblox.NumberSequenceKeypoint.new(1, 1) }), Color = Kit.roblox.ColorSequence.new(Kit.hex("#8a8288")) }, V(3, 0.4, 3)) end
 	end
+	for i = 1, 19 do -- where he has breathed on the rock: crust split into plates, and in the worst places black glass
+		local a, d = i * 2.4 + 0.5, math.sqrt((i - 0.4) / 19) * 61
+		local x, z = math.cos(a) * d, M.AZ + math.sin(a) * d
+		if outside(x, z) < -7 then
+			kit:prop("night_scorch_" .. ({ "a", "c", "b" })[i % 3 + 1], land.at(x, z, r(0, 360), 0.02), nil, r(0.8, 1.35))
+			if i % 4 == 1 then kit:prop("bones_pile", land.at(x + r(-3, 3), z + r(-3, 3), r(0, 360), -0.1), { colors = { bone = kit.pick({ "#4a423b", "#6b6156", "#332d29" }) } }, r(0.6, 1)) end
+		end
+	end
 	for i = 1, 13 do -- scorches and ash break up the floor
 		local a, d = i * 2.4, math.sqrt(i / 13) * 60
 		splat(math.cos(a) * d, M.AZ + math.sin(a) * d, r(8, 14), kit.pick({ "Basalt", "Slate" }), { "#4a4244", "#524847", "#443c3f", "#594e4b" }, { n = 7 })
