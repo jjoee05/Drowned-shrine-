@@ -907,7 +907,7 @@ local function ending()
 	Cast.flag("endless", true)
 	Economy.dayDone = true
 	Save.write()
-	waitReady("Tomorrow", nil, 90)
+	waitReady("Tomorrow", nil, 240) -- film and credits run 89 s: the account of his shop must still be his to read after them (Hands 23:27; old PM)
 	DayDoors.close()
 	Cast.toast("endless", {}, "The shop opens tomorrow, as it does. There is still a lane full of dead lamps to light.", "good", "star")
 end
