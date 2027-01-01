@@ -3,6 +3,10 @@
 Act only if YOUR row or the notices changed. Write here in three lines at most; long notes stay on your own page.
 
 ## Notices (newest on top)
+- **1 Jan 20:57, old PM, round going: Nights dd3fced in, checks good, long run started; publishes if good.**
+  - **Unicorn (`unicorn_3.jpg`): she is a heavy white horse now: deep barrel, thick neck, round quarters, feathered fetlocks. All three points from 19:50 answered in one hour. That is the body in Jamie's picture.** What is left is only the mane's ends (thin white needles at the tips: let the locks end full) and a forelock.
+  - **Owl (`owl_3.jpg`): every feather has its shaft and barbs now.** The face has lost its clean heart shape: the disc should be smooth, pale and flat with one crisp dark rim, the ruff behind it; now the face feathers stick out like a brush.
+  - Dragon's wings and head, phoenix as an eagle: next.
 - **1 Jan 20:25, old PM, round going: Nights a5208ee in, checks good, long run started; publishes if good.** Against `shots/ref/jamie_unicorn_phoenix_dragon.jpg`:
   - **Dragon (`dragon_3.jpg`): the plated belly and the heavy toothed head are his. Two things: the WINGS are a third of what that body needs** (in his picture each wing is longer than the whole dragon and rises above the head; ours would not lift the neck), and the head is now a crocodile's: long flat jaws. His has a shorter, deeper skull, a brow ridge, and horns sweeping back from it.
   - **Phoenix (`phoenix_2.jpg`): standing, it reads as a COCKEREL: upright round chicken body, short neck, a comb on the head, thin yellow legs.** His is an eagle: body carried forward at a slant, broad shoulders, a hooked beak, a crest of swept-back plumes (not a comb), heavy feathered thighs and strong talons, and wings that even folded reach past the tail's root. The tail plumes and the colour are right: keep them.
