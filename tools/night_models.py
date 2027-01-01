@@ -9,6 +9,6 @@ for p in O: o.setdefault(nm(p),[]).append(cut(p)) # two files may both make a mo
 n=0;out=[]
 for p in N:
     k=nm(p)
-    if k not in o or k.startswith(('night_','land_area_','unicorn','walking_tree','troll','serpent','dragon','church_')): n+=(o.get(k) or [0])[0]!=cut(p);out.append(cut(p))
+    if k not in o or k.startswith(('night_','land_area_','cliff_real','standing_real','unicorn','walking_tree','troll','serpent','dragon','church_')): n+=(o.get(k) or [0])[0]!=cut(p);out.append(cut(p))
     else: out.append(o[k].pop(0) if len(o[k])>1 else o[k][0])
 open(F,'w').write(h+'return {\n'+''.join(out)+'}\n');print(n,'models taken over')

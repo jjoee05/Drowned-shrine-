@@ -183,16 +183,18 @@ function Set.walk(kit, land, at, t0, t1, name)
 	print(string.format("  %s: steepest %.0f deg at %.0f, %.0f%s", name, worst, wx, wz, worst > 40 and "  <-- TOO STEEP" or ""))
 end
 -- count of all BaseParts incl. invisible ones (budget is 4500)
--- the moon's shadow draws every shape a second time. Far from where anybody walks nobody sees it: big things throw one within 70 studs of a mark, small ones within 28
+-- the moon's shadow draws every shape a second time. Far from where anybody walks nobody sees it: big things throw one within 55 studs of a mark, low ones (a rock no higher than your knee, half in the ground) within 36, small ones within 24
 function Set.thinShade(kit)
 	local at, off = {}, 0
 	for _, m in kit.markers:GetChildren() do if m:IsA("BasePart") then table.insert(at, m.CFrame.Position) end end
 	if #at == 0 then return 0 end
 	for _, d in kit.model:GetDescendants() do
 		if d:IsA("BasePart") and d.CastShadow then
-			local p, s, best = d.CFrame.Position, math.max(d.Size.X, d.Size.Y, d.Size.Z), math.huge
-			for _, q in at do best = math.min(best, (q.X - p.X) ^ 2 + (q.Z - p.Z) ^ 2) end
-			if math.sqrt(best) > (if s < 3 then 28 else 70 + s * 0.35) then
+			local p, s, best, foot = d.CFrame.Position, math.max(d.Size.X, d.Size.Y, d.Size.Z), math.huge, 0
+			for _, q in at do local e = (q.X - p.X) ^ 2 + (q.Z - p.Z) ^ 2 if e < best then best, foot = e, q.Y end end
+			local up = math.abs(d.CFrame.RightVector.Y) * d.Size.X + math.abs(d.CFrame.UpVector.Y) * d.Size.Y + math.abs(d.CFrame.LookVector.Y) * d.Size.Z
+			local high = p.Y - up / 2 - foot > 24 and string.match(d:GetAttribute("Mesh") or "", "^cliff_") -- crags on the rim: their shadow falls on the rock behind them
+			if high or math.sqrt(best) > (if s < 3 then 24 elseif up < 3.2 then 36 else 55 + s * 0.35) then
 				d.CastShadow = false
 				off += 1
 			end

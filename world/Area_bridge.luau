@@ -243,6 +243,6 @@ return function(Kit)
 	-- underfoot, where people stand: the cart's own ground (Jamie, 28 Dec 19:42)
 	require("./lib/ground").cover(kit, land, { x0 = -14, x1 = 18, z0 = -76, z1 = 104, max = 32, gap = 7.6, focus = { { 3, 92, 12 }, { 0, 50, 11 }, { 0, -49, 11 }, { -6, 70, 7 } }, kind = function(x, z) if math.abs(z) < 43 or math.min((trail(x, z)), (trailN(x, z))) < 3.5 then return nil end return if kit.R() < 0.4 then "leaf" else "moss" end })
 	require("./lib/town").real(kit, Kit, { props = true }) -- rope, iron, cloth, boards and stone in photographed materials, as on the forest road
-	require("./lib/shop_lib").finish(kit, { Fabric = "jute", Wood = "beam", WoodPlanks = "plank", Slate = "boulder", Grass = "moss", Basalt = "boulder" })
+	require("./lib/shop_lib").finish(kit, { Fabric = "jute", Wood = "beam", WoodPlanks = "plank", Slate = "crag", Grass = "moss", Basalt = "crag" })
 	return Set.finish(kit, "Area_bridge")
 end
