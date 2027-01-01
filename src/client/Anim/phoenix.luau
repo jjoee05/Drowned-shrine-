@@ -29,9 +29,9 @@ end
 function ANIM.idle(q, c)
 	local t = c.t
 	local b = sin(t * 1.7)
-	q.pitch = 16 + b * 0.7
+	q.pitch = 7 + b * 0.7 -- carried forward, as an eagle stands
 	q.y = -0.04 + b * 0.015
-	q.n1, q.n2 = 4 - b, 3
+	q.n1, q.n2 = 9 - b, 5
 	q.ny = saccade(t, c.seed, 0.75, 38)
 	q.hy = q.ny
 	q.hr = saccade(t, c.seed + 5, 0.75, 16)
@@ -301,7 +301,7 @@ function ANIM.land(q, c)
 	beat(z, (t * 3.1 + 0.2) % 1, 50, 0.3)
 	ANIM.idle(q, c)
 	q.f, q.e, q.e2, q.tw = lerp(z.f, 1, d), lerp(z.e, 0, d), lerp(z.e2, 0, d), lerp(z.tw - 18, 0, d)
-	q.pitch = lerp(56, 16, ss(0.4, 0.95, t))
+	q.pitch = lerp(56, 7, ss(0.4, 0.95, t))
 	q.y = q.y - 0.42 * bump(0.56, 0.68, 0.7, 1, t)
 	q.n1, q.n2 = lerp(-26, q.n1, k), lerp(-20, q.n2, k)
 	q.hy, q.ny, q.hr = q.hy * d, q.ny * d, q.hr * d
@@ -361,7 +361,7 @@ return function(rig, s, t, dt)
 	mem.headPos = B.fk(rig, P, "Head").Position
 	P.Jaw = A(-rad(max(0, q.jaw)), 0, 0)
 	local cr = B.spring(mem, "crest", q.crest, 170, 10, dt)
-	P.Crest = A(rad(cr), 0, 0)
+	P.Crest = A(rad(24 - cr), 0, 0) -- it lies back; it rises when she calls
 	local lid = math.clamp(max(q.lid, B.blink(t, s.seed, 3.4)), 0, 1)
 	for _, n in { "R", "L" } do
 		local sx = n == "R" and 1 or -1
