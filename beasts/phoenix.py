@@ -181,7 +181,7 @@ def moved(b,p): # how the points that hang on bone b are redrawn
     if b=='Root' or b[:2]=='Ti' or b[:3]=='Plu' or b=='Tail': return p
     if wing_(b): a_=J0['Arm'+b[-1]];return p+(eagle(a_[None])[0]-a_)
     if leg_(b):
-        s=side(b);ax=np.c_[np.interp(p[:,1],[2,8,13,18],[3.66,3.72,3.75,3.2])*s,p[:,1],np.interp(p[:,1],[1.4,7.4,13,18],[1.2,3.4,-.6,1.2])];k_=np.interp(p[:,1],[0,7,9.5,13,17,20],[1.34,1.40,1.42,1.36,1.24,1.0])[:,None];return ax+(p-ax)*np.c_[k_,np.ones(len(p)),k_]
+        s=side(b);ax=np.c_[np.interp(p[:,1],[2,8,13,18],[3.66,3.72,3.75,3.2])*s,p[:,1],np.interp(p[:,1],[1.4,7.4,13,18],[1.2,3.4,-.6,1.2])];k_=np.interp(p[:,1],[0,7,9.5,13,17,20],[1.36,1.44,1.62,1.72,1.45,1.0])[:,None];return ax+(p-ax)*np.c_[k_,np.ones(len(p)),k_]
     return eagle(p)
 J0={b:J[b].copy() for b in J}
 for d in parts:
