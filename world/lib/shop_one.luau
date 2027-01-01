@@ -511,6 +511,21 @@ function One.build(kit, step)
 	require("./shop_light").apply(kit, One, step) -- first light, second light, and the evening at the windows
 	S.finish(kit) -- what is still a bare part gets its photograph, and round things their worn meshes
 	require("./shop_light").tint(kit)
+	One.thinShade(kit)
 	return kit.model
+end
+-- a lamp that throws shadows draws every shape in its reach again, six ways round. What lies flat on a wall, on the ground floor or at the back of a shelf throws its shadow on what it lies on: nobody sees it go (speed, 1 Jan 2027)
+local FLAT = { "^room_picture", "^room_plinth", "__boxes$", "^room_candles", "^town_is_wand_cushion", "^room_tea__", "^room_hoard__cups", "^room_wall_%d+__back", "^town_is_till__trim", "^town_is_shop_rail_short__rails" }
+function One.thinShade(kit)
+	local n = 0
+	for _, p in kit.model:GetDescendants() do
+		if p:IsA("BasePart") and p.CastShadow then
+			local m = p:GetAttribute("Mesh") or ""
+			local off = string.match(m, "^town_planks") and p.CFrame.Position.Y < 0.6 and p.Size.Y < 1 -- the ground floor; ceilings and galleries still hold the light back
+			for _, f in FLAT do if string.find(m, f) then off = true end end
+			if off then p.CastShadow = false n += 1 end
+		end
+	end
+	return n
 end
 return One

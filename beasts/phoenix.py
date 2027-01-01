@@ -169,5 +169,29 @@ for s,q in((1,'R'),(-1,'L')):
     J3=dict(J);J3['Shank'+q]=J['Tars'+q];B3=BN+['Shank'+q,'Toes'+q,'Hallux'+q]
     for x in bird.leg(J3,B3,q,lc,(2.6,'#17120f'),r=(.72,.62),rt=.62,toe=(4.0,5.0,4.0,3.0)): w=x['W'];nw=w[:,:len(BN)].copy();nw[:,BN.index('Tars'+q)]+=w[:,len(BN)];nw[:,BN.index('Foot'+q)]+=w[:,len(BN)+1]+w[:,len(BN)+2];x['W']=nw;lid_.append(x)
 parts+=split(sk,'skin','Skin')+split(joinw(*bill,*lid_),'horn','Horn')+split(joinw(*eyes),'eyes','Eyes')
+# ── an eagle, not a cockerel (1 Jan, the PM beside Jamie's picture): a short thick neck carried forward, broad shoulders, a bigger head, heavy feathered thighs, strong feet. Everything is redrawn here at once: feathers, skin, glow and bones
+def eagle(p):
+    x,y,z=p.T;zc=np.interp(y,[19,24.6,31.5,38,41],[-3,-4.8,-8.4,-9.2,-10.6]);hd=ss(37.,40.,y)
+    k_=1+.50*ss(23,28.5,y)*(1-hd)+.16*hd;sh=1+.24*ss(15.5,20,y)*ss(29,24,y)*ss(7,-3,z);g=np.where(y<25,y,25+(np.minimum(y,38.5)-25)*.60)+np.maximum(0,y-38.5)*1.10
+    return np.c_[x*k_*sh,g,zc+(z-zc)*k_-1.6*ss(26,38,y)]
+wing_=lambda b:b[:3] in('Arm','For','Han','Pri','WTi','TeR','TeL') or (b[:2] in('Pr','Se') and b[2:3].isdigit())
+leg_=lambda b:b[:5] in('Thigh','Shin'+b[4:5]) or b[:4] in('Shin','Tars','Foot')
+side=lambda b:1 if b[-1]=='R' else -1
+def moved(b,p): # how the points that hang on bone b are redrawn
+    if b=='Root' or b[:2]=='Ti' or b[:3]=='Plu' or b=='Tail': return p
+    if wing_(b): a_=J0['Arm'+b[-1]];return p+(eagle(a_[None])[0]-a_)
+    if leg_(b):
+        s=side(b);ax=np.c_[np.interp(p[:,1],[2,8,13,18],[3.66,3.72,3.75,3.2])*s,p[:,1],np.interp(p[:,1],[1.4,7.4,13,18],[1.2,3.4,-.6,1.2])];k_=np.interp(p[:,1],[0,7,9.5,13,17,20],[1.34,1.40,1.42,1.36,1.24,1.0])[:,None];return ax+(p-ax)*np.c_[k_,np.ones(len(p)),k_]
+    return eagle(p)
+J0={b:J[b].copy() for b in J}
+for d in parts:
+    if 'dying' in d['name']: pass
+    v0=d['v'];o=np.zeros_like(v0)
+    for j_,b in enumerate(BN):
+        w=d['W'][:,j_];m=w>0
+        if m.any(): o[m]+=w[m,None]*moved(b,v0[m])
+    d['v']=o/np.maximum(1e-6,d['W'].sum(1))[:,None]
+for b in J:
+    if not b.endswith('_') and not leg_(b): J[b]=moved(b,J0[b][None])[0]
 for q in('R','L'): del J['Tip'+q+'_']
 save(OUT,parts,J,PAR,1/U);json.dump({b:[PAR[b] or '',*[round(float(x)/U,5) for x in J[b]]] for b in J},open('build/phoenix_skel.json','w'))
