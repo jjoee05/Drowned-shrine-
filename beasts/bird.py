@@ -9,6 +9,7 @@ def wingbones(J,PAR,sh,la,lf,lh,rise=0.,sweep=.06,body='Body'): # shoulder (righ
         for i in range(5): J[f'Se{i+1}{q}']=e+(w-e)*(.94-.21*i);PAR[f'Se{i+1}{q}']='Fore'+q
         J['Te'+q]=p+(e-p)*.55;PAR['Te'+q]='Arm'+q
         J['Tip'+q]=t;PAR['Tip'+q]='Hand'+q
+shut=lambda t:np.sqrt(np.clip(t*(1-t)*9,.0,1))+.01 # a limb closes at its ends: no open pipe at the shoulder
 def quill(root,dirn,nrm,L,w,col,seg=9,bend=.05,lead=.33,blunt=.8,notch=0,sag=.03):
     """one flight feather. lead = share of the width in front of the shaft. col(t,e) with e -1 (front edge) .. 0 shaft .. 1 (back edge)"""
     D=unit(A(*dirn));N=unit(A(*nrm)-D*(A(*nrm)@D));S=np.cross(D,N);t=np.linspace(0,1,seg+1);pw=np.minimum(1,(t*5+.16))*np.where(t>.72,np.sqrt(np.maximum(0,1-((t-.72)/.285)**2))*blunt+(1-blunt)*(1-(t-.72)/.28),1);pw[-1]=.04
@@ -45,7 +46,7 @@ def wing(J,BN,sp,R):
             m=sp['rows'][-1][3]*3
             for b0,b1,bn in((p,e,'Arm'+q),(e,w,'Fore'+q),(w,t,'Hand'+q)):
                 f=R.rand(m)*(.80 if bn[:4]=='Fore' else .84)+(.16 if bn[:4]=='Hand' else 0);a=R.uniform(-1.5,.7,m);P=b0+(b1-b0)*f[:,None]+np.c_[0*f,side*np.cos(a)*.75*np.maximum(.4,1-.3*(bn[:4]=='Hand')),np.sin(a)*.95];Nn=unit(np.c_[0*f,side*np.cos(a),np.sin(a)]);Ls=sp['rows'][-1][0]*.55;q0=plume(P,Nn,np.c_[s*.15+0*f,0*f,1+0*f],Ls*(1+R.normal(0,.1,m)),Ls*.7,sp['cov'](9,m,side),R,lift=.04);small.append(only(BN,bn,q0)) # shut, these go in under the breast feathers with the arm (Anim/_wing, sink)
-        small.append(only(BN,'Arm'+q,tube([p,(p+e)/2,e],lambda t:1.0-.25*t,lambda u,v,p:np.ones((len(u),3))*sp['skin'],8,4)));small.append(only(BN,'Fore'+q,tube([e,(e+w)/2,w],lambda t:.8-.15*t,lambda u,v,p:np.ones((len(u),3))*sp['skin'],8,4)));small.append(only(BN,'Hand'+q,tube([w,(w+t)/2,t],lambda t:.6-.35*t,lambda u,v,p:np.ones((len(u),3))*sp['skin'],6,4)))
+        small.append(only(BN,'Arm'+q,tube([p,(p+e)/2,e],lambda t:(1.0-.25*t)*shut(t),lambda u,v,p:np.ones((len(u),3))*sp['skin'],8,4)));small.append(only(BN,'Fore'+q,tube([e,(e+w)/2,w],lambda t:(.8-.15*t)*shut(t),lambda u,v,p:np.ones((len(u),3))*sp['skin'],8,4)));small.append(only(BN,'Hand'+q,tube([w,(w+t)/2,t],lambda t:.6-.35*t,lambda u,v,p:np.ones((len(u),3))*sp['skin'],6,4)))
     return out,small
 def tail(root,BN,b,n,L,w,col,spread=.55,down=-.35,seg=8,step=.05):
     o=[]
