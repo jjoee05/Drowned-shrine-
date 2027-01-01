@@ -1,0 +1,79 @@
+"""The upper half of a robe as ONE piece of cloth. They came as four loose layers (body, two sleeves, a short cape over them) that tore at the armpit and came through one another whenever an arm moved. Body and sleeves are measured slice by slice, grown together with the arms half raised (so that there is cloth in the armpit), and lowered again; the torn cape is left out. Called by tools/folk_cloth.cloth after gown(). Owner: characters. 1 Jan."""
+import numpy as np
+from scipy.ndimage import gaussian_filter1d as gf,map_coordinates
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+NT=128
+def profile(q,Y,cx,cz,tall=.05,wide=.07,pct=90,soft=(1.2,1.0)): # how far out the cloth stands, per height and direction
+    R=np.full((len(Y),NT),np.nan);th=np.linspace(-np.pi,np.pi,NT,endpoint=False)
+    for i,y in enumerate(Y):
+        s=np.abs(q[:,1]-y)<tall
+        if s.sum()<12: continue
+        a=np.arctan2(q[s,0]-cx[i],q[s,2]-cz[i]);r=np.hypot(q[s,0]-cx[i],q[s,2]-cz[i])
+        for j,x in enumerate(th):
+            h=np.abs(np.angle(np.exp(1j*(a-x))))<wide
+            if h.any(): R[i,j]=np.percentile(r[h],pct)
+        ok=~np.isnan(R[i])
+        if ok.sum()>6: R[i]=np.interp(th,th[ok],R[i][ok],period=2*np.pi)
+        else: R[i]=np.nan
+    good=np.flatnonzero(~np.isnan(R).any(1))
+    for j in range(NT): R[:,j]=np.interp(np.arange(len(Y)),good,R[good,j])
+    return gf(gf(R,soft[0],axis=1,mode='wrap'),soft[1],axis=0,mode='nearest')
+def look(R,Y,p,cx,cz): # the same, read at any place
+    i=np.clip((p[:,1]-Y[0])/(Y[1]-Y[0]),0,len(Y)-1);x=np.interp(i,np.arange(len(Y)),cx);z=np.interp(i,np.arange(len(Y)),cz);a=np.arctan2(p[:,0]-x,p[:,2]-z);r=np.hypot(p[:,0]-x,p[:,2]-z);j=(a+np.pi)/(2*np.pi)*NT
+    return map_coordinates(np.concatenate([R,R[:,:2]],1),[i,j%NT],order=1,mode='nearest'),r,a
+def onepiece(b):
+    from skimage.measure import marching_cubes
+    from folk_lean import u8,ss
+    from folk_cloth import full,near
+    m=b.M.get('robe_Felt')
+    if m is None: return 0
+    P=m['POSITION'].astype(float);T0=m['I'].reshape(-1,3).astype(int);u,k=np.unique(P.round(4),axis=0,return_inverse=True);k=k.ravel();T=k[T0];E=np.concatenate([T[:,[0,1]],T[:,[1,2]]]);_,l=connected_components(coo_matrix((np.ones(len(E)),(E[:,0],E[:,1])),(len(u),)*2),directed=False);hip=b.B['Hips'][1];sR,eR=b.B['UpperArmR'],b.B['LowerArmR']
+    used=np.zeros(len(u),bool);used[T.ravel()]=True;C={c:u[(l==c)&used] for c in np.unique(l[T[:,0]])};C={c:q for c,q in C.items() if len(q)>150};sl={};cape=body=None
+    for c,q in C.items():
+        if np.ptp(q[:,0])<.75 and np.ptp(q[:,1])>1.1 and abs(q[:,0].mean())>.35: sl['R' if q[:,0].mean()*sR[0]>0 else 'L']=c
+        elif np.ptp(q[:,0])>1.0 and q[:,1].min()>hip+.4: cape=c
+        elif np.ptp(q[:,0])>.9 and np.ptp(q[:,1])>1.: body=c
+    if cape is None or body is None or len(sl)<2: print('  robe: not one piece',cape,body,sl);return 0
+    rope=[q for c,q in C.items() if np.ptp(q[:,0])>.8 and np.ptp(q[:,1])<.3];yw=rope[0][:,1].mean() if rope else hip+.25
+    B=C[body];K=C[cape];B=np.concatenate([B,K[(K[:,1]>sR[1]-.02)&(np.abs(K[:,0])<abs(sR[0])+.05)]]);top=B[:,1].max();cz0=(B[:,2].max()+B[:,2].min())/2;Y=np.arange(yw-.06,top+.13,.03);cx=np.zeros(len(Y));nz=b.B['Neck'][2];cz=cz0+(nz-cz0)*ss(sR[1]-.35,sR[1]+.1,Y);RB=profile(B,Y,cx,cz);a_=np.linspace(-np.pi,np.pi,NT,endpoint=False);RB+=(.016*np.sin(11*a_+1.3*np.sin(3*a_))+.009*np.sin(19*a_+2))[None]*(1-ss(sR[1]-1.0,sR[1]-.25,Y))[:,None] # it hangs in soft folds from the chest down
+    th=np.linspace(-np.pi,np.pi,NT,endpoint=False);q=K[(np.hypot(K[:,0],K[:,2]-nz)<.52)];a=np.arctan2(q[:,0],q[:,2]-nz);H=np.array([q[h][:,1].max() if (h:=np.abs(np.angle(np.exp(1j*(a-x))))<.2).any() else np.nan for x in th]);ok=~np.isnan(H);H=gf(np.interp(th,th[ok],H[ok],period=2*np.pi),4,mode='wrap')+.07*ss(.1,.8,np.cos(th)) # the line of the neck, higher in the nape
+    ang=np.radians(58);S={}
+    for s_,c in sl.items():
+        q=C[c];s=b.B['UpperArm'+s_];sg=np.sign(s[0]);Ys=np.arange(q[:,1].min(),q[:,1].max(),.03);mid=np.array([[(w[:,0].max()+w[:,0].min())/2,(w[:,2].max()+w[:,2].min())/2] if len(w:=q[np.abs(q[:,1]-y)<.05])>8 else [np.nan]*2 for y in Ys]);g=~np.isnan(mid[:,0]);mid=np.stack([gf(np.interp(Ys,Ys[g],mid[g,i]),2,mode='nearest') for i in(0,1)],1);f=.90-.10*ss(s[1]-.9,s[1]-.1,Ys);f=np.maximum(f,1-.1*(Ys>s[1]-.9)-ss(0,1,Ys)*.06);R=profile(q,Ys,mid[:,0],mid[:,1])*np.where(Ys<q[:,1].min()+.45,1,f)[:,None];co,si=np.cos(sg*ang),np.sin(sg*ang);S[s_]=dict(s=s,Y=Ys,mid=mid,R=R,rot=np.array([[co,-si,0],[si,co,0],[0,0,1]]),top=s[1]+.02,c=c)
+    give=.085 if any(n.startswith('scarf') for n in b.M) else 0 # room for a scarf
+    def fields(p):
+        R,r,a=look(RB,Y,p,cx,cz);ft=R-r-give*ss(sR[1]-.55,sR[1]-.15,p[:,1]);ft=np.minimum(ft,p[:,1]-Y[0]);h=np.interp(a,th,H,period=2*np.pi);hh=h-.34*np.maximum(r-.24,0)-.25*np.maximum(r-.50,0);ft=np.minimum(ft,hh-p[:,1]);ft=np.minimum(ft,top+.10-p[:,1]);rn=np.hypot(p[:,0],p[:,2]-nz);ft=np.minimum(ft,np.where(p[:,1]>h-.15+.10*ss(0,.15,p[:,2]-nz),rn-.235+.03*ss(0,.15,p[:,2]-nz),1)) # the opening for the neck
+        fs={}
+        for s_,d in S.items():
+            o=(p-d['s'])@d['rot']+d['s'];R,r,a=look(d['R'],d['Y'],o,d['mid'][:,0],d['mid'][:,1]);f=R-r;e=o[:,1]-d['Y'][0];f=np.minimum(f,e);f=np.where((e<.14)&(R-r>.04),-(R-r-.04),f);f=np.minimum(f,np.sqrt(np.maximum(0,1))*(d['top']+.14-o[:,1]));fs[s_]=f
+        return ft,fs
+    q=[]
+    for d in S.values(): q.append((C[d['c']]-d['s'])@d['rot'].T+d['s'])
+    q=np.concatenate(q+[B[B[:,1]>yw-.1]]);lo,hi=q.min(0)-.12,q.max(0)+.12;h=.030;n=np.ceil((hi-lo)/h).astype(int);G=np.stack(np.meshgrid(*[lo[i]+h*np.arange(n[i]) for i in range(3)],indexing='ij'),-1).reshape(-1,3);V=np.zeros(len(G));k_=.085
+    join=lambda a,c:(lambda w:np.maximum(a,c)+w*w*k_*.25)(np.maximum(k_-np.abs(a-c),0)/k_)
+    for i in range(0,len(G),200000):
+        ft,fs=fields(G[i:i+200000]);v=ft
+        for f in fs.values(): v=join(v,f)
+        V[i:i+200000]=v
+    X,I,_,_=marching_cubes(np.clip(V,-.1,.1).reshape(n),0.,spacing=(h,)*3);X=X+lo;I=I.astype(int);z=len(X)
+    E=np.concatenate([I[:,[0,1]],I[:,[1,2]],I[:,[2,0]]]);_,l2=connected_components(coo_matrix((np.ones(len(E)),(E[:,0],E[:,1])),(z,z)),directed=False);bg=np.bincount(l2).argmax();I=I[l2[I[:,0]]==bg];uu,I=np.unique(I.ravel(),return_inverse=True);X=X[uu];I=I.reshape(-1,3);z=len(X);E=np.concatenate([I[:,[0,1]],I[:,[1,2]],I[:,[2,0]]]);A=coo_matrix((np.ones(2*len(E)),(np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,0]])),(z,z)).tocsr();A.data[:]=1;dg=np.maximum(np.asarray(A.sum(1)).ravel(),1);avg=lambda x:(A@x)/(dg if x.ndim==1 else dg[:,None])
+    for _ in range(4):
+        for L in(.5,-.52): X=X+L*(avg(X)-X)
+    ft,fs=fields(X);w={}
+    for s_,f in fs.items():
+        v=ss(-.14,.14,f-np.minimum(ft,.14));
+        for _ in range(14): v=.5*v+.5*avg(v)
+        w[s_]=v
+    Fo=full(m,len(b.names));FO=np.zeros((len(u),Fo.shape[1]));FO[k]=Fo;nm=b.names;ch=nm.index('Chest');arms=[i for i,x in enumerate(nm) if x.startswith(('UpperArm','LowerArm','Hand','Finger','Thumb'))];bi=np.flatnonzero((l==body)|(l==cape)&(u[:,1]>sR[1]-.1));FB=FO[bi].copy();FB[:,ch]+=FB[:,arms].sum(1);FB[:,arms]=0
+    def take(x,src,W,s=.10): i,d=near(x,src,24);v=np.exp(-(d**2-d.min(1,keepdims=True)**2)/(2*s*s));v/=v.sum(1,keepdims=True);return (W[i]*v[...,None]).sum(1)
+    rest=X.copy()
+    for s_,d in S.items():
+        v=w[s_];M=(1-v)[:,None,None]*np.eye(3)+v[:,None,None]*d['rot'];rest=np.where((v>.002)[:,None],np.linalg.solve(M,(X-v[:,None]*(d['s']-d['rot']@d['s']))[...,None])[...,0],rest)
+    tot=sum(w.values());W=take(rest,u[bi],FB)*(1-tot)[:,None]
+    for s_,d in S.items():
+        si=np.flatnonzero(l==d['c']);FS=FO[si].copy();ua=nm.index('UpperArm'+s_);own=[nm.index(x+s_) for x in('UpperArm','LowerArm','Hand') if x+s_ in nm];o=[i for i in range(len(nm)) if i not in own];FS[:,ua]+=FS[:,o].sum(1);FS[:,o]=0;a=w[s_]>.002;W[a]+=take(rest[a],u[si],FS)*w[s_][a][:,None]
+    W/=np.maximum(W.sum(1,keepdims=True),1e-9);g=u8(m['COLOR_0']);cc=m['COLOR_0'][:,:3].astype(float)/g;col=np.percentile(cc[np.isin(l[k],[body,cape])],62,axis=0);C_=np.repeat(col[None],z,0)*(1+.035*np.sin(rest[:,0]*9+rest[:,1]*5)*np.sin(rest[:,1]*7+rest[:,2]*4))[:,None]
+    f=np.cross(rest[I[:,1]]-rest[I[:,0]],rest[I[:,2]]-rest[I[:,0]]);c=rest[I].mean(1);s=(f[:,2]*(c[:,2]-cz0))[np.abs(c[:,0])<.3].sum()
+    if s<0: I=I[:,::-1]
+    drop=np.isin(l[T[:,0]],[body,cape]+list(sl.values()));m['I']=T0[~drop].ravel().astype(np.uint32);top_=dict(m);b.add('robetop_Felt','robe_Felt',rest,I,C_,{x:W[:,i] for i,x in enumerate(nm) if W[:,i].max()>.005});return len(I)

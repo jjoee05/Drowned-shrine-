@@ -704,7 +704,7 @@ function F.build(H)
 	end
 	-- ── one thing, then back ───────────────────────────────────────────────────────────────────────────────
 	-- hats that come off to say hello, half as wide as here (hoods and linen caps stay on)
-	local ROBE = { hugh = 2, ezra = 2, fenella = 2, hob = 1, ambrose = 1, dorcas = 2, edie = 2, hester = 2, tansy = 2 } -- 2 = and no cloak over it
+	local ROBE = {} :: { [string]: number } -- nobody now: since 1 Jan the robes are one piece of cloth (tools/folk_robe.py) and bear an arm straight up
 	local HAT = { wat = 0.43, hob = 0.62, jory = 0.30, mags = 0.54, silas = 0.27, enoch = 0.37, strake = 0.43, joan = 0.29, ezra = 0.41, brimble = 0.39, ada = 0.64, avery = 0.54, hugh = 0.45, ned = 0.33, george = 0.51, fred = 0.33, hester = 0.53, lil = 0.51, percy = 0.33, martha = 0.63, crake = 0.54, nib = 0.31, collector = 0.39, pip = 0.28 }
 	function A.wave(T, c) -- hello, and by it you know who has come: a hat is lifted, a child waves with the whole arm, the old lay a hand on the heart, the others have a small wave beside the shoulder
 		A.idle(T, c)
