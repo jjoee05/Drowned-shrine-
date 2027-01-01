@@ -52,7 +52,7 @@ def col(p,N):
     lg=ss(3.0,1.0,y+.4*b)*.42;c=c*(1-lg)+GRY*lg # grey knees and cannons, as on a white horse
     dap=(ss(.10,.55,np.sin(p[:,2:3]*6.3+3*b)*np.sin(y*6.3+4*b)+.4*b)*.0+ss(.05,-.35,np.cos(p[:,2:3]*7.5+2.5*b)*np.cos(y*7.5+3*b)))*.13*ss(3.4,4.2,y)*ss(6.4,5.6,y);c=c*(1-dap)+GRY*dap*.9 # dapples over the ribs and quarters
     md=np.clip(ss(1.3,.3,y+.7*fbm(p*2.5,6)[:,None])*.25,0,.3);return c*(1-md)+MUD*md*(1+.3*b)
-P,N=scatter(v,n,f,17000,lambda c:np.where((c[:,1]<.42)|((c[:,1]>7.2)&(c[:,2]<-3.2)),0,1)*np.where(c[:,1]<2.6,2.0,1),R);F=B.flow(P)+.22*np.stack([fbm(P*1.4,q) for q in(1,2,3)],1);y=P[:,1];L=np.where(y<2.6,.065,.105)*(1+R.normal(0,.12,len(P)));c=col(P,N)*(1+R.normal(0,.035,(len(P),1)))*np.clip(.76+.24*ss(-.9,.2,N[:,1:2]),0,1)*AO(B,P,N)*.95
+P,N=scatter(v,n,f,17000,lambda c:np.where((c[:,1]<.42)|((c[:,1]>7.2)&(c[:,2]<-3.2)),0,1)*np.where(c[:,1]<2.6,2.0,1),R);F=B.flow(P)+.22*np.stack([fbm(P*1.4,q) for q in(1,2,3)],1);y=P[:,1];L=np.where(y<2.6,.065,.105)*(1+R.normal(0,.12,len(P)));c=col(P,N)*(1+R.normal(0,.035,(len(P),1)))*np.clip(.90+.10*ss(-.9,.2,N[:,1:2]),0,1)*AO(B,P,N)**.5*.95
 ct=coat(P,N,F,L,.034+.06*L,c*.92,c*1.04,R,lift=.05,clump=.10,per=12,seg=1);ct['W']=W(ct['src'])
 ey0=lambda c:(lambda q:np.hypot((q[1]-.70)/1.0,(q[2]-.09)/.9))(inv(c))
 nose=lambda c:np.linalg.norm(c-h(0,2.26,-.03),axis=1)
@@ -76,19 +76,19 @@ def swing(b,hl,P,m,q): # the root belongs to the neck and stays there; only what
     if b[:4]!='Mane' and b!='Lock': return hl
     g_=q.get('seg',6)+1;x=np.tile(np.repeat(np.linspace(0,1,g_),2),m);a_=ss(.12,.75,x)[:,None];hl['W']=hl['W']*a_+(W(P) if b!='Lock' else WH(P))[np.repeat(np.arange(m),2*g_)]*(1-a_);return hl
 def locks(b,P,O,L,w=.045,dark=.0,**q): m=len(P);c=np.repeat(WHT[None],m,0)*(1+R.normal(-.02,.06,(m,1))-.08*np.clip(noise(P*7,4),0,1)[:,None])*(1-dark);c=np.where(R.rand(m,1)<.25,IV*.92,c);hl=fall(P,O,L,w,c*.80,c*1.06,R,over=over,**q);hair.append(swing(b,k.on(b,hl),P,m,q))
-def tress(b,Pc,O,L,n=6,w=(.13,.23),wave=(.030,.055),freq=(10,17),rise=.24,seg=13,out=.055,dark=0.): # a LOCK: a handful of hair that waves as one and comes to a point (Jamie's picture, 31 Dec)
+def tress(b,Pc,O,L,n=6,w=(.13,.23),wave=(.042,.078),freq=(8,14),rise=.24,seg=13,out=.055,dark=0.): # a LOCK: a handful of hair that waves as one and comes to a point (Jamie's picture, 31 Dec)
     m=len(Pc);j=np.repeat(np.arange(m),n);k_=len(j);P=Pc[j]+R.normal(0,out,(k_,3))*A(1,.5,1);L_=np.asarray(L)[j]*R.uniform(.72,1.04,k_);tone=(1+R.normal(-.04,.07,(m,1)))[j]*(1+R.normal(0,.05,(k_,1)))*(1-dark);warm=(R.rand(m,1)<.35)[j];c=np.where(warm,IV,WHT)*tone;inner=(np.arange(k_)%n==0)[:,None];c=c*np.where(inner,.80,1)
-    q=dict(seg=seg,rise=rise,wave=R.uniform(*wave,m)[j],ph=(R.rand(m)*6.28)[j]+R.normal(0,.18,k_),freq=R.uniform(*freq,m)[j]*(1+R.normal(0,.02,k_)),to=Pc[j],full=2.6,fine=.72)
+    q=dict(seg=seg,rise=rise,wave=R.uniform(*wave,m)[j],ph=(R.rand(m)*6.28)[j]+R.normal(0,.18,k_),freq=R.uniform(*freq,m)[j]*(1+R.normal(0,.02,k_)),to=Pc[j],full=2.2,fine=.72,tip=(.95,1.5))
     hl=fall(P,O[j]+R.normal(0,.06,(k_,3)),L_,R.uniform(*w,k_),c*.82,c*1.05,R,over=over,**q);hair.append(swing(b,k.on(b,hl),P,k_,q))
 for i,(t0,t1,m,l) in enumerate(((.0,.40,80,3.9),(.34,.70,95,4.4),(.64,1.0,85,3.6))):
-    t=R.uniform(t0,t1,m);P=crest(t)+np.c_[R.normal(0,.045,m),-.03+0*t,R.normal(0,.03,m)];s=np.where(R.rand(m)<.42,-1,1);tress(f'Mane{i+1}',P,np.c_[s*R.uniform(.9,1.1,m),R.uniform(.12,.30,m),R.uniform(.05,.30,m)],R.uniform(.62,1.05,m)*l,rise=.17,out=.045);m=70;t=R.uniform(t0,t1,m);P=crest(t);s=np.where(R.rand(m)<.42,-1,1);locks(f'Mane{i+1}',P,np.c_[s*R.uniform(.7,1.2,m),R.uniform(.35,.8,m),R.uniform(-.1,.3,m)],R.uniform(.50,1.05,m)*l,w=R.uniform(.015,.035,m),rise=.24,wave=.17,seg=10,kin=.8)
+    t=R.uniform(t0,t1,m);P=crest(t)+np.c_[R.normal(0,.045,m),-.03+0*t,R.normal(0,.03,m)];s=np.where(R.rand(m)<.42,-1,1);tress(f'Mane{i+1}',P,np.c_[s*R.uniform(.9,1.1,m),R.uniform(.12,.30,m),R.uniform(.05,.30,m)],R.uniform(.62,1.05,m)*l,rise=.17,out=.045);m=170;t=R.uniform(t0,t1,m);P=crest(t);s=np.where(R.rand(m)<.42,-1,1);locks(f'Mane{i+1}',P,np.c_[s*R.uniform(.7,1.2,m),R.uniform(.35,.8,m),R.uniform(-.1,.3,m)],R.uniform(.50,1.05,m)*l,w=R.uniform(.02,.045,m),rise=.20,wave=R.uniform(.05,.10,m),freq=R.uniform(8,15,m),ph=R.rand(m)*6.28,full=2.,fine=.6,tip=(.95,1.3),seg=11)
 # the mane's own root: a thick short layer that belongs to the neck and never lifts, so there is hair, not hide, under the flying locks when you look down from her back
 m=1500;t=R.uniform(-.02,1.0,m);sd_=R.normal(0,1,m);P=crest(t)+np.c_[sd_*.085,-.015-.05*sd_**2*.35,R.normal(0,.03,m)];c=np.repeat(WHT[None],m,0)*(1+R.normal(0,.06,(m,1)));c=np.where(R.rand(m,1)<.25,IV*.9,c)
 hl=fall(P,np.c_[np.sign(sd_)*(.55+.4*np.abs(sd_))+R.normal(0,.10,m),R.uniform(.05,.2,m),R.uniform(.25,.6,m)],R.uniform(.55,1.15,m),R.uniform(.03,.06,m),c*.90,c*1.04,R,rise=.40,fine=.5,wave=.05,seg=4);hl['W']=W(hl['src']);hair.append(hl)
 m=34;P=h(0,.06,.27)+R.normal(0,1,(m,3))*A(.085,.03,.05);tress('Lock',P,np.c_[R.normal(0,.40,m),np.full(m,.35),R.uniform(-1.1,-.6,m)],R.uniform(.8,1.8,m),n=6,w=(.045,.085),rise=.4,seg=10,out=.03)
 m=14;P=h(0,2.12,-.29)+R.normal(0,1,(m,3))*A(.04,.02,.04);locks('Beard',P,np.c_[R.normal(0,.2,m),np.full(m,-1.),R.uniform(-.2,.5,m)],R.uniform(.05,.12,m),w=.010,rise=.3,seg=3) # a few whiskers under the chin
 m=165;t=R.rand(m);P=np.where(t[:,None]<.35,J['Tail1']+(J['Tail2']-J['Tail1'])*(t/.35)[:,None],J['Tail2']+(J['Tail3']-J['Tail2'])*((t-.35)/.65)[:,None])+R.normal(0,.075,(m,3))+A(0,.08,0);tb=t<.35
-for b,mk in(('Tail1',tb),('Tail3',~tb)): q=P[mk];mm=len(q);tress(b,q,np.c_[R.normal(0,.35,mm),R.uniform(-.2,.4,mm),R.uniform(.4,1,mm)],R.uniform(3.7,5.3,mm)*(1 if b=='Tail3' else 1.04),w=(.11,.20),wave=(.03,.055),freq=(9,15),rise=.27,out=.075)
+for b,mk in(('Tail1',tb),('Tail3',~tb)): q=P[mk];mm=len(q);tress(b,q,np.c_[R.normal(0,.35,mm),R.uniform(-.2,.4,mm),R.uniform(.4,1,mm)],R.uniform(3.7,5.3,mm)*(1 if b=='Tail3' else 1.04),w=(.11,.20),wave=(.04,.07),freq=(8,13),rise=.27,out=.075)
 for s,q in((1,'R'),(-1,'L')):
     for b,x,z in(('FHoof',.45,-1.55),('HHoof',.46,2.47)): m=90;th=R.uniform(-2.0,2.0,m);P=np.c_[x*s+np.sin(th)*.14,R.uniform(.50,.80,m),z+np.cos(th)*.13];locks(b+q,P,np.c_[np.sin(th)*.6,0*th-.3,np.cos(th)],R.uniform(.20,.42,m),w=.03,dark=.12,rise=.3,seg=4)
 k.add('hair','Hair',*hair)
@@ -104,7 +104,7 @@ def hoof(b,x,z,s,o):
 for s,q in((1,'R'),(-1,'L')):
     for b,x,z,o in(('FHoof',.45,-1.80,3),('HHoof',.46,2.22,5)): bare.append(hoof(b+q,x,z,s,o))
 # ── the horn: ivory grown in a twist, cracked and stained at the root, a chip out of it. A thread of light lies in the groove
-hb=J['Horn']-NX*.10;hdv=unit(NX*.93-AX*.42);hx=A(1,0,0);hy=np.cross(hdv,hx);HL=2.75
+hb=J['Horn']-NX*.10;hdv=unit(NX*.99-AX*.06);hx=A(1,0,0);hy=np.cross(hdv,hx);HL=2.75
 def ho(u,vv,l=0,amp=.17): q=u*2*np.pi;r=.120*(1-vv**1.25*.96)*(1+amp*np.cos(2*q-vv*46)+.05*np.sin(vv*150))+l;r=r*(1-.25*np.exp(-((vv-.52)/.018)**2-((u-.3)/.14)**2));return hb+hdv*(vv*HL)[:,None]+hx*(np.cos(q)*r)[:,None]+hy*(np.sin(q)*r-.12*vv*vv)[:,None]
 hq=outward(sheet(ho,20,130,lambda u,vv,p:mix(flat('#8a765a',len(u)),flat('#e6dcc6',len(u)),ss(-.02,.30,vv+.10*noise(np.c_[u*6,vv*14,0*u],2)))*(.62+.38*(.5+.5*np.cos(2*u*2*np.pi-vv*46)))[:,None]*(1+.10*noise(np.c_[u*3,vv*60,0*u],5))[:,None]),hb+hdv*1.4);k.add('horn','Horn',k.on('Horn',hq),*bare)
 gr=[]
