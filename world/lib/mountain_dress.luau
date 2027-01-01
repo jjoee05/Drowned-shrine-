@@ -106,7 +106,7 @@ return function(kit, land, M)
 	for i, t in { 0.27, 0.39, 0.52 } do -- somebody marked the way, long ago
 		local x, z, _, tx, tz = at(t)
 		local cf = land.at(x - tz * 7, z + tx * 7, r(0, 360), -0.6)
-		kit:prop("standing_stone", cf, nil, 0.75)
+		kit:prop("standing_stone", cf * CF(0, -1.9, 0), nil, 0.95) -- its foot in the snow: the slope fell away under it and the cut end showed (1 Jan)
 		solid(cf, 2.6, 8, 1.8)
 		kit:light(cf * CF(0, 3, -2.4), { color = "#9ab8ff", brightness = 0.7, range = 13 })
 		if i == 2 then kit:prop("bones_pile", land.at(x + tz * 7, z - tx * 7, 40), nil, 0.9) end
