@@ -61,6 +61,16 @@ def worn(b): # cloth that has been lived in: pale where it rubs (elbows, folds, 
         w=u;[w:=.5*w+.5*avg(w) for _ in range(6)];d=((w-u)*N).sum(1);rim=np.zeros(z);rim[E[c==1].ravel()]=1;d[rim>0]=0;d=.5*d+.5*avg(d) # against the same cloth ironed: what stands out and what lies in
         r=rim;[r:=np.maximum(r,.55*(A@r>0)*np.minimum(avg(r)*3,1)) for _ in range(1)]
         k_=(1+.24*ss(.004,.022,-d)-.34*ss(.003,.022,d)+.20*np.clip(r,0,1))[k][:,None];C=m['COLOR_0'];q=1 if C.dtype==np.float32 else np.iinfo(C.dtype).max;v=np.clip(C[:,:3].astype(float)/q*k_,0,1);C=C.copy();C[:,:3]=(v*q).astype(C.dtype);m['COLOR_0']=C
+def over_scarf(b): # long hair falls over a scarf: what of the scarf came out through it in the nape goes away. 1 Jan
+    from scipy.spatial import cKDTree
+    H=[m['POSITION'] for n,m in b.M.items() if n.startswith('hair') and n.endswith('_Hair')]
+    if not H: return
+    nk=b.B['Neck'];H=np.concatenate(H).astype(float);H=H[H[:,2]>nk[2]-.05]
+    for n,m in b.M.items():
+        if not n.startswith('scarf'): continue
+        P=m['POSITION'].astype(float);T=m['I'].reshape(-1,3).astype(int);c=P[T].mean(1)
+        if (H[:,1]<c[c[:,2]>nk[2]][:,1].min()-.15).sum()<60: continue # short hair ends above it
+        q=lambda p:np.stack([np.arctan2(p[:,0],p[:,2]-nk[2])*.45,p[:,1]],1);r=lambda p:np.hypot(p[:,0],p[:,2]-nk[2]);d,i=cKDTree(q(H)).query(q(c),k=14);R=np.where(d<.07,r(H)[i],0).max(1);m['I']=T[~((c[:,2]>nk[2])&(R>r(c)-.12)&((d<.07).sum(1)>=5))].ravel().astype(np.uint32)
 def weld(b): # corners that are the same in everything are one corner: less to load and to move
     for n,m in b.M.items():
         A=[k for k in m if isinstance(m[k],np.ndarray) and k!='I'];Z=[]

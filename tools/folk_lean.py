@@ -246,9 +246,9 @@ def lean(data):
     from folk_hand import give
     from folk_cheek import cheeks
     from folk_brow import brows
-    from folk_hairlay import strands,grain,settle,weave,worn,hollows,facing,weld
+    from folk_hairlay import strands,grain,settle,weave,worn,hollows,facing,weld,over_scarf
     from folk_cloth import cloth,crown,wrists,under_hat,beneath,tied,pate,buttons,soles
-    b=Body(data);eyes(b);cheeks(b);brows(b);hats(b);crown(b);cloth(b);give(b);cuffs(b);wrists(b);pits(b);capes(b);shawls(b);beneath(b);tied(b);buttons(b);soles(b);locks(b);under_hat(b);pate(b);settle(b);worn(b);tones(b);facing(b);hollows(b);n0,n1=thin(b);facing(b);strands(b);grain(b);weave(b);weld(b);return b.bytes(),n0,n1
+    b=Body(data);eyes(b);cheeks(b);brows(b);hats(b);crown(b);cloth(b);give(b);cuffs(b);wrists(b);pits(b);capes(b);shawls(b);beneath(b);tied(b);buttons(b);soles(b);locks(b);under_hat(b);pate(b);settle(b);over_scarf(b);worn(b);tones(b);facing(b);hollows(b);n0,n1=thin(b);facing(b);strands(b);grain(b);weave(b);weld(b);return b.bytes(),n0,n1
 def thin(b,share=None): # share = the same for every piece (a hand by itself)
     one=lambda P:np.round(P,4);every={};n0=n1=0
     for n,m in b.M.items():
