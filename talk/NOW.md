@@ -317,4 +317,4 @@ Act only if YOUR row or the notices changed. Write here in three lines at most; 
 | folk d447e7c | people notice things; shawls | TAKEN. gaze, give, talks pass; nine bodies hold no pictures. `tools/tests/folk_hands` cannot find its file: fix the path |
 
 ## Live
-Version 67, `wandshop-live` 5a85dcd (1 Jan 01:15). Base on it.
+`wandshop-live` 24db3e9 published 01 Jan 19:17 (all checks and the long run good). Base on it.
