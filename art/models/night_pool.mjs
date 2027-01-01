@@ -11,4 +11,4 @@ export default k=>{const{T,V,rng,lerp,ss,sin,cos,PI,min,max,abs}=k,R=rng(77),m=k
    const gl=.012*max(0,noise(x*.5,z*1.1,9))*(1-trees);const e=.25,n=V((y(x-e,z)-y(x+e,z))/(2*e)*1.6,1,(y(x,z-e)-y(x,z+e))/(2*e)*1.6).normalize();row.push({p:V(x,y(x,z),z),n,c:q.map(v=>v+gl)})}pt.push(row)}
  const P=[],N=[],C=[],U=[],put=q=>{P.push(q.p.x,q.p.y,q.p.z);N.push(q.n.x,q.n.y,q.n.z);C.push(...q.c);U.push(q.p.x/8,q.p.z/8)};for(let j=0;j<NR;j++)for(let i=0;i<NA;i++){const e=(i+1)%NA,a=pt[j][i],b=pt[j][e],c=pt[j+1][i],d=pt[j+1][e];if(j)[a,b,d].forEach(put);[a,d,c].forEach(put)}
  const g=new T.BufferGeometry();for(const[n,a,s]of[['position',P,3],['normal',N,3],['color',C,3],['uv',U,2]])g.setAttribute(n,new T.Float32BufferAttribute(a,s));
- m.piece('water','Root',g,{color:'#ffffff',mat:'Glass',refl:.14,ao:false,shape:'Block',shadow:false});return[m]}
+ m.piece('water','Root',g,{color:'#ffffff',mat:'SmoothPlastic',refl:.12,ao:false,shape:'Block',shadow:false});return[m]}
