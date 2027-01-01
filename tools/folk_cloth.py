@@ -79,7 +79,9 @@ def scraps(b): # bits of sleeve that stayed on the hip where the arm had hung: t
     return n_
 def cloth(b):
     from folk_lean import u8
-    scraps(b);ironed(b);slope(b);gown(b)
+    scraps(b);gown(b)
+    from folk_robe import onepiece,blouse
+    onepiece(b);blouse(b)
     if 'tunic_Linen' in b.M: bib(b)
     if 'dungaree_Linen' in b.M: soot(b.M['dungaree_Linen'])
     for n in [q for q in b.M if q.startswith('scarf')]: soot(b.M[n],.86) # a hand had lain on it: a black stain on every scarf
