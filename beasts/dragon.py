@@ -139,7 +139,7 @@ for b,p,d in TOE: d=unit(d*A(1,0,1));l=R.uniform(1.15,1.45);bone.append(k.on(b,t
 th=[]
 for s in(1,-1):
     for i in range(15):
-        z=-35.5+.46*i;wd=np.interp(z,[-35.8,-34.8,-33.4,-29.0],[.35,.95,1.08,1.66]);l=(.55+.42*np.sin(i*1.9+.6)**2)*R.uniform(.8,1.15)*(1 if i<11 else .6)*(1.75 if i in(2,3,7) else 1);tr_=.135*(1.45 if i in(2,3,7) else 1);p=A(wd*s,24.72,z)
+        z=-35.5+.46*i;wd=np.interp(z,[-35.8,-34.8,-33.4,-29.0],[.35,.95,1.08,1.66]);l=(.55+.42*np.sin(i*1.9+.6)**2)*R.uniform(.8,1.15)*(1 if i<11 else .6)*(1.5 if i in(2,3) else 1.15 if i==7 else 1);tr_=.135*(1.45 if i in(2,3,7) else 1);p=A(wd*s,24.72,z)
         if R.rand()>.07: th.append(k.on('Head',tube([p+A(0,.22,0),p+A(.05*s,-l*.45,-.02),p+A(-.02*s,-l,.10)],lambda t,tr_=tr_:tr_*(1-t)**.7+.01,lambda u,vv,q:mix(flat('#7d6238',len(u)),flat('#d8ccae',len(u)),ss(.1,.55,vv)),6,6)))
         z+=.23;wd=np.interp(z,[-35.4,-34.6,-33,-29],[.3,.72,.86,1.45]);p=A(wd*s,24.18,z);l*=.8
         if R.rand()>.10 and i>1: th.append(k.on('Jaw',tube([p-A(0,.25,0),p+A(.05*s,l*.45,0),p+A(0,l,.08)],lambda t:.12*(1-t)**.7+.01,lambda u,vv,q:mix(flat('#7d6238',len(u)),flat('#d8ccae',len(u)),ss(.1,.55,vv)),6,6)))
@@ -207,4 +207,17 @@ if (gs['n']@nw).mean()<0: gs['i']=gs['i'][:,::-1];gs['n']=-gs['n']
 k.add('wound-open','Eyes',k.on('Wound',gs))
 if KIND=='pale': # moss and hanging lichen on his back: he has not moved for years
     P,N=scatter(v,n,f,9000,lambda c:np.where((c[:,1]>14.6)&(c[:,2]>-10)&(c[:,2]<13)&(np.abs(c[:,0])<3.4)&(noise(c*.5,4)>.05),1,0),R);c=mix(flat('#4d5a30',len(P)),flat('#8a8d58',len(P)),R.rand(len(P)));m=coat(P,N,A(0,-.6,.3)+N*.2+R.normal(0,.4,(len(P),3)),R.uniform(.25,.7,len(P))*(1+2*(np.abs(P[:,0])>2.4)*(R.rand(len(P))<.4)),np.full(len(P),.10),c*.45,c,R,lift=.5,clump=.5,per=14,seg=1);m['W']=W(m['src']);k.add('moss','Hair',m)
+# ── the head again (1 Jan, the PM beside Jamie's picture: "a crocodile's: long flat jaws. His has a shorter, deeper skull, a brow, and horns sweeping back from it"): the whole head, teeth, tongue and bones with it, is drawn shorter and deeper here, in one place
+def reshape(p):
+    p=p.copy();x,y,z=p.T;f=np.minimum(0,z+28.4);deep=ss(-25.5,-29.2,z)*(1-.80*ss(-30.2,-35.2,z))
+    y2=24.55+(y-24.55)*(1+np.where(y>24.55,.34,.42)*deep);brow=.30*np.exp(-((z+30.3)/1.1)**2-((np.abs(x)-1.75)/.7)**2)*ss(26.0,26.5,y)
+    q=np.c_[x*(1+.07*deep),y2+brow-.05*f*0,z-f*.23];piv=A(0,26.2,-27.4);d=q-piv;r=np.linalg.norm(d*A(.8,1,1),axis=1);k_=1+.38*ss(1.6,4.6,r)*ss(-28.2,-26.2,z)*ss(25.2,26.6,y);return piv+d*k_[:,None]
+hb_=[BN.index(b) for b in('Head','Jaw','Mouth') if b in BN];rig_=[b for b in BN if b[:3] in('Eye','Lid')]
+for d in k.parts:
+    w=d['W'][:,hb_].sum(1)
+    if w.max()>.01: d['v']=d['v']+(reshape(d['v'])-d['v'])*w[:,None]
+    for b in rig_:
+        m=d['W'][:,BN.index(b)]>.5
+        if m.any(): c=J[b];d['v'][m]=c+(d['v'][m]-c)*1.12+(reshape(c[None])[0]-c)
+for b in [b for b in BN if b=='Jaw' or b=='Mouth' or b in rig_ or k.PAR.get(b) in('Head','Jaw')]: J[b]=reshape(A(*J[b])[None])[0]
 k.save('dragon' if KIND=='cinder' else 'dragon_'+KIND)

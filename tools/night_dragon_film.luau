@@ -56,7 +56,7 @@ W.task.spawn(function()
 		animT += 1 / 30
 		local e = cl.rigs[b]
 		local at = e.getRoot()
-		pcall(Anim, rig, { anim = name, animT = animT, speed = 0, seed = 1, tells = {}, lookAt = b:GetAttribute("LookAt"), aim = b:GetAttribute("Aim"), root = at, attr = function(k) return b:GetAttribute(k) end }, W.t, 1 / 30)
+		pcall(Anim, rig, { anim = name, animT = animT, speed = 0, seed = 1, tells = {}, lookAt = b:GetAttribute("LookAt"), aim = b:GetAttribute("Aim"), mood = b:GetAttribute("Mood"), root = at, attr = function(k) return b:GetAttribute(k) end }, W.t, 1 / 30)
 		rig:apply(at)
 		local L = cl.mission.live
 		if L and L.ridePose then

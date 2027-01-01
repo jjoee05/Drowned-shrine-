@@ -607,6 +607,7 @@ local function wing(P, side, f, e, e2, e3, tw, sw, bl)
 	hinge("Web5", ARM, lerp(p4 * 0.35 + bil * 0.4, 168, ss(0.3, 0.9, f)))
 end
 
+local SHOW = { idle = 1, stalk = 0.85, walk = 0.8, bite = 1, tailswipe = 0.8, breathe = 1 }
 return function(rig, s, t, dt)
 	dt = min(dt, 0.1)
 	local mem, P = rig.mem, {}
@@ -627,6 +628,14 @@ return function(rig, s, t, dt)
 	local q = defaults()
 	q.dead, q.tailLag = 0, 0
 	fn(q, c)
+	if s.mood == "angry" and not flying and SHOW[name] then -- on the ground and angry he carries his wings half open and high over his head, as in Jamie's picture: that is what makes him huge
+		local k, b = SHOW[name], sin(t * 1.25)
+		q.wf = min(q.wf, lerp(1, 0.22, k))
+		q.we = max(q.we, (47 + 3 * b) * k)
+		q.w2, q.w3 = lerp(q.w2, 10 + 2 * b, k), lerp(q.w3, 4 - 3 * b, k)
+		q.billow = max(q.billow, 0.35 * k)
+		q.wt = lerp(q.wt, -38, k) -- turned so that the skin, not its edge, is toward whoever stands before him
+	end
 	B.mix(mem, name, q, FADE[name] or 0.35, dt)
 	local turn, climb = B.motion(mem, s, dt)
 	local bank = q.tuck
