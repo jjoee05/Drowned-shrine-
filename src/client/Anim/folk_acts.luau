@@ -1288,8 +1288,9 @@ function F.build(H)
 			if not c.leftBusy then to(T, "L", k, 0.16, -1.02, -0.18, -0.6, -0.3, 0.7) end
 		elseif way == 1 then -- one in the air, and change over
 			local a, b = if left then 1 else 0.15, if left then 0.15 else 1
-			if free then to(T, "R", k, 0.34, lerp(-0.55, 0.92, a), -0.42, 0.6, 0.2, 0.7) end
-			if not c.leftBusy then to(T, "L", k, 0.34, lerp(-0.55, 0.92, b), -0.42, 0.6, 0.2, 0.7) end
+			local high = if ROBE[c.m.person] then 0.42 else 0.92 -- a robe tears under an arm straight up
+			if free then to(T, "R", k, 0.34, lerp(-0.55, high, a), -0.42, 0.6, 0.2, 0.7) end
+			if not c.leftBusy then to(T, "L", k, 0.34, lerp(-0.55, high, b), -0.42, 0.6, 0.2, 0.7) end
 		else -- elbows
 			if free then to(T, "R", k, 0.06, -0.50 + 0.14 * s, -0.62, 0.8, -0.7, 0.3) wrist(T, "R", 0.1, 0.1, 0.9) end
 			if not c.leftBusy then to(T, "L", k, 0.06, -0.50 - 0.14 * s, -0.62, 0.8, -0.7, 0.3) wrist(T, "L", 0.1, 0.1, 0.9) end
