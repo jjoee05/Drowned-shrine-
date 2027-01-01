@@ -2,7 +2,7 @@
 //   night_sea   x -150..150, z 0 (up the beach) .. 170 (out at sea, where it lies level with the flat water); y 0 = still water. Missions/cliffs breathes it in and out. Colours are in the corners: dark under, grey-green on the crest, white where it breaks.
 import {noise} from './_nature.mjs';
 export default k=>{const{T,V,lerp,ss,sin,cos,PI,min,max,abs,exp}=k,m=k.model('night_sea',{height:2,pack:'night'});m.bone('Root',null,[0,0,0]);
- const Z=[];let z=0;while(z<170){Z.push(z);z+=lerp(1.0,6.5,ss(18,120,z))}Z.push(170);const X=[];for(let x=-150;x<=150.01;x+=2.35)X.push(x);
+ const Z=[];let z=0;while(z<170){Z.push(z);z+=lerp(1.0,6.5,ss(18,120,z))}Z.push(170);const X=[];for(let x=-150;x<=150.01;x+=2.8)X.push(x);
  const n=(x,y,s=0)=>noise(x+s*17.3,y-s*9.1,s),shape=(x,z)=>{ // how far into its wave this spot is: the crest is steeper toward the land, and no crest runs straight
   const slow=z*.30+2.3*sin(z*.012)+.026*x+3.4*n(x*.022,z*.017,1)+1.3*n(x*.06,z*.045,2)+.35*n(x*.17,z*.12,8),near=ss(75,14,z),ph=slow+.45*near*sin(slow),c=.5+.5*cos(ph),sharp=lerp(1.3,2.6,near);
   const big=lerp(.34,.95,ss(90,24,z))*lerp(.45,1,ss(-.5,.5,n(x*.02,z*.011+Math.floor(slow/(2*PI))*1.7,3)))*ss(170,120,z)*ss(4,16,z);
