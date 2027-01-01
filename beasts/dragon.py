@@ -164,7 +164,8 @@ def veil(f,uv,seed,nu,nv,b,s,tear=1.):
     for _ in range(int(3*tear)+1): u0,dp,wd_=Q.uniform(.08,.92),Q.uniform(.08,.34),Q.uniform(.030,.055);end=end-dp*np.maximum(0,1-np.abs(u-u0)/wd_)*(1-.0*u) # old tears run up from the edge and close to a point
     p=f(u,vv*np.clip(end,.4,1));nz=noise(np.c_[p[:,0]*.9,p[:,2]*.9,0*u+seed],seed);p[:,1]+=.05*np.sin(vv*26+3*nz)+.10*nz*np.minimum(1,4*u*(1-u))
     ve=np.exp(-(np.abs(noise(np.c_[u*7+vv*1.4,vv*2.6,0*u+seed*3],seed+4))/.060)**2)*1.0+np.exp(-(np.abs(noise(np.c_[u*17,vv*8,0*u+seed*5],seed+9))/.07)**2)*.4;th=np.minimum(u,1-u)*2
-    c=mix(np.repeat(W0[None],len(u),0),np.repeat(W1[None],len(u),0),np.clip(.15+.75*th+.35*nz,0,1));c=c*(1+.12*noise(np.c_[u*30,vv*30,0*u],seed))[:,None]*(1-.62*np.clip(ve,0,1))[:,None]*(1-.40*ss(.8,1,vv))[:,None]*(.75+.25*ss(0,.2,vv))[:,None]
+    c=mix(np.repeat(W0[None],len(u),0),np.repeat(W1[None],len(u),0),np.clip(.02+1.05*th**.8*(.55+.45*ss(.05,.55,vv))+.30*nz,0,1));lit=(np.clip(th,0,1)**1.3*ss(.10,.5,vv)*(1-.5*ss(.86,1,vv)))[:,None];c=c*(1-.55*lit)+np.clip(W1*A(2.3,1.75,1.35)+A(.10,.02,0),0,1)*.55*lit # the moon stands behind his wings: between the bones the skin is lit through, along them it is dark
+    c=c*(1+.12*noise(np.c_[u*30,vv*30,0*u],seed))[:,None]*(1-.62*np.clip(ve,0,1))[:,None]*(1-.40*ss(.8,1,vv))[:,None]*(.75+.25*ss(0,.2,vv))[:,None]
     i=np.arange((nu+1)*nv).reshape(nv,nu+1)[:,:-1].ravel();t=np.concatenate([np.c_[i,i+1,i+nu+2],np.c_[i,i+nu+2,i+nu+1]]);pass
     if s<0: p=p*A(-1,1,1)
     g=np.cross(p[t[:,1]]-p[t[:,0]],p[t[:,2]]-p[t[:,0]]);t=t if g[:,1].mean()>0 else t[:,::-1];nn=np.zeros_like(p)
