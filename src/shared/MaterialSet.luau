@@ -27,6 +27,7 @@ M.skins = {
 	coat = { set = "wild_coat", studs = 2, fine = 512 }, -- short hair (tools/coat_bake.py; nights)
 	whale = { set = "wild_whale", studs = 16, fine = 512 }, -- wet slate skin (tools/whale_bake.py; nights)
 	wool = { set = "wild_wool", studs = 1.7, fine = 512 }, -- a fleece (tools/wool_bake.py; nights)
+	crag = { set = "rock", studs = 16, fine = 1024 }, -- bare split rock for cliffs and gorges: the lichen of a garden boulder, sixty studs high, looked like an army tent (nights, 1 Jan)
 	birch = { set = "wild_birch", studs = 8, fine = 512 }, sprays = { set = "wild_sprays", studs = 8, fine = 1024 }, pinetrunk = { set = "wild_pinetrunk", studs = 8, fine = 512 },
 	-- the town (tools/scans/townsheets.py)
 	cobble = { set = "town_cobble", studs = 6.25, fine = 512 }, ochre = { set = "town_ochre", studs = 7.5, fine = 512 }, lime = { set = "town_lime", studs = 8.5, fine = 512 }, worn = { set = "town_worn", studs = 8, fine = 512 },

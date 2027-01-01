@@ -227,6 +227,6 @@ return function(Kit)
 	-- the beach is bare shingle, right up to the rock (nobody rakes leaves by the sea)
 	require("./lib/ground").cover(kit, summit, { x0 = -16, x1 = 26, z0 = -134, z1 = -82, max = 30, gap = 7.6, focus = { { 14, -94, 13 }, { 0, -118, 32 } }, kind = function(x, z) return if (x / 1.15) ^ 2 + (z - NEST[2]) ^ 2 > 19 ^ 2 then "moss" else nil end })
 	require("./lib/town").real(kit, Kit, { props = true }) -- rope, iron, cloth, boards and stone in photographed materials, as on the forest road
-	require("./lib/shop_lib").finish(kit, { Fabric = "jute", Wood = "beam", WoodPlanks = "plank", Slate = "boulder", Grass = "moss", Basalt = "boulder" })
+	require("./lib/shop_lib").finish(kit, { Fabric = "jute", Wood = "beam", WoodPlanks = "plank", Slate = "crag", Grass = "moss", Basalt = "crag" })
 	return Set.finish(kit, "Area_cliffs")
 end

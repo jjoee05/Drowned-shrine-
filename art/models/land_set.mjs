@@ -4,7 +4,7 @@
 // Where people walk the surface stays within 0.12 of the old floor, because that is what feet and props stand on.
 import fs from 'fs';import path from 'path';import {T,V,abs,min,max,floor,hypot,sqrt,lerp,cl,ss} from '../lib/kit.mjs';
 const D=path.resolve(import.meta.dirname,'../scans/land'),TILE=64,NEAR=8,FAR=4;
-const STUDS={snow:11,ash:9,shingle:7,boulder:11,moss:8,leaf:8,road:8,mud:8,stone:9};
+const STUDS={snow:11,ash:9,shingle:7,boulder:11,crag:17,moss:8,leaf:8,road:8,mud:8,stone:9};
 const h3=(x,y,z)=>{let h=Math.imul(x|0,374761393)^Math.imul(y|0,668265263)^Math.imul(z|0,2147483647-91);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967295};
 const vn=(x,y,z)=>{const X=floor(x),Y=floor(y),Z=floor(z),f=t=>t*t*(3-2*t),u=f(x-X),v=f(y-Y),w=f(z-Z);let r=0;for(let i=0;i<8;i++){const a=i&1,b=i>>1&1,c=i>>2&1;r+=h3(X+a,Y+b,Z+c)*(a?u:1-u)*(b?v:1-v)*(c?w:1-w)}return r*2-1};
 const fbm=(x,y,z)=>vn(x,y,z)*.55+vn(x*2.03+7,y*2.03,z*2.03)*.28+vn(x*4.1,y*4.1+3,z*4.1)*.17,ridge=(x,y,z)=>1-2*abs(vn(x,y,z))*.7-abs(vn(x*2.1+5,y*2.1,z*2.1))*.6;
