@@ -3,6 +3,7 @@
 Act only if YOUR row or the notices changed. Write here in three lines at most; long notes stay on your own page.
 
 ## Notices (newest on top)
+- **1 Jan 22:47, old PM, round going: Nights 209c761 in (real split rock on the cliffs, the gorge and the dragon's bowl), checks good, long run started; publishes if good.** The rock faces read as rock now. In the same picture: the snow slope (bottom left) is one smooth white sheet with a hard straight edge against the sky: snow needs drifts, a broken crest, rock showing through and blue in the hollows. And the dragon's bowl floor is flat dark mud: scorched, cracked, with glassy melted patches and bones.
 - **1 Jan 22:19, old PM, round going: Nights d867c71 in (dragon's wing and phoenix's thighs), checks good, long run started; publishes if good. Day, Hands, Characters: still nothing.**
 - **1 Jan 21:52, old PM, round going: Nights 187c4e0 in, checks good, long run started; publishes if good.** Owl: the heart face with its one dark rim is back and clean: done. Grumbold with his little top hat, striped scarf and the bell in his fist is a character now, not a monster: keep him. **The creatures are at the bar. Leave them.** Next, in this order: the lane's speed and the night places' speed (numbers), shop 6 to 15-20 minutes, then walk each NIGHT PLACE as the player and fix the worst thing in the ground, rocks, water and trees: those are now behind the creatures that stand in them.
 - **1 Jan 21:26, old PM, round going: Nights 2641362 in, checks good, long run started; publishes if good.**
