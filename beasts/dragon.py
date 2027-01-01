@@ -90,7 +90,7 @@ def plates():
         out.append(dict(v=p,n=unit(N_+1e-9),c=np.clip(co,0,1),i=tr_,src=p,W=W(np.repeat(p[(nu+1)*2+nu//2][None],len(p),0)*.5+p*.5)));at+=L
     return out
 PLT=plates();from scipy.spatial import cKDTree as KD_;KP=KD_(np.concatenate([x for q in PLT for x in(q['v'],(q['v'][q['i'][:,0]]+q['v'][q['i'][:,1]]+q['v'][q['i'][:,2]])/3,(q['v'][q['i'][:,0]]+q['v'][q['i'][:,1]])/2)]))
-plated=lambda c:np.where(KP.query(c)[0]<.36,0,1)
+plated=lambda c:np.where(KP.query(c)[0]<np.interp(c[:,2],[-19,-14],[.20,.36]),0,1)
 sc=hidecoat(vf,nf,ff,B,60000,lambda c:1/slen(c)**2*np.where((c[:,2]<-26.2)&(c[:,1]>20),0,1)*plated(c),slen,W)
 hs=lambda p:np.clip(.62-.055*(-27-p[:,2]),.17,.62)*np.where(np.hypot(p[:,1]-25.85,p[:,2]+29.65)<1.5,.5,1)
 WH=lambda p:(lambda w:w)(np.eye(len(BN))[[BN.index('Head')]*len(p)]);WJ=lambda p:np.eye(len(BN))[[BN.index('Jaw')]*len(p)]
@@ -191,7 +191,7 @@ k.add('fingers','Scale',*fing);k.add('web','Web',*web)
 def ember(sel,name,only=None):
     vv,nn,ff_=v,n,f;c=vv[ff_].mean(1);nm=nn[ff_].mean(1);t=ff_[sel(c,nm)];u,r=np.unique(t,return_inverse=True);q=dict(v=vv[u]+nn[u]*.05,n=nn[u],c=np.ones((len(u),3)),i=r.reshape(-1,3),src=vv[u]);q['W']=W(vv[u]);k.add(name,'Glow',q)
 und=lambda N:N[:,1]<-.15
-thr=lambda c,N:(np.abs(c[:,0])>.5)&(np.abs(c[:,0])<1.9)
+thr=lambda c,N:(np.abs(c[:,0])>.4)&(np.abs(c[:,0])<1.35)
 ember(lambda c,N:und(N)&thr(c,N)&(c[:,2]<-20)&(c[:,1]>20)&(noise(c*1.1,1)>-.1),'glow');ember(lambda c,N:(N[:,2]<0)&thr(c,N)&(c[:,2]>=-20)&(c[:,2]<-11.5)&(c[:,1]>13)&(np.abs(c[:,0])<2.8)&(noise(c*1.1,1)>-.05),'glow_neck');ember(lambda c,N:und(N)&(np.abs(c[:,0])>.7)&(np.abs(c[:,0])<2.3)&(c[:,2]>=-13)&(c[:,2]<-3)&(c[:,1]<14)&(noise(c*1.,1)>.05),'glow_chest')
 if KIND=='cinder': ember(lambda c,N:(np.abs(noise(c*.55,8))<.035)&(np.abs(c[:,0])<4.4)&(c[:,2]>-20)&(c[:,2]<4)&(c[:,1]>9.5)&(N[:,1]<.6)&(np.abs(c[:,0])<3.6)&~((c[:,1]>14)&(np.abs(c[:,0])>2.4)&(c[:,2]>-7)),'cracks')
 # ── the old wound: mismatched plates grown over a broken bolt; torn open when it breaks

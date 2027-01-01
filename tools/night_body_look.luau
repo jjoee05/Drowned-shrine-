@@ -16,7 +16,7 @@ pose(real, CF(at)) pose(still, CF(at + V3(GAP, 0, 0)))
 film.beasts = { { rig = real } }
 table.insert(film.extra, function(put, lights, eye)
 	for _, q in still.items do put(q.part, a[1]) end
-	table.insert(lights, { p = { eye.X, eye.Y + 1, eye.Z }, d = { 0, -1, 0 }, k = "ffd0a0", b = 1.6, r = 30, kind = "PointLight", a = 0, sh = false, n = "Lantern" })
+	table.insert(lights, { p = { eye.X, eye.Y + 1, eye.Z }, d = { 0, -1, 0 }, k = process.env.LAMP or "eceefa", b = tonumber(process.env.LAMPB) or 1.0, r = 30, kind = "PointLight", a = 0, sh = false, n = "Lantern" })
 end)
 for i = 3, #a do
 	local x, y, z, p, q, r = string.match(a[i], "([%-%d%.]+),([%-%d%.]+),([%-%d%.]+)|([%-%d%.]+),([%-%d%.]+),([%-%d%.]+)")
