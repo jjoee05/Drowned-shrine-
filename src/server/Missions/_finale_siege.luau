@@ -308,7 +308,7 @@ local function rest(M, k)
 	M:wait(0.8)
 	M:toast("tea", "good")
 	M:sound("teacup", M:marker("Till").Position)
-	H.heal(M, 45 + 10 * (M.ctx.mercy or 0), true)
+	H.heal(M, 60 + 5 * (M.ctx.mercy or 0), true)
 	if d.brack and k <= 2 then M:say("brack", (M:line("brack_bucket")), { raw = true, actor = d.brack, mood = "jolly", wait = 0.5 }) end
 	M:wait(2.4)
 end
