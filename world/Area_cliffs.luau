@@ -81,7 +81,10 @@ return function(Kit)
 			return "Ground", Land.mix("#fffdf6", "#e6e8ea", 0.5 + n), { skin = "shingle" }
 		end,
 	})
-	kit:box(CF(O + V(0, -0.1, 340)), V(1200, 0.4, 760), "Glass", "#2c4a5c", { trans = 0.18, refl = 0.2, collide = false, shadow = false, name = "Sea" })
+	for _, q in { { -1.5, -40, 202 }, { -0.1, 202, 720 } } do -- under the swells the flat water lies lower, or it would fill their troughs
+		kit:box(CF(O + V(0, q[1], (q[2] + q[3]) / 2)), V(1200, 0.4, q[3] - q[2]), "Glass", "#16303a", { trans = 0.1, refl = 0.16, collide = false, shadow = false, name = "Sea" })
+	end
+	kit:group("Surf", function() kit:prop("night_sea", CF(O + V(0, 0.12, 34))) end) -- swells and breakers over it, as far out as anybody can tell them apart
 	-- summit plateau
 	local NEST = { 0, -118 }
 	local summit = Land.new(kit, O, {

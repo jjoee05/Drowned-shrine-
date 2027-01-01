@@ -52,6 +52,19 @@ return function(C)
 			C:sound("ember_loop", nil, { vol = 0.4 })
 		end
 	end
+	-- ── the sea: it leans up the stones and is pulled back; seen from the beach, the climb and the fall ──
+	local surf = nil
+	C:frame(function(_, t)
+		if not surf then
+			local map = workspace:FindFirstChild("Area_cliffs", true)
+			local g = map and map:FindFirstChild("Surf", true)
+			if not g then return end
+			surf = {}
+			for _, p in g:GetDescendants() do if p:IsA("BasePart") then surf[p] = p.CFrame end end
+		end
+		local y, z = math.sin(t * 0.62) * 0.2, math.sin(t * 0.62 - 1.1) * 1.9 + math.sin(t * 0.23) * 0.8
+		for p, cf in surf do if p.Parent then p.CFrame = cf + V3(math.sin(t * 0.17) * 1.2, y, z) else surf = nil break end end
+	end)
 	-- ── the ember ──
 	local lamp = C:part({ Name = "EmberLight", Size = V3(0.2, 0.2, 0.2), Transparency = 1, CFrame = CF(0, -500, 0) })
 	local glow = Instance.new("PointLight")
