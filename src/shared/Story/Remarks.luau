@@ -78,7 +78,7 @@ Remarks.lamp = { "I'll put mine down by my feet. There. That's the pair of them.
 Remarks.back = {
 	sold = { "I've still got {wand}. It sleeps on the windowsill. It has a little blanket.", "{wand} has been as good as gold. I'd like it to have a friend.", "I showed {wand} to everybody. Then I showed them again.", "{wand} did just what you said. And then it did something else, and we've agreed not to mention it." },
 	refused = { "You sent me off, last time. I've thought about it. You were right, and I'm still cross.", "I've come back. I've worn a different hat, in case it was the hat." },
-	left = { "I got tired of waiting, last time. I've brought a sandwich.", "I walked off in a huff. It was a long huff. It was four miles." },
+	left = { "I got tired of waiting, last time. I've brought a sandwich.", "I walked off in a huff. It was a long huff. It was four miles.", "I gave up, last time. Then I got home, and there was nothing there either.", "Last time I counted to a hundred and went. Today I shall count slower.", "I left before my turn. I've been cross with my feet ever since." },
 } :: { [string]: { string } }
 -- the days after Isidor Crake came by. won / lost
 Remarks.won = { "Is it TRUE? They say all the lamps went out, and you put them back with your bare hands!", "I was in the ditch. When he came. I saw all of it. I'm telling it better every time.", "My nephew's playing at being you. He's got a stick, and his sister has to be Mr Crake." }

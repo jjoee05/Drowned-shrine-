@@ -210,7 +210,7 @@ Dialogue.scenes = {
 	},
 	-- 4 THE PROPER SHOP
 	stage4 = {
-		{ speaker = "brack", mood = "proud", anim = "bow", text = "A window! And a vault! I've tried it with a crowbar, my shoulder and strong language. Very good vault." },
+		{ speaker = "brack", mood = "proud", anim = "bow", text = "Another room! And a vault! I've tried it with a crowbar, my shoulder and strong language. Very good vault." },
 		{ speaker = "ambrose", mood = "gentle", first = { anim = "offer", secs = 1.2 }, anim = "offer", text = "This goes on the counter. The old records book. Everybody who ever bought a wand here, and what I made of them." },
 		{ speaker = "narrator", text = "One corner of one page is burnt away. It is the last page with writing on it.", choices = {
 			{ id = "burn", text = "What happened to this page?", reply = { { speaker = "ambrose", mood = "flat", first = { anim = "nervous", secs = 1.4 }, text = "Pipe. I was careless with a pipe." }, { speaker = "narrator", text = "You have never seen him with a pipe." } } },
