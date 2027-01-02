@@ -3,11 +3,13 @@
 local fs, serde, process, roblox = require("@lune/fs"), require("@lune/serde"), require("@lune/process"), require("@lune/roblox")
 local bad = 0
 local function check(ok, what) if not ok then bad += 1 print("  FAIL " .. what) end end
-local m = roblox.deserializeModel(fs.readFile("build/maps/Hall.rbxm"))[1]
+local m = roblox.deserializeModel(fs.readFile("build/maps/Area_hall.rbxm"))[1]
+local O = require("../../world/lib/Kit").offset("Area_hall")
+for _, p in m:GetDescendants() do if p:IsA("BasePart") then p.CFrame = roblox.CFrame.new(-O.X, -O.Y, -O.Z) * p.CFrame end end
 local marks = {}
 for _, p in m.Markers:GetChildren() do check(marks[p.Name] == nil, "twice: " .. p.Name) marks[p.Name] = p.CFrame end
-local need = { "LaneDoor", "Clerk", "Hearth", "Ring", "RingA", "RingB", "Board", "BoardSpot", "Carriage", "CarriageDoor" }
-for k, n in { Enter = 12, Seat = 12, Case = 12, View = 12, Plinth = 3, Table = 3, Straw = 3, Party = 4, Shield = 13 } do for i = 1, n do table.insert(need, k .. i) end end
+local need = { "LaneDoor", "Clerk", "Hearth", "Ring", "RingA", "RingB", "Board", "BoardSpot", "Carriage", "CarriageSpot", "Coach" }
+for k, n in { Arrive = 12, Seat = 12, Case = 12, View = 12, Plinth = 3, Table = 3, Straw = 3, Party = 4, Shield = 13 } do for i = 1, n do table.insert(need, k .. i) end end
 for i = 1, 3 do table.insert(need, `Trade{i}A`) table.insert(need, `Trade{i}B`) end
 for _, n in need do check(marks[n], "no marker " .. n) end
 local solid = {}
@@ -29,7 +31,7 @@ local function stand(x, z, from) -- the height one stands at there coming from h
 	for _, b in l do if x > b[1] - 0.85 and x < b[2] + 0.85 and z > b[5] - 0.85 and z < b[6] + 0.85 and b[4] > top + 1.05 and b[3] < top + 5 then return nil end end
 	return top
 end
-local s = marks.Enter1.Position
+local s = marks.Arrive1.Position
 local seen, list = {}, { { math.floor(s.X), math.floor(s.Z), 0 } }
 local n, out = 0, false
 while #list > 0 do
@@ -43,7 +45,7 @@ while #list > 0 do
 	for _, d in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do table.insert(list, { c[1] + d[1], c[2] + d[2], y }) end
 end
 for name, cf in marks do
-	if string.match(name, "^Case") or string.match(name, "^Table") or string.match(name, "^Plinth") or string.match(name, "^Shield") or string.match(name, "^Straw") or name == "Carriage" or name == "Board" or string.match(name, "^Seat") then continue end
+	if string.match(name, "^Case") or string.match(name, "^Table") or string.match(name, "^Plinth") or string.match(name, "^Shield") or string.match(name, "^Straw") or name == "Coach" or name == "Board" or string.match(name, "^Seat") then continue end
 	local got = false
 	for dx = -1, 1 do for dz = -1, 1 do if seen[(math.floor(cf.Position.X) + dx) * 1000 + math.floor(cf.Position.Z) + dz] then got = true end end end
 	check(got, `nobody gets to {name}`)
