@@ -6,6 +6,12 @@ local said: { [any]: boolean } = {}
 function Owner.is(p: Player): boolean
 	local ok, yes = pcall(function() return game:GetService("RunService"):IsStudio() or (game.CreatorType == Enum.CreatorType.User and p.UserId == game.CreatorId) end)
 	local is = ok and yes == true
+	if not is then -- or one of the PM's list (Shared/Testers, 2 Jan 16:15): the account on Jamie's phone is not the one that made the game
+		pcall(function()
+			local T = game:GetService("ReplicatedStorage").Shared:FindFirstChild("Testers")
+			is = T ~= nil and (require(T) :: any).is(p) == true
+		end)
+	end
 	if not said[p] then
 		said[p] = true
 		pcall(function() print(`[Owner] {if is then "the owner" else "a guest"}: player {p.UserId}, the game's creator {game.CreatorId} ({tostring(game.CreatorType)}){if ok then "" else ", and the check failed: " .. tostring(yes)}`) end)
