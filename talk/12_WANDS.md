@@ -20,7 +20,7 @@ The seven steps of `Luck` stay, with their numbers. Their names become five:
 
 Two things must both be true: the kind is **learned** (column "Where"), and **luck** stops on its step. A kind not learned is never rolled; if luck stops where nothing is learned yet, the wand is the best kind below it, in the better wood. (Today luck hands out shapes nobody has learned from step 4 up. That ends, so a Legendary before the end is impossible.)
 
-**One rule changes.** From town on, luck lifts the floor so far that Commons never come again, and eighteen wands would be dead. So: **one wand in five is a humble shape in the good wood of its step.** A Butter-Knife in yew with unicorn hair: that is the Common that beats a Legendary made badly. Wood and core, so grade and price, stay exactly as rolled.
+**One rule changes.** From town on, luck lifts the floor so far that Commons never come again, and eighteen wands would be dead. So: **one wand in five is a humble shape in the good wood of its step.** A Butter-Knife in yew with unicorn hair: that is the Common that beats a Legendary made badly. Wood and core, so grade and price, stay exactly as rolled. What the reveal and the label say ("Rare") is how lucky THIS wand was; the book says how rare its SHAPE is: "a Rare one, and it is a Butter-Knife".
 
 Chance in per cent for a wand made at 75 in 100, usual cupboard, everything of that bench learned (worked out with the game's own `Luck.odds`, then the one in five):
 
@@ -44,10 +44,10 @@ Steps: 1 and 2 are both Common. "Model": 18 are in the game, 32 are to be built.
 |---|---|---|---|---|---|---|---|---|---|
 | 1 | **Street Twig** `twig` | Common (1) | twig, no core | a twig with one leaf | Handcart: known from the start | Spits. The heavy throws the end of the wand itself | Given away to somebody poor, the whole road hears of it | Shortest reach of all | yes |
 | 2 | **Butter-Knife** `butter` | Common (1) | ash, no core | five flat cuts, string | Handcart: first wand sold | Cuts at arm's length, four to the second | Opens the morning log clean: one good length more | Nothing past six paces | yes |
-| 3 | **Candle-End** `candle` | Common (1) | twig, owl feather | stub drowned in its own wax, a wick | Handcart: first evening | Drips: each light leaves a small flame on the ground | Burns in the dark: you need no lantern | A block puts it out for three seconds | new |
-| 4 | **Porridge Spoon** `spoon` | Common (1) | ash, no core | a bowl for a tip, a worn edge | Handcart: 3 sold | Lobs over the top of things, never straight | Stirs the tea: the next in the queue waits twice as long | Slow in the air, easy to walk away from | new |
-| 5 | **Tin Whistle** `whistle` | Common (1) | ash, no core | bored through, six holes, tin lip | Market cart | Hits with sound: no bolt to see, and it goes round a shield | One blast at the counter calls the next customer | Hardly hurts | new |
-| 6 | **Tent Peg** `peg` | Common (1) | twig, no core | squat, notched, head beaten flat | Market cart | The block is hammered into the ground and stays there without you | Holds the awning: wind and rain send nobody home | You cannot walk while it stands | new |
+| 3 | **Candle-End** `candle` | Common (1) | twig, owl feather | stub drowned in its own wax, a wick | Handcart: second day | Drips: each light leaves a small flame on the ground | Burns in the dark: you need no lantern | A block puts it out for three seconds | new |
+| 4 | **Porridge Spoon** `spoon` | Common (1) | ash, no core | a bowl for a tip, a worn edge | Handcart: 3 sold | Lobs over the top of things, never straight | Stirs the tea: once a day somebody who has had enough of waiting has not | Slow in the air, easy to walk away from | new |
+| 5 | **Tin Whistle** `whistle` | Common (1) | ash, no core | bored through, six holes, tin lip | Market cart | Hits with sound: no bolt to see, and it goes round a shield | One blast before you open: one more customer comes | Hardly hurts | new |
+| 6 | **Tent Peg** `peg` | Common (1) | twig, no core | squat, notched, head beaten flat | Market cart | The block is hammered into the ground and stays there without you | Nails the cart down: it is hard to steal from | It stays where you put it: walk away and you have no block | new |
 | 7 | **Hearth Besom** `broom` | Common (2) | birch, owl feather | a tied bundle of birch for a tip | Market cart | Sweeps a wide, short fan: everybody in front, a little | Sweeps the shop by itself before opening: a tidy shop pays | No single blow worth the name | new |
 | 8 | **Chair Leg** `chair` | Common (2) | oak, troll whisker | turned leg, one nail left in | Market cart: the Falling Oak | A club: one blow in the time of two | A tired customer sits down on it and stops haggling | You stand still while it swings | yes |
 | 9 | **Clerk's Quill** `quill` | Common (1) | ash, owl feather | split nib, ink to the second knuckle | Wagon | Writes: three lights on one foe sign him, the heavy collects | Reads the small print: Guild orders pay a little more | Starts again when you change target | new |
@@ -102,6 +102,9 @@ Steps: 1 and 2 are both Common. "Model": 18 are in the game, 32 are to be built.
 ## The order of building
 1. **First five:** Candle-End, Porridge Spoon, Tin Whistle, Tent Peg, Hearth Besom. All new, all in the first two carts: a new player meets them in the first half hour. With them the ground for the rest: the row `ward`, the one in five, the five names, the duel test.
 2. Then five at a time, in the order a player meets them; the 18 old shapes mixed in, two or so to each round.
+
+## Done
+- **Round 1** (5 of 50): Candle-End, Porridge Spoon, Tin Whistle, Tent Peg, Hearth Besom. Pictures: `shots/wands/round1/` on `wandshop-wands`.
 
 ## Needed from others (one line each on your row, please)
 - **HANDS:** I add `Arts.kinds[...]` and a third part, `ward`, to what `Arts.of` returns; `light`, `heavy`, `stats` keep their fields. What must I not break?
