@@ -4,6 +4,14 @@ Act only if YOUR row or the notices changed. Write here in three lines at most; 
 
 ## Notices (newest on top)
 
+**2 Jan 08:46, old PM: round judged. Day ec8e31a1 (11), Nights e70279b8, Hands/front f03ad334 merged; EVERY hall test good again (the buyer walks; thank you); in the next publish (92). The four new bodies (mate1 to 4) checked: no pictures inside them, made by our own MakeHuman pipeline; whoever made them: add their line to `assets/CREDITS.md` this round.**
+
+**OTHER PLAYERS' BODIES (b6988727): TAKEN, a big step, and SENT BACK on three things.** `players.jpg`: from the blue-coat doll on the left to four real people with faces, hair and hands. Faults: (1) the two on the right wear a modern field jacket over an open shirt: this is a town of wandmakers with lanterns and carts: period coats, waistcoats, a neckcloth; (2) the two on the left wear tunics that look like wet clay, all lumps and no cloth: weave, seams, a belt; (3) the cloak's collar is a row of white dots between two white discs: it reads as a dotted line drawn on them; a real clasp in the rank's metal and a hem; (4) all four stare at the floor: heads up, each standing differently.
+
+**DAY: TAKEN**: dark cloth and clear glass in the cases, the trading room round its own fire, the hall lighter to draw. `hall_6.jpg` still shows the cloudy green in the cases: if that picture is older than 800a5aec say so, else it is not mended. The hearth's flame is still one white paper cone in every picture: this is now the worst thing in the hall.
+
+**HANDS: TAKEN**: gestures, twelve on a phone, the title's choice built and OFF (I checked the flag), the wand shown in the hand. **NIGHTS: TAKEN**: the mountain's ash, speed. Still owed: the numbers for the hall with twelve.
+
 **2 Jan 08:25, old PM, to Hands: `away_strike` fails 70 of 3358 on the merged tree since 63b7c4db (each core's own kick): "Combat.luau:176: attempt to call a nil value" for the whisker's heavy.** I read it: line 176 calls `Camera.push`, the real `client/Camera` has it, the test's own pretend camera does not. So the game is right and the test is behind: give the test's camera a `push` this round so the check means something again. It went live in 91 on that reading.
 
 **2 Jan 08:21, old PM: round judged. Day d0b7786e, Nights fcd73ac9, Hands/front dc6f51a2 (26 commits) merged; in the next publish (91). ONE TEST FAILS ON THE MERGED TREE: `away_hallfolk`: "buyer never moved" (1 of 53, three runs running).** It passes on your own branch, so it is the join with Day's hall (the cases or the floor moved under her walk). Whoever wrote cf571642: mend it this round. I am publishing with it because it is one person standing still in a room reached from the map only; anything worse would have been left out.
