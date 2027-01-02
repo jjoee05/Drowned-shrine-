@@ -77,6 +77,26 @@ function Cast.path(to: Vector3, from: Vector3?): { Vector3 }
 	table.insert(r, to)
 	return r
 end
+-- the modelled road lies on the plain ground, its crown a hand higher (world/lib/ground floor_road_*; it cannot be stood on by itself): how much higher it is here
+local crowns = {} -- [map] = the pieces
+function Cast.crown(pos: Vector3): number
+	local m = Maps.get(Cast.shop())
+	if not m then return 0 end
+	if not crowns[m] then
+		local l = {}
+		for _, p in m:GetDescendants() do
+			if p.Name == "soil" and p:IsA("BasePart") and string.find(tostring(p:GetAttribute("Mesh")), "floor_road", 1, true) then table.insert(l, { cf = p.CFrame, s = p.Size }) end
+		end
+		for k in crowns do if not k.Parent then crowns[k] = nil end end
+		crowns[m] = l
+	end
+	local best = 0
+	for _, c in crowns[m] do
+		local d = c.cf:PointToObjectSpace(pos)
+		best = math.max(best, math.clamp(math.min(c.s.X / 2 - math.abs(d.X), c.s.Z / 2 - math.abs(d.Z)) / 1.6, 0, 1))
+	end
+	return 0.17 * best
+end
 -- the same way, but round the puddles: nobody walks through a sky if they can help it
 local wet = {} -- [map] = { {at, r} }
 local function puddles(name: string)

@@ -442,6 +442,9 @@ return function(ui, job)
 		end
 		Chain.result(work, id, Link.result(log, id, p.scores[id], V.sim, slips))
 		busy = os.clock()
+		if job.coop and steps[p.at + 1] then -- each part is handed in as it is done: the friends see it ticked off, and if he has to go only what is left goes to somebody else
+			ui.send("CraftDone", { jobId = job.jobId, [id] = p.scores[id], marks = Chain.finish(work).marks })
+		end
 		if walking and walking.live and V.game then -- straight on: the walk is the breath between two games
 			passing(sc)
 			local beat = Link.after[id]
@@ -632,6 +635,22 @@ return function(ui, job)
 			local H = script.Parent.Parent:FindFirstChild("Hud")
 			if H then require(H).toast({ text = "You were a while. Somebody has finished your part.", tone = "info", icon = "wand" }) end
 			return
+		end
+		if patch.crafting and not over and j and not j.lobby and type(j.roles) == "table" and j.roles[ui.me] then -- a friend with his hands free has taken a part of ours that we had not come to (server/Crafting.share)
+			local mine, here = j.roles[ui.me], p.at or 0
+			for i = #steps, 1, -1 do
+				local s = steps[i]
+				if i >= here and here > 0 and #mine > 0 and p.scores[s] == nil and not table.find(mine, s) then
+					table.remove(steps, i)
+					medals[s].mine = false
+					if i == here then -- it had just begun when he took it: it is his
+						running = false
+						wipe()
+						p.at = here - 1
+						finishAll()
+					end
+				end
+			end
 		end
 		drawRail()
 		if over and p.waiting then

@@ -22,6 +22,7 @@ local STEPS = { "carve", "core", "bind", "flick" }
 local SPLIT = { -- who does what with n crafters
 	[1] = { { 1, 2, 3, 4 } }, [2] = { { 1, 3 }, { 2, 4 } }, [3] = { { 1, 4 }, { 2 }, { 3 } }, [4] = { { 1 }, { 2 }, { 3 }, { 4 } },
 }
+local WORK = { carve = "the carving", core = "the core", bind = "the binding", flick = "the first spell" }
 local ROLES = { carve = "Carver", core = "Threader", bind = "Binder", flick = "Flicker" }
 local jobs: { [string]: any } = {}
 local serial = 0
@@ -106,6 +107,7 @@ local function finish(j)
 	end
 	local names = {}
 	for _, p in j.crew do table.insert(names, p.DisplayName) end
+	for _, p in j.helped or {} do if p.Parent and not table.find(j.crew, p) then table.insert(names, p.DisplayName) end end -- he did a part of it before somebody took the rest: his name is on it too
 	-- what it becomes: luck (Shared/Luck). The bench, the cupboard, the lucky tenth, and how well it was made
 	local f = State.data.flags
 	local mine = Luck.of(State.data)
@@ -124,7 +126,7 @@ local function finish(j)
 	local new = f.found[key] == nil
 	f.found[key] = (f.found[key] or 0) + 1
 	State.patch({ flags = f })
-	local wand = WandMath.make({ id = Economy.wandId(), wood = d.wood, core = d.core, rune = d.rune, pattern = d.pattern, scores = scores, maker = if #names > 0 then table.concat(names, " & ") else j.makerName, coop = #j.crew, roll = Cast.rng() })
+	local wand = WandMath.make({ id = Economy.wandId(), wood = d.wood, core = d.core, rune = d.rune, pattern = d.pattern, scores = scores, maker = if #names > 0 then table.concat(names, " & ") else j.makerName, coop = math.max(1, #names), roll = Cast.rng() })
 	wand.rarity = r
 	local roll = { r = r, luck = math.floor(luck * 100 + 0.5) / 100, skill = Luck.skill(WandMath.skill(scores)), oneIn = Luck.oneIn(r, luck), tenth = mine.tenth, left = Luck.of(State.data).left, new = new } -- left = how many more before the next lucky tenth; 0 = the next one is it
 	-- the slips stay on the wand: they change nothing about its grade, but the maker's board shows them and the label tells
@@ -159,7 +161,7 @@ local function finish(j)
 		if not L.best or wand.grade > L.best.grade then L.best = { name = wand.name, tier = wand.tier, grade = wand.grade, maker = wand.maker, no = wand.no } end
 		Net.all("FX", if wand.grade >= 78 then "levelup" else "sparkle", at, { color = Items.materials[d.core].color })
 	end
-	Net.all("CraftReveal", { wand = wand, exploded = exploded, by = wand.maker, coop = #j.crew > 1, roll = roll, made = j.design })
+	Net.all("CraftReveal", { wand = wand, exploded = exploded, by = wand.maker, coop = #names > 1, roll = roll, made = j.design })
 	publish()
 	Patterns.check()
 	Crafting.made:Fire(if exploded then nil else wand, lead, exploded)
@@ -315,8 +317,33 @@ local function done(p, d)
 	j.seen[p] = os.clock() -- he is at it: his time begins anew
 	j.marks = j.marks or {}
 	table.insert(j.marks, Link.clean(d.marks, sent)) -- only for the steps just handed in, in our words
+	local part = Crafting.share(j, p)
 	publish()
+	if part then begin(j, p, { part }) end
 	check(j)
+end
+-- HANDS FREE: he is done and a friend still has two parts before him. He takes the last of them, instead of standing there for half a minute reading that his friend is still at it
+function Crafting.share(j, p): string?
+	if not j.coop or #j.crew < 2 then return nil end
+	local function open(c)
+		local l = {}
+		for _, s in STEPS do if not j.done[s] and table.find(j.roles[Players.uid(c)] or {}, s) then table.insert(l, s) end end
+		return l
+	end
+	if #open(p) > 0 then return nil end
+	for _, c in j.crew do
+		local l = open(c)
+		if c ~= p and #l >= 2 then
+			local s, his = l[#l], j.roles[Players.uid(c)]
+			table.remove(his, table.find(his, s))
+			table.insert(j.roles[Players.uid(p)], s)
+			j.since = j.since or {}
+			j.since[p] = os.clock()
+			Cast.toast("craft_share", { player = p.DisplayName, part = WORK[s] }, "{player} takes {part}.", "info", "wand", { c })
+			return s
+		end
+	end
+	return nil
 end
 -- somebody left, or has wandered off from his part (only): their unfinished steps go to a friend, or the wood goes back on the shelf
 local function left(p, only)
@@ -327,6 +354,10 @@ local function left(p, only)
 			local uid = Players.uid(p)
 			local mine = j.roles[uid] or {}
 			j.roles[uid] = nil
+			for _, s in mine do if j.done[s] then
+				j.helped = j.helped or {}
+				if not table.find(j.helped, p) then table.insert(j.helped, p) end
+			end end
 			if #j.crew == 0 then
 				drop(j, true)
 			elseif not j.lobby then

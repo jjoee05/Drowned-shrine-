@@ -261,7 +261,11 @@ function Catch:step(dt, inp)
 			self:say("feed", {})
 		end
 	elseif self.phase == "feed" then
-		if inp.down and not self.held then self.held = inp.v or 0 elseif not inp.down then self.held = nil end
+		if inp.down and not self.held then
+			local v = inp.v or 0
+			self.held = if self.held0 and v < self.held0 - 0.25 then self.held0 else v -- lifted when it flared and put down again in the same place: it goes on pulling. It had to be dragged further down each time, and a phone has an end
+			self.held0 = self.held
+		elseif not inp.down then self.held = nil end
 		local push = if inp.u then (if self.held then clamp((self.held - inp.v) / 1.0, 0, 1) else 0) else clamp(-(inp.sy or 0) * 1.15, 0, 1)
 		local side = if inp.u then (if self.held then clamp((inp.u - (self.side0 or inp.u)) / 1.0, -1, 1) else 0) else (inp.sx or 0)
 		if inp.u and self.held and not self.side0 then self.side0 = inp.u elseif not self.held then self.side0 = nil end
@@ -270,7 +274,7 @@ function Catch:step(dt, inp)
 		local state = if self.beat < warnAt then "calm" elseif self.beat < flareAt then "warn" else "flare"
 		if state ~= self.state then
 			self.state = state
-			if state == "warn" then self:say("warn", { p = self.H }) elseif state == "flare" then self:say("flare", { p = self.H }) self.grace = 0.15 end
+			if state == "warn" then self:say("warn", { p = self.H }) elseif state == "flare" then self:say("flare", { p = self.H }) self.grace = 0.15 + 0.3 * self.easy end
 		end
 		self.flare = near(self.flare, if state == "flare" then 1 elseif state == "warn" then 0.45 else 0, dt, 14)
 		if state == "flare" and self.beat > flareAt + self.flareFor then self:plan() end
@@ -1265,6 +1269,11 @@ function Surge.new(c)
 end
 function Surge:orb() local t = self.t return V3(X3 + 1.15 * sin(t * 0.42), 2.35 + 0.35 * sin(t * 0.63 + 1), -1.4) end
 function Surge:step(dt, inp)
+	if self.phase ~= "loose" and abs(inp.sx or 0) + abs(inp.sy or 0) > 0.15 then -- while he fights it toward the orb, the stick keeps hold of it a little; any other way it does not
+		local d, q = self:off(self:orb())
+		local to = q - self.at
+		if d < 1.4 and to.X * (inp.sx or 0) + to.Y * (inp.sy or 0) > 0 then self.slow = 0.7 + 0.3 * d / 1.4 end
+	end
 	self:tick(dt, inp)
 	local t = self.t
 	if self.phase ~= "loose" then

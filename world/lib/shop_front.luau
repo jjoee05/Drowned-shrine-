@@ -152,7 +152,7 @@ function F.awake(kit)
 		float(kit, 0.12, 14, function() kit:prop("wand_" .. ({ "g", "j", "e" })[i], CF(x, 4.7, -1.4) * A(0, 90, 20), nil, 0.9) end)
 	end
 	kit:prop("wandbox_stack", CF(3.2, 2.84, -0.5), nil, 1.1) kit:prop("candle_cluster", CF(9.6, 2.84, -0.7), nil, 1) kit:prop("shop_boxrow_a", CF(0.9, 2.84, -0.4))
-	kit:light(CF(5, 6.8, -0.9), { color = "#ffc27a", brightness = 1.5, range = 18, shadow = true, name = "ShopLight" })
+	kit:light(CF(5, 7.6, -0.4), { color = "#ffc27a", brightness = 3.2, range = 18, shadow = true, name = "ShopLight" })
 	S.wallLantern(kit, CF(13.2, 9.6, -0.6), { r = 15, b = 0.9 })
 	kit:light(CF(1.2, 5.2, -1.6), { color = "#ffb070", brightness = 0.8, range = 9, name = "ShopLight" }) kit:light(CF(8.8, 5.2, -1.6), { color = "#ffb070", brightness = 0.8, range = 9, name = "ShopLight" }) -- the candles in the window
 	local lan = kit:prop("real_lantern", CF(-3.6, 12.3, -2.7) * A(0, 30, 0))
@@ -232,7 +232,7 @@ function F.tiny(kit, boarded)
 	end
 	kit:prop("wandbox_stack", CF(3.2, 2.84, 0.1), nil, 1.1) kit:prop("book_stack", CF(6.8, 2.84, 0.1), nil, 1.4) kit:prop("candle_cluster", CF(9.9, 2.84, -0.2), nil, 1) kit:prop("shop_boxrow_a", CF(0.9, 2.84, 0.2), nil, 0.8)
 	kit:post(CF(5, 9.4, -1.1), 0.06, 2.2, "Metal", C.brass, NC) kit:ball(CF(5, 7.6, -1.1), 1.35, "Glass", "#7fe0d4", { trans = 0.25, collide = false, shadow = false }) kit:ball(CF(5, 7.6, -1.1), 0.55, "Neon", "#58b8ac", NC)
-	kit:light(CF(5, 6.8, -0.9), { color = "#ffc27a", brightness = 1.5, range = 18, shadow = true, name = "ShopLight" })
+	kit:light(CF(5, 7.6, -0.4), { color = "#ffc27a", brightness = 3.2, range = 18, shadow = true, name = "ShopLight" })
 	kit:light(CF(lean(6.8, 26), 25.5, -5), { color = "#ffce8a", brightness = 0.9, range = 20, name = "ShopLight" }) kit:light(CF(lean(-8.7, 25), 24.6, -5.6), { color = "#ffc27a", brightness = 0.8, range = 16, name = "ShopLight" })
 	S.wallLantern(kit, CF(-13.3, 9.4, -0.6), { r = 17, b = 1.1 }) S.wallLantern(kit, CF(13.2, 9.6, -0.6), { r = 15, b = 0.9 })
 	S.smoke(kit, CF(lean(13.2, 38), 39.6, 3))
