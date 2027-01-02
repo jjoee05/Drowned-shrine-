@@ -240,7 +240,28 @@ local function night(p: Player, id: string)
 		if not ok or done ~= true then Net.fire(p, "Demo", { sub = "That one would not start. Try another" }) end
 	end)
 end
+-- THE OWNER'S TEST HALL, straight from the first screen: nothing of the demo is a save, so there is nothing to write down first (server/HallTest.go does that from his shop)
+function Demo.owner(p: Player): boolean -- the same question as server/Game asks
+	local ok, yes = pcall(function() return game:GetService("RunService"):IsStudio() or (game.CreatorType == Enum.CreatorType.User and p.UserId == game.CreatorId) end)
+	return ok and yes == true
+end
+local going = false
+local function hall(p: Player)
+	if going or not Demo.owner(p) then return end
+	going = true
+	Net.fire(p, "Demo", { sub = "Opening the test hall. This takes a few seconds" })
+	local Link = require("./Link")
+	local c = Link.test(p)
+	local sentOff, why = false, "no server"
+	if c then sentOff, why = Link.send(c, { p }) end
+	if not sentOff then
+		warn("[Demo] test hall: " .. tostring(why))
+		if p.Parent then Net.fire(p, "Demo", { sub = "The hall would not open. Try again in a moment" }) end
+	end
+	task.delay(if sentOff then 15 else 0, function() going = false end)
+end
 function Demo.press(what: any, p: Player?)
+	if what == "hall" then return if p then hall(p) else nil end
 	if what == "play" and p then return play(p) end
 	if p and type(what) == "string" and Players.info(p) then
 		local away = p:GetAttribute("Away")
@@ -288,6 +309,9 @@ function Demo.start()
 	Crafting.made:Connect(function(_, lead) if lead and lead.Parent and lead:GetAttribute("Away") == "craft" then lead:SetAttribute("Away", nil) end end)
 	Players.left:Connect(function(p) if Night.live and Night.live.tour == p then Night.live.stop = 0 end end)
 	Net.on("Demo", function(p, what) Demo.press(what, p) end)
+	local function mark(p: Player) if Demo.owner(p) then p:SetAttribute("TourOK", true) end end
+	for _, p in Players.list() do mark(p) end
+	Players.joined:Connect(mark)
 	pcall(function() game:GetService("TeleportService").TeleportInitFailed:Connect(function(p, _, why)
 		warn("[Demo] teleport: " .. tostring(why))
 		sent = math.max(0, sent - 1)
