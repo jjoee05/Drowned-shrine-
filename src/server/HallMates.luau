@@ -63,11 +63,17 @@ function M:SetAttribute(k, v)
 		if v then
 			self.seat = v
 			Actor.move(self.part, v, 0)
-			Actor.anim(self.part, "sit")
+			Actor.anim(self.part, "tradesit") -- forearms on the cloth, as client/HallPose has the players sit
 		elseif self.seat then
 			self.seat = nil
 			Actor.anim(self.part, "idle")
 		end
+	end
+	if k == "Hand" and v and self.seat then -- the seal pressed on the cloth, the hand across the table
+		Actor.anim(self.part, if v == "shake" then "tradeshake" else "tradeseal")
+		local n = (self.hands or 0) + 1
+		self.hands = n
+		task.delay(if v == "shake" then 2.5 else 1.1, function() if self.seat and self.hands == n and self.part.Parent then Actor.anim(self.part, "tradesit") end end)
 	end
 	self.part:SetAttribute(k, v)
 end
@@ -119,7 +125,7 @@ local function speak(m, key, text, gap) -- over his head; each thing not again b
 	if (m.said[key] or -99) > t then return end
 	m.said[key] = t + (gap or 20)
 	local p = near(m, 24)
-	if p then Cast.say(m.DisplayName, text, { actor = m.part, mood = "warm", to = { p }, wait = false, anim = if m.seat then "sit" else "talk" }) end
+	if p then Cast.say(m.DisplayName, text, { actor = m.part, mood = "warm", to = { p }, wait = false, anim = if m.seat then "tradesit" else "talk" }) end
 end
 -- ── what any of them does when he is asked ──
 function M:onSlip(a) -- "would you...": a moment, then yes
@@ -257,7 +263,7 @@ local function tildas(m)
 	local way = {}
 	for _, n in { "View3", "View5", "View12", "View10", "BoardSpot" } do local c = Maps.marker(n, MAP) if c then table.insert(way, { n = n, cf = c }) end end
 	local middle = {}
-	for _, n in { "Arrive12", "Plinth1" } do local c = Maps.marker(n, MAP) if c then table.insert(middle, c.Position) end end
+	for _, n in { "Arrive1" } do local c = Maps.marker(n, MAP) if c then table.insert(middle, c.Position) end end
 	local k = 0
 	while Mates.on do
 		-- a carriage of hers stands at the Board whenever there is none
