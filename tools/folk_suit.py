@@ -63,5 +63,15 @@ def pressed(b):
             s0=b.B['UpperArmR'];ah=np.abs(arm-.5);dark+=.16*ss(.16,.02,ah)*ss(s0[1]-.45,s0[1]-.2,y) # where the sleeve is set in
         fr_=np.where(rim,0,1.);D*=fr_*(1-keep);X=X+V*D[:,None]
         for _ in range(1): X=X+.25*fr_[:,None]*(1-keep)[:,None]*((A@X)/d[:,None]-X)
+        sk=next((q_ for n_,q_ in b.M.items() if n_.startswith('skirt_')),None)
+        if tun and sk is not None: # over a skirt it lies on the skirt, all the way round (Mags: it dipped between her legs and the skirt came through in rags)
+            from folk_robe import profile,look
+            from scipy.ndimage import gaussian_filter1d as gf
+            SP=sk['POSITION'].astype(float);tri=SP[sk['I'].reshape(-1,3).astype(int)];SP=np.concatenate([SP,tri.mean(1)]);Y=np.arange(max(SP[:,1].min(),X[:,1].min()-.1),SP[:,1].max()-.02,.04);cx=np.zeros(len(Y));cz=np.full(len(Y),zc);R=profile(SP,Y,cx,cz,tall=.06,wide=.12,pct=97,soft=(2.2,1.5))
+            own=X[(arm<.4)&(X[:,1]<hip+.3)];RT=profile(own,Y,cx,cz,tall=.06,wide=.12,pct=92,soft=(4,2));r0,r,a_=look(np.maximum(R+.045,gf(RT,3,axis=1,mode='wrap')),Y,X,cx,cz)
+            go=ss(.5,.2,arm)*ss(Y[-1]+.03,Y[-1]-.10,X[:,1])*(r>.05);r1=np.where(go>0,r+(np.maximum(r,r0)-r)*go,r);X[:,0]*=r1/np.maximum(r,1e-6);X[:,2]=zc+(X[:,2]-zc)*r1/np.maximum(r,1e-6)
+            from folk_cloth import near,back
+            SF=full(sk,len(b.names));i,_=near(X,sk['POSITION'].astype(float),6);SW=SF[i].mean(1);FN=FO/np.maximum(FO.sum(1,keepdims=True),1e-9);FN=FN*(1-go[:,None])+SW*go[:,None];back(m,FN[k],np.arange(len(P))) # and goes where the skirt goes
+            hem=X[(arm<.3)&used&rim&(X[:,1]<hip)][:,1];hem=(np.percentile(hem,92) if len(hem) else X[(arm<.3)&used][:,1].min())+.14;ST=sk['I'].reshape(-1,3).astype(int);sk['I']=ST[~(sk['POSITION'][:,1][ST]>hem).all(1)].ravel().astype(np.uint32) # what is under it nobody sees
         V=light(X)*sg;g=u8(m['NORMAL']);m['POSITION'][:]=X[k].astype(m['POSITION'].dtype);VV=V[k];hard=(VV*(m['NORMAL'][:,:3].astype(float)/g)).sum(1)<.2;VV[hard]=m['NORMAL'][:,:3][hard].astype(float)/g;m['NORMAL'][:,:3]=(VV if g==1 else np.round(VV*g)).astype(m['NORMAL'].dtype)
         C=m['COLOR_0'];h=np.clip(1-dark*(1-.6*keep),.5,1.1)[k][:,None];C[:,:3]=(C[:,:3]*h) if C.dtype==np.float32 else np.clip(np.round(C[:,:3]*h),0,np.iinfo(C.dtype).max).astype(C.dtype)
