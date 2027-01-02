@@ -76,6 +76,47 @@ local function lay(area, map)
 	end
 	return patches
 end
+-- what the nights have changed for good. after[place](map, flags) → undo: a night that plays there again needs its place as it was
+Stroll.after = {}
+local STAYS = { roots = true, stump = true, stump_end = true }
+function Stroll.after.oak(map, flags) -- it fell, and we rode it down the mountain: a stump, and a hole in the sky
+	local log = flags.missions and flags.missions.oak
+	local g = log and (log.n or 0) > 0 and map:FindFirstChild("Prop_night_oak", true)
+	if not g then return nil end
+	local was = {}
+	local function set(p, t, c)
+		table.insert(was, { p, p.Transparency, p.CanCollide })
+		p.Transparency, p.CanCollide = t, c
+	end
+	for _, p in g:GetDescendants() do
+		if p:IsA("BasePart") then
+			if not STAYS[p.Name] then set(p, 1, false) elseif p.Name == "stump_end" then set(p, 0, false) end
+		end
+	end
+	local trunk = map:FindFirstChild("OakTrunk", true)
+	for _, p in if trunk then trunk:GetDescendants() else {} do if p:IsA("BasePart") then set(p, p.Transparency, false) end end
+	return function() for _, e in was do if e[1].Parent then e[1].Transparency, e[1].CanCollide = e[2], e[3] end end end
+end
+function Stroll.after.bridge(map) -- it went into the gorge with him on it. He has put it back: nearly every plank, and nearly straight
+	local g = map:FindFirstChild("BridgeSpan", true)
+	if not g then return nil end
+	local was, i = {}, 0
+	for _, m in g:GetDescendants() do
+		if string.find(m.Name, "bridge_plank", 1, true) and not m:IsA("BasePart") then
+			i += 1
+			local parts, wood = {}, nil
+			for _, p in m:GetDescendants() do if p:IsA("BasePart") then table.insert(parts, p) if not wood or p.Size.Magnitude > wood.Size.Magnitude then wood = p end end end
+			if wood and i % 3 == 0 then -- a plank and its nails go together
+				local turn = wood.CFrame * CFrame.Angles(math.rad((i * 7) % 5 - 2), math.rad((i * 13) % 19 - 9), math.rad((i * 5) % 7 - 3)) * wood.CFrame:Inverse()
+				for _, p in parts do
+					table.insert(was, { p, p.CFrame, p.Transparency })
+					if i % 12 == 0 then p.Transparency = 1 else p.CFrame = turn * p.CFrame end -- what your feet believe in stays whole
+				end
+			end
+		end
+	end
+	return function() for _, e in was do if e[1].Parent then e[1].CFrame, e[1].Transparency = e[2], e[3] end end end
+end
 local function strip(area)
 	local m = Maps.get(area)
 	local q = m and dressed[m]
@@ -86,6 +127,7 @@ local function strip(area)
 	end
 	if q.sign and q.sign.Parent then q.sign:Destroy() end
 	if q.folk then q.folk.stop() end
+	if q.undo then q.undo() end
 	dressed[m] = nil
 end
 local function dress(area, map)
@@ -105,7 +147,8 @@ local function dress(area, map)
 		sound = function(name, at, o) for p, q in Stroll.away do if q.area[1] == area then Net.fire(p, "Sound", name, at, o) end end end,
 	})
 	if not ok then warn("[Stroll] folk: " .. tostring(folk)) end
-	dressed[map] = { sign = sign, patches = lay(area, map), folk = if ok then folk else nil }
+	local undo = Stroll.after[place.id] and Stroll.after[place.id](map, D.flags or {})
+	dressed[map] = { undo = undo, sign = sign, patches = lay(area, map), folk = if ok then folk else nil }
 end
 local function leave(area) -- nobody there any more: the place is put away, unless a night has it
 	strip(area)
@@ -250,13 +293,13 @@ function Stroll.init()
 end
 -- once for every shop, on the first free morning: what this road grows, for good. Kept in the save, where the map and the Guild Hall read it
 function Stroll.road()
-	if D.flags.road or not Save.key or D.phase ~= "Dawn" or D.day < 2 then return end
+	if D.flags.road or not Save.key or D.phase ~= "Dawn" or D.day < 4 then return end -- one new thing at a time: by then one has picked things up, and made something of them
 	local id = tonumber(string.match(Save.key, "(%d+)$"))
 	if not id then return end
 	D.flags.road = Road.of(id)
 	State.patch({ flags = D.flags })
-	local woods, cores = Road.words(D.flags.road)
-	task.delay(20, function() Cast.toast("road_grows", {}, `Our road is good for {woods}, and for {cores}. Other roads grow other things.`, "info", "leaf") end)
+	local what = Road.words(D.flags.road, D.stage)
+	if what then task.delay(20, function() Cast.toast("road_grows", {}, `Have you noticed? We find more {what} than anybody. Other roads grow other things.`, "info", "leaf") end) end
 end
 function Stroll.start()
 	task.spawn(function() while not D.flags.road do task.wait(2) Stroll.road() end end)
@@ -267,7 +310,7 @@ function Stroll.start()
 			if was == "Day" then -- whoever is out may stay out, if somebody is in
 				local n = 0
 				for _, p in Players.list() do if not Stroll.away[p] then n += 1 end end
-				if n == 0 then Stroll.recall("The shop is open, and nobody is in it") end
+				if n == 0 then Stroll.recall(if (D.stage or 1) == 1 then "We are open, and there is nobody at the cart" else "The shop is open, and nobody is in it") end
 			elseif was ~= "Closing" and was ~= "Dawn" then
 				Stroll.recall("It is getting dark")
 				for _, place in WM.LIST do strip(place.area[1]) end -- a night lays out its own things

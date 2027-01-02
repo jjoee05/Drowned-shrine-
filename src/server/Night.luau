@@ -353,12 +353,15 @@ local function rewardText(id)
 	local j = Jobs[id]
 	return j and j.reward or ""
 end
+-- a legend that is over: why one may still go (2 Jan, the sense sweep: the oak lay in the mill pond, and the next evening the board asked us to fell it)
+local AGAIN = { oak = "It's down, and the miller has most of it. But the wood tells that night over again to anybody who stands still long enough. Take a wand." }
 function Night.jobs(): { any }
 	local r, flags = {}, D.flags
 	local function add(id, kind, area, unlocked, extra)
 		local j = Jobs[id] or {}
 		local log = (flags.missions or {})[id]
 		local e = { id = id, kind = kind, title = j.title or id, blurb = j.blurb or "", area = area, danger = j.danger or 1, reward = rewardText(id), unlocked = unlocked, best = log and log.best, times = log and log.n or 0, chapter = Balance.jobs.chapter[id] }
+		if e.times > 0 and AGAIN[id] then e.blurb = AGAIN[id] end
 		for k, v in extra or {} do e[k] = v end
 		table.insert(r, e)
 	end
@@ -373,7 +376,7 @@ function Night.jobs(): { any }
 		local core = coreFor(want)
 		add("commission", "commission", Items.materials[core].area, true, { title = Jobs.commission and Jobs.commission.title or `For {o.from}`, blurb = o.text, reward = Items.materials[core].name, danger = 1, want = core })
 	end
-	add("rest", "rest", "Street", true, { title = Jobs.rest and Jobs.rest.title or "Go to bed", blurb = Jobs.rest and Jobs.rest.blurb or "Sleep is free. Dreams aren't.", danger = 0, reward = Jobs.rest and Jobs.rest.reward or "A night's sleep" })
+	add("rest", "rest", "Street", true, { title = Jobs.rest and Jobs.rest.title or "Go to bed", blurb = if D.stage == 1 then "Sleep's free. Under the cart, boots on. If somebody out there says your name, they can say it tomorrow." else Jobs.rest and Jobs.rest.blurb or "Sleep is free. Dreams aren't.", danger = 0, reward = Jobs.rest and Jobs.rest.reward or "A night's sleep" })
 	return r
 end
 local votes: { [string]: string } = {}

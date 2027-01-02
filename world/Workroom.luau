@@ -18,11 +18,13 @@ return function(Kit)
 	for i = -1, 4 do put("still_board", at(i * 7.55, 0, 0, i % 2 == 0 and 0 or 180)) end
 	kit:box(at(11, -0.62, 4.02), V(48 * S, 0.62 * S, 0.3 * S), "Wood", "#8a6a50", { skin = "beam", collide = false }) -- its front edge
 	kit:box(at(11, -6, 6), V(60 * S, 0.3 * S, 22 * S), "Slate", "#15110e", { shadow = false })
-	put("bench_wall", at(-1.2, -1.2, -4.4, 180)) -- lime plaster coming off its laths
-	put("forge_wall", at(17.6, -1, -4.5, 180)) put("forge_wall", at(17.6, 6.1, -4.55, 180)) put("forge_wall", at(36.8, -1, -4.6, 180))
+	-- it is the back room of our own shop (lib/shop_one, step 2): the same brick, the same wall. Until 2 Jan it was plaster here and grey stone there, a house nobody had seen
+	for _, x in { -13.4, 7.4, 28.2 } do put("town_wall_brick_21x10_5x0_5", at(x, 2.15, -4.65, 0)) end
 	kit:box(at(8.35, 3.2, -4.05), V(0.75 * S, 11 * S, 0.7 * S), "Wood", "#a98a70", { skin = "beam", collide = false }) -- the post where plaster meets stone
 	kit:box(at(27.6, 3.2, -4.05), V(0.7 * S, 11 * S, 0.7 * S), "Wood", "#9a7c62", { skin = "beam", collide = false })
 	kit:box(at(11, 7.9, -3.7, 0, 0, 0), V(48 * S, 0.8 * S, 0.9 * S), "Wood", "#8b6f58", { skin = "beam", collide = false })
+	-- two of the shop's lanterns from its beam: the wall is seen, as it is from the other side of the door
+	for _, x in { -2.6, 9.4, 21.2, 31 } do put("lantern_hang", at(x, 9.3, -2.7)) kit:light(at(x, 6.6, -1.9), { color = "#ffc890", brightness = 1.5, range = 50 }) end
 	local function shelf(x, y, w, z)
 		kit:box(at(x, y, z or -3.75), V(w * S, 0.13 * S, 0.95 * S), "Wood", "#b8977a", { skin = "beam", collide = false })
 		for _, e in { -1, 1 } do kit:box(at(x + e * (w / 2 - 0.4), y - 0.28, (z or -3.75) - 0.15, 0, 0, 0), V(0.1 * S, 0.45 * S, 0.6 * S), "CorrodedMetal", "#5a5552", { skin = "iron", collide = false }) end
@@ -30,8 +32,8 @@ return function(Kit)
 	local function row(names, x, y, gap, k, z) for i, n in names do put(n, at(x + (i - 1) * gap + r(-0.06, 0.06), y, (z or -3.7) + r(-0.12, 0.12), r(0, 360)), string.match(n, "bottle") and { colors = { glass = kit.pick({ "#56645a", "#6b6250", "#4c5a62" }), liquid = kit.pick({ "#5a3a1e", "#3c4a2c", "#5c2a26", "#6b5524", "#2f4450" }), stopper = "#6b5a44", cork = "#8d6e4a", wax = "#6e2a22" } } or nil, (k or 1) * r(0.92, 1.06)) end end
 
 	-- ───────── 0: CARVING. A window with the moon in it, the tools in their rack, what has been cut today ─────────
-	for _, d in put("bench_window", at(4.55, 3.75, -4.4, 180)):GetDescendants() do -- a night sky, not a lit card
-		if d:IsA("BasePart") and (d.Name == "pane" or d.Name == "moonlit") then d.Color = Kit.hex(if d.Name == "pane" then "#1b2947" else "#5f7299") end
+	for _, d in put("bench_window", at(4.55, 3.75, -4.4, 180)):GetDescendants() do -- the dusk outside, as in every window of the shop
+		if d:IsA("BasePart") and (d.Name == "pane" or d.Name == "moonlit") then d.Color = Kit.hex(if d.Name == "pane" then "#39456c" else "#66739a") end
 	end kit:light(at(4.7, 4.5, -2.7), { color = "#9db4ff", brightness = 0.9, range = 22 }) -- the moon, through the hole the wall has for it
 	put("room_licence", at(-3.4, 3.3, -4.0, 180), nil, 1.1)
 	put("bench_rack", at(1.3, 2.75, -4.1, 180), nil, 0.92)

@@ -70,7 +70,7 @@ return function(ui, d)
 		local how = WM.known(q.id, D())
 		text(slipBox, if how == "fog" then "Nobody has said" else q.name, 34, 36, 344, 112, { font = F.head, size = 50, color = INK, v = "m", scaled = true, min = 28, z = 3, name = "PlaceName" })
 		Theme.rule(slipBox, 36, 152, 340, C.inkFaint)
-		local say = if how == "fog" then "There is something here. Keep the shop open and somebody will mention it." elseif how == "heard" and q.early then q.early else q.text
+		local say = if how == "fog" then "There is something here. Keep selling, and somebody will mention it." elseif how == "heard" and q.early then q.early elseif q.after and ((((D().flags or {}).missions or {})[q.id] or {}).n or 0) > 0 then (if q.wronged and ((D().flags or {}).allies or {})[q.who] == "wronged" then q.wronged else q.after) else q.text
 		if q.id == "lane" and how == "been" then
 			-- the thirteen: as they are found, the lamp is lit and the name is written in. One column, as big as the slip allows
 			text(slipBox, `The dead shops: {Makers.lit(D().flags)} of 13 lamps lit`, 34, 160, 344, 76, { font = F.hand, size = 35, color = C.inkRed, v = "m", scaled = true, min = 24, z = 3 })
@@ -85,10 +85,10 @@ return function(ui, d)
 			return
 		end
 		text(slipBox, say, 34, 168, 344, 200, { font = F.hand, size = 40, color = INK, lh = 1.05, scaled = true, min = 27, z = 3, name = "Says" })
-		local woods, cores = Road.words(D().flags and D().flags.road)
-		if q.id == "road" and woods then -- Shared/Road: what it grows more of than other people's
+		local grows, more = Road.words(D().flags and D().flags.road, D().stage)
+		if q.id == "road" and grows then -- Shared/Road: what it grows more of than other people's
 			text(slipBox, "What it grows", 34, 384, 344, 42, { font = F.head, size = 35, color = C.inkSoft, v = "m", z = 3 })
-			text(slipBox, `More {woods} than other roads, and more {cores}. What you lack, a friend's road may have.`, 34, 426, 344, 236, { font = F.hand, size = 37, color = INK, lh = 1.05, scaled = true, min = 26, z = 3, name = "Grows" })
+			text(slipBox, `More {grows} than other roads{if more then ", and something rarer we have yet to find" else ""}. What we lack, a friend's road may have.`, 34, 426, 344, 236, { font = F.hand, size = 37, color = INK, lh = 1.05, scaled = true, min = 26, z = 3, name = "Grows" })
 		end
 		if how ~= "fog" and q.way then
 			text(slipBox, "The way", 34, 384, 344, 42, { font = F.head, size = 35, color = C.inkSoft, v = "m", z = 3 })

@@ -43,22 +43,23 @@ return function(Kit, NAME, STEP)
 
 	-- ───────── STAGE 1: where everybody stands. {x, z, look at x, z, height above the ground}, in the pitch's own numbers (P: the same as world/Shop1) ─────────
 	local STAND = {
-		{ Till = { -2.8, -4.3, -1.4, -20 }, Customer = { 0.3, -9.8, -1.9, -5 }, Queue1 = { 3.4, -12.6, 0, -8 }, Queue2 = { 6.4, -13.8, 1, -10 }, Queue3 = { 8, -11.2, 1.5, -10 }, Door = { 0.3, -20, 0.3, 0 }, -- 2 Jan (characters): across the counter, under the lantern; the first customer used to talk over the barrel beside the cart
+		{ PipCall = { -3.7, -10, -3.4, -2 }, Till = { -2.8, -4.3, -1.4, -20 }, Customer = { 0.3, -9.8, -1.9, -5 }, Queue1 = { 3.4, -12.6, 0, -8 }, Queue2 = { 6.4, -13.8, 1, -10 }, Queue3 = { 8, -11.2, 1.5, -10 }, Door = { 0.3, -20, 0.3, 0 }, -- 2 Jan (characters): across the counter, under the lantern; the first customer used to talk over the barrel beside the cart
 			Bench = { -7, -9.1, -7, -6 }, Bench2 = { -8.2, -3.4, -9.9, -5 }, Bench3 = { 2, -3.6, 2, -20 }, Bench4 = { 5.4, -5.2, 7.5, -20 },
 			Stock1 = { -1.2, -6.9, -1.2, -20, 2.75 }, Stock2 = { -0.5, -7, -0.5, -20, 2.75 }, Stock3 = { 0.2, -7, 0.2, -20, 2.75 }, Stock4 = { 0.9, -6.9, 0.9, -20, 2.75 }, Stock5 = { 3.6, -7.3, 3.6, -20, 1.3 }, Stock6 = { 4.4, -7.3, 4.4, -20, 1.3 },
 			CertSpot = { -1.4, -6, -3.5, -2, 2.8 }, Catalogue = { 1.5, -6.2, 1.5, -2, 2.8 }, PaperSpot = { -5.4, -4.6, -5.4, -20, 0.6 }, Stump = { -7, -5.9, -7, -20, 2.4 }, Bell = { -1.75, -7.8, -1.75, -20, 5.2 }, HollowSpot = { -6.4, -12, -3.5, -5 }, AmbroseSpot = { 2.6, -10.2, -3.5, -5 },
 			SpawnShop1 = { -3.4, -2.2, -3.5, -20 }, SpawnShop2 = { 1.6, -2.4, -3.5, -20 }, SpawnShop3 = { -10.2, -7.3, -3.5, -20 }, SpawnShop4 = { 1.3, -9, -3.5, -20 } },
-		{ Till = { -1.8, -4.7, -1.8, -20 }, Customer = { 0, -11.6, 0, 0 }, Queue1 = { 3.9, -13.4, 0, -7 }, Queue2 = { 6.5, -15.8, 2, -10 }, Queue3 = { 3.2, -17.7, 1, -10 }, Door = { 0, -20.5, 0, 0 },
+		{ PipCall = { -4.4, -12, -2, -4 }, Till = { -1.8, -4.7, -1.8, -20 }, Customer = { 0, -11.6, 0, 0 }, Queue1 = { 3.9, -13.4, 0, -7 }, Queue2 = { 6.5, -15.8, 2, -10 }, Queue3 = { 3.2, -17.7, 1, -10 }, Door = { 0, -20.5, 0, 0 },
 			Bench = { -8.3, -8.9, -7, -6 }, Bench2 = { -8.2, -3.4, -9.9, -5 }, Bench3 = { 2.6, -4.6, 2.6, -20 }, Bench4 = { 5.4, -4.8, 7.5, -20 },
 			Stock1 = { -3, -8.4, -3, -20, 3.72 }, Stock2 = { -2.1, -8.5, -2.1, -20, 3.72 }, Stock3 = { 2.8, -8.4, 2.8, -20, 3.72 }, Stock4 = { 3.5, -8.4, 3.5, -20, 3.72 }, Stock5 = { 4.2, -8.4, 4.2, -20, 3.72 }, Stock6 = { 4.9, -8.4, 4.9, -20, 3.72 },
 			CertSpot = { 0.6, -6.6, 0, -2, 3.75 }, Catalogue = { 3.9, -6.6, 3.9, -2, 3.75 }, PaperSpot = { -4.6, -4.4, -4.6, -20, 0.6 }, Stump = { -7, -5.9, -7, -20, 2.4 }, Bell = { 6, -7.3, 6, -20, 4 }, HollowSpot = { -3.4, -12.8, 0, -5 }, AmbroseSpot = { 6.4, -10.6, 0, -5 },
 			SpawnShop1 = { -1.6, -3.4, 0, -20 }, SpawnShop2 = { 3.2, -3.8, 0, -20 }, SpawnShop3 = { -10.2, -7.3, 0, -20 }, SpawnShop4 = { -5.6, -4.4, 0, -20 } },
-		{ Till = { 9.3, -11.2, 3, -9.8 }, Customer = { 3, -13.9, 3, 0 }, Queue1 = { -0.3, -17.1, 3, -8 }, Queue2 = { -4, -17.6, 2, -11 }, Queue3 = { -7.6, -16.6, 1, -12 }, --[[ away from the signpost: two of them stood behind it ]] Door = { 3, -22.5, 3, 0 },
+		{ PipCall = { 7, -14.6, 10, -10 }, Till = { 9.3, -11.2, 3, -9.8 }, Customer = { 3, -13.9, 3, 0 }, Queue1 = { -0.3, -17.1, 3, -8 }, Queue2 = { -4, -17.6, 2, -11 }, Queue3 = { -7.6, -16.6, 1, -12 }, --[[ away from the signpost: two of them stood behind it ]] Door = { 3, -22.5, 3, 0 },
 			Bench = { -7, -9.1, -7, -6 }, Bench2 = { -8.2, -3.4, -9.9, -5 }, Bench3 = { 4, -2.6, 4, 8 }, Bench4 = { 1.2, -2.4, 1.2, 8 },
 			Stock1 = { -0.6, -9.75, -0.6, -20, 3.7 }, Stock2 = { 0.4, -9.75, 0.4, -20, 3.7 }, Stock3 = { 1.4, -9.75, 1.4, -20, 3.7 }, Stock4 = { 4.6, -9.75, 4.6, -20, 3.7 }, Stock5 = { 5.6, -9.75, 5.6, -20, 3.7 }, Stock6 = { 6.6, -9.75, 6.6, -20, 3.7 },
 			CertSpot = { 3, -9.45, 3, -20, 3.72 }, Catalogue = { -1, -10.1, -1, -20, 3.7 }, PaperSpot = { -5.6, -4.4, -5.6, -20, 0.6 }, Stump = { -7, -5.9, -7, -20, 2.4 }, Bell = { 5.4, -10.3, 5.4, -20, 4 }, HollowSpot = { -0.8, -14.3, 3, -5 }, AmbroseSpot = { 8.6, -13.4, 3, -8 },
 			SpawnShop1 = { 10.4, -10.6, 3, -20 }, SpawnShop2 = { -6.4, -10.6, 3, -20 }, SpawnShop3 = { -10.2, -7.3, 3, -20 }, SpawnShop4 = { 8.4, -11.8, 3, -20 } },
 	}
+	-- PipCall: where she stands to call a new player over (Anim hail), in the lantern's light; PipSpot is by the road, in the ferns
 	for name, m in STAND[STEP] do land.mark(name, PX + m[1], PZ + 6.6 + m[2], PX + m[3], PZ + 6.6 + m[4], (m[5] or 0) + 0.05) end
 	-- the road's own: people come up it from the town (east) and go on down it; the way points keep them on it round its bends
 	local function along(x, off) -- a place on the road at this x, off = studs to the south side
