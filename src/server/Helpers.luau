@@ -7,6 +7,7 @@ local DataStoreService = game:GetService("DataStoreService")
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Balance = require(Shared.Balance)
 local Items = require(Shared.Items)
+local Road = require(Shared.Road)
 local State = require("./State")
 local Players = require("./Players")
 local Economy = require("./Economy")
@@ -27,21 +28,17 @@ local function try(fn)
 	end
 	return false, err
 end
-function Helpers.worth(stage: number, stats: any, kind: string, seed: number): (number?, any)
+function Helpers.worth(stage: number, stats: any, kind: string, seed: number, road: any): (number?, any)
 	local work = 0
 	for k, w in WORK do work += w * ((stats or {})[k] or 0) end
 	if kind == "day" and work <= 0 then return nil end -- standing about is not helping
 	local b = Balance.stage[math.clamp(stage, 1, 6)]
 	local share = if kind == "night" then 1 else 0.4 + 0.6 * math.clamp(work / 5, 0, 1)
 	local coins = math.max(3, math.floor((if kind == "night" then b.budget * 1.2 else b.customers * b.budget * Helpers.SHARE) * share + 0.5))
-	local list, sum, mats = Balance.forage[Balance.jobs.forageArea[math.clamp(stage, 1, 6)]], 0, {}
-	for _, e in list do sum += e[2] end
+	local list, mats = Balance.forage[Balance.jobs.forageArea[math.clamp(stage, 1, 6)]], {}
 	for i = 1, if kind == "night" or share > 0.75 then 2 else 1 do
-		local r = ((seed * 37 + i * 53) % 101) / 101 * sum
-		for _, e in list do
-			r -= e[2]
-			if r < 0 then mats[e[1]] = (mats[e[1]] or 0) + 1 break end
-		end
+		local id = Road.pick(list, road, stage, ((seed * 37 + i * 53) % 101) / 101) -- paid in what THIS shop's road grows: another reason to help a friend
+		mats[id] = (mats[id] or 0) + 1
 	end
 	return coins, mats
 end
@@ -74,7 +71,7 @@ local function pay(kind: string, stats: any)
 	for _, p in Players.list() do
 		if owner(p) then continue end
 		local uid = Players.uid(p)
-		local coins, mats = Helpers.worth(stageOf[uid] or 1, (stats or {})[p.DisplayName], kind, D.day * 7 + p.UserId % 97)
+		local coins, mats = Helpers.worth(stageOf[uid] or 1, (stats or {})[p.DisplayName], kind, D.day * 7 + p.UserId % 97, D.flags.road)
 		if not coins then continue end
 		task.spawn(function()
 			if Helpers.letter(uid, { from = if host then host.DisplayName else "a friend", kind = kind, coins = coins, mats = mats }) then

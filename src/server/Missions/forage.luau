@@ -8,6 +8,7 @@ local Eyes = require("./_wood_eyes")
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Balance = require(Shared.Balance)
 local Items = require(Shared.Items)
+local Road = require(Shared.Road)
 local W = require("./_forage_words")
 local Actor = Kit.Actor
 local V3, FLAT = Vector3.new, Kit.FLAT
@@ -16,6 +17,8 @@ local LIES = {
 	twig = { "bush_a", 0.5, "Gather twigs", "A thicket" }, ash = { "log", 0.45, "Take a length", "Fallen ash" }, oak = { "log", 0.6, "Take a length", "Windfall oak" }, birch = { "log", 0.42, "Take a length", "Peeling birch" },
 	willow = { "reeds", 0.7, "Cut a bundle", "Willow shoots" }, yew = { "log", 0.4, "Take a length", "A yew limb" }, stormpine = { "log", 0.55, "Take a length", "Struck pine" }, emberwood = { "log", 0.5, "Take a length", "Charred, and not sorry" },
 	ghostwood = { "log", 0.4, "Feel for it", "Something pale" }, heartwood = { "stump", 0.6, "Take a warm piece", "A stump, still warm" }, feather = { "nest", 0.32, "Pick up a feather", "Under a roost" }, resin = { "stump", 0.7, "Scrape some resin", "A weeping stump" },
+	whisker = { "nest", 0.32, "Look in the nest", "Something bristly" }, serpent = { "nest", 0.32, "Look in the nest", "Something that never dries" }, unicorn_taken = { "nest", 0.32, "Look in the nest", "A long pale hair" },
+	dragon_cinder = { "nest", 0.32, "Look in the nest", "Something hot" }, dragon_tempest = { "nest", 0.32, "Look in the nest", "Something that crackles" }, dragon_pale = { "nest", 0.32, "Look in the nest", "Something colourless" },
 	moonwater = { "lily_pads", 0.8, "Dip the bottle", "The moon, in a puddle" }, brass = { "bucket", 0.9, "Sort through it", "Somebody's old bucket" }, rope = { "rope_coil", 1.4, "Coil it up", "A good length of rope" },
 }
 Kit.Lines.text.forage = W.lines
@@ -40,16 +43,8 @@ local function play(M)
 	end
 	local spots = M:shuffle(low)
 	local list = Balance.forage[area] or Balance.forage.Area_oak
-	local sum = 0
-	for _, e in list do sum += e[2] end
-	local function roll()
-		local r = M:rand() * sum
-		for _, e in list do
-			r -= e[2]
-			if r <= 0 then return e[1] end
-		end
-		return list[1][1]
-	end
+	local S = require("../State").data
+	local function roll() return Road.pick(list, S.flags.road, S.stage, M:rand()) end -- what our road grows, more often
 	local arrive = M:marker("Arrive1").Position
 	local home = M:marker("Exit").Position
 	M:goal("find")

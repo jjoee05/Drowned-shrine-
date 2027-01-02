@@ -19,6 +19,8 @@ local Economy = require("./Economy")
 local Night = require("./Night")
 local Folk = require("./StrollFolk")
 local HallDoor = require("./HallDoor")
+local Road = require(Shared.Road)
+local Save = require("./Save")
 local Stroll = { away = {} :: { [Player]: any }, FINDS = 3, LINGER = 25 }
 local D = State.data
 local busy = {} -- [player] = on the way just now
@@ -38,7 +40,7 @@ local function others(p) -- is anybody left behind the counter?
 end
 local function where(p) return WM.byId[(Stroll.away[p] or {}).id or ""] end
 -- what lies about on a walk: by the weights of a forage (Balance.forage), seen as what it is
-local LOOK = { ash = "log", oak = "log", birch = "log", yew = "log", stormpine = "log", emberwood = "log", ghostwood = "log", feather = "nest", willow = "reeds", moonwater = "lily_pads", brass = "bucket", rope = "rope_coil", resin = "stump" }
+local LOOK = { ash = "log", oak = "log", birch = "log", yew = "log", stormpine = "log", emberwood = "log", ghostwood = "log", feather = "nest", willow = "reeds", moonwater = "lily_pads", brass = "bucket", rope = "rope_coil", resin = "stump", whisker = "nest", serpent = "nest", unicorn_taken = "nest", dragon_cinder = "nest", dragon_tempest = "nest", dragon_pale = "nest" }
 local function lay(area, map)
 	local f = found[area]
 	if not f or f.day ~= D.day then f = { day = D.day, n = 0 } found[area] = f end
@@ -48,17 +50,11 @@ local function lay(area, map)
 		if m and arrive and math.abs(m.Position.Y - arrive.Position.Y) < 40 then table.insert(low, m) end
 	end
 	local list = Balance.forage[area] or Balance.forage.Area_oak
-	local sum = 0
-	for _, e in list do sum += e[2] end
 	local patches = {}
 	for k = f.n + 1, Stroll.FINDS do
 		if #low == 0 then break end
 		local m = table.remove(low, (D.day * 7 + k * 5) % #low + 1)
-		local r, mat = ((D.day * 37 + k * 53) % 100) / 100 * sum, list[1][1]
-		for _, e in list do
-			r -= e[2]
-			if r <= 0 then mat = e[1] break end
-		end
+		local mat = Road.pick(list, D.flags.road, D.stage, ((D.day * 37 + k * 53) % 100) / 100) -- what our road grows turns up more often (Shared/Road)
 		local at = ground(m.Position)
 		local _, a = pcall(Actor.spawn, LOOK[mat] or "bush_a", CFrame.new(at) * CFrame.Angles(0, k * 2.1, 0), { Look = { scale = 0.5 } })
 		local spot = Instance.new("Part")
@@ -252,7 +248,18 @@ end
 function Stroll.init()
 	Net.on("Stroll", function(p, id) task.spawn(Stroll.go, p, id) end)
 end
+-- once for every shop, on the first free morning: what this road grows, for good. Kept in the save, where the map and the Guild Hall read it
+function Stroll.road()
+	if D.flags.road or not Save.key or D.phase ~= "Dawn" or D.day < 2 then return end
+	local id = tonumber(string.match(Save.key, "(%d+)$"))
+	if not id then return end
+	D.flags.road = Road.of(id)
+	State.patch({ flags = D.flags })
+	local woods, cores = Road.words(D.flags.road)
+	task.delay(20, function() Cast.toast("road_grows", {}, `Our road is good for {woods}, and for {cores}. Other roads grow other things.`, "info", "leaf") end)
+end
 function Stroll.start()
+	task.spawn(function() while not D.flags.road do task.wait(2) Stroll.road() end end)
 	local was = D.phase
 	State.changed:Connect(function(patch)
 		if patch.phase and patch.phase ~= was then

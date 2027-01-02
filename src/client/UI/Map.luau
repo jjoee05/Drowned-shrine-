@@ -7,6 +7,7 @@ local RS = game:GetService("ReplicatedStorage")
 local Shared = RS:WaitForChild("Shared")
 local WM = require(Shared.WorldMap)
 local Makers = require(Shared.DayMakers)
+local Road = require(Shared.Road)
 local Theme = require("./Theme")
 local C, F, box, text, line = Theme.C, Theme.F, Theme.box, Theme.text, Theme.line
 local INK, PENCIL, FOG = Theme.hex("#2c1a14"), Theme.hex("#6a5138"), Theme.hex("#5c4c3e")
@@ -84,6 +85,11 @@ return function(ui, d)
 			return
 		end
 		text(slipBox, say, 34, 168, 344, 200, { font = F.hand, size = 40, color = INK, lh = 1.05, scaled = true, min = 27, z = 3, name = "Says" })
+		local woods, cores = Road.words(D().flags and D().flags.road)
+		if q.id == "road" and woods then -- Shared/Road: what it grows more of than other people's
+			text(slipBox, "What it grows", 34, 384, 344, 42, { font = F.head, size = 35, color = C.inkSoft, v = "m", z = 3 })
+			text(slipBox, `More {woods} than other roads, and more {cores}. What you lack, a friend's road may have.`, 34, 426, 344, 236, { font = F.hand, size = 37, color = INK, lh = 1.05, scaled = true, min = 26, z = 3, name = "Grows" })
+		end
 		if how ~= "fog" and q.way then
 			text(slipBox, "The way", 34, 384, 344, 42, { font = F.head, size = 35, color = C.inkSoft, v = "m", z = 3 })
 			text(slipBox, q.way, 34, 426, 344, 176, { font = F.hand, size = 37, color = INK, lh = 1.05, scaled = true, min = 26, z = 3, name = "Way" })
