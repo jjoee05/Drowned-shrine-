@@ -33,7 +33,7 @@ local DIP = {
 local CANDLES = {
 	aim = { say = "Point the wand at a candle", touch = "Tap a candle when the tip is bright" },
 	cast = { say = "{press} when the tip is bright", touch = "Tap a candle when the tip is bright" },
-	wake = { say = "Once more, for the whole room! {press}", touch = "Once more, for the whole room! Tap" },
+	wake = { say = "Once more, for all of them! {press}", touch = "Once more, for all of them! Tap" },
 }
 -- why, in the words of the man it is for: he stands at the cart and watches (the first wand is always Ambrose's)
 L.WHY = { carve = "Not too thin. I've heavy hands.", catch = "There has to be something alive in it, or it's only a stick.", dip = "Dip the end, would you? I don't care for splinters.", candles = "Go on, then. See if it knows you." }
@@ -98,7 +98,111 @@ function OF.candles(g)
 	if not best then return nil end
 	return out(CANDLES, if bd < 0.45 then "cast" else "aim", { how = if bd < 0.45 then "press" else "go", a = if bd < 0.45 then best else g:aimed(), b = best, now = now, learned = n >= 2 })
 end
-function L.of(g) local f = OF[g.kind] return if f and not g.done then f(g) else nil end
+-- ── THE GAMES OF DAY TWO AND THREE (craft, 2 Jan): the light shows each of them the first time it comes, as on day one; no card to read while the hands already wait.
+-- stick = on the pad: some of them are pushed there and tapped with a finger. Test: tools/tests/craft_lessons, somebody who does only what the light shows
+L.NEW = { tug = true, weave = true, brand = true, amber = true, birds = true, grow = true, mend = true, stitch = true }
+L.WORDS.tug = {
+	pull = { say = "Pull it up and away", touch = "Hold it, and pull it up and away" },
+	ease = { say = "Too hard! Ease off", touch = "Too hard! Ease off" },
+}
+L.WORDS.weave = { side = { say = "Push to the strand that shines, as the ring closes", touch = "Tap the strand that shines, as the ring closes" } }
+L.WORDS.brand = {
+	pump = { say = "{press} to work the bellows, till it is golden", touch = "Tap to work the bellows, till it is golden" },
+	wait = { say = "Golden. Let it soak", touch = "Golden. Let it soak" },
+	aim = { say = "Bring the iron over the ring", touch = "Bring the iron over the ring" },
+	down = { say = "{press} to press it down", touch = "Tap to press it down" },
+	lift = { say = "{press} when the ring burns gold", touch = "Tap when the ring burns gold" },
+}
+L.WORDS.amber = {
+	up = { say = "It runs. Roll it up", touch = "It runs. Hold, and slide up to roll it" },
+	dn = { say = "It runs. Roll it down", touch = "It runs. Hold, and slide down to roll it" },
+	spark = { say = "{press} as the spark dips", touch = "Tap the spark as it dips" },
+}
+L.WORDS.birds = { aim = { say = "Point the wand at a bird", touch = "Tap a bird when the tip is bright" }, cast = { say = "{press} when the tip is bright", touch = "Tap a bird when the tip is bright" } }
+L.WORDS.grow = { go = { say = "Lead the vine to the light", touch = "Slide to the light. The vine follows" } }
+L.WORDS.mend = {
+	aim = { say = "Point at a piece", touch = "Tap a piece to take it" },
+	take = { say = "{press} to take it", touch = "Tap a piece to take it" },
+	bring = { say = "Bring it to the cup. Gently", touch = "Slide it to the cup. Gently" },
+}
+L.WORDS.stitch = { aim = { say = "Point at the shining hole", touch = "Tap the shining hole" }, press = { say = "{press} on the shining hole", touch = "Tap the shining hole" } }
+function OF.tug(g)
+	if g.phase or (g.numb or 0) > 0 then return nil end
+	local a = V3(g.plane.o.X + 0.3, 2.0, g.plane.o.Z)
+	if g.T > 0.93 + 0.05 * g.easy then return out(L.WORDS.tug, "ease", { how = "stop", a = a }) end
+	return out(L.WORDS.tug, "pull", { how = "pull", a = a, b = a + V3(-0.72, 1.1, 0), learned = g.roots < 3 })
+end
+function OF.weave(g, stick)
+	if g.phase then return nil end
+	local side = g.turn[g.i]
+	if not side then return nil end
+	local o = g.plane.o
+	local off = g.t - (g.at0 + (g.i - 1) * g.beat)
+	local now = abs(off) < g:window() * 1.2
+	local b = o + V3(side * 0.85, 0.1, 0)
+	return out(L.WORDS.weave, "side", if stick then { how = "flick", a = o, b = b, now = now, learned = g.good > 3 } else { how = "press", a = b, now = now, learned = g.good > 3 })
+end
+function OF.brand(g)
+	local W, o = L.WORDS.brand, g.plane.o
+	if g.phase == "heat" then
+		local eye = g.cam.Position + g.cam.LookVector * 3
+		local lo = 0.76 - 0.06 * g.easy
+		if g.heat > lo + 0.13 then return out(W, "wait", { how = "wait", a = eye, learned = g.soak > 0.6 }) end
+		return out(W, "pump", { how = "press", a = eye, now = true, learned = g.soak > 0.6 })
+	elseif g.phase == "aim" then
+		local off = g.at + (g.wob or Vector2.new())
+		local at = o + g.plane.x * off.X + g.plane.y * off.Y
+		if off.Magnitude > 0.13 then return out(W, "aim", { how = "lead", a = at, b = o }) end
+		return out(W, "down", { how = "press", a = o, now = true })
+	elseif g.phase == "burn" then return out(W, "lift", { how = "press", a = o, now = g.burn > 0.9 and g.burn < 1.15 }) end
+	return nil
+end
+function OF.amber(g, stick)
+	if g.endAt then return nil end
+	local W, o, sp = L.WORDS.amber, g.plane.o, g.spark
+	if sp and sp.p and #(g.kept or {}) == 0 and sp.t > sp.life * 0.25 and abs(g.phi) < 1 then return out(W, "spark", { how = "press", a = sp.p, now = sp.near == true }) end
+	local up = g.phi > 0
+	local far = math.min(1, abs(g.phi) / 0.9)
+	return out(W, if up then "up" else "dn", { how = "pull", a = o, b = o + g.plane.y * ((if up then 0.45 else -0.45) * far), learned = g.set > 0.35, hold = true })
+end
+local function onto(g, p) local _, q = g:off(p) return g.plane.o + g.plane.x * q.X + g.plane.y * q.Y end -- where one must point to point at it
+local function aimed(g, words, list, r, held) -- something to point at, and then the button. words = { aim, press }
+	local best, bd = nil, 99
+	for _, p in list do local d = g:off(p) if d < bd then best, bd = p, d end end
+	if not best then return nil end
+	held.now = if held.now == nil then true else held.now
+	if bd < r then held.how, held.a = "press", best return out(L.WORDS[g.kind], words[2], held) end
+	held.how, held.a, held.b = "go", g:aimed(), onto(g, best)
+	return out(L.WORDS[g.kind], words[1], held)
+end
+function OF.birds(g)
+	if g.endAt then return nil end
+	local list = {}
+	for _, b in g.birds do if b.at and b.t > 0.5 then table.insert(list, b.at) end end
+	return aimed(g, { "aim", "cast" }, list, 0.45, { now = g:charge() > 0.62, learned = g.got >= 2 })
+end
+function OF.grow(g, stick)
+	if g.endAt or not g.want then return nil end
+	return out(L.WORDS.grow, "go", { how = "lead", a = if stick then g:aimed() else g.tip, b = if stick then onto(g, g.want.p) else g.want.p, learned = g.got >= 2 })
+end
+function OF.mend(g, stick)
+	if g.endAt then return nil end
+	if g.hold then return out(L.WORDS.mend, "bring", { how = "lead", a = if stick then g:aimed() else g.hold.p, b = onto(g, g.cup), slow = true, learned = (g.got or 0) >= 2 }) end
+	local w = g.lessonPiece -- one piece, and it stays that one: between two as far away as each other the light jumped to and fro
+	if not w or w.home then
+		local bd = 99
+		w = nil
+		for _, q in g.left do if not q.home then local d = g:off(q.p) if d < bd then w, bd = q, d end end end
+		g.lessonPiece = w
+	end
+	local list = if w then { w.p } else {}
+	return aimed(g, { "aim", "take" }, list, 0.45, { learned = (g.got or 0) >= 2 })
+end
+function OF.stitch(g)
+	if g.endAt or g.i > g.n then return nil end
+	return aimed(g, { "aim", "press" }, { g:hole(g.i) }, 0.2, { learned = g.i > 4 })
+end
+function L.of(g, stick) local f = OF[g.kind] return if f and not g.done then f(g, stick) else nil end
 function L.project(g, p, aspect)
 	local q = g.cam:PointToObjectSpace(p)
 	local z = max(-q.Z, 1e-3)

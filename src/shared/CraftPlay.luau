@@ -455,18 +455,19 @@ function Brand:step(dt, inp)
 	self.t += dt
 	local lo, hi = Brand.LO - 0.06 * self.easy, Brand.HI + 0.05 * self.easy
 	if self.phase == "heat" then
-		if inp.press or inp.tap then self.blow = min(1.5, self.blow + 0.75) self:say("puff", {}) end
+		if inp.press or inp.tap then self.blow = min(1.5, self.blow + 0.75) self:say("puff", {}) end -- while the iron is dark the air does twice as much: whoever pressed less than three times a second never got it golden and stood there for 24 seconds (2 Jan)
 		self.blow = max(0, self.blow - dt * 2.3)
-		self.heat = clamp(self.heat + (0.5 * self.blow * self.pace - 0.17 * self.pace * (0.4 + self.heat)) * dt, 0.15, 1.25)
+		self.heat = clamp(self.heat + ((if self.heat < lo + 0.04 then 1.1 else 0.5) * self.blow * self.pace - 0.17 * self.pace * (0.4 + self.heat)) * dt, 0.15, 1.25)
 		local ok = self.heat > lo and self.heat < hi
 		if ok then self.soak += dt / self.need elseif self.heat >= hi then
 			self.over += dt
+			self.soak += 0.35 * dt / self.need -- too hot, but hot: it gets there, and is the worse for it (self.over). Nobody stands at the bellows for ever
 			self.spit = (self.spit or 0) - dt
 			if self.spit <= 0 then self.spit = 0.35 self:say("spit", {}) end
 		end
 		if ok ~= self.wasOk then self.wasOk = ok if ok then self:say("golden", {}) end end
 		self:eye(dt, V3(X2 - 0.05, 2.75, 2.7), V3(X2 - 0.1, 1.25, -1.9), 38)
-		if self.soak >= 1 or self.t > 24 then
+		if self.soak >= 1 or self.t > 16 then
 			self.phase, self.tp, self.heatAt = "carry", 0, self.t
 			self.prompt = "Out it comes"
 			self:say("drawn", { praise = if self.over < 0.4 then "White gold" else nil })
@@ -947,7 +948,7 @@ function Aim:fire()
 end
 function Aim:tick(dt, inp)
 	self.t += dt
-	self:lead(dt, inp, 6.2, Vector2.new(-4.4, -1.6), Vector2.new(4.4, 2.6))
+	self:lead(dt, inp, self.pace_ or 6.2, Vector2.new(-4.4, -1.6), Vector2.new(4.4, 2.6))
 	self.kickV += (-self.kick * 210 - self.kickV * 17) * dt
 	self.kick += self.kickV * dt
 	local v = self.view
