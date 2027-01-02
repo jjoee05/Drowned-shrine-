@@ -51,7 +51,7 @@ w.boot() w.run(8)
 local Players, Net = w.require("src/server/Players.luau"), w.require("src/shared/Net.luau")
 local said = {}
 local fire = Net.fire
-Net.fire = function(p, name, x, ...) if name == "Dialogue" then local u = Players.uid(p) said[u] = said[u] or {} table.insert(said[u], x.text) end return fire(p, name, x, ...) end
+Net.fire = function(p, name, x, ...) if name == "Dialogue" and x.speaker == Words.NAME then local u = Players.uid(p) said[u] = said[u] or {} table.insert(said[u], x.text) end return fire(p, name, x, ...) end
 local Clerk = w.require("src/server/HallClerk.luau")
 local ps = { w.join("Jo", 1), w.join("Al", 2), w.join("Bo", 9) }
 w.run(12)
