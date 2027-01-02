@@ -10,6 +10,7 @@ local Players = require("./Players")
 local Gate = require("./LoadGate")
 local Cast = require("./Cast")
 local Link = require("./Link")
+local Room = require("./HallRoom") -- cases, tables, board, orders, and everybody's save
 local MAP = "Area_hall"
 local Hall = { PARTY = 4, parties = {} :: { [Player]: any } } -- [leader] = party
 local nth = 0
@@ -97,6 +98,7 @@ local function drive(q)
 	tell()
 	local who = table.clone(q.members)
 	Gate.cover(`{q.leader.DisplayName}'s shop`, "Mind the step.", who)
+	Room.away(who) -- their saves are given back first: a shop could not open one otherwise
 	local code = Link.shop(q.leader)
 	local ok, why = false, "no server"
 	if code then ok, why = Link.send(code, who, q.leader) end
@@ -105,6 +107,7 @@ local function drive(q)
 	if not ok then
 		warn("[Hall] the carriage did not leave: " .. tostring(why))
 		Gate.lift(left)
+		Room.back(left)
 		if #left > 0 then say(left, "The carriage did not come. Try again in a moment.", "bad") end
 		if Hall.parties[q.leader] == q then disband(q) end
 		return false
@@ -112,7 +115,7 @@ local function drive(q)
 	task.delay(25, function()
 		local r = {}
 		for _, p in left do if p.Parent then table.insert(r, p) end end
-		if #r > 0 then Gate.lift(r) say(r, "The carriage left without you. Call another.", "bad") end
+		if #r > 0 then Room.back(r) Gate.lift(r) say(r, "The carriage left without you. Call another.", "bad") end
 		if Hall.parties[q.leader] == q then disband(q) end
 	end)
 	return true
@@ -150,6 +153,8 @@ function Hall.start()
 		if not map then return warn("[Hall] there is no hall") end
 		local door = Maps.markerPart("Carriage", MAP)
 		if door then Prompt.make(door, { name = "Carriage", action = "The carriage", object = "To a shop", dist = 10 }, Hall.press) end
+		local ok, e = pcall(Room.start)
+		if not ok then warn("[Hall] room: " .. tostring(e)) end
 		Players.world = true
 		task.wait(1)
 		Gate.settle({ MAP })
