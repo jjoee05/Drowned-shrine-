@@ -18,7 +18,7 @@ local new = Theme.new
 local UI = { current = nil, assist = 0, changed = Signal.new(), canvas = nil }
 local modules = {
 	Title = "Title", Customer = "Customer", Workbench = "Workbench", Bench = "Bench", Split = "Split", Melt = "Melt", Reveal = "Reveal", Certificate = "Certificate", Catalogue = "Catalogue", Jobs = "Jobs",
-	Newspaper = "Newspaper", Journal = "Journal", Map = "Map", Pause = "Pause", Ending = "Ending", Trade = "Trade",
+	Newspaper = "Newspaper", Journal = "Journal", Map = "Map", Pause = "Pause", Ending = "Ending", Trade = "Trade", Case = "Case", Board = "Board", Commissions = "Commissions",
 }
 local alias = { Craft = "Workbench", Papers = "Customer", JobBoard = "Jobs", Settings = "Pause" }
 -- phases in which a panel may stay up; nil = any but Title and Ending
@@ -275,6 +275,13 @@ function UI.init()
 				UI.close("Trade")
 			end
 		elseif curName == "Trade" then cur.view(v) else UI.open("Trade", v) end
+	end)
+	Net.on("Board", function(v) -- the noticeboard in the Guild Hall (server/HallBoard)
+		if not v then return UI.close("Board") end
+		if curName == "Board" then cur.view(v) else UI.open("Board", v) end
+	end)
+	Net.on("Commission", function(v) -- the orders on the Guild's board (server/CommissionDesk)
+		if curName == "Commissions" then cur.view(v) elseif v.open then UI.open("Commissions", v) end
 	end)
 	Net.on("CraftBegin", function(job)
 		if curName == "Bench" and cur.more and cur.more(job) then return end

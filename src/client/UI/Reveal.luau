@@ -137,7 +137,7 @@ return function(ui, d)
 					task.delay(0.09 * i, function() if stone.Parent then Theme.tween(k, 0.3, { Scale = 1 }, Enum.EasingStyle.Back) end end)
 				end
 			end
-			text(label, (wand.name or "A wand") .. (if q.new then "   ·   first one ever!" else ""), 0, 780, W, 52, { font = F.italic, size = 40, align = "c", v = "m", color = C.honey, stroke = 2, strokeColor = dark, z = 3, name = "Name" })
+			text(label, (wand.name or "A wand") .. (if wand.no then `, no. {wand.no}` else "") .. (if q.new then "   ·   first one ever!" else ""), 0, 780, W, 52, { font = F.italic, size = 40, align = "c", v = "m", color = C.honey, stroke = 2, strokeColor = dark, z = 3, name = "Name" })
 			local okA, art = pcall(function() return require(game:GetService("ReplicatedStorage").Shared.WandArts).of(wand) end) -- what it will do in a fight: made here, decided here
 			if okA then
 				text(label, `Tap: {art.light.name}   ·   Hold: {art.heavy.name}`, 0, 830, W, 38, { font = F.head, size = 31, align = "c", v = "m", color = C.cream, stroke = 2, strokeColor = dark, z = 3, name = "Arts", scaled = true, min = 22 })

@@ -146,7 +146,7 @@ return function(ui, d)
 	if bw then
 		text(page, "Best wand", gx, by, 190, 40, { font = F.print, size = 33, color = PRINT, v = "m" })
 		text(page, `{bw.name or "Unnamed"}`, gx, by + 34, gw - 150, 50, { font = F.handBold, size = 36, color = INK, v = "m", scaled = true, min = 24 })
-		text(page, `{bw.tier or ""}{if bw.maker and bw.maker ~= "" then ", by " .. bw.maker else ""}`, gx + 176, by, gw - 176, 40, { font = F.hand, size = 31, color = Draw.tierColor[bw.tier] or INK, v = "m", scaled = true, align = "r" })
+		text(page, `{bw.tier or ""}{if bw.maker and bw.maker ~= "" then ", " .. require(game:GetService("ReplicatedStorage").Shared.GuildMark).of(bw) else ""}`, gx + 176, by, gw - 176, 40, { font = F.hand, size = 31, color = Draw.tierColor[bw.tier] or INK, v = "m", scaled = true, align = "r" })
 		local live
 		for _, w in ui.data.wands or {} do if w.name == bw.name then live = w end end
 		if live then Draw.wand(page, gx + gw - 74, by + 60, 128, live, { rot = -24, z = 3 }) end

@@ -388,7 +388,39 @@ local function trade(x, act) return function(W)
 	if act then act(W, v) end
 end end
 L.trade, L.tradewait = trade(), trade({ state = "waiting", mine = false, theirs = false })
+L.tradelook = trade(nil, function(W) W.ev(W.panel().root:FindFirstChild("See_w9", true), "Activated"):Fire() W.step(0.6) end)
 L.tradeseal = trade({ state = "cooling", left = 2.4, sealed = { true, true } })
+local function case(mine, x) return function(W)
+	boot(W, { phase = "Day", day = 5, players = two })
+	local WM, k, own = W.require("src/shared/WandMath"), 0, {}
+	local function w(name, pat, wood, core, sk, by, no) k += 1 local q = WM.make({ id = "w" .. k, pattern = pat, wood = wood, core = core, rune = "none", scores = { carve = sk, core = sk, bind = sk, flick = sk }, maker = by, roll = k * 0.21 % 1 }) q.name, q.no = name or q.name, no table.insert(own, q) return q end
+	local a = w(nil, "fern", "willow", "feather", 0.95, "Jimponio", 14)
+	w(nil, "cat", "yew", "whisker", 0.8, "Jimponio", 9) w(nil, "twig", "oak", "feather", 0.5, "Marlow", 3) w(nil, "chair", "ash", "none", 0.3, "the assistant", nil) w(nil, "twig", "oak", "none", 0.2, "Jimponio", 1)
+	W.UI.open("Case", { i = "3", mine = mine, own = if mine then own else nil, e = { uid = "1", name = "Jimponio", rank = "Journeyman", wand = if x == "empty" then nil else a, best = if x == "best" then 1 else nil } })
+	W.step(1.2)
+end end
+L.case, L.casemine, L.casebest, L.caseempty = case(false), case(true), case(false, "best"), case(false, "empty")
+local function board(k) return function(W)
+	boot(W, { phase = "Hall", day = 0, players = two })
+	local shops = { { uid = "2", name = "Marlow", stage = 5, day = 31, n = 2, max = 4, folk = { "Ann" }, friend = true, asked = false }, { uid = "3", name = "Sorrel_the_Unready", stage = 2, day = 4, n = 1, max = 4, folk = {}, friend = false, asked = true }, { uid = "4", name = "Hob", stage = 6, day = 77, n = 4, max = 4, folk = { "Kit", "Bess", "Wren" }, friend = false }, { uid = "5", name = "Dora", stage = 3, day = 12, n = 3, max = 4, folk = { "Ezra", "Hugh" }, friend = false } }
+	local mine = nil
+	if k == "lead" then mine = { uid = "1", name = "Jo", lead = true, may = false, wait = 14, folk = { { uid = "1", name = "Jo", lead = true, ready = true }, { uid = "6", name = "Bo", ready = true, rank = "Maker" }, { uid = "7", name = "Fenella", ready = false, rank = "Apprentice" } }, asks = { { uid = "8", name = "Ambrose", rank = "Journeyman" } } } end
+	if k == "ride" then mine = { uid = "6", name = "Bo", lead = false, may = false, wait = 9, ready = false, folk = { { uid = "6", name = "Bo", lead = true, ready = true }, { uid = "1", name = "Jo", ready = false } }, asks = {} } end
+	W.fire("Board", { seats = 4, orders = true, shops = if k == "empty" then {} else shops, mine = mine })
+	W.step(1.2)
+end end
+L.board, L.boardlead, L.boardride, L.boardempty = board(), board("lead"), board("ride"), board("empty")
+local function orders(day) return function(W)
+	boot(W, { phase = "Hall", day = 0, players = two })
+	local C, WM = W.require("src/shared/Commissions"), W.require("src/shared/WandMath")
+	local wands = {}
+	for i, q in { { "willow", "feather", 0.9 }, { "oak", "whisker", 0.7 }, { "yew", "none", 0.8 }, { "ash", "phoenix", 0.95 }, { "birch", "feather", 0.5 } } do pcall(function() local w = WM.make({ id = "w" .. i, pattern = "fern", wood = q[1], core = q[2], rune = "none", scores = { carve = q[3], core = q[3], bind = q[3], flick = q[3] }, maker = "Jo", roll = i * 0.2 }) wands[w.id] = w end) end
+	local cv = C.view(C.board(day), { coins = 200, stage = 4, day = 12, wands = wands, guild = { rank = 20, orders = {} } }, day * 86400 + 40000, function() return "Marlow" end)
+	cv.open = true
+	W.fire("Commission", cv)
+	W.step(1.4)
+end end
+L.orders, L.orders2 = orders(20820), orders(20823)
 L.tradegift = trade({ theirs = { uid = "2", coins = 0, sealed = false, things = {} } })
 S.list = L
 local function demo(nights) return function(W) -- the graphics demo's buttons (client/Demo)
