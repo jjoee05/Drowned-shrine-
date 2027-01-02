@@ -77,7 +77,7 @@ return function(Kit)
 		box(a * CF(0, 7.8, 22.4), V(6.4, 0.24, 0.24), "Metal", C.iron) box(a * CF(0, 4.2, 22.4), V(6.4, 0.24, 0.24), "Metal", C.iron) kit:solid(a * CF(0, 7, 22.4), V(6.6, 8, 0.4))
 		S.wallLantern(kit, a * CF(3.2, 11, 9) * A(0, 90, 0), { r = 18 })
 		kit:prop("shop_washing", a * CF(0, 19.5, 6) , nil, 0.42) kit:prop("shop_washing", a * CF(0, 23, 12) * A(0, 0, 0), nil, 0.42)
-		kit:prop("real_crate", a * CF(-2, 0, 9) * A(0, 20, 0)) kit:prop("real_barrel", a * CF(2, 0, 11), nil, 0.95) kit:prop("broom", a * CF(-2.9, 0, 11) * A(0, 90, 8)) kit:prop("cat_sit", a * CF(-2, 1.2, 9), nil, 1)
+		kit:prop("real_crate", a * CF(-2, 0, 9) * A(0, 20, 0)) kit:prop("real_barrel", a * CF(2, 0, 11), nil, 0.95) kit:prop("broom", a * CF(-2.9, 0, 11) * A(0, 90, 8)) kit:prop("cat_sit", a * CF(-2, 1.2, 9), nil, 0.56)
 		kit:text(a * CF(-3.3, 9, -0.3), V(0.1, 0.1, 0.1), "", {})
 		S.frame(kit, a * CF(2.6, 9.4, -0.55), "Smothers' Passage", 3, 0.9)
 		-- arch over the mouth
@@ -302,7 +302,7 @@ return function(Kit)
 		kit:light(CF(q[1], q[2] - 4.4, q[3]), { color = "#ffc074", brightness = 0.6, range = 20, name = "StreetLight" })
 	end
 	kit:prop("shop_washing", CF(70, 27, -17) * A(0, 90, 0), nil, 1.9)
-	kit:prop("cat_sit", CF(45.2, 0, -4) * A(0, 30, 0)) kit:prop("crow", CF(-28.8, 13.3, -12.1) * A(0, 60, 0)) kit:prop("rat", CF(-32.4, 0, -40) * A(0, 200, 0))
+	kit:prop("cat_sit", CF(45.2, 0, -4) * A(0, 30, 0), nil, 0.56) kit:prop("crow", CF(-28.8, 13.3, -12.1) * A(0, 60, 0)) kit:prop("rat", CF(-32.4, 0, -40) * A(0, 200, 0))
 	-- walls that stop players at both ends and behind the rows
 	kit:solid(CF(-98, 15, -17), V(1, 30, 40)) kit:solid(CF(0, 25, -36.5) * CF(0, 6, 0), V(0.1, 0.1, 0.1))
 	require("./lib/lane_wear")(kit, S, Kit)

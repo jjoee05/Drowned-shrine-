@@ -25,7 +25,7 @@ local function bind(map)
 			local l = parts(d)
 			n.chain = { list = l, rest = rest(l), cfs = {} }
 		elseif d:HasTag("HallName") then -- "Guild of Wandmakers": nobody has told us of a Guild yet. Until the letter it is a grey stone with something cut in it once (old PM, 2 Jan)
-			for _, g in d:GetDescendants() do if g:IsA("TextLabel") then table.insert(n.names, g) end end
+			for _, p in parts(d) do if string.find(tostring(p:GetAttribute("Mesh") or p.Name), "own$") then table.insert(n.names, p) end end -- the cut letters; the stone they are cut in stays
 		elseif d:HasTag("HallInside") then
 			for _, p in parts(d) do table.insert(n.inside, { p = p, full = p:GetAttribute("FullT") or p.Transparency }) p:SetAttribute("FullT", n.inside[#n.inside].full) end
 		elseif d:HasTag("HallClosed") then -- "CLOSED for the afternoon": it has been a long one
@@ -55,7 +55,7 @@ local function draw(q)
 	end
 	for _, o in b.inside do o.p.Transparency = if q.leaf.a > 0.001 or q.leaf.b > 0.001 then o.full else 1 end
 	for _, o in b.notice do if o.g then o.g.Enabled = q.chain < 1 else o.p.Transparency = if q.chain < 1 then o.full else 1 end end
-	for _, t in b.names do t.TextTransparency = 0.93 * (1 - math.clamp(q.chain, 0, 1)) end
+	for _, p in b.names do p.Transparency = 1 - math.clamp(q.chain, 0, 1) end
 	for _, f in b.flames do f.Color = Color3.fromRGB(58, 48, 40):Lerp(Color3.fromRGB(255, 207, 134), q.glow) end
 end
 local function glow(k)
