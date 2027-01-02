@@ -23,7 +23,7 @@ for i, ts in times do
 			local a, s = p.CFrame.Position, p.Size / 2
 			lo, hi = R.Vector3.new(math.min(lo.X, a.X - s.X), math.min(lo.Y, a.Y - s.Y), math.min(lo.Z, a.Z - s.Z)), R.Vector3.new(math.max(hi.X, a.X + s.X), math.max(hi.Y, a.Y + s.Y), math.max(hi.Z, a.Z + s.Z))
 		end end
-		if #e.parts > 0 then e.pos, e.size, e.prop, e.lamp = (lo + hi) / 2, hi - lo, c:IsA("Model"), string.find(c.Name, "lantern") or string.find(c.Name, "chandelier") or string.find(c.Name, "candle") table.insert(units, e) end
+		if #e.parts > 0 then e.shell = string.find(c.Name, "vault_wall") or string.find(c.Name, "vault_end") or string.find(c.Name, "vault_roof") e.pos, e.size, e.prop, e.lamp = (lo + hi) / 2, hi - lo, c:IsA("Model"), string.find(c.Name, "lantern") or string.find(c.Name, "chandelier") or string.find(c.Name, "candle") table.insert(units, e) end
 	end
 	for k, q in Show.plan(units, step) do
 		local seen, off = Show.at(q, t)

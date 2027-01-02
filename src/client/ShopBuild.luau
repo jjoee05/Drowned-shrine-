@@ -18,6 +18,7 @@ local function opt(n)
 	local ok, r = pcall(require, m)
 	return m and ok and r or nil
 end
+local WAIT = 8 -- seconds a slow phone gets to fetch the new house while the old one still stands (server/Game keeps it that long)
 local function sound(n, vol, pitch) if Audio and Audio.play then pcall(Audio.play, n, nil, { vol = vol, pitch = pitch }) end end
 local function fx(n, at, p) if FX and FX.has and FX.has(n) then pcall(FX.play, n, at, p) end end
 local function partsOf(m)
@@ -47,6 +48,7 @@ local function gather(groups, hid) -- a step may be laid down in several groups 
 		end
 		if #e.parts > 0 then
 			e.pos, e.size, e.prop = (lo + hi) / 2, hi - lo, c:IsA("Model")
+			e.shell = string.find(c.Name, "vault_wall") ~= nil or string.find(c.Name, "vault_end") ~= nil or string.find(c.Name, "vault_roof") ~= nil
 			e.lamp = string.find(c.Name, "lantern") ~= nil or string.find(c.Name, "chandelier") ~= nil or string.find(c.Name, "candle") ~= nil
 			table.insert(units, e)
 		end
@@ -77,6 +79,15 @@ local function finish(s)
 	ShopBuild.changed:Fire("done", s.step)
 end
 function ShopBuild.busy() return run ~= nil end
+-- has the whole of a map arrived here? (the server writes how many pieces it has: Maps.load)
+function ShopBuild.whole(name)
+	local map = workspace:FindFirstChild(name)
+	local all = map and map:GetAttribute("Pieces")
+	if not map then return false elseif type(all) ~= "number" then return true end
+	local c = 0
+	for _, d in map:GetDescendants() do if d:IsA("BasePart") then c += 1 end end
+	return c >= all * 0.985
+end
 function ShopBuild.start_(step)
 	if run then finish(run) end
 	if not Show.views[step] then return false end
@@ -137,7 +148,8 @@ function ShopBuild.start_(step)
 		if not s.units then
 			local map = workspace:FindFirstChild("Shop" .. step)
 			local groups, n = {}, 0
-			for _, g in if map then map:GetChildren() else {} do if g.Name == "Step_" .. step then table.insert(groups, g) n += #g:GetDescendants() end end
+			for _, g in if map then map:GetChildren() else {} do if g.Name == "Step_" .. step then table.insert(groups, g) end end
+			if map then n = #map:GetDescendants() end
 			if #groups > 0 then
 				-- 2 Jan (Jamie: "things oversized and walls missing, very glitchy"): one frame without a new piece used to count as "it has all come". On a phone the room comes in bursts, so
 				-- the show began with a third of it and the rest popped in at full size around half-risen walls. Now every piece is hidden the moment it lands, and the room rises when
@@ -147,8 +159,9 @@ function ShopBuild.start_(step)
 				s.first = s.first or s.t
 				if n ~= s.count then
 					s.quiet = s.t
-					for _, g in groups do for _, d in g:GetDescendants() do
-						if d:IsA("BasePart") and s.hid[d] == nil then
+					-- the WHOLE new house, not only the new room: its old walls come in bursts too, and until the last of it is here the old house stands (day, 2 Jan)
+					for _, g in { map } do for _, d in g:GetDescendants() do
+						if d:IsA("BasePart") and s.hid[d] == nil and d.Transparency < 1 then
 							s.hid[d] = d.Transparency
 							d.Transparency = 1
 						end
@@ -156,13 +169,23 @@ function ShopBuild.start_(step)
 				end
 				local whole = true
 				local all = map:GetAttribute("Pieces")
-				if type(all) == "number" and s.t - s.first < 5 then
+				if type(all) == "number" and s.t - s.first < WAIT then
 					local c = 0
 					for _, d in map:GetDescendants() do if d:IsA("BasePart") then c += 1 end end
 					whole = c >= all * 0.985
 				end
-				if n == s.count and whole and (s.t - s.quiet >= 0.5 or s.t - s.first >= 5) then
+				if n == s.count and whole and (s.t - s.quiet >= 0.5 or s.t - s.first >= WAIT) then
 					s.units, s.lights = gather(groups, s.hid)
+					-- one frame: the old house goes, the new one stands in its place, and only the new room is still to come
+					for p, tr in s.hid do
+						local new = false
+						for _, g in groups do if p:IsDescendantOf(g) then new = true end end
+						if not new then p.Transparency = tr end
+					end
+					local was = workspace:FindFirstChild("Shop" .. (step - 1))
+					if was then
+						for _, d in was:GetDescendants() do if d:IsA("BasePart") then d.Transparency = 1 elseif d:IsA("Light") or d:IsA("SurfaceGui") or d:IsA("ParticleEmitter") then d.Enabled = false end end
+					end
 					s.plan = Show.plan(s.units, step)
 					s.rise = s.t
 					for _, l in s.lights do l.l.Enabled = false end
@@ -208,7 +231,7 @@ function ShopBuild.start_(step)
 			if #ps > 0 then workspace:BulkMoveTo(ps, cs, Enum.BulkMoveMode.FireCFrameChanged) end
 			if t > Show.RISE * 0.86 then for _, l in s.lights do if not l.unit and l.l.Parent then l.l.Enabled = l.on end end end
 			if t >= Show.RISE then finish(s) end
-		elseif s.t > Show.LENGTH + 3 then finish(s) end -- the map never came: give the player his eyes back
+		elseif s.t > Show.LENGTH + WAIT then finish(s) end -- the map never came: give the player his eyes back
 	end)
 	return true
 end

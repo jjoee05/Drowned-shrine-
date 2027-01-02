@@ -18,7 +18,8 @@ Show.views = {
 	[4] = { { 0, V3(2, 6.4, 6.5), V3(-15, 5.4, 16.4), 64 }, { 2.2, V3(-1, 6.2, 9), V3(-17, 5.6, 16.2), 62 }, { 2.25, V3(2.4, -5.8, 16.4), V3(-6, -9, 15.6), 68, true }, { 4.1, V3(-1.8, -6.6, 17.6), V3(-9.8, -9.6, 15.2), 68 }, { 4.15, V3(-10, 5.8, 13), V3(-21, 5.2, 16.6), 66, true }, { 6.8, V3(-12.4, 5.9, 14.8), V3(-22, 5.3, 16.8), 68 } },
 	-- first the ceiling opens over the customers, as one sees it from the counter; then from the gallery, down through it
 	[5] = { { 0, V3(1, 5.6, 17.8), V3(0.5, 12.6, 5), 70 }, { 3.2, V3(1, 6.2, 15.4), V3(0.3, 16.6, 4), 70 }, { 3.25, V3(-9, 19.6, 18.9), V3(4, 15.4, 5), 70, true }, { 6.6, V3(-9.2, 19, 12), V3(4.4, 13.6, 3.6), 70 } },
-	[6] = { { 0, V3(18.6, 6, 8), V3(31, 14, 28), 66 }, { 2.6, V3(18.8, 12, 7), V3(31, 27, 29), 68 }, { 6.4, V3(18.9, 32.6, 7), V3(31, 33, 30), 72 } },
+	-- up through the open middle of the hall. Until 2 Jan the eye rose at x 18.7, where the galleries are laid: planks as big as doors came down on to the lens, and over them there was no roof (Jamie: "things oversized and walls missing")
+	[6] = { { 0, V3(24, 5.6, 9.5), V3(31, 13, 32), 68 }, { 2.6, V3(24, 13, 10), V3(31, 25, 34), 70 }, { 6.4, V3(24.4, 24.5, 10.5), V3(31, 30, 34), 72 } },
 }
 local function rng(s) s = (s * 7919 + 104729) % 2147483647 return function(a, b) s = (s * 48271) % 2147483647 return a + (b - a) * s / 2147483647 end end
 function Show.plan(units, seed)
@@ -31,12 +32,22 @@ function Show.plan(units, seed)
 		local s, h = u.size, clamp((u.pos.Y - lo) / span, 0, 1)
 		local flat = s.Y < 1.3 and s.X * s.Z > 24
 		local kind, d
-		if u.lamp then kind, d = "lamp", 0.8 + 0.2 * r(0, 1)
+		local near = false -- what the eye passes through or close by does not move: it is there from the first moment
+		for t = 0, Show.LENGTH, 0.35 do
+			local v = Show.camera(seed or 0, t)
+			if v then
+				local p = v.Position - u.pos
+				if math.abs(p.X) < s.X / 2 + 2.5 and math.abs(p.Y) < s.Y / 2 + 2.5 and math.abs(p.Z) < s.Z / 2 + 2.5 then near = true break end
+			end
+		end
+		if near then kind, d = "still", 0
+		elseif u.lamp then kind, d = "lamp", 0.3 + 0.35 * r(0, 1) + 0.15 * h -- one after the other while the rest comes: it used to be all in the dark till the end
+		elseif u.shell or not u.prop and not (flat and h < 0.7) and (s.X * s.Y * s.Z) / math.max(0.05, math.min(s.X, s.Y, s.Z)) > 26 then kind, d = "still", 0 -- the shell first, and at once: roof and high walls, so that nobody ever looks out into the night
 		elseif u.prop then kind, d = "prop", 0.56 + 0.1 * h + 0.16 * r(0, 1)
 		elseif flat and h < 0.75 then kind, d = "floor", 0.02 + 0.3 * h + 0.07 * r(0, 1)
 		elseif h > 0.72 or s.Y < 1.3 then kind, d = "beam", 0.32 + 0.26 * h + 0.08 * r(0, 1)
-		else kind, d = "wall", 0.1 + 0.3 * h + 0.06 * r(0, 1) end
-		out[i] = { kind = kind, delay = d * (Show.RISE - 0.8), len = if kind == "lamp" then 0.55 elseif kind == "prop" then 0.5 else 0.7, tilt = r(-1, 1), side = r(-1, 1), tall = min(7, s.Y) }
+		else kind, d = "wall", 0.02 + 0.08 * r(0, 1) end
+		out[i] = { kind = kind, delay = d * (Show.RISE - 0.8), len = if kind == "still" then 0.3 elseif kind == "lamp" then 0.55 elseif kind == "prop" then 0.5 else 0.7, tilt = r(-1, 1), side = r(-1, 1), tall = min(7, s.Y) }
 	end
 	return out
 end
@@ -50,7 +61,8 @@ function Show.at(q, t)
 	if k >= 1 then return 1, CF() end
 	local left = 1 - settle(k)
 	local seen = clamp(k * 5, 0, 1)
-	if q.kind == "floor" then return seen, CF(0, -1.6 * left, 0)
+	if q.kind == "still" then return seen, CF()
+	elseif q.kind == "floor" then return seen, CF(0, -1.6 * left, 0)
 	elseif q.kind == "wall" then return seen, CF(0, -q.tall * 0.8 * left, 0)
 	elseif q.kind == "beam" then return seen, CF(0, 4.6 * left, 0) * A(0, 0, 0.05 * q.tilt * left)
 	elseif q.kind == "lamp" then return seen, CF(0, 0.5 * left, 0) * A(0.32 * q.tilt * left, 0, 0.32 * q.side * left) end
