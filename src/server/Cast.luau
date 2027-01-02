@@ -380,6 +380,7 @@ function Cast.event(at: string, nth: number?, keep: any?): number
 		end
 	end
 	for _, b in due do
+		if b.hook and os.clock() - (Cast.filmAt or -999) < 75 then continue end -- never two films on end: it keeps for another night
 		Cast.flag("seen_" .. b.id, true)
 		if b.sets then Cast.flag(b.sets, true) end
 		if b.hook then -- seen, not said
@@ -425,9 +426,9 @@ end
 function Cast.goal(key: string, vars: any?, fallback: string?)
 	if key == "night" and State.data.day <= 1 then key = "tut_night" end -- one job, no board to read
 	local s = Util.fill(Toasts.objective[key] or fallback or "", vars)
-	if key == "tut_night" then s = "First of seven legends: The Falling Oak" end
+	if key == "tut_night" then s = "Legend 1 of 7: The Falling Oak" end
 	local legend = if key == "night" and not State.data.flags.endless then DaySeven.next(State.data.flags, State.data.stage) else nil
-	if legend then s = `Core {legend.n} of 7: {legend.title}` end -- the night has one thing to go for, and it is the same thing the Inspector counts
+	if legend then s = `Legend {legend.n} of 7: {legend.title}` end -- the night has one thing to go for, and it is the same thing the Inspector counts
 	local at = DayGoal.spot[key]
 	if s ~= State.data.objective or at ~= State.data.guide then State.patch({ objective = s, guide = at or State.NIL }) end
 end

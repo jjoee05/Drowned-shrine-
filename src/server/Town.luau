@@ -101,7 +101,7 @@ local function passer(k: number)
 		end
 		local dir = if rng() < 0.5 then 1 else -1
 		local i = if dir == 1 then 1 else #pts
-		local side = Vector3.new((rng() - 0.5) * 3, 0, (rng() - 0.5) * 3)
+		local side = Vector3.new((rng() - 0.5) * 2, 0, rng() - 0.5)
 		local mine = if State.data.phase == "Day" and rng() < 0.55 then buyer() else nil
 		local look = if mine then mine.look else CaseGen.look(rng)
 		if not mine then look.person = someone() or look.person end -- the same faces that come to the counter, but never one who stands there now
@@ -111,12 +111,14 @@ local function passer(k: number)
 		local b, sideB = nil, nil
 		if k == 1 and not Cast.onRoad() and rng() < 0.6 then
 			local ahead = pts[i + dir] - pts[i]
-			sideB = side + Vector3.new(-ahead.Z, 0, ahead.X).Unit * (if rng() < 0.5 then 1.9 else -1.9)
+			local apart = Vector3.new(-ahead.Z, 0, ahead.X).Unit * (if rng() < 0.5 then 0.97 else -0.97)
+			side, sideB = side - apart, side + apart -- the middle of the way is between them
 			local lookB = CaseGen.look(rng)
 			lookB.person = someone() or lookB.person
 			b = Actor.spawn("customer", CFrame.new(pts[i] + sideB), { Look = lookB, Who = "passer" }, nil, "Passer")
 			speed = math.min(speed, 4.1)
 			a:SetAttribute("With", true)
+			Actor.mate[a], Actor.mate[b] = b, a
 			b:SetAttribute("With", true)
 			task.spawn(function()
 				while a.Parent and b.Parent do
@@ -139,8 +141,19 @@ local function passer(k: number)
 		local met = false
 		while a.Parent and pts[i + dir] and awake() do
 			i += dir
-			if b and b.Parent then task.spawn(Actor.walk, b, { pts[i] + sideB }, speed) end
-			if not Actor.walk(a, { pts[i] + side }, speed) then break end
+			local there = true
+			if b and b.Parent then -- whoever was held up (a puddle, somebody in the way) catches up, and the one in front dawdles: they arrive together
+				there = false
+				local on = ((pts[i] - a.Position) * Vector3.new(1, 0, 1)).Unit
+				local mate = b
+				local function keep(x, y) return function() return speed * math.clamp(1 + 0.45 * (y.Position - x.Position):Dot(on), 0.45, 1.5) end end
+				task.spawn(function()
+					Actor.walk(mate, { pts[i] + sideB }, keep(mate, a))
+					there = true
+				end)
+				if not Actor.walk(a, { pts[i] + side }, keep(a, mate)) then break end
+			elseif not Actor.walk(a, { pts[i] + side }, speed) then break end
+			for _ = 1, 30 do if there or not (b and b.Parent) then break end task.wait(0.1) end
 			-- stop at the window, wave at whoever is about, or just get on with it
 			local near = nil
 			for _, p in Players.list() do
@@ -169,6 +182,8 @@ local function passer(k: number)
 				a:SetAttribute("LookAt", nil)
 			end
 		end
+		Actor.mate[a] = nil
+		if b then Actor.mate[b] = nil end
 		a:Destroy()
 		if b then b:Destroy() end
 		task.wait(3 + rng() * 14)

@@ -16,7 +16,7 @@ local function sound(name, at, vol, pitch) if Audio and Audio.play then pcall(Au
 local function parts(g) local l = {} for _, d in g:GetDescendants() do if d:IsA("BasePart") then table.insert(l, d) end end return l end
 local function rest(l) local r = {} for i, p in l do r[i] = p.CFrame end return r end
 local function bind(map)
-	local n = { leaves = {}, lights = {}, flames = {}, inside = {}, notice = {} }
+	local n = { leaves = {}, lights = {}, flames = {}, inside = {}, notice = {}, names = {} }
 	for _, d in map:GetDescendants() do
 		if d:HasTag("HallLeaf") then
 			local l = parts(d)
@@ -24,6 +24,8 @@ local function bind(map)
 		elseif d:HasTag("HallChain") then
 			local l = parts(d)
 			n.chain = { list = l, rest = rest(l), cfs = {} }
+		elseif d:HasTag("HallName") then -- "Guild of Wandmakers": nobody has told us of a Guild yet. Until the letter it is a grey stone with something cut in it once (old PM, 2 Jan)
+			for _, p in parts(d) do if string.find(tostring(p:GetAttribute("Mesh") or p.Name), "own$") then table.insert(n.names, p) end end -- the cut letters; the stone they are cut in stays
 		elseif d:HasTag("HallInside") then
 			for _, p in parts(d) do table.insert(n.inside, { p = p, full = p:GetAttribute("FullT") or p.Transparency }) p:SetAttribute("FullT", n.inside[#n.inside].full) end
 		elseif d:HasTag("HallClosed") then -- "CLOSED for the afternoon": it has been a long one
@@ -53,6 +55,7 @@ local function draw(q)
 	end
 	for _, o in b.inside do o.p.Transparency = if q.leaf.a > 0.001 or q.leaf.b > 0.001 then o.full else 1 end
 	for _, o in b.notice do if o.g then o.g.Enabled = q.chain < 1 else o.p.Transparency = if q.chain < 1 then o.full else 1 end end
+	for _, p in b.names do p.Transparency = 1 - math.clamp(q.chain, 0, 1) end
 	for _, f in b.flames do f.Color = Color3.fromRGB(58, 48, 40):Lerp(Color3.fromRGB(255, 207, 134), q.glow) end
 end
 local function glow(k)

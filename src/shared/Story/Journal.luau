@@ -35,7 +35,7 @@ Journal.story = {
 	{ id = "s1", title = "The Stool", text = "One stool, one knife, one bag of twigs. It's a start. It's barely a start.", chapter = 1 },
 	{ id = "s_twig", title = "The Worst One", text = "Sold: one hedge twig, to a man in a very large hat. It coughed. He said it was for company.", chapter = 1, flag = "firstWand" },
 	{ id = "s_cert", title = "The First Certificate", text = "It has a letterhead, an address and the most beautiful signature: a V with a long hooked tail. We're pinning it up.", chapter = 1, flag = "seen_hollow_first" },
-	{ id = "s2", title = "The Cart", text = "Four wheels, one of them square. People have started coming back. One of them brought a bun.", chapter = 2 },
+	{ id = "s2", title = "The Wagon", text = "Four wheels, one of them square. People have started coming back. One of them brought a bun.", chapter = 2 },
 	{ id = "s_hand", title = "Lamps", text = "Brack says that they put lamps out. She says they come at night, for the quiet. We have bought more oil.", chapter = 2, flag = "seen_c2_dawn1" },
 	{ id = "s_back", title = "It Came Back", text = "A wand we sold put out every candle in a house. We remember who took it off us. We remember how politely.", chapter = 2, flag = "seen_wand_back" },
 	{ id = "s_letter", title = "For The Watch", text = "An order came in the Constable's name. She never wrote it. It was a lovely hand, with something very small in the corner.", chapter = 2, flag = "forgedOver" },

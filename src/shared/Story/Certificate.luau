@@ -38,7 +38,7 @@ Certificate.awards = {
 	{ id = "charmer", stat = "charm", min = 1, title = "Eyelashes", text = "{player} fluttered {n} times. The customers have asked for a fan." },
 	{ id = "haggler", stat = "haggled", min = 3, title = "Would Not Budge", text = "{player} went {n} rounds over the price of a stick." },
 	{ id = "wrong", stat = "mismatch", min = 1, title = "That Wasn't Meant To Happen", text = "{player}, {n}. There is still a duck." },
-	{ id = "early", stat = "early", min = 1, title = "First Up", text = "{player} was ready before the kettle was." },
+	{ id = "early", stat = "early", min = 1, title = "First Up", text = "{player} was ready before anybody else." },
 	{ id = "walker", stat = "walked", min = 900, title = "Wore Out A Cobble", text = "{player} was asked to sit down, and did not." },
 	{ id = "forager", stat = "forage", min = 4, title = "Deepest Pockets", text = "{player} brought home {n} things, and a beetle." },
 	{ id = "medic", stat = "revives", min = 1, title = "Would Not Leave Anybody", text = "{player} went back for {n}. In the dark. Without being asked." },

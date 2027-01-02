@@ -54,7 +54,7 @@ return function(Kit)
 	kit:prop("lantern_hand", CF(-5.8, 0, -2.2)) kit:light(CF(-5.8, 1.4, -2.5), { brightness = 0.7, range = 12 })
 	-- hand bell on an iron arm off the back pole
 	S.beam(kit, CF(2.25, 5.75, -5.65).Position, CF(3.02, 5.8, -6.42).Position, 0.07, 0.07, "Metal", C.iron, NC) S.beam(kit, CF(2.27, 5.2, -5.67).Position, CF(2.75, 5.76, -6.15).Position, 0.05, 0.05, "Metal", C.iron, NC) kit:prop("counter_bell", CF(3, 4.8, -6.4), nil, 1.1)
-	kit:prop("newspaper_stack", CF0(-8, 0.2, -1.6), nil, 0.7) kit:prop("cat_sit", CF(9.4, 0, -2.4) * A(0, 30, 0)) kit:prop("broom", CF(12, 0, -1.4) * A(12, 0, 0))
+	kit:prop("newspaper_stack", CF0(-8, 0.2, -1.6), nil, 0.7) kit:prop("cat_sit", CF(9.4, 0, -2.4) * A(0, 30, 0), nil, 0.56) kit:prop("broom", CF(12, 0, -1.4) * A(12, 0, 0))
 	P.place(kit, "Shop1")
 	require("./lib/lane_age")(kit.model, kit.R, Kit) -- bench, 28 Dec: the same weather as the street it stands in
 	require("./lib/town").real(kit, Kit, { lane = false }) -- the houses wear real timber, plaster and tiles (ground chat's world/lib/town.luau; added by the old PM chat)
