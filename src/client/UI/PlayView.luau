@@ -18,6 +18,8 @@ local function mouse(t)
 	t = string.gsub(t, "%f[%a]tap%f[%A]", "click")
 	return t
 end
+-- where these games come from: the mark on this wand. Said the first time each of them comes, or a penny under a thimble seems to fall from the sky
+local MARK = { mending = { "mend", "a mending rune" }, needle = { "stitch", "a needle" }, leaf = { "grow", "a leaf" }, clover = { "cups", "a clover" }, grin = { "birds", "a grin" }, moon = { "stars", "a quiet moon" }, crown = { "surge", "a crown" } }
 local TEACH = {
 	tug = { title = "Pull the whisker", icon = "updown", text = "It has taken root. Push the stick up and away to pull. When it goes red, ease off.", touch = "It has taken root. Hold and drag up and away to pull. When it goes red, ease off.", say = "It shivers before it heaves back." },
 	weave = { title = "Weave the hair", icon = "updown", text = "Three strands. Flick the stick towards the one that shines, just as the ring closes on it.", touch = "Three strands. Tap the side that shines, just as the ring closes on it.", say = "Left over, right over. Mostly." },
@@ -80,7 +82,8 @@ function View.make(id, stage, data, coreColor)
 			local thing = require(game:GetService("ReplicatedStorage").Shared.CraftLesson).thing(p.core)
 			T.text, T.touch = string.gsub(T.text, "{thing}", thing), string.gsub(T.touch, "{thing}", thing)
 		end
-		local V = { key = kind, title = if kind == "catch" then "Catch the " .. require(game:GetService("ReplicatedStorage").Shared.CraftLesson).thing(p.core) else T.title, say = T.say, teach = { icon = T.icon, text = if Theme.device() == "keyboard" then T.mouse or mouse(T.touch) else T.text, touch = T.touch, title = T.title }, noTouchPress = true, game = g, brief = 7 }
+		local mark = MARK[p.rune or "none"]
+		local V = { key = kind, title = if kind == "catch" then "Catch the " .. require(game:GetService("ReplicatedStorage").Shared.CraftLesson).thing(p.core) else T.title, say = if mark and mark[1] == kind and played[kind] == 1 and not p.lesson then `There is {mark[2]} on this one. Let's see what that does.` else T.say, teach = { icon = T.icon, text = if Theme.device() == "keyboard" then T.mouse or mouse(T.touch) else T.text, touch = T.touch, title = T.title }, noTouchPress = true, game = g, brief = 7 }
 		-- one line under the hands: what to do now
 		local touch = Theme.device() == "touch"
 		local line = box(area, p.w / 2, p.h - 38, 1200, 76, { anchor = { 0.5, 0.5 }, z = 20, name = "Prompt" })
