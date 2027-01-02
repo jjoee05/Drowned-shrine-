@@ -45,6 +45,7 @@ function Cast.spot(name: string): CFrame
 end
 function Cast.has(name: string): boolean return (Maps.marker(name, Cast.shop()) or Maps.marker(name, "Street")) ~= nil end
 function Cast.indoors(): boolean return State.data.stage >= 3 end
+Cast.LANE = -14.9 -- the line people walk on in Lantern Lane
 -- way points from the street to a place in the shop (or back, reversed): through the door, never through the wall
 function Cast.path(to: Vector3, from: Vector3?): { Vector3 }
 	local r = {}
@@ -64,6 +65,14 @@ function Cast.path(to: Vector3, from: Vector3?): { Vector3 }
 		end
 		table.sort(way, function(a, b) return math.abs(a.X - from.X) < math.abs(b.X - from.X) end)
 		for _, p in way do table.insert(r, p) end
+	end
+	if from and not Cast.onRoad() and math.abs(to.X - from.X) > 22 then -- along the Lane: down the middle of it, between the lamps and the stalls, and only then across. Straight over, they went through two lamp posts and the rope (characters, 2 Jan)
+		local s = if to.X > from.X then 1 else -1
+		local dest = if #r == 2 and r[1].Z < r[2].Z then r[1] else to -- in by the door: as far as the step before it
+		local start = if #r == 2 and r[1].Z > r[2].Z then r[2] else from
+		local i = if #r == 2 and dest == to then 3 else 1
+		if math.abs(dest.Z - Cast.LANE) > 1.2 then table.insert(r, i, Vector3.new(dest.X - s * 5, dest.Y, Cast.LANE)) end
+		if math.abs(start.Z - Cast.LANE) > 1.2 then table.insert(r, i, Vector3.new(start.X + s * 5, start.Y, Cast.LANE)) end
 	end
 	table.insert(r, to)
 	return r
@@ -371,6 +380,7 @@ function Cast.event(at: string, nth: number?, keep: any?): number
 		end
 	end
 	for _, b in due do
+		if b.hook and os.clock() - (Cast.filmAt or -999) < 75 then continue end -- never two films on end: it keeps for another night
 		Cast.flag("seen_" .. b.id, true)
 		if b.sets then Cast.flag(b.sets, true) end
 		if b.hook then -- seen, not said
@@ -416,9 +426,9 @@ end
 function Cast.goal(key: string, vars: any?, fallback: string?)
 	if key == "night" and State.data.day <= 1 then key = "tut_night" end -- one job, no board to read
 	local s = Util.fill(Toasts.objective[key] or fallback or "", vars)
-	if key == "tut_night" then s = "First of seven legends: The Falling Oak" end
+	if key == "tut_night" then s = "Legend 1 of 7: The Falling Oak" end
 	local legend = if key == "night" and not State.data.flags.endless then DaySeven.next(State.data.flags, State.data.stage) else nil
-	if legend then s = `Core {legend.n} of 7: {legend.title}` end -- the night has one thing to go for, and it is the same thing the Inspector counts
+	if legend then s = `Legend {legend.n} of 7: {legend.title}` end -- the night has one thing to go for, and it is the same thing the Inspector counts
 	local at = DayGoal.spot[key]
 	if s ~= State.data.objective or at ~= State.data.guide then State.patch({ objective = s, guide = at or State.NIL }) end
 end

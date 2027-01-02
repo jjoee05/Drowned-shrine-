@@ -407,6 +407,7 @@ function T.real(kit, _, o)
 				local c = p.Color
 				local l = c.R * 0.3 + c.G * 0.59 + c.B * 0.11 -- the letters are light, so the board is dark: a cream board becomes ox-blood
 				local group = kit:prop("lane_sign_" .. key, p.CFrame, { colors = { paint = if l > 0.5 and kind == "hang" then "#d8bd86" elseif l > 0.5 then "#5a2e26" else "#" .. C3.new(math.min(1, c.R * 0.95), math.min(1, c.G * 0.95), math.min(1, c.B * 0.95)):ToHex() } })
+				if p:HasTag("HallName") then kit:tag("HallName", group) end -- its letters come with the Guild's letter (client/HallDoor)
 				group.Parent = p.Parent
 				if hidden(p) then
 					for _, d in group:GetDescendants() do

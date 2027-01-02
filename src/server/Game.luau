@@ -236,7 +236,7 @@ function Game.ready(p: Player, on: boolean)
 	for _, q in Players.list() do if Players.info(q).ready then first = false end end
 	Players.setReady(p, on)
 	if on and D.phase == "Dawn" then
-		if first then Economy.stat(p, "early", 1) end
+		if first and #Players.list() > 1 then Economy.stat(p, "early", 1) end
 		Net.all("Sound", "shop_bell", Cast.spot("Bell").Position)
 		Net.all("FX", "bell", Cast.spot("Bell"), {})
 	end
@@ -313,6 +313,7 @@ local function newCart()
 	local cart = Items.cart(D.upgrades)
 	local good = Items.upgrade["cart" .. cart]
 	Gate.fetch({ Items.roads[cart] }) -- its shapes first, unseen, so that nothing is missing when the lamps come on
+	Cast.filmAt = os.clock()
 	Net.all("Cutscene", "NewCart", { cart = cart, name = good.name, line = string.match(good.desc or "", "^[^%.]+%."), seconds = 14 }) -- client/Story: the moth lights it, lamp by lamp
 	task.wait(1.0)
 	for who in table.clone(Cast.actors) do Cast.remove(who) end
@@ -337,6 +338,7 @@ local function moveHouse()
 	local from, to = D.stage, D.stage + 1
 	Crafting.stopAll()
 	Gate.fetch(if from == 1 then { "Street", Maps.shopName(to) } else { Maps.shopName(to) })
+	Cast.filmAt = os.clock()
 	Net.all("Cutscene", "ShopUpgrade", { from = from, to = to, name = Items.stages[to].name, seconds = 7 })
 	task.wait(1.4) -- the screen is dark by now
 	for who in table.clone(Cast.actors) do Cast.remove(who) end
@@ -422,7 +424,7 @@ local function newOrder()
 		order.minGrade = math.clamp(math.floor(g[math.ceil(#g * 0.6)] or 30), 20, order.minGrade)
 	end
 	State.patch({ order = order, flags = D.flags })
-	Cast.toast("order_new", { name = order.from, day = order.due, coins = order.reward }, "An order from {name}: {coins} coins, by day {day}", "info", "book")
+	Cast.toast("order_new", { name = order.from, day = order.due, coins = order.reward, want = order.want }, "{name} has written for a wand: \"{want}\". {coins} coins, by day {day}", "info", "book")
 end
 local function consequences(): string? -- robberies and curses that are due today; returns the newspaper event
 	local event = nil
@@ -523,7 +525,7 @@ local function planDay(event: string?)
 		for i, c in cases do
 			if c.special == nil then
 				c.quick = true
-				if i % 3 ~= 0 then c.want = { id = "any", text = "Anything, quickly", aff = {}, budgetMul = 0.9, lines = { "Anything!" }, thanks = { "Ta!", "Perfect. Bye!", "You're a star. Must run!" } } c.wantLine, c.wish = DayLines.next(rng, "hurry"), nil end
+				if i % 3 ~= 0 then c.want = { id = "any", text = "Anything, quickly", aff = {}, budgetMul = 0.9, lines = { "Anything!" }, thanks = { "Ta!", "Perfect. Bye!", "You're a star. Must run!" } } c.wantLine, c.wish, c.questions = DayLines.next(rng, "hurry"), nil, {} end
 			end
 		end
 	elseif kind == "collector" then

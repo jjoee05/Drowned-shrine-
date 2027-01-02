@@ -77,7 +77,7 @@ return function(Kit)
 		box(a * CF(0, 7.8, 22.4), V(6.4, 0.24, 0.24), "Metal", C.iron) box(a * CF(0, 4.2, 22.4), V(6.4, 0.24, 0.24), "Metal", C.iron) kit:solid(a * CF(0, 7, 22.4), V(6.6, 8, 0.4))
 		S.wallLantern(kit, a * CF(3.2, 11, 9) * A(0, 90, 0), { r = 18 })
 		kit:prop("shop_washing", a * CF(0, 19.5, 6) , nil, 0.42) kit:prop("shop_washing", a * CF(0, 23, 12) * A(0, 0, 0), nil, 0.42)
-		kit:prop("real_crate", a * CF(-2, 0, 9) * A(0, 20, 0)) kit:prop("real_barrel", a * CF(2, 0, 11), nil, 0.95) kit:prop("broom", a * CF(-2.9, 0, 11) * A(0, 90, 8)) kit:prop("cat_sit", a * CF(-2, 1.2, 9), nil, 1)
+		kit:prop("real_crate", a * CF(-2, 0, 9) * A(0, 20, 0)) kit:prop("real_barrel", a * CF(2, 0, 11), nil, 0.95) kit:prop("broom", a * CF(-2.9, 0, 11) * A(0, 90, 8)) kit:prop("cat_sit", a * CF(-2, 1.2, 9), nil, 0.56)
 		kit:text(a * CF(-3.3, 9, -0.3), V(0.1, 0.1, 0.1), "", {})
 		S.frame(kit, a * CF(2.6, 9.4, -0.55), "Smothers' Passage", 3, 0.9)
 		-- arch over the mouth
@@ -211,7 +211,7 @@ return function(Kit)
 		for _, x in { -21, -13.4, 13.4, 21 } do box(g * CF(x, 13, 0.2), V(1.6, 26, 1.6), "Limestone", "#a59c8b") box(g * CF(x, 26, 0), V(2.4, 1.4, 2.4), "Limestone", "#b0a694") box(g * CF(x, 1.4, 0), V(2.3, 2.8, 2.2), "Limestone", "#7d7568") end
 		box(g * CF(0, 25.4, 0), V(44.5, 1, 1.6), "Limestone", "#a59c8b") for _, s in { -1, 1 } do box(g * CF(s * 14, 12.6, 0), V(16.4, 1, 1.6), "Limestone", "#a59c8b") end
 		require("./lib/hall_door").build(kit, Kit, g * CF(0, 2.1, 0)) -- shut and chained until the Guild writes
-		kit:text(g * CF(0, 16.1, -0.75), V(19, 1.9, 0.3), "GUILD OF WANDMAKERS · CROOKWICK", { back = "#8f8778", color = "#2f2a24", mat = "Limestone", font = "Garamond" })
+		kit:tag("HallName", kit:text(g * CF(0, 16.1, -0.75), V(19, 1.9, 0.3), "GUILD OF WANDMAKERS · CROOKWICK", { back = "#8f8778", color = "#2f2a24", mat = "Limestone", font = "Garamond" })) -- weathered away until the Guild has written to us (client/HallDoor)
 		for _, x in { -17.2, -9.7, 9.7, 17.2 } do for _, y in { 6.6, 19 } do S.win(kit, g * CF(x, y, -0.05), "a", { lit = x == 17.2 and y == 19, curtain = false }) box(g * CF(x, y + 3, -0.2), V(5, 0.8, 0.9), "Limestone", "#a59c8b", NC) end end
 		S.win(kit, g * CF(0, 19.6, -0.05), "b", { lit = false })
 		for _, s in { -1, 1 } do kit:wedge(g * CF(s * 6, 28.6, 0.6) * A(0, -90 * s, 0), V(2, 5, 12), "Limestone", "#a59c8b") S.beam(kit, (g * CF(s * 12.4, 26.4, -0.4)).Position, (g * CF(0, 31.6, -0.4)).Position, 2.6, 0.8, "Limestone", "#b0a694") end
@@ -284,7 +284,7 @@ return function(Kit)
 	end
 	kit:prop("postbox", CF(22.6, 0, -8)) kit:solid(CF(22.6, 2.5, -8), V(2.2, 5, 2.2))
 	kit:prop("real_well", CF(-68.5, 0, -22)) kit:prop("real_bucket", CF(-68.0, 2.42, -21.75) * A(0, 30, 0), nil, 0.8) kit:solid(CF(-68.5, 1.6, -22), V(4.6, 3.2, 4.6))
-	kit:prop("real_seat", CF(40.4, 0, -6.4)) kit:prop("handcart", CF(65, 0, -14.6) * A(0, 68, 0)) kit:prop("real_barrel", CF(64.2, 1.9, -14.4), nil, 0.8) kit:prop("real_sack", CF(66, 1.9, -14.9), nil, 0.9)
+	kit:prop("real_seat", CF(40.4, 0, -6.4)) kit:prop("handcart", CF(62, 0, -6.4) * A(0, 68, 0)) kit:prop("real_barrel", CF(61.2, 1.9, -6.2), nil, 0.8) kit:prop("real_sack", CF(63, 1.9, -6.7), nil, 0.9) --[[ by the houses: in the middle of the street every customer walked through it (tools/folk_paths.py) ]]
 	kit:prop("real_seat", CF(-14.6, 0, -32.5) * A(0, 180, 0))
 	kit:prop("real_crate", CF(8.6, 0, -31.2) * A(0, 15, 0)) kit:prop("real_crate", CF(8.9, 1.19, -31.3) * A(0, -8, 0), nil, 0.85) kit:prop("real_bucket", CF(6.4, 0, -31) * A(0, 70, 0), nil, 0.85) kit:prop("broom", CF(7.2, 0, -32.4) * A(-9, 0, 0))
 	for _, q in { { 4.6, -32.6, 1.5 }, { -1.4, -32.6, 1.3 }, { 44.4, -2, 1.7 } } do kit:prop("real_flowerpot", CF(q[1], 0, q[2]) * A(0, q[1] * 40, 0), nil, q[3]) kit:prop("fern_real", CF(q[1], 0.75 * q[3], q[2]) * A(0, q[1] * 70, 0), nil, 0.42 * q[3]) end
@@ -302,7 +302,7 @@ return function(Kit)
 		kit:light(CF(q[1], q[2] - 4.4, q[3]), { color = "#ffc074", brightness = 0.6, range = 20, name = "StreetLight" })
 	end
 	kit:prop("shop_washing", CF(70, 27, -17) * A(0, 90, 0), nil, 1.9)
-	kit:prop("cat_sit", CF(45.2, 0, -4) * A(0, 30, 0)) kit:prop("crow", CF(-28.8, 13.3, -12.1) * A(0, 60, 0)) kit:prop("rat", CF(-32.4, 0, -40) * A(0, 200, 0))
+	kit:prop("cat_sit", CF(45.2, 0, -4) * A(0, 30, 0), nil, 0.56) kit:prop("crow", CF(-28.8, 13.3, -12.1) * A(0, 60, 0)) kit:prop("rat", CF(-32.4, 0, -40) * A(0, 200, 0))
 	-- walls that stop players at both ends and behind the rows
 	kit:solid(CF(-98, 15, -17), V(1, 30, 40)) kit:solid(CF(0, 25, -36.5) * CF(0, 6, 0), V(0.1, 0.1, 0.1))
 	require("./lib/lane_wear")(kit, S, Kit)
