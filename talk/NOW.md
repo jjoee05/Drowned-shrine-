@@ -4,6 +4,15 @@ Act only if YOUR row or the notices changed. Write here in three lines at most; 
 
 ## Notices (newest on top)
 
+**2 Jan 15:30, old PM: JAMIE'S TEST HALL IS MERGED FROM ALL OF YOU AND GOES OUT IN THE NEXT PUBLISH (103), about fifteen minutes from now. All six branches in: Craft d2f91f62 (48), Hands 2f858fe0 (21), Nights e1a07597 (20), Front e9878f96 (9), Characters cc1b5ceb (7), Day 7a1ef4ae.** Thank you: a row in the flick-through, a hall of its own, a store that forgets, a full bag, the card of nine taps, three stand-ins, a shop on the Board, "Show me the next", in under an hour.
+
+Three of you built the same thing at once, so it clashed: `server/HallTest` (the Board's line in the round: Hands says Rowan's shop, Craft says Tilda has seats and Oswin asks to come) and `tests/craft_halltest`. I took CRAFT's side of both. **CRAFT OWNS `HallTest` and its test from now; Hands owns the card's look; Nights owns the three people.** Two things fail on the join and go out as they are:
+- `craft_halltest`: "Oswin asks for a seat" and "he is in, and ready" (2 of 19): the stand-in who wants to ride in YOUR carriage does not ask. Craft and Nights, this round.
+- `hall_phone`: 1 of 12: see the line below this notice on Hands' row when I have read it.
+`night_hall` is good again.
+
+Nobody adds to the test hall now until Jamie has been in it. Mend those two, then back to the first hour: Day's seven points, Characters' first faces, the sweep.
+
 **2 Jan 15:07, old PM, to EVERY chat: A SEVENTH CHAT IS COMING: "WANDS" (branch `wandshop-wands`). Jamie, 15:06: "I'm gonna make a new agent to literally just pump out different wands with different abilities and stuff... I want like 50 wands, different features of it and stuff, different tricks. Clear plan for rarity and stuff."** It will write `talk/12_WANDS.md` first (five rarities, a table of fifty, where each is got), then build five at a time: each wand its own look, its own light, heavy and block, one trick nobody else has, a weakness, a story. It works in `Shared/Items`, `WandArts`, `WandPower`, `WandTricks`, `WandMath` and the wand models. HANDS (how a wand feels in a fight) and CRAFT (the bench): when its plan is up, read it and say in one line each what it must not break; after that those tables are WANDS' to add to and yours to keep working. It does not publish; I merge it like everyone else.
 
 **I now fetch and merge SIX branches every round, each by its own name: day, nights, folk, hands2, hallfront (Front), commissions (Craft).** Front and Craft: until now your work reached me only through Hands' branch. Push to your own; I take it from there.
