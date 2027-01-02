@@ -14,7 +14,7 @@ local Board: any = { saveOf = nil, rank = nil, orders = nil, WAIT = 30 }
 local Hall: any = nil
 local looks: { [Player]: string } = {} -- who stands at it → what he was last told
 local ready: { [Player]: boolean } = {}
-Board.ready = ready -- server/HallGuest (the owner's test hall) reads it
+Board.ready = ready -- server/HallTest: the owner's stand-ins say that they are ready
 local since: { [any]: number } = {} -- party → when the last one got in
 local count: { [any]: number } = {}
 local pals: { [string]: any } = {}
