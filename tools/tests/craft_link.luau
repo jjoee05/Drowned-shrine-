@@ -51,6 +51,9 @@ check(#Link.clean(many, all) == 6, "six at most")
 local two = Link.merge({ Link.clean({ { kind = "scorch" } }, { "bind" }), Link.clean({ { kind = "crack", at = 0.5 } }, { "carve" }) })
 check(two[1].kind == "crack" and two[2].kind == "scorch", "in the order it was made")
 check(Link.history({}) == "Made without a slip.", "clean label")
+local old = { a = { marks = { { kind = "gouge", at = 0.5 }, { kind = "scorch" }, { kind = "gouge", at = 0.5 } } }, b = { marks = { { kind = "gouge", at = 0.31 } } }, c = {}, d = 7 }
+Link.mend(old) Link.mend(nil)
+check(#old.a.marks == 1 and old.a.marks[1].kind == "scorch" and #old.b.marks == 1 and old.c.marks == nil, "old saves: knots are no gouges, real ones stay")
 -- the games of today (Shared/CraftPlay): they have a kind. Only what the player did wrong is written down, never that the wood has a knot
 local STEP = { carve = "carve", catch = "core", tug = "core", weave = "core", charm = "core", rebirth = "core", heart = "core", brand = "bind", dip = "bind", collar = "bind", silver = "bind", amber = "bind", spiral = "bind", candles = "flick", birds = "flick" }
 local function today(kind, g, score, events)
