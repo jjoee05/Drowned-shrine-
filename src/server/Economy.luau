@@ -238,7 +238,8 @@ function Economy.buy(p: Player, id: any): boolean
 	if u.effect.rep then Economy.rep(u.effect.rep) end
 	Players.maxHp = 100 + Economy.effect("hp")
 	Players.restoreAll()
-	Cast.toast("upgrade_bought", { player = p.DisplayName, item = u.name }, "{item}: ours now.", "good", "star")
+	if string.sub(id, 1, 4) == "cart" then Cast.toast("cart_paid", { item = u.name }, "{item}: paid for. It's on its way.", "good", "star") -- it comes when whoever is here has gone
+	else Cast.toast("upgrade_bought", { player = p.DisplayName, item = u.name }, "{item}: ours now.", "good", "star") end
 	Net.all("Sound", "coin")
 	return true
 end

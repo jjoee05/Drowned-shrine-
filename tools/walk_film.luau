@@ -8,7 +8,7 @@ local function load(n)
 	return cache[n]
 end
 local Walk = load("CraftWalk")
-local map = serde.decode("json", fs.readFile("build/maps/Workroom.json"))
+local map = serde.decode("json", fs.readFile("build/maps/" .. (require("@lune/process").env.PLACE or "Workroom") .. ".json"))
 local m = {}
 for _, k in map.markers do m[k.name] = R.CFrame.new(table.unpack(k.cf)) end
 local w = Walk.new(m.Origin, m.WandRest, 4)

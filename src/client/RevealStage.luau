@@ -48,7 +48,7 @@ function R.start(wand, o)
 			pace = if band <= 4 then math.min(1.7, 1 + n * 0.05) else math.min(1.25, 1 + n * 0.02) })
 		if roll then roll.o.thin = game:GetService("UserInputService").TouchEnabled roll.o.ref = Show.new({ walk = walk, grade = 99, family = "plain", color = style.color, seed = h }) end
 		if not Stage.play("flick", "reveal", roll or show) then return false end
-		local map = workspace:FindFirstChild("Workroom")
+		local map = Stage.map()
 		local g = map and map:FindFirstChild("Light3", true)
 		if g then for _, d in g:GetDescendants() do if d:IsA("Light") then table.insert(lamps, { d, d:GetAttribute("Base") or d.Brightness }) end end end
 		local t0 = os.clock()
