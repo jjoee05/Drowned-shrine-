@@ -99,6 +99,20 @@ def outfit(b,shirt='#d8cbb0',body='#5a3a26',kind='Tweed',edge='#2c1c12',neck='#e
     if not skirt:s.clip(np.maximum(s.P[:,1]-(hy+hem+.16),s.arm()-.5)) # of the trunk only: under a short waistcoat the sleeves lost their ends (characters, 2 Jan)
     x,y,z=s.P.T;seen=np.where(z<.05,np.maximum(.34-np.abs(x),0)*((y>low-.15)|(y<hy+.2)),0);s.clip(np.maximum(s.arm()-.015,seen-.02)) # nor what nobody can see under it
     s.put(T,shirt,.30)
+    # the neckband of the shirt: between the neckcloth and the edge of the shirt there was NOTHING (the skin under the old jackets is long gone) and one saw the forest through his throat (characters, 2 Jan)
+    n=b.B['Neck'];K=28;A=np.arange(K)*2*np.pi/K;q=s.P[(s.arm()<.35)&(s.P[:,1]>n[1]-.55)];c0=np.array([n[0],n[2]+.03]);th=np.arctan2(q[:,0]-c0[0],-(q[:,2]-c0[1]));rr=np.hypot(q[:,0]-c0[0],q[:,2]-c0[1]);ry=[]
+    for a_ in A:
+        h=np.abs(np.angle(np.exp(1j*(th-a_))))<.22
+        if not h.any(): ry.append((.40,n[1]-.20));continue
+        e_=np.argsort(-(q[h][:,1]-rr[h]*.6))[:3];ry.append((rr[h][e_].mean(),q[h][:,1][e_].mean()))
+    ry=np.array(ry)
+    for _ in range(2): ry=(np.roll(ry,1,0)+2*ry+np.roll(ry,-1,0))/4
+    P=[];I=[];wi=abs(b.B['UpperArmL'][0])/.60*.185
+    for f_ in(0,.3,.6,.85,1.,1.12): # from inside the neckcloth down to the edge of the shirt, and a thumb's breadth in under it
+        r_=wi+(ry[:,0]-.012-wi)*min(f_,1)+(.05 if f_>1 else 0);y_=(n[1]+.07)+(ry[:,1]-n[1]-.07)*min(f_,1)**.8-(.085 if f_>1 else .012*f_);side=ss(.30,.75,np.abs(np.angle(np.exp(1j*A))))*ss(0,.5,f_);y_=y_-.060*side;r_=r_-.022*side;P+=[[c0[0]+r_[k]*np.sin(a_),y_[k],c0[1]-r_[k]*np.cos(a_)] for k,a_ in enumerate(A)]
+    for i in range(5):
+        for k in range(K): u_,v_,w_,x_=i*K+k,i*K+(k+1)%K,(i+1)*K+k,(i+1)*K+(k+1)%K;I+=[[u_,v_,w_],[v_,x_,w_]]
+    P=np.array(P);hi=ss(n[1]-.06,n[1]+.07,P[:,1]);join(b,'collar_Linen',T,[(P,facing(P,np.array(I),[n[0],n[1]-.5,c0[1]]),.92)],shirt,lambda P:{'Neck':hi*.6,'Chest':1-hi*.6})
     # the neckcloth: wound twice, knotted, two short ends
     n=b.B['Neck'];L=[];wd=abs(b.B['UpperArmL'][0])/.60 # a slighter neck, a closer cloth; and behind it stays inside the collar
     for k,(h,r) in enumerate(((-.02,.245*wd),(.055,.225*wd),(.12,.205*wd))):

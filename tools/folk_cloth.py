@@ -98,7 +98,7 @@ def cloth(b):
     else: cover(b,sl,body,.12,.11)
     g=u8(body['COLOR_0']);c=body['COLOR_0'][:,:3].astype(float)/g;l=c@[.2126,.7152,.0722];md=np.median(l);k=np.clip((md*.97-l)/(md*.35),0,1)[:,None];c=c+k*(np.median(c,0)*(.90+.10*l[:,None]/md)-c);body['COLOR_0'][:,:3]=(c if g==1 else np.round(np.clip(c,0,1)*g)).astype(body['COLOR_0'].dtype) # what lay under the sleeve was painted as black as a cellar
 def crown(b): # the forehead of whoever wears a hat came out through the felt
-    H=[m['POSITION'].astype(float) for n,m in b.M.items() if n.startswith(('hat_Felt','hat_Straw'))]
+    H=[m['POSITION'].astype(float) for n,m in b.M.items() if n.startswith(('hat_Felt','hat_Straw','hat_Tweed'))]
     if not H: return
     H=np.concatenate(H);e=b.B['EyeR'];S=np.concatenate([m['POSITION'].astype(float) for n,m in b.M.items() if n.startswith('head') and n.endswith('_Skin')]);S=S[S[:,1]>e[1]+.10];c=(S.max(0)+S.min(0))/2;ang=lambda p:np.arctan2(p[:,0]-c[0],p[:,2]-c[2]);rad=lambda p:np.hypot(p[:,0]-c[0],p[:,2]-c[2]);ha,hr=ang(H),rad(H)
     for n,m in b.M.items():
@@ -179,7 +179,7 @@ def buttons(b): # coats and blouses were shut by nothing. Horn on a coat, bone o
     if a@(Q[I[0]].mean(0)-mid)<0: I=I[:,::-1]
     F=full(m,len(b.names))[src];b.add('button_Leather',n0,Q,I,np.array(C),{b.names[j]:F[:,j] for j in np.where(F.any(0))[0]})
 def under_hat(b): # and no lock of hair through the brim
-    H=[m['POSITION'].astype(float) for n,m in b.M.items() if n.startswith(('hat_Felt','hat_Straw'))];L=b.M.get('locks_Hair')
+    H=[m['POSITION'].astype(float) for n,m in b.M.items() if n.startswith(('hat_Felt','hat_Straw','hat_Tweed'))];L=b.M.get('locks_Hair')
     if not H or L is None: return
     H=np.concatenate(H);P=L['POSITION'].astype(float)
     for a in range(0,len(P),400):
