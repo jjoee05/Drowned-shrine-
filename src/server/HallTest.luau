@@ -137,7 +137,7 @@ end
 -- "Show me the next thing": round the hall, one place after another, and what to try there. { the mark, where to stand from it (studs), what is said }
 T.ROUND = {
 	{ "Clerk", Vector3.new(-5, 0, 0), "The Clerk. Press Talk: he says something about what you have done." },
-	{ "Board", Vector3.new(4.2, 0, 0), "The Board: today's three orders, and who needs a hand in his shop. You have a wand for each order in your bag." },
+	{ "Board", Vector3.new(4.2, 0, 0), "The Board: today's three orders, and who needs a hand in his shop. Wren does: ask to come along, he lets you in, say you are ready. Or call your own carriage, and he asks you." },
 	{ "Case", Vector3.new(0, 0, 0), "Your own glass case. Look closer, and choose which wand everybody sees." },
 	{ "Table1", Vector3.new(0, 0, -6), "A trading table. Sit down, lay a wand or coins on it, press the seal." },
 	{ "Ring", Vector3.new(0, 0, -7), "The ring. Step in for a friendly duel; nobody loses anything." },
@@ -205,6 +205,7 @@ function T.start(Saves, Room)
 	end
 	for _, p in Players.list() do came(p) end
 	Players.joined:Connect(came)
+	require("./HallGuest").start(require("./Hall"), require("./HallBoard")) -- a shop on the Board, though nobody else is here
 	Net.on("HallTest", function(p, what)
 		if what == "home" then return T.home(p) end
 		local said = T.press(p, what, Saves, Room)

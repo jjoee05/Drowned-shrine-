@@ -40,6 +40,14 @@ do
 		local at = root and root.Position
 		ok(at and at.Y > 0.5 and at.Y < 6 and math.abs(at.X) < 60 and at.Z > 0 and at.Z < 100, T.ROUND[i][1] .. ": where does he stand?")
 	end
+	local Hall, Board, W = w.require("src/server/Hall.luau"), w.require("src/server/HallBoard.luau"), w.require("src/server/HallGuest.luau").WREN -- the shop on the Board
+	if not Hall.parties[W] then w.run(10) end
+	ok(#Board.view(p).shops == 1, "a shop on the Board")
+	Hall.ask(p, W) w.run(6)
+	ok(Board.view(p).mine ~= nil, "Wren lets him in")
+	Board.ready[p] = true w.run(6)
+	ok(Board.view(p).mine and Board.view(p).mine.going, "and drives when he is ready") w.run(4)
+	ok(Board.view(p).mine == nil and p.Parent ~= nil, "he stands in the hall again")
 	w.run(130) -- two rounds of the hall's own writing
 	Room.away({ p }) w.run(2)
 	ok(flat(S.shop_1.data) == before and S.shop_1.lock == nil, "HIS SAVE IS AS IT WAS")
