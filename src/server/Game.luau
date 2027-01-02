@@ -1206,10 +1206,7 @@ end
 -- THE FLICK-THROUGH (Jamie, 28 Dec 15:33: "a flick through on the left hand side where I can see all of the levels myself without having to play through the game").
 -- Only the game's owner. Nothing is saved while he looks; "home" puts his own game back where it was. Client: client/Tour.
 local tourHome: number? = nil
-local function owner(p: Player): boolean
-	local ok, yes = pcall(function() return game:GetService("RunService"):IsStudio() or (game.CreatorType == Enum.CreatorType.User and p.UserId == game.CreatorId) end)
-	return ok and yes == true
-end
+local function owner(p: Player): boolean return require("./HallTest").may(p) end
 function Game.tour(p: Player, to: any)
 	if not owner(p) then return end
 	if to == "hall" then -- the test hall, a server of its own (server/HallTest). First everything back as it was, so that his own shop is what is written down when he leaves
