@@ -9,6 +9,15 @@ local function check(ok, m) if not ok then fails += 1 print("FAIL " .. m) end en
 local function rng() s = (s * 48271) % 2147483647 return s / 2147483647 end
 local seen = { { "ash", "feather" }, { "oak", "birch", "whisker" }, { "willow", "heartwood" }, { "unicorn_given" }, { "yew", "serpent" }, { "stormpine", "phoenix" }, { "emberwood", "dragon_cinder" }, { "ghostwood", "dragon_pale_given" } }
 local mats, before = {}, 0
+do -- ten wands: it is said when the lucky one is near, and when it was it
+	local d, said = { stage = 1, upgrades = {}, materials = {}, flags = { wandsMade = 0 } }, {}
+	for w = 1, 10 do
+		local m = Luck.of(d)
+		d.flags.wandsMade += 1
+		said[w] = Luck.tenthLine({ tenth = m.tenth, left = Luck.of(d).left }) ~= nil
+	end
+	for w = 1, 10 do check(said[w] == (w == 7 or w == 9 or w == 10), "the lucky tenth, said at wand " .. w) end
+end
 for b = 1, 8 do
 	for _, id in seen[b] do mats[id] = 6 end
 	local pats = {} for _, q in Items.patterns do if q.art and q.ch <= math.max(1, b - 2) then pats[q.id] = 1 end end

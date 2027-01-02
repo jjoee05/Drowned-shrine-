@@ -148,12 +148,23 @@ return function(ui, d)
 			if put and put ~= "none" and family(put) ~= family(wand.core) and ((ui.data.flags or {}).wandsMade or 99) <= 6 then
 				odd = text(label, `You put in: {string.lower(Draw.mat(put).name)}. Luck had other ideas.`, 0, 830, W, 38, { font = F.hand, size = 34, align = "c", v = "m", color = C.cream, stroke = 2, strokeColor = dark, z = 3, name = "Odd", scaled = true, min = 24 })
 			end
+			local arts = nil
 			if okA and ((ui.data.day or 2) > 1 or ui.data.demo) then -- not on the first day: nobody has fought anything yet, the words would mean nothing
-				local arts = text(label, `Tap: {art.light.name}   ·   Hold: {art.heavy.name}`, 0, 830, W, 38, { font = F.head, size = 31, align = "c", v = "m", color = C.cream, stroke = 2, strokeColor = dark, z = 3, name = "Arts", scaled = true, min = 22 })
-				if odd then
-					arts.Visible = false
-					task.delay(4.5, function() if arts.Parent then odd.Visible, arts.Visible = false, true end end)
-				end
+				arts = text(label, `Tap: {art.light.name}   ·   Hold: {art.heavy.name}`, 0, 830, W, 38, { font = F.head, size = 31, align = "c", v = "m", color = C.cream, stroke = 2, strokeColor = dark, z = 3, name = "Arts", scaled = true, min = 22 })
+			end
+			local tenth, tell = Luck.tenthLine(q), nil
+			if tenth then
+				tell = text(label, tenth, 0, 830, W, 38, { font = F.hand, size = 34, align = "c", v = "m", color = C.honey, stroke = 2, strokeColor = dark, z = 3, name = "Tenth", scaled = true, min = 24 })
+			end
+			-- one line at a time in the same place, four and a half seconds each; the last one stays
+			local turn = {}
+			for i, l in { odd or false, tell or false, arts or false } do if l then table.insert(turn, l) end end
+			for i, l in turn do
+				l.Visible = i == 1
+				if i > 1 then task.delay(4.5 * (i - 1), function()
+					if not l.Parent then return end
+					turn[i - 1].Visible, l.Visible = false, true
+				end) end
 			end
 			Theme.pop(r, 1.4 + 0.12 * roll.r)
 			Theme.pop(n, 2)

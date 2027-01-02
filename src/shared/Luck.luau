@@ -135,6 +135,13 @@ Luck.NEWS = {
 	[7] = "New at the bench: the strings of two more dragons. And far more luck.",
 	[8] = "The best bench there is. Nothing in the world gives more luck.",
 }
+-- every tenth wand has five times the luck: said on the new wand's page when it is near, and when it was it. roll = CraftReveal's
+function Luck.tenthLine(roll): string?
+	if roll.tenth then return "That was a lucky one: every tenth wand has five times the luck." end
+	if roll.left == 0 then return "The next wand is a lucky one: five times the luck!" end
+	if roll.left == 2 then return "Two more, then a lucky one: every tenth has five times the luck." end
+	return nil
+end
 function Luck.task(data, rng, last)
 	local level = Luck.level(data)
 	last = last or {}
