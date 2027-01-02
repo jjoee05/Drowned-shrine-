@@ -60,8 +60,8 @@ Regulars.list = {
 		tale = { "Oh, no. They're very good company, and nobody's ever been rude.", "There's one with no name on it. I've started giving it a wave. You'd want somebody to.", "I scraped the moss off. It says 'Wick'. That's all it says. Nobody comes.", "Somebody came. An old gentleman, in a very large hat. I went and dug something else for a while." },
 		likes = { yew = "Oh, she's from my yard! I know the very tree. I have my sandwiches under her.", ghostwood = "I've seen that colour, once, at the edge of a morning. Fancy it being a wood." } },
 	{ id = "adela", name = "Miss Adela Thwaite", first = "Miss Thwaite", trade = "Schoolmistress", cover = "schoolmaster", kind = "f", age = 54, town = "Crookwick", from = 1, mood = "proud", voice = "Corrects your grammar. Cares terribly.",
-		wants = { "steady", "candles", "silence" }, deed = "riddle", hello = "Your sign has an apostrophe on it. It does not need one. It is standing there like a boy who has come to the wrong party.",
-		back = { "Thirty-four children, one window, and a frog. I should like to be somewhere quiet for four minutes.", "Sit up. Oh, I do beg your pardon. It's the habit.", "You have improved the sign. I walked past twice to be sure. Thank you." },
+		wants = { "steady", "candles", "silence" }, deed = "riddle", hello = "I have read your sign. Every letter is there, and in the right order. You have no idea how rare that is.",
+		back = { "Thirty-four children, one window, and a frog. I should like to be somewhere quiet for four minutes.", "Sit up. Oh, I do beg your pardon. It's the habit.", "I told the children about your sign. We spelt it, all together. It took us until dinner." },
 		dark = "I set them an essay on darkness. Eleven wrote that it is only the lamp having a rest. I gave them all full marks.", ask = "What are they learning this week?",
 		tale = { "The names of rivers. One child has added a river. It is a better river than the others.", "He draws wands in the margins. Yours. He has even drawn the splinters.", "I asked what he wants to be. He said 'the light on the road'. I had to go and look for some chalk.", "He is outside now, behind the tree. He thinks that I don't know. Wave, but not as if you mean to." },
 		likes = { birch = "One could write on this. One could write WELL on this.", serpent = "Precise, damp and faintly sinister. I had a headmaster like it." } },
@@ -97,7 +97,7 @@ Regulars.list = {
 		likes = { whisker_given = "That was GIVEN. You don't mend a thing like that. You just try to deserve it.", brass = "Good bit of brass, that. Somebody loved that ferrule." } },
 	{ id = "nib", name = "Nib Fluter", first = "Nib", trade = "Chimney sweep", cover = "sweep", kind = "f", age = 22, town = "Crookwick", from = 2, mood = "happy", voice = "Cheeky, quick, about to sneeze.",
 		wants = { "scare", "show", "douse" }, deed = "sneeze", hello = "Don't shake my hand. Don't shake anything. If I sneeze, we'll be here till Sunday.",
-		back = { "I can see your chimney's not been done. You've not got one? That's what they all say.", "You know what's lovely? Your roof. You've not got one either. I love it here.", "Guess whose chimney I got stuck in. Go on. No, higher than that." },
+		back = { "I can see your chimney's not been done. You've not got one? That's what they all say.", "You know what's lovely? No chimney. I can just stand here, and nobody asks me to look up it.", "Guess whose chimney I got stuck in. Go on. No, higher than that." },
 		dark = "I'm no trouble to see in the dark. Just look for the bit that's darker.", ask = "What do you find up there?",
 		tale = { "Birds. Letters. A ham, once. Nobody ever wants the letters.", "I read one. It says 'If you find this, I got out.' No name. Number twelve, on the Lane. That's been shut for years.", "I've been back up twelve. There's marks. Somebody counted days, and then they stopped, and then there's a drawing of the sky.", "I left a letter up there myself. It says 'We found it.' Seemed rude not to answer." },
 		likes = { emberwood = "Burnt and proud of it. That's me, that is. That's me as a stick.", feather = "Soft! I'd use it for corners." } },
@@ -194,7 +194,7 @@ Regulars.list = {
 		tale = { "Find Buttercup. She's always behind the same tree. She thinks it's a secret.", "I found her in four seconds! Now she won't talk to me." }, likes = { feather = "Oh, it's like holding a bird that's decided to stay." } },
 	{ id = "fred", name = "Fred Quill", first = "Fred", trade = "Postman", cover = "bargee", kind = "m", age = 61, town = "Crookwick", from = 2, lamp = true, mood = "tired", plain = true,
 		wants = { "weather", "scare" }, hello = "Nothing for you today. I'm here for me.",
-		back = { "Nothing for you. Sorry. One for next door, and you haven't got a next door.", "My feet have retired. The rest of me's got two years." }, dark = "I know every puddle on this road by its first name.", ask = "How many miles a day?",
+		back = { "Nothing for you. Sorry. I've one for next door, but next door's been shut for fifteen years.", "My feet have retired. The rest of me's got two years." }, dark = "I know every puddle on this road by its first name.", ask = "How many miles a day?",
 		tale = { "Fourteen. Sixteen, if there's a goose.", "There was a goose." }, likes = { ash = "That's a good honest stick." } },
 	{ id = "ann", name = "Annie Crouch", first = "Annie", trade = "Innkeeper", cover = "fishwife", kind = "f", age = 52, town = "Saltmarrow", from = 1, mood = "happy", plain = true,
 		wants = { "candles", "douse" }, hello = "I've nine beds, eleven guests and one candle. Help me.",
@@ -241,9 +241,14 @@ function Regulars.pool(stage: number): { any }
 	return l
 end
 -- what they say on their nth visit (1 = the first time), and how far their story has got
-function Regulars.hello(r: any, visit: number): string
+function Regulars.hello(r: any, visit: number, stage: number?): string
+	if stage and r.cart and stage >= 3 then return if visit <= 1 then r.cart.hello else r.cart.back[(visit - 2) % #r.cart.back + 1] end -- what they said was about the cart, and there is none any more
 	if visit <= 1 then return r.hello end
 	return r.back[(visit - 2) % #r.back + 1]
 end
 function Regulars.tale(r: any, told: number): string return r.tale[math.clamp(told + 1, 1, #r.tale)] end
+Regulars.byId.joan.cart = { hello = "That hinge is crying. Can't you hear it? Shift over, love, I'll not charge. I can't have it on my conscience.",
+	back = { "How's my hinge? OUR hinge. I think about it.", "Four pans, a kettle and a church weathercock. That's just today.", "Nothing's broken till it's in a river. And I've been in the river." } }
+Regulars.byId.nib.cart = { hello = Regulars.byId.nib.hello,
+	back = { "You've got a chimney now. I saw it from the bridge. I came over all warm.", "I can do yours Tuesday. I'll not charge. I've been looking forward to it.", "Guess whose chimney I got stuck in. Go on. No, higher than that." } }
 return Regulars

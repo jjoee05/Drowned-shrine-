@@ -257,6 +257,31 @@ def collector(): # comes by private coach and wants only what is rare: plum velv
     P,I,U,Q=tubes([(ring,np.full(29,.0085),1.),(ch,np.full(26,.0065),1.)],6);g=lin('#d9a441')*(np.where(Q==0,1.1,.85+.35*(np.arange(len(P))//6%2)))[:,None];w=np.where(Q==0,1.,1-ss(.15,.75,U));b.add('monocle_Metal','clasp_Metal',P,I,g,{'Head':w,'Chest':1-w})
     for s,c in (('suit','#64324f'),('cloak','#2c2834'),('lining','#8e3142'),('hat','#29232c'),('band','#b48b3f'),('tie','#c8a050'),('shirt','#e0d6c2'),('boots','#1f1917'),('hair','#cdc8be'),('beard','#d6d1c7'),('brow','#b9b3a8')): b.paint(s,c,.9)
     b.scale(.985);b.save('collector')
+def clerk(): # of the Wandmakers' Guild: let himself into a hall nobody had opened for fifteen years and lit the fire. Long thin old face, gold spectacles, a velvet cap with a tassel, a bottle-green gown, two white bands at the neck, ink on his fingers
+    b=Body('ezra');a=Body('fred');h0=b.B['Head'].copy();b.drop('hat','band','tash','beard','hair','locks');newhead(b,a,1.0)
+    f=face(b,.90,1.09,.020,.012);b.shape(f,'head','eyes','brow','hair');b.shape(lambda p:np.where(p[:,1:2]>b.B['Neck'][1]-.05,f(p),p),'hands');[b.bone(n,f(b.B[n][None])[0]) for n in FB if n not in('Head','HairB')]
+    S=np.concatenate([m['POSITION'] for n,m in b.M.items() if n.startswith('head') and n.endswith('_Skin')]).astype(float);e,e2=b.B['EyeR'],b.B['EyeL'];top=S[:,1].max();U=S[S[:,1]>e[1]+.18];c=(U.max(0)+U.min(0))/2;H=np.concatenate([m['POSITION'] for n,m in b.M.items() if n.startswith('hair')]).astype(float)
+    # the cap: a low drum of velvet round the crown, a little to one side, gathered under a button
+    k=44;th=np.linspace(0,2*np.pi,k,endpoint=False);y0=e[1]+.235;q=np.concatenate([S,H]);q=q[np.abs(q[:,1]-y0-.03)<.06];an=np.arctan2(q[:,0]-c[0],q[:,2]-c[2]);rr=np.hypot(q[:,0]-c[0],q[:,2]-c[2]);R=np.array([np.percentile(rr[np.abs(np.angle(np.exp(1j*(an-x))))<.25],95) for x in th])
+    for _ in range(4): R=(np.roll(R,1)+2*R+np.roll(R,-1))/4
+    hi=max(top+.045-y0,.20);prof=[(1.015,.0),(1.05,.004),(1.055,.03),(1.05,.5*hi),(1.045,.80*hi),(1.0,.93*hi),(.86,1.0*hi),(.55,1.05*hi),(.25,1.06*hi),(.06,1.045*hi)];P=[];C=[]
+    for i,(s,y) in enumerate(prof):
+        g=1+.018*np.sin(th*11)*(i>5)*(s>.2);P.append(np.stack([c[0]+R*s*g*np.sin(th),np.full(k,y0+y)-.16*(R*s*np.cos(th))*.5,c[2]+R*s*g*np.cos(th)],1));v=lin('#3a1420') if i>2 else lin('#8a6a2c');C.append(np.repeat((v*(.9+.2*(np.arange(k)%2)*(i<=2)))[:,None] if v.ndim>1 else v[None]*(1+.10*np.sin(th*11)*(i>5))[:,None],1,0).reshape(-1,3) if v.ndim==1 else np.repeat(v[None],k,0))
+    I=[[i*k+j,i*k+(j+1)%k,(i+1)*k+j] for i in range(len(prof)-1) for j in range(k)]+[[i*k+(j+1)%k,(i+1)*k+(j+1)%k,(i+1)*k+j] for i in range(len(prof)-1) for j in range(k)];P=np.concatenate(P);C=np.concatenate(C);I=np.array(I);fn=np.cross(P[I[:,1]]-P[I[:,0]],P[I[:,2]]-P[I[:,0]])
+    if (fn*(P[I].mean(1)-[c[0],y0+.1,c[2]])).sum()<0: I=I[:,::-1]
+    b.add('hat_Felt','robe_Felt',P,I,C,{'Head':np.ones(len(P))})
+    p0=np.array([c[0],y0+1.06*hi,c[2]]);x=np.linspace(0,1,18);rm=R[int(k*.30)];cord=np.stack([p0[0]+(rm+.05)*x**.8*np.sin(1.9),p0[1]+.03*np.sin(x*np.pi)-.19*x**3,p0[2]+(rm+.05)*x**.8*np.cos(1.9)],1);L=[(cord,np.full(18,.009),1.)];tip=cord[-1];rg=np.random.default_rng(5)
+    L.append((np.stack([np.full(6,tip[0]),tip[1]-np.linspace(0,.05,6),np.full(6,tip[2])],1),np.array([.008,.022,.026,.024,.018,.014]),1.))
+    for i in range(16): w=rg.normal(0,.017,2);y=np.linspace(0,1,7);L.append((np.stack([tip[0]+w[0]*(.4+y),tip[1]-.045-.15*y,tip[2]+w[1]*(.4+y)],1),np.full(7,.0058),1.))
+    L.append((np.stack([np.full(5,p0[0]),p0[1]+np.linspace(-.01,.02,5),np.full(5,p0[2])],1),np.array([.03,.036,.032,.02,.004]),1.));P,I,Uu,Q=tubes(L,6);b.add('tassel_Knit','robe_Felt',P,I,np.repeat(lin('#c79a3e')[None],len(P),0)*(.85+.3*rg.random(len(P)))[:,None],{'Head':np.ones(len(P))})
+    # spectacles, low on the nose
+    L=[];t=np.linspace(0,2*np.pi,27);ry=.050;rx=.060;face_z=lambda x,y:S[(np.abs(S[:,0]-x)<.03)&(np.abs(S[:,1]-y)<.03)][:,2].min(initial=e[2]-.02);cy=e[1]-.030;z=min(e[2],e2[2])-.078
+    for g in(e,e2): L.append((np.stack([g[0]+rx*np.sin(t),cy+ry*np.cos(t),np.full(27,z)+.05*np.abs(np.sin(t))**2*(np.sign(g[0])*np.sin(t)>0)],1),np.full(27,.0062),1.))
+    s=np.sign(e[0]);w=np.linspace(-1,1,9);L.append((np.stack([w*(abs(e[0])-rx)*s,cy+.014+.016*(1-w**2),np.full(9,z-.012)],1),np.full(9,.006),1.))
+    for g in(e,e2): sg=np.sign(g[0]);o=abs(g[0])+rx;w=np.linspace(0,1,12);ear=S[(np.abs(S[:,1]-cy)<.05)&(S[:,2]>c[2]-.06)&(S[:,2]<c[2]+.04)];ex=np.abs(ear[:,0]).max() if len(ear) else .28;L.append((np.stack([sg*(o+(ex+.006-o)*np.minimum(w*1.6,1)),cy+.02-.02*w,z+.05+(c[2]+.03-z-.05)*w],1),np.full(12,.0052),1.))
+    P,I,_,_=tubes(L,6);b.add('specs_Metal','robe_Felt',P,I,np.repeat(lin('#d2a24a')[None],len(P),0),{'Head':np.ones(len(P))})
+    for s_,c_ in (('robe','#2f5f4c'),('hair','#d9d5cc'),('brow','#c9c4ba'),('boots','#17130f')): b.paint(s_,c_,.9)
+    b.bands=True;b.scale(1.03);b.save('clerk')
 def edie(): swap('edie','granny',.95,1.04,.016,.006,hair='#a59b8e',brow='#857a6c') # her nose and her chin met like a nutcracker
 if __name__=='__main__':
     import sys;os.chdir(ROOT)

@@ -29,6 +29,12 @@ function One.markers(step)
 end
 One.stair = { x = 10.3, z = 19.6, r = 4 }
 One.hallStair = { x = 38, z = 11.2, r = 4.7 }
+-- the great window of step 6 is built only when Craft's rules are ON (or for a picture: WINDOW=1, WINDOW=lit before the command)
+local WINDOW = (function()
+	local e = require("@lune/process").env.WINDOW
+	if e == "1" or e == "lit" then return e end
+	return string.find(require("@lune/fs").readFile("src/shared/GreatWindow.luau"), "W%.ON = true") ~= nil
+end)()
 function One.build(kit, step)
 	local V, CF, A, r, pick = kit.V, kit.CF, kit.A, kit.r, kit.pick
 	-- ── tools ───────────────────────────────────────────────────────────────────────────────────────────────
@@ -257,6 +263,17 @@ function One.build(kit, step)
 		for _, y in { 11.84, 12.76 } do b(6, 12.4, y - 0.04, y + 0.04, 2.2, 2.3, "Metal", "#b98a3c", NC) end
 		-- from the Lane: the hall's great window is lit from within, its name in gilt over it
 		for _, y in { 9, 20 } do kit:light(CF(29.5, y, 7), { color = "#ffc07a", brightness = 2, range = 20, name = "StarLight" }) end
+		if WINDOW then -- THE GREAT WINDOW (Craft's Shared/GreatWindow; not built before that is ON): a deep oak sill behind the glass, five stands on a dark cloth, each with its lamp. Window_<id> = where the wand's middle is, its tip toward +X and up; WindowSpot_<id> = where one stands
+			b(21.4, 35, 2.9, 3.16, 3.45, 5.15, "Wood", C.walnut) b(21.5, 34.9, 0, 2.9, 4.7, 5, "WoodPlanks", "#4a3222") for i = 0, 4 do b(21.5 + i * 3.32, 21.7 + i * 3.32, 0, 2.9, 4.95, 5.1, "Wood", C.walnut, NC) end
+			b(21.6, 34.8, 3.16, 3.2, 3.5, 5.05, "Fabric", "#2a1216", NC) kit:solid(CF(28.2, 1.6, 4.4), V(13.6, 3.2, 1.5))
+			for i, id in { "care", "power", "precision", "luck", "mischief" } do
+				local x = 19.9 + i * 2.75
+				kit:prop("window_stand", CF(x, 3.2, 4.2)) kit:marker("Window_" .. id, CF(x, 4.35, 4.08) * A(0, 0, math.deg(0.61))) kit:marker("WindowSpot_" .. id, CF(x, 0, 6.6))
+				kit:text(CF(x, 2.1, 5.12) * A(0, 180, 0), V(2.1, 0.5, 0.05), ({ "The kind one", "The strong one", "The exact one", "The lucky one", "The other one" })[i], { back = "#6d5220", color = "#1d140a", font = "Fondamento", mat = "Metal" })
+				local _, l = kit:light(CF(x, 5.5, 3.95), { color = "#ffd08a", brightness = WINDOW == "lit" and 1.6 or 0, range = 7 }) -- cold until a wand stands there: attribute Full
+				if l then l:SetAttribute("Full", 1.6) l:SetAttribute("WindowLamp", id) end
+			end
+		end
 		for i = 0, 4 do local p = b(21.2 + i * 3.4, 24.4 + i * 3.4, 23.5, 28.2, 3.2, 3.3, "Neon", ({ "#857257", "#8c7552", "#7a6a52" })[i % 3 + 1], { shadow = false, collide = false, name = "Pane" }) kit:tag("LitWindow", p) kit:attr(p, "Lit", true) end -- its top lights glow, as all the windows of the Lane do
 		kit:text(CF(29.5, 30.6, 2.35), V(16.5, 2, 0.12), "WANDMAKERS", { back = "#1f2f2a", color = "#e2b25a", font = "Fondamento", mat = "Wood" })
 		for _, y in { 29.5, 31.7 } do b(21, 38, y - 0.07, y + 0.07, 2.2, 2.45, "Metal", "#b98a3c", NC) end
@@ -324,7 +341,7 @@ function One.build(kit, step)
 		kit:prop("room_compass", CF(29.5, 0.055, 25))
 		for _, z in { 20.4, 29, 37.6 } do bay(15.6, 0, z, -90, z == 37.6 and "shop_bay_slim" or nil) end
 		for _, x in { 20.6, 38.6 } do bay(x, 0, 45.4, 0) end
-		prop("display_case", 23.6, 0, 9.6, 0, 1, { 5.2, 4.5, 2.4 }) prop("statue_founder", 29.5, 0, 6.4, 180, 0.72, { 2.6, 7, 2.6 })
+		prop("display_case", 23.6, 0, 9.6, 0, 1, { 5.2, 4.5, 2.4 }) prop("statue_founder", 29.5, 0, if WINDOW and step >= 6 then 8.9 else 6.4, 180, 0.72, { 2.6, 7, 2.6 })
 		prop("room_table", 40, 0, 35.8, 0, 1, { 3.6, 3, 3.6 }) kit:prop("globe", CF(40, 3, 35.8)) kit:prop("room_armchair", CF(39.6, 0, 40) * A(0, 130, 0)) kit:prop("inner_rug", CF(24.6, 0.04, 14.5) * A(0, 90, 0))
 		-- the tall mirror (S5): a cabinet six studs deep behind the glass. Something needs room to stand in there
 		odd("Mirror", "S5", function()

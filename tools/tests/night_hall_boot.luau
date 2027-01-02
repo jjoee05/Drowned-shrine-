@@ -15,7 +15,7 @@ rawset(S.env.game:GetService("MemoryStoreService"), "GetHashMap", function() ret
 -- ── the client ──
 local W = Stub.new({ device = DEVICE, touch = DEVICE == "touch", images = false, w = DEVICE == "touch" and 1180 or 1920, h = DEVICE == "touch" and 820 or 1080 })
 for _, m in { "Audio", "Controls", "Camera", "Hud" } do W.mods["src/client/" .. m] = nil end
-W.mods["src/shared/gen/AssetIds"] = { packs = {}, audio = {}, images = {} }
+W.mods["src/shared/gen/AssetIds"] = { packs = {}, audio = { amb = 1, sfx1 = 2, sfx2 = 3, folk = 4, jig = 5, music1 = 6, music2 = 7, music3 = 8, music4 = 9 }, images = {} } -- with ears
 for _, e in { "Triggered", "PromptShown", "PromptHidden", "PromptButtonHoldBegan", "PromptButtonHoldEnded", "PromptTriggered", "Ended", "Loaded", "Stopped", "DidLoop", "Heartbeat", "StateChanged", "Landed", "Jumping", "Died", "HealthChanged", "FreeFalling", "Touched", "AncestryChanged", "DescendantAdded", "DescendantRemoving", "AttributeChanged" } do W.events[e] = true end
 local M = W.methods
 function M:WaitForChild(n, t)
@@ -284,6 +284,12 @@ local function sync()
 end
 
 local step = 0
+PLAYED = {}
+do
+	local A = W.require("src/client/Audio")
+	local play = A.play
+	A.play = function(name, ...) PLAYED[name] = (PLAYED[name] or 0) + 1 return play(name, ...) end
+end
 local pressed = false
 for t = 1, SECONDS * 4 do
 	S.run(0.25)
@@ -292,13 +298,27 @@ for t = 1, SECONDS * 4 do
 	local r = first.player.Character and first.player.Character:FindFirstChild("HumanoidRootPart")
 	if r then root.CFrame = r.CFrame end
 	W.step(0.25, 1 / 20)
+	if t == 60 then S.join("Bo", 77) end
 	if t == 80 then S.trigger(first.player, "The carriage") pressed = true end
 	if t % 24 == 0 then W.key("DPadUp") W.step(0.1, 1 / 30) W.key("DPadUp", false) end
 end
 local bad = 0
+local heard = {}
+do -- what one hears: the fire and the talk from their places, a horse, a door; never the street
+	local HV, A = W.require("src/client/HallView"), W.require("src/client/Audio")
+	local fire, talk = HV.live()
+	local function ok(c, m) if not c then bad += 1 print("EARS " .. m) end end
+	ok(fire and fire.alive, "no fire in the hearth") ok(talk and talk.alive, "nobody talks")
+	ok(HV.talk(5) < HV.talk(12) and HV.talk(40) == 0.5, "more people, more talk, to a limit")
+	for n, c in PLAYED do table.insert(heard, n .. " " .. c) end
+	table.sort(heard)
+	ok(not PLAYED.crow and not PLAYED.cat_meow and not PLAYED.owl and not PLAYED.amb_street and not PLAYED.amb_night, "the street is heard indoors")
+	ok((PLAYED.door_open or 0) >= 1, "somebody came in and the door said nothing") ok((PLAYED.hoof or 0) >= 1, "no horse")
+	ok(PLAYED.amb_fire == 1 and PLAYED.murmur == 1, `one fire and one murmur: {PLAYED.amb_fire} {PLAYED.murmur}`)
+end
 local seen = {}
 for _, e in W.errors do local k = string.sub(tostring(e), 1, 90) if not string.find(e, "no panel module") and not seen[k] then seen[k] = true bad += 1 print("CLIENT " .. string.sub(tostring(e), 1, 500)) end end
 for _, e in S.problems do if not string.find(e, "Link]") and not seen[e] then seen[e] = true bad += 1 print("SERVER " .. string.sub(tostring(e), 1, 500)) end end
 local d = S.require("src/server/State.luau").data
-print(`night_hall_boot {DEVICE}: phase {d.phase}, parties {#(d.parties or {})}, {mapParts} pieces shown, {inbox} messages, {if bad == 0 then "all good" else bad .. " BAD"}`)
+print(`night_hall_boot {DEVICE}: phase {d.phase}, parties {#(d.parties or {})}, {mapParts} pieces shown, {inbox} messages, heard: {table.concat(heard, ", ")}; {if bad == 0 then "all good" else bad .. " BAD"}`)
 process.exit(if bad == 0 and d.phase == "Hall" and #(d.parties or {}) == 1 then 0 else 1)

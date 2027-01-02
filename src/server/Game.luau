@@ -78,14 +78,14 @@ local function updatePrompts()
 				if x then on, g = true, { cost = x.cost, full = x.name } end
 				if on then q.ActionText, q.ObjectText = `Buy it: {g.cost} coins`, g.full end
 			elseif kind == "bell" then
-				q.ActionText = if D.phase == "Closing" then "Close for the night" else "Open the shop"
+				q.ActionText = if D.phase == "Closing" then "Close for the night" elseif D.stage <= 2 then "Open for the day" else "Open the shop"
 			elseif kind == "letter" then -- read it; and while the man stands there who came for the wand: tear it up
 				on = on and D.order ~= nil and D.order.forged == true and D.flags.forged == "here"
 				local tear = on and D.flags.forgedMan == true
 				q.ActionText, q.ObjectText, q.HoldDuration = if tear then "Tear it up" else "Read", if tear then "And send him away" else "A letter", if tear then 1.1 else 0
 				q:SetAttribute("Tear", if tear then true else nil)
 			elseif kind == "board" then
-				q.ActionText, q.ObjectText = if first() then "Set off" else "Look for work", if first() then "The Falling Oak" else "Night board"
+				q.ActionText, q.ObjectText = if first() then "Set off" else "Look for work", if first() then "The Falling Oak" else "Signpost"
 			end
 			q.Enabled = on
 		end
@@ -106,7 +106,7 @@ local function hook(kind: string, marker: any, map: string, o, fn)
 		fn(p)
 	end))
 end
-local function board(map: string) hook("board", "NightBoard", map, { action = "Look for work", object = "Night board", dist = 12 }, function(p)
+local function board(map: string) hook("board", "NightBoard", map, { action = "Look for work", object = "Signpost", dist = 12 }, function(p)
 		if not first() then Net.fire(p, "Open", "Jobs", {}) end -- the first night there is one job, and the press is the answer (client/DayGuide)
 	end) end
 local dawnGoal -- further down
@@ -1017,7 +1017,7 @@ local function begin()
 		Net.all("Cutscene", "Intro", { seconds = 9 })
 		task.wait(8)
 	else
-		Cast.toast("welcome_back", { day = D.day }, "Day {day}. The kettle remembers you.", "info", "book")
+		Cast.toast("welcome_back", { day = D.day }, "Day {day}. Welcome back.", "info", "book")
 	end
 	Game.loop()
 end

@@ -123,6 +123,7 @@ return function(Kit)
 		kit:prop("inner_rug", CF(0, 0.03, 83.5), nil, 1.25)
 		-- the thirteen shields: six to each side of the breast, the thirteenth on it
 		local at = {} for _, s in { 1, -1 } do for row = 0, 2 do for col = 0, 1 do table.insert(at, { s * (10.7 + col * 5.6), 23.2 - row * 5.2, 95.7 }) end end end table.insert(at, { 0, 21, 92.7 })
+		kit:prop("hall_shield_14", CF(0, 15.3, 92.1), nil, 0.95) kit:prop("hall_veil", CF(0, 15.3, 92.1)) -- and one that nobody speaks of: client/HallHonour takes the cloth away
 		for i, p in at do kit:prop("hall_shield_" .. i, CF(p[1], p[2], p[3] + 0.1), nil, 1.12) mark("Shield" .. i, p[1], p[2], p[3] - 0.3)
 			kit:group("ShieldLamp" .. i, function() kit:prop("hall_shield_lamp", CF(p[1] + 1.75, p[2] - 2.3, p[3] + (if i == 13 then -0.45 else 0.2)), nil, 2.3) end) end -- cold until this player has found that shop: client/HallShields
 	end)

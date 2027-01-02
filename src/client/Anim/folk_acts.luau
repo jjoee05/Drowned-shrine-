@@ -1641,13 +1641,47 @@ function F.build(H)
 	function A.sitdoze(T, c) -- asleep in a chair by the fire (the old Master of the hall, front chat 2 Jan): the chin goes down, he catches himself, he goes back under
 		A.sit(T, c)
 		local t = c.at
-		local k = ss(0.6, 3, t)
-		local br = math.sin(t * 1.5)
-		local up = pulse(t % 11, 9.2, 9.4, 9.6, 10.6)
-		T.nrx -= (0.60 + 0.05 * br) * k * (1 - up)
-		T.nrz += 0.17 * k * (1 - up)
-		T.crx -= (0.12 - 0.03 * br) * k
-		T.lid -= 1.2 * k * (1 - up)
+		-- (characters, 2 Jan) not chin on chest any more: from above that was a hat lying on a collar and no man. Sunk back in the chair, the head rolled on to his shoulder, the face to the fire, the
+		-- mouth a little open; now and then his own snore wakes him, he looks, and goes again
+		local br = sin(t * 1.35)
+		local up = pulse(t % 17, 14.2, 14.45, 15.3, 16.9)
+		local k = ss(0.4, 2.6, t) * (1 - up)
+		T.hrx += 0.10
+		T.crx = 0.24 * k + 0.030 * br -- the back in the chair; the whole chest breathes
+		T.nrx = 0.02 * k + 0.05 * up - 0.02 * br
+		T.nrz = 0.30 * k
+		T.nry = -0.30 * k
+		T.lid -= 1.7 * k
+		T.brR += 0.5 * up
+		T.brL += 0.5 * up
+		T.jaw = (0.20 + 0.10 * max(0, br)) * k
+		T.noLook = true
+	end
+	function A.sweep(T, c) -- a birch broom, both hands: the left on top is the hinge, the right below does the work. Three long strokes across him, the chest going with them, a short one to shake it out; then a stop,
+		-- both hands on the end of it, and a look round to see who is watching (client/Anim/folk_broom lays the broom between the hands)
+		c.carrying = true
+		A.idle(T, c)
+		local t = c.at
+		local rest = pulse(t % 15, 10.6, 11.3, 14.0, 14.8)
+		local w = ss(0, 0.5, t) * (1 - rest)
+		local u = (t % 15) * 0.62 % 1
+		local go = if u < 0.55 then ss(0, 0.55, u) else 1 - ss(0.58, 1, u) -- across slowly, back quickly and light
+		local x = 0.55 - 1.15 * go
+		local lift = if u > 0.58 then sin((u - 0.58) / 0.42 * pi) else 0
+		T.crx -= 0.20 * w
+		T.hrx -= 0.07 * w
+		T.cry += 0.24 * (go - 0.4) * 2 * w
+		T.hry += 0.10 * (go - 0.5) * 2 * w
+		T.hx += 0.07 * (0.5 - go) * 2 * w
+		T.hy -= 0.05 * w
+		T.nrx -= 0.10 * w -- he looks down with his eyes more than with his neck: his head stays above his collar, from behind too
+		T.nry -= 0.16 * (go - 0.4) * 2 * w
+		T.glanceP, T.glanceY = -0.55 * w, (if rest > 0.3 then 0.4 * sin(t * 0.9) else 0.25 * (go - 0.5))
+		T.lid -= 0.2 * w
+		hand(T, "L", lerp(-0.62, -0.50 - 0.05 * x, w), lerp(-0.42, -0.40, w), lerp(-0.86, -0.78, w), 0.95, -0.55, 0.25)
+		hand(T, "R", lerp(-0.50, -0.20 + 0.62 * x, w), lerp(-0.72, -1.06 + 0.06 * lift, w), lerp(-0.88, -1.06 + 0.08 * abs(x), w), 0.75, -0.45, 0.5)
+		wrist(T, "L", 0.1, 0.35, 0.95)
+		wrist(T, "R", 0.15, 0.25, 0.95)
 	end
 	function A.lookback(T, c) -- over the shoulder: the eyes first, then the head, the chest a little. A neck is not an owl's
 		A.idle(T, c)

@@ -34,8 +34,9 @@
 -- SWAPPING  server/Meshes.luau replaces every part by its real mesh when the map loads (same name, size, place, attributes): look parts up after that, not before.
 -- group Spawn (hidden): one of each shaving, chip, dust, knot and crack and slip (gouge, chatter) to clone; attribute Origin = where its own middle is.
 -- PLAYED BY  src/shared/BenchRig.luau (moves everything from a CarveSim) and src/client/UI/BenchCarve.luau (the CARVE step). The chisel there cuts on TOP of the wood, as the 2D game shows it.
-return function(Kit)
-	local kit = Kit.new("Bench", 31)
+-- OUT (world/Stump): only the stump, and round it not a room but the verge beside the cart. For the morning's log while there is no shop yet (Shared/WorkPlace.stump).
+return function(Kit, NAME, OUT)
+	local kit = Kit.new(NAME or "Bench", 31)
 	local V, CF, A, look = Kit.V, Kit.CF, Kit.A, Kit.look
 	local env = require("@lune/process").env -- switches for looking at the work, never used by the game's own build: STEP=1..5, STAGE=Square|Round|Rough|Finished, CARVE="oak,0.6", TREAD=0..1
 	local step = tonumber(env.STEP) or 5
@@ -70,19 +71,32 @@ return function(Kit)
 	local axis = V(0, 4.1, -1.3)
 	-- START ------------------------------------------------------------------------------------------------------------
 	upgrade(1, "Start", function()
-		put("bench_floor", at(0, 0, 0))
-		put("bench_wall", at(0, 0, 2.6))
-		put("bench_wall_side", at(9.6, 0, 2.6))
-		put("bench_wall_side", at(9.6, 0, -6.35))
-		put("bench_wall_side", at(-9.3, 0, -6.4, 0, 180, 0))
-		put("bench_window", at(-5.75, 4.95, 2.6))
-		put("bench_beam", at(0, 9.6, 0.5))
-		kit:box(at(0, 11.1, -3), V(20, 0.3, 13) * S, "WoodPlanks", "#1a120c", { shadow = false, collide = false }) -- so that no sky shows over the beam
+		if OUT then
+			local r = kit.r
+			kit:box(at(7.6, -0.62, -2), V(90, 1, 90) * S, "LeafyGrass", "#6a7050", { collide = false, shadow = false, skin = "moss" })
+			for i, q in { { 7.6, -4.9, "floor_leaf_a" }, { -3, -2, "floor_moss_b" }, { 8, 7, "floor_leaf_b" }, { 19, -3, "floor_moss_a" }, { -4, 10, "floor_moss_c" }, { 19, 9, "floor_leaf_a" } } do put(q[3], at(q[1], i == 1 and 0.02 or -0.05, q[2], 0, i * 70, 0)) end
+			put("cart_wheel_a", at(3.2, 1.25, -1.0, 0, 62, 0) * A(20, 0, -9)) -- a wheel leant on the crate, the crate, the pile, and the wood behind
+			put("real_crate", at(2.2, 0, 0.3, 0, 30, 0)) put("real_sack", at(4.9, 0, 0.9, 0, 120, 0)) put("real_rope", at(5.2, 0, -2.2, 0, 10, 0), nil, 0.9)
+			for i = 0, 8 do local row = i < 5 and 0 or 1 put("real_billet", at(7.6 + r(-0.1, 0.1), row * 0.57, -0.9 + (i - row * 5) * 0.72 + row * 0.36, r(-4, 4), r(-7, 7), r(-3, 3)), nil, r(0.92, 1.05)) end
+			for _, q in { { -6, 9, "birch_real_a", 1 }, { 2.5, 15, "oak_real_a", 0.9 }, { -14, 18, "birch_real_b", 1 }, { 13, 21, "pine_real_a", 1 }, { -18, 4, "pine_mid", 1 }, { -12, 32, "oak_mid", 1 }, { 6, 34, "pine_mid", 1.1 }, { -28, 20, "pine_mid", 1 }, { 24, 30, "oak_mid", 1 } } do put(q[3], at(q[1], -0.1, q[2], 0, q[1] * 31, 0), nil, q[4]) end
+			for i, q in { { 0, 5 }, { 4, 7.5 }, { -4, 4 }, { 9, 6.5 }, { -7, 7 }, { 12, 3.5 }, { -2, 10 }, { 7, 11 } } do put(({ "fern_real", "bracken_real_a", "grass_real", "bush_real_a" })[i % 4 + 1], at(q[1], 0, q[2], 0, i * 77, 0), nil, r(0.7, 1)) end
+		else
+			put("bench_floor", at(0, 0, 0))
+			put("bench_wall", at(0, 0, 2.6))
+			put("bench_wall_side", at(9.6, 0, 2.6))
+			put("bench_wall_side", at(9.6, 0, -6.35))
+			put("bench_wall_side", at(-9.3, 0, -6.4, 0, 180, 0))
+			put("bench_window", at(-5.75, 4.95, 2.6))
+			put("bench_beam", at(0, 9.6, 0.5))
+			kit:box(at(0, 11.1, -3), V(20, 0.3, 13) * S, "WoodPlanks", "#1a120c", { shadow = false, collide = false }) -- so that no sky shows over the beam
+		end
 		local horse = at(6.75, 0, -2.95, 0, 158, 0)
-		put("bench_horse", horse)
-		local arm = horse * CF(1.0 * S, 1.98 * S, 0)
-		kit:attr(mover("HorseArm", arm * A(0, 0, -7), { "bench_horse_arm" }), "Open", 16)
-		mover("Twig", horse * CF(1.55 * S, 2.42 * S, 0) * A(0, 0, 2), { "bench_twig" })
+		if not OUT then
+			put("bench_horse", horse)
+			local arm = horse * CF(1.0 * S, 1.98 * S, 0)
+			kit:attr(mover("HorseArm", arm * A(0, 0, -7), { "bench_horse_arm" }), "Open", 16)
+			mover("Twig", horse * CF(1.55 * S, 2.42 * S, 0) * A(0, 0, 2), { "bench_twig" })
+		end
 		local stump = at(7.6, 0, -4.9, 0, 40, 0)
 		put("bench_stump", stump)
 		-- the candle follows the work: on the stump at first, on the bench once there is one
@@ -336,5 +350,6 @@ return function(Kit)
 	cam("BenchHorse", p(3.6, 4.5, -10.8), p(6.5, 1.8, -3.4), 38)
 	cam("BenchRack", p(0.2, 6.6, -5.2), p(0.1, 5.7, 2.4), 40)
 	cam("BenchTop", p(-1.6, 6.4, -4.4), p(-1.3, 3.0, 0.9), 42)
+	if OUT then for _, g in kit.model:GetChildren() do if (g:GetAttribute("Step") or 0) > 1 or g.Name == "Blank" or g.Name == "Tool" or g.Name == "Fill" then g:Destroy() end end end -- nothing of the shop's own bench
 	return kit.model
 end

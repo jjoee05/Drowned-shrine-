@@ -2,7 +2,7 @@
 -- THE GREAT HEARTH BURNS. Owner: day. art/models/hall_set `hall_fire` is nine tongues of flame, each in two or three coats (tongue1, inner1, heart1 …), every one a piece of its own.
 -- Here they leap: each stretches, sinks and leans by its own slow noise, the coats of one tongue together; the coals breathe. Looks only, on this screen only, and only near.
 local Run = game:GetService("RunService")
-local HearthFire = {}
+local HearthFire = { power = 1 } -- power: how high the whole fire stands (client/HallHonour)
 local NEAR, FAR = 70, 130 -- studs: every frame inside the first, a few times a second up to the second, still beyond
 type Lick = { part: BasePart, home: CFrame, size: Vector3, foot: number, n: number, at: Vector3 }
 local fires: { [Instance]: { at: Vector3, licks: { Lick }, coals: BasePart?, glow: number } } = {}
@@ -37,7 +37,8 @@ function HearthFire.step(t: number, eye: Vector3, slow: boolean)
 		if d < NEAR or d < FAR and slow then
 			for _, l in f.licks do if l.part.Parent then
 				local h, side, fore = HearthFire.pose(l.n, t)
-				l.part.Size = Vector3.new(l.size.X * (1.12 - 0.12 * h), l.size.Y * h, l.size.Z)
+				h *= HearthFire.power
+				l.part.Size = Vector3.new(l.size.X * math.max(0.7, 1.12 - 0.12 * h), l.size.Y * h, l.size.Z)
 				-- it turns about its foot, in the coals
 				l.part.CFrame = l.home * CFrame.new(0, -l.foot, 0) * CFrame.Angles(fore, 0, side) * CFrame.new(0, l.foot * h, 0)
 			end end
