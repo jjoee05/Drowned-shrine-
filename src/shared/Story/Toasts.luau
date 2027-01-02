@@ -52,6 +52,7 @@ Toasts.objective = {
 	tut_bench = "Make your first wand",
 	tut_bell = "Ring the bell to open",
 	tut_ambrose = "Sell Ambrose a wand",
+	first_coins = "Take your coins",
 	tut_ask = "Talk to {first}",
 	tut_offer = "Give {first} a wand",
 	tut_more = "Make another. Somebody's seen your light!",
