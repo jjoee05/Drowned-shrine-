@@ -740,7 +740,9 @@ local function day()
 end
 local function closingGoal()
 	local g = DayGoal.next(D)
-	if g and g.found and g.afford then Cast.goal("grow", { say = g.say, coins = g.cost }, "{say}: {coins} coins") else
+	if g and g.found and g.afford then Cast.goal("grow", { say = g.say, coins = g.cost }, "{say}: {coins} coins")
+	elseif g and g.goal and not g.found and g.afford then Cast.goal("grow_first", {}, g.goal) -- the money is there, and there is nothing to press: say what is missing
+	else
 		local x = treat() -- the money is there to be spent, also when the shop has all its floors
 		if x then Cast.goal("grow", { say = x.say, coins = x.cost }, "{say}: {coins} coins") else Cast.goal("closing", {}, "Close for the night") end
 	end
