@@ -497,6 +497,7 @@ function Dip:step(dt, inp)
 		return self:take()
 	end
 	local want = 0.42 - MARKS[self.i] -- the depth at which the lacquer stands at the mark
+	self.mark = want -- and the hand of light lets go there (CraftLesson)
 	if self.state == "wait" then
 		self.h = near(self.h, 0.5, dt, 6)
 		self.prompt = "Hold down to dip it. Let go at the shining ring"

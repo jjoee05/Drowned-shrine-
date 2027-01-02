@@ -79,7 +79,7 @@ function OF.dip(g)
 	local pot = g.plane.o - V3(0, 0.8, 0) -- where the lacquer stands
 	local knows = g.i > 1
 	if g.state == "wait" then return out(DIP, "down", { how = "drag", a = pot + V3(0, 0.75, 0), b = pot + V3(0, 0.1, 0), hold = true, learned = knows }) end
-	if g.state == "down" then return out(DIP, "ring", { how = "press", a = pot + V3(0, 0.1, 0), off = true, now = g.h < -0.3, learned = knows }) end
+	if g.state == "down" then return out(DIP, "ring", { how = "press", a = pot + V3(0, 0.1, 0), off = true, now = -g.h > (g.mark or 0.4) - 0.13, learned = knows }) end
 	if g.state == "draw" then return out(DIP, "up", { how = "drag", a = pot + V3(0, 0.15, 0), b = pot + V3(0, 0.85, 0), learned = knows }) end
 	return nil
 end
