@@ -213,7 +213,7 @@ return function(Kit, NAME, STEP)
 		for i, k in { "a", "b" } do kit:prop("shop_boxrow_" .. k, T * CF(-2.2 + (i - 1) * 4.3, 7.7, 1.45), nil, 1) end
 		for _, x in { -3.6, 3.6 } do
 			kit:prop("real_lantern", T * CF(x, 6.95, -1.6) * A(0, x * 20, 0))
-			kit:light(T * CF(x, 6.9, -1.4), { color = "#ffb46b", brightness = if x < 0 then 2.4 else 1.4, range = 17, shadow = x < 0 })
+			kit:light(T * CF(x, 7, -3.7), { color = "#ffb46b", brightness = if x < 0 then 3 else 2.2, range = if x < 0 then 26 else 20, shadow = x < 0 }) -- before the awning, not under it (front, 2 Jan): its painted front, its stripes and its name stood in the dark, and the dearer cart looked the poorer
 		end
 		kit:prop("counter_bell", T * CF(4.6, 3.62, 0.1), nil, 1.1)
 		Shop.sign(kit, T * CF(-0.4, 9.42, -2.3) * A(0, 0, -1.6), V(4.6, 0.8, 0.12), "The Crooked Wand", { back = "#7d5a48", color = "#cdbb8c", mat = "Wood", font = "Fondamento" })
