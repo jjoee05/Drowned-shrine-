@@ -44,7 +44,7 @@ for stage = 1, 6 do
 	end
 	for cart = 1, if stage == 1 then 3 else 1 do
 		local r = table.clone(R)
-		if stage == 1 and cart < 2 then table.insert(r, "roof") table.insert(r, "cloth%.") end
+		if stage == 1 and cart < 2 then table.insert(r, "a till") table.insert(r, "bigger") end
 		if stage == 1 and cart < 3 then table.insert(r, "wagon") table.insert(r, "shelves") end
 		for i = 1, 900 do look(`stage {stage} cart {cart} place`, Remarks.place(rng, { stage = stage, cart = cart, late = rng(), outdoors = stage <= 2 }), r) end
 	end
