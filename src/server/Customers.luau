@@ -650,7 +650,7 @@ local function serve(e)
 		Deeds.run(c.deed, { actor = a, name = c.name, first = c.first, regular = c.regular, visit = c.visit, late = late(), stage = D.stage })
 	elseif not c.special and rng() < 0.22 then
 		local fought = D.flags.duelDay and D.day - D.flags.duelDay <= 2 and D.flags.duelHow or nil
-		local line = Remarks.place(rng, { stage = D.stage, late = late(), outdoors = out, lamp = c.lamp, fought = if fought == "won" or fought == "lost" then fought else nil, used = used })
+		local line = Remarks.place(rng, { stage = D.stage, cart = Cast.cart, late = late(), outdoors = out, lamp = c.lamp, fought = if fought == "won" or fought == "lost" then fought else nil, used = used })
 		if line then
 			speak(s, line, nil, if out and rng() < 0.5 then "lookback" else "talk")
 			early = hear(s, math.min(3.4, Cast.seconds(line) * 0.7))
