@@ -7,6 +7,7 @@
 --   Link.after[id]                          the short beat shown once game `id` is over (carve -> bore, core -> seal, bind -> quench, flick -> label)
 --   Link.clean(marks, steps) -> marks       server side: at most 6, known kinds, only for the steps this player really did, place 0..1, OUR words and never the client's
 --   Link.merge(list) -> marks               several makers: in the order the wand was made, at most 6
+--   Link.mend(wands)                        old saves: takes off the gouges that were only knots
 --   Link.history(marks) -> one sentence for the label
 local Link = {}
 Link.max = 6
@@ -101,6 +102,16 @@ function Link.merge(list)
 	local out = {}
 	for i = 1, math.min(Link.max, #all) do out[i] = all[i].m end
 	return out
+end
+-- Until 2 Jan every knot in the wood was written down as a gouge, always at exactly the middle (0.5): taken off the wands of old saves. A real one lies where the knife was
+function Link.mend(wands)
+	for _, w in pairs(if type(wands) == "table" then wands else {}) do
+		if type(w) == "table" and type(w.marks) == "table" then
+			local keep, n = {}, 0
+			for _, m in ipairs(w.marks) do if type(m) == "table" and m.kind == "gouge" and m.at == 0.5 then n = n + 1 else keep[#keep + 1] = m end end
+			if n > 0 then w.marks = keep end
+		end
+	end
 end
 function Link.history(marks)
 	if #marks == 0 then return "Made without a slip." end

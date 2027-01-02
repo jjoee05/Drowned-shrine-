@@ -1048,6 +1048,7 @@ local function setHost(p: Player)
 	pushTitle(false)
 	local data, ok = Save.load(p.UserId)
 	if host ~= p or begun then return end
+	if type(data) == "table" then require(Shared.CraftLink).mend(data.wands) end -- wands of before 2 Jan: a knot is no gouge
 	loadedSave = data
 	if not ok then Cast.toast("save_locked", {}, "Your shop could not be fetched. You can play, but today will not be written down.", "bad", "book", { p }) end
 	pushTitle(true)
