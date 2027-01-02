@@ -63,6 +63,12 @@ return function(ui, d)
 		for uid, o in D().players or {} do if uid ~= me and o.where == "Shop" then return true end end
 		return false
 	end
+	if Players.LocalPlayer:GetAttribute("TourOK") == true and D().phase ~= "Hall" then -- the owner's second way into his test hall (Jamie, 2 Jan 16:02: he could not find the first). Nobody else sees it; the server asks again who he is
+		Theme.brassButton(sheet, 34, MH - 128, 430, 96, { text = "Test the Guild Hall", size = 42, name = "TestHall", z = 20, on = function()
+			ui.send("Tour", "hall")
+			ui.close()
+		end })
+	end
 	local function write()
 		Theme.clear(slipBox)
 		goBtn = nil
