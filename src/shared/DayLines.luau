@@ -6,7 +6,7 @@ local L = { bag = {} :: { [string]: { string } }, last = {} :: { [string]: strin
 L.LIST = {
 	none_fit = {
 		"None of them's mine, is it? I'll try tomorrow. They were good bangs.", "Not today, then. I'll come by when I've stopped smoking.", "They're all somebody's. Just not somebody me.",
-		"I'd know it if I held it. I haven't held it. Good evening.", "Never mind. I've waited forty years, I can wait till Tuesday.", "It's not you. It's never the shop. It's always my hands.",
+		"I'd know it if I held it. I haven't held it. Good evening.", "Never mind. I've waited forty years, I can wait till Tuesday.", "It's not you. It's never the wand. It's always my hands.",
 		"I'll sleep on it. I sleep on most things.", "Mine isn't made yet. I can tell. There's a gap where it should be.", "No, no. Lovely work. It just looks at me like a stranger.",
 		"I'll tell my mother you were kind about it.", "That's all right. I liked the walk.", "Keep an eye out for me, will you? It'll be the one that hums.",
 		"I had a feeling. I get them in the knee.", "Then I'll be back. You've not seen the last of this coat.",

@@ -204,7 +204,7 @@ local function start(p, d)
 	end
 	local phase = State.data.phase
 	if phase ~= "Dawn" and phase ~= "Demo" then -- Jamie: wands are made in the morning, all together; the day is for customers
-		Cast.toast("craft_morning", {}, "The bench is for mornings. There are people waiting.", "info", "wand", { p })
+		Cast.toast("craft_morning", {}, if phase == "Day" and (State.data.customersLeft or 0) > 0 then "Wands are made before we open. There are people waiting." else "Wands are made before we open.", "info", "wand", { p })
 		return
 	end
 	if Crafting.busy(p) then return end
