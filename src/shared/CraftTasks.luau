@@ -902,7 +902,7 @@ function Amber:step(dt, inp)
 	local v = if inp.u then (if inp.down then clamp(inp.v * 2.2, -1, 1) else 0) else clamp(inp.sy or 0, -1, 1)
 	self.w = near(self.w, -v * 3.4, dt, 9)
 	self.roll += self.w * dt
-	local pull = (0.95 + 0.75 * self.pace) * (1 - 0.35 * self.set) * (1 - 0.4 * self.easy)
+	local pull = (0.75 + 0.6 * self.pace) * (1 - 0.35 * self.set) * (1 - 0.6 * self.easy) -- it ran away faster than an eye and a thumb can follow on a phone that is a little behind (2 Jan)
 	self.phi += (pull * sin(self.phi) + self.w + 0.55 * self.pace * sin(t * 0.9 + self.s) + 0.3 * sin(t * 2.3)) * dt
 	local a = abs(self.phi)
 	if t > 0.7 then
