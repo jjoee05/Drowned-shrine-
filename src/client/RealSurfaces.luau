@@ -234,7 +234,9 @@ local function surface(set, level, cap) -- one a set and level, made once. false
 	return false
 end
 -- as far as it is dressed: a thing with a sheet of its own has that picture anyway and needs the finer one only near
-local function reachOf(e) return if e.leaf and slow() then -1 elseif e.own then (if e.leaf and not phone() then 46 else 34) else NEAR end
+-- leaves on a phone: never (front, 2 Jan). 800 of them were after the 350 places a phone has, their pictures are the largest of all, and in Jamie's picture the white scraps lie just where they had been put on. They keep the plain
+-- photograph there; what it costs is the fine edge of a leaf right before the eye. A computer, a console: as before
+local function reachOf(e) return if e.leaf and (slow() or phone()) then -1 elseif e.own then (if e.leaf and not phone() then 46 else 34) else NEAR end
 local function levelFor(e, far)
 	if e.big < 1.1 then far += 8 end -- a book, a bottle: its picture is always small on the screen
 	local reach = if phone() then 0.7 else 1
