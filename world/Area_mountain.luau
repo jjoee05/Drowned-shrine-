@@ -131,5 +131,13 @@ return function(Kit)
 		end
 	end
 	require("./lib/shop_lib").finish(kit, { Fabric = "jute", Wood = "beam", WoodPlanks = "plank", Slate = "crag", Grass = "moss", Basalt = "crag" })
+	-- the crags that line the bowl and the cave stand against rock that is darker than any shadow of theirs: they throw none (half a million triangles less for the lamp to draw). Those out on the floor, that you hide behind, keep theirs
+	local arena = kit.markers:FindFirstChild("Arena")
+	for _, p in kit.model:GetDescendants() do
+		if arena and p:IsA("BasePart") and p.CastShadow and string.match(p:GetAttribute("Mesh") or "", "^cliff_real") then
+			local d = (p.CFrame.Position - arena.CFrame.Position) * V(1, 0, 1)
+			if p.CFrame.Position.Z - O.Z < 6 and d.Magnitude > 46 then p.CastShadow = false end
+		end
+	end
 	return Set.finish(kit, "Area_mountain")
 end
