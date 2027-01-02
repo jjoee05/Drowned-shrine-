@@ -180,6 +180,24 @@ local function launch(j)
 		begin(j, p, mine)
 	end
 	publish()
+	if j.coop then task.spawn(function() -- nobody waits two minutes for somebody who is not there
+		while jobs[j.id] == j and #j.crew > 1 do
+			task.wait(1)
+			local late, behind = nil, 0
+			for _, p in j.crew do
+				local open = 0
+				for _, s in j.roles[Players.uid(p)] or {} do if not j.done[s] then open += 1 end end
+				if open > 0 then
+					behind += 1
+					if os.clock() - math.max(j.seen and j.seen[p] or 0, j.since and j.since[p] or j.t0) > Crafting.LATE[1] + Crafting.LATE[2] * open then late = p end
+				end
+			end
+			if late and behind == 1 and jobs[j.id] == j then
+				rest(late)
+				Crafting.hand(late, j)
+			end
+		end
+	end) end
 	task.delay(if j.coop then Balance.time.craftCoop else Balance.time.craftSolo, function()
 		if jobs[j.id] ~= j then return end
 		if next(j.done) == nil then -- nobody touched it: everything goes back on the shelf
@@ -200,6 +218,8 @@ local function join(p, id)
 	if #j.crew >= math.min(4, #Players.list()) then task.delay(0.4, launch, j) end
 	return true
 end
+Crafting.AWAY = 40 -- seconds without a step or a press: he is not counted on at the bench
+Crafting.LATE = { 15, 25 } -- the others are done and his part still lies there: after 15 seconds and 25 for each of his steps somebody else takes it
 Crafting.asked = false -- the first day: somebody stands there and has asked, and there is no wand (server/Customers.firstAsk). Then the bench is open though the day has begun
 function Crafting.joinAny(p): boolean
 	for id, j in jobs do if j.lobby and join(p, id) then return true end end
@@ -226,9 +246,11 @@ local function start(p, d)
 	local j = { id = "j" .. serial, uid = Players.uid(p), makerName = p.DisplayName, crew = { p }, roles = { [Players.uid(p)] = {} }, done = {}, scores = {}, design = design, cost = cost, coop = d.coop == true and #Players.list() > 1, lobby = true, at = workspace:GetServerTimeNow(), t0 = os.clock() }
 	jobs[j.id] = j
 	InspectStage.hold() -- the close-up stages stay in the world while a wand is being made
-	-- everybody makes it: whoever is on their feet gets a step, wherever they are standing
-	if #Players.list() > 1 and phase ~= "Demo" then
-		for _, q in Players.list() do if q ~= p and #j.crew < 4 and Players.isUp(q) and not Crafting.busy(q) then
+	-- everybody makes it: whoever is on their feet gets a step, wherever they are standing. Not somebody who has put his telephone down: every wand lay there for 150 seconds and waited for him (front, 2 Jan)
+	local here = {}
+	for _, q in Players.list() do if q ~= p and Players.isUp(q) and not Crafting.busy(q) and Players.awake(q, Crafting.AWAY) then table.insert(here, q) end end
+	if #here > 0 and phase ~= "Demo" then
+		for _, q in here do if #j.crew < 4 then
 			table.insert(j.crew, q)
 			j.roles[Players.uid(q)] = {}
 		end end
@@ -260,14 +282,16 @@ local function done(p, d)
 		j.done[s] = true
 		j.scores[s] = math.min(math.clamp(d[s], 0, 1), if hurry then 0.35 else 1)
 	end
+	j.seen = j.seen or {}
+	j.seen[p] = os.clock() -- he is at it: his time begins anew
 	j.marks = j.marks or {}
 	table.insert(j.marks, Link.clean(d.marks, sent)) -- only for the steps just handed in, in our words
 	publish()
 	check(j)
 end
--- somebody left: their unfinished steps go to a friend, or the wood goes back on the shelf
-local function left(p)
-	for _, j in table.clone(jobs) do
+-- somebody left, or has wandered off from his part (only): their unfinished steps go to a friend, or the wood goes back on the shelf
+local function left(p, only)
+	for _, j in if only then { only } else table.clone(jobs) do
 		local k = table.find(j.crew, p)
 		if k then
 			table.remove(j.crew, k)
@@ -295,6 +319,7 @@ local function left(p)
 		end
 	end
 end
+Crafting.hand = left
 -- the demo's Skip: whatever is left of this player's wand is done, and done well
 function Crafting.skip(p: Player)
 	local j = Crafting.busy(p)
@@ -330,7 +355,7 @@ function Crafting.assistant(): number
 	return made
 end
 function Crafting.start()
-	Players.left:Connect(left)
+	Players.left:Connect(function(p) left(p) end)
 	Net.on("CraftStart", function(p, d)
 		Players.touch(p)
 		if Players.info(p) then start(p, d) end
