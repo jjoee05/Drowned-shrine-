@@ -142,6 +142,15 @@ function Night.play(def): any
 	function ctx.cue(kind, payload) for _, p in here() do Net.fire(p, "MissionCue", kind, payload) end end
 	function ctx.damage(p, n, from) if live.players[p] then Players.damage(p, n, from) end end
 	function ctx.wandOf(p) return Players.wandOf(p) end
+	function ctx.spares() -- how many wands came along that nobody holds: no button for what is not there
+		local held, n = {}, 0
+		for _, p in here() do
+			local w = Players.wandOf(p)
+			if w then held[w.id] = true end
+		end
+		for id in D.wands do if not held[id] then n += 1 end end
+		return n
+	end
 	function ctx.nextWand(p) -- the spare wands came along: the next one nobody holds. false = there is no other
 		local w, free = Players.wandOf(p), {}
 		for id in D.wands do table.insert(free, id) end
@@ -394,7 +403,7 @@ end
 local function waitVote(): string
 	votes = {}
 	Night.deadline = workspace:GetServerTimeNow() + Balance.time.board
-	State.patch({ votes = votes, timer = Night.deadline })
+	State.patch({ votes = votes, timer = if D.day > 1 then Night.deadline else State.NIL })
 	local goAt = nil :: number?
 	while true do
 		task.wait(0.25)
@@ -406,7 +415,11 @@ local function waitVote(): string
 			Night.shownGo = goAt and math.floor(goAt)
 			State.patch({ countdown = goAt and { at = goAt, label = "Setting off", ready = n, need = #l } or State.NIL })
 		end
-		if (goAt and now >= goAt) or now >= Night.deadline then break end
+		if goAt and now >= goAt then break end
+		if now >= Night.deadline then
+			if D.day > 1 then break end
+			Night.deadline = now + 1e5 -- the first night waits for you: nobody is put to bed who was still looking for the signpost
+		end
 	end
 	Night.shownGo = nil
 	local count, best = {}, nil
