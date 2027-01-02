@@ -244,6 +244,10 @@ function Demo.press(what: any, p: Player?)
 	if what == "play" and p then return play(p) end
 	if p and type(what) == "string" and Players.info(p) then
 		local away = p:GetAttribute("Away")
+		if what == "hall" then -- the Guild Hall to try things in, for the owner alone (server/HallTest)
+			if away == nil and not busy and require("./Owner").is(p) then task.spawn(function() require("./HallTest").go(p, "demo") end) end
+			return
+		end
 		if what == "make" then return if away == nil and not busy then making(p) else nil end
 		if what == "skip" then return Crafting.skip(p) end
 		if what == "back" and away == "craft" then return if Crafting.busy(p) then nil else p:SetAttribute("Away", nil) end
@@ -288,6 +292,9 @@ function Demo.start()
 	Crafting.made:Connect(function(_, lead) if lead and lead.Parent and lead:GetAttribute("Away") == "craft" then lead:SetAttribute("Away", nil) end end)
 	Players.left:Connect(function(p) if Night.live and Night.live.tour == p then Night.live.stop = 0 end end)
 	Net.on("Demo", function(p, what) Demo.press(what, p) end)
+	local Owner = require("./Owner")
+	for _, p in Players.list() do Owner.mark(p) end
+	Players.joined:Connect(Owner.mark)
 	pcall(function() game:GetService("TeleportService").TeleportInitFailed:Connect(function(p, _, why)
 		warn("[Demo] teleport: " .. tostring(why))
 		sent = math.max(0, sent - 1)

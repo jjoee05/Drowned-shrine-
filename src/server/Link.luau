@@ -34,8 +34,8 @@ end
 function Link.shop(host: Player): string?
 	return (reserve({ kind = "shop", host = tostring(host.UserId) }))
 end
-function Link.test(p: Player): string? -- a hall for the game's owner alone (server/HallTest). It is never put on the list of halls: no carriage finds it
-	return (reserve({ kind = "hall", test = tostring(p.UserId) }))
+function Link.test(p: Player, from: string?): string? -- a hall for the game's owner alone (server/HallTest). It is never put on the list of halls: no carriage finds it
+	return (reserve({ kind = "hall", test = tostring(p.UserId), from = from }))
 end
 function Link.hall(n: number): string?
 	local ok, list = try(function() return halls():GetRangeAsync(Enum.SortDirection.Ascending, 50) end, 2)
