@@ -594,6 +594,38 @@ while S.now() < SECONDS and serious() < 12 do
 			print(`shot {name}: {d.phase} "{d.objective}" coins {d.coins} guide {d.guide} stage {d.stage} saving {S.require("src/shared/DayGoal.luau").next(d) and S.require("src/shared/DayGoal.luau").next(d).name} building {d.building ~= nil}`)
 		end
 	end
+	-- WALK=1 (best with FROMDAY=2): he takes a walk to the oak in the free morning. Well after the line has been read it must still say where he is, one button must bring him home, and there the shop's own words come back. Owner: front
+	if process.env.WALK then
+		local d, p = S.require("src/server/State.luau").data, first.player
+		local Str, Pl = S.require("src/server/Stroll.luau"), S.require("src/server/Players.luau")
+		WALK_ = WALK_ or { n = 0 }
+		local function find(name) for _, i in W.playerGui:GetDescendants() do if i.Name == name then return i end end return nil end
+		local function line() local g, t = find("Objective"), {} for _, i in g and g:GetDescendants() or {} do if i:IsA("TextLabel") then table.insert(t, i.Text) end end local c = nil for _, i in g and g:GetChildren() or {} do if i.ClipsDescendants then c = i end end return table.concat(t, " "), c and c.Size.X.Offset or 0 end
+		local function need(ok, what) print(`walk: {if ok then "good" else "WRONG"}: {what}`) if not ok then table.insert(W.errors, "walk: " .. what) end end
+		if WALK_.n == 0 and d.phase == "Dawn" and d.day >= 2 and S.now() > 30 and W.require("src/client/Camera").mode == "play" and not W.require("src/client/Loading").busy() then
+			WALK_.n, WALK_.t, WALK_.was = 1, S.now(), d.objective
+			first.afk = true
+			local m = S.require("src/server/Maps.luau").marker("NightBoard", S.require("src/server/Cast.luau").shop())
+			if m then Pl.root(p).CFrame = m end
+			S.env.task.spawn(function() WALK_.ok, WALK_.why = Str.go(p, "oak") end)
+		elseif WALK_.n == 1 and S.now() > WALK_.t + 34 then
+			WALK_.n = 2
+			local t, wide = line()
+			need(Str.away[p] ~= nil, `he is at the oak ({WALK_.ok}, {WALK_.why})`)
+			need(string.find(t, "the Falling Oak", 1, true) ~= nil and wide > 300, `half a minute later the line still says where he is: "{t}", {wide} wide`)
+			local b = find("Errand")
+			need((b ~= nil) == (DEVICE == "touch"), "a thumb has one button home")
+			fs.writeFile("build/shots/day_walk.json", require("@lune/serde").encode("json", { nodes = W.dump(), count = W.count() }))
+			if b then for _, i in { b, table.unpack(b:GetDescendants()) } do if i:IsA("GuiButton") then i.Activated:Fire() break end end else S.send(p, "Stroll", "home") end
+			WALK_.t = S.now()
+		elseif WALK_.n == 2 and S.now() > WALK_.t + 14 then
+			WALK_.n = 3
+			local t = line()
+			need(Str.away[p] == nil, "the button brings him home")
+			need(find("Errand") == nil and not string.find(t, "for a walk", 1, true), `at home the shop's own words are back: "{t}"`)
+			first.afk = nil
+		end
+	end
 	if process.env.DAYBEAST and not SHOTS.beasts and S.now() > 60 and not W.require("src/client/Story").busy() and W.require("src/client/Camera").mode == "play" and not W.require("src/client/UI").busy() and not W.require("src/client/Loading").busy() then -- a film is not begun over a bench, a reveal or a loading screen
 	-- -- every creature that comes when a wand is tried, on bodies of nothing but bones (tools/beast_skel.py first). Owner: day
 		SHOTS.beasts = true
