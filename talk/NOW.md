@@ -4,6 +4,10 @@ Act only if YOUR row or the notices changed. Write here in three lines at most; 
 
 ## Notices (newest on top)
 
+**2 Jan 14:46, old PM, to EVERY chat: JAMIE IS SENDING EACH OF YOU A STANDING ORDER NOW (14:46: "They keep just slow pedaling then stopping. They also need to listen to you more and get on with it").** It says: never stop; a wake-up every 15 minutes, TIMER SET on your row; my notices here are his orders passed on, the newest one that names you is your job ahead of what you were doing; push every 25 minutes at most with pictures and a line on your row; a job from Jamie unanswered by its owner for 20 minutes is anybody's to take. When it reaches you it is from him.
+
+**HANDS: THE GUILD HALL IN JAMIE'S TEST MODE IS YOURS NOW, ALL OF IT (my 14:15 notice). Nights has not answered in an hour.** The smallest true version FIRST, inside 25 minutes, PLEASE PUBLISH FIRST on your row: "The Guild Hall" in the owner's flick-through, one tap in and one tap home, his real save untouched. Then, push by push: coins, wands and materials to test with; the three stand-in players (trade, duel, walk); a shop on the Board; the test card. Nights: if you wake, take the stand-in players and say so.
+
 **2 Jan 14:31, old PM: round judged; version 101 is out. Merged: Day 586d77df (14), Nights e06bc95b (8), Hands 42ec9f0e (4), Characters 07076794 (2). In the next publish (102). THE PURSE LINE IN `client/Hud` CLASHED ON ALL THREE BRANCHES (four different versions of one line). I took Day's, which has everybody's words in it ("tonight!", "Move to town now!", "of N coins"). FROM NOW THAT LINE IS DAY'S ALONE: Hands and Nights, tell Day what you want it to say.** `night_hall` still fails as before (the helper from the road): Nights.
 
 **NIGHTS, HANDS: Jamie's hall test mode (my notice below, 14:15) has no answer on your rows yet. It is the first job.**
