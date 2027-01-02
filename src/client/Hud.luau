@@ -192,23 +192,7 @@ function Hud.errand(o)
 	goal.mine = o.text
 	writeGoal(o.text, o.title)
 	if o.button and Theme.device() == "touch" then
-		local function put(words, color) -- one stray thumb takes nobody away (Jamie, 2 Jan 16:29): the first tap asks, a second one within four seconds goes
-			if e.b then e.b:Destroy() end
-			e.b = Theme.brassButton(goal.frame, 44, 112, 350, 88, { name = "Errand", text = words, size = 40, z = 9, color = color, on = function()
-				if goal.errand ~= e or e.gone then return end
-				local t = os.clock()
-				if e.asked and t - e.asked < 0.3 then return end -- the same tap, twice
-				if e.asked and t - e.asked < 4 then
-					e.gone = true
-					task.delay(6, function() e.gone = nil end) -- should the road be shut, he may ask again
-					return o.on()
-				end
-				e.asked = t
-				put("Yes, go back", "green")
-				task.delay(4, function() if goal.errand == e and not e.gone and e.asked == t then e.asked = nil put(o.button) end end)
-			end })
-		end
-		put(o.button)
+		e.b = Theme.brassButton(goal.frame, 44, 112, 350, 88, { name = "Errand", text = o.button, size = 40, z = 9, on = o.on })
 	end
 	goal.errand = e
 end
@@ -757,6 +741,7 @@ local function whereIs(prompt)
 	if p:IsA("Model") then return p:GetPivot().Position end
 	return nil
 end
+local SLIP = 18 -- a finger that slides further than this was looking round
 local function makeTag(prompt)
 	local t = { prompt = prompt, k = 0, goal = 1, hold = 0, holding = false, tilt = Maths.spring(0, 1.5, 0.3), x = nil, y = nil }
 	local action, object = prompt.ActionText, prompt.ObjectText
@@ -781,15 +766,16 @@ local function makeTag(prompt)
 		local hit = Theme.new("TextButton", { Size = UDim2.new(1, 30, 1, 30), Position = UDim2.fromOffset(-15, -15), ZIndex = 20, Selectable = false, Parent = t.frame })
 		hit.InputBegan:Connect(function(i)
 			if i.UserInputType == Enum.UserInputType.Touch then
-				t.finger = i
-				prompt:InputHoldBegin()
+				t.finger, t.from, t.begun = i, i.Position, false -- it begins in stepTags, once he stands still
 				tween(t.scale, 0.08, { Scale = 0.94 })
 			end
 		end)
 		hit.InputEnded:Connect(function(i)
 			if i == t.finger then
-				t.finger = nil
-				prompt:InputHoldEnd()
+				local tap = not t.begun and prompt.HoldDuration <= 0 and (i.Position - t.from).Magnitude < SLIP and Touch.calm()
+				if tap then prompt:InputHoldBegin() end
+				if tap or t.begun then prompt:InputHoldEnd() end
+				t.finger, t.begun = nil, false
 				tween(t.scale, 0.2, { Scale = 1 }, Enum.EasingStyle.Back)
 			end
 		end)
@@ -805,7 +791,7 @@ local function loseTag(prompt, used)
 	if not t then return end
 	tags[prompt] = nil
 	for _, c in t.conns do c:Disconnect() end
-	if t.finger then prompt:InputHoldEnd() end
+	if t.begun then prompt:InputHoldEnd() end
 	t.string:Destroy()
 	t.knot:Destroy()
 	tween(t.scale, if used then 0.2 else 0.14, { Scale = 0 }, if used then Enum.EasingStyle.Back else Enum.EasingStyle.Quad, Enum.EasingDirection.In)
@@ -864,6 +850,10 @@ local function stepTags(dt)
 		if not at then
 			loseTag(prompt)
 			continue
+		end
+		if t.finger and not t.begun then
+			if (t.finger.Position - t.from).Magnitude > SLIP then t.finger = nil tween(t.scale, 0.2, { Scale = 1 })
+			elseif prompt.HoldDuration > 0 and Touch.calm() then t.begun = true prompt:InputHoldBegin() end
 		end
 		local sp = cam:WorldToScreenPoint(at)
 		local px, py = (sp.X - corner.X) / k, (sp.Y - corner.Y) / k

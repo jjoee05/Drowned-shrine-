@@ -774,6 +774,44 @@ local function selectionImage() -- what the pad stands on: a clean gold line wit
 	return s
 end
 local selShared
+-- A BUTTON THAT STARTS SOMETHING IS HELD, NOT TAPPED (Jamie, 2 Jan 16:29: "harder to like accidentally click stuff, accidentally started crafting things multiple times"). Gold runs across it for a third
+-- of a second; let go before, and nothing happens but the word "Hold". Works on any TextButton: Theme.holding(b, fn, seconds?) → began(input), ended(input), activated()
+Theme.HOLD = 0.35
+function Theme.holding(b, fn, secs)
+	secs = secs or Theme.HOLD
+	local now, seen, fill, word = nil, -9, nil, nil
+	local function pressing(i) return i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch or i.KeyCode == Enum.KeyCode.ButtonA end
+	local function drain() if fill then tween(fill, 0.15, { Size = UDim2.new(0, 0, 1, 0) }) end end
+	local function began(i)
+		if not pressing(i) or b:GetAttribute("Off") or now then return end
+		seen = os.clock()
+		if not fill or not fill.Parent then
+			fill = new("Frame", { Name = "Hold", BackgroundColor3 = Color3.fromRGB(255, 236, 170), BackgroundTransparency = 0.45, BorderSizePixel = 0, ZIndex = 30, Parent = b })
+			Theme.corner(fill, 5)
+		end
+		local mine, from = {}, i.Position
+		now = mine
+		fill.Size = UDim2.new(0, 0, 1, 0)
+		tween(fill, secs, { Size = UDim2.fromScale(1, 1) }, Enum.EasingStyle.Linear)
+		task.delay(secs, function()
+			if now ~= mine then return end
+			now = nil
+			drain()
+			if b.Parent and (typeof(from) ~= "Vector3" or (i.Position - from).Magnitude < 24) then fn() end -- a finger that slid was turning the page
+		end)
+	end
+	local function ended(i)
+		if not pressing(i) or not now then return end
+		now, seen = nil, os.clock()
+		drain()
+		if word and word.Parent then word:Destroy() end -- and it is said how
+		word = new("TextLabel", { Name = "HoldWord", BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 34), Position = UDim2.new(0, 0, 0, -38), Font = Enum.Font.SourceSansBold, TextSize = 28, Text = "Hold it a moment", TextColor3 = Color3.fromRGB(255, 244, 214), TextStrokeTransparency = 0.2, ZIndex = 31, Parent = b })
+		local w = word
+		task.delay(1.2, function() if w.Parent then w:Destroy() end end)
+	end
+	local function activated() if not now and os.clock() - seen > 1 then fn() end end -- pressed by something that has no finger (a key of our own)
+	return began, ended, activated
+end
 local THUMB = 106 -- the least a thumb should have to hit, in panel units (about 41 points on a phone)
 -- makes any TextButton behave: hover lift, press squash, sounds. o = {on, lift, hover=function(bool), sound, tilt}
 function Theme.wire(b, o)
@@ -818,6 +856,11 @@ function Theme.wire(b, o)
 		tween(s, 0.25, { Scale = if hovered then (o.lift or 1.045) else 1 }, Enum.EasingStyle.Back)
 		if o.sound ~= false then Theme.sound(o.sound or "press") end
 		if o.on then o.on() end
+	end
+	if o.hold then
+		local began, ended, activated = Theme.holding(b, act, if o.hold == true then nil else o.hold)
+		local down0, up0 = down, up
+		down, up, act = function(i) down0(i) began(i) end, function(i) up0(i) ended(i) end, activated
 	end
 	b.InputBegan:Connect(down)
 	b.InputEnded:Connect(up)
