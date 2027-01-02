@@ -152,7 +152,7 @@ end
 local function place(who: string, night: boolean?): CFrame
 	if night then
 		local t = Cast.spot("TansySpot")
-		if who == "tansy" then return t elseif who == "pip" then return Cast.spot("PipSpot") elseif who == "brack" then return Cast.spot("BrackSpot") end
+		if who == "tansy" then return t elseif who == "pip" then return Cast.spot(if State.data.day == 1 and Cast.has("PipCall") then "PipCall" else "PipSpot") elseif who == "brack" then return Cast.spot("BrackSpot") end
 		return t * CFrame.new(if who == "ambrose" then 5 else -5, 0, -1.5)
 	end
 	if who == "ambrose" then return Cast.spot("AmbroseSpot") elseif who == "hollow" then return Cast.spot("HollowSpot") end

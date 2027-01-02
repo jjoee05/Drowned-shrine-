@@ -101,7 +101,7 @@ return function(Kit, NAME, STEP)
 	for _, x in { 8.6, 12.6 } do pole(pt(x - 0.3, 0, -2.0), pt(x + 0.05, 2.78, -1.55)) pole(pt(x + 0.3, 0, -1.2), pt(x - 0.05, 2.78, -1.65)) end
 	pole(pt(8.1, 2.62, -1.62), pt(13.1, 2.6, -1.58))
 	kit:prop("real_leanto", P(10.6, 0, -1.6)) kit:prop("real_bedroll", P(10.5, 0, -0.5) * A(0, 6, 0))
-	kit:prop("mug", P(9.1, 0.02, -2.6), nil, 0.8) kit:prop("room_candle", P(12, 0.02, -2.5))
+	kit:prop("mug", P(9.1, 0.02, -2.6), nil, 0.8) kit:prop("room_candles", P(12, 0.02, -2.5), nil, 0.6) -- on their dish: a bare candle stood in the dry leaves
 	-- the kettle: a tripod of green poles over the coals, a blackened pot on a chain
 	local apex = (F * CF(0, 4.7, 0)).Position
 	for i = 0, 2 do pole((F * A(0, i * 120 + 40, 0) * CF(2.5, 0, 0)).Position, apex + V(r(-0.06, 0.06), 0.3, r(-0.06, 0.06))) end
@@ -204,7 +204,7 @@ return function(Kit, NAME, STEP)
 		kit:prop("cart_big", T) kit:prop("cart_canopy", T) kit:solid(T * CF(0, 1.8, 0), V(10.3, 3.6, 3.1))
 		for _, e in { -1, 1 } do kit:prop(e > 0 and "cart_wheel_a" or "cart_wheel_b", T * CF(e * 5.2, 1.5, 0) * A(e * 24, e > 0 and 0 or 180, 0), nil, 1.25) end
 		for _, e in { -1, 1 } do for _, z in { -1.3, 1.3 } do kit:solid(T * CF(e * 4.75, 6, z), V(0.3, 5, 0.3)) end end
-		kit:prop("till", T * CF(-3.2, 3.62, 0.75) * A(0, 170, 0), nil, 0.8) kit:prop("scales", T * CF(-1.9, 3.62, 0.9) * A(0, 10, 0), nil, 0.8)
+		kit:prop("till", T * CF(-3.2, 3.62, 0.75) * A(0, 170, 0), nil, 0.8) require("./till_count").place(kit, T * CF(-3.2, 3.62, 0.75) * A(0, 170, 0), 0.8) kit:prop("scales", T * CF(-1.9, 3.62, 0.9) * A(0, 10, 0), nil, 0.8)
 		kit:prop("wand_cushion", T * CF(0, 3.62, -0.55)) kit:prop("wandbox_open", T * CF(1.4, 3.62, 0.7) * A(0, 60, 0), { colors = { box = "#7a4a44" } }, 0.85)
 		kit:prop("ledger", T * CF(-4.1, 3.62, -0.6) * A(0, 195, 0), nil, 0.7) kit:prop("quill_ink", T * CF(0.6, 3.62, 1), nil, 0.9) kit:prop("coin_pile", T * CF(-2.4, 3.62, -0.9), nil, 0.5)
 		kit:prop("shop_boxrow_b", T * CF(3.3, 3.62, 1.1), nil, 0.7) kit:prop("room_candles", T * CF(4.3, 3.62, -0.8), nil, 0.9) kit:light(T * CF(4.3, 4.9, -0.9), { color = "#ffa24d", brightness = 1.5, range = 8 })

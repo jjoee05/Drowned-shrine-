@@ -130,7 +130,7 @@ function One.build(kit, step)
 		-- the counter, for good
 		prop("counter_carved", 1, 0, 14, 0, 1, { 12.4, 3.4, 2.7 })
 		for _, x in { -5.9, 7.9 } do prop("column_carved", x, 0, 14, 0, 0.96) kit:solid(CF(x, 6, 14), V(1.2, 12, 1.2)) end
-		kit:prop("till", CF(3.9, 3.4, 14.2) * A(0, 180, 0)) kit:prop("ledger", CF(1, 3.42, 14.5) * A(0, 170, 0), nil, 0.9) kit:prop("quill_ink", CF(2.3, 3.42, 14.6)) kit:prop("scales", CF(-3.8, 3.42, 14), nil, 0.85)
+		kit:prop("till", CF(3.9, 3.4, 14.2) * A(0, 180, 0)) require("./till_count").place(kit, CF(3.9, 3.4, 14.2) * A(0, 180, 0), 1) kit:prop("ledger", CF(1, 3.42, 14.5) * A(0, 170, 0), nil, 0.9) kit:prop("quill_ink", CF(2.3, 3.42, 14.6)) kit:prop("scales", CF(-3.8, 3.42, 14), nil, 0.85)
 		kit:prop("wand_cushion", CF(-0.7, 3.42, 13.4)) odd("Candle", "candle", function() kit:prop("room_candlestick", CF(5.8, 3.42, 13.5)) end, CF(5.8, 3.42, 13.5))
 		prop("stool", 3.2, 0, 16.4)
 		kit:prop("shop_bay_slim", CF(-0.7, 0, 23.8)) kit:solid(CF(-0.7, 5.6, 23), V(4.2, 11.2, 2)) kit:prop("shop_bay_slim", CF(3.7, 0, 23.8)) kit:solid(CF(3.7, 5.6, 23), V(4.2, 11.2, 2))
