@@ -176,7 +176,7 @@ function Mock.world(o)
 		if methods[k] then return methods[k] end
 		for _, c in r._c do if rawget(c, "_r").Name == k then return c end end
 		if k == "PrimaryPart" or k == "Character" or k == "Attachment0" then return nil end
-		if k == "ChildAdded" or k == "Changed" or k == "AncestryChanged" or k == "Destroying" or k == "Touched" then
+		if k == "ChildAdded" or k == "DescendantAdded" or k == "Changed" or k == "AncestryChanged" or k == "Destroying" or k == "Touched" then
 			r[k] = signal()
 			return r[k]
 		end
