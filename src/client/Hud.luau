@@ -192,23 +192,7 @@ function Hud.errand(o)
 	goal.mine = o.text
 	writeGoal(o.text, o.title)
 	if o.button and Theme.device() == "touch" then
-		local function put(words, color) -- one stray thumb takes nobody away (Jamie, 2 Jan 16:29): the first tap asks, a second one within four seconds goes
-			if e.b then e.b:Destroy() end
-			e.b = Theme.brassButton(goal.frame, 44, 112, 350, 88, { name = "Errand", text = words, size = 40, z = 9, color = color, on = function()
-				if goal.errand ~= e or e.gone then return end
-				local t = os.clock()
-				if e.asked and t - e.asked < 0.3 then return end -- the same tap, twice
-				if e.asked and t - e.asked < 4 then
-					e.gone = true
-					task.delay(6, function() e.gone = nil end) -- should the road be shut, he may ask again
-					return o.on()
-				end
-				e.asked = t
-				put("Yes, go back", "green")
-				task.delay(4, function() if goal.errand == e and not e.gone and e.asked == t then e.asked = nil put(o.button) end end)
-			end })
-		end
-		put(o.button)
+		e.b = Theme.brassButton(goal.frame, 44, 112, 350, 88, { name = "Errand", text = o.button, size = 40, z = 9, on = o.on })
 	end
 	goal.errand = e
 end
