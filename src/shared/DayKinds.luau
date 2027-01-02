@@ -26,11 +26,19 @@ Kinds.PIP = {
 	wedding = "There's a wedding! The pair of them want two wands that MATCH! Look what we've got two of, and don't sell the second one!",
 }
 Kinds.MUFFLED = { "Mmf. Mm-mmf mmf.", "Mmmf? Mmf mmf. MMF.", "Mf mmf mmmf, mf mmf.", "Mmmf. (It goes into the fog, and does not come out.)", "Mm. Mmmf mmf, mm?" }
+-- whatever else they say in a fog: one hears how it is meant, never what it is (front, 2 Jan: they mumbled what they wanted, and then thanked us in the clearest English)
+Kinds.GLAD = { "MMF! Mmf mmf!", "Mmmf. (That was a thank you. It had a smile in it.)", "Mmf! (Somewhere in there, somebody is delighted.)", "Mm! Mmmf! MMF!" }
+Kinds.CROSS = { "Mmf. (That one was not a compliment.)", "Mm-mmf. (One can hear the frown.)", "Mmf mmf mmf." }
+function Kinds.heard(c: any, text: string, mood: string?, r: number): string
+	if not c.muffled or string.find(text, "^[Mm][Mm]*[Ff]") or string.find(text, "^Mm%W") then return text end
+	local l = if mood == "jolly" or mood == "warm" then Kinds.GLAD elseif mood == "sad" or mood == "angry" or mood == "worried" or mood == "dry" then Kinds.CROSS else Kinds.MUFFLED
+	return l[1 + math.floor(r * #l * 0.999)]
+end
 Kinds.HELLO = { "Mmf!", "Mmmf mmf.", "Mm? MM!" }
 Kinds.PAIR = {
 	{ hello = "We're getting married at eight! I'm first, because I was first there as well.", want = "Anything nice, please. And then my other half wants one with the very same {thing}." },
 	{ hello = "I'm the other one.", want = "The same {thing}, please: {what}. I don't mind about the rest. I'm very easy. Ask anybody." },
-	yes = "That's it. That's the very same. We match! Oh, we MATCH!", no = "It's lovely, but it isn't the same. I promised.", alone = "My other half found nothing. Anything nice will do, then.", without = "Well. We'll match in other ways. It's a long marriage.",
+	yes = "That's it. That's the very same. We match! Oh, we MATCH!", no = "It's lovely, but it isn't the same. I promised.", share = "Nothing left? Then we'll share the one. We're going to be sharing everything else.", none = "Not one? Then it'll have to be the rings. We'd thought of rings.", alone = "My other half found nothing. Anything nice will do, then.", without = "Well. We'll match in other ways. It's a long marriage.",
 }
 Kinds.SNOW_PAY, Kinds.OPENING_PAY = 1.25, 1.3
 Kinds.OPENING = { -- the day the whole town comes to look
