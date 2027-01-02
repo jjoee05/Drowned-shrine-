@@ -1198,8 +1198,7 @@ end
 -- Only the game's owner. Nothing is saved while he looks; "home" puts his own game back where it was. Client: client/Tour.
 local tourHome: number? = nil
 local function owner(p: Player): boolean
-	local ok, yes = pcall(function() return game:GetService("RunService"):IsStudio() or (game.CreatorType == Enum.CreatorType.User and p.UserId == game.CreatorId) end)
-	return ok and yes == true
+	return require("./Owner").is(p)
 end
 function Game.tour(p: Player, to: any)
 	if not owner(p) then return end

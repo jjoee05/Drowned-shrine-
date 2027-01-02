@@ -64,18 +64,26 @@ local function draw()
 	quit.Text = if away == "night" then (if key then "D-pad down   Go home" else "Go home") else (if key then "D-pad down   Finish it for me" else "Finish it for me")
 	put("make", "Make a wand", "LT", not people)
 	put("night", "Night jobs", "LB", not people)
+	put("hall", "Guild Hall", "D-pad left", not people and Players.LocalPlayer:GetAttribute("TourOK") == true) -- the owner's own test hall; nobody else is shown it
 	put("play", "Play the game", "RT", not people)
-	put("hall", "Test the Guild Hall", "D-pad ◂", not people and Players.LocalPlayer:GetAttribute("TourOK") == true) -- the owner's own way in, from the very first screen (Jamie, 2 Jan 16:02)
 	put("prev", "Previous", "LB", people)
 	put("up", if people or d.mode == "town" then "Back to the shop" elseif d.i < d.last then "Upgrade" else "Start again", "X", true)
 	put("town", "Town", "Y", d.mode ~= "town")
 	put("next", if people then "Next" else "Customers", "RB", true)
+	for r, ids in { { "make", "night", "hall", "play" }, { "prev", "up", "town", "next" } } do -- side by side round the middle: four gold ones still fit between the stick and Jump on a phone
+		local w, all = {}, -10
+		for _, id in ids do if buttons[id].Visible then w[id] = math.ceil(#buttons[id].Text * 10.4) + 34 all += w[id] + 10 end end
+		local x = 490 - all / 2
+		for _, id in ids do if w[id] then
+			buttons[id].Size, buttons[id].Position = UDim2.fromOffset(w[id], 54), UDim2.fromOffset(x, 4)
+			x += w[id] + 10
+		end end
+	end
 end
 local pressed = -10
 local function press(id)
 	local d = ClientState.data.demo
 	if not d or d.busy then return end
-	if id == "hall" and Players.LocalPlayer:GetAttribute("TourOK") ~= true then return end
 	if id == "play" or id == "hall" then
 		if d.mode == "people" or os.clock() - pressed < 6 then return end
 		pressed = os.clock()
@@ -106,31 +114,31 @@ function Demo.nights(on: boolean)
 end
 local function free() return Players.LocalPlayer:GetAttribute("Away") == nil and not (UI and UI.busy()) end
 local function build()
-	gui = make("ScreenGui", { Name = "Demo", ResetOnSpawn = false, DisplayOrder = 60, IgnoreGuiInset = false }, Players.LocalPlayer:WaitForChild("PlayerGui"))
+	local screen = make("ScreenGui", { Name = "Demo", ResetOnSpawn = false, DisplayOrder = 60, IgnoreGuiInset = false }, Players.LocalPlayer:WaitForChild("PlayerGui"))
+	gui = make("Frame", { Name = "All", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1) }, screen)
 	local scale = make("UIScale", {}, gui)
 	local function fit()
 		local v = workspace.CurrentCamera.ViewportSize
 		scale.Scale = math.clamp(math.min(v.X / 1180, v.Y / 640), 0.55, 1.7)
+		gui.Size = UDim2.fromScale(1 / scale.Scale, 1 / scale.Scale)
 	end
 	fit()
 	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
 	name = text({ Position = UDim2.fromOffset(28, 18), Size = UDim2.fromOffset(640, 52), TextSize = 46 }, gui)
 	sub = text({ Position = UDim2.fromOffset(30, 70), Size = UDim2.fromOffset(560, 30), TextSize = 23, TextColor3 = DIM, Font = Enum.Font.SourceSansSemibold }, gui)
-	line = text({ Position = UDim2.fromOffset(30, 102), Size = UDim2.fromOffset(470, 120), TextSize = 25 }, gui)
+	line = text({ Position = UDim2.fromOffset(30, 134), Size = UDim2.fromOffset(470, 120), TextSize = 25 }, gui)
 	local function bar(y) return make("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, y), Size = UDim2.fromOffset(980, 62), BackgroundTransparency = 1 }, gui) end
 	top, bottom = bar(-92), bar(-22)
-	for _, row in { top, bottom } do make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, row) end
-	for i, id in { "make", "night", "play", "hall", "prev", "up", "town", "next" } do
+	for i, id in { "make", "night", "hall", "play", "prev", "up", "town", "next" } do
 		local row = if i <= 4 then top else bottom
 		local main = i <= 4
-		local b = make("TextButton", { Name = id, LayoutOrder = i, Size = UDim2.fromOffset(0, 54), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = main and BRASS or WOOD, BackgroundTransparency = main and 0 or 0.12, TextColor3 = main and WOOD or INK,
+		local b = make("TextButton", { Name = id, LayoutOrder = i, Size = UDim2.fromOffset(150, 54), BackgroundColor3 = main and BRASS or WOOD, BackgroundTransparency = main and 0 or 0.12, TextColor3 = main and WOOD or INK,
 			Font = Enum.Font.SourceSansBold, TextSize = 24, Text = "", Selectable = false }, row)
 		make("UICorner", { CornerRadius = UDim.new(0, 8) }, b)
-		make("UIPadding", { PaddingLeft = UDim.new(0, 24), PaddingRight = UDim.new(0, 24) }, b)
 		b.Activated:Connect(function() press(id) end)
 		buttons[id] = b
 	end
-	hint = make("TextButton", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -20, 0, 18), Size = UDim2.fromOffset(420, 34), BackgroundTransparency = 1, TextColor3 = DIM, TextStrokeTransparency = 0.6, Font = Enum.Font.SourceSansSemibold, TextSize = 20, TextXAlignment = Enum.TextXAlignment.Right, Text = "", Selectable = false }, gui)
+	hint = make("TextButton", { Position = UDim2.fromOffset(30, 99), Size = UDim2.fromOffset(460, 34), BackgroundTransparency = 1, TextColor3 = DIM, TextStrokeTransparency = 0.6, Font = Enum.Font.SourceSansSemibold, TextSize = 20, TextXAlignment = Enum.TextXAlignment.Left, Text = "", Selectable = false }, gui)
 	local Lighting = game:GetService("Lighting")
 	local function turn(by) -- Jamie can say "minus two is right" and that becomes the game's own light
 		local v = (Lighting:GetAttribute("Dial") or 0) + by
@@ -186,10 +194,11 @@ local function build()
 		end, false, 9000, e[1])
 	end
 	local K = Enum.KeyCode
-	for id, keys in { up = { K.ButtonX, K.U }, town = { K.ButtonY, K.T }, play = { K.ButtonR2, K.P }, make = { K.ButtonL2, K.M }, prev = { K.ButtonL1, K.Z }, next = { K.ButtonR1, K.C }, hall = { K.DPadLeft, K.G } } do
+	for id, keys in { up = { K.ButtonX, K.U }, town = { K.ButtonY, K.T }, play = { K.ButtonR2, K.P }, make = { K.ButtonL2, K.M }, hall = { K.DPadLeft, K.H }, prev = { K.ButtonL1, K.Z }, next = { K.ButtonR1, K.C } } do
 		CAS:BindActionAtPriority("Demo_" .. id, function(_, state)
 			if not free() then return Ctx.Pass end -- at the bench or out at night the keys are the game's own
 			if list.Visible then return Ctx.Sink end
+			if id == "hall" and not buttons.hall.Visible then return Ctx.Pass end
 			if state == Enum.UserInputState.Begin then press(if id == "prev" and (ClientState.data.demo or {}).mode ~= "people" then "night" else id) end
 			return Enum.ContextActionResult.Sink
 		end, false, 9000, table.unpack(keys))
