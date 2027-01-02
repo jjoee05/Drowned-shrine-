@@ -159,7 +159,7 @@ local function fire(charge, pressedAt, perfect)
 	local dir = assisted(eye, look)
 	local col = Draw.color(st.color)
 	local id = send(eye, dir, charge, beat, perfect)
-	local speed = st.speed * how.speed * (1 + 0.25 * charge)
+	local speed = st.speed * how.speed * (1 + 0.25 * charge) * (if me:GetAttribute("Rival") then Arts.RING else 1)
 	local wall = Draw.ray(eye, dir * RANGE)
 	local tip = Viewmodel.tip and Viewmodel.tip() or eye + dir
 	if (tip - eye).Magnitude > 6 or (tip - eye).Magnitude < 0.05 then tip = (CFrame.lookAt(eye, eye + dir) * CFrame.new(0.5, -0.4, -1.4)).Position end

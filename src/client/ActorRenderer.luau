@@ -52,6 +52,7 @@ local function carry(e)
 	local look = { scale = 0.66 }
 	local c = ClientState.data.customer
 	local wand = c and c.wandId and ClientState.data.wands[c.wandId]
+	if e.inst:IsA("Player") then wand = ClientState.data.wands and ClientState.data.wands["hand_" .. e.inst.UserId] or wand end -- a player in the Guild Hall holds his own (server/HallRoom)
 	if wand then
 		local ok, colors, mark = pcall(function()
 			local core = wand.core ~= "none" and require(Shared.Items).materials[wand.core]

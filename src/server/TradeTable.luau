@@ -105,7 +105,7 @@ function Table.rise(p: Player)
 end
 local function swap(t)
 	local all = saves(t)
-	local new, log = Rules.change(t.deal, all, now())
+	local new, log = Rules.change(t.deal, all, now(), { [t.seats[1]] = name(t.seats[1]), [t.seats[2]] = name(t.seats[2]) })
 	local ok = false
 	if new and Table.write then
 		local fine, r = pcall(Table.write, new, log)

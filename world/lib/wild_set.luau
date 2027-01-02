@@ -203,6 +203,9 @@ function Set.thinShade(kit)
 	return off
 end
 function Set.finish(kit, name)
+	for _, p in kit.model:GetDescendants() do -- a fir has two sheets of needles, one through the other: one of them throws the shadow, nobody can tell, and the lamps have a tenth less to draw
+		if p:IsA("BasePart") and p.CastShadow and string.match(p:GetAttribute("Mesh") or "", "^pine_.*__leaves2$") then p.CastShadow = false end
+	end
 	-- the signpost one comes home by (server/Stroll, 2 Jan): where the way out begins, its arms the same everywhere. Not where the cart stands for it (the oak)
 	if string.match(name, "^Area_%a+$") and name ~= "Area_road" and name ~= "Area_oak" then
 		local e = kit.markers:FindFirstChild("Exit")
