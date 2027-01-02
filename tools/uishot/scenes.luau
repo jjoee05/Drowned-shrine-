@@ -316,15 +316,18 @@ for _, k in { "look", "walk" } do L["first_" .. k] = function(W)
 	hud({ phase = "Dawn", day = 1, stage = 1, tut = "come", coins = 0, objective = "Walk to the light. It's your cart", players = {} }, function() W.step(1.3) end)(W)
 end end
 -- minute fifteen to sixty as somebody new meets it (shots/day/first_hour_sheet.jpg)
-for k, s in { d2dawn = { "Dawn", 2, 1, 8, "Make wands: 0 of 2. Then ring the bell", { cart2 = true } }, d2day = { "Day", 2, 1, 8, "Show Wat your wands. Watch the eyes", { cart2 = true } }, d3dawn = { "Dawn", 3, 1, 42, "Make wands: 0 of 3. Then ring the bell", { cart2 = true, cart3 = true } }, d3day = { "Day", 3, 1, 60, "Rush! Serve them all", { cart2 = true, cart3 = true } }, lane = { "Closing", 3, 2, 107, "Close for the night", {} }, laneday = { "Day", 4, 2, 130, "Show Wat your wands. Watch the eyes", {} }, sign = { "Dawn", 4, 2, 107, "Whose old sign is that, across the lane?", {} }, shop = { "Closing", 5, 3, 144, "Close for the night", {} }, shopdawn = { "Dawn", 6, 3, 144, "Make wands: 0 of 6. Then ring the bell", {} }, shopday = { "Day", 7, 3, 300, "Which wand for Hester?", {} } } do
-	L["hour_" .. k] = hud({ phase = s[1], day = s[2], stage = s[3], chapter = math.min(s[3], 3), coins = s[4], objective = s[5], upgrades = s[6], flags = { missions = { oak = { n = 1, tries = 1 }, bridge = { n = 1, tries = 1 }, wood = { n = 1, tries = 1 } } }, players = {} })
+for k, s in { d2dawn = { "Dawn", 2, 1, 8, "Make wands: 0 of 2. Then ring the bell", { cart2 = true } }, d2day = { "Day", 2, 1, 8, "Show Wat your wands. Watch the eyes", { cart2 = true } }, d3dawn = { "Dawn", 3, 1, 42, "Make wands: 0 of 3. Then ring the bell", { cart2 = true, cart3 = true } }, d3day = { "Day", 3, 1, 60, "Rush! Serve them all", { cart2 = true, cart3 = true } }, lane = { "Closing", 3, 2, 107, "Close for the night", {} }, laneday = { "Day", 5, 2, 211, "Show Wat your wands. Watch the eyes", {} }, sign = { "Dawn", 4, 2, 107, "Look at the Bent Twig sign, across the lane", {} }, shop = { "Closing", 5, 3, 144, "Close for the night", {} }, shopdawn = { "Dawn", 6, 3, 144, "Make wands: 0 of 6. Then ring the bell", {} }, shopday = { "Day", 7, 3, 300, "Which wand for Hester?", {} } } do
+	L["hour_" .. k] = hud({ phase = s[1], day = s[2], stage = s[3], chapter = math.min(s[3], 3), coins = s[4], objective = s[5], upgrades = s[6], flags = { movedDay = if k == "lane" or k == "sign" or k == "laneday" then 3 elseif k == "shop" or k == "shopdawn" then 5 else nil, missions = { oak = { n = 1, tries = 1 }, bridge = { n = 1, tries = 1 }, wood = { n = 1, tries = 1 } } }, players = {} })
+end
+for k, t in { give = "Let Wat try your wand: [Give]. Another wand in your hand: [Next].", bell = "Nothing on the shelf yet! Make a wand first. Or ring again, and we open with nothing." } do
+	L["newcomer_" .. k] = hud({ phase = if k == "give" then "Day" else "Dawn", day = 2, stage = 1, chapter = 1, coins = 8, objective = if k == "give" then "Show Wat your wands. Watch the eyes" else "Make wands: 0 of 2. Then ring the bell", upgrades = { cart2 = true }, flags = { missions = { oak = { n = 1, tries = 1 } } }, players = {} }, function(W) W.fire("Toast", { text = t, tone = "info", icon = if k == "give" then "wand" else "bell" }) W.step(1.6) end)
 end
 L.first_sold = hud({ phase = "Day", day = 1, stage = 1, tut = "sold", coins = 14, objective = "Somebody else has seen your light", players = {} })
 L.hudchapter = hud(closing({ phase = "Closing", day = 5, stage = 2, chapter = 2, flags = { seven = { oak = true, bridge = true } } }), function(W) local C = W.require("src/client/DayChapter.luau") C.ask(2) W.step(4) end) -- the card of a chapter (day)
 -- the three moments of the first night, over pictures of it (--bg): what is on the screen with them. Owner: nights
-local function nightOne(action, words, lean, ring) return function(W)
+local function nightOne(action, words, lean, ring, goal) return function(W)
 	hud({ phase = "Night", day = 1, stage = 1, chapter = 1, coins = 2, players = {}, objective = "", mission = { id = "oak", title = "The Falling Oak" } }, function(_, H)
-		H.objective(if lean then "Ride it down the mountain" else "Cut down the oak")
+		H.objective(if goal then goal elseif lean then "Ride it down the mountain" else "Cut down the oak")
 		local Ui = W.require("src/client/Missions/_ui")
 		if lean then Ui.lean().at(-0.6) end
 		if action then Ui.hint({ action = action, text = words }) end
@@ -338,6 +341,11 @@ local function nightOne(action, words, lean, ring) return function(W)
 		W.step(1.5)
 	end)(W)
 end end
+L.nightforage = nightOne(nil, nil, nil, nil, "Gather what glints")
+L.night2take = nightOne("Move", "Walk up to the burning heart", nil, nil, "Take its heart")
+L.night2home = nightOne("Look", "They only walk when you look away", nil, nil, "Get the heart home")
+L.night3catch = nightOne("Cast", "Hold: catch it", nil, nil, "Throw back what he throws")
+L.night3throw = nightOne("Cast", "Let go: throw it back", nil, nil, "Throw back what he throws")
 L.night1walk = nightOne("Move", "Walk up to the oak", nil, { 0.512, 0.42, 44 })
 L.night1cut = nightOne("Cast", "Hold: aim at the light", nil, { 0.503, 0.47, 76 })
 L.night1ride = nightOne(nil, nil, true)

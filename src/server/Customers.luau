@@ -89,6 +89,27 @@ Actor.steer = function(p, dir, v, dt, o)
 	me.vel, me.at = (pos - p.Position) / math.max(dt, 1e-3), os.clock()
 	return pos, real
 end
+local landing: RaycastParams? = nil
+Actor.floor = function(pos: Vector3): number? -- only the forest road is not flat. What is not the ground itself (leaves, stones, a log) is looked through
+	if not Cast.onRoad() or (pos - Cast.spot("Till").Position).Magnitude > 260 then return nil end
+	local params = landing
+	if not params then
+		params = RaycastParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = {}
+		landing = params
+	end
+	for _ = 1, 4 do
+		local hit = workspace:Raycast(pos + Vector3.new(0, 2.5, 0), Vector3.new(0, -5, 0), params)
+		if not hit or not hit.Instance then return nil end
+		if hit.Instance.Name == "Ground" then return hit.Position.Y + 0.07 + Cast.crown(pos) end
+		local all = params.FilterDescendantsInstances
+		if #all > 600 then all = {} end
+		table.insert(all, hit.Instance)
+		params.FilterDescendantsInstances = all
+	end
+	return nil
+end
 local function face(e, look: Vector3) -- turns on the spot to look that way
 	local a = e.actor
 	local goal = e.goal
@@ -122,6 +143,7 @@ local function mover(e)
 				local pos, real = FolkWay.step(a.Position, d.Unit, math.min(v, d.Magnitude / dt), dt, around(e), o)
 				e.vel = (pos - a.Position) / math.max(dt, 1e-3)
 				pos = Vector3.new(pos.X, a.Position.Y + (target.Y - a.Position.Y) * math.min(1, real * dt / d.Magnitude), pos.Z)
+				pos = Actor.onGround(pos, a.Position.Y, real * dt)
 				local to = if real > 0.6 then (e.vel * FLAT).Unit else d.Unit
 				if i == #way and d.Magnitude < 2.4 then to = to:Lerp((goal.LookVector * FLAT).Unit, 1 - d.Magnitude / 2.4) end -- the last two steps already turn him to the counter
 				local look = (a.CFrame.LookVector * FLAT):Lerp(to, math.min(1, dt * 6))
@@ -789,7 +811,9 @@ local function serve(e)
 				s.touched = false
 				break
 			elseif s.still == 22 and best then speak(s, Cast.bark("asks_for", { wand = best.name }, "May I try that one? {wand}, is it? It's been looking at me."), "warm", "point")
-			elseif s.still >= 42 and c.special == nil then -- he has asked, and nobody has answered. He does not stand there for ever
+			elseif s.still == 19 and next(s.tested) == nil and (D.flags.gives or 0) < 4 and not c.muffled then -- somebody new stands there and does not know how: he is told, in the words of what he holds (client/Hud KEYS)
+				Cast.toast("give_hint", { first = c.first or c.name }, "Let {first} try your wand: [Give]. Another wand in your hand: [Next].", "info", "wand")
+			elseif s.still >= (if next(s.tested) == nil and (D.flags.gives or 0) < 4 then 100 else 42) and c.special == nil then -- he has asked, and nobody has answered. He does not stand there for ever
 				outcome, s.none, s.touched = "left", true, false
 				break
 			end
@@ -807,6 +831,7 @@ local function serve(e)
 			elseif a.kind == "OfferWand" then
 				local wand = D.wands[a.arg]
 				if wand and not s.tested[wand.id] then
+					D.flags.gives = math.min(99, (D.flags.gives or 0) + 1)
 					local m = test(s, wand, a.player)
 					if D.day == 1 and not c.special then m = math.max(m, 0.6) end
 					if c.special == "order" and m >= 0.45 and wand.grade >= (c.order.minGrade or 0) then
@@ -865,7 +890,7 @@ local function serve(e)
 		leave(e)
 	elseif outcome == "left" then
 		if c.special ~= "order" then 
-			if c.collect then speak(s, DayCase.NOTHING, "dry", "nod") elseif s.none then speak(s, Cast.bark("none_fit", c.vars, "None of them's mine, is it? I'll try tomorrow. They were good bangs."), "warm", "shake")
+			if c.collect then speak(s, DayCase.NOTHING, "dry", "nod") elseif s.none and next(s.tested) == nil then speak(s, Cast.bark("not_offered", c.vars, "No hurry. I've done without since the spring."), "warm", "nod") elseif s.none then speak(s, Cast.bark("none_fit", c.vars, "None of them's mine, is it? I'll try tomorrow. They were good bangs."), "warm", "shake")
 			else speak(s, Cast.bark("gave_up", c.vars, "I've been standing here so long I've forgotten what I'm angry about."), "angry", "angry") end
 		end
 		if s.touched then Economy.rep(Balance.rep.ignored) end

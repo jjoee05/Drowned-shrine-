@@ -23,6 +23,20 @@ return function(C)
 			end
 		end
 	end)
+	-- and a small warm light that breathes on each of them: that is what glints
+	local lit = {}
+	C:every(0.5, function()
+		local actors = workspace:FindFirstChild("Actors")
+		for _, a in if actors then actors:GetChildren() else {} do
+			if (a.Name == "patch" or a.Name == "find") and not lit[a] then
+				local h = C:part({ Size = V3(0.1, 0.1, 0.1), Transparency = 1, CFrame = CFrame.new(a.Position + V3(0, 1.7, 0)) })
+				local _, im = Draw.halo(h, FLAME, 4.6, 0.2)
+				lit[a] = { h = h, im = im, k = math.random() * 6 }
+			end
+		end
+		for a, l in lit do if not a.Parent then l.h:Destroy() lit[a] = nil end end
+	end)
+	C:frame(function(_, t) for _, l in lit do if l.im then l.im.ImageTransparency = 0.24 + 0.2 * math.sin(t * 2.1 + l.k) end end end)
 	C:on("fo_pick", function(d)
 		C:fx("leafburst", CFrame.new(d.at), { n = 7, size = 0.8 })
 		local me = C:me()
@@ -147,7 +161,7 @@ return function(C)
 					if not d.wrong and math.random() < 0.5 then C:fx("smoke", CFrame.new(at + V3(0, 1.6, 0)), { n = 1, size = 0.7 }) end
 				end
 			elseif d.id == "candle" then
-				local top = at + V3(0, 1.3, 0)
+				local top = at + V3(0, 0.92, 0) -- the wick of the candle as it stands there (height .95, scale 1.3)
 				local lean = if d.wrong then (eye - top) * FLAT else wind * (0.7 + 0.3 * math.sin(t * 1.3))
 				lean = if lean.Magnitude > 0.01 then lean.Unit * (if d.wrong then 0.62 else 0.5 + 0.16 * math.sin(t * 5)) else Vector3.zero
 				o.lean = (o.lean or lean):Lerp(lean, math.min(1, dt * 3))

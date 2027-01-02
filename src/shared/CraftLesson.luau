@@ -9,7 +9,7 @@
 --   Lesson.project(g, p, aspect) → u, v (0..1 across and down), in front
 local V3 = Vector3.new
 local L = {}
-local abs, max = math.abs, math.max
+local abs, max, min = math.abs, math.max, math.min
 local CARVE = {
 	knot = { say = "A knot! {press} to knock it out", touch = "A knot! Tap it" },
 	cut = { say = "Push the stick slowly along the wood, all the way", touch = "Slide your finger slowly along the wood, all the way" },
@@ -79,7 +79,7 @@ function OF.dip(g)
 	local pot = g.plane.o - V3(0, 0.8, 0) -- where the lacquer stands
 	local knows = g.i > 1
 	if g.state == "wait" then return out(DIP, "down", { how = "drag", a = pot + V3(0, 0.75, 0), b = pot + V3(0, 0.1, 0), hold = true, learned = knows }) end
-	if g.state == "down" then return out(DIP, "ring", { how = "press", a = pot + V3(0, 0.1, 0), off = true, now = g.h < -0.3, learned = knows }) end
+	if g.state == "down" then return out(DIP, "ring", { how = "press", a = pot + V3(0, 0.1, 0), off = true, now = -g.h > (g.mark or 0.4) - 0.13, learned = knows }) end
 	if g.state == "draw" then return out(DIP, "up", { how = "drag", a = pot + V3(0, 0.15, 0), b = pot + V3(0, 0.85, 0), learned = knows }) end
 	return nil
 end
@@ -281,6 +281,46 @@ function OF.stars(g) -- only the very first star: the order is for him to rememb
 	return aimed(g, { "aim", "tap" }, { g:star(g.seq[1]) }, 0.3, {})
 end
 function L.of(g, stick) local f = OF[g.kind] return if f and not g.done then f(g, stick) else nil end
+-- WHAT WOULD HAVE MADE IT BETTER: one short line after a game that did not go well, the thing that cost most. nil = it went well, or there is nothing to say. A mark alone teaches nobody anything
+local function most(list) -- { { how much it cost, what to say } }
+	local best, n = nil, 0.05
+	for _, q in list do if q[1] > n then best, n = q[2], q[1] end end
+	return best
+end
+local WHY = {
+	carve = function(g)
+		if g.cutting > 0.5 and g.sang / g.cutting < 0.6 then return if (g.harsh or 0) > 0.2 or g.v > g.grain.hi then "Slower. Let the knife sing" else "A little quicker. Let the knife sing" end
+		return if (g.took or g.t) > 16 then "Long strokes, from end to end" else nil
+	end,
+	catch = function(g)
+		if g.phase == "catch" then return "Close your hand right on it" end
+		return most({ { 0.043 * g.miss, "Close your hand right on it" }, { 0.063 * g.kicks, "Stop pulling when it flares" }, { 0.25 * (1 - (g.cap or 0)), "Press as the glow reaches the top" }, { max(0, (g.caughtIn or 20) - 9) / 120, "Close your hand right on it" } })
+	end,
+	dip = function(g) return most({ { 0.1 * (g.soon or 0), "Hold on until the ring shines" }, { 0.1 * (g.late or 0), "Let go sooner, at the ring" }, { 0.06 * (g.tears or 0), "Pull it up more gently" } }) end,
+	candles = function(g)
+		local need = #g.set + g.out
+		return most({ { 0.09 * max(0, g.shots - need), if g.early > 1 then "Wait until the tip is brightest" else "Point right at the flame, then cast" }, { max(0, (g.took or g.t) - 3 - need * 2.1) / 45, "Cast each time the tip is bright" } })
+	end,
+	brand = function(g)
+		return most({ { 0.28 * min(0.8, 0.12 * g.over + max(0, (g.heatAt or g.t) - 8) / 26), if g.over > 1.5 then "Fewer puffs once it is golden" else "Pump quicker at the start" }, { 0.32 * max(0, (g.err or 1) * 1.9 - 0.08), "Put it right over the ring" }, { 0.4 * (1 - (g.lift or 0)), if (g.burn or 0) < 1 then "Hold it down a little longer" else "Lift it sooner" } })
+	end,
+	tug = function(g) return most({ { 0.13 * g.miss, "Ease off when it goes red" }, { max(0, g.t - 12) / 40, "Keep it tight all the time" } }) end,
+	weave = function() return "Move as the ring closes" end,
+	heart = function() return "Listen, and press with the beat" end,
+	amber = function(g) return if g.drips > 0 then "Small moves. Keep the thick on top" else nil end,
+	charm = function() return "Stay close to its head" end,
+	mend = function(g) return most({ { 0.09 * g.drop, "Carry it gently" }, { max(0, g.t - g.par) / 40, "Any piece will do, take the nearest" } }) end,
+	stars = function(g) return if g.wrong > 0 then "Say the order to yourself" else nil end,
+	birds = function() return "Cast a little ahead of them" end,
+	collar = function() return "Strike when the hammer is over it" end,
+	silver = function(g) return if g.spill > 0 then "Slow down before the corner" else nil end,
+	spiral = function() return "Keep the blade on the chalk" end,
+	surge = function() return "Push back against it" end,
+}
+function L.why(g, score) -- score 0..1
+	local f = WHY[g.kind]
+	return if f and score < 0.84 then f(g) else nil
+end
 function L.project(g, p, aspect)
 	local q = g.cam:PointToObjectSpace(p)
 	local z = max(-q.Z, 1e-3)

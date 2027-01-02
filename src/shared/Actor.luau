@@ -88,6 +88,14 @@ end
 -- set by server/Customers: how to get past other people. (p, dir, v, dt, state) → position, speed, or nil: straight on. Without it: straight on
 Actor.steer = nil :: any
 Actor.mate = {} :: { [any]: any } -- two who go together: neither steps aside for the other
+-- set by server/Customers on the forest road: how high the ground is here (or nil). Led straight from point to point, people floated a knee's height over every dip (tools/folk_ground.py)
+Actor.floor = nil :: any
+function Actor.onGround(pos: Vector3, was: number, step: number): Vector3 -- was: how high he stood; no faster up or down than a path is steep
+	local y = Actor.floor and Actor.floor(pos)
+	if not y then return pos end
+	local most = 0.05 + step * 0.9
+	return Vector3.new(pos.X, was + math.clamp(y - was, -most, most), pos.Z)
+end
 function Actor.walk(p: Part, points: { Vector3 }, speed: any, face: CFrame?): boolean -- speed: a number, or a function asked at every step (somebody who keeps up with another)
 	local quick = if type(speed) == "function" then speed() else speed
 	Actor.anim(p, if quick > 11 then "run" else "walk")
@@ -114,6 +122,7 @@ function Actor.walk(p: Part, points: { Vector3 }, speed: any, face: CFrame?): bo
 			end
 			local k = step / math.max(d.Magnitude, 1e-3)
 			pos = Vector3.new(pos.X, p.Position.Y + (target.Y - p.Position.Y) * k, pos.Z)
+			pos = Actor.onGround(pos, p.Position.Y, step)
 			local cur = p.CFrame.LookVector * Vector3.new(1, 0, 1)
 			local look = cur:Lerp(d.Unit, math.min(1, dt * 5))
 			if look.Magnitude < 0.05 then look = d.Unit end

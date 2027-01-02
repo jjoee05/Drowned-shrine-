@@ -11,6 +11,10 @@ L.LIST = {
 		"I'll tell my mother you were kind about it.", "That's all right. I liked the walk.", "Keep an eye out for me, will you? It'll be the one that hums.",
 		"I had a feeling. I get them in the knee.", "Then I'll be back. You've not seen the last of this coat.",
 	},
+	not_offered = { -- he was never given one to try: nothing banged, and he is not cross
+		"You've a lot on. I'll come by again.", "I only really came to look. It's a good lantern.", "I'll come back when I've thought what to say.", "No hurry. I've done without since the spring.",
+		"Another evening, then. I know where the light is.", "I'll let you get on. It's nice, just standing here.",
+	},
 	sold_out = {
 		"Sold out? Already? I'll be first in the queue tomorrow, then.", "Not one? Well, good for you. Bad for me. Good for you, though.", "Empty! I've never seen anything so empty look so pleased.",
 		"All gone? I only stopped to do up my boot!", "I'll have to tell them at home that I nearly had one.", "Can I look at where they were?", "Make one more tomorrow. Put my hat on it.",

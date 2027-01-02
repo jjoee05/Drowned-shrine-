@@ -284,7 +284,7 @@ local function stepTopRight(dt)
 	if g then
 		local full = g.found and coins >= g.cost
 		local v = if g.found then Maths.clamp01(purse.shown / g.cost) else 0
-		local str = if not g.found then `Next: {g.name}` elseif full and d.phase == "Day" then `{g.name}: tonight!` elseif full then (if g.name == "Move to town" then "Move to town now!" else `{g.name}: buy it!`) else `{g.name}: {Maths.thousands(math.min(coins, g.cost))} of {Maths.thousands(g.cost)}{if (d.stage or 1) == 1 then " coins" else ""}`
+		local str = if not g.found then `Next: {g.name}` elseif full and d.phase ~= "Closing" then `{g.name}: tonight!` elseif full then (if g.name == "Move to town" then "Move to town now!" else `{g.name}: buy it!`) else `{g.name}: {Maths.thousands(math.min(coins, g.cost))} of {Maths.thousands(g.cost)}{if (d.stage or 1) == 1 then " coins" else ""}`
 		if save.label.Text ~= str then save.label.Text = str end
 		if math.abs(v - save.v) > 0.004 then save.set(v, save.v < 0) save.v = v end
 		if full ~= save.full then
@@ -522,7 +522,7 @@ function nextNote()
 	task.delay(2.9 + n * 0.055, dropNote, note)
 	nextNote()
 end
-local KEYS = { Map = { gamepad = "The up arrow", keyboard = "M", touch = "The Map button" } } -- a note that names a button says [Map], and everybody reads his own (front, 2 Jan)
+local KEYS = { Map = { gamepad = "The up arrow", keyboard = "M", touch = "The Map button" }, Give = { gamepad = "press X", keyboard = "press E", touch = "tap on them" }, Next = { gamepad = "press RB", keyboard = "press R", touch = "the Next button" } } -- a note that names a button says [Map], and everybody reads his own (front, 2 Jan)
 function Hud.toast(t)
 	if type(t) == "string" then t = { text = t } end
 	if type(t) ~= "table" or type(t.text) ~= "string" or t.text == "" then return end

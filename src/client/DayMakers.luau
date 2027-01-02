@@ -34,7 +34,28 @@ local function light(i, at)
 	p.Parent = folder
 	return { halo = b, glow = g, part = p, lights = ls, hang = h, at = at, t = 0 }
 end
+local call, callAt = nil, 0 -- the sign we are asked to look at (goal "maker"): a light breathes on its board until somebody has been there
+local function asked(dt)
+	callAt += dt
+	local d = ClientState.data
+	local want = d.guide == "Maker5" and workspace:FindFirstChild("Street") ~= nil and not ((d.flags or {}).makers or {}).m5
+	if want and not call then
+		call = Instance.new("Part")
+		call.Name, call.Size, call.Transparency = "SignCall", Vector3.new(0.1, 0.1, 0.1), 1
+		call.Anchored, call.CanCollide, call.CanQuery, call.CanTouch, call.CastShadow = true, false, false, false, false
+		call.CFrame = Plan.at(5) * CFrame.new(Plan.LAMP + Vector3.new(-1.7, -0.6, 1.2))
+		local l = Instance.new("PointLight")
+		l.Color, l.Range, l.Brightness, l.Shadows = Color3.fromRGB(255, 196, 120), 11, 0, false
+		l.Parent = call
+		call.Parent = workspace
+	elseif not want and call then
+		call:Destroy()
+		call = nil
+	end
+	if call then call.PointLight.Brightness = 2.1 + 1.1 * math.sin(callAt * 2.2) end
+end
 local function step(dt)
+	asked(dt)
 	look -= dt
 	if look <= 0 then
 		look = 0.5

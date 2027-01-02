@@ -163,11 +163,13 @@ def strands(b):
         if not n.endswith('_Hair'): continue
         apart(m,mid)
         P=m['POSITION'].astype(float);T=m['I'].reshape(-1,3).astype(int);u,k=np.unique(P.round(3),axis=0,return_inverse=True);k=k.ravel();E=np.concatenate([k[T[:,[0,1]]],k[T[:,[1,2]]]]);c,L=connected_components(coo_matrix((np.ones(len(E)),(E[:,0],E[:,1])),shape=(len(u),len(u))),directed=False);L=L[k];UV=np.zeros((len(P),2));order=np.argsort(L,kind='stable');cut=np.flatnonzero(np.diff(L[order]))+1
-        tile=TILE*(.62 if n.startswith(('brow','tash')) else .8 if n.startswith('beard') else 1)
+        tile=TILE*(.62 if n.startswith(('brow','tash')) else .62 if n.startswith('beardlong') else .8 if n.startswith('beard') else 1)
         for q in np.split(order,cut):
             p=P[q];o=p.mean(0);d=p-o
             if len(q)<4: continue
             w,A=np.linalg.eigh(d.T@d/len(q));a=A[:,2]
+            if n.startswith('beardlong'): # a long lock that bends: the grain follows its bends (laid straight it ran across them, like bark)
+                y=d[:,1];g=min(5,max(1,len(np.unique(y.round(2)))//3));s_=max(y.std(),1e-3);cx,cz=(np.polyval(np.polyfit(y/s_,d[:,c_],g),y/s_) for c_ in(0,2));j=R.uniform(0,1,2);UV[q]=np.stack([((d[:,0]-cx)+.55*(d[:,2]-cz))/tile+j[0],-y/tile+j[1]],1);continue
             if w[2]>3.2*w[1] and w[2]<.03: # one lock: along its own length, root above
                 if a[1]>0: a=-a
                 v=d@a;x=d@A[:,1]+.55*(d@A[:,0]);j=R.uniform(0,1,2)

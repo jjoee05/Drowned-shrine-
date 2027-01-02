@@ -13,6 +13,7 @@ for m in re.finditer(r'\{ id = "(\w+)", who = "(\w+)".*?at = \{ ([-\d.]+), ([-\d
 L.append((re.search(r'WHO = "(\w+)"',open('src/shared/ClerkWords.luau').read())[1],12,12.6,4,6,'talk'))
 if os.environ.get('MATES'): # the four players as others see them (tools/player_bodies.py), side by side before the hearth; MATES=1 from the front, 2 from behind
     L=[(f'mate{i+1}',-3.6+2.4*i,70,-3.6+2.4*i,60 if os.environ['MATES']=='1' else 80,'idle') for i in range(4)]
+if os.environ.get('THREE'):L=[('mate2',38,44,38,40,'tradesit'),('mate3',-43.5,52.4,-43.5,44,'idle'),('mate4',-23.4,16.2,-19,12,'bow' if os.environ['THREE']=='2' else 'idle')] # the stand-ins of the owner's test hall (server/HallMates)
 if os.environ.get('WHO'): # WHO=rafe,fred,... : anybody, side by side before the hearth
     Q=os.environ['WHO'].split(',');L=[(w,(i-(len(Q)-1)/2)*2.2,66,(i-(len(Q)-1)/2)*2.2,56,'idle') for i,w in enumerate(Q)]
 TR=os.environ.get('TRADE') # sit | seal | shake | arms (the four with an arm up): two players at the first trading table and one bent to a case, in the poses of client/HallPose
@@ -31,4 +32,4 @@ for (who,x,z,fx,fz,a),fr in zip(L,P):
         ix=acc(m['primitives'][0]['indices']).ravel().astype(int);raw.append(o:=dict(p=p[ix].ravel().round(4).tolist(),n=q[ix].ravel().round(3).tolist(),c=c[ix].ravel().round(3).tolist(),kind=m['name'].split('_')[-1],piece=m['name']))
         kd=m['name'].split('_')[-1]
         if 'TEXCOORD_0' in at and kd in SHEET:o['u']=acc(at['TEXCOORD_0'])[ix].ravel().astype(float).round(4).tolist();o['sheet']=SHEET[kd] # the weave client/PeopleCloth lays
-base['beasts']=[{'raw':raw}];N='HallTrade_'+TR if TR else 'HallWho' if os.environ.get('WHO') else 'HallMates' if os.environ.get('MATES') else 'HallPeople';base['name']=N;json.dump(base,open(f'build/maps/{N}.json','w'));print(len(L),'people',sum(len(r['p']) for r in raw)//9,'triangles')
+base['beasts']=[{'raw':raw}];N='HallTrade_'+TR if TR else 'HallWho' if os.environ.get('WHO') else 'HallThree' if os.environ.get('THREE') else 'HallMates' if os.environ.get('MATES') else 'HallPeople';base['name']=N;json.dump(base,open(f'build/maps/{N}.json','w'));print(len(L),'people',sum(len(r['p']) for r in raw)//9,'triangles')
