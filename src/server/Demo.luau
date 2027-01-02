@@ -155,12 +155,26 @@ end
 -- to a server where the real game runs. Whoever presses Play here, on this server, comes to the same one, up to four: that is how friends play together
 local code = nil :: string?
 local sent = 0
+local leaving = setmetatable({}, { __mode = "k" }) :: any -- who is on his way, since when
+local asking = false -- a server is being reserved just now
+local function noGo(p)
+	leaving[p] = nil
+	sent = math.max(0, sent - 1)
+	if p.Parent then Net.fire(p, "Demo", { sub = "The game would not open. Try again in a moment" }) end
+end
 local function play(p: Player)
+	if leaving[p] then return end -- five taps are one journey
+	local began = os.clock()
+	leaving[p] = began
 	local TS = game:GetService("TeleportService")
+	while asking do task.wait(0.1) end -- two friends press together: the second waits for the same server, or each would get a game of his own
 	if code == nil or sent >= 4 then
+		asking = true
 		local ok, c = pcall(function() return (TS:ReserveServer(game.PlaceId)) end)
+		asking = false
 		if not ok then
 			warn("[Demo] no server to play on: " .. tostring(c))
+			leaving[p] = nil
 			return Net.fire(p, "Demo", { sub = "The game would not open. Try again in a moment" })
 		end
 		code, sent = c, 0
@@ -178,10 +192,11 @@ local function play(p: Player)
 		if p.Parent then ok, e = pcall(go) end
 	end
 	if not ok then
-		sent -= 1
 		warn("[Demo] could not go: " .. tostring(e))
-		Net.fire(p, "Demo", { sub = "The game would not open. Try again in a moment" })
+		return noGo(p)
 	end
+	task.delay(9, function() if leaving[p] == began and p.Parent then Net.fire(p, "Demo", { sub = "Still opening. Roblox is slow just now" }) end end)
+	task.delay(30, function() if leaving[p] == began and p.Parent then noGo(p) end end) -- it took the order and did nothing with it: he stood there for ever with "a few seconds"
 end
 -- THE WORKBENCH AND THE NIGHT (Jamie, 29 Dec 22:42: "make it so I can do all the wand making stuff now", "give me buttons to go and see and try those out too"). The game's own bench and its own seven jobs, on a full
 -- cupboard. Player attribute Away = "craft" | "night" while he is at one: the demo's own buttons keep out of the way (client/Demo). Nothing is saved: the demo has no Save.
@@ -243,7 +258,7 @@ end
 -- THE OWNER'S TEST HALL from the first screen (server/HallTest): a server of its own, and "My game (go home)" on its card brings him back here
 local function hall(p: Player)
 	local Test = require("./HallTest")
-	if not Test.may(p) or p:GetAttribute("Away") ~= nil or Test.going then return end
+	if not Test.may(p) or p:GetAttribute("Away") ~= nil or leaving[p] or Test.going then return end
 	Net.fire(p, "Demo", { sub = "Opening the Guild Hall. This takes a few seconds" })
 	task.spawn(function()
 		-- "demo": he came from the first screen, and "My game (go home)" brings him back to it (old PM: the join of Craft's and Hands' halves had lost the word)
@@ -301,6 +316,7 @@ function Demo.start()
 		if cf then return cf, key end
 		return stand()
 	end
+	Crafting.quit:Connect(function(p) if p.Parent and p:GetAttribute("Away") == "craft" then p:SetAttribute("Away", nil) end end) -- he has left the bench: the buttons of this screen are back at once
 	Crafting.made:Connect(function(_, lead) if lead and lead.Parent and lead:GetAttribute("Away") == "craft" then lead:SetAttribute("Away", nil) end end)
 	Players.left:Connect(function(p) if Night.live and Night.live.tour == p then Night.live.stop = 0 end end)
 	Net.on("Demo", function(p, what) Demo.press(what, p) end)
@@ -309,8 +325,7 @@ function Demo.start()
 	Players.joined:Connect(Owner.mark)
 	pcall(function() game:GetService("TeleportService").TeleportInitFailed:Connect(function(p, _, why)
 		warn("[Demo] teleport: " .. tostring(why))
-		sent = math.max(0, sent - 1)
-		Net.fire(p, "Demo", { sub = "The game would not open. Try again in a moment" })
+		if leaving[p] then noGo(p) else Net.fire(p, "Demo", { sub = "The Guild Hall would not open. Try again in a moment" }) end
 	end) end)
 	task.spawn(function()
 		pcall(Economy.fresh)
