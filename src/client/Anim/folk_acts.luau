@@ -102,6 +102,47 @@ function F.relay(m, T, dt) -- targets on their way to the springs
 		end
 	end
 end
+-- SITTING DOWN AND GETTING UP (2 Jan: he fell into the seat in a third of a second and his feet jumped). The seat is where he stands; so: a step forward with one foot and the other, bent forward, the hips go back and
+-- down; up again the same way, the hands pushing off the knees. m.seat 0 = stands .. 1 = sits. Whoever is first seen sitting has been sitting all along
+local function sm(a, b, x)
+	x = math.clamp((x - a) / (b - a), 0, 1)
+	return x * x * (3 - 2 * x)
+end
+function F.seat(T, c, dt, speed)
+	local m = c.m
+	local sits = T.sit ~= nil and not T.out and not T.sitK
+	if T.sit and not sits then m.seat = nil return end
+	if not m.seat then m.seat = if sits then 1 else 0 end
+	local q = m.seat
+	q = if sits then min(1, q + dt / 1.5) else max(0, q - dt * (1 + 1.5 * (speed or 0)) / 1.35)
+	m.seat = q
+	if q <= 0 then return end
+	if sits then m.seatHy = T.hy end
+	if q >= 1 then return end
+	local low = sm(0.36, 0.96, q)
+	T.hy = if sits then T.hy * low else T.hy + (m.seatHy or -1) * low
+	T.hz = (if sits then 0 else T.hz * (1 - q)) + -0.70 * sm(0.02, 0.34, q) + 0.85 * sm(0.40, 0.94, q)
+	local bow = sm(0.30, 0.62, q) * (1 - sm(0.74, 1, q))
+	T.hrx -= 0.42 * bow
+	T.crx -= 0.26 * bow
+	T.nrx += 0.40 * bow
+	T.sit, T.seatR, T.seatL = 1, sm(0, 0.20, q), sm(0.15, 0.36, q)
+	if sits then
+		local k = 1 - sm(0.30, 0.66, q)
+		for _, s in { "R", "L" } do -- the arms hang until he bends
+			T["ax" .. s] += (0.02 - T["ax" .. s]) * k
+			T["ay" .. s] += (-1.43 - T["ay" .. s]) * k
+			T["az" .. s] += (-0.10 - T["az" .. s]) * k
+		end
+	else
+		local k = sm(0.35, 0.7, q)
+		for _, s in { "R", "L" } do -- a push off the knees
+			T["ax" .. s] += (-0.06 - T["ax" .. s]) * k
+			T["ay" .. s] += (-1.06 - T["ay" .. s]) * k
+			T["az" .. s] += (-0.72 - T["az" .. s]) * k
+		end
+	end
+end
 function F.build(H)
 	local ss, hash, noise, hand, wrist, hang, mood, pulse = H.ss, H.hash, H.noise, H.hand, H.wrist, H.hang, H.mood, H.pulse
 	local function lerp(a, b, t) return a + (b - a) * t end
@@ -1671,7 +1712,7 @@ function F.build(H)
 				local kn, hp = m["knee" .. s], m["hipJ" .. s]
 				local along = 0.74 + 0.10 * noise(t * 0.2, c.seed + (if s == "R" then 6 else 9))
 				local p = hp:Lerp(kn, along) + Vector3.new(0, 0.30, 0)
-				touch(T, m, s, 1, m.chestCF:PointToObjectSpace(p), 0.9, -0.2, 0.6)
+				touch(T, m, s, sm(0.45, 0.95, m.seat or 1), m.chestCF:PointToObjectSpace(p), 0.9, -0.2, 0.6)
 				wrist(T, s, 0.30, 0.05, 0.30 + 0.12 * noise(t * 0.4, c.seed + 12))
 			end
 		end

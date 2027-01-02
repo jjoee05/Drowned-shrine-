@@ -699,6 +699,7 @@ function H.new(persona)
 		m.wandK = nil -- only the swish holds a wand by its own rule (day_swish)
 		c.act = act
 		fn(T, c)
+		if m.real then Folk.seat(T, c, dt, m.vel.Magnitude) end
 		if m.real then Folk.speak(T, c) end
 		if Pm.tweak then Pm.tweak(T, c, anim) end -- one person's own habits, before the springs
 		if anim ~= "down" then
@@ -1090,8 +1091,8 @@ function H.new(persona)
 			if T.sit then
 				local q = V3(e * (st + 0.08), 0, -0.82 - (e == m.side and 0.12 or 0))
 				if T.out then q = V3(e * (st + 0.16), 0.04, -(m.ul and (m.l1 + m.l2) * (if e == m.side then 0.97 else 0.80))) end -- on the ground, the legs out in front of him, one knee up
-				local k = T.sitK or 1
-				pos, pitch, yaw = pos:Lerp(q, k) + V3(0, 0.35 * sin(pi * k) * (T.out or 0), 0), (T.out or 0) * k * (if e == m.side then 0.75 else 0.25), -e * (0.12 + 0.2 * (T.out or 0))
+				local k = T.sitK or T["seat" .. k] or 1
+				pos, pitch, yaw = pos:Lerp(q, k) + V3(0, (if T.out then 0.35 * T.out else 0.14) * sin(pi * k), 0), (T.out or 0) * k * (if e == m.side then 0.75 else 0.25), lerp(yaw, -e * (0.12 + 0.2 * (T.out or 0)), k)
 			end
 			if T.tiptoe then pos += V3(0, 0.16 * T.tiptoe, 0); pitch -= 0.38 * T.tiptoe end
 			local step = T["step" .. k] -- dancing: this foot leaves the ground, 1 = to the height of the other shin
