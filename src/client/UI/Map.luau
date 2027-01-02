@@ -105,9 +105,9 @@ return function(ui, d)
 			go("Walk home", "home")
 		elseif q.id ~= "road" and q.id ~= "lane" then
 			local ok, why = WM.can(q.id, D(), company())
-			if ok and not (d.go or there) then ok, why = false, if (D().stage or 1) >= 2 then "You can walk there. Start at the signpost in the Lane." else "You can walk there. Start at the signpost on the road." end
+			if ok and not (d.go or there) and q.id ~= "hall" then ok, why = false, if (D().stage or 1) >= 2 then "You can walk there. Start at the signpost in the Lane." else "You can walk there. Start at the signpost on the road." end
 			text(slipBox, if ok then "The way is open." else why, 34, 664, 344, if ok then 90 else 150, { font = F.handBold, size = 35, color = if ok then Theme.hex("#3f6b3a") else C.inkRed, v = "m", scaled = true, min = 24, z = 3, name = "Open" })
-			if ok then go("Walk there", q.id) end
+			if ok then go(if q.id == "hall" then "Take the carriage" else "Walk there", q.id) end
 		end
 	end
 	-- ── the places ───────────────────────────────────────────────────────────
@@ -144,7 +144,7 @@ return function(ui, d)
 				if before then fogOver(q, true) end
 				fogGone[q.id] = true
 			end
-			if how == "heard" and q.id ~= "lane" then fogOver(q, false, true) end
+			if how == "heard" and q.id ~= "lane" and q.id ~= "hall" then fogOver(q, false, true) end
 			local x, y = q.u * MW, q.v * MH
 			local b = Theme.button(sheet, x - 80, y - 80, 160, 150, { name = "Place_" .. q.id, z = 6, on = function() pick(q.id) end })
 			local ring = box(b, 80, 76, 138, 118, { anchor = { 0.5, 0.5 }, corner = 0.5, trans = 1, stroke = 4, strokeColor = C.inkRed, strokeTrans = 0.15, z = 6, name = "Ring" })
