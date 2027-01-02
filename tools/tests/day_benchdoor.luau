@@ -31,10 +31,11 @@ for _, name in { "Area_road", "Area_road2", "Area_road3", "Shop1", "Shop2", "Sho
 			if m then
 				seen += 1
 				root.Position = m.CFrame.Position + V3(1, 3, 0.5) cam.cframe = CF(root.Position + V3(0, 2, 0)) cam.mode = "play"
-				local got = B.find(root.Position, world)
+				local got, cart = B.find(root.Position, world)
+				ok((cart ~= nil) == (string.match(name, "^Shop[3-6]") == nil), name .. ": turns to the wrong thing")
 				ok(got and (got.Position - m.CFrame.Position).Magnitude < 4, name .. " bench " .. i .. " is not the one he stands at")
-				local eye = B.eye(cam.cframe, m.CFrame, B.LEAN)
-				ok((eye.Position - m.CFrame.Position).Magnitude < 6 and eye.LookVector.Y < -0.3, name .. " bench " .. i .. ": the eye does not look down on it")
+				local eye = B.eye(cam.cframe, m.CFrame, B.LEAN, cart)
+				ok((eye.Position - m.CFrame.Position).Magnitude < 6 and eye.LookVector.Y < (if cart then 0 else -0.3), name .. " bench " .. i .. ": the eye does not look down on it")
 				local opened, how = 0, 1
 				shots = 0
 				B.enter(function() opened += 1 how = veil.BackgroundTransparency cam.cutscene(function() end) end) -- the work takes the eye over

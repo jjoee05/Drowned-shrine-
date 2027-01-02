@@ -1,6 +1,7 @@
 --!nonstrict
 -- HOW PEOPLE GET PAST ONE ANOTHER. Owner: characters. Pure (no services), so tests can run it.
 --   FolkWay.step(pos, dir, v, dt, others, o) → new position, speed really walked. others = { { pos, vel, soft? } } (soft = a player: go round, never be stopped by him)
+--     o.mid = the place between two who go together: they pass everybody as ONE wide person, on the same side
 --     o = { a, b (the piece of path he is on), room (how far he may leave it: little indoors), stuck (seconds without getting on) }
 --   FolkWay.place(cf, seed, k) → where this person really stands at a mark: a little off it, not square to it. Always the same for the same person and mark
 local W = {}
@@ -26,12 +27,13 @@ function W.step(pos, dir, v, dt, others, o)
 			local rv = dir * v - p.vel * FLAT -- as he sees it
 			local s2 = rv:Dot(rv)
 			local t = if s2 > 0.05 then math.clamp(r:Dot(rv) / s2, 0, 1.7) else 0
-			local miss = r - rv * t
+			local miss = (if o.mid then (p.pos - o.mid) * FLAT else r) - rv * t
+			local clear = if o.mid then W.CLEAR + 1 else W.CLEAR
 			local m = miss.Magnitude
-			if t > 0 and m < W.CLEAR then
+			if t > 0 and m < clear then
 				local s = miss:Dot(side)
 				local way = if math.abs(s) < 0.25 then -1 elseif s > 0 then -1 else 1 -- past him on the side where he is not; head on, both keep to their own left
-				turn += way * (W.CLEAR - m) / W.CLEAR * (1.75 - t) * 1.1
+				turn += way * (clear - m) / clear * (1.75 - t) * 1.1
 			end
 			local front = r:Dot(dir)
 			if front > 0 and far < 4 and math.abs(r:Dot(side)) < 1.5 and not p.soft and p.vel:Dot(dir) > 0.3 then slow = math.min(slow, math.clamp((far - W.NEAR) / 1.6, 0, 1)) end -- does not tread on heels
