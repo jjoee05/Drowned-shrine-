@@ -12,7 +12,7 @@ local Combat, State, Players, Actor = w.require("src/server/Combat.luau"), w.req
 local WandMath, Arts, Economy, Items = w.require("src/shared/WandMath.luau"), w.require("src/shared/WandArts.luau"), w.require("src/server/Economy.luau"), w.require("src/shared/Items.luau")
 local V3, CF = w.env.Vector3.new, w.env.CFrame.new
 local S = { carve = 0.7, core = 0.7, bind = 0.7, flick = 0.7 }
-for _, k in { "candle", "spoon", "whistle", "peg", "broom", "twig", "butter", "chair", "quill", "rolling", "penny", "twins", "left", "crook", "lamp" } do
+for _, k in { "candle", "spoon", "whistle", "peg", "broom", "twig", "butter", "chair", "quill", "rolling", "penny", "twins", "left", "crook", "lamp", "key", "knot", "hinge", "fern", "acorn" } do
 	local h = Items.pattern[k].home
 	State.data.wands[k] = WandMath.make({ id = k, wood = h.wood, core = h.core, rune = "none", pattern = k, scores = S, roll = 0.4 })
 end
@@ -105,7 +105,7 @@ do
 	local id = cast(AHEAD) w.run(0.1)
 	for _, e in { a, b, c, d } do hit(id, e) end
 	ok(gone(a) > 2 and gone(a) == gone(b), "one stroke, two of them")
-	ok(gone(c) == 0 and gone(d) == 0, "not behind, not out of reach")
+	ok(gone(c) == 0 and gone(d) < gone(a) * 0.3, "not behind, and not so soon out there")
 	local was = gone(a) hit(id, a) ok(gone(a) == was, "once each")
 	w.run(2)
 	local far = Combat.bolt({ from = at(0, 30), to = at(20, 10), speed = 1, dmg = 5 })
@@ -155,6 +155,19 @@ do
 	hold("butter") local was = gone(back) i = cast(AHEAD) w.run(0.1) hit(i, back) ok(gone(back) == was, "a knife does not")
 	Combat.clear()
 end
+-- a light in the trees can be hit with anything one holds: nobody is stuck with a butter-knife before five lanterns
+for _, k in { "butter", "chair", "broom", "rolling", "twig", "peg", "spoon", "left" } do
+	hold(k)
+	local got = false
+	local l = foe(0, 75, { hp = 1, thing = true, radius = 2, height = 3, onHit = function() got = true end })
+	local L, st = Combat.arts(p).light, Combat.stats(p)
+	local to = l:center() - root.Position
+	local v, d = st.speed * L.speed, to.Unit
+	for _ = 1, 6 do local b = Arts.bend(L, d, 1) if b then local e = to.Magnitude / v d = (to - b * (e * e / 2)).Unit end end
+	local id = cast(d) w.run(75 / v) hit(id, l)
+	ok(got, k .. " cannot put out a light at 75 studs")
+	Combat.clear()
+end
 -- ROUND THREE
 do
 	hold("penny")
@@ -192,6 +205,35 @@ do
 	id = cast(d:center() - root.Position) w.run(0.2) hit(id, d) ok(math.abs((gone(d) - dull) / dull - 1.35) < 0.02, "and everybody hits him harder")
 	Combat.clear()
 end
+-- ROUND FOUR
+do
+	hold("key")
+	local e = foe(0, 20)
+	local function blow(charge) local was = gone(e) local i = cast(e:center() - root.Position, charge) w.run(0.2) hit(i, e) return gone(e) - was end
+	local jam = blow(1)
+	blow() w.send(p, "Ward", true) w.run(0.5) w.send(p, "Ward", false) w.run(0.1)
+	ok(cues.last_signed.n == 2, "light, block")
+	e:guard(20)
+	local open = blow(1)
+	ok(math.abs(open / jam - 1.35 * 1.55 / 0.8) < 0.05 and e:stunned() and not e:guarding(), `heavy: it turns, whatever his guard ({open} against {jam})`)
+	w.run(3) blow() local again = blow(1) ok(math.abs(again - jam) < 0.1, "light, heavy: it jams")
+	Combat.clear()
+	hold("knot")
+	local k = foe(0, 20) local i = cast(k:center() - root.Position, 1) w.run(0.2) hit(i, k) ok(k:pace() < 0.1, "tied to the spot") w.run(4) ok(k:pace() == 1, "and loose again")
+	Combat.clear()
+	hold("hinge")
+	local h = foe(0, 12)
+	w.run(2) w.send(p, "Ward", true) w.run(0.6) Combat.hurt(p, 20, h:center(), { source = h }) ok(math.abs(gone(h) - 14) < 0.1, `it swings shut on him ({gone(h)})`) w.send(p, "Ward", false)
+	Combat.clear()
+	hold("fern")
+	local f = foe(0, 20) i = cast(f:center() - root.Position) w.run(0.25) hit(i, f) local was = gone(f) w.run(0.3) ok(f:pace() == 1 and gone(f) == was, "roots take a moment") w.run(0.7) ok(f:pace() < 0.5 and gone(f) > was, "then they have him")
+	Combat.clear() w.run(5)
+	hold("acorn")
+	local a = foe(0, 20) i = cast(a:center() - root.Position) w.run(0.25) hit(i, a) was = gone(a) w.run(3) ok(gone(a) == was, "who stands still has nothing to fear from an acorn")
+	for _ = 1, 8 do a.part.CFrame = a.part.CFrame * CF(0.25, 0, 0) w.run(0.05) end
+	w.run(0.2) ok(gone(a) > was + 5 and cues.last_poolEnd.burst, "one step, and it goes off")
+	Combat.clear()
+end
 -- PEG: it stands by itself
 do
 	hold("peg")
@@ -202,7 +244,7 @@ do
 	local front, back = at(0, 20), at(0, -20)
 	ok(Combat.hurt(p, 10, front, {}) == "ward", "from the front it holds")
 	local hp = Players.info(p).hp
-	w.run(1) ok(Combat.hurt(p, 10, back, {}) == "hit" and Players.info(p).hp < hp, "from behind it does not")
+	w.run(1) hp = Players.info(p).hp local how = Combat.hurt(p, 10, back, {}) ok(how == "hit" and Players.info(p).hp < hp, "from behind it does not")
 	w.run(1) ok(Combat.hurt(p, 10, front, { noward = true }) == "hit", "what cannot be blocked is not blocked")
 	local r2 = Players.root(q)
 	r2.CFrame = CF(at(1, -2))
@@ -211,7 +253,7 @@ do
 	ok(cues.unplant == 1 and cues.last_unplant.broken, "it does not hold for ever")
 	w.run(1) Combat.shooter(p).guard = 0.05 w.send(p, "Ward", true) w.run(0.1) ok(cues.plant == 1, "out of breath nobody hammers")
 	Combat.shooter(p).guard = 1 w.run(1) w.send(p, "Ward", true) w.run(0.1) ok(cues.plant == 2, "another")
-	local e = foe(0, 70) local id = cast(e:center() - root.Position) w.run(0.9) hit(id, e) ok(gone(e) == 0, "its knock does not reach that far")
+	local e = foe(0, 70) local id = cast(e:center() - root.Position) w.run(0.5) hit(id, e) ok(gone(e) > 0 and gone(e) < 6, `past its reach only a spark ({gone(e)})`)
 	Combat.setActive(false) w.run(0.2) ok(cues.unplant == 2, "the fight is over: it comes out of the ground")
 end
 -- what they do for the shop

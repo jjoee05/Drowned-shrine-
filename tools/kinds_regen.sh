@@ -9,6 +9,10 @@ import json,re,sys
 q=lambda s:json.dumps(s,ensure_ascii=False)
 def num(v):
     v=round(v,4);return str(int(v)) if v==int(v) else repr(v)
+import subprocess
+w='src/client/UI/WandShapes.luau';key=lambda l:(re.match(r'\W*(?:W\.)?(wand_\w+)',l) or [None,None])[1];mine={'wand_'+i for i in sys.argv[1].split(',')}
+old={key(l):l for l in subprocess.check_output(['git','show','HEAD:'+w],text=True).split('\n') if key(l)};new=open(w).read().split('\n') # the old wands keep their drawings, and so their outlines
+open(w,'w').write('\n'.join(old.get(key(l),l) if key(l) and key(l) not in mine else l for l in new))
 p='src/shared/gen/Models.luau';s=open(p).read()
 for i in sys.argv[1].split(','):
     for n in(f'wand_{i}_fine',f'wand_{i}'):

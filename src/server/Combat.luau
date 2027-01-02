@@ -280,6 +280,17 @@ function Combat.turn(player, e, seconds): boolean
 	return true
 end
 -- ───────────────────────── hurting players
+-- somebody in the ring who cannot run for a moment: flour, knots, roots
+local slowed: { [any]: number } = {}
+function Combat.slow(player, k: number, seconds: number)
+	if not arena[player] then return end
+	local till = now() + seconds
+	slowed[player] = math.max(slowed[player] or 0, till)
+	player:SetAttribute("SpeedMul", k)
+	task.delay(seconds + 0.02, function()
+		if player.Parent and now() >= (slowed[player] or 0) and arena[player] and player:GetAttribute("SpeedMul") ~= 0 then player:SetAttribute("SpeedMul", nil) end
+	end)
+end
 local function facing(player): Vector3
 	local s = shooter(player)
 	if s.look and now() - s.lookT < 0.8 then return s.look end
@@ -352,6 +363,11 @@ function Combat.hurt(player, n, from, o): string
 			player:SetAttribute("Guard", math.max(0, s.guard))
 			local form = Combat.arts(player).ward
 			if form.clause and (arena[player] or src) then Combat.sign(player, if arena[player] then arena[player].rival else src, 1) end
+			if form.riposte then
+				if src and src.alive then
+					src:hurt(n * form.riposte, { by = player, parry = true, at = src:center() })
+				elseif arena[player] and o.by then Combat.hurt(o.by, n * form.riposte, nil, { sure = true, noward = true, again = true, by = player, how = {} }) end
+			end
 			if form.change and s.guard > 0 then s.guard = math.min(1, s.guard + form.change) end
 			if form.dazzle then
 				if src and src.alive and src.mark then src:mark(form.dazzle) end
@@ -363,11 +379,7 @@ function Combat.hurt(player, n, from, o): string
 			end
 			if form.dust then
 				if src and src.alive and src.chill then src:chill(form.dust[1], form.dust[2]) end
-				if arena[player] and o.by then
-					local foe = o.by
-					foe:SetAttribute("SpeedMul", form.dust[1])
-					task.delay(form.dust[2], function() if foe.Parent and arena[foe] and foe:GetAttribute("SpeedMul") == form.dust[1] then foe:SetAttribute("SpeedMul", nil) end end)
-				end
+				if arena[player] and o.by then Combat.slow(o.by, form.dust[1], form.dust[2]) end
 			end
 			if s.guard > 0 then
 				cue("warded", { who = player.UserId, at = root.Position + d.Unit * 2.5 + Vector3.new(0, 1.4, 0) })
@@ -503,22 +515,45 @@ local function plant(player)
 	pose(player, "cast", 0.5)
 end
 -- fire that lies where it fell
+local poolId = 0
 local function pour(player, shot, at: Vector3)
 	local q = shot.how.pool
 	if not q or shot.out then return end
 	local k = if shot.heavy then 0.6 + 0.4 * shot.charge else 1
 	local mine, oldest = 0, nil
 	for i, o in pools do if o.by == player then mine += 1 oldest = oldest or i end end
-	if mine >= 5 then table.remove(pools, oldest) end -- five at a time, each: a street is not to burn down
-	table.insert(pools, { at = at, r = q.r * k, dps = q.dps, till = now() + q.s * k, next = now() + 0.4, by = player })
-	cue("pool", { at = at, r = q.r * k, time = q.s * k, color = shot.st.color })
+	if mine >= 5 and oldest then cue("poolEnd", { id = pools[oldest].id }) table.remove(pools, oldest) end -- five at a time, each: a street is not to burn down
+	poolId += 1
+	local o: any = { id = poolId, kind = q.kind, at = at, r = q.r * k, dps = q.dps, slow = q.slow, till = now() + q.s * k, next = now() + (q.wait or 0.4), by = player }
+	if q.kind == "mine" then o.dps = shot.st.dmg * q.dps end
+	table.insert(pools, o)
+	cue("pool", { id = o.id, kind = q.kind, wait = q.wait, at = at, r = q.r * k, time = q.s * k, color = shot.st.color })
 end
 local function stepPools(t)
 	for i = #pools, 1, -1 do
 		local o = pools[i]
 		if t > o.till or not o.by.Parent then table.remove(pools, i)
+		elseif o.kind == "mine" then
+			if t >= o.next then
+				o.next = t + 0.1
+				local a = arena[o.by]
+				local r = a and arena[a.rival] and rootOf(a.rival)
+				local trod = r and ((r.Position - o.at) * FLAT).Magnitude < o.r * 0.7 + 0.6 and (r.AssemblyLinearVelocity * FLAT).Magnitude > 2
+				for _, e in enemies do if e.alive and not e.thing and e.vel > 1.5 and ((e.part.Position - o.at) * FLAT).Magnitude < o.r * 0.7 + e.radius * 0.5 and math.abs(e.part.Position.Y - o.at.Y) < 7 then trod = true break end end
+				if trod then
+					table.remove(pools, i)
+					cue("poolEnd", { id = o.id, burst = true, at = o.at, r = o.r })
+					for _, e in table.clone(enemies) do if e.alive and not e.thing and ((e.part.Position - o.at) * FLAT).Magnitude < o.r + e.radius then e:hurt(o.dps, { by = o.by, at = e:center(), kind = "burst", charged = true, poise = 1.5 }) end end
+					if r and ((r.Position - o.at) * FLAT).Magnitude < o.r + 0.6 then Combat.hurt(a.rival, 9 * o.dps / Combat.stats(o.by).dmg, o.at, { by = o.by, noward = true, how = {} }) end
+				end
+			end
 		elseif t >= o.next then
 			o.next = t + 0.5
+			if o.slow then
+				for _, e in enemies do if e.alive and not e.thing and ((e.part.Position - o.at) * FLAT).Magnitude < o.r + e.radius * 0.6 then e:chill(o.slow, 0.8) end end
+				local v = arena[o.by] and arena[arena[o.by].rival] and arena[o.by].rival
+				if v and rootOf(v) and ((rootOf(v).Position - o.at) * FLAT).Magnitude < o.r + 1 then Combat.slow(v, o.slow, 0.7) end
+			end
 			for _, e in table.clone(enemies) do
 				if e.alive and not e.thing and ((e.part.Position - o.at) * FLAT).Magnitude < o.r + e.radius * 0.6 and math.abs(e.part.Position.Y - o.at.Y) < 7 then e:hurt(o.dps * 0.5, { by = o.by, kind = "burn" }) end
 			end
@@ -583,9 +618,15 @@ local function onCast(player, p)
 	if not heavy and p.beat == (s.beat or 0) + 1 and Arts.inTime(gap, st.rate, 0.12) then beat = p.beat end
 	s.beat = if heavy or beat >= 3 then 0 else beat
 	local cost = if heavy then st.cost * (0.6 + 0.4 * charge) * (if perfect then 0.5 else 1) else T.lightCost
+	local turned = nil
+	if art.heavy.turn and heavy then -- THE LATCHKEY: light, block, heavy
+		turned = s.notch == 2 and t < (s.notchT or -9)
+		s.notch = 0
+		Net.fire(player, "MissionCue", "signed", { n = if turned then 3 else 0 })
+	end
 	s.guard = math.clamp(s.guard - cost + (if beat == 3 then st.beatFocus else 0), 0, 1)
 	if heavy then s.wardOff = t end
-	s.next, s.last, s.castT = t + 1 / st.rate, t, t
+	s.next, s.last, s.castT = t + 1 / st.rate + (if turned == false then 0.6 else 0), t, t
 	local how = if heavy then art.heavy else art.light
 	local dmgK = 1
 	local dir = p.dir.Unit
@@ -595,7 +636,7 @@ local function onCast(player, p)
 	if heavy and how.spent then s.spentT = t + how.spent end
 	local speed = st.speed * how.speed * (1 + 0.25 * charge) * (if arena[player] then Arts.RING else 1)
 	local dmg = dmgK * st.dmg * how.dmg * (1 + (T.chargeMul - 1) * charge) * (if perfect then T.perfect else 1) * (if beat == 3 then Arts.THIRD else 1)
-	s.shots[seq] = { bend = Arts.bend(how, dir, if arena[player] then Arts.RING else 1), g = (how.lob or 0) * (if arena[player] then Arts.RING ^ 2 else 1), again = false, out = t < (s.outT or -9), t = t, origin = p.origin, dir = dir, charge = charge, dmg = dmg, speed = speed, left = if heavy and how.volley then how.volley.n elseif heavy then how.pierce + (if charge >= 0.95 then 1 else 0) elseif how.fan then how.pierce elseif how.volley then how.volley.n elseif beat == 3 then 2 else 1, hit = {}, how = how, heavy = heavy, beat = beat, perfect = perfect, st = st, element = art.element }
+	s.shots[seq] = { bend = Arts.bend(how, dir, if arena[player] then Arts.RING else 1), g = (how.lob or 0) * (if arena[player] then Arts.RING ^ 2 else 1), again = false, turned = turned, out = t < (s.outT or -9), t = t, origin = p.origin, dir = dir, charge = charge, dmg = dmg, speed = speed, left = if heavy and how.volley then how.volley.n elseif heavy then how.pierce + (if charge >= 0.95 then 1 else 0) elseif how.fan then how.pierce elseif how.volley then how.volley.n elseif beat == 3 then 2 else 1, hit = {}, how = how, heavy = heavy, beat = beat, perfect = perfect, st = st, element = art.element }
 	if beat == 3 and how.mend then Combat.warm(player, how.mend, 0) end
 	if heavy and perfect and st.perfectMend > 0 then Combat.warm(player, st.perfectMend, 0) end
 	if heavy and how.near then Combat.warm(player, how.mend * (0.5 + 0.5 * charge), how.near) end
@@ -675,6 +716,16 @@ end
 local function collect(player, shot, key): number
 	if shot.how.sign then
 		Combat.sign(player, key, 1)
+	elseif shot.how.notch then
+		local s = shooter(player)
+		s.notch, s.notchT = 1, now() + 5
+		Net.fire(player, "MissionCue", "signed", { n = 1 })
+	elseif shot.how.turn then
+		if shot.turned and typeof(key) == "table" and key.alive and not key.thing then
+			key:lower()
+			key:stun(1.6)
+		end
+		return if shot.turned then shot.how.turn else 0.8
 	elseif shot.how.collect then
 		local s = shooter(player)
 		local g = s.sign
@@ -710,14 +761,19 @@ local function onHitClaim(player, p)
 		end
 		return not wallBetween(shot.origin, shot.origin + shot.dir * math.max(1, along - short))
 	end
-	if how.reach and along > how.reach + 3 then return end
+	local swept = false
+	local past = how.reach ~= nil and along > how.reach + 3
 	if how.fan then -- no bolt: whoever stands in front, near enough
 		local v = (p.at - shot.origin) * FLAT
 		local f = shot.dir * FLAT
-		if v.Magnitude > how.fan.r + 6 or v.Magnitude > 3 and f.Magnitude > 0.01 and v.Unit:Dot(f.Unit) < how.fan.cos - 0.15 or t - shot.t > 0.9 then return end
-	elseif along < -3 or along > T.range + 5 or (bent - (shot.origin + shot.dir * along)).Magnitude > (if shot.bend and not how.volley then 2.4 + along * 0.03 else 4 + along * 0.045) then return end
+		swept = v.Magnitude <= how.fan.r + 6 and (v.Magnitude <= 3 or f.Magnitude < 0.01 or v.Unit:Dot(f.Unit) >= how.fan.cos - 0.15) and t - shot.t <= 0.9
+	end
+	-- past its reach every close wand still throws a spark: a quarter of the blow, so that a lantern or a light in the trees can be hit with whatever one holds (wands, 2 Jan)
+	if swept then
+	elseif along < -3 or along > T.range + 5 or (bent - (shot.origin + shot.dir * along)).Magnitude > (if shot.bend and not how.volley then 1.6 + along * 0.03 else 4 + along * 0.045) then return end
 	local eta = along / shot.speed
-	if how.fan then eta = t - shot.t end
+	if swept then eta = t - shot.t end
+	local spark = how.fan and not swept or past
 	if t - shot.t < eta - 0.4 or t - shot.t > eta + 1.2 then return end
 	if p.land == true then -- it came down on the ground, or on a wall
 		if not (how.pool or how.lob) or not clear(2) then return end
@@ -734,15 +790,16 @@ local function onHitClaim(player, p)
 			if f ~= a.rival or not fr or not arena[f] then return end
 			local v = fr.AssemblyLinearVelocity
 			if (fr.Position - p.at).Magnitude > 5 + math.min(6, v.Magnitude * 0.3) then return end
-			if not clear(4) then return end
+			if spark or not clear(4) then return end
 			shot.left = if how.volley then shot.left - 1 else 0
 			-- a masterpiece counts for something, and not for everything: two people who play equally well should have a fight of it
 			local n = shot.dmg / shot.st.dmg * (9 + 2 * (Combat.arts(player).grade or 30) / 100)
 			n *= collect(player, shot, f)
-			local r = Combat.hurt(f, n, (rootOf(player) or fr).Position, { by = player, again = shot.again, noward = how.sound or how.under or how.round, how = { heavy = shot.heavy, perfect = shot.perfect, beat = shot.beat } })
+			local r = Combat.hurt(f, n, (rootOf(player) or fr).Position, { by = player, again = shot.again, noward = how.sound or how.under or how.round or shot.turned, how = { heavy = shot.heavy, perfect = shot.perfect, beat = shot.beat } })
 			shot.again = how.volley ~= nil
 			if r == "hit" then
 				if how.mark then shooter(f).litT = now() + how.mark * 0.6 end
+				if how.tie then Combat.slow(f, how.tie[1], how.tie[2] * 0.7) end
 				if how.hook then -- he comes along, and he does not like it
 					local v = ((rootOf(player) or fr).Position - fr.Position) * FLAT
 					if v.Magnitude > 7 then Combat.push(f, v.Unit * 36 + Vector3.new(0, 9, 0), 0.3) end
@@ -772,9 +829,10 @@ local function onHitClaim(player, p)
 		for _, z in e.zones do if z.name == p.zone then mul, zone = z.mul or 1.8, z.name end end
 	end
 	if zone and shot.how.crit then mul *= shot.how.crit end
-	mul *= collect(player, shot, e)
+	mul *= collect(player, shot, e) * (if spark then 0.25 else 1)
 	pour(player, shot, e.part.Position)
-	e:hurt(shot.dmg * mul, { sound = how.sound or how.under or how.round, by = player, at = p.at, zone = zone, charge = shot.charge, charged = shot.charge > 0.6, dir = shot.dir, kind = if shot.heavy then "heavy" else "light", beat = shot.beat, perfect = shot.perfect, poise = shot.how.poise, stun = shot.st.stun })
+	e:hurt(shot.dmg * mul, { sound = how.sound or how.under or how.round or shot.turned, by = player, at = p.at, zone = zone, charge = shot.charge, charged = shot.charge > 0.6, dir = shot.dir, kind = if shot.heavy then "heavy" else "light", beat = shot.beat, perfect = shot.perfect, poise = shot.how.poise, stun = shot.st.stun })
+	if how.tie and e.alive then e:chill(how.tie[1], how.tie[2] * (0.4 + 0.6 * shot.charge)) end
 	if how.hook and e.alive then e:stun(how.hook * (0.5 + 0.5 * shot.charge)) end
 	if how.mark and not shot.heavy and e.alive then e:mark(how.mark) end
 	if shot.heavy or shot.how.burn or shot.how.chill or shot.how.chain then spread(player, e, shot, p.at) end
@@ -807,6 +865,10 @@ local function onWard(player, on)
 		end
 		s.spam = t - s.lastRaise < 0.5 -- mashing the ward is a block, never a parry
 		s.ward, s.wardT, s.lastRaise = true, t, t
+		if Combat.arts(player).ward.notch and s.notch == 1 and t < (s.notchT or -9) then
+			s.notch, s.notchT = 2, t + 5
+			Net.fire(player, "MissionCue", "signed", { n = 2 })
+		end
 	else
 		if not s.ward then return end
 		s.ward, s.wardOff = false, t

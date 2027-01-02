@@ -173,7 +173,7 @@ local function sweep(s)
 		end
 	end
 	table.sort(list, function(a, b) return a[1] < b[1] end)
-	for i, q in list do if i <= s.left then strike(s, q[2], q[3], nil) end end
+	for i, q in list do if i <= s.sweep then strike(s, q[2], q[3], nil) end end
 	local other = me:GetAttribute("Rival") and Players:GetPlayerByUserId(me:GetAttribute("Rival"))
 	local r = other and root(other)
 	if r then
@@ -217,15 +217,17 @@ local function fire(charge, pressedAt, perfect)
 	local col = Draw.color(st.color)
 	local ring = if me:GetAttribute("Rival") then Arts.RING else 1
 	local speed = st.speed * how.speed * (1 + 0.25 * charge) * ring
-	local g = (how.lob or 0) * ring * ring
+	local g, rolls = (how.lob or 0) * ring * ring, false
 	if g > 0 then dir = loft(eye, dir, speed, g) end
 	local wall = Draw.ray(eye, dir * RANGE)
-	if how.under then -- along the ground from my feet, as far as the first step
+	local aimed = if how.under then select(3, best(eye, dir, 0.14)) else nil
+	if how.under and not (aimed and aimed.part:GetAttribute("Thing")) then -- a lantern hangs: at that it flies. Else along the ground from my feet, as far as the first step
 		local r = root()
 		local flat = dir * FLAT
 		if r and flat.Magnitude > 0.01 then
 			eye, dir = r.Position - V3(0, 2.1, 0), flat.Unit
 			wall = Draw.ray(eye, dir * RANGE)
+			rolls = true
 		end
 	end
 	if how.root then
@@ -236,12 +238,14 @@ local function fire(charge, pressedAt, perfect)
 	local tip = Viewmodel.tip and Viewmodel.tip() or eye + dir
 	if (tip - eye).Magnitude > 6 or (tip - eye).Magnitude < 0.05 then tip = (CFrame.lookAt(eye, eye + dir) * CFrame.new(0.5, -0.4, -1.4)).Position end
 	local size = (0.75 + charge * 1.5 + (if beat == 3 then 0.6 else 0)) * how.size
-	table.insert(shots, { seq = id, from = eye, tip = tip, dir = dir, speed = speed, t = 0, g = g, bend = Arts.bend(how, dir, ring), how = how, far = if g > 0 or how.curl then RANGE else math.min(wall and wall.Distance or RANGE, how.reach or RANGE), wall = if how.reach and wall and wall.Distance > how.reach then nil else wall, bolt = Draw.bolt(col, size), charge = charge, color = col, element = art.element, hits = {}, beat = beat, perfect = perfect, left = if heavy then how.pierce + (if charge >= 0.95 then 1 else 0) elseif how.fan then how.pierce elseif beat == 3 then 2 else 1 })
+	table.insert(shots, { seq = id, from = eye, tip = tip, dir = dir, speed = speed, t = 0, g = g, rolls = rolls, bend = Arts.bend(how, dir, ring), how = how, far = if g > 0 or how.curl then RANGE else wall and wall.Distance or RANGE, wall = wall, bolt = Draw.bolt(col, size), charge = charge, color = col, element = art.element, hits = {}, beat = beat, perfect = perfect, left = if heavy then how.pierce + (if charge >= 0.95 then 1 else 0) elseif how.fan then how.pierce elseif beat == 3 then 2 else 1 })
 	local mine = shots[#shots]
 	if how.volley then volley(mine, how.volley, size) end
 	if how.fan then -- no bolt: whoever stands in front of me feels it a moment later
 		mine.bolt.stop()
-		table.remove(shots)
+		mine.bolt = Draw.bolt(col, 0.35) -- and a spark flies on, for what is further off
+		mine.near = how.fan.r
+		mine.left, mine.sweep = 1, how.pierce
 		Kind.fan(eye, dir, how.fan.r, how.fan.cos, col, heavy)
 		task.delay(0.1, sweep, mine)
 	elseif how.sound then
@@ -392,6 +396,7 @@ local function stepShots(dt)
 		for part, f in foes do
 			if part.Parent and not s.hits[part] then
 				local c, cf, e = centre(f)
+				if s.near and ((c - s.from) * FLAT).Magnitude < s.near + (part:GetAttribute("HitR") or 2) then continue end -- the sweep has him already
 				local r = (part:GetAttribute("HitR") or 2) + 0.35 + s.charge * 0.5
 				for _, z in f.zones do
 					local zp = zoneAt(f, z, cf, e)
@@ -404,14 +409,14 @@ local function stepShots(dt)
 				local d3, k3 = near(p0, p1, c - V3(0, r * 0.8, 0))
 				if d2 < d1 then d1, k1 = d2, k2 end
 				if d3 < d1 then d1, k1 = d3, k3 end
-				if s.how.under then d1, k1 = near(p0, p1, V3(c.X, p0.Y, c.Z)) end -- it runs over his toes, however tall he is
+				if s.rolls then d1, k1 = near(p0, p1, V3(c.X, p0.Y, c.Z)) end -- it runs over his toes, however tall he is
 				if d1 < r and k1 < hitK and not (hitZone and hitF == f) then hitF, hitK, hitZone, hitAt = f, k1, nil, p0:Lerp(p1, k1) end
 			end
 		end
 		local friend = nil
 		for _, p in Players:GetPlayers() do
 			local foe = p.UserId == me:GetAttribute("Rival") -- the one I have a friendly duel with (server/HallDuel)
-			local r = p ~= me and (foe or p:GetAttribute("Down")) and root(p)
+			local r = p ~= me and not (foe and s.near) and (foe or p:GetAttribute("Down")) and root(p)
 			if r then
 				local d, k = near(p0, p1, r.Position)
 				if foe then

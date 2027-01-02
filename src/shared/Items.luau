@@ -97,8 +97,10 @@ Items.patterns = {
 		trick = "A second wand out of the same branch comes more often.", weak = "Only at one distance do both of them hit.", story = { "The sign said Sallow and Sallow. There was one pair of spectacles.", "He always laid the table for two, and always made the other one's wand first." } },
 	{ id = "left", name = "Left-Hander", noun = "Left-Hander", row = 2, ch = 2, model = "wand_l", art = true, len = 11, grip = "resin", aff = aff({ mischief = 0.35 }), temper = 0.1, turns = 3, needs = { resin = 1 }, maker = "Marcus Thole", learn = { job = "bridge" }, desc = "The grip twists the other way, and so does the magic.", gift = { bag = 1 },
 		trick = "It reaches the pocket nobody else can find: one more thing comes home from a night.", weak = "You have to aim beside them.", story = { "Marcus Thole had a right hand. He never said what he had done with it.", "The glove under his sign is a left one. It is worn through at the thumb." } },
-	{ id = "fern", name = "Fern Crook", noun = "Fern Crook", row = 3, ch = 3, model = "wand_e", art = true, len = 12, grip = "carved", aff = aff({ nature = 0.35, care = 0.1 }), temper = -0.15, turns = 3, needs = {}, maker = "Annis Greenhalgh", learn = { stage = 3 }, desc = "Uncurls a little in spring." },
-	{ id = "acorn", name = "Acorn Knuckles", noun = "Acorn Knuckles", row = 3, ch = 3, model = "wand_f", art = true, len = 11, grip = "brass", aff = aff({ luck = 0.35 }), temper = -0.05, turns = 4, needs = { brass = 1 }, maker = "Old Mother Pell", learn = { job = "glade" }, desc = "Sold by weight." },
+	{ id = "fern", name = "Fern Crook", noun = "Fern Crook", row = 3, ch = 3, model = "wand_e", art = true, len = 12, grip = "carved", aff = aff({ nature = 0.35, care = 0.1 }), temper = -0.15, turns = 3, needs = {}, maker = "Annis Greenhalgh", learn = { stage = 3 }, desc = "Uncurls a little in spring.", gift = { patience = 0.2 },
+		trick = "The shop smells of rain on leaves, and nobody is in such a hurry.", weak = "Roots take a moment. Who keeps moving is never caught.", story = { "Annis Greenhalgh planted a stick by her back door, for a joke.", "It is taller than the shop now. It leans toward the lamp." } },
+	{ id = "acorn", name = "Acorn Knuckles", noun = "Acorn Knuckles", row = 3, ch = 3, model = "wand_f", art = true, len = 11, grip = "brass", aff = aff({ luck = 0.35 }), temper = -0.05, turns = 4, needs = { brass = 1 }, maker = "Old Mother Pell", learn = { job = "glade" }, desc = "Sold by weight.",
+		trick = "One is always planted by the door: every third morning there is a length of oak.", weak = "They wait for somebody who moves. Stand still, and they only look at you.", story = { "Old Mother Pell threw one over her shoulder each time she sold a wand.", "There is an oak in the middle of Lantern Lane. Nobody remembers it being planted." } },
 	{ id = "point", name = "Marrow's Balance", noun = "Balance", row = 3, ch = 3, model = "wand_m", art = true, len = 10, grip = "brass", aff = aff({ precision = 0.4 }), temper = -0.05, turns = 3, needs = { brass = 1 }, maker = "Theodora Marrow", learn = { fine = 1 }, desc = "Lies across one finger and stays there." },
 	{ id = "barrow", name = "Barrow Bell", noun = "Barrow Bell", row = 3, ch = 3, model = "wand_n", art = true, len = 12, grip = "cord", aff = aff({ care = 0.35 }), temper = -0.2, turns = 4, needs = { rope = 1 }, maker = "Dob Carraway", learn = { sold = 30 }, desc = "Something inside it rings when you mean well." },
 	{ id = "cat", name = "Cat's Tail", noun = "Cat's Tail", row = 3, ch = 3, model = "wand_o", art = true, len = 13, grip = "resin", aff = aff({ mischief = 0.3, precision = 0.1 }), temper = 0.1, turns = 4, needs = { resin = 1 }, maker = "Hobart Quince", learn = { sold = 45 }, desc = "Designed by the nephew. The nephew was a cat." },
@@ -129,10 +131,16 @@ Items.patterns = {
 		trick = "Once a day, it fetches back somebody who has had enough and is walking off.", weak = "What it pulls arrives angry.", story = { "Greenhalgh's geese still come to the back door of the shop at dusk.", "Nobody has fed them there for fifteen years. They look at the door, and go." } },
 	{ id = "lamp", name = "Lamplighter", noun = "Lamplighter", row = 2, ch = 2, model = "wand_aa", art = true, len = 14, grip = "cord", aff = aff({ care = 0.2, precision = 0.15 }), temper = -0.05, turns = 3, needs = {}, learn = { stage = 2 }, desc = "It has lit a whole street, and put it out again.",
 		trick = "On the map, it shows what lies under each old sign that you have not lit yet.", weak = "The light is on you as well: blows find you a little harder.", story = { "The man who lit Lantern Lane went round at ten that night, as always.", "In the morning every lamp was out, and his pole stood by the thirteenth." } },
+	{ id = "key", name = "Latchkey", noun = "Latchkey", row = 2, ch = 2, model = "wand_ab", art = true, len = 12, grip = "brass", aff = aff({ precision = 0.3, mischief = 0.1 }), temper = 0, turns = 3, needs = {}, learn = { lamps = 1 }, desc = "It fits something.", gift = { night = 30 },
+		trick = "It knows a short way home: the night lasts half a minute longer.", weak = "Turned out of order, it jams.", story = { "Under Vane's sign hangs a key, and no lock. This is the other half of the joke.", "Septima Vane locked thirteen doors that night, from the outside. She was asked to." } },
+	{ id = "knot", name = "Granny Knot", noun = "Knot", row = 2, ch = 2, model = "wand_ac", art = true, len = 11, grip = "cord", aff = aff({ care = 0.25, luck = 0.1 }), temper = -0.1, turns = 3, needs = {}, learn = { orders = 1 }, desc = "Eleven times round, and through itself.",
+		trick = "Holds together what wants to burst: once a day, a wand that would have blown up does not.", weak = "It ties his feet and not his hands.", story = { "Ambrose tied this one the week after. He needed something to do with his hands.", "Eleven knots. He could not bring himself to tie the other two." } },
+	{ id = "hinge", name = "The Hinge", noun = "Hinge", row = 3, ch = 2, model = "wand_ad", art = true, len = 11, grip = "brass", aff = aff({ power = 0.2, mischief = 0.2 }), temper = 0.1, turns = 4, needs = {}, learn = { cart = 3 }, desc = "Open. For now.", gift = { wards = 1 },
+		trick = "Hung on the door at night it shuts by itself, on whoever should not be there.", weak = "Open, it stops only half a blow.", story = { "It came off the door of the first shop that closed. Nobody had opened that door.", "It still closes, a little, when somebody says his name." } },
 }
 Items.pattern = {}
 local HOME = { -- { step of luck, wood, core }
-	twig = { 1, "twig", "none" }, butter = { 1, "ash", "none" }, penny = { 1, "ash", "feather" }, chair = { 2, "oak", "whisker" }, twins = { 2, "birch", "feather" }, left = { 2, "ash", "whisker" }, fern = { 3, "willow", "whisker_given" }, acorn = { 3, "oak", "whisker_given" }, point = { 3, "birch", "whisker_given" }, barrow = { 3, "heartwood", "whisker_given" }, cat = { 3, "birch", "whisker" }, duel = { 4, "yew", "unicorn_taken" }, song = { 4, "willow", "unicorn_given" }, thorn = { 4, "yew", "unicorn_taken" }, mina = { 5, "stormpine", "phoenix" }, cathedral = { 5, "stormpine", "phoenix" }, inside = { 5, "yew", "serpent" }, master = { 6, "emberwood", "dragon_cinder" }, candle = { 1, "twig", "feather" }, spoon = { 1, "ash", "none" }, whistle = { 1, "ash", "none" }, peg = { 1, "twig", "none" }, broom = { 2, "birch", "feather" }, quill = { 1, "ash", "feather" }, rolling = { 2, "oak", "whisker" }, crook = { 2, "ash", "feather" }, lamp = { 2, "ash", "feather" },
+	twig = { 1, "twig", "none" }, butter = { 1, "ash", "none" }, penny = { 1, "ash", "feather" }, chair = { 2, "oak", "whisker" }, twins = { 2, "birch", "feather" }, left = { 2, "ash", "whisker" }, fern = { 3, "willow", "whisker_given" }, acorn = { 3, "oak", "whisker_given" }, point = { 3, "birch", "whisker_given" }, barrow = { 3, "heartwood", "whisker_given" }, cat = { 3, "birch", "whisker" }, duel = { 4, "yew", "unicorn_taken" }, song = { 4, "willow", "unicorn_given" }, thorn = { 4, "yew", "unicorn_taken" }, mina = { 5, "stormpine", "phoenix" }, cathedral = { 5, "stormpine", "phoenix" }, inside = { 5, "yew", "serpent" }, master = { 6, "emberwood", "dragon_cinder" }, candle = { 1, "twig", "feather" }, spoon = { 1, "ash", "none" }, whistle = { 1, "ash", "none" }, peg = { 1, "twig", "none" }, broom = { 2, "birch", "feather" }, quill = { 1, "ash", "feather" }, rolling = { 2, "oak", "whisker" }, crook = { 2, "ash", "feather" }, lamp = { 2, "ash", "feather" }, key = { 2, "oak", "feather" }, knot = { 2, "birch", "whisker" }, hinge = { 3, "oak", "whisker" },
 }
 local JOBNAME = { oak = "The Falling Oak", wood = "The Walking Wood", bridge = "The Bridge Troll", glade = "The Unicorn's Trial", church = "The Drowned Bell", cliffs = "The Last Ember", dragon = "The Dragon" }
 for _, p in Items.patterns do
@@ -142,6 +150,7 @@ for _, p in Items.patterns do
 	local q = HOME[p.id]
 	if q then p.step, p.home = q[1], { wood = q[2], core = q[3] } end
 	p.how = if l.stage then "Move into the next kind of shop" elseif l.job then "Night job: " .. JOBNAME[l.job] elseif l.duels then "Win a duel at your own counter" elseif l.fine then "Make your first Fine wand"
+		elseif l.lamps then (if l.lamps == 1 then "Light the lamp of a dead shop" else `Light the lamps of {l.lamps} dead shops`) elseif l.orders then (if l.orders == 1 then "Fill an order for the Guild" else `Fill {l.orders} orders for the Guild`)
 		elseif l.cart then (if l.cart == 2 then "Buy the market cart" else "Buy the wagon") elseif l.day then "Open again tomorrow"
 		elseif l.sold == 1 then "Sell your first wand" elseif l.sold then `Sell {l.sold} wands` else "You have always known this one"
 end
@@ -239,6 +248,7 @@ end
 function Items.patternProgress(p, flags): (number?, number?)
 	local l = p.learn
 	if l.sold then return math.min(flags.sold or 0, l.sold), l.sold end
+	if l.orders then return math.min(flags.guildOrders or 0, l.orders), l.orders end
 	if l.duels then return math.min(flags.duels or 0, l.duels), l.duels end
 	return nil, nil
 end
@@ -247,6 +257,11 @@ end
 function Items.patternEarned(p, flags, stage: number, more: any?): boolean
 	local l = p.learn
 	local job = l.job and (flags.missions or {})[l.job]
+	if l.lamps or l.orders or l.quiet then -- these do not turn up by themselves two shops later: a dead shop has to be found
+		local n = 0
+		for i = 1, 13 do if flags.makers and flags.makers["m" .. i] then n += 1 end end
+		return l.lamps ~= nil and n >= l.lamps or l.orders ~= nil and (flags.guildOrders or 0) >= l.orders
+	end
 	return next(l) == nil or p.ch <= stage - 2 or (l.cart ~= nil and (stage >= 2 or more ~= nil and (more.cart or 1) >= l.cart)) or (l.day ~= nil and more ~= nil and (more.day or 1) >= l.day) or (l.stage ~= nil and stage >= l.stage) or (l.sold ~= nil and (flags.sold or 0) >= l.sold) or (l.duels ~= nil and (flags.duels or 0) >= l.duels)
 		or (p.maker ~= nil and stage >= p.ch and (flags.taught or {})[p.maker] == true) -- its maker's lamp has been lit (Shared/DayMakers, day)
 		or (l.fine ~= nil and flags.fine == true) or (job ~= nil and ((job.n or 0) >= 1 or (job.tries or 0) >= 3))

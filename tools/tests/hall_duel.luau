@@ -4,7 +4,7 @@ local process = require("@lune/process")
 local Mock = require("./mock")
 local bad, n = 0, 0
 local function ok(c, what) n += 1 if not c then bad += 1 print("FAIL " .. what) end end
-local function wand(id, g, by) return { id = id, name = "The " .. id, wood = "oak", core = "feather", rune = "none", handle = "cord", pattern = "fern", grade = g, tier = "Fine", maker = by, no = 1, temper = 0, aff = { power = 0.3, precision = 0.3, care = 0.3, mischief = 0, nature = 0 }, value = 30, power = 9, length = 12 } end
+local function wand(id, g, by) return { id = id, name = "The " .. id, wood = "oak", core = "feather", rune = "none", handle = "cord", pattern = nil, grade = g, tier = "Fine", maker = by, no = 1, temper = 0, aff = { power = 0.3, precision = 0.3, care = 0.3, mischief = 0, nature = 0 }, value = 30, power = 9, length = 12 } end
 local store = { CrookedWand_1 = {} }
 for i = 1, 4 do store.CrookedWand_1["shop_" .. i] = { data = { v = 1, day = 6, stage = 3, coins = 300, serial = 9, materials = {}, wands = { ["w" .. i] = wand("w" .. i, 20 * i, "P" .. i) }, flags = { patterns = {} } } } end
 local w = Mock.new({ seed = 5, job = 1, store = store, quiet = true })

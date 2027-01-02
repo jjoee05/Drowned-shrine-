@@ -64,7 +64,49 @@ function Kind.sound(from: Vector3, dir: Vector3, color, dist: number, secs: numb
 	Me.sound("whistle", from, { pitch = if big then 1.15 else 1.9, vol = if big then 0.55 else 0.25 })
 end
 local cues: { [string]: any } = {}
+-- what was planted: a small brown thing with a spark in it. What grows: stems that come up crooked, and sink again
+local sown: { [number]: any } = {}
+local function grow(d)
+	local stems, n = {}, math.floor(4 + d.r * 1.6)
+	for i = 1, n do
+		local a, far = i * 2.4, d.r * 0.92 * math.sqrt((i - 0.5) / n)
+		local foot = Draw.ground(d.at + V3(math.cos(a) * far, 0, math.sin(a) * far), 3, 9)
+		local lean = V3(math.cos(a + 1.3) * 0.5, 0, math.sin(a + 1.3) * 0.5)
+		stems[i] = { foot = foot, lean = lean, h = 0.9 + 1.1 * (i * 0.618 % 1), p = Draw.stroke(foot, foot + V3(0, 0.05, 0), 0.2, "#4d3a24", { mat = "Wood" }), q = Draw.stroke(foot, foot + V3(0, 0.05, 0), 0.12, "#6f8a3d", { mat = "Grass" }) }
+	end
+	local w = d.wait or 0.5
+	task.delay(w, Me.sound, "creak", d.at, { pitch = 1.3, vol = 0.5 })
+	task.delay(w, Me.fx, "leafburst", CFrame.new(d.at), { amount = 0.5 })
+	local secs = d.time + 0.4
+	add(secs, function(k)
+		local t = k * secs
+		local up = math.clamp((t - w) / 0.18, 0, 1) * math.clamp((secs - t) / 0.35, 0, 1)
+		for i, s in stems do
+			local u = up * (1 + 0.06 * math.sin(t * 5 + i))
+			local mid = s.foot + s.lean * 0.5 * u + V3(0, s.h * 0.6 * u - 0.1, 0)
+			Draw.setStroke(s.p, s.foot - V3(0, 0.2, 0), mid, 0.2)
+			Draw.setStroke(s.q, mid, mid - s.lean * 0.55 * u + V3(0, s.h * 0.45 * u, 0), 0.12)
+		end
+	end, function() for _, s in stems do Draw.free(s.p) Draw.free(s.q) end end)
+end
+function cues.poolEnd(d)
+	local w = d.id and sown[d.id]
+	if w then sown[d.id] = nil Draw.free(w.p) end
+	if d.burst then
+		Me.fx("artHit", CFrame.new(d.at + V3(0, 0.6, 0)), { color = "#e0b060", element = "whisker", power = 0.8, r = d.r })
+		Me.fx("woodchips", CFrame.new(d.at + V3(0, 0.6, 0)), { amount = 1.5 })
+		Me.sound("wood_crack", d.at, { pitch = 0.9, vol = 1 })
+	end
+end
 function cues.pool(d)
+	if d.kind == "root" then return grow(d) end
+	if d.kind == "mine" then
+		local at = Draw.ground(d.at, 4, 14)
+		local p = Draw.stroke(at + V3(0, 0.05, 0), at + V3(0, 0.6, 0), if d.r > 4 then 0.6 else 0.42, "#7a5230", { mat = "Wood", light = 5, bright = 0.5 })
+		sown[d.id] = { p = p }
+		task.delay(d.time, function() if sown[d.id] and sown[d.id].p == p then sown[d.id] = nil Draw.fade(p, 0.3) end end)
+		return
+	end
 	local at, normal = Draw.ground(d.at, 4, 14)
 	Me.fx("fire", CFrame.new(at, at + normal) * CFrame.Angles(math.rad(-90), 0, 0), { time = d.time, size = math.clamp(d.r * 0.32, 0.6, 2.4) })
 	for i = 1, math.floor(d.r) do -- and little ones round it, so that one sees how far it reaches
@@ -153,6 +195,7 @@ function cues.fan(d) Kind.fan(d.from, d.dir, d.r, d.cos, Draw.color(d.color), d.
 function cues.combat(d)
 	if d.on == true then return end
 	for who, w in stands do fell(w) stands[who] = nil end
+	for id, w in sown do Draw.free(w.p) sown[id] = nil end
 end
 -- ── the candle ──────────────────────────────────────────────────────────────────────────
 local DARK = { Night = true, Evening = true, Closing = true, Finale = true }

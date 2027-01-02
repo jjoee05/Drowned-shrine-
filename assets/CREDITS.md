@@ -84,3 +84,4 @@ assets/textures/cloth_knit_* | our own, drawn stitch by stitch in people/clothsh
 assets/images/ui_wand_s_*, ui_wand_t_*, ui_wand_u_*, ui_wand_v_*, ui_wand_w_* | our own: drawn by tools/forge_wandshape.py from our own models (art/models/wandfine_kinds1.mjs) | ours
 assets/images/ui_wand_x_*, ui_wand_y_* | our own: drawn by tools/forge_wandshape.py from our own models (art/models/wandfine_kinds2.mjs) | ours
 assets/images/ui_wand_z_*, ui_wand_aa_* | our own: drawn by tools/forge_wandshape.py from our own models (art/models/wandfine_kinds3.mjs) | ours
+assets/images/ui_wand_ab_*, ui_wand_ac_*, ui_wand_ad_* | our own: drawn by tools/forge_wandshape.py from our own models (art/models/wandfine_kinds4.mjs) | ours

@@ -54,7 +54,7 @@ local NAMES = { "thumb", "index", "middle", "ring", "pinky" }
 local only = process.args[1]
 local KNOWN = { d = 0.031, h = 0.0255 } -- two knobbly handles: every place along them was tried (30 Dec), a finger tip still sinks 0.7 mm and 0.2 mm deeper at a carved thorn than on the others. Not solved; it may not get worse
 if process.args[2] then H.SHIFT[only] = tonumber(process.args[2]) end -- to look for a better place on one wand
-for l in string.gmatch("a b c d e f g h i j s t u v w x y z aa", "%a+") do
+for l in string.gmatch("a b c d e f g h i j s t u v w x y z aa ab ac ad", "%a+") do
 	local name = "wand_" .. l .. "_fine"
 	if only and only ~= l then continue end
 	local h = H.new(name, rest, 4)

@@ -153,6 +153,7 @@ function C.settle(save, board, orderId, wandId, uid, now)
 	new.wands[wandId] = nil
 	new.coins = (new.coins or 0) + r.coins + r.purse
 	new.lastCommission = orderId
+	if type(new.flags) == "table" then new.flags.guildOrders = (tonumber(new.flags.guildOrders) or 0) + 1 end -- some shapes are learned by it (Items.patterns: learn.orders)
 	return new, { id = orderId, uid = uid, wand = wandId, first = r.first, coins = r.coins, purse = r.purse, rank = r.rank }
 end
 function C.won(board, log) if log.first then board.won[log.id] = log.uid end end

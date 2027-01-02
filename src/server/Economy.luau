@@ -60,6 +60,10 @@ function Economy.newDay()
 	Economy.bought = {}
 	for _, p in Players.list() do -- THE PENNY WAND: a penny or two under the counter
 		local held = Players.wandOf(p)
+		if held and held.pattern == "acorn" and D.day % 3 == 0 then -- ACORN KNUCKLES: the one planted by the door
+			Economy.give("oak", 1)
+			Cast.toast("acorn_grew", {}, "The acorn by the door has been busy. There is a length of oak on the step.", "good", "wand")
+		end
 		if held and held.pattern == "penny" and D.day > 1 then
 			local n = 1 + D.day % 2
 			Economy.coins(n)

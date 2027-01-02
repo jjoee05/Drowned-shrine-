@@ -43,7 +43,7 @@ local function round(A, B)
 				local q = s.pools[k]
 				if t > q.till or q.left <= 0 then table.remove(s.pools, k) elseif t >= q.next then
 					q.next, q.left = t + 0.5, q.left - 1
-					o.hp -= q.dps * 0.5 * Arts.RINGFIRE
+					if q.kind == "mine" then o.hp -= 9 * q.dps elseif q.slow then o.hp -= q.dps * 0.5 * Arts.RINGFIRE o.slow = t + 0.7 else o.hp -= q.dps * 0.5 * Arts.RINGFIRE end
 				end
 			end
 			if s.plant and (t > s.plant.till or s.plant.hp <= 0 or rnd() < DT / 7) then s.plant = nil end -- and now and then they have walked round it
@@ -57,6 +57,7 @@ local function round(A, B)
 					s.dodgeT, near.miss = near.at - 0.1, true
 				elseif not s.wardT and not s.ward.plant and not near.sound and not (t < (s.still or -9)) and s.focus > 0.12 and t - s.broken > T.breakTime and rnd() < 0.25 + 0.5 * s.skill then
 					local early = rnd() * (0.34 - 0.16 * s.skill) -- how much too soon it goes up
+					if s.ward.notch and s.notch == 1 then s.notch = 2 end
 					s.wardT, s.wardUntil = near.at - early, near.at + 0.12 + rnd() * 0.3
 				end
 			end
@@ -79,13 +80,15 @@ local function round(A, B)
 				if how.lob then fly *= 1.12 end
 				local aim = math.clamp((0.72 + 0.24 * s.skill) + 0.05 * (how.size - 1) - math.max(0, fly - 0.35) * 0.3 - (if how.fan then 0 else dist * 0.003), 0.2, 0.97)
 				if how.fan then aim = 0.95 end
-				local n = how.dmg * (1 + (T.chargeMul - 1) * charge) * (if perfect then T.perfect else 1) * (if beat == 3 then Arts.THIRD else 1) * (9 + 2 * s.grade / 100) * (if charge == 0 and t < (s.spentT or -9) then Arts.SPENT else 1)
+				local opened = how.turn and s.notch == 2
+				if how.turn then s.notch = 0 end
+				local n = (if how.turn then (if opened then how.turn else 0.8) else 1) * how.dmg * (1 + (T.chargeMul - 1) * charge) * (if perfect then T.perfect else 1) * (if beat == 3 then Arts.THIRD else 1) * (9 + 2 * s.grade / 100) * (if charge == 0 and t < (s.spentT or -9) then Arts.SPENT else 1)
 				if how.curl then aim *= 0.9 fly *= 1.05 end -- nobody helps him aim
 				local q = how.volley
 				for i = 1, (if q then q.n else 1) do
 				local miss = rnd() > aim
 				if q and q.wide and i > 1 then miss = miss or rnd() > math.clamp(1.9 / (dist * math.tan(math.rad(q.wide))), 0, 1) elseif q and q.cross then miss = miss or math.abs(q.apart * math.sin(math.pi * dist / q.cross)) > 1.9 end
-				table.insert(air, { again = i > 1, to = o, from = s, at = t + fly, fly = fly, n = math.min(T.maxHit, n), miss = miss, sound = how.sound or how.under or how.round, how = how, charge = charge, out = t < s.outT })
+				table.insert(air, { again = i > 1, to = o, from = s, at = t + fly, fly = fly, n = math.min(T.maxHit, n), miss = miss, sound = how.sound or how.under or how.round or opened, how = how, charge = charge, out = t < s.outT })
 				end
 			end
 			if s.charge then
@@ -103,7 +106,8 @@ local function round(A, B)
 				end
 			elseif not s.wardT and t >= s.next then
 				local far = s.L.fan and dist > s.L.fan.r + 1.5
-				if s.focus > st.cost + 0.25 and rnd() < 0.3 and not (s.H.fan and dist > s.H.fan.r) then
+				if s.H.turn and s.notch == 1 and not s.wardT and rnd() < 0.25 * s.skill then s.notch = 2 s.next = t + 0.25 s.wardOff = t -- up and down again, to turn the key
+				elseif s.focus > st.cost + 0.25 and rnd() < (if s.H.turn then (if s.notch == 2 then 0.9 else 0.12 - 0.1 * s.skill) else 0.3) and not (s.H.fan and dist > s.H.fan.r) then
 					s.charge = { done = t + 0.22 + st.charge + 0.05, perfect = rnd() < 0.15 + 0.6 * s.skill * math.min(1.3, st.perfect / 0.18) }
 				elseif not far then
 					s.beat = if rnd() < 0.45 + 0.5 * s.skill then s.beat % 3 + 1 else 1
@@ -122,6 +126,7 @@ local function round(A, B)
 				local landed = not b.miss
 				if landed and (b.again or not (t < s.mercy)) then
 					local n, res = b.n * s.a.soft * (if t < (s.litT or -9) then 1.15 else 1), "hit"
+					if b.how.notch then b.from.notch = 1 end
 					if b.how.sign then b.from.signed = math.min(3, (b.from.signed or 0) + 1) elseif b.how.collect then
 						if (b.from.signed or 0) >= 3 then n *= b.how.collect end
 						b.from.signed = 0
@@ -137,6 +142,7 @@ local function round(A, B)
 							b.from.focus = math.max(0, b.from.focus - (if s.ward.scream then 0.45 else 0.3))
 						else
 							s.focus -= n / st.ward * st.drain
+							if s.ward.riposte then b.from.hp -= n * s.ward.riposte end
 							if s.ward.change and s.focus > 0 then s.focus = math.min(1, s.focus + s.ward.change) end
 							if s.ward.dazzle then b.from.litT = t + s.ward.dazzle end
 							if s.ward.spare and s.focus <= 0 and t > (s.spareT or -99) + s.ward.spare then s.focus, s.spareT = 0.3, t end
@@ -147,6 +153,8 @@ local function round(A, B)
 					end
 					if res == "hit" then
 						s.hp -= n
+						if b.how.tie then s.slow = t + b.how.tie[2] * 0.7 end
+						if b.how.chill and false then s.slow = t end
 						if b.how.mark then s.litT = t + b.how.mark * 0.6 end
 						if b.how.hook then dist = math.max(5, dist - 9) s.focus = math.min(1, s.focus + 0.2) end
 						s.mercy = t + T.mercy
@@ -155,7 +163,7 @@ local function round(A, B)
 					end
 				end
 				local q = b.how.pool
-				if q and not b.out and #b.from.pools < 5 then table.insert(b.from.pools, { dps = q.dps, till = t + q.s, next = t + 0.4, left = if landed then math.ceil((q.r / 3) * (2.4 - 1.6 * s.skill)) else (if rnd() < 0.3 then 1 else 0) }) end
+				if q and not b.out and #b.from.pools < 5 then table.insert(b.from.pools, { kind = q.kind, slow = q.slow, dps = q.dps, till = t + q.s, next = t + (if q.kind == "mine" then 1 + rnd() * 5 else q.wait or 0.4), left = if q.kind == "mine" then (if rnd() < (0.5 - 0.25 * s.skill) * q.r / 3.2 then 1 else 0) elseif landed then math.ceil((q.r / 3) * (2.4 - 1.6 * s.skill)) else (if rnd() < 0.3 then 1 else 0) }) end
 			end
 		end
 	end

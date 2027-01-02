@@ -131,6 +131,17 @@ local function finish(j)
 	end
 	wand.history ..= ". " .. Link.history(wand.marks)
 	local exploded = not tutorial and (State.data.day > 1 or State.data.phase == "Demo") and Balance.explodes(scores) -- never on the first day, whichever wand it is (shared/Balance says so)
+	if exploded and State.data.flags.held ~= State.data.day then -- THE GRANNY KNOT, carried by anybody: once a day it holds
+		for _, p in Players.list() do
+			local held = Players.wandOf(p)
+			if held and held.pattern == "knot" then
+				exploded = false
+				State.data.flags.held = State.data.day
+				Cast.toast("knot_holds", {}, "It swelled, it smoked, and the knot held. It is a wand. Just.", "good", "wand")
+				break
+			end
+		end
+	end
 	local lead = j.crew[1]
 	for _, p in j.crew do
 		if exploded then Economy.stat(p, "exploded", 1) else

@@ -87,6 +87,8 @@ end end
 local E = Items.patternEarned
 ok(not E(Items.pattern.candle, {}, 1, { day = 1, cart = 1 }) and E(Items.pattern.candle, {}, 1, { day = 2, cart = 1 }), "the candle-end comes on the second day")
 ok(not E(Items.pattern.broom, { sold = 9 }, 1, { day = 4, cart = 1 }) and E(Items.pattern.broom, {}, 1, { day = 4, cart = 2 }) and E(Items.pattern.broom, {}, 2), "the besom comes with the market cart")
+ok(not E(Items.pattern.key, {}, 6) and E(Items.pattern.key, { makers = { m4 = 1 } }, 2), "the latchkey comes with the first lamp, and never by itself")
+ok(not E(Items.pattern.knot, {}, 6) and E(Items.pattern.knot, { guildOrders = 1 }, 2), "the knot comes with the first order")
 ok(not E(Items.pattern.spoon, { sold = 2 }, 1) and E(Items.pattern.spoon, { sold = 3 }, 1), "the spoon comes with the third sale")
 -- the promise of the page: a Common well made is worth more in a fight than a Legendary badly made. Blow for blow here; wands_duel fights it out
 local count = {}

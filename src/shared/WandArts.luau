@@ -32,17 +32,19 @@ Arts.cores = L
 --     reach = studs, then it is gone   fan = { r, cos, push? }: no bolt at all, everybody in front of you
 --     under = true: rolls along the ground, under guards and wards, as far as the first step   root = s the caster stands still   spent = s in which his lights are weaker (x SPENT)
 --     sign = true: three lights on one foe in a row sign him   collect = × what the heavy does to one who has signed
+--     pool.kind = "root": slows (× slow) and holds, after wait s; "mine": waits for a foot that moves, then bursts once (dps = × of a light of this wand)
+--     notch, turn = × : light, block, heavy in this order opens any guard; out of order it jams   tie = { k, s }: his feet, in the ring too
 --     volley = { n, wide = degrees | cross = studs, apart = studs (they swing out so far, and meet) }: n bolts in one press, each with this dmg   curl = studs/s/s it bends to the left   round = true: no guard stops it   hook = s he lies on the ground; in the ring he is pulled to you
 --   soft = × what its bearer takes
---   ward = { name, text, change = breath back for each blow it stops, spare = s: once in so long it does not break, ricochet = studs: a parry goes into the one beside him, catch = s longer off his feet, dazzle = s he is lit who hits it,
+--   ward = { name, text, riposte = × of each blow it stops goes back, notch = true (see turn), change = breath back for each blow it stops, spare = s: once in so long it does not break, ricochet = studs: a parry goes into the one beside him, catch = s longer off his feet, dazzle = s he is lit who hits it,
 --     clause = true: who hits it signs, dust = { k, s }: who hits it is slowed, parry ×, drain ×, soak ×, out = s without fire after it, scream = studs: a parry staggers all of them, clear = studs: a parry sweeps every bolt out of the air,
 --     plant = { r, s, soak ×, cost }: it stands in the ground where you put it, and shields whoever is behind it }
 local K: { [string]: any } = {
 	candle = { stats = { rate = 0.95 }, light = { name = "Drip", text = "Leaves a small flame where it lands.", dmg = 0.93, speed = 1, pool = { r = 3, dps = 4, s = 3 } },
 		heavy = { name = "Knocked over", text = "A puddle of fire. Nobody likes to stand in it.", dmg = 0.86, speed = 0.95, burst = { r = 6, k = 0.35 }, pool = { r = 6, dps = 6, s = 5 } },
 		ward = { name = "Cupped hand", text = "Cheap to hold. It puts the candle out.", drain = 0.65, soak = 0.9, out = 3 } },
-	spoon = { stats = { rate = 0.72 }, light = { name = "Dollop", text = "Over the top of everything, and heavy when it lands.", dmg = 1.75, speed = 0.64, size = 1.5, poise = 1.7, lob = 58 },
-		heavy = { name = "The whole pot", text = "Lands on all of them, and sticks.", dmg = 1.15, speed = 0.6, size = 1.8, lob = 52, burst = { r = 9, k = 0.6 }, chill = { 0.6, 3 }, poise = 1.5 },
+	spoon = { stats = { rate = 0.72 }, light = { name = "Dollop", text = "Over the top of everything, and heavy when it lands.", dmg = 1.75, speed = 0.64, size = 1.5, poise = 1.7, lob = 44 },
+		heavy = { name = "The whole pot", text = "Lands on all of them, and sticks.", dmg = 1.15, speed = 0.6, size = 1.8, lob = 40, burst = { r = 9, k = 0.6 }, chill = { 0.6, 3 }, poise = 1.5 },
 		ward = { name = "The lid", text = "The thickest block on the road. It will not be hurried.", parry = 0.7, soak = 1.45 } },
 	whistle = { stats = { rate = 1.2, charge = 0.85 }, light = { name = "Peep", text = "You cannot see it. No guard stops it.", dmg = 0.76, speed = 1.9, size = 0.4, sound = true },
 		heavy = { name = "The long note", text = "Goes through all of them, and they hold their ears.", dmg = 0.68, speed = 1.5, sound = true, pierce = 8, poise = 3.4, cost = 0.4 },
@@ -83,6 +85,21 @@ local K: { [string]: any } = {
 	lamp = { light = { name = "Taper", text = "Leaves a little light on him. Everybody hits what they can see.", dmg = 0.96, speed = 1.15, size = 0.7, mark = 2.5 },
 		heavy = { name = "Lit from head to foot", text = "All of them near, for a good while.", dmg = 0.98, speed = 1.1, burst = { r = 9, k = 0.45 }, mark = 8 },
 		ward = { name = "Held up in his face", text = "Whoever hits it is lit, and sees spots.", dazzle = 3, drain = 0.9 }, soft = 1.08 },
+	key = { light = { name = "Notch", text = "The first of three. Then block. Then the heavy.", dmg = 0.88, speed = 1.1, size = 0.8, notch = true },
+		heavy = { name = "Turned", text = "Light, block, heavy, in that order: no guard holds, and he lies open. In any other order it jams.", dmg = 0.95, speed = 1.15, turn = 1.55 },
+		ward = { name = "The wards of the lock", text = "The second of three.", notch = true } },
+	knot = { stats = { rate = 0.95 }, light = { name = "Loop", text = "Catches at his ankles.", dmg = 0.92, speed = 1, chill = { 0.75, 1.2 } },
+		heavy = { name = "Tied to the spot", text = "He can fight. He cannot go anywhere.", dmg = 0.95, speed = 1.05, tie = { 0.06, 2.6 }, poise = 1.5 },
+		ward = { name = "A tangle", text = "Whoever hits it gets his feet caught.", soak = 1.05, dust = { 0.15, 1 } } },
+	hinge = { light = { name = "Snap", text = "Short and dry.", dmg = 1.08, speed = 1.15, size = 0.8 },
+		heavy = { name = "Slammed", text = "Both halves at once, on everybody near.", dmg = 1.05, speed = 1.15, burst = { r = 7, k = 0.5 }, poise = 2 },
+		ward = { name = "It swings shut", text = "Every blow it stops comes back. It stops only half of each.", soak = 0.55, riposte = 0.7 } },
+	fern = { stats = { rate = 0.95 }, light = { name = "Runner", text = "Roots come up where it lands, a moment later.", dmg = 0.94, speed = 1, pool = { kind = "root", r = 3.4, dps = 2.5, s = 3.5, wait = 0.6, slow = 0.45 } },
+		heavy = { name = "The whole bed", text = "A floor of roots. Nobody runs across it.", dmg = 0.8, speed = 0.95, burst = { r = 6, k = 0.3 }, pool = { kind = "root", r = 7.5, dps = 3.5, s = 6, wait = 0.6, slow = 0.35 } },
+		ward = { name = "Behind the bracken", text = "Soft, and it grows back quickly.", soak = 0.9, drain = 0.55 } },
+	acorn = { stats = { rate = 0.9 }, light = { name = "Planted", text = "Waits where it falls, for the next foot.", dmg = 0.6, speed = 0.95, pool = { kind = "mine", r = 3.2, dps = 1.05, s = 14, wait = 0.5 } },
+		heavy = { name = "A handful", text = "One big one. Everybody near it goes up with him.", dmg = 0.75, speed = 0.9, size = 1.5, burst = { r = 6, k = 0.4 }, pool = { kind = "mine", r = 5, dps = 2.2, s = 20, wait = 0.5 } },
+		ward = { name = "In its cup", text = "Small, round and hard to crack.", soak = 1.25, parry = 0.9 } },
 }
 Arts.kinds = K
 local RUNE: { [string]: any } = {
