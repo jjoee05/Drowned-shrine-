@@ -4,17 +4,14 @@
 -- Reads State.jobs, votes, players, countdown, timer. Goes by itself when the phase changes or the job begins.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Theme = require("./Theme")
+local WM = require(Shared.WorldMap)
 local Draw = require("./Draw")
-local Doodles = require("./JournalDoodles")
 local C, F, box, text, line, hex = Theme.C, Theme.F, Theme.box, Theme.text, Theme.line, Theme.hex
 local INK, FAINT = hex("#3a2614"), hex("#7d5c37")
 local MW, MH = 1130, 800 -- the map
 local AN = { 0.5, 0.5 }
--- where the drawing is, and where its note is pinned
-local PLACES = {
-	Area_mountain = { 200, 250, 214, 92 }, Area_glade = { 590, 226, 590, 86 }, Area_cliffs = { 968, 232, 936, 84 },
-	Area_wood = { 176, 512, 190, 392 }, Area_bridge = { 560, 470, 574, 350 }, Area_church = { 906, 548, 916, 418 }, Area_oak = { 404, 660, 424, 560 }, Street = { 650, 640, 0, 0 },
-}
+-- where its note is pinned: beside the drawing, never on it
+local PIN = { wood = { 250, 92 }, glade = { 545, 78 }, dragon = { 975, 296 }, bridge = { 622, 322 }, oak = { 262, 426 }, church = { 838, 668 }, cliffs = { 178, 652 } }
 local DANGER = { [0] = "None to speak of", "A twisted ankle", "Bruises", "Real", "Write to somebody", "Tansy won't watch" }
 -- she talks while you look. Never about anything she could be held to
 local HECKLE = {
@@ -35,93 +32,26 @@ local HECKLE = {
 }
 local function has(list, id) for _, j in list or {} do if j.id == id then return j end end return nil end
 
--- ── her pen ─────────────────────────────────────────────────────────────────────────────────────────────────
-local function pen(f, pts, th, col, o) -- a crooked line through points, never quite straight
-	o = o or {}
-	for i = 2, #pts do line(f, pts[i - 1][1], pts[i - 1][2], pts[i][1], pts[i][2], th or 3, col or INK, { round = true, z = o.z or 2, trans = o.trans }) end
-end
--- the places, cut from little models of our own (tools/place_look.mjs m_*, tools/engrave.py). cx, cy = the middle of a square of that size
-local function place(f, id, cx, cy, size)
-	local e = Doodles.engrave(f, Doodles.faces["m_" .. id], cx - size / 2, cy - size / 2, size, INK, true)
-	e.ZIndex = 2
-	return function(x, y, w, h, col, o) -- a light in it, at a spot the model printed
-		o = o or {}
-		box(f, cx + (x - 0.5) * size, cy + (y - 0.5) * size, w * 2.4, h * 2.4, { color = col, trans = 0.72, corner = 0.5, anchor = AN, z = 3 })
-		return box(f, cx + (x - 0.5) * size, cy + (y - 0.5) * size, w, h, { color = col, corner = o.corner or 0.5, anchor = AN, z = 4, stroke = 1.5, strokeColor = INK })
-	end
-end
-local function wave(f, x, y, w, col)
-	local p = {}
-	for i = 0, 6 do p[i + 1] = { x + i / 6 * w, y + (if i % 2 == 0 then 0 else -w * 0.09) } end
-	pen(f, p, 2.4, col or hex("#5c7480"))
-end
-local function drawMap(f)
-	-- the sea, washed in with cold tea
-	local coast = { { 1050, 9 }, { 1030, 60 }, { 1056, 130 }, { 1024, 190 }, { 1038, 262 }, { 1012, 330 }, { 1040, 420 }, { 1078, 500 }, { 1062, 600 }, { 1092, 700 }, { 1080, 790 } }
-	for i = 2, #coast do
-		local a, b = coast[i - 1], coast[i]
-		local n = 6
-		for k = 0, n - 1 do
-			local u = (k + 0.5) / n
-			local x, y = a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u
-			local top, h = math.max(4, y - (b[2] - a[2]) / n / 2), (b[2] - a[2]) / n + 1
-			if top + h < MH - 6 then box(f, x, top, MW - 8 - x, h, { color = hex("#8fa3a0"), grad = { hex("#8fa3a0") }, gradRot = 0, gradTrans = { 0.35, 0.78 }, z = 1 }) end
+-- ── the map ──────────────────────────────────────────────────────────────
+-- the one map there is (Shared/WorldMap, client/UI/Map): until 2 Jan hers was another, with the sea on the other side
+local function drawMap(f, data)
+	local pic = Theme.picture(f, "world_map", 0, 0, MW, MH, { z = 1, name = "Drawing" })
+	if not pic then
+		for _, q in { { "road", "lane" }, { "road", "oak" }, { "oak", "wood" }, { "oak", "glade" }, { "road", "cliffs" }, { "lane", "bridge" }, { "bridge", "dragon" }, { "lane", "church" } } do
+			local a, b = WM.byId[q[1]], WM.byId[q[2]]
+			Theme.dashes(f, a.u * MW, a.v * MH, b.u * MW, b.v * MH, 4, INK, { z = 1, trans = 0.3, dash = 16, gap = 12 })
 		end
 	end
-	pen(f, coast, 4, INK)
-	for i = 2, #coast - 1 do line(f, coast[i][1] + 14, coast[i][2] - 10, coast[i][1] + 16, coast[i][2] + 34, 2, hex("#5c7480"), { round = true, z = 2 }) end
-	for _, q in { { 1072, 300 }, { 1084, 566 }, { 1078, 90 } } do wave(f, q[1], q[2], 40) end
-	-- the river, out of the mountain, under the bridge, over the church
-	local river = { { 306, 250 }, { 372, 296 }, { 402, 356 }, { 470, 410 }, { 560, 452 }, { 664, 470 }, { 760, 520 }, { 832, 560 }, { 960, 610 }, { 1070, 640 } }
-	for _, dy in { -7, 8 } do
-		local p = {}
-		for i, q in river do p[i] = { q[1] + (if i > 6 then dy * 0.4 else 0), q[2] + dy * (0.6 + i * 0.13) } end
-		pen(f, p, 2.8, hex("#4c6672"))
+	local fog = Theme.image("map_fog")
+	local told = {}
+	for _, j in data.jobs or {} do told[j.id] = true end
+	for _, q in WM.LIST do
+		if WM.known(q.id, data) == "fog" and not told[q.id] and fog then
+			Theme.new("ImageLabel", { Name = "Fog", BackgroundTransparency = 1, Image = fog, ImageColor3 = hex("#5c4c3e"), ImageTransparency = 0.05, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(q.u * MW, q.v * MH), Size = UDim2.fromOffset(330, 270), ZIndex = 2, Parent = f })
+		end
 	end
-	-- the mountain: three peaks, smoke, and one eye nobody will discuss
-	local peak = place(f, "peak", 190, 236, 344)
-	peak(0.53, 0.64, 20, 10, hex("#d98b2b"))
-	box(f, 190 + 0.03 * 344, 236 + 0.14 * 344, 3, 10, { color = INK, anchor = AN, z = 5 })
-	-- the walking wood: some of the trees have footprints
-	local wood = place(f, "wood", 176, 508, 300)
-	wood(0.5, 0.6, 8, 20, C.lantern)
-	for i = 0, 4 do for s = 0, 1 do box(f, 196 + i * 20 + s * 8, 588 + i * 7 + s * 9, 5, 9, { color = INK, corner = 0.5, rot = 60, z = 2 }) end end
-	-- the oak, leaning, as it has for ninety years
-	place(f, "oak", 400, 680, 176)
-	-- the bridge. It would like to be drawn larger
-	local bridge = place(f, "bridge", 566, 452, 206)
-	for s = -1, 1, 2 do bridge(0.5 + s * 0.05, 0.635, 9, 7, hex("#d98b2b")) end
-	-- the glade: a ring of round trees, a pool, one horn
-	place(f, "glade", 590, 246, 262)
-	-- the cliffs, and what lies at the bottom that ought to be at the top
-	local cliff = place(f, "cliff", 938, 262, 190)
-	cliff(0.75, 0.83, 13, 11, hex("#c0561c"))
-	-- St Bride's, to the shoulders in the lake
-	box(f, 906, 592, 214, 62, { corner = 0.5, color = hex("#a9bcbc"), trans = 0.45, anchor = AN, z = 1 })
-	place(f, "church", 906, 540, 250)
-	-- Crookwick, on its slope; one window lit
-	local town = place(f, "town", 656, 640, 236)
-	town(0.438, 0.672, 9, 11, C.lantern, { corner = 2 })
-	-- the roads, trodden
-	local gate = { 650, 640 }
-	for _, r in { { gate, { 560, 716 }, { 480, 734 }, { 402, 732 } }, { { 402, 732 }, { 300, 700 }, { 210, 610 } }, { gate, { 616, 566 }, { 582, 500 } }, { { 572, 446 }, { 520, 372 }, { 566, 300 } }, { { 520, 372 }, { 420, 310 }, { 306, 344 } }, { { 566, 450 }, { 740, 400 }, { 826, 300 }, { 890, 240 } }, { gate, { 770, 616 }, { 838, 578 } } } do
-		for i = 2, #r do Theme.dashes(f, r[i - 1][1], r[i - 1][2], r[i][1], r[i][2], 3, hex("#8e1d1d"), { dash = 11, gap = 9, z = 1, trans = 0.25 }) end
-	end
-	-- her remarks
-	local function note(str, x, y, w, rot, size) text(f, str, x, y, w, 40, { font = F.hand, size = size or 25, color = FAINT, rot = rot or 0, scaled = true, min = 20, z = 3 }) end
-	note("sea (cold)", 1026, 396, 116, 78, 30)
-	note("mind the edge", 706, 206, 150, -6)
-	note("he IS in", 632, 500, 100, -8)
-	note("home", 778, 650, 80, 5)
-	-- a rose with too many norths
-	local cx, cy = 1010, 716
-	box(f, cx, cy, 78, 78, { corner = 0.5, stroke = 2.4, strokeColor = INK, anchor = AN, z = 2 })
-	for i = 0, 7 do
-		local a = i * math.pi / 4 - 0.12
-		local R = if i % 2 == 0 then 52 else 30
-		pen(f, { { cx + math.cos(a - 0.4) * 11, cy + math.sin(a - 0.4) * 11 }, { cx + math.cos(a) * R, cy + math.sin(a) * R }, { cx + math.cos(a + 0.4) * 11, cy + math.sin(a + 0.4) * 11 } }, 2.6, INK, { z = 3 })
-	end
-	text(f, "N", cx - 24, cy - 92, 36, 40, { font = F.head, size = 32, color = INK, align = "c", v = "m", z = 3 })
+	local home = WM.byId[if (data.stage or 1) >= 2 then "lane" else "road"]
+	text(f, "home", home.u * MW - 60, home.v * MH + 26, 120, 40, { font = F.handBold, size = 30, color = C.inkRed, align = "c", v = "m", z = 3 })
 end
 -- three scratches: how badly this could go
 local function claws(f, x, y, n, s)
@@ -141,7 +71,7 @@ return function(ui, d)
 	box(frame, 0, 0, 1146, 890, { grad = { hex("#5e4229"), hex("#3f2a18") }, gradRot = 70, z = 0 })
 	Theme.ribbon(root, 262, 6, 690, 72, { text = "Work, After Dark", color = C.night, z = 20 })
 	local map = Theme.parchment(frame, 8, 30, MW, MH, { tone = "old", seed = 23, rot = -0.3, z = 2, mug = false, foldTrans = 0.2 })
-	drawMap(map)
+	drawMap(map, D())
 	local shelf = box(root, 34, 846, 1146, 130, { name = "Shelf", z = 6 }) -- the quiet notes, along the bottom rail
 	local pins = box(map, 0, 0, MW, MH, { name = "Pins", z = 10 })
 	local side = Theme.slate(root, 1240, 20, 592, 640, { seed = 31, tone = "cream", rot = 0.5, z = 3, lift = 14, mug = false })
@@ -214,7 +144,7 @@ return function(ui, d)
 		Theme.rule(face, 146, 476, 300, C.inkFaint)
 		local l = votesFor(j.id)
 		if not open then
-			text(face, "Not tonight. The road is shut.", 44, 496, 504, 100, { font = F.hand, size = 36, color = C.inkRed, align = "c", v = "m", scaled = true })
+			text(face, (if Draw.items().stages[j.chapter or 0] then `Not yet. First: {Draw.items().stages[j.chapter].name}` else "Not tonight. The road is shut."), 44, 496, 504, 100, { font = F.hand, size = 36, color = C.inkRed, align = "c", v = "m", scaled = true })
 		elseif #l == 0 then
 			text(face, "Nobody has signed for this.", 44, 496, 504, 100, { font = F.hand, size = 33, color = C.inkFaint, align = "c", v = "m", scaled = true })
 		else
@@ -222,7 +152,7 @@ return function(ui, d)
 			seals(face, l, 196, 548, 78, 90)
 		end
 		Theme.enable(go, open)
-		Theme.label(go).Text = if not open then "Not tonight" elseif mine() == j.id then (if j.id == "rest" then "You're off to bed" else "You're going") elseif j.id == "rest" then "To bed" else "I'll go"
+		Theme.label(go).Text = if not open then "Not yet" elseif mine() == j.id then (if j.id == "rest" then "You're off to bed" else "You're going") elseif j.id == "rest" then "To bed" else "I'll go"
 	end
 	local function select(id, quiet)
 		if sel == id then return end
@@ -283,21 +213,22 @@ return function(ui, d)
 			text(c, j.title or id, 12, 15, w - 24, 46, { font = F.handBold, size = 30, color = if open then C.ink else C.inkFaint, align = "c", v = "m", scaled = true, min = 20 })
 			if open then
 				if (j.danger or 0) > 0 then claws(c, w / 2 - 5 * 24 * 1.18 / 2, 74, j.danger, 24) else text(c, if id == "rest" then "z z z" else "quiet", 12, 54, w - 24, 40, { font = F.hand, size = 30, color = C.inkFaint, align = "c", v = "m" }) end
-			else text(c, "not tonight", 12, 54, w - 24, 40, { font = F.hand, size = 30, color = C.inkRed, align = "c", v = "m" }) end
+			else text(c, "not yet", 12, 54, w - 24, 40, { font = F.hand, size = 30, color = C.inkRed, align = "c", v = "m" }) end
 			Theme.nail(b, w / 2, 8, 20, 9)
 			if (j.times or 0) > 0 and open then text(c, "✓", w - 38, h - 40, 30, 34, { font = F.bold, size = 26, color = C.inkGreen, align = "c", v = "m" }) end
 			notes[id] = { b = b, lift = lift, glow = glow, w = w, h = h, seals = box(b, 0, 0, w, h, { z = 14, name = "Votes" }), sig = "" }
 			return b
 		end
 		for _, j in D().jobs or {} do
-			local at = PLACES[j.area or ""]
-			if j.kind == "legend" and at then pin(j, pins, at[3], at[4], 236, 102) else table.insert(quiet, j) end
+			local at = PIN[j.id]
+			if j.kind == "legend" and at then pin(j, pins, at[1], at[2], 236, 102) else table.insert(quiet, j) end
 		end
 		for i, j in quiet do
 			local w = math.min(330, 1100 / #quiet - 24)
 			local cx = 573 + (i - (#quiet + 1) / 2) * (w + 26)
 			pin(j, shelf, cx, 66, w, 102)
-			local at = PLACES[j.area or ""]
+			local q = if j.id == "rest" then WM.byId[if (D().stage or 1) >= 2 then "lane" else "road"] else WM.byArea[j.area or ""]
+			local at = q and { q.u * MW, q.v * MH - 4 }
 			if at and #quiet <= 4 then -- red thread from the rail to the place
 				local x1, y1, x2, y2 = cx - 8, 804, at[1], at[2] + 20
 				line(pins, x1, y1 + 2, x2, y2 + 2, 2.4, C.shadow, { trans = 0.6, z = 1 })
@@ -307,7 +238,8 @@ return function(ui, d)
 		end
 		if not has(D().jobs, sel) then sel = nil end
 		local want = sel or mine() or (D().jobs and D().jobs[1] and D().jobs[1].id)
-		for _, j in D().jobs or {} do if not sel and not mine() and j.unlocked ~= false and j.kind == "legend" then want = j.id break end end
+		-- what lies open when the board opens: the first thing you have not done yet
+		for _, j in D().jobs or {} do if not sel and not mine() and j.unlocked ~= false and j.id ~= "rest" and (j.times or 0) == 0 then want = j.id break end end
 		sel = nil
 		if want and has(D().jobs, want) then select(want, true) else read() end
 		p.first = sel and notes[sel] and notes[sel].b or go
