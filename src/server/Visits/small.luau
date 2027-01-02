@@ -165,7 +165,8 @@ Small.thief = { from = 1, gap = 5, weight = 2, run = function(q)
 		Look = { person = "thief", groups = { body = "small", outfit = "traveller", cloak = "hood", head = "young", nose = "long", hair = "short", beard = "none", brow = "soft", hat = "hood", extra = "none" }, colors = { outfit = "#3a352c", cloak = "#2c2a26", hat = "#2c2a26" } } }, nil, "Visitor")
 	Net.all("Sound", "drawer", at)
 	Cast.say("narrator", `(Somebody in a hood has just walked off with {wand.name}.)`, { wait = false })
-	local won = fight("thief", "Stop, thief!", 24, { go = "He's got your wand! Hit him before he reaches the trees" }, function(M)
+	local town = (D.stage or 1) >= 2 -- there are trees on the forest road; in the Lane there is a corner (front, 2 Jan)
+	local won = fight("thief", "Stop, thief!", 24, { go = if town then "He's got your wand! Hit him before he's round the corner" else "He's got your wand! Hit him before he reaches the trees" }, function(M)
 		local dmg = strength(M)
 		local caught = false
 		local e = Combat.enemy(a, { hp = dmg * 2, radius = 2.2, height = 3 })
@@ -204,8 +205,8 @@ Small.thief = { from = 1, gap = 5, weight = 2, run = function(q)
 	for _ in D.wands do left += 1 end
 	if left > 1 then
 		Economy.removeWand(wand.id)
-		toast(`He's away through the trees, with {wand.name}`, "bad", "skull")
-	else toast("He's dropped it at the edge of the trees. Too hot to hold, by the look of it", "info", "wand") end
+		toast(`He's away {if town then "round the corner" else "through the trees"}, with {wand.name}`, "bad", "skull")
+	else toast(`He's dropped it at {if town then "the corner" else "the edge of the trees"}. Too hot to hold, by the look of it`, "info", "wand") end
 	return "lost"
 end }
 -- ── the lights that take your light ──────────────────────────────────────────────────
@@ -255,7 +256,7 @@ end }
 Small.wights = { from = 2, gap = 6, weight = 1.5, run = function(q)
 	local S0 = Stage.place()
 	Net.all("Sound", "tree_groan", S0.start.Position)
-	Cast.say("narrator", "(Two of the trees have come a bit closer. They didn't use to be there. They didn't use to have hands.)", { wait = false })
+	Cast.say("narrator", "(There are two trees in the Lane. There weren't any trees in the Lane this morning. These have hands.)", { wait = false })
 	Stage.scatter(q.line, S0.start.Position, S0.axis)
 	local won = fight("wights", "Out of the trees", 60, { go = "See them off, before they reach the lantern" }, function(M, S)
 		local list = {}

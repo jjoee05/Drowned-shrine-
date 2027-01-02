@@ -83,10 +83,10 @@ Dialogue.scenes = {
 		} },
 	},
 	c2_closing1 = {
-		{ speaker = "narrator", text = "Your brazier is roaring. He stands a yard away from it, on the side with the draught." },
+		{ speaker = "narrator", text = "Your lantern is turned right up. You could warm your hands at it. He stands a yard away, on the side with the draught." },
 		{ speaker = "hollow", mood = "cold", first = { anim = "peer", secs = 1.4 }, text = "You write down everybody's name, I see. Very proper. A person's hand is the whole of the person.", choices = {
 			{ id = "his", text = "And what do we write down for you?", reply = { { speaker = "hollow", mood = "flat", text = "Nothing." }, { speaker = "hollow", mood = "gentle", text = "I sign things. It is not the same." } } },
-			{ id = "cold", text = "Come nearer the fire.", reply = { { speaker = "hollow", mood = "cold", text = "You are kind. It does nothing for me. I have never liked to say so to a fire." } } },
+			{ id = "cold", text = "Come nearer the lamp.", reply = { { speaker = "hollow", mood = "cold", text = "You are kind. It does nothing for me. I have never liked to say so to a lamp." } } },
 		} },
 		{ speaker = "hollow", mood = "cold", text = "Do keep my certificates. I should like to think of them all together, one day, on a wall." },
 	},
