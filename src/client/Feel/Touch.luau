@@ -32,7 +32,8 @@ local mode = nil
 local hooks = nil
 local unit = 1
 local stickTouch, stickFrom = nil, nil
-local looks = {} -- [InputObject] = {last = Vector2, action = string?, t}
+local looks = {} -- [InputObject] = {last = Vector2, action = string?, slack = number?}
+local SLACK = 9 -- a thumb rolls as it lands on a button: that much of its travel is the press, and does not turn the head
 local accX, accY = 0, 0
 local hinted = 0
 
@@ -150,7 +151,7 @@ local function began(input, processed)
 	end
 	local a = hit(p)
 	if a then
-		looks[input] = { last = p, action = a }
+		looks[input] = { last = p, action = a, slack = SLACK * unit }
 		press(a, true)
 		return
 	end
@@ -175,6 +176,12 @@ local function changed(input)
 	local l = looks[input]
 	if not l or mode ~= "play" then return end
 	local p = flat(input)
+	if l.slack then -- still pressing: once it has slid out, the look starts from the edge, without a jump
+		local v = p - l.last
+		if v.Magnitude <= l.slack then return end
+		l.last += v.Unit * l.slack
+		l.slack = nil
+	end
 	accX += p.X - l.last.X
 	accY += p.Y - l.last.Y
 	l.last = p
@@ -188,12 +195,12 @@ local function ended(input)
 	looks[input] = nil
 	if l and l.action then press(l.action, false) end
 end
--- look travel since the last call in screen heights, with flicks carried a little further
-function Touch.takeLook(dt)
+-- look travel since the last call in screen heights, with flicks carried a little further (not while a charge is being aimed: steady)
+function Touch.takeLook(dt, steady)
 	local h = math.max(1, layer and layer.AbsoluteSize.Y or 1)
 	local x, y = accX / h, accY / h
 	accX, accY = 0, 0
-	local g = Maths.flick(math.sqrt(x * x + y * y) / math.max(dt, 1e-3))
+	local g = if steady then 1 else Maths.flick(math.sqrt(x * x + y * y) / math.max(dt, 1e-3))
 	return x * g, y * g
 end
 function Touch.enable(m)

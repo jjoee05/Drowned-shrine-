@@ -263,8 +263,14 @@ local function lookStep(dt: number)
 		turnView(-m.X * k, -m.Y * k * flip)
 	end
 	if Controls.device == "touch" then
-		local x, y = Touch.takeLook(dt)
+		local charging = down.Cast and Controls.held("Cast") > 0.3
+		local x, y = Touch.takeLook(dt, charging)
 		local k = 3.3 * Settings.get("touchSens") -- a drag of one screen height turns a little more than half round
+		if charging then k *= 0.75 end -- steadier while aiming a charge, as on the stick
+		if assist then
+			local ok, a = pcall(assist)
+			if ok and type(a) == "number" then k *= 1 - 0.3 * Maths.clamp01(a) end -- and near something to hit
+		end
 		turnView(-x * k, -y * k * 0.8 * flip)
 		return
 	end
