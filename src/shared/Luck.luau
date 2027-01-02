@@ -38,6 +38,7 @@ function Luck.level(data): number
 	local u = data.upgrades or {}
 	return if u.cart3 then 3 elseif u.cart2 then 2 else 1
 end
+Luck.LOG = { 1.05, 1.15, 1.3 } -- one, two, three good lengths
 -- everything you have brought home lifts it for good: a first find much, more of the same a little
 function Luck.cupboard(data): number
 	if data.demo and data.phase == "Demo" then return 1 + 0.35 * (Luck.level(data) - 1) end
@@ -53,7 +54,10 @@ function Luck.of(data)
 	local bench, cup = Luck.BENCH[Luck.level(data)], round(Luck.cupboard(data))
 	local n = (data.flags or {}).wandsMade or 0
 	local tenth = n % 10 == 9
-	return { bench = bench, cupboard = cup, tenth = tenth, left = 9 - n % 10, total = round(bench * cup * (if tenth then 5 else 1)) }
+	-- a log split well this morning (server/Morning): "new wood brings luck" is true for the day. flags.log = { day, n = lengths 1..3 }
+	local l = (data.flags or {}).log
+	local log = if type(l) == "table" and l.day == data.day then Luck.LOG[l.n] or 1 else 1
+	return { bench = bench, cupboard = cup, log = log, tenth = tenth, left = 9 - n % 10, total = round(bench * cup * log * (if tenth then 5 else 1)) }
 end
 function Luck.skill(s: number): number
 	s = math.clamp(s, 0, 1)
