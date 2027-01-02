@@ -5,7 +5,7 @@ Branch `wandshop-wands`, from `wandshop-candidate` 0b025375. Jamie's order, 2 Ja
 - **A wand's kind is its shape: one row in `Items.patterns`.** That list has 18 finished shapes, and every one of them fights by its core alone. So: **those 18 get a fight, a block, a trick and a weakness of their own, and 32 are new from the ground up. 18 + 32 = 50.** One book, one list; old saves keep their wands.
 - **The fight is one row in `WandArts` for each kind** (light, heavy, and now `ward`). A kind without a row fights by its core as today, so nothing breaks while I build.
 - Wood and core still give the numbers (`WandMath.combat`), so trades, cases, duels, prices and orders need nothing new.
-- **Each kind has its own wood and core (the table), and comes in them 7 times out of 10.** Else it takes another from the same step of luck.
+- **Each kind has its own wood and core (the table), and comes in them half the time.** Else it takes another from the same step of luck, so that every order of the Guild can still be filled (Craft's rule, tested in `wands_kinds`).
 
 ## The five rarities
 The seven steps of `Luck` stay, with their numbers. Their names become five:
@@ -20,7 +20,7 @@ The seven steps of `Luck` stay, with their numbers. Their names become five:
 
 Two things must both be true: the kind is **learned** (column "Where"), and **luck** stops on its step. A kind not learned is never rolled; if luck stops where nothing is learned yet, the wand is the best kind below it, in the better wood. (Today luck hands out shapes nobody has learned from step 4 up. That ends, so a Legendary before the end is impossible.)
 
-**One rule changes.** From town on, luck lifts the floor so far that Commons never come again, and eighteen wands would be dead. So: **one wand in five is a humble shape in the good wood of its step.** A Butter-Knife in yew with unicorn hair: that is the Common that beats a Legendary made badly. Wood and core, so grade and price, stay exactly as rolled. What the reveal and the label say ("Rare") is how lucky THIS wand was; the book says how rare its SHAPE is: "a Rare one, and it is a Butter-Knife".
+**One rule changes.** From town on, luck lifts the floor so far that Commons never come again, and eighteen wands would be dead. So: **one wand in five is a humble shape in the good wood of its step.** (Not on the first day, and not the lucky tenth.) A Butter-Knife in yew with unicorn hair: that is the Common that beats a Legendary made badly. Wood and core, so grade and price, stay exactly as rolled. What the reveal and the label say ("Rare") is how lucky THIS wand was; the book says how rare its SHAPE is: "a Rare one, and it is a Butter-Knife".
 
 Chance in per cent for a wand made at 75 in 100, usual cupboard, everything of that bench learned (worked out with the game's own `Luck.odds`, then the one in five):
 
@@ -106,6 +106,7 @@ Steps: 1 and 2 are both Common. "Model": 18 are in the game, 32 are to be built.
 ## Done
 - **Round 1** (5 of 50): Candle-End, Porridge Spoon, Tin Whistle, Tent Peg, Hearth Besom. Pictures: `shots/wands/round1/` on `wandshop-wands`.
 - **Round 2** (10 of 50): Clerk's Quill, Rolling Pin (new); Street Twig, Butter-Knife, Chair Leg (their own fights at last). `shots/wands/round2/`.
+- **Round 3** (15 of 50): Goose Crook, Lamplighter (new); Penny Wand, Twin Shoots, Left-Hander. `shots/wands/round3/`.
 
 ## Needed from others (one line each on your row, please)
 - **HANDS:** I add `Arts.kinds[...]` and a third part, `ward`, to what `Arts.of` returns; `light`, `heavy`, `stats` keep their fields. What must I not break?
