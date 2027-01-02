@@ -108,6 +108,11 @@ local function finish(j)
 	local r = Luck.roll(luck, Cast.rng)
 	if tutorial then r = math.max(r, 2) end -- nobody's first wand is a disappointment
 	local d = Luck.wand(r, Cast.rng, State.data)
+	if tutorial and j.design then -- the very first one is what they put into it: a feather in willow does not come out as a whisker in oak. Luck begins with the second
+		local q = j.design
+		d.wood, d.core, d.rune = q.wood, q.core, q.rune
+		if not Items.holds(d.wood, d.pattern) then d.pattern = "twig" end
+	end
 	f.wandsMade = (f.wandsMade or 0) + 1
 	f.found = f.found or {}
 	local key = d.wood .. "|" .. d.core
@@ -119,6 +124,9 @@ local function finish(j)
 	local roll = { r = r, luck = math.floor(luck * 100 + 0.5) / 100, skill = Luck.skill(WandMath.skill(scores)), oneIn = Luck.oneIn(r, luck), tenth = mine.tenth, new = new }
 	-- the slips stay on the wand: they change nothing about its grade, but the maker's board shows them and the label tells
 	wand.marks = Link.merge(j.marks or {})
+	if wand.rune == nil or wand.rune == "none" then -- it came out with no rune: nothing on the label about how the rune was burnt
+		for i = #wand.marks, 1, -1 do if wand.marks[i].kind == "hasty" then table.remove(wand.marks, i) end end
+	end
 	wand.history ..= ". " .. Link.history(wand.marks)
 	local exploded = not tutorial and Balance.explodes(scores)
 	local lead = j.crew[1]
@@ -192,6 +200,7 @@ local function join(p, id)
 	if #j.crew >= math.min(4, #Players.list()) then task.delay(0.4, launch, j) end
 	return true
 end
+Crafting.asked = false -- the first day: somebody stands there and has asked, and there is no wand (server/Customers.firstAsk). Then the bench is open though the day has begun
 function Crafting.joinAny(p): boolean
 	for id, j in jobs do if j.lobby and join(p, id) then return true end end
 	return false
@@ -203,8 +212,8 @@ local function start(p, d)
 		return
 	end
 	local phase = State.data.phase
-	if phase ~= "Dawn" and phase ~= "Demo" then -- Jamie: wands are made in the morning, all together; the day is for customers
-		Cast.toast("craft_morning", {}, if phase == "Day" and (State.data.customersLeft or 0) > 0 then "Wands are made before we open. There are people waiting." else "Wands are made before we open.", "info", "wand", { p })
+	if (phase ~= "Dawn" or State.data.day == 1) and phase ~= "Demo" and not Crafting.asked then -- Jamie: wands are made in the morning, all together; the day is for customers
+		Cast.toast("craft_morning", {}, if State.data.day == 1 and next(State.data.wands) == nil then "Nobody has asked for a wand yet. Somebody will." elseif phase == "Day" and (State.data.customersLeft or 0) > 0 then "There is somebody waiting. Serve them first." else "Wands are made before we open.", "info", "wand", { p })
 		return
 	end
 	if Crafting.busy(p) then return end

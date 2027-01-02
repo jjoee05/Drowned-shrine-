@@ -52,13 +52,13 @@ return function(ui, d)
 		Settings.reset()
 	end })
 	reset.Name = "Reset"
-	text(board, "To leave the shop, open the Roblox menu. Settings are kept until you go.", 50, 660, 420, 150, { font = F.hand, size = 29, color = C.honey, align = "c", v = "m", wrap = true, scaled = true, min = 24, z = 5 })
+	text(board, "To leave the game, open the Roblox menu. Settings are kept until you go.", 50, 660, 420, 150, { font = F.hand, size = 29, color = C.honey, align = "c", v = "m", wrap = true, scaled = true, min = 24, z = 5 })
 	local function drawNote()
 		local n = 0
 		for _ in D().players or {} do n += 1 end
 		note.Text = if D().phase == "Title" or not D().phase then "Make yourself comfortable first."
 			elseif n > 1 then "The others carry on without you. So does everything else."
-			else "The evening does not wait. Nothing here stops the clock."
+			else "Nothing here stops the clock. People go on waiting."
 	end
 	drawNote()
 	-- ── the sheet ───────────────────────────────────────────────────────────

@@ -12,7 +12,7 @@ return function(kit, Kit, T, o)
 		kit:prop(if ex * ez > 0 then "cart_wheel_a" else "cart_wheel_b", T * CF(ex * 4.3, 1.74, ez * 2.62) * A(0, 90 * ez, 0) * A(ex * 31 + ez * 12, 0, 0), nil, 1.45)
 	end end
 	-- on the counter
-	kit:prop("till", T * CF(-3.2, 3.62, -2.5) * A(0, 170, 0), nil, 0.8) kit:prop("scales", T * CF(-1.9, 3.62, -2.5) * A(0, 10, 0), nil, 0.8)
+	kit:prop("till", T * CF(-3.2, 3.62, -2.5) * A(0, 170, 0), nil, 0.8) require("./till_count").place(kit, T * CF(-3.2, 3.62, -2.5) * A(0, 170, 0), 0.8) kit:prop("scales", T * CF(-1.9, 3.62, -2.5) * A(0, 10, 0), nil, 0.8)
 	kit:prop("wand_cushion", T * CF(0, 3.62, -3.0)) kit:prop("wandbox_open", T * CF(1.4, 3.62, -2.6) * A(0, 60, 0), { colors = { box = "#7a4a44" } }, 0.85)
 	kit:prop("ledger", T * CF(-4.0, 3.62, -3.05) * A(0, 195, 0), nil, 0.7) kit:prop("quill_ink", T * CF(0.6, 3.62, -2.4), nil, 0.9) kit:prop("coin_pile", T * CF(-2.4, 3.62, -3.1), nil, 0.5)
 	kit:prop("shop_boxrow_b", T * CF(3.1, 3.62, -2.5), nil, 0.7) kit:prop("room_candles", T * CF(4.0, 3.62, -3.1), nil, 0.9) kit:light(T * CF(4.0, 4.7, -3.1), { color = "#ffa24d", brightness = 1.3, range = 8 })

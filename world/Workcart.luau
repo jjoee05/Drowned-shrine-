@@ -1,7 +1,8 @@
 --!nocheck
 -- THE BENCH AT THE CART (Jamie, 2 Jan 2027: "the wand making thing when ur in the trailer doesn't make sense bc u go in the house to do it"). Owner: hands.
 -- What world/Workroom is for a shop, this is for the forest road: one side of the cart let down on its chains for a bench, the same four places along it, a smith's fire-pan on three legs where the furnace is, the cart's own back rail and awning behind, then the verge, the road and the wood.
--- No roof over it: the sky and the hour of day are the real ones. The same marks as the Workroom (Origin, WandRest, Wick1..6, Coals, Light0..3): Shared/CraftWalk and client/CraftStage do not know the difference. server/InspectStage brings the one that is true.
+-- WAGON (world/Workwagon, world/Worklane): the same bench inside the living wagon: "open" = its hatch is up and you look out over it into the wood, "shut" = pitched in town, the hatch down while you work.
+-- No roof over the cart: the sky and the hour of day are the real ones. The same marks as the Workroom (Origin, WandRest, Wick1..6, Coals, Light0..3): Shared/CraftWalk and client/CraftStage do not know the difference. server/InspectStage brings the one that is true.
 -- One unit = S studs = about 0.66 of a stud of the road: LIFE is the scale at which a thing of the road is as large as it would be beside these hands.
 return function(Kit, NAME, WAGON)
 	local kit = Kit.new(NAME or "Workcart", 41)
@@ -24,11 +25,58 @@ return function(Kit, NAME, WAGON)
 	-- the cart itself behind it: its floor, a step lower, and the low rail of the far side with our things along it
 	wood(11, -1.0, -5.0, 48, 0.3, 3.9, "#7c6049")
 	wood(11, -0.55, -3.1, 48, 0.9, 0.3, "#84664c")
-	for i = 0, 1 do wood(11, -0.15 + i * 0.78, -7.0, 48, 0.62, 0.2, i == 0 and "#8d6d50" or "#9a7858", 0, 0, r(-0.15, 0.15)) end
-	local POSTS = { -7.4, 11.55, 30.2 }
-	for _, x in POSTS do wood(x, 3.6, -6.75, 0.5, 10.4, 0.5, "#97765a") iron(x, 0.3, -6.72, 0.62, 0.16, 0.62) end
-	wood(11, 8.5, -6.75, 40, 0.42, 0.42, "#8b6c52")
-	wood(11, 3.3, -6.6, 38, 0.2, 0.2, "#a5866a") -- the rail things hang from
+	local PALE = { "#b08d64", "#a5825a", "#b8956b", "#9d7b55" } -- the wagon's own boards (art/models/shop_wagon)
+	if not WAGON then
+		for i = 0, 1 do wood(11, -0.15 + i * 0.78, -7.0, 48, 0.62, 0.2, i == 0 and "#8d6d50" or "#9a7858", 0, 0, r(-0.15, 0.15)) end
+		local POSTS = { -7.4, 11.55, 27.0 }
+		for _, x in POSTS do wood(x, 3.6, -6.75, 0.5, 10.4, 0.5, "#97765a") iron(x, 0.3, -6.72, 0.62, 0.16, 0.62) end
+		wood(11, 8.5, -6.75, 40, 0.42, 0.42, "#8b6c52")
+		wood(11, 3.3, -6.6, 38, 0.2, 0.2, "#a5866a") -- the rail things hang from
+	else
+		local function boards(xa, xb, y0, y1, z, tone) -- lying planks, each its own tone, a hair apart
+			local y, k = y0, 0
+			while y < y1 - 0.05 do
+				k += 1
+				local x = xa -- in lengths, as boards are: the joints fall where they fall
+				while x < xb - 0.1 do
+					local w = math.min(r(5.2, 9.5), xb - x)
+					if xb - x - w < 2 then w = xb - x end
+					kit:box(at(x + w / 2, y + 0.3, z + r(-0.03, 0.03), 0, 0, 90 + r(-0.15, 0.15)), V(0.585 * S, (w - 0.03) * S, 0.16 * S), "Wood", kit.pick(tone or PALE), { collide = false, shadow = false })
+					x += w
+				end
+				y += 0.6
+			end
+		end
+		local OPEN = { -7.2, 11.3 }
+		kit:box(at(11, WAGON == "shut" and 2.6 or -1.2, -7.16), V(50 * S, (WAGON == "shut" and 7.6 or 3) * S, 0.05 * S), "Wood", "#1d140d", { collide = false }) -- no sky through the cracks
+		kit:box(at(11, -4.6, -1), V(50 * S, 0.2 * S, 14 * S), "Wood", "#6e5439", { collide = false, shadow = false }) -- its floor
+		boards(-14, 36, -0.75, 0.45, -7.0)
+		boards(OPEN[2], 36, 0.45, 5.85, -7.0) boards(-14, OPEN[1], 0.45, 5.85, -7.0)
+		boards(OPEN[1], OPEN[2], 5.25, 5.85, -7.0)
+		for _, x in { -7.3, 11.4, 30.2 } do wood(x, 2.6, -6.8, 0.5, 7.0, 0.34, "#a98a66") end
+		wood(11, 5.95, -6.8, 50, 0.34, 0.5, "#a98a66") wood(2, 0.52, -6.75, 18.6, 0.14, 0.75, "#a98a66") -- the plate the hoops stand on; the sill of the hatch
+		for _, x in { -7.3, 2, 11.4, 20.8, 30.2 } do -- hoops, and the canvas over them
+			for k = 0, 4 do local a = math.rad(8 + k * 17) wood(x, 6.0 + math.sin(a) * 3.2, -6.9 + (1 - math.cos(a)) * 5.4, 0.26, 1.15, 0.16, "#b79a76", 62 - k * 15 - 62 + k * 30) end
+		end
+		for k = 0, 4 do
+			local a = math.rad(8 + k * 17)
+			kit:box(at(11, 6.05 + math.sin(a) * 3.3, -7.05 + (1 - math.cos(a)) * 5.5) * A(math.rad(-(90 - 8 - k * 17)) + math.pi / 2, 0, 0), V(52 * S, 1.3 * S, 0.05 * S), "Fabric", "#d9cba6", { collide = false })
+		end
+		if WAGON == "open" then -- the shutter, propped up outside: from in here one sees its underside and its two stays
+			for k = 0, 5 do wood(2, 5.5 + k * 0.17, -7.5 - k * 0.66, 18.4, 0.1, 0.64, PALE[k % 4 + 1], 14) end
+			for _, x in { -6.6, 10.7 } do iron(x, 3.9, -8.9, 0.1, 5.2, 0.1, -47) end
+		else -- down, and hooked: three long boards darker than the wall, light in the cracks
+			boards(OPEN[1], OPEN[2], 0.6, 5.2, -7.04, { "#94744f", "#8b6c49", "#9a7a55", "#866745" })
+			for _, x in { -4.6, 8.6 } do wood(x, 2.9, -6.88, 0.42, 4.5, 0.12, "#94764f") iron(x, 4.95, -6.8, 0.5, 0.34, 0.1) end
+		end
+		wood(3, 3.3, -6.55, 20, 0.2, 0.2, "#a5866a") -- the rail things hang from
+		wood(15.4, 3.3, -6.55, 7.6, 0.2, 0.2, "#a5866a")
+		for i, y in { 1.95, 3.75 } do -- what we have made: boxed wands on two shelves
+			wood(25.2, y, -6.35, 9.4, 0.12, 1.15, "#c9b08f")
+			for n = 0, 1 do put("shop_boxrow_" .. ((i + n) % 2 == 0 and "a" or "b"), at(22.9 + n * 4.6, y + 0.07, -6.45), nil, LIFE * 0.68) end
+		end
+		iron(x2, 7.0, -3.4, 0.62, 6.4, 0.62) iron(x2, 4.0, -3.4, 0.86, 0.3, 0.86) -- the smoke goes out through the roof, or nobody could stand in here
+	end
 
 	-- ───────── 0: CARVING ─────────
 	for i, n in { "gouge", "skew", "flat", "parting", "thumbnail", "beader", "hook" } do -- the tools, hung from the rail on a strip of hide
@@ -63,9 +111,11 @@ return function(Kit, NAME, WAGON)
 
 	-- ───────── 2: THE FIRE. A travelling smith's pan: sheet iron on three legs, a bent shield behind it, the bellows on their cradle ─────────
 	local function f(x, y, z, rx, ry, rz) return at(x2 - x, y, -2.35 - z, 180) * A(rx or 0, ry or 0, rz or 0) end
-	kit:box(at(x2, 0.02, -1.75), V(4.2 * S, 0.05 * S, 3.2 * S), "CorrodedMetal", "#57504b", { skin = "iron", collide = false }) -- a sheet under it, or the cart would burn
+	for i, q in { { -1.15, -1.0, 2.2, 1.55, 3 }, { 1.1, -1.05, 2.15, 1.5, -2 }, { -1.05, -2.65, 2.3, 1.6, -3 }, { 1.2, -2.6, 2.0, 1.65, 4 } } do -- four flat stones from the road under it, or the cart would burn
+		kit:box(at(x2 + q[1], 0.09, q[2], q[5]), V(q[3] * S, 0.2 * S, q[4] * S), "Slate", ({ "#857f76", "#777168", "#8d867b", "#7f786e" })[i], { collide = false })
+	end
 	local cz = -2.05
-	for i = 0, 2 do local a = math.rad(i * 120 + 90) iron(x2 + math.cos(a) * 0.82, 0.42, cz - math.sin(a) * 0.72, 0.13, 0.95, 0.13, math.sin(a) * 9, 0, math.cos(a) * 9) end
+	for i = 0, 2 do local a = math.rad(i * 120 + 90) iron(x2 + math.cos(a) * 0.82, 0.5, cz - math.sin(a) * 0.72, 0.13, 0.95, 0.13, math.sin(a) * 9, 0, math.cos(a) * 9) end
 	for i = 0, 11 do -- the pan: twelve staves of iron leaning outward, lower in front where the irons go in
 		local a = math.rad(i * 30)
 		local front = math.sin(a) < -0.6
@@ -97,9 +147,11 @@ return function(Kit, NAME, WAGON)
 		for _, d in g:GetChildren() do if d.Name == "flame" then d:Destroy() end end
 		kit:marker("Wick" .. i, at(x3 + c[1], 0.335 * c[3], c[2]))
 	end
+	if not WAGON then put("cart_wheel_a", at(x3 - 0.2, 0.75, -6.1, 90) * A(28, 0, -7), nil, LIFE * 1.05) put("cart_cloth", at(x3 + 1.2, -0.5, -5.0, 10), nil, LIFE) end -- the spare wheel, lashed to the rail: one sees at once that this is a cart
 	put("real_barrel", at(x3 + 3.6, -0.85, -5.2, 40), nil, LIFE) put("real_sack", at(x3 - 1.9, -0.85, -5.4, 130), nil, LIFE)
 
 	-- ───────── the verge, the road and the wood, as large as life ─────────
+	if WAGON ~= "shut" then -- nothing of it is seen through a shut hatch
 	local G = -5.0 -- the ground, this far under the boards
 	local function grow(n, x, y, z, ry, k, lk) return put(n, at(x, G + y, z, ry), lk, LIFE * (k or 1)) end
 	kit:box(at(12, G - 1.1, -50), V(190 * S, 1 * S, 100 * S), "LeafyGrass", "#6a7050", { collide = false, shadow = false, skin = "moss" })
@@ -122,14 +174,21 @@ return function(Kit, NAME, WAGON)
 	end
 	grow("birch_real_a", -12, 0, -15.5, 40, 0.95) grow("birch_real_b", 4.4, 0.2, -36, 200, 1) grow("oak_real_a", 20.6, 0, -37, 100, 1) grow("birch_real_a", 35, 0, -17, 150, 1.05) grow("pine_real_a", 11.5, 0.3, -44, 20, 1)
 	crowd({ "oak_mid", "pine_mid", "birch_mid", "pine_mid" }, 13, -60, 84, -66, -46, 0.85, 1.15, 13)
+	-- what is left of the evening comes down the road: cool on the nearest trunks; and somebody's lantern on the finger post, to show how far it is
+	for _, x in { -16, 3, 21, 39 } do kit:light(at(x, G + 8, -24), { color = "#a9bbea", brightness = 1.5, range = 60 }) end
+	for _, x in { -6, 13, 32 } do kit:light(at(x, G + 9, -39), { color = "#8fa3d8", brightness = 1.3, range = 60 }) end
+	grow("real_signpost", 13.6, 0, -18.2, 150, 1)
+	grow("real_lantern", 14.7, 0, -17.2, 20, 1.3) kit:light(at(14.7, G + 2.4, -16.6), { color = "#ffb46b", brightness = 1.8, range = 34 })
 	crowd({ "pine_far", "oak_far", "pine_far" }, 22, -84, 108, -98, -70, 0.9, 1.25, 11)
 	crowd({ "bracken_real_a", "fern_real", "grass_real", "bush_real_a", "grass_real", "bracken_real_b", "bush_real_b" }, 20, -28, 50, -19, -12.5, 0.8, 1.15, 3.6)
 	crowd({ "bracken_real_a", "bush_real_a", "fern_real", "boulder_real_a", "bracken_real_b", "bush_real_b", "log_real" }, 20, -45, 70, -46, -35.5, 0.9, 1.4, 6)
+	end
 
 	-- ───────── light: our own lanterns on the rail, the fire, the candles. By day the sky does the rest ─────────
 	local function lamp(x, y, z, b, range)
+		if WAGON then z += 0.75 end
 		put("real_lantern", at(x, y, z, r(-30, 30)), nil, LIFE * 1.1)
-		return { x, y + 0.9, z + 0.7, "#ffb46b", b, range }
+		return { x, y + 0.9, z + 0.7, "#ffb46b", if WAGON then b * 1.25 else b, range }
 	end
 	local function lampAt(i, from, aim, o)
 		kit:group("Light" .. i, function()
