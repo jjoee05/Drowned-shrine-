@@ -389,6 +389,16 @@ local function trade(x, act) return function(W)
 end end
 L.trade, L.tradewait = trade(), trade({ state = "waiting", mine = false, theirs = false })
 L.tradeseal = trade({ state = "cooling", left = 2.4, sealed = { true, true } })
+local function case(mine, x) return function(W)
+	boot(W, { phase = "Day", day = 5, players = two })
+	local WM, k, own = W.require("src/shared/WandMath"), 0, {}
+	local function w(name, pat, wood, core, sk, by, no) k += 1 local q = WM.make({ id = "w" .. k, pattern = pat, wood = wood, core = core, rune = "none", scores = { carve = sk, core = sk, bind = sk, flick = sk }, maker = by, roll = k * 0.21 % 1 }) q.name, q.no = name or q.name, no table.insert(own, q) return q end
+	local a = w(nil, "fern", "willow", "feather", 0.95, "Jimponio", 14)
+	w(nil, "cat", "yew", "whisker", 0.8, "Jimponio", 9) w(nil, "twig", "oak", "feather", 0.5, "Marlow", 3) w(nil, "chair", "ash", "none", 0.3, "the assistant", nil) w(nil, "twig", "oak", "none", 0.2, "Jimponio", 1)
+	W.UI.open("Case", { i = "3", mine = mine, own = if mine then own else nil, e = { uid = "1", name = "Jimponio", rank = "Journeyman", wand = if x == "empty" then nil else a, best = if x == "best" then 1 else nil } })
+	W.step(1.2)
+end end
+L.case, L.casemine, L.casebest, L.caseempty = case(false), case(true), case(false, "best"), case(false, "empty")
 L.tradegift = trade({ theirs = { uid = "2", coins = 0, sealed = false, things = {} } })
 S.list = L
 local function demo(nights) return function(W) -- the graphics demo's buttons (client/Demo)

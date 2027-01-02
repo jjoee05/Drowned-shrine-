@@ -8,6 +8,7 @@ local UIS = game:GetService("UserInputService")
 local Theme = require("./Theme")
 local Draw = require("./Draw")
 local Rules = require(Shared.TradeRules)
+local Mark = require(Shared.GuildMark)
 local C, F, box, text, hex = Theme.C, Theme.F, Theme.box, Theme.text, Theme.hex
 local AN = { 0.5, 0.5 }
 local SW, SH, GAP = 196, 236, 10 -- a place on the cloth
@@ -34,7 +35,7 @@ local function words(t) -- what it is, in one line
 	if t.kind == "wand" then
 		local w = t.wand or {}
 		local wood, core = Draw.mat(w.wood), Draw.mat(w.core)
-		return w.name or "A wand", `{w.tier or "Plain"}, grade {math.floor(w.grade or 0)}. {wood.name}{if w.core and w.core ~= "none" then ", " .. string.lower(core.name) else ""}. Made by {w.maker or "nobody knows"}`
+		return w.name or "A wand", `{w.tier or "Plain"}, grade {math.floor(w.grade or 0)}. {wood.name}{if w.core and w.core ~= "none" then ", " .. string.lower(core.name) else ""}. {string.upper(string.sub(Mark.of(w), 1, 1))}{string.sub(Mark.of(w), 2)}`
 	end
 	local m = Draw.mat(t.id)
 	return m.name, m.desc or ""

@@ -269,7 +269,7 @@ function Economy.certificate(first: boolean?, quiet: boolean?): any -- quiet: on
 	local over = flags.endless == true -- after the end Constable Brack signs, with more enthusiasm than spelling
 	local cert = {
 		day = D.day, date = Papers.today(D.day).text, stage = D.stage, shop = D.shopName, takings = L.takings, costs = L.costs, pay = pay, bounty = L.bounty, sold = L.sold, refused = L.refused,
-		served = L.customers, duels = L.duels, exploded = L.exploded, bestWand = L.best and { name = L.best.name, tier = L.best.tier, grade = L.best.grade, maker = L.best.maker }, happiest = L.happiest,
+		served = L.customers, duels = L.duels, exploded = L.exploded, bestWand = L.best and { name = L.best.name, tier = L.best.tier, grade = L.best.grade, maker = L.best.maker, no = L.best.no }, happiest = L.happiest,
 		grade = { id = g.id, title = g.title, line = g.line }, score = score, awards = awards, remark = if over then "" else remark, letterhead = if over then "The Crookwick Watch" else Certificate.letterhead,
 		signature = if over then "M. Brack, Constable" else Certificate.signature or "Vesper Hollow", hand = if over then "round" else "hook", players = names, first = first == true,
 	}
