@@ -15,6 +15,7 @@ local Rig = require(Shared.Rig)
 local Actor = require(Shared.Actor)
 local Ids = require(Shared.gen.AssetIds)
 local Moon = require("./_moon")
+local ClientState = require("../ClientState")
 local V3, CF, ANG, FLAT = Vector3.new, CFrame.new, CFrame.Angles, Vector3.new(1, 0, 1)
 local UP = Vector3.yAxis
 local AMBER = Color3.fromHex("#ffb04a")
@@ -694,10 +695,30 @@ return function(C, plan, own)
 
 	-- ── every frame, before the eye is placed ──
 	local lastA, sendT, events, sprayT, windT, landed = plan.a0, 0, {}, 0, 0, 0
+	-- leaning is the one thing that is asked of you all the way down, and nobody had ever shown it (2 Jan): a knob that goes from side to side until you have done it yourself, both ways
+	local lesson = { t = 0, l = false, r = false, over = ((((ClientState.data.flags or {}).missions or {}).oak or {}).n or 0) > 0 }
+	local function teach(dt, steer)
+		if lesson.over then return end
+		lesson.t += dt
+		if lesson.t < 1.1 then return end
+		if not lesson.ui then
+			lesson.ui = C.Ui and C.Ui.lean and C.Ui.lean()
+			if not lesson.ui then lesson.over = true return end
+			C:keep(lesson.ui.destroy)
+		end
+		if steer < -0.45 then lesson.l = true elseif steer > 0.45 then lesson.r = true end
+		if math.abs(steer) > 0.12 then lesson.own = true end
+		lesson.ui.at(if lesson.own then steer else math.sin(lesson.t * 2.6))
+		if lesson.l and lesson.r and lesson.t > 3 or lesson.t > 14 then
+			lesson.over = true
+			lesson.ui.destroy()
+		end
+	end
 	local function drive(dt)
 		local ax = Controls.axis and Controls.axis("Move")
 		local steer = if ax then ax.X else 0
 		if C.pilot then steer = C.pilot(st, lay) or steer end -- tests
+		teach(dt, steer)
 		if host then
 			local s2 = if mates.n > 0 then (steer + mates.k) / (1 + mates.n) * 1.25 else steer
 			local out, n = {}, math.max(1, math.ceil(dt * 90))
