@@ -45,6 +45,7 @@ local DayWonder = require("./DayWonder")
 local Maths = require("./Feel/Maths")
 local Me = require("./Feel/Me")
 local Theme = require("./UI/Theme")
+local Touch = require("./Feel/Touch")
 local Draw = require("./UI/Draw")
 local C, F, box, text, tween, hex = Theme.C, Theme.F, Theme.box, Theme.text, Theme.tween, Theme.hex
 local player = Players.LocalPlayer
@@ -59,15 +60,28 @@ local function has(p) return ClientState.data.phase == p end
 
 -- ── stage: Theme's canvas, a touch larger on small screens and by the player's text size, with TV margins ────────
 local margin = { x = 40, y = 26 }
+-- On glass the HUD and the round buttons (Feel/Touch) live in the SAME box: the whole screen less the notch. Roblox's own bar takes the top left of it (bar = how far down), and the round
+-- menu button the top right (corner = how far in). Before 2 Jan the HUD alone stood under Roblox's bar and lay across Map, Look and Book on Jamie's phone (shots/ref/jamie_at_cart_2jan.jpg)
+local bar, corner, pills = 0, 0, 0 -- pills = where Roblox's own buttons end, from the left
 local relayout = {}
 local function fit()
+	small = Controls.device == "touch"
+	local box2 = if small then Enum.ScreenInsets.DeviceSafeInsets else Enum.ScreenInsets.CoreUISafeInsets
+	if gui.ScreenInsets ~= box2 then gui.ScreenInsets = box2 end
 	local s = gui.AbsoluteSize
 	if s.X < 2 then return end
-	small = Controls.device == "touch"
 	local k = Theme.scaleFor(s) * Settings.get("textSize") * (if small then (if s.Y < 560 then 1.32 else 1.12) else 1)
 	scaler.Scale = k
 	canvas.Size = UDim2.fromOffset(s.X / k, s.Y / k)
 	if GuiService:IsTenFootInterface() then margin.x, margin.y = s.X / k * 0.045, s.Y / k * 0.04 else margin.x, margin.y = if small then 24 else 40, if small then 14 else 26 end
+	bar, corner, pills = 0, 0, 0
+	if small then
+		local okBar, free = pcall(function() return (GuiService :: any).TopbarInset end)
+		bar = (if okBar and typeof(free) == "Rect" and free.Height > 0 then free.Height else 58) / k
+		pills = (if okBar and typeof(free) == "Rect" and free.Width > 0 then free.Min.X - gui.AbsolutePosition.X else 220) / k
+		local u, b = math.clamp(math.min(s.X, s.Y) / 390, 0.85, 1.5), Touch.PLACE.Pause
+		corner = math.max(0, (b.x + b.d / 2 + 5) * u / k - margin.x)
+	end
 	for _, fn in relayout do fn() end
 end
 
@@ -80,21 +94,21 @@ local bars = { key = "", list = {}, out = 0 } -- the job's own bars, top middle
 local goal = { text = "", open = false, w = 0, readT = 0, still = 0 }
 local function goalParts()
 	goal.frame = box(canvas, 0, 0, 900, 150, { name = "Objective" })
-	goal.clip = box(goal.frame, 44, 0, 0, 150, { clip = true })
+	goal.clip = box(goal.frame, 44, 0, 0, 200, { clip = true })
 	goal.rod = box(goal.frame, 44, 0, 2, 100, { anchor = { 0.5, 0 }, color = C.gilt, gradRot = 90, grad = { C.gilt }, gradTrans = { 1, 0, 0, 1 }, z = 5 })
 	goal.seal = box(goal.frame, 26, 56, 26, 26, { anchor = { 0.5, 0.5 }, z = 8, name = "Seal" })
 	box(goal.seal, 13, 13, 17, 17, { anchor = { 0.5, 0.5 }, rot = 45, color = C.glassLow, stroke = 2.5, strokeColor = C.gilt })
 	box(goal.seal, 13, 13, 7, 7, { anchor = { 0.5, 0.5 }, rot = 45, color = C.brassLight, z = 2 })
 end
 local function placeGoal()
-	if goal.frame then goal.frame.Position = UDim2.fromOffset(margin.x, margin.y - (1 - visible) * 260) end
+	if goal.frame then goal.frame.Position = UDim2.fromOffset(margin.x, margin.y + bar - (1 - visible) * (260 + bar)) end
 end
 local function rollTo(open)
 	if goal.open == open then return end
 	goal.open = open
 	local w = if open then goal.w else 0
 	local style = if open then Enum.EasingStyle.Quint else Enum.EasingStyle.Quad
-	tween(goal.clip, if open then 0.75 else 0.4, { Size = UDim2.fromOffset(w, 150) }, style)
+	tween(goal.clip, if open then 0.75 else 0.4, { Size = UDim2.fromOffset(w, 200) }, style)
 	tween(goal.rod, if open then 0.75 else 0.4, { Position = UDim2.fromOffset(44 + w, goal.y or 0) }, style)
 	goal.rod.Visible = false
 	Me.sound("paper", nil, { vol = if open then 0.4 else 0.2, pitch = if open then 1 else 1.25, group = "UI" })
@@ -117,10 +131,10 @@ local function writeGoal(str, title)
 		if goal.token ~= mine then return end
 		Theme.clear(goal.clip)
 		local n = utf8.len(str) or #str
-		local lines = if n > 44 then 2 else 1
-		local w = math.clamp((if lines == 2 then n * 0.56 else n) * 17.5 + 110, 330, 830)
+		local lines = if small then math.clamp(math.ceil(n / 25), 1, 3) elseif n > 44 then 2 else 1 -- on a phone it is narrow: the notes stand next to it
+		local w = if small then (if lines > 1 then 396 else math.clamp(n * 15 + 70, 300, 396)) else math.clamp((if lines == 2 then n * 0.56 else n) * 17.5 + 110, 330, 830)
 		local top = if title then 34 else 0
-		local h = (if lines == 2 then 104 else 74) + top
+		local h = (if lines == 3 then 138 elseif lines == 2 then 104 else 74) + top
 		goal.w, goal.y = w, math.max(0, (112 - h) / 2)
 		goal.rod.Size = UDim2.fromOffset(2, h + 8)
 		goal.rod.Position = UDim2.fromOffset(44, goal.y)
@@ -173,16 +187,7 @@ local function stepGoal(dt)
 	goal.seal.Visible = true
 	if goal.rolling then return end
 	goal.readT += dt
-	-- it rolls up once read; standing about for a while (or the first day) brings it back
-	goal.still = if Camera.body.speed < 0.5 and Controls.context == "play" then goal.still + dt else 0
-	local first = (ClientState.data.day or 0) <= 1
-	local reading = goal.readT < 9 + #goal.text * 0.05
-	if first or reading then rollTo(true) elseif goal.still > 7 then
-		rollTo(true)
-		if goal.still > 16 then goal.still = -20 end
-	else
-		rollTo(false)
-	end
+	rollTo(true) -- it stays: rolled up after nine seconds it left a lone diamond, and nobody knew what to do next (Jamie's phone, 2 Jan)
 	if not goal.open and goal.clip.Size.X.Offset < 4 then goal.rod.Visible = false end
 end
 
@@ -240,16 +245,16 @@ local function stepTopRight(dt)
 	if rank ~= sky.rank then -- my own rank in the Guild: a seal on the rim of the day
 		sky.rank = rank
 		if sky.seal then sky.seal:Destroy() sky.seal = nil end
-		if RankLook.WAX[rank] then sky.seal = Theme.waxSeal(sky.frame, 12, 116, 58, { color = RankLook.WAX[rank], letter = RankLook.NUM[rank], seed = 7, z = 9, name = "Rank" }) end
+		if RankLook.WAX[rank] then sky.seal = Theme.waxSeal(sky.frame, if small then 74 else 12, if small then 152 else 116, if small then 46 else 58, { color = RankLook.WAX[rank], letter = RankLook.NUM[rank], seed = 7, z = 9, name = "Rank" }) end
 	end
-	local right = -margin.x - (if small then 76 + 28 * (1 - (sky.out or 1)) else 0) -- on a phone the Book and Pause buttons stand in the top right corner (Feel/Touch): the day coin used to cover them (Jamie's screenshot, 28 Dec 16:47)
+	local right = -margin.x - (if small then corner else 0) -- clear of the round menu button; the Book, Look and Map buttons are a row further down
 	local up = margin.y - (1 - visible) * 300
 	local turn = FirstDay.shows(d) -- the first day: each thing comes when it is its turn
 	sky.out = (sky.out or (if turn.dial then 1 else 0)) + ((if turn.dial then 1 else 0) - (sky.out or (if turn.dial then 1 else 0))) * Maths.damp(5, dt)
 	put(sky.frame, "Position", UDim2.new(1, right - 148, 0, up - (1 - sky.out) * 300))
 	-- purse
 	local coins = if d.phase == "Hall" then Hud.hallCoins or 0 else d.coins or 0 -- in the hall: what is in my own save (Net "HallMe"), not what this server calls a shop
-	put(purse.frame, "Visible", d.phase ~= "Hall" or Hud.hallCoins ~= nil)
+	put(purse.frame, "Visible", (d.phase ~= "Hall" or Hud.hallCoins ~= nil) and purse.out > 0.02) -- put away is gone: beside the notch it still looked round the corner
 	if purse.shown == nil then purse.shown, purse.goal = coins, coins end
 	if coins ~= purse.goal then
 		local diff = coins - purse.goal
@@ -261,8 +266,9 @@ local function stepTopRight(dt)
 			x[1][x[2]] = if x[2] == "Transparency" then 0.3 else 0
 			tween(x[1], 0.7, { [x[2]] = 1 }, nil, nil, 1.7)
 		end
-		purse.delta.Position = UDim2.fromOffset(0, 78)
-		tween(purse.delta, 0.45, { Position = UDim2.fromOffset(0, 58) }, Enum.EasingStyle.Back)
+		local dx, dy = if small then -104 else 0, if small then 12 else 58 -- on a phone the line we are saving for stands right under the purse: beside it, then
+		purse.delta.Position = UDim2.fromOffset(dx, dy + 20)
+		tween(purse.delta, 0.45, { Position = UDim2.fromOffset(dx, dy) }, Enum.EasingStyle.Back)
 		Me.sound(if diff > 0 then "coins" else "coin", nil, { vol = 0.5, group = "UI" })
 	end
 	if purse.shown ~= purse.goal then
@@ -280,7 +286,7 @@ local function stepTopRight(dt)
 	purse.out += (want - purse.out) * Maths.damp(8, dt)
 	-- on a phone the thumbs own the right edge under the dial (the coins lay under "Look"): there they stand beside it, and make room for the candle
 	local aside = if small then (160 * sky.out + 180 * (candle.out or 0)) else 0
-	local top = if small then up + 14 else up + 24 + 142 * sky.out
+	local top = if small then up else up + 24 + 142 * sky.out
 	put(purse.frame, "Position", UDim2.new(1, right - 260 - aside + (1 - purse.out) * (340 + aside), 0, top))
 	-- saving
 	local g = if d.phase == "Dawn" or d.phase == "Day" or d.phase == "Closing" then DayGoal.next(d) else nil
@@ -288,6 +294,7 @@ local function stepTopRight(dt)
 		local full = g.found and coins >= g.cost
 		local v = if g.found then Maths.clamp01(purse.shown / g.cost) else 0
 		local str = if not g.found then `Next: {g.name}` elseif full and d.phase ~= "Closing" then `{g.name}: tonight!` elseif full then (if g.name == "Move to town" then "Move to town now!" else `{g.name}: buy it!`) else `{g.name}: {Maths.thousands(math.min(coins, g.cost))} of {Maths.thousands(g.cost)}{if (d.stage or 1) == 1 then " coins" else ""}`
+		if small then str = string.gsub(str, " coins$", "") end -- a coin stands right over it, and the notes need the room
 		if save.label.Text ~= str then save.label.Text = str end
 		if math.abs(v - save.v) > 0.004 then save.set(v, save.v < 0) save.v = v end
 		if full ~= save.full then
@@ -298,7 +305,7 @@ local function stepTopRight(dt)
 	end
 	if g then put(save.bar, "Visible", g.found == true) end -- nothing to fill yet: no empty groove under it
 	save.out += ((if g and turn.saving then 1 else 0) - save.out) * Maths.damp(6, dt)
-	put(save.frame, "Position", UDim2.new(1, right - 260 - aside + (1 - save.out) * (340 + aside), 0, top + 84))
+	put(save.frame, "Position", UDim2.new(1, right - 260 - aside + (1 - save.out) * (340 + aside), 0, top + (if small then 66 else 84)))
 	put(save.frame, "Visible", save.out > 0.02)
 	-- candle
 	local left = d.timer and d.timer - now
@@ -430,7 +437,7 @@ local function stepParty(dt)
 		local want = if e.me then (e.hp < 0.995 and (e.calm < 5 or e.hp < 0.5) or e.isDown) else true
 		e.out += ((if want then 1 else 0) - e.out) * Maths.damp(8, dt)
 		local y
-		if small then y = margin.y + 150 + row * 104 else y = -margin.y - 104 - row * 112 end
+		if small then y = margin.y + bar + 184 + row * 104 else y = -margin.y - 104 - row * 112 end
 		e.y += (y - e.y) * (if e.y == 0 then 1 else Maths.damp(10, dt))
 		put(e.frame, "Position", UDim2.new(0, margin.x - (1 - e.out * visible) * 460, if small then 0 else 1, e.y))
 		if e.out > 0.1 then row += 1 end
@@ -478,12 +485,15 @@ end
 
 -- ── notes sealed with wax ───────────────────────────────────────────────────────────────────────────────────
 local notes, waiting = {}, {}
+local function noteW() return if small then 410 else 470 end
 local function notePlace(i) -- below the purse, or beside the sky on a small screen where thumbs own the right edge
 	local fight = small and bars.on -- a phone in a fight: under the bars and to the right of the crosshair
 	local ring = small and ClientState.data.phase == "Hall" and require("./DuelView").isUp() -- the two names and their bars have the top
 	local y = if fight then margin.y + 170 elseif ring then margin.y + 150 elseif small then margin.y + 4 else margin.y + 334
+	local low = small and not fight and not ring and canvas.Size.X.Offset - margin.x - corner - 440 - noteW() < pills + 8 -- a narrow phone, or a long row of Roblox's buttons: under the goal, then
+	if low then y = margin.y + bar + 120 end
 	for j = 1, i - 1 do y += notes[j].h + 20 end
-	return UDim2.new(1, (if fight then -margin.x - 150 elseif small then -margin.x - 510 else -margin.x) - 470, 0, y)
+	return UDim2.new(1, (if fight then -margin.x - 150 elseif small then -margin.x - corner - 440 else -margin.x) - noteW(), 0, y)
 end
 function settleNotes() for i, n in notes do tween(n.frame, 0.35, { Position = notePlace(i) }, Enum.EasingStyle.Quint) end end
 local nextNote
@@ -503,16 +513,16 @@ function nextNote()
 	if #notes >= (if Theme.device() ~= "touch" then 3 elseif require(script.Parent.UI).current == "Reveal" then 1 else 2) or #waiting == 0 then return end -- on a phone whoever speaks over a new wand stands right under the first note
 	local t = table.remove(waiting, 1)
 	local n = utf8.len(t.text) or #t.text
-	local lines = math.clamp(math.ceil(n / 23), 1, 4)
+	local lines = math.clamp(math.ceil(n / (if small then 19 else 23)), 1, 5)
 	local h = 44 + lines * 37
 	local note = { h = h, text = t.text }
 	local at = notePlace(#notes + 1)
-	note.frame = box(canvas, 0, 0, 470, h, { name = "Note", z = 3 })
+	note.frame = box(canvas, 0, 0, noteW(), h, { name = "Note", z = 3 })
 	note.frame.Position = at + UDim2.fromOffset(640, -20)
 	local tone = if t.tone == "bad" then hex("#e0685a") elseif t.tone == "good" then hex("#86c79a") else C.gilt
-	local pane = Theme.glass(note.frame, 0, 0, 470, h, { plain = true, tint = if t.tone == "bad" then C.wax else nil })
+	local pane = Theme.glass(note.frame, 0, 0, noteW(), h, { plain = true, tint = if t.tone == "bad" then C.wax else nil })
 	box(pane, 0, 0, 5, h, { color = tone, z = 5, corner = 2 })
-	local words = text(pane, t.text, 92, 8, 360, h - 16, { font = F.body, size = 28, color = C.cream, v = "m", scaled = true, min = 21, z = 6 })
+	local words = text(pane, t.text, 92, 8, noteW() - 110, h - 16, { font = F.body, size = 28, color = C.cream, v = "m", scaled = true, min = 21, z = 6 })
 	table.insert(notes, note)
 	Me.sound("paper", nil, { vol = 0.4, group = "UI" })
 	tween(note.frame, 0.45, { Position = at }, Enum.EasingStyle.Quint)
@@ -923,7 +933,7 @@ local function step(dt)
 	stepTopRight(dt)
 	stepParty(dt)
 	bars.out += ((if bars.on then 1 else 0) - bars.out) * Maths.damp(8, dt)
-	put(bars.frame, "Position", UDim2.new(0.5, 0, 0, margin.y + (if small then 96 else 6) - (1 - bars.out * visible) * 330))
+	put(bars.frame, "Position", UDim2.new(0.5, if small then 45 else 0, 0, margin.y + (if small then math.max(96, bar - 4) else 6) - (1 - bars.out * visible) * 330))
 	put(bars.frame, "Visible", bars.out * visible > 0.02)
 	stepTags(dt)
 end
