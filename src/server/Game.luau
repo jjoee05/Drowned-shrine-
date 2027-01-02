@@ -130,7 +130,7 @@ local function maker(i: number)
 			Economy.coins(coins)
 			Cast.toast("maker_coins", { coins = coins }, "There is something in the lamp. +{coins}", "good", "coin")
 		end
-		if D.guide == "Maker6" then dawnGoal() end
+		if D.guide == "Maker5" then dawnGoal() end
 		if n == 13 and not f.thirteen then
 			f.thirteen = true
 			State.patch({ flags = f })
@@ -230,8 +230,28 @@ local function everyoneHome(key: string?)
 	for i, p in Players.list() do Players.teleport(p, wake(i) or Cast.spot("SpawnShop" .. ((i - 1) % 4 + 1)), key or Cast.shop()) end
 end
 -- ── ready up: all = go, half = countdown, anybody = a minute ───────────────────────────────────────────────
+local emptyAsked, buyAskedDay = -99, 0
 function Game.ready(p: Player, on: boolean)
 	if D.phase ~= "Dawn" and D.phase ~= "Closing" and D.phase ~= "Ending" then return end
+	if on and D.phase == "Dawn" and D.day > 1 then -- a bell wants to be rung, and with an empty shelf that is a whole day thrown away: said once, and whoever means it rings again
+		local have = Crafting.busy()
+		for _, w in D.wands do if not w.keep then have = true break end end
+		if not have and os.clock() - emptyAsked > 25 then
+			emptyAsked = os.clock()
+			Net.all("Sound", "shop_bell", Cast.spot("Bell").Position)
+			Cast.toast("bell_empty", {}, "Nothing on the shelf yet! Make a wand first. Or ring again, and we open with nothing.", "info", "bell", { p })
+			return
+		end
+	end
+	if on and D.phase == "Closing" and (D.flags.buyAsked or 0) < 3 and buyAskedDay ~= D.day then -- the next cart or shop can be paid for, and he is about to go to bed without it: said, three evenings at most
+		local g = DayGoal.next(D)
+		if g and g.afford and not D.building and not Economy.pendingStage then
+			buyAskedDay = D.day
+			D.flags.buyAsked = (D.flags.buyAsked or 0) + 1
+			Cast.toast("buy_first", { name = g.full or g.name, coins = g.cost }, "{name} can be ours tonight, for {coins} coins. Close again if you'd rather save.", "good", "coin", { p })
+			return
+		end
+	end
 	local first = true
 	for _, q in Players.list() do if Players.info(q).ready then first = false end end
 	Players.setReady(p, on)
@@ -361,6 +381,7 @@ local function moveHouse()
 	local old = Cast.shop()
 	if from == 1 then task.wait(DayRide.ROAD - 1.4) Maps.load("Street") end -- the ride to town plays on the road (client/Story); then the lane is put up behind the dark
 	Economy.applyStage(to)
+	D.flags.movedDay = D.day -- the new place is ours to enjoy before the purse speaks of the next (Shared/FirstDay)
 	Cast.goal("closing", {}, "Close for the night") -- it is bought: "Buy the shop: 260 coins" stood there through everything that is said on the doorstep
 	D.flags.hook = from -- the chapter that has ended has one more thing to show (alone)
 	Maps.load(Cast.shop())
@@ -596,7 +617,7 @@ dawnGoal = function()
 			makerDay, makerSince = D.day, os.clock()
 			task.delay(41, function() if D.phase == "Dawn" and not Crafting.busy() then dawnGoal() end end)
 		end
-		return Cast.goal("maker", {}, "Whose old sign is that, across the lane?")
+		return Cast.goal("maker", {}, "Look at the Bent Twig sign, across the lane")
 	end
 	for _ in D.wands do n += 1 end
 	local come = #(Customers.today or {})
@@ -669,6 +690,21 @@ local function dawn()
 		return -- no bell: there is a man on the road already, and he has seen the light
 	end
 	dawnGoal()
+	if D.stage >= 3 and not D.flags.ownBench then -- the first time one of us walks into the workroom: what it is for
+		task.spawn(function()
+			while D.phase == "Dawn" do
+				for _, p in Players.list() do
+					local r, b = Players.root(p), Cast.has("Bench") and Cast.spot("Bench")
+					if r and b and (r.Position - b.Position).Magnitude < 9 then
+						Cast.flag("ownBench", true)
+						Cast.toast("own_bench", {}, "A workroom of our own. Every wand is made in here now.", "good", "wand")
+						return
+					end
+				end
+				task.wait(0.5)
+			end
+		end)
+	end
 	local last = Night.last
 	Night.last = nil
 	if last and not last.progress then Cast.event((if last.success then "won:" else "lost:") .. last.id) end
@@ -1171,8 +1207,7 @@ end
 -- Only the game's owner. Nothing is saved while he looks; "home" puts his own game back where it was. Client: client/Tour.
 local tourHome: number? = nil
 local function owner(p: Player): boolean
-	local ok, yes = pcall(function() return game:GetService("RunService"):IsStudio() or (game.CreatorType == Enum.CreatorType.User and p.UserId == game.CreatorId) end)
-	return ok and yes == true
+	return require("./Owner").is(p)
 end
 function Game.tour(p: Player, to: any)
 	if not owner(p) then return end
@@ -1229,7 +1264,11 @@ function Game.start()
 	Cast.start()
 	Net.on("Tour", function(p, to) Game.tour(p, to) end)
 	local PS = game:GetService("Players")
-	local function mark(p: Player) if owner(p) then p:SetAttribute("TourOK", true) end end
+	local function mark(p: Player)
+		local yes = owner(p)
+		pcall(function() print(`[Tour] {p.Name} {p.UserId}: made by {tostring(game.CreatorType)} {game.CreatorId}: test things {if yes then "ON" else "off"}`) end) -- so the log says why somebody has no LEVELS tab
+		if yes then p:SetAttribute("TourOK", true) end
+	end
 	for _, p in PS:GetPlayers() do mark(p) end
 	PS.PlayerAdded:Connect(mark)
 	task.spawn(function()

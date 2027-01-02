@@ -6,6 +6,7 @@ local bad, n = 0, 0
 local function check(ok, m) n += 1 if not ok then bad += 1 print("FAIL " .. m) end end
 local W = Stub.new({ device = "touch", touch = true, w = 844, h = 390 })
 scenes.list.hallhud(W)
+for _, e in W.errors do print("E " .. string.sub(tostring(e), 1, 300)) end
 local heads, texts = {}, {}
 local function walk(f)
 	for _, d in f:GetDescendants() do

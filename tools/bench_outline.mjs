@@ -1,7 +1,7 @@
 // node tools/bench_outline.mjs   build/geo/wand_*.json → src/shared/WandOutline.luau     Owner: bench. Run again (after node art/build.mjs) when a wand model is added or changes.
 // The side view of every wand model as two lines, handle (x=0) to tip (x=1), in studs of a wand 3.2 long: what a maker would chalk on the blank.
 import fs from 'fs';const N=48,out=[];
-for(const f of fs.readdirSync('build/geo').filter(f=>/^wand_[a-z](_fine)?\.json$/.test(f)).sort()){const m=JSON.parse(fs.readFileSync('build/geo/'+f)),tri=[];
+for(const f of fs.readdirSync('build/geo').filter(f=>/^wand_[a-z]{1,2}(_fine)?\.json$/.test(f)).sort()){const m=JSON.parse(fs.readFileSync('build/geo/'+f)),tri=[];
  for(const p of m.pieces)for(let i=0;i<p.p.length;i+=3)tri.push([p.p[i]+p.pos[0],p.p[i+1]+p.pos[1],p.p[i+2]+p.pos[2]]);
  const lo=[0,1,2].map(a=>Math.min(...tri.map(v=>v[a]))),hi=[0,1,2].map(a=>Math.max(...tri.map(v=>v[a])));const L=hi.map((h,a)=>h-lo[a]),l=L.indexOf(Math.max(...L)),o=[0,1,2].filter(a=>a!=l),s=L[o[0]]>=L[o[1]]?o[0]:o[1];
  const T=Array(N+1).fill(-9),B=Array(N+1).fill(9);

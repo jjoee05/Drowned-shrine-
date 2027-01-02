@@ -424,14 +424,14 @@ local function play(M)
 end
 Kit.Lines.text.cliffs = {
 	goals = {
-		take = "Something is nearly out. Pick it up with your wand",
-		first = "Take it up the cliff. Light the cold beacons with it",
-		carry = "On to the next beacon. When the wind comes, face it and press",
-		spark = "ONE SPARK LEFT. Get it to a fire!",
-		nest = "All lit. Put it in the nest at the top",
+		take = "Pick up the ember",
+		first = "Carry it up and light the beacons",
+		carry = "On to the next beacon",
+		spark = "One spark left: back to a fire!",
+		nest = "Put it in the nest at the top",
 		back = "Wait for it",
 		fall = "",
-		fly = "Press, and it sings",
+		fly = "",
 		ask = "It has you, and it has set you down",
 		done = "Back to the lantern",
 		plume = "It's dropped something for you",

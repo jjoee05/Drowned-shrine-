@@ -11,6 +11,7 @@ for _, f in fs.readDir("art/models") do if string.find(f, "wand") then art ..= f
 local ready = 0
 for _, p in Items.patterns do
 	local has = string.find(art, `'{p.model}'`, 1, true) and string.find(art, `'{p.model}_fine'`, 1, true)
+		or string.find(art, `both('{string.sub(p.model, 6)}'`, 1, true) -- wandfine_more, wandfine_kinds*: one call builds both
 	check(not p.art or has, p.name .. " says it has art, but " .. p.model .. " or its close-up is missing")
 	if has and not p.art then print(`  note: {p.model} exists now: set art = true for {p.name}`) end
 	if p.art then ready += 1 end

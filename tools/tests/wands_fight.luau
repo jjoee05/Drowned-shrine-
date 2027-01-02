@@ -1,0 +1,149 @@
+--!nocheck
+-- lune run tools/tests/wands_fight : the new things a wand can do (WandArts.kinds), on the real server/Combat: fire on the ground, an arc over a wall, sound through a guard, a sweep, a block that stands by itself. And what cheats get: nothing. Owner: wands.
+local WANDS, Mock = {}, require("./mock")
+local bad, n = 0, 0
+local function ok(c, m) n += 1 if not c then bad += 1 print("FAIL " .. m) end end
+local w = Mock.new({ seed = 3, quiet = true })
+w.boot()
+local p = w.join("Ada", 1)
+local q = w.join("Bo", 2)
+w.run(3)
+local Combat, State, Players, Actor = w.require("src/server/Combat.luau"), w.require("src/server/State.luau"), w.require("src/server/Players.luau"), w.require("src/shared/Actor.luau")
+local WandMath, Arts, Economy, Items = w.require("src/shared/WandMath.luau"), w.require("src/shared/WandArts.luau"), w.require("src/server/Economy.luau"), w.require("src/shared/Items.luau")
+local V3, CF = w.env.Vector3.new, w.env.CFrame.new
+local S = { carve = 0.7, core = 0.7, bind = 0.7, flick = 0.7 }
+for _, k in { "candle", "spoon", "whistle", "peg", "broom" } do
+	local h = Items.pattern[k].home
+	State.data.wands[k] = WandMath.make({ id = k, wood = h.wood, core = h.core, rune = "none", pattern = k, scores = S, roll = 0.4 })
+end
+local cues = {}
+w.on(p, function(name, kind, d) if name == "MissionCue" then cues[kind] = (cues[kind] or 0) + 1 cues["last_" .. kind] = d end end)
+Combat.init()
+Combat.setActive(true)
+local root = Players.root(p)
+local function at(x, z) return root.Position + V3(x, 0, -z) end
+local function foe(x, z, o) -- straight ahead is -Z
+	local a = Actor.spawn("customer", CF(at(x, z) - V3(0, 3, 0)), {})
+	o = o or {}
+	o.hp = o.hp or 400
+	return Combat.enemy(a, o)
+end
+local function hold(k) Players.equip(p, k) ok(Combat.arts(p).kind == k, k .. " is in the hand") Combat.shooter(p).guard = 1 end
+local seq = 0
+local function cast(dir, charge, perfect) seq += 1 w.run(1.6) Combat.shooter(p).guard = 1 w.send(p, "Cast", { origin = root.Position, dir = dir.Unit, charge = charge or 0, seq = seq, beat = 1, perfect = perfect == true }) return seq end
+local function hit(id, e, o) local d = { seq = id, id = e.id, at = e:center() } for k, v in o or {} do d[k] = v end w.send(p, "MissionInput", "hit", d) w.run(0.02) end
+local function gone(e) return e.max - e.hp end
+local AHEAD = V3(0, 0, -1)
+-- CANDLE: it burns on where it fell, and only there; a block puts it out
+do
+	hold("candle")
+	local e, far = foe(0, 20), foe(9, 20)
+	local id = cast(e:center() - root.Position)
+	w.run(20 / (Combat.stats(p).speed))
+	hit(id, e)
+	local one = gone(e)
+	ok(one > 3 and (cues.pool or 0) == 1, "a drip lands and leaves a flame")
+	w.run(2.4)
+	ok(gone(e) > one + 3 and gone(far) == 0, `it burns whoever stands in it ({gone(e) - one}), nobody else`)
+	w.run(2) local done = gone(e) w.run(2) ok(gone(e) == done, "and goes out")
+	w.send(p, "Ward", true) w.run(0.3) w.send(p, "Ward", false) w.run(0.1)
+	ok((p:GetAttribute("Snuffed") or 0) > 0, "the hand puts it out")
+	Combat.shooter(p).next = 0
+	seq += 1
+	w.send(p, "Cast", { origin = root.Position, dir = (e:center() - root.Position).Unit, charge = 0, seq = seq, beat = 1 })
+	w.run(20 / Combat.stats(p).speed) hit(seq, e)
+	ok(gone(e) > done and cues.pool == 1, "for three seconds it only hits")
+	w.run(3)
+	id = cast(V3(0, -0.15, -1)) w.run(0.25)
+	w.send(p, "MissionInput", "hit", { seq = id, at = root.Position + V3(0, -0.15, -1).Unit * 20, land = true }) w.run(0.05)
+	ok(cues.pool == 2, "it spills where it lands, foe or no foe")
+	for _ = 1, 9 do local i = cast(V3(0, -0.15, -1)) w.run(0.25) w.send(p, "MissionInput", "hit", { seq = i, at = root.Position + V3(0, -0.15, -1).Unit * 20, land = true }) end
+	Combat.clear()
+end
+-- SPOON: an arc
+do
+	hold("spoon")
+	local e = foe(0, 26)
+	local st, L = Combat.stats(p), Combat.arts(p).light
+	local v, g = st.speed * L.speed, L.lob
+	local to = e:center() - root.Position
+	local x, y = (to * V3(1, 0, 1)).Magnitude, to.Y
+	local a = math.atan((v * v - math.sqrt(v ^ 4 - g * (g * x * x + 2 * y * v * v))) / (g * x))
+	local dir = V3(0, math.sin(a), -math.cos(a))
+	local id = cast(dir)
+	w.run(x / (v * math.cos(a)))
+	hit(id, e)
+	ok(gone(e) > 8, `a dollop comes down where it was aimed ({gone(e)})`)
+	local was = gone(e)
+	id = cast(to) w.run(x / v) hit(id, e)
+	ok(gone(e) == was, "thrown straight it falls short, whatever the client says")
+	Combat.clear()
+end
+-- WHISTLE: through a guard
+do
+	hold("whistle")
+	local e = foe(0, 20)
+	e:guard(20)
+	local id = cast(e:center() - root.Position) w.run(0.1) hit(id, e)
+	ok(gone(e) > 2 and e:guarding(), "a peep goes through a guard and leaves it standing")
+	hold("candle")
+	local was = gone(e)
+	id = cast(e:center() - root.Position) w.run(0.2) hit(id, e)
+	ok(gone(e) == was, "a drip does not")
+	hold("whistle")
+	local near = foe(6, 6)
+	w.run(1) w.send(p, "Ward", true) w.run(0.05)
+	local r = Combat.hurt(p, 20, e:center(), { source = e })
+	ok(r == "parry" and e:stunned() and near:stunned(), "a shrill in time: everybody near staggers")
+	w.send(p, "Ward", false)
+	Combat.clear()
+end
+-- BESOM: everybody in front, nobody behind
+do
+	hold("broom")
+	local a, b, c, d = foe(-4, 8), foe(4, 8), foe(0, -8), foe(0, 30)
+	local id = cast(AHEAD) w.run(0.1)
+	for _, e in { a, b, c, d } do hit(id, e) end
+	ok(gone(a) > 2 and gone(a) == gone(b), "one stroke, two of them")
+	ok(gone(c) == 0 and gone(d) == 0, "not behind, not out of reach")
+	local was = gone(a) hit(id, a) ok(gone(a) == was, "once each")
+	w.run(2)
+	local far = Combat.bolt({ from = at(0, 30), to = at(20, 10), speed = 1, dmg = 5 })
+	local close = Combat.bolt({ from = at(0, 9), to = at(20, 9), speed = 1, dmg = 5 })
+	w.send(p, "Ward", true) w.run(0.05)
+	local ended = cues.eboltEnd or 0
+	ok(Combat.hurt(p, 20, at(0, 9), { source = a }) == "parry", "in time") w.run(0.05)
+	ok((cues.eboltEnd or 0) == ended + 1, "and the bolts that were near are swept away, not the far one")
+	w.send(p, "Ward", false)
+	Combat.clear()
+end
+-- PEG: it stands by itself
+do
+	hold("peg")
+	w.send(p, "MissionInput", "look", { d = AHEAD, f = 70 })
+	w.run(1)
+	w.send(p, "Ward", true) w.run(0.5)
+	ok(cues.plant == 1 and not Combat.warding(p), "hammered in, and both hands free")
+	local front, back = at(0, 20), at(0, -20)
+	ok(Combat.hurt(p, 10, front, {}) == "ward", "from the front it holds")
+	local hp = Players.info(p).hp
+	w.run(1) ok(Combat.hurt(p, 10, back, {}) == "hit" and Players.info(p).hp < hp, "from behind it does not")
+	w.run(1) ok(Combat.hurt(p, 10, front, { noward = true }) == "hit", "what cannot be blocked is not blocked")
+	local r2 = Players.root(q)
+	r2.CFrame = CF(at(1, -2))
+	w.run(1) ok(Combat.hurt(q, 10, front, {}) == "ward", "a friend behind it is behind it")
+	for _ = 1, 30 do if (cues.unplant or 0) > 0 then break end w.run(0.9) Combat.hurt(p, 30, front, {}) end
+	ok(cues.unplant == 1 and cues.last_unplant.broken, "it does not hold for ever")
+	w.run(1) Combat.shooter(p).guard = 0.05 w.send(p, "Ward", true) w.run(0.1) ok(cues.plant == 1, "out of breath nobody hammers")
+	Combat.shooter(p).guard = 1 w.run(1) w.send(p, "Ward", true) w.run(0.1) ok(cues.plant == 2, "another")
+	local e = foe(0, 70) local id = cast(e:center() - root.Position) w.run(0.9) hit(id, e) ok(gone(e) == 0, "its knock does not reach that far")
+	Combat.setActive(false) w.run(0.2) ok(cues.unplant == 2, "the fight is over: it comes out of the ground")
+end
+-- what they do for the shop
+do
+	Players.equip(p, "whistle") local base = Economy.effect("customers")
+	Players.equip(p, "broom") ok(Economy.effect("customers") == base - 1 and Economy.effect("offer") >= 0.04, "a wand works for the shop while it is carried, and not in the drawer")
+	Players.equip(p, nil) ok(Economy.carried("offer") == 0, "empty hands, no gift")
+end
+for i, x in w.warnings or {} do ok(false, tostring(x)) if i > 3 then break end end
+print(if bad == 0 then `wands_fight: all good ({n} checks)` else `wands_fight: {bad} of {n} FAILED`)

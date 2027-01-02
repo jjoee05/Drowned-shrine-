@@ -16,11 +16,25 @@ return function(C)
 		local at = string.gsub(place.name, "^The ", "the ")
 		local how = Theme.device()
 		local home = if (require("../ClientState").data.stage or 1) >= 2 then "Walk home" else "Back to the cart"
-		Hud.errand({ text = if how == "touch" then `You are out for a walk, at {at}.` elseif how == "gamepad" then `Out for a walk, at {at}. Home: the signpost, or the up arrow and "Walk home".` else `Out for a walk, at {at}. Home: the signpost, or M and "Walk home".`,
+		Hud.errand({ text = if how == "touch" then `Out for a walk, at {at}. Look about.` elseif how == "gamepad" then `Out for a walk, at {at}. Look about. Home: the signpost, or the up arrow and "Walk home".` else `Out for a walk, at {at}. Look about. Home: the signpost, or M and "Walk home".`,
 			button = home, on = function() require(game:GetService("ReplicatedStorage").Shared.Net).send("Stroll", "home") end })
 		C:keep(function() Hud.errand(nil) end)
 	end)
 	if not said then warn("[stroll] nothing says where one is") end
+	-- a small warm light on whatever is worth picking up, as on a forage
+	local lit, map = {}, nil
+	C:every(0.5, function()
+		map = map and map.Parent and map or workspace:FindFirstChild(C.area or "")
+		for _, a in if map then map:GetChildren() else {} do
+			if a.Name == "Find" and not lit[a] then
+				local h = C:part({ Size = V3(0.1, 0.1, 0.1), Transparency = 1, CFrame = CFrame.new(a.Position) })
+				local _, im = C.Draw.halo(h, Color3.fromHex("#ffb45e"), 4.6, 0.2)
+				lit[a] = { h = h, im = im, k = math.random() * 6 }
+			end
+		end
+		for a, l in lit do if not a.Parent then l.h:Destroy() lit[a] = nil end end
+	end)
+	C:frame(function(_, t) for _, l in lit do if l.im then l.im.ImageTransparency = 0.24 + 0.2 * math.sin(t * 2.1 + l.k) end end end)
 	local m = place and MOON[place.id]
 	if not m then return end -- the oak keeps its dusk
 	local above = require("./_nightsky")(C, { moon = m[1], size = m[2], clouds = 6, tint = m[3], lit = m[4] })

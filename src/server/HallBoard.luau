@@ -10,7 +10,7 @@ local Net = require(Shared.Net)
 local Prompt = require(Shared.Prompt)
 local Maps = require("./Maps")
 local Players = require("./Players")
-local Board: any = { guest = nil, saveOf = nil, rank = nil, orders = nil, WAIT = 30 }
+local Board: any = { saveOf = nil, rank = nil, orders = nil, WAIT = 30 }
 local Hall: any = nil
 local looks: { [Player]: string } = {} -- who stands at it → what he was last told
 local ready: { [Player]: boolean } = {}
@@ -29,6 +29,7 @@ local function friend(a: Player, b: Player): boolean -- asked once in a while, n
 	return pals[k] == true
 end
 local function held(q): number -- seconds until the owner may drive without the last ones
+	if count[q] ~= #q.members then return Board.WAIT end -- somebody has just got in and his half minute has not begun (Board.step): the old one counted, and he was driven off at once
 	return math.max(0, math.ceil(Board.WAIT - (os.clock() - (since[q] or os.clock()))))
 end
 local function mayGo(q): boolean
@@ -59,7 +60,6 @@ function Board.view(p: Player): any
 		if (a.n < a.max) ~= (b.n < b.max) then return a.n < a.max end
 		return a.uid < b.uid
 	end)
-	if Board.guest then Board.guest.see(p, v) end -- the owner's test hall only (server/HallTestBoard)
 	return v
 end
 local function sig(v): string
@@ -76,6 +76,7 @@ local function tell(p: Player, force)
 		Net.fire(p, "Board", v)
 	end
 end
+function Board.shut(p: Player) looks[p] = nil Net.fire(p, "Board", false) end -- he is led away from it: the page closes and stays closed
 function Board.step() -- twice a second: whoever stands at it sees what has changed
 	for _, q in Hall.parties do
 		if count[q] ~= #q.members then count[q], since[q] = #q.members, os.clock() end
@@ -112,7 +113,7 @@ function Board.start(hall)
 		if not f or (a ~= "look" and t - (pressed[p] or -9) < 0.15) then return end
 		pressed[p] = t
 		task.spawn(function() -- driving off takes a while
-			if not (Board.guest and Board.guest.press(p, a, d)) then f(p, d) end
+			f(p, d)
 			if p.Parent and looks[p] then tell(p) end
 		end)
 		if looks[p] then tell(p) end

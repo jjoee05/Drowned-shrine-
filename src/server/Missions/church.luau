@@ -520,10 +520,10 @@ local function play(M)
 end
 Kit.Lines.text.church = {
 	goals = {
-		scales = "Ring a bell to send it away. Pull the scales out of the water ({n} left)",
-		last = "The last scale is still on it. Ring a bell, and pull while it listens",
-		wave = "The water's going out. Get up on a stone with candles",
-		song = "It's singing. Ring the same bells back",
+		scales = "Ring a bell, then pull out a scale: {n} left",
+		last = "The last scale is on its back: ring, then pull",
+		wave = "The water is going out",
+		song = "Ring back what it sings",
 		ask = "It has come to you",
 		done = "Listen",
 		leave = "Back to the lantern",

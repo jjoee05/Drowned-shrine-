@@ -255,7 +255,7 @@ return function(ui, d)
 		Theme.clear(f)
 		if on then
 			Theme.waxSeal(f, 55, 55, 104, { color = Theme.ink[coat], letter = string.upper(string.sub(nm, 1, 1)), seed = coat })
-			Theme.pop(f, 1.7, 0.3)
+			Theme.pop(Theme.centre(f), 1.7, 0.3)
 			Theme.sound("seal", { vol = 0.8 })
 		end
 	end
