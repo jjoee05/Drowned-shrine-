@@ -84,7 +84,7 @@ for _, kind in { "carve", "catch", "dip", "candles" } do
 		print(string.format("%-8s %-6s %4.1f s, score %.2f, worst %.2f", kind, if touch then "finger" else "stick", T / c, S / c, worst))
 	end
 end
-local other = Play.new("collar", { walk = walk, level = 3, core = "none", rune = "spark", handle = "cord", seed = 1 })
+local other = Play.new("heart", { walk = walk, level = 3, core = "none", rune = "spark", handle = "cord", seed = 1 })
 ok(L.of(other) == nil, "a game it does not know is left alone")
 print(if bad == 0 then `hands_lesson: all good, {n} checks` else `hands_lesson: {bad} of {n} FAILED`)
 process.exit(if bad == 0 then 0 else 1)
