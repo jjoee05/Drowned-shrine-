@@ -45,7 +45,10 @@ return function(ui, d)
 			ui.send("Morning", { job = "brass", id = d.id, q = q })
 		end
 	end
+	local touched = nil
+	p.destroy = function() if not sent and (touched == nil or os.clock() - touched < 0.6) then ui.send("Morning", { job = "brass", id = d.id, leave = true }) end end -- put away untouched: it can be done later
 	local function pump()
+		touched = touched or os.clock() -- (the finger on the way out is a tap as well)
 		if over or t < 0.4 then return end
 		local gap = t - last
 		if gap < 0.05 then return end -- one press that arrives twice

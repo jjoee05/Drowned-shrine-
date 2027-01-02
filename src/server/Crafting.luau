@@ -19,6 +19,12 @@ local Mark = require(Shared.GuildMark)
 local Crafting = {}
 Crafting.made = Signal.new() -- (wand|nil, player, exploded)
 local STEPS = { "carve", "core", "bind", "flick" }
+Crafting.quit = Signal.new() -- (player) has left the bench of his own will
+Crafting.REST = 1 -- seconds after a wand, or after leaving one, in which a press starts nothing
+Crafting.ALONE = 60 -- seconds in which somebody who has just left is not called to a friend's wand. He can go himself
+local stopped = setmetatable({}, { __mode = "k" }) :: any
+local again = setmetatable({}, { __mode = "k" }) :: any -- what lay on the bench when he left it
+local away = setmetatable({}, { __mode = "k" }) :: any
 local SPLIT = { -- who does what with n crafters
 	[1] = { { 1, 2, 3, 4 } }, [2] = { { 1, 3 }, { 2, 4 } }, [3] = { { 1, 4 }, { 2 }, { 3 } }, [4] = { { 1 }, { 2 }, { 3 }, { 4 } },
 }
@@ -98,7 +104,7 @@ local function finish(j)
 	if jobs[j.id] ~= j then return end
 	jobs[j.id] = nil
 	InspectStage.release()
-	for _, p in j.crew do rest(p) end
+	for _, p in j.crew do rest(p) stopped[p] = os.clock() end
 	local tutorial = State.data.day == 1 and State.data.flags.firstMade ~= true
 	local scores = {}
 	for _, s in STEPS do
@@ -260,6 +266,7 @@ local function start(p, d)
 		join(p, d.join)
 		return
 	end
+	if type(d.leave) == "string" then return Crafting.leave(p, d.leave) end -- "Leave" at the bench (Jamie, 2 Jan 16:29)
 	if type(d.at) == "string" then -- his hands are at it
 		local j = jobs[d.at]
 		if j and table.find(j.crew, p) then
@@ -274,9 +281,11 @@ local function start(p, d)
 		return
 	end
 	if Crafting.busy(p) then return end
+	if os.clock() - (stopped[p] or -9) < Crafting.REST then return end -- the tap that ended the last one is not meant for a new one
 	-- nothing is chosen and nothing runs out: what lies on the bench today is what the shop has unlocked
 	last[p] = last[p] or {}
-	local design = Luck.task(State.data, Cast.rng, last[p])
+	local design = again[p] or Luck.task(State.data, Cast.rng, last[p]) -- what he left lying is still there: leaving is no way to be dealt something else
+	again[p] = nil
 	design.length = Items.pattern[design.pattern].len
 	local cost = {}
 	serial += 1
@@ -285,7 +294,7 @@ local function start(p, d)
 	InspectStage.hold() -- the close-up stages stay in the world while a wand is being made
 	-- everybody makes it: whoever is on their feet gets a step, wherever they are standing. Not somebody who has put his telephone down: every wand lay there for 150 seconds and waited for him (front, 2 Jan)
 	local here = {}
-	for _, q in Players.list() do if q ~= p and Players.isUp(q) and not Crafting.busy(q) and Players.awake(q, Crafting.AWAY) then table.insert(here, q) end end
+	for _, q in Players.list() do if q ~= p and Players.isUp(q) and not Crafting.busy(q) and os.clock() - (away[q] or -999) > Crafting.ALONE and Players.awake(q, Crafting.AWAY) then table.insert(here, q) end end
 	if #here > 0 and phase ~= "Demo" then
 		for _, q in here do if #j.crew < 4 then
 			table.insert(j.crew, q)
@@ -391,6 +400,19 @@ local function left(p, only)
 	end
 end
 Crafting.hand = left
+-- HE WANTS OUT. Alone: everything goes back on the shelf, whatever had been done to it. With friends: what he had still to do goes to them, what he has done stays done, and he is not called to the next one for a minute
+function Crafting.leave(p, id: string): boolean
+	local j = jobs[id]
+	if not j or not table.find(j.crew, p) then return false end
+	stopped[p] = os.clock()
+	if #j.crew == 1 then again[p] = j.design else away[p] = os.clock() end
+	if #j.crew == 1 then drop(j, true) else
+		rest(p)
+		left(p, j)
+	end
+	Crafting.quit:Fire(p)
+	return true
+end
 -- the demo's Skip: whatever is left of this player's wand is done, and done well
 function Crafting.skip(p: Player)
 	local j = Crafting.busy(p)
