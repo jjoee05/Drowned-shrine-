@@ -811,7 +811,9 @@ local function serve(e)
 				s.touched = false
 				break
 			elseif s.still == 22 and best then speak(s, Cast.bark("asks_for", { wand = best.name }, "May I try that one? {wand}, is it? It's been looking at me."), "warm", "point")
-			elseif s.still >= 42 and c.special == nil then -- he has asked, and nobody has answered. He does not stand there for ever
+			elseif s.still == 19 and next(s.tested) == nil and (D.flags.gives or 0) < 4 and not c.muffled then -- somebody new stands there and does not know how: he is told, in the words of what he holds (client/Hud KEYS)
+				Cast.toast("give_hint", { first = c.first or c.name }, "Let {first} try your wand: [Give]. Another wand in your hand: [Next].", "info", "wand")
+			elseif s.still >= (if next(s.tested) == nil and (D.flags.gives or 0) < 4 then 100 else 42) and c.special == nil then -- he has asked, and nobody has answered. He does not stand there for ever
 				outcome, s.none, s.touched = "left", true, false
 				break
 			end
@@ -829,6 +831,7 @@ local function serve(e)
 			elseif a.kind == "OfferWand" then
 				local wand = D.wands[a.arg]
 				if wand and not s.tested[wand.id] then
+					D.flags.gives = math.min(99, (D.flags.gives or 0) + 1)
 					local m = test(s, wand, a.player)
 					if D.day == 1 and not c.special then m = math.max(m, 0.6) end
 					if c.special == "order" and m >= 0.45 and wand.grade >= (c.order.minGrade or 0) then
@@ -887,7 +890,7 @@ local function serve(e)
 		leave(e)
 	elseif outcome == "left" then
 		if c.special ~= "order" then 
-			if c.collect then speak(s, DayCase.NOTHING, "dry", "nod") elseif s.none then speak(s, Cast.bark("none_fit", c.vars, "None of them's mine, is it? I'll try tomorrow. They were good bangs."), "warm", "shake")
+			if c.collect then speak(s, DayCase.NOTHING, "dry", "nod") elseif s.none and next(s.tested) == nil then speak(s, Cast.bark("not_offered", c.vars, "No hurry. I've done without since the spring."), "warm", "nod") elseif s.none then speak(s, Cast.bark("none_fit", c.vars, "None of them's mine, is it? I'll try tomorrow. They were good bangs."), "warm", "shake")
 			else speak(s, Cast.bark("gave_up", c.vars, "I've been standing here so long I've forgotten what I'm angry about."), "angry", "angry") end
 		end
 		if s.touched then Economy.rep(Balance.rep.ignored) end
