@@ -40,6 +40,14 @@ check(S.away[a] ~= nil and (at(a) - Maps.marker("Arrive1", "Area_oak").Position)
 check(P.info(a).where == "Area_oak" and P.root(a).Anchored ~= true, "and everybody knows, and she can walk")
 check((at(b) - board.Position).Magnitude < 60, "the other one is still at home")
 check(D.phase == phase and Night.live == nil and D.mission == nil, "no night has begun")
+-- it fell: a stump and the sky. And a night that plays there again gets its tree back
+do
+	local g, t = Maps.get("Area_oak"):FindFirstChild("Prop_night_oak", true), 0
+	if g then
+		for _, q in g:GetDescendants() do if q:IsA("BasePart") and q.Transparency < 1 then t += 1 check(q.Name == "roots" or q.Name == "stump" or q.Name == "stump_end", "still standing: " .. q.Name) end end
+		check(t >= 2, "stump and roots are there")
+	else print("   (no tree in the pretend map)") end
+end
 -- three things to pick up
 local map = workspace and nil
 local area = Maps.get("Area_oak")

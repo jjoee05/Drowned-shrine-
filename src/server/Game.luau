@@ -535,6 +535,7 @@ local function planDay(event: string?)
 	end
 	paper.wanted = asks
 	State.patch({ paper = paper, dayKind = kind })
+	require("./WindowDesk").plan(cases) -- the Great Window: a little more for every stand that is filled
 	Customers.plan(cases)
 	Customers.visit = if tutorial or kind == "rush" or Game.finaleDue() then nil else require("./Visitors").plan(#cases) -- now and then somebody who is an event
 end
@@ -998,6 +999,7 @@ local function begin()
 	State.patch({ title = State.NIL })
 	require("./RankSign").start(host) -- his seal in the Guild, in his own shop too
 	require("./GuildLetter").start()
+	require("./WindowDesk").start()
 	Gate.cover(nil)
 	local t = 0
 	while not Players.world and t < 60 do t += task.wait(0.1) end

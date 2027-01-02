@@ -4,7 +4,7 @@
 return function(Kit)
 	local fs, luau, env = require("@lune/fs"), require("@lune/luau"), require("@lune/process").env
 	local R = Kit.roblox
-	local m = require("./Bench")(Kit)
+	local m = require("./" .. (env.PLACE or "Bench"))(Kit)
 	local src = luau.load(fs.readFile("src/shared/BenchRig.luau"), { debugName = "BenchRig", environment = { CFrame = R.CFrame, Vector3 = R.Vector3, Color3 = R.Color3, Enum = R.Enum, Instance = R.Instance } })()
 	local Carve, Items = require("../src/client/UI/CarveSim"), require("../src/shared/Items")
 	local q = string.split(env.POSE or "oak,0.5", ",")

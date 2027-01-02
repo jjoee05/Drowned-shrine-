@@ -53,7 +53,7 @@ local function play(M)
 	-- what is in your hand, and what it will do out here
 	local function tell(p)
 		local pr, w = profile(M, p)
-		if M.ctx.net then pcall(M.ctx.net.fire, p, "Toast", { text = (if w then w.name else "Gran's old stick") .. ". " .. Oak.words(w, pr), tone = "info", icon = "wand" }) end
+		if M.ctx.net then pcall(M.ctx.net.fire, p, "Toast", { text = (if w then w.name else "The old stick from under the seat") .. ". " .. Oak.words(w, pr), tone = "info", icon = "wand" }) end
 	end
 	M:spawn(function()
 		task.wait(1.2)
@@ -412,7 +412,7 @@ local function play(M)
 	return reward(M)
 end
 Kit.Lines.text.oak = {
-	goals = { fell = "Cut it down: hold, and aim at the light in the grain", run = "It's going", ride = "Lean round the rocks, hop the trunks, blast the rest", fly = "...", home = "Home" },
+	goals = { fell = "Cut it down: hold, and aim at the light in the grain", run = "It's going", ride = "Lean round the rocks, hop the trunks, blast the rest", fly = "", home = "Home" },
 	ask = "The stump has swum the whole pond after you. It's looking at your pocket. There's an acorn in there, and it was his.",
 	ask_kind = "Plant it in him", ask_cruel = "Boil him down (3 more resin)",
 	planted = "He shuts his eyes. In a hundred years, somebody will need an oak.",

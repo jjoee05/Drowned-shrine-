@@ -12,6 +12,34 @@ return function(C)
 	if not m then return end -- the oak keeps its dusk
 	local above = require("./_nightsky")(C, { moon = m[1], size = m[2], clouds = 6, tint = m[3], lit = m[4] })
 	if place.id == "cliffs" then -- her road on the sea
+		-- the fires we lit go on burning, one above the other, unless the bird went home in a jar
+		local pits, V = {}, require("../ClientState").data
+		if ((V.flags or {}).allies or {}).phoenix ~= "wronged" then
+			C:every(1, function()
+				local f = workspace:FindFirstChild("Actors")
+				for _, a in f and f:GetChildren() or {} do
+					if string.match(a.Name, "^beacon%d$") and not pits[a] and a:IsA("BasePart") then
+						local q = { at = a.Position, seed = #a.Name + a.Position.X, t = 0 }
+						q.p = C:part({ Size = V3(0.2, 0.2, 0.2), Transparency = 1, CFrame = CFrame.new(a.Position + V3(0, 2.4, 0)) })
+						q.l = Instance.new("PointLight")
+						q.l.Color, q.l.Range, q.l.Brightness, q.l.Shadows = Color3.fromRGB(255, 138, 60), 34, 2.4, false
+						q.l.Parent = q.p
+						pits[a] = q
+					end
+				end
+			end)
+			C:frame(function(_, t)
+				local eye = C:eye()
+				for _, q in pits do
+					q.l.Brightness = 2.4 * (0.85 + 0.15 * math.sin(t * 11 + q.seed) * math.sin(t * 6.1 + q.seed))
+					if t > q.t then
+						local far = (eye - q.at).Magnitude > 90
+						q.t = t + (if far then 1.6 else 0.7)
+						C:fx("fire", CFrame.new(q.at + V3(0, 0.7, 0)), { size = if far then 2.6 else 1.6, time = if far then 1.7 else 0.8 })
+					end
+				end
+			end)
+		end
 		local shine, shore = require("./_moonwater")(C), nil
 		C:frame(function(_, t)
 			if not shore then

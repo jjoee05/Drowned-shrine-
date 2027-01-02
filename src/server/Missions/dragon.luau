@@ -98,7 +98,7 @@ local function play(M)
 		task.wait(1.4)
 		for _, p in M:players() do
 			local w = say(p)
-			if M.ctx.net then pcall(M.ctx.net.fire, p, "Toast", { text = (if w then w.name else "Gran's old stick") .. ". " .. NightWand.words("dragon", w, prof(p)), tone = "info", icon = "wand" }) end
+			if M.ctx.net then pcall(M.ctx.net.fire, p, "Toast", { text = (if w then w.name else "The old stick from under the seat") .. ". " .. NightWand.words("dragon", w, prof(p)), tone = "info", icon = "wand" }) end
 		end
 	end)
 	local function scaleDmg(n) return n * 1.3 * (1 - easy * (if easy > 0 then 0.18 else 0.1)) end -- three clean blows and you are down; every night it beats you it is a little kinder

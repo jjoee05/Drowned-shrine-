@@ -10,7 +10,7 @@ return function(ui, d)
 	local root = Theme.stage(ui.canvas, W, H, { name = "Split", pad = 16 })
 	local p = { root = root, style = "rise", dim = 0 }
 	local sim = Sim.new(d.seed or 1, ui.assist and ui.assist() or 0)
-	local map = workspace:FindFirstChild("Bench")
+	local map = require(game:GetService("ReplicatedStorage").Shared.WorkPlace).findStump(workspace, ui.data)
 	local RS, Run, UIS = game:GetService("ReplicatedStorage"), game:GetService("RunService"), game:GetService("UserInputService")
 	local rig, folder, Camera
 	pcall(function()

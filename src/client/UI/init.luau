@@ -18,7 +18,7 @@ local new = Theme.new
 local UI = { current = nil, assist = 0, changed = Signal.new(), canvas = nil }
 local modules = {
 	Title = "Title", Customer = "Customer", Workbench = "Workbench", Bench = "Bench", Split = "Split", Melt = "Melt", Reveal = "Reveal", Certificate = "Certificate", Catalogue = "Catalogue", Jobs = "Jobs",
-	Newspaper = "Newspaper", GuildLetter = "GuildLetter", Journal = "Journal", Map = "Map", Pause = "Pause", Ending = "Ending", Trade = "Trade", Case = "Case", Board = "Board", RankUp = "RankUp", Ask = "Ask", Person = "Person", Greet = "Greet", Commissions = "Commissions",
+	Newspaper = "Newspaper", GuildLetter = "GuildLetter", GreatWindow = "GreatWindow", Journal = "Journal", Map = "Map", Pause = "Pause", Ending = "Ending", Trade = "Trade", Case = "Case", Board = "Board", RankUp = "RankUp", Ask = "Ask", Person = "Person", Greet = "Greet", Commissions = "Commissions",
 }
 local alias = { Craft = "Workbench", Papers = "Customer", JobBoard = "Jobs", Settings = "Pause" }
 -- phases in which a panel may stay up; nil = any but Title and Ending
@@ -285,12 +285,14 @@ function UI.init()
 		if not v then return UI.close("Board") end
 		if curName == "Board" then cur.view(v) else UI.open("Board", v) end
 	end)
+	Net.on("Window", function(v) if curName == "GreatWindow" then cur.view(v) end end) -- a stand of the Great Window (server/WindowDesk)
 	Net.on("Commission", function(v) -- the orders on the Guild's board (server/CommissionDesk)
 		if curName == "Commissions" then cur.view(v) elseif v.open then UI.open("Commissions", v) end
 	end)
 	Net.on("CraftBegin", function(job)
 		if curName == "Bench" and cur.more and cur.more(job) then return end
-		UI.open("Bench", job)
+		local door = script.Parent:FindFirstChild("BenchDoor") -- one leans over the bench one stands at (day); it opens it in the dark
+		if door then require(door).enter(function() UI.open("Bench", job) end) else UI.open("Bench", job) end
 	end)
 	Net.on("CraftReveal", function(r)
 		if type(r) ~= "table" then return end
