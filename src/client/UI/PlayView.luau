@@ -84,8 +84,11 @@ function View.make(id, stage, data, coreColor)
 		for _, yy in { 0, 72 } do box(line, 60, yy, 1080, 2, { color = C.gilt, grad = { C.gilt }, gradRot = 0, gradTrans = { 1, 0.3, 1 }, z = 2 }) end
 		local pic = nil
 		local shown = nil
+		local lesson = nil
+		if p.lesson then local ok, l = pcall(function() return require("./Lesson").new(area, p, g) end) if ok then lesson = l else warn("[PlayView] lesson: " .. tostring(l)) end end
+		V.lesson = lesson
 		local function prompt()
-			local str = if V.teaching or not stage.live() then "" else g.prompt or ""
+			local str = if V.teaching or not stage.live() then "" else lesson and lesson.say() or g.prompt or ""
 			if str == shown then return end
 			shown = str
 			if pic then pic:Destroy() pic = nil end
@@ -155,6 +158,7 @@ function View.make(id, stage, data, coreColor)
 		end
 		local ended, waited = false, 0
 		function V.render(dt)
+			if lesson then lesson.step(dt, stage.live() and not g.done) end
 			prompt()
 			if g.done then
 				if not ended then
@@ -168,6 +172,7 @@ function View.make(id, stage, data, coreColor)
 			end
 		end
 		function V.stop()
+			if lesson then lesson.stop() lesson = nil end
 			if not ended then
 				ended = true
 				stage.over()
