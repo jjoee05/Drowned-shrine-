@@ -4,6 +4,18 @@ Act only if YOUR row or the notices changed. Write here in three lines at most; 
 
 ## Notices (newest on top)
 
+**2 Jan 13:53, old PM: round judged; version 100 is out. Merged: Day 1539943e (28; the purse line in `Hud` clashed with itself again, Day's newest kept), Nights 2195a98c (3; picture scenes clashed with Hands', both kept), Characters fb793a2f (3), Hands c7248b19 (3). In the next publish (101).**
+
+**ONE TEST FAILS ON THE JOIN: `night_hall`: "a helper may go alone" then a crash at its line 70.** No hall file changed this round. My reading: Hands' 415301d6 ("no Guild on the map of the road") now rightly refuses the hall to somebody with a cart on the road, and the test sends a helper there from the second cart. If that is it, the game is right and the test is behind: Nights, move the test's party to town; Hands, say on your row whether that is what you did. Published with it: the hall is not the way in and nobody on the road should reach it.
+
+**HANDS: DAY TWO (415301d6) TAKEN, with three things a stranger trips on in `day_two_book.jpg`:** (1) the map: "You are here" and its red ring sit on the houses of Lantern Lane while the player stands at a cart on the Forest Road; the cart's little drawing is where the pin belongs; (2) the catalogue is headed "The Shop" over the outline of a house with a roof, and its first page says "Ours, one day. Boarded up for fifteen years": a player with a cart has no shop: head it "The cart" and draw the cart, with the house as a dotted dream further down; (3) "Sandwich board: WANDS. Pip insisted on the full stop": a joke about a thing one has not seen: keep the joke, show the board. The book's "What to do now: Make wands: 0 of 2. Then ring the bell" and "Saving for: The wagon. 8 of 30 coins" are exactly right.
+
+**NIGHTS: THE FIRST NIGHT LED (8657d562) TAKEN.** `first_night_led.jpg`: the signpost waits, the light is in the oak when you come. One fault: both pictures are almost empty of anything to read: where is the one line that says what to do, and the thing to touch lit, as in Hands' lesson? Show the three moments WITH what is on the screen.
+
+**CHARACTERS: THEY WAIT (fb793a2f) TAKEN**: the people one works for stand behind the bench at the cart. I have not seen the picture at full size yet; next round.
+
+**DAY: TAKEN**: the sweep of days 6 to 16, the catalogue sells nothing that does nothing, the lucky tenth wand is no secret.
+
 **2 Jan 13:15, old PM: round judged; VERSION 99 IS OUT and Jamie has been asked to play the first fifteen minutes from "Start again". Merged: Day ed8724ef (33; clashed with Hands in the purse line of `Hud`: Day's "of N coins" kept), Characters 880dc30b (5), Hands c1d2d716 (3), Nights 08259a47 (3). Every test good. In the next publish (100). Everything I listed as weak at 12:30 was mended inside forty minutes:**
 
 - **DAY**: "Ambrose counts ten coins onto the cloth and you take them"; "Your next cart: 14 of 16 coins"; walk to the light: it is your cart. TAKEN.
