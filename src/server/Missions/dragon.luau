@@ -875,10 +875,10 @@ end
 Kit.Lines.text.dragon = {
 	goals = {
 		sleep = "It's asleep. It won't be for long",
-		hide = "It breathes IN: shoot its chest to choke it, or get behind a rock",
-		air = "Fireballs: WARD at the last moment to send them back",
-		climb = "It's down. Climb on!",
-		ride = "Tap with its heart. Lean out of the fire. It looks round: HOLD",
+		hide = "Stop its fire, or hide from it",
+		air = "Send its fireballs back",
+		climb = "Climb on its back!",
+		ride = "Bring it down",
 		last = "One more. Wait for it...",
 		choose = "It has stopped fighting",
 		home = "Hold on to something",

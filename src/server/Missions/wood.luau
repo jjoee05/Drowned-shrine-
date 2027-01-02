@@ -51,7 +51,16 @@ local function play(M)
 		local at
 		if i <= 5 then
 			local a = i / 5 * 6.28 + M:rand(-0.4, 0.4)
-			at = pts[1] + V3(math.cos(a), 0, math.sin(a)) * M:rand(22, 29)
+			local away = M:rand(22, 29)
+			at = pts[1] + V3(math.cos(a), 0, math.sin(a)) * away
+			local door = M:marker("Arrive1").Position
+			for _ = 1, 8 do -- never on top of whoever arrives, nor between him and what he has come for
+				local v, w = (pts[1] - door) * FLAT, (at - door) * FLAT
+				local k = math.clamp(w:Dot(v) / math.max(v.Magnitude ^ 2, 1), 0, 1)
+				if (w - v * k).Magnitude > 9 then break end
+				a += 0.35
+				at = pts[1] + V3(math.cos(a), 0, math.sin(a)) * away
+			end
 		else at = spots[i - 5] end
 		plant(i, at + V3(0, 6, 0))
 	end
@@ -515,7 +524,7 @@ local function play(M)
 	return reward(M)
 end
 Kit.Lines.text.wood = {
-	goals = { take = "Take its heart", home = "Get it home. They walk when you don't look", run = "RUN", shut = "" },
+	goals = { take = "Take its heart", home = "Get the heart home", run = "RUN", shut = "" },
 	ask = "It's about as high as your knee, and it's looking at the thing in your hand. It has walked all this way after it.",
 	ask_kind = "Let it stay by the fire", ask_cruel = "Put it out, and keep splitting (2 more heartwood)",
 	stays = "It puts its roots in the coal bucket and goes to sleep.",
