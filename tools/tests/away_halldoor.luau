@@ -5,6 +5,7 @@ local n, bad = 0, 0
 local function check(ok, m) n += 1 if not ok then bad += 1 print("FAIL " .. m) end end
 local Hall = require("../../src/shared/HallDoor")
 check(not Hall.open(nil) and not Hall.open({}) and not Hall.open({ flags = {} }) and not Hall.open({ flags = { hall = false } }) and Hall.open({ flags = { hall = true } }), "only the server's flag opens it")
+check(Hall.open({ flags = { guildLetter = "here" } }) and Hall.open({ flags = { guildLetter = "read" } }), "the Guild's letter opens it")
 local over = 0
 for i = 0, 120 do local s = Hall.swing(i / 20) over = math.max(over, s) check(s >= 0 and s < 1.08, "swing " .. s) end
 check(over > 1.002, "the leaves nod at their stop: " .. over)

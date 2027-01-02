@@ -46,9 +46,9 @@ function leaf(name,e){ // e=-1: viewer's left, hung at x=+W as seen from the lan
 function chain(){const s=new Set0(9),R=rng(9),m=model('hall_chain',{height:5,pack:'hall'}).bone('Root',null,[0,0,0]);
  const run=(a,b,sag)=>{const n=Math.round(hypot(b[0]-a[0],b[1]-a[1])/.235),P=i=>{const t=i/n;return V(lerp(a[0],b[0],t),lerp(a[1],b[1],t)-sag*4*t*(1-t),-.3+.05*sin(t*PI))};for(let i=0;i<n;i++){const p=P(i),q=P(i+1),d=q.clone().sub(p),g=new T.TorusGeometry(.1,.032,6,12);g.scale(1.55,1,1);g.rotateX(i%2?PI/2+R.r(-.3,.3):R.r(-.3,.3));g.rotateZ(Math.atan2(d.y,d.x));g.translate((p.x+q.x)/2,(p.y+q.y)/2,(p.z+q.z)/2);s.g('iron',g)}};s.shade=1.5;
  run([W-.35,6.3],[-W+.35,2.7],.35);run([-W+.35,6.2],[W-.35,2.6],.3);run([-.5,3.75],[.55,3.72],.28);
- s.shade=1.6;s.g('rust',put(rbox(1,1.1,.36,.1,2),0,3.02,-.5,0,0,.06));s.g('iron',put(new T.TorusGeometry(.27,.07,8,16,PI),.02,3.5,-.46,0,0,.06));s.g('brass',put(cyl(.15,.15,.03,12),0,3.0,-.66,PI/2));s.g('leather:#0b0908',put(rbox(.05,.16,.02,.01),0,2.97,-.685));
+ s.shade=1.9;s.g('iron',put(rbox(1,1.1,.36,.1,2),0,3.02,-.5,0,0,.06));s.g('iron',put(new T.TorusGeometry(.27,.07,8,16,PI),.02,3.5,-.46,0,0,.06));s.g('brass',put(cyl(.15,.15,.03,12),0,3.0,-.66,PI/2));s.g('leather:#0b0908',put(rbox(.05,.16,.02,.01),0,2.97,-.685));
  // the Guild's wax over the keyhole, fifteen years dull, and the ribbon it took with it
- s.shade=.7;s.g('wax:#5a120e',put(lathe([[0,.06],[.15,.06],[.17,.1],[.23,.09],[.28,.03],[.3,0]],18),.02,3.34,-.69,-PI/2));for(const e of[-1,1])s.g('wax:#3c0b08',put(wand(.24,.014),.02+e*.07,3.25,-.76,0,0,e*.6));s.shade=1;s.g('wool:#5a1a16',put(rbox(.13,.75,.02,.01),.16,2.72,-.67,0,0,.22));
+ s.shade=.7;s.g('wax:#5a120e',put(lathe([[.3,0],[.28,.03],[.23,.09],[.17,.1],[.15,.06],[0,.06]],18),.02,3.34,-.69,-PI/2));for(const e of[-1,1])s.g('wax:#3c0b08',put(wand(.24,.014),.02+e*.07,3.25,-.76,0,0,e*.6));s.shade=1;s.g('wool:#5a1a16',put(rbox(.13,.75,.02,.01),.16,2.72,-.67,0,0,.22));
  s.build(m);return m}
 function porch(){const s=new Set0(51),R=rng(51),m=model('hall_porch',{height:13,pack:'hall'}).bone('Root',null,[0,0,0]),X=5.4,D=8.6,H=12;
  for(let i=0;i<4;i++)for(let j=0;j<4;j++){s.shade=R.r(.75,1);s.g('@flagstone/4/x',put(stone(X/2-.02,.16,D/4-.02,R),-X+X/4+i*X/2,-.06+R.r(-.012,.012),.9+D/8+j*D/4))}

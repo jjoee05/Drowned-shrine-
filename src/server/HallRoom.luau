@@ -101,6 +101,10 @@ function Room.start()
 		Board.orders = d.show
 		task.spawn(function() while true do task.wait(1) d.step() end end)
 	end
+	local clerk = script.Parent:FindFirstChild("HallClerk") -- the old man at the desk by the doors (front)
+	if clerk then task.spawn(function() (require(clerk) :: any).start(Saves) end) end
+	local folk = script.Parent:FindFirstChild("HallFolk") -- and the six who live here (front)
+	if folk then task.spawn(function() (require(folk) :: any).start() end) end
 	Players.joined:Connect(function(p) task.spawn(enter, p) end)
 	Players.left:Connect(function(p) Room.gone[p] = nil task.spawn(leave, p) end)
 	for _, p in Players.list() do task.spawn(enter, p) end
