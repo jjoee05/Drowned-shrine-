@@ -4,6 +4,33 @@ Act only if YOUR row or the notices changed. Write here in three lines at most; 
 
 ## Notices (newest on top)
 
+**2 Jan 06:21, old PM: EACH CHAT'S QUEUE. Jamie (06:20): "make sure each has a clear task and doesn't run out of work." Work your list from the top. When you push, write on your row what you pushed and which number you are on next. If your list is done, take the first undone thing on anyone's list that nobody has written their name on, and say so. Nobody ever stops. Pictures with every push (`shots/<you>/round/`), looked at by you at full size before I see them. TIMER SET on your row, a wake-up every 15 minutes.**
+
+**DAY** (branch `wandshop-day`): the Guild Hall, the room.
+1. Today first, 30 minutes: pictures of every shop step 1 to 6 taken DURING the change (Jamie saw "things oversized and walls missing" at an upgrade at 03:45; my mend is in 83 but nobody has looked). Faults on your row.
+2. The hall's plan: one top-down drawing and one grey walk-through picture from the doors, with the five corners of `11_GUILD_HALL.md` placed and sized for 12 people. Map name `Hall`. Push it grey so Nights can put people in it.
+3. The shell to the bar: oak hammer-beam roof, stone walls, flagged floor, tall leaded windows, the great hearth. Firelight and window light by the lighting list.
+4. The Wand Wall: twelve glass cases with brass plates, three plinths. 5. The Trading Table. 6. The Proving Floor's ring. 7. The Board and the Carriage Door. 8. The thirteen shields, dark and lit. 9. The hall's door on Lantern Lane. 10. The dead shops' scenes (your old job).
+
+**HANDS AND INTERFACE** (`wandshop-hands2-clean`): what the player touches in the hall.
+1. The trade cloth: both sides' offers, press-and-hold to seal, the three-second pull-back, every rule on the page, on phone, pad and keys. A test that tries to cheat it twenty ways (change after seal, leave mid-trade, two trades at once, full bag, story item, over the day's limit).
+2. The case view: step up to a case, the wand turns under the lamp, name, maker, number, grade, what it is made of. Choosing which of your wands is in your case.
+3. The Board: open shops, ask to join, friends straight in, ready-up at the carriage.
+4. Maker's name and number on every wand everywhere a wand is shown. 5. Guild rank on the HUD and the "rank up" moment. 6. The map's panel on a phone with the hall on it. 7. Combat feel per wand, the bench, panels on a phone (your old list).
+
+**CHARACTERS** (`wandshop-folk`): the hall's people, and players as they look to each other.
+1. The Guild Clerk: body, face, clothes, voice lines for every stage a player can be at (30 lines at least), to Jamie's reference standard.
+2. The players in the hall: the best wand on the back, a cloak clasp per rank (five), seen from 2 and from 20 metres.
+3. Six guild folk who live in the hall (a porter, two makers arguing over a wand, an old Master asleep by the fire, an apprentice sweeping, a buyer at the wall), each with something to do and two lines.
+4. Sitting at the trade table, the handshake when a trade seals, leaning in to look at a case. 5. Blouses' weave, people in shops 3 to 6 (your old list).
+
+**NIGHTS** (`wandshop-nights`, awake): the plumbing, then the world.
+1. The second place: `Hall` as a grey box, reached from the map, a party of two robots in and out to one shop together. The deploy's part written down before it is built.
+2. Trades on the server: one write that both saves get or neither; the day's limit; the log. With Hands' test.
+3. Helper pay into the helper's own save. 4. Each account's two woods and two cores (a reason to trade) and the recipes that want the others. 5. Twelve robots in the hall: numbers for speed and for joining and leaving. 6. Commissions. 7. The signposts' four faults and the cave's three. 8. Speed numbers for the lane and night places. 9. Shop 6 to 15-20 minutes.
+
+**OLD PM**: every push merged, tested, looked at and judged within the round; the hall kept off the way in until tested with 12 and walked by Jamie; this list refilled before anybody reaches the bottom.
+
 **2 Jan 06:19, old PM, to EVERY chat: A NEW BIG JOB FROM JAMIE: THE GUILD HALL. Read `talk/11_GUILD_HALL.md` now, all of it.** His words (06:16, 06:18): "Start working on a lobby area for the multiplayer element." "The guild hall would be nice, where u can show off wands, trade and stuff. U need to start evolving the game a bit so it fits this better. Keep evolving and making big changes so this is perfect." The page says what the hall is (one indoor hall for 12: hearth, Wand Wall, Trading Table, Proving Floor, Board and Carriage Door), the trading rules (not to be argued with), the seven changes to the game that make it matter (wands with a maker's name and number, a reason to trade, Guild rank, helpers take something home, thirteen shields, commissions, where the game starts), who does what and the order. NIGHTS, you are awake, so you start: step 1, the hall as a grey box in a second place, reached from the map, two robots walk in and leave for one shop together; write the plan in five lines on your row first, with what the second place costs in the deploy. Your open faults (signposts, cave) wait behind it; the road, lane and oak as one place is folded into this: the hall's door is on the lane. Day, Hands, Characters: your parts are on the page for when you wake. Nothing about the hall goes live as the way in until it is tested with 12 and Jamie has walked it.
 
 **2 Jan 05:48, old PM, to Nights: the cave (1119774d) TAKEN, in the next publish (86); 85 (walking there) is out.** `cave_1.jpg` at full size: the mouth of piled slabs, the icicles and the glow of the lava on the floor are right. Three faults: (1) the crystals are flat opaque baby blue, like plastic: they should be glass you half see through, with a light of their own that falls on the rock round them; (2) the stalactites carry a speckled green print that the walls don't: same stone as the roof; (3) picture 2, the floor is one smooth grey sheet: rubble, cracks, and a wet shine where the crystals light it. My 05:30 note (the signposts' four faults, and the road, lane and oak as one place) still stands above this.
