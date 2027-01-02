@@ -42,7 +42,7 @@ return function(Kit)
 					lie += 8 / math.sqrt(64 + gx * gx + gz * gz) / 6
 				end
 				if lie < 0.8 or up < 0.5 then return "Slate", Land.mix("#5a5450", "#6b625a", 0.5 + n) end
-				return n > 0.1 and "Ground" or "Grass", if n > -0.12 then Land.mix("#ffffff", "#e8ddd2", 0.5 + n) else Land.mix("#5a4a3c", "#6b6240", 0.5 + n), if n > -0.12 then { skin = "ash" } else nil -- the dragon has been: burnt ground
+				return if n > 0.1 then "Ground" else "Grass", Land.mix("#c9bfba", "#e8ddd2", 0.5 + n), { skin = "ash" } -- the dragon has been: burnt ground, all of it. A last patch of meadow lay there with hard edges, brown, and the signpost stood on it
 			elseif z > 17 then -- no snow blows in under the roof
 				-- the lie of the hill, not of one facet: that left angular holes in the snow and in the rock
 				local up2 = 0
@@ -123,6 +123,10 @@ return function(Kit)
 	Set.walk(kit, land, at, 0.05, 0.93, "mountain route")
 	-- underfoot, where people stand: the cart's own ground (Jamie, 28 Dec 19:42)
 	require("./lib/ground").cover(kit, land, { x0 = -20, x1 = 24, z0 = 168, z1 = 238, max = 26, gap = 7.6, focus = { { 1, 224, 12 }, { -4, 184, 12 }, { 14, 184, 7 }, { 0, 205, 8 } }, kind = function(x, z) if (near(x, z)) < 1.5 then return nil end return "mud" end })
+	-- the roof's first block stood in the gap over the pass as a flat pale slab against the sky (seen from the farm): a ridge of real crags before it
+	for _, q in { { -17, 12, 35, 2.0 }, { 2, 13, 110, 2.1 }, { 21, 12, 80, 2.2 } } do
+		for _, d in kit:prop("crag_a", CF(O + V(q[1], 62, q[2])) * A(0, q[3], 0), nil, q[4]):GetDescendants() do if d:IsA("BasePart") then d.CastShadow, d.CanCollide = false, false end end
+	end
 	require("./lib/town").real(kit, Kit, { props = true }) -- rope, iron, cloth, boards and stone in photographed materials, as on the forest road
 	-- nothing green lives up here: in the pass the cushions on the stones are caps of snow, in the burnt bowl, in the cave and under its roof there are none
 	for _, p in kit.model:GetDescendants() do
@@ -137,10 +141,10 @@ return function(Kit)
 		end
 	end
 	require("./lib/shop_lib").finish(kit, { Fabric = "jute", Wood = "beam", WoodPlanks = "plank", Slate = "crag", Grass = "moss", Basalt = "crag" })
-	-- what lies round the farm is trodden ash with last year's leaves in it, grey: not the red floor of a wood
+	-- a forest floor does not lie on a burnt mountain: of the trodden ground only its stones stay, and under them the ash shows (PM, 2 Jan 05:24 and 06:29: the signpost stood on red leaves on bare rock)
 	for _, p in kit.model:GetDescendants() do
 		local m = p:IsA("BasePart") and p:GetAttribute("Mesh")
-		if m and string.match(m, "^floor_mud") then p.Color = if string.match(m, "__litter$") then Kit.hex("#77757c") elseif string.match(m, "__soil$") then Kit.hex("#a7a6b2") else p.Color end
+		if m and (string.match(m, "^floor_mud") or string.match(m, "^floor_path")) and not string.match(m, "__stones$") then p:Destroy() end
 	end
 	-- the teeth are of the roof's own stone: the lichen of a garden boulder does not grow in there
 	for _, p in kit.model:GetDescendants() do
