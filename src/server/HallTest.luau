@@ -14,6 +14,9 @@ local T: any = { owner = if type(note) == "table" and type(note.test) == "string
 local function copy(v) if type(v) ~= "table" then return v end local r = {} for k, x in v do r[k] = copy(x) end return r end
 function T.is(p): boolean return T.owner ~= nil and Players.uid(p) == T.owner end
 
+-- who may: the game's owner (the person, or the head of the group that owns it). A no is written down once, with the two numbers that were compared: Jamie could not find the way in, and nobody could say why
+local asked: { [string]: boolean } = {}
+function T.may(p): boolean return require("./Owner").is(p) end -- one question, asked in one place (server/Owner)
 -- ── there ──
 function T.go(p: Player, from: string?): boolean -- from = "demo": the first screen (server/Demo), where nobody has a shop and others may stand about; home leads back to it
 	if T.owner or T.going then return false end

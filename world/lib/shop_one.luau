@@ -308,6 +308,8 @@ function One.build(kit, step)
 		prop("room_table", 2.4, 0, 33.6, 0, 1.4, { 5, 4, 5 })
 		kit:prop("jar_samples", CF(1.2, 4.2, 34.2)) kit:prop("wandbox_open", CF(3.4, 4.2, 32.8) * A(0, 30, 0), { colors = { box = "#7a4a44" } }) kit:prop("room_candles", CF(2.4, 4.2, 33.6)) kit:prop("room_plane", CF(0.6, 4.2, 32.9) * A(0, 35, 0)) kit:prop("room_saw", CF(1.7, 4.2, 32.2) * A(0, 100, 0)) kit:prop("room_hammer", CF(4.3, 4.2, 33.9) * A(0, -50, 0)) kit:prop("room_vice", CF(0.3, 4.2, 34) * A(0, 60, 0)) kit:prop("room_potions", CF(3, 4.2, 34.8) * A(0, -8, 0), nil, 0.95)
 		kit:prop("room_target", CF(11.2, 4.6, 45.36))
+		-- a maker's own walls (front, 2 Jan): the longest two in the room were bare
+		kit:prop("room_toolrail", CF(-14.55, 6.6, 39.2) * A(0, -90, 0)) kit:prop("room_drying", CF(3.6, 6.25, 25.45) * A(0, 180, 0))
 		b(8.4, 14, 0, 8.4, 45.4, 45.6, "WoodPlanks", "#4a3a2c")
 		rail(8, 32, 8, 43.6, 0)
 		kit:prop("room_billets", CF(3.4, 0, 26.6))
