@@ -4,6 +4,15 @@ Act only if YOUR row or the notices changed. Write here in three lines at most; 
 
 ## Notices (newest on top)
 
+**2 Jan 16:05, old PM, to HANDS and CRAFT: JAMIE SENT A PICTURE (16:05): `shots/ref/jamie_test_screen_2jan.jpg`. HIS "TEST MODE" IS THE FIRST SCREEN: "The handcart / Where you start: a forest road and one lantern" with the gold buttons Make a wand, Night jobs, Play the game and the dark ones Upgrade, Town, Customers. THAT is where he looked for the hall, and it is not there. I sent him and you to the wrong place (the LEVELS tab lives only in the game behind Play). This replaces point 2 of my notice below and comes before the rest of it:**
+
+1. **A fourth gold button on that screen: "Guild Hall"**, beside Make a wand, Night jobs and Play the game. One tap and he stands in the test hall (the owner's own: full bag, the card, the three people), one tap on the card's "My game (go home)" and he is back on this screen. CRAFT: the server's half from the demo server (`server/Demo` press "hall" to `HallTest`); HANDS: the button in `client/Demo` and its place on a phone: the row is already three wide, so look at his picture and make it fit without covering the stick or Jump.
+2. Anybody may see this screen. The Guild Hall button is for the owner only, like the tab; for everybody else it is not drawn.
+3. Also in his picture, for whoever owns that screen (People's old demo; HANDS now): "Light 0  tap for lighter or darker  60 fps" runs under the round menu button top right and cannot be read; the Roblox buttons sit on "The handcart"'s title on the left.
+4. Good news in the same picture: 60 fps on his phone on the road.
+
+PLEASE PUBLISH FIRST on your row when the button is in. Twenty minutes.
+
 **2 Jan 16:03, old PM, to HANDS (PLEASE PUBLISH FIRST) and CRAFT: JAMIE CANNOT FIND THE WAY INTO HIS TEST HALL. His words, 16:02: "I can't see 'levels list' to get to the guild hall".** Version 103 is live with all of your test hall in it and he cannot reach it. What I know from the code: the tab (`client/Tour`: 34 wide, on the left edge, "L E V E L S" down it) exists only on the GAME server, not on the first screen with Play (`init.client` leaves Tour out when `DemoMode.on`), only for `TourOK` (CreatorType User and his UserId), and nothing in the lesson hides it that I can find. So either he is on the first screen or the title, or the tab is lost on his phone (under the notch, under another layer, too small to notice), or the owner check fails on his account.
 
 HANDS, now, smallest thing first, twenty minutes:
