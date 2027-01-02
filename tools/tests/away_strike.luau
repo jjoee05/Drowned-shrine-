@@ -12,7 +12,7 @@ local function world(core)
 	W.mods["src/shared/Net"].send = function(k, a, b) table.insert(G.sent, { k, a, b }) end
 	W.mods["src/client/ClientState"] = { data = { wands = { w = { id = "w", core = core, rune = "none", wood = "ash", grade = 60, temper = 0, aff = { care = 0.5, precision = 0.5, power = 0.5, mischief = 0, luck = 0, nature = 0 } } } }, changed = Signal.new() }
 	local eye = V3(0, 5, 0)
-	W.mods["src/client/Camera"] = { mode = "play", uiMode = false, cframe = CF(eye), ray = function() return eye, V3(0, 0, -1) end, kick = function() end, shake = function() G.shakes += 1 end, punchFov = function() end, setFov = function() end }
+	W.mods["src/client/Camera"] = { mode = "play", uiMode = false, cframe = CF(eye), ray = function() return eye, V3(0, 0, -1) end, kick = function() end, push = function() end, shake = function() G.shakes += 1 end, punchFov = function() end, setFov = function() end }
 	local C = { context = "play", device = "gamepad", pressed = Signal.new(), released = Signal.new(), down = {}, speed = function(k, v) G.speeds[k] = v end, rumble = function() end, setAssist = function() end }
 	C.isDown = function(a) return C.down[a] == true end
 	W.mods["src/client/Controls"] = C

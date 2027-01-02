@@ -445,10 +445,10 @@ local function person(k) return function(W)
 	W.step(3)
 	local w = W.require("src/shared/WandMath").make({ id = "w1", pattern = "cat", wood = "yew", core = "whisker", rune = "none", scores = { carve = 0.9, core = 0.9, bind = 0.9, flick = 0.9 }, maker = "Marlow", roll = 0.3 })
 	w.no = 31
-	W.UI.open("Person", if k == "new" then { uid = "2", name = "Sorrel_the_Unready", can = { duel = false }, join = "invite" } else { uid = "2", name = "Marlow", rank = 4, rankName = "Master", shop = { stage = 5, day = 31, n = 88 }, wand = w, can = { trade = true, duel = true, join = true }, join = "ask" })
+	W.UI.open("Person", if k == "new" then { uid = "2", name = "Sorrel_the_Unready", can = { duel = false }, join = "invite" } else { uid = "2", name = "Marlow", rank = 4, rankName = "Master", shop = { stage = 5, day = 31, n = 88 }, wand = w, can = { trade = true, duel = true, join = true, teach = true }, join = "ask", teach = if k == "teach" then "learns" else nil })
 	W.step(1.2)
 end end
-L.person, L.personnew = person(), person("new")
+L.person, L.personnew, L.personteach = person(), person("new"), person("teach")
 L.greet = function(W) boot(W, { phase = "Hall", day = 0, players = two }) W.step(3) W.UI.open("Greet", {}) W.step(1) end
 L.titlehall = function(W) W.require("src/shared/HallWay").TITLE = true L.title(W) end
 local crowd = {}
@@ -458,6 +458,12 @@ L.hallhud = function(W)
 	for i = 2, 12 do table.insert(list, { Name = crowd[tostring(i)].name, DisplayName = crowd[tostring(i)].name, UserId = i, Character = nil, GetAttribute = function(_, k) return if k == "Rank" then i % 5 + 1 else nil end, GetAttributeChangedSignal = function() return { Connect = function() return { Disconnect = function() end } end } end }) end
 	W.services.Players.GetPlayers = function() return list end
 	hud({ phase = "Hall", stage = 1, day = 0, parties = { { leader = "2", name = "Marlow", members = { "1", "2", "3" } } }, players = crowd, coins = 0 }, function() W.fire("HallMe", { coins = 412 }) W.step(3) end)(W)
+end
+L.casestory = function(W)
+	L.casebest(W)
+	local p = W.panel()
+	p.case({ uid = "1", name = "Jimponio", rank = "Journeyman", best = 1, wand = { id = "w1", name = "The Patient Fern Crook", wood = "willow", core = "feather", grade = 58, tier = "Decent", maker = "Jimponio", no = 14, day = 12, passed = 7, won = 3, owned = { { n = "Jimponio" }, { n = "Marlow", t = 1798900000 }, { n = "Sorrel_the_Unready", t = 1799000000 }, { n = "Ann", t = 1799300000 } } } })
+	W.ev(p.root:FindFirstChild("Story", true), "Activated"):Fire() W.step(0.6)
 end
 L.tradegift = trade({ theirs = { uid = "2", coins = 0, sealed = false, things = {} } })
 S.list = L

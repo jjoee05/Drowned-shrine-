@@ -17,6 +17,7 @@ local Board = require("./HallBoard")
 local State = require("./State")
 local Duel = require("./HallDuel")
 local People = require("./HallPeople")
+local Teach = require(Shared.Teach)
 local MAP = "Area_hall"
 local Room: any = { gone = {} }
 local function desk() local m = script.Parent:FindFirstChild("CommissionDesk") return m and require(m) or nil end
@@ -94,10 +95,31 @@ function Room.start()
 	Cases.rank, Board.rank = rankWord, rankWord
 	Board.start(require("./Hall")) -- only now: the hall has started us
 	Duel.may = function(p) return Table.seated(Players.uid(p)) == nil and not Room.gone[p] end
+	Duel.won = function(p) -- the one thing a duel leaves behind: a line in the story of the winner's wand
+		local uid = Players.uid(p)
+		local w = Cases.shown(uid)
+		if w then Saves.change(uid, function(s) local x = s.wands and s.wands[w.id] if x then x.won = math.min(9999, (x.won or 0) + 1) end end) end
+	end
 	Duel.start({ map = MAP })
 	People.start({
 		hall = require("./Hall"), duel = Duel, saveOf = Saves.saveOf, shown = Cases.shown,
 		rank = function(uid) return rankOf(uid), rankWord(uid) end,
+		bind = function(a, b, what) -- two saves and one pen, as with a trade
+			local ua, ub = Players.uid(a), Players.uid(b)
+			local sa, sb = Saves.saveOf(ua), Saves.saveOf(ub)
+			if not sa or not sb then return false end
+			local t = math.floor(workspace:GetServerTimeNow())
+			local id = `teach_{ua}_{ub}_{t}`
+			local na, nb
+			if what == "bind" then na, nb = Teach.bind(sa, sb, { uid = ua, name = a.DisplayName }, { uid = ub, name = b.DisplayName }, { rankOf(ua), rankOf(ub) }, t, id)
+			else
+				na = Teach.part(sa)
+				local o = Teach.of(sb)
+				if o and o.who == ua then nb = Teach.part(sb) else return Saves.write({ [ua] = na }, {}) end
+				na.lastTrade, nb.lastTrade = id, id
+			end
+			return na ~= nil and Saves.write({ [ua] = na, [ub] = nb }, { id = id })
+		end,
 		free = function(p) return Table.seated(Players.uid(p)) == nil and not Room.gone[p] and not Duel.busy(p) end,
 		sit = function(a, b) -- the first table with nobody at it
 			for i = 1, 3 do
