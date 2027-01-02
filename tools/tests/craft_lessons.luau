@@ -56,8 +56,8 @@ local function play(kind, touch, seed, delay, asp)
 				else
 					local d = see.b - see.a
 					local x, y = d.X, d.Y
-					local l = math.sqrt(x * x + y * y)
-					if l > 0.05 then local m = math.min(1, if l < 0.8 then l * 0.6 else l * 1.2) inp.sx, inp.sy = x / l * m, y / l * m end -- nobody rushes the last bit
+					local l = math.sqrt(x * x + y * y) * (if kind == "collar" then 4 else 1) -- a small thing is a small thing: he pushes as he sees it
+					if l > 0.05 then local m, q = math.min(1, if l < 0.8 then l * 0.6 else l * 1.2), math.sqrt(x * x + y * y) inp.sx, inp.sy = x / q * m, y / q * m end -- nobody rushes the last bit
 				end
 			elseif see.how == "flick" then
 				if see.now then inp.sx = if see.b.X < see.a.X then -1 else 1 end
@@ -92,8 +92,8 @@ local function play(kind, touch, seed, delay, asp)
 	return t, g:score()
 end
 
-local KINDS = { "tug", "weave", "brand", "amber", "birds", "grow", "mend", "stitch" }
-for k in L.NEW do ok(table.find(KINDS, k) ~= nil, "nobody tries the lesson of " .. k) end
+local KINDS = { "tug", "weave", "brand", "amber", "birds", "grow", "mend", "stitch", "collar", "charm" } -- the stars are for the head: the light shows only the first
+for k in L.NEW do ok(k == "stars" or table.find(KINDS, k) ~= nil, "nobody tries the lesson of " .. k) end
 for _, kind in KINDS do
 	ok(L.NEW[kind] == true, kind .. " is not shown")
 	for _, touch in { true, false } do
@@ -116,6 +116,19 @@ for _, hz in { 2, 2.5, 3, 4, 6 } do
 			t += 1 / 60
 		end
 		ok(t < 12, `bellows, {hz} presses a second: {math.floor(t)} s at the fire`)
+	end
+end
+-- nobody is kept: whoever finds out nothing at all, or only presses, or only pushes, comes to the end of every game
+for _, kind in { "carve", "catch", "dip", "candles", "tug", "weave", "brand", "birds", "amber", "cups", "grow", "mend", "stitch", "stars", "collar", "charm", "rebirth", "heart", "spiral", "silver", "surge" } do
+	for how = 1, 3 do
+		local g = Play.new(kind, { walk = walk, level = 4, core = if kind == "rebirth" then "phoenix" elseif kind == "heart" then "dragon_pale" elseif kind == "charm" then "serpent" else "feather", rune = "spark", handle = "cord", assist = 0, skill = 0, seed = how })
+		local t, k = 0, 0
+		while not g.done and t < 90 do
+			k += 1
+			g:step(1 / 60, { sx = 0, sy = if how == 3 then 1 else 0, press = how == 2 and k % 15 == 0 or nil })
+			t += 1 / 60
+		end
+		ok(g.done and t < 75, `{kind}: whoever {({ "does nothing", "only presses", "only pushes up" })[how]} is kept for {math.floor(t)} s`)
 	end
 end
 print(if bad == 0 then `craft_lessons: all good, {n} checks` else `craft_lessons: {bad} of {n} FAILED`)

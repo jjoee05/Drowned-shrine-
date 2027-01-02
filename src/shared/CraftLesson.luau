@@ -100,7 +100,7 @@ function OF.candles(g)
 end
 -- ── THE GAMES OF DAY TWO AND THREE (craft, 2 Jan): the light shows each of them the first time it comes, as on day one; no card to read while the hands already wait.
 -- stick = on the pad: some of them are pushed there and tapped with a finger. Test: tools/tests/craft_lessons, somebody who does only what the light shows
-L.NEW = { tug = true, weave = true, brand = true, amber = true, birds = true, grow = true, mend = true, stitch = true }
+L.NEW = { tug = true, weave = true, brand = true, amber = true, birds = true, grow = true, mend = true, stitch = true, collar = true, charm = true, stars = true }
 L.WORDS.tug = {
 	pull = { say = "Pull it up and away", touch = "Hold it, and pull it up and away" },
 	ease = { say = "Too hard! Ease off", touch = "Too hard! Ease off" },
@@ -165,6 +165,31 @@ function OF.amber(g, stick)
 	local far = math.min(1, abs(g.phi) / 0.9)
 	return out(W, if up then "up" else "dn", { how = "pull", a = o, b = o + g.plane.y * ((if up then 0.45 else -0.45) * far), learned = g.set > 0.35, hold = true })
 end
+L.WORDS.collar = { aim = { say = "Bring the hammer over a bright swelling", touch = "Tap the bright swelling to strike it" }, hit = { say = "{press} to strike it", touch = "Tap the bright swelling to strike it" } }
+L.WORDS.charm = { by = { say = "Keep your hand by its head", touch = "Keep your finger by its head" } }
+L.WORDS.stars = { aim = { say = "Now this one first. Then the rest, in order", touch = "Now this one first. Then the rest, in order" }, tap = { say = "{press} on it. Then the rest, in order", touch = "Now this one first. Then the rest, in order" } }
+function OF.collar(g)
+	if g.endAt then return nil end
+	local w = g.lessonPiece
+	if not w or w.k <= 0 or not table.find(g.bumps, w) then
+		w = nil
+		for _, b in g.bumps do if b.k > 0 and (w == nil or b.z < w.z) then w = b end end
+		g.lessonPiece = w
+	end
+	if not w then return nil end
+	local p = g.spot(w) -- on the plane
+	local at = g.plane.o + g.plane.x * g.at.X + g.plane.y * g.at.Y
+	local b = g.plane.o + g.plane.x * p.X + g.plane.y * p.Y
+	local near = (p - g.at).Magnitude < 0.1
+	if near then return out(L.WORDS.collar, "hit", { how = "press", a = b, now = (g.blow or 0) <= 0, learned = g.good >= 2 }) end
+	return out(L.WORDS.collar, "aim", { how = "go", a = at, b = b, now = true, learned = g.good >= 2 })
+end
+function OF.charm(g, stick)
+	if g.phase then return nil end
+	local o = g.plane.o
+	local head = V3(g.head.X, g.head.Y, o.Z)
+	return out(L.WORDS.charm, "by", { how = "lead", a = if stick then o + g.plane.x * g.at.X + g.plane.y * g.at.Y else head, b = head, learned = g.calm > 0.45 })
+end
 local function onto(g, p) local _, q = g:off(p) return g.plane.o + g.plane.x * q.X + g.plane.y * q.Y end -- where one must point to point at it
 local function aimed(g, words, list, r, held) -- something to point at, and then the button. words = { aim, press }
 	local best, bd = nil, 99
@@ -201,6 +226,10 @@ end
 function OF.stitch(g)
 	if g.endAt or g.i > g.n then return nil end
 	return aimed(g, { "aim", "press" }, { g:hole(g.i) }, 0.2, { learned = g.i > 4 })
+end
+function OF.stars(g) -- only the very first star: the order is for him to remember
+	if g.phase ~= "draw" or g.round ~= 1 or g.k ~= 1 then return nil end
+	return aimed(g, { "aim", "tap" }, { g:star(g.seq[1]) }, 0.3, {})
 end
 function L.of(g, stick) local f = OF[g.kind] return if f and not g.done then f(g, stick) else nil end
 function L.project(g, p, aspect)
