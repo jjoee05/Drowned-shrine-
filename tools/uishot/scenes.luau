@@ -13,6 +13,11 @@ function L.nightlean(W) -- how one leans, on the very first ride, with the cast 
 	Ui.hint({ action = "Cast", text = "Blast it!" })
 	W.step(1.5)
 end
+function L.nighthaul(W) -- home from the first night: what came along
+	local M = W.require("src/shared/Items").materials
+	W.require("src/client/Missions/_ui").haul({ first = true, list = { { m = M.oak, n = 5 }, { m = M.resin, n = 2 }, { m = M.feather, n = 1 }, { m = M.ash, n = 1 } } })
+	W.step(4)
+end
 function L.nighthint(W) -- the three discs a night points at
 	local Ui = W.require("src/client/Missions/_ui")
 	for i, q in { { "Jump", "Look behind you" }, { "Move", "Up on a stone!" }, { "Dodge", "Get out from under it!" } } do

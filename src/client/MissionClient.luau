@@ -247,6 +247,12 @@ function common.grade(d) -- not one of the mission's own things: it stays a mome
 		if Controls and Controls.rumble then Controls.rumble(0.7, 0.5, 0.18) end
 	end)
 end
+function common.haul(d) -- home again: what came along
+	if not Ui or not Ui.haul then return end
+	local Items, list = require(game:GetService("ReplicatedStorage").Shared.Items), {}
+	for _, q in d.list or {} do if Items.materials[q.id] then table.insert(list, { m = Items.materials[q.id], n = q.n }) end end
+	if #list > 0 then task.delay(math.clamp((Ui.busy or 0) - os.clock() + 0.3, 0, 8), function() Ui.haul({ list = list, first = d.first, half = d.half }) end) end
+end
 local redCC = nil
 function common.redmoon() -- the light itself goes red, and stays so till you are home
 	if redCC then return end

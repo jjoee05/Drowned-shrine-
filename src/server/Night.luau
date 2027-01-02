@@ -268,12 +268,13 @@ function Night.play(def): any
 	-- the haul ----------------------------------------------------------------------------------------------
 	for id, n in result.materials or {} do if Items.materials[id] and n > 0 then live.haul[id] = (live.haul[id] or 0) + n end end
 	local wiped = live.why == "down"
-	local list = {}
+	local list, got = {}, {}
 	for id, n in live.haul do
 		if wiped then n = math.floor(n / 2) end
 		if n > 0 then
 			Economy.give(id, n)
 			table.insert(list, n .. " x " .. Items.materials[id].name)
+			table.insert(got, { id = id, n = n })
 			local m = Items.materials[id]
 			if m.given then flags.given[id] = true elseif m.taken then flags.taken[id] = true end
 			if m.kind == "core" and m.tier >= 4 then Economy.day.core = m.name end
@@ -292,7 +293,7 @@ function Night.play(def): any
 	State.patch({ flags = flags, mission = State.NIL, timer = State.NIL })
 	Players.fighting = false
 	Night.live = nil
-	return { success = result.success == true, progress = result.progress, why = live.why or "done", wiped = wiped, list = list, haul = live.haul }
+	return { success = result.success == true, progress = result.progress, why = live.why or "done", wiped = wiped, list = list, got = got, haul = live.haul }
 end
 -- brings everybody back and tidies the area away
 local function goHome(def)
@@ -544,7 +545,12 @@ function Night.run()
 	Cast.leave("tansy")
 	goHome(def)
 	if r.wiped then Cast.toast("wiped", {}, "Tansy found you, rolled you home, and kept half of it for her trouble.", "bad", "skull") end
-	if #r.list > 0 then Cast.toast("haul", { list = table.concat(r.list, ", ") }, "Brought home: {list}", "good", "leaf") end
+	if r.got and #r.got > 0 then -- by itself, in front of the cart, before the morning says anything: it is what the night was for
+		table.sort(r.got, function(a, b) return if a.n ~= b.n then a.n > b.n else a.id < b.id end)
+		Cast.goal("night_home", {}, "")
+		Net.all("MissionCue", "haul", { list = r.got, first = D.day <= 1, half = r.wiped or nil })
+		task.wait(if D.day <= 1 then 6.5 else 2.5)
+	end
 	if id == "dragon" and module and r.success then Cast.flag("dragonDone", D.day) end
 	Patterns.check()
 	Save.write()
