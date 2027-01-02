@@ -81,8 +81,9 @@ return function(Kit)
 			return "Ground", Land.mix("#fffdf6", "#e6e8ea", 0.5 + n), { skin = "shingle" }
 		end,
 	})
-	for _, q in { { -1.5, -40, 212 }, { -0.1, 202, 2200 } } do -- under the swells the flat water lies lower, or it would fill their troughs
-		for _, x in if q[3] > 300 then { -2040, 0, 2040 } else { 0 } do kit:box(CF(O + V(x, q[1], (q[2] + q[3]) / 2)), V(2040, 0.4, q[3] - q[2]), "Glass", "#16303a", { trans = 0.1, refl = 0.16, collide = false, shadow = false, name = "Sea" }) end
+	kit:box(CF(O + V(0, -1.5, 86)), V(2040, 0.4, 252), "Glass", "#16303a", { trans = 0.1, refl = 0.16, collide = false, shadow = false, name = "Sea" }) -- under the swells the flat water lies lower, or it would fill their troughs
+	for _, q in { { 0, 1201, 2040, 1998 }, { -2040, 1100, 2040, 2040 }, { 2040, 1100, 2040, 2040 }, { -585, 120, 870, 170 }, { 585, 120, 870, 170 } } do -- and round them the open sea, in the colour the swells end in: from up the cliff they lay in it like a dark mat
+		kit:box(CF(O + V(q[1], -0.1, q[2])), V(q[3], 0.4, q[4]), "SmoothPlastic", "#323e40", { refl = 0.1, collide = false, shadow = false, name = "Sea" })
 	end
 	kit:group("Surf", function() kit:prop("night_sea", CF(O + V(0, 0.12, 34))) end) -- swells and breakers over it, as far out as anybody can tell them apart
 	-- summit plateau
