@@ -71,11 +71,11 @@ function View.make(id, stage, data, coreColor)
 		if not kind then return nil end
 		local fresh = not played[kind] and next(played) ~= nil -- the first few are all new: nothing to shout about
 		local okG, glyph = pcall(function() return require("./Draw").runeGlyph(if p.rune and p.rune ~= "none" then p.rune else "leaf") end)
-		local g = Play.new(kind, { walk = walk, level = level, core = p.core, rune = p.rune, handle = p.handle, assist = p.assist, skill = p.skill, seed = p.seed or 1, color = coreColor, wood = p.wood, shape = stage.shape and stage.shape() or nil, glyph = okG and glyph or nil })
+		local g = Play.new(kind, { walk = walk, level = level, core = p.core, rune = p.rune, handle = p.handle, assist = p.assist, skill = p.skill, seed = p.seed or 1, color = coreColor, wood = p.wood, shape = stage.shape and stage.shape() or nil, glyph = okG and glyph or nil, bright = p.lesson == true })
 		if not stage.play(id, kind, g) then return nil end
 		played[kind] = (played[kind] or 0) + 1
 		local T = TEACH[kind]
-		local V = { key = kind, title = T.title, say = T.say, teach = { icon = T.icon, text = if Theme.device() == "keyboard" then T.mouse or mouse(T.touch) else T.text, touch = T.touch, title = T.title }, noTouchPress = true, game = g, brief = 7 }
+		local V = { key = kind, title = if p.lesson and kind == "catch" then "Catch the " .. require(game:GetService("ReplicatedStorage").Shared.CraftLesson).thing(p.core) else T.title, say = T.say, teach = { icon = T.icon, text = if Theme.device() == "keyboard" then T.mouse or mouse(T.touch) else T.text, touch = T.touch, title = T.title }, noTouchPress = true, game = g, brief = 7 }
 		-- one line under the hands: what to do now
 		local touch = Theme.device() == "touch"
 		local line = box(area, p.w / 2, p.h - 38, 1200, 76, { anchor = { 0.5, 0.5 }, z = 20, name = "Prompt" })
@@ -160,12 +160,12 @@ function View.make(id, stage, data, coreColor)
 		function V.render(dt)
 			if lesson then
 				lesson.step(dt, stage.live() and not g.done)
-				local spot = lesson.spot()
+				local spot, long = lesson.spot()
 				local x, y = p.w / 2, p.h - 38
 				if spot then -- with a finger: the words right over the place, so that the thumb hides neither
 					x = math.clamp(spot.X, 520, p.w - 520)
-					y = if spot.Y - 160 < 210 then spot.Y + 250 else spot.Y - 160
-					y = math.clamp(y, 210, p.h - 38)
+					y = if long then spot.Y + 250 else spot.Y - 160 -- under the long wood, over everything else
+					y = math.clamp(y, 310, p.h - 38)
 				end
 				lineAt = if lineAt then lineAt:Lerp(Vector2.new(x, y), 1 - math.exp(-dt * 8)) else Vector2.new(x, y)
 				line.Position = UDim2.fromOffset(lineAt.X, lineAt.Y)

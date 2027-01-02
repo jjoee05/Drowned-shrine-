@@ -22,8 +22,11 @@ local CATCH = {
 	stop = { say = "Stop! Let go", touch = "Stop! Let go" },
 	cap = { say = "{press} when the glow comes up to the top", touch = "Tap when the glow comes up to the top" },
 }
+-- a newcomer does not know the word "core": what flies there is called by its name
+L.THING = { feather = "feather", none = "string", whisker = "whisker", unicorn = "hair", serpent = "scale", phoenix = "plume", dragon = "heartstring" }
+function L.thing(core) for k, v in L.THING do if string.sub(core or "none", 1, #k) == k then return v end end return "core" end
 local DIP = {
-	down = { say = "Hold the stick down to dip it", touch = "Hold your finger on it to dip it" },
+	down = { say = "Hold the stick down to dip it", touch = "Hold your finger on the pot to dip it" },
 	ring = { say = "Let go at the shining ring", touch = "Let go at the shining ring" },
 	up = { say = "Now pull it up. Not too hard", touch = "Now slide up to pull it out. Not too hard" },
 }
@@ -37,6 +40,11 @@ L.WHY = { carve = "Not too thin. I've heavy hands.", catch = "There has to be so
 L.WORDS = { carve = CARVE, catch = CATCH, dip = DIP, candles = CANDLES }
 local function out(words, key, q)
 	q.key, q.say, q.touch = key, words[key].say, words[key].touch
+	if q.thing then
+		q.say = string.gsub(string.gsub(q.say, " to it$", " to the " .. q.thing), "Pull it", "Pull the " .. q.thing)
+		q.touch = string.gsub(string.gsub(q.touch, "^Tap it", "Tap the " .. q.thing), "Drag it", "Drag the " .. q.thing)
+		q.say = string.gsub(q.say, "Catch it", "Catch the " .. q.thing)
+	end
 	return q
 end
 local OF = {}
@@ -56,11 +64,11 @@ end
 function OF.catch(g)
 	if g.phase == "catch" then
 		local near = ((g.Q - g.H) * V3(1, 1, 0.3)).Magnitude < g:reach()
-		if near then return out(CATCH, "grab", { how = "press", a = g.Q, now = true }) end
-		return out(CATCH, "go", { how = "go", a = g.H, b = g.Q })
+		if near then return out(CATCH, "grab", { how = "press", a = g.Q, now = true, thing = L.thing(g.c.core) }) end
+		return out(CATCH, "go", { how = "go", a = g.H, b = g.Q, thing = L.thing(g.c.core) })
 	elseif g.phase == "feed" then
 		if g.state == "flare" then return out(CATCH, "stop", { how = "stop", a = g.H }) end
-		return out(CATCH, "pull", { how = "drag", a = g.H + V3(0, 0.1, 0), b = g.H - V3(0, 1.15, 0), learned = g.depth > 0.5 })
+		return out(CATCH, "pull", { how = "drag", a = g.H + V3(0, 0.1, 0), b = g.H - V3(0, 1.15, 0), thing = L.thing(g.c.core), learned = g.depth > 0.5 })
 	elseif g.phase == "cap" and not g.capAt then
 		return out(CATCH, "cap", { how = "press", a = g.H - V3(0, 0.02, 0), now = (g.glow or -9) > 0.05 and g.tp > 1 })
 	end

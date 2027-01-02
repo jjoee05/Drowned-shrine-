@@ -26,7 +26,7 @@ for n, spec in process.args do
 	local kind, core = q[1], q[3] or "phoenix"
 	local tint = "#ff8a3c"
 	for k, v in COL do if string.sub(core, 1, #k) == k then tint = v end end
-	local g = Play.new(kind, { walk = w, level = tonumber(q[2] or "1"), core = core, color = tint, wood = process.env.WOOD, seed = 5 + n })
+	local g = Play.new(kind, { walk = w, level = tonumber(q[2] or "1"), core = core, color = tint, wood = process.env.WOOD, seed = 5 + n, bright = process.env.BRIGHT == "1" })
 	local bot = Bots.new(tonumber(q[4] or "1"), q[5] or "stick", 3 + n)
 	local want, life = {}, Life and Life.new(4)
 	for _, x in string.split(when, ",") do

@@ -61,7 +61,7 @@ function Lesson.new(area, p, g)
 		ringS.Transparency = 1 - 0.9 * a
 		tip.BackgroundTransparency, tipS.Transparency = 1 - 0.85 * a, 1 - 0.5 * a
 	end
-	local MOUSE = { { "Slide your finger", "Move the mouse" }, { "Hold your finger on it", "Hold the button down on it" }, { "slide up", "drag up" }, { "Tap", "Click" } }
+	local MOUSE = { { "Slide your finger", "Move the mouse" }, { "Hold your finger on the pot", "Hold the button down on the pot" }, { "slide up", "drag up" }, { "Tap", "Click" } }
 	function l.say()
 		if not q then return nil end
 		local str = if touch then q.touch else q.say
@@ -69,7 +69,7 @@ function Lesson.new(area, p, g)
 		return str
 	end
 	local spot = nil
-	function l.spot() return if q and touch and shown > 0.3 then spot else nil end -- where the ring is: the words stand right over it
+	function l.spot() return if q and touch and shown > 0.3 then spot else nil, q and q.how == "slide" end -- where the ring is, is it a long stroke: the words stand right over it
 	function l.debug() return q, shown end
 	function l.step(dt, live)
 		t += dt
