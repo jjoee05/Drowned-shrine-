@@ -74,6 +74,30 @@
    "hash": "d5156a7ae047453cffa04e0548a83a032b6224dd",
    "id": 71559371548633
   },
+  "nsky_bk": {
+   "hash": "48a4e66cdd9f56ca7485b1633baa6eec9cf6fe2a",
+   "id": 135110483624784
+  },
+  "nsky_dn": {
+   "hash": "55f784300e51e80d607d16a16265a1cc9683fb53",
+   "id": 129388855196698
+  },
+  "nsky_ft": {
+   "hash": "f03af72613b748dacd542809769671c180dd5eca",
+   "id": 82502454899304
+  },
+  "nsky_lf": {
+   "hash": "aef8672d4d9074cf0c4a39b3a2f06015445bb82f",
+   "id": 126579379556288
+  },
+  "nsky_rt": {
+   "hash": "2a8a9a77d89ffac18098af63a28deac875a2314c",
+   "id": 82387356529892
+  },
+  "nsky_up": {
+   "hash": "64a9917ef7e8f181e5d77c298959b7cb4d5c008c",
+   "id": 103630185567753
+  },
   "room_a": {
    "hash": "9b44d089790f7aee7d9db946924b08c2953689a0",
    "id": 95321289473846
@@ -2193,5 +2217,5 @@
  },
  "universeId": 10796218585,
  "userId": "3670662176",
- "version": 76
+ "version": 77
 }
