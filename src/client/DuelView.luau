@@ -67,8 +67,72 @@ local function near(v): boolean
 	local r = c and c:FindFirstChild("HumanoidRootPart")
 	return View.ring ~= nil and r ~= nil and (r.Position - View.ring).Magnitude < NEAR
 end
+-- THE THREE STRAW MEN get out of the way: one after the other they hop over the rail and watch from behind it; when it is over they hop back. Only the picture moves, on this screen (they have no collision).
+local MEN = { HOP = 0.75, GAP = 0.16, OUT = 11.05, HIGH = 4.6 }
+View.MEN = MEN
+local men, menAt, menTo, menStep = nil, 0, 0, nil
+function View.hop(rest: CFrame, ring: Vector3, u: number): CFrame -- 0 = in the ring, 1 = behind the rail
+	local back = -rest.LookVector
+	local far = MEN.OUT - (rest.Position - ring):Dot(back)
+	local k = u * u * (3 - 2 * u)
+	local lift = MEN.HIGH * 4 * u * (1 - u)
+	local squash = math.sin(u * math.pi * 2) * 0.16 -- he leans into it, and back as he lands
+	return CFrame.new(back * (far * k) + Vector3.new(0, lift, 0)) * rest * CFrame.Angles(squash, 0, 0)
+end
+function View.men(out: boolean)
+	local to = if out then 1 else 0
+	if menTo == to then return end
+	local map = workspace:FindFirstChild("Area_hall")
+	local marks = map and map:FindFirstChild("Markers")
+	local ring = marks and marks:FindFirstChild("Ring")
+	if not ring then return end
+	if not men or men.map ~= map then
+		men = { map = map, ring = ring.Position }
+		for i = 1, 3 do
+			local mark = marks:FindFirstChild("Straw" .. i)
+			local best, d0 = nil, 3
+			for _, m in map:GetDescendants() do
+				if mark and m.Name == "Prop_straw_man" then
+					local p = m:FindFirstChildWhichIsA("BasePart", true)
+					local d = p and ((p.Position - mark.Position) * Vector3.new(1, 0, 1)).Magnitude
+					if d and d < d0 then best, d0 = m, d end
+				end
+			end
+			if best then
+				local parts = {}
+				for _, p in best:GetDescendants() do if p:IsA("BasePart") then table.insert(parts, { p = p, off = mark.CFrame:ToObjectSpace(p.CFrame) }) end end
+				table.insert(men, { rest = mark.CFrame, parts = parts, u = 0 })
+			end
+		end
+		if #men == 0 then men = nil return end -- not here yet: asked again at the next word
+	end
+	menTo, menAt = to, 0
+	if menStep then return end
+	menStep = RunService.Heartbeat:Connect(function(dt)
+		menAt += dt
+		local busy = false
+		if not men.map.Parent then busy = false
+		else
+			for i, m in men do
+				if type(i) ~= "number" then continue end
+				if menAt > (i - 1) * MEN.GAP and m.u ~= menTo then
+					m.u = if menTo == 1 then math.min(1, m.u + dt / MEN.HOP) else math.max(0, m.u - dt / MEN.HOP)
+					local cf = View.hop(m.rest, men.ring, m.u)
+					for _, e in m.parts do if e.p.Parent then e.p.CFrame = cf * e.off end end
+				end
+				if m.u ~= menTo then busy = true end
+			end
+		end
+		if not busy then
+			menStep:Disconnect()
+			menStep = nil
+			if not men.map.Parent then men, menTo = nil, 0 end
+		end
+	end)
+end
 function View.show(v)
 	if not gui then build() end
+	View.men(type(v) == "table" and v.b ~= nil)
 	View.v = v
 	if not v or not v.a then
 		gui.Enabled = false

@@ -20,8 +20,14 @@ for i,(o,t,f) in enumerate(((A,B,F[0][0]),(B,A,F[1][0]))):
         add(w+W@np.array([0,0,(a+b)/2]),W,[r*2,r*2,abs(a-b)],'6b4426','Wood',0,None)
     tips.append(w+W@np.array([0,0,-2.0]))
 a,b=tips;d=(B+np.array([0,4,0])-a);d/=np.linalg.norm(d)
-for k,(s,c,t) in enumerate(((.34,'ffb45a',0),(.62,'e8621a',.6),(.3,'e8621a',.35),(.22,'c84a10',.5),(.15,'a83a08',.6))):
-    add(a+d*(5.2-max(0,k-1)*.45),np.eye(3),[s]*3,c,'Neon',t,'Ball')
+head=a+d*6.2
+for s,c,t in((.3,'ffe2b8',0),(.55,'ffa040',.55),(.95,'ff7a1e',.84)): add(head,np.eye(3),[s]*3,c,'Neon',t,'Ball') # client/Missions/_draw bolt: small hot head, halo, tail, its own lamp
+for k in range(26): u=k/25; add(head-d*(.15+u*3.1),np.eye(3),[.30*(1-u)**.8+.03]*3,'ff8a2a','Neon',.25+.7*u,'Ball')
+L=next(l for l in m['lights'] if l['kind']=='PointLight'); m['lights'].append({**L,'n':'Bolt','k':'ff8a2a','b':2.6,'r':14,'p':[float(v) for v in head],'sh':False})
+ring=mk['Ring']
+for p in m['parts']:
+    if str(p.get('e','')).startswith('straw_man__') and np.hypot(*(np.array(p['c'])[[0,2]]-ring[[0,2]]))<13:
+        n=min((1,2,3),key=lambda n:np.hypot(*(np.array(p['c'])[[0,2]]-mk['Straw%d'%n][[0,2]]))); p['c'][0]-=11.05-(ring[0]-mk['Straw%d'%n][0])
 add(a,np.eye(3),[.2]*3,'ffb45a','Neon',.1,'Ball')
 json.dump(m,open('build/maps/Area_hallduel.json','w'))
 mid=(A+B)/2;json.dump([dict(map='Area_hallduel',cam=[float(mid[0]+12.5),6.2,float(mid[2]-4.5)],at=[float(mid[0]-1),3.3,float(mid[2]+.6)],fov=62,people=ppl)],open('/tmp/ds.json','w'))
