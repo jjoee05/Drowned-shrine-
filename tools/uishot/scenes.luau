@@ -493,6 +493,7 @@ L.map = map({ phase = "Closing", day = 12, stage = 3, chapter = 3, players = { [
 L.maphall = function(W) L.map(W) W.ev(W.panel().root:FindFirstChild("Place_hall", true), "Activated"):Fire() W.step(0.4) end
 L.mapfirst = map({ phase = "Day", day = 1, stage = 1, chapter = 1, players = { ["1"] = two["1"] }, flags = {} })
 L.mapend = map({ phase = "Dawn", day = 60, stage = 6, chapter = 6, players = { ["1"] = two["1"] }, flags = { missions = { oak = { n = 3 }, wood = { n = 1 }, bridge = { n = 2 }, glade = { n = 1 }, church = { n = 1 }, cliffs = { n = 1 }, dragon = { n = 1 } }, makers = { m1 = 1, m2 = 1, m3 = 1, m4 = 1, m5 = 1, m6 = 1, m7 = 1, m8 = 1, m9 = 1, m10 = 1, m11 = 1, m12 = 1, m13 = 1 } } }, "lane")
+L.maproad = map({ phase = "Dawn", day = 60, stage = 6, chapter = 6, players = { ["1"] = two["1"] }, flags = { road = { woods = { "willow", "stormpine" }, cores = { "feather", "dragon_tempest" } }, missions = { oak = { n = 3 }, wood = { n = 1 }, bridge = { n = 2 }, glade = { n = 1 }, church = { n = 1 }, cliffs = { n = 1 }, dragon = { n = 1 } }, makers = { m1 = 1, m2 = 1, m3 = 1, m4 = 1, m5 = 1, m6 = 1, m7 = 1, m8 = 1, m9 = 1, m10 = 1, m11 = 1, m12 = 1, m13 = 1 } } }, "road")
 function S.run(name, w, h, device)
 	local W = Stub.new({ w = w, h = h, device = device })
 	local fn = L[name] or error("no scene " .. name)

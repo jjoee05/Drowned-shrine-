@@ -46,16 +46,7 @@ local function stub(id, area)
 				open += 1
 				ctx.prompt(part, { action = "Pick up", object = "Something useful" }, function(p, prompt)
 					prompt.Enabled = false
-					local list, sum = Balance.forage[area] or Balance.forage.Area_oak, 0
-					for _, e in list do sum += e[2] end
-					local r = ctx.rng() * sum
-					for _, e in list do
-						r -= e[2]
-						if r <= 0 then
-							ctx.give(e[1], 1, p)
-							break
-						end
-					end
+					ctx.give(require(Shared.Road).pick(Balance.forage[area] or Balance.forage.Area_oak, D.flags.road, D.stage, ctx.rng()), 1, p)
 					open -= 1
 					found += 1
 				end)
