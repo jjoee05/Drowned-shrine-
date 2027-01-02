@@ -7,8 +7,8 @@ Seven.CHAPTER = { oak = 1, wood = 2, bridge = 2, glade = 3, church = 4, cliffs =
 Seven.TITLE = { oak = "The Falling Oak", wood = "The Walking Wood", bridge = "The Bridge Troll", glade = "The Unicorn", church = "The Drowned Bell", cliffs = "The Last Ember", dragon = "The Dragon" }
 -- the card of every chapter (client/DayChapter): its name, and one line that asks a question
 Seven.CARD = {
-	{ "The Stool", "Fifteen years without one wandmaker. Then you." },
-	{ "The Cart", "Something you made comes back in the wrong hands." },
+	{ "The Cart", "Fifteen years without one wandmaker. Then you." },
+	{ "The Wagon", "Something you made comes back in the wrong hands." },
 	{ "A Door of Our Own", "Thirteen dead shops. One of them was a friend's." },
 	{ "The Proper Shop", "Somebody is keeping a list." },
 	{ "Two Floors", "One hand has signed everything." },

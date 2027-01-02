@@ -48,6 +48,19 @@ check(R.teach(4, 1) and R.teach(1, 5) and not R.teach(4, 2) and not R.teach(1, 1
 print(if fails == 0 then "craft_rank: ok" else "craft_rank: " .. fails .. " FAILED")
 if fails > 0 then error("craft_rank") end
 -- the Guild's letter: once, on the right morning, and not before the old PM turns it on
+-- the owner's test mode: ranks to try on, always on a copy
+local own = { stage = 6, coins = 5, wands = { a = 1 }, flags = { sold = 400, duels = 9, missions = { oak = { n = 3 } }, makers = { m1 = true }, mail1 = 2 }, guild = { rank = 7 } }
+local before = R.of(own).points
+for want = 1, 5 do local c = R.be(own, want) assert(R.of(c).n == want and c.coins == 5 and c.wands == own.wands, "to be of rank " .. want) end
+local c, seen = R.be(own, 1), 1
+while true do
+	local up, name = R.lift(c)
+	if not up then break end
+	seen = seen + 1
+	assert(R.of(up).n == seen and name == R.NAME[seen] and R.of(c).n == seen - 1, "one rank at a time, and the old one as it was")
+	c = up
+end
+assert(seen == 5 and R.of(own).points == before and own.stage == 6 and own.flags.sold == 400 and own.guild.rank == 7, "his own save is never touched")
 local L = require("../../src/shared/GuildLetter")
 local d = { phase = "Dawn", day = 3, stage = 1, upgrades = { cart2 = true }, flags = {} }
 assert(L.ON == false and not L.due(d), "the letter is off until the hall is open")

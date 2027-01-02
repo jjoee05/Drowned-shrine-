@@ -14,7 +14,7 @@ local n, bad = 0, 0
 local function ok(v, t) n += 1 if not v then bad += 1 print("FAIL " .. t) end end
 local function onPlane(g, p, asp) local u, v = L.project(g, p, asp) return g:screen(u, v, asp) end
 local function play(kind, touch, seed, delay, asp)
-	local g = Play.new(kind, { walk = walk, level = 2, core = if kind == "catch" then (if seed % 2 == 0 then "none" else "feather") else "none", rune = "none", handle = "cord", assist = 1, skill = 0, seed = seed, wood = "ash", color = "#ffb45a" })
+	local g = Play.new(kind, { walk = walk, level = if table.find({ "rebirth", "heart", "spiral", "silver", "surge" }, kind) then 6 else 2, core = if kind == "heart" then "dragon_pale" elseif kind == "catch" then (if seed % 2 == 0 then "none" else "feather") else "none", rune = "none", handle = "cord", assist = 1, skill = 0, seed = seed, wood = "ash", color = "#ffb45a" })
 	local tag = `{kind} {if touch then "finger" else "stick"} {seed}`
 	local t, seen, q, late, held, lines = 0, {}, nil, {}, 0, 0
 	local u0, v0, was = nil, nil, nil
@@ -74,7 +74,8 @@ local function play(kind, touch, seed, delay, asp)
 					local k = if see.slow then math.min(1, held * 0.35) else 1
 					local a, b = onPlane(g, if see.slow then V0:Lerp(see.b, k) else see.b, asp)
 					inp = { u = a, v = b, down = true }
-				elseif l > 0.05 then local m = math.min(if see.slow then 0.45 else 1, l * 1.2) inp.sx, inp.sy = d.X / l * m, d.Y / l * m end
+				elseif l > 0.05 then local m = math.min(if see.slow then 0.45 else 1, l * (if kind == "surge" then 0.6 else 1.2)) -- with the wild one he does not throw the stick about: it does that itself
+				   inp.sx, inp.sy = d.X / l * m, d.Y / l * m end
 			elseif see.how == "press" and not see.off then
 				if touch then local a, b = onPlane(g, see.a, asp) inp = { u = a, v = b, down = true } end
 				if see.now and t - pressed > 0.5 then pressed = t if touch then inp.tap = true else inp.press = true end end
@@ -92,7 +93,7 @@ local function play(kind, touch, seed, delay, asp)
 	return t, g:score()
 end
 
-local KINDS = { "tug", "weave", "brand", "amber", "birds", "grow", "mend", "stitch", "collar", "charm" } -- the stars are for the head: the light shows only the first
+local KINDS = { "tug", "weave", "brand", "amber", "birds", "grow", "mend", "stitch", "collar", "charm", "rebirth", "heart", "spiral", "silver", "surge" } -- the stars are for the head: the light shows only the first
 for k in L.NEW do ok(k == "stars" or table.find(KINDS, k) ~= nil, "nobody tries the lesson of " .. k) end
 for _, kind in KINDS do
 	ok(L.NEW[kind] == true, kind .. " is not shown")

@@ -433,6 +433,7 @@ local function buttons(): { string }
 	if not turn.book then list = if turn.tricks then { "Jump", "Pause", "Flick", "Inspect" } else { "Jump", "Pause" } end
 	local duel = Players.LocalPlayer:GetAttribute("Rival") ~= nil -- in the ring of the Guild Hall the thumbs need what they need at night
 	if duel then list = { "Jump", "Pause" } end
+	if Controls.card and not duel and not Controls.fighting then return { "Jump", "Pause" } end -- the title of a chapter stands on the screen: nothing lies over it
 	local first = ClientState.data.tut == "spell" -- four lanterns and nobody to fight: one button
 	if first then list = { "Jump", "Pause" } end
 	if p == "Night" or p == "Finale" or duel or Controls.fighting or first then -- by day too: the first spell, the straw man, a visitor who means it. A phone had no Cast there at all
@@ -457,6 +458,11 @@ end
 function Controls.fight(on: boolean) -- client/Combat: blows can fall now, whatever the hour
 	if (Controls.fighting == true) == on then return end
 	Controls.fighting = on
+	refreshTouch()
+end
+function Controls.title(on: boolean) -- client/Hud: a chapter's title is up
+	if (Controls.card == true) == on then return end
+	Controls.card = on
 	refreshTouch()
 end
 function Controls.setButtons(list: { string }?)
