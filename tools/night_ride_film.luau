@@ -89,6 +89,9 @@ end
 W.bot(p, function()
 	local d = function() return W.mod.live and W.mod.live.data end
 	local foot = W.markers.Oak.Position
+	W.task.wait(3) -- arr: where one arrives, looking the way one is put down; near: where the button is named
+	for _, w in want do if w.spec == "arr" then local e = W.root(p).Position + V3(0, 1.6, 0) w.look = { e, e + W.markers.Arrive1.LookVector } still(w) end end
+	for _, w in want do if w.spec == "near" then W.goTo(p, foot + V3(-3, 0, 38), 14, 2, 30) W.task.wait(1) local e = W.root(p).Position + V3(0, 1.6, 0) w.look = { e, foot + V3(0, 5, 0) } still(w) end end
 	W.goTo(p, foot + V3(-10, 0, 13), 14, 1, 30)
 	local n = 0
 	while not d().cracked do

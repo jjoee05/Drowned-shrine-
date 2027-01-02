@@ -237,6 +237,26 @@ T.case("oak, cheats", world({ players = 1, seed = 9 }), "oak", function(W)
 		T.ok(W.mod.live.data.got == 0, "nothing from down the mountain")
 	end)
 end, function(r) T.ok(r.success, "and it goes on") end)
+-- ── the first time: one thing at a time ──
+T.case("oak, the very first time", world({ players = 1, seed = 31, with = "twig" }), "oak", function(W)
+	plant(W)
+	local p = W.players[1]
+	local cl, seen = W.client(p), {}
+	W.bot(p, function()
+		local d = function() return W.mod.live and W.mod.live.data end
+		W.task.wait(2)
+		local C = cl.mission.live
+		local old = C.hint
+		C.hint = function(self, a, t) table.insert(seen, a or "-") return old(self, a, t) end
+		T.ok(next(d().st.seam) ~= nil, "a light in the grain before the first blow")
+		local id = next(d().st.seam)
+		W.task.wait(12)
+		T.ok(next(d().st.seam) == id, "and it waits")
+		W.goTo(p, W.markers.Oak.Position + V3(-3, 0, 36), 14, 2, 30)
+		W.task.wait(1)
+		T.ok(seen[#seen] == "Cast", "near it, the button: " .. table.concat(seen, " "))
+	end)
+end, function(r) T.ok(r ~= nil, "and the wind ends it") end)
 -- ── the real client: aims with its own eyes, cuts with one button, rides with a stick and two ──
 for _, w in { "twig", "cinder" } do
 	for n = 1, if w == "twig" then 1 else 2 do
