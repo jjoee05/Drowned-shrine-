@@ -23,7 +23,7 @@ subprocess.run(['../bin/lune','run','tools/folk_pose','/tmp/hf_in.json','/tmp/hf
 P=json.load(open('/tmp/hf_out.json'));base=json.load(open('build/maps/Area_hall.json'));raw=[]
 for (who,x,z,fx,fz,a),fr in zip(L,P):
     d=np.array([fx-x,0,fz-z],float);d/=np.linalg.norm(d);R=np.eye(4);R[:3,2]=-d;R[:3,1]=[0,1,0];R[:3,0]=np.cross([0,1,0],-d);R[:3,3]=[27500+x,.4 if a=='sitdoze' else 0,4000+z]
-    pose=fr[0];j,acc,names,ibm=body(who);M=np.stack([R@cf(pose[n])@ibm[i] if n in pose else np.eye(4) for i,n in enumerate(names)])
+    pose=fr[0];j,acc,names,ibm=body(who+('_far' if os.environ.get('FAR') else ''));M=np.stack([R@cf(pose[n])@ibm[i] if n in pose else np.eye(4) for i,n in enumerate(names)])
     for m in j['meshes']:
         at=m['primitives'][0]['attributes'];p=acc(at['POSITION']);q=acc(at['NORMAL']);J=acc(at['JOINTS_0']).astype(int);w=acc(at['WEIGHTS_0']);c=acc(at['COLOR_0'])[:,:3]/255. if 'COLOR_0' in at else np.ones((len(p),3))*.7
         A=np.einsum('vk,vkij->vij',w/np.maximum(w.sum(1,keepdims=True),1e-6),M[J]);p=np.einsum('vij,vj->vi',A[:,:3,:3],p)+A[:,:3,3];q=np.einsum('vij,vj->vi',A[:,:3,:3],q);q/=np.maximum(np.linalg.norm(q,axis=1,keepdims=True),1e-6)

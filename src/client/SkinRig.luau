@@ -70,6 +70,18 @@ function SkinRig.new(person, look, parent, meshes)
 	local self = setmetatable({ name = "customer", person = person, corners = Smile.done(person), d = d, look = look, scale = 1, pose = {}, world = {}, mem = {}, items = {}, meshes = meshes, root = CFrame.identity, _parts = {}, _cfs = {}, skin = {}, bones = {} }, SkinRig)
 	self.model = Instance.new("Model")
 	self.model.Name = person
+	self.tpl, self.sets = tpl, {}
+	self:wear("near")
+	self:_rebuild()
+	self.model.Parent = parent
+	return self
+end
+-- TWO BODIES OF ONE PERSON (front, 2 Jan): People.<id> has 50,000 triangles, People.<id>_far (people/far.py, craft) 9,000 with the same bones and the same names of pieces. Only one of them hangs in the world at a time.
+-- range(dist) → true when he has just changed: whoever painted the pieces (FaceLight, RankClasp) paints again. No far body up there: everything stays as it was.
+SkinRig.NEAR, SkinRig.FAR = 20, 23 -- studs; between the two he stays as he is, so nobody flickers on the line
+local function put(self, tpl)
+	self.skin, self.bones, self.base = {}, {}, nil
+	local d = self.d
 	local body = tpl:Clone()
 	for _, x in body:GetDescendants() do
 		if x.Name == "InitialPoses" or x:IsA("AnimationController") then x:Destroy() end
@@ -89,11 +101,36 @@ function SkinRig.new(person, look, parent, meshes)
 		if x:IsA("Bone") then table.insert(self.bones, { b = x, name = x.Name, parent = if x.Parent:IsA("Bone") then x.Parent.Name else nil, rest = x.CFrame, small = SkinRig.small(x.Name) }) end
 	end
 	table.sort(self.bones, function(a, b) return (table.find(d.order, a.name) or 0) < (table.find(d.order, b.name) or 0) end)
-	body.Parent = self.model
 	self:tint()
-	self:_rebuild()
-	self.model.Parent = parent
-	return self
+	return { body = body, skin = self.skin, bones = self.bones, base = self.base }
+end
+function SkinRig:wear(which: string): boolean
+	local s = self.sets[which]
+	if not s then
+		local tpl = self.tpl
+		if which == "far" then
+			local folder = RS:FindFirstChild("People")
+			tpl = folder and folder:FindFirstChild(self.person .. "_far")
+			if not tpl or not tpl:FindFirstChild("RootPart", true) then return false end
+		end
+		s = put(self, tpl)
+		self.sets[which] = s
+	end
+	if self.body and self.body ~= s.body then self.body.Parent = nil end
+	self.body, self.skin, self.bones, self.base = s.body, s.skin, s.bones, s.base
+	self.isFar, self.key = which == "far", nil
+	s.body.Parent = self.model
+	return true
+end
+function SkinRig:range(dist: number): boolean
+	local far = dist > (if self.isFar then SkinRig.NEAR else SkinRig.FAR)
+	if far == (self.isFar == true) then return false end
+	return self:wear(if far then "far" else "near")
+end
+function SkinRig:destroy()
+	for _, s in self.sets or {} do s.body:Destroy() end
+	self.sets = {}
+	Rig.destroy(self)
 end
 -- Every piece brings its colours painted on its own corners (people/plain.py: no pictures leave the workshop); its name says what it is made of: suit_Tweed, head2_Skin, hair_Hair. The weave itself is laid over by client/PeopleCloth
 function SkinRig:tint()
@@ -127,7 +164,7 @@ function SkinRig:detail(near: boolean, fine: boolean, shade: boolean)
 		p.CastShadow = shade and (if near then not FLAT[w] and not TINY[w] else BODY[w] == true or (not hat and (w == "hair" or n == "head2_Skin")))
 		if TINY[w] then p.LocalTransparencyModifier = if fine then 0 else 1 end
 	end
-	self.coarse = not fine
+	self.coarse = not fine or self.isFar == true
 end
 function SkinRig:apply(root)
 	Rig.apply(self, root)

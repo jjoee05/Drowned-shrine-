@@ -119,13 +119,14 @@ def outfit(b,shirt='#d8cbb0',body='#5a3a26',kind='Tweed',edge='#2c1c12',neck='#e
         on=lambda P:{'Hips':np.full(len(P),.6),'Chest':np.full(len(P),.4)};join(b,'belt_Leather',nm,[(P,I,1)],belt,on)
         z=-r[0]-.012;S=np.array([[-.10,-.085],[.10,-.085],[.10,.085],[-.10,.085],[-.10,-.085],[.10,-.085]]);q=np.stack([S[:,0],y0+S[:,1],np.full(6,z)],1);q2=np.array([[0,y0+.085,z-.008],[0,y0,z-.016],[0,y0-.085,z-.008]]);P,I,_,_=tubes([(q,np.full(6,.018),1),(q2,np.full(3,.012),1)],6);join(b,'buckle_Metal',nm,[(P,I,1)],button,on)
     return v
-def clasp(b): # two brooches on the collar, a star in a raised ring, and a chain of links between them. White: client/RankClasp gives it the metal of his rank
+def clasp(b,plain=False): # two brooches on the collar, a star in a raised ring, and a chain of links between them. White: client/RankClasp gives it the metal of his rank
     n0=next(n for n in b.M if n.startswith('clasp'));p=b.M[n0]['POSITION'];xs=np.abs(p[:,0]).max();far=p[np.abs(p[:,0])>xs*.9];c=np.array([xs*.93,far[:,1].mean(),far[:,2].min()+.01]);parts=[]
     for e in(-1,1):
         q=c*[e,1,1];P,I=turned([(.098,-.02),(.098,.018),(.088,.030),(.076,.018),(.070,.010),(0,.010)],20);P=P+q;parts.append((P,facing(P,I,q+[0,0,.1]),np.r_[np.full(40,.75),np.full(20,1.),np.full(20,.7),np.full(40,.42)]))
         a=np.arange(16)*np.pi/8+np.pi/2;r=np.where(np.arange(16)%2==0,.062,.022);S=np.vstack([np.stack([r*np.cos(a),r*np.sin(a),np.full(16,-.014)],1),[[0,0,-.034]]])+q;I=np.array([[i,(i+1)%16,16] for i in range(16)]);parts.append((S,facing(S,I,q+[0,0,.1]),1.))
     L=[];N=17
-    for k in range(N): # links, turned by turns: a chain, not a row of dots
+    if plain:t=np.linspace(0,1,9);L.append((np.stack([(2*t-1)*(c[0]-.09),c[1]-.17*(1-(2*t-1)**2)-.02,c[2]-.045-.035*(1-(2*t-1)**2)],1),np.full(9,.013),1)) # from across a hall
+    for k in range(0 if plain else N): # links, turned by turns: a chain, not a row of dots
         t=(k+.5)/N;f=lambda t:np.array([(2*t-1)*(c[0]-.09),c[1]-.17*(1-(2*t-1)**2)-.02,c[2]-.045-.035*(1-(2*t-1)**2)]);m=f(t);d=f(t+.01)-f(t-.01);d/=np.linalg.norm(d);u=np.cross(d,[0,0,1.]);u/=np.linalg.norm(u);w=np.cross(d,u);o=u if k%2 else w;g=np.linspace(0,2*np.pi,9);L.append((m+np.outer(np.cos(g)*.032,d)+np.outer(np.sin(g)*.018,o),np.full(9,.0075),1))
     P,I,_,_=tubes(L,4);parts.append((P,I,.9));b.drop('clasp');join(b,n0,next(n for n in b.M if n.startswith('cloak')),parts,np.array([.86,.86,.86]))
 def hem(b,colour,r=.022): # a turned, stitched edge all round the cloak

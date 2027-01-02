@@ -183,6 +183,7 @@ function ActorRenderer.start()
 			local dt = e.saved
 			e.saved = 0
 			if e.rig.detail then
+				if e.rig.range and e.rig:range(dist) then e.tinted = nil end -- near or far body (front)
 				local now_ = Speed.now
 				local fine = dist < now_.fine + (if e.fine then 2 else 0)
 				local shade = dist < now_.folk + (if e.shade then 2 else 0)

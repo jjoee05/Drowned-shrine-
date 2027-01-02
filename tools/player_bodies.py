@@ -15,7 +15,7 @@ LIST=[('mate1','rafe','ben',('waist','shirt','trousers','cuff','cloak','lining',
       ('mate3','ben',None,('apron',),'tam','#1f7046',None,'#54503c',dict(shirt='#b0a387',body='#8a6a26',edge='#4a3512',neck='#d9d0bd',belt='#3b2415',hem=-.36)),
       ('mate4','posy',None,('scarf',),'tam','#b0620f','#33201a','#70583c',dict(shirt='#b9ad93',body='#2f4a4c',edge='#16282a',neck='#c9a24a',hem=-.30))]
 if __name__=='__main__':
-    import tailor
+    import tailor,tempfile;sys.path.insert(0,'people');from far import far
     lend=have('rafe');only=sys.argv[1:]
     for who,base,shirt,off,boots,ink,hair,legs,kit in LIST:
         if only and who not in only:continue
@@ -29,3 +29,5 @@ if __name__=='__main__':
         if hair:
             for s in('hair','locks','brow'):b.paint(s,hair)
         tailor.outfit(b,**kit);tailor.clasp(b);tailor.hem(b,'#b08a3e');save(b,who)
+        for q in('browhair','placket'):b.drop(q) # seen from twenty studs and more: client/SkinRig:range changes him into this one (people/far.py is craft's)
+        tailor.clasp(b,plain=True);f=tempfile.mkdtemp();open(f+'/a.glb','wb').write(b.bytes());far(f+'/a.glb',f+'/b.glb',9000);save(Body(open(f+'/b.glb','rb').read()),who+'_far')
