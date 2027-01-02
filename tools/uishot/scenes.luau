@@ -421,6 +421,10 @@ local function orders(day) return function(W)
 	W.step(1.4)
 end end
 L.orders, L.orders2 = orders(20820), orders(20823)
+local function rank(n) return function(W) boot(W, { phase = "Day", day = 9, players = two }) W.UI.open("RankUp", { n = n, from = n - 1 }) W.step(2.4) end end
+local hr = hud(closing({ phase = "Day", day = 9, clock = 0.4, objective = "Somebody is at the counter." }))
+L.hudrank = function(W) W.player.GetAttribute = function(_, k) return if k == "Rank" then 3 else nil end return hr(W) end
+L.rank2, L.rank3, L.rank5 = rank(2), rank(3), rank(5)
 L.tradegift = trade({ theirs = { uid = "2", coins = 0, sealed = false, things = {} } })
 S.list = L
 local function demo(nights) return function(W) -- the graphics demo's buttons (client/Demo)
@@ -471,6 +475,7 @@ local function map(d, at) return function(W)
 	W.step(2)
 end end
 L.map = map({ phase = "Closing", day = 12, stage = 3, chapter = 3, players = { ["1"] = two["1"] }, flags = { missions = { oak = { n = 3, tries = 3 }, wood = { n = 1, tries = 2 }, bridge = { n = 0, tries = 1 } }, makers = { m6 = 1, m1 = 2, m5 = 4, m9 = 6, m13 = 8 } } }, "oak")
+L.maphall = function(W) L.map(W) W.ev(W.panel().root:FindFirstChild("Place_hall", true), "Activated"):Fire() W.step(0.4) end
 L.mapfirst = map({ phase = "Day", day = 1, stage = 1, chapter = 1, players = { ["1"] = two["1"] }, flags = {} })
 L.mapend = map({ phase = "Dawn", day = 60, stage = 6, chapter = 6, players = { ["1"] = two["1"] }, flags = { missions = { oak = { n = 3 }, wood = { n = 1 }, bridge = { n = 2 }, glade = { n = 1 }, church = { n = 1 }, cliffs = { n = 1 }, dragon = { n = 1 } }, makers = { m1 = 1, m2 = 1, m3 = 1, m4 = 1, m5 = 1, m6 = 1, m7 = 1, m8 = 1, m9 = 1, m10 = 1, m11 = 1, m12 = 1, m13 = 1 } } }, "lane")
 function S.run(name, w, h, device)

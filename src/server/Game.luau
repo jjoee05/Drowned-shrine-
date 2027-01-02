@@ -996,6 +996,8 @@ local function begin()
 	end
 	Game.resumed = not fresh and not Economy.dayDone -- the same morning again
 	State.patch({ title = State.NIL })
+	require("./RankSign").start(host) -- his seal in the Guild, in his own shop too
+	require("./GuildLetter").start()
 	Gate.cover(nil)
 	local t = 0
 	while not Players.world and t < 60 do t += task.wait(0.1) end

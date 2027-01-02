@@ -21,7 +21,7 @@ local function clock(s)
 end
 local function presses(i) return i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch or i.KeyCode == Enum.KeyCode.ButtonA or i.KeyCode == Enum.KeyCode.Return end
 return function(ui, d)
-	local root = Theme.stage(ui.canvas, 1840, 1000, { name = "Commissions", pad = 12 })
+	local root = Theme.stage(ui.canvas, 1840, 1000, { name = "Commissions", pad = if Theme.device() == "gamepad" then 100 else 24 })
 	local p = { root = root, style = "drop", context = "ui", full = true, dim = 0.55, openSound = "page" }
 	local v, at = d, os.clock()
 	local which = { 1, 1, 1 } -- which of his wands each card shows
@@ -29,7 +29,7 @@ return function(ui, d)
 	local sent = false
 	local cards, sigs = {}, {}
 	text(root, "The Guild's orders", 40, 0, 1000, 84, { font = F.title, size = 66, color = C.honey, v = "m" })
-	local time = text(root, "", 1040, 10, 690, 64, { font = F.hand, size = 36, color = C.cream, align = "r", v = "m", scaled = true, min = 26 })
+	local time = text(root, "", 1040, 10, 660, 64, { font = F.hand, size = 36, color = C.cream, align = "r", v = "m", scaled = true, min = 26 })
 	local note = text(root, "", 120, 930, 1600, 60, { font = F.hand, size = 40, color = C.cream, align = "c", v = "m", scaled = true, min = 28 })
 	local function say(t, good)
 		note.Text = t
@@ -65,11 +65,12 @@ return function(ui, d)
 		end
 		Theme.rule(c, 70, 530, W - 140, C.gilt)
 		if o.won then
-			text(c, `{o.won} brought the first and took the purse.`, 40, 542, W - 80, 46, { font = F.hand, size = 29, color = C.inkSoft, align = "c", v = "m", scaled = true, min = 21 })
-			text(c, `Yours still earns its worth and {o.rank} rank.`, 40, 588, W - 80, 42, { font = F.head, size = 30, color = INK, align = "c", v = "m", scaled = true, min = 22 })
+			text(c, `{o.won} brought the first and took the purse.`, 40, 536, W - 80, 48, { font = F.hand, size = 36, color = C.inkSoft, align = "c", v = "m", scaled = true, min = 21 })
+			text(c, `Yours still earns its worth. Rank +{o.rank}.`, 40, 586, W - 80, 48, { font = F.head, size = 36, color = INK, align = "c", v = "m", scaled = true, min = 27 })
 		else
-			Draw.coins(c, o.purse, W / 2 - 58, 566, 48, { color = INK, name = "Purse" .. i })
-			text(c, `purse for the first, on top of its worth, and {o.rank + 1} rank`, 40, 592, W - 80, 38, { font = F.hand, size = 27, color = C.inkSoft, align = "c", v = "m", scaled = true, min = 20 })
+			Draw.coins(c, o.purse, 112, 560, 50, { color = INK, name = "Purse" .. i })
+			text(c, "for the first one in", 276, 536, W - 306, 48, { font = F.head, size = 38, color = INK, v = "m", scaled = true, min = 28 })
+			text(c, `on top of its worth. Rank +{o.rank + 1}.`, 40, 586, W - 80, 48, { font = F.hand, size = 40, color = C.inkSoft, align = "c", v = "m", scaled = true, min = 30 })
 		end
 		if o.done then
 			Theme.waxSeal(c, W / 2, 724, 130, { color = C.wax, letter = "G", seed = i })
@@ -124,14 +125,14 @@ return function(ui, d)
 			Theme.sound("bad", { vol = 0.5 })
 		elseif q.paid then
 			local a = q.paid
-			say(if a.first then `First in the hall. {a.coins} coins, {a.purse} more for being first, and {a.rank} rank.` else `{a.coins} coins and {a.rank} rank. The Clerk writes your name down.`, true)
+			say(if a.first then `First in the hall. {a.coins} coins, {a.purse} more for being first. Rank +{a.rank}.` else `{a.coins} coins. Rank +{a.rank}. The Clerk writes your name down.`, true)
 			Theme.sound("seal")
 			Theme.sound("coins")
 		end
 		if hadPad then Theme.focus(p.first) end
 	end
 	for i = 1, 3 do cards[i] = { f = box(root, (i - 1) * (W + GAP), 92, W, 826, { name = "Card" .. i, z = 2 }) } end
-	p.close = Theme.closeButton(root, 1812, 40, function() ui.close() end)
+	p.close = Theme.closeButton(root, 1776, 42, function() ui.close() end)
 	ui.bin:add(UIS.InputEnded:Connect(function(k) if presses(k) then p.let() end end)) -- a finger that slid off
 	ui.bin:add(RunService.Heartbeat:Connect(function()
 		local left = math.max(0, v.left - (os.clock() - at))
@@ -150,7 +151,7 @@ return function(ui, d)
 		end
 	end))
 	show()
-	say("The same three hang in every hall tonight. Anybody's wand will do, bought or made.")
+	say(if v.cap then `The Clerk pays a shop your size up to {v.cap} coins an order.` else "The same three hang in every hall tonight. Anybody's wand will do, bought or made.")
 	if d.paid or d.refused then p.view(d) end
 	return p
 end

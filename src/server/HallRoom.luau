@@ -17,9 +17,25 @@ local MAP = "Area_hall"
 local Room: any = { gone = {} }
 local function desk() local m = script.Parent:FindFirstChild("CommissionDesk") return m and require(m) or nil end
 local function say(p, text, tone) Cast.toast("hall_say", {}, text, tone or "info", "bell", { p }) end
+local function ranks() local m = Shared:FindFirstChild("GuildRank") return m and require(m) or nil end -- craft's rules
+local function rankOf(uid): number?
+	local R, s = ranks(), Saves.saveOf(uid)
+	if not R or not s then return nil end
+	local ok, r = pcall(R.of, s)
+	return ok and type(r) == "table" and r.n or nil
+end
+local function rankWord(uid) local n = rankOf(uid) return n and require(Shared.GuildRank).of(Saves.saveOf(uid)).name or nil end
+local function seal(p) -- what his own screen and everybody's lockets read (client/RankView)
+	local n = rankOf(Players.uid(p))
+	if n and p:GetAttribute("Rank") ~= n then p:SetAttribute("Rank", n) end
+end
+local function shields(p) -- the thirteen over the fire: lit for whoever has found those shops (front's)
+	local m, s = Shared:FindFirstChild("HallShields"), Saves.saveOf(Players.uid(p))
+	if m and s then local ok, w = pcall(function() return require(m).word(s.flags or {}) end) if ok then p:SetAttribute("Makers", w) end end
+end
 local function enter(p)
 	if Room.gone[p] then return end
-	if Saves.open(p) and p.Parent and not Room.gone[p] then Cases.take(p) else Cases.refresh(true) end
+	if Saves.open(p) and p.Parent and not Room.gone[p] then seal(p) shields(p) Cases.take(p) else Cases.refresh(true) end
 end
 local function leave(p)
 	Table.rise(p)
@@ -53,10 +69,11 @@ function Room.start()
 		end
 	end
 	Board.saveOf = Saves.saveOf
+	Cases.rank, Board.rank = rankWord, rankWord
 	Board.start(require("./Hall")) -- only now: the hall has started us
 	local d = desk()
 	if d then
-		d.saveOf, d.write = Saves.saveOf, function(new, log) local ok = Saves.write(new, log) if ok then Cases.refresh() end return ok end
+		d.saveOf, d.write = Saves.saveOf, function(new, log) local ok = Saves.write(new, log) if ok then for uid in new do local p = Players.byUid(uid) if p then seal(p) end end Cases.refresh() end return ok end
 		d.blocked = Saves.isBusy
 		d.init()
 		Board.orders = d.show

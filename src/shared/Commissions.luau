@@ -12,13 +12,17 @@
 --   C.settle(save, board, orderId, wandId, uid, now) -> newSave, log | nil, reason     the whole thing on a COPY of a save ({ coins, wands = { [id] = wand }, guild }): nothing given is touched.
 --        Write newSave; only if that is safe call C.won(board, log). newSave.guild = { rank = points, orders = ledger }. reason may also be "gone" (no such order or wand)
 --   C.offer(save, order) -> { { id, wand, ok, why } }   his wands for this order: those that answer it, the least dear first, six at most; if none does, the one that comes nearest. {} = nothing near
---   C.view(board, save, now, nameOf) -> what the board in the hall is told: { left, orders = { order + { won = name|nil, done = true|nil, offer = C.offer(..) } } }
+--   C.view(board, save, now, nameOf) -> what the board in the hall is told: { left, cap = most an order pays this shop | nil, orders = { order + { won = name|nil, done = true|nil, offer = C.offer(..) } } }
 -- A wand somebody traded for counts: that is the point of the table. It is used up, so it counts once.
 local Items = require("./Items")
 local WandMath = require("./WandMath")
 local C = {}
 local DAY = 86400
 C.ledgerDays = 7
+-- the most one order pays a shop of this size, worth and purse together: about half of what the next shop costs. Without it a fine wand handed across the trading table
+-- and carried to the Clerk would buy a beginner his next two shops in a minute, round the day's limit on coins (Shared/TradeRules). From two floors up there is no limit
+C.CAP = { 30, 120, 300, 600 }
+function C.cap(save) return C.CAP[math.max(1, math.min(6, tonumber(save and save.stage) or 1))] end
 local function family(id) -- the gift, the theft and the plain thing are one core to whoever orders it
 	return (string.gsub(string.gsub(id, "_given$", ""), "_taken$", ""))
 end
@@ -139,6 +143,11 @@ function C.settle(save, board, orderId, wandId, uid, now)
 	g.orders = if type(g.orders) == "table" then g.orders else {}
 	local r, why = C.bring({ day = board.day, won = table.clone(board.won) }, g.orders, order, uid, wand, now)
 	if not r then return nil, why end
+	local cap = C.cap(save)
+	if cap then
+		r.coins = math.min(r.coins, cap)
+		r.purse = math.min(r.purse, cap - r.coins)
+	end
 	g.rank = (tonumber(g.rank) or 0) + r.rank
 	new.guild = g
 	new.wands[wandId] = nil
@@ -171,7 +180,7 @@ function C.offer(save, order)
 end
 function C.view(board, save, now, nameOf)
 	local done = save and type(save.guild) == "table" and save.guild.orders or {}
-	local v = { left = C.left(now), orders = C.orders(board.day) }
+	local v = { left = C.left(now), cap = C.cap(save), orders = C.orders(board.day) }
 	for _, o in ipairs(v.orders) do
 		local w = board.won[o.id]
 		o.won = if w then nameOf(w) or "somebody who has gone home" else nil
