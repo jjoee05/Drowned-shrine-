@@ -88,7 +88,7 @@ return function(Kit)
 	local function free(m, c, e) return function(x, z) return (near(x, z)) > m and clearing(x, z) > c and heart(x, z) > 25 and (x - HX) ^ 2 + (z - HZ) ^ 2 > (e + 3) ^ 2 and far(x, z, 7) end end
 	-- two or three good ones near enough to touch, then the crowd, then the dark behind the crowd
 	Still.pines(kit, land, { n = 9, x0 = -96, x1 = 96, z0 = -96, z1 = 104, s0 = 0.8, s1 = 1.05, gap = 26, near = true, placed = put, ok = function(x, z) local d = near(x, z) return d < 26 and free(14, 17, 17)(x, z) end })
-	Still.pines(kit, land, { n = 74, x0 = -106, x1 = 106, z0 = -106, z1 = 110, s0 = 0.62, s1 = 1.1, gap = 11, placed = put, ok = free(16, 18, 18) })
+	Still.pines(kit, land, { n = 66, x0 = -106, x1 = 106, z0 = -106, z1 = 110, s0 = 0.62, s1 = 1.1, gap = 11, placed = put, ok = free(16, 18, 18) })
 	for i = 1, 44 do
 		local a = i / 44 * 2 * math.pi + r(-0.05, 0.05)
 		local R = r(117, 136)
@@ -134,6 +134,36 @@ return function(Kit)
 		local a = i / 9 * 6.28 + r(-0.2, 0.2)
 		local x, z = HEART[1] + math.cos(a) * r(15, 21), HEART[2] + math.sin(a) * r(15, 21)
 		kit:prop(if i % 3 == 0 then "roots" else "fern", lean(x, z, r(0, 360)), if i % 3 == 0 then nil else MOSS, r(0.9, 1.3))
+	end
+	-- its sides (2 Jan): this is the first thing seen of the night, and it was a bare brown slope. Old firs lean in over the edge, stones have slid down between them, fern and moss hold the bank
+	do
+		local function clear(x, z, m, w) -- off the way out, and off the places where people arrive and leave
+			return near(x, z) > w and (x - HEART[1] + 6) ^ 2 + (z - HEART[2] + 14) ^ 2 > m * m and (x - HEART[1] + 17) ^ 2 + (z - HEART[2] + 7) ^ 2 > 25
+		end
+		local firs = {}
+		for i = 1, 8 do
+			local b, R = i / 8 * 6.283 + r(-0.16, 0.16), r(25, 31)
+			local x, z = HEART[1] + math.cos(b) * R, HEART[2] + math.sin(b) * R
+			if clear(x, z, 9, 7) and far(x, z, 7) then
+				Still.pine(kit, land, x, z, r(0.85, 1.25))
+				table.insert(firs, { x, z })
+			end
+		end
+		for i = 1, 15 do
+			local b, R = i * 2.399, 15 + (i * 0.618 % 1) * 12
+			local x, z = HEART[1] + math.cos(b) * R, HEART[2] + math.sin(b) * R
+			if clear(x, z, 8, 6) then
+				kit:prop(({ "boulder", "rock_b", "roots", "rock_b", "log" })[i % 5 + 1], lean(x, z, r(0, 360), if i % 5 == 0 then -0.9 else -0.3), MOSS, ({ 0.55, 1.5, 1.35, 1.9, 0.9 })[i % 5 + 1] * r(0.85, 1.15))
+			end
+		end
+		for i = 1, 30 do
+			local b, R = i * 2.399 + 0.7, 13.5 + (i * 0.618 % 1) * 17
+			local x, z = HEART[1] + math.cos(b) * R, HEART[2] + math.sin(b) * R
+			if clear(x, z, 5, 3.6) then kit:prop(if i % 9 == 0 then "night_bonnet" elseif i % 9 == 4 then "night_fungus" else "fern", lean(x, z, r(0, 360)), if i % 9 == 0 or i % 9 == 4 then nil else { colors = { leaf = kit.pick({ "#577055", "#667a57", "#5a7257" }) } }, r(0.8, 1.5)) end
+		end
+		-- what comes down of the moon, on the two banks that no lantern reaches
+		kit:light(land.at(HEART[1] + 15, HEART[2] - 3) * CF(0, 8, 0), { color = "#8fb2d6", brightness = 1.9, range = 30 })
+		kit:light(land.at(HEART[1] - 12, HEART[2] - 2) * CF(0, 9, 0), { color = "#8fb2d6", brightness = 1.2, range = 28 })
 	end
 	for i = 1, 5 do kit:prop("candle_cluster", land.at(HEART[1] + 13 * math.cos(i * 1.6 + 0.4), HEART[2] + 13 * math.sin(i * 1.6 + 0.4), i * 60), nil, 1) end
 	kit:light(land.at(HEART[1] + 12, HEART[2] + 5) * CF(0, 1.4, 0), { color = "#ffb566", brightness = 0.8, range = 14 })
