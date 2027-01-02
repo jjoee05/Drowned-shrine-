@@ -450,6 +450,7 @@ S.jobs = {
 }
 local function night(o, act) return function(W) local s = { phase = "Night", players = two, day = 6, stage = 5, chapter = 5, jobs = S.jobs, votes = { ["2"] = "wood" }, timer = 1e6 + 300 } for k, v in o or {} do s[k] = v end boot(W, s) W.fire("Open", "Jobs", {}) W.step(3.2) if act then act(W) end end end
 L.jobs = night(nil, function(W) W.panel().vote("wood") W.fire("State", { votes = { ["1"] = "wood", ["2"] = "wood" }, countdown = { at = 1e6 + 118, label = "Setting off", ready = 2, need = 2 } }, false) W.step(1.4) end)
+L.jobswait = night({ players = { ["1"] = two["1"] }, votes = {}, day = 2 }, function(W) W.panel().vote("wood") W.fire("State", { votes = { ["1"] = "wood" }, countdown = { at = 1e6 + 119, label = "Setting off", ready = 1, need = 1 } }, false) W.step(1) end) -- alone and signed: five seconds, and "Wait, not yet"
 L.jobsearly = night({ stage = 1, votes = {}, jobs = { S.jobs[1], (function() local j = table.clone(S.jobs[2]) j.unlocked = false return j end)(), S.jobs[8], S.jobs[10] } })
 local function candle(day, o, act) return function(W)
 	local s = { phase = "Dawn", players = two, day = day, stage = 3, chapter = 3, paper = W.require("src/shared/Story/Newspaper").issue(day, 3) }

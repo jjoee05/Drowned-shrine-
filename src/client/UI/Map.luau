@@ -64,7 +64,15 @@ return function(ui, d)
 		return false
 	end
 	if Players.LocalPlayer:GetAttribute("TourOK") == true and D().phase ~= "Hall" then -- the owner's second way into his test hall (Jamie, 2 Jan 16:02: he could not find the first). Nobody else sees it; the server asks again who he is
-		Theme.brassButton(sheet, 34, MH - 128, 430, 96, { text = "Test the Guild Hall", size = 42, name = "TestHall", z = 20, on = function()
+		local sure = 0
+		local b
+		b = Theme.brassButton(sheet, 34, MH - 128, 430, 96, { text = "Test the Guild Hall", size = 42, name = "TestHall", z = 20, on = function()
+			if os.clock() - sure > 4 or os.clock() - sure < 0.35 then -- one stray tap never takes him anywhere (Jamie, 2 Jan 16:29): it asks, and the yes is a second tap that is not a double one
+				if os.clock() - sure > 4 then sure = os.clock() end
+				Theme.label(b).Text = "Tap again to go"
+				task.delay(4, function() if b.Parent then Theme.label(b).Text = "Test the Guild Hall" end end)
+				return
+			end
 			ui.send("Tour", "hall")
 			ui.close()
 		end })
