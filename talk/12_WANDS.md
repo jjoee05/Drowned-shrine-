@@ -105,6 +105,7 @@ Steps: 1 and 2 are both Common. "Model": 18 are in the game, 32 are to be built.
 
 ## Done
 - **Round 1** (5 of 50): Candle-End, Porridge Spoon, Tin Whistle, Tent Peg, Hearth Besom. Pictures: `shots/wands/round1/` on `wandshop-wands`.
+- **Round 2** (10 of 50): Clerk's Quill, Rolling Pin (new); Street Twig, Butter-Knife, Chair Leg (their own fights at last). `shots/wands/round2/`.
 
 ## Needed from others (one line each on your row, please)
 - **HANDS:** I add `Arts.kinds[...]` and a third part, `ward`, to what `Arts.of` returns; `light`, `heavy`, `stats` keep their fields. What must I not break?
