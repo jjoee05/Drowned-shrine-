@@ -74,6 +74,7 @@ local function manners(M, hollow, mid)
 	local function hurt(res) if res == "hit" then hits += 1 H.voices(M, -3) end end
 	local function bow() -- ward it, or better, send it back
 		Actor.anim(hollow, "bow")
+		M:cue("fin_act", { act = "bow" })
 		Combat.tell(hollow, { time = 1.25, kind = "bolt", color = color })
 		M:sound("tell_bolt", hollow.Position)
 		M:wait(1.25)
@@ -94,6 +95,7 @@ local function manners(M, hollow, mid)
 		Actor.move(hollow, Kit.face(hollow.Position, dir), 0)
 		hollow:SetAttribute("Aim", M:pos(p))
 		M:anim(hollow, "point")
+		M:cue("fin_act", { act = "sign" })
 		M:sound("quill", hollow.Position, { vol = 1 })
 		for _, a in { -0.33, 0.33 } do
 			local v = (CFrame.fromAxisAngle(V3(0, 1, 0), a) * CFrame.new(dir)).Position
@@ -132,6 +134,7 @@ local function manners(M, hollow, mid)
 	local function slip(line) -- the opening
 		open = true
 		M:goal("opening")
+		M:cue("fin_act", { act = "open" })
 		Actor.anim(hollow, "nervous")
 		cold(M, hollow, line or "h_open", { mood = "surprised", anim = false })
 		local limit = TUNE.open + d.voices / 40 + easy * 0.8

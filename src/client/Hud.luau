@@ -158,7 +158,10 @@ local function writeGoal(str, title)
 end
 function Hud.objective(str)
 	goal.mine = str
-	writeGoal(str or "", nil)
+	if str == nil then -- and the game's own again
+		local d = ClientState.data
+		writeGoal(d.objective or "", d.mission and d.mission.title or nil)
+	else writeGoal(str, nil) end
 end
 local put = Theme.put
 local function stepGoal(dt)

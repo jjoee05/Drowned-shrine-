@@ -128,11 +128,23 @@ return function(C)
 		hush, hushD = nil, nil
 		C:hint(nil)
 	end
+	-- what he is about, and what one does about it, each time as it comes: three rules at once in the top line were three too many
+	local ACT = { bow = { "Ward", "He bows: raise your ward", 2.2 }, sign = { "Move", "He signs: get off the lines", 2 }, open = { "Cast", "Now! Hit him", 2.6 } }
+	local acts = 0
+	C:on("fin_act", function(d)
+		local a = ACT[d.act]
+		if not a then return end
+		acts += 1
+		local mine = acts
+		C:hint(a[1], a[2])
+		C:after(a[3], function() if acts == mine then C:hint(nil) end end)
+	end)
 	C:on("fin_hush", function(d)
 		hushOff()
 		hushD = d
 		hush = C:ui("hush", { label = "He has a finger to his lips" })
-		C:hint(nil, nil)
+		acts += 1
+		C:hint("Move", "Not a step, not a sound")
 		C:sound("amb_hush", nil, { vol = 0.5, fade = 0.3 })
 	end)
 	local loud = 0
@@ -149,6 +161,9 @@ return function(C)
 	local truth, shades, noiseT = nil, nil, 0
 	local LITTLE = { "creak_soft", "lathe_loop", "murmur", "step_wood", "paper", "carve", "quill", "teacup" }
 	C:on("fin_true", function(d)
+		acts += 1
+		if next(d) == nil then C:hint(nil) else C:hint("Cast", "Every false one fails somewhere. Cast at the true one") end
+		C:after(6, function() C:hint(nil) end)
 		truth = d.a
 		if not shades and truth then
 			shades = {}

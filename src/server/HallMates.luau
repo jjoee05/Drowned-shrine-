@@ -189,11 +189,11 @@ end
 local function fight(m, foe) -- one bout, with the blows of the night: a wind-up one can see, a bolt one can ward, parry or step out of
 	local part = m.part
 	local ring = Maps.marker("Ring", MAP).Position
-	local e = Combat.enemy(part, { hp = 1e6, radius = 1.3, height = 3.2, slack = 1 })
+	local e = Combat.enemy(part, { hp = Duel.HP, radius = 1.3, height = 3.2, slack = 1 })
 	e.filter = function(_, n, info) -- what reaches him counts on the floor's own bar, as between two players
 		n = (if info.parry then 14 elseif info.kind == "heavy" then 17 else 9) * rnd(0.9, 1.1)
 		Combat.struck(m, n, info.by, info)
-		return n
+		return math.min(n, e.hp - 0.5) -- the bar over his head goes with the one on the floor; he never dies of it
 	end
 	local turn, way, nextAt, t = rnd(0, 6), 1, os.clock() + 1.4, os.clock()
 	Actor.anim(part, "idle")
@@ -216,7 +216,7 @@ local function fight(m, foe) -- one bout, with the blows of the night: a wind-up
 			turn += 1
 			local heavy = turn % 4 == 0
 			nextAt = t + (if heavy then 2.6 else rnd(1.5, 2.2))
-			Combat.tell(part, { time = if heavy then 0.85 else 0.5, kind = "cast", color = "#9fc4ff" })
+			Combat.tell(part, { time = if heavy then 0.85 else 0.5, kind = "bolt", color = "#9fc4ff" })
 			Actor.anim(part, "cast")
 			task.spawn(function()
 				task.wait(if heavy then 0.85 else 0.5)
