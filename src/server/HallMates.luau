@@ -302,6 +302,7 @@ local function carriage(m)
 			for _, p in q.members do if p ~= m then table.insert(who, p) end end
 			hall.leave(m)
 			m.rest = os.clock() + 12
+			for _, p in who do board.shut(p) end -- he has left it
 			Gate.cover(`{m.DisplayName}'s shop`, "Mind the step.", who)
 			task.wait(3.5)
 			Gate.lift(who)

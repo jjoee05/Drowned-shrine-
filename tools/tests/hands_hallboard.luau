@@ -45,6 +45,14 @@ do
 	ok(look().mine == nil, "put away again")
 	w.run(2)
 	ok(#look().shops >= 1, "and there is a shop with a seat for him")
+	local hers = look().shops[1]
+	press("ask", hers and hers.uid)
+	w.run(5)
+	ok(look().mine and not look().mine.lead and not look().mine.going, "he sits in her carriage, and it waits until he is ready")
+	w.run(8)
+	ok(look().mine ~= nil, "it still waits")
+	press("ready", true) w.run(3)
+	ok(look().mine == nil and p.Parent ~= nil, "ready: it drives, and he is back")
 end
 -- 2. a real hall
 do
