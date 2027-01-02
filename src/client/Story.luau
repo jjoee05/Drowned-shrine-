@@ -682,6 +682,7 @@ end
 unveil_ = unveil
 films.NewCart = { phases = { Closing = true, Dawn = true, Night = true }, seconds = 14, play = function(film, p)
 	black(true, 0.7)
+	task.delay(0.9, function() call("RealSurfaces", "move", true) task.wait(5) call("RealSurfaces", "move", false) end) -- in the dark: its surfaces before the lamps
 	film:after(1.0, function() unveil(film, p, ({ "Area_road", "Area_road2", "Area_road3" })[p.cart] or "Area_road2", require(Shared.DayUnveil).DARK - 1) end)
 	return true
 end }
@@ -695,10 +696,12 @@ films.ShopUpgrade = { phases = { Closing = true, Dawn = true, Night = true }, se
 	task.spawn(function() -- dark until the last wall is here, not until the clock says so (2 Jan)
 		local t0, name = os.clock(), "Shop" .. tostring(p.to)
 		task.wait(0.3)
-		while run == film and os.clock() - t0 < 10 and not (call("ShopBuild", "whole", name) == true and os.clock() - t0 > 2.2) do
+		call("RealSurfaces", "move", true)
+		while run == film and os.clock() - t0 < 10 and not (call("ShopBuild", "whole", name) == true and (call("RealSurfaces", "left") or 0) == 0 and os.clock() - t0 > 2.2) do
 			film.length = os.clock() - t0 + 1.2
 			task.wait(0.2)
 		end
+		call("RealSurfaces", "move", false)
 		if run == film then
 			local was = workspace:FindFirstChild("Shop" .. (tonumber(p.to) or 3) - 1)
 			for _, d in if was then was:GetDescendants() else {} do if d:IsA("BasePart") then d.Transparency = 1 elseif d:IsA("Light") or d:IsA("SurfaceGui") or d:IsA("ParticleEmitter") then d.Enabled = false end end

@@ -12,13 +12,14 @@ local Show = luau.load(fs.readFile("src/shared/BuildShow.luau"), { debugName = "
 local function signal() local s = { l = {} } function s:Connect(f) table.insert(s.l, f) return { Disconnect = function() s.dead = true end } end function s:Fire(...) for _, f in s.l do f(...) end end return s end
 local function world(from)
 	local w = { maps = {}, frame = signal(), cut = nil, cam = { mode = "play" }, events = {}, folder = nil }
+	w.real = { move = function(on) w.moving = on end, left = function() return w.bare or 0 end }
 	w.maps["Shop" .. from] = from >= 3 and One.build(Kit.new("Shop" .. from, 3), from) or require("../../world/Shop" .. from)(Kit)
 	local cam = { cutscene = function(fn) w.cam.mode = "cutscene" w.fn = fn return {} end, release = function() w.cam.mode = "play" end, setUIMode = function(on) w.cam.ui = on end, shake = function() end }
 	local mods = { Net = { on = function(_, f) w.cut = f end }, Signal = { new = signal }, BuildShow = Show, Camera = cam }
 	local env = { CFrame = R.CFrame, Vector3 = R.Vector3, Enum = { BulkMoveMode = { FireCFrameChanged = 0 } }, Instance = { new = function(c) local i = R.Instance.new(c) w.folder = i return setmetatable({}, { __index = function(_, k) if k == "Destroy" then return function() w.gone = true i:Destroy() end end return i[k] end, __newindex = function(_, k, v) if k ~= "Parent" then i[k] = v end end }) end } }
 	env.game = { GetService = function(_, s) return if s == "RunService" then { RenderStepped = w.frame } else { WaitForChild = function() return mods end } end }
 	env.workspace = { FindFirstChild = function(_, k) return w.maps[k] end, BulkMoveTo = function(_, p, c) for i, q in p do q.CFrame = c[i] end end }
-	env.script = { Parent = { FindFirstChild = function(_, k) return if k == "Camera" then cam else nil end } }
+	env.script = { Parent = { FindFirstChild = function(_, k) return if k == "Camera" then cam elseif k == "RealSurfaces" then w.real else nil end } }
 	env.require = function(m) return m end
 	w.M = luau.load(string.gsub(fs.readFile("src/client/ShopBuild.luau"), "c%.Parent = s%.folder", "c.Parent = nil"), { debugName = "ShopBuild", environment = env })()
 	w.M.init() w.M.start()
@@ -77,8 +78,10 @@ for step = 4, 6 do
 		if a < n and b < m then holes += 1 end
 		if t > 1.45 and a > 0 and b > 0 then double += 1 end
 		if b == m and not rose then rose = t end
+		w.bare = if t < 8 then 5 else 0 -- the last surface is on at 8 s
 	end
 	check(holes == 0, `step {step}, a slow phone: {holes} frames with walls missing`)
+	check(w.moving == false and rose and rose >= 8, `step {step}: shown before its surfaces were on ({rose}), or the hurry never ended`)
 	check(double <= 1, `step {step}, a slow phone: two houses in one place for {double} frames`)
 	check(not w.M.busy() and w.cam.mode == "play", `step {step}, a slow phone: stuck`)
 	print(string.format("  step %d on a slow phone: the new house stands at %.1f s, no frame without walls", step, rose or -1))
