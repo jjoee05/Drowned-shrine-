@@ -65,6 +65,25 @@ end
 function Actor.pace(speed: number, since: number, left: number): number
 	return math.max(0.7, math.min(speed, speed * (0.3 + since * 1.25), 0.8 + left * 1.7))
 end
+-- turns on the spot as a person does: the eyes go first (attribute Turning, read by client/ActorRenderer), then the body, softly begun and softly ended, no faster than feet can follow. Yields. on = asked at every step; false: he leaves it
+function Actor.turn(p: Part, to: CFrame, on: (() -> boolean)?): boolean
+	local from, at = p.CFrame.Rotation, p.Position
+	local angle = math.acos(math.clamp(from.LookVector:Dot(to.LookVector), -1, 1))
+	local n = math.max(3, math.ceil((0.25 + 0.5 * angle) / 0.05)) -- a quarter turn: a second
+	local done = true
+	if angle > 0.5 then
+		p:SetAttribute("Turning", at + to.LookVector * 9 + Vector3.new(0, 4.7, 0))
+		task.wait(0.14)
+	end
+	for i = 1, n do
+		if not p.Parent or (on and not on()) then done = false break end
+		local q = i / n
+		Actor.move(p, CFrame.new(at) * from:Lerp(to.Rotation, q * q * (3 - 2 * q)), 0)
+		task.wait(0.05)
+	end
+	p:SetAttribute("Turning", nil)
+	return done and p.Parent ~= nil
+end
 -- walks in a straight line (or through points); yields. Returns false if the actor went away.
 -- set by server/Customers: how to get past other people. (p, dir, v, dt, state) → position, speed, or nil: straight on. Without it: straight on
 Actor.steer = nil :: any
@@ -105,13 +124,7 @@ function Actor.walk(p: Part, points: { Vector3 }, speed: any, face: CFrame?): bo
 	Actor.anim(p, "idle")
 	p:SetAttribute("Speed", 0)
 	if face then
-		local from = p.CFrame.Rotation
-		local turn = math.max(4, math.ceil(math.acos(math.clamp(from.LookVector:Dot(face.LookVector), -1, 1)) / 0.16)) -- as fast as feet can follow
-		for i = 1, turn do
-			if not p.Parent then return false end
-			Actor.move(p, CFrame.new(p.Position) * from:Lerp(face.Rotation, i / turn))
-			task.wait(0.05)
-		end
+		if not Actor.turn(p, face.Rotation) then return false end
 	end
 	return p.Parent ~= nil
 end
