@@ -3,7 +3,7 @@
 --   People.start(o)   o = { saveOf(uid), rank(uid) → n, name, sit(a, b) → bool two people to a free table, hall = server/Hall, duel = server/HallDuel, free(player) → bool }
 -- Everything two people do together is asked first and agreed to: nobody is ever sat down, driven off or fought without his own yes.
 -- Net "Person" → client: a view { uid, name, rank, rankName, shop = { stage, day, n = wands made }?, wand?, can = { trade, duel, join }, join = "ask"|"invite"|"along" }      client → (uid, "look"|"trade"|"duel"|"join")
--- Net "Ask" → client: { id, title, text, yes, no, seconds } | { id, gone = true }          client → (id, bool)
+-- Net "Slip" → client: { id, title, text, yes, no, seconds } | { id, gone = true }          client → (id, bool)
 local Shared = game:GetService("ReplicatedStorage").Shared
 local Net = require(Shared.Net)
 local Prompt = require(Shared.Prompt)
@@ -16,12 +16,13 @@ local told: { [any]: { [Player]: number } } = {} -- party → who has been annou
 local quiet: { [string]: number } = {} -- from:to:kind → not again before
 local serial = 0
 local pressed: { [Player]: number } = {}
+local acting: { [Player]: number } = {}
 local function say(p, text, tone) Cast.toast("hall_say", {}, text, tone or "info", "bell", { p }) end
 local function slip(from: Player, to: Player, kind: string, words, yes, no)
 	serial += 1
 	local id = serial
 	open[id] = { from = from, to = to, kind = kind, till = os.clock() + People.SECONDS, yes = yes, no = no }
-	Net.fire(to, "Ask", { id = id, title = words[1], text = words[2], yes = words[3], no = words[4] or "Not now", seconds = People.SECONDS - 1 })
+	Net.fire(to, "Slip", { id = id, title = words[1], text = words[2], yes = words[3], no = words[4] or "Not now", seconds = People.SECONDS - 1 })
 	return id
 end
 local function waiting(to: Player): boolean for _, a in open do if a.to == to then return true end end return false end
@@ -98,12 +99,13 @@ function People.step()
 	local t = os.clock()
 	for id, a in open do
 		if t > a.till or not a.from.Parent or not a.to.Parent then
-			if a.to.Parent then Net.fire(a.to, "Ask", { id = id, gone = true }) end
+			if a.to.Parent then Net.fire(a.to, "Slip", { id = id, gone = true }) end
 			close(id, a, false)
 		end
 	end
 	for k, x in quiet do if x < t then quiet[k] = nil end end
 	for p in pressed do if not p.Parent then pressed[p] = nil end end
+	for p in acting do if not p.Parent then acting[p] = nil end end
 	for _, p in Players.list() do mark(p) end
 	-- the party: whoever asks for a seat is announced to the owner with a slip; the small signs on people's backs (server/Hall) are not needed beside the page
 	for leader, q in O.hall.parties do
@@ -124,16 +126,38 @@ function People.step()
 		for x, id in told[q] do
 			if not q.asks[x] then -- answered at the Board meanwhile, or he has changed his mind
 				told[q][x] = nil
-				if open[id] then open[id] = nil if leader.Parent then Net.fire(leader, "Ask", { id = id, gone = true }) end end
+				if open[id] then open[id] = nil if leader.Parent then Net.fire(leader, "Slip", { id = id, gone = true }) end end
 			end
 		end
 	end
 	for q in told do if O.hall.parties[q.leader] ~= q then told[q] = nil end end
 end
+-- THE FOUR GESTURES: everybody sees them, they end by themselves, and nobody can go on and on
+People.GREET = { bow = 2, present = 3.5, wave = 1.9, beckon = 2.5 }
+function People.greet(p: Player, what)
+	local life = type(what) == "string" and People.GREET[what]
+	local t = os.clock()
+	if not life or (acting[p] or -9) > t or not Players.isUp(p) or p:GetAttribute("Anim") ~= "idle" then return false end
+	local w = what == "present" and O.shown and O.shown(Players.uid(p)) or nil
+	if what == "present" then
+		if not w then say(p, "You have no wand in your glass yet.") return false end
+		if not p:GetAttribute("Holding") then p:SetAttribute("Holding", require(Shared.Items).wandModel(w)) else w = nil end
+	end
+	acting[p] = t + life + 0.4
+	p:SetAttribute("AnimT0", workspace:GetServerTimeNow())
+	p:SetAttribute("Anim", what)
+	task.delay(life, function()
+		if not p.Parent then return end
+		if p:GetAttribute("Anim") == what then p:SetAttribute("Anim", "idle") p:SetAttribute("AnimT0", workspace:GetServerTimeNow()) end
+		if w and not (O.duel and O.duel.busy(p)) then p:SetAttribute("Holding", nil) end
+	end)
+	return true
+end
 function People.start(o)
 	O = o
+	Net.on("Greet", People.greet)
 	Net.on("Person", People.press)
-	Net.on("Ask", function(p, id, yes)
+	Net.on("Slip", function(p, id, yes)
 		local a = type(id) == "number" and open[id]
 		if a and a.to == p then close(id, a, yes == true) end
 	end)

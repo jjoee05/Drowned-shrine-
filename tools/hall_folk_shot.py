@@ -10,6 +10,8 @@ def cf(c):M=np.eye(4);M[:3,3]=c[:3];M[:3,:3]=np.array(c[3:12]).reshape(3,3);retu
 W=open('src/shared/HallFolkWords.luau').read();L=[]
 for m in re.finditer(r'\{ id = "(\w+)", who = "(\w+)".*?at = \{ ([-\d.]+), ([-\d.]+) \}.*?face = \{ ([-\d.]+), ([-\d.]+) \}.*?anim = "(\w+)"',W):L.append((m[2],*map(float,m.groups()[2:6]),m[7]))
 L.append((re.search(r'WHO = "(\w+)"',open('src/shared/ClerkWords.luau').read())[1],12,12.6,4,6,'talk'))
+if os.environ.get('MATES'): # the four players as others see them (tools/player_bodies.py), side by side before the hearth; MATES=1 from the front, 2 from behind
+    L=[(f'mate{i+1}',-3.6+2.4*i,70,-3.6+2.4*i,60 if os.environ['MATES']=='1' else 80,'idle') for i in range(4)]
 json.dump([dict(who=w,anim=a,times=[7.0],seed=i*3+2,look=[.3,4.8,-6]) for i,(w,_,_,_,_,a) in enumerate(L)],open('/tmp/hf_in.json','w'))
 subprocess.run(['../bin/lune','run','tools/folk_pose','/tmp/hf_in.json','/tmp/hf_out.json'],check=True)
 P=json.load(open('/tmp/hf_out.json'));base=json.load(open('build/maps/Area_hall.json'));raw=[]
@@ -20,4 +22,4 @@ for (who,x,z,fx,fz,a),fr in zip(L,P):
         at=m['primitives'][0]['attributes'];p=acc(at['POSITION']);q=acc(at['NORMAL']);J=acc(at['JOINTS_0']).astype(int);w=acc(at['WEIGHTS_0']);c=acc(at['COLOR_0'])[:,:3]/255. if 'COLOR_0' in at else np.ones((len(p),3))*.7
         A=np.einsum('vk,vkij->vij',w/np.maximum(w.sum(1,keepdims=True),1e-6),M[J]);p=np.einsum('vij,vj->vi',A[:,:3,:3],p)+A[:,:3,3];q=np.einsum('vij,vj->vi',A[:,:3,:3],q);q/=np.maximum(np.linalg.norm(q,axis=1,keepdims=True),1e-6)
         ix=acc(m['primitives'][0]['indices']).ravel().astype(int);raw.append(dict(p=p[ix].ravel().round(4).tolist(),n=q[ix].ravel().round(3).tolist(),c=c[ix].ravel().round(3).tolist(),kind=m['name'].split('_')[-1],piece=m['name']))
-base['beasts']=[{'raw':raw}];base['name']='HallPeople';json.dump(base,open('build/maps/HallPeople.json','w'));print(len(L),'people',sum(len(r['p']) for r in raw)//9,'triangles')
+base['beasts']=[{'raw':raw}];N='HallMates' if os.environ.get('MATES') else 'HallPeople';base['name']=N;json.dump(base,open(f'build/maps/{N}.json','w'));print(len(L),'people',sum(len(r['p']) for r in raw)//9,'triangles')

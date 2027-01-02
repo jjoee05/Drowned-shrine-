@@ -49,6 +49,7 @@ if process.env.SKEL then -- a made person's own skeleton { bone = { parent, x, y
 end
 local rig = setmetatable({ name = model, d = d, look = { groups = {}, colors = {} }, scale = 1, pose = {}, world = {}, mem = {}, person = process.env.SKEL and model or nil, items = {}, root = R.CFrame.new(), setColor = function() end, showGroup = function() end, pieces = function() return {} end }, Rig)
 local fn = fs.isFile("src/client/Anim/" .. model .. ".luau") and load("src/client/Anim/" .. model .. ".luau") or function() end
+if fs.isFile("src/client/Anim/hands_gestures.luau") then load("src/client/Anim/hands_gestures.luau") end -- the hall's two gestures (hands)
 local out, want = {}, {}
 for t in string.gmatch(times, "[^,]+") do table.insert(want, tonumber(t)) end
 local s = { anim = anim, animT = 0, speed = attrs.Speed or (anim == "walk" and 7 or anim == "run" and 14 or 0), tells = {}, seed = attrs.Seed or 3, mood = attrs.Mood, attr = function(n) return attrs[n] end, who = attrs.Who_, root = R.CFrame.new() }

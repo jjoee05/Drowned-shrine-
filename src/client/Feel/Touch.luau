@@ -21,6 +21,7 @@ local PLACE = {
 	Map = { x = 168, y = 262, d = 50, text = "Map", tone = "#4f4220" },
 	Flick = { x = 208, y = 214, d = 50, text = "Trick", tone = "#3a2415" },
 	Inspect = { x = 102, y = 262, d = 50, text = "Look", tone = "#3a2415" },
+	Greet = { x = 234, y = 262, d = 50, text = "Greet", tone = "#3d6f5a" }, -- only in the Guild Hall
 	Pause = { x = 36, y = 318, d = 44, text = "", tone = "#3a2415" },
 }
 Touch.PLACE = PLACE -- the pause board draws the phone from this
