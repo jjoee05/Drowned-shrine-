@@ -92,6 +92,15 @@ function Night.play(def): any
 	local total = minutes * 60 + (if def.home then 0 else Economy.effect("night"))
 	local live = { id = def.id, area = def.area, players = {}, leaving = {}, over = false, why = nil, cleanup = {}, haul = {}, bags = {}, stop = t0 + total }
 	Night.live = live
+	if def.id == "forage" or def.id == "commission" then -- somebody else's errand in a place we have changed: the oak that fell last night does not stand there again
+		local ok, e = pcall(function()
+			local place = require(Shared.WorldMap).byArea[def.area]
+			local undo = place and require("./Stroll").after[place.id]
+			undo = undo and undo(map, flags)
+			if undo then table.insert(live.cleanup, undo) end
+		end)
+		if not ok then warn("[Night] after: " .. tostring(e)) end
+	end
 	local bag = 4 + Economy.effect("bag")
 	local ms: any = { id = def.id, title = def.title or def.id, objective = "", step = "", bars = {}, haul = live.haul }
 	local function push() State.patch({ mission = ms }) end
