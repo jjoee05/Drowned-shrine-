@@ -55,6 +55,7 @@ return {
 	brack = { age = 0.44, weight = 0.95, male = false, pace = 4.6, voice = { 2, -3, 1.0 } },
 	pip = { age = 0.05, weight = 0.22, male = false, pace = 5.4, voice = { 2, 3, 1.15 } },
 	-- the players as others see them (tools/player_bodies.py): each walks as the one he was made from
+	clerk = { age = 0.88, weight = 0.20, male = true, pace = 3.7, voice = { 1, 0, 0.92 } }, -- the Guild's Clerk (tools/folk_kin.py clerk)
 	mate1 = { age = 0.00, weight = 0.25, male = true, pace = 4.54, voice = { 1, 3, 1.08 } },
 	mate2 = { age = 0.14, weight = 0.30, male = true, pace = 4.50, voice = { 7, 2, 1.1 } },
 	mate3 = { age = 0.00, weight = 0.50, male = true, pace = 4.50, voice = { 1, 2, 1 } },

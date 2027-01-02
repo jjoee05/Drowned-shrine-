@@ -32,12 +32,15 @@ def settle(b): # locks were as thick as fingers and each lit by itself: worms. T
     for n in G:
         M=b.M[n];z=len(M['POSITION']);kk=k[a:a+z];a+=z;M['POSITION']=u2[kk].astype(np.float32);N=M['NORMAL'].astype(float);N/=1 if M['NORMAL'].dtype==np.float32 else np.iinfo(M['NORMAL'].dtype).max
         out=(N*d[kk]).sum(1);f=(SHELL*np.clip((out+.6)/.6,0,1))[:,None];N=N*(1-f)+sh[kk]*f;N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-6);M['NORMAL']=N.astype(np.float32) if M['NORMAL'].dtype==np.float32 else (N*np.iinfo(M['NORMAL'].dtype).max).round().astype(M['NORMAL'].dtype)
-BOLT={'Felt':1.15,'Linen':1.32,'Tweed':1.62,'Knit':.93,'Leather':1.55} # studs of cloth on one sheet
+BOLT={'Felt':.60,'Linen':.55,'Tweed':1.08,'Knit':.93,'Leather':1.55} # studs of cloth on one sheet
+FINER={'Linen':2.4,'Tweed':1.5} # what came with a picture already: thread size too. Linen read as popcorn knit from close by (2 Jan); the sheets themselves are less deep since then
 def weave(b): # cuffs, sashes, fringes and two hats lay on one single point of their sheet and were smooth as plastic; on robes the felt was pulled long over the chest. Felt has no direction: all of it is laid from the side it looks to
+    done=set()
     for n,m in b.M.items():
         k=n.split('_')[-1]
         if k not in BOLT: continue
         T=m['I'].reshape(-1,3).astype(int);U=m.get('TEXCOORD_0')
+        if k in FINER and U is not None and n not in done: U=m['TEXCOORD_0']=(U.astype(float)*FINER[k]).astype(np.float32);done.add(n)
         if k!='Felt' and U is not None and (np.ptp(U.astype(float)[T],axis=1).max(1)<1e-5).mean()<.2: # it lies well, but for the places where it is pulled long and smooth (shoulders, under the arm): only those are laid anew
             P=m['POSITION'].astype(float);V=U.astype(float);f=np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]]);A=np.linalg.norm(f,axis=1);x,y=V[T[:,1]]-V[T[:,0]],V[T[:,2]]-V[T[:,0]];B=np.abs(x[:,0]*y[:,1]-x[:,1]*y[:,0]);l0=np.stack([np.linalg.norm(P[T[:,j]]-P[T[:,(j+1)%3]],axis=1)/np.maximum(np.linalg.norm(V[T[:,j]]-V[T[:,(j+1)%3]],axis=1),1e-6) for j in range(3)],1).max(1);md=np.median(l0);bad=(A>1e-7)&((B/np.maximum(A,1e-9)<.38/BOLT[k]**2)|(l0>2.6*md))
             if not bad.any(): continue

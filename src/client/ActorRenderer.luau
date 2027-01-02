@@ -6,6 +6,7 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
 local Shared = RS:WaitForChild("Shared")
+local Broom = require("./Anim/folk_broom") -- held with two hands (characters)
 local Rig = require(Shared.Rig)
 local StandIns = require("./StandIns")
 local SkinRig = require("./SkinRig")
@@ -48,7 +49,7 @@ local function carry(e)
 		e.held = nil
 	end
 	if type(name) ~= "string" or e.held or not e.rig.d.bones.GripR then return end
-	local look = { scale = 0.66 }
+	local look = { scale = if name == "broom" then Broom.SCALE else 0.66 }
 	local c = ClientState.data.customer
 	local wand = c and c.wandId and ClientState.data.wands[c.wandId]
 	if e.inst:IsA("Player") then wand = ClientState.data.wands and ClientState.data.wands["hand_" .. e.inst.UserId] or wand end -- a player in the Guild Hall holds his own (server/HallRoom)
@@ -244,6 +245,7 @@ function ActorRenderer.start()
 				if hit and ActorRenderer.heard then ActorRenderer.heard(e.rig:boneCF("HandR"), e.s and e.s.seed or 0, hit) end
 			end
 			local grip = e.held and e.rig:boneCF("GripR")
+			if grip and e.held.name == "broom" then grip = Broom.cf(grip, e.rig:boneCF("GripL"), cf, e.anim == "sweep" or e.s.anim == "sweep") end -- both hands on it (characters, 2 Jan)
 			if grip then e.held:apply(grip) end
 		end
 	end)

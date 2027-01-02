@@ -94,3 +94,20 @@ def onepiece(b,thin=False):
     f=np.cross(rest[I[:,1]]-rest[I[:,0]],rest[I[:,2]]-rest[I[:,0]]);c=rest[I].mean(1);s=(f[:,2]*(c[:,2]-cz0))[np.abs(c[:,0])<.3].sum()
     if s<0: I=I[:,::-1]
     drop=np.isin(l[T[:,0]],[body]+([] if cape is None else [cape])+list(sl.values()));m['I']=T0[~drop].ravel().astype(np.uint32);top_=dict(m);b.add('robetop_Felt','robe_Felt',rest,I,C_,{x:W[:,i] for i,x in enumerate(nm) if W[:,i].max()>.005});return len(I)
+def office(b): # the Clerk of the Guild: two white bands at the neck, and a brass chain with the hooked wand on its medal. Laid on the finished gown, so they lie on the cloth
+    if 'tassel_Knit' not in b.M or 'robetop_Felt' not in b.M: return
+    from folk_cloth import rays,full,near
+    from folk_kin import lin,tubes
+    m=b.M['robetop_Felt'];P=m['POSITION'].astype(float);V=P[m['I'].reshape(-1,3).astype(int)];V=V[V[:,:,2].min(1)<b.B['Neck'][2]];F=full(m,len(b.names));nk=b.B['Neck'];yt=P[(np.abs(P[:,0])<.06)&(P[:,2]<nk[2]-.1)][:,1].max()
+    def lay(x,y,out): z=rays(V,np.asarray(x,float),np.asarray(y,float));ok=~np.isnan(z);z=np.where(ok,z,np.interp(np.arange(len(z)),np.flatnonzero(ok),z[ok]) if ok.any() else -.4);return np.stack([x,y,z-out],1)
+    def put(name,Q,I,C): i,d=near(Q,P,12);w=np.exp(-d**2/(2*.08**2))+1e-9;w/=w.sum(1,keepdims=True);W=(F[i]*w[...,None]).sum(1);b.add(name,'robetop_Felt',Q,I,C,{x:W[:,j] for j,x in enumerate(b.names) if W[:,j].max()>.01})
+    Q=[];I=[]
+    for s in(-1,1):
+        n,h=6,16;o=len(Q)*0+sum(len(q) for q in Q);v,t=np.meshgrid(np.linspace(0,1,n),np.linspace(0,1,h));x=s*(.012+v*(.055+.075*t)+.012*t);y=yt-.03-.46*t-.012*v;q=lay(x.ravel(),y.ravel(),.020);z=q[:,2].reshape(h,n);z=np.minimum.accumulate(z[::1],0)*.35+z*.65;q[:,2]=z.ravel()-.008*np.sin(np.pi*v.ravel());Q.append(q)
+        for a in range(h-1):
+            for c in range(n-1): i=o+a*n+c;I+=[[i,i+n,i+1],[i+1,i+n,i+n+1]] if s<0 else [[i,i+1,i+n],[i+1,i+n+1,i+n]]
+    Q=np.concatenate(Q);I=np.array(I);f=np.cross(Q[I[:,1]]-Q[I[:,0]],Q[I[:,2]]-Q[I[:,0]]);I=np.where((f[:,2]>0)[:,None],I[:,::-1],I);put('tie_Linen',Q,I,np.repeat(lin('#e9e2d2')[None],len(Q),0))
+    L=[];g=[];t=np.linspace(-1,1,53);x=.35*t;y=yt-.02-.90*(1-np.abs(t)**2.1);c=lay(x,y,.030);c[:,2]=np.minimum(c[:,2],np.convolve(np.pad(c[:,2],3,mode="edge"),np.ones(7)/7,"valid"));k=np.linspace(0,2*np.pi,9)
+    for a in range(0,52,2): p,q=c[a],c[min(a+2,52)];d=(q-p);l=np.linalg.norm(d);d/=l;u=np.cross(d,[0,0,1.]);u/=np.linalg.norm(u);side=u if a%4 else np.cross(d,u);L.append(((p+q)/2+d*(np.cos(k)*l*.60)[:,None]+side*(np.sin(k)*.022)[:,None],np.full(9,.0068),1.))
+    mid=c[26]+[0,-.105,-.012];a=np.linspace(0,2*np.pi,25);L.append((mid+np.stack([.088*np.sin(a),.088*np.cos(a),0*a],1),np.full(25,.010),1.));w=np.linspace(0,1,14);hook=np.stack([.030*np.where(w>.6,np.sin((w-.6)/.4*np.pi*1.25),0),-.058+.10*np.minimum(w/.6,1)+np.where(w>.6,.022*(1-np.cos((w-.6)/.4*np.pi*1.25)),0)*.8,np.full(14,-.010)],1);L.append((mid+hook,np.linspace(.011,.006,14),1.))
+    Q,I,_,N=tubes(L,6);C=np.repeat(lin('#c8963c')[None],len(Q),0)*np.where(N%2,1.,.82)[:,None];o=len(Q);a=a[:-1];disc=np.concatenate([mid+np.stack([.084*np.sin(a),.084*np.cos(a),0*a+.004],1),[mid+[0,0,.0]]]);J=np.array([[o+24,o+i,o+(i+1)%24] for i in range(24)]);Q=np.concatenate([Q,disc]);f=np.cross(Q[J[0,1]]-Q[J[0,0]],Q[J[0,2]]-Q[J[0,0]]);J=J if f[2]<0 else J[:,::-1];put('chain_Metal',Q,np.concatenate([np.asarray(I).reshape(-1,3),J]),np.concatenate([C,np.repeat(lin('#8a5f22')[None],25,0)]))

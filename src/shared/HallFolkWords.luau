@@ -11,7 +11,7 @@ Folk.LIST = {
 		lines = { "Evening. Coats on the left. There isn't a left. Put it where you like.", "I open the door and I shut the door. There's more in it than you'd think. Not much more.", "Carriage is at the far end. She'll wait for you. She won't wait for anybody else." } },
 	{ id = "master", who = "hob", name = "The old Master", at = { -8.3, 84.45 }, up = 0.4, face = { 2, 90.3 }, act = "sit", anim = "sitdoze", stay = true, mood = "kind",
 		lines = { "I'm not asleep. I am looking at the inside of my eyelids. There's good grain in them.", "Is it the annual dinner? No? Then I have missed it again. Or it's early." } },
-	{ id = "sweep", who = "rafe", name = "The apprentice", at = { -19, 14 }, to = { -19, 40 }, face = { -19, 40 }, act = "sweep", anim = "work", hold = "broom", mood = "jolly",
+	{ id = "sweep", who = "rafe", name = "The apprentice", at = { -19, 14 }, to = { -19, 40 }, face = { -19, 40 }, act = "sweep", anim = "sweep", hold = "broom", mood = "jolly",
 		lines = { "Fifteen years of dust. I've found four buttons, a wig and a letter to somebody's aunt.", "He says when the floor's done he'll show me how to hold a knife. I've done the floor twice." } },
 	{ id = "buyer", who = "granny", name = "A lady from the coach", at = { -24.6, 10.7 }, face = { -29.4, 10.7 }, act = "stroll", anim = "peer", mood = "kind",
 		along = { { -24.6, 5.2 }, { -24.6, 10.7 }, { -24.6, 16.2 }, { -24.6, 21.7 }, { -24.6, 27.2 }, { -24.6, 32.7 } },
