@@ -152,6 +152,12 @@ function Room.start()
 	end
 	local clerk = script.Parent:FindFirstChild("HallClerk") -- the old man at the desk by the doors (front)
 	if clerk then task.spawn(function() (require(clerk) :: any).start(Saves) end) end
+	local honour = script.Parent:FindFirstChild("HallHonour") -- the fourteenth shield (day)
+	if honour then
+		local h = require(honour) :: any
+		h.free = function(p) return Table.seated(Players.uid(p)) == nil and not Room.gone[p] and not Duel.busy(p) end
+		h.start(Saves)
+	end
 	local folk = script.Parent:FindFirstChild("HallFolk") -- and the six who live here (front)
 	if folk then task.spawn(function() (require(folk) :: any).start() end) end
 	local purse = {} -- what is in his own purse: only he is told
