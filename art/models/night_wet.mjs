@@ -1,0 +1,6 @@
+// WHERE THE CAVE DRIPS (the dragon's mountain). Owner: nights. night_wet_a|b : a thin skin of water on rock, about 9 across, lobed, darkest in the middle; it takes the light of the crystals
+import {noise} from './_nature.mjs';
+export default k=>{const{T,rng,lerp,ss,sin,cos,PI}=k,out=[];for(const[n,s]of[['a',3],['b',8]]){const m=k.model('night_wet_'+n,{height:.1,pack:'night'});m.bone('Root',null,[0,0,0]);out.push(m);const P=[],N=[],C=[],U=[],NA=40,NR=5,pt=(i,j)=>{const a=i/NA*2*PI,t=j/NR,r=4.5*t*(1+.26*sin(a*2+s)+.17*sin(a*3+s*2)+.09*sin(a*7+s));return[cos(a)*r*1.25,.05*(1-t*t)+.012*noise(cos(a)*r,sin(a)*r,s),sin(a)*r]};
+ const put=p=>{P.push(...p);N.push(.10*noise(p[0]*.9,p[2]*.9,s),1,.10*noise(p[0]*.9,p[2]*.9,s+5));const d=Math.hypot(p[0]/1.25,p[2])/4.5,v=lerp(.018,.06,ss(.3,1,d));C.push(v*.8,v*1.05,v*1.15);U.push(p[0]/4,p[2]/4)};
+ for(let j=0;j<NR;j++)for(let i=0;i<NA;i++){const a=pt(i,j),b=pt(i+1,j),c=pt(i,j+1),d=pt(i+1,j+1);if(j)[a,b,d].forEach(put);[a,d,c].forEach(put)}
+ const g=new T.BufferGeometry();for(const[q,a,z]of[['position',P,3],['normal',N,3],['color',C,3],['uv',U,2]])g.setAttribute(q,new T.Float32BufferAttribute(a,z));m.piece('water','Root',g,{color:'#ffffff',mat:'SmoothPlastic',trans:.18,refl:.28,ao:false,shape:'Block',shadow:false})}return out}
