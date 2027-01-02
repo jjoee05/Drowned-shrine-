@@ -53,7 +53,7 @@ Dialogue.scenes = {
 		{ speaker = "pip", mood = "warm", text = "Oak's still up, then. Don't mind it. It's seen off three mayors and a balloon." },
 	},
 	c1_dawn2 = {
-		{ speaker = "ambrose", mood = "jolly", text = "Good morning! It's coughed twice in the night. I think it's settling in." },
+		{ speaker = "ambrose", mood = "jolly", text = "Hello again! It's coughed twice in the night. I think it's settling in." },
 		{ speaker = "ambrose", mood = "wonder", first = { anim = "peer", secs = 1.0 }, anim = "peer", text = "Is that ash? North side of the hill, wet spring. Sorry. I had it by the nose before I'd said hello.", choices = {
 			{ id = "maker", text = "Were you a wandmaker?", reply = { { speaker = "ambrose", mood = "flat", text = "Me? No, no." }, { speaker = "ambrose", mood = "gentle", text = "I held the door for somebody who was. You pick up the smells." } } },
 			{ id = "nose", text = "That's quite a nose.", reply = { { speaker = "ambrose", mood = "jolly", text = "Isn't it? It arrives a little before I do. People have time to hide the biscuits." } } },
@@ -91,7 +91,7 @@ Dialogue.scenes = {
 		{ speaker = "hollow", mood = "cold", text = "Do keep my certificates. I should like to think of them all together, one day, on a wall." },
 	},
 	c2_dawn2 = {
-		{ speaker = "ambrose", mood = "jolly", text = "Good morning! It fell in the soup. It coughed. I think it likes leek." },
+		{ speaker = "ambrose", mood = "jolly", text = "Hello, hello! It fell in the soup. It coughed. I think it likes leek." },
 		{ speaker = "ambrose", mood = "worried", text = "Pip tells me you've an inspector. From the Guild.", choices = {
 			{ id = "yes", text = "Every day at six. Very polite.", reply = { { speaker = "ambrose", mood = "wonder", text = "Well! They've got it going again, then. Nobody tells me. I thought there was nobody left to be in it." } } },
 			{ id = "what", text = "What was the Guild like?", reply = { { speaker = "ambrose", mood = "warm", text = "Dinners, mostly. Eight lamps over the door and a pudding you could stand on." }, { speaker = "ambrose", mood = "flat", text = "It shut. The night everything did." } } },
@@ -99,7 +99,7 @@ Dialogue.scenes = {
 		{ speaker = "ambrose", mood = "gentle", text = "Mind him, and pass your inspections, and don't mention me. I owe the Guild for a pudding." },
 	},
 	wand_back = {
-		{ speaker = "brack", mood = "worried", first = { anim = "lookback", secs = 1.2 }, text = "Morning. Not a loud one. That wand Mr Crake had off you? It's been seen, down Fish Steps. Your mark's on the handle." },
+		{ speaker = "brack", mood = "worried", first = { anim = "lookback", secs = 1.2 }, text = "Evening. Not a loud one. That wand Mr Crake had off you? It's been seen, down Fish Steps. Your mark's on the handle." },
 		{ speaker = "brack", mood = "dry", text = "Some fellow put out every candle in a house with it. There were people in the house. They're all right. They're whispering." },
 		{ speaker = "brack", mood = "gentle", text = "You weren't to know. It's a good wand. It's only been in bad company.", choices = {
 			{ id = "sorry", text = "We should have held on to it.", reply = { { speaker = "brack", mood = "warm", text = "You'll hold on to the next one. That's all a conscience is. It's a grip." } } },
@@ -131,7 +131,7 @@ Dialogue.scenes = {
 		{ speaker = "tansy", mood = "sly", text = "One's got a light in it. Follow that. If something creaks behind you, turn round and show it your wand." },
 	},
 	won_wood = {
-		{ speaker = "pip", mood = "wonder", first = { anim = "lookback", secs = 1.4 }, text = "There's a tree outside the baker's this morning. It wasn't there last night. It's got its back to us." },
+		{ speaker = "pip", mood = "wonder", first = { anim = "lookback", secs = 1.4 }, text = "There's a tree outside the baker's today. It wasn't there last night. It's got its back to us." },
 		{ speaker = "pip", mood = "dry", text = "It followed you home, didn't it. You can't keep it." },
 	},
 	lost_wood = {
@@ -394,7 +394,7 @@ Dialogue.scenes = {
 		{ speaker = "ambrose", mood = "gentle", text = "Never mind. I've done it too. I went home, after. You're still standing here." },
 	},
 	finale_again = {
-		{ speaker = "hollow", mood = "cold", text = "You put the old stool out again this morning, in front of all this. I saw it from the corner." },
+		{ speaker = "hollow", mood = "cold", text = "You put the old stool out again today, in front of all this. I saw it from the corner." },
 		{ speaker = "ambrose", mood = "warm", anim = "nod", text = "It's a good stool. We start from there." },
 		{ speaker = "hollow", mood = "flat", anim = "bow", text = "Then let us both do it properly." },
 	},
@@ -415,7 +415,7 @@ Dialogue.scenes = {
 	},
 	-- AFTERWARDS
 	after_dawn = {
-		{ speaker = "pip", mood = "jolly", text = "Morning! CONSTABLE SITS ON VILLAINS. That's the front page. The buckets got a paragraph each." },
+		{ speaker = "pip", mood = "jolly", text = "Read it! CONSTABLE SITS ON VILLAINS. That's the front page. The buckets got a paragraph each." },
 		{ speaker = "ambrose", mood = "warm", text = "I've been to Tallow Street. There's a pigeon in the president's chair. I've voted for it." },
 		{ speaker = "ambrose", mood = "gentle", first = { anim = "offer", secs = 1.4 }, anim = "offer", text = "I've brought her knife. I thought I might make one. A bad one. You'll have to show me; I only ever did the door." },
 	},

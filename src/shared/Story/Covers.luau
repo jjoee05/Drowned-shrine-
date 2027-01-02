@@ -8,7 +8,7 @@
 local Covers = {}
 Covers.list = {
 	{ id = "baker", chapter = 1, trade = "Baker", wants = { "candles", "mending", "scare" }, look = { outfit = "apron", hat = "cap" }, purpose = "Oven lighting",
-		greeting = { "Morning. Excuse the flour, it's structural.", "Don't mind the smell of yeast. I've stopped noticing; my wife hasn't." },
+		greeting = { "Evening. Excuse the flour, it's structural.", "Don't mind the smell of yeast. I've stopped noticing; my wife hasn't." },
 		questions = {
 			{ id = "from", text = "Come far?", honest = { "{town}. My feet have opinions about it.", "From {town}, and I'd like to be back before the second batch." } },
 			{ id = "hours", text = "When does a baker start work?", honest = { "Four. You learn to hate larks.", "Half past three, with the fire. The bread waits for nobody." } },
@@ -80,7 +80,7 @@ Covers.list = {
 			{ id = "fare", text = "What's the fare?", honest = { "Sixpence inside, threepence on top, nothing if you're sick.", "Sixpence, and you hold your own hat." } },
 		} },
 	{ id = "clerk", chapter = 2, trade = "Registry clerk", town = "Crookwick", wants = { "steady", "mending", "locks" }, look = { outfit = "coat", hat = "none", extra = "glasses" }, purpose = "Sealing documents",
-		greeting = { "Good morning. I shall need a receipt.", "Is there a form for this? There ought to be a form." },
+		greeting = { "Good evening. I shall need a receipt.", "Is there a form for this? There ought to be a form." },
 		questions = {
 			{ id = "from", text = "Come far?", honest = { "Crookwick. I can see the registry from my lodgings, which is a mixed blessing.", "Here. I have never seen the point of elsewhere." } },
 			{ id = "who", text = "Who's registrar now?", honest = { "Miss Quill. Since 310. Before her, Mr Plumb, who could not spell.", "Hester Quill. I sharpen her pens. She notices." } },
