@@ -208,8 +208,12 @@ function Economy.nextStageCost(): number?
 	return s and s.cost
 end
 local function deny(p, key, text) Cast.toast(key, {}, text, "bad", "coin", { p }) end
+local bought = setmetatable({}, { __mode = "k" }) :: any
 function Economy.buy(p: Player, id: any): boolean
 	if type(id) ~= "string" then return false end
+	local b = bought[p]
+	if b and b.id == id and os.clock() - b.at < 0.6 then return false end -- a tap that arrived twice buys once
+	bought[p] = { id = id, at = os.clock() }
 	if D.phase ~= "Closing" and D.phase ~= "Dawn" then
 		deny(p, "shop_closed", "The catalogue is only taken out before opening and after closing.")
 		return false

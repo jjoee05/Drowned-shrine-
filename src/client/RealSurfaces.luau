@@ -106,6 +106,24 @@ local function wedge(p, row)
 	p:GetPropertyChangedSignal("Transparency"):Connect(function() t.Transparency = p.Transparency end)
 	p.Destroying:Connect(function() Real.faces -= 1 end)
 end
+-- PAINT IS PAINT (front, 2 Jan; Jamie's phone, 15:5x: the sign WANDS was a bare white board and the awning had lost its green). A mesh that wears a photograph as its TextureID is shown in the photograph's own
+-- colours: the engine does not ask for its Color any more. For wood, stone and leaves that is right, their Color is hardly a tint. But paint, canvas and velvet are pale sheets that live by their Color: from 34 studs on, and at
+-- any distance where the finer surface is refused, all of them went white. So whoever is strongly coloured on a pale sheet has no photograph from afar: he has his colour, as dark as the sheet makes it near by
+local PALE = { paint = 0.63, canvas = 0.6, bits = 0.6, jute = 0.56, wool = 0.6, room_velvet = 0.56, room_hide = 0.66 } -- how bright each sheet is on the average
+local function painted(p): number?
+	local k = PALE[p:GetAttribute("Skin")]
+	if not k then return nil end
+	local c = p:GetAttribute("Paint") or p.Color
+	local most = math.max(c.R, c.G, c.B)
+	return if most - math.min(c.R, c.G, c.B) > 0.14 or most < 0.62 then k else nil
+end
+local function alike(a, b) return b ~= nil and math.abs(a.R - b.R) + math.abs(a.G - b.G) + math.abs(a.B - b.B) < 0.01 end
+local function wear(e, near) -- near: the finer surface carries the colour. Else the thing itself does
+	if not e.paint then return end
+	local c = e.paint
+	e.p.Color = if near then c else Color3.new(c.R * e.pale, c.G * e.pale, c.B * e.pale)
+	e.shown = e.p.Color -- read back: the engine keeps whole steps of 1/255, and its message "changed" comes late
+end
 -- ── meshes ──
 -- editable images have no mip levels: seen from further off, a fine picture turns to sand and fur (Jamie's phone, 28 Dec). So we keep our own: LEVELS of the same picture, each halved again and again
 -- (a halving with bilinear reading is a true average), and a mesh wears the one that suits its distance
@@ -201,6 +219,7 @@ local function dress(e, level)
 	e.level = level
 	local sa = s.look:Clone()
 	sa.Name = "Real"
+	wear(e, true)
 	sa.Color = if e.own then e.p.Color else tone(e.p)
 	sa.Parent = e.p
 	e.sa = sa
@@ -211,17 +230,32 @@ local function undress(e)
 		e.sa:Destroy()
 		e.sa, e.level = nil, nil
 		Real.meshes -= 1
+		wear(e, false)
 	end
 end
 local function mesh(p, row)
 	if p:FindFirstChildWhichIsA("SurfaceAppearance") or p.TextureID ~= "" then return end
 	local own = skinOf(p) ~= nil
 	-- the plain photograph first: it needs no editable picture, has every size of itself built in, and stays when the finer surface is taken off far away or is refused altogether
-	if own then pcall(function() p.TextureID = uri(IDS[row.set .. "_c"]) end) end
+	local pale = own and painted(p) or nil
+	if own and not pale then pcall(function() p.TextureID = uri(IDS[row.set .. "_c"]) end) end
 	local e = { p = p, row = row, big = p.Size.Magnitude, own = own, leaf = IDS[row.set .. "_a"] ~= nil }
+	if pale then
+		e.paint, e.pale = p:GetAttribute("Paint") or p.Color, pale -- a copy of a thing that was already dressed knows its true paint
+		p:SetAttribute("Paint", e.paint)
+		wear(e, false)
+	end
 	if e.big < SMALL_MESH then return end
 	table.insert(meshes, e)
-	p:GetPropertyChangedSignal("Color"):Connect(function() if e.sa then e.sa.Color = if e.own then p.Color else tone(p) end end)
+	p:GetPropertyChangedSignal("Color"):Connect(function()
+		if e.paint and alike(p.Color, e.shown) then return end -- that was us
+		if e.paint then -- somebody paints it over
+			e.paint = p.Color
+			p:SetAttribute("Paint", e.paint)
+			wear(e, e.sa ~= nil)
+		end
+		if e.sa then e.sa.Color = if e.own then p.Color else tone(p) end
+	end)
 	p:GetPropertyChangedSignal("Material"):Connect(function()
 		undress(e)
 		e.row = rowOf(p)

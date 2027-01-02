@@ -48,7 +48,10 @@ return function(ui, d)
 	local edge = flat and box(flat, 300, 60, 10, 150, { color = C.white, anchor = { 0.5, 0.5 }, z = 5 })
 	if flat then box(flat, 300 + sim.crack * 1000, 60, 6, 120, { color = C.shadow, anchor = { 0.5, 0.5 }, z = 4 }) end
 	local sent, over = false, 0
+	local touched = nil
+	p.destroy = function() if not sent and (touched == nil or os.clock() - touched < 0.6) then ui.send("Morning", { job = "split", id = d.id, leave = true }) end end -- put away untouched: it can be done later
 	local function strike()
+		touched = touched or os.clock() -- (the finger on the way out is a tap as well)
 		if sim:press() then Theme.sound("whoosh", { vol = 0.6, pitch = 0.8 }) end
 	end
 	function p.action(a) if a == "Confirm" or a == "Cast" then strike() end end

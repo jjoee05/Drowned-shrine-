@@ -163,6 +163,25 @@ function Hud.objective(str)
 		writeGoal(d.objective or "", d.mission and d.mission.title or nil)
 	else writeGoal(str, nil) end
 end
+-- AWAY FROM HOME (front, 2 Jan; Jamie's own picture of 16:08: he stood at the Falling Oak on the second morning and thought it was his cart. The line had been read, rolled itself up, and nothing on the screen said where he was)
+--   Hud.errand({ text, touch, button, on })   the line says this, stays open, and a thumb has one button under it.    Hud.errand(nil) = home again: what there is to do there
+function Hud.errand(o)
+	if goal.errand and goal.errand.b then goal.errand.b:Destroy() end
+	goal.errand = nil
+	if not o then
+		local d = ClientState.data
+		goal.mine = nil
+		writeGoal(d.objective or "", d.mission and d.mission.title or nil)
+		return
+	end
+	local e = { text = o.text }
+	goal.mine = o.text
+	writeGoal(o.text, o.title)
+	if o.button and Theme.device() == "touch" then
+		e.b = Theme.brassButton(canvas, margin.x + 44, margin.y + 122, 350, 88, { name = "Errand", text = o.button, size = 40, z = 9, on = o.on })
+	end
+	goal.errand = e
+end
 local put = Theme.put
 local function stepGoal(dt)
 	if goal.text == "" then
@@ -177,7 +196,7 @@ local function stepGoal(dt)
 	goal.still = if Camera.body.speed < 0.5 and Controls.context == "play" then goal.still + dt else 0
 	local first = (ClientState.data.day or 0) <= 5 or goal.mine ~= nil -- the first days, and on a walk, what to do stays to be read: a lone diamond says nothing (Jamie's phone, 2 Jan)
 	local reading = goal.readT < 9 + #goal.text * 0.05
-	if first or reading then rollTo(true) elseif goal.still > 7 then
+	if first or reading or goal.errand then rollTo(true) elseif goal.still > 7 then
 		rollTo(true)
 		if goal.still > 16 then goal.still = -20 end
 	else
@@ -876,7 +895,7 @@ end
 function Hud.show(on, key) hidden[key or "hide"] = if on then nil else true end
 local function fromState(patch)
 	if patch.objective ~= nil or patch.mission ~= nil or patch.phase ~= nil then
-		if patch.objective ~= nil then goal.mine = nil end
+		if patch.objective ~= nil and not goal.errand then goal.mine = nil end -- what the shop wants waits until he is home
 		if not goal.mine then
 			local d = ClientState.data
 			writeGoal(d.objective or "", d.mission and d.mission.title or nil)
