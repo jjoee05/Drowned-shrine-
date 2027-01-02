@@ -1,7 +1,6 @@
 // THE COLLECTOR'S COACH (owner: day): a small black carriage for one, forty years old and polished every one of them. client/DayCoach drives it, with a dark horse and nobody on the box.
 // Origin = the ground under its middle, front = +X, 3.3 wide, 7 long, 7.4 high. Wheels are bones (WFR WFL WBR WBL) so that they turn. No pictures: grain, dirt and polish are vertex shade.
-import {T,surf,put,ball,limb,shade,merge,deform,rbox,tube,cyl,sin,cos,PI,abs,min,max,sqrt,exp,ss,lerp,rng,strands} from '../lib/kit.mjs';
-export default k=>{const m=k.model('day_coach',{height:7.4,pack:'day'}).bone('Root',null,[0,0,0]).bone('WFR','Root',[2.75,1.28,1.5]).bone('WFL','Root',[2.75,1.28,-1.5]).bone('WBR','Root',[-1.75,1.72,1.55]).bone('WBL','Root',[-1.75,1.72,-1.55]).bone('Door','Root',[.66,0,1.44]);
+export default k=>{const{T,surf,put,ball,limb,shade,merge,deform,rbox,tube,cyl,sin,cos,PI,abs,min,max,sqrt,exp,ss,lerp,rng,strands}=k;const m=k.model('day_coach',{height:7.4,pack:'day'}).bone('Root',null,[0,0,0]).bone('WFR','Root',[2.75,1.28,1.5]).bone('WFL','Root',[2.75,1.28,-1.5]).bone('WBR','Root',[-1.75,1.72,1.55]).bone('WBL','Root',[-1.75,1.72,-1.55]).bone('Door','Root',[.66,0,1.44]);
  const paint={mat:'SmoothPlastic',color:'#1d1815',refl:.10},gold={mat:'Metal',color:'#a5813c',refl:.12,ao:false},brass={mat:'Metal',color:'#b48a45',refl:.18},iron={mat:'Metal',color:'#26231f'},lea={mat:'Leather',color:'#3a2219'};
  // the body: straight at the back, a sweep like a boat's under the door, higher at the front
  const X0=-2.35,X1=1.75,prof=x=>{const u=(x-X0)/(X1-X0);return 2.25-.38*sin(PI*min(1,max(0,u)))**1.4+.55*ss(.80,1,u)};

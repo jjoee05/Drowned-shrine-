@@ -44,6 +44,11 @@ function Mark.story(w: any): { { string } }
 	local by = w and w.maker
 	local known = type(by) == "string" and by ~= "" and by ~= "?"
 	table.insert(r, { if known then `Made by {by}` else "Nobody remembers who made it", (if w.no then `Number {math.floor(w.no)}` else "From before they were counted") .. (if w.day then `, on day {w.day} of the shop` else "") })
+	if type(w.marks) == "table" then -- the slips of its making (craft)
+		local slip = {}
+		for _, m in w.marks do if type(m) == "table" and type(m.text) == "string" and #slip < 2 then table.insert(slip, m.text) end end
+		if #w.marks == 0 then table.insert(r, { "Made without a slip" }) elseif #slip > 0 then table.insert(r, { slip[1], slip[2] }) end
+	end
 	local l = w.owned or {}
 	local lost = (w.passed or 0) + 1 - #l
 	for i, o in l do

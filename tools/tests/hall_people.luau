@@ -70,6 +70,22 @@ do -- two messages of one name would answer each other's questions (2 Jan: "Ask"
 	local seen = {}
 	for nm in string.gmatch(require("@lune/fs").readFile("src/shared/Net.luau"), '\n\t"(%w+)",') do ok(not seen[nm], "Net has two of the name " .. nm) seen[nm] = true end
 end
+-- a master and his apprentice
+local Saves, Teach = w.require("src/server/HallSaves.luau"), w.require("src/shared/Teach.luau")
+ok(Teach.may(4, 1) == "takes" and Teach.may(1, 5) == "learns" and Teach.may(4, 4) == nil and Teach.may(3, 1) == nil and Teach.may(4, 3) == nil and Teach.may(nil, 1) == nil, "who may teach whom")
+press(3, 4, "look") ok(page[3].teach == nil and not page[3].can.teach, "two beginners")
+press(3, 4, "teach") ok(slips[4] == nil, "cannot be asked")
+Saves.change("3", function(s) s.stage, s.flags.sold, s.flags.missions = 6, 400, { oak = { n = 5 }, wood = { n = 5 }, bridge = { n = 3 }, glade = { n = 3 } } end)
+press(3, 4, "look") ok(page[3].teach == "takes", "a Master may take a beginner on") press(4, 3, "look") ok(page[4].teach == "learns", "and a beginner may ask")
+press(3, 4, "teach") ok(slips[4] and string.find(slips[4].title, "apprentice") and Saves.saveOf("4").guild == nil, "asked first")
+answer(4, true) w.run(5)
+local function bond(i) return Teach.of(Saves.saveOf(tostring(i))) end
+ok(bond(3) and bond(3).who == "4" and bond(3).as == "apprentice" and bond(4) and bond(4).who == "3" and bond(4).as == "master", "both books say so")
+local S2 = store.CrookedWand_1
+ok(S2.shop_3.data.guild.teach.who == "4" and S2.shop_4.data.guild.teach.who == "3" and S2.shop_3.pending == nil, "and it is written down")
+ok(Teach.bonus(Saves.saveOf("3"), "4") == Teach.MORE and Teach.bonus(Saves.saveOf("4"), "3") == Teach.MORE and Teach.bonus(Saves.saveOf("3"), "1") == 1, "better paid, and only with each other")
+ok(Teach.of(Saves.saveOf("4"), 3) == nil and Teach.of(Saves.saveOf("3"), 5) ~= nil, "a Maker has learnt it")
+press(4, 3, "look") ok(page[4].bond == "master" and page[4].teach == "part", "seen on the page") press(4, 3, "teach") w.run(5) ok(bond(3) == nil and bond(4) == nil and S2.shop_3.data.guild.teach == nil, "they part, in both books")
 -- a duel
 press(3, 4, "duel") ok(ask[4] and ask[4].name == "P3", "a duel is asked the same way") w.send(ps[4], "Duel", "yes") w.run(0.5) ok(view[1] and view[1].state == "count", "and fought")
 for _, x in w.problems do if not string.find(x, "Link]") then ok(false, "warned: " .. x) end end
