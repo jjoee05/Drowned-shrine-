@@ -521,6 +521,17 @@ local function person(k) return function(W)
 end end
 L.person, L.personnew, L.personteach = person(), person("new"), person("teach")
 L.greet = function(W) boot(W, { phase = "Hall", day = 0, players = two }) W.step(3) W.UI.open("Greet", {}) W.step(1) end
+for nm, on in { hallcard = true, hallcardshut = false } do L[nm] = function(W) -- the owner's test hall
+	boot(W, { phase = "Hall", players = two, flags = {} })
+	W.env.workspace.GetAttribute = function(_, k) return if k == "HallTest" then true else nil end
+	W.player.GetAttribute = function(_, k) return if k == "TourOK" then true else nil end
+	W.player.GetAttributeChangedSignal = function() return { Connect = function() end } end
+	local Card = W.require("src/client/HallCard")
+	Card.start()
+	W.step(0.3)
+	if on then W.ev(Card.gui:FindFirstChild("Tab", true), "Activated"):Fire() end
+	W.step(1)
+end end
 L.titlehall = function(W) W.require("src/shared/HallWay").TITLE = true L.title(W) end
 local crowd = {}
 for i, nm in { "Jo", "Marlow", "Sorrel_the_Unready", "Ann", "Hob", "Dora", "Kit", "Bess", "Wren", "Ezra", "Hugh", "Fenella" } do crowd[tostring(i)] = { name = nm, coat = (i - 1) % 4 + 1, ready = false, hp = 100, maxHp = 100, down = false, where = "Area_hall" } end
