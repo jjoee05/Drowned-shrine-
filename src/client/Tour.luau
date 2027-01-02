@@ -1,7 +1,7 @@
 --!nonstrict
 -- THE FLICK-THROUGH. Owner: old PM chat. Jamie, 28 Dec: "a flick through on the left hand side where I can see all of the levels myself without having to play
 -- through the game". A tab on the left edge, for the game's owner only (the server marks him with the attribute TourOK and checks again on every request).
--- Open it (tap LEVELS, or D-pad left on a controller), pick a level, and the shop becomes that level. "My game" puts things back. Nothing is saved meanwhile.
+-- Open it (tap TEST, or D-pad left on a controller), pick a level, and the shop becomes that level. "My game" puts things back. Nothing is saved meanwhile.
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local GuiService = game:GetService("GuiService")
@@ -16,7 +16,7 @@ local function show(on)
 	open = on
 	if not list then return end
 	list.Visible = on
-	tab.Text = on and "<" or "L\nE\nV\nE\nL\nS" -- one letter a line: on a phone the word broke in two (Jamie's screenshot, 28 Dec 16:47)
+	tab.Text = on and "CLOSE" or "TEST"
 	if on and UIS.GamepadEnabled and UIS:GetLastInputType().Name:find("Gamepad") then GuiService.SelectedObject = first
 	elseif not on and GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(gui) then GuiService.SelectedObject = nil end
 end
@@ -37,18 +37,23 @@ local function build()
 	if gui then return end
 	local me = Players.LocalPlayer
 	gui = Instance.new("ScreenGui")
-	gui.Name, gui.ResetOnSpawn, gui.DisplayOrder = "Tour", false, 50
-	tab = Instance.new("TextButton")
+	gui.Name, gui.ResetOnSpawn, gui.DisplayOrder = "Tour", false, 200 -- over the title, the end of the loading screen, the lesson, everything
+	tab = Instance.new("TextButton") -- JAMIE, 2 Jan 16:02: "I can't see 'levels list'". It was 34 wide, dark, with its letters one under the other. Now brass, and it says TEST
 	tab.Name = "Tab"
-	tab.AnchorPoint, tab.Position, tab.Size = Vector2.new(0, 0.5), UDim2.new(0, 0, 0.5, 0), UDim2.fromOffset(34, 150)
-	tab.BackgroundColor3, tab.BackgroundTransparency = Color3.fromRGB(38, 28, 20), 0.15
-	tab.TextColor3, tab.Font, tab.TextSize, tab.Text = Color3.fromRGB(245, 230, 200), Enum.Font.GothamBold, 15, "L\nE\nV\nE\nL\nS"
-	tab.Rotation, tab.TextWrapped, tab.LineHeight = 0, false, 1.05
+	tab.AnchorPoint, tab.Position, tab.Size = Vector2.new(0, 0.5), UDim2.new(0, 8, 0.36, 0), UDim2.fromOffset(84, 52) -- over the stick, under what one is to do; Roblox itself keeps it clear of the notch
+	tab.BackgroundColor3, tab.BackgroundTransparency = Color3.fromRGB(217, 154, 60), 0
+	tab.TextColor3, tab.Font, tab.TextSize, tab.Text = Color3.fromRGB(38, 28, 20), Enum.Font.GothamBold, 22, "TEST"
+	tab.TextWrapped = false
+	do
+		local c, l = Instance.new("UICorner"), Instance.new("UIStroke")
+		c.CornerRadius, c.Parent = UDim.new(0, 8), tab
+		l.Color, l.Thickness, l.ApplyStrokeMode, l.Parent = Color3.fromRGB(38, 28, 20), 2, Enum.ApplyStrokeMode.Border, tab
+	end
 	tab.Parent = gui
 	local n = #Items.stages
 	list = Instance.new("ScrollingFrame") -- it is longer than a phone is tall
 	list.Name = "Levels"
-	list.AnchorPoint, list.Position = Vector2.new(0, 0.5), UDim2.new(0, 40, 0.5, 0)
+	list.AnchorPoint, list.Position = Vector2.new(0, 0.5), UDim2.new(0, 102, 0.5, 0)
 	local NIGHTS = { { "oak", "The Falling Oak" }, { "wood", "The Walking Wood" }, { "bridge", "The Bridge Troll" }, { "glade", "The Unicorn" }, { "church", "The Drowned Bell" }, { "cliffs", "The Last Ember" }, { "dragon", "The Dragon" } }
 	local rows = n + 5 + #NIGHTS
 	list.Size = UDim2.new(0, 340, 0.92, 0)

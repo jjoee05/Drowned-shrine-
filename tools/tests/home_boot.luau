@@ -522,6 +522,7 @@ local function watch()
 	if f then for _, c in f:GetChildren() do if c.Name == "LampLight" then vis.lamps += 1 break end end end
 	if vis.out > 0 and all == 0 then vis.back = true end
 end
+if process.env.OWNER then lp:SetAttribute("TourOK", true) end -- OWNER=1: the owner's TEST button is on the screen too (client/Tour)
 local phases, last, drawn = {}, nil, 0
 local cards = {} :: any
 local t0 = os.clock()
