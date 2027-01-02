@@ -140,7 +140,7 @@ return function(Kit)
 	kit:prop("church_east", at(0, 0, -79, 0) * A(0, 180, 0), nil, 1)
 
 	for _, p in { { -28.7, 36, -90 }, { -28.7, -6, -90 }, { -28.7, -48, -90 }, { 28.7, 22, 90 }, { 28.7, -34, 90 }, { 28.7, -62, 90 }, { 10.6, 36, -90 }, { -10.6, -20, 90 }, { -14, -77.6, 180 }, { 16, 44.5, 180 }, { -16, 44.5, 180 } } do
-		Set.prop(kit, "ivy_patch", at(p[1], r(0.4, 2), p[2], p[3]), V(r(0.6, 1), r(0.9, 1.5), 1), { leaf = kit.pick({ "#33452f", "#3d4a30", "#2c3d33" }) })
+		Set.prop(kit, "ivy_patch", at(p[1], r(0.4, 2), p[2], p[3]), V(r(0.6, 1), r(0.9, 1.5), 1), { leaf = kit.pick({ "#8ba077", "#99a478", "#7c967e" }) })
 	end
 	-- the great door: one leaf still on its top hinge, one that came off and floats
 	local function leaf(cf, broken)
@@ -335,7 +335,7 @@ return function(Kit)
 			b.Parent = fix
 		end
 	end
-	kit:box(CF(O + V(0, -0.05, -8)), V(230, 0.1, 210), "Glass", "#1b3d42", { trans = 0.3, refl = 0.22, collide = false, shadow = false, name = "Water" })
+	kit:prop("night_flood", CF(O + V(0, 0, -8))) -- painted: dark under the walls, scum in the corners, pale where the moon falls
 	land.mark("Exit", 11, 100, 0, 50)
 	for i = 1, 4 do land.mark("Arrive" .. i, ({ 2, 6, -1, 8 })[i], ({ 94, 94, 98, 98 })[i], 0, 44) end
 	for i, p in { { -30, 88 }, { 34, 84 }, { -52, 70 }, { 56, 66 }, { -58, 30 }, { 58, 20 }, { -56, -40 }, { 60, -50 } } do land.mark("Forage" .. i, p[1], p[2], 0, 0) end
