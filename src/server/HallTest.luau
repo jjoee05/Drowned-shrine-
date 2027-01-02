@@ -14,19 +14,36 @@ local T: any = { owner = if type(note) == "table" and type(note.test) == "string
 local function copy(v) if type(v) ~= "table" then return v end local r = {} for k, x in v do r[k] = copy(x) end return r end
 function T.is(p): boolean return T.owner ~= nil and Players.uid(p) == T.owner end
 
+-- who may: the game's owner (the person, or the head of the group that owns it). A no is written down once, with the two numbers that were compared: Jamie could not find the way in, and nobody could say why
+local asked: { [string]: boolean } = {}
+function T.may(p): boolean
+	local ok, yes, by, of = pcall(function()
+		if game:GetService("RunService"):IsStudio() then return true, "studio", 0 end
+		if (require(Shared.Testers) :: any).names[string.lower(p.Name)] then return true, "name on Shared/Testers", 0 end -- old PM, 2 Jan: Jamie stood at his own cart with no LEVELS tab; the account on his phone is not the one the game belongs to
+		if game.CreatorType == Enum.CreatorType.User then return p.UserId == game.CreatorId, "user", game.CreatorId end
+		return p:GetRankInGroup(game.CreatorId) == 255, "group", game.CreatorId
+	end)
+	local uid = Players.uid(p)
+	if not asked[uid] then
+		asked[uid] = true
+		print(`[HallTest] owner? {ok and yes == true}: player {uid}, the game belongs to {tostring(by)} {tostring(of)}`)
+	end
+	return ok and yes == true
+end
 -- ── there ──
 function T.go(p: Player): boolean
 	if T.owner or T.going then return false end
 	local Gate, Link, Cast = require("./LoadGate"), require("./Link"), require("./Cast")
-	if #Players.list() > 1 then
+	local look = require(Shared.DemoMode).on -- from the first screen (server/Demo): that server is nobody's shop, so others may be there and there is no save to put away
+	if not look and #Players.list() > 1 then
 		Cast.toast("hall_no", {}, "Somebody else is in your shop. The test hall is for you alone.", "info", "moon", { p })
 		return false
 	end
 	T.going = true
 	Gate.cover("The Guild Hall (test)", "Nothing you do there is kept.", { p })
-	local Save = require("./Save")
-	if Save.key == "shop_" .. Players.uid(p) then Save.write() end -- as at the hall's own door (server/HallDoor)
-	local code, sent, why = Link.test(p), false, "no hall"
+	local Save = if look then nil else require("./Save")
+	if Save and Save.key == "shop_" .. Players.uid(p) then Save.write() end -- as at the hall's own door (server/HallDoor)
+	local code, sent, why = Link.test(p, if look then "look" else nil), false, "no hall"
 	if code then sent, why = Link.send(code, { p }) end
 	if not sent then
 		T.going = false
@@ -193,8 +210,13 @@ function T.home(p)
 	local Gate, Link, Room = require("./LoadGate"), require("./Link"), require("./HallRoom")
 	Gate.cover("Your shop", "Back to where you were.", { p })
 	Room.away({ p })
-	local code, sent = Link.shop(p), false
-	if code then sent = Link.send(code, { p }) end
+	local sent = false
+	if note and note.from == "look" then -- he came from the first screen: back to it
+		sent = Link.front({ p })
+	else
+		local code = Link.shop(p)
+		if code then sent = Link.send(code, { p }) end
+	end
 	if not sent and p.Parent then Gate.lift({ p }) Room.back({ p }) Net.fire(p, "HallTest", { say = "The carriage did not come. Press again." }) require("./Cast").toast("hall_say", {}, "The carriage did not come. Open TEST and press Go home again.", "bad", "bell", { p }) end -- the card is shut by now: said in the hall too
 	task.delay(if sent then 25 else 0, function() T.going = false end)
 end
