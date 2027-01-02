@@ -5,7 +5,7 @@
 local Items = require("./Items")
 local Growth = require("./ShopGrowth")
 local Goal = {}
-local SAY = { cart2 = "Buy the market cart", cart3 = "Buy the wagon", [2] = "Move to town", [3] = "Buy the tiny shop", [4] = "Buy the proper wandshop", [5] = "Build a second floor", [6] = "Open the grand emporium" }
+local SAY = { cart2 = "Buy the market cart", cart3 = "Buy the wagon", [2] = "Move to town", [3] = "Buy the shop on the Lane", [4] = "Knock through: a second room", [5] = "Build a second floor", [6] = "Open the grand emporium" }
 local SHORT = { cart2 = "Market cart", cart3 = "The wagon" }
 function Goal.next(D: any): any
 	local coins, up = D.coins or 0, D.upgrades or {}

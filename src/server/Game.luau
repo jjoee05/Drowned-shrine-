@@ -175,7 +175,7 @@ end
 local function dress()
 	local shop = Cast.shop()
 	for i = 1, 4 do
-		hook("craft", if i == 1 then "Bench" else "Bench" .. i, shop, { action = "Make a wand", object = "Bench" }, function(p)
+		hook("craft", if i == 1 then "Bench" else "Bench" .. i, shop, { action = "Make a wand", object = if D.stage == 2 or D.stage == 1 and Cast.cart == 3 then "In the wagon" elseif D.stage == 1 then "At the cart" else "Bench" }, function(p)
 			if not Crafting.joinAny(p) and not Crafting.busy(p) then
 				InspectStage.want() -- the close-up stages come in while the wand is being chosen
 				Net.fire(p, "Open", "Craft", {})
@@ -236,7 +236,7 @@ function Game.ready(p: Player, on: boolean)
 	for _, q in Players.list() do if Players.info(q).ready then first = false end end
 	Players.setReady(p, on)
 	if on and D.phase == "Dawn" then
-		if first then Economy.stat(p, "early", 1) end
+		if first and #Players.list() > 1 then Economy.stat(p, "early", 1) end
 		Net.all("Sound", "shop_bell", Cast.spot("Bell").Position)
 		Net.all("FX", "bell", Cast.spot("Bell"), {})
 	end
@@ -313,6 +313,7 @@ local function newCart()
 	local cart = Items.cart(D.upgrades)
 	local good = Items.upgrade["cart" .. cart]
 	Gate.fetch({ Items.roads[cart] }) -- its shapes first, unseen, so that nothing is missing when the lamps come on
+	Cast.filmAt = os.clock()
 	Net.all("Cutscene", "NewCart", { cart = cart, name = good.name, line = string.match(good.desc or "", "^[^%.]+%."), seconds = 14 }) -- client/Story: the moth lights it, lamp by lamp
 	task.wait(1.0)
 	for who in table.clone(Cast.actors) do Cast.remove(who) end
@@ -337,6 +338,7 @@ local function moveHouse()
 	local from, to = D.stage, D.stage + 1
 	Crafting.stopAll()
 	Gate.fetch(if from == 1 then { "Street", Maps.shopName(to) } else { Maps.shopName(to) })
+	Cast.filmAt = os.clock()
 	Net.all("Cutscene", "ShopUpgrade", { from = from, to = to, name = Items.stages[to].name, seconds = 7 })
 	task.wait(1.4) -- the screen is dark by now
 	for who in table.clone(Cast.actors) do Cast.remove(who) end
@@ -370,6 +372,7 @@ end
 -- ── the morning ────────────────────────────────────────────────────────────────────────────────────────────
 local CAP = { 28, 38, 50, 60, 70, 78 } -- what an order may ask for at each stage
 local letterSince = 0
+local makerDay, makerSince = 0, 0
 local function forged() -- one morning in chapter 2 an order hangs over the counter that nobody we know has written
 	D.flags.forgedMan = nil
 	if D.flags.forged == "here" and D.order and D.order.forged then D.flags.forgedDay = D.day end -- he never got to the counter yesterday: it hangs there still
@@ -422,7 +425,7 @@ local function newOrder()
 		order.minGrade = math.clamp(math.floor(g[math.ceil(#g * 0.6)] or 30), 20, order.minGrade)
 	end
 	State.patch({ order = order, flags = D.flags })
-	Cast.toast("order_new", { name = order.from, day = order.due, coins = order.reward }, "An order from {name}: {coins} coins, by day {day}", "info", "book")
+	Cast.toast("order_new", { name = order.from, day = order.due, coins = order.reward, want = order.want }, "{name} has written for a wand: \"{want}\". {coins} coins, by day {day}", "info", "book")
 end
 local function consequences(): string? -- robberies and curses that are due today; returns the newspaper event
 	local event = nil
@@ -523,7 +526,7 @@ local function planDay(event: string?)
 		for i, c in cases do
 			if c.special == nil then
 				c.quick = true
-				if i % 3 ~= 0 then c.want = { id = "any", text = "Anything, quickly", aff = {}, budgetMul = 0.9, lines = { "Anything!" }, thanks = { "Ta!", "Perfect. Bye!", "You're a star. Must run!" } } c.wantLine, c.wish = DayLines.next(rng, "hurry"), nil end
+				if i % 3 ~= 0 then c.want = { id = "any", text = "Anything, quickly", aff = {}, budgetMul = 0.9, lines = { "Anything!" }, thanks = { "Ta!", "Perfect. Bye!", "You're a star. Must run!" } } c.wantLine, c.wish, c.questions = DayLines.next(rng, "hurry"), nil, {} end
 			end
 		end
 	elseif kind == "collector" then
@@ -575,7 +578,11 @@ dawnGoal = function()
 		return Cast.goal("letter", {}, DayLetter.GOAL.read)
 	end
 	-- the first free moment in town: there is something to look at, straight across from us. It is said once, and it stands in nobody's way
-	if D.stage >= 2 and DayMakers.lit(D.flags) == 0 and (D.flags.chapterDay or 1) <= 2 and D.phase == "Dawn" and not Crafting.busy() and D.chapter == 2 then
+	if D.stage >= 2 and DayMakers.lit(D.flags) == 0 and (D.flags.chapterDay or 1) <= 2 and D.phase == "Dawn" and not Crafting.busy() and D.chapter == 2 and (makerDay ~= D.day or os.clock() - makerSince < 40) then
+		if makerDay ~= D.day then -- forty seconds of a morning; then it is the wands again. It used to come back after every wand, and nobody was told how many were still wanted
+			makerDay, makerSince = D.day, os.clock()
+			task.delay(41, function() if D.phase == "Dawn" and not Crafting.busy() then dawnGoal() end end)
+		end
 		return Cast.goal("maker", {}, "Whose old sign is that, across the lane?")
 	end
 	for _ in D.wands do n += 1 end
@@ -1048,6 +1055,7 @@ local function setHost(p: Player)
 	pushTitle(false)
 	local data, ok = Save.load(p.UserId)
 	if host ~= p or begun then return end
+	if type(data) == "table" then require(Shared.CraftLink).mend(data.wands) end -- wands of before 2 Jan: a knot is no gouge
 	loadedSave = data
 	if not ok then Cast.toast("save_locked", {}, "Your shop could not be fetched. You can play, but today will not be written down.", "bad", "book", { p }) end
 	pushTitle(true)
