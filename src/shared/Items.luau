@@ -127,8 +127,8 @@ Items.stages = {
 Items.roads = { "Area_road", "Area_road2", "Area_road3" }
 function Items.cart(upgrades: any): number return if upgrades and upgrades.cart3 then 3 elseif upgrades and upgrades.cart2 then 2 else 1 end
 Items.upgrades = {
-	{ id = "cart2", name = "The market cart", cost = 16, stage = 1, only = 1, effect = { patience = 0.1 }, desc = "A roof over the counter. People will wait under a roof." },
-	{ id = "cart3", name = "The wagon", cost = 28, stage = 1, only = 1, after = "cart2", effect = { customers = 1 }, desc = "Four wheels, a hatch, and shelves. It could go anywhere. It could go to town." },
+	{ id = "cart2", name = "The market cart", cost = 16, stage = 1, only = 1, effect = { patience = 0.1 }, desc = "A roof over the counter. New things to put in a wand, and more luck." },
+	{ id = "cart3", name = "The wagon", cost = 28, stage = 1, only = 1, after = "cart2", effect = { customers = 1 }, desc = "Four wheels and a hatch. It can go to town. New wands to make, more luck." },
 	{ id = "whetstone", name = "Proper whetstone", cost = 22, stage = 1, effect = { skill_carve = 0.07 }, desc = "The knife stops chewing and starts cutting. Easier carving." },
 	{ id = "sandwich_board", name = "Sandwich board", cost = 34, stage = 1, effect = { customers = 1 }, desc = "WANDS. Pip insisted on the full stop. One more customer a day." },
 	{ id = "teapot", name = "Chipped teapot", cost = 28, stage = 1, effect = { patience = 0.25 }, desc = "People will wait a long time for tea, even this tea." },

@@ -184,7 +184,7 @@ local dialT, dialNight, dialTop, dialLow = 0.2, 0, C.dusk, C.lantern
 local SKY = {
 	Dawn = { 0.12, 0, "#7d8fc9", "#ffc48a" }, Day = { 0.5, 0, "#5f8fc4", "#e8d9b4" }, Closing = { 0.9, 0, "#4d4a86", "#f08a4a" }, Night = { 0.5, 1, "#0f1830", "#33487a" }, Finale = { 0.5, 1, "#1b0f2e", "#7a4b9c" }, Ending = { 0.1, 0, "#7d8fc9", "#ffd9a0" },
 }
-local WORD = { Hall = "Evening", Dawn = "Morning", Day = "Open", Closing = "Closed", Night = "Night", Finale = "Tonight" }
+local WORD = { Hall = "Evening", Dawn = "Making", Day = "Open", Closing = "Closed", Night = "Night", Finale = "Tonight" }
 local function topRight()
 	sky = Kit.dial(canvas, 0, 0, 148)
 	sky.pos = 0

@@ -19,8 +19,9 @@ function M.step(dt)
 		local rig = p ~= Players.LocalPlayer and p.Character and AR.rigOf(p.Character)
 		if rig and rig.skin then
 			local n = p:GetAttribute("Rank")
-			if done[rig] ~= (n or 0) then
-				done[rig] = n or 0
+			local key = (n or 0) + (if rig.isFar then 10 else 0) -- his other body is white again
+			if done[rig] ~= key then
+				done[rig] = key
 				for name, part in rig.skin do
 					if string.find(name, "^clasp") then
 						part.Color = M.METAL[n] or IRON

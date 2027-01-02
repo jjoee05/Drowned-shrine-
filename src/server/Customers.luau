@@ -614,6 +614,39 @@ local function goal(s)
 		if s.case.muffled then Cast.goal("fog", v, "You can't hear {first}. Watch the eyes") elseif n >= 2 and (D.flags.eyes or 0) < 4 then Cast.goal("serve_eyes", v, "Show {first} your wands. Watch the eyes") else Cast.goal("serve", v, "Find {first} the right wand") end
 	end
 end
+-- THE FIRST DAY, THE RIGHT WAY ROUND (Jamie, 2 Jan: "needs a proper tutorial"): first somebody asks for a wand, then one knows what the bench is for. He has asked; now it opens, he waits as long as it takes, and looks on.
+-- State.tut says how far we are, for whoever shows it (Hands): "come" "asked" "made" "sold"
+local function firstAsk(s, key: string)
+	if D.day ~= 1 or #Line.free() > 0 then return end
+	s.stage = "waiting"
+	show(s)
+	Cast.goal(key, { first = s.case.first or s.case.name }, "Make {first} a wand")
+	Crafting.asked = true
+	State.patch({ tut = "asked" })
+	local a, bench = s.e.actor, Cast.spot("Bench")
+	a:SetAttribute("Aim", bench.Position + bench.LookVector * 2 + Vector3.new(0, 2.5, 0))
+	Actor.anim(a, "solong") -- about so long: both hands show the wand he would like
+	local keenly = false
+	local t, said = 0, 0
+	while #Line.free() == 0 and (t < 240 or Crafting.busy()) do
+		t += task.wait(0.25)
+		if Crafting.busy() ~= keenly and t > 3.7 then -- he cannot take his eyes off it
+			keenly = Crafting.busy()
+			Actor.anim(a, if keenly then "keen" else "idle")
+		end
+		if Crafting.busy() then said = t elseif t - said > 45 then -- nobody at the bench for a while: he says it once more, kindly
+			said = t
+			speak(s, Cast.bark("first_wait", s.case.vars, "I'm in no hurry. I'd like to watch."), "warm", nil)
+		end
+	end
+	Crafting.asked = false
+	if a.Parent then
+		a:SetAttribute("Aim", nil)
+		Actor.anim(a, "idle")
+	end
+	State.patch({ tut = "made" })
+	s.stage = "talking"
+end
 local function serve(e)
 	local c = e.case
 	local s = { case = c, e = e, stage = "arriving", answers = {}, tested = {}, patience = 1, inbox = {}, touched = false, wandId = nil }
@@ -675,6 +708,7 @@ local function serve(e)
 	s.stage = "talking"
 	if not early then speak(s, c.wantLine, nil, "point") end
 	show(s)
+	firstAsk(s, "tut_make")
 	local span = Balance.time.patience * (1 + Economy.effect("patience")) * (if D.flags.cursed == D.day then (if D.flags.curseSoft then 0.85 else 0.7) else 1) * (if c.quick then 0.6 else 1)
 	s.tick = function(dt)
 		if s.stage == "talking" then
@@ -694,6 +728,21 @@ local function serve(e)
 		s.stage = "talking"
 		open(s)
 		local a = nextAction(s, 1, TALK)
+		if D.day == 1 and not c.special then -- the lesson: it cannot go wrong. He waits, he will not be sent away, and whatever we made for him suits him
+			s.patience = 1
+			s.lesson = if a then 0 else (s.lesson or 0) + 1
+			if #Line.free() == 0 then
+				firstAsk(s, "tut_make")
+				if #Line.free() == 0 then outcome, s.none, s.touched = "left", true, false break end -- there is nobody at this cart
+				continue
+			end
+			if a and a.kind == "Refuse" then
+				speak(s, Cast.bark("first_refused", c.vars, "You made it for me! I saw you. Hand it over."), "warm", "laugh")
+				continue
+			elseif s.lesson == 25 then speak(s, Cast.bark("first_give", c.vars, "Is that mine? May I?"), "warm", "point")
+			elseif s.lesson >= 90 then a = { kind = "OfferWand", player = Players.list()[1], arg = Line.free()[1].id } end
+			s.still, s.idle = 0, 0
+		end
 		local fresh = c.special ~= nil or next(s.tested) == nil -- somebody who has tried all we have does not stand there until the patience runs out (day chat, 30 Dec)
 		for id, w in D.wands do if not s.tested[id] and not w.keep then fresh = true end end
 		if s.patience <= 0 or not fresh and not Crafting.busy() then
@@ -745,6 +794,7 @@ local function serve(e)
 				local wand = D.wands[a.arg]
 				if wand and not s.tested[wand.id] then
 					local m = test(s, wand, a.player)
+					if D.day == 1 and not c.special then m = math.max(m, 0.6) end
 					if c.special == "order" and m >= 0.45 and wand.grade >= (c.order.minGrade or 0) then
 						sell(s, wand, c.order.reward, math.max(m, 0.8), a.player)
 						Economy.rep(Balance.rep.order)
@@ -855,6 +905,9 @@ local function serveAmbrose(e)
 	if not e.prompt then handle(e) end
 	open(s)
 	show(s)
+	firstAsk(s, "tut_make")
+	open(s)
+	show(s)
 	Cast.goal("tut_ambrose", {}, "Offer Ambrose your worst wand")
 	local a, wand = nil, nil
 	local waited = 0
@@ -918,6 +971,7 @@ local function serveAmbrose(e)
 	Net.all("Sound", "coin", e.actor.Position)
 	Cast.toast("sold", { wand = wand.name, coins = price, name = "Ambrose Wick" }, "Sold {wand} for {coins}", "good", "coin")
 	Patterns.check()
+	State.patch({ tut = "sold" })
 	task.wait(1.5)
 	Cast.actors.ambrose = nil
 	leave(e, 6)
