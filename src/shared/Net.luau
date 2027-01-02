@@ -21,6 +21,7 @@ Net.names = {
 	"Haggle", -- ({offer, patience, beat, max})
 	"Person", -- looking at somebody in the Guild Hall, both ways, see server/HallPeople
 	"TitleHall", -- client → from the title to the Guild Hall, see server/HallTitle
+	"FirstPay", -- server → the first money, counted out on the cart (Customers.serveAmbrose; client/FirstPay)
 	"HallMe", -- server → { coins } of my own save, in the Guild Hall (HallRoom; drawn by Hud)
 	"Greet", -- client → one of the four gestures, see server/HallPeople
 	"Slip", -- a yes-or-no slip, both ways, see server/HallPeople

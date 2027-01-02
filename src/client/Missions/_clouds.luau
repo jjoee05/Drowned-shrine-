@@ -96,7 +96,7 @@ return function(C, o)
 			laid = l
 		end
 		if not S.floor then S.floor = C:part({ Size = V3(2000, 1, 2000), Color = Color3.fromHex(o.under or "#141d38"), Material = Enum.Material.SmoothPlastic }) end
-		S.floor.CFrame = CF(at.X, height - 34, at.Z)
+		S.floor.CFrame = CF(at.X, height - 110, at.Z) -- deep: the clouds stand in it up to their middles, and a floor at their waist cut every one of them along a ruler
 		S.floor.Transparency = 1 - S.shown * clamp((at.Y - height - 6) / 14, 0, 1) -- only from above: from inside it is a hard edge
 	end
 	function S.off()

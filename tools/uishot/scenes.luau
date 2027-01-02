@@ -7,6 +7,21 @@ function L.medal(W) -- the card at the end of a night. Owner: nights
 		{ text = "Stopped its fire, or went through it", k = 1, n = "3" }, { text = "Fireballs sent back", k = 0.33, n = "1 of 3" }, { text = "In time with its heart", k = 0.62, n = "best run 8" }, { text = "Never thrown", k = 0.67, n = "thrown 1" } } })
 	W.step(3)
 end
+function L.nightlean(W) -- how one leans, on the very first ride, with the cast hint under it. Owner: nights
+	local Ui = W.require("src/client/Missions/_ui")
+	Ui.lean().at(-0.7)
+	Ui.hint({ action = "Cast", text = "Blast it!" })
+	W.step(1.5)
+end
+function L.nighthint(W) -- the three discs a night points at
+	local Ui = W.require("src/client/Missions/_ui")
+	for i, q in { { "Jump", "Look behind you" }, { "Move", "Up on a stone!" }, { "Dodge", "Get out from under it!" } } do
+		Ui.hint({ action = q[1], text = q[2] })
+		local g = W.playerGui:FindFirstChild("MissionGui")
+		for _, c in g:GetDescendants() do if c.Name == "Instrument" and not c:GetAttribute("Put") then c:SetAttribute("Put", true) c.Position -= W.env.UDim2.fromOffset(0, (i - 1) * 90) end end
+	end
+	W.step(1.5)
+end
 function L.medalgold(W)
 	W.require("src/client/Missions/_ui").medal({ grade = "gold", prize = { name = "Yew", n = 2 }, red = true, rows = { { text = "Rings", k = 0.94, n = "17 of 18" }, { text = "Through the very middle", k = 0.9, n = "11" }, { text = "In a row", k = 1, n = "12" }, { text = "Ahead of the dark", k = 1, n = "never caught" } } })
 	W.step(3)
@@ -134,6 +149,11 @@ local function hands(step, level, teach) return function(W)
 			return { S = 4, M = id, g = {} }
 		end, play = function() return true end, live = function() return true end }
 	boot(W, { phase = "Dawn", players = table.clone(two), upgrades = { cart2 = level >= 2, cart3 = level >= 3 }, stage = if level > 3 then level - 2 else 1 })
+	if teach == "second" then -- the second wand of the first day: the ring alone; second_<step>_15, and _70 = stuck for a while
+		W.fire("State", { day = 1 }, false)
+		W.fire("CraftBegin", { jobId = "j7", wood = "ash", core = "feather", design = { rune = "none", handle = "cord", length = 11 }, steps = { step } })
+		return W.step(1.2 + LESSON)
+	end
 	if teach == "lesson" then
 		W.fire("CraftBegin", { jobId = "j7", wood = "ash", core = "feather", design = { rune = "none", handle = "cord", length = 11 }, steps = { step }, tutorial = true })
 		return W.step(1.2 + LESSON)
@@ -142,6 +162,7 @@ local function hands(step, level, teach) return function(W)
 	W.step(if teach then 1.9 else 4.2)
 end end
 -- the very first wand, with the hand of light (UI/Lesson): lesson_<step>_<tenths of a second>. The picture behind: PLACE=Workcart lune run tools/play_film "carve:1:none:1:finger@0.7" ...
+for _, id in { "carve", "core", "bind", "flick" } do for _, at in { 15, 70 } do L["second_" .. id .. "_" .. at] = function(W) LESSON = at / 10 hands(id, 1, "second")(W) end end end
 for _, id in { "carve", "core", "bind", "flick" } do for _, at in { 7, 15, 25 } do L["lesson_" .. id .. "_" .. at] = function(W)
 	LESSON = at / 10
 	hands(id, 1, "lesson")(W)
@@ -287,7 +308,7 @@ end
 for _, k in { "look", "walk" } do L["first_" .. k] = function(W)
 	W.controls.context = "play"
 	if k == "walk" then W.require("src/shared/FirstDay").TURN = -1 end
-	hud({ phase = "Dawn", day = 1, stage = 1, tut = "come", coins = 0, objective = "Walk to your cart", players = {} }, function() W.step(1.3) end)(W)
+	hud({ phase = "Dawn", day = 1, stage = 1, tut = "come", coins = 0, objective = "Walk to the light. It's your cart", players = {} }, function() W.step(1.3) end)(W)
 end end
 L.first_sold = hud({ phase = "Day", day = 1, stage = 1, tut = "sold", coins = 14, objective = "Somebody else has seen your light", players = {} })
 L.hudchapter = hud(closing({ phase = "Closing", day = 5, stage = 2, chapter = 2, flags = { seven = { oak = true, bridge = true } } }), function(W) local C = W.require("src/client/DayChapter.luau") C.ask(2) W.step(4) end) -- the card of a chapter (day)

@@ -34,7 +34,7 @@ return function(ui, d)
 			return if c > 0 then math.max(1, math.floor(1 / c + 0.5)) else 1
 		end
 		local function said(n)
-			if chance(roll.r) <= 1 then return if (ui.data.day or 2) <= 1 then "Your very own" else "As they come" end -- "1 in 1" says nothing to anybody
+			if chance(roll.r) <= 1 then return if (ui.data.day or 2) <= 1 then "Your very own" elseif roll.r >= 3 then "Luck was with you" else "As they come" end -- "1 in 1" says nothing to anybody
 			local t = tostring(math.floor(n)) while true do local k t, k = string.gsub(t, "^(%d+)(%d%d%d)", "%1,%2") if k == 0 then return "1 in " .. t end end end
 		-- the edges of the screen take its colour
 		local edges = {}
