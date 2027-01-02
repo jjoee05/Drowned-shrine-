@@ -13,6 +13,8 @@ local Saves = require("./HallSaves")
 local Table = require("./TradeTable")
 local Cases = require("./WallCases")
 local Board = require("./HallBoard")
+local State = require("./State")
+local Duel = require("./HallDuel")
 local MAP = "Area_hall"
 local Room: any = { gone = {} }
 local function desk() local m = script.Parent:FindFirstChild("CommissionDesk") return m and require(m) or nil end
@@ -33,14 +35,32 @@ local function shields(p) -- the thirteen over the fire: lit for whoever has fou
 	local m, s = Shared:FindFirstChild("HallShields"), Saves.saveOf(Players.uid(p))
 	if m and s then local ok, w = pcall(function() return require(m).word(s.flags or {}) end) if ok then p:SetAttribute("Makers", w) end end
 end
+local function hand(p) -- the wand in his glass is the wand in his hand: one like it goes into the hall's own list (the hands, the duel and the others' eyes read it there; no save is touched)
+	local uid = Players.uid(p)
+	local id, w = "hand_" .. uid, Cases.shown(uid)
+	local list = State.data.wands or {}
+	local old = list[id]
+	if (old and old.was) == (w and w.id) and (old and old.grade) == (w and w.grade) then return end
+	if w then
+		w = table.clone(w)
+		w.was, w.id, w.keep = w.id, id, nil
+	end
+	list[id] = w
+	State.patch({ wands = list })
+	if p.Parent and Players.info(p) then Players.equip(p, nil) if w then Players.equip(p, id) end end
+end
+local function hands() for _, p in Players.list() do hand(p) end end
 local function enter(p)
 	if Room.gone[p] then return end
-	if Saves.open(p) and p.Parent and not Room.gone[p] then seal(p) shields(p) Cases.take(p) else Cases.refresh(true) end
+	if Saves.open(p) and p.Parent and not Room.gone[p] then seal(p) shields(p) Cases.take(p) hand(p) else Cases.refresh(true) end
 end
 local function leave(p)
 	Table.rise(p)
 	Cases.drop(p)
-	return Saves.close(p)
+	Duel.leave(p)
+	local ok = Saves.close(p)
+	hand(p)
+	return ok
 end
 local function sit(p, i, side)
 	local uid = Players.uid(p)
@@ -52,11 +72,11 @@ function Room.start()
 	Saves.init()
 	Saves.start()
 	Table.saveOf, Table.write = Saves.saveOf, Saves.write
-	Table.note = function() Cases.refresh() end -- a wand that was traded leaves its maker's glass
+	Table.note = function() Cases.refresh() hands() end -- a wand that was traded leaves its maker's glass
 	Table.init()
 	Table.start()
 	Cases.saveOf = Saves.saveOf
-	Cases.keep = function(uid, id) return Saves.change(uid, function(s) s.case = id end) end
+	Cases.keep = function(uid, id) return Saves.change(uid, function(s) s.case = id end) and (task.defer(hands) ~= nil or true) end
 	local glass, best = {}, {}
 	for i = 1, 12 do local m = Maps.markerPart("Case" .. i, MAP) if m then table.insert(glass, m) end end
 	for i = 1, 3 do local m = Maps.markerPart("Plinth" .. i, MAP) if m then table.insert(best, m) end end
@@ -71,9 +91,11 @@ function Room.start()
 	Board.saveOf = Saves.saveOf
 	Cases.rank, Board.rank = rankWord, rankWord
 	Board.start(require("./Hall")) -- only now: the hall has started us
+	Duel.may = function(p) return Table.seated(Players.uid(p)) == nil and not Room.gone[p] end
+	Duel.start({ map = MAP })
 	local d = desk()
 	if d then
-		d.saveOf, d.write = Saves.saveOf, function(new, log) local ok = Saves.write(new, log) if ok then for uid in new do local p = Players.byUid(uid) if p then seal(p) end end Cases.refresh() end return ok end
+		d.saveOf, d.write = Saves.saveOf, function(new, log) local ok = Saves.write(new, log) if ok then for uid in new do local p = Players.byUid(uid) if p then seal(p) end end Cases.refresh() hands() end return ok end
 		d.blocked = Saves.isBusy
 		d.init()
 		Board.orders = d.show

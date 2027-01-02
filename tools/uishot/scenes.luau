@@ -425,6 +425,21 @@ local function rank(n) return function(W) boot(W, { phase = "Day", day = 9, play
 local hr = hud(closing({ phase = "Day", day = 9, clock = 0.4, objective = "Somebody is at the counter." }))
 L.hudrank = function(W) W.player.GetAttribute = function(_, k) return if k == "Rank" then 3 else nil end return hr(W) end
 L.rank2, L.rank3, L.rank5 = rank(2), rank(3), rank(5)
+local function duel(v) return function(W)
+	boot(W, { phase = "Hall", day = 0, players = two })
+	W.step(3)
+	local D = W.require("src/client/DuelView.luau")
+	v = table.clone(v)
+	v.t = W.now + 1e6 + (v.left or 0)
+	D.show(v)
+	W.step(0.3)
+end end
+local A, B = { uid = "1", name = "Jimponio", hp = 64, wins = 1 }, { uid = "2", name = "Sorrel_the_Unready", hp = 27, wins = 1 }
+L.duelfight = duel({ state = "fight", a = B, b = A, round = 3, left = 41 })
+L.duelcount = duel({ state = "count", a = A, b = B, round = 2, left = 2.6 })
+L.duelover = duel({ state = "over", a = { uid = "1", name = "Jimponio", hp = 12, wins = 2 }, b = B, round = 3, last = 1, left = 5 })
+L.duelask = function(W) boot(W, { phase = "Hall", day = 0, players = two }) W.UI.open("Ask", { title = "Marlow asks you for a duel", text = "A friendly one, best of three. Nobody loses anything.", yes = "Step into the ring", no = "Not now", seconds = 19 }) W.step(3) end
+L.letter = function(W) boot(W, { phase = "Dawn", day = 6, players = two }) W.step(3) W.UI.close() W.step(0.5) W.UI.open("GuildLetter") W.step(1.2) end
 L.tradegift = trade({ theirs = { uid = "2", coins = 0, sealed = false, things = {} } })
 S.list = L
 local function demo(nights) return function(W) -- the graphics demo's buttons (client/Demo)

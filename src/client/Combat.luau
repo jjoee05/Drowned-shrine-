@@ -109,6 +109,13 @@ local function best(from, dir, limit)
 			end
 		end
 	end
+	local other = me:GetAttribute("Rival") and Players:GetPlayerByUserId(me:GetAttribute("Rival"))
+	local r = other and root(other)
+	if r then
+		local v = r.Position + V3(0, 0.6, 0) - from
+		local off = math.acos(math.clamp(v.Unit:Dot(dir), -1, 1)) - math.atan(1.3 / math.max(1, v.Magnitude))
+		if v.Magnitude > 2 and off < bs then bp, bs, bf = r.Position + V3(0, 0.6, 0), off, { part = r, v = r.AssemblyLinearVelocity } end
+	end
 	return bp, bs, bf
 end
 local function assisted(from, dir)
@@ -257,10 +264,15 @@ local function stepShots(dt)
 		end
 		local friend = nil
 		for _, p in Players:GetPlayers() do
-			local r = p ~= me and p:GetAttribute("Down") and root(p)
+			local foe = p.UserId == me:GetAttribute("Rival") -- the one I have a friendly duel with (server/HallDuel)
+			local r = p ~= me and (foe or p:GetAttribute("Down")) and root(p)
 			if r then
 				local d, k = near(p0, p1, r.Position)
-				if d < 3.4 and k < hitK then friend, hitK, hitF, hitAt = p, k, nil, p0:Lerp(p1, k) end
+				if foe then
+					local d2, k2 = near(p0, p1, r.Position + V3(0, 1.5, 0))
+					if d2 < d then d, k = d2, k2 end
+				end
+				if d < (if foe then 1.9 + s.charge * 0.5 else 3.4) and k < hitK then friend, hitK, hitF, hitAt = p, k, nil, p0:Lerp(p1, k) end
 			end
 		end
 		local k = math.clamp(b / 14, 0, 1)
@@ -269,7 +281,17 @@ local function stepShots(dt)
 		local done = false
 		if friend then
 			Net.send("MissionInput", "hit", { seq = s.seq, at = hitAt, friend = friend.UserId })
-			impact(hitAt, -s.dir, s.color, s.charge, true)
+			if friend.UserId == me:GetAttribute("Rival") then
+				local big = if s.perfect then 1 elseif s.charge > 0 then 0.55 + 0.25 * s.charge elseif s.beat == 3 then 0.5 else 0.16
+				local feel = Feel.hit(s.element, big)
+				local k = if s.charge > 0 then 0.35 + 0.65 * s.charge elseif s.beat == 3 then 0.3 else 0
+				Me.fx("artHit", CFrame.lookAt(hitAt, hitAt - s.dir), { color = s.color, element = s.element, power = k, perfect = s.perfect })
+				Voice.hit(s.element, hitAt, k, s.perfect)
+				R.hitT = os.clock()
+				Me.sound("hit_tick", nil, { vol = 0.6 })
+				stabs(feel.pulses)
+				if big > 0.4 then Camera.shake(feel.shake, feel.secs) end
+			else impact(hitAt, -s.dir, s.color, s.charge, true) end
 			done = true
 		elseif hitF then
 			local f = hitF

@@ -109,6 +109,20 @@ function Combat.setActive(on: boolean, playersFn: any?)
 	end
 	Net.all("MissionCue", "combat", { on = on })
 end
+-- A FRIENDLY DUEL (server/HallDuel): only those in the ring may fight, and only with each other. Everybody else in the place sees it and has no fight of his own.
+--   Combat.arena(player, rival | nil, hit?)   hit(n, by, how) gets what a blow would have taken, instead of his health: nobody is ever knocked down
+local arena: { [any]: any } = {}
+function Combat.arena(player, rival, hit)
+	arena[player] = if rival then { rival = rival, hit = hit } else nil
+	shooters[player] = nil
+	player:SetAttribute("WardUp", nil)
+	player:SetAttribute("Guard", 1)
+	player:SetAttribute("Rival", if rival then rival.UserId else nil)
+	Combat.active = next(arena) ~= nil
+	allowed = if Combat.active then function() local l = {} for p in arena do table.insert(l, p) end return l end else nil
+	if player.Parent then Net.fire(player, "MissionCue", "combat", { on = rival ~= nil }) end
+end
+local function may(player): boolean return next(arena) == nil or arena[player] ~= nil end
 local function cue(kind, data) Net.all("MissionCue", kind, data) end
 local function others(player, kind, data)
 	for _, p in PlayerService:GetPlayers() do if p ~= player then Net.fire(p, "MissionCue", kind, data) end end
@@ -291,6 +305,12 @@ function Combat.hurt(player, n, from, o): string
 			n *= 0.5
 		end
 	end
+	if arena[player] then
+		n = math.min(T.maxHit, n)
+		if n >= 1 then s.mercy = t + 0.3 end
+		arena[player].hit(n, o.by, o.how)
+		return "hit"
+	end
 	n = math.min(T.maxHit, n * (if o.tick then 1 else Combat.scale().dmg))
 	local phase = State.data.phase
 	if (phase == "Night" or phase == "Finale") and not o.tick then n = if n >= 8 then math.max(n, T.clean) else n * 1.6 end -- at night a blow is a blow: you count them. Who calls by day (server/Visits) keeps his own strength
@@ -412,7 +432,7 @@ end
 -- ───────────────────────── player input
 local function onCast(player, p)
 	if type(p) ~= "table" or not finite(p.origin) or not finite(p.dir) or type(p.charge) ~= "number" then return end
-	if not Combat.active or not isUp(player) or p.dir.Magnitude < 0.5 then return end
+	if not Combat.active or not may(player) or not isUp(player) or p.dir.Magnitude < 0.5 then return end
 	if player:GetAttribute("NoWand") then return end
 	local s, t, art, root = shooter(player), now(), Combat.arts(player), rootOf(player) :: BasePart
 	local st = art.stats
@@ -516,6 +536,19 @@ local function onHitClaim(player, p)
 	if type(p.friend) == "number" then
 		local f = PlayerService:GetPlayerByUserId(p.friend)
 		local fr = f and rootOf(f)
+		local a = arena[player]
+		if a then
+			if f ~= a.rival or not fr or not arena[f] then return end
+			local v = fr.AssemblyLinearVelocity
+			if (fr.Position - p.at).Magnitude > 5 + math.min(6, v.Magnitude * 0.3) then return end
+			if along > 8 and wallBetween(shot.origin, shot.origin + shot.dir * math.max(1, along - 4)) then return end
+			shot.left = 0
+			-- a masterpiece counts for something, and not for everything: two people who play equally well should have a fight of it
+			local n = shot.dmg / shot.st.dmg * (9 + 2 * (Combat.arts(player).grade or 30) / 100)
+			local r = Combat.hurt(f, n, (rootOf(player) or fr).Position, { by = player, how = { heavy = shot.heavy, perfect = shot.perfect, beat = shot.beat } })
+			if r == "parry" then shooter(player).guard = math.max(0, shooter(player).guard - 0.3) end -- there is no foe to stagger: it costs him breath
+			return
+		end
 		if fr and f ~= player and (fr.Position - p.at).Magnitude < 9 then
 			shot.left = 0
 			Combat.mend(f, player, T.mend * (1 + shot.charge))
@@ -553,7 +586,7 @@ function Combat.mend(friend, by, amount)
 	end
 end
 local function onWard(player, on)
-	if type(on) ~= "boolean" or not Combat.active then return end
+	if type(on) ~= "boolean" or not Combat.active or not may(player) then return end
 	local s, t = shooter(player), now()
 	if on then
 		if s.ward or not isUp(player) or t < s.broken + T.breakTime or s.guard < 0.08 or player:GetAttribute("NoWand") then return end
