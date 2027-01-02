@@ -301,7 +301,7 @@ function Economy.certificate(first: boolean?, quiet: boolean?): any -- quiet: on
 end
 -- ── moving house ───────────────────────────────────────────────────────────────────────────────────────────
 function Economy.applyStage(stage: number)
-	State.patch({ stage = stage, chapter = stage })
+	State.patch({ stage = stage, chapter = stage, building = State.NIL }) -- it stands: from now on we save for the next one (it stayed "on its way" for ever, and nothing was saved for after the move to town)
 	Economy.pendingStage = false
 	D.flags.chapterDay = if D.phase == "Dawn" then 1 else 0 -- bought in the morning: today is the first day of the chapter
 	State.patch({ flags = D.flags })
