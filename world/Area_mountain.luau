@@ -118,12 +118,12 @@ return function(Kit)
 	-- underfoot, where people stand: the cart's own ground (Jamie, 28 Dec 19:42)
 	require("./lib/ground").cover(kit, land, { x0 = -20, x1 = 24, z0 = 168, z1 = 238, max = 26, gap = 7.6, focus = { { 1, 224, 12 }, { -4, 184, 12 }, { 14, 184, 7 }, { 0, 205, 8 } }, kind = function(x, z) if (near(x, z)) < 1.5 then return nil end return if fbm(x, z, 18, 3) > 0.1 then "mud" else "moss" end })
 	require("./lib/town").real(kit, Kit, { props = true }) -- rope, iron, cloth, boards and stone in photographed materials, as on the forest road
-	-- nothing green lives up here: in the pass the cushions on the stones are caps of snow, in the burnt bowl there are none
+	-- nothing green lives up here: in the pass the cushions on the stones are caps of snow, in the burnt bowl, in the cave and under its roof there are none
 	for _, p in kit.model:GetDescendants() do
 		local moss = p:IsA("BasePart") and string.match(p:GetAttribute("Mesh") or "", "__moss$")
 		if p:IsA("BasePart") and (moss or p:GetAttribute("Skin") == "leaves") then
 			local z = p.CFrame.Position.Z - O.Z
-			if z < -60 then p:Destroy() elseif moss and z > 6 and z < 132 then
+			if z < 6 or p.CFrame.UpVector.Y < -0.3 then p:Destroy() elseif moss and z > 6 and z < 132 then
 				p:SetAttribute("Skin", "snow")
 				p.Material = Kit.roblox.Enum.Material.Snow
 				p.Color = Kit.hex("#dbe2ee")
