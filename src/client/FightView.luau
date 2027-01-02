@@ -53,21 +53,22 @@ local LESSONS = {
 	{ id = "parry", action = "Ward", text = "Raise it as the glint turns white, and it goes back at them.", secs = 12 },
 	{ id = "step", action = "Dodge", text = "Pale blue cannot be blocked. Step.", secs = 9 },
 }
+local FIRST = { { id = "first", action = "Cast", text = "Look at a lantern, and press.", secs = 40 } } -- the first spell of all: four lanterns, nobody to fight
 local lesson, line, lineK, lastDone, learnt = nil, nil, 0, 0, {}
 function View.learnt(id) learnt[id] = true end
 local function teach(dt, t)
-	if lesson and (learnt[lesson.id] or lesson.t > lesson.secs) then
+	if lesson and (learnt[lesson.id] or lesson.t > lesson.secs or lesson == FIRST[1] and require("./ClientState").data.tut ~= "spell") then
 		learnt[lesson.id] = true
 		lesson, lastDone = nil, t
 	end
 	if not lesson and t - lastDone > 1.6 then
-		for _, l in LESSONS do if not learnt[l.id] then
+		for _, l in (if require("./ClientState").data.tut == "spell" then FIRST else LESSONS) do if not learnt[l.id] then
 			lesson = l
 			lesson.t = 0
 			if line then line:Destroy() end
 			line = Theme.new("CanvasGroup", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(900, 64), BackgroundTransparency = 1, GroupTransparency = 1, Parent = gui })
 			line.Position = UDim2.new(0.5, 0, 0.5, math.floor(86 * scaler.Scale))
-			Theme.new("UIScale", { Scale = scaler.Scale * (if gui.AbsoluteSize.Y < 560 then 0.85 else 0.9), Parent = line })
+			Theme.new("UIScale", { Scale = scaler.Scale * (if gui.AbsoluteSize.Y < 560 then 0.85 elseif l == FIRST[1] then 1.25 else 0.9), Parent = line })
 			local words = if Theme.device() == "touch" then l.action .. ": " .. string.lower(string.sub(l.text, 1, 1)) .. string.sub(l.text, 2) else l.text -- a phone has no letters on its buttons, but a name
 			local w = math.min(800, 13.6 * #words)
 			Theme.glyph(line, l.action, 450 - w / 2 - 34, 32, 50, { z = 3 })
@@ -82,6 +83,11 @@ end
 -- another wand in the hand: what this one does, for a moment, over the crosshair
 local arts, artsK, artsT, holding = nil, 0, -9, nil
 local function names(dt, t)
+	if require("./ClientState").data.tut ~= nil then -- the first day: what the blows are called comes with the first fight, not with the first lantern
+		if arts then arts.Visible = false end
+		return
+	end
+	if arts then arts.Visible = true end
 	local a = Combat.arts and Combat.arts()
 	local key = a and a.light.name .. "|" .. a.heavy.name -- by name, not by table: the wand arrives as a new table with every word from the server, and this was built again every frame
 	if key and key ~= holding then
