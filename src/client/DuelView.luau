@@ -10,7 +10,7 @@ local Net = require(Shared.Net)
 local Theme = require("./UI/Theme")
 local C, F, box, text = Theme.C, Theme.F, Theme.box, Theme.text
 local View: any = { v = nil }
-local NEAR, W = 70, 1060
+local NEAR, WAITS, W = 70, 20, 1060 -- a duel is watched from all over the floor; one who only waits for somebody is news at the ring and nowhere else
 local gui, canvas, top, big, sub, bigS, sides, mid, clock
 local me = Players.LocalPlayer
 local shown, lastN, lastState, lastRound = nil, nil, nil, nil
@@ -65,7 +65,7 @@ local function near(v): boolean
 	end
 	local c = me.Character
 	local r = c and c:FindFirstChild("HumanoidRootPart")
-	return View.ring ~= nil and r ~= nil and (r.Position - View.ring).Magnitude < NEAR
+	return View.ring ~= nil and r ~= nil and (r.Position - View.ring).Magnitude < (if v.state == "wait" then WAITS else NEAR)
 end
 -- THE THREE STRAW MEN get out of the way: one after the other they hop over the rail and watch from behind it; when it is over they hop back. Only the picture moves, on this screen (they have no collision).
 local MEN = { HOP = 0.75, GAP = 0.16, OUT = 11.05, HIGH = 4.6 }
@@ -160,6 +160,11 @@ function View.show(v)
 	end
 	lastState = v.state
 	View.step()
+end
+function View.isUp(): boolean return gui ~= nil and gui.Enabled == true end -- the bar is on the screen (client/Hud: notes go under it on a phone)
+function View.mine(): boolean -- I am one of the two, and it has begun
+	local v, id = View.v, tostring(me.UserId)
+	return type(v) == "table" and v.a ~= nil and v.b ~= nil and v.b ~= false and (v.a.uid == id or v.b.uid == id)
 end
 function View.step()
 	local v = View.v
