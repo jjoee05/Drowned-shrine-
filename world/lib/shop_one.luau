@@ -339,7 +339,21 @@ function One.build(kit, step)
 		wz(15.2, 3, 24.8, 13.2, 15, 0.4, {}, "WoodPlanks", WALL)
 		for _, h in east do S.leaded(kit, CF(43.8, 3.6, (h[1] + h[2]) / 2) * A(0, -90, 0), 5.2, 8, 2, { step = 1.9, frame = "#3a2c24" }) end
 		S.leaded(kit, CF(29.5, 4, 46) * A(0, 180, 0), 9, 7.6, 3, { step = 1.9, frame = "#3a2c24" })
-		if not tall then S.leaded(kit, CF(29.5, 3.2, 3), 17, 9.4, 5, { step = 1.9, frame = "#3a2c24" }) end
+		if not tall then -- OUR BIGGEST WINDOW (front, 2 Jan): from the Lane it was a plank shed with five dark panes. Now it is the shop's: its green, its gold, its name, and a lamp that stays on for the street
+			local GREEN = "#2f4a38"
+			S.leaded(kit, CF(29.5, 3.2, 3), 17, 9.4, 5, { step = 1.9, frame = GREEN })
+			b(20.2, 38.8, 0.5, 2.9, 2.35, 2.62, "Wood", GREEN, { collide = false }) b(19.9, 39.1, 0, 0.55, 2.15, 2.6, "Wood", "#26382c", { collide = false })
+			for i = 0, 5 do b(20.9 + i * 3.02, 23.1 + i * 3.02, 0.95, 2.5, 2.22, 2.4, "Wood", "#35543f", { collide = false, shadow = false }) end
+			for _, x in { 19.95, 38.45 } do b(x, x + 0.6, 0, 12.9, 2.3, 2.66, "Wood", GREEN, { collide = false }) end
+			b(19.6, 39.4, 12.9, 13.25, 1.9, 2.7, "Wood", GREEN, { collide = false })
+			local N = CF(29.5, 13.95, 2.25) * A(-4, 0, 0)
+			kit:box(N, V(13.4, 1.35, 0.16), "Wood", "#1f3327", { collide = false }) for _, y in { -0.72, 0.72 } do kit:box(N * CF(0, y, -0.04), V(13.7, 0.12, 0.26), "Wood", "#35543f", { collide = false, shadow = false }) end
+			kit:text(N * CF(0, 0, -0.1), V(12.6, 1.05, 0.02), "Wands tried, mirrors consulted", { trans = 1, color = "#d8b25c", font = "Fondamento", mat = "Wood" })
+			for _, x in { 20.25, 38.75 } do kit:box(CF(x, 11.2, 1.75), V(0.1, 0.1, 1.1), "Metal", "#2a2523", { collide = false, shadow = false }) kit:prop("real_lantern", CF(x, 9.9, 1.3) * A(0, x * 7, 0)) end
+			kit:light(CF(20.25, 9.9, 1), { color = "#ffc27a", brightness = 1.5, range = 15, name = "StreetLight" }) kit:light(CF(38.75, 9.9, 1), { color = "#ffc27a", brightness = 1.5, range = 15, name = "StreetLight" })
+			local _, l = kit:light(CF(29.5, 9.6, 6.2), { color = "#ffbd74", brightness = 4, range = 24, name = "WindowLamp" })
+			l.Parent:SetAttribute("Street", true) -- client/Windows leaves it alone when nobody is in
+		end
 		-- a compass let into the floor: the clear middle where, one night, it will all be settled
 		kit:prop("room_compass", CF(29.5, 0.055, 25))
 		for _, z in { 20.4, 29, 37.6 } do bay(15.6, 0, z, -90, z == 37.6 and "shop_bay_slim" or nil) end

@@ -17,6 +17,7 @@ local function shop(name)
 	local list = {}
 	for _, l in serde.decode("json", fs.readFile(`build/maps/{name}.json`)).lights do
 		local p = W.inst("Part") p.Name, p.CFrame, p.Parent = l.n == "Evening" and "Evening" or l.n, CF.new(l.p[1], l.p[2], l.p[3]), m
+		if l.n == "WindowLamp" then p:SetAttribute("Street", true) end -- the lamp in our biggest window stays lit for the street
 		local q = W.inst(l.kind) q.Brightness, q.Parent = l.b, p
 		table.insert(list, { l = q, n = l.n, b = l.b, inside = Plan.indoors(V3.new(l.p[1], l.p[2], l.p[3])) })
 	end
@@ -30,7 +31,7 @@ for _, name in { "Shop3", "Shop4" } do
 	cam.CFrame = CF.new(4, 5, -24) Windows._.step(1)
 	local dusk = 0
 	for _, q in list do
-		if q.n == "Evening" then dusk += 1 ok(q.l.Brightness == 0, `{name}: the evening light burns outside`) elseif q.inside then ok(q.l.Brightness <= q.b * Plan.outside + 1e-6, `{name}: {q.n} shines through the wall`) else ok(q.l.Brightness == q.b, `{name}: {q.n} is the street's, leave it`) end
+		if q.n == "Evening" then dusk += 1 ok(q.l.Brightness == 0, `{name}: the evening light burns outside`) elseif q.n == "WindowLamp" then ok(q.l.Brightness == q.b, `{name}: the lamp in the big window is out`) elseif q.inside then ok(q.l.Brightness <= q.b * Plan.outside + 1e-6, `{name}: {q.n} shines through the wall`) else ok(q.l.Brightness == q.b, `{name}: {q.n} is the street's, leave it`) end
 	end
 	ok(dusk >= 1, name .. " has no evening light")
 	cam.CFrame = CF.new(4, 5, 18) Windows._.step(1)
