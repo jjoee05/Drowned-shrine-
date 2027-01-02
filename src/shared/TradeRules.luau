@@ -8,6 +8,7 @@
 --   Rules.view(deal, uid, saves) → what that player's screen is told. Both sides, whole, always
 -- A save here is the table of server/Economy.collect: coins, materials, wands, serial, stage; and trade = { day, out }, which is ours.
 local Items = require("./Items")
+local Mark = require("./GuildMark")
 local Rules = {}
 Rules.SLOTS = 6 -- kinds of things on one side of the cloth, coins not counted
 Rules.COOL = 3 -- seconds in which either can still pull back
@@ -168,7 +169,7 @@ function Rules.tick(deal, saves, now): string?
 end
 local function copy(t) local r = {} for k, v in t or {} do r[k] = if type(v) == "table" then copy(v) else v end return r end
 -- the two saves as they will be. New tables: the old ones are untouched, so throwing these away is the same as nothing having happened
-function Rules.change(deal, saves, now): (any, any, any)
+function Rules.change(deal, saves, now, names: any?): (any, any, any) -- names = { [uid] = name }: written into the story of every wand that changes hands
 	local ok, why = Rules.check(deal, saves, now)
 	if not ok then return nil, why end
 	local new, log = {}, { id = deal.id, at = now, sides = {} }
@@ -196,6 +197,7 @@ function Rules.change(deal, saves, now): (any, any, any)
 				v.serial = (v.serial or 0) + 1
 				w.id = `w{v.day or 0}_{v.serial}`
 			until not v.wands[w.id]
+			Mark.pass(w, names and names[deal.sides[3 - i].uid], names and names[s.uid], now)
 			v.wands[w.id] = w
 		end
 		v.traded = (v.traded or 0) + 1
