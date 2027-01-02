@@ -119,10 +119,8 @@ end
 -- ── the ones the maps put down as still models ──
 local STILL = { Prop_cat_sit = { "cat", "sit" }, Prop_crow = { "crow", "idle" }, Prop_rat = { "rat", "idle" } }
 local alive, home = {}, nil
--- in the lane and the shops a model goes by the name of its twin in real materials (Prop_town_is_cat_sit, world/lib/ground): without this every cat, crow and rat of the town stayed a statue, and the shop's cat one twice her size (front, 2 Jan)
-function Beast.still(name: string) return STILL[(string.gsub(name, "^Prop_town_is_", "Prop_"))] end
 local function wake(prop)
-	local q = Beast.still(prop.Name)
+	local q = STILL[prop.Name]
 	if not q or not Beast.made(q[1]) then return end
 	local people = RS:WaitForChild("People", 60)
 	if not people or not people:WaitForChild(q[1], 120) or not prop:IsDescendantOf(workspace) then return end
@@ -147,8 +145,8 @@ function Beast.start()
 	home = Instance.new("Folder")
 	home.Name = "Critters"
 	home.Parent = workspace
-	workspace.DescendantAdded:Connect(function(x) if Beast.still(x.Name) then task.delay(0.5, wake, x) end end)
-	for _, x in workspace:GetDescendants() do if Beast.still(x.Name) then task.spawn(wake, x) end end
+	workspace.DescendantAdded:Connect(function(x) if STILL[x.Name] then task.delay(0.5, wake, x) end end)
+	for _, x in workspace:GetDescendants() do if STILL[x.Name] then task.spawn(wake, x) end end
 	local n = 0
 	RunService:BindToRenderStep("Critters", Enum.RenderPriority.Camera.Value + 6, function(dt)
 		local eye = workspace.CurrentCamera.CFrame.Position
