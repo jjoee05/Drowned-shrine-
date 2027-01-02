@@ -6,9 +6,9 @@
 local Journal = {}
 Journal.people = {
 	{ id = "ambrose", title = "Ambrose Wick", text = "Our first customer. Bought the worst wand we had and thanked us for it. Always gone before the lamps are lit.", chapter = 1 },
-	{ id = "hollow", title = "Inspector Hollow", text = "From the Guild. Comes at six. Signs, pays, and says one thing we think about in bed. We have never heard him arrive.", chapter = 1 },
+	{ id = "hollow", title = "Inspector Hollow", text = "From the Guild. Comes at six. Signs, pays, and says one thing we think about in bed. We have never heard him arrive.", chapter = 1, flag = "seen_hollow_first" },
 	{ id = "pip", title = "Pip Sorrel", text = "Sells the Candle, writes the Candle, is very nearly the whole of the Candle. Keeps accounts. Forgives nobody.", chapter = 1 },
-	{ id = "tansy", title = "Mother Tansy", text = "Keeps the night board. Has a jar for everything, and one jar for what happens after the others.", chapter = 1 },
+	{ id = "tansy", title = "Mother Tansy", text = "Keeps the night board. Has a jar for everything, and one jar for what happens after the others.", chapter = 1, flag = "seen_c1_night" },
 	{ id = "brack", title = "Constable Brack", text = "The Watch. All of it. Can be heard coming, which she says is the point.", chapter = 2 },
 	{ id = "crake", title = "Isidor Crake", text = "Puts out every light on the road, and then says good evening. Has a hundred and nine wands on a wall, one from each person he has beaten. Counts to two.", chapter = 2 },
 	{ id = "grumbold", title = "Grumbold", text = "Lives under the bridge, and is under the impression that he is the bridge. Throws rocks. Would like them back.", chapter = 2 },
