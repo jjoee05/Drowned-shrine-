@@ -23,7 +23,7 @@ Toasts.list = {
 	upgrade_bought = { text = "{item}: ours now.", tone = "good", icon = "star" },
 	stage2 = { text = "Lantern Lane. Thirteen dark shops, and one wagon with a light in it.", tone = "good", icon = "key" },
 	stage3 = { text = "A door. A real one. It opens and everything.", tone = "good", icon = "key" },
-	stage4 = { text = "A window, a vault and a counter you can lean on.", tone = "good", icon = "key" },
+	stage4 = { text = "Another room, and a vault under the floor.", tone = "good", icon = "key" },
 	stage5 = { text = "There is an upstairs. There was always an upstairs.", tone = "good", icon = "key" },
 	stage6 = { text = "The Emporium. Mind your head; no, there's no need to.", tone = "good", icon = "key" },
 	robbed = { text = "Robbed in the night. Coins gone: {coins}. Wand gone: {wand}.", tone = "bad", icon = "skull" },

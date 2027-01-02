@@ -117,9 +117,9 @@ end
 Items.stages = {
 	{ id = 1, name = "The forest road", cost = 0, desc = "One handcart, one stool, one bag of twigs.", unlocks = { "A light on the forest road" } },
 	{ id = 2, name = "The wagon in Lantern Lane", cost = 30, desc = "A pitch in town, and thirteen dead shops to look at. Somebody has to be the first light.", unlocks = { "New faces in the queue", "The bridge at night" } },
-	{ id = 3, name = "Tiny shop", cost = 260, desc = "A door of our own. Mind the third floorboard.", unlocks = { "Neighbours", "Back-room workshop" } },
-	{ id = 4, name = "Proper wandshop", cost = 750, desc = "A window, a vault, and customers who wipe their feet.", unlocks = { "Vault", "Finer customers" } },
-	{ id = 5, name = "Two floors", cost = 1700, desc = "Stairs! Nobody on Lantern Lane has stairs.", unlocks = { "An assistant", "Fitting room" } },
+	{ id = 3, name = "The shop on the Lane", cost = 260, desc = "A door of our own, a workshop behind it and a hall of shelves. Mind the third floorboard.", unlocks = { "Neighbours", "Back-room workshop" } },
+	{ id = 4, name = "The second room", cost = 750, desc = "We knock through the wall: more shelves, a chair to try a wand in, and a vault underneath.", unlocks = { "Vault", "Finer customers" } },
+	{ id = 5, name = "Two floors", cost = 1700, desc = "The stairs lead somewhere at last.", unlocks = { "An assistant", "Fitting room" } },
 	{ id = 6, name = "Grand emporium", cost = 3600, desc = "Balconies, moving ladders and a dragon hung from the ceiling.", unlocks = { "The Emporium" } },
 }
 -- upgrades: effect = {key=amount}; core adds them up with Economy.effect(key) ------------------------------------
