@@ -85,6 +85,21 @@ for _, e in { { "bridge", "grumbold" }, { "glade", "unicorn" }, { "cliffs", "pho
 end
 w.spawn(function() S.home(p) end)
 w.run(S.LINGER + 12)
+-- and when one was unkind: nobody waits for us there
+D.flags.allies = { troll = "wronged", unicorn = "wronged", phoenix = "wronged", serpent = "wronged", dragon = "wronged" }
+for _, e in { { "bridge", "grumbold", true }, { "glade", "unicorn", false }, { "cliffs", "phoenix", false }, { "church", "serpent", true }, { "dragon", "dragon", false } } do
+	State.patch({ phase = "Closing" })
+	local board = Maps.marker("NightBoard", Cast.shop()) or Maps.marker("NightBoard", "Street")
+	P.root(p).CFrame = board + V3(0, 3, 0)
+	w.spawn(function() S.go(p, e[1]) end)
+	w.run(7)
+	local there, pits = false, 0
+	for k in actors() do if string.find(k, "^" .. e[2]) then there = true end if string.find(k, "^beacon") then pits += 1 end end
+	check(there == e[3], `{e[1]} after an unkind end: {e[2]} {if there then "is" else "is not"} there`)
+	if e[1] == "cliffs" then check(pits == 7, pits .. " cold pits") end
+	w.spawn(function() S.home(p) end)
+	w.run(S.LINGER + 12)
+end
 local left = 0
 for _ in actors() do left += 1 end
 for _, a in w.workspace.Actors:GetChildren() do for _, k in { "grumbold", "phoenix", "serpent", "owl", "dragon", "tree" } do if string.find(a.Name, "^" .. k) then check(false, a.Name .. " is still about") end end end

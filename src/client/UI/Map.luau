@@ -70,7 +70,7 @@ return function(ui, d)
 		local how = WM.known(q.id, D())
 		text(slipBox, if how == "fog" then "Nobody has said" else q.name, 34, 36, 344, 112, { font = F.head, size = 50, color = INK, v = "m", scaled = true, min = 28, z = 3, name = "PlaceName" })
 		Theme.rule(slipBox, 36, 152, 340, C.inkFaint)
-		local say = if how == "fog" then "There is something here. Keep selling, and somebody will mention it." elseif how == "heard" and q.early then q.early elseif q.after and ((((D().flags or {}).missions or {})[q.id] or {}).n or 0) > 0 then q.after else q.text
+		local say = if how == "fog" then "There is something here. Keep selling, and somebody will mention it." elseif how == "heard" and q.early then q.early elseif q.after and ((((D().flags or {}).missions or {})[q.id] or {}).n or 0) > 0 then (if q.wronged and ((D().flags or {}).allies or {})[q.who] == "wronged" then q.wronged else q.after) else q.text
 		if q.id == "lane" and how == "been" then
 			-- the thirteen: as they are found, the lamp is lit and the name is written in. One column, as big as the slip allows
 			text(slipBox, `The dead shops: {Makers.lit(D().flags)} of 13 lamps lit`, 34, 160, 344, 76, { font = F.hand, size = 35, color = C.inkRed, v = "m", scaled = true, min = 24, z = 3 })

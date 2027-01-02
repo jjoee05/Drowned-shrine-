@@ -448,7 +448,7 @@ local function play(M)
 	return reward(M)
 end
 Kit.Lines.text.bridge = {
-	goals = { catch = "Hold to catch. Let go to throw it back", margaret = "MARGARET", ["end"] = "...", leave = "..." },
+	goals = { catch = "Hold to catch. Let go to throw it back", margaret = "That's Margaret, coming down. CATCH HER", ["end"] = "", leave = "" },
 	hello = "SOMEBODY'S COME. WHAT DO I DO. I'LL THROW A ROCK.",
 	round1 = "IT CAME BACK! THEY NEVER COME BACK!",
 	has_barrel = "I'VE GOT BARRELS.", has_jar = "DO YOU LIKE JAM?", has_sheep = "THIS IS SUSAN. AND THIS IS SUSAN.", has_lantern = "THIS ONE'S A BIT ON FIRE.", has_wheel = "ROUND ONE. ROUND ONES ARE BEST.",
