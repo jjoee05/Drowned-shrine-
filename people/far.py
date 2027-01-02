@@ -1,4 +1,4 @@
-"""people/far.py: a far version of a made body. python3 people/far.py <in.glb> <out.glb> [triangles, default 9000]. Owner: craft.
+"""people/far.py: a far version of a made body. python3 people/far.py <in.glb> <out.glb> [triangles, default 9000], or --all <folder of .glb.xz>. Owner: craft.
 Corners are only left out, never moved or made: same pictures, same bones, same names of pieces, so whatever dresses the near body dresses this one.
 Faces count for more than sleeves. Where two pieces meet (the two halves of a head) the corners stay, so no gap opens."""
 import sys,os,json,struct,ctypes,subprocess
@@ -6,6 +6,7 @@ import numpy as np
 HERE=os.path.dirname(os.path.abspath(__file__));SO='/tmp/far_body.so'
 CT={5120:np.int8,5121:np.uint8,5122:np.int16,5123:np.uint16,5125:np.uint32,5126:np.float32};NC={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16}
 WEIGHT=(('head',9),('tash',20),('beard',3),('shawl',4),('eyes',400),('browhair',1.2),('brow',4),('hair',1.6),('locks',1.6),('fine',.6),('hands',.8),('clasp',60),('lining',.5)) # what the eye looks at
+DROP=('browhair','placket')
 def lib():
     if not os.path.exists(SO) or os.path.getmtime(SO)<os.path.getmtime(HERE+'/far.c'): subprocess.check_call(['gcc','-O2','-shared','-fPIC','-w',HERE+'/far.c','-o',SO,'-lm'])
     return ctypes.CDLL(SO)
@@ -16,7 +17,12 @@ def arr(j,B,i):
     if s and s!=c*t().nbytes: return np.stack([np.frombuffer(B,t,c,o+k*s) for k in range(a['count'])])
     return np.frombuffer(B,t,a['count']*c,o).reshape(a['count'],c)
 def far(src,dst,want=9000):
-    j,B=load(src);P=[p for m in j['meshes'] for p in m['primitives']];name=[m['name'] for m in j['meshes'] for p in m['primitives']];A=[{k:arr(j,B,i) for k,i in p['attributes'].items()} for p in P];I=[arr(j,B,p['indices']).reshape(-1).astype(np.int32) for p in P]
+    j,B=load(src);keep=[i for i,m in enumerate(j['meshes']) if not m['name'].startswith(DROP)]
+    for n in j['nodes']: # single brow hairs and button plackets are less than a dot from there
+        if 'mesh' in n:
+            if n['mesh'] in keep: n['mesh']=keep.index(n['mesh'])
+            else: n.pop('mesh');n.pop('skin',None)
+    j['meshes']=[j['meshes'][i] for i in keep];P=[p for m in j['meshes'] for p in m['primitives']];name=[m['name'] for m in j['meshes'] for p in m['primitives']];A=[{k:arr(j,B,i) for k,i in p['attributes'].items()} for p in P];I=[arr(j,B,p['indices']).reshape(-1).astype(np.int32) for p in P]
     V=np.concatenate([a['POSITION'] for a in A]).astype(np.float32);off=np.cumsum([0]+[len(a['POSITION']) for a in A]);pc=np.repeat(np.arange(len(P)),np.diff(off));T=np.concatenate([i+o for i,o in zip(I,off)]).astype(np.int32)
     size=np.ptp(V,0).max();key=np.round(V/size*2e5).astype(np.int64);key=np.c_[key,pc];_,pos=np.unique(key,axis=0,return_inverse=True);pos=pos.reshape(-1).astype(np.int32);np_=pos.max()+1
     bare=np.unique(key[:,:3],axis=0,return_inverse=True)[1].reshape(-1);owners=np.zeros(bare.max()+1,int)
@@ -26,6 +32,17 @@ def far(src,dst,want=9000):
     for k,n in enumerate(name):
         for w,x in WEIGHT:
             if n.startswith(w): imp[off[k]:off[k+1]]=x;break
+    for k,n in enumerate(name): # a clasp is its disc; the links of its chain may go to a few corners each
+        if n.startswith('clasp'):
+            q=pos[off[k]:off[k+1]];f=q[I[k].reshape(-1,3)];r=np.arange(np_)
+            while True:
+                m=r[f].min(1);o=r.copy()
+                for c in range(3): np.minimum.at(r,f[:,c],m)
+                if (o==r).all(): break
+            g=r[q];big=max(np.ptp(V[off[k]:off[k+1]][g==u],0).max() for u in np.unique(g))
+            for u in np.unique(g):
+                e=np.ptp(V[off[k]:off[k+1]][g==u],0).max()
+                if e<.5*big: imp[off[k]:off[k+1]][g==u]=6
     nb=1+max(int(a['JOINTS_0'].max()) for a in A);S=np.zeros((len(V),nb),np.float32)
     for a,o in zip(A,off):
         w=a['WEIGHTS_0'].astype(np.float32);w/=np.maximum(w.sum(1,keepdims=True),1e-9);r=np.arange(len(w))+o
@@ -61,4 +78,15 @@ def far(src,dst,want=9000):
     j['accessors'],j['bufferViews'],j['buffers']=acc,views,[dict(byteLength=len(out))];h=json.dumps(j,separators=(',',':')).encode();h+=b' '*(-len(h)%4)
     open(dst,'wb').write(struct.pack('<4sII',b'glTF',2,28+len(h)+len(out))+struct.pack('<I4s',len(h),b'JSON')+h+struct.pack('<I4s',len(out),b'BIN\0')+out);return count,worst.value/size
 if __name__=='__main__':
+    if sys.argv[1]=='--all': # every person in a folder that has no far body, or one older than himself
+        import glob,lzma,tempfile
+        for f in sorted(glob.glob(sys.argv[2]+'/*.glb.xz')):
+            o=f[:-7]+'_far.glb.xz'
+            if f.endswith('_far.glb.xz') or os.path.exists(o) and os.path.getmtime(o)>=os.path.getmtime(f): continue
+            with tempfile.TemporaryDirectory() as d:
+                open(d+'/a.glb','wb').write(lzma.open(f).read())
+                try: c,w=far(d+'/a.glb',d+'/b.glb')
+                except (SystemExit,AssertionError,KeyError) as e: print(os.path.basename(f),'left as he is:',e);continue
+                open(o,'wb').write(lzma.compress(open(d+'/b.glb','rb').read(),preset=9));print(os.path.basename(o),sum(b for _,b in c.values()))
+        sys.exit()
     c,w=far(sys.argv[1],sys.argv[2],int(sys.argv[3]) if len(sys.argv)>3 else 9000);print(os.path.basename(sys.argv[2]),sum(a for a,_ in c.values()),'->',sum(b for _,b in c.values()),'triangles;',', '.join(f'{n} {a}>{b}' for n,(a,b) in c.items()))

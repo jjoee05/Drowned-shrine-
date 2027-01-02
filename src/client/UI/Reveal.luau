@@ -139,7 +139,7 @@ return function(ui, d)
 			end
 			text(label, (wand.name or "A wand") .. (if wand.no then `, no. {wand.no}` else "") .. (if q.new then "   ·   first one ever!" else ""), 0, 780, W, 52, { font = F.italic, size = 40, align = "c", v = "m", color = C.honey, stroke = 2, strokeColor = dark, z = 3, name = "Name" })
 			local okA, art = pcall(function() return require(game:GetService("ReplicatedStorage").Shared.WandArts).of(wand) end) -- what it will do in a fight: made here, decided here
-			if okA then
+			if okA and ((ui.data.day or 2) > 1 or ui.data.demo) then -- not on the first day: nobody has fought anything yet, the words would mean nothing
 				text(label, `Tap: {art.light.name}   ·   Hold: {art.heavy.name}`, 0, 830, W, 38, { font = F.head, size = 31, align = "c", v = "m", color = C.cream, stroke = 2, strokeColor = dark, z = 3, name = "Arts", scaled = true, min = 22 })
 			end
 			Theme.pop(r, 1.4 + 0.12 * roll.r)
@@ -172,7 +172,9 @@ return function(ui, d)
 				ui.close()
 			end })
 			Theme.brassButton(label, W / 2 + 220, 874, 370, 94, { text = "Put it in stock", size = 42, name = "Stock", on = function() ui.close() end })
-			local go = if ui.data.customer or ui.data.demo then carry else more -- somebody is waiting: they come first
+			local bench = ui.data.demo or ui.data.phase == "Demo" or (ui.data.phase == "Dawn" and (ui.data.day or 2) > 1) -- the shop is open: no more wands today, so it is not offered. Nor on the first day: somebody is on his way already
+			more.Visible = bench
+			local go = if ui.data.customer or ui.data.demo or not bench then carry else more -- somebody is waiting: they come first
 			Theme.sound("stamp", { vol = 0.6 })
 			p.first = go
 			local veil = root:FindFirstChild("Skip")

@@ -25,8 +25,7 @@ for _, name in P.ALL do
 		if t[k] then for i, v in c do ok(math.abs(v - t[k][i]) < 0.01, `{name}: {k} stands elsewhere`) end end
 	end
 	ok(#m.lights >= 8, name .. ": somebody lit it")
-	local src = fs.readFile(`world/{if fs.isFile("world/" .. name .. ".luau") then name else "Workcart"}.luau`)
-	ok(string.find(src, '"Coals"', 1, true) and string.find(src, '"Scale", S', 1, true), name .. ": coals and scale")
+	ok(#m.parts < 900, `{name}: {#m.parts} pieces`)
 end
 print(if bad == 0 then `hands_place: all good, {n} checks` else `hands_place: {bad} of {n} FAILED`)
 process.exit(if bad == 0 then 0 else 1)

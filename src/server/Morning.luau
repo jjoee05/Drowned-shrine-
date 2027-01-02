@@ -12,7 +12,7 @@ local InspectStage = require("./InspectStage") -- the stump and the furnace must
 local Morning = {}
 Morning.jobs = {
 	split = { stage = 1, panel = "Split", least = 1.2, pay = function(q) return { ash = Split.lengths(q) } end },
-	brass = { stage = 2, panel = "Melt", least = 4, pay = function(q) return { brass = Split.lengths(q) } end }, -- the furnace: client/UI/Melt
+	brass = { stage = 3, panel = "Melt", least = 4, pay = function(q) return { brass = Split.lengths(q) } end }, -- the furnace: client/UI/Melt. From the first shop on: a wagon has none
 }
 local open = {} -- [player] = { id, job, at }
 local serial = 0

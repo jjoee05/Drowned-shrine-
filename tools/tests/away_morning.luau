@@ -154,9 +154,11 @@ do
 	end
 	kind, what = "brass", "brass"
 	State.patch({ stage = 1 })
-	is("brass in the first shop", false, 0, turn("Dawn", 7, 1))
+	is("brass at the cart", false, 0, turn("Dawn", 7, 1))
 	State.patch({ stage = 2 })
-	is("brass in the second", true, 3, turn("Dawn", 7, 1))
+	is("brass in the wagon", false, 0, turn("Dawn", 7, 1))
+	State.patch({ stage = 3 })
+	is("brass in the first real shop", true, 3, turn("Dawn", 7, 1))
 	is("brass too quick", true, 1, turn("Dawn", 8, 1, 1))
 	w.send(p, "Morning", { job = "gold" })
 	w.send(p, "Morning", "?")
