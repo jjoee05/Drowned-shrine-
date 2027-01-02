@@ -14,6 +14,7 @@ local Board: any = { guest = nil, saveOf = nil, rank = nil, orders = nil, WAIT =
 local Hall: any = nil
 local looks: { [Player]: string } = {} -- who stands at it → what he was last told
 local ready: { [Player]: boolean } = {}
+Board.ready = ready -- server/HallTest: the owner's stand-ins say that they are ready
 local since: { [any]: number } = {} -- party → when the last one got in
 local count: { [any]: number } = {}
 local pals: { [string]: any } = {}
@@ -34,6 +35,7 @@ local function mayGo(q): boolean
 	for _, p in q.members do if p ~= q.leader and not ready[p] then return held(q) <= 0 end end
 	return true
 end
+Board.may = mayGo
 function Board.view(p: Player): any
 	local v: any = { shops = {}, seats = Hall.PARTY, orders = Board.orders ~= nil }
 	local q = Hall.party(p)

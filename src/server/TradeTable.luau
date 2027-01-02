@@ -151,8 +151,9 @@ function Table.step()
 		end
 	end
 end
+function Table.pair(uid: string): boolean local t = at[uid] return t ~= nil and #t.seats == 2 end
 function Table.init()
-	Net.on("Trade", function(p, action, d)
+	function Table.press(p, action, d)
 		local uid = Players.uid(p)
 		local t = at[uid]
 		if type(action) ~= "string" or not t then return end
@@ -174,7 +175,8 @@ function Table.init()
 			Net.fire(p, "Toast", { text = why, tone = "bad", key = "trade" })
 			if t.deal.rev ~= rev or t.deal.state ~= was or action == "seal" then tell(t) end
 		end
-	end)
+	end
+	Net.on("Trade", Table.press)
 end
 function Table.start()
 	task.spawn(function()

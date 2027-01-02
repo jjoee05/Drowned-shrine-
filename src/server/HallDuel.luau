@@ -20,6 +20,7 @@ local stamp = 0
 local function time(): number return workspace:GetServerTimeNow() end
 local function say(list, text, tone) Cast.toast("hall_say", {}, text, tone or "info", "bell", list) end
 local function side(p) return now and (if now[1].p == p then 1 elseif now[2] and now[2].p == p then 2 else nil) or nil end
+function Duel.on(): boolean return now ~= nil end
 function Duel.busy(p): boolean return side(p) ~= nil end
 local function tell()
 	if not now then return Net.all("Duel", false) end

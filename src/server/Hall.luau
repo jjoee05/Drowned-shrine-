@@ -152,7 +152,7 @@ function Hall.start()
 		local map = Maps.load(MAP)
 		if not map then return warn("[Hall] there is no hall") end
 		local door = Maps.markerPart("Carriage", MAP)
-		if door then Prompt.make(door, { name = "Carriage", action = "The carriage", object = "To a shop", dist = 10 }, Hall.press) end
+		if door then Prompt.make(door, { name = "Carriage", action = "The carriage", object = "To a shop", dist = 10 }, function(p) Hall.press(p) end) end
 		local ok, e = pcall(Room.start)
 		if not ok then warn("[Hall] room: " .. tostring(e)) end
 		Players.world = true

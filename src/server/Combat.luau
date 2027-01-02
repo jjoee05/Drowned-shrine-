@@ -136,9 +136,10 @@ function Combat.arena(player, rival, hit)
 	player:SetAttribute("Guard", if rival then 1 else nil)
 	player:SetAttribute("Rival", if rival then rival.UserId else nil)
 	Combat.active = next(arena) ~= nil
-	allowed = if Combat.active then function() local l = {} for p in arena do table.insert(l, p) end return l end else nil
+	allowed = if Combat.active then function() local l = {} for p in arena do if not (type(p) == "table" and rawget(p, "said")) then table.insert(l, p) end end return l end else nil
 	if player.Parent then Net.fire(player, "MissionCue", "combat", { on = rival ~= nil }) end
 end
+function Combat.struck(player, n, by, how) local a = arena[player] if a then a.hit(n, by, how) pose(player, "hurt", 0.4) end end -- a stand-in of the hall's test was hit
 local function may(player): boolean return next(arena) == nil or arena[player] ~= nil end
 local function cue(kind, data) Net.all("MissionCue", kind, data) end
 local function others(player, kind, data)

@@ -73,6 +73,7 @@ end
 -- ── the store that forgets ──
 function T.store(Saves)
 	if not T.owner then return end
+	Saves.test = true
 	Saves._store(function(real)
 		local mem = {}
 		local key = "shop_" .. T.owner
@@ -137,10 +138,11 @@ end
 -- "Show me the next thing": round the hall, one place after another, and what to try there. { the mark, where to stand from it (studs), what is said }
 T.ROUND = {
 	{ "Clerk", Vector3.new(-5, 0, 0), "The Clerk. Press Talk: he says something about what you have done." },
-	{ "Board", Vector3.new(4.2, 0, 0), "The Board: today's three orders, with a wand for each in your bag. Rowan's shop hangs there too: ask to come along." },
+	{ "Board", Vector3.new(4.2, 0, 0), "The Board: today's three orders, and who needs a hand in his shop. Tilda has seats. Or call your own carriage: Oswin asks to come with you." },
 	{ "Case", Vector3.new(0, 0, 0), "Your own glass case. Look closer, and choose which wand everybody sees." },
-	{ "Table1", Vector3.new(0, 0, -6), "A trading table. Sit down, lay a wand or coins on it, press the seal." },
-	{ "Ring", Vector3.new(0, 0, -7), "The ring. Step in for a friendly duel; nobody loses anything." },
+	{ "Table2", Vector3.new(0, 0, -6), "Wren wants to trade. Sit down opposite: he lays a wand, you lay coins or a wand. He takes a fair price and no other. Then press the seal." },
+	{ "Ring", Vector3.new(0, 0, -7), "Oswin waits in the ring. Step in opposite him for a friendly duel, best of three. Ward, step aside, hit back; nobody loses anything." },
+	{ "View5", Vector3.new(4, 0, 0), "Tilda walks the hall. Say hello to her, bow to her, ask her to duel or trade; her shop is on the Board: ask for a seat, then press Ready." },
 	{ "Hearth", Vector3.new(0, 0, -7), "The fire. Press Light the shields, then stand here for ten seconds and look up." },
 	{ "Carriage", Vector3.new(3.6, 0, 0), "The carriage to a shop. It takes you home to yours, like My game." },
 }
@@ -193,6 +195,37 @@ function T.home(p)
 	if not sent and p.Parent then Gate.lift({ p }) Room.back({ p }) Net.fire(p, "HallTest", { say = "The carriage did not come. Press again." }) end
 	task.delay(if sent then 25 else 0, function() T.going = false end)
 end
+-- YOUR OWN carriage, when you are alone: Oswin asks for a seat, gets ready, and gets out again as you drive. A stand-in (server/HallMates) is no Player: he can never be sent to another server, whoever invited him
+function T.seats(Hall, Board, mates)
+	local press, asked, got = Hall.press, {}, {}
+	Hall.press = function(p)
+		local q = Hall.party(p)
+		if q and q.leader == p and not q.going and T.is(p) then
+			for _, m in mates do if table.find(q.members, m) then Hall.leave(m) end end
+		end
+		return press(p)
+	end
+	local function step()
+		for _, q in Hall.parties do
+			if T.is(q.leader) and not q.going then
+				local m = mates.oswin
+				asked[q] = (asked[q] or 0) + 1
+				if asked[q] == 4 and m and not Hall.party(m) and not require("./HallDuel").busy(m) then Hall.ask(m, q.leader) end
+				for _, x in mates do
+					if table.find(q.members, x) then
+						got[x] = (got[x] or 0) + 1
+						if got[x] >= 4 then Board.ready[x] = true end
+					else
+						got[x] = nil
+					end
+				end
+			end
+		end
+		for q in asked do if Hall.parties[q.leader] ~= q then asked[q] = nil end end
+	end
+	T.step = step -- for the test
+	task.spawn(function() while true do task.wait(1) step() end end)
+end
 function T.start(Saves, Room)
 	if not T.owner then return end
 	local Desk = script.Parent:FindFirstChild("CommissionDesk")
@@ -214,6 +247,10 @@ function T.start(Saves, Room)
 		if T.is(p) then p:SetAttribute("TourOK", true) else p:Kick("This hall is only for trying things out.") end
 	end
 	for _, p in Players.list() do came(p) end
+	task.delay(2, function() -- the three who stand in for other players (nights)
+		local ok, e = pcall(function() require("./HallMates").start() end)
+		if not ok then warn("[HallTest] mates: " .. tostring(e)) end
+	end)
 	Players.joined:Connect(came)
 	Net.on("HallTest", function(p, what)
 		if what == "home" then return T.home(p) end
@@ -221,5 +258,7 @@ function T.start(Saves, Room)
 		if said then Net.fire(p, "HallTest", { say = said }) end
 		if said and what == "next" then require("./Cast").toast("hall_say", {}, said, "info", "bell", { p }) end -- the card has gone out of his way: it is said in the hall
 	end)
+	local fine, e = pcall(function() T.seats(require("./Hall"), require("./HallBoard"), require("./HallMates").list) end)
+	if not fine then warn("[HallTest] seats: " .. tostring(e)) end
 end
 return T
