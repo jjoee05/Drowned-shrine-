@@ -149,6 +149,11 @@ local function hands(step, level, teach) return function(W)
 			return { S = 4, M = id, g = {} }
 		end, play = function() return true end, live = function() return true end }
 	boot(W, { phase = "Dawn", players = table.clone(two), upgrades = { cart2 = level >= 2, cart3 = level >= 3 }, stage = if level > 3 then level - 2 else 1 })
+	if teach == "second" then -- the second wand of the first day: the ring alone; second_<step>_15, and _70 = stuck for a while
+		W.fire("State", { day = 1 }, false)
+		W.fire("CraftBegin", { jobId = "j7", wood = "ash", core = "feather", design = { rune = "none", handle = "cord", length = 11 }, steps = { step } })
+		return W.step(1.2 + LESSON)
+	end
 	if teach == "lesson" then
 		W.fire("CraftBegin", { jobId = "j7", wood = "ash", core = "feather", design = { rune = "none", handle = "cord", length = 11 }, steps = { step }, tutorial = true })
 		return W.step(1.2 + LESSON)
@@ -157,6 +162,7 @@ local function hands(step, level, teach) return function(W)
 	W.step(if teach then 1.9 else 4.2)
 end end
 -- the very first wand, with the hand of light (UI/Lesson): lesson_<step>_<tenths of a second>. The picture behind: PLACE=Workcart lune run tools/play_film "carve:1:none:1:finger@0.7" ...
+for _, id in { "carve", "core", "bind", "flick" } do for _, at in { 15, 70 } do L["second_" .. id .. "_" .. at] = function(W) LESSON = at / 10 hands(id, 1, "second")(W) end end end
 for _, id in { "carve", "core", "bind", "flick" } do for _, at in { 7, 15, 25 } do L["lesson_" .. id .. "_" .. at] = function(W)
 	LESSON = at / 10
 	hands(id, 1, "lesson")(W)

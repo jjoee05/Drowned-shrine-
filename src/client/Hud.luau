@@ -284,7 +284,7 @@ local function stepTopRight(dt)
 	if g then
 		local full = g.found and coins >= g.cost
 		local v = if g.found then Maths.clamp01(purse.shown / g.cost) else 0
-		local str = if not g.found then g.name elseif full then `{g.name}: buy it!` else `{g.name}: {Maths.thousands(math.min(coins, g.cost))} of {Maths.thousands(g.cost)}{if (d.stage or 1) == 1 then " coins" else ""}`
+		local str = if not g.found then `Next: {g.name}` elseif full then `{g.name}: buy it!` else `{g.name}: {Maths.thousands(math.min(coins, g.cost))} of {Maths.thousands(g.cost)}{if (d.stage or 1) == 1 then " coins" else ""}`
 		if save.label.Text ~= str then save.label.Text = str end
 		if math.abs(v - save.v) > 0.004 then save.set(v, save.v < 0) save.v = v end
 		if full ~= save.full then
@@ -293,6 +293,7 @@ local function stepTopRight(dt)
 			if full then Theme.pop(save.frame, 1.15, 0.4) Me.sound("ui_ready", nil, { vol = 0.4, group = "UI" }) end
 		end
 	end
+	if g then put(save.bar, "Visible", g.found == true) end -- nothing to fill yet: no empty groove under it
 	save.out += ((if g and turn.saving then 1 else 0) - save.out) * Maths.damp(6, dt)
 	put(save.frame, "Position", UDim2.new(1, right - 260 - aside + (1 - save.out) * (340 + aside), 0, top + 84))
 	put(save.frame, "Visible", save.out > 0.02)
