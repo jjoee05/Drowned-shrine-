@@ -5,7 +5,7 @@ import sys,os,json,struct,ctypes,subprocess
 import numpy as np
 HERE=os.path.dirname(os.path.abspath(__file__));SO='/tmp/far_body.so'
 CT={5120:np.int8,5121:np.uint8,5122:np.int16,5123:np.uint16,5125:np.uint32,5126:np.float32};NC={'SCALAR':1,'VEC2':2,'VEC3':3,'VEC4':4,'MAT4':16}
-WEIGHT=(('head',9),('eyes',400),('browhair',1.2),('brow',4),('hair',1.6),('locks',1.6),('fine',.6),('hands',.8),('clasp',6),('lining',.5)) # what the eye looks at
+WEIGHT=(('head',9),('tash',20),('beard',3),('shawl',4),('eyes',400),('browhair',1.2),('brow',4),('hair',1.6),('locks',1.6),('fine',.6),('hands',.8),('clasp',60),('lining',.5)) # what the eye looks at
 def lib():
     if not os.path.exists(SO) or os.path.getmtime(SO)<os.path.getmtime(HERE+'/far.c'): subprocess.check_call(['gcc','-O2','-shared','-fPIC','-w',HERE+'/far.c','-o',SO,'-lm'])
     return ctypes.CDLL(SO)
