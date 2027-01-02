@@ -66,7 +66,7 @@ local function lay(area, map)
 			if e.gone or not Stroll.away[p] then return end
 			e.gone = true
 			f.n += 1
-			Economy.give(mat, 1)
+			Economy.gift(mat, 1)
 			Net.fire(p, "Sound", "step_grass", at, { pitch = 1.2 })
 			Cast.toast("stroll_find", { what = (Items.materials[mat] or { name = mat }).name }, if f.n >= Stroll.FINDS then "{what}. That's all there is today." else "{what}. It goes in the pocket.", "good", "leaf", { p })
 			spot:Destroy()

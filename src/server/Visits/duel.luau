@@ -443,9 +443,9 @@ function Duel.run(q, visit: number)
 		Cast.say("crake", Crake.pick(rng, "gift"), { actor = crake, mood = "warm", anim = "offer" })
 		Economy.coins(prize, "bounty")
 		L.bounty += prize
-		Economy.give("brass", 1)
+		Economy.gift("brass", 1)
 		local core = ({ "feather", "feather", "whisker", "unicorn_given", "serpent", "phoenix" })[D.stage]
-		Economy.give(core, 1)
+		Economy.gift(core, 1)
 		Economy.rep(Balance.rep.duelWon)
 		for _, p in Players.list() do Economy.stat(p, "duels", 1) end
 		Net.all("Toast", { text = `Isidor Crake, beaten at your own counter. {prize} coins, and out of his wand: {string.lower(Items.materials[core].name)} and a brass ferrule`, tone = "good", icon = "star" })
@@ -461,7 +461,7 @@ function Duel.run(q, visit: number)
 			choices = { { id = "kind", text = "Carry the lamp after him" }, { id = "cruel", text = "Put it out, and keep the brass (3 more)" } } })
 		D.flags.crakeLamp = if c == "cruel" then "wronged" else "kind"
 		if c == "cruel" then
-			Economy.give("brass", 3)
+			Economy.gift("brass", 3)
 			last.a:SetAttribute("Lit", false)
 			Net.all("Sound", "wand_fizzle", last.at)
 			Net.all("Toast", { text = Crake.pick(rng, "lamp_out"), tone = "info" })

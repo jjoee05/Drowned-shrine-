@@ -54,13 +54,17 @@ end
 function Luck.had(data)
 	local cores = {}
 	for _, q in Luck.TASK.core do cores[q[1]] = ((data.materials or {})[q[1]] or 0) > 0 or q[2] <= Luck.level(data) end
-	return { luck = Luck.cupboard(data), cores = cores }
+	local kinds = {}
+	for id, n in data.materials or {} do if n > 0 then kinds[id] = true end end
+	return { luck = Luck.cupboard(data), cores = cores, kinds = kinds }
 end
 function Luck.brought(had, data): string?
 	local n = math.floor((Luck.cupboard(data) / had.luck - 1) * 100 + 0.5)
 	local new = nil
 	for _, q in Luck.TASK.core do if not had.cores[q[1]] and ((data.materials or {})[q[1]] or 0) > 0 then new = M[q[1]].name end end -- on the bench before its time
-	if n < 1 and not new then return nil end
+	local fresh = false
+	for id, k in data.materials or {} do if k > 0 and not had.kinds[id] then fresh = true end end
+	if not new and (n < 1 or n < 2 and not fresh) then return nil end -- one more oak is not news
 	local say = if n >= 1 then `{n}% more luck in every wand from now on.` else ""
 	if new then say = `New at the bench: {string.lower((string.gsub(new, " %(.-%)", "")))}. ` .. say end
 	return say
