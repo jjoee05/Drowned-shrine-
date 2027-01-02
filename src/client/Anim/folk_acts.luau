@@ -196,39 +196,62 @@ function F.build(H)
 		mood(T, "angry", 0.45)
 		return T.hry + T.cry
 	end
+	-- everybody fights in his own way; the BEATS are the same for all (the spell leaves at 0.12 s), so nobody is harder to read than he was.
+	-- g: the wand hand on guard; gl: the free hand on guard; d, dl: both while he draws; cl: the free hand in the strike; deep: how low; lean: how far he goes back and forward;
+	-- turn: how far the shoulder comes round when he draws; up, out: where the wand points then; from: where the strike starts
+	local PLAIN = { g = V(0.10, -0.72, -1.05), gl = V(-0.42, -1.02, 0.34), d = V(0.50, 0.34, 0.28), dl = V(-0.05, -0.38, -1.05), cl = V(-0.62, -0.72, 0.62), deep = 1, lean = 1, turn = -0.55, up = 2.05, out = -0.15 }
+	local FIGHTS = {
+		-- Crake: upright, hardly moves, the free hand lies behind his back; the wand goes up before his face like a candle
+		crake = { g = V(0.16, -0.80, -0.98), gl = V(-0.22, -1.02, 0.46), d = V(0.06, 0.02, -0.72), dl = V(-0.20, -1.00, 0.48), cl = V(-0.22, -1.00, 0.48), deep = 0.15, lean = 0.55, turn = 0.45, up = 1.45, out = 0 },
+		-- Rafe: half a book about it. Far too wide, hand on the hip, the whole arm flung out
+		rafe = { g = V(0.05, -0.50, -1.25), gl = V(-0.34, -0.98, 0.02), d = V(0.86, 0.46, 0.0), dl = V(-0.34, -0.98, 0.02), cl = V(-0.80, -0.20, 0.62), deep = 1.35, lean = 1.3, turn = -0.85, up = 1.75, out = -0.75 },
+		-- Granny: no fuss. The shawl held shut with one hand, and it comes from the hip
+		granny = { g = V(0.24, -0.98, -0.80), gl = V(0.02, -0.62, -0.42), d = V(0.46, -0.98, 0.10), dl = V(0.02, -0.58, -0.42), cl = V(0.02, -0.62, -0.42), deep = 0.35, lean = 0.5, turn = 0.1, up = 0.55, out = -0.2 },
+		-- the thief: low, and the wand is hidden across him until it comes, backhanded
+		thief = { g = V(-0.02, -0.92, -0.74), gl = V(-0.50, -0.86, -0.62), d = V(-0.52, -0.52, -0.52), dl = V(-0.40, -0.66, -0.98), cl = V(-0.66, -0.90, 0.30), deep = 1.5, lean = 0.9, turn = 0.9, up = 0.7, out = 1.25 },
+		-- Mags: elbows in, both hands close to her, quick
+		mags = { g = V(0.16, -0.66, -0.72), gl = V(-0.16, -0.78, -0.70), d = V(0.36, 0.06, -0.20), dl = V(-0.16, -0.62, -0.78), cl = V(-0.40, -0.66, -0.20), deep = 0.9, lean = 0.7, turn = -0.1, up = 1.9, out = 0.1 },
+		-- Hollow: arms wide open, as if he were asking you in
+		hollow = { g = V(0.42, -0.62, -0.96), gl = V(-0.62, -0.74, -0.72), d = V(0.78, 0.44, -0.30), dl = V(-0.78, 0.30, -0.42), cl = V(-0.70, -0.30, -0.66), deep = 0.1, lean = 0.6, turn = 0.3, up = 1.35, out = -0.3 },
+	}
+	local function way(c) return FIGHTS[c.m.person] or PLAIN end
 	function A.guard(T, c)
 		local t = c.t
-		local a = stance(T, c, 1, 0.5, -0.1 + 0.25 * noise(t * 0.35, c.seed + 8))
+		local w = way(c)
+		local a = stance(T, c, 1, 0.5 * w.deep, -0.1 + 0.25 * noise(t * 0.35, c.seed + 8))
 		local b = noise(t * 0.7, c.seed + 5)
-		put(T, "R", a, 0.10 + 0.05 * b, -0.72 + 0.05 * noise(t * 0.9, c.seed + 6), -1.05, 0.6, -0.9, 0.5)
-		put(T, "L", a, -0.42, -1.02 + 0.04 * b, 0.34, 0.9, -0.2, 0.7)
+		put(T, "R", a, w.g.X + 0.05 * b, w.g.Y + 0.05 * noise(t * 0.9, c.seed + 6), w.g.Z, 0.6, -0.9, 0.5)
+		put(T, "L", a, w.gl.X, w.gl.Y + 0.04 * b, w.gl.Z, 0.9, -0.2, 0.7)
 		T.grR, T.grL = 0.85, 0.38
 		c.m.aimWand, c.m.wandLag = aimed(c, 0.22 + 0.10 * b, 0.08 * noise(t * 0.8, c.seed + 7)), 0.10
 	end
 	function A.draw(T, c) -- before every spell: the weight goes back, the wand goes up behind his ear, and there it waits a breath
 		local t = c.at
-		local k = ss(0, 0.42, t)
-		local a = stance(T, c, lerp(1, -0.55, k), 0.5 + 0.5 * k, -1.1 * k)
-		put(T, "R", a, lerp(0.10, 0.50, k), lerp(-0.72, 0.34, k) + 0.02 * sin(t * 19) * k, lerp(-1.05, 0.28, k), 1, -0.3 + 0.3 * k, 0.4)
-		put(T, "L", a, lerp(-0.42, -0.05, k), lerp(-1.02, -0.38, k), lerp(0.34, -1.05, k), 0.6, -1, 0.3) -- the free hand measures the way to you
+		local k, w = ss(0, 0.42, t), way(c)
+		local a = stance(T, c, lerp(1, w.turn, k), (0.5 + 0.5 * k) * w.deep, -1.1 * k * w.lean)
+		local r, l = w.g:Lerp(w.d, k), w.gl:Lerp(w.dl, k)
+		put(T, "R", a, r.X, r.Y + 0.02 * sin(t * 19) * k, r.Z, 1, -0.3 + 0.3 * k, 0.4)
+		put(T, "L", a, l.X, l.Y, l.Z, 0.6, -1, 0.3) -- the free hand measures the way to you
 		wrist(T, "L", -0.1, 0.1 * k, 0.12)
 		T.grR = 0.95
 		T.lid -= 0.35 * k
-		c.m.aimWand, c.m.wandLag = aimed(c, lerp(0.22, 2.05, k), -0.15 * k), 0.07
+		c.m.aimWand, c.m.wandLag = aimed(c, lerp(0.22, w.up, k), w.out * k), 0.07
 	end
 	function A.cast(T, c) -- the strike: over the top, the whole of him behind it; the spell leaves at 0.12 s (server: duel LEAVE). Then he comes back
 		local t = c.at
 		local g = ss(0, 0.10, t)
 		local over = ss(0.10, 0.20, t) * (1 - ss(0.22, 0.45, t)) -- a little too far, and back
 		local rest = ss(0.42, 1.0, t)
-		local fore = lerp(lerp(-1.1, 1.5, g), -0.1, rest)
-		local a = stance(T, c, lerp(lerp(-0.4, 1.35, g), 1, rest), lerp(1, 0.5, rest), fore)
+		local w = way(c)
+		local fore = lerp(lerp(-1.1, 1.5, g) * w.lean, -0.1, rest)
+		local a = stance(T, c, lerp(lerp(w.turn + 0.15, 1.35, g), 1, rest), lerp(1, 0.5, rest) * w.deep, fore)
 		T.hz -= 0.12 * over
-		put(T, "R", a, lerp(lerp(0.4, 0.02, g), 0.10, rest), lerp(lerp(0.34, -0.02, g), -0.72, rest) - 0.14 * over + c.aimPitch * 0.7 * g * (1 - rest), lerp(lerp(0.1, -1.46, g), -1.05, rest), 0.7, -0.6, 0.5)
-		put(T, "L", a, lerp(-0.62, -0.42, rest), lerp(-0.72, -1.02, rest), lerp(0.62, 0.34, rest), 0.9, -0.2, 0.7) -- the other arm is thrown back for it
+		local r, l = w.d:Lerp(V(0.02, -0.02, -1.46), g):Lerp(w.g, rest), w.dl:Lerp(w.cl, g):Lerp(w.gl, rest)
+		put(T, "R", a, r.X, r.Y - 0.14 * over + c.aimPitch * 0.7 * g * (1 - rest), r.Z, 0.7, -0.6, 0.5)
+		put(T, "L", a, l.X, l.Y, l.Z, 0.9, -0.2, 0.7) -- the other arm is thrown back for it
 		T.grR, T.grL = 0.95, 0.15
 		T.jaw = max(T.jaw, 0.55 * g * (1 - ss(0.25, 0.5, t)))
-		c.m.aimWand, c.m.wandLag = aimed(c, lerp(lerp(1.7, 0, g), 0.22, rest) - 0.20 * over), 0.018
+		c.m.aimWand, c.m.wandLag = aimed(c, lerp(lerp(w.up * 0.83, 0, g), 0.22, rest) - 0.20 * over, w.out * (1 - g)), 0.018
 		T.stiff = lerp(2.6, 1.2, rest)
 		T.snap = t < 0.3 or nil
 	end
@@ -1837,10 +1860,15 @@ function F.build(H)
 		A.idle(T, c)
 		local t = c.at
 		local k = pulse(t, 0.1, 0.65, 0.95, 1.7)
-		T.hrx -= 0.24 * k
-		T.crx -= 0.26 * k
-		T.nrx -= 0.16 * k
-		T.hz += 0.18 * k
+		local who = c.m.person
+		local deep = if who == "crake" then 0.45 elseif who == "thief" then 0.35 elseif who == "granny" then 0.4 elseif who == "rafe" then 1.25 elseif who == "hollow" then 0.7 elseif who == "mags" then 0.6 else 1
+		T.hrx -= 0.24 * k * deep
+		T.crx -= 0.26 * k * deep
+		T.nrx -= 0.16 * k * deep
+		T.hz += 0.18 * k * deep
+		if who == "crake" then T.nrx += 0.14 * k end -- he does not take his eyes off you
+		if who == "granny" then T.hy -= 0.16 * k T.lunge = 0.3 * k end -- a dip of the knees, as she was taught
+		if who == "rafe" then to(T, "L", k, 0.95, -0.30, 0.15, 0.6, -0.4, 0.9) end -- the free arm flung wide
 		if not (c.rightBusy or c.carrying) then
 			to(T, "R", k, -0.46, -0.62, -0.72, 0.6, -0.9, 0.4)
 			wrist(T, "R", 0.1, 0.05, 0.15)
