@@ -597,6 +597,7 @@ function W:at(t)
 	o.heat = 1 - 0.75 * smooth((t - B0 - 6.6) / 2.6)
 	o.rune = smooth((t - B0 - 5.6) / 0.5)
 	o.runeHot = o.rune * (1 - smooth((t - B0 - 13.35) / 1.0))
+	o.atFire = smooth((t - B0 - 0.8) / 0.9) * (1 - smooth((t - B0 - 2.7) / 0.9)) -- the hand is in front of the coals: the lamps there ease off, or the skin burns out to white
 	o.blow = bump(B0 + 1.2, B0 + 1.6, B0 + 2.0, B0 + 3.2, t)
 	for i = 1, 6 do o.flames[i] = smooth((t - F0 - 0.45 - Handling.T.flick - 0.5 - i * 0.13) / 0.35) end
 	-- the hands
