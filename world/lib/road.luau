@@ -43,22 +43,23 @@ return function(Kit, NAME, STEP)
 
 	-- ───────── STAGE 1: where everybody stands. {x, z, look at x, z, height above the ground}, in the pitch's own numbers (P: the same as world/Shop1) ─────────
 	local STAND = {
-		{ Till = { -3.5, -3.6, -3.5, -20 }, Customer = { -3.5, -10.6, -3.5, 0 }, Queue1 = { 0.6, -13, -3.5, -6 }, Queue2 = { 4.6, -13.4, -1.5, -10 }, Queue3 = { 7.4, -11.6, 0.5, -10 }, Door = { -3.5, -20, -3.5, 0 },
+		{ PipCall = { -3.7, -10, -3.4, -2 }, Till = { -2.8, -4.3, -1.4, -20 }, Customer = { 0.3, -9.8, -1.9, -5 }, Queue1 = { 3.4, -12.6, 0, -8 }, Queue2 = { 6.4, -13.8, 1, -10 }, Queue3 = { 8, -11.2, 1.5, -10 }, Door = { 0.3, -20, 0.3, 0 }, -- 2 Jan (characters): across the counter, under the lantern; the first customer used to talk over the barrel beside the cart
 			Bench = { -7, -9.1, -7, -6 }, Bench2 = { -8.2, -3.4, -9.9, -5 }, Bench3 = { 2, -3.6, 2, -20 }, Bench4 = { 5.4, -5.2, 7.5, -20 },
 			Stock1 = { -1.2, -6.9, -1.2, -20, 2.75 }, Stock2 = { -0.5, -7, -0.5, -20, 2.75 }, Stock3 = { 0.2, -7, 0.2, -20, 2.75 }, Stock4 = { 0.9, -6.9, 0.9, -20, 2.75 }, Stock5 = { 3.6, -7.3, 3.6, -20, 1.3 }, Stock6 = { 4.4, -7.3, 4.4, -20, 1.3 },
 			CertSpot = { -1.4, -6, -3.5, -2, 2.8 }, Catalogue = { 1.5, -6.2, 1.5, -2, 2.8 }, PaperSpot = { -5.4, -4.6, -5.4, -20, 0.6 }, Stump = { -7, -5.9, -7, -20, 2.4 }, Bell = { -1.75, -7.8, -1.75, -20, 5.2 }, HollowSpot = { -6.4, -12, -3.5, -5 }, AmbroseSpot = { 2.6, -10.2, -3.5, -5 },
 			SpawnShop1 = { -3.4, -2.2, -3.5, -20 }, SpawnShop2 = { 1.6, -2.4, -3.5, -20 }, SpawnShop3 = { -10.2, -7.3, -3.5, -20 }, SpawnShop4 = { 1.3, -9, -3.5, -20 } },
-		{ Till = { -1.8, -4.7, -1.8, -20 }, Customer = { 0, -11.6, 0, 0 }, Queue1 = { 3.9, -13.4, 0, -7 }, Queue2 = { 7.8, -12.4, 2, -10 }, Queue3 = { 7.6, -16.4, 3, -12 }, Door = { 0, -20.5, 0, 0 },
+		{ PipCall = { -4.4, -12, -2, -4 }, Till = { -1.8, -4.7, -1.8, -20 }, Customer = { 0, -11.6, 0, 0 }, Queue1 = { 3.9, -13.4, 0, -7 }, Queue2 = { 6.5, -15.8, 2, -10 }, Queue3 = { 3.2, -17.7, 1, -10 }, Door = { 0, -20.5, 0, 0 },
 			Bench = { -8.3, -8.9, -7, -6 }, Bench2 = { -8.2, -3.4, -9.9, -5 }, Bench3 = { 2.6, -4.6, 2.6, -20 }, Bench4 = { 5.4, -4.8, 7.5, -20 },
 			Stock1 = { -3, -8.4, -3, -20, 3.72 }, Stock2 = { -2.1, -8.5, -2.1, -20, 3.72 }, Stock3 = { 2.8, -8.4, 2.8, -20, 3.72 }, Stock4 = { 3.5, -8.4, 3.5, -20, 3.72 }, Stock5 = { 4.2, -8.4, 4.2, -20, 3.72 }, Stock6 = { 4.9, -8.4, 4.9, -20, 3.72 },
 			CertSpot = { 0.6, -6.6, 0, -2, 3.75 }, Catalogue = { 3.9, -6.6, 3.9, -2, 3.75 }, PaperSpot = { -4.6, -4.4, -4.6, -20, 0.6 }, Stump = { -7, -5.9, -7, -20, 2.4 }, Bell = { 6, -7.3, 6, -20, 4 }, HollowSpot = { -3.4, -12.8, 0, -5 }, AmbroseSpot = { 6.4, -10.6, 0, -5 },
 			SpawnShop1 = { -1.6, -3.4, 0, -20 }, SpawnShop2 = { 3.2, -3.8, 0, -20 }, SpawnShop3 = { -10.2, -7.3, 0, -20 }, SpawnShop4 = { -5.6, -4.4, 0, -20 } },
-		{ Till = { 9.3, -11.2, 3, -9.8 }, Customer = { 3, -13.9, 3, 0 }, Queue1 = { 7.4, -15.8, 3, -8 }, Queue2 = { 11.4, -17, 5, -12 }, Queue3 = { 15.6, -17.2, 7, -14 }, Door = { 3, -22.5, 3, 0 },
+		{ PipCall = { 7, -14.6, 10, -10 }, Till = { 9.3, -11.2, 3, -9.8 }, Customer = { 3, -13.9, 3, 0 }, Queue1 = { -0.3, -17.1, 3, -8 }, Queue2 = { -4, -17.6, 2, -11 }, Queue3 = { -7.6, -16.6, 1, -12 }, --[[ away from the signpost: two of them stood behind it ]] Door = { 3, -22.5, 3, 0 },
 			Bench = { -7, -9.1, -7, -6 }, Bench2 = { -8.2, -3.4, -9.9, -5 }, Bench3 = { 4, -2.6, 4, 8 }, Bench4 = { 1.2, -2.4, 1.2, 8 },
 			Stock1 = { -0.6, -9.75, -0.6, -20, 3.7 }, Stock2 = { 0.4, -9.75, 0.4, -20, 3.7 }, Stock3 = { 1.4, -9.75, 1.4, -20, 3.7 }, Stock4 = { 4.6, -9.75, 4.6, -20, 3.7 }, Stock5 = { 5.6, -9.75, 5.6, -20, 3.7 }, Stock6 = { 6.6, -9.75, 6.6, -20, 3.7 },
 			CertSpot = { 3, -9.45, 3, -20, 3.72 }, Catalogue = { -1, -10.1, -1, -20, 3.7 }, PaperSpot = { -5.6, -4.4, -5.6, -20, 0.6 }, Stump = { -7, -5.9, -7, -20, 2.4 }, Bell = { 5.4, -10.3, 5.4, -20, 4 }, HollowSpot = { -0.8, -14.3, 3, -5 }, AmbroseSpot = { 8.6, -13.4, 3, -8 },
 			SpawnShop1 = { 10.4, -10.6, 3, -20 }, SpawnShop2 = { -6.4, -10.6, 3, -20 }, SpawnShop3 = { -10.2, -7.3, 3, -20 }, SpawnShop4 = { 8.4, -11.8, 3, -20 } },
 	}
+	-- PipCall: where she stands to call a new player over (Anim hail), in the lantern's light; PipSpot is by the road, in the ferns
 	for name, m in STAND[STEP] do land.mark(name, PX + m[1], PZ + 6.6 + m[2], PX + m[3], PZ + 6.6 + m[4], (m[5] or 0) + 0.05) end
 	-- the road's own: people come up it from the town (east) and go on down it; the way points keep them on it round its bends
 	local function along(x, off) -- a place on the road at this x, off = studs to the south side
@@ -70,7 +71,7 @@ return function(Kit, NAME, STEP)
 	local function onRoad(name, x, off, face) local ax, az = along(x, off) local tx, tz = along(x + face * 6, off) land.mark(name, ax, az, tx, tz, 0.08) end
 	onRoad("QueueStart", 74, 0, -1) onRoad("QueueEnd", -74, 0, -1) onRoad("HollowEnter", -70, 1, 1)
 	for i, x in { -72, -44, -18, 16, 44, 72 } do onRoad("WalkA" .. i, x, 1.6, 1) end
-	land.mark("NightBoard", PX + 10.5, PZ - 7.5, PX + 8, PZ - 20, 4.6) -- the notice on the finger post
+	land.mark("NightBoard", PX + (if STEP == 3 then 17.5 else 11.5), PZ - 2.9, PX + (if STEP == 3 then 15 else 9), PZ - 15.4, 4.6) -- the notice on the finger post
 	land.mark("TansySpot", PX + 13.6, PZ - 6.6, PX + 8, PZ - 12, 0.05) land.mark("PipSpot", PX - 15, PZ - 7, PX, PZ - 8, 0.05) onRoad("BrackSpot", -30, -1, 1)
 
 	-- ───────── the road: trodden earth, two wheel ruts, stones kicked to the side ─────────
@@ -119,7 +120,8 @@ return function(Kit, NAME, STEP)
 	local M = land.at(mx - mtz * 6.2, mz + mtx * 6.2, math.deg(math.atan2(mtx, mtz)) + 90, -0.25) * A(-4, 0, 3)
 	kit:prop("real_milestone", M) kit:solid(M * CF(0, 1.2, 0), V(1.5, 2.4, 0.6))
 	kit:text(M * CF(0, 1.45, -0.36), V(1.15, 1.0, 0.02), "CROOKWICK\nIX", { trans = 1, color = "#1d1c1a", mat = "Slate", font = "Fondamento" })
-	local SP = land.at(PX + 10.5, PZ - 7.5, 200)
+	local SX, SZ = if STEP == 3 then 17.5 else 11.5, -2.9 -- off the way: everybody who came up from the town walked through it, and it hid the queue (tools/folk_paths.py)
+	local SP = land.at(PX + SX, PZ + SZ, 200)
 	kit:prop("real_signpost", SP)
 	-- painted on the top arm long ago, both faces; the other three have lost their paint (arms: art/models/real_props.mjs)
 	for _, f in { "Back", "Front" } do

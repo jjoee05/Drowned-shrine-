@@ -15,6 +15,7 @@ local min, pi = math.min, math.pi
 F.life = {
 	wave = 1.95, point = 1.85, lift = 2.75, take = 3.1, flick = 1.5, swish = 14, offer = 7, warm = 4.4, breathe = 2.9, think = 3.6, laugh = 2.3, angry = 2.6, nervous = 5.5, shade = 2, peer = 7,
 	show = 3.5, hatheart = 90, cradle = 90, finger = 90, weave = 90, pay = 1.5, clap = 2.9, greet = 1.9, hug = 3, cheer = 2.4, hop = 2.2, kiss = 2.6, pocket = 2.8, doff = 2.6, weigh = 2.8, draw = 2.4, reap = 1.9, snuff = 2.6, floor = 7.6,
+	hail = 90, keen = 90, solong = 3.6, -- the first quarter of an hour (2 Jan)
 	nod = 1.6, shake = 2, startle = 1.7, bow = 2, hurt = 2.2, cast = 1.5, lookback = 3.4, puddle = 3.6,
 }
 F.fidgets = { "crane", "toes", "cuff", "crane", "rub", "coat" }
@@ -759,6 +760,91 @@ function F.build(H)
 			T.nrz += 0.10 * k * m.side
 			T.brR += 0.5 * k
 			T.brL += 0.5 * k
+		end
+	end
+	-- ── THE FIRST QUARTER OF AN HOUR (characters, 2 Jan): the people who show a new player what to do, with their bodies, before anybody reads a word ──────────
+	function A.hail(T, c) -- "over HERE!": the whole arm, up on the toes; then the same hand draws you in, twice, and points at the ground before him. Goes on until somebody changes it: he has all evening
+		A.idle(T, c)
+		local t = c.at % 4.6
+		local s = if c.rightBusy or c.carrying then "L" else "R"
+		if s == "L" and c.leftBusy then return end
+		local e = if s == "R" then 1 else -1
+		local up = pulse(t, 0, 0.30, 1.75, 2.15)
+		local call = pulse(t, 2.05, 2.45, 3.75, 4.3)
+		local w = sin(t * 11)
+		to(T, s, up, 0.34 + 0.26 * w, 1.38, -0.16, 1, 0, 0.3)
+		wrist(T, s, 0, 0.6 * up, 0.05, 0.35 * sin(t * 11 - 0.8) * up)
+		local draw = pulse(t, 2.50, 2.78, 2.84, 3.08) + pulse(t, 3.10, 3.36, 3.42, 3.66) -- the elbow comes back, the hand scoops after it
+		to(T, s, call, 0.48 - 0.30 * draw, -0.02 + 0.34 * draw, -1.28 + 0.84 * draw, 0.9, -0.8, 0.3)
+		wrist(T, s, (-0.25 + 0.75 * draw) * call, 1.15 * call, 0.10 + 0.35 * draw)
+		T.tiptoe = 0.75 * up
+		T.hy += 0.05 * up * abs(sin(t * 5.5))
+		T.crz += 0.07 * w * up * e
+		T.crx -= 0.07 * call + 0.05 * draw
+		T.nrx += 0.06 * up - 0.05 * draw
+		T.brR += 0.5 * (up + call)
+		T.brL += 0.5 * (up + call)
+		T.smR += 0.8
+		T.smL += 0.8
+		T.jaw = 0.22 * pulse(t, 0.25, 0.4, 0.55, 0.7) + 0.22 * pulse(t, 2.45, 2.6, 2.75, 2.9)
+	end
+	function A.solong(T, c) -- "about so long": both hands before him hold a wand that is not there yet, a hand's breadth too long; he looks at it, shortens it, and shows you
+		A.idle(T, c)
+		if c.rightBusy or c.carrying then return A.talk(T, c) end
+		local t = c.at
+		local k = pulse(t, 0, 0.55, 2.85, 3.5)
+		if c.leftBusy then -- he has his staff in the other: a flat hand says how high, thinks better of it, and comes down a hand
+			local high = 0.10 - 0.52 * ss(1.15, 1.55, t)
+			to(T, "R", k, 0.16, high, -1.02, 0.9, -0.5, 0.3)
+			wrist(T, "R", 0.10 * k, -0.95 * k, 0.05)
+			if t > 0.3 and t < 1.7 then T.glanceY, T.glanceP = -0.3, -0.25 end
+			T.nrz += 0.10 * pulse(t, 1.7, 2.0, 2.5, 2.9)
+			T.nry -= 0.18 * pulse(t, 0.3, 0.6, 1.5, 1.8)
+			T.brR += 0.5 * pulse(t, 1.7, 1.95, 2.6, 3.0)
+			T.brL += 0.5 * pulse(t, 1.7, 1.95, 2.6, 3.0)
+			return
+		end
+		local wide = 0.62 - 0.20 * ss(1.15, 1.5, t) + 0.015 * sin(t * 2.3)
+		local give = ss(1.7, 2.1, t) * 0.16
+		for _, s in { "R", "L" } do
+			to(T, s, k, -0.55 + wide, -0.52 + 0.05 * sin(pi * k) + 0.4 * give, -0.98 - give, 0.85, -0.6, 0.35)
+			wrist(T, s, -0.10 * k, 0.55 * k, 0.22)
+		end
+		T.nrx -= 0.16 * pulse(t, 0.35, 0.6, 1.5, 1.8)
+		T.crx -= 0.05 * k
+		if t > 0.3 and t < 1.6 then T.glanceY, T.glanceP = 0, -0.5 end
+		T.nrz += 0.07 * pulse(t, 1.7, 2.0, 2.5, 2.9)
+		T.brR += 0.5 * pulse(t, 1.7, 1.95, 2.6, 3.0)
+		T.brL += 0.4 * pulse(t, 1.7, 1.95, 2.6, 3.0)
+	end
+	function A.keen(T, c) -- watching his own wand being made (Aim: the bench): hands held together so that they do not help, the neck out, now and then up on his toes, a look at you, and back to it
+		A.idle(T, c)
+		local t = c.at
+		local u = t % 9.5
+		local rise = pulse(u, 3.1, 3.6, 4.7, 5.2)
+		local you = pulse(u, 6.3, 6.55, 7.5, 7.9) -- is it going well? You would say, wouldn't you
+		local crane = ss(0, 0.8, t) * (1 - 0.7 * you)
+		local ay = math.clamp(c.aimYaw or 0, -1.2, 1.2) * (1 - you)
+		T.cry += 0.30 * ay
+		T.hry += 0.14 * ay
+		T.nry += 0.42 * ay
+		T.glanceY, T.glanceP = 0.1 * ay, -0.22 * (1 - you)
+		T.hrx -= 0.05 * crane
+		T.crx -= (0.15 + 0.02 * sin(t * 0.9)) * crane
+		T.nrx += 0.07 * crane
+		T.nrz += 0.09 * sin(t * 0.5) * crane + 0.08 * you
+		T.tiptoe = 0.6 * rise
+		T.hy += 0.05 * rise
+		T.brR += 0.35 + 0.3 * rise + 0.3 * you
+		T.brL += 0.35 + 0.3 * rise + 0.2 * you
+		T.smR += 0.25 + 0.5 * you
+		T.smL += 0.25 + 0.5 * you
+		if not (c.rightBusy or c.leftBusy or c.carrying) then
+			local rub = 0.05 * sin(t * 5) * pulse(u, 4.6, 5.0, 5.9, 6.3) -- he cannot quite keep them still
+			to(T, "R", 1, -0.44 + 0.5 * rub, -0.94, -0.60, 1, -0.2, 0.5)
+			to(T, "L", 1, -0.46 - 0.5 * rub, -1.00, -0.56, 1, -0.2, 0.5)
+			wrist(T, "R", 0.2, 0.25, 0.55)
+			wrist(T, "L", 0.2, 0.25, 0.55)
 		end
 	end
 	function A.point(T, c)

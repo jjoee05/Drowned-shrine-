@@ -64,7 +64,7 @@ Remarks.stage = {
 -- the three carts of the forest road (stage 1): each has its own (Items.roads). Nobody admires a roof that is not there yet
 Remarks.cart = {
 	Remarks.stage[1],
-	{ "You've got a roof! I can stand under it! I'm standing under it!", "It had one plank and a stool, when I heard about it. That's a proper cart.", "I like the cloth. It's the only dry bit of this road." },
+	{ "It's got BIGGER. It was a plank and a stool, when I heard about it.", "A till! And scales! I feel as if I ought to have washed.", "I can read that sign from the bend. I read it out loud. There was nobody there." },
 	{ "That's a whole wagon. In a wood. I thought I'd walked too far and come to the fair.", "You could just GO, in that. You could be anywhere by breakfast.", "It's got shelves! Look at them all, stood up like people." },
 } :: { { string } }
 -- the hour: it is always dusk; what changes is how much of it is left
