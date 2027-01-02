@@ -31,33 +31,78 @@ def blouse(b): # the same for the blouses of Ann, Bess and Dora: body and sleeve
     b.M['bodice_Linen']=b.M.pop('robetop_Felt');T=r['I'].reshape(-1,3).astype(int);T=T[(T>=o).all(1)]-o;S['I']=T.ravel().astype(np.uint32)
     if not len(T): del b.M['sleeve_Linen']
     return n
+def shirt(b): # under dungarees: a short-sleeved shirt with a second sleeve pushed up into it, which came through it in white scraps at every elbow. One shirt now, sleeves and all
+    if 'shirt_Linen' not in b.M or 'sleeve_Linen' not in b.M or 'bodice_Linen' in b.M: return 0
+    from folk_cloth import full
+    A,S=b.M['shirt_Linen'],b.M['sleeve_Linen'];o=len(A['POSITION']);keys=[q for q in A if isinstance(A[q],np.ndarray) and q!='I']
+    if any(q not in S or S[q].dtype!=A[q].dtype for q in keys): print('  shirt: pieces differ');return 0
+    F=full(A,len(b.names));aw=F[:,[i for i,x in enumerate(b.names) if x.startswith(('UpperArm','LowerArm','Hand'))]].sum(1);x=np.r_[A['POSITION'][:,0],S['POSITION'][:,0]];arm=np.r_[aw>.5,np.ones(len(S['POSITION']),bool)];lab=np.where(arm,np.where(x>0,1,2),0)
+    m=dict(A);m.update({q:np.concatenate([A[q],S[q]]) for q in keys});m['I']=np.concatenate([A['I'],S['I']+o]).astype(np.uint32);keep=b.M.get('robe_Felt');b.M['robe_Felt']=m;n=onepiece(b,True,lab);b.M.pop('robe_Felt')
+    if keep is not None: b.M['robe_Felt']=keep
+    if not n: return 0
+    b.M['shirt_Linen']=b.M.pop('robetop_Felt');del b.M['sleeve_Linen'];braces(b);return n
+def bib(b): # top of the bib before and behind, and how wide it is there
+    P=b.M['dungaree_Linen']['POSITION'].astype(float);P=P[P[:,1]>b.B['Hips'][1]+.5];zc=(P[:,2].max()+P[:,2].min())/2;f=P[(np.abs(P[:,0])<.12)&(P[:,2]<zc)][:,1].max();k=P[(np.abs(P[:,0])<.10)&(P[:,2]>zc)][:,1].max();return f,k,np.abs(P[(P[:,2]<zc)&(P[:,1]>f-.08)&(P[:,1]<f-.01)][:,0]).max()
+def braces(b): # the straps were scraps with saw-tooth edges. Two new ones: from a button on the bib over the shoulder and down to the back, lying on the shirt
+    if 'dungaree_Linen' not in b.M or 'shirt_Linen' not in b.M: return
+    from folk_cloth import full,near
+    from folk_lean import u8
+    G=b.M['dungaree_Linen'];P=G['POSITION'].astype(float);I=G['I'].reshape(-1,3).astype(int);f,k,x0=bib(b);zc=(P[P[:,1]>f-.5][:,2].max()+P[P[:,1]>f-.5][:,2].min())/2;up=np.where(P[:,2]<zc,f,k);hi=P[:,1]>up+.015;I=I[~((P[:,1]>up+.07)[I].any(1)|hi[I].all(1))];z_=len(P);us,I=np.unique(I.ravel(),return_inverse=True);P[hi,1]=up[hi]+.004;G['POSITION']=P.astype(G['POSITION'].dtype) # the old straps go, corners and all: left behind, they cut holes in the shirt
+    for q in list(G):
+        if isinstance(G[q],np.ndarray) and q!='I' and len(G[q])==z_: G[q]=G[q][us]
+    G['I']=I.ravel().astype(np.uint32);P=P[us]
+    S=b.M['shirt_Linen'];F=full(S,len(b.names));X=S['POSITION'].astype(float);T=np.concatenate([X[S['I'].reshape(-1,3).astype(int)],P[G['I'].reshape(-1,3).astype(int)]]);sy=b.B['UpperArmR'][1];yc=sy-.45;C=G['COLOR_0'];g=u8(C);col=np.median(C[P[:,1]>f-.4][:,:3].astype(float)/g,axis=0)
+    def out(x,a): # from the middle of the chest outwards in the plane of this x: the last thing met
+        d=np.array([0,np.sin(a),-np.cos(a)]);o=np.array([x,yc,zc]);e1=T[:,1]-T[:,0];e2=T[:,2]-T[:,0];h=np.cross(d,e2);det=(e1*h).sum(1);q=np.where(np.abs(det)<1e-9,1e-9,det);s=o-T[:,0];u=(s*h).sum(1)/q;c=np.cross(s,e1);v=(c*d).sum(1)/q;r=(e2*c).sum(1)/q;ok=(np.abs(det)>1e-9)&(u>=-.01)&(v>=-.01)&(u+v<=1.01)&(r>.05)&(r<1.3);return r[ok].max() if ok.any() else np.nan
+    Q=[];J=[];U=[];n=54;w=5
+    for s_ in(-1,1):
+        a=np.linspace(np.arctan2(f-.10-yc,.42),np.pi-np.arctan2(k-.06-yc,.42),n);xs=s_*np.interp(np.linspace(0,1,n),[0,.5,1],[x0-.075,min(.30,x0),x0*.55]);R=np.array([[out(x+o*.045,q) for o in np.linspace(-1,1,w)] for x,q in zip(xs,a)])
+        for j in range(w): ok=~np.isnan(R[:,j]);R[:,j]=np.interp(np.arange(n),np.flatnonzero(ok),R[ok,j])
+        R=gf(np.maximum(R,gf(R,2.5,axis=0)),1.2,axis=0);R=np.maximum(R,R.max(1,keepdims=True)-.03)+.024;o_=sum(map(len,Q));Y_=np.stack([xs[:,None]+np.linspace(-1,1,w)[None]*.045,yc+np.sin(a)[:,None]*R,zc-np.cos(a)[:,None]*R],2);low=np.stack([xs[:,None]+np.array([-1,1])*.045,yc+np.sin(a)[:,None]*(R[:,[0,-1]]-.026),zc-np.cos(a)[:,None]*(R[:,[0,-1]]-.026)],2);Y_=np.concatenate([low[:,:1],Y_,low[:,1:]],1);m=w+2;Q.append(Y_.reshape(-1,3))
+        for i in range(n-1):
+            for j in range(m-1): c=o_+i*m+j;J+=[[c,c+1,c+m],[c+1,c+m+1,c+m]]
+    Q=np.concatenate(Q);J=np.array(J);q=np.cross(Q[J[:,1]]-Q[J[:,0]],Q[J[:,2]]-Q[J[:,0]]);J=J if (q*(Q[J].mean(1)-[0,yc,zc])).sum()>0 else J[:,::-1];i,d=near(Q,X,16);v=np.exp(-d**2/(2*.07**2))+1e-9;v/=v.sum(1,keepdims=True);W=(F[i]*v[...,None]).sum(1);edge=np.tile(np.r_[.55,.80,1,1,1,.80,.55],len(Q)//7);b.add('brace_Linen','dungaree_Linen',Q,J,col[None]*(1.08*edge)[:,None],{x:W[:,h] for h,x in enumerate(b.names) if W[:,h].max()>.01})
 def pleats(a,d,n,seed,reach): # cloth drawn together along a seam: n folds round, each of its own width, depth and length, dying away with the distance d from the seam. Round backs, sharp valleys
     r=np.random.default_rng(seed);w=r.uniform(.6,1.5,n);e=np.concatenate([[0],np.cumsum(w)/w.sum()]);x=((a+.10*np.sin(2*a+d*2.2+seed)+.05*np.sin(5*a-d*3.1))/(2*np.pi)+.5)%1;k=np.clip(np.searchsorted(e,x,side='right')-1,0,n-1);f=(x-e[k])/(e[k+1]-e[k]);from_=r.uniform(.45,1.,n)[k];L=reach*r.uniform(.45,1.25,n)[k]
     v=np.sin(np.pi*f)**.75;fade=np.clip(1-np.maximum(d,0)/L,0,1)**1.2;return v*from_*fade,(1-v)*fade
-def drape(b,X,I,w,S,Y0,H,th,nz,cz0): # a linen blouse hangs from a yoke and is drawn in at waist, shoulder and wrist: that is where its folds are, and nowhere else. 2 Jan: it had looked like soft clay
+def drape(b,X,I,w,S,Y0,H,th,nz,cz0,seen=True): # a linen blouse hangs from a yoke and is drawn in at waist, shoulder and wrist: that is where its folds are, and nowhere else. 2 Jan: it had looked like soft clay
     from folk_lean import ss
     sR=b.B['UpperArmR'];f=np.cross(X[I[:,1]]-X[I[:,0]],X[I[:,2]]-X[I[:,0]]);N=np.zeros_like(X)
     for i in range(3): np.add.at(N,I[:,i],f)
     N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9);out=(N[:,0]*X[:,0]+N[:,2]*(X[:,2]-cz0)).sum();N=N if out>0 else -N
     y=X[:,1];a=np.arctan2(X[:,0],X[:,2]-cz0);tot=sum(w.values());bd=1-ss(.15,.75,tot);front=ss(0,.15,cz0-X[:,2]);ax=np.abs(X[:,0]);slit=front*(1-ss(.060,.10,ax))
     g1,v1=pleats(a,y-Y0-.06,30,3,.85);g2,v2=pleats(a*1.0,sR[1]-.02-y,34,5,.55);up=ss(0,.06,sR[1]-.02-y);D=bd*(1-slit)*(.040*g1+.026*g2*up);dark=bd*(1-slit)*(.30*v1+.20*v2*up)
+    if not seen: D=-.030*bd*(1-ss(sR[1]-.02,sR[1]+.10,y)) # a bib lies over it: the shirt keeps inside
     for s_,d in S.items():
         s=d['s'];q=X;mid=np.stack([np.interp(q[:,1],d['Y'],d['mid'][:,i]) for i in(0,1)],1);r=np.arctan2(q[:,0]-mid[:,0],q[:,2]-mid[:,1]);y0=d['Y'][0];el=b.B['LowerArm'+s_][1];k=ss(.35,.85,w[s_]);g1,v1=pleats(r,s[1]+.02-y,13,7,.62);g2,v2=pleats(r,y-y0-.13,14,11,.60);up=ss(0,.03,y-y0-.13);c=np.sin((y-el)*17+1.3*np.sin(r+.6)+.5*np.sin(3*r));bow=np.exp(-((y-el)/.24)**2)*(.45+.55*ss(-.4,.8,-np.cos(r)));dr=np.abs(np.sin(r*1.5+(y-el)*3.4))
         D+=k*(.034*g1+.036*g2*up+.030*bow*np.abs(c)**.8+.020*dr**.8*(1-bow)-.014);dark+=k*(.24*v1+.28*v2*up+.28*bow*(1-np.abs(c))+.12*(1-dr))
     rn=np.arctan2(X[:,0],X[:,2]-nz);h=np.interp(rn,th,H,period=2*np.pi)-y;band=(1-ss(.055,.085,h))*(np.hypot(X[:,0],X[:,2]-nz)<.30);D=D*(1-band)+.016*band+.012*slit*(1-band);edge=np.exp(-((h-.085)/.022)**2)*(np.hypot(X[:,0],X[:,2]-nz)<.34)+front*np.exp(-((ax-.082)/.016)**2)*bd
-    return X+N*D[:,None],np.clip(1.05-dark-.25*np.clip(edge,0,1),.55,1.08)
-def onepiece(b,thin=False):
+    Z=X+N*D[:,None]
+    if not seen and 'dungaree_Linen' in b.M: # straps and bib lie ON the shirt
+        from folk_cloth import near
+        G=b.M['dungaree_Linen'];Gp=G['POSITION'].astype(float);t3=Gp[G['I'].reshape(-1,3).astype(int)];Q=np.concatenate([Gp,t3.mean(1),(t3[:,0]+t3[:,1])/2,(t3[:,1]+t3[:,2])/2,(t3[:,0]+t3[:,2])/2]);Q=Q[(Q[:,1]>Y0-.1)&(Q[:,1]<bib(b)[0]+.02)]
+        E=np.concatenate([I[:,[0,1]],I[:,[1,2]],I[:,[2,0]]]);A=coo_matrix((np.ones(2*len(E)),(np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,0]])),(len(X),)*2).tocsr();A.data[:]=1;dg=np.maximum(np.asarray(A.sum(1)).ravel(),1)
+        for _ in range(3):
+            i,d=near(Z,Q,10);v=Q[i]-Z[:,None];s=(v*N[:,None]).sum(2);lat=np.linalg.norm(v-s[...,None]*N[:,None],axis=2);s=np.where((lat<.075)&(np.abs(s)<.22),s,9).min(1);push=np.where(s<9,np.minimum(s-.030,0),0)*(tot<.6)
+            far=push.copy()
+            for _ in range(3): far=np.minimum(push,(A@far)/dg)
+            Z=Z+N*far[:,None]
+    return Z,np.clip(1.05-dark-.25*np.clip(edge,0,1),.55,1.08)
+def onepiece(b,thin=False,lab=None):
     from skimage.measure import marching_cubes
     from folk_lean import u8,ss
     from folk_cloth import full,near
     m=b.M.get('robe_Felt')
     if m is None: return 0
-    P=m['POSITION'].astype(float);T0=m['I'].reshape(-1,3).astype(int);u,k=np.unique(P.round(4),axis=0,return_inverse=True);k=k.ravel();T=k[T0];E=np.concatenate([T[:,[0,1]],T[:,[1,2]]]);_,l=connected_components(coo_matrix((np.ones(len(E)),(E[:,0],E[:,1])),(len(u),)*2),directed=False);hip=b.B['Hips'][1];sR,eR=b.B['UpperArmR'],b.B['LowerArmR']
+    P=m['POSITION'].astype(float);T0=m['I'].reshape(-1,3).astype(int);u,k=np.unique(P.round(4),axis=0,return_inverse=True);k=k.ravel();T=k[T0];E=np.concatenate([T[:,[0,1]],T[:,[1,2]]]);_,l=connected_components(coo_matrix((np.ones(len(E)),(E[:,0],E[:,1])),(len(u),)*2),directed=False)
+    if lab is not None: l=np.zeros(len(u),int);l[k]=lab
+    hip=b.B['Hips'][1];sR,eR=b.B['UpperArmR'],b.B['LowerArmR']
     used=np.zeros(len(u),bool);used[T.ravel()]=True;C={c:u[(l==c)&used] for c in np.unique(l[T[:,0]])};C={c:q for c,q in C.items() if len(q)>150};sl={};cape=body=None
     for c,q in C.items():
         if np.ptp(q[:,0])<.75 and np.ptp(q[:,1])>1.1 and abs(q[:,0].mean())>.35: sl['R' if q[:,0].mean()*sR[0]>0 else 'L']=c
         elif np.ptp(q[:,0])>1.0 and q[:,1].min()>hip+.4: cape=c
         elif np.ptp(q[:,0])>.9 and np.ptp(q[:,1])>1.: body=c
+    if lab is not None: cape,body=None,0
     if (cape is None and not thin) or body is None or len(sl)<2: print('  robe: not one piece',cape,body,sl);return 0
     rope=[q for c,q in C.items() if np.ptp(q[:,0])>.8 and np.ptp(q[:,1])<.3];yw=rope[0][:,1].mean() if rope and not thin else C[body][:,1].min()+.07 if thin else hip+.25
     B=C[body]
@@ -68,7 +113,7 @@ def onepiece(b,thin=False):
     th=np.linspace(-np.pi,np.pi,NT,endpoint=False);q=K[(np.hypot(K[:,0],K[:,2]-nz)<(.34 if thin else .52))];a=np.arctan2(q[:,0],q[:,2]-nz);H=np.array([q[h][:,1].max() if (h:=np.abs(np.angle(np.exp(1j*(a-x))))<.2).any() else np.nan for x in th]);ok=~np.isnan(H);H=gf(np.interp(th,th[ok],H[ok],period=2*np.pi),4,mode='wrap')+(0 if thin else .07)*ss(.1,.8,np.cos(th)) # the line of the neck, higher in the nape
     ang=np.radians(58);S={}
     for s_,c in sl.items():
-        q=C[c];s=b.B['UpperArm'+s_];sg=np.sign(s[0]);Ys=np.arange(q[:,1].min(),q[:,1].max(),.03);mid=np.array([[(w[:,0].max()+w[:,0].min())/2,(w[:,2].max()+w[:,2].min())/2] if len(w:=q[np.abs(q[:,1]-y)<.05])>8 else [np.nan]*2 for y in Ys]);g=~np.isnan(mid[:,0]);mid=np.stack([gf(np.interp(Ys,Ys[g],mid[g,i]),2,mode='nearest') for i in(0,1)],1);f=.90-.10*ss(s[1]-.9,s[1]-.1,Ys);f=f*0+1 if thin else np.maximum(f,1-.1*(Ys>s[1]-.9)-ss(0,1,Ys)*.06);R=profile(q,Ys,mid[:,0],mid[:,1])*np.where(Ys<q[:,1].min()+.45,1,f)[:,None];R=gf(gf(R,7,axis=1,mode='wrap'),5,axis=0,mode='nearest') if thin else R;co,si=np.cos(sg*ang),np.sin(sg*ang);S[s_]=dict(s=s,Y=Ys,mid=mid,R=R,rot=np.array([[co,-si,0],[si,co,0],[0,0,1]]),top=s[1]+.02,c=c)
+        q=C[c];s=b.B['UpperArm'+s_];sg=np.sign(s[0]);Ys=np.arange(q[:,1].min(),q[:,1].max(),.03);mid=np.array([[(w[:,0].max()+w[:,0].min())/2,(w[:,2].max()+w[:,2].min())/2] if len(w:=q[np.abs(q[:,1]-y)<.05])>8 else [np.nan]*2 for y in Ys]);g=~np.isnan(mid[:,0]);mid=np.stack([gf(np.interp(Ys,Ys[g],mid[g,i]),2,mode='nearest') for i in(0,1)],1);f=.90-.10*ss(s[1]-.9,s[1]-.1,Ys);f=f*0+1 if thin else np.maximum(f,1-.1*(Ys>s[1]-.9)-ss(0,1,Ys)*.06);R=profile(q,Ys,mid[:,0],mid[:,1])*np.where(Ys<q[:,1].min()+.45,1,f)[:,None];R=np.minimum(R,1.22*np.median(R,1)[:,None]) if lab is not None else R;R=gf(gf(R,7,axis=1,mode='wrap'),5,axis=0,mode='nearest') if thin else R;co,si=np.cos(sg*ang),np.sin(sg*ang);S[s_]=dict(s=s,Y=Ys,mid=mid,R=R,rot=np.array([[co,-si,0],[si,co,0],[0,0,1]]),top=s[1]+.02,c=c)
     give=.085 if any(n.startswith('scarf') for n in b.M) else 0 # room for a scarf
     def fields(p):
         R,r,a=look(RB,Y,p,cx,cz);ft=R-r-give*ss(sR[1]-.55,sR[1]-.15,p[:,1]);ft=ft-(.12*(1-ss(Y[0]+.10,Y[0]+.36,p[:,1])) if thin else 0);ft=np.minimum(ft,p[:,1]-Y[0]);h=np.interp(a,th,H,period=2*np.pi);hh=(h-.085*ss(.185,.25,r)-.42*np.maximum(r-.22,0)) if thin else h-.34*np.maximum(r-.24,0)-.25*np.maximum(r-.50,0);ft=np.minimum(ft,hh-p[:,1]);ft=np.minimum(ft,top+.10-p[:,1]);rn=np.hypot(p[:,0],p[:,2]-nz);ft=np.minimum(ft,np.where(p[:,1]>h-.15+.10*ss(0,.15,p[:,2]-nz),rn-(.172 if thin else .235)+(0 if thin else .03)*ss(0,.15,p[:,2]-nz),1)) # the opening for the neck
@@ -108,7 +153,7 @@ def onepiece(b,thin=False):
     W/=np.maximum(W.sum(1,keepdims=True),1e-9);g=u8(m['COLOR_0']);cc=m['COLOR_0'][:,:3].astype(float)/g;col=np.percentile(cc[np.isin(l[k],[body] if cape is None else [body,cape])],62,axis=0);C_=np.repeat(col[None],z,0)*(1+.035*np.sin(rest[:,0]*9+rest[:,1]*5)*np.sin(rest[:,1]*7+rest[:,2]*4))[:,None]
     f=np.cross(rest[I[:,1]]-rest[I[:,0]],rest[I[:,2]]-rest[I[:,0]]);c=rest[I].mean(1);s=(f[:,2]*(c[:,2]-cz0))[np.abs(c[:,0])<.3].sum()
     if s<0: I=I[:,::-1]
-    if thin: rest,sh=drape(b,rest,I,w,S,Y[0],H,th,nz,cz0);C_=C_*sh[:,None]
+    if thin: rest,sh=drape(b,rest,I,w,S,Y[0],H,th,nz,cz0,lab is None);C_=C_*sh[:,None]
     drop=np.isin(l[T[:,0]],[body]+([] if cape is None else [cape])+list(sl.values()));m['I']=T0[~drop].ravel().astype(np.uint32);top_=dict(m);b.add('robetop_Felt','robe_Felt',rest,I,C_,{x:W[:,i] for i,x in enumerate(nm) if W[:,i].max()>.005});return len(I)
 def office(b): # the Clerk of the Guild: two white bands at the neck, and a brass chain with the hooked wand on its medal. Laid on the finished gown, so they lie on the cloth
     if 'tassel_Knit' not in b.M or 'robetop_Felt' not in b.M: return
