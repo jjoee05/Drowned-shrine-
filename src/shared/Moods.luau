@@ -92,6 +92,9 @@ function Moods.mix(a: Mood, b: Mood, k: number): Mood
 	return o
 end
 -- progress 0..1 = how much of the shop day is behind us: the sun crosses as the queue shortens
+-- The engine blackens every sky after 18:00 and before 6:00 (and dims it for an hour round that): client/Atmosphere keeps its clock at AFTERNOON for those hours and the sun at MOON of what the mood says.
+Moods.AFTERNOON, Moods.MOON = 14.6, 0.4
+function Moods.dark(clock: number): boolean return clock >= 17 or clock < 6 end
 function Moods.pick(phase: string, area: string?, progress: number?): (string, Mood)
 	if area and string.sub(area, 1, 5) == "Area_" and Moods.list[area] then return area, Moods.list[area] end
 	if phase == "Hall" then return "Area_hall", Moods.list.Area_hall end -- the Guild Hall is a server of its own: nobody is ever teleported into it, the phase is all there is

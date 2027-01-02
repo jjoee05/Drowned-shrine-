@@ -193,7 +193,7 @@ local function step(dt)
 	if not folder or not cam then return end
 	local at = cam.CFrame.Position
 	local away = math.abs(at.X) > 130 or at.Z > 40 or at.Z < -60 or at.Y > 60 or at.Y < 0.5 -- a close-up stage, a night area, the back of the shop
-	local clock = Lighting.ClockTime
+	local clock = Lighting:GetAttribute("Hour") or Lighting.ClockTime
 	local level = LaneLight.level(clock)
 	if clockWas == nil or math.abs(clock - clockWas) > 0.02 then
 		clockWas = clock
@@ -219,6 +219,8 @@ local function step(dt)
 		fade(e, if away then 0 else 0.2 * dark * math.clamp((d - 5) / 10, 0, 1) * math.clamp((90 - d) / 40, 0, 1)) -- never a fog in the face
 	end
 	local sun = Lighting:GetSunDirection()
+	local hour = Lighting:GetAttribute("Hour") -- in the evening the engine's clock stands still in the afternoon (client/Atmosphere): the lane's own sun is where the hour says
+	if hour and (hour >= 17 or hour < 6) then local a = (hour - 6) / 12 * math.pi; sun = V3(math.cos(a), math.sin(a), 0) end
 	local low = if sun.Y > 0.08 then math.clamp((0.72 - sun.Y) / 0.35, 0, 1) else 0
 	if sunWas == nil or (sun - sunWas).Magnitude > 0.01 then
 		sunWas = sun
