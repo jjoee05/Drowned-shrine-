@@ -128,7 +128,7 @@ local function finish(j)
 		for i = #wand.marks, 1, -1 do if wand.marks[i].kind == "hasty" then table.remove(wand.marks, i) end end
 	end
 	wand.history ..= ". " .. Link.history(wand.marks)
-	local exploded = not tutorial and Balance.explodes(scores)
+	local exploded = not tutorial and (State.data.day > 1 or State.data.phase == "Demo") and Balance.explodes(scores) -- never on the first day, whichever wand it is (shared/Balance says so)
 	local lead = j.crew[1]
 	for _, p in j.crew do
 		if exploded then Economy.stat(p, "exploded", 1) else
