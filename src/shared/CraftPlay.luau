@@ -375,7 +375,8 @@ function Catch:picture()
 		ball(e, p, 0.05 + 0.02 * self.flare, tint, { neon = true })
 		ball(e, p, (0.13 + 0.3 * self.flare) * pulse, tint, { neon = true, tr = 0.82 - 0.12 * self.flare })
 		if self.flare > 0.6 then ball(e, p, 0.62 * pulse, tint, { neon = true, tr = 0.93 }) end
-		o.light = { p = p + V3(0, 0, 0.4), color = tint, b = 1.2 + 3.2 * self.flare }
+		if self.c.bright and not held then ball(e, p - V3(0, 0, 0.25), 0.62 + 0.06 * pulse, WHITE, { neon = true, tr = 0.9 }) end -- the first time: one must see at once what is meant
+		o.light = { p = p + V3(0, 0, 0.4), color = if self.c.bright then lerpc(tint, WHITE, 0.5) else tint, b = (if self.c.bright then 3 else 1.2) + 3.2 * self.flare }
 	end
 	local hx, hand
 	if self.phase == "cap" then

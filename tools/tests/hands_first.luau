@@ -25,6 +25,8 @@ for _, f in { "Game", "Customers" } do src ..= fs.readFile(`src/server/{f}.luau`
 for s in string.gmatch(src, 'tut = "(%w+)"') do local known = false for _, q in DAY do known = known or q[1] == s end ok(known, "a step nobody told me of: " .. s) end
 ok(F.step({ tut = "come" }, 0, 0) == "look" and F.step({ tut = "come" }, 1, 0) == "walk" and F.step({ tut = "come" }, 1, 9) == nil, "look, walk, done")
 ok(F.step({ tut = "come" }, 0, 30) == nil, "who walks off at once need not be told to look")
+ok(F.shows({ day = 1, phase = "Dawn", coins = 0 }).dial == false and F.step({ day = 1, phase = "Dawn" }, 0, 0) == "look", "the first morning before the server has said so")
+ok(F.shows({ day = 2, phase = "Dawn" }).dial and F.shows({ day = 1, phase = "Demo" }).dial, "and no other")
 ok(F.step({ tut = "asked" }, 0, 0) == nil and F.step({}, 0, 0) == nil and F.step(nil, 0, 0) == nil, "only then")
 print(if bad == 0 then `hands_first: all good, {n} checks` else `hands_first: {bad} of {n} FAILED`)
 process.exit(if bad == 0 then 0 else 1)
