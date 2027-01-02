@@ -65,6 +65,7 @@ local function draw()
 	put("make", "Make a wand", "LT", not people)
 	put("night", "Night jobs", "LB", not people)
 	put("play", "Play the game", "RT", not people)
+	put("hall", "Test the Guild Hall", "D-pad ◂", not people and Players.LocalPlayer:GetAttribute("TourOK") == true) -- the owner's own way in, from the very first screen (Jamie, 2 Jan 16:02)
 	put("prev", "Previous", "LB", people)
 	put("up", if people or d.mode == "town" then "Back to the shop" elseif d.i < d.last then "Upgrade" else "Start again", "X", true)
 	put("town", "Town", "Y", d.mode ~= "town")
@@ -74,7 +75,8 @@ local pressed = -10
 local function press(id)
 	local d = ClientState.data.demo
 	if not d or d.busy then return end
-	if id == "play" then
+	if id == "hall" and Players.LocalPlayer:GetAttribute("TourOK") ~= true then return end
+	if id == "play" or id == "hall" then
 		if d.mode == "people" or os.clock() - pressed < 6 then return end
 		pressed = os.clock()
 	end
@@ -118,9 +120,9 @@ local function build()
 	local function bar(y) return make("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, y), Size = UDim2.fromOffset(980, 62), BackgroundTransparency = 1 }, gui) end
 	top, bottom = bar(-92), bar(-22)
 	for _, row in { top, bottom } do make("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, row) end
-	for i, id in { "make", "night", "play", "prev", "up", "town", "next" } do
-		local row = if i <= 3 then top else bottom
-		local main = i <= 3
+	for i, id in { "make", "night", "play", "hall", "prev", "up", "town", "next" } do
+		local row = if i <= 4 then top else bottom
+		local main = i <= 4
 		local b = make("TextButton", { Name = id, LayoutOrder = i, Size = UDim2.fromOffset(0, 54), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = main and BRASS or WOOD, BackgroundTransparency = main and 0 or 0.12, TextColor3 = main and WOOD or INK,
 			Font = Enum.Font.SourceSansBold, TextSize = 24, Text = "", Selectable = false }, row)
 		make("UICorner", { CornerRadius = UDim.new(0, 8) }, b)
@@ -184,7 +186,7 @@ local function build()
 		end, false, 9000, e[1])
 	end
 	local K = Enum.KeyCode
-	for id, keys in { up = { K.ButtonX, K.U }, town = { K.ButtonY, K.T }, play = { K.ButtonR2, K.P }, make = { K.ButtonL2, K.M }, prev = { K.ButtonL1, K.Z }, next = { K.ButtonR1, K.C } } do
+	for id, keys in { up = { K.ButtonX, K.U }, town = { K.ButtonY, K.T }, play = { K.ButtonR2, K.P }, make = { K.ButtonL2, K.M }, prev = { K.ButtonL1, K.Z }, next = { K.ButtonR1, K.C }, hall = { K.DPadLeft, K.G } } do
 		CAS:BindActionAtPriority("Demo_" .. id, function(_, state)
 			if not free() then return Ctx.Pass end -- at the bench or out at night the keys are the game's own
 			if list.Visible then return Ctx.Sink end
@@ -219,6 +221,7 @@ function Demo.start()
 		end
 	end) end
 	Players.LocalPlayer:GetAttributeChangedSignal("Away"):Connect(draw)
+	Players.LocalPlayer:GetAttributeChangedSignal("TourOK"):Connect(draw)
 	Net.on("Demo", function(m) if type(m) == "table" and sub then sub.Text = m.sub or "" end end)
 	ClientState.changed:Connect(function(patch, full) if full or patch.demo or patch.phase then draw() end end)
 end
