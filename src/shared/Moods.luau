@@ -110,6 +110,8 @@ Moods.stages = {
 	{ name = "Bench", at = "BenchBlank", group = "Blank", length = 0, far = 0.24, near = 0.3, depth = 1.2 },
 	{ name = "Workroom", at = "WandRest", length = 2.8, far = 0, near = 0, depth = 40 }, -- the whole bench is in the picture and the eye walks: nothing is blurred
 	{ name = "Workcart", at = "WandRest", length = 2.8, far = 0, near = 0, depth = 40, open = true, air = 0.28 }, -- the same bench at the cart: open = it stands under the sky and keeps the hour outside; air = how much of the mist, because everything there is that many times larger
+	{ name = "Workwagon", at = "WandRest", length = 2.8, far = 0, near = 0, depth = 40, open = true, air = 0.28 },
+	{ name = "Worklane", at = "WandRest", length = 2.8, far = 0, near = 0, depth = 40, open = true, air = 0.28 },
 	{ name = "CoreBench", at = "CoreMouth", length = 2.6, far = 0.3, near = 0.35, depth = 0.8 },
 } :: { { name: string, at: string, group: string?, also: { string }?, open: boolean?, air: number?, length: number, far: number, near: number, depth: number } }
 Moods.reach = 45 -- a camera within this many life-size studs of the subject is looking at the stage
