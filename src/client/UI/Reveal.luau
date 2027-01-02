@@ -139,8 +139,19 @@ return function(ui, d)
 			end
 			text(label, (wand.name or "A wand") .. (if wand.no then `, no. {wand.no}` else "") .. (if q.new then "   ·   first one ever!" else ""), 0, 780, W, 52, { font = F.italic, size = 40, align = "c", v = "m", color = C.honey, stroke = 2, strokeColor = dark, z = 3, name = "Name" })
 			local okA, art = pcall(function() return require(game:GetService("ReplicatedStorage").Shared.WandArts).of(wand) end) -- what it will do in a fight: made here, decided here
+			-- luck turned it into something else than what they put in: said the first few times, or it looks like a mistake. Then the line makes room for what the wand does
+			local put = d.made and d.made.core
+			local function family(id) return string.match(tostring(id or "none"), "^[^_]+") end
+			local odd = nil
+			if put and put ~= "none" and family(put) ~= family(wand.core) and ((ui.data.flags or {}).wandsMade or 99) <= 6 then
+				odd = text(label, `You put in: {string.lower(Draw.mat(put).name)}. Luck had other ideas.`, 0, 830, W, 38, { font = F.hand, size = 34, align = "c", v = "m", color = C.cream, stroke = 2, strokeColor = dark, z = 3, name = "Odd", scaled = true, min = 24 })
+			end
 			if okA and ((ui.data.day or 2) > 1 or ui.data.demo) then -- not on the first day: nobody has fought anything yet, the words would mean nothing
-				text(label, `Tap: {art.light.name}   ·   Hold: {art.heavy.name}`, 0, 830, W, 38, { font = F.head, size = 31, align = "c", v = "m", color = C.cream, stroke = 2, strokeColor = dark, z = 3, name = "Arts", scaled = true, min = 22 })
+				local arts = text(label, `Tap: {art.light.name}   ·   Hold: {art.heavy.name}`, 0, 830, W, 38, { font = F.head, size = 31, align = "c", v = "m", color = C.cream, stroke = 2, strokeColor = dark, z = 3, name = "Arts", scaled = true, min = 22 })
+				if odd then
+					arts.Visible = false
+					task.delay(4.5, function() if arts.Parent then odd.Visible, arts.Visible = false, true end end)
+				end
 			end
 			Theme.pop(r, 1.4 + 0.12 * roll.r)
 			Theme.pop(n, 2)
