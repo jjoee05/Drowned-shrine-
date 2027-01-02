@@ -428,7 +428,7 @@ local function play(M)
 	return reward(M)
 end
 Kit.Lines.text.oak = {
-	goals = { fell = "Cut it down: hold, and aim at the light in the grain", run = "It's going", ride = "Lean round the rocks, hop the trunks, blast the rest", fly = "", home = "Home" },
+	goals = { fell = "Cut down the oak", run = "It's going", ride = "Ride it down the mountain", fly = "", home = "Home" },
 	ask = "The stump has swum the whole pond after you. It's looking at your pocket. There's an acorn in there, and it was his.",
 	ask_kind = "Plant it in him", ask_cruel = "Boil him down (3 more resin)",
 	planted = "He shuts his eyes. In a hundred years, somebody will need an oak.",

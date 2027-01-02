@@ -63,6 +63,7 @@ local function go(p) local r = {} w.spawn(function() local y, e = pcall(function
 D.upgrades.cart2, D.upgrades.cart3 = nil, nil
 check(go(a) == false and #trips == 0, "not with the first cart")
 D.upgrades.cart2 = true
+D.flags.guildLetter = true -- nobody on the road has heard of the Guild until it writes (Hands, 2 Jan)
 refuse = 9
 check(go(a) == false and #trips == 0 and a.Parent ~= nil, "Roblox says no: still at home")
 refuse = 0

@@ -53,12 +53,15 @@ local function play(M)
 	-- ── what lies about: five or six patches, each good for two or three ──
 	local open = 0
 	local pickSaid = 0
+	local total = 0
+	local function count() M:bars({ { label = "Gathered", value = d.n, max = total, color = "#c9a25a" } }) end -- how much there is, and how much of it one has
 	local function patch(cf, mat, times)
 		local look = LIES[mat] or LIES.twig
 		local at = M:ground(cf.Position)
 		local a = M:actor(look[1], CFrame.new(at) * CFrame.Angles(0, M:rand(0, 6.28), 0), { Look = { scale = look[2] } }, nil, "patch")
 		open += 1
 		local left = times
+		total += times
 		local h
 		h = M:prompt(CFrame.new(at + V3(0, 2, 0)), { action = look[3], object = look[4], hold = 0.7, dist = 9 }, function(p)
 			if left <= 0 or h.busy then return end
@@ -68,7 +71,8 @@ local function play(M)
 			M:cue("fo_pick", { at = at + V3(0, 1, 0), actor = a, left = left })
 			M:sound("step_grass", at, { pitch = 1.2 })
 			pickSaid += 1
-			if pickSaid % 3 == 1 then M:toast("pick", "info") end
+			if pickSaid == 3 then M:toast("odd_hint", "info") elseif pickSaid % 4 == 1 then M:toast("pick", "info") end
+			count()
 			if left <= 0 then
 				h.destroy()
 				open -= 1
@@ -81,6 +85,8 @@ local function play(M)
 	local want = M.ctx.want
 	if want and not (Items.materials[want] and want ~= "none") then want = nil end
 	for i = 1, 5 do patch(spots[i], if want and i == 1 then want else roll(), if want and i == 1 then 1 else M:int(2, 3)) end
+
+	count()
 
 	-- ── two small discoveries ──
 	local finds = M:shuffle(W.finds)
