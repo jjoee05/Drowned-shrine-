@@ -26,7 +26,7 @@ for device, size in { touch = { 844, 390 }, gamepad = { 1920, 1080 }, keyboard =
 				if device == "touch" and i.Name == "Meant" then disc = true end
 			end
 			ok(table.find(words, "Now") ~= nil, `{device} {action}: what it does`)
-			ok(#words >= 2 or (disc and action == "Move"), `{device} {action} ({file}): which button`)
+			ok(#words >= 2 or (disc and (action == "Move" or action == "Look")), `{device} {action} ({file}): which button`)
 			if device ~= "touch" then ok(not table.find(words, "Move"), device .. ": 'Move' is no button") end
 			h.destroy()
 			local l = Ui.lean()

@@ -322,9 +322,9 @@ end
 L.first_sold = hud({ phase = "Day", day = 1, stage = 1, tut = "sold", coins = 14, objective = "Somebody else has seen your light", players = {} })
 L.hudchapter = hud(closing({ phase = "Closing", day = 5, stage = 2, chapter = 2, flags = { seven = { oak = true, bridge = true } } }), function(W) local C = W.require("src/client/DayChapter.luau") C.ask(2) W.step(4) end) -- the card of a chapter (day)
 -- the three moments of the first night, over pictures of it (--bg): what is on the screen with them. Owner: nights
-local function nightOne(action, words, lean, ring) return function(W)
+local function nightOne(action, words, lean, ring, goal) return function(W)
 	hud({ phase = "Night", day = 1, stage = 1, chapter = 1, coins = 2, players = {}, objective = "", mission = { id = "oak", title = "The Falling Oak" } }, function(_, H)
-		H.objective(if lean then "Ride it down the mountain" else "Cut down the oak")
+		H.objective(if goal then goal elseif lean then "Ride it down the mountain" else "Cut down the oak")
 		local Ui = W.require("src/client/Missions/_ui")
 		if lean then Ui.lean().at(-0.6) end
 		if action then Ui.hint({ action = action, text = words }) end
@@ -338,6 +338,10 @@ local function nightOne(action, words, lean, ring) return function(W)
 		W.step(1.5)
 	end)(W)
 end end
+L.night2take = nightOne("Move", "Walk up to the burning heart", nil, nil, "Take its heart")
+L.night2home = nightOne("Look", "They only walk when you look away", nil, nil, "Get the heart home")
+L.night3catch = nightOne("Cast", "Hold: catch it", nil, nil, "Throw back what he throws")
+L.night3throw = nightOne("Cast", "Let go: throw it back", nil, nil, "Throw back what he throws")
 L.night1walk = nightOne("Move", "Walk up to the oak", nil, { 0.512, 0.42, 44 })
 L.night1cut = nightOne("Cast", "Hold: aim at the light", nil, { 0.503, 0.47, 76 })
 L.night1ride = nightOne(nil, nil, true)
