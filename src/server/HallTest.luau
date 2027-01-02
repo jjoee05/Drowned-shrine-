@@ -197,7 +197,7 @@ function T.home(p)
 end
 -- YOUR OWN carriage, when you are alone: Oswin asks for a seat, gets ready, and gets out again as you drive. A stand-in (server/HallMates) is no Player: he can never be sent to another server, whoever invited him
 function T.seats(Hall, Board, mates)
-	local press, asked, got = Hall.press, {}, {}
+	local press, asked, got, no = Hall.press, {}, {}, {}
 	Hall.press = function(p)
 		local q = Hall.party(p)
 		if q and q.leader == p and not q.going and T.is(p) then
@@ -210,7 +210,7 @@ function T.seats(Hall, Board, mates)
 			if T.is(q.leader) and not q.going then
 				local m = mates.oswin
 				asked[q] = (asked[q] or 0) + 1
-				if asked[q] == 4 and m and not Hall.party(m) and not require("./HallDuel").busy(m) then Hall.ask(m, q.leader) end
+				if asked[q] >= 4 and m and not q.asks[m] and not no[q] and not Hall.party(m) and not require("./HallDuel").fighting(m) then no[q] = true Hall.ask(m, q.leader) end -- once; that he waits in the ring is no reason
 				for _, x in mates do
 					if table.find(q.members, x) then
 						got[x] = (got[x] or 0) + 1
@@ -221,7 +221,7 @@ function T.seats(Hall, Board, mates)
 				end
 			end
 		end
-		for q in asked do if Hall.parties[q.leader] ~= q then asked[q] = nil end end
+		for q in asked do if Hall.parties[q.leader] ~= q then asked[q], no[q] = nil, nil end end
 	end
 	T.step = step -- for the test
 	task.spawn(function() while true do task.wait(1) step() end end)
