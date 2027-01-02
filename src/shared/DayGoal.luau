@@ -18,7 +18,7 @@ function Goal.next(D: any): any
 			end
 		end
 	end
-	if D.building then return nil end -- paid for, on its way
+	if D.building and D.building > (D.stage or 1) then return nil end -- paid for, on its way (not one that stands already)
 	local q = Growth.next(D, Items.stages)
 	if not q then return nil end
 	return { id = "stage", name = if q.n == 2 then "Move to town" else Items.stages[q.n].name, full = Items.stages[q.n].name, say = SAY[q.n], cost = q.cost, found = q.found, afford = q.afford, hint = if q.found then nil else q.say, goal = if q.found then nil else q.room.goal }

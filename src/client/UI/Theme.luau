@@ -325,6 +325,13 @@ function Theme.open(f, style, quiet)
 	tween(s, 0.42, { Scale = 1 }, Enum.EasingStyle.Quint)
 	if not quiet then Theme.sound("open") end
 end
+-- an open panel belongs somewhere else from now on (f.Position says where): it glides there, also out of the middle of its opening
+function Theme.rehome(f, from)
+	home[f] = { pos = f.Position, rot = (home[f] or { rot = f.Rotation }).rot }
+	local to = f.Position
+	f.Position = from or to
+	tween(f, 0.3, { Position = to }, Enum.EasingStyle.Quint)
+end
 function Theme.close(f, style, done, quiet)
 	local h = home[f] or { pos = f.Position, rot = f.Rotation }
 	home[f] = h
