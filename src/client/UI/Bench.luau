@@ -237,7 +237,7 @@ return function(ui, job)
 	local startStep, finishAll
 	-- over the long bench nothing ever waits for a card: what comes next is said along the bottom while the eye walks there, and it is gone soon after the hands can begin
 	local function teachWalking(first, go)
-		if led > 0 then return go() end -- the very first wand: no card, the hand of light shows it (UI/Lesson)
+		if led > 0 or not first then return go() end -- told once in a visit is enough. The very first wand: no card, the hand of light shows it (UI/Lesson)
 		local t, mine = V.teach, V
 		local f = box(area, AW / 2, AH - 128, 1240, 128, { anchor = { 0.5, 0.5 }, z = 45, name = "Teach" })
 		local c = Theme.slate(f, 0, 0, 1240, 128, {})
@@ -267,6 +267,11 @@ return function(ui, job)
 	end
 	local function teach(first, go)
 		if walking and walking.live and V.game then return teachWalking(first, go) end
+		if not first then -- he has done this one already: a breath, and the hands begin
+			local mine = V
+			task.delay(0.5, function() if V == mine then go() end end)
+			return
+		end
 		local t = V.teach
 		local w, h = 900, 330
 		local f = box(area, AW / 2, AH / 2, w, h, { anchor = { 0.5, 0.5 }, z = 45, name = "Teach" })
