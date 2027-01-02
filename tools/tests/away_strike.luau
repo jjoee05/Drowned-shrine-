@@ -122,5 +122,30 @@ do -- a friend's spell: out of the tip of the wand he is seen to hold, and no fu
 	ok(G.bolts() == n0, "and is gone")
 	for _, e in W.errors do ok(false, "friend: " .. string.sub(tostring(e), 1, 220)) end
 end
+do -- a touch too early, and let go at once: it still leaves the wand, and only once
+	local G = world("feather")
+	local W, st = G.W, G.X.stats()
+	W.step(1, 1 / 60)
+	local function casts() return G.count(G.sent, "Cast") end
+	local n = casts()
+	G.press("Cast") W.step(1 / 60, 1 / 60) G.let("Cast")
+	W.step(1 / st.rate - 0.12, 1 / 60)
+	G.press("Cast") W.step(1 / 60, 1 / 60) G.let("Cast")
+	ok(casts() == n + 1, "not before the wand is ready")
+	W.step(0.3, 1 / 60)
+	ok(casts() == n + 2, "a quick tap a touch too early was lost: " .. casts() - n)
+	W.step(1, 1 / 60)
+	ok(casts() == n + 2 and G.X.reticle.charge == 0, "and nothing gathers by itself after it")
+end
+do -- what is taught, and when: the plain things first and on the first nights only, the fine ones from the second night on, nothing at all to an old hand
+	local G = world("feather")
+	local CS, View = G.W.require("src/client/ClientState"), G.W.require("src/client/FightView")
+	local function on(day, phase) CS.data.day, CS.data.phase = day, phase or "Night" return table.concat(View.due(), " ") end
+	ok(on(1) == "light heavy ward step", "night one: " .. on(1))
+	ok(on(2) == "light heavy ward step beat perfect parry", "night two: " .. on(2))
+	ok(on(5) == "beat perfect parry", "night five: " .. on(5))
+	ok(on(20) == "", "an old hand: " .. on(20))
+	ok(on(0, "Hall") == "beat perfect parry", "the ring: " .. on(0, "Hall"))
+end
 print(if bad == 0 then `away_strike: all good ({n} checks)` else `away_strike: {bad} FAILED of {n}`)
 process.exit(if bad == 0 then 0 else 1)
