@@ -1260,6 +1260,7 @@ function Stitch.new(c)
 	for i = 1, self.n do self.holes[i] = { side = if i % 2 == 0 then 1 else -1, y = 0.95 + 2.5 * (i - 1) / (self.n - 1), dx = self.r(0, 0.28) } end
 	self.par = 2 + self.n * 0.85
 	self.closed = {}
+	self.pace_ = 3.2 -- small holes close together: on a stick the hand goes half as fast as at the candles
 	self.prompt = "{press} on each shining hole, from the bottom up"
 	return self
 end
@@ -1278,7 +1279,7 @@ function Stitch:step(dt, inp)
 	self:tick(dt, inp)
 	if self.i <= self.n then
 		local h = self:hole(self.i)
-		self:pull(dt, inp, { h }, 0.55)
+		self:pull(dt, inp, { h }, 0.8)
 		if press(self, inp) then
 			local d = self:off(h)
 			if d < 0.23 * (1 + 0.6 * self.easy) then
