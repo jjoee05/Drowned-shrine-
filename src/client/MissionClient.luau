@@ -198,6 +198,11 @@ local function begin(d)
 	MissionClient.live = c
 	local folder = script.Parent:FindFirstChild("Missions")
 	local m = folder and folder:FindFirstChild(d.id)
+	local far = folder and folder:FindFirstChild("_far") -- what is small and far off in the mist is not drawn
+	if far then
+		local ok, err = pcall(function() require(far).start(c) end)
+		if not ok then warn("[Mission] far: " .. tostring(err)) end
+	end
 	if m then
 		local ok, fn = pcall(require, m)
 		if ok and type(fn) == "table" then fn = fn.start end

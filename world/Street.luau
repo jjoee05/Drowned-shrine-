@@ -211,7 +211,7 @@ return function(Kit)
 		for _, x in { -21, -13.4, 13.4, 21 } do box(g * CF(x, 13, 0.2), V(1.6, 26, 1.6), "Limestone", "#a59c8b") box(g * CF(x, 26, 0), V(2.4, 1.4, 2.4), "Limestone", "#b0a694") box(g * CF(x, 1.4, 0), V(2.3, 2.8, 2.2), "Limestone", "#7d7568") end
 		box(g * CF(0, 25.4, 0), V(44.5, 1, 1.6), "Limestone", "#a59c8b") for _, s in { -1, 1 } do box(g * CF(s * 14, 12.6, 0), V(16.4, 1, 1.6), "Limestone", "#a59c8b") end
 		require("./lib/hall_door").build(kit, Kit, g * CF(0, 2.1, 0)) -- shut and chained until the Guild writes
-		kit:text(g * CF(0, 16.1, -0.75), V(19, 1.9, 0.3), "GUILD OF WANDMAKERS · CROOKWICK", { back = "#8f8778", color = "#2f2a24", mat = "Limestone", font = "Garamond" })
+		kit:tag("HallName", kit:text(g * CF(0, 16.1, -0.75), V(19, 1.9, 0.3), "GUILD OF WANDMAKERS · CROOKWICK", { back = "#8f8778", color = "#2f2a24", mat = "Limestone", font = "Garamond" })) -- weathered away until the Guild has written to us (client/HallDoor)
 		for _, x in { -17.2, -9.7, 9.7, 17.2 } do for _, y in { 6.6, 19 } do S.win(kit, g * CF(x, y, -0.05), "a", { lit = x == 17.2 and y == 19, curtain = false }) box(g * CF(x, y + 3, -0.2), V(5, 0.8, 0.9), "Limestone", "#a59c8b", NC) end end
 		S.win(kit, g * CF(0, 19.6, -0.05), "b", { lit = false })
 		for _, s in { -1, 1 } do kit:wedge(g * CF(s * 6, 28.6, 0.6) * A(0, -90 * s, 0), V(2, 5, 12), "Limestone", "#a59c8b") S.beam(kit, (g * CF(s * 12.4, 26.4, -0.4)).Position, (g * CF(0, 31.6, -0.4)).Position, 2.6, 0.8, "Limestone", "#b0a694") end

@@ -18,6 +18,14 @@ return function(Kit)
 	local function wallZ(x, z0, z1, y0, y1, th, holes, mat, col) local m, hs = (z0 + z1) / 2, {} for _, h in holes do table.insert(hs, { m - h[2], m - h[1], h[3] - y0, h[4] - y0 }) end S.wall(kit, CF(x, y0, m) * A(0, 90, 0), z1 - z0, y1 - y0, th, hs, mat, col) end
 	local function prop(n, x, y, z, ry, s, solid) kit:prop(n, CF(x, y, z) * A(0, ry or 0, 0), nil, s) if solid then kit:solid(CF(x, y + solid[2] / 2, z) * A(0, ry or 0, 0), V(solid[1], solid[2], solid[3])) end end
 	local function mark(n, x, y, z, ry) kit:marker(n, CF(x, y, z) * A(0, ry or 0, 0)) end
+	local function fire(cf, k) -- nine tongues on the coals (client/HearthFire makes them leap), sparks and a little smoke up the chimney
+		local R = Kit.roblox
+		local function seq(a, b) return R.NumberSequence.new(a, b) end
+		local function col(a, b) return R.ColorSequence.new(R.Color3.fromHex(a), R.Color3.fromHex(b)) end
+		kit:prop("hall_fire", cf, nil, k)
+		for _, x in { -1.3, 0, 1.3 } do kit:emitter(cf * CF(x * k, 0.5 * k, 0), { Texture = "rbxasset://textures/particles/fire_main.dds", Rate = 7, Lifetime = R.NumberRange.new(0.45, 0.9), Speed = R.NumberRange.new(2 * k, 3.6 * k), Size = seq(1.5 * k, 0.2 * k), Transparency = seq(0.55, 1), Color = col("#ffb45a", "#e0440f"), LightEmission = 0.8, Rotation = R.NumberRange.new(-20, 20), RotSpeed = R.NumberRange.new(-40, 40) }) end
+		kit:emitter(cf * CF(0, 0.8 * k, 0), { Texture = "rbxasset://textures/particles/sparkles_main.dds", Rate = 5, Lifetime = R.NumberRange.new(1, 2.4), Speed = R.NumberRange.new(3 * k, 6 * k), Size = seq(0.14, 0.02), Transparency = seq(0, 1), Color = col("#ffb257", "#ff5a1e"), LightEmission = 1, SpreadAngle = R.Vector2.new(16, 16) })
+	end
 	local function lamp(x, y, z, bri, range, drop) kit:prop("hall_lantern", CF(x, y, z)) if drop then kit:post(CF(x, y + drop / 2, z), 0.08, drop, "Metal", C.iron, NC) end kit:light(CF(x, y - 2.4, z), { brightness = (bri or 1.1) * 1.3, range = (range or 20) * 1.15, color = "#ffc890" }) end
 	local L, N, WALL, SIDE = 96, 20, 27, 15 -- length, half the nave, top of the nave's walls, height of the aisles
 	local RIDGE = 45
@@ -107,7 +115,7 @@ return function(Kit)
 		for i = 0, 4 do local w, d = 7.4 - i * 0.55, 92.2 + i * 0.35 b(-w, w, 11.6 + i * 4, 15.6 + i * 4, d, 96, "Limestone", STONE[i % 3 + 1]) end b(-4.8, 4.8, 31.6, 42, 94, 96, "Limestone", STONE[2])
 		b(-5.1, 5.1, 0, 9, 95, 95.8, "Brick", "#2a1f1b") b(-9.4, 9.4, 0, 0.3, 88.6, 95, "Slate", "#57504a")
 		for _, x in { -2.2, 2.2 } do kit:prop("room_logs", CF(x, 0.3, 93.4) * A(0, 4 * x, 0), nil, 1.5) kit:prop("real_embers", CF(x, 0.34, 93), nil, 1.6) end
-		require("./lib/night_fire")(kit, Kit, CF(0, 0.3, 92.6), 2.1)
+		fire(CF(0, 0.8, 92.8), 1.75)
 		kit:tag("HearthFire", kit:light(CF(0, 3, 91), { color = "#ff8a3a", brightness = 4.2, range = 52, shadow = true, name = "HearthFire" }))
 		kit:solid(CF(0, 4, 94), V(10.4, 8, 3))
 		mark("Hearth", 0, 0, 86)
@@ -174,7 +182,7 @@ return function(Kit)
 		for _, x in { -31.6, 31.6 } do b(x - 1, x + 1, -0.6, 0.06, 37.3, 58.7, "Limestone", STONE[2]) end -- a worn sill where each arm meets the nave
 		-- a small fire under the picture, the scales and the strongbox of the house over against it, velvet at the window
 		for _, x in { 41.5, 46.5 } do b(x - 0.7, x + 0.7, 0, 5, 57.7, 60, "Limestone", STONE[1]) end b(40.4, 47.6, 5, 6.1, 57.5, 60, "Limestone", STONE[3]) b(40, 48, 6.1, 6.4, 57.2, 60, "Limestone", STONE[2]) b(42.2, 45.8, 0, 5, 59.4, 59.9, "Brick", "#2a1f1b") b(40.2, 47.8, 0, 0.22, 56, 59.5, "Slate", "#57504a")
-		kit:solid(CF(44, 3, 58.8), V(7.4, 6, 2.6)) kit:prop("room_logs", CF(44, 0.24, 58.6)) kit:prop("real_embers", CF(44, 0.27, 58.5), nil, 1) require("./lib/night_fire")(kit, Kit, CF(44, 0.25, 58.3), 0.9)
+		kit:solid(CF(44, 3, 58.8), V(7.4, 6, 2.6)) kit:prop("room_logs", CF(44, 0.24, 58.6)) kit:prop("real_embers", CF(44, 0.27, 58.5), nil, 1) fire(CF(44, 0.5, 58.4), 0.74)
 		kit:light(CF(44, 1.9, 56.9), { color = "#ff8a3a", brightness = 2.6, range = 22 })
 		kit:prop("room_goblet", CF(41.6, 6.4, 58.4)) kit:prop("room_goblet", CF(42.5, 6.4, 58.7), nil, 0.9) kit:prop("room_candlestick", CF(46.6, 6.4, 58.4), nil, 0.8)
 		prop("counter_end", 46.5, 0, 37.6, 180, 1, { 5.6, 3.4, 2.7 }) kit:prop("scales", CF(45.3, 3.42, 37.6) * A(0, 180, 0)) kit:prop("ledger", CF(47.6, 3.42, 37.8) * A(0, 190, 0), nil, 0.9) prop("real_crate", 52.3, 0, 38, 165, 1, { 2.4, 2.4, 2.4 })

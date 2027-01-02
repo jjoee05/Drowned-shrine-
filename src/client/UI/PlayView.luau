@@ -76,7 +76,7 @@ function View.make(id, stage, data, coreColor)
 		local pic = nil
 		local shown = nil
 		local function prompt()
-			local str = if not stage.live() then "" else g.prompt or ""
+			local str = if V.teaching or not stage.live() then "" else g.prompt or ""
 			if str == shown then return end
 			shown = str
 			if pic then pic:Destroy() pic = nil end
