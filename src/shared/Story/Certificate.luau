@@ -25,7 +25,7 @@ function Certificate.gradeFor(score: number)
 	return Certificate.grades[#Certificate.grades]
 end
 Certificate.awards = {
-	{ id = "exploder", stat = "exploded", min = 1, title = "Most Wands Exploded", text = "{player}: {n}. The ceiling asks for a word." },
+	{ id = "exploder", stat = "exploded", min = 1, title = "Most Wands Exploded", text = "{player}: {n}. The crows ask for a word." },
 	{ id = "seller", stat = "sold", min = 2, title = "Silver Tongue", text = "{player} sold {n}, some of them on purpose." },
 	{ id = "asker", stat = "questions", min = 4, title = "What's It For?", text = "{player} asked {n} questions and listened to at least two answers." },
 	{ id = "duel", stat = "duels", min = 1, title = "Stood In The Road", text = "{player} stood in the road, in the dark, and did not move out of it." },
