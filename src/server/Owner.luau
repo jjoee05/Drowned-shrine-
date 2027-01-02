@@ -4,7 +4,11 @@
 local Owner = {}
 local said: { [any]: boolean } = {}
 function Owner.is(p: Player): boolean
-	local ok, yes = pcall(function() return game:GetService("RunService"):IsStudio() or (game.CreatorType == Enum.CreatorType.User and p.UserId == game.CreatorId) end)
+	local ok, yes = pcall(function()
+		local list = game:GetService("ReplicatedStorage"):WaitForChild("Shared"):FindFirstChild("Testers") -- old PM's list (version 104): the maker of the game or a name on it. It alone decides, wherever it is there
+		if list then return (require(list) :: any).is(p) end
+		return game:GetService("RunService"):IsStudio() or (game.CreatorType == Enum.CreatorType.User and p.UserId == game.CreatorId)
+	end)
 	local is = ok and yes == true
 	if not said[p] then
 		said[p] = true
