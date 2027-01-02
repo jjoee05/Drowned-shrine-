@@ -5,6 +5,7 @@
 //   hall_case          a maker's glass case, 4.7 wide, 2.5 deep, 9.3 high, origin on the floor in the middle: walnut foot with a velvet bed (y 2.76), brass-edged glass to 8.5, a cornice with the lamp in it. Slot velvet
 //   hall_gate          one leaf of the carriage door, 5.9 wide, 12.2 high, hinge at the origin, it reaches to -X; seen from both sides
 //   hall_sand          the sand of the proving floor, 19.6 across: raked in rings, trodden in the middle, three scorch marks. Top at about y .1
+//   hall_shield_14 (a lantern) under hall_veil (grey linen): Shared/HallHonour
 //   hall_papers        what is nailed to the board: eleven sheets, curled, each with its nail. Middle at the origin, 8.4 wide, 5.4 high, back on z = 0
 import {T,V,sin,cos,PI,abs,min,max,exp,sqrt,hypot,lerp,cl,ss,put,tube,lathe,extrude,merge,rbox} from '../lib/kit.mjs';import {noise} from './_nature.mjs';import {Bag} from './shop_real.mjs';
 const N=noise;
@@ -25,8 +26,11 @@ const CH=[
  ()=>[put(new T.TorusGeometry(.95,.1,8,40),0,.18,0,0,0,0,1,.82,1),put(extrude([[-.2,-.16],[.2,-.16],[.2,.16],[-.2,.16]],.1,.03),0,.98,-.03),put(new T.SphereGeometry(.3,16,12),0,-.88,-.04,0,0,0,1,1,.6),put(new T.TorusGeometry(.1,.04,6,12),0,-.56,-.04),put(new T.BoxGeometry(.34,.05,.1),0,-.95,-.2)],
  ()=>[0,1,2,3,4,5,6,7,8].map(i=>{const r=i/3|0,c=i%3;return put(lathe([[0,-.05],[.27,-.05],[.3,-.02],[.3,.03],[.25,.05],[.23,.03],[0,.03]],20),(c-1)*(.74-.06*r),.86-r*.78,0,-PI/2+.05*sin(i*2.3),0,0)}).concat([tube([[-.9,1.3,0],[-.74,.86,0],[0,.84,.02],[.74,.86,0]],.03,16,5)]),
  ()=>[put(glove(1.25,-1),0,.05,0),tube([[-.42,-1.02,-.06],[0,-.96,-.1],[.42,-1.02,-.06]],.06,10,6)],
- ()=>{const o=[put(lathe([[0,-1.5],[.17,-1.45],[.2,-1.2],[.12,-1.05],[.16,-.9],[.13,-.3],[.12,0],[0,0]],12),0,0,0,0,0,-.55),put(extrude([[-.15,0],[.16,.02],[.12,.5],[.15,.9],[.05,1.5],[-.08,1.42],[-.14,.8],[-.1,.4]],.2,.02),0,0,0,0,0,-.55)];for(let i=0;i<4;i++){const a=i*PI/4;o.push(tube([[.86-cos(a)*.34,1.32-sin(a)*.34,0],[.86+cos(a)*.34,1.32+sin(a)*.34,0]],.03,3,5))}return o}];
-const FIELD=['#8f2f2c','#3c6b50','#2f4a7c','#a8742c','#6a3a68','#2f6a70','#9a4a26','#4a6a34','#3c3f86','#5c4636','#8a2a48','#66702e','#27375f'];
+ ()=>{const o=[put(lathe([[0,-1.5],[.17,-1.45],[.2,-1.2],[.12,-1.05],[.16,-.9],[.13,-.3],[.12,0],[0,0]],12),0,0,0,0,0,-.55),put(extrude([[-.15,0],[.16,.02],[.12,.5],[.15,.9],[.05,1.5],[-.08,1.42],[-.14,.8],[-.1,.4]],.2,.02),0,0,0,0,0,-.55)];for(let i=0;i<4;i++){const a=i*PI/4;o.push(tube([[.86-cos(a)*.34,1.32-sin(a)*.34,0],[.86+cos(a)*.34,1.32+sin(a)*.34,0]],.03,3,5))}return o},
+ // the fourteenth: a lit lantern
+ ()=>{const o=[put(new T.TorusGeometry(.2,.065,7,20),0,1.42,0),lathe([[0,1.2],[.12,1.16],[.2,1.02],[.62,.66],[.66,.58],[0,.58]],6),lathe([[0,-1.16],[.62,-1.16],[.66,-1.06],[.56,-.94],[0,-.94]],6),lathe([[0,-.9],[.16,-.86],[.3,-.5],[.27,-.2],[.13,.12],[.05,.42],[0,.5]],12)];for(const s of[-1,1]){o.push(tube([[s*.56,-.96,0],[s*.6,-.2,.0],[s*.56,.6,0]],.06,10,6));for(const a of[-.5,0,.5])o.push(tube([[s*(.86+.1*abs(a)),a*1.05-.15,0],[s*(1.2-.08*abs(a)),a*1.5-.15,.05]],.045,4,6))}return o.map(g=>put(g,0,0,0,0,0,0,1,1,.6))},
+];
+const FIELD=['#8f2f2c','#3c6b50','#2f4a7c','#a8742c','#6a3a68','#2f6a70','#9a4a26','#4a6a34','#3c3f86','#5c4636','#8a2a48','#66702e','#27375f','#5a1a20'];
 import {lighter} from './_light.mjs';import strawMan from './straw_man.mjs';import coach from './day_coach.mjs';
 export default k=>{const out=[];
  const mk=(name,h,pieces)=>{const m=k.model(name,{height:+h.toFixed(2),pack:'hall'});m.bone('Root',null,[0,0,0]);for(const[id,g,o]of pieces)m.piece(id,'Root',g.geo?g.geo():g,{shape:'Block',mat:'Wood',color:'#ffffff',...o});out.push(m)};
@@ -99,4 +103,9 @@ export default k=>{const out=[];
    P.push(['tongue'+(i+1),a,{...o,color:'#d8430f',trans:.48}],['inner'+(i+1),b,{...o,color:'#ff8420',trans:.3}]);if(i<5)P.push(['heart'+(i+1),c,{...o,color:'#ffc65c',trans:.12}])});
   const e=new Bag(null);for(let i=0;i<34;i++){const a=i*2.4,d=sqrt((i+.5)/34);add(e,put(new T.IcosahedronGeometry(.1+.07*abs(sin(i*3.3)),0),cos(a)*d*2.5,.03+.1*(1-d)+.05*sin(i*5),sin(a)*d*.6,i,i*2,0))}
   P.push(['coals',e,{mat:'Neon',color:'#c93a0e',trans:.1,shadow:false,ao:false}]);mk('hall_fire',3.6,P)}
+ // hall_veil: what has hung over the fourteenth for fifteen years: grey linen on two nails, over the shape of a shield. Origin as the shield's, back on z = 0
+ { const c=new Bag(null),n=new Bag(null),W=4.5,L=5.2,sag=u=>.34*(4*u*(1-u)),f=(u,v)=>{const x=(u-.5)*W*(1-.1*sin(PI*min(1,v*1.2))*.8),y=2.5-sag(u)*(1-v)**2-v*L*(1+.03*sin(u*23)),b=1.24*ss(0,.1,v)*(1-abs(u*2-1)**5)*(1-.35*ss(.72,1,v)),fo=(.05+.13*v)*sin(u*26+2.2*sin(u*6+v*2))*(.4+.6*abs(u*2-1))+.1*N(u*5,v*6,3)+.14*exp(-(((u-.5-.42*(v-.1))/.05)**2))*(1-v)+.14*exp(-(((u-.5+.42*(v-.1))/.05)**2))*(1-v);return[x,y,-.1-b-fo]};
+  for(const s of[0,1])c.grid((v,u)=>{const q=f(u,v);return s?[q[0],q[1],q[2]+.03]:q},26,34,{flip:!s,c:(v,u)=>{const e=.012,z=f(u,v)[2],zx=f(min(1,u+e),v)[2]-f(max(0,u-e),v)[2];return(s?.5:1)*(.86+2.3*zx)*lerp(1.08,.72,v)*(.9+.2*N(u*9,v*9,7))}});
+  for(const s of[-1,1])add(n,put(new T.SphereGeometry(.13,10,7),s*(W/2-.12),2.46,-.14));
+  mk('hall_veil',5.2,[['linen',c,{mat:'Fabric',color:'#8a8378'}],['nails',n,{mat:'Metal',color:'#3a342e',shadow:false}]])}
  return out};
