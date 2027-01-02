@@ -972,7 +972,7 @@ function F.build(H)
 		local wind = if toss then pulse(t, 0.46, 0.60, 0.62, 0.72) else 0
 		if c.carrying or c.rightBusy then -- the wand stays with him, held to his chest: it is his
 			to(T, "R", ss(0, 0.3, t) * (1 - ss(1.1, 1.5, t)), -0.34, -0.66, -0.62, 0.6, -1, 0.3)
-			c.m.aimWand, c.m.wandLag = V(-0.55, 0.8, -0.2), 0.12
+			c.m.aimWand, c.m.wandLag = V(0.30, 0.62, -0.72), 0.12
 		end
 		if not c.leftBusy then
 			to(T, "L", dig, 0.09, -1.20 + 0.035 * sin(t * 30) * dig, -0.38, 1, -0.1, 0.5)
