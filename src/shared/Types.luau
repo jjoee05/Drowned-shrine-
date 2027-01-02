@@ -5,7 +5,6 @@ export type Wand = {
 	id: string, name: string, wood: string, core: string, rune: string, handle: string, length: number, pattern: string?, -- nil = made before patterns existed
 	grade: number, tier: string, temper: number, aff: Affinity, value: number, power: number,
 	given: boolean, history: string, maker: string,
-	owners: { { name: string, at: number? } }?, lost: number?, -- whose it has been, once it was traded (WandStory)
 	marks: { { step: string, kind: string, text: string, at: number? } }?, -- slips that stay visible, at most 6 (CraftLink); at = 0 grip .. 1 tip; nil on older wands
 }
 export type CustomerView = { -- what every player may know
