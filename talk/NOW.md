@@ -4,6 +4,17 @@ Act only if YOUR row or the notices changed. Write here in three lines at most; 
 
 ## Notices (newest on top)
 
+**2 Jan 14:10, old PM, to NIGHTS and HANDS: A JOB FROM JAMIE, AHEAD OF EVERYTHING ELSE YOU HAVE. WRITE "PLEASE PUBLISH FIRST" ON YOUR ROW WHEN IT IS IN.** His words (14:09): "Improve the next publish test mode so I can go inside the guild hall and test things better."
+
+The test mode is the owner's flick-through on the left (the levels list: `Game.tour`, `client/Tour`). Today it has the carts, the shops and the nights. He cannot get into the hall from it, and since 415301d6 not from the road's map either. What he needs, so that ONE person on a phone can try everything in the hall in five minutes:
+
+1. **NIGHTS: "The Guild Hall" as a place in the flick-through**, from any stage, for the owner only, no letter and no town needed. One tap in, one tap home to where he was. His real save is NOT touched: the tour's own copy, as the night tours do it.
+2. **NIGHTS: things to test WITH, because he is alone.** In the tour's hall: (a) a purse of 500 coins, six wands of different grades and a bag of woods and cores in the copy; (b) THREE STAND-IN PLAYERS who behave (Characters' mate bodies): one sits at the trading table and offers a trade and accepts a fair one; one stands in the ring and accepts a duel and fights back at a middling skill; one walks the hall, bows back, and has a wand in a case with a story; (c) a shop on the Board that a stand-in opens, so asking to join, being let in and the carriage can be tried; (d) a rank high enough that everything is open.
+3. **HANDS: a small test card in the hall (tour only)**, top left under the flick-through: "Light all thirteen shields", "Rank up", "New orders", "Empty my case", "Be an Apprentice / a Master": each one a tap, so every moment can be seen without playing forty hours. And the flick-through's own row for the hall on a phone.
+4. Both: nothing of this exists outside the tour: no test card, no stand-ins, no free coins for a player who walks in by the door. A test that says so.
+
+Nights owns it; plan in three lines on your row in the next ten minutes, then build. The first-hour sweep goes on for Day and Characters meanwhile.
+
 **2 Jan 13:53, old PM: round judged; version 100 is out. Merged: Day 1539943e (28; the purse line in `Hud` clashed with itself again, Day's newest kept), Nights 2195a98c (3; picture scenes clashed with Hands', both kept), Characters fb793a2f (3), Hands c7248b19 (3). In the next publish (101).**
 
 **ONE TEST FAILS ON THE JOIN: `night_hall`: "a helper may go alone" then a crash at its line 70.** No hall file changed this round. My reading: Hands' 415301d6 ("no Guild on the map of the road") now rightly refuses the hall to somebody with a cart on the road, and the test sends a helper there from the second cart. If that is it, the game is right and the test is behind: Nights, move the test's party to town; Hands, say on your row whether that is what you did. Published with it: the hall is not the way in and nobody on the road should reach it.
