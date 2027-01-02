@@ -241,7 +241,7 @@ return function(ui, d)
 		if not hidden and not street then text(strip, room.gives, 0, 142, 500, 90, { font = F.body, size = 25, color = C.inkGreen, scaled = true, min = 18, v = "m" }) end
 		if isNext and D().building ~= n then
 			if nx.found then
-				build = Theme.brassButton(strip, 516, 150, 314, 88, { text = `{if n == 2 then "Move there" else "Build it"}   {nx.cost}`, size = 40, color = if nx.afford then "green" else "red", sound = "stamp", on = function()
+				build = Theme.brassButton(strip, 516, 150, 314, 88, { text = `{if n == 2 then "Move there" else "Build it"}   {nx.cost}`, size = 40, color = if nx.afford then "green" else "red", sound = "stamp", hold = true, on = function()
 					if not Growth.canBuy(D(), Items.stages) then return Theme.shake(purse, 10, 0.3) end
 					ui.send("BuyUpgrade", "stage")
 				end })
@@ -273,7 +273,7 @@ return function(ui, d)
 				local owned = tab == "fit" and (D().upgrades or {})[u.id] and not u.repeatable
 				local left = if tab == "store" then u.max - ((D().bought or {})[u.id] or 0) else 1
 				local cost = price(tab, u)
-				local row = Theme.button(rows, 0, 0, 744, 114, { name = "Buy_" .. u.id, on = function()
+				local row = Theme.button(rows, 0, 0, 744, 114, { name = "Buy_" .. u.id, hold = if owned or later or left <= 0 or coins < cost then nil else true, on = function()
 					if owned or later or left <= 0 then return Theme.sound("bad", { vol = 0.4 }) end
 					if (D().coins or 0) < cost then return Theme.shake(purse, 10, 0.3) end
 					ui.send("BuyUpgrade", u.id)

@@ -262,6 +262,14 @@ local function start(p, d)
 		end
 		return
 	end
+	if type(d.leave) == "string" then -- he would rather not (Jamie, 2 Jan: "no option to cancel either"): alone, the wood goes back on the shelf; with friends, his part goes to them
+		local j = jobs[d.leave]
+		if j and table.find(j.crew, p) then
+			rest(p)
+			Crafting.hand(p, j)
+		end
+		return
+	end
 	local phase = State.data.phase
 	if (phase ~= "Dawn" or State.data.day == 1) and phase ~= "Demo" and not Crafting.asked then -- Jamie: wands are made in the morning, all together; the day is for customers
 		Cast.toast("craft_morning", {}, if State.data.day == 1 and State.data.flags.firstMade ~= true and next(State.data.wands) == nil then "Nobody has asked for a wand yet. Somebody will." elseif phase == "Day" and (State.data.customersLeft or 0) > 0 then "There is somebody waiting. Serve them first." else "Wands are made before we open.", "info", "wand", { p })

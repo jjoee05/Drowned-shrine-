@@ -722,6 +722,7 @@ local function whereIs(prompt)
 	if p:IsA("Model") then return p:GetPivot().Position end
 	return nil
 end
+local SLIP = 18 -- a finger that slides further than this was looking round
 local function makeTag(prompt)
 	local t = { prompt = prompt, k = 0, goal = 1, hold = 0, holding = false, tilt = Maths.spring(0, 1.5, 0.3), x = nil, y = nil }
 	local action, object = prompt.ActionText, prompt.ObjectText
@@ -746,15 +747,16 @@ local function makeTag(prompt)
 		local hit = Theme.new("TextButton", { Size = UDim2.new(1, 30, 1, 30), Position = UDim2.fromOffset(-15, -15), ZIndex = 20, Selectable = false, Parent = t.frame })
 		hit.InputBegan:Connect(function(i)
 			if i.UserInputType == Enum.UserInputType.Touch then
-				t.finger = i
-				prompt:InputHoldBegin()
+				t.finger, t.from, t.begun = i, i.Position, false -- it begins in stepTags, once he stands still
 				tween(t.scale, 0.08, { Scale = 0.94 })
 			end
 		end)
 		hit.InputEnded:Connect(function(i)
 			if i == t.finger then
-				t.finger = nil
-				prompt:InputHoldEnd()
+				local tap = not t.begun and prompt.HoldDuration <= 0 and (i.Position - t.from).Magnitude < SLIP and Touch.calm()
+				if tap then prompt:InputHoldBegin() end
+				if tap or t.begun then prompt:InputHoldEnd() end
+				t.finger, t.begun = nil, false
 				tween(t.scale, 0.2, { Scale = 1 }, Enum.EasingStyle.Back)
 			end
 		end)
@@ -770,7 +772,7 @@ local function loseTag(prompt, used)
 	if not t then return end
 	tags[prompt] = nil
 	for _, c in t.conns do c:Disconnect() end
-	if t.finger then prompt:InputHoldEnd() end
+	if t.begun then prompt:InputHoldEnd() end
 	t.string:Destroy()
 	t.knot:Destroy()
 	tween(t.scale, if used then 0.2 else 0.14, { Scale = 0 }, if used then Enum.EasingStyle.Back else Enum.EasingStyle.Quad, Enum.EasingDirection.In)
@@ -829,6 +831,10 @@ local function stepTags(dt)
 		if not at then
 			loseTag(prompt)
 			continue
+		end
+		if t.finger and not t.begun then
+			if (t.finger.Position - t.from).Magnitude > SLIP then t.finger = nil tween(t.scale, 0.2, { Scale = 1 })
+			elseif prompt.HoldDuration > 0 and Touch.calm() then t.begun = true prompt:InputHoldBegin() end
 		end
 		local sp = cam:WorldToScreenPoint(at)
 		local px, py = (sp.X - corner.X) / k, (sp.Y - corner.Y) / k

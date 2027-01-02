@@ -84,7 +84,7 @@ return function(ui, d)
 		if rig then rig:draw(sim, dt, move) elseif edge then edge.Position = UDim2.fromOffset(300 + sim.aim * 1000, 60) end
 		if sim.done then
 			over += dt
-			if over > 2.4 then ui.open("Craft") end
+			if over > 2.4 then ui.close() end -- not straight into a new wand, which nobody had asked for (there was a menu here once)
 		end
 	end))
 	local function leave()

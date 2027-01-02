@@ -64,7 +64,7 @@ return function(ui, d)
 		return false
 	end
 	if Players.LocalPlayer:GetAttribute("TourOK") == true and D().phase ~= "Hall" then -- the owner's second way into his test hall (Jamie, 2 Jan 16:02: he could not find the first). Nobody else sees it; the server asks again who he is
-		Theme.brassButton(sheet, 34, MH - 128, 430, 96, { text = "Test the Guild Hall", size = 42, name = "TestHall", z = 20, on = function()
+		Theme.brassButton(sheet, 34, MH - 128, 430, 96, { text = "Test the Guild Hall", size = 42, name = "TestHall", hold = true, z = 20, on = function()
 			ui.send("Tour", "hall")
 			ui.close()
 		end })
@@ -107,7 +107,7 @@ return function(ui, d)
 		-- may one go there now, and how
 		local there = out()
 		local function go(words, id)
-			goBtn = Theme.brassButton(slipBox, 34, 770, 344, 104, { text = words, color = "green", size = 42, name = "Go", on = function()
+			goBtn = Theme.brassButton(slipBox, 34, 770, 344, 104, { text = words, color = "green", size = 42, name = "Go", hold = true, on = function()
 				ui.send("Stroll", id)
 				ui.close()
 			end })

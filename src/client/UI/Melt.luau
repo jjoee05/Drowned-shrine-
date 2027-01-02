@@ -88,7 +88,7 @@ return function(ui, d)
 		end
 		if over then
 			over += dt
-			if over > 1.9 then ui.open("Craft") end
+			if over > 1.9 then ui.close() end -- not straight into a new wand, which nobody had asked for (there was a menu here once)
 		end
 	end))
 	ui.bin:add(function()
