@@ -103,14 +103,32 @@ Items.patterns = {
 	{ id = "cathedral", name = "Cathedral", noun = "Cathedral", row = 5, ch = 5, model = "wand_i", art = true, len = 14, grip = "brass", aff = aff({ power = 0.3, care = 0.2 }), temper = 0, turns = 6, needs = { brass = 1 }, maker = "Wilhelmina Wick", learn = { job = "cliffs" }, desc = "The last one sold with Ambrose's name on it." },
 	{ id = "inside", name = "Inside Job", noun = "Inside Job", row = 5, ch = 5, model = "wand_r", art = true, len = 11, grip = "carved", aff = aff({ precision = 0.25, mischief = 0.25 }), temper = 0, turns = 5, needs = { brass = 1 }, maker = "Lucius Ffoulkes", learn = { sold = 110 }, desc = "Signed inside, where nobody would look." },
 	{ id = "master", name = "Our Masterwork", noun = "Masterwork", row = 6, ch = 6, model = "wand_j", art = true, len = 12, grip = "carved", aff = aff({ care = 0.12, power = 0.12, precision = 0.12, luck = 0.12, nature = 0.12, mischief = 0.12 }), temper = -0.05, turns = 6, needs = { brass = 1, moonwater = 1 }, learn = { job = "dragon" }, desc = "No maker's mark on the back. There is a space for yours." },
+	-- THE FIFTY (talk/12_WANDS.md, owner: wands). step = the step of luck it belongs to (Luck.RARITY), home = the wood and core it is made of seven times in ten, gift = what it does for the shop while somebody carries it
+	-- (the keys of the upgrades: Economy.effect), trick, weak, story = said on its page. Its fight: WandArts.kinds
+	{ id = "candle", name = "Candle-End", noun = "Candle-End", row = 1, ch = 1, model = "wand_s", art = true, len = 9, grip = "cord", aff = aff({ care = 0.2 }), temper = 0, turns = 1, needs = {}, learn = { day = 2 }, desc = "The candle won.",
+		trick = "It burns. Whoever carries it needs no lantern.", weak = "A block puts it out for three seconds.", story = { "Ambrose pushed a candle down its holder with this, every night for a year.", "One night it came up lit. He did not tell anybody. He told Pip." } },
+	{ id = "spoon", name = "Porridge Spoon", noun = "Spoon", row = 1, ch = 1, model = "wand_t", art = true, len = 10, grip = "bare", aff = aff({ care = 0.3 }), temper = -0.1, turns = 2, needs = {}, learn = { sold = 3 }, desc = "Ash, and boiled ten thousand times.",
+		trick = "Stirs the tea: once a day, somebody who has had enough of waiting finds he has not.", weak = "So slow in the air that anybody can walk out from under it.", story = { "The Bent Twig fed its apprentices before it taught them anything.", "Fifteen years in a drawer, and it still smells of a warm kitchen." } },
+	{ id = "whistle", name = "Tin Whistle", noun = "Whistle", row = 1, ch = 1, model = "wand_u", art = true, len = 11, grip = "resin", aff = aff({ mischief = 0.3 }), temper = 0.1, turns = 2, needs = {}, learn = { cart = 2 }, desc = "Out of tune in a way people remember.", gift = { customers = 1 },
+		trick = "One blast down the road before you open, and one more customer comes.", weak = "It hardly hurts. You cannot hit a man with a tune.", story = { "On the Quiet Night one tune was heard on Lantern Lane, and then half of it.", "Somebody bored six holes in an ash stick to remember the first half." } },
+	{ id = "peg", name = "Tent Peg", noun = "Peg", row = 1, ch = 1, model = "wand_v", art = true, len = 8, grip = "cord", aff = aff({ power = 0.3 }), temper = 0.05, turns = 2, needs = {}, learn = { cart = 2 }, desc = "Hit on the head for forty summers.", gift = { robbery = 0.3 },
+		trick = "Holds the cart down: what is nailed to the ground is hard to steal from.", weak = "Its block stands where you put it. Walk away, and you have none.", story = { "Dob Carraway's barrow never rolled, not on the steepest yard of Fish Steps.", "They found the barrow after the Quiet Night. It was still pegged." } },
+	{ id = "broom", name = "Hearth Besom", noun = "Besom", row = 2, ch = 1, model = "wand_w", art = true, len = 12, grip = "cord", aff = aff({ care = 0.2, nature = 0.15 }), temper = -0.1, turns = 3, needs = {}, learn = { cart = 2 }, desc = "Ninety twigs, and two of them in bud.", gift = { offer = 0.04 },
+		trick = "Sweeps up before you open, by itself. People pay a little more in a tidy shop.", weak = "It never lands one blow worth the name.", story = { "Annis Greenhalgh's apprentice swept her floor the night she vanished.", "He swept until morning. There was no dust, and he could not stop." } },
 }
 Items.pattern = {}
+local HOME = { -- { step of luck, wood, core }
+	twig = { 1, "twig", "none" }, butter = { 1, "ash", "none" }, penny = { 1, "ash", "feather" }, chair = { 2, "oak", "whisker" }, twins = { 2, "birch", "feather" }, left = { 2, "ash", "whisker" }, fern = { 3, "willow", "whisker_given" }, acorn = { 3, "oak", "whisker_given" }, point = { 3, "birch", "whisker_given" }, barrow = { 3, "heartwood", "whisker_given" }, cat = { 3, "birch", "whisker" }, duel = { 4, "yew", "unicorn_taken" }, song = { 4, "willow", "unicorn_given" }, thorn = { 4, "yew", "unicorn_taken" }, mina = { 5, "stormpine", "phoenix" }, cathedral = { 5, "stormpine", "phoenix" }, inside = { 5, "yew", "serpent" }, master = { 6, "emberwood", "dragon_cinder" }, candle = { 1, "twig", "feather" }, spoon = { 1, "ash", "none" }, whistle = { 1, "ash", "none" }, peg = { 1, "twig", "none" }, broom = { 2, "birch", "feather" },
+}
 local JOBNAME = { oak = "The Falling Oak", wood = "The Walking Wood", bridge = "The Bridge Troll", glade = "The Unicorn's Trial", church = "The Drowned Bell", cliffs = "The Last Ember", dragon = "The Dragon" }
 for _, p in Items.patterns do
 	Items.pattern[p.id] = p
 	local row, l = Items.patternRows[p.row], p.learn
 	p.finish, p.rowName = row.finish, row.name
+	local q = HOME[p.id]
+	if q then p.step, p.home = q[1], { wood = q[2], core = q[3] } end
 	p.how = if l.stage then "Move into the next kind of shop" elseif l.job then "Night job: " .. JOBNAME[l.job] elseif l.duels then "Win a duel at your own counter" elseif l.fine then "Make your first Fine wand"
+		elseif l.cart then (if l.cart == 2 then "Buy the market cart" else "Buy the wagon") elseif l.day then "Open again tomorrow"
 		elseif l.sold == 1 then "Sell your first wand" elseif l.sold then `Sell {l.sold} wands` else "You have always known this one"
 end
 -- shop stages -----------------------------------------------------------------------------------------------
@@ -211,10 +229,11 @@ function Items.patternProgress(p, flags): (number?, number?)
 	return nil, nil
 end
 -- has the shop earned it? (art or not). A third try at a night job always finds it; two shops later it turns up by itself
-function Items.patternEarned(p, flags, stage: number): boolean
+-- more = { day, cart }: the day it is, and which of the three carts of the forest road is ours (Items.cart; in town all three are behind us)
+function Items.patternEarned(p, flags, stage: number, more: any?): boolean
 	local l = p.learn
 	local job = l.job and (flags.missions or {})[l.job]
-	return next(l) == nil or p.ch <= stage - 2 or (l.stage ~= nil and stage >= l.stage) or (l.sold ~= nil and (flags.sold or 0) >= l.sold) or (l.duels ~= nil and (flags.duels or 0) >= l.duels)
+	return next(l) == nil or p.ch <= stage - 2 or (l.cart ~= nil and (stage >= 2 or more ~= nil and (more.cart or 1) >= l.cart)) or (l.day ~= nil and more ~= nil and (more.day or 1) >= l.day) or (l.stage ~= nil and stage >= l.stage) or (l.sold ~= nil and (flags.sold or 0) >= l.sold) or (l.duels ~= nil and (flags.duels or 0) >= l.duels)
 		or (p.maker ~= nil and stage >= p.ch and (flags.taught or {})[p.maker] == true) -- its maker's lamp has been lit (Shared/DayMakers, day)
 		or (l.fine ~= nil and flags.fine == true) or (job ~= nil and ((job.n or 0) >= 1 or (job.tries or 0) >= 3))
 end

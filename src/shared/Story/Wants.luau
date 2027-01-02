@@ -65,6 +65,11 @@ Wants.wishes = {
 	mina = { "I don't know what you'd call it. Whoever made it had small hands and took her time.", "There was a wand here once that fitted as though I'd been measured. I've missed it for years." },
 	cathedral = { "I'd like to look up at it. Is that silly? All points and arches, like a cathedral.", "One like a church, but that you can put in your pocket." },
 	inside = { "I had one that was plain outside, and somebody had carved the inside. I only found out when it broke. I cried.", "I'd like there to be something in it that only I know about." },
+	candle = { "I'm not good with the dark. Is there one that keeps a bit of light in it, like the end of a candle?", "There was one with wax all down it. You could read by it. I learned to read by it." },
+	spoon = { "My mother stirred the porridge with hers. I'd like one you could stir porridge with.", "One shaped like a spoon, please. I know. Everybody laughs until they're hungry." },
+	whistle = { "I can't shout. I never could. Have you one that whistles?", "One with holes in. My boy will be up half the night playing it, and I shan't mind." },
+	peg = { "Something you could knock into the ground with a mallet. I have been let down by pretty ones.", "Short and thick. We live in a tent, and last night it left." },
+	broom = { "I'd want it to be useful. Could it sweep?", "One with the twigs still on the end, like a little broom. My nan chased geese with hers." },
 	master = { "I'll have the one you'd keep. You looked at a shelf just then. That one.", "Not whichever's best. Whichever's most yours." },
 } :: { [string]: { string } }
 function Wants.wish(rng: any, id: string): string

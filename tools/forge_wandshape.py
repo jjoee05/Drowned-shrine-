@@ -29,7 +29,7 @@ def paint(n,d,z1,L,a,y0,y1):
         if k!='fit':g=pm[...,:3].mean(-1);v=np.percentile(g[pm[...,3]>.5],96);pm[...,:3]=np.clip(g/v,0,1)[...,None]
         Image.fromarray((np.clip(pm,0,1)*255+.5).astype(np.uint8),'RGBA').save(f'assets/images/ui_{n}_{k}.png',compress_level=9)
     return y0,y1,big
-for f in sorted(glob.glob('build/geo/wand_?.json')):
+for f in sorted(glob.glob('build/geo/wand_?.json')+glob.glob('build/geo/wand_[a-z][a-z].json')):
     n=os.path.basename(f)[:-5];fine=f.replace('.json','_fine.json');d=json.load(open(fine if os.path.exists(fine) else f));V=[];K=[];kinds=[]
     for p in d['pieces']:
         k=p.get('slot') if p.get('slot') in('wood','core') and p['id'] not in('buds',) else p['color']
