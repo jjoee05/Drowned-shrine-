@@ -267,7 +267,7 @@ Small.wights = { from = 2, gap = 6, weight = 1.5, run = function(q)
 	end)
 	task.delay(1, Stage.comeBack, q.line)
 	if won then
-		Economy.give("oak", 2)
+		Economy.gift("oak", 2)
 		toast(`They fall down as firewood. Good firewood: two lengths of oak, and {prize(0.4)} coins from the queue`)
 		return "won"
 	end
@@ -314,7 +314,7 @@ Small.unicorn = { from = 2, gap = 9, weight = 1, run = function(q)
 		return "lost"
 	end
 	Net.all("FX", "sparkle", a.CFrame * CF(0, 5, 0), {})
-	Economy.give(if D.stage >= 3 then "unicorn_given" else "feather", 1)
+	Economy.gift(if D.stage >= 3 then "unicorn_given" else "feather", 1)
 	Economy.rep(2)
 	for _, p in Players.list() do Players.heal(p, 100) end
 	toast(if D.stage >= 3 then "It lays its head on the counter. It leaves a hair there, on purpose" else "It lays its head on the counter. It has brought you a feather. It must have asked an owl")
@@ -343,7 +343,7 @@ Small.troll = { from = 1, gap = 8, weight = 1.5, run = function(q)
 		toast(`He pays in old gold: {n} coins for {w and w.name or "a wand"}`, "good", "coin")
 	elseif got == "jam" then
 		if (D.materials.jam or 0) > 0 then Economy.give("jam", -1) end
-		Economy.give("whisker_given", 1)
+		Economy.gift("whisker_given", 1)
 		Cast.say("A troll", "NOBODY EVER. NOBODY EVER GIVES ME A THING. HERE. IT IS OFF MY FACE.", { actor = a, mood = "jolly", wait = true })
 		toast("A troll's whisker, and he means it kindly", "good", "leaf")
 	else
@@ -416,7 +416,7 @@ Small.mags = { from = 1, gap = 4, weight = 2.5, run = function(q)
 	workspace:SetAttribute("Thimbles", nil)
 	if won == 0 then return away("lost") end
 	local n = prize(0.2 * won)
-	if won >= 2 then Economy.give(if won == 3 then "whisker_given" else "feather", 1) end
+	if won >= 2 then Economy.gift(if won == 3 then "whisker_given" else "feather", 1) end
 	if won == 3 then
 		Economy.rep(2)
 		Cast.say("Mags Rook", "Three! Nobody gets three. Take it, it's yours, it likes you. And this, off a troll. Don't ask.", { actor = a, mood = "surprised", wait = true })

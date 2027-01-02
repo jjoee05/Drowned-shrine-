@@ -29,6 +29,7 @@ Toasts.list = {
 	robbed = { text = "Robbed in the night. Coins gone: {coins}. Wand gone: {wand}.", tone = "bad", icon = "skull" },
 	curse_off = { text = "Something slid off the door charms in the night. It has left a stain.", tone = "good", icon = "guard" },
 	cursed = { text = "Cursed, with one of our own wands: {wand}. Hands shake and tea sulks until tomorrow.", tone = "bad", icon = "skull" },
+	assistant_more = { text = "{n} wands on the shelf already. The assistant was up early.", tone = "good", icon = "wand" },
 	assistant = { text = "Wands made by the assistant: {n}. Wands swept up by the assistant: we don't ask.", tone = "good", icon = "wand" },
 	endless = { text = "The shop opens tomorrow, as it does. There are still dead lamps on the Lane to light.", tone = "good", icon = "star" },
 	finale_lost = { text = "He put the lamps out and left. The door still has our name on it. He'll be back tomorrow. So will we.", tone = "bad", icon = "skull" },

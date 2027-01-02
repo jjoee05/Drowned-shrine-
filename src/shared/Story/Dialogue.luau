@@ -370,7 +370,9 @@ Dialogue.scenes = {
 	},
 	won_dragon = {
 		{ speaker = "pip", mood = "wonder", text = "You did it. The whole mountain's gone quiet. Not HIS quiet. The nice kind. Like after a big dinner." },
-		{ speaker = "ambrose", mood = "worried", anim = "nervous", text = "Then it's today. He'll queue. He'll take his hat off, and he'll ask for a wand, the way he did before.", choices = {
+	},
+	last_dawn = { -- the morning he comes as a customer: a day after the dragon and the grand opening (until 2 Jan they said "today" a day too soon)
+		{ speaker = "ambrose", mood = "worried", anim = "nervous", text = "So it's today. He'll queue. He'll take his hat off, and he'll ask for a wand, the way he did before.", choices = {
 			{ id = "ask", text = "Then we ask him everything.", reply = { { speaker = "ambrose", mood = "proud", anim = "nod", text = "Everything I didn't. And ask him who it's quiet FOR." } } },
 			{ id = "shut", text = "We could stay shut.", reply = { { speaker = "ambrose", mood = "gentle", anim = "shake", text = "I did that. It doesn't keep him out. It only keeps you in." } } },
 		} },
@@ -501,6 +503,7 @@ Dialogue.beats = {
 	{ id = "lost_cliffs", scene = "lost_cliffs", at = "lost:cliffs" },
 	{ id = "job_dragon", scene = "job_dragon", at = "job:dragon" },
 	{ id = "won_dragon", scene = "won_dragon", at = "won:dragon" },
+	{ id = "last_dawn", scene = "last_dawn", at = "LastDawn" },
 	{ id = "lost_dragon", scene = "lost_dragon", at = "lost:dragon" },
 	{ id = "wand_back", scene = "wand_back", at = "Day", needs = "missed", unless = "endless" },
 	{ id = "forged_sold", scene = "forged_sold", at = "Day", needs = "forged_sold", unless = "endless" },

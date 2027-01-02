@@ -253,6 +253,10 @@ local function speak(s, text: string, mood: string?, anim: string?)
 	said = os.clock()
 end
 local function annoy(s, n: number) s.patience -= n / (1 + Economy.effect("patience")) end
+local function behind(e): string -- somebody further back says something; on a fog day it does not arrive
+	if e.case.muffled then return DayKinds.MUFFLED[1 + math.floor(own() * #DayKinds.MUFFLED * 0.999)] end
+	return Remarks.waiting(rng, { used = used, chapter = if D.flags.seen_ending then "after" else math.clamp(D.chapter or 1, 1, 6) })
+end
 -- ── the queue is an audience: what happens at the counter happens to them too ─────────────────────────────────
 local ACT = { bang = { "laugh", "shake", "laugh", "think" }, joy = { "clap", "clap", "nod", "laugh", "clap" } }
 local function crowd(kind: string)
@@ -692,7 +696,7 @@ local function serve(e)
 	if c.quick or early then -- in a hurry: hello was enough. Or you were
 	elseif c.deed and (c.visit == 1 or rng() < 0.45) then
 		Deeds.run(c.deed, { actor = a, name = c.name, first = c.first, regular = c.regular, visit = c.visit, late = late(), stage = D.stage })
-	elseif not c.special and rng() < 0.22 then
+	elseif not c.special and not c.muffled and rng() < 0.22 then -- in the fog nobody can be heard, not even about the weather
 		local fought = D.flags.duelDay and D.day - D.flags.duelDay <= 2 and D.flags.duelHow or nil
 		local line = Remarks.place(rng, { stage = D.stage, cart = Cast.cart, late = late(), outdoors = out, lamp = c.lamp, fought = if fought == "won" or fought == "lost" then fought else nil, used = used })
 		if line then
@@ -1053,8 +1057,7 @@ function Customers.runDay()
 			task.wait(0.7)
 			if a.goal == ga and b.goal == gb and running then
 				said = os.clock()
-				local text = Remarks.waiting(rng, { used = used, chapter = if D.flags.seen_ending then "after" else math.clamp(D.chapter or 1, 1, 6) })
-				text = DayKinds.heard(a.case, text, nil, own())
+				local text = behind(a)
 				Actor.anim(a.actor, "talk")
 				Cast.say(a.case.name, text, { actor = a.actor, wait = false })
 				task.wait(math.clamp(Cast.seconds(text) * 0.55, 1.4, 3.4))
@@ -1083,7 +1086,7 @@ function Customers.runDay()
 					Actor.anim(e.actor, l[math.max(1, math.ceil(rng() * #l))])
 					if #line == 2 and e.case.special == nil and os.clock() - said > 9 and rng() < 0.3 then -- somebody back there has an opinion
 						said = os.clock()
-						Cast.say(e.case.name, DayKinds.heard(e.case, Remarks.waiting(rng, { used = used, chapter = if D.flags.seen_ending then "after" else math.clamp(D.chapter or 1, 1, 6) }), nil, own()), { actor = e.actor, wait = false })
+						Cast.say(e.case.name, behind(e), { actor = e.actor, wait = false })
 					end
 					task.delay(2.2, function() if e.actor.Parent and arrived(e) and not e.busy and line[1] ~= e then Actor.anim(e.actor, "idle") end end)
 				end

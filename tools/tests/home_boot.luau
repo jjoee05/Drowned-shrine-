@@ -461,6 +461,7 @@ local function forward()
 		local a = {}
 		for i = 2, #m do a[i - 1] = back[m[i]] or m[i] end
 		ignored[m[1]] = (ignored[m[1]] or 0) + 1
+		if m[1] == "Fault" and m[2] == "fault" and string.sub(tostring(m[3]), 1, 6) ~= "LAYOUT" then table.insert(W.errors, "the client met a fault: " .. tostring(m[3])) end
 		local ok, err = pcall(S.send, first.player, m[1], table.unpack(a))
 		if not ok then table.insert(W.errors, "SEND " .. m[1] .. ": " .. tostring(err)) end
 	end
@@ -1246,5 +1247,6 @@ if VISIT then
 end
 for _, p in S.problems do table.insert(out, "SERVER " .. tostring(p)) uniq[out[#out]] = 1 end
 for _, k in out do print(`  x{uniq[k]}  {string.sub(k, 1, 300)}`) end
+for _, e in W.errors do print("  ERROR " .. string.sub(e, 1, 400)) end
 print(if #W.errors == 0 then "home_boot: all good" else `home_boot: {#W.errors} errors, {#out} different`)
 process.exit(if serious() == 0 then 0 else 1)
