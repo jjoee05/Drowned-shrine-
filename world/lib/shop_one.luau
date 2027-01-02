@@ -262,7 +262,23 @@ function One.build(kit, step)
 		kit:text(CF(9.2, 12.25, 2.24) * A(0, 180, 0), V(6.4, 0.74, 0.06), "THE CROOKED WAND", { back = "#2a1a12", color = "#e2b25a", font = "Fondamento", mat = "Wood" })
 		for _, y in { 11.84, 12.76 } do b(6, 12.4, y - 0.04, y + 0.04, 2.2, 2.3, "Metal", "#b98a3c", NC) end
 		-- from the Lane: the hall's great window is lit from within, its name in gilt over it
-		for _, y in { 9, 20 } do kit:light(CF(29.5, y, 7), { color = "#ffc07a", brightness = 2, range = 20, name = "StarLight" }) end
+		for _, y in { 13, 21 } do local _, l = kit:light(CF(29.5, y, 8), { color = "#ffc07a", brightness = 3.8, range = 25, name = "WindowLamp" }) l.Parent:SetAttribute("Street", true) end -- (front, 2 Jan: they went out with the room when nobody was in, and the dearest shop on the Lane stood dark)
+		do -- and it is a shop front, not a barn door: our green, two tall pilasters with gilt at head and foot, panels under the glass, a beam across with our line in gold, a lantern on each side
+			local GREEN, DEEP, GILT = "#2f4a38", "#1f3327", "#b98a3c"
+			b(20.2, 38.8, 0.5, 2.9, 2.35, 2.62, "Wood", GREEN, { collide = false }) b(19.5, 39.5, 0, 0.55, 2.1, 2.6, "Wood", "#26382c", { collide = false })
+			for i = 0, 5 do b(20.9 + i * 3.02, 23.1 + i * 3.02, 0.95, 2.5, 2.22, 2.4, "Wood", "#35543f", { collide = false, shadow = false }) end
+			for _, x in { 19.9, 39.1 } do
+				b(x - 0.55, x + 0.55, 0.5, 29.3, 2.2, 2.66, "Wood", GREEN, { collide = false }) b(x - 0.3, x + 0.3, 3.4, 13.3, 2.1, 2.24, "Wood", "#35543f", NC) b(x - 0.3, x + 0.3, 16.6, 28, 2.1, 2.24, "Wood", "#35543f", NC)
+				for _, y in { 2.95, 28.6 } do b(x - 0.68, x + 0.68, y - 0.12, y + 0.12, 2.06, 2.66, "Metal", GILT, NC) end
+				b(x - 0.8, x + 0.8, 29.3, 29.7, 1.95, 2.66, "Wood", GREEN, { collide = false })
+			end
+			b(19.3, 39.7, 14, 16, 2.1, 2.7, "Wood", DEEP, { collide = false }) for _, y in { 13.95, 16.05 } do b(19.1, 39.9, y - 0.14, y + 0.14, 1.9, 2.7, "Wood", "#35543f", NC) end
+			kit:text(CF(29.5, 15, 2.06), V(15.6, 1.25, 0.02), "Wands tried, mirrors consulted", { trans = 1, color = "#e2b25a", font = "Fondamento", mat = "Wood" })
+			for _, x in { 17.9, 41.1 } do
+				kit:box(CF(x, 11.6, 1.75), V(0.1, 0.1, 1.5), "Metal", "#2a2523", NC) kit:prop("real_lantern", CF(x, 10.3, 1.1) * A(0, x * 7, 0))
+				kit:light(CF(x, 10.3, 0.7), { color = "#ffc27a", brightness = 1.7, range = 17, name = "StreetLight" })
+			end
+		end
 		if WINDOW then -- THE GREAT WINDOW (Craft's Shared/GreatWindow; not built before that is ON): a deep oak sill behind the glass, five stands on a dark cloth, each with its lamp. Window_<id> = where the wand's middle is, its tip toward +X and up; WindowSpot_<id> = where one stands
 			b(21.4, 35, 2.9, 3.16, 3.45, 5.15, "Wood", C.walnut) b(21.5, 34.9, 0, 2.9, 4.7, 5, "WoodPlanks", "#4a3222") for i = 0, 4 do b(21.5 + i * 3.32, 21.7 + i * 3.32, 0, 2.9, 4.95, 5.1, "Wood", C.walnut, NC) end
 			b(21.6, 34.8, 3.16, 3.2, 3.5, 5.05, "Fabric", "#2a1216", NC) kit:solid(CF(28.2, 1.6, 4.4), V(13.6, 3.2, 1.5))
@@ -477,7 +493,7 @@ function One.build(kit, step)
 		wx(3, 15, 44.2, 15, 43.5, 0.8, { { 21, 38, 0, 13.4 } }, "WoodPlanks", WALL)
 		wx(46, 15, 44.2, 15, 43.5, 0.8, { { 25, 34, 2.4, 12 } }, "WoodPlanks", WALL)
 		wz(15.2, 3, 46, 21.2, 43.5, 0.4, {}, "WoodPlanks", WALL) wz(15.2, 24.8, 46, 15, 21.2, 0.4, {}, "WoodPlanks", WALL)
-		S.leaded(kit, CF(29.5, 3.2, 3), 17, 25.2, 5, { step = 2.4, frame = "#3a2c24", transom = 0.8 })
+		S.leaded(kit, CF(29.5, 3.2, 3), 17, 25.2, 5, { step = 2.4, frame = "#2f4a38", transom = 0.8 })
 		for _, h in up1 do S.leaded(kit, CF(43.8, 17.6, (h[1] + h[2]) / 2) * A(0, -90, 0), 5.2, 8.8, 2, { step = 2.2, frame = "#3a2c24" }) end
 		S.leaded(kit, CF(29.5, 17.4, 46) * A(0, 180, 0), 9, 9.6, 3, { step = 2.2, frame = "#3a2c24" })
 		b(15.4, 18.5, 19.8, 24.3, 3.4, 12.8, "Wood", "#2f221b") -- the front's eave, boxed in

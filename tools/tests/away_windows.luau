@@ -25,7 +25,7 @@ local function shop(name)
 	return m, list
 end
 local function go()
-for _, name in { "Shop3", "Shop4" } do
+for _, name in { "Shop3", "Shop4", "Shop6" } do
 	local m, list = shop(name)
 	Windows._.bind(m)
 	cam.CFrame = CF.new(4, 5, -24) Windows._.step(1)
