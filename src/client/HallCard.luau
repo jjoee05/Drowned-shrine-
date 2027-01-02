@@ -49,8 +49,11 @@ function Card.start()
 		for i, row in Card.ROWS do
 			local a = Card.at(i)
 			local b = Theme.brassButton(slate, a.x, a.y, a.w, a.h, { name = row[1], text = row[2], size = 34, color = row[6], z = 6, on = function()
-				Net.send("HallTest", row[1])
-				if row[1] == "home" or row[1] == "next" then show(false) end -- on a phone it lies over the thumb that walks
+				local what = row[1]
+				local UI = require(script.Parent.UI)
+				if what == "next" and UI.current and UI.current ~= "Trade" then UI.close() end -- a page that is up would hide where he is led (from the table the server lets him rise)
+				Net.send("HallTest", what)
+				if what == "home" or what == "next" or what == "rank" or what == "master" then show(false) end -- what they start fills the screen -- on a phone it lies over the thumb that walks
 			end })
 			first = first or b
 		end

@@ -477,12 +477,14 @@ end
 local notes, waiting = {}, {}
 local function notePlace(i) -- below the purse, or beside the sky on a small screen where thumbs own the right edge
 	local fight = small and bars.on -- a phone in a fight: under the bars and to the right of the crosshair
-	local y = if fight then margin.y + 170 elseif small then margin.y + 4 else margin.y + 334
+	local ring = small and ClientState.data.phase == "Hall" and require("./DuelView").isUp() -- the two names and their bars have the top
+	local y = if fight then margin.y + 170 elseif ring then margin.y + 150 elseif small then margin.y + 4 else margin.y + 334
 	for j = 1, i - 1 do y += notes[j].h + 20 end
 	return UDim2.new(1, (if fight then -margin.x - 150 elseif small then -margin.x - 510 else -margin.x) - 470, 0, y)
 end
 function settleNotes() for i, n in notes do tween(n.frame, 0.35, { Position = notePlace(i) }, Enum.EasingStyle.Quint) end end
 local nextNote
+local inRing, ringUp = false, false
 local function dropNote(n)
 	local i = table.find(notes, n)
 	if not i then return end
@@ -493,6 +495,7 @@ local function dropNote(n)
 	nextNote()
 end
 function nextNote()
+	if inRing then return end -- my own duel: the big words have the middle
 	if DayChapter.soon() then return end -- a chapter's title is up: the notes wait for it (step)
 	if #notes >= (if Theme.device() ~= "touch" then 3 elseif require(script.Parent.UI).current == "Reveal" then 1 else 2) or #waiting == 0 then return end -- on a phone whoever speaks over a new wand stands right under the first note
 	local t = table.remove(waiting, 1)
@@ -890,6 +893,15 @@ local function step(dt)
 	local card = DayChapter.isUp()
 	Controls.title(card)
 	DayChapter.wait = #notes > 0 -- it lets what is being read be read first
+	if phase == "Hall" then
+		local D = require("./DuelView")
+		local mine, up = D.mine(), D.isUp()
+		if mine ~= inRing then
+			inRing = mine
+			if mine then for _, n in table.clone(notes) do dropNote(n) end end
+		end
+		if up ~= ringUp then ringUp = up settleNotes() end
+	end
 	if not DayChapter.soon() and #notes == 0 and #waiting > 0 then nextNote() end
 	stepHarm(dt)
 	stepDot(dt)

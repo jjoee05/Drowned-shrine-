@@ -537,6 +537,7 @@ function Controls.start()
 		if action == "Sprint" and (held > 0.3 or not Settings.get("sprintToggle")) then sprintOn = false end
 	end)
 	ClientState.changed:Connect(refreshTouch)
+	Players.LocalPlayer:GetAttributeChangedSignal("Rival"):Connect(refreshTouch) -- a duel begins or is over
 	refreshTouch()
 	player.CharacterAdded:Connect(bindCharacter)
 	if player.Character then task.spawn(bindCharacter, player.Character) end

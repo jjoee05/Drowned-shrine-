@@ -151,6 +151,9 @@ function T.next(p): string?
 	local Maps, MAP = require("./Maps"), "Area_hall"
 	local Table = require("./TradeTable")
 	if Table.seated(Players.uid(p)) then Table.rise(p) end
+	local Duel = require("./HallDuel")
+	if Duel.busy(p) then Duel.leave(p) end -- or the next round fetched him back from wherever he had gone
+	Net.fire(p, "Board", false)
 	for _ = 1, #T.ROUND do
 		T.nth = T.nth % #T.ROUND + 1
 		local q = T.ROUND[T.nth]
