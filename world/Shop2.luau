@@ -35,6 +35,14 @@ return function(Kit)
 	kit:prop("real_crate", O * CF(-1.2, 2.62, 0) * A(0, 12, 0), nil, 0.8) kit:prop("shop_boxrow_a", O * CF(0.9, 2.62, 0.2), nil, 0.62) kit:prop("real_sack", O * CF(1.6, 0, -1.9), nil, 0.8)
 	kit:prop("real_barrel", CF(-14, 0, -2), nil, 0.9) kit:prop("umbrella_stand", CF(-10.9, 0, -1.3))
 	kit:prop("newspaper_stack", CF(-8, 0.2, -1.6), nil, 0.7) kit:prop("cat_sit", T * CF(3.05, 3.62, -3.1) * A(0, 200, 0), nil, 0.56) kit:prop("real_stool", CF(1.9, 0, -9.4) * A(0, 20, 0))
+	-- OUR SIGN OVER THE PAVEMENT (front, 2 Jan): from either end of the Lane nobody could tell which of all these lights was his. A post at the kerb, an arm towards the houses, the name readable from both sides, a lantern over the road
+	do local K = CF(-15, 0, -10.9)
+		kit:post(K * CF(0, 5.6, 0), 0.34, 11.2, "Wood", "#8f7350", { skin = "beam" }) kit:solid(K * CF(0, 3, 0), V(0.5, 6, 0.5)) kit:box(K * CF(0, 0.3, 0), V(0.9, 0.6, 0.9), "Wood", "#7d6446", { skin = "beam" })
+		S.beam(kit, (K * CF(0, 10.5, -1.5)).Position, (K * CF(0, 10.5, 4.3)).Position, 0.24, 0.26, "Wood", "#8f7350", { collide = false, skin = "beam" }) S.beam(kit, (K * CF(0, 8.9, 0.1)).Position, (K * CF(0, 10.4, 1.5)).Position, 0.16, 0.18, "Wood", "#8f7350", { collide = false, skin = "beam" })
+		for _, z in { 1.1, 3.7 } do kit:box(K * CF(0, 10.1, z), V(0.05, 0.7, 0.05), "Metal", "#2a2523", { collide = false, shadow = false }) end
+		for _, q in { 90, -90 } do S.sign(kit, K * CF(0, 8.85, 2.4) * A(0, q, 0) * A(0, 0, q > 0 and -1 or 1) * CF(0, 0, -0.07), V(3.9, 1.75, 0.12), "The\nCrooked Wand", { back = "#7d5a48", color = "#e2cc92", mat = "Wood", font = "Fondamento" }) end
+		kit:prop("real_lantern", K * CF(0, 9.3, -1.2) * A(0, 30, 0), nil, 1.15) kit:light(K * CF(0, 8.6, -0.6), { color = "#ffb46b", brightness = 2.6, range = 17 })
+	end
 	kit:prop("shop_bunting", CF(-3, 13.4, -4.6) * A(0, 4, 0), nil, 0.72)
 	P.place(kit, "Shop2")
 	require("./lib/town").real(kit, Kit, { lane = false }) -- the houses wear real timber, plaster and tiles (ground chat's world/lib/town.luau; added by the old PM chat)
