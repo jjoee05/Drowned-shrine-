@@ -3,7 +3,7 @@ Where things are (the same numbers as shared/WorldMap.luau, 0..1 across and down
 import numpy as np,random,math
 from PIL import Image,ImageDraw,ImageFilter
 W,H,S=1024,704,3
-PLACES=dict(road=(.452,.600),lane=(.612,.560),oak=(.372,.440),wood=(.245,.290),glade=(.478,.245),bridge=(.690,.345),church=(.560,.815),cliffs=(.146,.655),dragon=(.868,.215))
+PLACES=dict(road=(.452,.600),lane=(.612,.560),oak=(.372,.440),wood=(.245,.290),glade=(.478,.245),bridge=(.690,.345),church=(.560,.815),cliffs=(.146,.655),dragon=(.868,.215),hall=(.800,.575))
 R=random.Random(11)
 def nz(shape,f,seed,o=5):
     r=np.random.default_rng(seed);h,w=shape;out=np.zeros(shape,np.float32);a=1;t=0
@@ -157,6 +157,20 @@ for q in range(8):
     wash([(cx,cy),(cx+math.cos(n)*5,cy+math.sin(n)*5),(cx+math.cos(c)*r,cy+math.sin(c)*r)],170)
 for r in(13,31):ln([(cx+math.cos(q)*r,cy+math.sin(q)*r) for q in np.linspace(0,2*math.pi,46)],1.2,220,.2)
 ln([(cx-5,cy-50),(cx,cy-60),(cx+5,cy-50)],1.9)
+# the Guild Hall over the river: one long roof, two gables, a lantern on the ridge, many windows; its road and its own small bridge (drawn last, with a pen of its own, so that nothing else on the sheet moves)
+R=random.Random(23);a,b=at('hall')
+q=curve([(686,392),(716,404),(760,416),(a-6,b+30)],16)
+for i in range(0,len(q)-3,5):ln(q[i:i+4],2.0,210,.35)
+for s in(-4,4):ln(curve([(724,402+s),(738,399+s),(752,408+s)],6),1.6)
+hide([(a-50,b+20),(a-50,b-14),(a-38,b-42),(a+38,b-42),(a+50,b-14),(a+50,b+20)])
+ln([(a-44,b+18),(a-44,b-12)],1.9);ln([(a+44,b+18),(a+44,b-12)],1.9);ln([(a-46,b+18),(a+46,b+18)],1.7)
+ln([(a-50,b-10),(a-36,b-38),(a+36,b-38),(a+50,b-10),(a-50,b-10)],2);wash([(a-48,b-11),(a-35,b-37),(a+35,b-37),(a+48,b-11)],110)
+for i in range(11):u=-40+i*8;ln([(a+u*.84,b-36),(a+u*1.08,b-12)],.9,130,.3)
+hide([(a-13,b+18),(a-13,b-16),(a,b-36),(a+13,b-16),(a+13,b+18)]);ln([(a-12,b+18),(a-12,b-14)],1.8);ln([(a+12,b+18),(a+12,b-14)],1.8);ln([(a-16,b-11),(a,b-35),(a+16,b-11)],1.9)
+ln(curve([(a-6,b+18),(a-6,b+4),(a,b-3),(a+6,b+4),(a+6,b+18)],6),1.6);ln([(a,b-2),(a,b+18)],1,200,.2);ln([(a-3+3*math.cos(t),b-15+3*math.sin(t)) if False else (a+3.4*math.cos(t),b-15+3.4*math.sin(t)) for t in np.linspace(0,2*math.pi,12)],1.1,220,.1)
+for u in(-35,-24,24,35):ln(curve([(a+u-3,b+10),(a+u-3,b-1),(a+u,b-5),(a+u+3,b-1),(a+u+3,b+10)],4),1.2);ln([(a+u-3,b+10),(a+u+3,b+10)],1.1)
+hide([(a-5,b-38),(a-5,b-50),(a,b-58),(a+5,b-50),(a+5,b-38)]);ln([(a-4,b-38),(a-4,b-49)],1.4);ln([(a+4,b-38),(a+4,b-49)],1.4);ln([(a-7,b-48),(a,b-58),(a+7,b-48),(a-7,b-48)],1.5);ln([(a,b-58),(a,b-66)],1.3)
+for s in(-1,1):ln([(a+s*26,b-38),(a+s*26,b-48),(a+s*31,b-48),(a+s*31,b-38)],1.4)
 # a frame ruled by hand
 for m,w in((20,2.2),(27,1)):ln([(m,m),(W-m,m),(W-m,H-m),(m,H-m),(m,m)],w,210,.6)
 dn=lambda im,b=0:np.asarray(im.filter(ImageFilter.GaussianBlur(b*S)) if b else im).reshape(H,S,W,S).mean((1,3)).astype(np.float32)/255

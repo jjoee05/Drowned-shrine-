@@ -23,7 +23,7 @@ Kit.roblox = roblox
 function Kit.A(x, y, z) return CFr.Angles(math.rad(x or 0), math.rad(y or 0), math.rad(z or 0)) end
 function Kit.look(a, b) return CFr.new(a, b) end
 function Kit.hex(s) return C3.fromHex(s) end
-local AREAS = { "Area_oak", "Area_wood", "Area_bridge", "Area_glade", "Area_church", "Area_cliffs", "Area_mountain", "Area_road", "Area_road2", "Area_road3" }
+local AREAS = { "Area_oak", "Area_wood", "Area_bridge", "Area_glade", "Area_church", "Area_cliffs", "Area_mountain", "Area_road", "Area_road2", "Area_road3", "Area_hall" }
 Kit.areas = AREAS
 function Kit.offset(name) return V3.new((table.find(AREAS, name) or 0) * 2500, 0, 4000) end
 local Models
