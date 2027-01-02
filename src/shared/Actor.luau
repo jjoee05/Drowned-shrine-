@@ -68,8 +68,10 @@ end
 -- walks in a straight line (or through points); yields. Returns false if the actor went away.
 -- set by server/Customers: how to get past other people. (p, dir, v, dt, state) → position, speed, or nil: straight on. Without it: straight on
 Actor.steer = nil :: any
-function Actor.walk(p: Part, points: { Vector3 }, speed: number, face: CFrame?): boolean
-	Actor.anim(p, if speed > 11 then "run" else "walk")
+Actor.mate = {} :: { [any]: any } -- two who go together: neither steps aside for the other
+function Actor.walk(p: Part, points: { Vector3 }, speed: any, face: CFrame?): boolean -- speed: a number, or a function asked at every step (somebody who keeps up with another)
+	local quick = if type(speed) == "function" then speed() else speed
+	Actor.anim(p, if quick > 11 then "run" else "walk")
 	local t0, last = os.clock(), points[#points]
 	local o = { a = p.Position, stuck = 0, room = 3 } :: any
 	for i, target in points do
@@ -78,7 +80,7 @@ function Actor.walk(p: Part, points: { Vector3 }, speed: number, face: CFrame?):
 			local d = (target - p.Position) * Vector3.new(1, 0, 1)
 			if d.Magnitude < (if i == #points or not o.on then 0.25 else 0.9) then break end
 			local dt = task.wait(0.05)
-			local v = Actor.pace(speed, os.clock() - t0, ((last - p.Position) * Vector3.new(1, 0, 1)).Magnitude)
+			local v = Actor.pace(if type(speed) == "function" then speed() else speed, os.clock() - t0, ((last - p.Position) * Vector3.new(1, 0, 1)).Magnitude)
 			local step = math.min(d.Magnitude, v * dt)
 			local pos = p.Position + d.Unit * step
 			if Actor.steer then

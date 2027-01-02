@@ -70,7 +70,7 @@ return function(Kit, NAME, STEP)
 	end
 	local function onRoad(name, x, off, face) local ax, az = along(x, off) local tx, tz = along(x + face * 6, off) land.mark(name, ax, az, tx, tz, 0.08) end
 	onRoad("QueueStart", 74, 0, -1) onRoad("QueueEnd", -74, 0, -1) onRoad("HollowEnter", -70, 1, 1)
-	for i, x in { -72, -44, -18, 16, 44, 72 } do onRoad("WalkA" .. i, x, 1.6, 1) end
+	for i, x in { -72, -44, -18, 16, 44, 72 } do onRoad("WalkA" .. i, x, 0, 1) end
 	land.mark("NightBoard", PX + (if STEP == 3 then 17.5 else 11.5), PZ - 2.9, PX + (if STEP == 3 then 15 else 9), PZ - 15.4, 4.6) -- the notice on the finger post
 	land.mark("TansySpot", PX + 13.6, PZ - 6.6, PX + 8, PZ - 12, 0.05) land.mark("PipSpot", PX - 15, PZ - 7, PX, PZ - 8, 0.05) onRoad("BrackSpot", -30, -1, 1)
 
