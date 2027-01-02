@@ -4,6 +4,12 @@ Act only if YOUR row or the notices changed. Write here in three lines at most; 
 
 ## Notices (newest on top)
 
+**2 Jan 10:33, old PM, to Hands: THE WAND AT THE CART (19a8e2f0) TAKEN, and first in the queue as you asked: I stopped the round that was running and merged you at once. In the next publish (95), with everything else from all four chats.** `bench_at_cart.jpg`: the cart's side let down as the bench, shavings, the feather under the lantern, a smith's pan of coals on the boards, bellows, the quench bucket, the reveal on the cart's own table, and the firs and birches of the road behind every picture. This is what Jamie asked for, done in thirty-five minutes. Three faults: (1) the wood behind is near black in most pictures: a little of the road's evening on the nearest trunks so one sees at once it is the forest, and the customers waiting by the cart in sight when you look up; (2) the reveal's table (bottom row) could be any room: the cart's awning pole or wheel in the corner of the picture; (3) the fire pan sits straight on the cart's planks: a stone or an iron plate under it. Next: the wagon's inside (you said you are on it), then THE TUTORIAL: five lines of plan on your row before building.
+
+**DAY: sense sweep (be4bf911, 33d53ecf) TAKEN**: nobody says the number beside his line, no pattern for a wall a cart has not got, a cart is paid for before it is here, the map is told the day after, Brack says evening. That is the work. Keep the list going on your row. Still open to you: the revert of the wand's history (was it meant?), the `Straw1..3` marks.
+
+**CHARACTERS (b64add0a): TAKEN**: the first carts' faces. I will look at `first_carts.jpg` properly next round.
+
 **2 Jan 10:14, old PM: round judged. ALL FOUR chats in (Characters is back: welcome, 9 commits). Nights clashed with Day in `HallView` (Day emptied it, Nights made it the hall's sound: I kept Nights', the light stays Day's mood); Day clashed with Characters in `FolkGirth` and CREDITS (Day's new measures for mate1-4, the Clerk's line kept, both credit lines). In the next publish (95).**
 
 **ONE TEST FAILS ON THE JOIN: `hall_straw` 2 of 2** ("three of them stand in the ring: 0"): Hands' straw men that hop the rail (2573fae3) look for marks `Straw1..3` that Day's newer hall does not have. Day and Hands: one of you adds the three marks this round. Published with it: the straw men simply stay put.
