@@ -1265,6 +1265,11 @@ function Surge.new(c)
 end
 function Surge:orb() local t = self.t return V3(X3 + 1.15 * sin(t * 0.42), 2.35 + 0.35 * sin(t * 0.63 + 1), -1.4) end
 function Surge:step(dt, inp)
+	if self.phase ~= "loose" and abs(inp.sx or 0) + abs(inp.sy or 0) > 0.15 then -- while he fights it toward the orb, the stick keeps hold of it a little; any other way it does not
+		local d, q = self:off(self:orb())
+		local to = q - self.at
+		if d < 1.4 and to.X * (inp.sx or 0) + to.Y * (inp.sy or 0) > 0 then self.slow = 0.7 + 0.3 * d / 1.4 end
+	end
 	self:tick(dt, inp)
 	local t = self.t
 	if self.phase ~= "loose" then

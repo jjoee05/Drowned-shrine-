@@ -117,7 +117,7 @@ function Tug:step(dt, inp)
 	if self.T > lo then self.k += dt * (0.3 + 0.75 * (min(self.T, hi) - lo) / (hi - lo)) * 0.62 * self.pace else self.k = max(0, self.k - dt * 0.12) end
 	if self.T > hi + 0.1 then
 		self.lash += dt
-		if self.lash > 0.3 then
+		if self.lash > 0.35 + 0.4 * self.easy then -- time enough to see red and let go
 			self.lash, self.numb, self.T = 0, 0.8, 0
 			self.miss += 1
 			self.hits += 1
@@ -423,7 +423,7 @@ function Charm:step(dt, inp)
 		if far < 1.1 and abs(inp.sx or 0) + abs(inp.sy or 0) > 0.15 then -- only while he steers: it does not play by itself
 			local k = 0.35 + 0.65 * far / 1.1
 			inp = { sx = (inp.sx or 0) * k, sy = (inp.sy or 0) * k }
-			self.goal = self.goal:Lerp(q, 1 - exp(-dt * (1.5 + 3 * self.easy)))
+			self.goal = self.goal:Lerp(q, 1 - exp(-dt * (0.1 + self.easy)))
 		end
 	end
 	self.H = self:lead(dt, inp, 4.4, V2(-2, -1.5), V2(2, 1.4))
@@ -913,9 +913,9 @@ function Amber:step(dt, inp)
 	self.t += dt
 	local t = self.t
 	local v = if inp.u then (if inp.down then clamp(inp.v * 2.2, -1, 1) else 0) else clamp(inp.sy or 0, -1, 1)
-	self.w = near(self.w, -v * 3.4, dt, 9)
+	self.w = near(self.w, -v * 2, dt, 9)
 	self.roll += self.w * dt
-	local pull = (0.75 + 0.6 * self.pace) * (1 - 0.35 * self.set) * (1 - 0.6 * self.easy) -- it ran away faster than an eye and a thumb can follow on a phone that is a little behind (2 Jan)
+	local pull = (0.5 + 0.4 * self.pace) * (1 - 0.35 * self.set) * (1 - 0.6 * self.easy) -- it ran away faster than an eye and a thumb can follow on a phone that is a little behind (2 Jan)
 	self.phi += (pull * sin(self.phi) + self.w + 0.55 * self.pace * sin(t * 0.9 + self.s) + 0.3 * sin(t * 2.3)) * dt
 	local a = abs(self.phi)
 	if t > 0.7 then
@@ -1598,7 +1598,7 @@ function Stars:tell(again)
 			last = k
 		end
 	end
-	self.phase, self.tp, self.k, self.shown = "show", 0, 1, 0
+	self.phase, self.tp, self.k, self.shown, self.idle, self.hint = "show", 0, 1, 0, 0, nil
 	self.prompt = "Remember the stars"
 end
 function Stars:star(i) local q = self.pts[i] return self.plane.o + V3(q.X, q.Y, 0.05) end
@@ -1614,12 +1614,15 @@ function Stars:step(dt, inp)
 		local list = {}
 		for i = 1, 8 do table.insert(list, self:star(i)) end
 		self:pull(dt, inp, list, 0.6)
+		self.idle = (self.idle or 0) + dt
+		self.hint = self.idle > 5 - 2 * self.easy or self.wrong >= 2 -- forgotten: the next one trembles. Eight stars and no idea which was a minute of guessing
 		if press(self, inp) then
 			local best, bd = nil, 9
 			for i = 1, 8 do local d = self:off(list[i]) if d < bd then best, bd = i, d end end
 			if best and bd < 0.55 then
 				if best == self.seq[self.k] then
 					self.right += 1
+					self.idle = 0
 					self:say("star", { p = list[best], n = self.k })
 					self.k += 1
 					if self.k > #self.seq then self.phase, self.tp, self.prompt = "glow", 0, "" self:say("all", { p = list[best], praise = if self.wrong == 0 then "Moonlit" else "There" }) end
@@ -1653,6 +1656,7 @@ function Stars:picture()
 		local now = lit and at == on
 		local r = if now then 0.1 elseif lit then 0.075 else 0.035
 		ball(e, p, r * (0.9 + 0.1 * sin(t * 4 + i)), if lit then WHITE else MOON, glow(if lit then 0 else 0.25))
+		if self.hint and self.phase == "draw" and i == self.seq[self.k] then ball(e, p, 0.1 + 0.06 * sin(t * 7), MOON, glow(0.45)) end
 		if lit then
 			ball(e, p, r * 3, MOON, glow(0.8))
 			for q = 0, 1 do local d = if q == 0 then V3(1, 0, 0) else V3(0, 1, 0) thread(e, p - d * r * 3.4, p + d * r * 3.4, 0.009, MOON, NEON) end
