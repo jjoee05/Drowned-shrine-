@@ -78,6 +78,7 @@ function G.step(m, root, scale, speed, vel, dt, P)
 		for _, k in { "R", "L" } do
 			local f = m.foot[k]
 			f.w, f.wy, f.down, f.st = f.p, ry + (f.y or 0), true, nil
+			f.roll = 1
 		end
 	end
 	if not S.on then
@@ -108,8 +109,8 @@ function G.step(m, root, scale, speed, vel, dt, P)
 		local f = m.foot[k]
 		local p = (m.phase + (if k == "R" then 0 else 0.5)) % 1
 		local travel = L * P.stance
-		local ahead = dir * (0.47 * travel) + V3(e * P.width, 0, 0)
-		local up = 0
+		local ahead = dir * (0.47 * travel * (0.25 + 0.75 * ss(0.3, 1.7, speed))) + V3(e * P.width, 0, 0)
+		local up = 0 -- (the last step before he stands is a short one: it lands under him, and stays)
 		if p < P.stance then
 			if not f.down then
 				f.down = true
@@ -134,7 +135,8 @@ function G.step(m, root, scale, speed, vel, dt, P)
 		-- canonical place in the stride: this one's toe-off may come later than 62 %
 		local c = if p < P.stance then p / P.stance * OFF else OFF + (p - P.stance) / (1 - P.stance) * (1 - OFF)
 		local th = curve(FOOT, c)
-		th = rad(th) * (if th < 0 then P.roll * (0.55 + 0.45 * min(1, A)) else min(1, A)) * S.w
+		if p < P.stance then f.roll = ss(0.4, 1.7, speed) end -- who is coming to a stand does not push himself off once more
+		th = rad(th) * (if th < 0 then (f.roll or 1) * P.roll * (0.55 + 0.45 * min(1, A)) else min(1, A)) * S.w
 		local lp = root:PointToObjectSpace(f.w) / scale
 		local yaw = wrap(f.wy - ry)
 		-- the ankle, carried round by the heel or by the ball of the foot
@@ -148,7 +150,7 @@ function G.step(m, root, scale, speed, vel, dt, P)
 	local w, k = S.w, m.hip / 3
 	out.w = w
 	out.hx = w * k * 0.068 * P.sway * sin(ph - 0.3) * 1.25
-	out.hy = w * k * (-0.035 - 0.045 * A - 0.085 * A * P.bounce * cos(2 * ph - 0.35))  -- he is carried over the standing leg: high as the other passes, low between two steps (until 31 Dec all of them crept with bent knees)
+	out.hy = w * k * (0.3 + 0.7 * ss(0.3, 1.9, speed)) * (-0.035 - 0.045 * A - 0.085 * A * P.bounce * cos(2 * ph - 0.35))  -- he is carried over the standing leg: high as the other passes, low between two steps (until 31 Dec all of them crept with bent knees)
 	out.hz = w * k * 0.022 * A * sin(2 * ph)
 	out.hrz = w * 0.080 * A * P.hip * sin(ph + 0.63)
 	out.hry = w * 0.125 * A * P.hip * cos(ph)

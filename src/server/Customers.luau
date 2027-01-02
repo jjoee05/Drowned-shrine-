@@ -91,15 +91,8 @@ Actor.steer = function(p, dir, v, dt, o)
 end
 local function face(e, look: Vector3) -- turns on the spot to look that way
 	local a = e.actor
-	local from, to = a.CFrame.Rotation, CFrame.lookAt(Vector3.zero, look * FLAT)
-	local n = math.max(4, math.ceil(math.acos(math.clamp(from.LookVector:Dot(to.LookVector), -1, 1)) / 0.12))
 	local goal = e.goal
-	for i = 1, n do
-		if not a.Parent or e.goal ~= goal then return end
-		local q = i / n
-		Actor.move(a, CFrame.new(a.Position) * from:Lerp(to, q * q * (3 - 2 * q)), 0)
-		task.wait(0.05)
-	end
+	Actor.turn(a, CFrame.lookAt(Vector3.zero, look * FLAT), function() return e.goal == goal end)
 end
 local function mover(e)
 	while e.actor.Parent do
@@ -140,15 +133,9 @@ local function mover(e)
 		end
 		e.vel = nil
 		if a.Parent and e.goal == goal then
-			local from = a.CFrame.Rotation
-			local turn = math.max(4, math.ceil(math.acos(math.clamp(from.LookVector:Dot(goal.LookVector), -1, 1)) / 0.16)) -- as fast as feet can follow, never a snap
-			for i = 1, turn do
-				if not a.Parent or e.goal ~= goal then break end
-				local q = i / turn
-				Actor.move(a, CFrame.new(goal.Position) * from:Lerp(goal.Rotation, q * q * (3 - 2 * q)), 0)
-				task.wait(0.05)
-			end
-			if a.Parent then Actor.anim(a, "idle") end
+			Actor.anim(a, "idle") -- he has stopped; then he turns
+			Actor.turn(a, goal.Rotation, function() return e.goal == goal end)
+			if a.Parent and e.goal == goal and (a.Position - goal.Position).Magnitude > 0.01 then Actor.move(a, goal, 0) end
 			e.at = goal
 		end
 	end

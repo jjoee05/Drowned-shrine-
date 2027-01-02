@@ -1034,14 +1034,15 @@ function H.new(persona)
 			f.y = f.y - yawRate * dt
 			local off = (lp - want) * V3(1, 0, 1)
 			local other = m.foot[k == "R" and "L" or "R"]
+			f.off = off.Magnitude -- the foot that is further from its place goes first
 			if f.st then
 				f.st += dt / 0.27
 				local q = ss(0, 1, f.st)
 				lp = f.from:Lerp(want, q)
 				f.y = lerp(f.fy, wantYaw, q)
-				f.lift = sin(min(1, f.st) * pi) * 0.17
+				f.lift = (1 - cos(2 * pi * min(1, f.st))) * 0.085
 				if f.st >= 1 then f.st, f.lift = nil, 0 end
-			elseif (off.Magnitude > 0.2 or abs(f.y - wantYaw) > 0.3) and not (other and other.st) and (if afoot then not W else moving < 0.4) then
+			elseif ((off.Magnitude > 0.2 and off.Magnitude >= (other and other.off or 0) - 0.02) or abs(f.y - wantYaw) > 0.3) and not (other and other.st) and (if afoot then not W else moving < 0.4) then
 				f.st, f.from, f.fy = 0, V3(lp.X, 0, lp.Z), f.y
 			end
 			local pos, pitch, yaw = V3(lp.X, f.lift, lp.Z), -f.lift * 1.2, f.y
@@ -1054,7 +1055,9 @@ function H.new(persona)
 				f.th = f.th * exp(-dt * 12)
 				if abs(f.th) < 0.01 then f.th = 0 end
 				pitch += f.th
-				pos += V3(0, m.ball * sin(max(0, -f.th)), 0)
+				local piv, h = if f.th > 0 then -m.heel else m.ball, m.ankle -- the ankle carried round by the ball of the foot, just as _gait left it
+				local fore, high = piv - piv * cos(f.th) - h * sin(f.th), h * cos(f.th) - piv * sin(f.th) - h
+				pos += V3(-sin(yaw) * fore, high, -cos(yaw) * fore)
 				toe = max(0, -f.th)
 			end
 			if not afoot and moving > 0 then -- the gait: ground speed and foot speed match, so feet do not skate
