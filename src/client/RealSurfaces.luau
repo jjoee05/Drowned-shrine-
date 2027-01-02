@@ -11,14 +11,17 @@ local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Set = require(Shared.MaterialSet)
 local IDS = require(Shared.gen.AssetIds).textures or {}
-local Real = { faces = 0, meshes = 0, sets = 0 }
+local Mean = require(Shared.SkinMean)
+local Real = { faces = 0, ground = 0, bare = 0, empty = 0, meshes = 0, sets = 0 }
 local SKIP = { Inspect = true, Forge = true, Bench = true, CoreBench = true, Workroom = true, Workcart = true, Stump = true, Workwagon = true, Worklane = true, CraftStage = true, ActorVisuals = true, Actors = true, LaneMirror = true }
 local NEAR, FAR = 62, 78 -- studs: a mesh is dressed inside NEAR and undressed outside FAR
 local FACES, MESHES = 5000, 900 -- never more than this many
+local GROUND = 9000 -- the triangles of the wild land, one face each and nearly free: they have places of their own (a forest road has 1,766; they shared the phone's 2,200 with every wall and board)
 local SMALL_FACE, SMALL_MESH = 1.4, 0.7
 local LIFT = 1.28 -- the pictures average about 0.76
 local seen = setmetatable({}, { __mode = "k" })
 local made, dead = {}, false
+local empty = {} -- sheets whose fine picture came out with nothing in it
 local rush = false
 local function rushing() return rush end
 local fine -- pixels a side for the mesh pictures: full 1024 on a television or computer, 512 on a phone; halves when the device says no
@@ -46,6 +49,46 @@ local function rowOf(p)
 	local row = Set.list[p.Material.Name]
 	return if row and IDS[row.set .. "_c"] then row else nil
 end
+-- NEVER WHITE (characters, 2 Jan; Jamie's phone: snow on the forest floor, white leaves, white trunks). Whatever has a photo sheet of its own was white underneath, for the sheet brings the colour; every time the photo was not
+-- there (no place left for it, not loaded yet, thrown away for want of memory) one saw the white. So the sheet's own average colour lies under it, from the moment the thing is in the world. What the map had given as colour
+-- (a shade for the photo) is kept in `tint` and goes to the photo as before
+local tint = setmetatable({}, { __mode = "k" })
+local laying = false
+local function under(p)
+	local hex = not tint[p] and Mean[p:GetAttribute("Skin") or ""]
+	if not hex then return end
+	local m = Color3.fromHex(hex)
+	local function lay()
+		local c = p.Color
+		tint[p] = c
+		laying = true
+		p.Color = Color3.new(c.R * m.R, c.G * m.G, c.B * m.B)
+		laying = false
+	end
+	lay()
+	p:GetPropertyChangedSignal("Color"):Connect(function()
+		local c, g = p.Color, tint[p]
+		if laying or math.abs(c.R - g.R * m.R) + math.abs(c.G - g.G * m.G) + math.abs(c.B - g.B * m.B) < 0.012 then return end -- our own
+		lay() -- somebody gave it another shade
+	end)
+end
+local function own_(p) return tint[p] or p.Color end
+-- faces in use. Given back when the thing has left the world, looked up and not waited for: `Destroying` does not reach us for everything the server takes away, and after a few moves the new ground found no place left
+local worn, at_ = {}, 1
+local function wear(p, n, ground) table.insert(worn, { p = p, n = n, ground = ground }) end
+local function sweep(n)
+	for _ = 1, math.min(n, #worn) do
+		if at_ > #worn then at_ = 1 end
+		local w = worn[at_]
+		if w.p.Parent and (not w.p.IsDescendantOf or w.p:IsDescendantOf(workspace)) then at_ += 1 else
+			if w.ground then Real.ground -= w.n else Real.faces -= w.n end
+			worn[at_] = worn[#worn]
+			worn[#worn] = nil
+			seen[w.p] = nil
+			for _, c in if w.p.GetChildren then w.p:GetChildren() else {} do if c.Name == "Real" then pcall(c.Destroy, c) end end -- should it come back, it is dressed afresh
+		end
+	end
+end
 -- ── blocks ──
 local SIDES = { { "Top", "X", "Z" }, { "Bottom", "X", "Z" }, { "Front", "X", "Y" }, { "Back", "X", "Y" }, { "Left", "Z", "Y" }, { "Right", "Z", "Y" } }
 local function block(p, row)
@@ -68,24 +111,28 @@ local function block(p, row)
 			t.StudsPerTileU, t.StudsPerTileV = row.studs, row.studs
 			local o = p.CFrame.Position -- neighbours must not show the same knot
 			t.OffsetStudsU, t.OffsetStudsV = (o.X * 1.7 + o.Y) % row.studs, (o.Z * 1.3 + o.Y * 0.7) % row.studs
-			t.Color3, t.Transparency = if own then p.Color else tone(p), p.Transparency
+			t.Color3, t.Transparency = if own then own_(p) else tone(p), p.Transparency
 			t.Parent = p
 			table.insert(list, t)
 			Real.faces += 1
 		end
 	end
-	if #list == 0 then return end
-	p:GetPropertyChangedSignal("Color"):Connect(function() for _, t in list do t.Color3 = if own then p.Color else tone(p) end end)
+	if #list == 0 then
+		if Real.faces >= FACES then Real.bare += 1 end
+		return
+	end
+	wear(p, #list)
+	p:GetPropertyChangedSignal("Color"):Connect(function() for _, t in list do t.Color3 = if own then own_(p) else tone(p) end end)
 	p:GetPropertyChangedSignal("Transparency"):Connect(function() for _, t in list do t.Transparency = p.Transparency end end)
 	p:GetPropertyChangedSignal("Material"):Connect(function() local on = Set.list[p.Material.Name] == row for _, t in list do t.Parent = if on then p else nil end end)
-	p.Destroying:Connect(function() Real.faces -= #list end)
 end
 -- ── wedges: the wild land (world/lib/wild_land) is made of them: every triangle of ground is the flat side of a thin wedge, and until 28 Dec those had no picture at all,
 -- so every forest floor was the plain Roblox material (Jamie: "that ground is still nowhere near enough detail"). Only the side that looks up is dressed. Added by the old PM chat
 local function wedge(p, row)
 	local s = p.Size
 	local up = p.CFrame.RightVector.Y
-	if s.Y * s.Z * 0.5 < 3 or math.abs(up) < 0.25 or Real.faces >= FACES then return end
+	if s.Y * s.Z * 0.5 < 3 or math.abs(up) < 0.25 then return end
+	if Real.ground >= GROUND then Real.bare += 1 return end
 	local t = Instance.new("Texture")
 	t.Name = "Real"
 	t.Face = if up > 0 then Enum.NormalId.Right else Enum.NormalId.Left
@@ -98,13 +145,13 @@ local function wedge(p, row)
 	local o = p.CFrame.Position
 	t.OffsetStudsU, t.OffsetStudsV = (o.X * 1.7 + o.Y) % row.studs, (o.Z * 1.3 + o.Y * 0.7) % row.studs
 	local own = skinOf(p) ~= nil
-	t.Color3, t.Transparency = if own then p.Color else tone(p), p.Transparency
+	t.Color3, t.Transparency = if own then own_(p) else tone(p), p.Transparency
 	if own then t.OffsetStudsU, t.OffsetStudsV = (o.X * 1.7) % row.studs, (o.Z * 1.3) % row.studs end
 	t.Parent = p
-	Real.faces += 1
-	p:GetPropertyChangedSignal("Color"):Connect(function() t.Color3 = if own then p.Color else tone(p) end)
+	Real.ground += 1
+	wear(p, 1, true)
+	p:GetPropertyChangedSignal("Color"):Connect(function() t.Color3 = if own then own_(p) else tone(p) end)
 	p:GetPropertyChangedSignal("Transparency"):Connect(function() t.Transparency = p.Transparency end)
-	p.Destroying:Connect(function() Real.faces -= 1 end)
 end
 -- ── meshes ──
 -- editable images have no mip levels: seen from further off, a fine picture turns to sand and fur (Jamie's phone, 28 Dec). So we keep our own: LEVELS of the same picture, each halved again and again
@@ -135,9 +182,26 @@ local function cutOut(img, mask, more)
 		if not rushing() then task.wait() end
 	end
 end
+-- a phone short of memory can hand us a picture with nothing in it, all white or all black: that is not worn, the plain photograph stays (2 Jan)
+local function hollow(img)
+	local ok, r = pcall(function()
+		local w, lo, hi = img.Size.X, 255, 0
+		local s = math.min(8, w)
+		for i = 0, 15 do -- sixteen places: the gaps between the needles are black too (tools/tests/away_white)
+			local b = img:ReadPixelsBuffer(Vector2.new(math.floor((w - s) * (i % 4) / 3), math.floor((w - s) * (i // 4) / 3)), Vector2.new(s, s))
+			for j = 0, s * s * 4 - 4, 4 do
+				local v = buffer.readu8(b, j + 1)
+				lo, hi = math.min(lo, v), math.max(hi, v)
+			end
+		end
+		return lo >= 250 or hi <= 2
+	end)
+	return ok and r
+end
 local function surface(set, level, cap) -- one a set and level, made once. false = being made; nil = cannot be
 	local key0 = set .. (level or 1)
 	if made[key0] ~= nil or dead then return made[key0] end
+	if empty[set] then return nil end
 	made[key0] = false
 	fine = fine or (if phone() then 512 else 1024)
 	local tried = fine
@@ -149,6 +213,11 @@ local function surface(set, level, cap) -- one a set and level, made once. false
 				if IDS[set .. "_" .. k] then
 					local img = picture(IDS[set .. "_" .. k], if k == "r" then n / 2 elseif k == "m" then math.max(32, n / 4) else n) -- a quarter: a sheet of mixed things (surf_bits, the kits) needs its metal to stay inside its own cell
 					table.insert(imgs, img)
+					if k == "c" and hollow(img) then
+						empty[set] = true
+						Real.empty += 1
+						error("empty")
+					end
 					if k == "c" and IDS[set .. "_a"] and not whole then
 						local mask = picture(IDS[set .. "_a"], n)
 						local ok2, e2 = pcall(cutOut, img, mask, if (level or 1) > 1 then 1.7 else 1.15) -- a small picture has only parts of leaves in a dot: they count for more, or the crown would thin out with distance
@@ -172,6 +241,10 @@ local function surface(set, level, cap) -- one a set and level, made once. false
 			Real.sets += 1
 		else
 			for _, i in imgs do i:Destroy() end
+			if empty[set] then
+				made[key0] = nil
+				return
+			end
 			if fine > 256 then -- no memory for that much: smaller, and once more
 				fine = math.min(fine, tried / 2)
 				made[key0] = nil
@@ -201,7 +274,7 @@ local function dress(e, level)
 	e.level = level
 	local sa = s.look:Clone()
 	sa.Name = "Real"
-	sa.Color = if e.own then e.p.Color else tone(e.p)
+	sa.Color = if e.own then own_(e.p) else tone(e.p)
 	sa.Parent = e.p
 	e.sa = sa
 	Real.meshes += 1
@@ -221,7 +294,7 @@ local function mesh(p, row)
 	local e = { p = p, row = row, big = p.Size.Magnitude, own = own, leaf = IDS[row.set .. "_a"] ~= nil }
 	if e.big < SMALL_MESH then return end
 	table.insert(meshes, e)
-	p:GetPropertyChangedSignal("Color"):Connect(function() if e.sa then e.sa.Color = if e.own then p.Color else tone(p) end end)
+	p:GetPropertyChangedSignal("Color"):Connect(function() if e.sa then e.sa.Color = if e.own then own_(p) else tone(p) end end)
 	p:GetPropertyChangedSignal("Material"):Connect(function()
 		undress(e)
 		e.row = rowOf(p)
@@ -235,6 +308,7 @@ end
 function Real.take(d) -- true when it was something for us
 	if seen[d] or not d:IsA("BasePart") then return false end
 	seen[d] = true
+	under(d)
 	local row = rowOf(d)
 	if not row then return false end
 	if d:IsA("MeshPart") then mesh(d, row) elseif d:IsA("WedgePart") then wedge(d, row) elseif d:IsA("Part") and d.Shape == Enum.PartType.Block and not d:FindFirstChildWhichIsA("SpecialMesh") then block(d, row) end
@@ -256,12 +330,17 @@ function Real.left() -- how many things in sight still wait for their picture. 0
 	local n = math.max(0, #queue - head + 1)
 	if dead or Real.meshes >= MESHES or not Real.eye then return n end
 	for _, e in meshes do
-		if not e.sa and e.row and e.p.Parent and (e.p.CFrame.Position - Real.eye).Magnitude - e.big / 2 < math.min(NEAR, reachOf(e)) - 2 then n += 1 end
+		if not e.sa and e.row and not empty[e.row.set] and e.p.Parent and (e.p.CFrame.Position - Real.eye).Magnitude - e.big / 2 < math.min(NEAR, reachOf(e)) - 2 then n += 1 end
 	end
 	return n
 end
 function Real.step(eye, budget) -- a little work a frame
 	Real.eye = eye
+	sweep(if rush then 400 else 40)
+	if Real.bare + Real.empty > 0 and not Real.said then
+		Real.said = true
+		warn(`[RealSurfaces] without a photo: {Real.bare} pieces found no place, {Real.empty} fine pictures came empty; their own colour shows`)
+	end
 	local from = os.clock()
 	if rush then budget = 1200 end
 	local n = 0
@@ -296,8 +375,8 @@ end
 function Real.start()
 	if next(IDS) == nil then return end
 	if phone() then NEAR, FAR, FACES, MESHES = 34, 46, 2200, 350 end
-	workspace.DescendantAdded:Connect(function(d) if d:IsA("BasePart") then table.insert(queue, d) end end)
-	for _, d in workspace:GetDescendants() do if d:IsA("BasePart") then table.insert(queue, d) end end
+	workspace.DescendantAdded:Connect(function(d) if d:IsA("BasePart") then under(d) table.insert(queue, d) end end)
+	for _, d in workspace:GetDescendants() do if d:IsA("BasePart") then under(d) table.insert(queue, d) end end
 	local cam0 = workspace.CurrentCamera
 	local eye = if cam0 then cam0.CFrame.Position else Vector3.zero
 	local how = {}
@@ -310,4 +389,6 @@ function Real.start()
 end
 Real.force = surface -- tests
 function Real.fine() return fine end
+function Real.tint(p) return tint[p] end
+function Real.count() return { blocks = Real.faces, ground = Real.ground, meshes = Real.meshes, bare = Real.bare, empty = Real.empty, noSurfaces = dead } end -- how many go without a photo: for the log and the tester's screen
 return Real

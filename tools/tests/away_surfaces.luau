@@ -23,7 +23,7 @@ local function run(limit, leaf)
 	local Content = { fromUri = function(u) return u end, fromObject = function(o) return o end }
 	local Set, ids = require("../../src/shared/MaterialSet"), if leaf then { wild_sprays_c = 1, wild_sprays_n = 2, wild_sprays_r = 3, wild_sprays_a = 4 } else { wood_c = 1, wood_n = 2, wood_r = 3 }
 	local level = 0
-	local mods = { MaterialSet = Set, gen = { AssetIds = { textures = ids } } }
+	local mods = { SkinMean = require("../../src/shared/SkinMean"), MaterialSet = Set, gen = { AssetIds = { textures = ids } } }
 	local env = { game = { GetService = function(_, n) return n == "AssetService" and AS or n == "ReplicatedStorage" and { WaitForChild = function() return mods end } or { GetAttribute = function() return level end, TouchEnabled = false, IsTenFootInterface = function() return true end, Heartbeat = sig } end }, workspace = ws, Content = Content, Vector2 = R.Vector2, buffer = buffer, Vector3 = R.Vector3, Color3 = R.Color3, Enum = setmetatable({ AlphaMode = { Transparency = 2 }, ImageCombineType = { Overwrite = 1 } }, { __index = R.Enum }), Instance = R.Instance, task = { spawn = function(f) f() end, wait = function() end }, warn = function(...) print("warn", ...) end }
 	env.require = function(x) return x end
 	local M = luau.load(fs.readFile("src/client/RealSurfaces.luau"), { debugName = "RealSurfaces", environment = env })()
