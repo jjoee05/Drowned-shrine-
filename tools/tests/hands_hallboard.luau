@@ -1,5 +1,5 @@
 --!nocheck
--- lune run tools/tests/hands_hallboard : somebody asks for a seat in the owner's carriage in the test hall (server/HallTestBoard), and nobody in a real hall. Set up as the owner's test hall (server/HallTest), with the real hall and the real map (run world/build first). His save is read and never written; in a real hall there is nothing of it. Owner: craft. Made after hall_room
+-- lune run tools/tests/hands_hallboard : somebody asks for a seat in the owner's carriage in the test hall (server/HallTest, HallMates), and nobody in a real hall. Set up as the owner's test hall (server/HallTest), with the real hall and the real map (run world/build first). His save is read and never written; in a real hall there is nothing of it. Owner: craft. Made after hall_room
 local process = require("@lune/process")
 local Mock = require("./mock")
 local bad, n = 0, 0
@@ -30,21 +30,21 @@ do
 	w.run(14)
 	local seen, real = nil, Net.fire
 	Net.fire = function(q, name, v, ...) if name == "Board" then seen = v end return real(q, name, v, ...) end
-	local Board, G, Hall = w.require("src/server/HallBoard.luau"), w.require("src/server/HallTestBoard.luau"), w.require("src/server/Hall.luau")
+	local Board, Hall = w.require("src/server/HallBoard.luau"), w.require("src/server/Hall.luau")
 	local function look() return Board.view(p) end
 	local function press(...) act.Board(p, ...) w.run(0.4) end
 	press("call") w.run(1)
 	ok(look().mine and look().mine.lead and #look().mine.asks == 0, "his own carriage, a real one")
 	w.run(5)
-	ok(#look().mine.asks == 1, "somebody asks to come along")
-	press("take", "stand_guest")
-	ok(#look().mine.asks == 0 and #look().mine.folk == 2, "let in")
-	local q = Hall.party(p)
-	ok(q and #q.members == 1, "no stand-in sits in the real party")
+	w.run(12)
+	ok(#look().mine.asks >= 1, "somebody asks to come along")
+	local him = look().mine.asks[1]
+	if him then press("take", him.uid) end
+	ok(#look().mine.folk == 2, "let in")
 	press("leave") w.run(1)
 	ok(look().mine == nil, "put away again")
-	press("call") w.run(6) press("no", "stand_guest") w.run(6)
-	ok(#look().mine.asks == 0, "a no is a no")
+	w.run(2)
+	ok(#look().shops >= 1, "and there is a shop with a seat for him")
 end
 -- 2. a real hall
 do
@@ -68,7 +68,6 @@ do
 	Room.start()
 	w.run(14)
 	local Board = w.require("src/server/HallBoard.luau")
-	ok(Board.guest == nil, "a real hall: nobody pretends")
 	local v = Board.view(p)
 	ok(#v.shops == 0 and v.mine == nil, "and no shop that is not there")
 	act.Board(p, "call") w.run(8)

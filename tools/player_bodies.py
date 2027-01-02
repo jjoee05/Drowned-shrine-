@@ -25,7 +25,7 @@ def tuck(b): # the legs of the breeches go INTO the boots: below the rim they ar
         s=(P[:,0]*e>0);h=P[s&ed][:,1];h=h if len(h) else P[s][:,1];top=np.array([P[s&(np.abs(np.angle(np.exp(1j*(np.arctan2(P[:,0]-P[s][:,0].mean(),P[:,2]-P[s&(P[:,1]>P[s][:,1].max()-.3)][:,2].mean())-x))))<.3)][:,1].max() for x in np.linspace(-3,3,16)]);cap=np.percentile(top,15);P[s&(P[:,1]>cap),1]=cap
     q=next(x for n,x in b.M.items() if n.startswith('breeches'));y=q['POSITION'][:,1];cap=P[:,1].max();i,_=near(q['POSITION'].astype(float),P.astype(float),6);k=np.clip((cap+.22-y)/.20,0,1)[:,None];F=full(q,len(b.names))*(1-k)+full(m,len(b.names))[i].mean(1)*k;back(q,F,np.arange(len(y))) # the cloth in the boot goes where the boot goes
 # who: whose body, whose shirt and breeches (None = his own), what is taken off, whose boots, cloak, hair, clothes (tools/tailor.py)
-LIST=[('mate1','rafe','ben',('waist','shirt','trousers','cuff','cloak','lining','clasp'),'tam','#1f4a9a','#4a2f1c','#6a5f4e',dict(shirt='#b5a88c',body='#6b4a2a',edge='#2c1c12',neck='#e6dfd0')),
+LIST=[('mate1','rafe','ben',('waist','suit','tie','button','shirt','trousers','cuff','cloak','lining','clasp'),'tam','#1f4a9a','#4a2f1c','#6a5f4e',dict(shirt='#b5a88c',body='#6b4a2a',edge='#2c1c12',neck='#e6dfd0')),
       ('mate2','jack','ben',('jumper','breeches'),'tam','#a3202c','#a8834c','#5d4a34',dict(shirt='#a99d84',body='#3a2618',kind='Leather',edge='#1d120b',neck='#7c2a22',belt='#54331b',hem=-.50,cutaway=False)),
       ('mate3','ben',None,('apron',),'tam','#1f7046',None,'#54503c',dict(shirt='#b0a387',body='#8a6a26',edge='#4a3512',neck='#d9d0bd',belt='#3b2415',hem=-.36)),
       ('mate4','posy',None,('scarf',),'tam','#b0620f','#33201a','#70583c',dict(shirt='#b9ad93',body='#2f4a4c',edge='#16282a',neck='#c9a24a',hem=-.30))]
@@ -43,6 +43,6 @@ if __name__=='__main__':
         tailor.iron(b,'breeches',9);tuck(b);b.paint('breeches',legs,keep=.5);b.paint('cloak',ink);b.paint('lining','#2b2622')
         if hair:
             for s in('hair','locks','brow'):b.paint(s,hair)
-        tailor.outfit(b,**kit);tailor.drape(b);tailor.clasp(b);tailor.hem(b,'#b08a3e');save(b,who)
+        from folk_trade import sleeve,garters;L=sleeve(b);tailor.outfit(b,**kit);garters(b,L,kit['edge']);tailor.drape(b);tailor.clasp(b);tailor.hem(b,'#b08a3e');save(b,who)
         for q in('browhair','placket'):b.drop(q) # seen from twenty studs and more: client/SkinRig:range changes him into this one (people/far.py is craft's)
         tailor.clasp(b,plain=True);f=tempfile.mkdtemp();open(f+'/a.glb','wb').write(b.bytes());far(f+'/a.glb',f+'/b.glb',9000);save(Body(open(f+'/b.glb','rb').read()),who+'_far')

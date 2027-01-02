@@ -73,6 +73,21 @@ function WandMath.make(o)
 	wand.power = WandMath.combat(wand).dmg
 	return wand
 end
+-- two wands on one shelf never have the same name: another word of the same temper, and if those are all taken, "The Other Stout Balance" (front, 2 Jan: three of them were sold in one day)
+function WandMath.christen(wand: any, taken: { [string]: boolean }): string
+	if not taken[wand.name] then return wand.name end
+	for _, words in Items.nameWords do
+		for _, w in words do
+			local noun = string.match(wand.name, "^The " .. string.gsub(w, "%-", "%%-") .. " (.+)$")
+			if noun then
+				for _, x in words do if not taken[`The {x} {noun}`] then wand.name = `The {x} {noun}` return wand.name end end
+				for _, n in { "Other", "Third", "Fourth", "Fifth" } do if not taken[`The {n} {w} {noun}`] then wand.name = `The {n} {w} {noun}` return wand.name end end
+				return wand.name
+			end
+		end
+	end
+	return wand.name
+end
 -- honest worth in coins
 function WandMath.value(wand): number return math.floor(3.2 * math.exp(wand.grade / 20.5) + 0.5) end
 -- what an ordinary customer thinks it is worth: a good name helps (rep 0..100)

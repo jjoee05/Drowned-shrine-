@@ -10,10 +10,11 @@ local Net = require(Shared.Net)
 local Prompt = require(Shared.Prompt)
 local Maps = require("./Maps")
 local Players = require("./Players")
-local Board: any = { guest = nil, saveOf = nil, rank = nil, orders = nil, WAIT = 30 }
+local Board: any = { saveOf = nil, rank = nil, orders = nil, WAIT = 30 }
 local Hall: any = nil
 local looks: { [Player]: string } = {} -- who stands at it → what he was last told
 local ready: { [Player]: boolean } = {}
+Board.ready = ready -- server/HallTest: the owner's stand-ins say that they are ready
 local since: { [any]: number } = {} -- party → when the last one got in
 local count: { [any]: number } = {}
 local pals: { [string]: any } = {}
@@ -58,7 +59,6 @@ function Board.view(p: Player): any
 		if (a.n < a.max) ~= (b.n < b.max) then return a.n < a.max end
 		return a.uid < b.uid
 	end)
-	if Board.guest then Board.guest.see(p, v) end -- the owner's test hall only (server/HallTestBoard)
 	return v
 end
 local function sig(v): string
@@ -111,7 +111,7 @@ function Board.start(hall)
 		if not f or (a ~= "look" and t - (pressed[p] or -9) < 0.15) then return end
 		pressed[p] = t
 		task.spawn(function() -- driving off takes a while
-			if not (Board.guest and Board.guest.press(p, a, d)) then f(p, d) end
+			f(p, d)
 			if p.Parent and looks[p] then tell(p) end
 		end)
 		if looks[p] then tell(p) end
