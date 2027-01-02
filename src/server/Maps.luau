@@ -16,6 +16,9 @@ function Maps.load(name: string): Model?
 	Meshes.swap(m)
 	local ok, err = pcall(LightPlan.apply, m) -- how bright every lamp is, what throws a shadow, which panes are windows: all in one place
 	if not ok then warn("[Maps] light plan: " .. tostring(err)) end
+	local pieces = 0
+	for _, d in m:GetDescendants() do if d:IsA("BasePart") then pieces += 1 end end
+	m:SetAttribute("Pieces", pieces) -- client/ShopBuild waits for the whole room before it raises it
 	m.Parent = workspace
 	loaded[name] = m
 	return m
