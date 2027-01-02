@@ -27,6 +27,8 @@ function Economy.fresh()
 	State.patch({ day = 0, stage = 1, chapter = 1, coins = 0, rep = 50, materials = { twig = 5, rope = 1 }, wands = {}, upgrades = {}, records = {}, order = State.NIL, flags = { chapterDay = 0, missions = {}, given = {}, taken = {}, darkWands = {}, grudges = {}, duels = 0, sold = 0, hollowCores = 0 }, shopName = "The Crooked Wand" })
 	Economy.newDay()
 end
+local HALL = { "trade", "traded", "lastTrade", "case", "guild" }
+Economy.hall = {} :: { [string]: any }
 function Economy.restore(s: any)
 	Economy.fresh()
 	local flags = D.flags
@@ -39,6 +41,8 @@ function Economy.restore(s: any)
 	State.patch({ day = s.day or 1, stage = stage, chapter = stage, coins = math.max(0, s.coins or 0), rep = clamp(s.rep or 50, 0, 100), materials = mats, wands = wands, upgrades = s.upgrades or {}, records = s.records or {}, order = s.order or State.NIL, flags = flags })
 	Economy.dayDone = s.dayDone == true
 	Economy.serial = s.serial or 0
+	Economy.hall = {} -- what the Guild Hall wrote in this save: the shop carries it and never reads it. Without it the day's limit on coins would begin anew with every visit home
+	for _, k in HALL do Economy.hall[k] = s[k] end
 	Economy.pendingStage = s.pendingStage == true and stage < 6 -- paid for, not yet built: the next dawn builds it
 	State.patch({ building = if Economy.pendingStage then stage + 1 else State.NIL })
 	Economy.newDay()
@@ -47,7 +51,9 @@ Economy.dayDone = false -- closing time was reached: a reload goes on with the n
 Economy.serial = 0
 function Economy.collect(): any
 	if D.phase == "Title" or D.day < 1 then return nil end
-	return { pendingStage = Economy.pendingStage or nil, day = D.day, dayDone = Economy.dayDone, stage = D.stage, coins = D.coins, rep = D.rep, materials = D.materials, wands = D.wands, upgrades = D.upgrades, records = D.records, order = D.order, flags = D.flags, serial = Economy.serial }
+	local r: any = { pendingStage = Economy.pendingStage or nil, day = D.day, dayDone = Economy.dayDone, stage = D.stage, coins = D.coins, rep = D.rep, materials = D.materials, wands = D.wands, upgrades = D.upgrades, records = D.records, order = D.order, flags = D.flags, serial = Economy.serial }
+	for k, v in Economy.hall do r[k] = v end
+	return r
 end
 function Economy.newDay()
 	Economy.day = { takings = 0, costs = 0, bounty = 0, sold = 0, refused = 0, duels = 0, exploded = 0, customers = 0, happySum = 0, happyN = 0, best = nil, happiest = nil, stats = {}, down = 0, core = nil }

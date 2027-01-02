@@ -95,6 +95,15 @@ w.env.task.spawn(function() H.write(swapped(H, "t2")) end) w.run(0.05) busy = H.
 ok(busy and H.change("1", function(d) d.coins = 9e9 end) == false and go(function() return H.write({ ["1"] = copy(H.saveOf("1")) }, {}) end, 0.05) ~= true, "under the pen nothing else may touch it")
 w.run(10)
 ok(go(function() return H.close(A) and H.close(A) end) == true and store[KEY].shop_1.lock == nil and H.saveOf("1") == nil and store[KEY].shop_2.lock ~= nil, "given back before the carriage leaves")
+-- the shop carries what the hall wrote
+do
+	local q = Mock.new({ seed = 3, quiet = true, job = 77 })
+	local E, S = q.require("src/server/Economy.luau"), q.require("src/server/State.luau")
+	E.restore({ day = 4, coins = 9, trade = { day = 7, out = 300 }, lastTrade = "t", case = "w1", guild = { rank = 3 } })
+	S.patch({ phase = "Day" })
+	local c = E.collect()
+	ok(c and c.coins == 9 and c.trade.out == 300 and c.lastTrade == "t" and c.case == "w1" and c.guild.rank == 3, "a day in the shop keeps the day's limit, the case and the rank")
+end
 -- ── every step, every fault ──
 local clean = server(seed()) clean.w.env.task.spawn(function() clean.H.open(A) clean.H.open(B) clean.reset() clean.H.write(swapped(clean.H, "c")) end) clean.w.run(20)
 local STEPS = clean.ops()
