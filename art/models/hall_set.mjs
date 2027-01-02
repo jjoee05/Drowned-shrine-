@@ -27,6 +27,7 @@ const CH=[
  ()=>[put(glove(1.25,-1),0,.05,0),tube([[-.42,-1.02,-.06],[0,-.96,-.1],[.42,-1.02,-.06]],.06,10,6)],
  ()=>{const o=[put(lathe([[0,-1.5],[.17,-1.45],[.2,-1.2],[.12,-1.05],[.16,-.9],[.13,-.3],[.12,0],[0,0]],12),0,0,0,0,0,-.55),put(extrude([[-.15,0],[.16,.02],[.12,.5],[.15,.9],[.05,1.5],[-.08,1.42],[-.14,.8],[-.1,.4]],.2,.02),0,0,0,0,0,-.55)];for(let i=0;i<4;i++){const a=i*PI/4;o.push(tube([[.86-cos(a)*.34,1.32-sin(a)*.34,0],[.86+cos(a)*.34,1.32+sin(a)*.34,0]],.03,3,5))}return o}];
 const FIELD=['#8f2f2c','#3c6b50','#2f4a7c','#a8742c','#6a3a68','#2f6a70','#9a4a26','#4a6a34','#3c3f86','#5c4636','#8a2a48','#66702e','#27375f'];
+import {lighter} from './_light.mjs';import strawMan from './straw_man.mjs';import coach from './day_coach.mjs';
 export default k=>{const out=[];
  const mk=(name,h,pieces)=>{const m=k.model(name,{height:+h.toFixed(2),pack:'hall'});m.bone('Root',null,[0,0,0]);for(const[id,g,o]of pieces)m.piece(id,'Root',g.geo?g.geo():g,{shape:'Block',mat:'Wood',color:'#ffffff',...o});out.push(m)};
  CH.forEach((ch,i)=>{const f=new Bag('board'),r=new Bag(null),c=new Bag(null),sd=i*3.7;
@@ -40,8 +41,8 @@ export default k=>{const out=[];
   mk('hall_shield_'+(i+1),4.5,[['field',f,{color:FIELD[i],slot:'field'}],['rim',r,{mat:'SmoothPlastic',color:'#a87a38',shadow:false}],['charge',c,{mat:'SmoothPlastic',color:'#e0ac50',slot:'charge',shadow:false}]])});
  { const c=new Bag('room_velvet'),g=new Bag(null),p=new Bag('beam'),W=3.3,L=9.4,fold=(u,v)=>(.05+.17*u)*sin(v*19+1.3*sin(v*5+2)+u*1.6)+.08*u*N(v*3,u*4,1);
   const at=(u,v)=>{const x=(v-.5)*W*(1-.06*sin(PI*u)),tail=1.5*(1-abs(v*2-1)**.9);return[x,-.1-u*(L-tail),fold(u,v)-.05]};
-  for(const s of[0,1])c.grid((u,v)=>{const q=at(u,v);return s?[q[0],q[1],q[2]+.03]:q},14,26,{flip:!!s,uv:(u,v)=>[v*1.6,u*4.4],c:(u,v)=>lerp(.55,1.1,ss(-.18,.18,-fold(u,v)))*(s?.5:1)*lerp(.9,1,u)});
-  const em=(pts,r)=>g.grid((a,b)=>{const q=a*(pts.length-1),i=min(pts.length-2,q|0),t=q-i,x=lerp(pts[i][0],pts[i+1][0],t),y=lerp(pts[i][1],pts[i+1][1],t),u=cl((-y-.1)/8.4),v=x/W+.5,w=b*2*PI;return[x+cos(w)*r,y+.02*cos(w),fold(u,v)-.085+sin(w)*.03]},(pts.length-1)*6,6,{uv:(a,b)=>[a*3,b*.2]});
+  for(const s of[0,1])c.grid((u,v)=>{const q=at(u,v);return s?[q[0],q[1],q[2]+.03]:q},s?7:12,s?18:22,{flip:!!s,uv:(u,v)=>[v*1.6,u*4.4],c:(u,v)=>lerp(.55,1.1,ss(-.18,.18,-fold(u,v)))*(s?.5:1)*lerp(.9,1,u)});
+  const em=(pts,r)=>g.grid((a,b)=>{const q=a*(pts.length-1),i=min(pts.length-2,q|0),t=q-i,x=lerp(pts[i][0],pts[i+1][0],t),y=lerp(pts[i][1],pts[i+1][1],t),u=cl((-y-.1)/8.4),v=x/W+.5,w=b*2*PI;return[x+cos(w)*r,y+.02*cos(w),fold(u,v)-.085+sin(w)*.03]},(pts.length-1)*4,4,{uv:(a,b)=>[a*3,b*.2]});
   em([[.5,-6.3],[.3,-5.5],[-.15,-4.9],[-.1,-4.3],[.35,-3.8],[.2,-3.1],[-.35,-2.4]],.12);for(let i=0;i<4;i++){const a=i*PI/4+.2;em([[-.45-cos(a)*.62,-1.75-sin(a)*.62],[-.45+cos(a)*.62,-1.75+sin(a)*.62]],.045)}
   for(const s of[-1,1])em([[s*1.45,-.2],[s*1.42,-3],[s*1.42,-6],[s*1.45,-7.6]],.05);
   p.grid((u,v)=>{const a=v*2*PI;return[lerp(-2,2,u),.02+.09*cos(a),.09*sin(a)]},6,9,{uv:(u,v)=>[u*1.2,v*.2]});for(const s of[-1,1])add(g,put(new T.SphereGeometry(.17,12,9),s*2.1,.02,0));
@@ -82,4 +83,12 @@ export default k=>{const out=[];
   const col=(x,z)=>{let c=.95+.14*N(x*.9,z*.9,2)+.1*N(x*4,z*4,6);const h=ht(x,z),e=(ht(x+.1,z+.06)-h)*3;c+=cl(-e,-.35,.35);for(const b of burn){const d=hypot(x-b[0],z-b[1])/b[2]*(1+.3*N(x*2.4,z*2.4,b[2]*9));c*=1-.78*exp(-d*d*1.3)}return c};
   s.grid((u,v)=>{const r=R*u**.72,a=v*2*PI;return[cos(a)*r,ht(cos(a)*r,sin(a)*r),sin(a)*r]},42,92,{flip:true,uv:(u,v)=>{const r=R*u**.72,a=v*2*PI;return[cos(a)*r*.22,sin(a)*r*.22]},c:(u,v,p)=>col(p.x,p.z)});
   mk('hall_sand',.3,[['sand',s,{mat:'Sand',color:'#b3966c',shadow:false}]])}
+ // hall_lantern: the lantern on its chain, as lantern_hang (origin = top of the chain, 3 long), with a fifth of its corners: thirteen of them hang in the hall
+ { const b=new Bag('iron'),g=new Bag(null),f=new Bag(null),w=new Bag(null),bx=(x,y,z,X,Y,Z,rz=0)=>add(b,put(new T.BoxGeometry(X,Y,Z),x,y,z,0,0,rz));
+  for(let i=0;i<8;i++)add(b,put(new T.TorusGeometry(.075,.02,4,8),0,-.08-i*.13,0,0,i%2?PI/2:0,0,.8,1.25,1));
+  add(b,put(new T.TorusGeometry(.14,.025,4,10),0,-1.2,0));add(b,put(new T.ConeGeometry(.6,.5,6,1,true),0,-1.55,0));add(b,put(new T.CylinderGeometry(.62,.62,.06,6),0,-1.82,0));add(b,put(new T.CylinderGeometry(.46,.4,.1,6),0,-2.84,0));add(b,put(new T.ConeGeometry(.14,.2,6),0,-2.97,0,PI,0,0));
+  for(let i=0;i<6;i++){const a=i*PI/3;add(b,put(new T.BoxGeometry(.05,1,.05),sin(a)*.45,-2.32,cos(a)*.45,0,a,0))}for(const y of[-2.05,-2.55])add(b,put(new T.TorusGeometry(.45,.02,4,6),0,y,0,PI/2,0,PI/6));
+  add(g,put(new T.CylinderGeometry(.43,.4,.94,6,1,true),0,-2.32,0),1);add(w,put(new T.CylinderGeometry(.1,.12,.42,8),0,-2.56,0),1);add(f,put(new T.SphereGeometry(.07,8,6),0,-2.24,0,0,0,0,1,1.9,1),1);
+  mk('hall_lantern',3,[['iron',b,{mat:'Metal',color:'#5a544e'}],['glass',g,{mat:'Glass',color:'#ffdca0',trans:.72,shadow:false,ao:false}],['wax',w,{mat:'SmoothPlastic',color:'#e8d6b0',shadow:false}],['flame',f,{mat:'Neon',color:'#ffb14a',slot:'flame',shape:'Ball',shadow:false,ao:false}]])}
+ out.push(lighter(k,strawMan,'straw_man','hall_straw_man',.5),lighter(k,coach,'day_coach','hall_coach',.55));
  return out};
