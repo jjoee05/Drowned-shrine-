@@ -22,12 +22,12 @@ Remarks.wood = {
 } :: { [string]: { string } }
 Remarks.core = {
 	none = { "It's a stick, isn't it. It's a very nice stick.", "It didn't do much. But it didn't do it politely." },
-	feather = { "It turned its head. A wand can't turn its head. It turned its head.", "Something in there blinked, slowly, like an owl on a post." },
-	whisker = { "It TWITCHED! It's still twitching!", "It wants to go left. It wants to go left very badly." },
-	whisker_given = { "It's in a good mood, this one. It's in a better mood than I am.", "It chuckled. Up my sleeve. It chuckled up my sleeve." },
-	unicorn_given = { "I've not got a headache any more. I've had that headache since I was nine.", "Oh. Everything's gone gentle." },
-	unicorn_taken = { "It pulls. Like a dog that's seen something.", "It's strong. It isn't happy. It's strong, though." },
-	serpent = { "My hand's wet. Why's my hand wet?", "It whispered. A number. I think it's how deep the puddle is." },
+	feather = { "It turned its head. A wand can't turn its head. It turned its head.", "Something in there blinked, slowly, like an owl on a post.", "I heard somebody shut a gate, three streets off. I don't think I'm meant to hear that.", "It's awake. It's more awake than I am." },
+	whisker = { "It TWITCHED! It's still twitching!", "It wants to go left. It wants to go left very badly.", "It sneezed. Bless it.", "It's ticklish! Look! It's TICKLISH!" },
+	whisker_given = { "It's in a good mood, this one. It's in a better mood than I am.", "It chuckled. Up my sleeve. It chuckled up my sleeve.", "It purred. Do they purr? This one purrs.", "It pulled my sleeve. It wanted me to look at the moon." },
+	unicorn_given = { "I've not got a headache any more. I've had that headache since I was nine.", "Oh. Everything's gone gentle.", "I feel as if I'd slept. I've not slept since Tuesday.", "My knee's stopped. I'd got used to that knee.", "It's like a hand on your forehead, when you were small." },
+	unicorn_taken = { "It pulls. Like a dog that's seen something.", "It's strong. It isn't happy. It's strong, though.", "It did as it was told. It did it very quickly.", "It's cold at one end. Only at one end." },
+	serpent = { "My hand's wet. Why's my hand wet?", "It whispered. A number. I think it's how deep the puddle is.", "It smells of low tide and old bells.", "Everything went slow, just for a moment. Like being under the bath." },
 	phoenix = { "Look at it! Look at everybody's faces! It's lit us all up!", "I could read by that. I could get a TAN by that." },
 	dragon_cinder = { "It's furious! I'm not cross with it. I think we'd get along.", "I've singed my cuff. I don't mind at all. Look at it GO." },
 	dragon_tempest = { "That was thunder! That was only small, but that was THUNDER!", "All the puddles jumped. Did you see? All at once." },
@@ -50,7 +50,7 @@ Remarks.made = {
 	{ upto = 101, "I didn't know that people could still do this.", "I'll leave it to my daughter. I haven't got a daughter. I'll have to get one." },
 } :: { any }
 Remarks.poor = { "It'll do. It very nearly likes me.", "We'll grow into each other. Like in-laws.", "It's a bit formal. I expect it'll loosen up.", "It does the thing. It sighs first, but it does the thing." }
-Remarks.maker = { "Which of you is {maker}? You've got a good pair of hands. Don't put them near anything.", "It says {maker} on it. I'll tell people. I'll tell people I MET {maker}." }
+Remarks.maker = { "Which of you is {maker}? You've got a good pair of hands. Don't put them near anything.", "It says {maker} on it. I'll tell people. I'll tell people I MET {maker}.", "There's a name on it. {maker}. I'll know who to thank, then. Or who to shout at.", "{maker} made this? With THOSE hands? Show me them. Well I never." }
 
 -- the shop as it grows. Road and cart: there is nothing else for miles. Lane: neighbours, rain on the cobbles, other people's windows
 Remarks.stage = {
@@ -116,7 +116,14 @@ function Remarks.wand(rng: any, wand: any, m: number, used: any?): string
 	if wand.core ~= "none" and Remarks.core[wand.core] then table.insert(pool, Remarks.core[wand.core]) end -- what is inside is what one feels first
 	if Remarks.wood[wand.wood] then table.insert(pool, Remarks.wood[wand.wood]) end
 	if Remarks.rune[wand.rune] then table.insert(pool, Remarks.rune[wand.rune]) end
-	if (wand.grade or 0) >= 38 and wand.maker and wand.maker ~= "" then table.insert(pool, Remarks.maker) end
+	if (wand.grade or 0) >= 38 and wand.maker and wand.maker ~= "" and string.sub(wand.maker, 1, 4) ~= "the " then table.insert(pool, Remarks.maker) end
+	if used then -- a list that has something left to say comes before one that would have to begin again: "I've had that headache since I was nine" was heard three times in two days (2 Jan)
+		local open = {}
+		for _, l in pool do
+			for _, s in l :: any do if type(s) == "string" and not used[s] then table.insert(open, l) break end end
+		end
+		if #open > 0 then pool = open end
+	end
 	return Util.fill(fresh(rng, Util.pick(rng, pool), used), { maker = wand.maker })
 end
 function Remarks.place(rng: any, o: any): string?

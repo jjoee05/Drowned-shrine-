@@ -521,7 +521,12 @@ function Night.run()
 		for _, k in r.haul do n += k end
 		if r.success or n >= 3 then
 			Economy.give(job.want, 1)
-			table.insert(r.list, "1 x " .. Items.materials[job.want].name)
+			local name, had = Items.materials[job.want].name, false
+			for i, s in r.list do -- "3 x Owl feather, 3 x Ash, 1 x Owl feather": one line for one thing (day chat, 2 Jan)
+				local k, what = string.match(s, "^(%d+) x (.+)$")
+				if what == name then r.list[i], had = `{tonumber(k) + 1} x {name}`, true end
+			end
+			if not had then table.insert(r.list, "1 x " .. name) end
 			if D.order then
 				D.order.helped = true
 				State.patch({ order = D.order })
