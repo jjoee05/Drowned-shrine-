@@ -42,7 +42,7 @@ local function button(wood, action, x, y)
 	local dev = Theme.device()
 	if dev ~= "touch" then return Theme.glyph(wood, if action ~= "Move" then action elseif dev == "gamepad" then "L" else "WASD", x, y, 54, { z = 8 }) end
 	local P = require("../Feel/Touch").PLACE[action]
-	if not P and action ~= "Move" then return nil end
+	if not P and action ~= "Move" and action ~= "Look" then return nil end
 	local d = Theme.box(wood, x - 4, y, 78, 78, { anchor = { 0.5, 0.5 }, color = Theme.hex(P and P.tone or "#3a2415"), corner = 0.5, stroke = 3, strokeColor = C.brass, z = 8, name = "Meant" })
 	if P then Theme.text(d, P.text, 4, 0, 70, 78, { font = F.bold, size = 27, color = C.cream, align = "c", v = "m", scaled = true, min = 12, z = 9 })
 	else Theme.box(d, 39, 39, 38, 38, { anchor = { 0.5, 0.5 }, color = C.cream, corner = 0.5, z = 9 }) end
