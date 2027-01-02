@@ -139,13 +139,20 @@ def ambrose():
     b.shape(face(b,1.10,1.0,.05),'head','eyes','brow')
     b.drop('beard');r=np.random.default_rng(7);L=[];T=[];jaw=e[1]-.36;end=b.B['Hips'][1]+.22 # the beard with a history: ninety locks from ear to ear, down over the belly to the belt
     ys=np.linspace(jaw+.2,end-.2,60);fr=np.minimum.accumulate(front(b,'robe',ys)[::1])
-    for layer,num in ((0,34),(1,32),(2,24)):
+    ends=np.linspace(-.92,.92,9) # fine locks that gather into nine ends, not ninety ropes side by side (2 Jan: it looked like bark)
+    for layer,num in ((0,40),(1,36),(2,32),(3,26)):
         for n in range(num):
-            u=(n+r.uniform(.2,.8))/num*2-1;a=u*1.32;x0=np.sin(a)*(.205-.02*layer);z0=e[2]+.17-np.cos(a)*(.235+.012*layer);y0=jaw+.045+.17*np.abs(u)**1.6-.03*(1-abs(u))-.012*layer;ln=(y0-end)*(1-.42*abs(u)**1.5)*(1-.13*layer)*r.uniform(.90,1.04);m=16;t=np.linspace(0,1,m)
-            y=y0-ln*t;wide=1+1.10*np.sin(np.minimum(t*1.25,1)*np.pi*.62)-.95*t**2.2;ph,am=r.uniform(0,6),r.uniform(.008,.022);x=x0*wide+am*np.sin(t*r.uniform(7,11)+ph)*ss(.05,.4,t);z=z0+(np.minimum(np.interp(-y,-ys,fr)-.035*layer,z0-.02*t)-z0)*ss(.02,.42,t)+.10*np.abs(x)*ss(.1,.5,t)+am*.6*np.cos(t*9+ph)
-            L.append((np.stack([x,y,z],1),(.036+.010*r.uniform(-1,1))*(1-t**2.4*.92)*(.55+.45*ss(0,.12,t)),.62));T.append(r.uniform(.72,1.22))
-    P,I,U,Q=tubes(L);T=np.array(T)[Q];g=.80+.20*np.sin(np.arange(len(P))*2.4);col=lin('#b88a52')*(T*g*(.78+.34*U))[:,None];hang=ss(.12,.75,U);b.add('beard_Hair','tash_Hair',P,I,col,{'Jaw':(1-ss(.05,.30,U)),'Beard1':ss(.05,.30,U)*(1-hang*.6),'Beard2':hang*.45,'Chest':ss(.25,.7,U)*.55})
-    b.shape(lambda p:(p-[0,e[1]-.19,0])*[1.7,1.6,1.25]+[0,e[1]-.196,.022],'tash')
+            u=((n+r.uniform(.1,.9))/num*2-1)*.84;a=u*1.16;x0=np.sin(a)*(.208-.016*layer);z0=e[2]+.17-np.cos(a)*(.238+.009*layer);y0=jaw+.050+.18*np.abs(u)**1.6-.03*(1-abs(u))-.014*layer;ln=(y0-end)*(1-.46*abs(u)**1.4)*(1-.10*layer)*r.uniform(.84,1.05);m=10;t=np.linspace(0,1,m)
+            to=ends[np.argmin(np.abs(ends-u+r.normal(0,.05)))];go=x0+(np.sin(to*1.16)*.208-x0)*.82*ss(.45,1,t)
+            y=y0-ln*t;wide=1+1.00*np.sin(np.minimum(t*1.25,1)*np.pi*.62)-.80*t**2.2;ph,am=r.uniform(0,6),r.uniform(.006,.016);x=go*wide+am*np.sin(t*r.uniform(8,13)+ph)*ss(.05,.4,t);z=z0+(np.minimum(np.interp(-y,-ys,fr)-.026*layer-.02*np.cos((to-u)*9)*ss(.3,.8,t),z0-.02*t)-z0)*ss(.02,.42,t)+.10*np.abs(x)*ss(.1,.5,t)+am*.6*np.cos(t*10+ph)
+            L.append((np.stack([x,y,z],1),(.027+.008*r.uniform(-1,1))*(1-.96*ss(.5,1,t))*(.18+.82*ss(0,.16,t)),.55));T.append(r.uniform(.60,1.30)*(1.18 if abs(u)<.25 else 1))
+    P,I,U,Q=tubes(L,4);T=np.array(T)[Q];g=.92+.08*np.sin(np.arange(len(P))*2.4);col=lin('#b88a52')*(T*g*(.78+.34*U))[:,None];hang=ss(.12,.75,U);b.add('beardlong_Hair','tash_Hair',P,I,col,{'Jaw':(1-ss(.05,.30,U)),'Beard1':ss(.05,.30,U)*(1-hang*.6),'Beard2':hang*.45,'Chest':ss(.25,.7,U)*.55})
+    M0=b.M['tash_Hair']['POSITION'].astype(float);my,mz=M0[:,1].mean()+.006,M0[:,2].min();L=[];T=[] # the moustache grows from under the nose, over the lip, out and down into the beard
+    for s_ in(1,-1):
+        for n in range(26):
+            u=(n+r.uniform(.1,.9))/26;q=np.linspace(0,1,10);x0=.008+.085*u;ln=r.uniform(.24,.33)*(1-.35*u);x=s_*(x0+ln*.55*np.sin(q*1.35));y=my+.030-.018*u-.02*q-ln*.95*q**1.7+r.uniform(-.006,.006);z=mz-.004-.022*np.sin(q*np.pi*.8)*(1-.4*u)+.115*(np.abs(x)/.20)**2*.55-.05*q**2+r.uniform(-.008,.004)
+            L.append((np.stack([x,y,z],1),.0135*(1-.94*ss(.5,1,q))*(.55+.45*ss(0,.15,q)),.7));T.append(r.uniform(.7,1.3))
+    P,I,U,Q=tubes(L,5);old=b.M['tash_Hair'];b.add('tash2_Hair','tash_Hair',P,I,lin('#c09258')*np.array(T)[Q][:,None],{'Head':1-ss(.15,.7,U)*.75,'Jaw':ss(.15,.7,U)*.75});b.M['tash_Hair']=b.M.pop('tash2_Hair')
     b.shape(lambda p:p+np.stack([0*p[:,0],.012+0*p[:,0],-.02+0*p[:,0]],1),'brow')
     k=Body('crake');b.drop('hair');wd=lambda q:np.abs(np.concatenate([m['POSITION'] for n,m in q.M.items() if n.startswith('head')])[:,0]).max();b.borrow(k,'hair','EyeR',[wd(b)/wd(k)*1.03,1.05,1.04]) # hair for when the hat comes off: a grey-brown fringe round a bare crown
     b.cut('hair',lambda p:~((p[:,2]<b.B['EyeR'][2]+.17)&(np.abs(p[:,0])<.26)&(p[:,1]>b.B['EyeR'][1]-.02)))
@@ -169,7 +176,7 @@ def ambrose():
     kv=np.array(kv)+G;ki=np.array([[a*ks+g,a*ks+(g+1)%ks,(a+1)*ks+g] for a in range(len(pr)-1) for g in range(ks)]+[[a*ks+(g+1)%ks,(a+1)*ks+(g+1)%ks,(a+1)*ks+g] for a in range(len(pr)-1) for g in range(ks)])
     f=np.cross(kv[ki[:,1]]-kv[ki[:,0]],kv[ki[:,2]]-kv[ki[:,0]]);o=kv[ki].mean(1)-G-c0;o[:,2]=0;ki=ki if (f*o).sum()>0 else ki[:,::-1];b.add('candle_Eyes','eyes_Eyes',kv,ki,np.array(kc),{'GripL':np.ones(len(kv))})
     b.renormal('robe','cloak','lining')
-    for s,c in (('robe','#6b4a30'),('cloak','#2f6b46'),('lining','#7a4a2a'),('beard','#b88a52'),('tash','#c09258'),('hair','#a5794a'),('brow','#8f6a3c'),('boots','#3a2a1c')): b.paint(s,c,.9)
+    for s,c in (('robe','#6b4a30'),('cloak','#2f6b46'),('lining','#7a4a2a'),('beard','#bda88a'),('tash','#c8b496'),('hair','#a5937a'),('brow','#9a8464'),('boots','#3a2a1c')): b.paint(s,c,.9)
     b.scale(1.03);b.save('ambrose')
 def hollow(face_of='walter',wide=.94,long=1.05,nose=.006,chin=.010,hair_of='crake'): # fifty, thin, courteous, immaculate: grey swept hair, a face with time in it, and you would trust him with your keys
     b=Body('brimble');k=Body('crake');a=Body(face_of);b.drop('tash','beard');hb=b.B['Head'].copy();newhead(b,a,1.0,('eyes','brow','head'));h=Body(hair_of);b.drop('hair')

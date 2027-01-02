@@ -71,7 +71,7 @@ def dress(who):
         k=SLEEVES[who];b.drop('waist','shirt','cuff');lay(b,have('ben'),'tunic');L=sleeve(b);tailor.outfit(b,**k);garters(b,L,k['edge']);top='waist_Tweed'
         if any(n.startswith('scarf') for n in b.M): b.drop('tie') # not a neckcloth and a scarf: the knot came through the wool
         from folk_cloth import cover
-        for n in [n for n in b.M if n.endswith('_Skin') and not n.startswith('fine')]: cover(b,b.M[n],b.M['tunic_Linen'],.14,.05,lambda P:P[:,1]<b.B['Neck'][1]-.05) # no skin through the linen
+        for n in [n for n in b.M if n.endswith('_Skin') and not n.startswith('fine')]: cover(b,b.M[n],b.M['tunic_Linen'],.14,.05,lambda P:(P[:,1]<b.B['Neck'][1]-.30)|((P[:,2]>0)&(P[:,1]<b.B['Neck'][1]-.16))) # no skin through the linen
     room(b,top,'scarf',.035);room(b,top,'apron',.02,.06);g=b.bytes()
     with lzma.open(f'assets/people/{who}.glb.xz','wb',preset=9) as q:q.write(g)
     print(who,sum(len(m['I'])//3 for m in b.M.values()),'triangles',len(g)//1024,'KB')
