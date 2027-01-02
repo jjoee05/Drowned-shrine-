@@ -102,6 +102,47 @@ function F.relay(m, T, dt) -- targets on their way to the springs
 		end
 	end
 end
+-- SITTING DOWN AND GETTING UP (2 Jan: he fell into the seat in a third of a second and his feet jumped). The seat is where he stands; so: a step forward with one foot and the other, bent forward, the hips go back and
+-- down; up again the same way, the hands pushing off the knees. m.seat 0 = stands .. 1 = sits. Whoever is first seen sitting has been sitting all along
+local function sm(a, b, x)
+	x = math.clamp((x - a) / (b - a), 0, 1)
+	return x * x * (3 - 2 * x)
+end
+function F.seat(T, c, dt, speed)
+	local m = c.m
+	local sits = T.sit ~= nil and not T.out and not T.sitK
+	if T.sit and not sits then m.seat = nil return end
+	if not m.seat then m.seat = if sits then 1 else 0 end
+	local q = m.seat
+	q = if sits then min(1, q + dt / 1.5) else max(0, q - dt * (1 + 1.5 * (speed or 0)) / 1.35)
+	m.seat = q
+	if q <= 0 then return end
+	if sits then m.seatHy = T.hy end
+	if q >= 1 then return end
+	local low = sm(0.36, 0.96, q)
+	T.hy = if sits then T.hy * low else T.hy + (m.seatHy or -1) * low
+	T.hz = (if sits then 0 else T.hz * (1 - q)) + -0.70 * sm(0.02, 0.34, q) + 0.85 * sm(0.40, 0.94, q)
+	local bow = sm(0.30, 0.62, q) * (1 - sm(0.74, 1, q))
+	T.hrx -= 0.42 * bow
+	T.crx -= 0.26 * bow
+	T.nrx += 0.40 * bow
+	T.sit, T.seatR, T.seatL = 1, sm(0, 0.20, q), sm(0.15, 0.36, q)
+	if sits then
+		local k = 1 - sm(0.30, 0.66, q)
+		for _, s in { "R", "L" } do -- the arms hang until he bends
+			T["ax" .. s] += (0.02 - T["ax" .. s]) * k
+			T["ay" .. s] += (-1.43 - T["ay" .. s]) * k
+			T["az" .. s] += (-0.10 - T["az" .. s]) * k
+		end
+	else
+		local k = sm(0.35, 0.7, q)
+		for _, s in { "R", "L" } do -- a push off the knees
+			T["ax" .. s] += (-0.06 - T["ax" .. s]) * k
+			T["ay" .. s] += (-1.06 - T["ay" .. s]) * k
+			T["az" .. s] += (-0.72 - T["az" .. s]) * k
+		end
+	end
+end
 function F.build(H)
 	local ss, hash, noise, hand, wrist, hang, mood, pulse = H.ss, H.hash, H.noise, H.hand, H.wrist, H.hang, H.mood, H.pulse
 	local function lerp(a, b, t) return a + (b - a) * t end
@@ -112,6 +153,15 @@ function F.build(H)
 	local OWN = { -- the ways of standing that belong together in one person; the first is his usual one
 		{ "down", "belt", "elbow" }, { "clasp", "down", "wrist" }, { "belt", "down", "hip" }, { "behind", "half", "down" }, { "elbow", "hip", "down" }, { "hip", "down", "belt" }, { "down", "half", "elbow" }, { "half", "behind", "belt" },
 		{ "belt", "behind", "down" }, { "hip", "elbow", "belt" }, { "hips", "down", "hip" }, { "wrist", "elbow", "down" },
+	}
+	-- and who stands how (2 Jan: dealt by chance, Osric and Fred both had their arms behind them, like one man copied). Anybody not named here: by chance, as before
+	local STANDS = {
+		wat = { "down", "belt", "half" }, nan = { "clasp", "down", "elbow" }, hob = { "belt", "down", "hip" }, bess = { "clasp", "down", "elbow" }, jory = { "belt", "hip", "down" }, mags = { "elbow", "down", "hip" },
+		silas = { "wrist", "elbow", "down" }, enoch = { "behind", "down", "half" }, tam = { "belt", "down", "elbow" }, strake = { "half", "behind", "down" }, osric = { "elbow", "down", "wrist" }, nib = { "down", "wrist", "belt" },
+		brimble = { "belt", "clasp", "down" }, fitch = { "down", "half", "hip" }, tobias = { "belt", "down", "clasp" }, posy = { "wrist", "down", "elbow" }, ned = { "down", "belt", "hip" }, alf = { "hips", "down", "belt" },
+		fred = { "clasp", "down", "half" }, walter = { "hips", "down", "belt" }, percy = { "down", "half", "clasp" }, ben = { "belt", "elbow", "down" }, crake = { "behind", "clasp", "down" }, rafe = { "hip", "down", "belt" },
+		ann = { "clasp", "elbow", "down" }, dora = { "hip", "down", "clasp" }, ivy = { "down", "elbow", "wrist" }, granny = { "clasp", "wrist", "down" }, edie = { "clasp", "down", "wrist" }, moll = { "hips", "hip", "down" }, fenella = { "elbow", "clasp", "down" },
+		hollow = { "behind", "half", "down" }, collector = { "half", "down", "clasp" }, pip = { "down", "hips", "wrist" }, brack = { "belt", "hips", "down" }, tansy = { "elbow", "hip", "down" }, clerk = { "clasp", "down", "wrist" }, jack = { "belt", "down", "half" }, hugh = { "down", "belt", "elbow" },
 	}
 	local function touch(T, m, s, k, p, px, py, pz) -- a hand to a place given in his chest's own space
 		local S = m.sh[s]
@@ -293,8 +343,8 @@ function F.build(H)
 			wrist(T, "R", 0.1, 0.15, 0.85)
 		elseif not busy and (c.s.speed or 0) < 0.4 then
 			-- how he likes to stand: two or three ways of his own, changed as he shifts his weight; one he changes less than the other. Never two arms alike
-			local own = OWN[1 + floor(hash((m.whoN or seed) * 1.7 + 4) * #OWN * 0.999)]
-			local way2 = own[1 + floor(hash((m.stood or 0) * 3.3 + seed) ^ 1.5 * #own * 0.999)]
+			local own = STANDS[m.person] or OWN[1 + floor(hash((m.whoN or seed) * 1.7 + 4) * #OWN * 0.999)]
+			local way2 = own[1 + floor(hash((m.stood or 0) * 3.3 + seed) ^ 1.3 * #own * 0.999)]
 			if c.tone == "shy" or c.tone == "sad" then way2 = if hash(seed) > 0.5 then "clasp" else "wrist" end
 			if way2 == "behind" and not F.slim(c.s.girth) then way2 = "wrist" end
 			local a, b = "R", "L"
@@ -1662,7 +1712,7 @@ function F.build(H)
 				local kn, hp = m["knee" .. s], m["hipJ" .. s]
 				local along = 0.74 + 0.10 * noise(t * 0.2, c.seed + (if s == "R" then 6 else 9))
 				local p = hp:Lerp(kn, along) + Vector3.new(0, 0.30, 0)
-				touch(T, m, s, 1, m.chestCF:PointToObjectSpace(p), 0.9, -0.2, 0.6)
+				touch(T, m, s, sm(0.45, 0.95, m.seat or 1), m.chestCF:PointToObjectSpace(p), 0.9, -0.2, 0.6)
 				wrist(T, s, 0.30, 0.05, 0.30 + 0.12 * noise(t * 0.4, c.seed + 12))
 			end
 		end
