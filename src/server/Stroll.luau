@@ -240,7 +240,7 @@ local function posts()
 			Prompt.make(part, { action = "Read the signpost", object = "Where to?", dist = 12, name = "Signpost" }, function(p) Net.fire(p, "Open", "Map", { go = true }) end)
 		end
 		local q = part and part:FindFirstChild("Signpost")
-		if q then q.Enabled = WM.free(D) and WM.count(D) > (if (D.stage or 1) >= 2 then 2 else 1) end -- as soon as there is one place to go to
+		if q then q.Enabled = (D.stage or 1) >= 2 and WM.free(D) and WM.count(D) > 2 end -- as soon as there is one place to go to
 		if q and q.Enabled and D.flags and not D.flags.mapTold and D.day >= 2 and D.phase == "Dawn" and #Players.list() > 0 then -- once: there is a map, and a road
 			D.flags.mapTold = true
 			State.patch({ flags = D.flags })
@@ -251,7 +251,7 @@ end
 local asked = {} -- [player] = the map has opened by itself at this end of the road; again when he has been away from it
 local function watch()
 	posts()
-	local open = WM.free(D) and WM.count(D) > (if (D.stage or 1) >= 2 then 2 else 1)
+	local open = (D.stage or 1) >= 2 and WM.free(D) and WM.count(D) > 2 -- not from the forest road: on day two Jamie was led from his new cart to the felled oak, in the dark, and nothing there told him what to do (his picture, 2 Jan 16:08)
 	for _, p in Players.list() do
 		if not Stroll.away[p] and not busy[p] then
 			local now = open and atEnd(p)

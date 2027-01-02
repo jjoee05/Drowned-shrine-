@@ -121,6 +121,34 @@ function cues.warded(d)
 	local left = math.ceil((d.k or 0) * 5)
 	for i, p in w.stakes do if i % 5 + 1 > left and p.Color ~= Color3.new(0.14, 0.1, 0.08) then p.Color = Color3.new(0.14, 0.1, 0.08) end end -- the spent ones are burnt black
 end
+-- the quill: how many times he has signed, in ink, by the crosshair
+local ink: any = nil
+function cues.signed(d)
+	local pg = Players.LocalPlayer:FindFirstChild("PlayerGui")
+	if not pg then return end
+	if not ink then
+		ink = Instance.new("ScreenGui")
+		ink.Name, ink.IgnoreGuiInset, ink.ResetOnSpawn, ink.DisplayOrder = "Signed", true, false, 5
+		for i = 1, 3 do
+			local l = Instance.new("TextLabel")
+			l.Name, l.AnchorPoint, l.BackgroundTransparency = "S" .. i, Vector2.new(0.5, 0.5), 1
+			l.Size, l.Position = UDim2.fromOffset(30, 34), UDim2.new(0.5, 54 + i * 17, 0.5, -4)
+			l.Font, l.TextSize, l.Text, l.Rotation = Enum.Font.Antique, 34, "/", 8
+			l.TextColor3, l.TextStrokeColor3, l.TextStrokeTransparency = Color3.fromHex("#b9ccff"), Color3.fromHex("#10182c"), 0.3
+			l.Parent = ink
+		end
+		ink.Parent = pg
+	end
+	local stamp = os.clock()
+	ink:SetAttribute("At", stamp)
+	for i = 1, 3 do
+		local l = ink:FindFirstChild("S" .. i)
+		l.Visible = i <= d.n
+		l.TextColor3 = Color3.fromHex(if d.n >= 3 then "#ffffff" else "#b9ccff")
+	end
+	Me.sound("quill", nil, { pitch = 0.9 + 0.12 * d.n, vol = 0.5 })
+	task.delay(4, function() if ink:GetAttribute("At") == stamp then for _, l in ink:GetChildren() do l.Visible = false end end end)
+end
 function cues.fan(d) Kind.fan(d.from, d.dir, d.r, d.cos, Draw.color(d.color), d.r > 14) end
 function cues.combat(d)
 	if d.on == true then return end
