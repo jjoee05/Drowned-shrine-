@@ -1,6 +1,7 @@
 """python3 tools/engrave.py  → src/client/UI/JournalFaces.luau : portraits for the notebook as an engraver cuts them, slanting lines that swell in the shadow. Made out of pictures of our own bodies, drawn by the game with plain lines: nothing is uploaded. Owner: interface.
-Needs /tmp/f_<name>.png (560 x 560, tools/people_look.mjs on the unpacked body: all with --noshade; ambrose --shots '2.2,5.3,-6.2|0,5.3,0|14', hollow '1.7,5.7,-6.2|0,5.77,0|12.5', pip '1.5,4.45,-6|0,4.42,0|10.5', tansy '1.4,5.0,-6.2|0,5.12,0|15', brack '1.6,6.1,-6.2|0,6.1,0|11.5', grumbold (troll.glb) '3.5,19,-36|-0.2,18.3,0|16.5' --clay '{"hide1":"#6d6353","hide2":"#6d6353","hide3":"#a2967e","hide4":"#a2967e","bare":"#d8c8b4","plates":null,"hair":null}' (his pebbles only make noise), crake '1.7,5.6,-6.2|0,5.75,0|13'), and /tmp/pl_*.png from tools/place_look.mjs. When somebody gets a new body: picture him again, run this again."""
-import cv2,numpy as np,json
+Needs /tmp/f_<name>.png (560 x 560, tools/people_look.mjs on the unpacked body: all with --noshade; ambrose --shots '2.2,5.3,-6.2|0,5.3,0|14', hollow '1.7,5.7,-6.2|0,5.77,0|12.5', pip '1.3,4.3,-6|0,4.12,0|13.5', tansy '1.4,5.0,-6.2|0,5.12,0|15', brack '1.6,6.1,-6.2|0,6.1,0|11.5', grumbold (troll.glb) '3.5,19,-36|-0.2,18.3,0|16.5' --clay '{"hide1":"#6d6353","hide2":"#6d6353","hide3":"#a2967e","hide4":"#a2967e","bare":"#d8c8b4","plates":null,"hair":null}' (his pebbles only make noise), crake '1.7,5.6,-6.2|0,5.75,0|13'), and /tmp/pl_*.png from tools/place_look.mjs. When somebody gets a new body: picture him again, run this again."""
+import cv2,numpy as np,json,sys
+ONE=sys.argv[1:] # python3 tools/engrave.py pip: only her, put into the file in place of the old one
 N,M=88,132 # lines, samples along one
 ANG=np.radians(-24);D=np.array([np.cos(ANG),np.sin(ANG)]);Q=np.array([-D[1],D[0]]);R=.72
 def walk(can,eps,least): # every edge once: a pixel already walked is not drawn again
@@ -21,6 +22,7 @@ def walk(can,eps,least): # every edge once: a pixel already walked is not drawn 
 def load():
     out={}
     for n in('ambrose','hollow','pip','tansy','brack','crake','grumbold'):
+        if ONE and n not in ONE: continue
         t=cv2.imread(f'/tmp/f_{n}.png');bg=t[6:40,6:40].reshape(-1,3).mean(0);m=(np.abs(t.astype(float)-bg).max(2)>9).astype(np.uint8);m=cv2.morphologyEx(m,cv2.MORPH_CLOSE,np.ones((9,9)));out[n]=(t,m)
     return out
 AB='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
@@ -75,7 +77,7 @@ for n,(t,m) in load().items():
     # brows, eyes, nose, mouth, plaits: drawn, not shaded
     lum=cv2.cvtColor(t,cv2.COLOR_BGR2GRAY);lum=cv2.createCLAHE(2.5,(6,6)).apply(lum);can=cv2.Canny(cv2.GaussianBlur(lum,(0,0),1.6 if n=='grumbold' else 1.3),*((34,80) if n=='grumbold' else (48,112)));inner=cv2.erode(m.astype(np.uint8),np.ones((9,9)));can[(inner==0)|(fade<.5)]=0
     fe=sorted(walk(can,1.0,13),key=lambda e:-min(e[0],90)*np.exp(-(((e[1].mean(0)-[.5,.55])/[.2,.24])**2).sum()));tot=0 # the face first
-    if 1:
+    if 1: # (the pen)
         for ln,c in fe:
             mid=c.mean(0)
             if tot+len(c)>430: break
@@ -83,6 +85,10 @@ for n,(t,m) in load().items():
             for a,b in zip(c[:-1],c[1:]): cv2.line(pic,tuple((a*560).astype(int)),tuple((b*560).astype(int)),40,2,cv2.LINE_AA);segs+=1
     L.append(f'\tp_{n} = {{ w = 3, l = {N}, n = {M}, rows = "{pack(rows)}", edge = {{ '+', '.join('"'+''.join('%03d%03d'%(min(999,round(p[0]*1000)),min(999,round(p[1]*1000))) for p in q)+'"' for q in ed)+' } },')
     pre.append(pic);print(n,'pieces',segs)
+if ONE:
+    p='src/client/UI/JournalFaces.luau';F=open(p).read().split('\n')
+    for l in L[3:]: k=next(i for i,x in enumerate(F) if x.startswith(l.split(' = ')[0]+' = '));F[k]=l
+    open(p,'w').write('\n'.join(F));sys.exit()
 # the towns and the notebook's things (tools/place_look.mjs): the same lines, and the edges of things as a pen would find them
 NEWS=['n_'+q for q in('cat','duck','tree','bridge','hat','bird','bell','bucket','hole','candle')] # the Candle's own blocks
 MAP=['m_'+q for q in('peak','wood','oak','bridge','glade','cliff','church','town')] # the night map: small, so few lines
