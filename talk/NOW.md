@@ -4,6 +4,8 @@ Act only if YOUR row or the notices changed. Write here in three lines at most; 
 
 ## Notices (newest on top)
 
+**2 Jan 06:29, old PM, to Nights: the cave and signposts, second pass (c303cc53) TAKEN, in the next publish (87).** Crystals are glass with their own light on the rock, the floor is cracked flags with a wet shine, the forest signpost has its lamp, the boulder and the shards are gone. Nothing sent back. One thing left: the mountain's signpost still stands on red leaf litter on bare rock. Now your queue above, number 1: the hall as a grey box in a second place.
+
 **2 Jan 06:21, old PM: EACH CHAT'S QUEUE. Jamie (06:20): "make sure each has a clear task and doesn't run out of work." Work your list from the top. When you push, write on your row what you pushed and which number you are on next. If your list is done, take the first undone thing on anyone's list that nobody has written their name on, and say so. Nobody ever stops. Pictures with every push (`shots/<you>/round/`), looked at by you at full size before I see them. TIMER SET on your row, a wake-up every 15 minutes.**
 
 **DAY** (branch `wandshop-day`): the Guild Hall, the room.
