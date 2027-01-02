@@ -108,4 +108,12 @@ export default k=>{const out=[];
   for(const s of[0,1])c.grid((v,u)=>{const q=f(u,v);return s?[q[0],q[1],q[2]+.03]:q},26,34,{flip:!s,c:(v,u)=>{const e=.012,z=f(u,v)[2],zx=f(min(1,u+e),v)[2]-f(max(0,u-e),v)[2];return(s?.5:1)*(.86+2.3*zx)*lerp(1.08,.72,v)*(.9+.2*N(u*9,v*9,7))}});
   for(const s of[-1,1])add(n,put(new T.SphereGeometry(.13,10,7),s*(W/2-.12),2.46,-.14));
   mk('hall_veil',5.2,[['linen',c,{mat:'Fabric',color:'#8a8378'}],['nails',n,{mat:'Metal',color:'#3a342e',shadow:false}]])}
+ // window_stand: for one wand in the emporium's great window (Shared/GreatWindow): a turned walnut foot with a brass rim, two forked arms that hold a wand leaning at 35 degrees with its tip to the right, a small hooded lamp on a swan's neck. 2.9 high, front = -Z (the street). The wand's middle: (0, 1.15, -.12)
+ { const w=new Bag(null),b=new Bag('room_brass'),l=new Bag(null),t=.61;
+  add(w,lathe([[0,0],[.72,0],[.74,.07],[.66,.14],[.6,.17],[.5,.3],[.3,.38],[.2,.44],[0,.44]],26));add(b,put(new T.TorusGeometry(.67,.035,7,34),0,.145,0,PI/2));
+  add(b,lathe([[0,.42],[.13,.42],[.09,.5],[.055,.6],[.05,.72],[0,.72]],12));
+  const at=(s)=>[s*.55*cos(t),1.15+s*.55*sin(t),-.12];for(const s of[-1,1]){const[x,y,z]=at(s);add(b,tube([[0,.68,0],[x*.5,lerp(.68,y,.35),.03],[x,y-.2,z+.02]],.035,12,7));for(const q of[-1,1])add(b,tube([[x,y-.2,z+.02],[x-q*.05*sin(t),y-.12,z+q*.1],[x-q*.02,y+.04,z+q*.12]],.026,8,6));add(b,put(new T.SphereGeometry(.05,9,7),x,y-.2,z+.02))}
+  add(b,tube([[.1,.3,.4],[.12,1.2,.55],[.08,2.1,.5],[0,2.62,.2],[0,2.62,-.12],[0,2.5,-.2]],.032,26,7));add(b,put(lathe([[.05,.2],[.09,.16],[.26,-.06],[.28,-.1],[.25,-.09],[.06,.13]],20),0,2.4,-.2,.25));
+  add(l,put(new T.SphereGeometry(.1,12,9),0,2.33,-.22));
+  mk('window_stand',2.9,[['foot',w,{color:'#3b2218'}],['brass',b,{mat:'Metal',color:'#e2b765',shadow:false}],['glow',l,{mat:'SmoothPlastic',color:'#6a5a44',slot:'glow',shadow:false}]])}
  return out};
