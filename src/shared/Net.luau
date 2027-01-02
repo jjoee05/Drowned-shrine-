@@ -20,6 +20,7 @@ Net.names = {
 	"Loading", -- ({on|need|keys|go, id}) the loading screen: server/LoadGate ↔ client/Loading
 	"Haggle", -- ({offer, patience, beat, max})
 	"Person", -- looking at somebody in the Guild Hall, both ways, see server/HallPeople
+	"TitleHall", -- client → from the title to the Guild Hall, see server/HallTitle
 	"Greet", -- client → one of the four gestures, see server/HallPeople
 	"Slip", -- a yes-or-no slip, both ways, see server/HallPeople
 	"Duel", -- the Proving Floor, both ways, see server/HallDuel
