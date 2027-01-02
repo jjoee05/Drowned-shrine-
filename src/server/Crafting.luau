@@ -200,6 +200,7 @@ local function join(p, id)
 	if #j.crew >= math.min(4, #Players.list()) then task.delay(0.4, launch, j) end
 	return true
 end
+Crafting.asked = false -- the first day: somebody stands there and has asked, and there is no wand (server/Customers.firstAsk). Then the bench is open though the day has begun
 function Crafting.joinAny(p): boolean
 	for id, j in jobs do if j.lobby and join(p, id) then return true end end
 	return false
@@ -211,8 +212,8 @@ local function start(p, d)
 		return
 	end
 	local phase = State.data.phase
-	if phase ~= "Dawn" and phase ~= "Demo" then -- Jamie: wands are made in the morning, all together; the day is for customers
-		Cast.toast("craft_morning", {}, if phase == "Day" and (State.data.customersLeft or 0) > 0 then "Wands are made before we open. There are people waiting." else "Wands are made before we open.", "info", "wand", { p })
+	if (phase ~= "Dawn" or State.data.day == 1) and phase ~= "Demo" and not Crafting.asked then -- Jamie: wands are made in the morning, all together; the day is for customers
+		Cast.toast("craft_morning", {}, if State.data.day == 1 and next(State.data.wands) == nil then "Nobody has asked for a wand yet. Somebody will." elseif phase == "Day" and (State.data.customersLeft or 0) > 0 then "There is somebody waiting. Serve them first." else "Wands are made before we open.", "info", "wand", { p })
 		return
 	end
 	if Crafting.busy(p) then return end

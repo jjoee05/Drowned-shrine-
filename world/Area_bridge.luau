@@ -233,6 +233,8 @@ return function(Kit)
 	Still.pines(kit, land, { n = 7, x0 = -60, x1 = 60, z0 = 44, z1 = 100, s0 = 0.8, s1 = 1.05, gap = 24, near = true, placed = put, ok = clear })
 	Still.pines(kit, land, { n = 24, x0 = -84, x1 = 84, z0 = 46, z1 = 108, s0 = 0.65, s1 = 1.1, gap = 12, placed = put, ok = clear })
 	Still.pines(kit, land, { n = 34, x0 = -88, x1 = 88, z0 = -112, z1 = -44, s0 = 0.7, s1 = 1.25, gap = 11, placed = put, ok = clear })
+	-- turn round where you arrive: the land ended there at a bare rim, and behind it was nothing. The wood goes on over the rim
+	Still.pines(kit, land, { n = 30, x0 = -96, x1 = 96, z0 = 107, z1 = 124, s0 = 0.75, s1 = 1.3, gap = 6.5, placed = put, ok = function(x, z) return math.abs(x - 12) > 4 or z > 114 end })
 	local bank = function(x, z) return math.abs(z - mid(x)) > 40 and trail(x, z) > 6 and trailN(x, z) > 6 and goat(x, z) > 6.5 end
 	Set.scatter(kit, land, { n = 120, x0 = -82, x1 = 82, z0 = -104, z1 = 106, gap = 6, region = bank, keep = { { 12, 98, 6 } }, list = {
 		{ "grass_tuft", 0.9, 1.8, lean = 0.8 }, { "grass_tuft", 0.9, 1.8, lean = 0.8, colors = { leaf = "#7d8656" } }, { "fern", 0.7, 1.3, lean = 0.7 }, { "bush_a", 0.7, 1.2 }, { "bush_b", 0.7, 1.2, colors = { leaf = "#6a7444" } }, { "rock_b", 0.8, 1.8, lean = 0.8, sink = 0.3 }, { "flowers_b", 0.8, 1.2, lean = 0.6 },

@@ -92,8 +92,8 @@ return function(ui)
 			text(c, "Finding last night's ledger…", 20, 0, 460, 96, { font = F.hand, size = 36, align = "c", v = "m" })
 		elseif not host then
 			local c = Theme.slate(menu, 10, 20, 600, 150, { seed = 6, rot = -0.8 })
-			text(c, (t.hostName or "The shopkeeper") .. " has the key", 20, 14, 560, 60, { font = F.head, size = 42, align = "c", v = "m", scaled = true })
-			text(c, "The shutters go up in a moment.", 20, 78, 560, 50, { font = F.hand, size = 32, align = "c", v = "m", color = C.inkSoft })
+			text(c, (t.hostName or "The shopkeeper") .. " goes first", 20, 14, 560, 60, { font = F.head, size = 42, align = "c", v = "m", scaled = true })
+			text(c, "We open in a moment.", 20, 78, 560, 50, { font = F.hand, size = 32, align = "c", v = "m", color = C.inkSoft })
 		elseif confirm then
 			local c = Theme.slate(menu, 0, 0, 620, 130, { seed = 7, rot = 0.5, tone = "rose" })
 			text(c, "Start again from the stool?", 20, 12, 580, 54, { font = F.head, size = 42, align = "c", v = "m" })

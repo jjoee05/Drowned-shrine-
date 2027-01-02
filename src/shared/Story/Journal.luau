@@ -14,7 +14,7 @@ Journal.people = {
 	{ id = "grumbold", title = "Grumbold", text = "Lives under the bridge, and is under the impression that he is the bridge. Throws rocks. Would like them back.", chapter = 2 },
 } :: { any }
 Journal.towns = {
-	{ id = "Crookwick", title = "Crookwick", text = "Here. Built on a slope, so everything rolls down to Lantern Lane in the end. Market on Thursday." },
+	{ id = "Crookwick", title = "Crookwick", text = "Nine miles on, where the road comes out of the trees. Built on a slope, so everything rolls down to Lantern Lane in the end. Market on Thursday." },
 	{ id = "Saltmarrow", title = "Saltmarrow", text = "On the sea, a day east. Salt pans, gulls, widows' walks. No tree taller than a man: the wind sees to that." },
 	{ id = "Oakhanger", title = "Oakhanger", text = "In the woods, half a day north. Charcoal burners and sawyers. No river, one well, and everybody knows whose turn it is." },
 	{ id = "High Tarn", title = "High Tarn", text = "Up the cliff road, a day and a half. Sheep, slate, and snow on the tops before anybody is ready." },
@@ -24,7 +24,7 @@ Journal.almanac = {
 	{ id = "coach", title = "The coach", text = "From Saltmarrow on Tuesdays and Fridays. Nothing comes down from High Tarn on wheels: you walk, or you ride a sheep." },
 	{ id = "tide", title = "The tide", text = "Saltmarrow harbour dries right out at low water. The boats go on the morning tide or not at all." },
 	{ id = "lamps", title = "The lamps", text = "Lantern Lane has thirty-one, lit at dusk from the bridge end up. Never before dusk: oil costs money." },
-	{ id = "shoplamps", title = "The shop lamps", text = "Thirteen, over the old wandmakers' doors. They are not the Lane's, nor on the lamplighter's round. They have not taken a flame since 297." },
+	{ id = "shoplamps", title = "The shop lamps", text = "Thirteen, over the old wandmakers' doors. They are not the Lane's, nor on the lamplighter's round. They have not taken a flame since 297.", chapter = 2 },
 	{ id = "guild", title = "The Guild", text = "The Wandmakers' Guild Hall has been shut since the Quiet Night in 297. No examinations, no licences, no dinners." },
 	{ id = "frost", title = "First frost", text = "High Tarn by October. Crookwick by the end of November. Saltmarrow hardly at all." },
 	{ id = "bells", title = "The bells", text = "St Bride's-under-Water flooded in 301. Nobody has rung its bells on purpose since." },
@@ -57,7 +57,7 @@ Journal.story = {
 } :: { any }
 -- WHAT WE KNOW (talk/10_STORY.md, 3): the whole story in six lines, one a chapter, learnt when it is found out and not before. Who has skipped every word can read these. thing = its engraving (UI/JournalFaces)
 Journal.known = {
-	{ thing = "k_stool", text = "Nobody has made a wand on this street for fifteen years. We are the first." },
+	{ thing = "k_stool", text = "Nobody has made a wand on this road or at the end of it for fifteen years. We are the first." },
 	{ thing = "k_snuff", text = "A wand we sold put out every light in a house. Somebody is using them.", flag = "seen_wand_back" },
 	{ thing = "k_door", text = "Thirteen wandmakers vanished in one night. Our shop was Ambrose's.", flag = "seen_c3_dawn1" },
 	{ thing = "k_list", text = "The list of seven cores is in the Inspector's own hand.", flag = "list_found" },

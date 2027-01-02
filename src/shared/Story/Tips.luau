@@ -1,4 +1,5 @@
 --!strict
+-- On the road (chapter 1) nobody has a counter, a ceiling or a fight behind him yet: what speaks of them waits for chapter 2 (front, the sense sweep of 2 Jan).
 -- LOADING / TITLE TIPS (pure). Owner: writer. Tips.list = {string}; Tips.pick(rng, chapter) -> string. Entries may be {chapter=n, text=...} (only from that chapter).
 local Util = require("./Util")
 local Tips = {}
@@ -7,19 +8,19 @@ Tips.list = {
 	"Everybody likes something: a wood, a feather, a certain sort of weight. They'll tell you, if you put it in their hand.",
 	"People come back. Remember what you sold them. They will.",
 	"Hold a wand up to the lantern before you hand it over. They're going to.",
-	"If somebody does something odd at the counter, do something back.",
-	"Refusing somebody costs a sulk. Selling them the wrong thing costs a ceiling.",
+	"If somebody does something odd while they wait, do something back.",
+	{ chapter = 2, text = "Refusing somebody costs a sulk. Selling them the wrong thing costs a ceiling." },
 	"Oak forgives a heavy hand. Birch keeps a diary.",
 	"Bad wands sell too. Somebody has to buy the worst one.",
-	"A given core purrs. A taken core pulls.",
-	"At night, you can leave whenever you like. The lantern has never told anybody.",
-	"A friend on the floor is worth more than a bag on your back.",
-	"Dodge late. Early is only moving.",
-	"Three in time, and the third one means it.",
-	"Hold the spell until it flashes white. Then don't.",
-	"Somebody behind a guard is waiting for you to be impatient. Be heavy instead.",
-	"What a wand does in a fight was decided at your bench. The core knows.",
-	"A ward raised just as the glint turns white sends the spell home.",
+	{ chapter = 2, text = "A given core purrs. A taken core pulls." },
+	{ chapter = 2, text = "At night, you can leave whenever you like. The lantern has never told anybody." },
+	{ chapter = 2, text = "A friend on the floor is worth more than a bag on your back." },
+	{ chapter = 2, text = "Dodge late. Early is only moving." },
+	{ chapter = 2, text = "Three in time, and the third one means it." },
+	{ chapter = 2, text = "Hold the spell until it flashes white. Then don't." },
+	{ chapter = 2, text = "Somebody behind a guard is waiting for you to be impatient. Be heavy instead." },
+	{ chapter = 2, text = "What a wand does in a fight was decided at your bench. The core knows." },
+	{ chapter = 2, text = "A ward raised just as the glint turns white sends the spell home." },
 	"A wand that explodes has told you something. It has told everybody something.",
 	"Walk round the puddles. There's a whole sky in there, and you've got good boots on.",
 	"If all the lamps go out at once, it isn't the wind.",

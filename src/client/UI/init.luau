@@ -291,7 +291,8 @@ function UI.init()
 	end)
 	Net.on("CraftBegin", function(job)
 		if curName == "Bench" and cur.more and cur.more(job) then return end
-		UI.open("Bench", job)
+		local door = script.Parent:FindFirstChild("BenchDoor") -- one leans over the bench one stands at (day); it opens it in the dark
+		if door then require(door).enter(function() UI.open("Bench", job) end) else UI.open("Bench", job) end
 	end)
 	Net.on("CraftReveal", function(r)
 		if type(r) ~= "table" then return end

@@ -164,6 +164,8 @@ kit:prop("boulder", land.lean(q[1], q[2], r(0, 360), 0.6, -0.5 * q[3]), nil, q[3
 	Set.scatter(kit, land, { n = 74, x0 = -96, x1 = -22, z0 = -25, z1 = 25, gap = 3.6, region = function(x, z) local a = math.abs(z) return a > 10.5 + 2.5 * fbm(x, z, 9, 3) and near(x, z) > 5 end, list = {
 		{ TREES.fern, 0.6, 1.2, lean = 0.7 }, { "grass_tuft", 0.9, 1.7, lean = 0.8 }, { "grass_tuft", 0.8, 1.5, lean = 0.8 }, { TREES.bush, 0.5, 0.85 }, { "rock_b", 0.4, 1.1, lean = 0.8, sink = 0.2 }, { "rock_c", 0.4, 0.9, lean = 0.8, sink = 0.2 } } })
 	for i, q in { { -53, 13.5, 70, 0.8 }, { -71, -14, 110, 0.9 }, { -36, -15, 25, 0.7 } } do kit:prop(if i == 3 then "stump" else "log", land.at(q[1], q[2], q[3], -0.15), nil, q[4]) end
+	-- the slope one looks at on arriving, and comes back to when the tree is gone: grown over, not a brown hill (2 Jan)
+	Ground.understory(kit, land, { n = 34, x0 = -34, x1 = 44, z0 = 9, z1 = 48, gap = 5.6, region = function(x, z) return near(x, z) > 3.2 and lane(x, z) < 0.1 and (x - CX) ^ 2 + (z - CZ) ^ 2 > 64 and x * x + z * z > 150 end })
 	Ground.understory(kit, land, { n = 90, x0 = -98, x1 = 98, z0 = -98, z1 = 104, gap = 6.5, region = function(x, z) return near(x, z) > 5 and lane(x, z) < 0.1 and math.sqrt(x * x + z * z) > 20 and math.sqrt((x - CX) ^ 2 + (z - CZ) ^ 2) > 10 end })
 	Set.ringWall(kit, O, 0, 0, 108, 112, -8, 70, 20)
 	Set.walk(kit, land, at, 0.4, 0.97, "oak path")

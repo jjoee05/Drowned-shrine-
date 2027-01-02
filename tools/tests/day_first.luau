@@ -9,33 +9,32 @@ for _, seed in { 3, 5, 8 } do
 	local team = Bots.team()
 	Bots.add(S, team, "Ada", { skill = 0.8 })
 	local M = function(k) return S.require("src/" .. k .. ".luau") end
-	local D, C, Cast = M("server/State").data, M("server/Customers"), M("server/Cast")
-	local t, open, waits, seen, before = 0, nil, {}, {}, 0
+	local D, C, Cast, Craft = M("server/State").data, M("server/Customers"), M("server/Cast"), M("server/Crafting")
+	local V3 = require("@lune/roblox").Vector3.new
+	local t, said, order, sold, gap, before, last = 0, {}, {}, nil, nil, 0, nil
 	while D.day <= 1 and D.phase ~= "Closing" and t < 900 do
 		S.run(0.25) t += 0.25
-		if D.phase == "Dawn" and D.day == 1 then
-			open = nil
-			for _, a in S.workspace.Actors:GetChildren() do if a:GetAttribute("Who") == "customer" or a.Name == "ambrose" then
+		if D.tut ~= last then last = D.tut table.insert(order, tostring(D.tut)) if last == "sold" then sold = t end end
+		if Craft.busy() then check(order[#order] == "asked", `seed {seed}: a wand is being made and nobody has asked ({order[#order]})`) end
+		if D.phase == "Day" then
+			if D.tut == "asked" or D.tut == "made" then for _, a in S.workspace.Actors:GetChildren() do if a:GetAttribute("Who") == "customer" then
 				local d = (a.Position - Cast.spot("Customer").Position).Magnitude
 				if d > 12 and d < 27 then before += 1 end
-			end end
-		elseif D.phase == "Day" then
-			open = open or t
+			end end end
 			local q = C.current()
-			if q and not seen[q] and (q.stage == "hello" or q.stage == "talking") then
-				seen[q] = true
-				table.insert(waits, t - open)
-				local d = ((q.e.actor.Position - Cast.spot("Customer").Position) * require("@lune/roblox").Vector3.new(1, 0, 1)).Magnitude
-				check(d < 3, string.format("seed %d: he talks from %.0f studs away", seed, d))
+			if q and not said[q] and (q.stage == "hello" or q.stage == "talking" or q.stage == "waiting") then
+				said[q] = true
+				if sold and not gap then gap = t - sold end
+				check(((q.e.actor.Position - Cast.spot("Customer").Position) * V3(1, 0, 1)).Magnitude < 3, `seed {seed}: he talks from far away`)
 			end
 		end
 	end
-	local l = {}
-	for i, w in waits do l[i] = string.format("%.1f", w) end
-	print(`seed {seed}: seconds from the open shop to the first word: {table.concat(l, ", ")}; stood waiting in the dark {before / 4} s`)
-	check(#waits >= 1, "nobody came") -- Ambrose hands over to his scene so fast that a look every quarter second can miss him
-	for _, w in waits do check(w <= 13, `somebody is waited for {w} s`) end
+	local o = table.concat(order, " ")
+	print(`seed {seed}: {o}; the second one speaks {gap} s after the first has paid, stood waiting in the dark {before / 4} s; the evening at {t} s`)
+	check(string.find(o, "come asked made sold asked made", 1, true) ~= nil, "not the right way round: " .. o)
+	check(gap and gap <= 16, `the second one is waited for {gap} s`)
 	check(before > 0, "nobody was ever seen waiting at the edge of the light")
+	check((D.flags.sold or 0) >= 2, "not two sold")
 end
 -- the first spell: four dead lanterns on the evening of the first day, lit by us, or by themselves if we only stand there
 for _, hit in { true, false } do
