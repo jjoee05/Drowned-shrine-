@@ -32,7 +32,7 @@ Journal.almanac = {
 	{ id = "registry", title = "The registry", text = "Open mornings. Shut Wednesdays. Hester Quill takes her dinner at twelve and nobody has ever seen her take it." },
 }
 Journal.story = {
-	{ id = "s1", title = "The Stool", text = "One stool, one knife, one bag of twigs. It's a start. It's barely a start.", chapter = 1 },
+	{ id = "s1", title = "The Cart", text = "One cart, one knife, one bag of twigs. It's a start. It's barely a start.", chapter = 1 },
 	{ id = "s_twig", title = "The Worst One", text = "Sold: one hedge twig, to a man in a very large hat. It coughed. He said it was for company.", chapter = 1, flag = "firstWand" },
 	{ id = "s_cert", title = "The First Certificate", text = "It has a letterhead, an address and the most beautiful signature: a V with a long hooked tail. We're pinning it up.", chapter = 1, flag = "seen_hollow_first" },
 	{ id = "s2", title = "The Wagon", text = "Four wheels, one of them square. People have started coming back. One of them brought a bun.", chapter = 2 },
