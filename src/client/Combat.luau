@@ -181,6 +181,27 @@ local function sweep(s)
 		if v.Magnitude < s.how.fan.r + 1.5 and (v.Magnitude < 3 or v.Unit:Dot(look.Unit) > s.how.fan.cos) then strike(s, nil, r.Position, other) end
 	end
 end
+-- MANY AT ONCE (WandArts: volley): spread like a hand, or two that start apart and meet
+local function volley(mine, q, size)
+	table.remove(shots)
+	mine.bolt.stop()
+	local cf = CFrame.lookAt(mine.from, mine.from + mine.dir)
+	for i = 1, q.n do
+		local o = table.clone(mine)
+		o.hits = {}
+		if q.cross then
+			o.weave, o.cross = cf.RightVector * (if i == 1 then -q.apart else q.apart), q.cross
+		else
+			local a = if i == 1 then 0 else (i - 2) / (q.n - 1) * 2 * math.pi
+			local off = if i == 1 then 0 else math.rad(q.wide)
+			o.dir = (cf * CFrame.Angles(math.sin(a) * off * 0.6, math.cos(a) * off, 0)).LookVector
+		end
+		local wall = Draw.ray(o.from, o.dir * RANGE)
+		o.wall, o.far, o.left = wall, if wall then wall.Distance else RANGE, 1
+		o.bolt = Draw.bolt(mine.color, size * (if q.n > 3 then 0.8 else 1))
+		table.insert(shots, o)
+	end
+end
 local BEAT_PITCH = { 1, 1.12, 1.34 }
 local function fire(charge, pressedAt, perfect)
 	local art = arts()
@@ -192,7 +213,7 @@ local function fire(charge, pressedAt, perfect)
 	if not heavy and pressedAt and R.beat < 3 and R.beat > 0 and Arts.inTime(pressedAt - castAt, st.rate) then beat = R.beat + 1 end
 	R.beat, R.beatT = if heavy then 0 else beat, now
 	local eye, look = Camera.ray()
-	local dir = if how.fan then look else assisted(eye, look)
+	local dir = if how.fan or how.curl then look else assisted(eye, look) -- who bends round corners is aimed by hand
 	local col = Draw.color(st.color)
 	local ring = if me:GetAttribute("Rival") then Arts.RING else 1
 	local speed = st.speed * how.speed * (1 + 0.25 * charge) * ring
@@ -215,8 +236,9 @@ local function fire(charge, pressedAt, perfect)
 	local tip = Viewmodel.tip and Viewmodel.tip() or eye + dir
 	if (tip - eye).Magnitude > 6 or (tip - eye).Magnitude < 0.05 then tip = (CFrame.lookAt(eye, eye + dir) * CFrame.new(0.5, -0.4, -1.4)).Position end
 	local size = (0.75 + charge * 1.5 + (if beat == 3 then 0.6 else 0)) * how.size
-	table.insert(shots, { seq = id, from = eye, tip = tip, dir = dir, speed = speed, t = 0, g = g, how = how, far = if g > 0 then RANGE else math.min(wall and wall.Distance or RANGE, how.reach or RANGE), wall = if how.reach and wall and wall.Distance > how.reach then nil else wall, bolt = Draw.bolt(col, size), charge = charge, color = col, element = art.element, hits = {}, beat = beat, perfect = perfect, left = if heavy then how.pierce + (if charge >= 0.95 then 1 else 0) elseif how.fan then how.pierce elseif beat == 3 then 2 else 1 })
+	table.insert(shots, { seq = id, from = eye, tip = tip, dir = dir, speed = speed, t = 0, g = g, bend = Arts.bend(how, dir, ring), how = how, far = if g > 0 or how.curl then RANGE else math.min(wall and wall.Distance or RANGE, how.reach or RANGE), wall = if how.reach and wall and wall.Distance > how.reach then nil else wall, bolt = Draw.bolt(col, size), charge = charge, color = col, element = art.element, hits = {}, beat = beat, perfect = perfect, left = if heavy then how.pierce + (if charge >= 0.95 then 1 else 0) elseif how.fan then how.pierce elseif beat == 3 then 2 else 1 })
 	local mine = shots[#shots]
+	if how.volley then volley(mine, how.volley, size) end
 	if how.fan then -- no bolt: whoever stands in front of me feels it a moment later
 		mine.bolt.stop()
 		table.remove(shots)
@@ -357,9 +379,12 @@ local function stepShots(dt)
 		s.t += dt
 		local b = math.min(s.speed * s.t, s.far)
 		local p0, p1 = s.from + s.dir * a, s.from + s.dir * b
-		if s.g > 0 then
+		if s.weave then -- two that swing out and meet
+			p0, p1 = p0 + s.weave * math.sin(math.pi * a / s.cross), p1 + s.weave * math.sin(math.pi * b / s.cross)
+		end
+		if s.bend then
 			local t0, t1 = a / s.speed, b / s.speed
-			p0, p1 = p0 - V3(0, s.g * t0 * t0 / 2, 0), p1 - V3(0, s.g * t1 * t1 / 2, 0)
+			p0, p1 = p0 + s.bend * (t0 * t0 / 2), p1 + s.bend * (t1 * t1 / 2)
 			local hit = (p1 - p0).Magnitude > 0.01 and Draw.ray(p0, p1 - p0) or nil
 			if hit then p1, s.wall, s.far = hit.Position, hit, b end
 		end
@@ -398,7 +423,7 @@ local function stepShots(dt)
 		end
 		local k = math.clamp(b / 14, 0, 1)
 		local shown = p1 + (s.tip - s.from) * (1 - k) ^ 2 -- leaves the wand, joins the line of sight
-		s.bolt.move(shown, if s.g > 0 and (p1 - p0).Magnitude > 0.01 then (p1 - p0).Unit else s.dir)
+		s.bolt.move(shown, if s.bend and (p1 - p0).Magnitude > 0.01 then (p1 - p0).Unit else s.dir)
 		local done = false
 		if friend then
 			strike(s, nil, hitAt, friend)
@@ -436,6 +461,7 @@ local function stepOthers(now)
 		else
 			local age = now - o.t0
 			local p = o.from + o.dir * o.speed * age - V3(0, o.drop * age * age / 2, 0)
+			if o.bend then p += o.bend * (age * age / 2) end
 			local struck = nil
 			if o.rival and age > 0 then
 				local c = o.rival.Character
@@ -627,7 +653,7 @@ function cues.bolt(d)
 	local tip = grip and (grip * CFrame.new(0, 0, -2)).Position
 	if tip and (tip - d.from).Magnitude > 9 then tip = nil end
 	local rival = who and who:GetAttribute("Rival")
-	others["f" .. seq] = { tip = tip, rival = rival and Players:GetPlayerByUserId(rival) or nil, from = d.from, dir = d.dir, speed = d.speed, t0 = workspace:GetServerTimeNow() - 0.05, life = if d.reach then d.reach / d.speed else 1.8, drop = d.drop or 0, color = Draw.color(d.color), bolt = Draw.bolt(d.color, 0.7 + (d.charge or 0) * 1.4) }
+	others["f" .. seq] = { tip = tip, rival = rival and Players:GetPlayerByUserId(rival) or nil, from = d.from, dir = d.dir, speed = d.speed, t0 = workspace:GetServerTimeNow() - 0.05, life = if d.reach then d.reach / d.speed else 1.8, drop = 0, bend = d.bend, color = Draw.color(d.color), bolt = Draw.bolt(d.color, 0.7 + (d.charge or 0) * 1.4) }
 end
 function cues.ebolt(d)
 	others[d.id] = { from = d.from, dir = d.dir, speed = d.speed, t0 = d.t0, life = d.life, drop = d.drop or 0, enemy = true, color = Draw.color(d.color), bolt = Draw.bolt(d.color, 0.7 + d.r * 0.45) }

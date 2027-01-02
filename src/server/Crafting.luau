@@ -80,9 +80,11 @@ end
 local twins = { day = 0, n = 0 }
 local function twin(wand, skill: number, made: { [string]: number }) -- made = how well each part of it was done. A wand does not carry that with it: for half a day every twin was a dud of 24 (31 Dec, tools/day_money)
 	local d = State.data
-	if d.phase ~= "Dawn" or d.stage < 2 or skill < Crafting.TWIN or (wand.rarity or 1) > 4 then return end
+	local pair = 0 -- TWIN SHOOTS, carried by anybody: a second one comes more easily, and once more in a morning
+	for _, p in Players.list() do local held = Players.wandOf(p) if held and held.pattern == "twins" then pair = 1 end end
+	if d.phase ~= "Dawn" or d.stage < 2 or skill < Crafting.TWIN - 0.12 * pair or (wand.rarity or 1) > 4 then return end
 	if twins.day ~= d.day then twins.day, twins.n = d.day, 0 end
-	if twins.n >= (Crafting.TWINS[d.stage] or 0) then return end
+	if twins.n >= (Crafting.TWINS[d.stage] or 0) + pair then return end
 	twins.n += 1
 	local scores = {}
 	for k, v in made do scores[k] = math.clamp(v - 0.06, 0, 1) end

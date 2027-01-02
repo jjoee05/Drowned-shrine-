@@ -120,7 +120,8 @@ local function one(t, rng) return t[math.min(#t, 1 + math.floor(rng() * #t))] en
 function Luck.oneIn(r: number, luck: number): number return math.max(1, math.floor(1 / math.max(Luck.odds(luck)[r].chance, 1e-9) + 0.5)) end
 -- THE KIND (Items.patterns, talk/12_WANDS.md): only what has been learned. Mostly one of this very step; one in five a humbler shape in this step's good wood: from town on luck never stops low again, and without this
 -- eighteen Commons would be dead. Is nothing of the step learned yet, the best below it. Wood and core always come from the step that was rolled: what a wand is worth does not change by this
-Luck.HUMBLE, Luck.HOME = 0.2, 0.7
+-- Craft, 2 Jan: none of that on the first day, nor for the lucky tenth. And HOME is no more than half, so that every wood and core an order of the Guild can ask for still comes (tools/tests/wands_kinds)
+Luck.HUMBLE, Luck.HOME = 0.2, 0.5
 function Luck.kinds(r: number, data): ({ any }, { any }) -- of this step, and humbler
 	local known, woods = (data.flags or {}).patterns or {}, POOL[r][1]
 	local own, low, top = {}, {}, 0
@@ -140,7 +141,8 @@ end
 function Luck.wand(r: number, rng, data)
 	local p = POOL[r]
 	local own, low = Luck.kinds(r, data)
-	local q = if #low > 0 and rng() < Luck.HUMBLE then one(low, rng) elseif #own > 0 then one(own, rng) else Items.pattern.twig
+	local plain = data.day == 1 or (data.flags or {}).wandsMade ~= nil and data.flags.wandsMade % 10 == 9 -- the tenth, as Luck.of counts it
+	local q = if #low > 0 and not plain and rng() < Luck.HUMBLE then one(low, rng) elseif #own > 0 then one(own, rng) else Items.pattern.twig
 	local woods = {}
 	for _, w in p[1] do if Items.holds(w, q.id) then table.insert(woods, w) end end
 	local wood, core = one(woods, rng), one(p[2], rng)
