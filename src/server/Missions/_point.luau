@@ -67,7 +67,7 @@ function Point.new(M, o)
 	end
 	function P.tell(p)
 		local pr, w = P.wand(p)
-		if M.ctx.net then pcall(M.ctx.net.fire, p, "Toast", { text = (if w then w.name else "Gran's old stick") .. ". " .. NightWand.words(M.id, w, pr), tone = "info", icon = "wand" }) end
+		if M.ctx.net then pcall(M.ctx.net.fire, p, "Toast", { text = (if w then w.name else "The old stick from under the seat") .. ". " .. NightWand.words(M.id, w, pr), tone = "info", icon = "wand" }) end
 	end
 	function P.spares(cf)
 		if not M.ctx.nextWand then return end
