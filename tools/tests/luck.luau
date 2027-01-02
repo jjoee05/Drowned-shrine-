@@ -14,6 +14,7 @@ for b = 1, 8 do
 	local pats = {} for _, q in Items.patterns do if q.art and q.ch <= math.max(1, b - 2) then pats[q.id] = 1 end end
 	local data = { stage = if b > 3 then b - 2 else 1, upgrades = { cart2 = b >= 2, cart3 = b >= 3 }, materials = mats, flags = { patterns = pats, wandsMade = 1 } }
 	local L = Luck.of(data)
+	check(b == 1 or Luck.NEWS[b] ~= nil, "nobody says what bench " .. b .. " brings")
 	for n, x in Luck.LOG do local q = table.clone(data) q.day, q.flags = 7, table.clone(data.flags or {}) q.flags.log = { day = 7, n = n } local a = Luck.of(q).total q.day = 8 check(a >= L.total and Luck.of(q).total == L.total, "a split log is worth " .. x .. ", for its own day only") end
 	check(Luck.level(data) == b, "level " .. b)
 	check(L.total > before, "luck does not rise at bench " .. b) before = L.total
