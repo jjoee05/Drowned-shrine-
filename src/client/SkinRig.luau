@@ -10,6 +10,7 @@ local Cloth = require(script.Parent.PeopleCloth)
 local SkinRig = setmetatable({}, { __index = Rig })
 SkinRig.__index = SkinRig
 local CF, PI = CFrame.new, math.pi
+local ID = CFrame.identity
 local HALF = CFrame.Angles(0, PI, 0) -- the importer turns the whole model round
 local defs = {}
 local function def(name, tpl)
@@ -168,16 +169,24 @@ function SkinRig:detail(near: boolean, fine: boolean, shade: boolean)
 end
 function SkinRig:apply(root)
 	Rig.apply(self, root)
-	local w = self.world
 	local base = root * HALF
 	self.base.CFrame = base
 	local coarse = self.coarse
 	for _, q in self.bones do
 		if coarse and q.small then continue end
-		local want = w[q.name]
-		if want then
-			local up = if q.parent then w[q.parent] else base
-			q.b.Transform = (up * q.rest):Inverse() * want
+		-- where a bone is in the world, seen from its parent at rest, is always (rest⁻¹ · off) · pose: the first half never changes, so it is worked out once. And a bone that has not moved is not touched: most fingers, most of the time (front, 2 Jan)
+		local k = q.k
+		if not k then
+			local d = self.d.bones[q.name]
+			if not d then continue end
+			local off = if self.scale ~= 1 then CF(d.off.Position * self.scale) else d.off
+			k = (if q.parent then q.rest else HALF * q.rest):Inverse() * off
+			q.k = k
+		end
+		local p = self.pose[q.name] or ID
+		if p ~= q.p then
+			q.p = p
+			q.b.Transform = k * p
 		end
 	end
 end
