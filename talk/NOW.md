@@ -567,4 +567,4 @@ The hall stays as it is, reached from the map. Its open faults wait. Nobody adds
 | folk d447e7c | people notice things; shawls | TAKEN. gaze, give, talks pass; nine bodies hold no pictures. `tools/tests/folk_hands` cannot find its file: fix the path |
 
 ## Live
-`wandshop-live` 6b8184e published 02 Jan 14:01 (all checks and the long run good). Base on it.
+`wandshop-live` 0b02537 published 02 Jan 14:38 (all checks and the long run good). Base on it.
