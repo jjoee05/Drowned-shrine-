@@ -192,7 +192,7 @@ return function(Kit, NAME, STEP)
 		Shop.sign(kit, T * CF(-0.15, 7.45, -1.15) * A(0, 0, 2.4), V(3, 0.78, 0.09), "WANDS", { back = "#7d5a48", color = "#cdbb8c", mat = "Wood", font = "Fondamento" })
 		Shop.sign(kit, T * CF(0.75, 6.98, -1.36) * A(0, 0, -4), V(1.7, 0.34, 0.06), "mostly sticks", { back = "#b8a27c", color = "#3a2618", mat = "Wood", font = "Kalam" })
 		kit:prop("room_candles", T * CF(1.95, 2.62, 0.5), nil, 0.62) kit:light(T * CF(1.95, 3.7, 0.3), { color = "#ffa24d", brightness = 1.7, range = 8, shadow = true })
-		kit:prop("real_lantern", T * CF(-1.75, 5.4, -1.2) * A(0, 70, 0)) kit:light(T * CF(-1.75, 5.6, -1.3), { color = "#ffb46b", brightness = 2.6, range = 16, shadow = true }) -- the key light of the whole place
+		kit:prop("real_lantern", T * CF(-1.75, 5.4, -1.2) * A(0, 70, 0)) kit:light(T * CF(-1.75, 5.6, -1.3), { color = "#ffb46b", brightness = 4.4, range = 30, shadow = true }) kit:light(T * CF(-2.3, 6.6, -3.2), { color = "#ffb46b", brightness = 2.2, range = 22 }) -- the key light of the whole place
 		kit:prop("coin_pile", T * CF(-1.95, 2.62, 0.75), nil, 0.34) kit:prop("mug", T * CF(1.35, 2.62, 0.85), nil, 0.85) kit:prop("wandbox_open", T * CF(-0.6, 2.68, 0.45) * A(0, 78, 0), { colors = { box = "#7a4a44" } }, 0.8)
 		kit:prop("real_stool", P(-0.2, 0, -2.2) * A(0, 40, 0)) kit:solid(P(-0.2, 1, -2.2), V(1.8, 2, 1.8))
 		kit:prop("real_crate", P(4, 0, -7.1) * A(0, 14, 0)) kit:prop("real_bucket", P(3.6, 1.19, -7.1) * A(0, 50, 0), nil, 0.8)

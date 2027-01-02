@@ -275,6 +275,7 @@ function One.build(kit, step)
 			end
 		end
 		for i = 0, 4 do local p = b(21.2 + i * 3.4, 24.4 + i * 3.4, 23.5, 28.2, 3.2, 3.3, "Neon", ({ "#857257", "#8c7552", "#7a6a52" })[i % 3 + 1], { shadow = false, collide = false, name = "Pane" }) kit:tag("LitWindow", p) kit:attr(p, "Lit", true) end -- its top lights glow, as all the windows of the Lane do
+		b(21, 38, 23.3, 28.4, 3.36, 3.44, "Fabric", "#3a2c22", NC) for i = 0, 5 do b(20.94 + i * 3.4, 21.1 + i * 3.4, 23.3, 28.4, 3.42, 3.52, "Wood", C.walnut, NC) end b(20.9, 38.1, 23.15, 23.4, 3.36, 3.6, "Wood", C.walnut, NC) -- from inside they are blinds, let down: it was a row of blank white sheets in the sky
 		kit:text(CF(29.5, 30.6, 2.35), V(16.5, 2, 0.12), "WANDMAKERS", { back = "#1f2f2a", color = "#e2b25a", font = "Fondamento", mat = "Wood" })
 		for _, y in { 29.5, 31.7 } do b(21, 38, y - 0.07, y + 0.07, 2.2, 2.45, "Metal", "#b98a3c", NC) end
 		for i = 0, 6 do local x = 21.8 + i * 2.57 kit:post(CF(x, 29.1, 2.1), 0.03, 0.6, "Metal", C.iron, NC) kit:ball(CF(x, 28.7, 2.1), V(0.24, 0.32, 0.24), "Neon", "#ffc27a", { shadow = false, collide = false }) end
