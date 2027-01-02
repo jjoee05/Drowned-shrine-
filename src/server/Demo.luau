@@ -246,7 +246,8 @@ local function hall(p: Player)
 	if not Test.may(p) or p:GetAttribute("Away") ~= nil or Test.going then return end
 	Net.fire(p, "Demo", { sub = "Opening the Guild Hall. This takes a few seconds" })
 	task.spawn(function()
-		if not Test.go(p) and p.Parent then Net.fire(p, "Demo", { sub = "The Guild Hall would not open. Try again in a moment" }) end
+		-- "demo": he came from the first screen, and "My game (go home)" brings him back to it (old PM: the join of Craft's and Hands' halves had lost the word)
+		if not Test.go(p, "demo") and p.Parent then Net.fire(p, "Demo", { sub = "The Guild Hall would not open. Try again in a moment" }) end
 	end)
 end
 function Demo.press(what: any, p: Player?)
