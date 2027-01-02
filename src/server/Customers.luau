@@ -462,7 +462,9 @@ function Customers.give(player, wandId: string?): boolean
 	local w = if wandId then D.wands[wandId] else best(s, player)
 	if w and w.keep then w = nil end
 	if not w then
-		tell(player, if #Line.free() > 0 then "The others are holding every wand we have." else "You have no wand to give. Make one while they wait.")
+		local who = {} -- by name: "the others" does not tell anybody whom to shout at (four newcomers, one wand, a minute and a half)
+		for _, p in Players.list() do local h = Players.wandOf(p) if p ~= player and h and not h.keep and not s.tested[h.id] then table.insert(who, p.DisplayName) end end
+		tell(player, if #Line.free() == 0 then "You have no wand to give. Make one while they wait." elseif #who == 1 then `{who[1]} is holding the wand. {who[1]} can give it.` elseif #who > 1 then `{who[1]} and {if #who == 2 then who[2] else #who - 1 .. " others"} are holding our wands. One of them can give it.` else "The others are holding every wand we have.")
 		return false
 	end
 	if s.tested[w.id] then
@@ -739,7 +741,9 @@ local function serve(e)
 	if e.asked and not c.special and not c.pair and not c.muffled and not c.alarm and not c.quick and not c.collect then -- somebody asked him back there, and he said it: here he says it in other words, not the same ones again
 		for _ = 1, 3 do
 			local other = Util.fill(DayLines.of(rng, "want_" .. tostring(c.want.id), c.want.lines), c.vars or {})
-			if string.sub(c.wantLine, 1, #other) ~= other then c.wantLine = other break end
+			local taken = string.sub(c.wantLine, 1, #other) == other
+			for _, q in c.questions or {} do if q.answer == other then taken = true end end -- that is what he will say when he is asked what it is for
+			if not taken then c.wantLine = other break end
 		end
 	end
 	if not early then speak(s, c.wantLine, nil, "point") end
