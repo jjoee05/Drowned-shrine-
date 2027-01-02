@@ -137,6 +137,7 @@ function Combat.arena(player, rival, hit)
 	arena[player] = if rival then { rival = rival, hit = hit } else nil
 	shooters[player] = nil
 	player:SetAttribute("WardUp", nil)
+	if player:GetAttribute("SpeedMul") ~= 0 then player:SetAttribute("SpeedMul", nil) end
 	player:SetAttribute("Guard", if rival then 1 else nil)
 	player:SetAttribute("Rival", if rival then rival.UserId else nil)
 	Combat.active = next(arena) ~= nil
@@ -332,6 +333,16 @@ function Combat.hurt(player, n, from, o): string
 			local st = Combat.stats(player)
 			s.guard -= n / st.ward * st.drain
 			player:SetAttribute("Guard", math.max(0, s.guard))
+			local form = Combat.arts(player).ward
+			if form.clause and (arena[player] or src) then Combat.sign(player, if arena[player] then arena[player].rival else src, 1) end
+			if form.dust then
+				if src and src.alive and src.chill then src:chill(form.dust[1], form.dust[2]) end
+				if arena[player] and o.by then
+					local foe = o.by
+					foe:SetAttribute("SpeedMul", form.dust[1])
+					task.delay(form.dust[2], function() if foe.Parent and arena[foe] and foe:GetAttribute("SpeedMul") == form.dust[1] then foe:SetAttribute("SpeedMul", nil) end end)
+				end
+			end
 			if s.guard > 0 then
 				cue("warded", { who = player.UserId, at = root.Position + d.Unit * 2.5 + Vector3.new(0, 1.4, 0) })
 				return "ward"
@@ -551,11 +562,14 @@ local function onCast(player, p)
 	if heavy then s.wardOff = t end
 	s.next, s.last, s.castT = t + 1 / st.rate, t, t
 	local how = if heavy then art.heavy else art.light
+	local dmgK = 1
 	local dir = p.dir.Unit
 	local seq = if type(p.seq) == "number" then p.seq else 0
 	for k, sh in s.shots do if t - sh.t > 3.5 then s.shots[k] = nil end end
+	if not heavy and t < (s.spentT or -9) then dmgK = Arts.SPENT end
+	if heavy and how.spent then s.spentT = t + how.spent end
 	local speed = st.speed * how.speed * (1 + 0.25 * charge) * (if arena[player] then Arts.RING else 1)
-	local dmg = st.dmg * how.dmg * (1 + (T.chargeMul - 1) * charge) * (if perfect then T.perfect else 1) * (if beat == 3 then Arts.THIRD else 1)
+	local dmg = dmgK * st.dmg * how.dmg * (1 + (T.chargeMul - 1) * charge) * (if perfect then T.perfect else 1) * (if beat == 3 then Arts.THIRD else 1)
 	s.shots[seq] = { g = (how.lob or 0) * (if arena[player] then Arts.RING ^ 2 else 1), out = t < (s.outT or -9), t = t, origin = p.origin, dir = dir, charge = charge, dmg = dmg, speed = speed, left = if heavy then how.pierce + (if charge >= 0.95 then 1 else 0) elseif how.fan then how.pierce elseif beat == 3 then 2 else 1, hit = {}, how = how, heavy = heavy, beat = beat, perfect = perfect, st = st, element = art.element }
 	if beat == 3 and how.mend then Combat.warm(player, how.mend, 0) end
 	if heavy and perfect and st.perfectMend > 0 then Combat.warm(player, st.perfectMend, 0) end
@@ -625,6 +639,28 @@ local function spread(player, e, shot, at)
 		s.guard = math.min(1, s.guard + how.toll * paid)
 	end
 end
+-- THE CLERK'S QUILL: three lights on one and the same foe and he has signed; the heavy collects. key = the foe, or the rival in the ring. → how much harder this one falls
+function Combat.sign(player, key, n: number)
+	local s = shooter(player)
+	if not s.sign or s.sign.key ~= key or now() > s.sign.till then s.sign = { key = key, n = 0 } end
+	s.sign.n = math.min(3, s.sign.n + n)
+	s.sign.till = now() + 9
+	Net.fire(player, "MissionCue", "signed", { n = s.sign.n })
+end
+local function collect(player, shot, key): number
+	if shot.how.sign then
+		Combat.sign(player, key, 1)
+	elseif shot.how.collect then
+		local s = shooter(player)
+		local g = s.sign
+		s.sign = nil
+		if g and g.key == key and g.n >= 3 and now() <= g.till then
+			cue("art", { kind = "burst", at = if typeof(key) == "table" then key:center() else (rootOf(key) or rootOf(player)).Position, r = 3, element = shot.element, color = "#8fb4ff", perfect = true, who = player.UserId })
+			return shot.how.collect
+		end
+	end
+	return 1
+end
 local function onHitClaim(player, p)
 	if type(p.seq) ~= "number" or not finite(p.at) then return end
 	local s, t = shooter(player), now()
@@ -677,7 +713,8 @@ local function onHitClaim(player, p)
 			shot.left = 0
 			-- a masterpiece counts for something, and not for everything: two people who play equally well should have a fight of it
 			local n = shot.dmg / shot.st.dmg * (9 + 2 * (Combat.arts(player).grade or 30) / 100)
-			local r = Combat.hurt(f, n, (rootOf(player) or fr).Position, { by = player, noward = how.sound, how = { heavy = shot.heavy, perfect = shot.perfect, beat = shot.beat } })
+			n *= collect(player, shot, f)
+			local r = Combat.hurt(f, n, (rootOf(player) or fr).Position, { by = player, noward = how.sound or how.under, how = { heavy = shot.heavy, perfect = shot.perfect, beat = shot.beat } })
 			if r == "hit" then
 				pour(player, shot, fr.Position - Vector3.new(0, 3, 0))
 				if how.fan and how.fan.push then Combat.push(f, (shot.dir * FLAT).Unit * how.fan.push + Vector3.new(0, 10, 0)) end
@@ -703,8 +740,9 @@ local function onHitClaim(player, p)
 		for _, z in e.zones do if z.name == p.zone then mul, zone = z.mul or 1.8, z.name end end
 	end
 	if zone and shot.how.crit then mul *= shot.how.crit end
+	mul *= collect(player, shot, e)
 	pour(player, shot, e.part.Position)
-	e:hurt(shot.dmg * mul, { sound = how.sound, by = player, at = p.at, zone = zone, charge = shot.charge, charged = shot.charge > 0.6, dir = shot.dir, kind = if shot.heavy then "heavy" else "light", beat = shot.beat, perfect = shot.perfect, poise = shot.how.poise, stun = shot.st.stun })
+	e:hurt(shot.dmg * mul, { sound = how.sound or how.under, by = player, at = p.at, zone = zone, charge = shot.charge, charged = shot.charge > 0.6, dir = shot.dir, kind = if shot.heavy then "heavy" else "light", beat = shot.beat, perfect = shot.perfect, poise = shot.how.poise, stun = shot.st.stun })
 	if shot.heavy or shot.how.burn or shot.how.chill or shot.how.chain then spread(player, e, shot, p.at) end
 end
 -- warm spells help a downed friend back up from a distance

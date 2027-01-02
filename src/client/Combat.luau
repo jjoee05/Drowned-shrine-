@@ -199,6 +199,18 @@ local function fire(charge, pressedAt, perfect)
 	local g = (how.lob or 0) * ring * ring
 	if g > 0 then dir = loft(eye, dir, speed, g) end
 	local wall = Draw.ray(eye, dir * RANGE)
+	if how.under then -- along the ground from my feet, as far as the first step
+		local r = root()
+		local flat = dir * FLAT
+		if r and flat.Magnitude > 0.01 then
+			eye, dir = r.Position - V3(0, 2.1, 0), flat.Unit
+			wall = Draw.ray(eye, dir * RANGE)
+		end
+	end
+	if how.root then
+		Controls.speed("root", 0.05)
+		task.delay(how.root, Controls.speed, "root", nil)
+	end
 	local id = send(eye, dir, charge, beat, perfect)
 	local tip = Viewmodel.tip and Viewmodel.tip() or eye + dir
 	if (tip - eye).Magnitude > 6 or (tip - eye).Magnitude < 0.05 then tip = (CFrame.lookAt(eye, eye + dir) * CFrame.new(0.5, -0.4, -1.4)).Position end
@@ -367,6 +379,7 @@ local function stepShots(dt)
 				local d3, k3 = near(p0, p1, c - V3(0, r * 0.8, 0))
 				if d2 < d1 then d1, k1 = d2, k2 end
 				if d3 < d1 then d1, k1 = d3, k3 end
+				if s.how.under then d1, k1 = near(p0, p1, V3(c.X, p0.Y, c.Z)) end -- it runs over his toes, however tall he is
 				if d1 < r and k1 < hitK and not (hitZone and hitF == f) then hitF, hitK, hitZone, hitAt = f, k1, nil, p0:Lerp(p1, k1) end
 			end
 		end

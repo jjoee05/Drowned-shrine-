@@ -65,6 +65,8 @@ local function done(p, d)
 	if o.job == "split" then -- what the stump promises: new wood brings luck, to every wand of this morning
 		local f = State.data.flags
 		local n = Split.lengths(q)
+		local held = Players.wandOf(p)
+		if held and held.pattern == "butter" then n = math.min(3, n + 1) end -- the butter-knife opens it clean: one good length more
 		local was = if type(f.log) == "table" and f.log.day == State.data.day then f.log.n else 0
 		if n > was then
 			f.log = { day = State.data.day, n = n }

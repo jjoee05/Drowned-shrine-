@@ -82,3 +82,4 @@ assets/textures/cloth_knit_* | our own, drawn stitch by stitch in people/clothsh
 - `assets/textures/cloth_hair_*.jpg` | our own: strands thrown by dice in `tools/hair_bake.py`, no photograph in it | no words, no marks
 - `assets/textures/cloth_grain_*.jpg` | our own: a fine leathery grain of dots and lines thrown by dice in `tools/grain_bake.py`, a picture of nothing and nobody | no words, no marks
 assets/images/ui_wand_s_*, ui_wand_t_*, ui_wand_u_*, ui_wand_v_*, ui_wand_w_* | our own: drawn by tools/forge_wandshape.py from our own models (art/models/wandfine_kinds1.mjs) | ours
+assets/images/ui_wand_x_*, ui_wand_y_* | our own: drawn by tools/forge_wandshape.py from our own models (art/models/wandfine_kinds2.mjs) | ours

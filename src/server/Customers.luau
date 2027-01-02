@@ -395,6 +395,7 @@ local function sell(s, wand, price, m, player)
 	L.happyN += 1
 	if not L.happiest or happy > (L.happiestV or 0) then L.happiest, L.happiestV = { name = c.name, text = thanks }, happy end
 	Economy.rep(if m > 0.8 then Balance.rep.great else Balance.rep.sold)
+	if wand.pattern == "twig" then Economy.rep(0.5) end -- a street twig sold: word goes round that we have something for everybody
 	State.patch({ flags = D.flags })
 	if m > 0.55 then D.flags.eyes = (D.flags.eyes or 0) + 1 end
 	if s.early and m > 0.55 then -- nobody had said a word about what it was for
