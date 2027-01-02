@@ -400,6 +400,16 @@ local function case(mine, x) return function(W)
 	W.step(1.2)
 end end
 L.case, L.casemine, L.casebest, L.caseempty = case(false), case(true), case(false, "best"), case(false, "empty")
+local function board(k) return function(W)
+	boot(W, { phase = "Hall", day = 0, players = two })
+	local shops = { { uid = "2", name = "Marlow", stage = 5, day = 31, n = 2, max = 4, folk = { "Ann" }, friend = true, asked = false }, { uid = "3", name = "Sorrel_the_Unready", stage = 2, day = 4, n = 1, max = 4, folk = {}, friend = false, asked = true }, { uid = "4", name = "Hob", stage = 6, day = 77, n = 4, max = 4, folk = { "Kit", "Bess", "Wren" }, friend = false }, { uid = "5", name = "Dora", stage = 3, day = 12, n = 3, max = 4, folk = { "Ezra", "Hugh" }, friend = false } }
+	local mine = nil
+	if k == "lead" then mine = { uid = "1", name = "Jo", lead = true, may = false, wait = 14, folk = { { uid = "1", name = "Jo", lead = true, ready = true }, { uid = "6", name = "Bo", ready = true, rank = "Maker" }, { uid = "7", name = "Fenella", ready = false, rank = "Apprentice" } }, asks = { { uid = "8", name = "Ambrose", rank = "Journeyman" } } } end
+	if k == "ride" then mine = { uid = "6", name = "Bo", lead = false, may = false, wait = 9, ready = false, folk = { { uid = "6", name = "Bo", lead = true, ready = true }, { uid = "1", name = "Jo", ready = false } }, asks = {} } end
+	W.fire("Board", { seats = 4, shops = if k == "empty" then {} else shops, mine = mine })
+	W.step(1.2)
+end end
+L.board, L.boardlead, L.boardride, L.boardempty = board(), board("lead"), board("ride"), board("empty")
 L.tradegift = trade({ theirs = { uid = "2", coins = 0, sealed = false, things = {} } })
 S.list = L
 local function demo(nights) return function(W) -- the graphics demo's buttons (client/Demo)

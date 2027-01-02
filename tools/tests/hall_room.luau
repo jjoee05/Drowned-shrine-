@@ -50,6 +50,28 @@ w.run(8)
 ok(Saves.saveOf("1").coins == 350 and next(Saves.saveOf("1").wands) == nil and Saves.saveOf("2").coins == 250, "a wand for fifty coins: " .. tostring(Saves.saveOf("1").coins))
 ok(wall["1"] and wall["1"].wand == nil, "and the maker's glass is empty")
 ok(S.shop_1.data.coins == 350 and S.shop_2.data.coins == 250 and S.shop_1.lock, "written down")
+-- the Board: one calls, a stranger asks, he is let in, and nobody is driven off before he has said that he is ready
+local B, Hall = w.require("src/server/HallBoard.luau"), w.require("src/server/Hall.luau")
+local function press(i, a, d) act.Board(ps[i], a, d) w.run(0.4) end
+local function seen(i) return B.view(ps[i]) end
+ok(w.trigger(ps[3], "Read the board"), "one reads it") w.run(0.2)
+ok(#seen(3).shops == 0 and not seen(3).mine, "nobody goes out yet")
+press(4, "call") ok(seen(4).mine and seen(4).mine.lead and #seen(3).shops == 1 and seen(3).shops[1].stage == 3 and seen(3).shops[1].day == 6, "his notice hangs there, with his shop on it")
+press(3, "ask", "4") ok(seen(3).shops[1].asked and seen(4).mine.asks[1].uid == "3" and not seen(3).mine, "a stranger has to ask")
+press(4, "no", "3") ok(#seen(4).mine.asks == 0 and not seen(3).shops[1].asked, "no is no")
+press(3, "ask", "4") press(5, "take", "3") ok(not seen(3).mine, "only the owner lets in")
+press(4, "take", "3") ok(seen(3).mine and #seen(4).mine.folk == 2 and seen(3).mine.uid == "4", "let in")
+press(4, "go") ok(Hall.parties[ps[4]] and not Hall.parties[ps[4]].going and seen(4).mine.may == false and seen(4).mine.wait > 20, "not before he is ready")
+press(3, "go") press(3, "ready", "yes") ok(seen(4).mine.may == false, "nonsense is not a yes, and a guest does not drive")
+press(3, "ready", true) ok(seen(4).mine.may == true, "ready")
+press(3, "ready", false) ok(seen(4).mine.may == false, "and not ready after all")
+w.run(31) ok(seen(4).mine.may == true, "half a minute is long enough to wait for anybody")
+press(3, "leave") ok(#seen(4).mine.folk == 1 and not seen(3).mine, "he gets out")
+for i = 5, 8 do press(i, "ask", "4") press(4, "take", tostring(i)) end
+ok(#seen(4).mine.folk == 4 and seen(8).mine == nil, "four, and no more")
+press(4, 5, 7) press(4, "ask", {}) press(4, "take", 9e9) press(12, "call") ok(#seen(1).shops == 2, "rubbish is not answered")
+press(4, "leave") ok(not seen(5).mine and #seen(1).shops == 1, "sent away")
+press(12, "leave")
 -- the carriage
 local gone = false
 w.spawn(function() Room.away({ ps[2] }) gone = true end) w.run(6)

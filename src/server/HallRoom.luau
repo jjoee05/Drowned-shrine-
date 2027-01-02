@@ -1,5 +1,5 @@
 --!nonstrict
--- THE CORNERS OF THE GUILD HALL THAT NEED A SAVE, plugged together: the Wand Wall, the Trading Tables, the Clerk's orders. Owner: hands. server/Hall (nights) calls three things and needs to know nothing else:
+-- THE CORNERS OF THE GUILD HALL THAT NEED A SAVE, plugged together: the Wand Wall, the Trading Tables, the Board, the Clerk's orders. Owner: hands. server/Hall (nights) calls three things and needs to know nothing else:
 --   Room.start()          once, when the map Area_hall is loaded
 --   Room.away(players)    yields: gives these players' saves back. BEFORE the carriage is sent, or their shop finds its door locked
 --   Room.back(players)    the carriage did not come: they stay, and their saves are opened again
@@ -12,6 +12,7 @@ local Cast = require("./Cast")
 local Saves = require("./HallSaves")
 local Table = require("./TradeTable")
 local Cases = require("./WallCases")
+local Board = require("./HallBoard")
 local MAP = "Area_hall"
 local Room: any = { gone = {} }
 local function desk() local m = script.Parent:FindFirstChild("CommissionDesk") return m and require(m) or nil end
@@ -51,6 +52,8 @@ function Room.start()
 			if m then Prompt.make(m, { name = "Trade", action = "Sit down and trade", object = "Trading table", dist = 6 }, function(p) sit(p, i, side) end) end
 		end
 	end
+	Board.saveOf = Saves.saveOf
+	Board.start(require("./Hall")) -- only now: the hall has started us
 	local d = desk()
 	if d then
 		d.saveOf, d.write = Saves.saveOf, function(new, log) local ok = Saves.write(new, log) if ok then Cases.refresh() end return ok end
