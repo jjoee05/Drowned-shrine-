@@ -33,7 +33,7 @@ local function evening(device, w, h, coop)
 	local function press(b, where) if check(b ~= nil, tag(where .. " | the button is missing")) then W.step(0.25) W.click(b) W.step(0.5) return true end return false end
 	local function peek(where) -- pause and journal must open anywhere, and leave everything as it was
 		if W.UI.current then return end
-		for _, a in { "Pause", "Journal" } do
+		for _, a in if where == "dawn" then { "Pause" } else { "Pause", "Journal" } do -- the first morning has no book yet (Shared/FirstDay)
 			W.press(a) W.step(0.6)
 			at(a, `{a} from {where}`)
 			W.press(a) W.step(0.6)

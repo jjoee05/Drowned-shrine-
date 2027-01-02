@@ -230,8 +230,19 @@ local function everyoneHome(key: string?)
 	for i, p in Players.list() do Players.teleport(p, wake(i) or Cast.spot("SpawnShop" .. ((i - 1) % 4 + 1)), key or Cast.shop()) end
 end
 -- ── ready up: all = go, half = countdown, anybody = a minute ───────────────────────────────────────────────
+local emptyAsked = -99
 function Game.ready(p: Player, on: boolean)
 	if D.phase ~= "Dawn" and D.phase ~= "Closing" and D.phase ~= "Ending" then return end
+	if on and D.phase == "Dawn" and D.day > 1 then -- a bell wants to be rung, and with an empty shelf that is a whole day thrown away: said once, and whoever means it rings again
+		local have = Crafting.busy()
+		for _, w in D.wands do if not w.keep then have = true break end end
+		if not have and os.clock() - emptyAsked > 25 then
+			emptyAsked = os.clock()
+			Net.all("Sound", "shop_bell", Cast.spot("Bell").Position)
+			Cast.toast("bell_empty", {}, "Nothing on the shelf yet! Make a wand first. Or ring again, and we open with nothing.", "info", "bell", { p })
+			return
+		end
+	end
 	local first = true
 	for _, q in Players.list() do if Players.info(q).ready then first = false end end
 	Players.setReady(p, on)
