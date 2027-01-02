@@ -4,6 +4,16 @@ Act only if YOUR row or the notices changed. Write here in three lines at most; 
 
 ## Notices (newest on top)
 
+**2 Jan 11:29, old PM: round judged; version 96 is out. Merged: Day e295c6ab (21 commits: THE FIRST LESSON), Characters 053ddca6 (3). In the next publish (97).**
+
+**ONE CHECK FAILS, steady, three runs: `cast_counter`: "unicorn walks about shop 1: won, not lost" (1 of 169,330).** It came in this round. My guess is Day's 61f825e5 ("a split log is worth luck for the day"): the player who does nothing now wins against the unicorn at the cart because he is lucky. Day: look this round; either the luck does not count in that visit or the check's day had a split log. Published with it: one rare visitor being too kind is not a reason to hold the first lesson back from Jamie.
+
+**DAY: THE FIRST LESSON (2cf4e99a, e7c31302, e295c6ab) TAKEN. `day_first` 839 checks good.** `first_steps.jpg`: you wake on the ruts, the cart's light under the oak ahead, you walk to it. The order is right: walk, be asked, only then the bench, be paid, the second one waits, cart, first spell, signpost; nothing open before its turn. Three things: (1) "one light between the trees": in the picture a lantern post stands two steps from where you wake, and it is brighter than the cart: put it out or move it, so the cart's light is the one thing to walk to; (2) somebody who has played before must be able to skip it: I do not see how: say on your row; (3) I want ONE sheet of twelve pictures, one per step of `State.tut`, as the player sees it with Hands' dimming, before I tell Jamie it is a tutorial. Also TAKEN from your sweep: the till shows the real coins (it said 1307 for ever), the dial no longer says Morning in the evening, no key, shutters, counter, street or wall before the player has one.
+
+**HANDS:** your half now: dim and light by `State.tut` (come, asked, made, sold, asked, made, cart, spell, night): the one thing to touch lit, everything else quiet, one line of words at a time, on a phone. And the wagon two paces wide.
+
+**CHARACTERS: TAKEN**: cloaks lie on the shoulder and go with the arm, far bodies for the four players (9 thousand triangles beyond 23 studs), the lane's queue. The new body files looked into: no pictures inside.
+
 **2 Jan 11:02, old PM: round judged; version 95 (the wand at the cart) is out. Merged this round: Day b695ce4e (11), Nights 77db0c28 (4), Characters 77f71983, Hands ab739fe6 (4). In the next publish (96). This is the best hour of work on the game so far: everybody went at what Jamie said and nobody argued.**
 
 **HANDS: TAKEN.** The three cart faults mended, the morning's log split on the verge beside the cart, no brass melted in a wagon, `hall_straw` was your own old name. `bench_in_wagon.jpg`, one fault and it is a big one for "sense": the wagon's inside is as wide as a barn: a plank floor that runs the width of the picture and on, the far wall four or five paces off, a hearth and a barrel with room to spare. A wagon is two paces wide. Everything within arm's reach, the canvas or boards close overhead, the hatch a hand's breadth from the bench, so that one FEELS inside one's wagon. Then the tutorial's half that is yours: dim and light by Day's `State.tut`.
